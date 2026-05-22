@@ -1,0 +1,369 @@
+{
+  "ok": true,
+  "messages": [
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "<card title=\"【周报】工程技术中心 0506 - 0509  \">\n项目 本周工作内容 下周工作计划 DATGS Algoflow 1. 修复了段落中出现承上启下，章节衔接的文本表述bug 2. 修复了审核智能体错误原因总是在结尾引用错误条例的bug DATGS 1. DeepAgent 会话与助手模式链路：重构助手模式状态管理，补会话运行状态、活动运行标识、assistant_id 返回与流式错误事件；DefaultAssistant 接入通用子代理 + publish_artifact/get_qt_schema/execute_sql_query 工具，prompt 按 KB/QT/搜索条件渲染；补齐递归限制提示、StepCounter、子任务追踪与错误日志全链路可观测性。 2. 任务抽屉与工作区文件下载：新增工作区文件树解析、任务文件查看、DeepAgent 文件导出、zip 下载与大文件响应优化；优化抽屉宽度、缩进、自动滚动、文件列表与消息交互。 3. 工具卡片与 QT/SQL 治理：新增知识库文档、片段、Web Reader、QT Schema 等工具卡片;后端 QT Schema 支持单表精确查询、Markdown 输出、智能截断，SQL 大结果导出，避免撑爆上下文。 4. 积分计费体系重构:新增积分池、回收、流水明细、行为统计、数据权限；Autowrite 配额成本与消耗规则更新;DeepAgent 接入计费——Token 用量采集中间件（Phase 1）、search 用量聚合、Summary 中间件计费、透支与幂等扣费 + 核心路径测试,Agent 计费链路闭环。 5. 自动撰写与引用：开发页脚文献引用功能并确定展现形式,兼容旧参数;同步规划 MapReduce 下重复信源问题的后端润色与动态上下文滑动窗口方案。 6. 多客户主题与配置：新增 AIFORSS 配置与主题样式,更新中东 Logo/横幅/英文描述,优化登录表单、管理按钮、小屏、权限与项目根路径部署;新增混合校验客户号配置。 7. Sandbox 与运行环境：保留 workspace 缓存,启动自动拉起 Squid 白名单代理并修复孤儿清理误删;Dockerfile 切 DaoCloud 加速,镜像新增社科分析包 + pyarrow,Code Executor 下线 PyTorch 瘦身。 8. Bug 修复与体验：修复 Algoflow 段落衔接、审\n**发件人：**\n陈泽 <­chenze@fayutech.com­>\n**时间：**\n2026-05-12T10:22:03Z（2026-05-12T10:22:03Z）2026-05-12T10:22:03Z\n</card>",
+      "create_time": "2026-05-12 18:22",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=930",
+      "message_id": "om_x100b6f1bb8e97880c4cd4ba1c2d6e5e",
+      "message_position": "930",
+      "msg_type": "interactive",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "pr:[https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/489/commits](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/489/commits)\n- 添加行为记录菜单和优化积分记录处理逻辑 @陈泽",
+      "create_time": "2026-05-12 20:08",
+      "deleted": false,
+      "mentions": [
+        {
+          "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+          "key": "@_user_1",
+          "name": "陈泽"
+        }
+      ],
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=931",
+      "message_id": "om_x100b6f05ca5088a0c450e3482b44535",
+      "message_position": "931",
+      "msg_type": "post",
+      "sender": {
+        "id": "ou_36b69b148b234b752e3955d5029a55ca",
+        "id_type": "open_id",
+        "name": "潘孝权",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": true,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "刚发现一个功能，点击这个图片，可以映射到任务视窗里的图片，秀啊，扫描的吗？\n\n[Image: img_v3_0211k_64247c8c-f000-4677-8e86-67aac18d7ecg]",
+      "create_time": "2026-05-12 20:10",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=932",
+      "message_id": "om_x100b6f05c51448b8b4c364fbba7e855",
+      "message_position": "932",
+      "msg_type": "post",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false,
+      "local_images": [
+        {
+          "key": "img_v3_0211k_64247c8c-f000-4677-8e86-67aac18d7ecg",
+          "path": "周报\\2026-W20\\raw\\images\\img_v3_0211k_64247c8c-f000-4677-8e86-67aac18d7ecg.png"
+        }
+      ]
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "[Image: img_v3_0211k_79cc04c6-cd08-46e3-b045-f1e93d677fag]\n\n这个需要用户手动输入文件名吗？",
+      "create_time": "2026-05-12 20:11",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=933",
+      "message_id": "om_x100b6f05dedfb8acb29f6e4d26da4a1",
+      "message_position": "933",
+      "msg_type": "post",
+      "sender": {
+        "id": "ou_62bb0f0f438c8f2c9ca46da3a584c6a2",
+        "id_type": "open_id",
+        "name": "揭熔阳",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false,
+      "local_images": [
+        {
+          "key": "img_v3_0211k_79cc04c6-cd08-46e3-b045-f1e93d677fag",
+          "path": "周报\\2026-W20\\raw\\images\\img_v3_0211k_79cc04c6-cd08-46e3-b045-f1e93d677fag.png"
+        }
+      ]
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "以后可以加个 @",
+      "create_time": "2026-05-12 20:12",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=934",
+      "message_id": "om_x100b6f05dce44d3cb24d1233926e8c7",
+      "message_position": "934",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "是的  不然不合理",
+      "create_time": "2026-05-12 20:12",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=935",
+      "message_id": "om_x100b6f05ddcbfca4b3dce9013765a8e",
+      "message_position": "935",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_62bb0f0f438c8f2c9ca46da3a584c6a2",
+        "id_type": "open_id",
+        "name": "揭熔阳",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "么事，有太多不合理的地方了，慢慢改",
+      "create_time": "2026-05-12 20:13",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=936",
+      "message_id": "om_x100b6f05db98f0a0b3d3144ef6cc9b5",
+      "message_position": "936",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "我记在 task 里了",
+      "create_time": "2026-05-12 20:13",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=937",
+      "message_id": "om_x100b6f05db7178a8b3264cffa3dd3ff",
+      "message_position": "937",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "大家可以学习下这个：https://github.com/NanmiCoder/cc-haha/tree/main/docs\n是个好东西，虽然一个月前的事情了",
+      "create_time": "2026-05-12 20:14",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=938",
+      "message_id": "om_x100b6f05d7dd00a0b30c74559702e85",
+      "message_position": "938",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "[Image: img_v3_0211k_5be24984-94e1-4d1f-bd6c-f711ad09f5dg]",
+      "create_time": "2026-05-12 20:15",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=939",
+      "message_id": "om_x100b6f05d31798bcb1635d783ad86d3",
+      "message_position": "939",
+      "msg_type": "image",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false,
+      "local_images": [
+        {
+          "key": "img_v3_0211k_5be24984-94e1-4d1f-bd6c-f711ad09f5dg",
+          "path": "周报\\2026-W20\\raw\\images\\img_v3_0211k_5be24984-94e1-4d1f-bd6c-f711ad09f5dg.png"
+        }
+      ]
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "有人用cc有遇到过改动自动消失的bug吗",
+      "create_time": "2026-05-13 15:20",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=940",
+      "message_id": "om_x100b6f762a0674a4c35e058dbfbf52f",
+      "message_position": "940",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75",
+        "id_type": "open_id",
+        "name": "汤少坤",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": true
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "[Image: img_v3_0211m_e6a82e89-72c6-4acf-987c-84db67c96bag]",
+      "create_time": "2026-05-14 09:23",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=941",
+      "message_id": "om_x100b6f660e9484acb3b0719fe7d1c72",
+      "message_position": "941",
+      "msg_type": "image",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false,
+      "local_images": [
+        {
+          "key": "img_v3_0211m_e6a82e89-72c6-4acf-987c-84db67c96bag",
+          "path": "周报\\2026-W20\\raw\\images\\img_v3_0211m_e6a82e89-72c6-4acf-987c-84db67c96bag.png"
+        }
+      ]
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "2026年上半年软考\n准考证打印： 预计5月19日-22日。\n考试时间： 2026年5月23日-26日，",
+      "create_time": "2026-05-14 09:40",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=942",
+      "message_id": "om_x100b6f6631205c8cb3b4cabfa262eb9",
+      "message_position": "942",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_a3fbe262558d3530f3fb6af255de85eb",
+        "id_type": "open_id",
+        "name": "陈泽",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "https://lawftech.feishu.cn/wiki/NN7ewFzQriFAN3kC66fczat5nAd",
+      "create_time": "2026-05-15 17:04",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=943",
+      "message_id": "om_x100b6f5a57bf50b4b14f9af324d6c9b",
+      "message_position": "943",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_62bb0f0f438c8f2c9ca46da3a584c6a2",
+        "id_type": "open_id",
+        "name": "揭熔阳",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "@_all  大家写下周报",
+      "create_time": "2026-05-15 17:04",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=944",
+      "message_id": "om_x100b6f5a57703880b274fc7d550b280",
+      "message_position": "944",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_62bb0f0f438c8f2c9ca46da3a584c6a2",
+        "id_type": "open_id",
+        "name": "揭熔阳",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": false,
+      "is_sent_by_me": false
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "[Image: img_v3_0211n_97ff71b8-dedd-4182-a4bc-16b6deb9fceg]",
+      "create_time": "2026-05-15 18:50",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=945",
+      "message_id": "om_x100b6f5be83754a4b3b52cddc652577",
+      "message_position": "945",
+      "msg_type": "image",
+      "sender": {
+        "id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75",
+        "id_type": "open_id",
+        "name": "汤少坤",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": true,
+      "is_sent_by_me": true,
+      "local_images": [
+        {
+          "key": "img_v3_0211n_97ff71b8-dedd-4182-a4bc-16b6deb9fceg",
+          "path": "周报\\2026-W20\\raw\\images\\img_v3_0211n_97ff71b8-dedd-4182-a4bc-16b6deb9fceg.png"
+        }
+      ]
+    },
+    {
+      "chat_id": "oc_4e242eb9e8055419c93ad002c4459412",
+      "content": "<p>DeepSeek的bug</p>",
+      "create_time": "2026-05-15 18:50",
+      "deleted": false,
+      "message_app_link": "https://applink.feishu.cn/client/chat/open?openChatId=oc_4e242eb9e8055419c93ad002c4459412&position=946",
+      "message_id": "om_x100b6f5be9a63cb4b3e9fe39975e035",
+      "message_position": "946",
+      "msg_type": "text",
+      "sender": {
+        "id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75",
+        "id_type": "open_id",
+        "name": "汤少坤",
+        "sender_type": "user",
+        "tenant_key": "127ee09f7c0e175f"
+      },
+      "updated": true,
+      "is_sent_by_me": true
+    }
+  ],
+  "meta": {
+    "page_count": 1,
+    "total": 17
+  }
+}

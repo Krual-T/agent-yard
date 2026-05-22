@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "identity": "user",
+  "data": {
+    "has_more": false,
+    "page_token": "{\"Mode\":0,\"GeoStrategyInfos\":{\"eu_nc\":{\"Mode\":0,\"Size\":20,\"Offset\":0,\"PreviousOffset\":0,\"Total\":0,\"strategies_infos\":[{\"strategies\":{},\"before_current_strategy_have_recalled_count\":0},{\"strategies\":{},\"before_current_strategy_have_recalled_count\":0}],\"last_strategy_infos\":{\"strategies\":{},\"before_current_strategy_have_recalled_count\":0},\"search_cold\":true}},\"size\":20,\"shown_recordids_cache_Key\":\"7524533752191156225_5fd50833-e515-43e3-8377-fc3b42f1a6da_1779447808293244240\",\"search_cold\":true}",
+    "results": [],
+    "total": 0
+  },
+  "meta": {},
+  "_notice": {
+    "update": {
+      "command": "lark-cli update",
+      "current": "1.0.31",
+      "latest": "1.0.38",
+      "message": "lark-cli 1.0.38 available, current 1.0.31, run: lark-cli update"
+    }
+  }
+}

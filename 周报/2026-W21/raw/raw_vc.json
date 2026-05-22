@@ -1,0 +1,76 @@
+{
+  "ok": true,
+  "identity": "user",
+  "data": {
+    "has_more": false,
+    "items": [
+      {
+        "display_info": "DATGS &amp; RAG  同步会\n云文档：【Release/0522】优化 DeepAgent &amp; AlgoRAG \n今天 10:05 | 组织者：陈泽 | ID: 346 330 291\n[重复性日程]",
+        "id": "7642530937481710787",
+        "meta_data": {
+          "app_link": "https://applink.feishu.cn/client/vctab/open?source=chat&action=detail&meetingId=7642530937481710787",
+          "avatar": "https://lf-package-cn.feishucdn.com/obj/feishu-static/vchat-static-resource/meeting_icon.png",
+          "description": "今天 10:05 | 组织者：陈泽 | ID: 346 330 291"
+        }
+      },
+      {
+        "display_info": "陈泽\n\n5月20日 21:56 | ID: 780 898 674",
+        "id": "7641969781231455413",
+        "meta_data": {
+          "app_link": "https://applink.feishu.cn/client/vctab/open?source=chat&action=detail&meetingId=7641969781231455413&min_lk_ver_android=7.18.0&min_lk_ver_ios=7.18.0&min_lk_ver_pc=0.0.0",
+          "avatar": "https://lf-package-cn.feishucdn.com/obj/feishu-static/vchat-static-resource/1v1_icon.png",
+          "description": "5月20日 21:56 | ID: 780 898 674"
+        }
+      },
+      {
+        "display_info": "陈泽\n\n5月20日 18:04 | ID: 454 984 162",
+        "id": "7641912038851546052",
+        "meta_data": {
+          "app_link": "https://applink.feishu.cn/client/vctab/open?source=chat&action=detail&meetingId=7641912038851546052&min_lk_ver_android=7.18.0&min_lk_ver_ios=7.18.0&min_lk_ver_pc=0.0.0",
+          "avatar": "https://lf-package-cn.feishucdn.com/obj/feishu-static/vchat-static-resource/1v1_icon.png",
+          "description": "5月20日 18:04 | ID: 454 984 162"
+        }
+      },
+      {
+        "display_info": "Datgs各平台产品体验\n\n5月20日 14:59 | 组织者：潘孝权 | ID: 198 951 845\n[重复性日程]",
+        "id": "7641864761533992127",
+        "meta_data": {
+          "app_link": "https://applink.feishu.cn/client/vctab/open?source=chat&action=detail&meetingId=7641864761533992127",
+          "avatar": "https://lf-package-cn.feishucdn.com/obj/feishu-static/vchat-static-resource/meeting_icon.png",
+          "description": "5月20日 14:59 | 组织者：潘孝权 | ID: 198 951 845"
+        }
+      },
+      {
+        "display_info": "DATGS &amp; RAG  同步会\n云文档：【Release/0522】优化 DeepAgent &amp; AlgoRAG ； 云文档：【汇总】2026年5月13日  tech stack暴露问题排查\n5月20日 10:16 | 组织者：陈泽 | ID: 346 330 291\n[重复性日程]",
+        "id": "7641791550406773938",
+        "meta_data": {
+          "app_link": "https://applink.feishu.cn/client/vctab/open?source=chat&action=detail&meetingId=7641791550406773938",
+          "avatar": "https://lf-package-cn.feishucdn.com/obj/feishu-static/vchat-static-resource/meeting_icon.png",
+          "description": "5月20日 10:16 | 组织者：陈泽 | ID: 346 330 291"
+        }
+      },
+      {
+        "display_info": "DATGS &amp; RAG  同步会\n云文档：【Release/0522】优化 DeepAgent &amp; AlgoRAG \n5月18日 10:02 | 组织者：陈泽 | ID: 346 330 291\n[重复性日程]",
+        "id": "7641046036756204724",
+        "meta_data": {
+          "app_link": "https://applink.feishu.cn/client/vctab/open?source=chat&action=detail&meetingId=7641046036756204724",
+          "avatar": "https://lf-package-cn.feishucdn.com/obj/feishu-static/vchat-static-resource/meeting_icon.png",
+          "description": "5月18日 10:02 | 组织者：陈泽 | ID: 346 330 291"
+        }
+      }
+    ],
+    "page_token": "65c364ead2f5542a",
+    "total": null
+  },
+  "meta": {
+    "count": 6
+  },
+  "_notice": {
+    "update": {
+      "command": "lark-cli update",
+      "current": "1.0.31",
+      "latest": "1.0.38",
+      "message": "lark-cli 1.0.38 available, current 1.0.31, run: lark-cli update"
+    }
+  }
+}
