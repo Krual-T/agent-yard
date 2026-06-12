@@ -1,4 +1,5 @@
 .agents
 .claude
+.venv/
 周报/**/raw
 周报/**/drafts
