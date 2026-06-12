@@ -1,5 +1,7 @@
 .agents
 .claude
 .venv/
+__pycache__/
+*.py[cod]
 周报/**/raw
 周报/**/drafts
