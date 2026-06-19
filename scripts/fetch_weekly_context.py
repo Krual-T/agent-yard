@@ -4,7 +4,7 @@ Fetch the fixed weekly context docs used for weekly reports.
 
 Targets:
 1. The fixed team weekly report entry document.
-2. The current weekly Release document, discovered from the Release/MMDD title.
+2. The current weekly Release document, discovered from Release/MMDD titles.
 """
 
 import argparse
@@ -129,31 +129,50 @@ def release_mmdd_from_title(title: str) -> str:
     return match.group(1) if match else ""
 
 
-def release_score(item: dict, target_mmdd: str, keywords: list[str]) -> tuple[int, int, int]:
+def parse_release_offsets(offsets: str) -> list[int]:
+    values = []
+    for part in offsets.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        values.append(int(part))
+    return values or [6, 4]
+
+
+def release_score(item: dict, target_mmdds: list[str], keywords: list[str], week_start_dt: datetime) -> tuple[int, int, int]:
     title = result_title(item)
     title_lower = title.lower()
+    meta = item.get("result_meta", {}) if isinstance(item, dict) else {}
+    create_time = result_time(item, "create_time")
+    create_dt = datetime.fromtimestamp(create_time) if create_time else None
     score = 0
-    if target_mmdd and release_mmdd_from_title(title) == target_mmdd:
-        score += 100
+    title_mmdd = release_mmdd_from_title(title)
+    if title_mmdd in target_mmdds:
+        score += 100 - (target_mmdds.index(title_mmdd) * 10)
+    if create_dt and week_start_dt.date() <= create_dt.date() <= (week_start_dt + timedelta(days=6)).date():
+        score += 40
     if "release" in title_lower:
         score += 20
     score += sum(5 for keyword in keywords if keyword in title_lower)
-    return (score, result_time(item, "update_time"), result_time(item, "create_time"))
+    if meta.get("doc_types") in {"DOCX", "docx"}:
+        score += 1
+    return (score, create_time, result_time(item, "update_time"))
 
 
-def select_release(week_start: str, release_query: str, release_keywords: str, release_offset_days: int) -> dict:
+def select_release(week_start: str, release_query: str, release_keywords: str, release_offset_days: str) -> dict:
     week_start_dt = parse_date(week_start)
-    target_date = week_start_dt + timedelta(days=release_offset_days)
-    target_mmdd = target_date.strftime("%m%d")
+    release_offsets = parse_release_offsets(release_offset_days)
+    target_dates = [week_start_dt + timedelta(days=offset) for offset in release_offsets]
+    target_mmdds = [target_date.strftime("%m%d") for target_date in target_dates]
     keywords = normalize_keywords(release_keywords)
 
     searches = []
-    exact_query = f"intitle:Release/{target_mmdd}"
-    for query in [exact_query, release_query]:
+    exact_queries = [f"intitle:Release/{target_mmdd}" for target_mmdd in target_mmdds]
+    for query in [*exact_queries, release_query]:
         data = search_drive(query)
         searches.append({"query": query, "result": data})
         results = data.get("data", {}).get("results", []) if isinstance(data.get("data"), dict) else []
-        if results and query == exact_query:
+        if results and query in exact_queries:
             break
 
     candidates_by_url = {}
@@ -172,13 +191,16 @@ def select_release(week_start: str, release_query: str, release_keywords: str, r
         and (not keywords or any(keyword in result_title(item).lower() for keyword in keywords))
     ]
     pool = filtered or candidates
-    selected = max(pool, key=lambda item: release_score(item, target_mmdd, keywords), default=None)
+    selected = max(pool, key=lambda item: release_score(item, target_mmdds, keywords, week_start_dt), default=None)
 
     return {
-        "target_date": target_date.strftime("%Y-%m-%d"),
-        "target_mmdd": target_mmdd,
+        "target_dates": [target_date.strftime("%Y-%m-%d") for target_date in target_dates],
+        "target_mmdds": target_mmdds,
+        "target_date": target_dates[0].strftime("%Y-%m-%d"),
+        "target_mmdd": target_mmdds[0],
         "release_query": release_query,
         "release_keywords": keywords,
+        "release_offsets": release_offsets,
         "searches": searches,
         "candidates": candidates,
         "selected": selected,
@@ -207,7 +229,7 @@ def main():
     parser.add_argument("--weekly-report-doc", default=DEFAULT_WEEKLY_REPORT_DOC, help="Fixed weekly report doc URL")
     parser.add_argument("--release-query", default=DEFAULT_RELEASE_QUERY, help="Fallback Release search query")
     parser.add_argument("--release-keywords", default=DEFAULT_RELEASE_KEYWORDS, help="Comma-separated Release title keywords")
-    parser.add_argument("--release-offset-days", type=int, default=6, help="Release title date offset from week-start")
+    parser.add_argument("--release-offset-days", default="6,4", help="Comma-separated Release title date offsets from week-start, tried in order")
     args = parser.parse_args()
 
     output_dir = Path(args.output_dir)
@@ -253,6 +275,9 @@ def main():
         "release": {
             "target_date": release.get("target_date"),
             "target_mmdd": release.get("target_mmdd"),
+            "target_dates": release.get("target_dates", []),
+            "target_mmdds": release.get("target_mmdds", []),
+            "release_offsets": release.get("release_offsets", []),
             "selected_url": selected_url,
             "selected_title": result_title(selected),
             "selected": selected,

@@ -4,7 +4,7 @@
 
 ```
 feishu/
-├── 联系人/   # 飞书联系人信息（open_id、p2p_chat_id 等）
+├── 联系人/   # 每人一个目录，内含 meta.yaml（open_id、p2p_chat_id 等）和 PROFILE.md
 └── 群组/     # 飞书群组信息（chat_id 等）
 ```
 ---
