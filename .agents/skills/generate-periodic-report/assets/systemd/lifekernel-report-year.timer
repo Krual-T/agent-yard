@@ -1,0 +1,11 @@
+[Unit]
+Description=Generate the previous calendar year's LifeKernel report
+
+[Timer]
+OnCalendar=*-01-02 10:00:00
+Persistent=true
+AccuracySec=1min
+Unit=lifekernel-report@year.service
+
+[Install]
+WantedBy=timers.target

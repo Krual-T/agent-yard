@@ -1,0 +1,11 @@
+[Unit]
+Description=Generate the previous calendar month's LifeKernel report
+
+[Timer]
+OnCalendar=*-*-01 10:00:00
+Persistent=true
+AccuracySec=1min
+Unit=lifekernel-report@month.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Generate the LifeKernel work-week report on Saturday at 10:00
+
+[Timer]
+OnCalendar=Sat *-*-* 10:00:00
+Persistent=true
+AccuracySec=1min
+Unit=lifekernel-report@week.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,19 @@
+[Unit]
+Description=LifeKernel %i report generation
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/LifeKernel
+Environment=LIFEKERNEL_EXTERNAL_SANDBOX=systemd
+ExecStart=%h/projects/LifeKernel/.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh %i
+TimeoutStartSec=3h
+Nice=10
+ProtectSystem=strict
+ReadWritePaths=%h/projects/LifeKernel/feishu/logs %h/projects/LifeKernel/.venv %h/.cache/uv %h/.codex
+PrivateTmp=true
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=true
+LockPersonality=true

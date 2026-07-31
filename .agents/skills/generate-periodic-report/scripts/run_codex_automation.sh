@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PERIOD="${1:-}"
+TARGET="${2:-}"
+case "$PERIOD" in
+  day|week|month|year) ;;
+  *) echo "usage: $0 day|week|month|year [target]" >&2; exit 2 ;;
+esac
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+PROJECT_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
+export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:/usr/local/bin:/usr/bin:/bin"
+export LIFEKERNEL_LARK_PROFILE="work-report"
+export PYTHONDONTWRITEBYTECODE=1
+umask 077
+
+for command in uv codex; do
+  command -v "$command" >/dev/null || { echo "missing required command: $command" >&2; exit 1; }
+done
+if [[ "$PERIOD" == "day" ]]; then
+  command -v lark-cli >/dev/null || { echo "missing required command: lark-cli" >&2; exit 1; }
+fi
+
+cd "$PROJECT_ROOT"
+if [[ "$PERIOD" == "day" ]]; then
+  COLLECT_ARGS=()
+  [[ -n "$TARGET" ]] && COLLECT_ARGS+=(--date "$TARGET")
+  RUNTIME_CONTEXT="$(uv run "$SCRIPT_DIR/collect_day.py" "${COLLECT_ARGS[@]}")"
+else
+  PREPARE_ARGS=(--period "$PERIOD")
+  [[ -n "$TARGET" ]] && PREPARE_ARGS+=(--target "$TARGET")
+  RUNTIME_CONTEXT="$(uv run "$SCRIPT_DIR/prepare_period.py" "${PREPARE_ARGS[@]}")"
+fi
+
+OUTPUT_PATHS="$(
+  printf '%s' "$RUNTIME_CONTEXT" |
+    uv run python -c 'import json, sys; value = json.load(sys.stdin); print(value["facts_output"]); print(value["analysis_output"])'
+)"
+mapfile -t EXPECTED_OUTPUTS <<<"$OUTPUT_PATHS"
+if [[ "${#EXPECTED_OUTPUTS[@]}" -ne 2 ]]; then
+  echo "runtime context did not provide exactly two output paths" >&2
+  exit 1
+fi
+
+PROMPT_FILE="$SKILL_DIR/references/prompts/$PERIOD.md"
+LOG_DIR="$PROJECT_ROOT/feishu/logs/evidence/automation-logs"
+mkdir -p "$LOG_DIR"
+LOG_FILE="$LOG_DIR/$(date +%Y%m%dT%H%M%S%z)-$PERIOD.log"
+
+CODEX_ARGS=(--sandbox workspace-write)
+if [[ "${LIFEKERNEL_EXTERNAL_SANDBOX:-}" == "systemd" ]]; then
+  CODEX_ARGS=(--ephemeral --sandbox danger-full-access)
+fi
+
+{
+  cat "$PROMPT_FILE"
+  printf '\n\n## Runtime context JSON\n\n```json\n%s\n```\n' "$RUNTIME_CONTEXT"
+} | codex exec "${CODEX_ARGS[@]}" - 2>&1 | tee "$LOG_FILE"
+
+for output in "${EXPECTED_OUTPUTS[@]}"; do
+  [[ -s "$output" ]] || { echo "missing generated output: $output" >&2; exit 1; }
+done
+uv run "$SCRIPT_DIR/validate_bundle.py" 2>&1 | tee -a "$LOG_FILE"
