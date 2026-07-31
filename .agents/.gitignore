@@ -1,0 +1,12 @@
+*
+!.gitignore
+!skills/
+skills/*
+!skills/generate-periodic-report/
+!skills/generate-periodic-report/**
+!skills/maintain-continuity/
+!skills/maintain-continuity/**
+skills/generate-periodic-report/**/__pycache__/
+skills/generate-periodic-report/**/*.py[cod]
+skills/maintain-continuity/**/__pycache__/
+skills/maintain-continuity/**/*.py[cod]

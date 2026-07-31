@@ -1,0 +1,26 @@
+schema_version: 1
+
+defaults:
+  periodic_report: work
+
+accounts:
+  work:
+    display_name: 汤少坤
+    email: tangshaokun@fayutech.com
+    purpose: LifeKernel 工作资料与周期汇报
+    lark_profile: work-report
+    app_id: cli_a976dd219b8cdcd7
+    open_id: ou_d87d4d7e6ed5e68f04f5cebc1f20bc75
+  secondary:
+    display_name: 修勾
+    purpose: 未指定；不得用于周期汇报
+    known_identities:
+      - app_id: cli_a9225fadbd78dcb6
+        open_id: ou_98d7077ba930b1c0b33239c1b7d20bf1
+      - app_id: cli_a973df2e95b8dcde
+        open_id: ou_2a1891cbb625b4e9139d5e51218908d3
+
+rules:
+  - open_id 只在对应 app_id 下有效，跨应用不能直接比较或复用。
+  - 周期汇报必须显式使用 work-report profile 和 user 身份。
+  - 新的飞书自动化在未指定账号时必须先询问，不能沿用最近登录账号。

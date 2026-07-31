@@ -1,7 +1,52 @@
-.agents
-.claude
+# Machine-local agent installs. Track only LifeKernel-owned skills.
+.agents/*
+!.agents/.gitignore
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/generate-periodic-report/
+!.agents/skills/generate-periodic-report/**
+!.agents/skills/maintain-continuity/
+!.agents/skills/maintain-continuity/**
+.claude/
+
+# Python and tool runtime state.
 .venv/
 __pycache__/
 *.py[cod]
-周报/**/raw
-周报/**/drafts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local credentials and machine-specific configuration.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+config/*.local.*
+config/*secret*
+config/*credential*
+
+# Editor and operating-system state.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Legacy reports: keep final report Markdown, not raw-derived drafts or attachments.
+周报/**/raw/
+周报/**/drafts/
+
+# Periodic-report evidence: keep provenance metadata, not raw-derived content or logs.
+# Facts, analysis, indexes and final reports live under feishu/logs/ and remain tracked.
+feishu/logs/evidence/**
+!feishu/logs/evidence/daily/
+!feishu/logs/evidence/daily/**/
+!feishu/logs/evidence/daily/**/latest.json
+!feishu/logs/evidence/daily/**/manifest.json
