@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maintain Continuity"
+  short_description: "Maintain LifeKernel handoffs and long-term Wiki knowledge"
+  default_prompt: "Use $maintain-continuity to checkpoint this task and keep LifeKernel continuity current."
