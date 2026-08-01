@@ -154,6 +154,38 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(result["meta"]["total"], 0)
 
 
+class AutomationContractTests(unittest.TestCase):
+    def test_all_prompts_require_scoped_local_commit(self) -> None:
+        prompts = SCRIPTS.parent / "references" / "prompts"
+        expected_subjects = {
+            "day.md": "report(day): add <date> activity log",
+            "week.md": "report(week): add <period_id> summary",
+            "month.md": "report(month): add <period_id> summary",
+            "year.md": "report(year): add <period_id> summary",
+        }
+        for filename, subject in expected_subjects.items():
+            with self.subTest(filename=filename):
+                text = (prompts / filename).read_text(encoding="utf-8")
+                self.assertIn("git add -- feishu/logs", text)
+                self.assertIn("git diff --cached --check", text)
+                self.assertIn(subject, text)
+                self.assertIn("Do not push", text)
+
+    def test_runner_serializes_and_requires_clean_report_scope(self) -> None:
+        runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
+        self.assertIn("lifekernel-report.lock", runner)
+        self.assertIn("flock 9", runner)
+        self.assertIn("git status --porcelain=v1 --untracked-files=all -- feishu/logs", runner)
+        self.assertIn("report Agent did not create a Git commit", runner)
+        self.assertIn("report Agent left uncommitted files", runner)
+
+    def test_systemd_service_allows_git_metadata_writes(self) -> None:
+        service = (
+            SCRIPTS.parent / "assets" / "systemd" / "lifekernel-report@.service"
+        ).read_text(encoding="utf-8")
+        self.assertIn("%h/projects/LifeKernel/.git", service)
+
+
 class OkfTests(unittest.TestCase):
     def test_valid_bundle_and_generated_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

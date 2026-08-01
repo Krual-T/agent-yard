@@ -16,7 +16,7 @@ export LIFEKERNEL_LARK_PROFILE="work-report"
 export PYTHONDONTWRITEBYTECODE=1
 umask 077
 
-for command in uv codex; do
+for command in uv codex git flock; do
   command -v "$command" >/dev/null || { echo "missing required command: $command" >&2; exit 1; }
 done
 if [[ "$PERIOD" == "day" ]]; then
@@ -24,6 +24,19 @@ if [[ "$PERIOD" == "day" ]]; then
 fi
 
 cd "$PROJECT_ROOT"
+LOCK_ROOT="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+LOCK_FILE="$LOCK_ROOT/lifekernel-report.lock"
+exec 9>"$LOCK_FILE"
+flock 9
+
+REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- feishu/logs)"
+if [[ -n "$REPORT_STATUS" ]]; then
+  echo "report scope is not clean; refusing to mix runs:" >&2
+  printf '%s\n' "$REPORT_STATUS" >&2
+  exit 1
+fi
+START_HEAD="$(git rev-parse HEAD)"
+
 if [[ "$PERIOD" == "day" ]]; then
   COLLECT_ARGS=()
   [[ -n "$TARGET" ]] && COLLECT_ARGS+=(--date "$TARGET")
@@ -63,3 +76,14 @@ for output in "${EXPECTED_OUTPUTS[@]}"; do
   [[ -s "$output" ]] || { echo "missing generated output: $output" >&2; exit 1; }
 done
 uv run "$SCRIPT_DIR/validate_bundle.py" 2>&1 | tee -a "$LOG_FILE"
+
+if [[ "$(git rev-parse HEAD)" == "$START_HEAD" ]]; then
+  echo "report Agent did not create a Git commit" >&2
+  exit 1
+fi
+REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- feishu/logs)"
+if [[ -n "$REPORT_STATUS" ]]; then
+  echo "report Agent left uncommitted files in feishu/logs:" >&2
+  printf '%s\n' "$REPORT_STATUS" >&2
+  exit 1
+fi

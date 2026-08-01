@@ -13,6 +13,7 @@
 - 执行入口：`.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh`
 - 飞书身份：`feishu/身份/accounts.yaml` 中 `defaults.periodic_report` 指定的 `work-report` profile
 - 自动化日志：`feishu/logs/evidence/automation-logs/`，仅本机保留，不进入 Git
+- 版本控制：报告全库校验通过后由执行报告的 Agent 创建本地提交，不自动 push
 - 消息投递：尚未配置；当前只在仓库中生成知识文件，不主动发送飞书消息或其他通知
 
 ## 已部署任务
@@ -25,6 +26,8 @@
 | 年报 | `lifekernel-report-year.timer` | 每年 1 月 2 日 10:00 | 上一个自然年 | 月报 facts | 年 facts、analysis 和索引 | timer 已启用，下一次为 2027-01-02 10:00 |
 
 只有日报允许访问飞书并创建 raw 和 drafts。周报、月报、年报只聚合已生成的下级 facts，不重新访问飞书，也不聚合下级 analysis。
+
+所有报告周期共享一把运行锁，避免同时重建索引或提交。任务开始时 `feishu/logs/` 必须没有未提交改动；否则任务停止并保留现场，等待人工处理。
 
 ## 实现位置
 

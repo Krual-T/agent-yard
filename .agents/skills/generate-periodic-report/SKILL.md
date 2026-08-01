@@ -16,6 +16,7 @@ description: "生成 LifeKernel 飞书日、周、月、年汇报。日模式采
 5. 不把未验证的推断写成事实；缺失输入或采集失败必须在覆盖说明中列出。
 6. 所有输出完成后运行 `finalize_period.py`，再运行全库校验。
 7. 日采集固定使用 `feishu/身份/accounts.yaml` 指定的 `work-report` profile 和 user 身份；不得依赖 lark-cli 当前激活账号。
+8. 自动运行时，只有全库校验通过后才能按对应 prompt 创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
 
 ## 日模式
 
@@ -109,6 +110,8 @@ Linux 定时入口：
 ```
 
 定时器模板位于 `assets/systemd/`。先手工完成一次日模式和周模式，再启用 timers。
+
+自动入口会串行执行所有周期，并要求 `feishu/logs/` 在运行开始前没有未提交改动。Agent 在生成、finalize 和全库校验通过后，按照周期 prompt 检查并提交本次报告事务。手工调用采集或准备脚本本身不会自动提交。
 
 ## 参考
 
