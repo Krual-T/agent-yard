@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "kind": "daily-evidence",
+  "status": "complete",
+  "coverage": "complete",
+  "date": "2026-08-06",
+  "period": {
+    "start": "2026-08-06",
+    "end": "2026-08-07"
+  },
+  "run_id": "20260807T030042+0800",
+  "lark_profile": "work-report",
+  "lark_account": {
+    "key": "work",
+    "display_name": "汤少坤",
+    "app_id": "cli_a976dd219b8cdcd7",
+    "open_id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75"
+  },
+  "started_at": "2026-08-07T03:00:42.445780+08:00",
+  "completed_at": "2026-08-07T03:00:57.591228+08:00",
+  "failures": [],
+  "context_gaps": [],
+  "files": [
+    {
+      "path": "drafts/calendar.md",
+      "size": 103,
+      "sha256": "529552bc8f716551fce9ead62ef3187c090b7814cc18ccadaa2eccfb3ddc359c"
+    },
+    {
+      "path": "drafts/group_DATGS开发组.md",
+      "size": 256,
+      "sha256": "5fce7c84eff7bb22705cd526677a102b7d7d044e0b3b2ace3ae98846ef778336"
+    },
+    {
+      "path": "drafts/index.html",
+      "size": 17141,
+      "sha256": "8f813470736a929cf76cd2713bbe23df6d65822012c38d5deb9418b7dff72f34"
+    },
+    {
+      "path": "drafts/minutes.md",
+      "size": 102,
+      "sha256": "e5b9c82fd685b4ef221c9e7abc63fd0a8b585e8f9c3a909e7e05bd8fe6f596a4"
+    },
+    {
+      "path": "drafts/tasks.md",
+      "size": 100,
+      "sha256": "8794581bf7b6485949b48e7fe5d284733b8a2d70e2191b348eb3f25c5ed77e37"
+    },
+    {
+      "path": "drafts/vc.md",
+      "size": 109,
+      "sha256": "f0f4e616899b59e77114377e7e38430fe3f7b020ee46c20665d87bfcfd749099"
+    },
+    {
+      "path": "raw/_meta.json",
+      "size": 384,
+      "sha256": "b1f903647abc5d58aa6c458800b4175eb8dfc3dcab6c687ca4791b9f1e0763ab"
+    },
+    {
+      "path": "raw/raw_calendar.json",
+      "size": 280,
+      "sha256": "b063bb100de71a02695a7eb75c473a8832fcede8e707f1edb78a03e42271b060"
+    },
+    {
+      "path": "raw/raw_doc_comments.json",
+      "size": 83,
+      "sha256": "4d8303f0b0c2f9d9755ca3ef8249b2bd55425c571eeeadb5111b0cc181154545"
+    },
+    {
+      "path": "raw/raw_doc_contents.json",
+      "size": 83,
+      "sha256": "4d8303f0b0c2f9d9755ca3ef8249b2bd55425c571eeeadb5111b0cc181154545"
+    },
+    {
+      "path": "raw/raw_doc_versions.json",
+      "size": 100,
+      "sha256": "7f332cee7f4aa4fac2f57329288ae7ada494f416e5195773355b34cb5e86506c"
+    },
+    {
+      "path": "raw/raw_docs_commented.json",
+      "size": 900,
+      "sha256": "72f19975893653942f6957f90bdf0275bed2419f2c21e7a898dff5fc23b6baf7"
+    },
+    {
+      "path": "raw/raw_docs_created.json",
+      "size": 900,
+      "sha256": "250348824253df3d5c59a753caf6f731f075b4c71096e05eed306ed5a3599d82"
+    },
+    {
+      "path": "raw/raw_docs_edited.json",
+      "size": 900,
+      "sha256": "8e2ada493d2f565f7672a2c1b31dd6f7a6121a438407ae23942d42469f59cb51"
+    },
+    {
+      "path": "raw/raw_docs_opened.json",
+      "size": 900,
+      "sha256": "0d2001f33973713609f55a5a36aa49ac077175d0a404017b06567ac657af3575"
+    },
+    {
+      "path": "raw/raw_group_DATGS开发组.json",
+      "size": 1274,
+      "sha256": "3df667fbd538a107f466e8c6fad96c314e5ed29d12164dcd020d824b853223ef"
+    },
+    {
+      "path": "raw/raw_group_开发群.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_minutes.json",
+      "size": 360,
+      "sha256": "dc40c6132b30bd1a0514b30113e3835453ebf572e38e1c19ba64fb9dd95a5eae"
+    },
+    {
+      "path": "raw/raw_p2p_刘洋.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_揭熔阳.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_汤少坤.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_潘孝权.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_蛋炒饭.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_陈泽.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_tasks.json",
+      "size": 63,
+      "sha256": "0b5cd910ef4037f8890561b2c2dd8ae57958039922776d4b7db491e64ee474d4"
+    },
+    {
+      "path": "raw/raw_vc.json",
+      "size": 360,
+      "sha256": "9deb88b469f269ca75bb7143169a5e93bf37ad12a31b3c47c958dcbf7ace175c"
+    }
+  ],
+  "facts_output": "feishu/logs/days/2026/08/2026-08-06-facts.md",
+  "analysis_output": "feishu/logs/days/2026/08/2026-08-06-analysis.md",
+  "baseline": {
+    "path": "feishu/logs/days/2026/08/2026-08-05-facts.md",
+    "resource": "/days/2026/08/2026-08-05-facts.md",
+    "title": "2026-08-05 当日事实记录",
+    "status": "stable"
+  },
+  "baseline_status": "available",
+  "baseline_error": "",
+  "draft_sources": [
+    {
+      "id": "calendar",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/calendar.md",
+      "resource": "../../../evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/calendar.md"
+    },
+    {
+      "id": "group-datgs",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/group_DATGS开发组.md",
+      "resource": "../../../evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/group_DATGS开发组.md"
+    },
+    {
+      "id": "minutes",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/minutes.md",
+      "resource": "../../../evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/minutes.md"
+    },
+    {
+      "id": "tasks",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/tasks.md",
+      "resource": "../../../evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/tasks.md"
+    },
+    {
+      "id": "vc",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/vc.md",
+      "resource": "../../../evidence/daily/2026/08/2026-08-06/runs/20260807T030042+0800/drafts/vc.md"
+    }
+  ]
+}
