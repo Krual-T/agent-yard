@@ -23,14 +23,14 @@
 
 | 任务 | systemd timer | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-08-01） |
 |---|---|---|---|---|---|---|
-| 日报 | `lifekernel-report-day.timer` | 每天 03:00 | 前一个完整自然日 | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest | 07-31 日报已生成；首份 v2 日报预计于 2026-08-02 03:00 生成 |
-| 周报 | `lifekernel-report-week.timer` | 每周六 10:00 | 当周周一至周五 | 5 份日报 facts、上一工作周 facts（可选） | 周 facts、analysis 和索引 | W31 已按旧 profile 生成；首份完整 v2 周报预计为 W32 |
-| 月报 | `lifekernel-report-month.timer` | 每月 1 日 10:00 | 上一个自然月 | 当月全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引 | timer 已启用；7 月初始化数据缺失，08-01 任务预计拒绝生成 |
-| 年报 | `lifekernel-report-year.timer` | 每年 1 月 2 日 10:00 | 上一个自然年 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引 | timer 已启用，下一次为 2027-01-02 10:00 |
+| 日报 | `lifekernel-report-day.timer` | 每天 03:00 | 前一个完整自然日 | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest；本机可视化 | 07-31 日报已生成；首份 v2 日报预计于 2026-08-02 03:00 生成 |
+| 周报 | `lifekernel-report-week.timer` | 每周六 10:00 | 当周周一至周五 | 5 份日报 facts、上一工作周 facts（可选） | 周 facts、analysis 和索引；本机可视化 | W31 已按旧 profile 生成；首份完整 v2 周报预计为 W32 |
+| 月报 | `lifekernel-report-month.timer` | 每月 1 日 10:00 | 上一个自然月 | 当月全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引；本机可视化 | timer 已启用；7 月初始化数据缺失，08-01 任务预计拒绝生成 |
+| 年报 | `lifekernel-report-year.timer` | 每年 1 月 2 日 10:00 | 上一个自然年 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引；本机可视化 | timer 已启用，下一次为 2027-01-02 10:00 |
 
 只有日报允许访问飞书并创建 raw 和 drafts。周报、月报、年报只聚合已生成的下级 facts，不重新访问飞书，也不聚合下级 analysis。
 
-各周期使用独立 report profile：日报优先高召回和次日接续，周报按主题恢复因果链和七个分析维度，月报关注趋势、反复问题和取舍，年报关注长期轨迹、转折和经验候选。上一同周期 facts 只用于核对遗留事项；本期没有新证据时必须标记“待确认”，不得假定仍然有效。
+各周期使用独立 report profile：日报优先高召回和次日接续，周报恢复主题因果链，月报关注趋势、反复问题和取舍，年报关注长期轨迹、转折和经验候选。Profile 只定义分析目标，不规定正文标题和字段。每次 finalize 后，analysis 会渲染到 `feishu/logs/evidence/visualizations/periodic-reports/`，总入口为该目录的 `index.html`；页面不进入 Git。上一同周期 facts 只用于核对遗留事项；本期没有新证据时必须标记“待确认”，不得假定仍然有效。
 
 所有报告周期共享一把运行锁，避免同时重建索引或提交。任务开始时 `feishu/logs/` 必须没有未提交改动；否则任务停止并保留现场，等待人工处理。
 

@@ -17,6 +17,7 @@ from finalize_period import rebuild_indexes  # noqa: E402
 from collect_day import raw_failures, verify_lark_identity, weekly_context_gaps  # noqa: E402
 from export_raw import fetch_tasks  # noqa: E402
 from extract_drafts import process_weekly_context  # noqa: E402
+from render_reports import rebuild_catalog, render_report  # noqa: E402
 from report_common import (  # noqa: E402
     build_period_spec,
     latest_completed_week,
@@ -373,8 +374,8 @@ class AutomationContractTests(unittest.TestCase):
                 self.assertIn(f"references/{period}-report.md", prompt.read_text(encoding="utf-8"))
 
         weekly_profile = (references / "week-report.md").read_text(encoding="utf-8")
-        for dimension in ("相关人物与角色:", "事实依据:", "下一周期行动:"):
-            self.assertIn(dimension, weekly_profile)
+        self.assertIn("正文自由组织", weekly_profile)
+        self.assertIn("不要求固定标题", weekly_profile)
 
     def test_runner_serializes_and_requires_clean_report_scope(self) -> None:
         runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
@@ -682,14 +683,105 @@ Archived brief.[weekly-facts](facts.md)
             self.assertEqual(errors, [])
             self.assertEqual(warnings, [])
 
-    def test_v2_week_rejects_missing_topic_dimension(self) -> None:
+    def test_v2_week_accepts_free_form_analysis(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "knowledge"
             write_v2_week_bundle(bundle, missing_dimension="风险与阻塞:")
+            analysis = bundle / "weeks" / "2026" / "2026-W30" / "analysis.md"
+            text = analysis.read_text(encoding="utf-8")
+            body_start = text.index("# 2026-W30 周分析")
+            analysis.write_text(
+                text[:body_start]
+                + "# 一篇自由组织的周复盘\n\n"
+                + "这一周完成了结构选择，同时仍需验证真实运行。"
+                + "[事实](facts.md)\n",
+                encoding="utf-8",
+            )
 
-            errors, _ = validate_bundle(bundle)
+            errors, warnings = validate_bundle(bundle)
 
-            self.assertTrue(any("风险与阻塞:" in error for error in errors))
+            self.assertEqual(errors, [])
+            self.assertEqual(warnings, [])
+
+
+class VisualizationTests(unittest.TestCase):
+    def test_free_form_analysis_renders_without_fixed_headings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "logs"
+            report_dir = bundle / "weeks" / "2026" / "2026-W30"
+            report_dir.mkdir(parents=True)
+            (report_dir / "facts.md").write_text("facts\n", encoding="utf-8")
+            analysis = report_dir / "analysis.md"
+            analysis.write_text(
+                """---
+type: Weekly Analysis
+title: 自由结构周报
+status: stable
+generated: {by: test, at: 2026-08-12T12:00:00+08:00}
+x-lifekernel:
+  period: week
+  period_id: 2026-W30
+  start: 2026-07-20
+  end: 2026-07-25
+  coverage: complete
+---
+# 自由结构周报
+
+这是一段不使用二级标题的正文，并链接到[事实](facts.md)。
+""",
+                encoding="utf-8",
+            )
+            output_root = Path(tmp) / "visuals"
+
+            page = render_report(bundle, analysis, output_root)
+            catalog = rebuild_catalog(bundle, output_root)
+
+            rendered = page.read_text(encoding="utf-8")
+            self.assertIn("自由结构周报", rendered)
+            self.assertIn("报告正文", rendered)
+            self.assertIn("这是一段不使用二级标题的正文", rendered)
+            self.assertIn(">事实</a>", rendered)
+            self.assertIn("facts.md", rendered)
+            self.assertTrue(catalog.exists())
+            self.assertIn("2026-W30", catalog.read_text(encoding="utf-8"))
+
+    def test_custom_sections_are_mapped_without_rewriting_content(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "logs"
+            report_dir = bundle / "days" / "2026" / "08" / "2026-08-11"
+            report_dir.mkdir(parents=True)
+            analysis = report_dir / "analysis.md"
+            analysis.write_text(
+                """---
+type: Daily Analysis
+title: 今天真正值得知道的事
+x-lifekernel:
+  period: day
+  period_id: 2026-08-11
+  start: 2026-08-11
+  end: 2026-08-12
+  coverage: complete
+---
+# 今天真正值得知道的事
+
+## 已经改变的状态
+
+- 一项真实结果。
+
+## 明天先做什么
+
+1. 验证结果。
+""",
+                encoding="utf-8",
+            )
+
+            page = render_report(bundle, analysis, Path(tmp) / "visuals")
+            rendered = page.read_text(encoding="utf-8")
+
+            self.assertIn("已经改变的状态", rendered)
+            self.assertIn("明天先做什么", rendered)
+            self.assertIn("tone-action", rendered)
+            self.assertIn("一项真实结果", rendered)
 
 
 if __name__ == "__main__":

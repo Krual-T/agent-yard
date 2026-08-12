@@ -10,7 +10,7 @@ description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期
 ## 不变量
 
 1. `feishu/logs/evidence/` 是不可变证据层，不参与 OKF 概念发现。
-2. 每个周期使用独立目录，先写 `<period>/facts.md`，再写只链接该事实文件的 `<period>/analysis.md`。
+2. 每个周期使用独立目录，先写 `<period>/facts.md`，再写只链接该事实文件的 `<period>/analysis.md`；正文结构自由组织，最终另行生成本机可视化页面。
 3. 日事实读取当日 draft，必要时回查同一 run 的 raw；工作周和月事实读取日报事实；年事实读取月度事实。
 4. 禁止将下级 analysis 作为上级输入，避免总结观点继续被总结。
 5. 每条影响状态、结果、风险或待跟进的事实都必须用 CommonMark 内联链接指向对应 `sources[].resource`。
@@ -20,6 +20,7 @@ description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期
 9. 输出使用 `x-lifekernel.profile: periodic-review/v2`，完成后运行 finalize 和全库校验。
 10. 自动运行只有全库校验通过后才能创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
 11. 正文引用统一使用 CommonMark 内联链接，例如 `[来源](path)`、`[事实](facts.md)`；禁止使用非 CommonMark 的脚注语法 `[^id]`。链接目标与 frontmatter 的 `sources[].resource` 使用同一相对路径。
+12. 内容 profile 约束每个周期要回答的问题，不规定标题、顺序、栏目数量或逐项字段；不要为了满足模板保留空栏目或重复事实。
 
 ## 周期路由
 
@@ -76,7 +77,15 @@ uv run .agents/skills/generate-periodic-report/scripts/finalize_period.py \
 uv run .agents/skills/generate-periodic-report/scripts/validate_bundle.py
 ```
 
-`finalize_period.py` 会校验产物、重建索引并更新 `feishu/logs/log.md`。不要手工维护生成的索引。
+`finalize_period.py` 会校验产物、重建索引、更新 `feishu/logs/log.md`，并将 analysis 确定性渲染到 `feishu/logs/evidence/visualizations/periodic-reports/`。HTML 是可重建的本机运行态，不进入 Git。不要手工维护生成的索引或可视化目录。
+
+手工重建全部历史可视化：
+
+```bash
+uv run .agents/skills/generate-periodic-report/scripts/render_reports.py --all
+```
+
+渲染器不依赖固定章节：有二级标题时生成内容地图并按原文分区，没有二级标题时退化成完整正文。标题中明确出现风险、行动、结果或决定语义时只改变视觉标记，不重写或推断报告内容。
 
 自动入口：
 

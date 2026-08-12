@@ -20,58 +20,6 @@ INLINE_LINK_RE = re.compile(
     r"(?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)]*\)))?\)"
 )
 
-ANALYSIS_HEADINGS = {
-    "day": (
-        "## 总览",
-        "## 今日结果",
-        "## 关键决定与判断",
-        "## 风险与未闭环",
-        "## 明日接续",
-        "## 协作观察",
-        "## 数据覆盖与限制",
-    ),
-    "week": (
-        "## 总览",
-        "## 主题分析",
-        "## 个人投入与关键判断",
-        "## 协作与沟通观察",
-        "## 跨主题风险与优先级",
-        "## 下一周计划",
-        "## 数据覆盖与限制",
-    ),
-    "month": (
-        "## 总览",
-        "## 主题演进",
-        "## 结果与投入结构",
-        "## 反复问题与系统性模式",
-        "## 重要决定与调整",
-        "## 协作关系观察",
-        "## 下月重点与停止清单",
-        "## 数据覆盖与限制",
-    ),
-    "year": (
-        "## 年度总览",
-        "## 目标与项目轨迹",
-        "## 重大成果与转折",
-        "## 决定、调整与放弃",
-        "## 能力与工作方式变化",
-        "## 关系与协作变化",
-        "## 经验与长期知识候选",
-        "## 下一年度主题与约束",
-        "## 数据覆盖与限制",
-    ),
-}
-
-WEEKLY_TOPIC_DIMENSIONS = (
-    "相关人物与角色:",
-    "事实依据:",
-    "行动过程:",
-    "产出与影响:",
-    "当前状态:",
-    "风险与阻塞:",
-    "下一周期行动:",
-)
-
 LEGACY_IMPORT_PROFILE = "legacy-import/v1"
 
 
@@ -162,30 +110,8 @@ def validate_v2_body(path: Path, period: str, concept_type: str, body: str) -> l
                     )
         return errors
 
-    positions = []
-    for heading in ANALYSIS_HEADINGS.get(period, ()):
-        match = re.search(rf"(?m)^{re.escape(heading)}\s*$", body)
-        if not match:
-            errors.append(f"v2 analysis missing heading {heading!r}: {path}")
-        else:
-            positions.append((heading, match.start()))
-    if positions and [position for _, position in positions] != sorted(
-        position for _, position in positions
-    ):
-        errors.append(f"v2 analysis headings are out of order: {path}")
-
-    if period == "week" and has_heading(body, "## 主题分析"):
-        match = re.search(r"(?ms)^## 主题分析\s*$\n(.*?)(?=^##\s|\Z)", body)
-        topic_body = match.group(1) if match else ""
-        topics = re.findall(r"(?ms)^###\s+(.+?)\s*$\n(.*?)(?=^###\s|\Z)", topic_body)
-        if not topics:
-            errors.append(f"v2 weekly analysis requires topic subsections: {path}")
-        for title, content in topics:
-            for dimension in WEEKLY_TOPIC_DIMENSIONS:
-                if dimension not in content:
-                    errors.append(
-                        f"v2 weekly topic {title!r} missing dimension {dimension!r}: {path}"
-                    )
+    if not body.strip():
+        errors.append(f"v2 analysis body is empty: {path}")
     return errors
 
 

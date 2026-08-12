@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: periodic reports now use free-form analysis plus deterministic local visualization.
 * **Update**: Recorded the local yx installation without copying Fayu credentials.
 * **Update**: Corrected Yunxiao CLI discovery after confirming the installed yx command.
 * **Update**: Moved the Fayu project clone to fayu_projects and distinguished the two Yunxiao CLIs.

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from render_reports import default_output_root, rebuild_catalog, render_report
 from report_common import RESERVED_DIRECTORIES, RESERVED_MARKDOWN, now_local, parse_frontmatter
 from validate_bundle import validate_bundle
 
@@ -111,6 +112,9 @@ def main() -> int:
         return 1
     for warning in warnings:
         print(f"WARNING: {warning}")
+    visual_root = default_output_root(bundle)
+    visual = render_report(bundle, analysis, visual_root)
+    catalog = rebuild_catalog(bundle, visual_root)
     update_log(bundle, facts, analysis)
     rebuild_indexes(bundle)
     all_errors, all_warnings = validate_bundle(bundle)
@@ -122,6 +126,8 @@ def main() -> int:
         return 1
     print(f"finalized: {facts}")
     print(f"finalized: {analysis}")
+    print(f"visualized: {visual}")
+    print(f"visual catalog: {catalog}")
     return 0
 
 

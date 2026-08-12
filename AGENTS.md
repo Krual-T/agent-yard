@@ -58,9 +58,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
-- 最近：汤少坤已明确反馈现有日报和周报“信息看不懂，也没心情看”。这证明当前产物作为面向本人的产品已失败：它把机器审计所需的完整性、技术上下文和不确定性全部暴露给用户，却没有先回答“与你有什么关系、要不要行动”。
-- 已经确定：日、周、月、年均以周期目录作为边界，facts 和 analysis 用固定文件名区分；来源引用只用与 sources[].resource 一致的相对 CommonMark 内联链接，禁止脚注扩展；来源 DAG 与工作周口径不变。
-- 接下来：用 08-11 和 W32 做两份一屏人话摘要，先验证汤少坤能否快速理解并愿意继续看；再改造 profile。原始 facts 保留给机器追溯，用户层默认只显示与本人的关系、需要的决定、最多三个行动和可忽略内容。
+- 最近：汤少坤不希望日报、周报受固定章节和字段限制，只要求能够稳定可视化。分析正文的硬编码标题、顺序和周主题七字段校验已退役；26 份现有日周分析已由同一渲染器生成本机可视化。
+- 已经确定：内容 profile 只规定各周期要回答的问题，不规定正文结构；facts 的证据链和结构约束继续保留。analysis 由独立、格式无关的渲染层生成响应式页面，输出属于 Git 忽略的本机运行态，不自动向飞书投递。
+- 接下来：观察下一次定时报告能否在 finalize 后自动刷新页面，并由汤少坤实际阅读最新日报与 W32 周报；依据真实阅读反馈调整可视化，不重新收紧正文模板。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel 跨对话连续性设计

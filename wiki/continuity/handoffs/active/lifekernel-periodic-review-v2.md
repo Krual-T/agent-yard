@@ -54,9 +54,9 @@ x-lifekernel-continuity:
     durable: medium
     rationale: 复盘设计与首份 v2 工作周产物均已通过结构校验，仍待用户按 W26 预期检查信息密度和可用性；分层和 profile 决定可长期复用，但也能从 skill 和测试重建。
   card:
-    current: 汤少坤已明确反馈现有日报和周报“信息看不懂，也没心情看”。这证明当前产物作为面向本人的产品已失败：它把机器审计所需的完整性、技术上下文和不确定性全部暴露给用户，却没有先回答“与你有什么关系、要不要行动”。
-    decision: 日、周、月、年均以周期目录作为边界，facts 和 analysis 用固定文件名区分；来源引用只用与 sources[].resource 一致的相对 CommonMark 内联链接，禁止脚注扩展；来源 DAG 与工作周口径不变。
-    next: 用 08-11 和 W32 做两份一屏人话摘要，先验证汤少坤能否快速理解并愿意继续看；再改造 profile。原始 facts 保留给机器追溯，用户层默认只显示与本人的关系、需要的决定、最多三个行动和可忽略内容。
+    current: 汤少坤不希望日报、周报受固定章节和字段限制，只要求能够稳定可视化。分析正文的硬编码标题、顺序和周主题七字段校验已退役；26 份现有日周分析已由同一渲染器生成本机可视化。
+    decision: 内容 profile 只规定各周期要回答的问题，不规定正文结构；facts 的证据链和结构约束继续保留。analysis 由独立、格式无关的渲染层生成响应式页面，输出属于 Git 忽略的本机运行态，不自动向飞书投递。
+    next: 观察下一次定时报告能否在 finalize 后自动刷新页面，并由汤少坤实际阅读最新日报与 W32 周报；依据真实阅读反馈调整可视化，不重新收紧正文模板。
 ---
 
 # Handoff
@@ -72,10 +72,10 @@ x-lifekernel-continuity:
 ## 关键演进
 
 1. 将共用 `okf-profile.md` 收缩为类型、来源层级和 frontmatter 契约，新增 `day-report.md`、`week-report.md`、`month-report.md`、`year-report.md` 四个内容 profile，由 SKILL 和各周期 prompt 路由。
-2. 日报改为高召回事实账本；周报按主题恢复“期初状态 -> 行动 -> 结果 -> 期末状态 -> 下周接续”，且每个主题必须有七个维度；月报关注趋势、反复问题和取舍；年报关注轨迹、转折、能力与经验候选。
+2. 日报改为高召回事实账本；周报恢复“期初状态 -> 行动 -> 结果 -> 期末状态 -> 下周接续”的内容目标；月报关注趋势、反复问题和取舍；年报关注轨迹、转折、能力与经验候选。最初要求周主题逐项使用七字段，2026-08-12 已按用户决定退役该版式约束。
 3. 日、周、月、年都可读取上一同周期稳定 facts 作为可选基线，用于标记遗留事项已完成、继续、放弃或待确认。
 4. 周五采集会将固定周报入口和选中 Release 分别生成 draft。Release 保留完整可读快照；入口只有 `# Release` 时显式记为覆盖缺口。
-5. `periodic-review/v2` 校验器会检查周期章节、顺序、每个事实主题的时间线和当前状态、每个周主题的七维度，也允许且限定上一同周期 baseline。历史 v1 报告继续按旧规则通过。
+5. `periodic-review/v2` 校验器继续检查 facts 主题的时间线、当前状态和周期来源层级，也允许且限定上一同周期 baseline；analysis 只校验非空、来源和 frontmatter，不再检查章节、顺序或周主题字段。历史 v1 报告继续按旧规则通过。
 6. 日、周、月、年统一改为“周期目录 + 固定文件名”：例如 `days/2026/08/2026-08-11/facts.md` 与 `analysis.md`、`weeks/2026/2026-W32/facts.md` 与 `analysis.md`；索引停在周期目录的父层。
 7. 正文来源从非 CommonMark 脚注扩展统一改为内联链接，链接目标必须与 frontmatter 的相对 `sources[].resource` 完全一致；analysis 使用 `[事实](facts.md)`，facts 直接链接证据、下级事实或基线。
 
@@ -89,6 +89,8 @@ x-lifekernel-continuity:
 - 旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报统一进入 `feishu/logs/weeks/2026/`；它们以 `legacy-import/v1` 标注，旧 `周报/` 仅保留 Git 忽略的 raw/drafts 等本机证据，不将历史成品冒充由日报聚合的 v2 周报。
 - 每个周期使用独立目录，目录内固定使用 `facts.md` 和 `analysis.md`，可选附属最终产物使用语义文件名（当前只有历史 W22 的 `brief.md`）。
 - 报告正文来源只使用 CommonMark 内联链接，不使用 `[^id]` 或 `[*^id*]`；本地来源必须使用相对路径并与 frontmatter 的 `sources[].resource` 完全一致。
+- 日、周、月、年 analysis 的标题、顺序、栏目数量和表达方式自由；周期 profile 只保留内容目标，不为模板制造空栏目或重复事实。
+- 可视化与正文生成解耦：同一渲染器读取任意 Markdown 分区，有二级标题时生成内容地图，没有时退化成完整正文；页面输出到 Git 忽略的 `feishu/logs/evidence/visualizations/periodic-reports/`。
 
 ## 当前状态
 
@@ -118,10 +120,12 @@ x-lifekernel-continuity:
 
 当前自动化还有两条彼此独立的路径：日、周、月、年报 timer 只生成 Git 中的 Markdown 产物，不向聊天投递；08:30 个人总控 timer 才会在 `feishu-self` 模式下用 bot 身份向本人发送。2026-08-12 08:34 的总控简报已被飞书回读确认存在于名为“汤少坤的飞书 CLI”的应用私聊中。该流程使用 `codex exec --ephemeral`，因此不持久化 Codex session，也不会出现在 Codex 聊天历史。
 
+2026-08-12 汤少坤进一步确认不希望限制日报和周报格式，只要求能够可视化。周期 profile、运行 prompt 和 v2 校验器已同步：保留不同时间尺度的内容目标、facts 证据结构和来源 DAG，退役 analysis 固定标题、顺序及周主题七字段。新增确定性 `render_reports.py`，在 finalize 时把任意结构的 analysis 渲染为响应式页面和总目录；无二级标题时仍能显示完整正文，标题明确包含风险、行动、结果或决定时只做视觉标记，不改写内容。现有 17 份日报和 9 份周报共 26 份页面已回补到 Git 忽略的 `feishu/logs/evidence/visualizations/periodic-reports/`，桌面 1365px 和手机 390px 的 Chrome 截图检查均无溢出。27 项测试、skill 校验和 OKF 全库校验通过。
+
 ## 未决事项
 
-- 新的用户层摘要应该作为日、周 analysis 的替代还是附加层，需在一屏原型获得汤少坤的阅读反馈后决定。
-- 需决定用户层的默认投递面：保留早间总控作为唯一入口，还是将日报和周报的决策卡片分别主动投递。不应在未确认阅读价值前同时增加多条提醒。
+- 可视化目前是本机 HTML 阅读层，不进行语义改写；它解决浏览与导航，不保证原始分析本身足够简洁。需用后续真实阅读反馈判断是否还需要压缩内容。
+- 需决定用户层的默认投递面：保留早间总控作为唯一入口，还是将日报和周报的可视化入口或卡片主动投递。不应在未确认阅读价值前同时增加多条提醒。
 - 是否继续每日把所有待跟进递归搬入下一日，还是让日事实只记录新证据，由个人总控维护少量活跃承诺与等待项，尚未决定。
 - 月报与年报尚无产物；在验证月度取舍能否产生实际决定之前，是否值得继续四级并行尚未决定。
 - 当前 Codex 运行环境无法连接用户级 systemd bus，不能在本次任务中核对 timer 状态；代码和产物时间已独立验证。
@@ -129,14 +133,15 @@ x-lifekernel-continuity:
 
 ## 下一步
 
-1. 先将 08-11 日报和 W32 周报改写为一屏人话原型，省略默认不需要汤少坤处理的技术细节和团队债务。
-2. 原型只回答四件事：发生了什么、与你有什么关系、你要决定或做什么、什么可以不看；行动最多三项。
-3. 若原型能在数十秒内理解且有继续阅读意愿，再改造 day/week profile 和校验器；否则继续删减，不先加新层。
+1. 汤少坤从可视化总目录实际打开 08-11 日报与 W32 周报，判断导航和阅读负担是否改善。
+2. 下一次日或周定时运行后，核对 finalize 是否自动刷新对应页面和总目录。
+3. 后续只依据实际阅读反馈改进视觉呈现或内容密度，不重新引入固定正文模板；飞书投递另行确认后再实现。
 
 ## 深入资料
 
 - [`generate-periodic-report` skill](../../../../.agents/skills/generate-periodic-report/SKILL.md)
 - [`OKF 输出契约`](../../../../.agents/skills/generate-periodic-report/references/okf-profile.md)
+- [`周期报告可视化渲染器`](../../../../.agents/skills/generate-periodic-report/scripts/render_reports.py)
 - [`周复盘 profile`](../../../../.agents/skills/generate-periodic-report/references/week-report.md)
 - [`日采集器`](../../../../.agents/skills/generate-periodic-report/scripts/collect_day.py)
 - [`draft 抽取器`](../../../../.agents/skills/generate-periodic-report/scripts/extract_drafts.py)
