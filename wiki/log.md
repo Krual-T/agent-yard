@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-13
+* **Update**: Refined periodic review direction around personal relevance and visual prioritization.
+
 ## 2026-08-12
 * **Update**: Recorded LifeKernel as a personal life-management system serving only Tang Shaokun and reframed periodic reviews accordingly.
 * **Update**: periodic reports now use free-form analysis plus deterministic local visualization.

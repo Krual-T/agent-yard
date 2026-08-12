@@ -50,10 +50,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 <!-- memory-recent:start -->
 
 ### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
-- 最近：汤少坤明确纠正，LifeKernel 不是产品，而是只为他服务的人生管理系统。日报和周报不能再按通用报告、团队汇报或阅读产品来设计，现有 facts 与 analysis 的职责需要从个人生命管理闭环重新审视。
-- 已经确定：facts 的证据链和自由结构可视化继续保留；周期分析的唯一价值尺度是能否帮助汤少坤理解自身处境、保持连续性、形成判断并推动行动，不为团队、管理者或其他用户优化。
-- 接下来：先定义日级和周级复盘在汤少坤个人管理中的不同职责，以及它们与早间总控、承诺追踪和长期记忆的边界，再决定生成规则和投递方式；不先换模板。
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
+- 最近：汤少坤指出 Markdown 内容虽多，但无法分辨哪些有用、哪些没用，并表达了更偏好用可视化理解内容。现有响应式页面只解决排版，没有解决个人相关性和价值分诊。
+- 已经确定：下一阶段先把事实区分为需汤少坤行动、影响其判断的局势变化、个人 Note、团队背景和证据噪声，再让视觉编码表达该判断；不能把所有 Markdown 等权可视化，也不能把 Note 冒充未闭环承诺。
+- 接下来：由汤少坤判断基于 08-11 日报和 W32 周报制作的“行动焦点 + 局势变化 + 降噪层 / 个人主线 + 主题轨迹”概念是否接近他的理解方式，再据反馈确定语义分诊契约和生成链路。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel Jarvis 个人助手演进
