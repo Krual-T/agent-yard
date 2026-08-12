@@ -5,7 +5,7 @@ description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期
 
 # LifeKernel 周期复盘
 
-将飞书可见活动编译为 OKF v0.2 事实和复盘。飞书只能证明其覆盖范围内的工作活动，不代表完整生活、实际工时、精力或重要性。
+将飞书可见材料编译为 OKF v0.2 事实和复盘。日报以汤少坤个人一天为中心；上级周期再按各自时间尺度聚合。飞书只能证明其覆盖范围内的事件和记录，不代表完整生活、实际工时、精力或重要性。
 
 ## 不变量
 
@@ -26,7 +26,7 @@ description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期
 
 始终完整读取 [OKF 输出契约](references/okf-profile.md)，再只读取目标周期的内容 profile：
 
-- 日：读取 [day-report.md](references/day-report.md)。回答今天产生了什么结果、决定和明日接续。
+- 日：读取 [day-report.md](references/day-report.md)。基于飞书证据形成汤少坤个人一天的编辑式复盘。
 - 工作周：读取 [week-report.md](references/week-report.md)。覆盖周一至周五，回答各主题如何推进及为何得到当前结果。
 - 月：读取 [month-report.md](references/month-report.md)。直接聚合自然月日报事实，回答状态变化、反复模式和取舍。
 - 年：读取 [year-report.md](references/year-report.md)。聚合十二个月度事实，回答目标轨迹、转折、能力和经验候选。

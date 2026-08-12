@@ -1,12 +1,12 @@
 ---
 type: Daily Fact Record
 title: 2026-08-11 当日事实记录
-description: 2026-08-11 飞书活动中提取的可追溯事实
-tags: [report, daily, work]
+description: 2026-08-11 飞书可见记录中提取的可追溯事实
+tags: [report, daily, personal]
 status: stable
 generated:
   by: lifekernel-report/2
-  at: 2026-08-12T03:02:57+08:00
+  at: 2026-08-13T00:51:12+08:00
 sources:
   - id: manifest
     resource: ../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/manifest.json
@@ -28,6 +28,10 @@ sources:
     resource: ../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/p2p_陈泽.md
     author: process:lark-daily-export
     last_modified: 2026-08-11
+  - id: human-correction
+    resource: conversation://lifekernel/2026-08-13-periodic-review-visual-prioritization
+    author: human:tang-shaokun
+    last_modified: 2026-08-13
   - id: tasks
     resource: ../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/tasks.md
     author: process:lark-daily-export
@@ -53,7 +57,7 @@ x-lifekernel:
 # 2026-08-11 当日事实记录
 
 > 时间范围: 2026-08-11 ~ 2026-08-12（不含结束日）
-> 生成时间: 2026-08-12 03:02
+> 生成时间: 2026-08-13 00:51
 
 ## 主题: 写作产品演示与功能细节整改
 
@@ -172,9 +176,9 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 继续；请求已送达并被确认，但备份位置、内容完整性和后续讨论均未形成证据。[p2p](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/p2p_陈泽.md)
-- 结果或产出: 汤少坤完成了 Prompt 候选和参考仓库的交接，陈泽确认接收。[p2p](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/p2p_陈泽.md)
-- 待跟进: 陈泽完成备份并回传可核对的位置或版本；双方在 08-12 讨论哪些原则适合实际项目，避免把候选内容自动视为已采用规则。[p2p](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/p2p_陈泽.md)
+- 状态: 已完成（记录层面）；请求已送达并被确认。汤少坤后续澄清，这只是便于以后检索的一次性个人 Note，不代表需持续跟进的承诺。[p2p](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/p2p_陈泽.md)[human-correction](conversation://lifekernel/2026-08-13-periodic-review-visual-prioritization)
+- 结果或产出: Prompt 候选和参考仓库已完成信息交接；不把备份位置、内容核对或后续讨论列为未闭环事项。[p2p](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/p2p_陈泽.md)[human-correction](conversation://lifekernel/2026-08-13-periodic-review-visual-prioritization)
+- 待跟进: 无；除非汤少坤今后另行提出新的使用或研究意图。[human-correction](conversation://lifekernel/2026-08-13-periodic-review-visual-prioritization)
 
 ## 主题: 飞书结构化活动记录
 
@@ -266,6 +270,7 @@ x-lifekernel:
 - [group-datgs](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/group_DATGS开发组.md): 2026-08-11 DATGS开发组群聊草稿，记录 32 条消息，覆盖写作产品演示、报告与评估材料、Sandbox 中文命名、绘图 OSS 要求、测试服务器 CI/CD 和 PR #676 等活动。
 - [minutes](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/minutes.md): 2026-08-11 妙记草稿，记录妙记总数为 0 条。
 - [p2p](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/p2p_陈泽.md): 2026-08-11 与陈泽私聊草稿，记录 10 条消息，覆盖汤少坤返程、08-12 联系承诺和 AGENTS.md Prompt 备份请求。
+- [human-correction](conversation://lifekernel/2026-08-13-periodic-review-visual-prioritization): 汤少坤对 Prompt 备份语义的后续澄清；该消息是便于日后检索的一次性个人 Note，不需要跟进。
 - [tasks](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/tasks.md): 2026-08-11 任务草稿，记录任务总数为 0 条。
 - [vc](../../../../evidence/daily/2026/08/2026-08-11/runs/20260812T030042+0800/drafts/vc.md): 2026-08-11 视频会议草稿，记录会议总数为 0 条。
 - [period-baseline](../2026-08-10/facts.md): 2026-08-10 稳定日事实记录，包含 13 项当日主题待跟进，以及从 2026-08-09 继承并逐项记录的 32 项显式待跟进。

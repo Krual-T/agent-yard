@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
-- 最近：日报已确定为“个人一天复盘”，当前阶段只使用飞书证据。汤少坤会把希望进入复盘的生活、想法或其他信息主动发到可采集的飞书位置；Fayu 项目信号推迟到日报核心完成后的独立迭代。
-- 已经确定：先验证单一飞书来源能否形成有主次的个人一天叙事，不让尚未接入的数据源干扰内容设计和验收。未采集到仍不等于没有发生；Fayu 后续加入时只扩充证据，不改变日报定位。
-- 接下来：继续讨论基于飞书证据如何形成一天的整体叙事和相对重要性，并核对一个稳定的主动记录入口；日报核心可用后再另行评估 Fayu 接入。
+- 最近：日报的编辑式个人复盘模型已进入周期 profile、自动运行 prompt 和 08-11 真实样本；事实层仍高召回，阅读层围绕个人主线、关系和转折自由成文。Prompt 备份也已按汤少坤的纠正从待跟进改为一次性 Note。
+- 已经确定：日报不设固定问题、标题、顺序、数量或纳入清单，只以观察角度辅助判断；事实准确、责任归因、Note/承诺语义和证据边界是硬约束。当前只使用飞书，Fayu 继续延期。
+- 接下来：由汤少坤阅读 08-11 的 visual.html 样本，判断它能否恢复这一天及信息之间的关系；再选一个包含本人主动记录的真实日期复测，并核对稳定的飞书记录入口。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel Jarvis 个人助手演进

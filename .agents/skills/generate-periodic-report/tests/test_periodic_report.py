@@ -377,6 +377,16 @@ class AutomationContractTests(unittest.TestCase):
         self.assertIn("正文自由组织", weekly_profile)
         self.assertIn("不要求固定标题", weekly_profile)
 
+        daily_profile = (references / "day-report.md").read_text(encoding="utf-8")
+        self.assertIn("个人一天的编辑式复盘", daily_profile)
+        self.assertIn("不是必答问题", daily_profile)
+        self.assertIn("个人 Note", daily_profile)
+        self.assertIn("不设信息量上限", daily_profile)
+
+        daily_prompt = (references / "prompts" / "day.md").read_text(encoding="utf-8")
+        self.assertIn("editorial review of Tang Shaokun's personal day", daily_prompt)
+        self.assertIn("not required questions", daily_prompt)
+
     def test_runner_serializes_and_requires_clean_report_scope(self) -> None:
         runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
         self.assertIn("lifekernel-report.lock", runner)
