@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: Recorded the local yx installation without copying Fayu credentials.
+* **Update**: Corrected Yunxiao CLI discovery after confirming the installed yx command.
 * **Update**: Moved the Fayu project clone to fayu_projects and distinguished the two Yunxiao CLIs.
 * **Update**: Clarified radar reproducibility, Feishu bot rendering, and automation delivery paths.
 * **Update**: Specified the bounded Codeup and Git ingestion plan for Fayu project signals.

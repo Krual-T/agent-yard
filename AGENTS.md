@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
-- 最近：`datgs-backend` 已完整克隆到 Git 忽略的 `fayu_projects/datgs-backend`，当前与 Fayu 服务器 `develop` 提交一致。服务器现有的是官方通用 `aliyun` CLI 的 `devops` 命令组，不是 `dev-zapi/yunxiao-cli`。
-- 已经确定：Fayu 外部项目长期放在 `fayu_projects/`，不放 `.lifekernel/` 也不进入 LifeKernel Git。`dev-zapi/yunxiao-cli` 尚未安装，安装或接入前另行确认。
-- 接下来：在确定云效数据采集工具前，先判断复用官方 `aliyun devops` 还是安装用户熟悉的 `dev-zapi/yunxiao-cli`；项目代码分析直接使用 `fayu_projects/datgs-backend`。
+- 最近：`datgs-backend` 已克隆到 `fayu_projects/`。LifeKernel 服务器已用 npm 安装 `yunxiao-cli@0.1.5`，命令 `yx` 已进入 PATH；Fayu 服务器上的 `yx` 已认证，本机尚未认证。
+- 已经确定：Fayu 项目代码使用 `fayu_projects/`；云效查询使用 `yx`。安装只包含 CLI，不从 Fayu 服务器复制个人访问令牌或认证配置。
+- 接下来：为 LifeKernel 服务器的 `yx` 配置合适的云效只读凭据后，对 `datgs-backend` 最近 14 天做首次只读项目信号试验。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
