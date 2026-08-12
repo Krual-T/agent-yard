@@ -1,6 +1,11 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: Synchronized recent memory after periodic report structure migration.
+* **Update**: Promoted Jarvis v5 and retired fixed prompt benchmarks.
+* **Update**: Refined SpineCodex recommendation after confirmed Codex 0.147 and Desktop protocol incompatibilities.
+* **Update**: Recorded SpineCodex read-only evaluation and isolated A/B recommendation.
+* **Update**: Restructured periodic reports into per-period directories and standardized CommonMark inline source links.
 * **Update**: Recorded HERO anti-overdefense feedback and gh readiness.
 * **Update**: 旧 W22-W26、W29-W30 周报最终成品迁入 feishu/logs/weeks/2026，使用 legacy-import/v1 保留历史来源边界.
 * **Update**: Versioned promoted Jarvis instructions and aligned Git data boundaries.

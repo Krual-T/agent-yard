@@ -51,15 +51,15 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
-- 最近：已核实 GitHub CLI 2.92.0 以 Krual-T 登录且 SSH 读远端正常；HERO 已完成只读评估，尚未写入常驻指令。
-- 已经确定：接受减少无收益哈希与过度防御的方向，但不把 HERO 原文补丁式追加到 AGENTS.md；当前 prompt 发布哈希曾发现版本漂移并改变发布行动，属于应保留的有效例外。
-- 接下来：如汤少坤批准，将 HERO 的比例原则重写进下一版 Jarvis 原有语义位置，并按双基准发布契约评测后再决定是否启用。
+- 最近：Jarvis v5 已融合 HERO 的比例原则并在 LifeKernel 生效；固定合成用例、重复采样和聚合评分已从 prompt 晋升流程退役。SpineCodex 当前版本仍不安装。
+- 已经确定：保留 Codex baseline 与上一版的精确差异和文件身份校验作为来源与回滚审计；行为变化只做能改变决策的针对性验证，并以可归因真实任务反馈决定保留、修订或回滚。
+- 接下来：在真实任务中观察 v5 是否减少无收益哈希、机械校验和防御性脚手架，同时继续报告真实可达问题并守住明确安全要求；SpineCodex 等待兼容版本。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
-- 最近：旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报已迁入 feishu/logs/weeks/2026，并以 legacy-import/v1 标记历史来源；全库校验为 0 错误 0 警告。首份 v2 工作周报 W32 仍待实际质量检查。
-- 已经确定：日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；旧周报因缺少日报层，只作历史迁移档案，不伪造 v2 来源链；工作周口径暂不改。
+- 最近：现有日、周产物已统一迁入“周期目录/facts.md、analysis.md”结构，历史 W22 简报同目录保留 brief.md；正文来源引用已全部改为 CommonMark 内联链接，全库校验为 0 错误 0 警告。首份 v2 工作周报 W32 仍待实际质量检查。
+- 已经确定：日、周、月、年均以周期目录作为边界，facts 和 analysis 用固定文件名区分；来源引用只用与 sources[].resource 一致的相对 CommonMark 内联链接，禁止脚注扩展；来源 DAG 与工作周口径不变。
 - 接下来：由汤少坤检查 W32 与旧 W26、W31 相比的信息密度和行动可用性；再决定是否调整 profile、回填 W31 或迁移到自然周。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 

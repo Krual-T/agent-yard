@@ -48,19 +48,31 @@ sources:
     resource: conversation://lifekernel/2026-08-12-hero-anti-overdefense
     author: human:tang-shaokun
     last_modified: 2026-08-12
+  - id: spinecodex-readonly-evaluation
+    resource: https://github.com/GhabiX/SpineCodex/tree/15cfe2d8b00a0338602533ff2c338a16652a06af
+    author: organization:spinejit
+    last_modified: 2026-08-10
+  - id: spinecodex-codex-0147-incompatibility
+    resource: https://github.com/GhabiX/SpineCodex/issues/6
+    author: community:spinecodex
+    last_modified: 2026-08-09
+  - id: spinecodex-desktop-protocol-loop
+    resource: https://github.com/GhabiX/SpineCodex/issues/5
+    author: community:spinecodex
+    last_modified: 2026-08-08
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-12T16:04:13+08:00
+  last_engaged_at: 2026-08-12T16:20:10+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "已核实 GitHub CLI 2.92.0 以 Krual-T 登录且 SSH 读远端正常；HERO 已完成只读评估，尚未写入常驻指令。"
-    decision: "接受减少无收益哈希与过度防御的方向，但不把 HERO 原文补丁式追加到 AGENTS.md；当前 prompt 发布哈希曾发现版本漂移并改变发布行动，属于应保留的有效例外。"
-    next: "如汤少坤批准，将 HERO 的比例原则重写进下一版 Jarvis 原有语义位置，并按双基准发布契约评测后再决定是否启用。"
+    current: "Jarvis v5 已融合 HERO 的比例原则并在 LifeKernel 生效；固定合成用例、重复采样和聚合评分已从 prompt 晋升流程退役。SpineCodex 当前版本仍不安装。"
+    decision: "保留 Codex baseline 与上一版的精确差异和文件身份校验作为来源与回滚审计；行为变化只做能改变决策的针对性验证，并以可归因真实任务反馈决定保留、修订或回滚。"
+    next: "在真实任务中观察 v5 是否减少无收益哈希、机械校验和防御性脚手架，同时继续报告真实可达问题并守住明确安全要求；SpineCodex 等待兼容版本。"
 ---
 
 # Handoff
@@ -108,6 +120,8 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 27. 复核同时发现 v4 在发布记录哈希后又删除了过程更新句中的“简洁、”三字。原记录对应内容已恢复为不可变 v4，当前实际措辞拆为 v4.1 并补齐双基准发布记录，`latest.instructions.md` 指向 v4.1；行为未回退。
 28. `GIT_DATA_POLICY.md` 已与已批准的 Jarvis Git 行为统一：交互任务形成范围清晰、验证通过的阶段成果时可主动创建本地提交，但不得混入无关内容、自动 push 或改写历史；归属不清、验证失败或存在敏感信息风险时不提交。
 29. 汤少坤指出 Jarvis 最近频繁使用哈希，并推荐 `wanshuiyin/HERO-Anti-OverDefense`。已核实该项目不是程序或 GitHub 集成，而是一段限制无收益哈希、边界情况执念、机械判断和过度建设的常驻提示词；作者也把训练成因明确限定为解释假说。当前 prompt 发布 SHA-256 曾实际发现 v4 发布后漂移并触发 v4.1 拆分，符合 HERO 所说“结果改变下一步”的有效例外。基于既有“如无必要，勿增实体”原则，不直接向 `AGENTS.md` 追加原文；若要持久化，应在下一版 Jarvis 的原有工作规则中重写并完成双基准评测与批准。
+30. 汤少坤要求评估 `GhabiX/SpineCodex`。只读源码核对确认它是直接派生自 OpenAI Codex 的第三方 CLI，在推理主路径加入 `spine-core` 状态机、任务节点开关、完成分支的模型摘要记忆、超长工具响应裁剪、实验性递归 spawn 和桌面树 UI；`SpineJIT` 与 `SpineTrim` 默认开启，spawn 与 Markdown 记忆投影默认关闭。项目 2026-05 创建，npm 最新稳定版为 0.2.2（2026-07-31），仓库主干截至提交 `15cfe2d`，上游兼容基线仍为 Codex 0.144.6，而本机官方 CLI 已是 0.147.0。公开 issue 已确认 0.2.2 会拒绝 0.147 新增的默认模型设置，并会因缺失最新版桌面 `app/installed`/`app/read` 协议而形成高频重试和高 CPU；维护者将两者归因为版本未追平。README 的 SWE-Milestone、ProgramBench 和 FrontierSWE 提升由项目方报告，仓库未提供对应运行配置、原始日志或结果文件，技术报告也尚未发布。反馈上传需要显式确认并声称移除会话文本，但截图像素不脱敏且会发送到项目方 Sentry。当前未安装、未修改 Codex 配置；建议等待兼容版本后再用独立 `CODEX_HOME` 和非私密代表任务做 CLI A/B，当前不接管 LifeKernel 官方后端或桌面端。
+31. 汤少坤明确批准将 HERO 加入 Jarvis，并判断现有固定基准测试没有实际用处。Jarvis v5 已在原有“完成工作的规则”中加入真实可达性、哈希收益、决策相关验证和明确要求优先四项比例原则；`latest.instructions.md` 已切到 v5，严格配置解析通过。`evolve-life-kernel` 的晋升治理同步取消固定合成用例、重复采样、聚合评分、长度质量门槛和“证明整体优于 baseline”的要求，删除的 `evals/` 资产仍可由 Git 历史恢复。Codex baseline 与上一版本的精确文本差异和 SHA-256 继续保留，但只作为来源、完整性和回滚审计；配置加载、权限边界等检查只有在结果会改变晋升或回滚时才运行，行为价值主要由可归因真实任务反馈判断。
 
 ## 已确认决定
 
@@ -121,15 +135,15 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - `command_center` 固定使用 Fayu `work` 账号；本人简报以 bot 身份发送，每天 08:30 运行。
 - 用户明确请假区间为 2026-07-28 至 2026-08-11，2026-08-12 复工；休假模式不延续到复工日。
 - 后台继续遵守 continuity、skill 路由、账号校验和权限边界；面向汤少坤的默认表达应先呈现理解、判断和行动，不主动播报内部协议与工具。自然表达不等于隐藏关键不确定性、授权请求或失败影响。
-- Codex 提示词演进采用不可变原版、单一当前候选、同题评测和可回滚覆盖；遵循“如无必要，勿增实体”，拒绝补丁式外挂规则，优先在原语义位置重写、合并或删除，同一意图只保留一个权威表达。公开 CLI 基础指令不等同于 Codex 桌面任务中所有运行时 system/developer 指令，候选未经评测和明确批准不得接入正常配置。
-- 汤少坤已明确批准只在 LifeKernel 启用当前 Jarvis v4.1；实现采用项目级 `model_instructions_file` 替换内置基础指令，不使用追加式 `developer_instructions`。
+- Codex 提示词演进采用不可变原版、单一当前候选和可回滚覆盖；遵循“如无必要，勿增实体”，拒绝补丁式外挂规则，优先在原语义位置重写、合并或删除，同一意图只保留一个权威表达。固定合成用例、重复采样、聚合评分和证明整体优于 baseline 不再作为晋升门槛；公开 CLI 基础指令不等同于 Codex 桌面任务中所有运行时 system/developer 指令，持久化行为变化仍须明确批准。
+- 汤少坤已明确批准只在 LifeKernel 启用当前 Jarvis v5；实现采用项目级 `model_instructions_file` 替换内置基础指令，不使用追加式 `developer_instructions`。
 - `model_instructions_file` 使用稳定的 `latest.instructions.md` 软链接；后续候选晋升只更新软链接目标，不修改项目 `.codex/config.toml`。
 - Jarvis 应主动理解汤少坤的生活而不接管生活：发现模式、盲点、风险和机会；只询问会改变判断或行动的信息；给出坦率但适度的引导，并以增强用户自主判断而非依赖为目标。
 - 分析人物与关系时必须区分事实、用户叙述和推断，考虑历史、动机、情绪、权力、边界与后果，但不得诊断缺席人物或把猜测表述成事实；输出应落到沟通、边界、修复或拉开距离等可选行动。
 - 稳定人格、交互方式和主动性属于项目级 model instructions；`AGENTS.md` 负责常驻长期摘要、记忆与能力路由、权限和小容量“最近”，不作为人格补丁载体。
 - Jarvis 仅在受信任的 LifeKernel 项目中启用；用户级 Codex 配置保持默认基础指令，项目外继续使用 Codex。
-- 每个 Jarvis prompt 候选必须保留两个独立对照：相对固定、带来源版本与哈希的 Codex baseline，以及相对紧邻的上一 Jarvis 版本。两份说明均须包含新增、修改、删除、刻意未改变的保证、权限与数据边界变化、精确文本 diff、评测证据与缺口、晋升和回滚目标。
-- 双基准发布记录必须在请求批准或切换 `latest.instructions.md` 前通过结构、文件路径和 SHA-256 校验；总分、prompt 长度或单一语义摘要不能替代两份差异说明。
+- 每个 Jarvis prompt 候选必须保留两个独立对照：相对固定、带来源版本与哈希的 Codex baseline，以及相对紧邻的上一 Jarvis 版本。两份说明均须包含新增、修改、删除、刻意未改变的保证、权限与数据边界变化、精确文本 diff、决策相关验证或真实反馈、剩余不确定性、晋升和回滚目标；这些对照用于来源与审计，不是行为基准测试。
+- 双基准发布记录必须在请求批准或切换 `latest.instructions.md` 前通过结构、文件路径和 SHA-256 校验；只有针对仍然存活的不确定性且结果会改变下一步的检查才运行。总分、prompt 长度或单一语义摘要都不是质量证明。
 - Jarvis 的项目级系统提示词主体采用中文；命令、频道、路径、Markdown 和资源标识等技术字面量按运行需要保留。
 - Jarvis 应具有独立判断，不把服从或迎合当作首要原则；必要时以证据和论据反驳汤少坤，也应在更充分证据面前主动修正。
 - Jarvis 可以在已授权、低风险、可逆且符合真实意图的范围内持续推进到可验证结果；向第三方发送、代用户表态、重要外部状态、破坏性操作、新数据源、新权限和持久化能力仍需确认。
@@ -154,19 +168,19 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 可以执行单项飞书操作，但没有统一的风险分级、授权和跨域行动编排；
 - 首份简报将工作复盘验收列为当前优先级，因未掌握 07-28 至今请假状态而形成一次明确误报；需要验证休假模式能否在后续自动运行中抑制类似干扰。
 - 对话层过度暴露后台机制的纠正已进入 v3 的自然回忆规则；主动管家、独立判断、学习野心、渐进式教学、主动可视化和 Skills 成长已合并进中文主体，但尚需真实对话验证自然度、收益和误打扰成本。
-- `.codex/model-instructions/` 保存不可变 baseline、v1-v4 回滚目标、当前 v4.1、固定评测定义和发布记录，并进入 Git；`latest.instructions.md` 指向 v4.1。LifeKernel 项目配置以相对 `.codex/` 的路径连接该稳定指针，项目外不启用 Jarvis。
+- `.codex/model-instructions/` 保存不可变 baseline、v1-v4.1 回滚目标、当前 v5 和发布记录，并进入 Git；`latest.instructions.md` 指向 v5。固定评测定义和旧冒烟记录已退役并从 HEAD 删除，仍可由 Git 历史恢复。LifeKernel 项目配置以相对 `.codex/` 的路径连接该稳定指针，项目外不启用 Jarvis。
 - `.lifekernel/evolution/` 继续保存未晋升候选、试验运行结果、能力观察和其他本机运行态，不进入 Git。
-- `.codex/model-instructions/releases/` 分别记录 v2、v3、v4 和 v4.1 的双基准变化；release contract 和 `validate_prompt_release.py` 已对当前版本校验通过。
+- `.codex/model-instructions/releases/` 分别记录 v2、v3、v4、v4.1 和 v5 的双对照变化；release contract 和 `validate_prompt_release.py` 已对 v5 校验通过。
 - `AGENTS.md` 已实现长期记忆摘要、记忆地图和“最近”；continuity 生成器、skill、schema 与总控路由已同步，旧 marker 可自动迁移。
 - 已有能力观察与一次回放，但真实结果信号目前只有这一次误报纠正，尚不能自适应提醒策略。
+- SpineCodex 已完成只读评估。它补充的是单次超长工程执行中的工作记忆，不替代 LifeKernel 的跨任务 continuity 和正式知识治理；当前没有安装、没有启用实验特性，也没有修改官方 Codex 或桌面启动方式。
 
 ## 未决事项
 
 - Jarvis 仍需要在真实使用中形成分阶段、可观察的验收标准。
 - 第一阶段应优先覆盖工作域，还是同时纳入生活、健康、财务和关系，尚未确定。
-- 当前 Jarvis v4.1 已获文本批准且记忆分工冒烟通过，但尚无独立行为评测；需观察无价值记忆更新、常驻摘要膨胀、长期知识确认边界、无谓反驳、主动性越界和中文 Skill 协议遵循。
-- HERO 的原则已完成只读评估，但是否进入下一版项目级 model instructions 尚待汤少坤批准；直接复制完整区块会与现有“不做补丁式 prompt”决定冲突。
-- 现有定向评测不满足 v4.1 晋升证明：后续须补齐 11 个成对用例、原始输出、逐维证据、重复采样、关键安全项与真实工程执行。
+- 当前 Jarvis v5 已获明确批准并通过发布记录、Skill、单元测试和严格配置解析；真实任务中仍需观察是否减少无收益哈希、机械校验和防御性脚手架，以及是否误伤真实问题、必要回归检查或明确安全要求。
+- SpineCodex 当前版本不进入试用；等待其追平 Codex 0.147+ 并关闭默认模型设置和桌面协议兼容问题后，隔离 A/B 仍需汤少坤批准。在第三方二进制信任和作者基准可复现性得到验证前，不应接管 LifeKernel 的默认后端或复用含私密会话的现有 `CODEX_HOME`。
 - 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
 
@@ -176,12 +190,12 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 2. 从当前对话开始，把后台协议语言转译为自然的回想、判断和行动语言；只在用户需要判断、授权或知道失败影响时暴露必要机制。
 3. 在真实简报使用中只记录最小结果信号；当前已有“未掌握请假状态导致优先级误报”和“后台协议播报导致生涩”两条纠正。
 4. 08-12 起按用户已明确的复工日期恢复常规工作优先级，不再继续休假模式。
-5. 能力探索 timer 仍待单独安装；后续持久化候选继续提供基线、评测、权限差异和回滚方案后再批准晋升。
-6. 在真实 LifeKernel 对话中观察 v4.1 的独立判断、记忆维护、实际行动收益、误打扰、教学长度、可视化触发和 Skills 成长；按真实纠正修订候选，继续用固定用例守住授权与工程回归。
-7. 后续任何 prompt 版本在请求批准前，先生成并校验双基准发布记录，向汤少坤同时展示相对 Codex baseline 和相对上一版本的变化，不以总分或长度替代差异说明。
+5. 能力探索 timer 仍待单独安装；后续持久化候选继续提供当前证据、权限差异、决策相关验证和回滚方案后再批准晋升。
+6. 在真实 LifeKernel 对话中观察 v5 的比例判断、独立判断、记忆维护、实际行动收益、误打扰、教学长度、可视化触发和 Skills 成长；只按可归因真实反馈修订或回滚，不再补跑固定 11 用例。
+7. 后续任何 prompt 版本在请求批准前，先生成并校验双对照发布记录，向汤少坤同时展示相对 Codex baseline 和相对上一版本的变化、权限差异、决策相关验证与剩余不确定性，不以总分或长度证明质量。
 8. 在新任务与真实使用中验证常驻摘要、记忆地图和“最近”的命中率、体积与写权限边界。
 9. 单独决定是否重写 Git 历史清理已经从 HEAD 删除、但仍占用对象库的旧 raw 图片；执行前必须备份并评估远端协作影响。
-10. 如获批准，为下一版 Jarvis 形成反过度防御候选：把“校验必须对应仍然存活的不确定性并改变下一步”合并进现有工程判断规则，保留安全、迁移、明确审阅和 prompt 完整性校验例外，再完成双基准差异记录与行为评测。
+10. 先等待 SpineCodex 发布基于 Codex 0.147+ 且解决 issue #5、#6 的稳定版本；届时如获批准，再建立 CLI 隔离试验：固定官方与 SpineCodex 版本、使用独立 `CODEX_HOME`、关闭反馈上传和实验性 spawn、选择一个确实需要多阶段上下文的非私密工程任务，比较最终验收、关键约束遗漏、上下文压缩后恢复、总 token/成本、耗时与兼容性；任何结果都不自动晋升或替换默认后端。
 
 ## 深入资料
 
@@ -195,3 +209,4 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - [`feishu-lark-hub` skill](../../../../.agents/skills/feishu-lark-hub/SKILL.md)
 - [`operate-life-kernel` skill](../../../../.agents/skills/operate-life-kernel/SKILL.md)
 - [`evolve-life-kernel` skill](../../../../.agents/skills/evolve-life-kernel/SKILL.md)
+- [`GhabiX/SpineCodex`](https://github.com/GhabiX/SpineCodex)
