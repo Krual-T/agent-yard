@@ -31,6 +31,9 @@ __pycache__/
 htmlcov/
 .lifekernel/
 
+# Local checkouts of Fayu projects used as external evidence sources.
+fayu_projects/
+
 # Local credentials and machine-specific configuration.
 .env
 .env.*

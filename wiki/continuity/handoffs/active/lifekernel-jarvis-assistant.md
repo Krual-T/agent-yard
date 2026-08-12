@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, personal-assistant, capability-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-12T17:00:43+08:00
+  at: 2026-08-12T17:14:18+08:00
 sources:
   - id: jarvis-intent-conversation
     resource: conversation://lifekernel/2026-08-09
@@ -68,19 +68,23 @@ sources:
     resource: https://help.aliyun.com/zh/yunxiao/developer-reference/listchangerequests-query-the-list-of-merge-requests
     author: organization:alibaba-cloud
     last_modified: 2026-08-12
+  - id: dev-zapi-yunxiao-cli
+    resource: https://github.com/dev-zapi/yunxiao-cli
+    author: organization:dev-zapi
+    last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-12T17:00:43+08:00
+  last_engaged_at: 2026-08-12T17:14:18+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "Fayu 开发服务器可通过 SSH 访问，共发现 7 个 Git 仓库；`datgs-backend` 是当前最活跃的代表项目。服务器已配置 `aliyun devops 3.2.12`，可读取 Codeup 合并请求和检查状态。"
-    decision: "推荐以 Codeup 合并请求作为项目语义主信号，Git 作为代码事实核验，SSH 工作目录只用于仓库发现和故障兜底；合并不等于部署或验收。"
-    next: "待批准后，通过 SSH 调用现有云效 CLI，对 `datgs-backend` 最近 14 天做一次只读试验；再按是否产生新的阻塞、等待评审或优先级判断决定是否持久化。"
+    current: "`datgs-backend` 已完整克隆到 Git 忽略的 `fayu_projects/datgs-backend`，当前与 Fayu 服务器 `develop` 提交一致。服务器现有的是官方通用 `aliyun` CLI 的 `devops` 命令组，不是 `dev-zapi/yunxiao-cli`。"
+    decision: "Fayu 外部项目长期放在 `fayu_projects/`，不放 `.lifekernel/` 也不进入 LifeKernel Git。`dev-zapi/yunxiao-cli` 尚未安装，安装或接入前另行确认。"
+    next: "在确定云效数据采集工具前，先判断复用官方 `aliyun devops` 还是安装用户熟悉的 `dev-zapi/yunxiao-cli`；项目代码分析直接使用 `fayu_projects/datgs-backend`。"
 ---
 
 # Handoff
@@ -132,6 +136,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 31. 汤少坤明确批准将 HERO 加入 Jarvis，并判断现有固定基准测试没有实际用处。Jarvis v5 已在原有“完成工作的规则”中加入真实可达性、哈希收益、决策相关验证和明确要求优先四项比例原则；`latest.instructions.md` 已切到 v5，严格配置解析通过。`evolve-life-kernel` 的晋升治理同步取消固定合成用例、重复采样、聚合评分、长度质量门槛和“证明整体优于 baseline”的要求，删除的 `evals/` 资产仍可由 Git 历史恢复。Codex baseline 与上一版本的精确文本差异和 SHA-256 继续保留，但只作为来源、完整性和回滚审计；配置加载、权限边界等检查只有在结果会改变晋升或回滚时才运行，行为价值主要由可归因真实任务反馈判断。
 32. 2026-08-12，汤少坤提出 LifeKernel 在飞书之外仍缺少 Fayu 项目信息、微信、QQ、小红书和抖音等信源，并倾向先从 Fayu 项目信息开始。当前判断是该顺序合理：项目事实能直接改善优先级、阻塞、责任和承诺判断，且可沿已明确的 Fayu 工作身份逐步验证；社交消息和内容平台的信号噪声、隐私、授权与维护成本更高。该方向尚未获得数据源接入批准；应先明确实际系统、代表项目和只读获取方式，再进行单项目、短时间窗的可证伪试验。
 33. 只读核对 Fayu 开发环境后，确认 `fayu-dev-tsk` 可以 `tsk` 身份登录，`/home/tsk/projects` 下有 7 个 Git 仓库。`datgs-backend` 近 30 天在当前分支有 298 个提交，且本地 `origin/develop` 与代码托管端一致，适合首先试验；`datgs-frontend`、`ragservice` 和 `industry_chain_backend` 的本地远端引用已落后于托管端，证明不能把服务器 checkout 直接当作项目全量事实源。服务器已安装 `aliyun 3.2.12`，其 `devops` 产品命令支持查询仓库、合并请求列表与详情、变更树、评论、补丁版本和检查状态。推荐架构是：Codeup 合并请求提供修改原因、责任人、评审和状态；Git 对关键修改提供文件和提交事实核验；SSH 工作目录只做仓库发现、项目文档补充和故障兜底。原始响应和可选 Git 镜像应保存在 Git 忽略的运行目录，LifeKernel 只保存带来源链接的规范化项目事实。合并请求 `MERGED` 只证明代码进入目标分支，不自动视为已部署、已验收或项目完成。
+34. 汤少坤选择将 Fayu 项目克隆保存在 LifeKernel 根目录的 `fayu_projects/`，不放入 `.lifekernel/`。`datgs-backend` 已从 Fayu 服务器完整克隆到 `fayu_projects/datgs-backend`，当前 `develop` 指向 `87329650`，与克隆时远程工作区 HEAD 一致，工作树干净；`fayu_projects/` 已加入 LifeKernel `.gitignore` 和 Git 数据边界。用户此前使用的是第三方 `dev-zapi/yunxiao-cli`；Fayu 服务器当前未找到该二进制或默认配置，现有 `aliyun devops` 是阿里云官方通用 CLI 根据 DevOps OpenAPI 动态暴露的命令组，两者不是同一工具。当前未安装 `dev-zapi/yunxiao-cli`。
 
 ## 已确认决定
 
@@ -184,7 +189,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - `AGENTS.md` 已实现长期记忆摘要、记忆地图和“最近”；continuity 生成器、skill、schema 与总控路由已同步，旧 marker 可自动迁移。
 - 已有能力观察与一次回放，但真实结果信号目前只有这一次误报纠正，尚不能自适应提醒策略。
 - SpineCodex 已完成只读评估。它补充的是单次超长工程执行中的工作记忆，不替代 LifeKernel 的跨任务 continuity 和正式知识治理；当前没有安装、没有启用实验特性，也没有修改官方 Codex 或桌面启动方式。
-- Fayu 项目源的只读发现已完成：服务器有 7 个 Git 仓库和可用的云效 CLI，`datgs-backend` 是首试候选。持久化采集、新数据目录、自动调度和总控消费仍未批准。
+- Fayu 项目源的只读发现已完成；`datgs-backend` 已放入 Git 忽略的 `fayu_projects/`。服务器有官方 `aliyun devops`，未安装用户提到的第三方 `dev-zapi/yunxiao-cli`。持久化采集、自动调度和总控消费仍未批准。
 
 ## 未决事项
 
@@ -194,7 +199,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - SpineCodex 当前版本不进入试用；等待其追平 Codex 0.147+ 并关闭默认模型设置和桌面协议兼容问题后，隔离 A/B 仍需汤少坤批准。在第三方二进制信任和作者基准可复现性得到验证前，不应接管 LifeKernel 的默认后端或复用含私密会话的现有 `CODEX_HOME`。
 - 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
-- 是否批准首次只读试验尚待汤少坤确认：范围限于 `datgs-backend` 最近 14 天，通过 SSH 调用现有 `aliyun devops`，不创建新凭据、不写回云效或远程仓库，不自动调度。
+- 首次云效只读试验应复用现有官方 `aliyun devops`，还是安装用户熟悉的第三方 `dev-zapi/yunxiao-cli`，尚待决定；后者涉及安装新外部工具，需要单独批准。
 
 ## 下一步
 
@@ -208,7 +213,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 8. 在新任务与真实使用中验证常驻摘要、记忆地图和“最近”的命中率、体积与写权限边界。
 9. 单独决定是否重写 Git 历史清理已经从 HEAD 删除、但仍占用对象库的旧 raw 图片；执行前必须备份并评估远端协作影响。
 10. 先等待 SpineCodex 发布基于 Codex 0.147+ 且解决 issue #5、#6 的稳定版本；届时如获批准，再建立 CLI 隔离试验：固定官方与 SpineCodex 版本、使用独立 `CODEX_HOME`、关闭反馈上传和实验性 spawn、选择一个确实需要多阶段上下文的非私密工程任务，比较最终验收、关键约束遗漏、上下文压缩后恢复、总 token/成本、耗时与兼容性；任何结果都不自动晋升或替换默认后端。
-11. 获批后对 `datgs-backend` 最近 14 天执行一次只读试验：经 SSH 调用现有 `aliyun devops`，采集合并请求的标题、描述、状态、作者、评审人、未解决评论、分支、更新时间、检查状态与链接；只对会改变判断的条目核对变更文件和 Git 提交。观察它是否比飞书额外揭示至少一个真实的阻塞、等待评审或优先级变化；若没有，停止持久化建设，若有，再提出数据目录、自动调度和总控集成的单独批准。
+11. 先在官方 `aliyun devops` 与第三方 `dev-zapi/yunxiao-cli` 之间确定首试工具；选择后对 `datgs-backend` 最近 14 天执行一次只读试验，采集合并请求的标题、描述、状态、作者、评审人、未解决评论、分支、更新时间、检查状态与链接；直接使用 `fayu_projects/datgs-backend` 核对会改变判断的变更文件和 Git 提交。观察它是否比飞书额外揭示至少一个真实的阻塞、等待评审或优先级变化；若没有，停止持久化建设，若有，再提出自动调度和总控集成的单独批准。
 
 ## 深入资料
 

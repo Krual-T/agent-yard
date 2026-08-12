@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
-- 最近：Fayu 开发服务器可通过 SSH 访问，共发现 7 个 Git 仓库；`datgs-backend` 是当前最活跃的代表项目。服务器已配置 `aliyun devops 3.2.12`，可读取 Codeup 合并请求和检查状态。
-- 已经确定：推荐以 Codeup 合并请求作为项目语义主信号，Git 作为代码事实核验，SSH 工作目录只用于仓库发现和故障兜底；合并不等于部署或验收。
-- 接下来：待批准后，通过 SSH 调用现有云效 CLI，对 `datgs-backend` 最近 14 天做一次只读试验；再按是否产生新的阻塞、等待评审或优先级判断决定是否持久化。
+- 最近：`datgs-backend` 已完整克隆到 Git 忽略的 `fayu_projects/datgs-backend`，当前与 Fayu 服务器 `develop` 提交一致。服务器现有的是官方通用 `aliyun` CLI 的 `devops` 命令组，不是 `dev-zapi/yunxiao-cli`。
+- 已经确定：Fayu 外部项目长期放在 `fayu_projects/`，不放 `.lifekernel/` 也不进入 LifeKernel Git。`dev-zapi/yunxiao-cli` 尚未安装，安装或接入前另行确认。
+- 接下来：在确定云效数据采集工具前，先判断复用官方 `aliyun devops` 还是安装用户熟悉的 `dev-zapi/yunxiao-cli`；项目代码分析直接使用 `fayu_projects/datgs-backend`。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造

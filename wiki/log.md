@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: Moved the Fayu project clone to fayu_projects and distinguished the two Yunxiao CLIs.
 * **Update**: Clarified radar reproducibility, Feishu bot rendering, and automation delivery paths.
 * **Update**: Specified the bounded Codeup and Git ingestion plan for Fayu project signals.
 * **Update**: Classified Prompt backup as a one-off personal note with no follow-up.
