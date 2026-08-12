@@ -38,6 +38,9 @@ REQUIRED_HEADINGS = (
     "## 下一步",
     "## 深入资料",
 )
+FOOTNOTE_RE = re.compile(r"\[\^[^\]\n]+\]")
+FENCED_CODE_RE = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
+INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 
 
 @dataclass
@@ -99,6 +102,10 @@ def parse_concept(path: Path) -> tuple[dict[str, Any], str]:
     if not isinstance(data, dict):
         raise ValueError(f"frontmatter must be a mapping: {path}")
     return data, text[match.end() :]
+
+
+def markdown_without_code(text: str) -> str:
+    return INLINE_CODE_RE.sub("", FENCED_CODE_RE.sub("", text))
 
 
 def write_concept(path: Path, frontmatter: dict[str, Any], body: str) -> None:
@@ -184,7 +191,7 @@ def validate_wiki(wiki_root: Path) -> list[str]:
         if path.name in RESERVED_MARKDOWN:
             continue
         try:
-            data, _ = parse_concept(path)
+            data, body = parse_concept(path)
         except ValueError as exc:
             errors.append(str(exc))
             continue
@@ -205,6 +212,8 @@ def validate_wiki(wiki_root: Path) -> list[str]:
             for source in sources:
                 if not isinstance(source, dict) or not source.get("resource"):
                     errors.append(f"source requires resource: {path}")
+        if FOOTNOTE_RE.search(markdown_without_code(body)):
+            errors.append(f"unsupported Markdown footnote syntax: {path}")
     return errors
 
 

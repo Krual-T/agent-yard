@@ -42,5 +42,5 @@
 
 - 除 `index.md` 和 `log.md` 外，每个 Markdown 文件都要有 YAML frontmatter 和非空 `type`。
 - 使用 `generated` 区分作者，使用 `verified` 记录明确的人或过程复核。
-- 使用 `sources[].id` 和 Markdown 脚注关联重要主张。
+- 使用 CommonMark 内联链接关联重要主张，例如 `[来源](conversation://...)` 或 `[来源](relative/path.md)`；链接目标应与对应的 `sources[].resource` 一致。不要使用 `[^id]` 脚注或引用式链接定义。
 - `index.md` 和 `log.md` 由维护脚本生成或更新，不手工维护生成区域。

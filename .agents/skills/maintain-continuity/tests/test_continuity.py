@@ -177,6 +177,30 @@ class ContinuityTests(unittest.TestCase):
             self.assertNotIn(continuity.LEGACY_MARKER_END, agents)
             self.assertEqual(continuity.check_state(root), [])
 
+    def test_wiki_footnotes_are_rejected_but_code_examples_are_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wiki_root = Path(tmp) / "wiki"
+            concept = wiki_root / "projects" / "example.md"
+            frontmatter = {
+                "type": "Project Profile",
+                "title": "Example",
+                "status": "stable",
+                "generated": {"by": "test/1", "at": "2026-08-12T00:00:00+08:00"},
+            }
+            continuity.write_concept(concept, frontmatter, "Claim.[^source]\n\n[^source]: Detail.\n")
+
+            errors = continuity.validate_wiki(wiki_root)
+
+            self.assertEqual(len(errors), 1)
+            self.assertIn("unsupported Markdown footnote syntax", errors[0])
+
+            continuity.write_concept(
+                concept,
+                frontmatter,
+                "Use `[来源](path)` instead of `[^source]`.\n\n```markdown\n[^source]: Detail.\n```\n",
+            )
+            self.assertEqual(continuity.validate_wiki(wiki_root), [])
+
 
 if __name__ == "__main__":
     unittest.main()
