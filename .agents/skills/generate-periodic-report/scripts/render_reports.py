@@ -37,13 +37,12 @@ class Section:
     tone: str
 
 
-def default_output_root(bundle: Path) -> Path:
-    return bundle.resolve() / "evidence" / "visualizations" / "periodic-reports"
-
-
-def report_output_path(bundle: Path, analysis: Path, output_root: Path) -> Path:
-    relative_parent = analysis.resolve().parent.relative_to(bundle.resolve())
-    return output_root.resolve() / relative_parent / "index.html"
+def report_output_path(bundle: Path, analysis: Path) -> Path:
+    bundle = bundle.resolve()
+    analysis = analysis.resolve()
+    if bundle not in analysis.parents:
+        raise ValueError(f"analysis must be inside {bundle}: {analysis}")
+    return analysis.with_name("visual.html")
 
 
 def classify_heading(title: str) -> str:
@@ -388,23 +387,6 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { font-size: 13px; color: var(--muted); }
 .footer { padding: 28px 0 44px; color: var(--muted); font-size: 13px; }
-.catalog { padding: 36px 0 56px; }
-.catalog-intro { max-width: 720px; color: var(--muted); }
-.catalog-group { margin-top: 38px; }
-.catalog-group h2 { margin: 0; font-size: 20px; }
-.catalog-list { margin-top: 12px; border-top: 1px solid var(--line); }
-.catalog-link {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr) 110px;
-  gap: 20px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--text);
-  text-decoration: none;
-}
-.catalog-link:hover .catalog-title { color: var(--accent); }
-.catalog-period, .catalog-status { color: var(--muted); }
-.catalog-status { text-align: right; }
 @media (max-width: 760px) {
   .shell { width: min(100% - 28px, 1120px); }
   .topbar-inner { align-items: flex-start; flex-direction: column; padding: 12px 0; gap: 6px; }
@@ -414,8 +396,6 @@ th { font-size: 13px; color: var(--muted); }
   .map-grid { grid-template-columns: 1fr; }
   .map-item:nth-child(n) { padding-left: 0; }
   .report-section { grid-template-columns: 1fr; gap: 20px; padding: 30px 0; }
-  .catalog-link { grid-template-columns: 100px minmax(0, 1fr); gap: 8px 14px; }
-  .catalog-status { grid-column: 2; text-align: left; }
 }
 @media print {
   .topbar, .map { display: none; }
@@ -430,10 +410,9 @@ def relative_href(target: Path, page: Path) -> str:
     return Path(os.path.relpath(target.resolve(), page.resolve().parent)).as_posix()
 
 
-def render_report(bundle: Path, analysis: Path, output_root: Path | None = None) -> Path:
+def render_report(bundle: Path, analysis: Path) -> Path:
     bundle = bundle.resolve()
     analysis = analysis.resolve()
-    output_root = (output_root or default_output_root(bundle)).resolve()
     if not analysis.is_file() or bundle not in analysis.parents:
         raise ValueError(f"analysis must be an existing file inside {bundle}: {analysis}")
 
@@ -447,8 +426,7 @@ def render_report(bundle: Path, analysis: Path, output_root: Path | None = None)
     end = str(profile.get("end") or "未知")
     coverage = str(profile.get("coverage") or "未知")
     status = str(metadata.get("status") or "未知")
-    page = report_output_path(bundle, analysis, output_root)
-    page.parent.mkdir(parents=True, exist_ok=True)
+    page = report_output_path(bundle, analysis)
 
     map_html = "".join(
         f'<a class="map-item" href="#{section.anchor}">'
@@ -473,7 +451,7 @@ def render_report(bundle: Path, analysis: Path, output_root: Path | None = None)
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{html.escape(title)}</title><style>{style_sheet()}</style></head><body>"
         '<nav class="topbar"><div class="shell topbar-inner">'
-        f'<a class="brand" href="{html.escape(relative_href(output_root / "index.html", page), quote=True)}">LifeKernel 周期复盘</a>'
+        f'<span class="brand">{html.escape(PERIOD_LABELS.get(period, "周期记录"))} · {html.escape(period_id)}</span>'
         '<div class="toplinks">'
         f'<a href="{html.escape(relative_href(analysis, page), quote=True)}">分析原文</a>'
         + (
@@ -491,100 +469,36 @@ def render_report(bundle: Path, analysis: Path, output_root: Path | None = None)
         f"<div><dt>覆盖</dt><dd>{html.escape(coverage)}</dd></div>"
         f"<div><dt>状态</dt><dd>{html.escape(status)}</dd></div>"
         "</dl></div></header>"
-        '<section class="map"><div class="shell"><h2>内容地图</h2>'
+        '<section class="map"><div class="shell"><h2>目录</h2>'
         f'<div class="map-grid">{map_html}</div></div></section>'
         f'<main class="reader"><div class="shell">{section_html}</div></main>'
-        f'<footer class="footer"><div class="shell">报告生成于 {html.escape(generated_at)}；页面按原文结构自动呈现。</div></footer>'
+        f'<footer class="footer"><div class="shell">更新于 {html.escape(generated_at)}</div></footer>'
         "</body></html>\n",
         encoding="utf-8",
     )
     return page
 
 
-def rebuild_catalog(bundle: Path, output_root: Path) -> Path:
+def render_all(bundle: Path) -> list[Path]:
     bundle = bundle.resolve()
-    output_root = output_root.resolve()
-    records: dict[str, list[tuple[str, str, str, Path]]] = {
-        period: [] for period in PERIOD_LABELS
-    }
-    for analysis in sorted(bundle.rglob("analysis.md")):
-        page = report_output_path(bundle, analysis, output_root)
-        if not page.exists():
-            continue
-        metadata, _ = parse_frontmatter(analysis)
-        profile = metadata.get("x-lifekernel") or {}
-        period = str(profile.get("period") or "")
-        if period not in records:
-            continue
-        records[period].append(
-            (
-                str(profile.get("period_id") or analysis.parent.name),
-                str(metadata.get("title") or analysis.parent.name),
-                str(profile.get("coverage") or metadata.get("status") or "未知"),
-                page,
-            )
-        )
-
-    groups = []
-    for period, label in PERIOD_LABELS.items():
-        items = sorted(records[period], key=lambda item: item[0], reverse=True)
-        if not items:
-            continue
-        links = "".join(
-            f'<a class="catalog-link" href="{html.escape(relative_href(page, output_root / "index.html"), quote=True)}">'
-            f'<span class="catalog-period">{html.escape(period_id)}</span>'
-            f'<span class="catalog-title">{html.escape(title)}</span>'
-            f'<span class="catalog-status">{html.escape(coverage)}</span></a>'
-            for period_id, title, coverage, page in items
-        )
-        groups.append(
-            f'<section class="catalog-group"><h2>{label}</h2><div class="catalog-list">{links}</div></section>'
-        )
-
-    output_root.mkdir(parents=True, exist_ok=True)
-    catalog = output_root / "index.html"
-    catalog.write_text(
-        "<!doctype html>\n"
-        '<html lang="zh-CN"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"<title>LifeKernel 周期复盘</title><style>{style_sheet()}</style></head><body>"
-        '<nav class="topbar"><div class="shell topbar-inner"><span class="brand">LifeKernel 周期复盘</span></div></nav>'
-        '<main class="shell catalog"><h1>周期复盘</h1>'
-        '<p class="catalog-intro">报告保留自由写作结构；这里按周期集中呈现已经生成的可视化版本。</p>'
-        + "".join(groups)
-        + "</main></body></html>\n",
-        encoding="utf-8",
-    )
-    return catalog
-
-
-def render_all(bundle: Path, output_root: Path | None = None) -> list[Path]:
-    bundle = bundle.resolve()
-    output_root = (output_root or default_output_root(bundle)).resolve()
-    pages = [render_report(bundle, analysis, output_root) for analysis in bundle.rglob("analysis.md")]
-    rebuild_catalog(bundle, output_root)
-    return pages
+    return [render_report(bundle, analysis) for analysis in bundle.rglob("analysis.md")]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Render LifeKernel periodic report visuals")
     parser.add_argument("--bundle", default="feishu/logs")
-    parser.add_argument("--output-root")
     parser.add_argument("--analysis")
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
     bundle = Path(args.bundle).resolve()
-    output_root = Path(args.output_root).resolve() if args.output_root else default_output_root(bundle)
     if args.all == bool(args.analysis):
         parser.error("choose exactly one of --all or --analysis")
     if args.all:
-        pages = render_all(bundle, output_root)
+        pages = render_all(bundle)
         print(f"rendered {len(pages)} reports")
     else:
-        page = render_report(bundle, Path(args.analysis), output_root)
-        rebuild_catalog(bundle, output_root)
+        page = render_report(bundle, Path(args.analysis))
         print(f"rendered: {page}")
-    print(f"catalog: {output_root / 'index.html'}")
     return 0
 
 

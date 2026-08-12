@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Corrected periodic visualization storage and period separation decisions.
+* **Update**: Separated daily and weekly visuals and colocated each HTML with its report.
 * **Update**: Refined periodic review direction around personal relevance and visual prioritization.
 
 ## 2026-08-12

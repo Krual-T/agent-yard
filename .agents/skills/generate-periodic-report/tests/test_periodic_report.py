@@ -17,7 +17,7 @@ from finalize_period import rebuild_indexes  # noqa: E402
 from collect_day import raw_failures, verify_lark_identity, weekly_context_gaps  # noqa: E402
 from export_raw import fetch_tasks  # noqa: E402
 from extract_drafts import process_weekly_context  # noqa: E402
-from render_reports import rebuild_catalog, render_report  # noqa: E402
+from render_reports import render_report  # noqa: E402
 from report_common import (  # noqa: E402
     build_period_spec,
     latest_completed_week,
@@ -731,10 +731,7 @@ x-lifekernel:
 """,
                 encoding="utf-8",
             )
-            output_root = Path(tmp) / "visuals"
-
-            page = render_report(bundle, analysis, output_root)
-            catalog = rebuild_catalog(bundle, output_root)
+            page = render_report(bundle, analysis)
 
             rendered = page.read_text(encoding="utf-8")
             self.assertIn("自由结构周报", rendered)
@@ -742,8 +739,9 @@ x-lifekernel:
             self.assertIn("这是一段不使用二级标题的正文", rendered)
             self.assertIn(">事实</a>", rendered)
             self.assertIn("facts.md", rendered)
-            self.assertTrue(catalog.exists())
-            self.assertIn("2026-W30", catalog.read_text(encoding="utf-8"))
+            self.assertEqual(page, report_dir / "visual.html")
+            self.assertIn("周报 · 2026-W30", rendered)
+            self.assertNotIn("日报", rendered)
 
     def test_custom_sections_are_mapped_without_rewriting_content(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -775,13 +773,16 @@ x-lifekernel:
                 encoding="utf-8",
             )
 
-            page = render_report(bundle, analysis, Path(tmp) / "visuals")
+            page = render_report(bundle, analysis)
             rendered = page.read_text(encoding="utf-8")
 
             self.assertIn("已经改变的状态", rendered)
             self.assertIn("明天先做什么", rendered)
             self.assertIn("tone-action", rendered)
             self.assertIn("一项真实结果", rendered)
+            self.assertEqual(page, report_dir / "visual.html")
+            self.assertIn("日报 · 2026-08-11", rendered)
+            self.assertNotIn("周报", rendered)
 
 
 if __name__ == "__main__":

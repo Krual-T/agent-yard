@@ -97,4 +97,4 @@ x-lifekernel:
 
 Analysis 的每项重要判断都通过 `[事实](facts.md)` 链接到同目录事实记录。对应周期 report profile 只定义分析目标和应回答的问题，不规定标题、顺序、栏目数量或逐项字段；正文可以按当前内容自由组织。
 
-`finalize_period.py` 会把 analysis 渲染为本机页面，实际位置在 `feishu/logs/evidence/visualizations/periodic-reports/<周期路径>/index.html`。渲染器只依赖 Markdown 本身：有二级标题时生成分区和内容地图，无二级标题时显示完整正文，因此可视化不构成新的正文格式约束。
+`finalize_period.py` 会把 analysis 渲染为同一周期目录中的 `visual.html`，与 `facts.md`、`analysis.md` 放在一起。每份日报、周报、月报和年报分别生成自己的页面，不生成混合多个周期的 HTML 总目录。渲染器只依赖 Markdown 本身：有二级标题时生成分区和目录，无二级标题时显示完整正文，因此可视化不构成新的正文格式约束。

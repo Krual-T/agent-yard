@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
-- 最近：汤少坤指出 Markdown 内容虽多，但无法分辨哪些有用、哪些没用，并表达了更偏好用可视化理解内容。现有响应式页面只解决排版，没有解决个人相关性和价值分诊。
-- 已经确定：下一阶段先把事实区分为需汤少坤行动、影响其判断的局势变化、个人 Note、团队背景和证据噪声，再让视觉编码表达该判断；不能把所有 Markdown 等权可视化，也不能把 Note 冒充未闭环承诺。
-- 接下来：由汤少坤判断基于 08-11 日报和 W32 周报制作的“行动焦点 + 局势变化 + 降噪层 / 个人主线 + 主题轨迹”概念是否接近他的理解方式，再据反馈确定语义分诊契约和生成链路。
+- 最近：汤少坤不喜欢首次概念中的 UI 表述、临时 HTML 位置以及日报和周报混在同一页面。渲染链路已改为每个周期在自身目录生成独立 `visual.html`，旧集中目录和混合原型已清除。
+- 已经确定：日报与周报必须保持页面和职责独立；可视化文件与同周期 `facts.md`、`analysis.md` 共置，不建立跨周期 HTML 总目录。UI 暂用中性周期标签和原文结构，不固化“只需接住”“为什么需要你看”等未经确认的判断式文案。
+- 接下来：继续分别讨论日报和周报应表达什么及采用什么视觉语法；先从其中一个周期做真实样本，不再用切换控件把两者并置。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel Jarvis 个人助手演进
