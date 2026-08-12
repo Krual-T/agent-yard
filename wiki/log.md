@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: Specified the bounded Codeup and Git ingestion plan for Fayu project signals.
 * **Update**: Classified Prompt backup as a one-off personal note with no follow-up.
 * **Update**: Recorded user feedback that periodic reports are unreadable and unappealing.
 * **Update**: Recorded Fayu project information as the next bounded source candidate.
