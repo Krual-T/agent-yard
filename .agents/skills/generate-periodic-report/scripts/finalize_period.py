@@ -16,7 +16,8 @@ def directories_with_content(bundle: Path) -> list[Path]:
         relative = path.relative_to(bundle)
         if path.name in RESERVED_MARKDOWN or relative.parts[0] in RESERVED_DIRECTORIES:
             continue
-        current = path.parent
+        # A period directory is the concept container; indexes belong to its parents.
+        current = path.parent.parent
         while current == bundle or bundle in current.parents:
             directories.add(current)
             if current == bundle:
@@ -26,7 +27,13 @@ def directories_with_content(bundle: Path) -> list[Path]:
 
 
 def rebuild_indexes(bundle: Path) -> None:
-    for directory in directories_with_content(bundle):
+    content_directories = directories_with_content(bundle)
+    content_directory_set = set(content_directories)
+    for index in bundle.rglob("index.md"):
+        relative = index.relative_to(bundle)
+        if relative.parts[0] not in RESERVED_DIRECTORIES and index.parent not in content_directory_set:
+            index.unlink()
+    for directory in content_directories:
         concepts = []
         for path in sorted(directory.glob("*.md")):
             if path.name in RESERVED_MARKDOWN:

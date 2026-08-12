@@ -10,15 +10,16 @@ description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期
 ## 不变量
 
 1. `feishu/logs/evidence/` 是不可变证据层，不参与 OKF 概念发现。
-2. 先写 `<period>-facts.md`，再写只引用该事实文件的 `<period>-analysis.md`。
+2. 每个周期使用独立目录，先写 `<period>/facts.md`，再写只链接该事实文件的 `<period>/analysis.md`。
 3. 日事实读取当日 draft，必要时回查同一 run 的 raw；工作周和月事实读取日报事实；年事实读取月度事实。
 4. 禁止将下级 analysis 作为上级输入，避免总结观点继续被总结。
-5. 每条影响状态、结果、风险或待跟进的事实都必须引用 `sources[].id`。
+5. 每条影响状态、结果、风险或待跟进的事实都必须用 CommonMark 内联链接指向对应 `sources[].resource`。
 6. 不按消息数量推断投入时间或事项重要性，不把参与者陈述提升为独立验证结论。
 7. 上级事实必须保留重要状态转换、决定、产出和未闭环事项；不得为缩短篇幅合并彼此独立的行动或结果。
 8. 若存在上一同周期稳定事实，将其作为可选期初基线，逐项标明遗留事项已完成、继续、放弃或待确认。
 9. 输出使用 `x-lifekernel.profile: periodic-review/v2`，完成后运行 finalize 和全库校验。
 10. 自动运行只有全库校验通过后才能创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
+11. 正文引用统一使用 CommonMark 内联链接，例如 `[来源](path)`、`[事实](facts.md)`；禁止使用非 CommonMark 的脚注语法 `[^id]`。链接目标与 frontmatter 的 `sources[].resource` 使用同一相对路径。
 
 ## 周期路由
 

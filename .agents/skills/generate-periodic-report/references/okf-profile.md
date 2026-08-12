@@ -27,9 +27,9 @@ generated:
   at: 2026-08-01T10:00:00+08:00
 sources:
   - id: day-0727
-    resource: /days/2026/07/2026-07-27-facts.md
+    resource: ../../../days/2026/07/2026-07-27/facts.md
   - id: period-baseline
-    resource: /weeks/2026/2026-W30-facts.md
+    resource: ../2026-W30/facts.md
 x-lifekernel:
   period: week
   period_id: 2026-W31
@@ -53,7 +53,7 @@ x-lifekernel:
 ## 主题: <主题名>
 
 ### 时间线
-- **MM-DD HH:MM** | <地点> | <人物>: <事实>[^source-id]
+- **MM-DD HH:MM** | <地点> | <人物>: <事实>。[来源](<相对来源路径>)
 
 ### 当前状态
 - 状态: <已完成、推进中、阻塞、待确认或已转交>
@@ -65,11 +65,9 @@ x-lifekernel:
 ## 零散事实
 
 ## 数据覆盖与缺口
-
-[^source-id]: <来源说明>
 ```
 
-重要事实必须有与 `sources[].id` 对应的脚注。引用基线时明确说明该状态来自上期，若本期无新证据则标为“待确认”，不得写成仍然有效的当前事实。
+重要事实必须用 CommonMark 内联链接指向对应 `sources[].resource`，链接目标与 frontmatter 使用同一个相对路径。引用基线时明确说明该状态来自上期，若本期无新证据则标为“待确认”，不得写成仍然有效的当前事实。禁止 `[^id]` 等脚注扩展语法。
 
 ## Analysis frontmatter
 
@@ -85,7 +83,7 @@ generated:
   at: 2026-08-01T10:00:00+08:00
 sources:
   - id: period-facts
-    resource: /weeks/2026/2026-W31-facts.md
+    resource: facts.md
     title: 2026-W31 周事实记录
 x-lifekernel:
   period: week
@@ -97,4 +95,4 @@ x-lifekernel:
 ---
 ```
 
-Analysis 的每项重要判断都引用 `[^period-facts]`。正文结构由对应周期 report profile 定义，不使用跨周期统一五段式模板。
+Analysis 的每项重要判断都通过 `[事实](facts.md)` 链接到同目录事实记录。正文结构由对应周期 report profile 定义，不使用跨周期统一五段式模板。

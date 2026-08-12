@@ -44,7 +44,7 @@ def inspect_daily_baseline(
         return (
             {
                 "path": project_relative(baseline_path, project_root),
-                "resource": "/" + baseline_path.relative_to(report_root).as_posix(),
+                "resource": relative_resource(baseline_path, day_output_paths(report_root, target)[0]),
                 "title": str(frontmatter.get("title") or baseline_path.stem),
                 "status": "stable",
             },

@@ -1,50 +1,51 @@
 # LifeKernel 飞书日志更新记录
 
 ## 2026-08-12
+* **Migration**: Moved day and week concepts into per-period directories and replaced footnote extensions with relative CommonMark inline source links.
 * **Migration**: Archived the final W22-W26 and W29-W30 weekly facts and analyses, plus the W22 brief, under `/weeks/2026/` with `legacy-import/v1` provenance.
-* **Update**: Generated [2026-08-11 当日事实记录](/days/2026/08/2026-08-11-facts.md) and [analysis](/days/2026/08/2026-08-11-analysis.md).
+* **Update**: Generated [2026-08-11 当日事实记录](days/2026/08/2026-08-11/facts.md) and [analysis](days/2026/08/2026-08-11/analysis.md).
 
 ## 2026-08-11
-* **Update**: Generated [2026-08-10 当日事实记录](/days/2026/08/2026-08-10-facts.md) and [analysis](/days/2026/08/2026-08-10-analysis.md).
+* **Update**: Generated [2026-08-10 当日事实记录](days/2026/08/2026-08-10/facts.md) and [analysis](days/2026/08/2026-08-10/analysis.md).
 
 ## 2026-08-10
-* **Update**: Generated [2026-08-09 当日事实记录](/days/2026/08/2026-08-09-facts.md) and [analysis](/days/2026/08/2026-08-09-analysis.md).
+* **Update**: Generated [2026-08-09 当日事实记录](days/2026/08/2026-08-09/facts.md) and [analysis](days/2026/08/2026-08-09/analysis.md).
 
 ## 2026-08-09
-* **Update**: Generated [2026-08-08 当日事实记录](/days/2026/08/2026-08-08-facts.md) and [analysis](/days/2026/08/2026-08-08-analysis.md).
+* **Update**: Generated [2026-08-08 当日事实记录](days/2026/08/2026-08-08/facts.md) and [analysis](days/2026/08/2026-08-08/analysis.md).
 
 ## 2026-08-08
-* **Update**: Generated [2026-W32 周事实记录](/weeks/2026/2026-W32-facts.md) and [analysis](/weeks/2026/2026-W32-analysis.md).
-* **Update**: Generated [2026-08-07 当日事实记录](/days/2026/08/2026-08-07-facts.md) and [analysis](/days/2026/08/2026-08-07-analysis.md).
+* **Update**: Generated [2026-W32 周事实记录](weeks/2026/2026-W32/facts.md) and [analysis](weeks/2026/2026-W32/analysis.md).
+* **Update**: Generated [2026-08-07 当日事实记录](days/2026/08/2026-08-07/facts.md) and [analysis](days/2026/08/2026-08-07/analysis.md).
 
 ## 2026-08-07
-* **Update**: Generated [2026-08-06 当日事实记录](/days/2026/08/2026-08-06-facts.md) and [analysis](/days/2026/08/2026-08-06-analysis.md).
+* **Update**: Generated [2026-08-06 当日事实记录](days/2026/08/2026-08-06/facts.md) and [analysis](days/2026/08/2026-08-06/analysis.md).
 
 ## 2026-08-06
-* **Update**: Generated [2026-08-05 当日事实记录](/days/2026/08/2026-08-05-facts.md) and [analysis](/days/2026/08/2026-08-05-analysis.md).
+* **Update**: Generated [2026-08-05 当日事实记录](days/2026/08/2026-08-05/facts.md) and [analysis](days/2026/08/2026-08-05/analysis.md).
 
 ## 2026-08-05
-* **Update**: Generated [2026-08-04 当日事实记录](/days/2026/08/2026-08-04-facts.md) and [analysis](/days/2026/08/2026-08-04-analysis.md).
+* **Update**: Generated [2026-08-04 当日事实记录](days/2026/08/2026-08-04/facts.md) and [analysis](days/2026/08/2026-08-04/analysis.md).
 
 ## 2026-08-04
-* **Update**: Generated [2026-08-03 当日事实记录](/days/2026/08/2026-08-03-facts.md) and [analysis](/days/2026/08/2026-08-03-analysis.md).
+* **Update**: Generated [2026-08-03 当日事实记录](days/2026/08/2026-08-03/facts.md) and [analysis](days/2026/08/2026-08-03/analysis.md).
 
 ## 2026-08-03
-* **Update**: Generated [2026-08-02 当日事实记录](/days/2026/08/2026-08-02-facts.md) and [analysis](/days/2026/08/2026-08-02-analysis.md).
+* **Update**: Generated [2026-08-02 当日事实记录](days/2026/08/2026-08-02/facts.md) and [analysis](days/2026/08/2026-08-02/analysis.md).
 
 ## 2026-08-02
-* **Update**: Generated [2026-08-01 当日事实记录](/days/2026/08/2026-08-01-facts.md) and [analysis](/days/2026/08/2026-08-01-analysis.md).
+* **Update**: Generated [2026-08-01 当日事实记录](days/2026/08/2026-08-01/facts.md) and [analysis](days/2026/08/2026-08-01/analysis.md).
 
 ## 2026-08-01
-* **Update**: Generated [2026-W31 周事实记录](/weeks/2026/2026-W31-facts.md) and [analysis](/weeks/2026/2026-W31-analysis.md).
-* **Update**: Generated [2026-07-31 当日事实记录](/days/2026/07/2026-07-31-facts.md) and [analysis](/days/2026/07/2026-07-31-analysis.md).
-* **Update**: Generated [2026-07-29 当日事实记录](/days/2026/07/2026-07-29-facts.md) and [analysis](/days/2026/07/2026-07-29-analysis.md).
-* **Update**: Generated [2026-07-28 当日事实记录](/days/2026/07/2026-07-28-facts.md) and [analysis](/days/2026/07/2026-07-28-analysis.md).
-* **Update**: Generated [2026-07-27 当日事实记录](/days/2026/07/2026-07-27-facts.md) and [analysis](/days/2026/07/2026-07-27-analysis.md).
+* **Update**: Generated [2026-W31 周事实记录](weeks/2026/2026-W31/facts.md) and [analysis](weeks/2026/2026-W31/analysis.md).
+* **Update**: Generated [2026-07-31 当日事实记录](days/2026/07/2026-07-31/facts.md) and [analysis](days/2026/07/2026-07-31/analysis.md).
+* **Update**: Generated [2026-07-29 当日事实记录](days/2026/07/2026-07-29/facts.md) and [analysis](days/2026/07/2026-07-29/analysis.md).
+* **Update**: Generated [2026-07-28 当日事实记录](days/2026/07/2026-07-28/facts.md) and [analysis](days/2026/07/2026-07-28/analysis.md).
+* **Update**: Generated [2026-07-27 当日事实记录](days/2026/07/2026-07-27/facts.md) and [analysis](days/2026/07/2026-07-27/analysis.md).
 
 ## 2026-07-31
-* **Update**: Generated [2026-07-30 当日事实记录](/days/2026/07/2026-07-30-facts.md) and [analysis](/days/2026/07/2026-07-30-analysis.md).
+* **Update**: Generated [2026-07-30 当日事实记录](days/2026/07/2026-07-30/facts.md) and [analysis](days/2026/07/2026-07-30/analysis.md).
 
 ## 2026-07-27
-* **Update**: Generated [2026-07-26 当日事实记录](/days/2026/07/2026-07-26-facts.md) and [analysis](/days/2026/07/2026-07-26-analysis.md).
+* **Update**: Generated [2026-07-26 当日事实记录](days/2026/07/2026-07-26/facts.md) and [analysis](days/2026/07/2026-07-26/analysis.md).
 * **Initialization**: Established the OKF v0.2 reporting bundle.

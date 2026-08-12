@@ -14,7 +14,11 @@ from report_common import RESERVED_DIRECTORIES, RESERVED_MARKDOWN, parse_frontma
 
 
 URL_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
-FOOTNOTE_RE = re.compile(r"\[\^([^\]]+)\]")
+NON_COMMONMARK_CITATION_RE = re.compile(r"\[\*?\^[^\]]+\*?\]")
+INLINE_LINK_RE = re.compile(
+    r"(?<!!)\[([^\]\n]+)\]\((?:<([^>\n]+)>|([^\s)\n]+))"
+    r"(?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)]*\)))?\)"
+)
 
 ANALYSIS_HEADINGS = {
     "day": (
@@ -89,13 +93,51 @@ def expected_baseline_path(bundle: Path, period: str, profile: dict[str, Any]) -
         if period == "week":
             previous = start - timedelta(days=7)
             iso_year, iso_week, _ = previous.isocalendar()
-            return (bundle / "weeks" / str(iso_year) / f"{iso_year}-W{iso_week:02d}-facts.md").resolve()
+            return (
+                bundle / "weeks" / str(iso_year) / f"{iso_year}-W{iso_week:02d}" / "facts.md"
+            ).resolve()
         if period == "month":
             previous = start - timedelta(days=1)
-            return (bundle / "months" / str(previous.year) / f"{previous:%Y-%m}-facts.md").resolve()
+            return (
+                bundle / "months" / str(previous.year) / f"{previous:%Y-%m}" / "facts.md"
+            ).resolve()
         if period == "year":
-            return (bundle / "years" / f"{int(profile['period_id']) - 1}-facts.md").resolve()
+            return (bundle / "years" / str(int(profile["period_id"]) - 1) / "facts.md").resolve()
     except (KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
+def expected_concept_path(
+    bundle: Path,
+    period: str,
+    period_id: str,
+    filename: str,
+) -> Path | None:
+    try:
+        if period == "day":
+            target = date.fromisoformat(period_id)
+            return (
+                bundle
+                / "days"
+                / str(target.year)
+                / f"{target.month:02d}"
+                / period_id
+                / filename
+            ).resolve()
+        if period == "week":
+            match = re.fullmatch(r"(\d{4})-W\d{2}", period_id)
+            if not match:
+                return None
+            return (bundle / "weeks" / match.group(1) / period_id / filename).resolve()
+        if period == "month":
+            match = re.fullmatch(r"(\d{4})-\d{2}", period_id)
+            if not match:
+                return None
+            return (bundle / "months" / match.group(1) / period_id / filename).resolve()
+        if period == "year" and re.fullmatch(r"\d{4}", period_id):
+            return (bundle / "years" / period_id / filename).resolve()
+    except ValueError:
         return None
     return None
 
@@ -165,8 +207,12 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
     if status not in {"draft", "stable", "deprecated"}:
         errors.append(f"invalid status {status!r}: {path}")
 
+    if NON_COMMONMARK_CITATION_RE.search(body):
+        errors.append(f"footnote-like citations are not CommonMark; use inline links: {path}")
+
     source_ids: set[str] = set()
     local_sources: list[Path] = []
+    source_records: list[tuple[dict[str, Any], Path | str]] = []
     sources = data.get("sources", [])
     if sources and not isinstance(sources, list):
         errors.append(f"sources must be a list: {path}")
@@ -182,16 +228,24 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
             source_ids.add(str(source_id))
         target = resolve_resource(path, bundle, str(source["resource"]))
         if target is not None:
+            if str(source["resource"]).startswith("/"):
+                errors.append(f"local source paths must be relative: {path}")
             target = target.resolve()
             local_sources.append(target)
+            source_records.append((source, target))
             if not target.exists():
                 errors.append(f"missing local source {source['resource']!r}: {path}")
+        else:
+            source_records.append((source, str(source["resource"])))
 
-    body_source_ids = set(FOOTNOTE_RE.findall(body))
-    for source_id in sorted(body_source_ids - source_ids):
-        errors.append(f"footnote {source_id!r} has no sources entry: {path}")
-    for source_id in sorted(source_ids - set(FOOTNOTE_RE.findall(body))):
-        warnings.append(f"source {source_id!r} is not cited in body: {path}")
+    inline_links = INLINE_LINK_RE.findall(body)
+    cited_resources = {
+        angle_destination or plain_destination
+        for _, angle_destination, plain_destination in inline_links
+    }
+    for source, destination in source_records:
+        if str(source["resource"]) not in cited_resources:
+            warnings.append(f"source {source.get('id')!r} is not linked in body: {path}")
 
     profile = data.get("x-lifekernel")
     if profile is not None:
@@ -219,8 +273,25 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
             else:
                 fact_type, analysis_type = expected_types[period]
                 concept_type = str(data.get("type", ""))
+                expected_filename = {
+                    fact_type: "facts.md",
+                    analysis_type: "analysis.md",
+                    "Weekly Brief": "brief.md",
+                }.get(concept_type)
+                expected_path = (
+                    expected_concept_path(
+                        bundle,
+                        str(period),
+                        str(profile.get("period_id", "")),
+                        expected_filename,
+                    )
+                    if expected_filename
+                    else None
+                )
+                if expected_path is not None and path.resolve() != expected_path:
+                    errors.append(f"concept is outside its period directory: {path}")
                 if concept_type == analysis_type:
-                    expected_fact = path.with_name(path.name.replace("-analysis.md", "-facts.md")).resolve()
+                    expected_fact = path.with_name("facts.md").resolve()
                     if len(sources) != 1 or len(local_sources) != 1 or local_sources[0] != expected_fact:
                         errors.append(f"analysis must cite only its matching facts concept: {path}")
                 elif concept_type == fact_type:
@@ -263,7 +334,7 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                                     f"v2 {period} baseline source id must be 'period-baseline': {path}"
                                 )
                         if source_root and any(
-                            source_root not in source.parents or not source.name.endswith("-facts.md")
+                            source_root not in source.parents or source.name != "facts.md"
                             for source in lower_sources
                         ):
                             errors.append(f"{period} facts contain a source from the wrong layer: {path}")
@@ -280,7 +351,7 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                                     f"{period} facts must cite all {expected_count} lower-period inputs: {path}"
                                 )
                 elif legacy_import and period == "week" and concept_type == "Weekly Brief":
-                    expected_fact = path.with_name(path.name.replace("-brief.md", "-facts.md")).resolve()
+                    expected_fact = path.with_name("facts.md").resolve()
                     if len(sources) != 1 or len(local_sources) != 1 or local_sources[0] != expected_fact:
                         errors.append(f"weekly brief must cite only its matching facts concept: {path}")
                 else:

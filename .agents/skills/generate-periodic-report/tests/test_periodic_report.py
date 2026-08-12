@@ -35,7 +35,7 @@ def write_v2_week_bundle(
     fact_claims = []
     for day in range(20, 25):
         period_id = f"2026-07-{day:02d}"
-        daily = bundle / "days" / "2026" / "07" / f"{period_id}-facts.md"
+        daily = bundle / "days" / "2026" / "07" / period_id / "facts.md"
         daily.parent.mkdir(parents=True, exist_ok=True)
         daily.write_text(
             f"""---
@@ -53,20 +53,26 @@ x-lifekernel:
         )
         source_id = f"day-{day}"
         source_lines.extend(
-            [f"  - id: {source_id}", f"    resource: /days/2026/07/{period_id}-facts.md"]
+            [
+                f"  - id: {source_id}",
+                f"    resource: ../../../days/2026/07/{period_id}/facts.md",
+            ]
         )
-        fact_claims.append(f"- **07-{day:02d}** 状态发生变化。[^{source_id}]")
+        fact_claims.append(
+            f"- **07-{day:02d}** 状态发生变化。"
+            f"[{source_id}](../../../days/2026/07/{period_id}/facts.md)"
+        )
 
     if include_baseline:
-        baseline = bundle / "weeks" / "2026" / "2026-W29-facts.md"
+        baseline = bundle / "weeks" / "2026" / "2026-W29" / "facts.md"
         baseline.parent.mkdir(parents=True, exist_ok=True)
         baseline.write_text("---\ntype: Weekly Fact Record\n---\n# Previous\n", encoding="utf-8")
         source_lines.extend(
-            ["  - id: period-baseline", "    resource: /weeks/2026/2026-W29-facts.md"]
+            ["  - id: period-baseline", "    resource: ../2026-W29/facts.md"]
         )
-        fact_claims.append("- 上周遗留事项已完成。[^period-baseline]")
+        fact_claims.append("- 上周遗留事项已完成。[period-baseline](../2026-W29/facts.md)")
 
-    facts = bundle / "weeks" / "2026" / "2026-W30-facts.md"
+    facts = bundle / "weeks" / "2026" / "2026-W30" / "facts.md"
     facts.parent.mkdir(parents=True, exist_ok=True)
     facts.write_text(
         "\n".join(
@@ -118,7 +124,7 @@ x-lifekernel:
     ]
     if missing_dimension:
         dimensions = [item for item in dimensions if not item.startswith(missing_dimension)]
-    analysis = bundle / "weeks" / "2026" / "2026-W30-analysis.md"
+    analysis = bundle / "weeks" / "2026" / "2026-W30" / "analysis.md"
     analysis.write_text(
         "\n".join(
             [
@@ -127,7 +133,7 @@ x-lifekernel:
                 "status: stable",
                 "sources:",
                 "  - id: period-facts",
-                "    resource: /weeks/2026/2026-W30-facts.md",
+                "    resource: facts.md",
                 "x-lifekernel:",
                 "  period: week",
                 "  period_id: 2026-W30",
@@ -139,7 +145,7 @@ x-lifekernel:
                 "# 2026-W30 周分析",
                 "",
                 "## 总览",
-                "报告改造完成。[^period-facts]",
+                "报告改造完成。[period-facts](facts.md)",
                 "",
                 "## 主题分析",
                 "",
@@ -179,7 +185,7 @@ class PeriodTests(unittest.TestCase):
         self.assertEqual(latest_completed_week(date(2026, 7, 29)), date(2026, 7, 20))
 
         spec = build_period_spec(Path("/tmp/reports"), "week", "2026-W31", date(2026, 8, 1))
-        self.assertTrue(str(spec.baseline_path).endswith("weeks/2026/2026-W30-facts.md"))
+        self.assertTrue(str(spec.baseline_path).endswith("weeks/2026/2026-W30/facts.md"))
 
     def test_month_handles_leap_year(self) -> None:
         start, end, days = month_dates(date(2024, 2, 15))
@@ -192,17 +198,17 @@ class PeriodTests(unittest.TestCase):
         spec = build_period_spec(root, "month", "2026-07", date(2026, 8, 1))
         self.assertEqual(spec.period_id, "2026-07")
         self.assertEqual(len(spec.input_paths), 31)
-        self.assertTrue(str(spec.input_paths[0]).endswith("2026-07-01-facts.md"))
-        self.assertTrue(str(spec.facts_output).endswith("months/2026/2026-07-facts.md"))
-        self.assertTrue(str(spec.baseline_path).endswith("months/2026/2026-06-facts.md"))
+        self.assertTrue(str(spec.input_paths[0]).endswith("2026-07-01/facts.md"))
+        self.assertTrue(str(spec.facts_output).endswith("months/2026/2026-07/facts.md"))
+        self.assertTrue(str(spec.baseline_path).endswith("months/2026/2026-06/facts.md"))
 
     def test_year_spec_reads_monthly_facts(self) -> None:
         root = Path("/tmp/reports")
         spec = build_period_spec(root, "year", "2025", date(2026, 1, 2))
         self.assertEqual(len(spec.input_paths), 12)
-        self.assertTrue(str(spec.input_paths[0]).endswith("months/2025/2025-01-facts.md"))
-        self.assertTrue(str(spec.input_paths[-1]).endswith("months/2025/2025-12-facts.md"))
-        self.assertTrue(str(spec.baseline_path).endswith("years/2024-facts.md"))
+        self.assertTrue(str(spec.input_paths[0]).endswith("months/2025/2025-01/facts.md"))
+        self.assertTrue(str(spec.input_paths[-1]).endswith("months/2025/2025-12/facts.md"))
+        self.assertTrue(str(spec.baseline_path).endswith("years/2024/facts.md"))
 
 
 class IdentityTests(unittest.TestCase):
@@ -389,7 +395,7 @@ class OkfTests(unittest.TestCase):
     def test_valid_bundle_and_generated_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"
-            concept = bundle / "days" / "2026" / "07" / "2026-07-26-facts.md"
+            concept = bundle / "days" / "2026" / "07" / "2026-07-26" / "facts.md"
             source = bundle / "evidence" / "source.md"
             concept.parent.mkdir(parents=True)
             source.parent.mkdir(parents=True)
@@ -403,7 +409,7 @@ status: stable
 generated: {by: lifekernel-report/1, at: 2026-07-27T03:00:00+08:00}
 sources:
   - id: source
-    resource: ../../../evidence/source.md
+    resource: ../../../../evidence/source.md
 x-lifekernel:
   period: day
   period_id: 2026-07-26
@@ -413,9 +419,7 @@ x-lifekernel:
 ---
 # Facts
 
-Claim.[^source]
-
-[^source]: source
+Claim.[source](../../../../evidence/source.md)
 """,
                 encoding="utf-8",
             )
@@ -424,9 +428,10 @@ Claim.[^source]
             self.assertEqual(warnings, [])
             rebuild_indexes(bundle)
             root_index = (bundle / "index.md").read_text(encoding="utf-8")
-            leaf_index = (concept.parent / "index.md").read_text(encoding="utf-8")
+            month_index = (concept.parent.parent / "index.md").read_text(encoding="utf-8")
             self.assertIn('okf_version: "0.2"', root_index)
-            self.assertIn("2026-07-26 当日事实记录", leaf_index)
+            self.assertIn("2026-07-26", month_index)
+            self.assertFalse((concept.parent / "index.md").exists())
 
     def test_evidence_markdown_is_not_an_okf_concept(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -463,18 +468,66 @@ sources:
   - id: missing
     resource: missing.md
 ---
-Claim.[^missing]
+Claim.[missing](missing.md)
 """,
                 encoding="utf-8",
             )
             errors, _ = validate_bundle(bundle)
             self.assertTrue(any("missing local source" in error for error in errors))
 
+    def test_footnote_extension_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            source = bundle / "source.md"
+            concept = bundle / "fact.md"
+            source.write_text("source\n", encoding="utf-8")
+            concept.write_text(
+                """---
+type: Daily Fact Record
+sources:
+  - id: source
+    resource: source.md
+---
+Claim.[^source]
+
+[^source]: source
+""",
+                encoding="utf-8",
+            )
+
+            errors, _ = validate_bundle(bundle)
+
+            self.assertTrue(any("not CommonMark" in error for error in errors))
+
+    def test_period_concept_outside_period_directory_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            concept = bundle / "days" / "2026" / "07" / "2026-07-26-facts.md"
+            concept.parent.mkdir(parents=True)
+            concept.write_text(
+                """---
+type: Daily Fact Record
+x-lifekernel:
+  period: day
+  period_id: 2026-07-26
+  start: 2026-07-26
+  end: 2026-07-27
+  coverage: complete
+---
+# Facts
+""",
+                encoding="utf-8",
+            )
+
+            errors, _ = validate_bundle(bundle)
+
+            self.assertTrue(any("outside its period directory" in error for error in errors))
+
     def test_weekly_facts_reject_raw_source(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "knowledge"
             raw = Path(tmp) / "evidence" / "raw.md"
-            concept = bundle / "weeks" / "2026" / "2026-W30-facts.md"
+            concept = bundle / "weeks" / "2026" / "2026-W30" / "facts.md"
             raw.parent.mkdir(parents=True)
             concept.parent.mkdir(parents=True)
             raw.write_text("raw\n", encoding="utf-8")
@@ -491,7 +544,7 @@ x-lifekernel:
   end: 2026-07-25
   coverage: complete
 ---
-Claim.[^raw]
+Claim.[raw]({raw.as_posix()})
 """,
                 encoding="utf-8",
             )
@@ -505,7 +558,7 @@ Claim.[^raw]
             citation_lines = []
             for day in range(20, 25):
                 period_id = f"2026-07-{day:02d}"
-                daily = bundle / "days" / "2026" / "07" / f"{period_id}-facts.md"
+                daily = bundle / "days" / "2026" / "07" / period_id / "facts.md"
                 daily.parent.mkdir(parents=True, exist_ok=True)
                 daily.write_text(
                     f"""---
@@ -523,11 +576,17 @@ x-lifekernel:
                 )
                 source_id = f"day-{day}"
                 source_lines.extend(
-                    [f"  - id: {source_id}", f"    resource: /days/2026/07/{period_id}-facts.md"]
+                    [
+                        f"  - id: {source_id}",
+                        f"    resource: ../../../days/2026/07/{period_id}/facts.md",
+                    ]
                 )
-                citation_lines.append(f"Claim {day}.[^{source_id}]")
+                citation_lines.append(
+                    f"Claim {day}.[{source_id}]"
+                    f"(../../../days/2026/07/{period_id}/facts.md)"
+                )
 
-            weekly = bundle / "weeks" / "2026" / "2026-W30-facts.md"
+            weekly = bundle / "weeks" / "2026" / "2026-W30" / "facts.md"
             weekly.parent.mkdir(parents=True)
             weekly.write_text(
                 "\n".join(
@@ -556,7 +615,7 @@ x-lifekernel:
     def test_legacy_week_import_without_daily_facts(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "knowledge"
-            week_dir = bundle / "weeks" / "2026"
+            week_dir = bundle / "weeks" / "2026" / "2026-W22"
             week_dir.mkdir(parents=True)
             common_profile = """  period: week
   period_id: 2026-W22
@@ -565,7 +624,7 @@ x-lifekernel:
   coverage: legacy
   profile: legacy-import/v1
 """
-            facts = week_dir / "2026-W22-facts.md"
+            facts = week_dir / "facts.md"
             facts.write_text(
                 f"""---
 type: Weekly Fact Record
@@ -575,41 +634,35 @@ sources:
 x-lifekernel:
 {common_profile}  migrated_from: 周报/2026-W22/本周事实记录.md
 ---
-Archived facts.[^legacy-origin]
-
-[^legacy-origin]: Original legacy report.
+Archived facts.[legacy-origin](legacy://weekly-report/2026-W22/facts)
 """,
                 encoding="utf-8",
             )
-            analysis = week_dir / "2026-W22-analysis.md"
+            analysis = week_dir / "analysis.md"
             analysis.write_text(
                 f"""---
 type: Weekly Analysis
 sources:
   - id: weekly-facts
-    resource: /weeks/2026/2026-W22-facts.md
+    resource: facts.md
 x-lifekernel:
 {common_profile}  migrated_from: 周报/2026-W22/本周分析.md
 ---
-Archived analysis.[^weekly-facts]
-
-[^weekly-facts]: Matching facts record.
+Archived analysis.[weekly-facts](facts.md)
 """,
                 encoding="utf-8",
             )
-            brief = week_dir / "2026-W22-brief.md"
+            brief = week_dir / "brief.md"
             brief.write_text(
                 f"""---
 type: Weekly Brief
 sources:
   - id: weekly-facts
-    resource: /weeks/2026/2026-W22-facts.md
+    resource: facts.md
 x-lifekernel:
 {common_profile}  migrated_from: 周报/2026-W22/周报简版.md
 ---
-Archived brief.[^weekly-facts]
-
-[^weekly-facts]: Matching facts record.
+Archived brief.[weekly-facts](facts.md)
 """,
                 encoding="utf-8",
             )

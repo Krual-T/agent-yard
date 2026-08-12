@@ -15,47 +15,47 @@ sources:
   - id: report-skill
     resource: ../../../../.agents/skills/generate-periodic-report/SKILL.md
     author: system:lifekernel
-    last_modified: 2026-08-01
+    last_modified: 2026-08-12
   - id: automation-ledger
     resource: ../../../../AUTOMATIONS.md
     author: system:lifekernel
     last_modified: 2026-08-01
   - id: first-v2-day
-    resource: ../../../../feishu/logs/days/2026/08/2026-08-01-facts.md
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-01/facts.md
     author: process:lifekernel-report
     last_modified: 2026-08-02
   - id: second-v2-day
-    resource: ../../../../feishu/logs/days/2026/08/2026-08-02-facts.md
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-02/facts.md
     author: process:lifekernel-report
     last_modified: 2026-08-03
   - id: third-v2-day
-    resource: ../../../../feishu/logs/days/2026/08/2026-08-03-facts.md
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-03/facts.md
     author: process:lifekernel-report
     last_modified: 2026-08-04
   - id: latest-friday-v2-day
-    resource: ../../../../feishu/logs/days/2026/08/2026-08-07-facts.md
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-07/facts.md
     author: process:lifekernel-report
     last_modified: 2026-08-08
   - id: first-v2-week
-    resource: ../../../../feishu/logs/weeks/2026/2026-W32-facts.md
+    resource: ../../../../feishu/logs/weeks/2026/2026-W32/facts.md
     author: process:lifekernel-report
     last_modified: 2026-08-08
   - id: legacy-week-import
-    resource: ../../../../feishu/logs/weeks/2026/2026-W26-facts.md
+    resource: ../../../../feishu/logs/weeks/2026/2026-W26/facts.md
     author: process:lifekernel-legacy-import
     last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: lifekernel-periodic-review-v2
   state: waiting
   protected: true
-  last_engaged_at: 2026-08-12T15:42:16+08:00
+  last_engaged_at: 2026-08-12T16:15:41+08:00
   value:
     continuity: high
     durable: medium
     rationale: 复盘设计与首份 v2 工作周产物均已通过结构校验，仍待用户按 W26 预期检查信息密度和可用性；分层和 profile 决定可长期复用，但也能从 skill 和测试重建。
   card:
-    current: 旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报已迁入 feishu/logs/weeks/2026，并以 legacy-import/v1 标记历史来源；全库校验为 0 错误 0 警告。首份 v2 工作周报 W32 仍待实际质量检查。
-    decision: 日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；旧周报因缺少日报层，只作历史迁移档案，不伪造 v2 来源链；工作周口径暂不改。
+    current: 现有日、周产物已统一迁入“周期目录/facts.md、analysis.md”结构，历史 W22 简报同目录保留 brief.md；正文来源引用已全部改为 CommonMark 内联链接，全库校验为 0 错误 0 警告。首份 v2 工作周报 W32 仍待实际质量检查。
+    decision: 日、周、月、年均以周期目录作为边界，facts 和 analysis 用固定文件名区分；来源引用只用与 sources[].resource 一致的相对 CommonMark 内联链接，禁止脚注扩展；来源 DAG 与工作周口径不变。
     next: 由汤少坤检查 W32 与旧 W26、W31 相比的信息密度和行动可用性；再决定是否调整 profile、回填 W31 或迁移到自然周。
 ---
 
@@ -76,6 +76,8 @@ x-lifekernel-continuity:
 3. 日、周、月、年都可读取上一同周期稳定 facts 作为可选基线，用于标记遗留事项已完成、继续、放弃或待确认。
 4. 周五采集会将固定周报入口和选中 Release 分别生成 draft。Release 保留完整可读快照；入口只有 `# Release` 时显式记为覆盖缺口。
 5. `periodic-review/v2` 校验器会检查周期章节、顺序、每个事实主题的时间线和当前状态、每个周主题的七维度，也允许且限定上一同周期 baseline。历史 v1 报告继续按旧规则通过。
+6. 日、周、月、年统一改为“周期目录 + 固定文件名”：例如 `days/2026/08/2026-08-11/facts.md` 与 `analysis.md`、`weeks/2026/2026-W32/facts.md` 与 `analysis.md`；索引停在周期目录的父层。
+7. 正文来源从非 CommonMark 脚注扩展统一改为内联链接，链接目标必须与 frontmatter 的相对 `sources[].resource` 完全一致；analysis 使用 `[事实](facts.md)`，facts 直接链接证据、下级事实或基线。
 
 ## 已确认决定
 
@@ -85,6 +87,8 @@ x-lifekernel-continuity:
 - 上期基线不是当前事实；本期无新证据时只能标记待确认。
 - 不自动重写 W31 或正式 Wiki；历史回填和长期知识晋升需要汤少坤另行确认。
 - 旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报统一进入 `feishu/logs/weeks/2026/`；它们以 `legacy-import/v1` 标注，旧 `周报/` 仅保留 Git 忽略的 raw/drafts 等本机证据，不将历史成品冒充由日报聚合的 v2 周报。
+- 每个周期使用独立目录，目录内固定使用 `facts.md` 和 `analysis.md`，可选附属最终产物使用语义文件名（当前只有历史 W22 的 `brief.md`）。
+- 报告正文来源只使用 CommonMark 内联链接，不使用 `[^id]` 或 `[*^id*]`；本地来源必须使用相对路径并与 frontmatter 的 `sources[].resource` 完全一致。
 
 ## 当前状态
 
@@ -101,6 +105,8 @@ x-lifekernel-continuity:
 2026-08-08 生成首份 v2 工作周报 W32，并以提交 `4e1b84e` 入库。facts 从 08-03 至 08-07 五份日报事实聚合出 11 个主题线程，保留 #657、#663、#664、#665、#666、SSE、`cx`、Sandbox、权限、AlgoRAG、同步会和固定周报入口等独立状态；W31 八个主题遗留均标为继续，没有凭本周沉默推定完成或放弃。analysis 只引用 W32 facts，为每个主要主题提供人物、事实、过程、影响、状态、风险和下一周期行动，并明确汤少坤只有 08-06 逻辑梳理请求这一项可见个人指派。finalize 和 OKF 全库校验均通过，结果为 0 错误、0 警告；当前还需汤少坤从实际使用角度判断密度和行动质量是否达到 W26 预期。
 
 2026-08-12 完成旧周报成品归档迁移：W22-W26、W29-W30 共七周的最终事实和分析，以及 W22 简报，已从旧 `周报/` 移入 `feishu/logs/weeks/2026/`。迁移件保留原正文，补充 OKF frontmatter 和 `migrated_from`，facts 使用不可解析为本地文件的 `legacy://` 来源标识，analysis/brief 只引用同周 facts。校验器新增严格的 `legacy-import/v1` 分支，允许历史档案没有后来才建立的日 facts，同时拒绝它们混入普通 v2 来源 DAG；23 项测试和 OKF 全库校验均为 0 错误、0 警告。旧 `周报/` 现整体被 Git 忽略，只保留本机 raw/drafts 和附件。
+
+2026-08-12 根据汤少坤的明确要求完成存储与引用语法整顿。现有 17 个日报周期和 9 个周报周期已迁入各自周期目录，facts、analysis 统一为固定文件名，W22 简报保留为 `brief.md`；所有报告正文的 `[^id]` 脚注扩展均改为指向 `sources[].resource` 的相对 CommonMark 内联链接。生成器、日/周/月/年路径算法、运行 prompt、索引器和校验器已同步；校验器会拒绝扁平旧路径、bundle-root 本地来源和脚注式引用。25 项测试通过，W32 输入准备返回新路径且为 ready，全库校验为 0 错误、0 警告。此次整顿不改变事实和分析的内容语义、来源 DAG、历史 evidence 清单或工作周口径。
 
 ## 未决事项
 
@@ -123,8 +129,8 @@ x-lifekernel-continuity:
 - [`draft 抽取器`](../../../../.agents/skills/generate-periodic-report/scripts/extract_drafts.py)
 - [`OKF 校验器`](../../../../.agents/skills/generate-periodic-report/scripts/validate_bundle.py)
 - [`自动化总账`](../../../../AUTOMATIONS.md)
-- [`2026-W32 周事实记录`](../../../../feishu/logs/weeks/2026/2026-W32-facts.md)
-- [`2026-W32 周分析`](../../../../feishu/logs/weeks/2026/2026-W32-analysis.md)
-- [`2026-W26 历史周事实记录`](../../../../feishu/logs/weeks/2026/2026-W26-facts.md)
-- [`2026-08-02 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-02-facts.md)
-- [`2026-08-03 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-03-facts.md)
+- [`2026-W32 周事实记录`](../../../../feishu/logs/weeks/2026/2026-W32/facts.md)
+- [`2026-W32 周分析`](../../../../feishu/logs/weeks/2026/2026-W32/analysis.md)
+- [`2026-W26 历史周事实记录`](../../../../feishu/logs/weeks/2026/2026-W26/facts.md)
+- [`2026-08-02 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-02/facts.md)
+- [`2026-08-03 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-03/facts.md)

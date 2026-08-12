@@ -12,6 +12,7 @@ from report_common import (
     now_local,
     parse_frontmatter,
     project_relative,
+    relative_resource,
     write_json,
 )
 
@@ -21,6 +22,7 @@ def inspect_fact(
     project_root: Path,
     report_root: Path,
     expected_type: str,
+    output: Path,
 ) -> dict[str, str]:
     frontmatter, _ = parse_frontmatter(path)
     if frontmatter.get("type") != expected_type:
@@ -32,7 +34,7 @@ def inspect_fact(
         raise ValueError("input status is not stable")
     return {
         "path": project_relative(path, project_root),
-        "resource": "/" + path.relative_to(report_root).as_posix(),
+        "resource": relative_resource(path, output),
         "title": frontmatter.get("title") or path.stem,
         "description": frontmatter.get("description", ""),
         "status": frontmatter.get("status", "stable"),
@@ -65,7 +67,7 @@ def main() -> int:
             missing.append(relative)
             continue
         try:
-            record = inspect_fact(path, project_root, report_root, input_type)
+            record = inspect_fact(path, project_root, report_root, input_type, spec.facts_output)
         except Exception as exc:
             invalid.append({"path": relative, "error": str(exc)})
             continue
@@ -81,6 +83,7 @@ def main() -> int:
                 project_root,
                 report_root,
                 baseline_type,
+                spec.facts_output,
             )
             baseline_status = "available"
         except Exception as exc:
