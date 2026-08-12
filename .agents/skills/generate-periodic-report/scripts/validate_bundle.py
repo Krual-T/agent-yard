@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -16,6 +16,58 @@ from report_common import RESERVED_DIRECTORIES, RESERVED_MARKDOWN, parse_frontma
 URL_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 FOOTNOTE_RE = re.compile(r"\[\^([^\]]+)\]")
 
+ANALYSIS_HEADINGS = {
+    "day": (
+        "## 总览",
+        "## 今日结果",
+        "## 关键决定与判断",
+        "## 风险与未闭环",
+        "## 明日接续",
+        "## 协作观察",
+        "## 数据覆盖与限制",
+    ),
+    "week": (
+        "## 总览",
+        "## 主题分析",
+        "## 个人投入与关键判断",
+        "## 协作与沟通观察",
+        "## 跨主题风险与优先级",
+        "## 下一周计划",
+        "## 数据覆盖与限制",
+    ),
+    "month": (
+        "## 总览",
+        "## 主题演进",
+        "## 结果与投入结构",
+        "## 反复问题与系统性模式",
+        "## 重要决定与调整",
+        "## 协作关系观察",
+        "## 下月重点与停止清单",
+        "## 数据覆盖与限制",
+    ),
+    "year": (
+        "## 年度总览",
+        "## 目标与项目轨迹",
+        "## 重大成果与转折",
+        "## 决定、调整与放弃",
+        "## 能力与工作方式变化",
+        "## 关系与协作变化",
+        "## 经验与长期知识候选",
+        "## 下一年度主题与约束",
+        "## 数据覆盖与限制",
+    ),
+}
+
+WEEKLY_TOPIC_DIMENSIONS = (
+    "相关人物与角色:",
+    "事实依据:",
+    "行动过程:",
+    "产出与影响:",
+    "当前状态:",
+    "风险与阻塞:",
+    "下一周期行动:",
+)
+
 
 def resolve_resource(document: Path, bundle: Path, resource: str) -> Path | None:
     if URL_RE.match(resource):
@@ -23,6 +75,74 @@ def resolve_resource(document: Path, bundle: Path, resource: str) -> Path | None
     if resource.startswith("/"):
         return bundle / resource.lstrip("/")
     return document.parent / resource
+
+
+def has_heading(body: str, heading: str) -> bool:
+    return re.search(rf"(?m)^{re.escape(heading)}\s*$", body) is not None
+
+
+def expected_baseline_path(bundle: Path, period: str, profile: dict[str, Any]) -> Path | None:
+    try:
+        start = date.fromisoformat(str(profile["start"]))
+        if period == "week":
+            previous = start - timedelta(days=7)
+            iso_year, iso_week, _ = previous.isocalendar()
+            return (bundle / "weeks" / str(iso_year) / f"{iso_year}-W{iso_week:02d}-facts.md").resolve()
+        if period == "month":
+            previous = start - timedelta(days=1)
+            return (bundle / "months" / str(previous.year) / f"{previous:%Y-%m}-facts.md").resolve()
+        if period == "year":
+            return (bundle / "years" / f"{int(profile['period_id']) - 1}-facts.md").resolve()
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
+def validate_v2_body(path: Path, period: str, concept_type: str, body: str) -> list[str]:
+    errors = []
+    if concept_type.endswith("Fact Record"):
+        for heading in ("## 遗留事项状态", "## 数据覆盖与缺口"):
+            if not has_heading(body, heading):
+                errors.append(f"v2 facts missing heading {heading!r}: {path}")
+        topics = list(re.finditer(r"(?m)^## 主题:\s*(\S.*?)\s*$", body))
+        if not topics:
+            errors.append(f"v2 facts require at least one topic section: {path}")
+        for topic in topics:
+            next_heading = re.search(r"(?m)^##\s", body[topic.end() :])
+            end = topic.end() + next_heading.start() if next_heading else len(body)
+            content = body[topic.end() : end]
+            for heading in ("### 时间线", "### 当前状态"):
+                if not has_heading(content, heading):
+                    errors.append(
+                        f"v2 facts topic {topic.group(1)!r} missing heading {heading!r}: {path}"
+                    )
+        return errors
+
+    positions = []
+    for heading in ANALYSIS_HEADINGS.get(period, ()):
+        match = re.search(rf"(?m)^{re.escape(heading)}\s*$", body)
+        if not match:
+            errors.append(f"v2 analysis missing heading {heading!r}: {path}")
+        else:
+            positions.append((heading, match.start()))
+    if positions and [position for _, position in positions] != sorted(
+        position for _, position in positions
+    ):
+        errors.append(f"v2 analysis headings are out of order: {path}")
+
+    if period == "week" and has_heading(body, "## 主题分析"):
+        match = re.search(r"(?ms)^## 主题分析\s*$\n(.*?)(?=^##\s|\Z)", body)
+        topic_body = match.group(1) if match else ""
+        topics = re.findall(r"(?ms)^###\s+(.+?)\s*$\n(.*?)(?=^###\s|\Z)", topic_body)
+        if not topics:
+            errors.append(f"v2 weekly analysis requires topic subsections: {path}")
+        for title, content in topics:
+            for dimension in WEEKLY_TOPIC_DIMENSIONS:
+                if dimension not in content:
+                    errors.append(
+                        f"v2 weekly topic {title!r} missing dimension {dimension!r}: {path}"
+                    )
+    return errors
 
 
 def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
@@ -101,9 +221,26 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                         source_root = (bundle / "days").resolve()
                     elif period == "year":
                         source_root = (bundle / "months").resolve()
+                    baseline_path = expected_baseline_path(bundle, period, profile)
+                    baseline_sources = [source for source in local_sources if source == baseline_path]
+                    lower_sources = [source for source in local_sources if source != baseline_path]
+                    if len(baseline_sources) > 1:
+                        errors.append(f"{period} facts cite the prior-period baseline more than once: {path}")
+                    if baseline_sources and profile.get("profile") == "periodic-review/v2":
+                        baseline_ids = []
+                        for source in sources:
+                            if not isinstance(source, dict) or not source.get("resource"):
+                                continue
+                            resolved = resolve_resource(path, bundle, str(source["resource"]))
+                            if resolved is not None and resolved.resolve() == baseline_path:
+                                baseline_ids.append(source.get("id"))
+                        if baseline_ids != ["period-baseline"]:
+                            errors.append(
+                                f"v2 {period} baseline source id must be 'period-baseline': {path}"
+                            )
                     if source_root and any(
                         source_root not in source.parents or not source.name.endswith("-facts.md")
-                        for source in local_sources
+                        for source in lower_sources
                     ):
                         errors.append(f"{period} facts contain a source from the wrong layer: {path}")
                     if period in {"week", "month", "year"}:
@@ -114,12 +251,14 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                             ).days
                         except (KeyError, ValueError):
                             expected_count = -1
-                        if len(set(local_sources)) != expected_count:
+                        if len(set(lower_sources)) != expected_count:
                             errors.append(
                                 f"{period} facts must cite all {expected_count} lower-period inputs: {path}"
                             )
                 else:
                     errors.append(f"type {concept_type!r} does not match period {period!r}: {path}")
+                if profile.get("profile") == "periodic-review/v2":
+                    errors.extend(validate_v2_body(path, str(period), concept_type, body))
     return errors, warnings
 
 

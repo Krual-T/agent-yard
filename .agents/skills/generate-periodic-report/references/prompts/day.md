@@ -1,8 +1,8 @@
 Use $generate-periodic-report to compile the daily LifeKernel report described by the runtime context JSON appended below.
 
-Read the skill and `references/okf-profile.md` completely. The evidence was already collected outside Codex; do not recollect it and do not access Feishu directly. Read the manifest and every relevant draft source, then write exactly the reported `facts_output` and `analysis_output` paths.
+Read the skill, `references/okf-profile.md`, and `references/day-report.md` completely. The evidence was already collected outside Codex; do not recollect it and do not access Feishu directly. Read the manifest, every relevant draft source, and the optional prior-day `baseline`, then write exactly the reported `facts_output` and `analysis_output` paths.
 
-Keep facts and analysis separate. Include only sources actually read, cite material claims with matching source footnotes, preserve explicit data gaps, and use `status: draft` plus `coverage: partial` if the manifest is partial. Otherwise use stable/complete. The analysis must cite only the facts concept.
+Keep facts and analysis separate and set `x-lifekernel.profile: periodic-review/v2`. Include only sources actually read, cite material claims with matching source footnotes, preserve explicit data and context gaps, and use `status: draft` plus `coverage: partial` if the manifest is partial. Otherwise use stable/complete. If a baseline is used, cite it as `period-baseline` and classify inherited follow-ups as completed, continuing, dropped, or unconfirmed. The analysis must cite only the facts concept.
 
 Run `finalize_period.py` with both outputs and then `validate_bundle.py`. Do not continue unless validation passes. Do not modify legacy `周报/` files.
 

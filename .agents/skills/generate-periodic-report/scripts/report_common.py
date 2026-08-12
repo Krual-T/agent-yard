@@ -28,6 +28,7 @@ class PeriodSpec:
     start: date
     end: date
     input_paths: tuple[Path, ...]
+    baseline_path: Path
     facts_output: Path
     analysis_output: Path
 
@@ -156,12 +157,27 @@ def build_period_spec(report_root: Path, kind: str, target: str | None, today: d
         period_id = f"{iso_year}-W{iso_week:02d}"
         inputs = tuple(day_output_paths(report_root, item)[0] for item in days)
         parent = knowledge / "weeks" / str(iso_year)
+        previous_start = start - timedelta(days=7)
+        previous_year, previous_week, _ = previous_start.isocalendar()
+        baseline = (
+            knowledge
+            / "weeks"
+            / str(previous_year)
+            / f"{previous_year}-W{previous_week:02d}-facts.md"
+        )
     elif kind == "month":
         anchor = resolve_month_target(target, today)
         start, end, days = month_dates(anchor)
         period_id = f"{start:%Y-%m}"
         inputs = tuple(day_output_paths(report_root, item)[0] for item in days)
         parent = knowledge / "months" / str(start.year)
+        previous = start - timedelta(days=1)
+        baseline = (
+            knowledge
+            / "months"
+            / str(previous.year)
+            / f"{previous:%Y-%m}-facts.md"
+        )
     elif kind == "year":
         year = resolve_year_target(target, today)
         start, end = date(year, 1, 1), date(year + 1, 1, 1)
@@ -171,6 +187,7 @@ def build_period_spec(report_root: Path, kind: str, target: str | None, today: d
             for month in range(1, 13)
         )
         parent = knowledge / "years"
+        baseline = parent / f"{year - 1}-facts.md"
     else:
         raise ValueError(f"unsupported period: {kind}")
     return PeriodSpec(
@@ -179,6 +196,7 @@ def build_period_spec(report_root: Path, kind: str, target: str | None, today: d
         start=start,
         end=end,
         input_paths=inputs,
+        baseline_path=baseline,
         facts_output=parent / f"{period_id}-facts.md",
         analysis_output=parent / f"{period_id}-analysis.md",
     )

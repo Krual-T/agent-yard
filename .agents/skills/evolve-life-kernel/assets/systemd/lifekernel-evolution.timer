@@ -1,0 +1,11 @@
+[Unit]
+Description=Review LifeKernel capability expansion opportunities weekly
+
+[Timer]
+OnCalendar=Sun *-*-* 20:00:00
+Persistent=true
+AccuracySec=1min
+Unit=lifekernel-evolution.service
+
+[Install]
+WantedBy=timers.target

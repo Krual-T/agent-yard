@@ -1,6 +1,39 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-12
+* **Update**: Required dual-baseline prompt release records and added the Jarvis v2 audit record.
+
+## 2026-08-11
+* **Update**: Promoted proactive Jarvis v2 and scoped model instructions to LifeKernel.
+* **Update**: Switched Jarvis activation to a stable latest.instructions.md symlink.
+* **Update**: Activated Jarvis v1 through model_instructions_file and recorded the baseline diff.
+* **Update**: Adopted Occam's razor and replaced additive prompt patches with an integrated, shorter Jarvis candidate.
+* **Update**: Added Jarvis v1 prompt candidate and recorded an inconclusive CLI transport smoke test.
+* **Update**: Renamed the personal assistant to Jarvis and captured the Codex 0.147.0 prompt baseline experiment.
+* **Update**: Recorded natural conversation feedback: keep rigorous protocols backstage and speak in recollection, judgment, and action language.
+* **Update**: Corrected leave interval to 2026-07-28 through 2026-08-11 and scheduled normal command-center mode for return on 2026-08-12.
+* **Update**: Activated Fayu bot command center and added current leave mode after user reported leave since 2026-07-28.
+
+## 2026-08-09
+* **Update**: 确认贾维斯助手默认授权和主动扩张学习边界；实现个人总控与能力演进 skills，完成首轮扫描和24项遗留只读分诊回放.
+* **Update**: Added Jarvis assistant evolution handoff after user clarified LifeKernel's intended direction.
+
+## 2026-08-08
+* **Update**: Updated lifekernel-periodic-review-v2 after first validated v2 work-week report.
+* **Update**: Updated lifekernel-periodic-review-v2 after 2026-08-07 daily report commit 1f4b1b5.
+
+## 2026-08-04
+* **Update**: Updated lifekernel-periodic-review-v2 after validated 2026-08-03 daily report.
+
+## 2026-08-03
+* **Update**: Updated lifekernel-periodic-review-v2 after 2026-08-02 report validation and commit 3afbda7.
+
+## 2026-08-02
+* **Update**: Updated lifekernel-periodic-review-v2 after first v2 daily report validation.
+
 ## 2026-08-01
+* **Update**: Implemented period-specific review profiles, prior-period baselines, Friday Release evidence extraction, and v2 quality validation; waiting for first automated v2 reports.
+* **Update**: Added lifekernel-project-path-migration after moving repository to uppercase Projects.
 * **Update**: Completed and verified the continuity mechanism and migrated periodic reports to feishu/logs.
 * **Update**: Initialized the continuity working set and canonical identity profile.
 * **Initialization**: Established the LifeKernel OKF v0.2 Wiki and continuity handoff working set.

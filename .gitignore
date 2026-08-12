@@ -7,6 +7,10 @@
 !.agents/skills/generate-periodic-report/**
 !.agents/skills/maintain-continuity/
 !.agents/skills/maintain-continuity/**
+!.agents/skills/operate-life-kernel/
+!.agents/skills/operate-life-kernel/**
+!.agents/skills/evolve-life-kernel/
+!.agents/skills/evolve-life-kernel/**
 .claude/
 
 # Python and tool runtime state.
@@ -18,6 +22,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+.lifekernel/
 
 # Local credentials and machine-specific configuration.
 .env

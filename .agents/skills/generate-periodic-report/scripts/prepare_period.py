@@ -16,6 +16,29 @@ from report_common import (
 )
 
 
+def inspect_fact(
+    path: Path,
+    project_root: Path,
+    report_root: Path,
+    expected_type: str,
+) -> dict[str, str]:
+    frontmatter, _ = parse_frontmatter(path)
+    if frontmatter.get("type") != expected_type:
+        raise ValueError(f"expected {expected_type}, got {frontmatter.get('type')!r}")
+    profile = frontmatter.get("x-lifekernel") or {}
+    if profile.get("coverage") != "complete":
+        raise ValueError("coverage is not complete")
+    if frontmatter.get("status", "stable") != "stable":
+        raise ValueError("input status is not stable")
+    return {
+        "path": project_relative(path, project_root),
+        "resource": "/" + path.relative_to(report_root).as_posix(),
+        "title": frontmatter.get("title") or path.stem,
+        "description": frontmatter.get("description", ""),
+        "status": frontmatter.get("status", "stable"),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Prepare inputs for a periodic report")
     parser.add_argument("--period", choices=("week", "month", "year"), required=True)
@@ -27,6 +50,12 @@ def main() -> int:
     report_root = (project_root / args.report_root).resolve()
     now = now_local()
     spec = build_period_spec(report_root, args.period, args.target, now.date())
+    input_type = "Monthly Fact Record" if args.period == "year" else "Daily Fact Record"
+    baseline_type = {
+        "week": "Weekly Fact Record",
+        "month": "Monthly Fact Record",
+        "year": "Yearly Fact Record",
+    }[args.period]
     available = []
     missing = []
     invalid = []
@@ -36,26 +65,27 @@ def main() -> int:
             missing.append(relative)
             continue
         try:
-            frontmatter, _ = parse_frontmatter(path)
-            if not frontmatter.get("type"):
-                raise ValueError("missing type")
-            profile = frontmatter.get("x-lifekernel") or {}
-            if profile.get("coverage") != "complete":
-                raise ValueError("coverage is not complete")
-            if frontmatter.get("status", "stable") != "stable":
-                raise ValueError("input status is not stable")
+            record = inspect_fact(path, project_root, report_root, input_type)
         except Exception as exc:
             invalid.append({"path": relative, "error": str(exc)})
             continue
-        available.append(
-            {
-                "path": relative,
-                "resource": "/" + path.relative_to(report_root).as_posix(),
-                "title": frontmatter.get("title") or path.stem,
-                "description": frontmatter.get("description", ""),
-                "status": frontmatter.get("status", "stable"),
-            }
-        )
+        available.append(record)
+
+    baseline = None
+    baseline_status = "missing"
+    baseline_error = ""
+    if spec.baseline_path.exists():
+        try:
+            baseline = inspect_fact(
+                spec.baseline_path,
+                project_root,
+                report_root,
+                baseline_type,
+            )
+            baseline_status = "available"
+        except Exception as exc:
+            baseline_status = "invalid"
+            baseline_error = str(exc)
 
     status = "ready" if not missing and not invalid else "incomplete"
     run_id = now.strftime("%Y%m%dT%H%M%S%z")
@@ -70,6 +100,9 @@ def main() -> int:
         "end": spec.end.isoformat(),
         "generated_at": now.isoformat(),
         "inputs": available,
+        "baseline": baseline,
+        "baseline_status": baseline_status,
+        "baseline_error": baseline_error,
         "missing": missing,
         "invalid": invalid,
         "facts_output": project_relative(spec.facts_output, project_root),

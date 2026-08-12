@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evolve LifeKernel"
+  short_description: "Discover and validate new assistant capabilities"
+  default_prompt: "Use $evolve-life-kernel to find and evaluate the next capability LifeKernel should develop."

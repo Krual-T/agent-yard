@@ -1,45 +1,46 @@
-# LifeKernel OKF Profile
+# LifeKernel OKF 输出契约
 
-Use OKF v0.2 Markdown concepts under `feishu/logs/`. The bundle root is that directory, not the repository root. `feishu/logs/evidence/` is provenance storage and is excluded from OKF concept discovery.
+`feishu/logs/` 是 OKF v0.2 bundle 根；`evidence/` 是来源存储，不参与概念发现。
+
+## 类型与来源层级
+
+| Period | Facts type | Analysis type | Facts primary inputs |
+|---|---|---|---|
+| day | `Daily Fact Record` | `Daily Analysis` | 当日 draft/raw |
+| week | `Weekly Fact Record` | `Weekly Analysis` | 本工作周日报 facts |
+| month | `Monthly Fact Record` | `Monthly Analysis` | 当月日报 facts |
+| year | `Yearly Fact Record` | `Yearly Analysis` | 当年月报 facts |
+
+事实可以额外引用一份上一同周期稳定 facts 作为 `period-baseline`。Analysis 必须只有一个 source，即同周期 facts。
 
 ## Facts frontmatter
 
 ```yaml
 ---
-type: Daily Fact Record
-title: 2026-07-26 当日事实记录
-description: 2026-07-26 飞书活动中提取的可追溯事实
-tags: [report, daily, work]
+type: Weekly Fact Record
+title: 2026-W31 周事实记录
+description: 2026-W31 飞书活动中提取的可追溯事实
+tags: [report, weekly, work]
 status: stable
 generated:
-  by: lifekernel-report/1
-  at: 2026-07-27T03:08:00+08:00
+  by: lifekernel-report/2
+  at: 2026-08-01T10:00:00+08:00
 sources:
-  - id: datgs-chat
-    resource: ../../../evidence/daily/2026/07/2026-07-26/runs/20260727T030000+0800/drafts/group_DATGS开发组.md
-    author: process:lark-daily-export
-    last_modified: 2026-07-26
+  - id: day-0727
+    resource: /days/2026/07/2026-07-27-facts.md
+  - id: period-baseline
+    resource: /weeks/2026/2026-W30-facts.md
 x-lifekernel:
-  period: day
-  period_id: 2026-07-26
-  start: 2026-07-26
-  end: 2026-07-27
+  period: week
+  period_id: 2026-W31
+  start: 2026-07-27
+  end: 2026-08-01
   coverage: complete
+  profile: periodic-review/v2
 ---
 ```
 
-Use these type names:
-
-| Period | Facts type | Analysis type |
-|---|---|---|
-| day | `Daily Fact Record` | `Daily Analysis` |
-| week | `Weekly Fact Record` | `Weekly Analysis` |
-| month | `Monthly Fact Record` | `Monthly Analysis` |
-| year | `Yearly Fact Record` | `Yearly Analysis` |
-
-Use `status: stable` only when required inputs were successfully read. Use `status: draft` when coverage is partial. Do not add `verified` automatically; add `verified: { by: human:krual, at: ... }` only after explicit human review.
-
-For daily facts, make each source a draft or raw artifact actually used. For week and month facts, sources are daily fact concepts. For year facts, sources are monthly fact concepts. Use bundle-root paths for knowledge concepts.
+仅在必需输入成功读取时使用 `status: stable` 和 `coverage: complete`。输入部分失败时使用 `status: draft` 和 `coverage: partial`。只有汤少坤明确人工复核后才可增加 `verified`。
 
 ## Facts body
 
@@ -55,9 +56,11 @@ For daily facts, make each source a draft or raw artifact actually used. For wee
 - **MM-DD HH:MM** | <地点> | <人物>: <事实>[^source-id]
 
 ### 当前状态
-- 状态: <状态>
+- 状态: <已完成、推进中、阻塞、待确认或已转交>
 - 结果或产出: <结果>
 - 待跟进: <待办或“无明确待跟进”>
+
+## 遗留事项状态
 
 ## 零散事实
 
@@ -66,33 +69,32 @@ For daily facts, make each source a draft or raw artifact actually used. For wee
 [^source-id]: <来源说明>
 ```
 
-Every factual sentence that materially affects status, result, risk, or follow-up needs a source footnote. Reuse a source ID when multiple claims come from the same artifact.
+重要事实必须有与 `sources[].id` 对应的脚注。引用基线时明确说明该状态来自上期，若本期无新证据则标为“待确认”，不得写成仍然有效的当前事实。
 
 ## Analysis frontmatter
 
-The analysis has exactly one source: the matching facts concept.
-
 ```yaml
 ---
-type: Daily Analysis
-title: 2026-07-26 当日分析
-description: 基于当日事实记录形成的工作分析
-tags: [report, daily, analysis]
+type: Weekly Analysis
+title: 2026-W31 周分析
+description: 基于 2026-W31 周事实记录形成的工作复盘
+tags: [report, weekly, analysis]
 status: stable
 generated:
-  by: lifekernel-report/1
-  at: 2026-07-27T03:10:00+08:00
+  by: lifekernel-report/2
+  at: 2026-08-01T10:00:00+08:00
 sources:
   - id: period-facts
-    resource: /days/2026/07/2026-07-26-facts.md
-    title: 2026-07-26 当日事实记录
+    resource: /weeks/2026/2026-W31-facts.md
+    title: 2026-W31 周事实记录
 x-lifekernel:
-  period: day
-  period_id: 2026-07-26
-  start: 2026-07-26
-  end: 2026-07-27
+  period: week
+  period_id: 2026-W31
+  start: 2026-07-27
+  end: 2026-08-01
   coverage: complete
+  profile: periodic-review/v2
 ---
 ```
 
-The body contains `# <周期>分析`, `## 总览`, `## 主要进展`, `## 风险与阻塞`, `## 协作观察`, and `## 下一周期建议`. Cite the facts source with `[^period-facts]` on material judgments.
+Analysis 的每项重要判断都引用 `[^period-facts]`。正文结构由对应周期 report profile 定义，不使用跨周期统一五段式模板。

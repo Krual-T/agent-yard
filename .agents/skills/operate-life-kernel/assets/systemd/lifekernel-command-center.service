@@ -1,0 +1,20 @@
+[Unit]
+Description=Run the LifeKernel personal command center
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Projects/LifeKernel
+Environment=LIFEKERNEL_EXTERNAL_SANDBOX=systemd
+EnvironmentFile=-%h/.config/lifekernel/assistant.env
+ExecStart=%h/Projects/LifeKernel/.agents/skills/operate-life-kernel/scripts/run_command_center.sh
+TimeoutStartSec=90min
+Nice=10
+ProtectSystem=strict
+ReadWritePaths=%h/Projects/LifeKernel/.lifekernel %h/.codex
+PrivateTmp=true
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=true
+LockPersonality=true

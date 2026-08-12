@@ -1,26 +1,39 @@
 ---
 name: generate-periodic-report
-description: "生成 LifeKernel 飞书日、周、月、年汇报。日模式采集飞书 raw 并编译为可追溯 OKF 事实与分析；周、月、年模式只聚合已生成的下级事实，不重新访问飞书。用于自动日报、周报、月报、年报、缺失周期回补和 OKF 汇报知识库维护。"
+description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期复盘。日模式采集飞书证据并编译高保真事实；工作周、月、年模式按不同时间尺度聚合事实、追踪遗留状态并生成可追溯分析。用于自动日报、周报、月报、年报、周期回补、复盘质量改造和 OKF 汇报知识库维护。"
 ---
 
-# LifeKernel 周期汇报
+# LifeKernel 周期复盘
 
-将飞书活动编译为可追溯的 OKF v0.2 知识文件。只允许日模式访问飞书和创建 raw；周、月、年只能读取已生成的事实文件。
+将飞书可见活动编译为 OKF v0.2 事实和复盘。飞书只能证明其覆盖范围内的工作活动，不代表完整生活、实际工时、精力或重要性。
 
-## 核心规则
+## 不变量
 
-1. 将 `feishu/logs/evidence/` 作为不可变证据层，将 `feishu/logs/` 其余部分作为独立的 OKF 日志 bundle；校验和索引必须排除 `evidence/`。
-2. 事实和分析分离。先写 `<period>-facts.md`，再让分析文件只引用同周期事实文件。
-3. 周和月直接聚合日报事实；年聚合月度事实。禁止聚合下级 `analysis.md`。
-4. 每条重要事实必须使用与 `sources[].id` 对应的 Markdown 脚注。
-5. 不把未验证的推断写成事实；缺失输入或采集失败必须在覆盖说明中列出。
-6. 所有输出完成后运行 `finalize_period.py`，再运行全库校验。
-7. 日采集固定使用 `feishu/身份/accounts.yaml` 指定的 `work-report` profile 和 user 身份；不得依赖 lark-cli 当前激活账号。
-8. 自动运行时，只有全库校验通过后才能按对应 prompt 创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
+1. `feishu/logs/evidence/` 是不可变证据层，不参与 OKF 概念发现。
+2. 先写 `<period>-facts.md`，再写只引用该事实文件的 `<period>-analysis.md`。
+3. 日事实读取当日 draft，必要时回查同一 run 的 raw；工作周和月事实读取日报事实；年事实读取月度事实。
+4. 禁止将下级 analysis 作为上级输入，避免总结观点继续被总结。
+5. 每条影响状态、结果、风险或待跟进的事实都必须引用 `sources[].id`。
+6. 不按消息数量推断投入时间或事项重要性，不把参与者陈述提升为独立验证结论。
+7. 上级事实必须保留重要状态转换、决定、产出和未闭环事项；不得为缩短篇幅合并彼此独立的行动或结果。
+8. 若存在上一同周期稳定事实，将其作为可选期初基线，逐项标明遗留事项已完成、继续、放弃或待确认。
+9. 输出使用 `x-lifekernel.profile: periodic-review/v2`，完成后运行 finalize 和全库校验。
+10. 自动运行只有全库校验通过后才能创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
+
+## 周期路由
+
+始终完整读取 [OKF 输出契约](references/okf-profile.md)，再只读取目标周期的内容 profile：
+
+- 日：读取 [day-report.md](references/day-report.md)。回答今天产生了什么结果、决定和明日接续。
+- 工作周：读取 [week-report.md](references/week-report.md)。覆盖周一至周五，回答各主题如何推进及为何得到当前结果。
+- 月：读取 [month-report.md](references/month-report.md)。直接聚合自然月日报事实，回答状态变化、反复模式和取舍。
+- 年：读取 [year-report.md](references/year-report.md)。聚合十二个月度事实，回答目标轨迹、转折、能力和经验候选。
+
+当前 `week` 是与周六 timer 配套的工作周，不含周末。周末日报仍进入月报。若要切换自然周，应作为独立调度迁移同时修改日期算法、timer 和已有周期定义。
 
 ## 日模式
 
-默认在凌晨执行，采集前一个完整自然日：
+默认采集前一个完整自然日：
 
 ```bash
 uv run .agents/skills/generate-periodic-report/scripts/collect_day.py
@@ -32,26 +45,11 @@ uv run .agents/skills/generate-periodic-report/scripts/collect_day.py
 uv run .agents/skills/generate-periodic-report/scripts/collect_day.py --date 2026-07-26
 ```
 
-如需显式覆盖 profile，使用 `--lark-profile`；自动任务不得覆盖 `work-report`。
+自动采集固定使用 `feishu/身份/accounts.yaml` 指定的 `work-report` profile 和 user 身份，不得依赖 lark-cli 当前激活账号。
 
-命令输出 JSON 运行上下文。读取其中的 `manifest`、`draft_sources`、`facts_output` 和 `analysis_output`：
+读取命令返回的 `manifest`、全部 `draft_sources`、可选 `baseline`、`facts_output` 和 `analysis_output`。证据不足时只回查同一 run 的 raw。周五采集还必须将团队周报入口和 Release 快照转换为 draft；缺失或内容不足写入覆盖缺口。
 
-1. 读取 manifest 确认采集范围、当前用户、覆盖状态和失败数据源。
-2. 读取全部 `draft_sources`；证据不足时回查同一 run 的 raw。
-3. 按 `references/okf-profile.md` 写日报事实和日报分析。
-4. 用实际使用的 draft 构造 `sources`，不要机械列入未读取文件。
-5. 完成后运行：
-
-```bash
-uv run .agents/skills/generate-periodic-report/scripts/finalize_period.py \
-  --facts <facts_output> --analysis <analysis_output>
-```
-
-周五日期的日采集会额外获取团队周报入口与 Release 快照，仍然保存在该日证据目录。
-
-## 周、月、年模式
-
-准备一个已完成周期的输入：
+## 工作周、月、年模式
 
 ```bash
 uv run .agents/skills/generate-periodic-report/scripts/prepare_period.py --period week
@@ -59,39 +57,27 @@ uv run .agents/skills/generate-periodic-report/scripts/prepare_period.py --perio
 uv run .agents/skills/generate-periodic-report/scripts/prepare_period.py --period year
 ```
 
-默认目标：
+也可用 `--target` 指定 `YYYY-WNN`、`YYYY-MM` 或 `YYYY`。`inputs` 缺失或无效时必须先回补，不得绕过。可选 `baseline` 缺失不阻止生成，但必须在覆盖说明中披露无法核对跨周期遗留事项。
 
-- 周：周六或周日运行时取当前周一至周五；工作日运行时取上一工作周。
-- 月：上一个自然月。
-- 年：上一个自然年。
+按主题聚合时使用稳定主题含义，而不是只按标题字面匹配。事实时间线允许去除完全重复的状态播报，但必须保留：
 
-也可用 `--target` 指定 `YYYY-WNN`、`YYYY-MM` 或 `YYYY`。命令在输入缺失时返回非零，不允许绕过；先用日模式或下级周期模式补齐。
+- 状态发生变化的节点；
+- 关键决定及理由；
+- 独立产出、验证或失败；
+- 负责人、期限和交接变化；
+- 尚未闭环或从基线继承的事项。
 
-读取命令输出的全部 `inputs`，按主题合并跨日或跨月事实，然后写 `facts_output` 和 `analysis_output`。上层 `sources[].resource` 使用 OKF bundle 根路径，例如 `/days/2026/07/2026-07-26-facts.md`。
-
-## 汇总要求
-
-事实文件按主题组织，每个主题包含：
-
-- 时间线
-- 当前状态：已完成、推进中、阻塞、待确认或已转交
-- 结果或产出
-- 待跟进
-- 对应来源脚注
-
-分析文件包含总览、主要进展、风险与阻塞、协作观察和下一周期建议。每个重要判断必须引用事实文件中的主题或事实，不得直接引用 raw。
-
-## 校验与导航
+## 完成与校验
 
 ```bash
+uv run .agents/skills/generate-periodic-report/scripts/finalize_period.py \
+  --facts <facts_output> --analysis <analysis_output>
 uv run .agents/skills/generate-periodic-report/scripts/validate_bundle.py
 ```
 
-`finalize_period.py` 会验证两个输出、重建各级 `index.md`，并更新根 `log.md`。不要手工维护生成的索引。
+`finalize_period.py` 会校验产物、重建索引并更新 `feishu/logs/log.md`。不要手工维护生成的索引。
 
-## 自动运行
-
-Linux 定时入口：
+自动入口：
 
 ```bash
 .agents/skills/generate-periodic-report/scripts/run_codex_automation.sh day
@@ -100,21 +86,4 @@ Linux 定时入口：
 .agents/skills/generate-periodic-report/scripts/run_codex_automation.sh year
 ```
 
-指定周期回补时传入第二个参数：
-
-```bash
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh day 2026-07-30
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh week 2026-W31
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh month 2026-07
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh year 2025
-```
-
-定时器模板位于 `assets/systemd/`。先手工完成一次日模式和周模式，再启用 timers。
-
-自动入口会串行执行所有周期，并要求 `feishu/logs/` 在运行开始前没有未提交改动。Agent 在生成、finalize 和全库校验通过后，按照周期 prompt 检查并提交本次报告事务。手工调用采集或准备脚本本身不会自动提交。
-
-## 参考
-
-- 输出契约和模板：`references/okf-profile.md`
-- Codex 定时提示词：`references/prompts/`
-- 旧 `周报/` 目录只作为历史资料保留，不在自动流程中改写。
+自动入口串行执行并要求 `feishu/logs/` 起始状态干净。旧 `周报/` 只作历史参考，不在自动流程中改写。

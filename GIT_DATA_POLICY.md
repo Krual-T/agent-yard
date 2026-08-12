@@ -5,7 +5,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 ## 进入 Git
 
 - 项目指令和依赖定义：`AGENTS.md`、`CLAUDE.md`、`pyproject.toml`、`uv.lock`。
-- LifeKernel 自有自动化：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`。
+- LifeKernel 自有自动化：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`、`.agents/skills/operate-life-kernel/`、`.agents/skills/evolve-life-kernel/`。
 - 不含密钥的共享配置：例如 `config/mcporter.json`。
 - 飞书知识：`feishu/身份/`、`feishu/联系人/`、`feishu/群组/`。
 - 历史周报最终事实记录、分析和简报正文。
@@ -20,6 +20,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
 - `周报/**/raw/`、`周报/**/drafts/` 和 `feishu/logs/evidence/` 中的 raw-derived drafts、原始 JSON、图片和附件。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
+- `.lifekernel/` 中的个人总控简报、飞书查询缓存、能力观察账本、探索报告、试验产物和运行日志。这些是可重建或可能含近期私人上下文的本机运行态。
 
 ## 提交行为
 

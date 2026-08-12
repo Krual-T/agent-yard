@@ -14,8 +14,9 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from finalize_period import rebuild_indexes  # noqa: E402
-from collect_day import verify_lark_identity  # noqa: E402
+from collect_day import raw_failures, verify_lark_identity, weekly_context_gaps  # noqa: E402
 from export_raw import fetch_tasks  # noqa: E402
+from extract_drafts import process_weekly_context  # noqa: E402
 from report_common import (  # noqa: E402
     build_period_spec,
     latest_completed_week,
@@ -23,6 +24,147 @@ from report_common import (  # noqa: E402
     week_dates,
 )
 from validate_bundle import validate_bundle  # noqa: E402
+
+
+def write_v2_week_bundle(
+    bundle: Path,
+    missing_dimension: str = "",
+    include_baseline: bool = False,
+) -> None:
+    source_lines = []
+    fact_claims = []
+    for day in range(20, 25):
+        period_id = f"2026-07-{day:02d}"
+        daily = bundle / "days" / "2026" / "07" / f"{period_id}-facts.md"
+        daily.parent.mkdir(parents=True, exist_ok=True)
+        daily.write_text(
+            f"""---
+type: Daily Fact Record
+x-lifekernel:
+  period: day
+  period_id: {period_id}
+  start: {period_id}
+  end: 2026-07-{day + 1:02d}
+  coverage: complete
+---
+# Facts
+""",
+            encoding="utf-8",
+        )
+        source_id = f"day-{day}"
+        source_lines.extend(
+            [f"  - id: {source_id}", f"    resource: /days/2026/07/{period_id}-facts.md"]
+        )
+        fact_claims.append(f"- **07-{day:02d}** 状态发生变化。[^{source_id}]")
+
+    if include_baseline:
+        baseline = bundle / "weeks" / "2026" / "2026-W29-facts.md"
+        baseline.parent.mkdir(parents=True, exist_ok=True)
+        baseline.write_text("---\ntype: Weekly Fact Record\n---\n# Previous\n", encoding="utf-8")
+        source_lines.extend(
+            ["  - id: period-baseline", "    resource: /weeks/2026/2026-W29-facts.md"]
+        )
+        fact_claims.append("- 上周遗留事项已完成。[^period-baseline]")
+
+    facts = bundle / "weeks" / "2026" / "2026-W30-facts.md"
+    facts.parent.mkdir(parents=True, exist_ok=True)
+    facts.write_text(
+        "\n".join(
+            [
+                "---",
+                "type: Weekly Fact Record",
+                "status: stable",
+                "sources:",
+                *source_lines,
+                "x-lifekernel:",
+                "  period: week",
+                "  period_id: 2026-W30",
+                "  start: 2026-07-20",
+                "  end: 2026-07-25",
+                "  coverage: complete",
+                "  profile: periodic-review/v2",
+                "---",
+                "# 2026-W30 周事实记录",
+                "",
+                "## 主题: 报告改造",
+                "",
+                "### 时间线",
+                *fact_claims,
+                "",
+                "### 当前状态",
+                "- 状态: 已完成",
+                "- 结果或产出: 新结构",
+                "- 待跟进: 无明确待跟进",
+                "",
+                "## 遗留事项状态",
+                "- 无。",
+                "",
+                "## 数据覆盖与缺口",
+                "- 已读取五份日事实。",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    dimensions = [
+        "相关人物与角色: 汤少坤负责改造。",
+        "事实依据: 五个工作日都有状态记录。",
+        "行动过程: 从诊断到修正。",
+        "产出与影响: 形成新结构。",
+        "当前状态: 已完成。",
+        "风险与阻塞: 需要实际运行验证。",
+        "下一周期行动: 检查首份新报告。",
+    ]
+    if missing_dimension:
+        dimensions = [item for item in dimensions if not item.startswith(missing_dimension)]
+    analysis = bundle / "weeks" / "2026" / "2026-W30-analysis.md"
+    analysis.write_text(
+        "\n".join(
+            [
+                "---",
+                "type: Weekly Analysis",
+                "status: stable",
+                "sources:",
+                "  - id: period-facts",
+                "    resource: /weeks/2026/2026-W30-facts.md",
+                "x-lifekernel:",
+                "  period: week",
+                "  period_id: 2026-W30",
+                "  start: 2026-07-20",
+                "  end: 2026-07-25",
+                "  coverage: complete",
+                "  profile: periodic-review/v2",
+                "---",
+                "# 2026-W30 周分析",
+                "",
+                "## 总览",
+                "报告改造完成。[^period-facts]",
+                "",
+                "## 主题分析",
+                "",
+                "### 报告改造",
+                *dimensions,
+                "",
+                "## 个人投入与关键判断",
+                "完成结构选择。",
+                "",
+                "## 协作与沟通观察",
+                "责任边界清晰。",
+                "",
+                "## 跨主题风险与优先级",
+                "等待实际运行。",
+                "",
+                "## 下一周计划",
+                "验证新报告。",
+                "",
+                "## 数据覆盖与限制",
+                "仅包含飞书可见事实。",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
 
 class PeriodTests(unittest.TestCase):
@@ -35,6 +177,9 @@ class PeriodTests(unittest.TestCase):
     def test_latest_completed_week(self) -> None:
         self.assertEqual(latest_completed_week(date(2026, 8, 1)), date(2026, 7, 27))
         self.assertEqual(latest_completed_week(date(2026, 7, 29)), date(2026, 7, 20))
+
+        spec = build_period_spec(Path("/tmp/reports"), "week", "2026-W31", date(2026, 8, 1))
+        self.assertTrue(str(spec.baseline_path).endswith("weeks/2026/2026-W30-facts.md"))
 
     def test_month_handles_leap_year(self) -> None:
         start, end, days = month_dates(date(2024, 2, 15))
@@ -49,6 +194,7 @@ class PeriodTests(unittest.TestCase):
         self.assertEqual(len(spec.input_paths), 31)
         self.assertTrue(str(spec.input_paths[0]).endswith("2026-07-01-facts.md"))
         self.assertTrue(str(spec.facts_output).endswith("months/2026/2026-07-facts.md"))
+        self.assertTrue(str(spec.baseline_path).endswith("months/2026/2026-06-facts.md"))
 
     def test_year_spec_reads_monthly_facts(self) -> None:
         root = Path("/tmp/reports")
@@ -56,6 +202,7 @@ class PeriodTests(unittest.TestCase):
         self.assertEqual(len(spec.input_paths), 12)
         self.assertTrue(str(spec.input_paths[0]).endswith("months/2025/2025-01-facts.md"))
         self.assertTrue(str(spec.input_paths[-1]).endswith("months/2025/2025-12-facts.md"))
+        self.assertTrue(str(spec.baseline_path).endswith("years/2024-facts.md"))
 
 
 class IdentityTests(unittest.TestCase):
@@ -153,6 +300,45 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(result["tasks"], [])
         self.assertEqual(result["meta"]["total"], 0)
 
+    def test_weekly_context_release_becomes_full_draft(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_dir = root / "raw"
+            output_dir = root / "drafts"
+            raw_dir.mkdir()
+            output_dir.mkdir()
+            payload = {
+                "weekly_report": {
+                    "url": "https://example.test/report",
+                    "fetch": {"ok": True},
+                    "document": {"document_id": "weekly", "revision_id": 1, "content": "# Release"},
+                },
+                "release": {
+                    "selected_title": "【Release/0731】",
+                    "selected_url": "https://example.test/release",
+                    "selected": {"result_meta": {"owner_name": "陈泽", "update_time_iso": "2026-07-31T19:26:33+08:00"}},
+                    "fetch": {"ok": True},
+                    "document": {
+                        "document_id": "release",
+                        "revision_id": 387,
+                        "content": "<title>【Release/0731】</title><h1>DeepAgent</h1><p>修复独立问题 A</p><p>验证独立结果 B</p>",
+                    },
+                },
+                "warnings": [],
+            }
+            (raw_dir / "raw_weekly_context.json").write_text(
+                json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+            )
+
+            process_weekly_context(raw_dir, output_dir)
+
+            release = (output_dir / "release.md").read_text(encoding="utf-8")
+            self.assertIn("修复独立问题 A", release)
+            self.assertIn("验证独立结果 B", release)
+            self.assertTrue((output_dir / "weekly_report.md").exists())
+            self.assertEqual(raw_failures(raw_dir), [])
+            self.assertIn("只有标题", weekly_context_gaps(raw_dir)[0])
+
 
 class AutomationContractTests(unittest.TestCase):
     def test_all_prompts_require_scoped_local_commit(self) -> None:
@@ -171,6 +357,19 @@ class AutomationContractTests(unittest.TestCase):
                 self.assertIn(subject, text)
                 self.assertIn("Do not push", text)
 
+    def test_each_prompt_routes_to_its_period_profile(self) -> None:
+        references = SCRIPTS.parent / "references"
+        for period in ("day", "week", "month", "year"):
+            with self.subTest(period=period):
+                profile = references / f"{period}-report.md"
+                prompt = references / "prompts" / f"{period}.md"
+                self.assertTrue(profile.exists())
+                self.assertIn(f"references/{period}-report.md", prompt.read_text(encoding="utf-8"))
+
+        weekly_profile = (references / "week-report.md").read_text(encoding="utf-8")
+        for dimension in ("相关人物与角色:", "事实依据:", "下一周期行动:"):
+            self.assertIn(dimension, weekly_profile)
+
     def test_runner_serializes_and_requires_clean_report_scope(self) -> None:
         runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
         self.assertIn("lifekernel-report.lock", runner)
@@ -183,7 +382,7 @@ class AutomationContractTests(unittest.TestCase):
         service = (
             SCRIPTS.parent / "assets" / "systemd" / "lifekernel-report@.service"
         ).read_text(encoding="utf-8")
-        self.assertIn("%h/projects/LifeKernel/.git", service)
+        self.assertIn("%h/Projects/LifeKernel/.git", service)
 
 
 class OkfTests(unittest.TestCase):
@@ -353,6 +552,25 @@ x-lifekernel:
             errors, warnings = validate_bundle(bundle)
             self.assertEqual(errors, [])
             self.assertEqual(warnings, [])
+
+    def test_v2_week_accepts_prior_week_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "knowledge"
+            write_v2_week_bundle(bundle, include_baseline=True)
+
+            errors, warnings = validate_bundle(bundle)
+
+            self.assertEqual(errors, [])
+            self.assertEqual(warnings, [])
+
+    def test_v2_week_rejects_missing_topic_dimension(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "knowledge"
+            write_v2_week_bundle(bundle, missing_dimension="风险与阻塞:")
+
+            errors, _ = validate_bundle(bundle)
+
+            self.assertTrue(any("风险与阻塞:" in error for error in errors))
 
 
 if __name__ == "__main__":

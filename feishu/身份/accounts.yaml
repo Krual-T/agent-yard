@@ -2,6 +2,7 @@ schema_version: 1
 
 defaults:
   periodic_report: work
+  command_center: work
 
 accounts:
   work:

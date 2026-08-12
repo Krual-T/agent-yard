@@ -6,7 +6,15 @@ skills/*
 !skills/generate-periodic-report/**
 !skills/maintain-continuity/
 !skills/maintain-continuity/**
+!skills/operate-life-kernel/
+!skills/operate-life-kernel/**
+!skills/evolve-life-kernel/
+!skills/evolve-life-kernel/**
 skills/generate-periodic-report/**/__pycache__/
 skills/generate-periodic-report/**/*.py[cod]
 skills/maintain-continuity/**/__pycache__/
 skills/maintain-continuity/**/*.py[cod]
+skills/operate-life-kernel/**/__pycache__/
+skills/operate-life-kernel/**/*.py[cod]
+skills/evolve-life-kernel/**/__pycache__/
+skills/evolve-life-kernel/**/*.py[cod]

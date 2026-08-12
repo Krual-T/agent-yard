@@ -18,11 +18,41 @@ from report_common import (
     day_output_paths,
     file_inventory,
     now_local,
+    parse_frontmatter,
     project_relative,
     relative_resource,
     unique_source_ids,
     write_json,
 )
+
+
+def inspect_daily_baseline(
+    report_root: Path,
+    project_root: Path,
+    target: date,
+) -> tuple[dict[str, str] | None, str, str]:
+    baseline_path = day_output_paths(report_root, target - timedelta(days=1))[0]
+    if not baseline_path.exists():
+        return None, "missing", ""
+    try:
+        frontmatter, _ = parse_frontmatter(baseline_path)
+        profile = frontmatter.get("x-lifekernel") or {}
+        if frontmatter.get("type") != "Daily Fact Record":
+            raise ValueError("baseline is not a Daily Fact Record")
+        if profile.get("coverage") != "complete" or frontmatter.get("status") != "stable":
+            raise ValueError("baseline is not stable with complete coverage")
+        return (
+            {
+                "path": project_relative(baseline_path, project_root),
+                "resource": "/" + baseline_path.relative_to(report_root).as_posix(),
+                "title": str(frontmatter.get("title") or baseline_path.stem),
+                "status": "stable",
+            },
+            "available",
+            "",
+        )
+    except Exception as exc:
+        return None, "invalid", str(exc)
 
 
 def raw_failures(raw_dir: Path) -> list[dict[str, str]]:
@@ -40,7 +70,39 @@ def raw_failures(raw_dir: Path) -> list[dict[str, str]]:
             error = error or data.get("error") or data.get("message") or "ok=false"
         if error:
             failures.append({"path": path.name, "error": str(error)})
+        if path.name == "raw_weekly_context.json":
+            release = data.get("release", {})
+            release_fetch = release.get("fetch", {}) if isinstance(release, dict) else {}
+            release_doc = release.get("document", {}) if isinstance(release, dict) else {}
+            release_content = release_doc.get("content", "") if isinstance(release_doc, dict) else ""
+            if release_fetch.get("ok") is False or not str(release_content).strip():
+                release_error = (
+                    release_fetch.get("_error")
+                    or release_fetch.get("error")
+                    or "release document has no readable content"
+                )
+                failures.append({"path": path.name, "error": str(release_error)})
     return failures
+
+
+def weekly_context_gaps(raw_dir: Path) -> list[str]:
+    """Report supplemental Friday context gaps without hiding a usable Release."""
+    path = raw_dir / "raw_weekly_context.json"
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return ["raw_weekly_context.json could not be parsed"]
+
+    gaps = [str(item) for item in data.get("warnings", []) if item]
+    weekly = data.get("weekly_report", {})
+    document = weekly.get("document", {}) if isinstance(weekly, dict) else {}
+    content = str(document.get("content") or "") if isinstance(document, dict) else ""
+    normalized = content.strip().lstrip("#").strip().lower()
+    if not normalized or normalized == "release":
+        gaps.append("固定周报入口只有标题，未获取到可用正文")
+    return list(dict.fromkeys(gaps))
 
 
 def run_checked(command: list[str]) -> None:
@@ -184,8 +246,14 @@ def main() -> int:
         raise
 
     facts_output, analysis_output = day_output_paths(report_root, target)
+    baseline, baseline_status, baseline_error = inspect_daily_baseline(
+        report_root,
+        project_root,
+        target,
+    )
     draft_paths = sorted(drafts_dir.glob("*.md"))
     failures = raw_failures(raw_dir)
+    context_gaps = weekly_context_gaps(raw_dir)
     manifest = {
         "schema_version": 1,
         "kind": "daily-evidence",
@@ -199,9 +267,13 @@ def main() -> int:
         "started_at": started_at,
         "completed_at": now_local().isoformat(),
         "failures": failures,
+        "context_gaps": context_gaps,
         "files": file_inventory(staging),
         "facts_output": project_relative(facts_output, project_root),
         "analysis_output": project_relative(analysis_output, project_root),
+        "baseline": baseline,
+        "baseline_status": baseline_status,
+        "baseline_error": baseline_error,
         "draft_sources": [],
     }
 
@@ -236,8 +308,12 @@ def main() -> int:
                 "lark_account": lark_account,
                 "facts_output": manifest["facts_output"],
                 "analysis_output": manifest["analysis_output"],
+                "baseline": baseline,
+                "baseline_status": baseline_status,
+                "baseline_error": baseline_error,
                 "draft_sources": manifest["draft_sources"],
                 "failures": failures,
+                "context_gaps": context_gaps,
             },
             ensure_ascii=False,
             indent=2,

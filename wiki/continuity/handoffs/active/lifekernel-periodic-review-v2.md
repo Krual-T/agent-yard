@@ -1,0 +1,122 @@
+---
+type: Continuity Handoff
+title: LifeKernel 周期复盘 v2 改造
+description: 恢复日周月年复盘质量改造的原因、分层设计、实现状态和首次自动运行验证项
+tags: [continuity, lifekernel, periodic-report]
+status: stable
+generated:
+  by: lifekernel-continuity/1
+  at: 2026-08-08T10:08:33+08:00
+sources:
+  - id: redesign-conversation
+    resource: conversation://lifekernel/2026-08-01-periodic-review-redesign
+    author: human:tang-shaokun
+    last_modified: 2026-08-01
+  - id: report-skill
+    resource: ../../../../.agents/skills/generate-periodic-report/SKILL.md
+    author: system:lifekernel
+    last_modified: 2026-08-01
+  - id: automation-ledger
+    resource: ../../../../AUTOMATIONS.md
+    author: system:lifekernel
+    last_modified: 2026-08-01
+  - id: first-v2-day
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-01-facts.md
+    author: process:lifekernel-report
+    last_modified: 2026-08-02
+  - id: second-v2-day
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-02-facts.md
+    author: process:lifekernel-report
+    last_modified: 2026-08-03
+  - id: third-v2-day
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-03-facts.md
+    author: process:lifekernel-report
+    last_modified: 2026-08-04
+  - id: latest-friday-v2-day
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-07-facts.md
+    author: process:lifekernel-report
+    last_modified: 2026-08-08
+  - id: first-v2-week
+    resource: ../../../../feishu/logs/weeks/2026/2026-W32-facts.md
+    author: process:lifekernel-report
+    last_modified: 2026-08-08
+x-lifekernel-continuity:
+  thread_key: lifekernel-periodic-review-v2
+  state: waiting
+  protected: true
+  last_engaged_at: 2026-08-08T10:08:33+08:00
+  value:
+    continuity: high
+    durable: medium
+    rationale: 复盘设计与首份 v2 工作周产物均已通过结构校验，仍待用户按 W26 预期检查信息密度和可用性；分层和 profile 决定可长期复用，但也能从 skill 和测试重建。
+  card:
+    current: 首份 v2 工作周报 W32 已以提交 4e1b84e 入库，finalize 和全库校验为 0 错误 0 警告；facts 保留 11 个主题线程并逐项核对 W31 八个主题遗留，analysis 为每个主要主题提供七个维度。
+    decision: 日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；工作周口径暂不改。
+    next: 由汤少坤检查 W32 与旧 W26、W31 相比的信息密度和行动可用性；再决定是否调整 profile、回填 W31 或迁移到自然周。
+---
+
+# Handoff
+
+## 前因
+
+汤少坤觉得当前 `feishu/logs/` 的日报和周报不如旧 `周报/2026-W26/本周分析.md`，尤其缺少每个主题的人物、事实、过程、影响、风险和下周行动。检查发现新流程共用一份通用 OKF 模板，上级聚合会压缩独立状态变化；07-31 已成功采集约 39 KB 的 `【Release/0731】` 正文，但 `extract_drafts.py` 没有消费 `raw_weekly_context.json`，因此完全没进日报和周报的证据链。
+
+## 用户意图
+
+在每日持续获取飞书消息的前提下，建立一套不同时间尺度各司其职的日、周、月、年复盘，恢复 W26 主题分析的维度和因果颗粒度，同时保留当前 OKF 的可追溯性和自动化。
+
+## 关键演进
+
+1. 将共用 `okf-profile.md` 收缩为类型、来源层级和 frontmatter 契约，新增 `day-report.md`、`week-report.md`、`month-report.md`、`year-report.md` 四个内容 profile，由 SKILL 和各周期 prompt 路由。
+2. 日报改为高召回事实账本；周报按主题恢复“期初状态 -> 行动 -> 结果 -> 期末状态 -> 下周接续”，且每个主题必须有七个维度；月报关注趋势、反复问题和取舍；年报关注轨迹、转折、能力与经验候选。
+3. 日、周、月、年都可读取上一同周期稳定 facts 作为可选基线，用于标记遗留事项已完成、继续、放弃或待确认。
+4. 周五采集会将固定周报入口和选中 Release 分别生成 draft。Release 保留完整可读快照；入口只有 `# Release` 时显式记为覆盖缺口。
+5. `periodic-review/v2` 校验器会检查周期章节、顺序、每个事实主题的时间线和当前状态、每个周主题的七维度，也允许且限定上一同周期 baseline。历史 v1 报告继续按旧规则通过。
+
+## 已确认决定
+
+- 来源 DAG 固定为：飞书 raw/draft -> 日 facts -> 周 facts 和月 facts -> 年 facts。任何 analysis 都不作为上级输入。
+- 周报暂时保留周一至周五的工作周口径，因为当前周六 timer 和日期算法均以此为前提；自然周应作为独立迁移。
+- 飞书消息数量不能用来推断工时、精力或重要性；团队进展不自动归因给汤少坤。
+- 上期基线不是当前事实；本期无新证据时只能标记待确认。
+- 不自动重写 W31 或正式 Wiki；历史回填和长期知识晋升需要汤少坤另行确认。
+
+## 当前状态
+
+改造代码已在工作区完成，未创建 Git 提交（用户未要求提交）。22 项周期报告测试通过，`generate-periodic-report` skill 校验通过，现有 `feishu/logs/` OKF 全库校验为 0 错误、0 警告。使用真实 07-31 raw 在临时目录抽取后，Release draft 为 309 行且包含 DeepAgent、AlgoRAG 等正文。
+
+07-31 日报和 W31 周报已于 2026-08-01 按旧 profile 生成。首份 v2 日报已于 2026-08-02 03:00 后处理 08-01 活动并以提交 `128402e` 入库，OKF 全库校验为 0 错误、0 警告。该日 manifest 为完整覆盖，但日历、妙记、任务和视频会议四份 draft 均为零记录，且没有群聊、私聊或文档内容 draft；产物正确地将上一日五项遗留标为待确认，因此验证了 v2 结构、来源边界和遗留状态逻辑。
+
+第二份 v2 日报于 2026-08-03 处理 08-02 活动并以提交 `3afbda7` 入库，finalize 和 OKF 全库校验通过，结果为 0 错误、0 警告。该日完整 manifest 包含两条 DATGS开发组群消息和四类结构化来源零记录：报告将发版窗口安排与外部资料链接拆成独立主题，未把陈泽和揭熔阳的行动归因给汤少坤，对无正文链接明确保留上下文缺口，并将上一日五项遗留继续标为待确认。这验证了非零活动下的高召回、责任归因和缺口处理，但两条消息的样本仍不足以评价高活动日的信息密度。首份完整 v2 工作周报仍应为 W32。
+
+第三份 v2 日报于 2026-08-04 处理 08-03 活动并以提交 `e91fb75` 入库，finalize 和 OKF 全库校验通过，结果为 0 错误、0 警告。该日完整 manifest 包含 19 条群消息、一条日历日程和一条视频会议记录；facts 独立保留八个主题，包括测试环境配置、意图澄清报错复现、`cx` 资源耗尽、agent 修正要求、会议与图片上下文缺口，并避免复制群聊明文凭据。上一日两个主题待办和五个更早遗留均被逐项分类，其中同步会因出现新日程与会议记录标为继续，其余六项因没有直接状态证据标为待确认。该样本验证了活动增加时的高召回、独立状态保留、责任归因和 analysis 压缩；下一验证重点收敛到 W32 周报。
+
+2026-08-08 自动流程处理了 08-07 周五活动，日报以提交 `1f4b1b5` 入库，finalize 和 OKF 全库校验均通过，结果为 0 错误、0 警告。完整 manifest 包含 16 条群消息、一条日历、一条视频会议、可读的 373 行“【Release/0807】”快照，以及只有标题的固定周报入口；facts 将当天群聊事件与无历史 diff 的看板快照分开表述，独立保留 #664/#665、#666、同步会、DATGS 看板、AlgoRAG 孤儿任务和周报缺口六个主题。上一日主题及继承事项共 25 项，按 1 项已完成、6 项继续、18 项待确认分类，没有推定放弃或因相似描述误判闭环。该样本验证了周五 Release 证据、敏感字段不复述、基线遗留高召回和快照时间口径；W32 周报仍是七维度聚合质量的下一验证点。
+
+2026-08-08 生成首份 v2 工作周报 W32，并以提交 `4e1b84e` 入库。facts 从 08-03 至 08-07 五份日报事实聚合出 11 个主题线程，保留 #657、#663、#664、#665、#666、SSE、`cx`、Sandbox、权限、AlgoRAG、同步会和固定周报入口等独立状态；W31 八个主题遗留均标为继续，没有凭本周沉默推定完成或放弃。analysis 只引用 W32 facts，为每个主要主题提供人物、事实、过程、影响、状态、风险和下一周期行动，并明确汤少坤只有 08-06 逻辑梳理请求这一项可见个人指派。finalize 和 OKF 全库校验均通过，结果为 0 错误、0 警告；当前还需汤少坤从实际使用角度判断密度和行动质量是否达到 W26 预期。
+
+## 未决事项
+
+- W32 已通过结构与来源校验，但仍需汤少坤判断信息密度、主题拆分和下一步是否达到旧 W26 的实际使用预期。
+- 当前 Codex 运行环境无法连接用户级 systemd bus，不能在本次任务中核对 timer 状态；代码和产物时间已独立验证。
+- 是否用 v2 回填 W31，以及是否将工作周迁移为周一至周日自然周，尚未决定。
+
+## 下一步
+
+1. 由汤少坤对比 W32、W31 和旧 W26，重点检查独立状态变化保留率、七维度完整性和下一周期行动是否可直接使用。
+2. 若实际周报仍过度压缩或拆分不当，先调整 week profile 和可验证质量规则，不改动事实来源 DAG。
+3. 质量确认后再决定是否回填 W31、迁移自然周，并将本 handoff 标为 `completed`、取消 protected。
+
+## 深入资料
+
+- [`generate-periodic-report` skill](../../../../.agents/skills/generate-periodic-report/SKILL.md)
+- [`OKF 输出契约`](../../../../.agents/skills/generate-periodic-report/references/okf-profile.md)
+- [`周复盘 profile`](../../../../.agents/skills/generate-periodic-report/references/week-report.md)
+- [`日采集器`](../../../../.agents/skills/generate-periodic-report/scripts/collect_day.py)
+- [`draft 抽取器`](../../../../.agents/skills/generate-periodic-report/scripts/extract_drafts.py)
+- [`OKF 校验器`](../../../../.agents/skills/generate-periodic-report/scripts/validate_bundle.py)
+- [`自动化总账`](../../../../AUTOMATIONS.md)
+- [`2026-W32 周事实记录`](../../../../feishu/logs/weeks/2026/2026-W32-facts.md)
+- [`2026-W32 周分析`](../../../../feishu/logs/weeks/2026/2026-W32-analysis.md)
+- [`2026-08-02 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-02-facts.md)
+- [`2026-08-03 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-03-facts.md)
