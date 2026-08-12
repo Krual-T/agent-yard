@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, periodic-report]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-08T10:08:33+08:00
+  at: 2026-08-12T15:42:16+08:00
 sources:
   - id: redesign-conversation
     resource: conversation://lifekernel/2026-08-01-periodic-review-redesign
@@ -40,18 +40,22 @@ sources:
     resource: ../../../../feishu/logs/weeks/2026/2026-W32-facts.md
     author: process:lifekernel-report
     last_modified: 2026-08-08
+  - id: legacy-week-import
+    resource: ../../../../feishu/logs/weeks/2026/2026-W26-facts.md
+    author: process:lifekernel-legacy-import
+    last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: lifekernel-periodic-review-v2
   state: waiting
   protected: true
-  last_engaged_at: 2026-08-08T10:08:33+08:00
+  last_engaged_at: 2026-08-12T15:42:16+08:00
   value:
     continuity: high
     durable: medium
     rationale: 复盘设计与首份 v2 工作周产物均已通过结构校验，仍待用户按 W26 预期检查信息密度和可用性；分层和 profile 决定可长期复用，但也能从 skill 和测试重建。
   card:
-    current: 首份 v2 工作周报 W32 已以提交 4e1b84e 入库，finalize 和全库校验为 0 错误 0 警告；facts 保留 11 个主题线程并逐项核对 W31 八个主题遗留，analysis 为每个主要主题提供七个维度。
-    decision: 日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；工作周口径暂不改。
+    current: 旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报已迁入 feishu/logs/weeks/2026，并以 legacy-import/v1 标记历史来源；全库校验为 0 错误 0 警告。首份 v2 工作周报 W32 仍待实际质量检查。
+    decision: 日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；旧周报因缺少日报层，只作历史迁移档案，不伪造 v2 来源链；工作周口径暂不改。
     next: 由汤少坤检查 W32 与旧 W26、W31 相比的信息密度和行动可用性；再决定是否调整 profile、回填 W31 或迁移到自然周。
 ---
 
@@ -80,6 +84,7 @@ x-lifekernel-continuity:
 - 飞书消息数量不能用来推断工时、精力或重要性；团队进展不自动归因给汤少坤。
 - 上期基线不是当前事实；本期无新证据时只能标记待确认。
 - 不自动重写 W31 或正式 Wiki；历史回填和长期知识晋升需要汤少坤另行确认。
+- 旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报统一进入 `feishu/logs/weeks/2026/`；它们以 `legacy-import/v1` 标注，旧 `周报/` 仅保留 Git 忽略的 raw/drafts 等本机证据，不将历史成品冒充由日报聚合的 v2 周报。
 
 ## 当前状态
 
@@ -94,6 +99,8 @@ x-lifekernel-continuity:
 2026-08-08 自动流程处理了 08-07 周五活动，日报以提交 `1f4b1b5` 入库，finalize 和 OKF 全库校验均通过，结果为 0 错误、0 警告。完整 manifest 包含 16 条群消息、一条日历、一条视频会议、可读的 373 行“【Release/0807】”快照，以及只有标题的固定周报入口；facts 将当天群聊事件与无历史 diff 的看板快照分开表述，独立保留 #664/#665、#666、同步会、DATGS 看板、AlgoRAG 孤儿任务和周报缺口六个主题。上一日主题及继承事项共 25 项，按 1 项已完成、6 项继续、18 项待确认分类，没有推定放弃或因相似描述误判闭环。该样本验证了周五 Release 证据、敏感字段不复述、基线遗留高召回和快照时间口径；W32 周报仍是七维度聚合质量的下一验证点。
 
 2026-08-08 生成首份 v2 工作周报 W32，并以提交 `4e1b84e` 入库。facts 从 08-03 至 08-07 五份日报事实聚合出 11 个主题线程，保留 #657、#663、#664、#665、#666、SSE、`cx`、Sandbox、权限、AlgoRAG、同步会和固定周报入口等独立状态；W31 八个主题遗留均标为继续，没有凭本周沉默推定完成或放弃。analysis 只引用 W32 facts，为每个主要主题提供人物、事实、过程、影响、状态、风险和下一周期行动，并明确汤少坤只有 08-06 逻辑梳理请求这一项可见个人指派。finalize 和 OKF 全库校验均通过，结果为 0 错误、0 警告；当前还需汤少坤从实际使用角度判断密度和行动质量是否达到 W26 预期。
+
+2026-08-12 完成旧周报成品归档迁移：W22-W26、W29-W30 共七周的最终事实和分析，以及 W22 简报，已从旧 `周报/` 移入 `feishu/logs/weeks/2026/`。迁移件保留原正文，补充 OKF frontmatter 和 `migrated_from`，facts 使用不可解析为本地文件的 `legacy://` 来源标识，analysis/brief 只引用同周 facts。校验器新增严格的 `legacy-import/v1` 分支，允许历史档案没有后来才建立的日 facts，同时拒绝它们混入普通 v2 来源 DAG；23 项测试和 OKF 全库校验均为 0 错误、0 警告。旧 `周报/` 现整体被 Git 忽略，只保留本机 raw/drafts 和附件。
 
 ## 未决事项
 
@@ -118,5 +125,6 @@ x-lifekernel-continuity:
 - [`自动化总账`](../../../../AUTOMATIONS.md)
 - [`2026-W32 周事实记录`](../../../../feishu/logs/weeks/2026/2026-W32-facts.md)
 - [`2026-W32 周分析`](../../../../feishu/logs/weeks/2026/2026-W32-analysis.md)
+- [`2026-W26 历史周事实记录`](../../../../feishu/logs/weeks/2026/2026-W26-facts.md)
 - [`2026-08-02 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-02-facts.md)
 - [`2026-08-03 当日事实记录`](../../../../feishu/logs/days/2026/08/2026-08-03-facts.md)

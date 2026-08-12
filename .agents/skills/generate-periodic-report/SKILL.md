@@ -86,4 +86,4 @@ uv run .agents/skills/generate-periodic-report/scripts/validate_bundle.py
 .agents/skills/generate-periodic-report/scripts/run_codex_automation.sh year
 ```
 
-自动入口串行执行并要求 `feishu/logs/` 起始状态干净。旧 `周报/` 只作历史参考，不在自动流程中改写。
+自动入口串行执行并要求 `feishu/logs/` 起始状态干净。旧周报的最终事实、分析和简报已迁入 `feishu/logs/weeks/`，`周报/` 只保留本机 raw/drafts 等历史证据，自动流程不改写它。

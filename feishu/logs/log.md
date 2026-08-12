@@ -1,6 +1,7 @@
 # LifeKernel 飞书日志更新记录
 
 ## 2026-08-12
+* **Migration**: Archived the final W22-W26 and W29-W30 weekly facts and analyses, plus the W22 brief, under `/weeks/2026/` with `legacy-import/v1` provenance.
 * **Update**: Generated [2026-08-11 当日事实记录](/days/2026/08/2026-08-11-facts.md) and [analysis](/days/2026/08/2026-08-11-analysis.md).
 
 ## 2026-08-11

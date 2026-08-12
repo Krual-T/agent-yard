@@ -51,9 +51,8 @@ Thumbs.db
 *.swp
 *~
 
-# Legacy reports: keep final report Markdown, not raw-derived drafts or attachments.
-周报/**/raw/
-周报/**/drafts/
+# Legacy report evidence. Final reports live under feishu/logs/weeks/.
+周报/
 
 # Periodic-report evidence: keep only lightweight daily provenance metadata.
 # Raw content, derived drafts, aggregate inputs, and automation logs stay local.

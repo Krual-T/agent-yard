@@ -553,6 +553,72 @@ x-lifekernel:
             self.assertEqual(errors, [])
             self.assertEqual(warnings, [])
 
+    def test_legacy_week_import_without_daily_facts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "knowledge"
+            week_dir = bundle / "weeks" / "2026"
+            week_dir.mkdir(parents=True)
+            common_profile = """  period: week
+  period_id: 2026-W22
+  start: 2026-05-25
+  end: 2026-05-30
+  coverage: legacy
+  profile: legacy-import/v1
+"""
+            facts = week_dir / "2026-W22-facts.md"
+            facts.write_text(
+                f"""---
+type: Weekly Fact Record
+sources:
+  - id: legacy-origin
+    resource: legacy://weekly-report/2026-W22/facts
+x-lifekernel:
+{common_profile}  migrated_from: 周报/2026-W22/本周事实记录.md
+---
+Archived facts.[^legacy-origin]
+
+[^legacy-origin]: Original legacy report.
+""",
+                encoding="utf-8",
+            )
+            analysis = week_dir / "2026-W22-analysis.md"
+            analysis.write_text(
+                f"""---
+type: Weekly Analysis
+sources:
+  - id: weekly-facts
+    resource: /weeks/2026/2026-W22-facts.md
+x-lifekernel:
+{common_profile}  migrated_from: 周报/2026-W22/本周分析.md
+---
+Archived analysis.[^weekly-facts]
+
+[^weekly-facts]: Matching facts record.
+""",
+                encoding="utf-8",
+            )
+            brief = week_dir / "2026-W22-brief.md"
+            brief.write_text(
+                f"""---
+type: Weekly Brief
+sources:
+  - id: weekly-facts
+    resource: /weeks/2026/2026-W22-facts.md
+x-lifekernel:
+{common_profile}  migrated_from: 周报/2026-W22/周报简版.md
+---
+Archived brief.[^weekly-facts]
+
+[^weekly-facts]: Matching facts record.
+""",
+                encoding="utf-8",
+            )
+
+            errors, warnings = validate_bundle(bundle)
+
+            self.assertEqual(errors, [])
+            self.assertEqual(warnings, [])
+
     def test_v2_week_accepts_prior_week_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "knowledge"

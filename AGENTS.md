@@ -49,6 +49,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 周期复盘 v2 改造
+- 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
+- 最近：旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报已迁入 feishu/logs/weeks/2026，并以 legacy-import/v1 标记历史来源；全库校验为 0 错误 0 警告。首份 v2 工作周报 W32 仍待实际质量检查。
+- 已经确定：日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；旧周报因缺少日报层，只作历史迁移档案，不伪造 v2 来源链；工作周口径暂不改。
+- 接下来：由汤少坤检查 W32 与旧 W26、W31 相比的信息密度和行动可用性；再决定是否调整 profile、回填 W31 或迁移到自然周。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
 - 最近：Jarvis v4.1 的已晋升提示词包已从本机运行态迁入 Git 管理的 `.codex/model-instructions/`；v4 哈希失配已拆分为可验证的 v4 与 v4.1，项目配置改用相对路径。
@@ -69,13 +76,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：休假模式只适用到 08-11；08-12 起个人总控恢复常规工作排序，不暂停每天 08:30 的本人简报。
 - 接下来：无需继续跟进；仅在解释 07-28 至 08-11 的活动缺口或 08-11 简报误报时回顾本记录。
 - 相关记忆：[`wiki/continuity/handoffs/active/current-leave-2026-07-28.md`](wiki/continuity/handoffs/active/current-leave-2026-07-28.md)
-
-### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-08`
-- 最近：首份 v2 工作周报 W32 已以提交 4e1b84e 入库，finalize 和全库校验为 0 错误 0 警告；facts 保留 11 个主题线程并逐项核对 W31 八个主题遗留，analysis 为每个主要主题提供七个维度。
-- 已经确定：日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；工作周口径暂不改。
-- 接下来：由汤少坤检查 W32 与旧 W26、W31 相比的信息密度和行动可用性；再决定是否调整 profile、回填 W31 或迁移到自然周。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel 项目路径迁移
 - 主题：`lifekernel-project-path-migration`；状态：`waiting`，保护；最近有效参与：`2026-08-01`

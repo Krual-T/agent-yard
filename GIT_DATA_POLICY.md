@@ -9,8 +9,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 项目级 Codex 配置与已晋升的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-instructions/`。包括固定上游 baseline、不可变版本、当前指针、发布记录、稳定评测定义和轻量评测摘要，不含原始回答批量转储。
 - 不含密钥的共享配置：例如 `config/mcporter.json`。
 - 飞书知识：`feishu/身份/`、`feishu/联系人/`、`feishu/群组/`。
-- 历史周报最终事实记录、分析和简报正文。
-- 日、周、月、年的 OKF 事实、分析、索引和最终日志：`feishu/logs/`（不含 `evidence/` 的原始证据）。
+- 日、周、月、年的 OKF 事实、分析、索引和最终日志：`feishu/logs/`（包括迁入的历史周报最终事实、分析和简报，不含 `evidence/` 的原始证据）。
 - LLM Wiki 的人工确认长期知识、连续性 handoff、索引和更新日志：`wiki/`。
 - 日采集的轻量运行元数据：`manifest.json` 和 `latest.json`。
 
@@ -19,7 +18,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 飞书或 OpenAI 密钥、token、`.env*`、私钥和本机凭据。
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
-- `周报/**/raw/`、`周报/**/drafts/` 和 `feishu/logs/evidence/` 中的 raw-derived drafts、原始 JSON、图片和附件。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
+- 旧 `周报/` 中遗留的 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
 - `.lifekernel/` 中的个人总控简报、飞书查询缓存、能力观察账本、探索报告、未晋升候选、试验运行结果和运行日志。这些是可重建或可能含近期私人上下文的本机运行态；候选经批准晋升后，将必要的不可变资产迁入 `.codex/model-instructions/`。

@@ -68,6 +68,8 @@ WEEKLY_TOPIC_DIMENSIONS = (
     "下一周期行动:",
 )
 
+LEGACY_IMPORT_PROFILE = "legacy-import/v1"
+
 
 def resolve_resource(document: Path, bundle: Path, resource: str) -> Path | None:
     if URL_RE.match(resource):
@@ -200,6 +202,12 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                 if not profile.get(key):
                     errors.append(f"x-lifekernel missing {key!r}: {path}")
             period = profile.get("period")
+            legacy_import = profile.get("profile") == LEGACY_IMPORT_PROFILE
+            if legacy_import:
+                if period != "week":
+                    errors.append(f"legacy import profile only supports week concepts: {path}")
+                if not str(profile.get("migrated_from", "")).strip():
+                    errors.append(f"legacy import missing 'migrated_from': {path}")
             expected_types = {
                 "day": ("Daily Fact Record", "Daily Analysis"),
                 "week": ("Weekly Fact Record", "Weekly Analysis"),
@@ -216,45 +224,65 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                     if len(sources) != 1 or len(local_sources) != 1 or local_sources[0] != expected_fact:
                         errors.append(f"analysis must cite only its matching facts concept: {path}")
                 elif concept_type == fact_type:
-                    source_root = None
-                    if period in {"week", "month"}:
-                        source_root = (bundle / "days").resolve()
-                    elif period == "year":
-                        source_root = (bundle / "months").resolve()
-                    baseline_path = expected_baseline_path(bundle, period, profile)
-                    baseline_sources = [source for source in local_sources if source == baseline_path]
-                    lower_sources = [source for source in local_sources if source != baseline_path]
-                    if len(baseline_sources) > 1:
-                        errors.append(f"{period} facts cite the prior-period baseline more than once: {path}")
-                    if baseline_sources and profile.get("profile") == "periodic-review/v2":
-                        baseline_ids = []
-                        for source in sources:
-                            if not isinstance(source, dict) or not source.get("resource"):
-                                continue
-                            resolved = resolve_resource(path, bundle, str(source["resource"]))
-                            if resolved is not None and resolved.resolve() == baseline_path:
-                                baseline_ids.append(source.get("id"))
-                        if baseline_ids != ["period-baseline"]:
+                    if legacy_import:
+                        resources = [
+                            str(source.get("resource", ""))
+                            for source in sources
+                            if isinstance(source, dict)
+                        ]
+                        if (
+                            len(sources) != 1
+                            or local_sources
+                            or not resources
+                            or not resources[0].startswith("legacy://")
+                        ):
                             errors.append(
-                                f"v2 {period} baseline source id must be 'period-baseline': {path}"
+                                f"legacy facts must cite exactly one legacy:// origin: {path}"
                             )
-                    if source_root and any(
-                        source_root not in source.parents or not source.name.endswith("-facts.md")
-                        for source in lower_sources
-                    ):
-                        errors.append(f"{period} facts contain a source from the wrong layer: {path}")
-                    if period in {"week", "month", "year"}:
-                        try:
-                            expected_count = 12 if period == "year" else (
-                                date.fromisoformat(str(profile["end"]))
-                                - date.fromisoformat(str(profile["start"]))
-                            ).days
-                        except (KeyError, ValueError):
-                            expected_count = -1
-                        if len(set(lower_sources)) != expected_count:
-                            errors.append(
-                                f"{period} facts must cite all {expected_count} lower-period inputs: {path}"
-                            )
+                    else:
+                        source_root = None
+                        if period in {"week", "month"}:
+                            source_root = (bundle / "days").resolve()
+                        elif period == "year":
+                            source_root = (bundle / "months").resolve()
+                        baseline_path = expected_baseline_path(bundle, period, profile)
+                        baseline_sources = [source for source in local_sources if source == baseline_path]
+                        lower_sources = [source for source in local_sources if source != baseline_path]
+                        if len(baseline_sources) > 1:
+                            errors.append(f"{period} facts cite the prior-period baseline more than once: {path}")
+                        if baseline_sources and profile.get("profile") == "periodic-review/v2":
+                            baseline_ids = []
+                            for source in sources:
+                                if not isinstance(source, dict) or not source.get("resource"):
+                                    continue
+                                resolved = resolve_resource(path, bundle, str(source["resource"]))
+                                if resolved is not None and resolved.resolve() == baseline_path:
+                                    baseline_ids.append(source.get("id"))
+                            if baseline_ids != ["period-baseline"]:
+                                errors.append(
+                                    f"v2 {period} baseline source id must be 'period-baseline': {path}"
+                                )
+                        if source_root and any(
+                            source_root not in source.parents or not source.name.endswith("-facts.md")
+                            for source in lower_sources
+                        ):
+                            errors.append(f"{period} facts contain a source from the wrong layer: {path}")
+                        if period in {"week", "month", "year"}:
+                            try:
+                                expected_count = 12 if period == "year" else (
+                                    date.fromisoformat(str(profile["end"]))
+                                    - date.fromisoformat(str(profile["start"]))
+                                ).days
+                            except (KeyError, ValueError):
+                                expected_count = -1
+                            if len(set(lower_sources)) != expected_count:
+                                errors.append(
+                                    f"{period} facts must cite all {expected_count} lower-period inputs: {path}"
+                                )
+                elif legacy_import and period == "week" and concept_type == "Weekly Brief":
+                    expected_fact = path.with_name(path.name.replace("-brief.md", "-facts.md")).resolve()
+                    if len(sources) != 1 or len(local_sources) != 1 or local_sources[0] != expected_fact:
+                        errors.append(f"weekly brief must cite only its matching facts concept: {path}")
                 else:
                     errors.append(f"type {concept_type!r} does not match period {period!r}: {path}")
                 if profile.get("profile") == "periodic-review/v2":

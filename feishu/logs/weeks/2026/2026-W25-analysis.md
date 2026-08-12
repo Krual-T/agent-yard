@@ -1,4 +1,30 @@
+---
+type: Weekly Analysis
+title: 2026-W25 周分析（历史迁移）
+description: 从旧周报目录迁入的 2026-W25 最终分析
+tags: [report, weekly, work, legacy]
+status: stable
+generated:
+  by: lifekernel-legacy-import/1
+  at: 2026-08-12T15:42:16+08:00
+sources:
+  - id: weekly-facts
+    resource: /weeks/2026/2026-W25-facts.md
+x-lifekernel:
+  period: week
+  period_id: 2026-W25
+  start: 2026-06-15
+  end: 2026-06-20
+  coverage: legacy
+  profile: legacy-import/v1
+  migrated_from: 周报/2026-W25/本周分析.md
+---
+
 # 本周分析
+
+> 归档说明: 本文从旧周报目录迁入，正文内容保持不变。[^weekly-facts]
+
+[^weekly-facts]: 同周事实记录见 `2026-W25-facts.md`。
 
 > 时间范围: 2026-06-15 ~ 2026-06-20（不含结束日）
 > 依据: `本周事实记录.md`
