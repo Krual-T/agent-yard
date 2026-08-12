@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Defined daily report as a personal day review using user-recorded Feishu notes and future Fayu signals.
 * **Update**: Confirmed flexible daily review content with strict truthfulness boundaries.
 * **Update**: Corrected periodic visualization storage and period separation decisions.
 * **Update**: Separated daily and weekly visuals and colocated each HTML with its report.
