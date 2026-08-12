@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
-- 最近：Jarvis v5 已融合 HERO 的比例原则并在 LifeKernel 生效；固定合成用例、重复采样和聚合评分已从 prompt 晋升流程退役。SpineCodex 当前版本仍不安装。
-- 已经确定：保留 Codex baseline 与上一版的精确差异和文件身份校验作为来源与回滚审计；行为变化只做能改变决策的针对性验证，并以可归因真实任务反馈决定保留、修订或回滚。
-- 接下来：在真实任务中观察 v5 是否减少无收益哈希、机械校验和防御性脚手架，同时继续报告真实可达问题并守住明确安全要求；SpineCodex 等待兼容版本。
+- 最近：用户提出在飞书之外扩展信息源，并倾向先从 Fayu 项目信息开始；当前已记录为高影响能力缺口，尚未接入或扩大权限。
+- 已经确定：新数据源仍须明确批准；评估应围绕可行动的项目事实，不以抓取平台内容量作为目标。
+- 接下来：明确 Fayu 项目信息所在系统、代表项目和可提供的只读方式；获批后以单项目、短时间窗做最小试验。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造

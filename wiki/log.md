@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: Recorded Fayu project information as the next bounded source candidate.
 * **Update**: Audited periodic reports for management value and identified unproven action closure.
 * **Update**: Synchronized recent memory after periodic report structure migration.
 * **Update**: Promoted Jarvis v5 and retired fixed prompt benchmarks.

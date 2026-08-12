@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, personal-assistant, capability-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-12T15:35:00+08:00
+  at: 2026-08-12T16:45:24+08:00
 sources:
   - id: jarvis-intent-conversation
     resource: conversation://lifekernel/2026-08-09
@@ -60,19 +60,23 @@ sources:
     resource: https://github.com/GhabiX/SpineCodex/issues/5
     author: community:spinecodex
     last_modified: 2026-08-08
+  - id: fayu-project-source-conversation
+    resource: conversation://lifekernel/2026-08-12-fayu-project-source
+    author: human:tang-shaokun
+    last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-12T16:20:10+08:00
+  last_engaged_at: 2026-08-12T16:45:24+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "Jarvis v5 已融合 HERO 的比例原则并在 LifeKernel 生效；固定合成用例、重复采样和聚合评分已从 prompt 晋升流程退役。SpineCodex 当前版本仍不安装。"
-    decision: "保留 Codex baseline 与上一版的精确差异和文件身份校验作为来源与回滚审计；行为变化只做能改变决策的针对性验证，并以可归因真实任务反馈决定保留、修订或回滚。"
-    next: "在真实任务中观察 v5 是否减少无收益哈希、机械校验和防御性脚手架，同时继续报告真实可达问题并守住明确安全要求；SpineCodex 等待兼容版本。"
+    current: "用户提出在飞书之外扩展信息源，并倾向先从 Fayu 项目信息开始；当前已记录为高影响能力缺口，尚未接入或扩大权限。"
+    decision: "新数据源仍须明确批准；评估应围绕可行动的项目事实，不以抓取平台内容量作为目标。"
+    next: "明确 Fayu 项目信息所在系统、代表项目和可提供的只读方式；获批后以单项目、短时间窗做最小试验。"
 ---
 
 # Handoff
@@ -122,6 +126,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 29. 汤少坤指出 Jarvis 最近频繁使用哈希，并推荐 `wanshuiyin/HERO-Anti-OverDefense`。已核实该项目不是程序或 GitHub 集成，而是一段限制无收益哈希、边界情况执念、机械判断和过度建设的常驻提示词；作者也把训练成因明确限定为解释假说。当前 prompt 发布 SHA-256 曾实际发现 v4 发布后漂移并触发 v4.1 拆分，符合 HERO 所说“结果改变下一步”的有效例外。基于既有“如无必要，勿增实体”原则，不直接向 `AGENTS.md` 追加原文；若要持久化，应在下一版 Jarvis 的原有工作规则中重写并完成双基准评测与批准。
 30. 汤少坤要求评估 `GhabiX/SpineCodex`。只读源码核对确认它是直接派生自 OpenAI Codex 的第三方 CLI，在推理主路径加入 `spine-core` 状态机、任务节点开关、完成分支的模型摘要记忆、超长工具响应裁剪、实验性递归 spawn 和桌面树 UI；`SpineJIT` 与 `SpineTrim` 默认开启，spawn 与 Markdown 记忆投影默认关闭。项目 2026-05 创建，npm 最新稳定版为 0.2.2（2026-07-31），仓库主干截至提交 `15cfe2d`，上游兼容基线仍为 Codex 0.144.6，而本机官方 CLI 已是 0.147.0。公开 issue 已确认 0.2.2 会拒绝 0.147 新增的默认模型设置，并会因缺失最新版桌面 `app/installed`/`app/read` 协议而形成高频重试和高 CPU；维护者将两者归因为版本未追平。README 的 SWE-Milestone、ProgramBench 和 FrontierSWE 提升由项目方报告，仓库未提供对应运行配置、原始日志或结果文件，技术报告也尚未发布。反馈上传需要显式确认并声称移除会话文本，但截图像素不脱敏且会发送到项目方 Sentry。当前未安装、未修改 Codex 配置；建议等待兼容版本后再用独立 `CODEX_HOME` 和非私密代表任务做 CLI A/B，当前不接管 LifeKernel 官方后端或桌面端。
 31. 汤少坤明确批准将 HERO 加入 Jarvis，并判断现有固定基准测试没有实际用处。Jarvis v5 已在原有“完成工作的规则”中加入真实可达性、哈希收益、决策相关验证和明确要求优先四项比例原则；`latest.instructions.md` 已切到 v5，严格配置解析通过。`evolve-life-kernel` 的晋升治理同步取消固定合成用例、重复采样、聚合评分、长度质量门槛和“证明整体优于 baseline”的要求，删除的 `evals/` 资产仍可由 Git 历史恢复。Codex baseline 与上一版本的精确文本差异和 SHA-256 继续保留，但只作为来源、完整性和回滚审计；配置加载、权限边界等检查只有在结果会改变晋升或回滚时才运行，行为价值主要由可归因真实任务反馈判断。
+32. 2026-08-12，汤少坤提出 LifeKernel 在飞书之外仍缺少 Fayu 项目信息、微信、QQ、小红书和抖音等信源，并倾向先从 Fayu 项目信息开始。当前判断是该顺序合理：项目事实能直接改善优先级、阻塞、责任和承诺判断，且可沿已明确的 Fayu 工作身份逐步验证；社交消息和内容平台的信号噪声、隐私、授权与维护成本更高。该方向尚未获得数据源接入批准；应先明确实际系统、代表项目和只读获取方式，再进行单项目、短时间窗的可证伪试验。
 
 ## 已确认决定
 
@@ -174,6 +179,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - `AGENTS.md` 已实现长期记忆摘要、记忆地图和“最近”；continuity 生成器、skill、schema 与总控路由已同步，旧 marker 可自动迁移。
 - 已有能力观察与一次回放，但真实结果信号目前只有这一次误报纠正，尚不能自适应提醒策略。
 - SpineCodex 已完成只读评估。它补充的是单次超长工程执行中的工作记忆，不替代 LifeKernel 的跨任务 continuity 和正式知识治理；当前没有安装、没有启用实验特性，也没有修改官方 Codex 或桌面启动方式。
+- Fayu 项目信息已记为高影响缺失信号；尚未知道它的实际承载系统、可用接口与数据范围，也尚未批准新数据源或权限。
 
 ## 未决事项
 
@@ -183,6 +189,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - SpineCodex 当前版本不进入试用；等待其追平 Codex 0.147+ 并关闭默认模型设置和桌面协议兼容问题后，隔离 A/B 仍需汤少坤批准。在第三方二进制信任和作者基准可复现性得到验证前，不应接管 LifeKernel 的默认后端或复用含私密会话的现有 `CODEX_HOME`。
 - 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
+- Fayu 项目信息具体位于哪个系统、先用哪个代表项目验证、能否提供最小只读方式，尚待汤少坤说明；在此之前不建立持久化集成。
 
 ## 下一步
 
@@ -196,6 +203,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 8. 在新任务与真实使用中验证常驻摘要、记忆地图和“最近”的命中率、体积与写权限边界。
 9. 单独决定是否重写 Git 历史清理已经从 HEAD 删除、但仍占用对象库的旧 raw 图片；执行前必须备份并评估远端协作影响。
 10. 先等待 SpineCodex 发布基于 Codex 0.147+ 且解决 issue #5、#6 的稳定版本；届时如获批准，再建立 CLI 隔离试验：固定官方与 SpineCodex 版本、使用独立 `CODEX_HOME`、关闭反馈上传和实验性 spawn、选择一个确实需要多阶段上下文的非私密工程任务，比较最终验收、关键约束遗漏、上下文压缩后恢复、总 token/成本、耗时与兼容性；任何结果都不自动晋升或替换默认后端。
+11. 优先评估 Fayu 项目信息：先确认承载系统、代表项目和只读方式；获得新数据源批准后，只取一个项目的近期状态、里程碑、阻塞、责任人与截止时间，观察它是否能真实改变总控优先级或项目跟进，再决定是否持久化及扩展其他信源。
 
 ## 深入资料
 
