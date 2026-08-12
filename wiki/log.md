@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: Versioned promoted Jarvis instructions and aligned Git data boundaries.
 * **Update**: Refactored AGENTS.md into long-term summary, memory map, and recent memory with migrated continuity rendering.
 * **Update**: Closed current-leave-2026-07-28 after verified resumption briefing and delivery.
 * **Update**: Promoted Jarvis v4 with revised personality and AGENTS.md memory contract.

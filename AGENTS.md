@@ -49,19 +49,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
+- 最近：Jarvis v4.1 的已晋升提示词包已从本机运行态迁入 Git 管理的 `.codex/model-instructions/`；v4 哈希失配已拆分为可验证的 v4 与 v4.1，项目配置改用相对路径。
+- 已经确定：已晋升 prompt、回滚目标、发布记录和轻量评测证据属于项目定义并进入 Git；未晋升候选、原始回答和试验运行态继续留在 `.lifekernel/`。本地提交规则已与 Jarvis 行为统一。
+- 接下来：继续用固定用例和真实任务评测 v4.1 的记忆维护、主动性、独立判断和权限边界；Git 历史中的旧 raw 大对象是否清理需单独决定。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 跨对话连续性设计
 - 主题：`lifekernel-continuity-design`；状态：`completed`；最近有效参与：`2026-08-12`
 - 最近：AGENTS.md 已重构为常驻记忆入口，分为长期记忆摘要、记忆地图和“最近”；continuity 生成器与 skill 已同步新语义并兼容旧 marker 迁移。
 - 已经确定：AGENTS.md 只保留必须始终在场的摘要和路由；完整记忆位于 Wiki，“最近”维持容量 5、主题合并、有效参与刷新和最多 2 个保护位。
 - 接下来：在新任务与真实使用中观察回想命中率、常驻体积和长期知识确认边界，再按证据调整摘要与轮转规则。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-continuity-design.md`](wiki/continuity/handoffs/active/lifekernel-continuity-design.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
-- 最近：Jarvis v4 已在 LifeKernel 晋升；AGENTS.md 常驻记忆入口及 continuity 生成机制也已完成重构，单元测试、skill 校验和同步检查通过，行为评测待补。
-- 已经确定：AGENTS.md 将作为每次任务自动加载、由 Jarvis 主动维护的常驻记忆入口，承载长期摘要、记忆地图和“最近”；完整记忆留在 Wiki，正式身份、偏好和目标等长期事实仍需用户确认。
-- 接下来：用固定用例和真实任务评测 v4 的记忆维护、主动性、独立判断和权限边界；另行统一自动本地提交与 GIT_DATA_POLICY.md。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 2026-07-28 起持续请假
 - 主题：`current-leave-2026-07-28`；状态：`completed`；最近有效参与：`2026-08-12`

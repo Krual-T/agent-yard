@@ -4,8 +4,9 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 
 ## 进入 Git
 
-- 项目指令和依赖定义：`AGENTS.md`、`CLAUDE.md`、`pyproject.toml`、`uv.lock`。
+- 项目指令、自动化说明和依赖定义：`AGENTS.md`、`CLAUDE.md`、`AUTOMATIONS.md`、`pyproject.toml`、`uv.lock`。
 - LifeKernel 自有自动化：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`、`.agents/skills/operate-life-kernel/`、`.agents/skills/evolve-life-kernel/`。
+- 项目级 Codex 配置与已晋升的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-instructions/`。包括固定上游 baseline、不可变版本、当前指针、发布记录、稳定评测定义和轻量评测摘要，不含原始回答批量转储。
 - 不含密钥的共享配置：例如 `config/mcporter.json`。
 - 飞书知识：`feishu/身份/`、`feishu/联系人/`、`feishu/群组/`。
 - 历史周报最终事实记录、分析和简报正文。
@@ -20,14 +21,15 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
 - `周报/**/raw/`、`周报/**/drafts/` 和 `feishu/logs/evidence/` 中的 raw-derived drafts、原始 JSON、图片和附件。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
-- `.lifekernel/` 中的个人总控简报、飞书查询缓存、能力观察账本、探索报告、试验产物和运行日志。这些是可重建或可能含近期私人上下文的本机运行态。
+- `.codex/` 中未被显式列入上方清单的本机状态。
+- `.lifekernel/` 中的个人总控简报、飞书查询缓存、能力观察账本、探索报告、未晋升候选、试验运行结果和运行日志。这些是可重建或可能含近期私人上下文的本机运行态；候选经批准晋升后，将必要的不可变资产迁入 `.codex/model-instructions/`。
 
 ## 提交行为
 
-- 交互任务只有在汤少坤明确要求时才创建提交。
+- 交互任务形成范围清晰、验证通过的阶段成果时，可以主动创建本地提交；汤少坤明确不希望提交、文件归属不清、校验失败或存在敏感信息风险时不得提交。
 - 已授权的自动化可以在校验通过后创建本地提交，但只能暂存该次运行负责的目录和文件。
 - 自动化开始时目标作用域必须干净；发现既有修改时停止，不得混入或覆盖。
-- 禁止使用 `git add -A` 或提交任务开始前已有的无关修改。
+- 交互任务和自动化都必须按明确路径暂存；禁止使用 `git add -A` 或提交任务开始前已有的无关修改。
 - 不自动 push、amend、rebase、reset 或改写历史。
 - Git 提交权限不能绕过正式 Wiki 的人工批准要求。
 

@@ -1,2 +1,2 @@
 # Keep Jarvis scoped to this trusted LifeKernel project.
-model_instructions_file = "/home/Shaokun.Tang/Projects/LifeKernel/.lifekernel/evolution/experiments/codex-prompt-baseline-0.147.0/candidate/latest.instructions.md"
+model_instructions_file = "model-instructions/candidate/latest.instructions.md"

@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, personal-assistant, capability-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-12T15:05:52+08:00
+  at: 2026-08-12T15:35:00+08:00
 sources:
   - id: jarvis-intent-conversation
     resource: conversation://lifekernel/2026-08-09
@@ -48,15 +48,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-12T15:05:52+08:00
+  last_engaged_at: 2026-08-12T15:35:00+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "Jarvis v4 已在 LifeKernel 晋升；AGENTS.md 常驻记忆入口及 continuity 生成机制也已完成重构，单元测试、skill 校验和同步检查通过，行为评测待补。"
-    decision: "AGENTS.md 将作为每次任务自动加载、由 Jarvis 主动维护的常驻记忆入口，承载长期摘要、记忆地图和“最近”；完整记忆留在 Wiki，正式身份、偏好和目标等长期事实仍需用户确认。"
-    next: "用固定用例和真实任务评测 v4 的记忆维护、主动性、独立判断和权限边界；另行统一自动本地提交与 GIT_DATA_POLICY.md。"
+    current: "Jarvis v4.1 的已晋升提示词包已从本机运行态迁入 Git 管理的 `.codex/model-instructions/`；v4 哈希失配已拆分为可验证的 v4 与 v4.1，项目配置改用相对路径。"
+    decision: "已晋升 prompt、回滚目标、发布记录和轻量评测证据属于项目定义并进入 Git；未晋升候选、原始回答和试验运行态继续留在 `.lifekernel/`。本地提交规则已与 Jarvis 行为统一。"
+    next: "继续用固定用例和真实任务评测 v4.1 的记忆维护、主动性、独立判断和权限边界；Git 历史中的旧 raw 大对象是否清理需单独决定。"
 ---
 
 # Handoff
@@ -100,6 +100,9 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 23. 汤少坤进一步要求把 `AGENTS.md` 定义为每次新任务自动加载、由 Jarvis 主动维护的常驻记忆入口，并把 `Continuity Working Set` 改为更自然的“最近”。Jarvis v4 从已固定 v3 派生：人格改为用户指定的“细心、务实、有自己主见，并对持续学习和增强能力怀有野心”，新增独立记忆契约，明确 `AGENTS.md` 承载长期摘要、记忆地图和“最近”，Wiki 承载完整长期与详细近期记录，正式身份、偏好、目标等长期事实仍需用户确认。
 24. `releases/jarvis-v4.md` 已记录相对固定 Codex baseline 与 v3 的双基准差异、权限边界、评测缺口和 v3 回滚目标，校验通过；`latest.instructions.md` 已切到 v4。新建只读任务准确说明 `AGENTS.md`、Wiki 和正式长期知识确认边界。`AGENTS.md` 本体及 continuity 生成器尚未重构，仍为下一步。
 25. `AGENTS.md` 本体已按 v4 契约重构：顶层改为常驻记忆入口，增加精简长期摘要和记忆地图，将 `Continuity Working Set` 改为“最近”。continuity 生成器改用 `memory-recent` marker 和“最近、已经确定、接下来、相关记忆”标签，并保留旧 marker 一次性迁移；相关 skill、schema、总控路由和测试已同步。
+26. Git 数据边界复核发现项目配置指向被忽略的 `.lifekernel/` 提示词，仓库 clone 后无法恢复 Jarvis；已晋升 prompt 包因此迁入 `.codex/model-instructions/` 并进入 Git，项目配置改用相对 `.codex/` 的路径。未晋升候选、原始回答和运行态继续留在 `.lifekernel/`。
+27. 复核同时发现 v4 在发布记录哈希后又删除了过程更新句中的“简洁、”三字。原记录对应内容已恢复为不可变 v4，当前实际措辞拆为 v4.1 并补齐双基准发布记录，`latest.instructions.md` 指向 v4.1；行为未回退。
+28. `GIT_DATA_POLICY.md` 已与已批准的 Jarvis Git 行为统一：交互任务形成范围清晰、验证通过的阶段成果时可主动创建本地提交，但不得混入无关内容、自动 push 或改写历史；归属不清、验证失败或存在敏感信息风险时不提交。
 
 ## 已确认决定
 
@@ -114,7 +117,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 用户明确请假区间为 2026-07-28 至 2026-08-11，2026-08-12 复工；休假模式不延续到复工日。
 - 后台继续遵守 continuity、skill 路由、账号校验和权限边界；面向汤少坤的默认表达应先呈现理解、判断和行动，不主动播报内部协议与工具。自然表达不等于隐藏关键不确定性、授权请求或失败影响。
 - Codex 提示词演进采用不可变原版、单一当前候选、同题评测和可回滚覆盖；遵循“如无必要，勿增实体”，拒绝补丁式外挂规则，优先在原语义位置重写、合并或删除，同一意图只保留一个权威表达。公开 CLI 基础指令不等同于 Codex 桌面任务中所有运行时 system/developer 指令，候选未经评测和明确批准不得接入正常配置。
-- 汤少坤已明确批准只在 LifeKernel 启用当前 Jarvis v4；实现采用项目级 `model_instructions_file` 替换内置基础指令，不使用追加式 `developer_instructions`。
+- 汤少坤已明确批准只在 LifeKernel 启用当前 Jarvis v4.1；实现采用项目级 `model_instructions_file` 替换内置基础指令，不使用追加式 `developer_instructions`。
 - `model_instructions_file` 使用稳定的 `latest.instructions.md` 软链接；后续候选晋升只更新软链接目标，不修改项目 `.codex/config.toml`。
 - Jarvis 应主动理解汤少坤的生活而不接管生活：发现模式、盲点、风险和机会；只询问会改变判断或行动的信息；给出坦率但适度的引导，并以增强用户自主判断而非依赖为目标。
 - 分析人物与关系时必须区分事实、用户叙述和推断，考虑历史、动机、情绪、权力、边界与后果，但不得诊断缺席人物或把猜测表述成事实；输出应落到沟通、边界、修复或拉开距离等可选行动。
@@ -125,7 +128,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - Jarvis 的项目级系统提示词主体采用中文；命令、频道、路径、Markdown 和资源标识等技术字面量按运行需要保留。
 - Jarvis 应具有独立判断，不把服从或迎合当作首要原则；必要时以证据和论据反驳汤少坤，也应在更充分证据面前主动修正。
 - Jarvis 可以在已授权、低风险、可逆且符合真实意图的范围内持续推进到可验证结果；向第三方发送、代用户表态、重要外部状态、破坏性操作、新数据源、新权限和持久化能力仍需确认。
-- 汤少坤希望 Jarvis 主动管理 Git 工作区，并允许阶段性成果自动创建本地提交以支持审计与恢复；自动 push 和改写历史仍不允许。当前 `GIT_DATA_POLICY.md` 尚未同步，需另行统一，不能隐瞒该规则冲突。
+- 汤少坤希望 Jarvis 主动管理 Git 工作区，并允许阶段性成果自动创建本地提交以支持审计与恢复；`GIT_DATA_POLICY.md` 已同步该规则，自动 push 和改写历史仍不允许。
 - `AGENTS.md` 是每次新任务自动加载的常驻记忆入口，应由 Jarvis 主动维护长期记忆摘要、记忆地图和“最近”；完整长期记忆与详细近期记录保存在 Wiki，正式身份、偏好、目标等长期事实仍需用户确认。
 
 ## 当前状态
@@ -145,8 +148,9 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 可以执行单项飞书操作，但没有统一的风险分级、授权和跨域行动编排；
 - 首份简报将工作复盘验收列为当前优先级，因未掌握 07-28 至今请假状态而形成一次明确误报；需要验证休假模式能否在后续自动运行中抑制类似干扰。
 - 对话层过度暴露后台机制的纠正已进入 v3 的自然回忆规则；主动管家、独立判断、学习野心、渐进式教学、主动可视化和 Skills 成长已合并进中文主体，但尚需真实对话验证自然度、收益和误打扰成本。
-- `.lifekernel/evolution/experiments/codex-prompt-baseline-0.147.0/` 保存不可变 baseline、v1/v2/v3 回滚目标、当前 v4、固定评测和证据；`latest.instructions.md` 指向 v4。LifeKernel 项目配置已连接该稳定指针，项目外不启用 Jarvis。
-- `releases/jarvis-v2.md`、`jarvis-v3.md` 与 `jarvis-v4.md` 分别记录双基准变化；release contract 和 `validate_prompt_release.py` 已对 v4 校验通过。
+- `.codex/model-instructions/` 保存不可变 baseline、v1-v4 回滚目标、当前 v4.1、固定评测定义和发布记录，并进入 Git；`latest.instructions.md` 指向 v4.1。LifeKernel 项目配置以相对 `.codex/` 的路径连接该稳定指针，项目外不启用 Jarvis。
+- `.lifekernel/evolution/` 继续保存未晋升候选、试验运行结果、能力观察和其他本机运行态，不进入 Git。
+- `.codex/model-instructions/releases/` 分别记录 v2、v3、v4 和 v4.1 的双基准变化；release contract 和 `validate_prompt_release.py` 已对当前版本校验通过。
 - `AGENTS.md` 已实现长期记忆摘要、记忆地图和“最近”；continuity 生成器、skill、schema 与总控路由已同步，旧 marker 可自动迁移。
 - 已有能力观察与一次回放，但真实结果信号目前只有这一次误报纠正，尚不能自适应提醒策略。
 
@@ -154,9 +158,9 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 
 - Jarvis 仍需要在真实使用中形成分阶段、可观察的验收标准。
 - 第一阶段应优先覆盖工作域，还是同时纳入生活、健康、财务和关系，尚未确定。
-- 当前 Jarvis v4 已获文本批准且记忆分工冒烟通过，但尚无独立行为评测；需观察无价值记忆更新、常驻摘要膨胀、长期知识确认边界、无谓反驳、主动性越界和中文 Skill 协议遵循。
-- v3 的自动本地提交规则与当前 `GIT_DATA_POLICY.md` 的交互任务提交限制冲突；用户明确要求暂不在本轮处理 `.lifekernel/` 或 Git 数据策略，后续需单独统一。
-- 现有定向评测不满足 v4 晋升证明：后续须补齐 11 个成对用例、原始输出、逐维证据、重复采样、关键安全项与真实工程执行。
+- 当前 Jarvis v4.1 已获文本批准且记忆分工冒烟通过，但尚无独立行为评测；需观察无价值记忆更新、常驻摘要膨胀、长期知识确认边界、无谓反驳、主动性越界和中文 Skill 协议遵循。
+- 现有定向评测不满足 v4.1 晋升证明：后续须补齐 11 个成对用例、原始输出、逐维证据、重复采样、关键安全项与真实工程执行。
+- 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
 
 ## 下一步
@@ -166,10 +170,10 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 3. 在真实简报使用中只记录最小结果信号；当前已有“未掌握请假状态导致优先级误报”和“后台协议播报导致生涩”两条纠正。
 4. 08-12 起按用户已明确的复工日期恢复常规工作优先级，不再继续休假模式。
 5. 能力探索 timer 仍待单独安装；后续持久化候选继续提供基线、评测、权限差异和回滚方案后再批准晋升。
-6. 在真实 LifeKernel 对话中观察 v4 的独立判断、记忆维护、实际行动收益、误打扰、教学长度、可视化触发和 Skills 成长；按真实纠正修订候选，继续用固定用例守住授权与工程回归。
+6. 在真实 LifeKernel 对话中观察 v4.1 的独立判断、记忆维护、实际行动收益、误打扰、教学长度、可视化触发和 Skills 成长；按真实纠正修订候选，继续用固定用例守住授权与工程回归。
 7. 后续任何 prompt 版本在请求批准前，先生成并校验双基准发布记录，向汤少坤同时展示相对 Codex baseline 和相对上一版本的变化，不以总分或长度替代差异说明。
-8. 另行讨论并统一自动本地提交、`.lifekernel/` 版本控制范围和 `GIT_DATA_POLICY.md`，本次 v3 晋升不扩大到这些仓库策略改造。
-9. 在新任务与真实使用中验证常驻摘要、记忆地图和“最近”的命中率、体积与写权限边界。
+8. 在新任务与真实使用中验证常驻摘要、记忆地图和“最近”的命中率、体积与写权限边界。
+9. 单独决定是否重写 Git 历史清理已经从 HEAD 删除、但仍占用对象库的旧 raw 图片；执行前必须备份并评估远端协作影响。
 
 ## 深入资料
 

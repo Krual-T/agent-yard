@@ -13,6 +13,13 @@
 !.agents/skills/evolve-life-kernel/**
 .claude/
 
+# Project-level Codex configuration and promoted Jarvis instructions.
+# Ignore any future machine-local Codex state unless it is explicitly allowed.
+.codex/*
+!.codex/config.toml
+!.codex/model-instructions/
+!.codex/model-instructions/**
+
 # Python and tool runtime state.
 .venv/
 __pycache__/
@@ -48,10 +55,11 @@ Thumbs.db
 周报/**/raw/
 周报/**/drafts/
 
-# Periodic-report evidence: keep provenance metadata, not raw-derived content or logs.
-# Facts, analysis, indexes and final reports live under feishu/logs/ and remain tracked.
-feishu/logs/evidence/**
+# Periodic-report evidence: keep only lightweight daily provenance metadata.
+# Raw content, derived drafts, aggregate inputs, and automation logs stay local.
+feishu/logs/evidence/*
 !feishu/logs/evidence/daily/
+feishu/logs/evidence/daily/**
 !feishu/logs/evidence/daily/**/
 !feishu/logs/evidence/daily/**/latest.json
 !feishu/logs/evidence/daily/**/manifest.json
