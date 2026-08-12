@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-12
+* **Update**: Recorded HERO anti-overdefense feedback and gh readiness.
 * **Update**: 旧 W22-W26、W29-W30 周报最终成品迁入 feishu/logs/weeks/2026，使用 legacy-import/v1 保留历史来源边界.
 * **Update**: Versioned promoted Jarvis instructions and aligned Git data boundaries.
 * **Update**: Refactored AGENTS.md into long-term summary, memory map, and recent memory with migrated continuity rendering.

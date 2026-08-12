@@ -49,19 +49,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
+- 最近：已核实 GitHub CLI 2.92.0 以 Krual-T 登录且 SSH 读远端正常；HERO 已完成只读评估，尚未写入常驻指令。
+- 已经确定：接受减少无收益哈希与过度防御的方向，但不把 HERO 原文补丁式追加到 AGENTS.md；当前 prompt 发布哈希曾发现版本漂移并改变发布行动，属于应保留的有效例外。
+- 接下来：如汤少坤批准，将 HERO 的比例原则重写进下一版 Jarvis 原有语义位置，并按双基准发布契约评测后再决定是否启用。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
 - 最近：旧 W22-W26、W29-W30 的最终事实和分析及 W22 简报已迁入 feishu/logs/weeks/2026，并以 legacy-import/v1 标记历史来源；全库校验为 0 错误 0 警告。首份 v2 工作周报 W32 仍待实际质量检查。
 - 已经确定：日事实来自 raw/draft，周和月直接聚合日事实，年聚合月事实，不聚合 analysis；旧周报因缺少日报层，只作历史迁移档案，不伪造 v2 来源链；工作周口径暂不改。
 - 接下来：由汤少坤检查 W32 与旧 W26、W31 相比的信息密度和行动可用性；再决定是否调整 profile、回填 W31 或迁移到自然周。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
-- 最近：Jarvis v4.1 的已晋升提示词包已从本机运行态迁入 Git 管理的 `.codex/model-instructions/`；v4 哈希失配已拆分为可验证的 v4 与 v4.1，项目配置改用相对路径。
-- 已经确定：已晋升 prompt、回滚目标、发布记录和轻量评测证据属于项目定义并进入 Git；未晋升候选、原始回答和试验运行态继续留在 `.lifekernel/`。本地提交规则已与 Jarvis 行为统一。
-- 接下来：继续用固定用例和真实任务评测 v4.1 的记忆维护、主动性、独立判断和权限边界；Git 历史中的旧 raw 大对象是否清理需单独决定。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 跨对话连续性设计
 - 主题：`lifekernel-continuity-design`；状态：`completed`；最近有效参与：`2026-08-12`

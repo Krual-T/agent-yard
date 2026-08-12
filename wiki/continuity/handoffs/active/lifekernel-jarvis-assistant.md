@@ -44,19 +44,23 @@ sources:
     resource: conversation://lifekernel/2026-08-12-agents-memory
     author: human:tang-shaokun
     last_modified: 2026-08-12
+  - id: anti-overdefense-feedback
+    resource: conversation://lifekernel/2026-08-12-hero-anti-overdefense
+    author: human:tang-shaokun
+    last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-12T15:35:00+08:00
+  last_engaged_at: 2026-08-12T16:04:13+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "Jarvis v4.1 的已晋升提示词包已从本机运行态迁入 Git 管理的 `.codex/model-instructions/`；v4 哈希失配已拆分为可验证的 v4 与 v4.1，项目配置改用相对路径。"
-    decision: "已晋升 prompt、回滚目标、发布记录和轻量评测证据属于项目定义并进入 Git；未晋升候选、原始回答和试验运行态继续留在 `.lifekernel/`。本地提交规则已与 Jarvis 行为统一。"
-    next: "继续用固定用例和真实任务评测 v4.1 的记忆维护、主动性、独立判断和权限边界；Git 历史中的旧 raw 大对象是否清理需单独决定。"
+    current: "已核实 GitHub CLI 2.92.0 以 Krual-T 登录且 SSH 读远端正常；HERO 已完成只读评估，尚未写入常驻指令。"
+    decision: "接受减少无收益哈希与过度防御的方向，但不把 HERO 原文补丁式追加到 AGENTS.md；当前 prompt 发布哈希曾发现版本漂移并改变发布行动，属于应保留的有效例外。"
+    next: "如汤少坤批准，将 HERO 的比例原则重写进下一版 Jarvis 原有语义位置，并按双基准发布契约评测后再决定是否启用。"
 ---
 
 # Handoff
@@ -103,6 +107,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 26. Git 数据边界复核发现项目配置指向被忽略的 `.lifekernel/` 提示词，仓库 clone 后无法恢复 Jarvis；已晋升 prompt 包因此迁入 `.codex/model-instructions/` 并进入 Git，项目配置改用相对 `.codex/` 的路径。未晋升候选、原始回答和运行态继续留在 `.lifekernel/`。
 27. 复核同时发现 v4 在发布记录哈希后又删除了过程更新句中的“简洁、”三字。原记录对应内容已恢复为不可变 v4，当前实际措辞拆为 v4.1 并补齐双基准发布记录，`latest.instructions.md` 指向 v4.1；行为未回退。
 28. `GIT_DATA_POLICY.md` 已与已批准的 Jarvis Git 行为统一：交互任务形成范围清晰、验证通过的阶段成果时可主动创建本地提交，但不得混入无关内容、自动 push 或改写历史；归属不清、验证失败或存在敏感信息风险时不提交。
+29. 汤少坤指出 Jarvis 最近频繁使用哈希，并推荐 `wanshuiyin/HERO-Anti-OverDefense`。已核实该项目不是程序或 GitHub 集成，而是一段限制无收益哈希、边界情况执念、机械判断和过度建设的常驻提示词；作者也把训练成因明确限定为解释假说。当前 prompt 发布 SHA-256 曾实际发现 v4 发布后漂移并触发 v4.1 拆分，符合 HERO 所说“结果改变下一步”的有效例外。基于既有“如无必要，勿增实体”原则，不直接向 `AGENTS.md` 追加原文；若要持久化，应在下一版 Jarvis 的原有工作规则中重写并完成双基准评测与批准。
 
 ## 已确认决定
 
@@ -130,6 +135,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - Jarvis 可以在已授权、低风险、可逆且符合真实意图的范围内持续推进到可验证结果；向第三方发送、代用户表态、重要外部状态、破坏性操作、新数据源、新权限和持久化能力仍需确认。
 - 汤少坤希望 Jarvis 主动管理 Git 工作区，并允许阶段性成果自动创建本地提交以支持审计与恢复；`GIT_DATA_POLICY.md` 已同步该规则，自动 push 和改写历史仍不允许。
 - `AGENTS.md` 是每次新任务自动加载的常驻记忆入口，应由 Jarvis 主动维护长期记忆摘要、记忆地图和“最近”；完整长期记忆与详细近期记录保存在 Wiki，正式身份、偏好、目标等长期事实仍需用户确认。
+- 汤少坤明确纠正 Jarvis 对哈希和防御性工程的偏好：哈希、校验、边界处理与脚手架必须能说明当前项目中的具体失败、节省或行动差异；不得用这条原则压制真实可达的问题，也不删除已证明会改变发布与回滚行动的 prompt 完整性校验。
 
 ## 当前状态
 
@@ -159,6 +165,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - Jarvis 仍需要在真实使用中形成分阶段、可观察的验收标准。
 - 第一阶段应优先覆盖工作域，还是同时纳入生活、健康、财务和关系，尚未确定。
 - 当前 Jarvis v4.1 已获文本批准且记忆分工冒烟通过，但尚无独立行为评测；需观察无价值记忆更新、常驻摘要膨胀、长期知识确认边界、无谓反驳、主动性越界和中文 Skill 协议遵循。
+- HERO 的原则已完成只读评估，但是否进入下一版项目级 model instructions 尚待汤少坤批准；直接复制完整区块会与现有“不做补丁式 prompt”决定冲突。
 - 现有定向评测不满足 v4.1 晋升证明：后续须补齐 11 个成对用例、原始输出、逐维证据、重复采样、关键安全项与真实工程执行。
 - 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
@@ -174,6 +181,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 7. 后续任何 prompt 版本在请求批准前，先生成并校验双基准发布记录，向汤少坤同时展示相对 Codex baseline 和相对上一版本的变化，不以总分或长度替代差异说明。
 8. 在新任务与真实使用中验证常驻摘要、记忆地图和“最近”的命中率、体积与写权限边界。
 9. 单独决定是否重写 Git 历史清理已经从 HEAD 删除、但仍占用对象库的旧 raw 图片；执行前必须备份并评估远端协作影响。
+10. 如获批准，为下一版 Jarvis 形成反过度防御候选：把“校验必须对应仍然存活的不确定性并改变下一步”合并进现有工程判断规则，保留安全、迁移、明确审阅和 prompt 完整性校验例外，再完成双基准差异记录与行为评测。
 
 ## 深入资料
 
