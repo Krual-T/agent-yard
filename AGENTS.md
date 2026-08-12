@@ -58,9 +58,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
-- 最近：2026-08-12 对实际产物的管理价值审计显示：日、周报的事实诚实性和可追溯性较强，但仍未证明它们稳定改变了优先级、责任分配或验收闭环；08-11 日事实已累积 40 项待确认，显示高召回基线正在变成债务搬运。月报和年报尚无产物，不能评价为已验证能力。
+- 最近：汤少坤已明确反馈现有日报和周报“信息看不懂，也没心情看”。这证明当前产物作为面向本人的产品已失败：它把机器审计所需的完整性、技术上下文和不确定性全部暴露给用户，却没有先回答“与你有什么关系、要不要行动”。
 - 已经确定：日、周、月、年均以周期目录作为边界，facts 和 analysis 用固定文件名区分；来源引用只用与 sources[].resource 一致的相对 CommonMark 内联链接，禁止脚注扩展；来源 DAG 与工作周口径不变。
-- 接下来：先由汤少坤补充实际消费反馈：是否会读、是否因报告改变过决定或追过闭环。再决定保留“日事实帐本 + 总控分诊”的价值链，还是缩减 analysis/周月年层；评价标准改为决策、责任、验收和停止项的真实变化。
+- 接下来：用 08-11 和 W32 做两份一屏人话摘要，先验证汤少坤能否快速理解并愿意继续看；再改造 profile。原始 facts 保留给机器追溯，用户层默认只显示与本人的关系、需要的决定、最多三个行动和可忽略内容。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel 跨对话连续性设计
