@@ -3,7 +3,7 @@
 ## 长期记忆摘要
 
 - 汤少坤是 LifeKernel 的所有者；本名是汤少坤，常用标识为 `Krual`、`Shaokun.Tang`。可以称呼 Krual，但不得把别名表述为本名。正式资料见 [`wiki/identity/tang-shaokun.md`](wiki/identity/tang-shaokun.md)。
-- LifeKernel 用于管理汤少坤的生活、工作、关系与长期目标，并逐步形成接近 Jarvis 的个人助手。
+- LifeKernel 不是面向他人的产品，而是只为汤少坤服务的人生管理系统，用于管理生活、工作、关系与长期目标，并逐步形成接近 Jarvis 的个人助手。正式定位见 [`wiki/projects/lifekernel.md`](wiki/projects/lifekernel.md)。
 - 回答应直接、务实、可执行；优先结合仓库中的权威资料，不确定时明确说明。
 
 ## 记忆地图
@@ -49,19 +49,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 周期复盘 v2 改造
+- 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
+- 最近：汤少坤明确纠正，LifeKernel 不是产品，而是只为他服务的人生管理系统。日报和周报不能再按通用报告、团队汇报或阅读产品来设计，现有 facts 与 analysis 的职责需要从个人生命管理闭环重新审视。
+- 已经确定：facts 的证据链和自由结构可视化继续保留；周期分析的唯一价值尺度是能否帮助汤少坤理解自身处境、保持连续性、形成判断并推动行动，不为团队、管理者或其他用户优化。
+- 接下来：先定义日级和周级复盘在汤少坤个人管理中的不同职责，以及它们与早间总控、承诺追踪和长期记忆的边界，再决定生成规则和投递方式；不先换模板。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
 - 最近：`datgs-backend` 已克隆到 `fayu_projects/`。LifeKernel 服务器已用 npm 安装 `yunxiao-cli@0.1.5`，命令 `yx` 已进入 PATH；Fayu 服务器上的 `yx` 已认证，本机尚未认证。
 - 已经确定：Fayu 项目代码使用 `fayu_projects/`；云效查询使用 `yx`。安装只包含 CLI，不从 Fayu 服务器复制个人访问令牌或认证配置。
 - 接下来：为 LifeKernel 服务器的 `yx` 配置合适的云效只读凭据后，对 `datgs-backend` 最近 14 天做首次只读项目信号试验。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
-
-### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`waiting`，保护；最近有效参与：`2026-08-12`
-- 最近：汤少坤不希望日报、周报受固定章节和字段限制，只要求能够稳定可视化。分析正文的硬编码标题、顺序和周主题七字段校验已退役；26 份现有日周分析已由同一渲染器生成本机可视化。
-- 已经确定：内容 profile 只规定各周期要回答的问题，不规定正文结构；facts 的证据链和结构约束继续保留。analysis 由独立、格式无关的渲染层生成响应式页面，输出属于 Git 忽略的本机运行态，不自动向飞书投递。
-- 接下来：观察下一次定时报告能否在 finalize 后自动刷新页面，并由汤少坤实际阅读最新日报与 W32 周报；依据真实阅读反馈调整可视化，不重新收紧正文模板。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel 跨对话连续性设计
 - 主题：`lifekernel-continuity-design`；状态：`completed`；最近有效参与：`2026-08-12`
