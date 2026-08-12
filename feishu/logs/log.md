@@ -1,5 +1,8 @@
 # LifeKernel 飞书日志更新记录
 
+## 2026-08-13
+* **Update**: Generated [2026-08-12 当日事实记录](/days/2026/08/2026-08-12/facts.md) and [analysis](/days/2026/08/2026-08-12/analysis.md).
+
 ## 2026-08-12
 * **Migration**: Moved day and week concepts into per-period directories and replaced footnote extensions with relative CommonMark inline source links.
 * **Migration**: Archived the final W22-W26 and W29-W30 weekly facts and analyses, plus the W22 brief, under `/weeks/2026/` with `legacy-import/v1` provenance.

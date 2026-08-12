@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "kind": "daily-evidence",
+  "status": "complete",
+  "coverage": "complete",
+  "date": "2026-08-12",
+  "period": {
+    "start": "2026-08-12",
+    "end": "2026-08-13"
+  },
+  "run_id": "20260813T030042+0800",
+  "lark_profile": "work-report",
+  "lark_account": {
+    "key": "work",
+    "display_name": "汤少坤",
+    "app_id": "cli_a976dd219b8cdcd7",
+    "open_id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75"
+  },
+  "started_at": "2026-08-13T03:00:42.699768+08:00",
+  "completed_at": "2026-08-13T03:01:03.011820+08:00",
+  "failures": [],
+  "context_gaps": [],
+  "files": [
+    {
+      "path": "drafts/calendar.md",
+      "size": 627,
+      "sha256": "c73d93fd787c495ec9eb6b77e5845e94d598ba955341b0896384031012daef00"
+    },
+    {
+      "path": "drafts/doc_3__AI如何通过_切割术_理解我们的语言_探索大语言模型时代的语言不平等问题.md",
+      "size": 2669,
+      "sha256": "ac162661eaf4a8f9e7f328db189714c24061a9f9d68d99c578af257b0f1db399"
+    },
+    {
+      "path": "drafts/group_DATGS开发组.md",
+      "size": 2663,
+      "sha256": "2e3a288632b553d9847d4a730c51a2d6c9b5481c6e046fc1b0e9713d619b271d"
+    },
+    {
+      "path": "drafts/index.html",
+      "size": 30640,
+      "sha256": "3f74c21e25ff6503dc38e1f16667710b2c0754814cb406adfd85d8872f2cddc9"
+    },
+    {
+      "path": "drafts/minutes.md",
+      "size": 102,
+      "sha256": "e5b9c82fd685b4ef221c9e7abc63fd0a8b585e8f9c3a909e7e05bd8fe6f596a4"
+    },
+    {
+      "path": "drafts/p2p_潘孝权.md",
+      "size": 223,
+      "sha256": "c53009029858767d9ba97a6d7726f9ae0f6babb41946bb18e5822f597ccac0e8"
+    },
+    {
+      "path": "drafts/p2p_陈泽.md",
+      "size": 191,
+      "sha256": "9a28a507a76433294ca4858a1736bde23c47272c1597f000fe79dfc982ec2608"
+    },
+    {
+      "path": "drafts/tasks.md",
+      "size": 100,
+      "sha256": "8794581bf7b6485949b48e7fe5d284733b8a2d70e2191b348eb3f25c5ed77e37"
+    },
+    {
+      "path": "drafts/vc.md",
+      "size": 109,
+      "sha256": "f0f4e616899b59e77114377e7e38430fe3f7b020ee46c20665d87bfcfd749099"
+    },
+    {
+      "path": "raw/_meta.json",
+      "size": 384,
+      "sha256": "a00ef513f3fd67d9580e41a2f6bc9ee707885ddf887f6ace2ad5c27ffb79a497"
+    },
+    {
+      "path": "raw/raw_calendar.json",
+      "size": 1432,
+      "sha256": "bf3dea9bf174bbc26ed8d5c4e9d6478dd52a7f5ed5103c030aade60d127989b9"
+    },
+    {
+      "path": "raw/raw_doc_comments.json",
+      "size": 1945,
+      "sha256": "0a255ba4fdf0c37aeb28a3700a83f3fc599e122901d0a3b07fa35c944bd63594"
+    },
+    {
+      "path": "raw/raw_doc_contents.json",
+      "size": 12570,
+      "sha256": "986a302e9e8bda9ec11ef8fbbbc59787f8726df0fb787234f44641b770510e28"
+    },
+    {
+      "path": "raw/raw_doc_versions.json",
+      "size": 2011,
+      "sha256": "0cc76e00174091fb4e2c6b908edbb1e91651928e984f7bcec1bf04b8b84b98ce"
+    },
+    {
+      "path": "raw/raw_docs_commented.json",
+      "size": 900,
+      "sha256": "13eb12d642d83c5a25cda33ee5f5a845dad7247d577712776e5ecb71415c19e2"
+    },
+    {
+      "path": "raw/raw_docs_created.json",
+      "size": 900,
+      "sha256": "be109e5d55869f8bcfa6b76f734b5cadd51a7a8f79f64f5e11e50a70430cb1b5"
+    },
+    {
+      "path": "raw/raw_docs_edited.json",
+      "size": 900,
+      "sha256": "ff34601daecb616df3f820dada17beeff8d216d37444b18f33ab2918ece32276"
+    },
+    {
+      "path": "raw/raw_docs_opened.json",
+      "size": 2011,
+      "sha256": "44bbf1b8329ba7b12164142974659fa2a15fc56749b4c1958379bb8404b688c9"
+    },
+    {
+      "path": "raw/raw_group_DATGS开发组.json",
+      "size": 6247,
+      "sha256": "5cfa67ec5824cddb55789890b23e2449b1fd028277c9a315d9c03792508159cc"
+    },
+    {
+      "path": "raw/raw_group_开发群.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_minutes.json",
+      "size": 360,
+      "sha256": "6b8e9c08326d5913c66f38d4907bb711452a3a59dec80d40dd690f86f94d6c50"
+    },
+    {
+      "path": "raw/raw_p2p_刘洋.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_揭熔阳.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_汤少坤.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_潘孝权.json",
+      "size": 2143,
+      "sha256": "fcf93f0811c372fa875240ceae99d09b02ace99ac52d452a8b43390bb7d58a7b"
+    },
+    {
+      "path": "raw/raw_p2p_蛋炒饭.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_陈泽.json",
+      "size": 2674,
+      "sha256": "ad07d3ea1c29a617dbd5426c8dba820a398ccb95cec2a18250cf5f1ca2336b1b"
+    },
+    {
+      "path": "raw/raw_tasks.json",
+      "size": 63,
+      "sha256": "0b5cd910ef4037f8890561b2c2dd8ae57958039922776d4b7db491e64ee474d4"
+    },
+    {
+      "path": "raw/raw_vc.json",
+      "size": 360,
+      "sha256": "259c06b78d5c9aad7f1afa9059b4af2fbafffa776b4330222291bdeb60e3c21f"
+    }
+  ],
+  "facts_output": "feishu/logs/days/2026/08/2026-08-12/facts.md",
+  "analysis_output": "feishu/logs/days/2026/08/2026-08-12/analysis.md",
+  "baseline": {
+    "path": "feishu/logs/days/2026/08/2026-08-11/facts.md",
+    "resource": "../2026-08-11/facts.md",
+    "title": "2026-08-11 当日事实记录",
+    "status": "stable"
+  },
+  "baseline_status": "available",
+  "baseline_error": "",
+  "draft_sources": [
+    {
+      "id": "calendar",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/calendar.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/calendar.md"
+    },
+    {
+      "id": "doc-3-ai",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/doc_3__AI如何通过_切割术_理解我们的语言_探索大语言模型时代的语言不平等问题.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/doc_3__AI如何通过_切割术_理解我们的语言_探索大语言模型时代的语言不平等问题.md"
+    },
+    {
+      "id": "group-datgs",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/group_DATGS开发组.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/group_DATGS开发组.md"
+    },
+    {
+      "id": "minutes",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/minutes.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/minutes.md"
+    },
+    {
+      "id": "p2p",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/p2p_潘孝权.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/p2p_潘孝权.md"
+    },
+    {
+      "id": "p2p-2",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/p2p_陈泽.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/p2p_陈泽.md"
+    },
+    {
+      "id": "tasks",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/tasks.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/tasks.md"
+    },
+    {
+      "id": "vc",
+      "path": "feishu/logs/evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/vc.md",
+      "resource": "../../../../evidence/daily/2026/08/2026-08-12/runs/20260813T030042+0800/drafts/vc.md"
+    }
+  ]
+}
