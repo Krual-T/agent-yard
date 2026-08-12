@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Deferred Fayu signals until the Feishu-based personal daily review is complete.
 * **Update**: Defined daily report as a personal day review using user-recorded Feishu notes and future Fayu signals.
 * **Update**: Confirmed flexible daily review content with strict truthfulness boundaries.
 * **Update**: Corrected periodic visualization storage and period separation decisions.
