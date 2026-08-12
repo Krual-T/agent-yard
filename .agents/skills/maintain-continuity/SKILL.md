@@ -1,16 +1,16 @@
 ---
 name: maintain-continuity
-description: "维护 LifeKernel 跨对话连续性与 LLM Wiki。用于冷启动读取近期 handoff、继续之前的话题、在任务结束时创建或更新完整 handoff、同步 AGENTS.md 卡片、执行容量 5 的语义工作集轮转、归档淘汰内容、评估长期价值，以及检索或维护 wiki/ 下的 OKF v0.2 知识。"
+description: "维护 LifeKernel 跨对话记忆与 LLM Wiki。用于冷启动读取 AGENTS.md 的长期摘要、记忆地图和“最近”，继续之前的话题，在任务结束时创建或更新完整 handoff，同步容量 5 的近期主题，归档淘汰内容，评估长期价值，以及检索或维护 wiki/ 下的 OKF v0.2 知识。"
 ---
 
 # LifeKernel Continuity
 
-使用 `AGENTS.md` 中的卡片发现近期主题，使用 `wiki/continuity/` 中的完整 handoff 恢复上下文。不要把卡片当作完整事实来源。
+使用 `AGENTS.md` 的“最近”发现近期主题，使用 `wiki/continuity/` 中的完整 handoff 恢复上下文。不要把路由摘要当作完整事实来源。
 
 ## 冷启动与检索
 
-1. 读取根 `AGENTS.md`，遵守其中的冷启动和写权限规则。
-2. 用户请求与某张 continuity 卡片相关，或说“继续、上次、之前”时，在回答前读取卡片链接的完整 handoff。
+1. 读取根 `AGENTS.md`，理解已自动加载的长期记忆摘要、记忆地图和“最近”，并遵守写权限规则。
+2. 用户请求与“最近”中的某个主题相关，或说“继续、上次、之前”时，在回答前读取“相关记忆”链接的完整 handoff。
 3. 稳定身份、偏好、目标、人物、决定和经验从 `wiki/index.md` 路由到正式概念。
 4. 具体飞书活动和周期记录从 `feishu/logs/index.md` 路由；记忆不能替代实时飞书查询。
 5. 只加载与当前请求相关的文件，再沿 handoff 的“深入资料”按需下钻。
@@ -40,9 +40,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 保持最多 5 个 active handoff、最多 2 个 protected handoff；
 - 优先淘汰 completed、paused、低 continuity value、最久未有效参与的非保护项；
 - 将淘汰项移动到 `wiki/continuity/handoffs/archive/YYYY/MM/`；
-- 重建 Wiki 各级 `index.md`、更新 `log.md`、同步根 `AGENTS.md` 卡片。
+- 重建 Wiki 各级 `index.md`、更新 `log.md`、同步根 `AGENTS.md` 的“最近”。
 
-不要手工编辑 `AGENTS.md` 的 continuity marker 区域或生成的 Wiki `index.md`。
+不要手工编辑 `AGENTS.md` 的 `memory-recent` marker 区域或生成的 Wiki `index.md`。
 
 ## 价值与晋升
 

@@ -6,25 +6,29 @@ tags: [continuity, personal-status, leave]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-11T22:48:24+08:00
+  at: 2026-08-12T15:02:05+08:00
 sources:
   - id: leave-status-conversation
     resource: conversation://lifekernel/2026-08-11
     author: human:tang-shaokun
     last_modified: 2026-08-11
+  - id: command-center-resumption-verification
+    resource: conversation://lifekernel/2026-08-12
+    author: process:lifekernel-command-center
+    last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: current-leave-2026-07-28
-  state: waiting
+  state: completed
   protected: false
-  last_engaged_at: 2026-08-11T22:48:24+08:00
+  last_engaged_at: 2026-08-12T15:02:05+08:00
   value:
-    continuity: high
+    continuity: low
     durable: low
-    rationale: 当前状态会直接改变近期简报和工作事项排序，遗失会持续制造误报；它是有时效的临时状态，不应自动晋升为正式长期知识。
+    rationale: 复工日简报已正确恢复常规工作排序并投递，近期等待结果已经关闭；请假区间仍可解释历史误报，但属于时效性临时状态，不应自动晋升为正式长期知识。
   card:
-    current: 汤少坤明确说明请假区间为 2026-07-28 至 2026-08-11，2026-08-12 复工。
+    current: 2026-08-12 复工日自动简报已正确恢复常规工作排序并成功投递，请假状态不再影响当前优先级。
     decision: 休假模式只适用到 08-11；08-12 起个人总控恢复常规工作排序，不暂停每天 08:30 的本人简报。
-    next: 检查 08-12 08:30 首次定时简报是否按复工日恢复常规模式；成功后将本主题标记 completed。
+    next: 无需继续跟进；仅在解释 07-28 至 08-11 的活动缺口或 08-11 简报误报时回顾本记录。
 ---
 
 # Handoff
@@ -43,6 +47,7 @@ x-lifekernel-continuity:
 2. 首份总控虽然避免把团队遗留直接归给汤少坤，仍把一个 LifeKernel 工作复盘验收列为当前优先级。
 3. 用户补充请假事实后，该优先级被撤销；总控切换为休假模式，并把此次纠正记录为首条真实误报反馈。
 4. 用户随后明确 2026-08-12 复工，因此休假模式不延续到明天；首次定时简报应直接恢复常规工作模式。
+5. 08-12 08:30 自动简报正确识别复工首日、恢复常规工作排序，并于 08:34 通过已配置的本人账号成功投递；预定验证完成。
 
 ## 已确认决定
 
@@ -53,16 +58,16 @@ x-lifekernel-continuity:
 
 ## 当前状态
 
-请假持续至 2026-08-11 结束，2026-08-12 复工。每日 08:30 个人总控 timer 已启用，下一次简报应读取本 handoff 并恢复常规工作模式。首份已发送简报中的 W32 工作优先级在 08-11 当晚已被休假信息覆盖，不代表该事项在复工后自动成为最高优先级。
+请假已于 2026-08-11 结束，2026-08-12 已按计划复工。每日 08:30 个人总控在复工首日正确恢复常规工作排序并成功投递，本主题已完成。首份已发送简报中的 W32 工作优先级在 08-11 当晚已被请假信息覆盖，不代表该事项在复工后自动成为最高优先级。
 
 ## 未决事项
 
-- 无当前信息缺口会阻塞复工日简报；请假原因和类型与优先级排序无关，不需要追问。
+- 无。请假原因和类型与优先级排序无关，不需要追问。
 
 ## 下一步
 
-1. 2026-08-12 08:30 检查自动简报是否正确读取本 handoff，并按复工日恢复常规工作排序。
-2. 首次复工日简报成功后，将本 handoff 标为 completed；保留请假区间作为近期解释，不晋升正式长期 Wiki。
+1. 无需继续跟进；保留请假区间作为 07-28 至 08-11 证据缺口和 08-11 简报误报的近期解释。
+2. 不晋升正式长期 Wiki；工作集需要腾位时可自动归档。
 
 ## 深入资料
 

@@ -35,6 +35,8 @@ x-lifekernel-continuity:
 
 `status` 是 OKF 文档生命周期；`x-lifekernel-continuity.state` 是 handoff 的工作状态，两者不要混用。
 
+`card.current`、`card.decision`、`card.next` 是兼容现有 handoff 的内部字段；同步到 `AGENTS.md` 时分别显示为“最近”“已经确定”“接下来”，完整 handoff 链接显示为“相关记忆”。
+
 ## Required body
 
 ```markdown
@@ -57,7 +59,7 @@ x-lifekernel-continuity:
 ## 深入资料
 ```
 
-验收问题：一个没有历史对话的新 Agent 仅读取该文件，能否说明为什么做、用户要什么、已经决定什么、现在到哪里、下一步做什么、去哪里验证。如果不能，继续补全而不是依赖 AGENTS 卡片或聊天历史。
+验收问题：一个没有历史对话的新 Agent 仅读取该文件，能否说明为什么做、用户要什么、已经决定什么、现在到哪里、下一步做什么、去哪里验证。如果不能，继续补全而不是依赖 AGENTS 的“最近”或聊天历史。
 
 ## Value guidance
 

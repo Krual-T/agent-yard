@@ -22,7 +22,7 @@ Read `feishu/身份/accounts.yaml` before any Feishu access. Require an explicit
 ## Workflow
 
 1. Establish the target date and current time in `Asia/Shanghai` using a system time command.
-2. Read active continuity cards and relevant full handoffs. Read formal Wiki concepts only when they are relevant.
+2. Read relevant topics from AGENTS.md "最近" and their full handoffs. Read formal Wiki concepts only when they are relevant.
 3. Read the latest prior daily facts and analysis. Treat them as evidence from their declared coverage, not as complete life activity.
 4. Read the target date's live calendar and incomplete tasks when available. Disclose missing or failed inputs.
 5. Read the latest capability exploration review and unresolved high-value observations when available.

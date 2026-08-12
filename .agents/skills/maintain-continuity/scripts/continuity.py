@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintain LifeKernel's bounded continuity working set and OKF Wiki."""
+"""Maintain LifeKernel's bounded recent memory and OKF Wiki."""
 
 from __future__ import annotations
 
@@ -19,8 +19,10 @@ TIMEZONE = ZoneInfo("Asia/Shanghai")
 HANDOFF_TYPE = "Continuity Handoff"
 MAX_ACTIVE = 5
 MAX_PROTECTED = 2
-MARKER_START = "<!-- continuity-cards:start -->"
-MARKER_END = "<!-- continuity-cards:end -->"
+MARKER_START = "<!-- memory-recent:start -->"
+MARKER_END = "<!-- memory-recent:end -->"
+LEGACY_MARKER_START = "<!-- continuity-cards:start -->"
+LEGACY_MARKER_END = "<!-- continuity-cards:end -->"
 RESERVED_MARKDOWN = {"index.md", "log.md"}
 VALID_STATES = {"active", "waiting", "paused", "completed", "archived"}
 VALID_VALUES = {"low", "medium", "high"}
@@ -229,10 +231,10 @@ def archive_handoff(handoff: Handoff, archive_root: Path, archived_at: datetime)
     return destination
 
 
-def render_cards(handoffs: list[Handoff], project_root: Path) -> str:
+def render_recent(handoffs: list[Handoff], project_root: Path) -> str:
     lines = [MARKER_START]
     if not handoffs:
-        lines.append("_当前没有活跃 handoff。_")
+        lines.append("_最近没有需要延续的主题。_")
     for handoff in sorted(handoffs, key=lambda item: item.last_engaged_at, reverse=True):
         continuity = handoff.continuity
         card = continuity["card"]
@@ -243,25 +245,28 @@ def render_cards(handoffs: list[Handoff], project_root: Path) -> str:
                 "",
                 f"### {handoff.frontmatter['title']}",
                 f"- 主题：`{handoff.thread_key}`；状态：`{handoff.state}`{protected}；最近有效参与：`{handoff.last_engaged_at.date().isoformat()}`",
-                f"- 当前：{card['current']}",
-                f"- 决定：{card['decision']}",
-                f"- 下一步：{card['next']}",
-                f"- 完整交接：[`{relative}`]({relative})",
+                f"- 最近：{card['current']}",
+                f"- 已经确定：{card['decision']}",
+                f"- 接下来：{card['next']}",
+                f"- 相关记忆：[`{relative}`]({relative})",
             ]
         )
     lines.extend(["", MARKER_END])
     return "\n".join(lines)
 
 
-def replace_cards(agents_path: Path, cards: str) -> None:
+def replace_recent(agents_path: Path, recent: str) -> None:
     text = agents_path.read_text(encoding="utf-8")
-    pattern = re.compile(
-        re.escape(MARKER_START) + r".*?" + re.escape(MARKER_END),
-        re.DOTALL,
+    marker_pairs = (
+        (MARKER_START, MARKER_END),
+        (LEGACY_MARKER_START, LEGACY_MARKER_END),
     )
-    if not pattern.search(text):
-        raise ValueError(f"continuity card markers are missing: {agents_path}")
-    agents_path.write_text(pattern.sub(cards, text), encoding="utf-8")
+    for start, end in marker_pairs:
+        pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.DOTALL)
+        if pattern.search(text):
+            agents_path.write_text(pattern.sub(recent, text), encoding="utf-8")
+            return
+    raise ValueError(f"recent memory markers are missing: {agents_path}")
 
 
 def directory_has_content(path: Path) -> bool:
@@ -313,8 +318,8 @@ def add_log_entry(wiki_root: Path, message: str, at: datetime) -> None:
     log_path.write_text(text.rstrip() + "\n", encoding="utf-8")
 
 
-def expected_cards(active: list[Handoff], project_root: Path) -> str:
-    return render_cards(active, project_root)
+def expected_recent(active: list[Handoff], project_root: Path) -> str:
+    return render_recent(active, project_root)
 
 
 def check_state(project_root: Path) -> list[str]:
@@ -344,9 +349,9 @@ def check_state(project_root: Path) -> list[str]:
         errors.append(f"protected handoffs exceed capacity {MAX_PROTECTED}: {protected}")
     if agents_path.exists():
         text = agents_path.read_text(encoding="utf-8")
-        cards = expected_cards(active, project_root)
-        if cards not in text:
-            errors.append("AGENTS.md continuity cards are not synchronized")
+        recent = expected_recent(active, project_root)
+        if recent not in text:
+            errors.append('AGENTS.md "最近" is not synchronized')
     else:
         errors.append(f"missing {agents_path}")
     return errors
@@ -387,7 +392,7 @@ def maintain(project_root: Path, at: datetime, note: str) -> list[Path]:
         archived_names = ", ".join(path.stem for path in archived_paths)
         log_parts.append(f"Archived continuity handoff(s): {archived_names}")
     add_log_entry(wiki_root, "; ".join(log_parts) + ("." if log_parts else ""), at)
-    replace_cards(agents_path, expected_cards(active, project_root))
+    replace_recent(agents_path, expected_recent(active, project_root))
     return archived_paths
 
 
@@ -407,13 +412,13 @@ def main() -> int:
     try:
         if args.command == "maintain":
             archived = maintain(project_root, at, args.note)
-            print(f"active continuity maintained; archived={len(archived)}")
+            print(f"recent memory maintained; archived={len(archived)}")
         elif args.command == "rebuild":
             wiki_root = project_root / "wiki"
             active = load_handoffs(wiki_root / "continuity" / "handoffs" / "active")
             rebuild_indexes(wiki_root)
-            replace_cards(project_root / "AGENTS.md", expected_cards(active, project_root))
-            print("Wiki indexes and AGENTS cards rebuilt")
+            replace_recent(project_root / "AGENTS.md", expected_recent(active, project_root))
+            print('Wiki indexes and AGENTS.md "最近" rebuilt')
         else:
             errors = check_state(project_root)
             if errors:

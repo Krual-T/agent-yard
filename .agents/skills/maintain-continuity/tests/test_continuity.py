@@ -48,15 +48,17 @@ References.
 class ContinuityTests(unittest.TestCase):
     timezone = ZoneInfo("Asia/Shanghai")
 
-    def make_project(self, root: Path) -> None:
+    def make_project(self, root: Path, *, legacy_markers: bool = False) -> None:
         (root / "wiki" / "continuity" / "handoffs" / "active").mkdir(parents=True)
         (root / "wiki" / "continuity" / "handoffs" / "archive").mkdir(parents=True)
         (root / "wiki" / "log.md").write_text("# LifeKernel Wiki Update Log\n", encoding="utf-8")
+        marker_start = continuity.LEGACY_MARKER_START if legacy_markers else continuity.MARKER_START
+        marker_end = continuity.LEGACY_MARKER_END if legacy_markers else continuity.MARKER_END
         (root / "AGENTS.md").write_text(
             "# Test\n\n"
-            f"{continuity.MARKER_START}\n"
+            f"{marker_start}\n"
             "placeholder\n"
-            f"{continuity.MARKER_END}\n",
+            f"{marker_end}\n",
             encoding="utf-8",
         )
 
@@ -142,7 +144,7 @@ class ContinuityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "protected handoffs exceed capacity"):
                 continuity.maintain(root, now, "")
 
-    def test_cards_are_progressive_disclosure_routes(self) -> None:
+    def test_recent_entries_are_progressive_disclosure_routes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
@@ -152,11 +154,28 @@ class ContinuityTests(unittest.TestCase):
             continuity.maintain(root, now, "")
 
             agents = (root / "AGENTS.md").read_text(encoding="utf-8")
-            self.assertIn("- 当前：Current topic.", agents)
-            self.assertIn("- 决定：Decision topic.", agents)
-            self.assertIn("- 下一步：Next topic.", agents)
+            self.assertIn("- 最近：Current topic.", agents)
+            self.assertIn("- 已经确定：Decision topic.", agents)
+            self.assertIn("- 接下来：Next topic.", agents)
+            self.assertIn("- 相关记忆：", agents)
             self.assertIn("wiki/continuity/handoffs/active/topic.md", agents)
             self.assertNotIn("## 前因", agents)
+
+    def test_legacy_continuity_markers_are_migrated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root, legacy_markers=True)
+            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
+            self.write_handoff(root, "topic", now)
+
+            continuity.maintain(root, now, "")
+
+            agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertIn(continuity.MARKER_START, agents)
+            self.assertIn(continuity.MARKER_END, agents)
+            self.assertNotIn(continuity.LEGACY_MARKER_START, agents)
+            self.assertNotIn(continuity.LEGACY_MARKER_END, agents)
+            self.assertEqual(continuity.check_state(root), [])
 
 
 if __name__ == "__main__":
