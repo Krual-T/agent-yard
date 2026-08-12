@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
-- 最近：汤少坤不喜欢首次概念中的 UI 表述、临时 HTML 位置以及日报和周报混在同一页面。渲染链路已改为每个周期在自身目录生成独立 `visual.html`，旧集中目录和混合原型已清除。
-- 已经确定：日报与周报必须保持页面和职责独立；可视化文件与同周期 `facts.md`、`analysis.md` 共置，不建立跨周期 HTML 总目录。UI 暂用中性周期标签和原文结构，不固化“只需接住”“为什么需要你看”等未经确认的判断式文案。
-- 接下来：继续分别讨论日报和周报应表达什么及采用什么视觉语法；先从其中一个周期做真实样本，不再用切换控件把两者并置。
+- 最近：日报内容方向已开始单独讨论。汤少坤同意日报应从活动陈列转向对个人有意义的回顾，但明确不设信息量上限，也不希望固化必须回答的问题或严格纳入条件。
+- 已经确定：日报只保留宽松的价值方向，不采用固定栏目、问题清单、数量上限或准入规则；当天的叙事、重点、信息量和视觉结构由真实内容决定。证据边界、责任归因、Note 与承诺区分等真实性约束仍是刚性底线。
+- 接下来：继续讨论日报应以什么视角组织自由内容，以及视觉层如何表达相对重要性而不把内容压进固定分类；确认后再修改日 profile 和真实样本。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel Jarvis 个人助手演进
