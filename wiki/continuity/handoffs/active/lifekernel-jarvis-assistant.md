@@ -189,7 +189,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - [`AUTOMATIONS.md`](../../../../AUTOMATIONS.md)
 - [`LifeKernel 跨对话连续性设计`](lifekernel-continuity-design.md)
 - [`LifeKernel 周期复盘 v2 改造`](lifekernel-periodic-review-v2.md)
-- [`2026-08-08 当日分析`](../../../../feishu/logs/days/2026/08/2026-08-08-analysis.md)
+- [`2026-08-08 当日分析`](../../../../feishu/logs/days/2026/08/2026-08-08/analysis.md)
 - [`maintain-continuity` skill](../../../../.agents/skills/maintain-continuity/SKILL.md)
 - [`generate-periodic-report` skill](../../../../.agents/skills/generate-periodic-report/SKILL.md)
 - [`feishu-lark-hub` skill](../../../../.agents/skills/feishu-lark-hub/SKILL.md)
