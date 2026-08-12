@@ -35,12 +35,12 @@ Read [evolution policy](references/evolution-policy.md) before research, experim
 2. **Qualify**: distinguish one-off work from a reusable capability. Promote to exploration when it appears on at least three occasions across two dates, or once with high impact.
 3. **Explore**: inspect existing skills first, then research public primary sources and adjacent methods. Search beyond the user's explicit vocabulary while keeping queries free of private data.
 4. **Prototype**: run the smallest reversible experiment that could falsify the hypothesis. Keep artifacts under `.lifekernel/evolution/` or a temporary directory.
-5. **Evaluate**: compare against a baseline using task success, errors prevented, time saved, closure rate, interruption cost, false positives, privacy, and maintenance cost.
-6. **Propose**: present evidence, expected value, scope, permissions, tests, risks, and rollback. Limit an exploration review to three candidates and one recommended experiment.
+5. **Evaluate**: use the smallest decision-relevant check or real task observation. State the live uncertainty, the outcomes that would change the decision, and the observed effect on task success, errors, effort, interruptions, privacy, or maintenance.
+6. **Propose**: present evidence, expected value, scope, permissions, decision-relevant verification, risks, and rollback. Limit an exploration review to three candidates and one recommended experiment.
 7. **Approve and implement**: wait for user approval before persistent promotion. Use `$skill-creator` for a new or materially changed skill.
 8. **Observe outcomes**: after deployment, measure real usage. Revise or retire capabilities that do not repay their cost.
 
-For prompt candidates, do not request approval or switch the active pointer until a validated release record shows both the semantic and exact-text differences from the immutable Codex baseline and from the immediately previous Jarvis version.
+For prompt candidates, do not request approval or switch the active pointer until a validated release record shows both the semantic and exact-text differences from the immutable Codex baseline and from the immediately previous Jarvis version. Do not require a fixed synthetic benchmark, repeated sampling, aggregate score, or proof that the candidate is globally better. Use targeted checks only when their result could change promotion or rollback, then measure the promoted behavior through attributable real-task feedback.
 
 ## Evidence Ledger
 

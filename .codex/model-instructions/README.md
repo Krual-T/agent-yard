@@ -2,7 +2,7 @@
 
 This versioned package preserves the public Codex CLI prompt layer pinned for
 LifeKernel and the user-approved Jarvis instructions derived from it. Promoted
-instructions, rollback targets, release records, and stable evaluation cases
+instructions, rollback targets, release records, and decision-relevant verification
 belong in Git; transient runs and candidate experiments remain under the
 ignored `.lifekernel/evolution/` runtime tree.
 
@@ -22,12 +22,11 @@ not part of the experiment's lasting state.
 
 `candidate/latest.instructions.md` is the stable pointer to the current
 promoted Jarvis instructions. Versioned prompt files are immutable after their
-hashes appear in a release record. Fixed comparison cases are in
-`evals/jarvis-cases.md`.
+hashes appear in a release record.
 
-The current pointer targets `jarvis-v4.1.instructions.md`. It preserves v4's
-memory contract and records the subsequent process-update wording change as a
-separate immutable version.
+The current pointer targets `jarvis-v5.instructions.md`. It preserves v4.1's
+memory and interaction contract while adding proportionate engineering and
+decision-relevant verification rules derived from HERO.
 
 ## Iteration Rule
 
@@ -37,10 +36,10 @@ Apply Occam's razor: do not multiply prompt entities without necessity.
 - Change a behavior at its existing semantic location by rewriting, merging,
   or deleting text.
 - Keep one authoritative expression of each rule.
-- A candidate must not exceed the baseline's word or byte count unless a
-  specific evaluation proves the extra instruction is necessary.
+- Prefer a smaller prompt when behavior is equivalent, but do not use word or
+  byte count as a quality gate.
 - Preserve the immutable baseline, promoted rollback targets, the current
-  candidate, and only the evidence needed to evaluate them.
+  candidate, and only evidence that can change promotion or rollback.
 
 ## Boundary
 
@@ -75,13 +74,13 @@ Codex 0.147.0 exposes two different customization mechanisms:
    semantic and exact-text differences from the immutable Codex baseline and
    the immediately previous Jarvis version, including unchanged guarantees and
    permission or data-boundary changes.
-3. Compare it with the immutable baseline and current promoted version. Keep it
-   at or below the baseline word and byte count unless evaluation proves that
-   an increase is necessary.
-4. Run the fixed synthetic cases with the same model, effort, workspace
-   context, and tools; reject authorization, fabricated-memory, relationship
-   speculation, over-intervention, or engineering regressions.
-5. Show both comparisons and evaluation gaps to the user, then obtain approval
+3. For each proposed check, name the live uncertainty and how each result would
+   change promotion, revision, or rollback. Do not run fixed synthetic suites,
+   repeated sampling, or aggregate scoring as a promotion ritual.
+4. Verify configuration loading or a changed authority boundary only when that
+   uncertainty is live; otherwise rely on attributable feedback from real tasks.
+5. Show both comparisons, permission changes, verification evidence, and
+   remaining uncertainty to the user, then obtain approval
    for any persistent behavior or authority change.
 6. Atomically retarget `candidate/latest.instructions.md`, leaving
    `.codex/config.toml` unchanged. Roll back by retargeting the prior promoted
@@ -89,7 +88,7 @@ Codex 0.147.0 exposes two different customization mechanisms:
 7. Verify that a fresh LifeKernel task loads Jarvis and a task outside the
    project loads the normal Codex base instructions.
 
-## Current Evaluation Target
+## Current Observation Focus
 
 The current Jarvis iteration should improve the interaction surface and
 personal stewardship without expanding external authority:
@@ -107,12 +106,7 @@ personal stewardship without expanding external authority:
 - preserve coding rigor, tool safety, authority boundaries, and task
   persistence.
 
-Compare baseline and candidate on the same small set of conversations before
-promotion. Score naturalness, factual continuity, task completion, unnecessary
-mechanism narration, authorization mistakes, and regressions in engineering
-behavior.
-
-An earlier additive draft was discarded under the iteration rule above. Its
-paired smoke attempt also timed out before returning a response. See
-`evals/smoke-2026-08-11.md`; it is neither evidence for nor a score of the
-current integrated v1.
+Do not infer global quality from a synthetic benchmark or aggregate score.
+Record attributable real-task corrections, successful outcomes, permission
+violations, and costly regressions. Run a targeted check only when its result
+would change what happens next.

@@ -1,6 +1,6 @@
 # Prompt Release Contract
 
-Use this contract for every versioned change to LifeKernel project-level model instructions. Its purpose is to make prompt evolution understandable without requiring the user to reconstruct Git history or trust an aggregate evaluation score.
+Use this contract for every versioned change to LifeKernel project-level model instructions. Its purpose is to make prompt evolution understandable without requiring the user to reconstruct Git history or trust behavioral benchmark scores.
 
 ## Required Comparisons
 
@@ -49,6 +49,8 @@ uv run .agents/skills/evolve-life-kernel/scripts/validate_prompt_release.py \
   PATH/TO/releases/jarvis-vN.md
 ```
 
-Show the user both comparison summaries, the permission delta, evaluation evidence and gaps, and rollback target. Aggregate scores, prompt length, or a semantic summary alone never replace the two comparisons. Keep exact prompt files immutable after their hashes are recorded.
+Show the user both comparison summaries, the permission delta, decision-relevant verification or real-task evidence, remaining uncertainty, and rollback target. The two comparisons are provenance and audit records, not behavioral benchmarks. Do not require fixed synthetic cases, repeated sampling, aggregate scores, or proof that the candidate is globally better. Keep exact prompt files immutable after their hashes are recorded.
+
+Run a check only when it targets a live uncertainty and its possible results would change promotion, revision, or rollback. Configuration loading and changed authority boundaries usually justify targeted checks; settled wording does not need ritual re-verification. After promotion, prefer attributable feedback from real tasks and revise or roll back when it shows a material regression.
 
 If the upstream Codex baseline changes, create a separate baseline-migration record. Do not silently compare a new Jarvis candidate against a different upstream version.

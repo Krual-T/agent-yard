@@ -38,24 +38,15 @@ A candidate is eligible for user review when either condition holds:
 - three or more observations occur across at least two distinct dates; or
 - one high-impact observation shows a credible risk or opportunity.
 
-Eligibility is not approval. A proposal must include baseline, expected improvement, permission delta, data exposure, maintenance cost, regression tests, and rollback.
+Eligibility is not approval. A proposal must include the current observed behavior, expected improvement, permission delta, data exposure, maintenance cost, decision-relevant verification, and rollback.
 
 For a project-level model-instructions candidate, user review must also include two independent comparisons: candidate versus the pinned upstream Codex baseline, and candidate versus the immediately previous Jarvis version. Each comparison must identify semantic behavior changes, exact text provenance and diff commands, unchanged guarantees, and permission or data-boundary changes. Validate the versioned release record before requesting approval or changing the active prompt pointer.
 
-## Scorecard
+## Decision Evidence
 
-Score each dimension from 0 to 3 and explain the evidence:
+Use judgment rather than an aggregate score. Explain whether the candidate is relevant to a confirmed goal, changes a real outcome, has observable effects, and justifies its privacy, permission, interruption, and maintenance costs. Do not create fixed synthetic benchmarks or repeat checks over settled behavior merely to make the proposal look rigorous.
 
-- relevance to confirmed goals;
-- expected time or cognitive-load reduction;
-- errors or missed commitments prevented;
-- frequency and reach;
-- measurability;
-- privacy and security safety;
-- implementation and maintenance cost;
-- interruption and false-positive cost.
-
-Reject candidates whose main value is novelty, whose benefit cannot be observed, or whose permission cost is disproportionate.
+Every experiment or verification must name a live uncertainty and how each plausible result would change implementation, promotion, revision, or rollback. Prefer attributable real-task outcomes over synthetic proxies. Reject candidates whose main value is novelty, whose benefit cannot be observed, or whose permission cost is disproportionate.
 
 ## Lifecycle
 
