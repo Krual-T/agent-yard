@@ -52,7 +52,7 @@ uv run .agents/skills/evolve-life-kernel/scripts/capability_ledger.py observe \
   --kind missing-signal \
   --summary "Open commitments repeatedly remain unconfirmed" \
   --impact medium \
-  --evidence feishu/logs/days/2026/08/2026-08-08-analysis.md
+  --evidence feishu/logs/days/2026/08/2026-08-08/analysis.md
 ```
 
 Summarize evidence:

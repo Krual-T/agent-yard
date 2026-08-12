@@ -32,9 +32,9 @@ def load_ledger_module(skill_root: Path):
 def dated_sources(root: Path, target: date, lookback: int) -> list[str]:
     start = target - timedelta(days=lookback)
     sources: list[tuple[date, Path]] = []
-    for path in (root / "feishu/logs/days").rglob("*-analysis.md"):
+    for path in (root / "feishu/logs/days").rglob("analysis.md"):
         try:
-            source_date = date.fromisoformat(path.name[:10])
+            source_date = date.fromisoformat(path.parent.name)
         except ValueError:
             continue
         if start <= source_date < target:

@@ -85,8 +85,8 @@ Codex 0.147.0 exposes two different customization mechanisms:
 6. Atomically retarget `candidate/latest.instructions.md`, leaving
    `.codex/config.toml` unchanged. Roll back by retargeting the prior promoted
    version.
-7. Verify that a fresh LifeKernel task loads Jarvis and a task outside the
-   project loads the normal Codex base instructions.
+7. Recheck project versus global loading only when the configuration path,
+   scope, or host behavior changes and the result could block promotion.
 
 ## Current Observation Focus
 

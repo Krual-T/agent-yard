@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from argparse import Namespace
+from datetime import date
 from pathlib import Path
 
 
@@ -25,6 +26,9 @@ review = load_module("validate_review", SKILL_ROOT / "scripts/validate_review.py
 prompt_release = load_module(
     "validate_prompt_release", SKILL_ROOT / "scripts/validate_prompt_release.py"
 )
+scan = load_module(
+    "prepare_evolution_scan", SKILL_ROOT / "scripts/prepare_evolution_scan.py"
+)
 
 
 def observation(key: str, occurred_at: str, impact: str = "medium"):
@@ -42,6 +46,21 @@ def observation(key: str, occurred_at: str, impact: str = "medium"):
 
 
 class EvolveLifeKernelTests(unittest.TestCase):
+    def test_daily_sources_follow_period_directories(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            included = root / "feishu/logs/days/2026/08/2026-08-08/analysis.md"
+            excluded = root / "feishu/logs/days/2026/07/2026-07-20/analysis.md"
+            included.parent.mkdir(parents=True)
+            excluded.parent.mkdir(parents=True)
+            included.write_text("included\n", encoding="utf-8")
+            excluded.write_text("excluded\n", encoding="utf-8")
+
+            self.assertEqual(
+                scan.dated_sources(root, date(2026, 8, 12), 14),
+                ["feishu/logs/days/2026/08/2026-08-08/analysis.md"],
+            )
+
     def test_three_observations_across_two_dates_are_eligible(self) -> None:
         values = [
             observation("closure-radar", "2026-08-01T10:00:00+08:00"),
