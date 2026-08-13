@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Recorded correction on project model instructions versus upper developer instructions.
 * **Update**: Corrected prompt assembly understanding after verifying model_instructions_file replacement.
 * **Update**: Promoted Jarvis v11 with reply-first action selection.
 * **Update**: Confirmed Fayu internship identity and mentor-school disclosure boundary.

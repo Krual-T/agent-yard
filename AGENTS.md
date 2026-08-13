@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v11 已启用：先判断汤少坤当前真正需要解决什么，再选择回应方式；通用回复不再执行句式检测、风格调整或交付前审稿。行动、记忆和跨主题 Git 处理也收敛到对当前结果有直接贡献的范围。
-- 已经确定：允许第一人称正常说明判断与状态；区分动作能否执行和是否值得现在执行；开放式讨论、评价与反思通常先形成有用判断。外部权限和数据边界不变，直接回滚目标为 v10。
-- 接下来：从后续真实对话观察回复是否更自然有用、明确实施请求是否被误停，以及事实保真和必要行动是否保持；个人理解不足仍按已确认方案在真实事项中逐步补齐。
+- 最近：Jarvis v11 的项目级 model_instructions_file 已确认生效；当前任务中的 Codex developer 指令来自独立上层，不能据此判断 Jarvis 基础指令未替换。一次错误添加的用户级覆盖已撤销。
+- 已经确定：诊断提示词装配时先检查 rollout 的 session_meta.base_instructions，再区分宿主附加 developer 指令；没有可控来源证据时不得修改全局配置或声称已定位到具体文件。
+- 接下来：继续观察 v11 的真实行为；如需移除上层 Codex developer 指令，应先确认 Desktop 宿主是否提供受支持的开关，当前不篡改二进制或重复覆盖项目配置。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境

@@ -112,19 +112,23 @@ sources:
     resource: conversation://lifekernel/2026-08-13-jarvis-v11-reply-first
     author: human:tang-shaokun
     last_modified: 2026-08-13
+  - id: desktop-upper-developer-instructions-correction
+    resource: conversation://lifekernel/2026-08-13-desktop-upper-developer-instructions
+    author: human:tang-shaokun
+    last_modified: 2026-08-13
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-13T15:04:08+08:00
+  last_engaged_at: 2026-08-13T15:38:46+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "Jarvis v11 已启用：先判断汤少坤当前真正需要解决什么，再选择回应方式；通用回复不再执行句式检测、风格调整或交付前审稿。行动、记忆和跨主题 Git 处理也收敛到对当前结果有直接贡献的范围。"
-    decision: "允许第一人称正常说明判断与状态；区分动作能否执行和是否值得现在执行；开放式讨论、评价与反思通常先形成有用判断。外部权限和数据边界不变，直接回滚目标为 v10。"
-    next: "从后续真实对话观察回复是否更自然有用、明确实施请求是否被误停，以及事实保真和必要行动是否保持；个人理解不足仍按已确认方案在真实事项中逐步补齐。"
+    current: "Jarvis v11 的项目级 model_instructions_file 已确认生效；当前任务中的 Codex developer 指令来自独立上层，不能据此判断 Jarvis 基础指令未替换。一次错误添加的用户级覆盖已撤销。"
+    decision: "诊断提示词装配时先检查 rollout 的 session_meta.base_instructions，再区分宿主附加 developer 指令；没有可控来源证据时不得修改全局配置或声称已定位到具体文件。"
+    next: "继续观察 v11 的真实行为；如需移除上层 Codex developer 指令，应先确认 Desktop 宿主是否提供受支持的开关，当前不篡改二进制或重复覆盖项目配置。"
 ---
 
 # Handoff
@@ -191,6 +195,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 44. 2026-08-13 的个人理解缺口核对发现：正式 Wiki 中关于汤少坤本人的稳定资料只有规范身份；LifeKernel 定位和设备属于项目与资产信息。飞书联系人画像及周期事实能呈现大量工作主题、问题承接、方案设计和协作行为，但其自身也明确不承担个人成长分析，且不能由工作证据直接推出稳定人格、生活状态或长期目标。当前总控简报同样反复标记飞书之外的生活、私人安排和个人状态不可见。由此确认，现有系统的主要缺口不是记忆检索失败，而是尚未建立以本人为中心、区分确认事实、暂定观察与未知的理解层。
 45. 汤少坤指出，拟议的表达规则仍然像编辑文本，而不是直接形成回复，随后明确要求修改。Jarvis v11 因此在既有语义位置完成减法重写：开场先判断当前真正需要解决什么；“回复方式”删除句法模式目录、风格调整和交付前审稿，改为围绕当前关心事项自然说明判断、依据与影响；第一人称可用于正常主体表达；自主行动区分动作能否执行与是否值得现在执行；记忆先让位于有用回应；Git 主动管理聚焦当前任务及直接依赖。相对固定 Codex baseline 和 v10 的双基准发布记录已校验通过，`latest.instructions.md` 已切换到 v11。外部权限、数据访问和第三方通信边界未扩大，直接回滚目标为 v10。
 46. 2026-08-13 核对当前 Codex Desktop rollout 后确认：项目 `model_instructions_file` 确实替换了模型的 base instructions；`session_meta.base_instructions` 与 Jarvis v11 逐字一致，与仓库保存的 GPT-5.6 Codex baseline 不一致，因此两份 base prompt 没有同时叠加。它不会清空独立的 System/Developer 消息；本地 rollout 另记录了 App/Skills/权限合并块、协作模式指令、`AGENTS.md` 与环境上下文。当前模型还能看到一层未写入 rollout 的上层执行环境指令，但现有证据不能将其精确归因为 Codex Desktop 或说明其底层装配机制。
+47. 同日汤少坤指出项目早已设置 `model_instructions_file`，纠正了 Jarvis 漏查 `.codex/config.toml` 后把上层 Codex developer 指令误判为内置 base prompt 的错误。Jarvis 曾据此在用户级配置新增重复覆盖，发现错误后已完整撤销，仓库保持干净。当前协议只证明 App Server 支持独立的 `baseInstructions` 与 `developerInstructions` 字段；官方配置参考没有提供关闭宿主上层 developer 指令的本地键，现有证据也不足以把该文本定位到某个可编辑文件。以后先以 rollout 的 `session_meta.base_instructions` 判断项目替换是否生效，再单独调查上层来源；不得用 `debug prompt-input` 未显示顶层 instructions 作为失效证据。
 
 ## 已确认决定
 
