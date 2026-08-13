@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Diagnosed light-to-moderate semantic memory corruption and recorded pending cleanup; Archived continuity handoff(s): lifekernel-continuity-design.
 * **Update**: Opened upstream Responses Lite issue #38355 and added linked source analysis to existing project model catalog issue #26308.
 * **Update**: Recorded LifeKernel value-convergence review and pending five-briefing outcome experiment.
 * **Update**: Split the Responses Lite replacement regression and shared app-server catalog handling into two upstream issue scopes.

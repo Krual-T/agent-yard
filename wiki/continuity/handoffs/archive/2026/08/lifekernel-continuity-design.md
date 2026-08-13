@@ -2,33 +2,39 @@
 type: Continuity Handoff
 title: LifeKernel 跨对话连续性设计
 description: 恢复近期 handoff、语义工作集、OKF Wiki 与飞书日志分层设计的完整上下文
-tags: [continuity, lifekernel, architecture]
+tags:
+- continuity
+- lifekernel
+- architecture
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-12T15:05:52+08:00
+  at: 2026-08-12 15:05:52+08:00
 sources:
-  - id: design-conversation
-    resource: conversation://lifekernel/2026-07-31--2026-08-01
-    author: human:tang-shaokun
-    last_modified: 2026-08-01
-  - id: agents-memory-refactor
-    resource: conversation://lifekernel/2026-08-12-agents-memory
-    author: human:tang-shaokun
-    last_modified: 2026-08-12
+- id: design-conversation
+  resource: conversation://lifekernel/2026-07-31--2026-08-01
+  author: human:tang-shaokun
+  last_modified: 2026-08-01
+- id: agents-memory-refactor
+  resource: conversation://lifekernel/2026-08-12-agents-memory
+  author: human:tang-shaokun
+  last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: lifekernel-continuity-design
-  state: completed
+  state: archived
   protected: false
-  last_engaged_at: 2026-08-12T15:05:52+08:00
+  last_engaged_at: 2026-08-12 15:05:52+08:00
   value:
     continuity: medium
     durable: high
     rationale: 实现已完成，近期仍可能讨论实际使用反馈；该机制将长期决定 LifeKernel 如何跨对话保持上下文并治理知识。
   card:
-    current: AGENTS.md 已重构为常驻记忆入口，分为长期记忆摘要、记忆地图和“最近”；continuity 生成器与 skill 已同步新语义并兼容旧 marker 迁移。
+    current: AGENTS.md 已重构为常驻记忆入口，分为长期记忆摘要、记忆地图和“最近”；continuity 生成器与 skill 已同步新语义并兼容旧
+      marker 迁移。
     decision: AGENTS.md 只保留必须始终在场的摘要和路由；完整记忆位于 Wiki，“最近”维持容量 5、主题合并、有效参与刷新和最多 2 个保护位。
     next: 在新任务与真实使用中观察回想命中率、常驻体积和长期知识确认边界，再按证据调整摘要与轮转规则。
+  archived_at: '2026-08-13T19:21:50.625706+08:00'
+  eviction_reason: working-set-capacity
 ---
 
 # Handoff

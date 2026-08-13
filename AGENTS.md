@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 记忆质量与语义腐败
+- 主题：`lifekernel-memory-quality`；状态：`active`；最近有效参与：`2026-08-13`
+- 最近：LifeKernel 记忆结构和来源链仍可用，但已出现轻到中度语义腐败：部分当前状态落后于权威运行记录，Jarvis 主题过载，历史、现状和下一步之间的注意力边界变弱。
+- 已经确定：当前不把记忆判定为整体不可信，也不建立独立的每日记忆整理任务；优先修复权威状态冲突、压缩过载 handoff，并把语义新鲜度审计接入现有维护流程。
+- 接下来：等待汤少坤决定是否授权一次不改变正式长期知识的记忆整顿：清理已过期当前状态和下一步，拆分或归档 Jarvis 技术历史，并为维护检查补充语义新鲜度核对。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-memory-quality.md`](wiki/continuity/handoffs/active/lifekernel-memory-quality.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
 - 最近：Responses Lite 自定义基础指令回归已作为 `openai/codex#38355` 公开提交；项目级 `model_catalog_json` 被共享 app-server 忽略已有 `#26308`，已追加源码根因、回归测试建议和与 `#38355` 的关联，未重复开 issue。全局关闭 Sol Lite 仍只是 0.147.0 兼容 workaround。
@@ -77,12 +84,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：日报不设固定问题、标题、顺序、数量或纳入清单，只以观察角度辅助判断；事实准确、责任归因、Note/承诺语义和证据边界是硬约束。当前只使用飞书，Fayu 继续延期。
 - 接下来：由汤少坤阅读 08-11 的 visual.html 样本，判断它能否恢复这一天及信息之间的关系；再选一个包含本人主动记录的真实日期复测，并核对稳定的飞书记录入口。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
-### LifeKernel 跨对话连续性设计
-- 主题：`lifekernel-continuity-design`；状态：`completed`；最近有效参与：`2026-08-12`
-- 最近：AGENTS.md 已重构为常驻记忆入口，分为长期记忆摘要、记忆地图和“最近”；continuity 生成器与 skill 已同步新语义并兼容旧 marker 迁移。
-- 已经确定：AGENTS.md 只保留必须始终在场的摘要和路由；完整记忆位于 Wiki，“最近”维持容量 5、主题合并、有效参与刷新和最多 2 个保护位。
-- 接下来：在新任务与真实使用中观察回想命中率、常驻体积和长期知识确认边界，再按证据调整摘要与轮转规则。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-continuity-design.md`](wiki/continuity/handoffs/active/lifekernel-continuity-design.md)
 
 <!-- memory-recent:end -->
