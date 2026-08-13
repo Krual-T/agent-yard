@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Updated personal context with birthday, relationship, study status, and private internship boundary.
 * **Update**: Recorded Tang Shaokun personal background and open context questions; Archived continuity handoff(s): lifekernel-project-path-migration.
 * **Update**: Recorded the confirmed personal-understanding gap and calibration direction.
 * **Update**: Finalized Codex App migration checkpoint.
