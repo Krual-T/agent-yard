@@ -50,11 +50,18 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Codex App 自动化迁移
+- 主题：`lifekernel-codex-app-automations`；状态：`waiting`，保护；最近有效参与：`2026-08-13`
+- 最近：Codex App 当前 Agent 已完成一次总控直接执行：显式账号解析、飞书实时查询、简报生成与校验成功，并修复日报目录迁移后总控读不到前一日报的问题；当天已有旧投递，因此抑制重复发送，正式投递仍待 08-14 首次计划运行验收。
+- 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
+- 接下来：2026-08-14 03:01 后核对日报独立线程、飞书采集、报告校验和本地提交；08:31 后核对本人总控投递，成功后将本主题标记 completed。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v10 已在 v9 的统一“回复方式”上补齐方向核对；用户的疑问使继续操作可能扩大偏差时，Jarvis 暂停相关操作并先讨论方向。
-- 已经确定：不使用反问、固定措辞或“信号”清单触发停止；判断疑问是否影响后续工作及继续是否会扩大偏差。不自行把评价、保留意见或反问解释为新的修改要求。
-- 接下来：从后续真实交互观察 v10 能否避免在方向未明时继续操作，同时不因普通疑问过度停顿；出现误停或误继续时再修订。
+- 最近：已开始对 Jarvis v10 做真实使用反思；方向核对尚无足够样本，本轮过程更新已再次复现连续对照句式。当前有效行为还由 Codex/App、Skills 和 AGENTS 等多层规则共同决定，v10 单文件不能代表完整生效提示词。
+- 已经确定：当前不生成或启用 v11；将直接复现的表达回归与尚待验证的结构风险分开记录，后续修改继续遵守原语义位置重写和用户批准边界。
+- 接下来：继续从真实任务观察方向核对、自然表达和授权判断；若形成 v11 候选，优先消除歧义与重复、明确提示词各层职责，不追加新的纠错清单。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 项目路径迁移
@@ -77,12 +84,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：AGENTS.md 只保留必须始终在场的摘要和路由；完整记忆位于 Wiki，“最近”维持容量 5、主题合并、有效参与刷新和最多 2 个保护位。
 - 接下来：在新任务与真实使用中观察回想命中率、常驻体积和长期知识确认边界，再按证据调整摘要与轮转规则。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-continuity-design.md`](wiki/continuity/handoffs/active/lifekernel-continuity-design.md)
-
-### 2026-07-28 起持续请假
-- 主题：`current-leave-2026-07-28`；状态：`completed`；最近有效参与：`2026-08-12`
-- 最近：2026-08-12 复工日自动简报已正确恢复常规工作排序并成功投递，请假状态不再影响当前优先级。
-- 已经确定：休假模式只适用到 08-11；08-12 起个人总控恢复常规工作排序，不暂停每天 08:30 的本人简报。
-- 接下来：无需继续跟进；仅在解释 07-28 至 08-11 的活动缺口或 08-11 简报误报时回顾本记录。
-- 相关记忆：[`wiki/continuity/handoffs/active/current-leave-2026-07-28.md`](wiki/continuity/handoffs/active/current-leave-2026-07-28.md)
 
 <!-- memory-recent:end -->

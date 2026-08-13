@@ -2,25 +2,28 @@
 type: Continuity Handoff
 title: 2026-07-28 起持续请假
 description: 恢复汤少坤当前请假状态及个人总控在休假期间的工作优先级抑制规则
-tags: [continuity, personal-status, leave]
+tags:
+- continuity
+- personal-status
+- leave
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-12T15:02:05+08:00
+  at: 2026-08-12 15:02:05+08:00
 sources:
-  - id: leave-status-conversation
-    resource: conversation://lifekernel/2026-08-11
-    author: human:tang-shaokun
-    last_modified: 2026-08-11
-  - id: command-center-resumption-verification
-    resource: conversation://lifekernel/2026-08-12
-    author: process:lifekernel-command-center
-    last_modified: 2026-08-12
+- id: leave-status-conversation
+  resource: conversation://lifekernel/2026-08-11
+  author: human:tang-shaokun
+  last_modified: 2026-08-11
+- id: command-center-resumption-verification
+  resource: conversation://lifekernel/2026-08-12
+  author: process:lifekernel-command-center
+  last_modified: 2026-08-12
 x-lifekernel-continuity:
   thread_key: current-leave-2026-07-28
-  state: completed
+  state: archived
   protected: false
-  last_engaged_at: 2026-08-12T15:02:05+08:00
+  last_engaged_at: 2026-08-12 15:02:05+08:00
   value:
     continuity: low
     durable: low
@@ -29,6 +32,8 @@ x-lifekernel-continuity:
     current: 2026-08-12 复工日自动简报已正确恢复常规工作排序并成功投递，请假状态不再影响当前优先级。
     decision: 休假模式只适用到 08-11；08-12 起个人总控恢复常规工作排序，不暂停每天 08:30 的本人简报。
     next: 无需继续跟进；仅在解释 07-28 至 08-11 的活动缺口或 08-11 简报误报时回顾本记录。
+  archived_at: '2026-08-13T11:01:45.639466+08:00'
+  eviction_reason: working-set-capacity
 ---
 
 # Handoff

@@ -1,7 +1,13 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Finalized Codex App migration checkpoint.
+* **Update**: Updated Codex App migration after direct report and command-center runs.
 * **Update**: Added verified device and Tailscale access inventory.
+* **Update**: Recorded direct App command-center run, duplicate suppression, and period-directory source fix.
+* **Update**: Clarified Jarvis v10 versus full runtime instruction stack.
+* **Update**: Reflected on Jarvis v10 and recorded evidence versus structural risks.
+* **Update**: Tracked Codex App automation migration pending first production runs; Archived continuity handoff(s): current-leave-2026-07-28.
 * **Update**: Promoted Jarvis v10 with judgment-based direction reconciliation.
 * **Update**: Promoted Jarvis v9 with one always-on reply-method layer.
 * **Update**: Completed project path migration after verifying repeated successful scheduled runs.

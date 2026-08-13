@@ -23,7 +23,7 @@
 
 | 任务 | App automation id | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-08-13） |
 |---|---|---|---|---|---|---|
-| 日报 | `lifekernel-daily-report` | 每天 03:00，App 约有 1 分钟分散延迟 | 最近稳定日报之后至昨天 | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest；本机可视化 | ACTIVE；首次 App 正式运行待 08-14 验证 |
+| 日报 | `lifekernel-daily-report` | 每天 03:00，App 约有 1 分钟分散延迟 | 最近稳定日报之后至昨天 | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest；本机可视化 | ACTIVE；App 直跑空周期已通过，首次实际采集与提交待 08-14 验证 |
 | 周报 | `lifekernel-weekly-report` | 每周六 10:00，App 约有 1 分钟分散延迟 | 最近稳定周报之后的完整工作周 | 5 份日报 facts、上一工作周 facts（可选） | 周 facts、analysis 和索引；本机可视化 | ACTIVE；W32 已由旧调度成功生成 |
 | 月报 | `lifekernel-monthly-report` | 每月 1 日 11:00 | 尚未生成且日报完整的自然月 | 当月全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引；本机可视化 | ACTIVE；7 月初始化数据缺失，不自动补写 |
 | 年报 | `lifekernel-yearly-report` | 每年 1 月 2 日 12:00 | 尚未生成且 12 份月报完整的自然年 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引；本机可视化 | ACTIVE；下一次为 2027-01-02 12:00 |
@@ -40,7 +40,7 @@ Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快
 
 | 任务 | App automation id | 默认调度 | 输入 | 运行态输出 | 当前状态（2026-08-13） |
 |---|---|---|---|---|---|
-| 个人总控简报 | `lifekernel-command-center` | 每天 08:30，App 约有 1 分钟分散延迟 | 最新日报、active handoff、实时日程、本人未完成任务、最新能力探索 | `.lifekernel/briefings/` | ACTIVE；继续通过显式 `work` 账号的 bot 投递本人，不补发过期日期 |
+| 个人总控简报 | `lifekernel-command-center` | 每天 08:30，App 约有 1 分钟分散延迟 | 最新日报、active handoff、实时日程、本人未完成任务、最新能力探索 | `.lifekernel/briefings/` | ACTIVE；App 直跑读取、生成、校验和重复抑制已通过，首次计划投递待 08-14 验证 |
 | 能力探索 | `lifekernel-capability-scan` | 每周日 20:00，App 约有 1 分钟分散延迟 | 最近 14 天分析、active handoff、installed skills、能力观察账本 | `.lifekernel/evolution/` | ACTIVE；只生成本机探索报告，不自动晋升能力 |
 
 个人总控自动读取使用显式配置账号的 user 身份；本人简报投递使用同一应用下的 bot 身份和该账号对应的 `open_id`。若未设置 `feishu/身份/accounts.yaml` 的 `defaults.command_center` 或 `LIFEKERNEL_ASSISTANT_ACCOUNT`，流程必须失败，禁止按显示名或最近登录状态推断。`LIFEKERNEL_ASSISTANT_DELIVERY` 默认为 `preview`；当前本机运行配置已设为 `feishu-self`，同一固定类型的本人触达无需逐次批准。
