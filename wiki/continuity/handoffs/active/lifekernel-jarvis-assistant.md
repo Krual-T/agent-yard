@@ -58,9 +58,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: LifeKernel 的上位目标、权限边界和当前优先级会持续影响所有任务；已完成的实现历史可以从 Git 与发布记录恢复，不再占用当前记忆。
   card:
-    current: Jarvis v11 仍在 LifeKernel 中生效，v12 仍是未启用草稿。DSH 0.1.0-rc.6 的提示词组成已完成本机研究：迁移 Jarvis 应复制 standard 为用户级 jarvis preset，仅替换 agent persona 并保留 DSH 插件段、工具 schema、runtime context 和 AGENTS.md 注入；尚未实施。
+    current: Jarvis v11 仍在 LifeKernel 中生效，v12 仍是未启用草稿；Prompt 压缩清单第 1、2、4、5、6 项已经汤少坤逐项批准并实施，第 3 项已跳过。DSH 0.1.0-rc.6 的提示词组成已完成本机研究，尚未实施迁移。
     decision: Jarvis 应围绕汤少坤的真实处境形成判断、推进获准事项并从结果学习；外部发送、重要状态修改、新数据源、新权限和持久化能力仍需确认。短期不新增常驻信源或独立记忆整理定时任务。
-    next: 展示第 5 项的精确差异和影响，然后单独审批第 6 项“下沉 App 渲染格式细节”；v12 在最终启用前保持未生效。
+    next: 展示第 6 项的精确删除范围和 CLI 取舍，然后单独审批第 7 项“合并协作与上下文压缩规则”；v12 在最终启用前保持未生效。
 ---
 
 # Handoff
@@ -92,6 +92,7 @@ Jarvis 应理解汤少坤当下真正需要解决什么，主动发现相关风�
 15. 汤少坤批准清单第 5 项。v12 保留了“回想”的自然表达、保存成功前不得声称已记住、记忆不足时坦率说明等用户可见规则；删除 `AGENTS.md`/Wiki 存储结构和任务结束维护流程，只保留当前说明优先、不将推测记为事实和正式长期事实须确认三项原则。
 16. 已核对本机 DeepSeek Harness 0.1.0-rc.6。DSH 的模型输入由固定 harness identity、Web 表面定向、agent preset persona、模式与工具插件的有序 prompt sections、独立 tool schemas、每轮 runtime-context 快照，以及作为持久用户历史注入的 AGENTS.md/skill 目录组成。标准 Web 会话的 preset persona 会遮蔽 profile 全局 persona，因此只改 `cordis.patch.yml` 中的全局 persona 不能改变 standard 会话。
 17. Jarvis v11 不能原样移植到 DSH：其中的 Codex `commentary/final` 频道、`exec_command`/`apply_patch` 和 Codex Skills 资源协议与 DSH 不匹配；且 DSH 会严格解析 persona 中的所有 `{{...}}` 为注册变量。迁移时应保留 Jarvis 的人格、判断、表达、记忆和权限边界，删除或改写 Codex 专属运行手册，让 DSH 自身的 prompt sections 与 tool schemas 负责操作语义。
+18. 汤少坤确认 Codex App 是主要入口，并明确接受 CLI 中本地文件链接格式保障可能减弱的取舍，批准清单第 6 项。v12 已整段删除 Markdown、绝对路径、空格路径、行号和 URI 等格式细节，当前 App 继续由宿主上层指令提供同等规则。
 
 ## 已确认决定
 
@@ -107,7 +108,7 @@ Jarvis 应理解汤少坤当下真正需要解决什么，主动发现相关风�
 ## 当前状态
 
 - Jarvis v11 已在 LifeKernel 项目范围启用，项目外仍使用默认 Codex。
-- 未生效的 v12 草稿已创建，当前只包含已批准的第 1、2、4、5 项；第 3 项已跳过，不直接覆盖 v11。
+- 未生效的 v12 草稿已创建，当前只包含已批准的第 1、2、4、5、6 项；第 3 项已跳过，不直接覆盖 v11。
 - `latest.instructions.md` 仍指向 v11；v12 发布记录与最终切换尚未执行。
 - Codex 0.147.0 的非 Lite 全局模型目录仍在使用；上游问题已报告，尚未收到需要本地继续实施的结论。
 - Codex App Scheduled 已成为主要调度器，首次包含真实采集、写入、提交和本人投递的计划运行将在 2026-08-14 验收。
@@ -123,12 +124,12 @@ Jarvis 应理解汤少坤当下真正需要解决什么，主动发现相关风�
 - 是否值得用连续少量正式介入记录最小结果类别，以校准提醒与排序；当前只是提案。
 - Codex 聊天相对飞书和现有 handoff 是否提供足够新增信息；当前没有接入批准。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题；维护者确认方向或邀请贡献前不创建 PR。
-- Prompt 压缩清单第 6 项及后续项是否得到逐项批准，以及最终 v12 是否切换为生效版本。
+- Prompt 压缩清单第 7 项及后续项是否得到逐项批准，以及最终 v12 是否切换为生效版本。
 - 是否批准实施 DSH 用户级 `jarvis` preset，以及是否将其设为新会话默认值；实施时还需单独定稿 DSH 适配版 persona。
 
 ## 下一步
 
-1. 展示已实施的第 5 项精确差异与影响，然后展示第 6 项的 App 渲染规则依赖和风险，单独征求批准。
+1. 展示已实施的第 6 项精确差异与 CLI 取舍，然后审查第 7 项是否真有语义重复，单独征求批准或建议跳过。
 2. 后续每个已批准项只累计到未生效 v12；全部结束后再单独决定是否制作发布记录并切换 `latest.instructions.md`。
 3. 按独立自动化 handoff 在 2026-08-14 03:01 与 08:31 后完成正式负载验收，并请汤少坤阅读 08-11 `visual.html`。
 4. 根据上述真实结果，再决定是否进行最小结果观察或 Codex 聊天 7 天只读回放；不同时扩展多个机制。
