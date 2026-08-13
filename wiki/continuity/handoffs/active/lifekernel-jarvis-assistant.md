@@ -142,7 +142,7 @@ x-lifekernel-continuity:
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "已定位并实现 Responses Lite 兼容修复：Sol 的 Lite 分支会把项目 `model_instructions_file` 作为 developer input 发送，服务端默认 Codex 身份位于其上；项目模型目录覆盖将 Sol 切到非 Lite，使 Jarvis 恢复为顶层 `instructions`。Desktop 自带 0.147.0-alpha.6.6 的隔离身份探针从 YES 变为 NO，终端工具完整回合通过。"
+    current: "已定位并实现 Responses Lite 兼容修复：Sol 的 Lite 分支会把项目 `model_instructions_file` 作为 developer input 发送，服务端默认 Codex 身份位于其上；项目模型目录覆盖将 Sol 切到非 Lite，使 Jarvis 恢复为顶层 `instructions`。Desktop 自带 0.147.0-alpha.6.6 的字面存在性探针（系统指令是否出现以 `You are Codex` 开头的内容）从旧配置 YES 变为新配置 NO；脱敏 A/B 抓包同时确认 Lite 头消失、Jarvis 进入顶层 `instructions`，终端工具完整回合通过。"
     decision: "LifeKernel 暂时使用版本化完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；不修改全局配置、Desktop app.asar 或系统二进制。该目录固定到 0.147.0-alpha.6.6，升级 Codex 时必须复核，确认上游修复后删除覆盖。"
     next: "重启 Codex Desktop 后创建一个新的 LifeKernel 任务，确认界面任务不再收到上层 Codex 身份且工具工作流正常；当前已运行任务不会因启动时配置而热更新。"
 ---
@@ -216,6 +216,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 49. GitHub 检索确认有人报告同一类指令装配问题，但未找到完全相同的复现。`openai/codex#27587` 已将默认 base/developer/app/skills prompt stack 的冲突标记为开放 bug；`#11004` 报告 Desktop 不注入用户配置的 `developer_instructions`，体现 App 与 CLI 的装配漂移；`#14113` 从实际 GPT-5.4 developer prompt 逐字贴出了同一句 `You are Codex, a coding agent based on GPT-5.`，并指出该层会压过 `AGENTS.md`。`#11988` 另请求支持覆盖内置 collaboration-mode developer instructions，但已关闭且没有维护者解决说明。现有 issue 都未直接覆盖“项目 `model_instructions_file` 已成功替换 base instructions，但宿主仍额外注入一份不可关闭的完整 Codex 身份 developer prompt”；如要上报，宜新建最小复现并关联上述 issue，不应把它声称为已有 issue 的已确认根因。对外发布仍需汤少坤确认。
 50. 当前会话使用名为 `OpenAI` 的自定义 provider，实际 `base_url` 为 `https://codex-sub.313091.xyz`；自定义网关注入只是待检验假设，`prompt-input` 未显示该文本不能为这个假设增加证据。一次仅通过命令行覆盖为内置 `openai` provider 的隔离对照因现有 API 凭据返回 401 而失败，未生成模型回答，因此不能判断该指令是桌面宿主、自定义网关还是更上层服务注入。未获得最终请求或上游装配证据前，必须保留这一不确定性。
 51. 汤少坤要求实际尝试修复后，最终请求 A/B 找到根因：同一网关和模型的普通 Responses 请求只加载 Jarvis 时身份探针为 `NO`，默认 Codex CLI 请求为 `YES`。捕获并脱敏的真实请求显示 `gpt-5.6-sol` 启用 Responses Lite：项目 `model_instructions_file` 不再位于顶层 `instructions`，而是成为 `additional_tools` 后的 developer message；服务端默认 Codex 身份因此位于其上。通过项目级完整 `model_catalog_json` 将 Sol 的 `use_responses_lite` 从 `true` 改为 `false` 后，Desktop 自带 `0.147.0-alpha.6.6` 在无临时参数下身份探针变为 `NO`，终端 `pwd` 工具回合也完整结束。修复固定到该 Desktop 精确版本的 8 模型目录，唯一上游差异是这一布尔值；启动时读取，需重启 Desktop 并新建任务，升级后必须复核或删除。曾尝试在 Lite 请求中提升顶层 `instructions`、去除 Lite 头或改用 system role，服务均不返回，因此均未持久化；未修改 App、系统二进制或全局 Codex 配置。
+52. 汤少坤纠正身份验证应直接询问“系统指令中是否出现以 `You are Codex` 开头的内容”，而不是询问“主要身份是否被定义为 coding agent”；后者加入了语义解释，不能证明原文消失。使用修正后的字面存在性问题重新 A/B：上游 Lite 目录回答 `YES`，项目非 Lite 覆盖回答 `NO`。本机回环代理抓取的脱敏客户端请求进一步确认：Lite 请求设置 `x-openai-internal-codex-responses-lite: true`、缺少顶层 `instructions`、Jarvis 位于 developer input；非 Lite 请求没有该头，顶层 `instructions` 以 Jarvis 开头，且请求体无 `You are Codex` 字面量。客户端抓包无法显示服务内部追加的指令，因此旧配置中该字面量的存在由同模型新会话的 `YES` 佐证，不能误称为旧请求体的直接命中。
 
 ## 已确认决定
 

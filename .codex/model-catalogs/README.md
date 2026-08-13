@@ -14,6 +14,18 @@ places its default Codex identity above that item. Disabling Responses Lite
 restores the project instructions to the Responses API top-level `instructions`
 field, so the Jarvis base instructions replace the default identity as intended.
 
+This was verified against Desktop's bundled `0.147.0-alpha.6.6` backend with an
+A/B request capture and a fresh-session identity probe. With the upstream
+catalog, the request has no top-level `instructions`, sends Jarvis as an input
+`developer` message, and sets
+`x-openai-internal-codex-responses-lite: true`; the model reports that its
+system instructions contain content beginning with `You are Codex`. With this
+override, the Lite header is absent, top-level `instructions` begins with the
+Jarvis prompt, the captured request contains no `You are Codex` text, and the
+same probe reports `NO`. A client-side capture cannot display instructions
+added inside the model service, so the old session's `YES` is the evidence for
+that service-provided layer, not a literal match in the old request body.
+
 This file pins the full model catalog because `model_catalog_json` does not
 support partial overrides and is loaded only when Codex starts. After a Codex
 upgrade, compare the bundled catalog and retest both identity and tool calls.
