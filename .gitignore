@@ -17,6 +17,8 @@
 # Ignore any future machine-local Codex state unless it is explicitly allowed.
 .codex/*
 !.codex/config.toml
+!.codex/model-catalogs/
+!.codex/model-catalogs/**
 !.codex/model-instructions/
 !.codex/model-instructions/**
 

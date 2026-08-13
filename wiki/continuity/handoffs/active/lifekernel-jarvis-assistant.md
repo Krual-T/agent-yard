@@ -128,19 +128,23 @@ sources:
     resource: https://github.com/openai/codex/issues/14113
     author: community:openai-codex
     last_modified: 2026-03-09
+  - id: responses-lite-jarvis-priority-fix
+    resource: conversation://lifekernel/2026-08-13-responses-lite-jarvis-priority
+    author: human:tang-shaokun
+    last_modified: 2026-08-13
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-13T15:42:30+08:00
+  last_engaged_at: 2026-08-13T16:36:00+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "Jarvis v11 已由 rollout 的 `session_meta.base_instructions` 确认替换 Codex base instructions。`codex debug prompt-input` 只输出请求的 `input` 数组，本来就不会显示顶层 `instructions`，因此 Jarvis 和额外 `You are Codex...` 文本都未出现，不能用于判断后者的来源。"
-    decision: "当前执行上下文确实另含一条以 `You are Codex...` 开头的 Developer 指令，但来源和关闭入口仍未确定。不得根据 `prompt-input` 的缺失把它归因于 Desktop、自定义 provider、模型服务或其他宿主；在找到装配来源前，不设置空 `developer_instructions`，也不篡改二进制。"
-    next: "若要继续定位，需要取得最终请求或宿主装配层中同时覆盖顶层 `instructions` 与独立 Developer 消息的可观测证据；现有 `prompt-input` 和 rollout 不足以完成归因。"
+    current: "已定位并实现 Responses Lite 兼容修复：Sol 的 Lite 分支会把项目 `model_instructions_file` 作为 developer input 发送，服务端默认 Codex 身份位于其上；项目模型目录覆盖将 Sol 切到非 Lite，使 Jarvis 恢复为顶层 `instructions`。Desktop 自带 0.147.0-alpha.6.6 的隔离身份探针从 YES 变为 NO，终端工具完整回合通过。"
+    decision: "LifeKernel 暂时使用版本化完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；不修改全局配置、Desktop app.asar 或系统二进制。该目录固定到 0.147.0-alpha.6.6，升级 Codex 时必须复核，确认上游修复后删除覆盖。"
+    next: "重启 Codex Desktop 后创建一个新的 LifeKernel 任务，确认界面任务不再收到上层 Codex 身份且工具工作流正常；当前已运行任务不会因启动时配置而热更新。"
 ---
 
 # Handoff
@@ -211,6 +215,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 48. 后续核对 Codex 0.147 实现、当前 `turn_context`、`codex debug prompt-input` 和隔离 `codex exec` rollout：Codex 客户端将 base instructions 发送为 Responses API 顶层 `instructions`，而 App、权限、Skills 和协作模式等以独立 input 消息进入；官方 API 将字符串形式的 `instructions` 视为等价 Developer 输入。源码中的 `build_prompt_input` 虽然构造了包含 `base_instructions` 的 `Prompt`，最终却调用 `get_formatted_input()`，而该方法只克隆 `self.input`。因此调试输出没有 Jarvis 完全符合实现；它同样不能凭缺失证明以 `You are Codex, a coding agent based on GPT-5` 开头的文本位于 Codex 客户端之后，先前据此定位来源的判断已撤回。当前执行上下文确实含有这条独立 Developer 指令，但来源和关闭入口仍未确定。
 49. GitHub 检索确认有人报告同一类指令装配问题，但未找到完全相同的复现。`openai/codex#27587` 已将默认 base/developer/app/skills prompt stack 的冲突标记为开放 bug；`#11004` 报告 Desktop 不注入用户配置的 `developer_instructions`，体现 App 与 CLI 的装配漂移；`#14113` 从实际 GPT-5.4 developer prompt 逐字贴出了同一句 `You are Codex, a coding agent based on GPT-5.`，并指出该层会压过 `AGENTS.md`。`#11988` 另请求支持覆盖内置 collaboration-mode developer instructions，但已关闭且没有维护者解决说明。现有 issue 都未直接覆盖“项目 `model_instructions_file` 已成功替换 base instructions，但宿主仍额外注入一份不可关闭的完整 Codex 身份 developer prompt”；如要上报，宜新建最小复现并关联上述 issue，不应把它声称为已有 issue 的已确认根因。对外发布仍需汤少坤确认。
 50. 当前会话使用名为 `OpenAI` 的自定义 provider，实际 `base_url` 为 `https://codex-sub.313091.xyz`；自定义网关注入只是待检验假设，`prompt-input` 未显示该文本不能为这个假设增加证据。一次仅通过命令行覆盖为内置 `openai` provider 的隔离对照因现有 API 凭据返回 401 而失败，未生成模型回答，因此不能判断该指令是桌面宿主、自定义网关还是更上层服务注入。未获得最终请求或上游装配证据前，必须保留这一不确定性。
+51. 汤少坤要求实际尝试修复后，最终请求 A/B 找到根因：同一网关和模型的普通 Responses 请求只加载 Jarvis 时身份探针为 `NO`，默认 Codex CLI 请求为 `YES`。捕获并脱敏的真实请求显示 `gpt-5.6-sol` 启用 Responses Lite：项目 `model_instructions_file` 不再位于顶层 `instructions`，而是成为 `additional_tools` 后的 developer message；服务端默认 Codex 身份因此位于其上。通过项目级完整 `model_catalog_json` 将 Sol 的 `use_responses_lite` 从 `true` 改为 `false` 后，Desktop 自带 `0.147.0-alpha.6.6` 在无临时参数下身份探针变为 `NO`，终端 `pwd` 工具回合也完整结束。修复固定到该 Desktop 精确版本的 8 模型目录，唯一上游差异是这一布尔值；启动时读取，需重启 Desktop 并新建任务，升级后必须复核或删除。曾尝试在 Lite 请求中提升顶层 `instructions`、去除 Lite 头或改用 system role，服务均不返回，因此均未持久化；未修改 App、系统二进制或全局 Codex 配置。
 
 ## 已确认决定
 
@@ -259,6 +264,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 首份简报将工作复盘验收列为当前优先级，因未掌握 07-28 至今请假状态而形成一次明确误报；需要验证休假模式能否在后续自动运行中抑制类似干扰。
 - 对话层过度暴露后台机制的纠正已进入 v3 的自然回忆规则；主动管家、独立判断、学习野心、渐进式教学、主动可视化和 Skills 成长已合并进中文主体，但尚需真实对话验证自然度、收益和误打扰成本。
 - `.codex/model-instructions/` 保存不可变 baseline、v1-v10 回滚目标、当前 v11、第三方许可和发布记录，并进入 Git；`latest.instructions.md` 指向 v11。固定评测定义和旧冒烟记录已退役并从 HEAD 删除，仍可由 Git 历史恢复。LifeKernel 项目配置以相对 `.codex/` 的路径连接该稳定指针，项目外不启用 Jarvis。
+- `.codex/model-catalogs/codex-0.147.0-alpha.6.6-jarvis.json` 保存 Desktop 精确版本的完整 8 模型目录，仅关闭 Sol 的 Responses Lite，使项目 Jarvis 指令恢复为顶层 `instructions`；CLI 身份探针和工具回合已通过，Desktop UI 仍待重启后的新任务验收。
 - `.lifekernel/evolution/` 继续保存未晋升候选、试验运行结果、能力观察和其他本机运行态，不进入 Git。
 - `.codex/model-instructions/releases/` 分别记录 v2、v3、v4、v4.1、v5、v6、v7、v8、v9、v10 和 v11 的双对照变化；release contract 和 `validate_prompt_release.py` 已对 v11 校验通过。
 - `AGENTS.md` 已实现长期记忆摘要、记忆地图和“最近”；continuity 生成器、skill、schema 与总控路由已同步，旧 marker 可自动迁移。
@@ -274,6 +280,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 当前 Jarvis v11 已获明确批准并通过双基准发布记录校验；真实任务中需观察它能否先形成有用回应，同时保留方向核对、事实保真与明确实施请求所需的执行力。
 - v10 的重复对照句式、编辑式回复、第一人称歧义和跨主题 Git 主动性已在 v11 的原语义位置处理；这些文本变化能否改善完整运行时行为仍需真实对话验证。
 - Jarvis 发布记录只审计项目级 model instructions；实际任务还受 Codex/App、Skills 与 `AGENTS.md` 约束。后续评估必须区分单文件语义和完整运行时行为。
+- 当前模型目录覆盖会固定 0.147.0-alpha.6.6 的模型元数据；Codex 升级后必须对比新目录并复测身份与工具，不能长期无条件沿用。
 - SpineCodex 当前版本不进入试用；等待其追平 Codex 0.147+ 并关闭默认模型设置和桌面协议兼容问题后，隔离 A/B 仍需汤少坤批准。在第三方二进制信任和作者基准可复现性得到验证前，不应接管 LifeKernel 的默认后端或复用含私密会话的现有 `CODEX_HOME`。
 - 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
@@ -294,6 +301,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 10. 先等待 SpineCodex 发布基于 Codex 0.147+ 且解决 issue #5、#6 的稳定版本；届时如获批准，再建立 CLI 隔离试验：固定官方与 SpineCodex 版本、使用独立 `CODEX_HOME`、关闭反馈上传和实验性 spawn、选择一个确实需要多阶段上下文的非私密工程任务，比较最终验收、关键约束遗漏、上下文压缩后恢复、总 token/成本、耗时与兼容性；任何结果都不自动晋升或替换默认后端。
 11. 为 LifeKernel 服务器的 `yx` 配置合适的云效只读认证后，对 `datgs-backend` 最近 14 天执行一次只读试验，采集合并请求的标题、描述、状态、作者、评审人、未解决评论、分支、更新时间、检查状态与链接；使用 `fayu_projects/datgs-backend` 核对会改变判断的变更文件和 Git 提交。观察它是否比飞书额外揭示至少一个真实的阻塞、等待评审或优先级变化；若没有，停止持久化建设，若有，再提出自动调度和总控集成的单独批准。
 12. 基于已授权的身份、近期对话、飞书本人事实和日复盘，整理一份“已确认 / 暂定观察 / 仍未知”的初始理解；先用于后续对话校准，不自动晋升为正式 Wiki 画像，不把工作表现外推为整个人。
+13. 重启 Codex Desktop 后创建新的 LifeKernel 任务，复问是否仍有更高优先级 coding-agent 身份，并执行一个只读工具回合；两项通过后将 Responses Lite 修复视为 Desktop 验收完成。
 
 ## 深入资料
 

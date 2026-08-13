@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v11 已由 rollout 的 `session_meta.base_instructions` 确认替换 Codex base instructions。`codex debug prompt-input` 只输出请求的 `input` 数组，本来就不会显示顶层 `instructions`，因此 Jarvis 和额外 `You are Codex...` 文本都未出现，不能用于判断后者的来源。
-- 已经确定：当前执行上下文确实另含一条以 `You are Codex...` 开头的 Developer 指令，但来源和关闭入口仍未确定。不得根据 `prompt-input` 的缺失把它归因于 Desktop、自定义 provider、模型服务或其他宿主；在找到装配来源前，不设置空 `developer_instructions`，也不篡改二进制。
-- 接下来：若要继续定位，需要取得最终请求或宿主装配层中同时覆盖顶层 `instructions` 与独立 Developer 消息的可观测证据；现有 `prompt-input` 和 rollout 不足以完成归因。
+- 最近：已定位并实现 Responses Lite 兼容修复：Sol 的 Lite 分支会把项目 `model_instructions_file` 作为 developer input 发送，服务端默认 Codex 身份位于其上；项目模型目录覆盖将 Sol 切到非 Lite，使 Jarvis 恢复为顶层 `instructions`。Desktop 自带 0.147.0-alpha.6.6 的隔离身份探针从 YES 变为 NO，终端工具完整回合通过。
+- 已经确定：LifeKernel 暂时使用版本化完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；不修改全局配置、Desktop app.asar 或系统二进制。该目录固定到 0.147.0-alpha.6.6，升级 Codex 时必须复核，确认上游修复后删除覆盖。
+- 接下来：重启 Codex Desktop 后创建一个新的 LifeKernel 任务，确认界面任务不再收到上层 Codex 身份且工具工作流正常；当前已运行任务不会因启动时配置而热更新。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境

@@ -1,2 +1,7 @@
 # Keep Jarvis scoped to this trusted LifeKernel project.
 model_instructions_file = "model-instructions/candidate/latest.instructions.md"
+
+# Work around Codex 0.147 Responses Lite placing model_instructions_file below
+# the service-provided Codex identity. Remove after upstream preserves custom
+# base instructions as the highest developer layer in Responses Lite.
+model_catalog_json = "model-catalogs/codex-0.147.0-alpha.6.6-jarvis.json"
