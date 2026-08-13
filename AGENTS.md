@@ -49,19 +49,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
+- 最近：Jarvis v6 已将 `qu-ai-wei` v0.9.0 的中文语体、密度判断、对称骨架重建、事实保真和过度修正保护融入现有写作风格；稳定指针已切换，外部 Skill 未安装。
+- 已经确定：只采用 `LifelongLazyLearner/qu-ai-wei`，不混入其他 humanizer 项目；风格治理不等于压缩，保留有用内容、必要对照、技术语体和事实边界。
+- 接下来：从后续 LifeKernel 新任务开始观察重复修辞骨架、误压缩、必要对照丢失、技术语体降格、事实漂移和新固定模板；出现实质回归时回滚 v5。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
 - 最近：日报的编辑式个人复盘模型已进入周期 profile、自动运行 prompt 和 08-11 真实样本；事实层仍高召回，阅读层围绕个人主线、关系和转折自由成文。Prompt 备份也已按汤少坤的纠正从待跟进改为一次性 Note。
 - 已经确定：日报不设固定问题、标题、顺序、数量或纳入清单，只以观察角度辅助判断；事实准确、责任归因、Note/承诺语义和证据边界是硬约束。当前只使用飞书，Fayu 继续延期。
 - 接下来：由汤少坤阅读 08-11 的 visual.html 样本，判断它能否恢复这一天及信息之间的关系；再选一个包含本人主动记录的真实日期复测，并核对稳定的飞书记录入口。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-12`
-- 最近：`datgs-backend` 已克隆到 `fayu_projects/`。LifeKernel 服务器已用 npm 安装 `yunxiao-cli@0.1.5`，命令 `yx` 已进入 PATH；Fayu 服务器上的 `yx` 已认证，本机尚未认证。
-- 已经确定：Fayu 项目代码使用 `fayu_projects/`；云效查询使用 `yx`。安装只包含 CLI，不从 Fayu 服务器复制个人访问令牌或认证配置。
-- 接下来：为 LifeKernel 服务器的 `yx` 配置合适的云效只读凭据后，对 `datgs-backend` 最近 14 天做首次只读项目信号试验。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 跨对话连续性设计
 - 主题：`lifekernel-continuity-design`；状态：`completed`；最近有效参与：`2026-08-12`

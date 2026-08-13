@@ -76,19 +76,27 @@ sources:
     resource: https://github.com/AndersonBY/alibabacloud-devops-cli
     author: person:AndersonBY
     last_modified: 2026-08-12
+  - id: qu-ai-wei-v0.9.0
+    resource: https://github.com/LifelongLazyLearner/qu-ai-wei/tree/4436e465d43e361a81b2ae41f9c8634b886df281
+    author: person:LifelongLazyLearner
+    last_modified: 2026-08-13
+  - id: jarvis-v6-writing-style-decision
+    resource: conversation://lifekernel/2026-08-13-jarvis-writing-style
+    author: human:tang-shaokun
+    last_modified: 2026-08-13
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-12T17:34:34+08:00
+  last_engaged_at: 2026-08-13T09:34:00+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "`datgs-backend` 已克隆到 `fayu_projects/`。LifeKernel 服务器已用 npm 安装 `yunxiao-cli@0.1.5`，命令 `yx` 已进入 PATH；Fayu 服务器上的 `yx` 已认证，本机尚未认证。"
-    decision: "Fayu 项目代码使用 `fayu_projects/`；云效查询使用 `yx`。安装只包含 CLI，不从 Fayu 服务器复制个人访问令牌或认证配置。"
-    next: "为 LifeKernel 服务器的 `yx` 配置合适的云效只读凭据后，对 `datgs-backend` 最近 14 天做首次只读项目信号试验。"
+    current: "Jarvis v6 已将 `qu-ai-wei` v0.9.0 的中文语体、密度判断、对称骨架重建、事实保真和过度修正保护融入现有写作风格；稳定指针已切换，外部 Skill 未安装。"
+    decision: "只采用 `LifelongLazyLearner/qu-ai-wei`，不混入其他 humanizer 项目；风格治理不等于压缩，保留有用内容、必要对照、技术语体和事实边界。"
+    next: "从后续 LifeKernel 新任务开始观察重复修辞骨架、误压缩、必要对照丢失、技术语体降格、事实漂移和新固定模板；出现实质回归时回滚 v5。"
 ---
 
 # Handoff
@@ -143,6 +151,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 34. 汤少坤选择将 Fayu 项目克隆保存在 LifeKernel 根目录的 `fayu_projects/`，不放入 `.lifekernel/`。`datgs-backend` 已从 Fayu 服务器完整克隆到 `fayu_projects/datgs-backend`，当前 `develop` 指向 `87329650`，与克隆时远程工作区 HEAD 一致，工作树干净；`fayu_projects/` 已加入 LifeKernel `.gitignore` 和 Git 数据边界。用户此前使用的是第三方 `dev-zapi/yunxiao-cli`；Fayu 服务器当前未找到该二进制或默认配置，现有 `aliyun devops` 是阿里云官方通用 CLI 根据 DevOps OpenAPI 动态暴露的命令组，两者不是同一工具。当前未安装 `dev-zapi/yunxiao-cli`。
 35. 汤少坤指出服务器上 `yx -V` 可正常运行，纠正了上一次只按 `*yunxiao*` 搜索可执行文件导致的遗漏。实际已安装 `~/.npm-global/bin/yx`，它链接到 npm 包 `yunxiao-cli`，已有可用认证和默认组织、仓库上下文；`yx pr` 支持合并请求列表、详情、评论、变更文件、差异摘要、评审和检查状态，足以用于首次只读试验。已安装包的 `package.json` 版本是 `0.1.5`，命令 `yx -V` 却输出 `0.1.0`，且包元数据指向 `AndersonBY/alibabacloud-devops-cli`；用户链接的 `dev-zapi/yunxiao-cli` 是另一个 Rust 项目，两者同名但实现、命令名和配置格式均不同。当前无需安装新 CLI。
 36. 汤少坤明确要求在 LifeKernel 服务器也安装 `yx`。本机 Node `v24.16.0`、npm `11.13.0`，用户级全局前缀为 `~/.local`；经 npm 元数据确认后安装与 Fayu 服务器同源的 `yunxiao-cli@0.1.5`。`yx` 现位于 `~/.local/bin/yx` 并已进入 PATH，命令帮助可正常加载；上游包内版本字符仍导致 `yx -V` 输出 `0.1.0`。本机 `yx auth status` 显示未设置令牌、组织和默认仓库；安装过程未从 Fayu 服务器复制任何凭据或配置。
+37. 2026-08-13，汤少坤指出 Jarvis 反复依赖“不是……而是……”并要求解决整类语言习惯；在核对公开 humanizer 生态后，他明确选择只采用 `LifelongLazyLearner/qu-ai-wei` 并融入 LifeKernel 系统提示词。Jarvis v6 固定参考 `qu-ai-wei` v0.9.0 提交 `4436e465`，只重写现有“写作风格”：按语体、功能、密度和上下文识别重复修辞与句法骨架，重建显眼对称结构，保护事实、证据强度、责任、声口与技术字面量，不把风格治理变成内容压缩或强行口语化，并在交付前复扫语义漂移。外部 Skill 未安装，凭证门检、固定报告格式、八族完整审稿流程等专用工作流未进入常驻提示词。
 
 ## 已确认决定
 
@@ -157,7 +166,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 用户明确请假区间为 2026-07-28 至 2026-08-11，2026-08-12 复工；休假模式不延续到复工日。
 - 后台继续遵守 continuity、skill 路由、账号校验和权限边界；面向汤少坤的默认表达应先呈现理解、判断和行动，不主动播报内部协议与工具。自然表达不等于隐藏关键不确定性、授权请求或失败影响。
 - Codex 提示词演进采用不可变原版、单一当前候选和可回滚覆盖；遵循“如无必要，勿增实体”，拒绝补丁式外挂规则，优先在原语义位置重写、合并或删除，同一意图只保留一个权威表达。固定合成用例、重复采样、聚合评分和证明整体优于 baseline 不再作为晋升门槛；公开 CLI 基础指令不等同于 Codex 桌面任务中所有运行时 system/developer 指令，持久化行为变化仍须明确批准。
-- 汤少坤已明确批准只在 LifeKernel 启用当前 Jarvis v5；实现采用项目级 `model_instructions_file` 替换内置基础指令，不使用追加式 `developer_instructions`。
+- 汤少坤已明确批准只在 LifeKernel 启用当前 Jarvis v6；实现采用项目级 `model_instructions_file` 替换内置基础指令，不使用追加式 `developer_instructions`。
 - `model_instructions_file` 使用稳定的 `latest.instructions.md` 软链接；后续候选晋升只更新软链接目标，不修改项目 `.codex/config.toml`。
 - Jarvis 应主动理解汤少坤的生活而不接管生活：发现模式、盲点、风险和机会；只询问会改变判断或行动的信息；给出坦率但适度的引导，并以增强用户自主判断而非依赖为目标。
 - 分析人物与关系时必须区分事实、用户叙述和推断，考虑历史、动机、情绪、权力、边界与后果，但不得诊断缺席人物或把猜测表述成事实；输出应落到沟通、边界、修复或拉开距离等可选行动。
@@ -189,9 +198,9 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 可以执行单项飞书操作，但没有统一的风险分级、授权和跨域行动编排；
 - 首份简报将工作复盘验收列为当前优先级，因未掌握 07-28 至今请假状态而形成一次明确误报；需要验证休假模式能否在后续自动运行中抑制类似干扰。
 - 对话层过度暴露后台机制的纠正已进入 v3 的自然回忆规则；主动管家、独立判断、学习野心、渐进式教学、主动可视化和 Skills 成长已合并进中文主体，但尚需真实对话验证自然度、收益和误打扰成本。
-- `.codex/model-instructions/` 保存不可变 baseline、v1-v4.1 回滚目标、当前 v5 和发布记录，并进入 Git；`latest.instructions.md` 指向 v5。固定评测定义和旧冒烟记录已退役并从 HEAD 删除，仍可由 Git 历史恢复。LifeKernel 项目配置以相对 `.codex/` 的路径连接该稳定指针，项目外不启用 Jarvis。
+- `.codex/model-instructions/` 保存不可变 baseline、v1-v5 回滚目标、当前 v6 和发布记录，并进入 Git；`latest.instructions.md` 指向 v6。固定评测定义和旧冒烟记录已退役并从 HEAD 删除，仍可由 Git 历史恢复。LifeKernel 项目配置以相对 `.codex/` 的路径连接该稳定指针，项目外不启用 Jarvis。
 - `.lifekernel/evolution/` 继续保存未晋升候选、试验运行结果、能力观察和其他本机运行态，不进入 Git。
-- `.codex/model-instructions/releases/` 分别记录 v2、v3、v4、v4.1 和 v5 的双对照变化；release contract 和 `validate_prompt_release.py` 已对 v5 校验通过。
+- `.codex/model-instructions/releases/` 分别记录 v2、v3、v4、v4.1、v5 和 v6 的双对照变化；release contract 和 `validate_prompt_release.py` 已对 v6 校验通过。
 - `AGENTS.md` 已实现长期记忆摘要、记忆地图和“最近”；continuity 生成器、skill、schema 与总控路由已同步，旧 marker 可自动迁移。
 - 已有能力观察与一次回放，但真实结果信号目前只有这一次误报纠正，尚不能自适应提醒策略。
 - SpineCodex 已完成只读评估。它补充的是单次超长工程执行中的工作记忆，不替代 LifeKernel 的跨任务 continuity 和正式知识治理；当前没有安装、没有启用实验特性，也没有修改官方 Codex 或桌面启动方式。
@@ -201,7 +210,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 
 - Jarvis 仍需要在真实使用中形成分阶段、可观察的验收标准。
 - 第一阶段应优先覆盖工作域，还是同时纳入生活、健康、财务和关系，尚未确定。
-- 当前 Jarvis v5 已获明确批准并通过发布记录、Skill、单元测试和严格配置解析；真实任务中仍需观察是否减少无收益哈希、机械校验和防御性脚手架，以及是否误伤真实问题、必要回归检查或明确安全要求。
+- 当前 Jarvis v6 已获明确批准并通过双基准发布记录校验；真实任务中需继续观察 v5 的工程比例原则，并新增观察重复对称骨架是否减少、内容是否误压缩、必要对照是否丢失、技术语体是否降格，以及复扫规则是否形成新的固定模板或明显延迟。
 - SpineCodex 当前版本不进入试用；等待其追平 Codex 0.147+ 并关闭默认模型设置和桌面协议兼容问题后，隔离 A/B 仍需汤少坤批准。在第三方二进制信任和作者基准可复现性得到验证前，不应接管 LifeKernel 的默认后端或复用含私密会话的现有 `CODEX_HOME`。
 - 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
@@ -214,7 +223,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 3. 在真实简报使用中只记录最小结果信号；当前已有“未掌握请假状态导致优先级误报”和“后台协议播报导致生涩”两条纠正。
 4. 08-12 起按用户已明确的复工日期恢复常规工作优先级，不再继续休假模式。
 5. 能力探索 timer 仍待单独安装；后续持久化候选继续提供当前证据、权限差异、决策相关验证和回滚方案后再批准晋升。
-6. 在真实 LifeKernel 对话中观察 v5 的比例判断、独立判断、记忆维护、实际行动收益、误打扰、教学长度、可视化触发和 Skills 成长；只按可归因真实反馈修订或回滚，不再补跑固定 11 用例。
+6. 在真实 LifeKernel 对话中观察 v6 的比例判断、独立判断、记忆维护、实际行动收益、误打扰、教学长度、可视化触发、Skills 成长和中文表达；重点记录重复修辞骨架、内容压缩、必要对照、技术语体、事实漂移与新模板等可归因反馈，不再补跑固定 11 用例。
 7. 后续任何 prompt 版本在请求批准前，先生成并校验双对照发布记录，向汤少坤同时展示相对 Codex baseline 和相对上一版本的变化、权限差异、决策相关验证与剩余不确定性，不以总分或长度证明质量。
 8. 在新任务与真实使用中验证常驻摘要、记忆地图和“最近”的命中率、体积与写权限边界。
 9. 单独决定是否重写 Git 历史清理已经从 HEAD 删除、但仍占用对象库的旧 raw 图片；执行前必须备份并评估远端协作影响。

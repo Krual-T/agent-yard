@@ -24,9 +24,9 @@ not part of the experiment's lasting state.
 promoted Jarvis instructions. Versioned prompt files are immutable after their
 hashes appear in a release record.
 
-The current pointer targets `jarvis-v5.instructions.md`. It preserves v4.1's
-memory and interaction contract while adding proportionate engineering and
-decision-relevant verification rules derived from HERO.
+The current pointer targets `jarvis-v6.instructions.md`. It preserves v5's
+behavior and authority boundaries while integrating Simplified Chinese writing
+and editing principles derived from `LifelongLazyLearner/qu-ai-wei` v0.9.0.
 
 ## Iteration Rule
 
