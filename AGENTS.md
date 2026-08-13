@@ -50,6 +50,20 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Codex App 自动化迁移
+- 主题：`lifekernel-codex-app-automations`；状态：`waiting`，保护；最近有效参与：`2026-08-14`
+- 最近：Codex App 日报首次正式负载运行已成功：采集 08-13 飞书证据，生成并校验报告，提交 e6bd397，范围恢复干净。总控此前已完成直跑与目录兼容修复，但 08-14 08:31 首次计划投递仍待验收。
+- 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
+- 接下来：2026-08-14 08:31 后核对本人总控的显式账号解析、实时查询、幂等投递和本人收件；成功后将本主题标记 completed。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
+
+### LifeKernel 周期复盘 v2 改造
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`
+- 最近：日报已采用编辑式个人复盘并只使用飞书证据。2026-08-14 首次 Codex App 正式负载运行已成功生成 08-13 facts、analysis 和 visual.html，通过全库校验并提交 e6bd397；阅读价值仍待汤少坤实际验收。
+- 已经确定：日报不设固定问题、标题、数量或纳入清单；事实准确、责任归因、个人 Note 与承诺的区分、证据边界是硬约束。Codex 聊天与 Fayu 均未进入正式复盘链路。
+- 接下来：优先阅读 08-13 visual.html，核对“重新接入团队、忙碌感与 DSH 试探”的叙事是否真实有用；再决定是否压缩日报递归遗留，以及是否对 Codex 聊天做一次 7 天只读增量回放。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
 - 最近：Jarvis v12 已在 LifeKernel 生效。提示词资产已简化为固定 Codex baseline、唯一现行文件 `jarvis-v12.instructions.md`、单一 `CHANGELOG.md` 和 Git 历史；旧 candidate 快照、软链接、逐版 release 文件与哈希校验器已退出当前工作树。
@@ -57,25 +71,11 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 接下来：通过真实任务继续观察 v12。下一次提示词修改按单文件版本流程执行，不再创建常驻候选或独立 release；DSH 迁移仍未获实施批准。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
-### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
-- 最近：日报已采用编辑式个人复盘：facts 保持高召回，analysis 围绕当天主线、关系和转折自由成文；当前只使用飞书证据。08-11 样本及同目录 visual.html 已生成，尚待汤少坤实际阅读。
-- 已经确定：日报不设固定问题、标题、数量或纳入清单；事实准确、责任归因、个人 Note 与承诺的区分、证据边界是硬约束。Codex 聊天与 Fayu 均未进入正式复盘链路。
-- 接下来：先验收 08-11 的阅读价值和 2026-08-14 首次 App 正式运行；若日报本体有效，再选择包含本人主动记录的日期复测，并决定是否对 Codex 聊天做一次 7 天只读增量回放。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
 ### 汤少坤个人经历与当前处境
 - 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-13`
 - 最近：汤少坤出生于 2003-02-22，农历正月二十二，生日按农历过；截至 2026-08-13 是河海大学研一学生，同时在 Fayu 进行线上实习。与邓采方自 2022-06-06 起交往至今，有时称她为 bb 或蛋炒饭。
 - 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
 - 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
 - 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
-
-### LifeKernel Codex App 自动化迁移
-- 主题：`lifekernel-codex-app-automations`；状态：`waiting`，保护；最近有效参与：`2026-08-13`
-- 最近：Codex App 当前 Agent 已完成一次总控直接执行：显式账号解析、飞书实时查询、简报生成与校验成功，并修复日报目录迁移后总控读不到前一日报的问题；当天已有旧投递，因此抑制重复发送，正式投递仍待 08-14 首次计划运行验收。
-- 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
-- 接下来：2026-08-14 03:01 后核对日报独立线程、飞书采集、报告校验和本地提交；08:31 后核对本人总控投递，成功后将本主题标记 completed。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
 
 <!-- memory-recent:end -->
