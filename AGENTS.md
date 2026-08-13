@@ -50,26 +50,26 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### 汤少坤个人经历与当前处境
+- 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-13`
+- 最近：汤少坤开始补充工作之外的个人背景：自述为福建漳州云霄人，从幼儿园到高中毕业一直在厦门读书；本科就读辽宁工程技术大学软件学院软件工程专业；2022-06-06 与邓采方成为情侣，两人后来均保送至河海大学计算机与软件学院电子信息专业攻读硕士研究生。
+- 已经确定：按本人原话保存已确认事实，不推断当前关系状态、硕士入学或毕业时间、目前学历状态，也不推断邓采方的本科经历；继续通过真实对话自然补充，不转成集中式人生问卷。
+- 接下来：优先了解当前关系状态、从研究生阶段到当前工作的路径，以及工作之外目前最占据心力的事情；得到明确说明后再更新，不把空白自动补齐。
+- 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
+
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
+- 最近：汤少坤明确反馈 Jarvis 对他的了解相当有限。核对后确认这是结构性缺口：正式长期知识几乎只有身份、LifeKernel 定位和设备，近期材料主要记录项目、任务与助手演进；飞书虽有丰富工作行为证据，但尚未形成对本人处境、目标、关系、决策方式与生活状态的可靠理解。
+- 已经确定：不把补齐理解变成一次性人生问卷，也不从工作记录直接固化人格结论；先区分本人确认、重复证据支持的暂定观察与未知，再在真实事项中只询问会改变判断的信息，正式长期知识仍需逐项确认。
+- 接下来：先基于现有证据形成一份可修正的初始理解，并在后续真实对话中校准；同时继续观察 Jarvis v10 的方向核对和表达问题，不因本次反馈直接生成 v11。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel Codex App 自动化迁移
 - 主题：`lifekernel-codex-app-automations`；状态：`waiting`，保护；最近有效参与：`2026-08-13`
 - 最近：Codex App 当前 Agent 已完成一次总控直接执行：显式账号解析、飞书实时查询、简报生成与校验成功，并修复日报目录迁移后总控读不到前一日报的问题；当天已有旧投递，因此抑制重复发送，正式投递仍待 08-14 首次计划运行验收。
 - 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
 - 接下来：2026-08-14 03:01 后核对日报独立线程、飞书采集、报告校验和本地提交；08:31 后核对本人总控投递，成功后将本主题标记 completed。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：已开始对 Jarvis v10 做真实使用反思；方向核对尚无足够样本，本轮过程更新已再次复现连续对照句式。当前有效行为还由 Codex/App、Skills 和 AGENTS 等多层规则共同决定，v10 单文件不能代表完整生效提示词。
-- 已经确定：当前不生成或启用 v11；将直接复现的表达回归与尚待验证的结构风险分开记录，后续修改继续遵守原语义位置重写和用户批准边界。
-- 接下来：继续从真实任务观察方向核对、自然表达和授权判断；若形成 v11 候选，优先消除歧义与重复、明确提示词各层职责，不追加新的纠错清单。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
-
-### LifeKernel 项目路径迁移
-- 主题：`lifekernel-project-path-migration`；状态：`completed`；最近有效参与：`2026-08-13`
-- 最近：仓库已迁移到 /home/Shaokun.Tang/Projects/LifeKernel；迁移后的日报、周报和个人总控均已成功运行，新路径已完成真实验证。
-- 已经确定：只保留大写 Projects 下的规范路径，不创建 projects 兼容软链接。
-- 接下来：无需继续跟进；只有再次修改项目路径或自动化运行目录时才回顾本记录。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-project-path-migration.md`](wiki/continuity/handoffs/active/lifekernel-project-path-migration.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`

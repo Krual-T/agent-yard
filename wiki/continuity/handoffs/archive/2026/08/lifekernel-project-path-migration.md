@@ -2,25 +2,28 @@
 type: Continuity Handoff
 title: LifeKernel 项目路径迁移
 description: 恢复 LifeKernel 从小写 projects 迁移到大写 Projects 后的配置、验证状态和待观察事项
-tags: [continuity, lifekernel, operations]
+tags:
+- continuity
+- lifekernel
+- operations
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-01T20:05:00+08:00
+  at: 2026-08-01 20:05:00+08:00
 sources:
-  - id: migration-conversation
-    resource: conversation://lifekernel/2026-08-01-project-path-migration
-    author: human:tang-shaokun
-    last_modified: 2026-08-01
-  - id: automation-ledger
-    resource: ../../../../AUTOMATIONS.md
-    author: human:tang-shaokun
-    last_modified: 2026-08-01
+- id: migration-conversation
+  resource: conversation://lifekernel/2026-08-01-project-path-migration
+  author: human:tang-shaokun
+  last_modified: 2026-08-01
+- id: automation-ledger
+  resource: ../../../../AUTOMATIONS.md
+  author: human:tang-shaokun
+  last_modified: 2026-08-01
 x-lifekernel-continuity:
   thread_key: lifekernel-project-path-migration
-  state: completed
+  state: archived
   protected: false
-  last_engaged_at: 2026-08-13T10:28:24+08:00
+  last_engaged_at: 2026-08-13 10:28:24+08:00
   value:
     continuity: low
     durable: low
@@ -29,6 +32,8 @@ x-lifekernel-continuity:
     current: 仓库已迁移到 /home/Shaokun.Tang/Projects/LifeKernel；迁移后的日报、周报和个人总控均已成功运行，新路径已完成真实验证。
     decision: 只保留大写 Projects 下的规范路径，不创建 projects 兼容软链接。
     next: 无需继续跟进；只有再次修改项目路径或自动化运行目录时才回顾本记录。
+  archived_at: '2026-08-13T11:27:32.668225+08:00'
+  eviction_reason: working-set-capacity
 ---
 
 # Handoff

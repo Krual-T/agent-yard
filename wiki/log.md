@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Recorded Tang Shaokun personal background and open context questions; Archived continuity handoff(s): lifekernel-project-path-migration.
+* **Update**: Recorded the confirmed personal-understanding gap and calibration direction.
 * **Update**: Finalized Codex App migration checkpoint.
 * **Update**: Updated Codex App migration after direct report and command-center runs.
 * **Update**: Added verified device and Tailscale access inventory.
