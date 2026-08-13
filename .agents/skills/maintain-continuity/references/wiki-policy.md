@@ -12,14 +12,13 @@
 - `lessons/`：经过验证、可复用的经验。
 - `infrastructure/`：个人设备、服务器、网络节点、稳定访问身份和彼此映射；不保存密钥、token 或短期运行状态。
 - `continuity/handoffs/active/`：近期工作集的完整 handoff。
-- `continuity/handoffs/archive/`：退出近期工作集的 handoff，按需检索。
 
 ## Permissions
 
 助手可以自动：
 
 - 创建和更新 active handoff；
-- 归档淘汰 handoff；
+- 压缩或删除已经过期、可从 Git 恢复的 handoff；
 - 维护 continuity 价值、状态、索引和日志；
 - 为 durable value 较高的内容提出正式 Wiki 晋升候选。
 
@@ -35,7 +34,7 @@
 
 1. 从根或局部 `index.md` 进行渐进式路由，不预加载整个 Wiki。
 2. 优先使用正式主题页回答稳定知识。
-3. 使用 active handoff 恢复近期连续性，使用 archive 解释历史演进。
+3. 使用 active handoff 恢复近期连续性；只有历史过程会改变当前判断时才从 Git 回看已删除 handoff。
 4. 需要具体日期和工作事实时下钻到 `feishu/logs/`。
 5. 检查 `status`、`verified`、`stale_after` 和 `sources`；过期、废弃或未验证内容要明确说明。
 

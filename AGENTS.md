@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 稳定身份、偏好、人物、目标、项目、决定或经验 | [`wiki/index.md`](wiki/index.md) | 从索引渐进检索，不预加载整个 Wiki |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
-| 近期主题的完整来龙去脉 | 下方“最近”中的“相关记忆” | active 是当前热区，archive 仍可检索 |
+| 近期主题的完整来龙去脉 | 下方“最近”中的“相关记忆” | active 只保留仍会影响后续行动的主题；历史过程按需从 Git 恢复 |
 | 已发生的飞书活动、日期与周期进展 | [`feishu/logs/index.md`](feishu/logs/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
 | Git 数据与提交边界 | [`GIT_DATA_POLICY.md`](GIT_DATA_POLICY.md) | 密钥、token、raw 附件和运行环境不得进入 Git |
@@ -20,7 +20,7 @@
 
 ## 记忆维护
 
-- Jarvis 可以自动维护本文件的结构、路由、“最近”，以及已获确认的长期知识摘要；不要手工编辑 `memory-recent` marker 之间的生成内容。
+- Jarvis 可以自动维护本文件的结构、路由、“最近”，删除过期 handoff，以及同步已获确认的长期知识摘要；不要手工编辑 `memory-recent` marker 之间的生成内容。
 - 新增或改变正式的身份、偏好、人物、目标、项目、决定或经验前，必须得到汤少坤明确要求或对具体候选的批准。批准后先更新 Wiki，再同步这里的必要摘要。
 - 当前用户说明优先于既有记忆；记忆不是当前外部事实的替代品。不要把推测写成事实，也不要让过期记忆覆盖当前说明。
 - 用户请求与“最近”相关，或提到“继续、上次、之前、最近”时，在实质回答前读取对应的完整 handoff。
@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
-### LifeKernel 记忆质量与语义腐败
-- 主题：`lifekernel-memory-quality`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：LifeKernel 记忆结构和来源链仍可用，但已出现轻到中度语义腐败：部分当前状态落后于权威运行记录，Jarvis 主题过载，历史、现状和下一步之间的注意力边界变弱。
-- 已经确定：当前不把记忆判定为整体不可信，也不建立独立的每日记忆整理任务；优先修复权威状态冲突、压缩过载 handoff，并把语义新鲜度审计接入现有维护流程。
-- 接下来：等待汤少坤决定是否授权一次不改变正式长期知识的记忆整顿：清理已过期当前状态和下一步，拆分或归档 Jarvis 技术历史，并为维护检查补充语义新鲜度核对。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-memory-quality.md`](wiki/continuity/handoffs/active/lifekernel-memory-quality.md)
-
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Responses Lite 自定义基础指令回归已作为 `openai/codex#38355` 公开提交；项目级 `model_catalog_json` 被共享 app-server 忽略已有 `#26308`，已追加源码根因、回归测试建议和与 `#38355` 的关联，未重复开 issue。全局关闭 Sol Lite 仍只是 0.147.0 兼容 workaround。
-- 已经确定：把全局 0.147.0 非 Lite 模型目录明确视为兼容 workaround，不视为根修。理想修复是在 Lite 协议/服务中保留自定义基础指令的替代语义；在服务端能力到位前，开源客户端应在 `BaseInstructionsProvenance::Custom` 时自动选择非 Lite，并让项目级模型目录真正参与线程模型解析。升级或上游修复后删除全局覆盖。
-- 接下来：等待 Codex 维护者对 `#38355` 和 `#26308` 的回应；只有收到贡献邀请或维护者确认客户端 fallback 方向后再准备 PR。与此同时完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证。
+- 最近：LifeKernel 已具备连续性、周期复盘、个人总控、能力演进和项目级 Jarvis 指令；当前重点从继续扩功能转向验证实际价值。记忆已改为只保留仍影响行动的主题，过期 handoff 从工作树删除并由 Git 承担历史恢复。
+- 已经确定：Jarvis 应围绕汤少坤的真实处境形成判断、推进获准事项并从结果学习；外部发送、重要状态修改、新数据源、新权限和持久化能力仍需确认。短期不新增常驻信源或独立记忆整理定时任务。
+- 接下来：先完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证；随后根据真实收益决定是否试行最小结果观察，以及是否对 Codex 聊天做一次只读短期回放。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
+### LifeKernel 周期复盘 v2 改造
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
+- 最近：日报已采用编辑式个人复盘：facts 保持高召回，analysis 围绕当天主线、关系和转折自由成文；当前只使用飞书证据。08-11 样本及同目录 visual.html 已生成，尚待汤少坤实际阅读。
+- 已经确定：日报不设固定问题、标题、数量或纳入清单；事实准确、责任归因、个人 Note 与承诺的区分、证据边界是硬约束。Codex 聊天与 Fayu 均未进入正式复盘链路。
+- 接下来：先验收 08-11 的阅读价值和 2026-08-14 首次 App 正式运行；若日报本体有效，再选择包含本人主动记录的日期复测，并决定是否对 Codex 聊天做一次 7 天只读增量回放。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### 汤少坤个人经历与当前处境
 - 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-13`
@@ -77,12 +77,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
 - 接下来：2026-08-14 03:01 后核对日报独立线程、飞书采集、报告校验和本地提交；08:31 后核对本人总控投递，成功后将本主题标记 completed。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
-
-### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`
-- 最近：日报的编辑式个人复盘模型已进入周期 profile、自动运行 prompt 和 08-11 真实样本；事实层仍高召回，阅读层围绕个人主线、关系和转折自由成文。Prompt 备份也已按汤少坤的纠正从待跟进改为一次性 Note。
-- 已经确定：日报不设固定问题、标题、顺序、数量或纳入清单，只以观察角度辅助判断；事实准确、责任归因、Note/承诺语义和证据边界是硬约束。当前只使用飞书，Fayu 继续延期。
-- 接下来：由汤少坤阅读 08-11 的 visual.html 样本，判断它能否恢复这一天及信息之间的关系；再选一个包含本人主动记录的真实日期复测，并核对稳定的飞书记录入口。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 <!-- memory-recent:end -->

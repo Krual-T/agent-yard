@@ -24,7 +24,7 @@ MARKER_END = "<!-- memory-recent:end -->"
 LEGACY_MARKER_START = "<!-- continuity-cards:start -->"
 LEGACY_MARKER_END = "<!-- continuity-cards:end -->"
 RESERVED_MARKDOWN = {"index.md", "log.md"}
-VALID_STATES = {"active", "waiting", "paused", "completed", "archived"}
+VALID_STATES = {"active", "waiting", "paused", "completed"}
 VALID_VALUES = {"low", "medium", "high"}
 STATE_EVICTION_ORDER = {"completed": 0, "paused": 1, "waiting": 2, "active": 3}
 VALUE_EVICTION_ORDER = {"low": 0, "medium": 1, "high": 2}
@@ -129,7 +129,7 @@ def load_handoffs(active_root: Path) -> list[Handoff]:
     return result
 
 
-def validate_handoff(handoff: Handoff, *, archived: bool = False) -> list[str]:
+def validate_handoff(handoff: Handoff) -> list[str]:
     errors: list[str] = []
     data = handoff.frontmatter
     continuity = handoff.continuity
@@ -150,10 +150,6 @@ def validate_handoff(handoff: Handoff, *, archived: bool = False) -> list[str]:
         errors.append(f"missing thread_key: {label}")
     if handoff.state not in VALID_STATES:
         errors.append(f"invalid state {handoff.state!r}: {label}")
-    if archived and handoff.state != "archived":
-        errors.append(f"archived handoff must have state 'archived': {label}")
-    if not archived and handoff.state == "archived":
-        errors.append(f"active directory cannot contain archived handoff: {label}")
     if not isinstance(continuity.get("protected"), bool):
         errors.append(f"protected must be boolean: {label}")
     try:
@@ -226,18 +222,10 @@ def eviction_key(handoff: Handoff) -> tuple[int, int, datetime, str]:
     )
 
 
-def archive_handoff(handoff: Handoff, archive_root: Path, archived_at: datetime) -> Path:
-    continuity = handoff.continuity
-    continuity["state"] = "archived"
-    continuity["protected"] = False
-    continuity["archived_at"] = archived_at.isoformat()
-    continuity["eviction_reason"] = "working-set-capacity"
-    destination = archive_root / f"{archived_at:%Y}" / f"{archived_at:%m}" / handoff.path.name
-    if destination.exists():
-        raise ValueError(f"archive destination already exists: {destination}")
-    write_concept(destination, handoff.frontmatter, handoff.body)
+def delete_handoff(handoff: Handoff) -> Path:
+    deleted_path = handoff.path
     handoff.path.unlink()
-    return destination
+    return deleted_path
 
 
 def render_recent(handoffs: list[Handoff], project_root: Path) -> str:
@@ -293,6 +281,11 @@ def rebuild_indexes(wiki_root: Path) -> None:
             data, _ = parse_concept(path)
             concepts.append((path.name, str(data.get("title") or path.stem), str(data.get("description") or "")))
         children = [child for child in sorted(directory.iterdir()) if child.is_dir() and directory_has_content(child)]
+        index_path = directory / "index.md"
+        if directory != wiki_root and not children and not concepts:
+            if index_path.exists():
+                index_path.unlink()
+            continue
         if directory == wiki_root:
             lines = ["---", 'okf_version: "0.2"', "---", "", "# LifeKernel LLM Wiki", ""]
         else:
@@ -308,7 +301,7 @@ def rebuild_indexes(wiki_root: Path) -> None:
                 suffix = f" - {description}" if description else ""
                 lines.append(f"* [{title}]({filename}){suffix}")
             lines.append("")
-        (directory / "index.md").write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+        index_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
 
 def add_log_entry(wiki_root: Path, message: str, at: datetime) -> None:
@@ -334,20 +327,11 @@ def expected_recent(active: list[Handoff], project_root: Path) -> str:
 def check_state(project_root: Path) -> list[str]:
     wiki_root = project_root / "wiki"
     active_root = wiki_root / "continuity" / "handoffs" / "active"
-    archive_root = wiki_root / "continuity" / "handoffs" / "archive"
     agents_path = project_root / "AGENTS.md"
     errors = validate_wiki(wiki_root)
     active = load_handoffs(active_root)
-    archived = []
-    for path in sorted(archive_root.rglob("*.md")):
-        if path.name in RESERVED_MARKDOWN:
-            continue
-        data, body = parse_concept(path)
-        archived.append(Handoff(path, data, body))
     for handoff in active:
         errors.extend(validate_handoff(handoff))
-    for handoff in archived:
-        errors.extend(validate_handoff(handoff, archived=True))
     keys = [handoff.thread_key for handoff in active]
     if len(keys) != len(set(keys)):
         errors.append("active handoffs contain duplicate thread_key values")
@@ -369,7 +353,6 @@ def check_state(project_root: Path) -> list[str]:
 def maintain(project_root: Path, at: datetime, note: str) -> list[Path]:
     wiki_root = project_root / "wiki"
     active_root = wiki_root / "continuity" / "handoffs" / "active"
-    archive_root = wiki_root / "continuity" / "handoffs" / "archive"
     agents_path = project_root / "AGENTS.md"
     active = load_handoffs(active_root)
     errors: list[str] = []
@@ -384,25 +367,25 @@ def maintain(project_root: Path, at: datetime, note: str) -> list[Path]:
     if errors:
         raise ValueError("\n".join(errors))
 
-    archived_paths = []
+    deleted_paths = []
     while len(active) > MAX_ACTIVE:
         candidates = [handoff for handoff in active if not handoff.protected]
         if not candidates:
             raise ValueError("no evictable handoff remains")
         victim = min(candidates, key=eviction_key)
-        archived_paths.append(archive_handoff(victim, archive_root, at))
+        deleted_paths.append(delete_handoff(victim))
         active.remove(victim)
 
     rebuild_indexes(wiki_root)
     log_parts = []
     if note:
         log_parts.append(note.rstrip("."))
-    if archived_paths:
-        archived_names = ", ".join(path.stem for path in archived_paths)
-        log_parts.append(f"Archived continuity handoff(s): {archived_names}")
+    if deleted_paths:
+        deleted_names = ", ".join(path.stem for path in deleted_paths)
+        log_parts.append(f"Deleted expired continuity handoff(s): {deleted_names}")
     add_log_entry(wiki_root, "; ".join(log_parts) + ("." if log_parts else ""), at)
     replace_recent(agents_path, expected_recent(active, project_root))
-    return archived_paths
+    return deleted_paths
 
 
 def parse_args() -> argparse.Namespace:
@@ -420,8 +403,8 @@ def main() -> int:
     at = parse_datetime(args.at) if args.at else now_local()
     try:
         if args.command == "maintain":
-            archived = maintain(project_root, at, args.note)
-            print(f"recent memory maintained; archived={len(archived)}")
+            deleted = maintain(project_root, at, args.note)
+            print(f"recent memory maintained; deleted={len(deleted)}")
         elif args.command == "rebuild":
             wiki_root = project_root / "wiki"
             active = load_handoffs(wiki_root / "continuity" / "handoffs" / "active")

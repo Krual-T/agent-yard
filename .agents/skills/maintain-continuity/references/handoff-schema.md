@@ -19,7 +19,7 @@ sources:
     last_modified: <YYYY-MM-DD>
 x-lifekernel-continuity:
   thread_key: <稳定、唯一、kebab-case>
-  state: active          # active | waiting | paused | completed | archived
+  state: active          # active | waiting | paused | completed
   protected: false       # 最多两个；仅用于近期承诺、截止时间或等待结果
   last_engaged_at: <ISO 8601 datetime>
   value:
@@ -69,3 +69,5 @@ x-lifekernel-continuity:
 - `durable: high`：稳定身份、长期目标、重大决定、反复验证的模式或难以重建的经验。
 - `durable: medium`：可能形成长期知识但仍需观察或验证。
 - `durable: low`：一次性事务、临时状态或容易从其他资料重建。
+
+`completed` 是短暂交接状态，不是永久档案。确认没有后续行动价值后删除该 handoff；需要历史时从 Git 恢复，避免旧状态继续污染当前上下文。

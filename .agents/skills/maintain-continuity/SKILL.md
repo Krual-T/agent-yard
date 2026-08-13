@@ -1,6 +1,6 @@
 ---
 name: maintain-continuity
-description: "维护 LifeKernel 跨对话记忆与 LLM Wiki。用于冷启动读取 AGENTS.md 的长期摘要、记忆地图和“最近”，继续之前的话题，在任务结束时创建或更新完整 handoff，同步容量 5 的近期主题，归档淘汰内容，评估长期价值，以及检索或维护 wiki/ 下的 OKF v0.2 知识。"
+description: "维护 LifeKernel 跨对话记忆与 LLM Wiki。用于冷启动读取 AGENTS.md 的长期摘要、记忆地图和“最近”，继续之前的话题，在任务结束时创建或更新完整 handoff，同步容量 5 的近期主题，删除过期内容，评估长期价值，以及检索或维护 wiki/ 下的 OKF v0.2 知识。"
 ---
 
 # LifeKernel Continuity
@@ -23,6 +23,8 @@ description: "维护 LifeKernel 跨对话记忆与 LLM Wiki。用于冷启动读
 - 已有主题继续推进：按 `thread_key` 找到并更新现有 active handoff，不新建重复主题。
 - 新主题需要后续连续性：按 `references/handoff-schema.md` 创建 active handoff。
 - 助手仅仅读取文件不刷新 `last_engaged_at`；用户重新参与、状态实质变化或产生新决定时才刷新。
+- 更新现有 handoff 时重写“当前状态、未决事项、下一步”，删除已解决、被替代或已不影响行动的旧状态；不要只在正文末尾追加新进展。
+- `completed` 只作为任务刚完成、尚需交接或确认的短暂状态；确认没有后续价值后直接删除 handoff，历史由 Git 恢复。
 
 完整 handoff 必须能够独立交给冷启动 Agent，并说明前因、用户意图、演进、决定、现状、未决事项、下一步和深入资料。
 
@@ -39,7 +41,7 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 校验 handoff 结构和主题唯一性；
 - 保持最多 5 个 active handoff、最多 2 个 protected handoff；
 - 优先淘汰 completed、paused、低 continuity value、最久未有效参与的非保护项；
-- 将淘汰项移动到 `wiki/continuity/handoffs/archive/YYYY/MM/`；
+- 从工作树删除淘汰项；需要历史时从 Git 提交记录恢复；
 - 重建 Wiki 各级 `index.md`、更新 `log.md`、同步根 `AGENTS.md` 的“最近”。
 
 不要手工编辑 `AGENTS.md` 的 `memory-recent` marker 区域或生成的 Wiki `index.md`。
@@ -51,21 +53,21 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - `value.continuity`：未来几次对话是否可能需要，影响近期工作集淘汰。
 - `value.durable`：是否值得提炼为正式长期知识，不影响近期排序。
 
-continuity archive 可以自动维护。正式 Wiki 主题页只能在汤少坤明确批准后新增或修改；高 durable value 先保留为候选，不得自动晋升。详细边界见 `references/wiki-policy.md`。
+过期 continuity 可以自动删除。正式 Wiki 主题页只能在汤少坤明确批准后新增或修改；高 durable value 先保留为候选，不得自动晋升。详细边界见 `references/wiki-policy.md`。
 
-## 状态恢复
+## 历史恢复
 
-归档主题再次被用户提及时：
+已删除主题再次被用户提及时：
 
-1. 读取原 handoff 和必要来源。
-2. 将文件移回 `active/`，更新 `state`、`last_engaged_at`、卡片与当前状态。
-3. 删除旧的 `archived_at` 和 `eviction_reason`。
-4. 运行 `maintain` 和 `check`，让工作集按规则重新轮转。
+1. 先从正式 Wiki、项目文件和外部权威来源恢复当前事实。
+2. 只有历史过程确实影响判断时，才用 Git 查找已删除 handoff；不要默认把旧状态重新带回当前上下文。
+3. 主题重新产生后续连续性时，在 `active/` 创建一份以当前事实为准的新 handoff。
+4. 运行 `maintain` 和 `check`。
 
 ## 安全边界
 
 - 不写入密钥、token、raw 附件、运行环境或完整对话日志。
 - 不把推测写成事实；不确定内容明确标记并避免晋升。
 - 不因一次读取而延长 handoff 寿命。
-- 不删除或改写现有来源来让记忆看起来一致；使用新状态和引用保留演进。
+- 不删除或改写权威来源来让记忆看起来一致；handoff 本身不是证据档案，可以随当前行动价值压缩或删除。
 - 版本控制遵守根 `GIT_DATA_POLICY.md`。

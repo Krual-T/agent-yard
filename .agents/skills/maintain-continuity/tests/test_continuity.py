@@ -50,7 +50,6 @@ class ContinuityTests(unittest.TestCase):
 
     def make_project(self, root: Path, *, legacy_markers: bool = False) -> None:
         (root / "wiki" / "continuity" / "handoffs" / "active").mkdir(parents=True)
-        (root / "wiki" / "continuity" / "handoffs" / "archive").mkdir(parents=True)
         (root / "wiki" / "log.md").write_text("# LifeKernel Wiki Update Log\n", encoding="utf-8")
         marker_start = continuity.LEGACY_MARKER_START if legacy_markers else continuity.MARKER_START
         marker_end = continuity.LEGACY_MARKER_END if legacy_markers else continuity.MARKER_END
@@ -99,7 +98,7 @@ class ContinuityTests(unittest.TestCase):
         continuity.write_concept(path, frontmatter, BODY)
         return path
 
-    def test_maintain_archives_the_lowest_priority_handoff(self) -> None:
+    def test_maintain_deletes_the_lowest_priority_handoff(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
@@ -111,14 +110,28 @@ class ContinuityTests(unittest.TestCase):
             self.write_handoff(root, "protected-one", base - timedelta(days=10), protected=True)
             self.write_handoff(root, "protected-two", base - timedelta(days=9), protected=True)
 
-            archived = continuity.maintain(root, base, "Test rotation")
+            deleted = continuity.maintain(root, base, "Test rotation")
 
-            self.assertEqual([path.name for path in archived], ["completed.md"])
+            self.assertEqual([path.name for path in deleted], ["completed.md"])
             self.assertFalse((root / "wiki/continuity/handoffs/active/completed.md").exists())
-            archived_path = root / "wiki/continuity/handoffs/archive/2026/08/completed.md"
-            data, _ = continuity.parse_concept(archived_path)
-            self.assertEqual(data["x-lifekernel-continuity"]["state"], "archived")
-            self.assertEqual(data["x-lifekernel-continuity"]["eviction_reason"], "working-set-capacity")
+            self.assertFalse((root / "wiki/continuity/handoffs/archive").exists())
+            log = (root / "wiki/log.md").read_text(encoding="utf-8")
+            self.assertIn("Deleted expired continuity handoff(s): completed", log)
+            self.assertEqual(continuity.check_state(root), [])
+
+    def test_maintain_removes_indexes_from_empty_legacy_directories(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            legacy = root / "wiki/continuity/handoffs/archive/2026/08"
+            legacy.mkdir(parents=True)
+            legacy_index = legacy / "index.md"
+            legacy_index.write_text("# 08\n", encoding="utf-8")
+            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
+
+            continuity.maintain(root, now, "")
+
+            self.assertFalse(legacy_index.exists())
             self.assertEqual(continuity.check_state(root), [])
 
     def test_duplicate_thread_key_is_rejected(self) -> None:
