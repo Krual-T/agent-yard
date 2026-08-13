@@ -24,9 +24,10 @@ not part of the experiment's lasting state.
 promoted Jarvis instructions. Versioned prompt files are immutable after their
 hashes appear in a release record.
 
-The current pointer targets `jarvis-v10.instructions.md`. It preserves v9's
-reply-method layer and adds a judgment-based pause when continuing after a user
-question could amplify a directional error. See `THIRD_PARTY_NOTICES.md` for
+The current pointer targets `jarvis-v11.instructions.md`. It chooses whether
+the user currently needs a response, discussion, investigation, draft, or
+execution before invoking tools and processes, and replaces editorial review
+instructions with reply-oriented guidance. See `THIRD_PARTY_NOTICES.md` for
 the source attribution behind adapted principles.
 
 ## Iteration Rule
@@ -97,6 +98,10 @@ personal stewardship without expanding external authority:
 - recall context in natural language instead of announcing continuity
   protocols, skills, routes, or validation machinery;
 - lead with the user's situation, the judgment, and the next useful action;
+- choose the response mode by its contribution to the user's current outcome,
+  rather than treating safe or available actions as automatically worthwhile;
+- form natural replies around the live concern without simulating a separate
+  editing or pre-delivery review workflow;
 - pause and reconcile direction when a user question makes continued action
   likely to amplify a misunderstanding, without treating every question as a
   stop command;

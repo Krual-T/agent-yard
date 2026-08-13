@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
+- 最近：Jarvis v11 已启用：先判断汤少坤当前真正需要解决什么，再选择回应方式；通用回复不再执行句式检测、风格调整或交付前审稿。行动、记忆和跨主题 Git 处理也收敛到对当前结果有直接贡献的范围。
+- 已经确定：允许第一人称正常说明判断与状态；区分动作能否执行和是否值得现在执行；开放式讨论、评价与反思通常先形成有用判断。外部权限和数据边界不变，直接回滚目标为 v10。
+- 接下来：从后续真实对话观察回复是否更自然有用、明确实施请求是否被误停，以及事实保真和必要行动是否保持；个人理解不足仍按已确认方案在真实事项中逐步补齐。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### 汤少坤个人经历与当前处境
 - 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-13`
 - 最近：汤少坤出生于 2003-02-22，农历正月二十二，生日按农历过；截至 2026-08-13 是河海大学研一学生，同时在 Fayu 进行线上实习。与邓采方自 2022-06-06 起交往至今，有时称她为 bb 或蛋炒饭。
 - 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
 - 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
 - 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：汤少坤明确反馈 Jarvis 对他的了解相当有限。核对后确认这是结构性缺口：正式长期知识几乎只有身份、LifeKernel 定位和设备，近期材料主要记录项目、任务与助手演进；飞书虽有丰富工作行为证据，但尚未形成对本人处境、目标、关系、决策方式与生活状态的可靠理解。
-- 已经确定：不把补齐理解变成一次性人生问卷，也不从工作记录直接固化人格结论；先区分本人确认、重复证据支持的暂定观察与未知，再在真实事项中只询问会改变判断的信息，正式长期知识仍需逐项确认。
-- 接下来：先基于现有证据形成一份可修正的初始理解，并在后续真实对话中校准；同时继续观察 Jarvis v10 的方向核对和表达问题，不因本次反馈直接生成 v11。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Codex App 自动化迁移
 - 主题：`lifekernel-codex-app-automations`；状态：`waiting`，保护；最近有效参与：`2026-08-13`

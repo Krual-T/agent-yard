@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Promoted Jarvis v11 with reply-first action selection.
 * **Update**: Confirmed Fayu internship identity and mentor-school disclosure boundary.
 * **Update**: Updated personal context with birthday, relationship, study status, and private internship boundary.
 * **Update**: Recorded Tang Shaokun personal background and open context questions; Archived continuity handoff(s): lifekernel-project-path-migration.
