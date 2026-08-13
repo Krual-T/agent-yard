@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：已定位并实现 Responses Lite 兼容修复：Sol 的 Lite 分支会把项目 `model_instructions_file` 作为 developer input 发送，服务端默认 Codex 身份位于其上；项目模型目录覆盖将 Sol 切到非 Lite，使 Jarvis 恢复为顶层 `instructions`。Desktop 自带 0.147.0-alpha.6.6 的字面存在性探针（系统指令是否出现以 `You are Codex` 开头的内容）从旧配置 YES 变为新配置 NO；脱敏 A/B 抓包同时确认 Lite 头消失、Jarvis 进入顶层 `instructions`，终端工具完整回合通过。
-- 已经确定：LifeKernel 暂时使用版本化完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；不修改全局配置、Desktop app.asar 或系统二进制。该目录固定到 0.147.0-alpha.6.6，升级 Codex 时必须复核，确认上游修复后删除覆盖。
-- 接下来：重启 Codex Desktop 后创建一个新的 LifeKernel 任务，确认界面任务不再收到上层 Codex 身份且工具工作流正常；当前已运行任务不会因启动时配置而热更新。
+- 最近：Responses Lite 兼容修复已在 Windows Codex App 连接 Linux 的真实入口验收：稳定版 0.147.0 目录只关闭 Sol 的 Lite，Linux 全局配置在共享 app-server 启动时加载该目录，LifeKernel 项目仍单独加载 Jarvis。重启后新任务的字面存在性探针从 YES 变为 NO，并确认后续无 `You are Codex`。
+- 已经确定：暂时由 Linux 用户级 `model_catalog_json` 加载版本化 0.147.0 完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；Jarvis 仍由 LifeKernel 项目级 `model_instructions_file` 限定。原因是共享 app-server 在项目 cwd 之前构造模型管理器，而 0.147.0 虽解析线程级模型目录却未在模型候选解析中消费。升级 Codex 或上游修复后必须复核并删除全局覆盖。
+- 接下来：向 openai/codex 提交包含最小复现、根因和建议测试的 bug issue；官方外部贡献实行邀请制，只有维护者明确邀请后才创建 PR。继续观察非 LifeKernel 项目使用 Sol 非 Lite 是否有兼容性影响。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境

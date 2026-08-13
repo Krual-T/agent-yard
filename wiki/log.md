@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Validated the Windows Codex App remote fix, moved the Sol non-Lite catalog to shared app-server startup scope, and identified the upstream thread-level model catalog bug.
 * **Update**: Revalidated the Responses Lite fix with a literal You are Codex presence probe and redacted A/B API request captures; distinguished current pre-fix task context from post-fix new tasks.
 * **Update**: Fixed Jarvis instruction priority for Codex 0.147 Responses Lite.
 * **Update**: Corrected prompt-input evidence boundary: it omits top-level instructions and cannot locate the extra developer prompt.

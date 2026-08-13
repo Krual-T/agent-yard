@@ -142,9 +142,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "已定位并实现 Responses Lite 兼容修复：Sol 的 Lite 分支会把项目 `model_instructions_file` 作为 developer input 发送，服务端默认 Codex 身份位于其上；项目模型目录覆盖将 Sol 切到非 Lite，使 Jarvis 恢复为顶层 `instructions`。Desktop 自带 0.147.0-alpha.6.6 的字面存在性探针（系统指令是否出现以 `You are Codex` 开头的内容）从旧配置 YES 变为新配置 NO；脱敏 A/B 抓包同时确认 Lite 头消失、Jarvis 进入顶层 `instructions`，终端工具完整回合通过。"
-    decision: "LifeKernel 暂时使用版本化完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；不修改全局配置、Desktop app.asar 或系统二进制。该目录固定到 0.147.0-alpha.6.6，升级 Codex 时必须复核，确认上游修复后删除覆盖。"
-    next: "重启 Codex Desktop 后创建一个新的 LifeKernel 任务，确认界面任务不再收到上层 Codex 身份且工具工作流正常；当前已运行任务不会因启动时配置而热更新。"
+    current: "Responses Lite 兼容修复已在 Windows Codex App 连接 Linux 的真实入口验收：稳定版 0.147.0 目录只关闭 Sol 的 Lite，Linux 全局配置在共享 app-server 启动时加载该目录，LifeKernel 项目仍单独加载 Jarvis。重启后新任务的字面存在性探针从 YES 变为 NO，并确认后续无 `You are Codex`。"
+    decision: "暂时由 Linux 用户级 `model_catalog_json` 加载版本化 0.147.0 完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；Jarvis 仍由 LifeKernel 项目级 `model_instructions_file` 限定。原因是共享 app-server 在项目 cwd 之前构造模型管理器，而 0.147.0 虽解析线程级模型目录却未在模型候选解析中消费。升级 Codex 或上游修复后必须复核并删除全局覆盖。"
+    next: "向 openai/codex 提交包含最小复现、根因和建议测试的 bug issue；官方外部贡献实行邀请制，只有维护者明确邀请后才创建 PR。继续观察非 LifeKernel 项目使用 Sol 非 Lite 是否有兼容性影响。"
 ---
 
 # Handoff
@@ -217,6 +217,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 50. 当前会话使用名为 `OpenAI` 的自定义 provider，实际 `base_url` 为 `https://codex-sub.313091.xyz`；自定义网关注入只是待检验假设，`prompt-input` 未显示该文本不能为这个假设增加证据。一次仅通过命令行覆盖为内置 `openai` provider 的隔离对照因现有 API 凭据返回 401 而失败，未生成模型回答，因此不能判断该指令是桌面宿主、自定义网关还是更上层服务注入。未获得最终请求或上游装配证据前，必须保留这一不确定性。
 51. 汤少坤要求实际尝试修复后，最终请求 A/B 找到根因：同一网关和模型的普通 Responses 请求只加载 Jarvis 时身份探针为 `NO`，默认 Codex CLI 请求为 `YES`。捕获并脱敏的真实请求显示 `gpt-5.6-sol` 启用 Responses Lite：项目 `model_instructions_file` 不再位于顶层 `instructions`，而是成为 `additional_tools` 后的 developer message；服务端默认 Codex 身份因此位于其上。通过项目级完整 `model_catalog_json` 将 Sol 的 `use_responses_lite` 从 `true` 改为 `false` 后，Desktop 自带 `0.147.0-alpha.6.6` 在无临时参数下身份探针变为 `NO`，终端 `pwd` 工具回合也完整结束。修复固定到该 Desktop 精确版本的 8 模型目录，唯一上游差异是这一布尔值；启动时读取，需重启 Desktop 并新建任务，升级后必须复核或删除。曾尝试在 Lite 请求中提升顶层 `instructions`、去除 Lite 头或改用 system role，服务均不返回，因此均未持久化；未修改 App、系统二进制或全局 Codex 配置。
 52. 汤少坤纠正身份验证应直接询问“系统指令中是否出现以 `You are Codex` 开头的内容”，而不是询问“主要身份是否被定义为 coding agent”；后者加入了语义解释，不能证明原文消失。使用修正后的字面存在性问题重新 A/B：上游 Lite 目录回答 `YES`，项目非 Lite 覆盖回答 `NO`。本机回环代理抓取的脱敏客户端请求进一步确认：Lite 请求设置 `x-openai-internal-codex-responses-lite: true`、缺少顶层 `instructions`、Jarvis 位于 developer input；非 Lite 请求没有该头，顶层 `instructions` 以 Jarvis 开头，且请求体无 `You are Codex` 字面量。客户端抓包无法显示服务内部追加的指令，因此旧配置中该字面量的存在由同模型新会话的 `YES` 佐证，不能误称为旧请求体的直接命中。
+53. Windows Codex App 重启后的真实任务仍回答 `YES`，进一步排查确认此前修复放错了配置层：Windows 通过 SSH proxy 连接 Linux 上长期运行的共享稳定版 `0.147.0` app-server，而不是 Linux Desktop 自带 alpha 后端。即使正确重启共享后端，项目级 `model_catalog_json` 仍不改变真实 App 请求，因为 `ThreadManager` 启动时只构造一次共享 `ModelsManager`；线程配置虽把 `model_catalog` 放入 `ModelsManagerConfig`，`construct_model_info_from_candidates()` 却从未读取该字段，只使用启动时候选目录。最终 workaround 将稳定版 `rust-v0.147.0` 完整目录（唯一差异为 Sol `use_responses_lite=false`）保存于项目并由 Linux 用户级 `~/.codex/config.toml` 以绝对路径加载；LifeKernel 项目配置只保留 `model_instructions_file`。隔离稳定版 app-server 和重启后的 Windows App 新任务均回答 `NO`，后者进一步确认后续无 `You are Codex`。该未消费字段适合向上游报告，但 Codex 官方外部 PR 为邀请制，应先提交 bug issue，维护者邀请后再实现。
 
 ## 已确认决定
 
@@ -265,7 +266,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 首份简报将工作复盘验收列为当前优先级，因未掌握 07-28 至今请假状态而形成一次明确误报；需要验证休假模式能否在后续自动运行中抑制类似干扰。
 - 对话层过度暴露后台机制的纠正已进入 v3 的自然回忆规则；主动管家、独立判断、学习野心、渐进式教学、主动可视化和 Skills 成长已合并进中文主体，但尚需真实对话验证自然度、收益和误打扰成本。
 - `.codex/model-instructions/` 保存不可变 baseline、v1-v10 回滚目标、当前 v11、第三方许可和发布记录，并进入 Git；`latest.instructions.md` 指向 v11。固定评测定义和旧冒烟记录已退役并从 HEAD 删除，仍可由 Git 历史恢复。LifeKernel 项目配置以相对 `.codex/` 的路径连接该稳定指针，项目外不启用 Jarvis。
-- `.codex/model-catalogs/codex-0.147.0-alpha.6.6-jarvis.json` 保存 Desktop 精确版本的完整 8 模型目录，仅关闭 Sol 的 Responses Lite，使项目 Jarvis 指令恢复为顶层 `instructions`；CLI 身份探针和工具回合已通过，Desktop UI 仍待重启后的新任务验收。
+- `.codex/model-catalogs/codex-0.147.0-jarvis.json` 保存稳定版完整 8 模型目录，仅关闭 Sol 的 Responses Lite；Linux 用户级配置在共享 app-server 启动时加载它，LifeKernel 项目配置仍只负责 Jarvis 指令。隔离 app-server、CLI 和 Windows App 重启后新任务均通过字面存在性探针。
 - `.lifekernel/evolution/` 继续保存未晋升候选、试验运行结果、能力观察和其他本机运行态，不进入 Git。
 - `.codex/model-instructions/releases/` 分别记录 v2、v3、v4、v4.1、v5、v6、v7、v8、v9、v10 和 v11 的双对照变化；release contract 和 `validate_prompt_release.py` 已对 v11 校验通过。
 - `AGENTS.md` 已实现长期记忆摘要、记忆地图和“最近”；continuity 生成器、skill、schema 与总控路由已同步，旧 marker 可自动迁移。
@@ -281,7 +282,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 - 当前 Jarvis v11 已获明确批准并通过双基准发布记录校验；真实任务中需观察它能否先形成有用回应，同时保留方向核对、事实保真与明确实施请求所需的执行力。
 - v10 的重复对照句式、编辑式回复、第一人称歧义和跨主题 Git 主动性已在 v11 的原语义位置处理；这些文本变化能否改善完整运行时行为仍需真实对话验证。
 - Jarvis 发布记录只审计项目级 model instructions；实际任务还受 Codex/App、Skills 与 `AGENTS.md` 约束。后续评估必须区分单文件语义和完整运行时行为。
-- 当前模型目录覆盖会固定 0.147.0-alpha.6.6 的模型元数据；Codex 升级后必须对比新目录并复测身份与工具，不能长期无条件沿用。
+- 当前全局模型目录覆盖会让该 Linux Codex 安装中的 Sol 全部使用非 Lite，并固定 0.147.0 的模型元数据；Codex 升级后必须对比新目录，复测 LifeKernel 身份、工具与其他项目兼容性，不能长期无条件沿用。
 - SpineCodex 当前版本不进入试用；等待其追平 Codex 0.147+ 并关闭默认模型设置和桌面协议兼容问题后，隔离 A/B 仍需汤少坤批准。在第三方二进制信任和作者基准可复现性得到验证前，不应接管 LifeKernel 的默认后端或复用含私密会话的现有 `CODEX_HOME`。
 - 历史提交仍含旧周报 raw 图片对象；当前 HEAD 已无 raw/drafts，但是否用历史重写清理约 68 MiB Git 对象需汤少坤单独决定。
 - 正式长期目标页是否写入“Jarvis 个人助手”仍需汤少坤明确批准。
@@ -302,7 +303,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 10. 先等待 SpineCodex 发布基于 Codex 0.147+ 且解决 issue #5、#6 的稳定版本；届时如获批准，再建立 CLI 隔离试验：固定官方与 SpineCodex 版本、使用独立 `CODEX_HOME`、关闭反馈上传和实验性 spawn、选择一个确实需要多阶段上下文的非私密工程任务，比较最终验收、关键约束遗漏、上下文压缩后恢复、总 token/成本、耗时与兼容性；任何结果都不自动晋升或替换默认后端。
 11. 为 LifeKernel 服务器的 `yx` 配置合适的云效只读认证后，对 `datgs-backend` 最近 14 天执行一次只读试验，采集合并请求的标题、描述、状态、作者、评审人、未解决评论、分支、更新时间、检查状态与链接；使用 `fayu_projects/datgs-backend` 核对会改变判断的变更文件和 Git 提交。观察它是否比飞书额外揭示至少一个真实的阻塞、等待评审或优先级变化；若没有，停止持久化建设，若有，再提出自动调度和总控集成的单独批准。
 12. 基于已授权的身份、近期对话、飞书本人事实和日复盘，整理一份“已确认 / 暂定观察 / 仍未知”的初始理解；先用于后续对话校准，不自动晋升为正式 Wiki 画像，不把工作表现外推为整个人。
-13. 重启 Codex Desktop 后创建新的 LifeKernel 任务，复问是否仍有更高优先级 coding-agent 身份，并执行一个只读工具回合；两项通过后将 Responses Lite 修复视为 Desktop 验收完成。
+13. 向 `openai/codex` 提交新的 bug issue：共享 app-server 忽略线程/项目级 `model_catalog_json` 的传输元数据覆盖。附稳定版 0.147.0 最小复现、`ModelsManagerConfig.model_catalog` 未被 `construct_model_info_from_candidates()` 消费的根因、全局配置 workaround 与建议回归测试；等待维护者邀请后再创建 PR。
 
 ## 深入资料
 
