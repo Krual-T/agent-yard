@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v11 仍在 LifeKernel 中生效。Prompt 压缩清单第 1、2、4 项已经汤少坤逐项批准并实施到未生效的 v12 草稿：删除重复频道说明，收敛真实需要的同义规则，并删除由 Codex 运行时动态注入的静态 Skills 操作手册。
+- 最近：Jarvis v11 仍在 LifeKernel 中生效。Prompt 压缩清单第 1、2、4、5 项已经汤少坤逐项批准并实施到未生效的 v12 草稿：删除重复频道说明和静态 Skills 手册，收敛真实需要的同义规则，并将记忆存储实现下沉到 `AGENTS.md` 与 continuity Skill。
 - 已经确定：Jarvis 应围绕汤少坤的真实处境形成判断、推进获准事项并从结果学习；外部发送、重要状态修改、新数据源、新权限和持久化能力仍需确认。短期不新增常驻信源或独立记忆整理定时任务。
-- 接下来：展示第 4 项的删除范围和影响，然后单独审批第 5 项“分离记忆原则与存储实现”；v12 在最终启用前保持未生效。
+- 接下来：展示第 5 项的精确差异和影响，然后单独审批第 6 项“下沉 App 渲染格式细节”；v12 在最终启用前保持未生效。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
