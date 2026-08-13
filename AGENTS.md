@@ -52,7 +52,7 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v11 仍在 LifeKernel 中生效。Prompt 压缩清单第 1、2、4、5 项已经汤少坤逐项批准并实施到未生效的 v12 草稿：删除重复频道说明和静态 Skills 手册，收敛真实需要的同义规则，并将记忆存储实现下沉到 `AGENTS.md` 与 continuity Skill。
+- 最近：Jarvis v11 仍在 LifeKernel 中生效，v12 仍是未启用草稿。DSH 0.1.0-rc.6 的提示词组成已完成本机研究：迁移 Jarvis 应复制 standard 为用户级 jarvis preset，仅替换 agent persona 并保留 DSH 插件段、工具 schema、runtime context 和 AGENTS.md 注入；尚未实施。
 - 已经确定：Jarvis 应围绕汤少坤的真实处境形成判断、推进获准事项并从结果学习；外部发送、重要状态修改、新数据源、新权限和持久化能力仍需确认。短期不新增常驻信源或独立记忆整理定时任务。
 - 接下来：展示第 5 项的精确差异和影响，然后单独审批第 6 项“下沉 App 渲染格式细节”；v12 在最终启用前保持未生效。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)

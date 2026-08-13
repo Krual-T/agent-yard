@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Recorded DSH 0.1.0-rc.6 Jarvis prompt migration research and pending implementation decision.
 * **Update**: Implemented approved Jarvis prompt simplification item 5 by separating memory principles from storage mechanics.
 * **Update**: Implemented approved Jarvis prompt simplification item 4 by removing duplicated static Skills manual.
 * **Update**: Skipped Jarvis prompt simplification item 3 because no current visualization problem exists.
