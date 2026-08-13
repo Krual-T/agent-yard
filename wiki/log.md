@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Completed the Jarvis v12 Occam simplification after deleting the duplicated memory section.
 * **Update**: Skipped Jarvis prompt simplification item 9a because the contextual safety repetition is intentional.
 * **Update**: Implemented approved Jarvis prompt simplification item 8 by consolidating permission boundaries.
 * **Update**: Skipped Jarvis prompt simplification item 7 because collaboration rules have distinct triggers.
