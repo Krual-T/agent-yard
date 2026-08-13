@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Implemented approved Jarvis prompt simplification item 8 by consolidating permission boundaries.
 * **Update**: Skipped Jarvis prompt simplification item 7 because collaboration rules have distinct triggers.
 * **Update**: Implemented approved Jarvis prompt simplification item 6 by relying on Codex App rendering instructions.
 * **Update**: Recorded DSH 0.1.0-rc.6 Jarvis prompt migration research and pending implementation decision.
