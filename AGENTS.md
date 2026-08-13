@@ -49,6 +49,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 项目路径迁移
+- 主题：`lifekernel-project-path-migration`；状态：`completed`；最近有效参与：`2026-08-13`
+- 最近：仓库已迁移到 /home/Shaokun.Tang/Projects/LifeKernel；迁移后的日报、周报和个人总控均已成功运行，新路径已完成真实验证。
+- 已经确定：只保留大写 Projects 下的规范路径，不创建 projects 兼容软链接。
+- 接下来：无需继续跟进；只有再次修改项目路径或自动化运行目录时才回顾本记录。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-project-path-migration.md`](wiki/continuity/handoffs/active/lifekernel-project-path-migration.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
 - 最近：Jarvis v8 已合并汤少坤直接修改的开场与人格，并用 `qu-ai-wei` v0.9.0 固定提交中的逐字原文替换助手归纳的写作风格；稳定指针已切换。
@@ -76,12 +83,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：休假模式只适用到 08-11；08-12 起个人总控恢复常规工作排序，不暂停每天 08:30 的本人简报。
 - 接下来：无需继续跟进；仅在解释 07-28 至 08-11 的活动缺口或 08-11 简报误报时回顾本记录。
 - 相关记忆：[`wiki/continuity/handoffs/active/current-leave-2026-07-28.md`](wiki/continuity/handoffs/active/current-leave-2026-07-28.md)
-
-### LifeKernel 项目路径迁移
-- 主题：`lifekernel-project-path-migration`；状态：`waiting`，保护；最近有效参与：`2026-08-01`
-- 最近：仓库已迁移到 /home/Shaokun.Tang/Projects/LifeKernel，systemd 已加载新路径，等待首次定时运行验证。
-- 已经确定：只保留大写 Projects 下的规范路径，不创建 projects 兼容软链接。
-- 接下来：2026-08-02 03:00 后检查 lifekernel-report@day.service 结果和日志路径；成功后将本主题标记 completed。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-project-path-migration.md`](wiki/continuity/handoffs/active/lifekernel-project-path-migration.md)
 
 <!-- memory-recent:end -->

@@ -18,17 +18,17 @@ sources:
     last_modified: 2026-08-01
 x-lifekernel-continuity:
   thread_key: lifekernel-project-path-migration
-  state: waiting
-  protected: true
-  last_engaged_at: 2026-08-01T20:05:00+08:00
+  state: completed
+  protected: false
+  last_engaged_at: 2026-08-13T10:28:24+08:00
   value:
-    continuity: high
+    continuity: low
     durable: low
-    rationale: 明日 03:00 首次自动任务仍需验证新路径；长期事实已由仓库位置和自动化配置直接表达，容易重建。
+    rationale: 迁移后的日报、周报和个人总控均已由新路径多次成功运行；长期事实已由仓库位置和自动化配置直接表达，容易重建。
   card:
-    current: 仓库已迁移到 /home/Shaokun.Tang/Projects/LifeKernel，systemd 已加载新路径，等待首次定时运行验证。
+    current: 仓库已迁移到 /home/Shaokun.Tang/Projects/LifeKernel；迁移后的日报、周报和个人总控均已成功运行，新路径已完成真实验证。
     decision: 只保留大写 Projects 下的规范路径，不创建 projects 兼容软链接。
-    next: 2026-08-02 03:00 后检查 lifekernel-report@day.service 结果和日志路径；成功后将本主题标记 completed。
+    next: 无需继续跟进；只有再次修改项目路径或自动化运行目录时才回顾本记录。
 ---
 
 # Handoff
@@ -59,18 +59,17 @@ LifeKernel 原位于 `/home/Shaokun.Tang/projects/LifeKernel`，但主目录中�
 
 ## 当前状态
 
-仓库已移动到新路径，旧项目路径已不存在。用户级 systemd service 已更新并重新加载，四个周期 timer 仍处于已加载状态。迁移相关的仓库改动尚未在本次 handoff 写入时完成最终测试或提交。
+仓库已移动到新路径，旧项目路径已不存在。用户级 systemd service 已更新并重新加载，四个周期 timer 和个人总控 timer 均已启用。
+
+截至 2026-08-13，迁移后的真实自动运行已反复成功：日报在 08-13 03:11 完成，个人总控在 08-13 08:34 完成，最近一次周报在 08-08 10:10 完成，三项服务的 `Result=success`、`ExecMainStatus=0`。日报也已持续生成至 2026-08-12 的活动记录。这些结果已经覆盖了原先等待验证的新路径、定时触发和产物写入。
 
 ## 未决事项
 
-- 2026-08-02 03:00 的日报是迁移后第一次真实定时运行，尚未验证其运行结果与日志是否全部来自新路径。
-- 当前 Codex 任务最初从旧路径打开；若桌面应用仍显示旧工作区，需要从新路径重新打开项目，不应因此恢复旧路径软链接。
+无。
 
 ## 下一步
 
-1. 完成本次迁移相关测试、OKF 校验和 Git diff 检查。
-2. 2026-08-02 03:00 后检查 `systemctl --user status lifekernel-report@day.service` 和对应 journal。
-3. 若自动任务成功且日志使用新路径，将本 handoff 状态改为 `completed`、取消 protected，并运行 continuity maintain/check。
+无需继续跟进。若以后迁移调度器或再次修改项目路径，继续以 `/home/Shaokun.Tang/Projects/LifeKernel` 为唯一规范路径，不恢复旧路径软链接。
 
 ## 深入资料
 

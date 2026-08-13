@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Completed project path migration after verifying repeated successful scheduled runs.
 * **Update**: Promoted Jarvis v8 with user edits and verbatim qu-ai-wei writing guidance.
 * **Update**: Promoted Jarvis v7 as a structure-only expression hierarchy change.
 * **Update**: Promoted Jarvis v6 with qu-ai-wei v0.9.0 Chinese writing principles.
