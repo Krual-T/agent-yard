@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v11 的项目级 model_instructions_file 已确认生效；当前任务中的 Codex developer 指令来自独立上层，不能据此判断 Jarvis 基础指令未替换。一次错误添加的用户级覆盖已撤销。
-- 已经确定：诊断提示词装配时先检查 rollout 的 session_meta.base_instructions，再区分宿主附加 developer 指令；没有可控来源证据时不得修改全局配置或声称已定位到具体文件。
-- 接下来：继续观察 v11 的真实行为；如需移除上层 Codex developer 指令，应先确认 Desktop 宿主是否提供受支持的开关，当前不篡改二进制或重复覆盖项目配置。
+- 最近：Jarvis v11 已确认替换 Codex base instructions；GitHub 已有人报告默认 base/developer prompt stack 冲突及 Desktop developer instruction 装配问题，但尚未找到上层 Codex 身份指令无法关闭的完全同构报告。
+- 已经确定：`model_instructions_file` 只替换 Responses API 顶层 `instructions` 所用的 base instructions，不删除宿主独立注入的 System/Developer 消息。不设置空 `developer_instructions`、不篡改二进制；只有上层宿主提供关闭入口时才能真正移除。
+- 接下来：若上层通用 Codex 指令产生具体行为冲突，保留可归因样本；如要推动上游修复，准备新的最小复现 issue 并关联 openai/codex #27587、#11004 和 #14113，实际发布前需汤少坤确认。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境

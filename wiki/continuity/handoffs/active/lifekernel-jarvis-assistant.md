@@ -116,19 +116,31 @@ sources:
     resource: conversation://lifekernel/2026-08-13-desktop-upper-developer-instructions
     author: human:tang-shaokun
     last_modified: 2026-08-13
+  - id: openai-codex-prompt-stack-bug
+    resource: https://github.com/openai/codex/issues/27587
+    author: community:openai-codex
+    last_modified: 2026-06-11
+  - id: openai-codex-app-developer-instructions-bug
+    resource: https://github.com/openai/codex/issues/11004
+    author: community:openai-codex
+    last_modified: 2026-05-18
+  - id: openai-codex-developer-prompt-report
+    resource: https://github.com/openai/codex/issues/14113
+    author: community:openai-codex
+    last_modified: 2026-03-09
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-13T15:38:46+08:00
+  last_engaged_at: 2026-08-13T15:42:30+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "Jarvis v11 的项目级 model_instructions_file 已确认生效；当前任务中的 Codex developer 指令来自独立上层，不能据此判断 Jarvis 基础指令未替换。一次错误添加的用户级覆盖已撤销。"
-    decision: "诊断提示词装配时先检查 rollout 的 session_meta.base_instructions，再区分宿主附加 developer 指令；没有可控来源证据时不得修改全局配置或声称已定位到具体文件。"
-    next: "继续观察 v11 的真实行为；如需移除上层 Codex developer 指令，应先确认 Desktop 宿主是否提供受支持的开关，当前不篡改二进制或重复覆盖项目配置。"
+    current: "Jarvis v11 已确认替换 Codex base instructions；GitHub 已有人报告默认 base/developer prompt stack 冲突及 Desktop developer instruction 装配问题，但尚未找到上层 Codex 身份指令无法关闭的完全同构报告。"
+    decision: "`model_instructions_file` 只替换 Responses API 顶层 `instructions` 所用的 base instructions，不删除宿主独立注入的 System/Developer 消息。不设置空 `developer_instructions`、不篡改二进制；只有上层宿主提供关闭入口时才能真正移除。"
+    next: "若上层通用 Codex 指令产生具体行为冲突，保留可归因样本；如要推动上游修复，准备新的最小复现 issue 并关联 openai/codex #27587、#11004 和 #14113，实际发布前需汤少坤确认。"
 ---
 
 # Handoff
@@ -196,6 +208,8 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 45. 汤少坤指出，拟议的表达规则仍然像编辑文本，而不是直接形成回复，随后明确要求修改。Jarvis v11 因此在既有语义位置完成减法重写：开场先判断当前真正需要解决什么；“回复方式”删除句法模式目录、风格调整和交付前审稿，改为围绕当前关心事项自然说明判断、依据与影响；第一人称可用于正常主体表达；自主行动区分动作能否执行与是否值得现在执行；记忆先让位于有用回应；Git 主动管理聚焦当前任务及直接依赖。相对固定 Codex baseline 和 v10 的双基准发布记录已校验通过，`latest.instructions.md` 已切换到 v11。外部权限、数据访问和第三方通信边界未扩大，直接回滚目标为 v10。
 46. 2026-08-13 核对当前 Codex Desktop rollout 后确认：项目 `model_instructions_file` 确实替换了模型的 base instructions；`session_meta.base_instructions` 与 Jarvis v11 逐字一致，与仓库保存的 GPT-5.6 Codex baseline 不一致，因此两份 base prompt 没有同时叠加。它不会清空独立的 System/Developer 消息；本地 rollout 另记录了 App/Skills/权限合并块、协作模式指令、`AGENTS.md` 与环境上下文。当前模型还能看到一层未写入 rollout 的上层执行环境指令，但现有证据不能将其精确归因为 Codex Desktop 或说明其底层装配机制。
 47. 同日汤少坤指出项目早已设置 `model_instructions_file`，纠正了 Jarvis 漏查 `.codex/config.toml` 后把上层 Codex developer 指令误判为内置 base prompt 的错误。Jarvis 曾据此在用户级配置新增重复覆盖，发现错误后已完整撤销，仓库保持干净。当前协议只证明 App Server 支持独立的 `baseInstructions` 与 `developerInstructions` 字段；官方配置参考没有提供关闭宿主上层 developer 指令的本地键，现有证据也不足以把该文本定位到某个可编辑文件。以后先以 rollout 的 `session_meta.base_instructions` 判断项目替换是否生效，再单独调查上层来源；不得用 `debug prompt-input` 未显示顶层 instructions 作为失效证据。
+48. 后续核对 Codex 0.147 实现、当前 `turn_context`、`codex debug prompt-input` 和隔离 `codex exec` rollout：Codex 客户端将 base instructions 发送为 Responses API 顶层 `instructions`，而 App、权限、Skills 和协作模式等以独立 input 消息进入；官方 API 将字符串形式的 `instructions` 视为等价 Developer 输入。当前 `developer_instructions` 配置为 `null`，以 `You are Codex, a coding agent based on GPT-5` 开头的独立 Developer 文本不在 Codex 客户端渲染的 input list 或 rollout 中；这只能证明它不受当前 Codex 客户端配置控制，不能排除模型服务或会话宿主在其他阶段附加。目前没有受支持的 Codex Desktop/CLI 开关可将它关闭。
+49. GitHub 检索确认有人报告同一类指令装配问题，但未找到完全相同的复现。`openai/codex#27587` 已将默认 base/developer/app/skills prompt stack 的冲突标记为开放 bug；`#11004` 报告 Desktop 不注入用户配置的 `developer_instructions`，体现 App 与 CLI 的装配漂移；`#14113` 从实际 GPT-5.4 developer prompt 逐字贴出了同一句 `You are Codex, a coding agent based on GPT-5.`，并指出该层会压过 `AGENTS.md`。`#11988` 另请求支持覆盖内置 collaboration-mode developer instructions，但已关闭且没有维护者解决说明。现有 issue 都未直接覆盖“项目 `model_instructions_file` 已成功替换 base instructions，但宿主仍额外注入一份不可关闭的完整 Codex 身份 developer prompt”；如要上报，宜新建最小复现并关联上述 issue，不应把它声称为已有 issue 的已确认根因。对外发布仍需汤少坤确认。
 
 ## 已确认决定
 
