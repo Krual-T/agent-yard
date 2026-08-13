@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-14
+* **Update**: Implemented approved redesigned Jarvis prompt simplification item 2 in inactive v12 draft.
+
 ## 2026-08-13
 * **Update**: Paused Jarvis prompt simplification pending evidence of real task benefit.
 * **Update**: Implemented approved Jarvis prompt simplification item 1 in inactive v12 draft.

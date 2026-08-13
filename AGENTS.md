@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v11 仍在 LifeKernel 中生效。Prompt 压缩清单第 1 项已落到未生效 v12 草稿，但汤少坤随后对整体 Prompt 的实际收益提出疑问；第 2 项及后续压缩已暂停，不再为文本整洁本身继续修改。
+- 最近：Jarvis v11 仍在 LifeKernel 中生效。Prompt 压缩清单第 1 项和重新设计的第 2 项已经汤少坤逐项批准并实施到未生效的 v12 草稿：重复的频道说明已删除，“理解真实需要”收敛为自主行动中的一条可执行规则。
 - 已经确定：Jarvis 应围绕汤少坤的真实处境形成判断、推进获准事项并从结果学习；外部发送、重要状态修改、新数据源、新权限和持久化能力仍需确认。短期不新增常驻信源或独立记忆整理定时任务。
-- 接下来：保持 v11 生效、v12 不生效；只在真实任务出现可归因、会重复发生且适合由常驻指令解决的失败时，再决定是否恢复 Prompt 修改或回滚 v12 草稿。
+- 接下来：展示新版第 2 项的逐句差异和影响，然后单独征求清单第 3 项“压缩可视化章节”的批准；v12 在最终启用前保持未生效。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
