@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Corrected prompt-input evidence boundary: it omits top-level instructions and cannot locate the extra developer prompt.
 * **Update**: Recorded custom provider as an unverified prompt-injection source after blocked official-provider comparison.
 * **Update**: Clarified base instructions versus host-injected developer context and unsupported removal.
 * **Update**: Recorded upstream Codex prompt layering issue research.
