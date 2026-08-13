@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：已确认两个独立上游缺陷。直接原因是 Responses Lite 请求适配把已正确解析为替代项的自定义 `base_instructions` 清空顶层 `instructions` 后降级成普通 developer input，服务默认 Codex 基础层因此与 Jarvis 同时生效；另一个缺陷是共享 app-server 不消费线程级 `model_catalog`。当前全局关闭 Sol Lite 的 workaround 已在 Windows App 新任务验收为 NO。
+- 最近：本轮项目评审确认，LifeKernel 当前的主要缺口不是继续增加功能或静态个人资料，而是动态处境和介入结果尚未形成闭环；现有总控、日报、记忆与演进能力已经足以先验证真实价值。另有两个独立 Codex 上游缺陷及全局关闭 Sol Lite 的兼容 workaround 仍待提交 issue。
 - 已经确定：把全局 0.147.0 非 Lite 模型目录明确视为兼容 workaround，不视为根修。理想修复是在 Lite 协议/服务中保留自定义基础指令的替代语义；在服务端能力到位前，开源客户端应在 `BaseInstructionsProvenance::Custom` 时自动选择非 Lite，并让项目级模型目录真正参与线程模型解析。升级或上游修复后删除全局覆盖。
-- 接下来：向 openai/codex 提交两个互相链接的 bug issue：主 issue 报告 Lite 把 `model_instructions_file` 从替代项转换为追加 developer item，导致两套身份叠加；独立 issue 报告共享 app-server 忽略线程/项目级模型目录，使 workaround 被迫扩大到全局。官方外部贡献实行邀请制，维护者邀请后再创建对应 PR。
+- 接下来：等待汤少坤决定是否进入短期价值收敛阶段并批准连续 5 次总控的最小结果观察；无论是否批准，先完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证。Codex 两个上游 bug issue 仍需随后提交。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境
