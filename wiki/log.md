@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Paused Jarvis prompt simplification pending evidence of real task benefit.
 * **Update**: Implemented approved Jarvis prompt simplification item 1 in inactive v12 draft.
 * **Update**: Recorded item-by-item approval process for Jarvis prompt simplification.
 * **Update**: Removed expired continuity handoffs, compressed active memory to current decisions and live next steps, and changed eviction recovery to Git history.
