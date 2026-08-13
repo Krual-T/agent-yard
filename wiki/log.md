@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Implemented approved Jarvis prompt simplification item 4 by removing duplicated static Skills manual.
 * **Update**: Skipped Jarvis prompt simplification item 3 because no current visualization problem exists.
 * **Update**: Implemented approved redesigned Jarvis prompt simplification item 2 in inactive v12 draft.
 
