@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Split the Responses Lite replacement regression and shared app-server catalog handling into two upstream issue scopes.
 * **Update**: Separated the core Responses Lite base-instruction replacement regression from the shared app-server model-catalog bug and identified an upstream client fallback.
 * **Update**: Validated the Windows Codex App remote fix, moved the Sol non-Lite catalog to shared app-server startup scope, and identified the upstream thread-level model catalog bug.
 * **Update**: Revalidated the Responses Lite fix with a literal You are Codex presence probe and redacted A/B API request captures; distinguished current pre-fix task context from post-fix new tasks.

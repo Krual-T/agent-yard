@@ -144,7 +144,7 @@ x-lifekernel-continuity:
   card:
     current: "已确认两个独立上游缺陷。直接原因是 Responses Lite 请求适配把已正确解析为替代项的自定义 `base_instructions` 清空顶层 `instructions` 后降级成普通 developer input，服务默认 Codex 基础层因此与 Jarvis 同时生效；另一个缺陷是共享 app-server 不消费线程级 `model_catalog`。当前全局关闭 Sol Lite 的 workaround 已在 Windows App 新任务验收为 NO。"
     decision: "把全局 0.147.0 非 Lite 模型目录明确视为兼容 workaround，不视为根修。理想修复是在 Lite 协议/服务中保留自定义基础指令的替代语义；在服务端能力到位前，开源客户端应在 `BaseInstructionsProvenance::Custom` 时自动选择非 Lite，并让项目级模型目录真正参与线程模型解析。升级或上游修复后删除全局覆盖。"
-    next: "先向 openai/codex 提交聚焦核心语义回归的 bug issue：`model_instructions_file` 在非 Lite 替代默认 Codex 指令，但 Lite 把它转换为追加 developer item，导致两套身份叠加；同时说明共享 app-server 的项目模型目录缺陷和当前 workaround。官方外部贡献实行邀请制，维护者邀请后再创建 PR。"
+    next: "向 openai/codex 提交两个互相链接的 bug issue：主 issue 报告 Lite 把 `model_instructions_file` 从替代项转换为追加 developer item，导致两套身份叠加；独立 issue 报告共享 app-server 忽略线程/项目级模型目录，使 workaround 被迫扩大到全局。官方外部贡献实行邀请制，维护者邀请后再创建对应 PR。"
 ---
 
 # Handoff
@@ -304,7 +304,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 10. 先等待 SpineCodex 发布基于 Codex 0.147+ 且解决 issue #5、#6 的稳定版本；届时如获批准，再建立 CLI 隔离试验：固定官方与 SpineCodex 版本、使用独立 `CODEX_HOME`、关闭反馈上传和实验性 spawn、选择一个确实需要多阶段上下文的非私密工程任务，比较最终验收、关键约束遗漏、上下文压缩后恢复、总 token/成本、耗时与兼容性；任何结果都不自动晋升或替换默认后端。
 11. 为 LifeKernel 服务器的 `yx` 配置合适的云效只读认证后，对 `datgs-backend` 最近 14 天执行一次只读试验，采集合并请求的标题、描述、状态、作者、评审人、未解决评论、分支、更新时间、检查状态与链接；使用 `fayu_projects/datgs-backend` 核对会改变判断的变更文件和 Git 提交。观察它是否比飞书额外揭示至少一个真实的阻塞、等待评审或优先级变化；若没有，停止持久化建设，若有，再提出自动调度和总控集成的单独批准。
 12. 基于已授权的身份、近期对话、飞书本人事实和日复盘，整理一份“已确认 / 暂定观察 / 仍未知”的初始理解；先用于后续对话校准，不自动晋升为正式 Wiki 画像，不把工作表现外推为整个人。
-13. 向 `openai/codex` 提交新的 bug issue，主问题是 Responses Lite 丢失自定义基础指令的替代语义：同一 `model_instructions_file` 在非 Lite 位于顶层 `instructions` 并替代模型默认身份，在 Lite 却被改写为普通 developer input，与服务默认 Codex 身份叠加。附 0.147.0 A/B 请求、字面身份探针、引入转换的 `#27946`、当前 `BaseInstructionsProvenance::Custom` 未被请求路径消费、服务端组合限制，以及“服务端保留替代通道 / 客户端对 Custom 自动回退非 Lite”的建议。把共享 app-server 忽略线程级 `model_catalog_json` 作为使 workaround 扩大到全局的第二个缺陷单独说明；等待维护者邀请后再创建 PR。
+13. 向 `openai/codex` 提交两个互相链接的 bug issue。主 issue：Responses Lite 丢失自定义基础指令的替代语义；同一 `model_instructions_file` 在非 Lite 位于顶层 `instructions` 并替代模型默认身份，在 Lite 却被改写为普通 developer input，与服务默认 Codex 身份叠加。附 0.147.0 A/B 请求、字面身份探针、引入转换的 `#27946`、当前 `BaseInstructionsProvenance::Custom` 未被请求路径消费、服务端组合限制，以及“服务端保留替代通道 / 客户端对 Custom 自动回退非 Lite”的建议。第二个 issue：共享 app-server 忽略线程/项目级 `model_catalog_json`，使本可项目限定的 workaround 被迫扩大到全局。等待维护者邀请后再创建对应 PR。
 
 ## 深入资料
 
