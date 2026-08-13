@@ -24,10 +24,10 @@ not part of the experiment's lasting state.
 promoted Jarvis instructions. Versioned prompt files are immutable after their
 hashes appear in a release record.
 
-The current pointer targets `jarvis-v7.instructions.md`. It preserves every
-non-heading instruction from v6 verbatim while grouping writing style, progress
-updates, explanation and teaching, formatting, and visualization under one
-expression-and-communication layer.
+The current pointer targets `jarvis-v8.instructions.md`. It includes the
+user-edited Jarvis opening and personality plus selected verbatim writing rules
+from `LifelongLazyLearner/qu-ai-wei` v0.9.0. See `THIRD_PARTY_NOTICES.md` for
+source attribution and license terms.
 
 ## Iteration Rule
 

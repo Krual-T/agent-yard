@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v7 已把写作风格、过程更新、解释教学、格式和可视化归入顶层“表达与沟通”；除标题外，正文与 v6 逐字一致。
-- 已经确定：本次只授权结构迁移，不授权顺带调整措辞；与我协作只保留频道、消息处理、上下文延续和记忆。
-- 接下来：从后续 LifeKernel 新任务观察新层级是否准确表达各区块关系；如需修改正文，必须另行明确确认，结构不符时回滚 v6。
+- 最近：Jarvis v8 已合并汤少坤直接修改的开场与人格，并用 `qu-ai-wei` v0.9.0 固定提交中的逐字原文替换助手归纳的写作风格；稳定指针已切换。
+- 已经确定：写作风格只复制选定上游完整原文，不由助手润色或拼接句内措辞；保留原项目面向改写任务的信息账本、论证图、对称骨架和全文复扫语境。
+- 接下来：从后续 LifeKernel 新任务观察直接常驻的原文是否导致日常回复变慢、过度审稿或暴露过程；出现实质回归时回滚 v7，再决定保留范围。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
