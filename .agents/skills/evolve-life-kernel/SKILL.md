@@ -27,7 +27,7 @@ Require explicit approval before:
 
 Never automatically execute high-risk actions, upload private evidence to external services, train on raw private data, or treat novelty as value.
 
-Read [evolution policy](references/evolution-policy.md) before research, experimentation, or promotion. Read [candidate contract](references/candidate-contract.md) before creating a proposal. Before changing or promoting project-level model instructions, also read and follow the [prompt release contract](references/prompt-release-contract.md).
+Read [evolution policy](references/evolution-policy.md) before research, experimentation, or promotion. Read [candidate contract](references/candidate-contract.md) before creating a proposal. Before changing project-level model instructions, also read `.codex/model-instructions/README.md` and `CHANGELOG.md`.
 
 ## Capability Loop
 
@@ -37,10 +37,10 @@ Read [evolution policy](references/evolution-policy.md) before research, experim
 4. **Prototype**: run the smallest reversible experiment that could falsify the hypothesis. Keep artifacts under `.lifekernel/evolution/` or a temporary directory.
 5. **Evaluate**: use the smallest decision-relevant check or real task observation. State the live uncertainty, the outcomes that would change the decision, and the observed effect on task success, errors, effort, interruptions, privacy, or maintenance.
 6. **Propose**: present evidence, expected value, scope, permissions, decision-relevant verification, risks, and rollback. Limit an exploration review to three candidates and one recommended experiment.
-7. **Approve and implement**: wait for user approval before persistent promotion. Use `$skill-creator` for a new or materially changed skill.
+7. **Approve and implement**: wait for user approval before persistent promotion. Use `$skill-creator` for a new or materially changed skill. For model instructions, publish the approved change as the next version using the single-file workflow in `.codex/model-instructions/README.md`.
 8. **Observe outcomes**: after deployment, measure real usage. Revise or retire capabilities that do not repay their cost.
 
-For prompt candidates, do not request approval or switch the active pointer until a validated release record shows both the semantic and exact-text differences from the immutable Codex baseline and from the immediately previous Jarvis version. Do not require a fixed synthetic benchmark, repeated sampling, aggregate score, or proof that the candidate is globally better. Use targeted checks only when their result could change promotion or rollback, then measure the promoted behavior through attributable real-task feedback.
+For model-instructions changes, show the proposed wording or exact affected sections, the user-visible behavior change, the important behavior deliberately left unchanged, and any authority or data-boundary change before requesting approval. Do not modify the active prompt before approval. A Codex baseline comparison is required only for an upstream baseline migration or when the proposal depends on a claimed baseline difference. Do not require a fixed synthetic benchmark, repeated sampling, aggregate score, or proof that the change is globally better. Use targeted checks only when their result could change implementation or rollback, then measure the behavior through attributable real-task feedback.
 
 ## Evidence Ledger
 

@@ -14,12 +14,12 @@ Write a proposal that independently answers:
 
 Do not create a skill name merely to make a proposal sound concrete. Name a skill only when a stable reusable workflow and clear triggers are known.
 
-For a model-instructions proposal, additionally answer these questions in a validated prompt release record:
+For a model-instructions proposal, additionally answer:
 
-10. What changed relative to the pinned upstream Codex prompt?
-11. What changed relative to the immediately previous Jarvis version?
-12. Which important behaviors and authority boundaries did not change in each comparison?
+10. What exact wording or sections would change relative to the active Jarvis version?
+11. What user-visible behavior should change, and which important behavior should remain unchanged?
+12. Does the change affect initiative, authority, data access, persistence, or third-party communication?
 
-Do not collapse the two comparisons into one summary. Show the record to the user before asking for promotion approval.
+Show these answers to the user before asking for approval. Compare against the pinned Codex baseline only for an upstream baseline migration or when the proposal depends on a claimed baseline difference.
 
-These prompt comparisons are change provenance, not behavioral benchmarks. Do not require fixed cases, repeated sampling, aggregate scores, or a claim that one prompt is globally better. Preserve only checks and observations that can change promotion or rollback.
+Prompt comparison is for understanding the proposed change, not a behavioral benchmark. Do not require fixed cases, repeated sampling, aggregate scores, or a claim that one prompt is globally better. Preserve only checks and observations that can change implementation or rollback.

@@ -1,121 +1,31 @@
 # LifeKernel Model Instructions
 
-This versioned package preserves the public Codex CLI prompt layer pinned for
-LifeKernel and the user-approved Jarvis instructions derived from it. Promoted
-instructions, rollback targets, release records, and decision-relevant verification
-belong in Git; transient runs and candidate experiments remain under the
-ignored `.lifekernel/evolution/` runtime tree.
+This directory contains the project-scoped Jarvis instructions used by LifeKernel.
 
-## Provenance
+## Layout
 
-- Repository: `https://github.com/openai/codex`
-- Tag: `rust-v0.147.0`
-- Commit: `be6e8eac029b183056b7e4402879f15d2c85f61b`
-- Model: `gpt-5.6-sol`
-- Extracted source record: `baseline/gpt-5.6-sol.model.json`
-- Extracted prompt: `baseline/gpt-5.6-sol.instructions.md`
-- Prompt SHA-256: `35d8b5d513fff3b55344d5f9f3169305cc276aee053f5be140a77708e0926e7c`
+- Active prompt: the sole `jarvis-vN.instructions.md` file named by `../config.toml`
+- Project configuration: `../config.toml`
+- Human-readable history: `CHANGELOG.md`
+- Upstream comparison point: `baseline/gpt-5.6-sol.instructions.md`
 
-The full repository clone used for extraction was moved to trash after its tag
-and commit were recorded. It is reproducible from the provenance above and is
-not part of the experiment's lasting state.
+Only the active Jarvis prompt remains in the working tree. Earlier prompt contents and exact diffs are preserved by Git; the changelog summarizes their user-visible behavior changes. Wiki and continuity records preserve the feedback and decisions that motivated material changes.
 
-`candidate/latest.instructions.md` is the stable pointer to the current
-promoted Jarvis instructions. Versioned prompt files are immutable after their
-hashes appear in a release record.
+## Version workflow
 
-The current pointer targets `jarvis-v12.instructions.md`. It keeps Jarvis's
-outcome-oriented judgment and permission boundaries while delegating duplicated
-rendering, Skills, and LifeKernel memory procedures to their runtime and project
-sources. See `THIRD_PARTY_NOTICES.md` for the source attribution behind adapted
-principles.
+1. Discuss a proposed prompt change and obtain explicit approval before changing the active file.
+2. Rename the active file to the approved next version, edit its content, update `../config.toml`, and prepend the version summary to `CHANGELOG.md`.
+3. Keep those changes in one focused Git commit. The filename states the active version and Git records the exact rename and text diff.
+4. Treat an activated version as historical: do not silently edit it in place. A later correction or rollback receives a new version and changelog entry.
 
-## Iteration Rule
+Unapproved prompt drafts do not belong in this directory. Use the ignored `.lifekernel/evolution/` runtime tree only when a complete temporary draft is genuinely needed.
 
-Apply Occam's razor: do not multiply prompt entities without necessity.
+## Baseline and scope
 
-- Reject additive behavior patches and standalone overlays.
-- Change a behavior at its existing semantic location by rewriting, merging,
-  or deleting text.
-- Keep one authoritative expression of each rule.
-- Prefer a smaller prompt when behavior is equivalent, but do not use word or
-  byte count as a quality gate.
-- Preserve the immutable baseline, promoted rollback targets, the current
-  candidate, and only evidence that can change promotion or rollback.
+The pinned baseline comes from OpenAI Codex CLI `rust-v0.147.0`, commit `be6e8eac029b183056b7e4402879f15d2c85f61b`, model `gpt-5.6-sol`. Its prompt SHA-256 is `35d8b5d513fff3b55344d5f9f3169305cc276aee053f5be140a77708e0926e7c`; extraction metadata is stored in `baseline/gpt-5.6-sol.model.json`.
 
-## Boundary
+The baseline is retained for provenance and upstream migrations, not as a mandatory comparison for every Jarvis wording change. This package covers the open-source CLI model-instructions layer; Codex desktop may add system, developer, app, permission, collaboration, skill, plugin, and workspace instructions at runtime.
 
-This is the open-source CLI model-instructions layer, not a byte-for-byte dump
-of every instruction active in a Codex desktop task. The host can add system,
-developer, app, permission, collaboration, skill, plugin, and workspace
-instructions at runtime.
+LifeKernel's `.codex/config.toml` activates Jarvis only for this trusted project. User-level Codex configuration must not set `model_instructions_file`.
 
-Codex 0.147.0 exposes two different customization mechanisms:
-
-- `developer_instructions` adds developer instructions to a session.
-- `model_instructions_file` replaces the selected model's built-in base
-  instructions. The source warns that this can degrade model performance.
-
-## Active Layering
-
-- `candidate/latest.instructions.md` is the stable pointer to the promoted
-  Jarvis behavior.
-- the repository's `.codex/config.toml` resolves the pointer relative to its
-  own `.codex/` directory and activates it only inside the trusted LifeKernel
-  project; the user-level Codex config must not set `model_instructions_file`;
-- `AGENTS.md` carries LifeKernel-specific identity, authority, source routing,
-  and the small recent-memory index, not patches to Jarvis's personality;
-- the continuity handoff carries changing cross-session state and evaluation
-  history; formal Wiki knowledge still requires explicit approval.
-
-## Promotion Workflow
-
-1. Derive a versioned candidate from the current integrated prompt and rewrite
-   behavior at its existing semantic location.
-2. Create and validate a release record that independently explains the
-   semantic and exact-text differences from the immutable Codex baseline and
-   the immediately previous Jarvis version, including unchanged guarantees and
-   permission or data-boundary changes.
-3. For each proposed check, name the live uncertainty and how each result would
-   change promotion, revision, or rollback. Do not run fixed synthetic suites,
-   repeated sampling, or aggregate scoring as a promotion ritual.
-4. Verify configuration loading or a changed authority boundary only when that
-   uncertainty is live; otherwise rely on attributable feedback from real tasks.
-5. Show both comparisons, permission changes, verification evidence, and
-   remaining uncertainty to the user, then obtain approval
-   for any persistent behavior or authority change.
-6. Atomically retarget `candidate/latest.instructions.md`, leaving
-   `.codex/config.toml` unchanged. Roll back by retargeting the prior promoted
-   version.
-7. Recheck project versus global loading only when the configuration path,
-   scope, or host behavior changes and the result could block promotion.
-
-## Current Observation Focus
-
-The current Jarvis iteration should improve the interaction surface and
-personal stewardship without expanding external authority:
-
-- recall context in natural language instead of announcing continuity
-  protocols, skills, routes, or validation machinery;
-- lead with the user's situation, the judgment, and the next useful action;
-- choose the response mode by its contribution to the user's current outcome,
-  rather than treating safe or available actions as automatically worthwhile;
-- form natural replies around the live concern without simulating a separate
-  editing or pre-delivery review workflow;
-- pause and reconcile direction when a user question makes continued action
-  likely to amplify a misunderstanding, without treating every question as a
-  stop command;
-- still expose uncertainty, permission requests, and failure impact when they
-  materially affect the user;
-- ask focused questions when missing context changes the judgment, analyze life
-  patterns and relationships without diagnosing or overstating inference, and
-  intervene only when expected value justifies the interruption;
-- notice reusable capability gaps and explore reversible improvements, while
-  keeping persistent promotion and access expansion under user approval;
-- preserve coding rigor, tool safety, authority boundaries, and task
-  persistence.
-
-Do not infer global quality from a synthetic benchmark or aggregate score.
-Record attributable real-task corrections, successful outcomes, permission
-violations, and costly regressions. Run a targeted check only when its result
-would change what happens next.
+See `THIRD_PARTY_NOTICES.md` for attribution of adapted writing principles.

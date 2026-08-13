@@ -2,9 +2,8 @@
 
 ## qu-ai-wei
 
-Portions of `candidate/jarvis-v8.instructions.md` are copied verbatim, and
-principles retained in `candidate/jarvis-v9.instructions.md` and later versions
-are adapted, from
+Portions first introduced in Jarvis v8 were copied verbatim, and principles
+retained in the current Jarvis instructions are adapted, from
 `LifelongLazyLearner/qu-ai-wei` v0.9.0 at commit
 `4436e465d43e361a81b2ae41f9c8634b886df281`.
 

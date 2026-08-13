@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Simplified Jarvis prompt version storage and rebuilt changelog.
 * **Update**: Promoted Jarvis v12 after user approval and validated release comparison.
 * **Update**: Completed the Jarvis v12 Occam simplification after deleting the duplicated memory section.
 * **Update**: Skipped Jarvis prompt simplification item 9a because the contextual safety repetition is intentional.

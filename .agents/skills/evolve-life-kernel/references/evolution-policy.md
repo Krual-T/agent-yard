@@ -40,7 +40,7 @@ A candidate is eligible for user review when either condition holds:
 
 Eligibility is not approval. A proposal must include the current observed behavior, expected improvement, permission delta, data exposure, maintenance cost, decision-relevant verification, and rollback.
 
-For a project-level model-instructions candidate, user review must also include two independent comparisons: candidate versus the pinned upstream Codex baseline, and candidate versus the immediately previous Jarvis version. Each comparison must identify semantic behavior changes, exact text provenance and diff commands, unchanged guarantees, and permission or data-boundary changes. Validate the versioned release record before requesting approval or changing the active prompt pointer.
+For a project-level model-instructions change, user review must show the proposed wording or exact affected sections relative to the active Jarvis version, explain the user-visible behavior change, identify important guarantees deliberately left unchanged, and state any permission or data-boundary change. Compare against the pinned upstream Codex baseline only for a baseline migration or when a proposal relies on a claimed baseline difference. Do not change the active prompt before approval.
 
 ## Decision Evidence
 
