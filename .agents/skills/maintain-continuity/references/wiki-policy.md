@@ -10,6 +10,7 @@
 - `projects/`：跨周期项目背景、边界和稳定状态。
 - `decisions/`：重要决定、理由、替代方案和影响。
 - `lessons/`：经过验证、可复用的经验。
+- `infrastructure/`：个人设备、服务器、网络节点、稳定访问身份和彼此映射；不保存密钥、token 或短期运行状态。
 - `continuity/handoffs/active/`：近期工作集的完整 handoff。
 - `continuity/handoffs/archive/`：退出近期工作集的 handoff，按需检索。
 
@@ -24,7 +25,7 @@
 
 助手不可以自动：
 
-- 新增、修改或删除 `identity/`、`people/`、`goals/`、`projects/`、`decisions/`、`lessons/` 中的正式知识；
+- 新增、修改或删除 `identity/`、`people/`、`goals/`、`projects/`、`decisions/`、`lessons/`、`infrastructure/` 中的正式知识；
 - 把未经验证的推断标记为 human-reviewed；
 - 因新摘要与旧来源冲突而改写旧证据。
 

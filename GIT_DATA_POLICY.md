@@ -11,11 +11,12 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 飞书知识：`feishu/身份/`、`feishu/联系人/`、`feishu/群组/`。
 - 日、周、月、年的 OKF 事实、分析、索引和最终日志：`feishu/logs/`（包括迁入的历史周报最终事实、分析和简报，不含 `evidence/` 的原始证据）。
 - LLM Wiki 的人工确认长期知识、连续性 handoff、索引和更新日志：`wiki/`。
+- 经人工确认的设备与访问资产：设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明；不含任何认证材料或短期运行状态。
 - 日采集的轻量运行元数据：`manifest.json` 和 `latest.json`。
 
 ## 不进入 Git
 
-- 飞书或 OpenAI 密钥、token、`.env*`、私钥和本机凭据。
+- 飞书、OpenAI、Tailscale 或 SSH 密钥、token、`.env*`、私钥、密码和本机凭据。
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
 - 旧 `周报/` 中遗留的 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
