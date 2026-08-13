@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Recorded item-by-item approval process for Jarvis prompt simplification.
 * **Update**: Removed expired continuity handoffs, compressed active memory to current decisions and live next steps, and changed eviction recovery to Git history.
 * **Update**: Diagnosed light-to-moderate semantic memory corruption and recorded pending cleanup; Archived continuity handoff(s): lifekernel-continuity-design.
 * **Update**: Opened upstream Responses Lite issue #38355 and added linked source analysis to existing project model catalog issue #26308.

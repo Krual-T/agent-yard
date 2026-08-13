@@ -32,6 +32,10 @@ sources:
     resource: conversation://lifekernel/2026-08-13-memory-cleanup
     author: human:tang-shaokun
     last_modified: 2026-08-13
+  - id: prompt-simplification-approval-process
+    resource: conversation://lifekernel/2026-08-13-jarvis-prompt-simplification
+    author: human:tang-shaokun
+    last_modified: 2026-08-13
   - id: responses-lite-custom-instructions-regression
     resource: https://github.com/openai/codex/issues/38355
     author: person:tang-shaokun
@@ -50,9 +54,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: LifeKernel 的上位目标、权限边界和当前优先级会持续影响所有任务；已完成的实现历史可以从 Git 与发布记录恢复，不再占用当前记忆。
   card:
-    current: LifeKernel 已具备连续性、周期复盘、个人总控、能力演进和项目级 Jarvis 指令；当前重点从继续扩功能转向验证实际价值。记忆已改为只保留仍影响行动的主题，过期 handoff 从工作树删除并由 Git 承担历史恢复。
+    current: LifeKernel 已具备连续性、周期复盘、个人总控、能力演进和项目级 Jarvis 指令；当前重点从继续扩功能转向验证实际价值。Jarvis v11 存在可压缩的规则重叠，但仍保持生效；后续只按汤少坤逐项批准的清单修改未生效草稿。
     decision: Jarvis 应围绕汤少坤的真实处境形成判断、推进获准事项并从结果学习；外部发送、重要状态修改、新数据源、新权限和持久化能力仍需确认。短期不新增常驻信源或独立记忆整理定时任务。
-    next: 先完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证；随后根据真实收益决定是否试行最小结果观察，以及是否对 Codex 聊天做一次只读短期回放。
+    next: 从 Jarvis prompt 压缩清单第 1 项开始逐项征求批准；每项实施后展示精确差异和影响，最后再单独审批是否切换生效版本。并行优先完成 2026-08-14 App 自动化与 08-11 日复盘验收。
 ---
 
 # Handoff
@@ -75,6 +79,7 @@ Jarvis 应理解汤少坤当下真正需要解决什么，主动发现相关风�
 6. 2026-08-13 的项目评审把问题收敛为“已有能力缺少结果反馈”；当前不应继续平铺信源和机制，而应先验证自动化、日报阅读和介入结果。
 7. Responses Lite 自定义基础指令替代语义与项目级模型目录问题已分别记录在 `openai/codex#38355` 和 `#26308`。当前全局非 Lite 模型目录只是 Codex 0.147.0 的兼容措施。
 8. 记忆治理已改为直接删除：active handoff 只保留会影响后续行动的内容，过期历史按需从 Git 恢复。
+9. 汤少坤要求对 Jarvis prompt 实施奥卡姆式压缩，但不授权一次性重写：先给出具体修改清单，之后每一项都须单独审批、实施和核对，最终启用仍需另行批准。
 
 ## 已确认决定
 
@@ -90,6 +95,7 @@ Jarvis 应理解汤少坤当下真正需要解决什么，主动发现相关风�
 ## 当前状态
 
 - Jarvis v11 已在 LifeKernel 项目范围启用，项目外仍使用默认 Codex。
+- Jarvis prompt 压缩尚未修改任何候选文件；后续在未生效的新版本草稿中逐项累计，不直接覆盖 v11。
 - Codex 0.147.0 的非 Lite 全局模型目录仍在使用；上游问题已报告，尚未收到需要本地继续实施的结论。
 - Codex App Scheduled 已成为主要调度器，首次包含真实采集、写入、提交和本人投递的计划运行将在 2026-08-14 验收。
 - 日报已转为写给汤少坤本人的编辑式复盘，08-11 样本与同目录 `visual.html` 已生成，尚待实际阅读反馈。
@@ -103,13 +109,15 @@ Jarvis 应理解汤少坤当下真正需要解决什么，主动发现相关风�
 - 是否值得用连续少量正式介入记录最小结果类别，以校准提醒与排序；当前只是提案。
 - Codex 聊天相对飞书和现有 handoff 是否提供足够新增信息；当前没有接入批准。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题；维护者确认方向或邀请贡献前不创建 PR。
+- Jarvis prompt 压缩清单中哪些项目得到逐项批准，以及最终候选是否切换为生效版本。
 
 ## 下一步
 
-1. 按独立自动化 handoff 在 2026-08-14 03:01 与 08:31 后完成正式负载验收。
-2. 请汤少坤阅读 08-11 `visual.html`，以实际阅读效果决定日报下一轮修改。
-3. 根据上述两个真实结果，再决定是否进行最小结果观察或 Codex 聊天 7 天只读回放；不同时扩展多个机制。
-4. 继续等待 `#38355` 与 `#26308` 的维护者反馈；升级 Codex 或上游修复后移除全局 workaround 并复测项目作用域。
+1. 展示 Jarvis prompt 压缩的逐项审批清单，征求第 1 项批准；未批准的项目不实施。
+2. 每个已批准项只修改未生效候选，展示相对上一状态的精确差异和实际影响；完成全部已批准项后，再单独决定是否切换 `latest.instructions.md`。
+3. 按独立自动化 handoff 在 2026-08-14 03:01 与 08:31 后完成正式负载验收，并请汤少坤阅读 08-11 `visual.html`。
+4. 根据上述真实结果，再决定是否进行最小结果观察或 Codex 聊天 7 天只读回放；不同时扩展多个机制。
+5. 继续等待 `#38355` 与 `#26308` 的维护者反馈；升级 Codex 或上游修复后移除全局 workaround 并复测项目作用域。
 
 ## 深入资料
 
