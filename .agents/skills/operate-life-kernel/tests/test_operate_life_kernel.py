@@ -34,9 +34,31 @@ class OperateLifeKernelTests(unittest.TestCase):
             days = root / "feishu/logs/days/2026/08"
             days.mkdir(parents=True)
             for day in ("2026-08-07", "2026-08-08", "2026-08-09"):
-                (days / f"{day}-facts.md").write_text("facts", encoding="utf-8")
+                period = days / day
+                period.mkdir()
+                (period / "facts.md").write_text(
+                    f"""---
+x-lifekernel:
+  period: day
+  period_id: {day}
+---
+
+facts
+""",
+                    encoding="utf-8",
+                )
             result = prepare.latest_day_source(root, date(2026, 8, 9), "facts")
-            self.assertEqual(result.name, "2026-08-08-facts.md")
+            self.assertEqual(result, days / "2026-08-08/facts.md")
+
+    def test_latest_day_source_supports_legacy_flat_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            days = root / "feishu/logs/days/2026/08"
+            days.mkdir(parents=True)
+            path = days / "2026-08-08-analysis.md"
+            path.write_text("analysis", encoding="utf-8")
+            result = prepare.latest_day_source(root, date(2026, 8, 9), "analysis")
+            self.assertEqual(result, path)
 
     def test_json_safe_normalizes_yaml_timestamps(self) -> None:
         value = {"at": datetime(2026, 8, 9, 8, 30, tzinfo=timezone.utc)}

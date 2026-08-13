@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 
 
-DAY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(facts|analysis)\.md$")
+LEGACY_DAY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(facts|analysis)\.md$")
 
 
 def find_project_root(start: Path) -> Path:
@@ -49,11 +49,20 @@ def latest_day_source(root: Path, target: date, kind: str) -> Path | None:
     days_root = root / "feishu" / "logs" / "days"
     if not days_root.is_dir():
         return None
-    for path in days_root.rglob(f"*-{kind}.md"):
-        match = DAY_RE.match(path.name)
-        if not match:
+    for path in days_root.rglob("*.md"):
+        legacy_match = LEGACY_DAY_RE.match(path.name)
+        if legacy_match and legacy_match.group(2) == kind:
+            source_date = date.fromisoformat(legacy_match.group(1))
+        elif path.name == f"{kind}.md":
+            period = parse_frontmatter(path).get("x-lifekernel", {})
+            if not isinstance(period, dict) or period.get("period") != "day":
+                continue
+            try:
+                source_date = date.fromisoformat(str(period.get("period_id")))
+            except ValueError:
+                continue
+        else:
             continue
-        source_date = date.fromisoformat(match.group(1))
         if source_date < target:
             matches.append((source_date, path))
     return max(matches, default=(date.min, None), key=lambda item: item[0])[1]
