@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Opened upstream Responses Lite issue #38355 and added linked source analysis to existing project model catalog issue #26308.
 * **Update**: Recorded LifeKernel value-convergence review and pending five-briefing outcome experiment.
 * **Update**: Split the Responses Lite replacement regression and shared app-server catalog handling into two upstream issue scopes.
 * **Update**: Separated the core Responses Lite base-instruction replacement regression from the shared app-server model-catalog bug and identified an upstream client fallback.

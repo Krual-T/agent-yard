@@ -136,19 +136,27 @@ sources:
     resource: conversation://lifekernel/2026-08-13-project-improvement-review
     author: human:tang-shaokun
     last_modified: 2026-08-13
+  - id: responses-lite-custom-instructions-regression
+    resource: https://github.com/openai/codex/issues/38355
+    author: person:tang-shaokun
+    last_modified: 2026-08-13
+  - id: desktop-project-model-catalog-bug
+    resource: https://github.com/openai/codex/issues/26308#issuecomment-5279640834
+    author: person:tang-shaokun
+    last_modified: 2026-08-13
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-13T19:04:26+08:00
+  last_engaged_at: 2026-08-13T19:11:04+08:00
   value:
     continuity: high
     durable: high
     rationale: 该方向预计近期继续设计，遗失会迫使用户重新解释 LifeKernel 的根本意图；它可能成为长期项目目标，但尚未获准写入正式 Wiki。
   card:
-    current: "本轮项目评审确认，LifeKernel 当前的主要缺口不是继续增加功能或静态个人资料，而是动态处境和介入结果尚未形成闭环；现有总控、日报、记忆与演进能力已经足以先验证真实价值。另有两个独立 Codex 上游缺陷及全局关闭 Sol Lite 的兼容 workaround 仍待提交 issue。"
+    current: "Responses Lite 自定义基础指令回归已作为 `openai/codex#38355` 公开提交；项目级 `model_catalog_json` 被共享 app-server 忽略已有 `#26308`，已追加源码根因、回归测试建议和与 `#38355` 的关联，未重复开 issue。全局关闭 Sol Lite 仍只是 0.147.0 兼容 workaround。"
     decision: "把全局 0.147.0 非 Lite 模型目录明确视为兼容 workaround，不视为根修。理想修复是在 Lite 协议/服务中保留自定义基础指令的替代语义；在服务端能力到位前，开源客户端应在 `BaseInstructionsProvenance::Custom` 时自动选择非 Lite，并让项目级模型目录真正参与线程模型解析。升级或上游修复后删除全局覆盖。"
-    next: "等待汤少坤决定是否进入短期价值收敛阶段并批准连续 5 次总控的最小结果观察；无论是否批准，先完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证。Codex 两个上游 bug issue 仍需随后提交。"
+    next: "等待 Codex 维护者对 `#38355` 和 `#26308` 的回应；只有收到贡献邀请或维护者确认客户端 fallback 方向后再准备 PR。与此同时完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证。"
 ---
 
 # Handoff
@@ -224,6 +232,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 53. Windows Codex App 重启后的真实任务仍回答 `YES`，进一步排查确认此前修复放错了配置层：Windows 通过 SSH proxy 连接 Linux 上长期运行的共享稳定版 `0.147.0` app-server，而不是 Linux Desktop 自带 alpha 后端。即使正确重启共享后端，项目级 `model_catalog_json` 仍不改变真实 App 请求，因为 `ThreadManager` 启动时只构造一次共享 `ModelsManager`；线程配置虽把 `model_catalog` 放入 `ModelsManagerConfig`，`construct_model_info_from_candidates()` 却从未读取该字段，只使用启动时候选目录。最终 workaround 将稳定版 `rust-v0.147.0` 完整目录（唯一差异为 Sol `use_responses_lite=false`）保存于项目并由 Linux 用户级 `~/.codex/config.toml` 以绝对路径加载；LifeKernel 项目配置只保留 `model_instructions_file`。隔离稳定版 app-server 和重启后的 Windows App 新任务均回答 `NO`，后者进一步确认后续无 `You are Codex`。该未消费字段适合向上游报告，但 Codex 官方外部 PR 为邀请制，应先提交 bug issue，维护者邀请后再实现。
 54. 汤少坤指出上述项目模型目录缺陷只解释 workaround 为什么必须放到全局，并未解释 Jarvis 与 `You are Codex` 为什么重复。重新沿 `model_instructions_file`、会话基础指令和请求构造追踪后确认：配置层会把文件正确解析为 `base_instructions`，会话层明确按“配置覆盖 > 历史 > 模型默认”选择，非 Lite 也把它发送为顶层 `instructions`，替代语义成立。真正的语义回归由 2026-06-23 合入的 Responses Lite 输入项转换引入：`build_responses_request()` 在 Lite 模式清空顶层 `instructions`，将同一 `base_instructions` 改写成普通 `role: developer` input；Lite 服务仍提供默认 Codex 基础指令，所以两者叠加而非替代。对应回归测试只验证字段被搬成 developer item，未验证自定义基础指令继续替代模型默认身份。上游 `main` 已通过 `BaseInstructionsProvenance::{Custom, Model}` 区分来源，却仍未在 Lite 请求路径消费 provenance。由于保留 Lite 头同时发送顶层 `instructions` 的实测组合不被当前服务接受，完整根修可能需要 Lite 服务端恢复替代通道；开源客户端可先在 provenance 为 Custom 时自动回退到非 Lite，避免用户维护完整模型目录。该核心缺陷和线程级模型目录缺陷应在 issue 中分层说明，不能再把关闭 Lite workaround 表述为根修。
 55. 汤少坤要求判断如何让项目变得更好。对最近 14 天的周期分析、总控、active handoff、能力观察和现有 skills 进行受限评审后，结论是系统建设速度已经快于真实价值验证：2026-08-09 至 08-13 约 60 个提交扩展了多层机制，但日报仍待本人阅读、App 自动化仍待 08-14 正式负载验收，总控只有少量可归因结果。只读对照表明，教育、关系和实习等静态背景不会改变 08-13 的优先级，而请假、复工、是否已沟通等动态处境会直接改变排序。当前建议进入短期“价值收敛”阶段：先完成已有验收，暂停新增数据源、新 Skill 和新投递面的扩张，并在获批后观察连续 5 次正式总控的最小结果信号，验证结果是否能改变后续排序或停止重复提醒。该建议尚未得到汤少坤批准，没有修改现有运行行为。
+56. 经汤少坤明确授权，已用 GitHub 账号 `Krual-T` 向 `openai/codex` 提交 Responses Lite 根因 issue `#38355`，包含 0.147.0 与当前 main 的复现、脱敏 A/B、回归来源、现有测试缺口，以及“服务端恢复替代通道 / 客户端在 Custom provenance 时回退非 Lite”的分层修复建议。项目级 `model_catalog_json` 缺陷与开放 issue `#26308` 完全匹配，因此没有重复提交；已对该 issue 添加赞同反应，并发布源码分析评论，指出共享 `ModelsManager` 只使用启动时候选目录而不消费线程 `ModelsManagerConfig.model_catalog`，同时关联 `#38355`。公开内容未包含私密请求数据。外部 PR 仍按上游贡献规则等待维护者邀请或方向确认。
 
 ## 已确认决定
 
@@ -311,7 +320,7 @@ LifeKernel 已经实现 OKF Wiki、跨对话 continuity、飞书日/工作周/�
 10. 先等待 SpineCodex 发布基于 Codex 0.147+ 且解决 issue #5、#6 的稳定版本；届时如获批准，再建立 CLI 隔离试验：固定官方与 SpineCodex 版本、使用独立 `CODEX_HOME`、关闭反馈上传和实验性 spawn、选择一个确实需要多阶段上下文的非私密工程任务，比较最终验收、关键约束遗漏、上下文压缩后恢复、总 token/成本、耗时与兼容性；任何结果都不自动晋升或替换默认后端。
 11. 为 LifeKernel 服务器的 `yx` 配置合适的云效只读认证后，对 `datgs-backend` 最近 14 天执行一次只读试验，采集合并请求的标题、描述、状态、作者、评审人、未解决评论、分支、更新时间、检查状态与链接；使用 `fayu_projects/datgs-backend` 核对会改变判断的变更文件和 Git 提交。观察它是否比飞书额外揭示至少一个真实的阻塞、等待评审或优先级变化；若没有，停止持久化建设，若有，再提出自动调度和总控集成的单独批准。
 12. 基于已授权的身份、近期对话、飞书本人事实和日复盘，整理一份“已确认 / 暂定观察 / 仍未知”的初始理解；先用于后续对话校准，不自动晋升为正式 Wiki 画像，不把工作表现外推为整个人。
-13. 向 `openai/codex` 提交两个互相链接的 bug issue。主 issue：Responses Lite 丢失自定义基础指令的替代语义；同一 `model_instructions_file` 在非 Lite 位于顶层 `instructions` 并替代模型默认身份，在 Lite 却被改写为普通 developer input，与服务默认 Codex 身份叠加。附 0.147.0 A/B 请求、字面身份探针、引入转换的 `#27946`、当前 `BaseInstructionsProvenance::Custom` 未被请求路径消费、服务端组合限制，以及“服务端保留替代通道 / 客户端对 Custom 自动回退非 Lite”的建议。第二个 issue：共享 app-server 忽略线程/项目级 `model_catalog_json`，使本可项目限定的 workaround 被迫扩大到全局。等待维护者邀请后再创建对应 PR。
+13. 跟进 `openai/codex#38355` 与 `#26308` 的维护者回应。前者已完整报告 Responses Lite 丢失自定义基础指令替代语义；后者已有匹配 issue，已补充共享 app-server 忽略线程/项目 `model_catalog_json` 的源码根因和关联。只有收到贡献邀请或维护者确认客户端 fallback 方向后再创建 PR；在此之前继续保留并明确标注全局非 Lite 目录为临时兼容 workaround。
 14. 等待汤少坤决定是否批准连续 5 次正式总控的最小结果观察。若批准，只在 Git 忽略的运行态记录会改变后续排序的自然结果；若需要频繁追问或 5 次后没有结果改变任何判断，则停止建设反馈机制。
 
 ## 深入资料

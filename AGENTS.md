@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：本轮项目评审确认，LifeKernel 当前的主要缺口不是继续增加功能或静态个人资料，而是动态处境和介入结果尚未形成闭环；现有总控、日报、记忆与演进能力已经足以先验证真实价值。另有两个独立 Codex 上游缺陷及全局关闭 Sol Lite 的兼容 workaround 仍待提交 issue。
+- 最近：Responses Lite 自定义基础指令回归已作为 `openai/codex#38355` 公开提交；项目级 `model_catalog_json` 被共享 app-server 忽略已有 `#26308`，已追加源码根因、回归测试建议和与 `#38355` 的关联，未重复开 issue。全局关闭 Sol Lite 仍只是 0.147.0 兼容 workaround。
 - 已经确定：把全局 0.147.0 非 Lite 模型目录明确视为兼容 workaround，不视为根修。理想修复是在 Lite 协议/服务中保留自定义基础指令的替代语义；在服务端能力到位前，开源客户端应在 `BaseInstructionsProvenance::Custom` 时自动选择非 Lite，并让项目级模型目录真正参与线程模型解析。升级或上游修复后删除全局覆盖。
-- 接下来：等待汤少坤决定是否进入短期价值收敛阶段并批准连续 5 次总控的最小结果观察；无论是否批准，先完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证。Codex 两个上游 bug issue 仍需随后提交。
+- 接下来：等待 Codex 维护者对 `#38355` 和 `#26308` 的回应；只有收到贡献邀请或维护者确认客户端 fallback 方向后再准备 PR。与此同时完成 2026-08-14 的 App 自动化正式负载验收和 08-11 日复盘阅读验证。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境
