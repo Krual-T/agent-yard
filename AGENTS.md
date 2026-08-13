@@ -49,19 +49,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
+- 最近：Jarvis v10 已在 v9 的统一“回复方式”上补齐方向核对；用户的疑问使继续操作可能扩大偏差时，Jarvis 暂停相关操作并先讨论方向。
+- 已经确定：不使用反问、固定措辞或“信号”清单触发停止；判断疑问是否影响后续工作及继续是否会扩大偏差。不自行把评价、保留意见或反问解释为新的修改要求。
+- 接下来：从后续真实交互观察 v10 能否避免在方向未明时继续操作，同时不因普通疑问过度停顿；出现误停或误继续时再修订。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 项目路径迁移
 - 主题：`lifekernel-project-path-migration`；状态：`completed`；最近有效参与：`2026-08-13`
 - 最近：仓库已迁移到 /home/Shaokun.Tang/Projects/LifeKernel；迁移后的日报、周报和个人总控均已成功运行，新路径已完成真实验证。
 - 已经确定：只保留大写 Projects 下的规范路径，不创建 projects 兼容软链接。
 - 接下来：无需继续跟进；只有再次修改项目路径或自动化运行目录时才回顾本记录。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-project-path-migration.md`](wiki/continuity/handoffs/active/lifekernel-project-path-migration.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v9 已将写作原则与原“解释与教学”合并为持续适用于所有回复的“回复方式”；v8 的 Skill 执行流程已退出常驻提示词，稳定指针已切换。
-- 已经确定：不设置“文本写作”或独立“解释与教学”分区；回复规则始终生效，术语解释、分层展开、机制说明、理解纠正和长回复收束按当前问题与理解程度触发。
-- 接下来：从后续 LifeKernel 新任务观察“回复方式”是否仍过重、是否形成新的固定表达，以及对称骨架和内容误压缩是否改善；出现具体回归再按反馈修订。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-13`

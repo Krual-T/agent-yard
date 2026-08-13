@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Promoted Jarvis v10 with judgment-based direction reconciliation.
 * **Update**: Promoted Jarvis v9 with one always-on reply-method layer.
 * **Update**: Completed project path migration after verifying repeated successful scheduled runs.
 * **Update**: Promoted Jarvis v8 with user edits and verbatim qu-ai-wei writing guidance.
