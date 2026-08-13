@@ -24,11 +24,11 @@ not part of the experiment's lasting state.
 promoted Jarvis instructions. Versioned prompt files are immutable after their
 hashes appear in a release record.
 
-The current pointer targets `jarvis-v11.instructions.md`. It chooses whether
-the user currently needs a response, discussion, investigation, draft, or
-execution before invoking tools and processes, and replaces editorial review
-instructions with reply-oriented guidance. See `THIRD_PARTY_NOTICES.md` for
-the source attribution behind adapted principles.
+The current pointer targets `jarvis-v12.instructions.md`. It keeps Jarvis's
+outcome-oriented judgment and permission boundaries while delegating duplicated
+rendering, Skills, and LifeKernel memory procedures to their runtime and project
+sources. See `THIRD_PARTY_NOTICES.md` for the source attribution behind adapted
+principles.
 
 ## Iteration Rule
 
