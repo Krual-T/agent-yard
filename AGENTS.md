@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Responses Lite 兼容修复已在 Windows Codex App 连接 Linux 的真实入口验收：稳定版 0.147.0 目录只关闭 Sol 的 Lite，Linux 全局配置在共享 app-server 启动时加载该目录，LifeKernel 项目仍单独加载 Jarvis。重启后新任务的字面存在性探针从 YES 变为 NO，并确认后续无 `You are Codex`。
-- 已经确定：暂时由 Linux 用户级 `model_catalog_json` 加载版本化 0.147.0 完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 false；Jarvis 仍由 LifeKernel 项目级 `model_instructions_file` 限定。原因是共享 app-server 在项目 cwd 之前构造模型管理器，而 0.147.0 虽解析线程级模型目录却未在模型候选解析中消费。升级 Codex 或上游修复后必须复核并删除全局覆盖。
-- 接下来：向 openai/codex 提交包含最小复现、根因和建议测试的 bug issue；官方外部贡献实行邀请制，只有维护者明确邀请后才创建 PR。继续观察非 LifeKernel 项目使用 Sol 非 Lite 是否有兼容性影响。
+- 最近：已确认两个独立上游缺陷。直接原因是 Responses Lite 请求适配把已正确解析为替代项的自定义 `base_instructions` 清空顶层 `instructions` 后降级成普通 developer input，服务默认 Codex 基础层因此与 Jarvis 同时生效；另一个缺陷是共享 app-server 不消费线程级 `model_catalog`。当前全局关闭 Sol Lite 的 workaround 已在 Windows App 新任务验收为 NO。
+- 已经确定：把全局 0.147.0 非 Lite 模型目录明确视为兼容 workaround，不视为根修。理想修复是在 Lite 协议/服务中保留自定义基础指令的替代语义；在服务端能力到位前，开源客户端应在 `BaseInstructionsProvenance::Custom` 时自动选择非 Lite，并让项目级模型目录真正参与线程模型解析。升级或上游修复后删除全局覆盖。
+- 接下来：先向 openai/codex 提交聚焦核心语义回归的 bug issue：`model_instructions_file` 在非 Lite 替代默认 Codex 指令，但 Lite 把它转换为追加 developer item，导致两套身份叠加；同时说明共享 app-server 的项目模型目录缺陷和当前 workaround。官方外部贡献实行邀请制，维护者邀请后再创建 PR。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境

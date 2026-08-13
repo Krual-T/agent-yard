@@ -14,6 +14,16 @@ places its default Codex identity above that item. Disabling Responses Lite
 restores the project instructions to the Responses API top-level `instructions`
 field, so the Jarvis base instructions replace the default identity as intended.
 
+This is a compatibility workaround, not the underlying fix. Codex first
+resolves `model_instructions_file` correctly as a custom base-instruction
+override. The Responses Lite request adapter then clears the top-level
+`instructions` field and moves that custom base text into an ordinary
+`role: developer` input item. That conversion loses the override semantics, so
+the Lite service's default Codex base instructions and the custom Jarvis message
+are both active. A complete upstream fix must preserve custom base-instruction
+replacement semantics in Lite; a safe client-side fallback is to use non-Lite
+transport automatically whenever custom base instructions are present.
+
 This was verified with Codex `0.147.0` using an A/B request capture and a
 fresh-session identity probe. With the upstream catalog, the request has no
 top-level `instructions`, sends Jarvis as an input `developer` message, and sets
