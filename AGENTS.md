@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v6 已将 `qu-ai-wei` v0.9.0 的中文语体、密度判断、对称骨架重建、事实保真和过度修正保护融入现有写作风格；稳定指针已切换，外部 Skill 未安装。
-- 已经确定：只采用 `LifelongLazyLearner/qu-ai-wei`，不混入其他 humanizer 项目；风格治理不等于压缩，保留有用内容、必要对照、技术语体和事实边界。
-- 接下来：从后续 LifeKernel 新任务开始观察重复修辞骨架、误压缩、必要对照丢失、技术语体降格、事实漂移和新固定模板；出现实质回归时回滚 v5。
+- 最近：Jarvis v7 已把写作风格、过程更新、解释教学、格式和可视化归入顶层“表达与沟通”；除标题外，正文与 v6 逐字一致。
+- 已经确定：本次只授权结构迁移，不授权顺带调整措辞；与我协作只保留频道、消息处理、上下文延续和记忆。
+- 接下来：从后续 LifeKernel 新任务观察新层级是否准确表达各区块关系；如需修改正文，必须另行明确确认，结构不符时回滚 v6。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造

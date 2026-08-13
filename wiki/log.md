@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-13
+* **Update**: Promoted Jarvis v7 as a structure-only expression hierarchy change.
 * **Update**: Promoted Jarvis v6 with qu-ai-wei v0.9.0 Chinese writing principles.
 * **Update**: 日报编辑式个人复盘模型已落地到 profile、自动化 prompt 和 08-11 样本；Prompt 备份已按本人澄清修正为一次性 Note，Fayu 继续延期.
 * **Update**: Deferred Fayu signals until the Feishu-based personal daily review is complete.
