@@ -34,6 +34,18 @@ Read `feishu/身份/accounts.yaml` before any Feishu access. Require an explicit
 
 ## Automation
 
+Codex App 的定时任务应在当前 Agent 中直接执行本节流程，不得调用 `run_command_center.sh` 或 `codex exec`：
+
+1. 用系统时间确定 `Asia/Shanghai` 当天日期，读取本 skill、`feishu-lark-hub` 及其日历、任务、消息子技能，并读取 `references/briefing-contract.md` 和 `references/prompts/briefing.md`。
+2. 用 `scripts/resolve_account.py` 从 `feishu/身份/accounts.yaml` 解析 `defaults.command_center`；未显式配置时失败，不沿用 lark-cli 当前账号。
+3. 将实时日程和本人未完成任务写入 `.lifekernel/runs/command-center/<date>/agenda.json` 与 `tasks.json`。单项查询失败时写入明确的失败 JSON，继续生成 partial 简报。
+4. 运行 `scripts/prepare_briefing.py --date <date> --agenda <agenda> --tasks <tasks>`，在当前 Agent 中根据 runtime JSON 生成 `.lifekernel/briefings/<date>.md`。
+5. 运行 `scripts/validate_briefing.py`。通过后，用已解析账号的 bot 身份向该账号对应的本人 `open_id` 投递 `--print-body` 输出，固定使用 `lifekernel-briefing-YYYYMMDD` 幂等键。这个固定本人简报已获持续授权；不得投递给第三方。
+
+同一天重复触发时可以更新本地简报；投递必须继续使用同一幂等键，避免重复消息。早晨简报不补发过期日期，只处理触发当天。
+
+systemd 回退入口仍为：
+
 Prepare runtime context:
 
 ```bash

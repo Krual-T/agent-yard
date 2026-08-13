@@ -65,6 +65,10 @@ The ledger lives under ignored `.lifekernel/evolution/` runtime state. Never sto
 
 ## Periodic Exploration
 
+Codex App 的定时任务应直接在当前 Agent 中完成扫描，不得调用 `run_evolution_scan.sh` 或 `codex exec`。用 `Asia/Shanghai` 当天日期运行 `prepare_evolution_scan.py --date <date>`，完整读取返回的 runtime JSON、`references/evolution-policy.md` 和 `references/prompts/evolution-scan.md`，生成 `.lifekernel/evolution/reviews/<date>.md`，再运行 `validate_review.py`。不得因此自动安装、晋升或持久化改造任何能力。
+
+systemd 回退入口仍为：
+
 Prepare a bounded scan context:
 
 ```bash

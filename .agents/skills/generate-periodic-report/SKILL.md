@@ -87,7 +87,29 @@ uv run .agents/skills/generate-periodic-report/scripts/render_reports.py --all
 
 渲染器不依赖固定章节：有二级标题时生成目录并按原文分区，没有二级标题时退化成完整正文。标题中明确出现风险、行动、结果或决定语义时只改变视觉标记，不重写或推断报告内容。
 
-自动入口：
+## Codex App 定时执行
+
+Codex App 的定时任务本身已经是 Agent 运行。定时运行不得调用 `run_codex_automation.sh`、`codex exec` 或其他嵌套 Agent 入口；应在当前运行中直接完成采集、编写、校验和提交。
+
+每次运行先确认 `feishu/logs/` 没有未提交改动，再列出应补的周期：
+
+```bash
+git status --porcelain=v1 --untracked-files=all -- feishu/logs
+uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --period <day|week|month|year>
+```
+
+`targets` 按时间升序返回。逐个处理目标，每个目标都必须：
+
+1. 日模式运行 `collect_day.py --date <target>`；其他模式运行 `prepare_period.py --period <period> --target <target>`。
+2. 完整读取命令返回的 runtime JSON、`references/okf-profile.md`、对应内容 profile 和 `references/prompts/<period>.md`，在当前 Agent 中生成产物。
+3. 运行 finalize 和全库校验。校验失败时停止，不处理后续目标。
+4. 按周期 prompt 只暂存 `feishu/logs/` 范围并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。
+
+`blocked` 表示从该周期起缺少完整下级事实。可以先完成它之前的 `targets`，随后必须报告阻塞并停止，不得跨越缺口。`skipped_initial_incomplete` 只记录自动化启用前的初始化残缺周期，不要求自动回补。若 `targets` 为空，不修改仓库；报告当前无到期周期以及可能的 `blocked`。
+
+## 旧调度回退入口
+
+以下脚本保留给 systemd 回退和人工排障，不用于 Codex App 定时任务：
 
 ```bash
 .agents/skills/generate-periodic-report/scripts/run_codex_automation.sh day

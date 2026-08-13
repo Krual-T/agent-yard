@@ -18,6 +18,7 @@ from collect_day import raw_failures, verify_lark_identity, weekly_context_gaps 
 from export_raw import fetch_tasks  # noqa: E402
 from extract_drafts import process_weekly_context  # noqa: E402
 from render_reports import render_report  # noqa: E402
+from list_due_periods import list_due_periods  # noqa: E402
 from report_common import (  # noqa: E402
     build_period_spec,
     latest_completed_week,
@@ -25,6 +26,29 @@ from report_common import (  # noqa: E402
     week_dates,
 )
 from validate_bundle import validate_bundle  # noqa: E402
+
+
+def write_complete_fact(path: Path, period: str, period_id: str) -> None:
+    record_types = {
+        "day": "Daily Fact Record",
+        "week": "Weekly Fact Record",
+        "month": "Monthly Fact Record",
+        "year": "Yearly Fact Record",
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        f"""---
+type: {record_types[period]}
+status: stable
+x-lifekernel:
+  period: {period}
+  period_id: {period_id}
+  coverage: complete
+---
+# Facts
+""",
+        encoding="utf-8",
+    )
 
 
 def write_v2_week_bundle(
@@ -348,6 +372,51 @@ class CollectionTests(unittest.TestCase):
 
 
 class AutomationContractTests(unittest.TestCase):
+    def test_due_days_resume_after_latest_stable_output(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "logs"
+            first = bundle / "days" / "2026" / "08" / "2026-08-10" / "facts.md"
+            write_complete_fact(first, "day", "2026-08-10")
+
+            result = list_due_periods(bundle, "day", date(2026, 8, 13))
+
+            self.assertEqual(result["targets"], ["2026-08-11", "2026-08-12"])
+
+    def test_due_week_waits_for_complete_daily_inputs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "logs"
+            previous = bundle / "weeks" / "2026" / "2026-W31" / "facts.md"
+            write_complete_fact(previous, "week", "2026-W31")
+            for day in range(3, 7):
+                target = date(2026, 8, day)
+                day_path = bundle / "days" / "2026" / "08" / target.isoformat() / "facts.md"
+                write_complete_fact(day_path, "day", target.isoformat())
+
+            result = list_due_periods(bundle, "week", date(2026, 8, 8))
+            self.assertEqual(result["targets"], [])
+            self.assertEqual(result["blocked"], ["2026-W32"])
+
+            friday = bundle / "days" / "2026" / "08" / "2026-08-07" / "facts.md"
+            write_complete_fact(friday, "day", "2026-08-07")
+            result = list_due_periods(bundle, "week", date(2026, 8, 8))
+            self.assertEqual(result["targets"], ["2026-W32"])
+            self.assertEqual(result["blocked"], [])
+
+    def test_due_month_skips_partial_history_before_first_complete_month(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "logs"
+            july = bundle / "days" / "2026" / "07" / "2026-07-26" / "facts.md"
+            write_complete_fact(july, "day", "2026-07-26")
+            _, _, august_days = month_dates(date(2026, 8, 1))
+            for target in august_days:
+                path = bundle / "days" / "2026" / "08" / target.isoformat() / "facts.md"
+                write_complete_fact(path, "day", target.isoformat())
+
+            result = list_due_periods(bundle, "month", date(2026, 9, 1))
+
+            self.assertEqual(result["targets"], ["2026-08"])
+            self.assertEqual(result["skipped_initial_incomplete"], ["2026-07"])
+
     def test_all_prompts_require_scoped_local_commit(self) -> None:
         prompts = SCRIPTS.parent / "references" / "prompts"
         expected_subjects = {
