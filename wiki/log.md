@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Corrected first image call diagnosis.
+* **Correction**: Clarified that the first native image call completed but remained embedded in the session; only the code-mode `generatedImage` path materialized a local file.
 * **Update**: Validated Codex image generation end to end.
 * **Update**: Corrected DSH Jarvis preset basis from standard to full Cordis creative mode.
 * **Update**: Updated lifekernel-jarvis-assistant after enabling the Codex image-generation authorization header.

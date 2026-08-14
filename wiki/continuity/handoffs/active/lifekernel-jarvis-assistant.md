@@ -93,7 +93,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 12. 汤少坤批准后，已为已安装的 `dsh-llm-pi-ai` 增加 route-level `systemPromptPlacement: input | instructions`。默认 `input` 保持兼容；`instructions` 仅允许全部模型都使用 `openai-responses` 的路由，并从 pi-ai context 移除 system prompt 后通过 `onPayload` 写入顶层字段，空 prompt 不写入，非目标协议在 settings 验证阶段拒绝。
 13. DSH 用户级 `jarvis` preset 最初误从 standard 复制；汤少坤纠正后已改为完整复制 shipped `cordis` 创造模式目录。30 个 capability rows 与 cordis 完全一致，包含 `dsh-tool-cordis`、`editing-cordis-compositions` 与 `cordis-plugin-development`；仅 persona row 与显示元数据不同。Jarvis Persona v1 后拼接独立 `cordis-mode.instructions.md`，因此身份与宿主操作说明保持分离。身份会话 `session-d0a0d6fe-c4eb-4ef4-95d8-d77d41728df3` 返回 `HAS_CODEX_BASELINE=NO`；创造模式会话 `session-fda3aa3d-9460-4dc1-9eb8-3e9abd2b0843` 实际调用 `cordis_inspect_list/query` 并返回 `CORDIS_MODE_OK=YES`。
 14. 2026-08-14 按汤少坤要求，在用户级 `~/.codex/config.toml` 的 `[model_providers.OpenAI]` 下增加静态 header `x-openai-actor-authorization = local-image-extension`。Codex 0.147.0 能正常加载配置，`image_generation` 为 stable/true，当前 provider 地址可达；该 header 是否足以让自定义网关完成实际生图尚未验证。
-15. 2026-08-14 在新的 Codex 任务中真实调用 `$imagegen`，成功生成“中国龙围绕孙悟空”的 PNG，并由 Codex 保存到该任务的 `~/.codex/generated_images/<thread-id>/` 目录。第一次直接工具调用没有返回可访问产物；改用 Codex 内置 code-mode 图像调用并显式返回生成结果后成功，因此当前自定义 provider、授权 header、生成和结果透传链路已经完成端到端验证。
+15. 2026-08-14 在新的 Codex 任务中真实调用 `$imagegen`。第一次原生图像调用实际已以 `completed` 状态返回约 4.6 MB 的 base64 图像数据，但结果只嵌入会话记录，没有生成本地文件；Jarvis 随后错误地把“未落盘”判断成“未生成”。第二次改用 Codex code-mode 图像调用并显式执行 `generatedImage(result)` 后，图像成功显示并保存到该任务的 `~/.codex/generated_images/<thread-id>/` 目录。由此确认当前自定义 provider、授权 header、生成和结果透传链路可用，同时明确原生直接调用与 code-mode 物化结果的行为差异。
 
 ## 已确认决定
 
