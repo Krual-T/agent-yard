@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Validated Codex image generation end to end.
 * **Update**: Corrected DSH Jarvis preset basis from standard to full Cordis creative mode.
 * **Update**: Updated lifekernel-jarvis-assistant after enabling the Codex image-generation authorization header.
 * **Update**: Implemented and verified DSH Jarvis instructions override and user preset.
