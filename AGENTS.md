@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
+- 最近：已在飞书工作账号创建统一的个人待办“开发 DSH：Jarvis UI、任务看板与项目级插件机制”。Jarvis UI 插件处于进行中；任务看板插件与按项目加载不同插件的项目级机制待开发。
+- 已经确定：DSH 后续开发按一个主任务、三条工作流管理，不拆成互相失联的待办。Jarvis UI 工作流保留卡片 Markdown、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本和轨迹数据加载八项具体优化。
+- 接下来：继续推进 Jarvis UI 插件的八项优化，尤其保证界面数据结构来自轨迹而不是对话；UI 阶段收敛后推进任务看板插件，再推进不同项目加载不同插件的项目级插件机制。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### 汤少坤个人经历与当前处境
 - 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-14`
 - 最近：截至 2026-08-14，汤少坤是河海大学研一学生，在 Fayu 以大模型应用开发工程师岗位线上实习；学校主要项目为蓝藻水华图像自适应智能识别模型库及水华面积算法研发，个人负责分类与分割模型库及 MAE 动态路由。与邓采方自 2022-06-06 起交往至今。
 - 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
 - 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
 - 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：DSH `ui-conversation` 的 `one handle, one scope` 加载失败已修复：根 `conversation` 不再跨 `session`/`session-maybe` 挂载 `chatStore`，改由非 Slot store 的逐会话 active-view registry 传递 Composer currency。空白 Hero 与已有 Chat 会话均经真实浏览器验证无 Loader、Slot 或控制台错误；3080 已发布新 revision。
-- 已经确定：active view 是视图路由状态，不应通过把严格会话 store 提升到常驻根壳来共享；同一 store handle 必须始终留在单一 scope。JARVIS 视图感知通过插件实例注册表桥接，原生 `session-maybe` Composer 语义保持不变。
-- 接下来：由汤少坤刷新当前 DSH 页面确认错误消失；随后继续原计划的 JARVIS 通信场、imagegen 包级清单和统一配置卡视觉验收。升级 rc.6 前使用新增版本绑定补丁与测试重放或迁移上游等价契约。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`

@@ -1,8 +1,13 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Recorded the consolidated DSH personal development task and its three workstreams.
+* **Update**: Marked Cordis Inspect and PI-AI retry patches active after verified DSH restart.
+* **Update**: Updated lifekernel-jarvis-assistant after live Cordis verification and PI-AI stream-read retry classification.
+* **Update**: Updated lifekernel-jarvis-assistant after Cordis Inspect error-settlement fix and stream failure diagnosis.
 * **Update**: Clarified personal responsibility for cyanobacteria model library and MAE routing.
 * **Update**: Recorded current cyanobacteria main project, MAE terminology, and local source documents.
+* **Update**: Updated lifekernel-jarvis-assistant after consolidating Jarvis into one plugin.
 * **Update**: Confirmed Fayu LLM application engineer role and approximate cyanobacteria computer-vision research direction.
 * **Update**: Fixed DSH ui-conversation store scope regression and added replayable active-view patch.
 * **Update**: Updated lifekernel-jarvis-assistant after package-level plugin grouping and integrity-state decision.

@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, personal-assistant, prompt-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-14T21:41:05+08:00
+  at: 2026-08-14T21:53:32+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -88,19 +88,31 @@ sources:
     resource: conversation://lifekernel/2026-08-14-dsh-conversation-store-scope-fix
     author: human:tang-shaokun
     last_modified: 2026-08-14
+  - id: dsh-cordis-inspect-error-settlement
+    resource: conversation://lifekernel/2026-08-14-dsh-cordis-inspect-error-settlement
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-pi-ai-stream-read-error-retry
+    resource: conversation://lifekernel/2026-08-14-dsh-pi-ai-stream-read-error-retry
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-development-personal-task
+    resource: feishu-task://65ab42ee-ea96-4ebe-9b2f-083d9c913b1f
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-14T21:41:05+08:00
+  last_engaged_at: 2026-08-14T23:59:59+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "DSH `ui-conversation` 的 `one handle, one scope` 加载失败已修复：根 `conversation` 不再跨 `session`/`session-maybe` 挂载 `chatStore`，改由非 Slot store 的逐会话 active-view registry 传递 Composer currency。空白 Hero 与已有 Chat 会话均经真实浏览器验证无 Loader、Slot 或控制台错误；3080 已发布新 revision。"
-    decision: active view 是视图路由状态，不应通过把严格会话 store 提升到常驻根壳来共享；同一 store handle 必须始终留在单一 scope。JARVIS 视图感知通过插件实例注册表桥接，原生 `session-maybe` Composer 语义保持不变。
-    next: 由汤少坤刷新当前 DSH 页面确认错误消失；随后继续原计划的 JARVIS 通信场、imagegen 包级清单和统一配置卡视觉验收。升级 rc.6 前使用新增版本绑定补丁与测试重放或迁移上游等价契约。
+    current: "已在飞书工作账号创建统一的个人待办“开发 DSH：Jarvis UI、任务看板与项目级插件机制”。Jarvis UI 插件处于进行中；任务看板插件与按项目加载不同插件的项目级机制待开发。"
+    decision: DSH 后续开发按一个主任务、三条工作流管理，不拆成互相失联的待办。Jarvis UI 工作流保留卡片 Markdown、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本和轨迹数据加载八项具体优化。
+    next: 继续推进 Jarvis UI 插件的八项优化，尤其保证界面数据结构来自轨迹而不是对话；UI 阶段收敛后推进任务看板插件，再推进不同项目加载不同插件的项目级插件机制。
 ---
 
 # Handoff
@@ -140,6 +152,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 23. 汤少坤指出 JARVIS 不能只展示工具操作，还必须捕获对话中的过程说明并至少显示最终回复。ConversationSnapshot 契约确认 `partial.blocks` 提供真实流式 `reasoning`/`text`，结算后的 `assistant` 节点提供完整 blocks、turn、step 与 seq。`jari-1/pkg-3` 因此新增 COGNITIVE STREAM、JARVIS COMMS 与持久 JARVIS RESPONSE：运行时显示真实思考/通信，结束后只保留当前用户消息之后的最新 Assistant 文本；长回复默认五行并可在页内展开。工具结果仍按约 2.4 秒吸收关闭。进一步检查发现 CSS `:has(...)` 反查 active view 不符合稳定契约，因此已改为 Shell 内部 active-view registry，并把 `activeView` 作为 `conversation.composer` chain currency；`jbrg-2/pkg-4` 以 priority 1000 在审批、问题、subagent 等 takeover 之后接管，仅隐藏 JARVIS 的普通 fallback Composer。默认视图明确采用 Jarvis→Chat→首个可用 view 的回退；空白 Hero 阶段不路由 active view，保留首次输入。conversation 与 Cordis runner bundle 语法检查均通过，两动态插件 Client 无诊断错误。
 24. 汤少坤指出图像生成配置卡与终端、Agent 循环和网页搜索不一致。排查确认 `settings.plugin.item` 只堆叠贡献项，内置卡片使用私有 `PluginCard`，而图像插件手写常驻 `<section>`；这会同时失去折叠、只读、覆盖标记、字段重置和 `<ul><li>` 语义。按汤少坤批准的长期方案，已安装 `dsh-client-ui-settings-plugins` rc.6 现在从 Client 模块正式导出 `PluginCard`、`ValueField`、`SecretField`、`CardForm`、`textField` 与 `numberField`，并同步运行时声明和双语文档；图像插件改为通过标准 Slot hook face 消费同一实现，只保留响应上限至少 1024 字节等自身约束。14 项非付费测试、语法、公共 API 探针和两份补丁的干净重放均通过；当前 3080 Host HMR 已发布新 revision，实际服务 bundle 与磁盘校验和一致，无需重启或丢失动态 JARVIS 插件。补丁、备份和回滚说明位于 `~/.dsh/patches/ui-settings-plugins-public-api/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-plugins-public-api/`。
 25. 21:27 后 `ui-conversation` 出现 `store handle mounted under "conversation.session" (scope "session") is already mounted under scope "session-maybe"`，根因不是 YAML 重复入口，而是 active-view 改造把同一个 `chatStore` 挂在常驻根 `conversation` 上；该根同时声明严格 `session` 子树与 `session-maybe` Composer bar，rc.6 因而按“一 handle 一 scope”拒绝整个插件。修复移除了根 store，改用不参与 Slot store 生命周期的插件实例 active-view registry：严格 `conversation.session` 发布解析后的视图，根壳只订阅标量字符串并写入 Composer chain currency。官方 rc.6 bundle 对照、语法、补丁干净重放与字节一致性均通过；真实 Chrome 分别验证空白 Hero 和已有 Chat 会话无 Loader、Slot 或控制台错误，3080 当前 conversation revision 为 `c789d234f3a1`。版本绑定补丁、测试和官方回滚件位于 `~/.dsh/patches/ui-conversation-jarvis-active-view/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-conversation-jarvis-active-view/`。
+26. 汤少坤确认当前 JARVIS 开发可以告一段落，并要求把主界面与 active-view Composer 路由合并。`jari-1/pkg-5` 在同一 Client Package 中注册 `conversation.view` 的 `jarvis` occupant、priority 1000 的 `conversation.composer` takeover、主题设置、动态操作窗口、Assistant 通信和 Command Channel；`run-8` 激活成功且 Client 为 running。停止独立 `jbrg-2` 后 live Composer occupant 仍为 `dyn/jari-1`，随后已永久删除 `jbrg-2` 及全部 Packages。当前 Session 只剩一个动态 Plugin `jari-1`，旧 `pkg-3` 保留为主插件内部回滚版本。
+27. 随后 JARVIS 被迁移为持久 Web Client 插件 `~/.dsh/plugins/dsh-jarvis-ui`，由 Web profile 挂载并继续统一拥有 view、Composer takeover、主题、动态操作和 Command Channel。真实会话“优化Jarvis UI交互体验”中，模型在一个 Assistant message 内计划 5 个工具，但实际只启动了 `cordis_inspect_query(Service.listService, service=conversation)`；`conversation` 不在 Client Service Inspect 目录，浏览器返回结构化 `provider-error`，Host `resolveClientQuery()` 却对所有 `ok: false` 返回 `accepted: false` 且没有超时，因而永久阻塞后续调用。已为 rc.6 `dsh-cordis-host-runner` 修改 bundle 与 source-shaped 模块，使结构化失败结算、非法成功输出继续等待、合法成功输出正常结算；补丁、测试和官方备份位于 `~/.dsh/patches/cordis-inspect-error-settlement/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-cordis-inspect-error-settlement/`。补丁测试通过，但 23:30 时现有 `dsh web` 尚未重启加载。排查期间另有一轮在完整流出 reasoning 和 `read` tool-call block 后约 30 秒收到上游 `stream_read_error`；pi-ai 将该未知文本归类为 `PI_AI_ERROR`，所以没有进入已存在的默认重试链，该 turn 已正常 error 关闭，没有悬空工具调用。核对确认 DSH 默认已挂载 `dsh-llm-retry`，provider 省略策略时仍使用最多 2 次、500 ms 起步、10 s 封顶、10% 抖动的指数退避，并默认重试 `TRANSPORT`。已把下划线、空格和连字符形式的 stream-read error 精确映射为 `TRANSPORT`；补丁、当前已叠加 prompt-placement 适配的前置备份和测试位于 `~/.dsh/patches/llm-pi-ai-stream-read-error/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-llm-pi-ai-stream-read-error/`。23:45 再次重启后新 Host PID 为 `3697466`，3080 ready，两个补丁测试均通过，Cordis 未知 Service 查询再次真实确认会立即失败。
+28. 汤少坤把后续 DSH 开发收敛为一个个人主任务，并已记入飞书任务 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`。主任务包含三条工作流：进行中的 Jarvis UI 插件、待开发的任务看板插件，以及让不同项目加载不同插件的项目级插件机制。Jarvis UI 当前明确包含卡片 Markdown 渲染、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本，以及将数据结构加载来源从对话改为轨迹八项优化。
 
 ## 已确认决定
 
@@ -158,6 +173,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - JARVIS GUI 的目标不是传统 Dashboard，而是动态操作与通信场：环境窗口只显示真实业务态势，工具窗口按文件、Web、编辑器、终端和 Agent 使用不同视觉语言；运行中只能展示真实已知目标和不确定状态，结构化结果到达后才扫描、打字、吸收并关闭，不伪造工具进度。
 - JARVIS 必须显示真实 Assistant 通信：流式 reasoning 与过程文本只在运行期出现，最终回复在结束后持续保留且可页内展开；历史页面加载不得重播思考或操作动画。
 - JARVIS 页内输入采用收起式 Command Channel 并复用原生输入状态与提交动作；Shell 通过 `conversation.composer` 的结构化 `activeView` currency 只在 JARVIS 隐藏普通 fallback Composer，审批、问题、subagent 接管以及 Chat/Trajectory 原生界面保持可用。
+- DSH 的下一阶段开发按一个个人主任务管理，分为 Jarvis UI、任务看板和项目级插件机制三条工作流；Jarvis UI 为进行中，另外两条待开发。
 
 ## 当前状态
 
@@ -174,7 +190,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - DSH 图像生成已完成 Host/provider 分层重构：用户包与 14 项非付费测试位于 `~/.dsh/plugins/dsh-imagegen/`，Web profile 挂载 process-wide `imagegen-provider`，Jarvis preset 的 `tool-image-gen` 只挂 `@lifekernel/dsh-imagegen/tool`，派生 Skill 位于 `~/.dsh/.agent-presets/jarvis/skills/imagegen/`。配置卡现通过 rc.6 公共 API 补丁复用内置 `PluginCard`、`CardForm` 和 `ValueField`，补丁、备份、干净重放和回滚说明位于 `~/.dsh/patches/ui-settings-plugins-public-api/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-plugins-public-api/`。
 - 已安装的插件清单 Web bundle 已拆为用户、第三方、官方三个同级来源页签，并从 Loader 行级展示改为包级聚合；当前 imagegen 主入口和 `/tool` 入口只显示一个用户插件卡片，展开后显示两个组件。分类、包名推导、聚合、Slot 注册、语法、补丁重放及 3080 实际响应均通过自动测试；刷新页面即可加载，不需要重启当前进程。
 - 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 进程重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作当前运行状态，也不得把私有 RPC 预览误写为持久 attachment/重放链路已经真实验证。
-- JARVIS 动态操作与通信场 `jari-1/pkg-3` 及 Composer bridge `jbrg-2/pkg-4` 仍属于当前浏览器 Fiber 的临时 Run，重启或新的独立 Client 不得假定它们存在。已安装的 `dsh-client-ui-conversation/lib/client.js` 增加逐会话 active-view registry、Composer currency、Jarvis→Chat→首个 view 回退和根节点诊断 attribute；错误的根级 `chatStore` 挂载已移除，rc.6 版本绑定补丁、测试与官方备份已经整理。`dsh-cordis-client-runner/lib/client.js` 的 Inspect manifest 与类型声明仍是未单独整理的本地修改。
+- JARVIS 已从动态 `jari-1` 迁移为持久 Web Client 插件 `~/.dsh/plugins/dsh-jarvis-ui`，Web profile 负责挂载；插件仍统一提供操作与 Assistant 通信场、Command Channel、主题和 active-view Composer takeover。conversation active-view 补丁继续提供所需 Shell 契约。rc.6 Cordis Client Inspect 结构化失败不结算的问题已在已安装 `dsh-cordis-host-runner` 中修复；23:35 重启后的真实未知 Service 查询立即返回 `no catalogued Service named "conversation"`，不再挂起。PI-AI `stream_read_error`→`TRANSPORT` 分类补丁已写入并通过版本、重放、语法、分类、默认策略和 executor 挂载测试；23:45 重启后的 Host 已加载该补丁，3080 健康检查通过。
+- 飞书个人任务“开发 DSH：Jarvis UI、任务看板与项目级插件机制”已创建并分配给汤少坤，GUID 为 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`，未设置截止日期。
 
 ## 未决事项
 
@@ -185,7 +202,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - DSH 凭据、自定义网关 Images endpoint 和 actor header 已由临时一次性 Package 真实验证；仍未真实验证的是重启后的持久 `image_gen` attachment、会话重放和文本模型后续回合链路。再次付费调用需重新获得明确授权。
 - 自动化正式负载与日报阅读价值由各自 handoff 跟踪，不在提示词版本流程中重复维护。
 - 当前动态操作与通信场的真实视觉节奏、窗口位置、并行动画、COGNITIVE/COMMS/RESPONSE 可读性、折线和 Command Channel 手感仍需汤少坤在刷新后的页面中直接审阅；运行诊断只能证明挂载与数据链路正常，不能替代视觉验收。
-- 当前 active-view 支持已经进入 `conversation.composer` 的结构化 chain currency，conversation 侧已有 rc.6 版本绑定补丁与真实浏览器回归验证，但仍未进入上游；动态主插件、Composer bridge 与 runner Inspect 修改尚未形成完整可重放组件。视觉方向通过后，应决定持久化本地插件还是推进正式上游 contract；无论哪种方案都必须保持空白 Hero、审批/提问与 Chat/Trajectory 原样。
+- 当前 active-view 支持已经进入 `conversation.composer` 的结构化 chain currency，conversation 侧已有 rc.6 版本绑定补丁与真实浏览器回归验证，但仍未进入上游；JARVIS 已持久化为用户 Web Client 插件。未来推进上游 contract 时必须保持空白 Hero、审批/提问与 Chat/Trajectory 原样。
+- Cordis Inspect Host 补丁与 PI-AI stream-read 分类补丁均已重启生效；未知 Client Service 真实查询与两套回归测试通过。旧悬空会话仍需冷打开确认 persistence repair 的呈现。`stream_read_error` 暂按自定义 OpenAI 网关的瞬时响应流故障处理，复用默认有限指数退避，不扩大为无限或全错误重试。
 
 ## 下一步
 
@@ -195,11 +213,12 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 4. 通过新的 DSH Jarvis 创造模式会话观察真实任务，不因为身份与 Cordis 工具探针通过就假定长期行为无回归；已挂载旧代际的会话不强行切换。
 5. DSH 升级前分别检查上游 `llm-pi-ai` 是否已有等价 prompt placement、模型设置页是否支持结构化请求头编辑，以及插件清单是否提供显式来源元数据或来源筛选；升级后重新运行各补丁的版本绑定测试、GUI 保存保护、新会话身份探针和工具调用测试，再确认 `jarvis` 默认值。
 6. 后续 DSH persona 变化继续使用带版本号文件与稳定指针，不在已启用的 `jarvis-v1.instructions.md` 中静默改写。
-7. 刷新当前 3080 页面，在 JARVIS 页直接观察 `jari-1/pkg-3` 的 COGNITIVE STREAM、过程 COMMS、最终 RESPONSE 展开、操作窗口折线、结果吸收和 Command Channel；再切回 Chat/Trajectory，确认外层 Todo/Composer 恢复且原生界面未受影响。Web、Diff 和 Agent 动效优先随真实任务验证，不为了演示修改重要文件或发起付费请求。
-8. 视觉方向确认后，再决定是否把 `jari-1/pkg-3`、`jbrg-2/pkg-4` 和 runner 修改整理为持久用户插件与版本绑定补丁；conversation active-view patch 已先因 Loader 回归完成整理，不得退回根级 store、CSS `:has(...)` 或模块类名选择器。
+7. 当前两个 Host 补丁均已加载；刷新后冷打开“优化Jarvis UI交互体验”，确认旧 `cordis_inspect_query` 不再保持运行中。不要主动制造网络错误；后续从自然发生的 `llm/retry` 事件验证有限指数退避。
+8. JARVIS 已持久化，后续只针对真实使用问题迭代；conversation active-view patch 不得退回根级 store、CSS `:has(...)` 或模块类名选择器。视觉确认仍应覆盖 COGNITIVE STREAM、过程 COMMS、最终 RESPONSE、结果吸收、Command Channel，以及 Chat/Trajectory 原生 Todo/Composer 的恢复。
 9. 持久 `image_gen` 的 attachment、会话重放和文本模型下一回合仍需单独验证；此次唯一付费授权已经消费，如需新的真实图像请求必须另行明确授权。
 10. 刷新当前设置页，视觉确认 imagegen 只显示一个包卡片、卡片标注 2 个组件且展开后有主入口与 `/tool` 的独立状态；同时检查三个来源页签的包计数和窄宽度表现。若后续要显示官方插件的本地修改状态，先扩展 Host inventory 的包解析、版本和完整性基线，不在 Client 维护手工名单。
 11. 在“插件配置”中确认图像生成与其他卡片一样默认折叠、箭头与 footer 一致，并在展开后核对覆盖 badge、恢复默认值、只读禁用和五个字段布局；自动测试与运行态 revision 已通过，但不能替代视觉验收。
+12. 按个人主任务继续推进 DSH：先收敛进行中的 Jarvis UI 八项优化，再开发任务看板插件，最后建立按项目加载不同插件的项目级插件机制；若实际依赖关系改变，再调整顺序，不把当前排列误作不可变计划。
 
 ## 深入资料
 
