@@ -14,7 +14,12 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from finalize_period import rebuild_indexes  # noqa: E402
-from collect_day import raw_failures, verify_lark_identity, weekly_context_gaps  # noqa: E402
+from collect_day import (  # noqa: E402
+    raw_failures,
+    supplemental_drafts,
+    verify_lark_identity,
+    weekly_context_gaps,
+)
 from export_raw import fetch_tasks  # noqa: E402
 from extract_drafts import process_weekly_context  # noqa: E402
 from render_reports import render_report  # noqa: E402
@@ -323,6 +328,23 @@ class IdentityTests(unittest.TestCase):
 
 
 class CollectionTests(unittest.TestCase):
+    def test_supplemental_drafts_include_only_markdown_in_stable_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            day_root = Path(tmp)
+            supplements = day_root / "supplements"
+            nested = supplements / "nested"
+            nested.mkdir(parents=True)
+            (supplements / "b.md").write_text("b", encoding="utf-8")
+            (nested / "a.md").write_text("a", encoding="utf-8")
+            (supplements / "ignored.txt").write_text("x", encoding="utf-8")
+
+            result = supplemental_drafts(day_root)
+
+            self.assertEqual(
+                [path.relative_to(day_root).as_posix() for path in result],
+                ["supplements/b.md", "supplements/nested/a.md"],
+            )
+
     def test_null_task_items_are_treated_as_empty(self) -> None:
         response = {"ok": True, "data": {"items": None}}
         with patch("export_raw.run_lark_cli", side_effect=[response, response]):

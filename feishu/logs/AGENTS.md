@@ -1,6 +1,7 @@
 # 飞书日志维护规则
 
 - `evidence/` 只保存按自然日采集的原始证据、草稿和运行清单；周、月、年不得创建 raw。
+- 用户主动提供的当日可读材料放在 `evidence/daily/YYYY/MM/YYYY-MM-DD/supplements/*.md`，作为本机补充证据由日采集写入 manifest；保留来源和可靠性边界，不进入 Git。
 - `feishu/logs/` 是 OKF v0.2 bundle 根；`evidence/` 不参与概念发现。除 `index.md`、`log.md` 和 `evidence/` 内容外，每个 Markdown 文件都必须有包含 `type` 的 YAML frontmatter。
 - 事实文件是上层聚合的唯一输入；禁止聚合下级分析文件。
 - 日报事实引用日证据；周、月事实引用日报事实；年事实引用月度事实。

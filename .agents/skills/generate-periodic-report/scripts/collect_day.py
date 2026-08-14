@@ -105,6 +105,14 @@ def weekly_context_gaps(raw_dir: Path) -> list[str]:
     return list(dict.fromkeys(gaps))
 
 
+def supplemental_drafts(day_root: Path) -> list[Path]:
+    """Return user-supplied Markdown evidence recorded before collection."""
+    supplements_dir = day_root / "supplements"
+    if not supplements_dir.exists():
+        return []
+    return sorted(path for path in supplements_dir.rglob("*.md") if path.is_file())
+
+
 def run_checked(command: list[str]) -> None:
     result = subprocess.run(command, check=False, stdout=sys.stderr, stderr=sys.stderr)
     if result.returncode:
@@ -252,6 +260,7 @@ def main() -> int:
         target,
     )
     draft_paths = sorted(drafts_dir.glob("*.md"))
+    supplemental_paths = supplemental_drafts(day_root)
     failures = raw_failures(raw_dir)
     context_gaps = weekly_context_gaps(raw_dir)
     manifest = {
@@ -280,8 +289,12 @@ def main() -> int:
     runs_dir.mkdir(parents=True, exist_ok=True)
     staging.rename(final_run)
     manifest_path = final_run / "manifest.json"
-    for source_id, draft_path in unique_source_ids(draft_paths):
-        final_draft = final_run / draft_path.relative_to(staging)
+    for source_id, draft_path in unique_source_ids([*draft_paths, *supplemental_paths]):
+        final_draft = (
+            final_run / draft_path.relative_to(staging)
+            if draft_path.is_relative_to(staging)
+            else draft_path
+        )
         manifest["draft_sources"].append(
             {
                 "id": source_id,

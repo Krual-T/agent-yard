@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 周期复盘 v2 改造
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`
+- 最近：日报已采用编辑式个人复盘并只使用飞书证据。2026-08-14 汤少坤主动提供当日下午“审验调研和测试结果汇报”智能纪要，已存入当日本机 supplements；日采集现会把此类 Markdown 补充材料加入 manifest 的 draft_sources。
+- 已经确定：日报不设固定问题、标题、数量或纳入清单；用户主动提供的当日材料可进入本机补充证据层，但必须保留来源和可靠性边界，AI 纪要不能写成独立验证结论。Codex 聊天与 Fayu 均未进入正式复盘链路。
+- 接下来：先确认 08-14 正式日报读取了会议补充证据并保持团队/个人责任边界；同时仍需阅读验收 08-13 visual.html，再决定是否压缩递归遗留及试验 Codex 聊天增量回放。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
 - 最近：Jarvis v12 继续在 Codex 生效；2026-08-14 新 Codex 任务中的真实 `$imagegen` 请求已成功生成并保存 PNG，确认当前自定义 OpenAI provider、授权 header 与图像结果透传链路可用。DSH 0.1.0-rc.6 的 `jarvis` preset 继续作为新会话默认，能力基底已按用户纠正从 standard 改为完整 cordis 创造模式，专属工具与 Skills 实测可用。
@@ -70,13 +77,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
 - 接下来：迁移无待办；正常观察后续计划运行。桌面 App 升级后重新核对月、年任务的本地触发时间。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
-
-### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`
-- 最近：日报已采用编辑式个人复盘并只使用飞书证据。2026-08-14 首次 Codex App 正式负载运行已成功生成 08-13 facts、analysis 和 visual.html，通过全库校验并提交 e6bd397；阅读价值仍待汤少坤实际验收。
-- 已经确定：日报不设固定问题、标题、数量或纳入清单；事实准确、责任归因、个人 Note 与承诺的区分、证据边界是硬约束。Codex 聊天与 Fayu 均未进入正式复盘链路。
-- 接下来：优先阅读 08-13 visual.html，核对“重新接入团队、忙碌感与 DSH 试探”的叙事是否真实有用；再决定是否压缩日报递归遗留，以及是否对 Codex 聊天做一次 7 天只读增量回放。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### 汤少坤个人经历与当前处境
 - 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-13`

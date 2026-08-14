@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Recorded 2026-08-14 meeting supplement and wired daily evidence ingestion.
 * **Update**: Corrected first image call diagnosis.
 * **Correction**: Clarified that the first native image call completed but remained embedded in the session; only the code-mode `generatedImage` path materialized a local file.
 * **Update**: Validated Codex image generation end to end.
