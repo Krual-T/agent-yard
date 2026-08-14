@@ -104,6 +104,18 @@ sources:
     resource: conversation://lifekernel/2026-08-14-task-organization-autonomy
     author: human:tang-shaokun
     last_modified: 2026-08-14
+  - id: feishu-current-session-ingress-request
+    resource: conversation://lifekernel/2026-08-14-feishu-current-session-ingress
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: feishu-current-session-ingress-task
+    resource: feishu-task://3d4784a6-3a18-453a-8f4f-b53d56761476
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: openrelay-reference
+    resource: /home/Shaokun.Tang/Projects/openrelay/README.md
+    author: project:openrelay
+    last_modified: 2026-03-27
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
@@ -114,9 +126,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "已在飞书工作账号创建统一的个人待办“开发 DSH：Jarvis UI、任务看板与项目级插件机制”。Jarvis UI 插件处于进行中；任务看板插件与按项目加载不同插件的项目级机制待开发。"
-    decision: DSH 后续开发按一个主任务、三条工作流管理，不拆成互相失联的待办。Jarvis UI 工作流保留卡片 Markdown、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本和轨迹数据加载八项具体优化。
-    next: 继续推进 Jarvis UI 插件的八项优化，尤其保证界面数据结构来自轨迹而不是对话；UI 阶段收敛后推进任务看板插件，再推进不同项目加载不同插件的项目级插件机制。
+    current: "已新增“开发飞书到当前 Codex 会话的消息入口”个人任务，参考本机 OpenRelay 的飞书事件接入与真实 backend session 绑定。当前只记录开发目标，尚未安装、配置或启用消息桥接。"
+    decision: 首期只实现飞书消息进入明确绑定的当前 LifeKernel/Codex 会话，并保持同一飞书线程的连续补充进入同一原生 session；只允许显式配置的本人账号触发。执行过程和最终回复是否同步回飞书暂不纳入首期。
+    next: 开始实施前先核对当前 Codex 宿主可用的 session 注入接口，再从 OpenRelay 提取事件接入、thread-first follow-up、session 绑定、顺序与去重的最小参考方案；说明权限、评测和回滚后再安装持久组件。
 ---
 
 # Handoff
@@ -160,6 +172,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 27. 随后 JARVIS 被迁移为持久 Web Client 插件 `~/.dsh/plugins/dsh-jarvis-ui`，由 Web profile 挂载并继续统一拥有 view、Composer takeover、主题、动态操作和 Command Channel。真实会话“优化Jarvis UI交互体验”中，模型在一个 Assistant message 内计划 5 个工具，但实际只启动了 `cordis_inspect_query(Service.listService, service=conversation)`；`conversation` 不在 Client Service Inspect 目录，浏览器返回结构化 `provider-error`，Host `resolveClientQuery()` 却对所有 `ok: false` 返回 `accepted: false` 且没有超时，因而永久阻塞后续调用。已为 rc.6 `dsh-cordis-host-runner` 修改 bundle 与 source-shaped 模块，使结构化失败结算、非法成功输出继续等待、合法成功输出正常结算；补丁、测试和官方备份位于 `~/.dsh/patches/cordis-inspect-error-settlement/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-cordis-inspect-error-settlement/`。补丁测试通过，但 23:30 时现有 `dsh web` 尚未重启加载。排查期间另有一轮在完整流出 reasoning 和 `read` tool-call block 后约 30 秒收到上游 `stream_read_error`；pi-ai 将该未知文本归类为 `PI_AI_ERROR`，所以没有进入已存在的默认重试链，该 turn 已正常 error 关闭，没有悬空工具调用。核对确认 DSH 默认已挂载 `dsh-llm-retry`，provider 省略策略时仍使用最多 2 次、500 ms 起步、10 s 封顶、10% 抖动的指数退避，并默认重试 `TRANSPORT`。已把下划线、空格和连字符形式的 stream-read error 精确映射为 `TRANSPORT`；补丁、当前已叠加 prompt-placement 适配的前置备份和测试位于 `~/.dsh/patches/llm-pi-ai-stream-read-error/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-llm-pi-ai-stream-read-error/`。23:45 再次重启后新 Host PID 为 `3697466`，3080 ready，两个补丁测试均通过，Cordis 未知 Service 查询再次真实确认会立即失败。
 28. 汤少坤把后续 DSH 开发收敛为一个个人主任务，并已记入飞书任务 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`。主任务包含三条工作流：进行中的 Jarvis UI 插件、待开发的任务看板插件，以及让不同项目加载不同插件的项目级插件机制。Jarvis UI 当前明确包含卡片 Markdown 渲染、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本，以及将数据结构加载来源从对话改为轨迹八项优化。
 29. 汤少坤确认这几项个人任务不必固定维持当前结构，授权 Jarvis 根据实际推进需要自主分组或拆分。默认保留能够表达完整目标和共享背景的父任务；当子工作具有独立进度、依赖、完成信号或跟踪价值时再拆为子任务，避免为了形式制造碎片待办。这项授权不改变外部通信、权限扩张和高风险操作仍需确认的边界。
+30. 汤少坤新增“从飞书直接向这个会话发送消息”的能力任务，指定参考本机 `/home/Shaokun.Tang/Projects/openrelay`。已核对 OpenRelay 当前主线确实通过飞书事件入口、thread-first follow-up 和 relay-to-backend 绑定续接真实 Codex backend session，并使用持久状态处理 session、binding 与 dedup。飞书任务 `3d4784a6-3a18-453a-8f4f-b53d56761476` 已创建。首期范围被限定为飞书消息进入明确绑定的当前 LifeKernel/Codex 会话；回复投影回飞书不是当前已确认范围，消息桥接也尚未安装或启用。
 
 ## 已确认决定
 
@@ -180,6 +193,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - JARVIS 页内输入采用收起式 Command Channel 并复用原生输入状态与提交动作；Shell 通过 `conversation.composer` 的结构化 `activeView` currency 只在 JARVIS 隐藏普通 fallback Composer，审批、问题、subagent 接管以及 Chat/Trajectory 原生界面保持可用。
 - DSH 的下一阶段开发按一个个人主任务管理，分为 Jarvis UI、任务看板和项目级插件机制三条工作流；Jarvis UI 为进行中，另外两条待开发。
 - Jarvis 可以自主调整个人任务的分组和父子结构，并在有独立推进价值时拆分子任务；普通结构调整无需逐项确认，但不得借此改变目标、优先级、外部权限或第三方承诺。
+- 飞书到当前会话的消息入口首期采用显式绑定和本人账号白名单，不根据最近登录状态推断发送者或目标 session；OpenRelay 作为参考实现，不直接假定可以无修改复用其完整服务。
 
 ## 当前状态
 
@@ -198,6 +212,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 进程重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作当前运行状态，也不得把私有 RPC 预览误写为持久 attachment/重放链路已经真实验证。
 - JARVIS 已从动态 `jari-1` 迁移为持久 Web Client 插件 `~/.dsh/plugins/dsh-jarvis-ui`，Web profile 负责挂载；插件仍统一提供操作与 Assistant 通信场、Command Channel、主题和 active-view Composer takeover。conversation active-view 补丁继续提供所需 Shell 契约。rc.6 Cordis Client Inspect 结构化失败不结算的问题已在已安装 `dsh-cordis-host-runner` 中修复；23:35 重启后的真实未知 Service 查询立即返回 `no catalogued Service named "conversation"`，不再挂起。PI-AI `stream_read_error`→`TRANSPORT` 分类补丁已写入并通过版本、重放、语法、分类、默认策略和 executor 挂载测试；23:45 重启后的 Host 已加载该补丁，3080 健康检查通过。
 - 飞书个人任务“开发 DSH：Jarvis UI、任务看板与项目级插件机制”已创建并分配给汤少坤，GUID 为 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`，未设置截止日期。
+- 飞书个人任务“开发飞书到当前 Codex 会话的消息入口（参考 OpenRelay）”已创建并分配给汤少坤，GUID 为 `3d4784a6-3a18-453a-8f4f-b53d56761476`，未设置截止日期；当前不存在已启用的飞书到本会话消息入口。
 
 ## 未决事项
 
@@ -210,6 +225,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 当前动态操作与通信场的真实视觉节奏、窗口位置、并行动画、COGNITIVE/COMMS/RESPONSE 可读性、折线和 Command Channel 手感仍需汤少坤在刷新后的页面中直接审阅；运行诊断只能证明挂载与数据链路正常，不能替代视觉验收。
 - 当前 active-view 支持已经进入 `conversation.composer` 的结构化 chain currency，conversation 侧已有 rc.6 版本绑定补丁与真实浏览器回归验证，但仍未进入上游；JARVIS 已持久化为用户 Web Client 插件。未来推进上游 contract 时必须保持空白 Hero、审批/提问与 Chat/Trajectory 原样。
 - Cordis Inspect Host 补丁与 PI-AI stream-read 分类补丁均已重启生效；未知 Client Service 真实查询与两套回归测试通过。旧悬空会话仍需冷打开确认 persistence repair 的呈现。`stream_read_error` 暂按自定义 OpenAI 网关的瞬时响应流故障处理，复用默认有限指数退避，不扩大为无限或全错误重试。
+- 当前 Codex Desktop/宿主是否提供受支持的方式，将外部消息可靠注入一个已经存在的指定会话；如果只能通过 app-server 或其他 backend session 续接，如何与当前桌面会话身份准确对齐。
+- 飞书事件入口需要使用哪个明确应用与本人身份、采用长连接还是 Webhook、如何保存绑定和去重状态，以及持久监听组件的安装、权限和回滚边界。
 
 ## 下一步
 
@@ -225,6 +242,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 10. 刷新当前设置页，视觉确认 imagegen 只显示一个包卡片、卡片标注 2 个组件且展开后有主入口与 `/tool` 的独立状态；同时检查三个来源页签的包计数和窄宽度表现。若后续要显示官方插件的本地修改状态，先扩展 Host inventory 的包解析、版本和完整性基线，不在 Client 维护手工名单。
 11. 在“插件配置”中确认图像生成与其他卡片一样默认折叠、箭头与 footer 一致，并在展开后核对覆盖 badge、恢复默认值、只读禁用和五个字段布局；自动测试与运行态 revision 已通过，但不能替代视觉验收。
 12. 按个人主任务继续推进 DSH：先收敛进行中的 Jarvis UI 八项优化，再开发任务看板插件，最后建立按项目加载不同插件的项目级插件机制；若实际依赖关系改变，再调整顺序，不把当前排列误作不可变计划。
+13. 飞书消息入口开始实施时，先验证当前宿主的原生 session 续接接口和“当前会话”可寻址性；随后基于 OpenRelay 形成只覆盖事件接入、显式绑定、连续 follow-up、顺序和去重的最小设计，单独说明新增应用/权限、持久进程、评测方法与完整回滚方案并等待实施确认。
 
 ## 深入资料
 
@@ -238,3 +256,5 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - [`汤少坤个人经历与当前处境`](tang-shaokun-personal-context.md)
 - [`operate-life-kernel` skill](../../../../.agents/skills/operate-life-kernel/SKILL.md)
 - [`evolve-life-kernel` skill](../../../../.agents/skills/evolve-life-kernel/SKILL.md)
+- [OpenRelay 参考项目](/home/Shaokun.Tang/Projects/openrelay/README.md)
+- [飞书到当前会话消息入口任务](https://applink.feishu.cn/client/todo/detail?guid=3d4784a6-3a18-453a-8f4f-b53d56761476)

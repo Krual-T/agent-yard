@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：已在飞书工作账号创建统一的个人待办“开发 DSH：Jarvis UI、任务看板与项目级插件机制”。Jarvis UI 插件处于进行中；任务看板插件与按项目加载不同插件的项目级机制待开发。
-- 已经确定：DSH 后续开发按一个主任务、三条工作流管理，不拆成互相失联的待办。Jarvis UI 工作流保留卡片 Markdown、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本和轨迹数据加载八项具体优化。
-- 接下来：继续推进 Jarvis UI 插件的八项优化，尤其保证界面数据结构来自轨迹而不是对话；UI 阶段收敛后推进任务看板插件，再推进不同项目加载不同插件的项目级插件机制。
+- 最近：已新增“开发飞书到当前 Codex 会话的消息入口”个人任务，参考本机 OpenRelay 的飞书事件接入与真实 backend session 绑定。当前只记录开发目标，尚未安装、配置或启用消息桥接。
+- 已经确定：首期只实现飞书消息进入明确绑定的当前 LifeKernel/Codex 会话，并保持同一飞书线程的连续补充进入同一原生 session；只允许显式配置的本人账号触发。执行过程和最终回复是否同步回飞书暂不纳入首期。
+- 接下来：开始实施前先核对当前 Codex 宿主可用的 session 注入接口，再从 OpenRelay 提取事件接入、thread-first follow-up、session 绑定、顺序与去重的最小参考方案；说明权限、评测和回滚后再安装持久组件。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
