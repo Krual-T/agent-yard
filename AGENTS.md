@@ -57,6 +57,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 接下来：继续推进 Jarvis UI 插件的八项优化，尤其保证界面数据结构来自轨迹而不是对话；UI 阶段收敛后推进任务看板插件，再推进不同项目加载不同插件的项目级插件机制。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
+### LifeKernel 周期复盘 v2 改造
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`
+- 最近：已创建开发任务，目标是让日报覆盖各项目当日 Git/改动历史与相关聊天历史，并分析提取有效进展。当前正式链路仍只使用飞书证据和用户主动提供的 supplements，新信源尚未接入。
+- 已经确定：新信源必须保留项目、日期、来源和责任边界，只提取会改变复盘判断的完成事项、决定、问题、未决事项与下一步，不把原始 Git 或聊天记录直接堆入日报。具体采集路径和权限仍需在实施时核定。
+- 接下来：先确认 08-14 正式日报读取会议补充证据；随后盘点需要覆盖的项目及其 Git/改动和聊天历史位置，做按日只读样本回放，验证增量价值、隐私边界与去重方式后再接入正式流程。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
+
 ### 论文探索与科研 Skill 调研
 - 主题：`research-paper-exploration`；状态：`active`；最近有效参与：`2026-08-14`
 - 最近：已创建个人任务“论文探索：科研 Skill、主题论文搜集与头脑风暴”，当前尚未盘点材料或确定具体主题方向。
@@ -70,13 +77,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
 - 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
 - 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
-
-### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`
-- 最近：日报已采用编辑式个人复盘并只使用飞书证据。2026-08-14 汤少坤主动提供当日下午“审验调研和测试结果汇报”智能纪要，已存入当日本机 supplements；日采集现会把此类 Markdown 补充材料加入 manifest 的 draft_sources。
-- 已经确定：日报不设固定问题、标题、数量或纳入清单；用户主动提供的当日材料可进入本机补充证据层，但必须保留来源和可靠性边界，AI 纪要不能写成独立验证结论。Codex 聊天与 Fayu 均未进入正式复盘链路。
-- 接下来：先确认 08-14 正式日报读取了会议补充证据并保持团队/个人责任边界；同时仍需阅读验收 08-13 visual.html，再决定是否压缩递归遗留及试验 Codex 聊天增量回放。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel 个人总控简报质量
 - 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-14`

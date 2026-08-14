@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Recorded the daily-report project Git and chat source expansion task.
 * **Update**: Recorded the research paper exploration task and existing-material-first workflow; Deleted expired continuity handoff(s): lifekernel-codex-app-automations.
 * **Update**: Recorded the consolidated DSH personal development task and its three workstreams.
 * **Update**: Marked Cordis Inspect and PI-AI retry patches active after verified DSH restart.
