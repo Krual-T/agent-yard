@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 个人总控简报质量
+- 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-14`
+- 最近：汤少坤反馈 2026-08-14 总控偏啰唆。复核认为核心判断基本成立，但同步会、责任边界和复盘验收在态势、优先级、日程、承诺与建议动作中重复；系统验收、CLI 升级和完整数据覆盖也占用了本人晨间消息。
+- 已经确定：总控应优先帮助当下决策，而不是在本人投递正文中完整展示审计结构；今天的问题主要是固定七段契约导致稀疏日也必须填满，不只是单句写得长。
+- 接下来：与汤少坤确认是否实施压缩；若批准，优先把本人投递正文收束为态势、最多三项行动和必要风险，审计、能力观察与详细覆盖保留在本地完整简报或仅在异常时展示。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md`](wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md)
+
 ### LifeKernel Codex App 自动化迁移
 - 主题：`lifekernel-codex-app-automations`；状态：`completed`；最近有效参与：`2026-08-14`
 - 最近：Codex App 日报和总控首次正式计划运行均成功。总控于 08-14 08:35 使用显式 work-report 账号完成实时查询、简报校验，并以固定幂等键向本人投递；旧 systemd timers 继续停用。
