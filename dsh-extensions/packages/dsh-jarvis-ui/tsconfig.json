@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../../../deepseek-harness/packages/client/runtime" },
+    { "path": "../../../../deepseek-harness/packages/client/ui-conversation" },
+    { "path": "../../../../deepseek-harness/packages/client/ui-settings" },
+    { "path": "../../../../deepseek-harness/packages/client/ui-settings-general" },
+    { "path": "../../../../deepseek-harness/packages/client/ui-theme" }
+  ]
+}
