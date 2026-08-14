@@ -6,10 +6,10 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-08-13T11:11:08+08:00
+  at: 2026-08-14T22:41:51+08:00
 verified:
   by: human:tang-shaokun
-  at: 2026-08-13T11:11:08+08:00
+  at: 2026-08-14T22:41:51+08:00
 sources:
   - id: owner-device-statement
     resource: conversation://lifekernel/2026-08-13-device-inventory
@@ -27,6 +27,14 @@ sources:
     resource: command://ssh/fayu-dev-tsk/2026-08-13
     author: system:remote
     last_modified: 2026-08-13
+  - id: hhu-lab-owner-confirmation
+    resource: conversation://lifekernel/2026-08-14-hhu-lab-device
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: hhu-lab-ssh-verification
+    resource: command://ssh/hhu-lab-tsk/2026-08-14
+    author: system:remote
+    last_modified: 2026-08-14
 ---
 
 # 设备与访问
@@ -50,9 +58,18 @@ sources:
 
 以上节点清单由汤少坤确认应纳入 LifeKernel；`ts-relay-krual-bj` 与 `fayu-dev-tsk` 的同机映射、个人 Windows 设备和 `iphone183` 的归属来自汤少坤本人说明。[来源](conversation://lifekernel/2026-08-13-device-inventory) 远端运行态核对进一步确认：`fayu-dev-tsk` 指向的宿主机正在运行名为 `tailscale-relay-krual` 的 `tailscale/tailscale:v1.98.10` 容器，其 Tailscale 主机名和 IP 分别是 `ts-relay-krual-bj` 与 `100.99.136.0`。[来源](command://ssh/fayu-dev-tsk/2026-08-13)
 
+## SSH 服务器
+
+| 稳定对象 | 系统主机名 | 系统 | SSH 访问 | 已确认关系与用途 |
+| --- | --- | --- | --- | --- |
+| HHU-lab 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-tsk` → `tsk@192.168.134.154` | 河海大学实验室服务器；汤少坤确认应作为设备纳入 LifeKernel。使用独立 ED25519 身份文件，已验证公钥免密登录。 |
+
+HHU-lab 的设备归属由汤少坤于 2026-08-14 确认。[来源](conversation://lifekernel/2026-08-14-hhu-lab-device) 同日通过 SSH 别名 `hhu-lab-tsk` 以 BatchMode 登录成功，远端报告系统主机名为 `R740`、系统为 Ubuntu 20.04.5 LTS。[来源](command://ssh/hhu-lab-tsk/2026-08-14)
+
 ## 访问与数据边界
 
 - `fayu-dev-tsk` 是本机 `~/.ssh/config` 中 Fayu 开发服务器宿主机的访问别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件。
+- `hhu-lab-tsk` 是 HHU-lab 实验室服务器的 SSH 别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件；其 `192.168.134.154` 地址属于访问配置，实际连接前仍应确认所在网络可达。
 - `ts-relay-krual-bj` 是该服务器中使用 bridge 网络的 Tailscale relay 容器。其 Tailscale 地址不等同于宿主机 SSH 地址，也不应默认在 TCP 22 上提供 SSH 服务。
 - Tailscale 节点名称和 IP 用于设备发现与私网访问。实际连接前应重新检查节点在线状态、ACL、目标服务和系统账号。
 - LifeKernel 可以保存设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明。
