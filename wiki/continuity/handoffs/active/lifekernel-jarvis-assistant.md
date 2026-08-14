@@ -100,6 +100,10 @@ sources:
     resource: feishu-task://65ab42ee-ea96-4ebe-9b2f-083d9c913b1f
     author: human:tang-shaokun
     last_modified: 2026-08-14
+  - id: personal-task-organization-autonomy
+    resource: conversation://lifekernel/2026-08-14-task-organization-autonomy
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
@@ -155,6 +159,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 26. 汤少坤确认当前 JARVIS 开发可以告一段落，并要求把主界面与 active-view Composer 路由合并。`jari-1/pkg-5` 在同一 Client Package 中注册 `conversation.view` 的 `jarvis` occupant、priority 1000 的 `conversation.composer` takeover、主题设置、动态操作窗口、Assistant 通信和 Command Channel；`run-8` 激活成功且 Client 为 running。停止独立 `jbrg-2` 后 live Composer occupant 仍为 `dyn/jari-1`，随后已永久删除 `jbrg-2` 及全部 Packages。当前 Session 只剩一个动态 Plugin `jari-1`，旧 `pkg-3` 保留为主插件内部回滚版本。
 27. 随后 JARVIS 被迁移为持久 Web Client 插件 `~/.dsh/plugins/dsh-jarvis-ui`，由 Web profile 挂载并继续统一拥有 view、Composer takeover、主题、动态操作和 Command Channel。真实会话“优化Jarvis UI交互体验”中，模型在一个 Assistant message 内计划 5 个工具，但实际只启动了 `cordis_inspect_query(Service.listService, service=conversation)`；`conversation` 不在 Client Service Inspect 目录，浏览器返回结构化 `provider-error`，Host `resolveClientQuery()` 却对所有 `ok: false` 返回 `accepted: false` 且没有超时，因而永久阻塞后续调用。已为 rc.6 `dsh-cordis-host-runner` 修改 bundle 与 source-shaped 模块，使结构化失败结算、非法成功输出继续等待、合法成功输出正常结算；补丁、测试和官方备份位于 `~/.dsh/patches/cordis-inspect-error-settlement/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-cordis-inspect-error-settlement/`。补丁测试通过，但 23:30 时现有 `dsh web` 尚未重启加载。排查期间另有一轮在完整流出 reasoning 和 `read` tool-call block 后约 30 秒收到上游 `stream_read_error`；pi-ai 将该未知文本归类为 `PI_AI_ERROR`，所以没有进入已存在的默认重试链，该 turn 已正常 error 关闭，没有悬空工具调用。核对确认 DSH 默认已挂载 `dsh-llm-retry`，provider 省略策略时仍使用最多 2 次、500 ms 起步、10 s 封顶、10% 抖动的指数退避，并默认重试 `TRANSPORT`。已把下划线、空格和连字符形式的 stream-read error 精确映射为 `TRANSPORT`；补丁、当前已叠加 prompt-placement 适配的前置备份和测试位于 `~/.dsh/patches/llm-pi-ai-stream-read-error/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-llm-pi-ai-stream-read-error/`。23:45 再次重启后新 Host PID 为 `3697466`，3080 ready，两个补丁测试均通过，Cordis 未知 Service 查询再次真实确认会立即失败。
 28. 汤少坤把后续 DSH 开发收敛为一个个人主任务，并已记入飞书任务 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`。主任务包含三条工作流：进行中的 Jarvis UI 插件、待开发的任务看板插件，以及让不同项目加载不同插件的项目级插件机制。Jarvis UI 当前明确包含卡片 Markdown 渲染、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本，以及将数据结构加载来源从对话改为轨迹八项优化。
+29. 汤少坤确认这几项个人任务不必固定维持当前结构，授权 Jarvis 根据实际推进需要自主分组或拆分。默认保留能够表达完整目标和共享背景的父任务；当子工作具有独立进度、依赖、完成信号或跟踪价值时再拆为子任务，避免为了形式制造碎片待办。这项授权不改变外部通信、权限扩张和高风险操作仍需确认的边界。
 
 ## 已确认决定
 
@@ -174,6 +179,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - JARVIS 必须显示真实 Assistant 通信：流式 reasoning 与过程文本只在运行期出现，最终回复在结束后持续保留且可页内展开；历史页面加载不得重播思考或操作动画。
 - JARVIS 页内输入采用收起式 Command Channel 并复用原生输入状态与提交动作；Shell 通过 `conversation.composer` 的结构化 `activeView` currency 只在 JARVIS 隐藏普通 fallback Composer，审批、问题、subagent 接管以及 Chat/Trajectory 原生界面保持可用。
 - DSH 的下一阶段开发按一个个人主任务管理，分为 Jarvis UI、任务看板和项目级插件机制三条工作流；Jarvis UI 为进行中，另外两条待开发。
+- Jarvis 可以自主调整个人任务的分组和父子结构，并在有独立推进价值时拆分子任务；普通结构调整无需逐项确认，但不得借此改变目标、优先级、外部权限或第三方承诺。
 
 ## 当前状态
 
