@@ -1,2 +1,2 @@
 # Keep Jarvis scoped to this trusted LifeKernel project.
-model_instructions_file = "model-instructions/jarvis-v12.instructions.md"
+model_instructions_file = "model-instructions/latest.instructions.md"

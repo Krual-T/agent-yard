@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
+- 最近：Jarvis v12 已在 LifeKernel 生效。项目配置固定引用 `latest.instructions.md`，该相对软链接指向唯一现行版本文件 `jarvis-v12.instructions.md`；旧版本正文、candidate、逐版 release 与哈希校验器不留在当前工作树。
+- 已经确定：以后先讨论并批准具体变化，再将现行版本文件改名并修改内容、重定向稳定软链接、更新 Changelog，用一个范围清晰的 Git 提交保存精确差异；普通提示词发布不再修改项目 config。
+- 接下来：通过真实任务继续观察 v12。下一次提示词修改按单文件版本流程执行，不再创建常驻候选或独立 release；DSH 迁移仍未获实施批准。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 个人总控简报质量
 - 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-14`
 - 最近：汤少坤已批准压缩方案并于 2026-08-14 实施完毕：投递正文与本地审计简报分离，所有固定数量上限取消，08-12/13/14 三份简报回放派生正文压缩约 80% 且硬日程、承诺、等待项未丢失，新校验全部通过。
@@ -70,13 +77,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：日报不设固定问题、标题、数量或纳入清单；事实准确、责任归因、个人 Note 与承诺的区分、证据边界是硬约束。Codex 聊天与 Fayu 均未进入正式复盘链路。
 - 接下来：优先阅读 08-13 visual.html，核对“重新接入团队、忙碌感与 DSH 试探”的叙事是否真实有用；再决定是否压缩日报递归遗留，以及是否对 Codex 聊天做一次 7 天只读增量回放。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：Jarvis v12 已在 LifeKernel 生效。提示词资产已简化为固定 Codex baseline、唯一现行文件 `jarvis-v12.instructions.md`、单一 `CHANGELOG.md` 和 Git 历史；旧 candidate 快照、软链接、逐版 release 文件与哈希校验器已退出当前工作树。
-- 已经确定：以后先讨论并批准具体变化，再将现行文件改名为下一版本并修改内容，同时更新配置和 Changelog，用一个范围清晰的 Git 提交保存精确差异。Wiki 与 continuity 只记录决策背景和仍影响行动的状态。
-- 接下来：通过真实任务继续观察 v12。下一次提示词修改按单文件版本流程执行，不再创建常驻候选或独立 release；DSH 迁移仍未获实施批准。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 汤少坤个人经历与当前处境
 - 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-13`
