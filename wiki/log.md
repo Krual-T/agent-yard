@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Recorded current cyanobacteria main project, MAE terminology, and local source documents.
 * **Update**: Confirmed Fayu LLM application engineer role and approximate cyanobacteria computer-vision research direction.
 * **Update**: Fixed DSH ui-conversation store scope regression and added replayable active-view patch.
 * **Update**: Updated lifekernel-jarvis-assistant after package-level plugin grouping and integrity-state decision.
