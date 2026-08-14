@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Refreshed lifekernel-jarvis-assistant generation metadata.
+* **Update**: Updated lifekernel-jarvis-assistant after DSH base-instruction override investigation.
 * **Update**: Restored stable Jarvis active prompt symlink so ordinary prompt releases no longer modify project config.
 * **Update**: command center briefing compression approved and implemented; observe 08-15 delivery.
 * **Update**: Corrected command-center feedback: no fixed maximum action count.
