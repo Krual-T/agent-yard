@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, personal-assistant, prompt-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-14T16:18:48+08:00
+  at: 2026-08-14T16:29:50+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -48,19 +48,23 @@ sources:
     resource: conversation://lifekernel/2026-08-14-dsh-jarvis-implementation
     author: human:tang-shaokun
     last_modified: 2026-08-14
+  - id: dsh-jarvis-creative-mode-basis
+    resource: conversation://lifekernel/2026-08-14-dsh-jarvis-creative-mode
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-14T16:18:48+08:00
+  last_engaged_at: 2026-08-14T16:29:50+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "Jarvis v12 继续在 Codex 生效；Codex 0.147.0 的 `image_generation` 已为 stable/true，当前自定义 OpenAI provider 已按用户要求附加 `x-openai-actor-authorization: local-image-extension`，配置加载和 provider 可达性通过，实际生图仍待新任务验证。DSH 0.1.0-rc.6 的 `jarvis` preset 继续作为新会话默认。"
-    decision: DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义，Jarvis persona 与 Codex v12 分开适配；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
-    next: 在新 Codex 任务中执行一次真实 `$imagegen` 请求，确认自定义网关是否支持并透传图像生成；继续通过真实 DSH 任务观察 persona 与工具行为。DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
+    current: "Jarvis v12 继续在 Codex 生效；Codex 0.147.0 的 `image_generation` 已为 stable/true，当前自定义 OpenAI provider 已按用户要求附加 `x-openai-actor-authorization: local-image-extension`，配置加载和 provider 可达性通过，实际生图仍待新任务验证。DSH 0.1.0-rc.6 的 `jarvis` preset 继续作为新会话默认，能力基底已按用户纠正从 standard 改为完整 cordis 创造模式，专属工具与 Skills 实测可用。"
+    decision: DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义；Jarvis persona 与 Codex v12 分开适配，DSH Jarvis 必须继承完整 cordis 创造模式而非 standard；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
+    next: 在新 Codex 任务中执行一次真实 `$imagegen` 请求，确认自定义网关是否支持并透传图像生成；继续通过真实 DSH 创造模式任务观察 persona、运行时工具与权限判断。DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
 ---
 
 # Handoff
@@ -87,7 +91,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 10. DSH 0.1.0-rc.6 原始行为的持久化 request header 只包含 DSH 自己组装的 system prompt，不包含当前会话可见的 `You are Codex` baseline；`llm-pi-ai` 再通过 pi-ai 把该 prompt 编码为 `input` 中的 `role: developer` 消息，wire request 不设置顶层 `instructions`。供应商因此继续补入默认 Codex 基础身份，两层同时生效。
 11. Codex 0.147.0 源码和同供应商隔离实测确认：`model_instructions_file` 在非 Lite Responses 路径进入请求顶层 `instructions`，临时文件中仅有的标记被模型准确返回。现有 `.codex/model-catalogs/README.md` 的历史 A/B 也已证明顶层字段会替换供应商默认 baseline，而 developer input 只会追加。
 12. 汤少坤批准后，已为已安装的 `dsh-llm-pi-ai` 增加 route-level `systemPromptPlacement: input | instructions`。默认 `input` 保持兼容；`instructions` 仅允许全部模型都使用 `openai-responses` 的路由，并从 pi-ai context 移除 system prompt 后通过 `onPayload` 写入顶层字段，空 prompt 不写入，非目标协议在 settings 验证阶段拒绝。
-13. DSH 用户级 `jarvis` preset 从 standard 复制，保留其全部工具、Skills、计划、目标、子代理与工作流，只把 persona 改为读取 `~/.dsh/model-instructions/latest.instructions.md`。DSH Persona v1 从 Codex Jarvis v12 迁移身份、表达、协作、自主性和权限判断，删除 Codex 专属工具与文件编辑手册。新会话 `session-d0a0d6fe-c4eb-4ef4-95d8-d77d41728df3` 实测返回 `IDENTITY=Jarvis`、`HAS_CODEX_BASELINE=NO`，并通过 `bash pwd`。
+13. DSH 用户级 `jarvis` preset 最初误从 standard 复制；汤少坤纠正后已改为完整复制 shipped `cordis` 创造模式目录。30 个 capability rows 与 cordis 完全一致，包含 `dsh-tool-cordis`、`editing-cordis-compositions` 与 `cordis-plugin-development`；仅 persona row 与显示元数据不同。Jarvis Persona v1 后拼接独立 `cordis-mode.instructions.md`，因此身份与宿主操作说明保持分离。身份会话 `session-d0a0d6fe-c4eb-4ef4-95d8-d77d41728df3` 返回 `HAS_CODEX_BASELINE=NO`；创造模式会话 `session-fda3aa3d-9460-4dc1-9eb8-3e9abd2b0843` 实际调用 `cordis_inspect_list/query` 并返回 `CORDIS_MODE_OK=YES`。
 14. 2026-08-14 按汤少坤要求，在用户级 `~/.codex/config.toml` 的 `[model_providers.OpenAI]` 下增加静态 header `x-openai-actor-authorization = local-image-extension`。Codex 0.147.0 能正常加载配置，`image_generation` 为 stable/true，当前 provider 地址可达；该 header 是否足以让自定义网关完成实际生图尚未验证。
 
 ## 已确认决定
@@ -102,6 +106,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 短期不新增常驻信源、独立记忆整理任务或其他未经批准的持久化机制。
 - DSH OpenAI 路由使用顶层 `instructions` 覆盖供应商 baseline；`jarvis` 是新 DSH 会话默认 preset，已有会话保持原 preset。
 - DSH persona 独立于 Codex v12 演进，宿主专属工具规则由各自 prompt assembly 提供，不把 Codex 操作手册复制进 DSH。
+- DSH `jarvis` 必须以完整 cordis 创造模式为能力基底，而不是 standard；Jarvis 身份文件保持宿主无关，Cordis 专属操作说明作为 preset 邻接附录在挂载时拼接。
 
 ## 当前状态
 
@@ -112,7 +117,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - Codex 0.147.0 通过 Sol 非 Lite compatibility catalog 让项目 `model_instructions_file` 保持顶层 `instructions` 替换语义；上游问题仍在等待处理。
 - DSH 0.1.0-rc.6 的已安装 `dsh-llm-pi-ai` 发布包已完成本地适配；原文件备份和版本绑定回滚说明位于 `~/.dsh/backups/dsh-0.1.0-rc.6-llm-pi-ai-instructions/` 与 `~/.dsh/patches/llm-pi-ai-instructions/README.md`。
 - `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，并把 `agent-presets.default` 设为 `jarvis`。Web 进程已在原地址重启，活动 schema、route value 与 preset registry 均已通过 Web RPC 验证。
-- DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；Codex v12 文件和配置未修改。
+- DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；用户级 `jarvis` 现完整继承 shipped cordis 目录，并在挂载时拼接 `~/.dsh/.agent-presets/jarvis/cordis-mode.instructions.md`。先前 standard 基底备份在 `~/.dsh/backups/jarvis-standard-based-20260814T1602/`；Codex v12 文件和配置未修改。
 - 用户级 Codex 自定义 `OpenAI` provider 已附加 `x-openai-actor-authorization: local-image-extension`。这只确认客户端配置与 provider 连通正常，不代表自定义网关已实际支持或透传图像生成。
 
 ## 未决事项
@@ -129,7 +134,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 1. 继续通过可归因的真实任务反馈观察 v12，不运行固定合成评分。
 2. 下一次需要修改 Codex prompt 时，先展示相对 v12 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
 3. 若 v12 出现实质回归，不修改旧 v12 文件；以新的版本号发布经批准的修正或恢复内容。
-4. 通过新的 DSH Jarvis 会话观察真实任务，不因为单次身份探针通过就假定长期行为无回归；已有 standard 会话不强行切换。
+4. 通过新的 DSH Jarvis 创造模式会话观察真实任务，不因为身份与 Cordis 工具探针通过就假定长期行为无回归；已挂载旧代际的会话不强行切换。
 5. DSH 升级前先检查上游 `llm-pi-ai` 是否已有等价 prompt placement；升级后重新运行 mock wire test、非 Responses 拒绝测试、新会话身份探针和工具调用测试，再确认 `jarvis` 默认值。
 6. 后续 DSH persona 变化继续使用带版本号文件与稳定指针，不在已启用的 `jarvis-v1.instructions.md` 中静默改写。
 7. 新建 Codex 任务并显式调用 `$imagegen` 生成一张简单测试图，以真实工具结果验收当前 provider 的图像生成链路。
