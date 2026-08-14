@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, automation, codex-app]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-14T03:13:13+08:00
+  at: 2026-08-14T08:36:30+08:00
 sources:
   - id: migration-conversation
     resource: conversation://lifekernel/2026-08-13-codex-app-automation-migration
@@ -26,17 +26,17 @@ sources:
     last_modified: 2026-08-13
 x-lifekernel-continuity:
   thread_key: lifekernel-codex-app-automations
-  state: waiting
-  protected: true
-  last_engaged_at: 2026-08-14T03:13:13+08:00
+  state: completed
+  protected: false
+  last_engaged_at: 2026-08-14T08:36:30+08:00
   value:
     continuity: high
     durable: medium
-    rationale: 日报已通过正式负载验证，但总控首次计划投递仍待验收；调度配置、幂等边界和 systemd 回退方式仍有近期运维价值。
+    rationale: 日报和总控均已通过首次 Codex App 计划运行的端到端验证；迁移本身已完成，仅保留升级后核对月年规则时区的普通运维提醒。
   card:
-    current: Codex App 日报首次正式负载运行已成功：采集 08-13 飞书证据，生成并校验报告，提交 e6bd397，范围恢复干净。总控此前已完成直跑与目录兼容修复，但 08-14 08:31 首次计划投递仍待验收。
+    current: Codex App 日报和总控首次正式计划运行均成功。总控于 08-14 08:35 使用显式 work-report 账号完成实时查询、简报校验，并以固定幂等键向本人投递；旧 systemd timers 继续停用。
     decision: Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
-    next: 2026-08-14 08:31 后核对本人总控的显式账号解析、实时查询、幂等投递和本人收件；成功后将本主题标记 completed。
+    next: 迁移无待办；正常观察后续计划运行。桌面 App 升级后重新核对月、年任务的本地触发时间。
 ---
 
 # Handoff
@@ -63,6 +63,7 @@ LifeKernel 原有日报、工作周报、月报、年报和个人总控由用户
 10. 2026-08-13 11:03 手动触发正式日报入口，App Agent 完整加载报告 skill 和补偿逻辑，正确判断当天没有到期目标并保持仓库无写入；这验证了空周期直跑，尚未覆盖实际飞书采集和报告提交。
 11. 同时手动触发 App 总控任务后，当前 Agent 按新流程直接解析 `work-report`，成功读取当天飞书日程与本人到期未完成任务，并生成、校验部分覆盖简报。运行发现 `prepare_briefing.py` 仍只识别迁移前的扁平日报文件名，导致 08:30 旧简报误报前一日报缺失；现已兼容周期目录并保留旧格式，5 项测试通过，修复提交为 `49c6b02`。因当天 08:34 已有旧调度成功投递，且幂等窗口已过，本次没有再次发送。
 12. 2026-08-14 03:02 启动的正式日报按到期列表处理 2026-08-13：使用 `work-report` 明确账号采集飞书证据，生成 facts、analysis 和 visual.html，`validate_bundle.py` 以 0 错误、0 警告通过；暂存范围仅含本日报事务，提交为 `e6bd397`，随后仓库恢复干净。
+13. 2026-08-14 08:32 启动的正式总控使用 `defaults.command_center=work` 解析到 `work-report` 和同应用本人 `open_id`；实时日历返回 10:00–10:30 的 DATGS & RAG 同步会，本人截至当天未完成任务为空。Agent 生成并校验部分覆盖简报，于 08:35:53 以 bot 身份、幂等键 `lifekernel-briefing-20260814` 成功投递本人，飞书返回成功消息 ID。首次 App 计划运行的读取、生成、校验和投递链路由此完成端到端验证。
 
 ## 已确认决定
 
@@ -75,19 +76,18 @@ LifeKernel 原有日报、工作周报、月报、年报和个人总控由用户
 
 ## 当前状态
 
-截至 2026-08-14 03:13，旧 systemd timers 仍为 disabled。App 日报已完成首次正式负载运行，飞书采集、报告写入、可视化、全库校验、范围受控提交和工作区清理均成功，因此日报迁移已经通过端到端验证。
+截至 2026-08-14 08:36，旧 systemd timers 仍为 disabled。App 日报已完成首次正式负载运行，飞书采集、报告写入、可视化、全库校验、范围受控提交和工作区清理均成功。
 
-总控此前已完成当前 Agent 直跑、显式账号解析、飞书网络查询、本地简报生成和目录兼容修复，但当次因已有旧投递而抑制重复发送。2026-08-14 08:31 的首次 App 计划投递仍未发生，因此整个自动化迁移主题继续保持 waiting，不提前标记完成。
+App 总控也已完成首次正式计划运行：显式账号解析、实时日程与任务查询、本地简报生成、契约校验和固定幂等键本人投递均成功。日报与总控两条包含外部读取或投递的关键链路已经完成端到端验证，Codex App 自动化迁移可以结束等待状态。
 
 ## 未决事项
 
-- 08-14 总控是否成功读取显式账号、获取实时日程与任务，并用固定幂等键投递本人。
-- App 后续升级是否修复自定义月、年规则的 UTC 解释；升级后需重新核对下次本地时间，避免现有补偿造成偏移。
+- 迁移本身无未决事项。App 后续升级是否修复自定义月、年规则的 UTC 解释不属于当前阻塞；升级后需重新核对下次本地时间，避免现有补偿造成偏移。
 
 ## 下一步
 
-1. 2026-08-14 08:31 后查看 `lifekernel-command-center` 运行，并确认本人收到且没有重复收到简报。
-2. 总控成功后，将本 handoff 标记 completed；若失败，保持 systemd disabled，先按线程日志修复 App 直跑流程，确需回退时再暂停 App 对应任务并恢复 systemd。
+1. 正常观察后续计划运行；只有出现真实失败时再恢复本主题。
+2. 桌面 App 升级后重新核对月、年 Scheduled 显示的下一次本地时间；若时区解释改变，再同步调整规则与总账。
 
 ## 深入资料
 

@@ -51,10 +51,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 <!-- memory-recent:start -->
 
 ### LifeKernel Codex App 自动化迁移
-- 主题：`lifekernel-codex-app-automations`；状态：`waiting`，保护；最近有效参与：`2026-08-14`
-- 最近：Codex App 日报首次正式负载运行已成功：采集 08-13 飞书证据，生成并校验报告，提交 e6bd397，范围恢复干净。总控此前已完成直跑与目录兼容修复，但 08-14 08:31 首次计划投递仍待验收。
+- 主题：`lifekernel-codex-app-automations`；状态：`completed`；最近有效参与：`2026-08-14`
+- 最近：Codex App 日报和总控首次正式计划运行均成功。总控于 08-14 08:35 使用显式 work-report 账号完成实时查询、简报校验，并以固定幂等键向本人投递；旧 systemd timers 继续停用。
 - 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
-- 接下来：2026-08-14 08:31 后核对本人总控的显式账号解析、实时查询、幂等投递和本人收件；成功后将本主题标记 completed。
+- 接下来：迁移无待办；正常观察后续计划运行。桌面 App 升级后重新核对月、年任务的本地触发时间。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
 
 ### LifeKernel 周期复盘 v2 改造
