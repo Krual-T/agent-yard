@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Corrected command-center feedback: no fixed maximum action count.
 * **Update**: Recorded direct feedback on 2026-08-14 command-center verbosity.
 * **Update**: Completed lifekernel-codex-app-automations after first scheduled command-center delivery.
 * **Update**: Recorded successful 2026-08-13 daily report App run; command-center delivery remains pending.
