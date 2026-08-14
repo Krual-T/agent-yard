@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### 汤少坤个人经历与当前处境
+- 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-14`
+- 最近：汤少坤出生于 2003-02-22，农历正月二十二，生日按农历过；截至 2026-08-14 是河海大学研一学生，在 Fayu 以大模型应用开发工程师岗位线上实习，学校研究方向大致是蓝藻相关的计算机视觉。与邓采方自 2022-06-06 起交往至今，有时称她为 bb 或蛋炒饭。
+- 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
+- 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
+- 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
 - 最近：DSH `ui-conversation` 的 `one handle, one scope` 加载失败已修复：根 `conversation` 不再跨 `session`/`session-maybe` 挂载 `chatStore`，改由非 Slot store 的逐会话 active-view registry 传递 Composer currency。空白 Hero 与已有 Chat 会话均经真实浏览器验证无 Loader、Slot 或控制台错误；3080 已发布新 revision。
@@ -77,12 +84,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：Codex App Scheduled 作为主调度器，当前 Agent 直接执行 skill，不嵌套 codex exec；旧 unit 和 runner 只作为回退保留。
 - 接下来：迁移无待办；正常观察后续计划运行。桌面 App 升级后重新核对月、年任务的本地触发时间。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md`](wiki/continuity/handoffs/active/lifekernel-codex-app-automations.md)
-
-### 汤少坤个人经历与当前处境
-- 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-13`
-- 最近：汤少坤出生于 2003-02-22，农历正月二十二，生日按农历过；截至 2026-08-13 是河海大学研一学生，同时在 Fayu 进行线上实习。与邓采方自 2022-06-06 起交往至今，有时称她为 bb 或蛋炒饭。
-- 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
-- 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
-- 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
 
 <!-- memory-recent:end -->
