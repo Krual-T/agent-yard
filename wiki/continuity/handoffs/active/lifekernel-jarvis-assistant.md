@@ -100,6 +100,14 @@ sources:
     resource: feishu-task://65ab42ee-ea96-4ebe-9b2f-083d9c913b1f
     author: human:tang-shaokun
     last_modified: 2026-08-14
+  - id: dsh-source-normalization-workspace
+    resource: ../../../../dsh-extensions/README.md
+    author: process:jarvis
+    last_modified: 2026-08-15
+  - id: dsh-development-skill
+    resource: ../../../../.agents/skills/develop-dsh-plugins/SKILL.md
+    author: process:jarvis
+    last_modified: 2026-08-15
   - id: personal-task-organization-autonomy
     resource: conversation://lifekernel/2026-08-14-task-organization-autonomy
     author: human:tang-shaokun
@@ -120,15 +128,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-14T23:59:59+08:00
+  last_engaged_at: 2026-08-15T01:57:37+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "已新增“开发飞书到当前 Codex 会话的消息入口”个人任务，参考本机 OpenRelay 的飞书事件接入与真实 backend session 绑定。当前只记录开发目标，尚未安装、配置或启用消息桥接。"
-    decision: 首期只实现飞书消息进入明确绑定的当前 LifeKernel/Codex 会话，并保持同一飞书线程的连续补充进入同一原生 session；只允许显式配置的本人账号触发。执行过程和最终回复是否同步回飞书暂不纳入首期。
-    next: 开始实施前先核对当前 Codex 宿主可用的 session 注入接口，再从 OpenRelay 提取事件接入、thread-first follow-up、session 绑定、顺序与去重的最小参考方案；说明权限、评测和回滚后再安装持久组件。
+    current: DSH 开发已从全局 npm/手工 lib 修改收敛为两个 Git 管理的源码面：官方 generic contract 位于 deepseek-harness 专用分支，LifeKernel ImageGen/JARVIS 位于 dsh-extensions；Skill、严格构建、测试、生成目录忽略和部署回滚说明均已落地。当前 3080 仍运行原 rc.6 与旧 profile links，尚未切换到源码工作区。
+    decision: 官方 DSH 只承载通用 extension contract，LifeKernel persona、ImageGen 和 JARVIS UI 保持用户自有包；src 是唯一实现真源，lib 只由构建生成。不得继续编辑全局 npm 或 profile node_modules，部署与源码提交分离。
+    next: 需要实际切换时，先按 dsh-extensions/DEPLOYMENT.md 备份 profile 元数据、用 pnpm 把 Web profile relink 到源码包，再重启同一个 dsh web 进程并验证 3080；官方源码分支仍需另行决定 fork/push/发布或本地运行方案。
 ---
 
 # Handoff
@@ -173,6 +181,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 28. 汤少坤把后续 DSH 开发收敛为一个个人主任务，并已记入飞书任务 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`。主任务包含三条工作流：进行中的 Jarvis UI 插件、待开发的任务看板插件，以及让不同项目加载不同插件的项目级插件机制。Jarvis UI 当前明确包含卡片 Markdown 渲染、子智能体渲染、布局空洞、卡片大小、Current Focus、Next Actions、中央文本，以及将数据结构加载来源从对话改为轨迹八项优化。
 29. 汤少坤确认这几项个人任务不必固定维持当前结构，授权 Jarvis 根据实际推进需要自主分组或拆分。默认保留能够表达完整目标和共享背景的父任务；当子工作具有独立进度、依赖、完成信号或跟踪价值时再拆为子任务，避免为了形式制造碎片待办。这项授权不改变外部通信、权限扩张和高风险操作仍需确认的边界。
 30. 汤少坤新增“从飞书直接向这个会话发送消息”的能力任务，指定参考本机 `/home/Shaokun.Tang/Projects/openrelay`。已核对 OpenRelay 当前主线确实通过飞书事件入口、thread-first follow-up 和 relay-to-backend 绑定续接真实 Codex backend session，并使用持久状态处理 session、binding 与 dedup。飞书任务 `3d4784a6-3a18-453a-8f4f-b53d56761476` 已创建。首期范围被限定为飞书消息进入明确绑定的当前 LifeKernel/Codex 会话；回复投影回飞书不是当前已确认范围，消息桥接也尚未安装或启用。
+31. 2026-08-15 按汤少坤要求完成 DSH 开发规范化。新增 `.agents/skills/develop-dsh-plugins/`，覆盖动态/持久/官方源码/安装产物路由、Host/Client 双面、tsc/tsdown、Client HMR、metadata cache、Git/upstream、测试、升级和回滚，并带静态分类/校验脚本。官方 generic 改动迁入 `/home/Shaokun.Tang/Projects/deepseek-harness` 的 `lifekernel/dsh-normalization` 分支，形成 Client Inspect、PI-AI transport、system prompt placement、owner-declared Web settings、结构化 request headers、package provenance inventory、extension-owned default view 和生成文档八笔本地提交；全量 typecheck、175 项最终聚焦测试及 28 项 doc-sync gates 通过。LifeKernel 的 ImageGen 与 JARVIS 迁入 `dsh-extensions/`，无 `@ts-nocheck/@ts-ignore` 或本机绝对链接，两个包的 typecheck、9 项测试、Host/Client build、模块表 require 重写和 built-entry smoke 均通过；`lib` 与 `node_modules` 忽略并可重建。当前 `$DSH_HOME/profiles/web` 仍链接旧 `~/.dsh/plugins`，PID 3697466/3080 未重启，源码提交不等于部署。
 
 ## 已确认决定
 
@@ -182,6 +191,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 提示词正式修改仍须先获得汤少坤批准；不再用常驻候选文件作为审批前置物。
 - 对外发送、代汤少坤表态、修改重要外部状态、引入新数据或权限、安装或晋升持久化能力，仍须逐次确认。
 - 阶段性成果可以自动创建本地 Git 提交；不得自动 push、改写历史或混入无关改动。
+- 持久 DSH 开发必须在真实 Git 源码仓库中修改 `src/` 并由构建生成 `lib/`；全局 npm、profile `node_modules` 与旧 `$DSH_HOME/plugins` 只能作为运行/回滚证据，不再作为 authoring source。
+- 通用 settings、conversation、inventory、transport 和 Inspect contract 属于官方 Harness 源码面；LifeKernel 的 persona、ImageGen 实现与 JARVIS UI 属于用户源码面。两者独立提交、构建、部署和回滚，不在 core 硬编码 LifeKernel identity。
 - 能力建设以真实任务结果为依据，不用固定评分、功能数量、信源数量或 prompt 长度替代判断。
 - 短期不新增常驻信源、独立记忆整理任务或其他未经批准的持久化机制。
 - DSH OpenAI 路由使用顶层 `instructions` 覆盖供应商 baseline；`jarvis` 是新 DSH 会话默认 preset，已有会话保持原 preset。
@@ -207,10 +218,10 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 已安装的 `dsh-client-ui-settings-models` rc.6 现以结构化名称/值列表编辑 pi-ai 请求头，规范存储仍为 `headers` 字典；真实页面与逐字段校验已通过。版本 patch、说明和原包回滚件分别位于 `~/.dsh/patches/ui-settings-model-headers/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-models-headers/`。
 - DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；用户级 `jarvis` 现完整继承 shipped cordis 目录，并在挂载时拼接 `~/.dsh/.agent-presets/jarvis/cordis-mode.instructions.md`。先前 standard 基底备份在 `~/.dsh/backups/jarvis-standard-based-20260814T1602/`；Codex v12 文件和配置未修改。
 - 用户级 Codex 自定义 `OpenAI` provider 已附加 `x-openai-actor-authorization: local-image-extension`。2026-08-14 的真实 `$imagegen` 请求成功返回并保存 PNG，已确认自定义网关实际支持图像生成并能将结果透传到 Codex App。
-- DSH 图像生成已完成 Host/provider 分层重构：用户包与 14 项非付费测试位于 `~/.dsh/plugins/dsh-imagegen/`，Web profile 挂载 process-wide `imagegen-provider`，Jarvis preset 的 `tool-image-gen` 只挂 `@lifekernel/dsh-imagegen/tool`，派生 Skill 位于 `~/.dsh/.agent-presets/jarvis/skills/imagegen/`。配置卡现通过 rc.6 公共 API 补丁复用内置 `PluginCard`、`CardForm` 和 `ValueField`，补丁、备份、干净重放和回滚说明位于 `~/.dsh/patches/ui-settings-plugins-public-api/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-plugins-public-api/`。
-- 已安装的插件清单 Web bundle 已拆为用户、第三方、官方三个同级来源页签，并从 Loader 行级展示改为包级聚合；当前 imagegen 主入口和 `/tool` 入口只显示一个用户插件卡片，展开后显示两个组件。分类、包名推导、聚合、Slot 注册、语法、补丁重放及 3080 实际响应均通过自动测试；刷新页面即可加载，不需要重启当前进程。
-- 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 进程重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作当前运行状态，也不得把私有 RPC 预览误写为持久 attachment/重放链路已经真实验证。
-- JARVIS 已从动态 `jari-1` 迁移为持久 Web Client 插件 `~/.dsh/plugins/dsh-jarvis-ui`，Web profile 负责挂载；插件仍统一提供操作与 Assistant 通信场、Command Channel、主题和 active-view Composer takeover。conversation active-view 补丁继续提供所需 Shell 契约。rc.6 Cordis Client Inspect 结构化失败不结算的问题已在已安装 `dsh-cordis-host-runner` 中修复；23:35 重启后的真实未知 Service 查询立即返回 `no catalogued Service named "conversation"`，不再挂起。PI-AI `stream_read_error`→`TRANSPORT` 分类补丁已写入并通过版本、重放、语法、分类、默认策略和 executor 挂载测试；23:45 重启后的 Host 已加载该补丁，3080 健康检查通过。
+- LifeKernel 图像生成与 JARVIS 已从 `~/.dsh/plugins` 的手工维护副本迁入 Git 管理的 `dsh-extensions/`。ImageGen 保持独立 Host provider、`/tool` entry、标准配置卡和图像预览；JARVIS 保持 view、active-view Composer takeover、主题、真实操作/通信场和 Command Channel。两个 package manifest 均声明 `dsh.origin: user`，源码严格类型检查，不含 TypeScript 全局 suppression 或机器绝对链接，`lib` 由 tsdown 生成并忽略。
+- 官方 generic contract 已迁入 `/home/Shaokun.Tang/Projects/deepseek-harness` 的 `lifekernel/dsh-normalization` 本地分支并由八笔 scoped commit 记录：Client Inspect 失败结算、PI-AI stream transport、system prompt placement、owner-declared Web settings exposure、request-header editor、package provenance inventory、extension-owned conversation default view，以及 JSDoc/catalog 同步。该分支基于 rc.5 源码，行为按 rc.6 运行补丁有意移植；尚未 push、发布或被当前全局 rc.6 runtime 消费。
+- 当前 `$DSH_HOME/profiles/web/package.json` 仍将 `@lifekernel/dsh-imagegen` 和 `@lifekernel/dsh-jarvis-ui` 链接到 `~/.dsh/plugins` 旧副本。`dsh-extensions/DEPLOYMENT.md` 已给出源码 relink、同进程重启、Client watcher 和回滚步骤；本轮没有修改 profile、composition、全局 npm 或当前 3080。
+- 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 进程重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作当前运行状态，也不得把私有 RPC 预览误写为持久 attachment/重放链路已经真实验证。当前 rc.6 Host 仍保留已加载的 Inspect 与 `stream_read_error` 运行补丁，源码归档不会自动替换它们。
 - 飞书个人任务“开发 DSH：Jarvis UI、任务看板与项目级插件机制”已创建并分配给汤少坤，GUID 为 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`，未设置截止日期。
 - 飞书个人任务“开发飞书到当前 Codex 会话的消息入口（参考 OpenRelay）”已创建并分配给汤少坤，GUID 为 `3d4784a6-3a18-453a-8f4f-b53d56761476`，未设置截止日期；当前不存在已启用的飞书到本会话消息入口。
 
@@ -219,14 +230,15 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - v12 在真实任务中是否出现格式、Skills 路由、记忆治理、权限判断或执行可靠性的实质回归。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
-- `systemPromptPlacement`、结构化请求头编辑、插件来源/包级清单和可复用插件配置卡运行时 API 何时进入 DSH 上游；这些本地 patch 都会被包升级覆盖。插件清单若获得显式 package identity、provenance 与 integrity 元数据，应替换当前 Client 模块名推导；在 Host 提供可信版本/基线/当前摘要前，官方插件的“本地修改/未校验”状态不能准确落地。设置包若正式导出等价 primitives，应删除 rc.6 公共 API 补丁并迁移图像插件。
+- `systemPromptPlacement`、结构化请求头编辑、owner-declared settings exposure、package provenance inventory、可复用配置卡和 conversation default-view contract 已进入本地官方源码分支，但尚未合入远端上游或当前 rc.6 发布包；升级前必须比较上游等价实现并重放/调整本地 commits。Host 仍没有可信 package integrity 基线，所以官方插件的“本地修改/未校验”状态继续不落地。
 - DSH 凭据、自定义网关 Images endpoint 和 actor header 已由临时一次性 Package 真实验证；仍未真实验证的是重启后的持久 `image_gen` attachment、会话重放和文本模型后续回合链路。再次付费调用需重新获得明确授权。
 - 自动化正式负载与日报阅读价值由各自 handoff 跟踪，不在提示词版本流程中重复维护。
 - 当前动态操作与通信场的真实视觉节奏、窗口位置、并行动画、COGNITIVE/COMMS/RESPONSE 可读性、折线和 Command Channel 手感仍需汤少坤在刷新后的页面中直接审阅；运行诊断只能证明挂载与数据链路正常，不能替代视觉验收。
-- 当前 active-view 支持已经进入 `conversation.composer` 的结构化 chain currency，conversation 侧已有 rc.6 版本绑定补丁与真实浏览器回归验证，但仍未进入上游；JARVIS 已持久化为用户 Web Client 插件。未来推进上游 contract 时必须保持空白 Hero、审批/提问与 Chat/Trajectory 原样。
+- active-view 支持已进入本地官方源码分支的 `conversation.composer` 结构化 chain currency，并由 JARVIS 源码包通过 `registerDefaultView` 声明；当前 rc.6 运行态仍使用版本绑定补丁，远端上游未合入。任何后续合并或升级都必须保持空白 Hero、审批/提问与 Chat/Trajectory 原样。
 - Cordis Inspect Host 补丁与 PI-AI stream-read 分类补丁均已重启生效；未知 Client Service 真实查询与两套回归测试通过。旧悬空会话仍需冷打开确认 persistence repair 的呈现。`stream_read_error` 暂按自定义 OpenAI 网关的瞬时响应流故障处理，复用默认有限指数退避，不扩大为无限或全错误重试。
 - 当前 Codex Desktop/宿主是否提供受支持的方式，将外部消息可靠注入一个已经存在的指定会话；如果只能通过 app-server 或其他 backend session 续接，如何与当前桌面会话身份准确对齐。
 - 飞书事件入口需要使用哪个明确应用与本人身份、采用长连接还是 Webhook、如何保存绑定和去重状态，以及持久监听组件的安装、权限和回滚边界。
+- `dsh-extensions` 何时从源码构建状态切换为 Web profile 的真实依赖；首次 relink 必须由 pnpm 更新 profile lock/package map、重启同一个 Host，并完成 Loader、GUI、dispose/remount 和冷启动验证。官方源码分支采用 fork/push、上游 PR、私有构建还是继续本地维护也尚未决定。
 
 ## 下一步
 
@@ -234,15 +246,16 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 2. 下一次需要修改 Codex prompt 时，先展示相对 v12 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
 3. 若 v12 出现实质回归，不修改旧 v12 文件；以新的版本号发布经批准的修正或恢复内容。
 4. 通过新的 DSH Jarvis 创造模式会话观察真实任务，不因为身份与 Cordis 工具探针通过就假定长期行为无回归；已挂载旧代际的会话不强行切换。
-5. DSH 升级前分别检查上游 `llm-pi-ai` 是否已有等价 prompt placement、模型设置页是否支持结构化请求头编辑，以及插件清单是否提供显式来源元数据或来源筛选；升级后重新运行各补丁的版本绑定测试、GUI 保存保护、新会话身份探针和工具调用测试，再确认 `jarvis` 默认值。
+5. DSH 升级前在 `lifekernel/dsh-normalization` 分支比较上游是否已有等价 prompt placement、结构化请求头、settings exposure、package provenance 与 default-view contract；只在 `src/` 解决冲突并重新生成 catalogs，随后运行 typecheck、聚焦 tests、doc-sync、GUI 保存保护、新会话身份探针和工具调用测试。
 6. 后续 DSH persona 变化继续使用带版本号文件与稳定指针，不在已启用的 `jarvis-v1.instructions.md` 中静默改写。
 7. 当前两个 Host 补丁均已加载；刷新后冷打开“优化Jarvis UI交互体验”，确认旧 `cordis_inspect_query` 不再保持运行中。不要主动制造网络错误；后续从自然发生的 `llm/retry` 事件验证有限指数退避。
-8. JARVIS 已持久化，后续只针对真实使用问题迭代；conversation active-view patch 不得退回根级 store、CSS `:has(...)` 或模块类名选择器。视觉确认仍应覆盖 COGNITIVE STREAM、过程 COMMS、最终 RESPONSE、结果吸收、Command Channel，以及 Chat/Trajectory 原生 Todo/Composer 的恢复。
+8. JARVIS 后续只在 `dsh-extensions/packages/dsh-jarvis-ui/src/` 针对真实使用问题迭代，禁止回到 `~/.dsh/plugins` 或手改 `lib/client.js`；conversation active-view contract 不得退回根级 store、CSS `:has(...)` 或模块类名选择器。视觉确认仍应覆盖 COGNITIVE STREAM、过程 COMMS、最终 RESPONSE、结果吸收、Command Channel，以及 Chat/Trajectory 原生 Todo/Composer 的恢复。
 9. 持久 `image_gen` 的 attachment、会话重放和文本模型下一回合仍需单独验证；此次唯一付费授权已经消费，如需新的真实图像请求必须另行明确授权。
 10. 刷新当前设置页，视觉确认 imagegen 只显示一个包卡片、卡片标注 2 个组件且展开后有主入口与 `/tool` 的独立状态；同时检查三个来源页签的包计数和窄宽度表现。若后续要显示官方插件的本地修改状态，先扩展 Host inventory 的包解析、版本和完整性基线，不在 Client 维护手工名单。
 11. 在“插件配置”中确认图像生成与其他卡片一样默认折叠、箭头与 footer 一致，并在展开后核对覆盖 badge、恢复默认值、只读禁用和五个字段布局；自动测试与运行态 revision 已通过，但不能替代视觉验收。
 12. 按个人主任务继续推进 DSH：先收敛进行中的 Jarvis UI 八项优化，再开发任务看板插件，最后建立按项目加载不同插件的项目级插件机制；若实际依赖关系改变，再调整顺序，不把当前排列误作不可变计划。
 13. 飞书消息入口开始实施时，先验证当前宿主的原生 session 续接接口和“当前会话”可寻址性；随后基于 OpenRelay 形成只覆盖事件接入、显式绑定、连续 follow-up、顺序和去重的最小设计，单独说明新增应用/权限、持久进程、评测方法与完整回滚方案并等待实施确认。
+14. 只有在汤少坤决定切换运行态后，才按 `dsh-extensions/DEPLOYMENT.md` 把 Web profile 从旧 `$DSH_HOME/plugins` relink 到源码包并重启现有 Host；切换前保留旧目录和 profile baseline，切换后验证现有 3080、两个 Loader entries、ImageGen/JARVIS 行为、dispose/remount、Client watcher 与冷启动，并实际演练回滚。
 
 ## 深入资料
 
@@ -256,5 +269,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - [`汤少坤个人经历与当前处境`](tang-shaokun-personal-context.md)
 - [`operate-life-kernel` skill](../../../../.agents/skills/operate-life-kernel/SKILL.md)
 - [`evolve-life-kernel` skill](../../../../.agents/skills/evolve-life-kernel/SKILL.md)
+- [`develop-dsh-plugins` Skill](../../../../.agents/skills/develop-dsh-plugins/SKILL.md)
+- [LifeKernel DSH 扩展源码](../../../../dsh-extensions/README.md)
+- [DSH 扩展部署与回滚](../../../../dsh-extensions/DEPLOYMENT.md)
+- [本地 Harness 源码分支](/home/Shaokun.Tang/Projects/deepseek-harness)
 - [OpenRelay 参考项目](/home/Shaokun.Tang/Projects/openrelay/README.md)
 - [飞书到当前会话消息入口任务](https://applink.feishu.cn/client/todo/detail?guid=3d4784a6-3a18-453a-8f4f-b53d56761476)

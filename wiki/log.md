@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-15
+* **Update**: Updated lifekernel-jarvis-assistant after Git-normalizing official and LifeKernel DSH plugin development.
+
 ## 2026-08-14
 * **Update**: Recorded the Feishu-to-current-Codex-session ingress task referencing OpenRelay.
 * **Update**: Recorded autonomous personal-task grouping and decomposition authority.

@@ -51,10 +51,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 <!-- memory-recent:start -->
 
 ### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：已新增“开发飞书到当前 Codex 会话的消息入口”个人任务，参考本机 OpenRelay 的飞书事件接入与真实 backend session 绑定。当前只记录开发目标，尚未安装、配置或启用消息桥接。
-- 已经确定：首期只实现飞书消息进入明确绑定的当前 LifeKernel/Codex 会话，并保持同一飞书线程的连续补充进入同一原生 session；只允许显式配置的本人账号触发。执行过程和最终回复是否同步回飞书暂不纳入首期。
-- 接下来：开始实施前先核对当前 Codex 宿主可用的 session 注入接口，再从 OpenRelay 提取事件接入、thread-first follow-up、session 绑定、顺序与去重的最小参考方案；说明权限、评测和回滚后再安装持久组件。
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
+- 最近：DSH 开发已从全局 npm/手工 lib 修改收敛为两个 Git 管理的源码面：官方 generic contract 位于 deepseek-harness 专用分支，LifeKernel ImageGen/JARVIS 位于 dsh-extensions；Skill、严格构建、测试、生成目录忽略和部署回滚说明均已落地。当前 3080 仍运行原 rc.6 与旧 profile links，尚未切换到源码工作区。
+- 已经确定：官方 DSH 只承载通用 extension contract，LifeKernel persona、ImageGen 和 JARVIS UI 保持用户自有包；src 是唯一实现真源，lib 只由构建生成。不得继续编辑全局 npm 或 profile node_modules，部署与源码提交分离。
+- 接下来：需要实际切换时，先按 dsh-extensions/DEPLOYMENT.md 备份 profile 元数据、用 pnpm 把 Web profile relink 到源码包，再重启同一个 dsh web 进程并验证 3080；官方源码分支仍需另行决定 fork/push/发布或本地运行方案。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
