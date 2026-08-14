@@ -129,11 +129,12 @@ def build_context(args: argparse.Namespace) -> dict[str, Any]:
     latest_review = latest_file(state_root / "evolution" / "reviews", "*.md")
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "target_date": target.isoformat(),
         "timezone": "Asia/Shanghai",
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "briefing_output": relative(root, briefing_output),
+        "briefing_delivery_output": relative(root, state_root / "briefings" / f"{target.isoformat()}.delivery.md"),
         "sources": {
             "latest_daily_facts": relative(root, latest_day_source(root, target, "facts")),
             "latest_daily_analysis": relative(root, latest_day_source(root, target, "analysis")),

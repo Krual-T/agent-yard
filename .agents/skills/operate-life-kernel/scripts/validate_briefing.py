@@ -12,12 +12,43 @@ import yaml
 
 SECTIONS = (
     "## 今日态势",
-    "## 三项优先级",
+    "## 优先级",
     "## 日程与时间",
     "## 承诺与等待",
     "## 建议动作",
     "## 能力观察",
     "## 数据覆盖",
+)
+
+DELIVERY_REQUIRED_SECTIONS = (
+    "## 今日态势",
+    "## 今天要做的",
+)
+
+DELIVERY_OPTIONAL_SECTIONS = (
+    "## 需要注意",
+)
+
+AUDIT_ONLY_SECTIONS = (
+    "## 优先级",
+    "## 日程与时间",
+    "## 承诺与等待",
+    "## 建议动作",
+    "## 能力观察",
+    "## 数据覆盖",
+)
+
+DELIVERY_FORBIDDEN_SUBSTRINGS = (
+    ".lifekernel",
+    ".agents/",
+    "scripts/",
+    "resolve_account",
+    "prepare_briefing",
+    "validate_briefing",
+    "run_command_center",
+    "lark-cli",
+    "accounts.yaml",
+    "open_id",
 )
 
 
@@ -67,18 +98,55 @@ def validate(path: Path) -> tuple[list[str], str]:
     return errors, body
 
 
+def validate_delivery(path: Path) -> tuple[list[str], str]:
+    errors: list[str] = []
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        return [f"cannot read delivery body: {exc}"], ""
+    for section in DELIVERY_REQUIRED_SECTIONS:
+        if text.count(section) != 1:
+            errors.append(f"delivery section must occur exactly once: {section}")
+    for section in DELIVERY_OPTIONAL_SECTIONS:
+        if text.count(section) > 1:
+            errors.append(f"delivery section may occur at most once: {section}")
+    for section in AUDIT_ONLY_SECTIONS:
+        if section in text:
+            errors.append(f"audit-only section must not appear in delivery body: {section}")
+    for substring in DELIVERY_FORBIDDEN_SUBSTRINGS:
+        if substring in text:
+            errors.append(f"internal detail must not appear in delivery body: {substring}")
+    positions: list[int] = []
+    for section in DELIVERY_REQUIRED_SECTIONS + DELIVERY_OPTIONAL_SECTIONS:
+        positions.append(text.find(section))
+    present = [position for position in positions if position >= 0]
+    if present and present != sorted(present):
+        errors.append("delivery sections are out of order")
+    if not 100 <= len(text) <= 5000:
+        errors.append("delivery body length must be between 100 and 5000 characters")
+    return errors, text
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("path")
+    parser.add_argument(
+        "--delivery",
+        help="Path to the short delivery body to validate alongside the audit briefing",
+    )
     parser.add_argument("--print-body", action="store_true")
     args = parser.parse_args()
     errors, body = validate(Path(args.path))
+    delivery_body = ""
+    if args.delivery:
+        delivery_errors, delivery_body = validate_delivery(Path(args.delivery))
+        errors += delivery_errors
     if errors:
         for error in errors:
             print(f"ERROR: {error}")
         return 1
     if args.print_body:
-        print(body)
+        print(delivery_body if args.delivery else body)
     else:
         print("briefing validation passed")
     return 0

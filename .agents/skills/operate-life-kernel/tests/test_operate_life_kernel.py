@@ -108,7 +108,7 @@ x-lifekernel-command-center:
 ## 今日态势
 今天应先收敛明确承诺，再扩展新事项。现有数据只覆盖授权来源。
 
-## 三项优先级
+## 优先级
 1. 处理一个待确认事项。理由明确；下一步明确；完成信号明确。
 
 ## 日程与时间
@@ -130,6 +130,85 @@ x-lifekernel-command-center:
             )
             errors, _ = validator.validate(path)
             self.assertEqual(errors, [])
+
+    def _write_delivery(self, tmp: str, name: str, content: str) -> Path:
+        path = Path(tmp) / name
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def test_validate_delivery(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_delivery(
+                tmp,
+                "delivery.md",
+                """## 今日态势
+今天唯一的硬点是 10:00 同步会，重点是在会上明确自己的承接边界。
+
+## 今天要做的
+1. 会前准备三个澄清问题。
+2. 会后把结论压缩成一行：承接项、下一步、完成条件。
+
+## 需要注意
+会前不要预设已经获得任务。
+""",
+            )
+            errors, _ = validator.validate_delivery(path)
+            self.assertEqual(errors, [])
+
+    def test_validate_delivery_optional_section_may_be_absent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_delivery(
+                tmp,
+                "delivery.md",
+                """## 今日态势
+今天没有硬性安排，昨天留下的个人牵引是验收新的个人日复盘是否真的有用。
+
+## 今天要做的
+1. 用 10 至 15 分钟完整阅读昨日复盘的可视化页面，只记一处有效点和一处偏差。
+2. 得出"继续复测"或"先调整"的明确结论，没有结论前不继续改结构。
+""",
+            )
+            errors, _ = validator.validate_delivery(path)
+            self.assertEqual(errors, [])
+
+    def test_validate_delivery_rejects_audit_section(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_delivery(
+                tmp,
+                "delivery.md",
+                """## 今日态势
+今天没有硬性安排。
+
+## 今天要做的
+1. 阅读昨日复盘。
+
+## 能力观察
+尚无明确的能力缺口。
+""",
+            )
+            errors, _ = validator.validate_delivery(path)
+            self.assertTrue(any("audit-only" in error for error in errors))
+
+    def test_validate_delivery_rejects_internal_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_delivery(
+                tmp,
+                "delivery.md",
+                """## 今日态势
+今天没有硬性安排。
+
+## 今天要做的
+1. 查看 .lifekernel/briefings/ 中的最新简报。
+""",
+            )
+            errors, _ = validator.validate_delivery(path)
+            self.assertTrue(any("internal detail" in error for error in errors))
+
+    def test_validate_delivery_requires_sections(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_delivery(tmp, "delivery.md", "今天没有硬性安排。")
+            errors, _ = validator.validate_delivery(path)
+            self.assertTrue(any("exactly once" in error for error in errors))
 
 
 if __name__ == "__main__":

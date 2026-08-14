@@ -44,6 +44,7 @@ CONTEXT_PATH="$RUN_ROOT/context.json"
 uv run "$SCRIPT_DIR/prepare_briefing.py" --date "$TARGET_DATE" \
   --agenda "$AGENDA_PATH" --tasks "$TASKS_PATH" >"$CONTEXT_PATH"
 BRIEFING_PATH="$STATE_ROOT/briefings/$TARGET_DATE.md"
+DELIVERY_PATH="$STATE_ROOT/briefings/$TARGET_DATE.delivery.md"
 PROMPT_FILE="$SKILL_DIR/references/prompts/briefing.md"
 LOG_FILE="$STATE_ROOT/logs/$(date +%Y%m%dT%H%M%S%z)-command-center.log"
 
@@ -58,14 +59,18 @@ fi
   printf '\n```\n'
 } | codex exec "${CODEX_ARGS[@]}" - 2>&1 | tee "$LOG_FILE"
 
-uv run "$SCRIPT_DIR/validate_briefing.py" "$BRIEFING_PATH" | tee -a "$LOG_FILE"
+if [[ -f "$DELIVERY_PATH" ]]; then
+  uv run "$SCRIPT_DIR/validate_briefing.py" "$BRIEFING_PATH" --delivery "$DELIVERY_PATH" | tee -a "$LOG_FILE"
+else
+  uv run "$SCRIPT_DIR/validate_briefing.py" "$BRIEFING_PATH" | tee -a "$LOG_FILE"
+fi
 
 case "${LIFEKERNEL_ASSISTANT_DELIVERY:-preview}" in
   preview)
     echo "briefing ready for preview: $BRIEFING_PATH"
     ;;
   feishu-self)
-    MESSAGE_BODY="$(uv run "$SCRIPT_DIR/validate_briefing.py" "$BRIEFING_PATH" --print-body)"
+    MESSAGE_BODY="$(uv run "$SCRIPT_DIR/validate_briefing.py" "$BRIEFING_PATH" --delivery "$DELIVERY_PATH" --print-body)"
     lark-cli --profile "$PROFILE" im +messages-send --as bot --user-id "$OPEN_ID" \
       --markdown "$MESSAGE_BODY" --idempotency-key "lifekernel-briefing-${TARGET_DATE//-/}" \
       | tee "$RUN_ROOT/delivery.json"
