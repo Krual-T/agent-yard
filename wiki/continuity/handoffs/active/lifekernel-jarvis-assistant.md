@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, personal-assistant, prompt-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-14T15:31:10+08:00
+  at: 2026-08-14T16:02:42+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -44,19 +44,23 @@ sources:
     resource: conversation://lifekernel/2026-08-14-dsh-base-instruction-override
     author: human:tang-shaokun
     last_modified: 2026-08-14
+  - id: dsh-jarvis-migration-implementation
+    resource: conversation://lifekernel/2026-08-14-dsh-jarvis-implementation
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-14T15:31:10+08:00
+  last_engaged_at: 2026-08-14T16:02:42+08:00
   value:
     continuity: high
     durable: high
-    rationale: Jarvis 的上位目标、权限边界、提示词版本流程和 DSH 基础指令替换边界会持续影响后续行为；完整旧文本由 Git 保存，不需要继续复制到工作树或 handoff。
+    rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: Jarvis v12 已在 Codex 中生效。DSH 迁移研究确认当前 `llm-pi-ai` 把组装后的 system prompt 放进 `input` 的 developer 消息，不能替换供应商默认 Codex baseline；同一供应商已实测支持用 Responses 顶层 `instructions` 完成替换。
-    decision: Codex 继续按单文件版本流程维护 Jarvis；DSH 迁移若实施，必须先让 OpenAI Responses 路由保留基础指令的顶层替换语义，再创建用户级 `jarvis` preset，不能只复制 preset persona。
-    next: 在实施批准前保持只读。若继续推进，先提出 `llm-pi-ai` 的按路由 prompt placement 适配和 targeted tests，再单独定稿 DSH persona 与新会话验收方案。
+    current: Jarvis v12 继续在 Codex 生效；DSH 0.1.0-rc.6 已启用 OpenAI Responses 顶层 `instructions`，用户级 `jarvis` preset 已成为新会话默认。新会话实测身份为 Jarvis、无 Codex baseline，且标准 bash 工具正常。
+    decision: DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义，Jarvis persona 与 Codex v12 分开适配；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
+    next: 通过真实 DSH 任务观察 persona 与工具行为；DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
 ---
 
 # Handoff
@@ -80,8 +84,10 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 7. 未批准的想法通常只留在对话或 continuity；只有确实需要完整试验稿时才放入 Git 忽略的 `.lifekernel/evolution/`，不形成常驻 candidate 体系。
 8. 固定 Codex baseline 继续保留，用于来源追溯和上游 baseline 迁移；普通 Jarvis 措辞变化不再强制制作 baseline 对照。批准前只需展示相对当前版本的具体措辞、行为影响、保持不变项和权限或数据变化。
 9. 旧 prompt 快照、release 文件和校验器仍不在当前工作树，但可从 Git 历史完整恢复，因此没有丢失旧版本内容或精确差异。
-10. DSH 0.1.0-rc.6 的持久化 request header 只包含 DSH 自己组装的 system prompt，不包含当前会话可见的 `You are Codex` baseline；`llm-pi-ai` 再通过 pi-ai 把该 prompt 编码为 `input` 中的 `role: developer` 消息，wire request 不设置顶层 `instructions`。供应商因此继续补入默认 Codex 基础身份，两层同时生效。
+10. DSH 0.1.0-rc.6 原始行为的持久化 request header 只包含 DSH 自己组装的 system prompt，不包含当前会话可见的 `You are Codex` baseline；`llm-pi-ai` 再通过 pi-ai 把该 prompt 编码为 `input` 中的 `role: developer` 消息，wire request 不设置顶层 `instructions`。供应商因此继续补入默认 Codex 基础身份，两层同时生效。
 11. Codex 0.147.0 源码和同供应商隔离实测确认：`model_instructions_file` 在非 Lite Responses 路径进入请求顶层 `instructions`，临时文件中仅有的标记被模型准确返回。现有 `.codex/model-catalogs/README.md` 的历史 A/B 也已证明顶层字段会替换供应商默认 baseline，而 developer input 只会追加。
+12. 汤少坤批准后，已为已安装的 `dsh-llm-pi-ai` 增加 route-level `systemPromptPlacement: input | instructions`。默认 `input` 保持兼容；`instructions` 仅允许全部模型都使用 `openai-responses` 的路由，并从 pi-ai context 移除 system prompt 后通过 `onPayload` 写入顶层字段，空 prompt 不写入，非目标协议在 settings 验证阶段拒绝。
+13. DSH 用户级 `jarvis` preset 从 standard 复制，保留其全部工具、Skills、计划、目标、子代理与工作流，只把 persona 改为读取 `~/.dsh/model-instructions/latest.instructions.md`。DSH Persona v1 从 Codex Jarvis v12 迁移身份、表达、协作、自主性和权限判断，删除 Codex 专属工具与文件编辑手册。新会话 `session-d0a0d6fe-c4eb-4ef4-95d8-d77d41728df3` 实测返回 `IDENTITY=Jarvis`、`HAS_CODEX_BASELINE=NO`，并通过 `bash pwd`。
 
 ## 已确认决定
 
@@ -93,6 +99,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 阶段性成果可以自动创建本地 Git 提交；不得自动 push、改写历史或混入无关改动。
 - 能力建设以真实任务结果为依据，不用固定评分、功能数量、信源数量或 prompt 长度替代判断。
 - 短期不新增常驻信源、独立记忆整理任务或其他未经批准的持久化机制。
+- DSH OpenAI 路由使用顶层 `instructions` 覆盖供应商 baseline；`jarvis` 是新 DSH 会话默认 preset，已有会话保持原 preset。
+- DSH persona 独立于 Codex v12 演进，宿主专属工具规则由各自 prompt assembly 提供，不把 Codex 操作手册复制进 DSH。
 
 ## 当前状态
 
@@ -101,14 +109,16 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 工作树不再保留 v1–v11 完整快照、`candidate/` 或 `releases/`；只恢复了职责单一的 `latest.instructions.md` 稳定激活软链接。旧版本正文可从 Git 历史恢复。
 - `evolve-life-kernel` 已改为遵循单版本文件流程，不再要求双基准 release 或哈希校验；普通发布使用稳定软链接切换当前版本。
 - Codex 0.147.0 通过 Sol 非 Lite compatibility catalog 让项目 `model_instructions_file` 保持顶层 `instructions` 替换语义；上游问题仍在等待处理。
-- DSH Jarvis 迁移仍只完成只读研究，尚未实施。先前“复制 standard preset 并替换 persona”方案已被新证据修正：preset 仍需要，但在当前 OpenAI Responses 路由上不充分；必须先解决 `llm-pi-ai` 的 system prompt wire placement。
+- DSH 0.1.0-rc.6 的已安装 `dsh-llm-pi-ai` 发布包已完成本地适配；原文件备份和版本绑定回滚说明位于 `~/.dsh/backups/dsh-0.1.0-rc.6-llm-pi-ai-instructions/` 与 `~/.dsh/patches/llm-pi-ai-instructions/README.md`。
+- `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，并把 `agent-presets.default` 设为 `jarvis`。Web 进程已在原地址重启，活动 schema、route value 与 preset registry 均已通过 Web RPC 验证。
+- DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；Codex v12 文件和配置未修改。
 
 ## 未决事项
 
 - v12 在真实任务中是否出现格式、Skills 路由、记忆治理、权限判断或执行可靠性的实质回归。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
-- 是否批准扩展 DSH `llm-pi-ai`：为 `openai-responses` 路由增加显式 prompt placement，将 DSH 组装后的 system prompt 放入顶层 `instructions`，同时避免重复的 developer input；该行为应按路由启用，不能无条件改变全部兼容供应商。
-- wire placement 解决后，是否批准创建 DSH 用户级 `jarvis` preset；实施时仍需单独定稿 DSH 适配版 persona，并在新会话验证默认 Codex baseline 已消失。
+- DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
+- `systemPromptPlacement` 何时进入 DSH 上游；当前本地 patch 会被包升级覆盖，升级时需要判断迁移到上游实现、重做适配或退回 standard/input。
 - 自动化正式负载与日报阅读价值由各自 handoff 跟踪，不在提示词版本流程中重复维护。
 
 ## 下一步
@@ -116,8 +126,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 1. 继续通过可归因的真实任务反馈观察 v12，不运行固定合成评分。
 2. 下一次需要修改 Codex prompt 时，先展示相对 v12 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
 3. 若 v12 出现实质回归，不修改旧 v12 文件；以新的版本号发布经批准的修正或恢复内容。
-4. DSH 迁移在汤少坤批准前保持只读。若获准，先在 `llm-pi-ai` 的 provider profile 增加仅适用于 `openai-responses` 的 prompt placement 选项：从 pi-ai context 移除 system prompt，并通过其 `onPayload` 钩子写入顶层 `instructions`；覆盖空值、非目标协议、无重复 developer 消息和供应商身份探针测试。
-5. transport 语义验收后，再复制 standard 为用户级 `jarvis` preset，以 `!!js process.getBuiltinModule('node:fs').readFileSync(...)` 在 preset 加载时读取稳定 prompt 指针，保持 `complete: false` 和 runtime context 启用，并只在新会话验收通过后考虑设为默认。
+4. 通过新的 DSH Jarvis 会话观察真实任务，不因为单次身份探针通过就假定长期行为无回归；已有 standard 会话不强行切换。
+5. DSH 升级前先检查上游 `llm-pi-ai` 是否已有等价 prompt placement；升级后重新运行 mock wire test、非 Responses 拒绝测试、新会话身份探针和工具调用测试，再确认 `jarvis` 默认值。
+6. 后续 DSH persona 变化继续使用带版本号文件与稳定指针，不在已启用的 `jarvis-v1.instructions.md` 中静默改写。
 
 ## 深入资料
 

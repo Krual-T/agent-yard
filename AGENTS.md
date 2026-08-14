@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：Jarvis v12 已在 Codex 中生效。DSH 迁移研究确认当前 `llm-pi-ai` 把组装后的 system prompt 放进 `input` 的 developer 消息，不能替换供应商默认 Codex baseline；同一供应商已实测支持用 Responses 顶层 `instructions` 完成替换。
-- 已经确定：Codex 继续按单文件版本流程维护 Jarvis；DSH 迁移若实施，必须先让 OpenAI Responses 路由保留基础指令的顶层替换语义，再创建用户级 `jarvis` preset，不能只复制 preset persona。
-- 接下来：在实施批准前保持只读。若继续推进，先提出 `llm-pi-ai` 的按路由 prompt placement 适配和 targeted tests，再单独定稿 DSH persona 与新会话验收方案。
+- 最近：Jarvis v12 继续在 Codex 生效；DSH 0.1.0-rc.6 已启用 OpenAI Responses 顶层 `instructions`，用户级 `jarvis` preset 已成为新会话默认。新会话实测身份为 Jarvis、无 Codex baseline，且标准 bash 工具正常。
+- 已经确定：DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义，Jarvis persona 与 Codex v12 分开适配；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
+- 接下来：通过真实 DSH 任务观察 persona 与工具行为；DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 个人总控简报质量

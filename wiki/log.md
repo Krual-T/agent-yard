@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Implemented and verified DSH Jarvis instructions override and user preset.
 * **Update**: Refreshed lifekernel-jarvis-assistant generation metadata.
 * **Update**: Updated lifekernel-jarvis-assistant after DSH base-instruction override investigation.
 * **Update**: Restored stable Jarvis active prompt symlink so ordinary prompt releases no longer modify project config.
