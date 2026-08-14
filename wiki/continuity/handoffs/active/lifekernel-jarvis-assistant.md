@@ -1,12 +1,12 @@
 ---
 type: Continuity Handoff
 title: LifeKernel Jarvis 个人助手演进
-description: 恢复 Jarvis 当前提示词版本、简化后的版本管理方式、长期边界与仍需观察的问题
+description: 恢复 Jarvis 当前提示词、DSH 能力适配、动态操作场原型、长期边界与仍需观察的问题
 tags: [continuity, lifekernel, personal-assistant, prompt-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-14T16:29:50+08:00
+  at: 2026-08-14T21:41:05+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -52,19 +52,55 @@ sources:
     resource: conversation://lifekernel/2026-08-14-dsh-jarvis-creative-mode
     author: human:tang-shaokun
     last_modified: 2026-08-14
+  - id: codex-imagegen-dsh-adaptation-research
+    resource: conversation://lifekernel/2026-08-14-codex-imagegen-dsh-adaptation
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-model-request-header-ui
+    resource: conversation://lifekernel/2026-08-14-dsh-model-request-header-ui
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-imagegen-minimum-implementation
+    resource: conversation://lifekernel/2026-08-14-dsh-imagegen-implementation
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-imagegen-provider-refactor-and-live-preview
+    resource: conversation://lifekernel/2026-08-14-dsh-imagegen-provider-refactor
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-jarvis-dynamic-operation-theater
+    resource: conversation://lifekernel/2026-08-14-dsh-jarvis-operation-theater
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-plugin-inventory-provenance-tabs
+    resource: conversation://lifekernel/2026-08-14-dsh-plugin-inventory-tabs
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-jarvis-assistant-communications
+    resource: conversation://lifekernel/2026-08-14-dsh-jarvis-assistant-communications
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-imagegen-shared-settings-card
+    resource: conversation://lifekernel/2026-08-14-dsh-imagegen-shared-settings-card
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
+  - id: dsh-conversation-store-scope-fix
+    resource: conversation://lifekernel/2026-08-14-dsh-conversation-store-scope-fix
+    author: human:tang-shaokun
+    last_modified: 2026-08-14
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-14T16:29:50+08:00
+  last_engaged_at: 2026-08-14T21:41:05+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "Jarvis v12 继续在 Codex 生效；2026-08-14 新 Codex 任务中的真实 `$imagegen` 请求已成功生成并保存 PNG，确认当前自定义 OpenAI provider、授权 header 与图像结果透传链路可用。DSH 0.1.0-rc.6 的 `jarvis` preset 继续作为新会话默认，能力基底已按用户纠正从 standard 改为完整 cordis 创造模式，专属工具与 Skills 实测可用。"
-    decision: DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义；Jarvis persona 与 Codex v12 分开适配，DSH Jarvis 必须继承完整 cordis 创造模式而非 standard；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
-    next: 继续通过真实 Codex 与 DSH 创造模式任务观察 persona、Skills 路由、运行时工具与权限判断。DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
+    current: "DSH `ui-conversation` 的 `one handle, one scope` 加载失败已修复：根 `conversation` 不再跨 `session`/`session-maybe` 挂载 `chatStore`，改由非 Slot store 的逐会话 active-view registry 传递 Composer currency。空白 Hero 与已有 Chat 会话均经真实浏览器验证无 Loader、Slot 或控制台错误；3080 已发布新 revision。"
+    decision: active view 是视图路由状态，不应通过把严格会话 store 提升到常驻根壳来共享；同一 store handle 必须始终留在单一 scope。JARVIS 视图感知通过插件实例注册表桥接，原生 `session-maybe` Composer 语义保持不变。
+    next: 由汤少坤刷新当前 DSH 页面确认错误消失；随后继续原计划的 JARVIS 通信场、imagegen 包级清单和统一配置卡视觉验收。升级 rc.6 前使用新增版本绑定补丁与测试重放或迁移上游等价契约。
 ---
 
 # Handoff
@@ -94,6 +130,16 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 13. DSH 用户级 `jarvis` preset 最初误从 standard 复制；汤少坤纠正后已改为完整复制 shipped `cordis` 创造模式目录。30 个 capability rows 与 cordis 完全一致，包含 `dsh-tool-cordis`、`editing-cordis-compositions` 与 `cordis-plugin-development`；仅 persona row 与显示元数据不同。Jarvis Persona v1 后拼接独立 `cordis-mode.instructions.md`，因此身份与宿主操作说明保持分离。身份会话 `session-d0a0d6fe-c4eb-4ef4-95d8-d77d41728df3` 返回 `HAS_CODEX_BASELINE=NO`；创造模式会话 `session-fda3aa3d-9460-4dc1-9eb8-3e9abd2b0843` 实际调用 `cordis_inspect_list/query` 并返回 `CORDIS_MODE_OK=YES`。
 14. 2026-08-14 按汤少坤要求，在用户级 `~/.codex/config.toml` 的 `[model_providers.OpenAI]` 下增加静态 header `x-openai-actor-authorization = local-image-extension`。Codex 0.147.0 能正常加载配置，`image_generation` 为 stable/true，当前 provider 地址可达；该 header 是否足以让自定义网关完成实际生图尚未验证。
 15. 2026-08-14 在新的 Codex 任务中真实调用 `$imagegen`。第一次原生图像调用实际已以 `completed` 状态返回约 4.6 MB 的 base64 图像数据，但结果只嵌入会话记录，没有生成本地文件；Jarvis 随后错误地把“未落盘”判断成“未生成”。第二次改用 Codex code-mode 图像调用并显式执行 `generatedImage(result)` 后，图像成功显示并保存到该任务的 `~/.codex/generated_images/<thread-id>/` 目录。由此确认当前自定义 provider、授权 header、生成和结果透传链路可用，同时明确原生直接调用与 code-mode 物化结果的行为差异。
+16. 对 Codex CLI `rust-v0.147.0` 和 DSH 0.1.0-rc.6 的适配研究确认：Codex `image_gen.imagegen` 由宿主单独请求 `/images/generations` 或 `/images/edits`，默认 `gpt-image-2`，解码 `data[].b64_json` 并落盘；Skill 本身只是使用说明。DSH 已具备 attachment、`ImageBlock`、工具结果多模态回传及会话历史图像底座，但 `LlmAdapter` 只有 chat stream，Web 通用工具卡会把非文本结果 JSON 化。建议先用 Jarvis 本地兼容插件注册 `image_gen`，复用当前 provider 路由和凭据、保存 attachment 与可复制文件路径，并补通用工具结果图像渲染；暂不扩展核心 LLM stream，也不修改 Codex 系统 Skill。该方案尚待汤少坤批准。
+17. 2026-08-14 确认 DSH 的 `dsh-llm-pi-ai` 已原生支持 provider profile 的 `headers` 字典并通过 `Models.streamSimple(..., { headers })` 进入请求；`~/.dsh/settings.yaml` 的 OpenAI 路由已配置 `x-openai-actor-authorization: local-image-extension`。随后为已安装的 `dsh-client-ui-settings-models` rc.6 补齐请求头编辑面：按汤少坤反馈采用“名称/值”结构化列表，每行独立增删，空名称、非法 HTTP 名称、空值和大小写不敏感重复均在具体字段提示并禁用保存。真实 GUI 刷新、字段校验、设置文件不变保护及 patch 干净重放均通过；版本补丁和原包回滚件位于 `~/.dsh/patches/ui-settings-model-headers/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-models-headers/`。
+18. 汤少坤认为首版把 provider、模型工具和 Client 预览合在 preset row 中不利于管理，要求参照 `web_search` 整体重构，并要求插件列表区分自带和新增。`~/.dsh/plugins/dsh-imagegen` 现已拆成 Host `@lifekernel/dsh-imagegen` 与 preset `@lifekernel/dsh-imagegen/tool`：前者由 Web profile 的 `imagegen-provider` row 挂载，拥有 `ctx.imageGen`、`lifekernel-imagegen` live settings、独立配置卡、请求传输和预览；后者只注册模型可调用的 `image_gen`，保存 attachment 和受控导出并按调用模型模态投影。配置卡可修改独立 `llm-pi-ai` route、图像模型、导出根目录、超时和响应上限，下一次调用即时生效，无需重组 preset。测试扩为 11 项；冷启动验证确认 provider service、settings namespace、preset tool、Client graph 与 inventory row 同时成立。
+19. 已安装的 `dsh-client-ui-settings-plugin-inventory` rc.6 增加来源标识：`@deepseek-ai/*` 和 `cordis:*` 显示为 DSH 内置，其余显示为用户/第三方并优先排序；卡片、详情、无障碍标签和 `data-plugin-origin` 一致。该规则只表示包来源，不能证明内置包文件未被本地修改；精确 bundle diff、原始备份、验证和回滚说明位于 `~/.dsh/patches/plugin-inventory-origin/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-plugin-inventory-origin/`。
+20. 汤少坤明确授权一次真实付费请求。临时 Cordis Plugin `imgpv-4/pkg-13`（Run `run-11`）获批后自动且仅一次调用 `gpt-image-2`，未设置重试；生成 Jarvis 风格蓝色全息指挥界面 PNG，尺寸 1536×1024、2,293,907 字节，导出到 `/home/Shaokun.Tang/.dsh/generated_images/dynamic-preview/preview-1786709739590.png`，当前 Run 卡片使用私有 RPC 返回的 data URL 展示。此结果真实验证了当前 DSH 凭据、OpenAI route、actor header、Images endpoint 与当前页面动态预览；它没有替代重启后持久 `image_gen` 的 attachment、会话重放和文本模型后续回合验证。
+21. 2026-08-14 汤少坤连续审阅 JARVIS GUI 原型后，明确否定固定左右读写面板、底部技术事件流和常驻零值卡片，要求界面能看出 Jarvis 在真实操作。前一进程的动态 `jvui-1` 原型在 DSH 重启后丢失；当前进程重建 `jari-1/pkg-1`（Run `run-1`），使用中央操作场与轨道槽位：空闲显示真实 Goal/Todo/阻塞/产物，操作时生成文件浏览器、Web 搜索器、内容扫描器、编辑器打字机、终端或 Agent 节点，真实结果吸收约 2.4 秒后关闭且不会在页面加载时重播历史。页内 Command Channel 使用 `useInput`/`inputActions` 直接修改并提交真实 draft。读取 `AGENTS.md` 与短 Bash 命令并行测试后 Client 仍为 running。当前 `conversation.composer` chain currency 不含 active view，因此不能安全地仅在 JARVIS 页隐藏外层 Composer；在契约补齐前保留外层输入，不使用硬编码 DOM 选择器影响 Chat。
+22. 汤少坤要求继续拆分插件来源后，已安装的 `dsh-client-ui-settings-plugin-inventory` rc.6 从单一“插件列表”改为用户、第三方、官方三个同级页签。随后他指出 imagegen 不应因主入口和 `/tool` 子入口显示成两个插件；清单已进一步从 Loader 行级 identity 改为 npm 包级聚合：scoped module 取 `@scope/name`，因此 `@lifekernel/dsh-imagegen` 与 `@lifekernel/dsh-imagegen/tool` 合成一个卡片和一个计数，卡片显示 2 个组件，展开后仍保留各 module、Loader id、启用和 Fiber 状态。来源仍按包作者身份分类；来源与本地修改是独立维度，修改过的官方包应留在官方页并增加“本地修改”状态，但当前 Remote 只有 `entryId/moduleName/enabled/fiberPhase`，没有可信完整性基线，因此没有在 Client 硬编码修改名单。分类、聚合、注册、语法、补丁重放和 3080 实际 bundle 均通过验证；补丁与说明位于 `~/.dsh/patches/plugin-inventory-origin/`。
+23. 汤少坤指出 JARVIS 不能只展示工具操作，还必须捕获对话中的过程说明并至少显示最终回复。ConversationSnapshot 契约确认 `partial.blocks` 提供真实流式 `reasoning`/`text`，结算后的 `assistant` 节点提供完整 blocks、turn、step 与 seq。`jari-1/pkg-3` 因此新增 COGNITIVE STREAM、JARVIS COMMS 与持久 JARVIS RESPONSE：运行时显示真实思考/通信，结束后只保留当前用户消息之后的最新 Assistant 文本；长回复默认五行并可在页内展开。工具结果仍按约 2.4 秒吸收关闭。进一步检查发现 CSS `:has(...)` 反查 active view 不符合稳定契约，因此已改为 Shell 内部 active-view registry，并把 `activeView` 作为 `conversation.composer` chain currency；`jbrg-2/pkg-4` 以 priority 1000 在审批、问题、subagent 等 takeover 之后接管，仅隐藏 JARVIS 的普通 fallback Composer。默认视图明确采用 Jarvis→Chat→首个可用 view 的回退；空白 Hero 阶段不路由 active view，保留首次输入。conversation 与 Cordis runner bundle 语法检查均通过，两动态插件 Client 无诊断错误。
+24. 汤少坤指出图像生成配置卡与终端、Agent 循环和网页搜索不一致。排查确认 `settings.plugin.item` 只堆叠贡献项，内置卡片使用私有 `PluginCard`，而图像插件手写常驻 `<section>`；这会同时失去折叠、只读、覆盖标记、字段重置和 `<ul><li>` 语义。按汤少坤批准的长期方案，已安装 `dsh-client-ui-settings-plugins` rc.6 现在从 Client 模块正式导出 `PluginCard`、`ValueField`、`SecretField`、`CardForm`、`textField` 与 `numberField`，并同步运行时声明和双语文档；图像插件改为通过标准 Slot hook face 消费同一实现，只保留响应上限至少 1024 字节等自身约束。14 项非付费测试、语法、公共 API 探针和两份补丁的干净重放均通过；当前 3080 Host HMR 已发布新 revision，实际服务 bundle 与磁盘校验和一致，无需重启或丢失动态 JARVIS 插件。补丁、备份和回滚说明位于 `~/.dsh/patches/ui-settings-plugins-public-api/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-plugins-public-api/`。
+25. 21:27 后 `ui-conversation` 出现 `store handle mounted under "conversation.session" (scope "session") is already mounted under scope "session-maybe"`，根因不是 YAML 重复入口，而是 active-view 改造把同一个 `chatStore` 挂在常驻根 `conversation` 上；该根同时声明严格 `session` 子树与 `session-maybe` Composer bar，rc.6 因而按“一 handle 一 scope”拒绝整个插件。修复移除了根 store，改用不参与 Slot store 生命周期的插件实例 active-view registry：严格 `conversation.session` 发布解析后的视图，根壳只订阅标量字符串并写入 Composer chain currency。官方 rc.6 bundle 对照、语法、补丁干净重放与字节一致性均通过；真实 Chrome 分别验证空白 Hero 和已有 Chat 会话无 Loader、Slot 或控制台错误，3080 当前 conversation revision 为 `c789d234f3a1`。版本绑定补丁、测试和官方回滚件位于 `~/.dsh/patches/ui-conversation-jarvis-active-view/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-conversation-jarvis-active-view/`。
 
 ## 已确认决定
 
@@ -108,6 +154,10 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - DSH OpenAI 路由使用顶层 `instructions` 覆盖供应商 baseline；`jarvis` 是新 DSH 会话默认 preset，已有会话保持原 preset。
 - DSH persona 独立于 Codex v12 演进，宿主专属工具规则由各自 prompt assembly 提供，不把 Codex 操作手册复制进 DSH。
 - DSH `jarvis` 必须以完整 cordis 创造模式为能力基底，而不是 standard；Jarvis 身份文件保持宿主无关，Cordis 专属操作说明作为 preset 邻接附录在挂载时拼接。
+- DSH 图像生成首期使用独立图像 provider 的普通函数工具，不复用活动聊天模型，也不使用 pi-ai 尚未支持的 hosted `image_generation` item；attachment 是会话权威结果，受控导出只是便捷副本，文本模型不得收到图像块。
+- JARVIS GUI 的目标不是传统 Dashboard，而是动态操作与通信场：环境窗口只显示真实业务态势，工具窗口按文件、Web、编辑器、终端和 Agent 使用不同视觉语言；运行中只能展示真实已知目标和不确定状态，结构化结果到达后才扫描、打字、吸收并关闭，不伪造工具进度。
+- JARVIS 必须显示真实 Assistant 通信：流式 reasoning 与过程文本只在运行期出现，最终回复在结束后持续保留且可页内展开；历史页面加载不得重播思考或操作动画。
+- JARVIS 页内输入采用收起式 Command Channel 并复用原生输入状态与提交动作；Shell 通过 `conversation.composer` 的结构化 `activeView` currency 只在 JARVIS 隐藏普通 fallback Composer，审批、问题、subagent 接管以及 Chat/Trajectory 原生界面保持可用。
 
 ## 当前状态
 
@@ -117,17 +167,25 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - `evolve-life-kernel` 已改为遵循单版本文件流程，不再要求双基准 release 或哈希校验；普通发布使用稳定软链接切换当前版本。
 - Codex 0.147.0 通过 Sol 非 Lite compatibility catalog 让项目 `model_instructions_file` 保持顶层 `instructions` 替换语义；上游问题仍在等待处理。
 - DSH 0.1.0-rc.6 的已安装 `dsh-llm-pi-ai` 发布包已完成本地适配；原文件备份和版本绑定回滚说明位于 `~/.dsh/backups/dsh-0.1.0-rc.6-llm-pi-ai-instructions/` 与 `~/.dsh/patches/llm-pi-ai-instructions/README.md`。
-- `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，并把 `agent-presets.default` 设为 `jarvis`。Web 进程已在原地址重启，活动 schema、route value 与 preset registry 均已通过 Web RPC 验证。
+- `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，配置 `headers.x-openai-actor-authorization: local-image-extension`，并把 `agent-presets.default` 设为 `jarvis`。Web 进程在原地址运行，活动 schema、route value 与 preset registry 均已通过 Web RPC 验证。
+- 已安装的 `dsh-client-ui-settings-models` rc.6 现以结构化名称/值列表编辑 pi-ai 请求头，规范存储仍为 `headers` 字典；真实页面与逐字段校验已通过。版本 patch、说明和原包回滚件分别位于 `~/.dsh/patches/ui-settings-model-headers/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-models-headers/`。
 - DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；用户级 `jarvis` 现完整继承 shipped cordis 目录，并在挂载时拼接 `~/.dsh/.agent-presets/jarvis/cordis-mode.instructions.md`。先前 standard 基底备份在 `~/.dsh/backups/jarvis-standard-based-20260814T1602/`；Codex v12 文件和配置未修改。
 - 用户级 Codex 自定义 `OpenAI` provider 已附加 `x-openai-actor-authorization: local-image-extension`。2026-08-14 的真实 `$imagegen` 请求成功返回并保存 PNG，已确认自定义网关实际支持图像生成并能将结果透传到 Codex App。
+- DSH 图像生成已完成 Host/provider 分层重构：用户包与 14 项非付费测试位于 `~/.dsh/plugins/dsh-imagegen/`，Web profile 挂载 process-wide `imagegen-provider`，Jarvis preset 的 `tool-image-gen` 只挂 `@lifekernel/dsh-imagegen/tool`，派生 Skill 位于 `~/.dsh/.agent-presets/jarvis/skills/imagegen/`。配置卡现通过 rc.6 公共 API 补丁复用内置 `PluginCard`、`CardForm` 和 `ValueField`，补丁、备份、干净重放和回滚说明位于 `~/.dsh/patches/ui-settings-plugins-public-api/` 与 `~/.dsh/backups/dsh-0.1.0-rc.6-ui-settings-plugins-public-api/`。
+- 已安装的插件清单 Web bundle 已拆为用户、第三方、官方三个同级来源页签，并从 Loader 行级展示改为包级聚合；当前 imagegen 主入口和 `/tool` 入口只显示一个用户插件卡片，展开后显示两个组件。分类、包名推导、聚合、Slot 注册、语法、补丁重放及 3080 实际响应均通过自动测试；刷新页面即可加载，不需要重启当前进程。
+- 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 进程重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作当前运行状态，也不得把私有 RPC 预览误写为持久 attachment/重放链路已经真实验证。
+- JARVIS 动态操作与通信场 `jari-1/pkg-3` 及 Composer bridge `jbrg-2/pkg-4` 仍属于当前浏览器 Fiber 的临时 Run，重启或新的独立 Client 不得假定它们存在。已安装的 `dsh-client-ui-conversation/lib/client.js` 增加逐会话 active-view registry、Composer currency、Jarvis→Chat→首个 view 回退和根节点诊断 attribute；错误的根级 `chatStore` 挂载已移除，rc.6 版本绑定补丁、测试与官方备份已经整理。`dsh-cordis-client-runner/lib/client.js` 的 Inspect manifest 与类型声明仍是未单独整理的本地修改。
 
 ## 未决事项
 
 - v12 在真实任务中是否出现格式、Skills 路由、记忆治理、权限判断或执行可靠性的实质回归。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
-- `systemPromptPlacement` 何时进入 DSH 上游；当前本地 patch 会被包升级覆盖，升级时需要判断迁移到上游实现、重做适配或退回 standard/input。
+- `systemPromptPlacement`、结构化请求头编辑、插件来源/包级清单和可复用插件配置卡运行时 API 何时进入 DSH 上游；这些本地 patch 都会被包升级覆盖。插件清单若获得显式 package identity、provenance 与 integrity 元数据，应替换当前 Client 模块名推导；在 Host 提供可信版本/基线/当前摘要前，官方插件的“本地修改/未校验”状态不能准确落地。设置包若正式导出等价 primitives，应删除 rc.6 公共 API 补丁并迁移图像插件。
+- DSH 凭据、自定义网关 Images endpoint 和 actor header 已由临时一次性 Package 真实验证；仍未真实验证的是重启后的持久 `image_gen` attachment、会话重放和文本模型后续回合链路。再次付费调用需重新获得明确授权。
 - 自动化正式负载与日报阅读价值由各自 handoff 跟踪，不在提示词版本流程中重复维护。
+- 当前动态操作与通信场的真实视觉节奏、窗口位置、并行动画、COGNITIVE/COMMS/RESPONSE 可读性、折线和 Command Channel 手感仍需汤少坤在刷新后的页面中直接审阅；运行诊断只能证明挂载与数据链路正常，不能替代视觉验收。
+- 当前 active-view 支持已经进入 `conversation.composer` 的结构化 chain currency，conversation 侧已有 rc.6 版本绑定补丁与真实浏览器回归验证，但仍未进入上游；动态主插件、Composer bridge 与 runner Inspect 修改尚未形成完整可重放组件。视觉方向通过后，应决定持久化本地插件还是推进正式上游 contract；无论哪种方案都必须保持空白 Hero、审批/提问与 Chat/Trajectory 原样。
 
 ## 下一步
 
@@ -135,8 +193,13 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 2. 下一次需要修改 Codex prompt 时，先展示相对 v12 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
 3. 若 v12 出现实质回归，不修改旧 v12 文件；以新的版本号发布经批准的修正或恢复内容。
 4. 通过新的 DSH Jarvis 创造模式会话观察真实任务，不因为身份与 Cordis 工具探针通过就假定长期行为无回归；已挂载旧代际的会话不强行切换。
-5. DSH 升级前先检查上游 `llm-pi-ai` 是否已有等价 prompt placement；升级后重新运行 mock wire test、非 Responses 拒绝测试、新会话身份探针和工具调用测试，再确认 `jarvis` 默认值。
+5. DSH 升级前分别检查上游 `llm-pi-ai` 是否已有等价 prompt placement、模型设置页是否支持结构化请求头编辑，以及插件清单是否提供显式来源元数据或来源筛选；升级后重新运行各补丁的版本绑定测试、GUI 保存保护、新会话身份探针和工具调用测试，再确认 `jarvis` 默认值。
 6. 后续 DSH persona 变化继续使用带版本号文件与稳定指针，不在已启用的 `jarvis-v1.instructions.md` 中静默改写。
+7. 刷新当前 3080 页面，在 JARVIS 页直接观察 `jari-1/pkg-3` 的 COGNITIVE STREAM、过程 COMMS、最终 RESPONSE 展开、操作窗口折线、结果吸收和 Command Channel；再切回 Chat/Trajectory，确认外层 Todo/Composer 恢复且原生界面未受影响。Web、Diff 和 Agent 动效优先随真实任务验证，不为了演示修改重要文件或发起付费请求。
+8. 视觉方向确认后，再决定是否把 `jari-1/pkg-3`、`jbrg-2/pkg-4` 和 runner 修改整理为持久用户插件与版本绑定补丁；conversation active-view patch 已先因 Loader 回归完成整理，不得退回根级 store、CSS `:has(...)` 或模块类名选择器。
+9. 持久 `image_gen` 的 attachment、会话重放和文本模型下一回合仍需单独验证；此次唯一付费授权已经消费，如需新的真实图像请求必须另行明确授权。
+10. 刷新当前设置页，视觉确认 imagegen 只显示一个包卡片、卡片标注 2 个组件且展开后有主入口与 `/tool` 的独立状态；同时检查三个来源页签的包计数和窄宽度表现。若后续要显示官方插件的本地修改状态，先扩展 Host inventory 的包解析、版本和完整性基线，不在 Client 维护手工名单。
+11. 在“插件配置”中确认图像生成与其他卡片一样默认折叠、箭头与 footer 一致，并在展开后核对覆盖 badge、恢复默认值、只读禁用和五个字段布局；自动测试与运行态 revision 已通过，但不能替代视觉验收。
 
 ## 深入资料
 

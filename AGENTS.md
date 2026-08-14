@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
+- 最近：DSH `ui-conversation` 的 `one handle, one scope` 加载失败已修复：根 `conversation` 不再跨 `session`/`session-maybe` 挂载 `chatStore`，改由非 Slot store 的逐会话 active-view registry 传递 Composer currency。空白 Hero 与已有 Chat 会话均经真实浏览器验证无 Loader、Slot 或控制台错误；3080 已发布新 revision。
+- 已经确定：active view 是视图路由状态，不应通过把严格会话 store 提升到常驻根壳来共享；同一 store handle 必须始终留在单一 scope。JARVIS 视图感知通过插件实例注册表桥接，原生 `session-maybe` Composer 语义保持不变。
+- 接下来：由汤少坤刷新当前 DSH 页面确认错误消失；随后继续原计划的 JARVIS 通信场、imagegen 包级清单和统一配置卡视觉验收。升级 rc.6 前使用新增版本绑定补丁与测试重放或迁移上游等价契约。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`
 - 最近：日报已采用编辑式个人复盘并只使用飞书证据。2026-08-14 汤少坤主动提供当日下午“审验调研和测试结果汇报”智能纪要，已存入当日本机 supplements；日采集现会把此类 Markdown 补充材料加入 manifest 的 draft_sources。
 - 已经确定：日报不设固定问题、标题、数量或纳入清单；用户主动提供的当日材料可进入本机补充证据层，但必须保留来源和可靠性边界，AI 纪要不能写成独立验证结论。Codex 聊天与 Fayu 均未进入正式复盘链路。
 - 接下来：先确认 08-14 正式日报读取了会议补充证据并保持团队/个人责任边界；同时仍需阅读验收 08-13 visual.html，再决定是否压缩递归遗留及试验 Codex 聊天增量回放。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：Jarvis v12 继续在 Codex 生效；2026-08-14 新 Codex 任务中的真实 `$imagegen` 请求已成功生成并保存 PNG，确认当前自定义 OpenAI provider、授权 header 与图像结果透传链路可用。DSH 0.1.0-rc.6 的 `jarvis` preset 继续作为新会话默认，能力基底已按用户纠正从 standard 改为完整 cordis 创造模式，专属工具与 Skills 实测可用。
-- 已经确定：DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义；Jarvis persona 与 Codex v12 分开适配，DSH Jarvis 必须继承完整 cordis 创造模式而非 standard；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
-- 接下来：继续通过真实 Codex 与 DSH 创造模式任务观察 persona、Skills 路由、运行时工具与权限判断。DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 个人总控简报质量
 - 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-14`

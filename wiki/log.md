@@ -1,6 +1,17 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Fixed DSH ui-conversation store scope regression and added replayable active-view patch.
+* **Update**: Updated lifekernel-jarvis-assistant after package-level plugin grouping and integrity-state decision.
+* **Update**: Updated lifekernel-jarvis-assistant after shared imagegen settings card API.
+* **Update**: Updated lifekernel-jarvis-assistant after structured active-view composer routing.
+* **Update**: Updated lifekernel-jarvis-assistant after Jarvis communications and view routing.
+* **Update**: Updated lifekernel-jarvis-assistant after plugin inventory provenance tabs.
+* **Update**: Updated lifekernel-jarvis-assistant after dynamic operation theater prototype.
+* **Update**: Updated lifekernel-jarvis-assistant after imagegen provider refactor, plugin origin UI, and one-shot live image validation.
+* **Update**: Implemented and cold-validated DSH image_gen capability without paid request.
+* **Update**: Updated lifekernel-jarvis-assistant after DSH structured request-header UI patch.
+* **Update**: Updated lifekernel-jarvis-assistant after Codex imagegen DSH adaptation research.
 * **Update**: Recorded 2026-08-14 meeting supplement and wired daily evidence ingestion.
 * **Update**: Corrected first image call diagnosis.
 * **Correction**: Clarified that the first native image call completed but remained embedded in the session; only the code-mode `generatedImage` path materialized a local file.
