@@ -52,7 +52,7 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### 汤少坤个人经历与当前处境
 - 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：截至 2026-08-14，汤少坤是河海大学研一学生，在 Fayu 以大模型应用开发工程师岗位线上实习；学校研究方向大致是蓝藻相关的计算机视觉，当前主要项目为蓝藻水华图像自适应智能识别模型库及水华面积算法研发，核心动态选模机制称为 MAE。与邓采方自 2022-06-06 起交往至今。
+- 最近：截至 2026-08-14，汤少坤是河海大学研一学生，在 Fayu 以大模型应用开发工程师岗位线上实习；学校主要项目为蓝藻水华图像自适应智能识别模型库及水华面积算法研发，个人负责分类与分割模型库及 MAE 动态路由。与邓采方自 2022-06-06 起交往至今。
 - 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
 - 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
 - 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
