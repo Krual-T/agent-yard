@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, personal-assistant, prompt-evolution]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-14T16:02:42+08:00
+  at: 2026-08-14T16:18:48+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -52,15 +52,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-14T16:02:42+08:00
+  last_engaged_at: 2026-08-14T16:18:48+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: Jarvis v12 继续在 Codex 生效；DSH 0.1.0-rc.6 已启用 OpenAI Responses 顶层 `instructions`，用户级 `jarvis` preset 已成为新会话默认。新会话实测身份为 Jarvis、无 Codex baseline，且标准 bash 工具正常。
+    current: "Jarvis v12 继续在 Codex 生效；Codex 0.147.0 的 `image_generation` 已为 stable/true，当前自定义 OpenAI provider 已按用户要求附加 `x-openai-actor-authorization: local-image-extension`，配置加载和 provider 可达性通过，实际生图仍待新任务验证。DSH 0.1.0-rc.6 的 `jarvis` preset 继续作为新会话默认。"
     decision: DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义，Jarvis persona 与 Codex v12 分开适配；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
-    next: 通过真实 DSH 任务观察 persona 与工具行为；DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
+    next: 在新 Codex 任务中执行一次真实 `$imagegen` 请求，确认自定义网关是否支持并透传图像生成；继续通过真实 DSH 任务观察 persona 与工具行为。DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
 ---
 
 # Handoff
@@ -88,6 +88,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 11. Codex 0.147.0 源码和同供应商隔离实测确认：`model_instructions_file` 在非 Lite Responses 路径进入请求顶层 `instructions`，临时文件中仅有的标记被模型准确返回。现有 `.codex/model-catalogs/README.md` 的历史 A/B 也已证明顶层字段会替换供应商默认 baseline，而 developer input 只会追加。
 12. 汤少坤批准后，已为已安装的 `dsh-llm-pi-ai` 增加 route-level `systemPromptPlacement: input | instructions`。默认 `input` 保持兼容；`instructions` 仅允许全部模型都使用 `openai-responses` 的路由，并从 pi-ai context 移除 system prompt 后通过 `onPayload` 写入顶层字段，空 prompt 不写入，非目标协议在 settings 验证阶段拒绝。
 13. DSH 用户级 `jarvis` preset 从 standard 复制，保留其全部工具、Skills、计划、目标、子代理与工作流，只把 persona 改为读取 `~/.dsh/model-instructions/latest.instructions.md`。DSH Persona v1 从 Codex Jarvis v12 迁移身份、表达、协作、自主性和权限判断，删除 Codex 专属工具与文件编辑手册。新会话 `session-d0a0d6fe-c4eb-4ef4-95d8-d77d41728df3` 实测返回 `IDENTITY=Jarvis`、`HAS_CODEX_BASELINE=NO`，并通过 `bash pwd`。
+14. 2026-08-14 按汤少坤要求，在用户级 `~/.codex/config.toml` 的 `[model_providers.OpenAI]` 下增加静态 header `x-openai-actor-authorization = local-image-extension`。Codex 0.147.0 能正常加载配置，`image_generation` 为 stable/true，当前 provider 地址可达；该 header 是否足以让自定义网关完成实际生图尚未验证。
 
 ## 已确认决定
 
@@ -112,12 +113,14 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - DSH 0.1.0-rc.6 的已安装 `dsh-llm-pi-ai` 发布包已完成本地适配；原文件备份和版本绑定回滚说明位于 `~/.dsh/backups/dsh-0.1.0-rc.6-llm-pi-ai-instructions/` 与 `~/.dsh/patches/llm-pi-ai-instructions/README.md`。
 - `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，并把 `agent-presets.default` 设为 `jarvis`。Web 进程已在原地址重启，活动 schema、route value 与 preset registry 均已通过 Web RPC 验证。
 - DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；Codex v12 文件和配置未修改。
+- 用户级 Codex 自定义 `OpenAI` provider 已附加 `x-openai-actor-authorization: local-image-extension`。这只确认客户端配置与 provider 连通正常，不代表自定义网关已实际支持或透传图像生成。
 
 ## 未决事项
 
 - v12 在真实任务中是否出现格式、Skills 路由、记忆治理、权限判断或执行可靠性的实质回归。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
+- 当前自定义 Codex provider 能否成功完成一次原生 `$imagegen` 请求；若失败，需要按工具未暴露、网关不支持、授权被拒或流式事件未透传区分原因。
 - `systemPromptPlacement` 何时进入 DSH 上游；当前本地 patch 会被包升级覆盖，升级时需要判断迁移到上游实现、重做适配或退回 standard/input。
 - 自动化正式负载与日报阅读价值由各自 handoff 跟踪，不在提示词版本流程中重复维护。
 
@@ -129,6 +132,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 4. 通过新的 DSH Jarvis 会话观察真实任务，不因为单次身份探针通过就假定长期行为无回归；已有 standard 会话不强行切换。
 5. DSH 升级前先检查上游 `llm-pi-ai` 是否已有等价 prompt placement；升级后重新运行 mock wire test、非 Responses 拒绝测试、新会话身份探针和工具调用测试，再确认 `jarvis` 默认值。
 6. 后续 DSH persona 变化继续使用带版本号文件与稳定指针，不在已启用的 `jarvis-v1.instructions.md` 中静默改写。
+7. 新建 Codex 任务并显式调用 `$imagegen` 生成一张简单测试图，以真实工具结果验收当前 provider 的图像生成链路。
 
 ## 深入资料
 

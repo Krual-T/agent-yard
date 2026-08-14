@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-14
+* **Update**: Updated lifekernel-jarvis-assistant after enabling the Codex image-generation authorization header.
 * **Update**: Implemented and verified DSH Jarvis instructions override and user preset.
 * **Update**: Refreshed lifekernel-jarvis-assistant generation metadata.
 * **Update**: Updated lifekernel-jarvis-assistant after DSH base-instruction override investigation.

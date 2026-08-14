@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：Jarvis v12 继续在 Codex 生效；DSH 0.1.0-rc.6 已启用 OpenAI Responses 顶层 `instructions`，用户级 `jarvis` preset 已成为新会话默认。新会话实测身份为 Jarvis、无 Codex baseline，且标准 bash 工具正常。
+- 最近：Jarvis v12 继续在 Codex 生效；Codex 0.147.0 的 `image_generation` 已为 stable/true，当前自定义 OpenAI provider 已按用户要求附加 `x-openai-actor-authorization: local-image-extension`，配置加载和 provider 可达性通过，实际生图仍待新任务验证。DSH 0.1.0-rc.6 的 `jarvis` preset 继续作为新会话默认。
 - 已经确定：DSH 使用按路由 `systemPromptPlacement=instructions` 保留基础指令替换语义，Jarvis persona 与 Codex v12 分开适配；本地 adapter patch 绑定 rc.6，升级时不得盲目复用旧文件。
-- 接下来：通过真实 DSH 任务观察 persona 与工具行为；DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
+- 接下来：在新 Codex 任务中执行一次真实 `$imagegen` 请求，确认自定义网关是否支持并透传图像生成；继续通过真实 DSH 任务观察 persona 与工具行为。DSH 升级时先检查上游是否已有等价能力，再重做 wire test 与新会话身份验收。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 个人总控简报质量
