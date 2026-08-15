@@ -16,6 +16,11 @@ describe('JARVIS UI source contracts', () => {
     expect(source).toContain("name: 'conversation.view', id: 'jarvis'")
   })
 
+  it('reads the conversation snapshot directly from the standard useSession hook', () => {
+    expect(source).toContain('props.useSession((value: JarvisConversationSnapshot) => value)')
+    expect(source).not.toContain('.useConversation(')
+  })
+
   it('routes the composer takeover using the active-view currency', () => {
     expect(source).toContain("name: 'conversation.composer'")
     expect(source).toContain("owner.activeView === 'jarvis'")
