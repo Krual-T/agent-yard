@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+self="$(readlink -f "${BASH_SOURCE[0]}")"
+bin_dir="$(dirname "$self")"
+lifekernel_root="$(cd "$bin_dir/../.." && pwd -P)"
+checkout="${DSH_SOURCE_CHECKOUT:-$(dirname "$lifekernel_root")/deepseek-harness}"
+
+if [[ ! -f "$checkout/package.json" || ! -f "$checkout/apps/cli/src/bin.ts" ]]; then
+  printf 'dsh: source checkout is unavailable: %s\n' "$checkout" >&2
+  exit 1
+fi
+
+# Source CLI plugin management spawns a bare `pnpm`; expose the adjacent
+# corepack-backed shim without installing another global pnpm binary.
+export PATH="$bin_dir:$PATH"
+cd "$checkout"
+exec corepack pnpm dsh "$@"

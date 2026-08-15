@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+install_root="${DSH_OFFICIAL_INSTALL:-$HOME/.local/lib/node_modules/@deepseek-ai/dsh}"
+entry="$install_root/lib/bin.js"
+if [[ ! -f "$entry" ]]; then
+  printf 'dsh-official: clean npm entry is unavailable: %s\n' "$entry" >&2
+  exit 1
+fi
+exec node "$entry" "$@"
