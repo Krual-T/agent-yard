@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-15
+* **Update**: Updated lifekernel-jarvis-assistant after restoring full JARVIS and auditing migrated extensions.
+* **Update**: Moved the DSH source launcher from LifeKernel into the deepseek-harness checkout.
 * **Update**: Completed source-only DSH migration after archiving the former npm runtime and historical patches.
 * **Update**: Recorded the source-only DSH runtime decision and pending safe removal sequence.
 * **Update**: Updated lifekernel-jarvis-assistant after source runtime activation and JARVIS repair.

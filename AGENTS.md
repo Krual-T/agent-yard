@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：DSH 已收敛为 source-only：全局 `@deepseek-ai/dsh` 与 `dsh-official` 已删除，`~/.local/bin/dsh` 只指向 LifeKernel source wrapper。当前 PID 45589 于 2026-08-15 15:07 从 sibling `deepseek-harness` 冷启动，3080 HTTP 200，Profile peer identity 与 `settings.describe` 均通过且包含 `lifekernel-imagegen`。原 npm 树、历史补丁/rollback 材料和完整源码分支 Git bundle 已归档。
-- 已经确定：汤少坤只保留源码启动，不再长期保留 `dsh-official`。launcher、测试和文档已改为 source-only，全局 npm DSH 已卸载并重建 `~/.local/bin/dsh`；官方版本需要时只在隔离 prefix 与 DSH_HOME 中临时安装，不作为常驻 fallback。
-- 接下来：由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面并报告体验问题；运行层只剩 dispose/remount 与付费 ImageGen 持久链路尚未验证，第二次 source cold restart 已完成。
+- 最近：迁移时被缩成简化 Dashboard 的完整 JARVIS 动态操作场已经从历史 `jari-1/pkg-5` 恢复到 `dsh-extensions`，修正当前 snapshot、Tool View、Goal/Todo、Timer 与原生 `setDraft` 合同。Profile 已安装 content-hashed 0.2.0 bundle，第三次 source cold restart 后 PID 61562、3080 HTTP 200，JARVIS view/Composer 均 active；ImageGen 14 项非付费行为测试通过。
+- 已经确定：DSH runtime 与 launcher 归属 `deepseek-harness`，LifeKernel 只拥有 persona、扩展包和 Profile 部署。历史持久插件只有 JARVIS 与 ImageGen：JARVIS 主实现曾漏迁且现已恢复；ImageGen 实现已完整迁入，只缺测试保护且现已补齐。旧动态插件均为迭代原型或一次性校验器，不再迁为独立常驻包。
+- 接下来：由汤少坤刷新后直接审阅 JARVIS 中央核心、环境卡、操作窗口、COGNITIVE/COMMS/RESPONSE、结果吸收和 Command Channel；若视觉通过，再只保留 Loader dispose/remount 与需重新授权的持久 ImageGen 付费链路验证。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
