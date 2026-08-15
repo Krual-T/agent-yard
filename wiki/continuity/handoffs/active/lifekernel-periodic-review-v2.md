@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, periodic-report]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-14T17:11:38+08:00
+  at: 2026-08-15T11:30:19+08:00
 sources:
   - id: report-skill
     resource: ../../../../.agents/skills/generate-periodic-report/SKILL.md
@@ -15,7 +15,7 @@ sources:
   - id: automation-ledger
     resource: ../../../../AUTOMATIONS.md
     author: system:lifekernel
-    last_modified: 2026-08-13
+    last_modified: 2026-08-15
   - id: day-profile
     resource: ../../../../.agents/skills/generate-periodic-report/references/day-report.md
     author: process:codex
@@ -28,6 +28,14 @@ sources:
     resource: ../../../../feishu/logs/days/2026/08/2026-08-11/analysis.md
     author: process:lifekernel-report
     last_modified: 2026-08-13
+  - id: august-14-facts
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-14/facts.md
+    author: process:lifekernel-report
+    last_modified: 2026-08-15
+  - id: august-14-analysis
+    resource: ../../../../feishu/logs/days/2026/08/2026-08-14/analysis.md
+    author: process:lifekernel-report
+    last_modified: 2026-08-15
   - id: codex-chat-source-question
     resource: conversation://lifekernel/2026-08-13-codex-chat-review-source
     author: human:tang-shaokun
@@ -44,15 +52,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-periodic-review-v2
   state: active
   protected: true
-  last_engaged_at: 2026-08-14T23:59:59+08:00
+  last_engaged_at: 2026-08-15T11:30:19+08:00
   value:
     continuity: high
     durable: medium
     rationale: 日报内容模型、首次 App 正式运行和用户主动补充证据入口均已落地，但真实阅读价值、递归遗留规模和潜在新信源仍需用户验收与后续决定。
   card:
-    current: 已创建开发任务，目标是让日报覆盖各项目当日 Git/改动历史与相关聊天历史，并分析提取有效进展。当前正式链路仍只使用飞书证据和用户主动提供的 supplements，新信源尚未接入。
-    decision: 新信源必须保留项目、日期、来源和责任边界，只提取会改变复盘判断的完成事项、决定、问题、未决事项与下一步，不把原始 Git 或聊天记录直接堆入日报。具体采集路径和权限仍需在实施时核定。
-    next: 先确认 08-14 正式日报读取会议补充证据；随后盘点需要覆盖的项目及其 Git/改动和聊天历史位置，做按日只读样本回放，验证增量价值、隐私边界与去重方式后再接入正式流程。
+    current: 2026-08-14 日报已完成补跑，首次正式读取用户提供的会议纪要 supplement，并保留了团队归因和单次实验限制；全库校验通过。凌晨失败根因是 App 注入前一 UTC 日期，日报已改到北京时间 08:05。
+    decision: 日报不得安排在北京时间 08:00 前，直到真实运行确认 App 日期注入已按项目时区修复；新信源仍须保留项目、日期、来源和责任边界，只提取会改变复盘判断的信息。
+    next: 检查下一次 08:05 计划运行是否正常；汤少坤阅读 08-14 可视化日报并判断主线与密度；随后再盘点项目 Git/改动与聊天信源，做按日只读样本回放。
 ---
 
 # Handoff
@@ -76,6 +84,8 @@ x-lifekernel-continuity:
 7. 调度已迁至 Codex App Scheduled。2026-08-14 03:02 启动的首次真实负载运行成功采集 08-13 飞书证据，生成 facts、analysis 和 visual.html，通过全库校验，并以 `e6bd397` 创建范围正确的本地提交。
 8. 2026-08-14 汤少坤主动提供当日下午会议的飞书智能纪要导出。材料已保存到当日 `supplements/` 本机证据层；采集器新增读取该目录 Markdown 的能力，使用户主动提供但 API 未必能恢复正文的飞书材料进入日报证据清单。
 9. 汤少坤新增日报信源扩展开发任务，目标是采集各个项目当天的 Git 提交或其他可追溯改动历史，以及各项目当天相关的聊天历史，再分析提取完成事项、关键决定、问题、未决事项与下一步。飞书任务 `fac4cd4f-3805-43d5-bf3a-f370cfb52ab9` 已创建；这项记录表达开发目标，不代表具体项目、聊天路径或新增权限已经完成配置。
+10. 2026-08-15 03:01 的日报计划运行完成了 08-14 飞书采集，但 Codex App 向 Agent 注入的系统日期仍是 UTC 对应的 08-14，而本地脚本已按 `Asia/Shanghai` 进入 08-15。系统日期优先导致 Agent 把正确的昨日目标误判为未来周期并停止；采集现场被保留在 `.lifekernel/quarantine/`。
+11. 2026-08-15 11:16 起完成正式补跑：新采集 manifest 为 complete，会议 supplement 进入 `draft_sources`，facts 明确只把参会和主动保留材料归给汤少坤，不把团队调研、设计与测试结果归给个人；finalize、31 项测试和全库校验均通过，报告提交为 `bd32a18`。日报调度随后从 03:00 改为 08:05，修复提交为 `2b472b6`。
 
 ## 已确认决定
 
@@ -92,11 +102,12 @@ x-lifekernel-continuity:
 
 ## 当前状态
 
-- 08-11 与 08-13 的 `facts.md`、编辑式 `analysis.md` 和 `visual.html` 均已完成并通过报告校验；用户尚未阅读验收。
+- 08-11、08-13 与 08-14 的 `facts.md`、编辑式 `analysis.md` 和 `visual.html` 均已完成并通过报告校验；用户尚未阅读验收。
 - 首次包含真实飞书采集、报告生成、全库校验和本地提交的 App 计划运行已经成功，日报执行链路不再处于待验证状态。
 - 周报 v2 已有真实产物，月报和年报尚无可评价的实际产物。
 - 当前没有已批准的 Codex 聊天采集、Fayu 项目采集或新的日报投递入口。
-- 08-14 会议纪要补充证据已落盘，采集发现和来源相对路径已通过单元测试与本地模拟；等待 08-15 凌晨正式日采集验证端到端进入 facts。
+- 08-14 会议纪要补充证据已通过正式日采集进入 manifest 和 facts；报告保留了“飞书 AI 纪要、执行人未区分、仅单次实验且未做消融”的边界，没有扩大个人归因。
+- 日报自动化已从北京时间 03:00 调整到 08:05，以避开 App 系统日期按 UTC 跨日造成的冲突；下一次真实计划运行仍需验证该调度修复。
 - 已创建“扩展 LifeKernel 日报信源：项目 Git 改动与聊天历史”个人任务并分配给汤少坤，未设置截止日期；当前尚无项目级 Git/改动历史或聊天历史采集器进入正式日报链路。
 
 ## 未决事项
@@ -106,14 +117,14 @@ x-lifekernel-continuity:
 - 日 facts 是否应继续递归携带大量待确认项，还是由个人总控只维护少量活跃承诺与等待项。
 - 日报验证后，周报在个人生命管理中的独立职责是什么；月报和年报是否值得继续四级并行。
 - Codex 聊天在 7 天样本中能否稳定补充“已决定但未落地、纠正、推理理由、个人想法”等飞书缺失信息，而不会带来大量探索噪声和旧状态污染。
-- 首次 supplements 正式运行能否在不扩大个人归因的情况下恢复会议的设计原则、初步测试结果和“仅单次实验、未做消融”的限制。
+- 08:05 调度在下一次真实计划运行中能否稳定获得与 `Asia/Shanghai` 一致的系统日期，并在 08:30 个人总控前完成报告提交。
 - 哪些项目进入日报覆盖范围，各项目的仓库、非 Git 改动历史和聊天历史分别从哪里读取，以及是否需要新增账号、数据源或权限。
 - 如何统一“当天”的时间边界、处理未提交改动和被改写的 Git 历史，并在多个信源重复描述同一事项时可靠去重。
 
 ## 下一步
 
-1. 08-15 检查 08-14 正式日报的 manifest、facts 和 analysis，确认会议补充证据已被读取，且没有把团队调研和测试成果自动归到汤少坤个人名下。
-2. 汤少坤阅读 08-13 周期目录中的 `visual.html`，直接判断它是否准确恢复了个人主线，并指出仍像工作汇报、审计说明或过度推断的部分。
+1. 检查下一次北京时间 08:05 的日报计划运行，确认 Agent 系统日期、本机日期和 `list_due_periods.py` 的 `today` 一致，并能在 08:30 个人总控前完成。
+2. 汤少坤阅读 08-14 周期目录中的 `visual.html`，判断“从重新接入到 PR #683”的主线是否准确，以及会议和遗留事项的密度是否仍像工作汇报。
 3. 根据实际阅读决定日 facts 是否继续递归携带大量待确认项，或将活跃承诺与等待项更多交给个人总控维护。
 4. 再决定是否对最近 7 天 Codex 聊天做一次只读结构化回放；不先建立正式采集器或新定时任务。
 5. 盘点需要覆盖的项目和可用信源，为每个项目明确 Git/改动来源、聊天来源、访问边界和缺失状态；先做按日只读样本，验证能否稳定提取有用增量，再设计正式接入。
@@ -126,6 +137,8 @@ x-lifekernel-continuity:
 - [`08-11 日分析`](../../../../feishu/logs/days/2026/08/2026-08-11/analysis.md)
 - [`08-13 日事实`](../../../../feishu/logs/days/2026/08/2026-08-13/facts.md)
 - [`08-13 日分析`](../../../../feishu/logs/days/2026/08/2026-08-13/analysis.md)
+- [`08-14 日事实`](../../../../feishu/logs/days/2026/08/2026-08-14/facts.md)
+- [`08-14 日分析`](../../../../feishu/logs/days/2026/08/2026-08-14/analysis.md)
 - [`自动化总账`](../../../../AUTOMATIONS.md)
 - [`Codex App 自动化迁移`](lifekernel-codex-app-automations.md)
 - [日报信源扩展任务](https://applink.feishu.cn/client/todo/detail?guid=fac4cd4f-3805-43d5-bf3a-f370cfb52ab9)

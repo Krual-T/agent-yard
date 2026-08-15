@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 周期复盘 v2 改造
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-15`
+- 最近：2026-08-14 日报已完成补跑，首次正式读取用户提供的会议纪要 supplement，并保留了团队归因和单次实验限制；全库校验通过。凌晨失败根因是 App 注入前一 UTC 日期，日报已改到北京时间 08:05。
+- 已经确定：日报不得安排在北京时间 08:00 前，直到真实运行确认 App 日期注入已按项目时区修复；新信源仍须保留项目、日期、来源和责任边界，只提取会改变复盘判断的信息。
+- 接下来：检查下一次 08:05 计划运行是否正常；汤少坤阅读 08-14 可视化日报并判断主线与密度；随后再盘点项目 Git/改动与聊天信源，做按日只读样本回放。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
+
 ### LifeKernel 个人总控简报质量
 - 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-15`
 - 最近：2026-08-15 首次按新契约正式生成并投递短正文成功：正文只保留一段态势、3 个行动和 1 段风险，完整审计简报留在本地；结构校验通过，幂等本人投递成功。真实阅读密度仍等待汤少坤反馈。
@@ -63,13 +70,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：官方 DSH 只承载通用 extension contract，LifeKernel persona、ImageGen 和 JARVIS UI 保持用户自有包；src 是唯一实现真源，lib 只由构建生成。不得继续编辑全局 npm 或 profile node_modules，部署与源码提交分离。
 - 接下来：需要实际切换时，先按 dsh-extensions/DEPLOYMENT.md 备份 profile 元数据、用 pnpm 把 Web profile relink 到源码包，再重启同一个 dsh web 进程并验证 3080；官方源码分支仍需另行决定 fork/push/发布或本地运行方案。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
-
-### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-14`
-- 最近：已创建开发任务，目标是让日报覆盖各项目当日 Git/改动历史与相关聊天历史，并分析提取有效进展。当前正式链路仍只使用飞书证据和用户主动提供的 supplements，新信源尚未接入。
-- 已经确定：新信源必须保留项目、日期、来源和责任边界，只提取会改变复盘判断的完成事项、决定、问题、未决事项与下一步，不把原始 Git 或聊天记录直接堆入日报。具体采集路径和权限仍需在实施时核定。
-- 接下来：先确认 08-14 正式日报读取会议补充证据；随后盘点需要覆盖的项目及其 Git/改动和聊天历史位置，做按日只读样本回放，验证增量价值、隐私边界与去重方式后再接入正式流程。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### 论文探索与科研 Skill 调研
 - 主题：`research-paper-exploration`；状态：`active`；最近有效参与：`2026-08-14`
