@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：`dsh` 已由 Git 管理的 wrapper 从 sibling `deepseek-harness` 源码分支启动，3080 当前由源码 CLI 提供并返回 HTTP 200；全局 npm rc.6 仍安装但运行进程未消费，source wrapper 的安装脚本仍错误地依赖该 fallback。首次冷启动暴露的 Settings 可选 Service 注入错误和 JARVIS `useSession` 合同错误均已修复、测试、提交和上线。
-- 已经确定：汤少坤只保留源码启动，不再长期保留 `dsh-official`。卸载前先把 launcher、测试和文档改为 source-only，再卸载全局 npm DSH 并重建 `~/.local/bin/dsh`，避免 npm 卸载顺带删除源码入口；官方版本需要时临时重装，不作为常驻 fallback。
-- 接下来：经实施确认后完成 source-only launcher 改造、卸载全局 npm DSH、重建并验证 `dsh` 入口；随后由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面，并在维护窗口执行一次主动 cold restart 和 dispose/remount 验证。
+- 最近：DSH 已收敛为 source-only：全局 `@deepseek-ai/dsh` 与 `dsh-official` 已删除，`~/.local/bin/dsh` 只指向 LifeKernel source wrapper。当前 PID 45589 于 2026-08-15 15:07 从 sibling `deepseek-harness` 冷启动，3080 HTTP 200，Profile peer identity 与 `settings.describe` 均通过且包含 `lifekernel-imagegen`。原 npm 树、历史补丁/rollback 材料和完整源码分支 Git bundle 已归档。
+- 已经确定：汤少坤只保留源码启动，不再长期保留 `dsh-official`。launcher、测试和文档已改为 source-only，全局 npm DSH 已卸载并重建 `~/.local/bin/dsh`；官方版本需要时只在隔离 prefix 与 DSH_HOME 中临时安装，不作为常驻 fallback。
+- 接下来：由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面并报告体验问题；运行层只剩 dispose/remount 与付费 ImageGen 持久链路尚未验证，第二次 source cold restart 已完成。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造

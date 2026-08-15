@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-15
+* **Update**: Completed source-only DSH migration after archiving the former npm runtime and historical patches.
 * **Update**: Recorded the source-only DSH runtime decision and pending safe removal sequence.
 * **Update**: Updated lifekernel-jarvis-assistant after source runtime activation and JARVIS repair.
 * **Update**: Updated lifekernel-jarvis-assistant after confirming DSH is stopped.
