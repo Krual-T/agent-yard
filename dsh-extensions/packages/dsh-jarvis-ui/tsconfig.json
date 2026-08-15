@@ -10,6 +10,8 @@
     { "path": "../../../../deepseek-harness/packages/client/ui-conversation" },
     { "path": "../../../../deepseek-harness/packages/client/ui-settings" },
     { "path": "../../../../deepseek-harness/packages/client/ui-settings-general" },
-    { "path": "../../../../deepseek-harness/packages/client/ui-theme" }
+    { "path": "../../../../deepseek-harness/packages/client/ui-theme" },
+    { "path": "../../../../deepseek-harness/packages/goal/goal" },
+    { "path": "../../../../deepseek-harness/packages/todo/tool-todo" }
   ]
 }

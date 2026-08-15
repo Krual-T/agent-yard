@@ -109,6 +109,12 @@ importers:
       '@deepseek-ai/dsh-client-ui-theme':
         specifier: link:../../../../deepseek-harness/packages/client/ui-theme
         version: link:../../../../deepseek-harness/packages/client/ui-theme
+      '@deepseek-ai/dsh-goal':
+        specifier: link:../../../../deepseek-harness/packages/goal/goal
+        version: link:../../../../deepseek-harness/packages/goal/goal
+      '@deepseek-ai/dsh-tool-todo':
+        specifier: link:../../../../deepseek-harness/packages/todo/tool-todo
+        version: link:../../../../deepseek-harness/packages/todo/tool-todo
 
 packages:
 

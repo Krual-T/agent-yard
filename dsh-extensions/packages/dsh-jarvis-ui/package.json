@@ -43,7 +43,9 @@
     "@deepseek-ai/dsh-client-ui-conversation": "link:../../../../deepseek-harness/packages/client/ui-conversation",
     "@deepseek-ai/dsh-client-ui-settings": "link:../../../../deepseek-harness/packages/client/ui-settings",
     "@deepseek-ai/dsh-client-ui-settings-general": "link:../../../../deepseek-harness/packages/client/ui-settings-general",
-    "@deepseek-ai/dsh-client-ui-theme": "link:../../../../deepseek-harness/packages/client/ui-theme"
+    "@deepseek-ai/dsh-client-ui-theme": "link:../../../../deepseek-harness/packages/client/ui-theme",
+    "@deepseek-ai/dsh-goal": "link:../../../../deepseek-harness/packages/goal/goal",
+    "@deepseek-ai/dsh-tool-todo": "link:../../../../deepseek-harness/packages/todo/tool-todo"
   },
   "license": "UNLICENSED"
 }
