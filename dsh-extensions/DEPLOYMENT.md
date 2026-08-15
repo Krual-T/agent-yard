@@ -7,7 +7,7 @@ Source/build verification and deployment are separate. The Web profile owns isol
 As of 2026-08-15:
 
 - `$DSH_HOME/profiles/web/package.json` records `file:` dependencies on content-hashed package tarballs generated from this workspace;
-- pnpm installed independent copies under the profile; while the source wrapper is active, their Host peers resolve from the selected sibling `deepseek-harness` checkout;
+- pnpm installed independent copies under the profile; while the checkout-owned source launcher is active, their Host peers resolve from the selected sibling `deepseek-harness` checkout;
 - installed Host and Client bytes match the latest source build;
 - the obsolete `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui` directories have been deleted;
 - `dsh` launches the Git-managed source checkout and port 3080 has cold-started with both extensions after the permanent global npm runtime and `dsh-official` fallback were removed. Their historical state is archived under `$DSH_HOME/backups/dsh-official-before-source-only-20260815T150204+0800/`.
@@ -51,7 +51,7 @@ Generated `lib/` files remain ignored and must be rebuilt before every refresh.
 
 ## Why the profile uses `file:` instead of `link:`
 
-A direct pnpm `link:` resolves the package itself from this source workspace. Node then follows that symlink and sees development dependencies linked to the sibling Harness checkout. That is incompatible with the clean npm runtime because it mixes source Cordis/DSH modules into npm rc.6. It happens to target the same tree as the source wrapper, but packed artifacts are retained so installation bytes remain immutable and rollbackable.
+A direct pnpm `link:` resolves the package itself from this source workspace. Node then follows that symlink and sees development dependencies linked to the sibling Harness checkout. That is incompatible with the clean npm runtime because it mixes source Cordis/DSH modules into npm rc.6. It happens to target the same tree as the active source launcher, but packed artifacts are retained so installation bytes remain immutable and rollbackable.
 
 A packed `file:` dependency installs an isolated package copy in the profile. Development dependencies are not installed there, so missing peers fall through to DSH's managed `$DSH_HOME/profiles/node_modules` closure. The selected CLI heals that closure to npm or source packages, and the installer verifies the intended identity. A content-hashed tarball path is required because pnpm may reuse a stale snapshot when the same directory or tarball spec and package version are refreshed in place.
 
