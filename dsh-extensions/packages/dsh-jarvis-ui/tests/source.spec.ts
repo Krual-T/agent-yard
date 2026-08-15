@@ -68,7 +68,9 @@ describe('JARVIS UI source contracts', () => {
     expect(styles).toContain('.jox2-operation.slot-2')
     expect(styles).toContain('@container(max-width:1050px)')
     expect(styles).toContain('@container(max-height:700px)')
-    expect(styles).toContain('@media(prefers-reduced-motion:reduce)')
+    expect(styles).toContain('animation:jox2-spin 12s linear infinite')
+    expect(styles).toContain('animation:jox2-pulse 3.2s ease-in-out infinite')
+    expect(styles).not.toContain('prefers-reduced-motion')
   })
 
   it('restores the complete JARVIS theme token layer', () => {
