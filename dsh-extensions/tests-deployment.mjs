@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { artifactFilename, fileSpecifier, sha256 } from './scripts/install-web-profile.mjs'
+import { artifactFilename, fileSpecifier, pathWithin, sha256 } from './scripts/install-web-profile.mjs'
 
 test('fileSpecifier records a portable profile-relative local package', () => {
   assert.equal(
@@ -18,6 +18,11 @@ test('artifactFilename gives changed bytes a new install identity', () => {
     artifactFilename('@lifekernel/dsh-jarvis-ui', '0.2.0', '0123456789abcdef9999'),
     'lifekernel-dsh-jarvis-ui-0.2.0-0123456789abcdef.tgz',
   )
+})
+
+test('pathWithin distinguishes one selected runtime tree', () => {
+  assert.equal(pathWithin('/runtime/packages/settings/lib/index.js', '/runtime'), true)
+  assert.equal(pathWithin('/runtime-copy/packages/settings/lib/index.js', '/runtime'), false)
 })
 
 test('sha256 hashes exact deployed bytes', () => {

@@ -22,6 +22,16 @@ Normal use:
 dsh web
 ```
 
+Refresh LifeKernel extensions for this source runtime with:
+
+```bash
+cd ../LifeKernel/dsh-extensions
+corepack pnpm check
+corepack pnpm install:web-profile:source
+```
+
+The `:source` verifier requires Cordis and DSH peers to resolve from the same sibling checkout used by the wrapper. The unsuffixed installer is reserved for an intentional npm runtime.
+
 Explicit stock comparison or emergency fallback:
 
 ```bash

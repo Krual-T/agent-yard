@@ -7,10 +7,10 @@ Source/build verification and deployment are separate. The Web profile owns isol
 As of 2026-08-15:
 
 - `$DSH_HOME/profiles/web/package.json` records `file:` dependencies on content-hashed package tarballs generated from this workspace;
-- pnpm installed independent copies under the profile, and their Host peers resolve from global npm DSH rc.6 rather than the rc.5 development checkout;
+- pnpm installed independent copies under the profile; while the source wrapper is active, their Host peers resolve from the selected sibling `deepseek-harness` checkout;
 - installed Host and Client bytes match the latest source build;
 - the obsolete `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui` directories have been deleted;
-- the existing port 3080 Host has not been restarted for this switch, so cold-start activation is still pending.
+- `dsh` launches the Git-managed source checkout and port 3080 has cold-started with both extensions; `dsh-official` remains an untouched npm rc.6 comparison/fallback command.
 
 A profile metadata backup captured before the switch is stored under `$DSH_HOME/backups/web-profile-before-lifekernel-source-links-2026-08-15/`. It points to the now-deleted legacy directories and is audit evidence, not a directly bootable rollback.
 
@@ -36,24 +36,24 @@ Assuming `LifeKernel` and `deepseek-harness` are sibling checkouts:
 cd <workspace>/LifeKernel/dsh-extensions
 corepack pnpm install
 corepack pnpm check
-corepack pnpm install:web-profile
+corepack pnpm install:web-profile:source
 ```
 
-`check` performs TypeScript validation, package tests, Host/Client builds, module-table checks, deployment helper tests, and built-entry smoke checks. `install:web-profile` then:
+`check` performs TypeScript validation, package tests, Host/Client builds, module-table checks, deployment helper tests, and built-entry smoke checks. `install:web-profile:source` then:
 
 1. packs each package into `LifeKernel/.lifekernel/dsh-package-artifacts/` with a content hash in the filename;
 2. adds those artifacts to the Web profile with portable `file:` specs, giving changed bytes a new pnpm identity even when the package version is unchanged;
 3. rejects source symlinks;
 4. compares installed Host and Client hashes with the source build;
-5. confirms Cordis, Tools, and Settings resolve from the npm DSH installation.
+5. confirms Cordis, Tools, and Settings resolve from the explicitly selected source checkout. The unsuffixed `install:web-profile` command performs the opposite check for an intentional npm runtime.
 
 Generated `lib/` files remain ignored and must be rebuilt before every refresh.
 
 ## Why the profile uses `file:` instead of `link:`
 
-A direct pnpm `link:` resolves the package itself from this source workspace. Node then follows that symlink and sees development dependencies linked to the sibling Harness checkout. In the current layout that resolves Host imports such as Cordis, Tools, and Settings from rc.5 source rather than the npm rc.6 installation, creating a mixed runtime and potentially duplicate Cordis identity.
+A direct pnpm `link:` resolves the package itself from this source workspace. Node then follows that symlink and sees development dependencies linked to the sibling Harness checkout. That is incompatible with the clean npm runtime because it mixes source Cordis/DSH modules into npm rc.6. It happens to target the same tree as the source wrapper, but packed artifacts are retained so installation bytes remain immutable and rollbackable.
 
-A packed `file:` dependency installs an isolated package copy in the profile. Development dependencies are not installed there, so missing peers fall through to DSH's managed `$DSH_HOME/profiles/node_modules` installation closure as intended. A content-hashed tarball path is required because pnpm may reuse a stale snapshot when the same directory or tarball spec and package version are refreshed in place.
+A packed `file:` dependency installs an isolated package copy in the profile. Development dependencies are not installed there, so missing peers fall through to DSH's managed `$DSH_HOME/profiles/node_modules` closure. The selected CLI heals that closure to npm or source packages, and the installer verifies the intended identity. A content-hashed tarball path is required because pnpm may reuse a stale snapshot when the same directory or tarball spec and package version are refreshed in place.
 
 ## Activate the switch
 
@@ -80,7 +80,7 @@ corepack pnpm dev:web
 The watcher rebuilds source `lib/client.js`; the profile intentionally does not consume that file through a source symlink. After a successful rebuild, refresh the isolated snapshot:
 
 ```bash
-corepack pnpm install:web-profile
+corepack pnpm install:web-profile:source
 ```
 
 The expected chain is:
@@ -88,7 +88,7 @@ The expected chain is:
 ```text
 src/client change
 → tsdown rebuilds source lib/client.js
-→ install:web-profile refreshes the profile copy
+→ install:web-profile:source refreshes the profile copy and verifies source peers
 → Host observes the installed Client revision
 → browser HMR replaces the Client Fiber
 ```
@@ -106,10 +106,10 @@ cd "$DSH_HOME/profiles/web"
 corepack pnpm remove @lifekernel/dsh-imagegen @lifekernel/dsh-jarvis-ui
 ```
 
-Then restart the same existing `dsh web` process. This restores the npm DSH without the two user packages; it does not restore the deleted legacy copies.
+Then restart the same existing `dsh web` process. This keeps the selected source runtime but disables both user packages; it does not restore the deleted legacy copies.
 
 ### Reinstall a known-good LifeKernel revision
 
 Restore or check out the known-good `dsh-extensions` source in a clean worktree, run its `check`, and install its freshly packed content-hashed artifacts through an equivalent isolated `file:` operation. Verify hashes and installed peer resolution before restarting. Do not restore only `package.json`/lockfile while package bytes are unavailable.
 
-Official Harness source commits are separate: the global rc.6 runtime does not consume them until a matching source/fork deployment is explicitly chosen.
+The source fork is now the normal runtime through `dsh`; the clean Registry installation remains available through `dsh-official`. Use a separate `DSH_HOME` for clean-stock diagnostics, because the production profile contains extensions that depend on source-fork contracts.

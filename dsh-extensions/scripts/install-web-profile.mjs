@@ -29,6 +29,10 @@ export function artifactFilename(name, version, digest) {
   return `${slug}-${version}-${digest.slice(0, 16)}.tgz`
 }
 
+export function pathWithin(path, root) {
+  return path === root || path.startsWith(`${root}${sep}`)
+}
+
 function requireFile(path, label) {
   if (!existsSync(path)) throw new Error(`${label} is missing: ${path}`)
 }
@@ -66,7 +70,7 @@ function install(profileDirectory, candidates) {
   run('corepack', ['pnpm', 'add', '--offline', ...specs], profileDirectory, 'profile pnpm add')
 }
 
-function verify(profileDirectory, candidates) {
+function verify(profileDirectory, candidates, runtimeSource) {
   const profileManifestPath = join(profileDirectory, 'package.json')
   requireFile(profileManifestPath, 'profile manifest')
   const profileManifest = JSON.parse(readFileSync(profileManifestPath, 'utf8'))
@@ -96,14 +100,17 @@ function verify(profileDirectory, candidates) {
   }
 
   const imageEntry = join(profileDirectory, 'node_modules/@lifekernel/dsh-imagegen/lib/tool.js')
-  const sourceCheckout = resolve(workspaceRoot, '..', '..', 'deepseek-harness')
+  const developmentCheckout = realpathSync(resolve(workspaceRoot, '..', '..', 'deepseek-harness'))
   for (const dependency of ['@deepseek-ai/cordis', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-settings']) {
     const resolved = realpathSync(createRequire(imageEntry).resolve(dependency))
-    if (resolved === sourceCheckout || resolved.startsWith(`${sourceCheckout}${sep}`)) {
+    if (runtimeSource === undefined && pathWithin(resolved, developmentCheckout)) {
       throw new Error(`${dependency} resolved from the development Harness checkout instead of the npm DSH installation`)
     }
+    if (runtimeSource !== undefined && !pathWithin(resolved, runtimeSource)) {
+      throw new Error(`${dependency} resolved outside the selected source runtime ${runtimeSource}: ${resolved}`)
+    }
   }
-  console.log(`verified isolated LifeKernel packages in ${profileDirectory}`)
+  console.log(`verified isolated LifeKernel packages in ${profileDirectory} against ${runtimeSource ?? 'npm DSH'}`)
 }
 
 function main() {
@@ -116,9 +123,12 @@ function main() {
   }
   const profileDirectory = join(home, 'profiles', profileName)
   requireFile(join(profileDirectory, 'package.json'), `profile ${profileName}`)
+  const runtimeSource = process.env.DSH_RUNTIME_SOURCE === undefined || process.env.DSH_RUNTIME_SOURCE === ''
+    ? undefined
+    : realpathSync(resolve(workspaceRoot, process.env.DSH_RUNTIME_SOURCE))
   const candidates = packages.map(pack)
   install(profileDirectory, candidates)
-  verify(profileDirectory, candidates)
+  verify(profileDirectory, candidates, runtimeSource)
 }
 
 if (process.argv[1] !== undefined && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main()

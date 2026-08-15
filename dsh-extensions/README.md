@@ -37,14 +37,16 @@ Build and install isolated local package snapshots into the current Web profile:
 
 ```bash
 corepack pnpm check
-corepack pnpm install:web-profile
+corepack pnpm install:web-profile:source
 ```
 
-The installer packs each package into a Git-ignored, content-hashed tarball under `LifeKernel/.lifekernel/dsh-package-artifacts/`, records portable `file:` dependencies from `$DSH_HOME/profiles/web` to those artifacts, verifies the installed Host and Client bytes, and confirms Host peers resolve from the npm DSH installation. The content hash gives every changed build a new pnpm identity even when the package version is unchanged.
+`install:web-profile:source` is the normal LifeKernel command while `dsh` launches the sibling `deepseek-harness` checkout. Use `install:web-profile` only when intentionally running the clean npm DSH instead.
 
-Do not replace `file:` with a direct `link:` to the package source. Node follows a source symlink to this development workspace, where package dev dependencies intentionally point at the sibling Harness checkout; that would mix those development modules into the npm Host instead of sharing its installed Cordis and DSH peers.
+The installer packs each package into a Git-ignored, content-hashed tarball under `LifeKernel/.lifekernel/dsh-package-artifacts/`, records portable `file:` dependencies from `$DSH_HOME/profiles/web` to those artifacts, verifies the installed Host and Client bytes, and confirms Host peers resolve from the explicitly selected DSH runtime. The content hash gives every changed build a new pnpm identity even when the package version is unchanged.
 
-As of 2026-08-15 the Web profile is installed from this workspace and the obsolete `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui` copies have been removed. The already-running Host still needs one cold restart before package metadata and Host entries are proven to activate from the new installation.
+Do not replace `file:` with a direct `link:` without re-running peer-identity verification. For the npm runtime, Node would follow the source symlink and mix sibling-checkout development modules into npm DSH. The packed installation remains isolated in both modes; only its peer fallback changes between clean npm and the selected source checkout.
+
+As of 2026-08-15 the Web profile is installed from this workspace, the obsolete `$DSH_HOME/plugins` copies are removed, and the Git-managed source runtime has cold-started with both package entries. Client revisions still require successful HMR or a refresh/restart verification.
 
 ## Client development and HMR
 
@@ -57,14 +59,14 @@ corepack pnpm dev:web
 This rebuilds source package Client bundles in watch mode. The production Web profile uses isolated, content-hashed `file:` tarballs rather than source symlinks, so a source rebuild alone does not change its installed bytes. After a successful rebuild, refresh the profile snapshot:
 
 ```bash
-corepack pnpm install:web-profile
+corepack pnpm install:web-profile:source
 ```
 
 Only then can the running Host observe a new installed Client revision and send it through the existing HMR graph. A watcher or installer log alone does not prove browser activation. Host source, package metadata, exports, dependencies, or composition changes require a rebuild and cold Host restart.
 
 ## rc.5 / rc.6 provenance
 
-[`RC5_RC6_AUDIT.md`](RC5_RC6_AUDIT.md) records the three-way comparison among public rc.5 source, original npm rc.6 tarballs, and the locally patched rc.6 installation. Do not treat the current installed behavior as stock rc.6.
+[`RC5_RC6_AUDIT.md`](RC5_RC6_AUDIT.md) records the three-way comparison among public rc.5 source, original npm rc.6 tarballs, and the formerly patched rc.6 installation. The global npm package has since been restored to clean Registry bytes; `dsh` now runs the Git-managed source fork.
 
 ## Upgrade and rollback
 
