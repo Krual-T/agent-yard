@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：Web profile 已从旧 `~/.dsh/plugins` 切换为 LifeKernel Git 源码构建的 content-hashed tarball，安装副本的 Cordis/Tools/Settings 均解析到全局 npm rc.6，旧插件目录已删除；当前 PID 2908/3080 未重启，首次冷启动激活仍待验证。三方审计确认公开 rc.5 与原始 npm rc.6 在已审计代码中没有语义/API 差异，当前可见新增能力来自本机补丁而非 stock rc.6。
+- 最近：Web profile 已从旧 `~/.dsh/plugins` 切换为 LifeKernel Git 源码构建的 content-hashed tarball，安装副本的 Cordis/Tools/Settings 均解析到全局 npm rc.6，旧插件目录已删除；2026-08-15 12:21 核对时旧 PID 2908/3080 均已退出，未发现 DSH 相关进程、用户服务或容器，DSH 当前未运行。首次冷启动激活仍待验证。三方审计确认公开 rc.5 与原始 npm rc.6 在已审计代码中没有语义/API 差异，当前可见新增能力来自本机补丁而非 stock rc.6。
 - 已经确定：外部插件不得直接 `link:` 到含 Harness dev dependencies 的源码 package；必须 build→pack→content-hashed `file:` 安装并校验运行 peer identity。官方 DSH 只承载通用 extension contract，LifeKernel 行为留在用户插件；npm 安装树不再作为 authoring source。
-- 接下来：在不需要维持当前会话时重启同一个 `dsh web` Host，验证两个 Loader entries、ImageGen/JARVIS、dispose/remount 和第二次冷启动；之后再决定是否把 rc.5 基线重建为明确的本地 rc.6 family 并让源码 fork 接管运行态。
+- 接下来：启动原 Web profile 的 `dsh web` Host，验证 3080、两个 Loader entries、ImageGen/JARVIS、dispose/remount 和第二次冷启动；之后再决定是否把 rc.5 基线重建为明确的本地 rc.6 family 并让源码 fork 接管运行态。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造

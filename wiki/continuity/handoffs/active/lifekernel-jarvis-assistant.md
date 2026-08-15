@@ -132,15 +132,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-15T11:35:36+08:00
+  last_engaged_at: 2026-08-15T12:21:18+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: Web profile 已从旧 `~/.dsh/plugins` 切换为 LifeKernel Git 源码构建的 content-hashed tarball，安装副本的 Cordis/Tools/Settings 均解析到全局 npm rc.6，旧插件目录已删除；当前 PID 2908/3080 未重启，首次冷启动激活仍待验证。三方审计确认公开 rc.5 与原始 npm rc.6 在已审计代码中没有语义/API 差异，当前可见新增能力来自本机补丁而非 stock rc.6。
+    current: Web profile 已从旧 `~/.dsh/plugins` 切换为 LifeKernel Git 源码构建的 content-hashed tarball，安装副本的 Cordis/Tools/Settings 均解析到全局 npm rc.6，旧插件目录已删除；2026-08-15 12:21 核对时旧 PID 2908/3080 均已退出，未发现 DSH 相关进程、用户服务或容器，DSH 当前未运行。首次冷启动激活仍待验证。三方审计确认公开 rc.5 与原始 npm rc.6 在已审计代码中没有语义/API 差异，当前可见新增能力来自本机补丁而非 stock rc.6。
     decision: 外部插件不得直接 `link:` 到含 Harness dev dependencies 的源码 package；必须 build→pack→content-hashed `file:` 安装并校验运行 peer identity。官方 DSH 只承载通用 extension contract，LifeKernel 行为留在用户插件；npm 安装树不再作为 authoring source。
-    next: 在不需要维持当前会话时重启同一个 `dsh web` Host，验证两个 Loader entries、ImageGen/JARVIS、dispose/remount 和第二次冷启动；之后再决定是否把 rc.5 基线重建为明确的本地 rc.6 family 并让源码 fork 接管运行态。
+    next: 启动原 Web profile 的 `dsh web` Host，验证 3080、两个 Loader entries、ImageGen/JARVIS、dispose/remount 和第二次冷启动；之后再决定是否把 rc.5 基线重建为明确的本地 rc.6 family 并让源码 fork 接管运行态。
 ---
 
 # Handoff
@@ -226,7 +226,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 用户级 Codex 自定义 `OpenAI` provider 已附加 `x-openai-actor-authorization: local-image-extension`。2026-08-14 的真实 `$imagegen` 请求成功返回并保存 PNG，已确认自定义网关实际支持图像生成并能将结果透传到 Codex App。
 - LifeKernel 图像生成与 JARVIS 已从 `~/.dsh/plugins` 的手工维护副本迁入 Git 管理的 `dsh-extensions/`。ImageGen 保持独立 Host provider、`/tool` entry、标准配置卡和图像预览；JARVIS 保持 view、active-view Composer takeover、主题、真实操作/通信场和 Command Channel。两个 package manifest 均声明 `dsh.origin: user`，源码严格类型检查，不含 TypeScript 全局 suppression 或机器绝对链接，`lib` 由 tsdown 生成并忽略。
 - 官方 generic contract 位于 `/home/Shaokun.Tang/Projects/deepseek-harness` 的 `lifekernel/dsh-normalization` 本地分支并由八笔 scoped commit 记录。三方审计现确认原始 npm rc.6 的重点逻辑与公开 rc.5 相同；该分支记录的 Inspect、PI-AI、request headers 等不是 stock rc.6 源码恢复，而是本机历史功能的源码化，settings exposure、Host provenance 和 extension-owned default view 还是比当前安装补丁更通用的新契约。分支尚未 push、发布或被全局 runtime 消费。
-- `$DSH_HOME/profiles/web` 已安装 `LifeKernel/.lifekernel/dsh-package-artifacts/` 下 content-hashed 的 ImageGen 0.3.0 与 JARVIS 0.2.0 tarballs；安装哈希与源码 build 一致，Cordis/Tools/Settings peer 指向全局 npm rc.6。旧 `~/.dsh/plugins/dsh-imagegen` 与 `dsh-jarvis-ui` 已删除。当前 PID 2908 仍是切换前启动的 Host，3080 HTTP 200；首次 restart/Loader/cold-boot 验证尚未执行。
+- `$DSH_HOME/profiles/web` 已安装 `LifeKernel/.lifekernel/dsh-package-artifacts/` 下 content-hashed 的 ImageGen 0.3.0 与 JARVIS 0.2.0 tarballs；安装哈希与源码 build 一致，Cordis/Tools/Settings peer 指向全局 npm rc.6。旧 `~/.dsh/plugins/dsh-imagegen` 与 `dsh-jarvis-ui` 已删除。2026-08-15 12:21 核对时旧 PID 2908/3080 均不存在，且未发现 DSH 相关进程、用户服务或容器；DSH 当前未运行，首次 start/Loader/cold-boot 验证尚未执行。
 - 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 进程重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作当前运行状态，也不得把私有 RPC 预览误写为持久 attachment/重放链路已经真实验证。当前 rc.6 Host 仍保留已加载的八个 package 历史补丁；npm reinstall 会删除它们，源码归档也不会自动替换运行文件。
 - 飞书个人任务“开发 DSH：Jarvis UI、任务看板与项目级插件机制”已创建并分配给汤少坤，GUID 为 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`，未设置截止日期。
 - 飞书个人任务“开发飞书到当前 Codex 会话的消息入口（参考 OpenRelay）”已创建并分配给汤少坤，GUID 为 `3d4784a6-3a18-453a-8f4f-b53d56761476`，未设置截止日期；当前不存在已启用的飞书到本会话消息入口。
@@ -261,7 +261,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 11. 在“插件配置”中确认图像生成与其他卡片一样默认折叠、箭头与 footer 一致，并在展开后核对覆盖 badge、恢复默认值、只读禁用和五个字段布局；自动测试与运行态 revision 已通过，但不能替代视觉验收。
 12. 按个人主任务继续推进 DSH：先收敛进行中的 Jarvis UI 八项优化，再开发任务看板插件，最后建立按项目加载不同插件的项目级插件机制；若实际依赖关系改变，再调整顺序，不把当前排列误作不可变计划。
 13. 飞书消息入口开始实施时，先验证当前宿主的原生 session 续接接口和“当前会话”可寻址性；随后基于 OpenRelay 形成只覆盖事件接入、显式绑定、连续 follow-up、顺序和去重的最小设计，单独说明新增应用/权限、持久进程、评测方法与完整回滚方案并等待实施确认。
-14. Profile 安装已完成。选择不再维持当前会话的窗口后，按 `dsh-extensions/DEPLOYMENT.md` 重启同一个现有 Host，不启动第二个服务器；验证 3080、两个 Loader entries、ImageGen/JARVIS、dispose/remount、content-hashed refresh/HMR 和第二次冷启动。失败时先移除两个 profile dependencies 以恢复无用户插件的 stock rc.6，而不是恢复已删除的旧目录。
+14. Profile 安装已完成，旧 Host 已退出。按 `dsh-extensions/DEPLOYMENT.md` 启动原 Web profile，不启动第二个服务器；验证 3080、两个 Loader entries、ImageGen/JARVIS、dispose/remount、content-hashed refresh/HMR 和第二次冷启动。失败时先移除两个 profile dependencies 以恢复无用户插件的 stock rc.6，而不是恢复已删除的旧目录。
 
 ## 深入资料
 
