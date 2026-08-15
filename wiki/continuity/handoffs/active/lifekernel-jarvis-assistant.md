@@ -108,6 +108,10 @@ sources:
     resource: ../../../../dsh-runtime/README.md
     author: process:jarvis
     last_modified: 2026-08-15
+  - id: dsh-source-only-runtime-decision
+    resource: conversation://lifekernel/2026-08-15-dsh-source-only-runtime
+    author: human:tang-shaokun
+    last_modified: 2026-08-15
   - id: dsh-rc5-rc6-artifact-audit
     resource: ../../../../dsh-extensions/RC5_RC6_AUDIT.md
     author: process:jarvis
@@ -136,15 +140,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-15T14:45:03+08:00
+  last_engaged_at: 2026-08-15T14:54:00+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "`dsh` 已由 Git 管理的 wrapper 从 sibling `deepseek-harness` 源码分支启动，干净 npm rc.6 仅由 `dsh-official` 保留；3080 当前由源码 CLI 提供并返回 HTTP 200。首次冷启动暴露的 Settings 可选 Service 注入错误和 JARVIS `useSession` 合同错误均已修复、测试、提交和上线，`settings.describe` 成功并包含 ImageGen，JARVIS live Slot 已 active。"
-    decision: "npm/node_modules 永久只读；官方 core bug 只改 `deepseek-harness` Git 分支，LifeKernel 行为只改 `dsh-extensions`。外部插件统一 build→pack→content-hashed `file:` 安装，并用 `install:web-profile:source` 验证 Cordis/Settings/Tools 与 wrapper 指向同一源码 checkout；干净 npm 诊断使用独立 DSH_HOME。"
-    next: "由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面并报告体验问题；再执行一次主动 cold restart 和 dispose/remount 验证。源码仍标识 rc.5+local commits，是否重建本地 rc.6 family 版本可另行决定，但不再阻塞正式运行。"
+    current: "`dsh` 已由 Git 管理的 wrapper 从 sibling `deepseek-harness` 源码分支启动，3080 当前由源码 CLI 提供并返回 HTTP 200；全局 npm rc.6 仍安装但运行进程未消费，source wrapper 的安装脚本仍错误地依赖该 fallback。首次冷启动暴露的 Settings 可选 Service 注入错误和 JARVIS `useSession` 合同错误均已修复、测试、提交和上线。"
+    decision: "汤少坤只保留源码启动，不再长期保留 `dsh-official`。卸载前先把 launcher、测试和文档改为 source-only，再卸载全局 npm DSH 并重建 `~/.local/bin/dsh`，避免 npm 卸载顺带删除源码入口；官方版本需要时临时重装，不作为常驻 fallback。"
+    next: "经实施确认后完成 source-only launcher 改造、卸载全局 npm DSH、重建并验证 `dsh` 入口；随后由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面，并在维护窗口执行一次主动 cold restart 和 dispose/remount 验证。"
 ---
 
 # Handoff
@@ -156,6 +160,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 ## 用户意图
 
 汤少坤认为每次复制一份完整 Jarvis prompt 难以维护，也不方便直接阅读 diff。他希望继续保留清楚的 v1、v2……版本表达，但不想维护 candidate、release、哈希和整套重复历史。最初简化时一并删除了软链接；随后他发现让 config 直接编码当前版本会使每次发布同时修改配置，批准恢复一个职责单一的稳定激活软链接。
+
+2026-08-15，汤少坤进一步确认 DSH 只需直接从 Git 源码 checkout 启动，不再需要常驻的官方 npm rc.6 fallback。官方版本以后如需对照可临时重装，不应继续让日常 launcher、安装脚本和运行心智模型依赖两套入口。
 
 ## 关键演进
 
@@ -202,6 +208,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 对外发送、代汤少坤表态、修改重要外部状态、引入新数据或权限、安装或晋升持久化能力，仍须逐次确认。
 - 阶段性成果可以自动创建本地 Git 提交；不得自动 push、改写历史或混入无关改动。
 - 持久 DSH 开发必须在真实 Git 源码仓库中修改 `src/` 并由构建生成 `lib/`；全局 npm、profile `node_modules` 与旧 `$DSH_HOME/plugins` 只能作为运行/回滚证据，不再作为 authoring source。
+- DSH 日常运行只保留 Git 源码入口；不再长期安装或暴露 `dsh-official`。官方 npm 版本如需对照应临时安装到隔离环境，不参与生产 Profile 或正常启动链。
 - 外部插件统一通过 build→pack→content-hashed tarball→profile `file:` install，保持安装字节不可变、可核验和可回滚；从安装 entry 校验 Cordis/DSH peers 与所选 runtime 完全一致。当前 source wrapper 使用 `install:web-profile:source`；仅在显式运行干净 npm DSH 时使用 unsuffixed installer。
 - 通用 settings、conversation、inventory、transport 和 Inspect contract 属于官方 Harness 源码面；LifeKernel 的 persona、ImageGen 实现与 JARVIS UI 属于用户源码面。两者独立提交、构建、部署和回滚，不在 core 硬编码 LifeKernel identity。
 - 能力建设以真实任务结果为依据，不用固定评分、功能数量、信源数量或 prompt 长度替代判断。
@@ -224,7 +231,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 工作树不再保留 v1–v11 完整快照、`candidate/` 或 `releases/`；只恢复了职责单一的 `latest.instructions.md` 稳定激活软链接。旧版本正文可从 Git 历史恢复。
 - `evolve-life-kernel` 已改为遵循单版本文件流程，不再要求双基准 release 或哈希校验；普通发布使用稳定软链接切换当前版本。
 - Codex 0.147.0 通过 Sol 非 Lite compatibility catalog 让项目 `model_instructions_file` 保持顶层 `instructions` 替换语义；上游问题仍在等待处理。
-- `dsh` 现在由 `LifeKernel/dsh-runtime/bin/dsh` 进入 sibling `deepseek-harness` 并运行源码 CLI；`~/.local/bin/dsh-official` 指向干净 Registry rc.6。npm 安装树的历史补丁已清除且不得再修改，旧 backup/patch 目录仅保留审计证据。
+- `dsh` 现在由 `LifeKernel/dsh-runtime/bin/dsh` 进入 sibling `deepseek-harness` 并运行源码 CLI。干净 Registry rc.6 与 `dsh-official` 目前仍存在，但当前进程和 Profile peers 均不依赖它；`dsh-runtime/install-wrapper.sh` 尚需解除对官方 entry 的前置检查，之后才能安全卸载并重建源码入口。
 - `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，配置 `headers.x-openai-actor-authorization: local-image-extension`，并把 `agent-presets.default` 设为 `jarvis`。源码 Web 进程在 3080 运行，Settings RPC、route value、preset registry 和 ImageGen namespace 已验证。
 - 结构化 pi-ai headers、prompt placement、Settings Web exposure、plugin inventory 与 conversation default-view 等通用改动均由 `lifekernel/dsh-normalization` 源码分支承载；分支目前仍诚实标识 rc.5+local commits，不冒充官方 rc.6。
 - DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；用户级 `jarvis` 现完整继承 shipped cordis 目录，并在挂载时拼接 `~/.dsh/.agent-presets/jarvis/cordis-mode.instructions.md`。先前 standard 基底备份在 `~/.dsh/backups/jarvis-standard-based-20260814T1602/`；Codex v12 文件和配置未修改。
@@ -232,7 +239,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - LifeKernel 图像生成与 JARVIS 已从 `~/.dsh/plugins` 的手工维护副本迁入 Git 管理的 `dsh-extensions/`。ImageGen 保持独立 Host provider、`/tool` entry、标准配置卡和图像预览；JARVIS 保持 view、active-view Composer takeover、主题、真实操作/通信场和 Command Channel。两个 package manifest 均声明 `dsh.origin: user`，源码严格类型检查，不含 TypeScript 全局 suppression 或机器绝对链接，`lib` 由 tsdown 生成并忽略。
 - 通用 generic contract 位于 `/home/Shaokun.Tang/Projects/deepseek-harness` 的 `lifekernel/dsh-normalization` 本地分支。三方审计确认原始 npm rc.6 的重点逻辑与公开 rc.5 相同；该分支的 Inspect、PI-AI、request headers 等是本机历史功能的规范源码化，settings exposure、Host provenance 与 extension-owned default view 是进一步通用化的契约。分支未 push 或发布，但当前 `dsh` wrapper 已直接消费。
 - `$DSH_HOME/profiles/web` 已安装 content-hashed ImageGen 0.3.0 与 JARVIS 0.2.0 tarballs；安装哈希与源码 build 一致，Cordis/Tools/Settings peers 指向源码 runtime。3080 当前进程为 `node --import tsx/esm apps/cli/src/bin.ts web`，Settings HTTP RPC 与页面 Client Inspect 均可用，JARVIS live occupant 已 active。
-- 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作持久 attachment/重放链路已验证。全局 npm rc.6 现为干净只读 fallback，不再含历史补丁。
+- 先前临时 `imgpv-4`、`jvui-1` 等动态插件已随 DSH 重启丢失；一次性付费图像预览的验证结论仍有效，但不得把旧动态 Run 当作持久 attachment/重放链路已验证。全局 npm rc.6 仍是干净字节，但已决定移除，不再承担常驻 fallback。
 - 飞书个人任务“开发 DSH：Jarvis UI、任务看板与项目级插件机制”已创建并分配给汤少坤，GUID 为 `65ab42ee-ea96-4ebe-9b2f-083d9c913b1f`，未设置截止日期。
 - 飞书个人任务“开发飞书到当前 Codex 会话的消息入口（参考 OpenRelay）”已创建并分配给汤少坤，GUID 为 `3d4784a6-3a18-453a-8f4f-b53d56761476`，未设置截止日期；当前不存在已启用的飞书到本会话消息入口。
 
@@ -250,6 +257,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 当前 Codex Desktop/宿主是否提供受支持的方式，将外部消息可靠注入一个已经存在的指定会话；如果只能通过 app-server 或其他 backend session 续接，如何与当前桌面会话身份准确对齐。
 - 飞书事件入口需要使用哪个明确应用与本人身份、采用长连接还是 Webhook、如何保存绑定和去重状态，以及持久监听组件的安装、权限和回滚边界。
 - `dsh-extensions` 已进入 Web profile 的真实安装闭包且源码 Host 已完成首次冷启动。Settings、ImageGen namespace 与 JARVIS activation 已验证；仍需完成 ImageGen/JARVIS 实际视觉交互、dispose/remount 和主动第二次 cold restart。源码分支采用 fork/push、上游 PR、私有 rc.6 family 构建还是继续本地维护仍未决定。
+- source-only 收敛尚未实施：需先删除 launcher 对官方 npm entry 的依赖和 `dsh-official` 路径，再卸载 `@deepseek-ai/dsh`；直接先运行 npm uninstall 可能删除当前 `~/.local/bin/dsh` 软链接，导致下一次源码启动失败。
 
 ## 下一步
 
@@ -267,6 +275,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 12. 按个人主任务继续推进 DSH：先收敛进行中的 Jarvis UI 八项优化，再开发任务看板插件，最后建立按项目加载不同插件的项目级插件机制；若实际依赖关系改变，再调整顺序，不把当前排列误作不可变计划。
 13. 飞书消息入口开始实施时，先验证当前宿主的原生 session 续接接口和“当前会话”可寻址性；随后基于 OpenRelay 形成只覆盖事件接入、显式绑定、连续 follow-up、顺序和去重的最小设计，单独说明新增应用/权限、持久进程、评测方法与完整回滚方案并等待实施确认。
 14. 首次 source Host 冷启动、Settings RPC、content-hashed refresh/HMR 与 JARVIS Client activation 已验证。下一次维护窗口再验证两个 Loader entries 的 dispose/remount、ImageGen 持久链路和第二次 cold restart；失败时先移除两个 profile dependencies 以恢复无用户插件的 source runtime，不恢复旧目录或修改 npm fallback。
+15. 将 `dsh-runtime` 收敛为 source-only：移除 `dsh-official` wrapper、官方 entry 前置检查及对应测试/文档，验证 source wrapper 后卸载全局 `@deepseek-ai/dsh`，重新安装 `~/.local/bin/dsh` 并确认源码启动不再依赖 npm 安装树。
 
 ## 深入资料
 

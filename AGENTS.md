@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：`dsh` 已由 Git 管理的 wrapper 从 sibling `deepseek-harness` 源码分支启动，干净 npm rc.6 仅由 `dsh-official` 保留；3080 当前由源码 CLI 提供并返回 HTTP 200。首次冷启动暴露的 Settings 可选 Service 注入错误和 JARVIS `useSession` 合同错误均已修复、测试、提交和上线，`settings.describe` 成功并包含 ImageGen，JARVIS live Slot 已 active。
-- 已经确定：npm/node_modules 永久只读；官方 core bug 只改 `deepseek-harness` Git 分支，LifeKernel 行为只改 `dsh-extensions`。外部插件统一 build→pack→content-hashed `file:` 安装，并用 `install:web-profile:source` 验证 Cordis/Settings/Tools 与 wrapper 指向同一源码 checkout；干净 npm 诊断使用独立 DSH_HOME。
-- 接下来：由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面并报告体验问题；再执行一次主动 cold restart 和 dispose/remount 验证。源码仍标识 rc.5+local commits，是否重建本地 rc.6 family 版本可另行决定，但不再阻塞正式运行。
+- 最近：`dsh` 已由 Git 管理的 wrapper 从 sibling `deepseek-harness` 源码分支启动，3080 当前由源码 CLI 提供并返回 HTTP 200；全局 npm rc.6 仍安装但运行进程未消费，source wrapper 的安装脚本仍错误地依赖该 fallback。首次冷启动暴露的 Settings 可选 Service 注入错误和 JARVIS `useSession` 合同错误均已修复、测试、提交和上线。
+- 已经确定：汤少坤只保留源码启动，不再长期保留 `dsh-official`。卸载前先把 launcher、测试和文档改为 source-only，再卸载全局 npm DSH 并重建 `~/.local/bin/dsh`，避免 npm 卸载顺带删除源码入口；官方版本需要时临时重装，不作为常驻 fallback。
+- 接下来：经实施确认后完成 source-only launcher 改造、卸载全局 npm DSH、重建并验证 `dsh` 入口；随后由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面，并在维护窗口执行一次主动 cold restart 和 dispose/remount 验证。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造

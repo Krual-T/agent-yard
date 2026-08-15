@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-15
+* **Update**: Recorded the source-only DSH runtime decision and pending safe removal sequence.
 * **Update**: Updated lifekernel-jarvis-assistant after source runtime activation and JARVIS repair.
 * **Update**: Updated lifekernel-jarvis-assistant after confirming DSH is stopped.
 * **Update**: Updated lifekernel-jarvis-assistant after isolated profile deployment and rc5/rc6 artifact audit.
