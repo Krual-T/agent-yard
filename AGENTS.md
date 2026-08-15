@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：Web profile 已从旧 `~/.dsh/plugins` 切换为 LifeKernel Git 源码构建的 content-hashed tarball，安装副本的 Cordis/Tools/Settings 均解析到全局 npm rc.6，旧插件目录已删除；2026-08-15 12:21 核对时旧 PID 2908/3080 均已退出，未发现 DSH 相关进程、用户服务或容器，DSH 当前未运行。首次冷启动激活仍待验证。三方审计确认公开 rc.5 与原始 npm rc.6 在已审计代码中没有语义/API 差异，当前可见新增能力来自本机补丁而非 stock rc.6。
-- 已经确定：外部插件不得直接 `link:` 到含 Harness dev dependencies 的源码 package；必须 build→pack→content-hashed `file:` 安装并校验运行 peer identity。官方 DSH 只承载通用 extension contract，LifeKernel 行为留在用户插件；npm 安装树不再作为 authoring source。
-- 接下来：启动原 Web profile 的 `dsh web` Host，验证 3080、两个 Loader entries、ImageGen/JARVIS、dispose/remount 和第二次冷启动；之后再决定是否把 rc.5 基线重建为明确的本地 rc.6 family 并让源码 fork 接管运行态。
+- 最近：`dsh` 已由 Git 管理的 wrapper 从 sibling `deepseek-harness` 源码分支启动，干净 npm rc.6 仅由 `dsh-official` 保留；3080 当前由源码 CLI 提供并返回 HTTP 200。首次冷启动暴露的 Settings 可选 Service 注入错误和 JARVIS `useSession` 合同错误均已修复、测试、提交和上线，`settings.describe` 成功并包含 ImageGen，JARVIS live Slot 已 active。
+- 已经确定：npm/node_modules 永久只读；官方 core bug 只改 `deepseek-harness` Git 分支，LifeKernel 行为只改 `dsh-extensions`。外部插件统一 build→pack→content-hashed `file:` 安装，并用 `install:web-profile:source` 验证 Cordis/Settings/Tools 与 wrapper 指向同一源码 checkout；干净 npm 诊断使用独立 DSH_HOME。
+- 接下来：由汤少坤实际浏览 JARVIS、ImageGen 和 Settings 页面并报告体验问题；再执行一次主动 cold restart 和 dispose/remount 验证。源码仍标识 rc.5+local commits，是否重建本地 rc.6 family 版本可另行决定，但不再阻塞正式运行。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
