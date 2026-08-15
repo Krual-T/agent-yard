@@ -131,7 +131,7 @@ Operational rules:
 For an external plugin:
 
 1. Build and test in its source repository.
-2. Install the explicit local path, Git reference, tarball, or version into a staging/test profile when available. Relative paths are resolved from the command invocation directory; record the resolved source.
+2. Install the explicit local path, Git reference, tarball, or version into a staging/test profile when available. Relative paths are resolved from the command invocation directory; record the resolved source. Distinguish an isolated `file:`/tarball install from a direct source `link:`: Node follows source symlinks and may resolve runtime peers from the plugin's development `node_modules`, creating duplicate Cordis/DSH instances. When the source workspace installs Host peers as dev dependencies, prefer an isolated local package snapshot and verify `createRequire(installedEntry).resolve(peer)` points at the running DSH installation.
 3. Inspect the composed config before booting.
 4. If pnpm blocks a Git dependency's prepare script, add only the exact prompted `allowBuilds` key to the profile workspace configuration; never broadly allow dependency builds.
 5. Switch the production/current profile only after the candidate passes applicable checks.

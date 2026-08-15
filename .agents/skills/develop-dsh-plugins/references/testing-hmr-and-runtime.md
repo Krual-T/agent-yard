@@ -43,11 +43,12 @@ watcher rebuilds lib/client.js
 Verify rather than assume:
 
 1. the running composition contains the HMR capability required by this DSH version;
-2. the watcher runs in the exact source checkout whose artifacts the current Host serves;
-3. the bundle timestamp/hash changes after source edits;
-4. the current page receives and loads the new revision;
-5. the old Fiber's Slots, styles, subscriptions, and services disappear;
-6. dependent Fibers reactivate correctly.
+2. the watcher runs in the exact source checkout whose artifacts the current Host serves, or an explicit refresh step copies the rebuilt bundle into an isolated profile installation;
+3. direct source links do not make runtime peers resolve from the source workspace's development `node_modules`; verify peer identity from the installed entry;
+4. the served bundle timestamp/hash changes after source edits and any required profile refresh;
+5. the current page receives and loads the new revision;
+6. the old Fiber's Slots, styles, subscriptions, and services disappear;
+7. dependent Fibers reactivate correctly.
 
 Known boundaries:
 
