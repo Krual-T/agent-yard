@@ -93,6 +93,8 @@ uv run .agents/skills/generate-periodic-report/scripts/render_reports.py --all
 
 Codex App 的定时任务本身已经是 Agent 运行。定时运行不得调用 `run_codex_automation.sh`、`codex exec` 或其他嵌套 Agent 入口；应在当前运行中直接完成采集、编写、校验和提交。
 
+日报在 `Asia/Shanghai` 固定安排于 08:05 或更晚。2026-08-15 的真实运行表明，App 在北京时间凌晨可能仍向 Agent 注入前一 UTC 日期；系统日期会压过本机脚本的正确本地日期，导致完整的昨日目标被误判为未来周期。若要把日报提前到 08:00 之前，必须先用一次真实计划运行确认 Agent 系统日期、本机时间和 `list_due_periods.py` 的 `today` 一致。
+
 每次运行先确认 `feishu/logs/` 没有未提交改动，再列出应补的周期：
 
 ```bash
