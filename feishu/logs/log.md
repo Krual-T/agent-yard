@@ -1,5 +1,8 @@
 # LifeKernel 飞书日志更新记录
 
+## 2026-08-15
+* **Update**: Generated [2026-08-14 当日事实记录](/days/2026/08/2026-08-14/facts.md) and [analysis](/days/2026/08/2026-08-14/analysis.md).
+
 ## 2026-08-14
 * **Update**: Generated [2026-08-13 当日事实记录](/days/2026/08/2026-08-13/facts.md) and [analysis](/days/2026/08/2026-08-13/analysis.md).
 
