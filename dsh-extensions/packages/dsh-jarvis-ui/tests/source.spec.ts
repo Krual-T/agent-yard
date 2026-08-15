@@ -11,6 +11,8 @@ describe('JARVIS UI source contracts', () => {
 
   it('registers the JARVIS view and generic default-view declaration', () => {
     expect(source).toContain("registerDefaultView('jarvis'")
+    expect(source).toContain("typeof registerDefaultView === 'function'")
+    expect(source).toContain("'jarvis-ui: default view'")
     expect(source).toContain("name: 'conversation.view', id: 'jarvis'")
   })
 
