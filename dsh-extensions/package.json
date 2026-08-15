@@ -10,8 +10,9 @@
     "build": "corepack pnpm -r build",
     "test": "corepack pnpm -r test",
     "typecheck": "corepack pnpm -r typecheck",
-    "check": "corepack pnpm typecheck && corepack pnpm test && corepack pnpm build && node tests-build.mjs",
-    "dev:web": "corepack pnpm -r --parallel --if-present dev:web"
+    "check": "corepack pnpm typecheck && corepack pnpm test && corepack pnpm build && node tests-build.mjs && node --test tests-deployment.mjs",
+    "dev:web": "corepack pnpm -r --parallel --if-present dev:web",
+    "install:web-profile": "node scripts/install-web-profile.mjs web"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

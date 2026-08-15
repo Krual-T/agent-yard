@@ -1,21 +1,34 @@
 # Deployment, development loop, and rollback
 
-Source/build verification and deployment are deliberately separate. The current Web profile continues to resolve the legacy copies under `$DSH_HOME/plugins` until the dependency links below are changed and the existing Host is restarted.
+Source/build verification and deployment are separate. The Web profile owns isolated local package snapshots; the running Host owns discovered package metadata, Host modules, and the active Client graph.
+
+## Current state
+
+As of 2026-08-15:
+
+- `$DSH_HOME/profiles/web/package.json` records `file:` dependencies on content-hashed package tarballs generated from this workspace;
+- pnpm installed independent copies under the profile, and their Host peers resolve from global npm DSH rc.6 rather than the rc.5 development checkout;
+- installed Host and Client bytes match the latest source build;
+- the obsolete `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui` directories have been deleted;
+- the existing port 3080 Host has not been restarted for this switch, so cold-start activation is still pending.
+
+A profile metadata backup captured before the switch is stored under `$DSH_HOME/backups/web-profile-before-lifekernel-source-links-2026-08-15/`. It points to the now-deleted legacy directories and is audit evidence, not a directly bootable rollback.
 
 ## Baseline to capture
 
-Before switching a profile, record:
+Before a later deployment, record:
 
 ```bash
 ps -ef | grep '[d]sh web'
 corepack pnpm --dir "$DSH_HOME/profiles/web" list --depth 0
-cp "$DSH_HOME/profiles/web/package.json" /tmp/dsh-web-package.before-lifekernel-source.json
-cp "$DSH_HOME/profiles/web/pnpm-lock.yaml" /tmp/dsh-web-lock.before-lifekernel-source.yaml
+cp "$DSH_HOME/profiles/web/package.json" /tmp/dsh-web-package.before-lifekernel-deploy.json
+cp "$DSH_HOME/profiles/web/pnpm-lock.yaml" /tmp/dsh-web-lock.before-lifekernel-deploy.yaml
+git -C <workspace>/LifeKernel rev-parse HEAD
 ```
 
-The current rollback package directories are `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui`. Do not delete or edit them during the first source-linked rollout.
+Also retain the exact known-good LifeKernel commit or packed artifacts. A profile manifest alone cannot restore package bytes.
 
-## Build candidate
+## Build and install the candidate
 
 Assuming `LifeKernel` and `deepseek-harness` are sibling checkouts:
 
@@ -23,45 +36,80 @@ Assuming `LifeKernel` and `deepseek-harness` are sibling checkouts:
 cd <workspace>/LifeKernel/dsh-extensions
 corepack pnpm install
 corepack pnpm check
+corepack pnpm install:web-profile
 ```
 
-`check` performs TypeScript validation, package tests, Host/Client builds, and built-entry smoke checks. Generated `lib/` files remain ignored; they must be rebuilt after a clean checkout and before every profile switch.
+`check` performs TypeScript validation, package tests, Host/Client builds, module-table checks, deployment helper tests, and built-entry smoke checks. `install:web-profile` then:
 
-## Switch the Web profile
+1. packs each package into `LifeKernel/.lifekernel/dsh-package-artifacts/` with a content hash in the filename;
+2. adds those artifacts to the Web profile with portable `file:` specs, giving changed bytes a new pnpm identity even when the package version is unchanged;
+3. rejects source symlinks;
+4. compares installed Host and Client hashes with the source build;
+5. confirms Cordis, Tools, and Settings resolve from the npm DSH installation.
 
-This is a restart-sensitive deployment operation. Run it only after explicitly deciding to replace the currently served package source:
+Generated `lib/` files remain ignored and must be rebuilt before every refresh.
 
-```bash
-cd "$DSH_HOME/profiles/web"
-corepack pnpm add \
-  '@lifekernel/dsh-imagegen@link:../../../Projects/LifeKernel/dsh-extensions/packages/dsh-imagegen' \
-  '@lifekernel/dsh-jarvis-ui@link:../../../Projects/LifeKernel/dsh-extensions/packages/dsh-jarvis-ui'
-```
+## Why the profile uses `file:` instead of `link:`
 
-The relative paths above assume the default `$HOME/.dsh/profiles/web` profile and `$HOME/Projects/LifeKernel` checkout. If either root differs, compute links from the profile directory and inspect the resulting `package.json`, lockfile, and `node_modules/.package-map.json` before restart.
+A direct pnpm `link:` resolves the package itself from this source workspace. Node then follows that symlink and sees development dependencies linked to the sibling Harness checkout. In the current layout that resolves Host imports such as Cordis, Tools, and Settings from rc.5 source rather than the npm rc.6 installation, creating a mixed runtime and potentially duplicate Cordis identity.
 
-Package metadata, exports, `dsh.client`, dependency graph, and Host entries are discovered by the Host, so this first switch requires restarting the existing `dsh web` process through its real owner. Do not start a second server. After restart, verify the existing GUI URL, Loader entries for both packages, ImageGen settings/tool behavior, the JARVIS view/default selection, and dispose/remount behavior.
+A packed `file:` dependency installs an isolated package copy in the profile. Development dependencies are not installed there, so missing peers fall through to DSH's managed `$DSH_HOME/profiles/node_modules` installation closure as intended. A content-hashed tarball path is required because pnpm may reuse a stale snapshot when the same directory or tarball spec and package version are refreshed in place.
+
+## Activate the switch
+
+Package metadata, exports, `dsh.client`, dependency graph, and Host entries are discovered by the Host. The first switch therefore requires restarting the existing `dsh web` process through its real owner. Do not start a second server.
+
+After restart, verify at the existing URL:
+
+1. the same port returns HTTP 200;
+2. Loader reports both LifeKernel packages from the profile installation;
+3. ImageGen settings, provider, tool, attachment, and preview work;
+4. JARVIS view, active-view Composer routing, theme, and settings row work;
+5. dispose/remount creates no duplicate Services, slots, styles, or handlers;
+6. a second cold start reactivates both packages automatically.
 
 ## Client development and HMR
 
-Once the running profile resolves these source package directories, keep the source bundle watcher running:
+Run the source watcher:
 
 ```bash
 cd <workspace>/LifeKernel/dsh-extensions
 corepack pnpm dev:web
 ```
 
-Then the normal chain is `src/client` change → tsdown rebuilds the linked `lib/client.js` → the existing Host emits a new Client revision → the current page replaces the Client fiber. A watcher log alone does not prove the page activated it. Host source, manifest, exports, dependency, or composition changes still require a rebuild and Host restart.
+The watcher rebuilds source `lib/client.js`; the profile intentionally does not consume that file through a source symlink. After a successful rebuild, refresh the isolated snapshot:
+
+```bash
+corepack pnpm install:web-profile
+```
+
+The expected chain is:
+
+```text
+src/client change
+→ tsdown rebuilds source lib/client.js
+→ install:web-profile refreshes the profile copy
+→ Host observes the installed Client revision
+→ browser HMR replaces the Client Fiber
+```
+
+Verify the browser result. Host code, manifests, exports, dependencies, composition, or framework contracts still require a cold Host restart.
 
 ## Roll back
 
-From the Web profile directory, restore the legacy package links through pnpm:
+There are two supported rollback levels.
+
+### Disable the user extensions
 
 ```bash
 cd "$DSH_HOME/profiles/web"
-corepack pnpm add \
-  '@lifekernel/dsh-imagegen@link:../../plugins/dsh-imagegen' \
-  '@lifekernel/dsh-jarvis-ui@link:../../plugins/dsh-jarvis-ui'
+corepack pnpm remove @lifekernel/dsh-imagegen @lifekernel/dsh-jarvis-ui
 ```
 
-Inspect the profile diff, stop the source watcher if it is running, and restart the same existing `dsh web` service/process. Refresh the existing GUI and verify both legacy packages activate. If profile metadata is damaged rather than merely switched, restore the captured `package.json` and lockfile, run `corepack pnpm install` in the profile, and restart. This rollback covers the user packages only; official Harness source commits are not consumed by the global rc.6 runtime until a separate verified source/fork deployment is chosen.
+Then restart the same existing `dsh web` process. This restores the npm DSH without the two user packages; it does not restore the deleted legacy copies.
+
+### Reinstall a known-good LifeKernel revision
+
+Restore or check out the known-good `dsh-extensions` source in a clean worktree, run its `check`, and install its freshly packed content-hashed artifacts through an equivalent isolated `file:` operation. Verify hashes and installed peer resolution before restarting. Do not restore only `package.json`/lockfile while package bytes are unavailable.
+
+Official Harness source commits are separate: the global rc.6 runtime does not consume them until a matching source/fork deployment is explicitly chosen.

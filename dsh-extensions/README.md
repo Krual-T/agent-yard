@@ -7,8 +7,6 @@ Git-managed source workspace for persistent user-owned DeepSeek Harness plugins.
 - `@lifekernel/dsh-imagegen`: Host image provider, agent tool entry, Web settings card, and generated-image preview.
 - `@lifekernel/dsh-jarvis-ui`: browser JARVIS conversation view, default-view declaration, active-view composer takeover, theme, and General settings row.
 
-The workspace intentionally does not install or relink either package into `$DSH_HOME`. Building here cannot change the existing Web process at `http://127.0.0.1:3080`; deployment remains a separate, explicit operation documented in [DEPLOYMENT.md](DEPLOYMENT.md).
-
 ## Setup and checks
 
 Keep the LifeKernel and Harness source checkouts as sibling directories named `LifeKernel` and `deepseek-harness`, then run:
@@ -19,7 +17,7 @@ corepack pnpm install
 corepack pnpm check
 ```
 
-Dependencies on DSH packages use portable relative links to the sibling `deepseek-harness` checkout, so TypeScript and builds validate against the current generic contracts without copying installed runtime packages into Git. Published peer ranges preserve the runtime package boundary.
+Dependencies on DSH packages use portable relative development links to the sibling `deepseek-harness` checkout, so TypeScript and builds validate against the current generic contracts without copying installed runtime packages into Git. Published peer ranges preserve the runtime package boundary.
 
 ## Host and Client artifacts
 
@@ -33,7 +31,22 @@ ImageGen produces `lib/index.js`, `lib/tool.js`, and `lib/client.js`. JARVIS UI 
 
 The browser bundle follows DSH's `window.__ModuleLoader__.load({ id, factory })` protocol. Runtime collaboration remains through Cordis services and slots; the package metadata declares the Client dependency graph.
 
-## Client watcher and HMR
+## Install or refresh the Web profile
+
+Build and install isolated local package snapshots into the current Web profile:
+
+```bash
+corepack pnpm check
+corepack pnpm install:web-profile
+```
+
+The installer packs each package into a Git-ignored, content-hashed tarball under `LifeKernel/.lifekernel/dsh-package-artifacts/`, records portable `file:` dependencies from `$DSH_HOME/profiles/web` to those artifacts, verifies the installed Host and Client bytes, and confirms Host peers resolve from the npm DSH installation. The content hash gives every changed build a new pnpm identity even when the package version is unchanged.
+
+Do not replace `file:` with a direct `link:` to the package source. Node follows a source symlink to this development workspace, where package dev dependencies intentionally point at the sibling Harness checkout; that would mix those development modules into the npm Host instead of sharing its installed Cordis and DSH peers.
+
+As of 2026-08-15 the Web profile is installed from this workspace and the obsolete `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui` copies have been removed. The already-running Host still needs one cold restart before package metadata and Host entries are proven to activate from the new installation.
+
+## Client development and HMR
 
 For iterative Client work:
 
@@ -41,8 +54,18 @@ For iterative Client work:
 corepack pnpm dev:web
 ```
 
-This rebuilds package Client bundles in watch mode. HMR reaches an existing DSH Web page only when that running profile resolves these source-built package directories and its `dsh-client-hmr` row is active. The current `$DSH_HOME` packages are intentionally untouched by this workspace, so running the watcher alone does not alter port 3080. After an explicit future relink, keep the existing DSH Web process and refresh only when the HMR client cannot apply a rebuild.
+This rebuilds source package Client bundles in watch mode. The production Web profile uses isolated, content-hashed `file:` tarballs rather than source symlinks, so a source rebuild alone does not change its installed bytes. After a successful rebuild, refresh the profile snapshot:
+
+```bash
+corepack pnpm install:web-profile
+```
+
+Only then can the running Host observe a new installed Client revision and send it through the existing HMR graph. A watcher or installer log alone does not prove browser activation. Host source, package metadata, exports, dependencies, or composition changes require a rebuild and cold Host restart.
+
+## rc.5 / rc.6 provenance
+
+[`RC5_RC6_AUDIT.md`](RC5_RC6_AUDIT.md) records the three-way comparison among public rc.5 source, original npm rc.6 tarballs, and the locally patched rc.6 installation. Do not treat the current installed behavior as stock rc.6.
 
 ## Upgrade and rollback
 
-Revalidate against the target DSH checkout before installation: settings exposure, Client module externals, slots, and conversation currency are versioned contracts. Rollback is an installation/composition operation: point the profile dependency back to the previous package source or artifact and restart the existing Web process. Do not copy generated files into the currently installed `$DSH_HOME` package by hand.
+Revalidate against the target DSH checkout and installed npm version before installation: settings exposure, Client module externals, slots, conversation currency, and Host peer identity are versioned contracts. Roll back a broken extension by reinstalling a known-good Git revision through the same isolated installer, or remove the two profile dependencies to disable them, then restart the existing Web process. Do not copy generated files into `$DSH_HOME` or an installed npm package by hand. See [DEPLOYMENT.md](DEPLOYMENT.md) for the complete procedure.
