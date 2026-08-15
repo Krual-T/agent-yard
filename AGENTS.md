@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
+- 最近：Web profile 已从旧 `~/.dsh/plugins` 切换为 LifeKernel Git 源码构建的 content-hashed tarball，安装副本的 Cordis/Tools/Settings 均解析到全局 npm rc.6，旧插件目录已删除；当前 PID 2908/3080 未重启，首次冷启动激活仍待验证。三方审计确认公开 rc.5 与原始 npm rc.6 在已审计代码中没有语义/API 差异，当前可见新增能力来自本机补丁而非 stock rc.6。
+- 已经确定：外部插件不得直接 `link:` 到含 Harness dev dependencies 的源码 package；必须 build→pack→content-hashed `file:` 安装并校验运行 peer identity。官方 DSH 只承载通用 extension contract，LifeKernel 行为留在用户插件；npm 安装树不再作为 authoring source。
+- 接下来：在不需要维持当前会话时重启同一个 `dsh web` Host，验证两个 Loader entries、ImageGen/JARVIS、dispose/remount 和第二次冷启动；之后再决定是否把 rc.5 基线重建为明确的本地 rc.6 family 并让源码 fork 接管运行态。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-15`
 - 最近：2026-08-14 日报已完成补跑，首次正式读取用户提供的会议纪要 supplement，并保留了团队归因和单次实验限制；全库校验通过。凌晨失败根因是 App 注入前一 UTC 日期，日报已改到北京时间 08:05。
@@ -63,13 +70,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：投递正文 = 一段态势 + 按重要性排序的行动清单（数量由当天真实需要决定，无上限）+ 可选风险；审计内容仅在影响当天判断时以一句话进入正文。
 - 接下来：由汤少坤阅读 08-15 短正文并给出满意或调整结论；满意则结束本主题的结构验收，不满意再按具体重复、遗漏或密度问题调整。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md`](wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：DSH 开发已从全局 npm/手工 lib 修改收敛为两个 Git 管理的源码面：官方 generic contract 位于 deepseek-harness 专用分支，LifeKernel ImageGen/JARVIS 位于 dsh-extensions；Skill、严格构建、测试、生成目录忽略和部署回滚说明均已落地。当前 3080 仍运行原 rc.6 与旧 profile links，尚未切换到源码工作区。
-- 已经确定：官方 DSH 只承载通用 extension contract，LifeKernel persona、ImageGen 和 JARVIS UI 保持用户自有包；src 是唯一实现真源，lib 只由构建生成。不得继续编辑全局 npm 或 profile node_modules，部署与源码提交分离。
-- 接下来：需要实际切换时，先按 dsh-extensions/DEPLOYMENT.md 备份 profile 元数据、用 pnpm 把 Web profile relink 到源码包，再重启同一个 dsh web 进程并验证 3080；官方源码分支仍需另行决定 fork/push/发布或本地运行方案。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### 论文探索与科研 Skill 调研
 - 主题：`research-paper-exploration`；状态：`active`；最近有效参与：`2026-08-14`
