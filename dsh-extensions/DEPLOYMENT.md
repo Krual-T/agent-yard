@@ -10,7 +10,7 @@ As of 2026-08-15:
 - pnpm installed independent copies under the profile; while the source wrapper is active, their Host peers resolve from the selected sibling `deepseek-harness` checkout;
 - installed Host and Client bytes match the latest source build;
 - the obsolete `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui` directories have been deleted;
-- `dsh` launches the Git-managed source checkout and port 3080 has cold-started with both extensions; `dsh-official` remains an untouched npm rc.6 comparison/fallback command.
+- `dsh` launches the Git-managed source checkout and port 3080 has cold-started with both extensions after the permanent global npm runtime and `dsh-official` fallback were removed. Their historical state is archived under `$DSH_HOME/backups/dsh-official-before-source-only-20260815T150204+0800/`.
 
 A profile metadata backup captured before the switch is stored under `$DSH_HOME/backups/web-profile-before-lifekernel-source-links-2026-08-15/`. It points to the now-deleted legacy directories and is audit evidence, not a directly bootable rollback.
 
@@ -112,4 +112,4 @@ Then restart the same existing `dsh web` process. This keeps the selected source
 
 Restore or check out the known-good `dsh-extensions` source in a clean worktree, run its `check`, and install its freshly packed content-hashed artifacts through an equivalent isolated `file:` operation. Verify hashes and installed peer resolution before restarting. Do not restore only `package.json`/lockfile while package bytes are unavailable.
 
-The source fork is now the normal runtime through `dsh`; the clean Registry installation remains available through `dsh-official`. Use a separate `DSH_HOME` for clean-stock diagnostics, because the production profile contains extensions that depend on source-fork contracts.
+The source fork is the only normal runtime through `dsh`. If a clean-stock diagnostic is genuinely needed, install the npm package temporarily with a separate prefix and `DSH_HOME`; never point it at the production profile, whose extensions depend on source-fork contracts.

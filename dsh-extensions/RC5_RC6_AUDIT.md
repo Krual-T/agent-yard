@@ -2,6 +2,16 @@
 
 Date: 2026-08-15
 
+> **Post-audit runtime state:** this document preserves the evidence and
+> conclusions available during the npm-to-source transition. After the source
+> branch passed its build, profile identity, and cold-start checks, the clean
+> global npm installation was archived together with the historical binary
+> patches and removed. The active `dsh` command now launches only the Git source
+> checkout. Recovery material is stored under
+> `$DSH_HOME/backups/dsh-official-before-source-only-20260815T150204+0800/`.
+> References below to the "current installed tree" describe the audit-time
+> patched npm runtime, not the present machine state.
+
 ## Scope
 
 This audit separates three states that must not be conflated:

@@ -66,7 +66,7 @@ Only then can the running Host observe a new installed Client revision and send 
 
 ## rc.5 / rc.6 provenance
 
-[`RC5_RC6_AUDIT.md`](RC5_RC6_AUDIT.md) records the three-way comparison among public rc.5 source, original npm rc.6 tarballs, and the formerly patched rc.6 installation. The global npm package has since been restored to clean Registry bytes; `dsh` now runs the Git-managed source fork.
+[`RC5_RC6_AUDIT.md`](RC5_RC6_AUDIT.md) records the three-way comparison among public rc.5 source, original npm rc.6 tarballs, and the formerly patched rc.6 installation. The global npm package was subsequently restored to clean Registry bytes, archived with the historical patches, and removed; `dsh` now runs only the Git-managed source fork.
 
 ## Upgrade and rollback
 
