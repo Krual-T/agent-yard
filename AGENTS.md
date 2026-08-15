@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel 个人总控简报质量
+- 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-15`
+- 最近：2026-08-15 首次按新契约正式生成并投递短正文成功：正文只保留一段态势、3 个行动和 1 段风险，完整审计简报留在本地；结构校验通过，幂等本人投递成功。真实阅读密度仍等待汤少坤反馈。
+- 已经确定：投递正文 = 一段态势 + 按重要性排序的行动清单（数量由当天真实需要决定，无上限）+ 可选风险；审计内容仅在影响当天判断时以一句话进入正文。
+- 接下来：由汤少坤阅读 08-15 短正文并给出满意或调整结论；满意则结束本主题的结构验收，不满意再按具体重复、遗漏或密度问题调整。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md`](wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
 - 最近：DSH 开发已从全局 npm/手工 lib 修改收敛为两个 Git 管理的源码面：官方 generic contract 位于 deepseek-harness 专用分支，LifeKernel ImageGen/JARVIS 位于 dsh-extensions；Skill、严格构建、测试、生成目录忽略和部署回滚说明均已落地。当前 3080 仍运行原 rc.6 与旧 profile links，尚未切换到源码工作区。
@@ -77,12 +84,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
 - 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
 - 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
-
-### LifeKernel 个人总控简报质量
-- 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：汤少坤已批准压缩方案并于 2026-08-14 实施完毕：投递正文与本地审计简报分离，所有固定数量上限取消，08-12/13/14 三份简报回放派生正文压缩约 80% 且硬日程、承诺、等待项未丢失，新校验全部通过。
-- 已经确定：投递正文 = 一段态势 + 按重要性排序的行动清单（数量由当天真实需要决定，无上限）+ 可选风险；审计内容仅在影响当天判断时以一句话进入正文。
-- 接下来：观察 08-15 首次正式计划运行投递的短正文效果，由汤少坤给出满意或调整结论；无需再确认结构性问题。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md`](wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md)
 
 <!-- memory-recent:end -->
