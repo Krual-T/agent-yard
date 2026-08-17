@@ -1610,8 +1610,8 @@ def timeline_event(time_value: str, kind: str, title: str, body: str, source: st
 def generate_dashboard_html_index(output_dir: Path, raw_dir: Path):
     """Generate a raw-driven static dashboard for human inspection."""
     meta = load_json_file(raw_dir / "_meta.json")
-    week_start = meta.get("week_start", "")
-    week_end = meta.get("week_end", "")
+    window_start = meta.get("start") or meta.get("week_start", "")
+    window_end = meta.get("end") or meta.get("week_end", "")
     generated_at = meta.get("generated_at", "")
 
     chat_sources = collect_chat_sources(raw_dir)
@@ -1823,7 +1823,7 @@ def generate_dashboard_html_index(output_dir: Path, raw_dir: Path):
       <div class="hero-main">
         <span class="eyebrow">RAW DRIVEN DASHBOARD</span>
         <h1>周报信息仪表盘</h1>
-        <p>时间范围: {html.escape(week_start or '?')} ~ {html.escape(week_end or '?')} · 采集时间: {html.escape(generated_at or '?')}</p>
+        <p>时间范围: {html.escape(window_start or '?')} ~ {html.escape(window_end or '?')} · 采集时间: {html.escape(generated_at or '?')}</p>
         <div class="stat-grid">{stats_html}</div>
       </div>
       <div class="control-panel">
@@ -2201,8 +2201,8 @@ def generate_html_index(output_dir: Path, raw_dir: Path):
 
     data_json = json.dumps({
         "meta": {
-            "weekStart": meta.get("week_start", ""),
-            "weekEnd": meta.get("week_end", ""),
+            "weekStart": meta.get("start") or meta.get("week_start", ""),
+            "weekEnd": meta.get("end") or meta.get("week_end", ""),
             "generatedAt": meta.get("generated_at", ""),
         },
         "locations": locations,

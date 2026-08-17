@@ -21,27 +21,29 @@ description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期
 10. 自动运行只有全库校验通过后才能创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
 11. 正文引用统一使用 CommonMark 内联链接，例如 `[来源](path)`、`[事实](facts.md)`；禁止使用非 CommonMark 的脚注语法 `[^id]`。链接目标与 frontmatter 的 `sources[].resource` 使用同一相对路径。
 12. 内容 profile 约束每个周期要回答的问题，不规定标题、顺序、栏目数量或逐项字段；不要为了满足模板保留空栏目或重复事实。
+13. 每个周期使用 `Asia/Shanghai` 下精确到秒的半开窗口 `[start, end)`。Scheduled 只负责在窗口闭合后触发，实际启动抖动和 Agent 对“今天、昨天、上周”的理解不得改变窗口。
+14. 自 `2026-08-15T08:05:00+08:00` 起，日报边界固定为每天 08:05；周、月、年窗口由完整下级窗口无缝拼接，不额外访问飞书补采边缘。
 
 ## 周期路由
 
 始终完整读取 [OKF 输出契约](references/okf-profile.md)，再只读取目标周期的内容 profile：
 
 - 日：读取 [day-report.md](references/day-report.md)。基于飞书证据形成汤少坤个人一天的编辑式复盘。
-- 工作周：读取 [week-report.md](references/week-report.md)。覆盖周一至周五，回答各主题如何推进及为何得到当前结果。
-- 月：读取 [month-report.md](references/month-report.md)。直接聚合自然月日报事实，回答状态变化、反复模式和取舍。
+- 周：读取 [week-report.md](references/week-report.md)。覆盖截至周六 08:05 闭合的连续七个日报窗口，回答各主题如何推进及为何得到当前结果。
+- 月：读取 [month-report.md](references/month-report.md)。聚合每月 1 日 08:05 之间闭合的日报窗口，回答状态变化、反复模式和取舍。
 - 年：读取 [year-report.md](references/year-report.md)。聚合十二个月度事实，回答目标轨迹、转折、能力和经验候选。
 
-当前 `week` 是与周六 timer 配套的工作周，不含周末。周末日报仍进入月报。若要切换自然周，应作为独立调度迁移同时修改日期算法、timer 和已有周期定义。
+Scheduled 与覆盖窗口分离：日报在 08:05 后运行；周报窗口在周六 08:05 闭合、10:00 运行；月报窗口在每月 1 日 08:05 闭合、11:00 运行；年报窗口在每年 1 月 1 日 08:05 闭合、1 月 2 日运行。上级周期不访问飞书，只读取完整下级 facts。
 
 ## 日模式
 
-默认采集前一个完整自然日：
+默认采集最近一个已经闭合的日报窗口。例如 `2026-08-16` 日报覆盖 `[2026-08-16T08:05:00+08:00, 2026-08-17T08:05:00+08:00)`：
 
 ```bash
 uv run .agents/skills/generate-periodic-report/scripts/collect_day.py
 ```
 
-指定日期回补：
+指定周期标签回补；精确时间仍由窗口契约计算，调用者不能临时改写：
 
 ```bash
 uv run .agents/skills/generate-periodic-report/scripts/collect_day.py --date 2026-07-26
@@ -93,14 +95,16 @@ uv run .agents/skills/generate-periodic-report/scripts/render_reports.py --all
 
 Codex App 的定时任务本身已经是 Agent 运行。定时运行不得调用 `run_codex_automation.sh`、`codex exec` 或其他嵌套 Agent 入口；应在当前运行中直接完成采集、编写、校验和提交。
 
-日报在 `Asia/Shanghai` 固定安排于 08:05 或更晚。2026-08-15 的真实运行表明，App 在北京时间凌晨可能仍向 Agent 注入前一 UTC 日期；系统日期会压过本机脚本的正确本地日期，导致完整的昨日目标被误判为未来周期。若要把日报提前到 08:00 之前，必须先用一次真实计划运行确认 Agent 系统日期、本机时间和 `list_due_periods.py` 的 `today` 一致。
+周期目标必须由 `list_due_periods.py` 返回的 `now`、`targets` 和窗口契约决定。不得因为提示上下文中的日期描述不同而自行把脚本返回的已闭合窗口判为未来周期；若当前时间早于窗口 `end`，脚本本身不会把它列入 `targets`。
 
-每次运行先确认 `feishu/logs/` 没有未提交改动，再列出应补的周期：
+每次运行先检查 `feishu/logs/`，再列出应补周期：
 
 ```bash
 git status --porcelain=v1 --untracked-files=all -- feishu/logs
 uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --period <day|week|month|year>
 ```
+
+通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前精确窗口完全一致、状态为 `complete` 或 `partial`、但尚未生成 facts/analysis 的证据事务。此时运行 `collect_day.py --date <target> --resume-only`；成功返回 runtime JSON 后继续编译，不重新访问飞书。其他未提交状态仍必须停止。
 
 `targets` 按时间升序返回。逐个处理目标，每个目标都必须：
 
@@ -109,7 +113,7 @@ uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --per
 3. 运行 finalize 和全库校验。校验失败时停止，不处理后续目标。
 4. 按周期 prompt 只暂存 `feishu/logs/` 范围并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。
 
-`blocked` 表示从该周期起缺少完整下级事实。可以先完成它之前的 `targets`，随后必须报告阻塞并停止，不得跨越缺口。`skipped_initial_incomplete` 只记录自动化启用前的初始化残缺周期，不要求自动回补。若 `targets` 为空，不修改仓库；报告当前无到期周期以及可能的 `blocked`。
+`blocked` 表示从该周期起缺少完整下级事实。可以先完成它之前的 `targets`，随后必须报告阻塞并停止，不得跨越缺口。`skipped_initial_incomplete` 记录自动化启用前的初始化残缺周期，以及横跨 2026-08-15 新旧窗口契约、无法诚实声明精确覆盖的迁移周期。若 `targets` 为空，不修改仓库；报告当前无到期周期以及可能的 `blocked`。
 
 ## 旧调度回退入口
 

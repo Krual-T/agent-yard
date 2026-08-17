@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 from subprocess import CompletedProcess
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +16,7 @@ sys.path.insert(0, str(SCRIPTS))
 from finalize_period import rebuild_indexes  # noqa: E402
 from collect_day import (  # noqa: E402
     raw_failures,
+    resumable_context,
     supplemental_drafts,
     verify_lark_identity,
     weekly_context_gaps,
@@ -26,8 +27,11 @@ from render_reports import render_report  # noqa: E402
 from list_due_periods import list_due_periods  # noqa: E402
 from report_common import (  # noqa: E402
     build_period_spec,
+    day_window,
     latest_completed_week,
     month_dates,
+    period_window_for_id,
+    TIMEZONE,
     week_dates,
 )
 from validate_bundle import validate_bundle  # noqa: E402
@@ -40,6 +44,7 @@ def write_complete_fact(path: Path, period: str, period_id: str) -> None:
         "month": "Monthly Fact Record",
         "year": "Yearly Fact Record",
     }
+    start, end = period_window_for_id(period, period_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         f"""---
@@ -48,6 +53,8 @@ status: stable
 x-lifekernel:
   period: {period}
   period_id: {period_id}
+  start: {start.isoformat()}
+  end: {end.isoformat()}
   coverage: complete
 ---
 # Facts
@@ -204,18 +211,29 @@ x-lifekernel:
 
 
 class PeriodTests(unittest.TestCase):
-    def test_week_is_monday_through_friday(self) -> None:
+    def test_week_is_seven_daily_windows_ending_saturday(self) -> None:
         start, end, days = week_dates(date(2026, 7, 29))
-        self.assertEqual(start, date(2026, 7, 27))
+        self.assertEqual(start, date(2026, 7, 25))
         self.assertEqual(end, date(2026, 8, 1))
-        self.assertEqual(days, [date(2026, 7, day) for day in range(27, 32)])
+        self.assertEqual(days, [date(2026, 7, day) for day in range(25, 32)])
+
+    def test_day_window_is_precise_and_half_open(self) -> None:
+        start, end = day_window(date(2026, 8, 15))
+        self.assertEqual(start.isoformat(), "2026-08-15T08:05:00+08:00")
+        self.assertEqual(end.isoformat(), "2026-08-16T08:05:00+08:00")
 
     def test_latest_completed_week(self) -> None:
         self.assertEqual(latest_completed_week(date(2026, 8, 1)), date(2026, 7, 27))
         self.assertEqual(latest_completed_week(date(2026, 7, 29)), date(2026, 7, 20))
+        self.assertEqual(
+            latest_completed_week(datetime(2026, 8, 1, 8, 4, tzinfo=TIMEZONE)),
+            date(2026, 7, 20),
+        )
 
         spec = build_period_spec(Path("/tmp/reports"), "week", "2026-W31", date(2026, 8, 1))
         self.assertTrue(str(spec.baseline_path).endswith("weeks/2026/2026-W30/facts.md"))
+        self.assertEqual(spec.start.isoformat(), "2026-07-25T08:05:00+08:00")
+        self.assertEqual(spec.end.isoformat(), "2026-08-01T08:05:00+08:00")
 
     def test_month_handles_leap_year(self) -> None:
         start, end, days = month_dates(date(2024, 2, 15))
@@ -231,6 +249,8 @@ class PeriodTests(unittest.TestCase):
         self.assertTrue(str(spec.input_paths[0]).endswith("2026-07-01/facts.md"))
         self.assertTrue(str(spec.facts_output).endswith("months/2026/2026-07/facts.md"))
         self.assertTrue(str(spec.baseline_path).endswith("months/2026/2026-06/facts.md"))
+        self.assertEqual(spec.start.isoformat(), "2026-07-01T08:05:00+08:00")
+        self.assertEqual(spec.end.isoformat(), "2026-08-01T08:05:00+08:00")
 
     def test_year_spec_reads_monthly_facts(self) -> None:
         root = Path("/tmp/reports")
@@ -328,6 +348,46 @@ class IdentityTests(unittest.TestCase):
 
 
 class CollectionTests(unittest.TestCase):
+    def test_precise_complete_evidence_can_resume_without_recollection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project_root = Path(tmp)
+            target = date(2026, 8, 15)
+            start, end = day_window(target)
+            day_root = (
+                project_root
+                / "feishu/logs/evidence/daily/2026/08/2026-08-15"
+            )
+            manifest = day_root / "runs/run-1/manifest.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "status": "complete",
+                        "date": target.isoformat(),
+                        "period": {"start": start.isoformat(), "end": end.isoformat()},
+                        "facts_output": "feishu/logs/days/2026/08/2026-08-15/facts.md",
+                        "analysis_output": "feishu/logs/days/2026/08/2026-08-15/analysis.md",
+                        "draft_sources": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (day_root / "latest.json").write_text(
+                json.dumps(
+                    {
+                        "manifest": manifest.relative_to(project_root).as_posix(),
+                        "status": "complete",
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            result = resumable_context(day_root, project_root, target, start, end)
+
+            self.assertIsNotNone(result)
+            self.assertTrue(result["resumed"])
+            self.assertEqual(result["period"]["start"], start.isoformat())
+
     def test_supplemental_drafts_include_only_markdown_in_stable_order(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             day_root = Path(tmp)
@@ -348,10 +408,29 @@ class CollectionTests(unittest.TestCase):
     def test_null_task_items_are_treated_as_empty(self) -> None:
         response = {"ok": True, "data": {"items": None}}
         with patch("export_raw.run_lark_cli", side_effect=[response, response]):
-            result = fetch_tasks("2026-07-30", "2026-07-31")
+            result = fetch_tasks("2026-07-30T08:05:00+08:00", "2026-07-31T08:05:00+08:00")
 
         self.assertEqual(result["tasks"], [])
         self.assertEqual(result["meta"]["total"], 0)
+
+    def test_tasks_are_filtered_by_full_timestamp(self) -> None:
+        response = {
+            "ok": True,
+            "data": {
+                "items": [
+                    {"guid": "before", "created_at": "2026-08-15T08:04:59+08:00"},
+                    {"guid": "inside", "created_at": "2026-08-15T08:05:00+08:00"},
+                    {"guid": "end", "created_at": "2026-08-16T08:05:00+08:00"},
+                ]
+            },
+        }
+        with patch("export_raw.run_lark_cli", side_effect=[response, response]):
+            result = fetch_tasks(
+                "2026-08-15T08:05:00+08:00",
+                "2026-08-16T08:05:00+08:00",
+            )
+
+        self.assertEqual([item["guid"] for item in result["tasks"]], ["inside"])
 
     def test_weekly_context_release_becomes_full_draft(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -400,28 +479,39 @@ class AutomationContractTests(unittest.TestCase):
             first = bundle / "days" / "2026" / "08" / "2026-08-10" / "facts.md"
             write_complete_fact(first, "day", "2026-08-10")
 
-            result = list_due_periods(bundle, "day", date(2026, 8, 13))
+            result = list_due_periods(
+                bundle,
+                "day",
+                datetime(2026, 8, 13, 8, 6, tzinfo=TIMEZONE),
+            )
 
             self.assertEqual(result["targets"], ["2026-08-11", "2026-08-12"])
 
     def test_due_week_waits_for_complete_daily_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"
-            previous = bundle / "weeks" / "2026" / "2026-W31" / "facts.md"
-            write_complete_fact(previous, "week", "2026-W31")
-            for day in range(3, 7):
-                target = date(2026, 8, day)
-                day_path = bundle / "days" / "2026" / "08" / target.isoformat() / "facts.md"
+            previous = bundle / "weeks" / "2026" / "2026-W30" / "facts.md"
+            write_complete_fact(previous, "week", "2026-W30")
+            for target in [date(2026, 7, day) for day in range(25, 31)]:
+                day_path = bundle / "days" / "2026" / "07" / target.isoformat() / "facts.md"
                 write_complete_fact(day_path, "day", target.isoformat())
 
-            result = list_due_periods(bundle, "week", date(2026, 8, 8))
+            result = list_due_periods(
+                bundle,
+                "week",
+                datetime(2026, 8, 1, 10, 0, tzinfo=TIMEZONE),
+            )
             self.assertEqual(result["targets"], [])
-            self.assertEqual(result["blocked"], ["2026-W32"])
+            self.assertEqual(result["blocked"], ["2026-W31"])
 
-            friday = bundle / "days" / "2026" / "08" / "2026-08-07" / "facts.md"
-            write_complete_fact(friday, "day", "2026-08-07")
-            result = list_due_periods(bundle, "week", date(2026, 8, 8))
-            self.assertEqual(result["targets"], ["2026-W32"])
+            friday = bundle / "days" / "2026" / "07" / "2026-07-31" / "facts.md"
+            write_complete_fact(friday, "day", "2026-07-31")
+            result = list_due_periods(
+                bundle,
+                "week",
+                datetime(2026, 8, 1, 10, 0, tzinfo=TIMEZONE),
+            )
+            self.assertEqual(result["targets"], ["2026-W31"])
             self.assertEqual(result["blocked"], [])
 
     def test_due_month_skips_partial_history_before_first_complete_month(self) -> None:
@@ -434,10 +524,33 @@ class AutomationContractTests(unittest.TestCase):
                 path = bundle / "days" / "2026" / "08" / target.isoformat() / "facts.md"
                 write_complete_fact(path, "day", target.isoformat())
 
-            result = list_due_periods(bundle, "month", date(2026, 9, 1))
+            result = list_due_periods(
+                bundle,
+                "month",
+                datetime(2026, 9, 1, 11, 0, tzinfo=TIMEZONE),
+            )
 
-            self.assertEqual(result["targets"], ["2026-08"])
-            self.assertEqual(result["skipped_initial_incomplete"], ["2026-07"])
+            self.assertEqual(result["targets"], [])
+            self.assertEqual(
+                result["skipped_initial_incomplete"],
+                ["2026-07", "2026-08"],
+            )
+
+    def test_due_month_uses_precise_post_migration_daily_windows(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "logs"
+            _, _, september_days = month_dates(date(2026, 9, 1))
+            for target in september_days:
+                path = bundle / "days" / "2026" / "09" / target.isoformat() / "facts.md"
+                write_complete_fact(path, "day", target.isoformat())
+
+            result = list_due_periods(
+                bundle,
+                "month",
+                datetime(2026, 10, 1, 11, 0, tzinfo=TIMEZONE),
+            )
+
+            self.assertEqual(result["targets"], ["2026-09"])
 
     def test_all_prompts_require_scoped_local_commit(self) -> None:
         prompts = SCRIPTS.parent / "references" / "prompts"

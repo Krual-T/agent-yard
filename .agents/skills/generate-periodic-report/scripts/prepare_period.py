@@ -11,9 +11,13 @@ from report_common import (
     build_period_spec,
     now_local,
     parse_frontmatter,
+    parse_timestamp,
+    period_window_for_id,
     project_relative,
     relative_resource,
     write_json,
+    TIMEZONE,
+    WINDOW_CONTRACT_EFFECTIVE_AT,
 )
 
 
@@ -22,6 +26,7 @@ def inspect_fact(
     project_root: Path,
     report_root: Path,
     expected_type: str,
+    expected_period: str,
     output: Path,
 ) -> dict[str, str]:
     frontmatter, _ = parse_frontmatter(path)
@@ -32,12 +37,28 @@ def inspect_fact(
         raise ValueError("coverage is not complete")
     if frontmatter.get("status", "stable") != "stable":
         raise ValueError("input status is not stable")
+    period_id = str(profile.get("period_id") or path.parent.name)
+    expected_start, expected_end = period_window_for_id(expected_period, period_id)
+    if expected_start >= WINDOW_CONTRACT_EFFECTIVE_AT:
+        try:
+            actual_start = parse_timestamp(str(profile["start"]))
+            actual_end = parse_timestamp(str(profile["end"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("input has no precise schedule-window timestamps") from exc
+        if (actual_start, actual_end) != (expected_start, expected_end):
+            raise ValueError(
+                f"input window mismatch: expected [{expected_start.isoformat()}, "
+                f"{expected_end.isoformat()}), got [{actual_start.isoformat()}, "
+                f"{actual_end.isoformat()})"
+            )
     return {
         "path": project_relative(path, project_root),
         "resource": relative_resource(path, output),
         "title": frontmatter.get("title") or path.stem,
         "description": frontmatter.get("description", ""),
         "status": frontmatter.get("status", "stable"),
+        "start": str(profile.get("start") or ""),
+        "end": str(profile.get("end") or ""),
     }
 
 
@@ -51,7 +72,8 @@ def main() -> int:
     project_root = Path.cwd().resolve()
     report_root = (project_root / args.report_root).resolve()
     now = now_local()
-    spec = build_period_spec(report_root, args.period, args.target, now.date())
+    spec = build_period_spec(report_root, args.period, args.target, now)
+    input_period = "month" if args.period == "year" else "day"
     input_type = "Monthly Fact Record" if args.period == "year" else "Daily Fact Record"
     baseline_type = {
         "week": "Weekly Fact Record",
@@ -67,7 +89,14 @@ def main() -> int:
             missing.append(relative)
             continue
         try:
-            record = inspect_fact(path, project_root, report_root, input_type, spec.facts_output)
+            record = inspect_fact(
+                path,
+                project_root,
+                report_root,
+                input_type,
+                input_period,
+                spec.facts_output,
+            )
         except Exception as exc:
             invalid.append({"path": relative, "error": str(exc)})
             continue
@@ -83,6 +112,7 @@ def main() -> int:
                 project_root,
                 report_root,
                 baseline_type,
+                args.period,
                 spec.facts_output,
             )
             baseline_status = "available"
@@ -94,13 +124,15 @@ def main() -> int:
     run_id = now.strftime("%Y%m%dT%H%M%S%z")
     aggregation_dir = report_root / "evidence" / "aggregation" / args.period / spec.period_id / run_id
     context = {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "period-inputs",
         "status": status,
         "period": args.period,
         "period_id": spec.period_id,
         "start": spec.start.isoformat(),
         "end": spec.end.isoformat(),
+        "timezone": str(TIMEZONE),
+        "window_contract_effective_at": WINDOW_CONTRACT_EFFECTIVE_AT.isoformat(),
         "generated_at": now.isoformat(),
         "inputs": available,
         "baseline": baseline,

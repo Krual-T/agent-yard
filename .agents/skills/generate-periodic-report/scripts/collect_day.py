@@ -9,14 +9,16 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import yaml
 
 from report_common import (
+    day_window,
     day_output_paths,
     file_inventory,
+    latest_completed_day,
     now_local,
     parse_frontmatter,
     project_relative,
@@ -113,6 +115,52 @@ def supplemental_drafts(day_root: Path) -> list[Path]:
     return sorted(path for path in supplements_dir.rglob("*.md") if path.is_file())
 
 
+def resumable_context(
+    day_root: Path,
+    project_root: Path,
+    target: date,
+    start: datetime,
+    end: datetime,
+) -> dict[str, object] | None:
+    latest_path = day_root / "latest.json"
+    if not latest_path.is_file():
+        return None
+    try:
+        latest = json.loads(latest_path.read_text(encoding="utf-8"))
+        manifest_path = project_root / str(latest["manifest"])
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (KeyError, OSError, ValueError):
+        return None
+    if manifest.get("status") not in {"complete", "partial"}:
+        return None
+    if manifest.get("date") != target.isoformat():
+        return None
+    if manifest.get("period") != {"start": start.isoformat(), "end": end.isoformat()}:
+        return None
+    facts_output = project_root / str(manifest.get("facts_output") or "")
+    analysis_output = project_root / str(manifest.get("analysis_output") or "")
+    if facts_output.is_file() or analysis_output.is_file():
+        return None
+    return {
+        "status": manifest["status"],
+        "date": target.isoformat(),
+        "period": manifest["period"],
+        "manifest": project_relative(manifest_path, project_root),
+        "lark_profile": manifest.get("lark_profile", ""),
+        "lark_account": manifest.get("lark_account"),
+        "facts_output": manifest.get("facts_output"),
+        "analysis_output": manifest.get("analysis_output"),
+        "baseline": manifest.get("baseline"),
+        "baseline_status": manifest.get("baseline_status", "missing"),
+        "baseline_error": manifest.get("baseline_error", ""),
+        "draft_sources": manifest.get("draft_sources", []),
+        "failures": manifest.get("failures", []),
+        "context_gaps": manifest.get("context_gaps", []),
+        "precision_limits": manifest.get("precision_limits", []),
+        "resumed": True,
+    }
+
+
 def run_checked(command: list[str]) -> None:
     result = subprocess.run(command, check=False, stdout=sys.stderr, stderr=sys.stderr)
     if result.returncode:
@@ -167,24 +215,40 @@ def verify_lark_identity(accounts_path: Path, profile: str) -> dict[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Collect one day of LifeKernel report evidence")
-    parser.add_argument("--date", help="Natural day to collect, default yesterday in Asia/Shanghai")
+    parser.add_argument(
+        "--date",
+        help="Report cycle label (YYYY-MM-DD); the exact window comes from the schedule contract",
+    )
     parser.add_argument("--report-root", default="feishu/logs")
     parser.add_argument("--config-dir", default="feishu")
     parser.add_argument("--lark-profile", default="work-report")
     parser.add_argument("--run-id")
+    parser.add_argument(
+        "--resume-only",
+        action="store_true",
+        help="Return an existing compatible evidence transaction without collecting",
+    )
     args = parser.parse_args()
 
     project_root = Path.cwd().resolve()
     report_root = (project_root / args.report_root).resolve()
     config_dir = (project_root / args.config_dir).resolve()
     now = now_local()
-    target = now.date() - timedelta(days=1) if not args.date else date.fromisoformat(args.date)
-    end = target + timedelta(days=1)
+    target = latest_completed_day(now) if not args.date else date.fromisoformat(args.date)
+    start, end = day_window(target)
     run_id = args.run_id or now.strftime("%Y%m%dT%H%M%S%z")
+
+    day_root = report_root / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
+    existing = resumable_context(day_root, project_root, target, start, end)
+    if existing is not None:
+        print(json.dumps(existing, ensure_ascii=False, indent=2))
+        return 0
+    if args.resume_only:
+        return 3
+
     os.environ["LIFEKERNEL_LARK_PROFILE"] = args.lark_profile
     lark_account = verify_lark_identity(config_dir / "身份" / "accounts.yaml", args.lark_profile)
 
-    day_root = report_root / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
     runs_dir = day_root / "runs"
     final_run = runs_dir / run_id
     staging = day_root / f".incomplete-{run_id}"
@@ -202,9 +266,9 @@ def main() -> int:
             [
                 sys.executable,
                 str(script_dir / "export_raw.py"),
-                "--week-start",
-                target.isoformat(),
-                "--week-end",
+                "--start",
+                start.isoformat(),
+                "--end",
                 end.isoformat(),
                 "--output-dir",
                 str(raw_dir),
@@ -220,7 +284,7 @@ def main() -> int:
                     "--week-start",
                     (target - timedelta(days=4)).isoformat(),
                     "--week-end",
-                    end.isoformat(),
+                    end.date().isoformat(),
                     "--output-dir",
                     str(raw_dir),
                 ]
@@ -239,10 +303,11 @@ def main() -> int:
         write_json(
             staging / "manifest.json",
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "kind": "daily-evidence",
                 "status": "failed",
                 "date": target.isoformat(),
+                "period": {"start": start.isoformat(), "end": end.isoformat()},
                 "run_id": run_id,
                 "lark_profile": args.lark_profile,
                 "lark_account": lark_account,
@@ -264,12 +329,12 @@ def main() -> int:
     failures = raw_failures(raw_dir)
     context_gaps = weekly_context_gaps(raw_dir)
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "daily-evidence",
         "status": "complete" if not failures else "partial",
         "coverage": "complete" if not failures else "partial",
         "date": target.isoformat(),
-        "period": {"start": target.isoformat(), "end": end.isoformat()},
+        "period": {"start": start.isoformat(), "end": end.isoformat()},
         "run_id": run_id,
         "lark_profile": args.lark_profile,
         "lark_account": lark_account,
@@ -277,6 +342,10 @@ def main() -> int:
         "completed_at": now_local().isoformat(),
         "failures": failures,
         "context_gaps": context_gaps,
+        "precision_limits": [
+            "Drive edit/comment filters are hour-aggregated by the upstream service; "
+            "sub-hour boundaries may include adjacent document activity.",
+        ],
         "files": file_inventory(staging),
         "facts_output": project_relative(facts_output, project_root),
         "analysis_output": project_relative(analysis_output, project_root),
@@ -316,6 +385,7 @@ def main() -> int:
             {
                 "status": manifest["status"],
                 "date": target.isoformat(),
+                "period": manifest["period"],
                 "manifest": project_relative(manifest_path, project_root),
                 "lark_profile": args.lark_profile,
                 "lark_account": lark_account,
@@ -327,6 +397,7 @@ def main() -> int:
                 "draft_sources": manifest["draft_sources"],
                 "failures": failures,
                 "context_gaps": context_gaps,
+                "precision_limits": manifest["precision_limits"],
             },
             ensure_ascii=False,
             indent=2,

@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Iterable
 
@@ -14,10 +14,17 @@ from report_common import (
     build_period_spec,
     day_output_paths,
     latest_completed_week,
+    latest_completed_day,
+    latest_completed_year,
     month_dates,
     now_local,
+    normalize_now,
     parse_frontmatter,
+    parse_timestamp,
+    period_window_for_id,
     previous_month,
+    TIMEZONE,
+    WINDOW_CONTRACT_EFFECTIVE_AT,
 )
 
 
@@ -108,8 +115,28 @@ def complete_period_starts(report_root: Path, period: str) -> list[date]:
     return sorted(result)
 
 
-def due_days(report_root: Path, today: date) -> dict[str, object]:
-    end = today - timedelta(days=1)
+def expected_fact_window(path: Path, period: str) -> tuple[datetime, datetime] | None:
+    try:
+        return period_window_for_id(period, path.parent.name)
+    except ValueError:
+        return None
+
+
+def fact_window_is_compatible(path: Path, period: str) -> bool:
+    expected = expected_fact_window(path, period)
+    if expected is None or expected[0] < WINDOW_CONTRACT_EFFECTIVE_AT:
+        return True
+    try:
+        frontmatter, _ = parse_frontmatter(path)
+        profile = frontmatter.get("x-lifekernel") or {}
+        actual = (parse_timestamp(str(profile["start"])), parse_timestamp(str(profile["end"])))
+    except (KeyError, TypeError, ValueError):
+        return False
+    return actual == expected
+
+
+def due_days(report_root: Path, current: date | datetime) -> dict[str, object]:
+    end = latest_completed_day(current)
     completed = complete_day_dates(report_root)
     start = completed[-1] + timedelta(days=1) if completed else end
     targets = [
@@ -121,20 +148,32 @@ def due_days(report_root: Path, today: date) -> dict[str, object]:
 
 
 def period_inputs_complete(paths: Iterable[Path], input_period: str) -> bool:
-    return all(is_complete_fact(path, input_period) for path in paths)
+    return all(
+        is_complete_fact(path, input_period) and fact_window_is_compatible(path, input_period)
+        for path in paths
+    )
 
 
-def due_weeks(report_root: Path, today: date) -> dict[str, object]:
-    end = latest_completed_week(today)
+def crosses_window_migration(start: datetime, end: datetime) -> bool:
+    return start < WINDOW_CONTRACT_EFFECTIVE_AT <= end
+
+
+def due_weeks(report_root: Path, current: date | datetime) -> dict[str, object]:
+    end = latest_completed_week(current)
     completed = complete_period_starts(report_root, "week")
     start = completed[-1] + timedelta(days=7) if completed else end
     targets: list[str] = []
     blocked: list[str] = []
+    skipped: list[str] = []
     current = start
     while current <= end:
         period_id = f"{current.isocalendar().year}-W{current.isocalendar().week:02d}"
-        spec = build_period_spec(report_root, "week", period_id, today)
+        spec = build_period_spec(report_root, "week", period_id, current)
         if is_complete_fact(spec.facts_output, "week"):
+            current += timedelta(days=7)
+            continue
+        if crosses_window_migration(spec.start, spec.end):
+            skipped.append(period_id)
             current += timedelta(days=7)
             continue
         if not period_inputs_complete(spec.input_paths, "day"):
@@ -142,10 +181,10 @@ def due_weeks(report_root: Path, today: date) -> dict[str, object]:
             break
         targets.append(period_id)
         current += timedelta(days=7)
-    return {"targets": targets, "blocked": blocked, "skipped_initial_incomplete": []}
+    return {"targets": targets, "blocked": blocked, "skipped_initial_incomplete": skipped}
 
 
-def due_months(report_root: Path, today: date) -> dict[str, object]:
+def due_months(report_root: Path, current: date | datetime) -> dict[str, object]:
     completed = complete_period_starts(report_root, "month")
     days = complete_day_dates(report_root)
     if completed:
@@ -157,15 +196,18 @@ def due_months(report_root: Path, today: date) -> dict[str, object]:
     else:
         return {"targets": [], "blocked": [], "skipped_initial_incomplete": []}
 
-    end = month_start(previous_month(today))
+    end = month_start(previous_month(current))
     targets: list[str] = []
     blocked: list[str] = []
     skipped: list[str] = []
     current = start
     while current <= end:
         period_id = current.strftime("%Y-%m")
-        spec = build_period_spec(report_root, "month", period_id, today)
+        spec = build_period_spec(report_root, "month", period_id, current)
         if is_complete_fact(spec.facts_output, "month"):
+            chain_started = True
+        elif crosses_window_migration(spec.start, spec.end):
+            skipped.append(period_id)
             chain_started = True
         elif period_inputs_complete(spec.input_paths, "day"):
             targets.append(period_id)
@@ -179,7 +221,7 @@ def due_months(report_root: Path, today: date) -> dict[str, object]:
     return {"targets": targets, "blocked": blocked, "skipped_initial_incomplete": skipped}
 
 
-def due_years(report_root: Path, today: date) -> dict[str, object]:
+def due_years(report_root: Path, current: date | datetime) -> dict[str, object]:
     completed = complete_period_starts(report_root, "year")
     months = complete_period_starts(report_root, "month")
     if completed:
@@ -194,10 +236,13 @@ def due_years(report_root: Path, today: date) -> dict[str, object]:
     targets: list[str] = []
     blocked: list[str] = []
     skipped: list[str] = []
-    for year in range(start_year, today.year):
+    for year in range(start_year, latest_completed_year(current) + 1):
         period_id = str(year)
-        spec = build_period_spec(report_root, "year", period_id, today)
+        spec = build_period_spec(report_root, "year", period_id, current)
         if is_complete_fact(spec.facts_output, "year"):
+            chain_started = True
+        elif crosses_window_migration(spec.start, spec.end):
+            skipped.append(period_id)
             chain_started = True
         elif period_inputs_complete(spec.input_paths, "month"):
             targets.append(period_id)
@@ -210,28 +255,45 @@ def due_years(report_root: Path, today: date) -> dict[str, object]:
     return {"targets": targets, "blocked": blocked, "skipped_initial_incomplete": skipped}
 
 
-def list_due_periods(report_root: Path, period: str, today: date) -> dict[str, object]:
+def list_due_periods(
+    report_root: Path,
+    period: str,
+    current: date | datetime,
+) -> dict[str, object]:
     handlers = {
         "day": due_days,
         "week": due_weeks,
         "month": due_months,
         "year": due_years,
     }
-    result = handlers[period](report_root, today)
-    return {"period": period, "today": today.isoformat(), **result}
+    now = normalize_now(current)
+    result = handlers[period](report_root, now)
+    return {
+        "period": period,
+        "now": now.isoformat(),
+        "timezone": str(TIMEZONE),
+        "window_contract_effective_at": WINDOW_CONTRACT_EFFECTIVE_AT.isoformat(),
+        **result,
+    }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--period", required=True, choices=("day", "week", "month", "year"))
     parser.add_argument("--report-root", default="feishu/logs")
-    parser.add_argument("--today", help="Override the Asia/Shanghai current date (YYYY-MM-DD)")
+    parser.add_argument("--now", help="Override the Asia/Shanghai current time (ISO 8601)")
+    parser.add_argument("--today", help="Legacy date override; interpreted at 23:59:59")
     args = parser.parse_args()
 
-    today = date.fromisoformat(args.today) if args.today else now_local().date()
+    if args.now:
+        current = parse_timestamp(args.now)
+    elif args.today:
+        current = datetime.combine(date.fromisoformat(args.today), time.max, TIMEZONE)
+    else:
+        current = now_local()
     print(
         json.dumps(
-            list_due_periods(Path(args.report_root).resolve(), args.period, today),
+            list_due_periods(Path(args.report_root).resolve(), args.period, current),
             ensure_ascii=False,
             indent=2,
         )

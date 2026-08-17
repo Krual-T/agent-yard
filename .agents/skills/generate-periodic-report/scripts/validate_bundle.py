@@ -10,7 +10,14 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Iterable
 
-from report_common import RESERVED_DIRECTORIES, RESERVED_MARKDOWN, parse_frontmatter
+from report_common import (
+    RESERVED_DIRECTORIES,
+    RESERVED_MARKDOWN,
+    parse_frontmatter,
+    parse_timestamp,
+    period_window_for_id,
+    WINDOW_CONTRACT_EFFECTIVE_AT,
+)
 
 
 URL_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
@@ -37,15 +44,19 @@ def has_heading(body: str, heading: str) -> bool:
 
 def expected_baseline_path(bundle: Path, period: str, profile: dict[str, Any]) -> Path | None:
     try:
-        start = date.fromisoformat(str(profile["start"]))
         if period == "week":
-            previous = start - timedelta(days=7)
+            match = re.fullmatch(r"(\d{4})-W(\d{2})", str(profile["period_id"]))
+            if not match:
+                return None
+            current = date.fromisocalendar(int(match.group(1)), int(match.group(2)), 1)
+            previous = current - timedelta(days=7)
             iso_year, iso_week, _ = previous.isocalendar()
             return (
                 bundle / "weeks" / str(iso_year) / f"{iso_year}-W{iso_week:02d}" / "facts.md"
             ).resolve()
         if period == "month":
-            previous = start - timedelta(days=1)
+            current = date.fromisoformat(f"{profile['period_id']}-01")
+            previous = current - timedelta(days=1)
             return (
                 bundle / "months" / str(previous.year) / f"{previous:%Y-%m}" / "facts.md"
             ).resolve()
@@ -182,6 +193,30 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                 if not profile.get(key):
                     errors.append(f"x-lifekernel missing {key!r}: {path}")
             period = profile.get("period")
+            try:
+                period_start = parse_timestamp(str(profile["start"]))
+                period_end = parse_timestamp(str(profile["end"]))
+                if period_end <= period_start:
+                    errors.append(f"x-lifekernel end must be later than start: {path}")
+            except (KeyError, TypeError, ValueError):
+                period_start = None
+                period_end = None
+                errors.append(f"x-lifekernel start/end must be ISO date or datetime: {path}")
+            if period in {"day", "week", "month", "year"}:
+                try:
+                    expected_start, expected_end = period_window_for_id(
+                        str(period), str(profile["period_id"])
+                    )
+                    if expected_start >= WINDOW_CONTRACT_EFFECTIVE_AT and (
+                        period_start,
+                        period_end,
+                    ) != (expected_start, expected_end):
+                        errors.append(
+                            "x-lifekernel window does not match the schedule contract: "
+                            f"{path}"
+                        )
+                except (KeyError, TypeError, ValueError):
+                    pass
             legacy_import = profile.get("profile") == LEGACY_IMPORT_PROFILE
             if legacy_import:
                 if period != "week":
@@ -265,13 +300,11 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                         ):
                             errors.append(f"{period} facts contain a source from the wrong layer: {path}")
                         if period in {"week", "month", "year"}:
-                            try:
-                                expected_count = 12 if period == "year" else (
-                                    date.fromisoformat(str(profile["end"]))
-                                    - date.fromisoformat(str(profile["start"]))
-                                ).days
-                            except (KeyError, ValueError):
-                                expected_count = -1
+                            expected_count = 12 if period == "year" else (
+                                (period_end - period_start).days
+                                if period_start is not None and period_end is not None
+                                else -1
+                            )
                             if len(set(lower_sources)) != expected_count:
                                 errors.append(
                                     f"{period} facts must cite all {expected_count} lower-period inputs: {path}"

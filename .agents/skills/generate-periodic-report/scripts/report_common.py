@@ -8,7 +8,7 @@ import json
 import os
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, Iterable
 from zoneinfo import ZoneInfo
@@ -17,6 +17,8 @@ import yaml
 
 
 TIMEZONE = ZoneInfo("Asia/Shanghai")
+REPORT_BOUNDARY_TIME = time(8, 5)
+WINDOW_CONTRACT_EFFECTIVE_AT = datetime(2026, 8, 15, 8, 5, tzinfo=TIMEZONE)
 RESERVED_MARKDOWN = {"AGENTS.md", "index.md", "log.md"}
 RESERVED_DIRECTORIES = {"evidence"}
 
@@ -25,8 +27,8 @@ RESERVED_DIRECTORIES = {"evidence"}
 class PeriodSpec:
     kind: str
     period_id: str
-    start: date
-    end: date
+    start: datetime
+    end: datetime
     input_paths: tuple[Path, ...]
     baseline_path: Path
     facts_output: Path
@@ -35,6 +37,30 @@ class PeriodSpec:
 
 def now_local() -> datetime:
     return datetime.now(TIMEZONE)
+
+
+def normalize_now(value: date | datetime) -> datetime:
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=TIMEZONE)
+        return value.astimezone(TIMEZONE)
+    return datetime.combine(value, time.max, TIMEZONE)
+
+
+def parse_timestamp(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=TIMEZONE)
+    return parsed.astimezone(TIMEZONE)
+
+
+def report_boundary(value: date) -> datetime:
+    return datetime.combine(value, REPORT_BOUNDARY_TIME, TIMEZONE)
+
+
+def day_window(target: date) -> tuple[datetime, datetime]:
+    start = report_boundary(target)
+    return start, start + timedelta(days=1)
 
 
 def parse_date(value: str) -> date:
@@ -98,13 +124,32 @@ def day_output_paths(report_root: Path, target: date) -> tuple[Path, Path]:
 
 def week_dates(anchor: date) -> tuple[date, date, list[date]]:
     monday = anchor - timedelta(days=anchor.weekday())
-    saturday = monday + timedelta(days=5)
-    return monday, saturday, [monday + timedelta(days=offset) for offset in range(5)]
+    end = monday + timedelta(days=5)
+    start = end - timedelta(days=7)
+    return start, end, [start + timedelta(days=offset) for offset in range(7)]
 
 
-def latest_completed_week(today: date) -> date:
-    monday = today - timedelta(days=today.weekday())
-    return monday if today.weekday() >= 5 else monday - timedelta(days=7)
+def week_window(anchor: date) -> tuple[datetime, datetime, list[date]]:
+    start, end, days = week_dates(anchor)
+    return report_boundary(start), report_boundary(end), days
+
+
+def latest_completed_day(current: date | datetime) -> date:
+    now = normalize_now(current)
+    boundary = report_boundary(now.date())
+    if now < boundary:
+        boundary -= timedelta(days=1)
+    return (boundary - timedelta(days=1)).date()
+
+
+def latest_completed_week(current: date | datetime) -> date:
+    now = normalize_now(current)
+    days_since_saturday = (now.weekday() - 5) % 7
+    boundary_date = now.date() - timedelta(days=days_since_saturday)
+    boundary = report_boundary(boundary_date)
+    if now < boundary:
+        boundary_date -= timedelta(days=7)
+    return boundary_date - timedelta(days=5)
 
 
 def month_bounds(target: date) -> tuple[date, date]:
@@ -119,45 +164,88 @@ def month_dates(target: date) -> tuple[date, date, list[date]]:
     return start, end, [start + timedelta(days=offset) for offset in range(count)]
 
 
-def previous_month(today: date) -> date:
-    return today.replace(day=1) - timedelta(days=1)
+def month_window(target: date) -> tuple[datetime, datetime, list[date]]:
+    start, end, days = month_dates(target)
+    return report_boundary(start), report_boundary(end), days
 
 
-def resolve_week_target(value: str | None, today: date) -> date:
+def previous_month(current: date | datetime) -> date:
+    now = normalize_now(current)
+    current_boundary = report_boundary(now.date().replace(day=1))
+    closed_boundary = current_boundary if now >= current_boundary else report_boundary(
+        (now.date().replace(day=1) - timedelta(days=1)).replace(day=1)
+    )
+    return closed_boundary.date() - timedelta(days=1)
+
+
+def year_window(year: int) -> tuple[datetime, datetime]:
+    return report_boundary(date(year, 1, 1)), report_boundary(date(year + 1, 1, 1))
+
+
+def period_window_for_id(kind: str, period_id: str) -> tuple[datetime, datetime]:
+    if kind == "day":
+        return day_window(date.fromisoformat(period_id))
+    if kind == "week":
+        match = re.fullmatch(r"(\d{4})-W(\d{2})", period_id)
+        if not match:
+            raise ValueError("week period id must be YYYY-WNN")
+        anchor = date.fromisocalendar(int(match.group(1)), int(match.group(2)), 1)
+        start, end, _ = week_window(anchor)
+        return start, end
+    if kind == "month":
+        start, end, _ = month_window(date.fromisoformat(f"{period_id}-01"))
+        return start, end
+    if kind == "year":
+        return year_window(int(period_id))
+    raise ValueError(f"unsupported period: {kind}")
+
+
+def latest_completed_year(current: date | datetime) -> int:
+    now = normalize_now(current)
+    boundary = report_boundary(date(now.year, 1, 1))
+    return now.year - 1 if now >= boundary else now.year - 2
+
+
+def resolve_week_target(value: str | None, current: date | datetime) -> date:
     if not value:
-        return latest_completed_week(today)
+        return latest_completed_week(current)
     match = re.fullmatch(r"(\d{4})-W(\d{2})", value)
     if match:
         return date.fromisocalendar(int(match.group(1)), int(match.group(2)), 1)
     return parse_date(value)
 
 
-def resolve_month_target(value: str | None, today: date) -> date:
+def resolve_month_target(value: str | None, current: date | datetime) -> date:
     if not value:
-        return previous_month(today)
+        return previous_month(current)
     if not re.fullmatch(r"\d{4}-\d{2}", value):
         raise ValueError("month target must be YYYY-MM")
     return date.fromisoformat(f"{value}-01")
 
 
-def resolve_year_target(value: str | None, today: date) -> int:
+def resolve_year_target(value: str | None, current: date | datetime) -> int:
     if not value:
-        return today.year - 1
+        return latest_completed_year(current)
     if not re.fullmatch(r"\d{4}", value):
         raise ValueError("year target must be YYYY")
     return int(value)
 
 
-def build_period_spec(report_root: Path, kind: str, target: str | None, today: date) -> PeriodSpec:
+def build_period_spec(
+    report_root: Path,
+    kind: str,
+    target: str | None,
+    current: date | datetime,
+) -> PeriodSpec:
     knowledge = report_root
     if kind == "week":
-        anchor = resolve_week_target(target, today)
-        start, end, days = week_dates(anchor)
-        iso_year, iso_week, _ = start.isocalendar()
+        anchor = resolve_week_target(target, current)
+        start, end, days = week_window(anchor)
+        iso_year, iso_week, _ = anchor.isocalendar()
         period_id = f"{iso_year}-W{iso_week:02d}"
         inputs = tuple(day_output_paths(report_root, item)[0] for item in days)
         parent = knowledge / "weeks" / str(iso_year) / period_id
-        previous_start = start - timedelta(days=7)
+        previous_start = anchor - timedelta(days=7)
         previous_year, previous_week, _ = previous_start.isocalendar()
         baseline = (
             knowledge
@@ -167,12 +255,12 @@ def build_period_spec(report_root: Path, kind: str, target: str | None, today: d
             / "facts.md"
         )
     elif kind == "month":
-        anchor = resolve_month_target(target, today)
-        start, end, days = month_dates(anchor)
-        period_id = f"{start:%Y-%m}"
+        anchor = resolve_month_target(target, current)
+        start, end, days = month_window(anchor)
+        period_id = f"{anchor:%Y-%m}"
         inputs = tuple(day_output_paths(report_root, item)[0] for item in days)
-        parent = knowledge / "months" / str(start.year) / period_id
-        previous = start - timedelta(days=1)
+        parent = knowledge / "months" / str(anchor.year) / period_id
+        previous = anchor - timedelta(days=1)
         baseline = (
             knowledge
             / "months"
@@ -181,8 +269,8 @@ def build_period_spec(report_root: Path, kind: str, target: str | None, today: d
             / "facts.md"
         )
     elif kind == "year":
-        year = resolve_year_target(target, today)
-        start, end = date(year, 1, 1), date(year + 1, 1, 1)
+        year = resolve_year_target(target, current)
+        start, end = year_window(year)
         period_id = str(year)
         inputs = tuple(
             knowledge / "months" / str(year) / f"{year}-{month:02d}" / "facts.md"

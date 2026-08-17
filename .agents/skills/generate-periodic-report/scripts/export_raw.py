@@ -4,11 +4,14 @@
 从飞书 API 拉取指定时间范围的群聊、私聊、云文档操作记录、任务、日历、会议等，保存为原始 JSON。
 
 用法:
-    python export_raw.py --week-start 2026-05-11 --week-end 2026-05-16 --output-dir ./raw
+    python export_raw.py \
+      --start 2026-08-15T08:05:00+08:00 \
+      --end 2026-08-16T08:05:00+08:00 \
+      --output-dir ./raw
 
 参数:
-    --week-start        周一开始日期 (YYYY-MM-DD)
-    --week-end          结束日期 (不含, YYYY-MM-DD), 默认 week-start + 5 天
+    --start             开始时间（含，ISO 8601；兼容 YYYY-MM-DD）
+    --end               结束时间（不含，ISO 8601；兼容 YYYY-MM-DD）
     --output-dir        原始数据输出目录, 默认 ./raw
     --config-dir        飞书联系人/群组配置目录, 默认 ./feishu
     --max-doc-contents  最多获取文档内容的数量, 默认 20
@@ -25,6 +28,10 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+
+TIMEZONE = ZoneInfo("Asia/Shanghai")
 
 # Fix Windows console encoding
 if hasattr(sys.stdout, "reconfigure"):
@@ -159,6 +166,32 @@ def to_iso_start(date_str: str) -> str:
     if "T" in date_str:
         return date_str
     return f"{date_str}T00:00:00+08:00"
+
+
+def parse_boundary(value: str) -> datetime:
+    parsed = datetime.fromisoformat(to_iso_start(value))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=TIMEZONE)
+    return parsed.astimezone(TIMEZONE)
+
+
+def parse_item_timestamp(value: object) -> datetime | None:
+    if value is None or value == "":
+        return None
+    try:
+        if isinstance(value, (int, float)) or str(value).isdigit():
+            numeric = int(value)
+            if numeric > 10**14:
+                numeric /= 1_000_000
+            elif numeric > 10**11:
+                numeric /= 1_000
+            return datetime.fromtimestamp(numeric, TIMEZONE)
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=TIMEZONE)
+        return parsed.astimezone(TIMEZONE)
+    except (OverflowError, TypeError, ValueError):
+        return None
 
 
 def extract_image_keys(content: str) -> list[str]:
@@ -674,6 +707,9 @@ def fetch_tasks(week_start: str, week_end: str) -> dict:
 
     all_tasks = []
     seen_guids = set()
+    start = parse_boundary(week_start)
+    end = parse_boundary(week_end)
+    excluded_without_timestamp = 0
 
     for cmd_name, extra_args in [
         ("+get-my-tasks", ["--created_at", to_iso_start(week_start)]),
@@ -693,10 +729,11 @@ def fetch_tasks(week_start: str, week_end: str) -> dict:
 
         items = (data.get("data", {}).get("items") or []) if isinstance(data.get("data"), dict) else []
         for item in items:
-            created = item.get("created_at", "")
-            # 客户端时间过滤：只保留 [week_start, week_end) 范围内的任务
-            item_date = created[:10] if created else ""
-            if item_date and not (week_start <= item_date < week_end):
+            created = parse_item_timestamp(item.get("created_at"))
+            if created is None:
+                excluded_without_timestamp += 1
+                continue
+            if not (start <= created < end):
                 continue
 
             guid = item.get("guid")
@@ -711,7 +748,12 @@ def fetch_tasks(week_start: str, week_end: str) -> dict:
     return {
         "ok": True,
         "tasks": all_tasks,
-        "meta": {"total": len(all_tasks)},
+        "meta": {
+            "total": len(all_tasks),
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "excluded_without_timestamp": excluded_without_timestamp,
+        },
     }
 
 
@@ -788,16 +830,32 @@ def collect_items(data: dict, keys: list[str]) -> list:
 
 def main():
     parser = argparse.ArgumentParser(description="飞书周期汇报原始数据采集")
-    parser.add_argument("--week-start", required=True, help="周一开始日期 (YYYY-MM-DD)")
-    parser.add_argument("--week-end", help="结束日期 (不含, YYYY-MM-DD)，默认 week-start + 5 天")
+    parser.add_argument(
+        "--start",
+        "--week-start",
+        dest="start",
+        required=True,
+        help="开始时间（含，ISO 8601；兼容 YYYY-MM-DD）",
+    )
+    parser.add_argument(
+        "--end",
+        "--week-end",
+        dest="end",
+        required=True,
+        help="结束时间（不含，ISO 8601；兼容 YYYY-MM-DD）",
+    )
     parser.add_argument("--output-dir", default="./raw", help="输出目录")
     parser.add_argument("--config-dir", default="./feishu", help="配置目录 (默认相对于当前工作目录)")
     parser.add_argument("--max-doc-contents", type=int, default=20, help="最多获取文档内容的数量")
     parser.add_argument("--max-doc-comments", type=int, default=20, help="最多获取评论明细的文档数量")
     args = parser.parse_args()
 
-    week_start = args.week_start
-    week_end = args.week_end or (datetime.strptime(week_start, "%Y-%m-%d") + timedelta(days=5)).strftime("%Y-%m-%d")
+    start = parse_boundary(args.start)
+    end = parse_boundary(args.end)
+    if end <= start:
+        raise SystemExit("--end must be later than --start")
+    week_start = start.isoformat(timespec="seconds")
+    week_end = end.isoformat(timespec="seconds")
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -918,8 +976,8 @@ def main():
 
     # 保存元数据
     meta = {
-        "week_start": week_start,
-        "week_end": week_end,
+        "start": week_start,
+        "end": week_end,
         "generated_at": datetime.now().isoformat(),
         "current_user": {
             "open_id": current_user_open_id,

@@ -7,9 +7,9 @@
 | Period | Facts type | Analysis type | Facts primary inputs |
 |---|---|---|---|
 | day | `Daily Fact Record` | `Daily Analysis` | 当日 draft/raw |
-| week | `Weekly Fact Record` | `Weekly Analysis` | 本工作周日报 facts |
-| month | `Monthly Fact Record` | `Monthly Analysis` | 当月日报 facts |
-| year | `Yearly Fact Record` | `Yearly Analysis` | 当年月报 facts |
+| week | `Weekly Fact Record` | `Weekly Analysis` | 周六至周五的 7 份日报 facts |
+| month | `Monthly Fact Record` | `Monthly Analysis` | 月初边界之间的全部日报 facts |
+| year | `Yearly Fact Record` | `Yearly Analysis` | 年初边界之间的 12 份月报 facts |
 
 事实可以额外引用一份上一同周期稳定 facts 作为 `period-baseline`。Analysis 必须只有一个 source，即同周期 facts。
 
@@ -26,15 +26,15 @@ generated:
   by: lifekernel-report/2
   at: 2026-08-01T10:00:00+08:00
 sources:
-  - id: day-0727
-    resource: ../../../days/2026/07/2026-07-27/facts.md
+  - id: day-0725
+    resource: ../../../days/2026/07/2026-07-25/facts.md
   - id: period-baseline
     resource: ../2026-W30/facts.md
 x-lifekernel:
   period: week
   period_id: 2026-W31
-  start: 2026-07-27
-  end: 2026-08-01
+  start: 2026-07-25T08:05:00+08:00
+  end: 2026-08-01T08:05:00+08:00
   coverage: complete
   profile: periodic-review/v2
 ---
@@ -47,7 +47,7 @@ x-lifekernel:
 ```markdown
 # <周期>事实记录
 
-> 时间范围: YYYY-MM-DD ~ YYYY-MM-DD（不含结束日）
+> 时间范围: YYYY-MM-DD HH:MM ~ YYYY-MM-DD HH:MM（不含结束时刻，Asia/Shanghai）
 > 生成时间: YYYY-MM-DD HH:MM
 
 ## 主题: <主题名>
@@ -88,13 +88,15 @@ sources:
 x-lifekernel:
   period: week
   period_id: 2026-W31
-  start: 2026-07-27
-  end: 2026-08-01
+  start: 2026-07-25T08:05:00+08:00
+  end: 2026-08-01T08:05:00+08:00
   coverage: complete
   profile: periodic-review/v2
 ---
 ```
 
 Analysis 的每项重要判断都通过 `[事实](facts.md)` 链接到同目录事实记录。对应周期 report profile 只定义分析目标和应回答的问题，不规定标题、顺序、栏目数量或逐项字段；正文可以按当前内容自由组织。
+
+`x-lifekernel.start` 和 `x-lifekernel.end` 必须保留带时区的 ISO 8601 时间戳，采用左闭右开区间 `[start, end)`。Scheduled 的实际启动时间只负责触发，不得替代或平移运行时上下文给出的覆盖窗口。
 
 `finalize_period.py` 会把 analysis 渲染为同一周期目录中的 `visual.html`，与 `facts.md`、`analysis.md` 放在一起。每份日报、周报、月报和年报分别生成自己的页面，不生成混合多个周期的 HTML 总目录。渲染器只依赖 Markdown 本身：有二级标题时生成分区和目录，无二级标题时显示完整正文，因此可视化不构成新的正文格式约束。
