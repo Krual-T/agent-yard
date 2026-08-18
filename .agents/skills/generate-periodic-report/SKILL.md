@@ -95,7 +95,7 @@ uv run .agents/skills/generate-periodic-report/scripts/render_reports.py --all
 
 Codex App 的定时任务本身已经是 Agent 运行。定时运行不得调用 `run_codex_automation.sh`、`codex exec` 或其他嵌套 Agent 入口；应在当前运行中直接完成采集、编写、校验和提交。
 
-周期目标必须由 `list_due_periods.py` 返回的 `now`、`targets` 和窗口契约决定。不得因为提示上下文中的日期描述不同而自行把脚本返回的已闭合窗口判为未来周期；若当前时间早于窗口 `end`，脚本本身不会把它列入 `targets`。
+周期目标必须由 `list_due_periods.py` 返回的 `now`、`targets` 和窗口契约决定。`targets` 是脚本对“窗口已经闭合”的最终判定；一旦周期出现在其中，后续 Agent 不得再根据 Automation 标头中的 `Last run`、提示里的相对日期、会话创建日期或自行推导的“运行日期”做第二次时间合法性判断。`Last run` 仅表示上一次执行时间，不是当前日期。若当前时间早于窗口 `end`，脚本本身不会把该周期列入 `targets`。
 
 每次运行先检查 `feishu/logs/`，再列出应补周期：
 
