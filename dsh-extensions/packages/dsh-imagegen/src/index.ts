@@ -219,8 +219,8 @@ export async function requestGeneratedImage(
   const response = await fetchImpl(generationEndpoint(profile.baseURL), {
     method: 'POST',
     headers: {
-      ...attributionHeaders(),
       ...profile.headers,
+      ...attributionHeaders(),
       authorization: `Bearer ${apiKey}`,
       'content-type': 'application/json',
       'x-codex-image-turn-id': request.requestId,
@@ -242,7 +242,6 @@ export class ImageGenRuntime extends Service {
     super(ctx, 'imageGen')
     let source: () => ImageGenConfig = () => config
     installSettingsSection(ctx, IMAGEGEN_SETTINGS_NAMESPACE, Config, config, {
-      exposeToWeb: true,
       setSource(next) { source = next },
       onChange() {},
     })

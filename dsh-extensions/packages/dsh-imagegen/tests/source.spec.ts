@@ -20,9 +20,16 @@ describe('imagegen source contracts', () => {
     expect(path).not.toContain('/../')
   })
 
-  it('opts the owned settings namespace into the generic Web settings boundary', async () => {
+  it('relies on rc7 automatic exposure for every registered settings namespace', async () => {
     const source = await readFile(new URL('../src/index.ts', import.meta.url), 'utf8')
-    expect(source).toContain('exposeToWeb: true')
-    expect(source).not.toContain('settings allowlist')
+    expect(source).not.toContain('exposeToWeb')
+    expect(source).toContain('installSettingsSection(ctx, IMAGEGEN_SETTINGS_NAMESPACE')
+  })
+
+  it('keeps DSH attribution and ImageGen authentication authoritative over custom headers', async () => {
+    const source = await readFile(new URL('../src/index.ts', import.meta.url), 'utf8')
+    expect(source.indexOf('...profile.headers')).toBeLessThan(source.indexOf('...attributionHeaders()'))
+    expect(source.indexOf('...attributionHeaders()')).toBeLessThan(source.indexOf('authorization: `Bearer ${apiKey}`'))
+    expect(source.indexOf('authorization: `Bearer ${apiKey}`')).toBeLessThan(source.indexOf("'content-type': 'application/json'"))
   })
 })

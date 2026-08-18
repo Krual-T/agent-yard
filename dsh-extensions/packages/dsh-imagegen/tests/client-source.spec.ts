@@ -8,11 +8,14 @@ describe('imagegen client source boundaries', () => {
     expect(source).toContain("slots.inject('tool.call.toolview'")
     expect(source).toContain("key: 'image_gen'")
     expect(source).toContain("slots.inject('settings.plugin.item'")
-    expect(source).toContain("id: 'image-generation'")
+    expect(source).toContain('key: SETTINGS_NS')
+    expect(source).not.toMatch(/name: 'settings\.plugin\.item',[\s\S]{0,100}\bid: SETTINGS_NS\b/)
   })
 
-  it('uses the shared settings card runtime exports', () => {
-    expect(source).toContain('CardForm, PluginCard, ValueField, textField')
-    expect(source).toContain("from '@deepseek-ai/dsh-client-ui-settings-plugins/client'")
+  it('owns its settings form and resolves previews through the session-scoped conversation', () => {
+    expect(source).toContain('useSyncExternalStore')
+    expect(source).toContain('conversation.loadImage(attachment)')
+    expect(source).not.toMatch(/import\s+\{[^}]+\}\s+from\s+['"]@deepseek-ai\/dsh-client-ui-settings-plugins\/client['"]/)
+    expect(source).not.toContain('.resolveImage(')
   })
 })
