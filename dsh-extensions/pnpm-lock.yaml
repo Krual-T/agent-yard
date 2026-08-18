@@ -133,6 +133,56 @@ importers:
       '@deepseek-ai/dsh-tool-todo':
         specifier: link:../../../../deepseek-harness/packages/todo/tool-todo
         version: link:../../../../deepseek-harness/packages/todo/tool-todo
+      lightningcss:
+        specifier: ^1.30.1
+        version: 1.33.0
+
+  packages/dsh-plugin-inventory:
+    dependencies:
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: link:../../../../deepseek-harness/vendor/cordis
+        version: link:../../../../deepseek-harness/vendor/cordis
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: link:../../../../deepseek-harness/packages/api/remotes
+        version: link:../../../../deepseek-harness/packages/api/remotes
+      '@deepseek-ai/dsh-client-locale':
+        specifier: link:../../../../deepseek-harness/packages/client/locale
+        version: link:../../../../deepseek-harness/packages/client/locale
+      '@deepseek-ai/dsh-client-runtime':
+        specifier: link:../../../../deepseek-harness/packages/client/runtime
+        version: link:../../../../deepseek-harness/packages/client/runtime
+      '@deepseek-ai/dsh-client-ui-settings':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-settings
+        version: link:../../../../deepseek-harness/packages/client/ui-settings
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-slots
+        version: link:../../../../deepseek-harness/packages/client/ui-slots
+
+  packages/dsh-provider-headers:
+    dependencies:
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: link:../../../../deepseek-harness/vendor/cordis
+        version: link:../../../../deepseek-harness/vendor/cordis
+      '@deepseek-ai/dsh-client-runtime':
+        specifier: link:../../../../deepseek-harness/packages/client/runtime
+        version: link:../../../../deepseek-harness/packages/client/runtime
+      '@deepseek-ai/dsh-client-ui-settings':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-settings
+        version: link:../../../../deepseek-harness/packages/client/ui-settings
+      '@deepseek-ai/dsh-client-ui-settings-plugins':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-settings-plugins
+        version: link:../../../../deepseek-harness/packages/client/ui-settings-plugins
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-slots
+        version: link:../../../../deepseek-harness/packages/client/ui-slots
 
 packages:
 

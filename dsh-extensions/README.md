@@ -6,6 +6,8 @@ Git-managed source workspace for persistent user-owned DeepSeek Harness plugins.
 
 - `@lifekernel/dsh-imagegen`: Host image provider, agent tool entry, Web settings card, and generated-image preview.
 - `@lifekernel/dsh-jarvis-ui`: browser JARVIS conversation view, default-view declaration, active-view composer takeover, theme, and General settings row.
+- `@lifekernel/dsh-plugin-inventory`: package-level user/third-party/official views over the official read-only Host inventory.
+- `@lifekernel/dsh-provider-headers`: independent editor for `llm-pi-ai` provider request headers.
 
 ## Setup and checks
 
@@ -27,7 +29,7 @@ Each package uses tsdown to emit Node ESM loader entries and the DSH browser clo
 corepack pnpm build
 ```
 
-ImageGen produces `lib/index.js`, `lib/tool.js`, and `lib/client.js`. JARVIS UI produces its inert `lib/index.js` Host loader and `lib/client.js`. Declarations and source maps are generated alongside them.
+ImageGen produces `lib/index.js`, `lib/tool.js`, and `lib/client.js`. JARVIS UI, Plugin Inventory, and Provider Headers each produce a Host discovery entry and `lib/client.js`. Declarations and source maps are generated alongside them.
 
 The browser bundle follows DSH's `window.__ModuleLoader__.load({ id, factory })` protocol. Runtime collaboration remains through Cordis services and slots; the package metadata declares the Client dependency graph.
 
@@ -46,7 +48,7 @@ The installer packs each package into a Git-ignored, content-hashed tarball unde
 
 Do not replace `file:` with a direct `link:` without re-running peer-identity verification. For the npm runtime, Node would follow the source symlink and mix sibling-checkout development modules into npm DSH. The packed installation remains isolated in both modes; only its peer fallback changes between clean npm and the selected source checkout.
 
-As of 2026-08-15 the Web profile is installed from this workspace, the obsolete `$DSH_HOME/plugins` copies are removed, and the Git-managed source runtime has cold-started with both package entries. Client revisions still require successful HMR or a refresh/restart verification.
+As of 2026-08-18 the Web profile dependency layer contains packed snapshots of all four packages. The active composition still mounts only ImageGen and JARVIS UI; Plugin Inventory and Provider Headers are staged but not active until the rc7 composition switch is explicitly applied. Client revisions still require successful HMR or a refresh/restart verification.
 
 ## Client development and HMR
 
@@ -70,4 +72,4 @@ Only then can the running Host observe a new installed Client revision and send 
 
 ## Upgrade and rollback
 
-Revalidate against the target DSH checkout and installed npm version before installation: settings exposure, Client module externals, slots, conversation currency, and Host peer identity are versioned contracts. Roll back a broken extension by reinstalling a known-good Git revision through the same isolated installer, or remove the two profile dependencies to disable them, then restart the existing Web process. Do not copy generated files into `$DSH_HOME` or an installed npm package by hand. See [DEPLOYMENT.md](DEPLOYMENT.md) for the complete procedure.
+Revalidate against the target DSH checkout and installed npm version before installation: settings exposure, Client module externals, slots, conversation currency, and Host peer identity are versioned contracts. Roll back a broken extension by reinstalling a known-good Git revision through the same isolated installer, or remove the affected profile dependencies and composition rows, then restart the existing Web process. Do not copy generated files into `$DSH_HOME` or an installed npm package by hand. See [DEPLOYMENT.md](DEPLOYMENT.md) for the complete procedure.

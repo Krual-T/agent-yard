@@ -4,13 +4,15 @@ Source/build verification and deployment are separate. The Web profile owns isol
 
 ## Current state
 
-As of 2026-08-15:
+As of 2026-08-18:
 
 - `$DSH_HOME/profiles/web/package.json` records `file:` dependencies on content-hashed package tarballs generated from this workspace;
 - pnpm installed independent copies under the profile; while the checkout-owned source launcher is active, their Host peers resolve from the selected sibling `deepseek-harness` checkout;
-- installed Host and Client bytes match the latest source build;
+- the profile dependency layer contains content-hashed snapshots of ImageGen, JARVIS UI, Plugin Inventory, and Provider Headers;
+- the active `cordis.patch.yml` still composes only ImageGen and JARVIS UI, so the two new rc7 settings plugins are installed but inactive;
 - the obsolete `$DSH_HOME/plugins/dsh-imagegen` and `$DSH_HOME/plugins/dsh-jarvis-ui` directories have been deleted;
-- `dsh` launches the Git-managed source checkout and port 3080 has cold-started with both extensions after the permanent global npm runtime and `dsh-official` fallback were removed. Their historical state is archived under `$DSH_HOME/backups/dsh-official-before-source-only-20260815T150204+0800/`.
+- `dsh` launches the Git-managed source checkout and port 3080 has cold-started with ImageGen and JARVIS UI after the permanent global npm runtime and `dsh-official` fallback were removed. Their historical state is archived under `$DSH_HOME/backups/dsh-official-before-source-only-20260815T150204+0800/`;
+- the rc7 core adaptation is prepared separately on `codex/dsh-rc7-pluginized-merge`; neither that checkout nor the two staged settings plugins becomes active merely because package artifacts exist in the profile.
 
 A profile metadata backup captured before the switch is stored under `$DSH_HOME/backups/web-profile-before-lifekernel-source-links-2026-08-15/`. It points to the now-deleted legacy directories and is audit evidence, not a directly bootable rollback.
 
@@ -59,14 +61,31 @@ A packed `file:` dependency installs an isolated package copy in the profile. De
 
 Package metadata, exports, `dsh.client`, dependency graph, and Host entries are discovered by the Host. The first switch therefore requires restarting the existing `dsh web` process through its real owner. Do not start a second server.
 
+For the rc7 pluginized composition, keep the official Host inventory row enabled, disable only its catch-all Client presentation, and add the two LifeKernel Client projections:
+
+```yaml
+- id: ui-settings-plugin-inventory
+  disabled: true
+
+- insert:
+    - id: lifekernel-plugin-inventory
+      name: '@lifekernel/dsh-plugin-inventory'
+    - id: lifekernel-provider-headers
+      name: '@lifekernel/dsh-provider-headers'
+```
+
+Do not disable `plugin-inventory`: `@lifekernel/dsh-plugin-inventory` deliberately reuses that official read-only Host RPC instead of replacing its protocol.
+
 After restart, verify at the existing URL:
 
 1. the same port returns HTTP 200;
-2. Loader reports both LifeKernel packages from the profile installation;
+2. Loader reports all four LifeKernel packages from the profile installation;
 3. ImageGen settings, provider, tool, attachment, and preview work;
 4. JARVIS view, active-view Composer routing, theme, and settings row work;
-5. dispose/remount creates no duplicate Services, slots, styles, or handlers;
-6. a second cold start reactivates both packages automatically.
+5. Provider Headers edits `llm-pi-ai.providers.*.headers` without replacing the official Models UI;
+6. Plugin Inventory shows separate user, third-party, and official package tabs while the official Host inventory remains authoritative;
+7. dispose/remount creates no duplicate Services, slots, styles, or handlers;
+8. a second cold start reactivates all four packages automatically.
 
 ## Client development and HMR
 
@@ -103,10 +122,14 @@ There are two supported rollback levels.
 
 ```bash
 cd "$DSH_HOME/profiles/web"
-corepack pnpm remove @lifekernel/dsh-imagegen @lifekernel/dsh-jarvis-ui
+corepack pnpm remove \
+  @lifekernel/dsh-imagegen \
+  @lifekernel/dsh-jarvis-ui \
+  @lifekernel/dsh-plugin-inventory \
+  @lifekernel/dsh-provider-headers
 ```
 
-Then restart the same existing `dsh web` process. This keeps the selected source runtime but disables both user packages; it does not restore the deleted legacy copies.
+Remove their inserted composition rows, and remove the `disabled: true` override from `ui-settings-plugin-inventory` if the official catch-all inventory UI should return. Then restart the same existing `dsh web` process. This keeps the selected source runtime but disables the chosen user packages; it does not restore the deleted legacy copies.
 
 ### Reinstall a known-good LifeKernel revision
 

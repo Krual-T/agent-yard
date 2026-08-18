@@ -11,6 +11,8 @@ const artifactRoot = resolve(workspaceRoot, '..', '.lifekernel', 'dsh-package-ar
 const packages = [
   { name: '@lifekernel/dsh-imagegen', path: 'packages/dsh-imagegen', entry: 'lib/tool.js' },
   { name: '@lifekernel/dsh-jarvis-ui', path: 'packages/dsh-jarvis-ui', entry: 'lib/index.js' },
+  { name: '@lifekernel/dsh-plugin-inventory', path: 'packages/dsh-plugin-inventory', entry: 'lib/index.js' },
+  { name: '@lifekernel/dsh-provider-headers', path: 'packages/dsh-provider-headers', entry: 'lib/index.js' },
 ]
 
 export function fileSpecifier(fromDirectory, artifactPath) {
