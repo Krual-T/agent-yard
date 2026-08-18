@@ -11,6 +11,8 @@
 !.agents/skills/operate-life-kernel/**
 !.agents/skills/evolve-life-kernel/
 !.agents/skills/evolve-life-kernel/**
+!.agents/skills/j-space/
+!.agents/skills/j-space/**
 .claude/
 
 # Project-level Codex configuration and promoted Jarvis instructions.
@@ -32,6 +34,7 @@ __pycache__/
 .coverage
 htmlcov/
 .lifekernel/
+.jspace/
 
 # Local checkouts of Fayu projects used as external evidence sources.
 fayu_projects/
