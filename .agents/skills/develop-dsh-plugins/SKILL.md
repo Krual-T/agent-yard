@@ -27,6 +27,7 @@ A dynamic prototype becomes persistent only through an explicit promotion: reimp
 - Never edit an installed npm package or any `node_modules` tree. Locate or create the real source repository, build there, and install/link the resulting package through the supported profile/package workflow.
 - Never edit a shipped agent preset. Copy it to a user-owned preset when customization is required.
 - Do not start a replacement Web server to validate the existing DSH GUI. Verify the already-running URL and the artifacts it actually consumes.
+- When the user asks the agent to implement a plugin change, own the authorized local development loop: edit source, run focused checks and builds, refresh the target profile through its supported installer, verify HMR or restart activation, and report the result. Do not hand routine commands back to the user merely because they can be run in another terminal.
 - Do not overwrite unrelated dirty files, discard user changes, change branches, commit, push, tag, publish, or rewrite history unless the user explicitly requests that exact action.
 - `src/` is the source of truth. Treat `lib/`, generated declarations, client bundles, source maps, catalogs, and snapshots as generated outputs. Change a generated file only through its generator/build unless the target repository explicitly documents otherwise.
 
@@ -125,6 +126,20 @@ Operational rules:
 - Cross-plugin Client runtime value imports must pass the repository purity gate; prefer Cordis Services for runtime coupling and type-only imports for erased type relationships.
 - Do not hand-edit `lib`. Rebuild it and review the generated diff.
 - If package metadata or Loader discovery is cached, rebuild and restart the process that owns the cache. HMR of code does not prove a changed `package.json`, exports map, `dsh.client`, composition, or dependency graph was rediscovered.
+
+### 5A. Own the agent-driven development loop
+
+For an agent-implemented change, prefer a deterministic one-shot build over leaving a development watcher running. `dev:web` is for a human who is repeatedly editing files; the agent should normally edit the requested batch, run the target package's focused checks and build, then activate and verify it itself.
+
+1. Detect the existing Host process, profile, composition row, and exact installed Client bundle before changing runtime state. Do not start a second Web server.
+2. Edit only source and tests, then run the narrowest repository-declared typecheck, test, and build that cover the change. Bound test workers and parallel browser sessions so the interactive machine retains CPU and memory headroom; on a resource-constrained host, start with two workers when the repository's test runner supports an explicit worker limit, then increase only when measured pressure remains low. Prefer a narrower supported command over inventing unsupported concurrency flags.
+3. Determine whether the active profile consumes the source build directly or an isolated installed copy. If it consumes a tarball, `file:` snapshot, or profile-local package, run the repository's supported profile installer after the build; never copy into `node_modules` by hand.
+4. For Client-only code changes, keep the Host running and verify the full HMR chain against the installed artifact: source and installed bytes match, the running graph observes the revision, the current page replaces the Plugin Fiber, and expected Slots/styles/handlers appear without duplicates. A successful watcher or installer command alone is not activation evidence.
+5. If accessible runtime or browser diagnostics can complete verification, use them rather than asking the user to refresh or run commands. Ask for visual judgment only when the remaining question is genuinely perceptual.
+6. For Host code, package metadata, exports, dependencies, composition discovery, or other restart-owned changes, build and install first, capture rollback and the actual launch command, then restart the existing process and verify cold activation. Do not make the user perform the restart when it is an authorized, necessary part of the requested implementation and the process owner is accessible.
+7. Before reporting completion, settle every agent-owned background job and stop every agent-owned watcher, test runner, temporary server, and browser automation process. Verify that no owned descendant, temporary browser profile, or debugging port remains; parent-command completion alone is not cleanup evidence.
+
+Only start a long-running watcher when the user explicitly wants an interactive manual-development environment or when continued agent work will immediately consume it. Track every agent-owned long-running process from launch with its job ID or PID, process group, purpose, temporary profile, port, and cleanup action. Install cleanup before browser or server work begins through a managed-job disposer, `try`/`finally`, or shell `trap`, and run it on success, failure, cancellation, or timeout. Terminate only exact owned jobs or process groups; never use broad name-based kills such as `pkill chrome`, and preserve an ambiguous or shared process until ownership is established from its parent, process group, cgroup, command markers, or user confirmation.
 
 ### 6. Wire and install without replacing the live runtime early
 

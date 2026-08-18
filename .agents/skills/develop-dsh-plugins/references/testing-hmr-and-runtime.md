@@ -29,6 +29,27 @@ At minimum, test applicable behaviors:
 
 In the official Harness repository, follow its current testing guide. The current upstream pattern includes unit tests, per-file coverage requirements, keyed E2E, keyless snapshots, browser snapshots, real Loader composition tests for product-visible plugins, and GUI replay checks. Do not impose those exact commands on an external repository that does not use the same harness.
 
+## Resource-bounded validation subprocesses
+
+Development verification must leave the user's interactive machine usable and must not outlive its owning task.
+
+Before launching a watcher, test runner, temporary server, or browser automation process, record:
+
+- the exact command and purpose;
+- its managed job ID or root PID and process group;
+- any temporary browser profile, debugging port, socket, or output path;
+- the normal shutdown path and the exact fallback termination target.
+
+Apply these rules:
+
+1. Run the narrowest repository-supported test scope first. Limit worker and parallel-browser concurrency according to current CPU and memory headroom; on a resource-constrained interactive host, start with two workers when the runner exposes a supported limit. Do not invent flags or silently replace the repository's test semantics.
+2. Prefer foreground one-shot checks. Use a managed background job only when work must continue concurrently, retain its job ID, collect its result, and stop it when it no longer matters.
+3. Give every automated browser run a unique temporary profile and non-conflicting debugging port. Start it in an owned process group when the launcher permits, and install cleanup before navigation or assertions begin through a disposer, `try`/`finally`, or shell `trap`.
+4. On success, failure, cancellation, or timeout, request normal shutdown first, then terminate the exact owned job or process group if descendants remain. Escalate only against verified owned descendants.
+5. Verify cleanup from ownership markers: managed-job state, PID/process group, command line, temporary profile, port or socket, and child processes. A completed parent command or closed browser connection does not prove that renderers, GPU processes, workers, or crash handlers exited.
+6. Never use broad process-name cleanup such as `pkill chrome`, `killall node`, or filters that can match the user's browser, the current DSH Host, or another session's work. If ownership is ambiguous, inspect the parent chain, process group, cgroup, start time, and unique arguments; preserve the process until ownership is established or the user confirms termination.
+7. After a resource-heavy run, check current load, available memory, swap activity, and the top live consumers when practical. Persistently occupied swap alone is not evidence of active thrashing, and forcing `swapoff` on a memory-constrained machine is not a cleanup step.
+
 ## HMR chain
 
 Client plugin hot replacement requires every link:

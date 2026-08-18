@@ -44,7 +44,8 @@
 - [ ] Host typecheck/build
 - [ ] Client typecheck/bundle
 - [ ] Generated artifact freshness/purity
-- [ ] Focused unit tests
+- [ ] Focused unit tests with resource-appropriate worker/browser concurrency
+- [ ] Agent-owned tests, watchers, temporary servers, browser profiles, ports, and descendant processes settled and reaped
 - [ ] Mount/dispose/remount lifecycle
 - [ ] Real Loader/composition activation
 - [ ] Intended Service/Event/Tool/Slot contribution

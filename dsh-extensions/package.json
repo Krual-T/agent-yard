@@ -7,7 +7,7 @@
     "node": "^22.19.0 || >=24.0.0"
   },
   "scripts": {
-    "build": "corepack pnpm -r build",
+    "build": "corepack pnpm -r --workspace-concurrency=1 build",
     "test": "corepack pnpm -r test",
     "typecheck": "corepack pnpm -r typecheck",
     "check": "corepack pnpm typecheck && corepack pnpm test && corepack pnpm build && node tests-build.mjs && node --test tests-deployment.mjs",
