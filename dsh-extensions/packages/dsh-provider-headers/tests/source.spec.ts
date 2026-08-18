@@ -12,6 +12,8 @@ describe('provider headers plugin boundaries', () => {
 
   it('does not import Models UI or Client implementation values', () => {
     expect(source).not.toContain('ui-settings-models')
-    expect(source).not.toMatch(/import\s+\{[^}]+\}\s+from\s+['"]@deepseek-ai\/dsh-client-ui-settings-plugins\/client['"]/) 
+    expect(source).not.toMatch(
+      /import\s+\{[^}]+\}\s+from\s+['"]@deepseek-ai\/dsh-client-ui-settings-plugins\/client['"]/,
+    )
   })
 })
