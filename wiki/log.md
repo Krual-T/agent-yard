@@ -1,6 +1,104 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-18
+* **Update**: 记录 J-Space 完整 JARVIS DSH 下游产品 Fork 方案待审阅.
+* **Update**: Recorded the reviewed LifeKernel DSH commit batches and corrected the current-date boundary.
+* **Update**: Updated lifekernel-jarvis-assistant after natural pause and resume deployment.
+* **Update**: 记录逐包复制方案因跨层 UI/Loop 演进复杂度而重新评估.
+* **Update**: 记录 JARVIS 自有命名包替换官方产品插件与显式依赖图模型.
+* **Update**: 记录 JARVIS 产品层与官方 Web UI、默认插件及运行核心解耦的维护方向.
+* **Update**: Updated lifekernel-jarvis-assistant after fixing clipped slash command and Skill candidates.
+* **Update**: Updated lifekernel-jarvis-assistant after deploying persistent idle J motion.
+* **Update**: Recorded DSH upstream Discussion audit and publications #3158/#3159 with #477 contract follow-up.
+* **Update**: Recorded the scoped documentation commit and left the still-evolving pause-continue feature uncommitted.
+* **Update**: Committed the migrated conversation architecture documentation as bf34435ec0 while leaving the pause-continue feature changes untouched.
+* **Update**: Audited and migrated all remaining pre-rc7 uncommitted goals, detached the formal repository, and moved the obsolete preserved and temporary worktrees to trash.
+* **Update**: Promoted the validated rc7 worktree into the permanent deepseek-harness path and aligned systemd, profile HMR, verification scripts, and extension dependencies.
+* **Update**: Opening Communication Reader now permanently collapses the centered response scene; closing Reader no longer restores the foreground response.
+* **Update**: Completed the rc7 runtime switch and fixed ImageGen and Inventory Client slot compatibility.
+* **Update**: Updated lifekernel-jarvis-assistant after adding current-turn Skill content HUD.
+* **Update**: Communication Reader is now exclusive: opening history removes the foreground response Managed Card; tested and deployed on active rc7 runtime.
+* **Update**: JARVIS input and current response now use formal Managed Cards with Layout-owned fixed/centered placement and content<input<response layers; deployed and verified on 3080 overlap.
+* **Update**: Corrected the 2026-08-18 meeting transcript names: Shaofeng is Tang Shaokun, Gongning/Boning are Boning, and Liang is Liu Yang.
+* **Update**: Updated lifekernel-jarvis-assistant after OpenAI Responses native compaction architecture investigation.
+* **Update**: Saved the 2026-08-18 AI writing agent planning meeting as a daily supplement with speaker-attribution uncertainty preserved.
+* **Update**: Completed Jarvis HUD continuation with official Playwright browser, scoped Chat image repair, full Web replay classification, and rc7 carry-forward warning.
+* **Update**: Completed Codex remote provider id migration.
+* **Update**: Validated Codex remote provider alias behavior.
+* **Update**: Recorded Codex remote task provider filtering diagnosis.
+* **Update**: DSH rc7 pluginized merge candidate completed and validated.
+* **Update**: Updated lifekernel-jarvis-assistant after fixing Reader overlay and blank-session selector placement.
+* **Update**: Refreshed Jarvis runtime hashes after scan-card and portal-menu source convergence.
+* **Update**: Updated lifekernel-jarvis-assistant after correcting portal menu theming.
+* **Update**: Updated lifekernel-jarvis-assistant after deploying the DCF and TSK Codex providers to the Fayu development host.
+* **Update**: Updated lifekernel-jarvis-assistant after bounded Content scan redesign and 3080 deployment.
+* **Update**: Updated lifekernel-jarvis-assistant after splitting Fayu Codex credentials into DCF and TSK providers.
+* **Update**: Updated lifekernel-jarvis-assistant after approved Jarvis v13 Chinese omission rule.
+* **Update**: Updated lifekernel-jarvis-assistant after continuous HUD cold-load and full-width runtime verification.
+* **Update**: Updated lifekernel-jarvis-assistant after deploying bounded Reader history windows and hover piano.
+* **Update**: Updated lifekernel-periodic-review-v2 after fixing Last run date misinterpretation and recovering the 2026-08-17 report.
+* **Update**: Updated lifekernel-jarvis-assistant after generic extension theme bootstrap deployment and HUD migration boundary audit.
+* **Update**: Updated lifekernel-periodic-review-v2 after precise window repair and backlog recovery.
+* **Update**: Updated lifekernel-jarvis-assistant after rc.7 merge-conflict audit.
+
+## 2026-08-17
+* **Update**: Updated lifekernel-jarvis-assistant after HUD continuous-layout audit.
+* **Update**: Updated lifekernel-jarvis-assistant after straight-corner user-question card recolor.
+* **Update**: Updated lifekernel-jarvis-assistant after Reader outside-click restore interaction.
+* **Update**: Updated lifekernel-jarvis-assistant after measured HUD performance optimization.
+* **Update**: Updated lifekernel-jarvis-assistant after Reader image navigation and empty-first HUD reflow.
+* **Update**: Fixed outside-click reply compaction and stale Command Deck horizontal offset.
+* **Update**: Unified JARVIS intermediate/final output into Communication Flow and fixed Reader sizing and scroll ownership.
+* **Update**: Recorded Fayu Codex 0.147.0 Sol non-Lite workaround deployment and pending app-server reload.
+* **Update**: Confirmed and deployed turn-scoped Running-to-Complete tool entity queue cleared by the next direct user message.
+* **Update**: Removed obsolete absorb particles that overlaid completed tool card text.
+* **Update**: Superseded HUD trays, archive, afterimages, and sticky leases with entity stacks, running-only tools, grouped Markdown communication, and global reflow.
+* **Update**: Updated lifekernel-jarvis-assistant after responsive Task underlay and 留影 safe-area verification.
+* **Update**: Updated lifekernel-jarvis-assistant after Command Deck-style HUD stack tray deployment and browser verification.
+* **Update**: Updated lifekernel-jarvis-assistant after unified HUD v1 deployment and GUI verification.
+* **Update**: DSH 主题、会话输入卡组与直接 HTTPS/远程脱敏设置读取已拆为三次提交；当前 dsh-web.service 未重启，settings.describe 放行待活动任务结束后的正常重启生效。.
+* **Update**: DSH direct Tailscale HTTPS completed; local HTTP preserved, cert renewal configured, and runtime verified.
+
+## 2026-08-16
+* **Update**: Updated lifekernel-jarvis-assistant after HUD slot algorithm research.
+* **Update**: Updated lifekernel-jarvis-assistant after enabling and proving source Host HMR.
+* **Update**: Recorded Tailnet HTTPS certificate feature as the blocker for permanent DSH HTTPS.
+* **Update**: Updated lifekernel-jarvis-assistant after persistent Jarvis theme and blank-session default-view repair.
+* **Update**: Clarified that the Tailscale-origin workspace mismatch is an incomplete insecure-context boot, not separate backend data.
+* **Update**: Corrected lifekernel-jarvis-assistant engagement timestamp after Tailscale bind update.
+* **Update**: Updated lifekernel-jarvis-assistant after DSH direct Tailscale dual-bind configuration.
+* **Update**: Updated lifekernel-jarvis-assistant after Task Board viewport focus and scrollbar deployment.
+* **Update**: Updated lifekernel-jarvis-assistant after HUD card runtime design discussion.
+* **Update**: Updated lifekernel-jarvis-assistant after Task Board status hierarchy deployment.
+* **Update**: Updated lifekernel-jarvis-assistant after removing all card-to-core connectors.
+* **Update**: Updated lifekernel-jarvis-assistant after Agent network lifecycle and layout repair.
+* **Update**: Updated lifekernel-jarvis-assistant after replacing Command Deck chamfers with strict square corners.
+* **Update**: 修正 Composer 提交后无条件恢复 launcher 焦点导致的前景样式，改为按关闭原因恢复.
+* **Update**: 根据真实截图修正 JARVIS 队列卡可识别预览轨和点击卡居中展开，并完成热部署与运行验证.
+* **Update**: 完成 JARVIS Command Deck 居中、Composer 后景、堆叠拖拽动效与编辑状态机，并通过运行时和全量扩展验证.
+* **Update**: Updated lifekernel-jarvis-assistant after square Goal-style cards and human-only queue classification passed all checks; 3080 cold start remains.
+* **Update**: Recorded Command Deck internal-inbox classification defect.
+* **Update**: Updated lifekernel-jarvis-assistant after implementing and validating the horizontal Command Deck; final 3080 Host cold-start verification remains.
+* **Update**: Fixed transient Operation Header clipping across entry and close.
+* **Update**: Made Task board show complete, active, and ready Todo states.
+* **Update**: Fixed operation result row overlap with non-shrinking scroll rows.
+* **Update**: Aligned custom Goal visibility with official durable phases.
+* **Update**: Made communication and operation cards content-adaptive with maximum sizes.
+* **Update**: Removed Jarvis header and restyled native queue as overlapping cards.
+
 ## 2026-08-15
+* **Update**: Separated Goal phase badge from Task Board Todo counts.
+* **Update**: Recorded Goal Task Board artifact list and universal card scrolling.
+* **Update**: Recorded unified headerless comms and counter-rotating 3D halo rings.
+* **Update**: Recorded centered final response overlay layout.
+* **Update**: Recorded Jarvis command menu theme and Todo deduplication.
+* **Update**: Recorded Jarvis codeblock and composer readability fixes.
+* **Update**: Recorded Jarvis sweep centering correction.
+* **Update**: Updated Jarvis working-state motion contrast verification.
+* **Update**: Updated lifekernel-jarvis-assistant after native image composer and visual feedback fixes.
+* **Update**: Completed eight Jarvis UI optimizations with HMR and live visual verification.
+* **Update**: Narrowed Jarvis development to eight confirmed UI optimizations.
+* **Update**: Updated lifekernel-jarvis-assistant after making persistent DSH plugin build, profile refresh, HMR, and restart verification agent-owned.
 * **Update**: Updated lifekernel-jarvis-assistant after restoring full JARVIS and auditing migrated extensions.
 * **Update**: Moved the DSH source launcher from LifeKernel into the deepseek-harness checkout.
 * **Update**: Completed source-only DSH migration after archiving the former npm runtime and historical patches.

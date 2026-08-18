@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：迁移时被缩成简化 Dashboard 的完整 JARVIS 动态操作场已经从历史 `jari-1/pkg-5` 恢复到 `dsh-extensions`，修正当前 snapshot、Tool View、Goal/Todo、Timer 与原生 `setDraft` 合同。Profile 已安装 content-hashed 0.2.0 bundle，第三次 source cold restart 后 PID 61562、3080 HTTP 200，JARVIS view/Composer 均 active；ImageGen 14 项非付费行为测试通过。
-- 已经确定：DSH runtime 与 launcher 归属 `deepseek-harness`，LifeKernel 只拥有 persona、扩展包和 Profile 部署。历史持久插件只有 JARVIS 与 ImageGen：JARVIS 主实现曾漏迁且现已恢复；ImageGen 实现已完整迁入，只缺测试保护且现已补齐。旧动态插件均为迭代原型或一次性校验器，不再迁为独立常驻包。
-- 接下来：由汤少坤刷新后直接审阅 JARVIS 中央核心、环境卡、操作窗口、COGNITIVE/COMMS/RESPONSE、结果吸收和 Command Channel；若视觉通过，再只保留 Loader dispose/remount 与需重新授权的持久 ImageGen 付费链路验证。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
-
 ### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-15`
-- 最近：2026-08-14 日报已完成补跑，首次正式读取用户提供的会议纪要 supplement，并保留了团队归因和单次实验限制；全库校验通过。凌晨失败根因是 App 注入前一 UTC 日期，日报已改到北京时间 08:05。
-- 已经确定：日报不得安排在北京时间 08:00 前，直到真实运行确认 App 日期注入已按项目时区修复；新信源仍须保留项目、日期、来源和责任边界，只提取会改变复盘判断的信息。
-- 接下来：检查下一次 08:05 计划运行是否正常；汤少坤阅读 08-14 可视化日报并判断主线与密度；随后再盘点项目 Git/改动与聊天信源，做按日只读样本回放。
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-18`
+- 最近：2026-08-18 的 08:05 Scheduled 已正确采集并续跑完成 08-17 报告；当日 16:04–16:28 的 AI 写作智能体方案会已保存为 08-18 supplement。汤少坤已确认原转写“邵峰”指本人、“龚宁 / 博宁”指伯宁、“梁”指刘洋；说话人映射与正文称呼仍有冲突，后续日报不得据此强行归责。
+- 已经确定：`list_due_periods.py` 返回的 target 是窗口闭合的最终判定；Last run 仅是上次执行元数据，Agent 不得再次用它或相对日期否决 target。此次不需要重启 app-server。
+- 接下来：观察 2026-08-19 08:05 Scheduled 能否按新规则端到端完成并采入 08-18 会议 supplement，且在说话人存在冲突时保持责任边界；随后阅读 08-14 至 08-18 可视化日报，判断主线、零活动窗口和递归遗留是否具有阅读价值。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
+
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-18`
+- 最近：DSH普通会话已实现自然暂停/继续：Pause保留durable inbox并封闭当前turn，抑制暂停前、收敛中和暂停后的全部自动wake；Continue经正式`session.resume`从完整消息、工具结果和next-step context开启无用户消息的内部continuation turn。Core/Host/Client聚焦测试、类型检查、构建和真实Web队列场景通过；`dsh-web.service`已冷重启为PID 1663030，HTTP 200，冷开被修复会话保持idle并显示手动Continue。
+- 已经确定：不得用固定或隐藏prompt伪造用户续行；provider token stream不能精确恢复，未完成模型step必须从durable boundary重新生成。`aborted`/`interrupted`是恢复凭据，崩溃后不自动执行，只有显式`session.resume`重新打开执行门。
+- 接下来：提交并保留本轮自然暂停/继续的独立可审计历史；后续只需由汤少坤在常用GUI中主观确认按钮手感。若发现恢复重复外部副作用，先核对durable tool result/TOOL_OUTCOME_UNKNOWN，不通过注入提示规避。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 个人总控简报质量
 - 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-15`
