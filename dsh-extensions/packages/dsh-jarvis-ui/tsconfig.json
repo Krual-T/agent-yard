@@ -11,6 +11,8 @@
     { "path": "../../../../deepseek-harness/packages/client/ui-settings" },
     { "path": "../../../../deepseek-harness/packages/client/ui-settings-general" },
     { "path": "../../../../deepseek-harness/packages/client/ui-theme" },
+    { "path": "../../../../deepseek-harness/packages/core/session" },
+    { "path": "../../../../deepseek-harness/packages/session/session-projection" },
     { "path": "../../../../deepseek-harness/packages/goal/goal" },
     { "path": "../../../../deepseek-harness/packages/todo/tool-todo" }
   ]

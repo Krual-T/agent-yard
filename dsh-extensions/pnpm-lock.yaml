@@ -90,6 +90,9 @@ importers:
       react:
         specifier: ^18.2.0
         version: 18.3.1
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: link:../../../../deepseek-harness/vendor/cordis
@@ -100,18 +103,33 @@ importers:
       '@deepseek-ai/dsh-client-ui-conversation':
         specifier: link:../../../../deepseek-harness/packages/client/ui-conversation
         version: link:../../../../deepseek-harness/packages/client/ui-conversation
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-primitives
+        version: link:../../../../deepseek-harness/packages/client/ui-primitives
       '@deepseek-ai/dsh-client-ui-settings':
         specifier: link:../../../../deepseek-harness/packages/client/ui-settings
         version: link:../../../../deepseek-harness/packages/client/ui-settings
       '@deepseek-ai/dsh-client-ui-settings-general':
         specifier: link:../../../../deepseek-harness/packages/client/ui-settings-general
         version: link:../../../../deepseek-harness/packages/client/ui-settings-general
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-slots
+        version: link:../../../../deepseek-harness/packages/client/ui-slots
       '@deepseek-ai/dsh-client-ui-theme':
         specifier: link:../../../../deepseek-harness/packages/client/ui-theme
         version: link:../../../../deepseek-harness/packages/client/ui-theme
+      '@deepseek-ai/dsh-client-ui-trajectory':
+        specifier: link:../../../../deepseek-harness/packages/client/ui-trajectory
+        version: link:../../../../deepseek-harness/packages/client/ui-trajectory
       '@deepseek-ai/dsh-goal':
         specifier: link:../../../../deepseek-harness/packages/goal/goal
         version: link:../../../../deepseek-harness/packages/goal/goal
+      '@deepseek-ai/dsh-session':
+        specifier: link:../../../../deepseek-harness/packages/core/session
+        version: link:../../../../deepseek-harness/packages/core/session
+      '@deepseek-ai/dsh-session-projection':
+        specifier: link:../../../../deepseek-harness/packages/session/session-projection
+        version: link:../../../../deepseek-harness/packages/session/session-projection
       '@deepseek-ai/dsh-tool-todo':
         specifier: link:../../../../deepseek-harness/packages/todo/tool-todo
         version: link:../../../../deepseek-harness/packages/todo/tool-todo
@@ -839,6 +857,9 @@ packages:
     engines: {node: '>=8'}
     hasBin: true
 
+  zod@4.4.3:
+    resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
+
 snapshots:
 
   '@babel/generator@7.29.8':
@@ -1390,3 +1411,5 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  zod@4.4.3: {}
