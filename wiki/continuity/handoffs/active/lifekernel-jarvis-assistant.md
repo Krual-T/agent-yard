@@ -216,15 +216,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-19T16:06:39+08:00
+  last_engaged_at: 2026-08-19T23:28:51+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "Fayu开发机`~/projects/datgs-backend`的Codex指令改为机器本地维护，未激活v2正按官方baseline逐段审阅；LifeKernel内第三方`j-space` Skill因把内部机制研究错误等同于提示词可控能力、公开评测又缺乏可信复现材料，已按要求完整删除。"
+    current: "Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。LifeKernel内第三方`j-space` Skill因把内部机制研究错误等同于提示词可控能力、公开评测又缺乏可信复现材料，已按要求完整删除。"
     decision: "DATGS继续采用baseline-first迭代且提示词资产不进入项目Git；外部Skill不得因引用真实论文就默认可信，机制映射与效果宣称必须分别核对，无法复现的夸张评测不作为能力依据。"
-    next: "继续逐段审阅v2，从Autonomy and persistence开始；全部确认后再切换本地`latest`并做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。"
+    next: "继续逐段审阅已启用的v2，从Autonomy and persistence开始；内容稳定后做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。"
 ---
 
 # Handoff
@@ -372,7 +372,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - Fayu 开发机的 `tsk` 用户已部署并真实使用 0.147.0 Sol non-Lite compatibility catalog。`codex doctor --json` 配置加载通过；首次 DCF 诊断确认 DATGS system prompt v1、`AGENTS.md` v1、旧标题清理与单份 baseline 均符合预期，后续 DCF 请求因 `INSUFFICIENT_BALANCE` 失败，不是提示词回归；改用 `FayuTSK` 后完成真实只读仓库任务，正确使用三层项目地图、适用 Skill、相对路径和准确行号，并输出 `Skill`/`Map` Reflection。
 - 2026-08-19 已在 Fayu 开发机 `~/projects/datgs-backend` 完成 baseline-first Codex 指令 v1。版本资产位于机器本地 `.agents/codex-instructions/`：保存官方 0.147.0 `gpt-5.6-sol` baseline、完整 baseline 加 DATGS 增量的 `fayu-datgs-v1.instructions.md`、收敛后的 `AGENTS.v1.md`、稳定 `latest` 软链接、README 与 Changelog；机器入口为根 `AGENTS.md` 软链接和 `.codex/config.toml` 的 `model_instructions_file`。旧约 200 行 `AGENTS.md` 收敛为 71 行，system prompt 负责跨项目稳定行为，`AGENTS.md` 负责 DATGS 项目事实、地图、Python/uv、服务启动、上下文隔离、Reflection 和路径约定。产品内 `server/agent_runtime/prompts/` 未因这项改造修改，备份位于 `/home/tsk/.codex/backups/datgs-codex-instructions-20260819T1338+0800/`。
 - 汤少坤随后决定 Codex 指令及版本资产不进入 DATGS 项目 Git。最新提示词提交 `16de761e` 已通过非破坏性 mixed reset 撤回，文件和 v2 草稿均保留；`.agents/codex-instructions/.gitignore` 的 `*` 规则负责本地忽略，没有增加 `.git/info/exclude`。当前 `develop` 只比 `origin/develop` 领先产品运行时 prompt 软链接提交 `860fdcc0` 一笔，尚未 push。
-- v2 正按官方 baseline 逐段审阅且尚未激活：`Personality` 已改为架构师兼工程师、产品思维、自然简体中文口语和项目长期价值；写作、技术沟通、过程更新、最终答复与可视化已收敛到 `Working with the user` 下的 `Response format`、`Auxiliary expression` 和 `Communication channels`。完成工作的通用规则与文件编辑限制确认原样保留。
+- v2 已于 2026-08-19 切为本地 `latest`，项目 `.codex/config.toml` 已固定引用该稳定入口，`codex doctor --json` 确认 `config.load=ok`；既有 app-server 未重启。`Personality` 已改为架构师兼工程师、产品思维、自然简体中文口语和项目长期价值；写作、技术沟通、过程更新、最终答复与可视化已收敛到 `Working with the user` 下的 `Response format`、`Auxiliary expression` 和 `Communication channels`。完整 `SCOPE LIMITS` 已纳入完成工作规则，并在启用后按汤少坤要求直接将分隔文本改为 `## Scope limits`，不另起 v3。完成工作的其他通用规则与文件编辑限制保持 baseline。
 - DATGS 普通 Codex 与 Doctor 均可加载新配置；`--strict-config` 仍会因用户级遗留字段 `preferred_auth_method` 拒绝，本轮没有借机修改这个无关字段。既有 app-server 未被强制重启。
 - `dsh` 现在由 `/home/Shaokun.Tang/Projects/deepseek-harness/bin/dsh` 自行定位 checkout 根目录并运行源码 CLI；全局 Registry rc.6、`dsh-official` 和 LifeKernel `dsh-runtime/` 均已删除。`~/.local/bin/dsh` 直接解析到该 checkout-owned launcher。
 - `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，配置 `headers.x-openai-actor-authorization: local-image-extension`，并把 `agent-presets.default` 与 `ui-theme.preference` 都设为 `jarvis`。源码 Web 进程在 3080 运行，Settings RPC、route value、preset registry、持久扩展主题和 ImageGen namespace 已验证。`ui-theme` Host 现为扩展提供通用 `themeBootstrap` 注册表；JARVIS Host 注册 `{ id: 'jarvis', colorScheme: 'dark' }`，首个 HTML 会在 `#root` 前同步写入偏好、扩展配色、`color-scheme` 与 `data-ds-dark-theme`，ThemeRuntime 再用不含 token 的暗色占位跨过 Client 挂载窗口。
@@ -439,7 +439,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 ## 下一步
 
-Fayu `datgs-backend` 的 Codex 指令 v1 已启用并完成配置、装配与真实只读任务验证；相关版本资产现为机器本地忽略内容，不进入项目 Git。v2 正按 baseline 逐段审阅，全部确认后再切换 `latest` 并验证。DATGS 产品内 `server/agent_runtime/prompts/default` 继续保持独立版本链。
+Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置启用；相关版本资产仍是机器本地忽略内容，不进入项目 Git。v2 继续按 baseline 逐段审阅，下一部分是 `Autonomy and persistence`，内容稳定后再做真实任务验证。DATGS 产品内 `server/agent_runtime/prompts/default` 继续保持独立版本链。
 
 1. 继续通过可归因的真实任务反馈观察 v13，重点判断可恢复性省略是否减少翻译腔而不损失信息，不运行固定合成评分。
 2. 下一次需要修改 Codex prompt 时，先展示相对 v13 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
