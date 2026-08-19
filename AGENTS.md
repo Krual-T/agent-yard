@@ -51,10 +51,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 <!-- memory-recent:start -->
 
 ### LifeKernel 周期复盘 v2 改造
-- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-18`
-- 最近：2026-08-18 的 08:05 Scheduled 已正确采集并续跑完成 08-17 报告；当日 16:04–16:28 的 AI 写作智能体方案会已保存为 08-18 supplement。汤少坤已确认原转写“邵峰”指本人、“龚宁 / 博宁”指伯宁、“梁”指刘洋；说话人映射与正文称呼仍有冲突，后续日报不得据此强行归责。
+- 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`
+- 最近：2026-08-19 的 08:05 Scheduled 已按新规则端到端完成 08-18 报告，采入 AI 写作智能体方案会 supplement，在说话人映射冲突下只记录可靠方向而未强行归责；全库校验 0 错误、0 警告，报告提交为 `b2d083b`，08:20 再查无到期日报。
 - 已经确定：`list_due_periods.py` 返回的 target 是窗口闭合的最终判定；Last run 仅是上次执行元数据，Agent 不得再次用它或相对日期否决 target。此次不需要重启 app-server。
-- 接下来：观察 2026-08-19 08:05 Scheduled 能否按新规则端到端完成并采入 08-18 会议 supplement，且在说话人存在冲突时保持责任边界；随后阅读 08-14 至 08-18 可视化日报，判断主线、零活动窗口和递归遗留是否具有阅读价值。
+- 接下来：汤少坤阅读 08-14 至 08-18 可视化日报，判断主线、零活动窗口和递归遗留是否具有阅读价值；据此决定日 facts 的遗留密度，以及是否继续 Codex 聊天与项目 Git/聊天信源的只读样本评估。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
 
 ### LifeKernel Jarvis 个人助手演进
