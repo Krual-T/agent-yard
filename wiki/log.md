@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-19
+* **Update**: Moved DATGS Codex instructions out of project Git and continued local v2 baseline review.
 * **Update**: Completed DATGS Codex baseline-first instructions v1 and verified FayuTSK repository behavior.
 * **Update**: Recorded DATGS Codex baseline-first prompt iteration plan.
 * **Update**: Updated lifekernel-jarvis-assistant after Provider Headers entered the isolated JARVIS monorepo migration commit 75bd6aeca5.

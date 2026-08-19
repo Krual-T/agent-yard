@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-19`
-- 最近：Fayu开发机`~/projects/datgs-backend`已启用Codex指令v1并提交`73d75da9`：官方0.147.0 `gpt-5.6-sol` baseline完整保留，DATGS增量与仓库`AGENTS.md`分层版本化；真实`FayuTSK`只读仓库任务正确加载两层指令、项目地图、Skill与Reflection。
-- 已经确定：DATGS继续采用baseline-first迭代：system prompt只承载跨项目稳定的判断、实施、沟通、权限与范围原则；`AGENTS.md`只承载DATGS项目画像、地图、命令和项目特有限制；模块工作流进入Skill或文档，产品运行时prompt保持独立。
-- 接下来：通过真实DATGS开发任务观察v1的可归因表现；出现稳定问题时从当前v1发布新版本，不原地修改已启用文件。远端两笔本地提交暂不push，也不为本次改造重启既有app-server。
+- 最近：Fayu开发机`~/projects/datgs-backend`的Codex指令改为机器本地维护：提示词提交`16de761e`已按要求撤回，`.agents/codex-instructions/`由其本地`.gitignore`忽略；v1继续启用，未激活v2正按官方baseline逐段审阅，已完成Personality与Working with the user收敛。
+- 已经确定：DATGS继续采用baseline-first迭代，但Codex system prompt、`AGENTS.md`及其版本资产不进入项目Git；system prompt承载跨项目稳定行为，`AGENTS.md`承载DATGS项目事实和约束，产品运行时prompt保持独立。
+- 接下来：继续逐段审阅v2，从Autonomy and persistence开始；全部确认后再切换本地`latest`并做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造

@@ -212,15 +212,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-19T14:32:06+08:00
+  last_engaged_at: 2026-08-19T15:58:10+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "Fayu开发机`~/projects/datgs-backend`已启用Codex指令v1并提交`73d75da9`：官方0.147.0 `gpt-5.6-sol` baseline完整保留，DATGS增量与仓库`AGENTS.md`分层版本化；真实`FayuTSK`只读仓库任务正确加载两层指令、项目地图、Skill与Reflection。"
-    decision: "DATGS继续采用baseline-first迭代：system prompt只承载跨项目稳定的判断、实施、沟通、权限与范围原则；`AGENTS.md`只承载DATGS项目画像、地图、命令和项目特有限制；模块工作流进入Skill或文档，产品运行时prompt保持独立。"
-    next: "通过真实DATGS开发任务观察v1的可归因表现；出现稳定问题时从当前v1发布新版本，不原地修改已启用文件。远端两笔本地提交暂不push，也不为本次改造重启既有app-server。"
+    current: "Fayu开发机`~/projects/datgs-backend`的Codex指令改为机器本地维护：提示词提交`16de761e`已按要求撤回，`.agents/codex-instructions/`由其本地`.gitignore`忽略；v1继续启用，未激活v2正按官方baseline逐段审阅，已完成Personality与Working with the user收敛。"
+    decision: "DATGS继续采用baseline-first迭代，但Codex system prompt、`AGENTS.md`及其版本资产不进入项目Git；system prompt承载跨项目稳定行为，`AGENTS.md`承载DATGS项目事实和约束，产品运行时prompt保持独立。"
+    next: "继续逐段审阅v2，从Autonomy and persistence开始；全部确认后再切换本地`latest`并做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。"
 ---
 
 # Handoff
@@ -361,7 +361,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - `evolve-life-kernel` 已改为遵循单版本文件流程，不再要求双基准 release 或哈希校验；普通发布使用稳定软链接切换当前版本。
 - Codex 0.147.0 通过 Sol 非 Lite compatibility catalog 让项目 `model_instructions_file` 保持顶层 `instructions` 替换语义；上游问题仍在等待处理。
 - Fayu 开发机的 `tsk` 用户已部署并真实使用 0.147.0 Sol non-Lite compatibility catalog。`codex doctor --json` 配置加载通过；首次 DCF 诊断确认 DATGS system prompt v1、`AGENTS.md` v1、旧标题清理与单份 baseline 均符合预期，后续 DCF 请求因 `INSUFFICIENT_BALANCE` 失败，不是提示词回归；改用 `FayuTSK` 后完成真实只读仓库任务，正确使用三层项目地图、适用 Skill、相对路径和准确行号，并输出 `Skill`/`Map` Reflection。
-- 2026-08-19 已在 Fayu 开发机 `~/projects/datgs-backend` 完成 baseline-first Codex 指令 v1。版本资产进入 `.agents/codex-instructions/`：保存官方 0.147.0 `gpt-5.6-sol` baseline、完整 baseline 加 DATGS 增量的 `fayu-datgs-v1.instructions.md`、收敛后的 `AGENTS.v1.md`、稳定 `latest` 软链接、README 与 Changelog；机器入口为根 `AGENTS.md` 软链接和 `.codex/config.toml` 的 `model_instructions_file`。旧约 200 行 `AGENTS.md` 收敛为 71 行，system prompt 负责跨项目稳定行为，`AGENTS.md` 负责 DATGS 项目事实、地图、Python/uv、服务启动、上下文隔离、Reflection 和路径约定。官方 baseline 前缀逐字未变，产品内 `server/agent_runtime/prompts/` 未修改。远端提交为 `73d75da9`，备份位于 `/home/tsk/.codex/backups/datgs-codex-instructions-20260819T1338+0800/`；`develop` 比 `origin/develop` 领先该提交与既有 `81a73b34` 两笔，工作树干净，尚未 push。
+- 2026-08-19 已在 Fayu 开发机 `~/projects/datgs-backend` 完成 baseline-first Codex 指令 v1。版本资产位于机器本地 `.agents/codex-instructions/`：保存官方 0.147.0 `gpt-5.6-sol` baseline、完整 baseline 加 DATGS 增量的 `fayu-datgs-v1.instructions.md`、收敛后的 `AGENTS.v1.md`、稳定 `latest` 软链接、README 与 Changelog；机器入口为根 `AGENTS.md` 软链接和 `.codex/config.toml` 的 `model_instructions_file`。旧约 200 行 `AGENTS.md` 收敛为 71 行，system prompt 负责跨项目稳定行为，`AGENTS.md` 负责 DATGS 项目事实、地图、Python/uv、服务启动、上下文隔离、Reflection 和路径约定。产品内 `server/agent_runtime/prompts/` 未因这项改造修改，备份位于 `/home/tsk/.codex/backups/datgs-codex-instructions-20260819T1338+0800/`。
+- 汤少坤随后决定 Codex 指令及版本资产不进入 DATGS 项目 Git。最新提示词提交 `16de761e` 已通过非破坏性 mixed reset 撤回，文件和 v2 草稿均保留；`.agents/codex-instructions/.gitignore` 的 `*` 规则负责本地忽略，没有增加 `.git/info/exclude`。当前 `develop` 只比 `origin/develop` 领先产品运行时 prompt 软链接提交 `860fdcc0` 一笔，尚未 push。
+- v2 正按官方 baseline 逐段审阅且尚未激活：`Personality` 已改为架构师兼工程师、产品思维、自然简体中文口语和项目长期价值；写作、技术沟通、过程更新、最终答复与可视化已收敛到 `Working with the user` 下的 `Response format`、`Auxiliary expression` 和 `Communication channels`。完成工作的通用规则与文件编辑限制确认原样保留。
 - DATGS 普通 Codex 与 Doctor 均可加载新配置；`--strict-config` 仍会因用户级遗留字段 `preferred_auth_method` 拒绝，本轮没有借机修改这个无关字段。既有 app-server 未被强制重启。
 - `dsh` 现在由 `/home/Shaokun.Tang/Projects/deepseek-harness/bin/dsh` 自行定位 checkout 根目录并运行源码 CLI；全局 Registry rc.6、`dsh-official` 和 LifeKernel `dsh-runtime/` 均已删除。`~/.local/bin/dsh` 直接解析到该 checkout-owned launcher。
 - `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，配置 `headers.x-openai-actor-authorization: local-image-extension`，并把 `agent-presets.default` 与 `ui-theme.preference` 都设为 `jarvis`。源码 Web 进程在 3080 运行，Settings RPC、route value、preset registry、持久扩展主题和 ImageGen namespace 已验证。`ui-theme` Host 现为扩展提供通用 `themeBootstrap` 注册表；JARVIS Host 注册 `{ id: 'jarvis', colorScheme: 'dark' }`，首个 HTML 会在 `#root` 前同步写入偏好、扩展配色、`color-scheme` 与 `data-ds-dark-theme`，ThemeRuntime 再用不含 token 的暗色占位跨过 Client 挂载窗口。
@@ -405,7 +407,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - Windows断开并重连`DT-Home`后，需要确认远程LifeKernel列表实际出现旧任务、当前任务仍可打开，且模型选择显示`Fayu DCF`与`Fayu TSK`。若重连后的真实UI结果与独立app-server验证不符，先保留现场并从`~/.codex/backups/provider-id-migration-20260818T145400+0800/`恢复，不继续扩大迁移范围。
 - v13 在真实任务中能否减少冗余量词、代词、介词和情态动词，同时不造成过度省略、歧义或信息损失；格式、Skills 路由、记忆治理、权限判断和执行可靠性也继续通过真实任务观察。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
-- DATGS Codex 指令 v1 已完成技术验收，后续仍需通过真实开发任务观察指令归属、表达密度、Skill 路由、范围控制和 Reflection 是否产生可归因的实际帮助。稳定问题应发布 v2，不原地修改已启用 v1；Codex 升级时先重新冻结并比较官方 baseline。DCF 当前余额不足，恢复后可补一次该 provider 的真实任务，但不阻碍使用已验证的 `FayuTSK`。
+- DATGS Codex 指令 v1 已完成技术验收，v2 正按官方 baseline 逐段收敛且保持未激活。后续版本资产仅在机器本地维护，不进入 DATGS 项目 Git；全部段落确认后再切换稳定软链接并通过真实开发任务观察。Codex 升级时先重新冻结并比较官方 baseline。DCF 当前余额不足，恢复后可补一次该 provider 的真实任务，但不阻碍使用已验证的 `FayuTSK`。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
 - 原始 npm rc.6 经 tarball 对照不包含 `systemPromptPlacement`、结构化请求头、配置 primitives、inventory tabs/grouping、active-view、owner-declared settings exposure、Host provenance 或 default-view contract；这些能力现在统一由源码 fork 承载。远端何时提供可追溯 rc.6 源码仍未知；是否重建本地 rc.6 family 版本、push fork 或准备上游 PR 尚未决定。Host 仍没有通用 package integrity 基线。
 - DSH 凭据、自定义网关 Images endpoint 和 actor header 已由临时一次性 Package 真实验证；仍未真实验证的是重启后的持久 `image_gen` attachment、会话重放和文本模型后续回合链路。再次付费调用需重新获得明确授权。
@@ -428,7 +430,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 ## 下一步
 
-Fayu `datgs-backend` 的 Codex 指令 v1 已启用并完成配置、装配与真实只读任务验证。接下来只从真实开发任务收集可归因问题：跨项目稳定行为改 system prompt，DATGS 项目事实和约束改 `AGENTS.md`，模块流程改 Skill 或文档；任何正式变化发布新版本。DATGS 产品内 `server/agent_runtime/prompts/default` 继续保持独立版本链。
+Fayu `datgs-backend` 的 Codex 指令 v1 已启用并完成配置、装配与真实只读任务验证；相关版本资产现为机器本地忽略内容，不进入项目 Git。v2 正按 baseline 逐段审阅，全部确认后再切换 `latest` 并验证。DATGS 产品内 `server/agent_runtime/prompts/default` 继续保持独立版本链。
 
 1. 继续通过可归因的真实任务反馈观察 v13，重点判断可恢复性省略是否减少翻译腔而不损失信息，不运行固定合成评分。
 2. 下一次需要修改 Codex prompt 时，先展示相对 v13 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
@@ -447,7 +449,7 @@ Fayu `datgs-backend` 的 Codex 指令 v1 已启用并完成配置、装配与真
 15. 历史 source Host 冷启动、source-only边界及本轮JARVIS主题Host合同均已完成同端口冷启动。若新Host包异常，优先把Web profile回滚到上一内容哈希JARVIS tarball；只有包级回滚失败时才移除`@lifekernel/dsh-jarvis-ui`以恢复默认QueueDock，必要时再移除ImageGen；不恢复旧目录、手改已安装bundle或常驻npm fallback。
 16. 从真实远端设备访问 `https://shaokun.taildeb999.ts.net:3080`，确认页面、会话列表、实时更新和输入提交符合主观预期；不要再使用裸 IP HTTP。若只要求“每次运行都采用 HTTPS”，当前永久 Profile 已满足；若还要求机器重启后自动启动 DSH，应先说明常驻进程、端口冲突和回滚影响，再安装持久 user systemd unit。
 17. 下一次修改 Harness Host 业务插件时，只构建目标包并观察 `packages/**/lib/*.js` 的真实 HMR；先选择可接管既有状态的低风险插件，再验证 Service consumer 级联、现存 Session adoption 和候选失败后的恢复。出现异常时先移除 Web Profile 的 `hmr` 覆盖并冷启动，不扩大 watcher 到 `vendor/` 或外部 tarball。
-18. 继续用 `FayuTSK` 在 DATGS 真实开发任务中观察 v1；DCF 余额恢复后可补一次同类非敏感任务，不为此强制重启既有 app-server。Codex 从 0.147.0 升级后先提取并比较新官方 baseline，再决定迁移 v1 或重建 non-Lite workaround。
+18. 继续逐段完成 DATGS v2：下一部分从 `Autonomy and persistence` 开始；全部确认后在机器本地切换 `latest`，再用 `FayuTSK` 做真实任务验证。DCF 余额恢复后可补一次同类非敏感任务，不为此强制重启既有 app-server。Codex 从 0.147.0 升级后先提取并比较新官方 baseline，再决定迁移或重建 non-Lite workaround。
 19. Windows端断开并重新连接`DT-Home`，让托管app-server重新读取默认`OpenAI`配置；确认LifeKernel列表出现多页历史任务、当前“排查 Windows Linux 会话过少”可打开，并核对模型选择仍显示`Fayu DCF`与`Fayu TSK`。独立app-server验证已经通过，不在当前活跃任务内强制重启daemon。
 20. 在当前JARVIS页面观察对话结束后的中央J：三层轨道应保持青色并低速旋转，核心应以5.8秒周期缓慢呼吸；Thinking仍明显更快且按既有状态换色。若主观强度不合适，只调整Idle/Final动画时长或幅度，不改变当前颜色。
 21. 继续在隔离候选中完成运行切换方案：核对`dsh-web-app`装配、Web Profile依赖和composition、checkout launcher与systemd入口，建立可恢复的候选安装与回滚路径；先用独立端口/Profile验证提交`75bd6aeca5`接管Provider Headers且`settings.yaml`只发生预期变化。正式切换需另行明确确认；在此之前保持当前3080、正式Profile和外部`@lifekernel/dsh-provider-headers`不变。
