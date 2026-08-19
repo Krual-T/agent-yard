@@ -204,15 +204,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-18T01:18:00+08:00
+  last_engaged_at: 2026-08-19T09:41:00+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "DSH普通会话已实现自然暂停/继续：Pause保留durable inbox并封闭当前turn，抑制暂停前、收敛中和暂停后的全部自动wake；Continue经正式`session.resume`从完整消息、工具结果和next-step context开启无用户消息的内部continuation turn。Core/Host/Client聚焦测试、类型检查、构建和真实Web队列场景通过；`dsh-web.service`已冷重启为PID 1663030，HTTP 200，冷开被修复会话保持idle并显示手动Continue。"
-    decision: "不得用固定或隐藏prompt伪造用户续行；provider token stream不能精确恢复，未完成模型step必须从durable boundary重新生成。`aborted`/`interrupted`是恢复凭据，崩溃后不自动执行，只有显式`session.resume`重新打开执行门。"
-    next: "提交并保留本轮自然暂停/继续的独立可审计历史；后续只需由汤少坤在常用GUI中主观确认按钮手感。若发现恢复重复外部副作用，先核对durable tool result/TOOL_OUTCOME_UNKNOWN，不通过注入提示规避。"
+    current: "已完成第三方`zhu1090093659/dsh-web-ui`源码、Git历史、发布和CI调研：它以官方npm SDK、Cordis/profile挂载和独立插件monorepo扩展任务看板、Git图谱、SSH、移动端、技能中心、皮肤等外围能力，不维护官方源码Fork；主分支仍通过兼容桥、DOM选择器和人工SDK升级追随官方变化。"
+    decision: "调研没有推翻单一JARVIS DSH下游Fork方向，而是补出混合边界：正交且能由稳定官方契约完整承载的能力优先作为外部插件或显式第三方依赖；JARVIS产品体验与Pause/Continue等跨UI、Client、Host、Agent Loop语义继续由单一Fork拥有。此边界是当前建议，尚待汤少坤确认。"
+    next: "由汤少坤审阅对比并决定是否采用“单一JARVIS Fork + 窄外部插件层”；若确认，再把dsh-web-ui能力分为直接依赖候选、只借鉴实现和不采用三组，随后修订迁移方案，不直接安装或合并第三方包。"
 ---
 
 # Handoff
@@ -238,6 +238,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 进一步讨论后，汤少坤指出逐包复制、改名和替换仍然过于复杂，尤其是后续不仅修改 UI，还会修改 Agent Loop 等跨层语义；他希望参考成熟下游项目如何维护同时横跨产品层和运行核心的长期分叉。逐包替换方案因此不再视为已确定实现，当前需要在完整下游产品 Fork、显式补丁栈和稳定接口分层之间选择更简单且符合单用户持续演进的模式。
 
 汤少坤随后显式调用 J-Space，要求形成完整方案。当前建议收敛为“单一 JARVIS DSH 下游产品 Fork”：`deepseek-harness` Monorepo 作为唯一 DSH 产品源码，UI、Client Runtime、Host 与 Agent Loop 允许按同一语义目标跨包协同修改；官方仓库仅作为只读参考和选择性修复来源，不再常规 merge/rebase。现有 LifeKernel `dsh-extensions` 中的 DSH 产品代码建议在验证后迁入该 Monorepo，LifeKernel 只保留 Persona、私有配置、知识、运行参数和部署记录。此方案尚待汤少坤审阅确认，未开始源码或运行态迁移。
+
+2026-08-19，汤少坤要求调研第三方 `zhu1090093659/dsh-web-ui`。源码与历史确认该项目不是官方 Web UI Fork，而是基于官方 npm SDK、Cordis Bundle、Profile 和 Client Slot 的插件 monorepo；发布版提供任务看板与 Host cron、Git 图谱、移动端配对、SSH、图像理解、技能中心、皮肤中心、社区索引及外部 `dsh-better-sidebar`，主分支另有尚未进入聚合发布包的插件管理器。它通过独立包、聚合清单、共享构建契约、全仓 CI、真实 DSH 挂载冒烟和 tag 统一发布维护；官方升级则由维护者人工提升 SDK cohort、修兼容桥和 UI 锚点。其自身审计也确认侧栏和三列布局仍依赖 CSS-module 子串、MutationObserver 与补打语义属性，说明插件化只能稳定承载官方已暴露的扩展面，不能替代 JARVIS 对 Agent Loop、持久恢复和产品级跨层语义的源码所有权。当前建议因此细化为“单一 JARVIS Fork + 窄外部插件层”，尚未得到汤少坤确认，也未安装或复制第三方代码。
 
 2026-08-16，汤少坤提出下一阶段 HUD 卡片系统的方向：工具卡应有共享的尺寸、位置与显示策略契约；可用槽位由页面与卡片尺寸计算；槽位支持最多三层留影并按规则淘汰；部分信息固定、部分工具在合法区域内动态出现；Goal 等持久卡可以退到暗层让操作卡覆盖；未看完的中间回复在工具开始后应缩为可点击的高优先级卡，而不是被后续工具或回复替换。汤少坤接受统一卡片契约、视觉/驻留优先级分离、每槽三层、留影归档和中间回复待回看，并在候选槽、中心硬禁区、稳定局部分配、迁移预算和 Overflow/History 方案形成后明确批准实施。2026-08-17，统一 HUD v1 已完成部署与当前 GUI 验证。
 
@@ -402,6 +404,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - rc.7已从隔离升级目录迁入正式`deepseek-harness`路径，正式目录拥有独立`.git`，旧pre-rc7工作区及关联临时worktree已在完成71路径目标审计后移入系统回收站。`dsh-extensions`的`link:../../../../deepseek-harness/...`开发依赖直接解析到当前运行基线，完整门禁通过。补回的3个双语架构文档已提交为`bf34435ec0`，本轮自然暂停/继续将在其后形成独立功能提交。
 - 2026-08-18 自然暂停/继续已完成源码、测试、构建和3080冷启动验收。默认Agent新增可选`pause()`/`resume()`能力：Pause保留durable inbox、清除并持续抑制自动wake，以`aborted`平衡封闭当前turn；冷加载`aborted`/`interrupted`也保持执行门关闭。Continue经正式Host/Client `session.resume`开启新的内部continuation turn，不插入inbox item、不创建`user/message`，直接从`Session.deriveMessages()`、完整工具结果和next-step context重建模型请求；无法恢复的provider token流从最后可靠边界重新生成。真实Web queue场景确认点击Continue前后即时`user/message`数量不变，最终历史只有人类实际输入；旧固定中文恢复提示在Client bundle中不存在。Core/Host 141项、Client 195项、最终AgentLoop 89项、queue Web E2E 3项通过；GUI全量3823项通过，唯一无关惰性语法高亮超时隔离15项通过；受新Pause/Continue文案影响的5组Web快照已刷新并通过。现有`dsh-web.service`冷重启后PID 1663030、HTTP 200，冷浏览器打开被修复会话时保持idle并只显示手动Continue。
 - 官方#3158、#3159和#477补充评论尚无维护者回复。#3158是可以独立落地的窄bug修复；#3159只是分诊总帖，维护者若认可其中任一方向，应按其要求拆成单主题讨论或补丁，不把五项机制捆成一个提交。当前本地分支没有push，官方无法直接访问本地提交。
+- 2026-08-19 09:34 的只读调研快照中，第三方 `dsh-web-ui` 主分支为 `48271429d3`、最新发布为 `v0.2.1`，发布后已有42个提交且最新CI成功；仓库自2026-08-04首个提交起已累计1033个提交，功能广但仍处于高频重构期。其官方SDK开发依赖已统一到`^0.1.0-rc.7`，真实聚合包挂载CI仍固定使用DSH CLI `0.1.0-rc.6`，尚未形成多官方版本兼容矩阵。它可作为实现与插件工程参考，但不能按成熟稳定上游对待。
 - OpenAI 原生压缩的实现范围尚未决定。最小快速版可以将 opaque checkpoint 锁定到 exact route/model，不兼容切换时明确拒绝；完整通用版要在最终 provider/model 解析后按 checkpoint artifact 选择原生重放或递归展开 `shadowedSeqs`，并对解析后的实际历史重新计量 token。`store:true + previous_response_id` 会增加远端状态与数据保留依赖，不得作为默认实现或在未确认前启用；当前自定义网关是否真实支持官方 `/responses/compact` 也尚未通过付费/带凭据请求验证。
 - DSH 的 Tailscale 直接 HTTPS 服务端路径已经完成；真正的跨设备主观验收仍需汤少坤从 Windows 或 iPhone 打开 `https://shaokun.taildeb999.ts.net:3080`。裸 `http://100.92.227.64:3080` 现在按设计失败，不能再作为浏览器入口；已启用的用户级 `dsh-web.service` 会在机器重启后自动启动并读取永久 Profile。当前进程尚未加载新增的 `settings.describe` 精确放行，待 HUD 任务结束后再正常重启验证。
 - Host HMR 的基础模块替换已通过独立探针，但尚未在一个有真实 Session/Agent 状态的业务插件升级中验证 adoption、进行中请求排空和失败回滚。下一次此类修改应作为真实验收；不能把当前 `packages/` watcher 扩大解释成 package install、manifest、external tarball 或框架级无重启。
@@ -430,7 +433,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 18. 下次方便时正常重连或重启 Fayu 开发机上的 `tsk` Codex app-server，使用新的非私密任务和临时自定义 `model_instructions_file` 验证服务端默认 Codex baseline 不再同时生效，并完成一个只读工具回合；0.147.0 升级后先比较新模型目录，再决定删除或重建用户级 workaround。
 19. Windows端断开并重新连接`DT-Home`，让托管app-server重新读取默认`OpenAI`配置；确认LifeKernel列表出现多页历史任务、当前“排查 Windows Linux 会话过少”可打开，并核对模型选择仍显示`Fayu DCF`与`Fayu TSK`。独立app-server验证已经通过，不在当前活跃任务内强制重启daemon。
 20. 在当前JARVIS页面观察对话结束后的中央J：三层轨道应保持青色并低速旋转，核心应以5.8秒周期缓慢呼吸；Thinking仍明显更快且按既有状态换色。若主观强度不合适，只调整Idle/Final动画时长或幅度，不改变当前颜色。
-21. 由汤少坤审阅本轮完整方案并确认是否采用“单一 JARVIS DSH 下游产品 Fork”。若批准，先为当前 Harness `4800804308` 与 LifeKernel 扩展源码建立可恢复检查点，再把四个 `dsh-extensions` 包按原结构迁入 Harness workspace、让 `dsh-web-app` Bundle直接装配 JARVIS 产品实现、移除生产 Profile 的外部重复包，最后再把 systemd 从作者工作树迁到干净发布工作树；迁移期间保持当前3080服务和回滚包不变，逐阶段验证后切换。
+21. 由汤少坤审阅本轮方案与第三方 `dsh-web-ui` 对比，确认是否采用“单一 JARVIS DSH 下游产品 Fork + 窄外部插件层”。若批准，先为当前 Harness `4800804308` 与 LifeKernel 扩展源码建立可恢复检查点，再按职责区分：JARVIS产品体验与跨层核心语义迁入 Harness workspace；Git图谱等正交能力保留为显式外部依赖候选；皮肤中心等只借鉴契约设计；高风险远程、插件安装和梁神模式不默认引入。随后让`dsh-web-app`直接装配JARVIS产品实现、移除生产Profile中的外部重复包，最后再把systemd从作者工作树迁到干净发布工作树；迁移期间保持当前3080服务和回滚包不变，逐阶段验证后切换。
 
 ## 深入资料
 

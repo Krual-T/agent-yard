@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-19`
+- 最近：已完成第三方`zhu1090093659/dsh-web-ui`源码、Git历史、发布和CI调研：它以官方npm SDK、Cordis/profile挂载和独立插件monorepo扩展任务看板、Git图谱、SSH、移动端、技能中心、皮肤等外围能力，不维护官方源码Fork；主分支仍通过兼容桥、DOM选择器和人工SDK升级追随官方变化。
+- 已经确定：调研没有推翻单一JARVIS DSH下游Fork方向，而是补出混合边界：正交且能由稳定官方契约完整承载的能力优先作为外部插件或显式第三方依赖；JARVIS产品体验与Pause/Continue等跨UI、Client、Host、Agent Loop语义继续由单一Fork拥有。此边界是当前建议，尚待汤少坤确认。
+- 接下来：由汤少坤审阅对比并决定是否采用“单一JARVIS Fork + 窄外部插件层”；若确认，再把dsh-web-ui能力分为直接依赖候选、只借鉴实现和不采用三组，随后修订迁移方案，不直接安装或合并第三方包。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`
 - 最近：2026-08-19 的 08:05 Scheduled 已按新规则端到端完成 08-18 报告，采入 AI 写作智能体方案会 supplement，在说话人映射冲突下只记录可靠方向而未强行归责；全库校验 0 错误、0 警告，报告提交为 `b2d083b`，08:20 再查无到期日报。
 - 已经确定：`list_due_periods.py` 返回的 target 是窗口闭合的最终判定；Last run 仅是上次执行元数据，Agent 不得再次用它或相对日期否决 target。此次不需要重启 app-server。
 - 接下来：汤少坤阅读 08-14 至 08-18 可视化日报，判断主线、零活动窗口和递归遗留是否具有阅读价值；据此决定日 facts 的遗留密度，以及是否继续 Codex 聊天与项目 Git/聊天信源的只读样本评估。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-18`
-- 最近：DSH普通会话已实现自然暂停/继续：Pause保留durable inbox并封闭当前turn，抑制暂停前、收敛中和暂停后的全部自动wake；Continue经正式`session.resume`从完整消息、工具结果和next-step context开启无用户消息的内部continuation turn。Core/Host/Client聚焦测试、类型检查、构建和真实Web队列场景通过；`dsh-web.service`已冷重启为PID 1663030，HTTP 200，冷开被修复会话保持idle并显示手动Continue。
-- 已经确定：不得用固定或隐藏prompt伪造用户续行；provider token stream不能精确恢复，未完成模型step必须从durable boundary重新生成。`aborted`/`interrupted`是恢复凭据，崩溃后不自动执行，只有显式`session.resume`重新打开执行门。
-- 接下来：提交并保留本轮自然暂停/继续的独立可审计历史；后续只需由汤少坤在常用GUI中主观确认按钮手感。若发现恢复重复外部副作用，先核对durable tool result/TOOL_OUTCOME_UNKNOWN，不通过注入提示规避。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 个人总控简报质量
 - 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-15`
