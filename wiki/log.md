@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-19
+* **Update**: Removed untrusted j-space skill after mechanism and benchmark review.
 * **Update**: Moved DATGS Codex instructions out of project Git and continued local v2 baseline review.
 * **Update**: Completed DATGS Codex baseline-first instructions v1 and verified FayuTSK repository behavior.
 * **Update**: Recorded DATGS Codex baseline-first prompt iteration plan.

@@ -176,6 +176,10 @@ sources:
     resource: command://ssh/fayu-dev-tsk/2026-08-19-datgs-codex-instructions
     author: process:jarvis
     last_modified: 2026-08-19
+  - id: j-space-skill-removal
+    resource: conversation://lifekernel/2026-08-19-j-space-removal
+    author: human:tang-shaokun
+    last_modified: 2026-08-19
   - id: dsh-rc7-pluginized-merge
     resource: conversation://lifekernel/2026-08-18-dsh-rc7-pluginized-merge
     author: human:tang-shaokun
@@ -212,14 +216,14 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-19T15:58:10+08:00
+  last_engaged_at: 2026-08-19T16:06:39+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "Fayu开发机`~/projects/datgs-backend`的Codex指令改为机器本地维护：提示词提交`16de761e`已按要求撤回，`.agents/codex-instructions/`由其本地`.gitignore`忽略；v1继续启用，未激活v2正按官方baseline逐段审阅，已完成Personality与Working with the user收敛。"
-    decision: "DATGS继续采用baseline-first迭代，但Codex system prompt、`AGENTS.md`及其版本资产不进入项目Git；system prompt承载跨项目稳定行为，`AGENTS.md`承载DATGS项目事实和约束，产品运行时prompt保持独立。"
+    current: "Fayu开发机`~/projects/datgs-backend`的Codex指令改为机器本地维护，未激活v2正按官方baseline逐段审阅；LifeKernel内第三方`j-space` Skill因把内部机制研究错误等同于提示词可控能力、公开评测又缺乏可信复现材料，已按要求完整删除。"
+    decision: "DATGS继续采用baseline-first迭代且提示词资产不进入项目Git；外部Skill不得因引用真实论文就默认可信，机制映射与效果宣称必须分别核对，无法复现的夸张评测不作为能力依据。"
     next: "继续逐段审阅v2，从Autonomy and persistence开始；全部确认后再切换本地`latest`并做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。"
 ---
 
@@ -246,6 +250,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 进一步讨论后，汤少坤指出逐包复制、改名和替换仍然过于复杂，尤其是后续不仅修改 UI，还会修改 Agent Loop 等跨层语义；他希望参考成熟下游项目如何维护同时横跨产品层和运行核心的长期分叉。逐包替换方案因此不再视为已确定实现，当前需要在完整下游产品 Fork、显式补丁栈和稳定接口分层之间选择更简单且符合单用户持续演进的模式。
 
 汤少坤随后显式调用 J-Space，要求形成完整方案，并于 2026-08-19 要求开始持续推进。当前采用“单一 JARVIS DSH 下游产品 Fork”：`deepseek-harness` Monorepo 作为唯一 DSH 产品源码，UI、Client Runtime、Host 与 Agent Loop 允许按同一语义目标跨包协同修改；官方仓库仅作为只读参考和选择性修复来源，不再常规 merge/rebase。现有 LifeKernel `dsh-extensions` 中属于 DSH 产品的代码逐项迁入该 Monorepo，LifeKernel 只保留 Persona、私有配置、知识、运行参数和部署记录。迁移先在隔离候选工作树完成，不直接改变当前运行态。
+
+同日后续核验确认，第三方 `J-Space-Cognition-Suite` 虽引用了真实的 Anthropic J-space 研究，却把需要内部激活与 J-lens 才能观测的机制错误等同于普通提示词可主动访问的“内在工作区”；其大幅 Benchmark 提升也缺少足以复现的逐题材料，并存在题量、耗时和独立结果不一致等严重可信度问题。汤少坤据此要求删除 LifeKernel 中 vendored 的 `j-space` Skill，18 个文件已完整移除。此前“单一 JARVIS Fork + 窄外部插件层”的决定仍由后续源码审计、第三方插件调研和隔离实现结果独立支持，不把 J-Space 说法作为依据。
 
 2026-08-19，汤少坤要求调研第三方 `zhu1090093659/dsh-web-ui`。源码与历史确认该项目不是官方 Web UI Fork，而是基于官方 npm SDK、Cordis Bundle、Profile 和 Client Slot 的插件 monorepo；发布版提供任务看板与 Host cron、Git 图谱、移动端配对、SSH、图像理解、技能中心、皮肤中心、社区索引及外部 `dsh-better-sidebar`，主分支另有尚未进入聚合发布包的插件管理器。它通过独立包、聚合清单、共享构建契约、全仓 CI、真实 DSH 挂载冒烟和 tag 统一发布维护；官方升级则由维护者人工提升 SDK cohort、修兼容桥和 UI 锚点。其自身审计也确认侧栏和三列布局仍依赖 CSS-module 子串、MutationObserver 与补打语义属性，说明插件化只能稳定承载官方已暴露的扩展面，不能替代 JARVIS 对 Agent Loop、持久恢复和产品级跨层语义的源码所有权。调研据此把方案收敛为已采用的“单一 JARVIS Fork + 窄外部插件层”；未安装或复制第三方代码。
 
@@ -316,6 +322,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 58. 2026-08-19 汤少坤要求开始持续推进“单一 JARVIS Fork + 窄外部插件层”。隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration`从`6708737b73`继续在`codex/jarvis-monorepo-migration`迁移`@lifekernel/dsh-provider-headers`：官方`ui-settings-plugins`现拥有第四张`llm-pi-ai`卡，按`providers.<route>.headers`写入且不重建provider profile；共享`SettingsScope.mutate`支持同命名空间多路径原子提交和可选草稿revision fence。32个相关测试文件439项通过，三处改动源码达到100%覆盖，Client与Web生产构建、目标Web refresh/replay、完整Web replay及文档/静态门禁均通过；完整replay仅有的两文件初始失败来自环境缺少裸`pnpm`，临时Corepack shim重跑3项全部通过并已删除。提交`75bd6aeca5 feat(settings): integrate pi-ai provider headers`包含28个相关文件、1460行新增和51行删除，提交钩子通过，候选工作树干净。当前3080、正式Profile、正式Harness工作树和外部Provider Headers插件均未改变。
 
+59. 同日核对第三方 `J-Space-Cognition-Suite` 的论文映射、公开 Benchmark 报告和社区复现后，确认其把真实内部机制研究包装成普通提示词可访问能力的核心主张不成立，夸张效果数字也缺少可信可复现证据；Skill 中的账本、检查点和自检只是常规 Agent 工作流，不能证明访问了论文定义的 J-space。汤少坤明确要求删除，LifeKernel 已移除 `.agents/skills/j-space/` 下 18 个 vendored 文件，共 4414 行；不删除 JARVIS UI 中通用的 Skill invocation 展示与斜杠命令支持，因为它们服务所有 Skill，并不注册或依赖 `j-space`。
+
 ## 已确认决定
 
 - Jarvis 的稳定身份、表达、主动性和工作方式由项目级 model instructions 定义；`AGENTS.md` 承载 LifeKernel 的记忆摘要、路由、权限和近期工作集。
@@ -323,6 +331,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 项目 config 固定引用 `model-instructions/latest.instructions.md`，普通提示词发布只重定向软链接，不再修改 config。
 - 提示词正式修改仍须先获得汤少坤批准；不再用常驻候选文件作为审批前置物。
 - 对外发送、代汤少坤表态、修改重要外部状态、引入新数据或权限、安装或晋升持久化能力，仍须逐次确认。
+- 第三方 Skill 的论文来源、机制映射与效果评测必须分开核验；引用真实研究不代表提示词实现了对应内部机制，缺少可复现材料的夸张 Benchmark 不作为安装或保留依据。LifeKernel 不再启用 `j-space` Skill。
 - 阶段性成果可以自动创建本地 Git 提交；不得自动 push、改写历史或混入无关改动。
 - 持久 DSH 开发必须在真实 Git 源码仓库中修改 `src/` 并由构建生成 `lib/`；全局 npm、profile `node_modules` 与旧 `$DSH_HOME/plugins` 只能作为运行/回滚证据，不再作为 authoring source。
 - Agent 实施持久 DSH 插件改动时自行完成聚焦检查、构建、Profile 安装刷新以及 HMR 或冷启动验证；不把 routine 终端命令交还汤少坤。只有真实视觉判断、缺少必要权限或无法访问实际进程所有权时才请求用户介入。
