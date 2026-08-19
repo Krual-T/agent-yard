@@ -176,6 +176,10 @@ sources:
     resource: conversation://lifekernel/2026-08-18-dsh-rc7-pluginized-merge
     author: human:tang-shaokun
     last_modified: 2026-08-18
+  - id: dsh-jarvis-monorepo-migration
+    resource: /home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration
+    author: process:jarvis
+    last_modified: 2026-08-19
   - id: codex-remote-thread-provider-filter
     resource: conversation://lifekernel/2026-08-18-codex-remote-thread-provider-filter
     author: human:tang-shaokun
@@ -204,15 +208,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-19T09:41:00+08:00
+  last_engaged_at: 2026-08-19T12:32:55+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "已完成第三方`zhu1090093659/dsh-web-ui`源码、Git历史、发布和CI调研：它以官方npm SDK、Cordis/profile挂载和独立插件monorepo扩展任务看板、Git图谱、SSH、移动端、技能中心、皮肤等外围能力，不维护官方源码Fork；主分支仍通过兼容桥、DOM选择器和人工SDK升级追随官方变化。"
-    decision: "调研没有推翻单一JARVIS DSH下游Fork方向，而是补出混合边界：正交且能由稳定官方契约完整承载的能力优先作为外部插件或显式第三方依赖；JARVIS产品体验与Pause/Continue等跨UI、Client、Host、Agent Loop语义继续由单一Fork拥有。此边界是当前建议，尚待汤少坤确认。"
-    next: "由汤少坤审阅对比并决定是否采用“单一JARVIS Fork + 窄外部插件层”；若确认，再把dsh-web-ui能力分为直接依赖候选、只借鉴实现和不采用三组，随后修订迁移方案，不直接安装或合并第三方包。"
+    current: "单一JARVIS DSH下游Fork迁移已开始。隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration`的`codex/jarvis-monorepo-migration`分支已提交Provider Headers迁移`75bd6aeca5`：卡片进入官方`ui-settings-plugins`所有者，共享`SettingsScope.mutate`提供同命名空间嵌套原子写和草稿revision fence；候选测试、覆盖率、Client/Web构建、文档和Web replay均通过。"
+    decision: "采用“单一JARVIS DSH下游产品Fork + 窄外部插件层”：JARVIS产品体验与跨UI、Client、Host、Agent Loop语义由单一Fork拥有；只有能由稳定官方契约完整承载且与产品语义正交的能力保留为外部插件或显式第三方依赖。阶段迁移先在隔离候选中提交，不触碰当前3080、正式Profile或现有回滚包。"
+    next: "设计并验证候选运行切换方案：明确候选Fork如何装配、构建、安装和回滚，先完成只读/隔离验证；在切换获准且运行验收完成前，不退役外部`@lifekernel/dsh-provider-headers`。"
 ---
 
 # Handoff
@@ -237,9 +241,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 进一步讨论后，汤少坤指出逐包复制、改名和替换仍然过于复杂，尤其是后续不仅修改 UI，还会修改 Agent Loop 等跨层语义；他希望参考成熟下游项目如何维护同时横跨产品层和运行核心的长期分叉。逐包替换方案因此不再视为已确定实现，当前需要在完整下游产品 Fork、显式补丁栈和稳定接口分层之间选择更简单且符合单用户持续演进的模式。
 
-汤少坤随后显式调用 J-Space，要求形成完整方案。当前建议收敛为“单一 JARVIS DSH 下游产品 Fork”：`deepseek-harness` Monorepo 作为唯一 DSH 产品源码，UI、Client Runtime、Host 与 Agent Loop 允许按同一语义目标跨包协同修改；官方仓库仅作为只读参考和选择性修复来源，不再常规 merge/rebase。现有 LifeKernel `dsh-extensions` 中的 DSH 产品代码建议在验证后迁入该 Monorepo，LifeKernel 只保留 Persona、私有配置、知识、运行参数和部署记录。此方案尚待汤少坤审阅确认，未开始源码或运行态迁移。
+汤少坤随后显式调用 J-Space，要求形成完整方案，并于 2026-08-19 要求开始持续推进。当前采用“单一 JARVIS DSH 下游产品 Fork”：`deepseek-harness` Monorepo 作为唯一 DSH 产品源码，UI、Client Runtime、Host 与 Agent Loop 允许按同一语义目标跨包协同修改；官方仓库仅作为只读参考和选择性修复来源，不再常规 merge/rebase。现有 LifeKernel `dsh-extensions` 中属于 DSH 产品的代码逐项迁入该 Monorepo，LifeKernel 只保留 Persona、私有配置、知识、运行参数和部署记录。迁移先在隔离候选工作树完成，不直接改变当前运行态。
 
-2026-08-19，汤少坤要求调研第三方 `zhu1090093659/dsh-web-ui`。源码与历史确认该项目不是官方 Web UI Fork，而是基于官方 npm SDK、Cordis Bundle、Profile 和 Client Slot 的插件 monorepo；发布版提供任务看板与 Host cron、Git 图谱、移动端配对、SSH、图像理解、技能中心、皮肤中心、社区索引及外部 `dsh-better-sidebar`，主分支另有尚未进入聚合发布包的插件管理器。它通过独立包、聚合清单、共享构建契约、全仓 CI、真实 DSH 挂载冒烟和 tag 统一发布维护；官方升级则由维护者人工提升 SDK cohort、修兼容桥和 UI 锚点。其自身审计也确认侧栏和三列布局仍依赖 CSS-module 子串、MutationObserver 与补打语义属性，说明插件化只能稳定承载官方已暴露的扩展面，不能替代 JARVIS 对 Agent Loop、持久恢复和产品级跨层语义的源码所有权。当前建议因此细化为“单一 JARVIS Fork + 窄外部插件层”，尚未得到汤少坤确认，也未安装或复制第三方代码。
+2026-08-19，汤少坤要求调研第三方 `zhu1090093659/dsh-web-ui`。源码与历史确认该项目不是官方 Web UI Fork，而是基于官方 npm SDK、Cordis Bundle、Profile 和 Client Slot 的插件 monorepo；发布版提供任务看板与 Host cron、Git 图谱、移动端配对、SSH、图像理解、技能中心、皮肤中心、社区索引及外部 `dsh-better-sidebar`，主分支另有尚未进入聚合发布包的插件管理器。它通过独立包、聚合清单、共享构建契约、全仓 CI、真实 DSH 挂载冒烟和 tag 统一发布维护；官方升级则由维护者人工提升 SDK cohort、修兼容桥和 UI 锚点。其自身审计也确认侧栏和三列布局仍依赖 CSS-module 子串、MutationObserver 与补打语义属性，说明插件化只能稳定承载官方已暴露的扩展面，不能替代 JARVIS 对 Agent Loop、持久恢复和产品级跨层语义的源码所有权。调研据此把方案收敛为已采用的“单一 JARVIS Fork + 窄外部插件层”；未安装或复制第三方代码。
 
 2026-08-16，汤少坤提出下一阶段 HUD 卡片系统的方向：工具卡应有共享的尺寸、位置与显示策略契约；可用槽位由页面与卡片尺寸计算；槽位支持最多三层留影并按规则淘汰；部分信息固定、部分工具在合法区域内动态出现；Goal 等持久卡可以退到暗层让操作卡覆盖；未看完的中间回复在工具开始后应缩为可点击的高优先级卡，而不是被后续工具或回复替换。汤少坤接受统一卡片契约、视觉/驻留优先级分离、每槽三层、留影归档和中间回复待回看，并在候选槽、中心硬禁区、稳定局部分配、迁移预算和 Overflow/History 方案形成后明确批准实施。2026-08-17，统一 HUD v1 已完成部署与当前 GUI 验证。
 
@@ -306,6 +310,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 57. 同日汤少坤以输入`/j`但无候选的截图纠正了“Skill内容显示”问题：官方预期是在输入`/`时显示命令与技能分组，`/j`过滤到`j-space`，不是只在发送后显示Skill正文。真实DOM确认候选listbox和option已生成且有正常矩形，但候选中心点`elementFromPoint`命中JARVIS stage；根因是官方Composer卡的`jox2-deck-open`动画以`clip-path: inset(...)`并用`both`保留终态，持续把向上展开、超出输入卡边框的overlay后代裁掉。修复将动画改为仅opacity与brightness，不调整Host catalog、不克隆输入逻辑，也不施加菜单局部超大z-index。新增样式回归断言后JARVIS 75项测试、typecheck与build通过，content-hashed Profile安装后真实1393×363页面确认`/j`候选1个、Composer clipPath为none、命中点属于option后代、点击后draft为`/j-space `且Page error为0。随后并发完成的Idle/Final低速常驻动效重新构建并冷重启，仍包含本修复；当前源/Profile SHA-256为`753c554c10643c2f1b842a0bb330eff1c3e1fcd20223b79895fc7807b11e84e9`，服务revision为`e0f792cffb4b`。
 
+58. 2026-08-19 汤少坤要求开始持续推进“单一 JARVIS Fork + 窄外部插件层”。隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration`从`6708737b73`继续在`codex/jarvis-monorepo-migration`迁移`@lifekernel/dsh-provider-headers`：官方`ui-settings-plugins`现拥有第四张`llm-pi-ai`卡，按`providers.<route>.headers`写入且不重建provider profile；共享`SettingsScope.mutate`支持同命名空间多路径原子提交和可选草稿revision fence。32个相关测试文件439项通过，三处改动源码达到100%覆盖，Client与Web生产构建、目标Web refresh/replay、完整Web replay及文档/静态门禁均通过；完整replay仅有的两文件初始失败来自环境缺少裸`pnpm`，临时Corepack shim重跑3项全部通过并已删除。提交`75bd6aeca5 feat(settings): integrate pi-ai provider headers`包含28个相关文件、1460行新增和51行删除，提交钩子通过，候选工作树干净。当前3080、正式Profile、正式Harness工作树和外部Provider Headers插件均未改变。
+
 ## 已确认决定
 
 - Jarvis 的稳定身份、表达、主动性和工作方式由项目级 model instructions 定义；`AGENTS.md` 承载 LifeKernel 的记忆摘要、路由、权限和近期工作集。
@@ -341,6 +347,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 飞书到当前会话的消息入口首期采用显式绑定和本人账号白名单，不根据最近登录状态推断发送者或目标 session；OpenRelay 作为参考实现，不直接假定可以无修改复用其完整服务。
 
 ## 当前状态
+
+- 单一JARVIS下游Fork迁移正在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration`推进，分支为`codex/jarvis-monorepo-migration`。Provider Headers迁移已形成提交`75bd6aeca5`；候选分支干净，尚未push、发布、安装或接管当前运行态。
+- 当前3080仍使用正式`/home/Shaokun.Tang/Projects/deepseek-harness`、Web Profile及外部`@lifekernel/dsh-provider-headers`。候选切换完成隔离装配、回滚设计和运行验收前，不停用或删除该外部包。
 
 - `.codex/config.toml` 固定指向 `.codex/model-instructions/latest.instructions.md`，该相对软链接当前解析为 `jarvis-v13.instructions.md`；项目外仍使用默认 Codex。
 - `.codex/model-instructions/CHANGELOG.md` 已覆盖 v1–v13；v1 因没有独立旧 release，依据 Git 中的 v1 内容、v2 对照记录和当时 continuity 重建并明确标注来源边界。
@@ -383,6 +392,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 飞书个人任务“开发飞书到当前 Codex 会话的消息入口（参考 OpenRelay）”已创建并分配给汤少坤，GUID 为 `3d4784a6-3a18-453a-8f4f-b53d56761476`，未设置截止日期；当前不存在已启用的飞书到本会话消息入口。
 
 ## 未决事项
+
+- 候选Fork的运行切换还需要明确装配入口、Profile依赖与composition变更、构建/安装产物、systemd工作目录、回滚锚点和验收顺序。下一阶段先形成不触碰3080的切换清单与隔离验证，不直接改正式Profile。
+- Provider Headers已经迁入候选Monorepo，但外部`@lifekernel/dsh-provider-headers`仍是当前运行所有者；只有候选Fork实际接管且设置文件、完整provider同级字段、GUI与回滚路径验证通过后，才能单独退役外部重复包。
 
 - Windows断开并重连`DT-Home`后，需要确认远程LifeKernel列表实际出现旧任务、当前任务仍可打开，且模型选择显示`Fayu DCF`与`Fayu TSK`。若重连后的真实UI结果与独立app-server验证不符，先保留现场并从`~/.codex/backups/provider-id-migration-20260818T145400+0800/`恢复，不继续扩大迁移范围。
 - 本机与 Fayu 开发机的 `CODEX_FAYU_API_KEY_TSK` 都已填入，但尚未选择 `FayuTSK` 发送真实请求；需要在新开或正常重启的 Codex 进程中完成一次非敏感验证。当前已运行的 app-server 不假定热加载用户配置或动态认证缓存。
@@ -433,7 +445,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 18. 下次方便时正常重连或重启 Fayu 开发机上的 `tsk` Codex app-server，使用新的非私密任务和临时自定义 `model_instructions_file` 验证服务端默认 Codex baseline 不再同时生效，并完成一个只读工具回合；0.147.0 升级后先比较新模型目录，再决定删除或重建用户级 workaround。
 19. Windows端断开并重新连接`DT-Home`，让托管app-server重新读取默认`OpenAI`配置；确认LifeKernel列表出现多页历史任务、当前“排查 Windows Linux 会话过少”可打开，并核对模型选择仍显示`Fayu DCF`与`Fayu TSK`。独立app-server验证已经通过，不在当前活跃任务内强制重启daemon。
 20. 在当前JARVIS页面观察对话结束后的中央J：三层轨道应保持青色并低速旋转，核心应以5.8秒周期缓慢呼吸；Thinking仍明显更快且按既有状态换色。若主观强度不合适，只调整Idle/Final动画时长或幅度，不改变当前颜色。
-21. 由汤少坤审阅本轮方案与第三方 `dsh-web-ui` 对比，确认是否采用“单一 JARVIS DSH 下游产品 Fork + 窄外部插件层”。若批准，先为当前 Harness `4800804308` 与 LifeKernel 扩展源码建立可恢复检查点，再按职责区分：JARVIS产品体验与跨层核心语义迁入 Harness workspace；Git图谱等正交能力保留为显式外部依赖候选；皮肤中心等只借鉴契约设计；高风险远程、插件安装和梁神模式不默认引入。随后让`dsh-web-app`直接装配JARVIS产品实现、移除生产Profile中的外部重复包，最后再把systemd从作者工作树迁到干净发布工作树；迁移期间保持当前3080服务和回滚包不变，逐阶段验证后切换。
+21. 继续在隔离候选中完成运行切换方案：核对`dsh-web-app`装配、Web Profile依赖和composition、checkout launcher与systemd入口，建立可恢复的候选安装与回滚路径；先用独立端口/Profile验证提交`75bd6aeca5`接管Provider Headers且`settings.yaml`只发生预期变化。正式切换需另行明确确认；在此之前保持当前3080、正式Profile和外部`@lifekernel/dsh-provider-headers`不变。
 
 ## 深入资料
 
@@ -453,5 +465,6 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - [DSH 扩展部署与回滚](../../../../dsh-extensions/DEPLOYMENT.md)
 - [公开 rc.5、npm rc.6 与本机补丁三方审计](../../../../dsh-extensions/RC5_RC6_AUDIT.md)
 - [本地 Harness 源码分支](/home/Shaokun.Tang/Projects/deepseek-harness)
+- [JARVIS 下游 Fork 迁移候选](/home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration)
 - [OpenRelay 参考项目](/home/Shaokun.Tang/Projects/openrelay/README.md)
 - [飞书到当前会话消息入口任务](https://applink.feishu.cn/client/todo/detail?guid=3d4784a6-3a18-453a-8f4f-b53d56761476)

@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-19`
-- 最近：已完成第三方`zhu1090093659/dsh-web-ui`源码、Git历史、发布和CI调研：它以官方npm SDK、Cordis/profile挂载和独立插件monorepo扩展任务看板、Git图谱、SSH、移动端、技能中心、皮肤等外围能力，不维护官方源码Fork；主分支仍通过兼容桥、DOM选择器和人工SDK升级追随官方变化。
-- 已经确定：调研没有推翻单一JARVIS DSH下游Fork方向，而是补出混合边界：正交且能由稳定官方契约完整承载的能力优先作为外部插件或显式第三方依赖；JARVIS产品体验与Pause/Continue等跨UI、Client、Host、Agent Loop语义继续由单一Fork拥有。此边界是当前建议，尚待汤少坤确认。
-- 接下来：由汤少坤审阅对比并决定是否采用“单一JARVIS Fork + 窄外部插件层”；若确认，再把dsh-web-ui能力分为直接依赖候选、只借鉴实现和不采用三组，随后修订迁移方案，不直接安装或合并第三方包。
+- 最近：单一JARVIS DSH下游Fork迁移已开始。隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration`的`codex/jarvis-monorepo-migration`分支已提交Provider Headers迁移`75bd6aeca5`：卡片进入官方`ui-settings-plugins`所有者，共享`SettingsScope.mutate`提供同命名空间嵌套原子写和草稿revision fence；候选测试、覆盖率、Client/Web构建、文档和Web replay均通过。
+- 已经确定：采用“单一JARVIS DSH下游产品Fork + 窄外部插件层”：JARVIS产品体验与跨UI、Client、Host、Agent Loop语义由单一Fork拥有；只有能由稳定官方契约完整承载且与产品语义正交的能力保留为外部插件或显式第三方依赖。阶段迁移先在隔离候选中提交，不触碰当前3080、正式Profile或现有回滚包。
+- 接下来：设计并验证候选运行切换方案：明确候选Fork如何装配、构建、安装和回滚，先完成只读/隔离验证；在切换获准且运行验收完成前，不退役外部`@lifekernel/dsh-provider-headers`。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
