@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-19`
-- 最近：单一JARVIS DSH下游Fork迁移已开始。隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-jarvis-migration`的`codex/jarvis-monorepo-migration`分支已提交Provider Headers迁移`75bd6aeca5`：卡片进入官方`ui-settings-plugins`所有者，共享`SettingsScope.mutate`提供同命名空间嵌套原子写和草稿revision fence；候选测试、覆盖率、Client/Web构建、文档和Web replay均通过。
-- 已经确定：采用“单一JARVIS DSH下游产品Fork + 窄外部插件层”：JARVIS产品体验与跨UI、Client、Host、Agent Loop语义由单一Fork拥有；只有能由稳定官方契约完整承载且与产品语义正交的能力保留为外部插件或显式第三方依赖。阶段迁移先在隔离候选中提交，不触碰当前3080、正式Profile或现有回滚包。
-- 接下来：设计并验证候选运行切换方案：明确候选Fork如何装配、构建、安装和回滚，先完成只读/隔离验证；在切换获准且运行验收完成前，不退役外部`@lifekernel/dsh-provider-headers`。
+- 最近：Fayu开发机`~/projects/datgs-backend`已启用Codex指令v1并提交`73d75da9`：官方0.147.0 `gpt-5.6-sol` baseline完整保留，DATGS增量与仓库`AGENTS.md`分层版本化；真实`FayuTSK`只读仓库任务正确加载两层指令、项目地图、Skill与Reflection。
+- 已经确定：DATGS继续采用baseline-first迭代：system prompt只承载跨项目稳定的判断、实施、沟通、权限与范围原则；`AGENTS.md`只承载DATGS项目画像、地图、命令和项目特有限制；模块工作流进入Skill或文档，产品运行时prompt保持独立。
+- 接下来：通过真实DATGS开发任务观察v1的可归因表现；出现稳定问题时从当前v1发布新版本，不原地修改已启用文件。远端两笔本地提交暂不push，也不为本次改造重启既有app-server。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
