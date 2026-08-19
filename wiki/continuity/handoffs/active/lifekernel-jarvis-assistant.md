@@ -357,6 +357,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - `evolve-life-kernel` 已改为遵循单版本文件流程，不再要求双基准 release 或哈希校验；普通发布使用稳定软链接切换当前版本。
 - Codex 0.147.0 通过 Sol 非 Lite compatibility catalog 让项目 `model_instructions_file` 保持顶层 `instructions` 替换语义；上游问题仍在等待处理。
 - Fayu 开发机的 `tsk` 用户也已部署独立的 0.147.0 Sol non-Lite compatibility catalog；配置解析已通过，但部署前启动的远端 app-server 未被强制中断，因此当前长连接是否已切换仍不能假定。
+- 2026-08-19 已对 Fayu 开发机 `~/projects/datgs-backend` 的 Codex 指令现状做只读基线核对：仓库根 `AGENTS.md` 约 200 行且被 `.gitignore` 排除，当前混合了承载项目地图与命令的仓库事实、可跨项目复用的工程/沟通规则，以及 Reflection、scope limits 等流程约束；项目 `.codex/config.toml` 只关闭 hooks，用户级配置未设置 `model_instructions_file`，因此尚未启用 DATGS 专属 Codex 基础指令。远端 `develop` 比 `origin/develop` 领先一笔现有提交 `81a73b34`，该提交只为 DATGS 产品运行时的 `prompts/default` 建立版本软链接，不属于本轮 Codex 指令改造，当前未修改任何远端文件。
 - `dsh` 现在由 `/home/Shaokun.Tang/Projects/deepseek-harness/bin/dsh` 自行定位 checkout 根目录并运行源码 CLI；全局 Registry rc.6、`dsh-official` 和 LifeKernel `dsh-runtime/` 均已删除。`~/.local/bin/dsh` 直接解析到该 checkout-owned launcher。
 - `~/.dsh/settings.yaml` 已为 openai 路由启用 `systemPromptPlacement: instructions`，配置 `headers.x-openai-actor-authorization: local-image-extension`，并把 `agent-presets.default` 与 `ui-theme.preference` 都设为 `jarvis`。源码 Web 进程在 3080 运行，Settings RPC、route value、preset registry、持久扩展主题和 ImageGen namespace 已验证。`ui-theme` Host 现为扩展提供通用 `themeBootstrap` 注册表；JARVIS Host 注册 `{ id: 'jarvis', colorScheme: 'dark' }`，首个 HTML 会在 `#root` 前同步写入偏好、扩展配色、`color-scheme` 与 `data-ds-dark-theme`，ThemeRuntime 再用不含 token 的暗色占位跨过 Client 挂载窗口。
 - Web Profile 已启用实验性 Host HMR：base 为当前 `deepseek-harness` checkout，watch root 仅为 `packages/`，目标是构建后进入 Node module graph 的业务包 JavaScript。真实探针已验证同进程 dispose/remount，探针本身已清理；`vendor/`、`apps/`、Profile 外部 tarball 与 package metadata 等仍不在该热更新范围。
@@ -401,6 +402,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - v13 在真实任务中能否减少冗余量词、代词、介词和情态动词，同时不造成过度省略、歧义或信息损失；格式、Skills 路由、记忆治理、权限判断和执行可靠性也继续通过真实任务观察。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
 - Fayu 开发机现有 `tsk` app-server 在部署前已运行，尚未通过正常重连后的新任务验证 non-Lite 请求与自定义基础指令替换语义；不得把配置解析通过表述为当前所有长连接已经热更新。
+- DATGS 专属 Codex 指令尚未开始实施。需要先冻结与 Codex 0.147.0 匹配的官方基础指令和当前忽略态 `AGENTS.md` 两份基线，再把现有 `AGENTS.md` 逐条分为“仓库事实/路由继续保留、跨项目稳定行为进入 Codex 基础指令、模块工作流进入 Skill 或文档、无真实价值则删除”。在新的基础指令实际启用前，不先删除 `AGENTS.md` 中准备迁出的规则，避免出现临时行为缺口。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
 - 原始 npm rc.6 经 tarball 对照不包含 `systemPromptPlacement`、结构化请求头、配置 primitives、inventory tabs/grouping、active-view、owner-declared settings exposure、Host provenance 或 default-view contract；这些能力现在统一由源码 fork 承载。远端何时提供可追溯 rc.6 源码仍未知；是否重建本地 rc.6 family 版本、push fork 或准备上游 PR 尚未决定。Host 仍没有通用 package integrity 基线。
 - DSH 凭据、自定义网关 Images endpoint 和 actor header 已由临时一次性 Package 真实验证；仍未真实验证的是重启后的持久 `image_gen` attachment、会话重放和文本模型后续回合链路。再次付费调用需重新获得明确授权。
@@ -424,6 +426,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 ## 下一步
 
 前置：新开或正常重启 Codex 进程后，选择 `FayuTSK` 做一次非敏感请求；DCF 继续作为默认回退，不在验证前删除。本轮不为验证强制中断 Fayu 开发机既有 app-server。
+
+Fayu `datgs-backend` 的 Codex 指令改造先做双基线冻结与 `AGENTS.md` 归属审计；随后从官方 Codex 0.147.0 baseline 复制出项目专属 system prompt v1，只加入跨项目仍成立的稳定行为。v1 启用并经真实开发任务确认后，再收缩 `AGENTS.md` 为 DATGS 仓库事实、地图、命令和项目特有限制。DATGS 产品内 `server/agent_runtime/prompts/default` 保持独立版本链，不与本轮 Codex 指令合并。
 
 1. 继续通过可归因的真实任务反馈观察 v13，重点判断可恢复性省略是否减少翻译腔而不损失信息，不运行固定合成评分。
 2. 下一次需要修改 Codex prompt 时，先展示相对 v13 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
