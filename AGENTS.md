@@ -10,7 +10,7 @@
 
 | 想回想什么 | 从哪里开始 | 说明 |
 | --- | --- | --- |
-| 稳定身份、偏好、人物、目标、项目、决定或经验 | [`wiki/index.md`](wiki/index.md) | 从索引渐进检索，不预加载整个 Wiki |
+| 稳定身份、偏好、人物、目标、项目、决定或经验 | [Wiki 检索运行层](.agents/skills/maintain-continuity/references/wiki-retrieval.md) | 路径不明确时先查询派生索引，再按需读取权威 Wiki 原文；查询失败则从 [`wiki/index.md`](wiki/index.md) 渐进检索 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 近期主题的完整来龙去脉 | 下方“最近”中的“相关记忆” | active 只保留仍会影响后续行动的主题；历史过程按需从 Git 恢复 |
 | 已发生的飞书活动、日期与周期进展 | [`feishu/logs/index.md`](feishu/logs/index.md) | 需要当前状态时改用相应飞书 skill |
@@ -57,19 +57,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 接下来：汤少坤审阅rc.8候选结论并决定是否批准正式切换；批准前不安装、不改Profile、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
+### LifeKernel Wiki 检索运行层
+- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-20`
+- 最近：Wiki 检索运行层 v1 已实现：OKF/Git 保持唯一事实源，本地 SQLite 提供增量索引、L0/L1/L2、中文检索、治理排序和检索轨迹；20 项测试及 6 个真实问题验收通过。
+- 已经确定：首期只覆盖 `wiki/` 正式概念与 active handoff，以统一 CLI 为宿主无关入口；L1 规则生成，embedding 保留空插槽，Jarvis 仅在需要回想且路径不明确时默认查询。
+- 接下来：在真实回想任务中观察漏召回与无关文件读取；只有一次高影响漏召回，或同义表达漏召回跨两个日期累计三次，才提出本地 embedding/OpenViking 隔离实验。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
+
 ### DATGS 开发写作助手智能体 Prompt 方案
 - 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-20`
 - 最近：已从资料盘点进入执行设计；用户明确要求忽略当前代码，以 V5 为 baseline。当前先梳理完整执行流程，并定义宏观调研智能体的输入、执行、输出、边界与停止条件。
 - 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
 - 接下来：在用户确认流程和宏观调研合同后，先起草宏观调研 Prompt v1，并用代表性写作任务验证方向覆盖、职责越界和总规划可消费性。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
-
-### LifeKernel Wiki 检索运行层
-- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：已确认 LifeKernel Wiki 有 OKF 治理、分层索引和按需下钻，但缺少统一查询接口、相关性召回、读取层级选择与检索轨迹；建议吸收 OpenViking 思想，不直接让其接管 Wiki。
-- 已经确定：建议保持 OKF/Git 文件为唯一事实源，把索引、摘要和向量表示限定为可删除重建的只读派生层；是否持久实现或引入 OpenViking 仍待汤少坤批准。
-- 接下来：若批准，先在 `.lifekernel/evolution/experiments/` 做无外部依赖的最小检索原型，以真实问题比较现有索引路由和派生检索；只有语义漏召回仍明显时再隔离评估 OpenViking/embedding。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`

@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-20
+* **Update**: Implemented and enabled the LifeKernel Wiki retrieval runtime v1.
 * **Update**: Updated lifekernel-jarvis-assistant after publishing Jarvis v14 memory-recall wording.
 * **Update**: Simplified macro-research contract under razor principle.
 * **Update**: Updated lifekernel-jarvis-assistant after selective DSH rc.8 intake.

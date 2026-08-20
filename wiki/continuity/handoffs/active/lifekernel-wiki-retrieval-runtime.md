@@ -1,12 +1,12 @@
 ---
 type: Continuity Handoff
 title: LifeKernel Wiki 检索运行层
-description: 记录是否吸收 OpenViking 思想、Wiki 当前利用缺口、建议架构边界与待批准的最小实验
+description: 恢复 Wiki 只读检索运行层的架构边界、v1 实现、调用规则、验证结果与后续语义升级条件
 tags: [continuity, lifekernel, wiki, retrieval, openviking]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-20T15:45:00+08:00
+  at: 2026-08-20T20:45:06+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -16,82 +16,99 @@ sources:
     resource: ../../../../.agents/skills/maintain-continuity/references/wiki-policy.md
     author: process:jarvis
     last_modified: 2026-08-14
-  - id: openviking-repository
-    resource: https://github.com/volcengine/OpenViking
-    author: organization:volcengine
+  - id: retrieval-runtime
+    resource: ../../../../.agents/skills/maintain-continuity/scripts/wiki_retrieval.py
+    author: process:jarvis
     last_modified: 2026-08-20
-  - id: wiki-retrieval-discussion
-    resource: conversation://lifekernel/2026-08-20-openviking-wiki-retrieval
+  - id: retrieval-contract
+    resource: ../../../../.agents/skills/maintain-continuity/references/wiki-retrieval.md
+    author: process:jarvis
+    last_modified: 2026-08-20
+  - id: retrieval-tests
+    resource: ../../../../.agents/skills/maintain-continuity/tests/test_wiki_retrieval.py
+    author: process:jarvis
+    last_modified: 2026-08-20
+  - id: implementation-approval
+    resource: conversation://lifekernel/2026-08-20-wiki-retrieval-v1-approval
     author: human:tang-shaokun
     last_modified: 2026-08-20
 x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-20T15:45:00+08:00
+  last_engaged_at: 2026-08-20T20:45:06+08:00
   value:
     continuity: high
     durable: high
-    rationale: Wiki 检索运行层直接影响 LifeKernel 能否在知识增长后可靠利用长期知识；架构边界可能成为长期设计决定，但当前仍需实验和用户批准。
+    rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；后续需要观察真实召回、治理排序和是否达到语义检索升级条件。
   card:
-    current: "已确认 LifeKernel Wiki 有 OKF 治理、分层索引和按需下钻，但缺少统一查询接口、相关性召回、读取层级选择与检索轨迹；建议吸收 OpenViking 思想，不直接让其接管 Wiki。"
-    decision: "建议保持 OKF/Git 文件为唯一事实源，把索引、摘要和向量表示限定为可删除重建的只读派生层；是否持久实现或引入 OpenViking 仍待汤少坤批准。"
-    next: "若批准，先在 `.lifekernel/evolution/experiments/` 做无外部依赖的最小检索原型，以真实问题比较现有索引路由和派生检索；只有语义漏召回仍明显时再隔离评估 OpenViking/embedding。"
+    current: "Wiki 检索运行层 v1 已实现：OKF/Git 保持唯一事实源，本地 SQLite 提供增量索引、L0/L1/L2、中文检索、治理排序和检索轨迹；20 项测试及 6 个真实问题验收通过。"
+    decision: "首期只覆盖 `wiki/` 正式概念与 active handoff，以统一 CLI 为宿主无关入口；L1 规则生成，embedding 保留空插槽，Jarvis 仅在需要回想且路径不明确时默认查询。"
+    next: "在真实回想任务中观察漏召回与无关文件读取；只有一次高影响漏召回，或同义表达漏召回跨两个日期累计三次，才提出本地 embedding/OpenViking 隔离实验。"
 ---
 
 # Handoff
 
 ## 前因
 
-LifeKernel 已将正式长期知识和 continuity 情景记忆保存为 OKF v0.2 Markdown，并通过根/局部 `index.md`、frontmatter、来源链接、生命周期字段和维护脚本治理。当前利用方式主要依赖 Agent 根据提示词从索引渐进下钻，再临时读取相关文件。
+LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 continuity handoff 管理长期知识，但实际利用长期依赖 Agent 临时从 `index.md` 和文件路径下钻，没有统一查询接口、中文相关性召回、分层读取选择或检索轨迹。
 
-2026-08-20，汤少坤在了解 OpenViking 后指出：现有 Wiki 主要还是文件载体，缺少专门的利用手段，并询问是否应纳入 OpenViking 的思想。
+汤少坤在了解 OpenViking 后要求吸收四项思想：知识源与运行时分离、L0/L1/L2 分层、层级与混合检索、可观察的检索路径；随后批准实施成熟方案，而不是只做一次性原型。
 
 ## 用户意图
 
-目标不是为了使用新项目而增加组件，而是让 LifeKernel 的长期知识真正参与检索、判断和行动，同时保留私人知识的可审计性、人工确认边界和 Git 可恢复性。
+让长期知识稳定参与 Jarvis 的判断和行动，同时保留 LifeKernel 的人工确认、来源、时效、Git 审计和隐私边界。检索基础设施不能成为新的事实源，不能自动把会话写入正式记忆，也不能因追求语义召回就默认外发私人 Wiki。
 
 ## 关键演进
 
-1. 当前 Wiki 不是完全没有利用机制：已有目录索引、近期卡片、按需下钻、frontmatter 过滤和来源校验。
-2. 真实缺口位于运行层：没有统一查询接口、语义相关性召回、L0/L1/L2 读取层级、结果排序理由和检索轨迹；每个 Skill 仍各自决定读什么。
-3. OpenViking 值得吸收的是“知识源与检索运行时分离、分层展开、层级加语义检索、可观察检索路径”的思想，不是其全部存储模型或自动记忆写回。
-4. LifeKernel 的知识治理比通用 Agent 上下文库更严格：`verified`、`status`、`stale_after`、`sources`、正式 Wiki 人工批准和隐私边界必须参与检索，不能在向量化后被抹平。
-5. 当前 `wiki/` 规模约 296 KB，除索引和日志外只有少量正式概念与 5 个 active handoff。现在直接部署完整向量基础设施的维护成本可能大于收益，应先验证查询层本身。
+1. 采用现有 `maintain-continuity` Skill 承载检索能力，不新增 Skill、MCP 或常驻服务。
+2. 权威层仍是 `wiki/` 和 Git；派生索引位于 Git 忽略的 `.lifekernel/wiki-retrieval/index.sqlite3`，权限分别为目录 `0700`、数据库和锁文件 `0600`。
+3. 索引只覆盖 `wiki/` 中除 `index.md`、`log.md` 外的概念，包括 active handoff；不覆盖 `feishu/logs/`、证据层或 Wiki 外文件。
+4. SQLite 保存概念 metadata、治理字段、章节、检索文本和源文件的修改时间/大小。源变化时增量同步，schema 变化或损坏时全量重建；新索引通过完整性检查后原子替换。
+5. L0 来自 title、description、type、tags、branch、status、verified 和 handoff 状态；L1 对正式概念抽取标题树与各二级章节首段，对 handoff 优先使用 `card.current/decision/next`；L2 始终读取原始 Markdown。
+6. 中文检索使用确定性二元/三元字符词组，英文使用小写词元；字段权重为标题/标签、description/handoff card、标题层级、正文、路径。
+7. 排序显式处理 `stable/draft/deprecated/verified/stale_after`，当前状态查询加权 active handoff，稳定知识查询优先正式概念；`sources` 数量不用于推断可信度。
+8. 公共 CLI 提供 `sync`、`status`、`query`、`get --level l0|l1|l2`，默认 JSON schema version 为 `1`，返回分数、匹配原因、治理字段、警告和检索轨迹。
+9. v1 不使用 embedding。结果中的 `semantic` 固定为 `null`，排序阶段保留可选语义得分位置，未来增加后端不改变调用接口。
+10. Jarvis 在需要回想身份、人物、目标、项目、决定、经验、基础设施或近期主题，且准确路径不明确时默认查询；已由“最近”唯一命中的 handoff 直接完整读取，实时外部事实不查 Wiki。
 
 ## 已确认决定
 
-- 尚未形成用户批准的持久实现决定。
-- 当前建议是吸收架构思想，但不让 OpenViking 成为事实源，也不立即安装或接管 LifeKernel Wiki。
-- 推荐边界：OKF Markdown 与 Git 是唯一权威层；目录摘要、全文索引、embedding、缓存和检索轨迹均是 Git 忽略、可删除重建的派生层。
-- 自动从对话生成并写入正式记忆、把 OpenViking 内部状态反向覆盖 Wiki、索引密钥或原始私人证据，均不纳入建议范围。
+- 吸收 OpenViking 的思想，不安装或直接依赖 OpenViking。
+- 首期范围只包括正式 Wiki 与 active handoff，不包括飞书周期事实和整个 LifeKernel 仓库。
+- 首期入口为本地统一 CLI，Codex 直接调用；DSH 后续只能做薄适配，不复制检索逻辑。
+- L1 采用规则抽取，不调用模型、不产生摘要漂移。
+- 首版不接本地或远程 embedding，不扩大数据边界。
+- 查询和索引结果不自动写回正式知识；正式 Wiki 的人工批准规则保持不变。
+- `draft`、`deprecated` 默认排除，只有显式参数才返回；过期结果必须警告。
 
 ## 当前状态
 
-能力缺口已记录到 `.lifekernel/evolution/` 运行态观察账本，key 为 `wiki-retrieval-runtime`。尚未安装 OpenViking、增加依赖、创建持久 Skill 或修改 Wiki 正式知识。
+检索引擎、CLI 与 13 项专用测试已在提交 `2021b89` 中落地。与既有 continuity 7 项测试合计 20 项通过，`continuity.py check` 通过。
 
-建议的最小原型不先依赖 OpenViking：解析现有 OKF frontmatter 和标题/描述形成 L0，提取标题结构和摘要形成 L1，原文件作为 L2；用本地 SQLite FTS5 或同等轻量全文索引提供统一查询，并返回命中文档、命中原因、治理字段和检索轨迹。用真实问题观察是否比当前 `index.md + rg + 按需读取` 少读无关文件、减少遗漏。只有同义表达和跨概念查询仍明显失败时，再增加 embedding 或隔离运行 OpenViking 做对照。
+六个真实问题的权威文件均排在第一位：本名与常用标识、LifeKernel 服务对象、学校 GPU 服务器访问、DSH rc.8 当前进展、正式记忆人工批准理由、Wiki 检索运行层决定。当前状态查询优先 active handoff，稳定项目定位仍优先正式概念。
+
+Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
 
 ## 未决事项
 
-- 汤少坤是否批准开展只读、可删除的最小检索实验。
-- 第一版查询范围只覆盖正式 `wiki/`，还是同时覆盖 `feishu/logs/`；后者规模和时间检索需求更强，但证据层与概念层边界更复杂。
-- L1 摘要由确定性规则生成，还是允许模型生成后作为派生缓存；模型摘要需要记录生成版本和可重建性。
-- 何时证明需要 embedding，以及是否采用 OpenViking 本体、独立向量库或 LifeKernel 自有薄层。
-- 如何让 Codex、DSH 和未来其他宿主复用同一检索接口，而不把宿主机制写进知识文件。
+- 真实对话中是否出现高影响漏召回、同义表达漏召回或跨概念查询反复全库读取。
+- 当前规则排序在 Wiki 扩大后是否仍能控制无关候选；结果数量和 L1 长度是否需要基于真实任务调整。
+- 飞书周期事实何时需要纳入统一接口；在此之前继续使用 `feishu/logs/index.md` 和周期 Skill。
+- DSH 是否需要调用 CLI 的薄适配；没有真实宿主需求前不增加 MCP 或常驻服务。
 
 ## 下一步
 
-1. 等待汤少坤确认是否开始最小实验；未确认前不安装或晋升任何外部组件。
-2. 实验前列出 10–15 个来自真实使用的问题，覆盖明确关键词、同义表达、时间状态、来源可信度、过期内容和跨概念关联。
-3. 先建立当前方法基线：记录找到的权威文件、读取文件数量、遗漏和错误采用的过期/未验证信息。
-4. 在 `.lifekernel/evolution/experiments/wiki-retrieval/` 实现只读派生索引与查询轨迹，不修改 Wiki 内容。
-5. 若结果没有改变真实检索质量或工作量，停止并删除实验；若有效，再提交持久能力方案、依赖/数据边界和回滚方式供批准。
+1. 在之后的真实回想问题中使用查询 CLI，只记录可归因的漏召回类型，不保存原始私人查询日志。
+2. 出现一次高影响的身份、权限或重要决定漏召回，或纯同义表达漏召回在至少两个日期累计三次时，才提出隔离语义检索实验。
+3. 语义实验优先比较本地 embedding 与只读 OpenViking，不外发 Wiki、不启用自动会话记忆；持久安装仍需另行批准。
+4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
 
 ## 深入资料
 
-- [LifeKernel 正式定位](../../../projects/lifekernel.md)
+- [Wiki 检索运行层使用契约](../../../../.agents/skills/maintain-continuity/references/wiki-retrieval.md)
+- [Wiki 检索运行层实现](../../../../.agents/skills/maintain-continuity/scripts/wiki_retrieval.py)
+- [Wiki 检索运行层测试](../../../../.agents/skills/maintain-continuity/tests/test_wiki_retrieval.py)
 - [LifeKernel Wiki Policy](../../../../.agents/skills/maintain-continuity/references/wiki-policy.md)
 - [maintain-continuity Skill](../../../../.agents/skills/maintain-continuity/SKILL.md)
-- [evolve-life-kernel Skill](../../../../.agents/skills/evolve-life-kernel/SKILL.md)
-- [OpenViking 仓库](https://github.com/volcengine/OpenViking)
+- [LifeKernel 正式定位](../../../projects/lifekernel.md)
