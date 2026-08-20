@@ -230,9 +230,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成选择性吸收，分支`codex/dsh-r8-intake`当前为`6002e298ff`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。"
-    decision: "JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8吸收reasoning回传、图片尺寸与请求预算、中断前缀，保持单图5 MiB与默认重试2次，暂不吸收wire compat、Direct DeepSeek vision、Client动态模块和SQLite布局。"
-    next: "汤少坤审阅rc.8候选结论并决定是否批准正式切换；批准前不安装、不改Profile、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。"
+    current: "DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成扩展后的选择性吸收，分支`codex/dsh-r8-intake`当前为`6d58d10078`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。"
+    decision: "JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8现已吸收reasoning回传、图片尺寸与请求预算、中断前缀、默认5次重试、完整pi-ai wire compat、Direct DeepSeek多模态、Client动态模块和SQLite schema v17布局。"
+    next: "汤少坤决定是否批准把`6d58d10078`切入正式源码与运行服务；批准前不安装、不改Profile、不迁移生产SQLite、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。"
 ---
 
 # Handoff
@@ -354,7 +354,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 通用 settings、conversation、inventory、transport 和 Inspect contract 属于官方 Harness 源码面；LifeKernel 的 persona、ImageGen 实现与 JARVIS UI 属于用户源码面。两者独立提交、构建、部署和回滚，不在 core 硬编码 LifeKernel identity。
 - DSH 上游升级按“目标重放”而非“提交重放”处理：先以官方版本为基线逐项审核本地改动意图，上游已满足则删除本地实现，LifeKernel专属目标优先外部插件化，只有公开插件合同无法可靠承载的通用机制才进入核心。
 - JARVIS 产品分支不跟踪官方分支；`upstream` 只允许 fetch 和比较，不对 JARVIS 分支执行 pull、整体 merge 或 rebase。内聚且不夹带策略的修复使用 `cherry-pick -x`，冲突或跨层改动按当前源码重做并用 `Upstream-Source` 记录来源。
-- rc.8 保持 normal mode 默认重试 2 次，不吸收上游 5 次默认值。当前生产 pi-ai 路由没有显式 `retryPolicy`，提高默认会把一次失败最多从 3 个请求放大到 6 个请求，纯退避等待从约 1.5 秒增至 15.5 秒并重复输入 token；没有生产恢复率证据时不扩大成本和交互尾延迟。
+- 汤少坤已批准 rc.8 normal mode 默认重试从 2 次提高到 5 次。一次失败最多会从 3 个请求放大到 6 个请求，纯退避等待上限相应提高；这是明确接受的恢复率、成本和尾延迟取舍，仍保持有限重试而非无限重试。
 - JARVIS 应作为独立产品层维护，官方 Web UI、默认插件和其他非运行核心内容不再纳入常规上游同步；上游继续作为运行核心、兼容协议、安全与缺陷修复的参考来源，具体仓库和迁移边界待本轮方案确认后实施。
 - JARVIS 与官方产品层解耦的方向保持不变，但“每个改过的官方插件都复制改名并替换”不再是已确定方案；如果 UI、Client Runtime、Host 与 Agent Loop 需要共同演进，应优先评估把当前 Harness checkout 作为单一 JARVIS 下游产品 Fork，以语义清晰的本地提交或补丁记录上游差异，只把真正独立、具有单独生命周期的能力继续放在外部插件。
 - rc.7 保持官方“所有已注册 settings namespace 自动Web暴露”的语义，不恢复本地 `exposeToWeb` 安全模型；插件来源分类保留官方Host inventory作为唯一权威，LifeKernel只提供分组Client投影。
@@ -377,7 +377,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 ## 当前状态
 
-- rc.8 选择性吸收候选位于 `/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`，分支 `codex/dsh-r8-intake`，HEAD 为 `6002e298ff` 且工作树干净；六个本地提交都位于正式 rc.7 基线 `4b0b68a8ee` 之后，没有 push、安装或接管运行态。
+- rc.8 选择性吸收候选位于 `/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`，分支 `codex/dsh-r8-intake`，HEAD 为 `6d58d10078` 且工作树干净；十一个本地提交都位于正式 rc.7 基线 `4b0b68a8ee` 之后，没有 push、安装或接管运行态。
 - 当前 3080 仍从正式 `/home/Shaokun.Tang/Projects/deepseek-harness` 的 `codex/dsh-rc7-pluginized-merge` 分支、提交 `4b0b68a8ee` 启动，服务 PID 为 `1663030`。正式源码、Web Profile、生产设置与会话数据均未因 rc.8 候选改变。
 
 - `.codex/config.toml` 固定指向 `.codex/model-instructions/latest.instructions.md`，该相对软链接当前解析为 `jarvis-v13.instructions.md`；项目外仍使用默认 Codex。
@@ -396,7 +396,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - Web Profile 已启用实验性 Host HMR：base 为当前 `deepseek-harness` checkout，watch root 仅为 `packages/`，目标是构建后进入 Node module graph 的业务包 JavaScript。真实探针已验证同进程 dispose/remount，探针本身已清理；`vendor/`、`apps/`、Profile 外部 tarball 与 package metadata 等仍不在该热更新范围。
 - 原生 `ask_user_question` 卡片已在 Harness `ui-user-questions` 源码中完成直角配色重做并由 Client HMR进入当前3080：深青黑分层表面、青色选项与输入态、琥珀推荐及提交态，所有可见容器和动作控件均为0px圆角。模块revision为`09a3fe46a729`，服务与磁盘bundle SHA-256均为`f45f0679a74a74cab5b72f4aecd5f54c606343933ebb012c659fef90b985e7ac`。
 - 结构化 pi-ai headers、prompt placement、Settings Web exposure、plugin inventory 与 conversation default-view 等通用改动均由 `lifekernel/dsh-normalization` 源码分支承载；分支目前仍诚实标识 rc.5+local commits，不冒充官方 rc.6。
-- rc.8 候选已吸收四类现存正确性问题：DeepSeek reasoning 回传、图片边长准入、累计图片请求预算、Pause／Cancel 中断前缀持久化。wire compatibility 因当前生产 `systemPromptPlacement: instructions` 已绕开其核心故障而暂缓；Direct DeepSeek vision 无当前路由消费者，Client 动态模块和 SQLite 布局分别属于高冲突重构与未使用后端，均不进入本轮候选。
+- rc.8 候选已吸收 DeepSeek reasoning 回传、图片边长准入、累计图片请求预算、Pause／Cancel 中断前缀持久化、默认 5 次重试、完整 pi-ai wire compatibility、Direct DeepSeek 多模态、Client 动态模块和 SQLite schema v17 物理布局。Client 吸收保留 Queue、Command Deck、扩展默认视图、Continue 防双击、图片/插件设置和 JARVIS 主题 bootstrap，并额外吸收上游 `68f519a74c` 修复 Cordis continuation replay 竞态。SQLite 只在候选源码与内存/临时测试库中验证，没有迁移生产数据或改变生产 backend。
 - DSH Persona v1 位于 `~/.dsh/model-instructions/jarvis-v1.instructions.md`，稳定指针为同目录的 `latest.instructions.md`；用户级 `jarvis` 现完整继承 shipped cordis 目录，并在挂载时拼接 `~/.dsh/.agent-presets/jarvis/cordis-mode.instructions.md`。先前 standard 基底备份在 `~/.dsh/backups/jarvis-standard-based-20260814T1602/`；Codex v13 文件与稳定指针保持当前已批准状态。
 - 本机用户级 Codex 自定义 provider 已拆为 `FayuDCF` 与 `FayuTSK`，共同保留 `x-openai-actor-authorization: local-image-extension`；两把 key 均已填入，默认 DCF 的动态认证读取已验证。Fayu 开发机完成同样拆分，同时保留 `FayuTmp`、non-Lite 模型目录和旧认证字段，Doctor 全部通过；`FayuTSK` 已完成非敏感真实仓库请求，DCF 当前余额不足。2026-08-14 的真实 `$imagegen` 请求成功返回并保存 PNG，已确认自定义网关实际支持图像生成并能将结果透传到 Codex App。
 - Windows Codex Desktop 远程任务列表的Provider断层已完成持久修复：默认DCF内部ID恢复为历史`OpenAI`，显示名继续为`Fayu DCF`，`FayuTSK`独立保留；4条拆分后新任务的DB与JSONL元数据已统一迁为`OpenAI`。新独立app-server按Desktop的`modelProviders:null`请求在State DB与scan-and-repair两条路径均返回50条LifeKernel任务且仍有下一页，包含当前任务。当前托管daemon仍为修改前进程，Windows需断开并重连`DT-Home`后才会加载新默认值。
@@ -427,8 +427,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 ## 未决事项
 
-- rc.8 候选代码与静态门禁已经完成，正式切换仍需汤少坤明确批准。批准后才把正式源码前移到候选提交、按现有 Profile 和启动命令构建并冷重启 PID `1663030` 对应服务，再验证 HTTP／HTTPS、现有 GUI、模型请求、Pause／Continue、图片与回滚路径。
-- 被暂缓的 rc.8 改动只在出现真实消费者或故障时重新评估：私有网关需要 strict/cache/Anthropic 等 compat 开关时扩展 wire 字段；启用 direct DeepSeek vision 时吸收其多模态；采用 SQLite 或 Client 新 bootstrap 前分别设计数据迁移与产品层冲突处理。
+- rc.8 候选代码与门禁已经完成，正式切换仍需汤少坤明确批准。批准后才把正式源码前移到候选提交、按现有 Profile 和启动命令构建并冷重启 PID `1663030` 对应服务，再验证 HTTP／HTTPS、现有 GUI、模型请求、Pause／Continue、图片、动态 Client 装载与回滚路径；生产 SQLite 若仍未启用则不做无意义迁移，若已启用则必须先备份并按 schema 17 的拒绝旧格式边界单独制定切换步骤。
+- 本轮用户批准的 rc.8 项目均已进入隔离候选；剩余问题不是是否吸收，而是是否批准正式切换，以及切换时如何保护当前 Profile、JARVIS 产品行为与可能存在的生产 SQLite 数据。
 
 - Windows断开并重连`DT-Home`后，需要确认远程LifeKernel列表实际出现旧任务、当前任务仍可打开，且模型选择显示`Fayu DCF`与`Fayu TSK`。若重连后的真实UI结果与独立app-server验证不符，先保留现场并从`~/.codex/backups/provider-id-migration-20260818T145400+0800/`恢复，不继续扩大迁移范围。
 - v15 在真实任务中能否让查看过往信息时的表达更口语化，并继续保持 v13 对冗余量词、代词、介词和情态动词的治理而不造成过度省略、歧义或信息损失；格式、Skills 路由、记忆治理、权限判断和执行可靠性也继续通过真实任务观察。
@@ -478,7 +478,7 @@ Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置�
 18. 继续逐段完成 DATGS v2：下一部分从 `Autonomy and persistence` 开始；全部确认后在机器本地切换 `latest`，再用 `FayuTSK` 做真实任务验证。DCF 余额恢复后可补一次同类非敏感任务，不为此强制重启既有 app-server。Codex 从 0.147.0 升级后先提取并比较新官方 baseline，再决定迁移或重建 non-Lite workaround。
 19. Windows端断开并重新连接`DT-Home`，让托管app-server重新读取默认`OpenAI`配置；确认LifeKernel列表出现多页历史任务、当前“排查 Windows Linux 会话过少”可打开，并核对模型选择仍显示`Fayu DCF`与`Fayu TSK`。独立app-server验证已经通过，不在当前活跃任务内强制重启daemon。
 20. 在当前JARVIS页面观察对话结束后的中央J：三层轨道应保持青色并低速旋转，核心应以5.8秒周期缓慢呼吸；Thinking仍明显更快且按既有状态换色。若主观强度不合适，只调整Idle/Final动画时长或幅度，不改变当前颜色。
-21. 等待汤少坤审阅并批准 rc.8 正式切换。批准前保持正式 `4b0b68a8ee`、Profile 和 PID `1663030` 不变；批准后以 `6002e298ff` 为候选锚点完成构建、现有服务冷重启、真实 GUI 与模型链路验收，并以 `4b0b68a8ee` 作为源码回滚点，不启动第二个 Web 服务。
+21. 等待汤少坤审阅并批准 rc.8 正式切换。批准前保持正式 `4b0b68a8ee`、Profile、生产数据和 PID `1663030` 不变；批准后以 `6d58d10078` 为候选锚点完成构建、现有服务冷重启、真实 GUI、模型链路和动态 Client 装载验收，并以 `4b0b68a8ee` 作为源码回滚点，不启动第二个 Web 服务。SQLite 生产切换必须先确认实际 backend 与数据路径，不把候选测试等同于迁移完成。
 
 ## 深入资料
 

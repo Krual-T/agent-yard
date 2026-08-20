@@ -59,9 +59,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成选择性吸收，分支`codex/dsh-r8-intake`当前为`6002e298ff`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。
-- 已经确定：JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8吸收reasoning回传、图片尺寸与请求预算、中断前缀，保持单图5 MiB与默认重试2次，暂不吸收wire compat、Direct DeepSeek vision、Client动态模块和SQLite布局。
-- 接下来：汤少坤审阅rc.8候选结论并决定是否批准正式切换；批准前不安装、不改Profile、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。
+- 最近：DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成扩展后的选择性吸收，分支`codex/dsh-r8-intake`当前为`6d58d10078`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。
+- 已经确定：JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8现已吸收reasoning回传、图片尺寸与请求预算、中断前缀、默认5次重试、完整pi-ai wire compat、Direct DeepSeek多模态、Client动态模块和SQLite schema v17布局。
+- 接下来：汤少坤决定是否批准把`6d58d10078`切入正式源码与运行服务；批准前不安装、不改Profile、不迁移生产SQLite、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层
