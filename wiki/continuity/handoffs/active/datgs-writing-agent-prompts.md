@@ -6,7 +6,7 @@ tags: [continuity, work, datgs, writing-agent, prompt]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-20T17:30:00+08:00
+  at: 2026-08-20T17:14:37+08:00
 sources:
   - id: writing-agent-planning-meeting
     resource: ../../../../.lifekernel/meetings/2026-08-18-ai-writing-agent-planning/会议解读.md
@@ -24,7 +24,7 @@ x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-20T17:30:00+08:00
+  last_engaged_at: 2026-08-20T17:14:37+08:00
   value:
     continuity: high
     durable: medium
@@ -56,6 +56,8 @@ V5 不原样照搬。保留产品阶段、用户确认门和恢复/审验/修订
 ## 已确认决定
 
 - 以 V5 为 baseline，不以当前代码为设计依据。
+- 设计依据的优先级为：用户最新明确决定与最新讨论/设计文档定义目标，V5 提供阶段骨架和既有合同；两者冲突时以最新目标为准，当前代码不构成约束。
+- 最新讨论和设计文档属于设计时约束，不作为每次宏观调研运行时的默认输入；运行时只传入已确认写作契约、任务材料和调研配置。
 - Prompt 设计顺序为：宏观调研 → 总规划 → 主智能体。
 - 主智能体只负责编排；不能重新承担搜索、方向拆分或计划撰写。
 - 宏观调研只建立问题空间，不写正文、不生成完整计划或大纲、不输出最终论点、不替代深度调研和证据评估。
