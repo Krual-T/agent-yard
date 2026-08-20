@@ -13,13 +13,13 @@ sources:
     author: human:tang-shaokun
     last_modified: 2026-08-13
   - id: jarvis-current-prompt
-    resource: ../../../../.codex/model-instructions/jarvis-v13.instructions.md
+    resource: ../../../../.codex/model-instructions/jarvis-v14.instructions.md
     author: process:codex
-    last_modified: 2026-08-18
+    last_modified: 2026-08-20
   - id: jarvis-prompt-changelog
     resource: ../../../../.codex/model-instructions/CHANGELOG.md
     author: process:codex
-    last_modified: 2026-08-18
+    last_modified: 2026-08-20
   - id: jarvis-version-storage-simplification
     resource: conversation://lifekernel/2026-08-14-jarvis-version-storage
     author: human:tang-shaokun
@@ -224,7 +224,7 @@ x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-20T16:37:30+08:00
+  last_engaged_at: 2026-08-20T20:35:01+08:00
   value:
     continuity: high
     durable: high
@@ -246,6 +246,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 汤少坤认为每次复制一份完整 Jarvis prompt 难以维护，也不方便直接阅读 diff。他希望继续保留清楚的 v1、v2……版本表达，但不想维护 candidate、release、哈希和整套重复历史。最初简化时一并删除了软链接；随后他发现让 config 直接编码当前版本会使每次发布同时修改配置，批准恢复一个职责单一的稳定激活软链接。
 
 2026-08-18，汤少坤指出 Jarvis 中文输出有时会把语义可恢复的量词、代词、介词或情态动词显式写全，形成英语式完整句法和翻译腔；原例还暴露了并列成分结构不一致。他确认将这项规则原位写入 Codex 主提示词的“表达与沟通→回复方式”，而不是写入 `AGENTS.md` 或新增孤立补丁段落。
+
+2026-08-20，汤少坤认为恢复过往信息时使用“回顾”不够自然，并授权在“回忆”和“想一下”之间选择后迭代 Jarvis。最终采用“回忆一下”：它明确指向过去信息，又不像“想一下”那样可能与普通现场推理混淆；同时删除语义接近的“回想”，保留“核对之前的记录”用于强调来源核验。
 
 同日，汤少坤通过截图指出 `Content scan` 卡片的圆形雷达会在旋转时离开卡片边界，并要求先确认对应工具，再判断是否有更准确的展示方式。目标不只是给雷达补定位，而是让运行态视觉与 `grep` 等工作区文本匹配的真实语义一致，同时保持当前连续自由空间 HUD 的边界、碰撞与状态真实性。
 
@@ -269,8 +271,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 ## 关键演进
 
-1. Jarvis v1–v13 的行为演进已经根据旧发布记录、Git 提交和 continuity 重建到 `.codex/model-instructions/CHANGELOG.md`。Changelog 只保留每版的主要行为变化和权限影响，精确文本仍由 Git 历史保存。
-2. v13 是当前已经获得明确批准并实际启用的版本。它在 v12 的“回复方式”原语义位置加入中文可恢复性省略与并列结构一致性：上下文清楚且不损害事实、原意、责任归属、条件、范围或语气时，优先省略冗余成分，避免英语式句法补全；信息保真、外部权限、数据来源、第三方通信和持久化自主权均未扩大。发布提交为 `3df7b61`。
+1. Jarvis v1–v14 的行为演进已经根据旧发布记录、Git 提交和 continuity 重建到 `.codex/model-instructions/CHANGELOG.md`。Changelog 只保留每版的主要行为变化和权限影响，精确文本仍由 Git 历史保存。
+2. v14 是当前已经获得明确授权并实际启用的版本。它继承 v13 的中文可恢复性省略与并列结构一致性，并把恢复过往信息时的用户可见表达从“回想”“回顾”收敛为“回忆一下”或“核对之前的记录”。该变化只影响措辞，不改变记忆来源、检索流程、权限或事实边界。v13 的发布提交为 `3df7b61`；v14 提交见当前 Git 历史。
 3. 旧工作流曾为每版永久保存完整 prompt、单独 release、SHA-256 和 `latest.instructions.md` 软链接。简化时这些机制被整体移除，config 改为直接引用当前带版本号文件。
 4. 汤少坤随后指出，直接引用版本文件会让普通提示词发布同时修改 config，增加不必要的配置耦合和短暂不一致风险。他批准恢复稳定激活软链接，但不恢复 candidate、独立 release、哈希或完整旧快照。
 5. 当前工作流只保留一个带版本号 prompt、相对软链接 `latest.instructions.md`、Changelog 和 Git 历史。正式变化必须先获批准；实施时将现行文件改名为下一版本、修改内容、重定向软链接并更新 `CHANGELOG.md`，项目 `.codex/config.toml` 保持固定。
@@ -429,7 +431,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 被暂缓的 rc.8 改动只在出现真实消费者或故障时重新评估：私有网关需要 strict/cache/Anthropic 等 compat 开关时扩展 wire 字段；启用 direct DeepSeek vision 时吸收其多模态；采用 SQLite 或 Client 新 bootstrap 前分别设计数据迁移与产品层冲突处理。
 
 - Windows断开并重连`DT-Home`后，需要确认远程LifeKernel列表实际出现旧任务、当前任务仍可打开，且模型选择显示`Fayu DCF`与`Fayu TSK`。若重连后的真实UI结果与独立app-server验证不符，先保留现场并从`~/.codex/backups/provider-id-migration-20260818T145400+0800/`恢复，不继续扩大迁移范围。
-- v13 在真实任务中能否减少冗余量词、代词、介词和情态动词，同时不造成过度省略、歧义或信息损失；格式、Skills 路由、记忆治理、权限判断和执行可靠性也继续通过真实任务观察。
+- v14 在真实任务中能否让恢复过往信息的表述更自然，并继续保持 v13 对冗余量词、代词、介词和情态动词的治理而不造成过度省略、歧义或信息损失；格式、Skills 路由、记忆治理、权限判断和执行可靠性也继续通过真实任务观察。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
 - DATGS Codex 指令 v1 已完成技术验收，v2 正按官方 baseline 逐段收敛且保持未激活。后续版本资产仅在机器本地维护，不进入 DATGS 项目 Git；全部段落确认后再切换稳定软链接并通过真实开发任务观察。Codex 升级时先重新冻结并比较官方 baseline。DCF 当前余额不足，恢复后可补一次该 provider 的真实任务，但不阻碍使用已验证的 `FayuTSK`。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
@@ -456,9 +458,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置启用；相关版本资产仍是机器本地忽略内容，不进入项目 Git。v2 继续按 baseline 逐段审阅，下一部分是 `Autonomy and persistence`，内容稳定后再做真实任务验证。DATGS 产品内 `server/agent_runtime/prompts/default` 继续保持独立版本链。
 
-1. 继续通过可归因的真实任务反馈观察 v13，重点判断可恢复性省略是否减少翻译腔而不损失信息，不运行固定合成评分。
-2. 下一次需要修改 Codex prompt 时，先展示相对 v13 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
-3. 若 v13 出现实质回归，不修改旧 v13 文件；以新的版本号发布经批准的修正或恢复内容。
+1. 继续通过可归因的真实任务反馈观察 v14，重点判断“回忆一下”是否比“回顾”自然且不会让记忆检索显得虚构，同时观察可恢复性省略是否减少翻译腔而不损失信息；不运行固定合成评分。
+2. 下一次需要修改 Codex prompt 时，先展示相对 v14 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
+3. 若 v14 出现实质回归，不修改旧 v14 文件；以新的版本号发布经批准的修正或恢复内容。
 4. 通过新的 DSH Jarvis 创造模式会话观察真实任务，不因为身份与 Cordis 工具探针通过就假定长期行为无回归；已挂载旧代际的会话不强行切换。
 5. 观察官方#3158、#3159和#477的回复；#3158若被接受，优先准备独立最小补丁，#3159只按维护者选中的单项拆分，不推送整个本地分支。自然暂停/继续已获汤少坤批准形成独立提交；迁移架构文档`bf34435ec0`不要重复处理。下一次DSH升级继续在隔离worktree中显式设置`DSH_RUNTIME_SOURCE`并按目标审查，完成门禁与批准后再迁入固定路径并同步systemd、Profile HMR和GUI验证工具。
 6. 由汤少坤选择 OpenAI 原生压缩首版边界：优先建议在 rc.7 干净候选上直接实现完整的目标感知历史解析，以本地日志为权威并支持不兼容目标展开；若更看重尽快可用，可先做 exact-route/model 锁定版。确认后再实现 provider-native compact transport、artifact 事务、恢复/fork/嵌套压缩测试；真实网关 probe 需要单独确认，且不默认启用 `store:true`。
@@ -481,7 +483,7 @@ Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置�
 ## 深入资料
 
 - [`LifeKernel 正式定位`](../../../projects/lifekernel.md)
-- [`当前 Jarvis prompt`](../../../../.codex/model-instructions/jarvis-v13.instructions.md)
+- [`当前 Jarvis prompt`](../../../../.codex/model-instructions/jarvis-v14.instructions.md)
 - [`Jarvis Prompt Changelog`](../../../../.codex/model-instructions/CHANGELOG.md)
 - [`Prompt 版本工作流`](../../../../.codex/model-instructions/README.md)
 - [`自动化总账`](../../../../AUTOMATIONS.md)

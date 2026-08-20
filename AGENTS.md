@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
-### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：已从资料盘点进入执行设计；用户明确要求忽略当前代码，以 V5 为 baseline。当前先梳理完整执行流程，并定义宏观调研智能体的输入、执行、输出、边界与停止条件。
-- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
-- 接下来：在用户确认流程和宏观调研合同后，先起草宏观调研 Prompt v1，并用代表性写作任务验证方向覆盖、职责越界和总规划可消费性。
-- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
-
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
 - 最近：DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成选择性吸收，分支`codex/dsh-r8-intake`当前为`6002e298ff`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。
 - 已经确定：JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8吸收reasoning回传、图片尺寸与请求预算、中断前缀，保持单图5 MiB与默认重试2次，暂不吸收wire compat、Direct DeepSeek vision、Client动态模块和SQLite布局。
 - 接下来：汤少坤审阅rc.8候选结论并决定是否批准正式切换；批准前不安装、不改Profile、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
+### DATGS 开发写作助手智能体 Prompt 方案
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-20`
+- 最近：已从资料盘点进入执行设计；用户明确要求忽略当前代码，以 V5 为 baseline。当前先梳理完整执行流程，并定义宏观调研智能体的输入、执行、输出、边界与停止条件。
+- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
+- 接下来：在用户确认流程和宏观调研合同后，先起草宏观调研 Prompt v1，并用代表性写作任务验证方向覆盖、职责越界和总规划可消费性。
+- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Wiki 检索运行层
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-20`
