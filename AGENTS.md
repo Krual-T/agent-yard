@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### DATGS 开发写作助手智能体 Prompt 方案
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-20`
+- 最近：已从资料盘点进入执行设计；用户明确要求忽略当前代码，以 V5 为 baseline。当前先梳理完整执行流程，并定义宏观调研智能体的输入、执行、输出、边界与停止条件。
+- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
+- 接下来：在用户确认流程和宏观调研合同后，先起草宏观调研 Prompt v1，并用代表性写作任务验证方向覆盖、职责越界和总规划可消费性。
+- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
 - 最近：Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。Fayu用户级Codex已安装`lark-cli 1.0.88`与LifeKernel飞书总路由，52个内嵌及全局Lark子Skill均已禁用，真实新会话只注册`feishu-lark-hub`。LifeKernel内第三方`j-space` Skill已按要求完整删除。
@@ -77,12 +84,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：投递正文 = 一段态势 + 按重要性排序的行动清单（数量由当天真实需要决定，无上限）+ 可选风险；审计内容仅在影响当天判断时以一句话进入正文。
 - 接下来：由汤少坤阅读 08-15 短正文并给出满意或调整结论；满意则结束本主题的结构验收，不满意再按具体重复、遗漏或密度问题调整。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md`](wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md)
-
-### 论文探索与科研 Skill 调研
-- 主题：`research-paper-exploration`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：已创建个人任务“论文探索：科研 Skill、主题论文搜集与头脑风暴”，当前尚未盘点材料或确定具体主题方向。
-- 已经确定：先从汤少坤已有的小红书收藏和调研材料提取 Skill、方法、关键词与论文线索，再按候选主题扩展论文检索和头脑风暴，不在证据不足时预设研究结论。
-- 接下来：取得并盘点已有小红书收藏与调研材料，整理候选科研 Skills、主题簇、检索词和论文线索；随后再评估各 Skill 的真实作用并扩展论文搜集。
-- 相关记忆：[`wiki/continuity/handoffs/active/research-paper-exploration.md`](wiki/continuity/handoffs/active/research-paper-exploration.md)
 
 <!-- memory-recent:end -->
