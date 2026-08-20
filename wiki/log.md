@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-20
+* **Update**: Updated lifekernel-jarvis-assistant after selective DSH rc.8 intake.
 * **Update**: Clarified V5 baseline and latest design-document precedence.
 * **Update**: Added DATGS writing-agent prompt design baseline and next-step contract; Deleted expired continuity handoff(s): research-paper-exploration.
 * **Update**: Updated lifekernel-jarvis-assistant after installing and isolating Fayu Lark skills.

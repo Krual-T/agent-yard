@@ -59,9 +59,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。Fayu用户级Codex已安装`lark-cli 1.0.88`与LifeKernel飞书总路由，52个内嵌及全局Lark子Skill均已禁用，真实新会话只注册`feishu-lark-hub`。LifeKernel内第三方`j-space` Skill已按要求完整删除。
-- 已经确定：DATGS继续采用baseline-first迭代且提示词资产不进入项目Git；外部Skill不得因引用真实论文就默认可信，机制映射与效果宣称必须分别核对，无法复现的夸张评测不作为能力依据。
-- 接下来：继续逐段审阅已启用的v2，从Autonomy and persistence开始；内容稳定后做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。
+- 最近：DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成选择性吸收，分支`codex/dsh-r8-intake`当前为`6002e298ff`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。
+- 已经确定：JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8吸收reasoning回传、图片尺寸与请求预算、中断前缀，保持单图5 MiB与默认重试2次，暂不吸收wire compat、Direct DeepSeek vision、Client动态模块和SQLite布局。
+- 接下来：汤少坤审阅rc.8候选结论并决定是否批准正式切换；批准前不安装、不改Profile、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层
