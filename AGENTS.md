@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Wiki 检索运行层
+- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-20`
+- 最近：已确认 LifeKernel Wiki 有 OKF 治理、分层索引和按需下钻，但缺少统一查询接口、相关性召回、读取层级选择与检索轨迹；建议吸收 OpenViking 思想，不直接让其接管 Wiki。
+- 已经确定：建议保持 OKF/Git 文件为唯一事实源，把索引、摘要和向量表示限定为可删除重建的只读派生层；是否持久实现或引入 OpenViking 仍待汤少坤批准。
+- 接下来：若批准，先在 `.lifekernel/evolution/experiments/` 做无外部依赖的最小检索原型，以真实问题比较现有索引路由和派生检索；只有语义漏召回仍明显时再隔离评估 OpenViking/embedding。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-19`
 - 最近：Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。LifeKernel内第三方`j-space` Skill因把内部机制研究错误等同于提示词可控能力、公开评测又缺乏可信复现材料，已按要求完整删除。
@@ -77,12 +84,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：先从汤少坤已有的小红书收藏和调研材料提取 Skill、方法、关键词与论文线索，再按候选主题扩展论文检索和头脑风暴，不在证据不足时预设研究结论。
 - 接下来：取得并盘点已有小红书收藏与调研材料，整理候选科研 Skills、主题簇、检索词和论文线索；随后再评估各 Skill 的真实作用并扩展论文搜集。
 - 相关记忆：[`wiki/continuity/handoffs/active/research-paper-exploration.md`](wiki/continuity/handoffs/active/research-paper-exploration.md)
-
-### 汤少坤个人经历与当前处境
-- 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-14`
-- 最近：截至 2026-08-14，汤少坤是河海大学研一学生，在 Fayu 以大模型应用开发工程师岗位线上实习；学校主要项目为蓝藻水华图像自适应智能识别模型库及水华面积算法研发，个人负责分类与分割模型库及 MAE 动态路由。与邓采方自 2022-06-06 起交往至今。
-- 已经确定：Fayu 是研一期间的线上实习，主要对导师和学校保密。可在 LifeKernel 私人分析和 Fayu 工作语境中使用；未经当次明确授权，不得写入导师或学校可见的消息、文档、汇报、申请与其他材料。
-- 接下来：继续自然了解学业、实习、关系和生活如何共同影响当前状态；遇到可能跨越 Fayu 与学校边界的内容时，先判断接收方再生成或发送。
-- 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
 
 <!-- memory-recent:end -->

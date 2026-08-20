@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-20
+* **Update**: Added OpenViking-inspired Wiki retrieval runtime exploration; Deleted expired continuity handoff(s): tang-shaokun-personal-context.
+
 ## 2026-08-19
 * **Update**: Activated DATGS Codex v2 locally and continued in-place scope-title refinement.
 * **Update**: Removed untrusted j-space skill after mechanism and benchmark review.
