@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
+- 最近：Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。Fayu用户级Codex已安装`lark-cli 1.0.88`与LifeKernel飞书总路由，52个内嵌及全局Lark子Skill均已禁用，真实新会话只注册`feishu-lark-hub`。LifeKernel内第三方`j-space` Skill已按要求完整删除。
+- 已经确定：DATGS继续采用baseline-first迭代且提示词资产不进入项目Git；外部Skill不得因引用真实论文就默认可信，机制映射与效果宣称必须分别核对，无法复现的夸张评测不作为能力依据。
+- 接下来：继续逐段审阅已启用的v2，从Autonomy and persistence开始；内容稳定后做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel Wiki 检索运行层
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-20`
 - 最近：已确认 LifeKernel Wiki 有 OKF 治理、分层索引和按需下钻，但缺少统一查询接口、相关性召回、读取层级选择与检索轨迹；建议吸收 OpenViking 思想，不直接让其接管 Wiki。
 - 已经确定：建议保持 OKF/Git 文件为唯一事实源，把索引、摘要和向量表示限定为可删除重建的只读派生层；是否持久实现或引入 OpenViking 仍待汤少坤批准。
 - 接下来：若批准，先在 `.lifekernel/evolution/experiments/` 做无外部依赖的最小检索原型，以真实问题比较现有索引路由和派生检索；只有语义漏召回仍明显时再隔离评估 OpenViking/embedding。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-19`
-- 最近：Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。LifeKernel内第三方`j-space` Skill因把内部机制研究错误等同于提示词可控能力、公开评测又缺乏可信复现材料，已按要求完整删除。
-- 已经确定：DATGS继续采用baseline-first迭代且提示词资产不进入项目Git；外部Skill不得因引用真实论文就默认可信，机制映射与效果宣称必须分别核对，无法复现的夸张评测不作为能力依据。
-- 接下来：继续逐段审阅已启用的v2，从Autonomy and persistence开始；内容稳定后做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`

@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-20
+* **Update**: Updated lifekernel-jarvis-assistant after installing and isolating Fayu Lark skills.
 * **Update**: Added OpenViking-inspired Wiki retrieval runtime exploration; Deleted expired continuity handoff(s): tang-shaokun-personal-context.
 
 ## 2026-08-19

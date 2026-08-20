@@ -212,17 +212,21 @@ sources:
     resource: conversation://lifekernel/2026-08-18-dsh-jarvis-idle-motion
     author: human:tang-shaokun
     last_modified: 2026-08-18
+  - id: fayu-lark-skill-install-disable
+    resource: command://ssh/fayu-dev-tsk/2026-08-20
+    author: process:jarvis
+    last_modified: 2026-08-20
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-19T23:28:51+08:00
+  last_engaged_at: 2026-08-20T16:37:30+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。LifeKernel内第三方`j-space` Skill因把内部机制研究错误等同于提示词可控能力、公开评测又缺乏可信复现材料，已按要求完整删除。"
+    current: "Fayu开发机`~/projects/datgs-backend`的机器本地Codex指令v2已切为`latest`并由项目配置启用；当前继续在v2内逐段审阅，Scope limits已改为正式二级标题。Fayu用户级Codex已安装`lark-cli 1.0.88`与LifeKernel飞书总路由，52个内嵌及全局Lark子Skill均已禁用，真实新会话只注册`feishu-lark-hub`。LifeKernel内第三方`j-space` Skill已按要求完整删除。"
     decision: "DATGS继续采用baseline-first迭代且提示词资产不进入项目Git；外部Skill不得因引用真实论文就默认可信，机制映射与效果宣称必须分别核对，无法复现的夸张评测不作为能力依据。"
     next: "继续逐段审阅已启用的v2，从Autonomy and persistence开始；内容稳定后做真实任务验证，不创建项目Git提交。远端develop仅保留产品运行时prompt提交`860fdcc0`，暂不push。"
 ---
@@ -324,6 +328,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 59. 同日核对第三方 `J-Space-Cognition-Suite` 的论文映射、公开 Benchmark 报告和社区复现后，确认其把真实内部机制研究包装成普通提示词可访问能力的核心主张不成立，夸张效果数字也缺少可信可复现证据；Skill 中的账本、检查点和自检只是常规 Agent 工作流，不能证明访问了论文定义的 J-space。汤少坤明确要求删除，LifeKernel 已移除 `.agents/skills/j-space/` 下 18 个 vendored 文件，共 4414 行；不删除 JARVIS UI 中通用的 Skill invocation 展示与斜杠命令支持，因为它们服务所有 Skill，并不注册或依赖 `j-space`。
 
+60. 2026-08-20 汤少坤要求把本机阻止 Lark 子 Skill 递归进入顶层注册表的结构同步到 Fayu 开发机。远端已有 `lark-cli 1.0.53` 但没有 Skill；已升级到 npm 当前版本 `1.0.88`，通过官方 `npx skills add larksuite/cli -g -y` 安装 27 个全局 Lark Skill，并把 LifeKernel 的 `feishu-lark-hub` 总路由及 25 个内嵌引用部署到 `~/.agents/skills/`，未迁移认证文件。用户级 `~/.codex/config.toml` 新增 52 个 `enabled = false` 精确路径，分别覆盖 27 个全局子 Skill 和 25 个总路由内嵌子 Skill；原配置备份位于 `~/.codex/backups/lark-skills-disable-20260820T163343+0800/config.toml`。新启动的真实 Codex 会话成功完成请求，注入的顶层 Skill 清单只有 `feishu-lark-hub`，没有任何 `lark-*`。`--strict-config` 仍会被远端既有 `preferred_auth_method` 兼容字段拒绝，本轮没有顺手修改该无关字段。
+
 ## 已确认决定
 
 - Jarvis 的稳定身份、表达、主动性和工作方式由项目级 model instructions 定义；`AGENTS.md` 承载 LifeKernel 的记忆摘要、路由、权限和近期工作集。
@@ -370,6 +376,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - `evolve-life-kernel` 已改为遵循单版本文件流程，不再要求双基准 release 或哈希校验；普通发布使用稳定软链接切换当前版本。
 - Codex 0.147.0 通过 Sol 非 Lite compatibility catalog 让项目 `model_instructions_file` 保持顶层 `instructions` 替换语义；上游问题仍在等待处理。
 - Fayu 开发机的 `tsk` 用户已部署并真实使用 0.147.0 Sol non-Lite compatibility catalog。`codex doctor --json` 配置加载通过；首次 DCF 诊断确认 DATGS system prompt v1、`AGENTS.md` v1、旧标题清理与单份 baseline 均符合预期，后续 DCF 请求因 `INSUFFICIENT_BALANCE` 失败，不是提示词回归；改用 `FayuTSK` 后完成真实只读仓库任务，正确使用三层项目地图、适用 Skill、相对路径和准确行号，并输出 `Skill`/`Map` Reflection。
+- Fayu 用户级 Codex 已安装 `lark-cli 1.0.88`、27 个官方全局 Lark Skill 和 LifeKernel `feishu-lark-hub`。用户配置精确禁用 27 个全局子 Skill及总路由中的 25 个内嵌子 Skill；2026-08-20 新会话的实际顶层注册表只出现 `feishu-lark-hub`，子 Skill 继续由总路由按需读取，不会递归暴露。安装未复制本机飞书认证。
 - 2026-08-19 已在 Fayu 开发机 `~/projects/datgs-backend` 完成 baseline-first Codex 指令 v1。版本资产位于机器本地 `.agents/codex-instructions/`：保存官方 0.147.0 `gpt-5.6-sol` baseline、完整 baseline 加 DATGS 增量的 `fayu-datgs-v1.instructions.md`、收敛后的 `AGENTS.v1.md`、稳定 `latest` 软链接、README 与 Changelog；机器入口为根 `AGENTS.md` 软链接和 `.codex/config.toml` 的 `model_instructions_file`。旧约 200 行 `AGENTS.md` 收敛为 71 行，system prompt 负责跨项目稳定行为，`AGENTS.md` 负责 DATGS 项目事实、地图、Python/uv、服务启动、上下文隔离、Reflection 和路径约定。产品内 `server/agent_runtime/prompts/` 未因这项改造修改，备份位于 `/home/tsk/.codex/backups/datgs-codex-instructions-20260819T1338+0800/`。
 - 汤少坤随后决定 Codex 指令及版本资产不进入 DATGS 项目 Git。最新提示词提交 `16de761e` 已通过非破坏性 mixed reset 撤回，文件和 v2 草稿均保留；`.agents/codex-instructions/.gitignore` 的 `*` 规则负责本地忽略，没有增加 `.git/info/exclude`。当前 `develop` 只比 `origin/develop` 领先产品运行时 prompt 软链接提交 `860fdcc0` 一笔，尚未 push。
 - v2 已于 2026-08-19 切为本地 `latest`，项目 `.codex/config.toml` 已固定引用该稳定入口，`codex doctor --json` 确认 `config.load=ok`；既有 app-server 未重启。`Personality` 已改为架构师兼工程师、产品思维、自然简体中文口语和项目长期价值；写作、技术沟通、过程更新、最终答复与可视化已收敛到 `Working with the user` 下的 `Response format`、`Auxiliary expression` 和 `Communication channels`。完整 `SCOPE LIMITS` 已纳入完成工作规则，并在启用后按汤少坤要求直接将分隔文本改为 `## Scope limits`，不另起 v3。完成工作的其他通用规则与文件编辑限制保持 baseline。
