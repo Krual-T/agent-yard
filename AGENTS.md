@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### DATGS 开发写作助手智能体 Prompt 方案
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-20`
+- 最近：Fayu 的 `~/projects/datgs-backend` 已安全切到与 `origin/develop` 一致的 `6558cee1`；V6 已形成六智能体、两类题材及 G1/G2/G3 后端闭环，101 项单元测试和 6 项 PostgreSQL 集成测试通过，但尚无真实模型/联网/前端端到端验收。
+- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
+- 接下来：先决定是否直接以 V6 取代 V5 成为新 baseline；若采用，优先修正深调前锁定中心判断、证据评估不阻断写作，以及宏观调研合同过重三项，再做真实任务端到端验证。
+- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
 - 最近：DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成选择性吸收，分支`codex/dsh-r8-intake`当前为`6002e298ff`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。
@@ -63,13 +70,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：首期只覆盖 `wiki/` 正式概念与 active handoff，以统一 CLI 为宿主无关入口；L1 规则生成，embedding 保留空插槽，Jarvis 仅在需要回想且路径不明确时默认查询。
 - 接下来：在真实回想任务中观察漏召回与无关文件读取；只有一次高影响漏召回，或同义表达漏召回跨两个日期累计三次，才提出本地 embedding/OpenViking 隔离实验。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
-
-### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：已从资料盘点进入执行设计；用户明确要求忽略当前代码，以 V5 为 baseline。当前先梳理完整执行流程，并定义宏观调研智能体的输入、执行、输出、边界与停止条件。
-- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
-- 接下来：在用户确认流程和宏观调研合同后，先起草宏观调研 Prompt v1，并用代表性写作任务验证方向覆盖、职责越界和总规划可消费性。
-- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`
