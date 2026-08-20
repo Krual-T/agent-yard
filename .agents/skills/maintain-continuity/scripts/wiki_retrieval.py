@@ -34,6 +34,10 @@ MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\([^\)]+\)")
 CODE_FENCE_RE = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`([^`]*)`")
 WHITESPACE_RE = re.compile(r"\s+")
+QUERY_STOP_TOKENS = {"那个", "什么", "怎么"}
+QUERY_EXPANSIONS: dict[str, tuple[str, ...]] = {
+    "提示词": ("prompt", "prompts"),
+}
 
 
 ROUTE_ALIASES: dict[str, tuple[str, ...]] = {
@@ -45,6 +49,7 @@ ROUTE_ALIASES: dict[str, tuple[str, ...]] = {
     "lessons": ("经验", "教训", "方法", "复盘", "学到", "规律"),
     "infrastructure": (
         "设备",
+        "电脑",
         "服务器",
         "ssh",
         "tailscale",
@@ -54,6 +59,8 @@ ROUTE_ALIASES: dict[str, tuple[str, ...]] = {
         "3090",
         "访问",
         "连接",
+        "登录",
+        "免密",
         "主机",
     ),
     "continuity": ("最近", "上次", "之前", "继续", "当前", "进展", "到哪", "状态", "正在"),
@@ -88,6 +95,14 @@ class Concept:
     headings: list[str]
     l0: str
     l1: str
+
+
+class ClosingConnection(sqlite3.Connection):
+    def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> bool:
+        try:
+            return bool(super().__exit__(exc_type, exc_value, traceback))
+        finally:
+            self.close()
 
 
 def default_project_root() -> Path:
@@ -138,6 +153,19 @@ def search_tokens(text: str) -> list[str]:
 
 def search_document(text: str) -> str:
     return " ".join(search_tokens(text))
+
+
+def query_tokens(text: str) -> list[str]:
+    tokens = [
+        token
+        for token in search_tokens(text)
+        if not any(stop_token in token for stop_token in QUERY_STOP_TOKENS)
+    ]
+    lowered = text.lower()
+    for phrase, expansions in QUERY_EXPANSIONS.items():
+        if phrase in lowered:
+            tokens.extend(expansions)
+    return list(dict.fromkeys(tokens))
 
 
 def parse_headings(body: str) -> list[str]:
@@ -348,9 +376,13 @@ def secure_runtime(runtime: Path) -> None:
 
 def connect(path: Path, *, read_only: bool = False) -> sqlite3.Connection:
     if read_only:
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        connection = sqlite3.connect(
+            f"file:{path}?mode=ro",
+            uri=True,
+            factory=ClosingConnection,
+        )
     else:
-        connection = sqlite3.connect(path)
+        connection = sqlite3.connect(path, factory=ClosingConnection)
     connection.row_factory = sqlite3.Row
     return connection
 
@@ -696,10 +728,10 @@ def field_terms(row: sqlite3.Row) -> dict[str, set[str]]:
     }
 
 
-def lexical_score(row: sqlite3.Row, query: str, tokens: list[str], candidate_order: int, count: int) -> tuple[float, list[str]]:
+def lexical_score(row: sqlite3.Row, query: str, tokens: list[str]) -> tuple[float, list[str]]:
     weights = {
-        "title": 0.44,
-        "tags": 0.34,
+        "title": 0.50,
+        "tags": 0.38,
         "description": 0.30,
         "card": 0.30,
         "headings": 0.20,
@@ -715,10 +747,14 @@ def lexical_score(row: sqlite3.Row, query: str, tokens: list[str], candidate_ord
         matched = token_set & fields[field]
         if not matched:
             continue
-        coverage = len(matched) / max(1, len(token_set))
+        newly_covered = matched - covered
+        coverage = len(newly_covered) / max(1, len(token_set))
         score += weight * min(1.0, coverage * 2.0)
         covered.update(matched)
         reasons.append(field)
+    title_matches = token_set & fields["title"]
+    if len(title_matches) >= 2:
+        score += min(0.16, 0.04 * len(title_matches))
     lowered = query.lower().strip()
     raw_values = {
         "title": row["title"].lower(),
@@ -736,9 +772,21 @@ def lexical_score(row: sqlite3.Row, query: str, tokens: list[str], candidate_ord
                 reasons.append(f"{field}:exact")
                 break
     score += 0.20 * (len(covered) / max(1, len(token_set)))
-    if count:
-        score += 0.04 * (count - candidate_order) / count
     return min(1.0, score), list(dict.fromkeys(reasons))
+
+
+def has_sufficient_evidence(
+    row: sqlite3.Row,
+    tokens: list[str],
+    match_reasons: list[str],
+    route: float,
+) -> bool:
+    strong_fields = {"title", "tags", "description", "card", "headings"}
+    exact_match = any(reason.endswith(":exact") for reason in match_reasons)
+    if strong_fields.intersection(match_reasons) or exact_match or route > 0:
+        return True
+    body_matches = set(tokens) & field_terms(row)["body"]
+    return len(body_matches) >= 2
 
 
 def governance_score(row: sqlite3.Row, current_intent: bool) -> tuple[float, list[str], list[str]]:
@@ -805,7 +853,7 @@ def query_index(
         raise ValueError("limit must be between 1 and 50")
     state = sync_index(project_root)
     _, db_path, _ = runtime_paths(project_root)
-    tokens = search_tokens(query)
+    tokens = query_tokens(query)
     if not tokens:
         raise ValueError("query did not contain searchable text")
     routes, route_trace = route_query(query)
@@ -835,11 +883,12 @@ def query_index(
         rows = list(connection.execute(sql, [expression, *parameters]))
     ranked: list[dict[str, Any]] = []
     full_trace: list[dict[str, Any]] = []
-    for candidate_order, row in enumerate(rows):
-        lexical, match_reasons = lexical_score(row, query, tokens, candidate_order, len(rows))
+    for row in rows:
+        lexical, match_reasons = lexical_score(row, query, tokens)
         route = routes.get(row["branch"], 0.0)
         governance, governance_reasons, result_warnings = governance_score(row, current_intent)
         total = lexical + 0.25 * route + governance
+        included = has_sufficient_evidence(row, tokens, match_reasons, route)
         result = {
             "path": row["path"],
             "title": row["title"],
@@ -858,7 +907,8 @@ def query_index(
             },
             "warnings": result_warnings,
         }
-        ranked.append(result)
+        if included:
+            ranked.append(result)
         if trace_level == "full":
             full_trace.append(
                 {
@@ -868,6 +918,8 @@ def query_index(
                     "governance_reasons": governance_reasons,
                     "warnings": result_warnings,
                     "total": round(total, 4),
+                    "included": included,
+                    "excluded_reason": None if included else "insufficient lexical evidence",
                 }
             )
     ranked.sort(
@@ -887,6 +939,8 @@ def query_index(
         for result in results
         for warning in result["warnings"]
     ]
+    if not results:
+        warnings.append("no sufficiently relevant Wiki document found")
     trace: list[dict[str, Any]] = [
         {
             "stage": "scope",

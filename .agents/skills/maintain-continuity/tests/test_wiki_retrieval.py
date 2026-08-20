@@ -171,6 +171,72 @@ class WikiRetrievalTests(unittest.TestCase):
 
         self.assertEqual(payload["results"][0]["path"], "wiki/projects/algae.md")
 
+    def test_unknown_question_does_not_return_body_only_false_positives(self) -> None:
+        self.base_corpus()
+        self.write_concept(
+            "wiki/continuity/handoffs/active/unrelated.md",
+            concept_type="Continuity Handoff",
+            title="图片处理",
+            description="恢复图片处理事项",
+            body="# 图片处理\n\n正文顺带提到颜色，但没有记录个人偏好。",
+            continuity={
+                "thread_key": "unrelated",
+                "state": "active",
+                "protected": False,
+                "last_engaged_at": "2026-08-20T11:00:00+08:00",
+                "value": {"continuity": "medium", "durable": "low", "rationale": "test"},
+                "card": {"current": "处理图片", "decision": "保持原图", "next": "等待确认"},
+            },
+        )
+
+        payload = retrieval.query_index(self.root, "我最喜欢什么颜色")
+
+        self.assertEqual(payload["results"], [])
+        self.assertIn("no sufficiently relevant Wiki document found", payload["warnings"])
+
+    def test_title_and_card_match_beat_incidental_body_matches(self) -> None:
+        common_continuity = {
+            "state": "active",
+            "protected": False,
+            "last_engaged_at": "2026-08-20T11:00:00+08:00",
+            "value": {"continuity": "high", "durable": "medium", "rationale": "test"},
+        }
+        self.write_concept(
+            "wiki/continuity/handoffs/active/jarvis.md",
+            concept_type="Continuity Handoff",
+            title="Jarvis 助手演进",
+            description="恢复助手提示词改造",
+            body="# Handoff\n\n正文多次提到写作提示词方案和写作提示词。",
+            continuity={
+                **common_continuity,
+                "thread_key": "jarvis",
+                "card": {"current": "助手演进", "decision": "继续观察", "next": "审阅"},
+            },
+        )
+        self.write_concept(
+            "wiki/continuity/handoffs/active/writing.md",
+            concept_type="Continuity Handoff",
+            title="DATGS 开发写作助手智能体 Prompt 方案",
+            description="恢复宏观调研与总规划设计",
+            body="# Handoff\n\n## 下一步\n起草宏观调研 Prompt。",
+            continuity={
+                **common_continuity,
+                "thread_key": "writing",
+                "card": {
+                    "current": "写作方案已进入执行设计",
+                    "decision": "先设计宏观调研",
+                    "next": "起草宏观调研 Prompt",
+                },
+            },
+        )
+
+        payload = retrieval.query_index(self.root, "上次那个写作提示词方案接下来做什么")
+
+        self.assertEqual(
+            payload["results"][0]["path"],
+            "wiki/continuity/handoffs/active/writing.md",
+        )
+
     def test_incremental_sync_updates_and_deletes_documents(self) -> None:
         self.base_corpus()
         first = retrieval.sync_index(self.root)

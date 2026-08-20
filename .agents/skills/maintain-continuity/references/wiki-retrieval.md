@@ -52,6 +52,8 @@ uv run .agents/skills/maintain-continuity/scripts/wiki_retrieval.py status
 - 超过 `stale_after` 的结果降权并携带警告。
 - 正式概念中的 `verified` 只作为可信度决胜条件，不能替代主题相关性。
 - 查询当前状态时 active handoff 获得时效加权；查询稳定身份、项目定位和长期知识时正式概念优先。
+- 没有分支路由、标题或元数据支撑，且只命中单个正文词的候选视为证据不足，不返回结果；CLI 会明确提示没有足够相关的 Wiki 文档。
+- 少量稳定的领域同义词可以做确定性查询展开，例如“提示词”同时查询 `prompt` 和 `prompts`；这不是语义模型，也不自动学习或持久化用户查询。
 
 ## 输出契约
 
