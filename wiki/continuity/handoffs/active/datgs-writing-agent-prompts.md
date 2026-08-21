@@ -6,7 +6,7 @@ tags: [continuity, work, datgs, writing-agent, prompt]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-21T23:23:48+08:00
+  at: 2026-08-21T23:29:10+08:00
 sources:
   - id: writing-agent-planning-meeting
     resource: ../../../../.lifekernel/meetings/2026-08-18-ai-writing-agent-planning/会议解读.md
@@ -24,13 +24,13 @@ x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-21T23:23:48+08:00
+  last_engaged_at: 2026-08-21T23:29:10+08:00
   value:
     continuity: high
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "写作意图阶段已形成确认版：唯一产物为五字段 `representation.json`，包含 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。高影响歧义在产出前通过 `ask_user_questions` 批量消除；G1、用户确认、版本和运行状态留在主流程。原完整 Schema 已废弃，飞书文档已覆盖并重命名为“写作意图识别阶段”，其中保存决策前因后果、最终 Prompt 和 JSON 合同。"
+    current: "写作意图阶段已形成确认版：唯一产物为五字段 `representation.json`，包含 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。高影响歧义在产出前通过 `ask_user_questions` 批量消除；G1、用户确认、版本和运行状态留在主流程。飞书文档“写作意图识别阶段”已按用户要求删除历史方案、演进和对比叙述，只说明当前方法、职责边界、Prompt 和 JSON 合同。"
     decision: "Prompt 设计顺序采用宏观调研→总规划→主智能体；意图识别不是心理分类或字段填充，而是构造写作任务表征。社科研究、政策分析和党政公文仅作为任务匹配时的解释方法，必要信息并入五项字段，不新增通用扩展对象。"
     next: "用通用长文、内参专报及一个高歧义官方文章请求验证意图 Prompt：检查是否少问、是否能识别立场开放状态和制度行动、产物能否直接驱动宏观调研。验证后开始定义宏观调研阶段的最终产出及 Prompt。"
 ---
@@ -81,6 +81,8 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 2026-08-21 进一步回到成熟写作理论后，方法论边界收敛为三层。第一层是所有写作任务直接适用的修辞情境、体裁即社会行动和写作任务表征，用于识别任务、目的/预期读者变化、受众、使用情境/体裁和真实约束。第二层是按任务加载的扩展：社科研究补充核心问题、描述/解释/评价/规范/建议等论述任务、分析范围与立场开放状态；政策与官方写作补充制度主体、面向对象、要完成的制度性行动、政策阶段、既定立场和公开/内部边界。第三层是研究设计、Toulmin 论证、IMRaD、结构、风格和证据计划等下游方法，不应成为通用意图表单。`国家层面`、`宏观层面`和`官方文章`分别描述尺度、议题/视角与发布身份，并不自动等于社会科学论文；是否采用社科方法取决于文本的知识任务和证据主张，是否采用公文/政策写作方法取决于它要完成的制度性行动。此时该方案仍待用户确认，随后按下一段所述正式收敛。
 
 2026-08-21，汤少坤明确确认采用单一、最小的 `representation.json`，固定只保留 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。此前包含 occasion、evidence contract、success criteria、authorship control、assumptions/readiness 和版本元数据的完整 JSONC/JSON Schema 正式废弃；相关语义要么由后续调研与规划推导，要么属于主流程状态。飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib` 已全文覆盖并重命名为“写作意图识别阶段”，保存本次决策演进、适用方法边界、澄清规则、最终 Prompt 和唯一 JSON 产物；覆盖后 revision 为 6，已回读标题、目录、Prompt 和 JSON 章节。
+
+同日，汤少坤进一步要求该飞书设计文档完全不提历史方案，只专注当前设计。文档再次全文覆盖，删除“为什么重新设计”、旧 Schema、演进与取舍叙述，只保留阶段目标与边界、方法依据、五字段语义、执行与澄清规则、Prompt 和 `representation.json`；当前 revision 为 8，已回读检查，不含“最初方案、重新设计、旧方案、原方案、废弃、此前、先前、收敛、演进、取舍过程”等历史表述。
 
 验证结果：`tests/unit/write_v6` 101 项通过，`tests/integration/write_v6` 6 项 PostgreSQL 流程测试通过。集成测试由测试代码直接提交结构化产物，没有执行真实模型、真实联网调研或前端交互；当前汤少坤目录也没有运行本仓库的 Uvicorn 服务，因此不能据此认定已部署完成。
 

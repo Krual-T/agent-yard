@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-21
+* **Update**: Revised writing intent Feishu document to present only the current design.
 * **Update**: Confirmed five-field writing intent representation and updated Feishu design document.
 * **Update**: Updated datgs-writing-agent-prompts after methodology and minimal intent contract convergence.
 * **Update**: Ground writing intent design in rhetorical situation methodology.
