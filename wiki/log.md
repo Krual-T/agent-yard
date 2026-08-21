@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-21
+* **Update**: Added human-readable JSONC contract to Write V6 intent document.
 * **Update**: Recorded Write V6 intent research document and contract.
 * **Update**: Researched evidence and candidate contract for Write V6 intent output.
 * **Update**: Researched and drafted the Write V6 writing-intent output contract.
