@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### DATGS 开发写作助手智能体 Prompt 方案
 - 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-21`
-- 最近：已完成写作意图阶段的方法论收敛：意图识别不应作为心理意图分类或字段填充，而应构造可由用户确认的写作任务表征。直接底座是修辞情境、体裁即社会行动和写作任务表征；社科研究、政策分析与党政公文方法只在任务匹配时作为扩展层。基础合同候选仍为写作任务、目的/预期读者变化、受众、使用情境/体裁和真实约束，并区分 Agent 假设与会造成不同文章的高影响未决项。
-- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
-- 接下来：待汤少坤确认方法论与最小合同：从首轮 query 识别任务、目的、受众、情境/体裁和明确约束；按任务类型有条件补充研究问题/论述类型/范围/立场状态，或制度主体/公文行动/收文关系/政策阶段；只对会实质改变研究、论证或交付的缺失与冲突批量提问。确认后再重写飞书文档、Prompt 和机器 Schema。
+- 最近：写作意图阶段已形成确认版：唯一产物为五字段 `representation.json`，包含 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。高影响歧义在产出前通过 `ask_user_questions` 批量消除；G1、用户确认、版本和运行状态留在主流程。原完整 Schema 已废弃，飞书文档已覆盖并重命名为“写作意图识别阶段”，其中保存决策前因后果、最终 Prompt 和 JSON 合同。
+- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；意图识别不是心理分类或字段填充，而是构造写作任务表征。社科研究、政策分析和党政公文仅作为任务匹配时的解释方法，必要信息并入五项字段，不新增通用扩展对象。
+- 接下来：用通用长文、内参专报及一个高歧义官方文章请求验证意图 Prompt：检查是否少问、是否能识别立场开放状态和制度行动、产物能否直接驱动宏观调研。验证后开始定义宏观调研阶段的最终产出及 Prompt。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Jarvis 个人助手演进
