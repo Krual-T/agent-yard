@@ -24,15 +24,15 @@ x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-21T09:29:03+08:00
+  last_engaged_at: 2026-08-21T14:37:06+08:00
   value:
     continuity: high
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "已完成写作意图阶段的外部证据调研，并创建飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib`：候选产出是一份一致、可执行、可检验、可版本化的写作意图契约；文档包含证据 URL、G1 判定、带中文示例和逐字段注释的 JSONC 开发阅读版，以及用于机器校验的 JSON Schema。"
+    current: "已完成写作意图阶段的外部证据调研并创建飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib`。汤少坤审阅后指出当前契约过于复杂；回看原对话确认，用户虽要求给出带注释的 JSON，但首要目标始终是写出好文章而非漂亮过程，当前文档把候选语义检查项、阶段状态、研究规则和接口 Schema 错合并成了默认必填产物。"
     decision: "Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。"
-    next: "由汤少坤审阅并收缩写作意图候选合同，确认哪些语义为所有文章必需、哪些只在真实约束存在时出现，再决定自然语言产物和结构化字段。"
+    next: "把写作意图收缩为面向用户确认的最小语义卡片：只保留会导致文章本质不同的任务、读者与用途、核心问题/信息、范围与硬约束、立场开放度和高影响未决项；版本、状态和 readiness 留给编排层，详细证据规则、成功条件及其他可推导项后移或按真实约束出现。待汤少坤确认后再重写文档。"
 ---
 
 # Handoff
