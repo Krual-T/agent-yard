@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-21
+* **Update**: Ground writing intent design in rhetorical situation methodology.
 * **Update**: Record query-first intent clarification flow.
 * **Update**: Refocus writing intent design on established rhetorical methodology.
 * **Update**: Record user review that writing intent contract is over-complex.

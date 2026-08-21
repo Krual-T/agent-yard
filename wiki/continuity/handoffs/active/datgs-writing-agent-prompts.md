@@ -24,15 +24,15 @@ x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-21T22:30:38+08:00
+  last_engaged_at: 2026-08-21T22:38:18+08:00
   value:
     continuity: high
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "已完成写作意图阶段的外部证据调研并创建飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib`。汤少坤连续审阅后否定了完整 Schema 和六部分卡片式设计，并提出正确交互应从用户首轮 query 形成候选意图，对照最小语义契约识别真正缺口，再通过 `ask_user_questions` 补充；不能把契约变成要求用户填满的问卷。"
+    current: "已完成写作意图阶段的外部证据调研并创建飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib`。汤少坤连续审阅后否定了完整 Schema 和六部分卡片式设计，进一步要求回到写作领域已有的方法论，而不是继续自造字段。当前候选基础收敛为经典的修辞情境与写作任务表征：识别写作任务、目的、受众、使用情境/体裁和真实约束；研究参数、结构、风格和证据计划属于后续推导，不是默认意图字段。"
     decision: "Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。"
-    next: "把意图阶段定义为：首轮 query 抽取明确事实与约束→形成候选修辞意图→只对会改变研究方向、文章类型或目标回应的缺失/冲突项批量调用 `ask_user_questions`→合并回答并再次判定→生成简短 G1 确认产物。继续确定最小契约、可默认项和阻塞缺口的精确边界，再重写飞书文档。"
+    next: "以修辞情境/任务表征作为方法论基础，把意图阶段定义为：从首轮 query 识别任务、目的、受众、情境/体裁和明确约束→按体裁与常规合理推导非关键项→只对会产生本质不同文章的缺失或冲突批量调用 `ask_user_questions`→生成一句或一段可确认的任务表征。待汤少坤确认该方法后，再重写飞书文档和机器合同。"
 ---
 
 # Handoff
