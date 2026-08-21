@@ -24,15 +24,15 @@ x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-21T22:23:23+08:00
+  last_engaged_at: 2026-08-21T22:30:38+08:00
   value:
     continuity: high
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "已完成写作意图阶段的外部证据调研并创建飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib`。汤少坤连续审阅后认为完整 Schema 和后续六部分最小卡片仍然复杂、缺少成熟写作方法论的直接支撑。当前需要回到修辞情境、受众—目的—语境和政策写作等既有框架，停止通过枚举字段定义意图，并分开意图判断、请求参数抽取、研究规划与成文设计。"
+    current: "已完成写作意图阶段的外部证据调研并创建飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib`。汤少坤连续审阅后否定了完整 Schema 和六部分卡片式设计，并提出正确交互应从用户首轮 query 形成候选意图，对照最小语义契约识别真正缺口，再通过 `ask_user_questions` 补充；不能把契约变成要求用户填满的问卷。"
     decision: "Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。"
-    next: "先确定一套有长期写作实践依据的最小判断法：用写作缘起/问题、有效受众和期望产生的变化形成一句修辞任务表述，再用反事实差异判断是否需要追问；体裁、字数、时间地域等作为请求参数，信源和证据要求进入研究简报，结构与语气进入成文设计。待汤少坤认可方法后再决定产物结构和重写文档。"
+    next: "把意图阶段定义为：首轮 query 抽取明确事实与约束→形成候选修辞意图→只对会改变研究方向、文章类型或目标回应的缺失/冲突项批量调用 `ask_user_questions`→合并回答并再次判定→生成简短 G1 确认产物。继续确定最小契约、可默认项和阻塞缺口的精确边界，再重写飞书文档。"
 ---
 
 # Handoff
