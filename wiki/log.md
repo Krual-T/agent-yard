@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Moved 2026-08-18 and 2026-08-21 temporary meeting records into Feishu daily evidence supplements.
 * **Update**: Corrected both DATGS discussions as real temporary meetings and recorded pending evidence migration.
 
 ## 2026-08-21
