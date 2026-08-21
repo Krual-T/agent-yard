@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-22
+* **Update**: Corrected both DATGS discussions as real temporary meetings and recorded pending evidence migration.
+
 ## 2026-08-21
 * **Update**: Revised writing intent Feishu document to present only the current design.
 * **Update**: Confirmed five-field writing intent representation and updated Feishu design document.

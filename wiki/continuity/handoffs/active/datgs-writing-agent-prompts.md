@@ -6,7 +6,7 @@ tags: [continuity, work, datgs, writing-agent, prompt]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-21T23:29:10+08:00
+  at: 2026-08-21T23:59:41+08:00
 sources:
   - id: writing-agent-planning-meeting
     resource: ../../../../.lifekernel/meetings/2026-08-18-ai-writing-agent-planning/会议解读.md
@@ -24,13 +24,13 @@ x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-21T23:29:10+08:00
+  last_engaged_at: 2026-08-21T23:59:41+08:00
   value:
     continuity: high
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "写作意图阶段已形成确认版：唯一产物为五字段 `representation.json`，包含 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。高影响歧义在产出前通过 `ask_user_questions` 批量消除；G1、用户确认、版本和运行状态留在主流程。飞书文档“写作意图识别阶段”已按用户要求删除历史方案、演进和对比叙述，只说明当前方法、职责边界、Prompt 和 JSON 合同。"
+    current: "写作意图阶段已形成确认版：唯一产物为五字段 `representation.json`，包含 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。高影响歧义在产出前通过 `ask_user_questions` 批量消除；G1、用户确认、版本和运行状态留在主流程。飞书文档“写作意图识别阶段”只说明当前方法、职责边界、Prompt 和 JSON 合同。汤少坤已澄清 08-18 架构讨论和 08-21 阶段控制讨论都是真实发生的临时小会，均应按会议证据归档；当前 `.lifekernel/meetings` 只是待迁移的本机副本。"
     decision: "Prompt 设计顺序采用宏观调研→总规划→主智能体；意图识别不是心理分类或字段填充，而是构造写作任务表征。社科研究、政策分析和党政公文仅作为任务匹配时的解释方法，必要信息并入五项字段，不新增通用扩展对象。"
     next: "用通用长文、内参专报及一个高歧义官方文章请求验证意图 Prompt：检查是否少问、是否能识别立场开放状态和制度行动、产物能否直接驱动宏观调研。验证后开始定义宏观调研阶段的最终产出及 Prompt。"
 ---
@@ -90,7 +90,9 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 
 宏观调研先收缩为最小合同：接收写作任务、已有材料和必要边界；执行材料盘点、广度探索、方向整理与覆盖判断；产出一份宏观调研报告，主体只有主题认识、候选方向、资料/争议/缺口和是否足以进入总规划。方向停止条件是新增探索已不再产生重要新方向，而不是固定搜索次数。
 
-2026-08-20 继续核对 V6 阶段控制后确认：`task.stage` 只有意图、规划、写作三个大阶段，真正决定 Prompt、工具和子智能体的是 `stage_run.run_kind`。因此用户提出的“专用 API 调整阶段”方向可行，但不应直接更改单一字段；应作为事务性业务命令，同时处理运行隔离、版本指针、冻结输入、事件和新运行创建。会议讨论稿已生成在 `.lifekernel/meetings/2026-08-21-write-v6-stage-control/智能撰写V6阶段控制与动态智能体构造方案.md`。
+2026-08-20 继续核对 V6 阶段控制后确认：`task.stage` 只有意图、规划、写作三个大阶段，真正决定 Prompt、工具和子智能体的是 `stage_run.run_kind`。因此用户提出的“专用 API 调整阶段”方向可行，但不应直接更改单一字段；应作为事务性业务命令，同时处理运行隔离、版本指针、冻结输入、事件和新运行创建。相关临时小会记录当前位于 `.lifekernel/meetings/2026-08-21-write-v6-stage-control/智能撰写V6阶段控制与动态智能体构造方案.md`。
+
+2026-08-21，汤少坤澄清 `.lifekernel/meetings/2026-08-18-ai-writing-agent-planning/` 与 `.lifekernel/meetings/2026-08-21-write-v6-stage-control/` 对应的都是真实发生的临时小会。会议是否正式不影响证据分类：两者都应归入各自日期的 `feishu/logs/evidence/daily/.../supplements/`，由日报事实提炼可靠结论；`.lifekernel/meetings` 只应作为迁移前的本机处理副本。08-18 会议的补充证据和日报事实已经存在，但完整校订原文与解读仍反向依赖 `.lifekernel`；08-21 会议尚待迁入当天证据层。
 
 ## 未决事项
 
@@ -99,13 +101,14 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 - 总规划、主智能体及其他专项智能体的详细合同和 Prompt 尚未起草。
 - 是否直接把已发布的 V6 作为新 baseline，还是继续以 V5 加最新设计重新定义合同，尚待汤少坤决定。
 - V6 的三项关键偏差是否先修复，以及是否安排真实模型、联网检索、前端和开发环境的端到端验收，尚未决定。
-- 阶段切换命令的第一版允许哪些回退方向、回退后哪些下游指针失效，以及证据不足时默认补调还是等待用户，待 2026-08-21 会议确认。
+- 08-21 临时小会是否已对第一版回退方向、下游指针失效范围和证据不足分支形成明确决定，当前记录尚未闭环。
+- 08-18 与 08-21 两场临时小会的完整材料仍需从 `.lifekernel/meetings` 迁入各自日期的飞书日志证据层，并更新引用。
 
 ## 下一步
 
 1. 用通用长文、内参专报和高歧义官方文章请求验证写作意图 Prompt，检查提问门槛和五字段产物的可执行性。
 2. 按最终交付需求逆推其余阶段产出，再由产出反推输入、工具和 Prompt；下一阶段从宏观调研开始。
-3. 审阅 2026-08-21 会议讨论稿，确认阶段切换、G1 意图确认、回退失效范围和 V6 单点特判的实现边界。
+3. 核对 2026-08-21 临时小会的实际结论，确认阶段切换、G1 意图确认、回退失效范围和 V6 单点特判的实现边界。
 4. 决定 V6 是否取代 V5 成为当前 baseline，并安排真实模型、联网、前端和开发环境端到端验收。
 
 ## 深入资料
