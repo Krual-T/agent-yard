@@ -51,10 +51,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 <!-- memory-recent:start -->
 
 ### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：Fayu 的 `~/projects/datgs-backend` 已安全切到与 `origin/develop` 一致的 `6558cee1`；V6 已形成六智能体、两类题材及 G1/G2/G3 后端闭环，101 项单元测试和 6 项 PostgreSQL 集成测试通过，但尚无真实模型/联网/前端端到端验收。
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-21`
+- 最近：已完成写作意图阶段的外部证据调研，并创建飞书文档 `https://lawftech.feishu.cn/docx/AJYcdoaTlokbHUxP98PclAXgnib`：候选产出是一份一致、可执行、可检验、可版本化的写作意图契约，文档包含证据 URL、G1 判定和带字段说明的 JSON Schema。
 - 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；V5 保留意图确认、计划确认、正式写作、审验/修订的阶段骨架，但原 plan 阶段由主智能体承担的浅搜、方向拆分和计划撰写改由宏观调研与总规划分别承担。
-- 接下来：先决定是否直接以 V6 取代 V5 成为新 baseline；若采用，优先修正深调前锁定中心判断、证据评估不阻断写作，以及宏观调研合同过重三项，再做真实任务端到端验证。
+- 接下来：由汤少坤审阅并收缩写作意图候选合同，确认哪些语义为所有文章必需、哪些只在真实约束存在时出现，再决定自然语言产物和结构化字段。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Jarvis 个人助手演进

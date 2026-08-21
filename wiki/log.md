@@ -1,9 +1,17 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-21
+* **Update**: Recorded Write V6 intent research document and contract.
+* **Update**: Researched evidence and candidate contract for Write V6 intent output.
+* **Update**: Researched and drafted the Write V6 writing-intent output contract.
+
 ## 2026-08-20
+* **Update**: Clarified Write V6 parent-child runtime history and submission validation.
+* **Update**: Updated datgs-writing-agent-prompts after V6 stage-control review and 2026-08-21 meeting draft.
 * **Update**: Updated lifekernel-jarvis-assistant after completing expanded DSH rc.8 candidate intake.
 * **Update**: Inspected DATGS Write V6 on develop and recorded validation gaps.
 * **Update**: Implemented and enabled the LifeKernel Wiki retrieval runtime v1.
+* **Update**: Updated lifekernel-jarvis-assistant after publishing Jarvis v15 user-specified recall wording.
 * **Update**: Updated lifekernel-jarvis-assistant after publishing Jarvis v14 memory-recall wording.
 * **Update**: Simplified macro-research contract under razor principle.
 * **Update**: Updated lifekernel-jarvis-assistant after selective DSH rc.8 intake.
