@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, wiki, retrieval, openviking, datgs, terminology, 
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-22T12:32:18+08:00
+  at: 2026-08-22T22:18:32+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -48,6 +48,22 @@ sources:
     resource: https://github.com/AkashGoenka/coldstart
     author: project:coldstart
     last_modified: 2026-08-16
+  - id: github-copilot-memory
+    resource: https://docs.github.com/en/copilot/concepts/agents/copilot-memory
+    author: vendor:github
+    last_modified: 2026-08-22
+  - id: ai-memory-repository
+    resource: https://github.com/akitaonrails/ai-memory
+    author: project:ai-memory
+    last_modified: 2026-08-22
+  - id: codebase-context-repository
+    resource: https://github.com/PatrickSys/codebase-context
+    author: project:codebase-context
+    last_modified: 2026-07-26
+  - id: skos-reference
+    resource: https://www.w3.org/TR/skos-reference/
+    author: standards:w3c
+    last_modified: 2009-08-18
 x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
@@ -58,8 +74,8 @@ x-lifekernel-continuity:
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-22，调研确认没有现成工具完整覆盖 DATGS 所需闭环。MOOSEDev 最接近类型化概念、代码符号、人工批准和生命周期治理；coldstart 最接近任务后渐进捕获、别名召回、文件/符号/流程锚点和失效提示。两者均不能只改 Skill Prompt 和少量配置就稳定区分规范词、可互换别名、相关词、子概念和废弃叫法。"
-    decision: "调研判断是优先轻量自建 DATGS 原生术语层，而不是抽取 LifeKernel Wiki 代码或直接 fork coldstart；建议用 MOOSEDev 做隔离对照、吸收 coldstart 的捕获与失效检测设计。该判断尚未获汤少坤批准实施；已确认边界仍是批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
+    current: "截至 2026-08-22，扩展调研仍确认没有现成工具完整覆盖 DATGS 所需闭环。MOOSEDev 最接近类型化关系、代码实体、人工批准和生命周期治理；coldstart 最接近任务后渐进捕获、稳定/事件别名、文件/符号/流程锚点和代码变更失效提示；GitHub Copilot Memory 与 ai-memory 证明自动积累、引用验证和审批队列已有可用机制，但仍缺 DATGS 术语关系及符号迁移。"
+    decision: "调研判断仍是优先轻量自建 DATGS 原生术语权威层，而不是抽取 LifeKernel Wiki 代码或直接 fork coldstart；术语关系采用 SKOS 式语义，捕获与失效闭环吸收 coldstart，候选批准与生命周期吸收 MOOSEDev/ai-memory，当前代码验证复用独立代码智能层。该判断尚未获汤少坤批准实施；批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
     next: "如汤少坤批准，选择 8—12 个 DATGS 真实高频概念做一次不接入生产的对照实验：用最小术语 schema 验证中文/英文/简称/旧称解析、模块/文件/符号/流程定位、Git 变更后的失效发现和一次批量确认；同时用 MOOSEDev 只读/隔离实例检查其符号链接与 ratification 能否降低自建范围。批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
 ---
 
@@ -92,6 +108,9 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 13. coldstart 已具备任务后渐进捕获、`identityAliases`/`incidentAliases`、文件/符号/跨文件 flow 锚点、查询时新鲜度检查、字节不变文件移动识别和 alias repair 工作单，日常使用闭环成熟度高；但别名仍是扁平检索词，没有稳定规范概念、概念关系或开发者批准队列，符号重命名和语义重构也不能只靠 Prompt 解决。其 frozen note shape、append-only fold、搜索、repair、hooks 和 UI 都会被新概念类型牵动，直接 fork 的长期升级成本高。
 14. Serena 和 Codebase-Memory 适合作为当前代码符号/依赖验证层，OpenHands Skills/AGENTS.md 适合作为工作流触发层；它们都缺少共同术语事实源、候选—批准—更新闭环，不能单独满足目标。
 15. 综合判断改为：轻量自建 DATGS 原生术语层，吸收 MOOSEDev 的类型化关系与批准队列、coldstart 的任务后捕获与失效检查、LifeKernel Wiki 的权威源/派生索引分离和治理字段，但不直接复用三者的数据模型或运行代码。
+16. 扩展核对 GitHub Copilot Memory：它会从 Agent 会话中积累仓库级记忆，为记忆附加代码位置引用，并在使用时对当前代码做即时验证；用户可以查看、删除或关闭记忆。它证明“持续捕获 + 当前代码验证”可行，但记忆是自然语言陈述，缺少可审计的规范词、可互换别名、相关词、上下位关系、废弃叫法和候选批准模型，也不能作为跨 Agent 的 DATGS 权威术语层。
+17. 扩展核对 ai-memory 与 Codebase Context。ai-memory 具备 observation、wiki、图关系、冲突/审批工作流和自动改进，但其实体仍是页面检索标签，当前符号/调用链明确应交给 Serena 等结构化代码工具；Codebase Context 具备文件/符号作用域的团队记忆、模式漂移和过期提示，但记忆类型固定为 convention/decision/gotcha/failure，过期主要是按时间衰减，不是术语到代码关联的结构变化。
+18. 术语语义本身已有成熟标准原语：SKOS 的 `prefLabel`、`altLabel`、`broader`、`narrower`、`related` 可直接对应规范词、别名、上下位和相关关系。但“已废弃叫法”应作为标签级状态和替代项单独建模，不能把整个仍然有效的概念标记为 deprecated。SKOS 只解决语义结构，不解决任务捕获、代码验证、人工批准和重构迁移。
 
 ## 已确认决定
 
@@ -115,6 +134,8 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 外部候选中，MOOSEDev 和 coldstart 明显高于普通代码搜索工具。MOOSEDev 的优势是类型化关系、项目图谱、代码实体、人工批准和历史状态；不足是业务术语实例及其别名关系并非其现成对象，发布版仍年轻，底层 MOOSE 引擎闭源。coldstart 的优势是低延迟代码导航、Agent 在真实任务后写笔记、身份/事件别名、文件/符号/flow 锚点和新鲜度检查；不足是术语语义扁平、没有人工批准队列，扩展其冻结 note shape 会形成实质 fork。两者均不能通过只改 Skill Prompt 和少量配置达到目标。
 
+GitHub Copilot Memory 是最接近“无感持续形成”的托管机制，ai-memory 是最接近“可组合记忆层 + 审批闭环”的开源机制，Codebase Context 是有价值的团队记忆与结构验证工具；但三者都不能替代 DATGS 自己的规范术语事实源。OntologyEX 等 ontology-first Skill 适合一次性生成架构导航文档，不具备任务后候选、人工批准与重构失效闭环。
+
 当前推荐的最小架构是：Git 中的每概念权威文件保存稳定 `concept_id`、规范词、可互换别名、相关/上下位关系、废弃叫法及替代项、代码模块/文件/限定符号/flow 步骤和来源；Git 忽略的 SQLite/FTS 只做派生召回；未确认关联写入非权威候选队列。查询优先精确规范词和已确认别名，相关词与子概念只做受控扩展。每次召回先做路径与符号存在性检查；仅对自上次验证后实际变动的相关文件做深入复核。文件移动可利用 Git rename 作为提示，符号重命名只能生成迁移候选，不自动继承旧映射。
 
 Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
@@ -128,6 +149,7 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - DATGS 权威术语文件最终放在 `docs/terminology/`、项目 Agent 目录还是独立顶层目录；判断原则是开发者可审阅、Agent 可确定性读取、不会与生成运行态混合。
 - 最小 schema 是否需要首期就包含 `related` 与 `broader/narrower`；规范词、可互换别名、废弃叫法、代码引用和 flow 步骤已经确定不能省略。
 - MOOSEDev 的隔离样本能否稳定解析 DATGS Python 符号、在文件移动和符号重命名后给出足够清晰的 orphan/stale 信号；结果将决定是否复用其代码 substrate，还是用 Python AST/现有 Agent 符号工具完成轻量验证。
+- ai-memory 的 proposal/approval 机制是否值得作为候选队列交互参考；不考虑直接把它作为 DATGS 术语权威层，除非隔离实验能证明无需增加第二套记忆模型和向量运行时。
 - 候选确认默认应在任务结束时批量提出；只有歧义会改变当前修改范围或可能把两个概念误合并时才即时打断。该策略仍需通过真实任务观察打断密度。
 
 ## 下一步
@@ -138,7 +160,8 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
 5. 若汤少坤批准 DATGS 共同术语实验，从 DATGS 选择 8—12 个真实高频概念，建立最小权威 schema 和非权威候选队列；用中文、英文、简称、旧叫法和容易混淆的相关词验证解析，再映射到模块、入口文件、限定符号和跨文件流程。
 6. 对同一样本做一次隔离 MOOSEDev 对照，只验证四个仍存活的不确定性：Python 符号覆盖、业务词实例表达、候选批准成本、重构后的 stale/orphan 可操作性。结果若不能减少自建范围，则不引入该依赖。
-7. 实验不依赖 DATGS repo map，不修改 LifeKernel Wiki schema，不安装到正式开发环境，不把未确认候选提交进 DATGS Git。
+7. 如需验证现成审批体验，可用 ai-memory 做纯交互对照，但不与 MOOSEDev 同时引入 DATGS 生产链；GitHub Copilot Memory 只作为机制证据，不作为可控底座。
+8. 实验不依赖 DATGS repo map，不修改 LifeKernel Wiki schema，不安装到正式开发环境，不把未确认候选提交进 DATGS Git。
 
 ## 深入资料
 
@@ -151,3 +174,7 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - [MOOSEDev 仓库](https://github.com/Trivyn/moosedev)
 - [MOOSEDev 论文](https://arxiv.org/abs/2608.13662)
 - [coldstart 仓库](https://github.com/AkashGoenka/coldstart)
+- [GitHub Copilot Memory](https://docs.github.com/en/copilot/concepts/agents/copilot-memory)
+- [ai-memory 仓库](https://github.com/akitaonrails/ai-memory)
+- [Codebase Context 仓库](https://github.com/PatrickSys/codebase-context)
+- [W3C SKOS Reference](https://www.w3.org/TR/skos-reference/)

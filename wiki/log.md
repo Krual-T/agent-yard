@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Expanded DATGS terminology-to-code research with Copilot Memory, ai-memory, Codebase Context, and SKOS.
 * **Update**: Clarified DATGS terminology recommendation remains unapproved.
 * **Update**: Aligned DATGS terminology research handoff timestamp.
 * **Update**: Recorded DATGS shared terminology tool research and architecture recommendation.
