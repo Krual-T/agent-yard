@@ -29,6 +29,7 @@ CODE_FENCE_RE = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`([^`]*)`")
 WHITESPACE_RE = re.compile(r"\s+")
 GENERIC_QUERY_WORDS = ("为什么", "什么", "怎么", "如何", "哪个", "哪些", "那个")
+GENERIC_QUERY_MODALS = ("必须", "需要", "应该", "请问")
 
 
 class ClosingConnection(sqlite3.Connection):
@@ -159,6 +160,15 @@ def query_tokens(text: str) -> list[str]:
     for phrase in GENERIC_QUERY_WORDS:
         cleaned = cleaned.replace(phrase, " ")
     return search_tokens(cleaned)
+
+
+def query_phrases(text: str) -> list[str]:
+    cleaned = text.lower()
+    for phrase in (*GENERIC_QUERY_WORDS, *GENERIC_QUERY_MODALS):
+        cleaned = cleaned.replace(phrase, " ")
+    phrases = [match.group(0) for match in LATIN_RE.finditer(cleaned)]
+    phrases.extend(match.group(0) for match in CJK_RE.finditer(cleaned) if len(match.group(0)) >= 3)
+    return list(dict.fromkeys(phrases))
 
 
 def search_document(text: str) -> str:
@@ -757,6 +767,26 @@ def _lexical_score(row: sqlite3.Row, query: str, tokens: list[str]) -> tuple[flo
         score += 1.0
         reasons.append("title-or-alias-phrase")
         strong = True
+    phrase_fields = {
+        "title": title,
+        "aliases": "\n".join(aliases),
+        "metadata": "\n".join(
+            [
+                row["description"].lower(),
+                row["abstract"].lower(),
+                row["searchable_extra"].lower(),
+            ]
+        ),
+        "body": row["body_text"].lower(),
+    }
+    phrase_weights = {"title": 0.40, "aliases": 0.40, "metadata": 0.25, "body": 0.20}
+    for phrase in query_phrases(query):
+        for field in ("title", "aliases", "metadata", "body"):
+            if phrase in phrase_fields[field]:
+                score += phrase_weights[field]
+                reasons.append(f"{field}-phrase")
+                strong = True
+                break
     return score, reasons, strong
 
 

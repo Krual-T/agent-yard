@@ -17,17 +17,21 @@ sources:
     author: process:jarvis
     last_modified: 2026-08-14
   - id: retrieval-runtime
-    resource: ../../../../.agents/skills/maintain-continuity/scripts/wiki_retrieval.py
+    resource: ../../../../projects/okf-retrieval/src/okf_retrieval/core.py
     author: process:jarvis
-    last_modified: 2026-08-20
+    last_modified: 2026-08-22
   - id: retrieval-contract
     resource: ../../../../.agents/skills/maintain-continuity/references/wiki-retrieval.md
     author: process:jarvis
     last_modified: 2026-08-20
   - id: retrieval-tests
-    resource: ../../../../.agents/skills/maintain-continuity/tests/test_wiki_retrieval.py
+    resource: ../../../../projects/okf-retrieval/tests/test_core.py
     author: process:jarvis
-    last_modified: 2026-08-20
+    last_modified: 2026-08-22
+  - id: datgs-wiki-skill
+    resource: ../../../../projects/okf-retrieval/integrations/datgs/skill/SKILL.md
+    author: process:jarvis
+    last_modified: 2026-08-22
   - id: implementation-approval
     resource: conversation://lifekernel/2026-08-20-wiki-retrieval-v1-approval
     author: human:tang-shaokun
@@ -68,15 +72,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-22T22:48:00+08:00
+  last_engaged_at: 2026-08-22T23:50:45+08:00
   value:
     continuity: high
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-22，汤少坤已纠正范围：DATGS Wiki 只供他作为开发者及开发智能体使用，不是 DATGS 产品或 Project 服务。目标是给 DATGS 仓库增加 Git 内可审阅的 OKF 开发者知识层，服务跨会话开发、术语理解、架构/决定/事故/经验回想和代码定位。"
-    decision: "方案应完全退出 DATGS 产品运行时：不新增 server API、数据库、项目权限、用户 UI 或 Agent Runtime Gateway。DATGS 仓库使用 wiki/ 作为权威源、仓库级 Skill 负责检索与维护、Git 忽略的本地 SQLite/FTS 作为派生索引；正式知识受控写入，active handoff 可自动维护。现有 docs/ 保留详细技术文档职责，Wiki 只做语义路由、稳定结论与来源绑定。该方案尚未获汤少坤批准实施。"
-    next: "如汤少坤批准，先在 DATGS 隔离分支做仓库级最小纵切：定义 DATGS Wiki profile 和目录，迁入 8—12 个真实高频概念，适配通用 query/get L0-L2 与 continuity 维护，接入根 AGENTS.md 的记忆地图；不修改 server/ 产品代码，不依赖 repo_map、OpenViking 或 embedding。"
+    current: "截至 2026-08-22，profile 无关的独立 uv tool `okf-retrieval` 已在 LifeKernel 的 `projects/okf-retrieval/` 落地并完成 editable 安装；16 项工具/CLI/DATGS Skill 测试、7 项 continuity 测试和全量检查通过，LifeKernel 六个真实查询保持权威文件第一名。旧脚本与旧缓存已删除。"
+    decision: "DATGS Wiki 只供开发者和开发智能体使用，位于 Fayu `datgs-backend/wiki/` 的无远端独立 Git 仓库；父仓库只用 `.git/info/exclude` 排除 `/wiki/`，不改根 `.gitignore`。首版只覆盖 agent_runtime/agent_sessions，不维护 active handoff。`$maintain-datgs-wiki` 只能显式触发，每轮候选 diff 必须先确认，确认前真实 Wiki 零写入。"
+    next: "将工具与手动 Skill 部署到 Fayu、更新本地 AGENTS，基于当前源码生成 13 个固定页面的初始化候选并展示完整 diff。只有汤少坤确认后才创建真实 DATGS Wiki 仓库和初始提交。"
 ---
 
 # Handoff
@@ -115,6 +119,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 18. 术语语义本身已有成熟标准原语：SKOS 的 `prefLabel`、`altLabel`、`broader`、`narrower`、`related` 可直接对应规范词、别名、上下位和相关关系。但“已废弃叫法”应作为标签级状态和替代项单独建模，不能把整个仍然有效的概念标记为 deprecated。SKOS 只解决语义结构，不解决任务捕获、代码验证、人工批准和重构迁移。
 19. 对 OpenViking 与 DATGS OKF Wiki 做了直接架构比较。OpenViking 的强项是层级资源、L0/L1/L2、混合检索、检索轨迹和会话记忆，但公开稳定能力仍以文件/目录级上下文为主，代码符号、调用/继承/依赖关系与稳定命名的项目概念不是成熟一等对象；若让它成为权威源，还会弱化 Git diff、人工评审和确定性治理。推荐因此改为“DATGS OKF-lite Wiki 权威源 + 可替换派生运行层”：首期用本地 SQLite/FTS 和 AST/LSP 做确定性检索与代码验证，只有真实漏召回或跨资源需求证明必要时才把 OpenViking 接在下游，不让 OpenViking 自动记忆回写权威 Wiki。
 20. 用户随后把目标从“DATGS 术语 Wiki”升级为“DATGS 支持 LifeKernel 这套 Wiki”，并纠正该 Wiki 只供开发者本人和开发智能体使用，不是产品服务。新的架构判断仍是 OKF core + 领域 profile，但落点是 DATGS Git 仓库：core 规定 Markdown/frontmatter、来源、状态、验证、L0/L1/L2、链接和维护语义；DATGS profile 定义 concepts/architecture/decisions/incidents/lessons/flows/continuity、术语别名和可选代码引用。无需产品 API、数据库、项目权限、用户 UI 或运行时 Gateway。
+21. 汤少坤批准执行独立工具方案。`okf-retrieval` 作为 LifeKernel Git 跟踪的 uv 工程落在 `projects/okf-retrieval/`，不理解项目 taxonomy；LifeKernel 用 `.okf-retrieval.yaml` 配置 continuity card，DATGS 用独立 Wiki 仓库和手动 Skill 维护。DATGS 首版范围进一步收敛为 `agent_runtime`、`agent_sessions`，不含 active handoff。
 
 ## 已确认决定
 
@@ -128,58 +133,33 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 ## 当前状态
 
-检索引擎、CLI 与 13 项专用测试已在提交 `2021b89` 中落地。与既有 continuity 7 项测试合计 20 项通过，`continuity.py check` 通过。
+独立工具阶段已在提交 `1d49146` 落地：包含 `okf-retrieval` 包与 CLI、DATGS 手动 Skill、部署用 AGENTS 片段、16 项工具/CLI/merge 维护测试以及 LifeKernel `projects/` 精确放行。editable 安装后 `okf-retrieval 0.1.0` 可用。
 
-六个真实问题的权威文件均排在第一位：本名与常用标识、LifeKernel 服务对象、学校 GPU 服务器访问、DSH rc.8 当前进展、正式记忆人工批准理由、Wiki 检索运行层决定。当前状态查询优先 active handoff，稳定项目定位仍优先正式概念。
+工具不硬编码 LifeKernel taxonomy、continuity schema、目录语义、时区或查询同义词；LifeKernel 专属 handoff card 通过 `wiki/.okf-retrieval.yaml` 声明。索引改到各 Wiki 自身的 `.okf/`，继续使用增量复制、排他锁、完整性检查和原子替换。
 
-2026-08-22 又用三个 LifeKernel 概念做了机制检查：“周期复盘 日报 周报”和“个人总控简报”均把对应 handoff 排在第一；“continuity 跨对话记忆”能召回相关 Wiki，但第一名是检索运行层 handoff，而不是 `maintain-continuity` 的代码入口。这些结果只证明现有中文索引可以承担概念路由，不代表应在 LifeKernel 建设术语—代码地图。
+六个 LifeKernel 真实问题的权威文件仍排第一：本名与常用标识、LifeKernel 服务对象、学校 GPU 服务器访问、DSH rc.8 当前进展、正式记忆人工批准理由、Wiki 检索运行层决定。旧 `wiki_retrieval.py`、原测试和 `.lifekernel/wiki-retrieval/` 缓存已删除；16 项独立工具测试、7 项 continuity 测试及全量检查通过。
 
-用户随后澄清目标项目是 DATGS。只读检查 Fayu 开发机 `~/projects/datgs-backend` 的 `develop` 后确认：项目虽有 `repo_map/README.md`、根地图及 server/docs/tests/ops 的 28 个分层 `MAP.md`，但它只提供静态目录职责与进入条件，没有结构化规范词、中文/英文别名、开发者口语、符号关联或查询学习机制。汤少坤进一步明确该地图目前没有实际作用，后续不复用。LifeKernel 的 `wiki_retrieval.py` 则硬编码 `wiki/` 根、正式概念/active handoff、个人知识分支路由和 handoff L1 生成，也不能只替换 Skill Prompt 后原样放入 DATGS。
-
-外部候选中，MOOSEDev 和 coldstart 明显高于普通代码搜索工具。MOOSEDev 的优势是类型化关系、项目图谱、代码实体、人工批准和历史状态；不足是业务术语实例及其别名关系并非其现成对象，发布版仍年轻，底层 MOOSE 引擎闭源。coldstart 的优势是低延迟代码导航、Agent 在真实任务后写笔记、身份/事件别名、文件/符号/flow 锚点和新鲜度检查；不足是术语语义扁平、没有人工批准队列，扩展其冻结 note shape 会形成实质 fork。两者均不能通过只改 Skill Prompt 和少量配置达到目标。
-
-GitHub Copilot Memory 是最接近“无感持续形成”的托管机制，ai-memory 是最接近“可组合记忆层 + 审批闭环”的开源机制，Codebase Context 是有价值的团队记忆与结构验证工具；但三者都不能替代 DATGS 自己的规范术语事实源。OntologyEX 等 ontology-first Skill 适合一次性生成架构导航文档，不具备任务后候选、人工批准与重构失效闭环。
-
-当前推荐的最小架构是 DATGS OKF-lite Wiki：Git 中的每概念权威页保存稳定 `concept_id`、规范词、可互换别名、相关/上下位关系、废弃叫法及替代项、代码模块/文件/限定符号/flow 步骤和来源；首期不复制 LifeKernel 的 identity/people/goals 等个人知识分支，只保留 `concepts/`、`flows/` 和按真实需求出现的 `decisions/`。Git 忽略的 SQLite/FTS 只做派生召回；未确认关联写入非权威候选队列。查询优先精确规范词和已确认别名，相关词与子概念只做受控扩展。每次召回先做路径与符号存在性检查；仅对自上次验证后实际变动的相关文件做深入复核。文件移动可利用 Git rename 作为提示，符号重命名只能生成迁移候选，不自动继承旧映射。OpenViking 若后续接入，只索引已确认 Wiki 与其他授权资源，不成为权威源、不自动回写。
-
-纠正后的目标是 DATGS 仓库级开发者 Wiki，而不是项目级产品服务。权威源直接使用仓库 `wiki/` 与 Git，派生索引放在 Git 忽略的本地运行目录；仓库级 Skill 负责 `query/get L0-L2`、验证、索引和 continuity handoff，根 `AGENTS.md` 只保存长期摘要、记忆地图和近期路由。现有 `docs/` 继续承载详细架构、设计、操作和事故文档，Wiki 不复制全文，而是保存稳定结论、语义关系、当前有效性和到 docs/code/tests 的来源链接。当前 `wiki_retrieval.py` 仍不能原样复制，因为它硬编码 LifeKernel 分支、handoff schema、同义词和时区，但其权威源/派生索引分离、L0/L1/L2、治理排序和原子重建机制可以适配。
-
-Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
+DATGS Skill 的权威源码位于 `projects/okf-retrieval/integrations/datgs/skill/`，`allow_implicit_invocation: false` 已通过 Skill 校验。确定性脚本覆盖 review/update-review 前置条件、first-parent merge 枚举、相关路径筛选、Wiki HEAD 防漂移、patch check、验证和提交；语义修改仍由 Agent 在临时 clone 中生成并先展示。
 
 ## 未决事项
 
-- 真实对话中是否出现高影响漏召回、同义表达漏召回或跨概念查询反复全库读取。
-- 当前规则排序在 Wiki 扩大后是否仍能控制无关候选；结果数量和 L1 长度是否需要基于真实任务调整。
-- 飞书周期事实何时需要纳入统一接口；在此之前继续使用 `feishu/logs/index.md` 和周期 Skill。
-- DSH 是否需要调用 CLI 的薄适配；没有真实宿主需求前不增加 MCP 或常驻服务。
-- DATGS 权威术语文件最终放在 `docs/terminology/`、项目 Agent 目录还是独立顶层目录；判断原则是开发者可审阅、Agent 可确定性读取、不会与生成运行态混合。
-- 最小 schema 是否需要首期就包含 `related` 与 `broader/narrower`；规范词、可互换别名、废弃叫法、代码引用和 flow 步骤已经确定不能省略。
-- MOOSEDev 的隔离样本能否稳定解析 DATGS Python 符号、在文件移动和符号重命名后给出足够清晰的 orphan/stale 信号；结果将决定是否复用其代码 substrate，还是用 Python AST/现有 Agent 符号工具完成轻量验证。
-- ai-memory 的 proposal/approval 机制是否值得作为候选队列交互参考；不考虑直接把它作为 DATGS 术语权威层，除非隔离实验能证明无需增加第二套记忆模型和向量运行时。
-- DATGS OKF-lite 首期是否只保留 `concepts/` 与 `flows/`，还是立即增加 `decisions/`；只有真实任务需要稳定记录架构取舍时才应增加后一分支。
-- OpenViking 是否能在同一批 DATGS 查询上显著减少规则检索的漏召回，同时保持来源绑定和刷新可控；没有真实漏召回前不值得增加服务、模型和同步链路。
-- 候选确认默认应在任务结束时批量提出；只有歧义会改变当前修改范围或可能把两个概念误合并时才即时打断。该策略仍需通过真实任务观察打断密度。
-- DATGS Wiki 的仓库目录 profile 最终边界：首期是否同时包含 `architecture/`、`decisions/`、`incidents/`、`lessons/`、`concepts/`、`flows/` 和 `continuity/`，以及哪些内容继续只保留在 `docs/`。
-- DATGS 正式 Wiki 页是否沿用 LifeKernel 的逐项人工批准，还是允许 Agent 在同一代码改动提交中自动同步有源码/测试直接证据的架构事实；active handoff 自动维护边界已经可以沿用。
-- OKF core 的一致性契约由独立 schema/fixture 测试共享，还是立即抽取跨仓库 Python 包；当前倾向先共享协议与 fixtures，避免把 LifeKernel CLI 和 DATGS 生产发布周期绑定在一起。
+- Fayu 部署后的 `uv tool`、Skill 和本地 AGENTS 是否通过现场 smoke test。
+- 基于当前 `origin/develop` 编译出的 13 页 DATGS Wiki 候选是否准确；用户确认前不得创建真实 Wiki 仓库或初始提交。
+- DATGS Wiki 无远端，整机丢失仍不可恢复；当前方案接受该风险，但后续是否增加备份仍需单独决定。
+- 真实使用中是否出现高影响漏召回或无关读取；没有证据前不接 OpenViking、embedding、MOOSEDev 或额外服务。
 
 ## 下一步
 
-1. 在之后的真实回想问题中使用查询 CLI，只记录可归因的漏召回类型，不保存原始私人查询日志。
-2. 出现一次高影响的身份、权限或重要决定漏召回，或纯同义表达漏召回在至少两个日期累计三次时，才提出隔离语义检索实验。
-3. DATGS 首期实验以 OKF-lite + SQLite/FTS + AST/LSP 验证为基线。只有出现可归因的语义漏召回或跨代码/文档检索需求时，才将只读 OpenViking 作为派生索引加入同一样本对照；不外发私有数据、不启用自动会话记忆，持久安装仍需另行批准。
-4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
-5. 若汤少坤批准仓库级开发者 Wiki，先在 DATGS 隔离分支定义 v0.1 profile、目录边界、正式知识权限、continuity schema 和与现有 `docs/` 的分工；不修改 `server/` 产品代码。
-6. 选择 8—12 个真实高频概念和少量已有架构/事故/决定做只读纵切，验证 `query/get L0-L2`、中文/英文/简称/旧叫法、治理警告、来源绑定、索引重建和根 `AGENTS.md` 路由。
-7. 只读链路成立后再接任务结束的 handoff 维护和正式知识候选；术语—代码映射作为 DATGS profile 的扩展字段，后续增加 Git/AST stale 校验。
-8. 对同一样本做一次隔离 MOOSEDev 对照，只验证 Python 符号覆盖、业务词实例表达、候选批准成本和重构后的 stale/orphan 可操作性；结果若不能减少自建范围，则不引入该依赖。OpenViking 和 embedding 继续等待真实漏召回证据。
-9. 实验不依赖 DATGS repo map，不修改 LifeKernel Wiki schema，不安装到 DATGS 产品运行环境，不把未确认候选提交进 DATGS Git。
+1. 通过 SSH 把工具同步到 `/home/tsk/tools/okf-retrieval/` 并 editable 安装，把 Skill 同步到 DATGS `.agents/skills/maintain-datgs-wiki/`，按片段更新 Fayu 本地 AGENTS。
+2. 在临时目录基于 Fayu 当前源码生成固定 13 页、索引、配置和 merge cursor，运行 validate/sync 与四个 DATGS 验收查询。
+3. 向汤少坤展示完整初始化 diff、来源和验证结果。得到确认后才把候选落到 `/home/tsk/projects/datgs-backend/wiki/`，初始化独立 Git 并创建首个提交。
 
 ## 深入资料
 
 - [Wiki 检索运行层使用契约](../../../../.agents/skills/maintain-continuity/references/wiki-retrieval.md)
-- [Wiki 检索运行层实现](../../../../.agents/skills/maintain-continuity/scripts/wiki_retrieval.py)
-- [Wiki 检索运行层测试](../../../../.agents/skills/maintain-continuity/tests/test_wiki_retrieval.py)
+- [okf-retrieval 核心实现](../../../../projects/okf-retrieval/src/okf_retrieval/core.py)
+- [okf-retrieval 测试](../../../../projects/okf-retrieval/tests/test_core.py)
+- [DATGS Wiki 手动维护 Skill](../../../../projects/okf-retrieval/integrations/datgs/skill/SKILL.md)
 - [LifeKernel Wiki Policy](../../../../.agents/skills/maintain-continuity/references/wiki-policy.md)
 - [maintain-continuity Skill](../../../../.agents/skills/maintain-continuity/SKILL.md)
 - [LifeKernel 正式定位](../../../projects/lifekernel.md)

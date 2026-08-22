@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Completed LifeKernel migration to standalone okf-retrieval.
+* **Update**: Migrated LifeKernel Wiki retrieval to standalone okf-retrieval and approved DATGS implementation.
 * **Update**: Corrected DATGS Wiki scope to developer-only repository knowledge.
 * **Update**: Expanded DATGS Wiki goal from terminology map to project-level OKF support.
 * **Update**: Refined DATGS architecture to OKF-lite authority with optional OpenViking retrieval.

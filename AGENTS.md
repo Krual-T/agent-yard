@@ -10,7 +10,7 @@
 
 | 想回想什么 | 从哪里开始 | 说明 |
 | --- | --- | --- |
-| 稳定身份、偏好、人物、目标、项目、决定或经验 | [Wiki 检索运行层](.agents/skills/maintain-continuity/references/wiki-retrieval.md) | 路径不明确时先查询派生索引，再按需读取权威 Wiki 原文；查询失败则从 [`wiki/index.md`](wiki/index.md) 渐进检索 |
+| 稳定身份、偏好、人物、目标、项目、决定或经验 | [`okf-retrieval` 检索运行层](.agents/skills/maintain-continuity/references/wiki-retrieval.md) | 路径不明确时先查询派生索引，再按需读取权威 Wiki 原文；查询失败则从 [`wiki/index.md`](wiki/index.md) 渐进检索 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 近期主题的完整来龙去脉 | 下方“最近”中的“相关记忆” | active 只保留仍会影响后续行动的主题；历史过程按需从 Git 恢复 |
 | 已发生的飞书活动、日期与周期进展 | [`feishu/logs/index.md`](feishu/logs/index.md) | 需要当前状态时改用相应飞书 skill |
@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：截至 2026-08-22，汤少坤已纠正范围：DATGS Wiki 只供他作为开发者及开发智能体使用，不是 DATGS 产品或 Project 服务。目标是给 DATGS 仓库增加 Git 内可审阅的 OKF 开发者知识层，服务跨会话开发、术语理解、架构/决定/事故/经验回想和代码定位。
-- 已经确定：方案应完全退出 DATGS 产品运行时：不新增 server API、数据库、项目权限、用户 UI 或 Agent Runtime Gateway。DATGS 仓库使用 wiki/ 作为权威源、仓库级 Skill 负责检索与维护、Git 忽略的本地 SQLite/FTS 作为派生索引；正式知识受控写入，active handoff 可自动维护。现有 docs/ 保留详细技术文档职责，Wiki 只做语义路由、稳定结论与来源绑定。该方案尚未获汤少坤批准实施。
-- 接下来：如汤少坤批准，先在 DATGS 隔离分支做仓库级最小纵切：定义 DATGS Wiki profile 和目录，迁入 8—12 个真实高频概念，适配通用 query/get L0-L2 与 continuity 维护，接入根 AGENTS.md 的记忆地图；不修改 server/ 产品代码，不依赖 repo_map、OpenViking 或 embedding。
+- 最近：截至 2026-08-22，profile 无关的独立 uv tool `okf-retrieval` 已在 LifeKernel 的 `projects/okf-retrieval/` 落地并完成 editable 安装；16 项工具/CLI/DATGS Skill 测试、7 项 continuity 测试和全量检查通过，LifeKernel 六个真实查询保持权威文件第一名。旧脚本与旧缓存已删除。
+- 已经确定：DATGS Wiki 只供开发者和开发智能体使用，位于 Fayu `datgs-backend/wiki/` 的无远端独立 Git 仓库；父仓库只用 `.git/info/exclude` 排除 `/wiki/`，不改根 `.gitignore`。首版只覆盖 agent_runtime/agent_sessions，不维护 active handoff。`$maintain-datgs-wiki` 只能显式触发，每轮候选 diff 必须先确认，确认前真实 Wiki 零写入。
+- 接下来：将工具与手动 Skill 部署到 Fayu、更新本地 AGENTS，基于当前源码生成 13 个固定页面的初始化候选并展示完整 diff。只有汤少坤确认后才创建真实 DATGS Wiki 仓库和初始提交。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### DATGS 开发写作助手智能体 Prompt 方案

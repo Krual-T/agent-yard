@@ -159,6 +159,12 @@ class RetrievalTests(unittest.TestCase):
             description="An unrelated image note",
             body="# Image\n\n正文顺带提到颜色，但没有偏好记录。",
         )
+        self.write_page(
+            "notes/approval.md",
+            title="Release approval",
+            description="正式发布需要批准",
+            body="# Release\n\n正式源码切换需要用户批准，但不涉及记忆治理。",
+        )
 
         policy = core.query_index(self.wiki, "正式记忆为什么必须人工批准")
         unknown = core.query_index(self.wiki, "我最喜欢什么颜色")
