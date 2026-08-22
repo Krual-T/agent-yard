@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### DATGS 开发写作助手智能体 Prompt 方案
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
+- 最近：写作意图和宏观调研阶段已形成确认版。总规划方法论调研现已落为“双智能体”方案：总规划智能体在深调前产出 `research_plan.md`，新增写作蓝图智能体在证据评估后产出 `writing_blueprint.md`；两者分别使用独立完整 Prompt、独立子线程和显式产物传递。正式写作目标为一次性生成全文。完整调研、阶段对照、双产物合同与双 Prompt 已写入飞书文档。
+- 已经确定：汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。
+- 接下来：使用通用长文、内参专报和高歧义官方文章验证 `research_plan.md` 与 `writing_blueprint.md` 合同及双 Prompt；随后补齐证据评估的证据综合合同、一次性全文写作 Prompt 和主智能体路由。
+- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
+
 ### LifeKernel Wiki 检索运行层
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
 - 最近：Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。DATGS 已有 28 个受 Git 管理的分层 repo map 和强制地图优先的仓库探索规则，但缺少自然语言别名到地图节点的概念层。
 - 已经确定：不在 LifeKernel Wiki 建设 DATGS 术语地图。可复用的是 Markdown 权威源、Git 审计、中文检索、派生 SQLite 和分层读取等机制；DATGS 应以自身 repo map 为代码拓扑，在仓库内增加独立概念层和项目本地 Skill。现有 LifeKernel 脚本因硬编码 wiki、handoff 和个人治理路由，不能只换 Prompt 原样使用。
 - 接下来：继续形成 DATGS 最小方案：概念层只连接自然语言、规范术语与现有 repo map/代码锚点，验证后再决定是否抽取通用检索核心。批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装 coldstart。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
-
-### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：写作意图和宏观调研阶段已形成确认版。汤少坤进一步明确目标写作方式是一次性生成全文，不是分章写作；当前远端 V6 实现仍按 article_section 逐章运行，与目标存在明确偏差。方法论上推荐“意图 → 宏观调研 → 研究与论证设计 v0 → 深度调研 → 证据分析与评估 → 论证定型 v1 → 一次性全文写作”；论证定型应作为证据后的自动规划修订步骤，暂不建议增加用户可见阶段或新智能体。
-- 已经确定：宏观调研首版工作稿定位为采用快速范围调研方法的前期范围界定阶段，唯一业务产物为 `macro_research.md`，包含主题认识、候选方向、资料与证据地形、争议与未知、可规划性判断五部分；不输出最终论点、完整计划或深度证据包，不使用复杂 JSON、稳定编号、逐字摘录和严格来源对象。该合同尚需真实任务验证后定版。
-- 接下来：汤少坤确认论证定型是否按“同一规划智能体的第二次自动调用”落地，以及它是修订同一份计划还是生成独立写作蓝图；随后设计 article prospectus、证据综合、论证定型和一次性全文写作的产物合同。
-- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`

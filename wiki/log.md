@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Updated datgs-writing-agent-prompts after formalizing two planning agents and publishing the Feishu design.
 * **Update**: Aligned DATGS target correction timestamp.
 * **Update**: Corrected concept-code map target to DATGS and recorded repo map findings.
 * **Update**: Updated wiki retrieval handoff after concept-code map reuse investigation.
