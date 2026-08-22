@@ -36,8 +36,9 @@ htmlcov/
 .lifekernel/
 .jspace/
 
-# Local checkouts of Fayu projects used as external evidence sources.
-fayu_projects/
+# Local lab materials and external project checkouts. They live inside the
+# LifeKernel workspace for access, but keep their own source-of-truth boundary.
+projects/
 
 # Local credentials and machine-specific configuration.
 .env

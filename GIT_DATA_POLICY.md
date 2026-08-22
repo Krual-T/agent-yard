@@ -23,7 +23,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
 - `.lifekernel/` 中的个人总控简报、飞书查询缓存、能力观察账本、探索报告、未批准的提示词草稿、试验运行结果和运行日志。这些是可重建或可能含近期私人上下文的本机运行态；提示词变更获批后，直接以新的现行版本文件、Changelog 条目和 Git 提交进入 `.codex/model-instructions/`。
-- `fayu_projects/` 中用于只读分析的 Fayu 外部项目本地克隆；它们保留各自的 Git 历史与远程，不作为 LifeKernel 仓库内容重复提交。
+- `projects/lab/` 中的实验室项目资料与原始附件，以及 `projects/fayu/` 中用于只读分析的 Fayu 外部项目本地克隆；这些内容保留各自的资料或 Git 事实源，不作为 LifeKernel 仓库内容重复提交。
 
 ## 提交行为
 
