@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：截至 2026-08-22，汤少坤将目标从 DATGS 专用术语—代码地图扩展为让 DATGS 支持 LifeKernel 这套 OKF Wiki。推荐把 OKF 定义为可移植协议与一致性测试，DATGS 用自身 Project、权限、版本存储和 Agent Runtime 实现项目级 Wiki；术语/代码映射作为 DATGS profile，而不是整个系统的唯一模型。
-- 已经确定：当前架构判断是协议兼容而非脚本复制：共享 Markdown/frontmatter、L0/L1/L2、来源、治理和提案式写入语义；LifeKernel 继续使用 Git + 本地 CLI，DATGS 建设 server-native Wiki 服务、项目绑定和 Agent 工具。首期只读确定性检索，之后再接受控变更提案；不把 Wiki 降格为现有 KB，不把全量 Wiki 注入 Prompt，也不先引入 OpenViking或 embedding。该方案尚未获汤少坤批准实施。
-- 接下来：先确认目标范围是 DATGS 产品中的项目级 Wiki（推荐）还是仅 DATGS 开发仓库 Wiki；若批准产品方向，先写 v0.1 设计与 OKF core/profile 边界，再做一个项目、8—12 个真实概念的只读纵切：query/get L0-L2、治理警告、来源绑定、Project 权限、Agent 工具和可重建索引。
+- 最近：截至 2026-08-22，汤少坤已纠正范围：DATGS Wiki 只供他作为开发者及开发智能体使用，不是 DATGS 产品或 Project 服务。目标是给 DATGS 仓库增加 Git 内可审阅的 OKF 开发者知识层，服务跨会话开发、术语理解、架构/决定/事故/经验回想和代码定位。
+- 已经确定：方案应完全退出 DATGS 产品运行时：不新增 server API、数据库、项目权限、用户 UI 或 Agent Runtime Gateway。DATGS 仓库使用 wiki/ 作为权威源、仓库级 Skill 负责检索与维护、Git 忽略的本地 SQLite/FTS 作为派生索引；正式知识受控写入，active handoff 可自动维护。现有 docs/ 保留详细技术文档职责，Wiki 只做语义路由、稳定结论与来源绑定。该方案尚未获汤少坤批准实施。
+- 接下来：如汤少坤批准，先在 DATGS 隔离分支做仓库级最小纵切：定义 DATGS Wiki profile 和目录，迁入 8—12 个真实高频概念，适配通用 query/get L0-L2 与 continuity 维护，接入根 AGENTS.md 的记忆地图；不修改 server/ 产品代码，不依赖 repo_map、OpenViking 或 embedding。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### DATGS 开发写作助手智能体 Prompt 方案
