@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Recorded one-shot writing target and post-evidence planning revision.
 * **Update**: Clarified total-planning sequence around deep research.
 * **Update**: Updated datgs-writing-agent-prompts after total-planning methodology research.
 * **Update**: Recorded Feishu macro research stage report and prompt.
