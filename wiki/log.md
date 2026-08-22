@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Aligned DATGS target correction timestamp.
+* **Update**: Corrected concept-code map target to DATGS and recorded repo map findings.
 * **Update**: Updated wiki retrieval handoff after concept-code map reuse investigation.
 * **Update**: Recorded one-shot writing target and post-evidence planning revision.
 * **Update**: Clarified total-planning sequence around deep research.

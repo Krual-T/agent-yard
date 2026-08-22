@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Wiki 检索运行层
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 对周期复盘、continuity 和个人总控简报的查询表明，现有中文检索可直接路由到相关 Wiki/handoff；它已具备共同术语体系的大部分知识与检索底座，但尚无结构化规范词/别名/相关词、代码锚点及锚点过期校验。
-- 已经确定：共同术语到代码位置的最小实验应优先复用现有 Wiki 与统一 CLI，不另起完整索引系统；只换 Skill Prompt 足以验证价值，但成熟能力仍需增加结构化术语字段、代码锚点验证和开发者确认流程。
-- 接下来：汤少坤决定是否批准用周期复盘、continuity、个人总控简报三个概念做最小实验；批准前不修改正式 Wiki schema、检索引擎或安装 coldstart。原有语义检索升级阈值保持不变。
+- 最近：Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。DATGS 已有 28 个受 Git 管理的分层 repo map 和强制地图优先的仓库探索规则，但缺少自然语言别名到地图节点的概念层。
+- 已经确定：不在 LifeKernel Wiki 建设 DATGS 术语地图。可复用的是 Markdown 权威源、Git 审计、中文检索、派生 SQLite 和分层读取等机制；DATGS 应以自身 repo map 为代码拓扑，在仓库内增加独立概念层和项目本地 Skill。现有 LifeKernel 脚本因硬编码 wiki、handoff 和个人治理路由，不能只换 Prompt 原样使用。
+- 接下来：继续形成 DATGS 最小方案：概念层只连接自然语言、规范术语与现有 repo map/代码锚点，验证后再决定是否抽取通用检索核心。批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装 coldstart。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### DATGS 开发写作助手智能体 Prompt 方案
