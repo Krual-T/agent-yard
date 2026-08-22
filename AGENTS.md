@@ -51,10 +51,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 <!-- memory-recent:start -->
 
 ### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-21`
-- 最近：写作意图阶段已形成确认版：唯一产物为五字段 `representation.json`，包含 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。高影响歧义在产出前通过 `ask_user_questions` 批量消除；G1、用户确认、版本和运行状态留在主流程。飞书文档“写作意图识别阶段”只说明当前方法、职责边界、Prompt 和 JSON 合同。08-18 架构讨论和 08-21 阶段控制讨论均已按真实临时小会迁入各自日期的飞书日志证据层，原 `.lifekernel/meetings` 重复目录已移除。
-- 已经确定：Prompt 设计顺序采用宏观调研→总规划→主智能体；意图识别不是心理分类或字段填充，而是构造写作任务表征。社科研究、政策分析和党政公文仅作为任务匹配时的解释方法，必要信息并入五项字段，不新增通用扩展对象。
-- 接下来：用通用长文、内参专报及一个高歧义官方文章请求验证意图 Prompt：检查是否少问、是否能识别立场开放状态和制度行动、产物能否直接驱动宏观调研。验证后开始定义宏观调研阶段的最终产出及 Prompt。
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
+- 最近：写作意图阶段已形成确认版，唯一产物为五字段 `representation.json`。宏观调研的方法论调研已完成：不存在可直接照搬的单一方法，当前最合适的母方法是“快速、多声部的范围与证据地图”，组合范围综述、系统性证据地图、多声部资料综述、信息觅食/意义建构和情报分析的认识论约束；趋势扫描与争议地图只按任务加载。
+- 已经确定：当前调研建议（尚待汤少坤确认）：宏观调研交付问题空间地图，而不是答案、最终论点、完整计划或深度证据包。基础输出保持最小语义：主题认识、候选方向、资料与证据地形、争议/未知、是否足以进入总规划；引用采用能追溯主要判断的轻量形式，不恢复稳定编号、逐字摘录和严格来源对象。
+- 接下来：基于已完成的方法论调研，先确认宏观调研最终产物的内容结构和可规划性标准，再反推输入、工具、迭代搜索与停止条件，最后形成 Prompt；同时用通用长文、内参专报和高歧义官方文章请求联合验证意图产物能否驱动该阶段。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Jarvis 个人助手演进
