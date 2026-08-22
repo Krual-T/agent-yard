@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Refined DATGS architecture to OKF-lite authority with optional OpenViking retrieval.
 * **Update**: Expanded DATGS terminology-to-code research with Copilot Memory, ai-memory, Codebase Context, and SKOS.
 * **Update**: Clarified DATGS terminology recommendation remains unapproved.
 * **Update**: Aligned DATGS terminology research handoff timestamp.

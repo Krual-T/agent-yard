@@ -52,8 +52,8 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：截至 2026-08-22，扩展调研仍确认没有现成工具完整覆盖 DATGS 所需闭环。MOOSEDev 最接近类型化关系、代码实体、人工批准和生命周期治理；coldstart 最接近任务后渐进捕获、稳定/事件别名、文件/符号/流程锚点和代码变更失效提示；GitHub Copilot Memory 与 ai-memory 证明自动积累、引用验证和审批队列已有可用机制，但仍缺 DATGS 术语关系及符号迁移。
-- 已经确定：调研判断仍是优先轻量自建 DATGS 原生术语权威层，而不是抽取 LifeKernel Wiki 代码或直接 fork coldstart；术语关系采用 SKOS 式语义，捕获与失效闭环吸收 coldstart，候选批准与生命周期吸收 MOOSEDev/ai-memory，当前代码验证复用独立代码智能层。该判断尚未获汤少坤批准实施；批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。
+- 最近：截至 2026-08-22，进一步比较 OpenViking 与 DATGS 专用 OKF Wiki 后，推荐把二者分层而非二选一：DATGS OKF-lite Wiki 作为 Git 中可审阅的术语/代码映射权威源，确定性检索与代码验证作为首期运行层；OpenViking 只在真实语义召回或跨资源检索需求出现后作为可替换的派生运行时。
+- 已经确定：调研判断仍是优先轻量自建 DATGS 原生术语权威层，但具体形态收敛为可扩展的 DATGS OKF-lite Wiki，而不是孤立 YAML 表、完整复制 LifeKernel Wiki 或直接依赖 OpenViking。术语关系采用 SKOS 式语义，捕获与失效闭环吸收 coldstart，候选批准与生命周期吸收 MOOSEDev/ai-memory，当前代码验证复用独立代码智能层。该判断尚未获汤少坤批准实施。
 - 接下来：如汤少坤批准，选择 8—12 个 DATGS 真实高频概念做一次不接入生产的对照实验：用最小术语 schema 验证中文/英文/简称/旧称解析、模块/文件/符号/流程定位、Git 变更后的失效发现和一次批量确认；同时用 MOOSEDev 只读/隔离实例检查其符号链接与 ratification 能否降低自建范围。批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 

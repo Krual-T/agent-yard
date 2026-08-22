@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, wiki, retrieval, openviking, datgs, terminology, 
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-22T22:18:32+08:00
+  at: 2026-08-22T22:25:35+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -74,8 +74,8 @@ x-lifekernel-continuity:
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-22，扩展调研仍确认没有现成工具完整覆盖 DATGS 所需闭环。MOOSEDev 最接近类型化关系、代码实体、人工批准和生命周期治理；coldstart 最接近任务后渐进捕获、稳定/事件别名、文件/符号/流程锚点和代码变更失效提示；GitHub Copilot Memory 与 ai-memory 证明自动积累、引用验证和审批队列已有可用机制，但仍缺 DATGS 术语关系及符号迁移。"
-    decision: "调研判断仍是优先轻量自建 DATGS 原生术语权威层，而不是抽取 LifeKernel Wiki 代码或直接 fork coldstart；术语关系采用 SKOS 式语义，捕获与失效闭环吸收 coldstart，候选批准与生命周期吸收 MOOSEDev/ai-memory，当前代码验证复用独立代码智能层。该判断尚未获汤少坤批准实施；批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
+    current: "截至 2026-08-22，进一步比较 OpenViking 与 DATGS 专用 OKF Wiki 后，推荐把二者分层而非二选一：DATGS OKF-lite Wiki 作为 Git 中可审阅的术语/代码映射权威源，确定性检索与代码验证作为首期运行层；OpenViking 只在真实语义召回或跨资源检索需求出现后作为可替换的派生运行时。"
+    decision: "调研判断仍是优先轻量自建 DATGS 原生术语权威层，但具体形态收敛为可扩展的 DATGS OKF-lite Wiki，而不是孤立 YAML 表、完整复制 LifeKernel Wiki 或直接依赖 OpenViking。术语关系采用 SKOS 式语义，捕获与失效闭环吸收 coldstart，候选批准与生命周期吸收 MOOSEDev/ai-memory，当前代码验证复用独立代码智能层。该判断尚未获汤少坤批准实施。"
     next: "如汤少坤批准，选择 8—12 个 DATGS 真实高频概念做一次不接入生产的对照实验：用最小术语 schema 验证中文/英文/简称/旧称解析、模块/文件/符号/流程定位、Git 变更后的失效发现和一次批量确认；同时用 MOOSEDev 只读/隔离实例检查其符号链接与 ratification 能否降低自建范围。批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
 ---
 
@@ -111,6 +111,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 16. 扩展核对 GitHub Copilot Memory：它会从 Agent 会话中积累仓库级记忆，为记忆附加代码位置引用，并在使用时对当前代码做即时验证；用户可以查看、删除或关闭记忆。它证明“持续捕获 + 当前代码验证”可行，但记忆是自然语言陈述，缺少可审计的规范词、可互换别名、相关词、上下位关系、废弃叫法和候选批准模型，也不能作为跨 Agent 的 DATGS 权威术语层。
 17. 扩展核对 ai-memory 与 Codebase Context。ai-memory 具备 observation、wiki、图关系、冲突/审批工作流和自动改进，但其实体仍是页面检索标签，当前符号/调用链明确应交给 Serena 等结构化代码工具；Codebase Context 具备文件/符号作用域的团队记忆、模式漂移和过期提示，但记忆类型固定为 convention/decision/gotcha/failure，过期主要是按时间衰减，不是术语到代码关联的结构变化。
 18. 术语语义本身已有成熟标准原语：SKOS 的 `prefLabel`、`altLabel`、`broader`、`narrower`、`related` 可直接对应规范词、别名、上下位和相关关系。但“已废弃叫法”应作为标签级状态和替代项单独建模，不能把整个仍然有效的概念标记为 deprecated。SKOS 只解决语义结构，不解决任务捕获、代码验证、人工批准和重构迁移。
+19. 对 OpenViking 与 DATGS OKF Wiki 做了直接架构比较。OpenViking 的强项是层级资源、L0/L1/L2、混合检索、检索轨迹和会话记忆，但公开稳定能力仍以文件/目录级上下文为主，代码符号、调用/继承/依赖关系与稳定命名的项目概念不是成熟一等对象；若让它成为权威源，还会弱化 Git diff、人工评审和确定性治理。推荐因此改为“DATGS OKF-lite Wiki 权威源 + 可替换派生运行层”：首期用本地 SQLite/FTS 和 AST/LSP 做确定性检索与代码验证，只有真实漏召回或跨资源需求证明必要时才把 OpenViking 接在下游，不让 OpenViking 自动记忆回写权威 Wiki。
 
 ## 已确认决定
 
@@ -136,7 +137,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 GitHub Copilot Memory 是最接近“无感持续形成”的托管机制，ai-memory 是最接近“可组合记忆层 + 审批闭环”的开源机制，Codebase Context 是有价值的团队记忆与结构验证工具；但三者都不能替代 DATGS 自己的规范术语事实源。OntologyEX 等 ontology-first Skill 适合一次性生成架构导航文档，不具备任务后候选、人工批准与重构失效闭环。
 
-当前推荐的最小架构是：Git 中的每概念权威文件保存稳定 `concept_id`、规范词、可互换别名、相关/上下位关系、废弃叫法及替代项、代码模块/文件/限定符号/flow 步骤和来源；Git 忽略的 SQLite/FTS 只做派生召回；未确认关联写入非权威候选队列。查询优先精确规范词和已确认别名，相关词与子概念只做受控扩展。每次召回先做路径与符号存在性检查；仅对自上次验证后实际变动的相关文件做深入复核。文件移动可利用 Git rename 作为提示，符号重命名只能生成迁移候选，不自动继承旧映射。
+当前推荐的最小架构是 DATGS OKF-lite Wiki：Git 中的每概念权威页保存稳定 `concept_id`、规范词、可互换别名、相关/上下位关系、废弃叫法及替代项、代码模块/文件/限定符号/flow 步骤和来源；首期不复制 LifeKernel 的 identity/people/goals 等个人知识分支，只保留 `concepts/`、`flows/` 和按真实需求出现的 `decisions/`。Git 忽略的 SQLite/FTS 只做派生召回；未确认关联写入非权威候选队列。查询优先精确规范词和已确认别名，相关词与子概念只做受控扩展。每次召回先做路径与符号存在性检查；仅对自上次验证后实际变动的相关文件做深入复核。文件移动可利用 Git rename 作为提示，符号重命名只能生成迁移候选，不自动继承旧映射。OpenViking 若后续接入，只索引已确认 Wiki 与其他授权资源，不成为权威源、不自动回写。
 
 Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
 
@@ -150,13 +151,15 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - 最小 schema 是否需要首期就包含 `related` 与 `broader/narrower`；规范词、可互换别名、废弃叫法、代码引用和 flow 步骤已经确定不能省略。
 - MOOSEDev 的隔离样本能否稳定解析 DATGS Python 符号、在文件移动和符号重命名后给出足够清晰的 orphan/stale 信号；结果将决定是否复用其代码 substrate，还是用 Python AST/现有 Agent 符号工具完成轻量验证。
 - ai-memory 的 proposal/approval 机制是否值得作为候选队列交互参考；不考虑直接把它作为 DATGS 术语权威层，除非隔离实验能证明无需增加第二套记忆模型和向量运行时。
+- DATGS OKF-lite 首期是否只保留 `concepts/` 与 `flows/`，还是立即增加 `decisions/`；只有真实任务需要稳定记录架构取舍时才应增加后一分支。
+- OpenViking 是否能在同一批 DATGS 查询上显著减少规则检索的漏召回，同时保持来源绑定和刷新可控；没有真实漏召回前不值得增加服务、模型和同步链路。
 - 候选确认默认应在任务结束时批量提出；只有歧义会改变当前修改范围或可能把两个概念误合并时才即时打断。该策略仍需通过真实任务观察打断密度。
 
 ## 下一步
 
 1. 在之后的真实回想问题中使用查询 CLI，只记录可归因的漏召回类型，不保存原始私人查询日志。
 2. 出现一次高影响的身份、权限或重要决定漏召回，或纯同义表达漏召回在至少两个日期累计三次时，才提出隔离语义检索实验。
-3. 语义实验优先比较本地 embedding 与只读 OpenViking，不外发 Wiki、不启用自动会话记忆；持久安装仍需另行批准。
+3. DATGS 首期实验以 OKF-lite + SQLite/FTS + AST/LSP 验证为基线。只有出现可归因的语义漏召回或跨代码/文档检索需求时，才将只读 OpenViking 作为派生索引加入同一样本对照；不外发私有数据、不启用自动会话记忆，持久安装仍需另行批准。
 4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
 5. 若汤少坤批准 DATGS 共同术语实验，从 DATGS 选择 8—12 个真实高频概念，建立最小权威 schema 和非权威候选队列；用中文、英文、简称、旧叫法和容易混淆的相关词验证解析，再映射到模块、入口文件、限定符号和跨文件流程。
 6. 对同一样本做一次隔离 MOOSEDev 对照，只验证四个仍存活的不确定性：Python 符号覆盖、业务词实例表达、候选批准成本、重构后的 stale/orphan 可操作性。结果若不能减少自建范围，则不引入该依赖。
