@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### DATGS 开发写作助手智能体 Prompt 方案
 - 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：写作意图和宏观调研阶段已形成确认版。总规划方法论深调已形成初步判断：社科里没有与 V6 完全同构的单一标准阶段；按时序最接近 research prospectus/proposal，按产物则合并了 research design/protocol 与 provisional argument-outline。该判断尚待汤少坤确认并转化为产物合同。
+- 最近：写作意图和宏观调研阶段已形成确认版。总规划方法论深调得出：正确主链更接近“意图 → 宏观调研 → 深调前研究与论证设计 v0 → 深度调研 → 证据评估 → 论证定型 v1”。总规划不应被删除，但深调前只能确定问题、暂定论点、证据需求、调研协议和暂定结构，最终论点与论证大纲必须在证据后定型。该结构尚待汤少坤确认。
 - 已经确定：宏观调研首版工作稿定位为采用快速范围调研方法的前期范围界定阶段，唯一业务产物为 `macro_research.md`，包含主题认识、候选方向、资料与证据地形、争议与未知、可规划性判断五部分；不输出最终论点、完整计划或深度证据包，不使用复杂 JSON、稳定编号、逐字摘录和严格来源对象。该合同尚需真实任务验证后定版。
-- 接下来：汤少坤确认总规划的定位和命名：是否采用“研究与论证设计”作为阶段名、以 article prospectus 作为产物原型，并把深调前的暂定论点与证据评估后的论证定型分开；确认后再设计产物合同和 Prompt。
+- 接下来：汤少坤确认是否采用“意图 → 宏观调研 → 研究与论证设计 v0 → 深度调研 → 证据评估 → 论证定型 v1”；确认后先设计 article prospectus 的产物合同和 Prompt，再定义证据后重规划机制。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Jarvis 个人助手演进

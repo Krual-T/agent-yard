@@ -6,7 +6,7 @@ tags: [continuity, work, datgs, writing-agent, prompt]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-22T11:00:36+08:00
+  at: 2026-08-22T11:04:06+08:00
 sources:
   - id: writing-agent-planning-meeting
     resource: ../../../../feishu/logs/evidence/daily/2026/08/2026-08-18/supplements/ai-writing-agent-planning-analysis.md
@@ -38,9 +38,9 @@ x-lifekernel-continuity:
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "写作意图和宏观调研阶段已形成确认版。总规划方法论深调已形成初步判断：社科里没有与 V6 完全同构的单一标准阶段；按时序最接近 research prospectus/proposal，按产物则合并了 research design/protocol 与 provisional argument-outline。该判断尚待汤少坤确认并转化为产物合同。"
+    current: "写作意图和宏观调研阶段已形成确认版。总规划方法论深调得出：正确主链更接近“意图 → 宏观调研 → 深调前研究与论证设计 v0 → 深度调研 → 证据评估 → 论证定型 v1”。总规划不应被删除，但深调前只能确定问题、暂定论点、证据需求、调研协议和暂定结构，最终论点与论证大纲必须在证据后定型。该结构尚待汤少坤确认。"
     decision: "宏观调研首版工作稿定位为采用快速范围调研方法的前期范围界定阶段，唯一业务产物为 `macro_research.md`，包含主题认识、候选方向、资料与证据地形、争议与未知、可规划性判断五部分；不输出最终论点、完整计划或深度证据包，不使用复杂 JSON、稳定编号、逐字摘录和严格来源对象。该合同尚需真实任务验证后定版。"
-    next: "汤少坤确认总规划的定位和命名：是否采用“研究与论证设计”作为阶段名、以 article prospectus 作为产物原型，并把深调前的暂定论点与证据评估后的论证定型分开；确认后再设计产物合同和 Prompt。"
+    next: "汤少坤确认是否采用“意图 → 宏观调研 → 研究与论证设计 v0 → 深度调研 → 证据评估 → 论证定型 v1”；确认后先设计 article prospectus 的产物合同和 Prompt，再定义证据后重规划机制。"
 ---
 
 # Handoff
@@ -108,7 +108,7 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 
 汤少坤随后要求把完整调研过程、阶段产物和 Prompt 精简为正式调研报告并写入飞书，同时为事实和结论携带出处链接。现已创建飞书文档“写作 V6 宏观调研阶段：方法论调研、产物合同与 Prompt”：`https://lawftech.feishu.cn/docx/Vp0QdW95oofHFKx5urKcF6Nsnad`，当前 revision 10。文档包括调研问题与检索路径、范围综述/范围界定/证据地图/快速证据评估等方法对照、方法论结论、`macro_research.md` 合同与模板、完整 Prompt、七项验收标准、三类验证任务及十项可点击参考资料；已全文回读并修正 Big Picture Review 与 2025 快速范围综述指南的题名和 DOI。
 
-2026-08-22 继续调研总规划的社科方法论对应。结论是社科里没有与 V6 当前“中心判断 + 分论点 + 待证事项 + 章节 + 验收条件”完全同构的单一标准阶段。按工作时序，最接近 research prospectus/proposal development：在正式研究前明确问题、暂定回答/预期贡献、方法与研究计划，有时包含章节划分和时间计划。按实际产物，它又合并了 research design/protocol 的证据获取逻辑与 argument-outline 的论点、依据和展开顺序。关键时序冲突在于：研究计划和协议应在深入证据收集前形成，而完整 argument-outline 通常在分析证据后定型。因此当前合同强制以宏观调研逐字摘录支撑中心判断，会让范围界定材料过早承担深度证据角色并引入确证性搜索风险。候选改法是把深调前产物命名为“研究与论证设计”或 article prospectus：中心结论只是可修订的 working thesis/hypothesis，同时记录替代解释、反证条件、证据需求、调研协议和暂定结构；深调与证据评估后再形成用于写作的最终 argument-outline。该命名、双时点结构及合同尚未获用户确认。
+2026-08-22 继续调研总规划的社科方法论对应。结论是社科里没有与 V6 当前“中心判断 + 分论点 + 待证事项 + 章节 + 验收条件”完全同构的单一标准阶段。按工作时序，最接近 research prospectus/proposal development：在正式研究前明确问题、暂定回答/预期贡献、方法与研究计划，有时包含章节划分和时间计划。按实际产物，它又合并了 research design/protocol 的证据获取逻辑与 argument-outline 的论点、依据和展开顺序。关键时序冲突在于：研究计划和协议应在深入证据收集前形成，而完整 argument-outline 通常在分析证据后定型。因此当前合同强制以宏观调研逐字摘录支撑中心判断，会让范围界定材料过早承担深度证据角色并引入确证性搜索风险。候选改法是把深调前产物命名为“研究与论证设计”或 article prospectus：中心结论只是可修订的 working thesis/hypothesis，同时记录替代解释、反证条件、证据需求、调研协议和暂定结构；深调与证据评估后再形成用于写作的最终 argument-outline。因此推荐的完整主链是“意图识别 → 宏观调研 → 研究与论证设计 v0 → 深度调研 → 证据评估 → 论证定型 v1 → 写作”，而不是删除深调前规划，也不是在深调前锁定最终论点。该命名、双时点结构及合同尚未获用户确认。
 
 ## 未决事项
 
