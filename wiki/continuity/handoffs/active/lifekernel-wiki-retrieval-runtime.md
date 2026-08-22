@@ -78,9 +78,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-22，profile 无关的独立 uv tool `okf-retrieval` 已在 LifeKernel 的 `projects/okf-retrieval/` 落地并完成 editable 安装；16 项工具/CLI/DATGS Skill 测试、7 项 continuity 测试和全量检查通过，LifeKernel 六个真实查询保持权威文件第一名。旧脚本与旧缓存已删除。"
+    current: "截至 2026-08-22，`okf-retrieval`、手动 DATGS Skill 和 Fayu 本地 AGENTS 已部署；DATGS 父仓库仍干净且真实 `wiki/` 不存在。基于 Fayu `origin/develop` `94e5394e16c3` 已生成 13 页初始化候选，validate/sync、L0/L1/L2、四个验收查询和 29 个引用源码文件哈希核对全部通过。"
     decision: "DATGS Wiki 只供开发者和开发智能体使用，位于 Fayu `datgs-backend/wiki/` 的无远端独立 Git 仓库；父仓库只用 `.git/info/exclude` 排除 `/wiki/`，不改根 `.gitignore`。首版只覆盖 agent_runtime/agent_sessions，不维护 active handoff。`$maintain-datgs-wiki` 只能显式触发，每轮候选 diff 必须先确认，确认前真实 Wiki 零写入。"
-    next: "将工具与手动 Skill 部署到 Fayu、更新本地 AGENTS，基于当前源码生成 13 个固定页面的初始化候选并展示完整 diff。只有汤少坤确认后才创建真实 DATGS Wiki 仓库和初始提交。"
+    next: "由汤少坤审阅 `.lifekernel/datgs-wiki-initialization.patch` 的完整初始化 diff。明确确认后，才在 Fayu 父仓库 `.git/info/exclude` 加 `/wiki/`、创建独立无远端 Wiki 仓库、复制候选、重新验证并创建初始提交。"
 ---
 
 # Handoff
@@ -141,18 +141,21 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 DATGS Skill 的权威源码位于 `projects/okf-retrieval/integrations/datgs/skill/`，`allow_implicit_invocation: false` 已通过 Skill 校验。确定性脚本覆盖 review/update-review 前置条件、first-parent merge 枚举、相关路径筛选、Wiki HEAD 防漂移、patch check、验证和提交；语义修改仍由 Agent 在临时 clone 中生成并先展示。
 
+Fayu 部署已完成：工具位于 `/home/tsk/tools/okf-retrieval/` 且 `okf-retrieval 0.1.0` 可用；Skill 位于 DATGS `.agents/skills/maintain-datgs-wiki/`；本地 AGENTS 已改为路径不明确时先查 Wiki、L2 + 当前源码核验、已知路径直接 `rg`、Skill 只能显式触发。DATGS 父仓库仍是干净的 `develop...origin/develop`，真实 `/home/tsk/projects/datgs-backend/wiki/` 尚不存在。
+
+初始化候选位于 `.lifekernel/datgs-wiki-candidate/`，包含 13 个固定知识页、`index.md`、`log.md`、`.gitignore`、`.okf-retrieval.yaml` 和 merge cursor；cursor 固定为当前 `origin/develop` `94e5394e16c348f4343e8dceb6afabff7b3859a6`。完整 18 文件、834 行新增 diff 位于 `.lifekernel/datgs-wiki-initialization.patch`，已在空 Git 仓库通过 `git apply --check`。候选 validate 为 13 文档、0 错误、0 警告，sync fresh；四个验收问题均命中预期首位；29 个引用源码/文档/测试文件与 Fayu 当前 `origin/develop` blob 哈希完全一致。
+
 ## 未决事项
 
-- Fayu 部署后的 `uv tool`、Skill 和本地 AGENTS 是否通过现场 smoke test。
-- 基于当前 `origin/develop` 编译出的 13 页 DATGS Wiki 候选是否准确；用户确认前不得创建真实 Wiki 仓库或初始提交。
+- 汤少坤是否确认当前 13 页、18 文件的 DATGS Wiki 初始化候选；确认前不得创建真实 Wiki 仓库、修改父仓库 `.git/info/exclude` 或创建初始提交。
 - DATGS Wiki 无远端，整机丢失仍不可恢复；当前方案接受该风险，但后续是否增加备份仍需单独决定。
 - 真实使用中是否出现高影响漏召回或无关读取；没有证据前不接 OpenViking、embedding、MOOSEDev 或额外服务。
 
 ## 下一步
 
-1. 通过 SSH 把工具同步到 `/home/tsk/tools/okf-retrieval/` 并 editable 安装，把 Skill 同步到 DATGS `.agents/skills/maintain-datgs-wiki/`，按片段更新 Fayu 本地 AGENTS。
-2. 在临时目录基于 Fayu 当前源码生成固定 13 页、索引、配置和 merge cursor，运行 validate/sync 与四个 DATGS 验收查询。
-3. 向汤少坤展示完整初始化 diff、来源和验证结果。得到确认后才把候选落到 `/home/tsk/projects/datgs-backend/wiki/`，初始化独立 Git 并创建首个提交。
+1. 由汤少坤审阅 `.lifekernel/datgs-wiki-initialization.patch` 和候选页面，确认是否按当前版本初始化。
+2. 确认后在 Fayu 幂等写入父仓库 `.git/info/exclude` 的 `/wiki/`，创建独立 `wiki/` Git 仓库并复制候选文件。
+3. 在 Fayu 重新运行 validate/sync 和四个验收查询，确认父仓库与 Wiki 仓库状态，再创建 Wiki 初始提交；不配置远端、不推送。
 
 ## 深入资料
 
