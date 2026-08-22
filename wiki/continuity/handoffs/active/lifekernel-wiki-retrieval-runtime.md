@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, wiki, retrieval, openviking]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-20T20:45:06+08:00
+  at: 2026-08-22T12:02:33+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -32,19 +32,23 @@ sources:
     resource: conversation://lifekernel/2026-08-20-wiki-retrieval-v1-approval
     author: human:tang-shaokun
     last_modified: 2026-08-20
+  - id: concept-code-map-reuse-investigation
+    resource: conversation://lifekernel/2026-08-22-concept-code-map
+    author: human:tang-shaokun
+    last_modified: 2026-08-22
 x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-20T20:45:06+08:00
+  last_engaged_at: 2026-08-22T12:02:33+08:00
   value:
     continuity: high
     durable: high
-    rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；后续需要观察真实召回、治理排序和是否达到语义检索升级条件。
+    rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力，并可能成为开发者共同术语到代码位置映射的底座；后续需要观察真实召回并验证该扩展是否只需轻量字段和锚点校验。
   card:
-    current: "Wiki 检索运行层 v1 已实现：OKF/Git 保持唯一事实源，本地 SQLite 提供增量索引、L0/L1/L2、中文检索、治理排序和检索轨迹；20 项测试及 6 个真实问题验收通过。"
-    decision: "首期只覆盖 `wiki/` 正式概念与 active handoff，以统一 CLI 为宿主无关入口；L1 规则生成，embedding 保留空插槽，Jarvis 仅在需要回想且路径不明确时默认查询。"
-    next: "在真实回想任务中观察漏召回与无关文件读取；只有一次高影响漏召回，或同义表达漏召回跨两个日期累计三次，才提出本地 embedding/OpenViking 隔离实验。"
+    current: "Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 对周期复盘、continuity 和个人总控简报的查询表明，现有中文检索可直接路由到相关 Wiki/handoff；它已具备共同术语体系的大部分知识与检索底座，但尚无结构化规范词/别名/相关词、代码锚点及锚点过期校验。"
+    decision: "共同术语到代码位置的最小实验应优先复用现有 Wiki 与统一 CLI，不另起完整索引系统；只换 Skill Prompt 足以验证价值，但成熟能力仍需增加结构化术语字段、代码锚点验证和开发者确认流程。"
+    next: "汤少坤决定是否批准用周期复盘、continuity、个人总控简报三个概念做最小实验；批准前不修改正式 Wiki schema、检索引擎或安装 coldstart。原有语义检索升级阈值保持不变。"
 ---
 
 # Handoff
@@ -71,6 +75,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 8. 公共 CLI 提供 `sync`、`status`、`query`、`get --level l0|l1|l2`，默认 JSON schema version 为 `1`，返回分数、匹配原因、治理字段、警告和检索轨迹。
 9. v1 不使用 embedding。结果中的 `semantic` 固定为 `null`，排序阶段保留可选语义得分位置，未来增加后端不改变调用接口。
 10. Jarvis 在需要回想身份、人物、目标、项目、决定、经验、基础设施或近期主题，且准确路径不明确时默认查询；已由“最近”唯一命中的 handoff 直接完整读取，实时外部事实不查 Wiki。
+11. 2026-08-22 将该运行层与“开发者自然术语 → 代码模块”需求对照：现有 Wiki 已提供中文检索、治理、来源、Git 审计和增量同步，可作为概念事实源；当前缺口集中在结构化术语关系、代码锚点及其过期校验，而非需要重新建设一套通用检索底座。
 
 ## 已确认决定
 
@@ -88,6 +93,8 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 六个真实问题的权威文件均排在第一位：本名与常用标识、LifeKernel 服务对象、学校 GPU 服务器访问、DSH rc.8 当前进展、正式记忆人工批准理由、Wiki 检索运行层决定。当前状态查询优先 active handoff，稳定项目定位仍优先正式概念。
 
+2026-08-22 又用三个开发概念做了现状检查：“周期复盘 日报 周报”和“个人总控简报”均把对应 handoff 排在第一；“continuity 跨对话记忆”能召回相关 Wiki，但第一名是检索运行层 handoff，而不是 `maintain-continuity` 的代码入口。这说明现有引擎足以承担概念路由，主要缺少把规范词、允许别名和代码入口显式写入正式概念的内容模型。
+
 Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
 
 ## 未决事项
@@ -96,6 +103,8 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - 当前规则排序在 Wiki 扩大后是否仍能控制无关候选；结果数量和 L1 长度是否需要基于真实任务调整。
 - 飞书周期事实何时需要纳入统一接口；在此之前继续使用 `feishu/logs/index.md` 和周期 Skill。
 - DSH 是否需要调用 CLI 的薄适配；没有真实宿主需求前不增加 MCP 或常驻服务。
+- 开发共同术语是否应作为正式 Wiki 的新概念类型，以及结构化字段最小集合是仅含 `canonical_term/aliases/code`，还是还需区分子概念、相关词和废弃词。
+- 代码路径或符号发生重构后，使用轻量路径/符号校验是否足够；没有真实失效样本前不引入完整调用图或后台索引器。
 
 ## 下一步
 
@@ -103,6 +112,7 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 2. 出现一次高影响的身份、权限或重要决定漏召回，或纯同义表达漏召回在至少两个日期累计三次时，才提出隔离语义检索实验。
 3. 语义实验优先比较本地 embedding 与只读 OpenViking，不外发 Wiki、不启用自动会话记忆；持久安装仍需另行批准。
 4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
+5. 若汤少坤批准共同术语实验，先只为周期复盘、continuity 和个人总控简报建立三条概念—代码映射，用现有 CLI 测试中文、英文、旧叫法和相关词；实验成功后再决定是否扩展检索 schema。
 
 ## 深入资料
 

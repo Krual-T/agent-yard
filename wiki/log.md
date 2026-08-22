@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Updated wiki retrieval handoff after concept-code map reuse investigation.
 * **Update**: Recorded one-shot writing target and post-evidence planning revision.
 * **Update**: Clarified total-planning sequence around deep research.
 * **Update**: Updated datgs-writing-agent-prompts after total-planning methodology research.

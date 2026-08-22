@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Wiki 检索运行层
+- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
+- 最近：Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 对周期复盘、continuity 和个人总控简报的查询表明，现有中文检索可直接路由到相关 Wiki/handoff；它已具备共同术语体系的大部分知识与检索底座，但尚无结构化规范词/别名/相关词、代码锚点及锚点过期校验。
+- 已经确定：共同术语到代码位置的最小实验应优先复用现有 Wiki 与统一 CLI，不另起完整索引系统；只换 Skill Prompt 足以验证价值，但成熟能力仍需增加结构化术语字段、代码锚点验证和开发者确认流程。
+- 接下来：汤少坤决定是否批准用周期复盘、continuity、个人总控简报三个概念做最小实验；批准前不修改正式 Wiki schema、检索引擎或安装 coldstart。原有语义检索升级阈值保持不变。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
+
 ### DATGS 开发写作助手智能体 Prompt 方案
 - 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
 - 最近：写作意图和宏观调研阶段已形成确认版。汤少坤进一步明确目标写作方式是一次性生成全文，不是分章写作；当前远端 V6 实现仍按 article_section 逐章运行，与目标存在明确偏差。方法论上推荐“意图 → 宏观调研 → 研究与论证设计 v0 → 深度调研 → 证据分析与评估 → 论证定型 v1 → 一次性全文写作”；论证定型应作为证据后的自动规划修订步骤，暂不建议增加用户可见阶段或新智能体。
@@ -63,13 +70,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8现已吸收reasoning回传、图片尺寸与请求预算、中断前缀、默认5次重试、完整pi-ai wire compat、Direct DeepSeek多模态、Client动态模块和SQLite schema v17布局。
 - 接下来：汤少坤决定是否批准把`6d58d10078`切入正式源码与运行服务；批准前不安装、不改Profile、不迁移生产SQLite、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
-
-### LifeKernel Wiki 检索运行层
-- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：Wiki 检索运行层 v1 已实现：OKF/Git 保持唯一事实源，本地 SQLite 提供增量索引、L0/L1/L2、中文检索、治理排序和检索轨迹；20 项测试及 6 个真实问题验收通过。
-- 已经确定：首期只覆盖 `wiki/` 正式概念与 active handoff，以统一 CLI 为宿主无关入口；L1 规则生成，embedding 保留空插槽，Jarvis 仅在需要回想且路径不明确时默认查询。
-- 接下来：在真实回想任务中观察漏召回与无关文件读取；只有一次高影响漏召回，或同义表达漏召回跨两个日期累计三次，才提出本地 embedding/OpenViking 隔离实验。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`
