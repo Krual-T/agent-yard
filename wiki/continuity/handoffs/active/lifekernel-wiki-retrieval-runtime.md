@@ -68,15 +68,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-22T12:49:21+08:00
+  last_engaged_at: 2026-08-22T22:35:00+08:00
   value:
     continuity: high
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-22，进一步比较 OpenViking 与 DATGS 专用 OKF Wiki 后，推荐把二者分层而非二选一：DATGS OKF-lite Wiki 作为 Git 中可审阅的术语/代码映射权威源，确定性检索与代码验证作为首期运行层；OpenViking 只在真实语义召回或跨资源检索需求出现后作为可替换的派生运行时。"
-    decision: "调研判断仍是优先轻量自建 DATGS 原生术语权威层，但具体形态收敛为可扩展的 DATGS OKF-lite Wiki，而不是孤立 YAML 表、完整复制 LifeKernel Wiki 或直接依赖 OpenViking。术语关系采用 SKOS 式语义，捕获与失效闭环吸收 coldstart，候选批准与生命周期吸收 MOOSEDev/ai-memory，当前代码验证复用独立代码智能层。该判断尚未获汤少坤批准实施。"
-    next: "如汤少坤批准，选择 8—12 个 DATGS 真实高频概念做一次不接入生产的对照实验：用最小术语 schema 验证中文/英文/简称/旧称解析、模块/文件/符号/流程定位、Git 变更后的失效发现和一次批量确认；同时用 MOOSEDev 只读/隔离实例检查其符号链接与 ratification 能否降低自建范围。批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
+    current: "截至 2026-08-22，汤少坤将目标从 DATGS 专用术语—代码地图扩展为让 DATGS 支持 LifeKernel 这套 OKF Wiki。推荐把 OKF 定义为可移植协议与一致性测试，DATGS 用自身 Project、权限、版本存储和 Agent Runtime 实现项目级 Wiki；术语/代码映射作为 DATGS profile，而不是整个系统的唯一模型。"
+    decision: "当前架构判断是协议兼容而非脚本复制：共享 Markdown/frontmatter、L0/L1/L2、来源、治理和提案式写入语义；LifeKernel 继续使用 Git + 本地 CLI，DATGS 建设 server-native Wiki 服务、项目绑定和 Agent 工具。首期只读确定性检索，之后再接受控变更提案；不把 Wiki 降格为现有 KB，不把全量 Wiki 注入 Prompt，也不先引入 OpenViking或 embedding。该方案尚未获汤少坤批准实施。"
+    next: "先确认目标范围是 DATGS 产品中的项目级 Wiki（推荐）还是仅 DATGS 开发仓库 Wiki；若批准产品方向，先写 v0.1 设计与 OKF core/profile 边界，再做一个项目、8—12 个真实概念的只读纵切：query/get L0-L2、治理警告、来源绑定、Project 权限、Agent 工具和可重建索引。"
 ---
 
 # Handoff
@@ -90,6 +90,8 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 ## 用户意图
 
 让长期知识稳定参与 Jarvis 的判断和行动，同时保留 LifeKernel 的人工确认、来源、时效、Git 审计和隐私边界。检索基础设施不能成为新的事实源，不能自动把会话写入正式记忆，也不能因追求语义召回就默认外发私人 Wiki。
+
+2026-08-22，汤少坤进一步提出让 DATGS 支持“我们这套 Wiki”。当前按范围升级理解为：不只为 DATGS 开发者维护术语—代码地图，而是把 OKF Wiki 的文档协议、分层读取、治理、来源和受控维护能力做成 DATGS 可使用的项目级能力；LifeKernel 的个人分支和 continuity 特例仍不应成为通用产品契约。
 
 ## 关键演进
 
@@ -112,6 +114,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 17. 扩展核对 ai-memory 与 Codebase Context。ai-memory 具备 observation、wiki、图关系、冲突/审批工作流和自动改进，但其实体仍是页面检索标签，当前符号/调用链明确应交给 Serena 等结构化代码工具；Codebase Context 具备文件/符号作用域的团队记忆、模式漂移和过期提示，但记忆类型固定为 convention/decision/gotcha/failure，过期主要是按时间衰减，不是术语到代码关联的结构变化。
 18. 术语语义本身已有成熟标准原语：SKOS 的 `prefLabel`、`altLabel`、`broader`、`narrower`、`related` 可直接对应规范词、别名、上下位和相关关系。但“已废弃叫法”应作为标签级状态和替代项单独建模，不能把整个仍然有效的概念标记为 deprecated。SKOS 只解决语义结构，不解决任务捕获、代码验证、人工批准和重构迁移。
 19. 对 OpenViking 与 DATGS OKF Wiki 做了直接架构比较。OpenViking 的强项是层级资源、L0/L1/L2、混合检索、检索轨迹和会话记忆，但公开稳定能力仍以文件/目录级上下文为主，代码符号、调用/继承/依赖关系与稳定命名的项目概念不是成熟一等对象；若让它成为权威源，还会弱化 Git diff、人工评审和确定性治理。推荐因此改为“DATGS OKF-lite Wiki 权威源 + 可替换派生运行层”：首期用本地 SQLite/FTS 和 AST/LSP 做确定性检索与代码验证，只有真实漏召回或跨资源需求证明必要时才把 OpenViking 接在下游，不让 OpenViking 自动记忆回写权威 Wiki。
+20. 用户随后把目标从“DATGS 术语 Wiki”升级为“DATGS 支持 LifeKernel 这套 Wiki”。新的架构判断是把 OKF 拆成通用 core 与领域 profile：core 规定 Markdown/frontmatter、来源、状态、验证、L0/L1/L2、链接和变更提案语义；LifeKernel profile 保留 identity/people/goals/continuity 与人工长期记忆批准；DATGS profile 定义 concepts/architecture/decisions/incidents/flows、术语别名和可选代码引用。两端共享协议和一致性样例，不直接共享绑定个人目录、时区和 handoff 的运行脚本。
 
 ## 已确认决定
 
@@ -139,6 +142,8 @@ GitHub Copilot Memory 是最接近“无感持续形成”的托管机制，ai-m
 
 当前推荐的最小架构是 DATGS OKF-lite Wiki：Git 中的每概念权威页保存稳定 `concept_id`、规范词、可互换别名、相关/上下位关系、废弃叫法及替代项、代码模块/文件/限定符号/flow 步骤和来源；首期不复制 LifeKernel 的 identity/people/goals 等个人知识分支，只保留 `concepts/`、`flows/` 和按真实需求出现的 `decisions/`。Git 忽略的 SQLite/FTS 只做派生召回；未确认关联写入非权威候选队列。查询优先精确规范词和已确认别名，相关词与子概念只做受控扩展。每次召回先做路径与符号存在性检查；仅对自上次验证后实际变动的相关文件做深入复核。文件移动可利用 Git rename 作为提示，符号重命名只能生成迁移候选，不自动继承旧映射。OpenViking 若后续接入，只索引已确认 Wiki 与其他授权资源，不成为权威源、不自动回写。
 
+范围升级后的推荐目标是 DATGS 项目级 Wiki，而不只是仓库术语目录。DATGS 应新增 server-native Wiki 领域服务和 Project 绑定：Agent Runtime 只依赖中立 `WikiGateway` 协议，由 Project SessionExtension 注入带用户、项目与权限范围的实现；工具面提供 `wiki_query`、`wiki_get` 和 `wiki_propose_change`，不提供 Agent 直接写权威页。产品 Wiki 的 Markdown 版本、当前 head 和审计由 DATGS 存储体系管理，索引始终可重建；开发仓库 Wiki 可作为 Git-backed adapter 和首个 dogfood 场景。当前 `wiki_retrieval.py` 不能原样复制，因为它硬编码 LifeKernel 路径、分支路由、handoff L1、同义词和上海时区。
+
 Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
 
 ## 未决事项
@@ -154,6 +159,9 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - DATGS OKF-lite 首期是否只保留 `concepts/` 与 `flows/`，还是立即增加 `decisions/`；只有真实任务需要稳定记录架构取舍时才应增加后一分支。
 - OpenViking 是否能在同一批 DATGS 查询上显著减少规则检索的漏召回，同时保持来源绑定和刷新可控；没有真实漏召回前不值得增加服务、模型和同步链路。
 - 候选确认默认应在任务结束时批量提出；只有歧义会改变当前修改范围或可能把两个概念误合并时才即时打断。该策略仍需通过真实任务观察打断密度。
+- “DATGS 支持 Wiki”最终是面向 DATGS 产品 Project 的正式能力，还是只服务 DATGS 开发仓库与开发者 Agent；当前推荐前者，后者作为首个适配器和验证场景。
+- DATGS 产品 Wiki 的权威存储应采用项目文件/对象存储加数据库 revision head，还是直接使用数据库保存 Markdown 版本；无论选择哪种，都必须保持单一当前 head、可导出 Markdown、可重建索引和并发审批冲突检测。
+- OKF core 的一致性契约由独立 schema/fixture 测试共享，还是立即抽取跨仓库 Python 包；当前倾向先共享协议与 fixtures，避免把 LifeKernel CLI 和 DATGS 生产发布周期绑定在一起。
 
 ## 下一步
 
@@ -161,10 +169,11 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 2. 出现一次高影响的身份、权限或重要决定漏召回，或纯同义表达漏召回在至少两个日期累计三次时，才提出隔离语义检索实验。
 3. DATGS 首期实验以 OKF-lite + SQLite/FTS + AST/LSP 验证为基线。只有出现可归因的语义漏召回或跨代码/文档检索需求时，才将只读 OpenViking 作为派生索引加入同一样本对照；不外发私有数据、不启用自动会话记忆，持久安装仍需另行批准。
 4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
-5. 若汤少坤批准 DATGS 共同术语实验，从 DATGS 选择 8—12 个真实高频概念，建立最小权威 schema 和非权威候选队列；用中文、英文、简称、旧叫法和容易混淆的相关词验证解析，再映射到模块、入口文件、限定符号和跨文件流程。
-6. 对同一样本做一次隔离 MOOSEDev 对照，只验证四个仍存活的不确定性：Python 符号覆盖、业务词实例表达、候选批准成本、重构后的 stale/orphan 可操作性。结果若不能减少自建范围，则不引入该依赖。
-7. 如需验证现成审批体验，可用 ai-memory 做纯交互对照，但不与 MOOSEDev 同时引入 DATGS 生产链；GitHub Copilot Memory 只作为机制证据，不作为可控底座。
-8. 实验不依赖 DATGS repo map，不修改 LifeKernel Wiki schema，不安装到正式开发环境，不把未确认候选提交进 DATGS Git。
+5. 若汤少坤批准 DATGS 项目级 Wiki 方向，先写 v0.1 设计：明确 OKF core、LifeKernel profile、DATGS profile、权威存储、Project 权限、revision、Agent Gateway、提案审批和索引边界。
+6. 从 DATGS 选择一个项目和 8—12 个真实高频概念做只读纵切，验证 `query/get L0-L2`、中文/英文/简称/旧叫法、治理警告、来源绑定、项目授权、运行时 gating 和索引重建；不先做自动写入。
+7. 只读链路成立后再增加 `wiki_propose_change`，复用 Project 的确认/冲突控制思想，但不让 Agent 直接修改权威页；术语—代码映射作为 DATGS profile 的可选字段和后续 stale 校验能力加入。
+8. 对同一样本做一次隔离 MOOSEDev 对照，只验证 Python 符号覆盖、业务词实例表达、候选批准成本和重构后的 stale/orphan 可操作性；结果若不能减少自建范围，则不引入该依赖。OpenViking 和 embedding 继续等待真实漏召回证据。
+9. 实验不依赖 DATGS repo map，不修改 LifeKernel Wiki schema，不安装到正式开发环境，不把未确认候选提交进 DATGS Git。
 
 ## 深入资料
 
