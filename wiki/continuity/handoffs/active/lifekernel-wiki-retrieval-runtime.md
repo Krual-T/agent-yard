@@ -6,7 +6,7 @@ tags: [continuity, lifekernel, wiki, retrieval, openviking]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-22T12:10:10+08:00
+  at: 2026-08-22T12:32:18+08:00
 sources:
   - id: lifekernel-project-definition
     resource: ../../../projects/lifekernel.md
@@ -40,15 +40,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-22T12:10:10+08:00
+  last_engaged_at: 2026-08-22T12:32:18+08:00
   value:
     continuity: high
     durable: high
-    rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力，其架构可能复用于 DATGS 的开发者共同术语到代码位置映射；后续需要区分可移植机制和 LifeKernel 专用实现。
+    rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力，其架构可能复用于 DATGS 的开发者共同术语到代码位置映射；后续需要独立评估术语事实源、代码索引和演进机制，不受 DATGS 现有 repo map 约束。
   card:
-    current: "Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。DATGS 已有 28 个受 Git 管理的分层 repo map 和强制地图优先的仓库探索规则，但缺少自然语言别名到地图节点的概念层。"
-    decision: "不在 LifeKernel Wiki 建设 DATGS 术语地图。可复用的是 Markdown 权威源、Git 审计、中文检索、派生 SQLite 和分层读取等机制；DATGS 应以自身 repo map 为代码拓扑，在仓库内增加独立概念层和项目本地 Skill。现有 LifeKernel 脚本因硬编码 wiki、handoff 和个人治理路由，不能只换 Prompt 原样使用。"
-    next: "继续形成 DATGS 最小方案：概念层只连接自然语言、规范术语与现有 repo map/代码锚点，验证后再决定是否抽取通用检索核心。批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装 coldstart。"
+    current: "Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。虽然 DATGS 存在分层 repo map，但汤少坤认为它目前没有实际作用，明确要求后续方案不复用、不围绕它设计。"
+    decision: "不在 LifeKernel Wiki 建设 DATGS 术语地图，也不把 DATGS repo map 作为底座或约束。调研对象是独立的项目内共同术语能力：自然语言/别名解析到规范概念，再直接关联代码模块、文件、符号和流程，并随真实开发演进。LifeKernel Wiki 只作为可比较的检索与治理机制。"
+    next: "继续调研是否已有满足该闭环的 Skill 或工具，并比较轻量自建、改造 coldstart、抽取 Wiki 检索核心三条路径；批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装外部工具。"
 ---
 
 # Handoff
@@ -75,7 +75,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 8. 公共 CLI 提供 `sync`、`status`、`query`、`get --level l0|l1|l2`，默认 JSON schema version 为 `1`，返回分数、匹配原因、治理字段、警告和检索轨迹。
 9. v1 不使用 embedding。结果中的 `semantic` 固定为 `null`，排序阶段保留可选语义得分位置，未来增加后端不改变调用接口。
 10. Jarvis 在需要回想身份、人物、目标、项目、决定、经验、基础设施或近期主题，且准确路径不明确时默认查询；已由“最近”唯一命中的 handoff 直接完整读取，实时外部事实不查 Wiki。
-11. 2026-08-22 将该运行层与 DATGS 的“开发者自然术语 → 代码模块”需求对照。随后用户澄清最终能力不用于 LifeKernel；因此这里只把现有 Wiki 作为机制样板。DATGS 已有分层 repo map，可承担代码拓扑，缺口集中在规范词、别名、相关词到地图节点/代码锚点的概念层，以及锚点过期校验。
+11. 2026-08-22 将该运行层与 DATGS 的“开发者自然术语 → 代码模块”需求对照。用户先澄清最终能力不用于 LifeKernel，随后明确 DATGS 现有 repo map 没有实际作用，不要求复用。因而这里只把 Wiki 作为机制样板，目标能力必须自行完成规范词、别名、相关词到代码模块/文件/符号/流程的映射和过期检测。
 
 ## 已确认决定
 
@@ -95,7 +95,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 2026-08-22 又用三个 LifeKernel 概念做了机制检查：“周期复盘 日报 周报”和“个人总控简报”均把对应 handoff 排在第一；“continuity 跨对话记忆”能召回相关 Wiki，但第一名是检索运行层 handoff，而不是 `maintain-continuity` 的代码入口。这些结果只证明现有中文索引可以承担概念路由，不代表应在 LifeKernel 建设术语—代码地图。
 
-用户随后澄清目标项目是 DATGS。只读检查 Fayu 开发机 `~/projects/datgs-backend` 的 `develop` 后确认：项目已有 `repo_map/README.md`、根地图及 server/docs/tests/ops 的 28 个分层 `MAP.md`，`CLAUDE.md` 和团队指令要求模块不明确时先按地图缩小范围。现有地图以“职责 + 进入条件”导航，适合充当代码拓扑；它没有结构化规范词、中文/英文别名、开发者口语或查询学习机制。LifeKernel 的 `wiki_retrieval.py` 则硬编码 `wiki/` 根、正式概念/active handoff、个人知识分支路由和 handoff L1 生成，不能只替换 Skill Prompt 后原样放入 DATGS。
+用户随后澄清目标项目是 DATGS。只读检查 Fayu 开发机 `~/projects/datgs-backend` 的 `develop` 后确认：项目虽有 `repo_map/README.md`、根地图及 server/docs/tests/ops 的 28 个分层 `MAP.md`，但它只提供静态目录职责与进入条件，没有结构化规范词、中文/英文别名、开发者口语、符号关联或查询学习机制。汤少坤进一步明确该地图目前没有实际作用，后续不复用。LifeKernel 的 `wiki_retrieval.py` 则硬编码 `wiki/` 根、正式概念/active handoff、个人知识分支路由和 handoff L1 生成，也不能只替换 Skill Prompt 后原样放入 DATGS。
 
 Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
 
@@ -105,8 +105,8 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - 当前规则排序在 Wiki 扩大后是否仍能控制无关候选；结果数量和 L1 长度是否需要基于真实任务调整。
 - 飞书周期事实何时需要纳入统一接口；在此之前继续使用 `feishu/logs/index.md` 和周期 Skill。
 - DSH 是否需要调用 CLI 的薄适配；没有真实宿主需求前不增加 MCP 或常驻服务。
-- DATGS 的共同术语概念层应放在 `docs/` 还是项目 Agent 专用目录；它需要同时服务开发者和 Agent，因此不应默认藏在运行态或 LifeKernel 中。
-- DATGS 结构化字段最小集合是仅含 `canonical_term/aliases/routes`，还是还需区分子概念、相关词、废弃词和关键符号。
+- DATGS 的共同术语事实源应放在 `docs/`、项目 Agent 专用目录还是独立知识目录；它需要同时服务开发者和 Agent，因此不应默认藏在运行态或 LifeKernel 中。
+- DATGS 结构化字段最小集合是仅含 `canonical_term/aliases/code`，还是还需区分子概念、相关词、废弃词、关键符号和跨文件流程。
 - DATGS 代码路径或符号发生重构后，使用轻量路径/符号校验是否足够；没有真实失效样本前不引入完整调用图或后台索引器。
 
 ## 下一步
@@ -115,7 +115,7 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 2. 出现一次高影响的身份、权限或重要决定漏召回，或纯同义表达漏召回在至少两个日期累计三次时，才提出隔离语义检索实验。
 3. 语义实验优先比较本地 embedding 与只读 OpenViking，不外发 Wiki、不启用自动会话记忆；持久安装仍需另行批准。
 4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
-5. 若汤少坤批准 DATGS 共同术语实验，从 DATGS 的真实开发概念中选择少量高频词，映射到现有 repo map 节点、入口文件和关键符号，用中文、英文、旧叫法和相关词验证；不把 LifeKernel 三个概念作为候选样本。
+5. 若汤少坤批准 DATGS 共同术语实验，从 DATGS 的真实开发概念中选择少量高频词，直接映射到模块、入口文件、关键符号和跨文件流程，用中文、英文、旧叫法和相关词验证；不依赖 repo map，也不把 LifeKernel 三个概念作为候选样本。
 
 ## 深入资料
 

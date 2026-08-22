@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Removed DATGS repo map from shared terminology design assumptions.
 * **Update**: Updated datgs-writing-agent-prompts after formalizing two planning agents and publishing the Feishu design.
 * **Update**: Aligned DATGS target correction timestamp.
 * **Update**: Corrected concept-code map target to DATGS and recorded repo map findings.

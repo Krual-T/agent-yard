@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Wiki 检索运行层
+- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
+- 最近：Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。虽然 DATGS 存在分层 repo map，但汤少坤认为它目前没有实际作用，明确要求后续方案不复用、不围绕它设计。
+- 已经确定：不在 LifeKernel Wiki 建设 DATGS 术语地图，也不把 DATGS repo map 作为底座或约束。调研对象是独立的项目内共同术语能力：自然语言/别名解析到规范概念，再直接关联代码模块、文件、符号和流程，并随真实开发演进。LifeKernel Wiki 只作为可比较的检索与治理机制。
+- 接下来：继续调研是否已有满足该闭环的 Skill 或工具，并比较轻量自建、改造 coldstart、抽取 Wiki 检索核心三条路径；批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装外部工具。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
+
 ### DATGS 开发写作助手智能体 Prompt 方案
 - 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
 - 最近：写作意图和宏观调研阶段已形成确认版。总规划方法论调研现已落为“双智能体”方案：总规划智能体在深调前产出 `research_plan.md`，新增写作蓝图智能体在证据评估后产出 `writing_blueprint.md`；两者分别使用独立完整 Prompt、独立子线程和显式产物传递。正式写作目标为一次性生成全文。完整调研、阶段对照、双产物合同与双 Prompt 已写入飞书文档。
 - 已经确定：汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。
 - 接下来：使用通用长文、内参专报和高歧义官方文章验证 `research_plan.md` 与 `writing_blueprint.md` 合同及双 Prompt；随后补齐证据评估的证据综合合同、一次性全文写作 Prompt 和主智能体路由。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
-
-### LifeKernel Wiki 检索运行层
-- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。DATGS 已有 28 个受 Git 管理的分层 repo map 和强制地图优先的仓库探索规则，但缺少自然语言别名到地图节点的概念层。
-- 已经确定：不在 LifeKernel Wiki 建设 DATGS 术语地图。可复用的是 Markdown 权威源、Git 审计、中文检索、派生 SQLite 和分层读取等机制；DATGS 应以自身 repo map 为代码拓扑，在仓库内增加独立概念层和项目本地 Skill。现有 LifeKernel 脚本因硬编码 wiki、handoff 和个人治理路由，不能只换 Prompt 原样使用。
-- 接下来：继续形成 DATGS 最小方案：概念层只连接自然语言、规范术语与现有 repo map/代码锚点，验证后再决定是否抽取通用检索核心。批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装 coldstart。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
