@@ -1,6 +1,9 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Clarified DATGS terminology recommendation remains unapproved.
+* **Update**: Aligned DATGS terminology research handoff timestamp.
+* **Update**: Recorded DATGS shared terminology tool research and architecture recommendation.
 * **Update**: Removed DATGS repo map from shared terminology design assumptions.
 * **Update**: Updated datgs-writing-agent-prompts after formalizing two planning agents and publishing the Feishu design.
 * **Update**: Aligned DATGS target correction timestamp.

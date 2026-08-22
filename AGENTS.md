@@ -50,11 +50,11 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
-### LifeKernel Wiki 检索运行层
+### LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。虽然 DATGS 存在分层 repo map，但汤少坤认为它目前没有实际作用，明确要求后续方案不复用、不围绕它设计。
-- 已经确定：不在 LifeKernel Wiki 建设 DATGS 术语地图，也不把 DATGS repo map 作为底座或约束。调研对象是独立的项目内共同术语能力：自然语言/别名解析到规范概念，再直接关联代码模块、文件、符号和流程，并随真实开发演进。LifeKernel Wiki 只作为可比较的检索与治理机制。
-- 接下来：继续调研是否已有满足该闭环的 Skill 或工具，并比较轻量自建、改造 coldstart、抽取 Wiki 检索核心三条路径；批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装外部工具。
+- 最近：截至 2026-08-22，调研确认没有现成工具完整覆盖 DATGS 所需闭环。MOOSEDev 最接近类型化概念、代码符号、人工批准和生命周期治理；coldstart 最接近任务后渐进捕获、别名召回、文件/符号/流程锚点和失效提示。两者均不能只改 Skill Prompt 和少量配置就稳定区分规范词、可互换别名、相关词、子概念和废弃叫法。
+- 已经确定：调研判断是优先轻量自建 DATGS 原生术语层，而不是抽取 LifeKernel Wiki 代码或直接 fork coldstart；建议用 MOOSEDev 做隔离对照、吸收 coldstart 的捕获与失效检测设计。该判断尚未获汤少坤批准实施；已确认边界仍是批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。
+- 接下来：如汤少坤批准，选择 8—12 个 DATGS 真实高频概念做一次不接入生产的对照实验：用最小术语 schema 验证中文/英文/简称/旧称解析、模块/文件/符号/流程定位、Git 变更后的失效发现和一次批量确认；同时用 MOOSEDev 只读/隔离实例检查其符号链接与 ratification 能否降低自建范围。批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### DATGS 开发写作助手智能体 Prompt 方案

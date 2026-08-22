@@ -1,8 +1,8 @@
 ---
 type: Continuity Handoff
-title: LifeKernel Wiki 检索运行层
-description: 恢复 Wiki 只读检索运行层的架构边界、v1 实现、调用规则、验证结果与后续语义升级条件
-tags: [continuity, lifekernel, wiki, retrieval, openviking]
+title: LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
+description: 恢复 Wiki 只读检索运行层，以及 DATGS 开发者共同术语到代码映射的候选工具、架构判断和实验边界
+tags: [continuity, lifekernel, wiki, retrieval, openviking, datgs, terminology, code-map]
 status: stable
 generated:
   by: lifekernel-continuity/1
@@ -36,19 +36,31 @@ sources:
     resource: conversation://lifekernel/2026-08-22-concept-code-map
     author: human:tang-shaokun
     last_modified: 2026-08-22
+  - id: moosedev-repository
+    resource: https://github.com/Trivyn/moosedev
+    author: project:moosedev
+    last_modified: 2026-08-21
+  - id: moosedev-paper
+    resource: https://arxiv.org/abs/2608.13662
+    author: research:moosedev
+    last_modified: 2026-08-20
+  - id: coldstart-repository
+    resource: https://github.com/AkashGoenka/coldstart
+    author: project:coldstart
+    last_modified: 2026-08-16
 x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-22T12:32:18+08:00
+  last_engaged_at: 2026-08-22T12:49:21+08:00
   value:
     continuity: high
     durable: high
-    rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力，其架构可能复用于 DATGS 的开发者共同术语到代码位置映射；后续需要独立评估术语事实源、代码索引和演进机制，不受 DATGS 现有 repo map 约束。
+    rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "Wiki 检索运行层 v1 已实现并进入真实使用观察期。2026-08-22 澄清：共同术语—代码地图的目标项目是 DATGS，LifeKernel 查询只用于验证中文概念路由能力。虽然 DATGS 存在分层 repo map，但汤少坤认为它目前没有实际作用，明确要求后续方案不复用、不围绕它设计。"
-    decision: "不在 LifeKernel Wiki 建设 DATGS 术语地图，也不把 DATGS repo map 作为底座或约束。调研对象是独立的项目内共同术语能力：自然语言/别名解析到规范概念，再直接关联代码模块、文件、符号和流程，并随真实开发演进。LifeKernel Wiki 只作为可比较的检索与治理机制。"
-    next: "继续调研是否已有满足该闭环的 Skill 或工具，并比较轻量自建、改造 coldstart、抽取 Wiki 检索核心三条路径；批准前不修改 DATGS、LifeKernel Wiki schema、检索引擎或安装外部工具。"
+    current: "截至 2026-08-22，调研确认没有现成工具完整覆盖 DATGS 所需闭环。MOOSEDev 最接近类型化概念、代码符号、人工批准和生命周期治理；coldstart 最接近任务后渐进捕获、别名召回、文件/符号/流程锚点和失效提示。两者均不能只改 Skill Prompt 和少量配置就稳定区分规范词、可互换别名、相关词、子概念和废弃叫法。"
+    decision: "调研判断是优先轻量自建 DATGS 原生术语层，而不是抽取 LifeKernel Wiki 代码或直接 fork coldstart；建议用 MOOSEDev 做隔离对照、吸收 coldstart 的捕获与失效检测设计。该判断尚未获汤少坤批准实施；已确认边界仍是批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
+    next: "如汤少坤批准，选择 8—12 个 DATGS 真实高频概念做一次不接入生产的对照实验：用最小术语 schema 验证中文/英文/简称/旧称解析、模块/文件/符号/流程定位、Git 变更后的失效发现和一次批量确认；同时用 MOOSEDev 只读/隔离实例检查其符号链接与 ratification 能否降低自建范围。批准前不安装、不修改 DATGS 或 LifeKernel 正式机制。"
 ---
 
 # Handoff
@@ -76,6 +88,10 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 9. v1 不使用 embedding。结果中的 `semantic` 固定为 `null`，排序阶段保留可选语义得分位置，未来增加后端不改变调用接口。
 10. Jarvis 在需要回想身份、人物、目标、项目、决定、经验、基础设施或近期主题，且准确路径不明确时默认查询；已由“最近”唯一命中的 handoff 直接完整读取，实时外部事实不查 Wiki。
 11. 2026-08-22 将该运行层与 DATGS 的“开发者自然术语 → 代码模块”需求对照。用户先澄清最终能力不用于 LifeKernel，随后明确 DATGS 现有 repo map 没有实际作用，不要求复用。因而这里只把 Wiki 作为机制样板，目标能力必须自行完成规范词、别名、相关词到代码模块/文件/符号/流程的映射和过期检测。
+12. 进一步调研 MOOSEDev、coldstart、Serena、Codebase-Memory 和 OpenHands Skills。MOOSEDev 已具备类型化项目知识图谱、术语到本体类的对齐、代码符号实体、人工 ratification 队列、生命周期与代码变更提示，是概念上最接近目标的现成机制；但它不把 DATGS 自身业务词的规范名、持久别名、相关词、上下位关系和废弃叫法作为一等项目对象，且代码符号重命名会形成新实体和孤儿实体，不能自动迁移原映射。
+13. coldstart 已具备任务后渐进捕获、`identityAliases`/`incidentAliases`、文件/符号/跨文件 flow 锚点、查询时新鲜度检查、字节不变文件移动识别和 alias repair 工作单，日常使用闭环成熟度高；但别名仍是扁平检索词，没有稳定规范概念、概念关系或开发者批准队列，符号重命名和语义重构也不能只靠 Prompt 解决。其 frozen note shape、append-only fold、搜索、repair、hooks 和 UI 都会被新概念类型牵动，直接 fork 的长期升级成本高。
+14. Serena 和 Codebase-Memory 适合作为当前代码符号/依赖验证层，OpenHands Skills/AGENTS.md 适合作为工作流触发层；它们都缺少共同术语事实源、候选—批准—更新闭环，不能单独满足目标。
+15. 综合判断改为：轻量自建 DATGS 原生术语层，吸收 MOOSEDev 的类型化关系与批准队列、coldstart 的任务后捕获与失效检查、LifeKernel Wiki 的权威源/派生索引分离和治理字段，但不直接复用三者的数据模型或运行代码。
 
 ## 已确认决定
 
@@ -97,6 +113,10 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 用户随后澄清目标项目是 DATGS。只读检查 Fayu 开发机 `~/projects/datgs-backend` 的 `develop` 后确认：项目虽有 `repo_map/README.md`、根地图及 server/docs/tests/ops 的 28 个分层 `MAP.md`，但它只提供静态目录职责与进入条件，没有结构化规范词、中文/英文别名、开发者口语、符号关联或查询学习机制。汤少坤进一步明确该地图目前没有实际作用，后续不复用。LifeKernel 的 `wiki_retrieval.py` 则硬编码 `wiki/` 根、正式概念/active handoff、个人知识分支路由和 handoff L1 生成，也不能只替换 Skill Prompt 后原样放入 DATGS。
 
+外部候选中，MOOSEDev 和 coldstart 明显高于普通代码搜索工具。MOOSEDev 的优势是类型化关系、项目图谱、代码实体、人工批准和历史状态；不足是业务术语实例及其别名关系并非其现成对象，发布版仍年轻，底层 MOOSE 引擎闭源。coldstart 的优势是低延迟代码导航、Agent 在真实任务后写笔记、身份/事件别名、文件/符号/flow 锚点和新鲜度检查；不足是术语语义扁平、没有人工批准队列，扩展其冻结 note shape 会形成实质 fork。两者均不能通过只改 Skill Prompt 和少量配置达到目标。
+
+当前推荐的最小架构是：Git 中的每概念权威文件保存稳定 `concept_id`、规范词、可互换别名、相关/上下位关系、废弃叫法及替代项、代码模块/文件/限定符号/flow 步骤和来源；Git 忽略的 SQLite/FTS 只做派生召回；未确认关联写入非权威候选队列。查询优先精确规范词和已确认别名，相关词与子概念只做受控扩展。每次召回先做路径与符号存在性检查；仅对自上次验证后实际变动的相关文件做深入复核。文件移动可利用 Git rename 作为提示，符号重命名只能生成迁移候选，不自动继承旧映射。
+
 Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派生索引增量刷新通过。v1 现已进入真实使用观察期。
 
 ## 未决事项
@@ -105,9 +125,10 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - 当前规则排序在 Wiki 扩大后是否仍能控制无关候选；结果数量和 L1 长度是否需要基于真实任务调整。
 - 飞书周期事实何时需要纳入统一接口；在此之前继续使用 `feishu/logs/index.md` 和周期 Skill。
 - DSH 是否需要调用 CLI 的薄适配；没有真实宿主需求前不增加 MCP 或常驻服务。
-- DATGS 的共同术语事实源应放在 `docs/`、项目 Agent 专用目录还是独立知识目录；它需要同时服务开发者和 Agent，因此不应默认藏在运行态或 LifeKernel 中。
-- DATGS 结构化字段最小集合是仅含 `canonical_term/aliases/code`，还是还需区分子概念、相关词、废弃词、关键符号和跨文件流程。
-- DATGS 代码路径或符号发生重构后，使用轻量路径/符号校验是否足够；没有真实失效样本前不引入完整调用图或后台索引器。
+- DATGS 权威术语文件最终放在 `docs/terminology/`、项目 Agent 目录还是独立顶层目录；判断原则是开发者可审阅、Agent 可确定性读取、不会与生成运行态混合。
+- 最小 schema 是否需要首期就包含 `related` 与 `broader/narrower`；规范词、可互换别名、废弃叫法、代码引用和 flow 步骤已经确定不能省略。
+- MOOSEDev 的隔离样本能否稳定解析 DATGS Python 符号、在文件移动和符号重命名后给出足够清晰的 orphan/stale 信号；结果将决定是否复用其代码 substrate，还是用 Python AST/现有 Agent 符号工具完成轻量验证。
+- 候选确认默认应在任务结束时批量提出；只有歧义会改变当前修改范围或可能把两个概念误合并时才即时打断。该策略仍需通过真实任务观察打断密度。
 
 ## 下一步
 
@@ -115,7 +136,9 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 2. 出现一次高影响的身份、权限或重要决定漏召回，或纯同义表达漏召回在至少两个日期累计三次时，才提出隔离语义检索实验。
 3. 语义实验优先比较本地 embedding 与只读 OpenViking，不外发 Wiki、不启用自动会话记忆；持久安装仍需另行批准。
 4. 若检索没有减少遗漏或无关读取，先修正规则或停止自动调用；完整回滚只需撤销接入提交、撤销引擎提交并删除 `.lifekernel/wiki-retrieval/`。
-5. 若汤少坤批准 DATGS 共同术语实验，从 DATGS 的真实开发概念中选择少量高频词，直接映射到模块、入口文件、关键符号和跨文件流程，用中文、英文、旧叫法和相关词验证；不依赖 repo map，也不把 LifeKernel 三个概念作为候选样本。
+5. 若汤少坤批准 DATGS 共同术语实验，从 DATGS 选择 8—12 个真实高频概念，建立最小权威 schema 和非权威候选队列；用中文、英文、简称、旧叫法和容易混淆的相关词验证解析，再映射到模块、入口文件、限定符号和跨文件流程。
+6. 对同一样本做一次隔离 MOOSEDev 对照，只验证四个仍存活的不确定性：Python 符号覆盖、业务词实例表达、候选批准成本、重构后的 stale/orphan 可操作性。结果若不能减少自建范围，则不引入该依赖。
+7. 实验不依赖 DATGS repo map，不修改 LifeKernel Wiki schema，不安装到正式开发环境，不把未确认候选提交进 DATGS Git。
 
 ## 深入资料
 
@@ -125,3 +148,6 @@ Skill 使用契约和 AGENTS 记忆地图已经接入，continuity 维护与派�
 - [LifeKernel Wiki Policy](../../../../.agents/skills/maintain-continuity/references/wiki-policy.md)
 - [maintain-continuity Skill](../../../../.agents/skills/maintain-continuity/SKILL.md)
 - [LifeKernel 正式定位](../../../projects/lifekernel.md)
+- [MOOSEDev 仓库](https://github.com/Trivyn/moosedev)
+- [MOOSEDev 论文](https://arxiv.org/abs/2608.13662)
+- [coldstart 仓库](https://github.com/AkashGoenka/coldstart)
