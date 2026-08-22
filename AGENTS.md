@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：截至 2026-08-22，`okf-retrieval`、手动 DATGS Skill 和 Fayu 本地 AGENTS 已部署；DATGS 父仓库仍干净且真实 `wiki/` 不存在。基于 Fayu `origin/develop` `94e5394e16c3` 已生成 13 页初始化候选，validate/sync、L0/L1/L2、四个验收查询和 29 个引用源码文件哈希核对全部通过。
+- 最近：截至 2026-08-22，Fayu `/home/tsk/projects/datgs-backend/wiki/` 已初始化为无远端独立 Git 仓库，初始提交 `9a7ab40b01f0` 跟踪 18 个文件和 13 个知识页；正式路径 validate 0 错误/0 警告、索引 fresh、四个验收查询均命中预期首位。DATGS 父仓库仍干净，根 `.gitignore` 未改，只在 `.git/info/exclude` 加 `/wiki/`。
 - 已经确定：DATGS Wiki 只供开发者和开发智能体使用，位于 Fayu `datgs-backend/wiki/` 的无远端独立 Git 仓库；父仓库只用 `.git/info/exclude` 排除 `/wiki/`，不改根 `.gitignore`。首版只覆盖 agent_runtime/agent_sessions，不维护 active handoff。`$maintain-datgs-wiki` 只能显式触发，每轮候选 diff 必须先确认，确认前真实 Wiki 零写入。
-- 接下来：由汤少坤审阅 `.lifekernel/datgs-wiki-initialization.patch` 的完整初始化 diff。明确确认后，才在 Fayu 父仓库 `.git/info/exclude` 加 `/wiki/`、创建独立无远端 Wiki 仓库、复制候选、重新验证并创建初始提交。
+- 接下来：在 DATGS 开发中按需使用 `okf-retrieval query`；只有汤少坤显式调用 `$maintain-datgs-wiki` 时，才从 cursor `94e5394e16c3` 起审阅后续 develop merge 并先展示候选 diff。后续单独决定无远端 Wiki 是否需要备份。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### DATGS 开发写作助手智能体 Prompt 方案

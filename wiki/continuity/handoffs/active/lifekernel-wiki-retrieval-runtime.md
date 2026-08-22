@@ -78,9 +78,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-22，`okf-retrieval`、手动 DATGS Skill 和 Fayu 本地 AGENTS 已部署；DATGS 父仓库仍干净且真实 `wiki/` 不存在。基于 Fayu `origin/develop` `94e5394e16c3` 已生成 13 页初始化候选，validate/sync、L0/L1/L2、四个验收查询和 29 个引用源码文件哈希核对全部通过。"
+    current: "截至 2026-08-22，Fayu `/home/tsk/projects/datgs-backend/wiki/` 已初始化为无远端独立 Git 仓库，初始提交 `9a7ab40b01f0` 跟踪 18 个文件和 13 个知识页；正式路径 validate 0 错误/0 警告、索引 fresh、四个验收查询均命中预期首位。DATGS 父仓库仍干净，根 `.gitignore` 未改，只在 `.git/info/exclude` 加 `/wiki/`。"
     decision: "DATGS Wiki 只供开发者和开发智能体使用，位于 Fayu `datgs-backend/wiki/` 的无远端独立 Git 仓库；父仓库只用 `.git/info/exclude` 排除 `/wiki/`，不改根 `.gitignore`。首版只覆盖 agent_runtime/agent_sessions，不维护 active handoff。`$maintain-datgs-wiki` 只能显式触发，每轮候选 diff 必须先确认，确认前真实 Wiki 零写入。"
-    next: "由汤少坤审阅 `.lifekernel/datgs-wiki-initialization.patch` 的完整初始化 diff。明确确认后，才在 Fayu 父仓库 `.git/info/exclude` 加 `/wiki/`、创建独立无远端 Wiki 仓库、复制候选、重新验证并创建初始提交。"
+    next: "在 DATGS 开发中按需使用 `okf-retrieval query`；只有汤少坤显式调用 `$maintain-datgs-wiki` 时，才从 cursor `94e5394e16c3` 起审阅后续 develop merge 并先展示候选 diff。后续单独决定无远端 Wiki 是否需要备份。"
 ---
 
 # Handoff
@@ -145,17 +145,18 @@ Fayu 部署已完成：工具位于 `/home/tsk/tools/okf-retrieval/` 且 `okf-re
 
 初始化候选位于 `.lifekernel/datgs-wiki-candidate/`，包含 13 个固定知识页、`index.md`、`log.md`、`.gitignore`、`.okf-retrieval.yaml` 和 merge cursor；cursor 固定为当前 `origin/develop` `94e5394e16c348f4343e8dceb6afabff7b3859a6`。完整 18 文件、834 行新增 diff 位于 `.lifekernel/datgs-wiki-initialization.patch`，已在空 Git 仓库通过 `git apply --check`。候选 validate 为 13 文档、0 错误、0 警告，sync fresh；四个验收问题均命中预期首位；29 个引用源码/文档/测试文件与 Fayu 当前 `origin/develop` blob 哈希完全一致。
 
+汤少坤已确认并应用候选。Fayu `/home/tsk/projects/datgs-backend/wiki/` 现为 `main` 分支的独立 Git 仓库，初始提交 `9a7ab40b01f056b0153ad727148f5feac1426ae5`，无远端，工作区干净。正式路径重新 validate 为 13 文档、0 错误、0 警告，重新 sync 后索引 fresh，四个验收查询仍命中预期首位。DATGS 父仓库只在 `.git/info/exclude` 第 8 行加入 `/wiki/`，根 `.gitignore` 无变化，父工作区保持干净。
+
 ## 未决事项
 
-- 汤少坤是否确认当前 13 页、18 文件的 DATGS Wiki 初始化候选；确认前不得创建真实 Wiki 仓库、修改父仓库 `.git/info/exclude` 或创建初始提交。
 - DATGS Wiki 无远端，整机丢失仍不可恢复；当前方案接受该风险，但后续是否增加备份仍需单独决定。
 - 真实使用中是否出现高影响漏召回或无关读取；没有证据前不接 OpenViking、embedding、MOOSEDev 或额外服务。
 
 ## 下一步
 
-1. 由汤少坤审阅 `.lifekernel/datgs-wiki-initialization.patch` 和候选页面，确认是否按当前版本初始化。
-2. 确认后在 Fayu 幂等写入父仓库 `.git/info/exclude` 的 `/wiki/`，创建独立 `wiki/` Git 仓库并复制候选文件。
-3. 在 Fayu 重新运行 validate/sync 和四个验收查询，确认父仓库与 Wiki 仓库状态，再创建 Wiki 初始提交；不配置远端、不推送。
+1. 在 DATGS 开发中观察真实查询的召回质量、页面新鲜度和维护成本。
+2. 只有汤少坤显式调用 `$maintain-datgs-wiki` 时，才从 `maintenance/merge-cursor.yaml` 的 `94e5394e16c3` 起审阅后续 develop merge，并继续遵守确认前真实 Wiki 零写入。
+3. 后续单独决定是否为无远端 Wiki 增加可恢复备份；当前不自动增加远端、数据源或权限。
 
 ## 深入资料
 
