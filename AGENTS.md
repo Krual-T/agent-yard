@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### DATGS 开发写作助手智能体 Prompt 方案
 - 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：写作意图阶段已形成确认版。宏观调研的方法论调研、产物合同、完整 Prompt、验收标准和参考资料已整理为正式飞书文档“写作 V6 宏观调研阶段：方法论调研、产物合同与 Prompt”，当前 revision 10；正文关键判断就近绑定原始论文、报告规范、机构指南或政府研究规范链接。
+- 最近：写作意图和宏观调研阶段已形成确认版。总规划方法论深调已形成初步判断：社科里没有与 V6 完全同构的单一标准阶段；按时序最接近 research prospectus/proposal，按产物则合并了 research design/protocol 与 provisional argument-outline。该判断尚待汤少坤确认并转化为产物合同。
 - 已经确定：宏观调研首版工作稿定位为采用快速范围调研方法的前期范围界定阶段，唯一业务产物为 `macro_research.md`，包含主题认识、候选方向、资料与证据地形、争议与未知、可规划性判断五部分；不输出最终论点、完整计划或深度证据包，不使用复杂 JSON、稳定编号、逐字摘录和严格来源对象。该合同尚需真实任务验证后定版。
-- 接下来：用通用长文、内参专报和高歧义官方文章三个代表性任务运行意图识别与宏观调研，检查问题空间覆盖、方向可区分性、引用可追溯性和总规划可消费性；根据具体失败语义决定是否调整报告结构或 Prompt。
+- 接下来：汤少坤确认总规划的定位和命名：是否采用“研究与论证设计”作为阶段名、以 article prospectus 作为产物原型，并把深调前的暂定论点与证据评估后的论证定型分开；确认后再设计产物合同和 Prompt。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Jarvis 个人助手演进
