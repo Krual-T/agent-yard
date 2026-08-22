@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-22
+* **Update**: Updated datgs-writing-agent-prompts with candidate macro research artifact and prompt design.
 * **Update**: Refined macro research methodology as a pending recommendation.
 * **Update**: Updated datgs-writing-agent-prompts after macro research methodology study.
 * **Update**: Moved 2026-08-18 and 2026-08-21 temporary meeting records into Feishu daily evidence supplements.
