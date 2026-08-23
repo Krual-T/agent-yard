@@ -50,11 +50,11 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
-### LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
-- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：截至 2026-08-22，Fayu `/home/tsk/projects/datgs-backend/wiki/` 已初始化为无远端独立 Git 仓库，初始提交 `9a7ab40b01f0` 跟踪 18 个文件和 13 个知识页；正式路径 validate 0 错误/0 警告、索引 fresh、四个验收查询均命中预期首位。DATGS 父仓库仍干净，根 `.gitignore` 未改，只在 `.git/info/exclude` 加 `/wiki/`。
-- 已经确定：DATGS Wiki 只供开发者和开发智能体使用，位于 Fayu `datgs-backend/wiki/` 的无远端独立 Git 仓库；父仓库只用 `.git/info/exclude` 排除 `/wiki/`，不改根 `.gitignore`。首版只覆盖 agent_runtime/agent_sessions，不维护 active handoff。`$maintain-datgs-wiki` 只能显式触发，每轮候选 diff 必须先确认，确认前真实 Wiki 零写入。
-- 接下来：在 DATGS 开发中按需使用 `okf-retrieval query`；只有汤少坤显式调用 `$maintain-datgs-wiki` 时，才从 cursor `94e5394e16c3` 起审阅后续 develop merge 并先展示候选 diff。后续单独决定无远端 Wiki 是否需要备份。
+### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
+- 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-23`
+- 最近：截至 2026-08-23，Fayu DATGS Wiki 已在提交 `0eaac57f55f6` 建立 `document-validity/` 分类体系，用 `valid`、`invalid`、`needs-review` 记录文档在明确 scope、核验时间和代码基线下的有效性；正式路径 validate 14 文档、0 错误/0 警告，索引 fresh，两个中英文查询均将分类合同排在首位。Wiki 与 DATGS 父仓库均干净，Wiki仍无远端。
+- 已经确定：DATGS 文档有效性不复用 Wiki 页面的治理 `status`，统一写入 `x-datgs.document_validity.verdict`；证据不足或关联实现变化时归入 `needs-review`，不得被迫判为 valid/invalid。判定变化时移动同一记录并更新 verdict，由 Git 保留历史；首版范围仍只覆盖 agent_runtime/agent_sessions 相关文档。
+- 接下来：发现或复核范围内文档时，按合同创建 document-validity record；关联代码变化后先把原 valid 记录转为 needs-review，完成源码和测试核验后再定案。只有显式调用 `$maintain-datgs-wiki` 才批量审阅 develop merge；另行决定无远端 Wiki 是否需要备份。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
 
 ### DATGS 开发写作助手智能体 Prompt 方案

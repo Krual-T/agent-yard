@@ -1,8 +1,8 @@
 ---
 type: Continuity Handoff
-title: LifeKernel Wiki 检索运行层与 DATGS 共同术语调研
-description: 恢复 Wiki 只读检索运行层，以及 DATGS 开发者共同术语到代码映射的候选工具、架构判断和实验边界
-tags: [continuity, lifekernel, wiki, retrieval, openviking, datgs, terminology, code-map]
+title: LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
+description: 恢复 Wiki 只读检索运行层，以及 DATGS 开发者 Wiki 的架构、维护机制和文档有效性治理
+tags: [continuity, lifekernel, wiki, retrieval, datgs, terminology, code-map, document-validity]
 status: stable
 generated:
   by: lifekernel-continuity/1
@@ -36,6 +36,10 @@ sources:
     resource: conversation://lifekernel/2026-08-20-wiki-retrieval-v1-approval
     author: human:tang-shaokun
     last_modified: 2026-08-20
+  - id: datgs-document-validity-taxonomy
+    resource: command://ssh/fayu-dev-tsk/datgs-wiki/0eaac57f55f64bf8339f50fb89abd39d633bf456
+    author: process:jarvis
+    last_modified: 2026-08-23
   - id: concept-code-map-reuse-investigation
     resource: conversation://lifekernel/2026-08-22-concept-code-map
     author: human:tang-shaokun
@@ -72,15 +76,15 @@ x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-22T23:50:45+08:00
+  last_engaged_at: 2026-08-23T11:05:00+08:00
   value:
     continuity: high
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-22，Fayu `/home/tsk/projects/datgs-backend/wiki/` 已初始化为无远端独立 Git 仓库，初始提交 `9a7ab40b01f0` 跟踪 18 个文件和 13 个知识页；正式路径 validate 0 错误/0 警告、索引 fresh、四个验收查询均命中预期首位。DATGS 父仓库仍干净，根 `.gitignore` 未改，只在 `.git/info/exclude` 加 `/wiki/`。"
-    decision: "DATGS Wiki 只供开发者和开发智能体使用，位于 Fayu `datgs-backend/wiki/` 的无远端独立 Git 仓库；父仓库只用 `.git/info/exclude` 排除 `/wiki/`，不改根 `.gitignore`。首版只覆盖 agent_runtime/agent_sessions，不维护 active handoff。`$maintain-datgs-wiki` 只能显式触发，每轮候选 diff 必须先确认，确认前真实 Wiki 零写入。"
-    next: "在 DATGS 开发中按需使用 `okf-retrieval query`；只有汤少坤显式调用 `$maintain-datgs-wiki` 时，才从 cursor `94e5394e16c3` 起审阅后续 develop merge 并先展示候选 diff。后续单独决定无远端 Wiki 是否需要备份。"
+    current: "截至 2026-08-23，Fayu DATGS Wiki 已在提交 `0eaac57f55f6` 建立 `document-validity/` 分类体系，用 `valid`、`invalid`、`needs-review` 记录文档在明确 scope、核验时间和代码基线下的有效性；正式路径 validate 14 文档、0 错误/0 警告，索引 fresh，两个中英文查询均将分类合同排在首位。Wiki 与 DATGS 父仓库均干净，Wiki仍无远端。"
+    decision: "DATGS 文档有效性不复用 Wiki 页面的治理 `status`，统一写入 `x-datgs.document_validity.verdict`；证据不足或关联实现变化时归入 `needs-review`，不得被迫判为 valid/invalid。判定变化时移动同一记录并更新 verdict，由 Git 保留历史；首版范围仍只覆盖 agent_runtime/agent_sessions 相关文档。"
+    next: "发现或复核范围内文档时，按合同创建 document-validity record；关联代码变化后先把原 valid 记录转为 needs-review，完成源码和测试核验后再定案。只有显式调用 `$maintain-datgs-wiki` 才批量审阅 develop merge；另行决定无远端 Wiki 是否需要备份。"
 ---
 
 # Handoff
@@ -120,6 +124,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 19. 对 OpenViking 与 DATGS OKF Wiki 做了直接架构比较。OpenViking 的强项是层级资源、L0/L1/L2、混合检索、检索轨迹和会话记忆，但公开稳定能力仍以文件/目录级上下文为主，代码符号、调用/继承/依赖关系与稳定命名的项目概念不是成熟一等对象；若让它成为权威源，还会弱化 Git diff、人工评审和确定性治理。推荐因此改为“DATGS OKF-lite Wiki 权威源 + 可替换派生运行层”：首期用本地 SQLite/FTS 和 AST/LSP 做确定性检索与代码验证，只有真实漏召回或跨资源需求证明必要时才把 OpenViking 接在下游，不让 OpenViking 自动记忆回写权威 Wiki。
 20. 用户随后把目标从“DATGS 术语 Wiki”升级为“DATGS 支持 LifeKernel 这套 Wiki”，并纠正该 Wiki 只供开发者本人和开发智能体使用，不是产品服务。新的架构判断仍是 OKF core + 领域 profile，但落点是 DATGS Git 仓库：core 规定 Markdown/frontmatter、来源、状态、验证、L0/L1/L2、链接和维护语义；DATGS profile 定义 concepts/architecture/decisions/incidents/lessons/flows/continuity、术语别名和可选代码引用。无需产品 API、数据库、项目权限、用户 UI 或运行时 Gateway。
 21. 汤少坤批准执行独立工具方案。`okf-retrieval` 作为 LifeKernel Git 跟踪的 uv 工程落在 `projects/okf-retrieval/`，不理解项目 taxonomy；LifeKernel 用 `.okf-retrieval.yaml` 配置 continuity card，DATGS 用独立 Wiki 仓库和手动 Skill 维护。DATGS 首版范围进一步收敛为 `agent_runtime`、`agent_sessions`，不含 active handoff。
+22. 2026-08-23，汤少坤要求在 DATGS Wiki 建立文档有效性分类。体系采用 `valid`、`invalid`、`needs-review` 三种 verdict，而不是在证据不足时强迫二选一；页面自身治理继续使用标准 `status`，被评估文档的结论独立写入 `x-datgs.document_validity`，并绑定文档路径、scope、核验时间、DATGS commit、替代文档和代码引用。
 
 ## 已确认决定
 
@@ -141,22 +146,22 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 DATGS Skill 的权威源码位于 `projects/okf-retrieval/integrations/datgs/skill/`，`allow_implicit_invocation: false` 已通过 Skill 校验。确定性脚本覆盖 review/update-review 前置条件、first-parent merge 枚举、相关路径筛选、Wiki HEAD 防漂移、patch check、验证和提交；语义修改仍由 Agent 在临时 clone 中生成并先展示。
 
-Fayu 部署已完成：工具位于 `/home/tsk/tools/okf-retrieval/` 且 `okf-retrieval 0.1.0` 可用；Skill 位于 DATGS `.agents/skills/maintain-datgs-wiki/`；本地 AGENTS 已改为路径不明确时先查 Wiki、L2 + 当前源码核验、已知路径直接 `rg`、Skill 只能显式触发。DATGS 父仓库仍是干净的 `develop...origin/develop`，真实 `/home/tsk/projects/datgs-backend/wiki/` 尚不存在。
+Fayu 部署已完成：工具位于 `/home/tsk/tools/okf-retrieval/` 且 `okf-retrieval 0.1.0` 可用；Skill 位于 DATGS `.agents/skills/maintain-datgs-wiki/`；本地 AGENTS 已改为路径不明确时先查 Wiki、L2 + 当前源码核验、已知路径直接 `rg`、Skill 只能显式触发。Fayu `/home/tsk/projects/datgs-backend/wiki/` 是 `main` 分支的独立 Git 仓库，无远端；DATGS 父仓库只在 `.git/info/exclude` 加 `/wiki/`，根 `.gitignore` 未修改。
 
-初始化候选位于 `.lifekernel/datgs-wiki-candidate/`，包含 13 个固定知识页、`index.md`、`log.md`、`.gitignore`、`.okf-retrieval.yaml` 和 merge cursor；cursor 固定为当前 `origin/develop` `94e5394e16c348f4343e8dceb6afabff7b3859a6`。完整 18 文件、834 行新增 diff 位于 `.lifekernel/datgs-wiki-initialization.patch`，已在空 Git 仓库通过 `git apply --check`。候选 validate 为 13 文档、0 错误、0 警告，sync fresh；四个验收问题均命中预期首位；29 个引用源码/文档/测试文件与 Fayu 当前 `origin/develop` blob 哈希完全一致。
-
-汤少坤已确认并应用候选。Fayu `/home/tsk/projects/datgs-backend/wiki/` 现为 `main` 分支的独立 Git 仓库，初始提交 `9a7ab40b01f056b0153ad727148f5feac1426ae5`，无远端，工作区干净。正式路径重新 validate 为 13 文档、0 错误、0 警告，重新 sync 后索引 fresh，四个验收查询仍命中预期首位。DATGS 父仓库只在 `.git/info/exclude` 第 8 行加入 `/wiki/`，根 `.gitignore` 无变化，父工作区保持干净。
+DATGS Wiki 初始提交为 `9a7ab40b01f056b0153ad727148f5feac1426ae5`。2026-08-23 又在提交 `0eaac57f55f64bf8339f50fb89abd39d633bf456` 新增 `document-validity/` taxonomy、分类合同和三个 verdict 目录，并将相关字段加入检索配置。正式 Wiki validate 为 14 文档、0 错误、0 警告，索引 fresh；“文档有效性和失效怎么记录”与“document validity”均将分类合同排在第一。Wiki 与 DATGS 父仓库提交后均干净。
 
 ## 未决事项
 
 - DATGS Wiki 无远端，整机丢失仍不可恢复；当前方案接受该风险，但后续是否增加备份仍需单独决定。
 - 真实使用中是否出现高影响漏召回或无关读取；没有证据前不接 OpenViking、embedding、MOOSEDev 或额外服务。
+- 当前已建立文档有效性合同，但尚未为具体 DATGS 文档创建有效性记录；后续应随真实文档核验逐条建立，不能用目录存在代替证据审查。
 
 ## 下一步
 
-1. 在 DATGS 开发中观察真实查询的召回质量、页面新鲜度和维护成本。
-2. 只有汤少坤显式调用 `$maintain-datgs-wiki` 时，才从 `maintenance/merge-cursor.yaml` 的 `94e5394e16c3` 起审阅后续 develop merge，并继续遵守确认前真实 Wiki 零写入。
-3. 后续单独决定是否为无远端 Wiki 增加可恢复备份；当前不自动增加远端、数据源或权限。
+1. 发现或复核与 `agent_runtime`、`agent_sessions` 直接相关的文档时，按分类合同创建记录，并以当前源码、测试和明确代码基线为证据。
+2. 关联实现变化后，原 `valid` 记录先转为 `needs-review`；证据充分后再迁移到 `valid` 或 `invalid`，不保留相互冲突的重复记录。
+3. 只有汤少坤显式调用 `$maintain-datgs-wiki` 时，才从 `maintenance/merge-cursor.yaml` 的 `94e5394e16c3` 起审阅后续 develop merge，并继续遵守确认前真实 Wiki 零写入。
+4. 后续单独决定是否为无远端 Wiki 增加可恢复备份；当前不自动增加远端、数据源或权限。
 
 ## 深入资料
 

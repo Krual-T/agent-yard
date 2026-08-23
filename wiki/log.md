@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-23
+* **Update**: Recorded DATGS document-validity taxonomy commit 0eaac57 and its three-state governance contract.
+
 ## 2026-08-22
 * **Update**: Recorded applied DATGS Wiki initialization.
 * **Update**: Updated lifekernel-wiki-retrieval-runtime after DATGS Wiki initialization candidate validation.
