@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-23`
-- 最近：汤少坤已批准主动子智能体协作方向，并删除候选开头的宿主能力前提；v16 已发布并由稳定指针启用，加入主动委派判断、任务合同、文件所有权、主智能体责任、复核、停止和有限恢复。
-- 已经确定：主动性定义为主动评估并在有实质收益时默认委派，而不是增加 Agent 数量；固定角色、模型、数量和完整工作流不写入稳定提示词。权限、数据来源、第三方通信和高风险操作边界保持不变。
-- 接下来：通过真实任务观察 v16 的主路径收益、独立验证质量、重复劳动、共享文件冲突、上下文占用和失败恢复；出现实质回归时以新版本收紧触发条件，不静默修改 v16。DSH rc.8 正式切换仍另待批准。
+- 最近：本机已安装并连通 Kimi WebBridge，Jarvis 可使用汤少坤日常登录的 Chrome；小红书收藏页和首篇具体笔记已完成只读验证，列表、正文与图片均可读取。
+- 已经确定：浏览器能力默认按任务使用，不持续采集；小红书当前只允许低频只读导航、解析和截图。点赞、评论、关注、发布、收藏变更及其他外部状态修改仍须逐次确认，不绕过验证码或风控。
+- 接下来：按汤少坤选择对小红书收藏做主题搜索、分类或总结，不默认全量高速抓取；另行决定是否清理安装器同步到 Claude 与 OpenClaw 的额外 Skill。v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki

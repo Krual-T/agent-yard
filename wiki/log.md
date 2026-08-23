@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-23
+* **Update**: Updated lifekernel-jarvis-assistant after Kimi WebBridge installation and Xiaohongshu read-only verification.
 * **Update**: Published Jarvis v16 with approved proactive subagent principles.
 * **Update**: Published Jarvis v16 with approved proactive subagent principles.
 * **Update**: Completed proactive subagent research and formed v16 candidate.

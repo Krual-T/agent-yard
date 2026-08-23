@@ -9,7 +9,7 @@ generated:
   at: 2026-08-20T18:17:57+08:00
 verified:
   by: human:tang-shaokun
-  at: 2026-08-20T18:17:57+08:00
+  at: 2026-08-23T23:00:00+08:00
 sources:
   - id: owner-device-statement
     resource: conversation://lifekernel/2026-08-13-device-inventory
@@ -39,6 +39,10 @@ sources:
     resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20
     author: system:remote
     last_modified: 2026-08-20
+  - id: local-browser-automation-approval
+    resource: conversation://lifekernel/2026-08-23-kimi-webbridge
+    author: human:tang-shaokun
+    last_modified: 2026-08-23
 ---
 
 # 设备与访问
@@ -71,6 +75,12 @@ sources:
 
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
 
+## 本机浏览器自动化
+
+- 当前 LifeKernel 主机已安装 Kimi WebBridge，连接汤少坤日常使用且已登录的本机 Chrome。Jarvis 可在真实登录会话中导航、读取页面与截图；该能力不等于获得手机浏览器数据，也不自动同步手机端状态。
+- 已用小红书收藏页完成只读验证：可以读取收藏列表、打开具体笔记，并解析正文、作者、标签、发布时间、互动信息和页面图片。动态页面 token、Cookie、密码、验证码和原始截图不进入长期知识。
+- 默认只对汤少坤明确要求的网站和任务使用该能力。只读导航、页面解析和截图可以直接执行；点赞、评论、关注、发布、收藏变更、提交表单及其他外部状态修改仍须逐次确认，不绕过验证码或平台风控。
+
 ## 访问与数据边界
 
 - `fayu-dev-tsk` 是本机 `~/.ssh/config` 中 Fayu 开发服务器宿主机的访问别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件。
@@ -80,4 +90,5 @@ sources:
 - Tailscale 节点名称和 IP 用于设备发现与私网访问。实际连接前应重新检查节点在线状态、ACL、目标服务和系统账号。
 - LifeKernel 可以保存设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明。
 - LifeKernel 不保存 SSH 私钥、密码、Tailscale 密钥、token、完整节点公钥或其他认证材料。
+- LifeKernel 不保存浏览器 Cookie、密码、会话 token、动态鉴权 URL 或可用于重放登录会话的材料。
 - 节点在线状态、最后出现时间、当前路由、流量计数和健康告警不作为长期资产属性固化。
