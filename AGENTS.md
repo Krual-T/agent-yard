@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-23`
-- 最近：本机已安装并连通 Kimi WebBridge，Jarvis 可使用汤少坤日常登录的 Chrome；小红书收藏页和首篇具体笔记已完成只读验证，列表、正文与图片均可读取。
-- 已经确定：浏览器能力默认按任务使用，不持续采集；小红书当前只允许低频只读导航、解析和截图。点赞、评论、关注、发布、收藏变更及其他外部状态修改仍须逐次确认，不绕过验证码或风控。
-- 接下来：按汤少坤选择对小红书收藏做主题搜索、分类或总结，不默认全量高速抓取；另行决定是否清理安装器同步到 Claude 与 OpenClaw 的额外 Skill。v16 行为与 DSH rc.8 切换继续按原边界跟踪。
+- 最近：Kimi WebBridge 已用低频只读方式遍历小红书收藏标题：页面显示 498 篇，接口实际返回 372 条且明确无更多，其中 371 条有标题；完整原标题清单和逐条分类清单保存在本机 Git 忽略目录。
+- 已经确定：本轮只读取标题，不打开正文、不读取评论、不执行互动；显示数与可读取数的差额不补造，按删除、转私密、失效或计数未回收等可能性保留不确定性。分类仅按标题语义初分。浏览器外部状态修改仍须逐次确认。
+- 接下来：按需要从 371 条清单中继续做主题筛选、去芜存菁或建立可行动的阅读队列，不默认读取全文；另行决定是否清理 Claude 与 OpenClaw 的额外 Skill。v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
