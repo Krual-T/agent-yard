@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-23`
-- 最近：汤少坤希望 Jarvis 更主动使用子智能体；学术、OpenAI、Anthropic、Z.AI/GLM、Kimi 和 GitHub 工程经验调研已完成，并形成可直接审阅的 v16 候选措辞，活动 v15 尚未修改。
-- 已经确定：建议把主动性定义为无需用户点名就主动评估并在有实质收益时默认委派，而不是增加 Agent 数量；系统提示词只承担触发与抑制条件、任务合同、共享工作区、主智能体责任、结果复核、停止和有限恢复，不固化角色清单、模型、数量或完整工作流。该建议尚未获实施批准。
-- 接下来：汤少坤审阅并决定是否批准 v16 候选；批准后按单文件版本流程发布，通过真实任务观察主路径收益、独立验证质量、重复劳动、共享文件冲突、上下文占用和失败恢复。DSH rc.8 正式切换仍另待批准。
+- 最近：汤少坤已批准主动子智能体协作方向，并删除候选开头的宿主能力前提；v16 已发布并由稳定指针启用，加入主动委派判断、任务合同、文件所有权、主智能体责任、复核、停止和有限恢复。
+- 已经确定：主动性定义为主动评估并在有实质收益时默认委派，而不是增加 Agent 数量；固定角色、模型、数量和完整工作流不写入稳定提示词。权限、数据来源、第三方通信和高风险操作边界保持不变。
+- 接下来：通过真实任务观察 v16 的主路径收益、独立验证质量、重复劳动、共享文件冲突、上下文占用和失败恢复；出现实质回归时以新版本收紧触发条件，不静默修改 v16。DSH rc.8 正式切换仍另待批准。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
