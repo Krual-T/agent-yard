@@ -220,19 +220,23 @@ sources:
     resource: command://ssh/fayu-dev-tsk/2026-08-20
     author: process:jarvis
     last_modified: 2026-08-20
+  - id: jarvis-subagent-prompt-proposal
+    resource: conversation://lifekernel/2026-08-23-jarvis-subagent-prompt
+    author: human:tang-shaokun
+    last_modified: 2026-08-23
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-20T20:45:30+08:00
+  last_engaged_at: 2026-08-23T22:44:44+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成扩展后的选择性吸收，分支`codex/dsh-r8-intake`当前为`6d58d10078`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。"
-    decision: "JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8现已吸收reasoning回传、图片尺寸与请求预算、中断前缀、默认5次重试、完整pi-ai wire compat、Direct DeepSeek多模态、Client动态模块和SQLite schema v17布局。"
-    next: "汤少坤决定是否批准把`6d58d10078`切入正式源码与运行服务；批准前不安装、不改Profile、不迁移生产SQLite、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。"
+    current: "汤少坤提出迭代 Jarvis 系统提示词以善用子智能体；v15 目前只有通用并行原则，尚未规定委派适用条件、主智能体责任、交付合同、结果整合与失败恢复。"
+    decision: "当前建议把高层委派原则写入`与我协作`，系统提示词只承担委派宪法，不固化角色清单或完整工作流；主智能体保留意图、权限、关键判断和最终整合，子智能体承担边界清晰、可独立验收且真正并行的工作。该建议尚未获实施批准。"
+    next: "汤少坤审阅 v16 候选措辞及行为边界；批准后按单文件版本流程发布并通过真实任务观察委派收益、重复劳动、共享文件冲突和整合错误。DSH rc.8 正式切换仍另待批准。"
 ---
 
 # Handoff
@@ -248,6 +252,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 2026-08-18，汤少坤指出 Jarvis 中文输出有时会把语义可恢复的量词、代词、介词或情态动词显式写全，形成英语式完整句法和翻译腔；原例还暴露了并列成分结构不一致。他确认将这项规则原位写入 Codex 主提示词的“表达与沟通→回复方式”，而不是写入 `AGENTS.md` 或新增孤立补丁段落。
 
 2026-08-20，汤少坤认为恢复过往信息时使用“回顾”不够自然，并授权在“回忆”和“想一下”之间选择后迭代 Jarvis。v14 先采用“回忆一下”，随后他进一步给出最终原文：把动作描述从“恢复”改为“查看”，删除“核对之前的记录”这一备选，使用“回忆一下”“想一想”“想一下”等口语化的自然表达。该表述以 v15 启用。
+
+2026-08-23，汤少坤提出继续迭代 Jarvis 系统提示词，希望善用子智能体。当前讨论把缺口定位为：v15 只要求可并行操作优先并行，没有规定何时值得委派、主智能体必须保留什么、如何给出可验收的子任务合同、如何处理共享工作区、如何综合冲突结果和恢复失败。建议在“与我协作”中加入简洁的子智能体协作原则，而不是把固定角色、并发数或完整多智能体工作流写死；具体重复编排模式以后再决定是否沉淀为 Skill。该方向和具体措辞尚待汤少坤确认，活动 prompt 未修改。
 
 同日，汤少坤通过截图指出 `Content scan` 卡片的圆形雷达会在旋转时离开卡片边界，并要求先确认对应工具，再判断是否有更准确的展示方式。目标不只是给雷达补定位，而是让运行态视觉与 `grep` 等工作区文本匹配的真实语义一致，同时保持当前连续自由空间 HUD 的边界、碰撞与状态真实性。
 
@@ -337,6 +343,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 60. 2026-08-20 汤少坤要求把本机阻止 Lark 子 Skill 递归进入顶层注册表的结构同步到 Fayu 开发机。远端已有 `lark-cli 1.0.53` 但没有 Skill；已升级到 npm 当前版本 `1.0.88`，通过官方 `npx skills add larksuite/cli -g -y` 安装 27 个全局 Lark Skill，并把 LifeKernel 的 `feishu-lark-hub` 总路由及 25 个内嵌引用部署到 `~/.agents/skills/`，未迁移认证文件。用户级 `~/.codex/config.toml` 新增 52 个 `enabled = false` 精确路径，分别覆盖 27 个全局子 Skill 和 25 个总路由内嵌子 Skill；原配置备份位于 `~/.codex/backups/lark-skills-disable-20260820T163343+0800/config.toml`。新启动的真实 Codex 会话成功完成请求，注入的顶层 Skill 清单只有 `feishu-lark-hub`，没有任何 `lark-*`。`--strict-config` 仍会被远端既有 `preferred_auth_method` 兼容字段拒绝，本轮没有顺手修改该无关字段。
 
 61. 同日汤少坤要求按既定下游 Fork 方式处理官方 `dsh-v0.1.0-rc.8`。隔离工作树 `/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake` 的 `codex/dsh-r8-intake` 分支形成六个候选提交：DeepSeek 每轮 reasoning 回传 `ef6c291715`、图片边长准入 `798bc58581` 及评审修正 `551e3d1887`、Pause／Cancel 持久化已送达中断前缀 `5c27f120cf`、累计图片请求预算 `8f6cbac1a6`、中断前缀上游来源记录 `6002e298ff`。验证覆盖 1164 项核心测试、聚焦 pi-ai 与 ACP 快照、Host／Client typecheck、28 项 doc-sync、文档站、生成目录和 diff check；来源补正后的 doc-sync 再次 28/28 通过。候选保持 JARVIS 单图 5 MiB 准入和 20 MiB 每路由累计预算，不吸收上游默认重试 5 次策略；完整 wire compat、Direct DeepSeek vision、Client 动态模块重构和 SQLite 物理布局也因已有精确路径、无当前消费者或高冲突而暂缓。正式源码仍为 `4b0b68a8ee`，运行服务 PID 仍为 `1663030`，未改 Profile、生产数据或服务。
+
+62. 2026-08-23 对 v15、提示词发布流程和 Codex 官方子智能体能力进行只读核对。Codex 支持主智能体派生、等待和继续协调子智能体，也允许通过独立角色配置不同模型与指令，但并行会增加上下文和 token 成本。当前 LifeKernel 未定义项目级自定义 agent roles。v16 候选因此优先补齐委派判断、主从责任、任务合同、共享工作区、结果综合和失败恢复，不把宿主并发上限、固定角色清单或详细编排流程写入稳定系统提示词；活动 v15 保持不变。
 
 ## 已确认决定
 
@@ -432,6 +440,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 - Windows断开并重连`DT-Home`后，需要确认远程LifeKernel列表实际出现旧任务、当前任务仍可打开，且模型选择显示`Fayu DCF`与`Fayu TSK`。若重连后的真实UI结果与独立app-server验证不符，先保留现场并从`~/.codex/backups/provider-id-migration-20260818T145400+0800/`恢复，不继续扩大迁移范围。
 - v15 在真实任务中能否让查看过往信息时的表达更口语化，并继续保持 v13 对冗余量词、代词、介词和情态动词的治理而不造成过度省略、歧义或信息损失；格式、Skills 路由、记忆治理、权限判断和执行可靠性也继续通过真实任务观察。
+- 是否批准以 v16 加入子智能体协作原则；具体需要确认措辞是否充分表达“有收益才委派、主智能体保留责任、子任务可独立验收、共享编辑避免冲突、报告必须复核综合、失败不得无界重试”，并保持权限和数据边界不变。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
 - DATGS Codex 指令 v1 已完成技术验收，v2 正按官方 baseline 逐段收敛且保持未激活。后续版本资产仅在机器本地维护，不进入 DATGS 项目 Git；全部段落确认后再切换稳定软链接并通过真实开发任务观察。Codex 升级时先重新冻结并比较官方 baseline。DCF 当前余额不足，恢复后可补一次该 provider 的真实任务，但不阻碍使用已验证的 `FayuTSK`。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
@@ -458,8 +467,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置启用；相关版本资产仍是机器本地忽略内容，不进入项目 Git。v2 继续按 baseline 逐段审阅，下一部分是 `Autonomy and persistence`，内容稳定后再做真实任务验证。DATGS 产品内 `server/agent_runtime/prompts/default` 继续保持独立版本链。
 
-1. 继续通过可归因的真实任务反馈观察 v15，重点判断“回忆一下”“想一想”“想一下”是否能根据语境自然使用，同时观察可恢复性省略是否减少翻译腔而不损失信息；不运行固定合成评分。
-2. 下一次需要修改 Codex prompt 时，先展示相对 v15 的具体变化与权限影响；批准后直接发布下一版本并更新 Changelog。
+1. 汤少坤先审阅相对 v15 的子智能体协作候选措辞、用户可见行为变化、保持不变项及权限影响；批准后发布 v16 并更新 Changelog，不在 v15 原文件上静默修改。
+2. v16 启用后通过可归因的真实任务反馈观察：委派是否真正缩短主路径或提高独立验证质量，是否出现重复调查、共享文件冲突、关键判断外包、报告未经核验或无界重试；同时继续观察 v15 已有的自然中文与记忆表达，不运行固定合成评分。
 3. 若 v15 出现实质回归，不修改旧 v15 文件；以新的版本号发布经批准的修正或恢复内容。
 4. 通过新的 DSH Jarvis 创造模式会话观察真实任务，不因为身份与 Cordis 工具探针通过就假定长期行为无回归；已挂载旧代际的会话不强行切换。
 5. 观察官方#3158、#3159和#477的回复；#3158若被接受，优先准备独立最小补丁，#3159只按维护者选中的单项拆分，不推送整个本地分支。自然暂停/继续已获汤少坤批准形成独立提交；迁移架构文档`bf34435ec0`不要重复处理。下一次DSH升级继续在隔离worktree中显式设置`DSH_RUNTIME_SOURCE`并按目标审查，完成门禁与批准后再迁入固定路径并同步systemd、Profile HMR和GUI验证工具。

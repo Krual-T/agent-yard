@@ -50,6 +50,13 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### LifeKernel Jarvis 个人助手演进
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-23`
+- 最近：汤少坤提出迭代 Jarvis 系统提示词以善用子智能体；v15 目前只有通用并行原则，尚未规定委派适用条件、主智能体责任、交付合同、结果整合与失败恢复。
+- 已经确定：当前建议把高层委派原则写入`与我协作`，系统提示词只承担委派宪法，不固化角色清单或完整工作流；主智能体保留意图、权限、关键判断和最终整合，子智能体承担边界清晰、可独立验收且真正并行的工作。该建议尚未获实施批准。
+- 接下来：汤少坤审阅 v16 候选措辞及行为边界；批准后按单文件版本流程发布并通过真实任务观察委派收益、重复劳动、共享文件冲突和整合错误。DSH rc.8 正式切换仍另待批准。
+- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-23`
 - 最近：截至 2026-08-23，Fayu DATGS Wiki 已在提交 `0eaac57f55f6` 建立 `document-validity/` 分类体系，用 `valid`、`invalid`、`needs-review` 记录文档在明确 scope、核验时间和代码基线下的有效性；正式路径 validate 14 文档、0 错误/0 警告，索引 fresh，两个中英文查询均将分类合同排在首位。Wiki 与 DATGS 父仓库均干净，Wiki仍无远端。
@@ -63,13 +70,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。
 - 接下来：使用通用长文、内参专报和高歧义官方文章验证 `research_plan.md` 与 `writing_blueprint.md` 合同及双 Prompt；随后补齐证据评估的证据综合合同、一次性全文写作 Prompt 和主智能体路由。
 - 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
-
-### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-20`
-- 最近：DSH rc.8已在隔离工作树`/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`完成扩展后的选择性吸收，分支`codex/dsh-r8-intake`当前为`6d58d10078`且干净；正式`deepseek-harness`、Profile、生产数据和PID 1663030均未修改。
-- 已经确定：JARVIS下游只fetch和逐项比较上游，不pull、整体merge或rebase；rc.8现已吸收reasoning回传、图片尺寸与请求预算、中断前缀、默认5次重试、完整pi-ai wire compat、Direct DeepSeek多模态、Client动态模块和SQLite schema v17布局。
-- 接下来：汤少坤决定是否批准把`6d58d10078`切入正式源码与运行服务；批准前不安装、不改Profile、不迁移生产SQLite、不重启服务。DATGS v2仍从Autonomy and persistence继续逐段审阅。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`

@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-23
+* **Update**: Updated lifekernel-jarvis-assistant after subagent prompt proposal.
 * **Update**: Recorded DATGS document-validity taxonomy commit 0eaac57 and its three-state governance contract.
 
 ## 2026-08-22
