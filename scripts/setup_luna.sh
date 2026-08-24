@@ -1445,7 +1445,8 @@ ROLLBACK_READY=0
 printf '\n%s\n' 'Installed Luna project foundation.'
 printf '%s\n' 'Restart or reopen Codex so project and user-level instructions are reloaded.'
 printf 'Backups of replaced files, when present: %s and %s\n' "$PROJECT_BACKUP" "$USER_BACKUP"
-printf '%s\n' 'After installing Python 3.11+ and uv:' \
-    '  uv tool install --editable "$(pwd)/projects/okf-retrieval"' \
+printf '%s\n' 'After installing Python 3.11+ and uv:'
+printf '  uv tool install --editable "%s/projects/okf-retrieval"\n' "$PROJECT"
+printf '%s\n' \
     '  okf-retrieval validate --wiki-root wiki --format text' \
     '  uv run --project projects/okf-retrieval python -m unittest discover -s projects/okf-retrieval/tests -p "test_*.py"'
