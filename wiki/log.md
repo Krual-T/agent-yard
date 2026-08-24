@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-24
+* **Update**: Updated lifekernel-jarvis-assistant after completing the Douyin favorites inventory.
 * **Update**: Updated lifekernel-jarvis-assistant after enriching the Xiaohongshu favorites inventory.
 
 ## 2026-08-23
