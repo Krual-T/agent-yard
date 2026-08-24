@@ -50,11 +50,18 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
+### DATGS 开发写作助手智能体 Prompt 方案
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-24`
+- 最近：写作意图、宏观调研和双规划方案已形成正式候选。2026-08-24 已核对当前 Write V6 深度调研实现：G2 后服务端把确认计划按 argument 切为有界 `research_tasks`，主智能体并行委派独立深调子线程，各线程只接收冻结分片并写严格材料 JSON；服务端强制分片归属、累计派发/检索预算和来源快照校验，再自动合并为证据地图并进入证据评估。当前仍缺按问题组织的证据综合、证据不足自动补调和 `ready_for_writing=false` 阻断。
+- 已经确定：汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。
+- 接下来：先基于真实任务检查 `research_plan.md` 能否生成可独立执行的待证事项和调研协议，再重新定义深调分片产物与停止/补调规则；随后补齐按核心问题组织的证据综合合同、一次性全文写作 Prompt 和主智能体路由。
+- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
+
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。Kimi WebBridge 已恢复连接；首个专题《PDF 解析终于不用全走 OCR 了》已读取正文并定位到 `firecrawl/pdf-inspector`。官方主张与基准确有依据，但中文 CID 字体、错误或不可见文本层、混合扫描和 WPS 表格仍有公开未解决问题。
-- 已经确定：收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。目录分为不可手工改写的日期快照、可重建统一索引、人类可读视图和与具体目标绑定的短期队列；关键词分类仅作初筛。只读取收藏列表，不打开作品详情、不播放、不读取评论、不执行互动；任何浏览器外部状态修改仍须逐次确认。
-- 接下来：若继续推进该专题，在不修改 DATGS 生产状态的前提下，用约 30 份脱敏 PDF 对照现有 PyMuPDF、`pdf-inspector 1.17.0` 原生路径与 MinerU，先验证误路由、中文静默损坏和异常文件治理，再判断 MinerU 入队与 GPU 任务减少是否足以覆盖新增维护成本。后续专题继续从统一索引按目标筛选，新增盘点使用增量快照。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
+- 最近：小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。首个专题已定位并核验 `firecrawl/pdf-inspector`。LifeKernel 现新增项目级 `read-local-documents` Skill，固定本地 AnyDoc 0.2.3，可把 Office、OpenDocument、RTF、EPUB、CSV 和文本型 PDF 转为 Markdown；代表性格式、损坏文件、无文本 PDF 和无联网转换均已验证。
+- 已经确定：收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。文档读取能力只在 LifeKernel 项目启用，原文件保持不变，默认输出临时 Markdown；不全局安装、不上传云端、不自动升级 AnyDoc。扫描版或图片型 PDF 明确转入单独 OCR 判断，PDF 结果仍需检查中文编码、表格和阅读顺序。任何浏览器外部状态修改仍须逐次确认。
+- 接下来：在真实本地文档任务中观察 `read-local-documents` 的中文、复杂版面、图表和公式保真度，必要时用 pdftotext、pdfinfo 或 LibreOffice 交叉检查；OCR、云解析或 AnyDoc 升级另行批准。若继续推进 PDF 专题，再用约 30 份脱敏 PDF 对照 PyMuPDF、`pdf-inspector 1.17.0` 与 MinerU。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
@@ -63,13 +70,6 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：DATGS 文档有效性不复用 Wiki 页面的治理 `status`，统一写入 `x-datgs.document_validity.verdict`；证据不足或关联实现变化时归入 `needs-review`，不得被迫判为 valid/invalid。判定变化时移动同一记录并更新 verdict，由 Git 保留历史；首版范围仍只覆盖 agent_runtime/agent_sessions 相关文档。
 - 接下来：发现或复核范围内文档时，按合同创建 document-validity record；关联代码变化后先把原 valid 记录转为 needs-review，完成源码和测试核验后再定案。只有显式调用 `$maintain-datgs-wiki` 才批量审阅 develop merge；另行决定无远端 Wiki 是否需要备份。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
-
-### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-22`
-- 最近：写作意图和宏观调研阶段已形成确认版。总规划方法论调研现已落为“双智能体”方案：总规划智能体在深调前产出 `research_plan.md`，新增写作蓝图智能体在证据评估后产出 `writing_blueprint.md`；两者分别使用独立完整 Prompt、独立子线程和显式产物传递。正式写作目标为一次性生成全文。完整调研、阶段对照、双产物合同与双 Prompt 已写入飞书文档。
-- 已经确定：汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。
-- 接下来：使用通用长文、内参专报和高歧义官方文章验证 `research_plan.md` 与 `writing_blueprint.md` 合同及双 Prompt；随后补齐证据评估的证据综合合同、一次性全文写作 Prompt 和主智能体路由。
-- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel 周期复盘 v2 改造
 - 主题：`lifekernel-periodic-review-v2`；状态：`active`，保护；最近有效参与：`2026-08-19`

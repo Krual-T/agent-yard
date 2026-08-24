@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-24
+* **Update**: Refined current Write V6 deep research audit details.
+* **Update**: Updated datgs-writing-agent-prompts after auditing current Write V6 deep research implementation.
 * **Update**: Updated lifekernel-jarvis-assistant after restoring WebBridge and reviewing pdf-inspector favorite.
 * **Update**: Started the first favorites review queue for the PDF parsing note and recorded the browser connection blocker.
 * **Update**: Moved social favorites from drafts into a structured local private library with a deduplicated unified index.

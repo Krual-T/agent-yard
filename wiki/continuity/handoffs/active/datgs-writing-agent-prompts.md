@@ -32,19 +32,23 @@ sources:
     resource: https://lawftech.feishu.cn/docx/XqmJd80fQo1dWzxNML9ceY1qnIg
     author: process:jarvis
     last_modified: 2026-08-22
+  - id: datgs-write-v6-current-deep-research
+    resource: ssh://fayu-dev-tsk/~/projects/datgs-backend?ref=origin/develop
+    author: project:datgs-backend
+    last_modified: 2026-08-24
 x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-22T12:25:41+08:00
+  last_engaged_at: 2026-08-24T16:58:47+08:00
   value:
     continuity: high
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "写作意图和宏观调研阶段已形成确认版。总规划方法论调研现已落为“双智能体”方案：总规划智能体在深调前产出 `research_plan.md`，新增写作蓝图智能体在证据评估后产出 `writing_blueprint.md`；两者分别使用独立完整 Prompt、独立子线程和显式产物传递。正式写作目标为一次性生成全文。完整调研、阶段对照、双产物合同与双 Prompt 已写入飞书文档。"
+    current: "写作意图、宏观调研和双规划方案已形成正式候选。2026-08-24 已核对当前 Write V6 深度调研实现：G2 后服务端把确认计划按 argument 切为有界 `research_tasks`，主智能体并行委派独立深调子线程，各线程只接收冻结分片并写严格材料 JSON；服务端强制分片归属、累计派发/检索预算和来源快照校验，再自动合并为证据地图并进入证据评估。当前仍缺按问题组织的证据综合、证据不足自动补调和 `ready_for_writing=false` 阻断。"
     decision: "汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。"
-    next: "使用通用长文、内参专报和高歧义官方文章验证 `research_plan.md` 与 `writing_blueprint.md` 合同及双 Prompt；随后补齐证据评估的证据综合合同、一次性全文写作 Prompt 和主智能体路由。"
+    next: "先基于真实任务检查 `research_plan.md` 能否生成可独立执行的待证事项和调研协议，再重新定义深调分片产物与停止/补调规则；随后补齐按核心问题组织的证据综合合同、一次性全文写作 Prompt 和主智能体路由。"
 ---
 
 # Handoff
@@ -124,6 +128,10 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 
 完整调研报告已写入飞书文档“写作 V6 规划链路：方法论调研、双智能体产物合同与 Prompt”：`https://lawftech.feishu.cn/docx/XqmJd80fQo1dWzxNML9ceY1qnIg`，当前 revision 7。文档包括调研问题与来源层级、proposal/prospectus、research design、review protocol、Epitome/Argument-outline 与 Toulmin 对照、社科—V6 双轨阶段表、目标主链、双智能体边界和上下文传递、当前实现偏差、`research_plan.md` 与 `writing_blueprint.md` 的完整合同和验收标准、两份可独立部署的完整 Prompt、工程建议、验证方案及参考资料。已回读目录、关键 Prompt 和链接，写入无 warnings。
 
+2026-08-24 重新核对 Fayu 开发机当前源码。工作树位于 `user/tangshaokun/20260823_chore_documentation_agent_instructions`，该分支已合并 `origin/develop`，相对 develop 的差异是文档整理，没有改动 Write V6 深调实现。当前 G2 确认后由 `confirm_task_plan` 立即创建 `material_research` run，并把计划中每个 argument 的 `to_verify` 按 argument 聚合为 `research_tasks`；超过体裁上限时把尾部任务合并，通用长文上限为 8 个任务/24 次累计检索，内参专报为 6 个任务/18 次累计检索。主智能体只负责按 `workflow_item_id` 并行 `spawn_agent`，服务端向每个 child thread 注入单个冻结分片，子线程使用 DeepSeek V4 Pro 和知识库、联网、网页精读、数据查询、文件工具，产出固定 `write-v6.material-shard.v1` JSON。运行层以数据库租约强制累计子智能体数和搜索工具调用数，以 Pydantic 契约限制待证项归属、来源类型、时间、强度和支持/反对立场；网页逐字引用必须绑定任务内保存的原文快照，校验工具会检查摘录能否在快照定位。run 成功后，服务端即使遇到缺失、无效或未校验分片也会降级记为 evidence gap，持久化不可变 evidence map 并自动进入证据评估。相关 21 项单元测试通过；现有集成测试仍由测试代码直接写入材料，不代表真实模型和联网深调已验收。
+
+这次核对同时确认深调的主要缺口：任务切分只按既有 argument，不表达跨论点研究问题、替代解释、反证条件、来源覆盖或调研方法；`dig_task_time_limit_seconds` 只进入冻结输入，没有独立执行点消费，实际依赖通用子智能体超时；材料校验报告即使有问题也不阻止分片合并，未校验分片同样进入材料池；`dig_max_supplement_rounds` 只限制 failed run 的人工重试，没有按 evidence gap 自动生成补调任务；证据评估只输出摘要、覆盖 id、缺口、冲突和 `ready_for_writing`，其中 `ready_for_writing=false` 不阻断后续写作。因而当前实现更接近“有界并行取材器”，还不是能按研究问题综合回答、依据证据修正工作假设并闭环补调的完整深度调研阶段。
+
 ## 未决事项
 
 - 用户是否认可完整主链、三个用户确认门和自动返修的回退路由。
@@ -136,13 +144,15 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 - V6 的三项关键偏差是否先修复，以及是否安排真实模型、联网检索、前端和开发环境的端到端验收，尚未决定。
 - 08-21 临时小会是否已对第一版回退方向、下游指针失效范围和证据不足分支形成明确决定，当前记录尚未闭环。
 - 宏观调研与双规划智能体合同仍需用真实任务验证；验证失败时按具体失败语义调整，不先增加新的字段、阶段或智能体。
+- 深调任务应继续按 argument 切分，还是改为由 `research_plan.md` 显式定义研究问题、来源/方法、反证条件和停止标准，尚未决定。
+- 分片校验问题应阻断、降级排除还是进入证据评估，以及 evidence gap 触发补调的条件和上限，尚未定义。
 
 ## 下一步
 
-1. 用通用长文、内参专报和高歧义官方文章端到端验证意图识别、宏观调研、总规划和写作蓝图，检查暂定结论边界、深调可执行性、证据后修订能力和一次性写作可消费性。
-2. 定义证据分析与评估阶段的证据综合产物，使其能按核心问题输出证据性回答、支持与反对材料、强度、边界、冲突、未知及对 `research_plan.md` 的影响。
-3. 设计一次性全文写作智能体的唯一产物和完整 Prompt，再完善主智能体路由、回退和确认门。
-4. 核对 2026-08-21 临时小会的实际结论，并决定 V6 是否取代 V5 成为当前 baseline；之后安排真实模型、联网、前端和开发环境端到端验收。
+1. 用通用长文、内参专报和高歧义官方文章验证 `research_plan.md` 能否为每个深调任务提供研究问题、待证主张、替代解释、来源/方法、边界和停止标准，而不只是现有 argument 下的 `to_verify` 列表。
+2. 重新定义深调分片与阶段汇总合同，明确校验失败的处理、补调触发条件、预算继承和成功/降级/阻断语义。
+3. 定义证据分析与评估阶段的证据综合产物，使其能按核心问题输出证据性回答、支持与反对材料、强度、边界、冲突、未知及对 `research_plan.md` 的影响。
+4. 设计一次性全文写作智能体的唯一产物和完整 Prompt，再完善主智能体路由、回退和确认门；之后安排真实模型、联网、前端和开发环境端到端验收。
 
 ## 深入资料
 
