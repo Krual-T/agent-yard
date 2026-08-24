@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-24
+* **Update**: Updated lifekernel-jarvis-assistant after enriching the Xiaohongshu favorites inventory.
+
 ## 2026-08-23
 * **Update**: Updated lifekernel-jarvis-assistant after Xiaohongshu title inventory and classification.
 * **Update**: Updated lifekernel-jarvis-assistant after Kimi WebBridge installation and Xiaohongshu read-only verification.

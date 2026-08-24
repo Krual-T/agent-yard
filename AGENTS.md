@@ -51,10 +51,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 <!-- memory-recent:start -->
 
 ### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-23`
-- 最近：Kimi WebBridge 已用低频只读方式遍历小红书收藏标题：页面显示 498 篇，接口实际返回 372 条且明确无更多，其中 371 条有标题；完整原标题清单和逐条分类清单保存在本机 Git 忽略目录。
-- 已经确定：本轮只读取标题，不打开正文、不读取评论、不执行互动；显示数与可读取数的差额不补造，按删除、转私密、失效或计数未回收等可能性保留不确定性。分类仅按标题语义初分。浏览器外部状态修改仍须逐次确认。
-- 接下来：按需要从 371 条清单中继续做主题筛选、去芜存菁或建立可行动的阅读队列，不默认读取全文；另行决定是否清理 Claude 与 OpenClaw 的额外 Skill。v16 行为与 DSH rc.8 切换继续按原边界跟踪。
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
+- 最近：Kimi WebBridge 已完成小红书收藏的低频只读列表盘点：页面显示 498 篇，接口可访问 372 条且明确无更多，其中 371 条有标题；增强清单已为全部 371 条补齐作者、作者 ID、图文/视频类型、点赞显示值、笔记 ID 和标题分类，并保存在本机 Git 忽略目录。
+- 已经确定：只读取收藏列表卡片，不打开正文、不读取评论、不执行互动；优先复用页面现有 DOM 与既有分页结果，不追加网站请求。显示数与可读取数的差额不补造；分类仍仅按标题语义初分。Cookie、xsec_token、头像和封面地址不保存，浏览器外部状态修改仍须逐次确认。
+- 接下来：按需要从增强清单做主题筛选、去芜存菁、作者聚合或建立可行动的阅读队列；只有具体判断需要时才少量读取正文。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill。v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
