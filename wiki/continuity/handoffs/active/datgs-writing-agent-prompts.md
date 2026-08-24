@@ -6,7 +6,7 @@ tags: [continuity, work, datgs, writing-agent, prompt]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-24T17:18:04+08:00
+  at: 2026-08-24T18:06:55+08:00
 sources:
   - id: writing-agent-planning-meeting
     resource: ../../../../feishu/logs/evidence/daily/2026/08/2026-08-18/supplements/ai-writing-agent-planning-analysis.md
@@ -36,19 +36,23 @@ sources:
     resource: ssh://fayu-dev-tsk/~/projects/datgs-backend?ref=origin/develop
     author: project:datgs-backend
     last_modified: 2026-08-24
+  - id: datgs-evidence-research-skill
+    resource: ssh://fayu-dev-tsk/~/projects/datgs-backend/server/agent_runtime/skills/evidence-research/SKILL.md
+    author: project:datgs-backend
+    last_modified: 2026-08-24
 x-lifekernel-continuity:
   thread_key: datgs-writing-agent-prompts
   state: active
   protected: false
-  last_engaged_at: 2026-08-24T17:18:04+08:00
+  last_engaged_at: 2026-08-24T18:06:55+08:00
   value:
     continuity: high
     durable: medium
     rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
   card:
-    current: "写作意图、宏观调研和双规划方案已形成正式候选。2026-08-24 已核对当前 Write V6 深调实现并完成一轮公开研究：现实现是按 argument 分片、有界并行、严格材料校验的取材器，但缺少研究问题驱动的自适应检索、证据更新、缺口/冲突判断、重规划和补调闭环。学术、OpenAI、Anthropic、智谱、Kimi 与开源实践共同表明，可靠自主调研的核心是持续更新的证据—缺口—下一步循环；多智能体只适合可并行且依赖较弱的方向。"
-    decision: "汤少坤明确判断当前深度调研不可用，决定先重新调研和设计，不以现有实现作为目标约束。目标主链仍为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。研究计划应是可修订的研究议程，不是不可变化的任务清单；深调负责足以驱动下一步检索的局部相关性、来源质量、冲突和覆盖判断，证据评估负责跨材料的全局综合与结论裁决。"
-    next: "先形成深度调研的方法论、阶段边界、最小产物、动态停止条件、并行策略和失败交接设计，再由产物反推完整 Prompt；随后用通用长文、内参专报和高歧义官方文章验证覆盖、证据可追溯性、冲突处理、终止和下游可消费性。"
+    current: "写作意图、宏观调研和双规划方案已形成正式候选。2026-08-24 已核对当前 Write V6 深调和既有 `evidence-research` Skill。Skill 本身已有问题拆分、并行探索、信源台账、主张级交叉校验、综合、动态调整和批判返修，主要缺陷不是不会调研，而是 Write V6 没有继承这套方法，且阶段间缺少确定性的产物消费合同：前序 `representation.json`、`macro_research.md`、`research_plan.md` 没有成为深调的控制输入，深调结果也没有被证据评估、写作蓝图和正文按主张确定性消费。"
+    decision: "汤少坤把重新设计的核心收敛为双向利用：既要充分利用前面阶段的产出，也要充分利用深调本阶段产生的资料。不能把 `evidence-research` 整体原样嵌入，因为它会自行重新框定和生成研究计划；应抽取其证据方法并改造成写作流水线中的承接阶段。上游产物分别约束范围、提供问题空间和研究议程；深调围绕议程动态取得并组织证据；下游通过主张—证据映射和综合判断确定性消费，而不是仅收到材料列表或薄摘要。"
+    next: "先画清阶段间的输入使用矩阵和输出消费矩阵，再设计深调的最小证据产物与循环。重点决定 `research_plan.md` 如何初始化并动态更新研究状态、现有 `source_register`/`triangulation`/`synthesis` 哪些语义复用、证据评估与写作蓝图如何按 claim 消费，以及正文如何留下实际使用 manifest。"
 ---
 
 # Handoff
@@ -134,6 +138,8 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 
 2026-08-24，汤少坤据此明确判断当前深度调研不可用，要求先重新研究自主调研智能体。对学术研究、OpenAI、Anthropic、智谱 AutoGLM Rumination、Kimi-Researcher，以及 LangChain Open Deep Research、GPT Researcher、DeerFlow 的公开资料和 Issues 抽样后形成初步判断：深调不能被建模为固定查询或固定分片的一次性执行，而应围绕研究问题运行“计划/假设 → 检索与精读 → 原子证据提取 → 来源与冲突局部判断 → 覆盖/缺口更新 → 重规划或停止”的循环。深调需要做局部判断以决定下一步，但不替代后续证据评估的全局综合；并行子智能体只用于可独立方向，必须返回有界证据补丁、明确失败状态和剩余缺口，不能把完整轨迹灌入主上下文。BrowseComp 类精确寻事实基准不足以单独评估写作深调，还要分别检查报告/答案质量、引用正确性与完整性、来源质量、冲突覆盖、终止、失败传播和下游可消费性。
 
+同日核对现有 `server/agent_runtime/skills/evidence-research/` 后确认，它已经包含较成熟的证据方法：按可回答问题而非搜索词拆方向，方向专家并行使用全部来源，调研总结专家统一生成 `source_register.md`、`triangulation.md`、`synthesis.md` 和 `chart_plan.md`，再根据矛盾与空白动态调整计划，Deep 模式还增加独立批判审验和缺口回环。因此问题不在于从零发明检索方法，而在于 Write V6 没有继承其方法和产物消费链。该 Skill 是从用户请求自行框定到成文交接的完整工作流，若直接嵌入 G2 后会重复生成 `research_plan.md`，并可能覆盖意图识别、宏观调研和总规划已经完成的工作。新的深调阶段应抽取其证据获取、交叉校验、动态调整和综合语义，同时把前序 `representation.json`、`macro_research.md`、`research_plan.md` 作为有明确用途的冻结输入；下游也不能只接收 evidence map 或薄摘要，而要按研究问题和 `claim_id` 消费证据综合，并记录写作蓝图及正文实际采用了哪些证据。
+
 ## 未决事项
 
 - 用户是否认可完整主链、三个用户确认门和自动返修的回退路由。
@@ -149,13 +155,14 @@ V6 已实现意图确认、宏观调研、规划、G2 计划确认、深度材�
 - 深调任务如何从 `research_plan.md` 的研究问题、证据需求、替代解释和反证条件动态生成，尚未形成正式合同；已经不再把按 argument 固定切分视为默认目标。
 - 分片校验问题应阻断、降级排除还是进入证据评估，以及 evidence gap 触发补调的条件和上限，尚未定义。
 - 深调的唯一业务产物应是 Markdown、结构化证据包还是二者之一，尚未决定；必须避免仅生成不可追溯的长篇调研报告，也避免为工程便利预设过重 Schema。
+- `evidence-research` 的四类综合产物应全部保留、合并为更小合同还是分成机器真源与人类视图，尚未决定；判断标准是能否承接前序计划并被证据评估、写作蓝图和正文确定性消费，而不是文件数量。
 
 ## 下一步
 
-1. 形成深度调研阶段设计稿：明确研究问题驱动的自适应循环、与证据评估的边界、最小产物、来源读取与证据定位、覆盖/冲突/缺口状态、动态停止条件、并行条件和失败语义。
-2. 由产物合同反推深调 Prompt 与主智能体路由，明确何时重规划、补调、降级、阻断或返回用户，而不是沿用固定 argument 分片和固定搜索次数。
-3. 用通用长文、内参专报和高歧义官方文章验证检索覆盖、证据可追溯性、冲突处理、循环终止、失败传播和证据评估可消费性。
-4. 补齐证据综合合同与一次性全文写作 Prompt；之后安排真实模型、联网、前端和开发环境端到端验收。
+1. 先建立阶段间输入使用矩阵：逐项说明 `representation.json`、`macro_research.md`、`research_plan.md` 和用户材料在深调中约束什么决策，避免只作为背景全文注入。
+2. 建立输出消费矩阵：逐项说明来源、证据、冲突、缺口和综合判断如何被证据评估、写作蓝图、全文写作和审验实际消费，并设计 claim-level usage manifest。
+3. 在此基础上形成深调设计稿，选择性复用 `evidence-research` 的信源台账、主张级核验、动态调整、批判回环和停止规则，再由最小产物反推 Prompt 与路由。
+4. 用通用长文、内参专报和高歧义官方文章验证前序利用率、证据利用率、可追溯性、冲突处理、循环终止和下游成文效果；之后补齐一次性全文写作与端到端实现。
 
 ## 深入资料
 
