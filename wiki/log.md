@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-24
+* **Update**: Installed pinned AnyDoc document-reading capability for LifeKernel.
 * **Update**: Refined current Write V6 deep research audit details.
 * **Update**: Updated datgs-writing-agent-prompts after auditing current Write V6 deep research implementation.
 * **Update**: Updated lifekernel-jarvis-assistant after restoring WebBridge and reviewing pdf-inspector favorite.

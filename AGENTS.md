@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
-### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：写作意图、宏观调研和双规划方案已形成正式候选。2026-08-24 已核对当前 Write V6 深度调研实现：G2 后服务端把确认计划按 argument 切为有界 `research_tasks`，主智能体并行委派独立深调子线程，各线程只接收冻结分片并写严格材料 JSON；服务端强制分片归属、累计派发/检索预算和来源快照校验，再自动合并为证据地图并进入证据评估。当前仍缺按问题组织的证据综合、证据不足自动补调和 `ready_for_writing=false` 阻断。
-- 已经确定：汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。
-- 接下来：先基于真实任务检查 `research_plan.md` 能否生成可独立执行的待证事项和调研协议，再重新定义深调分片产物与停止/补调规则；随后补齐按核心问题组织的证据综合合同、一次性全文写作 Prompt 和主智能体路由。
-- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
-
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
 - 最近：小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。首个专题已定位并核验 `firecrawl/pdf-inspector`。LifeKernel 现新增项目级 `read-local-documents` Skill，固定本地 AnyDoc 0.2.3，可把 Office、OpenDocument、RTF、EPUB、CSV 和文本型 PDF 转为 Markdown；代表性格式、损坏文件、无文本 PDF 和无联网转换均已验证。
 - 已经确定：收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。文档读取能力只在 LifeKernel 项目启用，原文件保持不变，默认输出临时 Markdown；不全局安装、不上传云端、不自动升级 AnyDoc。扫描版或图片型 PDF 明确转入单独 OCR 判断，PDF 结果仍需检查中文编码、表格和阅读顺序。任何浏览器外部状态修改仍须逐次确认。
 - 接下来：在真实本地文档任务中观察 `read-local-documents` 的中文、复杂版面、图表和公式保真度，必要时用 pdftotext、pdfinfo 或 LibreOffice 交叉检查；OCR、云解析或 AnyDoc 升级另行批准。若继续推进 PDF 专题，再用约 30 份脱敏 PDF 对照 PyMuPDF、`pdf-inspector 1.17.0` 与 MinerU。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
+### DATGS 开发写作助手智能体 Prompt 方案
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-24`
+- 最近：写作意图、宏观调研和双规划方案已形成正式候选。2026-08-24 已核对当前 Write V6 深度调研实现：G2 后服务端把确认计划按 argument 切为有界 `research_tasks`，主智能体并行委派独立深调子线程，各线程只接收冻结分片并写严格材料 JSON；服务端强制分片归属、累计派发/检索预算和来源快照校验，再自动合并为证据地图并进入证据评估。当前仍缺按问题组织的证据综合、证据不足自动补调和 `ready_for_writing=false` 阻断。
+- 已经确定：汤少坤确认不复用同一总规划角色，因两份 Prompt 与职责不同而新增写作蓝图智能体。目标主链为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。写作蓝图默认为内部自动阶段，只有证据导致目的、基本角度、立场或范围实质变化时才重新请求用户确认。
+- 接下来：先基于真实任务检查 `research_plan.md` 能否生成可独立执行的待证事项和调研协议，再重新定义深调分片产物与停止/补调规则；随后补齐按核心问题组织的证据综合合同、一次性全文写作 Prompt 和主智能体路由。
+- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-23`

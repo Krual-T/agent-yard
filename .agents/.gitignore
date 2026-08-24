@@ -13,6 +13,8 @@ skills/*
 !skills/operate-life-kernel/**
 !skills/evolve-life-kernel/
 !skills/evolve-life-kernel/**
+!skills/read-local-documents/
+!skills/read-local-documents/**
 !skills/develop-dsh-plugins/
 !skills/develop-dsh-plugins/**
 !skills/j-space/

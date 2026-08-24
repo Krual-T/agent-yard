@@ -260,19 +260,27 @@ sources:
     resource: conversation://lifekernel/2026-08-24-pdf-inspector-favorite-review
     author: human:tang-shaokun
     last_modified: 2026-08-24
+  - id: lifekernel-anydoc-installation
+    resource: conversation://lifekernel/2026-08-24-anydoc-installation
+    author: human:tang-shaokun
+    last_modified: 2026-08-24
+  - id: local-document-reading-skill
+    resource: ../../../../.agents/skills/read-local-documents/SKILL.md
+    author: process:jarvis
+    last_modified: 2026-08-24
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-24T15:50:15+08:00
+  last_engaged_at: 2026-08-24T16:59:04+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。Kimi WebBridge 已恢复连接；首个专题《PDF 解析终于不用全走 OCR 了》已读取正文并定位到 `firecrawl/pdf-inspector`。官方主张与基准确有依据，但中文 CID 字体、错误或不可见文本层、混合扫描和 WPS 表格仍有公开未解决问题。"
-    decision: "收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。目录分为不可手工改写的日期快照、可重建统一索引、人类可读视图和与具体目标绑定的短期队列；关键词分类仅作初筛。只读取收藏列表，不打开作品详情、不播放、不读取评论、不执行互动；任何浏览器外部状态修改仍须逐次确认。"
-    next: "若继续推进该专题，在不修改 DATGS 生产状态的前提下，用约 30 份脱敏 PDF 对照现有 PyMuPDF、`pdf-inspector 1.17.0` 原生路径与 MinerU，先验证误路由、中文静默损坏和异常文件治理，再判断 MinerU 入队与 GPU 任务减少是否足以覆盖新增维护成本。后续专题继续从统一索引按目标筛选，新增盘点使用增量快照。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。"
+    current: "小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。首个专题已定位并核验 `firecrawl/pdf-inspector`。LifeKernel 现新增项目级 `read-local-documents` Skill，固定本地 AnyDoc 0.2.3，可把 Office、OpenDocument、RTF、EPUB、CSV 和文本型 PDF 转为 Markdown；代表性格式、损坏文件、无文本 PDF 和无联网转换均已验证。"
+    decision: "收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。文档读取能力只在 LifeKernel 项目启用，原文件保持不变，默认输出临时 Markdown；不全局安装、不上传云端、不自动升级 AnyDoc。扫描版或图片型 PDF 明确转入单独 OCR 判断，PDF 结果仍需检查中文编码、表格和阅读顺序。任何浏览器外部状态修改仍须逐次确认。"
+    next: "在真实本地文档任务中观察 `read-local-documents` 的中文、复杂版面、图表和公式保真度，必要时用 pdftotext、pdfinfo 或 LibreOffice 交叉检查；OCR、云解析或 AnyDoc 升级另行批准。若继续推进 PDF 专题，再用约 30 份脱敏 PDF 对照 PyMuPDF、`pdf-inspector 1.17.0` 与 MinerU。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。"
 ---
 
 # Handoff
@@ -304,6 +312,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 汤少坤指定从小红书《PDF 解析终于不用全走 OCR 了》开始利用收藏库，并要求 Jarvis 自行恢复 Kimi WebBridge。问题最终定位为 Chrome 未运行且 Codex 进程缺少桌面环境变量；从 GNOME Shell 取得必要环境后，日常 Chrome `Profile 2` 与 WebBridge v1.11.6 已重新连接。Jarvis 通过只读会话读取原笔记和评论，定位项目为 Firecrawl 的 `pdf-inspector`，未点赞、评论或改变收藏。
 
 随后完成一手核验：笔记发布时的 `0.1.7` 路线确实以纯 Rust 原生文本分类、提取和 Markdown 转换为主，官方给出的 10–50ms 分类、原生文本 PDF 200ms 内处理，以及 200 份 PDF 基准的 0.875/0.915/0.814 均能在当日仓库资料中找到。当前包已发展到 `1.17.0`，并在 `v1.15.0` 起加入可选 PP-OCRv6 Small；默认和浏览器路径仍不加载模型，启用本地 OCR 则需要外部 PDFium、ONNX Runtime 和模型。公开 issue 同时确认中文 CID 字体、错误或不可见 OCR 文本层、混合扫描误路由、空 Markdown 静默成功和 Word/WPS 表格误吞仍是真实边界。结论不是替换 PyMuPDF/MinerU，而是把它作为候选的快速原生路径与页面级路由器做隔离小样本试验；生产接入前必须用结果质量门禁捕获中文乱码、空/稀疏文本和扫描正文遗漏。
+
+汤少坤随后澄清，这项能力不用于 DATGS，而应作为 LifeKernel 自身读取本地文件的通用能力；在确认 Jarvis 当时只有 `pdftotext`、`pdfinfo` 和 LibreOffice 等分散回退、没有稳定统一的 Office／电子书／表格读取入口后，他明确批准安装 AnyDoc。实现采用项目级 `read-local-documents` Skill，固定 `@firecrawl/anydoc@0.2.3` 到 Git 忽略的 `.lifekernel/tools/anydoc/0.2.3/`，转换只调用本地二进制，不上传文件、不全局安装、不改原文件，默认把派生 Markdown 放入临时目录。扫描版或图片型 PDF 明确失败并提示需要 OCR；版本升级、云 OCR 和其他权限扩张仍需再次批准。
 
 同日，汤少坤通过截图指出 `Content scan` 卡片的圆形雷达会在旋转时离开卡片边界，并要求先确认对应工具，再判断是否有更准确的展示方式。目标不只是给雷达补定位，而是让运行态视觉与 `grep` 等工作区文本匹配的真实语义一致，同时保持当前连续自由空间 HUD 的边界、碰撞与状态真实性。
 
@@ -419,6 +429,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - JARVIS 与官方产品层解耦的方向保持不变，但“每个改过的官方插件都复制改名并替换”不再是已确定方案；如果 UI、Client Runtime、Host 与 Agent Loop 需要共同演进，应优先评估把当前 Harness checkout 作为单一 JARVIS 下游产品 Fork，以语义清晰的本地提交或补丁记录上游差异，只把真正独立、具有单独生命周期的能力继续放在外部插件。
 - rc.7 保持官方“所有已注册 settings namespace 自动Web暴露”的语义，不恢复本地 `exposeToWeb` 安全模型；插件来源分类保留官方Host inventory作为唯一权威，LifeKernel只提供分组Client投影。
 - 能力建设以真实任务结果为依据，不用固定评分、功能数量、信源数量或 prompt 长度替代判断。
+- LifeKernel 本地文档读取使用项目级 `read-local-documents` Skill 与固定 AnyDoc 0.2.3；原文件保持不变，派生 Markdown 默认临时保存，转换过程不得上传文档。扫描版或图片型 PDF 不伪装成成功结果，明确提示需要 OCR；AnyDoc 升级、全局安装、云解析和 OCR 集成仍需汤少坤再次批准。
 - 短期不新增常驻信源、独立记忆整理任务或其他未经批准的持久化机制。
 - DSH OpenAI 路由使用顶层 `instructions` 覆盖供应商 baseline；`jarvis` 是新 DSH 会话默认 preset，已有会话保持原 preset。
 - 本机 Fayu Codex 凭据按 `FayuDCF` 与 `FayuTSK` 两个 provider 分离，静态字段保存在权限 600 的 `~/.codex/auth.json`，provider 用动态认证命令读取；不把实际 key 写入 `config.toml`，也不把自定义字段误称为 Codex 自动注入的进程环境变量。
@@ -441,6 +452,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 小红书账号 `Krual` 的收藏页已完成只读验证和低频列表盘点：页面显示 498 篇笔记、4 个专辑、0 个文件；接口实际返回 372 条记录后明确 `has_more: false`，其中 371 条有标题、1 条标题为空。显示数与可读取数的差额未被假定为可恢复内容。三平台清单、快照、统一索引和专题队列现统一保存在 Git 忽略的 `.lifekernel/favorites/`，不再占用 drafts；Cookie、xsec_token、签名参数、鉴权 token、头像、封面和媒体地址不保存。
 - Kimi WebBridge 会话 `pdf-parsing-favorite` 当前在线，标签组为“PDF解析收藏核验”；含原笔记与 GitHub 一手资料标签。除非汤少坤明确要求，不自动关闭该 session。
 - 《PDF 解析终于不用全走 OCR 了》的专题记录已更新为“隔离试验，不直接采用”：候选架构为文件结构预检后运行 `pdf-inspector` 原生提取，经质量门禁放行；中文编码异常、空/稀疏文本、复杂表格/多栏、扫描或混合页由 PyMuPDF 交叉检查或进入 MinerU/OCR。首轮不启用其自带 OCR，也不修改 DATGS 生产队列或配置。
+- LifeKernel 已安装项目级 `read-local-documents` Skill；AnyDoc 0.2.3 运行时位于 Git 忽略的 `.lifekernel/tools/anydoc/0.2.3/`。DOCX、PPTX、XLSX、EPUB 和文本型 PDF 代表样本均成功转换，损坏 DOCX 与无文本 PDF 均正确拒绝且不遗留输出；`strace -f -e trace=network` 验证已安装运行时转换 DOCX 时没有网络系统调用。现有 `pdftotext`、`pdfinfo` 和 LibreOffice 继续作为结果可能改变判断时的回退。
 
 - rc.8 选择性吸收候选位于 `/home/Shaokun.Tang/Projects/deepseek-harness-r8-intake`，分支 `codex/dsh-r8-intake`，HEAD 为 `6d58d10078` 且工作树干净；十一个本地提交都位于正式 rc.7 基线 `4b0b68a8ee` 之后，没有 push、安装或接管运行态。
 - 当前 3080 仍从正式 `/home/Shaokun.Tang/Projects/deepseek-harness` 的 `codex/dsh-rc7-pluginized-merge` 分支、提交 `4b0b68a8ee` 启动，服务 PID 为 `1663030`。正式源码、Web Profile、生产设置与会话数据均未因 rc.8 候选改变。
@@ -494,6 +506,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 - 是否继续执行 `pdf-inspector` 的约 30 份脱敏 PDF 隔离评测；重点不是通用跑分，而是相对 DATGS 现有 PyMuPDF + MinerU 路线能否降低 MinerU 入队，同时不产生中文静默损坏和误路由。
 - 是否基于当前标题分类继续筛选其他高价值收藏、建立阅读队列，或对某一主题少量打开正文做深度总结；未经新请求不默认读取全文。
+- `read-local-documents` 仍需通过真实中文文档、复杂表格、图表、公式和多栏 PDF 观察保真度；扫描 PDF 的 OCR 能力尚未安装，也不应把 AnyDoc 的文本转换成功等同于完整视觉理解。
 - 是否删除安装器放入 Claude 与 OpenClaw 用户目录的额外 Kimi WebBridge Skill；保留不会自动扩大浏览器权限，但会让另外两个宿主也具备调用入口。
 
 - rc.8 候选代码与门禁已经完成，正式切换仍需汤少坤明确批准。批准后才把正式源码前移到候选提交、按现有 Profile 和启动命令构建并冷重启 PID `1663030` 对应服务，再验证 HTTP／HTTPS、现有 GUI、模型请求、Pause／Continue、图片、动态 Client 装载与回滚路径；生产 SQLite 若仍未启用则不做无意义迁移，若已启用则必须先备份并按 schema 17 的拒绝旧格式边界单独制定切换步骤。
@@ -548,7 +561,7 @@ Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置�
 19. Windows端断开并重新连接`DT-Home`，让托管app-server重新读取默认`OpenAI`配置；确认LifeKernel列表出现多页历史任务、当前“排查 Windows Linux 会话过少”可打开，并核对模型选择仍显示`Fayu DCF`与`Fayu TSK`。独立app-server验证已经通过，不在当前活跃任务内强制重启daemon。
 20. 在当前JARVIS页面观察对话结束后的中央J：三层轨道应保持青色并低速旋转，核心应以5.8秒周期缓慢呼吸；Thinking仍明显更快且按既有状态换色。若主观强度不合适，只调整Idle/Final动画时长或幅度，不改变当前颜色。
 21. 等待汤少坤审阅并批准 rc.8 正式切换。批准前保持正式 `4b0b68a8ee`、Profile、生产数据和 PID `1663030` 不变；批准后以 `6d58d10078` 为候选锚点完成构建、现有服务冷重启、真实 GUI、模型链路和动态 Client 装载验收，并以 `4b0b68a8ee` 作为源码回滚点，不启动第二个 Web 服务。SQLite 生产切换必须先确认实际 backend 与数据路径，不把候选测试等同于迁移完成。
-22. 三平台收藏库已迁入 `.lifekernel/favorites/` 并建立 625 条去重统一索引；首个专题《PDF 解析终于不用全走 OCR 了》已完成原笔记和一手来源核验，结论为隔离试验、不直接采用。若继续，固定 `pdf-inspector 1.17.0`，用约 30 份脱敏 PDF 对照 PyMuPDF 与 MinerU，先验证误路由、中文静默损坏、异常文件和队列治理，再评估延迟及 GPU 任务减少。新增盘点使用新的日期快照并更新 current 索引，不覆盖 2026-08-24 基线。抖音的 33 条失效收藏目前只有作品 ID；B 站另有 2 个作品只有 BV 号和资源 ID，均不补造标题或内容。任何会改变账号或页面状态的动作先逐次确认。根据汤少坤决定保留或删除 Claude/OpenClaw 的额外 Skill 文件。
+22. 三平台收藏库已迁入 `.lifekernel/favorites/` 并建立 625 条去重统一索引；首个专题《PDF 解析终于不用全走 OCR 了》已完成原笔记和一手来源核验，结论为隔离试验、不直接采用。LifeKernel 已另行安装固定 AnyDoc 0.2.3 的 `read-local-documents` Skill，用于本地读取 Office、OpenDocument、RTF、EPUB、CSV 和文本型 PDF；下一次真实文件任务直接使用并观察保真度，扫描 PDF 明确转入 OCR 判断。若继续 `pdf-inspector` 专题，再用约 30 份脱敏 PDF 对照 PyMuPDF 与 MinerU。新增收藏盘点使用新的日期快照并更新 current 索引，不覆盖 2026-08-24 基线；任何会改变账号或页面状态的动作先逐次确认。
 
 ## 深入资料
 
@@ -562,6 +575,7 @@ Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置�
 - [`汤少坤个人经历与当前处境`](tang-shaokun-personal-context.md)
 - [`operate-life-kernel` skill](../../../../.agents/skills/operate-life-kernel/SKILL.md)
 - [`evolve-life-kernel` skill](../../../../.agents/skills/evolve-life-kernel/SKILL.md)
+- [`read-local-documents` Skill](../../../../.agents/skills/read-local-documents/SKILL.md)
 - [`develop-dsh-plugins` Skill](../../../../.agents/skills/develop-dsh-plugins/SKILL.md)
 - [LifeKernel DSH 扩展源码](../../../../dsh-extensions/README.md)
 - [DSH checkout-owned source launcher](/home/Shaokun.Tang/Projects/deepseek-harness/README.md)
