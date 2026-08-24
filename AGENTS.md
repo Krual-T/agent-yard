@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：小红书、抖音和 B 站收藏已从临时 drafts 迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库。2026-08-24 快照保留平台原始结构，统一索引按作品去重后共 625 条：609 条当前可用、14 条明确失效、2 条只有资源 ID；平台可读清单、覆盖 manifest 和重建脚本均已验证。
+- 最近：小红书、抖音和 B 站收藏已从临时 drafts 迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库。2026-08-24 快照和 625 条去重统一索引已验证。首个专题队列为小红书《PDF 解析终于不用全走 OCR 了》；目前只有列表元数据，浏览器扩展未连接，尚未读取正文或判断具体技术。
 - 已经确定：收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。目录分为不可手工改写的日期快照、可重建统一索引、人类可读视图和与具体目标绑定的短期队列；关键词分类仅作初筛。只读取收藏列表，不打开作品详情、不播放、不读取评论、不执行互动；任何浏览器外部状态修改仍须逐次确认。
-- 接下来：按具体目标从统一索引做主题筛选、跨平台去重、作者聚合或建立短期行动队列；只有形成具体判断需要时才少量读取正文或作品详情。后续盘点采用增量快照，不覆盖 2026-08-24 基线。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
+- 接下来：先在 Kimi WebBridge 恢复连接后读取《PDF 解析终于不用全走 OCR 了》，定位一手项目或论文并判断是否值得做 LifeKernel/DATGS 小样本试验；未读正文前不根据标题猜测技术路线。后续专题继续从统一索引按目标筛选，新增盘点使用增量快照。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
