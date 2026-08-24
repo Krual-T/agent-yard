@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：小红书、抖音和 B 站收藏已从临时 drafts 迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库。2026-08-24 快照和 625 条去重统一索引已验证。首个专题队列为小红书《PDF 解析终于不用全走 OCR 了》；目前只有列表元数据，浏览器扩展未连接，尚未读取正文或判断具体技术。
+- 最近：小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。Kimi WebBridge 已恢复连接；首个专题《PDF 解析终于不用全走 OCR 了》已读取正文并定位到 `firecrawl/pdf-inspector`。官方主张与基准确有依据，但中文 CID 字体、错误或不可见文本层、混合扫描和 WPS 表格仍有公开未解决问题。
 - 已经确定：收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。目录分为不可手工改写的日期快照、可重建统一索引、人类可读视图和与具体目标绑定的短期队列；关键词分类仅作初筛。只读取收藏列表，不打开作品详情、不播放、不读取评论、不执行互动；任何浏览器外部状态修改仍须逐次确认。
-- 接下来：先在 Kimi WebBridge 恢复连接后读取《PDF 解析终于不用全走 OCR 了》，定位一手项目或论文并判断是否值得做 LifeKernel/DATGS 小样本试验；未读正文前不根据标题猜测技术路线。后续专题继续从统一索引按目标筛选，新增盘点使用增量快照。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
+- 接下来：若继续推进该专题，在不修改 DATGS 生产状态的前提下，用约 30 份脱敏 PDF 对照现有 PyMuPDF、`pdf-inspector 1.17.0` 原生路径与 MinerU，先验证误路由、中文静默损坏和异常文件治理，再判断 MinerU 入队与 GPU 任务减少是否足以覆盖新增维护成本。后续专题继续从统一索引按目标筛选，新增盘点使用增量快照。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
