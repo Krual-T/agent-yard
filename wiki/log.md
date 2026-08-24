@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-24
+* **Update**: Moved social favorites from drafts into a structured local private library with a deduplicated unified index.
 * **Update**: Updated lifekernel-jarvis-assistant after completing the Bilibili favorites inventory.
 * **Update**: Updated lifekernel-jarvis-assistant after completing the Douyin favorites inventory.
 * **Update**: Updated lifekernel-jarvis-assistant after enriching the Xiaohongshu favorites inventory.
