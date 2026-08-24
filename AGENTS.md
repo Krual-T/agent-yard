@@ -52,9 +52,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：Kimi WebBridge 已完成小红书和抖音收藏的低频只读盘点。抖音共覆盖 162 个视频收藏位：129 条当前有效、33 条接口明确失效；有效内容含 116 条视频、13 条图文，另收录 2 个收藏夹和 3 个合集，音乐与短剧为空。阅读清单与结构化数据保存在本机 Git 忽略目录。
-- 已经确定：只读取收藏列表，不打开作品详情、不播放、不读取评论、不执行互动。列表级描述、作者、作品 ID、发布时间、类型和互动数可保存；准确收藏时间无法从列表获得。Cookie、签名参数、鉴权 token、封面和媒体地址不保存；关键词分类仅作初筛，浏览器外部状态修改仍须逐次确认。
-- 接下来：按需要从小红书或抖音清单做主题筛选、去芜存菁、作者聚合或建立可行动的阅读队列；只有具体判断需要时才少量读取正文或作品详情。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill。v16 行为与 DSH rc.8 切换继续按原边界跟踪。
+- 最近：Kimi WebBridge 已完成小红书、抖音和 B 站收藏的低频只读盘点。B 站 4 个自建收藏夹共 128 个收藏位、125 个去重作品：111 个有效、15 个明确失效、2 个只有资源 ID；另收录 6 个订阅合集/收藏夹。阅读清单与结构化数据保存在本机 Git 忽略目录。
+- 已经确定：只读取收藏列表，不打开作品详情、不播放、不读取评论、不执行互动。B 站为 126 个可读收藏位提供准确收藏时间；2 个不可访问位置不补造标题或时间。Cookie、CSRF、签名参数、鉴权 token、头像、封面和媒体地址不保存；关键词分类仅作初筛，浏览器外部状态修改仍须逐次确认。
+- 接下来：按需要从三个平台的清单做主题筛选、跨平台去重、作者聚合或建立可行动的阅读队列；只有具体判断需要时才少量读取正文或作品详情。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill。v16 行为与 DSH rc.8 切换继续按原边界跟踪。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
