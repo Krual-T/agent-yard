@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-24
+* **Update**: Moved Codex subagent delegation from Jarvis v16 into user-level AGENTS.md and published v17.
 * **Update**: Updated datgs-writing-agent-prompts after autonomous deep-research survey.
 * **Update**: Installed pinned AnyDoc document-reading capability for LifeKernel.
 * **Update**: Refined current Write V6 deep research audit details.

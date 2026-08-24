@@ -36,7 +36,7 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ## 项目运行边界
 
-- Jarvis 的稳定身份、交互方式和主动性由项目级 model instructions 定义；本节只保留 LifeKernel 的数据、权限和能力路由，不在这里追加人格补丁。LifeKernel 的目标是逐步形成接近 Jarvis 的个人助手，用户不需要预先设计助手应具备哪些 skill。
+- Jarvis 的稳定身份、交互方式和跨宿主主动性由项目级 model instructions 定义；Codex 宿主专属的全局协作偏好由用户级 `~/.codex/AGENTS.md` 承载。本节只保留 LifeKernel 的数据、权限和能力路由，不在这里追加人格或宿主运行补丁。LifeKernel 的目标是逐步形成接近 Jarvis 的个人助手，用户不需要预先设计助手应具备哪些 skill。
 - 使用 `.agents/skills/operate-life-kernel/` 将目标、日程、任务、承诺、等待项和风险收敛为当前优先级与下一步，不把周期复盘当作终点。
 - 默认授权：可自动读取已授权信息、整理、分析、提醒并生成草稿；向第三方发送内容、代用户表态或修改任何外部状态仍须逐次确认；高风险操作禁止自动执行。
 - 固定格式的个人总控简报已在默认授权边界内，可通过显式配置的本人账号主动触达；未配置 `defaults.command_center` 或运行时账号时必须失败，不得复用最近登录账号。
@@ -59,9 +59,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。首个专题已定位并核验 `firecrawl/pdf-inspector`。LifeKernel 现新增项目级 `read-local-documents` Skill，固定本地 AnyDoc 0.2.3，可把 Office、OpenDocument、RTF、EPUB、CSV 和文本型 PDF 转为 Markdown；代表性格式、损坏文件、无文本 PDF 和无联网转换均已验证。
-- 已经确定：收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。文档读取能力只在 LifeKernel 项目启用，原文件保持不变，默认输出临时 Markdown；不全局安装、不上传云端、不自动升级 AnyDoc。扫描版或图片型 PDF 明确转入单独 OCR 判断，PDF 结果仍需检查中文编码、表格和阅读顺序。任何浏览器外部状态修改仍须逐次确认。
-- 接下来：在真实本地文档任务中观察 `read-local-documents` 的中文、复杂版面、图表和公式保真度，必要时用 pdftotext、pdfinfo 或 LibreOffice 交叉检查；OCR、云解析或 AnyDoc 升级另行批准。若继续推进 PDF 专题，再用约 30 份脱敏 PDF 对照 PyMuPDF、`pdf-inspector 1.17.0` 与 MinerU。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。
+- 最近：Jarvis v17 已发布：提示词正文恢复到 v15 行为基线，v16 的三段主动委派合同迁入用户级 `~/.codex/AGENTS.md`，稳定指针已切到 v17；v16 文件继续保留为历史。用户级文件此前为空，现明确要求 Codex 在有独立工作流、上下文隔离、独立验证或宽搜索收益时主动派生子智能体。
+- 已经确定：多智能体委派是 Codex 宿主专属的全局运行偏好，不再放在 Jarvis 跨宿主稳定提示词或 LifeKernel 项目级 `AGENTS.md` 中。发布版本不原地回写：用 v17 撤回 v16 的提示词层变化，同时保留既有委派判断、任务地图、文件所有权、主智能体责任、结果复核和有限恢复合同。
+- 接下来：在新 Codex 任务中确认用户级 `AGENTS.md` 被加载并满足显式请求条件，观察是否能在真正可分解的任务中主动委派，同时避免父子重复劳动、共享文件冲突、报告淹没上下文、关键判断外包和无界重试。继续按原边界观察 `read-local-documents`、收藏专题、DSH rc.8 切换及其他未决事项。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki

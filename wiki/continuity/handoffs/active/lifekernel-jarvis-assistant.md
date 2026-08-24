@@ -13,9 +13,9 @@ sources:
     author: human:tang-shaokun
     last_modified: 2026-08-13
   - id: jarvis-current-prompt
-    resource: ../../../../.codex/model-instructions/jarvis-v16.instructions.md
+    resource: ../../../../.codex/model-instructions/jarvis-v17.instructions.md
     author: process:codex
-    last_modified: 2026-08-23
+    last_modified: 2026-08-24
   - id: jarvis-prompt-changelog
     resource: ../../../../.codex/model-instructions/CHANGELOG.md
     author: process:codex
@@ -278,9 +278,9 @@ x-lifekernel-continuity:
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "小红书、抖音和 B 站收藏已迁入本机 Git 忽略的 `.lifekernel/favorites/` 私人内容库，2026-08-24 快照和 625 条去重统一索引已验证。首个专题已定位并核验 `firecrawl/pdf-inspector`。LifeKernel 现新增项目级 `read-local-documents` Skill，固定本地 AnyDoc 0.2.3，可把 Office、OpenDocument、RTF、EPUB、CSV 和文本型 PDF 转为 Markdown；代表性格式、损坏文件、无文本 PDF 和无联网转换均已验证。"
-    decision: "收藏长期作为本机候选情报库保存，不整批进入 Wiki，也不继续占用 drafts。文档读取能力只在 LifeKernel 项目启用，原文件保持不变，默认输出临时 Markdown；不全局安装、不上传云端、不自动升级 AnyDoc。扫描版或图片型 PDF 明确转入单独 OCR 判断，PDF 结果仍需检查中文编码、表格和阅读顺序。任何浏览器外部状态修改仍须逐次确认。"
-    next: "在真实本地文档任务中观察 `read-local-documents` 的中文、复杂版面、图表和公式保真度，必要时用 pdftotext、pdfinfo 或 LibreOffice 交叉检查；OCR、云解析或 AnyDoc 升级另行批准。若继续推进 PDF 专题，再用约 30 份脱敏 PDF 对照 PyMuPDF、`pdf-inspector 1.17.0` 与 MinerU。另行决定是否清理 Claude 与 OpenClaw 的额外 Skill；v16 行为与 DSH rc.8 切换继续按原边界跟踪。"
+    current: "Jarvis v17 已发布：提示词正文恢复到 v15 行为基线，v16 的三段主动委派合同迁入用户级 `~/.codex/AGENTS.md`，稳定指针已切到 v17；v16 文件继续保留为历史。用户级文件此前为空，现明确要求 Codex 在有独立工作流、上下文隔离、独立验证或宽搜索收益时主动派生子智能体。"
+    decision: "多智能体委派是 Codex 宿主专属的全局运行偏好，不再放在 Jarvis 跨宿主稳定提示词或 LifeKernel 项目级 `AGENTS.md` 中。发布版本不原地回写：用 v17 撤回 v16 的提示词层变化，同时保留既有委派判断、任务地图、文件所有权、主智能体责任、结果复核和有限恢复合同。"
+    next: "在新 Codex 任务中确认用户级 `AGENTS.md` 被加载并满足显式请求条件，观察是否能在真正可分解的任务中主动委派，同时避免父子重复劳动、共享文件冲突、报告淹没上下文、关键判断外包和无界重试。继续按原边界观察 `read-local-documents`、收藏专题、DSH rc.8 切换及其他未决事项。"
 ---
 
 # Handoff
@@ -298,6 +298,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 2026-08-20，汤少坤认为恢复过往信息时使用“回顾”不够自然，并授权在“回忆”和“想一下”之间选择后迭代 Jarvis。v14 先采用“回忆一下”，随后他进一步给出最终原文：把动作描述从“恢复”改为“查看”，删除“核对之前的记录”这一备选，使用“回忆一下”“想一想”“想一下”等口语化的自然表达。该表述以 v15 启用。
 
 2026-08-23，汤少坤提出继续迭代 Jarvis 系统提示词，希望更主动地善用子智能体，并要求调研学术研究、OpenAI、Anthropic、Z.AI/GLM、Kimi 及 GitHub 开发者经验。调研结论是：多智能体收益由可分解性、独立上下文价值、协调密度、交付合同和复核决定，不随 Agent 数单调增长；部分覆盖任务中单智能体仍优于所有多智能体配置，过早互相参考还会降低探索多样性。汤少坤随后批准把主动委派原则写入 v16，并明确删除“宿主允许且子智能体工具可用时，无需等我点名”这一开头。v16 现直接要求主动判断委派收益，在存在独立工作流、上下文隔离价值、独立验证或宽搜索收益时默认委派，同时规定小型只读探查、任务地图、文件所有权、主智能体责任、证据复核、边际收益停止和有限失败恢复。固定角色、模型、并发数与完整工作流仍未写入稳定提示词，权限与数据边界不变。
+
+2026-08-24，真实 Codex 会话暴露运行时的 `explicitRequestOnly` 多智能体限制：更高优先级的宿主指令不会把 v16 中的通用主动性表述认定为当前任务的显式子智能体请求，但允许用户或适用的 `AGENTS.md` 明确授权。汤少坤因此建议撤回 v16 的提示词层变化，并把委派合同迁移到用户级而非项目级 `AGENTS.md`。最终按已发布版本不原地改写的规则发布 v17：正文精确恢复到 v15 基线，v16 保留历史；用户级 `~/.codex/AGENTS.md` 明确要求 Codex 按既定收益条件主动派生子智能体。
 
 同日，汤少坤希望 Jarvis 能查看小红书收藏及具体内容，并明确选择使用本机日常 Chrome，而不是临时浏览器配置。Kimi WebBridge 已持久安装并连接现有登录会话；当前授权限于低频、只读的小红书导航、解析和截图。浏览器扩展技术上可以点击、填写和提交，但点赞、评论、关注、发布、收藏变更及其他外部状态修改没有获得默认授权，验证码和平台风控也不得绕过。
 
@@ -407,10 +409,11 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 62. 2026-08-23 对 v15、提示词发布流程和 Codex 官方子智能体能力进行只读核对。Codex 支持主智能体派生、等待和继续协调子智能体，也允许通过独立角色配置不同模型与指令，但并行会增加上下文和 token 成本。当前 LifeKernel 未定义项目级自定义 agent roles。v16 候选因此优先补齐委派判断、主从责任、任务合同、共享工作区、结果综合和失败恢复，不把宿主并发上限、固定角色清单或详细编排流程写入稳定系统提示词；活动 v15 保持不变。
 63. 同日完成学术、OpenAI、Anthropic、Z.AI/GLM、Kimi 和 GitHub 开发者经验调研。MAST 把多智能体失败主要归于规格、Agent 间失配、验证和终止；跨 13 个基准、90 个配置的研究发现 43.3% 的任务中最佳单智能体优于所有多智能体方案，并观察到协调密度超过最佳点后收益下降；MACE 进一步显示过早暴露同伴答案会造成从众和探索不足。OpenAI 与 Anthropic 的工程经验共同强调 orchestrator-worker、窄任务、独立上下文、明确交付合同、只读并行、文件所有权、结果综合和成本控制；Kimi PARL 支持由 orchestrator 动态决定异构子任务与并行数，而不是固定团队。Z.AI 的公开一手材料目前更偏 GLM 与第三方 Harness 的模型/API 接入，不能把 Harness 编排能力直接归因于模型。GitHub 个案则暴露父子状态不透明、重复劳动、同文件冲突、长报告、孤儿会话及权限/配额传播问题。由此形成三段 v16 候选措辞：主动触发与抑制、小型只读 scout、任务地图和文件所有权、主智能体保留责任、报告复核、边际收益停止及有限恢复；权限与数据边界不变，活动 v15 未修改。
 64. 汤少坤批准发布 v16，并明确候选首句不需要“宿主允许且子智能体工具可用时，无需等我点名”。正式正文从“主动判断委派是否能实质改善速度、质量或主上下文稳定性”开始，其余三段协作合同按调研候选写入。活动文件已从 `jarvis-v15.instructions.md` 重命名为 `jarvis-v16.instructions.md`，稳定相对软链接 `latest.instructions.md` 已指向 v16，Changelog 已记录用户可见行为和不变的权限边界。v16 进入真实任务观察期。
+65. 2026-08-24，汤少坤发现 Codex 运行时另有 `explicitRequestOnly` 限制，v16 的主动委派原则没有满足宿主要求的显式触发条件，并建议把该规则写入用户级而非 LifeKernel 项目级 `AGENTS.md`。正式处理没有修改或删除 v16，而是新建与 v15 正文一致的 `jarvis-v17.instructions.md`，把稳定软链接切到 v17，并在 Changelog 记录层级迁移。空的用户级 `~/.codex/AGENTS.md` 已写入三段委派合同，首段明确标明这是汤少坤对 Codex 的请求；委派判断、任务地图、文件所有权、主智能体责任、报告复核和失败恢复原则均保留，权限边界不变。
 
 ## 已确认决定
 
-- Jarvis 的稳定身份、表达、主动性和工作方式由项目级 model instructions 定义；`AGENTS.md` 承载 LifeKernel 的记忆摘要、路由、权限和近期工作集。
+- Jarvis 的稳定身份、表达、跨宿主主动性和通用工作方式由项目级 model instructions 定义；用户级 `~/.codex/AGENTS.md` 承载 Codex 宿主专属的全局协作偏好，项目级 `AGENTS.md` 承载 LifeKernel 的记忆摘要、路由、权限和近期工作集。
 - 当前只保留一个带版本号的生效 prompt 和一个稳定相对软链接；版本文件名与链接目标表示当前版本，Git 保存精确历史，Changelog 保存人类可读版本摘要，Wiki 与 continuity 保存决策背景。
 - 项目 config 固定引用 `model-instructions/latest.instructions.md`，普通提示词发布只重定向软链接，不再修改 config。
 - 提示词正式修改仍须先获得汤少坤批准；不再用常驻候选文件作为审批前置物。
@@ -514,7 +517,7 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 - Windows断开并重连`DT-Home`后，需要确认远程LifeKernel列表实际出现旧任务、当前任务仍可打开，且模型选择显示`Fayu DCF`与`Fayu TSK`。若重连后的真实UI结果与独立app-server验证不符，先保留现场并从`~/.codex/backups/provider-id-migration-20260818T145400+0800/`恢复，不继续扩大迁移范围。
 - v15 在真实任务中能否让查看过往信息时的表达更口语化，并继续保持 v13 对冗余量词、代词、介词和情态动词的治理而不造成过度省略、歧义或信息损失；格式、Skills 路由、记忆治理、权限判断和执行可靠性也继续通过真实任务观察。
-- v16 在真实任务中能否主动识别有收益的委派机会，同时避免父子重复劳动、共享文件冲突、报告淹没上下文、关键判断外包和失败恢复不收敛；若协调成本持续高于收益，应在新版本中收紧触发条件。
+- 用户级 `~/.codex/AGENTS.md` 能否在新任务中被稳定加载并满足 Codex 的显式请求条件，使 Jarvis 主动识别有收益的委派机会，同时避免父子重复劳动、共享文件冲突、报告淹没上下文、关键判断外包和失败恢复不收敛。
 - 上游何时修复 Responses Lite 自定义基础指令和项目级模型目录问题。
 - DATGS Codex 指令 v1 已完成技术验收，v2 正按官方 baseline 逐段收敛且保持未激活。后续版本资产仅在机器本地维护，不进入 DATGS 项目 Git；全部段落确认后再切换稳定软链接并通过真实开发任务观察。Codex 升级时先重新冻结并比较官方 baseline。DCF 当前余额不足，恢复后可补一次该 provider 的真实任务，但不阻碍使用已验证的 `FayuTSK`。
 - DSH Persona v1 在真实任务中是否出现表达、Skills 路由、权限判断、工具调用或持续执行方面的实质回归。
@@ -541,8 +544,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 Fayu `datgs-backend` 的 Codex 指令 v2 已切为 `latest` 并由项目配置启用；相关版本资产仍是机器本地忽略内容，不进入项目 Git。v2 继续按 baseline 逐段审阅，下一部分是 `Autonomy and persistence`，内容稳定后再做真实任务验证。DATGS 产品内 `server/agent_runtime/prompts/default` 继续保持独立版本链。
 
-1. 通过可归因的真实任务反馈观察 v16：委派是否真正缩短主路径或提高独立验证质量，是否出现重复调查、共享文件冲突、关键判断外包、报告淹没上下文、失败恢复不收敛或无界重试；同时继续观察既有自然中文与记忆表达，不运行固定合成评分。
-2. 若 v16 出现实质回归，不修改旧 v16 文件；以新的版本号发布经批准的触发条件收紧、修正或恢复内容。
+1. 在新 Codex 任务中确认用户级 `~/.codex/AGENTS.md` 实际进入指令栈，并通过可归因的真实任务反馈观察委派是否真正缩短主路径或提高独立验证质量，是否出现重复调查、共享文件冲突、关键判断外包、报告淹没上下文、失败恢复不收敛或无界重试；同时继续观察 v17 的自然中文与记忆表达，不运行固定合成评分。
+2. 若用户级委派合同出现实质回归，优先在原语义位置修订该用户级规则；Jarvis 已发布版本仍不原地改写，需要调整跨宿主行为时继续发布新版本。
 3. 通过新的 DSH Jarvis 创造模式会话观察真实任务，不因为身份与 Cordis 工具探针通过就假定长期行为无回归；已挂载旧代际的会话不强行切换。
 4. 观察官方#3158、#3159和#477的回复；#3158若被接受，优先准备独立最小补丁，#3159只按维护者选中的单项拆分，不推送整个本地分支。自然暂停/继续已获汤少坤批准形成独立提交；迁移架构文档`bf34435ec0`不要重复处理。下一次DSH升级继续在隔离worktree中显式设置`DSH_RUNTIME_SOURCE`并按目标审查，完成门禁与批准后再迁入固定路径并同步systemd、Profile HMR和GUI验证工具。
 5. 由汤少坤选择 OpenAI 原生压缩首版边界：优先建议在 rc.7 干净候选上直接实现完整的目标感知历史解析，以本地日志为权威并支持不兼容目标展开；若更看重尽快可用，可先做 exact-route/model 锁定版。确认后再实现 provider-native compact transport、artifact 事务、恢复/fork/嵌套压缩测试；真实网关 probe 需要单独确认，且不默认启用 `store:true`。
