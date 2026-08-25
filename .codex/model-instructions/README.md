@@ -15,9 +15,9 @@ Only the active versioned Jarvis prompt and its stable relative symlink remain i
 ## Version workflow
 
 1. Discuss a proposed prompt change and obtain explicit approval before changing the active file.
-2. Rename the active file to the approved next version, edit its content, repoint `latest.instructions.md` with a relative symlink, and prepend the version summary to `CHANGELOG.md`.
+2. Rename the active file to the next higher version, edit the renamed file, repoint `latest.instructions.md` with a relative symlink, and prepend the version summary to `CHANGELOG.md`. Do not create or retain a second versioned prompt file.
 3. Keep those changes in one focused Git commit. The versioned filename states the active version, the symlink provides a stable configuration path, and Git records the exact rename and text diff.
-4. Treat an activated version as historical: do not silently edit it in place. A later correction or rollback receives a new version and changelog entry.
+4. Version numbers only increase and are never reused. Restoring historical content still creates the next higher version; record the source version or Git revision in the changelog rather than restoring an old file or lowering the active version number.
 
 Unapproved prompt drafts do not belong in this directory. Use the ignored `.lifekernel/evolution/` runtime tree only when a complete temporary draft is genuinely needed.
 
