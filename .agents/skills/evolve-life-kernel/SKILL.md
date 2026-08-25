@@ -89,3 +89,20 @@ uv run .agents/skills/evolve-life-kernel/scripts/validate_review.py \
 ```
 
 Do not promote a review into formal Wiki knowledge. Put cross-conversation implementation state in a continuity handoff; write formal goals, decisions, lessons, or project knowledge only after explicit approval.
+
+## Writing-style history experiment
+
+Analyze local Codex user-thread output for a selected project and date range:
+
+```bash
+python3 .agents/skills/evolve-life-kernel/scripts/analyze_codex_writing_style.py \
+  --start 2026-08-01 \
+  --end 2026-08-25 \
+  --change-date '2026-08-13=首次明确纠正' \
+  --exclude-meta-discussion
+```
+
+The command writes aggregate `metrics.json` and a standalone `report.html` under
+ignored `.lifekernel/evolution/experiments/defensive-writing-history/`. Use
+`--phase final` to inspect only final answers. Raw conversations must remain in
+the Codex data directory and must not be copied into Git-tracked artifacts.
