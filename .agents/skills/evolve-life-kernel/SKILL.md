@@ -1,6 +1,6 @@
 ---
 name: evolve-life-kernel
-description: "Proactively discover, research, prototype, evaluate, and govern new LifeKernel capabilities. Use when repeated requests, user corrections, failures, missing signals, costly manual work, new external tools, unexplored life domains, or combinations of existing abilities suggest the assistant should learn or expand; also use for weekly capability scans, skill proposals, experiments, promotion decisions, and retirement reviews."
+description: "Proactively discover, research, prototype, evaluate, and govern new LifeKernel capabilities. Use when repeated requests, user corrections, failures, missing signals, costly manual work, new external tools, unexplored life domains, or combinations of existing abilities suggest the assistant should learn or expand; also use for weekly capability scans, skill proposals, experiments, promotion decisions, retirement reviews, and designing, reviewing, or iterating persistent LifeKernel agent prompts, model instructions, orchestration prompts, or stage prompts from observed behavior."
 ---
 
 # Evolve LifeKernel
@@ -27,7 +27,7 @@ Require explicit approval before:
 
 Never automatically execute high-risk actions, upload private evidence to external services, train on raw private data, or treat novelty as value.
 
-Read [evolution policy](references/evolution-policy.md) before research, experimentation, or promotion. Read [candidate contract](references/candidate-contract.md) before creating a proposal. Before changing project-level model instructions, also read `.codex/model-instructions/README.md` and `CHANGELOG.md`.
+Read [evolution policy](references/evolution-policy.md) before research, experimentation, or promotion. Read [candidate contract](references/candidate-contract.md) before creating a proposal. Before designing or revising a persistent agent prompt, read [Prompt design and iteration](references/prompt-design.md). Before changing LifeKernel project-level model instructions, also read `.codex/model-instructions/AGENTS.md`, `README.md`, and `CHANGELOG.md`; in another project, follow its local prompt-governance files.
 
 ## Capability Loop
 
