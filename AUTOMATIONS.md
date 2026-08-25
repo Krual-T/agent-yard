@@ -42,14 +42,14 @@ Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快
 
 ## 个人助手任务
 
-| 任务 | App automation id | 默认调度 | 输入 | 运行态输出 | 当前状态（2026-08-14） |
+| 任务 | App automation id | 默认调度 | 输入 | 运行态输出 | 当前状态（2026-08-25） |
 |---|---|---|---|---|---|
 | 个人总控简报 | `lifekernel-command-center` | 每天 08:30，App 约有 1 分钟分散延迟 | 最新日报、active handoff、实时日程、本人未完成任务、最新能力探索 | `.lifekernel/briefings/` | ACTIVE；08-14 首次计划运行已完成显式账号解析、实时查询、生成校验和本人幂等投递 |
-| 能力探索 | `lifekernel-capability-scan` | 每周日 20:00，App 约有 1 分钟分散延迟 | 最近 14 天分析、active handoff、installed skills、能力观察账本 | `.lifekernel/evolution/` | ACTIVE；只生成本机探索报告，不自动晋升能力 |
+| 能力探索 | `lifekernel-capability-scan` | 原每周日 20:00 | 最近 14 天分析、active handoff、installed skills、能力观察账本 | `.lifekernel/evolution/` | PAUSED；2026-08-25 起停止定时自进化，改为由用户感知触发的量化观察 |
 
 个人总控自动读取使用显式配置账号的 user 身份；本人简报投递使用同一应用下的 bot 身份和该账号对应的 `open_id`。若未设置 `feishu/身份/accounts.yaml` 的 `defaults.command_center` 或 `LIFEKERNEL_ASSISTANT_ACCOUNT`，流程必须失败，禁止按显示名或最近登录状态推断。`LIFEKERNEL_ASSISTANT_DELIVERY` 默认为 `preview`；当前本机运行配置已设为 `feishu-self`，同一固定类型的本人触达无需逐次批准。
 
-能力探索可以自动读取授权资料、记录简短能力信号、研究不含私人上下文的公开问题并在隔离目录做小试验。它不能自动安装或晋升 skill、修改依赖、增加权限或数据源；这些动作必须先给出证据、基线、评测和回滚方案并等待批准。
+能力改进不再按周期扫描。用户指出具体感知、失败或退化并确定迭代方向后，Jarvis 建立一个改进项，记录基线、三日和七日观察窗口、量化结果及最终保留、修订或回滚决定。指标只作为用户判断的参考，不自动触发 Prompt、Skill 或其他持久修改。
 
 ## 实现位置
 

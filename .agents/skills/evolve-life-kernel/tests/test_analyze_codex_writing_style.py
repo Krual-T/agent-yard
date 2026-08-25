@@ -162,9 +162,50 @@ class AnalyzeCodexWritingStyleTests(unittest.TestCase):
             self.assertEqual(result["summary"]["positive"], 1)
             self.assertEqual(result["summary"]["reverse"], 1)
             self.assertEqual(result["summary"]["combined"], 2)
+            self.assertEqual(result["summary"]["er_shi"], 1)
+            self.assertEqual(result["raw_summary"]["er_shi"], 2)
             self.assertEqual(result["raw_summary"]["combined"], 4)
+            self.assertIn("er_shi_per_10k_chars", result["daily"][0])
+            self.assertIn("er_shi_per_10k_chars", result["segments"][0])
+            self.assertIn("er_shi_per_10k_chars", result["top_threads"][0])
             self.assertEqual(len(result["segments"]), 2)
             self.assertEqual(result["segments"][1]["label"], "改版")
+
+    def test_er_shi_counts_literal_occurrences_without_reverse_phrase(self) -> None:
+        counts = style.count_patterns("关键而是执行。不是速度而是质量。而不是迎合。")
+
+        self.assertEqual(counts["positive"], 1)
+        self.assertEqual(counts["reverse"], 1)
+        self.assertEqual(counts["combined"], 2)
+        self.assertEqual(counts["er_shi"], 2)
+
+    def test_er_shi_uses_cleaned_prose_and_is_exposed_in_report(self) -> None:
+        records = [
+            style.MessageRecord(
+                "t1",
+                "m1",
+                date(2026, 8, 1),
+                "final_answer",
+                "正文而是结论。\n> 引用而是噪声\n`代码而是噪声`\n"
+                "```text\n围栏而是噪声\n```",
+            )
+        ]
+        result = style.aggregate(records, {"t1": "主题"}, None, None, "all", [])
+
+        self.assertEqual(result["summary"]["er_shi"], 1)
+        self.assertEqual(result["raw_summary"]["er_shi"], 4)
+        self.assertGreater(result["summary"]["er_shi_per_10k_chars"], 0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            metrics_path, report_path = style.write_outputs(Path(tmp), result)
+            metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+            report = report_path.read_text(encoding="utf-8")
+
+        self.assertEqual(metrics["summary"]["er_shi"], 1)
+        self.assertIn("er_shi_per_10k_chars", report)
+        self.assertIn("字面量“而是”", report)
+        self.assertIn("两类对照合计", report)
+        self.assertIn("不能与其相加", report)
 
     def test_phase_filter_and_extended_pattern(self) -> None:
         records = [

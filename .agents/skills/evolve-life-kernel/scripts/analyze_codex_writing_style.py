@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 ALLOWED_SOURCES = {"vscode", "cli", "exec"}
 POSITIVE_RE = re.compile(r"不是[^。！？\n]{0,160}而是")
 REVERSE_RE = re.compile(r"而不是")
+ER_SHI_RE = re.compile(r"而是")
 EXTENDED_POSITIVE_RE = re.compile(
     r"(?:不是|不在于|不追求|并非)[^。！？\n]{0,160}(?:而是|而把|而将|而在于)"
 )
@@ -269,6 +270,7 @@ def count_patterns(text: str) -> dict[str, int]:
         "positive": positive,
         "reverse": reverse,
         "combined": positive + reverse,
+        "er_shi": len(ER_SHI_RE.findall(text)),
         "extended_positive": len(EXTENDED_POSITIVE_RE.findall(text)),
     }
 
@@ -281,6 +283,7 @@ def empty_bucket() -> dict[str, object]:
         "positive": 0,
         "reverse": 0,
         "combined": 0,
+        "er_shi": 0,
         "extended_positive": 0,
     }
 
@@ -300,7 +303,7 @@ def add_record(bucket: dict[str, object], record: MessageRecord) -> dict[str, in
 def finalize_bucket(bucket: dict[str, object]) -> dict[str, object]:
     characters = int(bucket["characters"])
     messages = int(bucket["messages"])
-    for key in ("positive", "reverse", "combined", "extended_positive"):
+    for key in ("positive", "reverse", "combined", "er_shi", "extended_positive"):
         bucket[f"{key}_per_10k_chars"] = round(
             int(bucket[key]) * 10_000 / characters, 3
         ) if characters else 0.0
@@ -462,8 +465,8 @@ HTML_TEMPLATE = r'''<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f3ed;--surface:#fffdf8;--ink:#20231f;--muted:#6d7169;--line:#d9d4ca;--a:#156b83;--b:#c26132;--c:#7671ad;--good:#457c53;font-family:Inter,"Noto Sans SC",system-ui,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#171916;--surface:#20231f;--ink:#f1eee5;--muted:#aaa99f;--line:#40443d;--a:#6fc1d9;--b:#e69a70;--c:#aaa4e5;--good:#87c994}}
+:root{color-scheme:light dark;--bg:#f6f3ed;--surface:#fffdf8;--ink:#20231f;--muted:#6d7169;--line:#d9d4ca;--a:#156b83;--b:#c26132;--c:#7671ad;--d:#b58b16;--good:#457c53;font-family:Inter,"Noto Sans SC",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#171916;--surface:#20231f;--ink:#f1eee5;--muted:#aaa99f;--line:#40443d;--a:#6fc1d9;--b:#e69a70;--c:#aaa4e5;--d:#e4bd55;--good:#87c994}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{max-width:1180px;margin:auto;padding:34px 24px 56px}h1{font-size:28px;margin:0 0 6px}.subtitle,.note{color:var(--muted)}.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:26px 0}.metric{background:var(--surface);border:1px solid var(--line);padding:16px}.metric strong{display:block;font-size:26px}.metric span{font-size:13px;color:var(--muted)}section{margin-top:34px}h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}.chart{min-width:0}.chart-title{font-size:14px;font-weight:650;margin-bottom:8px}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:7px 0}.swatch{display:inline-block;width:11px;height:3px;vertical-align:middle;margin-right:5px}.plot{width:100%;height:260px;display:block;background:var(--surface);border:1px solid var(--line)}.axis{stroke:var(--line);stroke-width:1}.tick{fill:var(--muted);font-size:10px}.marker{stroke:var(--c);stroke-width:1.5;stroke-dasharray:4 4}.marker-label{fill:var(--c);font-size:10px}.table-wrap{overflow:auto;border:1px solid var(--line);background:var(--surface)}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}tbody tr:last-child td{border-bottom:0}.threadbar{height:8px;background:color-mix(in srgb,var(--a) 22%,transparent);min-width:80px}.threadbar>i{display:block;height:100%;background:var(--a)}code{font-family:ui-monospace,monospace;font-size:12px}.method{font-size:13px;line-height:1.7;color:var(--muted)}@media(max-width:800px){.summary{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}main{padding:24px 14px}}@media(max-width:450px){.summary{grid-template-columns:1fr 1fr}.metric strong{font-size:21px}}
 </style>
 </head>
@@ -472,19 +475,19 @@ HTML_TEMPLATE = r'''<!doctype html>
 <div class="subtitle" id="subtitle"></div>
 <div class="summary" id="summary"></div>
 <section><h2>每日趋势</h2><div class="grid">
-  <div class="chart"><div class="chart-title">每万字出现次数</div><div class="legend"><span><i class="swatch" style="background:var(--a)"></i>合计</span><span><i class="swatch" style="background:var(--b)"></i>不是…而是</span><span><i class="swatch" style="background:var(--c)"></i>而不是</span></div><svg class="plot" id="density"></svg></div>
+  <div class="chart"><div class="chart-title">每万字出现次数</div><div class="legend"><span><i class="swatch" style="background:var(--a)"></i>两类对照合计</span><span><i class="swatch" style="background:var(--b)"></i>不是…而是</span><span><i class="swatch" style="background:var(--c)"></i>而不是</span><span><i class="swatch" style="background:var(--d)"></i>字面量“而是”</span></div><svg class="plot" id="density"></svg></div>
   <div class="chart"><div class="chart-title">命中消息比例（%）</div><svg class="plot" id="hit-rate"></svg></div>
 </div></section>
 <section><h2>规则版本分段</h2><div class="table-wrap"><table id="segments"></table></div></section>
 <section><h2>高频线程</h2><div class="table-wrap"><table id="threads"></table></div></section>
-<section class="method"><h2>口径</h2><p>仅统计所选项目目录中的 Codex 用户主线程 assistant 输出；排除自动化、子智能体、指令、摘要和 event_msg 展示副本，并按消息 ID 去除线程分叉复制的父历史。主指标先移除 Markdown 引用、围栏代码和行内代码，再统计 <code>不是…而是</code> 与 <code>而不是</code>。密度按去空白后的正文字符计算；无输出日期在折线中留空。分段变化用于观察关联，不单独证明提示词改动造成了变化。</p><p id="raw-note"></p><p id="measurement-note"></p></section>
+<section class="method"><h2>口径</h2><p>仅统计所选项目目录中的 Codex 用户主线程 assistant 输出；排除自动化、子智能体、指令、摘要和 event_msg 展示副本，并按消息 ID 去除线程分叉复制的父历史。主指标先移除 Markdown 引用、围栏代码和行内代码，再统计 <code>不是…而是</code>、<code>而不是</code> 与字面量 <code>而是</code>。“两类对照合计”和“命中消息”只包含前两类；字面量“而是”包含“不是…而是”的尾部命中，不能与其相加；<code>而不是</code> 不包含连续字面量 <code>而是</code>。密度按去空白后的正文字符计算；无输出日期在折线中留空。分段变化用于观察关联，不单独证明提示词改动造成了变化。</p><p id="raw-note"></p><p id="measurement-note"></p></section>
 </main><script>
 const data=__DATA__;
 const fmt=n=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n);
 document.getElementById('subtitle').textContent=`${data.range.start} 至 ${data.range.end} · ${data.range.phase==='all'?'全部 assistant 阶段':data.range.phase} · 生成于 ${data.generated_at}`;
-const cards=[['正文对照结构',data.summary.combined+' 次'],['每万字密度',fmt(data.summary.combined_per_10k_chars)],['命中消息',fmt(data.summary.hit_message_pct)+'%'],['assistant 消息',fmt(data.summary.messages)+' 条'],['涉及线程',data.summary.threads_with_hits+' / '+data.summary.threads]];
+const cards=[['两类对照结构',data.summary.combined+' 次'],['两类对照每万字',fmt(data.summary.combined_per_10k_chars)],['字面量“而是”',data.summary.er_shi+' 次'],['“而是”每万字',fmt(data.summary.er_shi_per_10k_chars)],['两类命中消息',fmt(data.summary.hit_message_pct)+'%'],['assistant 消息',fmt(data.summary.messages)+' 条'],['涉及线程',data.summary.threads_with_hits+' / '+data.summary.threads]];
 document.getElementById('summary').innerHTML=cards.map(([k,v])=>`<div class="metric"><strong>${v}</strong><span>${k}</span></div>`).join('');
-document.getElementById('raw-note').textContent=`未清理引用与代码时共 ${data.raw_summary.combined} 次；正文清理后 ${data.summary.combined} 次，减少 ${data.raw_summary.combined-data.summary.combined} 次测量污染。`;
+document.getElementById('raw-note').textContent=`未清理引用与代码时，两类对照结构共 ${data.raw_summary.combined} 次；正文清理后 ${data.summary.combined} 次，减少 ${data.raw_summary.combined-data.summary.combined} 次测量污染。`;
 if(data.measurement_discussion){const m=data.measurement_discussion;document.getElementById('measurement-note').textContent=`识别到 ${m.threads} 个明确讨论该句式或本统计的线程，包含 ${m.combined} 次正文命中；${m.excluded?'本报告主指标已排除这些线程。':'主指标仍包含这些线程，可用 --exclude-meta-discussion 生成更适合效果评估的版本。'}`}
 
 function lineChart(id,series){
@@ -497,13 +500,13 @@ function lineChart(id,series){
  data.change_markers.forEach(marker=>{const i=rows.findIndex(r=>r.date===marker.date);if(i>=0){out+=`<line class="marker" x1="${x(i)}" y1="${m.t}" x2="${x(i)}" y2="${m.t+ih}"/><text class="marker-label" x="${x(i)+4}" y="${m.t+11}">${escapeHtml(marker.label)}</text>`}});
  series.forEach(s=>{let groups=[],current=[];rows.forEach((r,i)=>{if(r.messages>0)current.push(`${x(i)},${y(r[s.key])}`);else if(current.length){groups.push(current);current=[]}});if(current.length)groups.push(current);groups.forEach(points=>{if(points.length===1){const [cx,cy]=points[0].split(',');out+=`<circle cx="${cx}" cy="${cy}" r="2.5" fill="var(${s.color})"/>`}else out+=`<polyline points="${points.join(' ')}" fill="none" stroke="var(${s.color})" stroke-width="2" vector-effect="non-scaling-stroke"/>`})});svg.innerHTML=out;
 }
-lineChart('density',[{key:'combined_per_10k_chars',color:'--a'},{key:'positive_per_10k_chars',color:'--b'},{key:'reverse_per_10k_chars',color:'--c'}]);
+lineChart('density',[{key:'combined_per_10k_chars',color:'--a'},{key:'positive_per_10k_chars',color:'--b'},{key:'reverse_per_10k_chars',color:'--c'},{key:'er_shi_per_10k_chars',color:'--d'}]);
 lineChart('hit-rate',[{key:'hit_message_pct',color:'--good'}]);
 
-const segHead='<thead><tr><th>阶段</th><th>日期</th><th>消息</th><th>命中次数</th><th>每万字</th><th>命中消息</th><th>正向 / 反向</th></tr></thead>';
-document.getElementById('segments').innerHTML=segHead+'<tbody>'+data.segments.map(s=>`<tr><td>${s.label}</td><td>${s.start}～${s.end}</td><td>${s.messages}</td><td>${s.combined}</td><td>${fmt(s.combined_per_10k_chars)}</td><td>${fmt(s.hit_message_pct)}%</td><td>${s.positive} / ${s.reverse}</td></tr>`).join('')+'</tbody>';
+const segHead='<thead><tr><th>阶段</th><th>日期</th><th>消息</th><th>两类命中次数</th><th>两类每万字</th><th>字面量“而是”</th><th>“而是”每万字</th><th>两类命中消息</th><th>正向 / 反向</th></tr></thead>';
+document.getElementById('segments').innerHTML=segHead+'<tbody>'+data.segments.map(s=>`<tr><td>${s.label}</td><td>${s.start}～${s.end}</td><td>${s.messages}</td><td>${s.combined}</td><td>${fmt(s.combined_per_10k_chars)}</td><td>${s.er_shi}</td><td>${fmt(s.er_shi_per_10k_chars)}</td><td>${fmt(s.hit_message_pct)}%</td><td>${s.positive} / ${s.reverse}</td></tr>`).join('')+'</tbody>';
 const maxThread=Math.max(1,...data.top_threads.map(t=>t.combined));
-document.getElementById('threads').innerHTML='<thead><tr><th>线程首条用户消息</th><th>命中</th><th>每万字</th><th>命中消息</th><th>分布</th></tr></thead><tbody>'+data.top_threads.map(t=>`<tr><td title="${t.thread_id}">${escapeHtml(t.title)}</td><td>${t.combined}</td><td>${fmt(t.combined_per_10k_chars)}</td><td>${fmt(t.hit_message_pct)}%</td><td><div class="threadbar"><i style="width:${t.combined/maxThread*100}%"></i></div></td></tr>`).join('')+'</tbody>';
+document.getElementById('threads').innerHTML='<thead><tr><th>线程首条用户消息</th><th>两类命中</th><th>两类每万字</th><th>字面量“而是”</th><th>“而是”每万字</th><th>两类命中消息</th><th>分布</th></tr></thead><tbody>'+data.top_threads.map(t=>`<tr><td title="${t.thread_id}">${escapeHtml(t.title)}</td><td>${t.combined}</td><td>${fmt(t.combined_per_10k_chars)}</td><td>${t.er_shi}</td><td>${fmt(t.er_shi_per_10k_chars)}</td><td>${fmt(t.hit_message_pct)}%</td><td><div class="threadbar"><i style="width:${t.combined/maxThread*100}%"></i></div></td></tr>`).join('')+'</tbody>';
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 </script></body></html>'''
 
@@ -613,6 +616,7 @@ def main() -> int:
     result["patterns"] = {
         "positive": POSITIVE_RE.pattern,
         "reverse": REVERSE_RE.pattern,
+        "er_shi": ER_SHI_RE.pattern,
         "extended_positive": EXTENDED_POSITIVE_RE.pattern,
     }
     result["diagnostics"] = diagnostics
