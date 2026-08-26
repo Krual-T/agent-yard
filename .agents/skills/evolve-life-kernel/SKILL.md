@@ -26,7 +26,7 @@ Require explicit approval before:
 
 Never automatically execute high-risk actions, upload private evidence to external services, train on raw private data, or treat novelty as value.
 
-Read [Improvement items and quantitative observation](references/improvement-item.md) before creating or reviewing an improvement item. Before designing or revising a persistent agent prompt, also read [Prompt design and iteration](references/prompt-design.md). Before changing LifeKernel project-level model instructions, read `.codex/model-instructions/AGENTS.md`, `README.md`, and `CHANGELOG.md`; in another project, follow its local prompt-governance files.
+Read [Improvement items and quantitative observation](references/improvement-item.md) before creating or reviewing an improvement item. Before designing or revising a persistent agent prompt, also read [Agent prompt design experience](references/prompt-design.md). Before changing LifeKernel project-level model instructions, read `.codex/model-instructions/AGENTS.md`, `README.md`, and `CHANGELOG.md`; in another project, follow its local prompt-governance files.
 
 ## Improvement Loop
 
