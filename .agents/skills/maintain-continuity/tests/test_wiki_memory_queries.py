@@ -28,6 +28,11 @@ GENERAL_QUERY_CASES = (
     ("我有哪些服务器", "infrastructure/devices-and-access.md"),
 )
 
+THIRD_PARTY_RELATION_NEGATIVE_CASES = (
+    "刘洋的女朋友是谁",
+    "陈泽的对象是谁",
+)
+
 
 class WikiMemoryQueryTests(unittest.TestCase):
     @classmethod
@@ -57,6 +62,15 @@ class WikiMemoryQueryTests(unittest.TestCase):
             with self.subTest(query=query):
                 result = self.top_result(query)
                 self.assertEqual(result["path"], expected_path)
+
+    def test_unrelated_person_names_do_not_reuse_tang_shaokun_relationship(self) -> None:
+        for query in THIRD_PARTY_RELATION_NEGATIVE_CASES:
+            with self.subTest(query=query):
+                payload = query_index(WIKI_ROOT, query, limit=5, trace_level="summary")
+                self.assertFalse(
+                    any(result["path"] == "people/deng-caifang.md" for result in payload["results"]),
+                    msg=f"Third-party relationship query leaked Tang Shaokun's relationship: {payload}",
+                )
 
 
 if __name__ == "__main__":

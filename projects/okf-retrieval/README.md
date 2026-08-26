@@ -5,6 +5,18 @@ indexing, querying, and reading OKF Markdown Wikis. Markdown and YAML
 frontmatter remain authoritative; the SQLite index under `.okf/` is derived and
 can be deleted at any time.
 
+Validation follows the canonical OKF v0.2 conformance contract: every concept
+must have a non-empty string `type`, and OKF-defined timestamp fields must use
+ISO 8601 datetimes with an explicit UTC offset (for example,
+`2026-08-26T12:00:00+08:00` or `2026-08-26T04:00:00Z`). Unknown types and
+extension fields remain valid, and the Markdown body may use standard footnotes.
+When present, `generated`, `verified`, and `sources` must follow their OKF
+container and required-entry contracts; `Attested Computation` concepts must
+declare `runtime`. Reserved `index.md` and `log.md` files receive their basic
+structural checks, without treating broken links as validation errors.
+The canonical specification is maintained in the
+[GoogleCloudPlatform/open-knowledge-format repository](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md).
+
 ```bash
 uv tool install --editable /path/to/okf-retrieval
 okf-retrieval query "AssistantDefinition Bundle" --wiki-root /path/to/wiki

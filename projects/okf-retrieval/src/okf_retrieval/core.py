@@ -24,12 +24,18 @@ LATIN_RE = re.compile(r"[a-z0-9]+(?:[._+:/-][a-z0-9]+)*", re.IGNORECASE)
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]+")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.DOTALL)
+FENCE_LINE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\([^\)]+\)")
 CODE_FENCE_RE = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`([^`]*)`")
 WHITESPACE_RE = re.compile(r"\s+")
 GENERIC_QUERY_WORDS = ("为什么", "什么", "怎么", "如何", "哪个", "哪些", "那个")
 GENERIC_QUERY_MODALS = ("必须", "需要", "应该", "请问")
+RELATIONSHIP_SUBJECT_RE = re.compile(
+    r"(?P<subject>[\u3400-\u4dbf\u4e00-\u9fff]{2,8})的"
+    r"(?:对象|女朋友|男朋友|伴侣|恋人|妻子|丈夫)"
+)
+GENERIC_RELATIONSHIP_SUBJECTS = {"我们", "你们", "他们", "她们", "大家", "自己"}
 
 
 class ClosingConnection(sqlite3.Connection):
@@ -186,7 +192,169 @@ def parse_markdown(path: Path) -> tuple[dict[str, Any], str, str]:
         raise ValueError(f"invalid YAML frontmatter: {exc}") from exc
     if not isinstance(loaded, dict):
         raise ValueError("frontmatter must be a mapping")
+    _validate_okf_frontmatter(loaded)
     return loaded, raw[match.end() :], raw
+
+
+def _parse_okf_timestamp(value: Any, field: str) -> datetime:
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, str):
+        text = value.strip()
+        if not text:
+            raise ValueError(f"{field} must be an ISO 8601 datetime with an explicit UTC offset")
+        try:
+            parsed = datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
+        except ValueError as exc:
+            raise ValueError(
+                f"{field} must be an ISO 8601 datetime with an explicit UTC offset"
+            ) from exc
+    else:
+        raise ValueError(f"{field} must be an ISO 8601 datetime with an explicit UTC offset")
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must be an ISO 8601 datetime with an explicit UTC offset")
+    return parsed
+
+
+def _validate_usage_window(value: Any, field: str) -> None:
+    if not isinstance(value, dict):
+        return
+    for key in ("from", "to"):
+        if key in value:
+            _parse_okf_timestamp(value[key], f"{field}.{key}")
+
+
+def _validate_okf_frontmatter(frontmatter: dict[str, Any]) -> None:
+    errors: list[str] = []
+
+    def validate_timestamp(value: Any, field: str) -> None:
+        try:
+            _parse_okf_timestamp(value, field)
+        except ValueError as exc:
+            errors.append(str(exc))
+
+    concept_type = frontmatter.get("type")
+    if not isinstance(concept_type, str) or not concept_type.strip():
+        errors.append("type must be a non-empty string")
+
+    generated = frontmatter.get("generated")
+    if "generated" in frontmatter:
+        if not isinstance(generated, dict):
+            errors.append("generated must be a mapping")
+        elif not isinstance(generated.get("by"), str) or not generated["by"].strip():
+            errors.append("generated.by must be a non-empty string")
+
+    sources = frontmatter.get("sources")
+    if "sources" in frontmatter:
+        if not isinstance(sources, list):
+            errors.append("sources must be a list")
+        else:
+            for index, source in enumerate(sources):
+                if not isinstance(source, dict):
+                    errors.append(f"sources[{index}] must be a mapping")
+                elif not isinstance(source.get("resource"), str) or not source["resource"].strip():
+                    errors.append(f"sources[{index}].resource must be a non-empty string")
+
+    verified = frontmatter.get("verified")
+    verification_events: list[Any] = []
+    if "verified" in frontmatter:
+        if isinstance(verified, dict):
+            verification_events = [verified]
+        elif isinstance(verified, list):
+            verification_events = verified
+        else:
+            errors.append("verified must be a mapping or a list of mappings")
+    for index, event in enumerate(verification_events):
+        suffix = f"[{index}]" if isinstance(verified, list) else ""
+        if not isinstance(event, dict):
+            errors.append(f"verified{suffix} must be a mapping")
+            continue
+        if not isinstance(event.get("by"), str) or not event["by"].strip():
+            errors.append(f"verified{suffix}.by must be a non-empty string")
+        if "at" not in event:
+            errors.append(f"verified{suffix}.at is required")
+        else:
+            validate_timestamp(event["at"], f"verified{suffix}.at")
+
+    if isinstance(concept_type, str) and concept_type.strip() == "Attested Computation":
+        runtime = frontmatter.get("runtime")
+        if not isinstance(runtime, str) or not runtime.strip():
+            errors.append("runtime must be a non-empty string for type Attested Computation")
+
+    for field in ("stale_after", "timestamp"):
+        if field in frontmatter:
+            validate_timestamp(frontmatter[field], field)
+
+    if isinstance(generated, dict) and "at" in generated:
+        validate_timestamp(generated["at"], "generated.at")
+
+    try:
+        _validate_usage_window(frontmatter.get("usage_window"), "usage_window")
+    except ValueError as exc:
+        errors.append(str(exc))
+    if isinstance(sources, list):
+        for index, source in enumerate(sources):
+            if not isinstance(source, dict):
+                continue
+            if "last_modified" in source:
+                validate_timestamp(source["last_modified"], f"sources[{index}].last_modified")
+            try:
+                _validate_usage_window(source.get("usage_window"), f"sources[{index}].usage_window")
+            except ValueError as exc:
+                errors.append(str(exc))
+
+    if errors:
+        raise ValueError("; ".join(errors))
+
+
+def _parse_optional_frontmatter(path: Path) -> tuple[dict[str, Any] | None, str]:
+    raw = path.read_text(encoding="utf-8")
+    if not re.match(r"\A---[ \t]*(?:\n|\Z)", raw):
+        return None, raw
+    match = FRONTMATTER_RE.match(raw)
+    if not match:
+        raise ValueError("invalid or unterminated YAML frontmatter")
+    try:
+        loaded = yaml.safe_load(match.group(1)) or {}
+    except yaml.YAMLError as exc:
+        raise ValueError(f"invalid YAML frontmatter: {exc}") from exc
+    if not isinstance(loaded, dict):
+        raise ValueError("frontmatter must be a mapping")
+    return loaded, raw[match.end() :]
+
+
+def _validate_log_body(body: str) -> None:
+    fence: str | None = None
+    for line_number, line in enumerate(body.splitlines(), start=1):
+        fence_match = FENCE_LINE_RE.match(line)
+        if fence_match:
+            marker = fence_match.group(1)
+            if fence is None:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        heading = HEADING_RE.match(line)
+        if not heading or len(heading.group(1)) != 2:
+            continue
+        value = heading.group(2)
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            raise ValueError(f"line {line_number}: log date heading must use ## YYYY-MM-DD")
+        try:
+            date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError(f"line {line_number}: invalid log date heading: {value}") from exc
+
+
+def validate_reserved_file(source: SourceFile) -> None:
+    frontmatter, body = _parse_optional_frontmatter(source.path)
+    if source.path.name == "index.md":
+        if frontmatter is not None and source.relative != "index.md":
+            raise ValueError("frontmatter is only permitted in the bundle-root index.md")
+        return
+    _validate_log_body(body)
 
 
 def load_config(wiki_root: Path) -> Config:
@@ -403,6 +571,30 @@ def discover_sources(wiki_root: Path) -> list[SourceFile]:
     return sources
 
 
+def discover_reserved_files(wiki_root: Path) -> list[SourceFile]:
+    root = wiki_root.resolve(strict=True)
+    sources: list[SourceFile] = []
+    for directory, dirnames, filenames in os.walk(root, followlinks=False):
+        directory_path = Path(directory)
+        dirnames[:] = sorted(
+            name
+            for name in dirnames
+            if not name.startswith(".") and not (directory_path / name).is_symlink()
+        )
+        for filename in sorted(filenames):
+            path = directory_path / filename
+            if filename not in RESERVED_MARKDOWN or path.is_symlink():
+                continue
+            resolved = path.resolve(strict=True)
+            try:
+                relative = resolved.relative_to(root).as_posix()
+            except ValueError as exc:
+                raise ValueError(f"Wiki path escapes root: {path}") from exc
+            stat = resolved.stat()
+            sources.append(SourceFile(resolved, relative, stat.st_mtime_ns, stat.st_size))
+    return sources
+
+
 def validate_wiki(wiki_root: Path) -> dict[str, Any]:
     root = discover_wiki_root(explicit=wiki_root)
     errors: list[str] = []
@@ -418,6 +610,11 @@ def validate_wiki(wiki_root: Path) -> dict[str, Any]:
             document = load_document(source, config)
             if document.stale_after:
                 _parse_stale_after(document.stale_after)
+        except ValueError as exc:
+            errors.append(f"{source.relative}: {exc}")
+    for source in discover_reserved_files(root):
+        try:
+            validate_reserved_file(source)
         except ValueError as exc:
             errors.append(f"{source.relative}: {exc}")
     return {
@@ -693,14 +890,8 @@ def _fts_expression(tokens: list[str]) -> str:
     return " OR ".join(f'"{token.replace(chr(34), chr(34) * 2)}"' for token in tokens)
 
 
-def _parse_stale_after(value: str) -> datetime | date:
-    try:
-        return datetime.fromisoformat(value)
-    except ValueError:
-        try:
-            return date.fromisoformat(value)
-        except ValueError as exc:
-            raise ValueError(f"invalid stale_after: {value}") from exc
+def _parse_stale_after(value: str) -> datetime:
+    return _parse_okf_timestamp(value, "stale_after")
 
 
 def is_stale(value: str, now: datetime | None = None) -> bool:
@@ -708,11 +899,9 @@ def is_stale(value: str, now: datetime | None = None) -> bool:
         return False
     parsed = _parse_stale_after(value)
     current = now or datetime.now().astimezone()
-    if isinstance(parsed, datetime):
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=current.tzinfo)
-        return parsed < current
-    return parsed < current.date()
+    if current.tzinfo is None or current.utcoffset() is None:
+        current = current.astimezone()
+    return parsed <= current
 
 
 def _field_tokens(row: sqlite3.Row) -> dict[str, set[str]]:
@@ -790,6 +979,34 @@ def _lexical_score(row: sqlite3.Row, query: str, tokens: list[str]) -> tuple[flo
     return score, reasons, strong
 
 
+def relationship_subjects(query: str) -> tuple[str, ...]:
+    """Return explicit named subjects whose relationship must not leak across people."""
+
+    return tuple(
+        dict.fromkeys(
+            match.group("subject")
+            for match in RELATIONSHIP_SUBJECT_RE.finditer(query)
+            if match.group("subject") not in GENERIC_RELATIONSHIP_SUBJECTS
+        )
+    )
+
+
+def _row_contains_subject(row: sqlite3.Row, subject: str) -> bool:
+    searchable = "\n".join(
+        (
+            row["title"],
+            row["description"],
+            row["abstract"],
+            " ".join(json.loads(row["aliases_json"])),
+            " ".join(json.loads(row["tags_json"])),
+            " ".join(json.loads(row["keywords_json"])),
+            row["searchable_extra"],
+            row["body_text"],
+        )
+    )
+    return subject.lower() in searchable.lower()
+
+
 def _safe_filter_path(value: str, field: str) -> str:
     normalized = value.replace("\\", "/").strip("/")
     path = PurePosixPath(normalized)
@@ -817,6 +1034,7 @@ def query_index(
     sync_index(root)
     _, database, _ = runtime_paths(root)
     tokens = query_tokens(query)
+    required_relationship_subjects = relationship_subjects(query)
     trace: list[dict[str, Any]] = [{"stage": "scope", "wiki_root": str(root)}]
     if not tokens:
         return {
@@ -850,6 +1068,10 @@ def query_index(
         rows = list(connection.execute(sql, parameters))
     ranked: list[tuple[float, sqlite3.Row, list[str], bool]] = []
     for row in rows:
+        if required_relationship_subjects and any(
+            not _row_contains_subject(row, subject) for subject in required_relationship_subjects
+        ):
+            continue
         lexical, reasons, strong = _lexical_score(row, query, tokens)
         stale = is_stale(row["stale_after"])
         governance = 0.0
