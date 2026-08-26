@@ -16,23 +16,15 @@ sources:
   - id: owner-statement
     resource: conversation://lifekernel/2026-07-31
     author: human:tang-shaokun
-    last_modified: 2026-07-31
   - id: technical-role-and-research-direction
     resource: conversation://lifekernel/2026-08-14-technical-profile
     author: human:tang-shaokun
-    last_modified: 2026-08-14
   - id: personal-background-statement
     resource: conversation://lifekernel/2026-08-13-personal-background
     author: human:tang-shaokun
-    last_modified: 2026-08-13
   - id: current-personal-state-statement
     resource: conversation://lifekernel/2026-08-13-current-personal-state
     author: human:tang-shaokun
-    last_modified: 2026-08-13
-x-lifekernel:
-  temporal:
-    kind: mixed
-    current_as_of: 2026-08-14
 ---
 
 # 汤少坤

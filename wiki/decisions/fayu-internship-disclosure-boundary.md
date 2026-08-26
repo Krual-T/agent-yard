@@ -16,15 +16,9 @@ sources:
   - id: internship-disclosure-boundary
     resource: conversation://lifekernel/2026-08-13-internship-disclosure-boundary
     author: human:tang-shaokun
-    last_modified: 2026-08-13
   - id: open-memory-plan-approval
     resource: conversation://lifekernel/2026-08-26-open-long-term-memory
     author: human:tang-shaokun
-    last_modified: 2026-08-26
-x-lifekernel:
-  temporal:
-    kind: current
-    current_as_of: 2026-08-26
 ---
 
 # Fayu 实习披露边界

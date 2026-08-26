@@ -11,52 +11,27 @@ sources:
   - id: writing-agent-planning-meeting
     resource: ../../../../feishu/logs/evidence/daily/2026/08/2026-08-18/supplements/ai-writing-agent-planning-analysis.md
     author: process:jarvis
-    last_modified: 2026-08-18
   - id: write-v6-stage-control-meeting
     resource: ../../../../feishu/logs/evidence/daily/2026/08/2026-08-21/supplements/write-v6-stage-control-meeting.md
     author: process:meeting-note
-    last_modified: 2026-08-21
   - id: datgs-write-v5-baseline
     resource: ssh://fayu-dev-tsk/~/projects/datgs-backend?ref=origin/ly/write_v3-20260805
     author: project:datgs-backend
-    last_modified: 2026-08-20
   - id: writing-agent-prompt-design-conversation
     resource: conversation://lifekernel/2026-08-20-writing-agent-prompts
     author: human:tang-shaokun
-    last_modified: 2026-08-21
   - id: macro-research-stage-design
     resource: https://lawftech.feishu.cn/docx/Vp0QdW95oofHFKx5urKcF6Nsnad
     author: process:jarvis
-    last_modified: 2026-08-22
   - id: planning-chain-design
     resource: https://lawftech.feishu.cn/docx/XqmJd80fQo1dWzxNML9ceY1qnIg
     author: process:jarvis
-    last_modified: 2026-08-22
   - id: datgs-write-v6-current-deep-research
     resource: ssh://fayu-dev-tsk/~/projects/datgs-backend?ref=origin/develop
     author: project:datgs-backend
-    last_modified: 2026-08-24
   - id: datgs-evidence-research-skill
     resource: ssh://fayu-dev-tsk/~/projects/datgs-backend/server/agent_runtime/skills/evidence-research/SKILL.md
     author: project:datgs-backend
-    last_modified: 2026-08-24
-x-lifekernel-continuity:
-  thread_key: datgs-writing-agent-prompts
-  state: active
-  protected: false
-  last_engaged_at: 2026-08-25T20:59:25+08:00
-  promotion:
-    status: resolved
-    targets: []
-    rationale: DATGS 写作方案仍在演进，正式产物位于对应飞书文档和 DATGS 项目资料；当前没有需要复制进 LifeKernel 正式 Wiki 的稳定知识。
-  value:
-    continuity: high
-    durable: medium
-    rationale: 该工作近期将继续进入 Prompt 设计和真实任务验证；V5 baseline 与模块职责边界会持续影响实现，但尚未形成稳定的长期产品知识。
-  card:
-    current: "写作意图、宏观调研和双规划方案已形成正式候选。目标深调明确采用一个阶段协调智能体分轮委派多个资料子智能体。汤少坤曾质疑全局写作主智能体与 workflow 重叠，但考虑团队此前已经确定由主智能体调度各专项角色，决定本轮不改该上层架构，只重做主智能体之下的深度调研阶段。"
-    decision: "保留既定运行链：总规划和 G2 后切换写作主智能体的阶段 Prompt，由主智能体调用深度调研协调智能体；后者读取完整前序产物，维护共享研究议程、覆盖、冲突、缺口与预算，分轮并发资料子智能体并决定补调或停止；深调完成后仍由同一写作主智能体调用证据评估、写作蓝图、全文写作和审验智能体。workflow 与主智能体是否重叠作为未来架构议题，不进入本轮设计范围。"
-    next: "在既定主智能体调度边界内，设计深调协调智能体的输入使用矩阵、多智能体任务包、证据补丁、单写者合并、波次重规划、失败传播和停止合同；随后切清它与证据评估智能体的职责及下游产物消费。"
 ---
 
 # Handoff

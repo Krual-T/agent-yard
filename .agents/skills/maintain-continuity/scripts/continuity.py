@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintain LifeKernel's bounded recent memory and OKF Wiki."""
+"""Maintain LifeKernel's bounded recent-memory cache and OKF Wiki indexes."""
 
 from __future__ import annotations
 
@@ -8,82 +8,39 @@ import os
 import re
 import sys
 import tempfile
-from dataclasses import dataclass
-from datetime import date, datetime
+from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 from zoneinfo import ZoneInfo
 
 import yaml
 
 
 TIMEZONE = ZoneInfo("Asia/Shanghai")
-HANDOFF_TYPE = "Continuity Handoff"
 MAX_ACTIVE = 5
-MAX_PROTECTED = 2
+MAX_FIXED = 2
 MARKER_START = "<!-- memory-recent:start -->"
 MARKER_END = "<!-- memory-recent:end -->"
+FIXED_MARKER = "<!-- memory-recent:fixed -->"
 LEGACY_MARKER_START = "<!-- continuity-cards:start -->"
 LEGACY_MARKER_END = "<!-- continuity-cards:end -->"
+EMPTY_RECENT = "_最近没有需要延续的主题。_"
 RESERVED_MARKDOWN = {"index.md", "log.md"}
-VALID_STATES = {"active", "waiting", "paused", "completed"}
-VALID_VALUES = {"low", "medium", "high"}
-VALID_PROMOTION_STATES = {"pending", "resolved"}
-VALID_TEMPORAL_KINDS = {"enduring", "current", "interval", "mixed"}
-TEMPORAL_FIELDS = {"kind", "valid_from", "valid_until", "current_as_of"}
-STATE_EVICTION_ORDER = {"completed": 0, "paused": 1, "waiting": 2, "active": 3}
-VALUE_EVICTION_ORDER = {"low": 0, "medium": 1, "high": 2}
-REQUIRED_HEADINGS = (
-    "## 前因",
-    "## 用户意图",
-    "## 关键演进",
-    "## 已确认决定",
-    "## 当前状态",
-    "## 未决事项",
-    "## 下一步",
-    "## 深入资料",
+CACHE_LINE_RE = re.compile(
+    r"^- \[(?P<title>[^\]\n]+)\]\((?P<link>[^)\n]+)\) — "
+    r"(?P<description>.+?)(?: (?P<fixed><!-- memory-recent:fixed -->))?$"
 )
-FOOTNOTE_RE = re.compile(r"\[\^[^\]\n]+\]")
-FENCED_CODE_RE = re.compile(r"```.*?```|~~~.*?~~~", re.DOTALL)
-INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+LEGACY_ROUTE_RE = re.compile(r"^- 相关记忆：.*\((?P<link>[^)\n]+)\)\s*$", re.MULTILINE)
 
 
-@dataclass
-class Handoff:
-    path: Path
-    frontmatter: dict[str, Any]
-    body: str
+@dataclass(frozen=True)
+class CacheEntry:
+    """One Wiki route in AGENTS.md's bounded recent-memory cache."""
 
-    @property
-    def continuity(self) -> dict[str, Any]:
-        value = self.frontmatter.get("x-lifekernel-continuity")
-        return value if isinstance(value, dict) else {}
-
-    @property
-    def thread_key(self) -> str:
-        return str(self.continuity.get("thread_key", ""))
-
-    @property
-    def state(self) -> str:
-        return str(self.continuity.get("state", ""))
-
-    @property
-    def protected(self) -> bool:
-        return self.continuity.get("protected") is True
-
-    @property
-    def last_engaged_at(self) -> datetime:
-        return parse_datetime(self.continuity.get("last_engaged_at"))
-
-    @property
-    def continuity_value(self) -> str:
-        value = self.continuity.get("value")
-        return str(value.get("continuity", "")) if isinstance(value, dict) else ""
-
-    @property
-    def promotion_status(self) -> str:
-        promotion = self.continuity.get("promotion")
-        return str(promotion.get("status", "")) if isinstance(promotion, dict) else ""
+    wiki_path: str
+    fixed: bool = False
 
 
 @dataclass(frozen=True)
@@ -95,8 +52,19 @@ class FileSnapshot:
 @dataclass
 class MaintenancePlan:
     writes: dict[Path, str]
-    deletes: set[Path]
-    deleted_handoffs: list[Path]
+    preconditions: dict[Path, FileSnapshot | None] = field(default_factory=dict)
+
+    @property
+    def deletes(self) -> set[Path]:
+        """Compatibility shim: maintenance no longer deletes Wiki Markdown."""
+
+        return set()
+
+    @property
+    def deleted_handoffs(self) -> list[Path]:
+        """Compatibility shim for callers of the former eviction API."""
+
+        return []
 
 
 def now_local() -> datetime:
@@ -116,20 +84,6 @@ def parse_datetime(value: Any) -> datetime:
     return parsed
 
 
-def parse_date(value: Any) -> date:
-    if isinstance(value, datetime):
-        raise ValueError("datetime is not a YYYY-MM-DD date")
-    if isinstance(value, date):
-        return value
-    text = str(value or "")
-    if not text:
-        raise ValueError("missing date")
-    parsed = date.fromisoformat(text)
-    if parsed.isoformat() != text:
-        raise ValueError("date must use YYYY-MM-DD")
-    return parsed
-
-
 def parse_concept(path: Path) -> tuple[dict[str, Any], str]:
     text = path.read_text(encoding="utf-8")
     match = re.match(r"^---\s*\n(.*?)\n---\s*\n?", text, re.DOTALL)
@@ -139,10 +93,6 @@ def parse_concept(path: Path) -> tuple[dict[str, Any], str]:
     if not isinstance(data, dict):
         raise ValueError(f"frontmatter must be a mapping: {path}")
     return data, text[match.end() :]
-
-
-def markdown_without_code(text: str) -> str:
-    return INLINE_CODE_RE.sub("", FENCED_CODE_RE.sub("", text))
 
 
 def write_concept(path: Path, frontmatter: dict[str, Any], body: str) -> None:
@@ -156,183 +106,23 @@ def write_concept(path: Path, frontmatter: dict[str, Any], body: str) -> None:
     path.write_text(f"---\n{rendered}\n---\n\n{body.lstrip()}", encoding="utf-8")
 
 
-def load_handoffs(active_root: Path) -> list[Handoff]:
-    result = []
-    for path in sorted(active_root.glob("*.md")):
-        if path.name in RESERVED_MARKDOWN:
-            continue
-        frontmatter, body = parse_concept(path)
-        result.append(Handoff(path, frontmatter, body))
-    return result
-
-
-def validate_promotion(handoff: Handoff, wiki_root: Path) -> list[str]:
-    errors: list[str] = []
-    promotion = handoff.continuity.get("promotion")
-    label = str(handoff.path)
-    if not isinstance(promotion, dict):
-        return [f"promotion must be a mapping: {label}"]
-
-    status = promotion.get("status")
-    if status not in VALID_PROMOTION_STATES:
-        errors.append(f"promotion.status must be pending or resolved: {label}")
-    targets = promotion.get("targets")
-    if not isinstance(targets, list):
-        errors.append(f"promotion.targets must be a list: {label}")
-        targets = []
-    if not str(promotion.get("rationale", "")).strip():
-        errors.append(f"promotion.rationale is required: {label}")
-
-    normalized_targets: list[str] = []
-    wiki_resolved = wiki_root.resolve()
-    for target in targets:
-        if not isinstance(target, str) or not target.strip():
-            errors.append(f"promotion.targets entries must be non-empty strings: {label}")
-            continue
-        target_path = Path(target)
-        if target_path.is_absolute() or ".." in target_path.parts:
-            errors.append(f"promotion target must be relative to the Wiki root: {target!r}: {label}")
-            continue
-        if target_path.suffix != ".md" or not target_path.parts:
-            errors.append(f"promotion target must be a Markdown document: {target!r}: {label}")
-            continue
-        if target_path.name in RESERVED_MARKDOWN:
-            errors.append(f"promotion target must not be a generated Wiki file: {target!r}: {label}")
-            continue
-        if target_path.parts[0] == "continuity":
-            errors.append(f"promotion target must be formal Wiki knowledge, not continuity: {target!r}: {label}")
-            continue
-        resolved = (wiki_root / target_path).resolve()
-        if not resolved.is_relative_to(wiki_resolved):
-            errors.append(f"promotion target escapes the Wiki root: {target!r}: {label}")
-            continue
-        normalized = target_path.as_posix()
-        normalized_targets.append(normalized)
-        if status == "resolved" and not resolved.is_file():
-            errors.append(f"resolved promotion target does not exist: {target!r}: {label}")
-    if len(normalized_targets) != len(set(normalized_targets)):
-        errors.append(f"promotion.targets contains duplicates: {label}")
-    return errors
-
-
-def validate_temporal(data: dict[str, Any], path: Path) -> list[str]:
-    errors: list[str] = []
-    extension = data.get("x-lifekernel")
-    if extension is None:
-        return errors
-    if not isinstance(extension, dict):
-        return [f"x-lifekernel must be a mapping: {path}"]
-    temporal = extension.get("temporal")
-    if temporal is None:
-        return errors
-    if not isinstance(temporal, dict):
-        return [f"x-lifekernel.temporal must be a mapping: {path}"]
-
-    unknown = sorted(set(temporal) - TEMPORAL_FIELDS)
-    if unknown:
-        errors.append(f"unsupported x-lifekernel.temporal field(s) {', '.join(unknown)}: {path}")
-    kind = temporal.get("kind")
-    if kind not in VALID_TEMPORAL_KINDS:
-        errors.append(
-            f"x-lifekernel.temporal.kind must be enduring, current, interval, or mixed: {path}"
-        )
-
-    dates: dict[str, date] = {}
-    for field in ("valid_from", "valid_until", "current_as_of"):
-        if field not in temporal:
-            continue
-        try:
-            dates[field] = parse_date(temporal[field])
-        except (TypeError, ValueError) as exc:
-            errors.append(f"x-lifekernel.temporal.{field} is invalid ({exc}): {path}")
-
-    if kind in {"current", "mixed"} and "current_as_of" not in temporal:
-        errors.append(f"x-lifekernel.temporal.current_as_of is required for {kind}: {path}")
-    if kind == "interval":
-        for field in ("valid_from", "valid_until"):
-            if field not in temporal:
-                errors.append(f"x-lifekernel.temporal.{field} is required for interval: {path}")
-
-    valid_from = dates.get("valid_from")
-    valid_until = dates.get("valid_until")
-    current_as_of = dates.get("current_as_of")
-    if valid_from and valid_until and valid_until < valid_from:
-        errors.append(f"x-lifekernel.temporal.valid_until precedes valid_from: {path}")
-    if (
-        valid_from
-        and valid_until
-        and current_as_of
-        and not valid_from <= current_as_of <= valid_until
-    ):
-        errors.append(f"x-lifekernel.temporal.current_as_of is outside the validity interval: {path}")
-    return errors
-
-
-def validate_handoff(handoff: Handoff, wiki_root: Path | None = None) -> list[str]:
-    errors: list[str] = []
-    data = handoff.frontmatter
-    continuity = handoff.continuity
-    label = str(handoff.path)
-
-    if data.get("type") != HANDOFF_TYPE:
-        errors.append(f"handoff type must be {HANDOFF_TYPE!r}: {label}")
-    for key in ("title", "description"):
-        if not str(data.get(key, "")).strip():
-            errors.append(f"missing {key}: {label}")
-    generated = data.get("generated")
-    if not isinstance(generated, dict) or not generated.get("by") or not generated.get("at"):
-        errors.append(f"generated requires by and at: {label}")
-    if not continuity:
-        errors.append(f"missing x-lifekernel-continuity: {label}")
-        return errors
-    if not handoff.thread_key:
-        errors.append(f"missing thread_key: {label}")
-    if handoff.state not in VALID_STATES:
-        errors.append(f"invalid state {handoff.state!r}: {label}")
-    if not isinstance(continuity.get("protected"), bool):
-        errors.append(f"protected must be boolean: {label}")
-    try:
-        handoff.last_engaged_at
-    except ValueError as exc:
-        errors.append(f"invalid last_engaged_at ({exc}): {label}")
-
-    value = continuity.get("value")
-    if not isinstance(value, dict):
-        errors.append(f"value must be a mapping: {label}")
-    else:
-        for key in ("continuity", "durable"):
-            if value.get(key) not in VALID_VALUES:
-                errors.append(f"value.{key} must be low, medium, or high: {label}")
-        if not str(value.get("rationale", "")).strip():
-            errors.append(f"value.rationale is required: {label}")
-
-    if wiki_root is not None:
-        errors.extend(validate_promotion(handoff, wiki_root))
-    elif not isinstance(continuity.get("promotion"), dict):
-        errors.append(f"promotion must be a mapping: {label}")
-
-    card = continuity.get("card")
-    if not isinstance(card, dict):
-        errors.append(f"card must be a mapping: {label}")
-    else:
-        for key in ("current", "decision", "next"):
-            if not str(card.get(key, "")).strip():
-                errors.append(f"card.{key} is required: {label}")
-
-    for heading in REQUIRED_HEADINGS:
-        if heading not in handoff.body:
-            errors.append(f"missing handoff section {heading!r}: {label}")
-    return errors
+def _reference_target(raw: str) -> str:
+    value = raw.strip()
+    if value.startswith("<") and ">" in value:
+        return value[1 : value.index(">")]
+    return value.split(maxsplit=1)[0] if value else ""
 
 
 def validate_wiki(wiki_root: Path) -> list[str]:
+    """Validate ordinary OKF pages without treating broken knowledge links as malformed."""
+
     errors: list[str] = []
     for path in sorted(wiki_root.rglob("*.md")):
         if path.name in RESERVED_MARKDOWN:
             continue
         try:
             data, body = parse_concept(path)
-        except ValueError as exc:
+        except (OSError, ValueError, yaml.YAMLError) as exc:
             errors.append(str(exc))
             continue
         if not str(data.get("type", "")).strip():
@@ -348,72 +138,206 @@ def validate_wiki(wiki_root: Path) -> list[str]:
         sources = data.get("sources", [])
         if sources and not isinstance(sources, list):
             errors.append(f"sources must be a list: {path}")
+            sources = []
         elif isinstance(sources, list):
             for source in sources:
                 if not isinstance(source, dict) or not source.get("resource"):
                     errors.append(f"source requires resource: {path}")
-        errors.extend(validate_temporal(data, path))
-        if FOOTNOTE_RE.search(markdown_without_code(body)):
-            errors.append(f"unsupported Markdown footnote syntax: {path}")
     return errors
 
 
-def eviction_key(handoff: Handoff) -> tuple[int, int, datetime, str]:
-    return (
-        STATE_EVICTION_ORDER.get(handoff.state, 4),
-        VALUE_EVICTION_ORDER.get(handoff.continuity_value, 3),
-        handoff.last_engaged_at,
-        handoff.thread_key,
-    )
+def _marker_region(
+    text: str,
+    path: Path,
+    *,
+    allow_legacy: bool,
+) -> tuple[int, int, str, str, str]:
+    standard_counts = (text.count(MARKER_START), text.count(MARKER_END))
+    legacy_counts = (text.count(LEGACY_MARKER_START), text.count(LEGACY_MARKER_END))
+    if any(legacy_counts) and any(standard_counts):
+        raise ValueError(f"standard and legacy recent memory markers coexist: {path}")
+    if standard_counts == (1, 1):
+        start_marker, end_marker = MARKER_START, MARKER_END
+    elif allow_legacy and legacy_counts == (1, 1):
+        start_marker, end_marker = LEGACY_MARKER_START, LEGACY_MARKER_END
+    elif standard_counts == (0, 0) and legacy_counts == (0, 0):
+        raise ValueError(f"recent memory markers are missing: {path}")
+    else:
+        raise ValueError(f"recent memory markers must form exactly one pair: {path}")
+    start = text.index(start_marker)
+    end_start = text.index(end_marker)
+    if end_start < start:
+        raise ValueError(f"recent memory markers are out of order: {path}")
+    end = end_start + len(end_marker)
+    return start, end, text[start:end], start_marker, end_marker
 
 
-def render_recent(handoffs: list[Handoff], project_root: Path) -> str:
-    lines = [MARKER_START]
-    if not handoffs:
-        lines.append("_最近没有需要延续的主题。_")
-    for handoff in sorted(handoffs, key=lambda item: item.last_engaged_at, reverse=True):
-        continuity = handoff.continuity
-        card = continuity["card"]
-        relative = handoff.path.relative_to(project_root).as_posix()
-        protected = "，保护" if handoff.protected else ""
-        lines.extend(
-            [
-                "",
-                f"### {handoff.frontmatter['title']}",
-                f"- 主题：`{handoff.thread_key}`；状态：`{handoff.state}`{protected}；最近有效参与：`{handoff.last_engaged_at.date().isoformat()}`",
-                f"- 最近：{card['current']}",
-                f"- 已经确定：{card['decision']}",
-                f"- 接下来：{card['next']}",
-                f"- 相关记忆：[`{relative}`]({relative})",
-            ]
+def _wiki_relative_from_link(link: str, project_root: Path) -> str:
+    target = _reference_target(link)
+    parsed = urlsplit(target)
+    if parsed.scheme or parsed.netloc or not parsed.path:
+        raise ValueError(f"recent memory route must be a local Wiki Markdown path: {link!r}")
+    candidate = Path(unquote(parsed.path))
+    if candidate.is_absolute() or ".." in candidate.parts:
+        raise ValueError(f"recent memory route must be project-relative: {link!r}")
+    parts = candidate.parts
+    if not parts or parts[0] != "wiki" or candidate.suffix != ".md":
+        raise ValueError(f"recent memory route must point to wiki/*.md: {link!r}")
+    wiki_relative = Path(*parts[1:])
+    if not wiki_relative.parts or wiki_relative.name in RESERVED_MARKDOWN:
+        raise ValueError(f"recent memory route must point to an OKF page: {link!r}")
+    resolved = (project_root / "wiki" / wiki_relative).resolve()
+    if not resolved.is_relative_to((project_root / "wiki").resolve()):
+        raise ValueError(f"recent memory route escapes the Wiki root: {link!r}")
+    return wiki_relative.as_posix()
+
+
+def _parse_canonical_cache(content: str, project_root: Path) -> list[CacheEntry] | None:
+    lines = [line for line in content.splitlines() if line.strip()]
+    if lines == [EMPTY_RECENT] or not lines:
+        return []
+    entries: list[CacheEntry] = []
+    for line in lines:
+        match = CACHE_LINE_RE.fullmatch(line)
+        if not match:
+            return None
+        entries.append(
+            CacheEntry(
+                _wiki_relative_from_link(match.group("link"), project_root),
+                match.group("fixed") is not None,
+            )
         )
-    lines.extend(["", MARKER_END])
+    return entries
+
+
+def _parse_legacy_cache(content: str, project_root: Path) -> list[CacheEntry]:
+    entries: list[CacheEntry] = []
+    sections = re.split(r"(?=^### )", content, flags=re.MULTILINE)
+    for section in sections:
+        route = LEGACY_ROUTE_RE.search(section)
+        if route:
+            entries.append(
+                CacheEntry(
+                    _wiki_relative_from_link(route.group("link"), project_root),
+                    "，保护" in section or "；保护" in section or "; protected" in section,
+                )
+            )
+    if entries:
+        return entries
+    raise ValueError("recent memory cache has an unsupported format")
+
+
+def parse_recent(
+    text: str,
+    project_root: Path,
+    agents_path: Path,
+    *,
+    allow_legacy: bool,
+) -> tuple[list[CacheEntry], str]:
+    _, _, region, start_marker, end_marker = _marker_region(
+        text,
+        agents_path,
+        allow_legacy=allow_legacy,
+    )
+    content = region[len(start_marker) : -len(end_marker)].strip("\n")
+    entries = _parse_canonical_cache(content, project_root)
+    if entries is None:
+        if not allow_legacy:
+            raise ValueError("recent memory cache is not in canonical one-line format")
+        entries = _parse_legacy_cache(content, project_root)
+    return entries, region
+
+
+def validate_cache_entries(entries: list[CacheEntry], project_root: Path) -> list[str]:
+    errors: list[str] = []
+    if len(entries) > MAX_ACTIVE:
+        errors.append(f"recent memory cache exceeds capacity {MAX_ACTIVE}: {len(entries)}")
+    fixed_count = sum(entry.fixed for entry in entries)
+    if fixed_count > MAX_FIXED:
+        errors.append(f"fixed recent memory routes exceed capacity {MAX_FIXED}: {fixed_count}")
+    paths = [entry.wiki_path for entry in entries]
+    if len(paths) != len(set(paths)):
+        errors.append("recent memory cache contains duplicate Wiki routes")
+    wiki_root = project_root / "wiki"
+    for entry in entries:
+        page = wiki_root / entry.wiki_path
+        if not page.is_file():
+            errors.append(f"recent memory route does not exist: {page}")
+            continue
+        try:
+            data, _ = parse_concept(page)
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            errors.append(str(exc))
+            continue
+        for field in ("title", "description"):
+            value = str(data.get(field, "")).strip()
+            if not value:
+                errors.append(f"recent memory page is missing {field}: {page}")
+            elif "\n" in value or "\r" in value:
+                errors.append(f"recent memory page {field} must fit on one line: {page}")
+        title = str(data.get("title", ""))
+        description = str(data.get("description", ""))
+        if "]" in title:
+            errors.append(f"recent memory page title contains unsupported ']': {page}")
+        if FIXED_MARKER in description:
+            errors.append(f"recent memory page description contains the fixed marker: {page}")
+    return errors
+
+
+def _render_cache_line(entry: CacheEntry, project_root: Path) -> str:
+    page = project_root / "wiki" / entry.wiki_path
+    data, _ = parse_concept(page)
+    title = str(data.get("title", "")).strip()
+    description = str(data.get("description", "")).strip()
+    suffix = f" {FIXED_MARKER}" if entry.fixed else ""
+    return f"- [{title}](wiki/{entry.wiki_path}) — {description}{suffix}"
+
+
+def render_recent(entries: list[CacheEntry], project_root: Path) -> str:
+    lines = [MARKER_START]
+    if entries:
+        lines.extend(_render_cache_line(entry, project_root) for entry in entries)
+    else:
+        lines.append(EMPTY_RECENT)
+    lines.append(MARKER_END)
     return "\n".join(lines)
 
 
 def render_replaced_recent(text: str, recent: str, agents_path: Path) -> str:
-    marker_pairs = (
-        (MARKER_START, MARKER_END),
-        (LEGACY_MARKER_START, LEGACY_MARKER_END),
-    )
-    for start, end in marker_pairs:
-        pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.DOTALL)
-        if pattern.search(text):
-            return pattern.sub(recent, text)
-    raise ValueError(f"recent memory markers are missing: {agents_path}")
+    start, end, _, _, _ = _marker_region(text, agents_path, allow_legacy=True)
+    return text[:start] + recent + text[end:]
 
 
-def render_indexes(
-    wiki_root: Path,
-    excluded_paths: set[Path] | None = None,
-) -> tuple[dict[Path, str], set[Path]]:
-    excluded = {path.resolve() for path in (excluded_paths or set())}
-    directories = {wiki_root}
-    directories.update(path for path in wiki_root.rglob("*") if path.is_dir())
+def normalize_touch_path(touch: str, project_root: Path) -> str:
+    candidate = Path(touch)
+    if candidate.is_absolute() or ".." in candidate.parts or candidate.suffix != ".md":
+        raise ValueError(f"--touch must be a Wiki-root-relative Markdown path: {touch!r}")
+    if not candidate.parts or candidate.name in RESERVED_MARKDOWN:
+        raise ValueError(f"--touch must point to an OKF page: {touch!r}")
+    wiki_root = (project_root / "wiki").resolve()
+    resolved = (wiki_root / candidate).resolve()
+    if not resolved.is_relative_to(wiki_root):
+        raise ValueError(f"--touch escapes the Wiki root: {touch!r}")
+    if not resolved.is_file():
+        raise ValueError(f"--touch page does not exist: {resolved}")
+    return candidate.as_posix()
+
+
+def touch_cache(entries: list[CacheEntry], wiki_path: str) -> list[CacheEntry]:
+    existing = next((entry for entry in entries if entry.wiki_path == wiki_path), None)
+    updated = [entry for entry in entries if entry.wiki_path != wiki_path]
+    updated.insert(0, existing or CacheEntry(wiki_path))
+    while len(updated) > MAX_ACTIVE:
+        victim = next((index for index in range(len(updated) - 1, -1, -1) if not updated[index].fixed), None)
+        if victim is None:
+            raise ValueError(f"cannot reduce recent memory cache to capacity {MAX_ACTIVE}")
+        updated.pop(victim)
+    return updated
+
+
+def render_indexes(wiki_root: Path) -> dict[Path, str]:
     concept_paths = [
-        path
-        for path in wiki_root.rglob("*.md")
-        if path.name not in RESERVED_MARKDOWN and path.resolve() not in excluded
+        path for path in wiki_root.rglob("*.md") if path.name not in RESERVED_MARKDOWN
     ]
     content_directories = {
         parent
@@ -421,25 +345,30 @@ def render_indexes(
         for parent in path.parents
         if parent == wiki_root or parent.is_relative_to(wiki_root)
     }
+    indexed_directories = {
+        path.parent for path in wiki_root.rglob("index.md") if path.parent != wiki_root / ".okf"
+    }
+    directories = {wiki_root} | content_directories | indexed_directories
     writes: dict[Path, str] = {}
-    deletes: set[Path] = set()
-    for directory in sorted(directories, key=lambda item: len(item.parts), reverse=True):
+    for directory in sorted(directories, key=lambda item: (len(item.parts), item.as_posix()), reverse=True):
         concepts = []
         for path in sorted(directory.glob("*.md")):
-            if path.name in RESERVED_MARKDOWN or path.resolve() in excluded:
+            if path.name in RESERVED_MARKDOWN:
                 continue
             data, _ = parse_concept(path)
-            concepts.append((path.name, str(data.get("title") or path.stem), str(data.get("description") or "")))
+            concepts.append(
+                (
+                    path.name,
+                    str(data.get("title") or path.stem),
+                    str(data.get("description") or ""),
+                )
+            )
         children = [
             child
             for child in sorted(directory.iterdir())
             if child.is_dir() and child in content_directories
         ]
         index_path = directory / "index.md"
-        if directory != wiki_root and not children and not concepts:
-            if index_path.exists():
-                deletes.add(index_path)
-            continue
         if directory == wiki_root:
             lines = ["---", 'okf_version: "0.2"', "---", "", "# LifeKernel LLM Wiki", ""]
         else:
@@ -456,7 +385,7 @@ def render_indexes(
                 lines.append(f"* [{title}]({filename}){suffix}")
             lines.append("")
         writes[index_path] = "\n".join(lines).rstrip() + "\n"
-    return writes, deletes
+    return writes
 
 
 def render_log_entry(text: str, message: str, at: datetime) -> str:
@@ -517,13 +446,16 @@ def restore_files(snapshots: dict[Path, FileSnapshot | None]) -> list[str]:
 
 
 def apply_plan(plan: MaintenancePlan) -> None:
-    affected = set(plan.writes) | plan.deletes
-    snapshots = capture_files(affected)
+    if plan.preconditions:
+        current = capture_files(set(plan.preconditions))
+        changed = [path for path, expected in plan.preconditions.items() if current[path] != expected]
+        if changed:
+            labels = ", ".join(str(path) for path in sorted(changed))
+            raise RuntimeError(f"maintenance inputs changed after planning: {labels}")
+    snapshots = capture_files(set(plan.writes))
     try:
         for path, content in sorted(plan.writes.items()):
             atomic_write_text(path, content)
-        for path in sorted(plan.deletes):
-            path.unlink(missing_ok=True)
     except BaseException as exc:
         rollback_errors = restore_files(snapshots)
         if rollback_errors:
@@ -532,145 +464,123 @@ def apply_plan(plan: MaintenancePlan) -> None:
         raise
 
 
-def expected_recent(active: list[Handoff], project_root: Path) -> str:
-    return render_recent(active, project_root)
-
-
-def validate_active_handoffs(active: list[Handoff], wiki_root: Path) -> list[str]:
-    errors: list[str] = []
-    for handoff in active:
-        errors.extend(validate_handoff(handoff, wiki_root))
-    keys = [handoff.thread_key for handoff in active]
-    if len(keys) != len(set(keys)):
-        errors.append("active handoffs contain duplicate thread_key values; update the existing file instead")
-    protected = sum(handoff.protected for handoff in active)
-    if protected > MAX_PROTECTED:
-        errors.append(f"protected handoffs exceed capacity {MAX_PROTECTED}: {protected}")
-    return errors
-
-
-def plan_evictions(active: list[Handoff]) -> tuple[list[Handoff], list[Handoff]]:
-    survivors = list(active)
-    victims: list[Handoff] = []
-    while len(survivors) > MAX_ACTIVE:
-        candidates = [
-            handoff
-            for handoff in survivors
-            if not handoff.protected and handoff.promotion_status == "resolved"
-        ]
-        if not candidates:
-            pending = sorted(
-                handoff.thread_key for handoff in survivors if handoff.promotion_status == "pending"
-            )
-            protected = sorted(handoff.thread_key for handoff in survivors if handoff.protected)
-            details = []
-            if pending:
-                details.append(f"pending promotion: {', '.join(pending)}")
-            if protected:
-                details.append(f"protected: {', '.join(protected)}")
-            suffix = f" ({'; '.join(details)})" if details else ""
-            raise ValueError(
-                f"cannot reduce active handoffs to capacity {MAX_ACTIVE}; "
-                f"need {len(survivors) - MAX_ACTIVE} more evictable handoff(s){suffix}"
-            )
-        victim = min(candidates, key=eviction_key)
-        victims.append(victim)
-        survivors.remove(victim)
-    return survivors, victims
-
-
-def plan_rebuild(project_root: Path) -> MaintenancePlan:
-    wiki_root = project_root / "wiki"
-    active_root = wiki_root / "continuity" / "handoffs" / "active"
+def _load_and_validate_cache(
+    project_root: Path,
+    *,
+    allow_legacy: bool,
+) -> tuple[Path, str, list[CacheEntry], str]:
     agents_path = project_root / "AGENTS.md"
-    active = load_handoffs(active_root)
-    errors = validate_wiki(wiki_root) + validate_active_handoffs(active, wiki_root)
+    agents_text = agents_path.read_text(encoding="utf-8")
+    entries, region = parse_recent(
+        agents_text,
+        project_root,
+        agents_path,
+        allow_legacy=allow_legacy,
+    )
+    errors = validate_cache_entries(entries, project_root)
     if errors:
         raise ValueError("\n".join(errors))
-    index_writes, index_deletes = render_indexes(wiki_root)
-    agents_text = agents_path.read_text(encoding="utf-8")
-    recent_text = render_replaced_recent(
+    return agents_path, agents_text, entries, region
+
+
+def _plan(
+    project_root: Path,
+    at: datetime,
+    note: str,
+    touch: str | None,
+) -> MaintenancePlan:
+    wiki_root = project_root / "wiki"
+    errors = validate_wiki(wiki_root)
+    if errors:
+        raise ValueError("\n".join(errors))
+    agents_path, agents_text, entries, _ = _load_and_validate_cache(
+        project_root,
+        allow_legacy=True,
+    )
+    if touch is not None:
+        entries = touch_cache(entries, normalize_touch_path(touch, project_root))
+        cache_errors = validate_cache_entries(entries, project_root)
+        if cache_errors:
+            raise ValueError("\n".join(cache_errors))
+    writes = render_indexes(wiki_root)
+    writes[agents_path] = render_replaced_recent(
         agents_text,
-        expected_recent(active, project_root),
+        render_recent(entries, project_root),
         agents_path,
     )
-    return MaintenancePlan(
-        writes={**index_writes, agents_path: recent_text},
-        deletes=index_deletes,
-        deleted_handoffs=[],
-    )
-
-
-def check_state(project_root: Path) -> list[str]:
-    wiki_root = project_root / "wiki"
-    active_root = wiki_root / "continuity" / "handoffs" / "active"
-    agents_path = project_root / "AGENTS.md"
-    errors = validate_wiki(wiki_root)
-    active = load_handoffs(active_root)
-    errors.extend(validate_active_handoffs(active, wiki_root))
-    if len(active) > MAX_ACTIVE:
-        errors.append(f"active handoffs exceed capacity {MAX_ACTIVE}: {len(active)}")
-    index_writes, index_deletes = render_indexes(wiki_root)
-    for path, expected in sorted(index_writes.items()):
-        if not path.exists() or path.read_text(encoding="utf-8") != expected:
-            errors.append(f"Wiki index is not synchronized: {path}")
-    for path in sorted(index_deletes):
-        errors.append(f"empty Wiki directory retains a stale index: {path}")
-    if agents_path.exists():
-        text = agents_path.read_text(encoding="utf-8")
-        recent = expected_recent(active, project_root)
-        if recent not in text:
-            errors.append('AGENTS.md "最近" is not synchronized')
-    else:
-        errors.append(f"missing {agents_path}")
-    return errors
-
-
-def plan_maintenance(project_root: Path, at: datetime, note: str) -> MaintenancePlan:
-    wiki_root = project_root / "wiki"
-    active_root = wiki_root / "continuity" / "handoffs" / "active"
-    agents_path = project_root / "AGENTS.md"
-    active = load_handoffs(active_root)
-    errors = validate_wiki(wiki_root) + validate_active_handoffs(active, wiki_root)
-    if errors:
-        raise ValueError("\n".join(errors))
-
-    survivors, victims = plan_evictions(active)
-    deleted_paths = [handoff.path for handoff in victims]
-    index_writes, index_deletes = render_indexes(wiki_root, set(deleted_paths))
-    log_parts = []
     if note:
-        log_parts.append(note.rstrip("."))
-    if deleted_paths:
-        deleted_names = ", ".join(path.stem for path in deleted_paths)
-        log_parts.append(f"Deleted expired continuity handoff(s): {deleted_names}")
-    writes = dict(index_writes)
-    message = "; ".join(log_parts) + ("." if log_parts else "")
-    if message:
         log_path = wiki_root / "log.md"
         old_log = (
             log_path.read_text(encoding="utf-8")
             if log_path.exists()
             else "# LifeKernel Wiki Update Log\n"
         )
-        writes[log_path] = render_log_entry(old_log, message, at)
-    agents_text = agents_path.read_text(encoding="utf-8")
-    writes[agents_path] = render_replaced_recent(
-        agents_text,
-        expected_recent(survivors, project_root),
-        agents_path,
-    )
-    return MaintenancePlan(
-        writes=writes,
-        deletes=index_deletes | set(deleted_paths),
-        deleted_handoffs=deleted_paths,
-    )
+        writes[log_path] = render_log_entry(old_log, note, at)
+    observed_paths = {agents_path, *wiki_root.rglob("*.md"), *writes}
+    return MaintenancePlan(writes=writes, preconditions=capture_files(observed_paths))
 
 
-def maintain(project_root: Path, at: datetime, note: str) -> list[Path]:
-    plan = plan_maintenance(project_root, at, note)
+def plan_rebuild(project_root: Path) -> MaintenancePlan:
+    return _plan(project_root, now_local(), "", None)
+
+
+def plan_maintenance(
+    project_root: Path,
+    at: datetime,
+    note: str,
+    touch: str | None = None,
+) -> MaintenancePlan:
+    return _plan(project_root, at, note, touch)
+
+
+def maintain(
+    project_root: Path,
+    at: datetime,
+    note: str,
+    touch: str | None = None,
+) -> list[Path]:
+    plan = plan_maintenance(project_root, at, note, touch)
     apply_plan(plan)
-    return plan.deleted_handoffs
+    return []
+
+
+def check_state(project_root: Path) -> list[str]:
+    wiki_root = project_root / "wiki"
+    agents_path = project_root / "AGENTS.md"
+    errors = validate_wiki(wiki_root)
+    if not agents_path.exists():
+        errors.append(f"missing {agents_path}")
+    else:
+        text = agents_path.read_text(encoding="utf-8")
+        if LEGACY_MARKER_START in text or LEGACY_MARKER_END in text:
+            errors.append("AGENTS.md contains legacy recent memory markers")
+        try:
+            entries, region = parse_recent(
+                text,
+                project_root,
+                agents_path,
+                allow_legacy=False,
+            )
+            cache_errors = validate_cache_entries(entries, project_root)
+            errors.extend(cache_errors)
+            if not cache_errors:
+                try:
+                    expected = render_recent(entries, project_root)
+                    if region != expected:
+                        errors.append('AGENTS.md "最近" is not synchronized')
+                except (OSError, ValueError, yaml.YAMLError) as exc:
+                    errors.append(str(exc))
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            errors.append(str(exc))
+    try:
+        index_writes = render_indexes(wiki_root)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        errors.append(str(exc))
+    else:
+        for path, expected in sorted(index_writes.items()):
+            if not path.exists() or path.read_text(encoding="utf-8") != expected:
+                errors.append(f"Wiki index is not synchronized: {path}")
+    return errors
 
 
 def parse_args() -> argparse.Namespace:
@@ -679,6 +589,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--project-root", default=".")
     parser.add_argument("--at", help="Override current ISO 8601 datetime for deterministic runs")
     parser.add_argument("--note", default="", help="Optional Wiki log entry for a meaningful update")
+    parser.add_argument(
+        "--touch",
+        help="Wiki-root-relative Markdown page to move to the top of the recent-memory cache",
+    )
     return parser.parse_args()
 
 
@@ -688,12 +602,16 @@ def main() -> int:
     at = parse_datetime(args.at) if args.at else now_local()
     try:
         if args.command == "maintain":
-            deleted = maintain(project_root, at, args.note)
+            deleted = maintain(project_root, at, args.note, args.touch)
             print(f"recent memory maintained; deleted={len(deleted)}")
         elif args.command == "rebuild":
+            if args.touch:
+                raise ValueError("--touch is only valid with the maintain command")
             apply_plan(plan_rebuild(project_root))
             print('Wiki indexes and AGENTS.md "最近" rebuilt')
         else:
+            if args.touch:
+                raise ValueError("--touch is only valid with the maintain command")
             errors = check_state(project_root)
             if errors:
                 for error in errors:

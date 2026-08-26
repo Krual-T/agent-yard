@@ -1,6 +1,6 @@
 # LifeKernel Wiki 检索运行层
 
-LifeKernel 使用独立 uv tool `okf-retrieval` 检索 OKF Markdown。`wiki/` 与 Git 始终是唯一权威事实源；`wiki/.okf/` 中的 SQLite 只负责确定性路由、召回、排序和解释，可以随时删除重建。
+LifeKernel 使用独立 uv tool `okf-retrieval` 检索 OKF Markdown。`wiki/` 与 Git 保存的 Wiki 文件是唯一持久事实源；`AGENTS.md` 的“最近”只是容量 5 的热缓存，`wiki/.okf/` 中的 SQLite 只是可以随时重建的派生索引。
 
 工具源码位于 `projects/okf-retrieval/`，通过以下方式安装：
 
@@ -8,11 +8,15 @@ LifeKernel 使用独立 uv tool `okf-retrieval` 检索 OKF Markdown。`wiki/` �
 uv tool install --editable /home/Shaokun.Tang/Projects/LifeKernel/projects/okf-retrieval
 ```
 
-## 覆盖与配置
+## OKF 格式边界
 
 索引包括 `wiki/` 中除 `index.md`、`log.md` 外的 Markdown，排除隐藏目录和符号链接；不索引 `feishu/logs/`、证据层、附件或 Wiki 外文件。索引不保存查询日志，不调用模型，也不使用 embedding。
 
-LifeKernel 专属的 handoff `card.current/decision/next` 通过 `wiki/.okf-retrieval.yaml` 配置为额外 searchable/L1 字段。工具本身不理解 continuity、个人知识目录或任何 taxonomy。
+OKF v0.2 的 canonical 规范是 [GoogleCloudPlatform/open-knowledge-format 的官方英文 `SPEC.md`](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md)。[awesome-okf 中文页](https://github.com/yzfly/awesome-okf/blob/main/docs/okf-spec-zh.md) 仅作为翻译／译注阅读辅助；出现差异时以官方英文为准。
+
+被索引页面必须有 YAML frontmatter mapping 和非空 `type`。`title`、`description`、`abstract`、`aliases`、`tags`、`keywords`、`status`、`verified`、`stale_after`、`generated`、`sources` 是按需使用的常见字段；工具只消费其中一部分。目录名、`type` 取值和 taxonomy 均保持开放，工具不理解 continuity、个人知识目录或 LifeKernel 写入政策。
+
+`.okf-retrieval.yaml` 只应用于确有机器消费需求的额外 searchable/L1 frontmatter dot path。不要为了表现普通日期、缓存状态或文档结构而创建 extension；没有消费者的扩展应留在正文或删除。
 
 ## 使用方式
 
@@ -41,19 +45,33 @@ okf-retrieval status --wiki-root wiki
 
 `query` 会在源文件变化时自动增量同步；`get` 直接从权威 Markdown 派生当前层；`status` 只检查，不重建。
 
+## 热缓存与检索流程
+
+1. `AGENTS.md` 的“最近”保存最多 5 张主题卡，每张卡只提供主题提示和 Wiki 路径。
+2. 请求命中缓存卡时直接读取路径对应的 L2；不得把卡片当成事实摘要使用。
+3. 缓存未命中时运行 `query`，用 L0/L1 选择候选，再读取 L2。
+4. 读取后判断该页面近期仍可能复用时，可以运行：
+
+```bash
+uv run .agents/skills/maintain-continuity/scripts/continuity.py maintain \
+  --touch <wiki-relative-path>
+```
+
+5. 缓存超过 5 张时只删除最久未使用的卡片；不得移动、删除或降级对应 Wiki 页面。
+
 ## 检索原则
 
-1. 问题涉及个人背景、项目、决定、经验、基础设施或近期主题，而准确文件尚未确定时，先运行 `query`。
-2. 如果 `AGENTS.md` 的“最近”已经给出唯一对应 handoff，直接读取完整 handoff，不重复查询。
-3. L0 是核心 metadata 和治理状态；L1 是配置摘要字段、标题树及 H1/H2 首段；L2 是未经改写的原始 Markdown。L0/L1 只用于选文件，重要事实必须回到 L2 和其中的来源。
-4. 已知准确文件或符号时直接使用 `rg` 或读取源码，不为形式重复查询。
-5. 当前用户说明优先。Wiki 不能替代在线状态、服务健康、价格或其他实时外部事实。
-6. 查询失败时回退到 `wiki/index.md`、`rg` 和直接读取，不得把旧索引当成成功结果。
+1. 问题涉及个人背景、项目、决定、经验、基础设施或近期任务，而准确路径尚未确定时，先运行 `query`。
+2. L0 是核心 metadata 和治理状态；L1 是配置摘要字段、标题树及 H1/H2 首段；L2 是未经改写的原始 Markdown。L0/L1 只用于选文件，重要事实必须回到 L2 和其中的正文与来源。
+3. 已知准确文件或符号时直接使用 `rg` 或读取源码，不为形式重复查询。
+4. 当前用户说明优先。Wiki 不能替代在线状态、服务健康、价格或其他实时外部事实。
+5. 查询失败时回退到 `wiki/index.md`、`rg` 和直接读取，不得把旧索引当成成功结果。
 
 ## 治理与排序
 
-- `deprecated`、`draft` 默认排除，只有显式参数才返回并警告。
+- `deprecated`、`draft` 默认排除，只有显式参数才返回并警告；缺少 `status` 时工具按 `stable` 处理。
 - 超过 `stale_after` 的结果降权并警告；其他项目自定义状态保持原值，不由工具解释。
+- `verified` 会影响治理提示和轻量排序，但不会替代来源核验；`sources` 不用于可信度排序。
 - 标题或 alias 精确匹配优先；中文使用二元/三元字符词组，英文使用小写词元。
 - 不使用目录语义加权、项目级同义词硬编码、模型摘要或 embedding。
 - 只有单个偶然正文词命中的候选不返回；多个正文词形成足够证据时允许召回。

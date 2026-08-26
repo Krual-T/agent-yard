@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-26
+* **Update**: Aligned the hot-cache memory lifecycle and strict OKF v0.2 validation
+* **Update**: Simplified memory to a single OKF Wiki backing store with an AGENTS hot cache
 * **Update**: Replaced the deleted personal context handoff link with formal identity and people pages.
 * **Update**: Completed the initial durable memory migration and removed personal context handoff after formal promotion.
 * **Update**: Established the open long-term memory lifecycle and initial formal knowledge pages.

@@ -14,35 +14,27 @@ sources:
   - id: owner-device-statement
     resource: conversation://lifekernel/2026-08-13-device-inventory
     author: human:tang-shaokun
-    last_modified: 2026-08-13
   - id: local-tailscale-state
     resource: command://tailscale-status/2026-08-13
     author: system:tailscale
-    last_modified: 2026-08-13
   - id: local-ssh-config
     resource: command://ssh-config/2026-08-20
     author: system:local
-    last_modified: 2026-08-20
   - id: remote-fayu-inspection
     resource: command://ssh/fayu-dev-tsk/2026-08-13
     author: system:remote
-    last_modified: 2026-08-13
   - id: hhu-lab-gpu-server-confirmation
     resource: conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers
     author: human:tang-shaokun
-    last_modified: 2026-08-20
   - id: hhu-lab-3090-verification
     resource: command://ssh/hhu-lab-3090/2026-08-20
     author: system:remote
-    last_modified: 2026-08-20
   - id: hhu-lab-a100-verification
     resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20
     author: system:remote
-    last_modified: 2026-08-20
   - id: local-browser-automation-approval
     resource: conversation://lifekernel/2026-08-23-kimi-webbridge
     author: human:tang-shaokun
-    last_modified: 2026-08-23
 ---
 
 # 设备与访问

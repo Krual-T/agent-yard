@@ -3,7 +3,7 @@ type: Person Profile
 title: 邓采方
 description: 汤少坤的对象和女朋友邓采方，以及两人已确认的交往时间、称呼映射和时间边界
 tags: [person, relationship, partner]
-aliases: [bb, 蛋炒饭, 对象, 女朋友, 我的对象, 我的女朋友]
+aliases: [bb, 蛋炒饭, 我的对象, 我的女朋友, 汤少坤的对象, 汤少坤的女朋友]
 keywords: [邓采方, 对象, 女朋友, 情侣, 恋人, bb, 蛋炒饭]
 status: stable
 generated:
@@ -16,24 +16,15 @@ sources:
   - id: personal-background-statement
     resource: conversation://lifekernel/2026-08-13-personal-background
     author: human:tang-shaokun
-    last_modified: 2026-08-13
   - id: current-personal-state-statement
     resource: conversation://lifekernel/2026-08-13-current-personal-state
     author: human:tang-shaokun
-    last_modified: 2026-08-13
   - id: relationship-current-confirmation
     resource: conversation://lifekernel/2026-08-26-deng-caifang-relationship
     author: human:tang-shaokun
-    last_modified: 2026-08-26
   - id: feishu-profile
     resource: ../../feishu/联系人/蛋炒饭/PROFILE.md
     author: process:lifekernel
-    last_modified: 2026-08-26
-x-lifekernel:
-  temporal:
-    kind: mixed
-    valid_from: 2022-06-06
-    current_as_of: 2026-08-26
 ---
 
 # 邓采方

@@ -4,7 +4,7 @@ import importlib.util
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 from zoneinfo import ZoneInfo
@@ -18,34 +18,6 @@ sys.modules[SPEC.name] = continuity
 SPEC.loader.exec_module(continuity)
 
 
-BODY = """# Handoff
-
-## 前因
-Context.
-
-## 用户意图
-Intent.
-
-## 关键演进
-Evolution.
-
-## 已确认决定
-Decision.
-
-## 当前状态
-State.
-
-## 未决事项
-Open.
-
-## 下一步
-Next.
-
-## 深入资料
-References.
-"""
-
-
 class ContinuityTests(unittest.TestCase):
     timezone = ZoneInfo("Asia/Shanghai")
 
@@ -57,55 +29,54 @@ class ContinuityTests(unittest.TestCase):
         (root / "AGENTS.md").write_text(
             "# Test\n\n"
             f"{marker_start}\n"
-            "placeholder\n"
+            f"{continuity.EMPTY_RECENT}\n"
             f"{marker_end}\n",
             encoding="utf-8",
         )
 
-    def write_handoff(
+    def write_page(
         self,
         root: Path,
-        key: str,
-        engaged_at: datetime,
+        relative: str,
         *,
-        state: str = "active",
-        protected: bool = False,
-        continuity_value: str = "medium",
-        durable_value: str = "low",
-        promotion_status: str = "resolved",
-        promotion_targets: list[str] | None = None,
+        title: str | None = None,
+        description: str | None = None,
+        body: str = "Knowledge.\n",
+        extra: dict[str, object] | None = None,
     ) -> Path:
-        path = root / "wiki" / "continuity" / "handoffs" / "active" / f"{key}.md"
-        frontmatter = {
-            "type": continuity.HANDOFF_TYPE,
-            "title": key,
-            "description": f"Handoff for {key}",
+        path = root / "wiki" / relative
+        frontmatter: dict[str, object] = {
+            "type": "Any Open Type",
+            "title": title or path.stem,
+            "description": description or f"Description for {path.stem}",
             "status": "stable",
-            "generated": {"by": "test/1", "at": engaged_at.isoformat()},
-            "x-lifekernel-continuity": {
-                "thread_key": key,
-                "state": state,
-                "protected": protected,
-                "last_engaged_at": engaged_at.isoformat(),
-                "value": {
-                    "continuity": continuity_value,
-                    "durable": durable_value,
-                    "rationale": "Test value.",
-                },
-                "promotion": {
-                    "status": promotion_status,
-                    "targets": promotion_targets or [],
-                    "rationale": "Test promotion decision.",
-                },
-                "card": {
-                    "current": f"Current {key}.",
-                    "decision": f"Decision {key}.",
-                    "next": f"Next {key}.",
-                },
-            },
         }
-        continuity.write_concept(path, frontmatter, BODY)
+        if extra:
+            frontmatter.update(extra)
+        continuity.write_concept(path, frontmatter, body)
         return path
+
+    def set_cache(self, root: Path, entries: list[continuity.CacheEntry]) -> None:
+        agents = root / "AGENTS.md"
+        text = agents.read_text(encoding="utf-8")
+        agents.write_text(
+            continuity.render_replaced_recent(
+                text,
+                continuity.render_recent(entries, root),
+                agents,
+            ),
+            encoding="utf-8",
+        )
+
+    def read_cache(self, root: Path) -> list[continuity.CacheEntry]:
+        agents = root / "AGENTS.md"
+        entries, _ = continuity.parse_recent(
+            agents.read_text(encoding="utf-8"),
+            root,
+            agents,
+            allow_legacy=False,
+        )
+        return entries
 
     def snapshot_project(self, root: Path) -> dict[str, bytes]:
         return {
@@ -114,231 +85,301 @@ class ContinuityTests(unittest.TestCase):
             if path.is_file()
         }
 
-    def test_maintain_deletes_the_lowest_priority_handoff(self) -> None:
+    def test_touch_moves_page_to_top_and_drops_only_oldest_cache_route(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
-            base = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            self.write_handoff(root, "completed", base, state="completed", continuity_value="high")
-            self.write_handoff(root, "paused", base - timedelta(days=4), state="paused", continuity_value="low")
-            self.write_handoff(root, "active-old", base - timedelta(days=3), continuity_value="low")
-            self.write_handoff(root, "active-new", base - timedelta(days=1), continuity_value="medium")
-            self.write_handoff(root, "protected-one", base - timedelta(days=10), protected=True)
-            self.write_handoff(root, "protected-two", base - timedelta(days=9), protected=True)
-
-            deleted = continuity.maintain(root, base, "Test rotation")
-
-            self.assertEqual([path.name for path in deleted], ["completed.md"])
-            self.assertFalse((root / "wiki/continuity/handoffs/active/completed.md").exists())
-            self.assertFalse((root / "wiki/continuity/handoffs/archive").exists())
-            log = (root / "wiki/log.md").read_text(encoding="utf-8")
-            self.assertIn("Deleted expired continuity handoff(s): completed", log)
-            self.assertEqual(continuity.check_state(root), [])
-
-    def test_maintain_removes_indexes_from_empty_legacy_directories(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            legacy = root / "wiki/continuity/handoffs/archive/2026/08"
-            legacy.mkdir(parents=True)
-            legacy_index = legacy / "index.md"
-            legacy_index.write_text("# 08\n", encoding="utf-8")
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-
-            continuity.maintain(root, now, "")
-
-            self.assertFalse(legacy_index.exists())
-            self.assertEqual(continuity.check_state(root), [])
-
-    def test_duplicate_thread_key_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            first = self.write_handoff(root, "same-topic", now)
-            second = first.with_name("duplicate-file.md")
-            second.write_text(first.read_text(encoding="utf-8"), encoding="utf-8")
-
-            with self.assertRaisesRegex(ValueError, "duplicate thread_key"):
-                continuity.maintain(root, now, "")
-
-    def test_more_than_two_protected_handoffs_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            for index in range(3):
-                self.write_handoff(root, f"protected-{index}", now, protected=True)
-
-            with self.assertRaisesRegex(ValueError, "protected handoffs exceed capacity"):
-                continuity.maintain(root, now, "")
-
-    def test_pending_promotion_is_not_evicted(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            pending = self.write_handoff(
-                root,
-                "pending",
-                now - timedelta(days=20),
-                state="completed",
-                continuity_value="low",
-                promotion_status="pending",
-            )
-            for index in range(5):
-                self.write_handoff(root, f"resolved-{index}", now - timedelta(days=index))
-
-            deleted = continuity.maintain(root, now, "")
-
-            self.assertTrue(pending.exists())
-            self.assertEqual(len(deleted), 1)
-            self.assertNotEqual(deleted[0], pending)
-
-    def test_pending_promotions_block_rotation_without_partial_changes(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
             for index in range(6):
-                self.write_handoff(
-                    root,
-                    f"pending-{index}",
-                    now - timedelta(days=index),
-                    promotion_status="pending",
-                )
-            before = self.snapshot_project(root)
+                self.write_page(root, f"projects/topic-{index}.md")
+            initial = [continuity.CacheEntry(f"projects/topic-{index}.md") for index in range(5)]
+            self.set_cache(root, initial)
 
-            with self.assertRaisesRegex(ValueError, "pending promotion: pending-0"):
-                continuity.maintain(root, now, "Blocked rotation")
-
-            self.assertEqual(self.snapshot_project(root), before)
-
-    def test_resolved_high_durable_value_does_not_lock_capacity(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            high = self.write_handoff(
+            deleted = continuity.maintain(
                 root,
-                "high-durable",
-                now - timedelta(days=20),
-                state="completed",
-                durable_value="high",
+                datetime(2026, 8, 26, 9, tzinfo=self.timezone),
+                "",
+                "projects/topic-5.md",
             )
-            for index in range(5):
-                self.write_handoff(root, f"active-{index}", now - timedelta(days=index))
 
-            deleted = continuity.maintain(root, now, "")
-
-            self.assertEqual(deleted, [high])
-
-    def test_promotion_contract_and_targets_are_validated(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            pending = self.write_handoff(
-                root,
-                "pending",
-                now,
-                promotion_status="pending",
-                promotion_targets=["people/future.md"],
-            )
+            self.assertEqual(deleted, [])
             self.assertEqual(
-                continuity.validate_handoff(
-                    continuity.load_handoffs(pending.parent)[0],
-                    root / "wiki",
-                ),
-                [],
+                [entry.wiki_path for entry in self.read_cache(root)],
+                [
+                    "projects/topic-5.md",
+                    "projects/topic-0.md",
+                    "projects/topic-1.md",
+                    "projects/topic-2.md",
+                    "projects/topic-3.md",
+                ],
             )
+            for index in range(6):
+                self.assertTrue((root / f"wiki/projects/topic-{index}.md").is_file())
+            self.assertEqual(continuity.check_state(root), [])
 
-            data, body = continuity.parse_concept(pending)
-            promotion = data["x-lifekernel-continuity"]["promotion"]
-            promotion["status"] = "resolved"
-            continuity.write_concept(pending, data, body)
-            with self.assertRaisesRegex(ValueError, "resolved promotion target does not exist"):
-                continuity.maintain(root, now, "")
-
-            promotion["status"] = "pending"
-            promotion["targets"] = ["../outside.md"]
-            continuity.write_concept(pending, data, body)
-            with self.assertRaisesRegex(ValueError, "relative to the Wiki root"):
-                continuity.maintain(root, now, "")
-
-            promotion["targets"] = ["people/index.md"]
-            continuity.write_concept(pending, data, body)
-            with self.assertRaisesRegex(ValueError, "generated Wiki file"):
-                continuity.maintain(root, now, "")
-
-    def test_missing_promotion_contract_is_rejected(self) -> None:
+    def test_touch_preserves_fixed_routes_and_existing_fixed_state(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            path = self.write_handoff(root, "topic", now)
-            data, body = continuity.parse_concept(path)
-            del data["x-lifekernel-continuity"]["promotion"]
-            continuity.write_concept(path, data, body)
+            for index in range(6):
+                self.write_page(root, f"projects/topic-{index}.md")
+            self.set_cache(
+                root,
+                [
+                    continuity.CacheEntry("projects/topic-0.md"),
+                    continuity.CacheEntry("projects/topic-1.md"),
+                    continuity.CacheEntry("projects/topic-2.md"),
+                    continuity.CacheEntry("projects/topic-3.md"),
+                    continuity.CacheEntry("projects/topic-4.md", fixed=True),
+                ],
+            )
+            now = datetime(2026, 8, 26, 9, tzinfo=self.timezone)
 
-            with self.assertRaisesRegex(ValueError, "promotion must be a mapping"):
-                continuity.maintain(root, now, "")
+            continuity.maintain(root, now, "", "projects/topic-5.md")
+            entries = self.read_cache(root)
 
-    def test_recent_entries_are_progressive_disclosure_routes(self) -> None:
+            self.assertEqual(
+                [entry.wiki_path for entry in entries],
+                [
+                    "projects/topic-5.md",
+                    "projects/topic-0.md",
+                    "projects/topic-1.md",
+                    "projects/topic-2.md",
+                    "projects/topic-4.md",
+                ],
+            )
+            self.assertTrue(entries[-1].fixed)
+
+            continuity.maintain(root, now, "", "projects/topic-4.md")
+            entries = self.read_cache(root)
+            self.assertEqual(entries[0], continuity.CacheEntry("projects/topic-4.md", fixed=True))
+
+    def test_no_touch_preserves_order_updates_metadata_and_log(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            self.write_handoff(root, "topic", now)
+            page_a = self.write_page(root, "projects/a.md", title="A", description="Old A")
+            self.write_page(root, "projects/b.md", title="B", description="B desc")
+            self.set_cache(
+                root,
+                [continuity.CacheEntry("projects/b.md"), continuity.CacheEntry("projects/a.md")],
+            )
+            data, body = continuity.parse_concept(page_a)
+            data["description"] = "New A"
+            continuity.write_concept(page_a, data, body)
+            now = datetime(2026, 8, 26, 9, tzinfo=self.timezone)
 
-            continuity.maintain(root, now, "")
+            continuity.maintain(root, now, "Updated knowledge")
 
+            self.assertEqual(
+                [entry.wiki_path for entry in self.read_cache(root)],
+                ["projects/b.md", "projects/a.md"],
+            )
             agents = (root / "AGENTS.md").read_text(encoding="utf-8")
-            self.assertIn("- 最近：Current topic.", agents)
-            self.assertIn("- 已经确定：Decision topic.", agents)
-            self.assertIn("- 接下来：Next topic.", agents)
-            self.assertIn("- 相关记忆：", agents)
-            self.assertIn("wiki/continuity/handoffs/active/topic.md", agents)
-            self.assertNotIn("## 前因", agents)
+            self.assertIn("[A](wiki/projects/a.md) — New A", agents)
+            self.assertIn("* **Update**: Updated knowledge", (root / "wiki/log.md").read_text())
 
-    def test_legacy_continuity_markers_are_migrated(self) -> None:
+    def test_rich_cards_and_legacy_markers_are_migrated_without_reordering(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root, legacy_markers=True)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            self.write_handoff(root, "topic", now)
+            self.write_page(root, "projects/a.md", title="A")
+            self.write_page(root, "projects/b.md", title="B")
+            agents = root / "AGENTS.md"
+            agents.write_text(
+                "# Test\n\n"
+                f"{continuity.LEGACY_MARKER_START}\n\n"
+                "### B\n"
+                "- 主题：`b`；状态：`active`；最近有效参与：`2026-08-26`\n"
+                "- 相关记忆：[`wiki/projects/b.md`](wiki/projects/b.md)\n\n"
+                "### A\n"
+                "- 主题：`a`；状态：`active`，保护；最近有效参与：`2026-08-25`\n"
+                "- 相关记忆：[`wiki/projects/a.md`](wiki/projects/a.md)\n\n"
+                f"{continuity.LEGACY_MARKER_END}\n",
+                encoding="utf-8",
+            )
 
-            continuity.maintain(root, now, "")
+            continuity.maintain(root, datetime(2026, 8, 26, tzinfo=self.timezone), "")
 
-            agents = (root / "AGENTS.md").read_text(encoding="utf-8")
-            self.assertIn(continuity.MARKER_START, agents)
-            self.assertIn(continuity.MARKER_END, agents)
-            self.assertNotIn(continuity.LEGACY_MARKER_START, agents)
-            self.assertNotIn(continuity.LEGACY_MARKER_END, agents)
-            self.assertEqual(continuity.check_state(root), [])
+            text = agents.read_text(encoding="utf-8")
+            self.assertNotIn(continuity.LEGACY_MARKER_START, text)
+            self.assertEqual(
+                self.read_cache(root),
+                [
+                    continuity.CacheEntry("projects/b.md"),
+                    continuity.CacheEntry("projects/a.md", fixed=True),
+                ],
+            )
 
-    def test_missing_recent_markers_fail_before_any_change(self) -> None:
+    def test_handoff_is_only_required_to_be_an_ordinary_okf_page(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
+            self.write_page(
+                root,
+                "continuity/handoffs/active/topic.md",
+                body="# Topic\n\nFree-form handoff body without prescribed sections.\n",
+            )
+
+            self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
+            continuity.maintain(root, datetime(2026, 8, 26, tzinfo=self.timezone), "")
+            self.assertTrue((root / "wiki/continuity/handoffs/active/topic.md").is_file())
+
+    def test_touch_path_must_be_wiki_root_relative_and_address_an_okf_page(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(root, "projects/topic.md")
+            now = datetime(2026, 8, 26, tzinfo=self.timezone)
+
+            for invalid in (
+                "wiki/projects/topic.md",
+                "../outside.md",
+                "/absolute.md",
+                "projects/index.md",
+                "projects/missing.md",
+            ):
+                with self.subTest(invalid=invalid):
+                    before = self.snapshot_project(root)
+                    with self.assertRaisesRegex(ValueError, "--touch"):
+                        continuity.maintain(root, now, "", invalid)
+                    self.assertEqual(self.snapshot_project(root), before)
+
+    def test_temporal_and_promotion_extensions_are_not_governed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(
+                root,
+                "projects/topic.md",
+                extra={
+                    "x-lifekernel": {"temporal": {"kind": "anything"}},
+                    "x-lifekernel-continuity": {
+                        "promotion": {"status": "anything", "targets": "not-a-list"}
+                    },
+                },
+            )
+
+            self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
+
+    def test_check_rejects_duplicate_over_capacity_and_too_many_fixed_routes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
             for index in range(6):
-                self.write_handoff(root, f"topic-{index}", now - timedelta(days=index))
-            (root / "AGENTS.md").write_text("# No markers\n", encoding="utf-8")
+                self.write_page(root, f"projects/topic-{index}.md")
+            entries = [
+                continuity.CacheEntry(f"projects/topic-{index}.md", fixed=index < 3)
+                for index in range(6)
+            ]
+            entries[-1] = continuity.CacheEntry("projects/topic-0.md")
+            self.set_cache(root, entries)
+
+            errors = continuity.check_state(root)
+
+            self.assertTrue(any("exceeds capacity 5" in error for error in errors))
+            self.assertTrue(any("fixed recent memory routes exceed capacity 2" in error for error in errors))
+            self.assertTrue(any("duplicate Wiki routes" in error for error in errors))
+
+    def test_check_requires_exact_unique_standard_marker_and_current_page_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(root, "projects/topic.md", title="Canonical", description="Current")
+            self.set_cache(root, [continuity.CacheEntry("projects/topic.md")])
+            continuity.maintain(root, datetime(2026, 8, 26, tzinfo=self.timezone), "")
+            agents = root / "AGENTS.md"
+            agents.write_text(
+                agents.read_text(encoding="utf-8").replace("[Canonical]", "[Stale]"),
+                encoding="utf-8",
+            )
+
+            errors = continuity.check_state(root)
+            self.assertTrue(any('AGENTS.md "最近" is not synchronized' in error for error in errors))
+
+            agents.write_text(
+                agents.read_text(encoding="utf-8")
+                + f"\n{continuity.LEGACY_MARKER_START}\n{continuity.LEGACY_MARKER_END}\n",
+                encoding="utf-8",
+            )
             before = self.snapshot_project(root)
-
-            with self.assertRaisesRegex(ValueError, "recent memory markers are missing"):
-                continuity.maintain(root, now, "Should not persist")
-
+            with self.assertRaisesRegex(ValueError, "coexist"):
+                continuity.maintain(root, datetime(2026, 8, 26, tzinfo=self.timezone), "")
             self.assertEqual(self.snapshot_project(root), before)
 
-    def test_write_failure_rolls_back_all_maintenance_changes(self) -> None:
+    def test_check_requires_cached_page_to_exist(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            for index in range(6):
-                self.write_handoff(root, f"topic-{index}", now - timedelta(days=index))
+            page = self.write_page(root, "projects/topic.md")
+            self.set_cache(root, [continuity.CacheEntry("projects/topic.md")])
+            page.unlink()
+
+            errors = continuity.check_state(root)
+
+            self.assertTrue(any("recent memory route does not exist" in error for error in errors))
+
+    def test_broken_body_links_and_source_resources_are_tolerated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            target = self.write_page(root, "projects/target.md")
+            self.write_page(
+                root,
+                "projects/source.md",
+                body="[Target](target.md)\n",
+                extra={"sources": [{"resource": "target.md"}]},
+            )
+            self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
+
+            target.unlink()
+            self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
+
+    def test_external_and_code_example_links_do_not_require_local_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(
+                root,
+                "projects/source.md",
+                body=(
+                    "[Web](https://example.com/missing.md)\n\n"
+                    "Use `[Missing](missing.md)` as an example.\n\n"
+                    "```markdown\n[Missing](also-missing.md)\n```\n"
+                ),
+                extra={"sources": [{"resource": "conversation://topic"}]},
+            )
+
+            self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
+
+    def test_maintain_never_deletes_wiki_markdown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            for index in range(7):
+                self.write_page(root, f"continuity/handoffs/active/topic-{index}.md")
+            stale_directory = root / "wiki/continuity/handoffs/archive/2026/08"
+            stale_directory.mkdir(parents=True)
+            (stale_directory / "index.md").write_text("# stale\n", encoding="utf-8")
+            before_paths = {path for path in (root / "wiki").rglob("*.md")}
+
+            continuity.maintain(
+                root,
+                datetime(2026, 8, 26, tzinfo=self.timezone),
+                "",
+                "continuity/handoffs/active/topic-6.md",
+            )
+
+            self.assertTrue(all(path.exists() for path in before_paths))
+            self.assertEqual(
+                len(list((root / "wiki/continuity/handoffs/active").glob("topic-*.md"))),
+                7,
+            )
+
+    def test_write_failure_rolls_back_all_generated_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(root, "projects/topic.md")
             before = self.snapshot_project(root)
             original = continuity.atomic_write_text
             calls = 0
@@ -352,151 +393,63 @@ class ContinuityTests(unittest.TestCase):
 
             with mock.patch.object(continuity, "atomic_write_text", side_effect=fail_once):
                 with self.assertRaisesRegex(OSError, "injected write failure"):
-                    continuity.maintain(root, now, "Should roll back")
+                    continuity.maintain(
+                        root,
+                        datetime(2026, 8, 26, tzinfo=self.timezone),
+                        "Should roll back",
+                        "projects/topic.md",
+                    )
 
             self.assertEqual(self.snapshot_project(root), before)
 
-    def test_delete_failure_rolls_back_all_maintenance_changes(self) -> None:
+    def test_apply_rejects_inputs_changed_after_planning(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            expected_victim = self.write_handoff(
-                root,
-                "completed",
-                now - timedelta(days=20),
-                state="completed",
-            )
-            for index in range(5):
-                self.write_handoff(root, f"topic-{index}", now - timedelta(days=index))
-            before = self.snapshot_project(root)
-            original = Path.unlink
-            failed = False
+            self.write_page(root, "projects/topic.md")
+            now = datetime(2026, 8, 26, tzinfo=self.timezone)
+            plan = continuity.plan_maintenance(root, now, "Planned update")
+            agents = root / "AGENTS.md"
+            agents.write_text(agents.read_text(encoding="utf-8") + "\nConcurrent edit.\n", encoding="utf-8")
+            before_apply = self.snapshot_project(root)
 
-            def fail_once(path: Path, *args: object, **kwargs: object) -> None:
-                nonlocal failed
-                if path == expected_victim and not failed:
-                    failed = True
-                    raise OSError("injected delete failure")
-                original(path, *args, **kwargs)
+            with self.assertRaisesRegex(RuntimeError, "inputs changed after planning"):
+                continuity.apply_plan(plan)
 
-            with mock.patch.object(Path, "unlink", autospec=True, side_effect=fail_once):
-                with self.assertRaisesRegex(OSError, "injected delete failure"):
-                    continuity.maintain(root, now, "Should roll back")
-
-            self.assertEqual(self.snapshot_project(root), before)
-
-    def test_rebuild_write_failure_rolls_back_all_changes(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            self.write_handoff(root, "topic", now)
-            before = self.snapshot_project(root)
-            original = continuity.atomic_write_text
-            calls = 0
-
-            def fail_once(path: Path, text: str, mode: int | None = None) -> None:
-                nonlocal calls
-                calls += 1
-                if calls == 2:
-                    raise OSError("injected rebuild failure")
-                original(path, text, mode)
-
-            with mock.patch.object(continuity, "atomic_write_text", side_effect=fail_once):
-                with self.assertRaisesRegex(OSError, "injected rebuild failure"):
-                    continuity.apply_plan(continuity.plan_rebuild(root))
-
-            self.assertEqual(self.snapshot_project(root), before)
+            self.assertEqual(self.snapshot_project(root), before_apply)
 
     def test_check_detects_unsynchronized_indexes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
-            now = datetime(2026, 8, 1, 9, tzinfo=self.timezone)
-            self.write_handoff(root, "topic", now)
-            continuity.maintain(root, now, "")
-            index = root / "wiki/continuity/handoffs/active/index.md"
+            self.write_page(root, "projects/topic.md")
+            continuity.maintain(root, datetime(2026, 8, 26, tzinfo=self.timezone), "")
+            index = root / "wiki/projects/index.md"
             index.write_text("# stale\n", encoding="utf-8")
 
             errors = continuity.check_state(root)
 
             self.assertTrue(any("Wiki index is not synchronized" in error for error in errors))
 
-    def test_wiki_footnotes_are_rejected_but_code_examples_are_allowed(self) -> None:
+    def test_sources_id_footnotes_are_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            wiki_root = Path(tmp) / "wiki"
-            concept = wiki_root / "projects" / "example.md"
-            frontmatter = {
-                "type": "Project Profile",
-                "title": "Example",
-                "status": "stable",
-                "generated": {"by": "test/1", "at": "2026-08-12T00:00:00+08:00"},
-            }
-            continuity.write_concept(concept, frontmatter, "Claim.[^source]\n\n[^source]: Detail.\n")
+            root = Path(tmp)
+            self.make_project(root)
+            concept = self.write_page(
+                root,
+                "projects/example.md",
+                body="Claim.[^source]\n\n[^source]: Detail.\n",
+            )
 
-            errors = continuity.validate_wiki(wiki_root)
+            self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
 
-            self.assertEqual(len(errors), 1)
-            self.assertIn("unsupported Markdown footnote syntax", errors[0])
-
+            data, _ = continuity.parse_concept(concept)
             continuity.write_concept(
                 concept,
-                frontmatter,
-                "Use `[来源](path)` instead of `[^source]`.\n\n```markdown\n[^source]: Detail.\n```\n",
+                data,
+                "Use `[^source]` in code.\n\n```markdown\n[^source]: Detail.\n```\n",
             )
-            self.assertEqual(continuity.validate_wiki(wiki_root), [])
-
-    def test_temporal_metadata_contract_is_validated(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            wiki_root = Path(tmp) / "wiki"
-            concept = wiki_root / "people" / "example.md"
-            frontmatter = {
-                "type": "Person Profile",
-                "title": "Example",
-                "status": "stable",
-                "x-lifekernel": {
-                    "temporal": {
-                        "kind": "mixed",
-                        "valid_from": "2022-06-06",
-                        "valid_until": "2026-08-26",
-                        "current_as_of": "2026-08-26",
-                    }
-                },
-            }
-            continuity.write_concept(concept, frontmatter, "Current and historical facts.\n")
-            self.assertEqual(continuity.validate_wiki(wiki_root), [])
-
-            frontmatter["x-lifekernel"]["temporal"]["current_as_of"] = "2026-08-27"
-            continuity.write_concept(concept, frontmatter, "Current and historical facts.\n")
-            errors = continuity.validate_wiki(wiki_root)
-            self.assertTrue(any("outside the validity interval" in error for error in errors))
-
-            frontmatter["x-lifekernel"]["temporal"] = {
-                "kind": "interval",
-                "valid_from": "2026-08-26",
-            }
-            continuity.write_concept(concept, frontmatter, "Interval.\n")
-            errors = continuity.validate_wiki(wiki_root)
-            self.assertTrue(any("valid_until is required for interval" in error for error in errors))
-
-    def test_current_and_mixed_temporal_metadata_require_current_as_of(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            wiki_root = Path(tmp) / "wiki"
-            concept = wiki_root / "identity" / "example.md"
-            for kind in ("current", "mixed"):
-                frontmatter = {
-                    "type": "Identity Profile",
-                    "title": "Example",
-                    "status": "stable",
-                    "x-lifekernel": {"temporal": {"kind": kind}},
-                }
-                continuity.write_concept(concept, frontmatter, "Current fact.\n")
-                errors = continuity.validate_wiki(wiki_root)
-                self.assertTrue(
-                    any("current_as_of is required" in error for error in errors),
-                    kind,
-                )
+            self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
 
 
 if __name__ == "__main__":

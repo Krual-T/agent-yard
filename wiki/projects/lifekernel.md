@@ -14,11 +14,9 @@ sources:
   - id: owner-positioning
     resource: conversation://lifekernel/2026-08-12-project-positioning
     author: human:tang-shaokun
-    last_modified: 2026-08-12
   - id: personal-task-organization-autonomy
     resource: conversation://lifekernel/2026-08-14-task-organization-autonomy
     author: human:tang-shaokun
-    last_modified: 2026-08-14
 ---
 
 # LifeKernel

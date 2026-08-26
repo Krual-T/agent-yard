@@ -16,15 +16,9 @@ sources:
   - id: cyanobacteria-main-project
     resource: conversation://lifekernel/2026-08-14-cyanobacteria-main-project
     author: human:tang-shaokun
-    last_modified: 2026-08-14
   - id: cyanobacteria-personal-responsibility
     resource: conversation://lifekernel/2026-08-14-cyanobacteria-responsibility
     author: human:tang-shaokun
-    last_modified: 2026-08-14
-x-lifekernel:
-  temporal:
-    kind: current
-    current_as_of: 2026-08-14
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发

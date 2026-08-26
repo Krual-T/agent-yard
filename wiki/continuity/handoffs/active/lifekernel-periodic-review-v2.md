@@ -11,88 +11,54 @@ sources:
   - id: report-skill
     resource: ../../../../.agents/skills/generate-periodic-report/SKILL.md
     author: system:lifekernel
-    last_modified: 2026-08-18
   - id: automation-ledger
     resource: ../../../../AUTOMATIONS.md
     author: system:lifekernel
-    last_modified: 2026-08-17
   - id: day-profile
     resource: ../../../../.agents/skills/generate-periodic-report/references/day-report.md
     author: process:codex
-    last_modified: 2026-08-13
   - id: august-11-facts
     resource: ../../../../feishu/logs/days/2026/08/2026-08-11/facts.md
     author: process:lifekernel-report
-    last_modified: 2026-08-13
   - id: august-11-analysis
     resource: ../../../../feishu/logs/days/2026/08/2026-08-11/analysis.md
     author: process:lifekernel-report
-    last_modified: 2026-08-13
   - id: august-14-facts
     resource: ../../../../feishu/logs/days/2026/08/2026-08-14/facts.md
     author: process:lifekernel-report
-    last_modified: 2026-08-15
   - id: august-14-analysis
     resource: ../../../../feishu/logs/days/2026/08/2026-08-14/analysis.md
     author: process:lifekernel-report
-    last_modified: 2026-08-15
   - id: august-15-facts
     resource: ../../../../feishu/logs/days/2026/08/2026-08-15/facts.md
     author: process:lifekernel-report
-    last_modified: 2026-08-17
   - id: august-16-facts
     resource: ../../../../feishu/logs/days/2026/08/2026-08-16/facts.md
     author: process:lifekernel-report
-    last_modified: 2026-08-17
   - id: august-17-facts
     resource: ../../../../feishu/logs/days/2026/08/2026-08-17/facts.md
     author: process:lifekernel-report
-    last_modified: 2026-08-18
   - id: august-17-analysis
     resource: ../../../../feishu/logs/days/2026/08/2026-08-17/analysis.md
     author: process:lifekernel-report
-    last_modified: 2026-08-18
   - id: august-18-facts
     resource: ../../../../feishu/logs/days/2026/08/2026-08-18/facts.md
     author: process:lifekernel-report
-    last_modified: 2026-08-19
   - id: august-18-analysis
     resource: ../../../../feishu/logs/days/2026/08/2026-08-18/analysis.md
     author: process:lifekernel-report
-    last_modified: 2026-08-19
   - id: august-18-writing-agent-meeting
     resource: ../../../../feishu/logs/evidence/daily/2026/08/2026-08-18/supplements/ai-writing-agent-planning-meeting.md
     author: human:tang-shaokun
-    last_modified: 2026-08-18
   - id: codex-chat-source-question
     resource: conversation://lifekernel/2026-08-13-codex-chat-review-source
     author: human:tang-shaokun
-    last_modified: 2026-08-13
   - id: project-development-sources-request
     resource: conversation://lifekernel/2026-08-14-project-development-sources
     author: human:tang-shaokun
-    last_modified: 2026-08-14
   - id: project-development-sources-task
     resource: feishu-task://fac4cd4f-3805-43d5-bf3a-f370cfb52ab9
     author: human:tang-shaokun
-    last_modified: 2026-08-14
-x-lifekernel-continuity:
-  thread_key: lifekernel-periodic-review-v2
-  state: active
-  protected: true
-  last_engaged_at: 2026-08-19T08:20:32+08:00
-  promotion:
-    status: resolved
-    targets: []
-    rationale: 周期复盘的稳定机制由 generate-periodic-report Skill、代码和正式飞书事实承担；本 handoff 只保留近期阅读验收和后续取舍。
-  value:
-    continuity: high
-    durable: medium
-    rationale: 精确时间窗口、迁移期处理、证据事务恢复和新版 Scheduled 端到端运行均已验证；当前价值集中在 08-14 至 08-18 可视化报告的真实阅读验收，以及据此决定遗留事项和信源扩展策略。
-  card:
-    current: 2026-08-19 的 08:05 Scheduled 已按新规则端到端完成 08-18 报告，采入 AI 写作智能体方案会 supplement，在说话人映射冲突下只记录可靠方向而未强行归责；全库校验 0 错误、0 警告，报告提交为 `b2d083b`，08:20 再查无到期日报。
-    decision: "`list_due_periods.py` 返回的 target 是窗口闭合的最终判定；Last run 仅是上次执行元数据，Agent 不得再次用它或相对日期否决 target。此次不需要重启 app-server。"
-    next: 汤少坤阅读 08-14 至 08-18 可视化日报，判断主线、零活动窗口和递归遗留是否具有阅读价值；据此决定日 facts 的遗留密度，以及是否继续 Codex 聊天与项目 Git/聊天信源的只读样本评估。
 ---
 
 # Handoff
@@ -188,5 +154,4 @@ x-lifekernel-continuity:
 - [`08-18 日事实`](../../../../feishu/logs/days/2026/08/2026-08-18/facts.md)
 - [`08-18 日分析`](../../../../feishu/logs/days/2026/08/2026-08-18/analysis.md)
 - [`自动化总账`](../../../../AUTOMATIONS.md)
-- [`Codex App 自动化迁移`](lifekernel-codex-app-automations.md)
 - [日报信源扩展任务](https://applink.feishu.cn/client/todo/detail?guid=fac4cd4f-3805-43d5-bf3a-f370cfb52ab9)
