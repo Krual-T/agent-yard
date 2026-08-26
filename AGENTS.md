@@ -51,9 +51,9 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-26`
-- 最近：Jarvis v18 保持生效。能力扫描、Command Center App automation、旧 evolution 扫描链和 operate-life-kernel Skill 均已删除。当前态势直接检索 OKF Wiki/continuity；需要实时日程、任务或消息时按需调用飞书路由。历史评审与简报运行态保留。
+- 最近：Jarvis v18 保持生效。能力扫描、Command Center App automation、旧 evolution 扫描链和 operate-life-kernel Skill 均已删除。当前态势直接检索 OKF Wiki/continuity；需要实时日程、任务或消息时按需调用飞书路由。女朋友已在真实设备上使用 Luna，初始化器验收事项关闭。历史评审与简报运行态保留。
 - 已经确定：进化由用户感知、任务失败、重复绕路或已发布退化触发，保留量化 improvement item，不运行周期能力扫描。用户感知决定迭代方向；三个完整日看方向，七个完整日决定保留、修订或回滚。不再维护专用个人总控层。
-- 接下来：2026-08-29 复核 2026-08-26 至 08-28 的三日观察；2026-09-02 复核 2026-08-26 至 09-01 的七日观察。观察期内避免继续修改同一表达行为。Luna 初始化器仍待朋友目标机器验收。
+- 接下来：2026-08-29 复核 2026-08-26 至 08-28 的三日观察；2026-09-02 复核 2026-08-26 至 09-01 的七日观察。观察期内避免继续修改同一表达行为。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
 
 ### DATGS 开发写作助手智能体 Prompt 方案

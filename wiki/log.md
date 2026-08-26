@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-26
+* **Update**: Recorded Luna's real use on the girlfriend's device, closed target adoption, and removed optional companion-capability tracking.
 * **Update**: Removed operate-life-kernel and command-center automation.
 * **Update**: Retired capability scanning and paused scheduled command-center delivery.
 
