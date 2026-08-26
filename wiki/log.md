@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-26
+* **Update**: Recorded persistent DATGS test server SSH access after key verification
 * **Update**: Condensed active handoffs to current state and removed stale retrieval configuration guidance
 * **Update**: Aligned the hot-cache memory lifecycle and strict OKF v0.2 validation
 * **Update**: Simplified memory to a single OKF Wiki backing store with an AGENTS hot cache

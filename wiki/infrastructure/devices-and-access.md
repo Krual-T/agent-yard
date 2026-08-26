@@ -32,6 +32,12 @@ sources:
   - id: hhu-lab-a100-verification
     resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20
     author: system:remote
+  - id: datgs-test-server-statement
+    resource: conversation://lifekernel/2026-08-26-datgs-test-server-access
+    author: human:tang-shaokun
+  - id: datgs-test-server-key-verification
+    resource: command://ssh/datgs-backend-test/2026-08-26
+    author: system:remote
   - id: local-browser-automation-approval
     resource: conversation://lifekernel/2026-08-23-kimi-webbridge
     author: human:tang-shaokun
@@ -64,6 +70,7 @@ sources:
 | --- | --- | --- | --- | --- |
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
+| DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
 
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
 
@@ -78,6 +85,7 @@ sources:
 - `fayu-dev-tsk` 是本机 `~/.ssh/config` 中 Fayu 开发服务器宿主机的访问别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件。
 - `hhu-lab-3090-tsk` 与 `hhu-lab-3090-root` 指向同一台 3090 服务器，分别以 `tsk`、`root` 登录，各自使用独立 SSH 身份文件；其 `192.168.134.154` 地址属于访问配置，实际连接前仍应确认所在网络可达。
 - `hhu-lab-a100-zhoujunyu` 是 A100 服务器的 SSH 别名，以 `zhoujunyu` 登录并使用独立 SSH 身份文件；其 `10.196.85.11` 地址属于访问配置，实际连接前仍应确认所在网络可达。
+- `datgs-backend-test` 是 DATGS 测试服务器的 SSH 别名，以 `root` 登录并使用独立 SSH 身份文件。LifeKernel 只保存访问关系，不保存该服务器密码。
 - `ts-relay-krual-bj` 是该服务器中使用 bridge 网络的 Tailscale relay 容器。其 Tailscale 地址不等同于宿主机 SSH 地址，也不应默认在 TCP 22 上提供 SSH 服务。
 - Tailscale 节点名称和 IP 用于设备发现与私网访问。实际连接前应重新检查节点在线状态、ACL、目标服务和系统账号。
 - LifeKernel 可以保存设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明。
