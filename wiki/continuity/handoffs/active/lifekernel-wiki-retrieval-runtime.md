@@ -37,7 +37,7 @@ sources:
 
 LifeKernel 的记忆架构已经简化为三层：当前对话保存临时工作记忆，根 `AGENTS.md` 的“最近”保存容量 5 的 Wiki 热缓存，`wiki/` 是唯一持久记忆层。缓存卡只承担路由；命中后必须读取对应 Wiki 原文。缓存溢出只删除卡片，不删除或移动 Wiki 页面。
 
-`okf-retrieval` 继续作为 profile-independent 的本地检索工具，源码位于 `projects/okf-retrieval/`。权威知识始终是 OKF Markdown 和 Git；SQLite 索引只是可重建运行层。LifeKernel 的专属配置位于 `wiki/.okf-retrieval.yaml`。
+`okf-retrieval` 继续作为 profile-independent 的本地检索工具，源码位于 `projects/okf-retrieval/`。权威知识始终是 OKF Markdown 和 Git；SQLite 索引只是可重建运行层。当前 LifeKernel 使用工具默认配置，不再维护 `wiki/.okf-retrieval.yaml`；原配置只索引已经移除的 LifeKernel 专属扩展，已随记忆模型简化删除。
 
 Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识库，不是 DATGS 产品能力。其 `document-validity/` 分类继续使用 `valid`、`invalid`、`needs-review`，判定保存在 `x-datgs.document_validity.verdict`，不复用页面治理 `status`。截至 2026-08-23，Wiki 提交 `0eaac57f55f64bf8339f50fb89abd39d633bf456` 已通过 14 文档、0 错误、0 警告的校验，索引 fresh；该仓库没有远端。
 
@@ -52,10 +52,9 @@ Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识�
 
 ## 下一步
 
-1. 完成当前记忆模型简化的脚本、页面和检索回归，确认缓存淘汰不会触碰 Wiki 页面。
-2. 真实使用中观察高影响漏召回和无关读取；没有证据前不增加 embedding、OpenViking 或常驻服务。
-3. 发现或复核 `agent_runtime`、`agent_sessions` 范围内文档时，按 DATGS 文档有效性合同逐条建立记录。
-4. 后续单独决定是否为无远端的 DATGS Wiki 增加备份。
+1. 真实使用中观察高影响漏召回和无关读取；没有证据前不增加 embedding、OpenViking 或常驻服务。
+2. 发现或复核 `agent_runtime`、`agent_sessions` 范围内文档时，按 DATGS 文档有效性合同逐条建立记录。
+3. 后续单独决定是否为无远端的 DATGS Wiki 增加备份。
 
 ## 资料
 
