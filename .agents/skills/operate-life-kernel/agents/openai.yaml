@@ -1,4 +1,0 @@
-interface:
-  display_name: "Operate LifeKernel"
-  short_description: "Decide current priorities from authorized evidence"
-  default_prompt: "Use $operate-life-kernel to prepare my current priorities and next actions."

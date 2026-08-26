@@ -15,8 +15,8 @@
 - 飞书身份：`feishu/身份/accounts.yaml` 中 `defaults.periodic_report` 指定的 `work-report` profile
 - 自动化日志：`feishu/logs/evidence/automation-logs/`，仅本机保留，不进入 Git
 - 版本控制：报告全库校验通过后由执行报告的 Agent 创建本地提交，不自动 push
-- 消息投递：周期报告不主动投递；个人总控自动投递已于 2026-08-26 暂停，任何后续发送均需当前请求明确要求或逐次确认
-- 助手运行态：`.lifekernel/`，保存按需生成的个人总控草稿、量化改进项和自动化日志，不进入 Git
+- 消息投递：周期报告不主动投递
+- 助手运行态：`.lifekernel/`，保存量化改进项、历史运行产物和自动化日志，不进入 Git
 - 回退：周期报告的 systemd unit 保留但 timers 已停用，避免双重触发
 
 ## 已部署任务
@@ -40,19 +40,14 @@ Scheduled 的时间只负责触发，报告范围由脚本固定计算并以带�
 
 Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快捷规则按本地时间计算。App 内的月、年规则分别保存为 03:00 和 04:00 UTC，以得到 `Asia/Shanghai` 的 11:00 和 12:00；升级 App 后必须重新核对 Scheduled 显示的下次本地运行时间。
 
-## 个人助手任务
-
-| 任务 | App automation id | 原调度 | 输入 | 运行态输出 | 当前状态（2026-08-26） |
-|---|---|---|---|---|---|
-| 个人总控简报 | `lifekernel-command-center` | 每天 08:30 | 最新日报、active handoff、实时日程、本人未完成任务 | `.lifekernel/briefings/` | PAUSED；2026-08-26 起只按需生成本地草稿，不自动投递 |
-
-个人总控按需读取时仍使用显式配置账号的 user 身份；未设置 `feishu/身份/accounts.yaml` 的 `defaults.command_center` 或运行时账号时必须失败，禁止按显示名或最近登录状态推断。生成结果默认只保存在本地；任何投递都需当前请求明确要求或逐次确认。
+## 能力改进
 
 能力改进不再按周期扫描。用户指出具体感知、失败或退化并确定迭代方向后，Jarvis 建立一个改进项，记录基线、三日和七日观察窗口、量化结果及最终保留、修订或回滚决定。指标只作为用户判断的参考，不自动触发 Prompt、Skill 或其他持久修改。
 
 ## 已退役任务
 
 - `lifekernel-capability-scan`：2026-08-25 暂停，2026-08-26 从 Codex App 删除；对应周期扫描、候选池、能力账本、systemd 模板和仓库入口同时移除。历史本地评审不作为当前输入，也未在本轮删除。
+- `lifekernel-command-center`：2026-08-26 从 Codex App 删除；专用 Skill、Prompt、脚本、校验器、账号默认项和仓库入口同时移除。需要当前判断时直接检索 OKF/continuity；需要实时日程、任务或消息时按需调用飞书路由。历史本地简报未删除。
 
 ## 实现位置
 
@@ -64,7 +59,6 @@ Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快
 - 飞书周期日志 OKF bundle：`feishu/logs/`
 - 日采集证据：`feishu/logs/evidence/daily/`
 - Git 数据边界：`GIT_DATA_POLICY.md`
-- 个人总控说明：`.agents/skills/operate-life-kernel/SKILL.md`
 - 量化改进说明：`.agents/skills/evolve-life-kernel/SKILL.md`
 
 ## 运维
@@ -83,7 +77,7 @@ systemctl --user enable --now \
   lifekernel-report-year.timer
 ```
 
-启用回退前先暂停 App 中对应任务，禁止两套调度同时运行。个人总控与能力扫描不再提供 systemd 回退入口。
+启用回退前先暂停 App 中对应任务，禁止两套调度同时运行。已退役任务不再提供 systemd 回退入口。
 
 ## 故障记录
 

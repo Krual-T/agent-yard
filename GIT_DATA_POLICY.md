@@ -5,7 +5,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 ## 进入 Git
 
 - 项目指令、自动化说明和依赖定义：`AGENTS.md`、`CLAUDE.md`、`AUTOMATIONS.md`、`pyproject.toml`、`uv.lock`。
-- LifeKernel 自有自动化：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`、`.agents/skills/operate-life-kernel/`、`.agents/skills/evolve-life-kernel/`。
+- LifeKernel 自有自动化：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`、`.agents/skills/evolve-life-kernel/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - 项目级 Codex 配置、固定上游模型目录与已启用的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。包括为保持 Jarvis 指令优先级所需的版本化模型兼容覆盖、固定上游 baseline、当前带版本号的提示词、稳定激活软链接、`CHANGELOG.md` 和来源声明；精确旧版本与差异由 Git 历史保存，不含原始回答批量转储。
 - 不含密钥的共享配置：例如 `config/mcporter.json`。
@@ -23,7 +23,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 旧 `周报/` 中遗留的 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
-- `.lifekernel/` 中的个人总控草稿、飞书查询缓存、量化改进项与聚合快照、历史能力观察和探索报告、未批准的提示词草稿、试验运行结果及运行日志。这些是可重建或可能含近期私人上下文的本机运行态；提示词变更获批后，直接以新的现行版本文件、Changelog 条目和 Git 提交进入 `.codex/model-instructions/`。
+- `.lifekernel/` 中的历史个人总控简报、飞书查询缓存、量化改进项与聚合快照、历史能力观察和探索报告、未批准的提示词草稿、试验运行结果及运行日志。这些是可重建或可能含近期私人上下文的本机运行态；提示词变更获批后，直接以新的现行版本文件、Changelog 条目和 Git 提交进入 `.codex/model-instructions/`。
 - Wiki 下由 `okf-retrieval` 生成的 `.okf/` SQLite 索引、锁文件和临时文件。
 - `projects/lab/` 中的实验室项目资料与原始附件，以及 `projects/fayu/` 中用于只读分析的 Fayu 外部项目本地克隆；这些内容保留各自的资料或 Git 事实源，不作为 LifeKernel 仓库内容重复提交。
 

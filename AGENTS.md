@@ -37,9 +37,8 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 ## 项目运行边界
 
 - Jarvis 的稳定身份、交互方式和跨宿主主动性由项目级 model instructions 定义；Codex 宿主专属的全局协作偏好由用户级 `~/.codex/AGENTS.md` 承载。本节只保留 LifeKernel 的数据、权限和能力路由，不在这里追加人格或宿主运行补丁。LifeKernel 的目标是逐步形成接近 Jarvis 的个人助手，用户不需要预先设计助手应具备哪些 skill。
-- 使用 `.agents/skills/operate-life-kernel/` 将目标、日程、任务、承诺、等待项和风险收敛为当前优先级与下一步，不把周期复盘当作终点。
 - 默认授权：可自动读取已授权信息、整理、分析、提醒并生成草稿；向第三方发送内容、代用户表态或修改任何外部状态仍须逐次确认；高风险操作禁止自动执行。
-- 个人总控不再定时生成或主动投递；按需使用 `.agents/skills/operate-life-kernel/` 生成本地判断和草稿，任何发送仍需当前请求明确要求或逐次确认。
+- 当前优先级或态势问题直接从 OKF Wiki 和 continuity 检索已有上下文；需要实时日程、任务或消息时通过 `.agents/skills/feishu-lark-hub/` 读取，不保留专用个人总控层。
 - 使用 `.agents/skills/evolve-life-kernel/` 维护由具体用户感知、任务失败、重复绕路或已发布退化触发的量化改进；不运行周期能力扫描。Prompt 演进遵循“如无必要，勿增实体”，优先在原语义位置重写、合并或删除。
 - 主动探索可自动进行只读公开研究和隔离小试验，但不得泄露私人上下文、自动安装或晋升 skill、增加数据源或权限。持久化改造、权限扩张和外部集成必须先提出证据、评测和回滚方案并等待批准。
 - 量化改进项、聚合快照和隔离试验运行态保存在 Git 忽略的 `.lifekernel/`；跨对话状态进入 continuity handoff，正式长期知识仍遵守人工批准边界。
