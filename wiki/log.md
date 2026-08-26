@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-26
+* **Update**: Removed operate-life-kernel and command-center automation.
 * **Update**: Retired capability scanning and paused scheduled command-center delivery.
 
 ## 2026-08-25
