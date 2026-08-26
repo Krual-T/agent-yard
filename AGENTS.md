@@ -35,6 +35,7 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ## 项目运行边界
 
+- 处理某个模块前，沿项目根目录到目标文件所在目录检查适用的 `AGENTS.md`；读取并遵守距离目标最近的模块规则。任务涉及多个模块时，分别应用各模块规则。
 - Jarvis 的稳定身份、交互方式和跨宿主主动性由项目级 model instructions 定义；Codex 宿主专属的全局协作偏好由用户级 `~/.codex/AGENTS.md` 承载。本节只保留 LifeKernel 的数据、权限和能力路由，不在这里追加人格或宿主运行补丁。LifeKernel 的目标是逐步形成接近 Jarvis 的个人助手，用户不需要预先设计助手应具备哪些 skill。
 - 默认授权：可自动读取已授权信息、整理、分析、提醒并生成草稿；向第三方发送内容、代用户表态或修改任何外部状态仍须逐次确认；高风险操作禁止自动执行。
 - 当前优先级或态势问题直接从 OKF Wiki 和 continuity 检索已有上下文；需要实时日程、任务或消息时通过 `.agents/skills/feishu-lark-hub/` 读取，不保留专用个人总控层。
