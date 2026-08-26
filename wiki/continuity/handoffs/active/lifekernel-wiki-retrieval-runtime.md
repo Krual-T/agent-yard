@@ -90,7 +90,7 @@ x-lifekernel-continuity:
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "LifeKernel 开放长期记忆模型已获批准并进入实现：正式 Wiki 改为开放规范知识库，个人长期事实迁入身份、人物、决定和项目页；active handoff 增加 promotion 闭环，真实个人查询改由正式页命中。Fayu DATGS Wiki 的 document-validity 体系继续保持原状态。"
+    current: "LifeKernel 开放长期记忆模型已完成实施和初始迁移：正式 Wiki 改为开放规范知识库，个人长期事实已进入身份、人物、决定和项目页；active handoff 具备 promotion 闭环，8 条真实查询由正式页稳定命中。personal-context handoff 已在正式承接后删除。Fayu DATGS Wiki 的 document-validity 体系继续保持原状态。"
     decision: "本人明确、持续有用且无冲突的陈述可以自动 upsert 正式 Wiki，带时间状态保存确认日期；推断和冲突内容等待确认。pending 长期候选禁止被 continuity 容量静默淘汰。DATGS 文档有效性仍使用独立的 x-datgs.document_validity.verdict。"
     next: "发现或复核范围内文档时，按合同创建 document-validity record；关联代码变化后先把原 valid 记录转为 needs-review，完成源码和测试核验后再定案。只有显式调用 `$maintain-datgs-wiki` 才批量审阅 develop merge；另行决定无远端 Wiki 是否需要备份。"
 ---
@@ -149,7 +149,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 独立工具阶段已在提交 `1d49146` 落地：包含 `okf-retrieval` 包与 CLI、DATGS 手动 Skill、部署用 AGENTS 片段、16 项工具/CLI/merge 维护测试以及 LifeKernel `projects/` 精确放行。editable 安装后 `okf-retrieval 0.1.0` 可用。
 
-2026 年 8 月 26 日，LifeKernel 长期记忆上层合同已扩展为开放规范知识库。检索器保持 profile-independent，不理解人物或关系 taxonomy；LifeKernel 通过正式页的标题、描述、aliases、keywords、正文和可选时间元数据实现召回。首批 8 条 LifeKernel 查询回归覆盖 6 条个人记忆和既有项目、基础设施路由。
+2026 年 8 月 26 日，LifeKernel 长期记忆上层合同已扩展为开放规范知识库并完成首批迁移。检索器保持 profile-independent，不理解人物或关系 taxonomy；LifeKernel 通过正式页的标题、描述、aliases、keywords、正文和可选时间元数据实现召回。首批 8 条 LifeKernel 查询回归覆盖 6 条个人记忆和既有项目、基础设施路由；personal-context handoff 在正式承接和检索验收完成后删除。
 
 工具不硬编码 LifeKernel taxonomy、continuity schema、目录语义、时区或查询同义词；LifeKernel 专属 handoff card 通过 `wiki/.okf-retrieval.yaml` 声明。索引改到各 Wiki 自身的 `.okf/`，继续使用增量复制、排他锁、完整性检查和原子替换。
 

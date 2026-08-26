@@ -53,17 +53,10 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-26`
-- 最近：LifeKernel 开放长期记忆模型已获批准并进入实现：正式 Wiki 改为开放规范知识库，个人长期事实迁入身份、人物、决定和项目页；active handoff 增加 promotion 闭环，真实个人查询改由正式页命中。Fayu DATGS Wiki 的 document-validity 体系继续保持原状态。
+- 最近：LifeKernel 开放长期记忆模型已完成实施和初始迁移：正式 Wiki 改为开放规范知识库，个人长期事实已进入身份、人物、决定和项目页；active handoff 具备 promotion 闭环，8 条真实查询由正式页稳定命中。personal-context handoff 已在正式承接后删除。Fayu DATGS Wiki 的 document-validity 体系继续保持原状态。
 - 已经确定：本人明确、持续有用且无冲突的陈述可以自动 upsert 正式 Wiki，带时间状态保存确认日期；推断和冲突内容等待确认。pending 长期候选禁止被 continuity 容量静默淘汰。DATGS 文档有效性仍使用独立的 x-datgs.document_validity.verdict。
 - 接下来：发现或复核范围内文档时，按合同创建 document-validity record；关联代码变化后先把原 valid 记录转为 needs-review，完成源码和测试核验后再定案。只有显式调用 `$maintain-datgs-wiki` 才批量审阅 develop merge；另行决定无远端 Wiki 是否需要备份。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md`](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md)
-
-### 汤少坤个人经历与当前处境
-- 主题：`tang-shaokun-personal-context`；状态：`active`；最近有效参与：`2026-08-26`
-- 最近：截至 2026-08-26，汤少坤与邓采方仍是情侣，两人从 2022-06-06 开始交往；汤少坤有时称她为 bb 或“蛋炒饭”。邓采方已在真实设备上使用 Luna。
-- 已经确定：关系事实按汤少坤本人确认保存；提到对象、女朋友、bb 或蛋炒饭时，应识别为邓采方。关系状态带确认日期理解，不永久假定不变，也不主动追踪私人相处细节。
-- 接下来：在相关话题中直接使用已确认身份；只有汤少坤主动说明关系变化或具体情况时再更新，不把关系变成待办或持续监控事项。
-- 相关记忆：[`wiki/continuity/handoffs/active/tang-shaokun-personal-context.md`](wiki/continuity/handoffs/active/tang-shaokun-personal-context.md)
 
 ### LifeKernel Jarvis 个人助手演进
 - 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-26`

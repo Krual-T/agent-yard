@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-26
+* **Update**: Replaced the deleted personal context handoff link with formal identity and people pages.
+* **Update**: Completed the initial durable memory migration and removed personal context handoff after formal promotion.
 * **Update**: Established the open long-term memory lifecycle and initial formal knowledge pages.
 * **Update**: Restored tang-shaokun-personal-context and confirmed Deng Caifang as current girlfriend.
 * **Update**: Recorded Luna's real use on the girlfriend's device, closed target adoption, and removed optional companion-capability tracking.
