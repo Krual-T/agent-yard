@@ -45,6 +45,10 @@ x-lifekernel-continuity:
   state: active
   protected: false
   last_engaged_at: 2026-08-25T20:59:25+08:00
+  promotion:
+    status: resolved
+    targets: []
+    rationale: DATGS 写作方案仍在演进，正式产物位于对应飞书文档和 DATGS 项目资料；当前没有需要复制进 LifeKernel 正式 Wiki 的稳定知识。
   value:
     continuity: high
     durable: medium

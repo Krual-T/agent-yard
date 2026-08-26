@@ -15,7 +15,11 @@ sources:
   - id: wiki-policy
     resource: ../../../../.agents/skills/maintain-continuity/references/wiki-policy.md
     author: process:jarvis
-    last_modified: 2026-08-14
+    last_modified: 2026-08-26
+  - id: open-memory-model
+    resource: ../../../decisions/lifekernel-memory-model.md
+    author: human:tang-shaokun
+    last_modified: 2026-08-26
   - id: retrieval-runtime
     resource: ../../../../projects/okf-retrieval/src/okf_retrieval/core.py
     author: process:jarvis
@@ -76,14 +80,18 @@ x-lifekernel-continuity:
   thread_key: lifekernel-wiki-retrieval-runtime
   state: active
   protected: false
-  last_engaged_at: 2026-08-23T11:05:00+08:00
+  last_engaged_at: 2026-08-26T11:34:23+08:00
+  promotion:
+    status: resolved
+    targets: []
+    rationale: Wiki 检索和 DATGS 文档有效性机制分别由项目源码、Skill、维护合同和目标 Wiki 正式页承接；本 handoff 只保留当前演进状态。
   value:
     continuity: high
     durable: high
     rationale: Wiki 检索运行层已成为 LifeKernel 利用长期知识的正式能力；DATGS 共同术语调研又形成了可直接影响下一步实验的候选工具比较、架构取舍和人工确认边界。
   card:
-    current: "截至 2026-08-23，Fayu DATGS Wiki 已在提交 `0eaac57f55f6` 建立 `document-validity/` 分类体系，用 `valid`、`invalid`、`needs-review` 记录文档在明确 scope、核验时间和代码基线下的有效性；正式路径 validate 14 文档、0 错误/0 警告，索引 fresh，两个中英文查询均将分类合同排在首位。Wiki 与 DATGS 父仓库均干净，Wiki仍无远端。"
-    decision: "DATGS 文档有效性不复用 Wiki 页面的治理 `status`，统一写入 `x-datgs.document_validity.verdict`；证据不足或关联实现变化时归入 `needs-review`，不得被迫判为 valid/invalid。判定变化时移动同一记录并更新 verdict，由 Git 保留历史；首版范围仍只覆盖 agent_runtime/agent_sessions 相关文档。"
+    current: "LifeKernel 开放长期记忆模型已获批准并进入实现：正式 Wiki 改为开放规范知识库，个人长期事实迁入身份、人物、决定和项目页；active handoff 增加 promotion 闭环，真实个人查询改由正式页命中。Fayu DATGS Wiki 的 document-validity 体系继续保持原状态。"
+    decision: "本人明确、持续有用且无冲突的陈述可以自动 upsert 正式 Wiki，带时间状态保存确认日期；推断和冲突内容等待确认。pending 长期候选禁止被 continuity 容量静默淘汰。DATGS 文档有效性仍使用独立的 x-datgs.document_validity.verdict。"
     next: "发现或复核范围内文档时，按合同创建 document-validity record；关联代码变化后先把原 valid 记录转为 needs-review，完成源码和测试核验后再定案。只有显式调用 `$maintain-datgs-wiki` 才批量审阅 develop merge；另行决定无远端 Wiki 是否需要备份。"
 ---
 
@@ -97,7 +105,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 
 ## 用户意图
 
-让长期知识稳定参与 Jarvis 的判断和行动，同时保留 LifeKernel 的人工确认、来源、时效、Git 审计和隐私边界。检索基础设施不能成为新的事实源，不能自动把会话写入正式记忆，也不能因追求语义召回就默认外发私人 Wiki。
+让长期知识稳定参与 Jarvis 的判断和行动，同时保留 LifeKernel 的来源、时效、冲突处理、Git 审计和隐私边界。检索基础设施不能成为新的事实源，也不能因追求语义召回就默认外发私人 Wiki；符合正式记忆合同的对话事实由任务结束检查点写入权威 Markdown，而不是由检索器回写。
 
 2026-08-22，汤少坤进一步提出让 DATGS 支持“我们这套 Wiki”，随后明确纠正：Wiki 只供他作为 DATGS 开发者及开发智能体使用，不是 DATGS 产品能力，也不服务 DATGS 用户或 Project。目标因此回到仓库级开发者知识层，但范围仍比单一术语—代码地图更广，需支持跨会话开发记忆、架构与决定、事故与经验、术语语义和代码定位。
 
@@ -125,6 +133,7 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 20. 用户随后把目标从“DATGS 术语 Wiki”升级为“DATGS 支持 LifeKernel 这套 Wiki”，并纠正该 Wiki 只供开发者本人和开发智能体使用，不是产品服务。新的架构判断仍是 OKF core + 领域 profile，但落点是 DATGS Git 仓库：core 规定 Markdown/frontmatter、来源、状态、验证、L0/L1/L2、链接和维护语义；DATGS profile 定义 concepts/architecture/decisions/incidents/lessons/flows/continuity、术语别名和可选代码引用。无需产品 API、数据库、项目权限、用户 UI 或运行时 Gateway。
 21. 汤少坤批准执行独立工具方案。`okf-retrieval` 作为 LifeKernel Git 跟踪的 uv 工程落在 `projects/okf-retrieval/`，不理解项目 taxonomy；LifeKernel 用 `.okf-retrieval.yaml` 配置 continuity card，DATGS 用独立 Wiki 仓库和手动 Skill 维护。DATGS 首版范围进一步收敛为 `agent_runtime`、`agent_sessions`，不含 active handoff。
 22. 2026-08-23，汤少坤要求在 DATGS Wiki 建立文档有效性分类。体系采用 `valid`、`invalid`、`needs-review` 三种 verdict，而不是在证据不足时强迫二选一；页面自身治理继续使用标准 `status`，被评估文档的结论独立写入 `x-datgs.document_validity`，并绑定文档路径、scope、核验时间、DATGS commit、替代文档和代码引用。
+23. 2026-08-26，汤少坤指出 LifeKernel 正式 Wiki 的范围和逐项批准合同过窄，并批准开放长期记忆模型。正式 Wiki 改为保存持续影响未来理解、判断或行动的规范知识，目录开放演进；本人明确、持续有用且无冲突的陈述可自动 upsert，带时间状态保存确认日期。active handoff 增加 `promotion.status: pending | resolved`，pending 项不得被容量轮转静默删除。首批迁移覆盖身份与生日、邓采方关系、Fayu 实习披露边界和蓝藻项目职责，并用真实个人问题验证正式页 top1 命中；完整决定见 [`LifeKernel 开放长期记忆模型`](../../../decisions/lifekernel-memory-model.md)。
 
 ## 已确认决定
 
@@ -133,16 +142,18 @@ LifeKernel 已用 OKF v0.2 Markdown、Git、目录索引、来源字段和 conti
 - 首期入口为本地统一 CLI，Codex 直接调用；DSH 后续只能做薄适配，不复制检索逻辑。
 - L1 采用规则抽取，不调用模型、不产生摘要漂移。
 - 首版不接本地或远程 embedding，不扩大数据边界。
-- 查询和索引结果不自动写回正式知识；正式 Wiki 的人工批准规则保持不变。
+- 查询和索引结果不自动写回正式知识；任务结束检查点按开放长期记忆合同写入或更新权威 Markdown，推断和冲突内容仍需确认。
 - `draft`、`deprecated` 默认排除，只有显式参数才返回；过期结果必须警告。
 
 ## 当前状态
 
 独立工具阶段已在提交 `1d49146` 落地：包含 `okf-retrieval` 包与 CLI、DATGS 手动 Skill、部署用 AGENTS 片段、16 项工具/CLI/merge 维护测试以及 LifeKernel `projects/` 精确放行。editable 安装后 `okf-retrieval 0.1.0` 可用。
 
+2026 年 8 月 26 日，LifeKernel 长期记忆上层合同已扩展为开放规范知识库。检索器保持 profile-independent，不理解人物或关系 taxonomy；LifeKernel 通过正式页的标题、描述、aliases、keywords、正文和可选时间元数据实现召回。首批 8 条 LifeKernel 查询回归覆盖 6 条个人记忆和既有项目、基础设施路由。
+
 工具不硬编码 LifeKernel taxonomy、continuity schema、目录语义、时区或查询同义词；LifeKernel 专属 handoff card 通过 `wiki/.okf-retrieval.yaml` 声明。索引改到各 Wiki 自身的 `.okf/`，继续使用增量复制、排他锁、完整性检查和原子替换。
 
-六个 LifeKernel 真实问题的权威文件仍排第一：本名与常用标识、LifeKernel 服务对象、学校 GPU 服务器访问、DSH rc.8 当前进展、正式记忆人工批准理由、Wiki 检索运行层决定。旧 `wiki_retrieval.py`、原测试和 `.lifekernel/wiki-retrieval/` 缓存已删除；16 项独立工具测试、7 项 continuity 测试及全量检查通过。
+既有 LifeKernel 检索回归覆盖本名与常用标识、LifeKernel 服务对象、学校 GPU 服务器访问、DSH rc.8 当前进展、正式记忆政策和 Wiki 检索运行层决定。旧 `wiki_retrieval.py`、原测试和 `.lifekernel/wiki-retrieval/` 缓存已删除；独立工具、continuity 与 LifeKernel 专属查询测试均由各自测试集维护。
 
 DATGS Skill 的权威源码位于 `projects/okf-retrieval/integrations/datgs/skill/`，`allow_implicit_invocation: false` 已通过 Skill 校验。确定性脚本覆盖 review/update-review 前置条件、first-parent merge 枚举、相关路径筛选、Wiki HEAD 防漂移、patch check、验证和提交；语义修改仍由 Agent 在临时 clone 中生成并先展示。
 
@@ -171,6 +182,7 @@ DATGS Wiki 初始提交为 `9a7ab40b01f056b0153ad727148f5feac1426ae5`。2026-08-
 - [DATGS Wiki 手动维护 Skill](../../../../projects/okf-retrieval/integrations/datgs/skill/SKILL.md)
 - [LifeKernel Wiki Policy](../../../../.agents/skills/maintain-continuity/references/wiki-policy.md)
 - [maintain-continuity Skill](../../../../.agents/skills/maintain-continuity/SKILL.md)
+- [LifeKernel 开放长期记忆模型](../../../decisions/lifekernel-memory-model.md)
 - [LifeKernel 正式定位](../../../projects/lifekernel.md)
 - [MOOSEDev 仓库](https://github.com/Trivyn/moosedev)
 - [MOOSEDev 论文](https://arxiv.org/abs/2608.13662)

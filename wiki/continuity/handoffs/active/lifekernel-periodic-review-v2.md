@@ -81,6 +81,10 @@ x-lifekernel-continuity:
   state: active
   protected: true
   last_engaged_at: 2026-08-19T08:20:32+08:00
+  promotion:
+    status: resolved
+    targets: []
+    rationale: 周期复盘的稳定机制由 generate-periodic-report Skill、代码和正式飞书事实承担；本 handoff 只保留近期阅读验收和后续取舍。
   value:
     continuity: high
     durable: medium

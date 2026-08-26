@@ -17,6 +17,12 @@ sources:
     resource: <URL、相对路径或 conversation:// 范围>
     author: <actor>
     last_modified: <YYYY-MM-DD>
+x-lifekernel:
+  temporal:                    # 可选；出现时必须符合下方时间合同
+    kind: current              # enduring | current | interval | mixed
+    valid_from: <YYYY-MM-DD>   # 可选；interval 必填
+    valid_until: <YYYY-MM-DD>  # 可选；interval 必填
+    current_as_of: <YYYY-MM-DD> # current、mixed 必填
 x-lifekernel-continuity:
   thread_key: <稳定、唯一、kebab-case>
   state: active          # active | waiting | paused | completed
@@ -26,6 +32,11 @@ x-lifekernel-continuity:
     continuity: high     # low | medium | high
     durable: medium      # low | medium | high
     rationale: <分别说明近期连续性和长期价值>
+  promotion:
+    status: pending      # pending | resolved
+    targets:             # 相对 wiki/ 根目录；resolved 时列出已承接知识的正式页
+      - people/example.md
+    rationale: <说明仍待晋升，或为何已完成／无需晋升>
   card:
     current: <目前进行到哪里>
     decision: <最重要且不应重复争论的决定>
@@ -36,6 +47,22 @@ x-lifekernel-continuity:
 `status` 是 OKF 文档生命周期；`x-lifekernel-continuity.state` 是 handoff 的工作状态，两者不要混用。
 
 `card.current`、`card.decision`、`card.next` 是兼容现有 handoff 的内部字段；同步到 `AGENTS.md` 时分别显示为“最近”“已经确定”“接下来”，完整 handoff 链接显示为“相关记忆”。
+
+## Promotion lifecycle
+
+- `pending`：仍有长期知识需要判断或写入正式 Wiki。该 handoff 不参与自动淘汰，即使 `protected: false`。
+- `resolved`：长期知识已经由 `targets` 中的正式 Wiki 页面承接，或已经明确没有晋升必要；后一种情况使用空列表。
+- `targets` 必须是相对 `wiki/` 根目录的 Markdown 路径，不得使用绝对路径、`..`，也不得指向 `continuity/`。`pending` 可以引用尚未创建的候选页；`resolved` 的非空 target 必须已经存在。
+- `value.durable` 只描述长期价值强度，不构成淘汰锁；淘汰资格由 `promotion.status` 明确决定。
+
+## Temporal metadata
+
+`x-lifekernel.temporal` 对所有 Wiki 文档均为可选。出现时：
+
+- `kind` 必须是 `enduring`、`current`、`interval` 或 `mixed`。
+- `valid_from`、`valid_until`、`current_as_of` 使用严格 `YYYY-MM-DD`。
+- `current`、`mixed` 必须提供 `current_as_of`；`interval` 必须同时提供 `valid_from` 和 `valid_until`。
+- 同时提供起止日期时，`valid_until` 不得早于 `valid_from`；再提供 `current_as_of` 时，它必须落在该闭区间内。
 
 ## Required body
 
