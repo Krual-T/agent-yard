@@ -120,9 +120,6 @@ x-lifekernel-command-center:
 ## 建议动作
 1. 需确认：向负责人索取状态。
 
-## 能力观察
-需要更可靠的承诺状态更新信号，但尚不足以固化为新 skill。
-
 ## 数据覆盖
 读取了最近日报和 continuity；实时飞书输入缺失，因此覆盖为 partial。
 """,
@@ -182,8 +179,8 @@ x-lifekernel-command-center:
 ## 今天要做的
 1. 阅读昨日复盘。
 
-## 能力观察
-尚无明确的能力缺口。
+## 数据覆盖
+实时来源不足。
 """,
             )
             errors, _ = validator.validate_delivery(path)

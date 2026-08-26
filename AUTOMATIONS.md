@@ -15,13 +15,13 @@
 - 飞书身份：`feishu/身份/accounts.yaml` 中 `defaults.periodic_report` 指定的 `work-report` profile
 - 自动化日志：`feishu/logs/evidence/automation-logs/`，仅本机保留，不进入 Git
 - 版本控制：报告全库校验通过后由执行报告的 Agent 创建本地提交，不自动 push
-- 消息投递：个人总控已通过 `work` 账号对应的 bot 向汤少坤本人投递；第三方消息仍需逐次确认
-- 助手运行态：`.lifekernel/`，保存个人总控简报、能力观察、探索报告和自动化日志，不进入 Git
-- 回退：systemd unit 和旧 runner 保留，但 timers 已停用，避免双重触发
+- 消息投递：周期报告不主动投递；个人总控自动投递已于 2026-08-26 暂停，任何后续发送均需当前请求明确要求或逐次确认
+- 助手运行态：`.lifekernel/`，保存按需生成的个人总控草稿、量化改进项和自动化日志，不进入 Git
+- 回退：周期报告的 systemd unit 保留但 timers 已停用，避免双重触发
 
 ## 已部署任务
 
-| 任务 | App automation id | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-08-15） |
+| 任务 | App automation id | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-08-26） |
 |---|---|---|---|---|---|---|
 | 日报 | `lifekernel-daily-report` | 每天 08:05，App 约有 1 分钟分散延迟 | 最近稳定日报之后、已闭合的 `[D 08:05, D+1 08:05)` | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest；本机可视化 | ACTIVE；精确窗口契约自 2026-08-15 08:05 生效 |
 | 周报 | `lifekernel-weekly-report` | 每周六 10:00，App 约有 1 分钟分散延迟 | 已闭合的前一周六 08:05 至本周六 08:05 | 周六至周五 7 份日报 facts、上一周 facts（可选） | 周 facts、analysis 和索引；本机可视化 | ACTIVE；W32 及更早报告保留旧口径 |
@@ -42,14 +42,17 @@ Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快
 
 ## 个人助手任务
 
-| 任务 | App automation id | 默认调度 | 输入 | 运行态输出 | 当前状态（2026-08-25） |
+| 任务 | App automation id | 原调度 | 输入 | 运行态输出 | 当前状态（2026-08-26） |
 |---|---|---|---|---|---|
-| 个人总控简报 | `lifekernel-command-center` | 每天 08:30，App 约有 1 分钟分散延迟 | 最新日报、active handoff、实时日程、本人未完成任务、最新能力探索 | `.lifekernel/briefings/` | ACTIVE；08-14 首次计划运行已完成显式账号解析、实时查询、生成校验和本人幂等投递 |
-| 能力探索 | `lifekernel-capability-scan` | 原每周日 20:00 | 最近 14 天分析、active handoff、installed skills、能力观察账本 | `.lifekernel/evolution/` | PAUSED；2026-08-25 起停止定时自进化，改为由用户感知触发的量化观察 |
+| 个人总控简报 | `lifekernel-command-center` | 每天 08:30 | 最新日报、active handoff、实时日程、本人未完成任务 | `.lifekernel/briefings/` | PAUSED；2026-08-26 起只按需生成本地草稿，不自动投递 |
 
-个人总控自动读取使用显式配置账号的 user 身份；本人简报投递使用同一应用下的 bot 身份和该账号对应的 `open_id`。若未设置 `feishu/身份/accounts.yaml` 的 `defaults.command_center` 或 `LIFEKERNEL_ASSISTANT_ACCOUNT`，流程必须失败，禁止按显示名或最近登录状态推断。`LIFEKERNEL_ASSISTANT_DELIVERY` 默认为 `preview`；当前本机运行配置已设为 `feishu-self`，同一固定类型的本人触达无需逐次批准。
+个人总控按需读取时仍使用显式配置账号的 user 身份；未设置 `feishu/身份/accounts.yaml` 的 `defaults.command_center` 或运行时账号时必须失败，禁止按显示名或最近登录状态推断。生成结果默认只保存在本地；任何投递都需当前请求明确要求或逐次确认。
 
 能力改进不再按周期扫描。用户指出具体感知、失败或退化并确定迭代方向后，Jarvis 建立一个改进项，记录基线、三日和七日观察窗口、量化结果及最终保留、修订或回滚决定。指标只作为用户判断的参考，不自动触发 Prompt、Skill 或其他持久修改。
+
+## 已退役任务
+
+- `lifekernel-capability-scan`：2026-08-25 暂停，2026-08-26 从 Codex App 删除；对应周期扫描、候选池、能力账本、systemd 模板和仓库入口同时移除。历史本地评审不作为当前输入，也未在本轮删除。
 
 ## 实现位置
 
@@ -62,7 +65,7 @@ Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快
 - 日采集证据：`feishu/logs/evidence/daily/`
 - Git 数据边界：`GIT_DATA_POLICY.md`
 - 个人总控说明：`.agents/skills/operate-life-kernel/SKILL.md`
-- 能力探索说明：`.agents/skills/evolve-life-kernel/SKILL.md`
+- 量化改进说明：`.agents/skills/evolve-life-kernel/SKILL.md`
 
 ## 运维
 
@@ -77,11 +80,10 @@ systemctl --user enable --now \
   lifekernel-report-day.timer \
   lifekernel-report-week.timer \
   lifekernel-report-month.timer \
-  lifekernel-report-year.timer \
-  lifekernel-command-center.timer
+  lifekernel-report-year.timer
 ```
 
-启用回退前先暂停 App 中对应任务，禁止两套调度同时运行。能力探索的 systemd unit 只保存在仓库模板中，从未安装到用户 unit 目录。
+启用回退前先暂停 App 中对应任务，禁止两套调度同时运行。个人总控与能力扫描不再提供 systemd 回退入口。
 
 ## 故障记录
 

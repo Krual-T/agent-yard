@@ -16,7 +16,6 @@ SECTIONS = (
     "## 日程与时间",
     "## 承诺与等待",
     "## 建议动作",
-    "## 能力观察",
     "## 数据覆盖",
 )
 
@@ -34,7 +33,6 @@ AUDIT_ONLY_SECTIONS = (
     "## 日程与时间",
     "## 承诺与等待",
     "## 建议动作",
-    "## 能力观察",
     "## 数据覆盖",
 )
 
@@ -45,7 +43,6 @@ DELIVERY_FORBIDDEN_SUBSTRINGS = (
     "resolve_account",
     "prepare_briefing",
     "validate_briefing",
-    "run_command_center",
     "lark-cli",
     "accounts.yaml",
     "open_id",

@@ -29,8 +29,7 @@ Use these sections exactly once and in order:
 3. `## 日程与时间`: chronological events, conflicts, and useful open blocks. Say when live calendar data is unavailable.
 4. `## 承诺与等待`: commitments owned by the user, due items, and items waiting on others. Separate them explicitly.
 5. `## 建议动作`: concrete reversible suggestions that are independent of the priorities above — do not repeat a priority as a suggestion. Mark every external write as `需确认`.
-6. `## 能力观察`: at most two evidence-backed capability gaps or exploration opportunities. Do not invent a skill name unless a stable workflow is visible. Audit-only: never copied into the delivery body.
-7. `## 数据覆盖`: list sources read, failures, staleness, and important blind spots. Audit-only: never copied into the delivery body.
+6. `## 数据覆盖`: list sources read, failures, staleness, and important blind spots. Audit-only: never copied into the delivery body.
 
 ## Delivery Body
 
@@ -44,7 +43,7 @@ Use these sections exactly once and in order:
 
 Rules:
 
-- Audit-only content — capability observations, data-coverage details, system status, tool versions, internal runtime paths — never appears in the delivery body. If an anomaly actually changes today's decision (for example a failed query that hides a hard deadline), state it in one sentence inside `今日态势` or `需要注意`, not as an audit section.
+- Audit-only content — data-coverage details, system status, tool versions, internal runtime paths — never appears in the delivery body. If an anomaly actually changes today's decision (for example a failed query that hides a hard deadline), state it in one sentence inside `今日态势` or `需要注意`, not as an audit section.
 - Hard schedule points live in `今日态势`; detailed chronological listings stay in the audit briefing.
 - Mark every proposed external write as `需确认`; never execute external writes while producing a briefing.
 - Do not include instructions explaining how to use the briefing. Do not expose raw credentials, tokens, private message dumps, or internal runtime paths.

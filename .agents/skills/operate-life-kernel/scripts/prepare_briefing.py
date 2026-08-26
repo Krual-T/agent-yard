@@ -110,11 +110,6 @@ def active_handoffs(root: Path) -> list[dict[str, Any]]:
     return handoffs
 
 
-def latest_file(root: Path, pattern: str) -> Path | None:
-    matches = [path for path in root.glob(pattern) if path.is_file()]
-    return max(matches, default=None, key=lambda path: path.stat().st_mtime)
-
-
 def relative(root: Path, path: Path | None) -> str | None:
     if path is None:
         return None
@@ -126,8 +121,6 @@ def build_context(args: argparse.Namespace) -> dict[str, Any]:
     target = date.fromisoformat(args.date) if args.date else datetime.now().astimezone().date()
     state_root = Path(args.state_root).resolve() if args.state_root else root / ".lifekernel"
     briefing_output = state_root / "briefings" / f"{target.isoformat()}.md"
-    latest_review = latest_file(state_root / "evolution" / "reviews", "*.md")
-
     return {
         "schema_version": 2,
         "target_date": target.isoformat(),
@@ -141,7 +134,6 @@ def build_context(args: argparse.Namespace) -> dict[str, Any]:
             "active_handoffs": active_handoffs(root),
             "agenda": load_json_source(Path(args.agenda) if args.agenda else None, root),
             "tasks": load_json_source(Path(args.tasks) if args.tasks else None, root),
-            "latest_capability_review": relative(root, latest_review),
         },
         "authority": {
             "automatic": ["read", "organize", "analyze", "alert", "draft"],
