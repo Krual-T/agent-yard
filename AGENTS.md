@@ -50,19 +50,19 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 
 <!-- memory-recent:start -->
 
-### DATGS 开发写作助手智能体 Prompt 方案
-- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：写作意图、宏观调研和双规划方案已形成正式候选。2026-08-24 已核对当前 Write V6 深调实现并完成一轮公开研究：现实现是按 argument 分片、有界并行、严格材料校验的取材器，但缺少研究问题驱动的自适应检索、证据更新、缺口/冲突判断、重规划和补调闭环。学术、OpenAI、Anthropic、智谱、Kimi 与开源实践共同表明，可靠自主调研的核心是持续更新的证据—缺口—下一步循环；多智能体只适合可并行且依赖较弱的方向。
-- 已经确定：汤少坤明确判断当前深度调研不可用，决定先重新调研和设计，不以现有实现作为目标约束。目标主链仍为：意图识别 → 宏观调研 → 总规划 → G2 → 深度调研 → 证据分析与评估 → 写作蓝图 → 一次性全文写作 → 全文审验与修订 → 交付。研究计划应是可修订的研究议程，不是不可变化的任务清单；深调负责足以驱动下一步检索的局部相关性、来源质量、冲突和覆盖判断，证据评估负责跨材料的全局综合与结论裁决。
-- 接下来：先形成深度调研的方法论、阶段边界、最小产物、动态停止条件、并行策略和失败交接设计，再由产物反推完整 Prompt；随后用通用长文、内参专报和高歧义官方文章验证覆盖、证据可追溯性、冲突处理、终止和下游可消费性。
-- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
-
 ### LifeKernel Jarvis 个人助手演进
-- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-24`
-- 最近：Jarvis v17 已发布：提示词正文恢复到 v15 行为基线，v16 的三段主动委派合同迁入用户级 `~/.codex/AGENTS.md`，稳定指针已切到 v17；v16 文件继续保留为历史。用户级文件此前为空，现明确要求 Codex 在有独立工作流、上下文隔离、独立验证或宽搜索收益时主动派生子智能体。
-- 已经确定：多智能体委派是 Codex 宿主专属的全局运行偏好，不再放在 Jarvis 跨宿主稳定提示词或 LifeKernel 项目级 `AGENTS.md` 中。发布版本不原地回写：用 v17 撤回 v16 的提示词层变化，同时保留既有委派判断、任务地图、文件所有权、主智能体责任、结果复核和有限恢复合同。
-- 接下来：在新 Codex 任务中确认用户级 `AGENTS.md` 被加载并满足显式请求条件，观察是否能在真正可分解的任务中主动委派，同时避免父子重复劳动、共享文件冲突、报告淹没上下文、关键判断外包和无界重试。继续按原边界观察 `read-local-documents`、收藏专题、DSH rc.8 切换及其他未决事项。
+- 主题：`lifekernel-jarvis-assistant`；状态：`active`；最近有效参与：`2026-08-26`
+- 最近：Jarvis v18 保持生效。能力扫描 App automation 与旧 evolution 扫描链已删除；每日 Command Center 已暂停并移除无人值守 runner、systemd 回退及自动投递授权，只保留按需本地分析和草稿能力。失效 academic-hub 已删除，历史评审与简报运行态保留。
+- 已经确定：进化由用户感知、任务失败、重复绕路或已发布退化触发，保留量化 improvement item，不运行周期能力扫描。用户感知决定迭代方向；三个完整日看方向，七个完整日决定保留、修订或回滚。个人总控不再自动生成或发送。
+- 接下来：2026-08-29 复核 2026-08-26 至 08-28 的三日观察；2026-09-02 复核 2026-08-26 至 09-01 的七日观察。观察期内避免继续修改同一表达行为。Luna 初始化器仍待朋友目标机器验收。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md`](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md)
+
+### DATGS 开发写作助手智能体 Prompt 方案
+- 主题：`datgs-writing-agent-prompts`；状态：`active`；最近有效参与：`2026-08-25`
+- 最近：写作意图、宏观调研和双规划方案已形成正式候选。目标深调明确采用一个阶段协调智能体分轮委派多个资料子智能体。汤少坤曾质疑全局写作主智能体与 workflow 重叠，但考虑团队此前已经确定由主智能体调度各专项角色，决定本轮不改该上层架构，只重做主智能体之下的深度调研阶段。
+- 已经确定：保留既定运行链：总规划和 G2 后切换写作主智能体的阶段 Prompt，由主智能体调用深度调研协调智能体；后者读取完整前序产物，维护共享研究议程、覆盖、冲突、缺口与预算，分轮并发资料子智能体并决定补调或停止；深调完成后仍由同一写作主智能体调用证据评估、写作蓝图、全文写作和审验智能体。workflow 与主智能体是否重叠作为未来架构议题，不进入本轮设计范围。
+- 接下来：在既定主智能体调度边界内，设计深调协调智能体的输入使用矩阵、多智能体任务包、证据补丁、单写者合并、波次重规划、失败传播和停止合同；随后切清它与证据评估智能体的职责及下游产物消费。
+- 相关记忆：[`wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md`](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md)
 
 ### LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
 - 主题：`lifekernel-wiki-retrieval-runtime`；状态：`active`；最近有效参与：`2026-08-23`
@@ -77,12 +77,5 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py check
 - 已经确定：`list_due_periods.py` 返回的 target 是窗口闭合的最终判定；Last run 仅是上次执行元数据，Agent 不得再次用它或相对日期否决 target。此次不需要重启 app-server。
 - 接下来：汤少坤阅读 08-14 至 08-18 可视化日报，判断主线、零活动窗口和递归遗留是否具有阅读价值；据此决定日 facts 的遗留密度，以及是否继续 Codex 聊天与项目 Git/聊天信源的只读样本评估。
 - 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md`](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md)
-
-### LifeKernel 个人总控简报质量
-- 主题：`lifekernel-command-center-briefing`；状态：`active`；最近有效参与：`2026-08-15`
-- 最近：2026-08-15 首次按新契约正式生成并投递短正文成功：正文只保留一段态势、3 个行动和 1 段风险，完整审计简报留在本地；结构校验通过，幂等本人投递成功。真实阅读密度仍等待汤少坤反馈。
-- 已经确定：投递正文 = 一段态势 + 按重要性排序的行动清单（数量由当天真实需要决定，无上限）+ 可选风险；审计内容仅在影响当天判断时以一句话进入正文。
-- 接下来：由汤少坤阅读 08-15 短正文并给出满意或调整结论；满意则结束本主题的结构验收，不满意再按具体重复、遗漏或密度问题调整。
-- 相关记忆：[`wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md`](wiki/continuity/handoffs/active/lifekernel-command-center-briefing.md)
 
 <!-- memory-recent:end -->

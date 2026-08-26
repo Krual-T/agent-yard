@@ -268,19 +268,23 @@ sources:
     resource: ../../../../.agents/skills/read-local-documents/SKILL.md
     author: process:jarvis
     last_modified: 2026-08-24
+  - id: luna-portable-bootstrap
+    resource: ../../../../scripts/setup_luna.sh
+    author: process:codex
+    last_modified: 2026-08-24
 x-lifekernel-continuity:
   thread_key: lifekernel-jarvis-assistant
   state: active
   protected: false
-  last_engaged_at: 2026-08-24T16:59:04+08:00
+  last_engaged_at: 2026-08-26T09:35:53+08:00
   value:
     continuity: high
     durable: high
     rationale: Jarvis 的上位目标、权限边界、Codex 与 DSH 双宿主提示词流程及 DSH 本地适配的升级边界会持续影响后续行为；完整旧文本由 Git 或本机备份保存，不需要继续复制到 handoff。
   card:
-    current: "Jarvis v17 已发布：提示词正文恢复到 v15 行为基线，v16 的三段主动委派合同迁入用户级 `~/.codex/AGENTS.md`，稳定指针已切到 v17；v16 文件继续保留为历史。用户级文件此前为空，现明确要求 Codex 在有独立工作流、上下文隔离、独立验证或宽搜索收益时主动派生子智能体。"
-    decision: "多智能体委派是 Codex 宿主专属的全局运行偏好，不再放在 Jarvis 跨宿主稳定提示词或 LifeKernel 项目级 `AGENTS.md` 中。发布版本不原地回写：用 v17 撤回 v16 的提示词层变化，同时保留既有委派判断、任务地图、文件所有权、主智能体责任、结果复核和有限恢复合同。"
-    next: "在新 Codex 任务中确认用户级 `AGENTS.md` 被加载并满足显式请求条件，观察是否能在真正可分解的任务中主动委派，同时避免父子重复劳动、共享文件冲突、报告淹没上下文、关键判断外包和无界重试。继续按原边界观察 `read-local-documents`、收藏专题、DSH rc.8 切换及其他未决事项。"
+    current: "Jarvis v18 保持生效。能力扫描 App automation 与旧 evolution 扫描链已删除；每日 Command Center 已暂停并移除无人值守 runner、systemd 回退及自动投递授权，只保留按需本地分析和草稿能力。失效 academic-hub 已删除，历史评审与简报运行态保留。"
+    decision: "进化由用户感知、任务失败、重复绕路或已发布退化触发，保留量化 improvement item，不运行周期能力扫描。用户感知决定迭代方向；三个完整日看方向，七个完整日决定保留、修订或回滚。个人总控不再自动生成或发送。"
+    next: "2026-08-29 复核 2026-08-26 至 08-28 的三日观察；2026-09-02 复核 2026-08-26 至 09-01 的七日观察。观察期内避免继续修改同一表达行为。Luna 初始化器仍待朋友目标机器验收。"
 ---
 
 # Handoff
@@ -410,6 +414,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 63. 同日完成学术、OpenAI、Anthropic、Z.AI/GLM、Kimi 和 GitHub 开发者经验调研。MAST 把多智能体失败主要归于规格、Agent 间失配、验证和终止；跨 13 个基准、90 个配置的研究发现 43.3% 的任务中最佳单智能体优于所有多智能体方案，并观察到协调密度超过最佳点后收益下降；MACE 进一步显示过早暴露同伴答案会造成从众和探索不足。OpenAI 与 Anthropic 的工程经验共同强调 orchestrator-worker、窄任务、独立上下文、明确交付合同、只读并行、文件所有权、结果综合和成本控制；Kimi PARL 支持由 orchestrator 动态决定异构子任务与并行数，而不是固定团队。Z.AI 的公开一手材料目前更偏 GLM 与第三方 Harness 的模型/API 接入，不能把 Harness 编排能力直接归因于模型。GitHub 个案则暴露父子状态不透明、重复劳动、同文件冲突、长报告、孤儿会话及权限/配额传播问题。由此形成三段 v16 候选措辞：主动触发与抑制、小型只读 scout、任务地图和文件所有权、主智能体保留责任、报告复核、边际收益停止及有限恢复；权限与数据边界不变，活动 v15 未修改。
 64. 汤少坤批准发布 v16，并明确候选首句不需要“宿主允许且子智能体工具可用时，无需等我点名”。正式正文从“主动判断委派是否能实质改善速度、质量或主上下文稳定性”开始，其余三段协作合同按调研候选写入。活动文件已从 `jarvis-v15.instructions.md` 重命名为 `jarvis-v16.instructions.md`，稳定相对软链接 `latest.instructions.md` 已指向 v16，Changelog 已记录用户可见行为和不变的权限边界。v16 进入真实任务观察期。
 65. 2026-08-24，汤少坤发现 Codex 运行时另有 `explicitRequestOnly` 限制，v16 的主动委派原则没有满足宿主要求的显式触发条件，并建议把该规则写入用户级而非 LifeKernel 项目级 `AGENTS.md`。正式处理没有修改或删除 v16，而是新建与 v15 正文一致的 `jarvis-v17.instructions.md`，把稳定软链接切到 v17，并在 Changelog 记录层级迁移。空的用户级 `~/.codex/AGENTS.md` 已写入三段委派合同，首段明确标明这是汤少坤对 Codex 的请求；委派判断、任务地图、文件所有权、主智能体责任、报告复核和失败恢复原则均保留，权限边界不变。
+66. 同日完成面向朋友的 Luna 轻量移植方案。最终交付不是独立仓库，而是放在空项目根目录运行的单文件 `sh` 初始化器；助手名固定为 Luna，不要求项目名。初始化器不依赖 Python、不联网、不调用 Codex，也不生成安装 Prompt，但内嵌并写出通用版 Python `okf-retrieval` 与测试、通用化 `maintain-continuity`、Luna model instructions、`.codex/config.toml`、项目级和用户级 AGENTS、多智能体委派规则及空 Wiki taxonomy。本地文档读取和 Kimi WebBridge 改由两段独立 Prompt 在朋友电脑上安装。隔离验收覆盖 Bash/Dash 语法、无 Python PATH、首次安装、二次幂等、owner/时区更新、TOML 冲突、marker、符号链接、未托管文件、事务回滚、官方 Skill 校验、OKF 12 项测试和 continuity check；脚本提交为 `9f191b9` 与 `ee23424`。
+67. 2026-08-25，汤少坤把 Jarvis 的进化方式收敛为用户感知主导、量化数据辅助，不采用定时自进化。`lifekernel-capability-scan` 已暂停，`evolve-life-kernel` 改为维护可复算的 improvement item：一个 item 绑定感知、已发布变化、三日与七日基线、观察窗口、指标和保留／修订／回滚决定。首个 item 为 `jarvis-defensive-writing-v18`，变更提交是 `04ecc06`；三日观察为 08-26 至 08-28、08-29 复核，七日观察为 08-26 至 09-01、09-02 决策。数据不足时分别延长到至少 5 万和 15 万正文字符，±20% 只作为首版实用方向阈值。统计新增字面量“而是”：三日基线 4.784 次／万字，七日基线 5.948 次／万字；它包含“不是…而是”的尾部命中，不能与后者相加。聚合 item、snapshot 和 dashboard 位于 Git 忽略的 `.lifekernel/improvements/`，实现提交为 `aba4abc`。
+68. 2026-08-26，汤少坤确认 `academic-hub`、周期 evolution 自动化和每日 Command Center 自动化没有继续运行的价值。失效且未跟踪的 `academic-hub` 符号链接目录已删除；`lifekernel-capability-scan` 已从 Codex App 删除，仓库中的扫描 Prompt、候选合同、能力账本、runner、validator 和 systemd 模板一并移除。`lifekernel-command-center` 保持 PAUSED；旧自动投递 Prompt 改为即使误运行也只生成本地草稿，仓库 runner、systemd 模板和用户级悬空 unit 已删除并 daemon-reload。`operate-life-kernel` 只保留按需读取、判断和草稿能力，任何发送均需当前请求明确要求或逐次确认。历史 `.lifekernel/evolution/` 和 `.lifekernel/briefings/` 未删除。仓库改动提交为 `3284c5a`。
 
 ## 已确认决定
 
@@ -420,6 +427,10 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 - 对外发送、代汤少坤表态、修改重要外部状态、引入新数据或权限、安装或晋升持久化能力，仍须逐次确认。
 - 第三方 Skill 的论文来源、机制映射与效果评测必须分开核验；引用真实研究不代表提示词实现了对应内部机制，缺少可复现材料的夸张 Benchmark 不作为安装或保留依据。LifeKernel 不再启用 `j-space` Skill。
 - 阶段性成果可以自动创建本地 Git 提交；不得自动 push、改写历史或混入无关改动。
+- 给他人使用的个人助手框架必须从通用白名单重新生成：保留 Luna 行为、连续性、OKF 检索和多智能体协作合同，但不复制 LifeKernel 私人 Wiki、身份、飞书、DSH、登录态、运行缓存或 Git 历史；初始化器不得静默安装持久能力。
+- 小红书、抖音和 B 站收藏的清单级查询先读取 `.lifekernel/favorites/index/current.jsonl`，按 `platform` 过滤，并在结果中标明快照日期；只有本地数据缺失或过期、需要正文/评论，或汤少坤明确要求线上核对时，才进入真实浏览器。
+- LifeKernel 进化由具体用户感知、任务失败、重复绕路或已发布退化触发，不再运行周期能力扫描；每次已发布改进建立一个本地 item，用户感知决定方向，三日和七日量化结果只作为讨论依据。
+- `academic-hub` 与旧 evolution 扫描链已经退役；每日 Command Center 自动化保持暂停，只保留按需本地分析和草稿能力。历史运行态保留用于追溯，不再作为当前输入。
 - 持久 DSH 开发必须在真实 Git 源码仓库中修改 `src/` 并由构建生成 `lib/`；全局 npm、profile `node_modules` 与旧 `$DSH_HOME/plugins` 只能作为运行/回滚证据，不再作为 authoring source。
 - Agent 实施持久 DSH 插件改动时自行完成聚焦检查、构建、Profile 安装刷新以及 HMR 或冷启动验证；不把 routine 终端命令交还汤少坤。只有真实视觉判断、缺少必要权限或无法访问实际进程所有权时才请求用户介入。
 - DSH 日常运行只保留 Git 源码入口；不再长期安装或暴露 `dsh-official`。官方 npm 版本如需对照应临时安装到隔离环境，不参与生产 Profile 或正常启动链。
@@ -451,6 +462,9 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 ## 当前状态
 
+- `scripts/setup_luna.sh` 已完成并通过隔离验收；初始化脚本本身不需要 Python，生成后的 `projects/okf-retrieval/` 和 `continuity.py` 才要求后配 Python 3.11+、uv、PyYAML 与带 FTS5 的 SQLite。当前实现支持 Linux、macOS 和 WSL，不支持原生 Windows Python 的 `fcntl` 文件锁。
+- `.lifekernel/improvements/items/jarvis-defensive-writing-v18.json` 已进入观察中状态，两个基线 snapshot 和 dashboard 已生成；分析脚本可按日期、项目、phase 和元讨论排除口径复算，并单独统计字面量“而是”。
+- 能力扫描 App automation、旧 evolution 扫描入口和 command-center systemd 回退已不存在；`lifekernel-command-center` App automation 为 PAUSED，且其仓库 Prompt 即使被误运行也禁止发送。`operate-life-kernel` 默认只生成本地草稿。
 - Kimi WebBridge v1.11.6 已安装在当前 LifeKernel 主机并连接本机 Chrome，守护进程监听 `127.0.0.1:10086`；Codex 侧 Skill 位于用户级 Skills 目录。安装器还同步了 Claude 与 OpenClaw 的 Skill 文件，但这些文件本身不会自动读取浏览器数据，是否清理尚未决定。
 - 小红书账号 `Krual` 的收藏页已完成只读验证和低频列表盘点：页面显示 498 篇笔记、4 个专辑、0 个文件；接口实际返回 372 条记录后明确 `has_more: false`，其中 371 条有标题、1 条标题为空。显示数与可读取数的差额未被假定为可恢复内容。三平台清单、快照、统一索引和专题队列现统一保存在 Git 忽略的 `.lifekernel/favorites/`，不再占用 drafts；Cookie、xsec_token、签名参数、鉴权 token、头像、封面和媒体地址不保存。
 - Kimi WebBridge 会话 `pdf-parsing-favorite` 当前在线，标签组为“PDF解析收藏核验”；含原笔记与 GitHub 一手资料标签。除非汤少坤明确要求，不自动关闭该 session。
@@ -507,6 +521,8 @@ LifeKernel 只为汤少坤服务，目标是逐步形成接近 Jarvis 的个人�
 
 ## 未决事项
 
+- 2026-08-29 复核防御性写作三日观察；若正文少于 5 万字符则延长。2026-09-02 复核七日观察并结合汤少坤感知决定保留、修订或回滚；若少于 15 万字符则延长。观察期内避免继续修改同一表达行为。
+- Luna 初始化器尚未在朋友的真实电脑和 Codex 配置上运行；本地文档读取与 Kimi WebBridge 也只形成待交付 Prompt，尚未验证目标机器的 Node.js、浏览器扩展、daemon、Python/uv 和平台条件。
 - 是否继续执行 `pdf-inspector` 的约 30 份脱敏 PDF 隔离评测；重点不是通用跑分，而是相对 DATGS 现有 PyMuPDF + MinerU 路线能否降低 MinerU 入队，同时不产生中文静默损坏和误路由。
 - 是否基于当前标题分类继续筛选其他高价值收藏、建立阅读队列，或对某一主题少量打开正文做深度总结；未经新请求不默认读取全文。
 - `read-local-documents` 仍需通过真实中文文档、复杂表格、图表、公式和多栏 PDF 观察保真度；扫描 PDF 的 OCR 能力尚未安装，也不应把 AnyDoc 的文本转换成功等同于完整视觉理解。

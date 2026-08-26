@@ -1,6 +1,18 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-26
+* **Update**: Retired capability scanning and paused scheduled command-center delivery.
+
+## 2026-08-25
+* **Update**: Established user-led quantitative improvement tracking for Jarvis v18 defensive writing, including the literal “而是” metric and three-day/seven-day review windows.
+* **Update**: Kept established main-agent orchestration while scoping deep-research redesign.
+* **Update**: Separated deterministic writing workflow from semantic stage agents.
+* **Update**: Clarified multi-agent deep research orchestration.
+* **Update**: Updated lifekernel-jarvis-assistant after enforcing local-first favorites queries.
+
 ## 2026-08-24
+* **Update**: Added the portable Luna bootstrap installer and separated local capability prompts.
+* **Update**: Clarified evidence-research reuse and stage artifact utilization.
 * **Update**: Moved Codex subagent delegation from Jarvis v16 into user-level AGENTS.md and published v17.
 * **Update**: Updated datgs-writing-agent-prompts after autonomous deep-research survey.
 * **Update**: Installed pinned AnyDoc document-reading capability for LifeKernel.
