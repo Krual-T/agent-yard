@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: Updated DATGS test deployment handoff after Alembic drift diagnosis and service recovery
 * **Update**: Recorded DATGS test shutdown fix and pending deployment verification
 * **Update**: Updated cyanobacteria ownership, classification dataset count, and teacher-plan handoff after the user clarified current responsibility
 * **Update**: Updated academic planning handoff with the teacher requirement that the biweekly plan map directly to the implementation plan
