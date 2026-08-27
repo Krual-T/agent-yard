@@ -32,6 +32,9 @@ sources:
   - id: cyanobacteria-current-full-responsibility
     resource: conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility
     author: human:tang-shaokun
+  - id: cyanobacteria-recepnet-v1-ddp-experiment
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment
+    author: lifekernel-agent
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -91,6 +94,16 @@ sources:
 - 数据区已有 ConvNeXtV2 五分类 checkpoint、ONNX 和评估结果，随机验证 Macro-F1 约 `0.7554`、蓝藻存在判断准确率约 `0.9551`，但项目目录中没有找到对应分类训练源码；当前产物使用“颗粒状、带状、片状、片状堆积、无蓝藻水华”五类，与历史文档中曾讨论的四类口径存在待确认冲突。
 
 此外，现有分割训练脚本的 `--resume` 只加载模型权重和累计 epoch，不恢复 optimizer、scheduler、scaler 或历史早停状态。它适合故障后近似续训，但不适合作为场景专家的清晰初始化接口；正式实现应另设 `--init-weights`，让新实验从 epoch 1、独立优化器与独立 run manifest 开始。
+
+## RecepNet → V1 双卡顺序实验
+
+2026 年 8 月 27 日，汤少坤决定把 RecepNet 全量训练及其到 V1 的权重迁移作为一组独立实验：先用 RecepNet 固定 `1044/261` 划分从 ImageNet 初始化训练，再用第一项的 `best.pt` 通过 `--init-weights` 在 V1 固定 `960/240` 划分上从 epoch 1 重新训练；不重训 V2，也不混入 Barrientos、场景增强或 MAE。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment)
+
+训练入口已增加固定 split、完整 `--resume` 与纯权重 `--init-weights` 语义，并修正双卡 DDP 的梯度累积、最后不足累积窗口、encoder 解冻后重建 reducer、非等长验证、rank 0 独占写入和跨 rank 指标汇总。类别权重只从训练 split 统计，并兼容 RecepNet 的 `0/1` 掩膜。两套 split 均已验证无重复、无交集且完全覆盖；正式分辨率双卡 smoke 已通过前向、反向、自动梯度同步、checkpoint 保存和 RecepNet 261 张验证样本无重复统计。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment)
+
+正式独立队列于 2026 年 8 月 27 日 17:10 启动，运行 PID 为 `2177432`，队列文件为 `/home/tsk/projects/cyanobacteria_mae/queues/exp-20260827-recepnet-to-v1.commands`。RecepNet-only 首轮用时 `76.2s`，验证 Dice 为 `0.5850`，已产生首个 `best.pt` 和 `last.pt`；队列仍在运行。第一项失败时不会启动第二项，第一项成功产生有效 `best.pt` 后才会自动开始 V1。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment)
+
+这组 V1 划分按既定 seed 42 逐图随机 80/20 固定，适合复现实验和迁移对照，但没有解决日期、航线或相邻帧隔离问题，不能替代后续多场景主线所需的真实分组评估。
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 

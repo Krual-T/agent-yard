@@ -28,6 +28,9 @@ sources:
   - id: cyanobacteria-classification-dataset-audit
     resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit
     author: lifekernel-agent
+  - id: cyanobacteria-recepnet-v1-ddp-experiment
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment
+    author: lifekernel-agent
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -43,6 +46,10 @@ sources:
 ## 当前数据口径
 
 截至 2026 年 8 月 27 日，3090 服务器当前分类数据目录实际包含 4161 张图像，五类数量分别为颗粒状 1376、带状 1234、片状 393、片状堆积 92、无蓝藻水华 1066。该数量与实施方案正文中的 4241 张存在 80 张差异，需核查版本变化、样本增删或统计范围后冻结唯一口径。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit)
+
+2026 年 8 月 27 日启动一组独立的双卡迁移实验：RecepNet 1305 对数据使用固定 `1044 train / 261 val`，先从 ImageNet 初始化训练 DeepLabV3+ + MiT-B3；成功后使用其 `best.pt` 通过纯权重初始化在 V1 固定 `960 train / 240 val` 上从 epoch 1 重新训练。两项都保持全局有效 batch 8，使用 2×RTX 3090 DDP，且不加入 V2、Barrientos、场景增强或 MAE。正式队列仍在运行；首个 RecepNet epoch 的验证 Dice 为 `0.5850`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment)
+
+这组 V1 固定划分仍是 seed 42 的逐图随机 80/20，只承担可复现迁移对照，不作为日期或航线隔离的独立测试结论；后续多场景研究仍需另建按采集批次隔离的评估面。
 
 ## 与毕业论文的关系
 
