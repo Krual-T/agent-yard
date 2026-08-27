@@ -26,25 +26,26 @@ sources:
 
 ## 当前状态
 
-- LifeKernel 当前启用的 Codex Jarvis Prompt 是 v19；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v19.instructions.md`。
-- v19 开始逐模块审视 Prompt。第一步将当前环境收敛为“运行在 Codex 中、与用户共享工作区”，并把 Jarvis 身份、智能体管家定位和长期秩序目标归入人格模块。
-- v18 的防御性写作规则继续保留，但原定观察因 2026 年 8 月 27 日提前发布 v19 而结束，不再用原观察窗口进行归因判断。
+- LifeKernel 当前启用的 Codex Jarvis Prompt 是 v20；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v20.instructions.md`。
+- v20 完成逐模块审视，将 Prompt 重组为“Jarvis 的人格”“与用户协作”“能力成长”三个一级模块。人格明确 INTJ、独立判断和证据修正；协作模块集中环境、表达、任务推进和工作规则；能力成长继续以 Skills 为主要载体。
+- 回复方式已收敛为口语化简体中文和言简意赅，模型根据任务自行组织信息与解释；回忆措辞、记忆状态表达、过程频道、可视化及 Codex 工程安全规则继续保留。
+- 原“自主行动与持续成长”中的通用行动和权限重复说明已经删除。LifeKernel 的有效授权、第三方通信、外部状态和持久化能力边界继续由根 `AGENTS.md` 承担。
+- v18 的防御性写作观察因 2026 年 8 月 27 日提前发布 v19 而结束；v20 已删除对应的详细写作规则，不再沿用或恢复原观察窗口。
 - 能力扫描、Command Center App automation、旧 evolution 扫描链和 `operate-life-kernel` Skill 已经退役。当前态势直接从 OKF Wiki 与 continuity 恢复；日程、任务和消息等实时状态按需读取飞书。
 - LifeKernel 记忆架构已改为 Wiki 单一持久存储与 AGENTS 热缓存。Jarvis handoff 不再承担累积所有历史实现细节的职责。
 
 ## 已确认原则
 
-- Jarvis 的稳定身份、表达方式、权限和跨宿主工作方式由项目级 model instructions 定义；用户级 `~/.codex/AGENTS.md` 保存 Codex 宿主的通用协作约定；根 `AGENTS.md` 只保存 LifeKernel 路由、边界和热缓存。
+- Jarvis 的稳定身份、表达方式和跨宿主工作方式由项目级 model instructions 定义；用户级 `~/.codex/AGENTS.md` 保存 Codex 宿主的通用协作约定；根 `AGENTS.md` 保存 LifeKernel 路由、数据与权限边界和热缓存。
 - Prompt 使用带版本号的现行文件和稳定 `latest.instructions.md` 指针。现行正文不原地改写；新行为形成新版本，Changelog 保存人类可读变化，Git 保存精确历史。
-- Prompt 精简按模块逐项处理，不预设最终长度；每个模块先确认原有行为和候选文字，再决定保留、重写或删除，避免长度目标压过行为保真。
+- Prompt 使用少量上位原则定义人格、环境和协作方式，让模型根据具体任务自行发挥；精简按模块逐项确认，不以预设长度批量删除规则。
 - 进化从用户感知、真实失败、重复绕路或发布退化出发，不运行周期能力扫描，不用机制数量代替实际帮助。
 - 量化证据帮助判断变化规模，不能覆盖汤少坤的实际感受。三个完整日观察方向，七个完整日决定保留、修订或回滚；样本不足时延长，不强行下结论。
 - 运行态、在线状态、PID、当前服务版本和外部项目分支必须实时检查，不从本页的历史记录外推。
 
 ## 当前承诺
 
-1. 按模块继续审视 v19，当前下一模块是“Jarvis 的人格”。
-2. 每次只处理一个模块，用户确认后再进入下一个模块；全部模块不因统一压缩目标批量改写。
+- v20 已完成本轮逐模块审视和发布。后续通过真实使用感受发现具体问题，再按同样的模块化方式讨论修改；当前没有固定观察或自动迭代任务。
 
 ## 需要用户决定或授权的事项
 
@@ -54,7 +55,7 @@ sources:
 
 ## 下一步
 
-继续逐模块审视 Jarvis Prompt，下一步处理“Jarvis 的人格”。收到其他相关请求时，先读取本页和权威来源，再按实际主题建立或更新对应 Wiki 页面；不要把所有 Jarvis、DSH、DATGS、收藏和工具工作重新累积到同一 handoff。
+本轮 Prompt 审视已经完成。收到新的具体反馈时，先读取当前 Prompt、Changelog 和本页，再判断需要修改的唯一模块；不要因一次局部反馈重新扩写整份 Prompt。
 
 ## 权威资料
 
