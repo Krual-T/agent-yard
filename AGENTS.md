@@ -56,6 +56,6 @@ okf-retrieval sync --wiki-root wiki
 - [河海硕士学业与蓝藻项目规划](wiki/continuity/handoffs/active/hhu-masters-research-planning.md) — 恢复汤少坤当前培养阶段、蓝藻项目两周计划、论文创新点和专利任务的规划上下文
 - [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md) — 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 - [LifeKernel Jarvis 个人助手演进](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md) — 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
-- [DATGS 开发写作助手智能体 Prompt 方案](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md) — 恢复写作助手智能体架构、意图识别、宏观调研与双规划智能体 Prompt 进展
+- [DATGS 开发写作助手智能体 Prompt 方案](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md) — 恢复写作助手智能体架构、宏观调研、双规划与深度调研改造进展
 - [LifeKernel 周期复盘 v2 改造](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
