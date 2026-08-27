@@ -4,7 +4,7 @@ title: 汤少坤
 description: LifeKernel 所有者的规范身份、成长与教育经历、生日习惯及带时间边界的当前角色
 tags: [identity, owner, personal, education, birthday, work]
 aliases: [Krual, Shaokun.Tang]
-keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, Fayu]
+keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, 三年制专硕, 毕业论文, 发明专利, Fayu]
 status: stable
 generated:
   by: lifekernel-wiki/1
@@ -25,6 +25,9 @@ sources:
   - id: current-personal-state-statement
     resource: conversation://lifekernel/2026-08-13-current-personal-state
     author: human:tang-shaokun
+  - id: masters-program-and-graduation-requirements
+    resource: conversation://lifekernel/2026-08-27-academic-state
+    author: human:tang-shaokun
 ---
 
 # 汤少坤
@@ -44,7 +47,13 @@ sources:
 
 - 福建省漳州市云霄人；从幼儿园到高中毕业一直在厦门读书。[来源](conversation://lifekernel/2026-08-13-personal-background)
 - 本科就读辽宁工程技术大学软件学院软件工程专业。[来源](conversation://lifekernel/2026-08-13-personal-background)
-- 后来保送至河海大学计算机与软件学院电子信息专业攻读硕士研究生；截至 2026 年 8 月 13 日处于硕士研究生一年级。现有资料没有给出硕士入学或预计毕业时间。[来源](conversation://lifekernel/2026-08-13-current-personal-state)
+- 后来保送至河海大学计算机与软件学院电子信息专业攻读三年制专业硕士；截至 2026 年 8 月 13 日处于硕士研究生一年级。现有资料没有给出硕士入学或预计毕业的具体日期。[来源](conversation://lifekernel/2026-08-13-current-personal-state) [补充来源](conversation://lifekernel/2026-08-27-academic-state)
+
+### 已确认的硕士毕业约束
+
+- 毕业论文需要包含两个大模块，对应两个主要创新点。[来源](conversation://lifekernel/2026-08-27-academic-state)
+- 除毕业论文外，还需要一项发明专利获得受理；当前已确认的要求是受理，不是授权。[来源](conversation://lifekernel/2026-08-27-academic-state)
+- 以上是本人当前明确提到的毕业约束，不据此推断不存在课程、学分、实践或其他培养要求。
 
 ## 当前技术角色
 

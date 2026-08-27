@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: Updated academic program constraints, cyanobacteria project deadline, and active thesis planning after 2026-08-27 owner statement
 * **Update**: Streamlined cold-start Wiki retrieval and maintenance workflow
 * **Update**: Added verified DATGS production server access and hardware profile
 
