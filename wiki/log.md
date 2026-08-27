@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: Recorded on-demand-only review policy for Jarvis defensive-writing metrics
 * **Update**: Recorded the two-day descriptive comparison for Jarvis defensive writing
 
 * **Update**: Published Jarvis v20 after completing the module-by-module prompt review
