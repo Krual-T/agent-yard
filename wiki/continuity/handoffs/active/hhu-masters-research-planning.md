@@ -6,7 +6,7 @@ tags: [continuity, education, research, cyanobacteria, thesis, patent]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-27T10:56:53+08:00
+  at: 2026-08-27T14:58:21+08:00
 sources:
   - id: current-academic-and-project-planning
     resource: conversation://lifekernel/2026-08-27-academic-state
@@ -26,6 +26,9 @@ sources:
   - id: cyanobacteria-recent-thread-and-repository-audit
     resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-recent-thread-repository-audit
     author: lifekernel-agent
+  - id: teacher-biweekly-plan-requirement
+    resource: conversation://lifekernel/2026-08-27-teacher-biweekly-plan
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -42,7 +45,7 @@ sources:
 
 ## 近期必须推进的事项
 
-1. 向老师提交以两周为单位的项目实现计划表；当前没有已确认的具体提交日期。
+1. 优先完成并向老师提交以两周为单位的项目实现计划表；老师要求计划逐项对应《蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案》的章节和任务，以便核对。当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-teacher-biweekly-plan)
 2. 在 2026 年 10 月 31 日前完成相关论文收集与研究脉络整理、候选创新点筛选、算力约束评估和初步实验，最终冻结两个论文大模块的方案。
 3. 让计划表同时覆盖项目验收成果、论文问题与实验沉淀，避免只形成工程功能清单。
 4. 重新定义 `MAE` 的研究问题和验证方法。汤少坤目前倾向将其作为一个创新点，但认为现有方案偏弱，尚未决定如何拔高。
