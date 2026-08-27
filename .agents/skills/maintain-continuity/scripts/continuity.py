@@ -114,7 +114,12 @@ def _reference_target(raw: str) -> str:
 
 
 def validate_wiki(wiki_root: Path) -> list[str]:
-    """Validate ordinary OKF pages without treating broken knowledge links as malformed."""
+    """Check the page structure required to generate LifeKernel navigation.
+
+    Canonical OKF conformance belongs to ``okf-retrieval sync``. Keeping this
+    preflight deliberately narrow prevents the continuity layer from growing a
+    second, drifting implementation of the OKF specification.
+    """
 
     errors: list[str] = []
     for path in sorted(wiki_root.rglob("*.md")):
@@ -125,24 +130,9 @@ def validate_wiki(wiki_root: Path) -> list[str]:
         except (OSError, ValueError, yaml.YAMLError) as exc:
             errors.append(str(exc))
             continue
-        if not str(data.get("type", "")).strip():
-            errors.append(f"missing type: {path}")
-        status = data.get("status", "stable")
-        if status not in {"draft", "stable", "deprecated"}:
-            errors.append(f"invalid status {status!r}: {path}")
-        generated = data.get("generated")
-        if generated is not None and (
-            not isinstance(generated, dict) or not generated.get("by") or not generated.get("at")
-        ):
-            errors.append(f"generated requires by and at: {path}")
-        sources = data.get("sources", [])
-        if sources and not isinstance(sources, list):
-            errors.append(f"sources must be a list: {path}")
-            sources = []
-        elif isinstance(sources, list):
-            for source in sources:
-                if not isinstance(source, dict) or not source.get("resource"):
-                    errors.append(f"source requires resource: {path}")
+        concept_type = data.get("type")
+        if not isinstance(concept_type, str) or not concept_type.strip():
+            errors.append(f"type must be a non-empty string: {path}")
     return errors
 
 

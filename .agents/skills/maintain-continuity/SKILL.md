@@ -17,8 +17,8 @@ LifeKernel 只维护三层记忆：
 
 1. 读取根 `AGENTS.md`，理解项目规则、记忆地图和“最近”，并遵守写权限规则。
 2. 用户请求明确命中“最近”中的主题时，在实质回答前读取卡片指向的 Wiki 页面；不得只依据卡片恢复事实。只说“继续、上次、之前”且可能对应多个主题时，结合当前任务和缓存消歧，不能把一次词法查询的 top1 当成用户意图；“我最近在做什么”应聚合缓存卡。
-3. 问题涉及稳定身份、偏好、目标、人物、项目、决定、经验、基础设施或近期任务，而准确路径尚未确定时，先使用 [Wiki 检索运行层](references/wiki-retrieval.md) 查询候选；已有准确路径或文件已加载时不重复查询。
-4. 检索返回的 L0/L1 只用于路由。形成重要事实判断前读取候选的 L2 原文，检查正文、明确日期、`status`、`stale_after` 和来源。
+3. 问题涉及稳定身份、偏好、目标、人物、项目、决定、经验、基础设施或近期任务，而准确路径尚未确定时，先使用 [Wiki 检索运行层](references/wiki-retrieval.md) 查询候选。日常路由使用 `--limit 3 --format text`，只在排序异常、需要检查匹配依据或机器消费时读取 JSON/trace；已有准确路径或文件已加载时不重复查询。
+4. 精简文本候选只用于路由；候选不明确时查看 JSON 中的 L0/L1 和匹配依据。形成重要事实判断前读取候选的 L2 原文，检查正文、明确日期、`status`、`stale_after` 和来源。
 5. 缓存未命中但找到并读取了仍有近期价值的 Wiki 页面时，可以运行 `maintain --touch <wiki-relative-path>` 将其加入热缓存。
 6. 检索失败时回退到 `wiki/index.md`、`rg` 和直接读取，并如实说明影响；不得继续使用已标记为不新鲜的派生索引。
 7. 具体飞书活动和周期记录从 `feishu/logs/index.md` 路由；记忆不能替代实时飞书查询。
@@ -43,10 +43,10 @@ Continuity Handoff 使用 [handoff-schema.md](references/handoff-schema.md) 的�
 uv run .agents/skills/maintain-continuity/scripts/continuity.py maintain \
   --note "Updated <wiki-path> after <material change>"
 uv run .agents/skills/maintain-continuity/scripts/continuity.py check
-uv run --project projects/okf-retrieval okf-retrieval validate --wiki-root wiki
-uv run --project projects/okf-retrieval okf-retrieval sync --wiki-root wiki
-uv run --project projects/okf-retrieval okf-retrieval status --wiki-root wiki
+okf-retrieval sync --wiki-root wiki
 ```
+
+三步分别承担不同职责：`maintain` 原子生成 Wiki 导航、更新日志和热缓存；`check` 验证这些 LifeKernel 生成内容与页面 metadata 一致；`sync` 先按完整 OKF 合同校验源页面，再更新派生 SQLite 索引，并在成功输出中报告 freshness、文档数和变更数。`validate` 已包含在 `sync` 中，成功的 `sync` 也已经返回 `status` 信息；只有单独诊断而不更新索引时才运行它们。
 
 需要把已读取页面加入热缓存时运行：
 
@@ -55,7 +55,7 @@ uv run .agents/skills/maintain-continuity/scripts/continuity.py maintain \
   --touch <wiki-relative-path>
 ```
 
-`maintain` 负责重建 Wiki 索引、更新日志，并从 Wiki 页面同步根 `AGENTS.md` 的“最近”。热缓存最多保留 5 个不同主题；超出容量时只淘汰最久未使用的缓存卡，不移动或删除对应 Wiki 页面。不要手工编辑 `AGENTS.md` 的 `memory-recent` marker 区域或生成的 Wiki `index.md`。
+`maintain` 负责重建 Markdown 导航索引、更新日志，并从 Wiki 页面同步根 `AGENTS.md` 的“最近”；检索使用的派生 SQLite 索引由 `okf-retrieval sync` 更新。热缓存最多保留 5 个不同主题；超出容量时只淘汰最久未使用的缓存卡，不移动或删除对应 Wiki 页面。不要手工编辑 `AGENTS.md` 的 `memory-recent` marker 区域或生成的 Wiki `index.md`。
 
 ## 历史恢复
 

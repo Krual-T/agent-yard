@@ -55,12 +55,19 @@ class CliTests(unittest.TestCase):
     def test_auto_discovery_json_and_text(self) -> None:
         code, output, error = self.invoke(["query", "火星恢复"], cwd=self.project)
         payload = json.loads(output)
+        query_text_code, query_text_output, query_text_error = self.invoke(
+            ["query", "火星恢复", "--limit", "3", "--format", "text"], cwd=self.project
+        )
         text_code, text_output, _ = self.invoke(
             ["get", "flow.md", "--level", "l1", "--format", "text"], cwd=self.wiki
         )
 
         self.assertEqual((code, error), (0, ""))
         self.assertEqual(payload["results"][0]["path"], "flow.md")
+        self.assertEqual((query_text_code, query_text_error), (0, ""))
+        self.assertIn("1. 火星恢复 [flow.md]", query_text_output)
+        self.assertIn("status=stable", query_text_output)
+        self.assertNotIn('"results"', query_text_output)
         self.assertEqual(text_code, 0)
         self.assertIn("火星会话恢复流程", text_output)
 

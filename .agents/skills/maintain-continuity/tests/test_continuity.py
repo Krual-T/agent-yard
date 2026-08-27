@@ -244,7 +244,7 @@ class ContinuityTests(unittest.TestCase):
                         continuity.maintain(root, now, "", invalid)
                     self.assertEqual(self.snapshot_project(root), before)
 
-    def test_temporal_and_promotion_extensions_are_not_governed(self) -> None:
+    def test_custom_status_generated_shape_and_extensions_are_not_governed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
@@ -252,6 +252,8 @@ class ContinuityTests(unittest.TestCase):
                 root,
                 "projects/topic.md",
                 extra={
+                    "status": "needs-domain-review",
+                    "generated": {"by": "test"},
                     "x-lifekernel": {"temporal": {"kind": "anything"}},
                     "x-lifekernel-continuity": {
                         "promotion": {"status": "anything", "targets": "not-a-list"}
@@ -260,6 +262,16 @@ class ContinuityTests(unittest.TestCase):
             )
 
             self.assertEqual(continuity.validate_wiki(root / "wiki"), [])
+
+    def test_navigation_preflight_requires_string_type(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(root, "projects/topic.md", extra={"type": 42})
+
+            errors = continuity.validate_wiki(root / "wiki")
+
+            self.assertTrue(any("type must be a non-empty string" in error for error in errors))
 
     def test_check_rejects_duplicate_over_capacity_and_too_many_fixed_routes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

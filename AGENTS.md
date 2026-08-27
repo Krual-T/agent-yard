@@ -31,10 +31,10 @@
 ```bash
 uv run .agents/skills/maintain-continuity/scripts/continuity.py maintain --note "<material change>"
 uv run .agents/skills/maintain-continuity/scripts/continuity.py check
-uv run --project projects/okf-retrieval okf-retrieval validate --wiki-root wiki
-uv run --project projects/okf-retrieval okf-retrieval sync --wiki-root wiki
-uv run --project projects/okf-retrieval okf-retrieval status --wiki-root wiki
+okf-retrieval sync --wiki-root wiki
 ```
+
+`maintain` 生成 Wiki 导航、更新日志和热缓存，`check` 检查这些 LifeKernel 路由是否同步；`sync` 会先执行完整 OKF 校验，再更新派生 SQLite 索引并返回 freshness，无需重复运行 `validate` 和 `status`。
 
 详细工作流使用 [`.agents/skills/maintain-continuity/SKILL.md`](.agents/skills/maintain-continuity/SKILL.md)。
 
