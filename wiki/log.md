@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: Recorded SigLIP regret result and recommendation to freeze water hyacinth while implementing MAE cleanly in cyanobacteria
 * **Update**: Clarified water hyacinth differential expert retraining, synthetic scene scope, and undertraining confound
 * **Update**: Updated DATGS watchdog state after automatic-selection override
 * **Update**: Refined DATGS node DNS diagnosis after ECS and endpoint reachability tests
