@@ -54,6 +54,8 @@ sources:
 
 截至 2026 年 8 月 27 日，近期优先事项是向老师提交一份以两周为单位的项目实现计划表。老师要求计划逐项对应实施方案章节，汤少坤后续按本人统一负责 `3.2—3.5` 全部任务的口径编制；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
+汤少坤决定先按两周逐段讨论未来一个半月，优先完成多场景数据、分场景评测和专家训练前置条件；暂不把工时消耗在不影响研究推进的小规模数据数量差异上，也不在专家互补性成立前启动蓝藻 MAE。首个六周计划集中对应实施方案 `3.2.2—3.2.3`、`3.3.2—3.3.3`，并在第三周期完成 `3.3.4` 的启动条件判断。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-multiscene-six-week-plan)
+
 ## MAE 命名
 
 项目动态选模机制的正式名称是 `MAE`（Model Adaptive Engine，模型自适应引擎），不是 `MOE`。历史架构图附件只有文件名曾误写为 `MOE技术架构图.pdf`，文档内部标题和实施方案正文均使用 `MAE`；后续检索、分析和写作统一使用 `MAE`。[来源](conversation://lifekernel/2026-08-14-cyanobacteria-main-project)

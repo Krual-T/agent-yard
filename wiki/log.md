@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: Refined cyanobacteria six-week plan to prioritize V2 real multiscene batches over synthetic data
+* **Update**: Updated cyanobacteria research planning for the 2026-08-28 to 2026-10-08 multiscene-first six-week plan
 * **Update**: Updated DATGS test deployment handoff after Alembic drift diagnosis and service recovery
 * **Update**: Recorded DATGS test shutdown fix and pending deployment verification
 * **Update**: Updated cyanobacteria ownership, classification dataset count, and teacher-plan handoff after the user clarified current responsibility
