@@ -111,11 +111,19 @@ sources:
 
 V1 原队列命令也是 2×3090 DDP。2026 年 8 月 27 日在 RecepNet 仍运行、队列文件描述符尚停在第三行起点时，只替换了尚未读取的 V1 命令：改为 `CUDA_VISIBLE_DEVICES=0` 的单卡训练，使用 `batch 2 × accumulate 4 = 8`，保留固定 split、seed 42、学习率、模型和其他训练口径。运行中的 RecepNet 两个 rank、文件前两行、队列 inode 和读取偏移均未改变；原队列文件另存为 `queues/exp-20260827-recepnet-to-v1.commands.before-v1-single-gpu`。V1 已按此命令成功运行，manifest 确认 `world_size=1`、`mode=init_weights`、`start_epoch=1`，输出位于 `checkpoints/exp-20260827-recepnet-to-v1-mitb3-single-s42/` 和 `logs/exp-20260827-recepnet-to-v1-mitb3-single-s42.log`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
-历史 V1-only 从 ImageNet 初始化的单卡训练与本次迁移实验使用完全相同的 seed 42 `960/240` 划分、模型、分辨率和有效 batch，最佳验证 mIoU `0.8987`、Macro Dice `0.9465`；本次 RecepNet → V1 分别为 `0.8803` 和 `0.9361`，低 `1.84` 和 `1.04` 个百分点。当前证据不支持 RecepNet 预训练改善 V1，候选解释包括数据域差异导致的负迁移；但历史基线与当前脚本在类别权重统计范围和若干训练修复上存在差异，若要严谨归因，应使用当前统一代码补跑 ImageNet → V1 baseline。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-baseline-comparison)
+历史 V1-only 从 ImageNet 初始化的单卡训练与本次迁移实验使用完全相同的 seed 42 `960/240` 划分、模型、分辨率和有效 batch，最佳验证 mIoU `0.8987`、Macro Dice `0.9465`；本次 RecepNet → V1 分别为 `0.8803` 和 `0.9361`，低 `1.84` 和 `1.04` 个百分点。当前证据不支持 RecepNet 预训练改善 V1，候选解释包括数据域差异导致的负迁移；但历史基线与当前脚本在类别权重统计范围和若干训练修复上存在差异，不能严谨归因。汤少坤决定不再补跑统一代码下的 ImageNet → V1 baseline，RecepNet 支线结束，直接转入 V2 日期级多场景主线。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-baseline-comparison) [决定来源](conversation://lifekernel/2026-08-27-cyanobacteria-switch-to-v2-multiscene)
 
 这组 V1 划分按既定 seed 42 逐图随机 80/20 固定，适合复现实验和迁移对照，但没有解决日期、航线或相邻帧隔离问题，不能替代后续多场景主线所需的真实分组评估。
 
 当前双卡实现已经确认是真正 DDP，采样、梯度累积、解冻后 reducer 重建和验证汇总均正确；性能问题不影响当前实验的科研有效性。但两张 3090 跨不同 NUMA 节点、没有 NVLink，RecepNet DDP 总吞吐约为历史单卡的 `1.33×`，并叠加 DataLoader/OpenCV 线程过多、逐 batch host 同步、额外 collective、519 MB checkpoint 同步保存和 GPU 1 热降频。汤少坤决定不重启正在运行的 RecepNet DDP；V1 及后续实验默认一张 GPU 运行一个独立实验，两张卡并发不同任务，单卡使用 `batch 2 × accumulate 4 = 8` 保持有效 batch 一致。存在权重依赖的实验仍放在同一队列顺序执行，独立的基线、数据增强或专家实验分配到另一张卡；仅在单卡无法容纳所需本地 batch，或实测 DDP 对单任务有足够收益时再使用 DDP。普通 DDP 会在各卡复制完整模型，不能解决模型本身无法放入单卡的问题。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy) [实施来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
+
+## V2 日期级多场景数据与评测底座
+
+2026 年 8 月 27 日已完成 V2 固定日期级数据面：3200 对样本、81 个日期，按日期不可拆分为 train `2247 / 44 日期`、validation `451 / 18 日期`、test `502 / 19 日期`，比例约为 `70.22% / 14.09% / 15.69%`。三份图像列表和日期列表无重复、无交集并完整覆盖全集；M3TD/M30T 设备在三个集合均有覆盖。`scene_index.csv` 记录原始 image ID、日期时间、相机、GPS 位置簇、拍摄段、前景比例、空/满掩膜和光学统计，并保留空白的人工多标签场景字段。产物位于 `/home/tsk/projects/cyanobacteria_mae/splits/v2-group-s42/`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v2-grouped-split-and-evaluation)
+
+项目已实现统一 eval-only 入口和显式 test 隔离。使用旧随机图像级 V2 checkpoint 对新 test 的 502 张图做探索性画像，结果为 mIoU `0.9219`、Macro Dice `0.9593`、前景 IoU `0.9062`、前景 Dice `0.9508`、前景 Precision `0.9702`、前景 Recall `0.9321`；较差日期为 `20250503`、`20250401`、`20250723`、`20250506`，另有几乎全背景的 `20251117` 需单独解释。该 checkpoint 已见过新 test 中的大部分图像或日期，结果只用于错误挖掘，不能称为日期级独立测试成绩。完整输出位于 `/home/tsk/projects/cyanobacteria_mae/docs/analysis/v2-group-s42-legacy-exploration/test/`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v2-grouped-split-and-evaluation)
+
+当前两个待人工复核的专家候选为：光学水面扰动，以及复杂岸线与稀疏边界。下一步先审阅困难日期代表图并补人工多标签，再使用新 train/validation 日期从 ImageNet 初始化单卡重训正式 generalist；test 保持冻结，不参与模型、阈值和场景方向选择。正式训练继续使用 `batch 2 × accumulate 4 = 8`，不使用 DDP。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-switch-to-v2-multiscene)
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 

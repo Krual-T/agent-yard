@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: 记录蓝藻项目切换至V2日期级多场景主线并完成固定划分与探索性评测
 * **Update**: Recorded comparison between historical V1-only and RecepNet-to-V1 results
 * **Update**: Recorded final RecepNet and V1 migration experiment results
 * **Update**: Updated cyanobacteria handoff after changing queued V1 migration from DDP to single GPU
