@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-27
+* **Update**: Added verified DATGS production server access and hardware profile
+
 ## 2026-08-26
 * **Update**: Recorded persistent DATGS test server SSH access after key verification
 * **Update**: Condensed active handoffs to current state and removed stale retrieval configuration guidance
