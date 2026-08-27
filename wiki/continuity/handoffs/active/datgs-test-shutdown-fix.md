@@ -15,7 +15,7 @@ sources:
     resource: command://ssh/datgs-backend-test/2026-08-27T15:49:00+08:00
     author: system:remote
   - id: datgs-database-ahead-deploy-fix
-    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=54c78e0542f9791547f48b32b5c11e4f5b81f16a
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=54c78e05716b66c0354e34f228dd95f8ba19e9a1
     author: project:datgs-backend
 ---
 
@@ -28,7 +28,7 @@ sources:
 - 修复已于 2026-08-27 推送到 `develop`，提交为 `3402294d02bafabfb97e4d58d12e943e1a68e69f`（`fix: 修复停止脚本误判进程组残留`）。开发机 `/home/tsk/projects/datgs-backend` 的 `HEAD` 与 `origin/develop` 均为该提交，工作区干净。
 - 15:24 的真实部署已拉取 `3402294d`，停止阶段成功，不再误报进程组残留；随后数据库迁移因缺少 revision `20260826_0004` 终止。
 - 部署失败后已直接运行现有 `start.sh` 恢复服务，没有执行或修改数据库迁移。截至 15:49，测试机 `HEAD` 仍为 `3402294d`，PID `921386`，6007 正常监听，`/internal/deployment` 返回 `true`。仓库中既有未跟踪文件 `pandoc-3.8.2-1-amd64.deb` 未处理。
-- 数据库超前兼容修复已推送到 `develop`，提交为 `54c78e0542f9791547f48b32b5c11e4f5b81f16a`（`fix: 数据库版本超前时跳过迁移`）；测试机尚未触发包含该提交的新一轮部署。
+- 数据库超前兼容修复已推送到 `develop`，提交为 `54c78e05716b66c0354e34f228dd95f8ba19e9a1`（`fix: 数据库版本超前时跳过迁移`）；测试机尚未触发包含该提交的新一轮部署。
 
 ## 已完成改动与验证
 
