@@ -22,6 +22,9 @@ sources:
   - id: cyanobacteria-current-planning
     resource: conversation://lifekernel/2026-08-27-academic-state
     author: human:tang-shaokun
+  - id: cyanobacteria-implementation-plan
+    resource: file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx
+    author: project-document
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -51,5 +54,13 @@ sources:
 ## MAE 命名
 
 项目动态选模机制的正式名称是 `MAE`（Model Adaptive Engine，模型自适应引擎），不是 `MOE`。历史架构图附件只有文件名曾误写为 `MOE技术架构图.pdf`，文档内部标题和实施方案正文均使用 `MAE`；后续检索、分析和写作统一使用 `MAE`。[来源](conversation://lifekernel/2026-08-14-cyanobacteria-main-project)
+
+## MAE 正式技术边界
+
+实施方案将 `MAE` 定义为收益感知的模型路由器，而不是生成分割掩膜的新分割模型。离线阶段让同一图像经过全部候选专家，建立包含 `winner`、`runner-up` 和 `Gain_Delta` 的性能真值矩阵；生产阶段只运行被选中的专家。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
+
+生产路由输入只能使用部署前可从单张图像取得的亮度、反光、纹理、清晰度、疑似前景统计及分类模型概率等信息。真实掩膜、真实指标、`oracle` 和所有专家的真实结果只能用于离线监督与评估，不能作为生产输入。低置信、分布外或质量异常样本应回退全场景基础模型。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
+
+MAE 的核心比较对象是固定最佳单专家 `best single`、逐图最优上界 `oracle` 和实际路由结果 `routed`；主要评价动态路由相对固定最佳专家的收益、与理论上界的差距及回退对高损失错误的控制。正式方案没有给出 mIoU、路由收益、面积误差或时延的合同数值阈值。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
 原始实施方案和架构图属于本机项目附件，不复制进 Git。汤少坤的长期身份与研究方向见 [`汤少坤`](../identity/tang-shaokun.md)。
