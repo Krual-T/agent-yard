@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: Recorded final RecepNet and V1 migration experiment results
 * **Update**: Updated cyanobacteria handoff after changing queued V1 migration from DDP to single GPU
 * **Update**: Clarified that ordinary DDP cannot shard a model across GPUs
 * **Update**: Updated cyanobacteria project and academic handoff after adopting single-GPU concurrent training strategy
