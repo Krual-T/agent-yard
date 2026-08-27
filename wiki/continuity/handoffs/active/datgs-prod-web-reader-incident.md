@@ -23,7 +23,7 @@ sources:
 - 2026-08-27 10:44 左右，agent chat `90e26e28-f59c-4b1c-b2d5-0ded868dc4f3` 多次调用网页阅读，天津市政府、应急管理部和转载站页面均返回 `WEB_FETCH_UPSTREAM_ERROR`。这不是 `gov.cn` 单站兼容问题。
 - 直接故障点是 prod 配置的 Jina 代理出口：应用固定通过 `http://127.0.0.1:7890` 访问 `r.jina.ai` 和 `s.jina.ai`，mihomo 同期日志显示自动选择的上游节点先发生域名解析失败，切换节点后仍连接超时。无缓存探针确认 Jina Reader 和 Jina Search 对普通页面、政府页面均返回 request error。
 - 订阅自动更新正常。`mihomo-subscription-update.timer` 每天 04:15 运行；2026-08-27 04:17 下载、语法验证、配置生效和 mihomo 重启均成功。7 月 16 日以来 systemd 记录的 46 次执行均为成功，当前配置不是长期滞留的旧订阅。
-- 当前订阅有 103 个节点、5 个节点服务器域名；prod 系统 DNS 能解析其中 3 个，75 个节点依赖的另外 2 个域名解析失败。Cloudflare 和 Google 公共 DoH 均能返回这两个域名的 A 记录，说明域名仍有效，故障位于 prod 的直连 DNS 路径或其解析策略，不是订阅源删除了 DNS 记录。mihomo 的节点域名解析依赖直连 `proxy-server-nameserver`，而同机直连公共 UDP DNS/DoH 表现异常；通过当前可用代理访问公共 DoH 才能正常解析，形成了部分节点无法建立代理前就无法解析的启动依赖。
+- 当前订阅有 103 个节点、5 个节点服务器域名；prod 系统 DNS 能解析其中 3 个，75 个节点依赖的另外 2 个域名解析失败。国内直连 AliDNS、DNSPod、360 和 mihomo 自身 DNS 对这两个域名均返回无 A/AAAA 记录；经当前可用代理访问 Cloudflare/Google 公共 DoH，或向 AliDNS 携带境外 ECS 子网时能得到 A 记录，但这些地址对应订阅中的 74 个不同 Trojan TCP 端口从 prod 测试全部无法建立连接。因此这批节点在当前订阅中实际不可用，不是简单替换 DNS 服务器就能恢复；DNS 配置只能硬化解析链路，真正恢复需要订阅源替换入口或在生成配置时排除不可用节点。
 - Jina 专用 watchdog 已因配置漂移失效约 42 天：脚本固定查找 `JinaProxy`，当前 mixin/runtime 已删除该组并把 Jina 交给通用 `自动选择`，watchdog 因 `mihomo group missing: JinaProxy` 持续失败，累计失败次数已超过 61,000，无法执行 Jina 实际探针和自动轮换。
 - 2026-08-27 11:47 的实时探针中，当前 `自动选择` 恰好切到可解析节点，经 mihomo 访问 Jina Reader 返回 HTTP 200；直连 Jina 仍超时。当前出口暂时恢复不代表节点池恢复，后续仍可能重新选中无法解析或无法访问 Jina 的节点。
 - 目标源站并未宕机。prod 宿主机不经过 mihomo 直连天津市政府、应急管理部、转载站和 `example.com` 均返回 HTTP 200。
@@ -41,7 +41,7 @@ sources:
 ## 建议行动
 
 1. 短期恢复：恢复独立 `JinaProxy` 及 Jina 实际 API 探针，或同步改写 watchdog，使配置组名、路由规则和探针目标保持一致；当前只测通用探测站点，不能证明 Jina 可用。
-2. 修复节点域名解析：为 `proxy-server-nameserver` 选择 prod 直连可达、能正确解析订阅节点域名的解析链路，并用正常域名对照验证；不要把“配置语法通过”当作节点健康。订阅更新后至少校验节点域名解析和一条 Jina 业务探针。
+2. 硬化节点域名解析：`proxy-server-nameserver` 只保留 prod 直连可达的 DoH，避免 UDP 解析污染和响应竞争，但不能据此认定当前 75 个节点已经恢复。订阅更新后校验全部节点域名、节点端口和一条 Jina 业务探针；排除无法解析或无法连接的节点，或要求订阅源替换失效入口。
 3. 根治：为正文读取增加逐 URL fallback，优先考虑现有 Tavily `/extract`；以“非空、达到最低可读质量的正文”作为成功条件，而不是只看 HTTP 2xx 或 `status=success`。
 4. 缓存和返回语义：空正文与失败结果不得进入成功缓存；顶层 `success`、`success_count` 和各 URL 状态必须一致，保留每个 provider 的失败原因和 fallback 轨迹。
 5. 回归测试至少覆盖：Jina request error、403/5xx/timeout、2xx 空正文、部分 URL 成功、Tavily fallback 成功、双上游失败、失败不污染 24 小时缓存、政府网页真实样例。
