@@ -54,7 +54,7 @@ sources:
 
 这组 V1 固定划分仍是 seed 42 的逐图随机 80/20，只承担可复现迁移对照，不作为日期或航线隔离的独立测试结论；后续多场景研究仍需另建按采集批次隔离的评估面。
 
-2026 年 8 月 27 日进一步核查双卡性能后，确认当前两张 RTX 3090 没有 NVLink，跨卡拓扑为不同 NUMA 节点之间的 `SYS`，正式 RecepNet DDP 的总体吞吐仅约为历史单卡的 `1.33×`；运行时还存在 DataLoader/OpenCV 线程过多、逐 batch GPU/CPU 同步、额外 collective 和 GPU 1 热降频等性能损失。汤少坤据此决定：当前 RecepNet → V1 顺序实验保持原样完成，后续蓝藻实验默认采用“一张 GPU 运行一个独立任务”的并发方式；每个单卡任务恢复 `batch 2 × accumulate 4 = 8` 的有效 batch，固定数据划分、随机种子和评价口径，并隔离 checkpoint 与日志。只有单任务显存不足、确需缩短单次实验墙钟时间且经过吞吐基准证明有收益时，才重新使用 DDP。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy)
+2026 年 8 月 27 日进一步核查双卡性能后，确认当前两张 RTX 3090 没有 NVLink，跨卡拓扑为不同 NUMA 节点之间的 `SYS`，正式 RecepNet DDP 的总体吞吐仅约为历史单卡的 `1.33×`；运行时还存在 DataLoader/OpenCV 线程过多、逐 batch GPU/CPU 同步、额外 collective 和 GPU 1 热降频等性能损失。汤少坤据此决定：当前 RecepNet → V1 顺序实验保持原样完成，后续蓝藻实验默认采用“一张 GPU 运行一个独立任务”的并发方式；每个单卡任务恢复 `batch 2 × accumulate 4 = 8` 的有效 batch，固定数据划分、随机种子和评价口径，并隔离 checkpoint 与日志。只有单卡无法容纳实验所需的本地 batch，或确需缩短单次实验墙钟时间且经过吞吐基准证明有收益时，才重新使用 DDP；模型本身无法放入单卡时需要模型分片等其他方案，普通 DDP 不能解决。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy)
 
 ## 与毕业论文的关系
 
