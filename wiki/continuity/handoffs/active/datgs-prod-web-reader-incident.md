@@ -24,7 +24,7 @@ sources:
 - 直接故障点是 prod 配置的 Jina 代理出口：应用固定通过 `http://127.0.0.1:7890` 访问 `r.jina.ai` 和 `s.jina.ai`，mihomo 同期日志显示自动选择的上游节点先发生域名解析失败，切换节点后仍连接超时。无缓存探针确认 Jina Reader 和 Jina Search 对普通页面、政府页面均返回 request error。
 - 订阅自动更新正常。`mihomo-subscription-update.timer` 每天 04:15 运行；2026-08-27 04:17 下载、语法验证、配置生效和 mihomo 重启均成功。7 月 16 日以来 systemd 记录的 46 次执行均为成功，当前配置不是长期滞留的旧订阅。
 - 当前订阅有 103 个节点、5 个节点服务器域名；prod 系统 DNS 能解析其中 3 个，75 个节点依赖的另外 2 个域名解析失败。国内直连 AliDNS、DNSPod、360 和 mihomo 自身 DNS 对这两个域名均返回无 A/AAAA 记录；经当前可用代理访问 Cloudflare/Google 公共 DoH，或向 AliDNS 携带境外 ECS 子网时能得到 A 记录，但这些地址对应订阅中的 74 个不同 Trojan TCP 端口从 prod 测试全部无法建立连接。因此这批节点在当前订阅中实际不可用，不是简单替换 DNS 服务器就能恢复；DNS 配置只能硬化解析链路，真正恢复需要订阅源替换入口或在生成配置时排除不可用节点。
-- Jina 专用 watchdog 已因配置漂移失效约 42 天：脚本固定查找 `JinaProxy`，当前 mixin/runtime 已删除该组并把 Jina 交给通用 `自动选择`，watchdog 因 `mihomo group missing: JinaProxy` 持续失败，累计失败次数已超过 61,000，无法执行 Jina 实际探针和自动轮换。
+- Jina watchdog 曾因配置漂移失效约 42 天：脚本默认查找 `JinaProxy`，当前 mixin/runtime 已删除该组并把 Jina 交给通用 `自动选择`，此前累计产生超过 61,000 次 `mihomo group missing: JinaProxy`。2026-08-27 11:56 新增 systemd override，把监控组改为 `自动选择` 并设置 mihomo HTTP/HTTPS 代理；12:07 已出现真实 `probe_ok`，说明探测链路恢复。状态文件仍显示旧的 `last_error`，是成功路径没有清理历史错误。当前剩余缺口是 `自动选择` 为 `URLTest`，而 watchdog 的故障恢复按 `Selector` 语义调用控制器 `PUT` 手动轮换；该轮换路径尚未验证，且两个 no-auth 探针把 401 视为健康，只能证明 API 主机可达，不能证明带生产凭据的 Reader/Search 业务结果有效。
 - 2026-08-27 11:47 的实时探针中，当前 `自动选择` 恰好切到可解析节点，经 mihomo 访问 Jina Reader 返回 HTTP 200；直连 Jina 仍超时。当前出口暂时恢复不代表节点池恢复，后续仍可能重新选中无法解析或无法访问 Jina 的节点。
 - 目标源站并未宕机。prod 宿主机不经过 mihomo 直连天津市政府、应急管理部、转载站和 `example.com` 均返回 HTTP 200。
 - 当前线上正文抓取没有 fallback：`web_reader` 与 `write_v6_web_reader` 最终都只调用 `JinaWebReader`。记忆中的 Jina → Tavily 兜底只存在于网络搜索，不存在于网页正文读取。
@@ -40,7 +40,7 @@ sources:
 
 ## 建议行动
 
-1. 短期恢复：恢复独立 `JinaProxy` 及 Jina 实际 API 探针，或同步改写 watchdog，使配置组名、路由规则和探针目标保持一致；当前只测通用探测站点，不能证明 Jina 可用。
+1. 短期恢复：不强制新增独立 `JinaProxy`；可以让 watchdog 直接管理现有 `自动选择`，但必须统一控制模型。若由 watchdog 负责轮换，就把目标组改成可手动选择的 `Selector` 并验证候选切换；若保留 `URLTest`，就删除 watchdog 的手动轮换职责，只保留业务探测、告警或触发 URLTest 重测。Reader 与 Search 应分别用真实接口探测，并按需要验证认证和有效响应内容。
 2. 硬化节点域名解析：`proxy-server-nameserver` 只保留 prod 直连可达的 DoH，避免 UDP 解析污染和响应竞争，但不能据此认定当前 75 个节点已经恢复。订阅更新后校验全部节点域名、节点端口和一条 Jina 业务探针；排除无法解析或无法连接的节点，或要求订阅源替换失效入口。
 3. 根治：为正文读取增加逐 URL fallback，优先考虑现有 Tavily `/extract`；以“非空、达到最低可读质量的正文”作为成功条件，而不是只看 HTTP 2xx 或 `status=success`。
 4. 缓存和返回语义：空正文与失败结果不得进入成功缓存；顶层 `success`、`success_count` 和各 URL 状态必须一致，保留每个 provider 的失败原因和 fallback 轨迹。
