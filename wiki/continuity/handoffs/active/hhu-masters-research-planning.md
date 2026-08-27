@@ -38,6 +38,9 @@ sources:
   - id: cyanobacteria-gpu-training-strategy
     resource: conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy
     author: human:tang-shaokun
+  - id: cyanobacteria-v1-single-gpu-queue-adjustment
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment
+    author: lifekernel-agent
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -106,9 +109,11 @@ sources:
 
 正式独立队列于 2026 年 8 月 27 日 17:10 启动，运行 PID 为 `2177432`，队列文件为 `/home/tsk/projects/cyanobacteria_mae/queues/exp-20260827-recepnet-to-v1.commands`。RecepNet-only 首轮用时 `76.2s`，验证 Dice 为 `0.5850`，已产生首个 `best.pt` 和 `last.pt`；队列仍在运行。第一项失败时不会启动第二项，第一项成功产生有效 `best.pt` 后才会自动开始 V1。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment)
 
+V1 原队列命令也是 2×3090 DDP。2026 年 8 月 27 日在 RecepNet 仍运行、队列文件描述符尚停在第三行起点时，已只替换尚未读取的 V1 命令：改为 `CUDA_VISIBLE_DEVICES=0` 的单卡训练，使用 `batch 2 × accumulate 4 = 8`，保留固定 split、seed 42、学习率、模型和其他训练口径。运行中的 RecepNet 两个 rank、文件前两行、队列 inode 和读取偏移均未改变；原队列文件另存为 `queues/exp-20260827-recepnet-to-v1.commands.before-v1-single-gpu`。V1 将输出到 `checkpoints/exp-20260827-recepnet-to-v1-mitb3-single-s42/` 和 `logs/exp-20260827-recepnet-to-v1-mitb3-single-s42.log`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
+
 这组 V1 划分按既定 seed 42 逐图随机 80/20 固定，适合复现实验和迁移对照，但没有解决日期、航线或相邻帧隔离问题，不能替代后续多场景主线所需的真实分组评估。
 
-当前双卡实现已经确认是真正 DDP，采样、梯度累积、解冻后 reducer 重建和验证汇总均正确；性能问题不影响当前实验的科研有效性。但两张 3090 跨不同 NUMA 节点、没有 NVLink，RecepNet DDP 总吞吐约为历史单卡的 `1.33×`，并叠加 DataLoader/OpenCV 线程过多、逐 batch host 同步、额外 collective、519 MB checkpoint 同步保存和 GPU 1 热降频。汤少坤决定不重启当前 RecepNet → V1 队列；后续默认一张 GPU 运行一个独立实验，两张卡并发不同任务，单卡使用 `batch 2 × accumulate 4 = 8` 保持有效 batch 一致。存在权重依赖的实验仍放在同一队列顺序执行，独立的基线、数据增强或专家实验分配到另一张卡；仅在单卡无法容纳所需本地 batch，或实测 DDP 对单任务有足够收益时再使用 DDP。普通 DDP 会在各卡复制完整模型，不能解决模型本身无法放入单卡的问题。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy)
+当前双卡实现已经确认是真正 DDP，采样、梯度累积、解冻后 reducer 重建和验证汇总均正确；性能问题不影响当前实验的科研有效性。但两张 3090 跨不同 NUMA 节点、没有 NVLink，RecepNet DDP 总吞吐约为历史单卡的 `1.33×`，并叠加 DataLoader/OpenCV 线程过多、逐 batch host 同步、额外 collective、519 MB checkpoint 同步保存和 GPU 1 热降频。汤少坤决定不重启正在运行的 RecepNet DDP；V1 及后续实验默认一张 GPU 运行一个独立实验，两张卡并发不同任务，单卡使用 `batch 2 × accumulate 4 = 8` 保持有效 batch 一致。存在权重依赖的实验仍放在同一队列顺序执行，独立的基线、数据增强或专家实验分配到另一张卡；仅在单卡无法容纳所需本地 batch，或实测 DDP 对单任务有足够收益时再使用 DDP。普通 DDP 会在各卡复制完整模型，不能解决模型本身无法放入单卡的问题。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy) [实施来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 

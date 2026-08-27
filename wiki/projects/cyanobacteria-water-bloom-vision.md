@@ -34,6 +34,9 @@ sources:
   - id: cyanobacteria-gpu-training-strategy
     resource: conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy
     author: human:tang-shaokun
+  - id: cyanobacteria-v1-single-gpu-queue-adjustment
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment
+    author: lifekernel-agent
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -50,11 +53,11 @@ sources:
 
 截至 2026 年 8 月 27 日，3090 服务器当前分类数据目录实际包含 4161 张图像，五类数量分别为颗粒状 1376、带状 1234、片状 393、片状堆积 92、无蓝藻水华 1066。该数量与实施方案正文中的 4241 张存在 80 张差异，需核查版本变化、样本增删或统计范围后冻结唯一口径。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit)
 
-2026 年 8 月 27 日启动一组独立的双卡迁移实验：RecepNet 1305 对数据使用固定 `1044 train / 261 val`，先从 ImageNet 初始化训练 DeepLabV3+ + MiT-B3；成功后使用其 `best.pt` 通过纯权重初始化在 V1 固定 `960 train / 240 val` 上从 epoch 1 重新训练。两项都保持全局有效 batch 8，使用 2×RTX 3090 DDP，且不加入 V2、Barrientos、场景增强或 MAE。正式队列仍在运行；首个 RecepNet epoch 的验证 Dice 为 `0.5850`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment)
+2026 年 8 月 27 日启动一组 RecepNet → V1 顺序迁移实验：RecepNet 1305 对数据使用固定 `1044 train / 261 val`，先从 ImageNet 初始化训练 DeepLabV3+ + MiT-B3；成功后使用其 `best.pt` 通过纯权重初始化在 V1 固定 `960 train / 240 val` 上从 epoch 1 重新训练。RecepNet 使用 2×RTX 3090 DDP，保持 `batch 2 × 2 GPU × accumulate 2 = 8`；尚未启动的 V1 命令已于同日改为 GPU 0 单卡，使用 `batch 2 × accumulate 4 = 8`，不加入 V2、Barrientos、场景增强或 MAE。V1 新输出目录为 `checkpoints/exp-20260827-recepnet-to-v1-mitb3-single-s42/`，对应日志为 `logs/exp-20260827-recepnet-to-v1-mitb3-single-s42.log`。[初始实验来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment) [队列调整来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
 这组 V1 固定划分仍是 seed 42 的逐图随机 80/20，只承担可复现迁移对照，不作为日期或航线隔离的独立测试结论；后续多场景研究仍需另建按采集批次隔离的评估面。
 
-2026 年 8 月 27 日进一步核查双卡性能后，确认当前两张 RTX 3090 没有 NVLink，跨卡拓扑为不同 NUMA 节点之间的 `SYS`，正式 RecepNet DDP 的总体吞吐仅约为历史单卡的 `1.33×`；运行时还存在 DataLoader/OpenCV 线程过多、逐 batch GPU/CPU 同步、额外 collective 和 GPU 1 热降频等性能损失。汤少坤据此决定：当前 RecepNet → V1 顺序实验保持原样完成，后续蓝藻实验默认采用“一张 GPU 运行一个独立任务”的并发方式；每个单卡任务恢复 `batch 2 × accumulate 4 = 8` 的有效 batch，固定数据划分、随机种子和评价口径，并隔离 checkpoint 与日志。只有单卡无法容纳实验所需的本地 batch，或确需缩短单次实验墙钟时间且经过吞吐基准证明有收益时，才重新使用 DDP；模型本身无法放入单卡时需要模型分片等其他方案，普通 DDP 不能解决。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy)
+2026 年 8 月 27 日进一步核查双卡性能后，确认当前两张 RTX 3090 没有 NVLink，跨卡拓扑为不同 NUMA 节点之间的 `SYS`，正式 RecepNet DDP 的总体吞吐仅约为历史单卡的 `1.33×`；运行时还存在 DataLoader/OpenCV 线程过多、逐 batch GPU/CPU 同步、额外 collective 和 GPU 1 热降频等性能损失。汤少坤据此决定：正在运行的 RecepNet DDP 不重启，后续 V1 迁移及新的蓝藻实验默认采用“一张 GPU 运行一个独立任务”的方式；每个单卡任务恢复 `batch 2 × accumulate 4 = 8` 的有效 batch，固定数据划分、随机种子和评价口径，并隔离 checkpoint 与日志。两张卡用于并发互不依赖的实验；只有单卡无法容纳实验所需的本地 batch，或确需缩短单次实验墙钟时间且经过吞吐基准证明有收益时，才重新使用 DDP；模型本身无法放入单卡时需要模型分片等其他方案，普通 DDP 不能解决。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy) [实施来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
 ## 与毕业论文的关系
 
