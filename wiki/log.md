@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-27
+* **Update**: Updated cyanobacteria ownership, classification dataset count, and teacher-plan handoff after the user clarified current responsibility
 * **Update**: Updated academic planning handoff with the teacher requirement that the biweekly plan map directly to the implementation plan
 * **Update**: Updated wiki/continuity/handoffs/active/hhu-masters-research-planning.md after auditing recent cyanobacteria sessions and producing an executable biweekly plan
 * **Update**: Recorded SigLIP regret result and recommendation to freeze water hyacinth while implementing MAE cleanly in cyanobacteria

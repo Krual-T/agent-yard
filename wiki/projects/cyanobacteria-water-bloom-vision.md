@@ -8,10 +8,7 @@ keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MA
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-08-26T11:34:23+08:00
-verified:
-  by: human:tang-shaokun
-  at: 2026-08-26T11:34:23+08:00
+  at: 2026-08-27T15:19:16+08:00
 sources:
   - id: cyanobacteria-main-project
     resource: conversation://lifekernel/2026-08-14-cyanobacteria-main-project
@@ -25,6 +22,12 @@ sources:
   - id: cyanobacteria-implementation-plan
     resource: file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx
     author: project-document
+  - id: cyanobacteria-current-full-responsibility
+    resource: conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility
+    author: human:tang-shaokun
+  - id: cyanobacteria-classification-dataset-audit
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit
+    author: lifekernel-agent
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -33,13 +36,13 @@ sources:
 
 ## 汤少坤的职责
 
-汤少坤已确认负责：
+2026 年 8 月 14 日确认的原分工是汤少坤负责分类模型库、分割模型库和 `MAE` 动态路由，数据集、面积测算与系统集成当时没有自动归入其个人职责。[历史来源](conversation://lifekernel/2026-08-14-cyanobacteria-responsibility)
 
-- 分类模型库；
-- 分割模型库；
-- `MAE` 动态路由。
+截至 2026 年 8 月 27 日，汤少坤表示当前项目后续工作应已由本人全面负责，后续计划和汇报按实施方案 `3.2—3.5` 全部章节统一推进。黄志文此前完成的分割结果解析、有效像素统计和面积定量计算作为已有项目资产，由汤少坤接收、复现、补充验证并完成接口集成和验收；这不改变历史成果的实际完成人。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
-数据集建设、标注、水华面积测算、系统集成和部署属于项目整体范围，不能因为出现在实施方案中就自动归入汤少坤的个人职责。[来源](conversation://lifekernel/2026-08-14-cyanobacteria-responsibility)
+## 当前数据口径
+
+截至 2026 年 8 月 27 日，3090 服务器当前分类数据目录实际包含 4161 张图像，五类数量分别为颗粒状 1376、带状 1234、片状 393、片状堆积 92、无蓝藻水华 1066。该数量与实施方案正文中的 4241 张存在 80 张差异，需核查版本变化、样本增删或统计范围后冻结唯一口径。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit)
 
 ## 与毕业论文的关系
 
@@ -49,7 +52,7 @@ sources:
 
 ## 当前规划任务
 
-截至 2026 年 8 月 27 日，近期需要向老师提交一份以两周为单位的项目实现计划表；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-academic-state)
+截至 2026 年 8 月 27 日，近期优先事项是向老师提交一份以两周为单位的项目实现计划表。老师要求计划逐项对应实施方案章节，汤少坤后续按本人统一负责 `3.2—3.5` 全部任务的口径编制；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
 ## MAE 命名
 
