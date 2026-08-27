@@ -35,6 +35,9 @@ sources:
   - id: cyanobacteria-recepnet-v1-ddp-experiment
     resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment
     author: lifekernel-agent
+  - id: cyanobacteria-gpu-training-strategy
+    resource: conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -104,6 +107,8 @@ sources:
 正式独立队列于 2026 年 8 月 27 日 17:10 启动，运行 PID 为 `2177432`，队列文件为 `/home/tsk/projects/cyanobacteria_mae/queues/exp-20260827-recepnet-to-v1.commands`。RecepNet-only 首轮用时 `76.2s`，验证 Dice 为 `0.5850`，已产生首个 `best.pt` 和 `last.pt`；队列仍在运行。第一项失败时不会启动第二项，第一项成功产生有效 `best.pt` 后才会自动开始 V1。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment)
 
 这组 V1 划分按既定 seed 42 逐图随机 80/20 固定，适合复现实验和迁移对照，但没有解决日期、航线或相邻帧隔离问题，不能替代后续多场景主线所需的真实分组评估。
+
+当前双卡实现已经确认是真正 DDP，采样、梯度累积、解冻后 reducer 重建和验证汇总均正确；性能问题不影响当前实验的科研有效性。但两张 3090 跨不同 NUMA 节点、没有 NVLink，RecepNet DDP 总吞吐约为历史单卡的 `1.33×`，并叠加 DataLoader/OpenCV 线程过多、逐 batch host 同步、额外 collective、519 MB checkpoint 同步保存和 GPU 1 热降频。汤少坤决定不重启当前 RecepNet → V1 队列；后续默认一张 GPU 运行一个独立实验，两张卡并发不同任务，单卡使用 `batch 2 × accumulate 4 = 8` 保持有效 batch 一致。存在权重依赖的实验仍放在同一队列顺序执行，独立的基线、数据增强或专家实验分配到另一张卡；仅在单卡显存不足或实测 DDP 对单任务有足够收益时再使用 DDP。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy)
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
