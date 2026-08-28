@@ -44,6 +44,9 @@ sources:
   - id: cyanobacteria-v1-augmentation-focus
     resource: conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus
     author: human:tang-shaokun
+  - id: cyanobacteria-v1-augmentation-audit
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-augmentation-audit
+    author: lifekernel-agent
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -128,7 +131,9 @@ V1 原队列命令也是 2×3090 DDP。2026 年 8 月 27 日在 RecepNet 仍运�
 
 当前两个待人工复核的专家候选为：光学水面扰动，以及复杂岸线与稀疏边界。2026 年 8 月 28 日，汤少坤进一步收缩近期范围：暂不推进 V2、V1/V2 合并、重复图像去重和标注口径冲突处理，先只使用 V1，把主要投入放在数据增强实验，先建立增强方法和可靠对照，再决定是否迁移到 V2。增强只从训练样本在线或离线派生，validation/test 不做场景增强；正式训练继续使用 `batch 2 × accumulate 4 = 8`，不使用 DDP。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus)
 
-V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速筛选增强策略和复现既有基线，但同日期或相邻帧可能跨集合，不能单独支撑增强泛化结论。近期采用两级验证：先在既有划分上低成本筛选，再把保留下来的少量候选放到 V1 日期级隔离划分复验；不为此引入 V2。
+V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速筛选增强策略和复现既有基线，但不能单独支撑增强泛化结论。2026 年 8 月 28 日实测确认：训练集覆盖 29 个日期，验证集覆盖 28 个日期，验证集的 28 个日期全部也出现在训练集，只有 `20250918` 仅在训练集；日期级泄漏不是理论风险，而是当前事实。近期采用两级验证：先在既有划分上低成本筛选，再把保留下来的少量候选放到 V1 日期级隔离划分复验；不为此引入 V2。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-augmentation-audit)
+
+当前训练脚本没有增强配置入口，`build_transforms` 将 `RandomResizedCrop(scale=0.7—1.0, ratio=0.8—1.2)`、水平翻转、`RandomBrightnessContrast(p=0.7)`、`GaussNoise(p=0.3)` 和 `ElasticTransform(p=0.2)` 硬编码为一套训练配方。因此历史 V1 结果不是无增强基线，也不能归因于某一种增强；近期实现应先增加显式 augmentation profile，并把实际 profile 和参数写入 run manifest。`ElasticTransform` 与真实水面、岸线和蓝藻边界的成像机制缺少直接对应，不应继续作为基础配方的默认项，应单独消融。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-augmentation-audit)
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
@@ -138,8 +143,8 @@ V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速
 
 V1 增强按以下顺序推进：
 
-1. 冻结既有 V1 `960/240` 快速筛选划分、统一训练入口、初始化权重、有效 batch、随机种子、训练轮数与逐图评测输出；先复现一条无新增强基线。
-2. 第一轮只做低风险、可解释的单因素消融：几何变换与光度变换分开，亮度、对比度、Gamma、饱和度等不一次打包，避免无法归因。
+1. 冻结既有 V1 `960/240` 快速筛选划分、统一训练入口、ImageNet 初始化、有效 batch、随机种子、训练轮数与逐图评测输出；保留当前 hard-coded 配方为 `legacy` 对照，同时新增不含光度、噪声和弹性形变的 `geometry-only` 基线，不能把历史结果称为无增强基线。
+2. 第一轮只做低风险、可解释的单因素消融：在 `geometry-only` 上分别加入亮度/对比度、Gamma、色彩、噪声或轻度模糊，参数和概率写入 manifest，不一次打包；`ElasticTransform` 单独作为待证伪项，而非默认增强。
 3. 根据逐图错误再测试蓝藻场景增强，如强反光、暗光低对比、浑浊、风浪或轻度模糊；Copy-Paste 和 Barrientos 风格合成不作为第一轮默认方案，只有真实错误显示前景形态或稀疏样本不足时再加入。
 4. 以整体 mIoU、前景 IoU、Precision/Recall、逐日期表现和最差样本尾部风险筛选候选，不只看单一平均指标；validation/test 均保持原图，不施加训练增强。
 5. 只将少量明确优于基线的候选放到 V1 日期级隔离划分复验。若提升在日期隔离后消失，则不把它写成有效增强结论；若成立，再决定是否迁移到 V2 或用于构造场景专家。
