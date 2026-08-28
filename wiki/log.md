@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-28
+* **Update**: Recorded 2026-08-28 Xiaohongshu paper-collection delta and candidate starting set
 * **Update**: Recorded completed DATGS Wiki closure and recovery mirror
 * **Update**: Recorded V1 augmentation stack and complete date overlap in the random split
 * **Update**: Refocused cyanobacteria work on V1-only data augmentation and paused V2

@@ -47,6 +47,12 @@ sources:
   - id: cyanobacteria-v1-augmentation-audit
     resource: command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-augmentation-audit
     author: lifekernel-agent
+  - id: paper-collection-start
+    resource: conversation://lifekernel/2026-08-28-paper-collection-start
+    author: human:tang-shaokun
+  - id: xiaohongshu-paper-favorites-delta
+    resource: browser://xiaohongshu/2026-08-28-favorites-delta
+    author: lifekernel-agent
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -136,6 +142,12 @@ V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速
 当前训练脚本没有增强配置入口，`build_transforms` 将 `RandomResizedCrop(scale=0.7—1.0, ratio=0.8—1.2)`、水平翻转、`RandomBrightnessContrast(p=0.7)`、`GaussNoise(p=0.3)` 和 `ElasticTransform(p=0.2)` 硬编码为一套训练配方。因此历史 V1 结果不是无增强基线，也不能归因于某一种增强；近期实现应先增加显式 augmentation profile，并把实际 profile 和参数写入 run manifest。`ElasticTransform` 与真实水面、岸线和蓝藻边界的成像机制缺少直接对应，不应继续作为基础配方的默认项，应单独消融。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-augmentation-audit)
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
+
+## 论文收集起点
+
+2026 年 8 月 28 日，汤少坤表示准备开始收集论文。小红书收藏页当日显示 `516` 篇，相对 2026 年 8 月 24 日的 `498` 篇基线净增 `18` 篇；按收藏顺序逐条核对，前 `18` 个笔记 ID 均不在旧索引中，第 `19` 条重新命中旧边界笔记，因此本次增量不是只由页面总数推算。[来源](conversation://lifekernel/2026-08-28-paper-collection-start) [核对来源](browser://xiaohongshu/2026-08-28-favorites-delta)
+
+其中有 `7` 条标题明确指向论文或论文模块，作为待核验线索而非已确认论文：Pattern Recognition 2026 的 MSDSA、LMOD-YOLO 水下生物检测、OrchardDA-YOLO、CVPR 2025 的 LCA、Mamba-Adaptor、CVPR 2026 的 WACGA、ICML 2025 的 TaskMoE。其余 `11` 条主要涉及 Agent、写作、Skill、语音识别、图表生成、提示词或本地大模型，不纳入当前论文线索增量。小红书标题与二手解读不能替代论文原文；后续应先恢复正式题名、作者、会议或期刊、DOI/项目页，再判断与蓝藻分割、数据增强、场景专家或 MAE 的相关性。[来源](browser://xiaohongshu/2026-08-28-favorites-delta)
 
 ## 下一步建议
 
