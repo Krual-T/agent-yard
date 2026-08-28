@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-28
+* **Update**: 纠正蓝藻主线为V1+V2去重统一数据池与数据增强优先
 * **Update**: Recorded DATGS maintain-datgs-wiki installation and merge-only review blocker
 * **Update**: Refined DATGS Wiki closure audit with broken-source evidence
 * **Update**: Updated DATGS Wiki closure audit with 2026-08-28 remote evidence

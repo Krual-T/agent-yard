@@ -123,7 +123,7 @@ V1 原队列命令也是 2×3090 DDP。2026 年 8 月 27 日在 RecepNet 仍运�
 
 项目已实现统一 eval-only 入口和显式 test 隔离。使用旧随机图像级 V2 checkpoint 对新 test 的 502 张图做探索性画像，结果为 mIoU `0.9219`、Macro Dice `0.9593`、前景 IoU `0.9062`、前景 Dice `0.9508`、前景 Precision `0.9702`、前景 Recall `0.9321`；较差日期为 `20250503`、`20250401`、`20250723`、`20250506`，另有几乎全背景的 `20251117` 需单独解释。该 checkpoint 已见过新 test 中的大部分图像或日期，结果只用于错误挖掘，不能称为日期级独立测试成绩。完整输出位于 `/home/tsk/projects/cyanobacteria_mae/docs/analysis/v2-group-s42-legacy-exploration/test/`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v2-grouped-split-and-evaluation)
 
-当前两个待人工复核的专家候选为：光学水面扰动，以及复杂岸线与稀疏边界。下一步先审阅困难日期代表图并补人工多标签，再使用新 train/validation 日期从 ImageNet 初始化单卡重训正式 generalist；test 保持冻结，不参与模型、阈值和场景方向选择。正式训练继续使用 `batch 2 × accumulate 4 = 8`，不使用 DDP。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-switch-to-v2-multiscene)
+当前两个待人工复核的专家候选为：光学水面扰动，以及复杂岸线与稀疏边界。2026 年 8 月 28 日，汤少坤纠正当前推进重点：后续基础数据不只使用 V2，而是将 V1 与 V2 整理为统一训练数据池，并把近期主要投入放在数据增强实验。V1/V2 有 1186 个同名图像，不能直接按 1200+3200 叠加；应先按原图去重、解决重复图像的掩膜版本冲突、纳入 V1 独有合格样本，再按日期冻结训练、validation 和 test。增强只从训练样本在线或离线派生，validation/test 不做场景增强；正式训练继续使用 `batch 2 × accumulate 4 = 8`，不使用 DDP。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-v2-augmentation-priority)
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
