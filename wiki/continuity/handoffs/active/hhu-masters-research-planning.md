@@ -149,6 +149,8 @@ V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速
 
 其中有 `7` 条标题明确指向论文或论文模块，作为待核验线索而非已确认论文：Pattern Recognition 2026 的 MSDSA、LMOD-YOLO 水下生物检测、OrchardDA-YOLO、CVPR 2025 的 LCA、Mamba-Adaptor、CVPR 2026 的 WACGA、ICML 2025 的 TaskMoE。其余 `11` 条主要涉及 Agent、写作、Skill、语音识别、图表生成、提示词或本地大模型，不纳入当前论文线索增量。小红书标题与二手解读不能替代论文原文；后续应先恢复正式题名、作者、会议或期刊、DOI/项目页，再判断与蓝藻分割、数据增强、场景专家或 MAE 的相关性。[来源](browser://xiaohongshu/2026-08-28-favorites-delta)
 
+首批 7 条线索已经完成正式论文、原文开放性和官方代码核验；当前研究判断与维护合同见[蓝藻视觉识别论文库与研究脉络](../../../research/cyanobacteria-vision-literature.md)。本机已在 Git 忽略的 `.lifekernel/papers/intake/2026-08-28/` 收集 5 篇开放原文，2 篇出版社付费全文未绕过限制下载。`WACGA` 和 `TaskMoE` 分别是 LWTformer 与 TG-ECNet 的内部模块，不应作为独立论文引用。[来源](conversation://lifekernel/2026-08-28-paper-library)
+
 ## 下一步建议
 
 2026 年 8 月 28 日起，近期主线改为 V1-only 数据增强；此前以 V2 多场景底座为核心的六周安排暂停，不继续展开 V2 数据面、V1/V2 合并或 MAE 路由。面积算法接管、系统集成和部署仍属于本人后续责任，但当前不占主线。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus)

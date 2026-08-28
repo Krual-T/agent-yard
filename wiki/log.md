@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-28
+* **Update**: Created the initial cyanobacteria vision literature map and recorded verified paper-source collection
 * **Update**: Recorded 2026-08-28 Xiaohongshu paper-collection delta and candidate starting set
 * **Update**: Recorded completed DATGS Wiki closure and recovery mirror
 * **Update**: Recorded V1 augmentation stack and complete date overlap in the random split

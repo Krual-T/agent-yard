@@ -12,3 +12,4 @@ okf_version: "0.2"
 * [infrastructure](infrastructure/)
 * [people](people/)
 * [projects](projects/)
+* [research](research/)
