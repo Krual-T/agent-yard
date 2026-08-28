@@ -38,6 +38,9 @@ sources:
   - id: datgs-wiki-skill-install
     resource: command://ssh/fayu-dev-tsk/datgs-wiki/2026-08-28-maintain-skill-install
     author: process:jarvis
+  - id: datgs-wiki-closure-completion
+    resource: command://ssh/fayu-dev-tsk/datgs-wiki/b4322ab53800a535905b871dc187f182874632e9
+    author: process:jarvis
 ---
 
 # LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
@@ -56,9 +59,11 @@ continuity 维护脚本的页面预检现只检查生成 Markdown 导航所必�
 
 Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识库，不是 DATGS 产品能力。2026-08-23 的治理提交 `b91cbb5` 已删除逐份仓库文档的 `valid`、`invalid`、`needs-review` 分类，改为知识失效后直接依据当前源码、测试和决定更新或删除；2026-08-25 又把范围从首版 Agent 模块扩展为按长期知识价值收录整个后端的架构、概念、流程、决定与事故知识。
 
-2026-08-28 的只读闭环审计显示，Wiki HEAD 为 `86539936ee72797381b02a08ff1bcc176c5df8d7`，共 17 个 OKF 文档，校验为 0 错误、0 警告，索引 fresh，旧主题的中文查询可以稳定路由到相关页面，Markdown 内部链接没有断链。但持续维护尚未闭环：维护 cursor 仍停在 2026-08-22 的 DATGS 提交 `94e5394e16c348f4343e8dceb6afabff7b3859a6`；当前开发机的 `origin/develop` 至少已有 7 个 first-parent merge 和 2 个 Agent 范围内的 first-parent 非 merge 提交未被 cursor 审阅。16 个知识页中有 14 个页面引用的代码路径在各自复核基线后发生变化；73 条来源引用中有 12 条已经失效，涉及 6 个唯一路径，包括旧架构文档、旧公开投影设计、旧写作迁移链和已删除的 `server/agent_runtime/public_projection/message_projectors.py`。新写作 v6、双语资源、Skill 缓存事故和部署问题也没有形成有效页面路由。
+2026-08-28 已完成 DATGS Wiki 闭环修复。`$maintain-datgs-wiki` 的变化发现合同已从 merge-only 升级为按 `develop` first-parent 顺序审阅全部提交，支持直接提交、重命名和删除，并使用 schema v2 的 `last_reviewed_commit` cursor；查询回归现在断言目标页面，而不再只检查命令成功。该修复在 LifeKernel 的提交为 `028db2a`，目标测试 5 项、全套 28 项测试和 Skill quick validate 均通过，并已部署到开发机后端项目的 `.agents/skills/maintain-datgs-wiki/`。该目录受开发机 `.gitignore` 管理，不进入团队仓库。
 
-Wiki 当前没有 Git remote；开发机仓库根 `AGENTS.md` 只规定何时建议沉淀知识，没有接入“路径不明确时先查询 Wiki”的消费路由。2026-08-28 已按汤少坤要求把 `$maintain-datgs-wiki` 安装到开发机后端项目的 `.agents/skills/maintain-datgs-wiki/`，不放入 `fayu-team`；现有 `.agents/skills/.gitignore` 会把它保留为开发机本地 Skill，不进入团队仓库提交。开发机 Codex 已成功发现并显式调用该 Skill 的 `review` 模式，但在发现 cursor 后存在直接触及 `agent_runtime` 的 first-parent 非 merge 提交 `cdc1d1dd6209de8b4c66acbf09b91a6ee3e1954f` 后按合同停止：如果继续按 merge-only cursor 推进，这项变更会被永久越过。该次审阅未修改真实 Wiki、未推进 cursor、未提交或推送。因而当前状态应判断为：格式、索引和初始知识横截面健康，维护入口已经安装，但变化发现合同、失效复核、日常消费和异机恢复仍未形成持续闭环。
+本轮按 first-parent 连续审阅了 cursor 后积压的 15 个提交，其中 7 个 merge、8 个直接提交。真实 Wiki 提交为 `b4322ab53800a535905b871dc187f182874632e9`；Wiki 现有 21 个 OKF 文档，校验为 0 错误、0 警告，索引 fresh，12 组查询回归全部命中预期页面。此前发现的 12 条失效来源和 `code_ref` 已清零；维护 cursor 与开发机 `origin/develop` 均为 `0aff500221efd0942295d82d6c23bbdf27f4c12a`，pending commits 为 0。知识更新包括写作工作流、运行时语言与双语资源、应用与容器生命周期、数据库 ahead 部署策略，以及 Agent Runtime、Assistant、Skill、公开投影、Runtime/Sessions、Alembic 和 PostgreSQL 连接池等既有页面。
+
+开发机本地根 `AGENTS.md` 已接入 Wiki 消费路由：路径不明确时先用 `okf-retrieval query`，路径明确时直接 `rg`，cursor 落后时提醒显式运行 `$maintain-datgs-wiki`。Wiki 本身仍没有 Git remote，但 LifeKernel 主机已建立镜像备份 `.lifekernel/backups/datgs-wiki.git`，镜像 `main` 同样指向 `b4322ab`，并通过 `git fsck --no-dangling`，因此已经具备跨主机恢复能力。当前闭环覆盖变化发现、知识复核、查询消费和恢复备份；维护仍遵守显式调用边界，不自动增加权限或无人值守触发。
 
 ## 已确认决定
 
@@ -69,15 +74,13 @@ Wiki 当前没有 Git remote；开发机仓库根 `AGENTS.md` 只规定何时建
 - 日常查询先用三个文本候选完成路由；JSON/trace 只用于排序诊断或机器消费，不作为默认冷启动输出。
 - Wiki 更新后依次运行 `maintain`、`check`、`sync`；`sync` 已包含完整 OKF 校验和 freshness 状态返回。
 - DATGS Wiki 不再维护逐份仓库文档的有效性分类；知识结论失效时直接更新或删除，证据不足时明确未知边界，不能保留互相冲突的新旧说法。
-- 只有汤少坤显式调用 `$maintain-datgs-wiki` 时才批量审阅 DATGS develop merge；LifeKernel 不自动增加远端、数据源或权限。
+- 只有汤少坤显式调用 `$maintain-datgs-wiki` 时才批量审阅 DATGS `develop` first-parent commits；LifeKernel 不自动增加远端、数据源或权限。
 
 ## 下一步
 
 1. 真实使用中观察高影响漏召回和无关读取；没有证据前不增加 embedding、OpenViking 或常驻服务。
-2. 先修正 `$maintain-datgs-wiki` 的 merge-only cursor 合同，使它能按 first-parent 顺序捕获并审阅非 merge 提交，避免推进 cursor 时永久越过 `cdc1d1dd` 等直接提交。
-3. 再审阅 cursor 后已经积压的 merge 与非 merge 变化，复核 14 个已被代码变更触及的页面，修正已删除的公开投影代码引用，然后推进 cursor。
-4. 使维护机制与当前“按长期知识价值覆盖整个后端”的治理范围一致，并明确捕获重命名和删除；查询回归应断言目标页面，而不只检查命令成功。
-5. 决定是否把 Wiki 查询路由接回 DATGS 根 `AGENTS.md`，并为无远端的独立 Wiki 建立可恢复备份。
+2. 后续在汤少坤显式运行维护时继续按 first-parent 连续审阅，并在 Wiki 提交后刷新 LifeKernel 主机镜像备份。
+3. 如果以后需要无人值守维护或真正的 Git remote，再单独评估权限、触发条件和恢复方案。
 
 ## 资料
 
