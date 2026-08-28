@@ -1,5 +1,9 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-28
+* **Update**: Refined DATGS Wiki closure audit with broken-source evidence
+* **Update**: Updated DATGS Wiki closure audit with 2026-08-28 remote evidence
+
 ## 2026-08-27
 * **Update**: Recorded on-demand-only review policy for Jarvis defensive-writing metrics
 * **Update**: Recorded the two-day descriptive comparison for Jarvis defensive writing

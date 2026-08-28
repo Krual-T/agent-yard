@@ -32,6 +32,9 @@ sources:
   - id: datgs-document-validity-taxonomy
     resource: command://ssh/fayu-dev-tsk/datgs-wiki/0eaac57f55f64bf8339f50fb89abd39d633bf456
     author: process:jarvis
+  - id: datgs-wiki-closure-audit
+    resource: command://ssh/fayu-dev-tsk/datgs-wiki/2026-08-28-closure-audit
+    author: process:jarvis
 ---
 
 # LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
@@ -48,7 +51,11 @@ Wiki 更新后的标准收尾已从五步收束为 `maintain`、`check`、`okf-r
 
 continuity 维护脚本的页面预检现只检查生成 Markdown 导航所必需的 frontmatter mapping 与非空字符串 `type`；自定义 `status`、`generated`、时间和来源等完整 OKF 语义统一由 `okf-retrieval sync` 校验，避免两套规范实现漂移。
 
-Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识库，不是 DATGS 产品能力。其 `document-validity/` 分类继续使用 `valid`、`invalid`、`needs-review`，判定保存在 `x-datgs.document_validity.verdict`，不复用页面治理 `status`。截至 2026-08-23，Wiki 提交 `0eaac57f55f64bf8339f50fb89abd39d633bf456` 已通过 14 文档、0 错误、0 警告的校验，索引 fresh；该仓库没有远端。
+Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识库，不是 DATGS 产品能力。2026-08-23 的治理提交 `b91cbb5` 已删除逐份仓库文档的 `valid`、`invalid`、`needs-review` 分类，改为知识失效后直接依据当前源码、测试和决定更新或删除；2026-08-25 又把范围从首版 Agent 模块扩展为按长期知识价值收录整个后端的架构、概念、流程、决定与事故知识。
+
+2026-08-28 的只读闭环审计显示，Wiki HEAD 为 `86539936ee72797381b02a08ff1bcc176c5df8d7`，共 17 个 OKF 文档，校验为 0 错误、0 警告，索引 fresh，旧主题的中文查询可以稳定路由到相关页面，Markdown 内部链接没有断链。但持续维护尚未闭环：维护 cursor 仍停在 2026-08-22 的 DATGS 提交 `94e5394e16c348f4343e8dceb6afabff7b3859a6`；当前开发机的 `origin/develop` 至少已有 7 个 first-parent merge 和 2 个 Agent 范围内的 first-parent 非 merge 提交未被 cursor 审阅。16 个知识页中有 14 个页面引用的代码路径在各自复核基线后发生变化；73 条来源引用中有 12 条已经失效，涉及 6 个唯一路径，包括旧架构文档、旧公开投影设计、旧写作迁移链和已删除的 `server/agent_runtime/public_projection/message_projectors.py`。新写作 v6、双语资源、Skill 缓存事故和部署问题也没有形成有效页面路由。
+
+Wiki 当前没有 Git remote；开发机仓库根 `AGENTS.md` 只规定何时建议沉淀知识，没有接入“路径不明确时先查询 Wiki”的消费路由，维护 Skill 也未部署在开发机项目内。因而当前状态应判断为：格式、索引和初始知识横截面健康，但变化发现、失效复核、日常消费和异机恢复没有形成持续闭环。
 
 ## 已确认决定
 
@@ -58,14 +65,15 @@ Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识�
 - 路径明确时直接读取；路径不明确时先用精简文本候选路由，候选不明确时再查看 JSON 的 L0/L1，选中后读取 L2 原文。检索结果不能替代实时外部查询。
 - 日常查询先用三个文本候选完成路由；JSON/trace 只用于排序诊断或机器消费，不作为默认冷启动输出。
 - Wiki 更新后依次运行 `maintain`、`check`、`sync`；`sync` 已包含完整 OKF 校验和 freshness 状态返回。
-- DATGS 文档有效性证据不足时使用 `needs-review`，关联实现变化后先把原 `valid` 记录转入 `needs-review`，核验源码与测试后再定案。
+- DATGS Wiki 不再维护逐份仓库文档的有效性分类；知识结论失效时直接更新或删除，证据不足时明确未知边界，不能保留互相冲突的新旧说法。
 - 只有汤少坤显式调用 `$maintain-datgs-wiki` 时才批量审阅 DATGS develop merge；LifeKernel 不自动增加远端、数据源或权限。
 
 ## 下一步
 
 1. 真实使用中观察高影响漏召回和无关读取；没有证据前不增加 embedding、OpenViking 或常驻服务。
-2. 发现或复核 `agent_runtime`、`agent_sessions` 范围内文档时，按 DATGS 文档有效性合同逐条建立记录。
-3. 后续单独决定是否为无远端的 DATGS Wiki 增加备份。
+2. 先审阅 cursor 后已经积压的 merge 与非 merge 变化，复核 14 个已被代码变更触及的页面，修正已删除的公开投影代码引用，再推进 cursor。
+3. 使维护机制与当前“按长期知识价值覆盖整个后端”的治理范围一致，并明确捕获 first-parent 非 merge、重命名和删除；查询回归应断言目标页面，而不只检查命令成功。
+4. 决定是否把 Wiki 查询路由接回 DATGS 根 `AGENTS.md`，并为无远端的独立 Wiki 建立可恢复备份。
 
 ## 资料
 
