@@ -149,7 +149,7 @@ V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速
 
 其中有 `7` 条标题明确指向论文或论文模块，作为待核验线索而非已确认论文：Pattern Recognition 2026 的 MSDSA、LMOD-YOLO 水下生物检测、OrchardDA-YOLO、CVPR 2025 的 LCA、Mamba-Adaptor、CVPR 2026 的 WACGA、ICML 2025 的 TaskMoE。其余 `11` 条主要涉及 Agent、写作、Skill、语音识别、图表生成、提示词或本地大模型，不纳入当前论文线索增量。小红书标题与二手解读不能替代论文原文；后续应先恢复正式题名、作者、会议或期刊、DOI/项目页，再判断与蓝藻分割、数据增强、场景专家或 MAE 的相关性。[来源](browser://xiaohongshu/2026-08-28-favorites-delta)
 
-首批 7 条线索已经完成正式论文、原文开放性和官方代码核验；当前研究判断与维护合同见[蓝藻视觉识别论文库与研究脉络](../../../research/cyanobacteria-vision-literature.md)。本机已在 Git 忽略的 `.lifekernel/papers/intake/2026-08-28/` 收集 5 篇开放原文，2 篇出版社付费全文未绕过限制下载。`WACGA` 和 `TaskMoE` 分别是 LWTformer 与 TG-ECNet 的内部模块，不应作为独立论文引用。[来源](conversation://lifekernel/2026-08-28-paper-library)
+首批 7 条线索已经完成正式论文、原文开放性和官方代码核验；当前研究判断与维护合同见[蓝藻视觉识别论文库与研究脉络](../../../research/cyanobacteria-vision-literature.md)。2026 年 8 月 28 日，本机已安装 Zotero 10.0.1 和官方 Chrome Connector，建立 `蓝藻硕士论文 / 00-待核验`，导入 7 篇题录和 5 个 Stored File PDF；另外 2 篇出版社付费全文未绕过限制下载。初始化写授权已撤销，LifeKernel 当前只通过 Zotero 官方本地 API 读取。Obsidian 和第三方 Zotero 插件暂不安装，权威边界确定为“Zotero 管文献实体，Wiki 管研究判断”。`WACGA` 和 `TaskMoE` 分别是 LWTformer 与 TG-ECNet 的内部模块，不应作为独立论文引用。[来源](conversation://lifekernel/2026-08-28-paper-library)
 
 ## 下一步建议
 
