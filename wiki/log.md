@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-28
+* **Update**: Corrected V1 augmentation direction, froze gamma seed42 as E0, and recorded scene-driven complementary expert plan
 * **Update**: Updated V1 date-isolated augmentation results and next-step decision
 * **Update**: Updated wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md after switching the Fayu backend to the latest write feature branch and recording the unified AgentRuntime architecture decision
 * **Update**: Updated wiki/research/cyanobacteria-vision-literature.md and hhu masters handoff after Zotero library initialization

@@ -50,6 +50,12 @@ sources:
   - id: cyanobacteria-v1-date-s42-augmentation-r1
     resource: command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-date-s42-augmentation-r1
     author: lifekernel-agent
+  - id: cyanobacteria-v1-complementary-expert-priority
+    resource: conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority
+    author: human:tang-shaokun
+  - id: cyanobacteria-v1-scene-and-e0-error-audit
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit
+    author: lifekernel-agent
   - id: paper-collection-start
     resource: conversation://lifekernel/2026-08-28-paper-collection-start
     author: human:tang-shaokun
@@ -146,7 +152,7 @@ V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速
 
 实施方案中的蓝藻 MAE 比水葫芦现有验证更完整：先形成全场景基础模型与强反光、暗光、浑浊、风浪、稀疏边界等场景专家，再使用单图可部署特征进行收益感知路由，低置信或异常输入回退基础模型。方案的真正研究难点是形成不牺牲绝对精度的专家互补性、让部署特征跨场景泛化，并证明回退能够降低高损失错误。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
-## V1 日期隔离增强第一轮结果
+## V1 seed 42 基础消融与 E0 冻结
 
 2026 年 8 月 28 日，第一轮 V1-only 数据增强实验完成。四组实验均使用同一 V1 日期级 seed 42 划分、ImageNet 初始化、MiT-B3 DeepLabV3+、`896×896` 输入、单卡 `batch 2 × accumulate 4 = 8`、相同训练与早停口径；validation 为 186 张、6 个日期组，未使用 test。四个训练 manifest、四个正式 validation eval manifest 均为 `success`，两条 GPU 队列已退出，best checkpoint epoch 与各自 manifest 一致。评测产物位于 `/home/tsk/projects/cyanobacteria_mae/docs/analysis/v1-date-s42-augmentation-evals/`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-date-s42-augmentation-r1)
 
@@ -157,14 +163,24 @@ V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速
 | `brightness_contrast` | geometry + 亮度/对比度 `±0.15, p=0.5` | 68 / 83 | 0.82320 | 0.77755 | 0.87486 | 0.89484 | 0.85575 |
 | `gamma` | geometry + Gamma `85—115, p=0.5` | 65 / 80 | **0.82609** | **0.78466** | **0.87934** | 0.87248 | 0.88630 |
 
+这四个 profile 只是统一训练口径下的通用基础消融，不是四个专家模型。汤少坤进一步明确，项目近期与最终目标都不是做通用增强排行榜，而是创造真实、稳定、绝对精度不过度牺牲的互补专家池，最终服务 MAE 路由；因此不自动为这些通用 profile 补 seed 43/44，也不继续扩展色彩、噪声、模糊等通用配方搜索。[决定来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
+
 当前判断：
 
-- `gamma` 是第一轮最有希望的候选，相对 `resize_only` 的总体前景 IoU 提高 `0.00847`，186 张图中 `122` 胜、`60` 负、`4` 平；它改善 6 个日期组中的 5 个，尤其将最难的 `20250420` 从 `0.38619` 提高到 `0.43606`。
-- 该提升仍不能表述为已证明稳定有效：按图像 bootstrap 重采样总体前景 IoU 差异，`gamma - resize_only` 的 95% 区间约为 `[-0.00391, 0.02124]`，仍跨 0；而且只有一个随机种子和 6 个 validation 日期组。
+- `gamma` 在既定 checkpoint 选择指标下排名第一，相对 `resize_only` 的总体前景 IoU 提高 `0.00847`，186 张图中 `122` 胜、`60` 负、`4` 平；它改善 6 个日期组中的 5 个，尤其将困难日期 `20250420` 从 `0.38619` 提高到 `0.43606`。因此冻结 `checkpoints/exp-20260828-v1-date-s42-gamma-r1/best.pt` 为当前 **E0 Generalist**，只作为后续专家训练和互补性比较的统一基线。
+- 该提升不能表述为“Gamma 已经稳定优于其他通用增强”：日期 cluster bootstrap 的区间仍跨 0，而且只有一个训练 seed 和 6 个 validation 日期组。这里冻结 E0 是为下一阶段建立统一参照，不是发布通用增强优越性结论。
 - `gamma` 相对 `geometry` 的总体前景 IoU 只高 `0.00422`；逐图为 `85` 胜、`97` 负、`4` 平，主要优势来自 `20250420` 和 `20250828`，并在 `20250514`、`20250811`、`20250910` 退化。因此它是候选第一名，不是无条件替代 geometry 的定论。
 - `geometry` 相对 `resize_only` 总体前景 IoU 提高 `0.00425`，逐图 `120` 胜、`62` 负、`4` 平，但把 `20250420` 从 `0.38619` 降至 `0.29610`，尾部风险不可忽略。
-- `brightness_contrast` 不值得继续作为通用主配方：它只把总体前景 IoU 提高 `0.00136`，前景 Precision 从 `0.86580` 提高到 `0.89484`，却把 Recall 从 `0.88235` 降到 `0.85575`，并让 `20250514` 前景 IoU 下降约 `0.10081`。它更像偏保守的高 Precision 专家候选，而不是基础模型增强。
-- 四个方案都未解决跨日期稳定性：最差日期前景 IoU 仍只有约 `0.296—0.436`。下一步不应继续盲目堆随机增强，而应复核 `20250420`、`20250507`、`20250514` 的真实图像特征与标注口径，并用少量重复种子区分增强收益和训练随机性。
+- `brightness_contrast` 不值得继续作为通用主配方：它只把总体前景 IoU 提高 `0.00136`，前景 Precision 从 `0.86580` 提高到 `0.89484`，却把 Recall 从 `0.88235` 降到 `0.85575`，并让 `20250514` 前景 IoU 下降约 `0.10081`。这只说明通用光度扰动能形成 Precision/Recall 偏置，不能把该 checkpoint 称为场景专家。
+- 四个方案都未解决跨日期稳定性：最差日期前景 IoU 仍只有约 `0.296—0.436`。这一结果的用途是暴露真实失败面，并为 E0 提供统一起点；seed 42 基础消融到此结束。
+
+## V1 场景索引与 E0 错误审查
+
+V1 场景索引已覆盖全部 1200 张图，严格区分客观图像/掩膜统计、仅用于候选排序的 `review_candidate_*` 代理以及尚待人工确认的真实场景字段。已有分类目录可按 stem 导入 1186 张图的形态标签，但来源统一标记为 `classification_directory_imported_unverified`，不能直接作为专家训练真值；其中 validation 有两张被分类为“无蓝藻水华”，分割掩膜前景占比分别约为 `0.0050` 和 `0.9203`，说明分类与分割口径存在冲突。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit)
+
+自动候选在 validation 的支持量为：反光 `20 张 / 4 日期`、风浪纹理 `82 / 5`、稀疏前景 `35 / 6`、复杂边界 `60 / 6`、低对比 `15 / 3`、纯背景 `0`。这些数量只能说明人工复核入口是否充足，不表示场景已被自动识别。当前 validation 没有空掩膜，因而不能独立验证纯背景误报专家；纯背景可保留为审查桶，但暂不作为可选择 checkpoint 的独立专家方向。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit)
+
+E0 的 validation 错误审查材料位于 `/home/tsk/projects/cyanobacteria_mae/docs/analysis/v1-e0-gamma-error-review/`，包含 `worst-iou`、`high-fp-burden` 和 `low-recall` 三组按拍摄段去重的 montage。初步视觉审查显示，错误主要落在稀疏/窄带/低对比水华、强波纹或反光、岸线与围隔设施以及绿色植被相邻区域；同一光学场景可能同时产生假阳性或漏检，所以专家必须按“可见场景 × 失败模式”定义，不能仅凭亮度、Gamma 或单一图像统计命名。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit)
 
 ## 论文收集起点
 
@@ -176,14 +192,18 @@ V1 现有 seed 42 的 `960/240` 固定划分是逐图随机划分，适合快速
 
 ## 下一步建议
 
-2026 年 8 月 28 日起，近期主线改为 V1-only 数据增强；此前以 V2 多场景底座为核心的六周安排暂停，不继续展开 V2 数据面、V1/V2 合并或 MAE 路由。面积算法接管、系统集成和部署仍属于本人后续责任，但当前不占主线。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus)
+2026 年 8 月 28 日起，近期主线保持 V1-only，但“数据增强”不再解释为寻找平均分最高的通用随机配方，而是作为创造场景定向专家的手段。此前以 V2 多场景底座为核心的安排继续暂停；test 保持封存，直到专家池、checkpoint 选择和路由假设全部冻结。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus) [方向纠正来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
 
-V1 增强下一步按以下顺序推进：
+后续按以下顺序推进：
 
-1. 保留 `resize_only`、`geometry`、`gamma` 三组 checkpoint 和完整逐图输出；淘汰 `brightness_contrast` 作为通用基础配方，但保留其高 Precision 专家价值记录。
-2. 先人工复核 `20250420`、`20250507`、`20250514` 的图像、掩膜和各方案预测，明确失败来自强反光、暗光低对比、浑浊、边界稀疏、标注差异还是其他真实因素；在完成这一步前不盲目追加色彩、噪声、模糊或合成增强。
-3. 对 `resize_only`、`geometry`、`gamma` 至少补两个不同随机种子，仍只用固定 validation、不碰 test；用多种子均值、方差和逐日期一致性决定 Gamma 是否成为 V1 基础训练配方。
-4. 如果 Gamma 的多种子优势成立，再基于已确认的失败场景只选一个单因素候选进入下一轮；如果优势消失，则以 `resize_only` 或 `geometry` 为基础，重新定义增强问题，而不是继续组合增强。
-5. 只有少量候选在日期隔离、多种子下稳定后，才考虑一次性 test 评估、迁移到 V2 或用于构造场景专家。
+1. 冻结 `gamma` seed 42 为 E0 Generalist；保留另外三组及正式 validation 输出作为基础消融记录，但不再补通用 profile seed，也不继续做通用增强排行榜。
+2. 先复核 validation，再沿日期和 `capture_segment_id` 复核 train 对应拍摄段。场景采用多标签分层：拍摄环境（开阔水面、岸线、设施、绿色植被）、光学扰动（反光、风浪、浑浊低对比、暗影）和目标形态（纯背景、稀疏薄膜、窄带、致密大面积）；图像统计只负责排序，人工复核后才进入训练。疑似标注冲突单独记录并从专家验证主张中排除。
+3. 根据 E0 的高 FP 与低 Recall 错误确定首个专家，不预先把某个随机增强命名为专家。当前最小候选池是：
+   - **E1 Hard-negative Precision Expert**：岸线、围隔/桥/船等设施、绿色植被以及反光/波纹诱发的假阳性；
+   - **E2 Sparse/Low-contrast Recall Expert**：开阔水面中的稀疏颗粒、薄膜、窄带水华，以及浑浊、风浪或反光下的漏检。
+4. 只先训练证据最强的一个专家。专家从 E0 权重初始化，但从 epoch 1 使用新 optimizer；保持完整 train rehearsal，目标场景约占 batch 的 `40%—50%`，优先使用真实场景重采样、hard-negative/hard-positive crop 和只作用于已确认目标场景的受控增强。首轮不使用 Barrientos smoke 数据，也不把全数据随机 Gamma 当作专家化。
+5. 场景进入训练前至少应有 train `≥60 张 / ≥3 日期`、validation `≥20 张 / ≥2 日期`，且 E0 在该场景显著弱于全局。专家保留需达到目标场景前景 IoU `+0.02` 或目标 Precision/Recall `+0.03`、逐图胜率 `≥60%`、增益覆盖至少两个 validation 日期、全局前景 IoU 回退 `≤0.005`，并控制相反方向指标回退 `≤0.01`。
+6. 构建“模型 × 场景”矩阵，报告目标场景增益、跨场景代价和逐图 oracle gap。oracle gap 按图像级路由口径计算：`mean_i(max_m IoU[i,m]) - max_m(mean_i IoU[i,m])`；低于 `0.010` 视为专家池失败，`0.010—0.015` 为边界，达到 `0.015` 才有初步路由价值，最好达到 `0.020` 再进入 MAE。
+7. 只有第一个专家形成真实互补性后才训练第二专家；只有专家池通过互补性门槛后，才开始部署特征、MAE 路由和 validation 上的回退阈值选择。test 最后只评估一次。
 
-当前阶段的完成标准不是立即形成 MAE 专家池，而是得到一套可复现、可归因、在 V1 日期隔离下仍有效的数据增强配方，并明确它改善了哪些真实错误、付出了什么 Precision/Recall 代价。
+当前阶段的完成标准是形成真实、稳定、绝对精度不过度牺牲的最小互补专家池，而不是证明某个通用增强 profile 的平均分最高。

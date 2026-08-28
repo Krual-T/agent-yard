@@ -37,6 +37,15 @@ sources:
   - id: cyanobacteria-v1-single-gpu-queue-adjustment
     resource: command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment
     author: lifekernel-agent
+  - id: cyanobacteria-v1-complementary-expert-priority
+    resource: conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority
+    author: human:tang-shaokun
+  - id: cyanobacteria-v1-date-s42-augmentation-r1
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-date-s42-augmentation-r1
+    author: lifekernel-agent
+  - id: cyanobacteria-v1-scene-and-e0-error-audit
+    resource: command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit
+    author: lifekernel-agent
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -63,7 +72,11 @@ sources:
 
 项目已新增统一的 eval-only 评测入口和显式 `--test-list` 隔离合同。评测按逐图像素 confusion 汇总总体及日期指标，输出 manifest、固定列表、总体结果、逐图结果和逐日期结果；训练入口确认 train、validation、test 无重复、无交集且 test 不进入训练。使用旧 `checkpoints/refine-v2/best.pt` 对新 test 的 502 张图做探索性错误画像，得到 mIoU `0.9219`、Macro Dice `0.9593`、前景 IoU `0.9062`、前景 Dice `0.9508`、前景 Precision `0.9702`、前景 Recall `0.9321`。该 checkpoint 来自旧随机图像级划分，已经见过新 test 中的大部分日期或图像，因此这些数字不是独立日期级测试成绩，只用于定位错误；较差日期包括 `20250503`、`20250401`、`20250723` 和 `20250506`，`20251117` 几乎全背景，前景 IoU 为 0 需单独解释。探索结果位于 `/home/tsk/projects/cyanobacteria_mae/docs/analysis/v2-group-s42-legacy-exploration/test/`。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v2-grouped-split-and-evaluation)
 
-当前首批待人工复核的两个专家方向为：一是反光、风浪、浑浊和低对比薄膜合并的光学水面扰动；二是岸线植被或设施假阳性与稀疏细带、小目标漏检合并的复杂岸线与稀疏边界。2026 年 8 月 28 日，汤少坤进一步明确当前主线应优先转向数据增强，并计划将 V1 与 V2 作为统一训练数据池使用，以避免单一版本在细分场景下数据不足。由于 V1 的 1200 张中有 1186 张与 V2 同名，统一数据池不能简单堆叠为 4400 张；需要先按图像去重、核对重叠样本的两版掩膜口径，为每张图确定唯一正式训练标签，再纳入 V1 独有且合格的样本。日期级隔离和统一评测工具继续沿用，增强只作用于训练集，validation/test 保持原始自然图像。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-v2-augmentation-priority)
+2026 年 8 月 28 日，汤少坤将近期范围收缩为 V1-only，先不处理 V2、V1/V2 合并和重复图像口径。数据增强的目的也进一步明确：不是寻找单个平均分最高的通用随机增强模型，而是创造真实、稳定、绝对精度不过度牺牲的互补专家池，最终服务 MAE 路由。`resize_only`、`geometry`、`brightness_contrast`、`gamma` 只承担 seed 42 基础消融，不作为专家模型，不自动补 seed 43/44。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
+
+V1 日期隔离 seed 42 基础消融已完成，validation 为 186 张、6 个日期，test 未使用。四组前景 IoU 分别为：`resize_only 0.77619`、`geometry 0.78044`、`brightness_contrast 0.77755`、`gamma 0.78466`。当前冻结 `gamma` 的 best checkpoint 为 E0 Generalist；该选择只建立后续统一基线，不表示单 seed 已证明 Gamma 具有稳定通用优势。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-date-s42-augmentation-r1)
+
+V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选排序。已有分类目录可导入 1186 张形态标签，但与分割掩膜存在冲突，不能直接作为场景或专家真值。E0 错误审查显示，当前优先候选应按“可见场景 × 失败模式”定义：一类是岸线、设施、绿色植被和反光/波纹诱发假阳性的 hard-negative Precision 专家；另一类是开阔水面中的稀疏、窄带、低对比水华及扰动下漏检的 Recall 专家。当前 validation 没有空掩膜，因此纯背景只能作为审查桶，暂不能独立支撑专家 checkpoint 选择。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit)
 
 2026 年 8 月 27 日进一步核查双卡性能后，确认当前两张 RTX 3090 没有 NVLink，跨卡拓扑为不同 NUMA 节点之间的 `SYS`，正式 RecepNet DDP 的总体吞吐仅约为历史单卡的 `1.33×`；运行时还存在 DataLoader/OpenCV 线程过多、逐 batch GPU/CPU 同步、额外 collective 和 GPU 1 热降频等性能损失。汤少坤据此决定：正在运行的 RecepNet DDP 不重启，后续 V1 迁移及新的蓝藻实验默认采用“一张 GPU 运行一个独立任务”的方式；每个单卡任务恢复 `batch 2 × accumulate 4 = 8` 的有效 batch，固定数据划分、随机种子和评价口径，并隔离 checkpoint 与日志。两张卡用于并发互不依赖的实验；只有单卡无法容纳实验所需的本地 batch，或确需缩短单次实验墙钟时间且经过吞吐基准证明有收益时，才重新使用 DDP；模型本身无法放入单卡时需要模型分片等其他方案，普通 DDP 不能解决。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy) [实施来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
@@ -77,7 +90,7 @@ sources:
 
 截至 2026 年 8 月 27 日，近期优先事项是向老师提交一份以两周为单位的项目实现计划表。老师要求计划逐项对应实施方案章节，汤少坤后续按本人统一负责 `3.2—3.5` 全部任务的口径编制；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
-汤少坤决定先按两周逐段讨论未来一个半月，优先完成多场景数据、分场景评测和专家训练前置条件；暂不把工时消耗在不影响研究推进的小规模数据数量差异上，也不在专家互补性成立前启动蓝藻 MAE。首个六周计划集中对应实施方案 `3.2.2—3.2.3`、`3.3.2—3.3.3`，并在第三周期完成 `3.3.4` 的启动条件判断。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-multiscene-six-week-plan)
+当前近期研究主线是：冻结 V1 E0，人工确认真实场景桶，只训练证据最强的一个定向专家，构建“模型 × 场景”性能矩阵并验证目标增益、跨场景代价和 oracle gap。只有首个专家产生足够互补性后才训练第二专家；只有专家池通过门槛后才启动部署特征和 MAE 路由。V2、面积算法和系统集成仍属于项目责任，但当前不占研究主线。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
 
 ## MAE 命名
 
