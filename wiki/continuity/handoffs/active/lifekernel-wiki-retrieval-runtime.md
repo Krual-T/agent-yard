@@ -35,6 +35,9 @@ sources:
   - id: datgs-wiki-closure-audit
     resource: command://ssh/fayu-dev-tsk/datgs-wiki/2026-08-28-closure-audit
     author: process:jarvis
+  - id: datgs-wiki-skill-install
+    resource: command://ssh/fayu-dev-tsk/datgs-wiki/2026-08-28-maintain-skill-install
+    author: process:jarvis
 ---
 
 # LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
@@ -55,7 +58,7 @@ Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识�
 
 2026-08-28 的只读闭环审计显示，Wiki HEAD 为 `86539936ee72797381b02a08ff1bcc176c5df8d7`，共 17 个 OKF 文档，校验为 0 错误、0 警告，索引 fresh，旧主题的中文查询可以稳定路由到相关页面，Markdown 内部链接没有断链。但持续维护尚未闭环：维护 cursor 仍停在 2026-08-22 的 DATGS 提交 `94e5394e16c348f4343e8dceb6afabff7b3859a6`；当前开发机的 `origin/develop` 至少已有 7 个 first-parent merge 和 2 个 Agent 范围内的 first-parent 非 merge 提交未被 cursor 审阅。16 个知识页中有 14 个页面引用的代码路径在各自复核基线后发生变化；73 条来源引用中有 12 条已经失效，涉及 6 个唯一路径，包括旧架构文档、旧公开投影设计、旧写作迁移链和已删除的 `server/agent_runtime/public_projection/message_projectors.py`。新写作 v6、双语资源、Skill 缓存事故和部署问题也没有形成有效页面路由。
 
-Wiki 当前没有 Git remote；开发机仓库根 `AGENTS.md` 只规定何时建议沉淀知识，没有接入“路径不明确时先查询 Wiki”的消费路由，维护 Skill 也未部署在开发机项目内。因而当前状态应判断为：格式、索引和初始知识横截面健康，但变化发现、失效复核、日常消费和异机恢复没有形成持续闭环。
+Wiki 当前没有 Git remote；开发机仓库根 `AGENTS.md` 只规定何时建议沉淀知识，没有接入“路径不明确时先查询 Wiki”的消费路由。2026-08-28 已按汤少坤要求把 `$maintain-datgs-wiki` 安装到开发机后端项目的 `.agents/skills/maintain-datgs-wiki/`，不放入 `fayu-team`；现有 `.agents/skills/.gitignore` 会把它保留为开发机本地 Skill，不进入团队仓库提交。开发机 Codex 已成功发现并显式调用该 Skill 的 `review` 模式，但在发现 cursor 后存在直接触及 `agent_runtime` 的 first-parent 非 merge 提交 `cdc1d1dd6209de8b4c66acbf09b91a6ee3e1954f` 后按合同停止：如果继续按 merge-only cursor 推进，这项变更会被永久越过。该次审阅未修改真实 Wiki、未推进 cursor、未提交或推送。因而当前状态应判断为：格式、索引和初始知识横截面健康，维护入口已经安装，但变化发现合同、失效复核、日常消费和异机恢复仍未形成持续闭环。
 
 ## 已确认决定
 
@@ -71,9 +74,10 @@ Wiki 当前没有 Git remote；开发机仓库根 `AGENTS.md` 只规定何时建
 ## 下一步
 
 1. 真实使用中观察高影响漏召回和无关读取；没有证据前不增加 embedding、OpenViking 或常驻服务。
-2. 先审阅 cursor 后已经积压的 merge 与非 merge 变化，复核 14 个已被代码变更触及的页面，修正已删除的公开投影代码引用，再推进 cursor。
-3. 使维护机制与当前“按长期知识价值覆盖整个后端”的治理范围一致，并明确捕获 first-parent 非 merge、重命名和删除；查询回归应断言目标页面，而不只检查命令成功。
-4. 决定是否把 Wiki 查询路由接回 DATGS 根 `AGENTS.md`，并为无远端的独立 Wiki 建立可恢复备份。
+2. 先修正 `$maintain-datgs-wiki` 的 merge-only cursor 合同，使它能按 first-parent 顺序捕获并审阅非 merge 提交，避免推进 cursor 时永久越过 `cdc1d1dd` 等直接提交。
+3. 再审阅 cursor 后已经积压的 merge 与非 merge 变化，复核 14 个已被代码变更触及的页面，修正已删除的公开投影代码引用，然后推进 cursor。
+4. 使维护机制与当前“按长期知识价值覆盖整个后端”的治理范围一致，并明确捕获重命名和删除；查询回归应断言目标页面，而不只检查命令成功。
+5. 决定是否把 Wiki 查询路由接回 DATGS 根 `AGENTS.md`，并为无远端的独立 Wiki 建立可恢复备份。
 
 ## 资料
 

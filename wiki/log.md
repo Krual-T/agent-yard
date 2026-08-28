@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-28
+* **Update**: Recorded DATGS maintain-datgs-wiki installation and merge-only review blocker
 * **Update**: Refined DATGS Wiki closure audit with broken-source evidence
 * **Update**: Updated DATGS Wiki closure audit with 2026-08-28 remote evidence
 
