@@ -5,23 +5,26 @@
 `maintenance/merge-cursor.yaml` uses:
 
 ```yaml
-schema_version: 1
+schema_version: 2
 target_ref: origin/develop
-last_reviewed_merge: <full SHA>
+last_reviewed_commit: <full SHA>
 reviewed_at: <ISO 8601 timestamp or null>
 ```
 
-`last_reviewed_merge` may initially be a non-merge commit at the initialized
-`origin/develop` HEAD. It must remain an ancestor of `target_ref`.
+Schema v1 `last_reviewed_merge` is accepted only as an input migration path.
+The next candidate must write schema v2. `last_reviewed_commit` must remain an
+ancestor of `target_ref`; every first-parent commit after it must be reviewed.
 
-## Evidence for each merge
+## Evidence for each commit
 
-- Actual integrated change: `git diff <merge>^1 <merge>`.
-- Topic-branch context: commits reachable from the second parent but not the first.
+- Actual integrated change: `git diff <commit>^1 <commit>`.
+- Merge topic-branch context: commits reachable from the second parent but not the first.
 - Current truth: files and tests at the current target ref.
 - Existing explanatory source: related `docs/` content in the selected diff.
 
-Do not infer runtime behavior from the merge message alone.
+Do not infer runtime behavior from the commit message alone. Review renames and
+deletions explicitly so stale `sources` and `x-datgs.code_refs` are updated or
+removed before advancing the cursor.
 
 ## Candidate page frontmatter
 

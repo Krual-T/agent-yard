@@ -1,6 +1,6 @@
 interface:
   display_name: "Maintain DATGS Wiki"
-  short_description: "Review DATGS merges and propose developer Wiki updates"
-  default_prompt: "Use $maintain-datgs-wiki to review unreviewed DATGS merges and prepare a Wiki diff."
+  short_description: "Review DATGS changes and propose developer Wiki updates"
+  default_prompt: "Use $maintain-datgs-wiki to review unreviewed DATGS first-parent commits and prepare a Wiki diff."
 policy:
   allow_implicit_invocation: false

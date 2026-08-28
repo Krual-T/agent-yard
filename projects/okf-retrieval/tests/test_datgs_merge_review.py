@@ -63,25 +63,58 @@ class MergeReviewTests(unittest.TestCase):
             "class Runtime:\n    pass\n",
         )
         second = self.merge_feature("unrelated", "server/payments/pay.py", "paid = True\n")
+        direct_path = self.root / "server" / "agent_runtime" / "direct.py"
+        direct_path.write_text("DIRECT = True\n", encoding="utf-8")
+        command(self.root, "git", "add", str(direct_path.relative_to(self.root)))
+        command(self.root, "git", "commit", "-m", "direct runtime fix")
+        direct = command(self.root, "git", "rev-parse", "HEAD")
         target = command(self.root, "git", "rev-parse", "HEAD")
 
-        merges = merge_review.enumerate_merges(self.root, self.cursor, target)
-        first_record = merge_review.merge_record(self.root, first)
-        second_record = merge_review.merge_record(self.root, second)
+        commits = merge_review.enumerate_commits(self.root, self.cursor, target)
+        first_record = merge_review.commit_record(self.root, first)
+        second_record = merge_review.commit_record(self.root, second)
+        direct_record = merge_review.commit_record(self.root, direct)
 
-        self.assertEqual(merges, [first, second])
-        self.assertEqual(first_record["relevant_files"], ["server/agent_runtime/runtime.py"])
-        self.assertEqual(second_record["relevant_files"], [])
-        self.assertIn("class Runtime", first_record["diff"])
+        self.assertEqual(commits, [first, second, direct])
+        self.assertEqual(first_record["kind"], "merge")
+        self.assertEqual(first_record["changed_files"], ["server/agent_runtime/runtime.py"])
+        self.assertEqual(second_record["changed_files"], ["server/payments/pay.py"])
+        self.assertEqual(direct_record["kind"], "direct")
+        self.assertEqual(direct_record["changed_files"], ["server/agent_runtime/direct.py"])
 
-    def test_docs_and_tests_require_module_evidence(self) -> None:
-        merge = self.merge_feature(
-            "docs",
-            "docs/runtime.md",
-            "The server/agent_sessions coordinator owns reconnect.\n",
+    def test_rename_and_delete_are_explicit(self) -> None:
+        original = self.root / "server" / "agent_runtime" / "old.py"
+        original.parent.mkdir(parents=True, exist_ok=True)
+        original.write_text("OLD = True\n", encoding="utf-8")
+        command(self.root, "git", "add", str(original.relative_to(self.root)))
+        command(self.root, "git", "commit", "-m", "add old runtime module")
+        command(
+            self.root,
+            "git",
+            "mv",
+            "server/agent_runtime/old.py",
+            "server/agent_runtime/new.py",
         )
-        paths = merge_review.relevant_files(self.root, merge)
-        self.assertEqual(paths, ["docs/runtime.md"])
+        command(self.root, "git", "commit", "-m", "rename runtime module")
+        renamed = command(self.root, "git", "rev-parse", "HEAD")
+        command(self.root, "git", "rm", "server/agent_runtime/new.py")
+        command(self.root, "git", "commit", "-m", "remove runtime module")
+        deleted = command(self.root, "git", "rev-parse", "HEAD")
+
+        rename_record = merge_review.commit_record(self.root, renamed)
+        delete_record = merge_review.commit_record(self.root, deleted)
+
+        self.assertEqual(
+            rename_record["renames"],
+            [
+                {
+                    "status": "R100",
+                    "old_path": "server/agent_runtime/old.py",
+                    "path": "server/agent_runtime/new.py",
+                }
+            ],
+        )
+        self.assertEqual(delete_record["deletions"], ["server/agent_runtime/new.py"])
 
     def test_cursor_and_head_change_guards(self) -> None:
         wiki = Path(self.temporary.name) / "wiki"
@@ -91,6 +124,12 @@ class MergeReviewTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.assertEqual(merge_review.load_cursor(wiki)["last_reviewed_merge"], self.cursor)
+        self.assertEqual(merge_review.cursor_commit(merge_review.load_cursor(wiki)), self.cursor)
+        (wiki / "maintenance" / "merge-cursor.yaml").write_text(
+            yaml.safe_dump({"schema_version": 2, "last_reviewed_commit": self.cursor}),
+            encoding="utf-8",
+        )
+        self.assertEqual(merge_review.cursor_commit(merge_review.load_cursor(wiki)), self.cursor)
 
         command(wiki, "git", "init", "-b", "main")
         command(wiki, "git", "config", "user.name", "Test")
@@ -101,6 +140,14 @@ class MergeReviewTests(unittest.TestCase):
         patch.write_text("", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Wiki HEAD changed"):
             merge_review.apply_candidate(wiki, "0" * 40, patch, "wiki: test")
+
+    def test_query_check_contract(self) -> None:
+        self.assertEqual(
+            merge_review.parse_query_check("concepts/skill-runtime.md::Skill 缓存如何刷新"),
+            ("concepts/skill-runtime.md", "Skill 缓存如何刷新"),
+        )
+        with self.assertRaisesRegex(ValueError, "expected-path"):
+            merge_review.parse_query_check("missing separator")
 
     def test_skill_disables_implicit_invocation(self) -> None:
         openai = yaml.safe_load((SCRIPT.parents[1] / "agents" / "openai.yaml").read_text(encoding="utf-8"))
