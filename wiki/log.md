@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-28
+* **Update**: Refocused cyanobacteria work on V1-only data augmentation and paused V2
 * **Update**: 纠正蓝藻主线为V1+V2去重统一数据池与数据增强优先
 * **Update**: Recorded DATGS maintain-datgs-wiki installation and merge-only review blocker
 * **Update**: Refined DATGS Wiki closure audit with broken-source evidence
