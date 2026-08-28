@@ -36,6 +36,7 @@ sources:
 
 ## 已确认决定
 
+- 2026-08-28 汤少坤明确纠正写作会话架构：前端 `/chat/write` 对应的后端会话逻辑应与其他问答 Assistant 一致，统一通过 Agent Session 和 `AgentRuntimeOrchestrator`；写作 Assistant 不应另建一套问答生命周期，差异只应由中间件完成写作阶段 Prompt 注入。该决定覆盖此前允许独立写作会话壳和集中式 V6 特判的旧方案。
 - 运行链保持为：意图识别 → 宏观调研 → 总规划与 G2 确认 → 深度调研 → 证据评估 → 写作蓝图 → 一次性全文写作 → 审验。
 - 写作意图唯一产物为 `representation.json`，只包含 `task`、`purpose`、`audience`、`situation_genre` 和 `constraints`。
 - 宏观调研负责建立问题空间；总规划智能体在深调前产出 `research_plan.md`；写作蓝图智能体在证据评估后产出 `writing_blueprint.md`。三个阶段不互相代写。
@@ -47,6 +48,8 @@ sources:
 
 ## 当前状态
 
+- 2026-08-28 已在 Fayu 开发机 `/home/tsk/projects/datgs-backend` 切换并跟踪远端最新 `feat/write-v6-20260818`，尖端为 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`。切换前工作树干净；原本地 `develop` 比 `origin/develop` 多 1 个提交，未被改写或删除。
+- 当前实现虽然最终用 `AgentRuntimeOrchestrator` 执行各写作阶段，但 `/write` 外层另外维护了 `write_workflow`、`write_stage_run`、写作消息、事件、快照、恢复入口和阶段调度，并在 Orchestrator、AssistantManager 与 AgentSessionService 中散布写作特判；因此仍是“独立领域问答壳复用 AgentRuntime”，不符合上面的统一会话架构决定。
 - 截至 2026-08-27，写作意图、宏观调研、总规划和写作蓝图已经形成正式设计候选；刘洋的写作 V6 分支已通过 Merge #711（`6bf9d075`，`feat/write-v6-20260818`）合入 `origin/develop`，深度调研设计应以该版本为当前工程基线。
 - 当前 `material_research` 已能把 `research_plan` 中的 `research_tasks` 投影为调研任务，并要求每项产出 `materials/dig_<task_id>.json` 及通过校验的 `.verify.json`；缺失或不合格分片会自动补跑一次，仍不完整则阻断 `evidence_assessment`。先前关于“分片校验不能可靠阻断后续链路”的判断已经过时。
 - 当前父运行仍按既有任务一次性派发同一种 `deep_researcher`，没有共享研究议程、跨任务去重与冲突登记、基于证据缺口的定向补波和全局预算停止；因此仍不等同于目标深调协调智能体。
@@ -63,11 +66,11 @@ sources:
 
 ## 下一步
 
-1. 先以当前 `develop` 的 `MaterialResearchShard`、分片校验和证据入库为兼容边界，定义深调协调智能体的启动、完成和失败交接，不先推翻已合入的数据合同。
-2. 定义资料子智能体的问题包与 evidence patch，明确支持证据、反证、替代解释、适用范围、失败状态、剩余缺口和禁止回传的完整轨迹。
-3. 定义协调智能体的共享研究议程、单写者合并、跨任务去重、冲突登记、预算更新、定向补波和全局停止合同，并映射到当前 `material_research` 调度接缝。
-4. 建立输出消费矩阵，切清深调局部证据判断与 `evidence_assessment` 全局综合、写作可用性裁决之间的边界。
-5. 使用通用长文、内参专报和高歧义官方文章验证跨波次资料利用、证据可追溯性、失败传播、循环终止和下游成文效果。
+1. 先绘制普通问答与当前写作入口的双状态源和调用链，确定 Agent Session/Public Cell 为唯一会话真源；写作数据库只保留任务、阶段和正式产物，不再保存一套面向前端的对话消息与事件。
+2. 把写作入口收敛到普通 `AgentSessionService.create_turn` / `AgentRuntimeOrchestrator` 链路，通过写作中间件注入阶段 Prompt 和运行约束；删除 Orchestrator、AssistantManager、AgentSessionService 中可由中间件替代的 `write` 特判。
+3. 为现有 `/write` 产品接口制定兼容或迁移边界，避免直接删除任务快照、确认门和文章版本合同；先迁移会话职责，再处理领域状态机。
+4. 在统一会话基线上，以当前 `MaterialResearchShard`、分片校验和证据入库为兼容边界，继续定义深调协调智能体的启动、完成、失败交接和 evidence patch。
+5. 使用普通问答回归、写作首轮、G1/G2 恢复、成稿改稿和 SSE/Public Cell 投影联合验收，确认不再出现双消息源或专用问答路径。
 
 ## 资料
 
