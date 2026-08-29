@@ -24,6 +24,8 @@ sources:
 - 写作差异只由 `WriteWorkflowMiddleware → WriteStagePolicyResolver → WriteStagePolicy` 装配；通用 Runtime 不判断写作阶段。
 - 一条用户消息对应一个 Agent Turn。自动阶段在同一 Turn 连续推进；等待确认时任意输入都恢复当前中断，只有显式取消后才能创建新 Turn。
 - 主智能体持有 `write_complete_stage`，服务端决定下一阶段；子智能体只写约定 Workspace 文件并自然返回。
+- `AssistantDefinition` 只表达静态能力上限，不增加 `runtime_extension_ids`；顶层 `assistant_id` 在解析 Bundle 后选择运行策略，当前阶段只从该 Bundle 派生 Prompt、工具和子智能体视图。
+- 写作主智能体和子智能体的工具上限按语义组组成稳定有序元组；阶段策略必须同时受 Definition ceiling、角色 ceiling 和当前阶段 grant 约束。
 - Prompt、固定 Workspace 文件名和正式产物只维护中文版本；写作主智能体与子智能体均不装配 Bash。
 - 本次只改后端，不改前端。
 
@@ -33,10 +35,10 @@ sources:
 
 ```text
 写作意图整理
-→ 写作意图确认
+→ 等待用户确认该次写作意图提交
 → 宏观调研
 → 研究方案编制
-→ 研究方案确认
+→ 等待用户确认该次研究方案提交
 → 深度调研
 → 证据评估
 → 写作蓝图
@@ -45,9 +47,11 @@ sources:
 → 完成
 ```
 
-意图确认复用 `ask_user_question`，研究方案确认使用 `write_request_plan_confirmation`。通用 `InterruptAdapterRegistry` 统一负责中断值、公开投影、恢复校验、取消消息和恢复前副作用。确认恢复前阶段可能已推进，因此 Runtime 只对 checkpoint 已验证的原 `tool_name/tool_call_id` 精确放行重放，不按工具名扩大权限。
+确认不再是可运行的独立阶段，也没有独立确认工具。`write_complete_stage` 在写作意图和研究方案阶段提交产物后，根据来源阶段条件中断；`current_stage` 和 generation 在确认前保持来源值，`workflow_state=waiting_for_input`，`stage_state.pending_confirmation` 保存与产物 hash 绑定的 receipt。普通阶段仍由同一工具直接推进。
 
-阶段策略在每次模型和工具调用前重新读取 `write_task.current_stage/generation`，动态注入 Prompt 并硬校验工具、子智能体、Workspace 路径、并发和阶段提交。深度调研由主智能体派发协调智能体，协调智能体再并发派发资料智能体；资料智能体分别写独立分片和校验结果，协调智能体写完成清单后返回主智能体。
+通用 `InterruptAdapterRegistry` 统一负责中断值、公开投影、恢复校验、取消消息和恢复前副作用。确认副作用在恢复 ToolNode 前以 receipt/hash/CAS 应用；随后 LangGraph 重放原 `write_complete_stage` 时，Runtime 只对 checkpoint 已验证的原 `tool_name/tool_call_id` 精确放行，并按 `source_stage/source_generation` 标记旧 ToolMessage，不能误算成下一阶段的提交结果。同答案重试幂等，不同答案、过期 generation 或产物 hash 变化均冲突。
+
+写作中间件位于 `server/agent_runtime/middleware/write_workflow.py`。阶段策略在每次模型和工具调用前重新读取 `write_task.current_stage/generation`，用 Jinja2 `StrictUndefined` 渲染动态阶段 Prompt，并从一次解析出的 Bundle 投影当前阶段可见的工具和子智能体；工具执行前再按最新状态硬校验工具、子智能体、Workspace 路径、并发和阶段提交。深度调研由主智能体派发协调智能体，协调智能体再并发派发资料智能体；资料智能体分别写独立分片和校验结果，协调智能体写完成清单后返回主智能体。
 
 ## Workspace 与正文
 
@@ -91,13 +95,18 @@ workspace/内部/
 - 2026-08-29 为便于共同审阅 diff，已将本地 5 个未推送提交以 mixed reset 撤回到 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`；分支 HEAD 现与远端一致，实施代码和测试完整保留为未暂存工作区改动。
 - 被撤回的提交依次为 `39d3c48d`、`e7762a59`、`2d3c9c2b`、`c53396c2`、`448e94f2`，仍可通过 reflog 恢复。
 - 开发机原有未提交删除 `server/agent_runtime/backends/__init__.py` 原样保留，并与本轮展开后的 diff 共存；审阅时不要误归入本次重构。
+- 2026-08-29 已完成 Definition/Runtime 解耦与确认链收口：删除 `runtime_extension_ids` 和旧确认工具/确认阶段；新增按顶层 Assistant 选择的 `AssistantRuntimeStrategy`，随单次 Bundle 传递；写作阶段中间件迁入 `server/agent_runtime/middleware/write_workflow.py`。
+- 阶段能力采用具名语义元组和有序并集；主智能体、协调智能体、资料智能体及其他写作子智能体各自有静态 ceiling，当前策略再按阶段收窄。主模型与协调子智能体只看到当前阶段可派发的子智能体视图，不再看到完整目录。
+- `write_complete_stage` 统一提交阶段并在写作意图、研究方案提交后条件中断。Cancel 后保留 pending receipt；下一 Turn 只能读取待确认产物并重新呈现同一 receipt，不能改写文件或派发子智能体。
+- 已修复真实恢复缺口：确认副作用推进数据库后，旧 `write_complete_stage` 的 ToolNode 重放会绕过新阶段预校验，先按原 tool call 查回 completion receipt；相同确认重试也不再依赖确认后可能变化的 Workspace 文件。
 
 验证结果：
 
-- 关键写作 Runtime、准入、中断与 Workspace 单元测试：`50 passed`；
-- 新三表、正文、批注、Turn 准入、中断冲突和 Workspace API 真实 PostgreSQL/Redis 回归：`23 passed`；
+- 2026-08-29 最终核心组合回归：`91 passed`；
+- 写作统一领域真实 PostgreSQL 回归单独运行：`20 passed`；
+- Definition、阶段策略、中间件与能力上限相关单元组合：`36 passed`；
 - 主 Alembic 迁移、schema drift 和 downgrade 回归：`9 passed`；
-- 所有改动 Python 文件通过 `compileall` 与 Ruff `E9/F/I`，新增测试通过 DATGS 测试审计，`git diff --check` 通过；
+- 所有本轮改动 Python 文件通过 `compileall`、Ruff `E9/F/I` 和 `git diff --check`；目标测试审计只报告该大型集成文件及既有测试中原先存在的长度/docstring/异常文本断言问题，本轮新增用例未产生新的审计类型；
 - 更大范围单元回归只有既有环境或基线失败：缺 Pandoc 1 项，以及 DeepSeek 价格、缺失内参脚本和 `publish_artifact` 测试配置共 8 项；这些在干净基线可复现，与本次改动无关。
 
 ## 迁移边界与下一步
