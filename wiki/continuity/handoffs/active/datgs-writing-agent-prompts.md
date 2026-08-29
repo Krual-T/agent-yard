@@ -91,6 +91,7 @@ workspace/内部/
 ## 已实施状态
 
 - 开发机仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。
+- 后续 DATGS 实施和验证直接在该远程开发机工作，不再通过本地 `/tmp` 镜像中转；LifeKernel 本地只维护 continuity 记录。
 - 分支：`feat/write-v6-20260818`；实施前远端尖端为 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`。
 - 2026-08-29 为便于共同审阅 diff，已将本地 5 个未推送提交以 mixed reset 撤回到 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`；分支 HEAD 现与远端一致，实施代码和测试完整保留为未暂存工作区改动。
 - 被撤回的提交依次为 `39d3c48d`、`e7762a59`、`2d3c9c2b`、`c53396c2`、`448e94f2`，仍可通过 reflog 恢复。

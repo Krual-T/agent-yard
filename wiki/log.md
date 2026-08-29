@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-29
+* **Update**: Recorded direct-remote workflow for subsequent DATGS changes
 * **Update**: Updated DATGS writing runtime handoff after strategy, stage-view, and conditional-confirmation refactor
 * **Update**: Recorded mixed reset of five DATGS writing runtime commits for diff review
 
