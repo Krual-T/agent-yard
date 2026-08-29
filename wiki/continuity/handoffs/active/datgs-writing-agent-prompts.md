@@ -88,14 +88,9 @@ workspace/内部/
 
 - 开发机仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。
 - 分支：`feat/write-v6-20260818`；实施前远端尖端为 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`。
-- 开发机当前本地提交：
-  - `39d3c48d refactor(write): unify writing assistant on agent runtime`
-  - `e7762a59 test(write): cover unified runtime and article domain`
-  - `2d3c9c2b fix(write): close unified runtime integration regressions`
-  - `c53396c2 test(write): configure article projection in integration tests`
-  - `448e94f2 fix(write): align task thread foreign key metadata`
-- 未推送远端。
-- 开发机原有未提交删除 `server/agent_runtime/backends/__init__.py` 原样保留，未进入上述提交。
+- 2026-08-29 为便于共同审阅 diff，已将本地 5 个未推送提交以 mixed reset 撤回到 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`；分支 HEAD 现与远端一致，实施代码和测试完整保留为未暂存工作区改动。
+- 被撤回的提交依次为 `39d3c48d`、`e7762a59`、`2d3c9c2b`、`c53396c2`、`448e94f2`，仍可通过 reflog 恢复。
+- 开发机原有未提交删除 `server/agent_runtime/backends/__init__.py` 原样保留，并与本轮展开后的 diff 共存；审阅时不要误归入本次重构。
 
 验证结果：
 
