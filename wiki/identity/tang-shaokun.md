@@ -8,10 +8,10 @@ keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程�
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-08-26T11:34:23+08:00
+  at: 2026-08-30T21:31:58+08:00
 verified:
   by: human:tang-shaokun
-  at: 2026-08-26T11:34:23+08:00
+  at: 2026-08-30T21:31:58+08:00
 sources:
   - id: owner-statement
     resource: conversation://lifekernel/2026-07-31
@@ -27,6 +27,9 @@ sources:
     author: human:tang-shaokun
   - id: masters-program-and-graduation-requirements
     resource: conversation://lifekernel/2026-08-27-academic-state
+    author: human:tang-shaokun
+  - id: company-weekly-pr-link-format
+    resource: conversation://lifekernel/2026-08-30-company-weekly-pr-link-format
     author: human:tang-shaokun
 ---
 
@@ -59,5 +62,9 @@ sources:
 
 - 截至 2026 年 8 月，在 Fayu 的岗位是大模型应用开发工程师。[来源](conversation://lifekernel/2026-08-14-technical-profile)
 - 在学校的研究方向大致是蓝藻相关的计算机视觉；“大致”表示方向范围，不能扩写为已经确定的具体课题。[来源](conversation://lifekernel/2026-08-14-technical-profile)
+
+## 工作输出偏好
+
+- 公司周报引用代码 PR 时，不裸写编号；统一写成 `PR：真实标题`，并将真实标题链接到对应 PR 页面。[来源](conversation://lifekernel/2026-08-30-company-weekly-pr-link-format)
 
 Fayu 工作属于研一期间的线上实习，其披露限制见 [`Fayu 实习披露边界`](../decisions/fayu-internship-disclosure-boundary.md)。学校侧具体项目与个人职责见 [`蓝藻水华图像自适应智能识别模型库及水华面积算法研发`](../projects/cyanobacteria-water-bloom-vision.md)。

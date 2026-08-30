@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-30
+* **Update**: Recorded company weekly PR link formatting preference
 * **Update**: Recorded stage-by-stage writing contract audit as next-week priority
 * **Update**: Updated DATGS writing runtime source branch after four commits
 * **Update**: Updated DATGS writing runtime handoff after four commits on 2026-08-29 to 2026-08-30
