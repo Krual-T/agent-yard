@@ -6,7 +6,7 @@ tags: [continuity, work, datgs, writing-agent, agent-runtime]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-30T21:10:45+08:00
+  at: 2026-08-30T21:28:06+08:00
 sources:
   - id: datgs-write-unified-runtime
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=user/tangshaokun/20260829_refactor_write_agent_runtime
@@ -121,7 +121,8 @@ workspace/内部/
 
 下一步：
 
-1. 发起并完成写作统一 Runtime 重构 PR 的审阅，收口 Ruff 和全局 migration drift；
-2. 运行真实 `/chat/write` 长任务，验证阶段连续推进、确认/取消恢复、深调重派、正文修订和批注逐项决定；
-3. 核对目标环境迁移、旧消费者和正文投影，避免代码侧 Contract 与部署事实混淆；
-4. 配合前端联调统一正文版本、候选差异和反馈决定接口；前端改造仍作为独立任务处理。
+1. 下周优先逐阶段审计写作业务合同：明确目标与非目标、进入与结束条件，以及成功、信息不足、用户要求修改和工具失败时的状态迁移与推进权限；
+2. 核对用户消息、既有产物、任务配置、体裁和附件的权威边界，并逐阶段明确主智能体与子智能体的判断、委派、生产、验收、停止和禁止越权职责；
+3. 核对服务端自动注入的阶段、`state_version`、体裁、任务项、限制和返修意见，以及主子智能体工具权限与 Workspace 精确读写范围；
+4. 明确正式产物的机器/人类用途、格式、字段、版本与唯一真相源，区分确定性校验和模型判断，定义错误返回与返修路径；
+5. 核对用户可见说明、确认和结果，禁止暴露内部状态及实现字段；形成逐阶段审查矩阵和整改清单后，再开展真实长会话回归、PR 审阅、迁移收口和前端联调。
