@@ -6,10 +6,10 @@ tags: [continuity, work, datgs, writing-agent, agent-runtime]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-25T20:59:25+08:00
+  at: 2026-08-30T21:10:45+08:00
 sources:
   - id: datgs-write-unified-runtime
-    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=feat/write-v6-20260818
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=user/tangshaokun/20260829_refactor_write_agent_runtime
     author: project:datgs-backend
   - id: writing-agent-unified-runtime-conversation
     resource: conversation://lifekernel/2026-08-28-writing-agent-unified-runtime
@@ -82,20 +82,18 @@ workspace/内部/
 
 正文领域收敛为三张表：
 
-- `write_task`：任务、Thread 绑定、阶段、CAS generation、确认哈希和当前 Head；
+- `write_task`：任务、Thread 绑定、阶段、任务级 `state_version`、确认哈希和当前 Head；
 - `write_article_checkpoint`：正文身份、血缘、来源、幂等键，以及当前 checkpoint 的批注和批注改稿状态；
 - `write_article_blob`：按 SHA-256 内容寻址的 Markdown Blob。
 
-只有正式正文产生 checkpoint。Agent 初稿、Agent 修订、用户整体编辑、批注合成和历史恢复共用正文提交语义；相同正文为 no-op，过期 generation 或 Head 返回冲突，恢复旧版复用 Blob。
+只有正式正文产生 checkpoint。Agent 初稿、Agent 修订、用户整体编辑、批注合成和历史恢复共用正文提交语义；相同正文为 no-op，过期 `state_version` 或 Head 返回冲突，恢复旧版复用 Blob。
 
 ## 已实施状态
 
 - 开发机仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。
 - 后续 DATGS 实施和验证直接在该远程开发机工作，不再通过本地 `/tmp` 镜像中转；LifeKernel 本地只维护 continuity 记录。
-- 分支：`feat/write-v6-20260818`；实施前远端尖端为 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`。
-- 2026-08-29 为便于共同审阅 diff，已将本地 5 个未推送提交以 mixed reset 撤回到 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c`；分支 HEAD 现与远端一致，实施代码和测试完整保留为未暂存工作区改动。
-- 被撤回的提交依次为 `39d3c48d`、`e7762a59`、`2d3c9c2b`、`c53396c2`、`448e94f2`，仍可通过 reflog 恢复。
-- 开发机原有未提交删除 `server/agent_runtime/backends/__init__.py` 原样保留，并与本轮展开后的 diff 共存；审阅时不要误归入本次重构。
+- 当前分支：`user/tangshaokun/20260829_refactor_write_agent_runtime`；以 `ac8ad724a705287b75f4ff1bfa8d1087ec921a3c` 为实施基线，2026-08-30 21:05 的 HEAD 为 `c3c962de64af7b67255054334caa1235782573ea`，工作树干净且 `origin/user/tangshaokun/20260829_refactor_write_agent_runtime` 已包含该提交。
+- 2026-08-29 至 08-30 已形成四个正式提交：`5a2319a9` 统一写作 Agent Runtime 与正文版本域，`67afa280` 修复 Turn 恢复与阶段工具标记，`864ab6cb` 统一终态反馈与正文修订候选，`c3c962de` 进一步收口 Runtime、能力边界、状态版本与修订流程。
 - 2026-08-29 已完成 Definition/Runtime 解耦与确认链收口：删除 `runtime_extension_ids`、`runtime_extensions.py`、`AssistantRuntimeStrategy`、`runtime_adapter.py`、Turn Admission 和 Write Service Registry 等过渡封装；旧确认工具/确认阶段也已删除。写作 Main/Subagent 只在各自编排点按顶层 `assistant_id == "write"` 装配 `server/agent_runtime/middleware/write_workflow.py`。
 - 阶段策略不再接受 `runtime_policy.write_stage_policy_provider` 或静态 `write_stage_policy` 覆盖；生产路径在每次模型调用和工具调用时直接读取三表中的任务阶段。单元测试通过直接注入 fake resolver 隔离数据库，不再伪造运行时合同。
 - `write_complete_stage` 自身负责阶段提交、按阶段决定是否中断，以及确认恢复前的 receipt/hash/CAS 副作用；批注改稿工具也直接调用写作领域函数，不经过应用级 Service Registry。
@@ -103,8 +101,10 @@ workspace/内部/
 - 阶段能力采用具名语义元组和有序并集；主智能体、协调智能体、资料智能体及其他写作子智能体各自有静态 ceiling，当前策略再按阶段收窄。主模型与协调子智能体只看到当前阶段可派发的子智能体视图，不再看到完整目录。
 - `write_complete_stage` 统一提交阶段并在写作意图、研究方案提交后条件中断。Cancel 后保留 pending receipt；下一 Turn 只能读取待确认产物并重新呈现同一 receipt，不能改写文件或派发子智能体。
 - 已修复真实恢复缺口：确认副作用推进数据库后，旧 `write_complete_stage` 的 ToolNode 重放会绕过新阶段预校验，先按原 tool call 查回 completion receipt；相同确认重试也不再依赖确认后可能变化的 Workspace 文件。
+- 首轮正文审验后进入长期 `feedback_revision`；自然语言改稿与结构化批注统一为“不可变 Head → 可反复编辑 Draft → 服务端 Markdown diff → 候选逐项决定 → 至多一个新 checkpoint”。模型不再维护完整候选副本和 JSON 决定清单，候选生成由 `spawn_agent` 修订角色结束时自动完成。
+- 写作任务统一使用任务级 `state_version` 保护阶段、正文、批注和候选操作；写作专用能力映射、累计派发额度、阶段模型步数额度和二次候选提交工具已经删除，数量与运行步数保护回归通用 Middleware。
 
-验证结果：
+验证结果与边界：
 
 - 2026-08-29 当前收敛后的核心组合回归：`70 passed`，覆盖 Main/Subagent 编排装配、阶段中间件、阶段工具、批注改稿、Turn 状态、三表领域、迁移 drift 和数据库清理；
 - 写作统一领域真实 PostgreSQL 回归单独运行：`20 passed`；
@@ -112,17 +112,16 @@ workspace/内部/
 - 主 Alembic 迁移、schema drift 和 downgrade 回归：`9 passed`；
 - 所有本轮核心 Python 文件通过 `compileall`、Ruff `E9/F/I` 和 `git diff --check`；全仓过渡抽象搜索只剩测试对 `bundle` 不含 `runtime_strategy` 的反向断言。
 - 更大范围单元回归为 `608 passed, 9 failed`；失败来自既有缺失内参脚本 4 项、DeepSeek 价格基线 3 项、`publish_artifact` 测试缺 `runtime_language` 1 项，以及 Starlette 版本没有 `HTTP_422_UNPROCESSABLE_CONTENT` 1 项，本轮未修改这些无关基线。
+- 2026-08-30 在 `c3c962de` 上复核：写作相关单元测试 `61 passed`；正文域、反馈域和 Turn 准入集成测试 `30/30 passed`；迁移组合 `6/8 passed`，两个失败来自既有专报审验表 schema drift，不能据此宣称全库迁移校验通过。
+- 当前 HEAD 通过 `compileall` 和 `git diff --check`；Ruff `E9/F/I` 仍有 49 项导入排序或重导出问题需要收口。尚未完成真实 `/chat/write` 长会话、部署迁移和前端联调验收。
 
 ## 迁移边界与下一步
 
-当前只完成 Expand/Cutover：旧 `write_task` 改名保留为 `legacy_write_task`，新任务只写三表，不回填旧任务。旧 27 张写作业务表和遗留协调器仍保留，防止在尚未完成部署期验证前进行不可逆 Contract。
+代码侧 Expand/Cutover 与 Contract 已进入主 Alembic 链：旧独立写作业务表及其迁移版本记录已经从新链路删除，新任务只写统一三表；这不等于目标环境已经执行迁移或完成部署验收。
 
-远程开发数据库当前的 `alembic_version` 仍是已撤回且当前代码不存在的 `20260826_0004`，库内也没有新三表或 `legacy_write_task`。Fresh PostgreSQL 的迁移、drift 和 downgrade 测试均通过，但该开发库不能直接 `upgrade` 或盲目 `stamp`；需要另行决定重建，或先在包含旧 revision 的代码上安全迁移。
+下一步：
 
-后续 Contract 需要在新链路上线稳定后单独实施：
-
-1. 确认真实 `/chat/write` 长任务、确认恢复、取消、深调并发、正文修订和批注改稿运行稳定；
-2. 确认现有导出和正文投影没有遗留消费者；
-3. 新增 Contract Alembic，删除旧 27 张业务表和 `legacy_write_task`；
-4. 删除旧写作专用协调器、后台任务装配、遗留工具注册与旧生命周期接口；
-5. 保持前端改造作为独立任务，不混入本次后端提交。
+1. 发起并完成写作统一 Runtime 重构 PR 的审阅，收口 Ruff 和全局 migration drift；
+2. 运行真实 `/chat/write` 长任务，验证阶段连续推进、确认/取消恢复、深调重派、正文修订和批注逐项决定；
+3. 核对目标环境迁移、旧消费者和正文投影，避免代码侧 Contract 与部署事实混淆；
+4. 配合前端联调统一正文版本、候选差异和反馈决定接口；前端改造仍作为独立任务处理。
