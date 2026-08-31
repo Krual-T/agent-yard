@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-08-31
+* **Update**: Reframed scene review as non-domain visual-condition and model-error confirmation
 * **Update**: Corrected BlindNet authoritative source URL after DOI audit
 * **Update**: Recorded second-round Zotero intake and minimum gain-routed scene-expert implementation
 * **Update**: Expanded cyanobacteria literature map with adjacent application, robust segmentation, and expert-routing candidates after 2026-08-31 research

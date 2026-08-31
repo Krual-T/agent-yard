@@ -192,6 +192,8 @@ E0 的 validation 错误审查材料位于 `/home/tsk/projects/cyanobacteria_mae
 
 2026 年 8 月 31 日完成第二轮论文扩展：22 篇蓝藻应用域、鲁棒分割和场景专家候选已经全部写入同一 `00-待核验` Collection，当前共 29 篇题录；本轮只收集题录和分类标签，没有批量保存 PDF，也没有把收录等同于采用。元数据审计纠正了蓝藻扩散生成论文、UAV 面积论文、MBAUNet 和 SpectralMoE 等搜索结果误配，误导入的无关数学论文已经删除。当前场景专家实现建议收缩为“完整 checkpoint 专家 + 独立收益预测 router + 保守 E0 fallback”：先验证 E1/E2 相对 E0 的真实互补性和 oracle gap，再训练 router，不直接从 patch-level MoE 或在线测试时适应起步。完整候选与草案见[蓝藻视觉识别论文库与研究脉络](../../../research/cyanobacteria-vision-literature.md)。[来源](conversation://lifekernel/2026-08-31-scene-expert-literature-and-zotero-intake)
 
+汤少坤明确表示自己不了解蓝藻，不能承担基于 RGB 外观判断蓝藻类别或生态状态的领域标注。因此后续所谓“人工场景复核”只能复核普通可见条件和已有真值/预测叠加后的模型错误位置：岸线、绿色植被、设施、反光、波纹、阴影、模糊，以及 FP/FN 是否集中在这些区域。蓝藻像素真值继续以现有掩膜为准，生态语义需要项目领域人员确认；不确定样本必须允许标为 `unknown`。应先自动生成 186 张 validation 的证据卡，再让汤少坤做低门槛视觉确认，而不是让其重新识别蓝藻或逐张审阅全部训练集。[来源](conversation://lifekernel/2026-08-31-non-domain-scene-review)
+
 ## 下一步建议
 
 2026 年 8 月 28 日起，近期主线保持 V1-only，但“数据增强”不再解释为寻找平均分最高的通用随机配方，而是作为创造场景定向专家的手段。此前以 V2 多场景底座为核心的安排继续暂停；test 保持封存，直到专家池、checkpoint 选择和路由假设全部冻结。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus) [方向纠正来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
