@@ -32,6 +32,36 @@ sources:
   - id: tg-ecnet-paper
     resource: https://proceedings.mlr.press/v267/sun25k.html
     author: PMLR
+  - id: glmfenet-cyanobacterial-segmentation
+    resource: https://doi.org/10.1007/s00343-026-6009-4
+    author: Springer Nature
+  - id: msa-net-long-term-cyanobacteria
+    resource: https://doi.org/10.3390/rs18162682
+    author: MDPI
+  - id: mbaunet-cyanobacterial-blooms
+    resource: https://doi.org/10.1109/JSTARS.2025.3571766
+    author: IEEE
+  - id: synthetic-cyanobacterial-blooms-sdxl
+    resource: https://doi.org/10.1016/j.eswa.2025.128723
+    author: Elsevier
+  - id: uav-algal-bloom-area-estimation
+    resource: https://doi.org/10.1016/j.wse.2024.03.006
+    author: Elsevier
+  - id: cyanobacterial-detection-segmentation
+    resource: https://doi.org/10.1016/j.asoc.2024.111849
+    author: Elsevier
+  - id: blindnet-domain-generalization
+    resource: https://openaccess.thecvf.com/content/CVPR2024/html/Yang_Style_Blind_Domain_Generalized_Semantic_Segmentation_via_Covariance_Alignment_and_CVPR_2024_paper.html
+    author: CVF
+  - id: marginal-non-crack-cirl
+    resource: https://openaccess.thecvf.com/content/CVPR2024/html/Chen_Mind_Marginal_Non-Crack_Regions_Clustering-Inspired_Representation_Learning_for_Crack_Segmentation_CVPR_2024_paper.html
+    author: CVF
+  - id: scene-semantic-segmentation-moe
+    resource: https://openaccess.thecvf.com/content_CVPRW_2020/html/w19/Pavlitska_Using_Mixture_of_Expert_Models_to_Gain_Insights_Into_Semantic_CVPRW_2020_paper.html
+    author: CVF
+  - id: patch-convolutional-moe-segmentation
+    resource: https://openaccess.thecvf.com/content/CVPR2026W/SAIAD/html/Pavlitska_Design_and_Behavior_of_Sparse_Mixture-of-Experts_Layers_in_CNN-based_Semantic_CVPRW_2026_paper.html
+    author: CVF
 ---
 
 # 蓝藻视觉识别论文库与研究脉络
@@ -72,6 +102,49 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 | C | LMOD-YOLO | *LMOD-YOLO: a lightweight YOLO model for marine organism visual detection*，Scientific Reports，2026 年 8 月 28 日仍为 Article in Press | [开放全文](https://www.nature.com/articles/s41598-026-66858-7)，已下载 | [LMOD-YOLO](https://github.com/yangxyyy/LMOD-YOLO)，论文指定但复现资产不完整 | 主要是轻量检测和 Jetson 部署参考，不是蓝藻分割核心文献 |
 
 两个收藏别名不能被当成独立论文：`WACGA` 是 LWTformer 中的模块，`TaskMoE` 是 TG-ECNet 官方代码中的模块。保留别名是为了从小红书和未来检索中命中，但正式引用必须使用论文题名。
+
+## 第二轮相近论文扩展
+
+2026 年 8 月 31 日，围绕“蓝藻或水华视觉分割、面积估算、场景域偏移、困难区域表征、语义分割专家路由”进行了第二轮只读检索。以下条目尚未写入 Zotero，也不表示已经采用；它们是经过正式身份核验、值得进一步粗读的候选。
+
+### 蓝藻与水华应用域
+
+| 优先级 | 论文 | 任务与关键关系 | 当前判断 |
+| --- | --- | --- | --- |
+| A | *A global-local multi-scale feature extraction network for fine-grained segmentation of cyanobacterial blooms and aquatic vegetation*，Journal of Oceanology and Limnology，2026，DOI `10.1007/s00343-026-6009-4` | 使用 Sentinel-2 细分蓝藻水华、水生植被与其他水面，以局部卷积、全局 Transformer 和多尺度融合处理尺度变化、边界模糊及蓝藻—植被混淆 | 与当前岸线和绿色植被假阳性、稀疏边界漏检最直接；优先判断其全局—局部结构能否迁移到近景 RGB，而不是照搬遥感数据口径 |
+| A | *Generation of synthetic images of cyanobacterial blooms using Stable Diffusion models*，Expert Systems with Applications，2025，DOI `10.1016/j.eswa.2025.128723` | 使用 SDXL、DreamBooth 和 LoRA 生成不同环境与形态的蓝藻图像，并以下游任务验证真实和合成数据组合 | 是现有 Barrientos 合成数据 smoke test 的正式后续依据；最适合检验“定向生成困难场景 → 训练互补专家”，但不能把合成逼真等同于真实泛化收益 |
+| A | *A Deep Learning Approach for Extracting Cyanobacterial Blooms in Eutrophic Lakes From Satellite Imagery*，IEEE JSTARS，2025，DOI `10.1109/JSTARS.2025.3571766` | 使用多尺度边界注意网络提取模糊、小尺度和不规则水华边界，并包含跨湖迁移评估 | 与稀疏、窄带和复杂边界 Recall 专家接近；跨湖评测比逐图随机划分更值得借鉴 |
+| A | *Integration of object detection and semantic segmentation based on convolutional neural networks for detecting cyanobacterial blooms in lentic water scenes*，Applied Soft Computing，2024，DOI `10.1016/j.asoc.2024.111849` | 在真实静水场景中联合障碍物检测和蓝藻分割，并处理真实数据不足与合成数据 | 对设施、船只等 hard negative 及分类/检测与分割共享表征有直接参考价值 |
+| B | *Automated Extraction of Long-Term Cyanobacteria Blooming Series from Landsat Imagery Using Deep Learning*，Remote Sensing，2026，DOI `10.3390/rs18162682` | 从 Landsat 5/7/8/9 提取 1986—2024 年长期蓝藻水华序列，并处理跨传感器范围提取 | 更适合面积算法、长期变化和跨设备泛化支线，不直接解决当前 DJI 近景 RGB 场景专家 |
+| B | *Automatic area estimation of algal blooms in water bodies from UAV images using texture analysis*，Water Science and Engineering，2024，DOI `10.1016/j.wse.2024.03.006` | 在 UAV RGB 图像上执行水域预提取、颜色与纹理分割和面积估算 | 可作为轻量传统基线与面积处理链参考；严格物理面积仍需航高、GSD、正射与误差传播证据 |
+
+另有两篇应用域先例值得在粗读阶段补入：2023 年基于岸边 RGB 相机的三阶段藻华检测将“场景识别 → 有效水域分割 → 水域内藻华检测”显式拆开；2023 年巢湖摄像头研究则将语义分割、覆盖率计算和实时监控串成系统链路。前者对岸线、天空、植被干扰和场景条件化路由更有参考价值，后者更适合作为验收系统和覆盖率接口依据。
+
+### 鲁棒分割与专家路由
+
+| 优先级 | 论文 | 可借鉴内容 | 边界 |
+| --- | --- | --- | --- |
+| A | *Style Blind Domain Generalized Semantic Segmentation via Covariance Alignment and Semantic Consistence Contrastive Learning*（BlindNet），CVPR 2024 | 通过协方差对齐和语义一致性对比学习抑制照明、纹理和图像质量等风格域偏移；可用于建立跨日期、设备和天气更稳的 E0 Generalist | 蓝藻颜色和纹理本身是语义证据，过度风格盲化可能抹掉有效信号；二分类的对比空间也可能弱于论文的多类设置 |
+| A | *Mind Marginal Non-Crack Regions: Clustering-Inspired Representation Learning for Crack Segmentation*，CVPR 2024 | 将低对比、异质纹理和模糊边缘附近的背景视为歧义区域，先估计不确定性，再以聚类式表征学习处理不可靠监督 | 裂缝的连续细线先验不能直接套到蓝藻；需要把目标改为岸线/植被 Precision、稀疏低对比 Recall 和跨日期稳定性，而不只是边界指标 |
+| A | *Using Mixture of Expert Models to Gain Insights Into Semantic Segmentation*，CVPRW 2020，及其后续扩展 | 以不同道路场景训练完整分割专家，再由图像特征门控融合，是当前找到的最直接“场景专家语义分割”先例 | 没有以“专家相对通用模型的真实收益”监督路由，也没有显式无收益回退 |
+| A | *Design and Behavior of Sparse Mixture-of-Experts Layers in CNN-based Semantic Segmentation*，CVPRW 2026 | 在局部 feature patch 上进行稀疏卷积专家路由，适合一张水面图中同时出现反光区、藻团区和岸边区的局部异质性 | 论文重点是内部条件计算和路由稳定性，不等同于具有可解释场景定义的完整模型专家 |
+| B | *MoE-based Mamba for Multi-scene Universal Remote Sensing Semantic Segmentation*，ICME 2025 | 面向多场景遥感像素级分割的任务指导专家结构，比 TG-ECNet 更接近蓝藻多场景分割 | 需要进一步核对推理是否依赖已知场景或任务身份；若依赖，则不能直接替代自感知路由 |
+| B | *BECoTTA: Input-dependent Online Blending of Experts for Continual Test-time Adaptation*，ICML 2024 | 输入依赖的低秩域专家和持续测试时适应，可作为专家专化和域路由结构参考 | 部署阶段需要在线更新，存在错误积累、复现和审计风险；不符合当前“离线训练、只路由推理”的优先边界 |
+
+### 当前研究判断
+
+截至 2026 年 8 月 31 日，本轮未找到一篇正式论文同时覆盖：
+
+`语义分割 + 真实场景专家 + 逐样本专家收益监督路由 + 低置信或负收益时显式回退通用模型`。
+
+这不证明不存在遗漏，但说明当前 MAE 方案仍有一个可检验的研究空位：先以场景真实数据训练互补专家，再以 `expert prediction - generalist prediction` 的真实增益或风险作为路由监督，并让无明确正收益的输入回退 E0。最接近的可组合证据是“场景整模型专家 + 局部 patch 路由 + 门控/专家分歧不确定性 + 始终可用的通用路径”，而不是直接照搬 TG-ECNet 或 TaskMoE。
+
+第二个论文大模块目前有两条比“继续改分割主干”更强的候选，但尚未冻结：
+
+1. **跨日期与场景域泛化的鲁棒 E0**：以 BlindNet 类方法为起点，针对光照、风浪、设备和采集日期变化做语义保持的风格鲁棒分割；必须使用日期级隔离或 leave-one-group 评测。
+2. **困难边缘与 hard negative 的歧义感知表征**：针对岸线、绿色植被、设施、反光边缘附近的假阳性和稀疏低对比水华漏检，学习歧义区域并进行 hard-negative/hard-positive 分层训练。
+
+前者更容易形成独立论文模块并与 MAE 构成“鲁棒通用模型 → 剩余结构性错误的互补专家”主线；后者与当前 E0 错误面贴合度更高，也可作为第一个专家的训练机制。二者都需要先通过当前 V1 日期级数据和场景人工复核验证，不能仅凭论文结构直接采用。
 
 ## 维护合同草案
 

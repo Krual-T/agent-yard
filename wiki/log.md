@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-08-31
+* **Update**: Expanded cyanobacteria literature map with adjacent application, robust segmentation, and expert-routing candidates after 2026-08-31 research
+
 ## 2026-08-30
 * **Update**: Recorded company weekly PR link formatting preference
 * **Update**: Recorded stage-by-stage writing contract audit as next-week priority
