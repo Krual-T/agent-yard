@@ -42,16 +42,16 @@ sources:
     resource: https://doi.org/10.1109/JSTARS.2025.3571766
     author: IEEE
   - id: synthetic-cyanobacterial-blooms-sdxl
-    resource: https://doi.org/10.1016/j.eswa.2025.128723
+    resource: https://doi.org/10.1016/j.eswa.2025.128169
     author: Elsevier
   - id: uav-algal-bloom-area-estimation
-    resource: https://doi.org/10.1016/j.wse.2024.03.006
+    resource: https://doi.org/10.1016/j.wse.2023.08.001
     author: Elsevier
   - id: cyanobacterial-detection-segmentation
     resource: https://doi.org/10.1016/j.asoc.2024.111849
     author: Elsevier
   - id: blindnet-domain-generalization
-    resource: https://openaccess.thecvf.com/content/CVPR2024/html/Yang_Style_Blind_Domain_Generalized_Semantic_Segmentation_via_Covariance_Alignment_and_CVPR_2024_paper.html
+    resource: https://openaccess.thecvf.com/content/CVPR2024/html/Ahn_Style_Blind_Domain_Generalized_Semantic_Segmentation_via_Covariance_Alignment_and_CVPR_2024_paper.html
     author: CVF
   - id: marginal-non-crack-cirl
     resource: https://openaccess.thecvf.com/content/CVPR2024/html/Chen_Mind_Marginal_Non-Crack_Regions_Clustering-Inspired_Representation_Learning_for_Crack_Segmentation_CVPR_2024_paper.html
@@ -62,6 +62,9 @@ sources:
   - id: patch-convolutional-moe-segmentation
     resource: https://openaccess.thecvf.com/content/CVPR2026W/SAIAD/html/Pavlitska_Design_and_Behavior_of_Sparse_Mixture-of-Experts_Layers_in_CNN-based_Semantic_CVPRW_2026_paper.html
     author: CVF
+  - id: spectralmoe-local-precise-refinement
+    resource: https://arxiv.org/abs/2603.13352
+    author: arXiv
 ---
 
 # 蓝藻视觉识别论文库与研究脉络
@@ -78,7 +81,11 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 
 ## 当前工具落地
 
-2026 年 8 月 28 日，本机已安装 Zotero 10.0.1 和官方 Chrome Connector，并建立 `蓝藻硕士论文 / 00-待核验`：首批 7 篇论文题录全部导入，其中 5 篇带 Stored File PDF，2 篇仅保留已核验题录与出版社入口。导入后已撤销初始化用的持久写授权；LifeKernel 当前只能通过 Zotero 官方本地 API 免认证读取，未经再次授权不能写入或修改 Zotero 库。
+2026 年 8 月 28 日，本机已安装 Zotero 10.0.1 和官方 Chrome Connector，并建立 `蓝藻硕士论文 / 00-待核验`：首批 7 篇论文题录全部导入，其中 5 篇带 Stored File PDF，2 篇仅保留已核验题录与出版社入口。
+
+2026 年 8 月 31 日，第二轮只读检索形成的 22 篇应用域、鲁棒分割和场景专家候选已全部写入同一 `00-待核验` Collection；当前共 29 篇题录。本轮条目统一带 `round/2026-08-31`、`source/literature-search`、优先级及方法角色标签，只导入经过 DOI、出版社、会议或 arXiv 正式身份核验的题录，没有把候选收录等同于采用，也没有为本轮条目批量保存 PDF。导入过程中曾因搜索结果误配将 arXiv `2608.09856` 识别为场景专家论文；审计发现其实际为无关数学论文后已精确删除，并以正确的 SpectralMoE / Local Precise Refinement（arXiv `2603.13352`）替换。
+
+导入时仅申请了一次性 Zotero 本地 API 写授权用于删除误导入条目；该授权随单次写操作自动失效，没有恢复持久写权限。LifeKernel 日常仍按只读本地 API 工作，后续修改 Zotero 库需再次获得当前任务的明确授权。
 
 当前不安装 Obsidian，也不安装 Better BibTeX、Zotero Integration 等第三方插件。后续维护边界为：
 
@@ -112,11 +119,11 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 | 优先级 | 论文 | 任务与关键关系 | 当前判断 |
 | --- | --- | --- | --- |
 | A | *A global-local multi-scale feature extraction network for fine-grained segmentation of cyanobacterial blooms and aquatic vegetation*，Journal of Oceanology and Limnology，2026，DOI `10.1007/s00343-026-6009-4` | 使用 Sentinel-2 细分蓝藻水华、水生植被与其他水面，以局部卷积、全局 Transformer 和多尺度融合处理尺度变化、边界模糊及蓝藻—植被混淆 | 与当前岸线和绿色植被假阳性、稀疏边界漏检最直接；优先判断其全局—局部结构能否迁移到近景 RGB，而不是照搬遥感数据口径 |
-| A | *Generation of synthetic images of cyanobacterial blooms using Stable Diffusion models*，Expert Systems with Applications，2025，DOI `10.1016/j.eswa.2025.128723` | 使用 SDXL、DreamBooth 和 LoRA 生成不同环境与形态的蓝藻图像，并以下游任务验证真实和合成数据组合 | 是现有 Barrientos 合成数据 smoke test 的正式后续依据；最适合检验“定向生成困难场景 → 训练互补专家”，但不能把合成逼真等同于真实泛化收益 |
-| A | *A Deep Learning Approach for Extracting Cyanobacterial Blooms in Eutrophic Lakes From Satellite Imagery*，IEEE JSTARS，2025，DOI `10.1109/JSTARS.2025.3571766` | 使用多尺度边界注意网络提取模糊、小尺度和不规则水华边界，并包含跨湖迁移评估 | 与稀疏、窄带和复杂边界 Recall 专家接近；跨湖评测比逐图随机划分更值得借鉴 |
-| A | *Integration of object detection and semantic segmentation based on convolutional neural networks for detecting cyanobacterial blooms in lentic water scenes*，Applied Soft Computing，2024，DOI `10.1016/j.asoc.2024.111849` | 在真实静水场景中联合障碍物检测和蓝藻分割，并处理真实数据不足与合成数据 | 对设施、船只等 hard negative 及分类/检测与分割共享表征有直接参考价值 |
+| A | *Customization of the text-to-image diffusion model by fine-tuning for the generation of synthetic images of cyanobacterial blooms in lentic water bodies*，Expert Systems with Applications 287 (2025)，128169，DOI `10.1016/j.eswa.2025.128169` | 使用文本到图像扩散模型微调生成不同环境与形态的蓝藻图像，并以下游任务验证真实和合成数据组合 | 是现有 Barrientos 合成数据 smoke test 的正式后续依据；最适合检验“定向生成困难场景 → 训练互补专家”，但不能把合成逼真等同于真实泛化收益 |
+| A | *A Deep Learning Approach for Extracting Cyanobacterial Blooms in Eutrophic Lakes From Satellite Imagery*，IEEE JSTARS 18 (2025)，13719–13732，DOI `10.1109/JSTARS.2025.3571766` | 使用 MobileNetV3 与 U-Net 构成轻量 MBAUNet，在降低参数量和计算量的同时提取卫星影像中的蓝藻区域 | 可作为轻量基础模型与遥感分割结构参考；不能把名称中的 `MBA` 扩写成未经论文支持的“多尺度边界注意” |
+| A | *Integration of object detection and semantic segmentation based on convolutional neural networks for navigation and monitoring of cyanobacterial blooms in lentic water scenes*，Applied Soft Computing 163 (2024)，111849，DOI `10.1016/j.asoc.2024.111849` | 在真实静水场景中联合障碍物检测和蓝藻分割，并处理真实数据不足与合成数据 | 对设施、船只等 hard negative 及分类/检测与分割共享表征有直接参考价值 |
 | B | *Automated Extraction of Long-Term Cyanobacteria Blooming Series from Landsat Imagery Using Deep Learning*，Remote Sensing，2026，DOI `10.3390/rs18162682` | 从 Landsat 5/7/8/9 提取 1986—2024 年长期蓝藻水华序列，并处理跨传感器范围提取 | 更适合面积算法、长期变化和跨设备泛化支线，不直接解决当前 DJI 近景 RGB 场景专家 |
-| B | *Automatic area estimation of algal blooms in water bodies from UAV images using texture analysis*，Water Science and Engineering，2024，DOI `10.1016/j.wse.2024.03.006` | 在 UAV RGB 图像上执行水域预提取、颜色与纹理分割和面积估算 | 可作为轻量传统基线与面积处理链参考；严格物理面积仍需航高、GSD、正射与误差传播证据 |
+| B | *Automatic area estimation of algal blooms in water bodies from UAV images using texture analysis*，Water Science and Engineering 17(1) (2024)，62–71，DOI `10.1016/j.wse.2023.08.001` | 在 UAV RGB 图像上执行水域预提取、颜色与纹理分割和面积估算 | 可作为轻量传统基线与面积处理链参考；严格物理面积仍需航高、GSD、正射与误差传播证据 |
 
 另有两篇应用域先例值得在粗读阶段补入：2023 年基于岸边 RGB 相机的三阶段藻华检测将“场景识别 → 有效水域分割 → 水域内藻华检测”显式拆开；2023 年巢湖摄像头研究则将语义分割、覆盖率计算和实时监控串成系统链路。前者对岸线、天空、植被干扰和场景条件化路由更有参考价值，后者更适合作为验收系统和覆盖率接口依据。
 
@@ -128,6 +135,7 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 | A | *Mind Marginal Non-Crack Regions: Clustering-Inspired Representation Learning for Crack Segmentation*，CVPR 2024 | 将低对比、异质纹理和模糊边缘附近的背景视为歧义区域，先估计不确定性，再以聚类式表征学习处理不可靠监督 | 裂缝的连续细线先验不能直接套到蓝藻；需要把目标改为岸线/植被 Precision、稀疏低对比 Recall 和跨日期稳定性，而不只是边界指标 |
 | A | *Using Mixture of Expert Models to Gain Insights Into Semantic Segmentation*，CVPRW 2020，及其后续扩展 | 以不同道路场景训练完整分割专家，再由图像特征门控融合，是当前找到的最直接“场景专家语义分割”先例 | 没有以“专家相对通用模型的真实收益”监督路由，也没有显式无收益回退 |
 | A | *Design and Behavior of Sparse Mixture-of-Experts Layers in CNN-based Semantic Segmentation*，CVPRW 2026 | 在局部 feature patch 上进行稀疏卷积专家路由，适合一张水面图中同时出现反光区、藻团区和岸边区的局部异质性 | 论文重点是内部条件计算和路由稳定性，不等同于具有可解释场景定义的完整模型专家 |
+| A | *Local Precise Refinement: A Dual-Gated Mixture-of-Experts for Enhancing Foundation Model Generalization against Spectral Shifts*（SpectralMoE），arXiv 2026 | 使用场景路由器和像素级门控，将 foundation model 的基础预测与局部专家输出组合，直接面向光谱遥感分割的传感器和环境域偏移 | 是当前最接近“全局场景判断 + 局部困难区域专家”的近期研究；仍是预印本，且依赖光谱 foundation model，不能当成当前 RGB 完整 checkpoint 路由已经被验证 |
 | B | *MoE-based Mamba for Multi-scene Universal Remote Sensing Semantic Segmentation*，ICME 2025 | 面向多场景遥感像素级分割的任务指导专家结构，比 TG-ECNet 更接近蓝藻多场景分割 | 需要进一步核对推理是否依赖已知场景或任务身份；若依赖，则不能直接替代自感知路由 |
 | B | *BECoTTA: Input-dependent Online Blending of Experts for Continual Test-time Adaptation*，ICML 2024 | 输入依赖的低秩域专家和持续测试时适应，可作为专家专化和域路由结构参考 | 部署阶段需要在线更新，存在错误积累、复现和审计风险；不符合当前“离线训练、只路由推理”的优先边界 |
 
@@ -145,6 +153,48 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 2. **困难边缘与 hard negative 的歧义感知表征**：针对岸线、绿色植被、设施、反光边缘附近的假阳性和稀疏低对比水华漏检，学习歧义区域并进行 hard-negative/hard-positive 分层训练。
 
 前者更容易形成独立论文模块并与 MAE 构成“鲁棒通用模型 → 剩余结构性错误的互补专家”主线；后者与当前 E0 错误面贴合度更高，也可作为第一个专家的训练机制。二者都需要先通过当前 V1 日期级数据和场景人工复核验证，不能仅凭论文结构直接采用。
+
+## 场景专家最小实现草案
+
+以下是 2026 年 8 月 31 日基于第二轮论文检索形成的实施建议，不是已经冻结的实验决定。近期不应直接上 patch-level MoE、在线测试时更新或端到端稀疏专家层；先用完整 checkpoint 专家验证“真实互补性”和“安全路由”是否成立。
+
+### 专家定义与训练
+
+- `E0 Generalist`：继续使用当前冻结的 V1 `gamma seed 42` checkpoint。
+- `E1 Hard-negative Precision Expert`：目标是岸线、围隔、桥船等设施、绿色植被，以及反光或波纹引发的假阳性。
+- `E2 Sparse/Low-contrast Recall Expert`：目标是开阔水面中的稀疏颗粒、薄膜、窄带和低对比水华，以及浑浊、风浪或反光下的漏检。
+- 仍按“先训练证据最强的一个专家，通过互补性门槛后才训练第二个”推进，不能为了形成三模型结构跳过专家有效性验证。
+- 专家从 E0 权重通过 `--init-weights` 初始化，但 epoch、optimizer、scheduler 和 scaler 全部重新开始；保留完整 train rehearsal，目标场景约占 batch 的 `40%—50%`。
+- 场景标签必须来自人工确认的“可见场景 × 失败模式”；亮度、纹理等自动统计只用于排序，不能直接成为专家真值。
+
+### Router 不做场景分类，做收益预测
+
+最小 router 使用独立轻量图像编码器读取缩放后的 RGB 图像，可拼接亮度分位数、过曝占比、局部对比、绿色指数、纹理或高频能量和 edge density 等少量可解释统计。它不能依赖 E1/E2 的预测输出，否则部署时仍需先运行所有专家。
+
+Router 的主要输出不是“这是什么场景”，而是：
+
+- `Δ1_hat = IoU(E1) - IoU(E0)`；
+- `Δ2_hat = IoU(E2) - IoU(E0)`；
+- 一个辅助的 `E0 / E1 / E2` 分类头，用于校准和诊断。
+
+主损失可先使用两个 Huber gain regression 加一个辅助分类交叉熵。只有预测最佳专家的收益超过 `τ_gain`、路由置信度超过 `τ_conf`、OOD 或 prototype distance 未越界且没有近似并列冲突时才调用该专家；其余输入一律回退 E0。更保守的后续版本可以估计预测收益下界，只有 `LCB(Δ) > 0` 才进入专家。
+
+### 防止 Router 学到泄漏答案
+
+Router 监督所需的逐图 E0/E1/E2 性能必须来自专家未训练过的样本。首选按拍摄日期做 group cross-fitting，产生 out-of-fold prediction 和 gain 后训练 router；若算力不允许，最低限度应从 train 日期中独立预留 router-calibration group，专家不能见到该组。不能在同一批 validation 图上训练 router、选择阈值并报告最终结果。
+
+### 先验证专家池，再验证路由
+
+1. 先报告 E0/E1/E2 的全局与目标场景 IoU、Precision、Recall、逐日期指标、逐图 win/loss/tie 和最坏日期。
+2. 计算逐图 `Oracle(E0,E1,E2)` 及相对 E0 的 oracle gap。若 oracle gap 低于既定门槛，停止开发 router，先回到专家训练。
+3. Router 报告 routed gain、oracle regret、negative-transfer rate、fallback rate、coverage-risk 曲线、gain 回归误差和校准误差；不能只报告 route accuracy。
+4. 最小消融只保留：`E0`、`Oracle`、人工场景分类 router、无回退 gain router、有回退 gain router、`E0+E1` 与 `E0+E1+E2`、去掉 OOD reject。第二专家没有增加 oracle gap 时应删除，不为结构完整保留。
+
+现阶段最合理的工程顺序是：
+
+`人工场景复核 → E1 训练与互补性验证 → 必要时 E2 → Oracle gap → 独立 gain router → 保守回退 → 最终 test`。
+
+PatchConvMoE、SpectralMoE 的像素级门控、BECoTTA 的在线域专家和 MLoRE 的低秩通用路径都可作为后续结构升级，但不应在模型级 hard routing 尚未成立时同时引入。
 
 ## 维护合同草案
 

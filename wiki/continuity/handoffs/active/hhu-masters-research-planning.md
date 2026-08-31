@@ -190,6 +190,8 @@ E0 的 validation 错误审查材料位于 `/home/tsk/projects/cyanobacteria_mae
 
 首批 7 条线索已经完成正式论文、原文开放性和官方代码核验；当前研究判断与维护合同见[蓝藻视觉识别论文库与研究脉络](../../../research/cyanobacteria-vision-literature.md)。2026 年 8 月 28 日，本机已安装 Zotero 10.0.1 和官方 Chrome Connector，建立 `蓝藻硕士论文 / 00-待核验`，导入 7 篇题录和 5 个 Stored File PDF；另外 2 篇出版社付费全文未绕过限制下载。初始化写授权已撤销，LifeKernel 当前只通过 Zotero 官方本地 API 读取。Obsidian 和第三方 Zotero 插件暂不安装，权威边界确定为“Zotero 管文献实体，Wiki 管研究判断”。`WACGA` 和 `TaskMoE` 分别是 LWTformer 与 TG-ECNet 的内部模块，不应作为独立论文引用。[来源](conversation://lifekernel/2026-08-28-paper-library)
 
+2026 年 8 月 31 日完成第二轮论文扩展：22 篇蓝藻应用域、鲁棒分割和场景专家候选已经全部写入同一 `00-待核验` Collection，当前共 29 篇题录；本轮只收集题录和分类标签，没有批量保存 PDF，也没有把收录等同于采用。元数据审计纠正了蓝藻扩散生成论文、UAV 面积论文、MBAUNet 和 SpectralMoE 等搜索结果误配，误导入的无关数学论文已经删除。当前场景专家实现建议收缩为“完整 checkpoint 专家 + 独立收益预测 router + 保守 E0 fallback”：先验证 E1/E2 相对 E0 的真实互补性和 oracle gap，再训练 router，不直接从 patch-level MoE 或在线测试时适应起步。完整候选与草案见[蓝藻视觉识别论文库与研究脉络](../../../research/cyanobacteria-vision-literature.md)。[来源](conversation://lifekernel/2026-08-31-scene-expert-literature-and-zotero-intake)
+
 ## 下一步建议
 
 2026 年 8 月 28 日起，近期主线保持 V1-only，但“数据增强”不再解释为寻找平均分最高的通用随机配方，而是作为创造场景定向专家的手段。此前以 V2 多场景底座为核心的安排继续暂停；test 保持封存，直到专家池、checkpoint 选择和路由假设全部冻结。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus) [方向纠正来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
