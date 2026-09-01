@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-01
+* **Update**: Recorded 2026-09-01 thesis direction reconsideration toward Agent research
+
 ## 2026-08-31
 * **Update**: Reduced non-domain scene review to clustered representative montages
 * **Update**: Reframed scene review as non-domain visual-condition and model-error confirmation

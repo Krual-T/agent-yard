@@ -62,6 +62,9 @@ sources:
   - id: xiaohongshu-paper-favorites-delta
     resource: browser://xiaohongshu/2026-08-28-favorites-delta
     author: lifekernel-agent
+  - id: thesis-direction-reconsideration
+    resource: conversation://lifekernel/2026-09-01-thesis-direction-reconsideration
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -90,6 +93,7 @@ sources:
 ## 当前边界
 
 - `MAE` 是候选创新点，不是已经确定或足以支撑论文的结论。
+- 截至 2026 年 9 月 1 日，汤少坤开始明显倾向不再把 `MAE` 作为毕业论文主线，并在评估能否将公司侧 Agent 工作抽象为研究方向；这是方向重估，不是已经冻结的新选题。[来源](conversation://lifekernel/2026-09-01-thesis-direction-reconsideration)
 - 第二个论文模块尚未确定。
 - 不知道两周计划表的提交日期、11 月开题的具体日期、中期答辩和最终盲审日期、老师对验收成果的具体要求，也不知道发明专利受理的校内最晚时间。
 - 已记录的学校侧实验资源包括 2×RTX 3090 24GB 和 2×A100 80GB，模型级实验算力预计较充足；权威设备信息见[设备与访问](../../../infrastructure/devices-and-access.md)。实际排队、配额、存储和持续可用性仍需在排期前核对。
