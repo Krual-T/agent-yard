@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-01
+* **Update**: Recorded interest in Agent memory research using LifeKernel mechanisms and 2xA100 7B training
 * **Update**: Added thesis topic criteria covering advisor-recognized workload, feasibility, value, and research presentation
 * **Update**: Recorded decision to survey general Agent research before considering company-derived thesis topics
 * **Update**: Recorded 2026-09-01 thesis direction reconsideration toward Agent research
