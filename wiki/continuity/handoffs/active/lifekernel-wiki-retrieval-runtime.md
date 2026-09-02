@@ -41,6 +41,15 @@ sources:
   - id: datgs-wiki-closure-completion
     resource: command://ssh/fayu-dev-tsk/datgs-wiki/b4322ab53800a535905b871dc187f182874632e9
     author: process:jarvis
+  - id: openkb-source-review
+    resource: https://github.com/VectifyAI/OpenKB/tree/ff54396e575ee6feb0113b631a34caa082b441cc
+    author: organization:VectifyAI
+  - id: pageindex-source-review
+    resource: https://github.com/VectifyAI/PageIndex/tree/5189cf28928a2fad903eff7315b2df4f102074ad
+    author: organization:VectifyAI
+  - id: pageindex-oss-benchmark
+    resource: https://github.com/VectifyAI/PageIndex-OSS-Benchmark/tree/ad4c0b92970a6f4801f09ff2e647389e8f5874fa
+    author: organization:VectifyAI
 ---
 
 # LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki
@@ -65,6 +74,10 @@ Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识�
 
 开发机本地根 `AGENTS.md` 已接入 Wiki 消费路由：路径不明确时先用 `okf-retrieval query`，路径明确时直接 `rg`，cursor 落后时提醒显式运行 `$maintain-datgs-wiki`。Wiki 本身仍没有 Git remote，但 LifeKernel 主机已建立镜像备份 `.lifekernel/backups/datgs-wiki.git`，镜像 `main` 同样指向 `b4322ab`，并通过 `git fsck --no-dangling`，因此已经具备跨主机恢复能力。当前闭环覆盖变化发现、知识复核、查询消费和恢复备份；维护仍遵守显式调用边界，不自动增加权限或无人值守触发。
 
+2026 年 9 月 2 日审阅 VectifyAI/OpenKB 与 PageIndex 后，当前判断是不替换 LifeKernel 的检索底座。OpenKB 只在长 PDF 导入时用 PageIndex 生成章节树、页码范围和分页正文；查询阶段实际由 Agent 读取 Wiki 总索引、摘要、概念或实体页，再按树中的页码从本地 JSON 取证，并不调用 PageIndex 在线检索 API。其最值得借鉴的是“文档路由 → 结构推理 → 定点读取原始证据”的渐进式披露协议，而不是 PageIndex 依赖、向量替代叙事或自动生成整套实体页。
+
+LifeKernel 现有 `okf-retrieval` 已具备词法选页和 L0/L1/L2 分层，其中 L1 包含标题树与 H1/H2 首段；缺口只是选中较长页面后仍默认读取完整 L2。若真实使用出现上下文膨胀，可先做一次离线 A/B：基线读取完整 L2，实验组让模型根据 L1 选择最多三个 heading，只读取对应行段、父段和相邻段，不接入 PageIndex、embedding、MCTS 或常驻服务。只有证据行召回率不低于 95%、答案质量不降、长页正文读取量至少下降 40%，且没有关键事实因过早剪枝而遗漏时，才考虑给 `okf-retrieval` 增加 heading 行范围与 section 读取接口。
+
 ## 已确认决定
 
 - LifeKernel 严格使用 OKF v0.2 页面格式；OKF 只规定文档互操作格式，LifeKernel 自己的目录、权限和缓存规则不冒充 OKF 标准。
@@ -78,7 +91,7 @@ Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识�
 
 ## 下一步
 
-1. 真实使用中观察高影响漏召回和无关读取；没有证据前不增加 embedding、OpenViking 或常驻服务。
+1. 真实使用中观察高影响漏召回、长页面无关读取和上下文膨胀；出现足够案例后先做 section-selective read 离线 A/B，没有证据前不增加 PageIndex、embedding、OpenViking、MCTS 或常驻服务。
 2. 后续在汤少坤显式运行维护时继续按 first-parent 连续审阅，并在 Wiki 提交后刷新 LifeKernel 主机镜像备份。
 3. 如果以后需要无人值守维护或真正的 Git remote，再单独评估权限、触发条件和恢复方案。
 
