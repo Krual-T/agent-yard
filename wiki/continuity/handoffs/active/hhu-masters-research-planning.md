@@ -106,6 +106,7 @@ sources:
 - 当前选题探索暂不从公司工作迁移课题，而是先独立盘点 Agent 领域中仍值得研究、能够形成两个创新模块且适合硕士周期验证的问题；公司侧匹配留待后续再评估。[来源](conversation://lifekernel/2026-09-01-agent-topic-survey)
 - Agent 候选方向不能只按热点和公开 benchmark 筛选，还需要同时判断导师是否会认可其研究工作量、硕士周期内能否完成、学术与应用价值是否充分，以及题目和技术路线能否避免显得只是 Prompt、API 调用或工程集成。[来源](conversation://lifekernel/2026-09-01-agent-topic-evaluation-criteria)
 - 当前进一步关注 LifeKernel 的 Wiki、`AGENTS.md` 热路由和 continuity handoff 能否抽象为 Agent 记忆研究，并希望利用 2×A100 80GB 开展有训练门槛的 7B 模型实验；候选任务需要同时满足研究价值、进入门槛和硕士可完成性，尚未冻结具体方向。[来源](conversation://lifekernel/2026-09-01-agent-memory-a100-frontier)
+- 2026 年 9 月 2 日的文献核查显示，Wiki memory 已从工程模式发展为快速形成的研究支线，代表工作包括 LLM-Wiki、Infini Memory、WikiLoop、TrajWiki、Agent Zero Memory 和 SearchWiki；因此“使用 Wiki 作为 memory”本身已不足以构成创新点，后续应聚焦 claim 级来源轨迹、动态更新与跨页传播、学习型 Wiki builder/navigator、人机共同治理或生命周期 benchmark。完整脉络见 [Agent Wiki Memory 研究脉络](../../../research/agent-wiki-memory.md)。
 - 第二个论文模块尚未确定。
 - 不知道两周计划表的提交日期、11 月开题的具体日期、中期答辩和最终盲审日期、老师对验收成果的具体要求，也不知道发明专利受理的校内最晚时间。
 - 已记录的学校侧实验资源包括 2×RTX 3090 24GB 和 2×A100 80GB，模型级实验算力预计较充足；权威设备信息见[设备与访问](../../../infrastructure/devices-and-access.md)。实际排队、配额、存储和持续可用性仍需在排期前核对。
