@@ -3,6 +3,7 @@
 ## 文档
 
 * [DATGS prod 网页读取故障排查](datgs-prod-web-reader-incident.md) - 恢复 2026-08-27 prod 网页阅读失败的根因、线上实现缺口和待执行修复
+* [DATGS prod Workspace Tree 同名草稿目录](datgs-prod-workspace-tree-collision.md) - 恢复 prod 会话同名草稿目录的根因、开发分支修复与待处理边界
 * [DATGS 测试环境部署阻塞排查](datgs-test-shutdown-fix.md) - 恢复停止脚本误报修复、数据库版本超前兼容策略和测试机待部署状态
 * [DATGS 智能撰写跨实例门禁取消故障](datgs-write-feature-gate-cross-instance.md) - 恢复 2026-08-28 本地智能撰写被旧后端实例以 write_disabled 取消的排查证据与后续处置
 * [DATGS 写作 Assistant 统一 Agent Runtime 重构](datgs-writing-agent-prompts.md) - 恢复写作 Assistant 统一会话架构、阶段中间件、中文 Workspace、正文 checkpoint 与当前验证状态
