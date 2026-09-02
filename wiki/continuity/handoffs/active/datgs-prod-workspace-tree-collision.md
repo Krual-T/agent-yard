@@ -26,7 +26,9 @@ sources:
 - 2026-09-02 只读核对 prod 会话 `e333d1be-0fe1-44bf-a203-d65fa764804c`：Sandbox 同时存在空目录 `workspace/drafts/` 与包含正文的 `workspace/草稿/`。
 - prod HEAD 为 `31a3035601d4a3e5cefd28ded867c0e3eca5887f`。其 `server/sandbox/business_naming.py` 把业务目录片段 `drafts` 投影为中文展示名“草稿”；`server/agent_sessions/workspace_api.py` 则按 raw path 保存目录 identity。因此 API 返回 `dir:workspace/drafts` 和 `dir:workspace/草稿` 两个节点，但两者的 `name` 与展示 `path` 相同，前端按 children 原样渲染后出现两个“草稿”。
 - 前端不是重复构树来源：开发机前端 `chatApiService.ts` 原样返回 API data，任务抽屉原样保存 tree 并逐项渲染 children，没有按展示名复制节点。
-- 空 `workspace/drafts/` 出生时间为 2026-08-27 19:56:38；同一子任务在 19:56:37 至 19:56:38 执行 Bash，公开结果明确提示“命令已执行，但新增业务路径需要使用中文名称”。prod Bash 路径审计发生在命令执行后，只报告违规、不回滚新路径，因此该 Bash 留下空英文目录。随后中文命名校验拒绝英文业务文件路径，正文最终在 20:01 写入 `workspace/草稿/`。
+- 空 `workspace/drafts/` 出生时间为 2026-08-27 19:56:38。原始 LangGraph checkpoint 已确认：写作子智能体主动调用 Bash `mkdir -p /assistant/workspace/drafts`，调用说明为“创建drafts输出目录”；这不是 Sandbox 初始化动作。该子智能体收到的原始交接单明确要求“写入 task 根目录 drafts/ 下”，prod 默认主 Agent Prompt 和写作子智能体 Prompt 也都把候选稿目录约定为 `drafts/`。
+- 子智能体虽然读取了 `neican-report-writing` Skill，但该 Skill 没有要求创建 `drafts/`；目录要求来自通用主/子智能体 Prompt 与主 Agent 生成的任务交接单。系统 Sandbox 初始化代码只创建协议根目录 `/assistant/uploads`、`/assistant/workspace`、`/assistant/outputs`。
+- prod Bash 路径审计发生在命令执行后，只报告违规、不回滚新路径，因此上述命令留下空英文目录。随后中文命名校验拒绝向英文业务路径写文件，正文最终在 20:01 写入 `workspace/草稿/`。
 
 ## 开发分支状态
 
