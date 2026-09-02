@@ -34,6 +34,7 @@ sources:
 
 - Fayu 开发仓库 `develop` 在 2026-09-02 的 HEAD 为 `30c34191f6ddb25a146f3446df98a86e7cc69c07`。
 - 提交 `47950f77`（`feat: add bilingual agent runtime resources`）已经删除 workspace 业务片段别名重写；新的 `project_workspace_path()` 只翻译协议层目录名，不改写 `drafts`、`reports` 等真实业务目录。因此部署该代码后，本会话会显示一个空的 `drafts` 和一个含文件的“草稿”，不再显示两个同名“草稿”。
+- develop 当前中文 Runtime Prompt 也已把通用写作目录从 `drafts/` 改为 `草稿/`，主 Agent 交接合同和写作子智能体输出合同均使用中文业务目录。因此新中文会话部署后不会再因这套 Prompt 主动创建根级 `drafts/`；英文 Runtime 仍按设计使用 `drafts/`。
 - 当前回归合同明确保留 raw 业务目录身份，不应按展示名盲目合并两个真实目录，否则会破坏文件读取、下载和归档 identity。
 
 ## 待处理边界
