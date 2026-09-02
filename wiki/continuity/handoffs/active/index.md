@@ -2,6 +2,7 @@
 
 ## 文档
 
+* [DATGS prod 历史思考耗时误显示小于一秒](datgs-prod-historical-duration-zero.md) - 恢复历史 Agent Session 耗时为零、前端误显示小于一秒的生产排查结论与修复边界
 * [DATGS prod 网页读取故障排查](datgs-prod-web-reader-incident.md) - 恢复 2026-08-27 prod 网页阅读失败的根因、线上实现缺口和待执行修复
 * [DATGS prod Workspace Tree 同名草稿目录](datgs-prod-workspace-tree-collision.md) - 恢复 prod 会话同名草稿目录的根因、开发分支修复与待处理边界
 * [DATGS 测试环境部署阻塞排查](datgs-test-shutdown-fix.md) - 恢复停止脚本误报修复、数据库版本超前兼容策略和测试机待部署状态

@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-02
+* **Update**: Added DATGS prod historical duration zero diagnosis
 * **Update**: Corrected DATGS workspace collision timeline and prompt provenance from prod checkpoints and develop Git history
 * **Update**: Recorded develop Chinese prompt fix for drafts directory creation
 * **Update**: Clarified exact prompt-driven creation of prod drafts directory
