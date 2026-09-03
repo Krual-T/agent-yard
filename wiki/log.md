@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-03
+* **Update**: Removed humanizer-zh and retained ai-writing-rules as the sole writing quality skill
 * **Update**: Recorded successful DATGS test recovery and the deployment precheck fix branch
 * **Update**: Updated wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md after adding adapted AI writing skills
 * **Update**: Recorded the 2026-09-03 DATGS test deployment outage, Alembic schema/version drift, and recovery boundary

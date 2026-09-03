@@ -13,8 +13,6 @@
 !.agents/skills/j-space/**
 !.agents/skills/write/
 .agents/skills/write/*
-!.agents/skills/write/humanizer-zh/
-!.agents/skills/write/humanizer-zh/**
 !.agents/skills/write/ai-writing-rules/
 !.agents/skills/write/ai-writing-rules/**
 .claude/

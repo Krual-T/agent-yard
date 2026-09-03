@@ -19,8 +19,6 @@ skills/*
 !skills/j-space/**
 !skills/write/
 skills/write/*
-!skills/write/humanizer-zh/
-!skills/write/humanizer-zh/**
 !skills/write/ai-writing-rules/
 !skills/write/ai-writing-rules/**
 skills/generate-periodic-report/**/__pycache__/

@@ -37,7 +37,7 @@ sources:
 - 按汤少坤要求补做了 2026 年 8 月 26–27 日两日描述性对比：全部输出的对照结构合计为 7.914 次/万字，较三日基线高 4.9%、较七日基线低 4.9%；最终答复为 6.678 次/万字，较三日基线低 0.5%、较七日基线低 7.4%。各项变化均未达到 20% 的实用阈值，只能判断总体基本持平，不能归因于单一 Prompt 版本；近期反复讨论该问题也可能污染指标。后续不自动评估或输出，仅在汤少坤再次主动提出时按需统计。
 - 能力扫描、Command Center App automation、旧 evolution 扫描链和 `operate-life-kernel` Skill 已经退役。当前态势直接从 OKF Wiki 与 continuity 恢复；日程、任务和消息等实时状态按需读取飞书。
 - LifeKernel 记忆架构已改为 Wiki 单一持久存储与 AGENTS 热缓存。Jarvis handoff 不再承担累积所有历史实现细节的职责。
-- 2026 年 9 月 3 日，项目在 `.agents/skills/write/` 加入经 LifeKernel 适配的 `ai-writing-rules`。当前实现以它作为跨领域写作质量主规则，负责事实、语义、证据强度、领域语境和作者声线；`humanizer-zh` 保留为套话、机械排比、填充词和节奏等表层风格参考。
+- 2026 年 9 月 3 日，项目在 `.agents/skills/write/` 加入经 LifeKernel 适配的 `ai-writing-rules`，并移除项目内与全局的 `humanizer-zh` 副本。当前写作质量仅由 `ai-writing-rules` 统一负责事实、语义、证据强度、领域语境、作者声线和表层风格。
 
 ## 已确认原则
 
