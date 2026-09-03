@@ -21,6 +21,8 @@ skills/*
 skills/write/*
 !skills/write/humanizer-zh/
 !skills/write/humanizer-zh/**
+!skills/write/ai-writing-rules/
+!skills/write/ai-writing-rules/**
 skills/generate-periodic-report/**/__pycache__/
 skills/generate-periodic-report/**/*.py[cod]
 skills/maintain-continuity/**/__pycache__/
