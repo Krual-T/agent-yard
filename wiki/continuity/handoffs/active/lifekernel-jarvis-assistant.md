@@ -20,6 +20,9 @@ sources:
   - id: memory-model-decision
     resource: ../../../decisions/lifekernel-memory-model.md
     author: human:tang-shaokun
+  - id: ai-writing-rules-skill
+    resource: ../../../../.agents/skills/write/ai-writing-rules/SKILL.md
+    author: process:codex
 ---
 
 # LifeKernel Jarvis 个人助手演进
@@ -34,6 +37,7 @@ sources:
 - 按汤少坤要求补做了 2026 年 8 月 26–27 日两日描述性对比：全部输出的对照结构合计为 7.914 次/万字，较三日基线高 4.9%、较七日基线低 4.9%；最终答复为 6.678 次/万字，较三日基线低 0.5%、较七日基线低 7.4%。各项变化均未达到 20% 的实用阈值，只能判断总体基本持平，不能归因于单一 Prompt 版本；近期反复讨论该问题也可能污染指标。后续不自动评估或输出，仅在汤少坤再次主动提出时按需统计。
 - 能力扫描、Command Center App automation、旧 evolution 扫描链和 `operate-life-kernel` Skill 已经退役。当前态势直接从 OKF Wiki 与 continuity 恢复；日程、任务和消息等实时状态按需读取飞书。
 - LifeKernel 记忆架构已改为 Wiki 单一持久存储与 AGENTS 热缓存。Jarvis handoff 不再承担累积所有历史实现细节的职责。
+- 2026 年 9 月 3 日，项目在 `.agents/skills/write/` 加入经 LifeKernel 适配的 `ai-writing-rules`。当前实现以它作为跨领域写作质量主规则，负责事实、语义、证据强度、领域语境和作者声线；`humanizer-zh` 保留为套话、机械排比、填充词和节奏等表层风格参考。
 
 ## 已确认原则
 
@@ -43,6 +47,7 @@ sources:
 - 进化从用户感知、真实失败、重复绕路或发布退化出发，不运行周期能力扫描，不用机制数量代替实际帮助。
 - 量化证据帮助判断变化规模，不能覆盖汤少坤的实际感受。三个完整日观察方向，七个完整日决定保留、修订或回滚；样本不足时延长，不强行下结论。
 - 运行态、在线状态、PID、当前服务版本和外部项目分支必须实时检查，不从本页的历史记录外推。
+- 写作改写遵循“事实与状态真实性 → 语义和证据强度 → 领域规范 → 作者声线 → 表层风格”的优先级。表层去 AI 味规则不得引入输入中不存在的事实、观点、经历或情绪，也不得覆盖学术、技术、法律等领域的必要表达。
 
 ## 当前承诺
 
