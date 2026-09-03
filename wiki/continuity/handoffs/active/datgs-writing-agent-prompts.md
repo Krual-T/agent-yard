@@ -14,6 +14,9 @@ sources:
   - id: writing-agent-unified-runtime-conversation
     resource: conversation://lifekernel/2026-08-28-writing-agent-unified-runtime
     author: human:tang-shaokun
+  - id: datgs-test-deployment-incident
+    resource: command://ssh/datgs-backend-test/2026-09-03
+    author: system:remote
 ---
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
@@ -115,6 +118,13 @@ workspace/内部/
 - 2026-08-30 在 `c3c962de` 上复核：写作相关单元测试 `61 passed`；正文域、反馈域和 Turn 准入集成测试 `30/30 passed`；迁移组合 `6/8 passed`，两个失败来自既有专报审验表 schema drift，不能据此宣称全库迁移校验通过。
 - 当前 HEAD 通过 `compileall` 和 `git diff --check`；Ruff `E9/F/I` 仍有 49 项导入排序或重导出问题需要收口。尚未完成真实 `/chat/write` 长会话、部署迁移和前端联调验收。
 
+## 2026-09-03 测试环境部署阻断
+
+- 2026-09-02 22:45 的部署不是因为存在活跃任务而停止。`scripts/ensure_deployable.sh` 请求测试机 `127.0.0.1:6007/internal/deployment` 时得到 curl 连接失败；截至 2026-09-03 14:26，6007 仍无监听，DATGS App PID 文件也已失效。
+- 直接原因来自 2026-09-02 15:05 的上一轮部署：部署检查通过后，`auto_deploy.sh` 先停止了 PID `1198266`，再执行主 Alembic 迁移；迁移 `20260901_0001_expand_unified_write_domain.py` 因 PostgreSQL relation `pk_write_task_v2` 已存在而失败，`set -e` 使脚本退出，服务没有重启。15:28、21:23、21:32、22:45 的后续部署都被“服务不可达时禁止部署”的前置检查挡住。
+- 测试库存在明确的 schema/version drift：`alembic_version` 仍为 `20260831_0001`，但 `write_task` 已是统一写作新结构，且已有 36 条任务、41 条正文 Blob、37 条 checkpoint。失败迁移仅按表名判断旧表，先把现有新表改名为 `legacy_write_task`，随后创建新表时与改名表保留的 `pk_write_task_v2` 冲突；事务回滚后数据库仍保持原状。
+- 修复前不得直接重复部署、删表或盲目 `alembic stamp head`。应先备份测试库并核验 `20260901_0001` 至 `0005` 的完整目标结构，再决定是修补缺失对象并校准 Alembic 版本，还是修改迁移以识别已存在的新结构；完成数据库修复并恢复 6007 服务后，还需调整自动部署的宕机恢复路径，避免前置检查形成永久阻断。
+
 ## 迁移边界与下一步
 
 代码侧 Expand/Cutover 与 Contract 已进入主 Alembic 链：旧独立写作业务表及其迁移版本记录已经从新链路删除，新任务只写统一三表；这不等于目标环境已经执行迁移或完成部署验收。
@@ -125,4 +135,5 @@ workspace/内部/
 2. 核对用户消息、既有产物、任务配置、体裁和附件的权威边界，并逐阶段明确主智能体与子智能体的判断、委派、生产、验收、停止和禁止越权职责；
 3. 核对服务端自动注入的阶段、`state_version`、体裁、任务项、限制和返修意见，以及主子智能体工具权限与 Workspace 精确读写范围；
 4. 明确正式产物的机器/人类用途、格式、字段、版本与唯一真相源，区分确定性校验和模型判断，定义错误返回与返修路径；
-5. 核对用户可见说明、确认和结果，禁止暴露内部状态及实现字段；形成逐阶段审查矩阵和整改清单后，再开展真实长会话回归、PR 审阅、迁移收口和前端联调。
+5. 先修复测试库 `20260831_0001` 与统一写作三表实际结构之间的版本漂移，恢复 6007 服务，并让部署前检查支持受控的服务宕机恢复；
+6. 核对用户可见说明、确认和结果，禁止暴露内部状态及实现字段；形成逐阶段审查矩阵和整改清单后，再开展真实长会话回归、PR 审阅、迁移收口和前端联调。

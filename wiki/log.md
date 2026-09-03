@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-03
+* **Update**: Recorded the 2026-09-03 DATGS test deployment outage, Alembic schema/version drift, and recovery boundary
+
 ## 2026-09-02
 * **Update**: Added DATGS prod historical duration zero diagnosis
 * **Update**: Corrected DATGS workspace collision timeline and prompt provenance from prod checkpoints and develop Git history
