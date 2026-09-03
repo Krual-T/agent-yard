@@ -17,6 +17,10 @@ skills/*
 !skills/develop-dsh-plugins/**
 !skills/j-space/
 !skills/j-space/**
+!skills/write/
+skills/write/*
+!skills/write/humanizer-zh/
+!skills/write/humanizer-zh/**
 skills/generate-periodic-report/**/__pycache__/
 skills/generate-periodic-report/**/*.py[cod]
 skills/maintain-continuity/**/__pycache__/
