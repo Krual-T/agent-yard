@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-04
+* **Update**: Updated wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md after Fayu DATGS Wiki candidate review
+
 ## 2026-09-03
 * **Update**: Removed humanizer-zh and retained ai-writing-rules as the sole writing quality skill
 * **Update**: Recorded successful DATGS test recovery and the deployment precheck fix branch
