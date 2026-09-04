@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-04
+* **Update**: Recorded confirmed DATGS project, task, thread, research field, and sandbox target model
 * **Update**: Added DATGS image capability design handoff and cloud document
 * **Update**: Updated wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md after Fayu DATGS Wiki candidate review
 
