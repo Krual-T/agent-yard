@@ -1,5 +1,9 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-06
+* **Update**: Aligned candidate requirements and Seed eligibility with full source text
+* **Update**: Confirmed Jiangning school location and Nanjing Shanghai internship scope; expanded ByteDance evidence
+
 ## 2026-09-05
 * **Update**: Distinguished official recruitment evidence from platform leads and access failures
 * **Update**: Recorded Agent internship research and unresolved availability constraints

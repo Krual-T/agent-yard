@@ -31,6 +31,9 @@ sources:
   - id: company-weekly-pr-link-format
     resource: conversation://lifekernel/2026-08-30-company-weekly-pr-link-format
     author: human:tang-shaokun
+  - id: school-location-jiangning
+    resource: conversation://lifekernel/2026-09-06-agent-internship-cities
+    author: human:tang-shaokun
 ---
 
 # 汤少坤
@@ -51,6 +54,7 @@ sources:
 - 福建省漳州市云霄人；从幼儿园到高中毕业一直在厦门读书。[来源](conversation://lifekernel/2026-08-13-personal-background)
 - 本科就读辽宁工程技术大学软件学院软件工程专业。[来源](conversation://lifekernel/2026-08-13-personal-background)
 - 后来保送至河海大学计算机与软件学院电子信息专业攻读三年制专业硕士；截至 2026 年 8 月 13 日处于硕士研究生一年级。现有资料没有给出硕士入学或预计毕业的具体日期。[来源](conversation://lifekernel/2026-08-13-current-personal-state) [补充来源](conversation://lifekernel/2026-08-27-academic-state)
+- 2026 年 9 月 6 日本人确认，学校所在地在南京江宁。[来源](conversation://lifekernel/2026-09-06-agent-internship-cities)
 
 ### 已确认的硕士毕业约束
 

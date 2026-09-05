@@ -2,7 +2,7 @@
 
 ## 文档
 
-* [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复2026年9月Agent实习求职调研、能力证据边界、候选岗位和毕业到岗信息缺口
+* [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [DATGS 图像理解能力设计](datgs-image-capability-design.md) - 恢复 view_image 工具、图片附件、Agent 授权与 Prompt 改造的技术设计和待确认项
 * [DATGS prod 历史思考耗时误显示小于一秒](datgs-prod-historical-duration-zero.md) - 恢复历史 Agent Session 耗时为零、前端误显示小于一秒的生产排查结论与修复边界
 * [DATGS prod 网页读取故障排查](datgs-prod-web-reader-incident.md) - 恢复 2026-08-27 prod 网页阅读失败的根因、线上实现缺口和待执行修复

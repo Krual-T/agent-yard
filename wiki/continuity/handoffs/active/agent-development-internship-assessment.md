@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: Agent 开发能力与大厂实习匹配评估
-description: 恢复2026年9月Agent实习求职调研、能力证据边界、候选岗位和毕业到岗信息缺口
+description: 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 tags: [continuity, career, internship, agent, education]
 status: stable
 sources:
@@ -12,6 +12,9 @@ sources:
     resource: ../../../identity/tang-shaokun.md
   - id: runtime-record
     resource: datgs-writing-agent-prompts.md
+  - id: cities-and-bytedance-research-correction
+    resource: conversation://lifekernel/2026-09-06-agent-internship-cities
+    author: human:tang-shaokun
 ---
 
 # Agent 开发能力与大厂实习匹配评估
@@ -20,7 +23,7 @@ sources:
 
 2026年9月5日，汤少坤请求客观评估自身Agent开发能力，并结合学校背景调研BAT等大厂招聘要求、适合岗位及实习薪资；随后明确补充“可以去大厂官网看看”。尚未决定投递、离开现有实习或调整学业安排。
 
-教育与实习事实以[身份页](../../../identity/tang-shaokun.md)为准；对学校和导师的披露遵守[Fayu实习披露边界](../../../decisions/fayu-internship-disclosure-boundary.md)。预计毕业年月、所在校区、可接受城市、最早到岗日期、每周可线下出勤天数和持续月数仍需本人确认，不能从“研一”倒推毕业届。
+教育、学校所在地与实习事实以[身份页](../../../identity/tang-shaokun.md)为准；对学校和导师的披露遵守[Fayu实习披露边界](../../../decisions/fayu-internship-disclosure-boundary.md)。2026年9月6日本人将求职地域限定在南京或上海，并指出上一轮字节调研不充分。北京、杭州、深圳、广州岗位移出当前候选，不据单条北京前端岗位判断字节整体匹配度。预计毕业年月、最早到岗日期、每周可线下出勤天数和持续月数仍需本人确认，不能从“研一”倒推毕业届。
 
 ## 本轮评估：Jarvis的暂定判断，不是本人确认的能力标签
 
@@ -30,22 +33,22 @@ sources:
 - 现场编码、计算机基础、个人贡献边界、规模性能和端到端效果评测仍缺直接证据。建议以设计解释、现场修改和故障定位补证，而不是凭框架数量给出百分位或offer概率。
 - 发现检索候选SQL在相关性评分前无排序截取500条；匹配文档超过500时存在漏掉更相关文档的风险，未确认当前数据已触发，未在求职调研中修改代码。
 
-## 2026年9月5日的岗位线索
+## 南京与上海候选：2026年9月6日补查
 
 以下仅为调研快照；公开页面存在不等于仍有招聘名额，后续投递前重新核验。
 
-官网复核结果：本轮能从官方检索正文确认百度具体岗位；阿里单岗只返回页面框架，匿名详情请求403，腾讯校招抓取超时，未取得两家目标实习的官方JD正文。浏览器工具未提供可读操作结果，Kimi WebBridge报告无扩展连接，未登录、投递或尝试绕过权限。因此阿里腾讯的下列内容只保留为第三方候选，不形成“官方已确认在招”的结论。字节、小米和美团也未闭合官方单岗核验。
+证据边界：取得了Seed官网招聘正文；以下三个字节具体工程实习的正文主要来自牛客和JDWatch，对应官网详情尚未完整取到。不能把第三方在招标记解释为官方实时名额确认。没有登录、投递或联系招聘方。
 
-- [百度官方日常实习列表](https://talent.baidu.com/jobs/list?recommendCode=IX3PB1&recruitType=INTERN)：ACG北京Agent应用开发实习J105397，页面标2026-09-03，涉及提效Agent、知识库、效果评测与状态追踪；未取得明确日薪。
-- [阿里广州大模型应用开发实习转载](https://jobs.ultraai.site/jobs/alibaba_campus/internship%3A199905420006)：附[官方岗位199905420006](https://campus-talent.alibaba.com/campus/position/199905420006)，Java/Python、数据结构算法、Agent/RAG；本轮官方单岗正文未闭合，日薪未核实。
-- [腾讯微信支付全栈实习转载](https://www.shushuqiuzhi.com/article/181525)：深圳现场、至少3个月、内部AI工具和Agent。汇总页标2026-05-24更新，实时名额及可靠日薪未核实，不能混用同页全职岗位字段。
-- [美团北京AI工程师实习](https://www.shixiseng.com/intern/inn_g1ej58orqybc?pcm=pc_SearchList)：子智能体报告平台2026-09-02刷新、300—400元/天，Agentic RAG与业务智能化混合；主智能体复核该页超时，保留为待复核线索，不提升为已独立核验的薪资结论。
+- [字节上海App Infra AI Agent开发实习](https://www.nowcoder.com/jobs/detail/446931)：平台正文要求2027届及以后、扎实的软件工程基础和客户端研发经验；每周5天、至少4个月。职责直接包含Agent Harness、Skills & CLI、trace、Coding/Review/Validation及Trae集成。平台署名App Infra Leader，显示立即申请但未见投递起止日期；10—1000元/天标价跨度过大，排除出薪资估算。Jarvis判断工程方向贴合，但客户端经验不能忽略。
+- [字节上海Data AML Agent基础系统研发实习转载](https://www.jdwatch.work/jobs/jjiicfu05)：对应[官方入口7664475145902491957](https://jobs.bytedance.com/campus/position/7664475145902491957/detail)，官网单岗正文未读取成功。转载标ByteIntern、2027届、毕业区间2026年9月至2027年8月。职责是方舟Agent评测基础设施、SWE-bench/Terminal-Bench/GAIA等接入、Harness统一运行协议、trace/成本/时延分析和DevOps Agent；要求Python或Go、Linux与容器化、上下文管理和长程执行机制。技术内容贴合但毕业资格优先；所读正文未列日薪和每周出勤/最短时长，不能自行填充。
+- [字节南京数据平台Agent全栈开发前端实习](https://www.nowcoder.com/jobs/detail/461219)：本科及以上、每周4天、3个月，平台投递期2026-08-18至2026-09-30，300—500元/天。要求HTML/CSS/JS/TS与HTTP等Web基础、至少一门服务端语言；职责涉及Node/BFF、服务端接口与Agent Skill。更有学业地域兼容潜力，但确实偏前端/全栈，不能省略技术缺口；办公地址仍需核实。
+- [Seed官方校招专项](https://seed.bytedance.com/zh/seedearlycareer)：官网区分应届生招聘（2026年9月至2027年8月毕业）和实习生招聘（2027年9月及以后毕业在读生），列出模型记忆、个性化、反馈应用、长程任务和多智能体RL等研究方向，强调技术见解和代表性工作。这一页没有把两类直接命名为ByteIntern/Research Intern，不要混称。[招聘首页](https://seed.bytedance.com/zh/career)的Code Agent等具体卡片标社招，不能当成上海实习JD。没有取得上海具体研究实习的完整资格和导师信息，不把顶会/博士条件自行加入硬门槛。
 - [小米南京Miclaw岗位A13394](https://www.shixiseng.com/intern/inn_iko69x8u2zgn?pcm=pc_SearchList&utm_source=openai)：平台2026-08-12刷新，250—400元/天，硕士、每周5天、3个月；研发提效任务匹配，但深度学习要求不能忽略。
-- [字节北京抖音Agent开发实习](https://www.shixiseng.com/intern/inn_pceqm0fghwlg?pcm=pc_SearchList)：平台2026-08-14刷新，500元/天，明确偏TypeScript/React/Vue等前端工程，不应仅按Agent标题判断匹配。
-- [淘天杭州AI应用研发实习](https://www.nowcoder.com/jobs/detail/437560?urlSource=sitemap)：400—500元/天、限定2027届暑期，页面明确已结束；只能作职责和历史薪资样本。
+
+其余Aime、AI Platform及生活服务全栈线索未同时核实上海、实习身份及可读详情，暂不加入主候选。已排除一条500—1000元/天但实际城市在深圳的Agent/LLM岗位，不能用来估算上海薪资。
 
 平台标价不是公司统一标准或个人offer；按日薪乘20个出勤日只能得到比较用折算额，不是保证月薪或税后收入。
 
 ## 下一步
 
-先向本人确认毕业年月、城市与到岗安排，再收窄实时可投清单。若继续评估能力，以一次针对现有项目的设计追问、现场编码及故障分析作为独立能力证据；用户尚未批准启动模拟面试、对外投递或联系招聘方。
+先向本人确认毕业年月，决定Data AML的ByteIntern资格是否成立，再确认每周出勤、持续时长，以及客户端/前端基础。现有证据支持把字节纳入重点候选，而不是凭单条北京前端岗弱化字节。若继续评估能力，以一次针对现有项目的设计追问、现场编码及故障分析作为独立能力证据；用户尚未批准启动模拟面试、对外投递或联系招聘方。
