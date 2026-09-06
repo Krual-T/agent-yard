@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-06
+* **Update**: Added draft personal reading bookshelf from explicit reading interests
 * **Update**: 记录项目对话接入代码提交、132项回归与待发布边界
 * **Update**: 实现限定项目 Codex 对话接入；七日真实样本规模验收未过，保留待发布状态与两个已验收批次
 * **Update**: Recorded Codex context notes architecture research and delivered Feishu report
