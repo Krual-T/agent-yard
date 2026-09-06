@@ -15,7 +15,7 @@ def default_message(record: dict) -> bool:
         (record["role"] == "assistant" and record.get("phase") == "final"))
 
 
-def make_source_jobs(records: list[dict], source: str, period: dict, root: Path) -> list[dict]:
+def make_source_jobs(records: list[dict], source: str, period: dict, root: Path, *, git_scope: dict | None = None) -> list[dict]:
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     day = datetime.fromisoformat(period["start"]).date().isoformat()
@@ -25,7 +25,11 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path)
            "output_path": str(root / "events" / f"{job_id}.events.json"),
            "checkpoint_path": str(root / "checkpoint.json")}
     Path(job["output_path"]).parent.mkdir(parents=True, exist_ok=True)
+    if git_scope is not None:
+        job["git_scope_path"] = str(root / "git-scope.json")
+        write_json(Path(job["git_scope_path"]), git_scope)
     threads = OrderedDict()
+    git_changes = []
     ordered = sorted(records, key=lambda r: (r["thread_id"], datetime.fromisoformat(r["timestamp"]), r["origin"]["line"]))
     for number, record in enumerate(ordered, 1):
         detail = root / "records" / f"record-{number:06d}.json"
@@ -34,7 +38,10 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path)
         meta["detail_path"] = str(detail)
         if record["kind"] != "message":
             meta["preview"] = record["text"].split("\n", 1)[0][:160]
-        threads.setdefault(record["thread_id"], []).append(meta)
+        if record["kind"] == "git_commit":
+            git_changes.append(meta)
+        else:
+            threads.setdefault(record["thread_id"], []).append(meta)
     conversations = []
     for number, (thread, entries) in enumerate(threads.items(), 1):
         folder = root / "conversations" / f"thread-{number:04d}"
@@ -60,7 +67,8 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path)
                               "omitted_message_count": sum(r["kind"] == "message" and not default_message(r) for r in entries),
                               "unknown_phase_record_ids": unknown,
                               "tool_count": sum(r["kind"] != "message" for r in entries)})
-    write_json(Path(job["input_path"]), {**job, "record_count": len(records), "conversations": conversations})
+    write_json(Path(job["input_path"]), {**job, "record_count": len(records), "conversations": conversations,
+                                       "git_changes": git_changes})
     return [job]
 
 
@@ -80,19 +88,23 @@ def job_records(job: dict, include_text: bool = False) -> list[dict]:
     if (value.get("job_id") != job["job_id"] or value.get("period") != job["period"]
             or value.get("source_id") != job["source_id"]):
         raise ValueError("source job identity/window mismatch")
-    records = []
+    if value.get("git_scope_path"):
+        owned_path(value["git_scope_path"], entry.parent)
+    metadata = list(value.get("git_changes", []))
     for thread in value["conversations"]:
         index = json.loads(owned_path(thread["index_path"], entry.parent).read_text())
         owned_path(thread["messages_path"], entry.parent)
-        for meta in index["records"]:
-            detail_path = owned_path(meta["detail_path"], entry.parent)
-            if include_text:
-                detail = json.loads(detail_path.read_text())
-                if any(detail.get(key) != meta.get(key) for key in ("record_id", "thread_id", "timestamp", "kind", "role", "background")):
-                    raise ValueError("detail does not match record index")
-                records.append(detail)
-            else:
-                records.append(meta)
+        metadata.extend(index["records"])
+    records = []
+    for meta in metadata:
+        detail_path = owned_path(meta["detail_path"], entry.parent)
+        if include_text:
+            detail = json.loads(detail_path.read_text())
+            if any(detail.get(key) != meta.get(key) for key in ("record_id", "thread_id", "timestamp", "kind", "role", "background")):
+                raise ValueError("detail does not match record index")
+            records.append(detail)
+        else:
+            records.append(meta)
     if len(records) != value["record_count"]:
         raise ValueError("source job record count mismatch")
     return records

@@ -2,23 +2,27 @@
 
 ## 目标
 
-以飞书和限定项目对话的可见证据为基础，形成汤少坤个人一天的编辑式复盘。这里的“编辑式”是先理解当天全部材料，再选择最能恢复这一天的重心、变化、经历、联系和接续来组织叙事，而不是把活动逐条缩写或填入预设栏目。
+以飞书、限定项目对话和 DATGS 后端已提交 Git 变更的可见证据为基础，形成汤少坤个人一天的编辑式复盘。这里的“编辑式”是先理解当天全部材料，再选择最能恢复这一天的重心、变化、经历、联系和接续来组织叙事，而不是把活动逐条缩写或填入预设栏目。
 
-日报不等于完整人生记录，也不等于工作汇报。汤少坤会把希望进入复盘但系统无法自然观察的信息主动留在飞书；没有采集到只表示覆盖有限，不能写成当天没有发生。自日报标签 `2026-08-30` 起，项目对话仅覆盖本地 LifeKernel 与 `fayu-dev-tsk` 的 DATGS backend，不扩大到该主机的其他项目。首轮七日启用与回补范围是 `2026-08-30` 至 `2026-09-05`，精确窗口为 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`；启用范围不代表采集或验收已完成。
+日报不等于完整人生记录，也不等于工作汇报。汤少坤会把希望进入复盘但系统无法自然观察的信息主动留在飞书；没有采集到只表示覆盖有限，不能写成当天没有发生。自日报标签 `2026-08-30` 起，项目证据仅覆盖本地 LifeKernel 对话及 `fayu-dev-tsk` 的 DATGS backend 对话与 Git，不扩大到该主机的其他项目，LifeKernel Git 未授权。首轮七日启用与回补范围是 `2026-08-30` 至 `2026-09-05`，精确窗口为 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`；启用范围不代表采集或验收已完成。
 
 ## 日事实
 
 正式 facts 的 `x-lifekernel.evidence_run` 原样取最终 sealed runtime 的 `run_id`，将事实绑定到实际编译的证据事务。手动历史补写可在采集阶段用 `--reuse-feishu-manifest PATH` 复用严格同日 run、身份和窗口匹配的历史飞书快照，避免当前文档倒灌历史；不用于 partial 自动恢复，也不把被复用 manifest 的 run_id 当作当前 evidence_run。
 
-先按 skill 的 prepare → 单日单来源原生提取 → accept/fail → seal 协议取得标准 runtime，再读取 manifest、全部相关 draft、可选上一日 baseline；只有证据不足时回查同一 run 的 raw。每天每个项目对话信源恰好一个 `job_id=<source>-<date>`，成功空来源可直接空输出并 accept；两来源正常每天 2 个 agent，七天 14 个 jobs。`source-day.json` 入口列出 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`，不放全部正文。同一 agent 在本 job root 内先读全部 messages，再按 call_id/record_id 从对应索引定位 detail_path，按需核实工具证据，并维护 checkpoint；全日单来源输出一份 `events.json`，跨来源归并由主任务负责，子任务不回传全量 raw。共享提取口径见 [项目对话 Prompt](prompts/project-dialogue-extraction.md) 和 [事件 schema](project-dialogue-events.schema.json)。项目对话提取失败、缺少原生子任务工具或来源 job 未通过校验时，保留已验收的成功证据并明确 partial，不能写成无项目活动。
+先按 skill 的 prepare → 单日单来源原生提取 → accept/fail → seal 协议取得标准 runtime，再读取 manifest、全部相关 draft、可选上一日 baseline；只有证据不足时回查同一 run 的 raw。每天每个项目信源恰好一个 `job_id=<source>-<date>`：LifeKernel 一个 agent 读对话，DATGS 一个 agent 同时读对话与 Git；两来源正常每天 2 个 agent，七天 14 个 jobs，不为 Git 另开任务。成功空来源可直接空输出并 accept，但 DATGS 须 codex/git 均成功且均为空。`source-day.json` 入口列出 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 和 `git_changes` 数组，Git 每项含 `detail_path` 与 Git 元数据，不内嵌 patch；job 另有 `git_scope_path`，保存只读范围、冻结 refs 和限制。同一 agent 在本 job root 内必读 DATGS scope、全部 messages 和每个 Git detail 中的提交说明、文件变化、完整文本 diff，并对照 Git 与对话，再按 call_id/record_id 从对应索引定位 detail_path，按需核实工具证据，并维护 scope 已读状态及 thread/commit 阅读位置的 checkpoint；全日单来源输出一份 `events.json`，跨来源归并由主任务负责，子任务不回传全量 raw。共享提取口径见 [项目证据 Prompt](prompts/project-dialogue-extraction.md) 和 [事件 schema](project-dialogue-events.schema.json)。DATGS 的 `source_status.components.codex/git` 分别保留覆盖；Git 失败不能被对话成功或 job 验收成功掩盖。任一必需组件失败、提取失败、缺少原生子任务工具或来源 job 未通过校验时，保留已验收的成功证据并明确 partial，不能写成无项目活动。
 
-来源维持 `pending-acceptance`，正式自动化仍仅使用飞书。2,207 是旧切块方案制造的批次数，不代表独立任务或真实阻塞；真实完整日报验收和七日发布尚未完成，目标接口文档不构成已实现或已发布的证明。
+主编译读取事件 draft：`evidence_markdown` 对 `git_commit` 在事件旁放原始记录相对链接（`../records/...json`），不重复嵌入完整 patch；原文留 ignored 目录，必要时才回查。对话记录仍保留原有引用片段。
+
+来源维持 `pending-acceptance`；DATGS 配置 `git.enabled: true` 只表示已批准该采集组件，正式自动化仍仅使用飞书。本轮只做实现与真实读取验证，不宣称完整日报验收、七日发布完成或更改 App 定时。旧 DATGS 对话-only prepared/快照须 recollect，不能补标成 Git 已采；sealed 证据保持原样，补入 Git 必须新建事务。原始 patch 和逐 commit 元数据仅留 ignored 证据目录；正式 facts 仍需敏感信息检查。
 
 - 以高召回为先，保留每个重要行动、独立产出、决定、状态变化、请求、承诺和期限。
 - 保留汤少坤主动留下的个人记录及其当时语义，使生活事件、感受、想法、选择和工作环境变化能够在分析中彼此联系。
 - 不把不同时间、不同责任人或不同结果压入同一条复合事实。
 - 区分汤少坤的行动、团队进展和他人陈述，不把团队结果自动归因给汤少坤。
 - 项目对话默认正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是整个任务最后一句；commentary 和工具正文不默认读取，工具仅在疑点核查时按需读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制。保留决定、纠正、尝试、结果、阻塞和承诺；建议不等于决定，AI 完成声明本身仅为 `statement`。事件 time 必须原样匹配至少一条引用的非背景输入 timestamp；`observed_tool_result` 至少引用一条已实际读取且支持结论的 `tool_result`。背景只帮助解释，不独立生成当日事实。
+- Git 只读开发机采集时本地 heads/remotes 与 HEAD 可达的已提交历史，固定 refs OID 后按 committer time 筛选精确 `day_window`；跨分支按 OID 去重，保留全部作者，不默认都是汤少坤的工作。不 fetch、checkout、远端写入或采当前未提交内容；refs 仅表示采集时状态，不能倒推历史分支或发布。merge 第一父 diff 可能包含他人工作；binary 只提示变更，缺对象、shallow 或读取失败记为 partial。
+- Git 输入的 `kind=git_commit` 与事件 kind 是不同字段。`observed_git_change` 必须引用已读且支持结论的提交 diff，只证明其中可见变化，不证明测试通过、合入主线、部署或最初编写时刻；提交说明不是上述结果的独立验证。事件时间使用被引用提交记录的 committer timestamp，正文按实际作者、提交者及证据边界表述。
 - 正文保留事件的证据强度、引用和 uncertainty/context_gaps，不把助手行动归给用户，不从调用次数、消息数量或记录间隔推断工时、优先级、动机或完成度。任意截断只限制结论，不能据此断言系统没有某项功能。
 - 区分个人 Note、明确承诺、普通信息流转和团队待办；一次性记录或转发材料不因缺少后续证据而自动变成未闭环承诺。
 - 每个主题写时间线、当前状态、结果或产出、待跟进。

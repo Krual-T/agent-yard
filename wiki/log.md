@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-06
+* **Update**: 接入DATGS后端只读Git证据；七日87提交完整采集，182项回归通过，正式日报待发布
 * **Update**: Delivered one Feishu document with complete Chinese translations of user-provided Astra texts
 * **Update**: 记录用户纠正：日报须包含DATGS后端Git变更，暂停仅对话口径发布
 * **Update**: 记录未指定交付渠道时先询问是否通过飞书发送的个人偏好

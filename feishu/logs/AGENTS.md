@@ -17,3 +17,5 @@
 - 同 agent 维护全日单来源事件和 checkpoint（已读 thread、已核实 record、待核实项与恢复状态），每 60 秒报告进展；持续有进展不按 10 分钟杀完整来源任务，不再按 48 KiB 新建 agent。无进展或失败时父先查状态，优先恢复同 agent；恢复或修正最多一次，必要替换也消耗该额度，终止旧 agent 后接续 checkpoint，不无限重试。seal 的 accept/fail 流程不变，reason 仅限 `timeout|invalid_output|agent_unavailable|agent_failed`；timeout 不以总耗时单独判定。没有子任务工具或提取失败按 partial 披露，成功空来源仍可直接 accept；禁止嵌套 `codex exec` 或父任务代提取来伪装完整覆盖。
 - 保留项目事件引用和证据强度：time 匹配至少一个引用的非背景输入 timestamp，`observed_tool_result` 至少引用支持结论的 `tool_result`。建议不当作决定，声称不当作验证，不照搬工具流水或推理工时。任意截断只限制结论，不能据此断言系统没有某项功能。外部发送、代用户表态和修改外部状态仍须逐次确认；此流程不增加定时器。
 - messages 默认只含真实用户消息和每轮 assistant final，commentary 与工具正文不默认读，只在疑点核查时回查。缺 final 标记的旧助手消息不猜测归类，保留索引及覆盖限制；AI 完成声明仅为 statement。
+- DATGS 同一来源日任务另读取 `git_changes` 中各提交的说明、文件变化与文本 diff，并读取 `git_scope_path` 的范围限制；不新增 Git 子任务，也不采 LifeKernel Git。范围为开发机采集时本地 heads/remotes 与 HEAD 可达的提交，按 committer time 归日报窗口；不 fetch，不采未提交工作区，当前分支引用不能证明历史推送或部署。保留作者和 merge 第一父差异边界，不把全部代码归功于用户。
+- `observed_git_change` 必须引用 `git_commit` 记录，只证明差异可见内容，不证明测试通过或部署。DATGS 的 `source_status.components` 必须同时覆盖 codex 和 git；任一失败为 partial，旧对话-only 事务须重新采集，不能复用冒充 Git 覆盖。Git patch、作者元数据和冻结 refs 只留忽略的证据目录，不提交到 LifeKernel Git。

@@ -292,8 +292,9 @@ def main() -> int:
         parser.error("--run-id must be a single directory name")
 
     day_root = report_root / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
-    from project_dialogues import source_config
-    needs_dialogues = bool(source_config(target, include_pending=args.dialogue_snapshot is not None))
+    from project_dialogues import coverage_matches, source_config
+    required_sources = source_config(target, include_pending=args.dialogue_snapshot is not None)
+    needs_dialogues = bool(required_sources)
     if not args.recollect:
         candidates = sorted(day_root.glob(".incomplete-*/work_context.json"))
         if len(candidates) > 1:
@@ -308,14 +309,23 @@ def main() -> int:
                 identity.get("key") != expected_account_key or any(identity.get(k) != expected_account[k] for k in ("app_id", "open_id"))
             ):
                 raise RuntimeError("prepared evidence identity/window mismatch")
+            work_sources = source_config(target, include_pending=work.get("manual_dialogue_snapshot", False))
+            if set(work["source_status"]) != {s["id"] for s in work_sources} or any(
+                not coverage_matches(work["source_status"].get(s["id"], {}), s) for s in work_sources
+            ):
+                raise RuntimeError("prepared evidence source contract changed; use --recollect; old evidence is preserved")
             print(json.dumps(work, ensure_ascii=False, indent=2))
             return 0
     existing = None if args.recollect else resumable_context(
         day_root, project_root, target, start, end, expected_account_key, expected_account
     )
-    if existing and needs_dialogues:
+    if existing:
         saved = json.loads((project_root / existing["manifest"]).read_text())
-        if set(saved.get("source_status", {})) != {s["id"] for s in source_config(target)}:
+        saved_sources = source_config(target, include_pending=(args.dialogue_snapshot is not None
+                                                              or saved.get("manual_dialogue_snapshot", False)))
+        if set(saved.get("source_status", {})) != {s["id"] for s in saved_sources} or any(
+            not coverage_matches(saved.get("source_status", {}).get(s["id"], {}), s) for s in saved_sources
+        ):
             existing = None
     if existing is not None:
         print(json.dumps(existing, ensure_ascii=False, indent=2))

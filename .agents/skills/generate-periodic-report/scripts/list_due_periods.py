@@ -45,10 +45,10 @@ def is_complete_fact(path: Path, period: str) -> bool:
         return False
     profile = frontmatter.get("x-lifekernel")
     if period == "day" and isinstance(profile, dict):
-        from project_dialogues import source_config
+        from project_dialogues import coverage_matches, source_config
         try:
             target = date.fromisoformat(path.parent.name)
-            required = {s["id"] for s in source_config(target)}
+            required = source_config(target)
             if required:
                 day_root = path.parents[4] / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
                 run_id = profile.get("evidence_run", "")
@@ -56,7 +56,8 @@ def is_complete_fact(path: Path, period: str) -> bool:
                     return False
                 manifest = json.loads((day_root / "runs" / run_id / "manifest.json").read_text())
                 if manifest.get("status") != "complete" or any(
-                    manifest.get("source_status", {}).get(s, {}).get("status") != "complete" for s in required
+                    not coverage_matches(manifest.get("source_status", {}).get(s["id"], {}), s, complete=True)
+                    for s in required
                 ):
                     return False
         except (ValueError, OSError, KeyError, IndexError, TypeError):

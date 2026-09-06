@@ -42,11 +42,17 @@ x-lifekernel:
 
 仅在必需输入成功读取时使用 `status: stable` 和 `coverage: complete`。输入部分失败时使用 `status: draft` 和 `coverage: partial`。只有汤少坤明确人工复核后才可增加 `verified`。
 
-项目对话按单日单来源验收：每天每个纳入提取的信源恰好一个 `job_id=<source>-<date>`，`input_path` 为不内嵌全部正文的 `source-day.json`，入口含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`；`output_path` 为一份统一 `events.json`。同一 agent 在本 job root 内先读全部 messages，再按 call_id/record_id 从对应索引定位 detail_path、按需核实证据；独立 checkpoint 保存已读 thread、已核实 record、待核实项和恢复状态，不进入事件 schema 或正式 facts。事件字段与 time、record_ids、证据强度约束保持原样。
+项目证据按单日单来源验收：每天每个纳入提取的信源恰好一个 `job_id=<source>-<date>`。LifeKernel 一个 agent 读对话；DATGS 一个 agent 同时读对话与 Git，不额外 spawn。`input_path` 为 `source-day.json`，入口含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 和 `git_changes` 数组；Git 每项含 `detail_path` 与 Git 元数据，不内嵌 patch，detail 保存该 commit 的提交说明、文件变化和完整文本 diff。job 另有 `git_scope_path`，保存只读范围、冻结 refs 和限制；`output_path` 为一份统一 `events.json`。同一 agent 在本 job root 内必读 DATGS scope、全部 messages 和每个 Git detail，对照 Git 与对话，再按 call_id/record_id 从对应索引定位 detail_path、按需核实工具证据；独立 checkpoint 保存 scope 已读状态、已读 thread/commit 及分段位置、已核实 record、待核实项和恢复状态，不进入事件 schema 或正式 facts。
 
-成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。发布状态仍为 `pending-acceptance`，正式飞书流程不变；旧切块计数不作为独立任务或真实阻塞，当前尚未完成真实完整日报验收。
+成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。DATGS 的 `source_status` 必须分别保存 `components.codex` 与 `components.git` 的覆盖，只有两组件均成功且均为空才可视为成功空来源。Git 失败不能被对话成功或事件 accept 掩盖；任一必需组件 partial，来源与日报均 partial。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。发布状态仍为 `pending-acceptance`，DATGS 的 `git.enabled: true` 不打开发布闸，正式飞书流程与 App 定时不变；实现与真实读取验证不等于完整日报验收或七日发布。
 
 默认 messages 正文只含真实用户消息和每轮明确标记的 assistant final；commentary 与工具正文只在疑点核查时回读。缺 final 标记的旧消息保留索引定位及覆盖限制，不按位置猜测。AI 最终回复中的完成声明仍是 statement。
+
+主编译的 `evidence_markdown` 在 Git 事件旁链接原始记录（`../records/...json`），不重复嵌入完整 patch；原文保留在 ignored 目录，主任务默认读事件、必要时才回查。对话仍采用原有引用片段；正式 facts 按既有 `sources[].resource` 契约引用对应证据 draft。
+
+Git 输入记录的 `kind=git_commit` 不改变事件 `kind` 的既有枚举。事件 `evidence_level` 增加 `observed_git_change`，须引用已实际读取且支持 claim 的 `git_commit` diff，且至少一条引用满足 `git.patch_complete=true`；仅有提交说明而 diff 读取失败时，元数据可作为 `statement` 并保留 partial，不能当作已观察代码差异。`observed_tool_result` 仍须引用相应 `tool_result`。事件 `time` 原样匹配至少一条非背景引用记录的 `timestamp`，Git 记录使用 committer time。Git 观察只证明被引用 diff 可见的变化，不证明测试通过、合入主线、部署或最初编写时刻；提交说明中的声称不能代替 diff。保留全部作者与提交者的归因边界，不默认归给用户；merge 第一父 diff 注明可能包含他人工作。
+
+Git 覆盖限定为 DATGS 开发机采集时本地 heads/remotes 与 HEAD 可达的已提交历史，先固定 refs OID，再按精确 `day_window` 的 `[start, end)` 筛选 committer time，跨分支 OID 去重。refs 是采集时状态，不是历史发布证据；不 fetch、checkout、远端写入，不采当前未提交内容。binary 只记录变更提示，缺对象、shallow 或读取失败记为 partial。LifeKernel Git 未授权；首轮日期保持 `2026-08-30` 至 `2026-09-05`。原始 patch、逐 commit 元数据与中间事件仅留 ignored 目录，不进入 Git；正式 facts 必须继续检查敏感信息。
 
 ### 日事实的证据 run 绑定
 
@@ -62,6 +68,8 @@ x-lifekernel:
 此字段标识本份日事实实际编译的证据 run，供欠账检查定位对应 manifest；complete、partial、续跑和手动历史补写均须填写。不要根据 latest 指针猜测，不沿用上一版 facts 的值；使用 `--reuse-feishu-manifest PATH` 时，也应填新 seal 返回的 run_id，而非被复用的历史飞书 run_id。runtime 缺少 run_id 时停止编译。旧日报缺少该字段时不能凭最新 run 补写，须核对实际编译证据后再处理。
 
 该字段只要求写入日报 facts；analysis 仍只引用本周期 facts，周、月、年仍按下级 facts 聚合，不虚构单一采集 run。
+
+恢复 prepared 时还须匹配来源组件合同；旧 DATGS 对话-only prepared 或快照缺少 Git 采集覆盖，必须 recollect 建立新事务，不能给旧数据补标 Git complete。sealed 证据保持不可变，按原合同和覆盖解释；需要 Git 的新报告绑定新采集并 seal 的 run，不改写旧 run 或沿用其完成状态冒充新合同覆盖。
 
 ## Facts body
 

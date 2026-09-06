@@ -69,6 +69,22 @@ class IsolatedTest(unittest.TestCase):
 
 
 class BatchTests(IsolatedTest):
+    def test_git_and_dialogue_share_one_job_with_separate_default_inputs(self):
+        rows = [record(), record(2, "diff --git a/code.py b/code.py\n-old\n+new", role="tool", kind="git_commit")]
+        job, index = self.source_day(rows)
+        self.assertEqual(len(index["conversations"]), 1)
+        self.assertEqual(len(index["git_changes"]), 1)
+        self.assertNotIn("text", index["git_changes"][0])
+        self.assertNotIn("diff --git", Path(index["conversations"][0]["messages_path"]).read_text())
+        self.assertEqual({r["record_id"] for r in dialogues.job_records(job, include_text=True)}, {"record-1", "record-2"})
+        self.assertIn("+new", dialogues.record_text(index["git_changes"][0], job))
+
+    def test_git_only_active_day_still_has_readable_input(self):
+        job, index = self.source_day([record(kind="git_commit", role="tool")])
+        self.assertEqual(index["conversations"], [])
+        self.assertEqual(len(index["git_changes"]), 1)
+        self.assertEqual(len(dialogues.job_records(job)), 1)
+
     def test_default_view_is_users_and_every_explicit_final(self):
         rows = [record(1, "用户需求"),
                 record(2, "中途状态", role="assistant", phase="commentary"),
@@ -239,6 +255,22 @@ class BatchTests(IsolatedTest):
 
 
 class EventTests(IsolatedTest):
+    def test_git_observation_requires_git_evidence_not_assistant_or_tool_statement(self):
+        output(self.job, [event(evidence_level="observed_git_change")])
+        with self.assertRaisesRegex(ValueError, "Git observation"):
+            dialogues.validate_events(self.job)
+        git_job = dialogues.make_source_jobs([record(kind="git_commit", role="tool", git={"patch_complete": True})], SOURCE["id"], PERIOD, self.root / "git")[0]
+        result = output(git_job, [event(kind="result", actor="third_party", evidence_level="observed_git_change")])
+        self.assertEqual(dialogues.validate_events(git_job), result)
+        markdown = dialogues.evidence_markdown(git_job, result)
+        self.assertIn("observed_git_change", markdown)
+        self.assertIn("../records/record-000001.json", markdown)
+        self.assertNotIn("> 合成记录", markdown)
+        failed_job = dialogues.make_source_jobs([record(kind="git_commit", role="tool", git={"patch_complete": False})], SOURCE["id"], PERIOD, self.root / "missing-patch")[0]
+        output(failed_job, [event(evidence_level="observed_git_change")])
+        with self.assertRaisesRegex(ValueError, "complete patch"):
+            dialogues.validate_events(failed_job)
+
     def setUp(self):
         super().setUp()
         self.records = [record(), record(2, "工具实际输出", kind="tool_result"),
@@ -399,6 +431,24 @@ class EventTests(IsolatedTest):
 
 
 class TransactionTests(IsolatedTest):
+    def test_git_enabled_contract_rejects_old_dialogue_only_transaction(self):
+        self.accept()
+        with patch.object(seal_day, "source_config", return_value=[{**SOURCE, "git": {"enabled": True}}]):
+            with self.assertRaisesRegex(ValueError, "contract"):
+                seal_day.seal(self.context)
+        self.assertTrue(self.staging.is_dir())
+
+    def test_git_failure_cannot_be_hidden_by_dialogue_success(self):
+        self.accept()
+        self.context["source_status"][SOURCE["id"]]["components"] = {
+            "codex": {"status": "collected", "failures": [], "record_count": 1},
+            "git": {"status": "partial", "failures": ["missing_object"], "record_count": 0}}
+        with patch.object(seal_day, "source_config", return_value=[{**SOURCE, "git": {"enabled": True}}]):
+            result = seal_day.seal(self.context)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["source_status"][SOURCE["id"]]["components"]["codex"]["status"], "complete")
+        self.assertEqual(result["source_status"][SOURCE["id"]]["components"]["git"]["status"], "partial")
+
     def setUp(self):
         super().setUp()
         self.report = self.root / "reports"
@@ -559,6 +609,27 @@ class TransactionTests(IsolatedTest):
 
 
 class PrepareTests(IsolatedTest):
+    def test_resume_manual_pending_transaction_uses_saved_opt_in_without_rescanning(self):
+        _, work = self.invoke("--prepare", "--run-id", "manual")
+        work["manual_dialogue_snapshot"] = True
+        write_json(Path(work["work_context"]), work)
+        count = self.collect.call_count
+        with patch.object(dialogues, "source_config", side_effect=lambda target, include_pending=False: [SOURCE] if include_pending else []):
+            code, resumed = self.invoke("--resume-only")
+        self.assertEqual(code, 0)
+        self.assertEqual(resumed, work)
+        self.assertEqual(self.collect.call_count, count)
+
+    def test_resume_rejects_pre_git_contract_without_recollecting(self):
+        _, work = self.invoke("--prepare", "--run-id", "before-git")
+        before = Path(work["work_context"]).read_bytes()
+        count = self.collect.call_count
+        with patch.object(dialogues, "source_config", return_value=[{**SOURCE, "git": {"enabled": True}}]):
+            with self.assertRaisesRegex(RuntimeError, "source contract changed"):
+                self.invoke("--resume-only")
+        self.assertEqual(self.collect.call_count, count)
+        self.assertEqual(Path(work["work_context"]).read_bytes(), before)
+
     def setUp(self):
         super().setUp()
         patch.object(Path, "cwd", return_value=self.root).start()
@@ -634,6 +705,25 @@ class PrepareTests(IsolatedTest):
 
 
 class RolloutTests(IsolatedTest):
+    def test_old_complete_dialogue_report_is_debt_until_git_component_complete(self):
+        report = self.root / "reports"
+        fact = report / "days/2026/09/2026-09-05/facts.md"
+        fact.parent.mkdir(parents=True)
+        fact.write_text("---\ntype: Daily Fact Record\nstatus: stable\nx-lifekernel:\n  period: day\n  coverage: complete\n  evidence_run: run\n---\n# fact\n")
+        manifest_path = report / "evidence/daily/2026/09/2026-09-05/runs/run/manifest.json"
+        manifest = {"status": "complete", "source_status": {SOURCE["id"]: {"status": "complete"}}}
+        write_json(manifest_path, manifest)
+        source = {**SOURCE, "git": {"enabled": True}}
+        with patch.object(dialogues, "source_config", return_value=[source]):
+            self.assertFalse(list_due_periods.is_complete_fact(fact, "day"))
+            components = {"codex": {"status": "complete"}, "git": {"status": "partial"}}
+            manifest["source_status"][SOURCE["id"]]["components"] = components
+            write_json(manifest_path, manifest)
+            self.assertFalse(list_due_periods.is_complete_fact(fact, "day"))
+            components["git"]["status"] = "complete"
+            write_json(manifest_path, manifest)
+            self.assertTrue(list_due_periods.is_complete_fact(fact, "day"))
+
     def configure(self, status):
         config = self.root / "sources.json"
         value = {"enabled_from": "2026-08-30", "sources": [SOURCE]}
@@ -683,6 +773,22 @@ class RolloutTests(IsolatedTest):
 
 
 class SnapshotTests(IsolatedTest):
+    def test_slice_git_counts_are_daily_and_do_not_include_old_commits_as_background(self):
+        rows = [record(), record(2, kind="git_commit", role="tool"),
+                record(3, kind="git_commit", role="tool", timestamp="2026-09-04T09:00:00+08:00")]
+        value = {"records": rows, "components": {"codex": {"record_count": 1}, "git": {"record_count": 2}}}
+        sliced = dialogues.slice_snapshot(value, PERIOD)
+        self.assertEqual(sliced["components"]["git"]["record_count"], 1)
+        self.assertEqual({r["record_id"] for r in sliced["records"]}, {"record-1", "record-2"})
+
+    def test_dialogue_only_snapshot_cannot_satisfy_git_enabled_source(self):
+        source = {**SOURCE, "git": {"enabled": True}}
+        write_json(self.root / "snapshot/synthetic.json", {"source": source, "period": PERIOD,
+                   "data": {"records": [], "failures": [], "context_gaps": []}})
+        with patch.object(dialogues, "source_config", return_value=[source]):
+            with self.assertRaisesRegex(ValueError, "lacks Git"):
+                dialogues.prepare_sources(self.root / "stage", TARGET, PERIOD, [], self.root / "snapshot")
+
     def test_slice_half_open_window_preserves_text_and_input(self):
         text = "完整材料🧪" * 20000
         records = [record(1, timestamp=PERIOD["start"], text=text),
@@ -767,6 +873,33 @@ class SnapshotTests(IsolatedTest):
 
 
 class ReaderExitTests(IsolatedTest):
+    def test_git_collection_combines_records_but_not_failure_states(self):
+        source = {**SOURCE, "git": {"enabled": True}}
+        codex = {"records": [record()], "failures": [], "context_gaps": []}
+        git = {"records": [record(2, kind="git_commit", role="tool")], "failures": ["partial_git"],
+               "context_gaps": [], "scope": {"time_basis": "committer"}}
+        with patch.object(dialogues, "_read_component", side_effect=[codex, git]) as reader:
+            value = dialogues.read_source(source, PERIOD, ["excluded-chat"])
+        self.assertEqual(reader.call_args_list[0].args[2:], (["excluded-chat"], "codex_records.py"))
+        self.assertEqual(reader.call_args_list[1].args[2:], ([], "git_records.py"))
+        self.assertEqual(len(value["records"]), 2)
+        self.assertEqual(value["components"]["codex"]["status"], "collected")
+        self.assertEqual(value["components"]["git"]["status"], "partial")
+        with patch.object(dialogues, "source_config", return_value=[source]), \
+                patch.object(dialogues, "read_source", return_value=value):
+            jobs, statuses = dialogues.prepare_sources(self.root, TARGET, PERIOD, [])
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(statuses[source["id"]]["status"], "partial")
+        self.assertEqual(json.loads(Path(jobs[0]["git_scope_path"]).read_text()), git["scope"])
+
+    def test_git_components_required_when_checking_published_coverage(self):
+        source = {**SOURCE, "git": {"enabled": True}}
+        self.assertFalse(dialogues.coverage_matches({"status": "complete"}, source, complete=True))
+        components = {"codex": {"status": "complete"}, "git": {"status": "partial"}}
+        self.assertFalse(dialogues.coverage_matches({"status": "complete", "components": components}, source, complete=True))
+        components["git"]["status"] = "complete"
+        self.assertTrue(dialogues.coverage_matches({"status": "complete", "components": components}, source, complete=True))
+
     def test_exit_one_retains_records_and_normalizes_diagnostics(self):
         value = {"records": [record()], "failures": [{"reason": "partial", "line": 9}],
                  "context_gaps": [{"thread": "synthetic"}]}

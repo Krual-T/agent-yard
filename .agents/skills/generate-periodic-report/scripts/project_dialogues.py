@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -21,8 +22,8 @@ def source_config(target: date, *, include_pending: bool = False) -> list[dict]:
     return config["sources"] if target >= date.fromisoformat(config["enabled_from"]) else []
 
 
-def read_source(source: dict, period: dict, excluded: list[str]) -> dict:
-    reader = Path(__file__).with_name("codex_records.py")
+def _read_component(source: dict, period: dict, excluded: list[str], reader_name: str) -> dict:
+    reader = Path(__file__).with_name(reader_name)
     args = ["--source-json", json.dumps(source), "--start", period["start"], "--end", period["end"]]
     for thread in excluded:
         args.extend(["--exclude-thread", thread])
@@ -49,6 +50,35 @@ def read_source(source: dict, period: dict, excluded: list[str]) -> dict:
         return {"records": [], "context_gaps": [], "failures": [type(exc).__name__]}
 
 
+def git_enabled(source: dict) -> bool:
+    return source.get("git", {}).get("enabled", False) is True
+
+
+def coverage_matches(status: dict, source: dict, *, complete: bool = False) -> bool:
+    if not status or (complete and status.get("status") != "complete"):
+        return False
+    if git_enabled(source):
+        components = status.get("components", {})
+        return all(name in components and (not complete or components[name].get("status") == "complete")
+                   for name in ("codex", "git"))
+    return True
+
+
+def read_source(source: dict, period: dict, excluded: list[str]) -> dict:
+    codex = _read_component(source, period, excluded, "codex_records.py")
+    if not git_enabled(source):
+        return codex
+    git = _read_component(source, period, [], "git_records.py")
+    parts = {"codex": codex, "git": git}
+    return {"records": [*codex["records"], *git["records"]],
+            "failures": [f"{name}: {v}" for name, part in parts.items() for v in part["failures"]],
+            "context_gaps": [f"{name}: {v}" for name, part in parts.items() for v in part["context_gaps"]],
+            "components": {name: {"status": "partial" if part["failures"] else "collected",
+                                   "failures": part["failures"], "record_count": len(part["records"])}
+                           for name, part in parts.items()},
+            "git_scope": git.get("scope", {})}
+
+
 def slice_snapshot(value: dict, period: dict) -> dict:
     start, end = (datetime.fromisoformat(period[k]) for k in ("start", "end"))
     prior_users, calls, records = {}, {}, []
@@ -69,7 +99,12 @@ def slice_snapshot(value: dict, period: dict) -> dict:
         if record["kind"] == "tool_result" and record.get("call_id") in calls:
             records.append({**calls.pop(record["call_id"]), "background": True})
         records.append(record)
-    return {**value, "records": records}
+    sliced = {**value, "records": records}
+    if "components" in value:
+        sliced["components"] = {name: {**status, "record_count": sum(
+            (r["kind"] == "git_commit") == (name == "git") for r in records)}
+            for name, status in value["components"].items()}
+    return sliced
 
 
 def prepare_sources(staging: Path, target: date, period: dict, excluded: list[str], snapshot: Path | None = None) -> tuple[list, dict]:
@@ -85,12 +120,14 @@ def prepare_sources(staging: Path, target: date, period: dict, excluded: list[st
             value = slice_snapshot(saved["data"], period)
         else:
             value = read_source(source, period, excluded)
+        if git_enabled(source) and not coverage_matches({"components": value.get("components", {})}, source):
+            raise ValueError("snapshot lacks Git collection coverage; recollect with current source contract")
         root = staging / "project-dialogues" / source["id"]
         root.mkdir(parents=True, exist_ok=True)
         with (root / "records.jsonl").open("w", encoding="utf-8") as handle:
             for record in value["records"]:
                 handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-        source_jobs = make_source_jobs(value["records"], source["id"], period, root)
+        source_jobs = make_source_jobs(value["records"], source["id"], period, root, git_scope=value.get("git_scope"))
         phase_gaps = [f"unknown_assistant_phase: {r['record_id']}"
                       for r in value["records"] if r["kind"] == "message" and r["role"] == "assistant"
                       and r.get("phase", "unknown") == "unknown"]
@@ -99,6 +136,8 @@ def prepare_sources(staging: Path, target: date, period: dict, excluded: list[st
                                   "record_count": len(value["records"]), "job_count": len(source_jobs),
                                   "failures": value.get("failures", []),
                                   "context_gaps": [*value.get("context_gaps", []), *phase_gaps]}
+        if "components" in value:
+            statuses[source["id"]]["components"] = value["components"]
         write_json(root / "progress.json", {"jobs": {}})
     return jobs, statuses
 
@@ -121,7 +160,7 @@ def validate_events(job: dict) -> dict:
         if event["actor"] not in {"user", "assistant", "tool", "third_party"} or event["kind"] not in {
             "decision", "correction", "attempt", "result", "blocker", "commitment"}:
             raise ValueError("invalid actor or kind")
-        if event["evidence_level"] not in {"statement", "observed_tool_result"}:
+        if event["evidence_level"] not in {"statement", "observed_tool_result", "observed_git_change"}:
             raise ValueError("invalid evidence level")
         if not isinstance(event["claim"], str) or not event["claim"].strip():
             raise ValueError("empty claim")
@@ -139,6 +178,10 @@ def validate_events(job: dict) -> dict:
             raise ValueError("event time lacks primary evidence")
         if event["evidence_level"] == "observed_tool_result" and not any(records[r]["kind"] == "tool_result" for r in refs):
             raise ValueError("tool observation lacks tool result")
+        if event["evidence_level"] == "observed_git_change" and not any(
+            records[r]["kind"] == "git_commit" and records[r].get("git", {}).get("patch_complete") is True for r in refs
+        ):
+            raise ValueError("Git observation lacks complete patch evidence")
     return data
 
 
@@ -151,7 +194,14 @@ def evidence_markdown(job: dict, result: dict) -> str:
         for ref in event["record_ids"]:
             record = records[ref]
             lines.append(f"来源：{ref}；定位：{json.dumps(record['origin'], ensure_ascii=False)}")
-            lines.extend("> " + line for line in record_text(record, job).splitlines())
+            if record["kind"] == "git_commit":
+                # The compiler consumes extracted events, not repeated full patches.
+                # A relative evidence link survives the atomic staging rename.
+                draft_dir = Path(job["input_path"]).parent / "drafts"
+                relative = os.path.relpath(record["detail_path"], draft_dir)
+                lines.append(f"[Git 提交与完整差异原始记录]({relative})；只证明已采集代码差异，不证明测试、推送或部署。")
+            else:
+                lines.extend("> " + line for line in record_text(record, job).splitlines())
             lines.append("")
     if result["context_gaps"]:
         lines.extend(["## 上下文缺口", *[f"- {v}" for v in result["context_gaps"]]])

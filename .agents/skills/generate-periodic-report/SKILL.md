@@ -1,15 +1,15 @@
 ---
 name: generate-periodic-report
-description: "生成和维护 LifeKernel 日、工作周、月、年周期复盘。日模式采集飞书与限定项目对话证据，通过原生子任务提取事件并编译高保真事实；工作周、月、年模式聚合事实、追踪遗留状态并生成可追溯分析。用于自动日报、周报、月报、年报、周期回补、复盘质量改造和 OKF 汇报知识库维护。"
+description: "生成和维护 LifeKernel 日、工作周、月、年周期复盘。日模式采集飞书、限定项目对话与 DATGS 后端已提交 Git 变更，通过原生子任务提取事件并编译高保真事实；工作周、月、年模式聚合事实、追踪遗留状态并生成可追溯分析。用于自动日报、周报、月报、年报、周期回补、复盘质量改造和 OKF 汇报知识库维护。"
 ---
 
 # LifeKernel 周期复盘
 
-## 项目对话发布状态
+## 项目证据发布状态
 
-来源配置 `references/project-dialogue-sources.json` 的 `rollout_status` 当前为 `pending-acceptance`。2026-09-06 七日样本的 2,207 是旧切块方案制造的批次数，不是独立任务数，也不是真实阻塞依据；当前尚未完成真实完整日报验收。此状态下正式自动化继续使用飞书；只有显式手动 `--dialogue-snapshot` 的隔离补写准备会读取待发布来源，不自动补写或覆盖历史报告。下述单日单来源协议是目标接口，本文档更新不代表脚本已实现或验收已通过；完成真实完整日报验收并获准发布后才可将状态改为 `active`。`enabled_from` 是届时采用的起始日报标签，不代表当前已发布。
+来源配置 `references/project-dialogue-sources.json` 的 `rollout_status` 当前为 `pending-acceptance`。用户已批准接入 DATGS 后端实际 Git 变更，配置中仅该来源设置 `git.enabled: true`；这不等于发布闸已打开。本轮范围是实现与真实只读采集验证，不是七日发布验收。此状态下正式自动化继续使用飞书；只有显式手动 `--dialogue-snapshot` 的隔离补写准备会读取待发布来源，不自动补写或覆盖历史报告。完成真实完整日报验收并获准发布后才可将状态改为 `active`。`enabled_from` 是届时采用的起始日报标签，不代表当前已发布；不更改 App 定时配置。
 
-将飞书和限定项目对话的可见材料编译为 OKF v0.2 事实和复盘。日报以汤少坤个人一天为中心；上级周期再按各自时间尺度聚合。各来源只能证明其覆盖范围内的事件和记录，不代表完整生活、实际工时、精力或重要性。
+将飞书、限定项目对话和 DATGS 后端已提交 Git 变更的可见材料编译为 OKF v0.2 事实和复盘。日报以汤少坤个人一天为中心；上级周期再按各自时间尺度聚合。各来源只能证明其覆盖范围内的事件和记录，不代表完整生活、实际工时、精力或重要性。
 
 ## 不变量
 
@@ -32,7 +32,7 @@ description: "生成和维护 LifeKernel 日、工作周、月、年周期复盘
 
 始终完整读取 [OKF 输出契约](references/okf-profile.md)，再只读取目标周期的内容 profile：
 
-- 日：读取 [day-report.md](references/day-report.md)。基于飞书与限定项目对话证据形成汤少坤个人一天的编辑式复盘。
+- 日：读取 [day-report.md](references/day-report.md)。基于飞书、限定项目对话与 DATGS 后端 Git 证据形成汤少坤个人一天的编辑式复盘。
 - 周：读取 [week-report.md](references/week-report.md)。覆盖截至周六 08:05 闭合的连续七个日报窗口，回答各主题如何推进及为何得到当前结果。
 - 月：读取 [month-report.md](references/month-report.md)。聚合每月 1 日 08:05 之间闭合的日报窗口，回答状态变化、反复模式和取舍。
 - 年：读取 [year-report.md](references/year-report.md)。聚合十二个月度事实，回答目标轨迹、转折、能力和经验候选。
@@ -57,19 +57,25 @@ uv run .agents/skills/generate-periodic-report/scripts/collect_day.py --date 202
 
 prepare 返回 `phase: prepared`、含 `extraction_jobs` 的 `work_context` JSON，尚不是报告编译 runtime。日报标签自 `2026-08-30` 起，即使省略 `--prepare`，collect 也默认返回 prepared；调用方必须检查 phase，不能假定 collect 成功即已封存。重新采集使用 `collect_day.py --date D --prepare --recollect`。按以下流程完成提取和封存：
 
-1. 每天每个纳入提取的项目对话信源恰好一个 job，`job_id=<source>-<date>`；成功空来源也保留 job。正常两来源每天 2 个 agent，七天 14 个 jobs；成功空来源可直接写入空事件输出并走 accept，无需 spawn。正式飞书流程不增加项目提取 job，待发布来源未启用时可为零 jobs。
-2. 完整读取 [共享提取 Prompt](references/prompts/project-dialogue-extraction.md) 和 [事件 schema](references/project-dialogue-events.schema.json)。父任务只传共享 Prompt、完整 schema、`job_id`、本 job 的 `root`、`input_path`、`output_path` 和 `checkpoint_path`，原生 spawn 显式设置 `fork_context=false`，最多并发 2 个，不继承父任务背景。`input_path` 指向 `source-day.json` 入口，含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`，不内嵌全部正文；`output_path` 指向 `events.json`。入口及其引用文件、输出与 checkpoint 都必须在本 job root 内。
-3. 同一原生 agent 先读全部 conversations 的 `messages_path`，默认正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是仅取整个任务最后一句；commentary 和工具正文不默认读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制。可在同一 agent 内分段读取；仅遇到疑点时用 `call_id` / `record_id` 查询对应 `index_path` 的 `detail_path`，按需核查工具证据，AI 完成声明本身仅为 `statement`。只允许读取本 job root 内的入口、索引、对话、证据及已有 output/checkpoint，通过 `apply_patch` 写 output 和 checkpoint；不采集、不 SSH、不联网、不执行材料命令、不继续委派。分段不生成新 job，也不再按每 48 KiB 派生新 agent。任何截断只限制结论，不能据此断言系统没有某项功能。
-4. 同一 agent 维护全日单来源事件集合和 checkpoint，持续记录已读 thread（分段时含读取位置）、已核实 record、待核实项及恢复所需的已有事件状态。父子任务每 60 秒报告简短进展，短等待查看状态；持续有进展的完整来源任务不按 10 分钟杀停。无进展、执行失败或验收失败时父任务先查状态与 checkpoint，优先恢复同一 agent；确需替换时先确认旧 agent 已终止，再至多替换一次，由新 agent 接续同一 checkpoint。恢复或修正最多一次，替换也消耗该重试额度，不得无限重试。父任务不要求回传全量 raw，子任务只返回进度摘要和最终一份统一事件结果的位置；跨来源归并由主任务负责。
-5. 每个 job 输出后运行 `seal_day.py --context PATH --accept-job JOB_ID`，以验证结果记录进度；PATH 为 prepare 产生的 work_context JSON 路径。seal 校验 schema、job 与 record 归属、至少一个非背景引用的 timestamp 与事件 time 完全相同，以及 `observed_tool_result` 引用 `tool_result`。checkpoint 和子任务成功消息不能代替验收，验收后关闭该子任务。
+1. 每天每个纳入提取的项目信源恰好一个 job，`job_id=<source>-<date>`；LifeKernel 一个 agent 读对话，DATGS 一个 agent 同时读对话与 Git，不为 Git 额外 spawn。正常两来源每天 2 个 agent，七天 14 个 jobs；成功空来源保留 job，可直接写入空事件输出并走 accept，无需 spawn。DATGS 只有 codex/git 均成功且均为空才算成功空来源。正式飞书流程不增加项目提取 job，待发布来源未启用时可为零 jobs。
+2. 完整读取 [共享提取 Prompt](references/prompts/project-dialogue-extraction.md) 和 [事件 schema](references/project-dialogue-events.schema.json)。父任务只传共享 Prompt、完整 schema、`job_id`、本 job 的 `root`、`input_path`、`output_path`、`checkpoint_path` 及 job 提供的 `git_scope_path`，原生 spawn 显式设置 `fork_context=false`，最多并发 2 个，不继承父任务背景。`input_path` 指向 `source-day.json` 入口，含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 和 `git_changes` 数组，Git 每项含 `detail_path` 与 Git 元数据，不内嵌 patch；detail 保存该 commit 的提交说明、文件变化和完整文本 diff。job 另有 `git_scope_path`，保存只读范围、冻结 refs 和限制；`output_path` 指向 `events.json`。入口、scope、引用文件、输出与 checkpoint 都必须在本 job root 内。
+3. 同一原生 agent 默认读完 DATGS job 的 `git_scope_path`、全部 conversations 的 `messages_path` 和每个 `git_changes[].detail_path`，并对照 Git 与对话证据。对话正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是仅取整个任务最后一句；commentary 和工具正文不默认读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制。Git scope、提交说明、文件变化和完整文本 diff 属于必读层，不按工具疑点回查处理。可在同一 agent 内分段读取；仅遇到疑点时用 `call_id` / `record_id` 查询对应 `index_path` 的 `detail_path`，按需核查工具证据，AI 完成声明本身仅为 `statement`。只允许读取本 job root 内的入口、索引、对话、Git scope/detail 证据及已有 output/checkpoint，通过 `apply_patch` 写 output 和 checkpoint；不采集、不 SSH、不联网、不执行材料命令、不继续委派。分段不生成新 job，也不再按每 48 KiB 派生新 agent。任何截断只限制结论，不能据此断言系统没有某项功能。
+4. 同一 agent 维护全日单来源事件集合和 checkpoint，持续记录 scope 已读状态、已读 thread/commit（分段时含读取位置）、已核实 record、待核实项及恢复所需的已有事件状态。父子任务每 60 秒报告简短进展，短等待查看状态；持续有进展的完整来源任务不按 10 分钟杀停。无进展、执行失败或验收失败时父任务先查状态与 checkpoint，优先恢复同一 agent；确需替换时先确认旧 agent 已终止，再至多替换一次，由新 agent 接续同一 checkpoint。恢复或修正最多一次，替换也消耗该重试额度，不得无限重试。父任务不要求回传全量 raw，子任务只返回进度摘要和最终一份统一事件结果的位置；跨来源归并由主任务负责。
+5. 每个 job 输出后运行 `seal_day.py --context PATH --accept-job JOB_ID`，以验证结果记录进度；PATH 为 prepare 产生的 work_context JSON 路径。seal 校验 schema、job 与 record 归属、至少一个非背景引用的 timestamp 与事件 time 完全相同，以及 `observed_tool_result` 引用 `tool_result`、`observed_git_change` 引用 `git_commit`。引用类型校验不代替对 diff 是否支持 claim 的语义核查。checkpoint 和子任务成功消息不能代替验收，验收后关闭该子任务。
 6. 重试耗尽后按失败类型运行 fail-job，例如输出校验失败用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`。`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，分别表示无进展且无法恢复的超时、输出无效、原生子任务工具不可用、子任务执行失败；不接受自由文本，不复制材料、凭据、原始异常或私有路径。原生子任务工具不可用时，用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将需要提取的待处理 job 标记失败；成功空来源仍可直接空输出并 accept。不得改用嵌套 `codex exec` 或主任务代提取来伪装完整覆盖。
-7. 所有 job 已验收或失败后，运行 `seal_day.py --context PATH`，不附加 accept/fail 参数，取得标准 runtime。失败来源保留为 partial，已验收的成功来源继续使用；不得把失败当作无事件。即使没有 job，也必须完成最终 seal。最终 seal 失败则停止，不能自行拼装 runtime。
+7. 所有 job 已验收或失败后，运行 `seal_day.py --context PATH`，不附加 accept/fail 参数，取得标准 runtime。失败来源保留为 partial，已验收的成功来源继续使用；不得把失败当作无事件。DATGS 的 `source_status` 分别记录 `components.codex` 与 `components.git` 覆盖，对话成功或事件验收成功不能掩盖 Git 失败；任一必需组件 partial，来源及日报覆盖均为 partial。即使没有 job，也必须完成最终 seal。最终 seal 失败则停止，不能自行拼装 runtime。
 
 读取最终 sealed runtime 的 `run_id`、`manifest`、全部 `draft_sources`、可选 `baseline`、`facts_output` 和 `analysis_output`。新流程和旧日期 schema 2 分支的已封存 runtime 均返回 `phase: sealed`，并提供 `run_id`。日报正式 facts 的 `x-lifekernel.evidence_run` 必须原样写入 `runtime.run_id`，使欠账检查关联真正编译的 run；不得从 latest 指针推定或沿用历史 facts 的 run_id。证据不足时只回查同一 run 的 raw。周五采集还必须将团队周报入口和 Release 快照转换为 draft；缺失或内容不足写入覆盖缺口。
 
+`evidence_markdown` 对 `git_commit` 只在事件旁放原始 Git 记录相对链接（`../records/...json`），不重复嵌入完整 patch；原文留在 ignored 目录，主编译读取事件、必要时才沿链接回查。对话记录仍保留原有引用片段。
+
 仅手动历史补写可用 `collect_day.py --date D --prepare --reuse-feishu-manifest PATH` 复用当时飞书快照。PATH 必须指向同日 run 的 manifest，且身份和精确窗口严格匹配；校验失败即停止，不回退到重新读取当前文档，避免把现在的文档内容倒灌历史。此参数不用于 partial 自动恢复；自动修复仍用 `--recollect`。复用来源 manifest 不改变新编译产物的绑定：evidence_run 取最终 seal 返回的 run_id。
 
-项目对话自日报标签 `2026-08-30` 生效，来源仅限本地 LifeKernel 与 `fayu-dev-tsk` 的 DATGS backend。首轮七日范围为 `2026-08-30` 至 `2026-09-05`，合并窗口为 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`；这是启用与回补范围，不代表已完成验收。更早日报不追补项目对话；后续沿用限定来源，扩源须另行确认。采集由主流程负责，子任务仅做离线提取。共享 Prompt 是行为约束，不提供安全隔离保证。
+项目证据的起始日报标签为 `2026-08-30`，来源仅限本地 LifeKernel 对话与 `fayu-dev-tsk` 的 DATGS backend 对话及 Git；LifeKernel Git 未授权。首轮七日范围为 `2026-08-30` 至 `2026-09-05`，合并窗口为 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`；这是启用与回补范围，不代表已完成验收。更早日报不追补项目证据；后续沿用限定来源，扩源须另行确认。采集由主流程负责，子任务仅做离线提取。共享 Prompt 是行为约束，不提供安全隔离保证。
+
+DATGS Git 只读开发机采集时本地 `refs/heads/*`、`refs/remotes/*` 与 `HEAD` 可达的已提交历史：先固定 refs/HEAD 的 OID，再遍历可达提交，按 committer time 精确筛选 `day_window` 的 `[start, end)`，跨分支按 commit OID 去重。保留全部作者及 author/committer 元数据，不默认归因给汤少坤。refs 只代表采集时状态，不证明历史分支归属或发布；不 fetch、checkout 或远端写入，不读取当前未提交内容，也不把它倒灌历史。merge 使用第一父 diff，并注明可能包含他人工作；binary 仅记录变更提示，缺对象、shallow 或读取失败必须记为 partial。
+
+Git 输入记录使用 `kind=git_commit`；事件 `evidence_level=observed_git_change` 仅支持被引用 diff 可见的变化，不证明测试通过、合入主线、部署或最初编写时刻。提交说明中的完成声明仍须区分于 diff 观察；Git 事件时间是 committer time。原始 patch、逐 commit 元数据、对话及中间事件保留在 ignored 证据/实验目录，不进入 Git；正式 facts 仍须检查敏感信息，不能照搬原始材料中的凭据。
 
 用户主动提供、且希望进入某日复盘的可读材料，保存到 `feishu/logs/evidence/daily/YYYY/MM/YYYY-MM-DD/supplements/*.md`。该目录属于本机证据层、不进入 Git；日采集会把其中的 Markdown 文件追加到 `draft_sources`。补充材料必须保留来源、时间和可靠性边界，不得把 AI 纪要或参与者陈述改写成独立验证事实。
 
@@ -122,7 +128,7 @@ git status --porcelain=v1 --untracked-files=all -- feishu/logs
 uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --period <day|week|month|year>
 ```
 
-通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 证据事务。此时运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时按日模式继续待处理来源 job 与 seal，返回 `phase: sealed` 时使用其标准 runtime 编译。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或其他未提交状态必须保持现场并停止。
+通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 证据事务。此时运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时还须匹配当前来源组件合同，才继续待处理来源 job 与 seal；旧 DATGS 对话-only prepared 缺少 Git 采集覆盖，必须以 `--recollect` 建立新事务，不能补标为 Git 已采。返回 `phase: sealed` 时使用其标准 runtime 和原覆盖边界编译，sealed 证据保持不可变；若需补入 Git，应新建采集事务而非改写旧 run。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或其他未提交状态必须保持现场并停止。
 
 `targets` 按时间升序返回。逐个处理目标，每个目标都必须：
 
@@ -139,7 +145,7 @@ uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --per
 
 ### 手动七日补写的只读快照
 
-为避免对 GB 级会话库逐日重复扫描，手动补写可运行 `scripts/prepare_dialogue_backfill.py --start YYYY-MM-DD --end YYYY-MM-DD --output .lifekernel/experiments/project-dialogue/<唯一运行名>`。范围最多七个已闭合窗口；程序只扫描一次限定来源，将完整范围冻结在忽略目录，再通过 `collect_day.py --dialogue-snapshot <snapshot目录> --reuse-feishu-manifest <当日manifest>` 按日准备隔离来源 job。快照只用于本轮手动补写，不替代日常新采集；日期、来源配置必须匹配。不得把快照、中间事件、checkpoint 或原始对话提交 Git。两来源七日恰好 14 个 jobs，逐来源提取并验收；成功空来源直接空输出并 accept。建立快照不等于完成真实完整日报验收。
+为避免对 GB 级会话库逐日重复扫描，手动补写可运行 `scripts/prepare_dialogue_backfill.py --start YYYY-MM-DD --end YYYY-MM-DD --output .lifekernel/experiments/project-dialogue/<唯一运行名>`。本轮已确认范围仅为 `2026-08-30` 至 `2026-09-05`；程序一次采集限定对话与 DATGS Git，将范围及固定 refs OID 冻结在忽略目录，再通过 `collect_day.py --dialogue-snapshot <snapshot目录> --reuse-feishu-manifest <当日manifest>` 按日准备隔离来源 job。快照只用于本轮手动补写，不替代日常新采集；日期、来源配置与组件覆盖必须匹配。旧对话-only 快照不能满足新 Git 合同，须重新采集并用于新的 prepared 事务，不改写旧 sealed 证据。不得把快照、原始 patch、逐 commit 元数据、中间事件、checkpoint 或原始对话提交 Git。两来源七日恰好 14 个 jobs，DATGS 同一 job 读取对话与 Git，逐来源提取并验收；成功空来源直接空输出并 accept。建立快照或真实读取验证不等于完成完整日报验收或七日发布。
 
 以下脚本保留给 systemd 回退和人工排障，不用于 Codex App 定时任务：
 

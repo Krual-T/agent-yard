@@ -17,6 +17,9 @@ sources:
   - id: project-dialogue-source-contract
     resource: ../../../../.agents/skills/generate-periodic-report/references/project-dialogue-sources.json
     author: process:jarvis
+  - id: datgs-git-reader
+    resource: ../../../../.agents/skills/generate-periodic-report/scripts/git_records.py
+    author: process:jarvis
   - id: non-dsh-review-fix-authorization
     resource: conversation://lifekernel/2026-09-06-non-dsh-review-fixes
     author: human:tang-shaokun
@@ -62,8 +65,8 @@ sources:
 - 消息数量不能推断工时、精力或重要性；团队行动不能自动归因给汤少坤；来源未覆盖的活动只能记为未知。
 - 个人 Note、普通信息和需要跟进的承诺必须区分；没有后续证据不能把 Note 自动变成未闭环任务。
 - 2026 年 9 月 6 日修正日报遗留规则：只记录当日有新证据的状态变化；已完成、已放弃和无变化条目留在历史事实中，按需回查。影响当日理解的旧状态在相关主题就近引用，注明当前未核验；省略条目不表示事项已完成。日报没有独立变化时可省略“遗留事项状态”，周、月、年的跨周期核对合同保持不变。[修复授权](conversation://lifekernel/2026-09-06-non-dsh-review-fixes) [日规则](../../../../.agents/skills/generate-periodic-report/references/day-report.md)
-- 当前正式采集仍只有飞书。2026 年 9 月 6 日汤少坤已批准实现本地 LifeKernel 与开发机 DATGS 后端的 Codex 对话接入，并要求最近七个闭合窗口补写；LifeKernel 包括有意义的个人规划、生活和研究讨论，不只限代码。未授权扩到 Claude、其他项目或设备。此前实现方案写明不新增 Git，当前代码因此尚无独立 Git 采集器；该范围已被下述用户纠正取代。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
-- 汤少坤随后指出，日报还应包含 DATGS 后端的 Git 变更内容，不能只收项目对话。此项尚未实现；先暂停新来源发布，补齐范围与实现方案后再补写，不能拿聊天里的提交声明替代仓库变更证据。已提交历史、分支范围和未提交快照的具体采集口径仍需明确，不把这些实现建议写成用户已确认决定。[用户纠正](conversation://lifekernel/2026-09-06-datgs-git-source-correction)
+- 当前正式采集仍只有飞书。2026 年 9 月 6 日汤少坤已批准实现本地 LifeKernel 与开发机 DATGS 后端的 Codex 对话接入，并要求最近七个闭合窗口补写；LifeKernel 包括有意义的个人规划、生活和研究讨论，不只限代码。未授权扩到 Claude、其他项目或设备；早先“不新增 Git”的范围已被后续纠正取代。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
+- 汤少坤随后指出日报必须包含 DATGS 后端 Git 变更，并明确要求接入后提交。DATGS 的对话与 Git 由同一个日子任务对照提取，不能拿聊天里的提交声明替代仓库变更证据；LifeKernel Git 不在新增范围内。[用户纠正及接入要求](conversation://lifekernel/2026-09-06-datgs-git-source-correction)
 - Scheduled 只负责触发。周期目标和 `start/end` 以脚本 runtime JSON 为唯一判定，`Last run` 只是上一次执行元数据，Agent 不再进行第二次日期合法性判断。
 - 日报标签 `D` 覆盖 `[D 08:05, D+1 08:05)`；周、月、年由完整下级窗口组成。跨越 `2026-08-15 08:05` 新旧口径的周期保持 `skipped_initial_incomplete`，除非以后明确批准历史重建。
 - 用户主动提供的可读材料可以进入相应日期的 `supplements/` 证据层，但仍需保留来源、AI 生成和责任归因边界。
@@ -71,6 +74,9 @@ sources:
 
 ## 当前状态
 
+- DATGS Git 读取与同日任务、事件校验、封存和欠账检查已接入。实现采用开发机采集时冻结的本地 heads/remotes 与 HEAD 可达提交，按 committer time 半开窗口归日、跨分支按 commit OID 去重、保留全部作者；merge 对第一父 diff，不把他人工作归给用户。不 fetch、不改远端、不纳入未提交工作区或倒灌历史。`observed_git_change` 必须引用完整采到的 diff，不等于测试通过、合入或部署。旧对话-only 事务需重采，Git 读取失败不会被对话成功掩盖。
+- 最新隔离快照为 `.lifekernel/experiments/project-dialogue/20260906-dialogue-git-v1/`，覆盖 2026-08-30 至 2026-09-05。开发机 Git 2.43.7 实测成功，遍历 3,816 个提交、冻结 579 个 refs，窗口内 87 个去重提交的文本 diff 全部采集完整，Git 无失败或缺口；逐日为 2、23、15、26、11、10、0 个。两项目七日仍为 14 个 jobs；原始 Git 证据 11,839,398 字节，仅留忽略目录。Codex 读取也成功，仍保留 71/77 项原有上下文诊断。本次未提取这套新快照的全部事件、未封存或发布七日新报告，`rollout_status` 仍为 `pending-acceptance`。
+- Git 接入后的完整回归为 182 项通过（含 25 项 Git 读取器测试）；正式报告全库校验 0 错误、0 警告。原始提交和 patch 未进入 LifeKernel Git，正式日报未被本轮采集覆盖。
 - 截至 2026 年 9 月 6 日，本地日报已有 09-05 的 facts 和 analysis；本轮修复后的补跑扫描未发现到期日报欠账，报告全库校验为 0 错误、0 警告。这是本地文件验收，不代表本轮重新采集或在线验证了飞书。
 - 本轮已修复任务接口失败被当作成功、后续完整日报掩盖中间 partial/缺失，以及采集 profile 未强制绑定 `defaults.periodic_report` 三个实现问题。使用隔离回归验证错误传播、缺口重发现和账号边界；不把测试结果外推为既有报告曾受损。[测试](../../../../.agents/skills/generate-periodic-report/tests/test_periodic_report.py)
 - 已按新规则整理 09-05 facts：移除无变化继承区，把两项影响当日判断的历史边界放回对应主题；当日事实、来源、analysis、原始证据及更早日报保留。新的自动生成阅读价值尚需真实使用反馈。[09-05 日事实](../../../../feishu/logs/days/2026/09/2026-09-05/facts.md)
@@ -96,7 +102,7 @@ sources:
 1. 在下一次真实日报生成与阅读中确认：无变化事项不再逐日复制，关键变化和证据缺口仍完整；若来源部分失败，应如实标为 partial 并继续留在补跑目标中。
 2. 根据真实阅读结果评估新遗留规则，并判断周、月、年各自是否具有独立消费价值。
 3. 继续项目对话接入时，先读取来源配置、共享提取 prompt、解析器及隔离 `backfill.json` 恢复状态；不要把七日 prepared 或 13 条样本事件当成正式日报已完成。首版快照包含后来发现的解析缺口，发布前要用修正后的解析器重新准备，不能静默改原快照。
-4. 先补齐 DATGS 后端 Git 变更来源的采集口径和实现，再使用最新用户＋final 与 Git 证据完成七日提取、内容验收和按日发布；之后刷新受影响的已发布上级周期。只有这些验收具备发布条件时才将 `rollout_status` 改为 `active`；不新增定时器。
+4. Git 接入实现与真实读取已完成；使用最新 dialogue-git-v1 输入完成七日对话＋Git 事件提取、内容验收和按日发布，不能复用对话-only 的旧验收冒充新版完整覆盖；之后刷新受影响的已发布上级周期。只有这些验收具备发布条件时才将 `rollout_status` 改为 `active`；不新增定时器。
 
 ## 资料
 

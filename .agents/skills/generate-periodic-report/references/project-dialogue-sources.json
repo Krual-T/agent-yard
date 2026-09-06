@@ -12,6 +12,7 @@
     {
       "id": "codex-datgs-backend",
       "host": "fayu-dev-tsk",
+      "git": {"enabled": true},
       "project_root": "/home/tsk/projects/datgs-backend",
       "session_roots": ["/home/tsk/.codex/sessions", "/home/tsk/.codex/archived_sessions"]
     }

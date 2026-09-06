@@ -7,7 +7,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from project_dialogues import evidence_markdown, source_config, validate_events
+from project_dialogues import coverage_matches, evidence_markdown, source_config, validate_events
 from report_common import (day_output_paths, file_inventory, now_local, project_relative,
                            relative_resource, unique_source_ids, write_json)
 
@@ -22,7 +22,7 @@ def load_context(path: Path) -> dict:
     if path.parent != staging or not staging.name.startswith(".incomplete-"):
         raise ValueError("not an incomplete transaction")
     for job in context["extraction_jobs"]:
-        for key in ("input_path", "output_path", *(["checkpoint_path"] if "checkpoint_path" in job else [])):
+        for key in ("input_path", "output_path", *(key for key in ("checkpoint_path", "git_scope_path") if key in job)):
             if not Path(job[key]).resolve().is_relative_to(staging.resolve()):
                 raise ValueError("job escapes transaction")
     return context
@@ -64,14 +64,22 @@ def seal(context: dict) -> dict:
         context["lark_account"].get(k) != account[k] for k in ("app_id", "open_id")
     ):
         raise ValueError("prepared transaction identity mismatch")
-    expected_sources = {s["id"] for s in source_config(target, include_pending=context.get("manual_dialogue_snapshot", False))}
-    if set(context["source_status"]) != expected_sources:
+    expected_sources = source_config(target, include_pending=context.get("manual_dialogue_snapshot", False))
+    if set(context["source_status"]) != {s["id"] for s in expected_sources} or any(
+        not coverage_matches(context["source_status"].get(s["id"], {}), s) for s in expected_sources
+    ):
         raise ValueError("prepared sources no longer match contract")
     failures = raw_failures(staging / "raw")
     gaps = weekly_context_gaps(staging / "raw")
     paths = sorted((staging / "drafts").glob("*.md")) + sorted((staging / "supplements").rglob("*.md"))
     statuses = context["source_status"]
     for source, status in statuses.items():
+        for name, component in status.get("components", {}).items():
+            component["status"] = "partial" if component["failures"] else "complete"
+            for error in component["failures"]:
+                failure = f"{name}: {error}"
+                if failure not in status["failures"]:
+                    status["failures"].append(failure)
         failures.extend({"source": source, "error": str(e)} for e in status["failures"])
         gaps.extend(status["context_gaps"])
         status["status"] = "partial" if status["failures"] else "complete"
