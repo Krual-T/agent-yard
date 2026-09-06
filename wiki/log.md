@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-06
+* **Update**: Recorded private favorites library route and September 6 incremental sync: 38 new Xiaohongshu records
 * **Update**: Aligned candidate requirements and Seed eligibility with full source text
 * **Update**: Confirmed Jiangning school location and Nanjing Shanghai internship scope; expanded ByteDance evidence
 

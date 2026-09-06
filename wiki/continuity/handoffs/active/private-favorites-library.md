@@ -1,0 +1,48 @@
+---
+type: Continuity Handoff
+title: 私人收藏库与小红书增量续存
+description: 恢复三平台本地收藏库的位置、增量入库方法、最近边界和覆盖限制
+tags: [continuity, favorites, xiaohongshu, local-library]
+status: stable
+sources:
+  - id: favorites-sync-authorization
+    resource: conversation://lifekernel/2026-09-06-private-favorites-sync
+    author: human:tang-shaokun
+  - id: favorites-local-contract
+    resource: ../../../../.lifekernel/favorites/README.md
+    author: process:codex
+  - id: favorites-september-snapshot
+    resource: ../../../../.lifekernel/favorites/snapshots/2026-09-06/manifest.json
+    author: process:codex
+---
+
+# 私人收藏库与小红书增量续存
+
+## 当前状态
+
+汤少坤已留存小红书、抖音和 B 站收藏，2026-09-06 授权沿用原库补齐小红书增量，并修改一次性重建脚本。库位于项目根目录下 `.lifekernel/favorites/`，整个目录属于 Git 忽略的本机数据。查找已留存内容时先读本地统一索引；需要最新收藏或正文时再使用已登录浏览器。收藏库保存列表元数据，不保存全文、视频或原始附件。
+
+2026-09-06 实读小红书前 40 条，第 39、40 条分别命中 2026-08-24 旧索引的首两条；前 38 条均未命中旧索引，本次将其写入新的日期增量快照。其中 18 条对应 2026-08-28 已有摘要但未正式入索引的增量，另 20 条为其后的新增段。页面显示 536 篇；合并后小红书累计去重索引为 409 条，抖音 129 条，B 站 125 条，总计 663 条。
+
+最新段首条 ID 为 `6a9aa56b000000002802fb2e`，标题为“规规矩矩开车被酒驾撞了 无损失处理办法#汽车知识”。本次旧边界为 `6a8a91fb0000000028033fcc`。边界仅用于下次增量核对，不能据此认定旧记录全部仍在收藏。
+
+## 保存与重建
+
+- `snapshots/YYYY-MM-DD/<platform>/items.jsonl`：已采集日期快照，保留旧文件原样。日期根下的 `manifest.json` 记录页面显示数、实际观察数、入库数和边界证据。
+- `index/current.jsonl`：跨平台检索入口；`index/manifest.json` 保存合并统计与各次采集口径。
+- `views/platform-summaries/xiaohongshu-current.md`：小红书可读合并清单，最新来源日期在前。
+- `build-index.mjs`：读取各日期已有平台快照，按平台和内容 ID 合并，新日期同 ID 覆盖旧记录，未观察旧项保留；只重建派生索引和视图，不改写源快照。
+
+在项目根目录执行 `node .lifekernel/favorites/build-index.mjs` 重建。未来增量先采集到旧边界，按 README 的字段写入新快照及 manifest，再运行脚本。同日已有快照时先确定新采集批次如何保存，不直接覆盖已完成快照。
+
+## 验证与限制
+
+- 本次验证了 663 个唯一索引 ID、抖音和 B 站 254 条记录逐条不变、所有来源快照字节不变，以及重复重建索引一致。
+- 旧小红书索引原先把列表记录统一标为可用；现在没有详情可用性证据的记录标为未知，标题、作者、点赞数等原字段保留。历史列表出现不等于当下详情可访问。
+- 2026-08-24 页面显示 498，但当时只保存 371 条有标题记录。本次补齐最新段，没有补齐历史覆盖缺口，也没有全量检查取消收藏、失效或排序变化。
+- 精确点赞数不可得时保存 `null`，可读显示值另存 `likes_display`。分类仅据标题初筛；标题可能截断，收藏或标题中的宣传不等于已核验结论。
+- 不保存 Cookie、token、签名参数、头像、封面和媒体地址。收藏元数据和脚本仍仅留本机，Wiki 只保存恢复入口和状态，不镜像收藏清单。
+
+## 下一次继续
+
+增量入库已完成，无自动同步任务。下次按需从本地索引恢复边界、读取当前收藏再合并；若需要全文或研究结论，另选具体条目核验，不从标题直接推断。
