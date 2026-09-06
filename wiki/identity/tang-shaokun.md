@@ -4,7 +4,7 @@ title: 汤少坤
 description: LifeKernel 所有者的规范身份、成长与教育经历、生日习惯及带时间边界的当前角色
 tags: [identity, owner, personal, education, birthday, work]
 aliases: [Krual, Shaokun.Tang]
-keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, 三年制专硕, 毕业论文, 发明专利, Fayu]
+keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, 三年制专硕, 毕业论文, 发明专利, Fayu, 发给我, 飞书, 交付渠道, 确认偏好]
 status: stable
 generated:
   by: lifekernel-wiki/1
@@ -33,6 +33,9 @@ sources:
     author: human:tang-shaokun
   - id: school-location-jiangning
     resource: conversation://lifekernel/2026-09-06-agent-internship-cities
+    author: human:tang-shaokun
+  - id: delivery-channel-confirmation
+    resource: conversation://lifekernel/2026-09-06-delivery-channel-confirmation
     author: human:tang-shaokun
 ---
 
@@ -70,5 +73,6 @@ sources:
 ## 工作输出偏好
 
 - 公司周报引用代码 PR 时，不裸写编号；统一写成 `PR：真实标题`，并将真实标题链接到对应 PR 页面。[来源](conversation://lifekernel/2026-08-30-company-weekly-pr-link-format)
+- 2026 年 9 月 6 日确认：说“发给我”“发我一份”等但未指定渠道时，先询问“通过飞书发给你吗？”，确认后再发送；明确指定飞书或其他渠道时，不重复询问渠道。这是交付确认偏好，不是自动发送所有产物的常驻授权。[来源](conversation://lifekernel/2026-09-06-delivery-channel-confirmation)
 
 Fayu 工作属于研一期间的线上实习，其披露限制见 [`Fayu 实习披露边界`](../decisions/fayu-internship-disclosure-boundary.md)。学校侧具体项目与个人职责见 [`蓝藻水华图像自适应智能识别模型库及水华面积算法研发`](../projects/cyanobacteria-water-bloom-vision.md)。
