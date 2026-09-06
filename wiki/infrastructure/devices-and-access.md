@@ -44,6 +44,9 @@ sources:
   - id: local-browser-automation-approval
     resource: conversation://lifekernel/2026-08-23-kimi-webbridge
     author: human:tang-shaokun
+  - id: browser-start-recovery-approval
+    resource: conversation://lifekernel/2026-09-06-chrome-start-recovery
+    author: human:tang-shaokun
 ---
 
 # 设备与访问
@@ -81,6 +84,7 @@ sources:
 ## 本机浏览器自动化
 
 - 当前 LifeKernel 主机已安装 Kimi WebBridge，连接汤少坤日常使用且已登录的本机 Chrome。Jarvis 可在真实登录会话中导航、读取页面与截图；该能力不等于获得手机浏览器数据，也不自动同步手机端状态。
+- 2026-09-06，汤少坤明确授权：浏览器连接失败时，Jarvis 应先检查 Chrome 是否启动；未启动则自行打开 Chrome 并重试连接，不把启动浏览器这一步交回用户。该授权不扩展网站外部写入权限。[来源](conversation://lifekernel/2026-09-06-chrome-start-recovery)
 - 已用小红书收藏页完成只读验证：可以读取收藏列表、打开具体笔记，并解析正文、作者、标签、发布时间、互动信息和页面图片。动态页面 token、Cookie、密码、验证码和原始截图不进入长期知识。
 - 默认只对汤少坤明确要求的网站和任务使用该能力。只读导航、页面解析和截图可以直接执行；点赞、评论、关注、发布、收藏变更、提交表单及其他外部状态修改仍须逐次确认，不绕过验证码或平台风控。
 
