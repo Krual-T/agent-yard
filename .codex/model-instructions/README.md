@@ -8,7 +8,8 @@ This directory contains the project-scoped Jarvis instructions used by LifeKerne
 - Current prompt: the sole `jarvis-vN.instructions.md` file targeted by the active pointer
 - Project configuration: `../config.toml`, which does not change for ordinary prompt releases
 - Human-readable history: `CHANGELOG.md`
-- Upstream comparison point: `baseline/gpt-5.6-sol.instructions.md`
+- Latest stable upstream comparison point: `baseline/gpt-6-astra.instructions.md`
+- Retained previous comparison point: `baseline/gpt-5.6-sol.instructions.md`
 
 Only the active versioned Jarvis prompt and its stable relative symlink remain in the working tree. Earlier prompt contents and exact diffs are preserved by Git; the changelog summarizes their user-visible behavior changes. Wiki and continuity records preserve the feedback and decisions that motivated material changes.
 
@@ -23,7 +24,18 @@ Unapproved prompt drafts do not belong in this directory. Use the ignored `.life
 
 ## Baseline and scope
 
-The pinned baseline comes from OpenAI Codex CLI `rust-v0.147.0`, commit `be6e8eac029b183056b7e4402879f15d2c85f61b`, model `gpt-5.6-sol`. Its prompt SHA-256 is `35d8b5d513fff3b55344d5f9f3169305cc276aee053f5be140a77708e0926e7c`; extraction metadata is stored in `baseline/gpt-5.6-sol.model.json`.
+The latest stable baseline, retrieved on 2026-09-06, comes from OpenAI Codex CLI `rust-v0.153.4` (released 2026-09-04), commit `3d2ee51ca2d5db578f328aa75e20aa22c0197c9a`, model `gpt-6-astra` (GPT-6-Astra). The prompt is extracted from `model_messages.instructions_template` in the official `codex-rs/models-manager/models.json`; the complete, unmodified model entry is stored in `baseline/gpt-6-astra.model.json`. The Markdown file preserves the upstream template, with a final newline for text-file formatting. Other runtime instruction templates remain in the model JSON; they are not concatenated into the baseline prompt.
+
+Pinned sources:
+
+- Release: https://github.com/openai/codex/releases/tag/rust-v0.153.4
+- Model catalog: https://github.com/openai/codex/blob/3d2ee51ca2d5db578f328aa75e20aa22c0197c9a/codex-rs/models-manager/models.json
+
+Upstream trailing spaces are intentionally preserved in the extracted Markdown; validate this file against the source template rather than applying whitespace cleanup.
+
+On 2026-09-06, the GPT-6-Astra instructions template was also compared with upstream `main` at commit `ac192cd7937b0d73edc6dffe009940ae53782dd4` and was identical. The archived model entry remains pinned to the stable release above.
+
+The previous `gpt-5.6-sol` baseline is retained from OpenAI Codex CLI `rust-v0.147.0`, commit `be6e8eac029b183056b7e4402879f15d2c85f61b`; its model entry is stored in `baseline/gpt-5.6-sol.model.json`.
 
 The baseline is retained for provenance and upstream migrations, not as a mandatory comparison for every Jarvis wording change. This package covers the open-source CLI model-instructions layer; Codex desktop may add system, developer, app, permission, collaboration, skill, plugin, and workspace instructions at runtime.
 
