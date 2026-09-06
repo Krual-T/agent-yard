@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-19T08:20:32+08:00
 sources:
+  - id: datgs-git-source-correction
+    resource: conversation://lifekernel/2026-09-06-datgs-git-source-correction
+    author: human:tang-shaokun
   - id: project-dialogue-implementation-authorization
     resource: conversation://lifekernel/2026-09-06-project-dialogue-implementation
     author: human:tang-shaokun
@@ -59,7 +62,8 @@ sources:
 - 消息数量不能推断工时、精力或重要性；团队行动不能自动归因给汤少坤；来源未覆盖的活动只能记为未知。
 - 个人 Note、普通信息和需要跟进的承诺必须区分；没有后续证据不能把 Note 自动变成未闭环任务。
 - 2026 年 9 月 6 日修正日报遗留规则：只记录当日有新证据的状态变化；已完成、已放弃和无变化条目留在历史事实中，按需回查。影响当日理解的旧状态在相关主题就近引用，注明当前未核验；省略条目不表示事项已完成。日报没有独立变化时可省略“遗留事项状态”，周、月、年的跨周期核对合同保持不变。[修复授权](conversation://lifekernel/2026-09-06-non-dsh-review-fixes) [日规则](../../../../.agents/skills/generate-periodic-report/references/day-report.md)
-- 当前正式采集仍只有飞书。2026 年 9 月 6 日汤少坤已批准实现本地 LifeKernel 与开发机 DATGS 后端的 Codex 对话接入，并要求最近七个闭合窗口补写；LifeKernel 包括有意义的个人规划、生活和研究讨论，不只限代码。未授权扩到 Claude、其他项目或设备，也没有新增独立 Git 采集器。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
+- 当前正式采集仍只有飞书。2026 年 9 月 6 日汤少坤已批准实现本地 LifeKernel 与开发机 DATGS 后端的 Codex 对话接入，并要求最近七个闭合窗口补写；LifeKernel 包括有意义的个人规划、生活和研究讨论，不只限代码。未授权扩到 Claude、其他项目或设备。此前实现方案写明不新增 Git，当前代码因此尚无独立 Git 采集器；该范围已被下述用户纠正取代。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
+- 汤少坤随后指出，日报还应包含 DATGS 后端的 Git 变更内容，不能只收项目对话。此项尚未实现；先暂停新来源发布，补齐范围与实现方案后再补写，不能拿聊天里的提交声明替代仓库变更证据。已提交历史、分支范围和未提交快照的具体采集口径仍需明确，不把这些实现建议写成用户已确认决定。[用户纠正](conversation://lifekernel/2026-09-06-datgs-git-source-correction)
 - Scheduled 只负责触发。周期目标和 `start/end` 以脚本 runtime JSON 为唯一判定，`Last run` 只是上一次执行元数据，Agent 不再进行第二次日期合法性判断。
 - 日报标签 `D` 覆盖 `[D 08:05, D+1 08:05)`；周、月、年由完整下级窗口组成。跨越 `2026-08-15 08:05` 新旧口径的周期保持 `skipped_initial_incomplete`，除非以后明确批准历史重建。
 - 用户主动提供的可读材料可以进入相应日期的 `supplements/` 证据层，但仍需保留来源、AI 生成和责任归因边界。
@@ -92,7 +96,7 @@ sources:
 1. 在下一次真实日报生成与阅读中确认：无变化事项不再逐日复制，关键变化和证据缺口仍完整；若来源部分失败，应如实标为 partial 并继续留在补跑目标中。
 2. 根据真实阅读结果评估新遗留规则，并判断周、月、年各自是否具有独立消费价值。
 3. 继续项目对话接入时，先读取来源配置、共享提取 prompt、解析器及隔离 `backfill.json` 恢复状态；不要把七日 prepared 或 13 条样本事件当成正式日报已完成。首版快照包含后来发现的解析缺口，发布前要用修正后的解析器重新准备，不能静默改原快照。
-4. 使用最新用户＋final 输入完成七日逐来源提取、内容验收和按日发布；之后刷新受影响的已发布上级周期。只有这些验收具备发布条件时才将 `rollout_status` 改为 `active`；不新增定时器。
+4. 先补齐 DATGS 后端 Git 变更来源的采集口径和实现，再使用最新用户＋final 与 Git 证据完成七日提取、内容验收和按日发布；之后刷新受影响的已发布上级周期。只有这些验收具备发布条件时才将 `rollout_status` 改为 `active`；不新增定时器。
 
 ## 资料
 

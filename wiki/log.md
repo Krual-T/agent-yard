@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-06
+* **Update**: 记录用户纠正：日报须包含DATGS后端Git变更，暂停仅对话口径发布
 * **Update**: 记录未指定交付渠道时先询问是否通过飞书发送的个人偏好
 * **Update**: Record Feishu source-link delivery and four scoped instruction audit proposals
 * **Update**: 日报新口径完成一个真实来源日提取验收；145项回归通过，正式发布仍待完成
