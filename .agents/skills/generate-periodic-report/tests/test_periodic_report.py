@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import io
+import os
 import sys
 import tempfile
 import unittest
@@ -15,6 +17,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from finalize_period import rebuild_indexes  # noqa: E402
 from collect_day import (  # noqa: E402
+    main as collect_day_main,
     raw_failures,
     resumable_context,
     supplemental_drafts,
@@ -34,7 +37,7 @@ from report_common import (  # noqa: E402
     TIMEZONE,
     week_dates,
 )
-from validate_bundle import validate_bundle  # noqa: E402
+from validate_bundle import validate_bundle, validate_v2_body  # noqa: E402
 
 
 def write_complete_fact(path: Path, period: str, period_id: str) -> None:
@@ -262,11 +265,57 @@ class PeriodTests(unittest.TestCase):
 
 
 class IdentityTests(unittest.TestCase):
+    def test_profile_policy_rejects_locally_before_any_external_call(self) -> None:
+        import yaml
+
+        valid = {"defaults": {"periodic_report": "work"}, "accounts": {
+            "work": {"lark_profile": "renamed-report", "app_id": "app", "open_id": "user"},
+            "other": {"lark_profile": "other", "app_id": "other-app", "open_id": "other-user"},
+        }}
+        cases = [
+            (valid, "other"),
+            ({"accounts": valid["accounts"]}, None),
+            ({**valid, "defaults": {"periodic_report": "missing"}}, None),
+            ({**valid, "accounts": {"work": {"lark_profile": "renamed-report"}}}, None),
+            ({**valid, "accounts": {**valid["accounts"], "duplicate": valid["accounts"]["work"]}}, None),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            accounts = root / "身份/accounts.yaml"
+            accounts.parent.mkdir()
+            for config, profile in cases:
+                with self.subTest(config=config, profile=profile):
+                    accounts.write_text(yaml.safe_dump(config), encoding="utf-8")
+                    argv = ["collect_day.py", "--config-dir", tmp, "--report-root", str(root / "logs")]
+                    if profile is not None:
+                        argv += ["--lark-profile", profile]
+                    with patch("collect_day.subprocess.run") as external:
+                        with self.assertRaises(RuntimeError):
+                            verify_lark_identity(accounts, profile)
+                        with patch.object(sys, "argv", argv), self.assertRaises(RuntimeError):
+                            collect_day_main()
+                        external.assert_not_called()
+                    self.assertFalse((root / "logs").exists())
+
+    def test_omitted_profile_uses_configured_default(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            accounts = Path(tmp) / "accounts.yaml"
+            accounts.write_text(
+                "defaults: {periodic_report: work}\naccounts:\n  work:\n"
+                "    lark_profile: renamed-report\n    app_id: app\n    open_id: user\n",
+                encoding="utf-8",
+            )
+            response = {"appId": "app", "identities": {"user": {"status": "ready", "openId": "user"}}}
+            with patch("collect_day.subprocess.run", return_value=CompletedProcess([], 0, json.dumps(response), "")) as external:
+                self.assertEqual(verify_lark_identity(accounts)["key"], "work")
+            self.assertEqual(external.call_args.args[0][1:3], ["--profile", "renamed-report"])
+
     def test_verified_refreshable_identity_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             accounts = Path(tmp) / "accounts.yaml"
             accounts.write_text(
-                """accounts:
+                """defaults: {periodic_report: work}
+accounts:
   work:
     display_name: 汤少坤
     lark_profile: work-report
@@ -298,7 +347,8 @@ class IdentityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             accounts = Path(tmp) / "accounts.yaml"
             accounts.write_text(
-                """accounts:
+                """defaults: {periodic_report: work}
+accounts:
   work:
     display_name: 汤少坤
     lark_profile: work-report
@@ -328,7 +378,8 @@ class IdentityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             accounts = Path(tmp) / "accounts.yaml"
             accounts.write_text(
-                """accounts:
+                """defaults: {periodic_report: work}
+accounts:
   work:
     display_name: 汤少坤
     lark_profile: work-report
@@ -348,6 +399,121 @@ class IdentityTests(unittest.TestCase):
 
 
 class CollectionTests(unittest.TestCase):
+    def test_resume_cli_checks_saved_identity_offline_and_preserves_evidence(self) -> None:
+        expected = {"key": "work", "app_id": "app", "open_id": "user"}
+        cases = [
+            ("renamed-report", expected, True),
+            ("other", expected, False),
+            ("renamed-report", {**expected, "key": "other"}, False),
+            ("renamed-report", {**expected, "app_id": "other"}, False),
+            ("renamed-report", {**expected, "open_id": "other"}, False),
+            (None, expected, False),
+            ("renamed-report", None, False),
+            ("renamed-report", {"key": "work", "app_id": "app"}, False),
+        ]
+        for status in ("complete", "partial"):
+            for profile, account, allowed in cases:
+                with self.subTest(status=status, profile=profile, account=account), tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    config = root / "config/身份/accounts.yaml"
+                    config.parent.mkdir(parents=True)
+                    config.write_text(
+                        "defaults: {periodic_report: work}\naccounts:\n  work:\n"
+                        "    lark_profile: renamed-report\n    app_id: app\n    open_id: user\n",
+                        encoding="utf-8",
+                    )
+                    day_root = root / "logs/evidence/daily/2026/08/2026-08-16"
+                    manifest_path = day_root / "runs/old/manifest.json"
+                    manifest_path.parent.mkdir(parents=True)
+                    start, end = day_window(date(2026, 8, 16))
+                    manifest = {
+                        "status": status, "date": "2026-08-16",
+                        "period": {"start": start.isoformat(), "end": end.isoformat()},
+                        "facts_output": str(root / "logs/days/2026/08/2026-08-16/facts.md"),
+                        "analysis_output": str(root / "logs/days/2026/08/2026-08-16/analysis.md"),
+                    }
+                    if profile is not None:
+                        manifest["lark_profile"] = profile
+                    if account is not None:
+                        manifest["lark_account"] = account
+                    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                    (day_root / "latest.json").write_text(json.dumps({"manifest": str(manifest_path)}))
+                    before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                    # Both explicit offline resume and automatic resume must
+                    # reject old cross-account evidence, never fall into fetch.
+                    for flags in (["--resume-only"], []):
+                        argv = ["collect_day.py", "--date", "2026-08-16", "--config-dir", str(root / "config"),
+                                "--report-root", str(root / "logs"), *flags]
+                        with patch.object(sys, "argv", argv), patch("collect_day.subprocess.run") as external, \
+                             patch("collect_day.run_checked") as stages, patch("sys.stdout", new_callable=io.StringIO) as output:
+                            if allowed:
+                                self.assertEqual(collect_day_main(), 0)
+                                resumed = json.loads(output.getvalue())
+                                self.assertTrue(resumed["resumed"])
+                                self.assertEqual(resumed["status"], status)
+                                self.assertEqual(resumed["lark_account"], expected)
+                            else:
+                                with self.assertRaisesRegex(RuntimeError, "resume evidence identity mismatch"):
+                                    collect_day_main()
+                            external.assert_not_called()
+                            stages.assert_not_called()
+                        self.assertEqual(before, {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()})
+
+    def test_task_api_failures_preserve_data_and_publish_partial_manifest(self) -> None:
+        success = {"ok": True, "data": {"items": [
+            {"guid": "task-1", "created_at": "2026-08-16T10:00:00+08:00", "summary": "kept"}
+        ]}}
+        failure = {"ok": False, "error": "permission denied"}
+        for responses, count, status in [
+            ([success, failure], 1, "partial"),
+            ([failure, success], 1, "partial"),
+            ([failure, failure], 0, "partial"),
+            ([success, success], 1, "complete"),
+        ]:
+            with self.subTest(status=status, responses=responses), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                accounts = root / "config/身份/accounts.yaml"
+                accounts.parent.mkdir(parents=True)
+                accounts.write_text(
+                    "defaults: {periodic_report: work}\naccounts:\n  work:\n"
+                    "    lark_profile: renamed-report\n    app_id: app\n    open_id: user\n",
+                    encoding="utf-8",
+                )
+                def run_local_stage(command):
+                    if Path(command[1]).name == "export_raw.py":
+                        raw = Path(command[command.index("--output-dir") + 1])
+                        with patch("export_raw.run_lark_cli", side_effect=responses):
+                            data = fetch_tasks("2026-08-16T08:05:00+08:00", "2026-08-17T08:05:00+08:00")
+                        (raw / "raw_tasks.json").write_text(json.dumps(data), encoding="utf-8")
+                    else:
+                        from extract_drafts import main as extract_main
+                        with patch.object(sys, "argv", command[1:]):
+                            extract_main()
+
+                argv = ["collect_day.py", "--date", "2026-08-16", "--run-id", "test",
+                        "--config-dir", str(root / "config"), "--report-root", str(root / "logs")]
+                response = {"appId": "app", "identities": {"user": {"status": "ready", "openId": "user"}}}
+                with patch.object(sys, "argv", argv), patch.dict(os.environ), \
+                     patch("collect_day.subprocess.run", return_value=CompletedProcess([], 0, json.dumps(response), "")) as external, \
+                     patch("collect_day.run_checked", side_effect=run_local_stage), patch("sys.stdout", new_callable=io.StringIO):
+                    self.assertEqual(collect_day_main(), 0)
+                self.assertEqual(external.call_count, 1)
+                run = root / "logs/evidence/daily/2026/08/2026-08-16/runs/test"
+                manifest = json.loads((run / "manifest.json").read_text())
+                raw_data = json.loads((run / "raw/raw_tasks.json").read_text())
+                self.assertEqual(manifest["status"], status)
+                self.assertEqual(manifest["coverage"], status)
+                self.assertEqual(manifest["lark_profile"], "renamed-report")
+                self.assertEqual(len(raw_data["tasks"]), count)
+                self.assertEqual(raw_data["ok"], status == "complete")
+                self.assertEqual(bool(manifest["failures"]), status == "partial")
+                if status == "partial":
+                    self.assertEqual(len(raw_data["failures"]), responses.count(failure))
+                    self.assertIn("permission denied", manifest["failures"][0]["error"])
+                self.assertTrue(manifest["draft_sources"])
+                if count:
+                    self.assertTrue(any("kept" in p.read_text() for p in (run / "drafts").glob("*.md")))
+
     def test_precise_complete_evidence_can_resume_without_recollection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project_root = Path(tmp)
@@ -364,6 +530,8 @@ class CollectionTests(unittest.TestCase):
                     {
                         "status": "complete",
                         "date": target.isoformat(),
+                        "lark_profile": "work-report",
+                        "lark_account": {"key": "work", "app_id": "app", "open_id": "user"},
                         "period": {"start": start.isoformat(), "end": end.isoformat()},
                         "facts_output": "feishu/logs/days/2026/08/2026-08-15/facts.md",
                         "analysis_output": "feishu/logs/days/2026/08/2026-08-15/analysis.md",
@@ -382,7 +550,10 @@ class CollectionTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            result = resumable_context(day_root, project_root, target, start, end)
+            result = resumable_context(
+                day_root, project_root, target, start, end, "work",
+                {"lark_profile": "work-report", "app_id": "app", "open_id": "user"},
+            )
 
             self.assertIsNotNone(result)
             self.assertTrue(result["resumed"])
@@ -473,6 +644,44 @@ class CollectionTests(unittest.TestCase):
 
 
 class AutomationContractTests(unittest.TestCase):
+    def test_due_days_find_partial_and_missing_before_later_complete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            for day in (15, 16, 18):
+                path = bundle / f"days/2026/08/2026-08-{day}/facts.md"
+                write_complete_fact(path, "day", f"2026-08-{day}")
+                if day == 16:
+                    path.write_text(path.read_text().replace("coverage: complete", "coverage: partial"))
+            result = list_due_periods(bundle, "day", datetime(2026, 8, 20, 8, 6, tzinfo=TIMEZONE))
+            self.assertEqual(result["targets"], ["2026-08-16", "2026-08-17", "2026-08-19"])
+            self.assertEqual(result["blocked"], [])
+            # Publishing later days does not hide a partial; repairing it does
+            # remove it from subsequent runs without blocking other gaps.
+            repaired = bundle / "days/2026/08/2026-08-16/facts.md"
+            write_complete_fact(repaired, "day", "2026-08-16")
+            self.assertEqual(list_due_periods(bundle, "day", datetime(2026, 8, 20, 8, 6, tzinfo=TIMEZONE))["targets"],
+                             ["2026-08-17", "2026-08-19"])
+
+    def test_due_days_initialization_and_evidence_only_started_range(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            now = datetime(2026, 8, 18, 8, 4, tzinfo=TIMEZONE)
+            self.assertEqual(list_due_periods(bundle, "day", now)["targets"], ["2026-08-16"])
+            evidence = bundle / "evidence/daily/2026/08/2026-08-14/latest.json"
+            evidence.parent.mkdir(parents=True)
+            evidence.write_text('{"status": "partial"}')
+            self.assertEqual(list_due_periods(bundle, "day", now)["targets"],
+                             ["2026-08-14", "2026-08-15", "2026-08-16"])
+
+    def test_due_days_keeps_legacy_complete_windows(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            path = bundle / "days/2026/08/2026-08-14/facts.md"
+            write_complete_fact(path, "day", "2026-08-14")
+            path.write_text(path.read_text().replace("T08:05:00+08:00", "T00:00:00+08:00"))
+            self.assertEqual(list_due_periods(bundle, "day", datetime(2026, 8, 17, 8, 6, tzinfo=TIMEZONE))["targets"],
+                             ["2026-08-15", "2026-08-16"])
+
     def test_due_days_resume_after_latest_stable_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"
@@ -607,6 +816,25 @@ class AutomationContractTests(unittest.TestCase):
 
 
 class OkfTests(unittest.TestCase):
+    def test_daily_v2_facts_without_inherited_section_pass_bundle_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            path = bundle / "days/2026/08/2026-08-16/facts.md"
+            write_complete_fact(path, "day", "2026-08-16")
+            source = bundle / "evidence/source.md"
+            source.parent.mkdir()
+            source.write_text("当日证据\n", encoding="utf-8")
+            text = path.read_text().replace("x-lifekernel:\n", "sources:\n  - id: source\n    resource: ../../../../evidence/source.md\nx-lifekernel:\n  profile: periodic-review/v2\n")
+            body = "## 主题: 当日工作\n### 时间线\n- 已完成。[来源](../../../../evidence/source.md)\n### 当前状态\n- 已完成。\n## 数据覆盖与缺口\n- 无。\n"
+            path.write_text(text + body, encoding="utf-8")
+            errors, _ = validate_bundle(bundle)
+            self.assertEqual(errors, [])
+            for period in ("week", "month", "year"):
+                with self.subTest(period=period):
+                    errors = validate_v2_body(path, period, "Fact Record", path.read_text())
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("遗留事项状态", errors[0])
+
     def test_valid_bundle_and_generated_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"

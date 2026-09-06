@@ -16,7 +16,7 @@ description: "生成和维护 LifeKernel 飞书日、工作周、月、年周期
 5. 每条影响状态、结果、风险或待跟进的事实都必须用 CommonMark 内联链接指向对应 `sources[].resource`。
 6. 不按消息数量推断投入时间或事项重要性，不把参与者陈述提升为独立验证结论。
 7. 上级事实必须保留重要状态转换、决定、产出和未闭环事项；不得为缩短篇幅合并彼此独立的行动或结果。
-8. 若存在上一同周期稳定事实，将其作为可选期初基线，逐项标明遗留事项已完成、继续、放弃或待确认。
+8. 若存在上一同周期稳定事实，将其作为可选期初基线。日事实只记录本日有新证据的遗留状态变化；已完成、已放弃及无变化事项保留在历史事实中，按需回查。周、月、年按各自 profile 核对跨周期遗留事项。
 9. 输出使用 `x-lifekernel.profile: periodic-review/v2`，完成后运行 finalize 和全库校验。
 10. 自动运行只有全库校验通过后才能创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
 11. 正文引用统一使用 CommonMark 内联链接，例如 `[来源](path)`、`[事实](facts.md)`；禁止使用非 CommonMark 的脚注语法 `[^id]`。链接目标与 frontmatter 的 `sources[].resource` 使用同一相对路径。
@@ -49,7 +49,7 @@ uv run .agents/skills/generate-periodic-report/scripts/collect_day.py
 uv run .agents/skills/generate-periodic-report/scripts/collect_day.py --date 2026-07-26
 ```
 
-自动采集固定使用 `feishu/身份/accounts.yaml` 指定的 `work-report` profile 和 user 身份，不得依赖 lark-cli 当前激活账号。
+自动采集从 `feishu/身份/accounts.yaml` 的 `defaults.periodic_report` 解析唯一允许的 profile 和 user 身份（当前为 `work-report`），不得依赖 lark-cli 当前激活账号。显式指定的 profile 必须与该身份一致；任一必需任务接口失败时，保留已取得的数据并在 manifest 标为 partial，不能以空列表替代失败。
 
 读取命令返回的 `manifest`、全部 `draft_sources`、可选 `baseline`、`facts_output` 和 `analysis_output`。证据不足时只回查同一 run 的 raw。周五采集还必须将团队周报入口和 Release 快照转换为 draft；缺失或内容不足写入覆盖缺口。
 
@@ -112,6 +112,8 @@ uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --per
 2. 完整读取命令返回的 runtime JSON、`references/okf-profile.md`、对应内容 profile 和 `references/prompts/<period>.md`，在当前 Agent 中生成产物。
 3. 运行 finalize 和全库校验。校验失败时停止，不处理后续目标。
 4. 按周期 prompt 只暂存 `feishu/logs/` 范围并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。
+
+日报补跑覆盖已启动序列中的缺失和 partial，不只从最新完整日报的次日开始。partial 可以如实发布为 draft，并在提交后继续处理后续日期；它仍是欠账，下一次运行必须重新列入 targets。已发布 partial 的修复应重新采集，`--resume-only` 仅用于尚未发布产物的证据事务；不得把旧 partial 证据重复编译当作恢复完整覆盖。
 
 `blocked` 表示从该周期起缺少完整下级事实。可以先完成它之前的 `targets`，随后必须报告阻塞并停止，不得跨越缺口。`skipped_initial_incomplete` 记录自动化启用前的初始化残缺周期，以及横跨 2026-08-15 新旧窗口契约、无法诚实声明精确覆盖的迁移周期。若 `targets` 为空，不修改仓库；报告当前无到期周期以及可能的 `blocked`。
 

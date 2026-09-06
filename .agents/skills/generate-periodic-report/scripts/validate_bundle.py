@@ -104,7 +104,10 @@ def expected_concept_path(
 def validate_v2_body(path: Path, period: str, concept_type: str, body: str) -> list[str]:
     errors = []
     if concept_type.endswith("Fact Record"):
-        for heading in ("## 遗留事项状态", "## 数据覆盖与缺口"):
+        required_headings = ("## 数据覆盖与缺口",) if period == "day" else (
+            "## 遗留事项状态", "## 数据覆盖与缺口"
+        )
+        for heading in required_headings:
             if not has_heading(body, heading):
                 errors.append(f"v2 facts missing heading {heading!r}: {path}")
         topics = list(re.finditer(r"(?m)^## 主题:\s*(\S.*?)\s*$", body))

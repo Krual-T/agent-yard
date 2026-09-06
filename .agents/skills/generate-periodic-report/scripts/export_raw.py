@@ -710,6 +710,7 @@ def fetch_tasks(week_start: str, week_end: str) -> dict:
     start = parse_boundary(week_start)
     end = parse_boundary(week_end)
     excluded_without_timestamp = 0
+    failures = []
 
     for cmd_name, extra_args in [
         ("+get-my-tasks", ["--created_at", to_iso_start(week_start)]),
@@ -723,7 +724,8 @@ def fetch_tasks(week_start: str, week_end: str) -> dict:
         ] + extra_args
         data = run_lark_cli(cmd)
         if not data.get("ok"):
-            err = data.get("_error", "未知错误")
+            err = data.get("_error") or data.get("error") or data.get("message") or "未知错误"
+            failures.append({"command": cmd_name, "error": str(err)})
             print(f"      [警告] {cmd_name} 失败: {err}")
             continue
 
@@ -746,7 +748,11 @@ def fetch_tasks(week_start: str, week_end: str) -> dict:
             all_tasks.append(item)
 
     return {
-        "ok": True,
+        "ok": not failures,
+        "failures": failures,
+        **({
+            "_error": "; ".join(f"{item['command']}: {item['error']}" for item in failures)
+        } if failures else {}),
         "tasks": all_tasks,
         "meta": {
             "total": len(all_tasks),

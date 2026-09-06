@@ -137,8 +137,18 @@ def fact_window_is_compatible(path: Path, period: str) -> bool:
 
 def due_days(report_root: Path, current: date | datetime) -> dict[str, object]:
     end = latest_completed_day(current)
-    completed = complete_day_dates(report_root)
-    start = completed[-1] + timedelta(days=1) if completed else end
+    # Existing output or evidence establishes the started range, even if no
+    # complete fact survived. Do not backfill before initial activation.
+    started = []
+    for pattern in ("days/*/*/*", "evidence/daily/*/*/*"):
+        for path in report_root.glob(pattern):
+            if not path.is_dir():
+                continue
+            try:
+                started.append(date.fromisoformat(path.name))
+            except ValueError:
+                continue
+    start = min(started) if started else end
     targets = [
         target.isoformat()
         for target in iter_days(start, end)

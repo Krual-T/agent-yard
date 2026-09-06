@@ -121,6 +121,8 @@ def resumable_context(
     target: date,
     start: datetime,
     end: datetime,
+    expected_account_key: str,
+    expected_account: dict,
 ) -> dict[str, object] | None:
     latest_path = day_root / "latest.json"
     if not latest_path.is_file():
@@ -141,6 +143,14 @@ def resumable_context(
     analysis_output = project_root / str(manifest.get("analysis_output") or "")
     if facts_output.is_file() or analysis_output.is_file():
         return None
+    account = manifest.get("lark_account")
+    if (
+        manifest.get("lark_profile") != expected_account["lark_profile"]
+        or not isinstance(account, dict)
+        or account.get("key") != expected_account_key
+        or any(account.get(field) != expected_account[field] for field in ("app_id", "open_id"))
+    ):
+        raise RuntimeError(f"resume evidence identity mismatch: {manifest_path}")
     return {
         "status": manifest["status"],
         "date": target.isoformat(),
@@ -167,16 +177,38 @@ def run_checked(command: list[str]) -> None:
         raise RuntimeError(f"command failed ({result.returncode}): {' '.join(command)}")
 
 
-def verify_lark_identity(accounts_path: Path, profile: str) -> dict[str, str]:
+def periodic_report_account(accounts_path: Path, profile: str | None = None) -> tuple[str, dict]:
+    """Resolve the sole permitted report identity without any external calls."""
     accounts_data = yaml.safe_load(accounts_path.read_text(encoding="utf-8")) or {}
+    if not isinstance(accounts_data, dict):
+        raise RuntimeError("accounts.yaml must be a mapping")
+    defaults = accounts_data.get("defaults") or {}
+    accounts = accounts_data.get("accounts") or {}
+    if not isinstance(defaults, dict) or not isinstance(accounts, dict):
+        raise RuntimeError("accounts.yaml defaults and accounts must be mappings")
+    account_key = defaults.get("periodic_report")
+    expected = accounts.get(account_key) if isinstance(account_key, str) else None
+    if not isinstance(expected, dict) or not all(
+        isinstance(expected.get(field), str) and expected[field].strip()
+        for field in ("lark_profile", "app_id", "open_id")
+    ):
+        raise RuntimeError("defaults.periodic_report must select a fully defined account")
+    allowed_profile = expected["lark_profile"]
+    if profile is not None and profile != allowed_profile:
+        raise RuntimeError(f"periodic report profile must be {allowed_profile!r}, got {profile!r}")
     matching = [
         (key, value)
-        for key, value in (accounts_data.get("accounts") or {}).items()
-        if isinstance(value, dict) and value.get("lark_profile") == profile
+        for key, value in accounts.items()
+        if isinstance(value, dict) and value.get("lark_profile") == allowed_profile
     ]
     if len(matching) != 1:
-        raise RuntimeError(f"profile {profile!r} is not uniquely defined in {accounts_path}")
-    account_key, expected = matching[0]
+        raise RuntimeError(f"profile {allowed_profile!r} is not uniquely defined in {accounts_path}")
+    return account_key, expected
+
+
+def verify_lark_identity(accounts_path: Path, profile: str | None = None) -> dict[str, str]:
+    account_key, expected = periodic_report_account(accounts_path, profile)
+    profile = expected["lark_profile"]
     command = [
         shutil.which("lark-cli") or "lark-cli",
         "--profile",
@@ -221,7 +253,7 @@ def main() -> int:
     )
     parser.add_argument("--report-root", default="feishu/logs")
     parser.add_argument("--config-dir", default="feishu")
-    parser.add_argument("--lark-profile", default="work-report")
+    parser.add_argument("--lark-profile", help="Must match accounts.yaml defaults.periodic_report")
     parser.add_argument("--run-id")
     parser.add_argument(
         "--resume-only",
@@ -233,13 +265,18 @@ def main() -> int:
     project_root = Path.cwd().resolve()
     report_root = (project_root / args.report_root).resolve()
     config_dir = (project_root / args.config_dir).resolve()
+    accounts_path = config_dir / "身份" / "accounts.yaml"
+    expected_account_key, expected_account = periodic_report_account(accounts_path, args.lark_profile)
+    args.lark_profile = expected_account["lark_profile"]
     now = now_local()
     target = latest_completed_day(now) if not args.date else date.fromisoformat(args.date)
     start, end = day_window(target)
     run_id = args.run_id or now.strftime("%Y%m%dT%H%M%S%z")
 
     day_root = report_root / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
-    existing = resumable_context(day_root, project_root, target, start, end)
+    existing = resumable_context(
+        day_root, project_root, target, start, end, expected_account_key, expected_account
+    )
     if existing is not None:
         print(json.dumps(existing, ensure_ascii=False, indent=2))
         return 0
@@ -247,7 +284,7 @@ def main() -> int:
         return 3
 
     os.environ["LIFEKERNEL_LARK_PROFILE"] = args.lark_profile
-    lark_account = verify_lark_identity(config_dir / "身份" / "accounts.yaml", args.lark_profile)
+    lark_account = verify_lark_identity(accounts_path, args.lark_profile)
 
     runs_dir = day_root / "runs"
     final_run = runs_dir / run_id

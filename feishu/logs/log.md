@@ -1,6 +1,7 @@
 # LifeKernel 飞书日志更新记录
 
 ## 2026-09-06
+* **Update**: Revised [2026-09-05 当日事实记录](/days/2026/09/2026-09-05/facts.md) to omit unchanged inherited follow-ups while preserving today's facts and relevant historical boundaries; revalidated the bundle and rebuilt the visual.
 * **Update**: Generated [2026-09-05 当日事实记录](/days/2026/09/2026-09-05/facts.md) and [analysis](/days/2026/09/2026-09-05/analysis.md).
 
 ## 2026-09-05
