@@ -26,6 +26,34 @@ def message(text, role="user", timestamp=START):
 
 
 class CodexRecordsTests(unittest.TestCase):
+    def test_phases_turns_and_compaction_injection(self):
+        self.write("phases", [
+            envelope("turn_context", {"cwd": str(self.project), "turn_id": "turn-one"}),
+            message("request"),
+            envelope("response_item", {"type": "message", "role": "assistant", "phase": "analysis", "content": "private reasoning"}),
+            envelope("event_msg", {"type": "agent_message", "channel": "commentary", "phase": "analysis", "message": "private mirror"}),
+            envelope("response_item", {"type": "message", "role": "assistant", "phase": "commentary", "content": "progress"}),
+            envelope("response_item", {"type": "message", "role": "assistant", "phase": "final_answer", "content": "done"}),
+            message("Another language model started to solve this problem and produced a summary"),
+            message("legacy", "assistant")])
+        records = self.read()["records"]
+        self.assertEqual([r["text"] for r in records], ["request", "progress", "done", "legacy"])
+        self.assertEqual([r.get("phase") for r in records], [None, "commentary", "final", "unknown"])
+        self.assertTrue(all(r["turn_id"] == "turn-one" for r in records))
+
+    def test_event_mirror_supplies_phase_without_duplicate(self):
+        self.write("mirror", [message("done", "assistant"),
+            envelope("event_msg", {"type": "agent_message", "message": "done", "phase": "final_answer"})])
+        records = self.read()["records"]
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["phase"], "final")
+
+    def test_same_text_commentary_does_not_swallow_final_event(self):
+        self.write("same-text", [
+            envelope("response_item", {"type": "message", "role": "assistant", "phase": "commentary", "content": "done"}),
+            envelope("event_msg", {"type": "agent_message", "message": "done", "phase": "final_answer"})])
+        self.assertEqual([r["phase"] for r in self.read()["records"]], ["commentary", "final"])
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

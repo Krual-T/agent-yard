@@ -301,6 +301,8 @@ def main() -> int:
         if candidates:
             from seal_day import load_context
             work = load_context(candidates[0].resolve())
+            if any(job.get("kind") != "source-day" for job in work["extraction_jobs"]):
+                raise RuntimeError("legacy batch preparation: use --recollect to prepare source-day jobs; old evidence is preserved")
             identity = work["lark_account"]
             if work["period"] != {"start": start.isoformat(), "end": end.isoformat()} or (
                 identity.get("key") != expected_account_key or any(identity.get(k) != expected_account[k] for k in ("app_id", "open_id"))

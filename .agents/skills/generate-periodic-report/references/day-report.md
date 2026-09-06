@@ -10,14 +10,16 @@
 
 正式 facts 的 `x-lifekernel.evidence_run` 原样取最终 sealed runtime 的 `run_id`，将事实绑定到实际编译的证据事务。手动历史补写可在采集阶段用 `--reuse-feishu-manifest PATH` 复用严格同日 run、身份和窗口匹配的历史飞书快照，避免当前文档倒灌历史；不用于 partial 自动恢复，也不把被复用 manifest 的 run_id 当作当前 evidence_run。
 
-先按 skill 的 prepare → 原生逐批提取 → accept/fail → seal 协议取得标准 runtime，再读取 manifest、全部相关 draft、可选上一日 baseline；只有证据不足时回查同一 run 的 raw。共享提取口径见 [项目对话 Prompt](prompts/project-dialogue-extraction.md) 和 [事件 schema](project-dialogue-events.schema.json)。项目对话提取失败、缺少原生子任务工具或批次未通过校验时，保留成功证据并明确 partial，不能写成无项目活动。
+先按 skill 的 prepare → 单日单来源原生提取 → accept/fail → seal 协议取得标准 runtime，再读取 manifest、全部相关 draft、可选上一日 baseline；只有证据不足时回查同一 run 的 raw。每天每个项目对话信源恰好一个 `job_id=<source>-<date>`，成功空来源可直接空输出并 accept；两来源正常每天 2 个 agent，七天 14 个 jobs。`source-day.json` 入口列出 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`，不放全部正文。同一 agent 在本 job root 内先读全部 messages，再按 call_id/record_id 从对应索引定位 detail_path，按需核实工具证据，并维护 checkpoint；全日单来源输出一份 `events.json`，跨来源归并由主任务负责，子任务不回传全量 raw。共享提取口径见 [项目对话 Prompt](prompts/project-dialogue-extraction.md) 和 [事件 schema](project-dialogue-events.schema.json)。项目对话提取失败、缺少原生子任务工具或来源 job 未通过校验时，保留已验收的成功证据并明确 partial，不能写成无项目活动。
+
+来源维持 `pending-acceptance`，正式自动化仍仅使用飞书。2,207 是旧切块方案制造的批次数，不代表独立任务或真实阻塞；真实完整日报验收和七日发布尚未完成，目标接口文档不构成已实现或已发布的证明。
 
 - 以高召回为先，保留每个重要行动、独立产出、决定、状态变化、请求、承诺和期限。
 - 保留汤少坤主动留下的个人记录及其当时语义，使生活事件、感受、想法、选择和工作环境变化能够在分析中彼此联系。
 - 不把不同时间、不同责任人或不同结果压入同一条复合事实。
 - 区分汤少坤的行动、团队进展和他人陈述，不把团队结果自动归因给汤少坤。
-- 项目对话保留决定、纠正、尝试、结果、阻塞和承诺，不照搬工具流水；建议不等于决定，声称完成不等于验证完成。事件 time 必须原样匹配至少一条引用的非背景输入 timestamp；`observed_tool_result` 至少引用一条支持结论的 `tool_result`。背景只帮助解释，不独立生成当日事实。
-- 正文保留事件的证据强度、引用和 uncertainty/context_gaps，不把助手行动归给用户，不从调用次数、消息数量或记录间隔推断工时、优先级、动机或完成度。
+- 项目对话默认正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是整个任务最后一句；commentary 和工具正文不默认读取，工具仅在疑点核查时按需读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制。保留决定、纠正、尝试、结果、阻塞和承诺；建议不等于决定，AI 完成声明本身仅为 `statement`。事件 time 必须原样匹配至少一条引用的非背景输入 timestamp；`observed_tool_result` 至少引用一条已实际读取且支持结论的 `tool_result`。背景只帮助解释，不独立生成当日事实。
+- 正文保留事件的证据强度、引用和 uncertainty/context_gaps，不把助手行动归给用户，不从调用次数、消息数量或记录间隔推断工时、优先级、动机或完成度。任意截断只限制结论，不能据此断言系统没有某项功能。
 - 区分个人 Note、明确承诺、普通信息流转和团队待办；一次性记录或转发材料不因缺少后续证据而自动变成未闭环承诺。
 - 每个主题写时间线、当前状态、结果或产出、待跟进。
 - 若 baseline 存在，用它识别本日有新证据的状态变化，注明此前状态、今日变化及来源；已经在当日主题中说明的变化不重复列入“遗留事项状态”。只有独立变化需要集中说明时才保留该节。

@@ -72,12 +72,13 @@ def _visible(payload):
     if not isinstance(kind, str):
         return None
     if kind == "message" and payload.get("role") in ("user", "assistant"):
-        if payload.get("role") == "assistant" and payload.get("channel") == "analysis":
+        if payload.get("role") == "assistant" and "analysis" in (payload.get("channel"), payload.get("phase")):
             return None
         text = _text(payload.get("content", ""))
         # The generated AGENTS preamble is not a user request. Other injected
         # blocks can share a message with real text, so remove blocks only.
-        if text.lstrip().startswith("# AGENTS.md instructions for "):
+        if text.lstrip().startswith(("# AGENTS.md instructions for ",
+                                     "Another language model started to solve this problem")):
             return None
         text = _INJECTION.sub("", text).strip()
         return (payload["role"], "message", text) if text else None
@@ -94,7 +95,7 @@ def _event_visible(payload):
     if not role or not isinstance(payload.get("message"), str):
         return None
     return _visible({"type": "message", "role": role, "content": payload["message"],
-                     "channel": payload.get("channel") or payload.get("phase")})
+                     "channel": payload.get("channel"), "phase": payload.get("phase")})
 
 
 def _unmatched_events(events, messages):
@@ -121,6 +122,12 @@ def _unmatched_events(events, messages):
                 continue
             if message_id and other.get("message_id") and message_id != other["message_id"]:
                 continue
+            if (record.get("phase") in ("final", "commentary")
+                    and other.get("phase") in ("final", "commentary")
+                    and record["phase"] != other["phase"]):
+                continue
+            if other.get("phase") == "unknown" and record.get("phase") in ("final", "commentary"):
+                other["phase"] = record["phase"]
             used.add(index)
             break
         else:
@@ -333,6 +340,7 @@ def read_records(config, start, end, excluded_thread_ids=()):
         emitted = set()
         events, messages = [], []
         segment = 0
+        turn_id = None
 
         def emit(record, background=False):
             if record["record_id"] not in emitted:
@@ -370,6 +378,7 @@ def read_records(config, start, end, excluded_thread_ids=()):
             envelope = item.get("type")
             if envelope == "turn_context":
                 segment += 1
+                turn_id = payload.get("turn_id")
                 was_project = in_project
                 cwd = payload.get("cwd")
                 in_project = _belongs(cwd, root)
@@ -423,6 +432,12 @@ def read_records(config, start, end, excluded_thread_ids=()):
                       "role": role, "kind": kind, "text": text, "call_id": call_id,
                       "origin": {"source_id": source_id, "file": filename, "line": line}}
             message_id = payload.get("message_id") or payload.get("id")
+            if kind == "message":
+                record["turn_id"] = payload.get("turn_id") or turn_id
+                if role == "assistant":
+                    # Missing phase is unknown, never inferred from position.
+                    phase = payload.get("phase") or payload.get("channel")
+                    record["phase"] = "final" if phase in ("final", "final_answer") else "commentary" if phase == "commentary" else "unknown"
             if kind == "message" and isinstance(message_id, str) and message_id:
                 record["message_id"] = message_id
             if is_event:
@@ -461,6 +476,10 @@ def read_records(config, start, end, excluded_thread_ids=()):
                 emit(background, background=True)
             emit(record)
             recovered.append(record)
+        phases = {record["record_id"]: record["phase"] for _, record in messages if "phase" in record}
+        for record in result["records"]:
+            if record["record_id"] in phases:
+                record["phase"] = phases[record["record_id"]]
         if recovered:
             diagnostic("context_gaps", "missing_response_items", path, recovered[0]["origin"]["line"], thread,
                        recovered=True, fallback_record_ids=[record["record_id"] for record in recovered])

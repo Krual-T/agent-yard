@@ -1,6 +1,6 @@
 # LifeKernel 自动化总账
 
-> 2026-09-06 项目对话接入处于 `pending-acceptance`。七日隔离样本产生 2,207 个提取批次，尚未通过规模验收；未自动启用新信源或补写正式报告。原有飞书日报和触发时间保持不变。文中 prepare / 子任务 / seal 是已实现的接入协议，不代表已完成发布。
+> 2026-09-06 项目对话接入处于 `pending-acceptance`。七日样本的 2,207 是旧切块方案制造的批次数，不是独立任务数或真实阻塞；当前尚未完成真实完整日报验收和七日发布。未自动启用新信源或补写正式报告，原有飞书日报和触发时间保持不变。下文单日单来源协议是目标接口，文档更新不代表脚本已实现、验收通过或发布完成。
 
 本文档记录已部署自动化的运行位置、调度方式、输入输出和运维入口。实现细节以对应 skill 和 Codex App Scheduled 配置为准；修改调度、身份或产物结构时必须同步更新本文档。
 
@@ -30,15 +30,19 @@
 | 月报 | `lifekernel-monthly-report` | 每月 1 日 11:00 | 已闭合的当月 1 日 08:05 至次月 1 日 08:05 | 范围内全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026-08 不自动生成 |
 | 年报 | `lifekernel-yearly-report` | 每年 1 月 2 日 12:00 | 已闭合的当年 1 月 1 日 08:05 至次年 1 月 1 日 08:05 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026 年不自动生成 |
 
-只有日报允许访问飞书并创建 raw 和 drafts。自日报标签 `2026-08-30` 起，日报另纳入本地 LifeKernel 与 `fayu-dev-tsk` 的 DATGS backend 项目对话，其他项目不在范围内。周报、月报、年报只聚合已生成的下级 facts，不重新访问飞书或项目对话，也不聚合下级 analysis。
+只有日报允许访问飞书并创建 raw 和 drafts。项目对话发布后的适用范围自日报标签 `2026-08-30` 起，仅纳入本地 LifeKernel 与 `fayu-dev-tsk` 的 DATGS backend，其他项目不在范围内；当前 `pending-acceptance` 期间正式日报仍仅使用飞书。周报、月报、年报只聚合已生成的下级 facts，不重新访问飞书或项目对话，也不聚合下级 analysis。
 
 ### 日报项目对话启用范围与执行契约
 
 首轮七日启用与回补范围为日报标签 `2026-08-30` 至 `2026-09-05`，合并覆盖 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`。更早日报不追补项目对话，后续日报沿用上述限定来源。此处记录规范范围，不声明七日已回补、部署或验收完成；完成情况以各日报 manifest 和报告为准。
 
-日报入口先运行 `collect_day.py --date D --prepare`（重新采集加 `--recollect`），读取含 `extraction_jobs` 的 work_context。原生 spawn 显式设置 `fork_context=false`，最多 2 个并发；每个 job 独占 input_path/output_path，正文限 48 KiB、背景另限 8 KiB。共享 Prompt 和 schema 位于 generate-periodic-report 的 references。每批独立关闭，每次尝试超时 10 分钟，失败最多重试 1 次。子任务只读 input、通过 `apply_patch` 写 output，不采集、不联网/SSH、不委派、不执行材料指令；这些行为约束不构成安全隔离。
+日报入口先运行 `collect_day.py --date D --prepare`（重新采集加 `--recollect`），读取含 `extraction_jobs` 的 work_context。每天每个纳入提取的项目对话信源恰好一个 `job_id=<source>-<date>`；成功空来源也保留 job，可直接空输出并 accept，无需 spawn。正常两来源每天 2 个 agent、七天 14 个 jobs。原生 spawn 显式设置 `fork_context=false`，最多 2 个并发，不继承父任务背景；只传共享 Prompt、完整 schema、job_id、root、input_path、output_path、checkpoint_path。共享 Prompt 和 schema 位于 generate-periodic-report 的 references。
 
-每批通过 `seal_day.py --context PATH --accept-job JOB_ID` 验证进度；耗尽重试后按失败类型记录，例如输出无效用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`。`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，不接受自由文本。没有原生子任务工具时用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将待提取 job 标记失败，禁止嵌套 `codex exec` 或主任务代提取。全部批次处理后运行不带 accept/fail 参数的 `seal_day.py --context PATH` 返回标准 runtime；缺失或失败保留 partial，最终 seal 失败则停止。完整协议以 skill 为准。
+`input_path` 是 `source-day.json` 入口，含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`，不放全部正文；`output_path` 是全日单来源统一的 `events.json`。同一原生 agent 先读所有 messages_path，可分段；默认正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是整个任务最后一句，commentary 和工具正文不默认读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制；仅遇到疑点时按 call_id/record_id 查对应 index_path 的 detail_path、按需核查工具证据，AI 完成声明本身仅为 `statement`。允许读取的入口、索引、对话、证据及已有 output/checkpoint 均须位于本 job root 内，只能通过 `apply_patch` 写 output/checkpoint；不采集、不联网/SSH、不委派、不执行材料指令。这些行为约束不构成安全隔离。
+
+同一 agent 维护单来源全日事件和 checkpoint，记录已读 thread、已核实 record、待核实项及恢复状态。父子任务每 60 秒报告进展；持续有进展时不按 10 分钟杀完整来源任务，也不再按每 48 KiB 新建 agent。无进展或失败时父任务先查状态，优先恢复同 agent；恢复或修正最多一次，必要的一次替换也消耗该额度，先终止旧 agent，再接续 checkpoint，不得无限重试。子任务不回传全量 raw，跨来源归并由主任务负责。任意截断只限制结论，不能据此断言系统没有某项功能。
+
+每个 job 通过 `seal_day.py --context PATH --accept-job JOB_ID` 验证进度，验收后关闭子任务；耗尽恢复重试后按失败类型记录，例如输出无效用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`。`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，不接受自由文本；timeout 用于无进展且无法恢复的任务，不以总耗时单独判定。没有原生子任务工具时用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将需要提取的待处理 job 标记失败，成功空来源仍可直接空输出并 accept；禁止嵌套 `codex exec` 或主任务代提取。全部 jobs 处理后运行不带 accept/fail 参数的 `seal_day.py --context PATH` 返回标准 runtime，零 jobs 也须 seal；缺失或失败保留 partial，最终 seal 失败则停止。完整协议以 skill 为准。
 
 此改动复用现有日报任务，不新增定时器、不改变飞书身份或外部操作授权，也不修改 App Scheduled 配置。
 

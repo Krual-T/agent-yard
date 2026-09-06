@@ -42,6 +42,12 @@ x-lifekernel:
 
 仅在必需输入成功读取时使用 `status: stable` 和 `coverage: complete`。输入部分失败时使用 `status: draft` 和 `coverage: partial`。只有汤少坤明确人工复核后才可增加 `verified`。
 
+项目对话按单日单来源验收：每天每个纳入提取的信源恰好一个 `job_id=<source>-<date>`，`input_path` 为不内嵌全部正文的 `source-day.json`，入口含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`；`output_path` 为一份统一 `events.json`。同一 agent 在本 job root 内先读全部 messages，再按 call_id/record_id 从对应索引定位 detail_path、按需核实证据；独立 checkpoint 保存已读 thread、已核实 record、待核实项和恢复状态，不进入事件 schema 或正式 facts。事件字段与 time、record_ids、证据强度约束保持原样。
+
+成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。发布状态仍为 `pending-acceptance`，正式飞书流程不变；旧切块计数不作为独立任务或真实阻塞，当前尚未完成真实完整日报验收。
+
+默认 messages 正文只含真实用户消息和每轮明确标记的 assistant final；commentary 与工具正文只在疑点核查时回读。缺 final 标记的旧消息保留索引定位及覆盖限制，不按位置猜测。AI 最终回复中的完成声明仍是 statement。
+
 ### 日事实的证据 run 绑定
 
 日报 facts 必须在 `x-lifekernel` 中增加 `evidence_run`，值为最终 sealed runtime 的 `run_id` 原值：

@@ -22,7 +22,7 @@ def load_context(path: Path) -> dict:
     if path.parent != staging or not staging.name.startswith(".incomplete-"):
         raise ValueError("not an incomplete transaction")
     for job in context["extraction_jobs"]:
-        for key in ("input_path", "output_path"):
+        for key in ("input_path", "output_path", *(["checkpoint_path"] if "checkpoint_path" in job else [])):
             if not Path(job[key]).resolve().is_relative_to(staging.resolve()):
                 raise ValueError("job escapes transaction")
     return context

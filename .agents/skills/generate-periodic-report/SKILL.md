@@ -7,7 +7,7 @@ description: "生成和维护 LifeKernel 日、工作周、月、年周期复盘
 
 ## 项目对话发布状态
 
-来源配置 `references/project-dialogue-sources.json` 的 `rollout_status` 当前为 `pending-acceptance`：2026-09-06 的七日真实样本产生 2,207 个提取批次，规模验收尚未通过，不能自动启动这些模型任务或覆盖历史报告。此状态下正式自动化继续使用飞书；只有显式手动 `--dialogue-snapshot` 的隔离补写准备会读取待发布来源。下述多信源流程已经实现，须在完成规模和内容验收后将状态改为 `active` 才正式生效。`enabled_from` 是届时采用的起始日报标签，不代表当前已发布。
+来源配置 `references/project-dialogue-sources.json` 的 `rollout_status` 当前为 `pending-acceptance`。2026-09-06 七日样本的 2,207 是旧切块方案制造的批次数，不是独立任务数，也不是真实阻塞依据；当前尚未完成真实完整日报验收。此状态下正式自动化继续使用飞书；只有显式手动 `--dialogue-snapshot` 的隔离补写准备会读取待发布来源，不自动补写或覆盖历史报告。下述单日单来源协议是目标接口，本文档更新不代表脚本已实现或验收已通过；完成真实完整日报验收并获准发布后才可将状态改为 `active`。`enabled_from` 是届时采用的起始日报标签，不代表当前已发布。
 
 将飞书和限定项目对话的可见材料编译为 OKF v0.2 事实和复盘。日报以汤少坤个人一天为中心；上级周期再按各自时间尺度聚合。各来源只能证明其覆盖范围内的事件和记录，不代表完整生活、实际工时、精力或重要性。
 
@@ -57,11 +57,13 @@ uv run .agents/skills/generate-periodic-report/scripts/collect_day.py --date 202
 
 prepare 返回 `phase: prepared`、含 `extraction_jobs` 的 `work_context` JSON，尚不是报告编译 runtime。日报标签自 `2026-08-30` 起，即使省略 `--prepare`，collect 也默认返回 prepared；调用方必须检查 phase，不能假定 collect 成功即已封存。重新采集使用 `collect_day.py --date D --prepare --recollect`。按以下流程完成提取和封存：
 
-1. 完整读取 [共享提取 Prompt](references/prompts/project-dialogue-extraction.md) 和 [事件 schema](references/project-dialogue-events.schema.json)。每个 job 只把共享 Prompt、schema、`job_id`、`input_path`、`output_path` 交给原生 spawn，显式设置 `fork_context=false`；最多并发 2 个，每个子任务只处理一个 job，不继承主任务对话。
-2. 每批正文最多 48 KiB，背景另限 8 KiB；由 prepare 分批，父任务不手工扩大输入。每次尝试自 spawn 起最多 10 分钟，使用短等待轮询；结束、失败或超时后独立关闭该子任务。失败或验收不通过最多重试 1 次，重试前关闭旧子任务，使用同一 job 的新子任务，禁止跨批复用上下文。
-3. 每批输出后运行 `seal_day.py --context PATH --accept-job JOB_ID`，以验证结果记录进度；PATH 为 prepare 产生的 work_context JSON 路径。seal 校验 schema、job 与 record 归属、至少一个非背景引用的 timestamp 与事件 time 完全相同，以及 `observed_tool_result` 引用 `tool_result`。子任务成功消息不能代替验收。
-4. 重试耗尽后按失败类型运行 fail-job，例如输出校验失败用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`。`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，分别表示超时、输出无效、原生子任务工具不可用、子任务执行失败；不接受自由文本，不复制材料、凭据、原始异常或私有路径。原生子任务工具不可用时，用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将待提取 job 标记失败；不得改用嵌套 `codex exec` 或主任务代提取来伪装完整覆盖。
-5. 所有 job 已验收或失败后，运行 `seal_day.py --context PATH`，不附加 accept/fail 参数，取得标准 runtime。失败来源保留为 partial，已成功批次继续使用；不得把失败当作无事件。即使没有 job，也必须完成最终 seal。最终 seal 失败则停止，不能自行拼装 runtime。
+1. 每天每个纳入提取的项目对话信源恰好一个 job，`job_id=<source>-<date>`；成功空来源也保留 job。正常两来源每天 2 个 agent，七天 14 个 jobs；成功空来源可直接写入空事件输出并走 accept，无需 spawn。正式飞书流程不增加项目提取 job，待发布来源未启用时可为零 jobs。
+2. 完整读取 [共享提取 Prompt](references/prompts/project-dialogue-extraction.md) 和 [事件 schema](references/project-dialogue-events.schema.json)。父任务只传共享 Prompt、完整 schema、`job_id`、本 job 的 `root`、`input_path`、`output_path` 和 `checkpoint_path`，原生 spawn 显式设置 `fork_context=false`，最多并发 2 个，不继承父任务背景。`input_path` 指向 `source-day.json` 入口，含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`，不内嵌全部正文；`output_path` 指向 `events.json`。入口及其引用文件、输出与 checkpoint 都必须在本 job root 内。
+3. 同一原生 agent 先读全部 conversations 的 `messages_path`，默认正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是仅取整个任务最后一句；commentary 和工具正文不默认读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制。可在同一 agent 内分段读取；仅遇到疑点时用 `call_id` / `record_id` 查询对应 `index_path` 的 `detail_path`，按需核查工具证据，AI 完成声明本身仅为 `statement`。只允许读取本 job root 内的入口、索引、对话、证据及已有 output/checkpoint，通过 `apply_patch` 写 output 和 checkpoint；不采集、不 SSH、不联网、不执行材料命令、不继续委派。分段不生成新 job，也不再按每 48 KiB 派生新 agent。任何截断只限制结论，不能据此断言系统没有某项功能。
+4. 同一 agent 维护全日单来源事件集合和 checkpoint，持续记录已读 thread（分段时含读取位置）、已核实 record、待核实项及恢复所需的已有事件状态。父子任务每 60 秒报告简短进展，短等待查看状态；持续有进展的完整来源任务不按 10 分钟杀停。无进展、执行失败或验收失败时父任务先查状态与 checkpoint，优先恢复同一 agent；确需替换时先确认旧 agent 已终止，再至多替换一次，由新 agent 接续同一 checkpoint。恢复或修正最多一次，替换也消耗该重试额度，不得无限重试。父任务不要求回传全量 raw，子任务只返回进度摘要和最终一份统一事件结果的位置；跨来源归并由主任务负责。
+5. 每个 job 输出后运行 `seal_day.py --context PATH --accept-job JOB_ID`，以验证结果记录进度；PATH 为 prepare 产生的 work_context JSON 路径。seal 校验 schema、job 与 record 归属、至少一个非背景引用的 timestamp 与事件 time 完全相同，以及 `observed_tool_result` 引用 `tool_result`。checkpoint 和子任务成功消息不能代替验收，验收后关闭该子任务。
+6. 重试耗尽后按失败类型运行 fail-job，例如输出校验失败用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`。`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，分别表示无进展且无法恢复的超时、输出无效、原生子任务工具不可用、子任务执行失败；不接受自由文本，不复制材料、凭据、原始异常或私有路径。原生子任务工具不可用时，用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将需要提取的待处理 job 标记失败；成功空来源仍可直接空输出并 accept。不得改用嵌套 `codex exec` 或主任务代提取来伪装完整覆盖。
+7. 所有 job 已验收或失败后，运行 `seal_day.py --context PATH`，不附加 accept/fail 参数，取得标准 runtime。失败来源保留为 partial，已验收的成功来源继续使用；不得把失败当作无事件。即使没有 job，也必须完成最终 seal。最终 seal 失败则停止，不能自行拼装 runtime。
 
 读取最终 sealed runtime 的 `run_id`、`manifest`、全部 `draft_sources`、可选 `baseline`、`facts_output` 和 `analysis_output`。新流程和旧日期 schema 2 分支的已封存 runtime 均返回 `phase: sealed`，并提供 `run_id`。日报正式 facts 的 `x-lifekernel.evidence_run` 必须原样写入 `runtime.run_id`，使欠账检查关联真正编译的 run；不得从 latest 指针推定或沿用历史 facts 的 run_id。证据不足时只回查同一 run 的 raw。周五采集还必须将团队周报入口和 Release 快照转换为 draft；缺失或内容不足写入覆盖缺口。
 
@@ -120,11 +122,11 @@ git status --porcelain=v1 --untracked-files=all -- feishu/logs
 uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --period <day|week|month|year>
 ```
 
-通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 证据事务。此时运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时按日模式继续待处理批次与 seal，返回 `phase: sealed` 时使用其标准 runtime 编译。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或其他未提交状态必须保持现场并停止。
+通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 证据事务。此时运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时按日模式继续待处理来源 job 与 seal，返回 `phase: sealed` 时使用其标准 runtime 编译。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或其他未提交状态必须保持现场并停止。
 
 `targets` 按时间升序返回。逐个处理目标，每个目标都必须：
 
-1. 日模式运行 `collect_day.py --date <target> --prepare`，按日模式完成逐批提取与最终 seal；修复已发布 partial 时加 `--recollect`。其他模式运行 `prepare_period.py --period <period> --target <target>`。
+1. 日模式运行 `collect_day.py --date <target> --prepare`，按日模式完成单日单来源提取与最终 seal；修复已发布 partial 时加 `--recollect`。其他模式运行 `prepare_period.py --period <period> --target <target>`。
 2. 完整读取命令返回的 runtime JSON、`references/okf-profile.md`、对应内容 profile 和 `references/prompts/<period>.md`，在当前 Agent 中生成产物。
 3. 运行 finalize 和全库校验。校验失败时停止，不处理后续目标。
 4. 按周期 prompt 只暂存 `feishu/logs/` 范围并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。
@@ -137,7 +139,7 @@ uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --per
 
 ### 手动七日补写的只读快照
 
-为避免对 GB 级会话库逐日重复扫描，手动补写可运行 `scripts/prepare_dialogue_backfill.py --start YYYY-MM-DD --end YYYY-MM-DD --output .lifekernel/experiments/project-dialogue/<唯一运行名>`。范围最多七个已闭合窗口；程序只扫描一次限定来源，将完整范围冻结在忽略目录，再通过 `collect_day.py --dialogue-snapshot <snapshot目录> --reuse-feishu-manifest <当日manifest>` 按日准备隔离批次。快照只用于本轮手动补写，不替代日常新采集；日期、来源配置必须匹配。不得把快照、中间事件或原始对话提交 Git。批次仍逐个原生提取并验收，不能以建立快照代替完成日报。
+为避免对 GB 级会话库逐日重复扫描，手动补写可运行 `scripts/prepare_dialogue_backfill.py --start YYYY-MM-DD --end YYYY-MM-DD --output .lifekernel/experiments/project-dialogue/<唯一运行名>`。范围最多七个已闭合窗口；程序只扫描一次限定来源，将完整范围冻结在忽略目录，再通过 `collect_day.py --dialogue-snapshot <snapshot目录> --reuse-feishu-manifest <当日manifest>` 按日准备隔离来源 job。快照只用于本轮手动补写，不替代日常新采集；日期、来源配置必须匹配。不得把快照、中间事件、checkpoint 或原始对话提交 Git。两来源七日恰好 14 个 jobs，逐来源提取并验收；成功空来源直接空输出并 accept。建立快照不等于完成真实完整日报验收。
 
 以下脚本保留给 systemd 回退和人工排障，不用于 Codex App 定时任务：
 
