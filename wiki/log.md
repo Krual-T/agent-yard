@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-06
+* **Update**: 记录项目对话接入代码提交、132项回归与待发布边界
+* **Update**: 实现限定项目 Codex 对话接入；七日真实样本规模验收未过，保留待发布状态与两个已验收批次
 * **Update**: Recorded Codex context notes architecture research and delivered Feishu report
 * **Update**: 修复非 DSH 审查问题：分离学业交付与论文行动，收敛日报遗留继承，记录采集补跑和检索修复
 * **Update**: Updated private favorites with one same-day batch; Xiaohongshu 410 and total 664 records
