@@ -54,7 +54,7 @@ okf-retrieval sync --wiki-root wiki
 这里是 Wiki 页面入口的热缓存，不是事实摘要或独立记忆。容量为 5；真实使用页面时可升温，超出容量只移除最冷卡片。最多 2 个页面可固定，固定只影响缓存淘汰，不影响 Wiki 生命周期。
 
 <!-- memory-recent:start -->
-- [河海硕士学业与蓝藻项目规划](wiki/continuity/handoffs/active/hhu-masters-research-planning.md) — 恢复汤少坤当前培养阶段、蓝藻项目两周计划、论文创新点和专利任务的规划上下文
+- [河海硕士学业与蓝藻项目规划](wiki/continuity/handoffs/active/hhu-masters-research-planning.md) — 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
 - [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md) — 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 - [LifeKernel Jarvis 个人助手演进](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md) — 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 - [DATGS 写作 Assistant 统一 Agent Runtime 重构](wiki/continuity/handoffs/active/datgs-writing-agent-prompts.md) — 恢复写作 Assistant 统一会话架构、阶段中间件、中文 Workspace、正文 checkpoint 与当前验证状态

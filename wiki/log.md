@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-06
+* **Update**: 修复非 DSH 审查问题：分离学业交付与论文行动，收敛日报遗留继承，记录采集补跑和检索修复
 * **Update**: Updated private favorites with one same-day batch; Xiaohongshu 410 and total 664 records
 * **Update**: Recorded private favorites library route and September 6 incremental sync: 38 new Xiaohongshu records
 * **Update**: Aligned candidate requirements and Seed eligibility with full source text

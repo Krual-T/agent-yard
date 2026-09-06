@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: 河海硕士学业与蓝藻项目规划
-description: 恢复汤少坤当前培养阶段、蓝藻项目两周计划、论文创新点和专利任务的规划上下文
+description: 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
 tags: [continuity, education, research, cyanobacteria, thesis, patent]
 status: stable
 generated:
@@ -88,16 +88,20 @@ sources:
 
 开题之后还存在中期答辩和最终盲审等培养节点；截至 2026 年 8 月 27 日，具体时间尚未确认。[来源](conversation://lifekernel/2026-08-27-thesis-milestones)
 
-## 近期必须推进的事项
+## 当前行动：项目交付与论文选题分开推进
 
-1. 优先完成并向老师提交以两周为单位的项目实现计划表；老师要求计划逐项对应《蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案》的章节和任务，以便核对。当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-teacher-biweekly-plan)
-   - 当前按汤少坤统一负责实施方案 `3.2—3.5` 全部后续工作的口径编制。黄志文此前完成的面积测算作为已有成果由汤少坤接收、复现、补充验证并完成集成，不再把后续任务分派给原方案署名人员。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
-2. 在 2026 年 10 月 31 日前完成相关论文收集与研究脉络整理、候选创新点筛选、算力约束评估和初步实验，最终冻结两个论文大模块的方案。
-3. 让计划表同时覆盖项目验收成果、论文问题与实验沉淀，避免只形成工程功能清单。
-4. 重新定义 `MAE` 的研究问题和验证方法。汤少坤目前倾向将其作为一个创新点，但认为现有方案偏弱，尚未决定如何拔高。
-5. 识别第二个能够独立成章、又能与 `MAE` 形成整体论文主线的大模块或创新点。
-6. 选择适合申请发明专利的技术方案，并把交底、撰写和受理周期纳入总计划。
-7. 后续取得培养时间表后，把中期答辩、最终盲审及其他正式节点反推到实验冻结、论文初稿和专利受理的内部截止日期。
+### 蓝藻项目交付
+
+1. 老师在 2026 年 8 月 27 日要求提交以两周为单位、逐项对应实施方案章节和任务的计划表；本页尚无后续提交结果或具体截止日期，恢复任务时先核对交付状态。[来源](conversation://lifekernel/2026-08-27-teacher-biweekly-plan)
+2. 项目职责继续按汤少坤负责实施方案 `3.2—3.5` 全部后续工作的口径组织。黄志文此前完成的面积测算作为已有成果接收、复现、补充验证并集成，不重新分派给原方案署名人员。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
+3. 蓝藻实验的既有技术路线见下方“蓝藻项目技术路线建议”。它服务于项目交付和实验积累，不预设毕业论文必须采用 MAE。[项目路线来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority) [论文方向变化](conversation://lifekernel/2026-09-01-thesis-direction-reconsideration)
+
+### 毕业论文与培养节点
+
+1. 按 2026 年 10 月 31 日前冻结两个论文大模块方案的既有目标，继续论文梳理、候选筛选、算力评估与初步实验；具体开题日期仍待确认。[来源](conversation://lifekernel/2026-08-27-proposal-planning)
+2. 根据 2026 年 9 月 1 日的方向重估，先独立探索 Agent 研究问题，再判断公司工作是否适合迁移为课题；候选需满足导师认可、研究工作量、学术与应用价值及硕士周期可完成性。[探索顺序](conversation://lifekernel/2026-09-01-agent-topic-survey) [筛选标准](conversation://lifekernel/2026-09-01-agent-topic-evaluation-criteria)
+3. Agent 记忆是当前关注的候选支线，具体问题与两个创新模块尚未冻结。MAE 保留为蓝藻项目历史候选，不再把“拔高 MAE 并寻找配套第二模块”列作当前论文必做项；恢复该论文方向需要新的明确决定。[方向变化](conversation://lifekernel/2026-09-01-thesis-direction-reconsideration) [记忆研究候选](conversation://lifekernel/2026-09-01-agent-memory-a100-frontier)
+4. 发明专利受理仍是[已确认毕业约束](../../../identity/tang-shaokun.md)，技术方案随候选评估确定；取得培养时间表后，再反推实验冻结、论文初稿、专利交底和受理的内部截止日期。[培养节点](conversation://lifekernel/2026-08-27-thesis-milestones)
 
 ## 当前边界
 
@@ -211,9 +215,9 @@ E0 的 validation 错误审查材料位于 `/home/tsk/projects/cyanobacteria_mae
 
 汤少坤明确表示自己不了解蓝藻，不能承担基于 RGB 外观判断蓝藻类别或生态状态的领域标注。因此后续所谓“人工场景复核”只能复核普通可见条件和已有真值/预测叠加后的模型错误位置：岸线、绿色植被、设施、反光、波纹、阴影、模糊，以及 FP/FN 是否集中在这些区域。蓝藻像素真值继续以现有掩膜为准，生态语义需要项目领域人员确认；不确定样本必须允许标为 `unknown`。LifeKernel 应自动处理全部 186 张 validation，按错误、日期、拍摄段和视觉相似性聚类并生成少量代表 montage；汤少坤只检查代表组和关键歧义组，不逐张审阅 validation 或训练集。[来源](conversation://lifekernel/2026-08-31-non-domain-scene-review)
 
-## 下一步建议
+## 蓝藻项目技术路线建议
 
-2026 年 8 月 28 日起，近期主线保持 V1-only，但“数据增强”不再解释为寻找平均分最高的通用随机配方，而是作为创造场景定向专家的手段。此前以 V2 多场景底座为核心的安排继续暂停；test 保持封存，直到专家池、checkpoint 选择和路由假设全部冻结。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus) [方向纠正来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
+以下保留 2026 年 8 月 28—31 日形成的蓝藻项目技术建议，不代表毕业论文选题已冻结。项目实验保持 V1-only，“数据增强”作为创造场景定向专家的手段；此前以 V2 多场景底座为核心的安排继续暂停，test 保持封存，直到专家池、checkpoint 选择和路由假设全部冻结。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-augmentation-focus) [方向纠正来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
 
 后续按以下顺序推进：
 

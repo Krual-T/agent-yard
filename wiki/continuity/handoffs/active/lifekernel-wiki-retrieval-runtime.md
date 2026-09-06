@@ -60,6 +60,8 @@ LifeKernel 的记忆架构已经简化为三层：当前对话保存临时工作
 
 `okf-retrieval` 继续作为 profile-independent 的本地检索工具，源码位于 `projects/okf-retrieval/`。权威知识始终是 OKF Markdown 和 Git；SQLite 索引只是可重建运行层。当前 LifeKernel 使用工具默认配置，不再维护 `wiki/.okf-retrieval.yaml`；原配置只索引已经移除的 LifeKernel 专属扩展，已随记忆模型简化删除。
 
+2026 年 9 月 6 日修复两项检索缺陷：`path_prefix` 中的 `_`、`%` 和转义字符按字面量处理，避免混入范围外目录；删除评分前无序截断 500 个候选的逻辑，结果数量仍由评分排序后的 `limit` 控制。新增临时 Wiki 回归覆盖路径边界、501 篇候选中的精确标题命中及 limit 语义。本机已安装 CLI 直接引用该源码，无需重装；本轮未部署其他主机的副本。[实现](../../../../projects/okf-retrieval/src/okf_retrieval/core.py) [回归测试](../../../../projects/okf-retrieval/tests/test_core.py)
+
 2026 年 8 月 27 日的冷启动实测显示，带明确人物、项目或主题词的查询约 0.2–0.3 秒且目标页面稳定排在 top1；口语改写较大、代词较多时仍可能漏召回或误选，需要结合热缓存、`wiki/index.md` 或 `rg` 回退。日常查询现统一使用 `--limit 3 --format text` 先选页，只有排序诊断或机器消费才加载 JSON/trace，避免把多个候选的完整 L0/L1 装入上下文。
 
 Wiki 更新后的标准收尾已从五步收束为 `maintain`、`check`、`okf-retrieval sync` 三步。`sync` 内部执行完整 OKF 校验，成功结果已经包含索引 freshness 和文档计数，因此不再重复运行独立的 `validate` 与 `status`。
