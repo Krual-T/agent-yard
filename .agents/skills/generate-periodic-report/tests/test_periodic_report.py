@@ -64,6 +64,18 @@ x-lifekernel:
 """,
         encoding="utf-8",
     )
+    # A complete post-activation day includes its required dialogue sources.
+    if period == "day":
+        from project_dialogues import source_config
+        required = source_config(date.fromisoformat(period_id))
+        if required:
+            run = "test-evidence"
+            path.write_text(path.read_text().replace("  coverage: complete", f"  evidence_run: {run}\n  coverage: complete"))
+            target = date.fromisoformat(period_id)
+            manifest = path.parents[4] / "evidence/daily" / f"{target:%Y/%m}" / period_id / "runs" / run / "manifest.json"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            manifest.write_text(json.dumps({"status": "complete", "source_status": {
+                s["id"]: {"status": "complete"} for s in required}}))
 
 
 def write_v2_week_bundle(

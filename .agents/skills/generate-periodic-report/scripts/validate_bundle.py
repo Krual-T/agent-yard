@@ -259,6 +259,24 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                     if len(sources) != 1 or len(local_sources) != 1 or local_sources[0] != expected_fact:
                         errors.append(f"analysis must cite only its matching facts concept: {path}")
                 elif concept_type == fact_type:
+                    if period == "day" and profile.get("evidence_run") is not None:
+                        try:
+                            run_id = str(profile["evidence_run"])
+                            if not run_id or Path(run_id).name != run_id:
+                                raise ValueError("invalid run id")
+                            target = date.fromisoformat(str(profile["period_id"]))
+                            manifest_path = bundle / "evidence/daily" / f"{target:%Y/%m}" / target.isoformat() / "runs" / run_id / "manifest.json"
+                            manifest = json.loads(manifest_path.read_text())
+                            if manifest.get("period") != {"start": profile["start"], "end": profile["end"]}:
+                                raise ValueError("evidence window mismatch")
+                            if manifest.get("status") != profile.get("coverage"):
+                                raise ValueError("evidence coverage mismatch")
+                            from project_dialogues import source_config
+                            required = {s["id"] for s in source_config(target, include_pending=manifest.get("manual_dialogue_snapshot", False))}
+                            if set(manifest.get("source_status", {})) != required:
+                                raise ValueError("missing required sources")
+                        except (OSError, ValueError, KeyError, TypeError) as exc:
+                            errors.append(f"invalid daily evidence binding ({type(exc).__name__}): {path}")
                     if legacy_import:
                         resources = [
                             str(source.get("resource", ""))

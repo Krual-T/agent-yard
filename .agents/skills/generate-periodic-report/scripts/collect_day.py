@@ -142,7 +142,12 @@ def resumable_context(
     facts_output = project_root / str(manifest.get("facts_output") or "")
     analysis_output = project_root / str(manifest.get("analysis_output") or "")
     if facts_output.is_file() or analysis_output.is_file():
-        return None
+        if manifest.get("schema_version", 2) < 3:
+            return None
+        if facts_output.is_file():
+            published, _ = parse_frontmatter(facts_output)
+            if (published.get("x-lifekernel") or {}).get("evidence_run") == manifest.get("run_id"):
+                return None
     account = manifest.get("lark_account")
     if (
         manifest.get("lark_profile") != expected_account["lark_profile"]
@@ -152,6 +157,9 @@ def resumable_context(
     ):
         raise RuntimeError(f"resume evidence identity mismatch: {manifest_path}")
     return {
+        "phase": "sealed",
+        "run_id": manifest.get("run_id"),
+        "source_status": manifest.get("source_status", {}),
         "status": manifest["status"],
         "date": target.isoformat(),
         "period": manifest["period"],
@@ -255,12 +263,20 @@ def main() -> int:
     parser.add_argument("--config-dir", default="feishu")
     parser.add_argument("--lark-profile", help="Must match accounts.yaml defaults.periodic_report")
     parser.add_argument("--run-id")
+    parser.add_argument("--prepare", action="store_true", help="Prepare native dialogue extraction jobs before sealing")
+    parser.add_argument("--recollect", action="store_true", help="Start a new transaction instead of resuming")
+    parser.add_argument("--exclude-thread", action="append", default=[])
+    parser.add_argument("--dialogue-snapshot", type=Path, help="Reuse a bounded dialogue snapshot for manual backfill")
+    parser.add_argument("--reuse-feishu-manifest", type=Path,
+                        help="Explicitly reuse an immutable, identity/window-matched historical Feishu snapshot")
     parser.add_argument(
         "--resume-only",
         action="store_true",
         help="Return an existing compatible evidence transaction without collecting",
     )
     args = parser.parse_args()
+    if args.resume_only and args.recollect:
+        parser.error("--resume-only and --recollect are mutually exclusive")
 
     project_root = Path.cwd().resolve()
     report_root = (project_root / args.report_root).resolve()
@@ -272,11 +288,33 @@ def main() -> int:
     target = latest_completed_day(now) if not args.date else date.fromisoformat(args.date)
     start, end = day_window(target)
     run_id = args.run_id or now.strftime("%Y%m%dT%H%M%S%z")
+    if not run_id or Path(run_id).name != run_id or run_id in {".", ".."}:
+        parser.error("--run-id must be a single directory name")
 
     day_root = report_root / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
-    existing = resumable_context(
+    from project_dialogues import source_config
+    needs_dialogues = bool(source_config(target, include_pending=args.dialogue_snapshot is not None))
+    if not args.recollect:
+        candidates = sorted(day_root.glob(".incomplete-*/work_context.json"))
+        if len(candidates) > 1:
+            raise RuntimeError("multiple incomplete transactions; resolve explicitly before resuming")
+        if candidates:
+            from seal_day import load_context
+            work = load_context(candidates[0].resolve())
+            identity = work["lark_account"]
+            if work["period"] != {"start": start.isoformat(), "end": end.isoformat()} or (
+                identity.get("key") != expected_account_key or any(identity.get(k) != expected_account[k] for k in ("app_id", "open_id"))
+            ):
+                raise RuntimeError("prepared evidence identity/window mismatch")
+            print(json.dumps(work, ensure_ascii=False, indent=2))
+            return 0
+    existing = None if args.recollect else resumable_context(
         day_root, project_root, target, start, end, expected_account_key, expected_account
     )
+    if existing and needs_dialogues:
+        saved = json.loads((project_root / existing["manifest"]).read_text())
+        if set(saved.get("source_status", {})) != {s["id"] for s in source_config(target)}:
+            existing = None
     if existing is not None:
         print(json.dumps(existing, ensure_ascii=False, indent=2))
         return 0
@@ -284,7 +322,20 @@ def main() -> int:
         return 3
 
     os.environ["LIFEKERNEL_LARK_PROFILE"] = args.lark_profile
-    lark_account = verify_lark_identity(accounts_path, args.lark_profile)
+    reused = None
+    if args.reuse_feishu_manifest:
+        reuse_path = args.reuse_feishu_manifest.resolve()
+        official_runs = project_root / "feishu/logs/evidence/daily" / f"{target:%Y/%m}" / target.isoformat() / "runs"
+        if not any(reuse_path.is_relative_to(root.resolve()) for root in (day_root / "runs", official_runs)):
+            raise RuntimeError("reuse must reference this day's immutable evidence run")
+        reused = json.loads(reuse_path.read_text())
+        lark_account = reused.get("lark_account", {})
+        if reused.get("period") != {"start": start.isoformat(), "end": end.isoformat()} or (
+            lark_account.get("key") != expected_account_key or any(lark_account.get(k) != expected_account[k] for k in ("app_id", "open_id"))
+        ):
+            raise RuntimeError("reused evidence identity/window mismatch")
+    else:
+        lark_account = verify_lark_identity(accounts_path, args.lark_profile)
 
     runs_dir = day_root / "runs"
     final_run = runs_dir / run_id
@@ -298,22 +349,23 @@ def main() -> int:
     script_dir = Path(__file__).resolve().parent
     started_at = now.isoformat()
 
+    if reused is not None:
+        for name in ("raw", "drafts"):
+            origin = args.reuse_feishu_manifest.resolve().parent / name
+            if not origin.is_dir():
+                raise RuntimeError(f"reused snapshot missing {name}")
+            shutil.copytree(origin, staging / name, dirs_exist_ok=True)
+
     try:
-        run_checked(
-            [
-                sys.executable,
-                str(script_dir / "export_raw.py"),
-                "--start",
-                start.isoformat(),
-                "--end",
-                end.isoformat(),
-                "--output-dir",
-                str(raw_dir),
-                "--config-dir",
-                str(config_dir),
-            ]
-        )
-        if target.weekday() == 4:
+        if reused is None:
+            run_checked(
+                [
+                    sys.executable, str(script_dir / "export_raw.py"),
+                    "--start", start.isoformat(), "--end", end.isoformat(),
+                    "--output-dir", str(raw_dir), "--config-dir", str(config_dir),
+                ]
+            )
+        if reused is None and target.weekday() == 4:
             run_checked(
                 [
                     sys.executable,
@@ -326,16 +378,13 @@ def main() -> int:
                     str(raw_dir),
                 ]
             )
-        run_checked(
-            [
-                sys.executable,
-                str(script_dir / "extract_drafts.py"),
-                "--raw-dir",
-                str(raw_dir),
-                "--output-dir",
-                str(drafts_dir),
-            ]
-        )
+        if reused is None:
+            run_checked(
+                [
+                    sys.executable, str(script_dir / "extract_drafts.py"),
+                    "--raw-dir", str(raw_dir), "--output-dir", str(drafts_dir),
+                ]
+            )
     except Exception as exc:
         write_json(
             staging / "manifest.json",
@@ -354,6 +403,38 @@ def main() -> int:
             },
         )
         raise
+
+    if args.prepare or needs_dialogues:
+        from project_dialogues import prepare_sources
+        period = {"start": start.isoformat(), "end": end.isoformat()}
+        registry = project_root / ".lifekernel" / "periodic-report" / "excluded-threads.json"
+        excluded = set(args.exclude_thread)
+        if registry.exists():
+            excluded.update(json.loads(registry.read_text()).get("thread_ids", []))
+        if os.environ.get("CODEX_THREAD_ID"):
+            excluded.add(os.environ["CODEX_THREAD_ID"])
+        write_json(registry, {"thread_ids": sorted(excluded)})
+        jobs, source_status = prepare_sources(staging, target, period, sorted(excluded), args.dialogue_snapshot)
+        for supplement in supplemental_drafts(day_root):
+            dest = staging / "supplements" / supplement.relative_to(day_root / "supplements")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(supplement, dest)
+        work_path = staging / "work_context.json"
+        work = {"phase": "prepared", "date": target.isoformat(), "period": period, "run_id": run_id,
+                "staging": str(staging), "work_context": str(work_path), "project_root": str(project_root),
+                "report_root": str(report_root), "accounts_path": str(accounts_path), "started_at": started_at,
+                "manual_dialogue_snapshot": args.dialogue_snapshot is not None,
+                "lark_profile": args.lark_profile, "lark_account": lark_account,
+                "extraction_jobs": jobs, "source_status": source_status,
+                "facts_output": project_relative(day_output_paths(report_root, target)[0], project_root),
+                "analysis_output": project_relative(day_output_paths(report_root, target)[1], project_root),
+                "precision_limits": reused.get("precision_limits", []) if reused else [
+                    "Drive filters are hour-aggregated; sub-hour boundaries may include adjacent activity."]}
+        if reused:
+            work["reused_feishu_manifest"] = project_relative(args.reuse_feishu_manifest.resolve(), project_root)
+        write_json(work_path, work)
+        print(json.dumps(work, ensure_ascii=False, indent=2))
+        return 0
 
     facts_output, analysis_output = day_output_paths(report_root, target)
     baseline, baseline_status, baseline_error = inspect_daily_baseline(
@@ -420,6 +501,8 @@ def main() -> int:
     print(
         json.dumps(
             {
+                "phase": "sealed",
+                "run_id": run_id,
                 "status": manifest["status"],
                 "date": target.isoformat(),
                 "period": manifest["period"],

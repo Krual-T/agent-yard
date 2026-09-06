@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "rollout_status": "pending-acceptance",
+  "enabled_from": "2026-08-30",
+  "sources": [
+    {
+      "id": "codex-lifekernel",
+      "host": "local",
+      "project_root": "/home/Shaokun.Tang/Projects/LifeKernel",
+      "session_roots": ["/home/Shaokun.Tang/.codex/sessions", "/home/Shaokun.Tang/.codex/archived_sessions"]
+    },
+    {
+      "id": "codex-datgs-backend",
+      "host": "fayu-dev-tsk",
+      "project_root": "/home/tsk/projects/datgs-backend",
+      "session_roots": ["/home/tsk/.codex/sessions", "/home/tsk/.codex/archived_sessions"]
+    }
+  ]
+}

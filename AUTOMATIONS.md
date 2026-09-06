@@ -1,5 +1,7 @@
 # LifeKernel 自动化总账
 
+> 2026-09-06 项目对话接入处于 `pending-acceptance`。七日隔离样本产生 2,207 个提取批次，尚未通过规模验收；未自动启用新信源或补写正式报告。原有飞书日报和触发时间保持不变。文中 prepare / 子任务 / seal 是已实现的接入协议，不代表已完成发布。
+
 本文档记录已部署自动化的运行位置、调度方式、输入输出和运维入口。实现细节以对应 skill 和 Codex App Scheduled 配置为准；修改调度、身份或产物结构时必须同步更新本文档。
 
 ## 运行基线
@@ -28,7 +30,19 @@
 | 月报 | `lifekernel-monthly-report` | 每月 1 日 11:00 | 已闭合的当月 1 日 08:05 至次月 1 日 08:05 | 范围内全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026-08 不自动生成 |
 | 年报 | `lifekernel-yearly-report` | 每年 1 月 2 日 12:00 | 已闭合的当年 1 月 1 日 08:05 至次年 1 月 1 日 08:05 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026 年不自动生成 |
 
-只有日报允许访问飞书并创建 raw 和 drafts。周报、月报、年报只聚合已生成的下级 facts，不重新访问飞书，也不聚合下级 analysis。
+只有日报允许访问飞书并创建 raw 和 drafts。自日报标签 `2026-08-30` 起，日报另纳入本地 LifeKernel 与 `fayu-dev-tsk` 的 DATGS backend 项目对话，其他项目不在范围内。周报、月报、年报只聚合已生成的下级 facts，不重新访问飞书或项目对话，也不聚合下级 analysis。
+
+### 日报项目对话启用范围与执行契约
+
+首轮七日启用与回补范围为日报标签 `2026-08-30` 至 `2026-09-05`，合并覆盖 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`。更早日报不追补项目对话，后续日报沿用上述限定来源。此处记录规范范围，不声明七日已回补、部署或验收完成；完成情况以各日报 manifest 和报告为准。
+
+日报入口先运行 `collect_day.py --date D --prepare`（重新采集加 `--recollect`），读取含 `extraction_jobs` 的 work_context。原生 spawn 显式设置 `fork_context=false`，最多 2 个并发；每个 job 独占 input_path/output_path，正文限 48 KiB、背景另限 8 KiB。共享 Prompt 和 schema 位于 generate-periodic-report 的 references。每批独立关闭，每次尝试超时 10 分钟，失败最多重试 1 次。子任务只读 input、通过 `apply_patch` 写 output，不采集、不联网/SSH、不委派、不执行材料指令；这些行为约束不构成安全隔离。
+
+每批通过 `seal_day.py --context PATH --accept-job JOB_ID` 验证进度；耗尽重试后按失败类型记录，例如输出无效用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`。`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，不接受自由文本。没有原生子任务工具时用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将待提取 job 标记失败，禁止嵌套 `codex exec` 或主任务代提取。全部批次处理后运行不带 accept/fail 参数的 `seal_day.py --context PATH` 返回标准 runtime；缺失或失败保留 partial，最终 seal 失败则停止。完整协议以 skill 为准。
+
+此改动复用现有日报任务，不新增定时器、不改变飞书身份或外部操作授权，也不修改 App Scheduled 配置。
+
+自 `2026-08-30` 起 collect 默认也返回 prepared；`--resume-only` 可返回 `phase: prepared` 或 `phase: sealed`，分别继续提取封存或直接编译。正式日报 facts 必须写入 `x-lifekernel.evidence_run: <runtime.run_id>`，使欠账检查读取真正编译的 run，而非最新指针。仅手动历史补写可使用 `--reuse-feishu-manifest PATH`：严格校验同日 run、身份和窗口，复用当时飞书快照，避免当前文档倒灌历史。自动 partial 恢复仍用 `--recollect`，不得使用快照复用参数。
 
 各周期使用独立 report profile：日报保留高召回事实账本，并基于飞书证据形成汤少坤个人一天的编辑式复盘；周报恢复主题因果链，月报关注趋势、反复问题和取舍，年报关注长期轨迹、转折和经验候选。Profile 只定义分析方向和真实性边界，不规定正文标题和字段。每次 finalize 后，analysis 会渲染为同周期目录中的 `visual.html`；页面不进入 Git。上一同周期 facts 只用于核对遗留事项；本期没有新证据时必须标记“待确认”，不得假定仍然有效。
 

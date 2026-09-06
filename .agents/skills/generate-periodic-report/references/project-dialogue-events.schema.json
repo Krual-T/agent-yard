@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project dialogue extraction job output",
+  "description": "Structural contract. seal_day.py additionally validates job identity, record ownership, non-background timestamp equality and tool_result evidence against the input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["job_id", "events", "context_gaps"],
+  "properties": {
+    "job_id": {"type": "string", "minLength": 1},
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["time", "actor", "kind", "claim", "evidence_level", "record_ids", "uncertainty"],
+        "properties": {
+          "time": {"type": "string", "minLength": 1, "description": "Copy the timestamp of at least one cited non-background input record exactly; do not infer event time."},
+          "actor": {"enum": ["user", "assistant", "tool", "third_party"]},
+          "kind": {"enum": ["decision", "correction", "attempt", "result", "blocker", "commitment"]},
+          "claim": {"type": "string", "minLength": 1},
+          "evidence_level": {"enum": ["statement", "observed_tool_result"]},
+          "record_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "uncertainty": {"type": ["string", "null"]}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"evidence_level": {"const": "observed_tool_result"}}},
+            "then": {"properties": {"record_ids": {"description": "Must cite at least one input record of type tool_result supporting the claim; checked by seal_day.py."}}}
+          }
+        ]
+      }
+    },
+    "context_gaps": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  }
+}

@@ -42,6 +42,21 @@ x-lifekernel:
 
 仅在必需输入成功读取时使用 `status: stable` 和 `coverage: complete`。输入部分失败时使用 `status: draft` 和 `coverage: partial`。只有汤少坤明确人工复核后才可增加 `verified`。
 
+### 日事实的证据 run 绑定
+
+日报 facts 必须在 `x-lifekernel` 中增加 `evidence_run`，值为最终 sealed runtime 的 `run_id` 原值：
+
+```yaml
+x-lifekernel:
+  period: day
+  # 其他既有字段照常保留
+  evidence_run: "<runtime.run_id>"
+```
+
+此字段标识本份日事实实际编译的证据 run，供欠账检查定位对应 manifest；complete、partial、续跑和手动历史补写均须填写。不要根据 latest 指针猜测，不沿用上一版 facts 的值；使用 `--reuse-feishu-manifest PATH` 时，也应填新 seal 返回的 run_id，而非被复用的历史飞书 run_id。runtime 缺少 run_id 时停止编译。旧日报缺少该字段时不能凭最新 run 补写，须核对实际编译证据后再处理。
+
+该字段只要求写入日报 facts；analysis 仍只引用本周期 facts，周、月、年仍按下级 facts 聚合，不虚构单一采集 run。
+
 ## Facts body
 
 ```markdown

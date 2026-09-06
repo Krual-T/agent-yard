@@ -38,7 +38,7 @@ fi
 START_HEAD="$(git rev-parse HEAD)"
 
 if [[ "$PERIOD" == "day" ]]; then
-  COLLECT_ARGS=()
+  COLLECT_ARGS=(--prepare)
   [[ -n "$TARGET" ]] && COLLECT_ARGS+=(--date "$TARGET")
   RUNTIME_CONTEXT="$(uv run "$SCRIPT_DIR/collect_day.py" "${COLLECT_ARGS[@]}")"
 else
