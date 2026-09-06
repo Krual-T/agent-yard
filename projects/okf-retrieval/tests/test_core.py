@@ -64,6 +64,55 @@ class RetrievalTests(unittest.TestCase):
         path.write_text(f"---\n{yaml_text}\n---\n\n{body.rstrip()}\n", encoding="utf-8")
         return path
 
+    def test_path_prefix_treats_wildcards_literally(self) -> None:
+        for directory in ("team_a", "teamXa", "team%a", "teama", "teamXYa", "team!a", "team_a-extra"):
+            for name in ("page.md", "nested/page.md"):
+                self.write_page(
+                    f"{directory}/{name}", title="Scope needle",
+                    description="Scope needle", body="# Scope needle",
+                )
+
+        for prefix in ("team_a", "team%a", "team!a"):
+            for value in (prefix, prefix + "/"):
+                with self.subTest(prefix=value):
+                    result = core.query_index(self.wiki, "Scope needle", path_prefix=value)
+                    self.assertEqual(
+                        {item["path"] for item in result["results"]},
+                        {f"{prefix}/page.md", f"{prefix}/nested/page.md"},
+                    )
+            with self.subTest(exact_path=prefix):
+                result = core.query_index(
+                    self.wiki, "Scope needle", path_prefix=f"{prefix}/page.md"
+                )
+                self.assertEqual(
+                    [item["path"] for item in result["results"]], [f"{prefix}/page.md"]
+                )
+
+    def test_ranking_considers_more_than_500_candidates_before_limit(self) -> None:
+        for index in range(500):
+            self.write_page(
+                f"a{index:03}.md", title=f"Precision needle note {index}",
+                description="Precision needle", body="# Note",
+            )
+        self.write_page(
+            "z.md", title="Precision needle", description="Precision needle", body="# Note"
+        )
+
+        complete = core.query_index(self.wiki, "Precision needle", limit=1000)
+        self.assertEqual(len(complete["results"]), 501)
+        self.assertEqual(complete["results"][0]["path"], "z.md")
+        self.assertIn("exact-title-or-alias", complete["results"][0]["matched"])
+        for limit in (1, 5, 500, 501):
+            with self.subTest(limit=limit):
+                result = core.query_index(self.wiki, "Precision needle", limit=limit)
+                self.assertEqual(result["results"], complete["results"][:limit])
+                lexical = next(stage for stage in result["trace"] if stage["stage"] == "lexical")
+                self.assertEqual(lexical["candidate_count"], 501)
+        for limit in (0, -1):
+            with self.subTest(invalid_limit=limit):
+                with self.assertRaisesRegex(ValueError, "limit must be at least 1"):
+                    core.query_index(self.wiki, "Precision needle", limit=limit)
+
     def base_pages(self) -> None:
         self.write_page(
             "odd-taxonomy/runtime.md",

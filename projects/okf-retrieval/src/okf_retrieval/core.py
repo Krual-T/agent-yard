@@ -1050,8 +1050,9 @@ def query_index(
     normalized_prefix = None
     if path_prefix:
         normalized_prefix = _safe_filter_path(path_prefix, "path-prefix")
-        filters.append("(documents.path = ? OR documents.path LIKE ?)")
-        parameters.extend([normalized_prefix, normalized_prefix + "/%"])
+        escaped_prefix = normalized_prefix.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+        filters.append("(documents.path = ? OR documents.path LIKE ? ESCAPE '!')")
+        parameters.extend([normalized_prefix, escaped_prefix + "/%"])
     if concept_type:
         filters.append("documents.concept_type = ?")
         parameters.append(concept_type)
@@ -1062,7 +1063,6 @@ def query_index(
     sql = (
         "SELECT documents.* FROM search JOIN documents ON documents.id = search.document_id WHERE "
         + " AND ".join(filters)
-        + " LIMIT 500"
     )
     with connect(database, read_only=True) as connection:
         rows = list(connection.execute(sql, parameters))
