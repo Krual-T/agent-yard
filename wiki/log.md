@@ -1,7 +1,10 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-06
+* **Update**: Record Feishu source-link delivery and four scoped instruction audit proposals
 * **Update**: 日报新口径完成一个真实来源日提取验收；145项回归通过，正式发布仍待完成
+* **Update**: Record successful access to both source pages after Chrome startup
+* **Update**: Record user-approved Chrome startup recovery and restored official-page access
 * **Update**: 日报提取改为每天每信源一个子任务，默认用户与每轮final；七日新输入已准备，发布验收未完成
 * **Update**: Record source-access blockers and initial read-only instruction audit
 * **Update**: Added draft personal reading bookshelf from explicit reading interests
