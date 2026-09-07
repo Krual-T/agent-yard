@@ -11,6 +11,8 @@ skills/*
 !skills/maintain-continuity/**
 !skills/evolve-life-kernel/
 !skills/evolve-life-kernel/**
+!skills/orchestrate-subagents/
+!skills/orchestrate-subagents/**
 !skills/read-local-documents/
 !skills/read-local-documents/**
 !skills/develop-dsh-plugins/

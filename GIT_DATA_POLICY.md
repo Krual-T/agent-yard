@@ -5,7 +5,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 ## 进入 Git
 
 - 项目指令、自动化说明和依赖定义：`AGENTS.md`、`CLAUDE.md`、`AUTOMATIONS.md`、`pyproject.toml`、`uv.lock`。
-- LifeKernel 自有自动化：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`、`.agents/skills/evolve-life-kernel/`。
+- LifeKernel 自有自动化与技能：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`、`.agents/skills/evolve-life-kernel/`、`.agents/skills/orchestrate-subagents/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - 项目级 Codex 配置、固定上游模型目录与已启用的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。包括为保持 Jarvis 指令优先级所需的版本化模型兼容覆盖、固定上游 baseline、当前带版本号的提示词、稳定激活软链接、`CHANGELOG.md` 和来源声明；精确旧版本与差异由 Git 历史保存，不含原始回答批量转储。
 - 不含密钥的共享配置：例如 `config/mcporter.json`。

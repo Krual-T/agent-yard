@@ -9,6 +9,8 @@
 !.agents/skills/maintain-continuity/**
 !.agents/skills/evolve-life-kernel/
 !.agents/skills/evolve-life-kernel/**
+!.agents/skills/orchestrate-subagents/
+!.agents/skills/orchestrate-subagents/**
 !.agents/skills/j-space/
 !.agents/skills/j-space/**
 !.agents/skills/write/

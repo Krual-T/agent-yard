@@ -30,7 +30,7 @@ sources:
 ## 当前状态
 
 - LifeKernel 当前启用的 Codex Jarvis Prompt 是 v20；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v20.instructions.md`。
-- 2026 年 9 月 7 日，按汤少坤要求将用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入个人全局 Skill `~/.codex/skills/orchestrate-subagents/`。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；用户级 `AGENTS.md` 只保留一条触发路由，避免方法论双份维护。
+- 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。
 - 2026 年 9 月 6 日，按汤少坤要求从 OpenAI Codex CLI 官方稳定版 `rust-v0.153.4` 提取 `gpt-6-astra` 上游提示词及完整模型条目，保存到 `.codex/model-instructions/baseline/`；来源提交和提取范围见 [Model Instructions README](../../../../.codex/model-instructions/README.md)。旧 GPT-5.6-sol 基线保留，活动 Jarvis v20 与配置未变；本次仅归档官方基线，未授权迁移活动提示词。
 - v20 完成逐模块审视，将 Prompt 重组为“Jarvis 的人格”“与用户协作”“能力成长”三个一级模块。人格明确 INTJ、独立判断和证据修正；协作模块集中环境、表达、任务推进和工作规则；能力成长继续以 Skills 为主要载体。
 - 回复方式已收敛为口语化简体中文和言简意赅，模型根据任务自行组织信息与解释；回忆措辞、记忆状态表达、过程频道、可视化及 Codex 工程安全规则继续保留。
@@ -43,7 +43,7 @@ sources:
 
 ## 已确认原则
 
-- Jarvis 的稳定身份、表达方式和跨宿主工作方式由项目级 model instructions 定义；Codex 宿主的复杂任务协作方法由个人全局 `orchestrate-subagents` Skill 承载，用户级 `~/.codex/AGENTS.md` 只保留触发路由；根 `AGENTS.md` 保存 LifeKernel 路由、数据与权限边界和热缓存。
+- Jarvis 的稳定身份、表达方式和跨宿主工作方式由项目级 model instructions 定义；LifeKernel 内的复杂任务协作方法由项目级 `orchestrate-subagents` Skill 承载，不扩展为用户级全局规则；根 `AGENTS.md` 保存 LifeKernel 路由、数据与权限边界和热缓存。
 - Prompt 使用带版本号的现行文件和稳定 `latest.instructions.md` 指针。现行正文不原地改写；新行为形成新版本，Changelog 保存人类可读变化，Git 保存精确历史。
 - Prompt 使用少量上位原则定义人格、环境和协作方式，让模型根据具体任务自行发挥；精简按模块逐项确认，不以预设长度批量删除规则。
 - 进化从用户感知、真实失败、重复绕路或发布退化出发，不运行周期能力扫描，不用机制数量代替实际帮助。
