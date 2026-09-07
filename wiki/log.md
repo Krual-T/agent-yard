@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-07
+* **Update**: Moved subagent orchestration methodology from user AGENTS.md into the global orchestrate-subagents skill
 * **Update**: Updated wiki/continuity/handoffs/active/datgs-image-capability-design.md after implementation-driven review of DATGS image capability
 
 ## 2026-09-06
