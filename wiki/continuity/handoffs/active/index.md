@@ -4,7 +4,7 @@
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [Codex Context Management Notes 架构与缓存研究](codex-context-notes-research.md) - 恢复 API Key 模式下的 notes 实测、0.153.4 源码研究、飞书报告及尚未授权的后续改造边界
-* [DATGS 图像理解能力设计](datgs-image-capability-design.md) - 恢复 view_image 工具、图片附件、Agent 授权与 Prompt 改造的技术设计和待确认项
+* [DATGS 图像理解能力设计](datgs-image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
 * [DATGS prod 历史思考耗时误显示小于一秒](datgs-prod-historical-duration-zero.md) - 恢复历史 Agent Session 耗时为零、前端误显示小于一秒的生产排查结论与修复边界
 * [DATGS prod 网页读取故障排查](datgs-prod-web-reader-incident.md) - 恢复 2026-08-27 prod 网页阅读失败的根因、线上实现缺口和待执行修复
 * [DATGS prod Workspace Tree 同名草稿目录](datgs-prod-workspace-tree-collision.md) - 恢复 prod 会话同名草稿目录的根因、开发分支修复与待处理边界

@@ -1,21 +1,21 @@
 ---
 type: Continuity Handoff
 title: DATGS 图像理解能力设计
-description: 恢复 view_image 工具、图片附件、Agent 授权与 Prompt 改造的技术设计和待确认项
+description: 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
 tags: [continuity, work, datgs, agent-runtime, image, attachment, vision]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-09-04T15:44:19+08:00
+  at: 2026-09-07T16:20:00+08:00
 sources:
   - id: datgs-image-design-request
     resource: conversation://lifekernel/2026-09-04-datgs-image-capability
     author: human:tang-shaokun
-  - id: datgs-backend-design-baseline
-    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=2d7bd1a61da6cb52931b15167eb3cc7850268279
+  - id: datgs-image-implementation-review
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?worktree=2026-09-07&head=99ddffce332937a6f2127b842377cdec654a41ac&origin=7a74dae523048c3745d825b802f7e7fec895d164
     author: project:datgs-backend
-  - id: datgs-frontend-design-baseline
-    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-frontend?ref=bab71474d53a4686f32bada555c199a9e0d9ccb7
+  - id: datgs-image-frontend-review
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-frontend?ref=9f79bcf854292680a205b77729e55c6f409f4133
     author: project:datgs-frontend
   - id: datgs-image-design-cloud-doc
     resource: https://lawftech.feishu.cn/docx/MfJndTZFgoaALBx341FcDKBknyf
@@ -24,29 +24,48 @@ sources:
 
 # DATGS 图像理解能力设计
 
-## 当前目标
+## 当前状态
 
-汤少坤要求 DATGS 支持图像能力：新增参数为文件路径和 `prompt` 的 `view_image` 工具，由 `deepseek-v4-flash-vision-exp` 阅读图片并返回文本；明确 Agent 接入范围、Prompt 改造和输入/输出投影；附件上传支持 PNG、JPG、JPEG。实施前先交付包含伪代码、方法参数、时序图和架构图的云文档。
+技术设计评审稿已按 2026-09-07 的开发机实现更新：<https://lawftech.feishu.cn/docx/MfJndTZFgoaALBx341FcDKBknyf>。当前文档 revision 为 86，三张画板和五条局部评论已经回读确认。
 
-技术设计评审稿已创建：<https://lawftech.feishu.cn/docx/MfJndTZFgoaALBx341FcDKBknyf>。文档基于后端 `origin/develop@2d7bd1a61da6cb52931b15167eb3cc7850268279` 和前端 `origin/develop@bab71474d53a4686f32bada555c199a9e0d9ccb7`，包含总体架构、工具调用时序、图片上传时序、接口合同、Agent 矩阵、Prompt 修改、实施文件、测试与回滚。
+本次同步以真实代码为准，修正了原稿中“DeepSeek 是唯一主视觉模型”“不配置 fallback”“可能使用 Files API”“修改各 Agent 静态 Prompt”等过时结论。评审稿明确区分当前工作树、远端代码和仍待实现的前端范围，没有把未提交实现写成已经合并或发布。
 
-## 已形成的设计判断
+## 当前实现判断
 
-- 图片附件上传成功后直接使用 `parse_status=available`、`has_text=false`、`parse_mode=source_only`，保留 `source_path`，不生成 `text_path`，也不进入 Celery 文本解析队列。
-- `view_image(file_path, prompt)` 复用当前 Sandbox 路径解析和 `assert_runtime_workspace_access(..., writable=False)`；允许读取当前角色已授权的 `uploads`、`workspace` 和 `outputs`，不接受宿主机路径。
-- 工具通过现有 `get_llm()`、OpenAI-compatible `ChatOpenAI` 和 `make_model_billable()` 调用视觉模型；首期单图使用 Base64 data URI，不增加 Files API 生命周期或缓存。
-- Agent 内部获得完整视觉文本；公开 Tool Cell 只展示业务文件名、阅读目标摘要和成功/失败状态，不公开视觉全文、扩展名、内部路径、Base64、鉴权或供应商错误。
-- 顶层当前产品 Assistant 接入；`default_202605` 实验快照保持冻结。固定子智能体按是否直接消费图片像素授权，不给纯协调和只消费结构化上游产物的角色机械铺开。
-- 写作主 Agent 只在 `writing_intent` 和 `feedback_revision` 阶段开放；其余阶段保持纯调度，由对应 worker 的 definition ceiling 提供图片读取能力。
-- Prompt 的主要权威改动放在 `ModelContextFactory.render_attachments()`：文档优先 `read(text_path)`，PNG/JPEG 使用 `view_image(source_path, prompt)`，其他二进制不能当文本读取。数据分析、写作和审验 Prompt 只增加各自真实业务边界。
-- 图片格式使用 Pillow 验证真实 PNG/JPEG、规范 MIME、完整性和像素上限；保留现有 10 MiB 单文件限制，设计稿建议 `max_image_pixels=40,000,000`，实施前确认。
-- 现有附件数据库字段足够表达图片，本次设计不要求 Alembic 迁移。
-- 审验 Runtime 当前不注入普通 `<attachments>` 上下文。若首期要求普通图片附件直接作为待审材料，需要改造审验材料整备链，不能只开放工具。
+- view_image(file_path, prompt) 的主模型是 zhipu/glm-5.3-flash，deepseek/deepseek-v4-flash-vision-exp 是单级兜底。
+- fallback 由模型配置、get_fallback_llm_for_model() 和计费代理统一处理。连接错误、HTTP/2 中断、HTTP 401、408、409、429、5xx 或 x-should-retry:true 可以触发一次切换；确定性 400、403、404、422 或 x-should-retry:false 不切换。最终异常收敛为 vision_unavailable。
+- 图片通过 Base64 data URI 的 image_url content block 发送。当前实现没有 Files API、file_id、远端临时文件或调用后删除流程。
+- 工具输入公开 schema 只有 file_path 和 prompt；config 由 Runtime 注入。Prompt 长度是 1～4,000 字符。
+- 工具读取限制是 5,000,000 bytes、单边 6,000 像素和全局像素上限；上传入口仍允许单文件 10 MiB。上传成功不保证图片一定符合视觉工具限制。
+- Agent 内部获得完整文本观察、规范 MIME 和字节数；公开 Tool Cell 隐藏 prompt、视觉全文、内部路径和供应商异常，只显示业务文件路径与成功/失败状态。
+- 静态 Agent Prompt 没有修改。能力感知的动态附件上下文仍待实现：当前 render_attachments() 不接收工具集合，并继续提示直接读取 source_path；首轮注入和后续附件变化同步都需要改造。
+- Agent 接入按能力矩阵和写作阶段收窄；default_202605* 冻结快照和纯规划、协调角色不接入。
+- 后端图片上传已经在工作树中实现 PNG/JPG/JPEG 的 Pillow 实解码、格式一致性、规范 MIME、解压炸弹和像素校验；图片进入 available + source_only，不生成 Markdown、不投递文本解析任务。
+- 公共文件路径投影尚未失败闭合：英文会话和解析失败分支可能在 running Tool Cell 中回显原始内部路径，开放工具前必须修复。
 
-## 待确认与下一步
+## 实现与价格风险
 
-1. 确认 `deepseek-v4-flash-vision-exp` 在目标环境的真实模型标识、API 可用性、限流和价格，并用受控请求验证图片 content block、`detail=original`、usage 和错误响应。
-2. 确认默认图片像素上限是否采用 40,000,000。
-3. 确认审验首期是否支持普通图片附件直接作为待审材料。
-4. 确认附件卡是否需要首期增加图片预览；该项不阻塞 Agent 读取。
-5. 设计评审通过后，从工具与附件底层开始实现，再逐类开放 Assistant，最后接入写作阶段和审验材料整备。
+- 后端图像能力全部还在未提交工作树，混合存在于 staged、unstaged 和 untracked 文件中。
+- 开发机本地后端 develop@99ddffce 落后 origin/develop@7a74dae5 23 个提交。远端已经重命名 Assistant registrant，当前旧路径改动需要先迁移，不能直接合并。
+- 前端真实远端 develop@9f79bcf8 已让写作 Assistant 复用共享附件链，但截至 2026-09-05 仍只允许 PDF、DOCX、TXT、MD、CSV、XLSX。PNG/JPG/JPEG 白名单、错误文案和前端测试尚未实现。
+- 价格字段依次为缓存输入、非缓存输入、输出，单位 CNY / 1M tokens。设计与发布合同固定为：DeepSeek 0.1 / 3 / 9，GLM 0.115 / 0.4 / 1.4。当前 GLM 工作树配置是 0.23 / 0.8 / 2.8，属于提交前必须修正的实现缺陷。
+- 当前模型测试全部使用 mock；真实 GLM 和 DeepSeek contract/smoke 尚未执行。
+
+## 评审稿已同步
+
+- 开头结论、首期模型范围、核心决策、伪代码、错误语义、Prompt 策略、计费、测试、发布计划和附录已按实现重写。
+- 总体架构图显示 GLM 主调用、DeepSeek 单级兜底、失败收敛、前端待实现状态，并把能力感知附件上下文标成当前待实现。
+- view_image 时序图显示具体 fallback 分类和一次切换。
+- 上传时序图标明后端 source-only 路径已经设计完成，前端图片白名单与测试仍待提交。
+- 删除了 DeepSeek-only 的外部接口表述和三个已经不再支撑当前方案的 Files API 书签。
+- 在核心决策、计费、前端改动、输入投影和 Prompt 改造五个章节添加局部评论，保留实现阶段决策变化、独立审阅缺口和价格冲突。
+
+## 下一步
+
+1. 把 GLM 代码计费配置改为 0.115 / 0.4 / 1.4。
+2. 实现能力感知的动态附件上下文，并修复公共路径投影的英文和异常分支。
+3. 后端工作树同步最新远端，迁移被重命名的 registrant 路径，并修正文档目录中残留的 DeepSeek Files API 旧说明。
+4. 完成前端 PNG/JPG/JPEG 白名单、提示文案和测试。
+5. 运行后端单元、集成、能力矩阵与写作阶段回归。
+6. 对 GLM 主模型和 DeepSeek 兜底执行真实多模态 contract/smoke。
+7. 继续确认 40,000,000 像素上限、审验普通图片附件整备和附件卡预览范围。

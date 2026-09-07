@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-07
+* **Update**: Updated wiki/continuity/handoffs/active/datgs-image-capability-design.md after implementation-driven review of DATGS image capability
+
 ## 2026-09-06
 * **Update**: Archived official GPT-6-Astra Codex CLI baseline; active Jarvis v20 unchanged
 * **Update**: 接入DATGS后端只读Git证据；七日87提交完整采集，182项回归通过，正式日报待发布
