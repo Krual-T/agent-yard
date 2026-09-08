@@ -14,7 +14,7 @@
 
 主编译读取事件 draft：`evidence_markdown` 对 `git_commit` 在事件旁放原始记录相对链接（`../records/...json`），不重复嵌入完整 patch；原文留 ignored 目录，必要时才回查。对话记录仍保留原有引用片段。
 
-来源维持 `pending-acceptance`；DATGS 配置 `git.enabled: true` 只表示已批准该采集组件，正式自动化仍仅使用飞书。本轮只做实现与真实读取验证，不宣称完整日报验收、七日发布完成或更改 App 定时。旧 DATGS 对话-only prepared/快照须 recollect，不能补标成 Git 已采；sealed 证据保持原样，补入 Git 必须新建事务。原始 patch 和逐 commit 元数据仅留 ignored 证据目录；正式 facts 仍需敏感信息检查。
+按来源配置执行发布状态：`active` 时从 `enabled_from` 起自动纳入两项目对话和 DATGS Git，非 `active` 时仅使用飞书。历史补写是否完成取决于各日报实际绑定的 manifest，不能从开关状态推断。旧 DATGS 对话-only prepared/快照须 recollect，不能补标成 Git 已采；sealed 证据保持原样，补入 Git 必须新建事务。原始 patch 和逐 commit 元数据仅留 ignored 证据目录；正式 facts 仍需敏感信息检查。
 
 - 以高召回为先，保留每个重要行动、独立产出、决定、状态变化、请求、承诺和期限。
 - 保留汤少坤主动留下的个人记录及其当时语义，使生活事件、感受、想法、选择和工作环境变化能够在分析中彼此联系。

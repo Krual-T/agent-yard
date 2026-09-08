@@ -44,7 +44,7 @@ x-lifekernel:
 
 项目证据按单日单来源验收：每天每个纳入提取的信源恰好一个 `job_id=<source>-<date>`。LifeKernel 一个 agent 读对话；DATGS 一个 agent 同时读对话与 Git，不额外 spawn。`input_path` 为 `source-day.json`，入口含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 和 `git_changes` 数组；Git 每项含 `detail_path` 与 Git 元数据，不内嵌 patch，detail 保存该 commit 的提交说明、文件变化和完整文本 diff。job 另有 `git_scope_path`，保存只读范围、冻结 refs 和限制；`output_path` 为一份统一 `events.json`。同一 agent 在本 job root 内必读 DATGS scope、全部 messages 和每个 Git detail，对照 Git 与对话，再按 call_id/record_id 从对应索引定位 detail_path、按需核实工具证据；独立 checkpoint 保存 scope 已读状态、已读 thread/commit 及分段位置、已核实 record、待核实项和恢复状态，不进入事件 schema 或正式 facts。
 
-成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。DATGS 的 `source_status` 必须分别保存 `components.codex` 与 `components.git` 的覆盖，只有两组件均成功且均为空才可视为成功空来源。Git 失败不能被对话成功或事件 accept 掩盖；任一必需组件 partial，来源与日报均 partial。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。发布状态仍为 `pending-acceptance`，DATGS 的 `git.enabled: true` 不打开发布闸，正式飞书流程与 App 定时不变；实现与真实读取验证不等于完整日报验收或七日发布。
+成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。DATGS 的 `source_status` 必须分别保存 `components.codex` 与 `components.git` 的覆盖，只有两组件均成功且均为空才可视为成功空来源。Git 失败不能被对话成功或事件 accept 掩盖；任一必需组件 partial，来源与日报均 partial。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。来源配置为 `active` 时，从 `enabled_from` 起执行正式项目证据采集；其他状态仅使用飞书。DATGS 的 `git.enabled: true` 不单独打开发布闸，来源启用也不代表七日历史补写已完成。App 定时保持不变。
 
 默认 messages 正文只含真实用户消息和每轮明确标记的 assistant final；commentary 与工具正文只在疑点核查时回读。缺 final 标记的旧消息保留索引定位及覆盖限制，不按位置猜测。AI 最终回复中的完成声明仍是 statement。
 

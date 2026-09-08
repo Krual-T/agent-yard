@@ -75,7 +75,10 @@ x-lifekernel:
             manifest = path.parents[4] / "evidence/daily" / f"{target:%Y/%m}" / period_id / "runs" / run / "manifest.json"
             manifest.parent.mkdir(parents=True, exist_ok=True)
             manifest.write_text(json.dumps({"status": "complete", "source_status": {
-                s["id"]: {"status": "complete"} for s in required}}))
+                s["id"]: {"status": "complete", **({"components": {
+                    "codex": {"status": "complete"}, "git": {"status": "complete"},
+                }} if s.get("git", {}).get("enabled") is True else {})}
+                for s in required}}))
 
 
 def write_v2_week_bundle(

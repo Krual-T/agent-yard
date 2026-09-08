@@ -1,6 +1,6 @@
 # 日报定时任务
 
-先遵守 skill 的“项目证据发布状态”。用户已批准 DATGS 后端 Git 采集，配置 `git.enabled: true` 不代表发布；`rollout_status: pending-acceptance` 时不得为启用或补写新信源修改该配置，不得调用手动快照入口。正常 prepare/seal 只处理原有飞书，待验收的项目对话与 DATGS Git 不属于自动化输入。本轮仅实现与真实读取验证，不宣称完整日报验收或七日发布完成，不改 App 定时。首轮手动范围保持 `2026-08-30` 至 `2026-09-05`，LifeKernel Git 未授权。
+按来源配置的 `rollout_status` 执行：`active` 时，日报标签自 `enabled_from` 起自动纳入本地 LifeKernel 对话、`fayu-dev-tsk` 的 DATGS 后端对话及已提交 Git 变更，并保留原有飞书来源；非 `active` 时不自动采集项目证据。定时任务只消费配置，不自行打开发布开关、扩源或改变调度。首轮历史补写范围为 `2026-08-30` 至 `2026-09-05`，后续闭合窗口持续使用这些来源；LifeKernel Git 未授权。历史补写完成情况以各日报绑定的 manifest 为准，不把来源启用等同于七日已补齐。
 
 使用 `$generate-periodic-report` 执行周期为 `day` 的 Codex App 日报自动化，完整遵循该 skill 的“Codex App 定时执行”流程。
 
