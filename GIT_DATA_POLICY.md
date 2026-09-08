@@ -18,6 +18,7 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 
 ## 不进入 Git
 
+- 临时画图及其 JSON、PNG、SVG、预览图等可重建产物统一放在 `tmp/`；该目录只提交 `.gitignore`，不提交目录内产物。
 - 飞书、OpenAI、Tailscale 或 SSH 密钥、token、`.env*`、私钥、密码和本机凭据。
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
