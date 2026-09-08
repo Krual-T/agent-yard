@@ -3,7 +3,7 @@ type: Daily Fact Record
 title: 2026-09-04 当日事实记录
 description: 2026-09-04 飞书、LifeKernel 对话与 DATGS 后端对话及 Git 的可追溯事实
 tags: [report, daily, personal]
-status: draft
+status: stable
 generated:
   by: lifekernel-report/2
   at: 2026-09-06T23:16:28+08:00
