@@ -16,13 +16,13 @@
 ## 数据位置
 
 ```text
-.lifekernel/improvements/
+improvements/
 ├── items/<item-id>.json
 ├── snapshots/<item-id>/<window-id>.json
 └── dashboard.html
 ```
 
-`items` 是权威状态，`snapshots` 保存每个窗口的聚合结果，dashboard 是派生展示。全部位于 Git 忽略的本地运行态；原始对话、附件和凭据留在原数据源。
+`items` 是权威状态，`snapshots` 保存每个窗口的聚合结果；两者体积小、可审计，进入当前私有 Git。`dashboard.html` 是忽略的派生展示，原始实验材料放在忽略的 `evidence/`，原始对话、附件和凭据留在原数据源。
 
 ## Item 合同
 

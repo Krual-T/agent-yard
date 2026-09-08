@@ -8,7 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -938,6 +938,17 @@ class ReaderExitTests(IsolatedTest):
 
 
 class BackfillTests(IsolatedTest):
+    def test_output_rejects_the_retired_lifekernel_bucket(self):
+        previous = Path.cwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        argv = ["prepare_dialogue_backfill.py", "--start", "2026-08-30", "--end", "2026-09-05",
+                "--output", str(self.root / ".lifekernel/test-backfill")]
+        with patch.object(sys, "argv", argv), redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit) as raised:
+            backfill.main()
+        self.assertEqual(raised.exception.code, 2)
+
     def test_one_scan_prepares_seven_days_without_trimming_snapshot(self):
         # Real orchestration + real collect main; only external data acquisition is mocked.
         previous = Path.cwd()
@@ -958,7 +969,7 @@ class BackfillTests(IsolatedTest):
             (run / "drafts").mkdir()
             (run / "drafts/synthetic.md").write_text("# 合成旧证据\n", encoding="utf-8")
             write_json(day_root / "latest.json", {"manifest": str(run / "manifest.json")})
-        destination = self.root / ".lifekernel/test-backfill"
+        destination = self.root / "feishu/logs/evidence/backfills/test-backfill"
         value = {"records": rows, "failures": [], "context_gaps": []}
 
         def collect_in_process(command, **kwargs):

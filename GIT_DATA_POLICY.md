@@ -1,6 +1,22 @@
-# LifeKernel Git 数据策略
+# LifeKernel 数据放置与 Git 策略
 
-LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外部重建的个人知识；不用于保存密钥、运行环境或持续增长的原始附件。
+LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值、体积和凭据风险决定位置，再决定是否进入 Git；“包含私人内容”或“由工具生成”本身都不是排除 Git 的理由。
+
+## 放置判断
+
+| 数据性质 | 位置 | Git |
+| --- | --- | --- |
+| 小型、持续有用、难以可靠重建、需要跨设备恢复或审计 | 对应业务目录 | 进入 |
+| 正式知识、决定、任务 handoff | `wiki/` | 进入 |
+| 周期报告的原始证据和中间提取结果 | `feishu/logs/evidence/` | 除轻量 manifest/latest 外不进入 |
+| 模块构建产物 | 所属模块的忽略目录，如 `dsh-extensions/.artifacts/` | 不进入 |
+| 实验室附件和外部项目材料 | `projects/lab/` 或对应外部事实源 | 不重复进入 |
+| 一次性任务工作区 | `tmp/` 或 `mktemp -d` | 不进入，任务结束清理 |
+| 可重新安装或计算的缓存 | `${XDG_CACHE_HOME:-$HOME/.cache}/lifekernel/` | 不进入 |
+| 机器本地备份副本 | `${XDG_DATA_HOME:-$HOME/.local/share}/lifekernel/backups/` | 不作为当前仓库内容进入 |
+| 密钥、token、Cookie、私钥和可重放鉴权材料 | 原凭据系统 | 禁止进入 |
+
+`.lifekernel/` 不再是通用运行目录，只暂时保留已部署 DSH profile 所需的兼容链接和一份可读说明。新代码不得把“位于 `.lifekernel`”当成生命周期或保密保证。
 
 ## 进入 Git
 
@@ -15,6 +31,8 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - LLM Wiki 中持续影响未来理解、判断或行动的规范知识、Continuity Handoff、索引和更新日志：`wiki/`。Wiki 是跨对话记忆的唯一持久 backing store；`AGENTS.md` 的“最近”只是容量 5 的路径热缓存，缓存溢出不得删除对应 Wiki 页面。汤少坤本人直接、明确、持续有用且无冲突的私人或敏感叙述可以进入当前私有仓库，不要求再次批准文件写入；推断、歧义、冲突和第三方未经核验的客观主张仍需确认。
 - 经人工确认的设备与访问资产：设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明；不含任何认证材料或短期运行状态。
 - 日采集的轻量运行元数据：`manifest.json` 和 `latest.json`。
+- 私人收藏库的来源快照、采集 manifest、生成器和目标明确的研究队列：`data/favorites/`。派生索引和可读视图不进入 Git。
+- 已确认并已发布的量化改进项及其聚合 JSON 快照：`improvements/items/`、`improvements/snapshots/`。HTML 看板和原始实验材料不进入 Git。
 
 ## 不进入 Git
 
@@ -25,7 +43,8 @@ LifeKernel 是私有仓库。Git 用于保存可读、可审计、难以从外�
 - 旧 `周报/` 中遗留的 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
-- `.lifekernel/` 中的历史个人总控简报、飞书查询缓存、量化改进项与聚合快照、历史能力观察和探索报告、未批准的提示词草稿、试验运行结果及运行日志。这些是可重建或可能含近期私人上下文的本机运行态；提示词变更获批后，直接以新的现行版本文件、Changelog 条目和 Git 提交进入 `.codex/model-instructions/`。
+- `improvements/evidence/` 中的原始实验材料、历史能力观察和渲染看板；正式决定进入改进项、对应 Prompt/Skill 历史或 Wiki，不把原始对话复制进 Git。
+- `tmp/` 中的历史个人总控简报、试验工作区、未批准草稿、验证截图和一次性外部源码副本；这些内容不应成为长期唯一副本。
 - Wiki 下由 `okf-retrieval` 生成的 `.okf/` SQLite 索引、锁文件和临时文件。
 - `projects/lab/` 中的实验室项目资料与原始附件，以及 `projects/fayu/` 中用于只读分析的 Fayu 外部项目本地克隆；这些内容保留各自的资料或 Git 事实源，不作为 LifeKernel 仓库内容重复提交。
 

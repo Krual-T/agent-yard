@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 稳定身份、偏好、人物、目标、项目、决定或经验 | [`okf-retrieval` 检索运行层](.agents/skills/maintain-continuity/references/wiki-retrieval.md) | 路径不明确时先查询派生索引，再按需读取权威 Wiki 原文；查询失败则从 [`wiki/index.md`](wiki/index.md) 渐进检索 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
-| 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/continuity/handoffs/active/private-favorites-library.md) | 已留存内容先查本地统一索引；最新收藏按浏览器实读增量补齐，库在 `.lifekernel/favorites/` |
+| 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/continuity/handoffs/active/private-favorites-library.md) | 已留存内容先查本地统一索引；最新收藏按浏览器实读增量补齐，来源快照在 `data/favorites/` |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 缓存卡只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
 | 已发生的飞书活动、日期与周期进展 | [`feishu/logs/index.md`](feishu/logs/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
@@ -47,7 +47,7 @@ okf-retrieval sync --wiki-root wiki
 - 当前优先级或态势问题直接从 OKF Wiki 和 continuity 检索已有上下文；需要实时日程、任务或消息时通过 `.agents/skills/feishu-lark-hub/` 读取，不保留专用个人总控层。
 - 使用 `.agents/skills/evolve-life-kernel/` 维护由具体用户感知、任务失败、重复绕路或已发布退化触发的量化改进；不运行周期能力扫描。Prompt 演进遵循“如无必要，勿增实体”，优先在原语义位置重写、合并或删除。
 - 主动探索可自动进行只读公开研究和隔离小试验，但不得泄露私人上下文、自动安装或晋升 skill、增加数据源或权限。私人及敏感叙述可以进入当前私有 Git；密钥、token、Cookie、私钥、动态鉴权信息和原始附件仍禁止保存。持久化改造、权限扩张和外部集成必须先提出证据、评测和回滚方案并等待批准。
-- 量化改进项、聚合快照和隔离试验运行态保存在 Git 忽略的 `.lifekernel/`；跨对话工作状态进入 continuity handoff，正式长期知识遵守上方的条件自动写入、来源、时间和冲突边界。
+- 已确认的量化改进项与聚合快照保存在 Git 跟踪的 `improvements/`，原始实验材料留在其忽略的 `evidence/`；跨对话工作状态进入 continuity handoff，正式长期知识遵守上方的条件自动写入、来源、时间和冲突边界。数据位置统一遵守 `GIT_DATA_POLICY.md`，不得把 `.lifekernel/` 当成通用忽略桶。
 
 ## 最近
 

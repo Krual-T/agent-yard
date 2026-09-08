@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "technical-design-decision-authority",
+  "title": "技术设计由 Agent 完成裁决并减少过度防御",
+  "status": "observing",
+  "trigger": {
+    "date": "2026-09-08",
+    "source": "user-perception",
+    "summary": "技术设计经常先产生复杂、冗余和预防未知风险的方案，再把可由仓库事实决定的删除、修改和新增选择逐项上抛给用户。",
+    "evidence_refs": [
+      "wiki://continuity/handoffs/active/lifekernel-jarvis-assistant.md#2026-年-9-月-8-日技术设计中的过度防御与决策上抛"
+    ]
+  },
+  "change": {
+    "owner": "skill",
+    "version": "git:2f7a095",
+    "commit": "2f7a095",
+    "summary": "write-technical-design 与 technical_design_reviewer 改为由 Agent 直接裁决技术选择，让新增复杂度承担举证责任，并只上抛无法推导、阻碍当前方案且不能延后的价值取舍。",
+    "rollback": "恢复 2f7a095 中 write-technical-design 与 technical_design_reviewer 的决策权相关段落；如需完全撤销该项目级能力，可直接 revert 2f7a095。"
+  },
+  "measurement": {
+    "scope": "LifeKernel 中实际调用 write-technical-design 或明确要求代码实现计划审阅的用户主任务；只统计交付给用户的最终设计或计划，排除本改进讨论、隔离验收、子智能体原始输出和未交付草稿。",
+    "exclude_meta_discussion": true,
+    "minimum_volume": {
+      "three_day_characters": 50000,
+      "seven_day_characters": 150000
+    },
+    "meaningful_change_pct": 20,
+    "metrics": [
+      {
+        "key": "technical_escalations_per_design",
+        "label": "可推导技术选择上抛数 / 设计任务",
+        "unit": "per_design",
+        "direction": "decrease",
+        "role": "primary"
+      },
+      {
+        "key": "unsupported_objects_per_design",
+        "label": "无当前消费者或约束的新增对象数 / 设计任务",
+        "unit": "per_design",
+        "direction": "decrease",
+        "role": "supporting"
+      },
+      {
+        "key": "user_simplification_corrections_per_design",
+        "label": "用户要求删除或简化的后续纠正数 / 设计任务",
+        "unit": "per_design",
+        "direction": "decrease",
+        "role": "user_outcome"
+      }
+    ],
+    "windows": [
+      {
+        "id": "baseline-3d",
+        "label": "3 日基线",
+        "role": "baseline",
+        "start": "2026-09-05",
+        "end": "2026-09-07",
+        "minimum_characters": 50000,
+        "snapshot": "snapshots/technical-design-decision-authority/baseline-3d.json"
+      },
+      {
+        "id": "baseline-7d",
+        "label": "7 日基线",
+        "role": "baseline",
+        "start": "2026-09-01",
+        "end": "2026-09-07",
+        "minimum_characters": 150000,
+        "snapshot": "snapshots/technical-design-decision-authority/baseline-7d.json"
+      },
+      {
+        "id": "observation-3d",
+        "label": "3 日观察",
+        "role": "observation",
+        "start": "2026-09-09",
+        "end": "2026-09-11",
+        "review_on": "2026-09-12",
+        "minimum_characters": 50000,
+        "compare_to": "baseline-3d",
+        "snapshot": "snapshots/technical-design-decision-authority/observation-3d.json"
+      },
+      {
+        "id": "observation-7d",
+        "label": "7 日观察",
+        "role": "observation",
+        "start": "2026-09-09",
+        "end": "2026-09-15",
+        "review_on": "2026-09-16",
+        "minimum_characters": 150000,
+        "compare_to": "baseline-7d",
+        "snapshot": "snapshots/technical-design-decision-authority/observation-7d.json"
+      }
+    ]
+  },
+  "decision": {
+    "user_perception": null,
+    "metric_result": null,
+    "action": null,
+    "decided_at": null
+  }
+}

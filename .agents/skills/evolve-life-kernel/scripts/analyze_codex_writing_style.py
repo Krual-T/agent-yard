@@ -542,7 +542,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=project_default / ".lifekernel/evolution/experiments/defensive-writing-history",
+        default=project_default / "improvements/evidence/defensive-writing-history",
         help="metrics.json 与 report.html 输出目录",
     )
     parser.add_argument(

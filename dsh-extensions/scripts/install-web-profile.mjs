@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const artifactRoot = resolve(workspaceRoot, '..', '.lifekernel', 'dsh-package-artifacts')
+const artifactRoot = resolve(workspaceRoot, '.artifacts')
 const packages = [
   { name: '@lifekernel/dsh-imagegen', path: 'packages/dsh-imagegen', entry: 'lib/tool.js' },
   { name: '@lifekernel/dsh-jarvis-ui', path: 'packages/dsh-jarvis-ui', entry: 'lib/index.js' },

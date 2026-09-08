@@ -43,7 +43,7 @@ corepack pnpm install:web-profile:source
 
 `check` performs TypeScript validation, package tests, Host/Client builds, module-table checks, deployment helper tests, and built-entry smoke checks. `install:web-profile:source` then:
 
-1. packs each package into `LifeKernel/.lifekernel/dsh-package-artifacts/` with a content hash in the filename;
+1. packs each package into `dsh-extensions/.artifacts/` with a content hash in the filename;
 2. adds those artifacts to the Web profile with portable `file:` specs, giving changed bytes a new pnpm identity even when the package version is unchanged;
 3. rejects source symlinks;
 4. compares installed Host and Client hashes with the source build;

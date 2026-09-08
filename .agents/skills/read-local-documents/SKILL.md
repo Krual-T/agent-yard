@@ -19,7 +19,7 @@ Convert supported local documents to Markdown with the LifeKernel-pinned AnyDoc 
 ## Workflow
 
 1. Resolve the source to an absolute local path and confirm it is a regular file.
-2. For one-off reading, create a unique temporary directory with `mktemp -d` and put the Markdown there. Persist derived Markdown under `.lifekernel/documents/derived/` only when the user asks to retain it.
+2. For one-off reading, create a unique temporary directory with `mktemp -d` and put the Markdown there. If the user asks to retain derived Markdown, choose an explicit domain-owned project path with them rather than placing it in a generic runtime directory.
 3. Run:
 
 ```bash
@@ -51,7 +51,7 @@ Use a fallback only when its result could change the answer:
 ## Privacy and version boundary
 
 - Conversion is local. Do not send source files to Firecrawl Parse or another hosted service without explicit approval.
-- The runtime is fixed at `@firecrawl/anydoc@0.2.3` and installed under Git-ignored `.lifekernel/tools/anydoc/0.2.3/`.
+- The runtime is fixed at `@firecrawl/anydoc@0.2.3` and installed under `${XDG_CACHE_HOME:-$HOME/.cache}/lifekernel/anydoc/0.2.3/`.
 - The installer contacts npm only to acquire the pinned package when the local runtime is absent; document conversion itself invokes the installed local binary.
 - Do not change the pinned version, install a global package, or add OCR/cloud integration without explicit approval.
 - Do not add source documents or generated Markdown to Git unless the repository policy and user intent explicitly require it.

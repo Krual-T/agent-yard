@@ -12,7 +12,7 @@ from typing import Any
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_STATE_ROOT = PROJECT_ROOT / ".lifekernel/improvements"
+DEFAULT_STATE_ROOT = PROJECT_ROOT / "improvements"
 ITEM_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ALLOWED_STATUSES = {
     "observing",
@@ -458,7 +458,7 @@ def command_render(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Validate and render LifeKernel improvement items")
     parser.add_argument(
-        "--state-root", type=Path, default=DEFAULT_STATE_ROOT, help="改进项运行态目录"
+        "--state-root", type=Path, default=DEFAULT_STATE_ROOT, help="改进项数据目录"
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     validate = subparsers.add_parser("validate", help="校验全部 item")

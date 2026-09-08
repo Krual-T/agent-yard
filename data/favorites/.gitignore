@@ -1,0 +1,4 @@
+# Deterministic products of build-index.mjs. Source snapshots and manifests
+# remain tracked because they are small, private, non-reconstructible records.
+index/
+views/

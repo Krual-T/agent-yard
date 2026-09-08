@@ -2,9 +2,8 @@
 set -euo pipefail
 
 readonly ANYDOC_VERSION="0.2.3"
-readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../../../.." && pwd)"
-readonly INSTALL_DIR="$PROJECT_ROOT/.lifekernel/tools/anydoc/$ANYDOC_VERSION"
+readonly CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}"
+readonly INSTALL_DIR="$CACHE_ROOT/lifekernel/anydoc/$ANYDOC_VERSION"
 readonly ANYDOC_BIN="$INSTALL_DIR/node_modules/.bin/anydoc"
 
 if [[ -x "$ANYDOC_BIN" ]]; then

@@ -1,0 +1,4 @@
+# Human-approved items and aggregate JSON snapshots are versioned.
+# Rendered dashboards and raw experiment evidence remain local.
+dashboard.html
+evidence/

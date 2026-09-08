@@ -1,0 +1,24 @@
+{
+  "library": "lifekernel-private-favorites",
+  "snapshot_date": "2026-09-06",
+  "snapshot_batch": "2026-09-06--002",
+  "mode": "incremental",
+  "source": "signed-in browser collection list",
+  "git_policy": "ignored-local-runtime",
+  "platform_coverage": {
+    "xiaohongshu": {
+      "page_displayed": 537,
+      "observed_records": 3,
+      "stored_records": 1,
+      "new_records": 1,
+      "baseline_snapshot_batch": "2026-09-06",
+      "baseline_indexed_records": 409,
+      "boundary_note_id": "6a9aa56b000000002802fb2e",
+      "boundary_confirmation": [
+        {"sequence": 2, "note_id": "6a9aa56b000000002802fb2e"},
+        {"sequence": 3, "note_id": "6a9a6f62000000002803811c"}
+      ],
+      "precision_limit": "只读取最新三条并核对旧索引首两条，保存一条新增；未读取正文或重核历史全量。分类仅据标题。"
+    }
+  }
+}

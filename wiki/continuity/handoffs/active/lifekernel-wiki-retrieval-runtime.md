@@ -76,7 +76,7 @@ Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识�
 
 2026-09-04，已在 Fayu 开发机 Codex 会话 `01a06a32-3395-7722-8681-3ea276866b4f` 显式运行 `$maintain-datgs-wiki`。后端与 `origin/develop` 均为 `99ddffce332937a6f2127b842377cdec654a41ac`；Codex 从真实 cursor `c79de7728d4fc8e0ebee6b027bffce75a112f408` 连续审阅了 9 个 first-parent 提交，并只在 `/tmp/datgs-wiki-review.knlkbY/wiki` 生成候选。候选涉及 16 个路径（修改 12、新增 3、删除 1，`650 insertions / 320 deletions`），完整 diff 保存在开发机 `/tmp/datgs-wiki-review.knlkbY/candidate.diff`。`okf-retrieval validate` 为 27 篇文档、0 错误、0 警告，索引 fresh，7 组查询回归均命中目标页面。真实 Wiki 仍为干净的 `3be3b10cd5a2f4961de468252395e2ea5f6fef13`，cursor 未推进；当前必须等待汤少坤明确回复“确认应用候选”后，才能应用、提交和推进真实 cursor。
 
-开发机本地根 `AGENTS.md` 已接入 Wiki 消费路由：路径不明确时先用 `okf-retrieval query`，路径明确时直接 `rg`，cursor 落后时提醒显式运行 `$maintain-datgs-wiki`。Wiki 本身仍没有 Git remote，但 LifeKernel 主机已建立镜像备份 `.lifekernel/backups/datgs-wiki.git`，镜像 `main` 同样指向 `b4322ab`，并通过 `git fsck --no-dangling`，因此已经具备跨主机恢复能力。当前闭环覆盖变化发现、知识复核、查询消费和恢复备份；维护仍遵守显式调用边界，不自动增加权限或无人值守触发。
+开发机本地根 `AGENTS.md` 已接入 Wiki 消费路由：路径不明确时先用 `okf-retrieval query`，路径明确时直接 `rg`，cursor 落后时提醒显式运行 `$maintain-datgs-wiki`。Wiki 本身仍没有 Git remote，但 LifeKernel 主机已建立镜像备份 `${XDG_DATA_HOME:-$HOME/.local/share}/lifekernel/backups/datgs-wiki.git`，镜像 `main` 同样指向 `b4322ab`，并通过 `git fsck --no-dangling`，因此已经具备跨主机恢复能力。当前闭环覆盖变化发现、知识复核、查询消费和恢复备份；维护仍遵守显式调用边界，不自动增加权限或无人值守触发。
 
 2026 年 9 月 2 日审阅 VectifyAI/OpenKB 与 PageIndex 后，当前判断是不替换 LifeKernel 的检索底座。OpenKB 只在长 PDF 导入时用 PageIndex 生成章节树、页码范围和分页正文；查询阶段实际由 Agent 读取 Wiki 总索引、摘要、概念或实体页，再按树中的页码从本地 JSON 取证，并不调用 PageIndex 在线检索 API。其最值得借鉴的是“文档路由 → 结构推理 → 定点读取原始证据”的渐进式披露协议，而不是 PageIndex 依赖、向量替代叙事或自动生成整套实体页。
 

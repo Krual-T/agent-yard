@@ -419,7 +419,7 @@ def main() -> int:
     if args.prepare or needs_dialogues:
         from project_dialogues import prepare_sources
         period = {"start": start.isoformat(), "end": end.isoformat()}
-        registry = project_root / ".lifekernel" / "periodic-report" / "excluded-threads.json"
+        registry = project_root / "feishu" / "logs" / "evidence" / "excluded-threads.json"
         excluded = set(args.exclude_thread)
         if registry.exists():
             excluded.update(json.loads(registry.read_text()).get("thread_ids", []))

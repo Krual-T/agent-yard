@@ -1,1 +1,4 @@
 .codex/model-instructions/baseline/gpt-5.6-sol.instructions.md whitespace=-blank-at-eof
+# Imported source snapshots preserve the exact captured bytes, including an
+# occasional extra terminal newline from the original collector.
+data/favorites/snapshots/**/*.jsonl whitespace=-blank-at-eof

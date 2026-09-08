@@ -13,7 +13,7 @@ Automatically:
 
 - inspect authorized LifeKernel evidence and operational outcomes;
 - establish a reproducible quantitative baseline from authorized local evidence;
-- create and update improvement items under ignored local runtime state;
+- create and update auditable improvement items under the project `improvements/` directory;
 - compare matching observation windows and render a local dashboard;
 - research or run a reversible experiment when it directly serves an agreed improvement.
 
@@ -42,7 +42,7 @@ For model-instructions changes, show the proposed wording or exact affected sect
 
 ## Improvement Items
 
-Store one JSON object per agreed, deployed improvement under `.lifekernel/improvements/items/`. Keep matching aggregate snapshots under `.lifekernel/improvements/snapshots/<item-id>/`; generate `.lifekernel/improvements/dashboard.html` from those objects. These runtime files are ignored by Git.
+Store one JSON object per agreed, deployed improvement under `improvements/items/`. Keep matching aggregate snapshots under `improvements/snapshots/<item-id>/`; both are small, reviewable records and enter the private Git repository. Generate the ignored `improvements/dashboard.html` from those objects. Raw experiment evidence stays under ignored `improvements/evidence/` and raw conversations remain in their original data source.
 
 Validate or render the items with:
 
@@ -66,6 +66,6 @@ python3 .agents/skills/evolve-life-kernel/scripts/analyze_codex_writing_style.py
 ```
 
 The command writes aggregate `metrics.json` and a standalone `report.html` under
-ignored `.lifekernel/evolution/experiments/defensive-writing-history/`. Use
+ignored `improvements/evidence/defensive-writing-history/`. Use
 `--phase final` to inspect only final answers. Raw conversations must remain in
 the Codex data directory and must not be copied into Git-tracked artifacts.

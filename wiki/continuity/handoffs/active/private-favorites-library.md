@@ -9,10 +9,10 @@ sources:
     resource: conversation://lifekernel/2026-09-06-private-favorites-sync
     author: human:tang-shaokun
   - id: favorites-local-contract
-    resource: ../../../../.lifekernel/favorites/README.md
+    resource: ../../../../data/favorites/README.md
     author: process:codex
   - id: favorites-september-snapshot
-    resource: ../../../../.lifekernel/favorites/snapshots/2026-09-06--002/manifest.json
+    resource: ../../../../data/favorites/snapshots/2026-09-06--002/manifest.json
     author: process:codex
 ---
 
@@ -20,7 +20,7 @@ sources:
 
 ## 当前状态
 
-汤少坤已留存小红书、抖音和 B 站收藏，2026-09-06 授权沿用原库补齐小红书增量，并修改一次性重建脚本。库位于项目根目录下 `.lifekernel/favorites/`，整个目录属于 Git 忽略的本机数据。查找已留存内容时先读本地统一索引；需要最新收藏或正文时再使用已登录浏览器。收藏库保存列表元数据，不保存全文、视频或原始附件。
+汤少坤已留存小红书、抖音和 B 站收藏，2026-09-06 授权沿用原库补齐小红书增量，并修改一次性重建脚本。2026-09-08 按新的数据放置规则迁入 `data/favorites/`：来源快照、采集 manifest、生成器和目标明确的研究队列进入 LifeKernel 私有 Git；可重建索引与视图保持忽略。查找已留存内容时先读本地统一索引；需要最新收藏或正文时再使用已登录浏览器。收藏库保存列表元数据，不保存全文、视频或原始附件。
 
 2026-09-06 实读小红书前 40 条，第 39、40 条分别命中 2026-08-24 旧索引的首两条；前 38 条均未命中旧索引，本次将其写入新的日期增量快照。其中 18 条对应 2026-08-28 已有摘要但未正式入索引的增量，另 20 条为其后的新增段。页面显示 536 篇；合并后小红书累计去重索引为 409 条，抖音 129 条，B 站 125 条，总计 663 条。
 
@@ -33,7 +33,7 @@ sources:
 - `views/platform-summaries/xiaohongshu-current.md`：小红书可读合并清单，最新来源日期在前。
 - `build-index.mjs`：读取各日期已有平台快照，按平台和内容 ID 合并，新日期同 ID 覆盖旧记录，未观察旧项保留；只重建派生索引和视图，不改写源快照。
 
-在项目根目录执行 `node .lifekernel/favorites/build-index.mjs` 重建。未来增量先采集到旧边界，按 README 的字段写入新快照及 manifest，再运行脚本。同日第二批使用 `YYYY-MM-DD--002`，后续依次递增三位批号；生成器按批次合并，可读清单最新批次在前，索引的 `snapshot_date` 保留纯日期。不覆盖已完成快照。
+在项目根目录执行 `node data/favorites/build-index.mjs` 重建。未来增量先采集到旧边界，按 README 的字段写入新快照及 manifest，再运行脚本。同日第二批使用 `YYYY-MM-DD--002`，后续依次递增三位批号；生成器按批次合并，可读清单最新批次在前，索引的 `snapshot_date` 保留纯日期。不覆盖已完成快照。
 
 ## 验证与限制
 
@@ -42,7 +42,7 @@ sources:
 - 旧小红书索引原先把列表记录统一标为可用；现在没有详情可用性证据的记录标为未知，标题、作者、点赞数等原字段保留。历史列表出现不等于当下详情可访问。
 - 2026-08-24 页面显示 498，但当时只保存 371 条有标题记录。本次补齐最新段，没有补齐历史覆盖缺口，也没有全量检查取消收藏、失效或排序变化。
 - 精确点赞数不可得时保存 `null`，可读显示值另存 `likes_display`。分类仅据标题初筛；标题可能截断，收藏或标题中的宣传不等于已核验结论。
-- 不保存 Cookie、token、签名参数、头像、封面和媒体地址。收藏元数据和脚本仍仅留本机，Wiki 只保存恢复入口和状态，不镜像收藏清单。
+- 不保存 Cookie、token、签名参数、头像、封面和媒体地址。小型结构化来源快照和脚本进入当前私有 Git，派生索引与视图不进入；Wiki 只保存恢复入口和状态，不镜像收藏清单。
 
 ## 下一次继续
 

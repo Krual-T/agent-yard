@@ -1,0 +1,35 @@
+{
+  "library": "lifekernel-private-favorites",
+  "snapshot_date": "2026-09-06",
+  "observed_at": "2026-09-06T02:42:51.604Z",
+  "mode": "incremental",
+  "source": "signed-in browser collection list; native page fetchNotes pagination",
+  "git_policy": "ignored-local-runtime",
+  "platform_coverage": {
+    "xiaohongshu": {
+      "page_displayed": 536,
+      "observed_records": 40,
+      "stored_records": 38,
+      "new_records": 38,
+      "baseline_snapshot_date": "2026-08-24",
+      "baseline_indexed_records": 371,
+      "previous_summary_date": "2026-08-28",
+      "previous_summary_page_displayed": 516,
+      "newer_than_previous_summary": 20,
+      "boundary_note_id": "6a8a91fb0000000028033fcc",
+      "boundary_confirmation": [
+        {
+          "sequence": 39,
+          "note_id": "6a8a91fb0000000028033fcc",
+          "title": "这个插件比codex官方chrome控制插件更好用"
+        },
+        {
+          "sequence": 40,
+          "note_id": "6a84589b00000000210206b3",
+          "title": "7.2万星的开源项目，把小学到大学数学教材全整理成41GB无水印PDF，永久免费"
+        }
+      ],
+      "precision_limit": "只采集最新段到旧索引首两条边界；未重新核验旧收藏全量、取消收藏或失效状态。标题可能截断，未读取正文。精确点赞数不可得时为null，原始显示值保留likes_display。分类仅按标题初筛。"
+    }
+  }
+}

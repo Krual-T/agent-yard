@@ -42,7 +42,8 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
-.lifekernel/
+.lifekernel/*
+!.lifekernel/README.md
 .jspace/
 
 # Local lab materials and external project checkouts. They live inside the
@@ -54,6 +55,10 @@ projects/okf-retrieval/**/__pycache__/
 projects/okf-retrieval/**/*.py[cod]
 projects/okf-retrieval/.venv/
 projects/okf-retrieval/.pytest_cache/
+
+# Module-owned build artifacts. Active DSH profiles may still reach this
+# directory through the temporary .lifekernel compatibility symlink.
+dsh-extensions/.artifacts/
 
 # Derived OKF Wiki retrieval index.
 wiki/.okf/

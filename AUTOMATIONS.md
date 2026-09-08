@@ -18,7 +18,7 @@
 - 自动化日志：`feishu/logs/evidence/automation-logs/`，仅本机保留，不进入 Git
 - 版本控制：报告全库校验通过后由执行报告的 Agent 创建本地提交，不自动 push
 - 消息投递：周期报告不主动投递
-- 助手运行态：`.lifekernel/`，保存量化改进项、历史运行产物和自动化日志，不进入 Git
+- 助手数据按所属域保存：改进项在 `improvements/`，报告证据和自动化日志在 `feishu/logs/evidence/`，一次性任务在 `tmp/`；不再使用统一 `.lifekernel/` 运行桶
 - 回退：周期报告的 systemd unit 保留但 timers 已停用，避免双重触发
 
 ## 已部署任务

@@ -20,8 +20,9 @@ def main():
     parser.add_argument("--exclude-thread", action="append", default=[])
     args = parser.parse_args()
     root = args.output.resolve()
-    if not root.is_relative_to((Path.cwd() / ".lifekernel").resolve()) or root == (Path.cwd() / ".lifekernel").resolve():
-        parser.error("output must be a dedicated ignored .lifekernel subdirectory")
+    backfill_root = (Path.cwd() / "feishu/logs/evidence/backfills").resolve()
+    if not root.is_relative_to(backfill_root) or root == backfill_root:
+        parser.error("output must be a dedicated feishu/logs/evidence/backfills subdirectory")
     if root.exists() or not 0 <= (args.end - args.start).days <= 6:
         parser.error("use a new output directory and a range of at most seven days")
     start, _ = day_window(args.start)
@@ -30,7 +31,7 @@ def main():
     excluded = set(args.exclude_thread)
     if os.environ.get("CODEX_THREAD_ID"):
         excluded.add(os.environ["CODEX_THREAD_ID"])
-    registry = Path(".lifekernel/periodic-report/excluded-threads.json")
+    registry = Path("feishu/logs/evidence/excluded-threads.json")
     if registry.exists():
         excluded.update(json.loads(registry.read_text()).get("thread_ids", []))
     for source in source_config(args.start, include_pending=True):

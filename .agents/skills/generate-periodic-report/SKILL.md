@@ -147,7 +147,7 @@ uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --per
 
 ### 手动七日补写的只读快照
 
-为避免对 GB 级会话库逐日重复扫描，手动补写可运行 `scripts/prepare_dialogue_backfill.py --start YYYY-MM-DD --end YYYY-MM-DD --output .lifekernel/experiments/project-dialogue/<唯一运行名>`。本轮已确认范围仅为 `2026-08-30` 至 `2026-09-05`；程序一次采集限定对话与 DATGS Git，将范围及固定 refs OID 冻结在忽略目录，再通过 `collect_day.py --dialogue-snapshot <snapshot目录> --reuse-feishu-manifest <当日manifest>` 按日准备隔离来源 job。快照只用于本轮手动补写，不替代日常新采集；日期、来源配置与组件覆盖必须匹配。旧对话-only 快照不能满足新 Git 合同，须重新采集并用于新的 prepared 事务，不改写旧 sealed 证据。不得把快照、原始 patch、逐 commit 元数据、中间事件、checkpoint 或原始对话提交 Git。两来源七日恰好 14 个 jobs，DATGS 同一 job 读取对话与 Git，逐来源提取并验收；成功空来源直接空输出并 accept。建立快照或真实读取验证不等于完成完整日报验收或七日发布。
+为避免对 GB 级会话库逐日重复扫描，手动补写可运行 `scripts/prepare_dialogue_backfill.py --start YYYY-MM-DD --end YYYY-MM-DD --output feishu/logs/evidence/backfills/<唯一运行名>`。本轮已确认范围仅为 `2026-08-30` 至 `2026-09-05`；程序一次采集限定对话与 DATGS Git，将范围及固定 refs OID 冻结在报告域的忽略证据目录，再通过 `collect_day.py --dialogue-snapshot <snapshot目录> --reuse-feishu-manifest <当日manifest>` 按日准备隔离来源 job。快照只用于本轮手动补写，不替代日常新采集；日期、来源配置与组件覆盖必须匹配。旧对话-only 快照不能满足新 Git 合同，须重新采集并用于新的 prepared 事务，不改写旧 sealed 证据。不得把快照、原始 patch、逐 commit 元数据、中间事件、checkpoint 或原始对话提交 Git。两来源七日恰好 14 个 jobs，DATGS 同一 job 读取对话与 Git，逐来源提取并验收；成功空来源直接空输出并 accept。建立快照或真实读取验证不等于完成完整日报验收或七日发布。
 
 以下脚本保留给 systemd 回退和人工排障，不用于 Codex App 定时任务：
 
