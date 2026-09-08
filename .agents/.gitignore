@@ -13,6 +13,8 @@ skills/*
 !skills/evolve-life-kernel/**
 !skills/orchestrate-subagents/
 !skills/orchestrate-subagents/**
+!skills/write-technical-design/
+!skills/write-technical-design/**
 !skills/read-local-documents/
 !skills/read-local-documents/**
 !skills/develop-dsh-plugins/

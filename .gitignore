@@ -11,6 +11,8 @@
 !.agents/skills/evolve-life-kernel/**
 !.agents/skills/orchestrate-subagents/
 !.agents/skills/orchestrate-subagents/**
+!.agents/skills/write-technical-design/
+!.agents/skills/write-technical-design/**
 !.agents/skills/j-space/
 !.agents/skills/j-space/**
 !.agents/skills/write/
@@ -23,6 +25,9 @@
 # Ignore any future machine-local Codex state unless it is explicitly allowed.
 .codex/*
 !.codex/config.toml
+!.codex/agents/
+.codex/agents/*
+!.codex/agents/technical_design_reviewer.toml
 !.codex/model-catalogs/
 !.codex/model-catalogs/**
 !.codex/model-instructions/

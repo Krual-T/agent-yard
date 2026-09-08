@@ -1,7 +1,9 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-08
+* **Update**: 完成技术设计裁决权与复杂度举证责任改造，并通过隔离前向验收
+
 ## 2026-09-07
-* **Update**: 记录技术设计过度防御与减少用户逐项裁决的待定改进
 * **Update**: Corrected orchestrate-subagents from personal global scope to the LifeKernel project
 * **Update**: Moved subagent orchestration methodology from user AGENTS.md into the global orchestrate-subagents skill
 * **Update**: Updated wiki/continuity/handoffs/active/datgs-image-capability-design.md after implementation-driven review of DATGS image capability
