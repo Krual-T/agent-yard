@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-08
+* **Update**: Moved durable system-prompt research from output to research and removed unused mcporter config
 * **Update**: Removed the legacy .lifekernel directory after migrating DSH profile and backup artifact references
 * **Update**: Reclassified LifeKernel local data by ownership, lifecycle, and Git value
 * **Update**: Recorded 2026-09-08 daily report blockage, backlog, and project-source rollout state

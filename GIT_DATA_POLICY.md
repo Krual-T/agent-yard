@@ -24,7 +24,8 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - LifeKernel 自有自动化与技能：`.agents/skills/generate-periodic-report/`、`.agents/skills/maintain-continuity/`、`.agents/skills/evolve-life-kernel/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - 项目级 Codex 配置、固定上游模型目录与已启用的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。包括为保持 Jarvis 指令优先级所需的版本化模型兼容覆盖、固定上游 baseline、当前带版本号的提示词、稳定激活软链接、`CHANGELOG.md` 和来源声明；精确旧版本与差异由 Git 历史保存，不含原始回答批量转储。
-- 不含密钥的共享配置：例如 `config/mcporter.json`。
+- 有明确消费者且不含密钥的共享配置，放在消费者所属模块并进入 Git；无消费者的配置直接删除，不为保留目录而保留。
+- 可审计且难以从外部精确重建的研究成果进入 `research/`，按研究主题命名，不放入通用 `output/`。
 - 项目级技术设计审阅角色：`.codex/agents/technical_design_reviewer.toml`；只保存角色说明与只读设置，不保存运行会话或鉴权信息。
 - 飞书知识：`feishu/身份/`、`feishu/联系人/`、`feishu/群组/`。
 - 日、周、月、年的 OKF 事实、分析、索引和最终日志：`feishu/logs/`（包括迁入的历史周报最终事实、分析和简报，不含 `evidence/` 的原始证据）。

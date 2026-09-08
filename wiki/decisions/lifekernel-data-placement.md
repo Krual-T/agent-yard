@@ -35,5 +35,6 @@ sources:
 - AnyDoc 安装迁入 XDG cache，DATGS Wiki 镜像迁入 XDG data，蓝藻论文导入暂存迁入对应 `projects/lab/` 目录。
 - 旧总控简报、运行日志、草稿、验证截图和一次性 DATGS Wiki 工作副本集中到 `tmp/legacy-lifekernel/`，明确为待清理材料，不再继续增长。
 - DSH 构建包迁入 `dsh-extensions/.artifacts/`；2026 年 9 月 8 日通过仓库安装器重写当前 Web profile，使其直接引用模块 artifact，随后删除兼容链接和 `.lifekernel/`。历史 DSH 切换备份改为引用备份自带的 `profile-artifacts/`，不再依赖项目目录。
+- 根目录 `output/` 中可长期审计的系统提示词重建稿迁入 `research/system-prompts/`，空的 ImageGen 输出目录随之删除；无项目消费者的 `config/mcporter.json` 直接删除，不迁入 `tmp/`。
 
 具体判断矩阵和提交边界以项目根 `GIT_DATA_POLICY.md` 为准。
