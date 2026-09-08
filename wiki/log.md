@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-08
+* **Update**: 记录日报不再报告常规测试通过的用户要求与生成规则
 * **Update**: 补充新增日报信源观察请求来源
 * **Update**: 记录新增日报信源两日影子对照、恢复路径修复和剩余七日验收
 * **Update**: Resolved September daily report blockage, backfilled 2026-09-06 and 2026-09-07, and recorded temporal evidence fixes

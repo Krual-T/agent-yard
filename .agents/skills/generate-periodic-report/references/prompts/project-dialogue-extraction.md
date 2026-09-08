@@ -26,6 +26,7 @@
 - `actor` 表示记录中实际行动或表态的主体：`user`、`assistant`、`tool`、`third_party`。助手转述他人时，claim 保留转述关系和未独立核验的边界。Git 保留实际 author/committer 信息，不能仅因来自 DATGS 就默认归给用户，也不能把提交者等同于全部代码作者；无法确认个人身份时保留不确定性。
 - 事件 `kind` 仅使用 `decision|correction|attempt|result|blocker|commitment`；输入记录的 `kind=git_commit` 不是新增事件类别。决定须有明确选定或批准；承诺须有明确承担的行动。建议不等于决定，计划或工具调用不等于完成。值得保留但未被采纳的方案建议可作为助手提出方案的 `attempt`，claim 明写“建议，尚未采纳”；不得为补齐类别虚构事件。
 - `claim` 简洁交代主体、动作、对象及可见结果，保留条件和证据范围。AI 完成声明本身仅为 `statement`，包括每轮 final 中的“测试通过”；疑点核查中实际读到且直接支持结论的工具结果，才可作为 `observed_tool_result` 的依据。工具成功退出也只证明其实际可见的操作或检查，不证明整个项目成功。
+- 常规测试通过不生成独立事件，不保留测试数量、通过率或“全部通过”作为成果。混合测试结果只在失败、回归或环境异常实质改变事项状态、否定完成判断或形成阻塞时提取相应异常及影响；不要为了对称而同时报告通过部分，修复后的常规通过也不再生成结果事件。原始测试记录仍留在证据层，无需复制到 events。
 - `evidence_level=observed_git_change` 至少引用一条 `git.patch_complete=true`、已读且支持结论的 `git_commit` diff；仅有提交说明而 diff 读取失败时，元数据可作为 `statement` 并保留 partial，不能声称已观察代码差异。Git 观察只支持其中可见的变化，不证明测试通过、合入主线、部署或最初编写时刻。提交说明中的“已修复”“测试通过”仍是声明，不因出现在 commit 中自动升级；新增测试代码也不等于测试运行成功。merge 第一父 diff 中可见的他人工作不能归为提交者当天独立完成。
 - `time` 原样复制至少一条所引用的非背景输入记录的 `timestamp`。Git 记录使用 committer time，不是 author time 或最初编写时间。这是证据记录时间；正文提到的过去或未来时间可保留在 claim 中，不得替换 time、补造时间或用背景时间归属事件。
 - `record_ids` 非空，全部来自本 job 的当日来源记录且真正支持 claim，至少包含一条非背景记录。`observed_tool_result` 还必须引用至少一条类型为 `tool_result` 且已读取对应证据、直接支持该结果的输入记录；`observed_git_change` 须引用相应 `git_commit`。不能只凭索引条目、调用参数、提交标题或无关结果给声称升级；Git 与对话可互相补充，但不能用对话完成声明填补 diff 不可见部分。
