@@ -60,6 +60,9 @@ dsh-extensions/.artifacts/
 # Derived OKF Wiki retrieval index.
 wiki/.okf/
 
+# LifeKernel machine-local runtime and reversible experiment state.
+.lifekernel/
+
 # Local credentials and machine-specific configuration.
 .env
 .env.*

@@ -19,7 +19,7 @@ def load_context(path: Path) -> dict:
     staging = Path(context["staging"])
     if staging.name != f".incomplete-{context['run_id']}" or Path(context["run_id"]).name != context["run_id"]:
         raise ValueError("transaction id mismatch")
-    if path.parent != staging or not staging.name.startswith(".incomplete-"):
+    if path.parent != staging.resolve() or not staging.name.startswith(".incomplete-"):
         raise ValueError("not an incomplete transaction")
     for job in context["extraction_jobs"]:
         for key in ("input_path", "output_path", *(key for key in ("checkpoint_path", "git_scope_path") if key in job)):

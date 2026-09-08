@@ -493,6 +493,22 @@ class TransactionTests(IsolatedTest):
         with self.assertRaisesRegex(ValueError, "path mismatch"):
             seal_day.load_context(path)
 
+    def test_load_context_accepts_resolved_path_through_staging_symlink(self):
+        alias = self.root / "staging-alias" / self.staging.name
+        alias.parent.mkdir()
+        alias.symlink_to(self.staging, target_is_directory=True)
+        context = copy.deepcopy(self.context)
+        old_prefix = str(self.staging)
+        new_prefix = str(alias)
+        context["staging"] = new_prefix
+        context["work_context"] = str(alias / "work_context.json")
+        for job in context["extraction_jobs"]:
+            for key in ("input_path", "output_path", "checkpoint_path", "git_scope_path"):
+                if key in job:
+                    job[key] = job[key].replace(old_prefix, new_prefix, 1)
+        write_json(Path(self.context["work_context"]), context)
+        self.assertEqual(seal_day.load_context(Path(self.context["work_context"]).resolve()), context)
+
     def test_pending_refuses_to_freeze_or_update_latest(self):
         output(self.job)  # An output file alone is not acceptance.
         with self.assertRaisesRegex(ValueError, "not accepted"):
