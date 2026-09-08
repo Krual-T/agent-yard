@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-08
+* **Update**: Removed the legacy .lifekernel directory after migrating DSH profile and backup artifact references
 * **Update**: Reclassified LifeKernel local data by ownership, lifecycle, and Git value
 * **Update**: Recorded 2026-09-08 daily report blockage, backlog, and project-source rollout state
 * **Update**: 完成技术设计裁决权与复杂度举证责任改造，并通过隔离前向验收

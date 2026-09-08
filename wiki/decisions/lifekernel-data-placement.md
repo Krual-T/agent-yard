@@ -25,7 +25,7 @@ sources:
 - 正式知识、决定和跨对话任务状态继续进入 `wiki/`；结构化业务数据进入自己的业务目录，不伪装成 Wiki。
 - 周期报告原始证据归 `feishu/logs/evidence/`，模块构建产物归所属模块，实验室附件归 `projects/lab/`，一次性工作归 `tmp/`，可重建工具归 XDG cache，机器本地备份归 XDG data。
 - 密钥、token、Cookie、私钥和可重放鉴权材料始终禁止进入 Git；持续增长的大型原始附件和可重建运行环境也不进入。
-- `.lifekernel/` 不再接受新数据，只保留说明文件和仍被既有外部安装引用的临时兼容链接。
+- `.lifekernel/` 已彻底删除，且不再列入 `.gitignore`；若它被意外重新创建，Git 状态应直接暴露这一回退。
 
 ## 首轮迁移
 
@@ -34,6 +34,6 @@ sources:
 - 日报项目对话回补快照迁入 `feishu/logs/evidence/backfills/`；四份已被新口径取代的 2026-09-06 中间快照移入系统回收站。
 - AnyDoc 安装迁入 XDG cache，DATGS Wiki 镜像迁入 XDG data，蓝藻论文导入暂存迁入对应 `projects/lab/` 目录。
 - 旧总控简报、运行日志、草稿、验证截图和一次性 DATGS Wiki 工作副本集中到 `tmp/legacy-lifekernel/`，明确为待清理材料，不再继续增长。
-- DSH 构建包迁入 `dsh-extensions/.artifacts/`；由于现有外部 profile 仍引用旧路径，暂时通过 `.lifekernel/dsh-package-artifacts` 兼容链接保持可恢复安装，待下一次获批重装时移除。
+- DSH 构建包迁入 `dsh-extensions/.artifacts/`；2026 年 9 月 8 日通过仓库安装器重写当前 Web profile，使其直接引用模块 artifact，随后删除兼容链接和 `.lifekernel/`。历史 DSH 切换备份改为引用备份自带的 `profile-artifacts/`，不再依赖项目目录。
 
 具体判断矩阵和提交边界以项目根 `GIT_DATA_POLICY.md` 为准。
