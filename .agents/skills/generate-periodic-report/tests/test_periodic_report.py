@@ -25,7 +25,7 @@ from collect_day import (  # noqa: E402
     weekly_context_gaps,
 )
 from export_raw import annotate_doc_search_hits, fetch_tasks  # noqa: E402
-from extract_drafts import build_doc_action_events, process_weekly_context  # noqa: E402
+from extract_drafts import build_doc_action_events, generate_tasks_draft, process_weekly_context  # noqa: E402
 from render_reports import render_report  # noqa: E402
 from list_due_periods import list_due_periods  # noqa: E402
 from report_common import (  # noqa: E402
@@ -659,6 +659,24 @@ class CollectionTests(unittest.TestCase):
 
 
 class AutomationContractTests(unittest.TestCase):
+    def test_task_completion_after_window_is_not_presented_as_in_window_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp)
+            (raw / "_meta.json").write_text(json.dumps({
+                "end": "2026-09-08T08:05:00+08:00",
+            }), encoding="utf-8")
+            (raw / "raw_tasks.json").write_text(json.dumps({"tasks": [{
+                "summary": "确定 view_image 技术设计并推进开发",
+                "created_at": "2026-09-07T14:18:34+08:00",
+                "completed": True,
+                "completed_at": "2026-09-08T11:34:53+08:00",
+            }]}), encoding="utf-8")
+
+            draft = generate_tasks_draft(raw)
+
+        self.assertIn("采集时状态: 是", draft)
+        self.assertIn("完成时间（日报窗口之后）: 2026-09-08 11:34", draft)
+
     def test_drive_action_hit_does_not_use_later_document_metadata_as_event(self) -> None:
         response = {
             "ok": True,

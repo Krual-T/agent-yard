@@ -951,6 +951,12 @@ def append_extra_fields(lines: list[str], item: dict, skip_keys: set[str], max_f
 
 def generate_tasks_draft(raw_dir: Path) -> str:
     data = load_json_file(raw_dir / "raw_tasks.json")
+    collection_meta = load_json_file(raw_dir / "_meta.json")
+    window_end_text = str(collection_meta.get("end") or "")
+    try:
+        window_end = datetime.fromisoformat(window_end_text.replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        window_end = None
     tasks = collect_items(data, ["tasks", "items", "results"])
     lines = [
         "# 任务记录",
@@ -971,11 +977,22 @@ def generate_tasks_draft(raw_dir: Path) -> str:
         updated = format_lark_time(nested_value(item, ["updated_at", "update_time", "update_time_iso"], ""))
         due = format_lark_time(nested_value(item, ["due", "due_at", "due_time", "deadline"], ""))
         status = compact_value(nested_value(item, ["status", "completed", "is_done", "task_status"], ""))
+        completed_at_raw = nested_value(item, ["completed_at", "complete_time", "completed_time"], "")
+        completed_at = format_lark_time(completed_at_raw)
         source = compact_value(item.get("_source", ""))
         assignees = format_people(nested_value(item, ["assignees", "members", "followers", "collaborators"], ""))
         lines.append(f"- **{created or updated or due or '未知时间'}** {title}")
         if status:
-            lines.append(f"  - 状态: {status}")
+            lines.append(f"  - 采集时状态: {status}")
+        if completed_at:
+            completion_label = "完成时间"
+            try:
+                completion_time = datetime.fromisoformat(str(completed_at_raw).replace("Z", "+00:00"))
+                if window_end is not None and completion_time >= window_end:
+                    completion_label = "完成时间（日报窗口之后）"
+            except (TypeError, ValueError):
+                pass
+            lines.append(f"  - {completion_label}: {completed_at}")
         if assignees:
             lines.append(f"  - 相关人: {assignees}")
         if due:
@@ -984,7 +1001,7 @@ def generate_tasks_draft(raw_dir: Path) -> str:
             lines.append(f"  - 更新时间: {updated}")
         if source:
             lines.append(f"  - 采集来源: {source}")
-        append_extra_fields(lines, item, {"summary", "title", "name", "content", "subject", "created_at", "create_time", "create_time_iso", "updated_at", "update_time", "update_time_iso", "due", "due_at", "due_time", "deadline", "status", "completed", "is_done", "task_status", "_source", "assignees", "members", "followers", "collaborators"})
+        append_extra_fields(lines, item, {"summary", "title", "name", "content", "subject", "created_at", "create_time", "create_time_iso", "updated_at", "update_time", "update_time_iso", "completed_at", "complete_time", "completed_time", "due", "due_at", "due_time", "deadline", "status", "completed", "is_done", "task_status", "_source", "assignees", "members", "followers", "collaborators"})
     return "\n".join(lines)
 
 
