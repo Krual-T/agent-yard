@@ -1,0 +1,242 @@
+{
+  "schema_version": 3,
+  "kind": "daily-evidence",
+  "status": "complete",
+  "coverage": "complete",
+  "date": "2026-09-06",
+  "period": {
+    "start": "2026-09-06T08:05:00+08:00",
+    "end": "2026-09-07T08:05:00+08:00"
+  },
+  "run_id": "20260908T130201+0800",
+  "lark_profile": "work-report",
+  "lark_account": {
+    "key": "work",
+    "display_name": "汤少坤",
+    "app_id": "cli_a976dd219b8cdcd7",
+    "open_id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75"
+  },
+  "started_at": "2026-09-08T13:02:01.508660+08:00",
+  "completed_at": "2026-09-08T13:02:44.528325+08:00",
+  "manual_dialogue_snapshot": false,
+  "source_status": {},
+  "failures": [],
+  "context_gaps": [],
+  "precision_limits": [
+    "Drive filters are hour-aggregated; sub-hour boundaries may include adjacent activity."
+  ],
+  "facts_output": "feishu/logs/days/2026/09/2026-09-06/facts.md",
+  "analysis_output": "feishu/logs/days/2026/09/2026-09-06/analysis.md",
+  "baseline": {
+    "path": "feishu/logs/days/2026/09/2026-09-05/facts.md",
+    "resource": "../2026-09-05/facts.md",
+    "title": "2026-09-05 当日事实记录",
+    "status": "stable"
+  },
+  "baseline_status": "available",
+  "baseline_error": "",
+  "draft_sources": [
+    {
+      "id": "calendar",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/calendar.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/calendar.md"
+    },
+    {
+      "id": "doc-codex-context-management-notes",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/doc_Codex_Context_Management_Notes_架构_上下文切换与缓存机制.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/doc_Codex_Context_Management_Notes_架构_上下文切换与缓存机制.md"
+    },
+    {
+      "id": "doc-gpt-6-astra-skills",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/doc_GPT-6_Astra_官方指南与_Skills_提示词文章_完整中文译文.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/doc_GPT-6_Astra_官方指南与_Skills_提示词文章_完整中文译文.md"
+    },
+    {
+      "id": "doc",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/doc_写作助手系统审验报告.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/doc_写作助手系统审验报告.md"
+    },
+    {
+      "id": "group",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/group_开发群.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/group_开发群.md"
+    },
+    {
+      "id": "minutes",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/minutes.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/minutes.md"
+    },
+    {
+      "id": "p2p",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/p2p_陈泽.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/p2p_陈泽.md"
+    },
+    {
+      "id": "tasks",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/tasks.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/tasks.md"
+    },
+    {
+      "id": "vc",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/vc.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-06/runs/20260908T130201+0800/drafts/vc.md"
+    }
+  ],
+  "files": [
+    {
+      "path": "drafts/calendar.md",
+      "size": 103,
+      "sha256": "529552bc8f716551fce9ead62ef3187c090b7814cc18ccadaa2eccfb3ddc359c"
+    },
+    {
+      "path": "drafts/doc_Codex_Context_Management_Notes_架构_上下文切换与缓存机制.md",
+      "size": 3775,
+      "sha256": "aea6f7ba16eff58634bd10e2ca91b9ce7171bfd4b5b2323299881e373f0546af"
+    },
+    {
+      "path": "drafts/doc_GPT-6_Astra_官方指南与_Skills_提示词文章_完整中文译文.md",
+      "size": 6122,
+      "sha256": "ee5f3f6f4513922e14c0d14360b297a6834359aa3af328722d7de6b94af7864a"
+    },
+    {
+      "path": "drafts/doc_写作助手系统审验报告.md",
+      "size": 11561,
+      "sha256": "4e8865107142b10edea43377ca03aa6497ce47c705263f9be29e250731dd5857"
+    },
+    {
+      "path": "drafts/group_开发群.md",
+      "size": 340,
+      "sha256": "41495d010ee577ec50c2924bafa9bd00efb1eba2b504b56012a6843a96f06da1"
+    },
+    {
+      "path": "drafts/index.html",
+      "size": 106113,
+      "sha256": "8de0984c57411544c671978fde43a02eaccb59bf835ffaa6d58f197ad2147c24"
+    },
+    {
+      "path": "drafts/minutes.md",
+      "size": 102,
+      "sha256": "e5b9c82fd685b4ef221c9e7abc63fd0a8b585e8f9c3a909e7e05bd8fe6f596a4"
+    },
+    {
+      "path": "drafts/p2p_陈泽.md",
+      "size": 188,
+      "sha256": "f183998b3ce22503b3b90610b86d6bf89305767e6c93fa753db5871bbe78eaa6"
+    },
+    {
+      "path": "drafts/tasks.md",
+      "size": 100,
+      "sha256": "8794581bf7b6485949b48e7fe5d284733b8a2d70e2191b348eb3f25c5ed77e37"
+    },
+    {
+      "path": "drafts/vc.md",
+      "size": 109,
+      "sha256": "f0f4e616899b59e77114377e7e38430fe3f7b020ee46c20665d87bfcfd749099"
+    },
+    {
+      "path": "raw/_meta.json",
+      "size": 404,
+      "sha256": "868a5167ee011c3fc385aaf28918e268ba26b328dc19204fd2de6521fdb9de07"
+    },
+    {
+      "path": "raw/raw_calendar.json",
+      "size": 66,
+      "sha256": "e7070333a084e365c021269941ad786d3ec245edae534c993563a4d76f0b82f2"
+    },
+    {
+      "path": "raw/raw_doc_comments.json",
+      "size": 9724,
+      "sha256": "0cfaac27b1ba7458cfad05796cf3c84a6a7e6ccab54e183056e61e6529bf89d8"
+    },
+    {
+      "path": "raw/raw_doc_contents.json",
+      "size": 86882,
+      "sha256": "4e57a640d93fa40b955e45ea3e348371a9d24987b3d14921ba8abb84f7343a9c"
+    },
+    {
+      "path": "raw/raw_doc_versions.json",
+      "size": 2961,
+      "sha256": "f0bfe541e58b7859d01770567e82348894613dac1510cf92d9e297a27d4d6237"
+    },
+    {
+      "path": "raw/raw_docs_commented.json",
+      "size": 2036,
+      "sha256": "5703e925872536ab8199205b1af8826bb7da5c531b445095562fd25ae8fff7da"
+    },
+    {
+      "path": "raw/raw_docs_created.json",
+      "size": 3491,
+      "sha256": "f7584c33d448182a5a3a28c5d5b19ed893585378ae7d56d8d074977d74ef7b51"
+    },
+    {
+      "path": "raw/raw_docs_edited.json",
+      "size": 2033,
+      "sha256": "bc9c2d3ef035fcceec180e8ef1192177ddb146ccec5d3dbbdbfefa2eacd8c8e9"
+    },
+    {
+      "path": "raw/raw_docs_opened.json",
+      "size": 3489,
+      "sha256": "0e8d10009b8fd0ad7096d839c35fc92509824e4850fea0bed2c19616bb2a487e"
+    },
+    {
+      "path": "raw/raw_group_DATGS开发组.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_group_开发群.json",
+      "size": 2498,
+      "sha256": "65ea0bdd3e3d98f1117771c08611a32a578e1c193a690ca142370a016cf80d61"
+    },
+    {
+      "path": "raw/raw_minutes.json",
+      "size": 146,
+      "sha256": "db66f1ca44594d4678c81f7a8e82b14ec3666dde6eca01437c3fca87216b941c"
+    },
+    {
+      "path": "raw/raw_p2p_刘洋.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_揭熔阳.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_汤少坤.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_潘孝权.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_蛋炒饭.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_陈泽.json",
+      "size": 818,
+      "sha256": "01ae83e7c8d1cd604197cdd4516430d0804c2ba82ce5371d0c64a24117d1caac"
+    },
+    {
+      "path": "raw/raw_tasks.json",
+      "size": 200,
+      "sha256": "c8490ece47af018f1909fdf42e856c1c7e8924fe861ebfe4347910ad5ea0b8f3"
+    },
+    {
+      "path": "raw/raw_vc.json",
+      "size": 146,
+      "sha256": "841b6793fa1d9f660978372839aabc0bfca06e4a2549d9532fa89959a0a4f5b1"
+    },
+    {
+      "path": "work_context.json",
+      "size": 1294,
+      "sha256": "57f982b4e4421bcfb183be299b7c665e08df96807cbc753d2b2fe6f962a4aaf0"
+    }
+  ]
+}
