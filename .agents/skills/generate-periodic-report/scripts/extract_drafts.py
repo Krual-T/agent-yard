@@ -655,13 +655,26 @@ def build_doc_action_events(actions: dict) -> list[dict]:
     events = []
     for action_name, action_data in actions.items():
         meta_a = action_data.get("result_meta", {}) if isinstance(action_data, dict) else {}
-        time_str = doc_action_time(meta_a, action_name) or "未知时间"
-        actor = actor_from_meta(meta_a, action_name)
+        action_hit = action_data.get("_lifekernel_action_hit", {}) if isinstance(action_data, dict) else {}
+        if action_hit and action_name != "created":
+            precision = action_hit.get("precision")
+            time_str = "本窗口内（小时级筛选）" if precision == "hour" else "本窗口内（搜索命中）"
+            sort_time = format_timestamp(action_hit.get("window_start")) or "0000-00-00 00:00"
+            actor = action_hit.get("actor_name") or actor_from_meta(meta_a, action_name)
+        else:
+            time_str = doc_action_time(meta_a, action_name) or "未知时间"
+            sort_time = time_str if time_str != "未知时间" else "9999-99-99 99:99"
+            actor = action_hit.get("actor_name") or actor_from_meta(meta_a, action_name)
         title = strip_html_tags(action_data.get("title_highlighted", "")) if isinstance(action_data, dict) else ""
         details = []
+        if action_hit:
+            details.append(
+                f"搜索窗口: {action_hit.get('window_start', '未知')} 至 {action_hit.get('window_end', '未知')}"
+            )
         for label, keys in [
             ("所有者", ["owner_name"]),
-            ("最近编辑者", ["edit_user_name"]),
+            ("文档当前最近编辑者", ["edit_user_name"]),
+            ("文档当前更新时间", ["update_time_iso"]),
             ("文档类型", ["doc_types", "doc_type"]),
             ("URL", ["url"]),
         ]:
@@ -674,7 +687,7 @@ def build_doc_action_events(actions: dict) -> list[dict]:
             "action": action_name,
             "label": labels.get(action_name, action_name),
             "time": time_str,
-            "sort_time": time_str if time_str != "未知时间" else "9999-99-99 99:99",
+            "sort_time": sort_time,
             "actor": actor,
             "details": details,
         })

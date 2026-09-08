@@ -24,8 +24,8 @@ from collect_day import (  # noqa: E402
     verify_lark_identity,
     weekly_context_gaps,
 )
-from export_raw import fetch_tasks  # noqa: E402
-from extract_drafts import process_weekly_context  # noqa: E402
+from export_raw import annotate_doc_search_hits, fetch_tasks  # noqa: E402
+from extract_drafts import build_doc_action_events, process_weekly_context  # noqa: E402
 from render_reports import render_report  # noqa: E402
 from list_due_periods import list_due_periods  # noqa: E402
 from report_common import (  # noqa: E402
@@ -659,6 +659,33 @@ class CollectionTests(unittest.TestCase):
 
 
 class AutomationContractTests(unittest.TestCase):
+    def test_drive_action_hit_does_not_use_later_document_metadata_as_event(self) -> None:
+        response = {
+            "ok": True,
+            "data": {"results": [{
+                "title_highlighted": "审验报告",
+                "result_meta": {
+                    "token": "doc",
+                    "edit_user_name": "张致博",
+                    "update_time_iso": "2026-09-07T14:00:58+08:00",
+                },
+            }]},
+        }
+        annotate_doc_search_hits(
+            response,
+            "edited",
+            "2026-09-06T08:05:00+08:00",
+            "2026-09-07T08:05:00+08:00",
+            "汤少坤",
+            "user",
+        )
+
+        events = build_doc_action_events({"edited": response["data"]["results"][0]})
+
+        self.assertEqual(events[0]["actor"], "汤少坤")
+        self.assertEqual(events[0]["time"], "本窗口内（小时级筛选）")
+        self.assertIn("文档当前更新时间: 2026-09-07T14:00:58+08:00", events[0]["details"])
+
     def test_due_days_find_partial_and_missing_before_later_complete(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp)

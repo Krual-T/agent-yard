@@ -343,6 +343,43 @@ def fetch_docs(action: str, week_start: str, week_end: str) -> dict:
     return run_lark_cli(cmd)
 
 
+def annotate_doc_search_hits(
+    data: dict,
+    action: str,
+    window_start: str,
+    window_end: str,
+    actor_name: str,
+    actor_open_id: str,
+) -> dict:
+    """Preserve what the Drive search actually proves about an action hit.
+
+    Search result metadata describes the document's current/latest state; for
+    example, update_time and edit_user may belong to a later edit by somebody
+    else.  The query itself only proves that the current user matched the
+    requested action inside this window.  Keep that evidence separate so the
+    draft renderer does not invent an exact time or actor from document state.
+    """
+    if not isinstance(data, dict):
+        return data
+    payload = data.get("data")
+    results = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(results, list):
+        return data
+    precision = "hour" if action in {"edited", "commented"} else "window"
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        item["_lifekernel_action_hit"] = {
+            "action": action,
+            "window_start": window_start,
+            "window_end": window_end,
+            "actor_name": actor_name,
+            "actor_open_id": actor_open_id,
+            "precision": precision,
+        }
+    return data
+
+
 def load_doc_search_results(paths: list[Path]) -> list[dict]:
     """从多个 drive +search 结果中合并文档，保留命中的操作类型。"""
     docs_by_token = {}
@@ -925,6 +962,14 @@ def main():
     doc_action_paths = []
     for action in doc_actions:
         data = fetch_docs(action, week_start, week_end)
+        data = annotate_doc_search_hits(
+            data,
+            action,
+            week_start,
+            week_end,
+            current_user_name,
+            current_user_open_id,
+        )
         path = output_dir / f"raw_docs_{action}.json"
         save_json(data, str(path))
         doc_action_paths.append(path)
