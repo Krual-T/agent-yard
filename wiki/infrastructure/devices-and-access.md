@@ -65,6 +65,9 @@ sources:
   - id: codex-fayu-daemon-process-inspection
     resource: command://ssh/fayu-dev-tsk/2026-09-09-codex-daemon
     author: system:remote
+  - id: codex-dt-home-project-assignment-migration
+    resource: command://codex-app-state-migration/2026-09-09
+    author: system:local
 ---
 
 # 设备与访问
@@ -115,6 +118,7 @@ sources:
 - SSH 远程连接的实际结构不是“每个客户端启动一份完整 app-server”。目标主机只运行一个常驻 CLI `app-server` daemon，并监听 `.codex/app-server-control/app-server-control.sock`；每个 Codex 客户端的 `codex app-server proxy` 只把该客户端的 SSH stdio 转发到同一个控制 socket。Node 包装进程和原生 `codex` 子进程是一条 proxy，不是两个逻辑服务。实验室与宿舍的两个 proxy 可以同时连接同一 daemon，无需为减少服务数量强制断开其中一个，但不应在两端同时操作同一会话。[来源](command://process-inspection/2026-09-09)
 - Fayu 开发机已验证相同结构：`tsk` 用户下一个常驻 daemon 同时接收实验室和宿舍两个 proxy；汤少坤确认两地使用 `datgs-backend` 时能共享相同会话历史且没有会话锁。DT-Home 通过回环 SSH 后在会话连续性与所有权路径上应获得同样效果。[来源](conversation://lifekernel/2026-09-09-codex-fayu-shared-session-observation) [运行态来源](command://ssh/fayu-dev-tsk/2026-09-09-codex-daemon)
 - DT-Home 与 Fayu 的关键差异是：DT-Home 同时还是 Codex Desktop 所在的物理主机，因此另有一份 Desktop 内置 app-server；它和 CLI daemon 都能读取同一套本机 `.codex` 会话状态。汤少坤此前直接从本地项目入口使用时，远程 daemon 已持有的会话会在 Desktop 内置 app-server 一侧表现为被远程占用或锁定；改走 `DT-Home` SSH 后，实验室与宿舍客户端都通过 proxy 汇入同一个 CLI daemon，不再跨两个 app-server 恢复同一会话。结合当前进程、socket 与传输日志，这是现有证据下对锁定差异的判断；侧栏重复和项目归属缺失仍是同机双入口留下的独立 UI 元数据问题。[来源](command://process-inspection/2026-09-09)
+- 2026-09-09 已确认需要迁移 277 条未归档的 LifeKernel 顶层可见任务到 `DT-Home / LifeKernel`：其中包括 241 条交互会话、35 条自动化历史和 1 条旧格式会话；排除 26 条 `exec` 后台记录及全部子智能体线程。首次在线写入后，运行中的 Codex App 用旧内存状态覆盖了文件，因此没有把临时成功误记为完成。已在本机部署一次性退出后迁移器 `.codex/backups/thread-project-migration-20260909T2055+0800/apply-after-codex-exit.sh`，并由独立 tmux 会话 `codex-project-migration-20260909` 托管；它等待当前 Codex Desktop 主进程退出、保留退出时备份，再原子更新 `thread-project-assignments` 与 `sidebar-project-thread-orders`，并保持 Fayu 项目的既有归属不变。迁移需在完整退出 Codex App、等待至少五秒后自动完成；重新打开后还需核验侧栏结果。[来源](command://codex-app-state-migration/2026-09-09)
 - `fayu-dev-tsk` 是本机 `~/.ssh/config` 中 Fayu 开发服务器宿主机的访问别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件。
 - `hhu-lab-3090-tsk` 与 `hhu-lab-3090-root` 指向同一台 3090 服务器，分别以 `tsk`、`root` 登录，各自使用独立 SSH 身份文件；其 `192.168.134.154` 地址属于访问配置，实际连接前仍应确认所在网络可达。
 - `hhu-lab-a100-zhoujunyu` 是 A100 服务器的 SSH 别名，以 `zhoujunyu` 登录并使用独立 SSH 身份文件；其 `10.196.85.11` 地址属于访问配置，实际连接前仍应确认所在网络可达。

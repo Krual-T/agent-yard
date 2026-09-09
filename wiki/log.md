@@ -1,6 +1,9 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-09
+* **Update**: Recorded detached post-exit Codex project migration watcher
+* **Update**: Deployed one-shot post-exit migration for 277 LifeKernel task assignments to DT-Home
+* **Update**: Recorded migration of 277 LifeKernel top-level tasks to the DT-Home project assignment
 * **Update**: Corrected Codex SSH architecture: multiple proxies share one daemon; documented Fayu comparison and DT-Home dual-entry lock cause
 * **Update**: Corrected Codex remote session counts after full local state inspection
 * **Update**: Recorded Codex remote project assignment gap and app-server proxy process model
