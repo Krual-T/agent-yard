@@ -1,6 +1,9 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-09
+* **Update**: Corrected Codex SSH architecture: multiple proxies share one daemon; documented Fayu comparison and DT-Home dual-entry lock cause
+* **Update**: Corrected Codex remote session counts after full local state inspection
+* **Update**: Recorded Codex remote project assignment gap and app-server proxy process model
 * **Update**: Recorded Codex cross-location session workaround via DT-Home loopback SSH
 * **Update**: Updated wiki/infrastructure/devices-and-access.md after configuring and verifying DT-Home loopback SSH access
 * **Update**: 皮书学术检索设计删除 workspace/materials 的固定路径、隐藏前缀和 dig JSON 专用匹配规则；历史 Sandbox 不迁移不删除，后续按普通 Workspace 内容处理；复核通过并同步飞书 revision 27
