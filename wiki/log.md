@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-09
+* **Update**: 皮书学术检索设计确认现有 Web、KB 深读工具合同与副作用保持不变，搜索结果保留 URL 或 KB 标识；修订稿通过定向复核并同步飞书 revision 13
 * **Update**: Recorded the Feishu copy of the reviewed pishu academic search design
 * **Update**: Added wiki/continuity/handoffs/active/datgs-pishu-academic-search-design.md after the reviewed design was confirmed
 

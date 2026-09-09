@@ -22,7 +22,7 @@ sources:
 
 ## 当前状态
 
-2026-09-09 已完成实现计划重写和 `write-technical-design` 独立技术审阅。第二次修订后的设计通过 `technical_design_reviewer` 复审，无阻断项、必须修改项或用户待决事项；尚未修改 DATGS 代码、运行实现测试或创建 DATGS 提交。
+2026-09-09 已完成实现计划重写和 `write-technical-design` 独立技术审阅。用户随后明确收紧边界：现有 Web、KB 深读工具合同和副作用保持不变。对应章节修订后已通过原 `technical_design_reviewer` 定向复核，无阻断项、必须修改项或用户待决事项；尚未修改 DATGS 代码、运行实现测试或创建 DATGS 提交。
 
 完整设计快照：
 
@@ -38,7 +38,7 @@ sources:
 
 目标开发仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。本轮核对基线为干净的 `develop@3549a41dca25f2534272f905ef86c9952d4e9cd7`。
 
-2026-09-09 已将复审通过的完整设计导入飞书文档并核对 17 个章节和末尾完成标准：
+2026-09-09 已将最新复审通过的完整设计同步到飞书文档 revision 13，并核对搜索结果类型、深读边界、实现顺序和验证用例：
 
 ```text
 https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
@@ -57,11 +57,10 @@ https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
 
 ### 搜索、深读和学术工具
 
-- 所有搜索工具只返回统一 `results`，每项为 `index/source_type/title/summary`；先提交账本，再向模型返回。
-- Web、KB、Paper 使用同一个 `SearchResultItem` 类型，但保留 `build_web_result_item`、`build_kb_result_item`、`build_paper_result_item` 三个独立 builder。
+- 所有搜索工具只返回统一 `results`；每项由 `index/title/summary` 公共 Base、来源判别字段和来源专属字段组成，先提交账本，再向模型返回。
+- Web、KB、Paper 分别使用 `WebSearchResultItem`、`KbSearchResultItem`、`PaperSearchResultItem`，并保留三个独立 builder。Web result 保留 URL，KB result 保留 `kb_id + doc_id`，Paper result 不暴露 DOI、PMID、PMCID 或平台 ID。
 - `get_search_results(indices=...)` 用于按 index 回查，alias 返回 canonical winner。
-- `web_reader` 接受 index 或用户直接提供的 URL。URL 模式读取成功后写入 Web 账本并返回 index。
-- `list_kb_documents` 把浏览结果写入 KB 表并返回 index；`list_doc_chunks` 改为按 index 深读。
+- 本次不改造现有深读工具：`web_reader` 继续使用 `requests=[{"url": ..., "prompt": ...}]`，`list_doc_chunks` 继续使用 `kb_id + doc_id`，`list_kb_documents` 的合同和副作用保持现状。它们不因统一账本改为 index 输入，也不新增账本写入或 index 返回。
 - 学术工具定名为 `academic_source_search`、`identify_paper`、`fetch_paper`。`identify_paper` 复用 provider adapter，只有唯一论文成功落库；歧义和身份冲突不落库。
 - `fetch_paper(index)` 合法获取 PDF，用 PyMuPDF 生成带页码 Markdown，缓存到 `artifacts/papers/<canonical index>/`。锁文件位于最终目录外，使用同文件系统临时目录整体发布；模型用现有 `read` 分段读取 Markdown。
 
@@ -94,7 +93,8 @@ https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
 
 ## 独立审阅发现并已修正的关键问题
 
-- 模型只看 index 后，Web URL 深读和 KB 文档深读必须同步改为 index 链路，同时保留用户直接 URL 入口。
+- 搜索结果必须保留现有深读调用所需的 URL 或 `kb_id + doc_id`；统一 citation index 不改变深读工具合同。
+- `SearchResultBase` 不能声明后由子 `TypedDict` 覆盖的 `source_type`；判别字段只在三种来源 item 中分别声明。
 - Public Projector 当前 Context 没有 Sandbox 定位，必须显式传入 sandbox ID。
 - `verify_citations` 变为改写工具后必须进入 Writing WorkspaceGrant 路径校验。
 - loser alias 不能继续出现在模型和文件中，否则同一论文会生成重复脚注。
@@ -107,6 +107,6 @@ https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
 ## 下一步
 
 1. 将通过复审的设计作为当前实现依据放入 DATGS `docs/design/`，按目标仓库文档规则更新 `docs/design/CHANGELOG.md` 和必要导航。
-2. 从设计的“基础账本、补全和深读能力”阶段开始实施，避免先删除旧 citation 池造成不可运行中间态。
+2. 从设计的“基础账本和补全能力”阶段开始实施，避免先删除旧 citation 池造成不可运行中间态；现有 Web、KB 深读工具不在改造范围内。
 3. 实现过程中按设计列出的 SQLite、深读、学术、citation、权限、Prompt/Skill、导出和迁移场景做最小回归。
 4. 完成实现后把长期架构事实提炼到 DATGS `docs/architecture/`，再按目标仓库规则删除已完成设计。
