@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-09
+* **Update**: Recorded Codex cross-location session workaround via DT-Home loopback SSH
 * **Update**: Updated wiki/infrastructure/devices-and-access.md after configuring and verifying DT-Home loopback SSH access
 * **Update**: 皮书学术检索设计删除 workspace/materials 的固定路径、隐藏前缀和 dig JSON 专用匹配规则；历史 Sandbox 不迁移不删除，后续按普通 Workspace 内容处理；复核通过并同步飞书 revision 27
 * **Update**: 皮书学术检索设计将流式 citation 收敛为有界状态机，verify_citations 参数统一为 file_path，并删除 write 的逐阶段工具 grant，改用子智能体 Definition 与 ToolManager 的 use_search 加 pishu_report 门禁；复核通过并同步飞书 revision 19

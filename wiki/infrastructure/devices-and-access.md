@@ -50,6 +50,9 @@ sources:
   - id: local-loopback-ssh-verification
     resource: command://ssh/localhost/2026-09-09
     author: system:local
+  - id: codex-cross-location-session-workaround
+    resource: conversation://lifekernel/2026-09-09-codex-cross-location-session-workaround
+    author: human:tang-shaokun
 ---
 
 # 设备与访问
@@ -77,7 +80,7 @@ sources:
 
 | 稳定对象 | 系统主机名 | 系统 | SSH 访问 | 已确认关系与用途 |
 | --- | --- | --- | --- | --- |
-| 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。 |
+| 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。 |
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
@@ -95,6 +98,7 @@ sources:
 ## 访问与数据边界
 
 - `DT-Home` 是当前 LifeKernel 主机的本机回环 SSH 别名，等价目标为 `Shaokun.Tang@localhost`。2026-09-09 已配置独立身份文件与 `IdentitiesOnly yes`，解决 SSH Agent 提交过多密钥导致的 `Too many authentication failures`；认证材料只保留在本机 `~/.ssh/`，不进入 LifeKernel Git。
+- 汤少坤日常在实验室通过 Codex 的远程连接使用这台主机，回宿舍后直接使用该主机。此前从远程入口切回本地入口时，会话会被原连接宿主锁定，无法顺畅接续；2026-09-09 确认的绕过方式是让宿舍端也通过 `DT-Home` 回环 SSH 使用同一台主机，使两地都落在同一远程宿主身份下并共享会话。当前可见副作用是 Codex 仍会同时从 `local` 与 `DT-Home` 枚举同一路径和同一会话，侧栏可能重复显示项目与任务；这不代表底层存在两份 LifeKernel 仓库。[来源](conversation://lifekernel/2026-09-09-codex-cross-location-session-workaround)
 - `fayu-dev-tsk` 是本机 `~/.ssh/config` 中 Fayu 开发服务器宿主机的访问别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件。
 - `hhu-lab-3090-tsk` 与 `hhu-lab-3090-root` 指向同一台 3090 服务器，分别以 `tsk`、`root` 登录，各自使用独立 SSH 身份文件；其 `192.168.134.154` 地址属于访问配置，实际连接前仍应确认所在网络可达。
 - `hhu-lab-a100-zhoujunyu` 是 A100 服务器的 SSH 别名，以 `zhoujunyu` 登录并使用独立 SSH 身份文件；其 `10.196.85.11` 地址属于访问配置，实际连接前仍应确认所在网络可达。
