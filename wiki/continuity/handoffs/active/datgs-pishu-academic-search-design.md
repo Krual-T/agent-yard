@@ -38,7 +38,7 @@ sources:
 
 目标开发仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。本轮核对基线为干净的 `develop@3549a41dca25f2534272f905ef86c9952d4e9cd7`。
 
-2026-09-09 已将最新复审通过的完整设计同步到飞书文档 revision 19，并核对搜索结果类型、深读边界、citation 流式恢复、文件参数、write 权限、实现顺序和验证用例：
+2026-09-09 已将最新复审通过的完整设计同步到飞书文档 revision 27，并核对搜索结果类型、深读边界、citation 流式恢复、文件参数、write 权限、旧 `workspace/materials/` 规则删除、实现顺序和验证用例：
 
 ```text
 https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
@@ -90,7 +90,8 @@ https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
 - 文件内包含核心结论、关键主张与交叉校验、综合分析与观点、必要的数据和图表建议。
 - 删除独立来源清单、交叉校验记录、综合分析笔记、数据资产与绘图建议以及 `SRC-*` 二次来源身份。
 - 搜索来源直接使用 hydrated citation；用户文件使用材料路径和页码、章节或表格位置。
-- 模型间内部材料复用 `workspace/materials/`，服务端缓存使用 `workspace/artifacts/`，不新增 `workspace/内部/`。
+- 不新增或复用模型间内部材料目录。调研分片沿用 `深度调研材料/`，后续角色通过现有阶段产物交接；搜索账本、论文缓存和工具产物使用 `workspace/artifacts/`。
+- 实现时删除 `workspace/materials/` 在 `FIXED_WORKFLOW_PATHS`、`HIDDEN_WORKFLOW_PATH_PREFIXES` 和 `is_fixed_workflow_path()` 中的固定、隐藏及 `dig_*.json` 专用匹配规则。历史 Sandbox 文件不迁移、不删除；规则移除后按普通工作区内容处理。
 
 ## 独立审阅发现并已修正的关键问题
 
