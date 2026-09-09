@@ -22,7 +22,7 @@ sources:
 
 ## 当前状态
 
-2026-09-09 已完成实现计划重写和 `write-technical-design` 独立技术审阅。用户随后明确收紧边界：现有 Web、KB 深读工具合同和副作用保持不变。对应章节修订后已通过原 `technical_design_reviewer` 定向复核，无阻断项、必须修改项或用户待决事项；尚未修改 DATGS 代码、运行实现测试或创建 DATGS 提交。
+2026-09-09 已完成实现计划重写和 `write-technical-design` 独立技术审阅。用户随后确认三项收敛：现有 Web、KB 深读工具合同和副作用保持不变；流式 citation 使用有界状态机保护标签外正文；write 学术权限复用子智能体 Definition 与 ToolManager，不新增逐阶段工具 grant。对应章节均已通过原 `technical_design_reviewer` 定向复核，无阻断项、必须修改项或用户待决事项；尚未修改 DATGS 代码、运行实现测试或创建 DATGS 提交。
 
 完整设计快照：
 
@@ -38,7 +38,7 @@ sources:
 
 目标开发仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。本轮核对基线为干净的 `develop@3549a41dca25f2534272f905ef86c9952d4e9cd7`。
 
-2026-09-09 已将最新复审通过的完整设计同步到飞书文档 revision 13，并核对搜索结果类型、深读边界、实现顺序和验证用例：
+2026-09-09 已将最新复审通过的完整设计同步到飞书文档 revision 19，并核对搜索结果类型、深读边界、citation 流式恢复、文件参数、write 权限、实现顺序和验证用例：
 
 ```text
 https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
@@ -70,16 +70,17 @@ https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
 - `desc` 由模型按引用位置生成，不进入来源表，不用搜索摘要代替。
 - `hydrate_citations` 负责按 index 补全来源字段、HTML 转义、alias 归一和幂等重建。
 - 普通消息遇到无效或畸形 citation 时静默删除标签并保留正文；正式文件和写作 checkpoint 遇到任一错误时整体拒绝，原内容不变。
-- `verify_citations(report_path)` 改为受 Sandbox 和 Writing WorkspaceGrant 限制的文件校验与原子改写工具。
-- Public Projector 单独接收明确的 sandbox ID，不把 Sandbox 定位塞进 `AssistantRuntimeContext`；流式投影缓冲 citation 片段，完成态在持久化前补全。
+- `verify_citations(file_path)` 改为受 Sandbox 和 Writing WorkspaceGrant 限制的文件校验与原子改写工具；`_MUTATING_PATH_TOOLS` 同样使用 `file_path`。
+- Public Projector 单独接收明确的 sandbox ID，不把 Sandbox 定位塞进 `AssistantRuntimeContext`。完成态从模型原始完整消息独立 hydration；流式投影使用单行、长度上限为 4096 字符的有界状态机，验证 `<citation` 后分隔符并感知单双引号，只丢弃确定的标签候选。前缀匹配失败、换行和可识别标签边界之后的正文继续输出。
 - Paper、Web、KB 分别渲染脚注。新标签按 canonical index 去重；历史无 index 的完整 citation 仅保留只读导出回退。
 - 删除 JSON citation 池、`submit_citations`、`save_citations` 和写作 `evidence_map.json` 补全链。
 
 ### write 权限与体裁
 
-- 只有 `write + pishu_report + macro_research + write/macro_researcher` 获得 `academic_source_search`。
-- 只有 `write + pishu_report + deep_research + write/research_specialist` 获得三个学术工具。
-- Definition ceiling、阶段受控工具扣除与加回、role grant、ToolManager `use_search` 共同决定最终权限；模型可见过滤和执行前拒绝复用同一计算。
+- `write/macro_researcher` 的 Definition 静态上限新增 `academic_source_search`；`write/research_specialist` 新增三个学术工具，其他 write 主体不声明。
+- 阶段策略沿用 `subagent_ids` 和嵌套 Definition 表达子智能体可达性，不新增 `stage_controlled_tools`、`subagent_tool_grants` 或学术专用中间件分支。
+- `AssistantRuntimeContext` 增加并传播 `genre`；ToolManager 在现有 `use_search` 门禁之外，对顶层 `assistant_id="write"` 检查 `genre == "pishu_report"`。递归子 Bundle 共享顶层 Runtime Context，因此判断顶层 ID，不能使用 `startswith("write/")`。
+- ToolManager 解析后的 Bundle 同时作为模型可见和执行前拒绝的工具上限。
 - Academic Assistant 保留现有能力，只同步新工具名和统一合同。
 - 先通过 Alembic 将 `write_task.genre='bluebook_article'` 回填为 `pishu_report`，再删除 `_LEGACY_WRITE_GENRE_ALIASES` 和 `normalize_write_genre()`；不保留旧错误标识兼容。
 
@@ -97,6 +98,9 @@ https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
 - `SearchResultBase` 不能声明后由子 `TypedDict` 覆盖的 `source_type`；判别字段只在三种来源 item 中分别声明。
 - Public Projector 当前 Context 没有 Sandbox 定位，必须显式传入 sandbox ID。
 - `verify_citations` 变为改写工具后必须进入 Writing WorkspaceGrant 路径校验。
+- `verify_citations` 已是通用正式文件工具，路径参数和写工具映射统一使用 `file_path`，不再使用 `report_path`。
+- 流式 citation 必须确认 `<citation` 后的标签名分隔符、跨 chunk 前缀失败原样回放，并仅把引号外的 `/>` 或 `>` 识别为边界，避免误删 `<citationary` 或被 `desc` 中的 `>` 提前截断。
+- write 嵌套子 Bundle 解析时看到的是顶层 `assistant_id="write"`；学术体裁门禁必须判断该值，否则非 `pishu_report` 会绕过限制。
 - loser alias 不能继续出现在模型和文件中，否则同一论文会生成重复脚注。
 - PDF 与 Markdown 两个文件分别替换不构成原子发布，必须在锁内用临时目录整体 rename。
 - 论文同类机械身份出现不同值时必须拒绝合并。
