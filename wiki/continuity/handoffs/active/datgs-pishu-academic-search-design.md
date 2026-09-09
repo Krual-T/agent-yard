@@ -38,6 +38,12 @@ sources:
 
 目标开发仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。本轮核对基线为干净的 `develop@3549a41dca25f2534272f905ef86c9952d4e9cd7`。
 
+2026-09-09 已将复审通过的完整设计导入飞书文档并核对 17 个章节和末尾完成标准：
+
+```text
+https://lawftech.feishu.cn/docx/SF0TdNFueohOzWx1U4mcSaDbnaf
+```
+
 ## 已确认设计
 
 ### Sandbox 搜索账本

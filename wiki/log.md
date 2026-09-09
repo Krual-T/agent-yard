@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-09
+* **Update**: Recorded the Feishu copy of the reviewed pishu academic search design
 * **Update**: Added wiki/continuity/handoffs/active/datgs-pishu-academic-search-design.md after the reviewed design was confirmed
 
 ## 2026-09-08
