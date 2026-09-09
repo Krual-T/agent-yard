@@ -1,0 +1,106 @@
+---
+type: Continuity Handoff
+title: DATGS 皮书学术检索与统一搜索账本设计
+description: 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
+tags: [continuity, work, datgs, writing-agent, academic-search, citation]
+status: stable
+generated:
+  by: lifekernel-continuity/1
+  at: 2026-09-09T11:41:41+08:00
+sources:
+  - id: pishu-academic-search-design-conversation
+    resource: conversation://lifekernel/2026-09-08-pishu-academic-search-design
+    author: human:tang-shaokun
+    last_modified: 2026-09-09T11:41:41+08:00
+  - id: datgs-backend-design-baseline
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=develop@3549a41dca25f2534272f905ef86c9952d4e9cd7
+    author: project:datgs-backend
+    last_modified: 2026-09-09T11:41:41+08:00
+---
+
+# DATGS 皮书学术检索与统一搜索账本设计
+
+## 当前状态
+
+2026-09-09 已完成实现计划重写和 `write-technical-design` 独立技术审阅。第二次修订后的设计通过 `technical_design_reviewer` 复审，无阻断项、必须修改项或用户待决事项；尚未修改 DATGS 代码、运行实现测试或创建 DATGS 提交。
+
+完整设计快照：
+
+```text
+/home/Shaokun.Tang/.codex/attachments/64c795f2-d69b-41d7-9b7b-b728a6428e0e/pishu-academic-search-technical-design.md
+```
+
+原计划只作为被替代输入，不再作为实现依据：
+
+```text
+/home/Shaokun.Tang/.codex/attachments/64c795f2-d69b-41d7-9b7b-b728a6428e0e/pasted-text.txt
+```
+
+目标开发仓库：`fayu-dev-tsk:/home/tsk/projects/datgs-backend`。本轮核对基线为干净的 `develop@3549a41dca25f2534272f905ef86c9952d4e9cd7`。
+
+## 已确认设计
+
+### Sandbox 搜索账本
+
+- Web、知识库和论文统一写入 `artifacts/search_records.sqlite3`，共享 Sandbox 内全局自增 index。
+- 采用 `citation_index`、`web_record`、`kb_record`、`paper_record` 四张表；通用 index 表不保存 title、summary 或 metadata JSON。
+- SQLite 使用短连接、`asyncio.to_thread()`、WAL、`BEGIN IMMEDIATE`、外键和 busy timeout；批量搜索写入全有或全无。
+- 同一来源再次出现时更新原记录并复用 index。
+- Paper 的 DOI、PMID、PMCID、arXiv 和平台 ID分别受唯一约束；多身份合并保留最小 index，旧 index 只在数据库中作为直接 alias。所有模型和文件输出规范化为 winner index。
+- 旧 `search_records.json` 不迁移、不兼容、不双写，新代码完全忽略。
+
+### 搜索、深读和学术工具
+
+- 所有搜索工具只返回统一 `results`，每项为 `index/source_type/title/summary`；先提交账本，再向模型返回。
+- Web、KB、Paper 使用同一个 `SearchResultItem` 类型，但保留 `build_web_result_item`、`build_kb_result_item`、`build_paper_result_item` 三个独立 builder。
+- `get_search_results(indices=...)` 用于按 index 回查，alias 返回 canonical winner。
+- `web_reader` 接受 index 或用户直接提供的 URL。URL 模式读取成功后写入 Web 账本并返回 index。
+- `list_kb_documents` 把浏览结果写入 KB 表并返回 index；`list_doc_chunks` 改为按 index 深读。
+- 学术工具定名为 `academic_source_search`、`identify_paper`、`fetch_paper`。`identify_paper` 复用 provider adapter，只有唯一论文成功落库；歧义和身份冲突不落库。
+- `fetch_paper(index)` 合法获取 PDF，用 PyMuPDF 生成带页码 Markdown，缓存到 `artifacts/papers/<canonical index>/`。锁文件位于最终目录外，使用同文件系统临时目录整体发布；模型用现有 `read` 分段读取 Markdown。
+
+### Citation
+
+- 整个 Agent Runtime 的模型写入协议统一为 `<citation index="17" desc="..." />`。
+- `desc` 由模型按引用位置生成，不进入来源表，不用搜索摘要代替。
+- `hydrate_citations` 负责按 index 补全来源字段、HTML 转义、alias 归一和幂等重建。
+- 普通消息遇到无效或畸形 citation 时静默删除标签并保留正文；正式文件和写作 checkpoint 遇到任一错误时整体拒绝，原内容不变。
+- `verify_citations(report_path)` 改为受 Sandbox 和 Writing WorkspaceGrant 限制的文件校验与原子改写工具。
+- Public Projector 单独接收明确的 sandbox ID，不把 Sandbox 定位塞进 `AssistantRuntimeContext`；流式投影缓冲 citation 片段，完成态在持久化前补全。
+- Paper、Web、KB 分别渲染脚注。新标签按 canonical index 去重；历史无 index 的完整 citation 仅保留只读导出回退。
+- 删除 JSON citation 池、`submit_citations`、`save_citations` 和写作 `evidence_map.json` 补全链。
+
+### write 权限与体裁
+
+- 只有 `write + pishu_report + macro_research + write/macro_researcher` 获得 `academic_source_search`。
+- 只有 `write + pishu_report + deep_research + write/research_specialist` 获得三个学术工具。
+- Definition ceiling、阶段受控工具扣除与加回、role grant、ToolManager `use_search` 共同决定最终权限；模型可见过滤和执行前拒绝复用同一计算。
+- Academic Assistant 保留现有能力，只同步新工具名和统一合同。
+- 先通过 Alembic 将 `write_task.genre='bluebook_article'` 回填为 `pishu_report`，再删除 `_LEGACY_WRITE_GENRE_ALIASES` 和 `normalize_write_genre()`；不保留旧错误标识兼容。
+
+### evidence-research
+
+- 总结专家对外只产出一份综合文件：中文为 `证据综合报告.md`，英文为 `evidence_synthesis_report.md`。
+- 文件内包含核心结论、关键主张与交叉校验、综合分析与观点、必要的数据和图表建议。
+- 删除独立来源清单、交叉校验记录、综合分析笔记、数据资产与绘图建议以及 `SRC-*` 二次来源身份。
+- 搜索来源直接使用 hydrated citation；用户文件使用材料路径和页码、章节或表格位置。
+- 模型间内部材料复用 `workspace/materials/`，服务端缓存使用 `workspace/artifacts/`，不新增 `workspace/内部/`。
+
+## 独立审阅发现并已修正的关键问题
+
+- 模型只看 index 后，Web URL 深读和 KB 文档深读必须同步改为 index 链路，同时保留用户直接 URL 入口。
+- Public Projector 当前 Context 没有 Sandbox 定位，必须显式传入 sandbox ID。
+- `verify_citations` 变为改写工具后必须进入 Writing WorkspaceGrant 路径校验。
+- loser alias 不能继续出现在模型和文件中，否则同一论文会生成重复脚注。
+- PDF 与 Markdown 两个文件分别替换不构成原子发布，必须在锁内用临时目录整体 rename。
+- 论文同类机械身份出现不同值时必须拒绝合并。
+- 未知论文类型不能默认标成期刊；作者列表保存为 JSON 数组。
+- 题名模糊或子串匹配只能召回，不能自动唯一识别。
+- citation 解析必须覆盖畸形、非自闭合和流结束未闭合情况。
+
+## 下一步
+
+1. 将通过复审的设计作为当前实现依据放入 DATGS `docs/design/`，按目标仓库文档规则更新 `docs/design/CHANGELOG.md` 和必要导航。
+2. 从设计的“基础账本、补全和深读能力”阶段开始实施，避免先删除旧 citation 池造成不可运行中间态。
+3. 实现过程中按设计列出的 SQLite、深读、学术、citation、权限、Prompt/Skill、导出和迁移场景做最小回归。
+4. 完成实现后把长期架构事实提炼到 DATGS `docs/architecture/`，再按目标仓库规则删除已完成设计。

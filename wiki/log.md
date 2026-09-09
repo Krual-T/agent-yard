@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-09
+* **Update**: Added wiki/continuity/handoffs/active/datgs-pishu-academic-search-design.md after the reviewed design was confirmed
+
 ## 2026-09-08
 * **Update**: 记录日报不再报告常规测试通过的用户要求与生成规则
 * **Update**: 补充新增日报信源观察请求来源
