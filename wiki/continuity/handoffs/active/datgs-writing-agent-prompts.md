@@ -17,6 +17,12 @@ sources:
   - id: datgs-test-deployment-incident
     resource: command://ssh/datgs-backend-test/2026-09-03
     author: system:remote
+  - id: datgs-pishu-skill-optimization
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=codex/20260910_optimize_pishu_skill
+    author: project:datgs-backend
+  - id: datgs-pishu-writing-direction
+    resource: conversation://lifekernel/2026-09-10-datgs-pishu-writing-skill
+    author: human:tang-shaokun
 ---
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
@@ -126,6 +132,16 @@ workspace/内部/
 - 2026-09-03 已逐项核验 `20260901_0001` 至 `0005` 目标的三张表、列、约束、索引、外键和旧表清理状态：必要目标结构均已存在。`write_task` 还保留早期代码生成的 `export_metadata` 列，其中 2 条记录非空，因此本次恢复没有删列或改业务数据，只把可逆的 Alembic 版本记录从 `20260831_0001` 校准到 `20260901_0005`。
 - 2026-09-03 14:38 已在测试机手动启动 DATGS；6007 恢复监听，主进程、Gunicorn 和 Celery 正常存在，`/internal/deployment` 连续返回 HTTP 200 与 `true`。启动时 Sandbox Squid 镜像因 Docker Hub 请求超时未拉取成功，沙箱代理暂未启动；该告警不阻断 API 和普通 Celery 服务，但 Sandbox 外网安装能力仍待单独恢复。
 - 开发机已从最新 `origin/develop@8f0f99ef` 创建 `codex/recover-deploy-precheck`，提交 `b28afe90`：`auto_deploy.sh` 先用 `lsof` 判断应用端口是否监听，无监听时明确警告并跳过活跃任务 HTTP 检查；有监听时仍严格执行 `ensure_deployable.sh`。相关 system tests 为 `13 passed`，`bash -n` 和 `git diff --check` 通过；分支尚未推送或合并。
+
+## 2026-09-10 皮书 Skill 写作经验优化
+
+- 汤少坤明确：当前 Writing 不再采用“思路—大纲—写作”的固定流水线，本次只能从旧 Dify 工作流提炼仍有价值的写作经验，不能恢复固定阶段、逐章 Agent 或新的 Workspace 中间产物。
+- 三份 Dify 导出已按数据只读提取，Prompt、代码节点和配置均未执行。临时提取脚本和机械结果留在开发会话的 `/tmp`，未进入 DATGS 或 LifeKernel Git。
+- 开发机分支为 `codex/20260910_optimize_pishu_skill`，在 `3a226c22` 基线上形成提交 `d9e4f4d1 refactor(skills): refine pishu writing guidance`，未推送；`pishu-report-writing` 从 `1.1.0` 升至 `1.2.0`。
+- Skill 只新增皮书专业边界：已有整书材料时区分总报告与分报告、专题报告的年度背景职责；总体、结构、机制与个案判断匹配证据尺度和代表性；指数、评价、排名连同样本、指标、权重、数据期和方法边界解释；案例不自动外推为普遍效果；跨年图表保留时间、统计口径和方法版本的可比性；对策只在任务确需且材料支持时生成。
+- 篇幅取舍、判断—证据—解释、一般章节衔接、直接陈述、低信息密度图表和一般图表分析继续由通用 writer、blueprint、reviewer Prompt 负责，不在皮书 Skill 重复定义。旧固定篇幅阈值、85 分门禁、评分循环、旧 citation 语法、Dify 节点变量和 JSON 胶水均未迁移。
+- 结构与挂载回归为 `52 passed`，`git diff --check` 通过。全仓测试审计仍报告既有测试的 DOC、PRIVATE、TEXT 和文件长度问题，本次未修改测试；模型是否稳定采用新增经验仍需真实皮书任务回归。
+- 独立审计发现共享 Runtime 的既有冲突：正文审读 Prompt 要求 reviewer 对 `草稿/文章.md` 调用 `verify_citations`，但当前路径权限把该工具视为写操作，而 reviewer 只能写 `审读记录.md`。不能通过开放正文写权限修补，应另行设计只读引用检查或“工具 × 路径”权限；本次未混入皮书 Skill 提交。
 
 ## 迁移边界与下一步
 
