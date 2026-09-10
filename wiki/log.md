@@ -1,8 +1,5 @@
 # LifeKernel Wiki Update Log
 
-## 2026-09-10
-* **Update**: 记录 DATGS 皮书 Skill 从旧 Dify 工作流提炼专业写作经验，并明确不恢复固定阶段
-
 ## 2026-09-09
 * **Update**: Recorded detached post-exit Codex project migration watcher
 * **Update**: Deployed one-shot post-exit migration for 277 LifeKernel task assignments to DT-Home
