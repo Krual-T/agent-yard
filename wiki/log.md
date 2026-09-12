@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-12
+* **Update**: Added DATGS automated testing and team quality-gate governance decision
+
 ## 2026-09-09
 * **Update**: Recorded detached post-exit Codex project migration watcher
 * **Update**: Deployed one-shot post-exit migration for 277 LifeKernel task assignments to DT-Home
