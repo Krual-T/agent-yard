@@ -6,8 +6,14 @@ tags: [continuity, lifekernel, periodic-report]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-19T08:20:32+08:00
+  at: 2026-09-14T15:34:00+08:00
 sources:
+  - id: daily-report-writing-rules-feedback
+    resource: conversation://lifekernel/2026-09-14-daily-report-writing-rules
+    author: human:tang-shaokun
+  - id: daily-report-automation-prompt
+    resource: ../../../../.agents/automations/report-day.md
+    author: process:jarvis
   - id: routine-test-reporting-preference
     resource: conversation://lifekernel/2026-09-08-routine-test-reporting-preference
     author: human:tang-shaokun
@@ -81,8 +87,8 @@ sources:
 
 ## 当前状态
 
-- 2026 年 9 月 14 日确认 09-09 之后日报没有进入采集：日报自动化的 `last_run_at` 在 09-10 至 09-14 每天继续推进，周报也在 09-12 推进，但 `automation_runs` 分别停在 09-09 和 09-05，没有创建 Agent 运行或证据事务。故障与 09-09 晚完成的线程项目迁移同时发生；迁移后的 LifeKernel 项目 ID 为 `bf8a87b8-d62b-41cb-8a43-7cada908debf`，日报、周报、月报和年报仍指向旧 ID `51cedb43-9f98-49cf-8c28-4767b5caf1b8`。当前高置信根因是自动化目标未随项目迁移更新，调度器记下触发时间后无法路由到有效项目。09-09 至 09-13 共五份日报待补，尚无对应采集事务。
-- 日报入口已按汤少坤要求做最小写作组合：继续由 `generate-periodic-report` 主导周期事实与结构，编写日报时同时使用 `ai-writing-rules`；没有追加句式黑名单或重复风格规则。
+- 2026 年 9 月 14 日确认并修复项目迁移后的自动化路由故障：日报、周报、月报和年报仍指向旧 LifeKernel 项目 ID `51cedb43-9f98-49cf-8c28-4767b5caf1b8`，调度器记录触发时间后无法创建有效 Agent 运行。四项外部 Automation 配置已统一改为新项目 ID `bf8a87b8-d62b-41cb-8a43-7cada908debf`，本机数据库监听已同步。09-09 至 09-13 五份日报和 2026-W37 周报已顺序采集、封存、生成、全库校验并分别提交；日、周 `list_due_periods.py` 均已返回空 targets。日报提交为 `6230b19`、`04f52ea`、`3e89178`、`d870252`、`684fcf6`，周报提交为 `f8013f5`。
+- 日报入口已按汤少坤要求做最小写作组合：继续由 `generate-periodic-report` 主导周期事实与结构，编写日报时同时使用 `ai-writing-rules`；没有追加句式黑名单或重复风格规则。初步回补对比以 09-01 至 09-08 的 8 份旧 analysis 和 09-09 至 09-13 的 5 份新 analysis 为样本：目标对照结构从 20 次、13.32 次/万字降为 0，命中文档从 8/8 降为 0/5，命中标题从 4/28 降为 0/11。新样本只有 6,182 字，日期主题和篇幅不等，当前结论只支持“目标句式已明显受控”；是否持续改善整体阅读价值仍需后续真实自动日报观察。[用户要求](conversation://lifekernel/2026-09-14-daily-report-writing-rules) [日报入口](../../../../.agents/automations/report-day.md)
 - 2026 年 9 月 8 日汤少坤要求观察新增信源后日报是否更好用。已启动同窗口影子对照，不先把篇幅或事件数量当作价值：基线为现有飞书-only 正式日报，处理组复用相同飞书快照并加入 LifeKernel Codex 对话、DATGS backend Codex 对话及已提交 Git；观察补回主线、状态转换、重复噪声、归因/时间错误和阅读层长度。当前 `rollout_status` 仍为 `pending-acceptance`，没有改变自动日报。
 - 影子对照已完成并封存 2026-08-30、2026-08-31 两个来源日。08-30 新证据纠正了飞书版对提交和推送状态的模糊表述：存在 4 个本地提交，但未发现远端分支包含最新 HEAD，并暴露仍未解决的集成与规范问题。08-31 LifeKernel 对话补回了飞书日报完全遗漏的蓝藻论文入库、场景专家路线纠正和 Oracle gap go/no-go 判断；DATGS 对话与 Git 又补充了 Writing 运行时、公开合同回退和真实提交内容。方向上新增信源明显提高主线恢复与状态准确性，不是单纯增加流水。
 - 同一对照也确认了发布前必须控制的噪声：未被用户采纳的助手建议、与用户当天行动无直接关系的第三方提交、外部研究转述和敏感健康材料不能因为“有记录”就自动进入阅读主线。当前只完成两天，尚不足以替代三日方向和七日发布验收；剩余 2026-09-01 至 2026-09-05 的来源日仍待完整提取和语义检查。
@@ -113,9 +119,9 @@ sources:
 
 ## 下一步
 
-1. 下一次 Scheduled 日报重点确认：干净工作区下能自动生成新闭合窗口，Drive 操作不再借用窗口外最新元数据，任务的窗口后完成状态不再倒灌当日事实。
+1. 下一次 Scheduled 日报重点确认：新项目 ID 能创建真实 Agent 运行并自动生成新闭合窗口；干净工作区下 Drive 操作不再借用窗口外最新元数据，任务的窗口后完成状态不再倒灌当日事实。
 2. 使用最新 `dialogue-git-v1` 输入继续 2026-09-01 至 2026-09-05 的来源日提取；先完成连续三日方向判断，再完成七日语义验收。编译时优先纳入改变当天理解的个人决定、纠正、阻塞、结果和 Git 可见状态；过滤常规测试通过、未采纳建议、无关第三方提交和不改变主线的重复流水。
-3. 在后续真实日报阅读中继续确认：无变化事项不逐日复制，关键变化和证据缺口仍完整；若来源部分失败，应如实标为 partial 并继续留在补跑目标中。
+3. 在后续真实日报阅读中继续确认：无变化事项不逐日复制，关键变化和证据缺口仍完整；`ai-writing-rules` 能持续减少机械对照表达且不损伤事实密度、判断边界和个人复盘价值；若来源部分失败，应如实标为 partial 并继续留在补跑目标中。
 4. 七日项目证据达到发布条件后，才将 `rollout_status` 从 `pending-acceptance` 改为 `active`，随后从启用后的下一个完整日报窗口观察三日方向与七日体验；不新增定时器。当前 09-06、09-07 补跑仍是飞书-only，不能因影子结果方向正面就宣称新信源已经正式启用。
 5. 根据真实阅读结果评估新遗留规则，并判断周、月、年各自是否具有独立消费价值。
 

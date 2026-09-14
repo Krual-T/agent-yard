@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "daily-report-direct-writing",
+  "title": "日报采用直接陈述并减少机械对照表达",
+  "status": "observing",
+  "trigger": {
+    "date": "2026-09-14",
+    "source": "user-perception",
+    "summary": "近期日报大量使用‘不是……而是……’结构，表达显得机械；用户要求直接组合 ai-writing-rules，不增加重复规则。",
+    "evidence_refs": [
+      "conversation://lifekernel/2026-09-14-daily-report-writing-rules"
+    ]
+  },
+  "change": {
+    "owner": "integration",
+    "version": "ai-writing-rules-composition-v1",
+    "commit": "df786f1",
+    "summary": "日报自动化继续使用 generate-periodic-report 作为结构主 Skill，并在编写日报时同时使用 ai-writing-rules。",
+    "rollback": "删除 .agents/automations/report-day.md 中组合 ai-writing-rules 的一句调用说明，恢复 df786f1 之前的入口。"
+  },
+  "measurement": {
+    "scope": "LifeKernel 正式日报 analysis.md；按报告标签分组，只统计正文与二级标题中的目标对照结构，不读取证据层原文。",
+    "exclude_meta_discussion": false,
+    "minimum_volume": {
+      "three_day_characters": 50000,
+      "seven_day_characters": 150000
+    },
+    "meaningful_change_pct": 20,
+    "metrics": [
+      {
+        "key": "contrast_pair_per_10k_chars",
+        "label": "不是／并非…而是 / 万字",
+        "unit": "per_10k_chars",
+        "direction": "decrease",
+        "role": "primary"
+      },
+      {
+        "key": "literal_er_shi_per_10k_chars",
+        "label": "字面量‘而是’ / 万字",
+        "unit": "per_10k_chars",
+        "direction": "decrease",
+        "role": "supporting"
+      },
+      {
+        "key": "reverse_er_bu_shi_per_10k_chars",
+        "label": "而不是 / 万字",
+        "unit": "per_10k_chars",
+        "direction": "decrease",
+        "role": "supporting"
+      },
+      {
+        "key": "hit_document_pct",
+        "label": "命中日报比例",
+        "unit": "percent",
+        "direction": "decrease",
+        "role": "supporting"
+      },
+      {
+        "key": "hit_heading_pct",
+        "label": "命中二级标题比例",
+        "unit": "percent",
+        "direction": "decrease",
+        "role": "supporting"
+      }
+    ],
+    "windows": [
+      {
+        "id": "baseline-existing-8d",
+        "label": "既有日报基线",
+        "role": "baseline",
+        "start": "2026-09-01",
+        "end": "2026-09-08",
+        "minimum_characters": 50000,
+        "snapshot": "snapshots/daily-report-direct-writing/baseline-existing-8d.json"
+      },
+      {
+        "id": "initial-backfill-5d",
+        "label": "启用规则后的首轮回补",
+        "role": "diagnostic",
+        "start": "2026-09-09",
+        "end": "2026-09-13",
+        "minimum_characters": 50000,
+        "compare_to": "baseline-existing-8d",
+        "snapshot": "snapshots/daily-report-direct-writing/initial-backfill-5d.json"
+      }
+    ]
+  },
+  "decision": {
+    "user_perception": null,
+    "metric_result": "首轮回补中目标结构降为 0，但新样本仅 6,182 字且主题难度、篇幅与旧样本不同，只作为方向性证据。",
+    "action": null,
+    "decided_at": null
+  }
+}
