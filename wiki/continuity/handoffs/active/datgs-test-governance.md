@@ -45,7 +45,7 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 ## 后续实施方向
 
 1. 2026-09-13 已把 5 个治理提交以 `cherry-pick --no-commit` 展开到开发机日常目录 `/home/tsk/projects/datgs-backend`，全部改动仅作为未提交工作区内容供汤少坤 review。
-2. 各开发者通过仓库命令显式安装 Hook；本轮没有在共享 Git 配置中执行安装，避免影响用户正在使用的其他 worktree。
+2. 开发机日常仓库已把本地 `core.hooksPath` 配置为 `.githooks`；其他开发者仍需通过仓库命令显式安装 Hook。
 3. 新增或修改测试继续执行“改动文件零违规、baseline 只能下降不能上升”；逐模块清偿剩余 46 个私有实现 scope 和 14 个语义文案 scope。
 4. 后续权限测试继续补认证缓存失效、横向/纵向越权、多租户隔离、资源状态和批量操作，不把 operation code 字段替身当作真实权限证明。
 5. 高风险纯逻辑再按风险引入分支覆盖和少量变异测试，不设置缺乏依据的全仓行覆盖率目标。
@@ -53,7 +53,6 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 ## 尚待确定
 
 - 汤少坤在 2026-09-12 明确决定，远程 CI、Codeup Required Check 和供应商流水线本轮暂不实施；仓库仅保留 `ci` profile 作为未来统一调用入口，不能把当前 Hook 描述成不可绕过的远端合并门禁。
-- 汤少坤 review 开发目录中的未提交改动后，再决定保留、调整、提交或丢弃；当前不得自动提交。
 
 ## 2026-09-13 人类可理解性复审
 
@@ -86,3 +85,13 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 2026-09-14 又完成并提交人类可理解性重构：`6b06c5d1 refactor(test): clarify governance tooling and rules`。四个治理脚本现集中在 `scripts/test_governance/`，分别命名为 `check_test_rules.py`、`quality_gate.py`、`change_impact.py`、`manage_hooks.py`；治理测试从 `tests/unit/governance` 独立到 `tests/governance`。审计样例已从平铺的 `*.case` 改为按 Rule ID 分组的 `tests/governance/fixtures/test_rules/<RULE_ID>/{reject,allow}_*.py.fixture`，并新增人类规则总表及同步测试。`audit` profile 改名为 `governance`，baseline 改名为 `.test-rule-baseline.json`，Hook、Makefile、Skill 和当前文档入口均已同步。完整 push profile通过：治理 54 项、fast 1229 项、API 166 项、integration-core 82 项；全仓规则检查为 0 error、9 advisory。暂存区 commit profile也通过。分支相对 `origin/develop` 领先 2 个提交，工作树干净，尚未 push，Hook 仍未安装。
 
 冲突已按远端功能优先解决：`test_diagram_capabilities.py` 保留绘图专家装配 `view_image` 的新合同并删除 Prompt 文案断言；`test_default_tool_contracts.py` 保留重构后的公开工具 schema 和运行分类测试。实际工作区重新通过完整本地 push profile：治理 53 项、fast 1282 项、API 166 项、integration-core 82 项；全仓审计仍为 0 error、9 advisory。`server/` 相对 `origin/develop` 没有未提交差异。隐藏风险仍有三项：远端新增的 Prompt 路由、图片 Markdown 和源文件/PNG 交付语义在删除字符串断言后尚无 Agent Eval 接替；新的 Sandbox 图片访问与多图限制属于高风险稳定行为，但首批 `tests/behaviors` 目录尚未登记；影响分析会因中央装配模块反向传播产生较宽的回归范围，单改绘图专家定义会扩张到 205 个生产文件和 134 个测试，属于保守误报而非漏测保证。Sandbox Dockerfile 的字体安装变化未执行真实镜像构建验证。rebase 前的完整工作区快照暂保留在 `stash@{0}` 作为回滚备份。
+
+## 2026-09-14 结构化测试合同门禁
+
+汤少坤最终决定，结构化测试 docstring 不是只用于 `@pytest.mark.behavior(...)` 的重要合同测试，而是所有 Pytest 测试函数和方法的统一要求；缺失或结构错误按 `DOC001 error` 处理，不降级为 warning。合同格式要求有内容且顺序正确的 `Given:`、`When:`、`Then:`，`Boundary:` 仅在真实应用、数据库、缓存、文件、外部协议替身、Docker 或跨进程边界影响证明能力时可选填写。静态规则只验证结构，不假装判断自然语言质量。
+
+现有 1174 个未迁移测试作为存量债务冻结在 `.test-rule-baseline.json`，按 207 个文件聚合记录；新增或改动测试文件不应用 baseline，文件内全部测试必须满足当前规则。当前分支相对 `origin/develop` 已改动的测试全部迁移为 GWT，因此 commit 和 push 检查均为 0 error；仍保留 9 条文件长度或函数复杂度 warning。
+
+行为目录同时升级为 schema v2，稳定合同显式记录 `given`、`when`、`then`、公开入口、风险和依赖。首批目录现有 21 个行为、30 条 Pytest 证据，覆盖认证、权限、写作、Agent 能力、知识库 SDK 和量化库关键合同。
+
+开发分支新增提交 `a5408d58 test: require structured test contracts`，相对 `origin/develop@906092b2` 领先 3 个提交，工作树干净且尚未 push。完整本地 push profile 已通过：governance 61 项、fast 1233 项、API 166 项、integration-core 82 项；integration-core 另有 124 项按 profile 排除。开发机本地 `core.hooksPath=.githooks` 已生效，实际 `git commit` 会自动执行 staged commit 门禁。
