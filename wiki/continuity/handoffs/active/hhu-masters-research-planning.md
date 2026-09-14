@@ -74,6 +74,9 @@ sources:
   - id: agent-memory-and-a100-frontier-interest
     resource: conversation://lifekernel/2026-09-01-agent-memory-a100-frontier
     author: human:tang-shaokun
+  - id: mae-remains-thesis-direction
+    resource: conversation://lifekernel/2026-09-14-mae-direction-correction
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -99,15 +102,15 @@ sources:
 ### 毕业论文与培养节点
 
 1. 按 2026 年 10 月 31 日前冻结两个论文大模块方案的既有目标，继续论文梳理、候选筛选、算力评估与初步实验；具体开题日期仍待确认。[来源](conversation://lifekernel/2026-08-27-proposal-planning)
-2. 根据 2026 年 9 月 1 日的方向重估，先独立探索 Agent 研究问题，再判断公司工作是否适合迁移为课题；候选需满足导师认可、研究工作量、学术与应用价值及硕士周期可完成性。[探索顺序](conversation://lifekernel/2026-09-01-agent-topic-survey) [筛选标准](conversation://lifekernel/2026-09-01-agent-topic-evaluation-criteria)
-3. Agent 记忆是当前关注的候选支线，具体问题与两个创新模块尚未冻结。MAE 保留为蓝藻项目历史候选，不再把“拔高 MAE 并寻找配套第二模块”列作当前论文必做项；恢复该论文方向需要新的明确决定。[方向变化](conversation://lifekernel/2026-09-01-thesis-direction-reconsideration) [记忆研究候选](conversation://lifekernel/2026-09-01-agent-memory-a100-frontier)
+2. 截至 2026 年 9 月 14 日，毕业论文研究方向仍是蓝藻项目中的 `MAE`（Model Adaptive Engine）；此前对 Agent 研究问题的探索没有替代 MAE 主线。[用户纠正](conversation://lifekernel/2026-09-14-mae-direction-correction)
+3. Agent 记忆只保留为曾探索的候选支线，不作为当前毕业论文方向。论文仍需围绕 MAE 拔高研究问题并确定第二个大模块。[用户纠正](conversation://lifekernel/2026-09-14-mae-direction-correction)
 4. 发明专利受理仍是[已确认毕业约束](../../../identity/tang-shaokun.md)，技术方案随候选评估确定；取得培养时间表后，再反推实验冻结、论文初稿、专利交底和受理的内部截止日期。[培养节点](conversation://lifekernel/2026-08-27-thesis-milestones)
 
 ## 当前边界
 
-- `MAE` 是候选创新点，不是已经确定或足以支撑论文的结论。
-- 截至 2026 年 9 月 1 日，汤少坤开始明显倾向不再把 `MAE` 作为毕业论文主线，并在评估能否将公司侧 Agent 工作抽象为研究方向；这是方向重估，不是已经冻结的新选题。[来源](conversation://lifekernel/2026-09-01-thesis-direction-reconsideration)
-- 当前选题探索暂不从公司工作迁移课题，而是先独立盘点 Agent 领域中仍值得研究、能够形成两个创新模块且适合硕士周期验证的问题；公司侧匹配留待后续再评估。[来源](conversation://lifekernel/2026-09-01-agent-topic-survey)
+- `MAE` 是当前毕业论文研究主线，但现有方案是否足以形成一个主要创新点、如何拔高，以及第二个大模块是什么，仍未冻结。[来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
+- 2026 年 9 月 1 日对 Agent 课题的讨论属于候选探索；汤少坤于 2026 年 9 月 14 日明确纠正，它没有造成研究方向变更。[来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
+- Agent 领域盘点可作为独立兴趣和备选研究资料保留，但不能再据此推断毕业论文已经转向 Agent。
 - Agent 候选方向不能只按热点和公开 benchmark 筛选，还需要同时判断导师是否会认可其研究工作量、硕士周期内能否完成、学术与应用价值是否充分，以及题目和技术路线能否避免显得只是 Prompt、API 调用或工程集成。[来源](conversation://lifekernel/2026-09-01-agent-topic-evaluation-criteria)
 - 当前进一步关注 LifeKernel 的 Wiki、`AGENTS.md` 热路由和 continuity handoff 能否抽象为 Agent 记忆研究，并希望利用 2×A100 80GB 开展有训练门槛的 7B 模型实验；候选任务需要同时满足研究价值、进入门槛和硕士可完成性，尚未冻结具体方向。[来源](conversation://lifekernel/2026-09-01-agent-memory-a100-frontier)
 - 2026 年 9 月 2 日的文献核查显示，Wiki memory 已从工程模式发展为快速形成的研究支线，代表工作包括 LLM-Wiki、Infini Memory、WikiLoop、TrajWiki、Agent Zero Memory 和 SearchWiki；因此“使用 Wiki 作为 memory”本身已不足以构成创新点，后续应聚焦 claim 级来源轨迹、动态更新与跨页传播、学习型 Wiki builder/navigator、人机共同治理或生命周期 benchmark。完整脉络见 [Agent Wiki Memory 研究脉络](../../../research/agent-wiki-memory.md)。
