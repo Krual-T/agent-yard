@@ -90,8 +90,10 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 
 汤少坤最终决定，结构化测试 docstring 不是只用于 `@pytest.mark.behavior(...)` 的重要合同测试，而是所有 Pytest 测试函数和方法的统一要求；缺失或结构错误按 `DOC001 error` 处理，不降级为 warning。合同格式要求有内容且顺序正确的 `Given:`、`When:`、`Then:`，`Boundary:` 仅在真实应用、数据库、缓存、文件、外部协议替身、Docker 或跨进程边界影响证明能力时可选填写。静态规则只验证结构，不假装判断自然语言质量。
 
-现有 1174 个未迁移测试作为存量债务冻结在 `.test-rule-baseline.json`，按 207 个文件聚合记录；新增或改动测试文件不应用 baseline，文件内全部测试必须满足当前规则。当前分支相对 `origin/develop` 已改动的测试全部迁移为 GWT，因此 commit 和 push 检查均为 0 error；仍保留 9 条文件长度或函数复杂度 warning。
+1174 个 DOC001 缺口已全部清零：其中 1086 条由三个并行子智能体按互斥模块范围迁移，另 88 条在上一提交完成。三个分组均验证去除 docstring 后的 AST 与修改前一致，确认没有改变测试逻辑。`.test-rule-baseline.json` 已删除全部 DOC001 allowance，只保留 43 个 `PRIVATE001` scope、13 个 `TEXT001` scope，分别对应 63 和 16 条历史违规。
 
-行为目录同时升级为 schema v2，稳定合同显式记录 `given`、`when`、`then`、公开入口、风险和依赖。首批目录现有 21 个行为、30 条 Pytest 证据，覆盖认证、权限、写作、Agent 能力、知识库 SDK 和量化库关键合同。
+批量 docstring 迁移暴露出“改动文件完全禁用所有 baseline”会迫使无关改动同时清理其他历史债务。门禁已改为：DOC001 对改动文件保持绝对严格；其他 error 按 `规则 + 文件 + 测试 scope + 数量` 精确匹配既有 allowance，新 scope 或数量增长仍阻断。这样维持不新增债务，同时不把无关历史重构强加给当前改动。
 
-开发分支新增提交 `a5408d58 test: require structured test contracts`，相对 `origin/develop@906092b2` 领先 3 个提交，工作树干净且尚未 push。完整本地 push profile 已通过：governance 61 项、fast 1233 项、API 166 项、integration-core 82 项；integration-core 另有 124 项按 profile 排除。开发机本地 `core.hooksPath=.githooks` 已生效，实际 `git commit` 会自动执行 staged commit 门禁。
+行为目录进一步升级为 schema v3，除 Given/When/Then、触发入口、风险和非代码依赖外，每条稳定合同还登记少量可经 AST 验证的公开 `code_anchors`；影响分析可在锚点模块或反向消费者变化时选择该行为的全部测试证据。首批目录仍为 21 个行为、30 条 Pytest 证据。
+
+开发分支新增三个提交：`a5408d58 test: require structured test contracts`、`0604c127 test: bind behavior contracts to code anchors`、`97c8ff1c test: document all pytest contracts`。分支相对 `origin/develop@906092b2` 领先 5 个提交，工作树干净且尚未 push。完整本地 push profile 已通过：governance 66 项、fast 1233 项、API 166 项、integration-core 82 项；最终 staged commit 门禁在 baseline 修正后通过 governance 67 项和 fast 1233 项。最终规则报告只有 5 条 READ001、6 条 READ002 warning，没有 error。开发机本地 `core.hooksPath=.githooks` 已生效。
