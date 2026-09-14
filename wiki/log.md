@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-14
+* **Update**: Recorded the MAE thesis story as whole-dataset single-model training versus scenario-split multi-expert training
 * **Update**: Corrected thesis direction: MAE remains the active research mainline as of 2026-09-14
 * **Update**: Updated wiki/continuity/handoffs/active/datgs-test-governance.md after clearing all DOC001 debt with subagents
 * **Update**: 记录周期报告优先使用可点击标题、编号仅作追溯补充的表达偏好

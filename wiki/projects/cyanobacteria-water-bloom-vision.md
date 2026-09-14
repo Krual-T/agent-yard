@@ -49,6 +49,9 @@ sources:
   - id: mae-remains-thesis-direction
     resource: conversation://lifekernel/2026-09-14-mae-direction-correction
     author: human:tang-shaokun
+  - id: mae-training-strategy-story
+    resource: conversation://lifekernel/2026-09-14-mae-training-strategy-story
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -106,5 +109,15 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 生产路由输入只能使用部署前可从单张图像取得的亮度、反光、纹理、清晰度、疑似前景统计及分类模型概率等信息。真实掩膜、真实指标、`oracle` 和所有专家的真实结果只能用于离线监督与评估，不能作为生产输入。低置信、分布外或质量异常样本应回退全场景基础模型。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
 MAE 的核心比较对象是固定最佳单专家 `best single`、逐图最优上界 `oracle` 和实际路由结果 `routed`；主要评价动态路由相对固定最佳专家的收益、与理论上界的差距及回退对高损失错误的控制。正式方案没有给出 mIoU、路由收益、面积误差或时延的合同数值阈值。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
+
+## MAE 毕业论文核心叙事
+
+截至 2026 年 9 月 14 日，汤少坤明确将 MAE 的论文故事定义为一种面向异质场景的拆分训练策略，而不是先把它叙述成复杂的路由或回退架构。设总数据集 `D` 按场景拆为 `n` 个互不重叠、等规模为 `d` 的子集 `D_i`，则唯一数据总量为 `n*d`：
+
+- **Baseline**：一个 DeepLab 使用完整的 `n*d` 数据联合训练；
+- **MAE**：`n` 个结构和训练配置相同的 DeepLab 专家，每个只使用对应的 `d` 条场景数据训练，整个专家系统合计仍使用同一份 `n*d` 数据；
+- 核心自变量是所有场景共享一套参数，还是各场景独立优化一套参数；核心假设是异质场景在单模型中可能发生梯度或特征干扰，而拆分训练能够形成更强的场景专门化能力。
+
+实验应先使用真实场景标签选择专家，将 MAE 与全量单模型 Baseline 对比，以隔离“拆分训练本身”的收益；只有该理想路由对比成立后，再加入学习型路由器，比较全量单模型、真实场景路由和实际 MAE 路由，从而单独量化路由误差。主要公平性边界是：两种方案的唯一训练数据相同，若训练轮数和配方一致，总样本处理量近似相同，单次推理均只运行一个 DeepLab；但 MAE 存储 `n` 套参数，因此还需区分场景拆分收益与总参数容量增加带来的收益。[来源](conversation://lifekernel/2026-09-14-mae-training-strategy-story)
 
 原始实施方案和架构图属于本机项目附件，不复制进 Git。汤少坤的长期身份与研究方向见 [`汤少坤`](../identity/tang-shaokun.md)。
