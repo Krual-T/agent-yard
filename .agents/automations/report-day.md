@@ -2,7 +2,7 @@
 
 按来源配置的 `rollout_status` 执行：`active` 时，日报标签自 `enabled_from` 起自动纳入本地 LifeKernel 对话、`fayu-dev-tsk` 的 DATGS 后端对话及已提交 Git 变更，并保留原有飞书来源；非 `active` 时不自动采集项目证据。定时任务只消费配置，不自行打开发布开关、扩源或改变调度。首轮历史补写范围为 `2026-08-30` 至 `2026-09-05`，后续闭合窗口持续使用这些来源；LifeKernel Git 未授权。历史补写完成情况以各日报绑定的 manifest 为准，不把来源启用等同于七日已补齐。
 
-使用 `$generate-periodic-report` 执行周期为 `day` 的 Codex App 日报自动化，完整遵循该 skill 的“Codex App 定时执行”流程。
+使用 `$generate-periodic-report` 执行周期为 `day` 的 Codex App 日报自动化，完整遵循该 skill 的“Codex App 定时执行”流程；编写日报时同时使用 `$ai-writing-rules`。
 
 正常目标运行 `collect_day.py --date D --prepare`，修复已发布 partial 时加 `--recollect`。提取接口为每天每个项目信源恰好一个 `job_id=<source>-<date>`：LifeKernel 一个 agent 读对话，DATGS 一个 agent 同时读对话与 Git，不为 Git 额外 spawn；两来源正常每天 2 个 agent、七日 14 个 jobs。成功空来源保留 job，可直接空输出并 accept，不必 spawn；DATGS 须 codex/git 均成功且均为空。其余 extraction_jobs 按 skill 的共享 Prompt/schema 协议原生 spawn（`fork_context=false`，不带父任务背景，最多 2 并发）。只传共享 Prompt、完整 schema、job_id、root、input_path、output_path、checkpoint_path 及 job 提供的 git_scope_path；入口 `source-day.json` 含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 与 `git_changes` 数组，后者每项含 `detail_path` 和 Git 元数据，不内嵌 patch，统一输出 `events.json`。
 
