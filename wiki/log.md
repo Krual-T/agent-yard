@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-15
+* **Update**: Added V-MoE and Soft MoE foundation papers for thesis route comparison
 * **Update**: Updated thesis MoE exploration boundary and primary-paper comparison
 * **Update**: Recorded original PDFs and reading order for MAE prior-work papers
 * **Update**: Closed Codex App Scheduled local-project binding failure after real 2026-09-14 daily report run

@@ -77,6 +77,12 @@ sources:
   - id: teacher-guided-sparse-routing
     resource: https://arxiv.org/abs/2604.21330
     author: arXiv
+  - id: vision-sparse-moe-foundation
+    resource: https://proceedings.neurips.cc/paper/2021/hash/48237d9f2dea8c74c2a72126cf63d933-Abstract.html
+    author: NeurIPS
+  - id: soft-moe-foundation
+    resource: https://arxiv.org/abs/2308.00951
+    author: arXiv
   - id: thesis-moe-exploration-20260915
     resource: conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration
     author: human:tang-shaokun
@@ -231,6 +237,8 @@ PatchConvMoE 的 patch 级路由、SpectralMoE 的视觉/深度 token 级特征�
 ## 2026-09-15 MoE 毕业论文候选扩展
 
 汤少坤明确区分：MAE 是蓝藻项目的交付；毕业论文**也许**可以直接研究视觉 MoE。此前 2026-09-14 曾明确说论文方向仍是 MAE；当前属于重新探索候选，不把“也许”记成已决定转题，也不假定必须沿用蓝藻数据。[当前表述](conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration)
+
+如果毕业论文改为网络内部稀疏视觉 MoE，先以 *Scaling Vision with Sparse Mixture of Experts*（V-MoE，NeurIPS 2021）和 *From Sparse to Soft Mixtures of Experts*（Soft MoE，ICLR 2024）建立基础坐标：前者是视觉 Transformer 的稀疏专家条件计算与动态计算预算，后者用可微 soft assignment 处理稀疏门控的训练不稳定、token dropping 等问题。二者主要报告视觉识别而非当前蓝藻分割；不能把这些经典架构与完整 checkpoint 图像级选择混为一种研究工作。[V-MoE 原文](https://proceedings.neurips.cc/paper/2021/hash/48237d9f2dea8c74c2a72126cf63d933-Abstract.html) [Soft MoE 原文](https://arxiv.org/abs/2308.00951)
 
 在上述已收录的 2020 场景整模型 MoE、2026 patch-wise CNN MoE、SpectralMoE 基础上，再读四篇不同层次的相邻研究。以下均来自论文原文/正式出版页，列为**阅读与创新边界**，不是已采用的方法：
 
