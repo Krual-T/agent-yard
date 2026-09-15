@@ -150,3 +150,5 @@ workspace/内部/
 - 本地阅读仓库为 `projects/fayu/datgs-backend`。2026-09-15 拉取时，远端已经没有 `develop` 分支；远端默认工作分支为 `user/tangshaokun/20260914_feat_attachment_parsing@6afe4046`。该快照包含 `20260901_refactor_writing_runtime@bafa29ca`、`20260910_opt_pishu_writing_quality@cbb54213` 和 `20260911_refactor_write_subagent_model@df1618d9`，因此当前以该最新远端快照阅读，未把其他分支伪装成 `develop`。
 - 已核准体裁 Skill 分配：通用长文不挂载体裁 Skill；专报的 `special-report-writing` 只提供给写作蓝图、正文写作、审验和正文修订智能体；皮书的 `pishu-report-writing` 还额外提供给宏观调研和总规划智能体，共覆盖宏观调研、总规划、写作蓝图、正文写作、审验和正文修订六个角色。
 - 最新快照中的仓库协作说明仍指向 `docs/repo_map/`，但该目录实际不存在；本次直接以原始源码、Prompt、Skill 和测试为依据，没有修改仓库地图。
+- 2026-09-15 已创建飞书文档《DATGS 智能撰写：写作流程、Prompt 与体裁 Skill》：`https://lawftech.feishu.cn/docx/FaFndHC3koaRsfxD2KdcKcs1nFd`。文档包含 9 阶段流程图、阶段总览、共同主编排 Prompt、各阶段调度 Prompt、对应专业智能体完整 Prompt、阶段产出说明、genre 与 Skill 分配表，以及专报和皮书两个体裁 Skill 原文。
+- 已通过飞书文档目录读取核对全部章节，通过画板代码与图片预览核对流程图；当前等待汤少坤审阅并提出删改意见。
