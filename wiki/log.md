@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-15
+* **Update**: Recorded original PDFs and reading order for MAE prior-work papers
 * **Update**: Closed Codex App Scheduled local-project binding failure after real 2026-09-14 daily report run
 * **Update**: Updated Codex cross-client sidebar state after 2026-09-15 reverse experiment
 * **Update**: Recorded 2026-09-15 daily report scheduler failure and unresolved project binding

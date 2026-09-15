@@ -57,7 +57,7 @@ sources:
     resource: https://openaccess.thecvf.com/content/CVPR2024/html/Chen_Mind_Marginal_Non-Crack_Regions_Clustering-Inspired_Representation_Learning_for_Crack_Segmentation_CVPR_2024_paper.html
     author: CVF
   - id: scene-semantic-segmentation-moe
-    resource: https://openaccess.thecvf.com/content_CVPRW_2020/html/w19/Pavlitska_Using_Mixture_of_Expert_Models_to_Gain_Insights_Into_Semantic_CVPRW_2020_paper.html
+    resource: https://openaccess.thecvf.com/content_CVPRW_2020/papers/w20/Pavlitskaya_Using_Mixture_of_Expert_Models_to_Gain_Insights_Into_Semantic_CVPRW_2020_paper.pdf
     author: CVF
   - id: patch-convolutional-moe-segmentation
     resource: https://openaccess.thecvf.com/content/CVPR2026W/SAIAD/html/Pavlitska_Design_and_Behavior_of_Sparse_Mixture-of-Experts_Layers_in_CNN-based_Semantic_CVPRW_2026_paper.html
@@ -138,6 +138,11 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 | A | *Local Precise Refinement: A Dual-Gated Mixture-of-Experts for Enhancing Foundation Model Generalization against Spectral Shifts*（SpectralMoE），arXiv 2026 | 使用场景路由器和像素级门控，将 foundation model 的基础预测与局部专家输出组合，直接面向光谱遥感分割的传感器和环境域偏移 | 是当前最接近“全局场景判断 + 局部困难区域专家”的近期研究；仍是预印本，且依赖光谱 foundation model，不能当成当前 RGB 完整 checkpoint 路由已经被验证 |
 | B | *MoE-based Mamba for Multi-scene Universal Remote Sensing Semantic Segmentation*，ICME 2025 | 面向多场景遥感像素级分割的任务指导专家结构，比 TG-ECNet 更接近蓝藻多场景分割 | 需要进一步核对推理是否依赖已知场景或任务身份；若依赖，则不能直接替代自感知路由 |
 | B | *BECoTTA: Input-dependent Online Blending of Experts for Continual Test-time Adaptation*，ICML 2024 | 输入依赖的低秩域专家和持续测试时适应，可作为专家专化和域路由结构参考 | 部署阶段需要在线更新，存在错误积累、复现和审计风险；不符合当前“离线训练、只路由推理”的优先边界 |
+
+### 2026-09-15 两篇原文的阅读入口
+
+- **先读 CVPRW 2020 的 Pavlitskaya 等人论文**：官方开放原文已下载到 `projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文献暂存/intake/2026-09-15/pdfs/pavlitskaya-scene-segmentation-moe-cvprw-2020.pdf`（原始附件不进 Git）。优先读 §3、§4.1、§4.2 与表 3：两个完整 FRRN A 分割专家按场景子集分别训练，全量 FRRN A 是对照，gate 加权组合专家结果。表 3 的道路类型划分在 Mixed 测试集上给出 baseline `0.771`、MoE `0.756`；天空/可行驶区域比例划分的 Mixed 测试集为 `0.822`、`0.801`。这篇证明拆分专家分割已是前置工作，但不证明拆分训练优于全量单模型；其实际 MoE 需要执行全部专家后组合，不能直接等同于只推理一个模型的 MAE。[官方原文](https://openaccess.thecvf.com/content_CVPRW_2020/papers/w20/Pavlitskaya_Using_Mixture_of_Expert_Models_to_Gain_Insights_Into_Semantic_CVPRW_2020_paper.pdf)
+- **再读 ICML 2025 的 TG-ECNet**：原文已在 `projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文献暂存/intake/2026-08-28/pdfs/tg-ecnet-icml-2025.pdf`，此前题录和 PDF 已导入 Zotero。优先读 §3.1—§3.3：它解决可见光/红外退化修复与融合，使用网络内部专家的任务感知门控和两阶段训练；`TaskMoE` 是模块别名，不是按场景分别训练完整分割模型的正式论文题名。[正式论文](https://proceedings.mlr.press/v267/sun25k.html)
 
 ### 当前研究判断
 
