@@ -83,6 +83,15 @@ sources:
   - id: soft-moe-foundation
     resource: https://arxiv.org/abs/2308.00951
     author: arXiv
+  - id: uncertainty-model-level-segmentation-moe
+    resource: https://arxiv.org/abs/2509.04816
+    author: arXiv
+  - id: adversarial-model-level-segmentation-moe
+    resource: https://arxiv.org/abs/2412.11608
+    author: arXiv
+  - id: patch-convolutional-moe-segmentation-preprint
+    resource: https://arxiv.org/abs/2604.13761
+    author: arXiv
   - id: thesis-moe-exploration-20260915
     resource: conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration
     author: human:tang-shaokun
@@ -248,6 +257,8 @@ PatchConvMoE 的 patch 级路由、SpectralMoE 的视觉/深度 token 级特征�
 | *UGDMoE: An Uncertainty-Guided Mixture-of-Experts Decoder for Open-Vocabulary Remote Sensing Segmentation*，*Remote Sensing* 18(9), 1349 (2026) | 以无额外标注的 alignment-risk 引导开放词汇遥感分割中的几何专化 decoder、输出校准和结构修正 | “用不确定性指导专家”也已是既有方向；它是开放词汇/遥感任务和网络内部 decoder，不等同于部署可用图像特征预测完整分割模型相对 E0 的收益 |
 | *Teacher-Guided Routing for Sparse Vision Mixture-of-Experts*（TGR-MoE），arXiv 2604.21330 | 用预训练 dense teacher 的中间表征伪监督 sparse vision MoE 路由，在图像分类评测上提升路由稳定性 | “教师引导路由”已有先例；若借用，应回答 dense teacher 的路由信号在**未见过采集日期/场景**能否反映语义分割专家的实际收益 |
 | *Enhancing Mixture-of-Experts Specialization via Cluster-Aware Upcycling*，arXiv 2604.13508 / CVPR 2026 | 从 dense 权重按语义激活聚类、低秩子空间初始化专家与 router，并用 ensemble 自蒸馏打破专家初始对称；评测为 CLIP ViT 分类/zero-shot/few-shot | “从通用模型复制出多个专家”和“聚类初始化”不是全新机制；候选问题是困难区域/失败模式驱动的专化能否增加**逐样本 oracle gap**且不破坏最佳单模型精度 |
+
+还需补读同一分割专家研究组的两篇模型级工作：*Extracting Uncertainty Estimates from Mixtures of Experts for Semantic Segmentation*（arXiv 2509.04816，ICCV 2025 STREAM workshop）比较 predictive entropy、mutual information、专家方差、gate entropy，并评估 OOD 下的校准；*Towards Adversarial Robustness of Model-Level Mixture-of-Experts Architectures for Semantic Segmentation*（arXiv 2412.11608）研究已有完整模型专家在对抗扰动下的鲁棒性。因此“MoE 不确定性”与“整模型专家更鲁棒”也不是未经做过的命题。更窄的未决问题是**不运行所有专家的条件下**，能否可靠决定何时只调用一个专家、何时回退强 E0，以及错误路由相对于单模型的代价。[不确定性原文](https://arxiv.org/abs/2509.04816) [对抗鲁棒性原文](https://arxiv.org/abs/2412.11608)
 
 三个暂定研究问题，均需在选定数据与导师认可口径后再决定：
 
