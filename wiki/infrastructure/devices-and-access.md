@@ -68,6 +68,9 @@ sources:
   - id: codex-dt-home-project-assignment-migration
     resource: command://codex-app-state-migration/2026-09-09
     author: system:local
+  - id: codex-cross-client-sidebar-reverse-experiment
+    resource: conversation://lifekernel/2026-09-15-codex-cross-client-sidebar-reverse-experiment
+    author: human:tang-shaokun
 ---
 
 # 设备与访问
@@ -117,8 +120,9 @@ sources:
 - 该绕法不会自动迁移历史侧栏归属。2026-09-09 实查时，共享状态库包含 267 条未归档的 LifeKernel 用户会话；一次上限为 50 条的任务查询中，已能同时从 `local` 与 `DT-Home` 读取至少 22 条相同会话。但 `.codex-global-state.json` 的 `thread-project-assignments` 和 `sidebar-project-thread-orders` 只把 3 条分配给新的 `DT-Home / LifeKernel` 项目；`remote-project-connection-backfill-completed` 已为 `true`，因此旧会话没有在新增该远程项目后再次自动回填。侧栏只显示 3 条是项目归属缺失，不是会话没有共享，也不是固定的三条展示上限。Codex 同时从两个宿主入口枚举同一路径和会话时还可能重复显示，但这不代表底层存在两份 LifeKernel 仓库。[来源](command://codex-app-state/2026-09-09)
 - SSH 远程连接的实际结构不是“每个客户端启动一份完整 app-server”。目标主机只运行一个常驻 CLI `app-server` daemon，并监听 `.codex/app-server-control/app-server-control.sock`；每个 Codex 客户端的 `codex app-server proxy` 只把该客户端的 SSH stdio 转发到同一个控制 socket。Node 包装进程和原生 `codex` 子进程是一条 proxy，不是两个逻辑服务。实验室与宿舍的两个 proxy 可以同时连接同一 daemon，无需为减少服务数量强制断开其中一个，但不应在两端同时操作同一会话。[来源](command://process-inspection/2026-09-09)
 - Fayu 开发机已验证相同结构：`tsk` 用户下一个常驻 daemon 同时接收实验室和宿舍两个 proxy；汤少坤确认两地使用 `datgs-backend` 时能共享相同会话历史且没有会话锁。DT-Home 通过回环 SSH 后在会话连续性与所有权路径上应获得同样效果。[来源](conversation://lifekernel/2026-09-09-codex-fayu-shared-session-observation) [运行态来源](command://ssh/fayu-dev-tsk/2026-09-09-codex-daemon)
-- DT-Home 与 Fayu 的关键差异是：DT-Home 同时还是 Codex Desktop 所在的物理主机，因此另有一份 Desktop 内置 app-server；它和 CLI daemon 都能读取同一套本机 `.codex` 会话状态。汤少坤此前直接从本地项目入口使用时，远程 daemon 已持有的会话会在 Desktop 内置 app-server 一侧表现为被远程占用或锁定；改走 `DT-Home` SSH 后，实验室与宿舍客户端都通过 proxy 汇入同一个 CLI daemon，不再跨两个 app-server 恢复同一会话。结合当前进程、socket 与传输日志，这是现有证据下对锁定差异的判断；侧栏重复和项目归属缺失仍是同机双入口留下的独立 UI 元数据问题。[来源](command://process-inspection/2026-09-09)
-- 2026-09-09 已确认需要迁移 277 条未归档的 LifeKernel 顶层可见任务到 `DT-Home / LifeKernel`：其中包括 241 条交互会话、35 条自动化历史和 1 条旧格式会话；排除 26 条 `exec` 后台记录及全部子智能体线程。首次在线写入后，运行中的 Codex App 用旧内存状态覆盖了文件，因此没有把临时成功误记为完成。已在本机部署一次性退出后迁移器 `.codex/backups/thread-project-migration-20260909T2055+0800/apply-after-codex-exit.sh`，并由独立 tmux 会话 `codex-project-migration-20260909` 托管；它等待当前 Codex Desktop 主进程退出、保留退出时备份，再原子更新 `thread-project-assignments` 与 `sidebar-project-thread-orders`，并保持 Fayu 项目的既有归属不变。迁移需在完整退出 Codex App、等待至少五秒后自动完成；重新打开后还需核验侧栏结果。[来源](command://codex-app-state-migration/2026-09-09)
+- DT-Home 与 Fayu 的关键差异是：DT-Home 同时还是 Codex Desktop 所在的物理主机，因此另有一份 Desktop 内置 app-server；它和 CLI daemon 都能读取同一套本机 `.codex` 会话状态。汤少坤此前直接从本地项目入口使用时，远程 daemon 已持有的会话会在 Desktop 内置 app-server 一侧表现为被远程占用或锁定；改走 `DT-Home` SSH 后，实验室与宿舍客户端都通过 proxy 汇入同一个 CLI daemon，不再跨两个 app-server 恢复同一会话。结合当前进程、socket 与传输日志，这是现有证据下对锁定差异的判断；会话可接续不等于侧栏状态跨客户端同步。[来源](command://process-inspection/2026-09-09)
+- 2026-09-09 曾将 277 条未归档的 LifeKernel 顶层可见任务迁入宿舍端的 `DT-Home / LifeKernel` 项目侧栏：其中包括 241 条交互会话、35 条自动化历史和 1 条旧格式会话；排除 26 条 `exec` 后台记录及全部子智能体线程。首次在线写入被运行中的 Codex App 用旧内存状态覆盖，后改用退出后迁移器备份并更新该客户端的 `thread-project-assignments` 与 `sidebar-project-thread-orders`，保留 Fayu 项目归属；迁移于当日完成。这次迁移解释该客户端为何保留较长的旧顺序列表，但不是 2026-09-15 实验室端新会话靠下的已证实直接原因。[来源](command://codex-app-state-migration/2026-09-09) [反向实验](conversation://lifekernel/2026-09-15-codex-cross-client-sidebar-reverse-experiment)
+- 2026-09-15，汤少坤提供并确认实验室客户端的反向实验：实验室 UI 新建 LifeKernel 会话后，远端 DT-Home 会话库出现该记录，同时实验室客户端自己的顺序表立即把 ID 插到索引 0（226 → 227），并写入指向本地 LifeKernel 项目 UUID 的归属；DT-Home 宿舍端的 277 项顺序表和项目归属均没有该 ID。从 DT-Home 命令行创建的另一条会话也进入同一远端库，却不在实验室或宿舍客户端的顺序表中。跨端共享的是会话内容及核心元数据，故 Search 可以找到；在本次实验的客户端上，`sidebar-project-thread-orders`、`thread-project-assignments`、置顶状态、项目 UUID 和远程连接 ID 各自本地维护。缺少实验室端顺序项的 2026-09-14 WeKnora 对话实际落在旧会话后方，即使侧栏的 `chatSortMode` 为 `updated_at`；实验室端还有两条仅在本地置顶的旧会话，`projectSortMode: manual` 只影响项目顺序。汤少坤已手动把 WeKnora 放入实验室顺序表索引 1，单条问题已解决；其他跨端新增会话仍可能需要在目标客户端通过 UI 移动。批量重建应先退出目标客户端并备份其状态，不应互相覆盖两台客户端的全局状态文件或修改远端 `state_5.sqlite`。[来源](conversation://lifekernel/2026-09-15-codex-cross-client-sidebar-reverse-experiment)
 - `fayu-dev-tsk` 是本机 `~/.ssh/config` 中 Fayu 开发服务器宿主机的访问别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件。
 - `hhu-lab-3090-tsk` 与 `hhu-lab-3090-root` 指向同一台 3090 服务器，分别以 `tsk`、`root` 登录，各自使用独立 SSH 身份文件；其 `192.168.134.154` 地址属于访问配置，实际连接前仍应确认所在网络可达。
 - `hhu-lab-a100-zhoujunyu` 是 A100 服务器的 SSH 别名，以 `zhoujunyu` 登录并使用独立 SSH 身份文件；其 `10.196.85.11` 地址属于访问配置，实际连接前仍应确认所在网络可达。
