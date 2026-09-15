@@ -80,6 +80,9 @@ sources:
   - id: thesis-moe-exploration
     resource: conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration
     author: human:tang-shaokun
+  - id: cyanobacteria-field-severity-observation
+    resource: conversation://lifekernel/2026-09-15-cyanobacteria-field-severity-observation
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -122,6 +125,12 @@ sources:
 - 不知道两周计划表的提交日期、11 月开题的具体日期、中期答辩和最终盲审日期、老师对验收成果的具体要求，也不知道发明专利受理的校内最晚时间。
 - 已记录的学校侧实验资源包括 2×RTX 3090 24GB 和 2×A100 80GB，模型级实验算力预计较充足；权威设备信息见[设备与访问](../../../infrastructure/devices-and-access.md)。实际排队、配额、存储和持续可用性仍需在排期前核对。
 - 后续制定详细计划前，应先盘点现状和明确验收口径；没有这些信息时只能形成阶段骨架，不能承诺具体模型指标。
+
+## 2026 年 9 月 15 日线下调研：水华严重程度
+
+汤少坤在线下调研后反馈：甲方当前更关心蓝藻水华的严重程度，而不只是点状、絮状等外观类别或分割面积；现有轻、中、重判断主要依赖人工主观评估。他提出把水华覆盖面积和区域内的密集程度结合为定量指标，并以热力图表达局部差异。观察到蓝藻有深浅乃至黄色外观，同时不同拍摄时间、无人机与监控视角、光照、水面波纹和反光会改变照片颜色，因而明确不主张把可见 RGB 深浅直接固定映射成密度。[本人调研反馈](conversation://lifekernel/2026-09-15-cyanobacteria-field-severity-observation)
+
+此处只记录甲方需求的转述和研究问题，**尚未**确认生态指标定义、甲方验收口径、水样真值来源、黄色区域的真实物质或新模型方案。下一步先与领域方区分“可见水面水华负荷／打捞优先级”与“水体藻细胞浓度／毒性风险”，再在同地点同时间采集不同密度区的图像与水样，测试 RGB 估计是否可跨采集条件稳定；不能在缺真值时承诺绝对密度或轻中重阈值。水华严重程度评估可以作为现有分割与面积算法的下游研究候选，不把尚未验证的热力图或密度回归直接并入 MAE 的在线路由输入。
 
 ## 2026 年 8 月 27 日 MAE 实现核查
 
