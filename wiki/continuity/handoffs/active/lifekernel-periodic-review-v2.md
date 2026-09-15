@@ -84,6 +84,7 @@ sources:
 - 当前正式采集仍只有飞书。2026 年 9 月 6 日汤少坤已批准实现本地 LifeKernel 与开发机 DATGS 后端的 Codex 对话接入，并要求最近七个闭合窗口补写；LifeKernel 包括有意义的个人规划、生活和研究讨论，不只限代码。未授权扩到 Claude、其他项目或设备；早先“不新增 Git”的范围已被后续纠正取代。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
 - 汤少坤随后指出日报必须包含 DATGS 后端 Git 变更，并明确要求接入后提交。DATGS 的对话与 Git 由同一个日子任务对照提取，不能拿聊天里的提交声明替代仓库变更证据；LifeKernel Git 不在新增范围内。[用户纠正及接入要求](conversation://lifekernel/2026-09-06-datgs-git-source-correction)
 - Scheduled 只负责触发。周期目标和 `start/end` 以脚本 runtime JSON 为唯一判定，`Last run` 只是上一次执行元数据，Agent 不再进行第二次日期合法性判断。
+- 2026 年 9 月 15 日汤少坤确认：LifeKernel Local Project 只作为 Scheduled 的长期运行容器，不在其中进行普通对话；日常对话继续使用 DT-Home remote project。自动化线程及其子任务继续由项目对话采集器排除，避免报告自我采集。
 - 日报标签 `D` 覆盖 `[D 08:05, D+1 08:05)`；周、月、年由完整下级窗口组成。跨越 `2026-08-15 08:05` 新旧口径的周期保持 `skipped_initial_incomplete`，除非以后明确批准历史重建。
 - 用户主动提供的可读材料可以进入相应日期的 `supplements/` 证据层，但仍需保留来源、AI 生成和责任归因边界。
 - 2026 年 9 月 6 日汤少坤进一步确认：每天每信源一个原生子任务；默认只提取真实用户消息和每轮助手最终回复，不是整个任务仅最后一句。工具证据仅疑点按需核查，AI 完成声明仍为 statement。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
@@ -91,7 +92,7 @@ sources:
 
 ## 当前状态
 
-- 2026 年 9 月 15 日 08:06:59 的日报 Scheduled 已触发，但 Codex App 在创建 Agent 运行前再次报错 `Automation project no longer exists`；当天没有新增 `automation_runs` 记录、日报线程、证据事务、正式产物或 Git 提交，`list_due_periods.py --period day` 在 14:24 仍将 `2026-09-14` 列为唯一 target。自动化 TOML 和 App 自动化数据库虽然已经写入新项目 ID `bf8a87b8-d62b-41cb-8a43-7cada908debf`，当前 App 状态库的项目注册表却为空，因此 9 月 14 日仅替换配置中的项目 ID 没有真正恢复调度。修复需要通过 App/正式 automation 接口重建有效项目绑定并做真实触发验收，不能继续把配置值更新当作完成；在获得修改外部状态的逐次确认前只保留现场，不自动改 App 配置。
+- 2026 年 9 月 15 日已关闭 `Automation project no longer exists` 故障。根因是 LifeKernel 只保留为 remote project，而 App Scheduled 创建运行时只解析 Local Project 注册表。已通过 App 创建根目录为 `/home/Shaokun.Tang/Projects/LifeKernel` 的 Local Project `2ebc3c41-e57b-4f12-952a-728896320091`，并将日、周、月、年四项任务统一重绑；systemd 四个回退 timer 保持 disabled。15:27 的真实日报触发成功创建 Agent 线程 `01a0a3f6-e3dc-7940-a55e-eab52eede828`，完成 `2026-09-14` 飞书证据采集、封存、报告生成、全库校验和本地提交 `e6cd5b9`；运行状态为 `PENDING_REVIEW`，`list_due_periods.py --period day` 已返回空 targets。Local Project 作为自动化基础设施长期保留，普通对话继续放在 remote project。
 - 2026 年 9 月 14 日确认并修复项目迁移后的自动化路由故障：日报、周报、月报和年报仍指向旧 LifeKernel 项目 ID `51cedb43-9f98-49cf-8c28-4767b5caf1b8`，调度器记录触发时间后无法创建有效 Agent 运行。四项外部 Automation 配置已统一改为新项目 ID `bf8a87b8-d62b-41cb-8a43-7cada908debf`，本机数据库监听已同步。09-09 至 09-13 五份日报和 2026-W37 周报已顺序采集、封存、生成、全库校验并分别提交；日、周 `list_due_periods.py` 均已返回空 targets。日报提交为 `6230b19`、`04f52ea`、`3e89178`、`d870252`、`684fcf6`，周报提交为 `f8013f5`。
 - 日报入口已按汤少坤要求做最小写作组合：继续由 `generate-periodic-report` 主导周期事实与结构，编写日报时同时使用 `ai-writing-rules`；没有追加句式黑名单或重复风格规则。初步回补对比以 09-01 至 09-08 的 8 份旧 analysis 和 09-09 至 09-13 的 5 份新 analysis 为样本：目标对照结构从 20 次、13.32 次/万字降为 0，命中文档从 8/8 降为 0/5，命中标题从 4/28 降为 0/11。新样本只有 6,182 字，日期主题和篇幅不等，当前结论只支持“目标句式已明显受控”；是否持续改善整体阅读价值仍需后续真实自动日报观察。[用户要求](conversation://lifekernel/2026-09-14-daily-report-writing-rules) [日报入口](../../../../.agents/automations/report-day.md)
 - 2026 年 9 月 8 日汤少坤要求观察新增信源后日报是否更好用。已启动同窗口影子对照，不先把篇幅或事件数量当作价值：基线为现有飞书-only 正式日报，处理组复用相同飞书快照并加入 LifeKernel Codex 对话、DATGS backend Codex 对话及已提交 Git；观察补回主线、状态转换、重复噪声、归因/时间错误和阅读层长度。当前 `rollout_status` 仍为 `pending-acceptance`，没有改变自动日报。
@@ -124,11 +125,10 @@ sources:
 
 ## 下一步
 
-1. 经汤少坤逐次确认后，通过 Codex App 或正式 automation 接口重建日报、周报、月报和年报的有效项目绑定；先用真实触发确认新增 `automation_runs` 与 Agent 线程，再补跑 `2026-09-14` 日报并验证 target 清空。不能继续仅修改 TOML 或本机数据库中的项目 ID。
-2. 使用最新 `dialogue-git-v1` 输入继续 2026-09-01 至 2026-09-05 的来源日提取；先完成连续三日方向判断，再完成七日语义验收。编译时优先纳入改变当天理解的个人决定、纠正、阻塞、结果和 Git 可见状态；过滤常规测试通过、未采纳建议、无关第三方提交和不改变主线的重复流水。
-3. 在后续真实日报阅读中继续确认：无变化事项不逐日复制，关键变化和证据缺口仍完整；`ai-writing-rules` 能持续减少机械对照表达且不损伤事实密度、判断边界和个人复盘价值；若来源部分失败，应如实标为 partial 并继续留在补跑目标中。
-4. 七日项目证据达到发布条件后，才将 `rollout_status` 从 `pending-acceptance` 改为 `active`，随后从启用后的下一个完整日报窗口观察三日方向与七日体验；不新增定时器。当前 09-06、09-07 补跑仍是飞书-only，不能因影子结果方向正面就宣称新信源已经正式启用。
-5. 根据真实阅读结果评估新遗留规则，并判断周、月、年各自是否具有独立消费价值。
+1. 使用最新 `dialogue-git-v1` 输入继续 2026-09-01 至 2026-09-05 的来源日提取；先完成连续三日方向判断，再完成七日语义验收。编译时优先纳入改变当天理解的个人决定、纠正、阻塞、结果和 Git 可见状态；过滤常规测试通过、未采纳建议、无关第三方提交和不改变主线的重复流水。
+2. 在后续真实日报阅读中继续确认：无变化事项不逐日复制，关键变化和证据缺口仍完整；`ai-writing-rules` 能持续减少机械对照表达且不损伤事实密度、判断边界和个人复盘价值；若来源部分失败，应如实标为 partial 并继续留在补跑目标中。
+3. 七日项目证据达到发布条件后，才将 `rollout_status` 从 `pending-acceptance` 改为 `active`，随后从启用后的下一个完整日报窗口观察三日方向与七日体验；不新增定时器。当前 09-06、09-07 补跑仍是飞书-only，不能因影子结果方向正面就宣称新信源已经正式启用。
+4. 根据真实阅读结果评估新遗留规则，并判断周、月、年各自是否具有独立消费价值。
 
 ## 资料
 

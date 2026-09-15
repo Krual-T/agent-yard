@@ -9,6 +9,7 @@
 - 主机：`DT-Home`
 - 项目路径：`/home/Shaokun.Tang/Projects/LifeKernel`
 - 调度器：Linux Codex/ChatGPT 桌面 App Scheduled，本地项目模式
+- 项目分工：Local Project `2ebc3c41-e57b-4f12-952a-728896320091` 只作为 Scheduled 运行容器并长期保留；日常对话继续使用 DT-Home remote project。自动化线程及其子任务由项目对话采集器排除。
 - 时区：`Asia/Shanghai`
 - 运行条件：主机开机、项目仍在原路径、图形用户会话已登录且桌面 App 在运行
 - 桌面 App 自启动：`~/.config/autostart/chatgpt.desktop`
@@ -23,9 +24,9 @@
 
 ## 已部署任务
 
-| 任务 | App automation id | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-08-26） |
+| 任务 | App automation id | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-09-15） |
 |---|---|---|---|---|---|---|
-| 日报 | `lifekernel-daily-report` | 每天 08:05，App 约有 1 分钟分散延迟 | 最近稳定日报之后、已闭合的 `[D 08:05, D+1 08:05)` | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest；本机可视化 | ACTIVE；精确窗口契约自 2026-08-15 08:05 生效 |
+| 日报 | `lifekernel-daily-report` | 每天 08:05，App 约有 1 分钟分散延迟 | 最近稳定日报之后、已闭合的 `[D 08:05, D+1 08:05)` | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest；本机可视化 | ACTIVE；2026-09-15 完成本地项目重绑和真实补跑验收 |
 | 周报 | `lifekernel-weekly-report` | 每周六 10:00，App 约有 1 分钟分散延迟 | 已闭合的前一周六 08:05 至本周六 08:05 | 周六至周五 7 份日报 facts、上一周 facts（可选） | 周 facts、analysis 和索引；本机可视化 | ACTIVE；W32 及更早报告保留旧口径 |
 | 月报 | `lifekernel-monthly-report` | 每月 1 日 11:00 | 已闭合的当月 1 日 08:05 至次月 1 日 08:05 | 范围内全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026-08 不自动生成 |
 | 年报 | `lifekernel-yearly-report` | 每年 1 月 2 日 12:00 | 已闭合的当年 1 月 1 日 08:05 至次年 1 月 1 日 08:05 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026 年不自动生成 |
