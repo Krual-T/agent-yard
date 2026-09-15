@@ -65,6 +65,21 @@ sources:
   - id: spectralmoe-local-precise-refinement
     resource: https://arxiv.org/abs/2603.13352
     author: arXiv
+  - id: moe-ram-driving-segmentation
+    resource: https://arxiv.org/abs/2512.06664
+    author: arXiv
+  - id: ugdmoe-open-vocabulary-segmentation
+    resource: https://doi.org/10.3390/rs18091349
+    author: MDPI
+  - id: cluster-aware-upcycling
+    resource: https://arxiv.org/abs/2604.13508
+    author: arXiv
+  - id: teacher-guided-sparse-routing
+    resource: https://arxiv.org/abs/2604.21330
+    author: arXiv
+  - id: thesis-moe-exploration-20260915
+    resource: conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration
+    author: human:tang-shaokun
 ---
 
 # 蓝藻视觉识别论文库与研究脉络
@@ -135,7 +150,7 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 | A | *Mind Marginal Non-Crack Regions: Clustering-Inspired Representation Learning for Crack Segmentation*，CVPR 2024 | 将低对比、异质纹理和模糊边缘附近的背景视为歧义区域，先估计不确定性，再以聚类式表征学习处理不可靠监督 | 裂缝的连续细线先验不能直接套到蓝藻；需要把目标改为岸线/植被 Precision、稀疏低对比 Recall 和跨日期稳定性，而不只是边界指标 |
 | A | *Using Mixture of Expert Models to Gain Insights Into Semantic Segmentation*，CVPRW 2020，及其后续扩展 | 以不同道路场景训练完整分割专家，再由图像特征门控融合，是当前找到的最直接“场景专家语义分割”先例 | 没有以“专家相对通用模型的真实收益”监督路由，也没有显式无收益回退 |
 | A | *Design and Behavior of Sparse Mixture-of-Experts Layers in CNN-based Semantic Segmentation*，CVPRW 2026 | 在局部 feature patch 上进行稀疏卷积专家路由，适合一张水面图中同时出现反光区、藻团区和岸边区的局部异质性 | 论文重点是内部条件计算和路由稳定性，不等同于具有可解释场景定义的完整模型专家 |
-| A | *Local Precise Refinement: A Dual-Gated Mixture-of-Experts for Enhancing Foundation Model Generalization against Spectral Shifts*（SpectralMoE），arXiv 2026 | 使用场景路由器和像素级门控，将 foundation model 的基础预测与局部专家输出组合，直接面向光谱遥感分割的传感器和环境域偏移 | 是当前最接近“全局场景判断 + 局部困难区域专家”的近期研究；仍是预印本，且依赖光谱 foundation model，不能当成当前 RGB 完整 checkpoint 路由已经被验证 |
+| A | *Local Precise Refinement: A Dual-Gated Mixture-of-Experts for Enhancing Foundation Model Generalization against Spectral Shifts*（SpectralMoE），arXiv 2026 | 基于视觉 foundation model，对视觉与估计深度特征分别做局部门控、专家特征调整，再跨注意力融合；面向光谱遥感跨域分割 | 先前把它记成“场景路由器 + 像素级预测与完整专家融合”不准确；它不是完整分割 checkpoint 的图像级选择，也不是 E0 预测回退。仍是预印本 |
 | B | *MoE-based Mamba for Multi-scene Universal Remote Sensing Semantic Segmentation*，ICME 2025 | 面向多场景遥感像素级分割的任务指导专家结构，比 TG-ECNet 更接近蓝藻多场景分割 | 需要进一步核对推理是否依赖已知场景或任务身份；若依赖，则不能直接替代自感知路由 |
 | B | *BECoTTA: Input-dependent Online Blending of Experts for Continual Test-time Adaptation*，ICML 2024 | 输入依赖的低秩域专家和持续测试时适应，可作为专家专化和域路由结构参考 | 部署阶段需要在线更新，存在错误积累、复现和审计风险；不符合当前“离线训练、只路由推理”的优先边界 |
 
@@ -211,7 +226,28 @@ Router 监督所需的逐图 E0/E1/E2 性能必须来自专家未训练过的样
 
 `自动统计和 E0 错误候选 → 不依赖领域知识的证据卡复核 → E1 训练与互补性验证 → 必要时 E2 → Oracle gap → 独立 gain router → 保守回退 → 最终 test`。
 
-PatchConvMoE、SpectralMoE 的像素级门控、BECoTTA 的在线域专家和 MLoRE 的低秩通用路径都可作为后续结构升级，但不应在模型级 hard routing 尚未成立时同时引入。
+PatchConvMoE 的 patch 级路由、SpectralMoE 的视觉/深度 token 级特征调整、BECoTTA 的在线域专家和 MLoRE 的低秩通用路径都可作为后续结构升级，但不应在模型级 hard routing 尚未成立时同时引入。
+
+## 2026-09-15 MoE 毕业论文候选扩展
+
+汤少坤明确区分：MAE 是蓝藻项目的交付；毕业论文**也许**可以直接研究视觉 MoE。此前 2026-09-14 曾明确说论文方向仍是 MAE；当前属于重新探索候选，不把“也许”记成已决定转题，也不假定必须沿用蓝藻数据。[当前表述](conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration)
+
+在上述已收录的 2020 场景整模型 MoE、2026 patch-wise CNN MoE、SpectralMoE 基础上，再读四篇不同层次的相邻研究。以下均来自论文原文/正式出版页，列为**阅读与创新边界**，不是已采用的方法：
+
+| 论文 | 已经解决/推进 | 对候选论文的压力或可检验空位 |
+| --- | --- | --- |
+| *Statistic-Augmented, Decoupled MoE Routing and Aggregating in Autonomous Driving*（MoE-RAM），arXiv 2512.06664 | 在自动驾驶场景语义分割中，利用统计原型检索改善专家匹配，并用统计距离重新加权专家输出 | “场景统计辅助路由”本身不是空位；但它做专家输出聚合，不直接回答只运行一个模型时的净收益、成本与负迁移控制。先核对其计算预算和对强单模型的跨场景优势 |
+| *UGDMoE: An Uncertainty-Guided Mixture-of-Experts Decoder for Open-Vocabulary Remote Sensing Segmentation*，*Remote Sensing* 18(9), 1349 (2026) | 以无额外标注的 alignment-risk 引导开放词汇遥感分割中的几何专化 decoder、输出校准和结构修正 | “用不确定性指导专家”也已是既有方向；它是开放词汇/遥感任务和网络内部 decoder，不等同于部署可用图像特征预测完整分割模型相对 E0 的收益 |
+| *Teacher-Guided Routing for Sparse Vision Mixture-of-Experts*（TGR-MoE），arXiv 2604.21330 | 用预训练 dense teacher 的中间表征伪监督 sparse vision MoE 路由，在图像分类评测上提升路由稳定性 | “教师引导路由”已有先例；若借用，应回答 dense teacher 的路由信号在**未见过采集日期/场景**能否反映语义分割专家的实际收益 |
+| *Enhancing Mixture-of-Experts Specialization via Cluster-Aware Upcycling*，arXiv 2604.13508 / CVPR 2026 | 从 dense 权重按语义激活聚类、低秩子空间初始化专家与 router，并用 ensemble 自蒸馏打破专家初始对称；评测为 CLIP ViT 分类/zero-shot/few-shot | “从通用模型复制出多个专家”和“聚类初始化”不是全新机制；候选问题是困难区域/失败模式驱动的专化能否增加**逐样本 oracle gap**且不破坏最佳单模型精度 |
+
+三个暂定研究问题，均需在选定数据与导师认可口径后再决定：
+
+1. **专家互补性的形成**：以相同强 E0 初始化，比较普通数据专化、语义激活聚类、基于困难区域/错误模式的专化；主要看跨组 oracle gap、最坏组表现和全局最佳单模型，不以专家数量或平均 diversity 当成果。
+2. **预算约束下的可靠路由**：比较场景/原型分类、teacher 路由、相对 E0 收益预测与保守拒绝；报告单模型推理成本、负迁移率、风险-覆盖和跨组有效增益。不能把没有文献同时拼出所有组件等同于方法创新。
+3. **图像级还是局部级路由**：对同一图中同时出现岸线、反光和稀疏目标的混合场景，比较完整模型 hard routing 与共享主干的 patch/token 条件计算；评价混合场景精度、训练复杂度、实际吞吐与落地难度。已有 2026 patch-wise 与 SpectralMoE 已直接覆盖一部分，需要找到比“换路由粒度”更明确的失败假设。
+
+当前优先粗读顺序：2020 场景整模型分割 → MoE-RAM 和 2026 patch-wise 分割 → UGDMoE / SpectralMoE → TGR-MoE / cluster-aware upcycling。前两组先决定是延伸**整模型收益路由**，还是转向**网络内部稀疏 MoE**；两条路径的实验成本、数据需求和创新边界不同，不宜在开题前混写成一个方向。
 
 ## 维护合同草案
 

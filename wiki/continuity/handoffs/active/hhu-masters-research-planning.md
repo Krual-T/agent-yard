@@ -77,6 +77,9 @@ sources:
   - id: mae-remains-thesis-direction
     resource: conversation://lifekernel/2026-09-14-mae-direction-correction
     author: human:tang-shaokun
+  - id: thesis-moe-exploration
+    resource: conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
@@ -102,13 +105,14 @@ sources:
 ### 毕业论文与培养节点
 
 1. 按 2026 年 10 月 31 日前冻结两个论文大模块方案的既有目标，继续论文梳理、候选筛选、算力评估与初步实验；具体开题日期仍待确认。[来源](conversation://lifekernel/2026-08-27-proposal-planning)
-2. 截至 2026 年 9 月 14 日，毕业论文研究方向仍是蓝藻项目中的 `MAE`（Model Adaptive Engine）；此前对 Agent 研究问题的探索没有替代 MAE 主线。[用户纠正](conversation://lifekernel/2026-09-14-mae-direction-correction)
-3. Agent 记忆只保留为曾探索的候选支线，不作为当前毕业论文方向。论文仍需围绕 MAE 拔高研究问题并确定第二个大模块。[用户纠正](conversation://lifekernel/2026-09-14-mae-direction-correction)
-4. 发明专利受理仍是[已确认毕业约束](../../../identity/tang-shaokun.md)，技术方案随候选评估确定；取得培养时间表后，再反推实验冻结、论文初稿、专利交底和受理的内部截止日期。[培养节点](conversation://lifekernel/2026-08-27-thesis-milestones)
+2. 2026 年 9 月 14 日，汤少坤曾明确说毕业论文研究方向仍是蓝藻项目中的 `MAE`（Model Adaptive Engine）；此前对 Agent 研究问题的探索没有替代 MAE 主线。[当时的纠正](conversation://lifekernel/2026-09-14-mae-direction-correction)
+3. 2026 年 9 月 15 日，汤少坤进一步明确 MAE 是**项目的**，并提出毕业论文“也许可以直接交 MoE”；当前任务是继续找相近论文、探索 idea。此表述与前一日的论文方向陈述不同，尚非正式确定毕业论文转题或冻结为具体 MoE 架构；不把项目 MAE 交付与论文研究候选混作同一项。新一轮论文比对见[蓝藻视觉识别论文库与研究脉络](../../../research/cyanobacteria-vision-literature.md)。[当前陈述](conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration)
+4. Agent 记忆只保留为曾探索的候选支线；论文具体 MoE 问题与第二个大模块均未确定。[2026-09-14 纠正](conversation://lifekernel/2026-09-14-mae-direction-correction) [2026-09-15 新候选](conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration)
+5. 发明专利受理仍是[已确认毕业约束](../../../identity/tang-shaokun.md)，技术方案随候选评估确定；取得培养时间表后，再反推实验冻结、论文初稿、专利交底和受理的内部截止日期。[培养节点](conversation://lifekernel/2026-08-27-thesis-milestones)
 
 ## 当前边界
 
-- `MAE` 是当前毕业论文研究主线，但现有方案是否足以形成一个主要创新点、如何拔高，以及第二个大模块是什么，仍未冻结。[来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
+- 蓝藻项目的 `MAE` 交付继续有效；2026-09-15 的毕业论文 MoE 候选仍在找论文和 idea，不推定与 MAE 同题，也不推定已脱离蓝藻应用。如何形成两个主要创新点尚未冻结。[来源](conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration)
 - 2026 年 9 月 1 日对 Agent 课题的讨论属于候选探索；汤少坤于 2026 年 9 月 14 日明确纠正，它没有造成研究方向变更。[来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
 - Agent 领域盘点可作为独立兴趣和备选研究资料保留，但不能再据此推断毕业论文已经转向 Agent。
 - Agent 候选方向不能只按热点和公开 benchmark 筛选，还需要同时判断导师是否会认可其研究工作量、硕士周期内能否完成、学术与应用价值是否充分，以及题目和技术路线能否避免显得只是 Prompt、API 调用或工程集成。[来源](conversation://lifekernel/2026-09-01-agent-topic-evaluation-criteria)
