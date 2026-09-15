@@ -140,3 +140,13 @@ workspace/内部/
 5. 将开发机 `codex/recover-deploy-precheck` 的 `b28afe90` 经审阅后合入实际部署分支；后续补正式迁移清理仍有业务数据的 `write_task.export_metadata`，不得直接删列；
 6. 单独恢复测试机 Sandbox Squid 镜像拉取或提供受控镜像源，并验证 Sandbox 外网安装能力；
 7. 核对用户可见说明、确认和结果，禁止暴露内部状态及实现字段；形成逐阶段审查矩阵和整改清单后，再开展真实长会话回归、PR 审阅、迁移收口和前端联调。
+
+## 2026-09-15 社科人员说明文档准备
+
+- 汤少坤准备创建一份飞书文档，向社科人员介绍 DATGS `agent_runtime` 的智能撰写功能。当前只完成源码阅读和材料准备，尚未开始写文档；需等汤少坤明确要求后再创建。
+- 文档只讲业务流程，不解释后端实现：先放一张流程图，再按流程依次说明一共有几个步骤、每步由哪个智能体负责、原样展示该智能体的 Prompt，并紧接着说明该 Prompt 要求产出什么。
+- 用户确认是流程中的确认点，不作为独立智能体步骤。当前代码共有 9 个阶段，其中写作意图和研究方案提交后各有一次用户确认。
+- 文档最后单独说明体裁（genre）与 Skill 的关系，以及每个体裁 Skill 会提供给哪些智能体；避免混入工具权限、数据库状态、运行时中间件和版本控制等实现细节。
+- 本地阅读仓库为 `projects/fayu/datgs-backend`。2026-09-15 拉取时，远端已经没有 `develop` 分支；远端默认工作分支为 `user/tangshaokun/20260914_feat_attachment_parsing@6afe4046`。该快照包含 `20260901_refactor_writing_runtime@bafa29ca`、`20260910_opt_pishu_writing_quality@cbb54213` 和 `20260911_refactor_write_subagent_model@df1618d9`，因此当前以该最新远端快照阅读，未把其他分支伪装成 `develop`。
+- 已核准体裁 Skill 分配：通用长文不挂载体裁 Skill；专报的 `special-report-writing` 只提供给写作蓝图、正文写作、审验和正文修订智能体；皮书的 `pishu-report-writing` 还额外提供给宏观调研和总规划智能体，共覆盖宏观调研、总规划、写作蓝图、正文写作、审验和正文修订六个角色。
+- 最新快照中的仓库协作说明仍指向 `docs/repo_map/`，但该目录实际不存在；本次直接以原始源码、Prompt、Skill 和测试为依据，没有修改仓库地图。

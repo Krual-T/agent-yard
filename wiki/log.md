@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-15
+* **Update**: Recorded 2026-09-15 DATGS writing documentation scope and latest-source snapshot
+
 ## 2026-09-14
 * **Update**: Recorded the MAE thesis story as whole-dataset single-model training versus scenario-split multi-expert training
 * **Update**: Corrected thesis direction: MAE remains the active research mainline as of 2026-09-14
