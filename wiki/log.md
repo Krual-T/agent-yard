@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-16
+* **Update**: Recorded DARPA Fayu dev setup on 70xx ports
+
 ## 2026-09-15
 * **Update**: Clarified cyanobacteria severity discussion is conceptual only
 * **Update**: Recorded 2026-09-15 cyanobacteria field severity question
