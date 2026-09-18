@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-18
+* **Update**: Created Pishu v2 prompt document and linked case 1 stage artifacts
+
 ## 2026-09-16
 * **Update**: Recorded DARPA Fayu dev setup on 70xx ports
 

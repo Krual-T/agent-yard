@@ -6,7 +6,7 @@ tags: [continuity, work, datgs, writing-agent, agent-runtime]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-08-30T21:28:06+08:00
+  at: 2026-09-18T22:51:48+08:00
 sources:
   - id: datgs-write-unified-runtime
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=user/tangshaokun/20260829_refactor_write_agent_runtime
@@ -17,6 +17,12 @@ sources:
   - id: datgs-test-deployment-incident
     resource: command://ssh/datgs-backend-test/2026-09-03
     author: system:remote
+  - id: pishu-v2-prompts
+    resource: https://lawftech.feishu.cn/docx/Gd0ed1yrfoHfH9xAIFwc8ld9nNf
+    author: system:jarvis
+  - id: pishu-v2-case-1
+    resource: https://lawftech.feishu.cn/docx/CMtrdZMWCo1scBx6kOFcGRBlnAg
+    author: system:jarvis
 ---
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
@@ -141,14 +147,16 @@ workspace/内部/
 6. 单独恢复测试机 Sandbox Squid 镜像拉取或提供受控镜像源，并验证 Sandbox 外网安装能力；
 7. 核对用户可见说明、确认和结果，禁止暴露内部状态及实现字段；形成逐阶段审查矩阵和整改清单后，再开展真实长会话回归、PR 审阅、迁移收口和前端联调。
 
-## 2026-09-15 社科人员说明文档准备
+## 社科人员 Prompt 同步与皮书案例（2026-09-18）
 
-- 汤少坤准备创建一份飞书文档，向社科人员介绍 DATGS `agent_runtime` 的智能撰写功能。当前只完成源码阅读和材料准备，尚未开始写文档；需等汤少坤明确要求后再创建。
-- 文档只讲业务流程，不解释后端实现：先放一张流程图，再按流程依次说明一共有几个步骤、每步由哪个智能体负责、原样展示该智能体的 Prompt，并紧接着说明该 Prompt 要求产出什么。
-- 用户确认是流程中的确认点，不作为独立智能体步骤。当前代码共有 9 个阶段，其中写作意图和研究方案提交后各有一次用户确认。
-- 文档最后单独说明体裁（genre）与 Skill 的关系，以及每个体裁 Skill 会提供给哪些智能体；避免混入工具权限、数据库状态、运行时中间件和版本控制等实现细节。
-- 本地阅读仓库为 `projects/fayu/datgs-backend`。2026-09-15 拉取时，远端已经没有 `develop` 分支；远端默认工作分支为 `user/tangshaokun/20260914_feat_attachment_parsing@6afe4046`。该快照包含 `20260901_refactor_writing_runtime@bafa29ca`、`20260910_opt_pishu_writing_quality@cbb54213` 和 `20260911_refactor_write_subagent_model@df1618d9`，因此当前以该最新远端快照阅读，未把其他分支伪装成 `develop`。
-- 已核准体裁 Skill 分配：通用长文不挂载体裁 Skill；专报的 `special-report-writing` 只提供给写作蓝图、正文写作、审验和正文修订智能体；皮书的 `pishu-report-writing` 还额外提供给宏观调研和总规划智能体，共覆盖宏观调研、总规划、写作蓝图、正文写作、审验和正文修订六个角色。
-- 最新快照中的仓库协作说明仍指向 `docs/repo_map/`，但该目录实际不存在；本次直接以原始源码、Prompt、Skill 和测试为依据，没有修改仓库地图。
-- 2026-09-15 已创建飞书文档《DATGS 智能撰写：写作流程、Prompt 与体裁 Skill》：`https://lawftech.feishu.cn/docx/FaFndHC3koaRsfxD2KdcKcs1nFd`。文档包含 9 阶段流程图、阶段总览、共同主编排 Prompt、各阶段调度 Prompt、对应专业智能体完整 Prompt、阶段产出说明、genre 与 Skill 分配表，以及专报和皮书两个体裁 Skill 原文。
-- 已通过飞书文档目录读取核对全部章节，通过画板代码与图片预览核对流程图；当前等待汤少坤审阅并提出删改意见。
+- 汤少坤本次明确只同步皮书：面向社科人员说明步骤、负责智能体、Prompt 原文和预期产出，不讲详细实现；以测试任务的原始产物作为独立案例，并在主文档各步骤引用对应产出。
+- 按用户指定名称创建了[《皮书 v2》](https://lawftech.feishu.cn/docx/Gd0ed1yrfoHfH9xAIFwc8ld9nNf)和[《皮书 v2 case 1》](https://lawftech.feishu.cn/docx/CMtrdZMWCo1scBx6kOFcGRBlnAg)。主文档包含 9 步流程、皮书角色完整 Prompt、预期产出和案例直达链接；共同指令、六角色体裁补充、皮书 Skill 及其参考规范、资料专家精读规范分别作为附录。
+- 本次只读审计测试机 `/root/datgs-backend@e705a7c43b33b440bb63abec9417e248bb518571`。皮书的 9 个专属角色 Prompt 位于 `server/agent_runtime/prompts/write/zh/sub_agent/pishu_report/`，实际按 genre 优先加载专属文件，不以通用角色加 Skill 冒充专属 Prompt。
+- 当前仍有 9 个阶段；写作意图由主编排执行，深度调研由协调智能体和资料专家共同执行，正文修订角色用于第 8 步审读返修与第 9 步用户反馈。写作意图和研究方案各有一次用户确认，不算额外智能体步骤。
+- `pishu-report-writing` 提供给宏观调研、总规划、写作蓝图、正文写作、审验和正文修订六类角色；资料调研专家另挂载 `document-reading-contract`。深度调研协调与证据综合不挂载皮书 Skill。
+- 案例任务为 `3ff1b540-14c5-4d87-b982-a9e6b6719a25`，主题“全球人工智能治理与大国博弈”，体裁 `pishu_report`；绑定 thread/sandbox 为 `19d35a11-9d44-46fb-a840-5feaa84c0927`。任务于 2026-09-18 20:43—21:20（北京时间）执行，第 1—8 步已有产出，第 9 步用户反馈修订未触发。
+- 案例入口引用 15 份独立产出文档，复制了 49 份原始文件或已提交正文版本，包括六方向材料、数据索引及 CSV、全部子智能体交付说明。完整原文使用分块展示，不润色、不替其核实事实；缓存、锁文件和下载网页来源快照未复制。
+- 初稿取自正文版本 1（21:11:31 提交），返修稿取自版本 2（21:20:21 提交）；sandbox 的 `草稿/文章.md` 已被返修覆盖，不能当作初稿。第 8 步第二次审验调用只修正审读记录的引用示例格式，没有再次内容审验；D1—D6 已是研究方案中的方向名称，不能仅凭目录编号认定协调 Prompt 违规。
+- 已回读核对主文档全部 9 阶段及附录的 Prompt 原文，并逐份比对 15 份案例文档的原文内容，全部匹配。当前模板与每次调用时的完整上下文尚未逐字还原，文档明确区分当前 Prompt 与案例可观察行为，不直接归因产出偏差。
+- 下一步等待汤少坤及社科人员审阅文档、沿各步骤案例分析 Prompt 问题；本次未修改 DATGS 代码、服务器状态、飞书分享权限，也未向社科人员发送消息。
+- 9 月 15 日创建的[通用旧版说明文档](https://lawftech.feishu.cn/docx/FaFndHC3koaRsfxD2KdcKcs1nFd)保留不改，不作为本次皮书 v2 的当前 Prompt 来源。
