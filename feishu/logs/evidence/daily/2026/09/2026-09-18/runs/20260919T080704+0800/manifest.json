@@ -1,0 +1,494 @@
+{
+  "schema_version": 3,
+  "kind": "daily-evidence",
+  "status": "complete",
+  "coverage": "complete",
+  "date": "2026-09-18",
+  "period": {
+    "start": "2026-09-18T08:05:00+08:00",
+    "end": "2026-09-19T08:05:00+08:00"
+  },
+  "run_id": "20260919T080704+0800",
+  "lark_profile": "work-report",
+  "lark_account": {
+    "key": "work",
+    "display_name": "汤少坤",
+    "app_id": "cli_a976dd219b8cdcd7",
+    "open_id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75"
+  },
+  "started_at": "2026-09-19T08:07:04.806783+08:00",
+  "completed_at": "2026-09-19T08:08:41.203295+08:00",
+  "manual_dialogue_snapshot": false,
+  "source_status": {},
+  "failures": [],
+  "context_gaps": [
+    "固定周报入口只有标题，未获取到可用正文"
+  ],
+  "precision_limits": [
+    "Drive filters are hour-aggregated; sub-hour boundaries may include adjacent activity."
+  ],
+  "facts_output": "feishu/logs/days/2026/09/2026-09-18/facts.md",
+  "analysis_output": "feishu/logs/days/2026/09/2026-09-18/analysis.md",
+  "baseline": {
+    "path": "feishu/logs/days/2026/09/2026-09-17/facts.md",
+    "resource": "../2026-09-17/facts.md",
+    "title": "2026-09-17 当日事实记录",
+    "status": "stable"
+  },
+  "baseline_status": "available",
+  "baseline_error": "",
+  "draft_sources": [
+    {
+      "id": "calendar",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/calendar.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/calendar.md"
+    },
+    {
+      "id": "doc-0918-0930-dp",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc__0918_0930_DP.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc__0918_0930_DP.md"
+    },
+    {
+      "id": "doc",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_大纲智能体.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_大纲智能体.md"
+    },
+    {
+      "id": "doc-v2",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书_v2.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书_v2.md"
+    },
+    {
+      "id": "doc-v2-case-1",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书_v2_case_1.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书_v2_case_1.md"
+    },
+    {
+      "id": "doc-2",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书学术检索与统一搜索账本技术设计.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书学术检索与统一搜索账本技术设计.md"
+    },
+    {
+      "id": "doc-3",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书撰写模块.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书撰写模块.md"
+    },
+    {
+      "id": "doc-ai-01",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_01_写作意图.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_01_写作意图.md"
+    },
+    {
+      "id": "doc-ai-02",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_02_宏观调研报告.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_02_宏观调研报告.md"
+    },
+    {
+      "id": "doc-ai-03",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_03_研究方案.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_03_研究方案.md"
+    },
+    {
+      "id": "doc-ai-04-d1",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D1_各国治理路径的成文制度与法律状态核验.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D1_各国治理路径的成文制度与法律状态核验.md"
+    },
+    {
+      "id": "doc-ai-04-d2",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D2_多边机制效能-联合国平台.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D2_多边机制效能-联合国平台.md"
+    },
+    {
+      "id": "doc-ai-04-d3",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D3_全球南方议程与能力鸿沟.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D3_全球南方议程与能力鸿沟.md"
+    },
+    {
+      "id": "doc-ai-04-d4",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D4_前沿安全治理的竞合状态.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D4_前沿安全治理的竞合状态.md"
+    },
+    {
+      "id": "doc-ai-04-d5",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D5_外溢机制比较.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D5_外溢机制比较.md"
+    },
+    {
+      "id": "doc-ai-04-d6",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D6_中美作为变量.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_04_D6_中美作为变量.md"
+    },
+    {
+      "id": "doc-ai-05",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_05_证据综合报告.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_05_证据综合报告.md"
+    },
+    {
+      "id": "doc-ai-06",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_06_写作蓝图.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_06_写作蓝图.md"
+    },
+    {
+      "id": "doc-ai-07",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_07_正文初稿.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_07_正文初稿.md"
+    },
+    {
+      "id": "doc-ai-08",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_08_审读记录.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_08_审读记录.md"
+    },
+    {
+      "id": "doc-ai-08-2",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_08_正文返修稿.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_08_正文返修稿.md"
+    },
+    {
+      "id": "doc-ai",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_各智能体交付说明.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/doc_皮书案例_全球AI治理与大国博弈_各智能体交付说明.md"
+    },
+    {
+      "id": "group-datgs",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/group_DATGS开发组.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/group_DATGS开发组.md"
+    },
+    {
+      "id": "group",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/group_开发群.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/group_开发群.md"
+    },
+    {
+      "id": "minutes",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/minutes.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/minutes.md"
+    },
+    {
+      "id": "p2p",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/p2p_刘洋.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/p2p_刘洋.md"
+    },
+    {
+      "id": "release",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/release.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/release.md"
+    },
+    {
+      "id": "tasks",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/tasks.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/tasks.md"
+    },
+    {
+      "id": "vc",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/vc.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/vc.md"
+    },
+    {
+      "id": "weekly-report",
+      "path": "feishu/logs/evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/weekly_report.md",
+      "resource": "../../../../evidence/daily/2026/09/2026-09-18/runs/20260919T080704+0800/drafts/weekly_report.md"
+    }
+  ],
+  "files": [
+    {
+      "path": "drafts/calendar.md",
+      "size": 1178,
+      "sha256": "c93e5d63f0269a3be734cad11615282feeb235c2a9e038edb9278c1e0158fbb8"
+    },
+    {
+      "path": "drafts/doc__0918_0930_DP.md",
+      "size": 769,
+      "sha256": "0f09395f2c7c0e0dc9bd396bbf74b48a67611fb7c018d1769bcabcbc4dd9876f"
+    },
+    {
+      "path": "drafts/doc_大纲智能体.md",
+      "size": 2827,
+      "sha256": "62e5ef1b0ab34f6a8ae1112a3f8247d759e97afaa3608aa59deb5b93017811f3"
+    },
+    {
+      "path": "drafts/doc_皮书_v2.md",
+      "size": 6717,
+      "sha256": "b30da75e36961e691baeb576910439c8652e6e341fad68f1250d5f417ed49766"
+    },
+    {
+      "path": "drafts/doc_皮书_v2_case_1.md",
+      "size": 1923,
+      "sha256": "2ecf65f3d1f783aef84aa66919ed663f98c3b20df29d51b100d919d0167e4658"
+    },
+    {
+      "path": "drafts/doc_皮书学术检索与统一搜索账本技术设计.md",
+      "size": 7294,
+      "sha256": "eddee2536bb268fd45f08388903540f931a2c9dd50876721040d1b8676e1eef0"
+    },
+    {
+      "path": "drafts/doc_皮书撰写模块.md",
+      "size": 5781,
+      "sha256": "9836cb2189a711cb6189c8345f30ce5d81c62a98767a3cee5b33d96be08c7acd"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_01_写作意图.md",
+      "size": 1549,
+      "sha256": "8629464c8a9cdc5e169a7ac6768131782ffb948eb742fa26d051b68bbc7b4959"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_02_宏观调研报告.md",
+      "size": 6516,
+      "sha256": "7d85b2c26022b61bdcdf1c5dd97836db1684f7a4e4a4b321ad884fcc90786ea9"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_03_研究方案.md",
+      "size": 6073,
+      "sha256": "b14e8a229d8744dd1a421c0fbe4bf79ddc5c97dd125b89ddef0124d0467cb78c"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_04_D1_各国治理路径的成文制度与法律状态核验.md",
+      "size": 4312,
+      "sha256": "de69f37bdfedfea37cb21084aefb8f7458a71f8f01f08e850a6f1a6f2dc5f03b"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_04_D2_多边机制效能-联合国平台.md",
+      "size": 7276,
+      "sha256": "46182be17205aea974f82428dc3513cf3ff2d688e64dc3eee9b29604e4416971"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_04_D3_全球南方议程与能力鸿沟.md",
+      "size": 3978,
+      "sha256": "a4bd23c302f79f48a56a81b0def01a796baa6cb28fe890be8d37918ec9003dae"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_04_D4_前沿安全治理的竞合状态.md",
+      "size": 4516,
+      "sha256": "723bd55ce35a065fae96adcd0f96b089098262cb2ec556af29ef1e3c1d611a20"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_04_D5_外溢机制比较.md",
+      "size": 5388,
+      "sha256": "a9358128bb2f72e72b873cc96fb340528071ffa6ff78b7c83ff1fc5d3f122cd1"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_04_D6_中美作为变量.md",
+      "size": 3695,
+      "sha256": "d05b7624301b28269b3fb03a9e5324b02abcb38f25f235ec18a8c0d1d480945f"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_05_证据综合报告.md",
+      "size": 2128,
+      "sha256": "3e02b074c9d32c77024502d4917bef16a8dc7f44e7736276aa9368d6750d94ad"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_06_写作蓝图.md",
+      "size": 5339,
+      "sha256": "656b61582cd51ddcec4e6d3026b63f0e6dcf23a4ffd218d5576ee54e34b180a3"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_07_正文初稿.md",
+      "size": 11853,
+      "sha256": "1984881ebefd4b4dba8df1c0da833a60f7aa46d1f02c80dca1bfa07b06460a05"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_08_审读记录.md",
+      "size": 5058,
+      "sha256": "d0b83ba856f7abf57b37612cbfc1f3fec01e46e518764f790ddda9686271f431"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_08_正文返修稿.md",
+      "size": 12575,
+      "sha256": "edf4ec9a0bd42a3de78a2ba07074b2c9dc82d1d39b04aa02c3bc9b6e9684b41c"
+    },
+    {
+      "path": "drafts/doc_皮书案例_全球AI治理与大国博弈_各智能体交付说明.md",
+      "size": 6084,
+      "sha256": "30763e9b3848e1a03aa7d064d18563f741aba879ce877b07df2886183a403ce6"
+    },
+    {
+      "path": "drafts/group_DATGS开发组.md",
+      "size": 9095,
+      "sha256": "58a21b1140827d71c9b9d01bafa72bb7edbc6cdec9fb5a0ca4cb0dcb70c97607"
+    },
+    {
+      "path": "drafts/group_开发群.md",
+      "size": 395,
+      "sha256": "feba432b487a9959bf567c2bb5174afd0ed5fc35e1f6d50fe903be30415fa409"
+    },
+    {
+      "path": "drafts/index.html",
+      "size": 1040159,
+      "sha256": "9db14545ffac9bf6693232749931049b809727a4a24391b6032ad3568003c9d8"
+    },
+    {
+      "path": "drafts/minutes.md",
+      "size": 102,
+      "sha256": "e5b9c82fd685b4ef221c9e7abc63fd0a8b585e8f9c3a909e7e05bd8fe6f596a4"
+    },
+    {
+      "path": "drafts/p2p_刘洋.md",
+      "size": 13124,
+      "sha256": "aae08335ba75c0dce869aa4b982436dfa2255456a2a688ca0391db28dae7b357"
+    },
+    {
+      "path": "drafts/release.md",
+      "size": 21791,
+      "sha256": "38b58ff6f4146463af94dfc07892902d866e67d4740c1bc0916c094c7f9499d8"
+    },
+    {
+      "path": "drafts/tasks.md",
+      "size": 488,
+      "sha256": "c7f708df662bb2dc225b918c775eb91e49a91587ed2775dfe3b16c6c78b425bd"
+    },
+    {
+      "path": "drafts/vc.md",
+      "size": 109,
+      "sha256": "f0f4e616899b59e77114377e7e38430fe3f7b020ee46c20665d87bfcfd749099"
+    },
+    {
+      "path": "drafts/weekly_report.md",
+      "size": 385,
+      "sha256": "ee91779ed6c40a7c0967c32e85b602f62a067608ee108a6d2e8531afa59e24c8"
+    },
+    {
+      "path": "raw/_meta.json",
+      "size": 404,
+      "sha256": "f4665be4649fe788e08fa0daa4f1cdc61b88c3f328e39bac9a8a675bfafe6e53"
+    },
+    {
+      "path": "raw/images/img_v3_0215l_20b43f49-0cd0-4344-80f2-a3f4e10e942g.png",
+      "size": 264296,
+      "sha256": "fa69a8351d71a4139dec572d2bf947a5e74889a9faeaa8be02f24cd855920b0e"
+    },
+    {
+      "path": "raw/images/img_v3_0215l_41cd0cd4-2102-434f-a7b6-175862d06bfg.png",
+      "size": 210147,
+      "sha256": "7894a47df67f42eeacd9642cec939b2e3441fb297627f16e387f3eb7190a064d"
+    },
+    {
+      "path": "raw/images/img_v3_0215l_a9b13104-cefe-4add-a222-ab0484df675g.png",
+      "size": 62140,
+      "sha256": "6e5b27992ae76daf7a2d44e9f5fb30f03c38715b546f77e758be97ca053078a3"
+    },
+    {
+      "path": "raw/images/img_v3_0215l_bbdfc7f5-6869-4cd5-ba21-71813128688g.png",
+      "size": 647261,
+      "sha256": "dd0dd20395f4b069364b5aefbe69aa718bce6549ffdf2a54f9c3d761b3e5698f"
+    },
+    {
+      "path": "raw/images/img_v3_0215l_d7e2948e-384f-4cf5-a072-14e9f041ab8g.png",
+      "size": 114967,
+      "sha256": "fca3fd203f23cb26644a99689f2085a1f938841d596c97f403f2ce3f1701455b"
+    },
+    {
+      "path": "raw/images/img_v3_0215l_ec12c58a-4918-4c59-b0f0-45d9c590066g.png",
+      "size": 328329,
+      "sha256": "b9dd5c08714c64f4161d244ee8ff3007b010c44bb78d0f55283d71053821418f"
+    },
+    {
+      "path": "raw/images/img_v3_0215l_fa1b7667-50aa-4960-8cf5-f6cc8962fceg.png",
+      "size": 108729,
+      "sha256": "71d880481495f9bc512c7901a9452c9f01f8017f19801c83c34f45890c80bf83"
+    },
+    {
+      "path": "raw/raw_calendar.json",
+      "size": 2569,
+      "sha256": "a83a21a3580222b5cd98eedddf5e6571c94a7c4df96a3453e380badbf137e981"
+    },
+    {
+      "path": "raw/raw_doc_comments.json",
+      "size": 20679,
+      "sha256": "d1d62e8ccf3443719bb9ac9729832f1eb69f02a4285df02bd2f0bf1f5bf416db"
+    },
+    {
+      "path": "raw/raw_doc_contents.json",
+      "size": 864089,
+      "sha256": "f51b900cf55d9ac066a882624207b0ad5428bcbb50d85c68ff3ead402937796e"
+    },
+    {
+      "path": "raw/raw_doc_versions.json",
+      "size": 20293,
+      "sha256": "539c58e60df12e44ded8561962d8cb3814a13099545aba55a1320882e3b30b76"
+    },
+    {
+      "path": "raw/raw_docs_commented.json",
+      "size": 900,
+      "sha256": "f55e357286aa46e21ba22740cd2368332bb017e87a16432f40ba2ec3a5810b52"
+    },
+    {
+      "path": "raw/raw_docs_created.json",
+      "size": 25824,
+      "sha256": "b6aecab099fd15065e9847d6bcdce62a00bc8895d11bb9e70e225324032567f2"
+    },
+    {
+      "path": "raw/raw_docs_edited.json",
+      "size": 4999,
+      "sha256": "97e695c74986ac6e0c33f678305d5dee184d89fc5d42932160f252a873f32ce0"
+    },
+    {
+      "path": "raw/raw_docs_opened.json",
+      "size": 13072,
+      "sha256": "284cd455fa34ff2a5fea1d5381bb47d2167f00840af91ba33e76e735e38a794f"
+    },
+    {
+      "path": "raw/raw_group_DATGS开发组.json",
+      "size": 31125,
+      "sha256": "4969c4027f71c762c6aff9d1faa86e622d2fb067c0c0f19e4cf3755c5daaa2e6"
+    },
+    {
+      "path": "raw/raw_group_开发群.json",
+      "size": 2396,
+      "sha256": "da23bdfb4780f8eea9f3b4979114d8d7fb0abe5b178660cbf1118beeb80d5421"
+    },
+    {
+      "path": "raw/raw_minutes.json",
+      "size": 360,
+      "sha256": "4ed2cb432eda4231b4b99ef534cd1cfff0159d23021a806eec7836bc20f5b1d5"
+    },
+    {
+      "path": "raw/raw_p2p_刘洋.json",
+      "size": 91304,
+      "sha256": "28bc82d1bff2da1afbedc622559b51ef0d8421d1004073365bf12628a734b3dd"
+    },
+    {
+      "path": "raw/raw_p2p_揭熔阳.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_汤少坤.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_潘孝权.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_蛋炒饭.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_陈泽.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_tasks.json",
+      "size": 1081,
+      "sha256": "8249ab2e627e4edf7589639a8051ed3200a6296b37a25267e4f912897456b9fc"
+    },
+    {
+      "path": "raw/raw_vc.json",
+      "size": 360,
+      "sha256": "7209015749668165144bfaaa89880c4f654ca1ff9ad88b7756563028f5a06e27"
+    },
+    {
+      "path": "raw/raw_weekly_context.json",
+      "size": 141096,
+      "sha256": "0522893609da16ed547b51957cb6fb907620b1ad367d82f30e9b6e88249ef706"
+    },
+    {
+      "path": "work_context.json",
+      "size": 1294,
+      "sha256": "0bc7ece594a105668c411fb6b2c758786bf221613569baca2333f0d6b7171b47"
+    }
+  ]
+}
