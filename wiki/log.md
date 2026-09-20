@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-20
+* **Update**: Documented Writing chart URL loss between research report and final article
 * **Update**: Recorded Writing native view_image adoption and Bailian image ToolMessage smoke test
 * **Update**: Aligned DATGS chart-only data analyst with data-viz skill and research report image embedding
 * **Update**: Updated DATGS writing data analyst Bash and prompt-only artifact boundary
