@@ -196,4 +196,4 @@ workspace/内部/
 ## 图表发布链接在跨角色交接中的丢失（2026-09-20）
 
 - 开发机现有图表案例 sandbox `f18cbb84-7b9d-410f-aded-8ca1cc08e6f9`：数据分析子任务归档对三张图逐项返回了 `图表/` 原文件路径与 `publish_artifact` 的 OSS URL；`调研报告.md` 三张图均按 OSS URL 嵌入；`写作蓝图.md` 三处只传原文件路径；`草稿/文章.md` 第 55 行将图 1 写为 `![…](图表/图1_峰会序列签署方数量与议题重心.png)`。原文件路径供沙箱内读取与读图，公开 Markdown 的图像目标应沿用发布工具返回的 URL。抽取该报告首张图的 URL 作 HEAD 请求，返回 HTTP 200 且 content-type 为 image/png。
-- 工具 `publish_artifact` 在 `results[]` 中按 `source_path` 绑定 `url`；当前数据分析角色 Prompt 已要求交付两者，证据综合也成功写入 URL。皮书蓝图合同只要求“图表资产位置”，没有明确继续传递 OSS URL；正文 Prompt 只要求采用现有图表，没有指定本地路径和发布 URL 的不同用途。当前阶段正文验收会补全引用，但没有图片目标检查。后续最小修订应明确蓝图同时传 `source_path` 与发布 URL，正文引用只用 URL，审读核查可访问性；尚未修改 DATGS 代码或 Prompt。
+- 工具 `publish_artifact` 在 `results[]` 中按 `source_path` 绑定 `url`；数据分析角色 Prompt 已要求交付两者。2026-09-20 汤少坤选择仅用 Prompt 约束跨角色交接，不增加图片链接校验。开发机已定向调整皮书证据综合、写作蓝图、正文写作和正文修订四份 Prompt：调研报告按发布 URL 嵌图并保留原文件路径；蓝图逐图传递两者；正文与返修使用发布 URL，原路径用于 Sandbox 内查看。未新增图表索引、查询工具、校验逻辑或审读项。`tests/unit/write/test_genre_prompt.py` 为 `39 passed`，目标文件 `git diff --check` 通过；Prompt 效果等待新任务观察。DATGS 工作树仍有其他未提交改动，本次未提交、推送或部署。
