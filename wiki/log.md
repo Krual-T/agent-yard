@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-20
+* **Update**: 皮书 Skill 从写作 Assistant 体裁与角色能力声明卸载
 * **Update**: Recorded Writing blueprint and figure-agent design discussion
 * **Update**: Recorded committed DATGS shared writing language rule
 * **Update**: Recorded shared Writing subagent language rule test state
