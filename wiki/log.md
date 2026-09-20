@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-20
+* **Update**: Aligned DATGS chart-only data analyst with data-viz skill and research report image embedding
 * **Update**: Updated DATGS writing data analyst Bash and prompt-only artifact boundary
 * **Update**: Narrowed DATGS writing data analyst to chart-only handoff
 * **Update**: Updated DATGS Writing blueprint and research chart handoff
