@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-20
+* **Update**: Recorded Writing blueprint and figure-agent design discussion
 * **Update**: Recorded committed DATGS shared writing language rule
 * **Update**: Recorded shared Writing subagent language rule test state
 * **Update**: Updated DATGS writing handoff after pishu role prompt revision
