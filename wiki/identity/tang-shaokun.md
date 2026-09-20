@@ -73,6 +73,7 @@ sources:
 ## 工作输出偏好
 
 - 公司周报引用代码 PR 时，不裸写编号；统一写成 `PR：真实标题`，并将真实标题链接到对应 PR 页面。[来源](conversation://lifekernel/2026-08-30-company-weekly-pr-link-format)
+- 公司个人周报的本周工作按具体事项分别陈述，不把多项独立工作收束成少数宽泛主题；每项优先写清动作、量化结果或核心进展，以及解决的困难或采用的优化。下周计划从当前目标和已完成位置推导，写下一步实际要修改、补充或实现的内容，不使用“完成验收”“形成闭环”等抽象结果代替具体工作。[来源](conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style)
 - 2026 年 9 月 6 日确认：说“发给我”“发我一份”等但未指定渠道时，先询问“通过飞书发给你吗？”，确认后再发送；明确指定飞书或其他渠道时，不重复询问渠道。这是交付确认偏好，不是自动发送所有产物的常驻授权。[来源](conversation://lifekernel/2026-09-06-delivery-channel-confirmation)
 
 Fayu 工作属于研一期间的线上实习，其披露限制见 [`Fayu 实习披露边界`](../decisions/fayu-internship-disclosure-boundary.md)。学校侧具体项目与个人职责见 [`蓝藻水华图像自适应智能识别模型库及水华面积算法研发`](../projects/cyanobacteria-water-bloom-vision.md)。
