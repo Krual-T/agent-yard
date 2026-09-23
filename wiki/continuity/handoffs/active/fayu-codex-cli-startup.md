@@ -6,7 +6,7 @@ tags: [continuity, codex, infrastructure, fayu]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-09-23T10:47:37+08:00
+  at: 2026-09-23T12:53:00+08:00
 sources:
   - id: fayu-codex-startup-diagnosis
     resource: command://ssh/fayu-dev-tsk/2026-09-23
@@ -24,8 +24,17 @@ sources:
 
 `~/.codex` 总占用约 7.8 GB，其中 `thread_history_1.sqlite` 约 562 MB、会话文件约 1,670 个。常驻 app-server 已运行约 17 天，长期日志积累以及当天 CLI 升级共同触发了这次明显的首次启动清理。`codex doctor` 也会因扫描 2 GB SQLite 主文件而超过 60 秒，不应据此单独判断 Codex 卡死。
 
-## 待决定的维护动作
+## 已完成的重启
 
-当前 CLI 已恢复可用，不需要紧急修复。若汤少坤希望彻底回收空间并避免完整数据库检查继续扫描 2 GB 文件，应先退出或重启 `tsk` 用户下正在使用该日志库的 Codex CLI/app-server，再备份并对 `logs_2.sqlite` 做受控压缩或重建；该动作会短暂中断开发机 Codex 连接，尚未获批，因此本次没有修改远端状态。
+2026-09-23，汤少坤要求重启开发机和本机升级后的 Codex。两台机器原先运行的 app-server 都是旧版 0.153.4，且属于旧式非受管后台进程；已停止旧进程，通过 `codex app-server daemon bootstrap` 接管并启动受管 daemon。复核结果如下：
+
+- `fayu-dev-tsk`：CLI 0.156.0，app-server 0.156.0；
+- LifeKernel 本机：升级安装最初缺失可选原生包 `@openai/codex-linux-x64`，已使用精确版本 `@openai/codex@0.156.0` 重新安装修复；CLI 0.156.0，app-server 0.156.0。
+
+本次只重启 Codex daemon，没有重启两台操作系统，也没有删除或压缩会话、日志数据库。
+
+## 可选的后续维护
+
+当前 CLI 已恢复可用，不需要紧急修复。若汤少坤希望彻底回收空间并避免完整数据库检查继续扫描 2 GB 文件，可在确认没有活跃 Codex 工作后备份并对 `logs_2.sqlite` 做受控压缩或重建；这不是本次重启的必要条件。
 
 后续若再次出现每次启动都长时间卡住，应先复测 TUI 就绪时间，并检查 `logs_2.sqlite-wal`、日志条数、`freelist_count` 和进程 I/O，确认是否发生重复清理，而不是直接删除整个 `~/.codex`。
