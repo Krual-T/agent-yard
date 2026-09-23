@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-23
+* **Update**: Added Fayu Codex CLI slow-start diagnosis and pending maintenance decision
+
 ## 2026-09-20
 * **Update**: Recorded prompt-only published chart URL handoff through pishu Writing roles
 * **Update**: Documented Writing chart URL loss between research report and final article
