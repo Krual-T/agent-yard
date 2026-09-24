@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-24
+* **Update**: Recorded Fayu PaddleOCR AutoDL access and public API-key hardening context
+
 ## 2026-09-23
 * **Update**: Created Agentic RAG vector search selection handoff and Feishu research doc
 * **Update**: Recorded completed Codex 0.156.0 daemon restarts on Fayu and local host

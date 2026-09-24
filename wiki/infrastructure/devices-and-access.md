@@ -71,6 +71,12 @@ sources:
   - id: codex-cross-client-sidebar-reverse-experiment
     resource: conversation://lifekernel/2026-09-15-codex-cross-client-sidebar-reverse-experiment
     author: human:tang-shaokun
+  - id: fayu-paddle-ocr-autodl-owner-statement
+    resource: conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl
+    author: human:tang-shaokun
+  - id: fayu-paddle-ocr-autodl-access-verification
+    resource: command://ssh/fayu-paddle-ocr-autodl/2026-09-24
+    author: system:remote
 ---
 
 # 设备与访问
@@ -103,8 +109,11 @@ sources:
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存、246 GiB 根文件系统。已验证公钥登录。 |
+| Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |
 
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
+
+2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，并提供两个公网端口映射：容器 `127.0.0.1:6006` → `https://u211235-825d-f8670bee.nmb2.seetacloud.com:8443`，容器 `127.0.0.1:6008` → `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。[来源](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) 当日只读核验：6008 运行 PaddleX 的 PaddleOCR-VL-1.6 服务，公网 `/openapi.json` 可直接访问；6006 当时未监听，公网 `/openapi.json` 返回 404。这是运行时快照，不代表今后端口始终保持该状态。[来源](command://ssh/fayu-paddle-ocr-autodl/2026-09-24)
 
 ## 本机浏览器自动化
 

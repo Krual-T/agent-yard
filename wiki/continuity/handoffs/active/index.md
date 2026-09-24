@@ -17,6 +17,7 @@
 * [DATGS 智能撰写跨实例门禁取消故障](datgs-write-feature-gate-cross-instance.md) - 恢复 2026-08-28 本地智能撰写被旧后端实例以 write_disabled 取消的排查证据与后续处置
 * [DATGS 写作 Assistant 统一 Agent Runtime 重构](datgs-writing-agent-prompts.md) - 恢复写作 Assistant 统一会话架构、阶段中间件、中文 Workspace、正文 checkpoint 与当前验证状态
 * [Fayu 开发机 Codex CLI 慢启动诊断](fayu-codex-cli-startup.md) - 恢复 fayu-dev-tsk 上 Codex CLI 首次启动卡在 model loading 的根因、复测结果和待批准维护动作
+* [Fayu PaddleOCR 公网鉴权与 API Key 管理](fayu-paddle-ocr-api-key.md) - 恢复 AutoDL PaddleOCR 服务的公网暴露现状、用户目标和上线前待确认边界
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
