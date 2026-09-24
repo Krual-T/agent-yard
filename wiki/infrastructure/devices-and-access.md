@@ -113,7 +113,7 @@ sources:
 
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
 
-2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，并提供两个公网端口映射：容器 `127.0.0.1:6006` → `https://u211235-825d-f8670bee.nmb2.seetacloud.com:8443`，容器 `127.0.0.1:6008` → `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。[来源](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) 当日只读核验：6008 运行 PaddleX 的 PaddleOCR-VL-1.6 服务，公网 `/openapi.json` 可直接访问；6006 当时未监听，公网 `/openapi.json` 返回 404。这是运行时快照，不代表今后端口始终保持该状态。[来源](command://ssh/fayu-paddle-ocr-autodl/2026-09-24)
+2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，并提供两个公网端口映射：容器 `127.0.0.1:6006` → `https://u211235-825d-f8670bee.nmb2.seetacloud.com:8443`，容器 `127.0.0.1:6008` → `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。[来源](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) 当日已按授权部署 API Key 鉴权和管理后台；管理入口为第二个公网地址的 `/admin/`。端口职责、上线验收与恢复操作统一见[鉴权部署记录](../continuity/handoffs/active/fayu-paddle-ocr-api-key.md)，运行状态仍需实时查询。
 
 ## 本机浏览器自动化
 

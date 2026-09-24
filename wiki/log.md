@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-24
+* **Update**: Fayu PaddleOCR API Key dashboard deployed and public acceptance verified
 * **Update**: Recorded Fayu PaddleOCR AutoDL access and public API-key hardening context
 
 ## 2026-09-23
