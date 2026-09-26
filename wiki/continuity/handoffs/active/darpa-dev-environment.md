@@ -21,6 +21,12 @@ sources:
 
 # DARPA 开发机前后端联调环境
 
+## 后续合入状态（2026-09-26 核对）
+
+通过云效 `yx pr view` 实读元数据，确认汤少坤的[后端 PR #27「【Feat】完善知识库检索、解析与管理流程」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/27)与[前端 PR #3「【Feat】完善 Agent 对话体验与知识库管理」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/3)均已合入 `main`，最后更新时间分别为 2026-09-24 10:58:42、10:59:30（北京时间）。合并提交分别为 `104a2aa74d739956c6891adfeb0fbeea08e2c7d7`、`8f87428dce6cc4f0f4a88a493b47d9d602f39703`。
+
+PR 描述覆盖知识库配置、文档与 FAQ 检索、重排、解析与后台任务，以及新会话选择知识库和已有会话固定范围。此次没有查询开发机当前运行版本、登录状态或端到端效果；以下 9 月 16 日环境快照须按其日期使用。
+
 ## 当前状态
 
 - 2026-09-16，通过本机已登录的云效 CLI `yx` 确认两个私有仓库：后端 `DARPA/darpa_backend`（仓库 ID `6040224`）和包含前端的 `DARPA/darpa_fullstack`（仓库 ID `6073068`），默认分支均为 `main`。

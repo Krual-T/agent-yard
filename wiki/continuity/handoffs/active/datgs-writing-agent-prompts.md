@@ -27,6 +27,12 @@ sources:
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
 
+## 当前合入状态（2026-09-26 核对）
+
+本次通过云效 `yx pr view` 实读 PR 元数据，确认 [#795「【Refactor】完善写作研究链路与皮书分阶段运行机制」](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/795)、[#798「【Refactor】重构写作合同、运行恢复与正式交付」](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/798) 和 [#801「【Feat】支持 Agent 暂停与写作任务 Fork，优化皮书写作」](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/801) 均为 `MERGED`；[#784](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/784) 为 `CLOSED`。#801 的当前标题与历史群消息不同，后续引用使用当前标题。
+
+PR 描述覆盖三种体裁的独立意图合同、阶段知识路由与产物检查、工具冲突自纠、DOCX 交付，以及暂停恢复、已完成阶段 Fork 和按正文标题组织审读待办。此次确认了合入状态，未检查目标环境部署或独立复测生成质量。下文 9 月 20 日及此前的未提交状态属于历史记录，不能继续作为这些 PR 的当前状态。
+
 ## 已确认目标
 
 - `/chat/write` 的后端会话逻辑与普通 Assistant 一致，统一经过 `AgentSessionService → AgentSessionRunCoordinator → AgentRuntimeOrchestrator → Public Cell/SSE`。

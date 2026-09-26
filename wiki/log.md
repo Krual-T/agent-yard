@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-26
+* **Update**: 核实 DATGS 写作与 DARPA 知识库 PR 合入状态，纠正历史未核验边界
+
 ## 2026-09-24
 * **Update**: Fayu PaddleOCR API Key dashboard deployed and public acceptance verified
 * **Update**: Recorded Fayu PaddleOCR AutoDL access and public API-key hardening context
