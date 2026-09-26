@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-26
+* **Update**: Fayu 架构改用同一张全景主画板并发布到原文档顶部
 * **Update**: Added Fayu architecture handoff and confirmed Harness business direction
 * **Update**: 核实 DATGS 写作与 DARPA 知识库 PR 合入状态，纠正历史未核验边界
 
