@@ -26,9 +26,11 @@ sources:
 
 同日，汤少坤说明会话附件的解析应依赖 RAGService；存储属于 Sandbox，与广义 Workspace 同级。广义 Workspace 是用户在 Sandbox 中可见的文件范围，包含 `outputs/`、`sqldata/`、`uploads/`、`workspace/`；最后一个目录是 Agent 命令执行区。根据这轮讨论，图中将会话附件与 Sandbox 放在 Harness 内，并将存储接口、文件空间与执行环境放在 Sandbox 内。图上采用“会话文件空间”称呼广义 Workspace，以“命令工作目录（workspace/）”称呼执行区；这是本图的消歧用语，尚不表示代码 API 已改名。能力归属不等于代码目录或部署边界。
 
+随后，汤少坤要求直接放大 Harness 主体，不再分成独立的运行展开图与 Sandbox/会话资源展开图。主画板据此改成 DATGS 内一个完整的大 Harness 框，内部嵌套执行流程、会话附件与 Sandbox。
+
 ## 当前文档与证据
 
-工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)。2026-09-26 已在文档顶部发布[全景主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)，2026-09-27 扩为 4300 × 3700，在 DATGS、DARPA、依赖服务与数据资源、Agent Harness 内部展开之外，新增下方 Harness 会话资源展开区。画板支持原生节点编辑与放大阅读，后续继续补充同一张图。
+工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)。2026-09-26 已在文档顶部发布[全景主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)，2026-09-27 调整为 5260 × 3670。左侧 DATGS 内直接放大完整 Harness：Session 入口在上，执行流程在左，会话附件与 Sandbox 在右；右侧放 DARPA 及外部依赖和数据资源。原来两个独立展开区的内容已经合并到 Harness 主框内。画板支持原生节点编辑与放大阅读，后续继续补充同一张图。
 
 文档下方保留原始手绘图、系统关系图和 Harness 运行关系图，以及 DATGS 14 组和 DARPA 12 组模块表、知识与解析边界、后续补充顺序及源码证据。
 

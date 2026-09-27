@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-27
+* **Update**: 按用户要求将 Fayu Harness 的执行与会话资源合并到 DATGS 内的单一大框
 * **Update**: 补充 Fayu Harness 会话资源归属、附件解析依赖及 Workspace 的两种含义
 * **Update**: 按本人确认将 Fayu 既有问答与会话标记为弃用，保留 AlgoFlow 依赖说明
 * **Update**: 根据本人补充修正 Fayu 的 AlgoFlow 依赖、弃用模块和 Knowledge 后台任务归属
