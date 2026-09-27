@@ -1,12 +1,12 @@
 ---
 type: Continuity Handoff
 title: Fayu 业务与系统架构整理
-description: 恢复 Fayu 五个顶层业务模块、Session/Runtime/Sandbox 依赖图与附件上下文边界；当前主画板暂不展示 DARPA
+description: 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界
 tags: [continuity, fayu, datgs, darpa, architecture]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-09-26T21:49:04+08:00
+  at: 2026-09-27T18:55:17+08:00
 sources:
   - id: architecture-user-direction
     resource: conversation://lifekernel/2026-09-26-fayu-business-architecture
@@ -28,19 +28,25 @@ sources:
 
 用户持续要求一张大画板、紧凑卡片、文字居中、减少冗余，并纠正 Sandbox 不属于 Session。Sandbox 提供文件空间、存储接口、Docker 执行与隔离，由 Session 和 Runtime 使用；会话关联不等于模块包含，职责独立不表示独立部署服务。
 
-2026-09-27 最新方向取代此前按内部对象展开的布局：顶层并列写作、AI4SS、审验、量化库、知识库，先不画 DARPA。前三个依赖 Agent Session；Session 依赖 Runtime 和 Sandbox；Runtime 的 Context 构建与工具执行都使用 Sandbox，工具执行还依赖量化库与知识库。当前优先表达业务到运行能力的主要依赖，不再以 AssistantManager、Bundle、Projector 或编号跳转占据主线。
+2026-09-27，汤少坤确定从顶层业务开始：并列写作、AI4SS、审验、量化库、知识库，先不画 DARPA。前三个依赖 Agent Session；Session 依赖 Runtime 和 Sandbox；Runtime 的 Context 构建与工具执行都使用 Sandbox，工具执行还依赖量化库与知识库。随后亲自调整云端布局并提供截图，明确要求后续修改以这张新图为基线，开始展开 Agent Runtime 内部细节。用户图中的 Context → 执行循环方向、右侧背景外的 RAGService 位置及其知识库依赖线必须保留；不能用此前全图生成器覆盖手动修改。
 
 ## 当前文档与证据
 
-工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)，[主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)最新为 2600 × 1510 的《Fayu 核心业务与 Agent 依赖》，78 个可编辑节点。顶层五个业务模块；左侧向下为 Session、Runtime，Runtime 仅展开 Context 构建、执行循环和工具执行；右下为 Sandbox，知识库下方为 RAGService。工具到 QT、知识库均为直接连线，取消编号跳转。Session 的附件解析调度与知识库的索引/检索都指向 RAGService。箭头统一由调用方指向依赖方，交叉线留缺口表示不连接。
+工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)，[主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)为《Fayu 核心业务与 Agent 依赖》。当前版本基于用户手动调整后的 74 个节点，仅展开 Runtime、下移 Sandbox 700 px 并调整相关连线，最新共 114 个可编辑节点，浅色背景高度扩展为 2210。顶层五个业务模块、Session、QT、知识库和右侧背景外的 RAGService 保留原位置。RAGService 原分组及四个子节点保留，组位置为约 (2694, 420)。工具到 QT、知识库仍为直接连线，不用编号跳转；Session 的附件解析调度与知识库依赖都指向 RAGService。
 
-旧主画板的 DARPA、旧业务与弃用模块、数据资源清单及内部装配对象不再占据当前简图；这是当前展示范围收敛，不表示模块或既有源码结论被删除。文档下方的原始手绘及早期参考图、模块表仍保留。用户授权替换前的完整主画板节点快照保存在临时目录的 `business-first-before.json`。
+Runtime 上半部展开 AssistantDefinition 与 RuntimeContext → AssistantManager（使用 ToolManager、SkillManager）→ AssistantBundle；下半部保留 Context 构建 → 执行循环 → 工具执行，并补 Middleware、Checkpoint、Projector。Runtime 框以 Orchestrator 标注运行准备、执行与恢复；虚线表示配置或约束，内部实线表示上下文、执行和事件流。Projector 标明由 Session Coordinator 驱动，公开事件回传 Session。Context 从 Sandbox 获取附件信息与可读路径，工具另有文件读写与命令执行依赖；Sandbox 仍不属于 Session 或 Runtime。
+
+随后汤少坤纠正交叉线应使用飞书原生“跳线”，不要拼接分段模拟缺口。已将事件回传的三段线合为一条，节点数从 116 减为当前 114；六条涉及交叉的外部依赖/事件连接线已启用原生 Line Jumps。飞书最新导出图片 `jumps-native-final.jpg` 已确认跳线显示。后续沿用整条连接线加原生跳线的方式。
+
+DARPA、旧业务与弃用模块、完整数据资源清单仍不在当前图展示；这不表示模块或既有源码结论被删除。文档下方的原始手绘及早期参考图、模块表仍保留。本轮用户手动调整后的完整基线保存在临时目录的 `user-runtime-before.json`；发布前再次回读确认云端与该基线完全一致。合并检查确保 38 个任务范围外节点逐字节保留，其他改动限于 Runtime、Sandbox 位移、背景高度和相关连线/标签。
 
 本轮源码核实附件边界：`agent_session_service.py::_resolve_attachments` 校验并绑定附件；`orchestrator.py::build_attachment_context_for_query` 调用附件服务 `runtime_items`，按 `sandbox_id` 获取附件信息；`runtime_context/context_factory.py::render_attachments` 将名称、解析状态、原文件与文本路径渲染进模型上下文，正文再由工具按需读取。审验助手在通用附件构建函数直接返回空列表，使用自身上下文准备流程，不能把通用链路外推为所有业务的唯一实现。图中 Session → RAGService 表示解析调度的概念依赖，不省略附件服务的实际实现边界。
 
 本次在相同 DATGS 源码提交复核：`agent_session_run_coordinator.py::_run_segment` 创建 Runtime、调用 `astream_events` / `astream_continue` / `astream_resume`，驱动 `Projector.handle` 后分发公开事件；Projector 的代码属于 `agent_runtime/public_projection/`。`public_event_dispatcher.py::StoreSink` 先持久化公开 Cell/Turn 状态到 PostgreSQL，Redis 承担实时流；图中已修正原来只写 Redis 的简略表达。前端不再画成 Harness 内部组件，由 Session API 的 HTTP/SSE 合同表示外部访问。
 
-文档正文保留 DATGS 14 组和 DARPA 12 组模块表、知识与解析边界及源码证据。此前独立审阅覆盖模块地图，不等于当前简图经过独立审阅。当前图的本地布局检查通过，无文字溢出、节点重叠或文字遮挡；发布成功并回读确认 78 个节点、全部主要标签及 DARPA 已移出主画板。飞书图片导出仍返回占位图，因此当前交付图片为本地渲染，尚未核验飞书实际视觉呈现。未核验生产运行状态或前端入口。
+Runtime 展开依据同一 DATGS 提交：`server/agent_runtime/orchestrator.py::_prepare_agent` 准备本轮附件上下文、构造 `AssistantRuntimeContext`、调用 `AssistantManager.resolve_bundle`、构建系统提示词并创建 Agent。`assistants/manager.py::_build_bundle_tree` 通过 `SkillManager.resolve_specs` 与 `ToolManager.resolve_allowlist` 形成包含模型、Prompt、工具、Skill 解析结果和子 Bundle 的 `AssistantBundle`。`orchestrator.py::_create_agent` 将模型、工具、middleware、state_schema、checkpointer 交给 `langchain_create_agent`。Middleware 包含上下文更新、步数预算、阶段约束、摘要、工具错误重试、子智能体约束、模型回退与用量统计。Checkpoint 保存图状态和中断恢复信息，不等同于 Session 的公开 Turn/Cell 持久化。
+
+文档正文保留 DATGS 14 组和 DARPA 12 组模块表、知识与解析边界及源码证据。此前独立审阅覆盖模块地图，不等于当前图经过独立审阅。Runtime 局部 SVG 检查为 0 errors、0 warnings，整图本地预览已检查并修正原依赖线被新背景遮挡、文件操作标签压线的问题。两次发布均先通过 dry-run；Runtime 展开后核对全部文本与坐标，合并事件线后最终回读确认 114 个节点，RAGService 分组仍完整。飞书实际图片导出本轮已正常刷新，已查看 `jumps-native-final.jpg` 核验云端布局与原生跳线。未核验生产运行状态或前端入口。
 
 本次只读核查使用 `fayu-dev-tsk` 开发机：
 
@@ -67,7 +73,11 @@ sources:
 
 `tools/manager.py::resolve_allowlist` 按 Assistant 白名单、运行上下文、知识库/量化库选择与联网开关筛选实际工具；`assistants/manager.py::_build_bundle_tree` 将其装入 Bundle。注册不代表每个助手都可用，Skill 也不直接授予工具权限。例如 `neo4j_cypher_query` 虽已注册，本轮未在静态 Assistant/子智能体定义中找到引用，不将其画成默认启用能力。
 
-最新全图生成器、发布节点与本地预览为临时目录下 `business-first.mjs`、`business-first-publish.json`、`business-first.png`。`tool-edges-*`、`sandbox-peer-*`、`session-runtime.mjs` 等均为已被取代的旧版，不能直接覆盖当前画板。
+本轮局部生成与合并脚本为临时目录下 `user-runtime.mjs`；它输出的是跳线纠正前的 116 节点版本。`merge-return-line.mjs` 基于再次回读的 `jumps-before.json` 合并事件线，输出 114 节点的 `jumps-publish.json`，最终回读为 `jumps-after.json`。最新权威视觉预览为飞书导出的 `jumps-native-final.jpg`。
+
+本次查阅的 OpenAPI Connector 规范没有跳线字段，实际 raw 回读也未反映跳线开关；通过浏览器画板自身的 `LineCross` 命令设置 `lineProps.crossLine`，沿正常编辑动作保存。原生跳线依赖交叉双方的层级，已对 Session → Sandbox、Session → RAGService、工具 → QT/知识库/Sandbox、Projector → Session 六条线启用。因此 raw JSON 不是完整视觉状态备份，后续全量覆盖可能清掉跳线设置，必须保留或重新设置并核验。不要把拼接线段当作替代方案。
+
+`business-first-*`、`tool-edges-*`、`sandbox-peer-*`、`session-runtime.mjs` 等均为旧版；本轮脚本也绑定本轮基线，后续须先回读云端，不能直接重新运行后覆盖用户的新编辑。
 
 ## 后续补充
 

@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-27
+* **Update**: 展开 Fayu Agent Runtime，并按用户纠正改用原生跳线
+* **Update**: 基于用户调整后的 Fayu 画板展开 Agent Runtime 内部细节
 * **Update**: 将 Fayu 主画板收敛为五个顶层业务到 Session、Runtime、Sandbox 的依赖图，暂不展示 DARPA
 * **Update**: 在 Fayu 主画板补齐工具多出口、ToolManager 筛选及模型与产物发布依赖
 * **Update**: 核实 Fayu Agent 工具的多类依赖，记录待补入画板的调用关系
