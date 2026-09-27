@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-27
+* **Update**: 根据本人补充修正 Fayu 的 AlgoFlow 依赖、弃用模块和 Knowledge 后台任务归属
+
 ## 2026-09-26
 * **Update**: Fayu 架构改用同一张全景主画板并发布到原文档顶部
 * **Update**: Added Fayu architecture handoff and confirmed Harness business direction
