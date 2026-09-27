@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-27
+* **Update**: 将 Fayu 服务与数据资源区改为三列两排，缩短解析调用连线
 * **Update**: 精简 Fayu 画板并居中卡片文字，将知识库移近 RAGService
 * **Update**: 按用户要求将 Fayu Harness 的执行与会话资源合并到 DATGS 内的单一大框
 * **Update**: 补充 Fayu Harness 会话资源归属、附件解析依赖及 Workspace 的两种含义
