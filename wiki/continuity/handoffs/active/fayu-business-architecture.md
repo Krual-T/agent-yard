@@ -24,9 +24,11 @@ sources:
 
 2026-09-27，汤少坤补充：商务合规检查、AutoWrite、既有问答都依赖 AlgoFlow；报告、工具箱、既有问答与会话标记为弃用。弃用范围对应 `server/report/`、`server/toolbox/`、`server/chat/` 与 `server/conversation/` 业务模块，不外推到新写作正文、Harness 工具调用能力或 Agent Sessions。弃用标记保留既有问答对 AlgoFlow 的依赖关系，不表示代码已经删除或生产已停用。
 
+同日，汤少坤说明会话附件的解析应依赖 RAGService；存储属于 Sandbox，与广义 Workspace 同级。广义 Workspace 是用户在 Sandbox 中可见的文件范围，包含 `outputs/`、`sqldata/`、`uploads/`、`workspace/`；最后一个目录是 Agent 命令执行区。根据这轮讨论，图中将会话附件与 Sandbox 放在 Harness 内，并将存储接口、文件空间与执行环境放在 Sandbox 内。图上采用“会话文件空间”称呼广义 Workspace，以“命令工作目录（workspace/）”称呼执行区；这是本图的消歧用语，尚不表示代码 API 已改名。能力归属不等于代码目录或部署边界。
+
 ## 当前文档与证据
 
-工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)。2026-09-26 已在文档顶部发布[全景主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)，画布为 4300 × 2760，包含 DATGS、DARPA、依赖服务与数据资源、Agent Harness 内部展开四区，支持原生节点编辑与放大阅读。后续继续补充这张主画板。
+工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)。2026-09-26 已在文档顶部发布[全景主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)，2026-09-27 扩为 4300 × 3700，在 DATGS、DARPA、依赖服务与数据资源、Agent Harness 内部展开之外，新增下方 Harness 会话资源展开区。画板支持原生节点编辑与放大阅读，后续继续补充同一张图。
 
 文档下方保留原始手绘图、系统关系图和 Harness 运行关系图，以及 DATGS 14 组和 DARPA 12 组模块表、知识与解析边界、后续补充顺序及源码证据。
 
@@ -51,4 +53,4 @@ sources:
 5. AlgoFlow 服务端、解析服务实例、实际数据库与索引、Worker 和部署关系。
 6. 业务情报数据如何采集、更新并进入 Knowledge，以及本次仓库之外的 Fayu 系统。
 
-后续恢复时直接读取飞书文档与对应仓库。临时 XML、SVG 和 PNG 位于 LifeKernel 忽略目录 `tmp/fayu-architecture-20260926/`，用于本次发布与校验，不作为长期唯一事实源。
+后续恢复时直接读取飞书文档与对应仓库。云端节点已有与历史 SVG 不同的布局调整；修改前应回读云端节点并保留任务范围外的调整，不能用历史 SVG 全量重建覆盖。临时 XML、SVG、节点 JSON 和 PNG 位于 LifeKernel 忽略目录 `tmp/fayu-architecture-20260926/`，用于本次发布与校验，不作为长期唯一事实源。
