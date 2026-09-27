@@ -28,11 +28,11 @@ sources:
 
 随后，汤少坤要求直接放大 Harness 主体，不再分成独立的运行展开图与 Sandbox/会话资源展开图。主画板据此改成 DATGS 内一个完整的大 Harness 框，内部嵌套执行流程、会话附件与 Sandbox。之后按其反馈压缩过大的方框、统一卡片文字居中、删减重复说明；知识库放到 DATGS 右侧、量化库放左侧，缩短知识库到 RAGService 的连线。
 
-同日，汤少坤进一步提出将 Harness 分成 Agent Session 与 Agent Runtime，明确两者调用关系。主画板据此在同一个 Harness 内增加左右分区：Runtime 放能力装配、Orchestrator、Projector 和工具调用；Session 放 API/Service、RunCoordinator、持久化与事件分发，以及会话附件和 Sandbox。附件与 Sandbox 在 Session 侧表达会话资源归属，不表示其实现代码都位于 `server/agent_sessions/`。
+同日，汤少坤进一步提出将 Harness 分成 Agent Session 与 Agent Runtime，明确两者调用关系，并纠正 Sandbox 不应属于 Session。经讨论确认，Sandbox 在 Harness 内作为与 Session、Runtime 并列的能力区域：上排 Runtime 放能力装配、Orchestrator、Projector 和工具调用，Session 放 API/Service、RunCoordinator、持久化与事件分发、会话附件；下排 Sandbox 放会话文件空间、存储接口、执行与隔离。Session 关联 Sandbox、校验权限并提供文件访问 API；Runtime 通过工具读写文件、执行命令。会话关联不等于模块包含；此处独立表示职责边界，不表示独立部署服务。
 
 ## 当前文档与证据
 
-工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)。2026-09-26 已在文档顶部发布[全景主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)，2026-09-27 精简为 3600 × 2440。左侧 DATGS 内直接展示完整 Harness：Agent Runtime 在左、Agent Session 在右，以启动/恢复、公开事件、访问 Sandbox 三条跨区连线表达关系；画板右侧放 DARPA 及外部依赖和数据资源。原来两个独立展开区的内容已经合并到 Harness 主框内。卡片统一居中，图内只保留模块名、关键职责与关系，详细术语与边界说明保留在正文。画板支持原生节点编辑与放大阅读，后续继续补充同一张图。
+工作文档为[《Fayu 业务与系统架构》](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf)。2026-09-26 已在文档顶部发布[全景主画板](https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf)，2026-09-27 精简为 3600 × 2440。左侧 DATGS 内直接展示完整 Harness：上排 Agent Runtime 在左、Agent Session 在右，二者之间标明启动/恢复与公开事件；下排为独立的 Sandbox，Runtime 和 Session 分别以文件读写/命令执行、关联/授权/文件访问两条连线接入。画板右侧放 DARPA 及外部依赖和数据资源。原来两个独立展开区的内容已经合并到 Harness 主框内。卡片统一居中，图内只保留模块名、关键职责与关系，详细术语与边界说明保留在正文。画板支持原生节点编辑与放大阅读，后续继续补充同一张图。
 
 本次在相同 DATGS 源码提交复核：`agent_session_run_coordinator.py::_run_segment` 创建 Runtime、调用 `astream_events` / `astream_continue` / `astream_resume`，驱动 `Projector.handle` 后分发公开事件；Projector 的代码属于 `agent_runtime/public_projection/`。`public_event_dispatcher.py::StoreSink` 先持久化公开 Cell/Turn 状态到 PostgreSQL，Redis 承担实时流；图中已修正原来只写 Redis 的简略表达。前端不再画成 Harness 内部组件，由 Session API 的 HTTP/SSE 合同表示外部访问。
 
