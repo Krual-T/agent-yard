@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-27
+* **Update**: 核实 Fayu Agent 工具的多类依赖，记录待补入画板的调用关系
 * **Update**: 将 Sandbox 从 Session 移出，作为 Harness 内与 Session、Runtime 并列的能力区域
 * **Update**: 将 Fayu Harness 分成 Agent Session 与 Agent Runtime，并明确调用、事件回传和 Sandbox 访问关系
 * **Update**: 将 Fayu 服务与数据资源区改为三列两排，缩短解析调用连线

@@ -52,6 +52,25 @@ sources:
 
 代码核查的关键边界：DATGS 的 AI4SS 包含研究业务管理和专用助手；QT 是表格与 SQL 能力；Commerce 合规审查与 Harness 审验分别管理；AutoWrite / AlgoFlow 与统一 Agent 写作入口并存。DATGS 接入 RAGService；DARPA 的 Knowledge 和 Harness 在自身仓库实现。以上为指定提交的源码现状，持续变化时以仓库复核结果更新文档。
 
+## 工具依赖分析（待补入画板）
+
+2026-09-27，汤少坤指出工具调用不只连接 Sandbox。对上述 DATGS 提交继续实读后的依赖如下；本轮只分析，尚未将这些新关系写回画板。
+
+| 工具类别 | 实际依赖与关键证据（路径相对 DATGS 仓库） |
+| --- | --- |
+| 文件与命令 | `tools/registrants/sandbox_file_ops.py`、`sandbox_bash.py` 等访问 Sandbox；不能因此把所有工具调用都画成 Docker 执行。下列工具文件均位于 `server/agent_runtime/`。 |
+| 知识与文档 | `tools/registrants/search_impl.py::_hybrid_search_impl_async` 的知识检索分支调用 `sync_hybrid_search_batch`；`document_tools.py` 列文档与分块调用 RAG SDK。概念上连接知识库能力，技术依赖为 RAGService。 |
+| 量化数据 | `qt_tools.py::get_qt_schema/execute_sql_query` 调用 `QTServiceFactory`；SQL 结果可导出至 Sandbox。因此 QT 是查询目标，Sandbox 是结果落点，不能互相替代。 |
+| 联网与学术来源 | `search_impl.py` 的联网分支、`web_reader_tools.py` 分别调用 `server/web_search/service.py::search_web/fetch_web_content`；当前实现包含 Jina、Tavily 等适配。`academic_source_tools.py` 调用学术来源接口。不能把所有检索都归到 RAGService。 |
+| 业务状态 | `write_complete_stage.py` 调用 `server.write.stage_service` 提交写作阶段及处理确认；`review_domain_tools.py` 调用 `review_service` 更新阶段、提交正式结果。新写作与审验既调用 Harness，也会被工具调用其业务服务。 |
+| 产物发布 | `publish_artifact.py` 读取 Sandbox 文件，通过 `server.storage` 上传对象，并调用 `artifact_repository.add_artifact` 登记元数据；不是单纯文件写入。 |
+| 模型辅助 | `image_tools.py::image_reader` 读取 Sandbox 图片再调用视觉模型；`web_reader_tools.py` 调用轻量模型处理网页内容。模型服务既被主运行循环使用，也被部分工具使用。 |
+| 内部协作与交互 | `spawn_agent_tool.py` 解析子 Bundle 并执行子图；`create_subagent_tool.py` 创建动态角色；`task_board_tools.py` 返回 Command 更新图状态；`ask_user_question.py` 触发 interrupt，再由 Session/公开事件链路交互。这些不应都画成独立外部服务。 |
+
+`tools/manager.py::resolve_allowlist` 按 Assistant 白名单、运行上下文、知识库/量化库选择与联网开关筛选实际工具；`assistants/manager.py::_build_bundle_tree` 将其装入 Bundle。注册不代表每个助手都可用，Skill 也不直接授予工具权限。例如 `neo4j_cypher_query` 虽已注册，本轮未在静态 Assistant/子智能体定义中找到引用，不将其画成默认启用能力。
+
+下一版建议把 Runtime 的“工具调用”作为多出口节点，明确连接 Sandbox、知识库/RAGService、QT、联网与学术服务、写作/审验业务服务、产物发布及模型服务；内部子智能体/任务板/用户交互留在 Runtime 与 Session 的既有边界中。此为基于源码的画图建议，尚未发布。
+
 ## 后续补充
 
 1. 前端菜单与后端模块对应关系，三类 Harness 业务的可用范围与正式名称。
