@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Record DATGS PR 826 merged into develop and main selective merge simulation
 * **Update**: Recorded DATGS PR 826 pushed and created with yx
 * **Update**: Recorded DATGS DOC parsing with PDF fallback and default writer Bailian Pro implementation
 * **Update**: Deploy latest ragservice with local MinerU and four guarded Paddle review workers

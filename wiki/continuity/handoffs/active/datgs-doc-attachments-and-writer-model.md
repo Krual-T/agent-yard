@@ -25,7 +25,16 @@ sources:
 
 2026-09-28 在开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend`，从 `origin/develop@f10fb340` 完成以下两项用户要求。已形成独立提交：`1bb63ce4`（DOC 附件与 PDF 兜底）、`d20438bd`（默认写作模型）。原 `codex/doc-attachments` 按服务器 generate-pr Skill 改名为 `user/tangshaokun/20260928_feat_doc_attachments_writer_model`，两条提交均已推送。
 
-按用户明确授权，用 `yx` 创建了 [PR #826「【Feat】支持 DOC 附件解析并调整默认写作模型」](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/826)，目标为 `develop`；2026-09-28 19:14 创建时状态为 `UNDER_REVIEW`，ahead 2、behind 0。未合并、未部署。
+按用户明确授权，用 `yx` 创建了 [PR #826「【Feat】支持 DOC 附件解析并调整默认写作模型」](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/826)，目标为 `develop`；2026-09-28 19:14 创建时状态为 `UNDER_REVIEW`，ahead 2、behind 0。随后刷新远端确认已合入 `develop@386a37cf`，尚未合入 `main@df8d2aa8`；本会话没有执行部署。
+
+## main 发布范围排查
+
+2026-09-28 刷新远端后，`origin/main..origin/develop` 为 14 个 Git 提交，对应第一父链 5 个 PR：#818（政研角色命名）、#820（审验标题搜索）、#822（审验报告）、#824（通用入口百炼模型路由）、#826（DOC 与 Writer）。反向 main 独有 6 个提交均为历史合并节点。
+
+- `git merge-tree --write-tree origin/main origin/develop` 返回 0，完整合并没有文本冲突。
+- 从 main 初始化临时索引，依次对 #824（`f10fb340`）及 #826（`386a37cf`）相对第一父提交的差异执行 `git apply --cached --3way`，均成功；可通过 main 派生发布分支按此顺序摘取两项 PR，不需携带 #818、#820、#822。
+- 只摘本会话两个功能提交时，DOC `1bb63ce4` 可干净应用，Writer `d20438bd` 在 `tests/behaviors/agent_runtime.toml` 和 `tests/unit/agent_runtime/test_vip_model_routing.py` 冲突。Writer 测试基于 #824 新结构；生产代码无文本冲突，main 已有百炼 Pro/Flash 模型配置，不能误报为缺少模型配置。
+- 以上仅验证 Git 合并与差异依赖，没有在 main 组合上运行功能测试，也未修改持久分支、实际合并或推送。直接把 develop 合入 main 会包含全部 5 个 PR，不能只选择最近两项。
 
 ## DOC 附件
 
@@ -55,4 +64,4 @@ sources:
 - 完整提交门禁通过：治理测试 **67 passed**，Unit/Server/非 external Contract 快速组 **1517 passed**；新增代码 Ruff 检查与 diff 空白检查通过。
 - 发布 PR 前的 push 门禁通过：治理 **67 passed**、快速组 **1517 passed**、API **191 passed**、集成核心组 **46 passed**。仓库 pre-push 会自动执行相同完整门禁；本轮先手工预检再推送导致重复运行，用户指出同一提交已经验证就应跳过重复检查。后续应让推送钩子承担首次验证；同一提交已通过且无改动时，复用结果并按本次明确授权的范围单次跳过重复钩子，不修改持久钩子配置。本轮确认时重复钩子已经完成，实际没有使用跳过参数。
 
-后续等待 PR 审阅，并按用户发布安排合并和部署；不能把 PR 创建等同于线上已经支持 DOC。核心代码在 `server/attachment_runtime/`，模型改动在 `server/agent_runtime/subagents/definitions/default/writer.py` 与 `vip.py`，真实 DOC 测试入口为 `tests/integration/agent_sessions/test_doc_parsing.py` 和 `tests/api/test_office_upload_flow.py`。
+后续由用户决定 main 发布范围，再执行相应发布分支验证、PR 和部署；不能把已合入 develop 等同于线上已经支持 DOC。核心代码在 `server/attachment_runtime/`，模型改动在 `server/agent_runtime/subagents/definitions/default/writer.py` 与 `vip.py`，真实 DOC 测试入口为 `tests/integration/agent_sessions/test_doc_parsing.py` 和 `tests/api/test_office_upload_flow.py`。
