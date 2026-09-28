@@ -10,6 +10,7 @@
 * [DATGS DOC 附件支持与默认写作模型调整](datgs-doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 图像理解能力设计](datgs-image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
 * [DATGS 皮书学术检索与统一搜索账本设计](datgs-pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
+* [DATGS 百炼 Token 限流导致交付回复中断](datgs-prod-bailian-token-throttle.md) - 恢复 9 月 28 日会话 9d024f33 的 429 限流证据、已保存稿件、追问后恢复与错误提示缺口
 * [DATGS prod 历史思考耗时误显示小于一秒](datgs-prod-historical-duration-zero.md) - 恢复历史 Agent Session 耗时为零、前端误显示小于一秒的生产排查结论与修复边界
 * [DATGS 生产问答残句被标为完成](datgs-prod-short-answer-stop.md) - 恢复生产残句证据及 PR 824 收窄范围：只调整 default 与 quick-insight，保留显式子模型及其他体系
 * [DATGS prod 网页读取故障排查](datgs-prod-web-reader-incident.md) - 恢复 2026-08-27 prod 网页阅读失败的根因、线上实现缺口和待执行修复

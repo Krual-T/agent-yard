@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: 明确限流异常仅投影通用失败状态
+* **Update**: 记录 DATGS 百炼 Token 限流中断及追问恢复证据
 * **Update**: Record DATGS full develop to main merge via PR 827
 * **Update**: Record DATGS PR 826 merged into develop and main selective merge simulation
 * **Update**: Recorded DATGS PR 826 pushed and created with yx
