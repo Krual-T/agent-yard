@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Added source-backed Smart-RBC walkthrough and relationship cardinality examples
 * **Update**: Clarified DARPA fresh parsing scope and material-to-ID checklist
 * **Update**: Updated DARPA retrieval handoff with non-ERI raw-source audit and collection limits
 * **Update**: Audited configured DARPA database coverage, attachment gaps, score scales and knowledge readiness
