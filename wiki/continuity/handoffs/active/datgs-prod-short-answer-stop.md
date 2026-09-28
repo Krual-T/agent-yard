@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: DATGS 生产问答残句被标为完成
-description: 恢复 2026-09-28 生产问答异常短答的现场证据、远端 Codex 结论及尚未证实的上游原因
+description: 恢复生产问答残句证据、开发机百炼主子模型切换及被上游测试规范阻断的提交状态
 tags: [continuity, work, datgs, production, agent-runtime]
 status: draft
 generated:
@@ -14,6 +14,9 @@ sources:
   - id: remote-codex-investigation
     resource: codex://threads/01a0e6e3-d625-70f2-893b-99e518ba6d9c
     author: system:codex
+  - id: developer-model-switch
+    resource: command://ssh/fayu-dev-tsk/2026-09-28-bailian-agent-models
+    author: system:jarvis
 ---
 
 # DATGS 生产问答残句被标为完成
@@ -23,6 +26,17 @@ sources:
 汤少坤要求排查生产 thread `28dddc43-7a39-4b8a-b35e-4d8dd0a943de` 用户问答后中断，并查看已在生产服务器执行的 Codex 排查进度。远端 Codex 于 2026-09-28 15:31（北京时间）完成第二轮只读调查。当前客户端的线程工具无法读取该生产宿主，改经 SSH 读取指定会话的 rollout；没有向该会话发送指令。本次亦独立查询生产数据库、Langfuse trace 和收尾代码，未修改生产代码、数据或服务。
 
 远端第一轮把历史两次 `cancelled` 当成目标问题；用户补充截图后已纠正。历史取消不解释此次残句问题。
+
+## 开发机模型切换（2026-09-28）
+
+汤少坤随后明确要求：先把开发机代码更新到最新，再将所有主 Agent 改为百炼 DeepSeek V4 Pro、子智能体改为百炼 Flash，配置 `disable_content_safety: true`。本次按“所有”包含 VIP，未改生产部署。
+
+- 开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend` 已 fetch 并从 `16796d0d` 快进 40 个提交到 `origin/develop` 的 `9241e5ff`，随后创建当前分支 `codex/bailian-agent-models`。原有 `server/algoragservice/rag_sdk.py` 未提交修改保持原样，未暂存。
+- 15 个注册主 Agent 均使用 `dashscope/deepseek-v4-pro`；85 个可达静态子角色（含写作嵌套角色、审验维度和 VIP）均使用 `dashscope/deepseek-v4.1-flash`。动态子智能体创建与从 checkpoint 恢复时也显式装配 Flash，不再绑定主模型。已有两套百炼模型配置均声明 `disable_content_safety: true`，保留关闭 thinking；客户端构造测试确认发送 input/output disable 内容安全请求头，不声称已验证供应商端审核效果。
+- 源码修改集中在 `server/agent_runtime/assistants/registrants/`、`subagents/definitions/` 和 `subagents/dynamic.py`；当前路由文档与对应架构 CHANGELOG 已同步。通用继承能力、其他工具专用模型、供应商目录未改。
+- 定向回归 103 passed；修改源码 Ruff E9/F/I 通过；提交门禁中的治理测试 67 passed；后续独立运行快速组为 1484 passed。没有发送真实模型调用或验证生成质量。
+- **提交尚未成功，60 个本次文件保留在暂存区。** `.githooks/pre-commit` 在全量测试规范检查被最新 develop 原有的 `tests/unit/agent_sessions/test_workspace_presentation_preview.py` 阻断：第 37、74、90 行三个测试缺 GWT（DOC001），第 112 行语义文案断言（TEXT001）。该文件与 HEAD 无差异，本次未修改，也未绕过门禁。下一步若整理提交，先处理这份上游测试规范问题再重试；不要把未暂存的 `rag_sdk.py` 混入。
+- 未推送、未重启开发服务、未部署生产，不能声称线上残句故障已修复。DATGS Wiki 的 `wiki/maintenance/merge-cursor.yaml` 仍停在 `3549a41d`（9 月 8 日），已按仓库要求提醒用户运行 `$maintain-datgs-wiki`，没有擅自更新独立 Wiki。
 
 ## 已核对证据
 
