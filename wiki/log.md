@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Recorded DATGS production short-answer stop evidence and unresolved upstream cause
 * **Update**: Added source-backed Smart-RBC walkthrough and relationship cardinality examples
 * **Update**: Clarified DARPA fresh parsing scope and material-to-ID checklist
 * **Update**: Updated DARPA retrieval handoff with non-ERI raw-source audit and collection limits
