@@ -1,5 +1,9 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-28
+* **Update**: Refined DARPA budget mapping and retrieval context scope after independent review
+* **Update**: Recorded DARPA benchmark retrieval modeling context and source-backed analysis
+
 ## 2026-09-27
 * **Update**: 展开 Fayu Agent Runtime，并按用户纠正改用原生跳线
 * **Update**: 基于用户调整后的 Fayu 画板展开 Agent Runtime 内部细节
