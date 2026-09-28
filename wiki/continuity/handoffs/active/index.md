@@ -10,7 +10,7 @@
 * [DATGS 图像理解能力设计](datgs-image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
 * [DATGS 皮书学术检索与统一搜索账本设计](datgs-pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
 * [DATGS prod 历史思考耗时误显示小于一秒](datgs-prod-historical-duration-zero.md) - 恢复历史 Agent Session 耗时为零、前端误显示小于一秒的生产排查结论与修复边界
-* [DATGS 生产问答残句被标为完成](datgs-prod-short-answer-stop.md) - 恢复生产问答残句证据、开发机百炼模型切换、测试规范修复及开发机回归进程异常导致的提交阻塞
+* [DATGS 生产问答残句被标为完成](datgs-prod-short-answer-stop.md) - 恢复生产问答残句证据、开发机百炼模型切换与测试修复已提交状态，以及 RAG 超时改动已撤销的决定
 * [DATGS prod 网页读取故障排查](datgs-prod-web-reader-incident.md) - 恢复 2026-08-27 prod 网页阅读失败的根因、线上实现缺口和待执行修复
 * [DATGS prod Workspace Tree 同名草稿目录](datgs-prod-workspace-tree-collision.md) - 恢复 prod 会话同名草稿目录的根因、开发分支修复与待处理边界
 * [DATGS 项目制领域模型收口](datgs-project-domain-model.md) - 恢复 Research Field、Project、Thread、Task 与 Sandbox 的已确认目标关系，以及当前 AI4SS 实现的偏差
