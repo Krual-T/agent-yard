@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: DARPA 对标镜鉴实体与检索建模
-description: 恢复对标镜鉴场景的资料解析、embedding 业务 ID、文档版本与范围过滤分析及待核实数据
+description: 恢复 DARPA 关联检索模型、非 ERI 原料审查、补采优先级及公开数据边界
 tags: [continuity, work, darpa, retrieval, data-model]
 status: draft
 generated:
@@ -17,6 +17,9 @@ sources:
     resource: https://lawftech.feishu.cn/wiki/DU16wSeOBios7CkV1ZlcZfUCn6e
   - id: analysis-artifact
     resource: ../../../../research/darpa/2026-09-28-entity-and-retrieval-review.md
+    author: system:jarvis
+  - id: raw-data-audit
+    resource: ../../../../research/darpa/2026-09-28-raw-data-rebuild-audit.md
     author: system:jarvis
 ---
 
@@ -47,9 +50,21 @@ sources:
 - 按 PE+版本+缩写连接预算，有 19 行多候选，ERI 占 13 行；CHIPS、CRAFT 同时在多个 budget Project 出现，需确认真实列支关系而非任选一行。
 - 本次配置库有效知识库 0、有效文档 0，8 条文档均软删除；223 条未软删除 chunks 指向这些文档。不能据此判断其他部署环境；该连接库尚无可用知识库链路。
 
+## 非 ERI 原料重建审查
+
+用户进一步明确：不能只看 ERI 或受既有交付加工影响，要从原始来源判断能否重新加工、需要补采什么及现实上限。未授权实施重建。Jarvis 已完成全库与非 ERI 为主体的只读检查、少量 OSS 原件读取及官方来源核验，详见[原始数据重建审查](../../../../research/darpa/2026-09-28-raw-data-rebuild-audit.md)。用户对既有交付动机的怀疑未被当作事实。
+
+- 非 ERI 716 项中，602 项有非授予公告、501 项可连接某份通用 PDF、311 项有预算映射、585 项有 USAspending 映射；这些均不是关系正确率或可回答覆盖率。Current 183 项中只有 113 项能关联通用 PDF。
+- SHINE 有 PDF 但只是总纲，专题正文/FAQ 缺失；官网可取得介绍与 FAQ。Smart-RBC 已有专属正文但缺其他公开材料。IMR 的 PS-26-138 已于 2026-09-25 在官网发布，本次库内零记录。新公告、附件、版本均需补采。SHINE 官网与库内 SAM ID 不同，尚未核定版本关系。
+- PS/SOL/SN/SS 的 4,485 条记录只有 513 条非空 raw_record；非 ERI 非授予公告映射 1,940 行中 1,816 行为 auto。OSS 抽样有真实可读 PDF/DOCX/ZIP/Markdown，但不能外推全库可用率。
+- 预算 6,747 条完整复合键唯一，9,099 条叙述均可连接条目；项目归属、页码/原始文件溯源及早年解析缺口仍需处理。PB 年份标签尚未逐版认证官方原件。
+- 非 ERI 本地 Award/Transaction 映射 1,831 行均可按 source_table/source_record_key 唯一回到源记录，原生身份值得复用；项目归属仍待认证。不可只按 0002 等短订单号关联。
+- 全库 75,857 篇论文只有 3,365 篇有 >100 字符全文，62,348 篇有致谢；原始成果合同映射 raw_text/context 可用于重新抽取。现有成果视图继承上游项目—Award 关系，不能当独立证据；未证明短订单号已造成错挂。
+
 ## 后续恢复
 
 - 用户继续讨论时先读取报告，并以其最终审阅状态为准；当前未做代码、DDL、向量重建或端到端验收。
-- 若进入具体开发，以数据实查报告中的口径为基础，继续核实附件文件可读性、资料版本关系、Program→资料索引和预算条目列支语义。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
+- 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
+- 建议先以不同办公室、年代和缺口的 15–20 个真实项目串通发现、资料枚举、版本选择、定向检索、完整证据读取；该批量是实施建议，尚未批准执行。预算和成果按实际问题扩展，不等待全量知识图谱完成。
 - 建议优先复用现有关系库、知识库文档／chunk、ES 召回前过滤和命中回查；整本预算等混合文档需要章节／条目范围，只有 document_id 不够。
 - 发现候选时允许跨资料检索；确定项目后按 ID 收窄。完整 FAQ／项目列表使用枚举和分页，技术问题使用定向检索和完整证据读取。正式采用前仍需用户确认需求与实现范围。

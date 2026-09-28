@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Updated DARPA retrieval handoff with non-ERI raw-source audit and collection limits
 * **Update**: Audited configured DARPA database coverage, attachment gaps, score scales and knowledge readiness
 * **Update**: Refined DARPA budget mapping and retrieval context scope after independent review
 * **Update**: Recorded DARPA benchmark retrieval modeling context and source-backed analysis
