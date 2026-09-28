@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Prepare authorized ragservice deployment and record unavailable MinerU endpoint
 * **Update**: Include Paddle review queue and launcher requirements
 * **Update**: Record ragservice deployment version and Paddle API key configuration inspection
 * **Update**: Narrow DATGS PR 824 to ordinary default and quick-insight model routing
