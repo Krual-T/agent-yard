@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Recorded DATGS PR 826 pushed and created with yx
 * **Update**: Recorded DATGS DOC parsing with PDF fallback and default writer Bailian Pro implementation
 * **Update**: Deploy latest ragservice with local MinerU and four guarded Paddle review workers
 * **Update**: Prepare authorized ragservice deployment and record unavailable MinerU endpoint

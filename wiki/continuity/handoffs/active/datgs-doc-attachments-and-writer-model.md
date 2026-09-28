@@ -12,7 +12,10 @@ sources:
     resource: conversation://lifekernel/2026-09-28-datgs-doc-attachments
     author: human:tang-shaokun
   - id: implementation
-    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=codex/doc-attachments
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=user/tangshaokun/20260928_feat_doc_attachments_writer_model
+    author: project:datgs-backend
+  - id: codeup-pr-826
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/826
     author: project:datgs-backend
 ---
 
@@ -20,7 +23,9 @@ sources:
 
 ## 当前状态
 
-2026-09-28 在开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend`，从 `origin/develop@f10fb340` 建立 `codex/doc-attachments`，完成以下两项用户要求。已形成独立提交：`1bb63ce4`（DOC 附件与 PDF 兜底）、`d20438bd`（默认写作模型）。两次提交均通过仓库 pre-commit 门禁；未推送、未合并、未部署。
+2026-09-28 在开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend`，从 `origin/develop@f10fb340` 完成以下两项用户要求。已形成独立提交：`1bb63ce4`（DOC 附件与 PDF 兜底）、`d20438bd`（默认写作模型）。原 `codex/doc-attachments` 按服务器 generate-pr Skill 改名为 `user/tangshaokun/20260928_feat_doc_attachments_writer_model`，两条提交均已推送。
+
+按用户明确授权，用 `yx` 创建了 [PR #826「【Feat】支持 DOC 附件解析并调整默认写作模型」](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/826)，目标为 `develop`；2026-09-28 19:14 创建时状态为 `UNDER_REVIEW`，ahead 2、behind 0。未合并、未部署。
 
 ## DOC 附件
 
@@ -48,5 +53,6 @@ sources:
 - 共享上传、附件服务和表格解析回归为 **30 passed**。
 - 默认/VIP/共享角色及动态子智能体模型路由为 **74 passed**；只验证模型装配，没有调用外部模型。
 - 完整提交门禁通过：治理测试 **67 passed**，Unit/Server/非 external Contract 快速组 **1517 passed**；新增代码 Ruff 检查与 diff 空白检查通过。
+- 发布 PR 前的 push 门禁通过：治理 **67 passed**、快速组 **1517 passed**、API **191 passed**、集成核心组 **46 passed**。仓库 pre-push 会自动执行相同完整门禁；本轮先手工预检再推送导致重复运行，用户指出同一提交已经验证就应跳过重复检查。后续应让推送钩子承担首次验证；同一提交已通过且无改动时，复用结果并按本次明确授权的范围单次跳过重复钩子，不修改持久钩子配置。本轮确认时重复钩子已经完成，实际没有使用跳过参数。
 
-后续需要按用户发布安排推送、合并和部署；不能把本分支完成等同于线上已经支持 DOC。核心代码在 `server/attachment_runtime/`，模型改动在 `server/agent_runtime/subagents/definitions/default/writer.py` 与 `vip.py`，真实 DOC 测试入口为 `tests/integration/agent_sessions/test_doc_parsing.py` 和 `tests/api/test_office_upload_flow.py`。
+后续等待 PR 审阅，并按用户发布安排合并和部署；不能把 PR 创建等同于线上已经支持 DOC。核心代码在 `server/attachment_runtime/`，模型改动在 `server/agent_runtime/subagents/definitions/default/writer.py` 与 `vip.py`，真实 DOC 测试入口为 `tests/integration/agent_sessions/test_doc_parsing.py` 和 `tests/api/test_office_upload_flow.py`。
