@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Clarified DeepSeek official endpoint versus DashScope safety configuration for short-answer incident
 * **Update**: Recorded DATGS production short-answer stop evidence and unresolved upstream cause
 * **Update**: Added source-backed Smart-RBC walkthrough and relationship cardinality examples
 * **Update**: Clarified DARPA fresh parsing scope and material-to-ID checklist
