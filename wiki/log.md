@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Include Paddle review queue and launcher requirements
+* **Update**: Record ragservice deployment version and Paddle API key configuration inspection
 * **Update**: Narrow DATGS PR 824 to ordinary default and quick-insight model routing
 * **Update**: Completed independent review of DARPA relational dictionary and source-specific joins
 * **Update**: Reframed DARPA work as full relational model and field provenance, excluding MVP and FAQ split assumptions

@@ -14,6 +14,9 @@ sources:
   - id: remote-inspection
     resource: command://ssh/fayu-paddle-ocr-autodl/2026-09-24
     author: system:remote
+  - id: ragservice-inspection
+    resource: command://ssh/ragservice-and-fayu-dev-tsk/2026-09-28
+    author: system:remote
 ---
 
 # Fayu PaddleOCR 公网鉴权与 API Key 管理
@@ -46,3 +49,11 @@ sources:
 - 容器整体关机/重启后的自动启动未验证，未擅自重启容器。若未运行，经 SSH 执行 start.sh；不能把进程守护等同于已验证开机自启。
 - 未配置异地自动备份或 KMS；备份需保留 SQLite 一致性快照与独立加密保存的主密钥。当前用户请求不含备份基础设施建设。
 - 汤少坤下一步：用本机凭据文件登录、修改初始密码、创建并分发调用 Key。其他调用方未改动，匿名调用现已被拒绝。
+
+## ragservice 调用方核查（2026-09-28）
+
+- 本次只读核查目标为 `root@connect.westx.seetacloud.com:22482`。实际运行目录 `/root/ragservice`，分支 `develop`，工作区干净，HEAD 为 `c20fec788c6cda6e440f6d9b3c04968970c1ca92`（9 月 16 日）；5 个 task executor 自 9 月 22 日运行，使用 `service_conf_dev.yaml`。该版本尚无 Paddle 接入，`docker/.env` 和检查的 worker 启动环境均未配置 Paddle 变量。未更新代码、配置或重启服务。
+- 目标机器的 Codeup HTTPS Git 缺少可用认证；改从已授权的 `fayu-dev-tsk:/home/tsk/projects/ragservice` 执行 `git ls-remote`，核实远端 develop 为 `2c69898f384a3b1f6023bf1d271efb727bd6c11c`。目标落后 6 次主线提交，包含合并分支共 13 个提交；后续操作前应重新核查远端。
+- 最新两次主线提交：`ce87dd4`（9 月 24 日 16:31，合并 #343，功能提交 `1f18fd1`）为知识库和审查解析增加共享环境变量 `PADDLE_OCR_API_KEY`，作为 `X-API-Key` 请求头；`2c69898`（同日 21:41）将审查改为完整 PDF 异步提交、状态轮询、结果获取、Redis 恢复与有界重试。
+- 启动器读取仓库内 `docker/.env`。知识库解析使用 `PADDLEOCR_BASE_URL`；审查使用 `RAW_REVIEW_PARSER=paddle`、`PADDLE_REVIEW_BASE_URL`、`PADDLE_REVIEW_IMAGE_BUCKET`，共享上述 Key。审查还必须配置独立的 `RAW_MINERU_QUEUE_NAME`（不能用默认 `raw_mineru_tasks`），生产者和消费者保持一致；示例同时设置独立 consumer group、`RAW_MINERU_CONSUMER_COUNT=0` 和 `RAW_REVIEW_WORKERS=4`。Paddle 审查 worker 由 `docker/launch_server.sh` 启动，仅运行 task_executor 不会自动启动它。不要把真实 Key 写入 Wiki 或提交到 Git，也不要只在 shell export 后被 `.env` 的同名值覆盖。
+- 协议边界：最新审查要求提交返回 HTTP 202，再调用 `/layout-parsing/tasks/{task_id}/status` 和 `/result`；知识库 parser 仍要求同步 HTTP 200。两个 base URL 必须分别指向支持对应协议的服务，本次未复验 Paddle 服务的实时接口能力。下一步如需部署，应先授权更新 ragservice 并确认所用 OCR 协议、Key 和图片 bucket。
