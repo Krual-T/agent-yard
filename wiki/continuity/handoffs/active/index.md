@@ -5,7 +5,7 @@
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [Agentic RAG 向量检索技术选型](agentic-rag-vector-search-selection.md) - 恢复高精度多知识库 Agentic RAG 检索选型、飞书调研文档与待做 PoC
 * [Codex Context Management Notes 架构与缓存研究](codex-context-notes-research.md) - 恢复 API Key 模式下的 notes 实测、0.153.4 源码研究、飞书报告及尚未授权的后续改造边界
-* [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 恢复 DARPA 关联检索模型、非 ERI 原料审查、补采优先级及公开数据边界
+* [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 恢复 DARPA 全域关系图、实际主外键、字段来源与附件字典；整体建模，不预设FAQ拆分或MVP
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 恢复 Fayu 开发机上的 DARPA 仓库、70xx 端口、运行状态与管理员登录未决项
 * [DATGS 图像理解能力设计](datgs-image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
 * [DATGS 皮书学术检索与统一搜索账本设计](datgs-pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计

@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: DARPA 对标镜鉴实体与检索建模
-description: 恢复 DARPA 关联检索模型、非 ERI 原料审查、补采优先级及公开数据边界
+description: 恢复 DARPA 全域关系图、实际主外键、字段来源与附件字典；整体建模，不预设FAQ拆分或MVP
 tags: [continuity, work, darpa, retrieval, data-model]
 status: draft
 generated:
@@ -21,6 +21,9 @@ sources:
   - id: raw-data-audit
     resource: ../../../../research/darpa/2026-09-28-raw-data-rebuild-audit.md
     author: system:jarvis
+  - id: relational-dictionary
+    resource: ../../../../research/darpa/2026-09-28-relational-model-and-field-dictionary.md
+    author: system:jarvis
 ---
 
 # DARPA 对标镜鉴实体与检索建模
@@ -28,6 +31,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+[全域关系模型与字段来源字典](../../../../research/darpa/2026-09-28-relational-model-and-field-dictionary.md)是当前讨论入口。用户明确纠正：先整体梳理关系图、关系数据库表结构、字段连接/含义/获取来源、附件内容与提取难度，不要再转向MVP/先跑通；FAQ只是资料类型，不预设按单个问题拆分，embedding切分策略后续再议。该文档区分现有字段、数据库约束和建议新增项，覆盖项目、组织、公告、资料版本、预算、Award/Transaction/Subaward、成果与新闻，尚未实施。
 
 [实体与检索建模审阅](../../../../research/darpa/2026-09-28-entity-and-retrieval-review.md)包含 12 类实体解释、两份原文的修订建议、资料／版本／chunk 的身份区分、metadata 与工具职责、官方来源及源码证据。报告中的模型是 Jarvis 的建议，尚未经用户批准为实现方案。
 
@@ -63,10 +68,11 @@ sources:
 
 ## 后续恢复
 
-- 用户最新明确：解析是当前待做工作，旧解析一律不计入完成度；本阶段先确定原始材料清单和 embedding 入库时的关联 ID，并要求从零解释真实网站链路和提取难度。已整理[解析材料与 ID 清单](../../../../research/darpa/2026-09-28-parsing-materials-and-ids.md)，追加 Smart-RBC 官网→PS/SN、官网→FAQ/介绍的教程，以及 FAQ Q39 的实际入库字段示意。FAQ 本轮从官方 PDF 重读；SAM 完整实时附件清单未核定，镜像征集文件只用于确认预期材料。下一轮不要继续以旧解析覆盖率为主线，也未授权正式执行解析或后端改造。
+- 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
 - 用户继续讨论时先读取报告，并以其最终审阅状态为准；当前未做代码、DDL、向量重建或端到端验收。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
-- 建议先以不同办公室、年代和缺口的 15–20 个真实项目串通发现、资料枚举、版本选择、定向检索、完整证据读取；该批量是实施建议，尚未批准执行。预算和成果按实际问题扩展，不等待全量知识图谱完成。
+- 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
+- 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。
 - 建议优先复用现有关系库、知识库文档／chunk、ES 召回前过滤和命中回查；整本预算等混合文档需要章节／条目范围，只有 document_id 不够。
 - 发现候选时允许跨资料检索；确定项目后按 ID 收窄。完整 FAQ／项目列表使用枚举和分页，技术问题使用定向检索和完整证据读取。正式采用前仍需用户确认需求与实现范围。
