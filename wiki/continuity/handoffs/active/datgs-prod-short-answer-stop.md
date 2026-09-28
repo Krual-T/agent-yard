@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: DATGS 生产问答残句被标为完成
-description: 恢复生产问答残句证据、开发机百炼模型切换与测试修复 PR 824，以及 RAG 超时改动已撤销的决定
+description: 恢复生产残句证据及 PR 824 收窄范围：只调整 default 与 quick-insight，保留显式子模型及其他体系
 tags: [continuity, work, datgs, production, agent-runtime]
 status: draft
 generated:
@@ -29,15 +29,15 @@ sources:
 
 ## 开发机模型切换（2026-09-28）
 
-汤少坤随后明确要求：先把开发机代码更新到最新，再将所有主 Agent 改为百炼 DeepSeek V4 Pro、子智能体改为百炼 Flash，配置 `disable_content_safety: true`。本次按“所有”包含 VIP，未改生产部署。
+汤少坤最初要求所有主子 Agent 切换百炼，随后明确纠正范围并回答两项澄清：**只改非 VIP 的 `default` 和 `quick-insight` 主入口为百炼 Pro，只在这两个体系内将 `inherit` 子角色改用百炼 Flash；显式模型及其他所有入口保持原配置。** 学术、审验、写作、VIP、AI4SS、政研和调查体系均不在切换范围。两套目标百炼模型保留 `disable_content_safety: true`，未改生产部署。
 
 - 开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend` 已 fetch 并从 `16796d0d` 快进 40 个提交到 `origin/develop` 的 `9241e5ff`，工作分支后来按用户要求调用开发机 `generate-pr` Skill，重命名为 `user/tangshaokun/20260928_refactor_bailian_agent_models`。原有 `server/algoragservice/rag_sdk.py` 未提交修改后来按用户明确要求撤销，恢复为 HEAD。
-- 15 个注册主 Agent 均使用 `dashscope/deepseek-v4-pro`；85 个可达静态子角色（含写作嵌套角色、审验维度和 VIP）均使用 `dashscope/deepseek-v4.1-flash`。动态子智能体创建与从 checkpoint 恢复时也显式装配 Flash，不再绑定主模型。已有两套百炼模型配置均声明 `disable_content_safety: true`，保留关闭 thinking；客户端构造测试确认发送 input/output disable 内容安全请求头，不声称已验证供应商端审核效果。
-- 源码修改集中在 `server/agent_runtime/assistants/registrants/`、`subagents/definitions/` 和 `subagents/dynamic.py`；当前路由文档与对应架构 CHANGELOG 已同步。通用继承能力、其他工具专用模型、供应商目录未改。
-- 定向回归 103 passed；修改源码 Ruff E9/F/I 通过；提交门禁中的治理测试 67 passed；后续独立运行快速组为 1484 passed。没有发送真实模型调用或验证生成质量。
+- `default` 和 `quick-insight` 主模型为 `dashscope/deepseek-v4-pro`；default 的研究、综合、写作和评审四个继承型角色使用百炼 Flash，数据分析与绘图继续使用 `zhipu/glm-5.3-flash`。quick-insight 没有静态子角色。目标两入口的动态创建/恢复使用 Flash，其他入口动态子角色仍继承父模型。客户端测试确认两套百炼模型发送 input/output disable 请求头，不声称已验证供应商端审核效果。
+- 所有子角色定义及其他领域主定义已恢复到基线 `9241e5ff`。为避免共享 default 角色影响 AI4SS，`AssistantDefinition.inherited_subagent_model` 默认 `None`，仅 default/quick-insight 声明百炼 Flash，两个 VIP 子类显式清除该默认值；`AssistantManager.resolve_inherited_subagent_model` 在实际装配时解析，静态 inherit 和动态创建/恢复共用。最终生产差异只涉及 base、manager、general 和 dynamic 四个文件，连同文档和测试共 11 个文件。
+- 收窄后的定向回归 148 passed；源码 Ruff E9/F/I 通过；提交门禁治理测试 67 passed、快速回归 1517 passed。覆盖 15 主入口、静态/嵌套及动态路由、中英文普通/VIP、共享角色交错装配隔离和显式 GLM 保留。没有发送真实模型调用或验证生成质量。
 - 用户随后授权修复上游四处测试规范：`tests/unit/agent_sessions/test_workspace_presentation_preview.py` 的三个测试补齐 GWT；移除错误文案精确断言，保留 HTTP 503 并验证失败后临时 PDF 清理。目标测试 3 passed，规范门禁通过。完整回归又暴露 `test_spawn_agent_workflow_item_injection.py` 的动态恢复用例依赖其他测试初始化模型供应商；在公开模型客户端边界补入 fake 后，该文件独立运行 9 passed。
-- **62 个本次文件已在开发机提交：`39c5db0b`，并已推送、创建 [PR #824](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/824)，目标分支 `develop`，状态 `UNDER_REVIEW`。** 标题为「【Refactor】统一主子智能体为百炼 DeepSeek Pro 与 Flash」。创建前 fetch 确认目标仍为 `9241e5ff`，云效 doctor 五项检查通过，工作区干净。尚未合并或部署。
-- 提交与推送门禁均完整执行。最终推送门禁使用 `quality_gate.py push --base 9241e5ff5d22448ec9e99cb978526e2488add65a --workers 1`：治理 67、快速回归 1484、API 187、核心集成 41，共 1779 项通过；核心集成按原门禁策略排除 209 项。仅当前 Git 命令使用临时 hook 副本添加 `--workers 1`，未跳过检查或修改仓库 hook；清除临时 hooksPath 的环境传播，避免影响治理测试创建的子仓库。
+- **范围修正已追加提交并推送：`0adfd722 fix(agent): 将百炼模型切换限定为通用非 VIP 入口`。** 原提交 `39c5db0b` 保留历史，最终相对 `9241e5ff` 的净差异为 11 文件。[PR #824](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/824) 的标题和摘要改为「【Refactor】调整默认助手与快速洞察的百炼模型路由」，目标仍为 `develop`，尚未合并或部署。PR 描述不提无关的 RAG 回退。
+- 提交与推送门禁均完整执行。范围修正的推送门禁使用 `quality_gate.py push --base 39c5db0bb11a1618f37b721d2af3b66164d297eb --workers 1`：治理 67、快速回归 1517、API 187、核心集成 41，共 1812 项通过；核心集成按原门禁策略排除 209 项。仅当前 Git 命令使用临时 hook 副本添加 `--workers 1`，未跳过检查或修改仓库 hook；清除临时 hooksPath 的环境传播，避免影响治理测试创建的子仓库。
 - 此前四 worker 门禁反复出现测试进程异常退出，并曾导致 SSH 无响应；现场内存约 28/30 GB、load average 43.12。确切进程退出原因未证实。该开发机运行后续回归优先使用已有门禁的 `--workers 1`，不要在资源紧张时重复启动并发全量测试。
 - 未重启开发服务、未部署生产，不能声称线上残句故障已修复。DATGS Wiki 的 `wiki/maintenance/merge-cursor.yaml` 仍停在 `3549a41d`（9 月 8 日），已按仓库要求提醒用户运行 `$maintain-datgs-wiki`，没有擅自更新独立 Wiki。
 

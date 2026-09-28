@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-28
+* **Update**: Narrow DATGS PR 824 to ordinary default and quick-insight model routing
 * **Update**: Completed independent review of DARPA relational dictionary and source-specific joins
 * **Update**: Reframed DARPA work as full relational model and field provenance, excluding MVP and FAQ split assumptions
 * **Update**: Record DATGS PR 824 and completed push gate
