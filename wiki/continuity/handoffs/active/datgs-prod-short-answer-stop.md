@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: DATGS 生产问答残句被标为完成
-description: 恢复生产问答残句证据、开发机百炼模型切换与测试修复已提交状态，以及 RAG 超时改动已撤销的决定
+description: 恢复生产问答残句证据、开发机百炼模型切换与测试修复 PR 824，以及 RAG 超时改动已撤销的决定
 tags: [continuity, work, datgs, production, agent-runtime]
 status: draft
 generated:
@@ -31,14 +31,15 @@ sources:
 
 汤少坤随后明确要求：先把开发机代码更新到最新，再将所有主 Agent 改为百炼 DeepSeek V4 Pro、子智能体改为百炼 Flash，配置 `disable_content_safety: true`。本次按“所有”包含 VIP，未改生产部署。
 
-- 开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend` 已 fetch 并从 `16796d0d` 快进 40 个提交到 `origin/develop` 的 `9241e5ff`，随后创建当前分支 `codex/bailian-agent-models`。原有 `server/algoragservice/rag_sdk.py` 未提交修改后来按用户明确要求撤销，恢复为 HEAD。
+- 开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend` 已 fetch 并从 `16796d0d` 快进 40 个提交到 `origin/develop` 的 `9241e5ff`，工作分支后来按用户要求调用开发机 `generate-pr` Skill，重命名为 `user/tangshaokun/20260928_refactor_bailian_agent_models`。原有 `server/algoragservice/rag_sdk.py` 未提交修改后来按用户明确要求撤销，恢复为 HEAD。
 - 15 个注册主 Agent 均使用 `dashscope/deepseek-v4-pro`；85 个可达静态子角色（含写作嵌套角色、审验维度和 VIP）均使用 `dashscope/deepseek-v4.1-flash`。动态子智能体创建与从 checkpoint 恢复时也显式装配 Flash，不再绑定主模型。已有两套百炼模型配置均声明 `disable_content_safety: true`，保留关闭 thinking；客户端构造测试确认发送 input/output disable 内容安全请求头，不声称已验证供应商端审核效果。
 - 源码修改集中在 `server/agent_runtime/assistants/registrants/`、`subagents/definitions/` 和 `subagents/dynamic.py`；当前路由文档与对应架构 CHANGELOG 已同步。通用继承能力、其他工具专用模型、供应商目录未改。
 - 定向回归 103 passed；修改源码 Ruff E9/F/I 通过；提交门禁中的治理测试 67 passed；后续独立运行快速组为 1484 passed。没有发送真实模型调用或验证生成质量。
 - 用户随后授权修复上游四处测试规范：`tests/unit/agent_sessions/test_workspace_presentation_preview.py` 的三个测试补齐 GWT；移除错误文案精确断言，保留 HTTP 503 并验证失败后临时 PDF 清理。目标测试 3 passed，规范门禁通过。完整回归又暴露 `test_spawn_agent_workflow_item_injection.py` 的动态恢复用例依赖其他测试初始化模型供应商；在公开模型客户端边界补入 fake 后，该文件独立运行 9 passed。
-- **62 个本次文件已在开发机提交：`39c5db0b`，分支 `codex/bailian-agent-models`。** 用户要求继续后，确认 SSH 恢复且之前的测试进程已退出。完整提交门禁以单 worker 通过：治理测试 67 passed、快速回归 1484 passed（56.85 秒），规范和行为追溯检查通过。仅本次提交使用临时 hook 副本给原 `quality_gate.py commit --staged` 增加 `--workers 1`，未跳过检查或修改仓库 hook；原 pre-push 同步保留，临时 hook 清除命令级 hooksPath 的环境传播，避免影响治理测试创建的子仓库。
+- **62 个本次文件已在开发机提交：`39c5db0b`，并已推送、创建 [PR #824](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/824)，目标分支 `develop`，状态 `UNDER_REVIEW`。** 标题为「【Refactor】统一主子智能体为百炼 DeepSeek Pro 与 Flash」。创建前 fetch 确认目标仍为 `9241e5ff`，云效 doctor 五项检查通过，工作区干净。尚未合并或部署。
+- 提交与推送门禁均完整执行。最终推送门禁使用 `quality_gate.py push --base 9241e5ff5d22448ec9e99cb978526e2488add65a --workers 1`：治理 67、快速回归 1484、API 187、核心集成 41，共 1779 项通过；核心集成按原门禁策略排除 209 项。仅当前 Git 命令使用临时 hook 副本添加 `--workers 1`，未跳过检查或修改仓库 hook；清除临时 hooksPath 的环境传播，避免影响治理测试创建的子仓库。
 - 此前四 worker 门禁反复出现测试进程异常退出，并曾导致 SSH 无响应；现场内存约 28/30 GB、load average 43.12。确切进程退出原因未证实。该开发机运行后续回归优先使用已有门禁的 `--workers 1`，不要在资源紧张时重复启动并发全量测试。
-- 未推送、未重启开发服务、未部署生产，不能声称线上残句故障已修复。DATGS Wiki 的 `wiki/maintenance/merge-cursor.yaml` 仍停在 `3549a41d`（9 月 8 日），已按仓库要求提醒用户运行 `$maintain-datgs-wiki`，没有擅自更新独立 Wiki。
+- 未重启开发服务、未部署生产，不能声称线上残句故障已修复。DATGS Wiki 的 `wiki/maintenance/merge-cursor.yaml` 仍停在 `3549a41d`（9 月 8 日），已按仓库要求提醒用户运行 `$maintain-datgs-wiki`，没有擅自更新独立 Wiki。
 
 开发机原有 `server/algoragservice/rag_sdk.py` 未提交差异为：`parse_pdf_with_mineru` 的默认 `max_wait_seconds` 从 520 秒改为 104400 秒（29 小时），并增加等待期限、轮询间隔必须大于零的校验。`server/review/pdf_parser.py` 调用时未覆盖等待期限，会直接受影响。用户了解差异后明确要求撤销，已恢复 HEAD 的 520 秒默认值并移除新增校验，确认该文件相对 HEAD 无差异；撤销前备份留在开发机 `/tmp/datgs-serial-hooks.NDFcSO/rag_sdk.before-revert.py`，属于临时恢复材料，不纳入提交。
 
