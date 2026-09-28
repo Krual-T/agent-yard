@@ -1,7 +1,7 @@
 ---
 type: Continuity Handoff
 title: DATGS 生产问答残句被标为完成
-description: 恢复生产问答残句证据、开发机百炼主子模型切换及被上游测试规范阻断的提交状态
+description: 恢复生产问答残句证据、开发机百炼模型切换、测试规范修复及开发机回归进程异常导致的提交阻塞
 tags: [continuity, work, datgs, production, agent-runtime]
 status: draft
 generated:
@@ -35,8 +35,11 @@ sources:
 - 15 个注册主 Agent 均使用 `dashscope/deepseek-v4-pro`；85 个可达静态子角色（含写作嵌套角色、审验维度和 VIP）均使用 `dashscope/deepseek-v4.1-flash`。动态子智能体创建与从 checkpoint 恢复时也显式装配 Flash，不再绑定主模型。已有两套百炼模型配置均声明 `disable_content_safety: true`，保留关闭 thinking；客户端构造测试确认发送 input/output disable 内容安全请求头，不声称已验证供应商端审核效果。
 - 源码修改集中在 `server/agent_runtime/assistants/registrants/`、`subagents/definitions/` 和 `subagents/dynamic.py`；当前路由文档与对应架构 CHANGELOG 已同步。通用继承能力、其他工具专用模型、供应商目录未改。
 - 定向回归 103 passed；修改源码 Ruff E9/F/I 通过；提交门禁中的治理测试 67 passed；后续独立运行快速组为 1484 passed。没有发送真实模型调用或验证生成质量。
-- **提交尚未成功，60 个本次文件保留在暂存区。** `.githooks/pre-commit` 在全量测试规范检查被最新 develop 原有的 `tests/unit/agent_sessions/test_workspace_presentation_preview.py` 阻断：第 37、74、90 行三个测试缺 GWT（DOC001），第 112 行语义文案断言（TEXT001）。该文件与 HEAD 无差异，本次未修改，也未绕过门禁。下一步若整理提交，先处理这份上游测试规范问题再重试；不要把未暂存的 `rag_sdk.py` 混入。
+- 用户随后授权修复上游四处测试规范：`tests/unit/agent_sessions/test_workspace_presentation_preview.py` 的三个测试补齐 GWT；移除错误文案精确断言，保留 HTTP 503 并验证失败后临时 PDF 清理。目标测试 3 passed，规范门禁通过。完整回归又暴露 `test_spawn_agent_workflow_item_injection.py` 的动态恢复用例依赖其他测试初始化模型供应商；在公开模型客户端边界补入 fake 后，该文件独立运行 9 passed。
+- **提交尚未成功，62 个本次文件已暂存。** 两次默认四进程提交门禁出现测试 worker 异常退出；第一次还出现 Pandoc 探测失败（随后确认已安装 Pandoc 3.8.2，三个失败项所在文件串行回归 68 passed）。期间观测开发机内存约 28/30 GB，load average 43.12。一次单 worker 完整门禁为 1483 passed / 1 failed，失败即上述已补 fake 的动态恢复用例；补齐后尚未取得完整通过结果。最后一次四进程门禁已出现 worker crash，随后日志和只读 SSH 查询长时间无响应，未再追加测试。进程异常原因尚未证实，不能归因于源码或认定已解决。待开发机恢复后检查本次残留测试进程、重跑完整门禁并整理本地提交；不要混入未暂存的 `rag_sdk.py`，不要绕过钩子。
 - 未推送、未重启开发服务、未部署生产，不能声称线上残句故障已修复。DATGS Wiki 的 `wiki/maintenance/merge-cursor.yaml` 仍停在 `3549a41d`（9 月 8 日），已按仓库要求提醒用户运行 `$maintain-datgs-wiki`，没有擅自更新独立 Wiki。
+
+开发机原有 `server/algoragservice/rag_sdk.py` 未提交差异已核对：`parse_pdf_with_mineru` 的默认 `max_wait_seconds` 从 520 秒改为 104400 秒（29 小时），并增加等待期限、轮询间隔必须大于零的校验。轮询间隔仍为 2 秒；成功或失败会提前返回。`server/review/pdf_parser.py` 调用时未覆盖等待期限，因此审验 PDF 会采用新默认值，任务一直未完成时会等待更久。这份改动的来源和理由尚未确认，与本次模型切换无关；用户只要求解释，保持未暂存、未修改。
 
 ## 已核对证据
 
