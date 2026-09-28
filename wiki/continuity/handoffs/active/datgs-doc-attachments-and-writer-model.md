@@ -1,0 +1,52 @@
+---
+type: Continuity Handoff
+title: DATGS DOC 附件支持与默认写作模型调整
+description: 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
+tags: [continuity, work, datgs, attachment, doc, model-routing]
+status: stable
+generated:
+  by: lifekernel-continuity/1
+  at: 2026-09-28T18:55:31+08:00
+sources:
+  - id: owner-doc-and-writer-request
+    resource: conversation://lifekernel/2026-09-28-datgs-doc-attachments
+    author: human:tang-shaokun
+  - id: implementation
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=codex/doc-attachments
+    author: project:datgs-backend
+---
+
+# DATGS DOC 附件支持与默认写作模型调整
+
+## 当前状态
+
+2026-09-28 在开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend`，从 `origin/develop@f10fb340` 建立 `codex/doc-attachments`，完成以下两项用户要求。已形成独立提交：`1bb63ce4`（DOC 附件与 PDF 兜底）、`d20438bd`（默认写作模型）。两次提交均通过仓库 pre-commit 门禁；未推送、未合并、未部署。
+
+## DOC 附件
+
+排查时，前端通用附件入口已允许 `.doc`，但开发、测试和生产后端均在上传白名单拒绝它，Word provider 也只接受 `.docx`。
+
+当前实现：
+
+- 上传白名单加入 `.doc`，MIME 规范为 `application/msword`；复用旧 Office 的 OLE 校验，要求存在 `WordDocument` 流，拒绝非 Office 文件和改名 XLS。
+- `DocxLocalProvider` 先用 LibreOffice Writer 把 DOC 转成临时 DOCX，复用现有正文、表格和脚注提取。用户明确补充：DOC 转 DOCX 失败时可以转 PDF；已接入 PDF 转换和 `PdfLocalProvider` 兜底，并记录 `DOCX_CONVERSION_FAILED_PDF_FALLBACK` warning。
+- 从既有 PPT 转换抽出 `providers/office_conversion.py`，共享隔离 profile、120 秒超时、目标文件校验及临时目录清理。原始 DOC 保留供下载；两路转换均失败时附件为 `failed`。
+- 通用附件入口生效；未扩大智能审验前端的 `.pdf/.docx/.txt` 文件选择范围。
+- 当日只读检查确认测试、生产环境均已安装 LibreOffice Writer 7.1.8.1，无需为本改动新增 Python 依赖或现场安装软件；未来发布仍应以目标环境实际依赖为准。
+
+## 默认写作子智能体
+
+用户要求把 default 的写作子智能体改用百炼 V4-Pro：
+
+- `default/writer` 显式配置 `dashscope/deepseek-v4-pro`。
+- `vip/writer` 显式保留 `inherit`，继续继承 VIP 主模型 `codex/codex`。
+- AI4SS General 复用 `default/writer`，其写作角色同步改用百炼 Pro；已向用户说明。其余主子模型保持现有策略，没有新增运行时路由机制。
+
+## 验证与后续
+
+- 先用真实 LibreOffice 生成 Word 97 DOC，确认旧代码在解析入口以“不支持 .doc”失败；实现后 DOC、PDF 兜底、DOCX/PPT 回归和 Office 上传测试为 **18 passed**。
+- 共享上传、附件服务和表格解析回归为 **30 passed**。
+- 默认/VIP/共享角色及动态子智能体模型路由为 **74 passed**；只验证模型装配，没有调用外部模型。
+- 完整提交门禁通过：治理测试 **67 passed**，Unit/Server/非 external Contract 快速组 **1517 passed**；新增代码 Ruff 检查与 diff 空白检查通过。
+
+后续需要按用户发布安排推送、合并和部署；不能把本分支完成等同于线上已经支持 DOC。核心代码在 `server/attachment_runtime/`，模型改动在 `server/agent_runtime/subagents/definitions/default/writer.py` 与 `vip.py`，真实 DOC 测试入口为 `tests/integration/agent_sessions/test_doc_parsing.py` 和 `tests/api/test_office_upload_flow.py`。
