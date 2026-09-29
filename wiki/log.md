@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-09-29
+* **Update**: Recorded DATGS nanwang worktree and independent Python environment; env configuration deferred
+
 ## 2026-09-28
 * **Update**: 明确限流异常仅投影通用失败状态
 * **Update**: 记录 DATGS 百炼 Token 限流中断及追问恢复证据
