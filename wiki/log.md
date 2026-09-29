@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-29
+* **Update**: 补充南网引用账本、校验补全机制与主仓库差异
 * **Update**: Traced encoded citation title to original web_search result before PDF reading
 * **Update**: Recorded citation title encoding and adjacent footnote separator defects
 * **Update**: Migrated nanwang test access and development dependencies to 47.98.132.245
