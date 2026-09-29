@@ -9,6 +9,7 @@
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 恢复 Fayu 开发机上的 DARPA 仓库、70xx 端口、运行状态与管理员登录未决项
 * [DATGS DOC 附件支持与默认写作模型调整](datgs-doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 图像理解能力设计](datgs-image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
+* [DATGS 南网引注标题编码与连续脚注格式](datgs-nanwang-citation-display.md) - 恢复旧测试会话中百分号编码标题及连续引注顿号不上标的排查证据和新版本影响范围
 * [DATGS 南网报告图片访问故障](datgs-nanwang-report-images.md) - 恢复南网测试会话缺图的只读取证结果、MinIO 地址与权限问题及待修复边界
 * [DATGS 南网独立开发环境](datgs-nanwang-worktree.md) - 恢复南网开发后端的 worktree、独立环境、测试机依赖隧道、服务管理及达梦单连接限制
 * [DATGS 皮书学术检索与统一搜索账本设计](datgs-pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计

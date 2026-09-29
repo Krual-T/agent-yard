@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-29
+* **Update**: Recorded citation title encoding and adjacent footnote separator defects
 * **Update**: Migrated nanwang test access and development dependencies to 47.98.132.245
 * **Update**: Recorded nanwang report image URL and access failures
 * **Update**: Configured working nanwang development backend, restricted test dependency tunnels and verified real conversation
