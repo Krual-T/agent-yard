@@ -30,7 +30,13 @@ sources:
 
 `b90b3437-a1aa-4f39-b244-2d96c5ce5c4c/outputs/南方电网虚拟电厂规模化发展条件评估专题研究报告.md` 共 88 处 citation。第 14、25、42 处引用同一来源 index 197，其 `title` 为 `final-0508-2026%E7%94%B5...pdf`，解码对应 `final-0508-2026电力市场化改革与电价体系洞察.pdf`。这些引用的 `desc` 是正常中文；并非所有中文字段都被编码。
 
-该会话 `workspace/artifacts/search_records.sqlite3` 以只读模式查询 `web_record.index_number=197`，原始 title 已含同样编码；网页提炼文件、分方向材料、证据综合报告均沿用该标题。可确定污染早于前端渲染，尚未确定最初是哪个上游服务以 URL 文件名生成标题。
+该会话 `workspace/artifacts/search_records.sqlite3` 以只读模式查询 `web_record.index_number=197`，原始 title 已含同样编码；网页提炼文件、分方向材料、证据综合报告均沿用该标题。
+
+随后按用户要求追查当次达梦工具记录：子会话 `04cefd9f-2905-5d2d-83c4-df9455c5e8e8`（调研执行 Agent）在 public cell position 6055 的 `web_search` 已返回 index 197、上述 PDF URL 和编码标题；输入只有需求响应补贴、广东分时电价、虚拟电厂收益等查询词与 `top_k=20`，并非 AI 提供该标题。6210、6269、6405 的后续检索重复返回相同标题。6406 的 `web_reader` 公开输入为该 PDF URL，输出标题仍编码、状态 success。原始检索摘要已经包含正常中文报告名称《2026 电力市场化改革与电价体系洞察：面向市场参与者的十大趋势》和部分 PDF 正文。
+
+因此已确定：AI 经检索发现 PDF，异常 title 已存在于首次检索工具结果，后续写作沿用；不是前端把正常中文变成编码，也不是写作 Agent 首次编造标题。后端 `search_impl._web_record()` 直接取上游 `item.title`，`_commit_search_results()` 写入来源账本后返回模型。尚未确认搜索服务内部由哪一层用文件名作为标题；“PDF 无标题时按 URL 文件名兜底且未解码”仍是解释性推断，不能写成已查到具体上游代码。
+
+用户曾授权修改百分号编码处理，但随后要求先暂停、查明来源。本次未改业务代码；修复准备阶段发现开发机南网目录已在 `user/tangshaokun/20260929_fix_nanwang_exclusive_tool_retry@86d33ce4`，前端 develop 有既存 `.env.local` 改动，后续不得接管或覆盖。若恢复修复，先重新检查分支与工作树归属。
 
 前端 `src/components/agent-chat/Chat/utils/citationMarkdown.ts` 抽取 title/desc 原文，将 JSON 经 URI 编码与 base64 包装；`ChatMessage.tsx`、`TaskMarkdown.tsx` 和 `WriteCitation.tsx` 解开包装后直接展示 title。实用新部署的编码函数做内存复现：输入正常中文，输出仍正常；输入百分号编码标题，输出仍是编码标题。包装的编码/解码配对正确，但没有对已编码的显示字段做规范化。后端 `server/document/citation_footnotes.py` 的属性解析仅做 HTML entity 解码，导出同样保留编码标题。
 
