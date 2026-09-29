@@ -29,7 +29,13 @@ sources:
 
 ## 测试机配置来源与排查目标
 
-南网测试服务器为 `root@39.107.193.134`；LifeKernel 主机和开发机都已配置 SSH 别名 `datgs-nanwang-test`，各自使用独立身份文件，已验证公钥登录。身份资料见[设备与访问](../../../infrastructure/devices-and-access.md)。登录密码和其他凭据不保存到 Wiki 或 Git。
+南网测试服务器现为 `root@47.98.132.245`，主机名 `iZbp1h7aq22bg74lqyuxd8Z`，x86_64。2026-09-29 按用户明确要求从 `39.107.193.134` 切换；LifeKernel 主机和开发机的 SSH 别名 `datgs-nanwang-test` 均已更新，并验证各自原有身份文件的公钥登录。身份资料见[设备与访问](../../../infrastructure/devices-and-access.md)。登录密码和其他凭据不保存到 Wiki 或 Git。
+
+新机运行 `datgs-api`、`datgs-celery` 和 `c86-frontend-southnet-frontend-1` 等容器，部署目录 `/srv/nanwang-c86`，前端 `http://47.98.132.245:4520`，API 16042。开发机 `.env` 已从新机 `datgs-api` 的配置同步数据库、MinIO、模型、搜索及鉴权参数和密钥文件，保留独立 Redis、开发路径、沙箱及单连接池限制。数据库用户/schema 现为 `DATGS_C86`，MinIO bucket 为 `datgs`；`OSS_CUSTOM_DOMAIN` 为 `http://47.98.132.245:4520/api/public-artifacts`。旧 `.env` 和密钥在开发机忽略目录 `runtime/before-test-migration-20260929/` 受限备份。
+
+新机受限转发延续原有来源与账号限制，允许开发机 `182.92.185.42` 的 root 连接转发 `127.0.0.1` 上的 5236、19000、16030、6010；其他来源 `AllowTcpForwarding no`。变更前备份在新机 `/etc/ssh/sshd_config.before-nanwang-dev-20260929`，经 `sshd -t` 后重载。开发机隧道、API 及五个 worker 已重启。数据库 SELECT、MinIO bucket、RAG 与搜索健康检查通过；迁移不重新运行依赖同步或修改业务源码。
+
+以下启动脚本与其后的配置来源条目保留首次搭建时旧测试机的信息，不能作为新机部署路径使用。
 
 该机运行多套南网测试容器。`southnet-datgs-v7-package-check` 和 `nanwang-clarification-evaluation` 的后端入口都是 `/root/nanwang-installers/run_datgs_frontend_integration.py`，它导入 `/root/nanwang-installers/test_datgs_app_startup.py` 设置环境，再从独立凭据文件补齐配置。这两个脚本在测试机仓库外，南网 worktree 不包含它们。此次根据前者的配置前缀整理环境，没有执行其启动流程，没有改测试后端代码或重启测试应用。
 
@@ -45,10 +51,10 @@ API 在开发机监听 16006，文档为开发机 `http://127.0.0.1:16006/docs`�
 
 | 开发机入口 | 实际依赖 |
 | --- | --- |
-| 127.0.0.1:15236 | 测试机达梦 127.0.0.1:5236，DATGS_SIM |
-| 127.0.0.1:19000 | 测试机 MinIO 127.0.0.1:9000 |
-| 127.0.0.1:19606 | 测试机 RAG 127.0.0.1:6006 |
-| 127.0.0.1:19629 | 测试机搜索 127.0.0.1:16029 |
+| 127.0.0.1:15236 | 新测试机达梦 127.0.0.1:5236，DATGS_C86 |
+| 127.0.0.1:19000 | 新测试机 MinIO 127.0.0.1:19000 |
+| 127.0.0.1:19606 | 新测试机 RAG 127.0.0.1:16030 |
+| 127.0.0.1:19629 | 新测试机搜索 127.0.0.1:6010 |
 | 127.0.0.1:16379 | 独立 Redis 容器 datgs-nanwang-dev-redis；broker/backend/cache 分别为 0/1/2 |
 
 开发机用户 systemd 服务为 `datgs-nanwang-tunnel.service`、`datgs-nanwang-api.service`，以及 `datgs-nanwang-worker@{default,code-executor,sandbox,agent-uploads-fast,agent-uploads-heavy}.service`。均已启用；tsk 已启用 linger，Redis 容器使用 unless-stopped 自动重启。API 使用项目 `startup.py --services datgs-api`，worker 使用现有 `server.celery.worker_cli`。未启动 Beat/Flower，避免为排查环境增加周期清理。Sandbox 复用本机 x86 镜像 `agent-runtime/sandbox:latest`、既有 sandbox 网络与代理；关闭启动对账清理，运行目录独立。
@@ -57,8 +63,10 @@ API 在开发机监听 16006，文档为开发机 `http://127.0.0.1:16006/docs`�
 
 ## 验收与已知限制
 
+- 新机切换验收：达梦同步/异步 SELECT、MinIO bucket、RAG 和搜索健康、开发 API `/openapi.json`、鉴权 `/users/me`、`/agent-sessions/threads`、`/write/health` 全部通过。未创建测试对话，未重置账号；不能把旧机的真实对话验收外推为新机已完成同样验收。
+- 新机异步登录最初报 `-70019`，单独对比发现显式 `login_timeout=5` 失败，而未指定或设置 30/0 成功。通过 `.env` 的 `SQLALCHEMY_ASYNC_DATABASE_URL` 添加 `login_timeout=30` 后异步查询和 API 启动通过，服务 `NRestarts=0`。未改业务源码。该覆盖 URL 含凭据，今后修改数据库身份/密码时须同步更新，不能只改 `DM_*`。
 - 已通过达梦只读 SELECT、Redis PING、5 个 worker PING、OpenAPI、带鉴权的用户信息/会话列表/写作健康接口、MinIO bucket 访问、搜索健康与 RAG `/api/v1/health`。
 - 实际 Celery 沙箱任务执行成功，临时容器与状态已释放。真实模型对话通过 HTTP 202 创建，SSE 正常结束，最终状态 `completed`；测试会话通过删除接口清理。未关闭持久化绕过错误。
-- 初始化密码文件与数据库中现有 `nw_app_test_admin` 的密码不一致，密码登录返回 400；没有重置或创建账号。鉴权接口及对话使用仅驻留内存、5 分钟有效的诊断 JWT 验证，不能宣称原初始化密码已可登录。用户应使用现有测试账号的当前密码。
+- 旧机初始化密码与 `nw_app_test_admin` 不一致。新机初始化管理员为 `nw_c86_admin`，本次未验证其初始化密码是否仍有效；未重置或创建账号。鉴权验证使用仅驻留内存、5 分钟有效的诊断 JWT，用户应使用新测试环境账号的当前密码。
 - 首轮对话模型已响应，但 Checkpointer 新建连接报达梦 `-70019 Network communication failure`。独立最小验证中，连接池 2 执行 4 个并发只读查询出现一次同类失败，池 1 则全通过。已将 `.env` 中 `DB_POOL_SIZE=1`、`DB_MAX_OVERFLOW=0`、`DEEPAGENTS_POOL_MIN_SIZE=1`、`DEEPAGENTS_POOL_MAX_SIZE=1`；随后完整对话通过。该配置适合单人排查，吞吐量受限；更深层驱动原因未定论，若要提高并发应单独定位，不能直接恢复较大的池。
 - 数据库、MinIO 与 RAG 共用测试机真实资源，开发接口操作会影响测试数据；仅队列/缓存和本地运行文件隔离。旧测试会话的本地 Sandbox 文件不会因数据库连接自动复制到开发机。
