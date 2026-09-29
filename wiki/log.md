@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-29
+* **Update**: Configured working nanwang development backend, restricted test dependency tunnels and verified real conversation
 * **Update**: Recorded nanwang test configuration sources and developer-to-test database debugging assessment
 * **Update**: Recorded DATGS nanwang worktree and independent Python environment; env configuration deferred
 

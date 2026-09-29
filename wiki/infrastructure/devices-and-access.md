@@ -77,6 +77,12 @@ sources:
   - id: fayu-paddle-ocr-autodl-access-verification
     resource: command://ssh/fayu-paddle-ocr-autodl/2026-09-24
     author: system:remote
+  - id: datgs-nanwang-test-owner-request
+    resource: conversation://lifekernel/2026-09-29-datgs-nanwang-worktree
+    author: human:tang-shaokun
+  - id: datgs-nanwang-test-access-verification
+    resource: command://ssh/datgs-nanwang-test/2026-09-29
+    author: system:remote
 ---
 
 # 设备与访问
@@ -108,6 +114,7 @@ sources:
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
+| DATGS 南网测试服务器 | `iZ2ze98ugdu3u84t2wiot4Z` | Kylin Linux Advanced Server V10，ARM64 | `datgs-nanwang-test` → `root@39.107.193.134` | 南网测试环境，运行达梦及多套后端测试容器。LifeKernel 主机和 Fayu 开发机均配置该别名，各自使用独立 ED25519 身份文件，2026-09-29 已验证公钥登录。开发环境依赖与受限隧道见[南网开发环境](../continuity/handoffs/active/datgs-nanwang-worktree.md)。 |
 | DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存、246 GiB 根文件系统。已验证公钥登录。 |
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |
 
