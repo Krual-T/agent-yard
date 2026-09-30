@@ -1,1 +1,1 @@
-document_id,document_family_id,title,document_type,origin_type,file_status,file_path,source_url,source_record_ref,source_resource_id,version_label,published_at,acquired_at,supersedes_document_id
+document_id,title,document_type,origin_type,file_status,source_ref,version_label

@@ -28,7 +28,7 @@ sources:
     resource: ../../../../research/darpa/2026-09-30-material-inventory.md
     author: system:jarvis
   - id: delivery-contract
-    resource: ../../../../research/darpa/delivery-contract-v1/README.md
+    resource: ../../../../research/darpa/2026-09-30-delivery-spec.md
     author: system:jarvis
 ---
 
@@ -38,9 +38,11 @@ sources:
 
 ## 当前产物
 
-2026-09-30，用户要求交付压缩包组织约定，供数据准备人员与导入脚本开发者协作；明确登记项目缺公告、公告缺项目、公告附件缺所属公告，办公室／合同以后增量。[资料交付约定 v1.0](../../../../research/darpa/delivery-contract-v1/README.md)及同目录 template/ 已完成并独立复审通过，范围为格式设计，未开发导入器或修改后端。ZIP 可由这些文本模板重建，空白成品位于本地忽略目录 tmp/darpa-delivery-template-v1.zip。
+2026-09-30，用户要求交付压缩包组织约定，供数据准备人员与导入脚本开发者协作；明确登记项目缺公告、公告缺项目、公告附件缺所属公告，办公室／合同以后增量。最新[资料交付结构与字段约定](../../../../research/darpa/2026-09-30-delivery-spec.md)及 research/darpa/delivery-contract-v1/template/ 已完成并独立复审通过，范围为格式设计，未开发导入器或修改后端。用户明确删除包内 package.json、README.md，要求逐字段解释必要性及数据库来源；当前 ZIP 仅七张 CSV 与 files/，说明单独提供。空白成品位于本地忽略目录 tmp/darpa-delivery-template-v1.zip，可由文本模板重建。
 
-用户指出包内 material_id 与 document_id 语义重复后，当前约定统一使用 **document_id**：整理时生成 UUID，文件路径、关系、knowledges.id 与向量均沿用该值；不保留第二套材料 ID 或映射。现有 create_document 自动生成 ID，实施导入器时需扩展为允许指定 document_id，并核对现有文档归属。每包累计七张 CSV（programs、notices、documents、三类关系、issues）及 package.json，原件以 included/reuse/missing 表达本次交付、历史复用或缺失。关系直接以两端 ID、类型及项目适用范围构成唯一组合，不另生成关系 ID。附件须逐项核对源登记；notices 保存附件目录核对状态/依据；ZIP files 集合必须与 included 路径一致。缺失保留对象，登记 open/resolved/accepted，正常缺失可接收，格式错误拒收。该交付约定是当前文件准备讨论入口；实体全景继续参考下文全域字典。
+用户指出包内 material_id 与 document_id 语义重复后，当前约定统一使用 **document_id**：整理时生成 UUID，文件路径、关系、knowledges.id 与向量均沿用该值；不保留第二套材料 ID 或映射。现有 create_document 自动生成 ID，实施导入器时需扩展为允许指定 document_id，并核对现有文档归属。每包累计七张 CSV（programs、notices、documents、三类关系、issues），原件以 included/reuse/missing 表达本次交付、历史复用或缺失。关系直接以两端 ID、类型及项目适用范围构成唯一组合，不另生成关系 ID。附件须逐项核对源登记；notices 保存附件目录核对状态/依据；files/<document_id>/ 每目录一个原件，与 included 行对应。缺失保留对象，登记 open/resolved/accepted，正常缺失可接收，格式错误拒收。该交付约定是当前文件准备讨论入口；实体全景继续参考下文全域字典。
+
+字段复审后共 39 列：notice_key 已含命名空间，不重复 source_system/source_notice_id；documents 仅 document_id/title/document_type/origin_type/file_status/source_ref/version_label，版本标签选填，无统一可信数据库字段；包内路径可推导，不再单列 file_path；版本组与替代链不要求准备。来源 URL／数据库字段定位合并 source_ref，关系证据合并 evidence，排查原因／依据／结果合并 details。采集／发布时间不作为本次必需交付字段。移除包顺序管理后，导入器保存接收记录，重复记录复用，已有值冲突由操作者明确采用更正，不能自动识别倒序旧包，也不根据缺行删除数据。
 
 [全域关系模型与字段来源字典](../../../../research/darpa/2026-09-28-relational-model-and-field-dictionary.md)是当前讨论入口。用户明确纠正：先整体梳理关系图、关系数据库表结构、字段连接/含义/获取来源、附件内容与提取难度，不要再转向MVP/先跑通；FAQ只是资料类型，不预设按单个问题拆分，embedding切分策略后续再议。该文档区分现有字段、数据库约束和建议新增项，覆盖项目、组织、公告、资料版本、预算、Award/Transaction/Subaward、成果与新闻，尚未实施。
 
