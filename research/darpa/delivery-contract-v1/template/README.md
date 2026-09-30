@@ -22,7 +22,7 @@
 │       └── files/<document_id>/<原文件名>
 ├── notices/
 │   └── sam/<sam_unique_id>/
-│       ├── body/<document_id>/<公告正文.txt或html>
+│       ├── body/<document_id>/<公告正文.md>
 │       └── attachments/<document_id>/<原文件名>
 └── unresolved/
     └── <document_id>/<尚未核定归属或类型的原文件>
@@ -61,11 +61,13 @@ UUIDv4 校验：先用 UUID 库解析，检查 version=4、标准 RFC variant，
 | document_type | 待解析内容来源 | 存放位置 |
 | --- | --- | --- |
 | program_page | darpa_program.body 原样导出为 UTF-8 txt/html，或重新取得的项目官网介绍原文 | programs/<nid>/overview/ |
-| notice_page | 非授予公告 sam_opportunity.award_description 原样导出为 txt/html，或重新取得的公告正文 | notices/sam/<源ID>/body/ |
+| notice_page | 非授予公告 sam_opportunity.award_description，或重新取得的公告正文；统一整理为 UTF-8 Markdown（.md） | notices/sam/<源ID>/body/ |
 | notice_attachment | sam_opportunity.attachments_json.files[] 登记指向的原文件，或补采的公告附件 | notices/sam/<源ID>/attachments/ |
 | program_file | 项目官网直接提供、公告附件清单未收录的独立文件 | programs/<nid>/files/ |
 
 file_urls.html_url 是页面入口，不能证明附件已齐全。body/award_description 是现有正文入口，不保证与官网当前内容相同；重新抓取或使用其他字段补充时，在关系 evidence 写明实际来源。不要把 summary、旧 cleaned_markdown 或生成报告当成官网原文。
+
+公告正文一律交付 .md，不交付 HTML 或 TXT。源内容为 HTML 时，在准备阶段转换成 Markdown，保留正文、标题层级、列表、表格信息和链接；相对链接按实际来源页面转换为完整地址。纯文本也保存为 UTF-8 .md。转换不做摘要、翻译或改写，不把 HTML 直接改扩展名当作完成转换；既有旧解析结果仍不作此次来源。
 
 FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类。公告附件里的项目介绍 PDF 仍为 notice_attachment；官网独立 FAQ 为 program_file。同一原件两处发布时优先归 notice_attachment，保留核定后的两侧关系。
 
@@ -212,6 +214,7 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 | 关系条件 | confirmed/rejected 必须有 evidence；confirmed 材料—项目关系必须有合法 scope_locator；语法错误拒收 |
 | 问题记录 | entity_type 与 issue_code 相容，entity_id 存在，details 非空；accepted/resolved 不接受“待排查”代替结论 |
 | 原件目录 | 原件有材料登记；每个 document_id 最多一个目录且目录内一个文件；所在类别和父级与已确认发布关系一致，未知分类／发布归属放 unresolved |
+| 公告正文格式 | document_type=notice_page 的本次文件必须为 .md 且可按 UTF-8 解码，否则拒收；即使放 unresolved 也适用。不得交付 HTML 页面或仅改扩展名的 HTML，转换完整性由准备人员对照来源核对；扩展名与编码通过不等于内容已完整转换 |
 | 已接收 ID | 同 ID 只复用本任务目标知识库中有接收依据的材料；同 ID 不同原件内容、其他归属冲突拒收，不自动覆盖 |
 
 目录中的 program_page 需 confirmed about/applies_to 项目关系；program_file 同样；notice_page 需 confirmed body；notice_attachment 需 confirmed attachment。缺这些关系时可以登记材料，但原件应放 unresolved，不能假装已有确定目录归属。

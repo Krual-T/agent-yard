@@ -27,7 +27,7 @@ programs/<program_nid>/
   overview/<document_id>/<原文件名.txt或html>
   files/<document_id>/<原文件名>
 notices/sam/<sam_unique_id>/
-  body/<document_id>/<原文件名.txt或html>
+  body/<document_id>/<公告正文.md>
   attachments/<document_id>/<原文件名>
 unresolved/<document_id>/<原文件名>
 ```
@@ -76,7 +76,7 @@ CSV 使用 UTF-8，可有 BOM，逗号分隔，按标准 CSV 处理引号、逗�
 
 notice_key 的第一个冒号之前为来源命名空间，后面完整保留来源 ID。因此不再重复维护 source_system、source_notice_id 两列。数据库中的 SAM 主键仍使用不带前缀的 sam_unique_id，Grants ID 不进入该字段。
 
-同一公告编号可能有多条公告记录，必须保留不同 notice_key。本次 4,489 条公告中 33 条缺 funding_opportunity_id，全部有 solicitation_url；没有公告编号仍可由 sam_unique_id 唯一定位。公告说明从非授予记录的 award_description 原样导出为 txt/html，登记 document_type=notice_page，并关联该公告。
+同一公告编号可能有多条公告记录，必须保留不同 notice_key。本次 4,489 条公告中 33 条缺 funding_opportunity_id，全部有 solicitation_url；没有公告编号仍可由 sam_unique_id 唯一定位。公告说明从非授予记录的 award_description 或重新取得的公告正文整理为 UTF-8 Markdown（.md），登记 document_type=notice_page，并关联该公告。源内容含 HTML 时在准备阶段转换，保留正文、标题、列表、表格信息与链接，相对链接按实际源页面补全；不摘要、不翻译、不改写，不以改扩展名代替转换。公告正文不交付 HTML 或 TXT。
 
 删除 attachment_inventory_status/ref。附件“已绑定公告”只能证明已登记材料有归属，不能证明没有漏下第十份附件。准备脚本为每条公告建立 ATTACHMENT_INVENTORY_UNCHECKED 问题，核对 attachments_json.files[]、已知页面入口和本次约定的来源目录后才标 resolved，在 details 写核对入口、范围与数量；无法访问保持 open，已查明但无法补齐可 accepted。没有该问题行不能视为已经盘点，导入时补 open。已确认空目录同样记录核对结果；完成库内盘点不等于已覆盖官网最新目录和全部历史资料。
 
@@ -94,7 +94,7 @@ notice_key 的第一个冒号之前为来源命名空间，后面完整保留来
 | document_type | 对应材料 | 分类规则 |
 | --- | --- | --- |
 | `program_page` | Program 官网网页介绍 | 库内 body 导出或官网页面原文；不混入项目介绍 PDF |
-| `notice_page` | 公告网页正文 | 库内 award_description 导出或公告页面原文 |
+| `notice_page` | 公告网页正文 | 库内 award_description 或公告页面正文，统一整理为 UTF-8 .md；格式校验见 README 第 6 节 |
 | `notice_attachment` | 公告附件 | FAQ、完整征集书、项目介绍 PDF/PPT、修订文件、模板等均在此类 |
 | `program_file` | 项目官网独立文件 | 官网直接提供、尚未被公告附件清单收录的文件；可能也是 FAQ 或介绍 PDF |
 
