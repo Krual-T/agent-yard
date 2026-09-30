@@ -2,9 +2,9 @@
 
 2026-09-30。供数据准备人员与导入脚本开发者使用。压缩包包含 README.md、七张 CSV 和原文件目录。本次交付格式尚未在后端实现。包内 [README](delivery-contract-v1/template/README.md) 提供可独立阅读的字段来源、ID 格式与校验行为说明；本文补充数据库核查依据和设计取舍。
 
-七张 CSV 共 25 列，按项目／公告组织四类原文件。三张 links 表各含两个关联 ID，问题集中在 issues.csv。document_type 为 program_page、notice_page、notice_attachment、program_file 四值枚举；类型未知暂空并登记问题。文档与实际预导出结果已独立复审通过，未进行后端实施验收。数量与缺失见[预导出快照](2026-09-30-pre-export-snapshot.md)。
+七张 CSV 共 25 列，按项目／公告组织四类原文件。三张 links 表各含两个关联 ID，问题集中在 issues.csv，在 README 按情况分表汇总。document_type 为 program_page、notice_page、notice_attachment、program_file 四值枚举；类型未知暂空并登记问题。未进行后端实施验收。数量与缺失见[六类记录导出快照](2026-09-30-six-type-export.md)。
 
-准备范围为现有项目介绍、非授予公告及相关原文件。FAQ 按材料交付，不要求整理为问题列表；旧解析结果不计入此次解析成果。办公室、预算、Award 以后扩充数据范围和清单。
+准备范围为现有项目介绍、PS/SOL/SN/SS/SBIR_TOPIC/JA 六类记录及相关原文件。SBIR_TOPIC 为研究课题，下文统一使用公告清单和目录。FAQ 按材料交付，不要求整理为问题列表；旧解析结果不计入此次解析成果。办公室、预算、Award 以后扩充数据范围和清单。
 
 ## 1. 交付内容和固定目录
 
@@ -26,13 +26,13 @@
 programs/<program_nid>/
   overview/<document_id>/<原文件名.txt或html>
   files/<document_id>/<原文件名>
-notices/sam/<sam_unique_id>/
+notices/<namespace>/<sam_unique_id>/
   body/<document_id>/<公告正文.md>
   attachments/<document_id>/<原文件名>
 unresolved/<document_id>/<原文件名>
 ```
 
-公告路径中的 sam/<sam_unique_id> 对应 notice_key=sam:<sam_unique_id>。每个 document_id 在整个包内最多出现一个原件目录，目录内恰好一个普通文件、不再嵌套子目录。脚本扫描这些固定层级建立 document_id → 文件路径映射。父级 ID 如含路径分隔符等字符，目录段按 UTF-8 百分号编码（仅 A–Z、a–z、0–9、下划线、连字符保留原样），CSV 仍用原始 ID。
+公告路径中的 <namespace>/<sam_unique_id> 对应 notice_key=<namespace>:<sam_unique_id>。SBIR_TOPIC 使用 sbir_topic 命名空间，其余五类使用 sam。每个 document_id 在整个交付目录内最多出现一个原件目录，目录内恰好一个普通文件、不再嵌套子目录。脚本扫描这些固定层级建立 document_id → 文件路径映射。父级 ID 如含路径分隔符等字符，目录段按 UTF-8 百分号编码（仅 A–Z、a–z、0–9、下划线、连字符保留原样），CSV 仍用原始 ID。
 
 七张 CSV 都要有，空表保留表头。目录用于摆放，完整关系由 CSV 表达。相同文件关联多个项目／公告时，只保存一次原件、登记多行关系；放在一个已确认发布父级下，其他关系不受存放位置限制。已归档的原件不因新增其他父级而复制。父级未核定放 unresolved，核定后补交时可移至对应目录，document_id 不变。
 
@@ -68,15 +68,15 @@ CSV 使用 UTF-8，可有 BOM，逗号分隔，按标准 CSV 处理引号、逗�
 
 | 字段 | 必要性与填写规则 | 数据库来源 |
 | --- | --- | --- |
-| `notice_key` | 每行提供，来源公告唯一身份 | 生成：当前 SAM 为 `sam:<sam_unique_id>`；将来 Grants 为 `grants_gov:<原来源ID>` |
+| `notice_key` | 每行提供，公告／课题记录身份 | 生成：SBIR_TOPIC 为 `sbir_topic:<sam_unique_id>`；其余五类为 `sam:<sam_unique_id>` |
 | `notice_number` | 数据库有就原样填写，缺失登记；用于人工核对，不作唯一键 | 已有：sam_opportunity.funding_opportunity_id |
 | `title` | 数据库有就原样填写，缺失登记 | 已有：sam_opportunity.title |
-| `notice_type` | 数据库有就填写，如 PS/SOL/SN/SS，缺失登记 | 已有：sam_opportunity.notice_type |
+| `notice_type` | 本次筛选 PS/SOL/SN/SS/SBIR_TOPIC/JA，准备时缺失登记 | 已有：sam_opportunity.notice_type |
 | `source_url` | 数据库有就填写；缺失补查并登记，用于回查公告与附件目录 | 已有：sam_opportunity.solicitation_url |
 
-notice_key 的第一个冒号之前为来源命名空间，后面完整保留来源 ID。数据库中的 SAM 主键使用不带前缀的 sam_unique_id，Grants ID 不进入该字段。
+notice_key 的第一个冒号之前为命名空间，后面完整保留 sam_opportunity.sam_unique_id，去掉命名空间即可回查该字段。SBIR_TOPIC 的数据库 ID 如 sbir-topic-10674，导出为 sbir_topic:sbir-topic-10674；它不等同于 SAM ID，也不保证等同于官网原生 ID。来源页面由 solicitation_url 提供，实际包括 SBIR 官网和 DARPA 官网。
 
-同一公告编号可能有多条公告记录，必须保留不同 notice_key。本次 4,489 条公告中 33 条缺 funding_opportunity_id，全部有 solicitation_url；没有公告编号仍可由 sam_unique_id 唯一定位。公告说明从非授予记录的 award_description 或重新取得的公告正文整理为 UTF-8 Markdown（.md），登记 document_type=notice_page，并关联该公告。源内容含 HTML 时在准备阶段转换，保留正文、标题、列表、表格信息与链接，相对链接按实际源页面补全；不摘要、不翻译、不改写，不以改扩展名代替转换。公告正文不交付 HTML 或 TXT。
+同一公告编号可能有多条公告记录，必须保留不同 notice_key。本次 4,908 条记录中 45 条缺 funding_opportunity_id，全部有 solicitation_url；没有公告编号仍可由 sam_unique_id 唯一定位。公告或课题说明从 award_description 或重新取得的来源正文整理为 UTF-8 Markdown（.md），登记 document_type=notice_page，并关联该记录。源内容含 HTML 时在准备阶段转换，保留正文、标题、列表、表格信息与链接，相对链接按实际源页面补全；不摘要、不翻译、不改写，不以改扩展名代替转换。公告正文不交付 HTML 或 TXT。
 
 准备脚本为每条公告建立 ATTACHMENT_INVENTORY_UNCHECKED 问题，核对 attachments_json.files[]、已知页面入口和本次约定的来源目录后才标 resolved，在 details 写核对入口、范围与数量；无法访问保持 open，已查明但无法补齐可 accepted。没有该问题行不能视为已经盘点，导入时补 open。已确认空目录同样记录核对结果；完成库内盘点不等于已覆盖官网最新目录和全部历史资料。
 
@@ -122,7 +122,7 @@ notice_key 的第一个冒号之前为来源命名空间，后面完整保留来
 
 `program_nid,notice_key`
 
-- program_nid 与 notice_key 必填、必须存在于对应主清单。来源是既有 darpa_program_sam_mapping.program_nid/sam_id 及本次核定；sam_id 加 sam: 前缀形成 notice_key。
+- program_nid 与 notice_key 必填、必须存在于对应主清单。来源是既有 darpa_program_sam_mapping.program_nid/sam_id 及本次核定；用 sam_id 对应 sam_opportunity.sam_unique_id，按该行 notice_type 采用第 4 节命名空间形成 notice_key。
 - 唯一组合为 `(program_nid,notice_key)`，表示项目关联该公告。
 
 ### 6.3 document_program_links.csv：2 个字段
@@ -159,12 +159,13 @@ notice_key 的第一个冒号之前为来源命名空间，后面完整保留来
 | --- | --- |
 | PROGRAM_WITHOUT_NOTICE | 必查①：项目没有有效公告关系；保留项目和直接材料 |
 | NOTICE_WITHOUT_PROGRAM | 必查②：公告没有有效项目关系；保留公告和附件，不强行配项目 |
+| POSSIBLE_DUPLICATE_NOTICE | notice：同一 SBIR/STTR 课题编号存在多条来源记录，details 列全部相关 notice_key，核对是否同一课题及材料是否重复；仅编号相同不直接合并，核定后记录结论并 resolved |
 | ATTACHMENT_WITHOUT_NOTICE | 必查③：document_type=notice_attachment，在 document_notice_links 中无公告关系；保留原件待核定，不发布为已确认附件 |
 | ATTACHMENT_INVENTORY_UNCHECKED | 每条公告初始 open；准备人员核对目录后填写结果并 resolved，无法完成则保留 open/accepted。没有问题行时导入器补 open |
 | DOCUMENT_WITHOUT_PARENT | program_page/program_file 缺项目关系；notice_page/notice_attachment 缺公告关系。保留待核定，不发布向量；附件同时登记 ATTACHMENT_WITHOUT_NOTICE。分类为空先登记 TYPE_UNCONFIRMED，待分类后按本规则检查 |
 | RELATION_UNRESOLVED | program/notice/document 的关联有疑点或多候选；details 记录相关 ID 和原因。确认后补 links 并 resolved，已排除该关系时也 resolved 并写结论；其他缺失问题按实际条件保留 |
 | FILE_MISSING | 本包和目标系统都没有该 document_id 的原件；保留登记与关系，排查未取得原因 |
-| SOURCE_FIELD_MISSING | 主清单应保留的来源字段或具体文件链接为空；details 列出全部缺失字段与补查情况，网页正文的上述链接豁免不计入 |
+| SOURCE_FIELD_MISSING | 应保留的来源字段、数据库正文或具体文件链接为空；details 列出全部缺失字段与补查情况，包括 darpa_program.body 或 sam_opportunity.award_description，网页正文的上述链接豁免不计入 |
 | TYPE_UNCONFIRMED | document_type 为空；待核定四类中的哪一类 |
 | PROGRAM_OVERVIEW_MISSING | 项目没有有效关联且原件可用的 program_page |
 | NOTICE_BODY_MISSING | 公告没有通过 document_notice_links 关联且原件可用的 notice_page |
@@ -173,7 +174,7 @@ notice_key 的第一个冒号之前为来源命名空间，后面完整保留来
 
 ## 8. 数据准备、增量与导入规则
 
-准备人员先分别导出约定环境内的全部项目、PS/SOL/SN/SS 公告；不得用项目—公告 INNER JOIN 的结果代替两个主清单。用同一来源快照独立核对数量，并逐项核对源附件登记。约定外的对象需纳入双方明确的准备范围后交付；具体环境与筛选条件由任务沟通确定，不增加包内管理文件。
+准备人员先分别导出约定环境内的全部项目、PS/SOL/SN/SS/SBIR_TOPIC/JA 六类公告或课题；不得用项目—公告 INNER JOIN 的结果代替两个主清单。用同一来源快照独立核对数量，并逐项核对源附件登记。README 按项目无公告、公告无项目（按类型）、关系引用缺失、字段或正文缺失、材料和关系待核查分表说明。约定外的对象需纳入双方明确的准备范围后交付；具体环境与筛选条件由任务沟通确定，不增加包内管理文件。
 
 每次正式交付提供本任务的累计清单，原文件可只交新增内容。三张 links 表表达当前完整关联集合；撤销关系从表中移除，更正关联用正确行替换。导入预演列出与本任务已接收关系的增删差异，操作者确认后同步，未确认或应用失败保留原关系；其他任务关系不在同步范围。空关系表也必须确认全部撤销差异。项目、公告、材料主记录和原件不因缺行删除；历史实体继续保留并参与缺失检查。补交未取得的原件或更正关系沿用 document_id；已接收原件内容变化则新建 document_id。
 

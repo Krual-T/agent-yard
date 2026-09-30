@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: Corrected DARPA body-missing measurement wording after independent review
+* **Update**: Expanded DARPA export to six notice and topic types and separated data gaps
 * **Update**: Clarified DARPA export filters and project versus notice counts
 * **Update**: Clarified DARPA delivery counts and CSV content boundaries
 * **Update**: Audited DARPA notice types and identified incomplete four-type export scope

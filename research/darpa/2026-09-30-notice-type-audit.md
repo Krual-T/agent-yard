@@ -28,4 +28,4 @@
 
 SAM 官方类型还包括 Combined Synopsis/Solicitation、Justification and Authorization、Award Notice、Sale of Surplus Property、Consolidate/(Substantially) Bundle。官方单字母代码与本库 PS/SOL 等转换值不同，完整类型说明见 [GSA Opportunity Management API](https://open.gsa.gov/api/opportunities-api/)。此次库内没有独立 Combined Synopsis/Solicitation 类型值，不能据此判断从未采集或原始来源没有该类公告。
 
-建议按实际实体与资料用途调整导出范围：真实公告保留正文、附件及关系；JA 和空类型记录应补查，AWD 可以作为公告材料保留而暂不开展合同实体建模；SBIR_TOPIC 作为课题来源另行核对身份；AWARD/OT/分包与参考实体按后续数据范围处理。用户尚未要求重导，当前 ZIP 仍为四类型快照，不能当成完整公告清单。
+用户随后明确要求加入 SBIR_TOPIC 和 JA，已完成[六类记录导出](2026-09-30-six-type-export.md)，当前 ZIP 按 PS/SOL/SN/SS/SBIR_TOPIC/JA 筛选。AWD 随合同结果后续补充；AWARD/OT/分包与参考实体留待后续范围。类型为空的 37 条记录仍需回来源核定，已在当前 README 列为待查事项。

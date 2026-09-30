@@ -2,11 +2,13 @@
 
 供数据准备人员与导入脚本开发者共同使用。交付目标是保存待解析原件、项目与公告身份、已核定关联和资料缺口。解析后沿用 document_id，并将确认的 program_nids、notice_ids 写入向量 metadata。
 
-本文是交付与校验约定，校验器和后端导入尚未实现。本次导出包含项目，以及 PS（预征集）、SOL（正式征集）、SN（特别公告）、SS（潜在供应方征询）四类公告和相关材料。资料从原始来源重新整理，FAQ 按完整材料交付。办公室、预算和合同以后扩展。
+本文是交付与校验约定，校验器和后端导入尚未实现。本次导出包含项目，以及 PS（预征集）、SOL（正式征集）、SN（特别公告）、SS（潜在供应方征询）、SBIR_TOPIC（SBIR/STTR 研究课题）、JA（采购理由与批准公告）六类记录和相关材料。下文“公告”包含课题记录，统一使用 notices.csv 和公告目录。资料从原始来源重新整理，FAQ 按完整材料交付。办公室、预算和合同以后扩展。
 
-项目从 darpa_program 全量导出；公告筛选条件为 sam_opportunity.notice_type IN ('PS', 'SOL', 'SN', 'SS')。项目与公告分别导出，关联表只保留双方均在导出清单中的记录。
+项目从 darpa_program 全量导出；公告筛选条件为 sam_opportunity.notice_type IN ('PS', 'SOL', 'SN', 'SS', 'SBIR_TOPIC', 'JA')。项目与公告分别导出，关联表只保留双方均在导出清单中的记录。
 
 交付时在 README 开头列明筛选条件，再填写本次导出的项目数、公告数、关联对数，以及有／没有公告关联的项目数、有／没有项目关联的公告数。关联统计以本次导出的三张表为准：项目看 programs.csv，公告看 notices.csv，关联看 program_notice_links.csv。一对关联是一行“项目 ID + 公告 ID”；同一项目可以关联多条公告，同一公告也可以关联多个项目。统计项目数或公告数时，同一 ID 只计一次。
+
+问题分表说明：项目没有关联公告、公告没有关联项目（按 notice_type 展示导出总数／有关联数／无关联数）、关系引用不存在的记录、字段或正文缺失、疑似重复课题、材料和关系待核查。各表写明数量、含义与排查动作，具体 ID 在 issues.csv 登记。
 
 ## 1. 包结构
 
@@ -25,7 +27,7 @@
 │       ├── overview/<document_id>/<网页原文.txt或html>
 │       └── files/<document_id>/<原文件名>
 ├── notices/
-│   └── sam/<sam_unique_id>/
+│   └── <namespace>/<sam_unique_id>/
 │       ├── body/<document_id>/<公告正文.md>
 │       └── attachments/<document_id>/<原文件名>
 └── unresolved/
@@ -34,7 +36,7 @@
 
 - 每个 document_id 在包内最多一个原件目录，目录内恰好一个普通文件，不再嵌套。没有取得原件时只登记 CSV，不创建空 document_id 目录。
 - 同一材料涉及多个项目或公告，只保存一份原件；放在一个已确认发布父级下，完整关系写在 CSV。目录不自动生成业务关系。
-- 公告目录 sam/<sam_unique_id> 对应 notice_key=sam:<sam_unique_id>。父级 ID 作为路径段时，仅保留英文字母、数字、下划线、连字符；其余字符按 UTF-8 百分号编码，CSV 仍填原始 ID。
+- 公告目录 <namespace>/<sam_unique_id> 对应 notice_key=<namespace>:<sam_unique_id>。SBIR_TOPIC 使用 namespace=sbir_topic，其余五类使用 sam。父级 ID 作为路径段时，仅保留英文字母、数字、下划线、连字符；其余字符按 UTF-8 百分号编码，CSV 仍填原始 ID。
 - 未核定发布父级或类型的原件放 unresolved；后续核定可以移动目录，沿用 document_id。
 
 ## 2. 通用填写规则与 ID
@@ -48,10 +50,12 @@ CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号
 | ID | 类型与生成方式 | 校验要求 |
 | --- | --- | --- |
 | program_nid | darpa_program.nid 的十进制文本 | 正整数，无符号、小数、前导零或空白；不能替换成 darpa_program.id |
-| notice_key | `sam:` 加 sam_opportunity.sam_unique_id 原值 | 当前范围必须为 sam: 加非空来源 ID，无首尾空白；不把 SAM ID 强制当 UUID，不用公告编号代替 |
+| notice_key | SBIR_TOPIC 为 `sbir_topic:` 加 sam_opportunity.sam_unique_id 原值；其余五类为 `sam:` 加原值 | 前缀与 notice_type 一致，冒号后原样保留非空数据库 ID，无首尾空白；不用公告编号代替 |
 | document_id | 用 Python 标准库 `uuid` 的 `str(uuid.uuid4())` 生成 | 主清单唯一，目录与所有引用一致 |
 
 首次登记材料时生成 document_id；相同材料补交或更正关系时复用，已接收原件内容变化时生成新 ID。
+
+SBIR_TOPIC 的 sam_unique_id 是数据库记录 ID，例如 sbir-topic-10674，导出为 sbir_topic:sbir-topic-10674；它不是 SAM 公告 ID，也不保证等同于官网原生 ID。回查数据库时只去掉第一个冒号前的命名空间，完整保留后面的值。SBIR 官网与 DARPA 官网的课题均按此规则处理，来源页面见 source_url。
 
 ## 3. 四类材料从哪里取得
 
@@ -60,8 +64,8 @@ CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号
 | document_type | 待解析内容来源 | 存放位置 |
 | --- | --- | --- |
 | program_page | darpa_program.body 原样导出为 UTF-8 txt/html，或重新取得的项目官网介绍原文 | programs/<nid>/overview/ |
-| notice_page | 本次导出公告的 sam_opportunity.award_description，或重新取得的公告正文；统一整理为 UTF-8 Markdown（.md） | notices/sam/<源ID>/body/ |
-| notice_attachment | sam_opportunity.attachments_json.files[] 登记指向的原文件，或补采的公告附件 | notices/sam/<源ID>/attachments/ |
+| notice_page | 本次导出公告／课题的 sam_opportunity.award_description，或重新取得的来源正文；统一整理为 UTF-8 Markdown（.md） | notices/<namespace>/<数据库ID>/body/ |
+| notice_attachment | sam_opportunity.attachments_json.files[] 登记指向的原文件，或补采的公告／课题附件 | notices/<namespace>/<数据库ID>/attachments/ |
 | program_file | 项目官网直接提供、公告附件清单未收录的独立文件 | programs/<nid>/files/ |
 
 `sam_opportunity.file_urls.html_url` 是页面入口，不能证明附件已齐全。body/award_description 是现有正文入口，准备时需核对来源；发现正文缺失或来源不一致时，在预演报告与对应问题的 details 中记录。不要把 summary、旧 cleaned_markdown 或生成报告当成官网原文。
@@ -95,13 +99,13 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 | 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
 | --- | --- | --- | --- |
-| notice_key | 数据库已有源 ID，准备时加前缀 | `sam_opportunity.sam_unique_id`，导出为 `sam:<原值>` | 按第 2 节格式填写，本表唯一 |
+| notice_key | 数据库已有记录 ID，准备时加前缀 | `sam_opportunity.sam_unique_id`；SBIR_TOPIC 加 `sbir_topic:`，其余五类加 `sam:` | 按第 2 节格式填写，本表唯一 |
 | notice_number | 数据库已有 | `sam_opportunity.funding_opportunity_id`，公告业务编号 | 有就填，缺失登记；允许重复，不作关联主键 |
 | title | 数据库已有 | `sam_opportunity.title`，公告标题 | 有就原样填写，缺失登记 |
-| notice_type | 数据库已有 | `sam_opportunity.notice_type`，公告类型 | 当前范围 PS/SOL/SN/SS；空值登记，其他非空值拒收 |
+| notice_type | 数据库已有 | `sam_opportunity.notice_type`，公告／课题类型 | 本次导出筛选 PS/SOL/SN/SS/SBIR_TOPIC/JA；准备时类型缺失登记，其他类型先核定收集范围 |
 | source_url | 数据库已有 | `sam_opportunity.solicitation_url`，公告页面地址 | 有就填写，缺失补查并登记 |
 
-项目和公告分别完整导出，不使用两者的 INNER JOIN 结果代替主清单。2026-09-30 的配置库有 42 个项目缺官网地址、33 条公告缺编号，这是需要登记的源数据缺口。
+项目和公告分别完整导出，不使用两者的 INNER JOIN 结果代替主清单。缺失字段按本次快照统计，并登记在 issues.csv。
 
 ### documents.csv
 
@@ -123,7 +127,7 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 | 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
 | --- | --- | --- | --- |
 | program_nid | 数据库已有关系线索 | `darpa_program_sam_mapping.program_nid`；补采关系引用 `darpa_program.nid` | 必须存在于 programs.csv，旧关系需重新核定 |
-| notice_key | 数据库已有关系线索 | `darpa_program_sam_mapping.sam_id` 加 `sam:`；补采关系引用 `sam_opportunity.sam_unique_id` 加 `sam:` | 必须存在于 notices.csv |
+| notice_key | 数据库已有关系线索 | 用 `darpa_program_sam_mapping.sam_id` 对应 `sam_opportunity.sam_unique_id`，按该记录 notice_type 采用第 2 节前缀；补采关系直接引用 notices.csv.notice_key | 必须存在于 notices.csv |
 
 唯一组合：`(program_nid,notice_key)`，一行表示项目关联该公告。
 
@@ -145,7 +149,7 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 | 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
 | --- | --- | --- | --- |
 | document_id | 清单引用 | `documents.csv.document_id`，本次分配的材料 ID | 必须存在于材料主清单 |
-| notice_key | 数据库已有父级 ID，材料关系本次建立 | 正文取 `sam_opportunity.award_description` 所在行的 `sam_opportunity.sam_unique_id`；附件取 `sam_opportunity.attachments_json` 所在行的同一 ID，均加 `sam:` | 必须存在于 notices.csv；补采关系按实际发布来源核定 |
+| notice_key | 数据库已有父级 ID，材料关系本次建立 | 正文取 `sam_opportunity.award_description` 所在行的 `sam_opportunity.sam_unique_id`；附件取 `sam_opportunity.attachments_json` 所在行的同一 ID，按第 2 节类型规则加前缀 | 必须存在于 notices.csv；补采关系按实际发布来源核定 |
 
 唯一组合：`(document_id,notice_key)`，表示材料是该公告的正文或附件，具体类别由 documents.document_type 确定。
 
@@ -172,12 +176,13 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 | --- | --- | --- |
 | PROGRAM_WITHOUT_NOTICE | program | 无有效项目—公告关联；保留项目及其直接材料 |
 | NOTICE_WITHOUT_PROGRAM | notice | 无有效项目关联；保留公告与附件 |
+| POSSIBLE_DUPLICATE_NOTICE | notice | 同一 SBIR/STTR 课题编号存在多条来源记录，待核对是否同一课题及材料是否重复；details 列出全部相关 notice_key。核定后记录结论并 resolved；仅编号相同不直接合并 |
 | ATTACHMENT_WITHOUT_NOTICE | document | notice_attachment 在 document_notice_links 中没有公告关系 |
 | ATTACHMENT_INVENTORY_UNCHECKED | notice | 每条公告初始 open；附件目录核对完成后 resolved，details 写入口、范围与数量；无法完成保留 open/accepted |
 | DOCUMENT_WITHOUT_PARENT | document | program_page/program_file 在 document_program_links 中无项目关系；notice_page/notice_attachment 在 document_notice_links 中无公告关系。附件同时登记专项问题 |
 | RELATION_UNRESOLVED | program/notice/document | 关联有疑点、多候选尚未判定；details 记录相关 ID 和待排查原因，确认后补充 links 并 resolved。已排除该关联时也 resolved，保留排除结论；缺关联等其他问题按实际条件继续保留 |
 | FILE_MISSING | document | 本次交付和目标系统都没有该 document_id 的原件 |
-| SOURCE_FIELD_MISSING | program/notice/document | 应保留的来源属性为空，details 列出字段；documents.source_url 的网页正文豁免、owner 未分派不算缺失 |
+| SOURCE_FIELD_MISSING | program/notice/document | 应保留的来源属性或数据库正文为空，details 列出字段，包括 darpa_program.body 或 sam_opportunity.award_description；documents.source_url 的网页正文豁免、owner 未分派不算缺失 |
 | TYPE_UNCONFIRMED | document | document_type 为空；先登记此项，分类后再按类型检查发布父级 |
 | PROGRAM_OVERVIEW_MISSING | program | 没有有效关联且原件可用的 program_page |
 | NOTICE_BODY_MISSING | notice | 没有通过 document_notice_links 关联且原件可用的 notice_page |
