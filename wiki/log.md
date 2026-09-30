@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: DARPA 精简为三类 issues 和两类 warnings，明确数据准备验收、问题结论及关系 CSV 闭环规则
 * **Update**: DARPA 问题与提醒清单采用中文文件名；同编号课题多来源作为正常数据准备提醒，更新交付压缩包
 * **Update**: Split DARPA delivery issues and warnings; aligned three material types with existing files
 * **Update**: Corrected DARPA body-missing measurement wording after independent review
