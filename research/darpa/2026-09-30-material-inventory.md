@@ -47,3 +47,13 @@
 当前原料入口可以明确为：项目表里的介绍正文、公告表里的说明、公告附件登记指向的原文件、官网独立资源。项目介绍 PDF/PPT 与项目网页介绍可能内容不同，不能因为标题都含 overview 就当作同一份材料。
 
 本次核验限于上述配置连接库，不代表其他环境；数量与 9 月 28 日快照不同，各自按核查日期使用。附件尚未全量下载、去重、分类或认证项目归属。
+
+## 交付字段补查
+
+2026-09-30 同一配置库另一次受超时约束的只读查询确认：825 个项目均有 title 和 full_name，其中 613 个值不同；view_node 有 783 个，缺 42 个。4,489 条 PS/SOL/SN/SS 公告中，funding_opportunity_id 有 4,456 个，缺 33 个，solicitation_url 均有值。交付应分别保留两种项目名称；库里有值必须导出，缺失登记补查，不靠标题代填或猜测公告编号。
+
+例如 nid=1000024 的 title 为 `ABII: Assault Breaker II`，full_name 为 `Assault Breaker II`；nid=1000023 的两列为 `TITE-R: Thermal Imaging Technology Experiment-Recon` 与 `Thermal Imaging Technology Experiment-Recon`。是否为官网当前内容仍需来源核定，这些示例只说明两个数据库字段确有区别。
+
+限定检查项目相关表的 URL／资源字段与资源类表名，未找到完整统一的项目官网独立文件清单。darpa_program.source_evidence 中 files、source_files 各出现 1 条，pdf_sources 出现 2 条，属于补查线索；15 条 body 提及常见文件扩展名，不代表 15 份已下载原件。darpa_program_link_path_status.sam_links 是关联线索；darpa_program_report.word_oss_url、program_knowledge.source_file、program_outputs_unified.url 分别涉及报告、加工知识或成果，不能按字段名直接纳入官网独立原文件清单。结论是该类材料覆盖尚未核定，并非所有独立文件均不存在。
+
+本轮交付分类按发布入口固定为 program_page、notice_page、notice_attachment、program_file。FAQ 不再作为交付枚举，先前的 FAQ 文件名候选统计仍仅用于说明已有材料。完整约定见[资料交付结构](2026-09-30-delivery-spec.md)。
