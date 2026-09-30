@@ -24,6 +24,9 @@ sources:
   - id: relational-dictionary
     resource: ../../../../research/darpa/2026-09-28-relational-model-and-field-dictionary.md
     author: system:jarvis
+  - id: material-inventory
+    resource: ../../../../research/darpa/2026-09-30-material-inventory.md
+    author: system:jarvis
 ---
 
 # DARPA 对标镜鉴实体与检索建模
@@ -67,6 +70,8 @@ sources:
 - 全库 75,857 篇论文只有 3,365 篇有 >100 字符全文，62,348 篇有致谢；原始成果合同映射 raw_text/context 可用于重新抽取。现有成果视图继承上游项目—Award 关系，不能当独立证据；未证明短订单号已造成错挂。
 
 ## 后续恢复
+
+- 2026-09-30 用户当前关注数据库是否已有 program_overview、notice、FAQ，以及附件与材料类型的关系；此前询问预算、办公室、Award 是否可后续增量，尚未要求实施。最新[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)通过同一只读快照确认：825 个项目中 812 个有 body；4,489 条 PS/SOL/SN/SS 公告中 4,285 条有 award_description，样本内容为征集说明。1,951 条公告附件登记共 10,103 文件项，文件名检出 298 个 FAQ/Q&A 候选项、涉及 176 个公告；3 个原 PDF 起始字节抽查成功。这些数量不代表去重、分类、全文完整性或项目归属已认证。387 条 file_urls 只有 HTML 入口。附件是发布关系，FAQ 等是内容类型；官网独立资源仍需覆盖。旧解析不计入新成果。
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
