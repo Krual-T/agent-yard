@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: Added DARPA package README with all field sources, UUIDv4 and validation contract; reviewed empty-file retry semantics
 * **Update**: Simplified DARPA delivery contract to four material types and 35 columns; verified source field gaps and reviewed grouped file layout
 * **Update**: Simplified DARPA delivery to seven CSVs and original files; documented field necessity and provenance
 * **Update**: DARPA delivery package convention reviewed; one document_id across preparation, storage and vectors

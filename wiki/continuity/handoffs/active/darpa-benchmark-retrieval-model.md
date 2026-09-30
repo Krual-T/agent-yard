@@ -38,9 +38,11 @@ sources:
 
 ## 当前产物
 
-2026-09-30，用户要求交付压缩包组织约定，供数据准备人员与导入脚本开发者协作；明确登记项目缺公告、公告缺项目、公告附件缺所属公告，办公室／合同以后增量。最新[资料交付结构与字段约定](../../../../research/darpa/2026-09-30-delivery-spec.md)及 research/darpa/delivery-contract-v1/template/ 已按本轮要求修订并独立复审通过，范围为格式设计，未开发导入器或修改后端。包内只有七张 CSV 与 programs/、notices/、unresolved/，没有 package.json、README.md；说明单独提供。当前空白成品为 tmp/darpa-delivery-template-v1-revised.zip（本地忽略目录），已核对表头与归档内容，可由文本模板重建；旧 tmp/darpa-delivery-template-v1.zip 不是当前稿。
+2026-09-30，用户要求交付压缩包组织约定，供数据准备人员与导入脚本开发者协作；明确登记项目缺公告、公告缺项目、公告附件缺所属公告，办公室／合同以后增量。最新[资料交付结构与字段约定](../../../../research/darpa/2026-09-30-delivery-spec.md)及 research/darpa/delivery-contract-v1/template/ 保存当前格式设计，未开发导入器或修改后端。用户最新要求重新添加 README，说明整体结构、每个字段来源、document_id 类型与校验；因此包内现在为 README.md、七张 CSV 与 programs/、notices/、unresolved/，仍没有 package.json。[包内 README](../../../../research/darpa/delivery-contract-v1/template/README.md)可独立阅读，当前空白成品为 tmp/darpa-delivery-template-with-readme.zip（本地忽略目录），已核对 35 个字段均有说明、表头与归档一致且可解压；此前两个不含 README 的 ZIP 不再是当前稿。README 与同步规范已独立复审通过，限文档设计；明确零字节文件不占用已接收原件身份，允许同 ID 后续补齐。
 
 用户指出包内 material_id 与 document_id 语义重复后，当前约定统一使用 **document_id**：整理时生成 UUID，文件路径、关系、knowledges.id 与向量均沿用该值；不保留第二套材料 ID 或映射。现有 create_document 自动生成 ID，实施导入器时需扩展为允许指定 document_id，并核对现有文档归属。每包累计七张 CSV（programs、notices、documents、三类关系、issues），原件可增量交付；由包内原件与导入器历史接收记录判断本次提供／历史复用／仍缺原件，不再填写 file_status。关系直接以两端 ID、类型及项目适用范围构成唯一组合。公告目录下分 body 与 attachments，项目目录下分 overview 与 files；每份原件以 document_id 分目录，父级未核定放 unresolved，多父级只存一次、关系表保留全部已核定关系。附件盘点状态与依据从 notices 删除，统一在 issues 的 ATTACHMENT_INVENTORY_UNCHECKED 记录；没有该问题行不能推断已盘点。缺失保留对象，登记 open/resolved/accepted，正常缺失可接收，格式错误拒收。
+
+README 将 document_id 具体定为 UUIDv4 的 36 位小写带连字符形式，首次登记分配、同一原件补交复用；program_nid 为源 nid 正整数文本，notice_key 保留 sam: 加源 ID，不强制 SAM ID 为 UUID。校验分为格式／身份／引用错误整包拒收，资料缺失接收并登记，解析／范围定位逐文件报告。离线导入不能证明源字段已完整导出、关系语义真实或附件盘点完整；这些由准备人员对照来源核定。此为约定，未实现校验器。
 
 本轮七张 CSV 共 35 列：programs 保留 program_nid/title/full_name/source_url；notices 保留 notice_key/notice_number/title/notice_type/source_url；documents 保留 document_id/title/document_type/source_url。删除 version_label、origin_type、file_status、source_ref 及附件盘点两列。四类固定为 program_page、notice_page、notice_attachment、program_file；FAQ 不单列，附件中的介绍 PDF 仍属第 3 类。源字段统一“数据库有就必须填，确实缺失登记”，项目官网 URL 要补齐但不能伪造。项目／公告正文可由父级 ID 回库；文件 source_url 保留具体下载入口，不能用父页面替代，目录项／ZIP成员证据进入已有 evidence。35 列中余下三张关系表与 issues 结构不变。向量 program_nids/notice_ids 由有效直接资料关系生成，不经项目—公告关系无差别传播；notice_ids 使用完整 notice_key。版本链不要求准备，变化后的原件另建 document_id；重复记录复用、已有值冲突由操作者采用更正，不自动识别倒序旧包，也不根据缺行删除数据。
 
