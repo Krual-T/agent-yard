@@ -2,7 +2,9 @@
 
 供数据准备人员与导入脚本开发者共同使用。交付目标是保存待解析原件、项目与公告身份、已核定关联和资料缺口。解析后沿用 document_id，并将确认的 program_nids、notice_ids 写入向量 metadata。
 
-本文是交付与校验约定，校验器和后端导入尚未实现。范围为项目、非授予公告及四类材料；办公室、预算和合同以后扩展。资料从原始来源重新整理，FAQ 按完整材料交付。
+本文是交付与校验约定，校验器和后端导入尚未实现。当前包收录项目，以及 PS（预征集）、SOL（正式征集）、SN（特别公告）、SS（潜在供应方征询）四类公告和相关材料。资料从原始来源重新整理，FAQ 按完整材料交付。办公室、预算和合同以后扩展。
+
+交付时在 README 开头填写本包的项目数、公告数、项目与公告的关联对数，以及双方未找到关联的数量。关联统计以本包三张基础表为准：项目看 programs.csv，公告看 notices.csv，关联看 program_notice_links.csv。一对关联是一行“项目 ID + 公告 ID”；同一项目可以关联多条公告，同一公告也可以关联多个项目。
 
 ## 1. 包结构
 
@@ -35,7 +37,9 @@
 
 ## 2. 通用填写规则与 ID
 
-CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号或换行的单元格按标准 CSV 转义。表头名称、顺序与空白模板一致；每行列数一致。所有 ID 按文本读取，避免电子表格转成浮点数或科学计数法。空单元格表示未知，不填 null、N/A、未知等占位文字。
+CSV 保存 ID、标题、链接、关联关系和问题清单；文章正文与附件保存在第 1 节约定的独立文件中。
+
+CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号或换行的单元格按标准 CSV 转义，例如标题 `Sensors, Systems` 写为 `"Sensors, Systems"`。脚本使用 Python 标准库 csv 等标准读写库，不按逗号或物理行直接切分。表头名称、顺序与空白模板一致；每条记录的字段数一致。所有 ID 按文本读取，避免电子表格转成浮点数或科学计数法。空单元格表示未知，不填 null、N/A、未知等占位文字。
 
 **数据库或原始来源有值就必须提供；确实缺失留空并登记问题。** 不根据缺失字段删掉整个项目／公告，也不猜编号和链接。身份 ID、关系端点和问题状态等结构信息不能缺失。各字段的例外见下表。
 
@@ -54,7 +58,7 @@ CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号
 | document_type | 待解析内容来源 | 存放位置 |
 | --- | --- | --- |
 | program_page | darpa_program.body 原样导出为 UTF-8 txt/html，或重新取得的项目官网介绍原文 | programs/<nid>/overview/ |
-| notice_page | 非授予公告 sam_opportunity.award_description，或重新取得的公告正文；统一整理为 UTF-8 Markdown（.md） | notices/sam/<源ID>/body/ |
+| notice_page | 本包收录公告的 sam_opportunity.award_description，或重新取得的公告正文；统一整理为 UTF-8 Markdown（.md） | notices/sam/<源ID>/body/ |
 | notice_attachment | sam_opportunity.attachments_json.files[] 登记指向的原文件，或补采的公告附件 | notices/sam/<源ID>/attachments/ |
 | program_file | 项目官网直接提供、公告附件清单未收录的独立文件 | programs/<nid>/files/ |
 
