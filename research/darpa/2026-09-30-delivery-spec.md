@@ -19,12 +19,13 @@
 | document_program_links.csv | document_id,program_nid |
 | document_notice_links.csv | document_id,notice_key |
 | issues/*.csv | 按问题类型分文件，统一 entity_type,entity_id,status,details,owner |
-| warnings/program_without_notice.csv | program_nid,title,details；未关联公告的项目提醒 |
-| warnings/notice_without_program.csv | notice_key,title,notice_type,details；未关联项目的公告提醒 |
+| warnings/项目未关联公告.csv | program_nid,title,details；未关联公告的项目提醒 |
+| warnings/公告未关联项目.csv | notice_key,title,notice_type,details；未关联项目的公告提醒 |
+| warnings/同编号课题多来源.csv | notice_key,notice_number,title,source_url,details；同编号课题的材料准备提醒 |
 
-业务表共六张、19 列。issues/ 包含 source_field_missing、relation_unresolved、possible_duplicate_notice、attachment_without_notice、program_overview_missing、notice_body_missing 六种 CSV，具体触发规则和状态见 README 第 5 节。文件名表达问题类型，每文件以 (entity_type,entity_id) 唯一。空表保留表头，但准备工作未执行时不能把空表当作已检查且零问题。
+业务表共六张、19 列。issues/ 包含来源字段缺失、关联关系待核查、附件未关联公告、项目介绍缺失、公告正文缺失五种 CSV，具体触发规则和状态见 README 第 5 节。文件名表达问题类型，每文件以 (entity_type,entity_id) 唯一。空表保留表头，但准备工作未执行时不能把空表当作已检查且零问题。
 
-warnings/ 两张 CSV 由主清单与关系表生成，引用主清单中的 ID、标题及公告类型，details 写明当前缺关联情况；每次导出重新计算，不设处理状态，不作为关系同步依据。它们不替代关系表，也不把正常未关联情况计入问题数。
+warnings/ 三张 CSV 由主清单与关系表生成，引用主清单中的字段，details 写明缺关联情况或同编号的其他记录；每次导出重新计算，不设处理状态，不作为关系同步依据。提醒不计入问题数，不阻止解析入库。
 
 ## 数据库来源与身份
 
@@ -37,11 +38,11 @@ warnings/ 两张 CSV 由主清单与关系表生成，引用主清单中的 ID�
 - document_id 用 Python 标准库 uuid 的 str(uuid.uuid4()) 生成，材料、目录、关系与 knowledges.id 沿用同一 ID。
 - sam_opportunity.attachments_json.files[] 中已查到文件名／链接等线索，但不能证明现有文件全部登记、已入库或完整可得。sam_opportunity.file_urls.html_url 只是页面入口。
 
-SBIR 同编号多来源记录目前保留各自 notice_key，登记 possible_duplicate_notice.csv 供核对正文与附件。公告编号可能重复，不做唯一键，也不据此自动合并。
+SBIR 同编号多来源记录保留各自 notice_key，列入 warnings/同编号课题多来源.csv，供准备材料时核对正文与附件。多个官网发布同一课题可以正常存在，编号相同不代表内容重复。公告编号不做唯一键，也不据此自动合并。
 
 ## 文件与关系处理
 
-准备脚本从项目记录、公告记录、实际附件三个入口生成材料类型。正文直接取得所属对象 ID；附件按现有目录中的公告标识与主清单核对。旧目录命名规则尚未实读，实施时按真实格式确定提取方式。仅有公告编号且出现多条候选时不能任意选择；附件放 unresolved 并登记 attachment_without_notice.csv。
+准备脚本从项目记录、公告记录、实际附件三个入口生成材料类型。正文直接取得所属对象 ID；附件按现有目录中的公告标识与主清单核对。旧目录命名规则尚未实读，实施时按真实格式确定提取方式。仅有公告编号且出现多条候选时不能任意选择；附件放 unresolved 并登记 附件未关联公告.csv。
 
 首次只登记已经取得的原件；缺正文时在正文缺失表登记项目／公告 ID。数据库字段为空与最终未取得材料是两种状态，后者在完成该对象的材料准备后判断。当前尚未执行正文准备和附件目录扫描，附件无法归属及最终正文缺失数量均未统计。
 
