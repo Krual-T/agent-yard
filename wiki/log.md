@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: DARPA delivery package convention reviewed; one document_id across preparation, storage and vectors
 * **Update**: DARPA material inventory: verified program bodies, notice descriptions and FAQ file registrations
 
 ## 2026-09-29

@@ -27,6 +27,9 @@ sources:
   - id: material-inventory
     resource: ../../../../research/darpa/2026-09-30-material-inventory.md
     author: system:jarvis
+  - id: delivery-contract
+    resource: ../../../../research/darpa/delivery-contract-v1/README.md
+    author: system:jarvis
 ---
 
 # DARPA 对标镜鉴实体与检索建模
@@ -34,6 +37,10 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-09-30，用户要求交付压缩包组织约定，供数据准备人员与导入脚本开发者协作；明确登记项目缺公告、公告缺项目、公告附件缺所属公告，办公室／合同以后增量。[资料交付约定 v1.0](../../../../research/darpa/delivery-contract-v1/README.md)及同目录 template/ 已完成并独立复审通过，范围为格式设计，未开发导入器或修改后端。ZIP 可由这些文本模板重建，空白成品位于本地忽略目录 tmp/darpa-delivery-template-v1.zip。
+
+用户指出包内 material_id 与 document_id 语义重复后，当前约定统一使用 **document_id**：整理时生成 UUID，文件路径、关系、knowledges.id 与向量均沿用该值；不保留第二套材料 ID 或映射。现有 create_document 自动生成 ID，实施导入器时需扩展为允许指定 document_id，并核对现有文档归属。每包累计七张 CSV（programs、notices、documents、三类关系、issues）及 package.json，原件以 included/reuse/missing 表达本次交付、历史复用或缺失。关系直接以两端 ID、类型及项目适用范围构成唯一组合，不另生成关系 ID。附件须逐项核对源登记；notices 保存附件目录核对状态/依据；ZIP files 集合必须与 included 路径一致。缺失保留对象，登记 open/resolved/accepted，正常缺失可接收，格式错误拒收。该交付约定是当前文件准备讨论入口；实体全景继续参考下文全域字典。
 
 [全域关系模型与字段来源字典](../../../../research/darpa/2026-09-28-relational-model-and-field-dictionary.md)是当前讨论入口。用户明确纠正：先整体梳理关系图、关系数据库表结构、字段连接/含义/获取来源、附件内容与提取难度，不要再转向MVP/先跑通；FAQ只是资料类型，不预设按单个问题拆分，embedding切分策略后续再议。该文档区分现有字段、数据库约束和建议新增项，覆盖项目、组织、公告、资料版本、预算、Award/Transaction/Subaward、成果与新闻，尚未实施。
 
