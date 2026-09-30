@@ -43,17 +43,9 @@ CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号
 | --- | --- | --- |
 | program_nid | darpa_program.nid 的十进制文本 | 正整数，无符号、小数、前导零或空白；不能替换成 darpa_program.id |
 | notice_key | `sam:` 加 sam_opportunity.sam_unique_id 原值 | 当前范围必须为 sam: 加非空来源 ID，无首尾空白；不把 SAM ID 强制当 UUID，不用公告编号代替 |
-| document_id | 准备脚本首次登记材料时生成 UUIDv4 | 36 字符、小写、带连字符的标准形式；主清单唯一，目录与所有引用逐字一致 |
+| document_id | 用 Python 标准库 `uuid` 的 `str(uuid.uuid4())` 生成 | 主清单唯一，目录与所有引用一致 |
 
-document_id 示例：`550e8400-e29b-41d4-a716-446655440000`。准备脚本可用 Python 标准库 `str(uuid.uuid4())` 为首次登记的材料生成 ID。
-
-UUIDv4 校验：先用 UUID 库解析，检查 version=4、标准 RFC variant，并核对原字符串等于规范化的小写连字符形式。其格式也可用以下完整匹配表达式检查：
-
-```text
-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
-```
-
-准备脚本需保留已分配 ID 与源材料的对应清单。补交缺失原件、再次交付相同原件、更正关系时复用原 document_id；已接收原件内容发生变化时生成新 document_id。不能每次导出都重新生成，也不能用同一 ID 覆盖不同内容。该 ID 将用于 knowledges.id 与向量 metadata；后端需要支持导入指定 UUID，目前还未改造。
+首次登记材料时生成 document_id；相同材料补交或更正关系时复用，已接收原件内容变化时生成新 ID。
 
 ## 3. 四类材料从哪里取得
 
@@ -76,28 +68,30 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 ## 4. 七张 CSV 的每个字段
 
+“数据库已有”表示已有原料字段可读取，不表示每条记录都有值；“本次生成／核定”表示准备时产生，当前没有已核实可直接复用的统一交付字段。“清单引用”从本包对应 CSV 取值。下表的 `files[]` 表示 JSON 字段内的数组元素。
+
 ### programs.csv
 
 表头：`program_nid,title,full_name,source_url`
 
-| 字段 | 含义与来源 | 填写和校验 |
-| --- | --- | --- |
-| program_nid | 项目身份，darpa_program.nid | 按第 2 节格式填写，本表唯一 |
-| title | 项目显示标题，darpa_program.title | 有值原样导出，缺失登记 SOURCE_FIELD_MISSING |
-| full_name | 项目完整名称，darpa_program.full_name | 独立原样导出，不用 title 代填；缺失登记 |
-| source_url | 项目官网入口，darpa_program.view_node；相对地址与官方域名组合 | 要求补齐；未取得前留空并登记，不能猜 URL |
+| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
+| --- | --- | --- | --- |
+| program_nid | 数据库已有 | `darpa_program.nid`，项目身份 | 按第 2 节格式填写，本表唯一 |
+| title | 数据库已有 | `darpa_program.title`，项目显示标题 | 有值原样导出，缺失登记 SOURCE_FIELD_MISSING |
+| full_name | 数据库已有 | `darpa_program.full_name`，项目完整名称 | 独立原样导出，缺失登记 |
+| source_url | 数据库已有 | `darpa_program.view_node`，项目官网入口；相对地址与官方域名组合 | 要求补齐；未取得前留空并登记 |
 
 ### notices.csv
 
 表头：`notice_key,notice_number,title,notice_type,source_url`
 
-| 字段 | 含义与来源 | 填写和校验 |
-| --- | --- | --- |
-| notice_key | `sam:` + sam_opportunity.sam_unique_id | 按第 2 节格式填写，本表唯一 |
-| notice_number | 公告业务编号，sam_opportunity.funding_opportunity_id | 有就填，缺失登记；允许重复，不作关联主键 |
-| title | 公告标题，sam_opportunity.title | 有就原样填写，缺失登记 |
-| notice_type | 来源公告类型，sam_opportunity.notice_type | 当前范围 PS/SOL/SN/SS；空值登记，其他非空值属于范围不符，拒收 |
-| source_url | 公告页面，sam_opportunity.solicitation_url | 有就填写，缺失补查并登记 |
+| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
+| --- | --- | --- | --- |
+| notice_key | 数据库已有源 ID，准备时加前缀 | `sam_opportunity.sam_unique_id`，导出为 `sam:<原值>` | 按第 2 节格式填写，本表唯一 |
+| notice_number | 数据库已有 | `sam_opportunity.funding_opportunity_id`，公告业务编号 | 有就填，缺失登记；允许重复，不作关联主键 |
+| title | 数据库已有 | `sam_opportunity.title`，公告标题 | 有就原样填写，缺失登记 |
+| notice_type | 数据库已有 | `sam_opportunity.notice_type`，公告类型 | 当前范围 PS/SOL/SN/SS；空值登记，其他非空值拒收 |
+| source_url | 数据库已有 | `sam_opportunity.solicitation_url`，公告页面地址 | 有就填写，缺失补查并登记 |
 
 项目和公告分别完整导出，不使用两者的 INNER JOIN 结果代替主清单。2026-09-30 的配置库有 42 个项目缺官网地址、33 条公告缺编号，这是需要登记的源数据缺口。
 
@@ -105,12 +99,12 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 表头：`document_id,title,document_type,source_url`
 
-| 字段 | 含义与来源 | 填写和校验 |
-| --- | --- | --- |
-| document_id | 准备脚本生成的 UUIDv4 | 按第 2 节校验，本表唯一 |
-| title | 材料标题，来自项目／公告标题、文件正式标题或附件文件名 | 没有正式标题时用原文件名；连可用名称也未知时留空并登记 SOURCE_FIELD_MISSING，不伪造标题 |
-| document_type | 根据实际发布入口核定 | 第 3 节四种值之一；空值登记 TYPE_UNCONFIRMED，其他非空值拒收 |
-| source_url | 附件登记中的 url 等具体文件入口，或官网独立文件下载链接 | 两类网页正文留空、回查主表；两类文件有就填写，缺失登记。ZIP 成员没有独立链接时豁免，证据中记录父 ZIP 和成员位置 |
+| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
+| --- | --- | --- | --- |
+| document_id | 本次生成 | 见第 2 节生成方式；导入后沿用为 `knowledges.id` | 本表唯一 |
+| title | 部分数据库已有，部分从原文件取得 | 项目网页取 `darpa_program.title`；公告正文取 `sam_opportunity.title`；公告附件可取 `sam_opportunity.attachments_json.files[].relative_path` 的文件名部分；官网独立文件取下载文件名或原文标题 | 没有正式标题时用原文件名；连名称也未知则留空并登记 SOURCE_FIELD_MISSING |
+| document_type | 本次核定 | 根据第 3 节材料发布入口填写；无可直接复用的可靠统一分类字段 | 四种值之一；空值登记 TYPE_UNCONFIRMED，其他非空值拒收 |
+| source_url | 公告附件数据库已有入口；官网独立文件需核对或补采 | 公告附件取 `sam_opportunity.attachments_json.files[].url`；官网独立文件取实际下载链接，目前未核实到统一库内字段 | 网页正文留空、回查主表；文件链接有就填，缺失登记。ZIP 成员无独立链接时豁免，在 evidence 记录父 ZIP 和成员位置 |
 
 文件链接优先原始来源，只有稳定 OSS 镜像链接时可保留并在关系 evidence 说明。不能以项目首页代替文件下载链接；不保存临时签名或鉴权参数。有具体源目录项与原件时，缺直接链接不阻止解析。
 
@@ -118,13 +112,13 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 表头：`program_nid,notice_key,relation_type,status,evidence`
 
-| 字段 | 含义与来源 | 填写和校验 |
-| --- | --- | --- |
-| program_nid | 项目端点；既有 darpa_program_sam_mapping.program_nid 可作线索 | 必须存在于 programs.csv |
-| notice_key | 公告端点；既有映射 sam_id 加 sam: 前缀，或本次来源核定 | 必须存在于 notices.csv |
-| relation_type | 根据公告及项目官网核定关系性质 | dedicated=专属征集；event=项目相关活动；umbrella=适用总纲；mentions=仅提及 |
-| status | 本次关系核定结果，不直接照搬旧分数或 reviewed | confirmed/candidate/rejected |
-| evidence | 来源定位与判断依据；官网明确链接、公告原文、既有 notes 等提供线索 | confirmed/rejected 非空；candidate 有证据就填，否则可空 |
+| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
+| --- | --- | --- | --- |
+| program_nid | 数据库已有关系线索 | `darpa_program_sam_mapping.program_nid`；补采关系引用 `darpa_program.nid` | 必须存在于 programs.csv，旧关系需重新核定 |
+| notice_key | 数据库已有关系线索 | `darpa_program_sam_mapping.sam_id` 加 `sam:`；补采关系引用 `sam_opportunity.sam_unique_id` 加 `sam:` | 必须存在于 notices.csv |
+| relation_type | 本次核定 | 对照项目官网、公告正文判断关系性质 | dedicated=专属征集；event=项目相关活动；umbrella=适用总纲；mentions=仅提及 |
+| status | 本次核定 | 依据本次检查结果填写 | confirmed/candidate/rejected |
+| evidence | 本次整理 | 对照 `darpa_program.view_node` 指向页面、`sam_opportunity.award_description` 等记录来源定位与判断依据 | confirmed/rejected 非空；candidate 有证据就填，否则可空 |
 
 唯一组合：`(program_nid,notice_key,relation_type)`。只有 confirmed 的 dedicated/event/umbrella 算作有效项目—公告关联。
 
@@ -132,14 +126,14 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 表头：`document_id,program_nid,relation_type,scope_locator,status,evidence`
 
-| 字段 | 含义与来源 | 填写和校验 |
-| --- | --- | --- |
-| document_id | 已整理材料的身份，来自 documents.csv | 必须存在于材料主清单 |
-| program_nid | 材料涉及的项目，来自项目主清单并依据原文核定 | 必须存在于 programs.csv，不能只按公告的全部关联项目复制 |
-| relation_type | 核定材料与项目的语义 | about=介绍该项目；applies_to=要求或内容适用于该项目；mentions=仅提及 |
-| scope_locator | 核定该项目在材料中的适用范围，通常不是现有库字段 | confirmed 非空；整份填 all，局部按下面格式；candidate/rejected 未知可空 |
-| status | 本次核定结果 | confirmed/candidate/rejected |
-| evidence | 来源和范围判断依据，来自原文、发布入口或附件登记 | confirmed/rejected 非空；candidate 有就填 |
+| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
+| --- | --- | --- | --- |
+| document_id | 清单引用 | `documents.csv.document_id`，本次分配的材料 ID | 必须存在于材料主清单 |
+| program_nid | 数据库已有 ID，关系本次核定 | `darpa_program.nid`，通过 `programs.csv.program_nid` 引用；材料归属按原文核定 | 必须存在于 programs.csv，不能只按公告的全部关联项目复制 |
+| relation_type | 本次核定 | 阅读材料后判断其与项目的关系 | about=介绍该项目；applies_to=适用于该项目；mentions=仅提及 |
+| scope_locator | 本次核定 | 从本次原文件的页码、幻灯片或章节确定适用范围 | confirmed 非空；整份填 all，局部按下面格式；candidate/rejected 未知可空 |
+| status | 本次核定 | 依据本次检查结果填写 | confirmed/candidate/rejected |
+| evidence | 本次整理 | 记录原文件位置、发布入口及范围判断；附件登记线索来自 `sam_opportunity.attachments_json.files[]` | confirmed/rejected 非空；candidate 有就填 |
 
 范围格式：`all`、`pdf:8-12`、`slides:3-7`、`text:章节标题路径及范围说明`。页码／幻灯片从 1 开始，包含首尾；单页写 `pdf:8-8`。数值范围必须起点≤终点，text: 后必须有说明。文本说明用于原文定位，不是语义搜索 query。
 
@@ -149,13 +143,13 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 表头：`document_id,notice_key,relation_type,status,evidence`
 
-| 字段 | 含义与来源 | 填写和校验 |
-| --- | --- | --- |
-| document_id | 材料身份，来自 documents.csv | 必须存在于材料主清单 |
-| notice_key | 实际发布／引用该材料的公告，由正文源记录或附件登记核定 | 必须存在于 notices.csv；未核定时不编造占位 ID |
-| relation_type | 正文、附件或引用关系 | body=公告正文；attachment=公告附件；reference=仅引用 |
-| status | 本次核定结果 | confirmed/candidate/rejected |
-| evidence | 正文来源记录或附件目录项，及核定说明 | confirmed/rejected 非空；candidate 有就填。附件应保留区分具体项的 relative_path 或资源 ID 等线索 |
+| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
+| --- | --- | --- | --- |
+| document_id | 清单引用 | `documents.csv.document_id`，本次分配的材料 ID | 必须存在于材料主清单 |
+| notice_key | 数据库已有父级 ID，材料关系本次建立 | 正文取 `sam_opportunity.award_description` 所在行的 `sam_opportunity.sam_unique_id`；附件取 `sam_opportunity.attachments_json` 所在行的同一 ID，均加 `sam:` | 必须存在于 notices.csv；补采或引用关系按实际来源核定 |
+| relation_type | 本次核定 | 根据正文导出记录、附件登记或原文引用确定 | body=公告正文；attachment=公告附件；reference=仅引用 |
+| status | 本次核定 | 依据本次检查结果填写 | confirmed/candidate/rejected |
+| evidence | 本次整理 | 正文定位到 `sam_opportunity.sam_unique_id` 和 `sam_opportunity.award_description`；附件定位到 `sam_opportunity.attachments_json.files[].relative_path` 等具体项，补充核定说明 | confirmed/rejected 非空；candidate 有就填 |
 
 唯一组合：`(document_id,notice_key,relation_type)`。只有 confirmed 的 body/attachment 生成公告过滤 ID。
 
@@ -165,14 +159,14 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 表头：`issue_code,entity_type,entity_id,status,details,owner`
 
-| 字段 | 含义与来源 | 填写和校验 |
-| --- | --- | --- |
-| issue_code | 准备检查／导入检查产生的问题分类 | 使用第 5 节枚举，不能空 |
-| entity_type | 问题所属对象类型 | program/notice/document，并与问题代码适用对象一致 |
-| entity_id | 对象 ID，引用相应主清单 | program_nid、notice_key 或 document_id；必须存在 |
-| status | 排查结果，初始为 open | open=待处理；resolved=条件已消失；accepted=已查明但缺失仍存在 |
-| details | 排查人员填写原因、检查来源和处理结果 | 非空，待查可填“待排查”；accepted 须有原因与依据，resolved 须写处理／核对结果 |
-| owner | 团队分派的负责人，无对应业务库字段 | 已分派就填，未分派留空，不登记字段缺失 |
+| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
+| --- | --- | --- | --- |
+| issue_code | 本次生成 | 准备／导入检查按第 5 节条件产生 | 使用第 5 节枚举，不能空 |
+| entity_type | 本次生成 | 根据受影响对象确定类型 | program/notice/document，与问题代码适用对象一致 |
+| entity_id | 清单引用 | `programs.csv.program_nid`、`notices.csv.notice_key` 或 `documents.csv.document_id` | 必须存在于对应主清单 |
+| status | 本次生成／核定 | 初始生成 open，后续依据排查结果更新 | open=待处理；resolved=条件已消失；accepted=已查明但缺失仍存在 |
+| details | 本次填写 | 排查人员记录原因、检查来源和处理结果 | 非空，待查可填“待排查”；accepted 须有原因与依据，resolved 须写处理／核对结果 |
+| owner | 本次填写 | 团队实际分派的负责人 | 已分派就填，未分派留空，不登记字段缺失 |
 
 唯一组合：`(issue_code,entity_type,entity_id)`。同类问题的多个缺失字段合并在 details，不为每个字段重复创建同一组合。
 

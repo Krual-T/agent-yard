@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: Clarified every DARPA README field's database source and shortened UUID guidance
 * **Update**: Edited DARPA README to describe the final contract directly
 * **Update**: Require UTF-8 Markdown for DARPA notice bodies and synchronize delivery documentation
 * **Update**: Added DARPA package README with all field sources, UUIDv4 and validation contract; reviewed empty-file retry semantics

@@ -42,7 +42,7 @@ sources:
 
 用户指出包内 material_id 与 document_id 语义重复后，当前约定统一使用 **document_id**：整理时生成 UUID，文件路径、关系、knowledges.id 与向量均沿用该值；不保留第二套材料 ID 或映射。现有 create_document 自动生成 ID，实施导入器时需扩展为允许指定 document_id，并核对现有文档归属。每包累计七张 CSV（programs、notices、documents、三类关系、issues），原件可增量交付；由包内原件与导入器历史接收记录判断本次提供／历史复用／仍缺原件，不再填写 file_status。关系直接以两端 ID、类型及项目适用范围构成唯一组合。公告目录下分 body 与 attachments，项目目录下分 overview 与 files；每份原件以 document_id 分目录，父级未核定放 unresolved，多父级只存一次、关系表保留全部已核定关系。附件盘点状态与依据从 notices 删除，统一在 issues 的 ATTACHMENT_INVENTORY_UNCHECKED 记录；没有该问题行不能推断已盘点。缺失保留对象，登记 open/resolved/accepted，正常缺失可接收，格式错误拒收。
 
-README 将 document_id 具体定为 UUIDv4 的 36 位小写带连字符形式，首次登记分配、同一原件补交复用；program_nid 为源 nid 正整数文本，notice_key 保留 sam: 加源 ID，不强制 SAM ID 为 UUID。校验分为格式／身份／引用错误整包拒收，资料缺失接收并登记，解析／范围定位逐文件报告。离线导入不能证明源字段已完整导出、关系语义真实或附件盘点完整；这些由准备人员对照来源核定。此为约定，未实现校验器。
+document_id 采用 UUIDv4，首次登记分配、同一原件补交复用；用户要求 README 的 UUID 说明只写 Python 标准库，现保留 `str(uuid.uuid4())`，已移除示例、位数、variant 和正则的长篇解释。详细格式契约仍见主规范。README 七张表的全部字段分别标明“数据库已有／本次生成或核定／清单引用”，已有数据逐项写出具体 `表名.字段名` 与必要转换，避免把已有 ID、关系线索和本次建立的材料关系混称为现成数据库字段。program_nid 为源 nid 正整数文本，notice_key 保留 sam: 加源 ID。校验分为格式／身份／引用错误整包拒收，资料缺失接收并登记，解析／范围定位逐文件报告。离线导入不能证明源字段已完整导出、关系语义真实或附件盘点完整；这些由准备人员对照来源核定。此为约定，未实现校验器。
 
 用户随后明确公告正文要 Markdown、不要 HTML：notice_page 一律交付 UTF-8 .md，源 HTML 在准备阶段转换，保留正文结构、表格信息与链接，不摘要／翻译／改写、不仅更名后缀。README、主规范和当前模板 ZIP 同步更新，格式检查对 notice_page 要求 .md 与 UTF-8；项目官网介绍格式未在这次要求中调整。
 
