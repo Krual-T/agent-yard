@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: Exported DARPA project and notice snapshot with relationship gaps; finalized two-ID links and document-type enum
 * **Update**: Simplified DARPA links to confirmed relationships with preparation dry runs and reviewed reconciliation rules
 * **Update**: Clarified every DARPA README field's database source and shortened UUID guidance
 * **Update**: Edited DARPA README to describe the final contract directly

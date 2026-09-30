@@ -30,6 +30,9 @@ sources:
   - id: delivery-contract
     resource: ../../../../research/darpa/2026-09-30-delivery-spec.md
     author: system:jarvis
+  - id: pre-export-snapshot
+    resource: ../../../../research/darpa/2026-09-30-pre-export-snapshot.md
+    author: system:jarvis
 ---
 
 # DARPA 对标镜鉴实体与检索建模
@@ -38,9 +41,9 @@ sources:
 
 ## 当前产物
 
-2026-09-30，用户要求交付压缩包组织约定，供数据准备人员与导入脚本开发者协作；明确登记项目缺公告、公告缺项目、公告附件缺所属公告，办公室／合同以后增量。最新[资料交付结构与字段约定](../../../../research/darpa/2026-09-30-delivery-spec.md)及 research/darpa/delivery-contract-v1/template/ 保存当前格式设计，未开发导入器或修改后端。包内为 README.md、七张 CSV 与 programs/、notices/、unresolved/。[包内 README](../../../../research/darpa/delivery-contract-v1/template/README.md)说明整体结构、逐字段来源、ID 与校验，当前模板成品为 tmp/darpa-delivery-template-with-readme.zip（本地忽略目录）。本轮按用户要求简化 links 为已确认关系，共 29 个字段；独立复审通过，逐字段说明、CSV 与 ZIP 内容已核对一致且可正常解压。原件接收继续区分零字节文件，允许同 ID 后续补齐。
+2026-09-30，用户要求交付压缩包组织约定，供数据准备人员与导入脚本开发者协作；明确登记项目缺公告、公告缺项目、公告附件缺所属公告，办公室／合同以后增量。最新[资料交付结构与字段约定](../../../../research/darpa/2026-09-30-delivery-spec.md)及 research/darpa/delivery-contract-v1/template/ 保存当前格式设计，未开发导入器或修改后端。包内为 README.md、七张 CSV 与 programs/、notices/、unresolved/。[包内 README](../../../../research/darpa/delivery-contract-v1/template/README.md)说明整体结构、逐字段来源、ID 与校验。七 CSV 共 25 个字段，三张 links 各两个 ID；最新明确 document_type 为四值枚举，未知暂空登记问题、其他非空值拒收。空白模板 ZIP 为 tmp/darpa-delivery-template-with-readme.zip；实际填充三张基础表的预导出包为 tmp/darpa-delivery-export-20260930-134833.zip。文档与实导出已独立复审通过，本地重算数量与问题 ID 集合一致；未认证源映射业务归属。原件接收继续区分零字节文件，允许同 ID 后续补齐。
 
-用户指出包内 material_id 与 document_id 语义重复后，当前约定统一使用 **document_id**：整理时生成 UUID，文件路径、关系、knowledges.id 与向量均沿用该值；不保留第二套材料 ID 或映射。现有 create_document 自动生成 ID，实施导入器时需扩展为允许指定 document_id，并核对现有文档归属。每包累计七张 CSV（programs、notices、documents、三类关系、issues），原件可增量交付；由包内原件与导入器历史接收记录判断本次提供／历史复用／仍缺原件，不再填写 file_status。关系直接以两端 ID、类型及项目适用范围构成唯一组合。公告目录下分 body 与 attachments，项目目录下分 overview 与 files；每份原件以 document_id 分目录，父级未核定放 unresolved，多父级只存一次、关系表保留全部已核定关系。附件盘点状态与依据从 notices 删除，统一在 issues 的 ATTACHMENT_INVENTORY_UNCHECKED 记录；没有该问题行不能推断已盘点。缺失保留对象，登记 open/resolved/accepted，正常缺失可接收，格式错误拒收。
+用户指出包内 material_id 与 document_id 语义重复后，当前约定统一使用 **document_id**：整理时生成 UUID，文件路径、关系、knowledges.id 与向量均沿用该值；不保留第二套材料 ID 或映射。现有 create_document 自动生成 ID，实施导入器时需扩展为允许指定 document_id，并核对现有文档归属。每包累计七张 CSV（programs、notices、documents、三类关系、issues），原件可增量交付；由包内原件与导入器历史接收记录判断本次提供／历史复用／仍缺原件，不再填写 file_status。关系以两端 ID 构成唯一组合。公告目录下分 body 与 attachments，项目目录下分 overview 与 files；每份原件以 document_id 分目录，父级未核定放 unresolved，多父级只存一次。附件盘点在 issues 的 ATTACHMENT_INVENTORY_UNCHECKED 记录；没有该问题行不能推断已盘点。缺失保留对象，登记 open/resolved/accepted，正常缺失可接收，格式错误拒收。
 
 document_id 采用 UUIDv4，首次登记分配、同一原件补交复用；用户要求 README 的 UUID 说明只写 Python 标准库，现保留 `str(uuid.uuid4())`，已移除示例、位数、variant 和正则的长篇解释。详细格式契约仍见主规范。README 七张表的全部字段分别标明“数据库已有／本次生成或核定／清单引用”，已有数据逐项写出具体 `表名.字段名` 与必要转换，避免把已有 ID、关系线索和本次建立的材料关系混称为现成数据库字段。program_nid 为源 nid 正整数文本，notice_key 保留 sam: 加源 ID。校验分为格式／身份／引用错误整包拒收，资料缺失接收并登记，解析／范围定位逐文件报告。离线导入不能证明源字段已完整导出、关系语义真实或附件盘点完整；这些由准备人员对照来源核定。此为约定，未实现校验器。
 
@@ -48,9 +51,11 @@ document_id 采用 UUIDv4，首次登记分配、同一原件补交复用；用�
 
 用户指出 README 的“没有 package.json”等表述在重复已撤销设计，要求交付文档直接描述最终约定，不把助手加错又删掉的内容写成成果或解释。已删除点名整句并精简同类说明；后续修订沿用这一表达要求，必要校验规则仍在对应章节定义。
 
-七张 CSV 当前共 29 列：programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/notice_number/title/notice_type/source_url；documents 为 document_id/title/document_type/source_url。四类固定为 program_page、notice_page、notice_attachment、program_file；FAQ 按发布入口归类，附件中的介绍 PDF 仍属第 3 类。源字段统一“数据库有就必须填，确实缺失登记”，项目官网 URL 要补齐；项目／公告正文可由父级 ID 回库，文件 source_url 保留具体下载入口，ZIP 成员沿用父 ZIP 下载链接。向量 program_nids/notice_ids 由有效直接资料关系生成，不经项目—公告关系无差别传播；notice_ids 使用完整 notice_key。变化后的原件另建 document_id。
+七张 CSV 当前共 25 列：programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/notice_number/title/notice_type/source_url；documents 为 document_id/title/document_type/source_url。四类固定枚举为 program_page、notice_page、notice_attachment、program_file；FAQ 按发布入口归类，附件中的介绍 PDF 仍属第 3 类。源字段统一“数据库有就必须填，确实缺失登记”，项目官网 URL 要补齐；项目／公告正文可由父级 ID 回库，文件 source_url 保留具体下载入口，ZIP 成员沿用父 ZIP 下载链接。向量 program_nids/notice_ids 从两张直接资料关系表生成，同文档 chunk 继承文档级 ID，不经项目—公告关系无差别传播；notice_ids 使用完整 notice_key。这些 ID 表达材料相关，不证明每个 chunk 都在讲该项目；chunk 页码／章节由解析器生成。变化后的原件另建 document_id。
 
-用户认为 links 的 status/evidence 冗余，明确要求准备脚本先预演排查后再交付；已从三张表移除两列。program_notice_links 为 program_nid/notice_key/relation_type；document_program_links 为 document_id/program_nid/relation_type/scope_locator；document_notice_links 为 document_id/notice_key/relation_type。scope_locator 每行非空，未核定关系或范围进入 issues 的 RELATION_UNRESOLVED，排查结论保留 details；issues.status 继续表达问题处理状态。三张 links 表为本任务当前完整已确认集合，撤销关系从表内移除；导入预演与本任务已接收关系比较增删差异，由操作者确认后原子同步本任务关系，失败不改变旧关系，其他任务不受影响。主实体和原件不因缺行删除，历史实体继续参与缺失检查。旧全域模型中的关系审核字段不再作为交付清单要求，导入器仍未实施。
+用户认为 links 的 status/evidence 冗余，并进一步质疑 relation_type/scope_locator 的可靠来源，明确先预演排查再交付。当前三张表只有 program_nid/notice_key、document_id/program_nid、document_id/notice_key 两端 ID；文档类别用 document_type，定位信息留到解析阶段。问题进入 issues 的 RELATION_UNRESOLVED，排查结论保留 details；issues.status 表达问题处理状态。正式交付的三张 links 为本任务完整关联集合，撤销关系从表内移除；导入预演与本任务已接收关系比较增删差异，操作者确认后原子同步，失败不改变旧关系，其他任务不受影响。主实体和原件不因缺行删除。预导出保存数据库现有映射，明确区分结构检查与业务核验，不将原 auto/reviewed 标签当作正确性证据；旧全域模型中的关系审核字段不再作为交付清单要求。
+
+本轮用户要求提前导出项目、公告、关系并在 README 给数量及缺失。实际于 2026-09-30 13:48:33（Asia/Shanghai）以同一只读快照导出 825 项目、4,489 条 PS/SOL/SN/SS 公告、2,156 条现有关系；671 项目有范围内公告、154 项目缺关联；2,154 公告有项目、2,335 公告缺关联。源映射 7,601 行，其中 5,426 行类型范围外，19 行引用缺失公告并影响 18 项目，异常已登记并排除出 links。范围内 2,002 行源 match_type=auto，未认证业务正确性。issues 共 7,071 行（含 4,489 条附件未盘点）；42 项目缺 URL、33 公告缺编号。材料和两张材料 links 未准备，附件缺公告尚未统计，不能写成 0。详细记录见[预导出快照](../../../../research/darpa/2026-09-30-pre-export-snapshot.md)，原数据和生成脚本均在 tmp，不进入 Git；实际包 README 已带统计。
 
 本轮数据库只读补查：825 个项目均有两种名称，613 个不同；42 个缺 view_node。4,489 条非授予公告中 33 条缺编号，全部有来源 URL。限定项目资源字段／表名检索未找到完整统一的官网独立文件清单；source_evidence 中少量文件线索、15 条 body 文件扩展名提及不能当成已下载原件。详情已补入[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)，这不等于证明第 4 类完全不存在。
 
