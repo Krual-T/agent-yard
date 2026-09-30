@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: DARPA README 改为已发现的问题及对应清单，使用具体数据准备checklist覆盖正文、公告附件和异常处理
 * **Update**: DARPA 按用户要求直接采用现有项目公告关系，展开5307条未收录关系类型，并保留完整主表原行补齐
 * **Update**: DARPA 交付压缩包统一正式名称，仅保留当前清单与规范；旧压缩包移入回收站
 * **Update**: DARPA 精简为三类 issues 和两类 warnings，明确数据准备验收、问题结论及关系 CSV 闭环规则
