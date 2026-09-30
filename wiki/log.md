@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: Edited DARPA README to describe the final contract directly
 * **Update**: Require UTF-8 Markdown for DARPA notice bodies and synchronize delivery documentation
 * **Update**: Added DARPA package README with all field sources, UUIDv4 and validation contract; reviewed empty-file retry semantics
 * **Update**: Simplified DARPA delivery contract to four material types and 35 columns; verified source field gaps and reviewed grouped file layout

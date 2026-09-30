@@ -46,6 +46,8 @@ README 将 document_id 具体定为 UUIDv4 的 36 位小写带连字符形式，
 
 用户随后明确公告正文要 Markdown、不要 HTML：notice_page 一律交付 UTF-8 .md，源 HTML 在准备阶段转换，保留正文结构、表格信息与链接，不摘要／翻译／改写、不仅更名后缀。README、主规范和当前模板 ZIP 同步更新，格式检查对 notice_page 要求 .md 与 UTF-8；项目官网介绍格式未在这次要求中调整。
 
+用户指出 README 的“没有 package.json”等表述在重复已撤销设计，要求交付文档直接描述最终约定，不把助手加错又删掉的内容写成成果或解释。已删除点名整句并精简同类说明；后续修订沿用这一表达要求，必要校验规则仍在对应章节定义。
+
 本轮七张 CSV 共 35 列：programs 保留 program_nid/title/full_name/source_url；notices 保留 notice_key/notice_number/title/notice_type/source_url；documents 保留 document_id/title/document_type/source_url。删除 version_label、origin_type、file_status、source_ref 及附件盘点两列。四类固定为 program_page、notice_page、notice_attachment、program_file；FAQ 不单列，附件中的介绍 PDF 仍属第 3 类。源字段统一“数据库有就必须填，确实缺失登记”，项目官网 URL 要补齐但不能伪造。项目／公告正文可由父级 ID 回库；文件 source_url 保留具体下载入口，不能用父页面替代，目录项／ZIP成员证据进入已有 evidence。35 列中余下三张关系表与 issues 结构不变。向量 program_nids/notice_ids 由有效直接资料关系生成，不经项目—公告关系无差别传播；notice_ids 使用完整 notice_key。版本链不要求准备，变化后的原件另建 document_id；重复记录复用、已有值冲突由操作者采用更正，不自动识别倒序旧包，也不根据缺行删除数据。
 
 本轮数据库只读补查：825 个项目均有两种名称，613 个不同；42 个缺 view_node。4,489 条非授予公告中 33 条缺编号，全部有来源 URL。限定项目资源字段／表名检索未找到完整统一的官网独立文件清单；source_evidence 中少量文件线索、15 条 body 文件扩展名提及不能当成已下载原件。详情已补入[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)，这不等于证明第 4 类完全不存在。
