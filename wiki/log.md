@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-09-30
+* **Update**: Split DARPA delivery issues and warnings; aligned three material types with existing files
 * **Update**: Corrected DARPA body-missing measurement wording after independent review
 * **Update**: Expanded DARPA export to six notice and topic types and separated data gaps
 * **Update**: Clarified DARPA export filters and project versus notice counts

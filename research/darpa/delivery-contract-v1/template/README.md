@@ -1,19 +1,15 @@
 # DARPA 原始资料交付说明
 
-供数据准备人员与导入脚本开发者共同使用。交付目标是保存待解析原件、项目与公告身份、已核定关联和资料缺口。解析后沿用 document_id，并将确认的 program_nids、notice_ids 写入向量 metadata。
+供数据准备人员与导入脚本开发者使用。交付内容为项目、公告／课题、待解析材料及关联关系。材料解析后沿用 document_id，并将直接关联的 program_nids、notice_ids 写入向量 metadata。完整导入校验器和后端导入尚未实现。
 
-本文是交付与校验约定，校验器和后端导入尚未实现。本次导出包含项目，以及 PS（预征集）、SOL（正式征集）、SN（特别公告）、SS（潜在供应方征询）、SBIR_TOPIC（SBIR/STTR 研究课题）、JA（采购理由与批准公告）六类记录和相关材料。下文“公告”包含课题记录，统一使用 notices.csv 和公告目录。资料从原始来源重新整理，FAQ 按完整材料交付。办公室、预算和合同以后扩展。
+项目从 darpa_program 全量导出；公告筛选条件为 sam_opportunity.notice_type IN ('PS', 'SOL', 'SN', 'SS', 'SBIR_TOPIC', 'JA')。下文“公告”包含 SBIR/STTR 课题。项目与公告分别导出，关系表保留两侧记录均存在且符合筛选条件的关系。
 
-项目从 darpa_program 全量导出；公告筛选条件为 sam_opportunity.notice_type IN ('PS', 'SOL', 'SN', 'SS', 'SBIR_TOPIC', 'JA')。项目与公告分别导出，关联表只保留双方均在导出清单中的记录。
+README 开头列明快照时间、筛选条件、项目数、公告数、关联对数，并分别展示项目未关联公告、公告未关联项目的统计。两种未关联情况可以正常存在，在 warnings/ 保留提醒明细，不判为错误，也不阻止材料解析入库。公告未关联项目按 notice_type 展示类型分布；一个对象有多条关系时，对象数按 ID 去重。
 
-交付时在 README 开头列明筛选条件，再填写本次导出的项目数、公告数、关联对数，以及有／没有公告关联的项目数、有／没有项目关联的公告数。关联统计以本次导出的三张表为准：项目看 programs.csv，公告看 notices.csv，关联看 program_notice_links.csv。一对关联是一行“项目 ID + 公告 ID”；同一项目可以关联多条公告，同一公告也可以关联多个项目。统计项目数或公告数时，同一 ID 只计一次。
-
-问题分表说明：项目没有关联公告、公告没有关联项目（按 notice_type 展示导出总数／有关联数／无关联数）、关系引用不存在的记录、字段或正文缺失、疑似重复课题、材料和关系待核查。各表写明数量、含义与排查动作，具体 ID 在 issues.csv 登记。
-
-## 1. 包结构
+## 1. 目录结构
 
 ```text
-交付包/
+交付目录/
 ├── README.md
 ├── programs.csv
 ├── notices.csv
@@ -21,225 +17,182 @@
 ├── program_notice_links.csv
 ├── document_program_links.csv
 ├── document_notice_links.csv
-├── issues.csv
+├── warnings/
+│   ├── program_without_notice.csv
+│   └── notice_without_program.csv
+├── issues/
+│   ├── source_field_missing.csv
+│   ├── relation_unresolved.csv
+│   ├── possible_duplicate_notice.csv
+│   ├── attachment_without_notice.csv
+│   ├── program_overview_missing.csv
+│   └── notice_body_missing.csv
 ├── programs/
-│   └── <program_nid>/
-│       ├── overview/<document_id>/<网页原文.txt或html>
-│       └── files/<document_id>/<原文件名>
+│   └── <program_nid>/overview/<document_id>/<网页原文.txt或html>
 ├── notices/
 │   └── <namespace>/<sam_unique_id>/
 │       ├── body/<document_id>/<公告正文.md>
 │       └── attachments/<document_id>/<原文件名>
 └── unresolved/
-    └── <document_id>/<尚未核定归属或类型的原文件>
+    └── <document_id>/<尚未确定所属公告的附件>
 ```
 
-- 每个 document_id 在包内最多一个原件目录，目录内恰好一个普通文件，不再嵌套。没有取得原件时只登记 CSV，不创建空 document_id 目录。
-- 同一材料涉及多个项目或公告，只保存一份原件；放在一个已确认发布父级下，完整关系写在 CSV。目录不自动生成业务关系。
-- 公告目录 <namespace>/<sam_unique_id> 对应 notice_key=<namespace>:<sam_unique_id>。SBIR_TOPIC 使用 namespace=sbir_topic，其余五类使用 sam。父级 ID 作为路径段时，仅保留英文字母、数字、下划线、连字符；其余字符按 UTF-8 百分号编码，CSV 仍填原始 ID。
-- 未核定发布父级或类型的原件放 unresolved；后续核定可以移动目录，沿用 document_id。
+每个 document_id 至多有一个原件目录，目录内恰好一个普通文件，不再嵌套。同一材料涉及多个项目或公告，只保存一份原件，全部已确认关系写入 CSV。公告目录的 <namespace>/<sam_unique_id> 对应 notice_key=<namespace>:<sam_unique_id>；SBIR_TOPIC 的 namespace 为 sbir_topic，其余五类为 sam。
 
-## 2. 通用填写规则与 ID
+父级 ID 作为路径段时，仅保留英文字母、数字、下划线、连字符，其余字符按 UTF-8 百分号编码。CSV 保留原值。目录中的父级与关系表必须一致。
 
-CSV 保存 ID、标题、链接、关联关系和问题清单；文章正文与附件保存在第 1 节约定的独立文件中。
+## 2. ID 与通用规则
 
-CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号或换行的单元格按标准 CSV 转义，例如标题 `Sensors, Systems` 写为 `"Sensors, Systems"`。脚本使用 Python 标准库 csv 等标准读写库，不按逗号或物理行直接切分。表头名称、顺序与空白模板一致；每条记录的字段数一致。所有 ID 按文本读取，避免电子表格转成浮点数或科学计数法。空单元格表示未知，不填 null、N/A、未知等占位文字。
+CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。单元格内的逗号、双引号和换行按标准 CSV 转义，脚本使用 Python 标准库 csv 等标准库读取。表头名称、顺序和列数必须一致。ID 按文本读取，空单元格表示未知。
 
-**数据库或原始来源有值就必须提供；确实缺失留空并登记问题。** 不根据缺失字段删掉整个项目／公告，也不猜编号和链接。身份 ID、关系端点和问题状态等结构信息不能缺失。各字段的例外见下表。
+数据库或原始来源有值就填写；确实缺失时留空并登记。身份 ID、关系端点及 document_type 等结构字段必须有值，不猜编号和归属。
 
-| ID | 类型与生成方式 | 校验要求 |
+| ID | 具体来源与生成方式 | 校验要求 |
 | --- | --- | --- |
 | program_nid | darpa_program.nid 的十进制文本 | 正整数，无符号、小数、前导零或空白；不能替换成 darpa_program.id |
-| notice_key | SBIR_TOPIC 为 `sbir_topic:` 加 sam_opportunity.sam_unique_id 原值；其余五类为 `sam:` 加原值 | 前缀与 notice_type 一致，冒号后原样保留非空数据库 ID，无首尾空白；不用公告编号代替 |
-| document_id | 用 Python 标准库 `uuid` 的 `str(uuid.uuid4())` 生成 | 主清单唯一，目录与所有引用一致 |
+| notice_key | SBIR_TOPIC 为 sbir_topic: 加 sam_opportunity.sam_unique_id 原值；其余五类为 sam: 加原值 | 前缀与公告类型一致，冒号后的数据库 ID 非空、无首尾空白；不用公告编号代替 |
+| document_id | Python 标准库 uuid：str(uuid.uuid4()) | 主清单唯一，目录与所有关系引用一致 |
 
-首次登记材料时生成 document_id；相同材料补交或更正关系时复用，已接收原件内容变化时生成新 ID。
+首次登记实际材料时生成 document_id；同一原件补交或更正关系时复用。已接收原件内容变化时生成新 ID。SBIR_TOPIC 的数据库 ID 如 sbir-topic-10674，导出为 sbir_topic:sbir-topic-10674；它不等同于 SAM ID，也不保证等同于官网原生 ID。回查数据库时只去掉第一个冒号前的命名空间，完整保留后面的值。
 
-SBIR_TOPIC 的 sam_unique_id 是数据库记录 ID，例如 sbir-topic-10674，导出为 sbir_topic:sbir-topic-10674；它不是 SAM 公告 ID，也不保证等同于官网原生 ID。回查数据库时只去掉第一个冒号前的命名空间，完整保留后面的值。SBIR 官网与 DARPA 官网的课题均按此规则处理，来源页面见 source_url。
+## 3. 三类材料的准备方式
 
-## 3. 四类材料从哪里取得
+document_type 必须是以下三个值之一，大小写敏感，由准备入口确定。
 
-`document_type` 是枚举字段，非空值限定为下表四种，大小写敏感。类型待核定时留空并登记 TYPE_UNCONFIRMED，暂不发布向量；其他非空值校验不通过。
-
-| document_type | 待解析内容来源 | 存放位置 |
+| document_type | 内容与来源 | 存放位置 |
 | --- | --- | --- |
-| program_page | darpa_program.body 原样导出为 UTF-8 txt/html，或重新取得的项目官网介绍原文 | programs/<nid>/overview/ |
-| notice_page | 本次导出公告／课题的 sam_opportunity.award_description，或重新取得的来源正文；统一整理为 UTF-8 Markdown（.md） | notices/<namespace>/<数据库ID>/body/ |
-| notice_attachment | sam_opportunity.attachments_json.files[] 登记指向的原文件，或补采的公告／课题附件 | notices/<namespace>/<数据库ID>/attachments/ |
-| program_file | 项目官网直接提供、公告附件清单未收录的独立文件 | programs/<nid>/files/ |
+| program_page | darpa_program.body，或重新取得的项目官网介绍正文 | programs/<nid>/overview/ |
+| notice_page | sam_opportunity.award_description，或重新取得的公告／课题正文 | notices/<namespace>/<数据库ID>/body/ |
+| notice_attachment | 已有文件目录中的公告／课题附件，或本次补采的附件 | notices/<namespace>/<数据库ID>/attachments/ |
 
-`sam_opportunity.file_urls.html_url` 是页面入口，不能证明附件已齐全。body/award_description 是现有正文入口，准备时需核对来源；发现正文缺失或来源不一致时，在预演报告与对应问题的 details 中记录。不要把 summary、旧 cleaned_markdown 或生成报告当成官网原文。
+项目正文保存为 UTF-8 txt/html。公告正文保存为 UTF-8 Markdown（.md）；源为 HTML 时转换为 Markdown，保留正文、标题层级、列表、表格和链接，相对链接按来源页面补全。不得用摘要或旧解析报告代替原文，也不得仅修改 HTML 扩展名。
 
-公告正文统一交付 UTF-8 .md。源内容为 HTML 时，在准备阶段转换成 Markdown，完整保留正文、标题层级、列表、表格信息和链接；相对链接按实际来源页面转换为完整地址。纯文本直接保存为 UTF-8 .md。
+附件以实际文件为原料。准备脚本读取现有文件目录或配套记录中的公告标识，与 notices.csv 核对后生成 document_notice_links.csv。使用公告编号时，必须唯一对应一条记录；多候选时继续核对来源，不能任选一条。当前未约定旧目录的具体命名模式，实施准备脚本前需据实际目录确定读取规则。无法对应公告的附件分配 document_id、登记 documents.csv，放 unresolved，并登记 attachment_without_notice.csv。
 
-FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类。公告附件里的项目介绍 PDF 仍为 notice_attachment；官网独立 FAQ 为 program_file。同一原件两处发布时优先归 notice_attachment，保留核定后的两侧关系。
+数据库中的 sam_opportunity.attachments_json.files[] 可作为已有文件名、链接或公告归属的补充线索，不能替代实际文件目录，也不能据此宣称文件已经入库或附件已全部收齐。
 
-官网独立文件的库内清单完整性尚未核实，需要核对官网和已有存储。材料类型暂不能核定时 document_type 留空并登记 TYPE_UNCONFIRMED。
+公告附件中的 FAQ、介绍 PDF/PPT、征集书、修订文件和模板均为 notice_attachment。每份 FAQ 按完整文件交付。项目官网独立文件留待后续扩展。办公室、预算和合同也在后续范围。
 
-官方 ZIP 自身和展开成员分别登记 document_id，分类沿用发布入口，成员的 source_url 使用父 ZIP 下载链接。父 ZIP 只存档，成员按文件格式解析，展开时同样禁止越界路径和符号链接。
+官方 ZIP 自身和展开成员分别登记 document_id；父 ZIP 存档，成员按格式解析。成员的 source_url 可使用父 ZIP 下载链接。展开时禁止越界路径和符号链接。
 
-## 4. 七张 CSV 的每个字段
-
-“数据库已有”表示已有原料字段可读取，不表示每条记录都有值；“本次生成／核定”表示准备时产生，当前没有已核实可直接复用的统一交付字段。“清单引用”从本次交付的对应 CSV 取值。下表的 `files[]` 表示 JSON 字段内的数组元素。
+## 4. 六张业务 CSV
 
 ### programs.csv
 
-表头：`program_nid,title,full_name,source_url`
+表头：program_nid,title,full_name,source_url
 
-| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
-| --- | --- | --- | --- |
-| program_nid | 数据库已有 | `darpa_program.nid`，项目身份 | 按第 2 节格式填写，本表唯一 |
-| title | 数据库已有 | `darpa_program.title`，项目显示标题 | 有值原样导出，缺失登记 SOURCE_FIELD_MISSING |
-| full_name | 数据库已有 | `darpa_program.full_name`，项目完整名称 | 独立原样导出，缺失登记 |
-| source_url | 数据库已有 | `darpa_program.view_node`，项目官网入口；相对地址与官方域名组合 | 要求补齐；未取得前留空并登记 |
+| 字段 | 数据库情况与具体来源 | 含义与校验 |
+| --- | --- | --- |
+| program_nid | 已有：darpa_program.nid | 项目 ID，本表唯一 |
+| title | 已有：darpa_program.title | 显示标题，原样导出 |
+| full_name | 已有：darpa_program.full_name | 完整名称，独立原样导出 |
+| source_url | 已有：darpa_program.view_node | 项目官网入口；相对地址与官方域名组合，缺失需补查 |
 
 ### notices.csv
 
-表头：`notice_key,notice_number,title,notice_type,source_url`
+表头：notice_key,notice_number,title,notice_type,source_url
 
-| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
-| --- | --- | --- | --- |
-| notice_key | 数据库已有记录 ID，准备时加前缀 | `sam_opportunity.sam_unique_id`；SBIR_TOPIC 加 `sbir_topic:`，其余五类加 `sam:` | 按第 2 节格式填写，本表唯一 |
-| notice_number | 数据库已有 | `sam_opportunity.funding_opportunity_id`，公告业务编号 | 有就填，缺失登记；允许重复，不作关联主键 |
-| title | 数据库已有 | `sam_opportunity.title`，公告标题 | 有就原样填写，缺失登记 |
-| notice_type | 数据库已有 | `sam_opportunity.notice_type`，公告／课题类型 | 本次导出筛选 PS/SOL/SN/SS/SBIR_TOPIC/JA；准备时类型缺失登记，其他类型先核定收集范围 |
-| source_url | 数据库已有 | `sam_opportunity.solicitation_url`，公告页面地址 | 有就填写，缺失补查并登记 |
-
-项目和公告分别完整导出，不使用两者的 INNER JOIN 结果代替主清单。缺失字段按本次快照统计，并登记在 issues.csv。
+| 字段 | 数据库情况与具体来源 | 含义与校验 |
+| --- | --- | --- |
+| notice_key | 已有记录 ID 加前缀：sam_opportunity.sam_unique_id，规则见第 2 节 | 公告／课题记录 ID，本表唯一 |
+| notice_number | 已有：sam_opportunity.funding_opportunity_id | 公告业务编号；SBIR_TOPIC 行为课题编号，直接读取，非本次解析所得；允许重复，不作主键 |
+| title | 已有：sam_opportunity.title | 公告／课题标题，原样导出 |
+| notice_type | 已有：sam_opportunity.notice_type | 本次六类筛选的依据，与 document_type 无关 |
+| source_url | 已有：sam_opportunity.solicitation_url | 来源页面地址，缺失补查 |
 
 ### documents.csv
 
-表头：`document_id,title,document_type,source_url`
+表头：document_id,title,document_type,source_url
 
-| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
-| --- | --- | --- | --- |
-| document_id | 本次生成 | 见第 2 节生成方式；导入后沿用为 `knowledges.id` | 本表唯一 |
-| title | 部分数据库已有，部分从原文件取得 | 项目网页取 `darpa_program.title`；公告正文取 `sam_opportunity.title`；公告附件可取 `sam_opportunity.attachments_json.files[].relative_path` 的文件名部分；官网独立文件取下载文件名或原文标题 | 没有正式标题时用原文件名；连名称也未知则留空并登记 SOURCE_FIELD_MISSING |
-| document_type | 本次核定 | 根据第 3 节材料发布入口填写；无可直接复用的可靠统一分类字段 | 枚举：program_page / notice_page / notice_attachment / program_file；空值登记 TYPE_UNCONFIRMED，其他非空值拒收 |
-| source_url | 公告附件数据库已有入口；官网独立文件需核对或补采 | 公告附件取 `sam_opportunity.attachments_json.files[].url`；官网独立文件取实际下载链接，目前未核实到统一库内字段；ZIP 成员取父 ZIP 下载链接 | 网页正文留空、回查主表；文件链接有就填，缺失登记 |
-
-文件链接优先原始来源，只有稳定 OSS 镜像链接时可保留该链接。不能以项目首页代替文件下载链接；不保存临时签名或鉴权参数。有具体源目录项与原件时，缺直接链接不阻止解析。
-
-### program_notice_links.csv
-
-表头：`program_nid,notice_key`
-
-| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
-| --- | --- | --- | --- |
-| program_nid | 数据库已有关系线索 | `darpa_program_sam_mapping.program_nid`；补采关系引用 `darpa_program.nid` | 必须存在于 programs.csv，旧关系需重新核定 |
-| notice_key | 数据库已有关系线索 | 用 `darpa_program_sam_mapping.sam_id` 对应 `sam_opportunity.sam_unique_id`，按该记录 notice_type 采用第 2 节前缀；补采关系直接引用 notices.csv.notice_key | 必须存在于 notices.csv |
-
-唯一组合：`(program_nid,notice_key)`，一行表示项目关联该公告。
-
-### document_program_links.csv
-
-表头：`document_id,program_nid`
-
-| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
-| --- | --- | --- | --- |
-| document_id | 清单引用 | `documents.csv.document_id`，本次分配的材料 ID | 必须存在于材料主清单 |
-| program_nid | 数据库已有 ID，关系本次核定 | `darpa_program.nid`，通过 `programs.csv.program_nid` 引用；材料归属按原文核定 | 必须存在于 programs.csv，不能只按公告的全部关联项目复制 |
-
-唯一组合：`(document_id,program_nid)`，一行表示这份材料与该项目有关。关联粒度为整份文档；一份材料涉及多个项目时写多行。
-
-### document_notice_links.csv
-
-表头：`document_id,notice_key`
-
-| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
-| --- | --- | --- | --- |
-| document_id | 清单引用 | `documents.csv.document_id`，本次分配的材料 ID | 必须存在于材料主清单 |
-| notice_key | 数据库已有父级 ID，材料关系本次建立 | 正文取 `sam_opportunity.award_description` 所在行的 `sam_opportunity.sam_unique_id`；附件取 `sam_opportunity.attachments_json` 所在行的同一 ID，按第 2 节类型规则加前缀 | 必须存在于 notices.csv；补采关系按实际发布来源核定 |
-
-唯一组合：`(document_id,notice_key)`，表示材料是该公告的正文或附件，具体类别由 documents.document_type 确定。
-
-正式交付的三张 links 表记录预演排查后采用的关联；尚未判定的关系登记到 issues.csv，details 写明涉及的 ID、疑点和排查结果。按数据库现有映射提前导出时，README 应注明这是准备快照，并区分数量／引用校验与业务归属核验。仅在文字里提及另一个项目或公告，不自动建立关联。
-
-### issues.csv
-
-表头：`issue_code,entity_type,entity_id,status,details,owner`
-
-| 字段 | 数据库情况 | 具体来源与含义 | 填写和校验 |
-| --- | --- | --- | --- |
-| issue_code | 本次生成 | 准备／导入检查按第 5 节条件产生 | 使用第 5 节枚举，不能空 |
-| entity_type | 本次生成 | 根据受影响对象确定类型 | program/notice/document，与问题代码适用对象一致 |
-| entity_id | 清单引用 | `programs.csv.program_nid`、`notices.csv.notice_key` 或 `documents.csv.document_id` | 必须存在于对应主清单 |
-| status | 本次生成／核定 | 初始生成 open，后续依据排查结果更新 | open=待处理；resolved=条件已消失；accepted=已查明但缺失仍存在 |
-| details | 本次填写 | 排查人员记录原因、检查来源和处理结果 | 非空，待查可填“待排查”；accepted 须有原因与依据，resolved 须写处理／核对结果 |
-| owner | 本次填写 | 团队实际分派的负责人 | 已分派就填，未分派留空，不登记字段缺失 |
-
-唯一组合：`(issue_code,entity_type,entity_id)`。同类问题的多个缺失字段合并在 details，不为每个字段重复创建同一组合。
-
-## 5. 缺失登记
-
-| issue_code | entity_type | 触发条件与处理 |
+| 字段 | 数据库情况与具体来源 | 含义与校验 |
 | --- | --- | --- |
-| PROGRAM_WITHOUT_NOTICE | program | 无有效项目—公告关联；保留项目及其直接材料 |
-| NOTICE_WITHOUT_PROGRAM | notice | 无有效项目关联；保留公告与附件 |
-| POSSIBLE_DUPLICATE_NOTICE | notice | 同一 SBIR/STTR 课题编号存在多条来源记录，待核对是否同一课题及材料是否重复；details 列出全部相关 notice_key。核定后记录结论并 resolved；仅编号相同不直接合并 |
-| ATTACHMENT_WITHOUT_NOTICE | document | notice_attachment 在 document_notice_links 中没有公告关系 |
-| ATTACHMENT_INVENTORY_UNCHECKED | notice | 每条公告初始 open；附件目录核对完成后 resolved，details 写入口、范围与数量；无法完成保留 open/accepted |
-| DOCUMENT_WITHOUT_PARENT | document | program_page/program_file 在 document_program_links 中无项目关系；notice_page/notice_attachment 在 document_notice_links 中无公告关系。附件同时登记专项问题 |
-| RELATION_UNRESOLVED | program/notice/document | 关联有疑点、多候选尚未判定；details 记录相关 ID 和待排查原因，确认后补充 links 并 resolved。已排除该关联时也 resolved，保留排除结论；缺关联等其他问题按实际条件继续保留 |
-| FILE_MISSING | document | 本次交付和目标系统都没有该 document_id 的原件 |
-| SOURCE_FIELD_MISSING | program/notice/document | 应保留的来源属性或数据库正文为空，details 列出字段，包括 darpa_program.body 或 sam_opportunity.award_description；documents.source_url 的网页正文豁免、owner 未分派不算缺失 |
-| TYPE_UNCONFIRMED | document | document_type 为空；先登记此项，分类后再按类型检查发布父级 |
-| PROGRAM_OVERVIEW_MISSING | program | 没有有效关联且原件可用的 program_page |
-| NOTICE_BODY_MISSING | notice | 没有通过 document_notice_links 关联且原件可用的 notice_page |
+| document_id | 准备时生成，见第 2 节 | 材料 ID；导入后沿用为 knowledges.id |
+| title | 项目正文取 darpa_program.title；公告正文取 sam_opportunity.title；附件取实际文件名或原文标题 | 有名称就填写，缺失登记 |
+| document_type | 准备时按第 3 节入口生成，无可靠统一数据库分类字段 | program_page / notice_page / notice_attachment 三值枚举；空值或其他值预演报错 |
+| source_url | 文件下载记录中的实际来源链接；可核对 sam_opportunity.attachments_json.files[].url，ZIP 成员用父 ZIP 链接 | 网页正文留空并回查项目／公告主表；文件链接有就填写，未知留空并登记 |
 
-已登记附件都有公告关系，不证明附件清单完整。准备人员需要逐项核对源目录，包括确认空目录；源目录每一项都应有材料记录或明确对应既有材料。尚未取得文件也要登记材料和 FILE_MISSING。
+首次只登记已取得的实际材料；后续增量清单可引用目标系统已经接收的原件。没有正文材料时在对应的正文缺失 CSV 登记项目或公告 ID，不生成虚构的材料记录。文件 URL 优先原始来源，已有稳定 OSS 链接也可保留；不以项目首页代替下载链接，不保存临时签名或鉴权参数。
 
-没有盘点问题行时，导入器补 open，不能当作已盘点；核对完成不代表覆盖所有网站与历史版本。发现新增附件或核对范围变化时重新 open。没有 FAQ 本身不产生缺失，已发现具体 FAQ 却没有原件才登记 FILE_MISSING。
+### 三张关系 CSV
 
-## 6. 校验如何执行
+| 文件与表头 | 每个字段的来源 | 关系含义 |
+| --- | --- | --- |
+| program_notice_links.csv：program_nid,notice_key | program_nid 取 darpa_program_sam_mapping.program_nid；sam_id 对应 sam_opportunity.sam_unique_id 后按该行 notice_type 加前缀生成 notice_key；补采时引用两张主清单 ID | 项目与公告／课题相关 |
+| document_program_links.csv：document_id,program_nid | document_id 引用 documents.csv；program_nid 引用 programs.csv；材料归属在准备时核定 | 材料与项目相关 |
+| document_notice_links.csv：document_id,notice_key | document_id 引用 documents.csv；正文按所属数据库记录生成 notice_key；附件按现有文件目录或配套记录中的公告标识核对 notices.csv 后取得 notice_key | 材料是该公告的正文或附件 |
 
-准备脚本先预演：分别读取项目和公告主清单，核对正文／附件的源记录，检查缺关联、悬空 ID、重复关系和多候选归属，输出异常报告并登记 issues.csv。正文与附件的公告归属直接从所属数据库记录取得；涉及多个项目的公告逐份确认材料关联哪些项目。预演只读源数据，不创建知识库、上传原件或写入向量库。正式交付时 links 保存采用的关系，未解决问题继续留在 issues。
+每张表的两个 ID 都不能为空，必须存在于相应主清单，组合唯一。项目和公告可以各自独立存在；项目无公告或公告无项目不阻止其材料接收。项目正文必须有项目关系，公告正文必须有公告关系；附件归属待查时按第 3 节保留在 unresolved。
 
-### 6.1 格式、身份与引用错误：拒收整包
+正式关系由准备预演核定。现有 darpa_program_sam_mapping 可提前导出为准备快照，README 明确尚未逐条验证业务归属。材料涉及哪些项目要逐份确认，不能把公告的全部关联项目复制给每份附件。
 
-在保存本次清单和原件之前完成以下检查；失败输出 CSV 文件名、数据行号（表头为第 1 行）、字段、问题值与原因，文件问题输出包内路径。
+## 5. issues/ 按问题类型组织
+
+目录内每张 CSV 使用相同表头：entity_type,entity_id,status,details,owner。文件名表示问题类型。
+
+| 字段 | 从哪里取得 | 填写规则 |
+| --- | --- | --- |
+| entity_type | 准备检查生成 | program / notice / document，符合下表适用对象 |
+| entity_id | 引用 programs.csv.program_nid、notices.csv.notice_key 或 documents.csv.document_id | 必须存在于对应主清单 |
+| status | 准备检查或排查人员填写 | open=待处理；resolved=已修正或疑点已排除；accepted=已核实并接受现状，需写原因 |
+| details | 准备脚本或排查人员填写 | 具体字段、相关 ID、原文件位置、原因与处理结果；非空 |
+| owner | 团队分派时填写 | 未分派留空 |
+
+每张问题表的 (entity_type,entity_id) 唯一。同一对象同类问题合并为一行，在 details 列出全部情况。问题表无记录时保留表头；无记录只说明没有登记该问题，是否已检查由 README 的准备进度说明。
+
+| 文件 | 对象 | 登记条件 |
+| --- | --- | --- |
+| source_field_missing.csv | program / notice / document | 应保留的来源字段为空，details 写明字段；包括 darpa_program.body、sam_opportunity.award_description 等数据库正文空值。网页材料的 documents.source_url 可空，owner 未分派不算缺失 |
+| relation_unresolved.csv | program / notice / document | 已有关系引用不存在的记录，或有具体归属疑点；details 写源关系 ID 和相关记录 ID，问题挂在仍存在的对象上。确认或排除关系后填写结论 |
+| possible_duplicate_notice.csv | notice | 同一 SBIR/STTR 课题编号有多条来源记录，核对是否同一课题及内容重复；details 列出相关 notice_key。编号相同不直接合并 |
+| attachment_without_notice.csv | document | 实际附件无法唯一对应公告；details 保留原文件位置、目录标识及候选公告，原件放 unresolved，暂不发布向量 |
+| program_overview_missing.csv | program | 准备该项目正文后仍未取得可用介绍材料；先核查来源，不能因材料准备尚未开始就批量判缺 |
+| notice_body_missing.csv | notice | 准备该公告正文后仍未取得可用正文材料；保留公告及已取得的附件 |
+
+数据库正文为空与最终没有正文材料分开记录：前者是源字段情况，后者是完成材料准备后的结果。后续从官网取得正文时，可解决材料缺失；数据库字段仍空的事实在 source_field_missing.csv 保留并说明替代来源或接受原因。
+
+### warnings/ 关联提醒
+
+warnings 是按主清单和关系表生成的报告，每次导出重新计算；关系表是关联事实来源。提醒不设处理状态，不参与关系同步或材料接收判定。实际发现关系错误或有疑点，再到 issues/relation_unresolved.csv 登记。
+
+| 文件 | 表头及来源 | 含义 |
+| --- | --- | --- |
+| warnings/program_without_notice.csv | program_nid,title,details；ID 和标题引用 programs.csv，details 由源关系检查生成 | 未关联本次六类记录的项目；说明无任何源关系、仅关联其他类型，或源关系全部引用缺失记录 |
+| warnings/notice_without_program.csv | notice_key,title,notice_type,details；前三项引用 notices.csv，details 由关系检查生成 | 未关联项目的公告／课题；正常独立记录与漏采尚需结合原文区分 |
+
+各表 ID 唯一，必须存在于对应主清单，空表保留表头。warnings 与 issues 可指向同一对象，例如无有效关联同时又存在失效关系，分别表达覆盖提醒与已发现的具体问题。
+
+## 6. 预演与接收校验
+
+准备脚本先只读预演，核对主清单、文件、所属公告及关系，再生成交付目录。字段和正文缺失、归属疑点按第 5 节登记，实际存在的其他内容继续保留。
+
+以下结构错误在写入目标系统前报错，输出文件名、行号、字段和值；不是用问题表代替修复：
 
 | 检查 | 规则 |
 | --- | --- |
-| 包结构 | 七张 CSV 齐全；仅允许 README.md、七 CSV 和约定原件目录。README 不要求内容完全一致，也不参与业务判断 |
-| 安全路径 | 禁止绝对路径、越界路径、符号链接、重复 ZIP 条目；编码的 ID 只作为一个路径段，不将解码结果直接拼接文件路径 |
-| CSV | UTF-8 可解析，表头及顺序正确、无重复／未知列，每行列数一致 |
-| ID | 第 2 节格式校验；主清单 ID 不重复，关系端点和问题对象存在于对应清单。空 ID 不能用缺失登记代替 |
-| 枚举 | 按各表限定值校验，大小写敏感；仅明确允许的字段可以空 |
-| URL | 非空时必须是有主机名的绝对 http/https URL，无首尾或未编码空白；源相对路径在准备阶段转换。格式错误拒收，来源本来无 URL 则登记缺失 |
-| 唯一组合 | 三张关系表和 issues 按各自组合键查重；即使内容完全相同的重复行也要求先整理 |
-| 关系条件 | document_notice_links 中材料的非空类型应为 notice_page 或 notice_attachment；类型待核定时保留登记、暂不发布向量。同一原件同时出现在官网和公告时统一登记为 notice_attachment |
-| 问题记录 | entity_type 与 issue_code 相容，entity_id 存在，details 非空；accepted/resolved 不接受“待排查”代替结论 |
-| 原件目录 | 原件有材料登记；每个 document_id 最多一个目录且目录内一个文件；所在类别和父级与已确认发布关系一致，未知分类／发布归属放 unresolved |
-| 公告正文格式 | document_type=notice_page 的本次文件必须为 .md 且可按 UTF-8 解码，否则拒收；即使放 unresolved 也适用。不得交付 HTML 页面或仅改扩展名的 HTML，转换完整性由准备人员对照来源核对；扩展名与编码通过不等于内容已完整转换 |
-| 已接收 ID | 同 ID 只复用本任务目标知识库中有接收依据的材料；同 ID 不同原件内容、其他归属冲突拒收，不自动覆盖 |
+| 目录与表头 | 六张业务 CSV、issues/ 下六张问题 CSV、warnings/ 下两张提醒 CSV 及约定目录；列名、顺序、列数正确，未知列或未知问题文件报错 |
+| 路径 | 禁止绝对路径、越界路径、符号链接、重复 ZIP 条目；编码 ID 只作一个路径段，不将解码值直接拼成文件路径 |
+| ID 与引用 | 格式符合第 2 节，主键唯一，所有关系及问题对象存在；三个关系表各自两端组合唯一 |
+| 类型与状态 | document_type 必须为三种材料类型之一；问题对象类型、状态及文件适用对象匹配 |
+| 来源网址 | 非空 URL 为有主机名的绝对 http/https 地址，无未编码空白；缺失和链接暂时不可访问不等于格式错误 |
+| 正文关系 | program_page 有项目关系；notice_page 有公告关系。document_notice_links 只连接 notice_page 或 notice_attachment。遗漏这些从源记录直接取得的 ID，预演报错 |
+| 附件归属 | 已归属附件的公告必须存在于 notices.csv，目录与 document_notice_links 一致；未归属附件位于 unresolved 且登记 attachment_without_notice.csv |
+| 材料与文件 | 每个 document_id 至多一个原件目录、目录内恰好一个普通文件；文件已登记。本次无原件时，须有目标系统已接收同一原件的依据；两处均无原件、零字节文件或文件无法读取，预演报错 |
+| 公告正文格式 | notice_page 的文件为 UTF-8 .md；转换完整性由准备人员对照原文核对，不能只改扩展名 |
+| 已接收原件 | 同 ID 不同原件内容、不同归属冲突报错；相同原件复用，不自动覆盖 |
+| 问题记录 | 每文件的对象组合唯一，details 非空；resolved/accepted 写明处理结果或接受原因，不用“待排查”代替 |
 
-目录中的 program_page/program_file 需对应项目关系，notice_page/notice_attachment 需对应公告关系。缺这些关系时可以登记材料，但原件应放 unresolved，不能假装已有确定目录归属。
+网页正文和附件的类型及其直接所属关系在准备阶段确定。缺少项目关联的公告，正文和附件仍可正常解析；缺少公告关联的项目，项目介绍仍可正常解析。
 
-URL 校验不以实时网站可访问为入包前提；链接失效、鉴权、原件无法取得由准备人员记录到相应缺失问题，不因为网站临时故障拒收已有原件。有效 URL 的语法也不证明它就是正确来源。
+上述校验不能证明原始网站的材料已经全部采集，也不能证明现有数据库关系的业务含义正确。README 分别记录正文准备、实际文件扫描和源站补采进度；尚未执行的检查写“未检查”，不按零问题解释。
 
-### 6.2 资料缺失：接收清单并登记
+## 7. 增量与向量关联
 
-项目缺公告、公告缺项目、已知材料缺原件、源属性缺失、发布父级未知、类型未核定，都保留对象并按第 5 节登记。导入器补充漏登问题，并重新核对可计算条件；resolved 与实际缺失冲突时改回 open，在报告保留原声明和触发原因。accepted 继续计入缺失，出现推翻原结论的新证据时回到 open。
+每次正式交付提供本任务累计清单，原件可以只提供新增或补齐部分。三张 links 表表示本任务当前完整的关联集合。导入预演与已接收关系比较增删差异，由操作者确认后原子同步；取消或失败保留旧关系，不影响其他任务。即使关系表只有表头，也需要确认撤销差异。项目、公告、材料主记录和原件不因清单缺行而删除。
 
-原件状态由系统推导：本次提供可用原件则接收；本次没有提供但目标系统已保存则复用；两处都没有则 FILE_MISSING。零字节文件不登记为已接收原件，不占用该 document_id 的不可替换原件身份，也不参与同 ID 原件内容冲突判断；清单照常接收。若目标系统也没有可用原件，登记 FILE_MISSING 并说明“文件为空”，以后沿用 document_id 补交；若目标系统已有可用原件，则忽略本次提供的空文件、在报告说明并复用已有原件。空文件不送入解析。只缺 URL／公告编号不阻断来源身份与发布关系明确的原件解析。
+问题记录继续保留排查状态；缺少某张问题表中的历史行不自动代表问题已解决。重复交付不重复创建；旧清单倒序提交的差异同样需确认。
 
-“数据库有就填”由准备脚本在导出时对照源记录保证；离线导入器只能发现空值和格式错误，无法证明准备人员没有漏填源值。关系是否正确、公告附件是否收齐由准备阶段对照来源核对。
+向量沿用 document_id；program_nids 取 document_program_links，notice_ids 取 document_notice_links 并保存完整 notice_key。同一文档的 chunk 继承文档级 ID，用于缩小材料范围，不证明每段都涉及所有关联项目。两组 ID 可以只有一组有值，查询工具应支持直接按公告查材料，也支持按项目查材料。
 
-### 6.3 解析与索引：逐份报告结果
+关系更正后更新受影响文档的向量 metadata；文本不变时无需重新计算 embedding。撤销关系时移除对应过滤 ID，并重新检查发布条件；同步失败时暂停该文档检索，成功后再恢复。
 
-无可用原件、类型未核定或缺本类有效发布父级的材料不发布向量。父 ZIP 只存档；其他原件解析失败、格式不支持、扫描件无法提取文字等，记录 document_id 与失败原因，允许逐份重试，不宣称已经完成。
-
-页码、章节等原文定位由解析器为 chunk 生成，并随检索结果返回。
-
-向量记录沿用 document_id；program_nids 从 document_program_links 生成，notice_ids 从 document_notice_links 生成，保存完整 notice_key。同文档的 chunk 继承文档级关联 ID。这些 ID 用于缩小材料检索范围；多项目文件内的某段文字具体在讲哪个项目，仍需结合命中原文判断。官网材料没有直接公告关系时 notice_ids 可以为空，查询工具另经 program_notice_links 导航公告，不把每个项目的所有公告自动赋给全部材料。
-
-## 7. 增量交付和接收结果
-
-每次正式交付提供本任务的累计清单，原件可以只提供新增或补齐部分。三张 links 表表达本任务当前完整的关联集合：撤销的关系从表中移除，关联更正时用正确行替换。
-
-导入预演将三张表与本任务已接收关系对比，列出新增和待撤销关系；操作者确认差异后，按本次清单同步本任务管理的关系并记录接收日志。未确认或应用失败时保留原关系；不处理其他任务的关系。即使某张 links 表只有表头，也需要明确确认其全部撤销差异。项目、公告、材料主记录和原件不因缺行而删除；未在本次交付的历史实体继续保留并参与缺失检查。重复交付不重复创建，旧清单倒序提交的差异同样需要确认。
-
-接收报告区分“格式错误而未接收”“清单／原件已接收”“存在资料缺失”；另报解析与索引状态。三项核心缺失必须列具体 ID：项目缺公告、公告缺项目、公告附件缺公告。接收成功不等于所有材料已解析或可检索。
-
-只更正关系时更新向量 metadata，不重算未变文本的 embedding；撤销关系后移除对应过滤 ID，同步失败则暂停该文档检索。指定业务范围没有材料时返回空结果，不自动取消范围过滤。
+附件尚未确定所属公告时暂不发布向量。文件解析失败、格式不支持等由解析器按 document_id 报告并允许重试。页码、章节等原文定位信息由解析器为 chunk 生成。接收成功与解析、索引完成分别报告。
