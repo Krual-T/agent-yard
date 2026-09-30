@@ -4,7 +4,7 @@
 
 ## 数据范围与组织
 
-项目取 darpa_program 全量；公告取 sam_opportunity.notice_type IN ('PS', 'SOL', 'SN', 'SS', 'SBIR_TOPIC', 'JA')。项目与公告分别导出，三张关系表表达已采用的关系。program 与 notice 均可独立存在，未关联在 warnings/ 生成提醒明细，不判错误或阻止解析。发现漏采或关系疑点时，在准备阶段核查并修正清单；源关系引用不存在的记录时，登记 issues/关联记录不存在.csv。
+项目取 darpa_program 全量；公告取 sam_opportunity.notice_type IN ('PS', 'SOL', 'SN', 'SS', 'SBIR_TOPIC', 'JA')。项目与公告分别导出，三张关系表表达已采用的关系。program 与 notice 均可独立存在，未关联在 warnings/ 生成提醒明细，不判错误或阻止解析。源关系引用不存在的记录时，登记 issues/关联记录不存在.csv。
 
 材料类型为 program_page、notice_page、notice_attachment。项目介绍取 darpa_program.body 或官网原文；公告／课题正文取 sam_opportunity.award_description 或来源页面，保存 UTF-8 Markdown；附件以现有实际文件为准。用户确认附件目前以文件形式存放，尚未按这套材料模型入库，公告关联存在于文件目录或配套记录中。附件登记和归属准备应扫描这些文件，与 notices.csv 核对，不能假定已有可靠附件入库表。
 
@@ -22,7 +22,7 @@
 | warnings/项目未关联公告.csv | program_nid,title,details；未关联公告的项目提醒 |
 | warnings/公告未关联项目.csv | notice_key,title,notice_type,details；未关联项目的公告提醒 |
 
-业务表共六张、19 列。issues/ 包含关联记录不存在、项目介绍缺失、公告正文缺失三种 CSV，具体触发规则和状态见 README 第 5 节。文件名表达问题类型，每文件以 (entity_type,entity_id) 唯一。源字段缺失在 README 统计并说明核查结论。空表保留表头，但准备工作未执行时不能把空表当作已检查且零问题。
+业务表共六张、19 列。issues/ 包含关联记录不存在、项目介绍缺失、公告正文缺失三种 CSV，具体触发规则和状态见 README 第 5 节。文件名表达问题类型，每文件以 (entity_type,entity_id) 唯一。源字段缺失在 README 统计，具体待补项由预演列出，补齐后更新完整主表中的原行。空表保留表头，但准备工作未执行时不能把空表当作已检查且零问题。
 
 warnings/ 两张 CSV 由主清单与关系表生成，引用主清单中的字段，details 写明缺关联情况；每次导出重新计算，不设处理状态，不作为关系同步依据。提醒不计入问题数，不阻止解析入库。
 
@@ -33,7 +33,7 @@ warnings/ 两张 CSV 由主清单与关系表生成，引用主清单中的字�
 - program_nid 保留 darpa_program.nid，不能用内部 id 替换。
 - sam_opportunity 混存多类记录，notice_type 是本次筛选依据。SBIR_TOPIC 的课题编号直接取 funding_opportunity_id，未在本次解析网页或附件提取。
 - notice_key 对 SBIR_TOPIC 为 sbir_topic: 加 sam_unique_id 原值，其余五类为 sam: 加原值。回查时去掉第一个冒号之前的命名空间，保留后面的完整数据库 ID；SBIR 数据库 ID 不宣称为官网原生 ID。
-- darpa_program_sam_mapping.program_nid/sam_id 提供现有项目关系；按 sam_id 查到公告类型后采用相同前缀规则。源 auto/reviewed 标签不证明业务归属正确。
+- darpa_program_sam_mapping.program_nid/sam_id 提供项目—公告关系，直接采用两端存在且符合范围的记录；按 sam_id 查到公告类型后采用相同前缀规则。
 - document_id 用 Python 标准库 uuid 的 str(uuid.uuid4()) 生成，材料、目录、关系与 knowledges.id 沿用同一 ID。
 - sam_opportunity.attachments_json.files[] 中已查到文件名／链接等线索，但不能证明现有文件全部登记、已入库或完整可得。sam_opportunity.file_urls.html_url 只是页面入口。
 
@@ -51,7 +51,7 @@ SBIR 同编号多来源记录保留各自 notice_key。公告编号不做唯一�
 
 ## 最终验收边界
 
-详细标准统一见 README 第 6 节。正式交付需完成范围对账、三张关系表引用闭环、正文覆盖、范围内实际文件逐件对账及关系业务核定。项目或公告缺正文时必须有 accepted 的对应 issue；所有 issue 的 open 数为零，责任人与排查结论完整，accepted 由验收人确认。准备人员不能通过删除坏关系、漏登记文件或自行标记接受来制造通过结果。
+详细标准统一见 README 第 6 节。正式交付需完成范围对账、三张关系表引用闭环、正文覆盖、范围内实际文件逐件对账及材料归属核对。项目—公告关系直接采用数据库现有关系。项目或公告缺正文时必须有 accepted 的对应 issue；所有 issue 的 open 数为零，责任人与排查结论完整，accepted 由验收人确认。准备人员不能通过删除坏关系、漏登记文件或自行标记接受来制造通过结果。
 
 闭环不要求每份材料都同时关联项目和公告，也不要求公告的每个关联项目都出现在每份附件上。材料同时有项目和公告关系时，对每个直接关联项目检查能否经该材料的某个公告找到项目关系；不一致时核查并修正，不能自动扩散 ID。当前材料尚未准备，因此只可确认已导出的项目—公告引用完整，不能确认完整材料闭环或最终验收通过。解析和向量查询在数据准备验收后单独验证。
 
@@ -65,4 +65,4 @@ SBIR 同编号多来源记录保留各自 notice_key。公告编号不做唯一�
 6. **支持独立项目和公告检索。** 项目介绍可只有 program_nids；无项目关联的公告及附件可只有 notice_ids。工具允许直接搜索公告／课题，确定范围后按相应 ID 过滤。显式空查询范围返回无材料，不能取消范围过滤。
 7. **关系更正无需重新 embedding。** 文本不变时只更新向量过滤 metadata，撤销关系则移除对应 ID。同步失败时暂停该文档检索，避免继续使用旧归属。项目—公告关系用于导航，不把项目的所有公告无差别传播给材料。
 
-接收报告区分结构错误、清单和原件接收、问题登记；解析和索引另报结果。现有六类预导出仅验证快照转换、数量、唯一性与引用，不证明源关系业务正确，也不证明网站材料已全部取得。后续实体扩展时同步修改双方格式约定和脚本，当前不预建未来实体表。
+接收报告区分结构错误、清单和原件接收、问题登记；解析和索引另报结果。现有六类预导出已检查快照转换、数量、唯一性与引用；材料准备尚未执行。后续实体扩展时同步修改双方格式约定和脚本，当前不预建未来实体表。

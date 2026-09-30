@@ -41,6 +41,8 @@ sources:
 
 ## 当前产物
 
+2026-09-30，用户明确要求暂且相信数据库现有项目—公告关系，交付说明与验收直接采用，不再安排可信度、准确性或 auto 标签复核；引用存在、重复组合、筛选范围和材料归属仍需检查。5,307 条未进入六类范围的关系已按快照拆分：AWARD 2,181、SUBAWARD 1,494、AWD 1,056、OT 493、ASSISTANCE_SUBAWARD 82、类型空值 1。用户询问是否按有无问题拆 programs/notices；当前建议保留各自完整主表，预演筛出待补字段，补齐后更新原行，不改变 ID 或关联。README 仅汇总源字段缺失，具体待补对象由预演输出。
+
 2026-09-30，用户要求交付压缩包约定，供数据准备人员与导入脚本开发者协作。当前[交付 README](../../../../research/darpa/delivery-contract-v1/template/README.md)为统一字段与校验入口，[后端接入说明](../../../../research/darpa/2026-09-30-delivery-spec.md)保留实现依据；未开发完整导入器或修改后端。六张业务 CSV 共 19 列，另有 issues/ 三张问题表及 warnings/ 两张提醒表，这两个目录下使用中文文件名。材料三值枚举为 program_page、notice_page、notice_attachment，项目官网独立文件以后补充；材料类型按入口确定，空值或其他值预演报错。当前唯一交付压缩包为 tmp/DARPA数据准备清单与交付规范_2026-09-30.zip，包含已填充清单与说明；空白模板保留在 research/darpa/delivery-contract-v1/template/。被替代的七份压缩包已移入回收站，可恢复。
 
 用户确认附件目前以实际文件存放，尚未按当前材料模型入库，与公告关系存在于目录或配套记录中。准备以扫描实际文件为准，数据库 attachments_json.files[] 仅补充文件名／链接线索；旧目录命名模式尚未实读，不能假设具体路径规则或文件已入库。实际材料才分配 document_id；未取得正文在对应正文缺失表登记项目／公告 ID。附件无法确定公告时，预演报告原路径、候选 ID 及原因，原件留在准备目录，核定后进入正式材料清单；正式交付没有未归属材料。材料记录在本次和历史接收处均无原件、零字节或无法读取是预演错误。沿用 document_id 贯穿原件、关系、knowledges.id 与向量，原件内容变化另建 ID；现有 create_document 需扩展为支持交付 UUID。
@@ -51,17 +53,17 @@ document_id 采用 UUIDv4，首次登记分配、同一原件补交复用；用�
 
 用户指出 README 的“没有 package.json”等表述在重复已撤销设计，要求交付文档直接描述最终约定，不把助手加错又删掉的内容写成成果或解释。已删除点名整句并精简同类说明；后续修订沿用这一表达要求，必要校验规则仍在对应章节定义。
 
-programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/notice_number/title/notice_type/source_url；documents 为 document_id/title/document_type/source_url，三张 links 各两个 ID。公告附件中的 FAQ 和介绍 PDF 仍为 notice_attachment。源字段统一“有就填，缺失在 README 说明”；项目／公告正文可由 ID 回库，文件链接保留实际下载入口。向量 program_nids/notice_ids 来自两张直接材料关系表，同文档 chunk 继承文档级 ID；notice_ids 保留完整 notice_key。两组 ID 可以只有一组有值，项目／公告允许独立检索；定位信息由解析器生成。
+programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/notice_number/title/notice_type/source_url；documents 为 document_id/title/document_type/source_url，三张 links 各两个 ID。公告附件中的 FAQ 和介绍 PDF 仍为 notice_attachment。源字段统一“有就填，缺失由预演列出”；项目／公告正文可由 ID 回库，文件链接保留实际下载入口。向量 program_nids/notice_ids 来自两张直接材料关系表，同文档 chunk 继承文档级 ID；notice_ids 保留完整 notice_key。两组 ID 可以只有一组有值，项目／公告允许独立检索；定位信息由解析器生成。
 
-用户认为 links 的 status/evidence 冗余，并进一步质疑 relation_type/scope_locator 的可靠来源，明确先预演排查再交付。当前三张表只有 program_nid/notice_key、document_id/program_nid、document_id/notice_key 两端 ID；文档类别用 document_type，定位信息留到解析阶段。源关系引用缺失记录时进入 issues，排查结论保留 details；issues.status 表达问题处理状态。正式交付的三张 links 为本任务完整关联集合，撤销关系从表内移除；导入预演与本任务已接收关系比较增删差异，操作者确认后原子同步，失败不改变旧关系，其他任务不受影响。主实体和原件不因缺行删除。预导出保存数据库现有映射，明确区分结构检查与业务核验，不将原 auto/reviewed 标签当作正确性证据；旧全域模型中的关系审核字段不再作为交付清单要求。
+用户认为 links 的 status/evidence 冗余，并进一步质疑 relation_type/scope_locator 的可靠来源，明确先预演排查再交付。当前三张表只有 program_nid/notice_key、document_id/program_nid、document_id/notice_key 两端 ID；文档类别用 document_type，定位信息留到解析阶段。源关系引用缺失记录时进入 issues，排查结论保留 details；issues.status 表达问题处理状态。正式交付的三张 links 为本任务完整关联集合，撤销关系从表内移除；导入预演与本任务已接收关系比较增删差异，操作者确认后原子同步，失败不改变旧关系，其他任务不受影响。主实体和原件不因缺行删除。项目—公告关系按用户要求直接采用数据库现有映射，预演检查范围、引用及重复组合；旧全域模型中的关系审核字段不再作为交付清单要求。
 
-用户要求提前导出项目、公告、关系并在 README 给数量及缺失，随后明确纳入 SBIR_TOPIC 和 JA。当前交付为 2026-09-30 14:57:21（Asia/Shanghai）的[六类记录快照](../../../../research/darpa/2026-09-30-six-type-export.md)：825 项目、4,908 条 PS/SOL/SN/SS/SBIR_TOPIC/JA 记录、2,275 对关系。723 项目有关联，102 无关联（68 完全没有源关系记录、34 仅关联其他类型）；2,273 公告／课题有项目，2,635 无项目。源映射 7,601 行中，5,307 行指向其他类型，19 行引用缺失记录并影响 18 项目；本次 2,275 行中 2,031 标 auto，未认证业务正确性。具体目录为 tmp/darpa-delivery-export-20260930-145721-acceptance/，当前下载文件为 tmp/DARPA数据准备清单与交付规范_2026-09-30.zip；原数据和生成脚本均在 tmp、不进入 Git。此前[四类快照](../../../../research/darpa/2026-09-30-pre-export-snapshot.md)仅为历史记录，不能再当当前导出。
+用户要求提前导出项目、公告、关系并在 README 给数量及缺失，随后明确纳入 SBIR_TOPIC 和 JA。当前交付为 2026-09-30 14:57:21（Asia/Shanghai）的[六类记录快照](../../../../research/darpa/2026-09-30-six-type-export.md)：825 项目、4,908 条 PS/SOL/SN/SS/SBIR_TOPIC/JA 记录、2,275 对关系。723 项目有关联，102 无关联（68 完全没有源关系记录、34 仅关联其他类型）；2,273 公告／课题有项目，2,635 无项目。源映射 7,601 行中，5,307 行指向其他类型，19 行引用缺失记录并影响 18 项目；本次直接采用 2,275 对项目—公告关系。具体目录为 tmp/darpa-delivery-export-20260930-145721-acceptance/，当前下载文件为 tmp/DARPA数据准备清单与交付规范_2026-09-30.zip；原数据和生成脚本均在 tmp、不进入 Git。此前[四类快照](../../../../research/darpa/2026-09-30-pre-export-snapshot.md)仅为历史记录，不能再当当前导出。
 
 此前[公告类型范围复核](../../../../research/darpa/2026-09-30-notice-type-audit.md)确认原四类过滤不覆盖全部公告。当前用户已明确纳入 JA 111、SBIR_TOPIC 308；AWD 随合同结果后续补充，类型为空的 37 条待回来源核定，README 保留该项。sam_opportunity 还混有 AWARD/OT/分包和参考实体，不能全表视为公告。SBIR 308 条中，269 来源为 sbir.gov、39 为 darpa.mil，均保留数据库 sbir-topic-... 原值；5 组课题编号对应 10 条多来源记录，保留在 notices.csv。多来源本身正常，不单列问题或 warning，不按编号直接合并。
 
-用户要求 README 不用“本包”，明确导出对象数和关联对数，问题按类型拆分文件。当前 issues/ 的共同字段是 entity_type/entity_id/status/details/owner；关联记录不存在.csv 18 行均为 open，项目介绍缺失.csv、公告正文缺失.csv 暂只有表头，实际材料准备未执行，不能当作已核查零问题。42 项目缺 URL、45 公告缺编号、13 项目 body 空、246 公告正文空，在 README 统计，后续按对象说明核查结论；字段空值只检查 NULL/空字符串/普通空格，非空不证明完整。warnings/项目未关联公告.csv 保存 102 项目，字段 program_nid/title/details；warnings/公告未关联项目.csv 保存 2,635 公告，字段 notice_key/title/notice_type/details。warning 每次从主清单与关系重新计算，不设处理状态，不作为错误或阻断解析。
+用户要求 README 不用“本包”，明确导出对象数和关联对数，问题按类型拆分文件。当前 issues/ 的共同字段是 entity_type/entity_id/status/details/owner；关联记录不存在.csv 18 行均为 open，项目介绍缺失.csv、公告正文缺失.csv 暂只有表头，实际材料准备未执行，不能当作已核查零问题。42 项目缺 URL、45 公告缺编号、13 项目 body 空、246 公告正文空，在 README 统计，具体待补项由预演列出，补齐后更新主表原行；字段空值只检查 NULL/空字符串/普通空格，非空不证明完整。warnings/项目未关联公告.csv 保存 102 项目，字段 program_nid/title/details；warnings/公告未关联项目.csv 保存 2,635 公告，字段 notice_key/title/notice_type/details。warning 每次从主清单与关系重新计算，不设处理状态，不作为错误或阻断解析。
 
-用户要求明确最终验收，issues 必须排查解释，并检查关系 CSV 闭环。README 第 6 节已约定：范围和文件对账、三张关系表无悬空引用、正文覆盖或经接受的缺失、文件与归属可追溯、关系业务核定；issues 的 open 为零，resolved 有可验证修正，accepted 有影响说明及验收人确认，不能豁免结构错误。直接材料项目关系与经公告导航关系需核对，但不得把公告全部项目传播给每份附件。当前仅项目—公告引用完整，材料为空、18 条 issue 未调查，未达到正式验收。解析、embedding 与查询范围后续独立验收。本轮调整文档与预导出，不代表已完成问题调查或材料准备。
+用户要求明确最终验收，issues 必须排查解释，并检查关系 CSV 闭环。README 第 6 节已约定：范围和文件对账、三张关系表无悬空引用、正文覆盖或经接受的缺失、文件与归属可追溯、材料归属核对；issues 的 open 为零，resolved 有可验证修正，accepted 有影响说明及验收人确认，不能豁免结构错误。直接材料项目关系与经公告导航关系需核对，但不得把公告全部项目传播给每份附件。当前仅项目—公告引用完整，材料为空、18 条 issue 未调查，未达到正式验收。解析、embedding 与查询范围后续独立验收。本轮调整文档与预导出，不代表已完成问题调查或材料准备。
 
 本轮数据库只读补查：825 个项目均有两种名称，613 个不同；42 个缺 view_node。4,489 条非授予公告中 33 条缺编号，全部有来源 URL。限定项目资源字段／表名检索未找到完整统一的官网独立文件清单；source_evidence 中少量文件线索、15 条 body 文件扩展名提及不能当成已下载原件。详情已补入[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)，这不等于证明第 4 类完全不存在。
 
