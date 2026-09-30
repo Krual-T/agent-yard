@@ -2,9 +2,11 @@
 
 供数据准备人员与导入脚本开发者共同使用。交付目标是保存待解析原件、项目与公告身份、已核定关联和资料缺口。解析后沿用 document_id，并将确认的 program_nids、notice_ids 写入向量 metadata。
 
-本文是交付与校验约定，校验器和后端导入尚未实现。当前包收录项目，以及 PS（预征集）、SOL（正式征集）、SN（特别公告）、SS（潜在供应方征询）四类公告和相关材料。资料从原始来源重新整理，FAQ 按完整材料交付。办公室、预算和合同以后扩展。
+本文是交付与校验约定，校验器和后端导入尚未实现。本次导出包含项目，以及 PS（预征集）、SOL（正式征集）、SN（特别公告）、SS（潜在供应方征询）四类公告和相关材料。资料从原始来源重新整理，FAQ 按完整材料交付。办公室、预算和合同以后扩展。
 
-交付时在 README 开头填写本包的项目数、公告数、项目与公告的关联对数，以及双方未找到关联的数量。关联统计以本包三张基础表为准：项目看 programs.csv，公告看 notices.csv，关联看 program_notice_links.csv。一对关联是一行“项目 ID + 公告 ID”；同一项目可以关联多条公告，同一公告也可以关联多个项目。
+项目从 darpa_program 全量导出；公告筛选条件为 sam_opportunity.notice_type IN ('PS', 'SOL', 'SN', 'SS')。项目与公告分别导出，关联表只保留双方均在导出清单中的记录。
+
+交付时在 README 开头列明筛选条件，再填写本次导出的项目数、公告数、关联对数，以及有／没有公告关联的项目数、有／没有项目关联的公告数。关联统计以本次导出的三张表为准：项目看 programs.csv，公告看 notices.csv，关联看 program_notice_links.csv。一对关联是一行“项目 ID + 公告 ID”；同一项目可以关联多条公告，同一公告也可以关联多个项目。统计项目数或公告数时，同一 ID 只计一次。
 
 ## 1. 包结构
 
@@ -58,7 +60,7 @@ CSV 使用 UTF-8（允许 BOM）、英文逗号分隔。包含逗号、双引号
 | document_type | 待解析内容来源 | 存放位置 |
 | --- | --- | --- |
 | program_page | darpa_program.body 原样导出为 UTF-8 txt/html，或重新取得的项目官网介绍原文 | programs/<nid>/overview/ |
-| notice_page | 本包收录公告的 sam_opportunity.award_description，或重新取得的公告正文；统一整理为 UTF-8 Markdown（.md） | notices/sam/<源ID>/body/ |
+| notice_page | 本次导出公告的 sam_opportunity.award_description，或重新取得的公告正文；统一整理为 UTF-8 Markdown（.md） | notices/sam/<源ID>/body/ |
 | notice_attachment | sam_opportunity.attachments_json.files[] 登记指向的原文件，或补采的公告附件 | notices/sam/<源ID>/attachments/ |
 | program_file | 项目官网直接提供、公告附件清单未收录的独立文件 | programs/<nid>/files/ |
 
@@ -74,7 +76,7 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 
 ## 4. 七张 CSV 的每个字段
 
-“数据库已有”表示已有原料字段可读取，不表示每条记录都有值；“本次生成／核定”表示准备时产生，当前没有已核实可直接复用的统一交付字段。“清单引用”从本包对应 CSV 取值。下表的 `files[]` 表示 JSON 字段内的数组元素。
+“数据库已有”表示已有原料字段可读取，不表示每条记录都有值；“本次生成／核定”表示准备时产生，当前没有已核实可直接复用的统一交付字段。“清单引用”从本次交付的对应 CSV 取值。下表的 `files[]` 表示 JSON 字段内的数组元素。
 
 ### programs.csv
 
@@ -174,7 +176,7 @@ FAQ、征集书、修订文件、介绍 PDF/PPT、模板等按发布入口归类
 | ATTACHMENT_INVENTORY_UNCHECKED | notice | 每条公告初始 open；附件目录核对完成后 resolved，details 写入口、范围与数量；无法完成保留 open/accepted |
 | DOCUMENT_WITHOUT_PARENT | document | program_page/program_file 在 document_program_links 中无项目关系；notice_page/notice_attachment 在 document_notice_links 中无公告关系。附件同时登记专项问题 |
 | RELATION_UNRESOLVED | program/notice/document | 关联有疑点、多候选尚未判定；details 记录相关 ID 和待排查原因，确认后补充 links 并 resolved。已排除该关联时也 resolved，保留排除结论；缺关联等其他问题按实际条件继续保留 |
-| FILE_MISSING | document | 本包和目标系统都没有该 document_id 的原件 |
+| FILE_MISSING | document | 本次交付和目标系统都没有该 document_id 的原件 |
 | SOURCE_FIELD_MISSING | program/notice/document | 应保留的来源属性为空，details 列出字段；documents.source_url 的网页正文豁免、owner 未分派不算缺失 |
 | TYPE_UNCONFIRMED | document | document_type 为空；先登记此项，分类后再按类型检查发布父级 |
 | PROGRAM_OVERVIEW_MISSING | program | 没有有效关联且原件可用的 program_page |
@@ -215,7 +217,7 @@ URL 校验不以实时网站可访问为入包前提；链接失效、鉴权、�
 
 项目缺公告、公告缺项目、已知材料缺原件、源属性缺失、发布父级未知、类型未核定，都保留对象并按第 5 节登记。导入器补充漏登问题，并重新核对可计算条件；resolved 与实际缺失冲突时改回 open，在报告保留原声明和触发原因。accepted 继续计入缺失，出现推翻原结论的新证据时回到 open。
 
-原件状态由系统推导：本包有可用原件则接收；本包没有但目标系统已保存则复用；两处都没有则 FILE_MISSING。零字节文件不登记为已接收原件，不占用该 document_id 的不可替换原件身份，也不参与同 ID 原件内容冲突判断；清单照常接收。若目标系统也没有可用原件，登记 FILE_MISSING 并说明“文件为空”，以后沿用 document_id 补交；若目标系统已有可用原件，则忽略本包空文件、在报告说明并复用已有原件。空文件不送入解析。只缺 URL／公告编号不阻断来源身份与发布关系明确的原件解析。
+原件状态由系统推导：本次提供可用原件则接收；本次没有提供但目标系统已保存则复用；两处都没有则 FILE_MISSING。零字节文件不登记为已接收原件，不占用该 document_id 的不可替换原件身份，也不参与同 ID 原件内容冲突判断；清单照常接收。若目标系统也没有可用原件，登记 FILE_MISSING 并说明“文件为空”，以后沿用 document_id 补交；若目标系统已有可用原件，则忽略本次提供的空文件、在报告说明并复用已有原件。空文件不送入解析。只缺 URL／公告编号不阻断来源身份与发布关系明确的原件解析。
 
 “数据库有就填”由准备脚本在导出时对照源记录保证；离线导入器只能发现空值和格式错误，无法证明准备人员没有漏填源值。关系是否正确、公告附件是否收齐由准备阶段对照来源核对。
 
@@ -231,7 +233,7 @@ URL 校验不以实时网站可访问为入包前提；链接失效、鉴权、�
 
 每次正式交付提供本任务的累计清单，原件可以只提供新增或补齐部分。三张 links 表表达本任务当前完整的关联集合：撤销的关系从表中移除，关联更正时用正确行替换。
 
-导入预演将三张表与本任务已接收关系对比，列出新增和待撤销关系；操作者确认差异后，按本次清单同步本任务管理的关系并记录接收日志。未确认或应用失败时保留原关系；不处理其他任务的关系。即使某张 links 表只有表头，也需要明确确认其全部撤销差异。项目、公告、材料主记录和原件不因缺行而删除；未在本包的历史实体继续保留并参与缺失检查。重复交付不重复创建，旧清单倒序提交的差异同样需要确认。
+导入预演将三张表与本任务已接收关系对比，列出新增和待撤销关系；操作者确认差异后，按本次清单同步本任务管理的关系并记录接收日志。未确认或应用失败时保留原关系；不处理其他任务的关系。即使某张 links 表只有表头，也需要明确确认其全部撤销差异。项目、公告、材料主记录和原件不因缺行而删除；未在本次交付的历史实体继续保留并参与缺失检查。重复交付不重复创建，旧清单倒序提交的差异同样需要确认。
 
 接收报告区分“格式错误而未接收”“清单／原件已接收”“存在资料缺失”；另报解析与索引状态。三项核心缺失必须列具体 ID：项目缺公告、公告缺项目、公告附件缺公告。接收成功不等于所有材料已解析或可检索。
 
