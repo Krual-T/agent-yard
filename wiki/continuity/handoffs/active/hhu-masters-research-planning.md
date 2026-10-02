@@ -86,13 +86,16 @@ sources:
   - id: cyanobacteria-severity-conceptual-only-correction
     resource: conversation://lifekernel/2026-09-15-cyanobacteria-severity-conceptual-only-correction
     author: human:tang-shaokun
+  - id: cyanobacteria-national-day-restart
+    resource: conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
 
-截至 2026 年 8 月 27 日，汤少坤正在暑假，9 月开学。当前学校侧主要投入是[蓝藻水华智能识别项目](../../../projects/cyanobacteria-water-bloom-vision.md)，该项目计划在 2026 年 12 月验收。
+2026 年 10 月 2 日，汤少坤表示打算在这个国庆开始推进[蓝藻水华智能识别项目](../../../projects/cyanobacteria-water-bloom-vision.md)，当前先恢复此前项目上下文，尚未确认假期具体任务或启动新实验。项目既有计划为 2026 年 12 月验收；以下实验结果和服务器状态均按各自核查日期理解，不代表已在本次恢复时重新核验。[本次计划](conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart)
 
 三年制专业硕士和已确认毕业约束见[身份页](../../../identity/tang-shaokun.md)：毕业论文需要两个大模块或主要创新点，另需一项发明专利获得受理。
 
