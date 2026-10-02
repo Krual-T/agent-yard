@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-02
+* **Update**: Clarified National Day goal: augmentation-derived scene datasets and multiple expert models
 * **Update**: 发布23:30晚间复盘准备、飞书本人通知与对话收尾后成稿流程，保留真实首晚验收
 * **Update**: Recorded October 2 National Day cyanobacteria project restart intent
 * **Update**: 纳入用户提供的个人复盘方法参考，保持未采纳边界
