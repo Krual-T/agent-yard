@@ -89,13 +89,22 @@ sources:
   - id: cyanobacteria-national-day-restart
     resource: conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart
     author: human:tang-shaokun
+  - id: cyanobacteria-scene-augmentation-prototype
+    resource: command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype
+    author: lifekernel-agent
 ---
 
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
 
-2026 年 10 月 2 日，汤少坤明确国庆目标是做出多个场景的专家模型：希望通过数据增强得到各场景对应的专家训练数据集，再分别训练专家模型。当前正在讨论第一步，具体场景、增强配方及训练配置尚未冻结，也未启动新实验；这不是已决定按真实场景互斥拆分原始数据的实验。项目既有计划为 2026 年 12 月验收；以下实验结果和服务器状态均按各自核查日期理解，不代表已在本次恢复时重新核验。下文 8—9 月技术建议是历史参考，不覆盖本次明确的目标。[本次计划](conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart)
+2026 年 10 月 2 日，汤少坤明确国庆目标是做出多个场景的专家模型：希望通过数据增强得到各场景对应的专家训练数据集，再分别训练专家模型。当天已授权开始第一步，并完成一轮场景增强预览；具体场景、正式增强配方及训练配置尚未冻结，尚未启动专家训练。这不是已决定按真实场景互斥拆分原始数据的实验。项目既有计划为 2026 年 12 月验收；以下历史实验结果和服务器状态均按各自核查日期理解，不代表在本次恢复时全部重新核验。下文 8—9 月技术建议是历史参考，不覆盖本次明确的目标。[本次计划](conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart)
+
+### 国庆第一步：场景增强原型
+
+已在 3090 服务器现有环境生成 20 张训练图 × 3 种视觉假设 × 3 档强度，共 180 张预览；训练样本覆盖 17 个日期和 20 个拍摄段。复用 V1 日期隔离划分（821 train / 186 validation / 193 test），只读取 train 和少量未经增强的 validation 参考像素，test 像素未读取；源项目与数据未修改，也没有重新运行 E0 推理。所有原型均标记为未批准训练。[实跑来源](command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype)
+
+Jarvis 初审建议保留低对比原型为候选，降曝光／阴影只保留为合成鲁棒性候选；当前局部高光原型产生明显人工条纹且缺乏水面约束，不建议投入训练。亮度代理选出的“较暗”图像包含正常白天水面，不能直接作为真实暗光标签。下一步需要审核代表图、修改或替换高光配方，并确定进入正式数据构造的场景和强度；这些是建议，尚非汤少坤已冻结的训练决定。实现、参数、统计和实跑结论见[场景增强原型记录](../../../../research/cyanobacteria-scene-augmentation/README.md)；本地 raw-derived 预览保存在 `/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-scenes-20261002-wAQq7f/`。
 
 三年制专业硕士和已确认毕业约束见[身份页](../../../identity/tang-shaokun.md)：毕业论文需要两个大模块或主要创新点，另需一项发明专利获得受理。
 
