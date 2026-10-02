@@ -92,13 +92,29 @@ sources:
   - id: cyanobacteria-scene-augmentation-prototype
     resource: command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype
     author: lifekernel-agent
+  - id: cyanobacteria-prioritize-expert-training
+    resource: conversation://lifekernel/2026-10-02-cyanobacteria-mainline-over-visual-polish
+    author: human:tang-shaokun
+  - id: cyanobacteria-expert-pilot-launch
+    resource: command://ssh/hhu-lab-3090-tsk/2026-10-02-expert-pilot-launch
+    author: lifekernel-agent
 ---
 
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
 
-2026 年 10 月 2 日，汤少坤明确国庆目标是做出多个场景的专家模型：希望通过数据增强得到各场景对应的专家训练数据集，再分别训练专家模型。当天已授权开始第一步，并完成一轮场景增强预览；具体场景、正式增强配方及训练配置尚未冻结，尚未启动专家训练。这不是已决定按真实场景互斥拆分原始数据的实验。项目既有计划为 2026 年 12 月验收；以下历史实验结果和服务器状态均按各自核查日期理解，不代表在本次恢复时全部重新核验。下文 8—9 月技术建议是历史参考，不覆盖本次明确的目标。[本次计划](conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart)
+2026 年 10 月 2 日，汤少坤明确国庆目标是做出多个场景的专家模型：通过数据增强得到各场景对应的专家训练数据集，再分别训练专家模型。当天完成两轮视觉预览后，他要求不要因外观不完美偏离主线；现已启动两位候选专家与一组等预算续训对照的首轮训练，结果待完成。这不是按真实场景互斥拆分原始数据的实验。项目既有计划为 2026 年 12 月验收；以下历史实验结果和服务器状态均按各自核查日期理解，不代表在本次恢复时全部重新核验。下文 8—9 月技术建议是历史参考，不覆盖本次明确目标与已启动的小试。[本次计划](conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart) [主线纠正](conversation://lifekernel/2026-10-02-cyanobacteria-mainline-over-visual-polish)
+
+### 当前运行：两候选专家与续训对照
+
+已在 `hhu-lab-3090-tsk` 两张 RTX 3090 启动 8-epoch 单卡训练队列。GPU 0 先跑 `control`（保留 E0 Gamma 配方的等预算续训），完成正式 validation 评测后跑 `lowcontrast`；GPU 1 跑 `waterpatch`。三组均从 E0 best 权重初始化，重新建立优化器；896 crop、batch 2 × accumulate 4、完整 train 821、真实 val 186、seed 42。test 193 仅检查名单，不打开像素。具体配置、复现与评测口径见[训练实验记录](../../../../research/cyanobacteria-scene-augmentation/README.md#国庆专家首轮训练)。[启动核查](command://ssh/hhu-lab-3090-tsk/2026-10-02-expert-pilot-launch)
+
+低对比专家以 50% 概率在线压缩线性 RGB 对比度至 0.65–0.85。斑块专家已生成 138 张训练平面的合成图，覆盖 16 个 train 日期；159 张候选中 21 张因无可放置区域跳过，没有因外观伪影返工。对应原训练样本以 80% 概率替换成合成版本，期望占全部训练输入约 13.4%，其余保留原图；不延长 epoch 或追加训练步数。场景候选与自动水面区域为启发式，不冒充领域真值。
+
+运行目录：`/home/tsk/projects/cyanobacteria_mae/experiments/nationalday-20261002-r1/`，主控启动 PID `396236`（只用于定位，恢复时实时核验）；`gpu0.log`、`gpu1.log`、`supervisor.log`；三组 checkpoint 分别在项目 `checkpoints/exp-20261002-v1-scene-{control,lowcontrast,waterpatch}-r1/`。主控会依次运行原有正式 validation 评测，在两队列全部成功后生成 `comparison/report.md`、`summary.json` 与逐图专家矩阵。启动时两张卡均已进入实际训练 iteration，尚无本轮有效增益结论。
+
+下一步直接读取训练 manifest、日志及 comparison；若失败，定位具体错误并保留现场。评估专家相对 E0 和等预算 control 的整体与场景代理桶表现、逐图互补性，再决定继续训练／调整配方／扩大专家池。不要恢复“先把合成图打磨逼真才准训练”的旧阻塞，也不要把本轮启动等同于专家已验证成功。
 
 ### 国庆第一步：场景增强原型
 
@@ -110,7 +126,7 @@ Jarvis 初审建议保留低对比原型为候选，降曝光／阴影只保留�
 
 用户随后要求“做一下看看效果”，已复用服务器 `scripts/build_barrientos_composites.py` 函数，在隔离目录完成斑块合成预览。入口规范化 train 文件名，使用 20 张 train 预览筛出 69 个候选连通域；为 4 张背景逐张划定保守水面 ROI，生成 12 组配对 × 3 种融合，共 36 张。新增标签全部位于 ROI 内，避开原有前景，合并标签与像素修改范围检查通过。代码、结果与复现入口见[小试记录](../../../../research/cyanobacteria-scene-augmentation/README.md#2026-10-02-真实水华斑块合成小试)；本地完整预览在 `/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-copy-paste-20261002-BJzSen/`。未修改服务器源脚本或正式数据，未启动训练或推理。
 
-Jarvis 视觉审核后收窄建议：同日期近似水色的一例相对自然，但多组跨场景配对在波纹／亮反光中明显像贴纸；默认强颜色匹配又会压低水华可见性。本批不能整体直接进入训练。下一步建议约束来源／背景外观相似度并保留边界上下文，再检查标签可靠性；这仍是建议，尚未获得用户对样图、配方或训练的确认。完整论文证据不等同于本项目已验证增强收益。
+Jarvis 当时视觉审核发现：同日期近似水色的一例相对自然，但多组跨场景配对在波纹／亮反光中明显像贴纸；默认强颜色匹配又会压低水华可见性。随后用户明确要求坚持专家训练主线，因此已将这些现象作为实验限制记录，直接开展上面的有对照训练小试，不再因视觉不完美阻塞。完整论文证据不等同于本项目已验证增强收益。
 
 三年制专业硕士和已确认毕业约束见[身份页](../../../identity/tang-shaokun.md)：毕业论文需要两个大模块或主要创新点，另需一项发明专利获得受理。
 

@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-02
+* **Update**: 遵照主线纠正，启动两位蓝藻候选专家与等预算续训对照，停止以视觉逼真作为训练前置
 * **Update**: 完成36张训练集水华斑块合成预览，记录跨场景贴纸伪影与颜色匹配可见性问题
 * **Update**: 核查蓝藻与湖面增强论文，记录真实斑块合成优先级和现有脚本复用边界
 * **Update**: Completed first cyanobacteria scene augmentation preview; training not started
