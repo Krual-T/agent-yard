@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize E0 and repeated --eval NAME=CSV evaluations using only stdlib."""
+"""Compare a named baseline and repeated --eval NAME=CSV evaluations."""
 
 import argparse
 import csv
@@ -99,9 +99,9 @@ def foreground_metrics(counts):
     }
 
 
-def summarize_group(images, evaluations, matrix):
+def summarize_group(images, evaluations, matrix, baseline_name):
     experts = {}
-    baseline = matrix["E0"]
+    baseline = matrix[baseline_name]
     for name, rows in evaluations.items():
         totals = {key: sum(rows[image][key] for image in images) for key in COUNTS}
         scores = [matrix[name][image] for image in images]
@@ -109,19 +109,19 @@ def summarize_group(images, evaluations, matrix):
             "confusion": totals,
             "global": foreground_metrics(totals) if images else None,
             "per_image_foreground_iou_mean": math.fsum(scores) / len(images) if images else None,
-            "vs_e0": {
+            "vs_baseline": {
                 "win": sum(matrix[name][image] > baseline[image] for image in images),
                 "loss": sum(matrix[name][image] < baseline[image] for image in images),
                 "tie": sum(matrix[name][image] == baseline[image] for image in images),
             },
         }
-    e0 = experts["E0"]
+    reference = experts[baseline_name]
     for stats in experts.values():
-        stats["vs_e0"]["global_delta"] = {
-            key: value - e0["global"][key] for key, value in stats["global"].items()
+        stats["vs_baseline"]["global_delta"] = {
+            key: value - reference["global"][key] for key, value in stats["global"].items()
         } if images else None
-        stats["vs_e0"]["per_image_foreground_iou_mean_delta"] = (
-            stats["per_image_foreground_iou_mean"] - e0["per_image_foreground_iou_mean"]
+        stats["vs_baseline"]["per_image_foreground_iou_mean_delta"] = (
+            stats["per_image_foreground_iou_mean"] - reference["per_image_foreground_iou_mean"]
         ) if images else None
     complementarity = None
     if images:
@@ -137,21 +137,21 @@ def summarize_group(images, evaluations, matrix):
     return {"image_count": len(images), "experts": experts, "complementarity": complementarity}
 
 
-def build_summary(scene, evaluations, sources):
+def build_summary(scene, evaluations, sources, baseline_name="E0"):
     for name, rows in evaluations.items():
         for image, counts in rows.items():
-            e0 = evaluations["E0"][image]
+            reference = evaluations[baseline_name][image]
             if (counts["tp"] + counts["fn"], counts["tn"] + counts["fp"]) != (
-                e0["tp"] + e0["fn"], e0["tn"] + e0["fp"]
+                reference["tp"] + reference["fn"], reference["tn"] + reference["fp"]
             ):
-                raise ValueError(f"{name}: {image}: ground-truth pixel counts differ from E0")
+                raise ValueError(f"{name}: {image}: ground-truth pixel counts differ from {baseline_name}")
     images = sorted(scene)
     matrix = {
         name: {image: foreground_metrics(rows[image])["foreground_iou"] for image in images}
         for name, rows in evaluations.items()
     }
     summary = {
-        "baseline": "E0",
+        "baseline": baseline_name,
         "sources": sources,
         "metric_policy": {
             "source": "All metrics are recomputed from tn, fp, fn, tp; input metric columns are ignored.",
@@ -159,17 +159,17 @@ def build_summary(scene, evaluations, sources):
             "per_image": "Unweighted mean of per-image foreground IoU; not global IoU.",
             "zero_denominator": "0.0, including empty target and empty prediction (matches supplied E0).",
             "empty_bucket": "image_count=0; metrics, deltas and complementarity=null; win/loss/tie=0.",
-            "delta": "Expert minus E0, in absolute ratio units; win/loss/tie uses per-image IoU.",
-            "oracle": "Exploration only: best per image using ground truth, including E0; not deployable routing or ensemble performance.",
+            "delta": f"Expert minus {baseline_name}, in absolute ratio units; win/loss/tie uses per-image IoU.",
+            "oracle": "Exploration only: best per image using ground truth across all supplied models; not deployable routing or ensemble performance.",
         },
-        "overall": summarize_group(images, evaluations, matrix),
+        "overall": summarize_group(images, evaluations, matrix, baseline_name),
         "by_date": {
-            date: summarize_group([image for image in images if scene[image]["date"] == date], evaluations, matrix)
+            date: summarize_group([image for image in images if scene[image]["date"] == date], evaluations, matrix, baseline_name)
             for date in sorted({row["date"] for row in scene.values()})
         },
         "proxy_bucket_warning": PROXY_WARNING,
         "unconfirmed_proxy_true_buckets": {
-            field: summarize_group([image for image in images if scene[image][field] == "True"], evaluations, matrix)
+            field: summarize_group([image for image in images if scene[image][field] == "True"], evaluations, matrix, baseline_name)
             for field in PROXIES
         },
     }
@@ -183,13 +183,14 @@ def markdown_report(summary):
     def cell(value):
         return str(value).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
+    baseline_name = cell(summary["baseline"])
     lines = [
         "# 专家评测报告", "",
-        "仅使用 scene_index 的完整 validation 集合，基线为 E0。所有指标从 tn/fp/fn/tp 重算。", "",
+        f"仅使用 scene_index 的完整 validation 集合，基线为 {baseline_name}。所有指标从 tn/fp/fn/tp 重算。", "",
         "全局指标先汇总混淆计数再求比值；逐图 IoU mean 为等权均值，两者不可混用。",
-        "Δ 为 expert − E0 的绝对比值差；胜/负/平按逐图前景 IoU 比较，使用未舍入值。",
+        f"Δ 为 expert − {baseline_name} 的绝对比值差；胜/负/平按逐图前景 IoU 比较，使用未舍入值。",
         "分母为零时记 0（包括预测和真值均无前景，与给定 E0 一致）；空桶指标记 N/A。", "",
-        "Oracle 在包括 E0 的全部输入模型中，借助真值逐图选最优；仅用于互补性探索。",
+        "Oracle 在全部输入模型中，借助真值逐图选最优；仅用于互补性探索。",
         "Oracle gain = 逐图 best 的均值 − best-single 的逐图均值，不代表可部署路由或集成效果。", "",
         "## 输入", "",
     ]
@@ -198,10 +199,10 @@ def markdown_report(summary):
 
     def section(title, group):
         lines.extend(["", f"## {title}", "", f"图像数：{group['image_count']}", "",
-                      "| Expert | 全局 IoU | Precision | Recall | Dice | Δ全局 IoU | 逐图 IoU mean | Δ逐图 mean | 胜/负/平 vs E0 |",
+                      f"| Expert | 全局 IoU | Precision | Recall | Dice | Δ全局 IoU | 逐图 IoU mean | Δ逐图 mean | 胜/负/平 vs {baseline_name} |",
                       "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"])
         for name, stats in group["experts"].items():
-            metrics, comparison = stats["global"] or {}, stats["vs_e0"]
+            metrics, comparison = stats["global"] or {}, stats["vs_baseline"]
             values = [fmt(metrics.get(key)) for key in (
                 "foreground_iou", "foreground_precision", "foreground_recall", "foreground_dice")]
             values.extend([
@@ -230,12 +231,15 @@ def markdown_report(summary):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scene-index", type=Path, required=True)
-    parser.add_argument("--baseline", type=Path, required=True, help="E0 per_image_metrics.csv")
-    parser.add_argument("--eval", action="append", default=[], metavar="NAME=PATH", help="Repeat for experts and continued-training controls; E0 is reserved")
+    parser.add_argument("--baseline", type=Path, required=True, help="Baseline per_image_metrics.csv")
+    parser.add_argument("--baseline-name", default="E0", help="Name of the reference model")
+    parser.add_argument("--eval", action="append", default=[], metavar="NAME=PATH", help="Repeat for other models; baseline name is reserved")
     parser.add_argument("--output", type=Path, required=True, help="New, nonexistent output directory")
     args = parser.parse_args(argv)
     try:
-        paths = {"E0": args.baseline}
+        if not args.baseline_name.strip() or args.baseline_name != args.baseline_name.strip():
+            raise ValueError("Invalid baseline name")
+        paths = {args.baseline_name: args.baseline}
         for spec in args.eval:
             name, separator, path = spec.partition("=")
             if not separator or not name.strip() or name != name.strip() or not path.strip():
@@ -250,7 +254,7 @@ def main(argv=None):
         summary, matrix = build_summary(scene, evaluations, {
             "scene_index": str(args.scene_index.resolve()),
             "evaluations": {name: str(path.resolve()) for name, path in paths.items()},
-        })
+        }, baseline_name=args.baseline_name)
         report = markdown_report(summary)
         serialized = json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         # Validate everything before reserving a fresh directory; never overwrite.

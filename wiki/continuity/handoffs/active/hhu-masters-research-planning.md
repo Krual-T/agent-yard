@@ -121,7 +121,9 @@ sources:
 
 此前 `experiments/nationalday-20261002-r1/` 的小试队列已在确认仅包含本任务的进程组后停止；control 与 waterpatch 已保存的 best/last checkpoint 保留，manifest 标记 `superseded`，未开始的 lowcontrast 不再启动。历史预览、论文和小试仅作为参考，不再恢复它们的前置门槛。
 
-用户随后纠正主要基线必须用所有场景数据混合训练，正式口径见[项目规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。E0 仅为初始化与原始性能参照，当前 3.34 个百分点的 oracle 差距不能视为相对混合训练基线的收益。下一步优先补齐混合训练通用模型，再推进 MAE 比较，取代上文直接推进选择器的建议；训练数据并集为 8,210 个独立样本（821 原图＋7,389 增强）。本轮只修正口径，尚未启动混合训练。
+用户随后要求补训全场景混合基线，并明确只用 V1、V2 暂不用，正式口径见[项目规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。E0 仅为初始化与原始性能参照，现有 oracle 差距不能视为相对混合基线的收益。已从生成 manifest 确认原增强与三专家均基于 V1。混合集为 8,210 个独立样本（821 原图＋7,389 增强），数据根 `/home/tsk/projects/cyanobacteria_mae/data/scene-experts/nationalday-three-scenes-v1-pooled/`，manifest 已 complete；均匀遍历、原图 10%、各增强场景 30%。相同架构与 E0 初始化，最多 60 轮、patience 12，每轮步数为单专家约 2.5 倍，不是相同计算预算对照。
+
+混合补训于 2026-10-02 23:07（Asia/Shanghai）在 GPU 0 启动，supervisor PID `2344895`；已确认首轮实际训练达到 84/4105 batch，GPU 利用率约 95%。日志为原运行根的 `pooled.log`，checkpoint 为 `checkpoints/exp-20261002-three-scenes-v1-pooled/`；PID 恢复时实时核验。训练结束自动评测到 `evals/pooled/`，以 `pooled` 为基线汇总到 `comparison-pooled/`，历史 E0 汇总不覆盖。下一步读取补训状态及新比较结果，再推进 MAE；本次不使用 V2，也不再重启已有专家。三专家整体更保守且场景代理结果与增强命名不完全一致，不能按名字直接认定专长；具体数据见[表现解释](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#三位专家当前表现的解释)。
 
 ### 国庆第一步：场景增强原型
 

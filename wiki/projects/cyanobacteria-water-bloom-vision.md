@@ -58,6 +58,9 @@ sources:
   - id: pooled-scene-baseline-correction
     resource: conversation://lifekernel/2026-10-02-pooled-scene-baseline-correction
     author: human:tang-shaokun
+  - id: pooled-training-v1-only
+    resource: conversation://lifekernel/2026-10-02-pooled-training-v1-only
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -107,6 +110,8 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 具体采用的三个场景、增强参数、数据量与训练执行记录见[三场景完整数据集与训练](../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md)；跨对话运行状态从[学业与蓝藻项目续接页](../continuity/handoffs/active/hhu-masters-research-planning.md)恢复。V2、面积算法和系统集成仍属于项目责任，当前先推进专家数据集和训练。
 
 2026 年 10 月 2 日，汤少坤进一步明确主要实验基线应为用全部场景数据混合训练的通用模型。E0 的角色改称初始化模型与原始性能参照，不能替代全场景混合训练基线。评价场景专家及 MAE 的价值，需要比较混合训练单模型与分场景专家／实际路由；此前相对 E0 的结果仅作为历史参照。[本人纠正](conversation://lifekernel/2026-10-02-pooled-scene-baseline-correction)
+
+同日，汤少坤要求补训混合基线，并明确当前增强、专家训练与基线补训只使用 V1，V2 暂不使用。这一要求覆盖此前关于扩大到 V2 的历史建议。[本人要求](conversation://lifekernel/2026-10-02-pooled-training-v1-only)
 
 ## MAE 命名
 
