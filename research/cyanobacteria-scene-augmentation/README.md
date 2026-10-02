@@ -75,3 +75,50 @@ Jarvis 对部分代表页的初审判断（不是用户已批准的训练决定�
 4. 波纹、岸线和稀疏前景仍是值得关注的真实失败条件，但本轮没有为它们生成获准训练的数据。
 
 本地预览、原型变体和运行 manifest 保存在 `/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-scenes-20261002-wAQq7f/`。远端隔离运行目录为 `/tmp/cyanobacteria-scenes-20261002-EpK0gD/`，不作为长期唯一副本。源训练项目没有被修改。
+
+## 2026-10-02 真实水华斑块合成小试
+
+用户在文献比较后要求“做一下看看效果”。`copy_paste_preview.py` 动态导入服务器已有 `scripts/build_barrientos_composites.py` 的提取、几何变换、位置选择和融合函数，在隔离目录完成可视预览；没有修改服务器源脚本、正式数据或模型。论文证据与适用限制见 [Wiki 文献比较](../../wiki/research/cyanobacteria-vision-literature.md#2026-10-02-场景增强原文核查)。这不是论文完整复现，也不是精度实验。
+
+输入复用上一轮的 20 张 train 预览及掩膜（最长边 896）。重新核验原始 train 清单、场景索引和日期隔离；清单文件名在本次入口通过 `Path(name).stem` 规范化，不调用旧脚本有扩展名问题的清单读取函数。未打开 validation/test 像素。本次检查出 69 个完整、尺寸适中的连通域候选，剔除接触画面边缘或过大的域，避免将大水华强行缩成小目标。
+
+从四张有散射反光、设施、波纹或亮反光背景的训练图，逐张视觉检查并划定保守的水面多边形；这只是 Agent 审核的放置范围，不是人工生态真值。排除原有蓝藻掩膜并留出间隔，每张背景试三个不同来源的斑块，形成 **12 组几何配对 × 3 种融合 = 36 张**。各配方保持同一斑块、旋转、缩放和位置：
+
+| 配方 | 前景权重 | 羽化半径 | Lab 颜色匹配强度 |
+| --- | --- | --- | --- |
+| A：直接 alpha 混合 | 0.85 | 0 | 0 |
+| B：轻羽化 | 0.85 | 2 | 0 |
+| C：已有脚本融合默认项 | 0.85 | 9 | 0.65 |
+
+前景旋转在 ±20°、缩放在 0.8–1.2 内，允许水平翻转；这是像素尺度控制，没有标定拍摄高度或真实空间尺度。三组都沿用同一来源掩膜，不因颜色变淡而自动删改标签。每张图实跑检查通过：新增前景全在 ROI 内、不重叠原有前景、合并标签为两者并集、图像和掩膜尺寸一致、新增前景以外 RGB 完全不变。最后一项也意味着这里**没有模拟斑块与背景水面反光之间的物理作用**。
+
+### 视觉审核结论
+
+Jarvis 已检查全部 12 组轻羽化总览、四张水面 ROI，以及每种背景第一组的 A/B/C 细节对照。未逐张深审全部 36 张，未获得用户或蓝藻领域人员批准。
+
+- `b1_s1`：来源与背景都在 2025-04-08，水色较接近，细长斑块在 B 下相对自然，保留为视觉候选；单个例子不能证明同日期匹配普遍有效。
+- `b2_s1`、`b3_s1`、`b4_s1` 等跨场景配对呈现明显的实色块／贴纸感；尤其在波纹与亮反光中，斑块会压掉原有局部水面纹理。轻微羽化无法修复成像不一致。拒绝将本批未经筛选地整体投入训练。
+- C 能淡化边界，但也削弱目标证据。`b1_s1` 新增区域相对原背景的平均 RGB 绝对变化从 B 的 7.72 降至 C 的 3.31（0–255 通道值）；这是可见性诊断，不是模型精度、生态密度或客观质量分。
+- 当前结论收窄：论文支持这一方法值得试，不代表在本项目上任意跨场景粘贴就成立。下一步建议优先约束来源／背景的水色、波纹和光照相似度，并保留自然边界附近的上下文；不要依靠更强颜色匹配把接缝“抹掉”。该方案尚未实现或冻结。
+- 本轮没有训练、推理或 IoU 对照，不能声称专家性能提升。
+
+### 查看与复现
+
+本地完整结果：`/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-copy-paste-20261002-BJzSen/`。
+
+- `sheets/representatives.jpg`：四类背景，每行原图／B 合成／标签叠加；粉色为新增标签，橙色为原有标签。
+- `sheets/overview-01.jpg` 至 `overview-04.jpg`：全部 12 组 B 合成。
+- `sheets/water_rois.jpg`：四张明确放置区域。
+- `samples/<id>/comparison.jpg`：原图、合成、标签与 A/B/C 局部对照。
+- 每组另存三个无叠加 PNG、来源斑块、独立新增掩膜与合并掩膜；`manifest.json` 保存 train 来源、变换、ROI、检查和诊断；`engine_snapshot.py` 为本次实际导入的旧脚本快照。原始派生材料不进入 Git。
+
+远端运行目录为 `/tmp/cyanobacteria-copy-paste-20261002-PYeB66/`。将本目录的 `copy_paste_preview.py` 和 `prototype.py` 复制到同一隔离目录，使用现有环境运行；`--output` 必须是尚不存在的目录：
+
+```bash
+/home/tsk/projects/cyanobacteria_mae/.venv/bin/python -B copy_paste_preview.py \
+  --engine /home/tsk/projects/cyanobacteria_mae/scripts/build_barrientos_composites.py \
+  --previews /tmp/cyanobacteria-scenes-20261002-EpK0gD/output \
+  --split-dir /home/tsk/projects/cyanobacteria_mae/splits/v1-date-group-s42 \
+  --scene-index /home/tsk/projects/cyanobacteria_mae/docs/analysis/v1-scene-index/scene_index.csv \
+  --output /tmp/cyanobacteria-copy-paste-new-output
+```
