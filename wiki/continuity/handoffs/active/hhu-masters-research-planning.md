@@ -121,6 +121,8 @@ sources:
 
 此前 `experiments/nationalday-20261002-r1/` 的小试队列已在确认仅包含本任务的进程组后停止；control 与 waterpatch 已保存的 best/last checkpoint 保留，manifest 标记 `superseded`，未开始的 lowcontrast 不再启动。历史预览、论文和小试仅作为参考，不再恢复它们的前置门槛。
 
+用户随后纠正主要基线必须用所有场景数据混合训练，正式口径见[项目规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。E0 仅为初始化与原始性能参照，当前 3.34 个百分点的 oracle 差距不能视为相对混合训练基线的收益。下一步优先补齐混合训练通用模型，再推进 MAE 比较，取代上文直接推进选择器的建议；训练数据并集为 8,210 个独立样本（821 原图＋7,389 增强）。本轮只修正口径，尚未启动混合训练。
+
 ### 国庆第一步：场景增强原型
 
 已在 3090 服务器现有环境生成 20 张训练图 × 3 种视觉假设 × 3 档强度，共 180 张预览；训练样本覆盖 17 个日期和 20 个拍摄段。复用 V1 日期隔离划分（821 train / 186 validation / 193 test），只读取 train 和少量未经增强的 validation 参考像素，test 像素未读取；源项目与数据未修改，也没有重新运行 E0 推理。所有原型均标记为未批准训练。[实跑来源](command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype)
