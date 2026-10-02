@@ -115,9 +115,9 @@ sources:
 
 服务器数据根为 `/home/tsk/projects/cyanobacteria_mae/data/scene-experts/nationalday-three-scenes-v1/`。2026-10-02 15:17（Asia/Shanghai）全量构造正常结束，`manifest.json` 为 `status=complete`，实际数量与上述一致。已有数据与源代码不覆盖，不安装新依赖。构造中检查既定划分、train 来源及图像／标签对齐，不设置外观审核门槛。
 
-完整训练采用三份独立数据、同一 MiT-B3 DeepLabV3+ 架构和 E0 权重初始化，各最多 60 epochs，真实 validation 前景 IoU 早停 patience 12；单卡 batch 2 × accumulate 4、896 crop、geometry 配方、seed 42。GPU 0 顺序运行暗光与反光专家，GPU 1 运行低对比专家。运行根为 `/home/tsk/projects/cyanobacteria_mae/experiments/three-scenes-v1/`，各模型结束后自动正式评测，全部结束后生成 `comparison/`。完整队列已于 15:17 启动，supervisor PID `534122`；启动核查时两位专家均已进入首轮实际训练（77/1642 batch），双卡各占用约 14 GiB，利用率 96% 以上。PID 仅用于定位，恢复时实时核验；日志为 `gpu0.log`、`gpu1.log` 与 `supervisor.log`，本轮尚无训练完成或增益结论。
+完整训练采用三份独立数据、同一 MiT-B3 DeepLabV3+ 架构和 E0 权重初始化，各最多 60 epochs，真实 validation 前景 IoU 早停 patience 12；单卡 batch 2 × accumulate 4、896 crop、geometry 配方、seed 42。运行根为 `/home/tsk/projects/cyanobacteria_mae/experiments/three-scenes-v1/`，日志为 `gpu0.log`、`gpu1.log` 与 `supervisor.log`。2026-10-02 22:53（Asia/Shanghai）查询确认三组 manifest 均为 `success`，双卡空闲，正式评测及 `comparison/` 已生成。暗光训练 33 轮、最佳第 21 轮，低对比和反光各训练 29 轮、最佳第 17 轮，均正常早停；最后一位反光专家于 22:23 完成训练。
 
-下一步读取日志、checkpoint 的训练 manifest 及最终 `comparison/`；具体失败直接修复，成功后比较三专家与 E0 的真实 validation 表现及互补性。不要恢复已停止的小试队列或以样图审查作为训练门槛。
+同一组 186 张真实 validation 上，全局前景 IoU：E0 0.784658，暗光 0.776239，低对比 0.775013，反光 0.775991。单专家全局表现略低于 E0，但各自在 98、85、95 张图上胜过 E0。逐图 IoU 等权均值的最佳单模型为低对比 0.616002；E0 加三专家的真值 oracle 为 0.649415，互补上限约 3.34 个百分点，不是已实现的路由增益。详细口径与结果见[完整训练版本](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#本次执行状态)。下一步建议基于现有逐图专家矩阵推进 MAE 选择器，本次状态查询未启动新训练。不要恢复已停止的小试队列或以样图审查作为训练门槛。
 
 此前 `experiments/nationalday-20261002-r1/` 的小试队列已在确认仅包含本任务的进程组后停止；control 与 waterpatch 已保存的 best/last checkpoint 保留，manifest 标记 `superseded`，未开始的 lowcontrast 不再启动。历史预览、论文和小试仅作为参考，不再恢复它们的前置门槛。
 
