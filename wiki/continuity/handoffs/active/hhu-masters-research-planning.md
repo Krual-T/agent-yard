@@ -98,23 +98,28 @@ sources:
   - id: cyanobacteria-expert-pilot-launch
     resource: command://ssh/hhu-lab-3090-tsk/2026-10-02-expert-pilot-launch
     author: lifekernel-agent
+  - id: three-scenes-full-dataset-priority
+    resource: conversation://lifekernel/2026-10-02-three-scenes-full-dataset-priority
+    author: human:tang-shaokun
 ---
 
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
 
-2026 年 10 月 2 日，汤少坤明确国庆目标是做出多个场景的专家模型：通过数据增强得到各场景对应的专家训练数据集，再分别训练专家模型。当天完成两轮视觉预览后，他要求不要因外观不完美偏离主线；现已启动两位候选专家与一组等预算续训对照的首轮训练，结果待完成。这不是按真实场景互斥拆分原始数据的实验。项目既有计划为 2026 年 12 月验收；以下历史实验结果和服务器状态均按各自核查日期理解，不代表在本次恢复时全部重新核验。下文 8—9 月技术建议是历史参考，不覆盖本次明确目标与已启动的小试。[本次计划](conversation://lifekernel/2026-10-02-cyanobacteria-national-day-restart) [主线纠正](conversation://lifekernel/2026-10-02-cyanobacteria-mainline-over-visual-polish)
+2026 年 10 月 2 日，汤少坤明确国庆目标是通过场景定向数据增强构造数据集并训练多个专家。他进一步纠正：直接选定三个场景，先构造完整数据集，再进行专家训练，不再纠缠小试验证。正式执行原则见[蓝藻项目当前规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。已停止此前 8-epoch 小试并保留权重，三场景完整数据集已构建，完整训练队列已启动。这不是将原始图像互斥划分成三个真实场景子集。项目既有计划为 2026 年 12 月验收；下文历史状态与技术建议不得覆盖本次明确要求。[本人要求](conversation://lifekernel/2026-10-02-three-scenes-full-dataset-priority)
 
-### 当前运行：两候选专家与续训对照
+### 当前执行：三场景完整数据集与三专家
 
-已在 `hhu-lab-3090-tsk` 两张 RTX 3090 启动 8-epoch 单卡训练队列。GPU 0 先跑 `control`（保留 E0 Gamma 配方的等预算续训），完成正式 validation 评测后跑 `lowcontrast`；GPU 1 跑 `waterpatch`。三组均从 E0 best 权重初始化，重新建立优化器；896 crop、batch 2 × accumulate 4、完整 train 821、真实 val 186、seed 42。test 193 仅检查名单，不打开像素。具体配置、复现与评测口径见[训练实验记录](../../../../research/cyanobacteria-scene-augmentation/README.md#国庆专家首轮训练)。[启动核查](command://ssh/hhu-lab-3090-tsk/2026-10-02-expert-pilot-launch)
+按入射光不足、目标／背景分离度下降、反射纹理干扰三种成像困难，工程上直接选定 `dark_shadow`（暗光／阴影）、`low_contrast`（低对比）、`glare_wave`（反光／波纹干扰）。每类对全部 821 张 V1 train 生成弱／中／强三档，再加入原图，构成每类 3,284 张，合计新增 7,389 张增强图；val 186 与 test 193 仍引用未经增强的原图／掩膜。标签只随图像做最近邻缩放，光学增强不改变几何。具体参数、局限及目录见[完整训练版本](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md)。
 
-低对比专家以 50% 概率在线压缩线性 RGB 对比度至 0.65–0.85。斑块专家已生成 138 张训练平面的合成图，覆盖 16 个 train 日期；159 张候选中 21 张因无可放置区域跳过，没有因外观伪影返工。对应原训练样本以 80% 概率替换成合成版本，期望占全部训练输入约 13.4%，其余保留原图；不延长 epoch 或追加训练步数。场景候选与自动水面区域为启发式，不冒充领域真值。
+服务器数据根为 `/home/tsk/projects/cyanobacteria_mae/data/scene-experts/nationalday-three-scenes-v1/`。2026-10-02 15:17（Asia/Shanghai）全量构造正常结束，`manifest.json` 为 `status=complete`，实际数量与上述一致。已有数据与源代码不覆盖，不安装新依赖。构造中检查既定划分、train 来源及图像／标签对齐，不设置外观审核门槛。
 
-运行目录：`/home/tsk/projects/cyanobacteria_mae/experiments/nationalday-20261002-r1/`，主控启动 PID `396236`（只用于定位，恢复时实时核验）；`gpu0.log`、`gpu1.log`、`supervisor.log`；三组 checkpoint 分别在项目 `checkpoints/exp-20261002-v1-scene-{control,lowcontrast,waterpatch}-r1/`。主控会依次运行原有正式 validation 评测，在两队列全部成功后生成 `comparison/report.md`、`summary.json` 与逐图专家矩阵。启动时两张卡均已进入实际训练 iteration，尚无本轮有效增益结论。
+完整训练采用三份独立数据、同一 MiT-B3 DeepLabV3+ 架构和 E0 权重初始化，各最多 60 epochs，真实 validation 前景 IoU 早停 patience 12；单卡 batch 2 × accumulate 4、896 crop、geometry 配方、seed 42。GPU 0 顺序运行暗光与反光专家，GPU 1 运行低对比专家。运行根为 `/home/tsk/projects/cyanobacteria_mae/experiments/three-scenes-v1/`，各模型结束后自动正式评测，全部结束后生成 `comparison/`。完整队列已于 15:17 启动，supervisor PID `534122`；启动核查时两位专家均已进入首轮实际训练（77/1642 batch），双卡各占用约 14 GiB，利用率 96% 以上。PID 仅用于定位，恢复时实时核验；日志为 `gpu0.log`、`gpu1.log` 与 `supervisor.log`，本轮尚无训练完成或增益结论。
 
-下一步直接读取训练 manifest、日志及 comparison；若失败，定位具体错误并保留现场。评估专家相对 E0 和等预算 control 的整体与场景代理桶表现、逐图互补性，再决定继续训练／调整配方／扩大专家池。不要恢复“先把合成图打磨逼真才准训练”的旧阻塞，也不要把本轮启动等同于专家已验证成功。
+下一步读取日志、checkpoint 的训练 manifest 及最终 `comparison/`；具体失败直接修复，成功后比较三专家与 E0 的真实 validation 表现及互补性。不要恢复已停止的小试队列或以样图审查作为训练门槛。
+
+此前 `experiments/nationalday-20261002-r1/` 的小试队列已在确认仅包含本任务的进程组后停止；control 与 waterpatch 已保存的 best/last checkpoint 保留，manifest 标记 `superseded`，未开始的 lowcontrast 不再启动。历史预览、论文和小试仅作为参考，不再恢复它们的前置门槛。
 
 ### 国庆第一步：场景增强原型
 

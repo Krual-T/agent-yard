@@ -52,6 +52,9 @@ sources:
   - id: mae-training-strategy-story
     resource: conversation://lifekernel/2026-09-14-mae-training-strategy-story
     author: human:tang-shaokun
+  - id: three-scenes-full-dataset-priority
+    resource: conversation://lifekernel/2026-10-02-three-scenes-full-dataset-priority
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -96,7 +99,9 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 截至 2026 年 8 月 27 日，近期优先事项是向老师提交一份以两周为单位的项目实现计划表。老师要求计划逐项对应实施方案章节，汤少坤后续按本人统一负责 `3.2—3.5` 全部任务的口径编制；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
-当前近期研究主线是：冻结 V1 E0，人工确认真实场景桶，只训练证据最强的一个定向专家，构建“模型 × 场景”性能矩阵并验证目标增益、跨场景代价和 oracle gap。只有首个专家产生足够互补性后才训练第二专家；只有专家池通过门槛后才启动部署特征和 MAE 路由。V2、面积算法和系统集成仍属于项目责任，但当前不占研究主线。[来源](conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority)
+2026 年 10 月 2 日，汤少坤明确调整执行顺序：先从第一性原理出发，直接选定三个场景，构造各自完整的增强数据集，再分别训练专家；不要把小规模验证、样图逼真或单个专家先通过互补性门槛作为建立数据集与专家池的前置。先完成整套可运行产物，随后在真实验证集上评估和迭代。V1 E0 仍可作为初始化与比较基线，训练／验证／测试隔离及标签对齐继续保留。此次明确纠正取代此前“先验证一个专家再决定是否训练第二个”的推进顺序，不等于提前认定三个场景或专家必然有效。[本人要求](conversation://lifekernel/2026-10-02-three-scenes-full-dataset-priority)
+
+具体采用的三个场景、增强参数、数据量与训练执行记录见[三场景完整数据集与训练](../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md)；跨对话运行状态从[学业与蓝藻项目续接页](../continuity/handoffs/active/hhu-masters-research-planning.md)恢复。V2、面积算法和系统集成仍属于项目责任，当前先推进专家数据集和训练。
 
 ## MAE 命名
 

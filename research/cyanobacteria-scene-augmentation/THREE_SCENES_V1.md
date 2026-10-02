@@ -1,0 +1,74 @@
+# 三场景完整训练数据集与专家训练
+
+2026-10-02，用户明确要求先按第一性原理选定三个场景，直接完成整套数据集，再训练专家；不再以小规模增益、样图逼真或逐项视觉复核作为前置。此前 8-epoch 小试队列已停止，已保存的权重保留，训练 manifest 标为 `superseded`。
+
+## 场景与增强配方
+
+工程上先按成像困难分成三类，作为第一版专家分工；这些是训练域假设，不是蓝藻生态类别，也不宣称三类覆盖全部真实问题。
+
+| 专家 | 要解决的困难 | 弱 / 中 / 强增强 |
+| --- | --- | --- |
+| `dark_shadow` 暗光与阴影 | 光线不足、局部照明不均 | 在线性 RGB 上曝光 -0.5 / -1.0 / -1.5 EV；平滑阴影幅度 0.15 / 0.30 / 0.45 |
+| `low_contrast` 低对比 | 水华与背景的外观分离度下降 | 线性 RGB 相对通道均值的差异缩放至 0.8 / 0.6 / 0.4 |
+| `glare_wave` 反光与波纹干扰 | 局部高亮与起伏反射纹理遮扰目标 | 椭圆区域叠加不规则反射纹理，最大白光混合系数 0.12 / 0.25 / 0.40 |
+
+三类仅改变 RGB，所有掩膜只进行与图像一致的最近邻缩放。反光纹理以随机空间场生成，不读取真值掩膜决定位置，不移动像素；它是合成光学干扰，不是经过标定的水面反射模型，也不是生成真实水动力波浪。当前接受其近似性，之后由真实验证集检验用途。
+
+## 数据集规模与目录
+
+使用全部 **821 张 V1 train**，每张每类生成 3 档增强：
+
+- 每类 2,463 张增强图，加原图 821 张，共 **3,284 张训练图**。
+- 三类合计 **7,389 张新增增强图**；原图在三份训练集中复用，不是三个互不重叠的原始数据划分。
+- validation 186 张、test 193 张保留原图／原掩膜引用，未增强；test 像素不被构造或训练程序读取。
+- 增强图最长边 1,996 像素，对应已有训练器的 `int(1536 * 1.3)` 缩放平面；训练仍执行 896 crop。
+- 原始数据不覆盖，三个场景目录用符号链接引用原图和原标签，增强图以质量 95 的 JPEG 落盘；每张原图的增强标签只存一份最近邻缩放 PNG，多个变体通过链接共享。
+
+服务器数据根：
+
+```text
+/home/tsk/projects/cyanobacteria_mae/data/scene-experts/nationalday-three-scenes-v1/
+  manifest.json
+  samples.jsonl
+  shared_masks/
+  dark_shadow/{images,masks,splits}
+  low_contrast/{images,masks,splits}
+  glare_wave/{images,masks,splits}
+```
+
+`samples.jsonl` 逐图记录来源、原划分与日期、场景、档位、参数、seed 和尺寸。`manifest.json` 只有全量生成及计数完成后才为 `complete`；训练队列直接消费此版本。底线检查仅覆盖既定划分／日期隔离、仅 train 产生增强、图像标签几何对齐以及训练名单数量与唯一性，不设额外视觉验收门槛。
+
+## 三位专家的训练
+
+直接复用项目原有训练入口和评测脚本，不再额外安排小试或续训对照组。
+
+- E0 `exp-20260828-v1-date-s42-gamma-r1/best.pt` 只提供初始模型权重；各专家从 epoch 1 和新的优化器开始。
+- MiT-B3 DeepLabV3+，三份数据集分别训练；统一 `geometry` 随机裁剪和翻转，不再叠加会抵消场景分工的随机光度配方。
+- 单卡 batch 2、梯度累积 4、seed 42；encoder 配置 LR 3e-5，按现有训练器解冻逻辑乘 0.2，head LR 3e-5；warmup 1，cosine 衰减，weight decay 0.01。
+- 每位专家最多 60 epochs，真实 validation 前景 IoU 连续 12 轮不改善则早停；每轮覆盖该场景完整 3,284 张训练输入。
+- GPU 0 顺序训练 `dark_shadow`、`glare_wave`；GPU 1 训练 `low_contrast`。每个专家完成后自动运行未经增强的真实 validation 正式评测。
+- 全部成功后自动汇总相对 E0 的全局、日期、逐图和场景代理桶结果，以及专家互补性上限。场景代理桶不是人工真值；后续根据结果迭代，不以先证明互补性作为建立专家池的门槛。
+
+运行根：`/home/tsk/projects/cyanobacteria_mae/experiments/three-scenes-v1/`；每卡日志 `gpu0.log`、`gpu1.log`，主控 `supervisor.log`。checkpoint 分别保存于项目 `checkpoints/exp-20261002-three-scenes-v1-{dark_shadow,low_contrast,glare_wave}/`。三份评测在运行根 `evals/<scene>/`，最终汇总在 `comparison/`。
+
+## 本次执行状态
+
+2026-10-02 15:17（Asia/Shanghai），全量构造正常结束，manifest 为 `complete`：每场景 3,284 张训练图，其中增强图 2,463 张，合计新增 7,389 张。随后在 `hhu-lab-3090-tsk` 启动完整训练队列，supervisor PID 为 `534122`（仅用于定位，恢复时实时核验）。GPU 0 的暗光专家与 GPU 1 的低对比专家均已进入首轮实际训练，启动核查时两者达到 77/1642 batch，两张 GPU 分别占用 14,085 MiB、利用率 97% 与 96%；反光专家排在暗光专家之后。当前尚无本轮训练完成或增益结论。
+
+## 复现命令
+
+代码为本目录的 `build_three_scene_datasets.py`、`prototype.py`、`run_three_scene_training.sh`、`summarize_experts.py`，运行于服务器已有环境，无新依赖安装。
+
+```bash
+.venv/bin/python -B build_three_scene_datasets.py \
+  --project /home/tsk/projects/cyanobacteria_mae \
+  --output /home/tsk/projects/cyanobacteria_mae/data/scene-experts/nationalday-three-scenes-v1 \
+  --workers 8
+
+bash run_three_scene_training.sh \
+  /home/tsk/projects/cyanobacteria_mae \
+  /home/tsk/projects/cyanobacteria_mae/data/scene-experts/nationalday-three-scenes-v1 \
+  /home/tsk/projects/cyanobacteria_mae/experiments/three-scenes-v1
+```
+
+数据构造要求目标目录尚不存在；重新运行应使用新版本目录，不覆盖本版。训练器会拒绝非空 checkpoint 目录，不自动覆盖已有权重。
