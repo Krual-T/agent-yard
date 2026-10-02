@@ -95,6 +95,18 @@ sources:
   - id: thesis-moe-exploration-20260915
     resource: conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration
     author: human:tang-shaokun
+  - id: cyanohabs-synthetic-2023
+    resource: https://doi.org/10.1016/j.asoc.2023.110315
+    author: Barrientos-Espillco et al.
+  - id: flood-synthetic-waterbodies-2024
+    resource: https://doi.org/10.1038/s41597-024-03929-2
+    author: Scientific Data
+  - id: swiris-2026
+    resource: https://doi.org/10.1007/s11554-026-01888-y
+    author: Mela and Garcia Sanchez
+  - id: lake-fish-augmentation-2025
+    resource: https://pmc.ncbi.nlm.nih.gov/articles/PMC12108291/
+    author: paper-authors
 ---
 
 # 蓝藻视觉识别论文库与研究脉络
@@ -108,6 +120,48 @@ sources:
 3. **项目行动层**：具体复现、实验设计和待办仍进入蓝藻项目 handoff，不让论文库退化成任务流水账。
 
 Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF、BibTeX、引用键、重复文献、附件同步和数百篇条目。文献管理器只解决“有什么资料”，Wiki 解决“这些资料对汤少坤的目标意味着什么”；二者不应互相替代。
+
+## 2026-10-02 场景增强原文核查
+
+本轮围绕国庆“用场景增强训练多个专家”的目标核查论文方法与实验。以下是 Jarvis 的研究建议，尚未被确认为训练配方；没有启动训练、修改服务器代码或写入 Zotero。论文中的整体分割提升不等于已经证明场景专家互补。
+
+### 蓝藻直接证据：真实斑块合成优先
+
+Barrientos-Espillco 等，*Semantic segmentation based on Deep learning for the detection of Cyanobacterial Harmful Algal Blooms (CyanoHABs) using synthetic images*，Applied Soft Computing 141 (2023), 110315。[DOI](https://doi.org/10.1016/j.asoc.2023.110315)；[作者上传全文](https://www.researchgate.net/publication/370107657_Semantic_segmentation_based_on_Deep_learning_for_the_detection_of_Cyanobacterial_Harmful_Algal_Blooms_CyanoHABs_using_synthetic_images)。已核查方法、表4与表10，未复现；未核实到完整作者合成代码与可直接下载的数据。
+
+方法是提取真实水华斑块，经旋转、缩放和平移后，以 0.80–0.90 前景混合权重贴到真实湖泊背景的水面区域。R-CyanoHABs 的 1200 张是“真实斑块构成的合成图”，不是原生现场照片；S 为生成斑块合成，RS 合并两组。R/S 的常规增强包含翻转、几何变换、噪声、亮度／对比度、Gamma 和模糊。
+
+| 表10，UNet++ / EfficientNet-b6 | Blooms IoU | 全类 mIoU |
+| --- | --- | --- |
+| R，无常规增强 | 40.54% | 65.10% |
+| R，加常规增强 | 82.94% | 87.33% |
+| S，无常规增强 | 39.40% | 63.99% |
+| S，加常规增强 | 84.12% | 86.61% |
+| RS，高级合成 | 90.81% | 89.36% |
+
+真实测试只有 18 张（12 张手机拍摄、6 张网络图片），主要近水面视角，不能外推为我们航拍场景的预期增益。RS 数量翻倍，也不是等量消融。整套增强收益不能归因于单个算子。作者调整亮度／对比度增强概率未获得实质测试改善，因此这篇不支持“调亮度已解决反光”。
+
+### 扩散模型：有下游证据，但标签成本不同
+
+1. **SDXL 蓝藻合成，2025。** *Customization of the text-to-image diffusion model by fine-tuning for the generation of synthetic images of cyanobacterial blooms in lentic water bodies*，Expert Systems with Applications 287, 128169。[DOI](https://doi.org/10.1016/j.eswa.2025.128169)；[作者上传全文](https://www.researchgate.net/publication/391792531_Customization_of_the_text-to-image_diffusion_model_by_fine-tuning_for_the_generation_of_synthetic_images_of_cyanobacterial_blooms_in_lentic_water_bodies)。10 张真实水华斑块用于 DreamBooth 微调 SDXL，1400 张生成图人工选出 600 张；GroundingDINO/SAM 辅助标注后人工检查修正。表8 PSPNet 的 Blooms IoU：原研究数据 90.10%、纯 SDXL 92.80%、混合 92.84%；全类 mIoU 分别 68.24%、74.72%、75.28%。测试 200 张来自前作留出数据，不能确认全部为原生真实现场照片；混合训练集也增倍。未核实到完整微调权重与数据下载。适合二阶段探索，不能沿用原图 mask，也不能把领域真值复核责任交给不熟悉蓝藻标注的用户。
+2. **SWIRIS，2026。** *SWIRIS: a stereo vision dataset for instance segmentation in inland water reservoirs*，Journal of Real-Time Image Processing 23, 104，2026-05-19。[原文](https://link.springer.com/article/10.1007/s11554-026-01888-y)；[作者仓库](https://github.com/Ljmn30/SWIRIS-Dataset)。3011 张水库图，包含 Algae 等五类；按视频／序列划分，合成只加入 train。SD1.5 img2img 与 Canny ControlNet 各增加 753 张，另有合并组；作者报告下游提升。ControlNet conditioning scale 0.9、guidance 6.0，并人工剔除失真和语义变化。表格页面未成功读取，不引用摘要“最高40%”为精确增益；合成图标签转移／重标细节及仓库完整性仍待核查。原配方明确排除航拍，与我们的视角不同；Algae 类也不等于生态学蓝藻真值。边缘约束不能保证像素标签不变。
+
+### 湖面相邻证据：合成不保证收益
+
+**FlOoD，2024。** *A Synthetic Dataset for Semantic Segmentation of Waterbodies in Out-of-Distribution Situations*，Scientific Data。[原文](https://www.nature.com/articles/s41597-024-03929-2)；[作者代码](https://github.com/FujitsuResearch/SyntheticWaterBodies)。Unity 水体渲染随机化水色、反射、光照和天气等因素。表3真实 ATLANTIS 测试上，加入全部合成训练数据后，9 模型平均 Water IoU 从 .824 到 .835，但其中 3 个退化，例如 DeepLabV3 从 .853 到 .847；不同合成用量的收益不单调。没有反光算子的独立消融。可借鉴水面区域与成像机制约束，但标签仅为水／非水，不能直接用作蓝藻分割真值；不建议国庆先搭完整 Unity 合成系统。
+
+**湖面鱼类，2025。** *Data Augmentation for Enhanced Fish Detection in Lake Environments: Affine Transformations, Neural Filters, SinGAN*。[原文](https://pmc.ncbi.nlm.nih.gov/articles/PMC12108291/)。表4旋转和 Neural Filters 的最佳结果优于原始数据，SinGAN 未提升、另一 SinGAN 方案退化；样本量不同，且独立跨相机的 100 张全为有鱼图片，主要用于定性热图，不能把表4指标归于该测试。正文明确未评估水面反射与降雨。仅作为方法可能有效也可能无效的边界证据，不支撑蓝藻标签保真。
+
+### 对现有工程的含义
+
+2026-10-02 已只读核查服务器 `/home/tsk/projects/cyanobacteria_mae/scripts/build_barrientos_composites.py`。已有斑块几何变换、alpha 混合与显式 `--placement-mask-dir`，应优先复用；没有运行或修改该脚本。
+
+- 正式生成前仅允许 V1 train 源图与背景，保持日期隔离。现有 `read_stems` 不去扩展名，而 `collect_pairs` 用 stem 匹配；直接传带 `.jpeg` 的 `train.txt` 会零匹配，需要先适配。默认全集不能直接运行，也不能直接混入旧 smoke 产物。
+- 必须限制可贴水面：二类蓝藻 mask 的背景包含岸线、植被与设施，不能当作 water ROI。脚本 `auto-water` 是启发式，未经验证；优先明确水面区域。水面区域审核不要求用户重新判断蓝藻生态标签。
+- 现有 Lab color-match 0.65 和 feather 9 是本地扩展，不能说已被论文验证；融合后斑块可辨性和 mask 仍需核查。控制缩放，保留与拍摄视角相符的尺度，不把透明度解释为生态密度。
+- 真实斑块合成主要改变位置、形态与背景组合，不能单独制造可信的反光／暗光场景。优先使用训练集中已有相应外观的真实水面背景；强反光遮蔽下不能机械保留不可见前景标签。
+- 建议先做少量受水面约束的斑块合成，配套温和亮度／对比度／Gamma，再比较固定 E0、常规增强对照与一个候选专家。保持训练预算可比，以未经增强的真实 validation 分场景评价；只有目标场景增益成立，再扩展专家池。混合比例、强度与最终场景尚未确定。
+- 当前人工高光条纹原型不建议训练。本轮未找到可直接在 RGB 原图叠加简单反光模板、且已由蓝藻场景独立实验验证的方案；这不是断言相关方法不存在。
 
 ## 当前工具落地
 

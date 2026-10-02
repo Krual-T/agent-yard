@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-02
+* **Update**: 核查蓝藻与湖面增强论文，记录真实斑块合成优先级和现有脚本复用边界
 * **Update**: Completed first cyanobacteria scene augmentation preview; training not started
 * **Update**: Clarified National Day goal: augmentation-derived scene datasets and multiple expert models
 * **Update**: 发布23:30晚间复盘准备、飞书本人通知与对话收尾后成稿流程，保留真实首晚验收

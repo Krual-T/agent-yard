@@ -104,7 +104,11 @@ sources:
 
 已在 3090 服务器现有环境生成 20 张训练图 × 3 种视觉假设 × 3 档强度，共 180 张预览；训练样本覆盖 17 个日期和 20 个拍摄段。复用 V1 日期隔离划分（821 train / 186 validation / 193 test），只读取 train 和少量未经增强的 validation 参考像素，test 像素未读取；源项目与数据未修改，也没有重新运行 E0 推理。所有原型均标记为未批准训练。[实跑来源](command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype)
 
-Jarvis 初审建议保留低对比原型为候选，降曝光／阴影只保留为合成鲁棒性候选；当前局部高光原型产生明显人工条纹且缺乏水面约束，不建议投入训练。亮度代理选出的“较暗”图像包含正常白天水面，不能直接作为真实暗光标签。下一步需要审核代表图、修改或替换高光配方，并确定进入正式数据构造的场景和强度；这些是建议，尚非汤少坤已冻结的训练决定。实现、参数、统计和实跑结论见[场景增强原型记录](../../../../research/cyanobacteria-scene-augmentation/README.md)；本地 raw-derived 预览保存在 `/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-scenes-20261002-wAQq7f/`。
+Jarvis 初审建议保留低对比原型为候选，降曝光／阴影只保留为合成鲁棒性候选；当前局部高光原型产生明显人工条纹且缺乏水面约束，不建议投入训练。亮度代理选出的“较暗”图像包含正常白天水面，不能直接作为真实暗光标签。实现、参数、统计和实跑结论见[场景增强原型记录](../../../../research/cyanobacteria-scene-augmentation/README.md)；本地 raw-derived 预览保存在 `/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-scenes-20261002-wAQq7f/`。
+
+随后按用户要求上网核查蓝藻／湖面增强论文。研究比较及来源统一保存在[文献页的 2026-10-02 核查](../../../research/cyanobacteria-vision-literature.md#2026-10-02-场景增强原文核查)。当前建议调整为优先试验受水面区域约束的真实水华斑块合成，配套温和光度增强；ControlNet／SDXL 留作后续探索，不继续优先打磨人工高光条纹。相关论文证明的是特定数据上的整体性能变化，尚不能证明我们的多个场景专家会互补；这仍是 Jarvis 建议，尚非用户冻结的配方。
+
+服务器已有 `scripts/build_barrientos_composites.py` 可复用，当前仅完成只读审查。下一步先适配 train 清单的文件名扩展名匹配、限制 train-only 源图／背景、明确 water ROI，再生成少量样图检查标签与可辨性。二类蓝藻背景不能视作水面，脚本自动水面估计与本地颜色匹配／羽化也没有获得论文验证。尚未修改该脚本、生成新正式训练集或启动训练。
 
 三年制专业硕士和已确认毕业约束见[身份页](../../../identity/tang-shaokun.md)：毕业论文需要两个大模块或主要创新点，另需一项发明专利获得受理。
 
