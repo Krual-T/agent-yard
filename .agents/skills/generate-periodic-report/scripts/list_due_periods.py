@@ -45,9 +45,15 @@ def is_complete_fact(path: Path, period: str) -> bool:
         return False
     profile = frontmatter.get("x-lifekernel")
     if period == "day" and isinstance(profile, dict):
+        from daily_review import read_review
+        from report_common import DAILY_REVIEW_START_DATE
         from project_dialogues import coverage_matches, source_config
         try:
             target = date.fromisoformat(path.parent.name)
+            if target >= DAILY_REVIEW_START_DATE:
+                review = read_review(path.parents[4], target)
+                if not review or review.get("state") != "completed":
+                    return False
             required = source_config(target)
             if required:
                 day_root = path.parents[4] / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()

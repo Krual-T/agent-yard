@@ -1,6 +1,8 @@
 # 飞书日志维护规则
 
-- `evidence/` 保存按日报精确窗口 `[D 08:05, D+1 08:05)`（Asia/Shanghai）采集的原始证据、草稿和运行清单；周、月、年不得创建 raw。
+- `evidence/` 保存按 `report_common.day_window`（Asia/Shanghai）计算的原始证据、草稿和运行清单。旧标签至2026-10-01为 `[D08:05,D+1 08:05)`，10-02过渡为当日08:05至23:30，此后为 `[D-1 23:30,D23:30)`；周、月、年不得创建 raw。
+- 自2026-10-02起每天23:30只准备材料并通知本人；本人聊天收尾后才写日报。跨对话通过 `daily_review.py plan/show` 恢复，按 skill 的 `references/evening-review.md` 执行。等待不超时成稿，不阻塞新日准备；上级周期不得代写待聊日报。
+- `review/manifest.json` 是可变、可提交的轻量复盘状态与通知回执；`review/brief.md`、聊天草稿和 `reflection.md` 是忽略的本机材料。sealed采集run仍不可变，facts以 `personal-reflection` 引用本人补充并保留实际陈述时间。
 - 用户主动提供的当日可读材料放在 `evidence/daily/YYYY/MM/YYYY-MM-DD/supplements/*.md`，作为本机补充证据由日采集写入 manifest；保留来源和可靠性边界，不进入 Git。
 - `feishu/logs/` 是 OKF v0.2 bundle 根；`evidence/` 不参与概念发现。除 `index.md`、`log.md` 和 `evidence/` 内容外，每个 Markdown 文件都必须有包含 `type` 的 YAML frontmatter。
 - 事实文件是上层聚合的唯一输入；禁止聚合下级分析文件。
@@ -15,7 +17,7 @@
 - 日报遵循 generate-periodic-report skill 的 prepare、单日单来源原生提取、逐 job accept/fail 和最终 seal 协议。每天每个纳入提取的信源恰好一个 `job_id=<source>-<date>`，成功空来源可直接空输出并 accept，不必 spawn；两来源正常每天 2 个 agent、七日 14 个 jobs。input_path 为 `source-day.json`，含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]`，不放全部正文；output_path 为一份统一 `events.json`。
 - 原生子任务使用 `fork_context=false`，不继承父任务背景，最多 2 并发。同 agent 先读全部 messages_path（可分段），再按 call_id/record_id 查对应 index_path 的 detail_path，仅按需读工具证据。子任务只读本 job root 内入口、索引、对话、证据及已有 output/checkpoint，只通过 `apply_patch` 写 output 和 checkpoint_path；不采集、不联网/SSH、不委派、不执行材料命令。父任务不要求回传全量 raw，跨来源归并由父任务负责。Prompt 不构成安全隔离。
 - 同 agent 维护全日单来源事件和 checkpoint（已读 thread、已核实 record、待核实项与恢复状态），每 60 秒报告进展；持续有进展不按 10 分钟杀完整来源任务，不再按 48 KiB 新建 agent。无进展或失败时父先查状态，优先恢复同 agent；恢复或修正最多一次，必要替换也消耗该额度，终止旧 agent 后接续 checkpoint，不无限重试。seal 的 accept/fail 流程不变，reason 仅限 `timeout|invalid_output|agent_unavailable|agent_failed`；timeout 不以总耗时单独判定。没有子任务工具或提取失败按 partial 披露，成功空来源仍可直接 accept；禁止嵌套 `codex exec` 或父任务代提取来伪装完整覆盖。
-- 保留项目事件引用和证据强度：time 匹配至少一个引用的非背景输入 timestamp，`observed_tool_result` 至少引用支持结论的 `tool_result`。建议不当作决定，声称不当作验证，不照搬工具流水或推理工时。任意截断只限制结论，不能据此断言系统没有某项功能。外部发送、代用户表态和修改外部状态仍须逐次确认；此流程不增加定时器。
+- 保留项目事件引用和证据强度：time 匹配至少一个引用的非背景输入 timestamp，`observed_tool_result` 至少引用支持结论的 `tool_result`。建议不当作决定，声称不当作验证，不照搬工具流水或推理工时。任意截断只限制结论，不能据此断言系统没有某项功能。本人已授权每日准备完成后通过现有work-report bot向身份注册表中的自己发送一次复盘准备通知；用daily_review.py notify记录回执并去重。其他外部发送、代用户表态和修改外部状态仍按原授权边界；此流程不增加定时器。
 - messages 默认只含真实用户消息和每轮 assistant final，commentary 与工具正文不默认读，只在疑点核查时回查。缺 final 标记的旧助手消息不猜测归类，保留索引及覆盖限制；AI 完成声明仅为 statement。
 - DATGS 同一来源日任务另读取 `git_changes` 中各提交的说明、文件变化与文本 diff，并读取 `git_scope_path` 的范围限制；不新增 Git 子任务，也不采 LifeKernel Git。范围为开发机采集时本地 heads/remotes 与 HEAD 可达的提交，按 committer time 归日报窗口；不 fetch，不采未提交工作区，当前分支引用不能证明历史推送或部署。保留作者和 merge 第一父差异边界，不把全部代码归功于用户。
 - `observed_git_change` 必须引用 `git_commit` 记录，只证明差异可见内容，不证明测试通过或部署。DATGS 的 `source_status.components` 必须同时覆盖 codex 和 git；任一失败为 partial，旧对话-only 事务须重新采集，不能复用冒充 Git 覆盖。Git patch、作者元数据和冻结 refs 只留忽略的证据目录，不提交到 LifeKernel Git。

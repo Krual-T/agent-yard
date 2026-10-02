@@ -1,6 +1,6 @@
 ---
 name: generate-periodic-report
-description: "生成和维护 LifeKernel 日、工作周、月、年周期复盘。日模式采集飞书、限定项目对话与 DATGS 后端已提交 Git 变更，通过原生子任务提取事件并编译高保真事实；工作周、月、年模式聚合事实、追踪遗留状态并生成可追溯分析。用于自动日报、周报、月报、年报、周期回补、复盘质量改造和 OKF 汇报知识库维护。"
+description: "生成和维护 LifeKernel 日、周、月、年复盘。用于每晚23:30准备材料并飞书通知、开始今天的复盘、继续复盘、聊完后写日报，以及周期聚合、回补和质量改造。晚间先采集，等待本人对话结束才成稿；跨对话从日证据目录恢复待聊状态。"
 ---
 
 # LifeKernel 周期复盘
@@ -28,7 +28,7 @@ description: "生成和维护 LifeKernel 日、工作周、月、年周期复盘
 11. 正文引用统一使用 CommonMark 内联链接，例如 `[来源](path)`、`[事实](facts.md)`；禁止使用非 CommonMark 的脚注语法 `[^id]`。链接目标与 frontmatter 的 `sources[].resource` 使用同一相对路径。
 12. 内容 profile 约束每个周期要回答的问题，不规定标题、顺序、栏目数量或逐项字段；不要为了满足模板保留空栏目或重复事实。
 13. 每个周期使用 `Asia/Shanghai` 下精确到秒的半开窗口 `[start, end)`。Scheduled 只负责在窗口闭合后触发，实际启动抖动和 Agent 对“今天、昨天、上周”的理解不得改变窗口。
-14. 自 `2026-08-15T08:05:00+08:00` 起，日报边界固定为每天 08:05；周、月、年窗口由完整下级窗口无缝拼接，不额外访问飞书补采边缘。
+14. 2026-08-15 至 2026-10-01 日报标签沿用 `[D 08:05, D+1 08:05)`；2026-10-02 为 `[10-02 08:05, 10-02 23:30)` 过渡窗，此后为 `[D-1 23:30, D 23:30)`。周、月、年按既有日标签无缝拼接，具体范围由脚本计算，不按整24小时天数反推输入数量，也不额外补采边缘。
 15. 常规测试通过是实现过程的默认卫生，不构成独立事实、成果或复盘主线；通过数量、通过率和“全部通过”只留在证据与内部验收，不写入日、周、月、年报告。只有测试失败、回归或环境异常会实质改变事项状态、否定完成判断或形成阻塞时，才记录异常及其影响。
 
 ## 周期路由
@@ -36,11 +36,17 @@ description: "生成和维护 LifeKernel 日、工作周、月、年周期复盘
 始终完整读取 [OKF 输出契约](references/okf-profile.md)，再只读取目标周期的内容 profile：
 
 - 日：读取 [day-report.md](references/day-report.md)。基于飞书、限定项目对话与 DATGS 后端 Git 证据形成汤少坤个人一天的编辑式复盘。
-- 周：读取 [week-report.md](references/week-report.md)。覆盖截至周六 08:05 闭合的连续七个日报窗口，回答各主题如何推进及为何得到当前结果。
-- 月：读取 [month-report.md](references/month-report.md)。聚合每月 1 日 08:05 之间闭合的日报窗口，回答状态变化、反复模式和取舍。
+- 周：读取 [week-report.md](references/week-report.md)。覆盖周六至周五标签的七份日报，回答各主题如何推进及为何得到当前结果。
+- 月：读取 [month-report.md](references/month-report.md)。聚合当月全部日标签的窗口，回答状态变化、反复模式和取舍。
 - 年：读取 [year-report.md](references/year-report.md)。聚合十二个月度事实，回答目标轨迹、转折、能力和经验候选。
 
-Scheduled 与覆盖窗口分离：日报在 08:05 后运行；周报窗口在周六 08:05 闭合、10:00 运行；月报窗口在每月 1 日 08:05 闭合、11:00 运行；年报窗口在每年 1 月 1 日 08:05 闭合、1 月 2 日运行。上级周期不访问飞书，只读取完整下级 facts。
+Scheduled 与覆盖窗口分离：日报从2026-10-02起每天23:30准备材料；周报每周六10:00、月报每月1日11:00、年报1月2日12:00的触发时间保持。窗口由 `report_common.py` 拼接完整下级日标签计算；上级周期遇到尚待本人复盘的日报时报告依赖未齐，不代写或跳过日期冒充完整覆盖。
+
+## 晚间个人复盘与跨对话续聊
+
+日报标签自2026-10-02起采用“准备材料 → 飞书通知本人 → 对话 → 成稿”。定时阶段执行 [每晚复盘入口](../../automations/report-day.md)；用户说“开始今天的复盘”“继续复盘”或要求收尾成稿时，读取 [晚间交互流程](references/evening-review.md)，从 `daily_review.py plan/show` 恢复。本流程优先于下面历史自动成稿和补跑说明：等待用户是正常状态，不得超时成稿，也不阻塞新日准备。
+
+本人已明确授权每天材料准备完成后向自己的飞书发通知：按 `feishu-lark-hub` 路由，使用同一 `work-report` 应用 bot，收件人为身份注册表中的本人。`daily_review.py notify` 固定文案、身份和每日幂等键并保存回执。此授权不扩展到向他人、群聊或发送报告正文；其他外部写操作仍按原授权边界执行。
 
 ## 日模式
 
@@ -120,7 +126,7 @@ uv run .agents/skills/generate-periodic-report/scripts/render_reports.py --all
 
 ## Codex App 定时执行
 
-Codex App 的定时任务本身已经是 Agent 运行。当前 Agent 负责采集、封存、编写、校验和提交；仅允许按日模式协议创建原生事件提取子任务。禁止调用 `run_codex_automation.sh`、嵌套 `codex exec` 或其他外部 Agent 入口。子任务不采集、不联网、不 SSH、不继续委派。此流程不新增定时器，也不改变飞书身份及外部操作逐次确认的授权边界。
+Codex App 的定时任务本身已经是 Agent 运行。新日期日报按晚间流程准备、通知并等待本人，收尾后另行编写、校验和提交；历史日报及周月年按下方批量流程成稿。仅允许按日模式协议创建原生事件提取子任务；禁止调用 `run_codex_automation.sh`、嵌套 `codex exec` 或其他外部 Agent 入口。子任务不采集、不联网、不 SSH、不继续委派。复用原定时器和采集身份；除本人已授权的每日准备通知外，其他外部操作保留原授权边界。
 
 周期目标必须由 `list_due_periods.py` 返回的 `now`、`targets` 和窗口契约决定。`targets` 是脚本对“窗口已经闭合”的最终判定；一旦周期出现在其中，后续 Agent 不得再根据 Automation 标头中的 `Last run`、提示里的相对日期、会话创建日期或自行推导的“运行日期”做第二次时间合法性判断。`Last run` 仅表示上一次执行时间，不是当前日期。若当前时间早于窗口 `end`，脚本本身不会把该周期列入 `targets`。
 
@@ -133,7 +139,7 @@ uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --per
 
 通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 证据事务。此时运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时还须匹配当前来源组件合同，才继续待处理来源 job 与 seal；旧 DATGS 对话-only prepared 缺少 Git 采集覆盖，必须以 `--recollect` 建立新事务，不能补标为 Git 已采。返回 `phase: sealed` 时使用其标准 runtime 和原覆盖边界编译，sealed 证据保持不可变；若需补入 Git，应新建采集事务而非改写旧 run。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或其他未提交状态必须保持现场并停止。
 
-`targets` 按时间升序返回。逐个处理目标，每个目标都必须：
+新日期日报的准备、等待和成稿分阶段提交，按晚间入口执行。历史日报和周/月/年按时间升序逐个处理 `targets`，每个目标完成以下步骤：
 
 1. 日模式运行 `collect_day.py --date <target> --prepare`，按日模式完成单日单来源提取与最终 seal；修复已发布 partial 时加 `--recollect`。其他模式运行 `prepare_period.py --period <period> --target <target>`。
 2. 完整读取命令返回的 runtime JSON、`references/okf-profile.md`、对应内容 profile 和 `references/prompts/<period>.md`，在当前 Agent 中生成产物。

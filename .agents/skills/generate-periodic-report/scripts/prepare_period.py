@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import json
 from pathlib import Path
 
@@ -38,6 +39,14 @@ def inspect_fact(
     if frontmatter.get("status", "stable") != "stable":
         raise ValueError("input status is not stable")
     period_id = str(profile.get("period_id") or path.parent.name)
+    if expected_period == "day":
+        from daily_review import read_review
+        from report_common import DAILY_REVIEW_START_DATE
+        target = date.fromisoformat(period_id)
+        if target >= DAILY_REVIEW_START_DATE:
+            review = read_review(report_root, target)
+            if not review or review.get("state") != "completed":
+                raise ValueError("daily reflection is awaiting its user or report finalization")
     expected_start, expected_end = period_window_for_id(expected_period, period_id)
     if expected_start >= WINDOW_CONTRACT_EFFECTIVE_AT:
         try:

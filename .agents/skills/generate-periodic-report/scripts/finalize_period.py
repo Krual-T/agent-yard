@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from pathlib import Path
 
 from render_reports import render_report
@@ -122,6 +123,11 @@ def main() -> int:
         for error in all_errors:
             print(f"ERROR: {error}")
         return 1
+    facts_data, _ = parse_frontmatter(facts)
+    profile = facts_data.get("x-lifekernel") or {}
+    if profile.get("period") == "day":
+        from daily_review import mark_completed
+        mark_completed(bundle, date.fromisoformat(profile["period_id"]))
     print(f"finalized: {facts}")
     print(f"finalized: {analysis}")
     print(f"visualized: {visual}")

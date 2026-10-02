@@ -385,7 +385,7 @@ def main() -> int:
                     "--week-start",
                     (target - timedelta(days=4)).isoformat(),
                     "--week-end",
-                    end.date().isoformat(),
+                    (target + timedelta(days=1)).isoformat(),
                     "--output-dir",
                     str(raw_dir),
                 ]

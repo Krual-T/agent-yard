@@ -237,6 +237,16 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
             else:
                 fact_type, analysis_type = expected_types[period]
                 concept_type = str(data.get("type", ""))
+                if period == "day":
+                    from daily_review import publication_errors
+                    try:
+                        review_errors = publication_errors(
+                            bundle, date.fromisoformat(str(profile["period_id"])), profile, sources,
+                            facts=concept_type == fact_type,
+                        )
+                        errors.extend(f"{message}: {path}" for message in review_errors)
+                    except (KeyError, ValueError, TypeError):
+                        errors.append(f"invalid daily review date: {path}")
                 expected_filename = {
                     fact_type: "facts.md",
                     analysis_type: "analysis.md",
@@ -321,11 +331,18 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                         ):
                             errors.append(f"{period} facts contain a source from the wrong layer: {path}")
                         if period in {"week", "month", "year"}:
-                            expected_count = 12 if period == "year" else (
-                                (period_end - period_start).days
-                                if period_start is not None and period_end is not None
-                                else -1
-                            )
+                            from report_common import build_period_spec, now_local
+                            try:
+                                if period == "year":
+                                    expected_count = 12
+                                elif period_start is not None and period_end is not None and period_start < WINDOW_CONTRACT_EFFECTIVE_AT:
+                                    expected_count = (period_end - period_start).days
+                                else:
+                                    expected_count = len(build_period_spec(
+                                        bundle, str(period), str(profile["period_id"]), now_local()
+                                    ).input_paths)
+                            except (KeyError, ValueError, TypeError):
+                                expected_count = -1
                             if len(set(lower_sources)) != expected_count:
                                 errors.append(
                                     f"{period} facts must cite all {expected_count} lower-period inputs: {path}"

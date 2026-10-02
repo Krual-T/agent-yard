@@ -1,6 +1,6 @@
 # LifeKernel 自动化总账
 
-> 2026-09-06 项目证据接入仍处于 `pending-acceptance`。用户已批准 DATGS 后端实际 Git 变更来源，配置 `git.enabled: true` 不等于发布闸已打开。本轮只做实现与真实读取验证，不宣称完整日报验收或七日发布完成。未自动启用新信源或补写正式报告，原有飞书日报、触发时间与 App Scheduled 配置保持不变。
+> 2026-10-02 日报改为晚间个人复盘：每日23:30收集材料，飞书通知本人，等本人聊天收尾后生成日报。项目证据发布闸仍为 `pending-acceptance`，本次未启用新信源；历史报告不重写。
 
 本文档记录已部署自动化的运行位置、调度方式、输入输出和运维入口。实现细节以对应 skill 和 Codex App Scheduled 配置为准；修改调度、身份或产物结构时必须同步更新本文档。
 
@@ -14,24 +14,33 @@
 - 运行条件：主机开机、项目仍在原路径、图形用户会话已登录且桌面 App 在运行
 - 桌面 App 自启动：`~/.config/autostart/chatgpt.desktop`
 - 定时入口：`.agents/automations/*.md`；由 App Agent 直接调用对应 skill，不嵌套 `codex exec`
-- 模型：`gpt-5.6-sol`，reasoning effort 为 `xhigh`
+- 模型：`gpt-5.6-sol`，reasoning effort 为 `high`（2026-10-02实测App配置）
 - 飞书身份：`feishu/身份/accounts.yaml` 中 `defaults.periodic_report` 指定的 `work-report` profile
 - 自动化日志：`feishu/logs/evidence/automation-logs/`，仅本机保留，不进入 Git
 - 版本控制：报告全库校验通过后由执行报告的 Agent 创建本地提交，不自动 push
-- 消息投递：周期报告不主动投递
+- 消息投递：每日准备完成后，由现有work-report应用bot（Jarvis）向身份注册表中的汤少坤发送一条飞书邀请；保存回执并按日期去重。报告正文不自动投递。
 - 助手数据按所属域保存：改进项在 `improvements/`，报告证据和自动化日志在 `feishu/logs/evidence/`，一次性任务在 `tmp/`；不再使用统一 `.lifekernel/` 运行桶
 - 回退：周期报告的 systemd unit 保留但 timers 已停用，避免双重触发
 
 ## 已部署任务
 
-| 任务 | App automation id | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-09-15） |
+| 任务 | App automation id | 调度时间 | 默认目标 | 输入 | Git 中保留的输出 | 状态（2026-10-02） |
 |---|---|---|---|---|---|---|
-| 日报 | `lifekernel-daily-report` | 每天 08:05，App 约有 1 分钟分散延迟 | 最近稳定日报之后、已闭合的 `[D 08:05, D+1 08:05)` | 飞书 raw、上一日 facts（可选）；周五加团队周报入口和 Release | 日 facts、analysis、索引、manifest、latest；本机可视化 | ACTIVE；2026-09-15 完成本地项目重绑和真实补跑验收 |
-| 周报 | `lifekernel-weekly-report` | 每周六 10:00，App 约有 1 分钟分散延迟 | 已闭合的前一周六 08:05 至本周六 08:05 | 周六至周五 7 份日报 facts、上一周 facts（可选） | 周 facts、analysis 和索引；本机可视化 | ACTIVE；W32 及更早报告保留旧口径 |
-| 月报 | `lifekernel-monthly-report` | 每月 1 日 11:00 | 已闭合的当月 1 日 08:05 至次月 1 日 08:05 | 范围内全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026-08 不自动生成 |
-| 年报 | `lifekernel-yearly-report` | 每年 1 月 2 日 12:00 | 已闭合的当年 1 月 1 日 08:05 至次年 1 月 1 日 08:05 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026 年不自动生成 |
+| 每晚复盘准备 | `lifekernel-daily-report` | 每天23:30，App另有0–119秒分散延迟 | 已闭合的当晚日标签；待聊日期不阻塞新日 | 现有授权来源、可选基线；本人聊天作为后续补充 | 准备阶段manifest/latest及review manifest；本人收尾后facts/analysis/索引 | ACTIVE；2026-10-02改为准备→通知→对话→成稿 |
+| 周报 | `lifekernel-weekly-report` | 每周六 10:00，App 约有 1 分钟分散延迟 | 已闭合的周六至周五日标签，端点由下级窗口拼接 | 周六至周五 7 份日报 facts、上一周 facts（可选） | 周 facts、analysis 和索引；本机可视化 | ACTIVE；W32 及更早报告保留旧口径 |
+| 月报 | `lifekernel-monthly-report` | 每月 1 日 11:00 | 已闭合的整月日标签，端点由下级窗口拼接 | 范围内全部日报 facts、上一月 facts（可选） | 月 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026-08 不自动生成 |
+| 年报 | `lifekernel-yearly-report` | 每年 1 月 2 日 12:00 | 已闭合的十二个月事实窗口 | 12 份月报 facts、上一年 facts（可选） | 年 facts、analysis 和索引；本机可视化 | ACTIVE；跨越口径迁移边界的 2026 年不自动生成 |
 
 只有日报允许访问飞书并创建 raw 和 drafts。项目证据发布后的适用范围自日报标签 `2026-08-30` 起，仅纳入本地 LifeKernel 对话与 `fayu-dev-tsk` 的 DATGS backend 对话及已提交 Git 变更；LifeKernel Git 未授权，其他项目不在范围内。当前 `pending-acceptance` 期间正式日报仍仅使用飞书。周报、月报、年报只聚合已生成的下级 facts，不重新访问飞书、项目对话或 Git，也不聚合下级 analysis。
+
+### 晚间个人复盘合同（2026-10-02）
+
+- 每晚调度只准备：采集并seal现有授权来源，阅读材料，写忽略的 `review/brief.md`，用 `daily_review.py ready` 固定run并记录 `awaiting_user`，随后用 `notify` 向本人飞书发邀请。通知文案不含报告正文或原始材料。
+- 用户回到任意LifeKernel对话后，用 `daily_review.py plan/show` 恢复。一次聊一个有意义的问题，保留本人体验、意义、纠正和真实选择；沉默或超时不成稿。日期跨午夜时仍沿用原准备日期。
+- 本人明确收尾后保存忽略的 `review/reflection.md`，执行 `finish --closed-by-user` 得到 `ready_to_write`，再编写并finalize正式报告；完成后状态为 `completed`。日facts引用 `personal-reflection`，不改写sealed采集manifest。校验器强制检查收尾与来源绑定。
+- review manifest只保存状态、来源指针、时间和发送回执并进入Git。等待中的brief/聊天正文不进入Git。准备阶段单独提交轻量证据元数据，成稿阶段再提交报告，避免隔夜未提交事务阻塞新日。
+- `daily_review.py plan` 将待准备、待聊、待成稿、迁移前欠账分别返回；旧日等待不阻塞新日准备，通知按日幂等且已有回执不再催促。收集或发送失败如实报告并保留已成功材料，不伪造成功。
+- 验证范围：本地状态/日期/报告校验回归、App下一次运行热同步、一次本人飞书测试通知。首次真实晚间“准备—对话—成稿”仍需在当晚执行，不将静态测试当作完整用户体验验收。
 
 ### 日报项目证据启用范围与执行契约
 
@@ -47,7 +56,7 @@ DATGS Git 只读开发机采集时本地 heads/remotes 与 HEAD 可达的已提�
 
 每个 job 通过 `seal_day.py --context PATH --accept-job JOB_ID` 验证进度，验收后关闭子任务；耗尽恢复重试后按失败类型记录，例如输出无效用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`。`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，不接受自由文本；timeout 用于无进展且无法恢复的任务，不以总耗时单独判定。没有原生子任务工具时用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将需要提取的待处理 job 标记失败，成功空来源仍可直接空输出并 accept；禁止嵌套 `codex exec` 或主任务代提取。全部 jobs 处理后运行不带 accept/fail 参数的 `seal_day.py --context PATH` 返回标准 runtime，零 jobs 也须 seal；缺失或失败保留 partial，最终 seal 失败则停止。完整协议以 skill 为准。
 
-此改动复用现有日报任务，不新增定时器、不改变飞书身份或外部操作授权，也不修改 App Scheduled 配置。
+项目证据接入复用现有日报任务，不新增定时器或扩展采集身份。2026-10-02另经本人授权调整每日触发与准备通知，具体执行见下方晚间复盘合同。
 
 自 `2026-08-30` 起 collect 默认也返回 prepared；`--resume-only` 可返回 `phase: prepared` 或 `phase: sealed`。prepared 须符合当前来源组件合同才继续提取封存，旧 DATGS 对话-only prepared/快照须 recollect 建立新事务，不得补标 Git 已采。sealed 证据保持不可变，按原覆盖编译；补入 Git 须新采集并封存。正式日报 facts 必须写入 `x-lifekernel.evidence_run: <runtime.run_id>`，使欠账检查读取真正编译的 run，而非最新指针。仅手动历史补写可使用 `--reuse-feishu-manifest PATH`：严格校验同日 run、身份和窗口，复用当时飞书快照，避免当前文档倒灌历史。自动 partial 恢复仍用 `--recollect`，不得使用快照复用参数。
 
@@ -55,7 +64,7 @@ DATGS Git 只读开发机采集时本地 heads/remotes 与 HEAD 可达的已提�
 
 App 任务通过错峰调度避免正常重叠；月报和年报分别从旧调度的 10:00 调整到 11:00 和 12:00。任务开始时 `feishu/logs/` 必须没有未提交改动；唯一例外是最早到期日报已有与目标窗口完全一致的完整或部分证据事务，此时只能通过 `collect_day.py --resume-only` 恢复，不能重复访问飞书。日报从最近稳定事实之后逐日补齐；上级周期只处理下级事实完整且时间窗口兼容的目标，遇到中间缺口会停止。App 本身不保证离线补触发，因此补偿逻辑位于报告 skill 中。
 
-Scheduled 的时间只负责触发，报告范围由脚本固定计算并以带时区的 ISO 8601 时间戳传入 Agent。Agent 不得再用“今天”“昨天”“自然周”或实际启动时间覆盖脚本结果。当前边界统一为北京时间 08:05：日报一天一个窗口，周报聚合连续七个日报窗口，月报聚合当月全部日报窗口，年报聚合十二个月报窗口。周报、月报和年报不增加飞书读取，因此上层范围严格由下层完整窗口组成。
+Scheduled只触发，精确范围由脚本返回，不因启动抖动或“今天/昨天”措辞改变。旧日标签至2026-10-01为 `[D08:05,D+1 08:05)`；10-02为 `[10-02 08:05,10-02 23:30)`；之后为 `[D-1 23:30,D23:30)`。周报仍聚合周六至周五7个标签，月报聚合当月全部日标签，年报聚合12个月，按下级实际端点无缝拼接。周月年等待尚未成稿的日报，不能绕过等待或伪造下级输入。
 
 精确窗口契约自 2026-08-15 08:05 生效。跨越这个边界的 W33、2026-08 和 2026 年包含旧、新两种口径，自动化会将其列入 `skipped_initial_incomplete`，不会把不完整拼接声明成完整报告；如以后确有价值，应作为一次明确批准的历史重建处理。
 
@@ -86,7 +95,7 @@ Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快
 
 在桌面 App 的 `Scheduled` 页面查看任务状态、下次运行和各次独立线程。`PENDING_REVIEW` 表示运行已完成并等待在 Scheduled 中查看，不代表失败。
 
-本机配置位于 `~/.codex/automations/<automation-id>/automation.toml`，应通过 App 或 automation 工具修改，不手工编辑。修改月报或年报时间时必须按上一节重新验证 Linux Preview 的时区解释。
+本机配置位于 `~/.codex/automations/<automation-id>/automation.toml`，优先通过App或automation工具修改。2026-10-02会话未提供automation_update工具，经检查本机26.803.81509源码确认TOML为配置源、App每30秒热同步，因而在本次已授权改造中用apply_patch最小修改日报TOML，并以只读数据库核对下次运行；未直接改数据库。后续更改仍先检查可用工具和实际配置源。修改月报或年报时间时须重新验证Linux Preview的时区解释。
 
 回退到 systemd 时，在 DT-Home 用户会话中执行：
 
@@ -98,7 +107,7 @@ systemctl --user enable --now \
   lifekernel-report-year.timer
 ```
 
-启用回退前先暂停 App 中对应任务，禁止两套调度同时运行。已退役任务不再提供 systemd 回退入口。
+启用回退前先暂停App对应任务，禁止两套调度同时运行。2026-10-02起的新日报需要交互，旧systemd日报runner已拒绝新日期；不要启用daily timer来替代晚间复盘。周月年回退仍可按原流程使用。已退役任务不再提供systemd回退入口。
 
 ## 故障记录
 

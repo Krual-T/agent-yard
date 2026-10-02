@@ -8,6 +8,12 @@ case "$PERIOD" in
   *) echo "usage: $0 day|week|month|year [target]" >&2; exit 2 ;;
 esac
 
+# The legacy noninteractive runner cannot host the new user-led conversation.
+if [[ "$PERIOD" == "day" && ( -z "$TARGET" || "$TARGET" > "2026-10-01" ) ]]; then
+  echo "Evening daily reviews run through .agents/automations/report-day.md in the App; this runner only supports historical daily targets." >&2
+  exit 2
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 PROJECT_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"

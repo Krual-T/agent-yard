@@ -1,0 +1,193 @@
+from datetime import date, datetime
+import json
+import io
+from pathlib import Path
+from subprocess import CompletedProcess
+import sys
+import tempfile
+import unittest
+import yaml
+from unittest.mock import patch
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import daily_review as review
+from report_common import TIMEZONE, day_output_paths, day_window, write_json
+
+
+class DailyReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.project = Path(self.temp.name)
+        self.bundle = self.project / "feishu/logs"
+        self.target = date(2026, 10, 2)
+        self.directory = review.review_dir(self.bundle, self.target)
+        self.directory.mkdir(parents=True)
+        self.run = self.directory.parent / "runs/fixture"
+        self.run.mkdir(parents=True)
+        source = self.run / "draft.md"
+        source.write_text("A collected event")
+        start, end = day_window(self.target)
+        self.period = {"start": start.isoformat(), "end": end.isoformat()}
+        self.evidence = {"run_id": "fixture", "date": self.target.isoformat(), "status": "complete",
+                         "period": self.period, "draft_sources": [{"id": "event", "path": str(source)}]}
+        write_json(self.run / "manifest.json", self.evidence)
+        write_json(self.directory.parent / "latest.json", {"manifest": str(self.run / "manifest.json")})
+        (self.directory / "brief.md").write_text("Evidence and one question to discuss")
+        clock = patch.object(review, "now_local", return_value=datetime(2026, 10, 3, 0, 1, tzinfo=TIMEZONE))
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.account = {"lark_profile": "work-report", "app_id": "fixture-app", "open_id": "ou_owner",
+                        "display_name": "汤少坤"}
+
+    def prepare(self):
+        return review.prepare_review(self.project, self.bundle, self.target)
+
+    def close(self):
+        (self.directory / "reflection.md").write_text(
+            "本人说今天很满足，明确可以写了。来源：conversation://fixture/review")
+        return review.finish_review(self.project, self.bundle, self.target, "conversation://fixture/review")
+
+    def test_preparation_requires_closed_window_and_does_not_publish(self):
+        with patch.object(review, "now_local", return_value=datetime(2026, 10, 2, 23, 29, tzinfo=TIMEZONE)):
+            with self.assertRaisesRegex(ValueError, "closed"):
+                self.prepare()
+        self.assertEqual(self.prepare()["state"], "awaiting_user")
+        self.assertFalse(any(path.exists() for path in day_output_paths(self.bundle, self.target)))
+        self.assertTrue(review.publication_errors(self.bundle, self.target, self.period, [], facts=True))
+
+    def test_preparation_is_idempotent_and_pins_evidence(self):
+        state = self.prepare()
+        write_json(self.directory.parent / "latest.json", {"manifest": "some-newer-run"})
+        self.assertEqual(self.prepare(), state)
+        self.assertEqual(review.compilation_context(self.project, self.bundle, self.target)["run_id"], "fixture")
+
+    def test_closed_reflection_adds_source_without_rewriting_sealed_evidence(self):
+        self.prepare()
+        with self.assertRaises(ValueError):
+            review.finish_review(self.project, self.bundle, self.target, "conversation://fixture/review")
+        self.close()
+        context = review.compilation_context(self.project, self.bundle, self.target)
+        self.assertEqual(context["phase"], "ready_to_write")
+        self.assertEqual(context["draft_sources"][-1]["id"], "personal-reflection")
+        self.assertEqual(json.loads((self.run / "manifest.json").read_text()), self.evidence)
+        profile = {**self.period, "evidence_run": "fixture"}
+        self.assertEqual(review.publication_errors(self.bundle, self.target, profile, context["draft_sources"], facts=True), [])
+        self.assertTrue(review.publication_errors(self.bundle, self.target, profile, [], facts=True))
+        self.assertTrue(review.publication_errors(self.bundle, self.target,
+                        {**profile, "evidence_run": "different"}, context["draft_sources"], facts=True))
+
+    def test_notification_is_once_per_day_from_bot_to_owner(self):
+        self.prepare()
+        response = CompletedProcess([], 0, json.dumps({"data": {"message_id": "om_fixture"}}), "")
+        with patch("collect_day.periodic_report_account", return_value=("work", self.account)), \
+             patch("collect_day.verify_lark_identity") as verify, \
+             patch.object(review.subprocess, "run", return_value=response) as send:
+            preview = review.notify_review(self.project, self.bundle, self.target, dry_run=True)
+            send.assert_not_called()
+            self.assertFalse(preview["sent"])
+            review.notify_review(self.project, self.bundle, self.target)
+            self.assertTrue(review.notify_review(self.project, self.bundle, self.target)["already_sent"])
+            send.assert_called_once()
+            verify.assert_called_once_with(self.project / "feishu/身份/accounts.yaml", "work-report")
+            cmd = send.call_args.args[0]
+            self.assertEqual(cmd[cmd.index("--as") + 1], "bot")
+            self.assertEqual(cmd[cmd.index("--user-id") + 1], "ou_owner")
+            self.assertEqual(cmd[cmd.index("--idempotency-key") + 1], "lk-review-2026-10-02")
+
+    def test_failed_notification_remains_retryable(self):
+        self.prepare()
+        with patch("collect_day.periodic_report_account", return_value=("work", self.account)), \
+             patch("collect_day.verify_lark_identity"), \
+             patch.object(review.subprocess, "run", return_value=CompletedProcess([], 1, "", "failure")):
+            with self.assertRaisesRegex(ValueError, "unsent"):
+                review.notify_review(self.project, self.bundle, self.target)
+        self.assertIsNone(review.read_review(self.bundle, self.target)["notification"])
+
+    def test_pending_day_does_not_block_tomorrows_preparation(self):
+        self.prepare()
+        now = datetime(2026, 10, 3, 23, 31, tzinfo=TIMEZONE)
+        plan = review.review_plan(self.bundle, now)
+        self.assertEqual(plan["prepare"], ["2026-10-03"])
+        self.assertEqual(plan["awaiting_user"], [{"date": "2026-10-02", "notified": False}])
+        self.close()
+        plan = review.review_plan(self.bundle, now)
+        self.assertEqual(plan["ready_to_write"], ["2026-10-02"])
+        self.assertEqual(plan["prepare"], ["2026-10-03"])
+
+    def test_completion_requires_conversation_and_legacy_is_unchanged(self):
+        self.prepare()
+        with self.assertRaises(ValueError):
+            review.mark_completed(self.bundle, self.target)
+        self.close()
+        review.mark_completed(self.bundle, self.target)
+        self.assertEqual(review.read_review(self.bundle, self.target)["state"], "completed")
+        self.assertEqual(review.publication_errors(self.bundle, date(2026, 10, 1), {}, [], facts=True), [])
+
+    def test_actual_finalizer_blocks_before_dialogue_and_publishes_after_closure(self):
+        from finalize_period import main as finalize
+        from list_due_periods import is_complete_fact
+        from prepare_period import inspect_fact
+        from report_common import relative_resource
+        self.prepare()
+        facts, analysis = day_output_paths(self.bundle, self.target)
+        facts.parent.mkdir(parents=True)
+        event = relative_resource(self.run / "draft.md", facts)
+        reflection = relative_resource(self.directory / "reflection.md", facts)
+        metadata = {"generated": {"by": "test", "at": "2026-10-03T00:02:00+08:00"},
+                    "status": "stable", "x-lifekernel": {"period": "day", "period_id": "2026-10-02",
+                    **self.period, "coverage": "complete", "profile": "periodic-review/v2"}}
+        fact_meta = {**metadata, "type": "Daily Fact Record", "title": "Test facts",
+                     "sources": [{"id": "event", "resource": event},
+                                 {"id": "personal-reflection", "resource": reflection}],
+                     "x-lifekernel": {**metadata["x-lifekernel"], "evidence_run": "fixture"}}
+        facts.write_text("---\n" + yaml.safe_dump(fact_meta, allow_unicode=True) + "---\n"
+                         f"# Facts\n## 主题: 经历\n### 时间线\n发生事件。[来源]({event})\n"
+                         f"### 当前状态\n本人满意。[本人回述]({reflection})\n## 数据覆盖与缺口\n无。\n")
+        analysis_meta = {**metadata, "type": "Daily Analysis", "title": "Test reflection",
+                         "sources": [{"id": "period-facts", "resource": "facts.md"}]}
+        analysis.write_text("---\n" + yaml.safe_dump(analysis_meta, allow_unicode=True) + "---\n"
+                            "# Reflection\n本人表达满意。[事实](facts.md)\n")
+        args = ["finalize", "--facts", str(facts), "--analysis", str(analysis), "--bundle", str(self.bundle)]
+        with patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(finalize(), 1)
+        self.assertFalse(analysis.with_name("visual.html").exists())
+        self.close()
+        self.assertFalse(is_complete_fact(facts, "day"))
+        self.assertEqual(review.review_plan(self.bundle)["ready_to_write"], ["2026-10-02"])
+        with self.assertRaisesRegex(ValueError, "finalization"):
+            inspect_fact(facts, self.project, self.bundle, "Daily Fact Record", "day", analysis)
+        with patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(finalize(), 0)
+        self.assertTrue(analysis.with_name("visual.html").is_file())
+        self.assertEqual(review.read_review(self.bundle, self.target)["state"], "completed")
+        self.assertTrue(is_complete_fact(facts, "day"))
+
+    def test_partial_repair_preserves_dialogue_and_does_not_reinvite(self):
+        self.evidence["status"] = "partial"
+        write_json(self.run / "manifest.json", self.evidence)
+        self.prepare()
+        with self.assertRaises(ValueError):
+            review.refresh_evidence(self.project, self.bundle, self.target)
+        self.close()
+        review.mark_completed(self.bundle, self.target)
+        self.assertEqual(review.review_plan(self.bundle)["partial_reports"], ["2026-10-02"])
+        with self.assertRaisesRegex(ValueError, "new, complete"):
+            review.refresh_evidence(self.project, self.bundle, self.target)
+        repaired = self.run.parent / "repaired/manifest.json"
+        write_json(repaired, {**self.evidence, "run_id": "repaired", "status": "complete"})
+        write_json(self.directory.parent / "latest.json", {"manifest": str(repaired)})
+        original = review.read_review(self.bundle, self.target)
+        original["notification"] = {"message_id": "om_already_sent"}
+        review.save_review(self.directory, original)
+        state = review.refresh_evidence(self.project, self.bundle, self.target)
+        self.assertEqual(state["state"], "ready_to_write")
+        self.assertEqual(state["evidence_run"], "repaired")
+        for key in ("closed_at", "conversation", "reflection", "notification"):
+            self.assertEqual(state[key], original[key])
+        self.assertEqual(review.compilation_context(self.project, self.bundle, self.target)["draft_sources"][-1]["id"], "personal-reflection")
+
+
+if __name__ == "__main__":
+    unittest.main()

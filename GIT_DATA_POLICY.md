@@ -31,7 +31,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 日、周、月、年的 OKF 事实、分析、索引和最终日志：`feishu/logs/`（包括迁入的历史周报最终事实、分析和简报，不含 `evidence/` 的原始证据）。
 - LLM Wiki 中持续影响未来理解、判断或行动的规范知识、Continuity Handoff、索引和更新日志：`wiki/`。Wiki 是跨对话记忆的唯一持久 backing store；`AGENTS.md` 的“最近”只是容量 5 的路径热缓存，缓存溢出不得删除对应 Wiki 页面。汤少坤本人直接、明确、持续有用且无冲突的私人或敏感叙述可以进入当前私有仓库，不要求再次批准文件写入；推断、歧义、冲突和第三方未经核验的客观主张仍需确认。
 - 经人工确认的设备与访问资产：设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明；不含任何认证材料或短期运行状态。
-- 日采集的轻量运行元数据：`manifest.json` 和 `latest.json`。
+- 日采集的轻量运行元数据：`manifest.json` 和 `latest.json`；日复盘 `review/manifest.json` 仅保存状态、证据指针、对话来源与通知回执，可变且进入Git。提要与本人补充正文留在忽略的review目录，正式语义进入报告，不将原始聊天写入manifest。
 - 私人收藏库的来源快照、采集 manifest、生成器和目标明确的研究队列：`data/favorites/`。派生索引和可读视图不进入 Git。
 - 已确认并已发布的量化改进项及其聚合 JSON 快照：`improvements/items/`、`improvements/snapshots/`。HTML 看板和原始实验材料不进入 Git。
 

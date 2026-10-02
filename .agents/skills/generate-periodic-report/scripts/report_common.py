@@ -18,6 +18,8 @@ import yaml
 
 TIMEZONE = ZoneInfo("Asia/Shanghai")
 REPORT_BOUNDARY_TIME = time(8, 5)
+DAILY_REVIEW_START_DATE = date(2026, 10, 2)
+REVIEW_BOUNDARY_TIME = time(23, 30)
 WINDOW_CONTRACT_EFFECTIVE_AT = datetime(2026, 8, 15, 8, 5, tzinfo=TIMEZONE)
 RESERVED_MARKDOWN = {"AGENTS.md", "index.md", "log.md"}
 RESERVED_DIRECTORIES = {"evidence"}
@@ -55,12 +57,18 @@ def parse_timestamp(value: str) -> datetime:
 
 
 def report_boundary(value: date) -> datetime:
+    """Return the historical 08:05 boundary, including for newer dates."""
     return datetime.combine(value, REPORT_BOUNDARY_TIME, TIMEZONE)
 
 
 def day_window(target: date) -> tuple[datetime, datetime]:
-    start = report_boundary(target)
-    return start, start + timedelta(days=1)
+    if target < DAILY_REVIEW_START_DATE:
+        start = report_boundary(target)
+        return start, start + timedelta(days=1)
+    if target == DAILY_REVIEW_START_DATE:
+        return report_boundary(target), datetime.combine(target, REVIEW_BOUNDARY_TIME, TIMEZONE)
+    end = datetime.combine(target, REVIEW_BOUNDARY_TIME, TIMEZONE)
+    return end - timedelta(days=1), end
 
 
 def parse_date(value: str) -> date:
@@ -130,26 +138,24 @@ def week_dates(anchor: date) -> tuple[date, date, list[date]]:
 
 
 def week_window(anchor: date) -> tuple[datetime, datetime, list[date]]:
-    start, end, days = week_dates(anchor)
-    return report_boundary(start), report_boundary(end), days
+    _, _, days = week_dates(anchor)
+    return day_window(days[0])[0], day_window(days[-1])[1], days
 
 
 def latest_completed_day(current: date | datetime) -> date:
     now = normalize_now(current)
-    boundary = report_boundary(now.date())
-    if now < boundary:
-        boundary -= timedelta(days=1)
-    return (boundary - timedelta(days=1)).date()
+    target = now.date()
+    while day_window(target)[1] > now:
+        target -= timedelta(days=1)
+    return target
 
 
 def latest_completed_week(current: date | datetime) -> date:
     now = normalize_now(current)
-    days_since_saturday = (now.weekday() - 5) % 7
-    boundary_date = now.date() - timedelta(days=days_since_saturday)
-    boundary = report_boundary(boundary_date)
-    if now < boundary:
-        boundary_date -= timedelta(days=7)
-    return boundary_date - timedelta(days=5)
+    anchor = now.date() - timedelta(days=now.weekday())
+    while week_window(anchor)[1] > now:
+        anchor -= timedelta(days=7)
+    return anchor
 
 
 def month_bounds(target: date) -> tuple[date, date]:
@@ -165,21 +171,22 @@ def month_dates(target: date) -> tuple[date, date, list[date]]:
 
 
 def month_window(target: date) -> tuple[datetime, datetime, list[date]]:
-    start, end, days = month_dates(target)
-    return report_boundary(start), report_boundary(end), days
+    _, _, days = month_dates(target)
+    return day_window(days[0])[0], day_window(days[-1])[1], days
 
 
 def previous_month(current: date | datetime) -> date:
+    """Return the last day label of the latest month whose window has closed."""
     now = normalize_now(current)
-    current_boundary = report_boundary(now.date().replace(day=1))
-    closed_boundary = current_boundary if now >= current_boundary else report_boundary(
-        (now.date().replace(day=1) - timedelta(days=1)).replace(day=1)
-    )
-    return closed_boundary.date() - timedelta(days=1)
+    _, next_month = month_bounds(now.date())
+    target = next_month - timedelta(days=1)
+    while month_window(target)[1] > now:
+        target = target.replace(day=1) - timedelta(days=1)
+    return target
 
 
 def year_window(year: int) -> tuple[datetime, datetime]:
-    return report_boundary(date(year, 1, 1)), report_boundary(date(year + 1, 1, 1))
+    return day_window(date(year, 1, 1))[0], day_window(date(year, 12, 31))[1]
 
 
 def period_window_for_id(kind: str, period_id: str) -> tuple[datetime, datetime]:
@@ -202,8 +209,10 @@ def period_window_for_id(kind: str, period_id: str) -> tuple[datetime, datetime]
 
 def latest_completed_year(current: date | datetime) -> int:
     now = normalize_now(current)
-    boundary = report_boundary(date(now.year, 1, 1))
-    return now.year - 1 if now >= boundary else now.year - 2
+    year = now.year
+    while year_window(year)[1] > now:
+        year -= 1
+    return year
 
 
 def resolve_week_target(value: str | None, current: date | datetime) -> date:

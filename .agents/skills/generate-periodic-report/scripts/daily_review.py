@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Persist the handoff from collected evidence to a user-led daily reflection."""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from datetime import date
+import fcntl
+import json
+from pathlib import Path
+import subprocess
+
+from report_common import (DAILY_REVIEW_START_DATE, day_output_paths, day_window,
+                           now_local, project_relative, relative_resource, write_json)
+
+
+def review_dir(bundle: Path, target: date) -> Path:
+    return bundle / "evidence/daily" / f"{target:%Y/%m}" / target.isoformat() / "review"
+
+
+def read_review(bundle: Path, target: date) -> dict | None:
+    path = review_dir(bundle, target) / "manifest.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+@contextmanager
+def locked_review(bundle: Path, target: date):
+    directory = review_dir(bundle, target)
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / ".lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield directory
+
+
+def save_review(directory: Path, state: dict) -> None:
+    temporary = directory / ".manifest.json.tmp"
+    write_json(temporary, state)
+    temporary.replace(directory / "manifest.json")
+
+
+def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> dict:
+    evidence = json.loads(manifest.read_text())
+    start, end = day_window(target)
+    expected = {"start": start.isoformat(), "end": end.isoformat()}
+    run_id = evidence.get("run_id", "")
+    day_root = review_dir(bundle, target).parent
+    if (not run_id or Path(run_id).name != run_id
+            or manifest.resolve() != (day_root / "runs" / run_id / "manifest.json").resolve()
+            or evidence.get("date") != target.isoformat()
+            or evidence.get("period") != expected
+            or evidence.get("status") not in {"complete", "partial"}):
+        raise ValueError("review requires sealed evidence for the exact daily window")
+    if any(not (project / source["path"]).is_file() for source in evidence["draft_sources"]):
+        raise ValueError("collected source files are missing on this host")
+    return evidence
+
+
+def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | None = None) -> dict:
+    if target < DAILY_REVIEW_START_DATE or day_window(target)[1] > now_local():
+        raise ValueError("review target must be a closed evening-review window")
+    with locked_review(bundle, target) as directory:
+        existing = read_review(bundle, target)
+        if existing:
+            return existing
+        brief = directory / "brief.md"
+        if not brief.is_file() or not brief.read_text().strip():
+            raise ValueError("read all collected sources and write review/brief.md first")
+        latest = json.loads((directory.parent / "latest.json").read_text())
+        evidence_path = (project / latest["manifest"]).resolve()
+        evidence = load_evidence(project, bundle, target, evidence_path)
+        state = {"schema_version": 1, "kind": "daily-review", "date": target.isoformat(),
+                 "state": "awaiting_user", "period": evidence["period"],
+                 "evidence_run": evidence["run_id"], "evidence_manifest": project_relative(evidence_path, project),
+                 "coverage": evidence["status"], "prepared_at": now_local().isoformat(),
+                 "brief": project_relative(brief, project), "thread_id": thread_id,
+                 "notification": None}
+        save_review(directory, state)
+        return state
+
+
+def review_plan(bundle: Path, current=None) -> dict:
+    from list_due_periods import due_days
+    current = current or now_local()
+    due = due_days(bundle, current)
+    result = {"prepare": [], "awaiting_user": [], "ready_to_write": [], "legacy_targets": []}
+    for value in due["targets"]:
+        target = date.fromisoformat(value)
+        if target < DAILY_REVIEW_START_DATE:
+            result["legacy_targets"].append(value)
+            continue
+        state = read_review(bundle, target)
+        if state is None:
+            result["prepare"].append(value)
+        elif state["state"] == "awaiting_user":
+            result["awaiting_user"].append({"date": value, "notified": bool(state.get("notification"))})
+        elif state["state"] == "ready_to_write":
+            result["ready_to_write"].append(value)
+        elif state["state"] == "completed":
+            # Repair evidence explicitly, preserving the already closed dialogue.
+            result.setdefault("partial_reports", []).append(value)
+        else:
+            raise ValueError(f"unknown review state for {value}")
+    return result
+
+
+def notification_text(state: dict) -> str:
+    target = date.fromisoformat(state["date"])
+    coverage = "部分材料未取得，聊天时我会说明缺口。\n" if state["coverage"] == "partial" else ""
+    return (f"{target:%m月%d日}的复盘材料已准备好。\n{coverage}"
+            f"打开 Codex 的 LifeKernel 对话，告诉我“开始 {target.isoformat()} 的复盘”就能接上。\n"
+            "我们先聊聊今天，等你说聊完了，我再写日报。今晚没空也可以之后再聊。")
+
+
+def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -> dict:
+    from collect_day import periodic_report_account, verify_lark_identity
+    with locked_review(bundle, target) as directory:
+        state = read_review(bundle, target)
+        if not state or state["state"] != "awaiting_user":
+            raise ValueError("only a prepared review awaiting its user can send an invitation")
+        if state.get("notification"):
+            return {"already_sent": True, **state["notification"]}
+        load_evidence(project, bundle, target, project / state["evidence_manifest"])
+        if not (project / state["brief"]).is_file():
+            raise ValueError("review brief is missing")
+        account_key, account = periodic_report_account(project / "feishu/身份/accounts.yaml", None)
+        command = ["lark-cli", "--profile", account["lark_profile"], "im", "+messages-send",
+                   "--as", "bot", "--user-id", account["open_id"],
+                   "--text", notification_text(state), "--idempotency-key", f"lk-review-{target.isoformat()}",
+                   "--format", "json"]
+        if dry_run:
+            return {"command": command, "recipient": account["display_name"], "sent": False}
+        verify_lark_identity(project / "feishu/身份/accounts.yaml", account["lark_profile"])
+        response = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        if response.returncode:
+            raise ValueError(f"Feishu invitation failed (exit {response.returncode}); notification remains unsent")
+        payload = json.loads(response.stdout)
+        if payload.get("ok") is False or payload.get("code", 0) != 0:
+            raise ValueError("Feishu invitation failed; notification remains unsent")
+        data = payload.get("data", payload)
+        message_id = data.get("message_id")
+        if not message_id:
+            raise ValueError("Feishu response lacks message_id; retry with the same idempotency key")
+        state["notification"] = {"sent_at": now_local().isoformat(), "message_id": message_id,
+                                 "profile": account["lark_profile"], "recipient": account["open_id"], "as": "bot"}
+        save_review(directory, state)
+        return state["notification"]
+
+
+def finish_review(project: Path, bundle: Path, target: date, conversation: str) -> dict:
+    if not conversation.startswith("conversation://"):
+        raise ValueError("a conversation:// source identifying the user's closing conversation is required")
+    with locked_review(bundle, target) as directory:
+        state = read_review(bundle, target)
+        if not state:
+            raise ValueError("prepare this review before closing it")
+        if state["state"] in {"ready_to_write", "completed"}:
+            return state
+        reflection = directory / "reflection.md"
+        if not reflection.is_file() or conversation not in reflection.read_text():
+            raise ValueError("write review/reflection.md with the user's statements and conversation source first")
+        state.update(state="ready_to_write", closed_at=now_local().isoformat(),
+                     conversation=conversation, reflection=project_relative(reflection, project))
+        save_review(directory, state)
+        return state
+
+
+def compilation_context(project: Path, bundle: Path, target: date) -> dict:
+    state = read_review(bundle, target)
+    if not state:
+        raise ValueError("no prepared review for this date")
+    evidence = load_evidence(project, bundle, target, project / state["evidence_manifest"])
+    result = {**evidence, "phase": state["state"], "review": state}
+    if state["state"] in {"ready_to_write", "completed"}:
+        path = project / state["reflection"]
+        if not path.is_file():
+            raise ValueError("closed reflection source is missing")
+        facts, _ = day_output_paths(bundle, target)
+        result["draft_sources"] = [*evidence["draft_sources"],
+                                   {"id": "personal-reflection", "path": state["reflection"],
+                                    "resource": relative_resource(path, facts)}]
+    return result
+
+
+def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
+    """Repair a partial after recollection without discarding the user's reflection."""
+    with locked_review(bundle, target) as directory:
+        state = read_review(bundle, target)
+        if not state or state["state"] not in {"ready_to_write", "completed"}:
+            raise ValueError("evidence repair requires an already closed reflection")
+        if state["coverage"] != "partial":
+            raise ValueError("only a partial reflection needs evidence repair")
+        latest = json.loads((directory.parent / "latest.json").read_text())
+        manifest_path = (project / latest["manifest"]).resolve()
+        evidence = load_evidence(project, bundle, target, manifest_path)
+        if evidence["run_id"] == state["evidence_run"] or evidence["status"] != "complete":
+            raise ValueError("repair requires a new, complete sealed evidence run")
+        if not (project / state["reflection"]).is_file():
+            raise ValueError("cannot repair without preserving the user's reflection")
+        state.update(state="ready_to_write", evidence_run=evidence["run_id"], coverage="complete",
+                     evidence_manifest=project_relative(manifest_path, project), refreshed_at=now_local().isoformat())
+        state.pop("published_at", None)
+        save_review(directory, state)
+        return state
+
+
+def publication_errors(bundle: Path, target: date, profile: dict, sources: list, *, facts: bool) -> list[str]:
+    if target < DAILY_REVIEW_START_DATE:
+        return []
+    try:
+        state = read_review(bundle, target)
+        if not state or state["state"] not in {"ready_to_write", "completed"}:
+            return ["daily reflection must be closed by the user before publishing a report"]
+        if state["period"] != {"start": profile["start"], "end": profile["end"]}:
+            return ["daily reflection window does not match the report"]
+        reflection = review_dir(bundle, target) / "reflection.md"
+        if not reflection.is_file() or not state.get("closed_at") or not state.get("conversation"):
+            return ["daily reflection closure or source is missing"]
+        if facts:
+            if profile.get("evidence_run") != state["evidence_run"]:
+                return ["daily report must use the evidence prepared for this reflection"]
+            output, _ = day_output_paths(bundle, target)
+            if not any(source.get("id") == "personal-reflection"
+                       and source.get("resource") == relative_resource(reflection, output) for source in sources):
+                return ["daily facts must cite the user's personal-reflection source"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ["invalid daily reflection handoff"]
+    return []
+
+
+def mark_completed(bundle: Path, target: date) -> None:
+    if target < DAILY_REVIEW_START_DATE:
+        return
+    with locked_review(bundle, target) as directory:
+        state = read_review(bundle, target)
+        if not state or state["state"] not in {"ready_to_write", "completed"}:
+            raise ValueError("cannot complete a report before the user closes the reflection")
+        if state["state"] != "completed":
+            state.update(state="completed", published_at=now_local().isoformat())
+            save_review(directory, state)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["plan", "ready", "show", "notify", "finish", "refresh-evidence"])
+    parser.add_argument("--date", type=date.fromisoformat)
+    parser.add_argument("--bundle", type=Path, default=Path("feishu/logs"))
+    parser.add_argument("--thread-id")
+    parser.add_argument("--conversation")
+    parser.add_argument("--closed-by-user", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    project, bundle = Path.cwd(), args.bundle.resolve()
+    if args.action != "plan" and args.date is None:
+        parser.error("--date is required")
+    if args.action == "plan":
+        result = review_plan(bundle)
+    elif args.action == "ready":
+        result = prepare_review(project, bundle, args.date, args.thread_id)
+    elif args.action == "show":
+        result = compilation_context(project, bundle, args.date)
+    elif args.action == "notify":
+        result = notify_review(project, bundle, args.date, dry_run=args.dry_run)
+    elif args.action == "refresh-evidence":
+        result = refresh_evidence(project, bundle, args.date)
+    else:
+        if not args.closed_by_user or not args.conversation:
+            parser.error("finish requires --closed-by-user and --conversation after an actual user closing turn")
+        result = finish_review(project, bundle, args.date, args.conversation)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

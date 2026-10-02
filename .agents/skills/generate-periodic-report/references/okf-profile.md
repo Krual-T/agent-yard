@@ -6,7 +6,7 @@
 
 | Period | Facts type | Analysis type | Facts primary inputs |
 |---|---|---|---|
-| day | `Daily Fact Record` | `Daily Analysis` | 当日 draft/raw |
+| day | `Daily Fact Record` | `Daily Analysis` | 当日 draft/raw；2026-10-02起加本人复盘对话 |
 | week | `Weekly Fact Record` | `Weekly Analysis` | 周六至周五的 7 份日报 facts |
 | month | `Monthly Fact Record` | `Monthly Analysis` | 月初边界之间的全部日报 facts |
 | year | `Yearly Fact Record` | `Yearly Analysis` | 年初边界之间的 12 份月报 facts |
@@ -44,7 +44,7 @@ x-lifekernel:
 
 项目证据按单日单来源验收：每天每个纳入提取的信源恰好一个 `job_id=<source>-<date>`。LifeKernel 一个 agent 读对话；DATGS 一个 agent 同时读对话与 Git，不额外 spawn。`input_path` 为 `source-day.json`，入口含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 和 `git_changes` 数组；Git 每项含 `detail_path` 与 Git 元数据，不内嵌 patch，detail 保存该 commit 的提交说明、文件变化和完整文本 diff。job 另有 `git_scope_path`，保存只读范围、冻结 refs 和限制；`output_path` 为一份统一 `events.json`。同一 agent 在本 job root 内必读 DATGS scope、全部 messages 和每个 Git detail，对照 Git 与对话，再按 call_id/record_id 从对应索引定位 detail_path、按需核实工具证据；独立 checkpoint 保存 scope 已读状态、已读 thread/commit 及分段位置、已核实 record、待核实项和恢复状态，不进入事件 schema 或正式 facts。
 
-成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。DATGS 的 `source_status` 必须分别保存 `components.codex` 与 `components.git` 的覆盖，只有两组件均成功且均为空才可视为成功空来源。Git 失败不能被对话成功或事件 accept 掩盖；任一必需组件 partial，来源与日报均 partial。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。来源配置为 `active` 时，从 `enabled_from` 起执行正式项目证据采集；其他状态仅使用飞书。DATGS 的 `git.enabled: true` 不单独打开发布闸，来源启用也不代表七日历史补写已完成。App 定时保持不变。
+成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。DATGS 的 `source_status` 必须分别保存 `components.codex` 与 `components.git` 的覆盖，只有两组件均成功且均为空才可视为成功空来源。Git 失败不能被对话成功或事件 accept 掩盖；任一必需组件 partial，来源与日报均 partial。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。来源配置为 `active` 时，从 `enabled_from` 起执行正式项目证据采集；其他状态仅使用飞书。DATGS 的 `git.enabled: true` 不单独打开发布闸，来源启用也不代表七日历史补写已完成。该来源发布合同不改变定时；晚间复盘调度按2026-10-02的新授权执行。
 
 默认 messages 正文只含真实用户消息和每轮明确标记的 assistant final；commentary 与工具正文只在疑点核查时回读。缺 final 标记的旧消息保留索引定位及覆盖限制，不按位置猜测。AI 最终回复中的完成声明仍是 statement。
 
@@ -64,6 +64,8 @@ x-lifekernel:
   # 其他既有字段照常保留
   evidence_run: "<runtime.run_id>"
 ```
+
+自2026-10-02起，日 facts 还必须引用已结束对话的 `personal-reflection` 来源；其 `resource` 取 `daily_review.py show` 追加的记录。等待本人期间不生成正式 facts/analysis。对话补充与可变 review manifest 分开保存，不改 sealed 采集 manifest；结束对话不等于本人审阅报告。
 
 此字段标识本份日事实实际编译的证据 run，供欠账检查定位对应 manifest；complete、partial、续跑和手动历史补写均须填写。不要根据 latest 指针猜测，不沿用上一版 facts 的值；使用 `--reuse-feishu-manifest PATH` 时，也应填新 seal 返回的 run_id，而非被复用的历史飞书 run_id。runtime 缺少 run_id 时停止编译。旧日报缺少该字段时不能凭最新 run 补写，须核对实际编译证据后再处理。
 

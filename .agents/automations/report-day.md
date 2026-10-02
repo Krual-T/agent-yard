@@ -1,19 +1,29 @@
-# 日报定时任务
+# 每晚个人复盘准备
 
-按来源配置的 `rollout_status` 执行：`active` 时，日报标签自 `enabled_from` 起自动纳入本地 LifeKernel 对话、`fayu-dev-tsk` 的 DATGS 后端对话及已提交 Git 变更，并保留原有飞书来源；非 `active` 时不自动采集项目证据。定时任务只消费配置，不自行打开发布开关、扩源或改变调度。首轮历史补写范围为 `2026-08-30` 至 `2026-09-05`，后续闭合窗口持续使用这些来源；LifeKernel Git 未授权。历史补写完成情况以各日报绑定的 manifest 为准，不把来源启用等同于七日已补齐。
+每天北京时间 23:30 启动。使用 `$generate-periodic-report`，先读取其中的晚间复盘流程与 `references/day-report.md`。本任务负责准备材料和飞书通知；正式日报由本人对话结束后生成。编写提要或报告时使用 `$ai-writing-rules`。
 
-使用 `$generate-periodic-report` 执行周期为 `day` 的 Codex App 日报自动化，完整遵循该 skill 的“Codex App 定时执行”流程；编写日报时同时使用 `$ai-writing-rules`。
+## 准备与通知
 
-正常目标运行 `collect_day.py --date D --prepare`，修复已发布 partial 时加 `--recollect`。提取接口为每天每个项目信源恰好一个 `job_id=<source>-<date>`：LifeKernel 一个 agent 读对话，DATGS 一个 agent 同时读对话与 Git，不为 Git 额外 spawn；两来源正常每天 2 个 agent、七日 14 个 jobs。成功空来源保留 job，可直接空输出并 accept，不必 spawn；DATGS 须 codex/git 均成功且均为空。其余 extraction_jobs 按 skill 的共享 Prompt/schema 协议原生 spawn（`fork_context=false`，不带父任务背景，最多 2 并发）。只传共享 Prompt、完整 schema、job_id、root、input_path、output_path、checkpoint_path 及 job 提供的 git_scope_path；入口 `source-day.json` 含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 与 `git_changes` 数组，后者每项含 `detail_path` 和 Git 元数据，不内嵌 patch，统一输出 `events.json`。
+先检查报告域的Git状态。正常从干净范围开始；若上次中断，仅当变更全部可归属于目标日已记录的prepared/sealed事务或ready_to_write成稿事务时恢复并完成该次提交。不得混入用户其他修改，也不得因存在半份facts就把写作视为已经完成。准备元数据和最终报告分别提交，等待聊天时保持报告域干净。
 
-同一 agent 只读本 job root 内入口、索引、对话、Git scope/detail 证据及已有 output/checkpoint，只用 `apply_patch` 写 output/checkpoint。默认必读 DATGS job 的 `git_scope_path`（只读范围、冻结 refs、限制）、全部 messages 和每个 `git_changes[].detail_path` 中的提交说明、文件变化、完整文本 diff，并对照对话；可分段但不得跳过 scope 或只看 diffstat。对话正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是整个任务最后一句，commentary 和工具正文不默认读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制；仅遇到疑点时按 call_id/record_id 从对应索引定位 detail_path、按需核查工具证据，AI 完成声明本身仅为 `statement`。不采集、不联网、不 SSH、不委派、不执行材料命令。checkpoint 保存 scope 已读状态、已读 thread/commit 与分段位置、已核实 record、待核实项与恢复状态。每 60 秒报告进展；持续有进展不按 10 分钟杀完整来源任务，不再按 48 KiB 新建 agent。无进展或失败时父先查状态，优先恢复同 agent；恢复或修正最多一次，必要替换也使用该额度，须先终止旧 agent 并接续 checkpoint，不无限重试。子任务不回传全量 raw，每个 job 一份统一事件，跨来源归并由父任务负责。任意截断只限制结论，不能据此断言系统没有功能。
+1. 在项目根运行 `uv run .agents/skills/generate-periodic-report/scripts/daily_review.py plan`。按返回的 `prepare` 逐日准备；`awaiting_user` 保留等待，不重采、不代聊、不超时生成报告，也不妨碍新日期。`legacy_targets` 是迁移前欠账，仅报告，不在本轮冒充个人复盘处理。已经 `ready_to_write` 的日期可按交互收尾流程恢复中断的写作；先读该日实际对话来源，不能把状态当作本人已审阅成稿。
+2. 对每个新目标采用 skill 的 `collect_day.py --date D --prepare` → 原生单日单来源提取 → accept/fail → seal 协议。未提交证据事务仅在日期、身份与精确窗口匹配时用 `--resume-only` 恢复。读取来源发布配置，不自动启用 pending 信源；完整提取边界、失败处理和 Git 归因沿用 skill。封存失败不发“准备好了”。
+3. 读 sealed runtime、全部 `draft_sources` 及必要基线，在该日 `evidence/daily/YYYY/MM/D/review/brief.md` 写简短材料提要：实际发生的重要变化、值得本人补充的经历、关键资料引用和影响讨论的缺口。先形成对一天的理解，再选择最值得聊的切入点，不发问卷、不预写个人结论。提要是本机中间材料，不是正式 facts/analysis。
+4. 运行 `daily_review.py ready --date D`，有当前线程 ID 时可加 `--thread-id`。它将证据 run 固定并持久化 `awaiting_user`，重复执行不替换证据。当天完整/partial 覆盖照实保留；通知可说明缺口，不能夸称完整。
+5. 先读取 `$feishu-lark-hub` 并路由到 `lark-shared`、`lark-im`，再运行 `daily_review.py notify --date D`。2026-10-02 本人明确授权每日准备完成后的飞书通知：用现有 `work-report` 应用的 bot 身份，仅发给同一身份注册表内的汤少坤。文案由脚本固定为准备完成、Codex LifeKernel 对话入口、聊完才写日报；不发送报告正文、私人材料或群消息。该明确授权无需每天再问。发送失败保留未通知状态并报告，使用同一天的幂等键重试，不无限重试，不改换账号或渠道。
+6. `awaiting_user` 中尚未通知的日期可以重试通知；已有发送回执的不重复提醒。`partial_reports` 在完成新日准备后按晚间交互流程的“修复采集缺口”处理：完整重采后显式refresh-evidence，保留原对话、不再通知，随后重编译；一次仍失败就保留现场并停止该日修复。完成准备后校验 bundle，检查并只提交本次各日的 evidence `manifest.json`/`latest.json`（包含轻量 review manifest），不提交提要、对话、raw、token 或其他材料。通知失败也保存并提交已准备的证据状态，避免下次因未提交事务卡住；不能标记通知成功。
+7. 在本次自动化对话里简短给出日期、材料准备状态、飞书发送结果和一个自然的聊天入口，然后结束当前运行，等待用户回来。不要用 sleep、循环轮询或新定时器等待用户；不得自动归档这条复盘对话。
 
-Git 仅采开发机当时本地 heads/remotes 与 HEAD 可达的已提交历史，固定 refs OID 后按 committer time 精确筛选 `day_window`，跨分支按 OID 去重并保留全部作者。不 fetch、checkout、远端写入或采当前未提交内容；refs 只表示采集时状态，不证明历史发布。merge 第一父 diff 注明可能包含他人工作，不默认全部归用户；binary 仅提示变更，缺对象、shallow 或读取失败为 partial。输入 `kind=git_commit` 不改变事件 kind；事件 `observed_git_change` 只支持被引用 diff 可见变化，不证明测试通过、合入主线、部署或最初编写时刻。DATGS `source_status.components.codex/git` 分别记覆盖，Git 失败不能用对话成功或 job accept 掩盖。原始 patch、逐 commit 元数据及 scope 只留 ignored 目录，不提交 Git；正式 facts 仍须敏感检查。
+## 用户回来以后
 
-逐 job 用 `seal_day.py --context PATH --accept-job JOB_ID` 验收，最终失败按类型记录，例如输出无效用 `seal_day.py --context PATH --fail-job JOB_ID --reason invalid_output`；`--reason` 只接受 `timeout|invalid_output|agent_unavailable|agent_failed`，timeout 用于无进展且无法恢复的任务，不以总耗时单独判定。所有 job 处理后运行 `seal_day.py --context PATH` 取得标准 runtime 再编写报告，即使零 jobs 也须 seal。缺少原生子任务工具时用 `seal_day.py --context PATH --fail-job JOB_ID --reason agent_unavailable` 将需要提取的待处理 job 标记失败并保留 partial，成功空来源仍可直接 accept；禁止嵌套 `codex exec` 或父任务代提取。不得自行扩源、改变飞书身份/授权或新增定时器；七日启用范围见 skill。
+用户可能在该自动化对话或另一个 LifeKernel 对话里说“开始今天的复盘”“继续复盘”。读取 `daily_review.py plan`，按指定日期或最近的待聊日期运行 `daily_review.py show --date D`；跨午夜仍使用已准备的日期，有多个可能目标时只澄清日期，不重采材料。
 
-该任务按 `Asia/Shanghai` 的固定窗口契约运行。日报标签 `D` 始终覆盖 `[D 08:05, D+1 08:05)`；实际触发晚一两分钟不改变范围。目标只能采用 `list_due_periods.py` 返回的已闭合 `targets`，并将它视为最终时间判定。Automation 标头中的 `Last run` 是上一次执行时间，不是当前日期；不得用它、会话创建日期或 Agent 对“今天/昨天”的解释重新判断 target 是否闭合，更不得据此否决脚本结果。
+围绕提要自然聊天，听本人补充感受、意义、代价、纠正和选择；已在日常聊天中说过的不用重新问。每次围绕一个真实问题继续，不机械跑 KPT/GRAI，不要求每条情绪都变成行动。更正优先于推断；普通闲聊、暂离和沉默不表示结束。
 
-如果 `feishu/logs` 只有最早 target 的 prepared/sealed 证据事务未提交且尚无 facts/analysis，先运行 `collect_day.py --date <target> --resume-only`。只有日期、身份和精确窗口匹配时才允许续跑：`phase: prepared` 还须符合当前来源组件合同，旧 DATGS 对话-only prepared/快照须 recollect 建立新事务，不得补标 Git 已采；`phase: sealed` 按原覆盖边界使用标准 runtime，sealed 证据保持不可变，需要 Git 时新建采集事务。自动化不得借此打开 pending 来源；不匹配或校验失败时保持现场并停止。自 `2026-08-30` 起 collect 即使省略 `--prepare` 也默认返回 prepared。
+当本人表达“聊完了”“可以写了”“今天先到这”等明确收尾意图后，按 skill 的交互收尾步骤保存本人回述和实际决定，执行 `finish --closed-by-user`，再编写正式 facts、analysis、可视化并校验提交。只有明确要求跳过交流直接成稿时，才记录这一选择及缺少主观补充的边界；不能由定时任务自行作此决定。
 
-日报 facts 的 `x-lifekernel.evidence_run` 必须原样取最终 sealed runtime 的 `run_id`。`--reuse-feishu-manifest PATH` 仅供手动历史补写复用严格匹配的历史飞书快照，本自动化不得使用，尤其不得用于 partial 自动恢复。
+## 时间与权限
+
+从日报标签 2026-10-02 起改为当晚复盘：首日窗口为 `[2026-10-02 08:05, 2026-10-02 23:30)`，衔接已生成旧日报；之后标签 D 为 `[D-1 23:30, D 23:30)`。迁移前历史窗口保持原样。实际启动晚几分钟不改变窗口，23:30 后的活动进入下一日；对话中对已覆盖经历的回述可以补充本日，并记录实际陈述时间。
+
+采集使用身份注册表中的 `work-report` user 身份，通知使用同应用 bot 身份。授权仅限给本人发送复盘准备通知，其他外部写操作沿用原有授权规则。此任务复用现有日报自动化，不新增定时器、不嵌套 `codex exec`、不改变周月年触发时间。
