@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-03
+* **Update**: 完成V1四模型×三场景validation/test固定增强评测；低对比专家test局部领先，混合整体占优，test已使用
 * **Update**: 混合V1基线训练评测完成；核查日期隔离划分与验证集缺少纯负样本的实际限制
 
 ## 2026-10-02

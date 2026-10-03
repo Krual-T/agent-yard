@@ -125,7 +125,15 @@ sources:
 
 2026-10-03 12:45（Asia/Shanghai）查询确认混合补训成功，于当天 11:35 结束，训练 45 轮、最佳第 33 轮，正常早停；双卡空闲。日志为原运行根的 `pooled.log`，checkpoint 为 `checkpoints/exp-20261002-three-scenes-v1-pooled/`；评测 `evals/pooled/` 与主要基线汇总 `comparison-pooled/` 均已生成。混合基线全局前景 IoU 为 0.784293，三专家分别比它低 0.8054、0.9280、0.8302 个百分点；各在 70、70、71 张图上胜过它。含混合、E0、三专家的五模型逐图 oracle 为 0.657439，最佳单模型混合为 0.619595，差 3.7844 个百分点，尚非实际路由收益。下一步基于新比较结果推进 MAE；只用 V1。详见[完整结果](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#2026-10-03-混合基线完成)。
 
-本次核查冻结划分 manifest：2026-08-28 按拍摄日期整组划分，17/6/6 日期对应 821/186/193 张，验证与测试日期由显式参数指定，不是逐图随机抽样。所有模型共用未经增强的 186 张 validation，并用于早停选轮；test 未用于本轮评测。真实局限：validation 没有全空前景原图且只有 V 相机后缀，无法充分评价纯净水面误报和 W 相机泛化；不擅自更改已有划分。[日期与划分细节](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#验证集划分核查)。
+冻结划分 manifest：2026-08-28 按拍摄日期整组划分，17/6/6 日期对应 821/186/193 张，验证与测试日期由显式参数指定，不是逐图随机抽样。所有模型共用未经增强的 186 张 validation 并用于早停选轮；此前原图评测未用 test，随后已按下述用户要求打开 test。真实局限：validation 没有全空前景原图且只有 V 相机后缀，无法充分评价纯净水面误报和 W 相机泛化；不擅自更改已有划分。[日期与划分细节](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#验证集划分核查)。
+
+### 最新结果：四模型 × 固定增强场景
+
+用户明确要求混合模型也在三个专家对应场景评测。2026-10-03 13:10（Asia/Shanghai）已完成混合、暗光、低对比、反光四模型全量推理；数据仅来自 V1 held-out 原图，三场景各三档，validation 1,860、test 1,930 个视图（含原图），每模型共 3,790。固定既有配方与 best 权重，不重训或重选；四模型原图 validation 混淆计数与既有结果完全一致。
+
+validation 的三场景均由混合模型领先。test 三场景前景 IoU：混合为 77.08%/76.16%/75.54%；对应暗光/低对比/反光专家为 76.24%/76.96%/74.19%。低对比专家在 test 对应场景领先约 0.80 个百分点，弱/中/强分别 +0.98/+0.81/+0.62，但在 validation 对应场景未领先；暗光与反光专长未胜混合。test 整体混合 76.14% 高于三专家。当前不支持按三个名称直接硬路由，低对比局部优势可作为后续研究线索，尚无实际 MAE 路由成绩。
+
+协议与结论见[场景评测记录](../../../../research/cyanobacteria-scene-augmentation/SCENE_EVALUATION_V1.md)，完整矩阵及强度表见[实跑报告](../../../../research/cyanobacteria-scene-augmentation/results-heldout-20261003/report.md)。服务器数据根 `/home/tsk/projects/cyanobacteria_mae/data/scene-experts/v1-heldout-scenes-20261003/`；运行根为原 three-scenes-v1 下的 `heldout-scenes-20261003/`，各模型输出及 `comparison/` 均成功。test 已被本次授权评测使用，今后根据这些结果调参或选模不能继续声称 test 未见；当前结论是同配方合成扰动下的表现，不等于真实天气场景泛化。
 
 ### 国庆第一步：场景增强原型
 

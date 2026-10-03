@@ -103,7 +103,7 @@ def build_one(job):
             (output / scene / "masks" / (new_stem + ".png")).symlink_to(mask_path)
             records.append({"scene": scene, "level": level, "image": name,
                             "mask": new_stem + ".png", "source_image": row["image"],
-                            "source_mask": row["mask"], "source_split": "train", "source_date": row["date"],
+                            "source_mask": row["mask"], "source_split": row["split"], "source_date": row["date"],
                             "seed": seed, "parameters": params, "original_wh": original_wh,
                             "generated_wh": list(size), "mask_policy": "nearest resize only; no geometric warp"})
     return records
