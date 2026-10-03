@@ -104,10 +104,10 @@ def summarize(args, manifest):
     result_dir.mkdir(exist_ok=False)
     (result_dir / "summary.json").write_text(json.dumps({"created_at": datetime.now(timezone.utc).isoformat(), "data_manifest": manifest, "results": results}, ensure_ascii=False, indent=2) + "\n")
     with (result_dir / "matrix.csv").open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(results[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(results[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(results)
-    (result_dir / "report.md").write_text("\n".join(report) + "\n")
+    (result_dir / "report.md").write_text("\n".join(report).rstrip() + "\n")
     print("\n".join(report), flush=True)
 
 

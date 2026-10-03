@@ -49,4 +49,3 @@
 | glare_wave | weak | 76.36 | 74.93 | -1.42 |
 | glare_wave | medium | 75.37 | 73.94 | -1.44 |
 | glare_wave | strong | 74.89 | 73.70 | -1.19 |
-
