@@ -135,6 +135,10 @@ validation 的三场景均由混合模型领先。test 三场景前景 IoU：混
 
 协议与结论见[场景评测记录](../../../../research/cyanobacteria-scene-augmentation/SCENE_EVALUATION_V1.md)，完整矩阵及强度表见[实跑报告](../../../../research/cyanobacteria-scene-augmentation/results-heldout-20261003/report.md)。服务器数据根 `/home/tsk/projects/cyanobacteria_mae/data/scene-experts/v1-heldout-scenes-20261003/`；运行根为原 three-scenes-v1 下的 `heldout-scenes-20261003/`，各模型输出及 `comparison/` 均成功。test 已被本次授权评测使用，今后根据这些结果调参或选模不能继续声称 test 未见；当前结论是同配方合成扰动下的表现，不等于真实天气场景泛化。
 
+### 当前原因分析与下一步
+
+上述评测后的原因分析：用户提出后续重点关注三个增强场景，并问是否场景差别不明显。仅统计增强图、排除 E0 的四模型理想逐图选择，validation 均值由混合 61.5041% 到 oracle 64.7977%（+3.2937 点），test 46.6681% 到 49.4180%（+2.7499 点）。仍有逐图互补空间，不能等同实际路由收益。当前更直接的两个实验因素是原图 validation 选模与不同累计训练输入量；最佳轮前混合约为各专家的 3.9—4.9 倍。Jarvis 建议下一轮先按对应增强 validation 选专家并明确步数预算，基于 validation 分析赢家特征；不直接扩大增强强度。本轮仅分析，未启动新训练。[完整分析](../../../../research/cyanobacteria-scene-augmentation/SCENE_EVALUATION_V1.md#2026-10-03-原因分析与增强图互补性)。
+
 ### 国庆第一步：场景增强原型
 
 已在 3090 服务器现有环境生成 20 张训练图 × 3 种视觉假设 × 3 档强度，共 180 张预览；训练样本覆盖 17 个日期和 20 个拍摄段。复用 V1 日期隔离划分（821 train / 186 validation / 193 test），只读取 train 和少量未经增强的 validation 参考像素，test 像素未读取；源项目与数据未修改，也没有重新运行 E0 推理。所有原型均标记为未批准训练。[实跑来源](command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype)
