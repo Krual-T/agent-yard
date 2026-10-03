@@ -123,7 +123,9 @@ sources:
 
 用户随后要求补训全场景混合基线，并明确只用 V1、V2 暂不用，正式口径见[项目规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。E0 仅为初始化与原始性能参照，现有 oracle 差距不能视为相对混合基线的收益。已从生成 manifest 确认原增强与三专家均基于 V1。混合集为 8,210 个独立样本（821 原图＋7,389 增强），数据根 `/home/tsk/projects/cyanobacteria_mae/data/scene-experts/nationalday-three-scenes-v1-pooled/`，manifest 已 complete；均匀遍历、原图 10%、各增强场景 30%。相同架构与 E0 初始化，最多 60 轮、patience 12，每轮步数为单专家约 2.5 倍，不是相同计算预算对照。
 
-混合补训于 2026-10-02 23:07（Asia/Shanghai）在 GPU 0 启动，supervisor PID `2344895`；已确认首轮实际训练达到 84/4105 batch，GPU 利用率约 95%。日志为原运行根的 `pooled.log`，checkpoint 为 `checkpoints/exp-20261002-three-scenes-v1-pooled/`；PID 恢复时实时核验。训练结束自动评测到 `evals/pooled/`，以 `pooled` 为基线汇总到 `comparison-pooled/`，历史 E0 汇总不覆盖。下一步读取补训状态及新比较结果，再推进 MAE；本次不使用 V2，也不再重启已有专家。三专家整体更保守且场景代理结果与增强命名不完全一致，不能按名字直接认定专长；具体数据见[表现解释](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#三位专家当前表现的解释)。
+2026-10-03 12:45（Asia/Shanghai）查询确认混合补训成功，于当天 11:35 结束，训练 45 轮、最佳第 33 轮，正常早停；双卡空闲。日志为原运行根的 `pooled.log`，checkpoint 为 `checkpoints/exp-20261002-three-scenes-v1-pooled/`；评测 `evals/pooled/` 与主要基线汇总 `comparison-pooled/` 均已生成。混合基线全局前景 IoU 为 0.784293，三专家分别比它低 0.8054、0.9280、0.8302 个百分点；各在 70、70、71 张图上胜过它。含混合、E0、三专家的五模型逐图 oracle 为 0.657439，最佳单模型混合为 0.619595，差 3.7844 个百分点，尚非实际路由收益。下一步基于新比较结果推进 MAE；只用 V1。详见[完整结果](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#2026-10-03-混合基线完成)。
+
+本次核查冻结划分 manifest：2026-08-28 按拍摄日期整组划分，17/6/6 日期对应 821/186/193 张，验证与测试日期由显式参数指定，不是逐图随机抽样。所有模型共用未经增强的 186 张 validation，并用于早停选轮；test 未用于本轮评测。真实局限：validation 没有全空前景原图且只有 V 相机后缀，无法充分评价纯净水面误报和 W 相机泛化；不擅自更改已有划分。[日期与划分细节](../../../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md#验证集划分核查)。
 
 ### 国庆第一步：场景增强原型
 
