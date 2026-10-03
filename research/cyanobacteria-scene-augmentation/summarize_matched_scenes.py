@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize the common augmented validation after matched-budget retraining."""
+"""Summarize the common augmented validation after V1 scene retraining."""
 import argparse
 import json
 from pathlib import Path
@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--experiment", type=Path, required=True)
     args = parser.parse_args()
     root = args.experiment
+    protocol = json.loads((root / "protocol.json").read_text())
     samples = [json.loads(line) for line in (root / "validation_samples.jsonl").read_text().splitlines()]
     metadata = {r["image"]: r for r in samples}
     evaluations = {}
@@ -41,8 +42,8 @@ def main():
             stats[model] = {**foreground_metrics(counts), "per_image_iou_mean": sum(scores[model]) / len(names)}
         groups[scene] = {"image_count": len(names), "models": stats,
                          "oracle_mean": sum(max(scores[m][i] for m in MODELS) for i in range(len(names))) / len(names)}
-    lines = ["# V1 统一训练预算规则后的增强 validation 比较", "",
-             "四模型同一初始化、原图采样比例、最大训练步数、学习率计划、验证间隔及早停耐心。实际停止步数可不同。",
+    lines = ["# V1 四模型增强 validation 比较", "",
+             protocol.get("training_description", "四模型同一初始化、原图采样比例、最大训练步数、学习率计划、验证间隔及早停耐心。实际停止步数可不同。"),
              "专家按对应增强 validation 选模，混合按三场景联合选模；此处统一在1674张增强 validation交叉比较。",
              "本表属于选模使用的validation结果，不是独立测试成绩；此次未重新评测test。", "",
              "| 模型 | 暗光/阴影 | 低对比 | 反光/波纹 | 增强整体 |", "| --- | ---: | ---: | ---: | ---: |"]

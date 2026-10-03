@@ -64,6 +64,9 @@ sources:
   - id: matched-scene-retraining
     resource: conversation://lifekernel/2026-10-03-matched-scene-retraining
     author: human:tang-shaokun
+  - id: augmented-only-epoch-retraining
+    resource: conversation://lifekernel/2026-10-03-augmented-only-epoch-retraining
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -116,7 +119,7 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 同日，汤少坤要求补训混合基线，并明确当前增强、专家训练与基线补训只使用 V1，V2 暂不使用。这一要求覆盖此前关于扩大到 V2 的历史建议。[本人要求](conversation://lifekernel/2026-10-02-pooled-training-v1-only)
 
-2026 年 10 月 3 日，汤少坤要求按场景选模和训练量对齐的分析重新训练，并询问固定轮次与统一早停的公平性。当前重点为三个增强场景的交叉表现和互补性，原图评测留作辅助；这不要求删除训练原图。Jarvis 本轮采用统一最大优化步数、验证间隔及早停耐心，专家按各自增强 validation 选模、混合模型按三场景联合选模；具体工程参数与执行状态见[统一预算重训](../../research/cyanobacteria-scene-augmentation/MATCHED_RETRAIN_V1.md)，不将该方案等同于相同实际计算量。[本人重训要求](conversation://lifekernel/2026-10-03-matched-scene-retraining)
+2026 年 10 月 3 日，汤少坤要求重训，随后明确以完整数据集轮次训练、不采用固定步数采样，并纠正训练集也应去掉原图。当前 train、validation、test 均只含 V1 三个场景的增强图；混合模型的每个集合为三个专家对应集合的并集。最终比较是混合通用模型对三个专家加实际路由的完整系统，单模型等步数不代表系统总计算量公平。此前保留原图的固定步数实验已停止；Jarvis 按最多 60 个完整 epoch、每轮验证、连续 12 轮未改善早停重新启动，具体执行见[纯增强轮次重训](../../research/cyanobacteria-scene-augmentation/EPOCH_RETRAIN_V1.md)。[本人明确纠正](conversation://lifekernel/2026-10-03-augmented-only-epoch-retraining)
 
 ## MAE 命名
 
