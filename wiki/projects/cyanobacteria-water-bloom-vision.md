@@ -61,6 +61,9 @@ sources:
   - id: pooled-training-v1-only
     resource: conversation://lifekernel/2026-10-02-pooled-training-v1-only
     author: human:tang-shaokun
+  - id: matched-scene-retraining
+    resource: conversation://lifekernel/2026-10-03-matched-scene-retraining
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -112,6 +115,8 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 2026 年 10 月 2 日，汤少坤进一步明确主要实验基线应为用全部场景数据混合训练的通用模型。E0 的角色改称初始化模型与原始性能参照，不能替代全场景混合训练基线。评价场景专家及 MAE 的价值，需要比较混合训练单模型与分场景专家／实际路由；此前相对 E0 的结果仅作为历史参照。[本人纠正](conversation://lifekernel/2026-10-02-pooled-scene-baseline-correction)
 
 同日，汤少坤要求补训混合基线，并明确当前增强、专家训练与基线补训只使用 V1，V2 暂不使用。这一要求覆盖此前关于扩大到 V2 的历史建议。[本人要求](conversation://lifekernel/2026-10-02-pooled-training-v1-only)
+
+2026 年 10 月 3 日，汤少坤要求按场景选模和训练量对齐的分析重新训练，并询问固定轮次与统一早停的公平性。当前重点为三个增强场景的交叉表现和互补性，原图评测留作辅助；这不要求删除训练原图。Jarvis 本轮采用统一最大优化步数、验证间隔及早停耐心，专家按各自增强 validation 选模、混合模型按三场景联合选模；具体工程参数与执行状态见[统一预算重训](../../research/cyanobacteria-scene-augmentation/MATCHED_RETRAIN_V1.md)，不将该方案等同于相同实际计算量。[本人重训要求](conversation://lifekernel/2026-10-03-matched-scene-retraining)
 
 ## MAE 命名
 
