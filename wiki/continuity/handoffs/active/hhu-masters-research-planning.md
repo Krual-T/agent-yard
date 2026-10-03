@@ -157,6 +157,8 @@ validation 的三场景均由混合模型领先。test 三场景前景 IoU：混
 
 2026-10-03 21:54（Asia/Shanghai）实时查询：混合已完成13轮，正在第14轮约70%，最佳第7轮，合并增强validation前景IoU为78.1499%；暗光于21:53:42成功结束38轮，最佳第26轮，对应增强validation前景IoU为78.1978%，符合连续12轮未改善早停，正在执行全1674张增强validation交叉评测（约31%）。低对比尚未启动，待混合结束；反光尚未启动，待暗光评测结束。两卡均正常工作，无已报告错误，comparison尚未生成。两项最佳成绩验证范围不同，不能直接排名。
 
+后续训练／评测报告须同时列前景IoU、背景IoU、两类mIoU，口径见[项目报告要求](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。当前训练器manifest的best_metrics.iou已经是两类mIoU，背景可由2×iou−foreground_iou恢复；自动交叉报告脚本已加入从全局混淆计数计算的background_iou与miou。仅改展示，不改选模指标。
+
 ### 国庆第一步：场景增强原型（历史）
 
 已在 3090 服务器现有环境生成 20 张训练图 × 3 种视觉假设 × 3 档强度，共 180 张预览；训练样本覆盖 17 个日期和 20 个拍摄段。复用 V1 日期隔离划分（821 train / 186 validation / 193 test），只读取 train 和少量未经增强的 validation 参考像素，test 像素未读取；源项目与数据未修改，也没有重新运行 E0 推理。所有原型均标记为未批准训练。[实跑来源](command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype)
