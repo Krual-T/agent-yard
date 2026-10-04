@@ -161,6 +161,10 @@ validation 的三场景均由混合模型领先。test 三场景前景 IoU：混
 
 后续训练／评测报告须同时列前景IoU、背景IoU、两类mIoU，口径见[项目报告要求](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。当前训练器manifest的best_metrics.iou已经是两类mIoU，背景可由2×iou−foreground_iou恢复；自动交叉报告脚本已加入从全局混淆计数计算的background_iou与miou。仅改展示，不改选模指标。
 
+2026-10-04 应用户要求分析本轮混合增强validation上的互补性，复用四模型逐图混淆计数，没有重新训练或推理test。按全局前景IoU最大化、每图只选一个完整输出的oracle：仅三专家前景/背景/mIoU为80.42%/88.54%/84.48%，混合加三专家为81.53%/89.13%/85.33%，混合固定模型为78.15%/86.68%/82.41%。前景oracle通过整数比值迭代求得零残差解，小规模穷举对照通过；表中背景和mIoU是同一次选择的结果，不宣称它们各自也被全局优化。
+
+按已知增强场景选同名专家只有77.71%/86.63%/82.17%；仅反光场景用反光专家、其余用混合为78.37%/86.97%/82.67%。至少一个专家逐图前景IoU严格超过混合的图有1114/1674（集合可重叠：暗光698、低对比553、反光623）。另一个统计口径下，逐图前景IoU均值的固定混合/三专家oracle/四模型oracle为61.25%/63.47%/64.63%，不能与全局78.15%混比。存在理想逐图路由收益空间，但并非实际路由或独立test成绩；下一步应从逐图赢家和收益学习路由，不能只依赖三场景标签。方法及结果见[本轮互补分析](../../../../research/cyanobacteria-scene-augmentation/results-epoch-20261004/complementarity.md)，复现入口为research下analyze_epoch_complementarity.py。
+
 ### 国庆第一步：场景增强原型（历史）
 
 已在 3090 服务器现有环境生成 20 张训练图 × 3 种视觉假设 × 3 档强度，共 180 张预览；训练样本覆盖 17 个日期和 20 个拍摄段。复用 V1 日期隔离划分（821 train / 186 validation / 193 test），只读取 train 和少量未经增强的 validation 参考像素，test 像素未读取；源项目与数据未修改，也没有重新运行 E0 推理。所有原型均标记为未批准训练。[实跑来源](command://ssh/hhu-lab-3090-tsk/2026-10-02-scene-augmentation-prototype)
