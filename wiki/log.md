@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-04
+* **Update**: 分析暗光与低对比专家独立贡献、增强机制及低对比泛化瓶颈；建议先验证收益路由再决定重定义场景
 * **Update**: 按本人要求记住 DATGS RAG Server 和 Worker SSH 地址
 * **Update**: Confirmed Feishu delivery of DATGS RAG investigation
 * **Update**: Recorded DATGS shared RAG deployment and current MinerU/Paddle parsing routes
