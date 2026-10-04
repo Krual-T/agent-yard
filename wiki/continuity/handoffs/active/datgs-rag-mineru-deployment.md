@@ -30,6 +30,8 @@ sources:
 
 ## 登录与实际部署关系
 
+2026-10-04 汤少坤明确要求记住 RAG Server 和 Worker 地址，已将这两个访问身份纳入[设备与访问](../../../infrastructure/devices-and-access.md#ssh-服务器)；该页为长期地址的权威记录，下表保留本次部署核验快照。
+
 | 对象 | SSH 入口 | 当日实测 |
 | --- | --- | --- |
 | DATGS 生产 | `datgs-backend-prod`，`root@112.126.84.162:22` | 公钥登录成功；代码 `/root/datgs-backend`，HEAD `3a067f8c` |

@@ -83,6 +83,12 @@ sources:
   - id: datgs-nanwang-test-access-verification
     resource: command://ssh/datgs-nanwang-test/2026-09-29
     author: system:remote
+  - id: datgs-rag-addresses-owner-confirmation
+    resource: conversation://lifekernel/2026-10-04-datgs-rag-mineru
+    author: human:tang-shaokun
+  - id: datgs-rag-access-verification
+    resource: command://ssh/datgs-rag/2026-10-04-readonly-inspection
+    author: system:remote
 ---
 
 # 设备与访问
@@ -116,7 +122,11 @@ sources:
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 南网测试服务器 | `iZbp1h7aq22bg74lqyuxd8Z` | Linux，x86_64 | `datgs-nanwang-test` → `root@47.98.132.245` | 2026-09-29 按汤少坤要求从旧地址 `39.107.193.134` 切换。LifeKernel 主机和 Fayu 开发机均已更新别名并验证各自 ED25519 公钥登录；前端端口 4520，部署目录 `/srv/nanwang-c86`。开发环境依赖与受限隧道见[南网开发环境](../continuity/handoffs/active/datgs-nanwang-worktree.md)。 |
 | DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存、246 GiB 根文件系统。已验证公钥登录。 |
+| DATGS 依赖的 RAG Server | `iZ2zeisw0vj7lk7pp2cwf5Z` | Linux | `ssh root@60.205.255.95`，端口 `22` | AlgoRAG Server；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
+| DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |
+
+RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要求记住；本页为这两个访问入口的权威记录。两套 DATGS 当日共用 RAG dev 的调用关系、代码目录、MinerU/Paddle 解析分工和飞书认证信息来源入口见[部署排查记录](../continuity/handoffs/active/datgs-rag-mineru-deployment.md)。这里只保存访问身份，不保存密码；当日登录成功不代表未来始终可达。[本人确认](conversation://lifekernel/2026-10-04-datgs-rag-mineru) [登录核验](command://ssh/datgs-rag/2026-10-04-readonly-inspection)
 
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
 
