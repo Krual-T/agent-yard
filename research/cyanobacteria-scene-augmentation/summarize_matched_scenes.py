@@ -49,8 +49,10 @@ def main():
              "专家按对应增强 validation 选模，混合按三场景联合选模；此处统一在1674张增强 validation交叉比较。",
              "本表属于选模使用的validation结果，不是独立测试成绩；此次未重新评测test。", "",
              "各指标由对应集合的全局像素混淆计数计算；mIoU为前景与背景IoU的算术平均，不是逐图IoU平均。", ""]
+    titles = protocol.get("scene_titles", {"dark_shadow": "暗光/阴影", "low_contrast": "低对比", "glare_wave": "反光/波纹"})
+    header = "| 模型 | " + " | ".join(titles[s] for s in MODELS[1:]) + " | 增强整体 |"
     for metric, label in (("foreground_iou", "前景 IoU"), ("background_iou", "背景 IoU"), ("miou", "mIoU（前景＋背景）")):
-        lines.extend([f"## {label}", "", "| 模型 | 暗光/阴影 | 低对比 | 反光/波纹 | 增强整体 |", "| --- | ---: | ---: | ---: | ---: |"])
+        lines.extend([f"## {label}", "", header, "| --- | ---: | ---: | ---: | ---: |"])
         for model in MODELS:
             values = [groups[s]["models"][model][metric] * 100 for s in (*MODELS[1:], "all")]
             lines.append("| " + model + " | " + " | ".join(f"{v:.2f}%" for v in values) + " |")

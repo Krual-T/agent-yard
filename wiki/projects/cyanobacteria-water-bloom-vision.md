@@ -70,6 +70,9 @@ sources:
   - id: background-miou-reporting
     resource: conversation://lifekernel/2026-10-03-background-miou-reporting
     author: human:tang-shaokun
+  - id: mechanism-directed-augmentation-implementation
+    resource: conversation://lifekernel/2026-10-04-mechanism-augmentation-approved
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -111,6 +114,8 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 - 毕业论文要求两个大模块或主要创新点；第二个模块目前没有已确认方案。毕业约束的权威记录见 [`汤少坤`](../identity/tang-shaokun.md)。
 
 ## 当前规划任务
+
+2026-10-04，汤少坤要求围绕论文目标，从第一性原理分析现有问题并将调研用于解决问题，随后授权按建议执行：将三场景重构为低照度与噪声、弱藻水分离、镜面反光干扰，保持现有模型结构，构建完整增强数据后训练三专家与混合模型，再推进面向专家相对优势的路由。实现参数和执行入口统一见[成像机制增强与专家训练](../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)，运行状态从[续接页](../continuity/handoffs/active/hhu-masters-research-planning.md)恢复。沿用下文已确认的V1、纯增强、完整epoch与三类IoU报告口径。[本次授权](conversation://lifekernel/2026-10-04-mechanism-augmentation-approved)
 
 截至 2026 年 8 月 27 日，近期优先事项是向老师提交一份以两周为单位的项目实现计划表。老师要求计划逐项对应实施方案章节，汤少坤后续按本人统一负责 `3.2—3.5` 全部任务的口径编制；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 

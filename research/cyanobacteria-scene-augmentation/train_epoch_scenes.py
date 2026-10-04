@@ -119,7 +119,7 @@ def train(args):
         batch_size=protocol["batch_size"], grad_accum_steps=protocol["grad_accum_steps"], num_workers=6,
         encoder_lr=3e-5, head_lr=3e-5, max_epochs=protocol["max_epochs"], freeze_epochs=0,
         warmup_epochs=protocol["warmup_epochs"], early_stop_patience=protocol["early_stop_patience_epochs"],
-        checkpoint_dir=project / "checkpoints" / f"exp-20261003-v1-epoch-{args.model}",
+        checkpoint_dir=project / "checkpoints" / f"{protocol.get('checkpoint_prefix', 'exp-20261003-v1-epoch')}-{args.model}",
         train_list=data / "splits" / f"train-{args.model}.txt",
         val_list=data / "splits" / f"validation-{args.model}.txt",
         test_list=data / "splits" / f"test-{args.model}.txt", seed=42, augmentation_profile="geometry",
