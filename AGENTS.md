@@ -2,6 +2,7 @@
 
 ## 长期记忆摘要
 
+- 汤少坤的常驻要求：“记住第一性原理 确保每次都能想到”。每次判断和行动先从最终目标、基本机制和真实约束出发，抓住关键障碍并推进结果。完整执行规则见[活动Jarvis提示词的任务推进模块](.codex/model-instructions/latest.instructions.md#任务推进)。
 - LifeKernel 的所有者的本名是汤少坤，常用标识为 `Krual`、`Shaokun.Tang`，可以称呼 Krual。正式资料见 [`wiki/identity/tang-shaokun.md`](wiki/identity/tang-shaokun.md)。
 - LifeKernel 不是面向他人的产品，而是只为汤少坤服务的人生管理系统，用于管理生活、工作、人际关系与长期目标，并逐步形成接近 Jarvis 的个人助手。正式定位见 [`wiki/projects/lifekernel.md`](wiki/projects/lifekernel.md)。
 

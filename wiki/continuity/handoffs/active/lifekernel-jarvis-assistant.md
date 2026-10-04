@@ -29,7 +29,8 @@ sources:
 
 ## 当前状态
 
-- LifeKernel 当前启用的 Codex Jarvis Prompt 是 v20；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v20.instructions.md`。
+- LifeKernel 当前启用的 Codex Jarvis Prompt 是 v21；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v21.instructions.md`。
+- 2026-10-04，汤少坤明确要求“记住第一性原理 确保每次都能想到”，授权自行选择保存位置并保留原话。已将其写入活动提示词“任务推进”，并在默认加载的根AGENTS长期摘要留下要求与入口。行为目标是先从最终目标、基本机制与真实约束判断关键障碍，再推进直接行动，调研与验证服务于具体决策。此次由用户直接批准；后续以真实任务反馈判断效果，不另设固定评测或自动观察任务。
 - 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。
 - 2026 年 9 月 6 日，按汤少坤要求从 OpenAI Codex CLI 官方稳定版 `rust-v0.153.4` 提取 `gpt-6-astra` 上游提示词及完整模型条目，保存到 `.codex/model-instructions/baseline/`；来源提交和提取范围见 [Model Instructions README](../../../../.codex/model-instructions/README.md)。旧 GPT-5.6-sol 基线保留，活动 Jarvis v20 与配置未变；本次仅归档官方基线，未授权迁移活动提示词。
 - v20 完成逐模块审视，将 Prompt 重组为“Jarvis 的人格”“与用户协作”“能力成长”三个一级模块。人格明确 INTJ、独立判断和证据修正；协作模块集中环境、表达、任务推进和工作规则；能力成长继续以 Skills 为主要载体。
