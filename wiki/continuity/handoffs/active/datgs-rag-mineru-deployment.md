@@ -1,0 +1,83 @@
+---
+type: Continuity Handoff
+title: DATGS RAG 部署与 MinerU 解析链路
+description: 恢复 DATGS 线上与测试共用的 RAG Server、AutoDL Worker 登录入口，以及知识库、聊天附件、审验三条解析链路
+tags: [continuity, datgs, rag, mineru, deployment]
+status: stable
+generated:
+  by: lifekernel-continuity/1
+  at: 2026-10-04T12:48:01+08:00
+sources:
+  - id: owner-investigation-request
+    resource: conversation://lifekernel/2026-10-04-datgs-rag-mineru
+    author: human:tang-shaokun
+  - id: server-address-message
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_026bd1bb129658d27e4eb811b12132a8&position=2855
+    author: human:pan-xiaoquan
+  - id: worker-address-message
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_e87987c66ffb4464369f1495192d254a&position=3901
+    author: human:deng-caifang
+  - id: deployment-inspection
+    resource: command://ssh/datgs-rag/2026-10-04-readonly-inspection
+    author: system:remote
+---
+
+# DATGS RAG 部署与 MinerU 解析链路
+
+## 排查范围与时效
+
+汤少坤要求找到 DATGS 线上、测试实际依赖的 RAG Server 和 Worker，核对当前源码及部署是否使用 MinerU，并通过飞书发给本人。用户随后要求先验证登录，缺地址时从飞书聊天找。2026-10-04 已只读完成配置、进程、源码与既有日志核对；未部署、改配置、重启或提交解析任务。以下均为当日快照，后续操作必须重查运行态。
+
+## 登录与实际部署关系
+
+| 对象 | SSH 入口 | 当日实测 |
+| --- | --- | --- |
+| DATGS 生产 | `datgs-backend-prod`，`root@112.126.84.162:22` | 公钥登录成功；代码 `/root/datgs-backend`，HEAD `3a067f8c` |
+| DATGS 测试 | `datgs-backend-test`，`root@60.205.162.239:22` | 公钥登录成功；代码 `/root/datgs-backend`，HEAD `a6d4badd` |
+| 两套 DATGS 使用的 RAG Server | `root@60.205.255.95:22` | 从飞书已有登录信息验证成功；主机 `iZ2zeisw0vj7lk7pp2cwf5Z`；代码 `/root/ragservice`，`develop@2c69898` |
+| 对应 RAG Worker | `ssh -p 22482 root@connect.westx.seetacloud.com` | 从 2026-09-28 私聊已有登录信息验证成功；主机 `autodl-container-4c5e4083c6-ceb67e0d`；实际运行代码 `/root/ragservice`，`develop@2c69898` |
+| 开发机 RAG 源码 | `fayu-dev-tsk:/home/tsk/projects/ragservice` | 同为 `2c69898`；当日工作区干净 |
+
+新找到的两台机没有创建 SSH 别名或写入公钥；未保存密码。再次连接可从来源消息取已有认证信息，仅在进程内使用，不输出或保存原消息中的凭据。Worker 上另有 `/root/autodl-tmp/ragservice`，不是运行进程工作目录，且无 Git 元数据，不要混淆。
+
+两套 DATGS 的 `ALGORAG_BASE_URL` 都是 `https://api.algoragdev.cn/`。测试 API 主子进程环境直接确认；生产 API 没有继承该字段，按 `server/asgi.py:5` → `load_settings()` → `server/application/settings.py:693,1300,1546` 读取根 `.env:95`。生产 `.env` 修改早于现存 API 启动，未直接读取进程内存中的 Settings。
+
+域名 DNS 指向 `60.205.255.95`，该机 Nginx `/www/server/panel/vhost/nginx/api.algoragdev.cn.conf:88` 转发到本机 `6006`，实际为 `/root/ragservice` 的 Gunicorn API。RAG Server 与 AutoDL Worker 都加载 `service_conf_dev.yaml`，共用相同 Redis endpoint 的 DB 31、PostgreSQL 数据库 `fayurag-dev`。因此这两套 DATGS 当前并未使用两套独立 RAG 基础设施；是否有业务级数据隔离未在本次审计范围内，不能由共用基础设施直接推断数据串用。
+
+历史消息把 `60.205.255.95` 标作 AlgoRAG 测试 Server、`60.205.162.239` 标作 AlgoRAG 正式 Server。后者当日仍有 `/root/ragservice`、6006 API，HEAD `99d1b8b`，同时承载 DATGS 测试后端。但本次两套 DATGS 的地址指向前者，不能把历史环境标签当成当前调用关系。历史旧 Worker 未逐台追查。
+
+## MinerU 的实际使用范围
+
+| 业务场景 | 当日部署行为 |
+| --- | --- |
+| AlgoRAG 知识库文件入库/重解析 | 仍使用 MinerU 分支；受文件类型、`layout_recognize` 与 PDF 路由策略控制，不是所有文件都必经 MinerU |
+| DATGS 普通聊天附件 | 本地解析：PDF 为 PyMuPDF，DOCX 为 python-docx，表格为 openpyxl/xlrd，PPTX 为 python-pptx；未走 MinerU |
+| DATGS 智能审验 | DATGS 仍调用名字带 `mineru` 的 raw 解析接口，但消费进程实际设置 `RAW_REVIEW_PARSER=paddle`，当前执行 PaddleOCR |
+
+RAG Worker 有 5 个 `rag/svr/task_executor.py` 进程（索引 0–4），知识库解析使用 `MINERU_APISERVER=http://127.0.0.1:6008`、`MINERU_BACKEND=pipeline`。同机 `mineru-api` 进程由 `/root/autodl-tmp/mineru_install/.venv/bin/mineru-api` 启动，包版本 `3.1.14`，绑定 `127.0.0.1:6008`。只读 OpenAPI 请求返回 HTTP 200，并存在 `/file_parse`。
+
+Worker `logs/ragflow_2026-10-04.log` 中有 7 条 `Using MinerU`、7 条 `/file_parse` 调用、7 条 MinerU `CHUNK:PARSE_END`；前一日日志有 113 条调用。该计数是日志事件/解析调用数量，不等同于独立文件数。10-04 的调用证据在日志第 66、101、109 行等位置；足以证明当前仍在调用而非仅保留依赖。
+
+知识库调用链：DATGS `server/api.py:369,389` → `server/algoragservice/rag_sync_service.py:486,615` → RAG `/{kb_id}/upload_and_parse` / `/{kb_id}/parse` → Redis 任务 → `rag/svr/task_executor.py:815,845` → parser chunk → MinerU `/file_parse`。
+
+RAG 部署与开发代码的关键位置（均相对 `/root/ragservice` 或开发机仓库）：
+
+- `api/apps/sdk/kb_manager.py:110`：SDK 新建知识库未指定解析器时默认 MinerU。
+- `rag/app/naive.py:695,728,808,1070`：图片、DOCX、PDF、XLSX 的 MinerU 分支。XLSX 可回退本地 Excel；TXT/CSV/XLS 等仍有本地解析路径。
+- `rag/app/presentation.py:467`：PPTX 在 presentation parser 内可走 MinerU。
+- `rag/app/naive.py:913`：PDF 可先走 fast_text/LiteParse，质量不足再回退 MinerU，不能把配置 MinerU 等同于每份 PDF 均调用它。
+- `deepdoc/parser/mineru_parser.py:585`：实际 HTTP `/file_parse` 调用。
+
+审验链路：DATGS `server/review/pdf_parser.py:144,153,200`、`server/algoragservice/rag_sync_service.py:197` → `/api/v1/parser/mineru/tasks`。PDF/TXT 主稿、DOCX 转 PDF 的版面定位及待解析 PDF 材料都可进入该接口。DOCX 本地正文仍保留，远程定位失败可降级；普通聊天 PDF 不走该链路。
+
+RAG `api/apps/sdk/parser_manager.py:43` 提交独立 raw 任务；`rag/svr/raw_mineru_task.py:373` 根据 `RAW_REVIEW_PARSER` 分派。Server 和 AutoDL 上各有 4 个 `rag.svr.raw_review_worker`，均为 `paddle`，消费 `raw_paddle_review_local` / `raw_paddle_review_local_workers`。知识库 task_executor 的 `RAW_MINERU_CONSUMER_COUNT=0` 只关闭其内嵌 raw 消费，不关闭知识库 MinerU。Paddle 审验服务入口为 `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`，本次未进一步登录该下游主机。
+
+普通聊天 PDF 的 `server/attachment_runtime/providers/pdf_local.py:23,38,51` 使用 `fitz` 及 `page.get_text("text")`；缺文字层只记录警告，未接 MinerU/Paddle OCR 回退。两套部署未发现独立原生知识库源码及注册入口，不应把开发规划当作已部署行为。
+
+## 后续边界
+
+2026-10-04 12:52（北京时间），完整报告已由 `work-report` 应用 bot 私发给汤少坤工作飞书，发送成功，消息 ID `om_x100b6329f67488a0b2ab69517bc1d6d`。未发送到项目群或其他人。
+
+本轮仅排查、汇报，无待部署改动。若下一步调整 MinerU，应限定在知识库 parser/Worker；若调整审验，应检查 raw 队列、`RAW_REVIEW_PARSER` 与 Paddle 服务。两套 DATGS 共用 RAG，修改会有共同影响，应先确认目标环境与范围。
+
+HEAD 只标识提交基线：RAG Server 有配置等本地改动，Worker 有 `docker/.env` 改动，DATGS 生产也有既存未提交修改，本轮均保留原状。

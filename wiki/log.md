@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-04
+* **Update**: Confirmed Feishu delivery of DATGS RAG investigation
+* **Update**: Recorded DATGS shared RAG deployment and current MinerU/Paddle parsing routes
 * **Update**: 完成V1纯增强混合验证集互补分析：仅三专家全局前景oracle80.42%，四模型81.53%，高于混合78.15%
 * **Update**: V1纯增强完整epoch四模型训练与交叉评测全部完成；混合整体领先，反光专家在反光子集领先
 
