@@ -8,6 +8,12 @@ generated:
   by: lifekernel-agent
   at: 2026-08-28T14:56:44+08:00
 sources:
+  - id: crack-routing-priority-20261005
+    resource: conversation://lifekernel/2026-10-05-crack-routing-priority
+    author: human:tang-shaokun
+  - id: crack-topk-oof-routing-2026
+    resource: https://doi.org/10.3390/electronics15020407
+    author: MDPI
   - id: paper-collection-request
     resource: conversation://lifekernel/2026-08-28-paper-library
     author: human:tang-shaokun
@@ -122,6 +128,16 @@ sources:
 Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF、BibTeX、引用键、重复文献、附件同步和数百篇条目。文献管理器只解决“有什么资料”，Wiki 解决“这些资料对汤少坤的目标意味着什么”；二者不应互相替代。
 
 ## 2026-10-05 性能监督路由调研
+
+### 重点参考：裂缝分割 Top-K 专家路由
+
+2026-10-05，汤少坤明确要求记住这篇论文，认为与蓝藻项目非常相关。将其列为后续路由设计、实验对照和论文相关工作的优先参考；此优先级不表示已决定完整采用其方法。
+
+**Adaptive Expert Selection for Crack Segmentation Using a Top-K Mixture-of-Experts Framework with Out-of-Fold Supervision**，*Electronics*，2026，15(2):407。DOI：`10.3390/electronics15020407`。[论文原文](https://www.mdpi.com/2079-9292/15/2/407)。后续提到“裂缝那篇”“裂缝路由论文”默认指此文。
+
+它与本项目直接对应的链条是：多个完整分割专家 → 每图各专家的 IoU 性能矩阵 → 仅输入 RGB 的轻量路由器 → 选择或融合专家输出。重点借鉴五折 OOF 监督生成、ResNet-18＋MLP gate、IoU 直接归一化软标签＋KL，以及 Top-1／Top-2 对照。论文使用四种不同架构的裂缝专家，我们当前使用同架构、不同增强场景的三个蓝藻专家。已核查的公式、结果和实现信息见下方调研报告，恢复本主题时优先回看。
+
+### 调研与当前建议
 
 已核查裂缝分割逐图 IoU 软监督（Electronics 2026，15(2):407）、视觉代价敏感专家选择（ICCV 2013）、RouteLLM 的 pairwise logistic 实现及 ICML 2025 固定专家代价敏感路由。准确公式、原文链接、实现差异和当前方案统一保存在[路由调研报告](../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)。
 
