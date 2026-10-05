@@ -38,7 +38,31 @@ python3 research/cyanobacteria-scene-augmentation/build_router_matrix.py \
 
 四个异构裂缝分割专家，五折 OOF 生成每图四个前景 IoU。gate 为 ResNet-18＋MLP，只输入 RGB；软标签为 `t_j = IoU_j / sum(IoU)`，用 KL 训练。注意标签是直接归一化，不是温度 softmax。OOF 阶段冻结专家 backbone、每折微调 decoder 2,160 iterations；副本仅生成监督，部署专家保持冻结。未定位到该论文官方公开代码。
 
+2026-10-05 补查：完整 MoE 训练／OOF／融合代码和 gate 权重仍未找到，但已找到作者官方 [CrackRefineNet 仓库](https://github.com/AmmarOkran/CrackRefineNet)。这是 E4 单专家资源，基于 MMSegmentation 1.1.1，Apache-2.0 许可。README 提供 [RCFD 权重](https://drive.google.com/file/d/1p2KSbGwrH6LdBhFh92eUEbPgshkP-CXt/view)、[CFD 权重](https://drive.google.com/file/d/1gjXX9tE6y2I8udP8SKZmjd419NXPx9IK/view)、[Crack500 权重](https://drive.google.com/file/d/1hhGWZ-6jt9Drpjacs01ZAK9SqJyT3wFF/view)；本轮已打开三个文件落地页，未下载或加载 checkpoint。它们不是整套 MoE 权重，也未核实与 MoE 论文实验所用 E4 checkpoint 完全一致。
+
 表 3 中，RCFD 最强单专家 65.41%，硬监督 Top-1 为 65.48%，软监督 Top-2 概率融合为 67.82%；后两项同时改变了监督和融合方式。可借鉴质量表、RGB gate 和软监督；Top-2 作为后续融合对照，需要逐像素概率图，现有 confusion 不能推导融合收益。我们的主系统仍先执行一个专家。
+
+#### 训练到推理的实际流程
+
+1. 专家池为 CEN’23、ECSN’24、CrackMaster、CrackRefineNet，来自作者此前不同架构的工作；以前未覆盖的数据集按原配置补训。
+2. 在训练集内做五折，用其余四折微调专家 decoder，再在留出折预测并算单图 IoU，拼成 N×4 表。四专家乘五折是二十次短微调。原文没有充分展开 OOF 初始化 checkpoint 的来源；自己实现时需确保初始化也未见留出图像。
+3. 每行 IoU 直接除以行和得到软目标；硬目标则取最大值的专家编号。ResNet-18＋MLP 看 RGB 预测四维 softmax，分别以 KL／CE 训练；专家不参与 gate 的反向更新。
+4. 原文图片统一 512×512；AdamW，lr=1e-4，weight_decay=1e-4，batch=16，最多50 epochs，cosine＋linear warmup，前5轮冻结 gate backbone，随后解冻，patience=7。硬／软 gate 分别训练；准确 MLP 宽度等未由公开代码确认。
+5. 推理时 gate 先给权重，选择前两名，仅在两者间重新归一化，再融合像素概率图。例如权重为0.5／0.3／0.15／0.05，Top-2输出为0.625P1＋0.375P2，随后得到二值分割；不是先二值化再投票。
+6. gate 训练增强包括颜色扰动、灰度、翻转、±7°旋转、模糊，并沿用原 IoU 标签。我们强场景增强可能改变专家排名，应使用每个增强版本已实测的质量，不能沿用原图标签。
+
+原文表3的前景IoU／二类mIoU如下（%）：
+
+| 模型 | RCFD | Crack500 | CFD |
+| --- | --- | --- | --- |
+| 最强单专家 E4 | 65.41／81.97 | 62.02／79.56 | 54.57／76.81 |
+| 硬监督 Top-1 | 65.48／81.62 | 63.11／80.02 | 55.21／77.24 |
+| 软监督全专家融合 | 67.12／83.03 | 63.74／80.29 | 55.78／77.53 |
+| 软监督 Top-2 | 67.82／83.34 | 64.31／80.65 | 56.24／77.86 |
+
+来源为[论文原文](https://www.mdpi.com/2079-9292/15/2/407)，另可访问[作者上传的完整论文](https://www.researchgate.net/publication/399852306_Adaptive_Expert_Selection_for_Crack_Segmentation_Using_a_Top-K_Mixture-of-Experts_Framework_with_Out-of-Fold_Supervision)。文章以 CC BY 4.0 开放。原文表4的K=4结果与表3Soft略异；我们用同一个soft gate比较K=1/2/3，统一后处理，避免混入监督差异。
+
+落地顺序建议：先实现本文的 IoU 软目标＋KL，得到可复用的文献对照；在相同编码与划分下加入 gap 排序。主比较仍为三个专家 Top-1 对 pooled，同时评估同一个 soft gate 的 Top-2 作为精度／计算量对照。裂缝权重不是蓝藻路由的必要依赖，直接复用现有蓝藻专家即可。尚未启动这些实验。
 
 ### 视觉代价敏感选择：保存专家差值
 

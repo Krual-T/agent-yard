@@ -14,6 +14,9 @@ sources:
   - id: crack-topk-oof-routing-2026
     resource: https://doi.org/10.3390/electronics15020407
     author: MDPI
+  - id: crackrefinenet-official-resources
+    resource: https://github.com/AmmarOkran/CrackRefineNet
+    author: AmmarOkran
   - id: paper-collection-request
     resource: conversation://lifekernel/2026-08-28-paper-library
     author: human:tang-shaokun
@@ -136,6 +139,8 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 **Adaptive Expert Selection for Crack Segmentation Using a Top-K Mixture-of-Experts Framework with Out-of-Fold Supervision**，*Electronics*，2026，15(2):407。DOI：`10.3390/electronics15020407`。[论文原文](https://www.mdpi.com/2079-9292/15/2/407)。后续提到“裂缝那篇”“裂缝路由论文”默认指此文。
 
 它与本项目直接对应的链条是：多个完整分割专家 → 每图各专家的 IoU 性能矩阵 → 仅输入 RGB 的轻量路由器 → 选择或融合专家输出。重点借鉴五折 OOF 监督生成、ResNet-18＋MLP gate、IoU 直接归一化软标签＋KL，以及 Top-1／Top-2 对照。论文使用四种不同架构的裂缝专家，我们当前使用同架构、不同增强场景的三个蓝藻专家。已核查的公式、结果和实现信息见下方调研报告，恢复本主题时优先回看。
+
+2026-10-05 资源补查：完整 MoE 代码和路由器权重尚未找到；作者的 [CrackRefineNet 官方仓库](https://github.com/AmmarOkran/CrackRefineNet)公开 E4 单专家实现，并提供 RCFD／CFD／Crack500 权重链接。三个文件页面已打开，未下载加载；不能把该仓库称为整套 MoE 实现。实现细节、权重入口与性能表已补充到[调研报告](../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md#分割直接先例逐图-iou-监督-rgb-gate)。Jarvis 建议先实现该文软监督作为对照，再比较 gap 排序；同一 soft gate 比 Top-1／Top-2，避免监督和融合同时改变。实验尚未启动。
 
 ### 调研与当前建议
 
