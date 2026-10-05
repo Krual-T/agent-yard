@@ -107,6 +107,8 @@ sources:
 
 ## 当前阶段
 
+**2026-10-05 路由推进：** 用户要求判断是否构建性能真值矩阵，并上网调研路由方法。已完成[路由调研与方案](../../../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)，从现有 confusion 构建 validation 的 1,674×4 矩阵，位于本地 `tmp/router-matrix-20261005/performance_matrix.jsonl`，可用报告命令重建。三专家 winner 数为765／504／405；526张前两名差不足1点，768张的同名场景专家严格不是最优。Jarvis 推荐冻结三专家、RGB ResNet-18冻结编码＋MLP、性能gap加权pairwise logistic、Top-1执行；pooled独立对照，软IoU监督及无gap排序作消融。下一步实现按六日期分组的router开发CV；原val已参与专家选模，不称expert OOF。当前只调研和本地整理监督数据，未训练router、未改服务器、未推理新test。机制增强test尚未评测，但其源图的旧配方test历史上已使用，勿写“源图从未使用”。
+
 **2026-10-05 最新状态：** 12:18（Asia/Shanghai）实时查询确认成像机制增强实验的10,800张图构建、四模型训练及全部交叉评测均成功，双卡空闲；最后的弱分离训练于今日03:40结束。停止轮／最佳轮为混合21／9、低照度24／12、弱分离29／17、反光27／15。统一1,674张增强validation上，混合前景／背景／mIoU为77.91%／86.77%／82.34%，三专家oracle为80.77%／88.62%／84.70%，前景提升空间2.86个百分点。按场景选同名专家仅77.96%前景IoU；下一步优先训练逐图收益路由，当前尚无实际路由成绩。完整[交叉报告](../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/report.md)、[互补分析](../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/complementarity.md)及[实验入口](../../../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)已保存。本次只查询并汇总既有预测，未重训、未推理test。
 
 新运行根为服务器`/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/`，代码快照`experiments/mechanism-scenes-code-20261004/`，构建日志为运行根路径加`.build.log`，启动日志同前缀`.launch.log`。新权重前缀`exp-20261004-v1-mechanism-`，旧数据与权重保留。流水线已完成，不要重复启动。沿用V1 821/186/193日期划分、三个场景各三档、各集合纯增强、完整epoch最多60／patience12／seed42；暂不换架构、不增seed。新配方为近似逆ISP曝光／噪声、train参考驱动低频颜色迁移并保留细节、局部非周期细碎耀斑；本轮授权及论文主线见[项目规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。

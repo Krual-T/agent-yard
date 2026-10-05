@@ -121,6 +121,12 @@ sources:
 
 Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF、BibTeX、引用键、重复文献、附件同步和数百篇条目。文献管理器只解决“有什么资料”，Wiki 解决“这些资料对汤少坤的目标意味着什么”；二者不应互相替代。
 
+## 2026-10-05 性能监督路由调研
+
+已核查裂缝分割逐图 IoU 软监督（Electronics 2026，15(2):407）、视觉代价敏感专家选择（ICCV 2013）、RouteLLM 的 pairwise logistic 实现及 ICML 2025 固定专家代价敏感路由。准确公式、原文链接、实现差异和当前方案统一保存在[路由调研报告](../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)。
+
+Jarvis 当前建议：冻结三个场景专家，以 RGB 轻量编码和性能差值加权排序做 Top-1 路由；pooled 保留独立对照。质量矩阵保留所有专家的表现差，避免只存 winner 丢掉错选代价。裂缝论文的 IoU 直接归一化＋KL 作为监督对照，Top-2 概率融合暂列后续消融。已构建现有 validation 的 1,674×4 矩阵，尚未训练 router；建议按六个拍摄日期做 router 开发交叉验证，不称为专家 OOF。以上是研究建议，实际优劣等待路由实验。
+
 ## 2026-10-04 增强证据复核
 
 在查看实际训练图片后，汤少坤要求先调研，避免凭经验继续加大增强。已核查蓝藻合成、内陆水库、无人机耀斑、低照度与外观迁移论文及公开实现；具体方法、实验条件、代码缺口与取舍统一保存在[证据复核报告](../../research/cyanobacteria-scene-augmentation/EVIDENCE_REVIEW_20261004.md)。以下为Jarvis研究判断，尚未确认新配方，也未改数据或启动训练。
