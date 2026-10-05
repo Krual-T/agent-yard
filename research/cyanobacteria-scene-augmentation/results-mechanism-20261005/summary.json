@@ -1,0 +1,170 @@
+{
+  "dark_shadow": {
+    "image_count": 558,
+    "models": {
+      "pooled": {
+        "foreground_iou": 0.7823481741153,
+        "foreground_precision": 0.8932368642969458,
+        "foreground_recall": 0.8630515070991756,
+        "foreground_dice": 0.8778847875821258,
+        "per_image_iou_mean": 0.6142805208680893,
+        "background_iou": 0.8708544094633544,
+        "miou": 0.8266012917893272
+      },
+      "dark_shadow": {
+        "foreground_iou": 0.783232795453776,
+        "foreground_precision": 0.893950842016659,
+        "foreground_recall": 0.8634610212224876,
+        "foreground_dice": 0.8784414434846328,
+        "per_image_iou_mean": 0.6097229432528295,
+        "background_iou": 0.8714352980752234,
+        "miou": 0.8273340467644996
+      },
+      "low_contrast": {
+        "foreground_iou": 0.688634798078503,
+        "foreground_precision": 0.9009500846461548,
+        "foreground_recall": 0.7450403898875863,
+        "foreground_dice": 0.8156112841712138,
+        "per_image_iou_mean": 0.50031172270392,
+        "background_iou": 0.8296217247514539,
+        "miou": 0.7591282614149785
+      },
+      "glare_wave": {
+        "foreground_iou": 0.5868832319041686,
+        "foreground_precision": 0.9325335829692809,
+        "foreground_recall": 0.6129069542042829,
+        "foreground_dice": 0.7396678219353827,
+        "per_image_iou_mean": 0.4109082828349142,
+        "background_iou": 0.7954619635071193,
+        "miou": 0.691172597705644
+      }
+    },
+    "oracle_mean": 0.6445626836894527
+  },
+  "low_contrast": {
+    "image_count": 558,
+    "models": {
+      "pooled": {
+        "foreground_iou": 0.7727459114756241,
+        "foreground_precision": 0.8762243587287064,
+        "foreground_recall": 0.8674334297541902,
+        "foreground_dice": 0.8718067338058555,
+        "per_image_iou_mean": 0.6135937318063608,
+        "background_iou": 0.8624639405808414,
+        "miou": 0.8176049260282328
+      },
+      "dark_shadow": {
+        "foreground_iou": 0.7180399253840896,
+        "foreground_precision": 0.7929959212357821,
+        "foreground_recall": 0.8836734995608221,
+        "foreground_dice": 0.8358826995520057,
+        "per_image_iou_mean": 0.5891969225962559,
+        "background_iou": 0.8112636265228141,
+        "miou": 0.7646517759534519
+      },
+      "low_contrast": {
+        "foreground_iou": 0.7677951834016462,
+        "foreground_precision": 0.8750533139998329,
+        "foreground_recall": 0.8623342345135525,
+        "foreground_dice": 0.8686472172915767,
+        "per_image_iou_mean": 0.6148644968512782,
+        "background_iou": 0.8597785109317533,
+        "miou": 0.8137868471666998
+      },
+      "glare_wave": {
+        "foreground_iou": 0.7365594238764206,
+        "foreground_precision": 0.8226480639912583,
+        "foreground_recall": 0.8755976549929376,
+        "foreground_dice": 0.8482974020344686,
+        "per_image_iou_mean": 0.5936490425434787,
+        "background_iou": 0.8304097998600557,
+        "miou": 0.7834846118682381
+      }
+    },
+    "oracle_mean": 0.6517444624336469
+  },
+  "glare_wave": {
+    "image_count": 558,
+    "models": {
+      "pooled": {
+        "foreground_iou": 0.7824025583831291,
+        "foreground_precision": 0.8879009463930413,
+        "foreground_recall": 0.8681590457571052,
+        "foreground_dice": 0.8779190253102755,
+        "per_image_iou_mean": 0.619407887887882,
+        "background_iou": 0.8697738549965996,
+        "miou": 0.8260882066898644
+      },
+      "dark_shadow": {
+        "foreground_iou": 0.7481989076090646,
+        "foreground_precision": 0.8544076160261015,
+        "foreground_recall": 0.8575289183724474,
+        "foreground_dice": 0.8559654217292054,
+        "per_image_iou_mean": 0.5937792457717588,
+        "background_iou": 0.8452317758399631,
+        "miou": 0.7967153417245139
+      },
+      "low_contrast": {
+        "foreground_iou": 0.7534268016111623,
+        "foreground_precision": 0.8761434210158946,
+        "foreground_recall": 0.8432390691860043,
+        "foreground_dice": 0.8593763947475479,
+        "per_image_iou_mean": 0.6067931087356448,
+        "background_iou": 0.8531301896637107,
+        "miou": 0.8032784956374365
+      },
+      "glare_wave": {
+        "foreground_iou": 0.7880161339331564,
+        "foreground_precision": 0.887027429072692,
+        "foreground_recall": 0.8759261960387436,
+        "foreground_dice": 0.881441860594101,
+        "per_image_iou_mean": 0.6200851644002492,
+        "background_iou": 0.8723755822337359,
+        "miou": 0.8301958580834461
+      }
+    },
+    "oracle_mean": 0.6514737455650272
+  },
+  "all": {
+    "image_count": 1674,
+    "models": {
+      "pooled": {
+        "foreground_iou": 0.7791345101703951,
+        "foreground_precision": 0.8857182704682959,
+        "foreground_recall": 0.866214660870157,
+        "foreground_dice": 0.8758579024986415,
+        "per_image_iou_mean": 0.6157607135207773,
+        "background_iou": 0.8676996155816632,
+        "miou": 0.8234170628760291
+      },
+      "dark_shadow": {
+        "foreground_iou": 0.7486319317836312,
+        "foreground_precision": 0.8446020037914092,
+        "foreground_recall": 0.8682211463852524,
+        "foreground_dice": 0.8562487258482295,
+        "per_image_iou_mean": 0.5975663705402813,
+        "background_iou": 0.8427603628126769,
+        "miou": 0.7956961472981541
+      },
+      "low_contrast": {
+        "foreground_iou": 0.7371940919166976,
+        "foreground_precision": 0.8831490395112366,
+        "foreground_recall": 0.8168712311957144,
+        "foreground_dice": 0.8487181660896965,
+        "per_image_iou_mean": 0.5739897760969476,
+        "background_iou": 0.8471618446256737,
+        "miou": 0.7921779682711856
+      },
+      "glare_wave": {
+        "foreground_iou": 0.7069253874769656,
+        "foreground_precision": 0.8727738898842158,
+        "foreground_recall": 0.7881436017453214,
+        "foreground_dice": 0.8283026225556158,
+        "per_image_iou_mean": 0.5415474965928814,
+        "background_iou": 0.8310587315449582,
+        "miou": 0.768992059510962
+      }
+    },
+    "oracle_mean": 0.6492602972293757
+  }
+}

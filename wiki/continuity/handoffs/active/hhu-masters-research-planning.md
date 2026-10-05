@@ -107,9 +107,9 @@ sources:
 
 ## 当前阶段
 
-**2026-10-04 最新执行：** 汤少坤要求从第一性原理围绕论文主线判断与行动，已授权按成像机制重构增强并继续训练，授权与既定口径见[项目规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。新配方为近似逆ISP曝光／噪声、train参考驱动的低频颜色迁移与细节保留、局部非周期细碎耀斑。四张原图36变体预览已完成；源码、参数、名单数量与恢复入口见[成像机制增强实验](../../../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)。18:21已启动独立后台流水线，supervisor3811355、builder3811358；18:22断开启动SSH后另开连接确认仍运行。当前阶段是全量生成10,800张图，成功后自动双GPU训练四模型并交叉评测validation，尚无新模型成绩。
+**2026-10-05 最新状态：** 12:18（Asia/Shanghai）实时查询确认成像机制增强实验的10,800张图构建、四模型训练及全部交叉评测均成功，双卡空闲；最后的弱分离训练于今日03:40结束。停止轮／最佳轮为混合21／9、低照度24／12、弱分离29／17、反光27／15。统一1,674张增强validation上，混合前景／背景／mIoU为77.91%／86.77%／82.34%，三专家oracle为80.77%／88.62%／84.70%，前景提升空间2.86个百分点。按场景选同名专家仅77.96%前景IoU；下一步优先训练逐图收益路由，当前尚无实际路由成绩。完整[交叉报告](../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/report.md)、[互补分析](../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/complementarity.md)及[实验入口](../../../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)已保存。本次只查询并汇总既有预测，未重训、未推理test。
 
-新运行根为服务器`/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/`，代码快照`experiments/mechanism-scenes-code-20261004/`，构建日志为运行根路径加`.build.log`，启动日志同前缀`.launch.log`。新权重前缀`exp-20261004-v1-mechanism-`，旧数据与权重保留。恢复时先读构建manifest、日志、进程及checkpoint run_manifest，不能重复启动流水线。沿用V1 821/186/193日期划分、三个场景各三档、各集合纯增强、完整epoch最多60／patience12／seed42；GPU0混合→弱分离，GPU1低照度→反光；暂不换架构、不增seed。四模型完成后用新收益矩阵推进实际路由，最终对比混合模型与完整专家路由。
+新运行根为服务器`/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/`，代码快照`experiments/mechanism-scenes-code-20261004/`，构建日志为运行根路径加`.build.log`，启动日志同前缀`.launch.log`。新权重前缀`exp-20261004-v1-mechanism-`，旧数据与权重保留。流水线已完成，不要重复启动。沿用V1 821/186/193日期划分、三个场景各三档、各集合纯增强、完整epoch最多60／patience12／seed42；暂不换架构、不增seed。新配方为近似逆ISP曝光／噪声、train参考驱动低频颜色迁移并保留细节、局部非周期细碎耀斑；本轮授权及论文主线见[项目规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。
 
 2026 年 10 月 2 日，汤少坤明确国庆目标是通过场景定向数据增强构造数据集并训练多个专家。他进一步纠正：直接选定三个场景，先构造完整数据集，再进行专家训练，不再纠缠小试验证。正式执行原则见[蓝藻项目当前规划](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)。已停止此前 8-epoch 小试并保留权重，三场景完整数据集已构建，完整训练队列已启动。这不是将原始图像互斥划分成三个真实场景子集。项目既有计划为 2026 年 12 月验收；下文历史状态与技术建议不得覆盖本次明确要求。[本人要求](conversation://lifekernel/2026-10-02-three-scenes-full-dataset-priority)
 

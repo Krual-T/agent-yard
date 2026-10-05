@@ -62,4 +62,15 @@ bash experiments/mechanism-scenes-code-20261004/run_mechanism_training.sh \
 
 已完成四张V1 train原图、每图三场景三档共36变体的实际预览。首次预览后把大条状耀斑收敛为更细碎的小尺度耀斑；最终配方冻结在上述参数。增强自检、Python与shell语法检查通过；原图与mask不被覆盖。最终预览的服务器路径为`experiments/v1-mechanism-preview-final-20261004/preview/`；本地中档、强档对照在`tmp/cyanobacteria-mechanism-20261004-nPHzy6/final-medium.jpg`与`final-strong.jpg`，列顺序为原图、低照度、弱分离、反光。
 
-本轮尚无新模型成绩。后续读取构建manifest及checkpoint的run_manifest确认进度；四模型训练与交叉评测完成后，使用新增强结果建立专家收益矩阵并推进路由。
+2026-10-05 12:18（Asia/Shanghai）实时查询确认：10,800张增强图已于10月4日19:33:48全部生成；四模型训练及交叉评测均success，双GPU空闲。最后的弱分离训练于10月5日03:40:29结束，各best/last权重保留。
+
+| 模型 | 停止轮／最佳轮 | 训练结束（北京时间） |
+| --- | --- | --- |
+| pooled | 21／9 | 10月5日01:04 |
+| dark_shadow | 24／12 | 10月4日21:47 |
+| low_contrast | 29／17 | 10月5日03:40 |
+| glare_wave | 27／15 | 10月5日00:15 |
+
+完整跨场景前景IoU、背景IoU及mIoU见[四模型报告](results-mechanism-20261005/report.md)，复用既有逐图混淆计数计算的[互补分析](results-mechanism-20261005/complementarity.md)也已完成。统一1,674张增强validation上，混合前景／背景／mIoU为77.91%／86.77%／82.34%，按场景选同名专家为77.96%／86.79%／82.37%，三专家全局前景最优oracle为80.77%／88.62%／84.70%，混合加三专家oracle为81.59%／89.10%／85.34%。三专家上限相对混合前景提升2.86个百分点；当前尚未训练实际路由。
+
+低照度、反光专家在自身场景前景IoU分别领先混合约0.09、0.56个百分点，弱分离落后0.49个百分点。各专家跨场景分数下降明显，下一步优先利用逐图相对优势训练路由；现有结果不触发自动改配方、换架构或额外seed。此次状态查询未重训或推理test。原始逐图CSV保留服务器evals目录，本地临时副本在`tmp/mechanism-results-20261005-uVavyV/`，聚合报告进入Git。

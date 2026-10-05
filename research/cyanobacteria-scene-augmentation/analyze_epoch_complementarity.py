@@ -67,6 +67,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True, help="pooled.csv and three named expert CSVs")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--source", default="v1-epoch-scenes-20261003/evals/*/per_image_metrics.csv")
     args = parser.parse_args()
     rows = {}
     for model in MODELS:
@@ -97,7 +98,7 @@ def main():
                    for n in names) for m in MODELS[1:]}
     wins["any_expert"] = sum(any(per_image[m][n]["foreground_iou"] > per_image["pooled"][n]["foreground_iou"] + 1e-12
                                  for m in MODELS[1:]) for n in names)
-    output = {"image_count": len(names), "source": "v1-epoch-scenes-20261003/evals/*/per_image_metrics.csv",
+    output = {"image_count": len(names), "source": args.source,
               "scope": "augmented validation only; select one whole model prediction per image, no pixel fusion",
               "warning": "Oracles use ground truth. Global foreground-optimal selection does not claim global mIoU optimality. Per-image means are separate objectives.",
               "tie_break": "candidate order: pooled first when available, then dark/low/glare",
