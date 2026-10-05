@@ -28,6 +28,9 @@ sources:
   - id: masters-program-and-graduation-requirements
     resource: conversation://lifekernel/2026-08-27-academic-state
     author: human:tang-shaokun
+  - id: masters-two-substantial-modules
+    resource: conversation://lifekernel/2026-10-05-masters-two-substantial-modules
+    author: human:tang-shaokun
   - id: company-weekly-pr-link-format
     resource: conversation://lifekernel/2026-08-30-company-weekly-pr-link-format
     author: human:tang-shaokun
@@ -61,7 +64,7 @@ sources:
 
 ### 已确认的硕士毕业约束
 
-- 毕业论文需要包含两个大模块，对应两个主要创新点。[来源](conversation://lifekernel/2026-08-27-academic-state)
+- 毕业论文需要包含两个大模块，对应两个主要创新点。2026年10月5日本人进一步表示，这是学校毕业的严格要求，两个模块都需要改动，并认为不能只是小改动；后续选题建议按两个实质技术模块规划，不能以普通系统搭建替代第二模块。此处记录本人说明，不将其写成已经核验的学校细则原文。[原始来源](conversation://lifekernel/2026-08-27-academic-state) [进一步说明](conversation://lifekernel/2026-10-05-masters-two-substantial-modules)
 - 除毕业论文外，还需要一项发明专利获得受理；当前已确认的要求是受理，不是授权。[来源](conversation://lifekernel/2026-08-27-academic-state)
 - 以上是本人当前明确提到的毕业约束，不据此推断不存在课程、学分、实践或其他培养要求。
 
