@@ -37,7 +37,7 @@
 
 - 代码快照：`experiments/router-backbones-code-20261006/`。
 - MiT输出：`experiments/router-mit-adapted-20261006/`，日志为同前缀`.log`，GPU1。
-- SigLIP输出计划：`experiments/router-siglip2-adapted-20261006/`，日志为同前缀`.log`，GPU0。
+- SigLIP输出：`experiments/router-siglip2-adapted-20261006/`，日志为同前缀`.log`，GPU0。
 - 每路保存固定prefix缓存、六个完整外折router、folds.json、逐图预测、summary、protocol、report与最终完整router.pt。
 - 同脚本predict入口从RGB选专家，再只加载执行被选中的一个分割模型，输出896²ROI掩膜。
 
@@ -47,6 +47,28 @@
 
 MiT已完成六折、最终头和单图部署烟测，最终阶段轮次4+1。前景／背景／mIoU为74.83/84.79/79.81%，低于ResNet课程路由75.31/85.02/80.17%。暗光75.22/85.65/80.43%，弱分离73.87/83.56/78.71%，反光75.44/85.15/80.29%。单张预处理后tensor经过完整路由器的GPU中位耗时36.78ms，不含I/O与分割专家耗时。结果见[MiT报告](results-mit-adapted-20261006/report.md)、[完整历史](results-mit-adapted-20261006/summary.json)。
 
-SigLIP已通过权重加载、完整／拆分前向一致性、梯度范围检查，并于21:47左右启动GPU0六折训练。视觉特征768维；固定prefix为N×576×768，末端可训练21,264,384参数。
+SigLIP已完成六折、最终9+7轮和单图部署烟测，protocol为success。前景／背景／mIoU为75.78/85.17/80.48%。视觉特征768维；固定prefix为N×576×768，末端可训练21,264,384参数。各折阶段轮次3/2、11/8、8/2、11/6、2/23、9/7。最终第一阶段815视图、第二阶段1674视图，仍仅186独立源图。结果见[SigLIP报告](results-siglip2-adapted-20261006/report.md)、[完整历史](results-siglip2-adapted-20261006/summary.json)。
 
 Hugging Face及镜像权重下载连接异常，最终从Google官方`https://storage.googleapis.com/big_vision/siglip2/siglip2_b16_384.npz`取得原始checkpoint，使用timm自带load_pretrained仅读入params/img视觉权重。未改用初代SigLIP，未新装transformers或替换项目环境。服务器已装timm1.0.28、torch2.5.1+cu121。失败的重复下载进程已停止，残留部分下载不是可用权重。
+
+## 双路线对比
+
+| 方法 | 前景IoU | 背景IoU | mIoU |
+| --- | ---: | ---: | ---: |
+| ResNet18冻结＋课程 | 75.31% | 85.02% | 80.17% |
+| SigLIP2部分微调＋课程 | 75.78% | 85.17% | 80.48% |
+| MiT-B3部分微调＋课程 | 74.83% | 84.79% | 79.81% |
+| pooled分割基线 | 77.91% | 86.77% | 82.34% |
+| 逐图fg最佳三专家oracle | 80.13% | 88.02% | 84.08% |
+
+| 场景 | SigLIP fg/bg/mIoU | MiT fg/bg/mIoU | ResNet fg/bg/mIoU |
+| --- | --- | --- | --- |
+| 暗光 | 77.90/86.98/82.44 | 75.22/85.65/80.43 | 77.14/86.66/81.90 |
+| 弱分离 | 73.91/83.35/78.63 | 73.87/83.56/78.71 | 74.08/83.63/78.85 |
+| 反光 | 75.67/85.18/80.43 | 75.44/85.15/80.29 | 74.82/84.75/79.79 |
+
+SigLIP的整体fg比ResNet课程提高约0.47个百分点，六日期中三个改善，不能称为所有场景／日期普遍提升。winner准确率44.74%、逐图平均fg regret4.11点、388图regret超过5点；MiT分别43.07%、4.55点、415图。SigLIP虽然汇总分割IoU更高，但winner准确率和平均逐图regret并未优于ResNet课程；聚合IoU与逐图平均指标并不等价。
+
+部署检查：两路完整router.pt均实际从RGB选择暗光专家并输出896²掩膜，执行分割专家数为1。最终模型单图完整前向与缓存尾部前向的最大logit差为SigLIP0.03125、MiT0.00390625（BF16批大小不同）；均通过数值容差检查，此单样本选择一致，不声称全部部署样本逐位相同。SigLIP路由GPU中位耗时8.91ms，MiT36.78ms，均为3090预热后20次batch1、仅完整编码器＋分类头，不含图像处理、专家分割、载入或端到端服务耗时。
+
+本轮结论：在当前开发协议下优先保留SigLIP作为后续路由候选，MiT并未带来收益；加大骨干并部分解冻仍没有兑现三专家oracle空间。当前没有启动额外调参、增大模型、改变候选池或最终test评测。两路训练已结束，双卡空闲。

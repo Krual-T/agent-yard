@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-06
+* **Update**: SigLIP2与MiT部分解冻六折及部署推理均完成，归档对比结果
 * **Update**: 实现SigLIP2与领域MiT部分解冻路由，MiT评估完成、SigLIP训练启动
 * **Update**: 提出SigLIP2与领域MiT编码器部分解冻路由方案，尚未启动训练
 * **Update**: 恢复并完成三专家课程学习与收益加权训练，保存六日期结果与推理权重
