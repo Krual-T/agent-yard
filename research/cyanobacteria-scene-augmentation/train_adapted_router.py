@@ -102,6 +102,14 @@ def make_head(dim):
     return nn.Sequential(nn.Linear(dim, 128), nn.ReLU(), nn.Dropout(.2), nn.Linear(128, 3))
 
 
+def pairwise_cost(logits, quality):
+    """All three pairwise ordering losses, weighted by the actual IoU gap."""
+    left, right = [0, 0, 1], [1, 2, 2]
+    gap = quality[:, left] - quality[:, right]
+    margin = logits[:, left] - logits[:, right]
+    return (gap.abs() * F.softplus(-gap.sign() * margin)).sum(1)
+
+
 def amp():
     return torch.autocast("cuda", dtype=torch.bfloat16)
 
@@ -136,6 +144,8 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
     classifier = make_head(encoder.dim).to(args.device)
     easy, fit_weights, sup = supervision(quality, train_idx)
     labels = torch.as_tensor(quality.argmax(1), device=args.device)
+    quality_tensor = torch.as_tensor(quality, dtype=torch.float32, device=args.device)
+    objective = getattr(args, "loss", "gain_ce")
     weights = torch.zeros(len(rows), device=args.device)
     weights[train_idx] = torch.as_tensor(fit_weights, dtype=torch.float32, device=args.device)
     epochs_selected, histories = [], []
@@ -149,6 +159,9 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
         scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda e: .1 + .9 * (1 + np.cos(np.pi * e / cap)) / 2)
         indices = torch.as_tensor(easy if stage == 0 else train_idx, device=args.device)
         mean_weight = weights[indices].mean()
+        if objective == "pairwise_cost":
+            q = quality_tensor[indices]
+            mean_pair_gap = (q[:, [0, 0, 1]] - q[:, [1, 2, 2]]).abs().sum(1).mean().clamp_min(1e-8)
         best_key, best_epoch, stale, best = (-float("inf"), -float("inf")), 0, 0, None
         history = []
         limit = durations[stage] if durations else cap
@@ -161,7 +174,7 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
             ce = F.cross_entropy(logits, labels[valid_idx]).item()
             best_key = (metrics["foreground_iou"], -ce)
             best = {"head": state_cpu(classifier), "tail": trainable_state(encoder)}
-            history.append({"epoch": 0, "train_weighted_ce": None,
+            history.append({"epoch": 0, "train_loss": None,
                             "validation": {k: metrics[k] for k in ("foreground_iou", "background_iou", "miou")} | {"ce": ce}})
         for epoch in range(1, limit + 1):
             start = time.perf_counter()
@@ -177,15 +190,18 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
                             logits = classifier(encoder.tail(prefix[batch]))
                     else:
                         logits = classifier(pooled[batch].float())
-                    losses = F.cross_entropy(logits.float(), labels[batch], reduction="none")
-                    loss = (losses * weights[batch] / mean_weight).sum() / len(group)
+                    if objective == "pairwise_cost":
+                        losses = pairwise_cost(logits.float(), quality_tensor[batch]) / mean_pair_gap
+                    else:
+                        losses = F.cross_entropy(logits.float(), labels[batch], reduction="none") * weights[batch] / mean_weight
+                    loss = losses.sum() / len(group)
                     if not torch.isfinite(loss):
                         raise RuntimeError(f"Nonfinite loss {label} stage={stage+1} epoch={epoch}")
                     loss.backward()
                     loss_sum += loss.item() * len(group)
                 optimizer.step()
             scheduler.step()
-            entry = {"epoch": epoch, "train_weighted_ce": loss_sum / len(indices)}
+            entry = {"epoch": epoch, "train_loss": loss_sum / len(indices)}
             if valid_idx is not None:
                 logits = predictions(encoder, classifier, prefix, pooled, valid_idx, stage == 1, args.batch_size)
                 chosen = logits.argmax(1).cpu().numpy()
@@ -209,7 +225,9 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
             classifier.load_state_dict(best["head"])
             encoder.load_state_dict(best["tail"], strict=False)
         epochs_selected.append(best_epoch if valid_idx is not None else limit)
-        histories.append({"stage": stage + 1, "views": len(indices), "selected_epoch": epochs_selected[-1], "epochs": history})
+        histories.append({"stage": stage + 1, "views": len(indices), "objective": objective,
+                          "normalizer": float(mean_pair_gap if objective == "pairwise_cost" else mean_weight),
+                          "selected_epoch": epochs_selected[-1], "epochs": history})
     encoder.eval()
     classifier.eval()
     return encoder, classifier, epochs_selected, {"supervision": sup, "stages": histories}
@@ -220,7 +238,8 @@ def extract(base, rows, args):
     encoder.requires_grad_(False)
     loader = DataLoader(Images(rows, args.images, args.kind), batch_size=args.batch_size, shuffle=False,
                         num_workers=4, pin_memory=True)
-    parts, features = [], []
+    prefix, pooled = None, None
+    offset = 0
     checked = False
     start = time.perf_counter()
     with torch.no_grad():
@@ -234,13 +253,18 @@ def extract(base, rows, args):
                                 encoder.net(x)[-1].mean(dim=(2, 3)))
                     torch.testing.assert_close(f, original, rtol=0, atol=0)
                     checked = True
-            parts.append(p.cpu())
-            features.append(f.float().cpu())
+            if not torch.isfinite(p).all() or not torch.isfinite(f).all():
+                raise RuntimeError("Nonfinite pretrained features")
+            if prefix is None:
+                # Allocate once: the 7389-view pretraining cache is about 13 GB;
+                # retaining batch parts plus torch.cat would double peak RAM.
+                prefix = torch.empty((len(rows), *p.shape[1:]), dtype=p.dtype)
+                pooled = torch.empty((len(rows), *f.shape[1:]), dtype=torch.float32)
+            prefix[offset:offset + len(x)].copy_(p.cpu())
+            pooled[offset:offset + len(x)].copy_(f.float().cpu())
+            offset += len(x)
             if i % 20 == 0:
                 print(f"prefix {min((i+1)*args.batch_size,len(rows))}/{len(rows)}", flush=True)
-    prefix, pooled = torch.cat(parts), torch.cat(features)
-    if not torch.isfinite(prefix).all() or not torch.isfinite(pooled).all():
-        raise RuntimeError("Nonfinite pretrained features")
     torch.save({"images": [r["image"] for r in rows], "prefix": prefix, "pooled": pooled,
                 "kind": args.kind}, args.output / "frozen_prefix.pt")
     print(f"prefix extraction {time.perf_counter()-start:.1f}s; shape={list(prefix.shape)}", flush=True)
@@ -281,8 +305,19 @@ def train(args):
     rows = read_matrix(args.matrix, args.images)
     quality = np.asarray([[r["performance"][m]["foreground_iou"] for m in EXPERTS] for r in rows])
     base = Encoder(args.kind, args.weights).eval()
+    if args.encoder_init:
+        initial = torch.load(args.encoder_init, map_location="cpu", weights_only=True)
+        if initial["kind"] != args.kind:
+            raise ValueError("Scene-pretrained encoder kind differs from router")
+        if set(initial["source_dates"]) & {r["date"] for r in rows}:
+            raise ValueError("Scene pretraining overlaps router development dates")
+        if set(initial["source_ids"]) & {r["source_id"] for r in rows}:
+            raise ValueError("Scene pretraining overlaps router development sources")
+        base.load_state_dict(initial["encoder"], strict=True)
+        del initial
     base.configure_tail(True)
     protocol = {"status": "extracting_prefix", "kind": args.kind, "weights": str(args.weights),
+                "encoder_init": str(args.encoder_init) if args.encoder_init else None,
                 "views": len(rows), "source_images": len({r["source_id"] for r in rows}),
                 "trainable_encoder_parameters": sum(p.numel() for p in base.parameters() if p.requires_grad),
                 "trainable_encoder_names": [k for k, p in base.named_parameters() if p.requires_grad],
@@ -290,7 +325,10 @@ def train(args):
                 "head": f"{base.dim}->128 ReLU Dropout0.2->3", "seed": 42,
                 "candidate_experts": list(EXPERTS), "pooled": "baseline only; MiT initialization donor only",
                 "curriculum": "positive top2 gap upper half per winner within current training subset; stage1 simple, stage2 all",
-                "loss": "winner CE times 1+4*clip(gap/train_gap_p95,0,1); stage mean-weight normalization",
+                "objective": args.loss,
+                "loss": ("all 3 pairs: abs(q_i-q_j)*softplus(-sign(q_i-q_j)*(z_i-z_j)); divide by mean sum of pair gaps in current training stage; ties contribute zero"
+                         if args.loss == "pairwise_cost" else
+                         "winner CE times 1+4*clip(gap/train_gap_p95,0,1); stage mean-weight normalization"),
                 "stage1": "frozen encoder, head lr1e-3, max15 epochs",
                 "stage2": "SigLIP last2blocks+output norm+attention pooling or MiT stage4; encoder lr1e-5 head lr1e-4 max35",
                 "optimizer": "AdamW wd1e-4, effective batch64, epoch cosine to 0.1 initial lr, patience8",
@@ -420,6 +458,8 @@ if __name__ == "__main__":
     for name in ("matrix", "images", "weights", "previous-predictions"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--loss", choices=("gain_ce", "pairwise_cost"), default="gain_ce")
+    p.add_argument("--encoder-init", type=Path, help="V1-train-only scene-pretrained encoder; head is reset")
     p = subs.add_parser("predict")
     p.add_argument("--router", type=Path, required=True)
     p.add_argument("--image", type=Path, required=True)

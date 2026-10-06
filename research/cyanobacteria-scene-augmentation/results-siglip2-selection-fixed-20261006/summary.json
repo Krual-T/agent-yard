@@ -1,0 +1,4411 @@
+{
+  "overall": {
+    "adapted_cv": {
+      "views": 1674,
+      "confusion": {
+        "tn": 786058213,
+        "fp": 64173164,
+        "fn": 68920778,
+        "tp": 424761829
+      },
+      "foreground_iou": 0.7614187234069144,
+      "background_iou": 0.8551992275968716,
+      "miou": 0.8083089755018931,
+      "selection_counts": {
+        "dark_shadow": 713,
+        "low_contrast": 596,
+        "glare_wave": 365
+      }
+    },
+    "resnet_curriculum_cv": {
+      "views": 1674,
+      "confusion": {
+        "tn": 784221306,
+        "fp": 66010071,
+        "fn": 72160539,
+        "tp": 421522068
+      },
+      "foreground_iou": 0.7531312889535424,
+      "background_iou": 0.8502040102441661,
+      "miou": 0.8016676495988543,
+      "selection_counts": {
+        "dark_shadow": 766,
+        "low_contrast": 588,
+        "glare_wave": 320
+      }
+    },
+    "pooled": {
+      "views": 1674,
+      "confusion": {
+        "tn": 795054825,
+        "fp": 55176552,
+        "fn": 66047495,
+        "tp": 427635112
+      },
+      "foreground_iou": 0.7791345101703951,
+      "background_iou": 0.8676996155816632,
+      "miou": 0.8234170628760291,
+      "selection_counts": {
+        "pooled": 1674
+      }
+    },
+    "dark_shadow": {
+      "views": 1674,
+      "confusion": {
+        "tn": 771368704,
+        "fp": 78862673,
+        "fn": 65056928,
+        "tp": 428625679
+      },
+      "foreground_iou": 0.7486319317836312,
+      "background_iou": 0.8427603628126769,
+      "miou": 0.7956961472981541,
+      "selection_counts": {
+        "dark_shadow": 1674
+      }
+    },
+    "low_contrast": {
+      "views": 1674,
+      "confusion": {
+        "tn": 796873356,
+        "fp": 53358021,
+        "fn": 90407488,
+        "tp": 403275119
+      },
+      "foreground_iou": 0.7371940919166976,
+      "background_iou": 0.8471618446256737,
+      "miou": 0.7921779682711856,
+      "selection_counts": {
+        "low_contrast": 1674
+      }
+    },
+    "glare_wave": {
+      "views": 1674,
+      "confusion": {
+        "tn": 793512492,
+        "fp": 56718885,
+        "fn": 104589819,
+        "tp": 389092788
+      },
+      "foreground_iou": 0.7069253874769656,
+      "background_iou": 0.8310587315449582,
+      "miou": 0.768992059510962,
+      "selection_counts": {
+        "glare_wave": 1674
+      }
+    },
+    "same_scene": {
+      "views": 1674,
+      "confusion": {
+        "tn": 794754382,
+        "fp": 55476995,
+        "fn": 65541064,
+        "tp": 428141543
+      },
+      "foreground_iou": 0.7796304415706092,
+      "background_iou": 0.8678513858007657,
+      "miou": 0.8237409136856875,
+      "selection_counts": {
+        "dark_shadow": 558,
+        "glare_wave": 558,
+        "low_contrast": 558
+      }
+    },
+    "image_iou_oracle": {
+      "views": 1674,
+      "confusion": {
+        "tn": 797557069,
+        "fp": 52674308,
+        "fn": 55864451,
+        "tp": 437818156
+      },
+      "foreground_iou": 0.8013409256474772,
+      "background_iou": 0.8802127152052178,
+      "miou": 0.8407768204263475,
+      "selection_counts": {
+        "dark_shadow": 765,
+        "glare_wave": 405,
+        "low_contrast": 504
+      }
+    },
+    "global_fg_oracle": {
+      "views": 1674,
+      "confusion": {
+        "tn": 805876510,
+        "fp": 44354867,
+        "fn": 59083252,
+        "tp": 434599355
+      },
+      "foreground_iou": 0.8077492293780265,
+      "background_iou": 0.8862460630224833,
+      "miou": 0.8469976462002549,
+      "selection_counts": {
+        "dark_shadow": 719,
+        "low_contrast": 509,
+        "glare_wave": 446
+      }
+    }
+  },
+  "by_scene": {
+    "dark_shadow": {
+      "adapted_cv": {
+        "views": 558,
+        "confusion": {
+          "tn": 267249103,
+          "fp": 16161356,
+          "fn": 24039933,
+          "tp": 140520936
+        },
+        "foreground_iou": 0.7775520470711336,
+        "background_iou": 0.8692430062017941,
+        "miou": 0.8233975266364638,
+        "selection_counts": {
+          "dark_shadow": 476,
+          "glare_wave": 28,
+          "low_contrast": 54
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 558,
+        "confusion": {
+          "tn": 267685529,
+          "fp": 15724930,
+          "fn": 25480169,
+          "tp": 139080700
+        },
+        "foreground_iou": 0.7714456755409781,
+        "background_iou": 0.8666029485362049,
+        "miou": 0.8190243120385915,
+        "selection_counts": {
+          "dark_shadow": 497,
+          "low_contrast": 45,
+          "glare_wave": 16
+        }
+      },
+      "pooled": {
+        "views": 558,
+        "confusion": {
+          "tn": 266435139,
+          "fp": 16975320,
+          "fn": 22536363,
+          "tp": 142024506
+        },
+        "foreground_iou": 0.7823481741153,
+        "background_iou": 0.8708544094633544,
+        "miou": 0.8266012917893272,
+        "selection_counts": {
+          "pooled": 558
+        }
+      },
+      "dark_shadow": {
+        "views": 558,
+        "confusion": {
+          "tn": 266554134,
+          "fp": 16856325,
+          "fn": 22468973,
+          "tp": 142091896
+        },
+        "foreground_iou": 0.783232795453776,
+        "background_iou": 0.8714352980752234,
+        "miou": 0.8273340467644996,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "low_contrast": {
+        "views": 558,
+        "confusion": {
+          "tn": 269931394,
+          "fp": 13479065,
+          "fn": 41956375,
+          "tp": 122604494
+        },
+        "foreground_iou": 0.688634798078503,
+        "background_iou": 0.8296217247514539,
+        "miou": 0.7591282614149785,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "glare_wave": {
+        "views": 558,
+        "confusion": {
+          "tn": 276113460,
+          "fp": 7296999,
+          "fn": 63700368,
+          "tp": 100860501
+        },
+        "foreground_iou": 0.5868832319041686,
+        "background_iou": 0.7954619635071193,
+        "miou": 0.691172597705644,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "same_scene": {
+        "views": 558,
+        "confusion": {
+          "tn": 266554134,
+          "fp": 16856325,
+          "fn": 22468973,
+          "tp": 142091896
+        },
+        "foreground_iou": 0.783232795453776,
+        "background_iou": 0.8714352980752234,
+        "miou": 0.8273340467644996,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "image_iou_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 269611644,
+          "fp": 13798815,
+          "fn": 21296900,
+          "tp": 143263969
+        },
+        "foreground_iou": 0.8032306729137286,
+        "background_iou": 0.8848215707189402,
+        "miou": 0.8440261218163344,
+        "selection_counts": {
+          "dark_shadow": 421,
+          "low_contrast": 93,
+          "glare_wave": 44
+        }
+      },
+      "global_fg_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 271918829,
+          "fp": 11491630,
+          "fn": 22444454,
+          "tp": 142116415
+        },
+        "foreground_iou": 0.8072388395918197,
+        "background_iou": 0.8890451565183783,
+        "miou": 0.848141998055099,
+        "selection_counts": {
+          "dark_shadow": 374,
+          "low_contrast": 114,
+          "glare_wave": 70
+        }
+      }
+    },
+    "glare_wave": {
+      "adapted_cv": {
+        "views": 558,
+        "confusion": {
+          "tn": 261158226,
+          "fp": 22252233,
+          "fn": 22877481,
+          "tp": 141683388
+        },
+        "foreground_iou": 0.7584231859711853,
+        "background_iou": 0.8526559223977281,
+        "miou": 0.8055395541844568,
+        "selection_counts": {
+          "dark_shadow": 102,
+          "low_contrast": 232,
+          "glare_wave": 224
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 558,
+        "confusion": {
+          "tn": 261302657,
+          "fp": 22107802,
+          "fn": 24894607,
+          "tp": 139666262
+        },
+        "foreground_iou": 0.7482040840157907,
+        "background_iou": 0.8475457779211452,
+        "miou": 0.797874930968468,
+        "selection_counts": {
+          "low_contrast": 215,
+          "dark_shadow": 127,
+          "glare_wave": 216
+        }
+      },
+      "pooled": {
+        "views": 558,
+        "confusion": {
+          "tn": 265373501,
+          "fp": 18036958,
+          "fn": 21695862,
+          "tp": 142865007
+        },
+        "foreground_iou": 0.7824025583831291,
+        "background_iou": 0.8697738549965996,
+        "miou": 0.8260882066898644,
+        "selection_counts": {
+          "pooled": 558
+        }
+      },
+      "dark_shadow": {
+        "views": 558,
+        "confusion": {
+          "tn": 259364124,
+          "fp": 24046335,
+          "fn": 23445165,
+          "tp": 141115704
+        },
+        "foreground_iou": 0.7481989076090646,
+        "background_iou": 0.8452317758399631,
+        "miou": 0.7967153417245139,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "low_contrast": {
+        "views": 558,
+        "confusion": {
+          "tn": 263793975,
+          "fp": 19616484,
+          "fn": 25796715,
+          "tp": 138764154
+        },
+        "foreground_iou": 0.7534268016111623,
+        "background_iou": 0.8531301896637107,
+        "miou": 0.8032784956374365,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "glare_wave": {
+        "views": 558,
+        "confusion": {
+          "tn": 265052261,
+          "fp": 18358198,
+          "fn": 20417693,
+          "tp": 144143176
+        },
+        "foreground_iou": 0.7880161339331564,
+        "background_iou": 0.8723755822337359,
+        "miou": 0.8301958580834461,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "same_scene": {
+        "views": 558,
+        "confusion": {
+          "tn": 265052261,
+          "fp": 18358198,
+          "fn": 20417693,
+          "tp": 144143176
+        },
+        "foreground_iou": 0.7880161339331564,
+        "background_iou": 0.8723755822337359,
+        "miou": 0.8301958580834461,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "image_iou_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 266683084,
+          "fp": 16727375,
+          "fn": 19031645,
+          "tp": 145529224
+        },
+        "foreground_iou": 0.8027504750942372,
+        "background_iou": 0.881765734575104,
+        "miou": 0.8422581048346707,
+        "selection_counts": {
+          "dark_shadow": 172,
+          "glare_wave": 217,
+          "low_contrast": 169
+        }
+      },
+      "global_fg_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 269276971,
+          "fp": 14133488,
+          "fn": 19462436,
+          "tp": 145098433
+        },
+        "foreground_iou": 0.8119922499847043,
+        "background_iou": 0.8890758316289743,
+        "miou": 0.8505340408068394,
+        "selection_counts": {
+          "low_contrast": 162,
+          "glare_wave": 219,
+          "dark_shadow": 177
+        }
+      }
+    },
+    "low_contrast": {
+      "adapted_cv": {
+        "views": 558,
+        "confusion": {
+          "tn": 257650884,
+          "fp": 25759575,
+          "fn": 22003364,
+          "tp": 142557505
+        },
+        "foreground_iou": 0.7490393675206012,
+        "background_iou": 0.8436123862016554,
+        "miou": 0.7963258768611283,
+        "selection_counts": {
+          "low_contrast": 310,
+          "dark_shadow": 135,
+          "glare_wave": 113
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 558,
+        "confusion": {
+          "tn": 255233120,
+          "fp": 28177339,
+          "fn": 21785763,
+          "tp": 142775106
+        },
+        "foreground_iou": 0.7407721981102989,
+        "background_iou": 0.8362918725776363,
+        "miou": 0.7885320353439675,
+        "selection_counts": {
+          "low_contrast": 328,
+          "dark_shadow": 142,
+          "glare_wave": 88
+        }
+      },
+      "pooled": {
+        "views": 558,
+        "confusion": {
+          "tn": 263246185,
+          "fp": 20164274,
+          "fn": 21815270,
+          "tp": 142745599
+        },
+        "foreground_iou": 0.7727459114756241,
+        "background_iou": 0.8624639405808414,
+        "miou": 0.8176049260282328,
+        "selection_counts": {
+          "pooled": 558
+        }
+      },
+      "dark_shadow": {
+        "views": 558,
+        "confusion": {
+          "tn": 245450446,
+          "fp": 37960013,
+          "fn": 19142790,
+          "tp": 145418079
+        },
+        "foreground_iou": 0.7180399253840896,
+        "background_iou": 0.8112636265228141,
+        "miou": 0.7646517759534519,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "low_contrast": {
+        "views": 558,
+        "confusion": {
+          "tn": 263147987,
+          "fp": 20262472,
+          "fn": 22654398,
+          "tp": 141906471
+        },
+        "foreground_iou": 0.7677951834016462,
+        "background_iou": 0.8597785109317533,
+        "miou": 0.8137868471666998,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "glare_wave": {
+        "views": 558,
+        "confusion": {
+          "tn": 252346771,
+          "fp": 31063688,
+          "fn": 20471758,
+          "tp": 144089111
+        },
+        "foreground_iou": 0.7365594238764206,
+        "background_iou": 0.8304097998600557,
+        "miou": 0.7834846118682381,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "same_scene": {
+        "views": 558,
+        "confusion": {
+          "tn": 263147987,
+          "fp": 20262472,
+          "fn": 22654398,
+          "tp": 141906471
+        },
+        "foreground_iou": 0.7677951834016462,
+        "background_iou": 0.8597785109317533,
+        "miou": 0.8137868471666998,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "image_iou_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 261262341,
+          "fp": 22148118,
+          "fn": 15535906,
+          "tp": 149024963
+        },
+        "foreground_iou": 0.7981670587715202,
+        "background_iou": 0.873943862806293,
+        "miou": 0.8360554607889066,
+        "selection_counts": {
+          "glare_wave": 144,
+          "dark_shadow": 172,
+          "low_contrast": 242
+        }
+      },
+      "global_fg_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 264680710,
+          "fp": 18729749,
+          "fn": 17176362,
+          "tp": 147384507
+        },
+        "foreground_iou": 0.8041028428416341,
+        "background_iou": 0.8805466225014569,
+        "miou": 0.8423247326715455,
+        "selection_counts": {
+          "glare_wave": 157,
+          "low_contrast": 233,
+          "dark_shadow": 168
+        }
+      }
+    }
+  },
+  "by_date": {
+    "20250420": {
+      "adapted_cv": {
+        "views": 81,
+        "confusion": {
+          "tn": 51398466,
+          "fp": 5896146,
+          "fn": 3547913,
+          "tp": 4185571
+        },
+        "foreground_iou": 0.30709351611158925,
+        "background_iou": 0.8447786478289651,
+        "miou": 0.5759360819702771,
+        "selection_counts": {
+          "dark_shadow": 42,
+          "low_contrast": 36,
+          "glare_wave": 3
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 81,
+        "confusion": {
+          "tn": 52552155,
+          "fp": 4742457,
+          "fn": 3678870,
+          "tp": 4054614
+        },
+        "foreground_iou": 0.32499464369060416,
+        "background_iou": 0.8618854176640265,
+        "miou": 0.5934400306773153,
+        "selection_counts": {
+          "dark_shadow": 40,
+          "low_contrast": 30,
+          "glare_wave": 11
+        }
+      },
+      "pooled": {
+        "views": 81,
+        "confusion": {
+          "tn": 55431260,
+          "fp": 1863352,
+          "fn": 3683674,
+          "tp": 4049810
+        },
+        "foreground_iou": 0.4219942906182829,
+        "background_iou": 0.9090327661882789,
+        "miou": 0.6655135284032809,
+        "selection_counts": {
+          "pooled": 81
+        }
+      },
+      "dark_shadow": {
+        "views": 81,
+        "confusion": {
+          "tn": 48297282,
+          "fp": 8997330,
+          "fn": 2677299,
+          "tp": 5056185
+        },
+        "foreground_iou": 0.30220794995389944,
+        "background_iou": 0.8053317160428655,
+        "miou": 0.5537698329983824,
+        "selection_counts": {
+          "dark_shadow": 81
+        }
+      },
+      "low_contrast": {
+        "views": 81,
+        "confusion": {
+          "tn": 52673156,
+          "fp": 4621456,
+          "fn": 4099828,
+          "tp": 3633656
+        },
+        "foreground_iou": 0.29410551568846144,
+        "background_iou": 0.8579466805137403,
+        "miou": 0.576026098101101,
+        "selection_counts": {
+          "low_contrast": 81
+        }
+      },
+      "glare_wave": {
+        "views": 81,
+        "confusion": {
+          "tn": 55563886,
+          "fp": 1730726,
+          "fn": 3966651,
+          "tp": 3766833
+        },
+        "foreground_iou": 0.3980081802918574,
+        "background_iou": 0.9069987016101839,
+        "miou": 0.6525034409510206,
+        "selection_counts": {
+          "glare_wave": 81
+        }
+      },
+      "same_scene": {
+        "views": 81,
+        "confusion": {
+          "tn": 54759968,
+          "fp": 2534644,
+          "fn": 3602266,
+          "tp": 4131218
+        },
+        "foreground_iou": 0.40233409634161166,
+        "background_iou": 0.8992245546643622,
+        "miou": 0.650779325502987,
+        "selection_counts": {
+          "dark_shadow": 27,
+          "glare_wave": 27,
+          "low_contrast": 27
+        }
+      },
+      "image_iou_oracle": {
+        "views": 81,
+        "confusion": {
+          "tn": 52508458,
+          "fp": 4786154,
+          "fn": 2696799,
+          "tp": 5036685
+        },
+        "foreground_iou": 0.4023027662620916,
+        "background_iou": 0.8752662610319334,
+        "miou": 0.6387845136470125,
+        "selection_counts": {
+          "dark_shadow": 39,
+          "glare_wave": 34,
+          "low_contrast": 8
+        }
+      },
+      "global_fg_oracle": {
+        "views": 81,
+        "confusion": {
+          "tn": 55861401,
+          "fp": 1433211,
+          "fn": 3373956,
+          "tp": 4359528
+        },
+        "foreground_iou": 0.4755834027422097,
+        "background_iou": 0.9207634668416765,
+        "miou": 0.6981734347919432,
+        "selection_counts": {
+          "dark_shadow": 21,
+          "low_contrast": 17,
+          "glare_wave": 43
+        }
+      }
+    },
+    "20250507": {
+      "adapted_cv": {
+        "views": 225,
+        "confusion": {
+          "tn": 158004009,
+          "fp": 8476668,
+          "fn": 4433753,
+          "tp": 9719170
+        },
+        "foreground_iou": 0.4294894238256449,
+        "background_iou": 0.9244626623977859,
+        "miou": 0.6769760431117153,
+        "selection_counts": {
+          "dark_shadow": 106,
+          "low_contrast": 26,
+          "glare_wave": 93
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 225,
+        "confusion": {
+          "tn": 157728493,
+          "fp": 8752184,
+          "fn": 4056682,
+          "tp": 10096241
+        },
+        "foreground_iou": 0.4407855855028313,
+        "background_iou": 0.9248911436467127,
+        "miou": 0.682838364574772,
+        "selection_counts": {
+          "dark_shadow": 101,
+          "low_contrast": 66,
+          "glare_wave": 58
+        }
+      },
+      "pooled": {
+        "views": 225,
+        "confusion": {
+          "tn": 156952406,
+          "fp": 9528271,
+          "fn": 3554874,
+          "tp": 10598049
+        },
+        "foreground_iou": 0.4475301794326756,
+        "background_iou": 0.9230564142436307,
+        "miou": 0.6852932968381531,
+        "selection_counts": {
+          "pooled": 225
+        }
+      },
+      "dark_shadow": {
+        "views": 225,
+        "confusion": {
+          "tn": 158186634,
+          "fp": 8294043,
+          "fn": 4309175,
+          "tp": 9843748
+        },
+        "foreground_iou": 0.4385335639569285,
+        "background_iou": 0.9262062830290408,
+        "miou": 0.6823699234929846,
+        "selection_counts": {
+          "dark_shadow": 225
+        }
+      },
+      "low_contrast": {
+        "views": 225,
+        "confusion": {
+          "tn": 159151782,
+          "fp": 7328895,
+          "fn": 5152368,
+          "tp": 9000555
+        },
+        "foreground_iou": 0.41898478983482684,
+        "background_iou": 0.92727937093932,
+        "miou": 0.6731320803870734,
+        "selection_counts": {
+          "low_contrast": 225
+        }
+      },
+      "glare_wave": {
+        "views": 225,
+        "confusion": {
+          "tn": 160153350,
+          "fp": 6327327,
+          "fn": 6455693,
+          "tp": 7697230
+        },
+        "foreground_iou": 0.375836720743155,
+        "background_iou": 0.9260825238785804,
+        "miou": 0.6509596223108677,
+        "selection_counts": {
+          "glare_wave": 225
+        }
+      },
+      "same_scene": {
+        "views": 225,
+        "confusion": {
+          "tn": 157451970,
+          "fp": 9028707,
+          "fn": 3965774,
+          "tp": 10187149
+        },
+        "foreground_iou": 0.43944921043084545,
+        "background_iou": 0.9237620911215101,
+        "miou": 0.6816056507761777,
+        "selection_counts": {
+          "dark_shadow": 75,
+          "glare_wave": 75,
+          "low_contrast": 75
+        }
+      },
+      "image_iou_oracle": {
+        "views": 225,
+        "confusion": {
+          "tn": 158527868,
+          "fp": 7952809,
+          "fn": 4016633,
+          "tp": 10136290
+        },
+        "foreground_iou": 0.4585367270353228,
+        "background_iou": 0.9297968865315236,
+        "miou": 0.6941668067834232,
+        "selection_counts": {
+          "dark_shadow": 101,
+          "glare_wave": 39,
+          "low_contrast": 85
+        }
+      },
+      "global_fg_oracle": {
+        "views": 225,
+        "confusion": {
+          "tn": 159727440,
+          "fp": 6753237,
+          "fn": 4662016,
+          "tp": 9490907
+        },
+        "foreground_iou": 0.4539765791517907,
+        "background_iou": 0.9332997932900354,
+        "miou": 0.6936381862209131,
+        "selection_counts": {
+          "dark_shadow": 99,
+          "glare_wave": 53,
+          "low_contrast": 73
+        }
+      }
+    },
+    "20250514": {
+      "adapted_cv": {
+        "views": 144,
+        "confusion": {
+          "tn": 105106568,
+          "fp": 3303499,
+          "fn": 1771829,
+          "tp": 5423608
+        },
+        "foreground_iou": 0.5165864426642852,
+        "background_iou": 0.9539368246122757,
+        "miou": 0.7352616336382805,
+        "selection_counts": {
+          "dark_shadow": 60,
+          "low_contrast": 81,
+          "glare_wave": 3
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 144,
+        "confusion": {
+          "tn": 104132192,
+          "fp": 4277875,
+          "fn": 1776148,
+          "tp": 5419289
+        },
+        "foreground_iou": 0.47233867605099555,
+        "background_iou": 0.9450564392288091,
+        "miou": 0.7086975576399024,
+        "selection_counts": {
+          "dark_shadow": 70,
+          "low_contrast": 68,
+          "glare_wave": 6
+        }
+      },
+      "pooled": {
+        "views": 144,
+        "confusion": {
+          "tn": 105480895,
+          "fp": 2929172,
+          "fn": 1343921,
+          "tp": 5851516
+        },
+        "foreground_iou": 0.5779498250253418,
+        "background_iou": 0.9610666265721479,
+        "miou": 0.7695082257987449,
+        "selection_counts": {
+          "pooled": 144
+        }
+      },
+      "dark_shadow": {
+        "views": 144,
+        "confusion": {
+          "tn": 105377563,
+          "fp": 3032504,
+          "fn": 2569602,
+          "tp": 4625835
+        },
+        "foreground_iou": 0.4522743140579321,
+        "background_iou": 0.9495213307943818,
+        "miou": 0.700897822426157,
+        "selection_counts": {
+          "dark_shadow": 144
+        }
+      },
+      "low_contrast": {
+        "views": 144,
+        "confusion": {
+          "tn": 104831227,
+          "fp": 3578840,
+          "fn": 1713226,
+          "tp": 5482211
+        },
+        "foreground_iou": 0.5088240259648049,
+        "background_iou": 0.9519441722470104,
+        "miou": 0.7303840991059076,
+        "selection_counts": {
+          "low_contrast": 144
+        }
+      },
+      "glare_wave": {
+        "views": 144,
+        "confusion": {
+          "tn": 105337627,
+          "fp": 3072440,
+          "fn": 3147753,
+          "tp": 4047684
+        },
+        "foreground_iou": 0.39420846198293963,
+        "background_iou": 0.9442424296208011,
+        "miou": 0.6692254458018704,
+        "selection_counts": {
+          "glare_wave": 144
+        }
+      },
+      "same_scene": {
+        "views": 144,
+        "confusion": {
+          "tn": 105552139,
+          "fp": 2857928,
+          "fn": 2037924,
+          "tp": 5157513
+        },
+        "foreground_iou": 0.5130136029080811,
+        "background_iou": 0.9556727835819123,
+        "miou": 0.7343431932449966,
+        "selection_counts": {
+          "dark_shadow": 48,
+          "glare_wave": 48,
+          "low_contrast": 48
+        }
+      },
+      "image_iou_oracle": {
+        "views": 144,
+        "confusion": {
+          "tn": 105486741,
+          "fp": 2923326,
+          "fn": 1581146,
+          "tp": 5614291
+        },
+        "foreground_iou": 0.5548396577723976,
+        "background_iou": 0.959046983144008,
+        "miou": 0.7569433204582028,
+        "selection_counts": {
+          "dark_shadow": 79,
+          "low_contrast": 36,
+          "glare_wave": 29
+        }
+      },
+      "global_fg_oracle": {
+        "views": 144,
+        "confusion": {
+          "tn": 106542150,
+          "fp": 1867917,
+          "fn": 2242009,
+          "tp": 4953428
+        },
+        "foreground_iou": 0.5465336563042776,
+        "background_iou": 0.9628572174280761,
+        "miou": 0.7546954368661769,
+        "selection_counts": {
+          "dark_shadow": 74,
+          "glare_wave": 38,
+          "low_contrast": 32
+        }
+      }
+    },
+    "20250811": {
+      "adapted_cv": {
+        "views": 288,
+        "confusion": {
+          "tn": 161227053,
+          "fp": 11269602,
+          "fn": 11020570,
+          "tp": 47693783
+        },
+        "foreground_iou": 0.6814959657538646,
+        "background_iou": 0.8785390744656257,
+        "miou": 0.7800175201097452,
+        "selection_counts": {
+          "glare_wave": 85,
+          "dark_shadow": 114,
+          "low_contrast": 89
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 288,
+        "confusion": {
+          "tn": 157646429,
+          "fp": 14850226,
+          "fn": 10061767,
+          "tp": 48652586
+        },
+        "foreground_iou": 0.6613588585887238,
+        "background_iou": 0.8635396125411294,
+        "miou": 0.7624492355649266,
+        "selection_counts": {
+          "glare_wave": 24,
+          "dark_shadow": 254,
+          "low_contrast": 10
+        }
+      },
+      "pooled": {
+        "views": 288,
+        "confusion": {
+          "tn": 160856515,
+          "fp": 11640140,
+          "fn": 10512997,
+          "tp": 48201356
+        },
+        "foreground_iou": 0.6851212189106387,
+        "background_iou": 0.8789509910657608,
+        "miou": 0.7820361049881998,
+        "selection_counts": {
+          "pooled": 288
+        }
+      },
+      "dark_shadow": {
+        "views": 288,
+        "confusion": {
+          "tn": 157444296,
+          "fp": 15052359,
+          "fn": 10082525,
+          "tp": 48631828
+        },
+        "foreground_iou": 0.6592652252143216,
+        "background_iou": 0.8623343362589316,
+        "miou": 0.7607997807366267,
+        "selection_counts": {
+          "dark_shadow": 288
+        }
+      },
+      "low_contrast": {
+        "views": 288,
+        "confusion": {
+          "tn": 163003609,
+          "fp": 9493046,
+          "fn": 15404294,
+          "tp": 43310059
+        },
+        "foreground_iou": 0.6349759649975804,
+        "background_iou": 0.8674975292434526,
+        "miou": 0.7512367471205165,
+        "selection_counts": {
+          "low_contrast": 288
+        }
+      },
+      "glare_wave": {
+        "views": 288,
+        "confusion": {
+          "tn": 162314642,
+          "fp": 10182013,
+          "fn": 17857307,
+          "tp": 40857046
+        },
+        "foreground_iou": 0.5930217857934627,
+        "background_iou": 0.8526990470521438,
+        "miou": 0.7228604164228032,
+        "selection_counts": {
+          "glare_wave": 288
+        }
+      },
+      "same_scene": {
+        "views": 288,
+        "confusion": {
+          "tn": 161901098,
+          "fp": 10595557,
+          "fn": 10327899,
+          "tp": 48386454
+        },
+        "foreground_iou": 0.6981173976419822,
+        "background_iou": 0.8855544534789348,
+        "miou": 0.7918359255604586,
+        "selection_counts": {
+          "dark_shadow": 96,
+          "glare_wave": 96,
+          "low_contrast": 96
+        }
+      },
+      "image_iou_oracle": {
+        "views": 288,
+        "confusion": {
+          "tn": 163094368,
+          "fp": 9402287,
+          "fn": 9895752,
+          "tp": 48818601
+        },
+        "foreground_iou": 0.7166912666273615,
+        "background_iou": 0.894194943104183,
+        "miou": 0.8054431048657722,
+        "selection_counts": {
+          "dark_shadow": 116,
+          "low_contrast": 91,
+          "glare_wave": 81
+        }
+      },
+      "global_fg_oracle": {
+        "views": 288,
+        "confusion": {
+          "tn": 163571180,
+          "fp": 8925475,
+          "fn": 10164455,
+          "tp": 48549898
+        },
+        "foreground_iou": 0.7177708671878941,
+        "background_iou": 0.895489904775023,
+        "miou": 0.8066303859814585,
+        "selection_counts": {
+          "dark_shadow": 113,
+          "low_contrast": 95,
+          "glare_wave": 80
+        }
+      }
+    },
+    "20250828": {
+      "adapted_cv": {
+        "views": 486,
+        "confusion": {
+          "tn": 94461344,
+          "fp": 11294785,
+          "fn": 29699499,
+          "tp": 254712948
+        },
+        "foreground_iou": 0.8613686796811246,
+        "background_iou": 0.6973600535815315,
+        "miou": 0.7793643666313281,
+        "selection_counts": {
+          "dark_shadow": 213,
+          "glare_wave": 105,
+          "low_contrast": 168
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 486,
+        "confusion": {
+          "tn": 95080718,
+          "fp": 10675411,
+          "fn": 30101868,
+          "tp": 254310579
+        },
+        "foreground_iou": 0.8618130909337517,
+        "background_iou": 0.6998536714772852,
+        "miou": 0.7808333812055184,
+        "selection_counts": {
+          "dark_shadow": 165,
+          "glare_wave": 66,
+          "low_contrast": 255
+        }
+      },
+      "pooled": {
+        "views": 486,
+        "confusion": {
+          "tn": 97169241,
+          "fp": 8586888,
+          "fn": 23527495,
+          "tp": 260884952
+        },
+        "foreground_iou": 0.8903943485059446,
+        "background_iou": 0.7515974412969736,
+        "miou": 0.8209958949014591,
+        "selection_counts": {
+          "pooled": 486
+        }
+      },
+      "dark_shadow": {
+        "views": 486,
+        "confusion": {
+          "tn": 93211875,
+          "fp": 12544254,
+          "fn": 28680566,
+          "tp": 255731881
+        },
+        "foreground_iou": 0.8611756533488699,
+        "background_iou": 0.6933514320625035,
+        "miou": 0.7772635427056866,
+        "selection_counts": {
+          "dark_shadow": 486
+        }
+      },
+      "low_contrast": {
+        "views": 486,
+        "confusion": {
+          "tn": 96270199,
+          "fp": 9485930,
+          "fn": 32942224,
+          "tp": 251470223
+        },
+        "foreground_iou": 0.8556366508958299,
+        "background_iou": 0.6940976364730157,
+        "miou": 0.7748671436844228,
+        "selection_counts": {
+          "low_contrast": 486
+        }
+      },
+      "glare_wave": {
+        "views": 486,
+        "confusion": {
+          "tn": 95403311,
+          "fp": 10352818,
+          "fn": 44699445,
+          "tp": 239713002
+        },
+        "foreground_iou": 0.8132335470395401,
+        "background_iou": 0.6340962216527783,
+        "miou": 0.7236648843461593,
+        "selection_counts": {
+          "glare_wave": 486
+        }
+      },
+      "same_scene": {
+        "views": 486,
+        "confusion": {
+          "tn": 96817044,
+          "fp": 8939085,
+          "fn": 27167765,
+          "tp": 257244682
+        },
+        "foreground_iou": 0.8769161021460082,
+        "background_iou": 0.728364488028014,
+        "miou": 0.8026402950870111,
+        "selection_counts": {
+          "dark_shadow": 162,
+          "glare_wave": 162,
+          "low_contrast": 162
+        }
+      },
+      "image_iou_oracle": {
+        "views": 486,
+        "confusion": {
+          "tn": 96918034,
+          "fp": 8838095,
+          "fn": 22142058,
+          "tp": 262270389
+        },
+        "foreground_iou": 0.8943560247537411,
+        "background_iou": 0.7577748854250764,
+        "miou": 0.8260654550894088,
+        "selection_counts": {
+          "dark_shadow": 248,
+          "low_contrast": 130,
+          "glare_wave": 108
+        }
+      },
+      "global_fg_oracle": {
+        "views": 486,
+        "confusion": {
+          "tn": 97170848,
+          "fp": 8585281,
+          "fn": 22222585,
+          "tp": 262189862
+        },
+        "foreground_iou": 0.8948528843199767,
+        "background_iou": 0.7592735148127836,
+        "miou": 0.8270631995663802,
+        "selection_counts": {
+          "dark_shadow": 247,
+          "low_contrast": 127,
+          "glare_wave": 112
+        }
+      }
+    },
+    "20250910": {
+      "adapted_cv": {
+        "views": 450,
+        "confusion": {
+          "tn": 215860773,
+          "fp": 23932464,
+          "fn": 18447214,
+          "tp": 103026749
+        },
+        "foreground_iou": 0.7085432956825216,
+        "background_iou": 0.8358906289239714,
+        "miou": 0.7722169623032464,
+        "selection_counts": {
+          "dark_shadow": 178,
+          "low_contrast": 196,
+          "glare_wave": 76
+        }
+      },
+      "resnet_curriculum_cv": {
+        "views": 450,
+        "confusion": {
+          "tn": 217081319,
+          "fp": 22711918,
+          "fn": 22485204,
+          "tp": 98988759
+        },
+        "foreground_iou": 0.6865357295281914,
+        "background_iou": 0.8276750394440541,
+        "miou": 0.7571053844861227,
+        "selection_counts": {
+          "dark_shadow": 136,
+          "low_contrast": 159,
+          "glare_wave": 155
+        }
+      },
+      "pooled": {
+        "views": 450,
+        "confusion": {
+          "tn": 219164508,
+          "fp": 20628729,
+          "fn": 23424534,
+          "tp": 98049429
+        },
+        "foreground_iou": 0.689989947551451,
+        "background_iou": 0.832635680970036,
+        "miou": 0.7613128142607435,
+        "selection_counts": {
+          "pooled": 450
+        }
+      },
+      "dark_shadow": {
+        "views": 450,
+        "confusion": {
+          "tn": 208851054,
+          "fp": 30942183,
+          "fn": 16737761,
+          "tp": 104736202
+        },
+        "foreground_iou": 0.6871726175257049,
+        "background_iou": 0.8141357404300903,
+        "miou": 0.7506541789778975,
+        "selection_counts": {
+          "dark_shadow": 450
+        }
+      },
+      "low_contrast": {
+        "views": 450,
+        "confusion": {
+          "tn": 220943383,
+          "fp": 18849854,
+          "fn": 31095548,
+          "tp": 90378415
+        },
+        "foreground_iou": 0.6440703861412208,
+        "background_iou": 0.8156239580018051,
+        "miou": 0.729847172071513,
+        "selection_counts": {
+          "low_contrast": 450
+        }
+      },
+      "glare_wave": {
+        "views": 450,
+        "confusion": {
+          "tn": 214739676,
+          "fp": 25053561,
+          "fn": 28462970,
+          "tp": 93010993
+        },
+        "foreground_iou": 0.6347680658276871,
+        "background_iou": 0.800502170672979,
+        "miou": 0.7176351182503331,
+        "selection_counts": {
+          "glare_wave": 450
+        }
+      },
+      "same_scene": {
+        "views": 450,
+        "confusion": {
+          "tn": 218272163,
+          "fp": 21521074,
+          "fn": 18439436,
+          "tp": 103034527
+        },
+        "foreground_iou": 0.7205461753193574,
+        "background_iou": 0.845253857555043,
+        "miou": 0.7829000164372002,
+        "selection_counts": {
+          "dark_shadow": 150,
+          "glare_wave": 150,
+          "low_contrast": 150
+        }
+      },
+      "image_iou_oracle": {
+        "views": 450,
+        "confusion": {
+          "tn": 221021600,
+          "fp": 18771637,
+          "fn": 15532063,
+          "tp": 105941900
+        },
+        "foreground_iou": 0.7554026650390457,
+        "background_iou": 0.8656470784524682,
+        "miou": 0.8105248717457569,
+        "selection_counts": {
+          "dark_shadow": 182,
+          "glare_wave": 114,
+          "low_contrast": 154
+        }
+      },
+      "global_fg_oracle": {
+        "views": 450,
+        "confusion": {
+          "tn": 223003491,
+          "fp": 16789746,
+          "fn": 16418231,
+          "tp": 105055732
+        },
+        "foreground_iou": 0.7598214510504705,
+        "background_iou": 0.8703884050966837,
+        "miou": 0.8151049280735772,
+        "selection_counts": {
+          "dark_shadow": 165,
+          "glare_wave": 120,
+          "low_contrast": 165
+        }
+      }
+    }
+  },
+  "routing": {
+    "winner_accuracy_fixed_ties": 0.45639187574671447,
+    "mean_per_image_fg_regret": 0.038710594414378754,
+    "regret_above_5pp": 376
+  },
+  "scope": "development CV; segmentation checkpoint selection and earlier method development used these dates; not final test; test unopened",
+  "folds": [
+    {
+      "outer_date": "20250420",
+      "inner_date": "20250507",
+      "stage_epochs": [
+        3,
+        0
+      ],
+      "inner_history": {
+        "supervision": {
+          "train_views": 1368,
+          "easy_views": 671,
+          "easy_winners": {
+            "dark_shadow": 299,
+            "low_contrast": 206,
+            "glare_wave": 166
+          },
+          "all_winners": {
+            "dark_shadow": 625,
+            "low_contrast": 411,
+            "glare_wave": 332
+          },
+          "gap_p95": 0.3128846977913861,
+          "weight_mean": 1.8317573046015059,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.034808129016887124,
+            "low_contrast": 0.03200432991968705,
+            "glare_wave": 0.019202398719462277
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 671,
+            "selected_epoch": 3,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9985654331888065,
+                "validation": {
+                  "foreground_iou": 0.4420054885475471,
+                  "background_iou": 0.9242335658249101,
+                  "miou": 0.6831195271862286,
+                  "ce": 0.9995664358139038
+                },
+                "seconds": 0.1510072723031044
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8591814646067101,
+                "validation": {
+                  "foreground_iou": 0.44207745099214035,
+                  "background_iou": 0.9240312848380311,
+                  "miou": 0.6830543679150858,
+                  "ce": 0.9687297940254211
+                },
+                "seconds": 0.03629077225923538
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7566891460944573,
+                "validation": {
+                  "foreground_iou": 0.4447378110476077,
+                  "background_iou": 0.9248347098578192,
+                  "miou": 0.6847862604527135,
+                  "ce": 0.970818281173706
+                },
+                "seconds": 0.04212373495101929
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6671896732333165,
+                "validation": {
+                  "foreground_iou": 0.4428310639248662,
+                  "background_iou": 0.9252664052940403,
+                  "miou": 0.6840487346094533,
+                  "ce": 1.0150901079177856
+                },
+                "seconds": 0.03426896035671234
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6026439328307367,
+                "validation": {
+                  "foreground_iou": 0.434506901904679,
+                  "background_iou": 0.9253753426713477,
+                  "miou": 0.6799411222880134,
+                  "ce": 1.1340967416763306
+                },
+                "seconds": 0.030811846256256104
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.5797249156920636,
+                "validation": {
+                  "foreground_iou": 0.43080562179848564,
+                  "background_iou": 0.9236025670259991,
+                  "miou": 0.6772040944122424,
+                  "ce": 1.0549968481063843
+                },
+                "seconds": 0.04402764141559601
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5568391996950754,
+                "validation": {
+                  "foreground_iou": 0.4265107244126658,
+                  "background_iou": 0.9235384660688422,
+                  "miou": 0.675024595240754,
+                  "ce": 1.1193934679031372
+                },
+                "seconds": 0.032511308789253235
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5273831303713041,
+                "validation": {
+                  "foreground_iou": 0.438245416388545,
+                  "background_iou": 0.9251342766261302,
+                  "miou": 0.6816898465073375,
+                  "ce": 1.1478462219238281
+                },
+                "seconds": 0.03201258182525635
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5080165123086751,
+                "validation": {
+                  "foreground_iou": 0.4303122503968706,
+                  "background_iou": 0.9237818484001818,
+                  "miou": 0.6770470493985262,
+                  "ce": 1.1381301879882812
+                },
+                "seconds": 0.03156103938817978
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.4990092436887113,
+                "validation": {
+                  "foreground_iou": 0.4360370676774969,
+                  "background_iou": 0.9251477763137802,
+                  "miou": 0.6805924219956385,
+                  "ce": 1.1794676780700684
+                },
+                "seconds": 0.03087184578180313
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.4788288474082947,
+                "validation": {
+                  "foreground_iou": 0.4365955586420682,
+                  "background_iou": 0.9245460841828845,
+                  "miou": 0.6805708214124764,
+                  "ce": 1.1641767024993896
+                },
+                "seconds": 0.033524684607982635
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1368,
+            "selected_epoch": 0,
+            "epochs": [
+              {
+                "epoch": 0,
+                "train_weighted_ce": null,
+                "validation": {
+                  "foreground_iou": 0.4447378110476077,
+                  "background_iou": 0.9248347098578192,
+                  "miou": 0.6847862604527135,
+                  "ce": 0.9709197878837585
+                }
+              },
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.8006089741026449,
+                "validation": {
+                  "foreground_iou": 0.4435508347294254,
+                  "background_iou": 0.9246630150820894,
+                  "miou": 0.6841069249057574,
+                  "ce": 0.976808488368988
+                },
+                "seconds": 2.425927087664604
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.7093588580862124,
+                "validation": {
+                  "foreground_iou": 0.4435897948713489,
+                  "background_iou": 0.9249106673385478,
+                  "miou": 0.6842502311049483,
+                  "ce": 0.988116443157196
+                },
+                "seconds": 2.3744111210107803
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.6230339136040002,
+                "validation": {
+                  "foreground_iou": 0.44288470972670063,
+                  "background_iou": 0.9261587277696582,
+                  "miou": 0.6845217187481795,
+                  "ce": 1.037634015083313
+                },
+                "seconds": 2.4045909866690636
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.550867424286597,
+                "validation": {
+                  "foreground_iou": 0.4337828638242185,
+                  "background_iou": 0.9252384130975305,
+                  "miou": 0.6795106384608744,
+                  "ce": 1.0970336198806763
+                },
+                "seconds": 2.4054910838603973
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.4836024166199199,
+                "validation": {
+                  "foreground_iou": 0.4341247639580408,
+                  "background_iou": 0.9241899076790465,
+                  "miou": 0.6791573358185437,
+                  "ce": 1.1400541067123413
+                },
+                "seconds": 2.440636694431305
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.4307155521989566,
+                "validation": {
+                  "foreground_iou": 0.4302744245296721,
+                  "background_iou": 0.9246234038459828,
+                  "miou": 0.6774489141878275,
+                  "ce": 1.2431944608688354
+                },
+                "seconds": 2.440188705921173
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.38118466347107416,
+                "validation": {
+                  "foreground_iou": 0.4327084240968036,
+                  "background_iou": 0.9243321258713266,
+                  "miou": 0.6785202749840651,
+                  "ce": 1.2780115604400635
+                },
+                "seconds": 2.424444667994976
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.31851649051259834,
+                "validation": {
+                  "foreground_iou": 0.43179650811686054,
+                  "background_iou": 0.9249314637473766,
+                  "miou": 0.6783639859321186,
+                  "ce": 1.3468365669250488
+                },
+                "seconds": 2.449109561741352
+              }
+            ]
+          }
+        ]
+      },
+      "refit_history": {
+        "supervision": {
+          "train_views": 1593,
+          "easy_views": 784,
+          "easy_winners": {
+            "dark_shadow": 350,
+            "low_contrast": 248,
+            "glare_wave": 186
+          },
+          "all_winners": {
+            "dark_shadow": 726,
+            "glare_wave": 371,
+            "low_contrast": 496
+          },
+          "gap_p95": 0.3175041387173483,
+          "weight_mean": 1.807361600034403,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.03336278665659229,
+            "low_contrast": 0.02782694798717461,
+            "glare_wave": 0.018613059776196317
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 784,
+            "selected_epoch": 3,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9747527874245936,
+                "seconds": 0.04979559779167175
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8543163610964405,
+                "seconds": 0.051007360219955444
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7530175666419827,
+                "seconds": 0.03746112436056137
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1593,
+            "selected_epoch": 0,
+            "epochs": []
+          }
+        ]
+      }
+    },
+    {
+      "outer_date": "20250507",
+      "inner_date": "20250514",
+      "stage_epochs": [
+        11,
+        8
+      ],
+      "inner_history": {
+        "supervision": {
+          "train_views": 1305,
+          "easy_views": 638,
+          "easy_winners": {
+            "dark_shadow": 277,
+            "glare_wave": 169,
+            "low_contrast": 192
+          },
+          "all_winners": {
+            "dark_shadow": 585,
+            "glare_wave": 337,
+            "low_contrast": 383
+          },
+          "gap_p95": 0.3133695900434876,
+          "weight_mean": 1.805846964981951,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.03397459307536743,
+            "low_contrast": 0.029132650040960995,
+            "glare_wave": 0.024893199741717664
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 638,
+            "selected_epoch": 11,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 1.0165725611967726,
+                "validation": {
+                  "foreground_iou": 0.4522743140579321,
+                  "background_iou": 0.9495213307943818,
+                  "miou": 0.700897822426157,
+                  "ce": 1.000105619430542
+                },
+                "seconds": 0.03403007239103317
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8900322415238264,
+                "validation": {
+                  "foreground_iou": 0.4522887015782238,
+                  "background_iou": 0.9495006992222106,
+                  "miou": 0.7008947004002172,
+                  "ce": 0.982859194278717
+                },
+                "seconds": 0.042778968811035156
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7884064128032673,
+                "validation": {
+                  "foreground_iou": 0.4571533417253494,
+                  "background_iou": 0.9496322157233977,
+                  "miou": 0.7033927787243736,
+                  "ce": 1.016430377960205
+                },
+                "seconds": 0.03223959356546402
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6953701612343982,
+                "validation": {
+                  "foreground_iou": 0.4469881420045052,
+                  "background_iou": 0.9474348819123718,
+                  "miou": 0.6972115119584386,
+                  "ce": 1.0493756532669067
+                },
+                "seconds": 0.02879182994365692
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6462496640540215,
+                "validation": {
+                  "foreground_iou": 0.5173329862850589,
+                  "background_iou": 0.954194123617577,
+                  "miou": 0.735763554951318,
+                  "ce": 1.1059578657150269
+                },
+                "seconds": 0.029497839510440826
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.6032500758440144,
+                "validation": {
+                  "foreground_iou": 0.5186539429055239,
+                  "background_iou": 0.9548452609692119,
+                  "miou": 0.7367496019373678,
+                  "ce": 1.1529479026794434
+                },
+                "seconds": 0.03172123432159424
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5738850742298234,
+                "validation": {
+                  "foreground_iou": 0.5164681149937869,
+                  "background_iou": 0.9543714534649065,
+                  "miou": 0.7354197842293466,
+                  "ce": 1.1789212226867676
+                },
+                "seconds": 0.028919659554958344
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5481756302443418,
+                "validation": {
+                  "foreground_iou": 0.5182377411794524,
+                  "background_iou": 0.9547567900672944,
+                  "miou": 0.7364972656233735,
+                  "ce": 1.2072826623916626
+                },
+                "seconds": 0.027426064014434814
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5314002470536665,
+                "validation": {
+                  "foreground_iou": 0.5174946108182248,
+                  "background_iou": 0.9546761201605151,
+                  "miou": 0.73608536548937,
+                  "ce": 1.2153921127319336
+                },
+                "seconds": 0.02741064876317978
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.5231275466915956,
+                "validation": {
+                  "foreground_iou": 0.5167186281258482,
+                  "background_iou": 0.9540498028688058,
+                  "miou": 0.735384215497327,
+                  "ce": 1.2447447776794434
+                },
+                "seconds": 0.02707521617412567
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.503039074635431,
+                "validation": {
+                  "foreground_iou": 0.5194102223423231,
+                  "background_iou": 0.9550248169962069,
+                  "miou": 0.737217519669265,
+                  "ce": 1.242094874382019
+                },
+                "seconds": 0.02985025942325592
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.4963358001649193,
+                "validation": {
+                  "foreground_iou": 0.5182480787206069,
+                  "background_iou": 0.9546939306297161,
+                  "miou": 0.7364710046751615,
+                  "ce": 1.2668557167053223
+                },
+                "seconds": 0.029398620128631592
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.48929953285519234,
+                "validation": {
+                  "foreground_iou": 0.5165357870327131,
+                  "background_iou": 0.9540100783398567,
+                  "miou": 0.7352729326862849,
+                  "ce": 1.270153522491455
+                },
+                "seconds": 0.026616357266902924
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.49080584004381234,
+                "validation": {
+                  "foreground_iou": 0.5186614018685671,
+                  "background_iou": 0.9544668659550917,
+                  "miou": 0.7365641339118294,
+                  "ce": 1.2721272706985474
+                },
+                "seconds": 0.02829430252313614
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.48512105396175087,
+                "validation": {
+                  "foreground_iou": 0.5189382289870723,
+                  "background_iou": 0.9544623021320733,
+                  "miou": 0.7367002655595728,
+                  "ce": 1.2779231071472168
+                },
+                "seconds": 0.028246194124221802
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1305,
+            "selected_epoch": 8,
+            "epochs": [
+              {
+                "epoch": 0,
+                "train_weighted_ce": null,
+                "validation": {
+                  "foreground_iou": 0.5194102223423231,
+                  "background_iou": 0.9550248169962069,
+                  "miou": 0.737217519669265,
+                  "ce": 1.2417570352554321
+                }
+              },
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.7368484206668947,
+                "validation": {
+                  "foreground_iou": 0.5151248152164467,
+                  "background_iou": 0.9537704013632602,
+                  "miou": 0.7344476082898534,
+                  "ce": 1.096243977546692
+                },
+                "seconds": 2.387983553111553
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.6504853092390915,
+                "validation": {
+                  "foreground_iou": 0.48324624195118,
+                  "background_iou": 0.947428719227414,
+                  "miou": 0.715337480589297,
+                  "ce": 1.0810858011245728
+                },
+                "seconds": 2.3306690454483032
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.5785800707752199,
+                "validation": {
+                  "foreground_iou": 0.5133644246587294,
+                  "background_iou": 0.9534879844202496,
+                  "miou": 0.7334262045394895,
+                  "ce": 1.0748248100280762
+                },
+                "seconds": 2.5332568362355232
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.5157705360887951,
+                "validation": {
+                  "foreground_iou": 0.5092076072251827,
+                  "background_iou": 0.9526876878432933,
+                  "miou": 0.730947647534238,
+                  "ce": 1.0548912286758423
+                },
+                "seconds": 2.3202260434627533
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.46465471664129604,
+                "validation": {
+                  "foreground_iou": 0.516420637601193,
+                  "background_iou": 0.9543036111523041,
+                  "miou": 0.7353621243767485,
+                  "ce": 1.0207693576812744
+                },
+                "seconds": 2.310940384864807
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.4067850451074341,
+                "validation": {
+                  "foreground_iou": 0.5179754462138936,
+                  "background_iou": 0.9544325735760391,
+                  "miou": 0.7362040098949663,
+                  "ce": 0.967962384223938
+                },
+                "seconds": 2.3106515407562256
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.3684452065480766,
+                "validation": {
+                  "foreground_iou": 0.5286228832060146,
+                  "background_iou": 0.9550737936964204,
+                  "miou": 0.7418483384512176,
+                  "ce": 1.0817030668258667
+                },
+                "seconds": 2.4530823826789856
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.3440584464045063,
+                "validation": {
+                  "foreground_iou": 0.5315998697660639,
+                  "background_iou": 0.9546750969500629,
+                  "miou": 0.7431374833580634,
+                  "ce": 0.975128173828125
+                },
+                "seconds": 2.40029264241457
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.2822859231243222,
+                "validation": {
+                  "foreground_iou": 0.5192053167923397,
+                  "background_iou": 0.95509684225851,
+                  "miou": 0.7371510795254248,
+                  "ce": 0.915354311466217
+                },
+                "seconds": 2.316756524145603
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.2382919636030478,
+                "validation": {
+                  "foreground_iou": 0.49070837523093913,
+                  "background_iou": 0.9502117839639218,
+                  "miou": 0.7204600795974305,
+                  "ce": 0.9762203693389893
+                },
+                "seconds": 2.380743369460106
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.2053452500341981,
+                "validation": {
+                  "foreground_iou": 0.5171891757635712,
+                  "background_iou": 0.9546513846230343,
+                  "miou": 0.7359202801933027,
+                  "ce": 0.9896070957183838
+                },
+                "seconds": 2.307311847805977
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.1803178588024758,
+                "validation": {
+                  "foreground_iou": 0.5249644973386323,
+                  "background_iou": 0.9546402951204035,
+                  "miou": 0.7398023962295179,
+                  "ce": 0.9581536054611206
+                },
+                "seconds": 2.345052383840084
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.15255080604590332,
+                "validation": {
+                  "foreground_iou": 0.5175645545867452,
+                  "background_iou": 0.9544099189404643,
+                  "miou": 0.7359872367636048,
+                  "ce": 1.0430611371994019
+                },
+                "seconds": 2.329608269035816
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.13509747375113268,
+                "validation": {
+                  "foreground_iou": 0.526388981153401,
+                  "background_iou": 0.9539742246754708,
+                  "miou": 0.7401816029144359,
+                  "ce": 1.1066672801971436
+                },
+                "seconds": 2.374621793627739
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.11955329846861501,
+                "validation": {
+                  "foreground_iou": 0.5186034033169417,
+                  "background_iou": 0.9546109848104157,
+                  "miou": 0.7366071940636787,
+                  "ce": 1.193740725517273
+                },
+                "seconds": 2.2537403032183647
+              },
+              {
+                "epoch": 16,
+                "train_weighted_ce": 0.09471487999499179,
+                "validation": {
+                  "foreground_iou": 0.5168712829596092,
+                  "background_iou": 0.954627540062327,
+                  "miou": 0.7357494115109681,
+                  "ce": 1.142822265625
+                },
+                "seconds": 2.4084956347942352
+              }
+            ]
+          }
+        ]
+      },
+      "refit_history": {
+        "supervision": {
+          "train_views": 1449,
+          "easy_views": 703,
+          "easy_winners": {
+            "dark_shadow": 310,
+            "glare_wave": 183,
+            "low_contrast": 210
+          },
+          "all_winners": {
+            "dark_shadow": 664,
+            "glare_wave": 366,
+            "low_contrast": 419
+          },
+          "gap_p95": 0.3238512917951603,
+          "weight_mean": 1.8129321662440498,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.035015276642689996,
+            "low_contrast": 0.0327389104873278,
+            "glare_wave": 0.021254395920553337
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 703,
+            "selected_epoch": 11,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.993687635804308,
+                "seconds": 0.030248023569583893
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8886713937539634,
+                "seconds": 0.026027284562587738
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7652493967948902,
+                "seconds": 0.02367955446243286
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6924942466476733,
+                "seconds": 0.025540687143802643
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6390036845614188,
+                "seconds": 0.030532710254192352
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.5989352095856266,
+                "seconds": 0.024895310401916504
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5597475076976576,
+                "seconds": 0.025782816112041473
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5658887406840263,
+                "seconds": 0.025285668671131134
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5433439280874868,
+                "seconds": 0.02382434904575348
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.5299748179753169,
+                "seconds": 0.024282895028591156
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.5142766589969184,
+                "seconds": 0.028050102293491364
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1449,
+            "selected_epoch": 8,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.7171289700580269,
+                "seconds": 2.5137504935264587
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.6097598449642634,
+                "seconds": 2.589456930756569
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.5350888040889854,
+                "seconds": 2.6066298857331276
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.46622571385978706,
+                "seconds": 2.810921885073185
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.41250959733738024,
+                "seconds": 2.9021631628274918
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.3464191619642953,
+                "seconds": 2.7876748219132423
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.3155645318823437,
+                "seconds": 2.607491470873356
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.2830357542865652,
+                "seconds": 2.7103908136487007
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outer_date": "20250514",
+      "inner_date": "20250811",
+      "stage_epochs": [
+        8,
+        0
+      ],
+      "inner_history": {
+        "supervision": {
+          "train_views": 1242,
+          "easy_views": 607,
+          "easy_winners": {
+            "dark_shadow": 270,
+            "glare_wave": 148,
+            "low_contrast": 189
+          },
+          "all_winners": {
+            "dark_shadow": 570,
+            "glare_wave": 295,
+            "low_contrast": 377
+          },
+          "gap_p95": 0.3021265865833111,
+          "weight_mean": 1.764813051389351,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.02663465930836945,
+            "low_contrast": 0.023062711841434047,
+            "glare_wave": 0.0228632628686552
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 607,
+            "selected_epoch": 8,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9874220563120268,
+                "validation": {
+                  "foreground_iou": 0.6624600793356451,
+                  "background_iou": 0.8653353634136671,
+                  "miou": 0.7638977213746561,
+                  "ce": 1.0413262844085693
+                },
+                "seconds": 0.03627769649028778
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8744608946451442,
+                "validation": {
+                  "foreground_iou": 0.6702957125539567,
+                  "background_iou": 0.870870732325603,
+                  "miou": 0.7705832224397798,
+                  "ce": 0.9769780039787292
+                },
+                "seconds": 0.04114934056997299
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7844065350205737,
+                "validation": {
+                  "foreground_iou": 0.6758207369553638,
+                  "background_iou": 0.8764475368108905,
+                  "miou": 0.7761341368831272,
+                  "ce": 0.9344754815101624
+                },
+                "seconds": 0.03456632047891617
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.7158535425313418,
+                "validation": {
+                  "foreground_iou": 0.6776788482141383,
+                  "background_iou": 0.8769559875676242,
+                  "miou": 0.7773174178908813,
+                  "ce": 0.9073989391326904
+                },
+                "seconds": 0.03199619799852371
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6613260403496429,
+                "validation": {
+                  "foreground_iou": 0.6810272015459953,
+                  "background_iou": 0.8781821478543594,
+                  "miou": 0.7796046747001774,
+                  "ce": 0.8991512656211853
+                },
+                "seconds": 0.03655139356851578
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.6273739065428738,
+                "validation": {
+                  "foreground_iou": 0.6825790657934158,
+                  "background_iou": 0.8795074092773202,
+                  "miou": 0.781043237535368,
+                  "ce": 0.8836778402328491
+                },
+                "seconds": 0.03723031282424927
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.6020017748413211,
+                "validation": {
+                  "foreground_iou": 0.6830339590071984,
+                  "background_iou": 0.8801798318124227,
+                  "miou": 0.7816068954098105,
+                  "ce": 0.8807424902915955
+                },
+                "seconds": 0.03839712589979172
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5754589416835414,
+                "validation": {
+                  "foreground_iou": 0.6845192881112679,
+                  "background_iou": 0.8801402026708228,
+                  "miou": 0.7823297453910454,
+                  "ce": 0.88493812084198
+                },
+                "seconds": 0.0368802472949028
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5699127397977147,
+                "validation": {
+                  "foreground_iou": 0.6832473581865732,
+                  "background_iou": 0.8800255785575227,
+                  "miou": 0.781636468372048,
+                  "ce": 0.8858106136322021
+                },
+                "seconds": 0.035377465188503265
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.5552443397496835,
+                "validation": {
+                  "foreground_iou": 0.6830392498326905,
+                  "background_iou": 0.8798494346456769,
+                  "miou": 0.7814443422391837,
+                  "ce": 0.8914504647254944
+                },
+                "seconds": 0.032120853662490845
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.541508158948119,
+                "validation": {
+                  "foreground_iou": 0.6832114026218011,
+                  "background_iou": 0.8798756804172724,
+                  "miou": 0.7815435415195368,
+                  "ce": 0.892043948173523
+                },
+                "seconds": 0.03292064368724823
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.540365922932177,
+                "validation": {
+                  "foreground_iou": 0.683326050600876,
+                  "background_iou": 0.8799162418330363,
+                  "miou": 0.7816211462169562,
+                  "ce": 0.8937731981277466
+                },
+                "seconds": 0.03728972375392914
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.5238486400742507,
+                "validation": {
+                  "foreground_iou": 0.6830387281499865,
+                  "background_iou": 0.8801403186510638,
+                  "miou": 0.7815895234005251,
+                  "ce": 0.893028974533081
+                },
+                "seconds": 0.026504456996917725
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.5224034381168089,
+                "validation": {
+                  "foreground_iou": 0.6831314657402344,
+                  "background_iou": 0.8799104490629089,
+                  "miou": 0.7815209574015717,
+                  "ce": 0.8943097591400146
+                },
+                "seconds": 0.030640780925750732
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.5216842814175262,
+                "validation": {
+                  "foreground_iou": 0.6831314657402344,
+                  "background_iou": 0.8799104490629089,
+                  "miou": 0.7815209574015717,
+                  "ce": 0.894715428352356
+                },
+                "seconds": 0.031370244920253754
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1242,
+            "selected_epoch": 0,
+            "epochs": [
+              {
+                "epoch": 0,
+                "train_weighted_ce": null,
+                "validation": {
+                  "foreground_iou": 0.6845192881112679,
+                  "background_iou": 0.8801402026708228,
+                  "miou": 0.7823297453910454,
+                  "ce": 0.8849281668663025
+                }
+              },
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.7471286556211071,
+                "validation": {
+                  "foreground_iou": 0.6697070366757404,
+                  "background_iou": 0.8700385408501524,
+                  "miou": 0.7698727887629464,
+                  "ce": 1.01521635055542
+                },
+                "seconds": 2.452884189784527
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.6673805145561791,
+                "validation": {
+                  "foreground_iou": 0.6710667981041312,
+                  "background_iou": 0.8701331533432408,
+                  "miou": 0.770599975723686,
+                  "ce": 1.0140502452850342
+                },
+                "seconds": 2.4245707392692566
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.5929663902967448,
+                "validation": {
+                  "foreground_iou": 0.6663301508611535,
+                  "background_iou": 0.8664608108411643,
+                  "miou": 0.7663954808511589,
+                  "ce": 1.0893301963806152
+                },
+                "seconds": 2.532637298107147
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.5306425097094017,
+                "validation": {
+                  "foreground_iou": 0.6638848465708296,
+                  "background_iou": 0.8654289852609504,
+                  "miou": 0.76465691591589,
+                  "ce": 1.1646027565002441
+                },
+                "seconds": 2.3570850044488907
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.48180066033651914,
+                "validation": {
+                  "foreground_iou": 0.6644296071054157,
+                  "background_iou": 0.8656170727566368,
+                  "miou": 0.7650233399310262,
+                  "ce": 1.3556160926818848
+                },
+                "seconds": 2.370670758187771
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.4309549887189207,
+                "validation": {
+                  "foreground_iou": 0.6643978008836142,
+                  "background_iou": 0.8656324255791613,
+                  "miou": 0.7650151132313878,
+                  "ce": 1.4230625629425049
+                },
+                "seconds": 2.474812939763069
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.3766604249400121,
+                "validation": {
+                  "foreground_iou": 0.6660194945376176,
+                  "background_iou": 0.8666581064948484,
+                  "miou": 0.766338800516233,
+                  "ce": 1.3733597993850708
+                },
+                "seconds": 2.393628016114235
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.3333810964860202,
+                "validation": {
+                  "foreground_iou": 0.6642661138852393,
+                  "background_iou": 0.8655703674959004,
+                  "miou": 0.7649182406905699,
+                  "ce": 1.7898374795913696
+                },
+                "seconds": 2.347436338663101
+              }
+            ]
+          }
+        ]
+      },
+      "refit_history": {
+        "supervision": {
+          "train_views": 1530,
+          "easy_views": 750,
+          "easy_winners": {
+            "dark_shadow": 328,
+            "glare_wave": 188,
+            "low_contrast": 234
+          },
+          "all_winners": {
+            "dark_shadow": 686,
+            "glare_wave": 376,
+            "low_contrast": 468
+          },
+          "gap_p95": 0.3185782337786954,
+          "weight_mean": 1.7837785234842922,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.032948474031818775,
+            "low_contrast": 0.025854793931339493,
+            "glare_wave": 0.02156968159044803
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 750,
+            "selected_epoch": 8,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9764800947507223,
+                "seconds": 0.058741480112075806
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8150084023475647,
+                "seconds": 0.042638279497623444
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.717440715789795,
+                "seconds": 0.02872362732887268
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6285634837150573,
+                "seconds": 0.04326014220714569
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.5757193373044331,
+                "seconds": 0.03538890928030014
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.5513334152698517,
+                "seconds": 0.030967846512794495
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5304530393282573,
+                "seconds": 0.027291104197502136
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5099089745680491,
+                "seconds": 0.02670951932668686
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1530,
+            "selected_epoch": 0,
+            "epochs": []
+          }
+        ]
+      }
+    },
+    {
+      "outer_date": "20250811",
+      "inner_date": "20250828",
+      "stage_epochs": [
+        11,
+        0
+      ],
+      "inner_history": {
+        "supervision": {
+          "train_views": 900,
+          "easy_views": 430,
+          "easy_winners": {
+            "dark_shadow": 180,
+            "glare_wave": 108,
+            "low_contrast": 142
+          },
+          "all_winners": {
+            "dark_shadow": 401,
+            "glare_wave": 216,
+            "low_contrast": 283
+          },
+          "gap_p95": 0.3407191138995433,
+          "weight_mean": 1.8385694778850565,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.04706486356218209,
+            "low_contrast": 0.02948616152897099,
+            "glare_wave": 0.02546437580720795
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 430,
+            "selected_epoch": 11,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 1.0035158551016519,
+                "validation": {
+                  "foreground_iou": 0.8611756533488699,
+                  "background_iou": 0.6933514320625035,
+                  "miou": 0.7772635427056866,
+                  "ce": 1.021464228630066
+                },
+                "seconds": 0.0349150151014328
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8980818862138793,
+                "validation": {
+                  "foreground_iou": 0.8630890127948238,
+                  "background_iou": 0.7012965382800854,
+                  "miou": 0.7821927755374546,
+                  "ce": 1.0176784992218018
+                },
+                "seconds": 0.034491367638111115
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.8147728628890459,
+                "validation": {
+                  "foreground_iou": 0.8633936383615699,
+                  "background_iou": 0.7017473274634528,
+                  "miou": 0.7825704829125113,
+                  "ce": 1.0118637084960938
+                },
+                "seconds": 0.03123963624238968
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.7471890308136164,
+                "validation": {
+                  "foreground_iou": 0.8630349310030816,
+                  "background_iou": 0.706153766861777,
+                  "miou": 0.7845943489324293,
+                  "ce": 1.038968801498413
+                },
+                "seconds": 0.027201801538467407
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6834441994511804,
+                "validation": {
+                  "foreground_iou": 0.8642655217809886,
+                  "background_iou": 0.7081210272091975,
+                  "miou": 0.786193274495093,
+                  "ce": 1.0523197650909424
+                },
+                "seconds": 0.032574981451034546
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.6390418385350427,
+                "validation": {
+                  "foreground_iou": 0.8668250969797463,
+                  "background_iou": 0.7125808091622958,
+                  "miou": 0.7897029530710211,
+                  "ce": 1.1163582801818848
+                },
+                "seconds": 0.0425586998462677
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5967425659645436,
+                "validation": {
+                  "foreground_iou": 0.8656257821350013,
+                  "background_iou": 0.7105551644039908,
+                  "miou": 0.788090473269496,
+                  "ce": 1.090327262878418
+                },
+                "seconds": 0.030523374676704407
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5831411672192951,
+                "validation": {
+                  "foreground_iou": 0.8678523479241294,
+                  "background_iou": 0.7141210287416268,
+                  "miou": 0.790986688332878,
+                  "ce": 1.1636959314346313
+                },
+                "seconds": 0.0377199649810791
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5448776692845101,
+                "validation": {
+                  "foreground_iou": 0.864946355893284,
+                  "background_iou": 0.7096285984637406,
+                  "miou": 0.7872874771785123,
+                  "ce": 1.1532005071640015
+                },
+                "seconds": 0.03132880479097366
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.532821400221004,
+                "validation": {
+                  "foreground_iou": 0.8651091176117901,
+                  "background_iou": 0.7101471707988679,
+                  "miou": 0.787628144205329,
+                  "ce": 1.1539583206176758
+                },
+                "seconds": 0.029482252895832062
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.5201945928640144,
+                "validation": {
+                  "foreground_iou": 0.8694566876747214,
+                  "background_iou": 0.7163827942476895,
+                  "miou": 0.7929197409612054,
+                  "ce": 1.194793939590454
+                },
+                "seconds": 0.030150167644023895
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.514518483572228,
+                "validation": {
+                  "foreground_iou": 0.8681192910628915,
+                  "background_iou": 0.7142453342590726,
+                  "miou": 0.791182312660982,
+                  "ce": 1.2002397775650024
+                },
+                "seconds": 0.02473428100347519
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.5055786397568015,
+                "validation": {
+                  "foreground_iou": 0.8659043049226025,
+                  "background_iou": 0.7112908384645823,
+                  "miou": 0.7885975716935925,
+                  "ce": 1.1630667448043823
+                },
+                "seconds": 0.028441280126571655
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.5027601854745731,
+                "validation": {
+                  "foreground_iou": 0.86535447505524,
+                  "background_iou": 0.7105235416681711,
+                  "miou": 0.7879390083617055,
+                  "ce": 1.1735398769378662
+                },
+                "seconds": 0.04156211018562317
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.49313767510791157,
+                "validation": {
+                  "foreground_iou": 0.8675900265094935,
+                  "background_iou": 0.7134310314446907,
+                  "miou": 0.7905105289770921,
+                  "ce": 1.1989998817443848
+                },
+                "seconds": 0.03743019700050354
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 900,
+            "selected_epoch": 0,
+            "epochs": [
+              {
+                "epoch": 0,
+                "train_weighted_ce": null,
+                "validation": {
+                  "foreground_iou": 0.8694566876747214,
+                  "background_iou": 0.7163827942476895,
+                  "miou": 0.7929197409612054,
+                  "ce": 1.1947500705718994
+                }
+              },
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.7683983299467299,
+                "validation": {
+                  "foreground_iou": 0.8675230046006325,
+                  "background_iou": 0.7124192208365762,
+                  "miou": 0.7899711127186043,
+                  "ce": 1.064548373222351
+                },
+                "seconds": 1.831270195543766
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.6759186172485352,
+                "validation": {
+                  "foreground_iou": 0.86491387858714,
+                  "background_iou": 0.7027242124975253,
+                  "miou": 0.7838190455423326,
+                  "ce": 1.0463950634002686
+                },
+                "seconds": 1.8425139039754868
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.6291561942630344,
+                "validation": {
+                  "foreground_iou": 0.8644502087863156,
+                  "background_iou": 0.7067294612512315,
+                  "miou": 0.7855898350187736,
+                  "ce": 1.085458755493164
+                },
+                "seconds": 1.8783882111310959
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.5811237139172024,
+                "validation": {
+                  "foreground_iou": 0.8660280189887686,
+                  "background_iou": 0.7048310683699245,
+                  "miou": 0.7854295436793466,
+                  "ce": 1.0766862630844116
+                },
+                "seconds": 1.9545789137482643
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.5324131039778391,
+                "validation": {
+                  "foreground_iou": 0.8660712905011799,
+                  "background_iou": 0.704927401631903,
+                  "miou": 0.7854993460665415,
+                  "ce": 1.1244218349456787
+                },
+                "seconds": 1.8810899555683136
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.47943915287653605,
+                "validation": {
+                  "foreground_iou": 0.8690611064392292,
+                  "background_iou": 0.7125132533099697,
+                  "miou": 0.7907871798745995,
+                  "ce": 1.1721463203430176
+                },
+                "seconds": 1.8488453477621078
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.44099387923876443,
+                "validation": {
+                  "foreground_iou": 0.8656552673166884,
+                  "background_iou": 0.7041765880883293,
+                  "miou": 0.7849159277025088,
+                  "ce": 1.2026718854904175
+                },
+                "seconds": 1.8350440487265587
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.41612690488497417,
+                "validation": {
+                  "foreground_iou": 0.8654654608800518,
+                  "background_iou": 0.704278006317871,
+                  "miou": 0.7848717335989615,
+                  "ce": 1.2154932022094727
+                },
+                "seconds": 1.8070136681199074
+              }
+            ]
+          }
+        ]
+      },
+      "refit_history": {
+        "supervision": {
+          "train_views": 1386,
+          "easy_views": 671,
+          "easy_winners": {
+            "dark_shadow": 302,
+            "glare_wave": 162,
+            "low_contrast": 207
+          },
+          "all_winners": {
+            "dark_shadow": 649,
+            "glare_wave": 324,
+            "low_contrast": 413
+          },
+          "gap_p95": 0.3177873820169167,
+          "weight_mean": 1.771245161265269,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.02956635040875155,
+            "low_contrast": 0.02595162061899564,
+            "glare_wave": 0.02033988383197649
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 671,
+            "selected_epoch": 11,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9947185354687595,
+                "seconds": 0.021932117640972137
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8972579984302492,
+                "seconds": 0.019894011318683624
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.8081477761446275,
+                "seconds": 0.01983588933944702
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.7421589642096916,
+                "seconds": 0.01954924315214157
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.7027217645403525,
+                "seconds": 0.02007260173559189
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.6473730787434983,
+                "seconds": 0.02021908015012741
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.6207266239402192,
+                "seconds": 0.019811630249023438
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.6053518531219437,
+                "seconds": 0.01893073320388794
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5845158668637453,
+                "seconds": 0.019191041588783264
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.5700356840376705,
+                "seconds": 0.01868605613708496
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.5669757356053848,
+                "seconds": 0.019328244030475616
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1386,
+            "selected_epoch": 0,
+            "epochs": []
+          }
+        ]
+      }
+    },
+    {
+      "outer_date": "20250828",
+      "inner_date": "20250910",
+      "stage_epochs": [
+        2,
+        23
+      ],
+      "inner_history": {
+        "supervision": {
+          "train_views": 738,
+          "easy_views": 354,
+          "easy_winners": {
+            "dark_shadow": 152,
+            "glare_wave": 92,
+            "low_contrast": 110
+          },
+          "all_winners": {
+            "dark_shadow": 335,
+            "glare_wave": 183,
+            "low_contrast": 220
+          },
+          "gap_p95": 0.37258258584380655,
+          "weight_mean": 1.8122031041421778,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.04900625528304292,
+            "low_contrast": 0.0327389104873278,
+            "glare_wave": 0.01993130382660957
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 354,
+            "selected_epoch": 2,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9894232517581875,
+                "validation": {
+                  "foreground_iou": 0.6871726175257049,
+                  "background_iou": 0.8141357404300903,
+                  "miou": 0.7506541789778975,
+                  "ce": 1.1638243198394775
+                },
+                "seconds": 0.02730058878660202
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8524010238674401,
+                "validation": {
+                  "foreground_iou": 0.6907943422882785,
+                  "background_iou": 0.8181825449994373,
+                  "miou": 0.7544884436438579,
+                  "ce": 1.0915666818618774
+                },
+                "seconds": 0.034246087074279785
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7643934037052306,
+                "validation": {
+                  "foreground_iou": 0.6857710621358871,
+                  "background_iou": 0.8195639362796181,
+                  "miou": 0.7526674992077527,
+                  "ce": 1.0695164203643799
+                },
+                "seconds": 0.021675623953342438
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6755492091178894,
+                "validation": {
+                  "foreground_iou": 0.6854416027387412,
+                  "background_iou": 0.8203421666526325,
+                  "miou": 0.7528918846956869,
+                  "ce": 1.0837749242782593
+                },
+                "seconds": 0.020607247948646545
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6152910458839546,
+                "validation": {
+                  "foreground_iou": 0.6777905154954853,
+                  "background_iou": 0.8178317853515453,
+                  "miou": 0.7478111504235153,
+                  "ce": 1.0628236532211304
+                },
+                "seconds": 0.01997768133878708
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.5659062973523544,
+                "validation": {
+                  "foreground_iou": 0.6742926875901321,
+                  "background_iou": 0.8155953271025285,
+                  "miou": 0.7449440073463303,
+                  "ce": 1.0725239515304565
+                },
+                "seconds": 0.019954808056354523
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5312489442906138,
+                "validation": {
+                  "foreground_iou": 0.6725432530886918,
+                  "background_iou": 0.8152519280244624,
+                  "miou": 0.7438975905565771,
+                  "ce": 1.1148185729980469
+                },
+                "seconds": 0.01984696090221405
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.49927510110671913,
+                "validation": {
+                  "foreground_iou": 0.671608036854287,
+                  "background_iou": 0.8162622702576436,
+                  "miou": 0.7439351535559653,
+                  "ce": 1.0966224670410156
+                },
+                "seconds": 0.019648127257823944
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.48377632421288785,
+                "validation": {
+                  "foreground_iou": 0.6803341639966709,
+                  "background_iou": 0.8181786669256004,
+                  "miou": 0.7492564154611356,
+                  "ce": 1.1429023742675781
+                },
+                "seconds": 0.02008119970560074
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.4598471525698732,
+                "validation": {
+                  "foreground_iou": 0.67789034336425,
+                  "background_iou": 0.8173270781671148,
+                  "miou": 0.7476087107656824,
+                  "ce": 1.1553773880004883
+                },
+                "seconds": 0.020064443349838257
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 738,
+            "selected_epoch": 23,
+            "epochs": [
+              {
+                "epoch": 0,
+                "train_weighted_ce": null,
+                "validation": {
+                  "foreground_iou": 0.6907943422882785,
+                  "background_iou": 0.8181825449994373,
+                  "miou": 0.7544884436438579,
+                  "ce": 1.091456651687622
+                }
+              },
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.8529786539433125,
+                "validation": {
+                  "foreground_iou": 0.684181971533227,
+                  "background_iou": 0.8185170661007659,
+                  "miou": 0.7513495188169965,
+                  "ce": 1.0383002758026123
+                },
+                "seconds": 1.4360287562012672
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.7735743591597248,
+                "validation": {
+                  "foreground_iou": 0.6869451900461191,
+                  "background_iou": 0.820893403644303,
+                  "miou": 0.7539192968452111,
+                  "ce": 1.0273942947387695
+                },
+                "seconds": 1.4319978505373
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7079950027712961,
+                "validation": {
+                  "foreground_iou": 0.6880196889684872,
+                  "background_iou": 0.8212862245404607,
+                  "miou": 0.754652956754474,
+                  "ce": 1.0482574701309204
+                },
+                "seconds": 1.5577627271413803
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6413425580575699,
+                "validation": {
+                  "foreground_iou": 0.6890761310504613,
+                  "background_iou": 0.8205003724403519,
+                  "miou": 0.7547882517454065,
+                  "ce": 1.0627838373184204
+                },
+                "seconds": 1.4973045960068703
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.5739569406158879,
+                "validation": {
+                  "foreground_iou": 0.6951066007997938,
+                  "background_iou": 0.8273827461467217,
+                  "miou": 0.7612446734732577,
+                  "ce": 1.054050326347351
+                },
+                "seconds": 1.656651072204113
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.5000344765243855,
+                "validation": {
+                  "foreground_iou": 0.7051959587502612,
+                  "background_iou": 0.8302080472784276,
+                  "miou": 0.7677020030143444,
+                  "ce": 1.0937491655349731
+                },
+                "seconds": 1.5396107882261276
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.4332251694649054,
+                "validation": {
+                  "foreground_iou": 0.7027810985935344,
+                  "background_iou": 0.8270920293276945,
+                  "miou": 0.7649365639606145,
+                  "ce": 1.1759958267211914
+                },
+                "seconds": 1.5228666067123413
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.37232425138556213,
+                "validation": {
+                  "foreground_iou": 0.7081811226452848,
+                  "background_iou": 0.8326910129931127,
+                  "miou": 0.7704360678191987,
+                  "ce": 1.2122944593429565
+                },
+                "seconds": 1.578782558441162
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.32337475956738154,
+                "validation": {
+                  "foreground_iou": 0.7052684467783868,
+                  "background_iou": 0.8290699088293845,
+                  "miou": 0.7671691778038856,
+                  "ce": 1.3529276847839355
+                },
+                "seconds": 1.5420825630426407
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.2850403679676132,
+                "validation": {
+                  "foreground_iou": 0.7090847006789036,
+                  "background_iou": 0.8335377106846062,
+                  "miou": 0.7713112056817549,
+                  "ce": 1.296384572982788
+                },
+                "seconds": 1.5602675005793571
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.2450572093948722,
+                "validation": {
+                  "foreground_iou": 0.7083713459866523,
+                  "background_iou": 0.833787012935905,
+                  "miou": 0.7710791794612786,
+                  "ce": 1.3784160614013672
+                },
+                "seconds": 1.5321447178721428
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.22176021533427623,
+                "validation": {
+                  "foreground_iou": 0.7065379792410383,
+                  "background_iou": 0.83352105092756,
+                  "miou": 0.7700295150842992,
+                  "ce": 1.4477368593215942
+                },
+                "seconds": 1.5196143090724945
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.18953662463855048,
+                "validation": {
+                  "foreground_iou": 0.7060262146022145,
+                  "background_iou": 0.8308761578930638,
+                  "miou": 0.7684511862476391,
+                  "ce": 1.6290223598480225
+                },
+                "seconds": 1.5489584803581238
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.16614467373526678,
+                "validation": {
+                  "foreground_iou": 0.7098117025597868,
+                  "background_iou": 0.8374477160945232,
+                  "miou": 0.7736297093271549,
+                  "ce": 1.515313744544983
+                },
+                "seconds": 1.6569163352251053
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.14382599756565845,
+                "validation": {
+                  "foreground_iou": 0.7100085142355582,
+                  "background_iou": 0.8369012150912729,
+                  "miou": 0.7734548646634156,
+                  "ce": 1.581721544265747
+                },
+                "seconds": 1.7760733738541603
+              },
+              {
+                "epoch": 16,
+                "train_weighted_ce": 0.1256121851142299,
+                "validation": {
+                  "foreground_iou": 0.7095257040360725,
+                  "background_iou": 0.8365812269703758,
+                  "miou": 0.7730534655032242,
+                  "ce": 1.6217318773269653
+                },
+                "seconds": 1.6905863136053085
+              },
+              {
+                "epoch": 17,
+                "train_weighted_ce": 0.11616485486523852,
+                "validation": {
+                  "foreground_iou": 0.7102719594131623,
+                  "background_iou": 0.8370081462443238,
+                  "miou": 0.773640052828743,
+                  "ce": 1.703176498413086
+                },
+                "seconds": 1.8003467544913292
+              },
+              {
+                "epoch": 18,
+                "train_weighted_ce": 0.0927757610179494,
+                "validation": {
+                  "foreground_iou": 0.7083953847002443,
+                  "background_iou": 0.835604603615216,
+                  "miou": 0.7719999941577302,
+                  "ce": 1.9358516931533813
+                },
+                "seconds": 1.6013889014720917
+              },
+              {
+                "epoch": 19,
+                "train_weighted_ce": 0.0820112078230409,
+                "validation": {
+                  "foreground_iou": 0.7092529099580103,
+                  "background_iou": 0.8361561349743987,
+                  "miou": 0.7727045224662045,
+                  "ce": 1.9740936756134033
+                },
+                "seconds": 1.5644230097532272
+              },
+              {
+                "epoch": 20,
+                "train_weighted_ce": 0.07167675002632022,
+                "validation": {
+                  "foreground_iou": 0.7086417883658318,
+                  "background_iou": 0.8357073011442965,
+                  "miou": 0.7721745447550641,
+                  "ce": 2.0523111820220947
+                },
+                "seconds": 1.5401474237442017
+              },
+              {
+                "epoch": 21,
+                "train_weighted_ce": 0.06789057884288972,
+                "validation": {
+                  "foreground_iou": 0.7089296162695465,
+                  "background_iou": 0.8358105670543521,
+                  "miou": 0.7723700916619494,
+                  "ce": 2.0597760677337646
+                },
+                "seconds": 1.5745459869503975
+              },
+              {
+                "epoch": 22,
+                "train_weighted_ce": 0.060320098052144576,
+                "validation": {
+                  "foreground_iou": 0.7099485515257573,
+                  "background_iou": 0.8364904132908794,
+                  "miou": 0.7732194824083183,
+                  "ce": 2.0810697078704834
+                },
+                "seconds": 1.5695982053875923
+              },
+              {
+                "epoch": 23,
+                "train_weighted_ce": 0.05652972367702168,
+                "validation": {
+                  "foreground_iou": 0.7150314974426992,
+                  "background_iou": 0.8385249954709115,
+                  "miou": 0.7767782464568054,
+                  "ce": 2.262906551361084
+                },
+                "seconds": 1.564820185303688
+              },
+              {
+                "epoch": 24,
+                "train_weighted_ce": 0.048565484358887925,
+                "validation": {
+                  "foreground_iou": 0.7084448873583599,
+                  "background_iou": 0.8354949780828529,
+                  "miou": 0.7719699327206064,
+                  "ce": 2.1491589546203613
+                },
+                "seconds": 1.4761170223355293
+              },
+              {
+                "epoch": 25,
+                "train_weighted_ce": 0.04516661527054258,
+                "validation": {
+                  "foreground_iou": 0.7094911110048359,
+                  "background_iou": 0.8363995293703994,
+                  "miou": 0.7729453201876176,
+                  "ce": 2.2489216327667236
+                },
+                "seconds": 1.5089661180973053
+              },
+              {
+                "epoch": 26,
+                "train_weighted_ce": 0.043304307396374746,
+                "validation": {
+                  "foreground_iou": 0.7119089569689947,
+                  "background_iou": 0.8372727094513539,
+                  "miou": 0.7745908332101743,
+                  "ce": 2.320755958557129
+                },
+                "seconds": 1.51287891715765
+              },
+              {
+                "epoch": 27,
+                "train_weighted_ce": 0.03969691308302967,
+                "validation": {
+                  "foreground_iou": 0.7148151853618223,
+                  "background_iou": 0.8388931083772595,
+                  "miou": 0.7768541468695409,
+                  "ce": 2.3050858974456787
+                },
+                "seconds": 1.5131517574191093
+              },
+              {
+                "epoch": 28,
+                "train_weighted_ce": 0.03592693375693095,
+                "validation": {
+                  "foreground_iou": 0.7120084257831119,
+                  "background_iou": 0.8373274308064561,
+                  "miou": 0.7746679282947839,
+                  "ce": 2.3489067554473877
+                },
+                "seconds": 1.499429151415825
+              },
+              {
+                "epoch": 29,
+                "train_weighted_ce": 0.03849783813994792,
+                "validation": {
+                  "foreground_iou": 0.7119452638019873,
+                  "background_iou": 0.8372911266586844,
+                  "miou": 0.7746181952303359,
+                  "ce": 2.4291956424713135
+                },
+                "seconds": 1.5306293666362762
+              },
+              {
+                "epoch": 30,
+                "train_weighted_ce": 0.03256752415841602,
+                "validation": {
+                  "foreground_iou": 0.7123771579454383,
+                  "background_iou": 0.837572512544977,
+                  "miou": 0.7749748352452077,
+                  "ce": 2.43739914894104
+                },
+                "seconds": 1.4954640194773674
+              },
+              {
+                "epoch": 31,
+                "train_weighted_ce": 0.030530755464896198,
+                "validation": {
+                  "foreground_iou": 0.7083606157250705,
+                  "background_iou": 0.8356063950621255,
+                  "miou": 0.771983505393598,
+                  "ce": 2.4345169067382812
+                },
+                "seconds": 1.5304879620671272
+              }
+            ]
+          }
+        ]
+      },
+      "refit_history": {
+        "supervision": {
+          "train_views": 1188,
+          "easy_views": 574,
+          "easy_winners": {
+            "dark_shadow": 238,
+            "glare_wave": 149,
+            "low_contrast": 187
+          },
+          "all_winners": {
+            "dark_shadow": 517,
+            "glare_wave": 297,
+            "low_contrast": 374
+          },
+          "gap_p95": 0.3616192027052129,
+          "weight_mean": 1.8268554546271638,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.053825278810989974,
+            "low_contrast": 0.03264455725766502,
+            "glare_wave": 0.02403046428192146
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 574,
+            "selected_epoch": 2,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9848400597372953,
+                "seconds": 0.024433627724647522
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8378090283181194,
+                "seconds": 0.02067764848470688
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1188,
+            "selected_epoch": 23,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.8335042337727065,
+                "seconds": 2.129558674991131
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.753826307979497,
+                "seconds": 2.116434156894684
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.6791721118821038,
+                "seconds": 2.1069139689207077
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6166887558018318,
+                "seconds": 2.1511596888303757
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.5612905231941028,
+                "seconds": 2.2881499752402306
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.48484235475159654,
+                "seconds": 2.367962956428528
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.41986740778140746,
+                "seconds": 2.211736984550953
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.3649742022056371,
+                "seconds": 2.117745667695999
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.31334409630710025,
+                "seconds": 2.0979172810912132
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.2887683082309235,
+                "seconds": 2.1525936499238014
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.24188223399648362,
+                "seconds": 2.102801263332367
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.20696657379894745,
+                "seconds": 2.0972127318382263
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.1772310476944553,
+                "seconds": 2.179615430533886
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.15305767786886657,
+                "seconds": 2.0724648982286453
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.12840506917975766,
+                "seconds": 2.0916590839624405
+              },
+              {
+                "epoch": 16,
+                "train_weighted_ce": 0.11639684438940627,
+                "seconds": 2.0766023695468903
+              },
+              {
+                "epoch": 17,
+                "train_weighted_ce": 0.10334900507440019,
+                "seconds": 2.0708642825484276
+              },
+              {
+                "epoch": 18,
+                "train_weighted_ce": 0.0832295903178741,
+                "seconds": 2.0578205958008766
+              },
+              {
+                "epoch": 19,
+                "train_weighted_ce": 0.07065582577208127,
+                "seconds": 2.0560482293367386
+              },
+              {
+                "epoch": 20,
+                "train_weighted_ce": 0.06320563197897916,
+                "seconds": 2.072098508477211
+              },
+              {
+                "epoch": 21,
+                "train_weighted_ce": 0.051199466949611,
+                "seconds": 2.1578930467367172
+              },
+              {
+                "epoch": 22,
+                "train_weighted_ce": 0.04246955227556792,
+                "seconds": 2.3480879440903664
+              },
+              {
+                "epoch": 23,
+                "train_weighted_ce": 0.03807813865493243,
+                "seconds": 2.0594821348786354
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outer_date": "20250910",
+      "inner_date": "20250420",
+      "stage_epochs": [
+        9,
+        7
+      ],
+      "inner_history": {
+        "supervision": {
+          "train_views": 1143,
+          "easy_views": 563,
+          "easy_winners": {
+            "dark_shadow": 263,
+            "low_contrast": 171,
+            "glare_wave": 129
+          },
+          "all_winners": {
+            "dark_shadow": 544,
+            "glare_wave": 257,
+            "low_contrast": 342
+          },
+          "gap_p95": 0.30217719066988374,
+          "weight_mean": 1.7963691575234548,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.02850176882862443,
+            "low_contrast": 0.025877683592535283,
+            "glare_wave": 0.014783810174472611
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 563,
+            "selected_epoch": 9,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.984740440735385,
+                "validation": {
+                  "foreground_iou": 0.30220794995389944,
+                  "background_iou": 0.8053317160428655,
+                  "miou": 0.5537698329983824,
+                  "ce": 1.245197057723999
+                },
+                "seconds": 0.0317019447684288
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.8641795091476576,
+                "validation": {
+                  "foreground_iou": 0.30220794995389944,
+                  "background_iou": 0.8053317160428655,
+                  "miou": 0.5537698329983824,
+                  "ce": 1.1336780786514282
+                },
+                "seconds": 0.02912931889295578
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7822592865086787,
+                "validation": {
+                  "foreground_iou": 0.2931897870859263,
+                  "background_iou": 0.8371869151352981,
+                  "miou": 0.5651883511106122,
+                  "ce": 1.1387330293655396
+                },
+                "seconds": 0.026367686688899994
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.6863153839407763,
+                "validation": {
+                  "foreground_iou": 0.2965685382890127,
+                  "background_iou": 0.8396840768164298,
+                  "miou": 0.5681263075527212,
+                  "ce": 1.1582499742507935
+                },
+                "seconds": 0.025601036846637726
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6233728011378599,
+                "validation": {
+                  "foreground_iou": 0.3148778569653486,
+                  "background_iou": 0.8537689629857433,
+                  "miou": 0.584323409975546,
+                  "ce": 1.1296250820159912
+                },
+                "seconds": 0.026547662913799286
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.5898899387296944,
+                "validation": {
+                  "foreground_iou": 0.3063406645827456,
+                  "background_iou": 0.8479191615535656,
+                  "miou": 0.5771299130681556,
+                  "ce": 1.2126508951187134
+                },
+                "seconds": 0.0277111753821373
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5492003327152869,
+                "validation": {
+                  "foreground_iou": 0.32284167508896966,
+                  "background_iou": 0.8602422554724373,
+                  "miou": 0.5915419652807035,
+                  "ce": 1.1757855415344238
+                },
+                "seconds": 0.028176724910736084
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5294949319180544,
+                "validation": {
+                  "foreground_iou": 0.3029975264547842,
+                  "background_iou": 0.8464105711747529,
+                  "miou": 0.5747040488147686,
+                  "ce": 1.2999812364578247
+                },
+                "seconds": 0.024363279342651367
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5137544459072777,
+                "validation": {
+                  "foreground_iou": 0.3305106775488539,
+                  "background_iou": 0.8650301638495735,
+                  "miou": 0.5977704206992137,
+                  "ce": 1.2344084978103638
+                },
+                "seconds": 0.02863815426826477
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.5075837586531631,
+                "validation": {
+                  "foreground_iou": 0.3218385263863609,
+                  "background_iou": 0.859458673680819,
+                  "miou": 0.59064860003359,
+                  "ce": 1.2993522882461548
+                },
+                "seconds": 0.026493065059185028
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.4871580669024486,
+                "validation": {
+                  "foreground_iou": 0.3217380031562149,
+                  "background_iou": 0.8593305502681947,
+                  "miou": 0.5905342767122048,
+                  "ce": 1.335858702659607
+                },
+                "seconds": 0.024610362946987152
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.480771954646119,
+                "validation": {
+                  "foreground_iou": 0.3224841835658962,
+                  "background_iou": 0.8600085736656587,
+                  "miou": 0.5912463786157774,
+                  "ce": 1.3197307586669922
+                },
+                "seconds": 0.026229411363601685
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.4749974678295332,
+                "validation": {
+                  "foreground_iou": 0.3218385263863609,
+                  "background_iou": 0.859458673680819,
+                  "miou": 0.59064860003359,
+                  "ce": 1.3333146572113037
+                },
+                "seconds": 0.036523669958114624
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.4653523439941779,
+                "validation": {
+                  "foreground_iou": 0.3223409495240641,
+                  "background_iou": 0.8598554798383028,
+                  "miou": 0.5910982146811834,
+                  "ce": 1.3280096054077148
+                },
+                "seconds": 0.04354675114154816
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.4574209331513298,
+                "validation": {
+                  "foreground_iou": 0.3224841835658962,
+                  "background_iou": 0.8600085736656587,
+                  "miou": 0.5912463786157774,
+                  "ce": 1.3417922258377075
+                },
+                "seconds": 0.036548107862472534
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1143,
+            "selected_epoch": 7,
+            "epochs": [
+              {
+                "epoch": 0,
+                "train_weighted_ce": null,
+                "validation": {
+                  "foreground_iou": 0.3305106775488539,
+                  "background_iou": 0.8650301638495735,
+                  "miou": 0.5977704206992137,
+                  "ce": 1.234297752380371
+                }
+              },
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.6777145987994193,
+                "validation": {
+                  "foreground_iou": 0.32324163413227225,
+                  "background_iou": 0.8605629367078824,
+                  "miou": 0.5919022854200773,
+                  "ce": 1.2754673957824707
+                },
+                "seconds": 2.107484295964241
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.5942137964975907,
+                "validation": {
+                  "foreground_iou": 0.32392440222831126,
+                  "background_iou": 0.8611357811209591,
+                  "miou": 0.5925300916746352,
+                  "ce": 1.3108922243118286
+                },
+                "seconds": 2.1762907579541206
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.5189758310760987,
+                "validation": {
+                  "foreground_iou": 0.3305292606251013,
+                  "background_iou": 0.8619502184580041,
+                  "miou": 0.5962397395415527,
+                  "ce": 1.3933467864990234
+                },
+                "seconds": 2.1197996586561203
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.4603390159249984,
+                "validation": {
+                  "foreground_iou": 0.3438085172470483,
+                  "background_iou": 0.8727906700183302,
+                  "miou": 0.6082995936326893,
+                  "ce": 1.2922356128692627
+                },
+                "seconds": 1.968431793153286
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.4249954370754076,
+                "validation": {
+                  "foreground_iou": 0.3160904523409787,
+                  "background_iou": 0.8556499641475839,
+                  "miou": 0.5858702082442813,
+                  "ce": 1.2412430047988892
+                },
+                "seconds": 1.9366147965192795
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.37289275402693717,
+                "validation": {
+                  "foreground_iou": 0.3452904894476147,
+                  "background_iou": 0.8726876121165719,
+                  "miou": 0.6089890507820933,
+                  "ce": 1.26039457321167
+                },
+                "seconds": 2.068903163075447
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.32905997098965384,
+                "validation": {
+                  "foreground_iou": 0.35009554952536004,
+                  "background_iou": 0.8732250027435031,
+                  "miou": 0.6116602761344316,
+                  "ce": 1.4148080348968506
+                },
+                "seconds": 2.0711752250790596
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.29407545151914144,
+                "validation": {
+                  "foreground_iou": 0.34393506863521334,
+                  "background_iou": 0.8728629689611439,
+                  "miou": 0.6083990187981786,
+                  "ce": 1.284557819366455
+                },
+                "seconds": 2.066197857260704
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.24255888331485936,
+                "validation": {
+                  "foreground_iou": 0.34557541353545823,
+                  "background_iou": 0.872674678218202,
+                  "miou": 0.6091250458768301,
+                  "ce": 1.4027905464172363
+                },
+                "seconds": 2.032678537070751
+              },
+              {
+                "epoch": 10,
+                "train_weighted_ce": 0.21183315404280956,
+                "validation": {
+                  "foreground_iou": 0.3461395423199515,
+                  "background_iou": 0.8725799200566747,
+                  "miou": 0.6093597311883131,
+                  "ce": 1.3396168947219849
+                },
+                "seconds": 2.006888911128044
+              },
+              {
+                "epoch": 11,
+                "train_weighted_ce": 0.18737281553613466,
+                "validation": {
+                  "foreground_iou": 0.3452569649019443,
+                  "background_iou": 0.8723206925216186,
+                  "miou": 0.6087888287117814,
+                  "ce": 1.5043739080429077
+                },
+                "seconds": 2.027789384126663
+              },
+              {
+                "epoch": 12,
+                "train_weighted_ce": 0.15490343357776132,
+                "validation": {
+                  "foreground_iou": 0.3440210838651388,
+                  "background_iou": 0.8719369272301867,
+                  "miou": 0.6079790055476627,
+                  "ce": 1.4662437438964844
+                },
+                "seconds": 2.0452968403697014
+              },
+              {
+                "epoch": 13,
+                "train_weighted_ce": 0.14089531044957285,
+                "validation": {
+                  "foreground_iou": 0.3269929741477098,
+                  "background_iou": 0.8615303118145086,
+                  "miou": 0.5942616429811092,
+                  "ce": 1.617182970046997
+                },
+                "seconds": 2.024703323841095
+              },
+              {
+                "epoch": 14,
+                "train_weighted_ce": 0.11951822562474018,
+                "validation": {
+                  "foreground_iou": 0.34691672399998674,
+                  "background_iou": 0.873785971415591,
+                  "miou": 0.6103513477077889,
+                  "ce": 1.3947076797485352
+                },
+                "seconds": 2.101096197962761
+              },
+              {
+                "epoch": 15,
+                "train_weighted_ce": 0.102817750874457,
+                "validation": {
+                  "foreground_iou": 0.32306487708402554,
+                  "background_iou": 0.8606311706397732,
+                  "miou": 0.5918480238618994,
+                  "ce": 1.7601243257522583
+                },
+                "seconds": 2.0993972420692444
+              }
+            ]
+          }
+        ]
+      },
+      "refit_history": {
+        "supervision": {
+          "train_views": 1224,
+          "easy_views": 595,
+          "easy_winners": {
+            "dark_shadow": 274,
+            "glare_wave": 146,
+            "low_contrast": 175
+          },
+          "all_winners": {
+            "dark_shadow": 583,
+            "glare_wave": 291,
+            "low_contrast": 350
+          },
+          "gap_p95": 0.3186593884346813,
+          "weight_mean": 1.7718108635593013,
+          "easy_min_gap_by_winner": {
+            "dark_shadow": 0.02930432973878927,
+            "low_contrast": 0.026935980441175345,
+            "glare_wave": 0.016316504221040473
+          }
+        },
+        "stages": [
+          {
+            "stage": 1,
+            "views": 595,
+            "selected_epoch": 9,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.9971783421620601,
+                "seconds": 0.026555828750133514
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.883999097747963,
+                "seconds": 0.02152875065803528
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.7805889621502211,
+                "seconds": 0.021883249282836914
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.706291597129918,
+                "seconds": 0.022104136645793915
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.6514358455393495,
+                "seconds": 0.022030331194400787
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.6045495347816403,
+                "seconds": 0.022755064070224762
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.5718622760612424,
+                "seconds": 0.0246138796210289
+              },
+              {
+                "epoch": 8,
+                "train_weighted_ce": 0.5510351894282494,
+                "seconds": 0.02218817174434662
+              },
+              {
+                "epoch": 9,
+                "train_weighted_ce": 0.5365366960273069,
+                "seconds": 0.02843577414751053
+              }
+            ]
+          },
+          {
+            "stage": 2,
+            "views": 1224,
+            "selected_epoch": 7,
+            "epochs": [
+              {
+                "epoch": 1,
+                "train_weighted_ce": 0.7104213938993567,
+                "seconds": 2.1481950357556343
+              },
+              {
+                "epoch": 2,
+                "train_weighted_ce": 0.6210081284147462,
+                "seconds": 2.117618329823017
+              },
+              {
+                "epoch": 3,
+                "train_weighted_ce": 0.5665096504236359,
+                "seconds": 2.150989644229412
+              },
+              {
+                "epoch": 4,
+                "train_weighted_ce": 0.4852449867655249,
+                "seconds": 2.1676630079746246
+              },
+              {
+                "epoch": 5,
+                "train_weighted_ce": 0.43966075656265996,
+                "seconds": 2.1231991350650787
+              },
+              {
+                "epoch": 6,
+                "train_weighted_ce": 0.3842000102295595,
+                "seconds": 2.22040868550539
+              },
+              {
+                "epoch": 7,
+                "train_weighted_ce": 0.3382743207944764,
+                "seconds": 2.1589472889900208
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "final_stage_epochs": [
+    9,
+    4
+  ],
+  "final_history": {
+    "supervision": {
+      "train_views": 1674,
+      "easy_views": 815,
+      "easy_winners": {
+        "dark_shadow": 360,
+        "glare_wave": 203,
+        "low_contrast": 252
+      },
+      "all_winners": {
+        "dark_shadow": 765,
+        "glare_wave": 405,
+        "low_contrast": 504
+      },
+      "gap_p95": 0.3242554020178071,
+      "weight_mean": 1.7977285965613126,
+      "easy_min_gap_by_winner": {
+        "dark_shadow": 0.034011755469414706,
+        "low_contrast": 0.028183445679031638,
+        "glare_wave": 0.02033988383197649
+      }
+    },
+    "stages": [
+      {
+        "stage": 1,
+        "views": 815,
+        "selected_epoch": 9,
+        "epochs": [
+          {
+            "epoch": 1,
+            "train_weighted_ce": 0.9804100914966841,
+            "seconds": 0.04119980335235596
+          },
+          {
+            "epoch": 2,
+            "train_weighted_ce": 0.8708415350299671,
+            "seconds": 0.037489958107471466
+          },
+          {
+            "epoch": 3,
+            "train_weighted_ce": 0.7593255838733509,
+            "seconds": 0.030582956969738007
+          },
+          {
+            "epoch": 4,
+            "train_weighted_ce": 0.6780718514524354,
+            "seconds": 0.02969355136156082
+          },
+          {
+            "epoch": 5,
+            "train_weighted_ce": 0.627739728886657,
+            "seconds": 0.028704427182674408
+          },
+          {
+            "epoch": 6,
+            "train_weighted_ce": 0.5828177983409788,
+            "seconds": 0.027974076569080353
+          },
+          {
+            "epoch": 7,
+            "train_weighted_ce": 0.5522912480348459,
+            "seconds": 0.026580743491649628
+          },
+          {
+            "epoch": 8,
+            "train_weighted_ce": 0.5393769739595659,
+            "seconds": 0.0274059996008873
+          },
+          {
+            "epoch": 9,
+            "train_weighted_ce": 0.5199012020979922,
+            "seconds": 0.027273312211036682
+          }
+        ]
+      },
+      {
+        "stage": 2,
+        "views": 1674,
+        "selected_epoch": 4,
+        "epochs": [
+          {
+            "epoch": 1,
+            "train_weighted_ce": 0.7499437180115188,
+            "seconds": 2.9474384859204292
+          },
+          {
+            "epoch": 2,
+            "train_weighted_ce": 0.6607756231385178,
+            "seconds": 2.9889819398522377
+          },
+          {
+            "epoch": 3,
+            "train_weighted_ce": 0.5792449823132267,
+            "seconds": 2.9400193244218826
+          },
+          {
+            "epoch": 4,
+            "train_weighted_ce": 0.5194043636927326,
+            "seconds": 2.933089569211006
+          }
+        ]
+      }
+    ]
+  },
+  "deployment": {
+    "cache_vs_image_max_logit_error": 0.015625,
+    "batch1_gpu_route_median_ms": 8.937045931816101,
+    "latency_scope": "preprocessed RGB tensor through full encoder and head; no segmentation or I/O"
+  }
+}

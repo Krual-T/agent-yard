@@ -107,6 +107,12 @@ sources:
 
 ## 当前阶段
 
+**2026-10-06 选模修复与完整代价对照已完成，场景预训练待恢复查询：** 本人“go”授权继续，并追加“统计选择方差，看看是不是真的学会，而不是随便选一个”。修复SigLIP选模CE完成六折与最终9+4轮，fg/bg/mIoU为76.14/85.52/80.83%；三对IoU差加权pairwise完成六折与最终8+0轮，为76.25/85.67/80.96%，>5点错选由376降至345张。两路完整router.pt及RGB→单专家→掩膜烟测均通过，仍未达到pooled77.91/86.77/82.34%。结果位于远端experiments/router-siglip2-selection-fixed-20261006和router-siglip2-pairwise-20261006，本地同名results目录已保存summary/protocol/report。损失、microbatch梯度和置乱不变量检查通过。
+
+同日期内整组交换源图九视图预测，保留日期×场景×强度的选择频次，1000次置乱：旧SigLIP／修复CE／pairwise实际fg分别75.78/76.14/76.25%，置乱均值76.11/76.31/76.56%，均未超过置乱均值。pairwise选择暗光/弱分离/反光625/717/332次，one-hot方差0.2340/0.2449/0.1590，没有恒选退化，但未检出源图对应选择的额外收益。不要把选择变化或75%的跨场景切换正收益当作学会精细优势的证据，也不要把置乱范围叫性能置信区间／多seed方差。完整[本轮方法与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_AND_SELECTION_20261006.md)含三场景IoU和证据路径；原版含54条件分层的统计已本地保存，修复／pairwise详细置乱JSON在远端router-selection-analysis-20261006，连接恢复后可取回。
+
+已启动V1 train-only场景预训练：821源图／7389视图，17日期内部14/3分组，head固定3轮，再末端微调最多12轮含epoch0，选轮后17日期重拟合；只用scene标签，不用专家在训练图上的性能监督。远端根experiments/router-scene-pretrain-20261006、代码router-scene-pretrain-code-20261006、日志同根加.log。**最后可见进度6408/7389；22:39起SSH无响应，22:43普通/root/代理重试均banner超时，ping正常，第三组当前状态未知，禁止重复启动。** 未重启服务器、未终止第三组；仅清理本轮挂起的本地只读SSH/SCP客户端。启动时可用RAM29Gi、swap已满，内存压力是待核实可能性。extract已改预分配降低峰值；本地进一步改为逐batch finite，远端在跑启动版本仍是整cache finite。恢复先确认进程/日志/protocol和缓存完整性，失败才用新输出目录恢复；预训练成功后继续同pairwise的encoder-init六折及scene head直接路由对照（evaluate_scene_router.py已实现但未运行）。原专家、V1划分、三专家候选和机制test不变。
+
 **2026-10-06 双路线低收益排查完成：** 本人要求定位为何SigLIP／MiT仍不理想。已重放既有六外折模型，SigLIP训练winner准确率中位85.67%、折外拼接44.74%；MiT训练中位61.93%，泛化落差存在但不能一概称同样程度的过拟合。两路折外选择与原保存预测均0不一致。路由1674视图只有186独立源图、6日期；冻结SigLIP特征的分组对照，整日期留出fg/bg/mIoU为75.37/84.96/80.17%，混合日期但严格按源图分组为76.64/85.81/81.23%，支持日期变化解释部分损失。top2差至少5点的592图中SigLIP仍错249张；完整错选代价未被winner＋top2 gap CE表达，高代价错误不能都归因于专家并列。全局oracle缺口61.09%集中于100视图。
 
 本轮发现并修复train_adapted_router.py和train_curriculum_router.py的选模缺陷：第二阶段原本强制至少训练1轮，即使全部退化也不能保留阶段一。现将继承点作为epoch0参加同一路径选模，支持选0轮和refit跳过；SigLIP epoch0使用同一BF16 tail路径。真实回归outer20250514／inner20250811选8+0轮，refit头和编码器逐值完全复现。**尚未重训修复版完整六折或替换router.pt，旧75.78%仍是修复前成绩。** 原专家、test、三专家候选池不变。详细[诊断证据与修复](../../../../research/cyanobacteria-scene-augmentation/ADAPTED_ROUTER_DIAGNOSIS_20261006.md)及results-adapted-diagnosis-20261006已保存；远端修复回归在experiments/router-selection-fix-code-20261006，原训练快照保留。Jarvis建议下一步先用相同SigLIP协议复跑量化修复收益，再改完整错选代价监督和独立源图覆盖，不继续扩大骨干。V1 train场景预训练及未见样本专家性能监督仅为待试方向，未执行；不得直接把专家自己训练图的性能当未见监督。
