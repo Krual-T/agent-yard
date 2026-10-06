@@ -73,6 +73,9 @@ sources:
   - id: mechanism-directed-augmentation-implementation
     resource: conversation://lifekernel/2026-10-04-mechanism-augmentation-approved
     author: human:tang-shaokun
+  - id: project-continues-method-flexible
+    resource: conversation://lifekernel/2026-10-06-project-mainline
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -109,6 +112,7 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 与毕业论文的关系
 
+- 2026-10-06，汤少坤明确：“项目是要做的，方向可以改，我们回到主线吧。”蓝藻项目继续推进，具体研究方法允许调整；此前MAE方向记录不再解释为技术路线不可改变。两个实质模块的毕业要求仍保留，尚未据此选定新的两模块方案。[本人决定](conversation://lifekernel/2026-10-06-project-mainline)
 - 截至 2026 年 9 月 14 日，汤少坤明确确认毕业论文研究方向仍是 `MAE`；此前对 Agent 方向的探索没有替代这条主线。`MAE` 作为论文主线已确定，但其具体创新机制和是否足以独立构成一个主要创新点仍需论证。[来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
 - 汤少坤认为当前 `MAE` 的研究深度可能不足，需要在问题定义、方法机制或实验论证上进一步拔高；这是当前判断，不表示已经形成新的技术方案。[来源](conversation://lifekernel/2026-08-27-academic-state)
 - 毕业论文要求两个大模块或主要创新点；第二个模块目前没有已确认方案。毕业约束的权威记录见 [`汤少坤`](../identity/tang-shaokun.md)。

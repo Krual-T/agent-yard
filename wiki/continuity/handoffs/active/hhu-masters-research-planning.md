@@ -107,6 +107,8 @@ sources:
 
 ## 当前阶段
 
+**2026-10-06 回到项目主线：** 本人确认项目继续、方法方向可以改，正式决定见[项目与论文关系](../../../projects/cyanobacteria-water-bloom-vision.md#与毕业论文的关系)。Jarvis建议接续现有V1资产，先完成三专家加实际RGB路由的完整对照，与pooled比较，再依据实际路由收益和oracle差距决定专家构造或路由的改进。优先文献IoU软监督Top-1作为起点，暂不扩成多种损失消融；两模块候选仍待确定。本轮恢复规划，未启动训练或评测，既定V1、纯增强及三类IoU口径不变。
+
 **2026-10-05 路由推进：** 用户要求判断是否构建性能真值矩阵，并上网调研路由方法。已完成[路由调研与方案](../../../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)，从现有 confusion 构建 validation 的 1,674×4 矩阵，位于本地 `tmp/router-matrix-20261005/performance_matrix.jsonl`，可用报告命令重建。三专家 winner 数为765／504／405；526张前两名差不足1点，768张的同名场景专家严格不是最优。Jarvis 推荐冻结三专家、RGB ResNet-18冻结编码＋MLP、性能gap加权pairwise logistic、Top-1执行；pooled独立对照，软IoU监督及无gap排序作消融。下一步实现按六日期分组的router开发CV；原val已参与专家选模，不称expert OOF。当前只调研和本地整理监督数据，未训练router、未改服务器、未推理新test。机制增强test尚未评测，但其源图的旧配方test历史上已使用，勿写“源图从未使用”。
 
 **2026-10-05 最新状态：** 12:18（Asia/Shanghai）实时查询确认成像机制增强实验的10,800张图构建、四模型训练及全部交叉评测均成功，双卡空闲；最后的弱分离训练于今日03:40结束。停止轮／最佳轮为混合21／9、低照度24／12、弱分离29／17、反光27／15。统一1,674张增强validation上，混合前景／背景／mIoU为77.91%／86.77%／82.34%，三专家oracle为80.77%／88.62%／84.70%，前景提升空间2.86个百分点。按场景选同名专家仅77.96%前景IoU；下一步优先训练逐图收益路由，当前尚无实际路由成绩。完整[交叉报告](../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/report.md)、[互补分析](../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/complementarity.md)及[实验入口](../../../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)已保存。本次只查询并汇总既有预测，未重训、未推理test。
