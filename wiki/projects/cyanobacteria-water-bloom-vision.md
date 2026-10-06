@@ -159,7 +159,7 @@ MAE 的核心比较对象是固定最佳单专家 `best single`、逐图最优�
 
 ## 原MAE路由训练机制
 
-2026-10-06按本人提醒重新核对架构图第1页及实施方案3.3.4：原训练包括简单／困难样本划分、课程学习两阶段（先仅简单样本建立基础能力，再用全量样本低学习率边界精调），并采用收益感知损失。实施方案初始形式为winner标签的加权CE，权重`1 + beta * norm(Gain_Delta)`，其中Gain_Delta明确为winner与runner-up的分数差。原文未给出难度阈值、阶段轮次、beta或是否解冻编码器，不将这些未确定参数写成原要求。当前冻结ResNet-18＋IoU软标签KL试运行未实现上述课程学习及收益加权机制；对照与后续恢复边界见[训练方案核对](../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。[架构图](file:///home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/MAE技术架构图.pdf)
+2026-10-06按本人提醒重新核对架构图第1页及实施方案3.3.4：原训练包括简单／困难样本划分、课程学习两阶段（先仅简单样本建立基础能力，再用全量样本低学习率边界精调），并采用收益感知损失。实施方案初始形式为winner标签的加权CE，权重`1 + beta * norm(Gain_Delta)`，其中Gain_Delta明确为winner与runner-up的分数差。原文未给出难度阈值、阶段轮次、beta或是否解冻编码器，不将这些未确定参数写成原要求。首轮冻结ResNet-18＋IoU软标签KL试运行未实现上述课程学习及收益加权机制；差异见[训练方案核对](../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。随后按本人“go”恢复两阶段训练，具体实现与开发结果见[训练记录](../../research/cyanobacteria-scene-augmentation/ROUTER_CURRICULUM_20261006.md)。[架构图](file:///home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/MAE技术架构图.pdf)
 
 ## MAE 毕业论文核心叙事（历史）
 

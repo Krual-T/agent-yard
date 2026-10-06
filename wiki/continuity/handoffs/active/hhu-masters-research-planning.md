@@ -107,7 +107,9 @@ sources:
 
 ## 当前阶段
 
-**2026-10-06 原训练策略已找回：** 本人指出原方案训练更细。重读实施方案3.3.4并渲染架构图确认：简单／困难分层、先简单样本基础学习、再全量低学习率边界精调，以及Gain_Delta加权winner CE均未在本次冻结特征KL试运行中实现。正式机制记录见[项目页](../../../projects/cyanobacteria-water-bloom-vision.md#原MAE路由训练机制)，具体对照见[原方案核对](../../../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。下一步优先补回三专家内的课程学习和收益感知训练；阈值、阶段轮次、beta、是否微调编码器为待落实参数，不假称原文已规定。仅完成核对，未启动两阶段训练，不能把75.11%当作完整原方案的结果。pooled不入候选的本人最新约束继续优先。
+**2026-10-06 两阶段收益训练已完成：** 本人“go”授权后恢复课程与收益加权CE：各训练集合每个winner类别取正top2 gap前50%作简单样本，权重1+4×clip(gap/训练P95,0,1)；阶段一最多15轮lr1e-3，阶段二继承权重、全量最多35轮lr1e-4，内部按路由汇总前景IoU选模、patience8。仍冻结ResNet18并复用原特征及六日期划分。六折最终fg/bg/mIoU为75.31/85.02/80.17%，旧KL为75.11/85.00/80.05%，pooled为77.91/86.77/82.34%；暗光改善、弱分离不变、反光下降，只有两日期改善。最终头8+3轮，815简单视图→1674全量视图；远端`experiments/router-curriculum-20261006/router.pt`及同前缀.log，protocol成功，单图Top-1推理已跑通。完整[实现与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_CURRICULUM_20261006.md)。本轮未改专家、未打开机制test、pooled不入候选。下一步建议微调ResNet18后层以学习任务特征，尚未执行；不要重复启动本轮或擅自将建议视为已完成。
+
+**原训练策略核对：** 本人指出原方案训练更细，重读实施方案3.3.4和架构图确认课程学习与收益感知机制。首轮KL未实现，现已按上述具体参数补回；参数是本轮实现选择，不假称原文已规定。正式机制见[项目页](../../../projects/cyanobacteria-water-bloom-vision.md#原MAE路由训练机制)，差异见[原方案核对](../../../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。
 
 **2026-10-06 路由失败分析及边界纠正：** 用户明确否定把pooled加入路由，当前仅允许三个场景专家，正式边界见[项目记录](../../../projects/cyanobacteria-water-bloom-vision.md#MAE-正式技术边界)。Jarvis撤回pooled默认＋收益切换建议，后续聚焦三个专家间的性能排序及错选代价。逐图前景IoU每次选最大时，汇总fg/bg/mIoU为80.13%／88.02%／84.08%；直接优化全局前景比值的三专家oracle为80.77%／88.62%／84.70%，两种“选对”口径要区分。此前诊断仍保留：同特征场景分类准确率74.55%，对应分割76.12%／85.71%／80.92%；478张三专家都输pooled不妨碍三专家oracle整体超过pooled。具体证据及已撤回方案标记见[失败分析](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSIS_20261006.md)。未训练新路由，正式权重与test未变。
 

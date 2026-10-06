@@ -1,0 +1,42 @@
+{
+  "status": "success",
+  "seed": 42,
+  "expert_order": [
+    "dark_shadow",
+    "low_contrast",
+    "glare_wave"
+  ],
+  "matrix": "experiments/router-resnet18-code-20261006/performance_matrix.jsonl",
+  "features": "experiments/router-resnet18-kl-20261006/features.pt",
+  "views": 1674,
+  "source_images": 186,
+  "backbone": "frozen ImageNet1K V1 ResNet18 including BatchNorm; same cached features as KL trial",
+  "preprocessing": "RGB SmallestMaxSize896 CenterCrop896 areaResize224 ImageNetNormalize",
+  "head": "512 -> 128 ReLU Dropout0.2 -> 3",
+  "easy_rule": "top half (ceil) positive top2 gaps within each winner class, training rows only; clarity proxy, not measured visual difficulty",
+  "loss": "winner CE weighted by 1 + 4*clip(top2_gap/train_gap_p95,0,1); divided by stage training mean weight",
+  "tie_rule": "argmax fixed expert order; zero-gap examples excluded only from stage one",
+  "stages": [
+    {
+      "max_epochs": 15,
+      "lr": 0.001,
+      "min_lr": 0.0001
+    },
+    {
+      "max_epochs": 35,
+      "lr": 0.0001,
+      "min_lr": 1e-05
+    }
+  ],
+  "optimizer": "AdamW wd1e-4 batch64; cosine per stage; reset optimizer at stage transition, retain head weights",
+  "selection": "each stage inner routed aggregate fgIoU, exact ties by CE; patience8; restore stage-one best before stage two",
+  "validation": "same six outer dates and cyclic next inner date as KL trial; four dates inner fit, five dates refit",
+  "final_epochs": "rounded per-stage medians across folds; refit all development rows",
+  "scope": "router development CV, not expert OOF or final test; experts previously selected on this validation; outer dates reused for method development; test not opened",
+  "pooled": "comparison only; never router candidate",
+  "final_stage_epochs": [
+    8,
+    3
+  ],
+  "completed_at": "2026-10-06T13:22:02Z"
+}
