@@ -73,8 +73,8 @@ sources:
   - id: mechanism-directed-augmentation-implementation
     resource: conversation://lifekernel/2026-10-04-mechanism-augmentation-approved
     author: human:tang-shaokun
-  - id: project-continues-method-flexible
-    resource: conversation://lifekernel/2026-10-06-project-mainline
+  - id: project-thesis-separation-correction
+    resource: conversation://lifekernel/2026-10-06-project-thesis-separation
     author: human:tang-shaokun
 ---
 
@@ -83,6 +83,8 @@ sources:
 截至 2026 年 8 月 27 日，这是汤少坤学校侧的主要项目，计划在 2026 年 12 月验收。项目整体范围包括蓝藻分类、语义分割、专家模型库、动态最优模型选择以及水华面积定量测算。[来源](conversation://lifekernel/2026-08-14-cyanobacteria-main-project) [当前状态来源](conversation://lifekernel/2026-08-27-academic-state)
 
 ## 汤少坤的职责
+
+2026-10-06，汤少坤明确该项目与水利部方面合作，需要向对方交付；具体合作单位和合同主体尚未记录。项目与个人毕业论文分开推进。[本人说明](conversation://lifekernel/2026-10-06-project-thesis-separation)
 
 2026 年 8 月 14 日确认的原分工是汤少坤负责分类模型库、分割模型库和 `MAE` 动态路由，数据集、面积测算与系统集成当时没有自动归入其个人职责。[历史来源](conversation://lifekernel/2026-08-14-cyanobacteria-responsibility)
 
@@ -112,8 +114,8 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 与毕业论文的关系
 
-- 2026-10-06，汤少坤明确：“项目是要做的，方向可以改，我们回到主线吧。”蓝藻项目继续推进，具体研究方法允许调整；此前MAE方向记录不再解释为技术路线不可改变。两个实质模块的毕业要求仍保留，尚未据此选定新的两模块方案。[本人决定](conversation://lifekernel/2026-10-06-project-mainline)
-- 截至 2026 年 9 月 14 日，汤少坤明确确认毕业论文研究方向仍是 `MAE`；此前对 Agent 方向的探索没有替代这条主线。`MAE` 作为论文主线已确定，但其具体创新机制和是否足以独立构成一个主要创新点仍需论证。[来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
+- 2026-10-06，汤少坤纠正：可以调整的是毕业论文方向；蓝藻合作项目确定继续，与毕业论文分开。项目按合作交付要求推进，毕业论文另行考虑选题和两个实质模块，不能把满足论文创新要求作为项目推进的前置条件。此前Jarvis将“方向可以改”理解为蓝藻项目方法调整，属于误读，本条替代该解释。[本人纠正](conversation://lifekernel/2026-10-06-project-thesis-separation)
+- 历史记录：2026 年 9 月 14 日曾确认毕业论文研究方向为 `MAE`；2026-10-06已明确论文方向可以调整，不再视为当前选题锁定。[历史来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
 - 汤少坤认为当前 `MAE` 的研究深度可能不足，需要在问题定义、方法机制或实验论证上进一步拔高；这是当前判断，不表示已经形成新的技术方案。[来源](conversation://lifekernel/2026-08-27-academic-state)
 - 毕业论文要求两个大模块或主要创新点；第二个模块目前没有已确认方案。毕业约束的权威记录见 [`汤少坤`](../identity/tang-shaokun.md)。
 
