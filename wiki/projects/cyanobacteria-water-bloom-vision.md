@@ -76,6 +76,9 @@ sources:
   - id: project-thesis-separation-correction
     resource: conversation://lifekernel/2026-10-06-project-thesis-separation
     author: human:tang-shaokun
+  - id: three-experts-only-routing
+    resource: conversation://lifekernel/2026-10-06-three-experts-only-routing
+    author: human:tang-shaokun
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -142,6 +145,8 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 项目动态选模机制的正式名称是 `MAE`（Model Adaptive Engine，模型自适应引擎），不是 `MOE`。历史架构图附件只有文件名曾误写为 `MOE技术架构图.pdf`，文档内部标题和实施方案正文均使用 `MAE`；后续检索、分析和写作统一使用 `MAE`。[来源](conversation://lifekernel/2026-08-14-cyanobacteria-main-project)
 
 ## MAE 正式技术边界
+
+2026-10-06本人明确纠正：当前项目路由只能在三个场景专家中选择，不能把混合通用模型加入候选或设为默认回退；混合模型仅作独立比较基线。目标是提高三专家选择质量，逼近同一专家池的oracle。Jarvis提出的pooled默认＋切换收益方案不符合此边界，已撤回；下文历史实施方案中的基础模型回退表述不能覆盖这次明确要求。[本人纠正](conversation://lifekernel/2026-10-06-three-experts-only-routing)
 
 实施方案将 `MAE` 定义为收益感知的模型路由器，而不是生成分割掩膜的新分割模型。离线阶段让同一图像经过全部候选专家，建立包含 `winner`、`runner-up` 和 `Gain_Delta` 的性能真值矩阵；生产阶段只运行被选中的专家。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
