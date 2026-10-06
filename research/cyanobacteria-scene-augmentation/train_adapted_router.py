@@ -152,6 +152,17 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
         best_key, best_epoch, stale, best = (-float("inf"), -float("inf")), 0, 0, None
         history = []
         limit = durations[stage] if durations else cap
+        if stage == 1 and valid_idx is not None:
+            # Evaluate the inherited head through the same BF16 tail path as
+            # subsequent epochs; a failed fine-tune must not displace it.
+            logits = predictions(encoder, classifier, prefix, pooled, valid_idx, True, args.batch_size)
+            chosen = logits.argmax(1).cpu().numpy()
+            metrics = summarize([rows[i] for i in valid_idx], [EXPERTS[k] for k in chosen])
+            ce = F.cross_entropy(logits, labels[valid_idx]).item()
+            best_key = (metrics["foreground_iou"], -ce)
+            best = {"head": state_cpu(classifier), "tail": trainable_state(encoder)}
+            history.append({"epoch": 0, "train_weighted_ce": None,
+                            "validation": {k: metrics[k] for k in ("foreground_iou", "background_iou", "miou")} | {"ce": ce}})
         for epoch in range(1, limit + 1):
             start = time.perf_counter()
             encoder.configure_tail(stage == 1)
@@ -284,7 +295,7 @@ def train(args):
                 "stage2": "SigLIP last2blocks+output norm+attention pooling or MiT stage4; encoder lr1e-5 head lr1e-4 max35",
                 "optimizer": "AdamW wd1e-4, effective batch64, epoch cosine to 0.1 initial lr, patience8",
                 "microbatch": args.batch_size, "precision": "bfloat16 autocast, FP32 weights and loss",
-                "selection": "inner aggregate routed fgIoU, exact tie by CE; stage1 best restored before stage2",
+                "selection": "inner aggregate routed fgIoU, exact tie by CE; stage2 includes inherited epoch0 via identical BF16 tail path; may select zero fine-tuning epochs",
                 "split": "six outer dates; cyclic next inner date; four-date inner training then five-date refit",
                 "initialization": "independent pretrained encoder and seed42 head for every fit; only stage2 inherits stage1",
                 "cache": "only fixed eval-mode prefix shared across folds; trained tail reset every fit",
@@ -326,7 +337,7 @@ def train(args):
             writer.writerow({"image": row["image"], "date": row["date"], "scene": row["scene"], "selected": selected[i],
                              **dict(zip(EXPERTS, map(float, probabilities[i]))), "regret": float(regret[i])})
     write_json(args.output / "summary.json", report)
-    final_epochs = [max(1, int(statistics.median(f["stage_epochs"][s] for f in folds) + .5)) for s in range(2)]
+    final_epochs = [max(1 if s == 0 else 0, int(statistics.median(f["stage_epochs"][s] for f in folds) + .5)) for s in range(2)]
     enc, gate, _, final_history = fit(base, prefix, pooled, quality, rows, list(range(len(rows))), None, final_epochs, args, "final")
     # Deployment parity and compute-only batch-one route latency, excluding image I/O.
     x = image_tensor(args.images / rows[0]["image"], args.kind)[None].to(args.device)

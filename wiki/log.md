@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-06
+* **Update**: 完成SigLIP与MiT路由实证排查，修复第二阶段选模缺陷并通过真实折回归；完整修复版训练待执行
 * **Update**: SigLIP2与MiT部分解冻六折及部署推理均完成，归档对比结果
 * **Update**: 实现SigLIP2与领域MiT部分解冻路由，MiT评估完成、SigLIP训练启动
 * **Update**: 提出SigLIP2与领域MiT编码器部分解冻路由方案，尚未启动训练

@@ -1,0 +1,153 @@
+{
+  "scope": "diagnostic only; same frozen SigLIP features, curriculum, head, and nested protocol; source-group mixed-date split is not unseen-date evaluation",
+  "protocols": {
+    "date": {
+      "metrics": {
+        "views": 1674,
+        "sources": 186,
+        "foreground_iou": 0.7537092814962862,
+        "background_iou": 0.8496122635648231,
+        "miou": 0.8016607725305547,
+        "confusion": {
+          "tn": 781939380,
+          "fp": 68291997,
+          "fn": 70117132,
+          "tp": 423565475
+        },
+        "winner_accuracy_fixed_ties": 0.45579450418160095,
+        "within_1pp_of_best": 0.5818399044205496,
+        "mean_regret": 0.04203393674686915,
+        "regret_above_5pp": 396,
+        "selections": {
+          "dark_shadow": 909,
+          "low_contrast": 507,
+          "glare_wave": 258
+        }
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "stage_epochs": [
+            3,
+            1
+          ],
+          "held_views": 81
+        },
+        {
+          "fold": 1,
+          "stage_epochs": [
+            11,
+            7
+          ],
+          "held_views": 225
+        },
+        {
+          "fold": 2,
+          "stage_epochs": [
+            8,
+            1
+          ],
+          "held_views": 144
+        },
+        {
+          "fold": 3,
+          "stage_epochs": [
+            11,
+            5
+          ],
+          "held_views": 288
+        },
+        {
+          "fold": 4,
+          "stage_epochs": [
+            2,
+            3
+          ],
+          "held_views": 486
+        },
+        {
+          "fold": 5,
+          "stage_epochs": [
+            9,
+            1
+          ],
+          "held_views": 450
+        }
+      ]
+    },
+    "mixed_date_source_groups": {
+      "metrics": {
+        "views": 1674,
+        "sources": 186,
+        "foreground_iou": 0.7664446097714346,
+        "background_iou": 0.8581375675946389,
+        "miou": 0.8122910886830368,
+        "confusion": {
+          "tn": 786919496,
+          "fp": 63311881,
+          "fn": 66777184,
+          "tp": 426905423
+        },
+        "winner_accuracy_fixed_ties": 0.48805256869773,
+        "within_1pp_of_best": 0.6260454002389486,
+        "mean_regret": 0.03494355726691421,
+        "regret_above_5pp": 316,
+        "selections": {
+          "dark_shadow": 780,
+          "low_contrast": 516,
+          "glare_wave": 378
+        }
+      },
+      "folds": [
+        {
+          "fold": 0,
+          "stage_epochs": [
+            5,
+            2
+          ],
+          "held_views": 81
+        },
+        {
+          "fold": 1,
+          "stage_epochs": [
+            4,
+            6
+          ],
+          "held_views": 225
+        },
+        {
+          "fold": 2,
+          "stage_epochs": [
+            6,
+            19
+          ],
+          "held_views": 144
+        },
+        {
+          "fold": 3,
+          "stage_epochs": [
+            8,
+            13
+          ],
+          "held_views": 288
+        },
+        {
+          "fold": 4,
+          "stage_epochs": [
+            15,
+            24
+          ],
+          "held_views": 486
+        },
+        {
+          "fold": 5,
+          "stage_epochs": [
+            12,
+            21
+          ],
+          "held_views": 450
+        }
+      ]
+    }
+  }
+}

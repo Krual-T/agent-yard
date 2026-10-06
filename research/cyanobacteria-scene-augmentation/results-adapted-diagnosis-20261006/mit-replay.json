@@ -1,0 +1,444 @@
+{
+  "kind": "mit",
+  "folds": [
+    {
+      "date": "20250420",
+      "epochs": [
+        2,
+        1
+      ],
+      "train": {
+        "views": 1593,
+        "sources": 177,
+        "foreground_iou": 0.7872944203095389,
+        "background_iou": 0.8646438861481438,
+        "miou": 0.8259691532288413,
+        "confusion": {
+          "tn": 736696994,
+          "fp": 56239771,
+          "fn": 59086832,
+          "tp": 426862291
+        },
+        "winner_accuracy_fixed_ties": 0.5637162586315129,
+        "within_1pp_of_best": 0.6986817325800376,
+        "mean_regret": 0.022905355534812155,
+        "regret_above_5pp": 239,
+        "selections": {
+          "dark_shadow": 1229,
+          "glare_wave": 67,
+          "low_contrast": 297
+        },
+        "oracle": {
+          "foreground_iou": 0.8106992329799404,
+          "background_iou": 0.8805634340518991,
+          "miou": 0.8456313335159198,
+          "confusion": {
+            "tn": 745048611,
+            "fp": 47888154,
+            "fn": 53167652,
+            "tp": 432781471
+          }
+        }
+      },
+      "held": {
+        "views": 81,
+        "sources": 9,
+        "foreground_iou": 0.3249832953183674,
+        "background_iou": 0.8622061077285655,
+        "miou": 0.5935947015234665,
+        "confusion": {
+          "tn": 52579490,
+          "fp": 4715122,
+          "fn": 3687895,
+          "tp": 4045589
+        },
+        "winner_accuracy_fixed_ties": 0.2345679012345679,
+        "within_1pp_of_best": 0.49382716049382713,
+        "mean_regret": 0.07244551873358933,
+        "regret_above_5pp": 27,
+        "selections": {
+          "dark_shadow": 40,
+          "low_contrast": 41
+        },
+        "oracle": {
+          "foreground_iou": 0.4023027662620916,
+          "background_iou": 0.8752662610319334,
+          "miou": 0.6387845136470125,
+          "confusion": {
+            "tn": 52508458,
+            "fp": 4786154,
+            "fn": 2696799,
+            "tp": 5036685
+          }
+        }
+      }
+    },
+    {
+      "date": "20250507",
+      "epochs": [
+        3,
+        1
+      ],
+      "train": {
+        "views": 1449,
+        "sources": 161,
+        "foreground_iou": 0.7937440541098677,
+        "background_iou": 0.8515979015129973,
+        "miou": 0.8226709778114325,
+        "confusion": {
+          "tn": 630542656,
+          "fp": 53208044,
+          "fn": 56672280,
+          "tp": 422857404
+        },
+        "winner_accuracy_fixed_ties": 0.6038647342995169,
+        "within_1pp_of_best": 0.7412008281573499,
+        "mean_regret": 0.020415016104202238,
+        "regret_above_5pp": 191,
+        "selections": {
+          "dark_shadow": 959,
+          "glare_wave": 209,
+          "low_contrast": 281
+        },
+        "oracle": {
+          "foreground_iou": 0.8157957098973299,
+          "background_iou": 0.868720076730769,
+          "miou": 0.8422578933140494,
+          "confusion": {
+            "tn": 639029201,
+            "fp": 44721499,
+            "fn": 51847818,
+            "tp": 427681866
+          }
+        }
+      },
+      "held": {
+        "views": 225,
+        "sources": 25,
+        "foreground_iou": 0.428612126698581,
+        "background_iou": 0.9245768808302638,
+        "miou": 0.6765945037644224,
+        "confusion": {
+          "tn": 158066749,
+          "fp": 8413928,
+          "fn": 4480497,
+          "tp": 9672426
+        },
+        "winner_accuracy_fixed_ties": 0.40444444444444444,
+        "within_1pp_of_best": 0.48,
+        "mean_regret": 0.026262719557257425,
+        "regret_above_5pp": 49,
+        "selections": {
+          "dark_shadow": 152,
+          "glare_wave": 72,
+          "low_contrast": 1
+        },
+        "oracle": {
+          "foreground_iou": 0.4585367270353228,
+          "background_iou": 0.9297968865315236,
+          "miou": 0.6941668067834232,
+          "confusion": {
+            "tn": 158527868,
+            "fp": 7952809,
+            "fn": 4016633,
+            "tp": 10136290
+          }
+        }
+      }
+    },
+    {
+      "date": "20250514",
+      "epochs": [
+        13,
+        17
+      ],
+      "train": {
+        "views": 1530,
+        "sources": 170,
+        "foreground_iou": 0.7998686152952765,
+        "background_iou": 0.8650389857737403,
+        "miou": 0.8324538005345083,
+        "confusion": {
+          "tn": 690226059,
+          "fp": 51595251,
+          "fn": 56091929,
+          "tp": 430395241
+        },
+        "winner_accuracy_fixed_ties": 0.8013071895424837,
+        "within_1pp_of_best": 0.8895424836601307,
+        "mean_regret": 0.005531322037706377,
+        "regret_above_5pp": 53,
+        "selections": {
+          "dark_shadow": 724,
+          "glare_wave": 342,
+          "low_contrast": 464
+        },
+        "oracle": {
+          "foreground_iou": 0.8059923811612718,
+          "background_iou": 0.8693208341720265,
+          "miou": 0.8376566076666492,
+          "confusion": {
+            "tn": 692070328,
+            "fp": 49750982,
+            "fn": 54283305,
+            "tp": 432203865
+          }
+        }
+      },
+      "held": {
+        "views": 144,
+        "sources": 16,
+        "foreground_iou": 0.453152076448595,
+        "background_iou": 0.9493697714087654,
+        "miou": 0.7012609239286802,
+        "confusion": {
+          "tn": 105333085,
+          "fp": 3076982,
+          "fn": 2540469,
+          "tp": 4654968
+        },
+        "winner_accuracy_fixed_ties": 0.4652777777777778,
+        "within_1pp_of_best": 0.5416666666666666,
+        "mean_regret": 0.04358096878320228,
+        "regret_above_5pp": 27,
+        "selections": {
+          "dark_shadow": 68,
+          "low_contrast": 66,
+          "glare_wave": 10
+        },
+        "oracle": {
+          "foreground_iou": 0.5548396577723976,
+          "background_iou": 0.959046983144008,
+          "miou": 0.7569433204582028,
+          "confusion": {
+            "tn": 105486741,
+            "fp": 2923326,
+            "fn": 1581146,
+            "tp": 5614291
+          }
+        }
+      }
+    },
+    {
+      "date": "20250811",
+      "epochs": [
+        10,
+        1
+      ],
+      "train": {
+        "views": 1386,
+        "sources": 154,
+        "foreground_iou": 0.7989243921532931,
+        "background_iou": 0.8664177806434112,
+        "miou": 0.8326710863983522,
+        "confusion": {
+          "tn": 629797053,
+          "fp": 47937669,
+          "fn": 49162933,
+          "tp": 385805321
+        },
+        "winner_accuracy_fixed_ties": 0.6746031746031746,
+        "within_1pp_of_best": 0.8023088023088023,
+        "mean_regret": 0.011119342202512955,
+        "regret_above_5pp": 99,
+        "selections": {
+          "dark_shadow": 803,
+          "glare_wave": 258,
+          "low_contrast": 325
+        },
+        "oracle": {
+          "foreground_iou": 0.8133977319246063,
+          "background_iou": 0.8766888238877069,
+          "miou": 0.8450432779061565,
+          "confusion": {
+            "tn": 634462701,
+            "fp": 43272021,
+            "fn": 45968699,
+            "tp": 388999555
+          }
+        }
+      },
+      "held": {
+        "views": 288,
+        "sources": 32,
+        "foreground_iou": 0.6730827654042333,
+        "background_iou": 0.8718006172315519,
+        "miou": 0.7724416913178926,
+        "confusion": {
+          "tn": 159476555,
+          "fp": 13020100,
+          "fn": 10431129,
+          "tp": 48283224
+        },
+        "winner_accuracy_fixed_ties": 0.4861111111111111,
+        "within_1pp_of_best": 0.5763888888888888,
+        "mean_regret": 0.03917436514777364,
+        "regret_above_5pp": 72,
+        "selections": {
+          "low_contrast": 75,
+          "dark_shadow": 183,
+          "glare_wave": 30
+        },
+        "oracle": {
+          "foreground_iou": 0.7166912666273615,
+          "background_iou": 0.894194943104183,
+          "miou": 0.8054431048657722,
+          "confusion": {
+            "tn": 163094368,
+            "fp": 9402287,
+            "fn": 9895752,
+            "tp": 48818601
+          }
+        }
+      }
+    },
+    {
+      "date": "20250828",
+      "epochs": [
+        5,
+        1
+      ],
+      "train": {
+        "views": 1188,
+        "sources": 132,
+        "foreground_iou": 0.6758600333910781,
+        "background_iou": 0.8929548257017041,
+        "miou": 0.7844074295463912,
+        "confusion": {
+          "tn": 696249679,
+          "fp": 48225569,
+          "fn": 35239088,
+          "tp": 174031072
+        },
+        "winner_accuracy_fixed_ties": 0.6346801346801347,
+        "within_1pp_of_best": 0.7407407407407407,
+        "mean_regret": 0.015767462288065824,
+        "regret_above_5pp": 126,
+        "selections": {
+          "dark_shadow": 660,
+          "glare_wave": 190,
+          "low_contrast": 338
+        },
+        "oracle": {
+          "foreground_iou": 0.6935730812277887,
+          "background_iou": 0.9003355935385057,
+          "miou": 0.7969543373831471,
+          "confusion": {
+            "tn": 700639035,
+            "fp": 43836213,
+            "fn": 33722393,
+            "tp": 175547767
+          }
+        }
+      },
+      "held": {
+        "views": 486,
+        "sources": 54,
+        "foreground_iou": 0.8595868083581731,
+        "background_iou": 0.6990476563052351,
+        "miou": 0.7793172323317041,
+        "confusion": {
+          "tn": 95957010,
+          "fp": 9799119,
+          "fn": 31512066,
+          "tp": 252900381
+        },
+        "winner_accuracy_fixed_ties": 0.41358024691358025,
+        "within_1pp_of_best": 0.6810699588477366,
+        "mean_regret": 0.039844684188393896,
+        "regret_above_5pp": 92,
+        "selections": {
+          "glare_wave": 50,
+          "dark_shadow": 291,
+          "low_contrast": 145
+        },
+        "oracle": {
+          "foreground_iou": 0.8943560247537411,
+          "background_iou": 0.7577748854250764,
+          "miou": 0.8260654550894088,
+          "confusion": {
+            "tn": 96918034,
+            "fp": 8838095,
+            "fn": 22142058,
+            "tp": 262270389
+          }
+        }
+      }
+    },
+    {
+      "date": "20250910",
+      "epochs": [
+        2,
+        2
+      ],
+      "train": {
+        "views": 1224,
+        "sources": 136,
+        "foreground_iou": 0.793273666654852,
+        "background_iou": 0.8694881408517063,
+        "miou": 0.8313809037532791,
+        "confusion": {
+          "tn": 569290553,
+          "fp": 41147587,
+          "fn": 44304031,
+          "tp": 327904613
+        },
+        "winner_accuracy_fixed_ties": 0.5612745098039216,
+        "within_1pp_of_best": 0.7165032679738562,
+        "mean_regret": 0.023102538179364588,
+        "regret_above_5pp": 171,
+        "selections": {
+          "dark_shadow": 990,
+          "glare_wave": 75,
+          "low_contrast": 159
+        },
+        "oracle": {
+          "foreground_iou": 0.817205144850495,
+          "background_iou": 0.8859274416926268,
+          "miou": 0.8515662932715609,
+          "confusion": {
+            "tn": 576535469,
+            "fp": 33902671,
+            "fn": 40332388,
+            "tp": 331876256
+          }
+        }
+      },
+      "held": {
+        "views": 450,
+        "sources": 50,
+        "foreground_iou": 0.6683241215361685,
+        "background_iou": 0.8129532409791076,
+        "miou": 0.740638681257638,
+        "confusion": {
+          "tn": 213300778,
+          "fp": 26492459,
+          "fn": 22584434,
+          "tp": 98889529
+        },
+        "winner_accuracy_fixed_ties": 0.45111111111111113,
+        "within_1pp_of_best": 0.52,
+        "mean_regret": 0.061029518361491675,
+        "regret_above_5pp": 148,
+        "selections": {
+          "dark_shadow": 304,
+          "low_contrast": 131,
+          "glare_wave": 15
+        },
+        "oracle": {
+          "foreground_iou": 0.7554026650390457,
+          "background_iou": 0.8656470784524682,
+          "miou": 0.8105248717457569,
+          "confusion": {
+            "tn": 221021600,
+            "fp": 18771637,
+            "fn": 15532063,
+            "tp": 105941900
+          }
+        }
+      }
+    }
+  ],
+  "held_prediction_mismatches_vs_saved": 0,
+  "scope": "same trained checkpoint evaluated on its five training dates and one held date; no new training"
+}

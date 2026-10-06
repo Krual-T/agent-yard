@@ -60,10 +60,10 @@ def validation_metrics(model, x, quality, rows, indices):
     return {k: result[k] for k in ("foreground_iou", "background_iou", "miou")} | {"ce": ce}
 
 
-def fit(x, quality, rows, train_idx, valid_idx=None, durations=None):
+def fit(x, quality, rows, train_idx, valid_idx=None, durations=None, head_factory=head):
     """Inner fit selects each stage; refit repeats the selected durations."""
     seed_all(42)
-    model = head().to(x.device)
+    model = head_factory().to(x.device)
     easy_idx, fit_weights, info = supervision(quality, train_idx)
     labels = torch.as_tensor(quality.argmax(1), device=x.device)
     weights = torch.zeros(len(rows), device=x.device)
@@ -79,6 +79,11 @@ def fit(x, quality, rows, train_idx, valid_idx=None, durations=None):
         best_key, best_state, best_epoch, stale = (-float("inf"), -float("inf")), None, 0, 0
         limit = durations[stage] if durations is not None else cap
         stage_history = []
+        if stage == 1 and valid_idx is not None:
+            metrics = validation_metrics(model, x, quality, rows, valid_idx)
+            best_key = (metrics["foreground_iou"], -metrics["ce"])
+            best_state = copy.deepcopy(model.state_dict())
+            stage_history.append({"epoch": 0, "train_weighted_ce": None, "validation": metrics})
         for epoch in range(1, limit + 1):
             model.train()
             order = indices[torch.randperm(len(indices), device=x.device)]
@@ -138,7 +143,7 @@ def train(args):
                 "tie_rule": "argmax fixed expert order; zero-gap examples excluded only from stage one",
                 "stages": [{"max_epochs": n, "lr": lr, "min_lr": end} for n, lr, end in STAGES],
                 "optimizer": "AdamW wd1e-4 batch64; cosine per stage; reset optimizer at stage transition, retain head weights",
-                "selection": "each stage inner routed aggregate fgIoU, exact ties by CE; patience8; restore stage-one best before stage two",
+                "selection": "inner routed aggregate fgIoU, exact ties by CE; patience8; stage2 includes restored stage-one checkpoint as epoch0 and may select zero epochs",
                 "validation": "same six outer dates and cyclic next inner date as KL trial; four dates inner fit, five dates refit",
                 "final_epochs": "rounded per-stage medians across folds; refit all development rows",
                 "scope": "router development CV, not expert OOF or final test; experts previously selected on this validation; outer dates reused for method development; test not opened",
@@ -190,7 +195,7 @@ def train(args):
         for i, row in enumerate(rows):
             writer.writerow({"image": row["image"], "date": row["date"], "scene": row["scene"], "selected": selected[i],
                              **dict(zip(EXPERTS, map(float, predictions[i]))), "regret": float(regret[i])})
-    final_epochs = [max(1, int(statistics.median(f["stage_epochs"][s] for f in folds) + .5)) for s in range(2)]
+    final_epochs = [max(1 if s == 0 else 0, int(statistics.median(f["stage_epochs"][s] for f in folds) + .5)) for s in range(2)]
     final_head, _, final_history = fit(x, quality, rows, list(range(len(rows))), durations=final_epochs)
     encoder = backbone(args.weights)
     protocol.update(status="success", final_stage_epochs=final_epochs,
