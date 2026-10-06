@@ -1,0 +1,278 @@
+{
+  "views": 1674,
+  "sources": 186,
+  "three_experts_all_strictly_worse_than_pooled": 478,
+  "target_max_mean": 0.4129933194498898,
+  "target_max_median": 0.3560899023475179,
+  "target_max_below_point4": 1237,
+  "target_top2_margin_median": 0.016880348624583735,
+  "baseline": {
+    "foreground_iou": 0.7791345101703951,
+    "background_iou": 0.8676996155816632,
+    "miou": 0.8234170628760291,
+    "confusion": {
+      "tn": 795054825,
+      "fp": 55176552,
+      "fn": 66047495,
+      "tp": 427635112
+    }
+  },
+  "policies": {
+    "actual_router": {
+      "foreground_iou": 0.7510715875668832,
+      "background_iou": 0.850019590114745,
+      "miou": 0.8005455888408142,
+      "confusion": {
+        "tn": 786460941,
+        "fp": 63770436,
+        "fn": 74995465,
+        "tp": 418687142
+      },
+      "wins_vs_pooled": 686,
+      "losses_vs_pooled": 942,
+      "mean_per_image_iou_delta": -0.01838966950897242,
+      "loss_above_5pp_vs_pooled": 312,
+      "positive_global_contribution_pixels": 8207082.798791006,
+      "negative_global_contribution_pixels": -23850844.39959222
+    },
+    "known_scene": {
+      "foreground_iou": 0.7796304415706092,
+      "background_iou": 0.8678513858007657,
+      "miou": 0.8237409136856875,
+      "confusion": {
+        "tn": 794754382,
+        "fp": 55476995,
+        "fn": 65541064,
+        "tp": 428141543
+      },
+      "wins_vs_pooled": 802,
+      "losses_vs_pooled": 826,
+      "mean_per_image_iou_delta": -0.0008698453526585614,
+      "loss_above_5pp_vs_pooled": 194,
+      "positive_global_contribution_pixels": 11418672.88356803,
+      "negative_global_contribution_pixels": -11146327.393207164
+    }
+  },
+  "by_scene": {
+    "dark_shadow": {
+      "selection_counts": {
+        "dark_shadow": 452,
+        "low_contrast": 93,
+        "glare_wave": 13
+      },
+      "views": 558,
+      "departure_from_scene": 106,
+      "improvements_vs_scene": 33,
+      "worsening_vs_scene": 72,
+      "same_scene": {
+        "foreground_iou": 0.783232795453776,
+        "background_iou": 0.8714352980752234,
+        "miou": 0.8273340467644996,
+        "confusion": {
+          "tn": 266554134,
+          "fp": 16856325,
+          "fn": 22468973,
+          "tp": 142091896
+        }
+      },
+      "actual_router": {
+        "foreground_iou": 0.7568121986574612,
+        "background_iou": 0.85975674293842,
+        "miou": 0.8082844707979406,
+        "confusion": {
+          "tn": 268124914,
+          "fp": 15285545,
+          "fn": 28450909,
+          "tp": 136109960
+        }
+      }
+    },
+    "low_contrast": {
+      "selection_counts": {
+        "dark_shadow": 119,
+        "glare_wave": 199,
+        "low_contrast": 240
+      },
+      "views": 558,
+      "departure_from_scene": 318,
+      "improvements_vs_scene": 108,
+      "worsening_vs_scene": 203,
+      "same_scene": {
+        "foreground_iou": 0.7677951834016462,
+        "background_iou": 0.8597785109317533,
+        "miou": 0.8137868471666998,
+        "confusion": {
+          "tn": 263147987,
+          "fp": 20262472,
+          "fn": 22654398,
+          "tp": 141906471
+        }
+      },
+      "actual_router": {
+        "foreground_iou": 0.74128648092875,
+        "background_iou": 0.836926368745197,
+        "miou": 0.7891064248369735,
+        "confusion": {
+          "tn": 255524713,
+          "fp": 27885746,
+          "fn": 21902795,
+          "tp": 142658074
+        }
+      }
+    },
+    "glare_wave": {
+      "selection_counts": {
+        "glare_wave": 227,
+        "dark_shadow": 112,
+        "low_contrast": 219
+      },
+      "views": 558,
+      "departure_from_scene": 331,
+      "improvements_vs_scene": 117,
+      "worsening_vs_scene": 199,
+      "same_scene": {
+        "foreground_iou": 0.7880161339331564,
+        "background_iou": 0.8723755822337359,
+        "miou": 0.8301958580834461,
+        "confusion": {
+          "tn": 265052261,
+          "fp": 18358198,
+          "fn": 20417693,
+          "tp": 144143176
+        }
+      },
+      "actual_router": {
+        "foreground_iou": 0.7556658966336004,
+        "background_iou": 0.8531388412003653,
+        "miou": 0.8044023689169828,
+        "confusion": {
+          "tn": 262811314,
+          "fp": 20599145,
+          "fn": 24641761,
+          "tp": 139919108
+        }
+      }
+    }
+  },
+  "date_winner_counts": {
+    "20250420": {
+      "dark_shadow": 39,
+      "glare_wave": 34,
+      "low_contrast": 8
+    },
+    "20250507": {
+      "dark_shadow": 101,
+      "glare_wave": 39,
+      "low_contrast": 85
+    },
+    "20250514": {
+      "dark_shadow": 79,
+      "low_contrast": 36,
+      "glare_wave": 29
+    },
+    "20250811": {
+      "dark_shadow": 116,
+      "low_contrast": 91,
+      "glare_wave": 81
+    },
+    "20250828": {
+      "dark_shadow": 248,
+      "low_contrast": 130,
+      "glare_wave": 108
+    },
+    "20250910": {
+      "dark_shadow": 182,
+      "glare_wave": 114,
+      "low_contrast": 154
+    }
+  },
+  "scene_probe": {
+    "purpose": "diagnostic for scene separability; no deployment checkpoint or test use",
+    "scope": "same frozen features, head, six outer dates and inner protocol; one-hot scene CE replaces quality KL",
+    "scene_accuracy": 0.7455197132616488,
+    "routed_metrics": {
+      "foreground_iou": 0.761214164804726,
+      "background_iou": 0.8571396054493634,
+      "miou": 0.8091768851270447,
+      "confusion": {
+        "tn": 791471550,
+        "fp": 58759827,
+        "fn": 73155601,
+        "tp": 420527006
+      }
+    },
+    "folds": [
+      {
+        "outer_date": "20250420",
+        "inner_date": "20250507",
+        "epoch": 4,
+        "scene_accuracy": 0.7407407407407407
+      },
+      {
+        "outer_date": "20250507",
+        "inner_date": "20250514",
+        "epoch": 9,
+        "scene_accuracy": 0.8177777777777778
+      },
+      {
+        "outer_date": "20250514",
+        "inner_date": "20250811",
+        "epoch": 3,
+        "scene_accuracy": 0.8680555555555556
+      },
+      {
+        "outer_date": "20250811",
+        "inner_date": "20250828",
+        "epoch": 7,
+        "scene_accuracy": 0.6944444444444444
+      },
+      {
+        "outer_date": "20250828",
+        "inner_date": "20250910",
+        "epoch": 5,
+        "scene_accuracy": 0.6419753086419753
+      },
+      {
+        "outer_date": "20250910",
+        "inner_date": "20250420",
+        "epoch": 19,
+        "scene_accuracy": 0.8155555555555556
+      }
+    ],
+    "by_scene": {
+      "dark_shadow": {
+        "foreground_iou": 0.7588394289277335,
+        "background_iou": 0.8594096081074731,
+        "miou": 0.8091245185176033,
+        "confusion": {
+          "tn": 266912912,
+          "fp": 16497547,
+          "fn": 27166604,
+          "tp": 137394265
+        }
+      },
+      "low_contrast": {
+        "foreground_iou": 0.7478974366993917,
+        "background_iou": 0.84549385336715,
+        "miou": 0.7966956450332708,
+        "confusion": {
+          "tn": 259713619,
+          "fp": 23696840,
+          "fn": 23763411,
+          "tp": 140797458
+        }
+      },
+      "glare_wave": {
+        "foreground_iou": 0.7772519621962128,
+        "background_iou": 0.8665372534839599,
+        "miou": 0.8218946078400864,
+        "confusion": {
+          "tn": 264845019,
+          "fp": 18565440,
+          "fn": 22225586,
+          "tp": 142335283
+        }
+      }
+    }
+  }
+}
