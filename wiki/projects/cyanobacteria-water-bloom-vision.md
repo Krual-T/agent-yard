@@ -79,6 +79,9 @@ sources:
   - id: three-experts-only-routing
     resource: conversation://lifekernel/2026-10-06-three-experts-only-routing
     author: human:tang-shaokun
+  - id: mae-training-architecture
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/MAE技术架构图.pdf
+    author: project-document
 ---
 
 # 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
@@ -154,7 +157,11 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 MAE 的核心比较对象是固定最佳单专家 `best single`、逐图最优上界 `oracle` 和实际路由结果 `routed`；主要评价动态路由相对固定最佳专家的收益、与理论上界的差距及回退对高损失错误的控制。正式方案没有给出 mIoU、路由收益、面积误差或时延的合同数值阈值。[来源](file:///home/Shaokun.Tang/Documents/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)
 
-## MAE 毕业论文核心叙事
+## 原MAE路由训练机制
+
+2026-10-06按本人提醒重新核对架构图第1页及实施方案3.3.4：原训练包括简单／困难样本划分、课程学习两阶段（先仅简单样本建立基础能力，再用全量样本低学习率边界精调），并采用收益感知损失。实施方案初始形式为winner标签的加权CE，权重`1 + beta * norm(Gain_Delta)`，其中Gain_Delta明确为winner与runner-up的分数差。原文未给出难度阈值、阶段轮次、beta或是否解冻编码器，不将这些未确定参数写成原要求。当前冻结ResNet-18＋IoU软标签KL试运行未实现上述课程学习及收益加权机制；对照与后续恢复边界见[训练方案核对](../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。[架构图](file:///home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/MAE技术架构图.pdf)
+
+## MAE 毕业论文核心叙事（历史）
 
 截至 2026 年 9 月 14 日，汤少坤明确将 MAE 的论文故事定义为一种面向异质场景的拆分训练策略，而不是先把它叙述成复杂的路由或回退架构。设总数据集 `D` 按场景拆为 `n` 个互不重叠、等规模为 `d` 的子集 `D_i`，则唯一数据总量为 `n*d`：
 

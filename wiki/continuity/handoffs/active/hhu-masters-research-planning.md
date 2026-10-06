@@ -107,6 +107,8 @@ sources:
 
 ## 当前阶段
 
+**2026-10-06 原训练策略已找回：** 本人指出原方案训练更细。重读实施方案3.3.4并渲染架构图确认：简单／困难分层、先简单样本基础学习、再全量低学习率边界精调，以及Gain_Delta加权winner CE均未在本次冻结特征KL试运行中实现。正式机制记录见[项目页](../../../projects/cyanobacteria-water-bloom-vision.md#原MAE路由训练机制)，具体对照见[原方案核对](../../../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。下一步优先补回三专家内的课程学习和收益感知训练；阈值、阶段轮次、beta、是否微调编码器为待落实参数，不假称原文已规定。仅完成核对，未启动两阶段训练，不能把75.11%当作完整原方案的结果。pooled不入候选的本人最新约束继续优先。
+
 **2026-10-06 路由失败分析及边界纠正：** 用户明确否定把pooled加入路由，当前仅允许三个场景专家，正式边界见[项目记录](../../../projects/cyanobacteria-water-bloom-vision.md#MAE-正式技术边界)。Jarvis撤回pooled默认＋收益切换建议，后续聚焦三个专家间的性能排序及错选代价。逐图前景IoU每次选最大时，汇总fg/bg/mIoU为80.13%／88.02%／84.08%；直接优化全局前景比值的三专家oracle为80.77%／88.62%／84.70%，两种“选对”口径要区分。此前诊断仍保留：同特征场景分类准确率74.55%，对应分割76.12%／85.71%／80.92%；478张三专家都输pooled不妨碍三专家oracle整体超过pooled。具体证据及已撤回方案标记见[失败分析](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSIS_20261006.md)。未训练新路由，正式权重与test未变。
 
 **2026-10-06 ResNet-18路由试运行完成：** 本人在询问更强特征提取器后决定先用ResNet-18＋小型分类头。已冻结ImageNet ResNet-18和三个分割专家，以1,674张增强validation的性能矩阵训练512→128→3小头、IoU直接归一化软标签＋KL，完成六日期外折评估；内部留日期按KL选轮次，外折不参与选模。路由前景／背景／mIoU为75.11%／85.00%／80.05%，低于pooled的77.91%／86.77%／82.34%；三场景前景差分别−2.55／−3.15／−2.67个百分点。最终头用全部开发数据训练5轮，服务器`experiments/router-resnet18-kl-20261006/router.pt`保存完整权重；同名前缀`.log`为日志，代码快照为`experiments/router-resnet18-code-20261006/`。三专家与数据未变、机制test未打开。完整[执行说明与报告](../../../../research/cyanobacteria-scene-augmentation/ROUTER_RESNET18_20261006.md)含部署入口和限制。该成绩是固定已选专家条件下的router开发CV，不是expert OOF或最终测试。尚未启动解冻微调、其他骨干或损失消融。
