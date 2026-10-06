@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-06
+* **Update**: 提出SigLIP2与领域MiT编码器部分解冻路由方案，尚未启动训练
 * **Update**: 恢复并完成三专家课程学习与收益加权训练，保存六日期结果与推理权重
 * **Update**: 核对原MAE课程学习与收益感知训练，明确当前简化试运行遗漏
 * **Update**: 按本人纠正固定三专家路由边界，撤回pooled回退方案，区分逐图与全局oracle

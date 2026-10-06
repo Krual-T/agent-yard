@@ -107,6 +107,8 @@ sources:
 
 ## 当前阶段
 
+**2026-10-06 特征提取器升级方案（待执行）：** 本人提出SigLIP或DeepLab编码器解冻，当前请求为思考方案。Jarvis建议主线采用[SigLIP2 Base/16-384](https://huggingface.co/google/siglip2-base-patch16-384)视觉塔，小头课程预热后在全量阶段解冻最后两个Transformer block，骨干lr1e-5、头lr1e-4；直接对照为复制pooled的MiT-B3编码器，去除分割解码器、只解冻第四stage，三个原专家不变。pooled只提供可选编码器初始化，不进入路由候选；官方SigLIP2改善密集特征不等于已证明蓝藻路由更好。两路均保持三专家性能监督、原可见裁剪、六日期划分与收益加权课程；每折独立恢复预训练/固定分割初始化，禁止跨折继承微调特征。输入计划统一384，以保留更多细节；相对旧224结果不能只归因于骨干。比较以routed fg/bg/mIoU和实际路由开销为主。原开发集曾用于分割checkpoint选择的问题仍存在。未下载新权重、未修改训练器、未启动两路训练；后续执行需落实本方案而不是误报已完成。
+
 **2026-10-06 两阶段收益训练已完成：** 本人“go”授权后恢复课程与收益加权CE：各训练集合每个winner类别取正top2 gap前50%作简单样本，权重1+4×clip(gap/训练P95,0,1)；阶段一最多15轮lr1e-3，阶段二继承权重、全量最多35轮lr1e-4，内部按路由汇总前景IoU选模、patience8。仍冻结ResNet18并复用原特征及六日期划分。六折最终fg/bg/mIoU为75.31/85.02/80.17%，旧KL为75.11/85.00/80.05%，pooled为77.91/86.77/82.34%；暗光改善、弱分离不变、反光下降，只有两日期改善。最终头8+3轮，815简单视图→1674全量视图；远端`experiments/router-curriculum-20261006/router.pt`及同前缀.log，protocol成功，单图Top-1推理已跑通。完整[实现与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_CURRICULUM_20261006.md)。本轮未改专家、未打开机制test、pooled不入候选。下一步建议微调ResNet18后层以学习任务特征，尚未执行；不要重复启动本轮或擅自将建议视为已完成。
 
 **原训练策略核对：** 本人指出原方案训练更细，重读实施方案3.3.4和架构图确认课程学习与收益感知机制。首轮KL未实现，现已按上述具体参数补回；参数是本轮实现选择，不假称原文已规定。正式机制见[项目页](../../../projects/cyanobacteria-water-bloom-vision.md#原MAE路由训练机制)，差异见[原方案核对](../../../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。
