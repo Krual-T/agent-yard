@@ -1,0 +1,2222 @@
+{
+  "scope": "Saved selected checkpoints, train and validation only; no retraining. Costs reconstructed from saved softmax; stage2 train normalizer for both splits. Training scores are in-sample for experts. Curves are online train loss, not same-checkpoint eval loss.",
+  "models": {
+    "previous": {
+      "selected_epochs": [
+        12,
+        0
+      ],
+      "completed_epochs": [
+        15,
+        8
+      ],
+      "last_stage2_lr_fraction": 0.9140576474687263,
+      "stage2_first_loss": 0.12479303877540805,
+      "stage2_last_loss": 0.023010692039165847,
+      "stage2_first_fg": 77.79356994079662,
+      "stage2_best_fg": 77.79356994079662,
+      "stage2_last_fg": 77.25665017384462,
+      "train": {
+        "views": 7389,
+        "regret_pp": 0.42021052436920625,
+        "regret_over_5pp": 159,
+        "fg_iou": 0.9400693409894968,
+        "bg_iou": 0.9618936187945397,
+        "foreground_pixels": 2272499865,
+        "background_pixels": 3659507559,
+        "empty_foreground": {
+          "views": 1305,
+          "expert_fp_differ_views": 250,
+          "selected_excess_fp_over_best": 29412,
+          "fg_iou_if_only_empty_images_fixed": 0.9400810533440933
+        },
+        "own_scene_best_nonempty_fraction": 0.7675871137409599,
+        "objective_mean": 0.12074907920947682,
+        "near_tie_top2_fraction": 0.4910001353363107,
+        "mean_quality_range_pp": 14.791878864862367,
+        "own_scene_is_best_fraction": 0.8086344566247124,
+        "route_matches_scene_fraction": 0.9644065502774395,
+        "chosen_is_best_fraction": 0.8010556232237109,
+        "loss_probability_floor_count": 0,
+        "expert_mean_fg": {
+          "dark_shadow": 0.6705976620720842,
+          "low_contrast": 0.6389501465798163,
+          "glare_wave": 0.5942665882997288
+        },
+        "by_scene": {
+          "dark_shadow": {
+            "views": 2463,
+            "regret_pp": 0.32089511476064103,
+            "regret_over_5pp": 38,
+            "fg_iou": 0.9370835721202831,
+            "bg_iou": 0.9598632007699743,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "glare_wave": {
+            "views": 2463,
+            "regret_pp": 0.5404838710715782,
+            "regret_over_5pp": 78,
+            "fg_iou": 0.9426822743858867,
+            "bg_iou": 0.9635667654455126,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "low_contrast": {
+            "views": 2463,
+            "regret_pp": 0.39925258727539936,
+            "regret_over_5pp": 43,
+            "fg_iou": 0.9404559183417533,
+            "bg_iou": 0.9622519976712705,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          }
+        },
+        "by_date": {
+          "20250408": {
+            "views": 333,
+            "regret_pp": 0.40025508751362676,
+            "regret_over_5pp": 6,
+            "fg_iou": 0.7272046026964428,
+            "bg_iou": 0.8374793733506601,
+            "foreground_pixels": 92511522,
+            "background_pixels": 174826206
+          },
+          "20250417": {
+            "views": 369,
+            "regret_pp": 0.6586674690441954,
+            "regret_over_5pp": 14,
+            "fg_iou": 0.902517323342248,
+            "bg_iou": 0.9334474533566866,
+            "foreground_pixels": 118043028,
+            "background_pixels": 178196076
+          },
+          "20250423": {
+            "views": 162,
+            "regret_pp": 0.07535826915350119,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.7190983991525931,
+            "bg_iou": 0.9799502088508123,
+            "foreground_pixels": 7400268,
+            "background_pixels": 122655924
+          },
+          "20250428": {
+            "views": 18,
+            "regret_pp": 0.0,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.0,
+            "bg_iou": 1.0,
+            "foreground_pixels": 0,
+            "background_pixels": 14450688
+          },
+          "20250617": {
+            "views": 234,
+            "regret_pp": 0.6221742611199181,
+            "regret_over_5pp": 10,
+            "fg_iou": 0.7983288476175711,
+            "bg_iou": 0.9788053080549011,
+            "foreground_pixels": 16496991,
+            "background_pixels": 171361953
+          },
+          "20250824": {
+            "views": 450,
+            "regret_pp": 0.1587130960992767,
+            "regret_over_5pp": 5,
+            "fg_iou": 0.9867563017765438,
+            "bg_iou": 0.9227803245159831,
+            "foreground_pixels": 308681757,
+            "background_pixels": 52585443
+          },
+          "20250826": {
+            "views": 900,
+            "regret_pp": 0.1713646443111119,
+            "regret_over_5pp": 4,
+            "fg_iou": 0.976971880467915,
+            "bg_iou": 0.9150973311924039,
+            "foreground_pixels": 571953933,
+            "background_pixels": 150580467
+          },
+          "20250901": {
+            "views": 441,
+            "regret_pp": 1.1207280441903071,
+            "regret_over_5pp": 18,
+            "fg_iou": 0.9637123661944357,
+            "bg_iou": 0.9746784274162404,
+            "foreground_pixels": 145311435,
+            "background_pixels": 208730421
+          },
+          "20250902": {
+            "views": 450,
+            "regret_pp": 0.5515007036797367,
+            "regret_over_5pp": 17,
+            "fg_iou": 0.9477600349653644,
+            "bg_iou": 0.9345309389505346,
+            "foreground_pixels": 200377305,
+            "background_pixels": 160889895
+          },
+          "20250905": {
+            "views": 378,
+            "regret_pp": 0.38337121641775707,
+            "regret_over_5pp": 8,
+            "fg_iou": 0.9536313200462901,
+            "bg_iou": 0.975503056220955,
+            "foreground_pixels": 103111002,
+            "background_pixels": 200353446
+          },
+          "20250909": {
+            "views": 522,
+            "regret_pp": 0.30090291678082526,
+            "regret_over_5pp": 12,
+            "fg_iou": 0.9650860092065597,
+            "bg_iou": 0.9725308096260975,
+            "foreground_pixels": 183529377,
+            "background_pixels": 235540575
+          },
+          "20250911": {
+            "views": 450,
+            "regret_pp": 0.5759005625510429,
+            "regret_over_5pp": 16,
+            "fg_iou": 0.8895000961052106,
+            "bg_iou": 0.9628182662909631,
+            "foreground_pixels": 86113656,
+            "background_pixels": 275153544
+          },
+          "20250912": {
+            "views": 450,
+            "regret_pp": 0.472679156390239,
+            "regret_over_5pp": 10,
+            "fg_iou": 0.9030853058671204,
+            "bg_iou": 0.9430437962928744,
+            "foreground_pixels": 128954943,
+            "background_pixels": 232312257
+          },
+          "20250915": {
+            "views": 450,
+            "regret_pp": 0.2367448639497291,
+            "regret_over_5pp": 4,
+            "fg_iou": 0.9436306175374304,
+            "bg_iou": 0.9445507014445806,
+            "foreground_pixels": 177912549,
+            "background_pixels": 183354651
+          },
+          "20250916": {
+            "views": 450,
+            "regret_pp": 0.21201352067637194,
+            "regret_over_5pp": 4,
+            "fg_iou": 0.9047202290966266,
+            "bg_iou": 0.9468346062856072,
+            "foreground_pixels": 125095599,
+            "background_pixels": 236171601
+          },
+          "20250918": {
+            "views": 9,
+            "regret_pp": 0.08335039844065016,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.9385452247577848,
+            "bg_iou": 0.8237535305394215,
+            "foreground_pixels": 5341158,
+            "background_pixels": 1884186
+          },
+          "20250928": {
+            "views": 1323,
+            "regret_pp": 0.47331980938361123,
+            "regret_over_5pp": 31,
+            "fg_iou": 0.7733897091157659,
+            "bg_iou": 0.9996074486406661,
+            "foreground_pixels": 1665342,
+            "background_pixels": 1060460226
+          }
+        },
+        "by_level": {
+          "medium": {
+            "views": 2463,
+            "regret_pp": 0.36908498202565315,
+            "regret_over_5pp": 47,
+            "fg_iou": 0.9409667635448171,
+            "bg_iou": 0.9624373981309123,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "strong": {
+            "views": 2463,
+            "regret_pp": 0.2721652390903199,
+            "regret_over_5pp": 38,
+            "fg_iou": 0.9381983369463945,
+            "bg_iou": 0.9607313244830786,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "weak": {
+            "views": 2463,
+            "regret_pp": 0.6193813519916456,
+            "regret_over_5pp": 74,
+            "fg_iou": 0.9410438072307197,
+            "bg_iou": 0.9625138785970476,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          }
+        },
+        "largest_errors_unique_sources": [
+          {
+            "image": "DJI_20250901110401_0039_V__low_contrast_medium.jpg",
+            "source_id": "DJI_20250901110401_0039_V",
+            "date": "20250901",
+            "scene": "low_contrast",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.7773423593883586,
+              "low_contrast": 0.26790189760114574,
+              "glare_wave": 0.7941970902450881
+            },
+            "selected": "low_contrast",
+            "regret_pp": 52.62951926439423
+          },
+          {
+            "image": "DJI_20250928093720_0031_V__glare_wave_weak.jpg",
+            "source_id": "DJI_20250928093720_0031_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.24661105318039625,
+              "low_contrast": 0.6493349455864571,
+              "glare_wave": 0.22328548644338117
+            },
+            "selected": "glare_wave",
+            "regret_pp": 42.60494591430759
+          },
+          {
+            "image": "DJI_20250928093734_0041_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250928093734_0041_V",
+            "date": "20250928",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.3981191222570533,
+              "low_contrast": 0.747675962815405,
+              "glare_wave": 0.19261213720316622
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 34.95568405583517
+          },
+          {
+            "image": "DJI_20250928093956_0075_V__glare_wave_medium.jpg",
+            "source_id": "DJI_20250928093956_0075_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.0,
+              "low_contrast": 0.5468975468975469,
+              "glare_wave": 0.20884520884520885
+            },
+            "selected": "glare_wave",
+            "regret_pp": 33.805233805233804
+          },
+          {
+            "image": "DJI_20250901110813_0099_V__glare_wave_medium.jpg",
+            "source_id": "DJI_20250901110813_0099_V",
+            "date": "20250901",
+            "scene": "glare_wave",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.11896813353566009,
+              "low_contrast": 0.40432521215439365,
+              "glare_wave": 0.07917174177831912
+            },
+            "selected": "glare_wave",
+            "regret_pp": 32.515347037607455
+          },
+          {
+            "image": "DJI_20250901110628_0068_V__low_contrast_strong.jpg",
+            "source_id": "DJI_20250901110628_0068_V",
+            "date": "20250901",
+            "scene": "low_contrast",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.7175068757971939,
+              "low_contrast": 0.9978600326849489,
+              "glare_wave": 0.3115371392697704
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 28.03531568877551
+          },
+          {
+            "image": "DJI_20250902093650_0080_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250902093650_0080_V",
+            "date": "20250902",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.5901361852735246,
+              "low_contrast": 0.325723638869745,
+              "glare_wave": 0.3431247339293316
+            },
+            "selected": "low_contrast",
+            "regret_pp": 26.441254640377963
+          },
+          {
+            "image": "DJI_20250928110456_0045_V__glare_wave_weak.jpg",
+            "source_id": "DJI_20250928110456_0045_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.799081515499426,
+              "low_contrast": 0.7736605515733204,
+              "glare_wave": 0.5485856469355683
+            },
+            "selected": "glare_wave",
+            "regret_pp": 25.049586856385766
+          },
+          {
+            "image": "DJI_20250928094051_0088_V__glare_wave_weak.jpg",
+            "source_id": "DJI_20250928094051_0088_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.6654135338345865,
+              "low_contrast": 0.4482758620689655,
+              "glare_wave": 0.42528735632183906
+            },
+            "selected": "glare_wave",
+            "regret_pp": 24.01261775127474
+          },
+          {
+            "image": "DJI_20250417153500_0104_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250417153500_0104_V",
+            "date": "20250417",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.07142857142857142,
+              "low_contrast": 0.25,
+              "glare_wave": 0.3013698630136986
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 22.99412915851272
+          },
+          {
+            "image": "DJI_20250417152720_0012_V__glare_wave_weak.jpg",
+            "source_id": "DJI_20250417152720_0012_V",
+            "date": "20250417",
+            "scene": "glare_wave",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.8203917951927273,
+              "low_contrast": 0.4526329656432235,
+              "glare_wave": 0.6119128694797444
+            },
+            "selected": "glare_wave",
+            "regret_pp": 20.84789257129829
+          },
+          {
+            "image": "DJI_20250824110400_0038_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250824110400_0038_V",
+            "date": "20250824",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.6246456037892807,
+              "low_contrast": 0.8212703304094825,
+              "glare_wave": 0.7971903212958046
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 19.662472662020182
+          }
+        ]
+      },
+      "validation": {
+        "views": 1674,
+        "regret_pp": 2.64956149303579,
+        "regret_over_5pp": 266,
+        "fg_iou": 0.7779356994079661,
+        "bg_iou": 0.8671712490505002,
+        "foreground_pixels": 493682607,
+        "background_pixels": 850231377,
+        "empty_foreground": {
+          "views": 36,
+          "expert_fp_differ_views": 26,
+          "selected_excess_fp_over_best": 478223,
+          "fg_iou_if_only_empty_images_fixed": 0.7786144375647236
+        },
+        "own_scene_best_nonempty_fraction": 0.5311355311355311,
+        "objective_mean": 0.6030590471888045,
+        "near_tie_top2_fraction": 0.3142174432497013,
+        "mean_quality_range_pp": 13.582117225129267,
+        "own_scene_is_best_fraction": 0.5412186379928315,
+        "route_matches_scene_fraction": 0.9492234169653524,
+        "chosen_is_best_fraction": 0.5292712066905615,
+        "loss_probability_floor_count": 0,
+        "expert_mean_fg": {
+          "dark_shadow": 0.5975663705402815,
+          "low_contrast": 0.5739897760969478,
+          "glare_wave": 0.5415474965928804
+        },
+        "by_scene": {
+          "dark_shadow": {
+            "views": 558,
+            "regret_pp": 2.1773615246769777,
+            "regret_over_5pp": 70,
+            "fg_iou": 0.7822852402933975,
+            "bg_iou": 0.8714574954605401,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "glare_wave": {
+            "views": 558,
+            "regret_pp": 2.7491224849871374,
+            "regret_over_5pp": 107,
+            "fg_iou": 0.7838189078990959,
+            "bg_iou": 0.8702387059500887,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "low_contrast": {
+            "views": 558,
+            "regret_pp": 3.022200469443255,
+            "regret_over_5pp": 89,
+            "fg_iou": 0.7678563934333551,
+            "bg_iou": 0.8598265995435875,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          }
+        },
+        "by_date": {
+          "20250420": {
+            "views": 81,
+            "regret_pp": 4.672026922008712,
+            "regret_over_5pp": 17,
+            "fg_iou": 0.4010714721988267,
+            "bg_iou": 0.8990607197766389,
+            "foreground_pixels": 7733484,
+            "background_pixels": 57294612
+          },
+          "20250507": {
+            "views": 225,
+            "regret_pp": 1.6357742615997959,
+            "regret_over_5pp": 25,
+            "fg_iou": 0.44093009893334034,
+            "bg_iou": 0.9241167421448848,
+            "foreground_pixels": 14152923,
+            "background_pixels": 166480677
+          },
+          "20250514": {
+            "views": 144,
+            "regret_pp": 4.586325358862517,
+            "regret_over_5pp": 44,
+            "fg_iou": 0.5116985019244489,
+            "bg_iou": 0.9553965484954572,
+            "foreground_pixels": 7195437,
+            "background_pixels": 108410067
+          },
+          "20250811": {
+            "views": 288,
+            "regret_pp": 2.0668900657385563,
+            "regret_over_5pp": 42,
+            "fg_iou": 0.6963341228614794,
+            "bg_iou": 0.8852132269827583,
+            "foreground_pixels": 58714353,
+            "background_pixels": 172496655
+          },
+          "20250828": {
+            "views": 486,
+            "regret_pp": 2.2314916096191033,
+            "regret_over_5pp": 58,
+            "fg_iou": 0.8740942685786732,
+            "bg_iou": 0.7240901858386841,
+            "foreground_pixels": 284412447,
+            "background_pixels": 105756129
+          },
+          "20250910": {
+            "views": 450,
+            "regret_pp": 2.9970720820343604,
+            "regret_over_5pp": 80,
+            "fg_iou": 0.7204275692175809,
+            "bg_iou": 0.8457162319819329,
+            "foreground_pixels": 121473963,
+            "background_pixels": 239793237
+          }
+        },
+        "by_level": {
+          "medium": {
+            "views": 558,
+            "regret_pp": 2.683816077499694,
+            "regret_over_5pp": 87,
+            "fg_iou": 0.7787886827965521,
+            "bg_iou": 0.8673422465115089,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "strong": {
+            "views": 558,
+            "regret_pp": 1.735893713407536,
+            "regret_over_5pp": 62,
+            "fg_iou": 0.7790545459462425,
+            "bg_iou": 0.8681150037535381,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "weak": {
+            "views": 558,
+            "regret_pp": 3.5289746882001407,
+            "regret_over_5pp": 117,
+            "fg_iou": 0.7759657080814724,
+            "bg_iou": 0.8660575700117447,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          }
+        },
+        "largest_errors_unique_sources": [
+          {
+            "image": "DJI_20250910093645_0066_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910093645_0066_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.05169102568275772,
+              "low_contrast": 0.5880019831432821,
+              "glare_wave": 0.43876664736537346
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 53.63109574605244
+          },
+          {
+            "image": "DJI_20250420090926_0004_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250420090926_0004_V",
+            "date": "20250420",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.07855589386689865,
+              "low_contrast": 0.120872843092492,
+              "glare_wave": 0.6531368832624063
+            },
+            "selected": "low_contrast",
+            "regret_pp": 53.226404016991424
+          },
+          {
+            "image": "DJI_20250910093146_0013_V__low_contrast_strong.jpg",
+            "source_id": "DJI_20250910093146_0013_V",
+            "date": "20250910",
+            "scene": "low_contrast",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.985264188976988,
+              "low_contrast": 0.47009686725120964,
+              "glare_wave": 0.9020566454480792
+            },
+            "selected": "low_contrast",
+            "regret_pp": 51.51673217257784
+          },
+          {
+            "image": "DJI_20250514103142_0054_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250514103142_0054_V",
+            "date": "20250514",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.04145877454323558,
+              "low_contrast": 0.505990398779534,
+              "glare_wave": 0.025750491292268075
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 46.45316242362984
+          },
+          {
+            "image": "DJI_20250811093628_0065_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250811093628_0065_V",
+            "date": "20250811",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.6758266889177329,
+              "low_contrast": 0.22408564537286485,
+              "glare_wave": 0.23448489717676577
+            },
+            "selected": "low_contrast",
+            "regret_pp": 45.17410435448681
+          },
+          {
+            "image": "DJI_20250514103137_0053_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250514103137_0053_V",
+            "date": "20250514",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.02332798414121867,
+              "low_contrast": 0.42966594471774033,
+              "glare_wave": 0.0009203757020814651
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 40.63379605765217
+          },
+          {
+            "image": "DJI_20250420090916_0002_V__low_contrast_medium.jpg",
+            "source_id": "DJI_20250420090916_0002_V",
+            "date": "20250420",
+            "scene": "low_contrast",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.43908061905151835,
+              "low_contrast": 0.07936186823644725,
+              "glare_wave": 0.4787587599389844
+            },
+            "selected": "low_contrast",
+            "regret_pp": 39.939689170253715
+          },
+          {
+            "image": "DJI_20250910093650_0067_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910093650_0067_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.2543946932006633,
+              "low_contrast": 0.6368861676871174,
+              "glare_wave": 0.5865384615384616
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 38.2491474486454
+          },
+          {
+            "image": "DJI_20250828093348_0034_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250828093348_0034_V",
+            "date": "20250828",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.9907384994128675,
+              "low_contrast": 0.6128307055740141,
+              "glare_wave": 0.9934591645833037
+            },
+            "selected": "low_contrast",
+            "regret_pp": 38.06284590092896
+          },
+          {
+            "image": "DJI_20250514102902_0022_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250514102902_0022_V",
+            "date": "20250514",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.45837615621788286,
+              "low_contrast": 0.08773784355179703,
+              "glare_wave": 0.03951701427003293
+            },
+            "selected": "low_contrast",
+            "regret_pp": 37.06383126660858
+          },
+          {
+            "image": "DJI_20250828093733_0079_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250828093733_0079_V",
+            "date": "20250828",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.462607790119848,
+              "low_contrast": 0.7555917729088644,
+              "glare_wave": 0.14255384125857884
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 29.298398278901637
+          },
+          {
+            "image": "DJI_20250910110815_0098_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250910110815_0098_V",
+            "date": "20250910",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.5014279679694388,
+              "low_contrast": 0.21817726985464503,
+              "glare_wave": 0.30171929937743946
+            },
+            "selected": "low_contrast",
+            "regret_pp": 28.325069811479374
+          }
+        ]
+      }
+    },
+    "pairwise": {
+      "selected_epochs": [
+        5,
+        4
+      ],
+      "completed_epochs": [
+        13,
+        12
+      ],
+      "last_stage2_lr_fraction": 0.7979036416534462,
+      "stage2_first_loss": 0.16126037722382638,
+      "stage2_last_loss": 0.015290449568694253,
+      "stage2_first_fg": 77.34130469411085,
+      "stage2_best_fg": 77.6027046944344,
+      "stage2_last_fg": 77.15804048848138,
+      "train": {
+        "views": 7389,
+        "regret_pp": 0.2476470887218163,
+        "regret_over_5pp": 99,
+        "fg_iou": 0.9410027024167928,
+        "bg_iou": 0.9625064305466072,
+        "foreground_pixels": 2272499865,
+        "background_pixels": 3659507559,
+        "empty_foreground": {
+          "views": 1305,
+          "expert_fp_differ_views": 250,
+          "selected_excess_fp_over_best": 106943,
+          "fg_iou_if_only_empty_images_fixed": 0.9410453622068529
+        },
+        "own_scene_best_nonempty_fraction": 0.7675871137409599,
+        "objective_mean": 0.066919860146677,
+        "near_tie_top2_fraction": 0.4910001353363107,
+        "mean_quality_range_pp": 14.791878864862367,
+        "own_scene_is_best_fraction": 0.8086344566247124,
+        "route_matches_scene_fraction": 0.9282717553119502,
+        "chosen_is_best_fraction": 0.813100554878874,
+        "loss_probability_floor_count": 0,
+        "expert_mean_fg": {
+          "dark_shadow": 0.6705976620720842,
+          "low_contrast": 0.6389501465798163,
+          "glare_wave": 0.5942665882997288
+        },
+        "by_scene": {
+          "dark_shadow": {
+            "views": 2463,
+            "regret_pp": 0.22108690879140505,
+            "regret_over_5pp": 27,
+            "fg_iou": 0.9380534429938515,
+            "bg_iou": 0.9604972262173426,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "glare_wave": {
+            "views": 2463,
+            "regret_pp": 0.24643162477756675,
+            "regret_over_5pp": 43,
+            "fg_iou": 0.9431425439131749,
+            "bg_iou": 0.9638482481974033,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "low_contrast": {
+            "views": 2463,
+            "regret_pp": 0.275422732596477,
+            "regret_over_5pp": 29,
+            "fg_iou": 0.9418253552993499,
+            "bg_iou": 0.9631742340794782,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          }
+        },
+        "by_date": {
+          "20250408": {
+            "views": 333,
+            "regret_pp": 0.28167074004672943,
+            "regret_over_5pp": 3,
+            "fg_iou": 0.727690790189867,
+            "bg_iou": 0.837627317057556,
+            "foreground_pixels": 92511522,
+            "background_pixels": 174826206
+          },
+          "20250417": {
+            "views": 369,
+            "regret_pp": 0.3014149371471057,
+            "regret_over_5pp": 6,
+            "fg_iou": 0.9077511092547486,
+            "bg_iou": 0.9373744618397983,
+            "foreground_pixels": 118043028,
+            "background_pixels": 178196076
+          },
+          "20250423": {
+            "views": 162,
+            "regret_pp": 0.0875650088215479,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.7186017875270719,
+            "bg_iou": 0.9798604000069138,
+            "foreground_pixels": 7400268,
+            "background_pixels": 122655924
+          },
+          "20250428": {
+            "views": 18,
+            "regret_pp": 0.0,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.0,
+            "bg_iou": 1.0,
+            "foreground_pixels": 0,
+            "background_pixels": 14450688
+          },
+          "20250617": {
+            "views": 234,
+            "regret_pp": 0.21570064391319652,
+            "regret_over_5pp": 2,
+            "fg_iou": 0.7998212738536764,
+            "bg_iou": 0.9789887772291304,
+            "foreground_pixels": 16496991,
+            "background_pixels": 171361953
+          },
+          "20250824": {
+            "views": 450,
+            "regret_pp": 0.11071894395148651,
+            "regret_over_5pp": 4,
+            "fg_iou": 0.987348836994438,
+            "bg_iou": 0.92628043932011,
+            "foreground_pixels": 308681757,
+            "background_pixels": 52585443
+          },
+          "20250826": {
+            "views": 900,
+            "regret_pp": 0.143634427345436,
+            "regret_over_5pp": 4,
+            "fg_iou": 0.9772133659362419,
+            "bg_iou": 0.9159081213258922,
+            "foreground_pixels": 571953933,
+            "background_pixels": 150580467
+          },
+          "20250901": {
+            "views": 441,
+            "regret_pp": 0.5007082147327394,
+            "regret_over_5pp": 10,
+            "fg_iou": 0.966519516981289,
+            "bg_iou": 0.9765267933895587,
+            "foreground_pixels": 145311435,
+            "background_pixels": 208730421
+          },
+          "20250902": {
+            "views": 450,
+            "regret_pp": 0.28930657670507004,
+            "regret_over_5pp": 9,
+            "fg_iou": 0.9491007219712669,
+            "bg_iou": 0.936219741983828,
+            "foreground_pixels": 200377305,
+            "background_pixels": 160889895
+          },
+          "20250905": {
+            "views": 378,
+            "regret_pp": 0.26904101372530903,
+            "regret_over_5pp": 5,
+            "fg_iou": 0.9542581673627195,
+            "bg_iou": 0.9758529219748956,
+            "foreground_pixels": 103111002,
+            "background_pixels": 200353446
+          },
+          "20250909": {
+            "views": 522,
+            "regret_pp": 0.2512041231536173,
+            "regret_over_5pp": 10,
+            "fg_iou": 0.9654510997837016,
+            "bg_iou": 0.9728108858918494,
+            "foreground_pixels": 183529377,
+            "background_pixels": 235540575
+          },
+          "20250911": {
+            "views": 450,
+            "regret_pp": 0.5143466712974037,
+            "regret_over_5pp": 15,
+            "fg_iou": 0.8898731168687196,
+            "bg_iou": 0.9629986603471082,
+            "foreground_pixels": 86113656,
+            "background_pixels": 275153544
+          },
+          "20250912": {
+            "views": 450,
+            "regret_pp": 0.36083157349030487,
+            "regret_over_5pp": 9,
+            "fg_iou": 0.9041000906772357,
+            "bg_iou": 0.9438356619707665,
+            "foreground_pixels": 128954943,
+            "background_pixels": 232312257
+          },
+          "20250915": {
+            "views": 450,
+            "regret_pp": 0.1665923676416952,
+            "regret_over_5pp": 3,
+            "fg_iou": 0.9445123837410272,
+            "bg_iou": 0.9454947695526088,
+            "foreground_pixels": 177912549,
+            "background_pixels": 183354651
+          },
+          "20250916": {
+            "views": 450,
+            "regret_pp": 0.2473856331708684,
+            "regret_over_5pp": 5,
+            "fg_iou": 0.9043629232906576,
+            "bg_iou": 0.9467075767027271,
+            "foreground_pixels": 125095599,
+            "background_pixels": 236171601
+          },
+          "20250918": {
+            "views": 9,
+            "regret_pp": 0.20952838583344502,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.9372501773909383,
+            "bg_iou": 0.8191798531230057,
+            "foreground_pixels": 5341158,
+            "background_pixels": 1884186
+          },
+          "20250928": {
+            "views": 1323,
+            "regret_pp": 0.16270557456343102,
+            "regret_over_5pp": 14,
+            "fg_iou": 0.7778527454878132,
+            "bg_iou": 0.9996132287929791,
+            "foreground_pixels": 1665342,
+            "background_pixels": 1060460226
+          }
+        },
+        "by_level": {
+          "medium": {
+            "views": 2463,
+            "regret_pp": 0.20502537627205644,
+            "regret_over_5pp": 27,
+            "fg_iou": 0.9417074113374005,
+            "bg_iou": 0.9629256177892942,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "strong": {
+            "views": 2463,
+            "regret_pp": 0.17855366020841462,
+            "regret_over_5pp": 29,
+            "fg_iou": 0.9384595696767253,
+            "bg_iou": 0.9609048124409191,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "weak": {
+            "views": 2463,
+            "regret_pp": 0.3593622296849777,
+            "regret_over_5pp": 43,
+            "fg_iou": 0.9428447723969853,
+            "bg_iou": 0.9636916348644988,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          }
+        },
+        "largest_errors_unique_sources": [
+          {
+            "image": "DJI_20250901110401_0039_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250901110401_0039_V",
+            "date": "20250901",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.3683763680460376,
+              "low_contrast": 0.84636257549916,
+              "glare_wave": 0.05478658864812805
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 47.79862074531224
+          },
+          {
+            "image": "DJI_20250928093734_0041_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250928093734_0041_V",
+            "date": "20250928",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.3981191222570533,
+              "low_contrast": 0.747675962815405,
+              "glare_wave": 0.19261213720316622
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 34.95568405583517
+          },
+          {
+            "image": "DJI_20250928093956_0075_V__glare_wave_strong.jpg",
+            "source_id": "DJI_20250928093956_0075_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.0,
+              "low_contrast": 0.548480463096961,
+              "glare_wave": 0.3026634382566586
+            },
+            "selected": "glare_wave",
+            "regret_pp": 24.581702484030238
+          },
+          {
+            "image": "DJI_20250901110858_0098_V__low_contrast_strong.jpg",
+            "source_id": "DJI_20250901110858_0098_V",
+            "date": "20250901",
+            "scene": "low_contrast",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.8119090751327455,
+              "low_contrast": 0.9974363932360701,
+              "glare_wave": 0.4442012254240507
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 18.552731810332467
+          },
+          {
+            "image": "DJI_20250417153500_0104_V__glare_wave_strong.jpg",
+            "source_id": "DJI_20250417153500_0104_V",
+            "date": "20250417",
+            "scene": "glare_wave",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.24444444444444444,
+              "low_contrast": 0.06232294617563739,
+              "glare_wave": 0.06395348837209303
+            },
+            "selected": "glare_wave",
+            "regret_pp": 18.04909560723514
+          },
+          {
+            "image": "DJI_20250902111314_0145_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250902111314_0145_V",
+            "date": "20250902",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.6530228398187545,
+              "low_contrast": 0.8241341583037802,
+              "glare_wave": 0.49340829206336706
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 17.11113184850257
+          },
+          {
+            "image": "DJI_20250901110837_0105_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250901110837_0105_V",
+            "date": "20250901",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.634584013050571,
+              "low_contrast": 0.805450416351249,
+              "glare_wave": 0.6636880584890333
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 17.086640330067805
+          },
+          {
+            "image": "DJI_20250417152730_0014_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250417152730_0014_V",
+            "date": "20250417",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.7309077725539728,
+              "low_contrast": 0.657785714667051,
+              "glare_wave": 0.8126770822079646
+            },
+            "selected": "low_contrast",
+            "regret_pp": 15.489136754091358
+          },
+          {
+            "image": "DJI_20250928093710_0024_V__glare_wave_strong.jpg",
+            "source_id": "DJI_20250928093710_0024_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.35741512277280385,
+              "low_contrast": 0.6520327980867783,
+              "glare_wave": 0.520687237026648
+            },
+            "selected": "glare_wave",
+            "regret_pp": 13.13455610601303
+          },
+          {
+            "image": "DJI_20250902093650_0080_V__low_contrast_medium.jpg",
+            "source_id": "DJI_20250902093650_0080_V",
+            "date": "20250902",
+            "scene": "low_contrast",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.5562431743720422,
+              "low_contrast": 0.42537957211870253,
+              "glare_wave": 0.5086882453151619
+            },
+            "selected": "low_contrast",
+            "regret_pp": 13.086360225333966
+          },
+          {
+            "image": "DJI_20250826111604_0112_V__low_contrast_strong.jpg",
+            "source_id": "DJI_20250826111604_0112_V",
+            "date": "20250826",
+            "scene": "low_contrast",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.8315916793449888,
+              "low_contrast": 0.955585690744301,
+              "glare_wave": 0.11394740968308312
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 12.399401139931221
+          },
+          {
+            "image": "DJI_20250912110628_0078_V__glare_wave_strong.jpg",
+            "source_id": "DJI_20250912110628_0078_V",
+            "date": "20250912",
+            "scene": "glare_wave",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.9215441812402422,
+              "low_contrast": 0.6076937181414793,
+              "glare_wave": 0.7995175375114585
+            },
+            "selected": "glare_wave",
+            "regret_pp": 12.202664372878369
+          }
+        ]
+      },
+      "validation": {
+        "views": 1674,
+        "regret_pp": 2.7106458165414646,
+        "regret_over_5pp": 275,
+        "fg_iou": 0.7760270469443439,
+        "bg_iou": 0.8654504476298107,
+        "foreground_pixels": 493682607,
+        "background_pixels": 850231377,
+        "empty_foreground": {
+          "views": 36,
+          "expert_fp_differ_views": 26,
+          "selected_excess_fp_over_best": 1655260,
+          "fg_iou_if_only_empty_images_fixed": 0.7783668690926528
+        },
+        "own_scene_best_nonempty_fraction": 0.5311355311355311,
+        "objective_mean": 0.7295186319154261,
+        "near_tie_top2_fraction": 0.3142174432497013,
+        "mean_quality_range_pp": 13.582117225129267,
+        "own_scene_is_best_fraction": 0.5412186379928315,
+        "route_matches_scene_fraction": 0.9277180406212664,
+        "chosen_is_best_fraction": 0.5256869772998806,
+        "loss_probability_floor_count": 0,
+        "expert_mean_fg": {
+          "dark_shadow": 0.5975663705402815,
+          "low_contrast": 0.5739897760969478,
+          "glare_wave": 0.5415474965928804
+        },
+        "by_scene": {
+          "dark_shadow": {
+            "views": 558,
+            "regret_pp": 2.1145019841435926,
+            "regret_over_5pp": 71,
+            "fg_iou": 0.782023913065921,
+            "bg_iou": 0.8710017040120824,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "glare_wave": {
+            "views": 558,
+            "regret_pp": 2.6989068868117267,
+            "regret_over_5pp": 107,
+            "fg_iou": 0.7806853862979748,
+            "bg_iou": 0.8673874373471689,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "low_contrast": {
+            "views": 558,
+            "regret_pp": 3.318528578669074,
+            "regret_over_5pp": 97,
+            "fg_iou": 0.7655412254872197,
+            "bg_iou": 0.8579695341982184,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          }
+        },
+        "by_date": {
+          "20250420": {
+            "views": 81,
+            "regret_pp": 4.715504986566706,
+            "regret_over_5pp": 18,
+            "fg_iou": 0.36048561775635846,
+            "bg_iou": 0.8795719051954268,
+            "foreground_pixels": 7733484,
+            "background_pixels": 57294612
+          },
+          "20250507": {
+            "views": 225,
+            "regret_pp": 1.7994852604059437,
+            "regret_over_5pp": 28,
+            "fg_iou": 0.43894012677102545,
+            "bg_iou": 0.9238505183715492,
+            "foreground_pixels": 14152923,
+            "background_pixels": 166480677
+          },
+          "20250514": {
+            "views": 144,
+            "regret_pp": 4.336681463836694,
+            "regret_over_5pp": 38,
+            "fg_iou": 0.5131033246817206,
+            "bg_iou": 0.9556723148993969,
+            "foreground_pixels": 7195437,
+            "background_pixels": 108410067
+          },
+          "20250811": {
+            "views": 288,
+            "regret_pp": 1.945475813186335,
+            "regret_over_5pp": 41,
+            "fg_iou": 0.6958192688902195,
+            "bg_iou": 0.8847993229059187,
+            "foreground_pixels": 58714353,
+            "background_pixels": 172496655
+          },
+          "20250828": {
+            "views": 486,
+            "regret_pp": 2.2355826008518673,
+            "regret_over_5pp": 63,
+            "fg_iou": 0.8744277621715946,
+            "bg_iou": 0.723396645058563,
+            "foreground_pixels": 284412447,
+            "background_pixels": 105756129
+          },
+          "20250910": {
+            "views": 450,
+            "regret_pp": 3.287797111962256,
+            "regret_over_5pp": 87,
+            "fg_iou": 0.7191285533648013,
+            "bg_iou": 0.8446353818233953,
+            "foreground_pixels": 121473963,
+            "background_pixels": 239793237
+          }
+        },
+        "by_level": {
+          "medium": {
+            "views": 558,
+            "regret_pp": 2.7415879015591527,
+            "regret_over_5pp": 90,
+            "fg_iou": 0.7778213887720495,
+            "bg_iou": 0.8663404283802484,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "strong": {
+            "views": 558,
+            "regret_pp": 1.9035077317462563,
+            "regret_over_5pp": 67,
+            "fg_iou": 0.7766239350073082,
+            "bg_iou": 0.8662963998515366,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "weak": {
+            "views": 558,
+            "regret_pp": 3.486841816318985,
+            "regret_over_5pp": 118,
+            "fg_iou": 0.7736429993211394,
+            "bg_iou": 0.8637152651666707,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          }
+        },
+        "largest_errors_unique_sources": [
+          {
+            "image": "DJI_20250910093645_0066_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910093645_0066_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.05169102568275772,
+              "low_contrast": 0.5880019831432821,
+              "glare_wave": 0.43876664736537346
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 53.63109574605244
+          },
+          {
+            "image": "DJI_20250420090926_0004_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250420090926_0004_V",
+            "date": "20250420",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.07855589386689865,
+              "low_contrast": 0.120872843092492,
+              "glare_wave": 0.6531368832624063
+            },
+            "selected": "low_contrast",
+            "regret_pp": 53.226404016991424
+          },
+          {
+            "image": "DJI_20250910110425_0042_V__low_contrast_medium.jpg",
+            "source_id": "DJI_20250910110425_0042_V",
+            "date": "20250910",
+            "scene": "low_contrast",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.04756844289256616,
+              "low_contrast": 0.5762170790103751,
+              "glare_wave": 0.5740318906605922
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 52.8648636117809
+          },
+          {
+            "image": "DJI_20250910093146_0013_V__low_contrast_strong.jpg",
+            "source_id": "DJI_20250910093146_0013_V",
+            "date": "20250910",
+            "scene": "low_contrast",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.985264188976988,
+              "low_contrast": 0.47009686725120964,
+              "glare_wave": 0.9020566454480792
+            },
+            "selected": "low_contrast",
+            "regret_pp": 51.51673217257784
+          },
+          {
+            "image": "DJI_20250514103142_0054_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250514103142_0054_V",
+            "date": "20250514",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.04145877454323558,
+              "low_contrast": 0.505990398779534,
+              "glare_wave": 0.025750491292268075
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 46.45316242362984
+          },
+          {
+            "image": "DJI_20250514103137_0053_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250514103137_0053_V",
+            "date": "20250514",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.02332798414121867,
+              "low_contrast": 0.42966594471774033,
+              "glare_wave": 0.0009203757020814651
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 40.63379605765217
+          },
+          {
+            "image": "DJI_20250420090916_0002_V__low_contrast_medium.jpg",
+            "source_id": "DJI_20250420090916_0002_V",
+            "date": "20250420",
+            "scene": "low_contrast",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.43908061905151835,
+              "low_contrast": 0.07936186823644725,
+              "glare_wave": 0.4787587599389844
+            },
+            "selected": "low_contrast",
+            "regret_pp": 39.939689170253715
+          },
+          {
+            "image": "DJI_20250910093650_0067_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910093650_0067_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.2543946932006633,
+              "low_contrast": 0.6368861676871174,
+              "glare_wave": 0.5865384615384616
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 38.2491474486454
+          },
+          {
+            "image": "DJI_20250828093348_0034_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250828093348_0034_V",
+            "date": "20250828",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.9907384994128675,
+              "low_contrast": 0.6128307055740141,
+              "glare_wave": 0.9934591645833037
+            },
+            "selected": "low_contrast",
+            "regret_pp": 38.06284590092896
+          },
+          {
+            "image": "DJI_20250514102902_0022_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250514102902_0022_V",
+            "date": "20250514",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.45837615621788286,
+              "low_contrast": 0.08773784355179703,
+              "glare_wave": 0.03951701427003293
+            },
+            "selected": "low_contrast",
+            "regret_pp": 37.06383126660858
+          },
+          {
+            "image": "DJI_20250828093733_0079_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250828093733_0079_V",
+            "date": "20250828",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.462607790119848,
+              "low_contrast": 0.7555917729088644,
+              "glare_wave": 0.14255384125857884
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 29.298398278901637
+          },
+          {
+            "image": "DJI_20250910110815_0098_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250910110815_0098_V",
+            "date": "20250910",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.5014279679694388,
+              "low_contrast": 0.21817726985464503,
+              "glare_wave": 0.30171929937743946
+            },
+            "selected": "low_contrast",
+            "regret_pp": 28.325069811479374
+          }
+        ]
+      }
+    },
+    "cost_ce": {
+      "selected_epochs": [
+        11,
+        1
+      ],
+      "completed_epochs": [
+        15,
+        9
+      ],
+      "last_stage2_lr_fraction": 0.888882159701625,
+      "stage2_first_loss": 0.7220874018180651,
+      "stage2_last_loss": 0.597945601275673,
+      "stage2_first_fg": 77.19545997047017,
+      "stage2_best_fg": 77.21291222122403,
+      "stage2_last_fg": 76.85063098193639,
+      "train": {
+        "views": 7389,
+        "regret_pp": 0.6165777725352777,
+        "regret_over_5pp": 262,
+        "fg_iou": 0.9385157494199371,
+        "bg_iou": 0.9609990875072111,
+        "foreground_pixels": 2272499865,
+        "background_pixels": 3659507559,
+        "empty_foreground": {
+          "views": 1305,
+          "expert_fp_differ_views": 250,
+          "selected_excess_fp_over_best": 158649,
+          "fg_iou_if_only_empty_images_fixed": 0.9385788806271075
+        },
+        "own_scene_best_nonempty_fraction": 0.7675871137409599,
+        "objective_mean": 0.6946005036887237,
+        "near_tie_top2_fraction": 0.4910001353363107,
+        "mean_quality_range_pp": 14.791878864862367,
+        "own_scene_is_best_fraction": 0.8086344566247124,
+        "route_matches_scene_fraction": 0.8302882663418595,
+        "chosen_is_best_fraction": 0.7546352686425768,
+        "loss_probability_floor_count": 0,
+        "expert_mean_fg": {
+          "dark_shadow": 0.6705976620720842,
+          "low_contrast": 0.6389501465798163,
+          "glare_wave": 0.5942665882997288
+        },
+        "by_scene": {
+          "dark_shadow": {
+            "views": 2463,
+            "regret_pp": 0.727108487057058,
+            "regret_over_5pp": 111,
+            "fg_iou": 0.9336563636177533,
+            "bg_iou": 0.9578840809303821,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "glare_wave": {
+            "views": 2463,
+            "regret_pp": 0.5423696769610015,
+            "regret_over_5pp": 77,
+            "fg_iou": 0.9422084623861265,
+            "bg_iou": 0.9632646791500759,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "low_contrast": {
+            "views": 2463,
+            "regret_pp": 0.5802551535877736,
+            "regret_over_5pp": 74,
+            "fg_iou": 0.9396974565561486,
+            "bg_iou": 0.9618582111946994,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          }
+        },
+        "by_date": {
+          "20250408": {
+            "views": 333,
+            "regret_pp": 0.5116891812135799,
+            "regret_over_5pp": 13,
+            "fg_iou": 0.7273947442857318,
+            "bg_iou": 0.8393509043130049,
+            "foreground_pixels": 92511522,
+            "background_pixels": 174826206
+          },
+          "20250417": {
+            "views": 369,
+            "regret_pp": 1.182385386379637,
+            "regret_over_5pp": 26,
+            "fg_iou": 0.9011479306452165,
+            "bg_iou": 0.9335960627876043,
+            "foreground_pixels": 118043028,
+            "background_pixels": 178196076
+          },
+          "20250423": {
+            "views": 162,
+            "regret_pp": 0.8410871898601525,
+            "regret_over_5pp": 8,
+            "fg_iou": 0.7015271217539557,
+            "bg_iou": 0.9785904933458389,
+            "foreground_pixels": 7400268,
+            "background_pixels": 122655924
+          },
+          "20250428": {
+            "views": 18,
+            "regret_pp": 0.0,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.0,
+            "bg_iou": 1.0,
+            "foreground_pixels": 0,
+            "background_pixels": 14450688
+          },
+          "20250617": {
+            "views": 234,
+            "regret_pp": 1.0125013311091862,
+            "regret_over_5pp": 15,
+            "fg_iou": 0.7932581196769325,
+            "bg_iou": 0.9783384395739376,
+            "foreground_pixels": 16496991,
+            "background_pixels": 171361953
+          },
+          "20250824": {
+            "views": 450,
+            "regret_pp": 0.17980277850379175,
+            "regret_over_5pp": 6,
+            "fg_iou": 0.9866635808612537,
+            "bg_iou": 0.9227638064586356,
+            "foreground_pixels": 308681757,
+            "background_pixels": 52585443
+          },
+          "20250826": {
+            "views": 900,
+            "regret_pp": 0.4534105207024552,
+            "regret_over_5pp": 19,
+            "fg_iou": 0.9752858915430264,
+            "bg_iou": 0.9093365827309694,
+            "foreground_pixels": 571953933,
+            "background_pixels": 150580467
+          },
+          "20250901": {
+            "views": 441,
+            "regret_pp": 1.007689250450515,
+            "regret_over_5pp": 20,
+            "fg_iou": 0.9659889054281608,
+            "bg_iou": 0.9761995983304487,
+            "foreground_pixels": 145311435,
+            "background_pixels": 208730421
+          },
+          "20250902": {
+            "views": 450,
+            "regret_pp": 0.6923008257346004,
+            "regret_over_5pp": 19,
+            "fg_iou": 0.9459319572883179,
+            "bg_iou": 0.9323617816632802,
+            "foreground_pixels": 200377305,
+            "background_pixels": 160889895
+          },
+          "20250905": {
+            "views": 378,
+            "regret_pp": 0.7173010474860584,
+            "regret_over_5pp": 15,
+            "fg_iou": 0.9487613567489337,
+            "bg_iou": 0.9730349084668399,
+            "foreground_pixels": 103111002,
+            "background_pixels": 200353446
+          },
+          "20250909": {
+            "views": 522,
+            "regret_pp": 0.6355115134280249,
+            "regret_over_5pp": 21,
+            "fg_iou": 0.9632127827338929,
+            "bg_iou": 0.9711410496306044,
+            "foreground_pixels": 183529377,
+            "background_pixels": 235540575
+          },
+          "20250911": {
+            "views": 450,
+            "regret_pp": 0.7163936697790539,
+            "regret_over_5pp": 22,
+            "fg_iou": 0.887602581223179,
+            "bg_iou": 0.9621230820644607,
+            "foreground_pixels": 86113656,
+            "background_pixels": 275153544
+          },
+          "20250912": {
+            "views": 450,
+            "regret_pp": 0.7516454698092014,
+            "regret_over_5pp": 21,
+            "fg_iou": 0.9000479376398046,
+            "bg_iou": 0.9413525147541224,
+            "foreground_pixels": 128954943,
+            "background_pixels": 232312257
+          },
+          "20250915": {
+            "views": 450,
+            "regret_pp": 0.5790317447647758,
+            "regret_over_5pp": 19,
+            "fg_iou": 0.9404820796470301,
+            "bg_iou": 0.9416883366068005,
+            "foreground_pixels": 177912549,
+            "background_pixels": 183354651
+          },
+          "20250916": {
+            "views": 450,
+            "regret_pp": 0.4316210965550249,
+            "regret_over_5pp": 10,
+            "fg_iou": 0.9025396867649315,
+            "bg_iou": 0.9456805422263188,
+            "foreground_pixels": 125095599,
+            "background_pixels": 236171601
+          },
+          "20250918": {
+            "views": 9,
+            "regret_pp": 0.08335039844065016,
+            "regret_over_5pp": 0,
+            "fg_iou": 0.9385452247577848,
+            "bg_iou": 0.8237535305394215,
+            "foreground_pixels": 5341158,
+            "background_pixels": 1884186
+          },
+          "20250928": {
+            "views": 1323,
+            "regret_pp": 0.46264067964183736,
+            "regret_over_5pp": 28,
+            "fg_iou": 0.7390805475744684,
+            "bg_iou": 0.9995266367247411,
+            "foreground_pixels": 1665342,
+            "background_pixels": 1060460226
+          }
+        },
+        "by_level": {
+          "medium": {
+            "views": 2463,
+            "regret_pp": 0.5718586696277231,
+            "regret_over_5pp": 88,
+            "fg_iou": 0.9386296181920988,
+            "bg_iou": 0.9610333127318139,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "strong": {
+            "views": 2463,
+            "regret_pp": 0.4109006741465357,
+            "regret_over_5pp": 56,
+            "fg_iou": 0.937119489862705,
+            "bg_iou": 0.960073677927392,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          },
+          "weak": {
+            "views": 2463,
+            "regret_pp": 0.8669739738315742,
+            "regret_over_5pp": 118,
+            "fg_iou": 0.9398019703591513,
+            "bg_iou": 0.961890255347623,
+            "foreground_pixels": 757499955,
+            "background_pixels": 1219835853
+          }
+        },
+        "largest_errors_unique_sources": [
+          {
+            "image": "DJI_20250928093956_0075_V__glare_wave_weak.jpg",
+            "source_id": "DJI_20250928093956_0075_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.0,
+              "low_contrast": 0.5850234009360374,
+              "glare_wave": 0.0
+            },
+            "selected": "glare_wave",
+            "regret_pp": 58.50234009360374
+          },
+          {
+            "image": "DJI_20250901110401_0039_V__low_contrast_medium.jpg",
+            "source_id": "DJI_20250901110401_0039_V",
+            "date": "20250901",
+            "scene": "low_contrast",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.7773423593883586,
+              "low_contrast": 0.26790189760114574,
+              "glare_wave": 0.7941970902450881
+            },
+            "selected": "low_contrast",
+            "regret_pp": 52.62951926439423
+          },
+          {
+            "image": "DJI_20250905110259_0029_V__low_contrast_strong.jpg",
+            "source_id": "DJI_20250905110259_0029_V",
+            "date": "20250905",
+            "scene": "low_contrast",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.4902512480665971,
+              "low_contrast": 0.9304833435458136,
+              "glare_wave": 0.408886219410185
+            },
+            "selected": "glare_wave",
+            "regret_pp": 52.159712413562865
+          },
+          {
+            "image": "DJI_20250826111436_0090_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250826111436_0090_V",
+            "date": "20250826",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.856984667802385,
+              "low_contrast": 0.772213030452086,
+              "glare_wave": 0.3689159628121772
+            },
+            "selected": "glare_wave",
+            "regret_pp": 48.80687049902078
+          },
+          {
+            "image": "DJI_20250928093720_0031_V__glare_wave_weak.jpg",
+            "source_id": "DJI_20250928093720_0031_V",
+            "date": "20250928",
+            "scene": "glare_wave",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.24661105318039625,
+              "low_contrast": 0.6493349455864571,
+              "glare_wave": 0.22328548644338117
+            },
+            "selected": "glare_wave",
+            "regret_pp": 42.60494591430759
+          },
+          {
+            "image": "DJI_20250617105354_0095_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250617105354_0095_V",
+            "date": "20250617",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.8426842350274253,
+              "low_contrast": 0.3974991736102404,
+              "glare_wave": 0.4354102224186184
+            },
+            "selected": "glare_wave",
+            "regret_pp": 40.72740126088069
+          },
+          {
+            "image": "DJI_20250928093734_0041_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250928093734_0041_V",
+            "date": "20250928",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.3981191222570533,
+              "low_contrast": 0.747675962815405,
+              "glare_wave": 0.19261213720316622
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 34.95568405583517
+          },
+          {
+            "image": "DJI_20250901110813_0099_V__glare_wave_medium.jpg",
+            "source_id": "DJI_20250901110813_0099_V",
+            "date": "20250901",
+            "scene": "glare_wave",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.11896813353566009,
+              "low_contrast": 0.40432521215439365,
+              "glare_wave": 0.07917174177831912
+            },
+            "selected": "glare_wave",
+            "regret_pp": 32.515347037607455
+          },
+          {
+            "image": "DJI_20250909110322_0027_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250909110322_0027_V",
+            "date": "20250909",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.7791474062660503,
+              "low_contrast": 0.4567329058472478,
+              "glare_wave": 0.3113222612583839
+            },
+            "selected": "low_contrast",
+            "regret_pp": 32.24145004188025
+          },
+          {
+            "image": "DJI_20250417152720_0012_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250417152720_0012_V",
+            "date": "20250417",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.9044151975458021,
+              "low_contrast": 0.40116129305447246,
+              "glare_wave": 0.5953381162702841
+            },
+            "selected": "glare_wave",
+            "regret_pp": 30.907708127551803
+          },
+          {
+            "image": "DJI_20250909110748_0078_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250909110748_0078_V",
+            "date": "20250909",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.4717967201297531,
+              "low_contrast": 0.17570525291828792,
+              "glare_wave": 0.06171768496715826
+            },
+            "selected": "low_contrast",
+            "regret_pp": 29.609146721146516
+          },
+          {
+            "image": "DJI_20250902093650_0080_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250902093650_0080_V",
+            "date": "20250902",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.5901361852735246,
+              "low_contrast": 0.325723638869745,
+              "glare_wave": 0.3431247339293316
+            },
+            "selected": "low_contrast",
+            "regret_pp": 26.441254640377963
+          }
+        ]
+      },
+      "validation": {
+        "views": 1674,
+        "regret_pp": 3.0815552742443195,
+        "regret_over_5pp": 304,
+        "fg_iou": 0.7721291222122403,
+        "bg_iou": 0.8639856670106522,
+        "foreground_pixels": 493682607,
+        "background_pixels": 850231377,
+        "empty_foreground": {
+          "views": 36,
+          "expert_fp_differ_views": 26,
+          "selected_excess_fp_over_best": 478223,
+          "fg_iou_if_only_empty_images_fixed": 0.7728021691551189
+        },
+        "own_scene_best_nonempty_fraction": 0.5311355311355311,
+        "objective_mean": 0.9202100029300645,
+        "near_tie_top2_fraction": 0.3142174432497013,
+        "mean_quality_range_pp": 13.582117225129267,
+        "own_scene_is_best_fraction": 0.5412186379928315,
+        "route_matches_scene_fraction": 0.8034647550776584,
+        "chosen_is_best_fraction": 0.4755077658303465,
+        "loss_probability_floor_count": 0,
+        "expert_mean_fg": {
+          "dark_shadow": 0.5975663705402815,
+          "low_contrast": 0.5739897760969478,
+          "glare_wave": 0.5415474965928804
+        },
+        "by_scene": {
+          "dark_shadow": {
+            "views": 558,
+            "regret_pp": 3.3149480657953556,
+            "regret_over_5pp": 100,
+            "fg_iou": 0.7664215029302855,
+            "bg_iou": 0.8636971041431751,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "glare_wave": {
+            "views": 558,
+            "regret_pp": 2.663411936487653,
+            "regret_over_5pp": 104,
+            "fg_iou": 0.7851075919905279,
+            "bg_iou": 0.8708801233863528,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "low_contrast": {
+            "views": 558,
+            "regret_pp": 3.266305820449949,
+            "regret_over_5pp": 100,
+            "fg_iou": 0.7648942038142448,
+            "bg_iou": 0.8574199469220155,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          }
+        },
+        "by_date": {
+          "20250420": {
+            "views": 81,
+            "regret_pp": 4.5143683301405755,
+            "regret_over_5pp": 15,
+            "fg_iou": 0.4006795442438046,
+            "bg_iou": 0.899685167714133,
+            "foreground_pixels": 7733484,
+            "background_pixels": 57294612
+          },
+          "20250507": {
+            "views": 225,
+            "regret_pp": 2.3797449400303043,
+            "regret_over_5pp": 32,
+            "fg_iou": 0.4301980522851132,
+            "bg_iou": 0.9242196519406283,
+            "foreground_pixels": 14152923,
+            "background_pixels": 166480677
+          },
+          "20250514": {
+            "views": 144,
+            "regret_pp": 4.600473879627105,
+            "regret_over_5pp": 42,
+            "fg_iou": 0.4980778525680694,
+            "bg_iou": 0.9531189906780064,
+            "foreground_pixels": 7195437,
+            "background_pixels": 108410067
+          },
+          "20250811": {
+            "views": 288,
+            "regret_pp": 2.168022609764464,
+            "regret_over_5pp": 48,
+            "fg_iou": 0.6928610407986658,
+            "bg_iou": 0.8840035416131662,
+            "foreground_pixels": 58714353,
+            "background_pixels": 172496655
+          },
+          "20250828": {
+            "views": 486,
+            "regret_pp": 2.5369616941047397,
+            "regret_over_5pp": 70,
+            "fg_iou": 0.8716593393580907,
+            "bg_iou": 0.7190469622776411,
+            "foreground_pixels": 284412447,
+            "background_pixels": 105756129
+          },
+          "20250910": {
+            "views": 450,
+            "regret_pp": 3.861322109385363,
+            "regret_over_5pp": 97,
+            "fg_iou": 0.7066563109926784,
+            "bg_iou": 0.8388702565381081,
+            "foreground_pixels": 121473963,
+            "background_pixels": 239793237
+          }
+        },
+        "by_level": {
+          "medium": {
+            "views": 558,
+            "regret_pp": 3.326724164121955,
+            "regret_over_5pp": 108,
+            "fg_iou": 0.769561806523778,
+            "bg_iou": 0.8623177612462466,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "strong": {
+            "views": 558,
+            "regret_pp": 1.9768255807052282,
+            "regret_over_5pp": 69,
+            "fg_iou": 0.775403848282976,
+            "bg_iou": 0.8659646079687287,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          },
+          "weak": {
+            "views": 558,
+            "regret_pp": 3.941116077905775,
+            "regret_over_5pp": 127,
+            "fg_iou": 0.7714307370954011,
+            "bg_iou": 0.863678562300792,
+            "foreground_pixels": 164560869,
+            "background_pixels": 283410459
+          }
+        },
+        "largest_errors_unique_sources": [
+          {
+            "image": "DJI_20250910093150_0014_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910093150_0014_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.9700318128882243,
+              "low_contrast": 0.340425727843064,
+              "glare_wave": 0.08590607735533537
+            },
+            "selected": "low_contrast",
+            "regret_pp": 62.960608504516024
+          },
+          {
+            "image": "DJI_20250910111123_0141_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910111123_0141_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.7827468036627306,
+              "low_contrast": 0.17861865732256613,
+              "glare_wave": 0.04099224598032963
+            },
+            "selected": "low_contrast",
+            "regret_pp": 60.412814634016456
+          },
+          {
+            "image": "DJI_20250910093645_0066_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910093645_0066_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.05169102568275772,
+              "low_contrast": 0.5880019831432821,
+              "glare_wave": 0.43876664736537346
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 53.63109574605244
+          },
+          {
+            "image": "DJI_20250420090926_0004_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250420090926_0004_V",
+            "date": "20250420",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.07855589386689865,
+              "low_contrast": 0.120872843092492,
+              "glare_wave": 0.6531368832624063
+            },
+            "selected": "low_contrast",
+            "regret_pp": 53.226404016991424
+          },
+          {
+            "image": "DJI_20250910093146_0013_V__low_contrast_strong.jpg",
+            "source_id": "DJI_20250910093146_0013_V",
+            "date": "20250910",
+            "scene": "low_contrast",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.985264188976988,
+              "low_contrast": 0.47009686725120964,
+              "glare_wave": 0.9020566454480792
+            },
+            "selected": "low_contrast",
+            "regret_pp": 51.51673217257784
+          },
+          {
+            "image": "DJI_20250514103142_0054_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250514103142_0054_V",
+            "date": "20250514",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.04145877454323558,
+              "low_contrast": 0.505990398779534,
+              "glare_wave": 0.025750491292268075
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 46.45316242362984
+          },
+          {
+            "image": "DJI_20250514103137_0053_V__dark_shadow_weak.jpg",
+            "source_id": "DJI_20250514103137_0053_V",
+            "date": "20250514",
+            "scene": "dark_shadow",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.02332798414121867,
+              "low_contrast": 0.42966594471774033,
+              "glare_wave": 0.0009203757020814651
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 40.63379605765217
+          },
+          {
+            "image": "DJI_20250420090916_0002_V__low_contrast_medium.jpg",
+            "source_id": "DJI_20250420090916_0002_V",
+            "date": "20250420",
+            "scene": "low_contrast",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.43908061905151835,
+              "low_contrast": 0.07936186823644725,
+              "glare_wave": 0.4787587599389844
+            },
+            "selected": "low_contrast",
+            "regret_pp": 39.939689170253715
+          },
+          {
+            "image": "DJI_20250910093650_0067_V__dark_shadow_medium.jpg",
+            "source_id": "DJI_20250910093650_0067_V",
+            "date": "20250910",
+            "scene": "dark_shadow",
+            "level": "medium",
+            "quality": {
+              "dark_shadow": 0.2543946932006633,
+              "low_contrast": 0.6368861676871174,
+              "glare_wave": 0.5865384615384616
+            },
+            "selected": "dark_shadow",
+            "regret_pp": 38.2491474486454
+          },
+          {
+            "image": "DJI_20250828093348_0034_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250828093348_0034_V",
+            "date": "20250828",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.9907384994128675,
+              "low_contrast": 0.6128307055740141,
+              "glare_wave": 0.9934591645833037
+            },
+            "selected": "low_contrast",
+            "regret_pp": 38.06284590092896
+          },
+          {
+            "image": "DJI_20250514102902_0022_V__low_contrast_weak.jpg",
+            "source_id": "DJI_20250514102902_0022_V",
+            "date": "20250514",
+            "scene": "low_contrast",
+            "level": "weak",
+            "quality": {
+              "dark_shadow": 0.45837615621788286,
+              "low_contrast": 0.08773784355179703,
+              "glare_wave": 0.03951701427003293
+            },
+            "selected": "low_contrast",
+            "regret_pp": 37.06383126660858
+          },
+          {
+            "image": "DJI_20250507150601_0001_V__dark_shadow_strong.jpg",
+            "source_id": "DJI_20250507150601_0001_V",
+            "date": "20250507",
+            "scene": "dark_shadow",
+            "level": "strong",
+            "quality": {
+              "dark_shadow": 0.5852426776968044,
+              "low_contrast": 0.21934595374458968,
+              "glare_wave": 0.15673986868915554
+            },
+            "selected": "low_contrast",
+            "regret_pp": 36.58967239522147
+          }
+        ]
+      }
+    }
+  }
+}
