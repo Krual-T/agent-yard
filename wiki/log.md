@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-07
+* **Update**: 标准split路由特征提取完成并进入训练，首轮验证前景77.62%，尚无最终成绩
 * **Update**: 蓝藻报告改为关键效果对比与行动建议，不再例行报告选择方差
 * **Update**: 启动V1纯增强train性能矩阵与标准train/validation/test路由自动队列，保留SigLIP课程与部分解冻
 * **Update**: Clarify augmented train/validation/test router proposal and supersede automatic OOF next step
