@@ -103,7 +103,7 @@ def make_head(dim):
 
 
 def pairwise_cost(logits, quality):
-    """All three pairwise ordering losses, weighted by the actual IoU gap."""
+    """All three pairwise ordering losses, weighted by the supplied quality gap."""
     left, right = [0, 0, 1], [1, 2, 2]
     gap = quality[:, left] - quality[:, right]
     margin = logits[:, left] - logits[:, right]
@@ -205,8 +205,16 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
                "gap_p95": scale, "weight_mean": float(fit_weights.mean())}
     else:
         easy, fit_weights, sup = routing_supervision(quality, train_idx, args)
+    # Keep validation's original fg-IoU labels when only the training reward changes.
     labels = torch.as_tensor(quality.argmax(1), device=args.device)
-    quality_tensor = torch.as_tensor(quality, dtype=torch.float32, device=args.device)
+    objective_quality = getattr(args, "objective_quality", None)
+    if objective_quality is not None:
+        if not stage2_only or getattr(args, "loss", None) != "pairwise_cost":
+            raise ValueError("Objective quality override requires stage2-only pairwise training")
+        if objective_quality.shape != quality.shape or not np.isfinite(objective_quality).all():
+            raise ValueError("Objective quality must be finite and match the foreground quality matrix")
+    quality_tensor = torch.as_tensor(quality if objective_quality is None else objective_quality,
+                                     dtype=torch.float32, device=args.device)
     objective = getattr(args, "loss", "gain_ce")
     if objective not in ("gain_ce", "pairwise_cost", "cost_sensitive_ce"):
         raise ValueError(f"Unknown routing loss: {objective}")

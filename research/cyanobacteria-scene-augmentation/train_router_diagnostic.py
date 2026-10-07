@@ -86,10 +86,11 @@ def prepare(args, inputs):
 
 
 class Observer:
-    def __init__(self, args, inputs, protocol):
+    def __init__(self, args, inputs, protocol, objective_quality=None):
         self.args, self.protocol = args, protocol
         self.rows, self.quality, train_idx, self.valid_idx, self.prefix, self.pooled = inputs
         self.train_idx = train_idx
+        self.objective_quality = self.quality if objective_quality is None else objective_quality
         self.meta = metadata(self.rows, train_idx, self.valid_idx)
         self.history = []
         self.best_key = (-float("inf"), -float("inf"))
@@ -105,7 +106,8 @@ class Observer:
         chosen = logits.argmax(1)
         labels = [s.EXPERTS[i] for i in chosen.tolist()]
         regret = q.max(1).values - q[s.torch.arange(len(q)), chosen]
-        costs = pairwise_cost(logits, q) / normalizer
+        objective_q = s.torch.tensor(self.objective_quality[indices], dtype=s.torch.float32)
+        costs = pairwise_cost(logits, objective_q) / normalizer
         def group(ids):
             scores = s.summarize([rows[i] for i in ids], [labels[i] for i in ids])
             empty = [i for i in ids if rows[i]["performance"][s.EXPERTS[0]]["confusion"]["tp"] +

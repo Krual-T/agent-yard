@@ -107,6 +107,10 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 23:05 像素收益监督单变量对照已启动：** 用户“go”授权执行，仅把stage2 pairwise质量从逐图fgIoU改为`(TP−λFP)/802816`，λ=.940567313775123取旧low_lr所选第12轮完整train预测并固定。共用原官方SigLIP＋阶段一第5轮头，tail lr1e-6／head1e-4、seed43、12轮无早停、原35轮cosine，完整增强train7389／val1674；不原图、不K折、不新增强。validation全局fgIoU选模，fg CE仅破同分；结束自动完整RGB val复评和test1737评测，同时比较稀疏召回和像素面积误差。
+
+新CPU负utility梯度／真实fit目标及train-only归一化／原fg选模／面积指标检查通过，旧cost回归通过，真实GPU小试通过。远端输出`experiments/router-utility-20261007/`，代码`router-utility-code-20261007/`，外层日志`router-utility-20261007-pipeline.log`；先查pipeline/log，勿重复启动。完成标记`UTILITY_ROUTER_COMPLETE`，模型`router/router.pt`、对比`comparison.json`。详见[协议与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_UTILITY_20261007.md)。以下“尚未改训练器或启动”为此前建议状态。
+
 **2026-10-07 用户继续区分目标对齐与路由泛化：** 已解释80.96%是全局前景最优，用户原定义“每张选最高IoU”在最佳并列处理下为78.22%，固定破并列76.34%不是严格上限。补充分解low_lr从75.71949到78.22305的2.50356点：严格排名错选净贡献2.44370点，已选最高IoU仅破并列不同贡献.05986点。609/1737图严格选错，191图差>5点，其中90图路由权重>=.9；train距同口径理想选择仅.24608点，val差2.93364点，说明泛化问题仍真实存在。
 
 当前建议顺序：先用既有数据做仅TP-lambda*FP监督变更的对照（train固定lambda真值选择接近oracle，只证明目标定义，不是学成证据）；若针对75→78继续改善，再单独考虑专家冻结后用现有三场景配方生成新train增强实例、取得专家表现，补充同场景异赢家监督。该数据方案尚未生成、尚未训练；不恢复K折，不用val/test构建训练样本。不要把两段oracle差距说成两笔独立可兑现收益。详见[失败分析第4节](../../../../research/cyanobacteria-scene-augmentation/ROUTER_FAILURE_ANALYSIS_20261007.md#4-7572到7822的缺口也需要解决)。
