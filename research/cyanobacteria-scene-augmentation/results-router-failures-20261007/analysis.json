@@ -1,0 +1,3757 @@
+{
+  "scope": "Fixed low_lr validation-selected checkpoint; descriptive train/validation/test error analysis, no fitting. All images augmented. Train experts are evaluated in-sample.",
+  "global_gap_attribution": "At oracle ratio R, per-image residual max(TP-R*union)-(TP_selected-R*union_selected), divided by actual total union; contributions sum exactly to global fgIoU gap. Not independent per-group achievable gains.",
+  "splits": {
+    "train": {
+      "split": "train",
+      "actual": {
+        "views": 7389,
+        "confusion": {
+          "tn": 3572298602,
+          "fp": 87208957,
+          "fn": 53034877,
+          "tp": 2219464988
+        },
+        "foreground_iou": 0.940567313775123,
+        "background_iou": 0.9622243148953463,
+        "miou": 0.9513958143352347,
+        "selection_counts": {
+          "dark_shadow": 2471,
+          "glare_wave": 2333,
+          "low_contrast": 2585
+        }
+      },
+      "per_image_fg_oracle": {
+        "views": 7389,
+        "confusion": {
+          "tn": 3566097745,
+          "fp": 93409814,
+          "fn": 51936397,
+          "tp": 2220563468
+        },
+        "foreground_iou": 0.9385664582675728,
+        "background_iou": 0.9608383656810902,
+        "miou": 0.9497024119743315,
+        "selection_counts": {
+          "dark_shadow": 3520,
+          "glare_wave": 1944,
+          "low_contrast": 1925
+        }
+      },
+      "per_image_fg_oracle_best_ties": {
+        "views": 7389,
+        "confusion": {
+          "tn": 3577291388,
+          "fp": 82216171,
+          "fn": 51936397,
+          "tp": 2220563468
+        },
+        "foreground_iou": 0.9430281333506831,
+        "background_iou": 0.9638543462893664,
+        "miou": 0.9534412398200247,
+        "selection_counts": {
+          "dark_shadow": 3319,
+          "glare_wave": 2001,
+          "low_contrast": 2069
+        }
+      },
+      "global_fg_oracle": {
+        "views": 7389,
+        "confusion": {
+          "tn": 3581777501,
+          "fp": 77730058,
+          "fn": 54768469,
+          "tp": 2217731396
+        },
+        "foreground_iou": 0.9436231639707533,
+        "background_iou": 0.9643272266247414,
+        "miou": 0.9539751952977473,
+        "selection_counts": {
+          "dark_shadow": 3332,
+          "glare_wave": 2017,
+          "low_contrast": 2040
+        }
+      },
+      "all": {
+        "views": 7389,
+        "mean_regret_pp": 0.33867186200853955,
+        "regret_over_5pp": 129,
+        "qbest_fraction": 0.8002436053593179,
+        "route_matches_scene_fraction": 0.9280010826904859,
+        "own_scene_best_nonempty_fraction": 0.7675871137409599,
+        "global_target_conflict_views": 200,
+        "global_gap_contribution_pp": 0.3055850195630285,
+        "actual": {
+          "views": 7389,
+          "confusion": {
+            "tn": 3572298602,
+            "fp": 87208957,
+            "fn": 53034877,
+            "tp": 2219464988
+          },
+          "foreground_iou": 0.940567313775123,
+          "background_iou": 0.9622243148953463,
+          "miou": 0.9513958143352347,
+          "selection_counts": {
+            "dark_shadow": 2471,
+            "glare_wave": 2333,
+            "low_contrast": 2585
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 7389,
+          "confusion": {
+            "tn": 3581777501,
+            "fp": 77730058,
+            "fn": 54768469,
+            "tp": 2217731396
+          },
+          "foreground_iou": 0.9436231639707533,
+          "background_iou": 0.9643272266247414,
+          "miou": 0.9539751952977473,
+          "selection_counts": {
+            "dark_shadow": 3332,
+            "glare_wave": 2017,
+            "low_contrast": 2040
+          }
+        }
+      },
+      "decomposition": {
+        "selected_is_per_image_optimal": {
+          "views": 5913,
+          "mean_regret_pp": 0.0,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 1.0,
+          "route_matches_scene_fraction": 0.9570438017926602,
+          "own_scene_best_nonempty_fraction": 0.9704861111111112,
+          "global_target_conflict_views": 126,
+          "global_gap_contribution_pp": 0.0349505869695132,
+          "actual": {
+            "views": 5913,
+            "confusion": {
+              "tn": 3093794167,
+              "fp": 66776022,
+              "fn": 42680254,
+              "tp": 1543800565
+            },
+            "foreground_iou": 0.933793544181681,
+            "background_iou": 0.965829622769836,
+            "miou": 0.9498115834757586,
+            "selection_counts": {
+              "dark_shadow": 2200,
+              "glare_wave": 1879,
+              "low_contrast": 1834
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 5913,
+            "confusion": {
+              "tn": 3097263782,
+              "fp": 63306407,
+              "fn": 45129531,
+              "tp": 1541351288
+            },
+            "foreground_iou": 0.9342727739122403,
+            "background_iou": 0.9661740189439827,
+            "miou": 0.9502233964281115,
+            "selection_counts": {
+              "dark_shadow": 2804,
+              "glare_wave": 1528,
+              "low_contrast": 1581
+            }
+          }
+        },
+        "selected_is_per_image_suboptimal": {
+          "views": 1476,
+          "mean_regret_pp": 1.6954243823720183,
+          "regret_over_5pp": 129,
+          "qbest_fraction": 0.0,
+          "route_matches_scene_fraction": 0.8116531165311653,
+          "own_scene_best_nonempty_fraction": 0.13414634146341464,
+          "global_target_conflict_views": 74,
+          "global_gap_contribution_pp": 0.2706344325935153,
+          "actual": {
+            "views": 1476,
+            "confusion": {
+              "tn": 478504435,
+              "fp": 20432935,
+              "fn": 10354623,
+              "tp": 675664423
+            },
+            "foreground_iou": 0.9564194611551383,
+            "background_iou": 0.9395483172263421,
+            "miou": 0.9479838891907402,
+            "selection_counts": {
+              "low_contrast": 751,
+              "dark_shadow": 271,
+              "glare_wave": 454
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 1476,
+            "confusion": {
+              "tn": 484513719,
+              "fp": 14423651,
+              "fn": 9638938,
+              "tp": 676380108
+            },
+            "foreground_iou": 0.9656465987823698,
+            "background_iou": 0.9526863744506163,
+            "miou": 0.9591664866164931,
+            "selection_counts": {
+              "dark_shadow": 528,
+              "low_contrast": 459,
+              "glare_wave": 489
+            }
+          }
+        }
+      },
+      "confident_severe_errors": {
+        "views": 33,
+        "mean_regret_pp": 9.010526588114907,
+        "regret_over_5pp": 33,
+        "qbest_fraction": 0.0,
+        "route_matches_scene_fraction": 1.0,
+        "own_scene_best_nonempty_fraction": 0.0,
+        "global_target_conflict_views": 1,
+        "global_gap_contribution_pp": 0.029147493275169797,
+        "actual": {
+          "views": 33,
+          "confusion": {
+            "tn": 21053762,
+            "fp": 1226652,
+            "fn": 448037,
+            "tp": 3764477
+          },
+          "foreground_iou": 0.6921055544177177,
+          "background_iou": 0.9263175039953229,
+          "miou": 0.8092115292065203,
+          "selection_counts": {
+            "dark_shadow": 10,
+            "glare_wave": 21,
+            "low_contrast": 2
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 33,
+          "confusion": {
+            "tn": 21709617,
+            "fp": 570797,
+            "fn": 379121,
+            "tp": 3833393
+          },
+          "foreground_iou": 0.8014099438652431,
+          "background_iou": 0.9580786631323194,
+          "miou": 0.8797443034987813,
+          "selection_counts": {
+            "low_contrast": 23,
+            "dark_shadow": 6,
+            "glare_wave": 4
+          }
+        }
+      },
+      "confident_views": 4089,
+      "all_experts_below_30pct_nonempty": {
+        "views": 65,
+        "mean_regret_pp": 0.9829976598999982,
+        "regret_over_5pp": 5,
+        "qbest_fraction": 0.7538461538461538,
+        "route_matches_scene_fraction": 0.8307692307692308,
+        "own_scene_best_nonempty_fraction": 0.7538461538461538,
+        "global_target_conflict_views": 15,
+        "global_gap_contribution_pp": 0.0005894157969851869,
+        "actual": {
+          "views": 65,
+          "confusion": {
+            "tn": 52060338,
+            "fp": 23113,
+            "fn": 83810,
+            "tp": 15779
+          },
+          "foreground_iou": 0.12859611090283776,
+          "background_iou": 0.9979503811787244,
+          "miou": 0.5632732460407811,
+          "selection_counts": {
+            "dark_shadow": 36,
+            "glare_wave": 12,
+            "low_contrast": 17
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 65,
+          "confusion": {
+            "tn": 52076577,
+            "fp": 6874,
+            "fn": 85225,
+            "tp": 14364
+          },
+          "foreground_iou": 0.134920113090933,
+          "background_iou": 0.9982345919608924,
+          "miou": 0.5665773525259127,
+          "selection_counts": {
+            "low_contrast": 16,
+            "dark_shadow": 40,
+            "glare_wave": 9
+          }
+        }
+      },
+      "global_vs_per_image_policy_disagreements": 401,
+      "strict_global_vs_per_image_conflicts": 200,
+      "by_scene": {
+        "dark_shadow": {
+          "views": 2463,
+          "mean_regret_pp": 0.2687500269142762,
+          "regret_over_5pp": 32,
+          "qbest_fraction": 0.8721071863580999,
+          "route_matches_scene_fraction": 0.9423467316280958,
+          "own_scene_best_nonempty_fraction": 0.8520710059171598,
+          "global_target_conflict_views": 59,
+          "global_gap_contribution_pp": 0.11956565927570068,
+          "actual": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1188413468,
+              "fp": 31422385,
+              "fn": 17763091,
+              "tp": 739736864
+            },
+            "foreground_iou": 0.9376548571308045,
+            "background_iou": 0.9602573384225512,
+            "miou": 0.9489560977766779,
+            "selection_counts": {
+              "dark_shadow": 2321,
+              "low_contrast": 137,
+              "glare_wave": 5
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1193525649,
+              "fp": 26310204,
+              "fn": 19765662,
+              "tp": 737734293
+            },
+            "foreground_iou": 0.9412155284402227,
+            "background_iou": 0.962830098670862,
+            "miou": 0.9520228135555424,
+            "selection_counts": {
+              "dark_shadow": 2117,
+              "low_contrast": 253,
+              "glare_wave": 93
+            }
+          }
+        },
+        "glare_wave": {
+          "views": 2463,
+          "mean_regret_pp": 0.4231088654746029,
+          "regret_over_5pp": 64,
+          "qbest_fraction": 0.780349167681689,
+          "route_matches_scene_fraction": 0.9151441331709298,
+          "own_scene_best_nonempty_fraction": 0.7529585798816568,
+          "global_target_conflict_views": 67,
+          "global_gap_contribution_pp": 0.08817620774179064,
+          "actual": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1191057840,
+              "fp": 28778013,
+              "fn": 16585282,
+              "tp": 740914673
+            },
+            "foreground_iou": 0.9423062875392688,
+            "background_iou": 0.9633108059091856,
+            "miou": 0.9528085467242272,
+            "selection_counts": {
+              "glare_wave": 2254,
+              "dark_shadow": 43,
+              "low_contrast": 166
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1193213109,
+              "fp": 26622744,
+              "fn": 16538342,
+              "tp": 740961613
+            },
+            "foreground_iou": 0.9449562089516809,
+            "background_iou": 0.9650905962171105,
+            "miou": 0.9550234025843957,
+            "selection_counts": {
+              "glare_wave": 1549,
+              "dark_shadow": 609,
+              "low_contrast": 305
+            }
+          }
+        },
+        "low_contrast": {
+          "views": 2463,
+          "mean_regret_pp": 0.3241566936367395,
+          "regret_over_5pp": 33,
+          "qbest_fraction": 0.7482744620381648,
+          "route_matches_scene_fraction": 0.926512383272432,
+          "own_scene_best_nonempty_fraction": 0.6977317554240631,
+          "global_target_conflict_views": 74,
+          "global_gap_contribution_pp": 0.09784315254553715,
+          "actual": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1192827294,
+              "fp": 27008559,
+              "fn": 18686504,
+              "tp": 738813451
+            },
+            "foreground_iou": 0.9417532605643589,
+            "background_iou": 0.9631051771155068,
+            "miou": 0.9524292188399328,
+            "selection_counts": {
+              "low_contrast": 2282,
+              "glare_wave": 74,
+              "dark_shadow": 107
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1195038743,
+              "fp": 24797110,
+              "fn": 18464465,
+              "tp": 739035490
+            },
+            "foreground_iou": 0.9446993003866121,
+            "background_iou": 0.9650637455460945,
+            "miou": 0.9548815229663533,
+            "selection_counts": {
+              "low_contrast": 1482,
+              "glare_wave": 375,
+              "dark_shadow": 606
+            }
+          }
+        }
+      },
+      "by_date": {
+        "20250408": {
+          "views": 333,
+          "mean_regret_pp": 0.3919045071455686,
+          "regret_over_5pp": 7,
+          "qbest_fraction": 0.8228228228228228,
+          "route_matches_scene_fraction": 0.9579579579579579,
+          "own_scene_best_nonempty_fraction": 0.8318318318318318,
+          "global_target_conflict_views": 27,
+          "global_gap_contribution_pp": 0.06965903856100536,
+          "actual": {
+            "views": 333,
+            "confusion": {
+              "tn": 156032150,
+              "fp": 18794056,
+              "fn": 11640546,
+              "tp": 80870976
+            },
+            "foreground_iou": 0.7265671447301589,
+            "background_iou": 0.836782688208137,
+            "miou": 0.7816749164691479,
+            "selection_counts": {
+              "dark_shadow": 109,
+              "glare_wave": 106,
+              "low_contrast": 118
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 333,
+            "confusion": {
+              "tn": 159864336,
+              "fp": 14961870,
+              "fn": 13612935,
+              "tp": 78898587
+            },
+            "foreground_iou": 0.7341220513445784,
+            "background_iou": 0.8483605643267075,
+            "miou": 0.791241307835643,
+            "selection_counts": {
+              "dark_shadow": 105,
+              "glare_wave": 129,
+              "low_contrast": 99
+            }
+          }
+        },
+        "20250417": {
+          "views": 369,
+          "mean_regret_pp": 0.4675094530621043,
+          "regret_over_5pp": 9,
+          "qbest_fraction": 0.8184281842818428,
+          "route_matches_scene_fraction": 0.9186991869918699,
+          "own_scene_best_nonempty_fraction": 0.7891737891737892,
+          "global_target_conflict_views": 15,
+          "global_gap_contribution_pp": 0.0272918143409585,
+          "actual": {
+            "views": 369,
+            "confusion": {
+              "tn": 171746124,
+              "fp": 6449952,
+              "fn": 5176904,
+              "tp": 112866124
+            },
+            "foreground_iou": 0.9066063323409882,
+            "background_iou": 0.9365944971827366,
+            "miou": 0.9216004147618624,
+            "selection_counts": {
+              "dark_shadow": 131,
+              "low_contrast": 115,
+              "glare_wave": 123
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 369,
+            "confusion": {
+              "tn": 172560211,
+              "fp": 5635865,
+              "fn": 5301088,
+              "tp": 112741940
+            },
+            "foreground_iou": 0.9115697696291638,
+            "background_iou": 0.9403971551298744,
+            "miou": 0.9259834623795191,
+            "selection_counts": {
+              "dark_shadow": 145,
+              "glare_wave": 132,
+              "low_contrast": 92
+            }
+          }
+        },
+        "20250423": {
+          "views": 162,
+          "mean_regret_pp": 0.16064844493915575,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 0.8950617283950617,
+          "route_matches_scene_fraction": 0.9320987654320988,
+          "own_scene_best_nonempty_fraction": 0.8888888888888888,
+          "global_target_conflict_views": 3,
+          "global_gap_contribution_pp": 0.0027543581647267255,
+          "actual": {
+            "views": 162,
+            "confusion": {
+              "tn": 121189589,
+              "fp": 1466335,
+              "fn": 1048493,
+              "tp": 6351775
+            },
+            "foreground_iou": 0.7163707453688859,
+            "background_iou": 0.9796706693181376,
+            "miou": 0.8480207073435118,
+            "selection_counts": {
+              "dark_shadow": 53,
+              "low_contrast": 57,
+              "glare_wave": 52
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 162,
+            "confusion": {
+              "tn": 121314395,
+              "fp": 1341529,
+              "fn": 1101268,
+              "tp": 6299000
+            },
+            "foreground_iou": 0.7205612301452436,
+            "background_iou": 0.9802613734157769,
+            "miou": 0.8504113017805103,
+            "selection_counts": {
+              "dark_shadow": 97,
+              "glare_wave": 24,
+              "low_contrast": 41
+            }
+          }
+        },
+        "20250428": {
+          "views": 18,
+          "mean_regret_pp": 0.0,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 1.0,
+          "route_matches_scene_fraction": 0.7777777777777778,
+          "own_scene_best_nonempty_fraction": null,
+          "global_target_conflict_views": 0,
+          "global_gap_contribution_pp": 0.0,
+          "actual": {
+            "views": 18,
+            "confusion": {
+              "tn": 14450688,
+              "fp": 0,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 1.0,
+            "miou": 0.5,
+            "selection_counts": {
+              "dark_shadow": 5,
+              "low_contrast": 10,
+              "glare_wave": 3
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 18,
+            "confusion": {
+              "tn": 14450688,
+              "fp": 0,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 1.0,
+            "miou": 0.5,
+            "selection_counts": {
+              "dark_shadow": 17,
+              "low_contrast": 1
+            }
+          }
+        },
+        "20250617": {
+          "views": 234,
+          "mean_regret_pp": 0.4206600806929392,
+          "regret_over_5pp": 6,
+          "qbest_fraction": 0.8675213675213675,
+          "route_matches_scene_fraction": 0.8803418803418803,
+          "own_scene_best_nonempty_fraction": 0.8376068376068376,
+          "global_target_conflict_views": 18,
+          "global_gap_contribution_pp": 0.0029819132166563566,
+          "actual": {
+            "views": 234,
+            "confusion": {
+              "tn": 169600513,
+              "fp": 1761440,
+              "fn": 1920894,
+              "tp": 14576097
+            },
+            "foreground_iou": 0.7983214439400625,
+            "background_iou": 0.9787495758307803,
+            "miou": 0.8885355098854214,
+            "selection_counts": {
+              "dark_shadow": 99,
+              "glare_wave": 60,
+              "low_contrast": 75
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 234,
+            "confusion": {
+              "tn": 169679154,
+              "fp": 1682799,
+              "fn": 1924737,
+              "tp": 14572254
+            },
+            "foreground_iou": 0.8015633843955293,
+            "background_iou": 0.9791816901805903,
+            "miou": 0.8903725372880598,
+            "selection_counts": {
+              "dark_shadow": 94,
+              "low_contrast": 68,
+              "glare_wave": 72
+            }
+          }
+        },
+        "20250824": {
+          "views": 450,
+          "mean_regret_pp": 0.11735421269017153,
+          "regret_over_5pp": 4,
+          "qbest_fraction": 0.5355555555555556,
+          "route_matches_scene_fraction": 0.8644444444444445,
+          "own_scene_best_nonempty_fraction": 0.5736961451247166,
+          "global_target_conflict_views": 11,
+          "global_gap_contribution_pp": 0.019787058833946186,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 49559127,
+              "fp": 3026316,
+              "fn": 945703,
+              "tp": 307736054
+            },
+            "foreground_iou": 0.9872572469433604,
+            "background_iou": 0.9257998511744919,
+            "miou": 0.9565285490589261,
+            "selection_counts": {
+              "dark_shadow": 141,
+              "low_contrast": 181,
+              "glare_wave": 128
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 50358995,
+              "fp": 2226448,
+              "fn": 1233560,
+              "tp": 307448197
+            },
+            "foreground_iou": 0.9888712875879233,
+            "background_iou": 0.9357102917718487,
+            "miou": 0.962290789679886,
+            "selection_counts": {
+              "dark_shadow": 220,
+              "glare_wave": 104,
+              "low_contrast": 126
+            }
+          }
+        },
+        "20250826": {
+          "views": 900,
+          "mean_regret_pp": 0.15118966657914343,
+          "regret_over_5pp": 3,
+          "qbest_fraction": 0.6744444444444444,
+          "route_matches_scene_fraction": 0.9422222222222222,
+          "own_scene_best_nonempty_fraction": 0.6977777777777778,
+          "global_target_conflict_views": 15,
+          "global_gap_contribution_pp": 0.03238502682957742,
+          "actual": {
+            "views": 900,
+            "confusion": {
+              "tn": 143736465,
+              "fp": 6844002,
+              "fn": 6358382,
+              "tp": 565595551
+            },
+            "foreground_iou": 0.9771899946394936,
+            "background_iou": 0.9158756159859437,
+            "miou": 0.9465328053127187,
+            "selection_counts": {
+              "dark_shadow": 298,
+              "low_contrast": 316,
+              "glare_wave": 286
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 900,
+            "confusion": {
+              "tn": 144061362,
+              "fp": 6519105,
+              "fn": 5900770,
+              "tp": 566053163
+            },
+            "foreground_iou": 0.9785298982249195,
+            "background_iou": 0.9206302606107338,
+            "miou": 0.9495800794178266,
+            "selection_counts": {
+              "dark_shadow": 339,
+              "glare_wave": 258,
+              "low_contrast": 303
+            }
+          }
+        },
+        "20250901": {
+          "views": 441,
+          "mean_regret_pp": 0.718244406204675,
+          "regret_over_5pp": 14,
+          "qbest_fraction": 0.7709750566893424,
+          "route_matches_scene_fraction": 0.9251700680272109,
+          "own_scene_best_nonempty_fraction": 0.748792270531401,
+          "global_target_conflict_views": 22,
+          "global_gap_contribution_pp": 0.032710110102567615,
+          "actual": {
+            "views": 441,
+            "confusion": {
+              "tn": 206140240,
+              "fp": 2590181,
+              "fn": 2497719,
+              "tp": 142813716
+            },
+            "foreground_iou": 0.9655994292854785,
+            "background_iou": 0.9759127737431197,
+            "miou": 0.9707561015142991,
+            "selection_counts": {
+              "dark_shadow": 139,
+              "low_contrast": 165,
+              "glare_wave": 137
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 441,
+            "confusion": {
+              "tn": 206222945,
+              "fp": 2507476,
+              "fn": 1803898,
+              "tp": 143507537
+            },
+            "foreground_iou": 0.9708334071003946,
+            "background_iou": 0.9795217519857178,
+            "miou": 0.9751775795430562,
+            "selection_counts": {
+              "dark_shadow": 182,
+              "glare_wave": 119,
+              "low_contrast": 140
+            }
+          }
+        },
+        "20250902": {
+          "views": 450,
+          "mean_regret_pp": 0.3835694783743496,
+          "regret_over_5pp": 12,
+          "qbest_fraction": 0.8555555555555555,
+          "route_matches_scene_fraction": 0.9422222222222222,
+          "own_scene_best_nonempty_fraction": 0.8357487922705314,
+          "global_target_conflict_views": 4,
+          "global_gap_contribution_pp": 0.017491167451978568,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 154511207,
+              "fp": 6378688,
+              "fn": 4199457,
+              "tp": 196177848
+            },
+            "foreground_iou": 0.948837541071905,
+            "background_iou": 0.9359247288098872,
+            "miou": 0.9423811349408961,
+            "selection_counts": {
+              "dark_shadow": 134,
+              "glare_wave": 147,
+              "low_contrast": 169
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 154915103,
+              "fp": 5974792,
+              "fn": 4167842,
+              "tp": 196209463
+            },
+            "foreground_iou": 0.9508479237795194,
+            "background_iou": 0.938550993220027,
+            "miou": 0.9446994584997732,
+            "selection_counts": {
+              "dark_shadow": 139,
+              "glare_wave": 149,
+              "low_contrast": 162
+            }
+          }
+        },
+        "20250905": {
+          "views": 378,
+          "mean_regret_pp": 0.3528563388098463,
+          "regret_over_5pp": 8,
+          "qbest_fraction": 0.753968253968254,
+          "route_matches_scene_fraction": 0.9206349206349206,
+          "own_scene_best_nonempty_fraction": 0.7533875338753387,
+          "global_target_conflict_views": 8,
+          "global_gap_contribution_pp": 0.008953229886237972,
+          "actual": {
+            "views": 378,
+            "confusion": {
+              "tn": 196843619,
+              "fp": 3509827,
+              "fn": 1434144,
+              "tp": 101676858
+            },
+            "foreground_iou": 0.9536303455303279,
+            "background_iou": 0.9754991325284176,
+            "miou": 0.9645647390293728,
+            "selection_counts": {
+              "dark_shadow": 124,
+              "low_contrast": 140,
+              "glare_wave": 114
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 378,
+            "confusion": {
+              "tn": 197170967,
+              "fp": 3182479,
+              "fn": 1531767,
+              "tp": 101579235
+            },
+            "foreground_iou": 0.9556487758642508,
+            "background_iou": 0.9766488791826472,
+            "miou": 0.966148827523449,
+            "selection_counts": {
+              "dark_shadow": 125,
+              "glare_wave": 129,
+              "low_contrast": 124
+            }
+          }
+        },
+        "20250909": {
+          "views": 522,
+          "mean_regret_pp": 0.2941062440871179,
+          "regret_over_5pp": 11,
+          "qbest_fraction": 0.7854406130268199,
+          "route_matches_scene_fraction": 0.9674329501915708,
+          "own_scene_best_nonempty_fraction": 0.7931034482758621,
+          "global_target_conflict_views": 12,
+          "global_gap_contribution_pp": 0.014150832442450086,
+          "actual": {
+            "views": 522,
+            "confusion": {
+              "tn": 231633387,
+              "fp": 3907188,
+              "fn": 2621922,
+              "tp": 180907455
+            },
+            "foreground_iou": 0.965166295060945,
+            "background_iou": 0.9725854822558399,
+            "miou": 0.9688758886583924,
+            "selection_counts": {
+              "dark_shadow": 161,
+              "glare_wave": 174,
+              "low_contrast": 187
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 522,
+            "confusion": {
+              "tn": 231974051,
+              "fp": 3566524,
+              "fn": 2609462,
+              "tp": 180919915
+            },
+            "foreground_iou": 0.9669902655964654,
+            "background_iou": 0.9740668274596993,
+            "miou": 0.9705285465280824,
+            "selection_counts": {
+              "dark_shadow": 179,
+              "glare_wave": 166,
+              "low_contrast": 177
+            }
+          }
+        },
+        "20250911": {
+          "views": 450,
+          "mean_regret_pp": 0.503431942985658,
+          "regret_over_5pp": 13,
+          "qbest_fraction": 0.7666666666666667,
+          "route_matches_scene_fraction": 0.9466666666666667,
+          "own_scene_best_nonempty_fraction": 0.7688888888888888,
+          "global_target_conflict_views": 17,
+          "global_gap_contribution_pp": 0.021162355101580998,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 267767720,
+              "fp": 7385824,
+              "fn": 2904431,
+              "tp": 83209225
+            },
+            "foreground_iou": 0.8899431847107598,
+            "background_iou": 0.962992411924168,
+            "miou": 0.9264677983174638,
+            "selection_counts": {
+              "low_contrast": 171,
+              "dark_shadow": 139,
+              "glare_wave": 140
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 268515652,
+              "fp": 6637892,
+              "fn": 3110827,
+              "tp": 83002829
+            },
+            "foreground_iou": 0.8948942717376533,
+            "background_iou": 0.9649659819366526,
+            "miou": 0.9299301268371529,
+            "selection_counts": {
+              "glare_wave": 138,
+              "dark_shadow": 153,
+              "low_contrast": 159
+            }
+          }
+        },
+        "20250912": {
+          "views": 450,
+          "mean_regret_pp": 0.526507066752031,
+          "regret_over_5pp": 14,
+          "qbest_fraction": 0.7622222222222222,
+          "route_matches_scene_fraction": 0.9022222222222223,
+          "own_scene_best_nonempty_fraction": 0.7977777777777778,
+          "global_target_conflict_views": 21,
+          "global_gap_contribution_pp": 0.027260271134996607,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 222813905,
+              "fp": 9498352,
+              "fn": 3977599,
+              "tp": 124977344
+            },
+            "foreground_iou": 0.9026678924470523,
+            "background_iou": 0.9429685589211244,
+            "miou": 0.9228182256840883,
+            "selection_counts": {
+              "dark_shadow": 147,
+              "glare_wave": 141,
+              "low_contrast": 162
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 223621559,
+              "fp": 8690698,
+              "fn": 4096457,
+              "tp": 124858486
+            },
+            "foreground_iou": 0.9071009084842723,
+            "background_iou": 0.9459108135920912,
+            "miou": 0.9265058610381818,
+            "selection_counts": {
+              "low_contrast": 117,
+              "dark_shadow": 176,
+              "glare_wave": 157
+            }
+          }
+        },
+        "20250915": {
+          "views": 450,
+          "mean_regret_pp": 0.21863299527323968,
+          "regret_over_5pp": 3,
+          "qbest_fraction": 0.78,
+          "route_matches_scene_fraction": 0.9311111111111111,
+          "own_scene_best_nonempty_fraction": 0.7888888888888889,
+          "global_target_conflict_views": 5,
+          "global_gap_contribution_pp": 0.015002440555049746,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 177093771,
+              "fp": 6260880,
+              "fn": 4105000,
+              "tp": 173807549
+            },
+            "foreground_iou": 0.9437167453726455,
+            "background_iou": 0.9447034071347973,
+            "miou": 0.9442100762537213,
+            "selection_counts": {
+              "dark_shadow": 132,
+              "low_contrast": 168,
+              "glare_wave": 150
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 177261501,
+              "fp": 6093150,
+              "fn": 3909260,
+              "tp": 174003289
+            },
+            "foreground_iou": 0.9456407597462512,
+            "background_iou": 0.9465865582610843,
+            "miou": 0.9461136590036677,
+            "selection_counts": {
+              "dark_shadow": 143,
+              "glare_wave": 175,
+              "low_contrast": 132
+            }
+          }
+        },
+        "20250916": {
+          "views": 450,
+          "mean_regret_pp": 0.2129236962036184,
+          "regret_over_5pp": 3,
+          "qbest_fraction": 0.8355555555555556,
+          "route_matches_scene_fraction": 0.9666666666666667,
+          "own_scene_best_nonempty_fraction": 0.8458049886621315,
+          "global_target_conflict_views": 10,
+          "global_gap_contribution_pp": 0.012197643576495722,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 227286147,
+              "fp": 8885454,
+              "fn": 3900040,
+              "tp": 121195559
+            },
+            "foreground_iou": 0.9045723726324199,
+            "background_iou": 0.9467430057680157,
+            "miou": 0.9256576892002177,
+            "selection_counts": {
+              "dark_shadow": 145,
+              "glare_wave": 145,
+              "low_contrast": 160
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 227863248,
+              "fp": 8308353,
+              "fn": 4156777,
+              "tp": 120938822
+            },
+            "foreground_iou": 0.906561014024532,
+            "background_iou": 0.9481329250264403,
+            "miou": 0.9273469695254861,
+            "selection_counts": {
+              "dark_shadow": 164,
+              "glare_wave": 166,
+              "low_contrast": 120
+            }
+          }
+        },
+        "20250918": {
+          "views": 9,
+          "mean_regret_pp": 0.20952838583344502,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 0.8888888888888888,
+          "route_matches_scene_fraction": 1.0,
+          "own_scene_best_nonempty_fraction": 0.8888888888888888,
+          "global_target_conflict_views": 0,
+          "global_gap_contribution_pp": 0.0005105971261475542,
+          "actual": {
+            "views": 9,
+            "confusion": {
+              "tn": 1599352,
+              "fp": 284834,
+              "fn": 68196,
+              "tp": 5272962
+            },
+            "foreground_iou": 0.9372501773909383,
+            "background_iou": 0.8191798531230057,
+            "miou": 0.878215015256972,
+            "selection_counts": {
+              "dark_shadow": 3,
+              "glare_wave": 3,
+              "low_contrast": 3
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 9,
+            "confusion": {
+              "tn": 1626214,
+              "fp": 257972,
+              "fn": 81495,
+              "tp": 5259663
+            },
+            "foreground_iou": 0.939371473782534,
+            "background_iou": 0.8273031076761692,
+            "miou": 0.8833372907293516,
+            "selection_counts": {
+              "dark_shadow": 2,
+              "glare_wave": 4,
+              "low_contrast": 3
+            }
+          }
+        },
+        "20250928": {
+          "views": 1323,
+          "mean_regret_pp": 0.3403458592745631,
+          "regret_over_5pp": 22,
+          "qbest_fraction": 0.9674981103552532,
+          "route_matches_scene_fraction": 0.9153439153439153,
+          "own_scene_best_nonempty_fraction": 0.7870370370370371,
+          "global_target_conflict_views": 12,
+          "global_gap_contribution_pp": 0.0012871622386530748,
+          "actual": {
+            "views": 1323,
+            "confusion": {
+              "tn": 1060294598,
+              "fp": 165628,
+              "fn": 235447,
+              "tp": 1429895
+            },
+            "foreground_iou": 0.7809494420989967,
+            "background_iou": 0.9996218755198033,
+            "miou": 0.8902856588094,
+            "selection_counts": {
+              "dark_shadow": 511,
+              "glare_wave": 424,
+              "low_contrast": 388
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 1323,
+            "confusion": {
+              "tn": 1060317120,
+              "fp": 143106,
+              "fn": 226326,
+              "tp": 1439016
+            },
+            "foreground_iou": 0.7957187599532859,
+            "background_iou": 0.999651704832777,
+            "miou": 0.8976852323930314,
+            "selection_counts": {
+              "dark_shadow": 1052,
+              "low_contrast": 176,
+              "glare_wave": 95
+            }
+          }
+        }
+      },
+      "by_level": {
+        "medium": {
+          "views": 2463,
+          "mean_regret_pp": 0.2998973371518999,
+          "regret_over_5pp": 37,
+          "qbest_fraction": 0.829882257409663,
+          "route_matches_scene_fraction": 0.9516849370686155,
+          "own_scene_best_nonempty_fraction": 0.7998027613412229,
+          "global_target_conflict_views": 63,
+          "global_gap_contribution_pp": 0.08391809273979271,
+          "actual": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1190578765,
+              "fp": 29257088,
+              "fn": 16802045,
+              "tp": 740697910
+            },
+            "foreground_iou": 0.9414569803857479,
+            "background_iou": 0.9627545516157229,
+            "miou": 0.9521057660007354,
+            "selection_counts": {
+              "dark_shadow": 864,
+              "glare_wave": 783,
+              "low_contrast": 816
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1193759741,
+              "fp": 26076112,
+              "fn": 17823465,
+              "tp": 739676490
+            },
+            "foreground_iou": 0.9439753473225976,
+            "background_iou": 0.9645301607950242,
+            "miou": 0.9542527540588108,
+            "selection_counts": {
+              "dark_shadow": 1152,
+              "glare_wave": 647,
+              "low_contrast": 664
+            }
+          }
+        },
+        "strong": {
+          "views": 2463,
+          "mean_regret_pp": 0.22341958979805368,
+          "regret_over_5pp": 30,
+          "qbest_fraction": 0.878603329273244,
+          "route_matches_scene_fraction": 0.9715793747462445,
+          "own_scene_best_nonempty_fraction": 0.8570019723865878,
+          "global_target_conflict_views": 55,
+          "global_gap_contribution_pp": 0.0685543760110324,
+          "actual": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1190465222,
+              "fp": 29370631,
+              "fn": 19005756,
+              "tp": 738494199
+            },
+            "foreground_iou": 0.9385205294736992,
+            "background_iou": 0.9609503049876976,
+            "miou": 0.9497354172306984,
+            "selection_counts": {
+              "dark_shadow": 856,
+              "glare_wave": 795,
+              "low_contrast": 812
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1192900927,
+              "fp": 26934926,
+              "fn": 19686460,
+              "tp": 737813495
+            },
+            "foreground_iou": 0.9405669136734882,
+            "background_iou": 0.9623876185922278,
+            "miou": 0.951477266132858,
+            "selection_counts": {
+              "dark_shadow": 1155,
+              "glare_wave": 624,
+              "low_contrast": 684
+            }
+          }
+        },
+        "weak": {
+          "views": 2463,
+          "mean_regret_pp": 0.49269865907566507,
+          "regret_over_5pp": 62,
+          "qbest_fraction": 0.6922452293950467,
+          "route_matches_scene_fraction": 0.8607389362565977,
+          "own_scene_best_nonempty_fraction": 0.645956607495069,
+          "global_target_conflict_views": 82,
+          "global_gap_contribution_pp": 0.15311255081220337,
+          "actual": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1191254615,
+              "fp": 28581238,
+              "fn": 17227076,
+              "tp": 740272879
+            },
+            "foreground_iou": 0.9417257219636852,
+            "background_iou": 0.9629701020650341,
+            "miou": 0.9523479120143596,
+            "selection_counts": {
+              "dark_shadow": 751,
+              "glare_wave": 755,
+              "low_contrast": 957
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2463,
+            "confusion": {
+              "tn": 1195116833,
+              "fp": 24719020,
+              "fn": 17258544,
+              "tp": 740241411
+            },
+            "foreground_iou": 0.9463352777909791,
+            "background_iou": 0.9660676144829391,
+            "miou": 0.9562014461369591,
+            "selection_counts": {
+              "dark_shadow": 1025,
+              "glare_wave": 746,
+              "low_contrast": 692
+            }
+          }
+        }
+      },
+      "by_foreground_coverage": {
+        "empty": {
+          "views": 1305,
+          "mean_regret_pp": 0.0,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 1.0,
+          "route_matches_scene_fraction": 0.9118773946360154,
+          "own_scene_best_nonempty_fraction": null,
+          "global_target_conflict_views": 0,
+          "global_gap_contribution_pp": 0.00344009080895609,
+          "actual": {
+            "views": 1305,
+            "confusion": {
+              "tn": 1047581892,
+              "fp": 92988,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9999112434575124,
+            "miou": 0.4999556217287562,
+            "selection_counts": {
+              "dark_shadow": 504,
+              "glare_wave": 415,
+              "low_contrast": 386
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 1305,
+            "confusion": {
+              "tn": 1047667918,
+              "fp": 6962,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9999933548086979,
+            "miou": 0.49999667740434894,
+            "selection_counts": {
+              "dark_shadow": 1111,
+              "low_contrast": 138,
+              "glare_wave": 56
+            }
+          }
+        },
+        "0-1%": {
+          "views": 351,
+          "mean_regret_pp": 1.9069219066314043,
+          "regret_over_5pp": 38,
+          "qbest_fraction": 0.7521367521367521,
+          "route_matches_scene_fraction": 0.8433048433048433,
+          "own_scene_best_nonempty_fraction": 0.7094017094017094,
+          "global_target_conflict_views": 45,
+          "global_gap_contribution_pp": 0.0014759307517557309,
+          "actual": {
+            "views": 351,
+            "confusion": {
+              "tn": 280535905,
+              "fp": 210752,
+              "fn": 311739,
+              "tp": 730020
+            },
+            "foreground_iou": 0.5828451806012083,
+            "background_iou": 0.9981409877540182,
+            "miou": 0.7904930841776132,
+            "selection_counts": {
+              "dark_shadow": 134,
+              "glare_wave": 91,
+              "low_contrast": 126
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 351,
+            "confusion": {
+              "tn": 280569861,
+              "fp": 176796,
+              "fn": 308953,
+              "tp": 732806
+            },
+            "foreground_iou": 0.6013729376187369,
+            "background_iou": 0.998271697903486,
+            "miou": 0.7998223177611115,
+            "selection_counts": {
+              "dark_shadow": 149,
+              "low_contrast": 127,
+              "glare_wave": 75
+            }
+          }
+        },
+        "1-10%": {
+          "views": 1008,
+          "mean_regret_pp": 0.4747047098210595,
+          "regret_over_5pp": 28,
+          "qbest_fraction": 0.816468253968254,
+          "route_matches_scene_fraction": 0.9583333333333334,
+          "own_scene_best_nonempty_fraction": 0.8214285714285714,
+          "global_target_conflict_views": 54,
+          "global_gap_contribution_pp": 0.01153205089082648,
+          "actual": {
+            "views": 1008,
+            "confusion": {
+              "tn": 760418716,
+              "fp": 6409310,
+              "fn": 4875626,
+              "tp": 37534876
+            },
+            "foreground_iou": 0.7688451565524259,
+            "background_iou": 0.9853765937601136,
+            "miou": 0.8771108751562697,
+            "selection_counts": {
+              "dark_shadow": 345,
+              "glare_wave": 326,
+              "low_contrast": 337
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 1008,
+            "confusion": {
+              "tn": 760914703,
+              "fp": 5913323,
+              "fn": 5071528,
+              "tp": 37338974
+            },
+            "foreground_iou": 0.7726825018507951,
+            "background_iou": 0.9857690667871535,
+            "miou": 0.8792257843189744,
+            "selection_counts": {
+              "dark_shadow": 356,
+              "glare_wave": 325,
+              "low_contrast": 327
+            }
+          }
+        },
+        "10-50%": {
+          "views": 2061,
+          "mean_regret_pp": 0.45968539312197243,
+          "regret_over_5pp": 49,
+          "qbest_fraction": 0.8253275109170306,
+          "route_matches_scene_fraction": 0.9412906356137797,
+          "own_scene_best_nonempty_fraction": 0.834061135371179,
+          "global_target_conflict_views": 77,
+          "global_gap_contribution_pp": 0.1698272317052048,
+          "actual": {
+            "views": 2061,
+            "confusion": {
+              "tn": 1150280911,
+              "fp": 56573099,
+              "fn": 31438615,
+              "tp": 416311151
+            },
+            "foreground_iou": 0.825485378300268,
+            "background_iou": 0.9289249469607396,
+            "miou": 0.8772051626305037,
+            "selection_counts": {
+              "dark_shadow": 650,
+              "low_contrast": 737,
+              "glare_wave": 674
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2061,
+            "confusion": {
+              "tn": 1156953010,
+              "fp": 49901000,
+              "fn": 33727134,
+              "tp": 414022632
+            },
+            "foreground_iou": 0.8319541740643076,
+            "background_iou": 0.9325895493378545,
+            "miou": 0.8822718617010811,
+            "selection_counts": {
+              "low_contrast": 631,
+              "glare_wave": 738,
+              "dark_shadow": 692
+            }
+          }
+        },
+        "50-100%": {
+          "views": 2664,
+          "mean_regret_pp": 0.15285392508613466,
+          "regret_over_5pp": 14,
+          "qbest_fraction": 0.6831831831831832,
+          "route_matches_scene_fraction": 0.9253003003003003,
+          "own_scene_best_nonempty_fraction": 0.7034534534534534,
+          "global_target_conflict_views": 24,
+          "global_gap_contribution_pp": 0.11930971540628536,
+          "actual": {
+            "views": 2664,
+            "confusion": {
+              "tn": 333481178,
+              "fp": 23922808,
+              "fn": 16408897,
+              "tp": 1764888941
+            },
+            "foreground_iou": 0.9776582961814851,
+            "background_iou": 0.8921072364432127,
+            "miou": 0.9348827663123489,
+            "selection_counts": {
+              "dark_shadow": 838,
+              "glare_wave": 827,
+              "low_contrast": 999
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 2664,
+            "confusion": {
+              "tn": 335672009,
+              "fp": 21731977,
+              "fn": 15660854,
+              "tp": 1765636984
+            },
+            "foreground_iou": 0.9792611133277349,
+            "background_iou": 0.8997685469367738,
+            "miou": 0.9395148301322543,
+            "selection_counts": {
+              "dark_shadow": 1024,
+              "glare_wave": 823,
+              "low_contrast": 817
+            }
+          }
+        }
+      },
+      "source_concentration": [
+        {
+          "top_sources": 1,
+          "gap_contribution_pp": 0.01841498601674299
+        },
+        {
+          "top_sources": 5,
+          "gap_contribution_pp": 0.07337403961049223
+        },
+        {
+          "top_sources": 10,
+          "gap_contribution_pp": 0.10936294006827209
+        },
+        {
+          "top_sources": 20,
+          "gap_contribution_pp": 0.14830244535180653
+        }
+      ]
+    },
+    "validation": {
+      "split": "validation",
+      "actual": {
+        "views": 1674,
+        "confusion": {
+          "tn": 794193707,
+          "fp": 56037670,
+          "fn": 67406854,
+          "tp": 426275753
+        },
+        "foreground_iou": 0.7754412031630407,
+        "background_iou": 0.8654758271508851,
+        "miou": 0.8204585151569629,
+        "selection_counts": {
+          "dark_shadow": 522,
+          "low_contrast": 661,
+          "glare_wave": 491
+        }
+      },
+      "per_image_fg_oracle": {
+        "views": 1674,
+        "confusion": {
+          "tn": 797557069,
+          "fp": 52674308,
+          "fn": 55864451,
+          "tp": 437818156
+        },
+        "foreground_iou": 0.8013409256474772,
+        "background_iou": 0.8802127152052178,
+        "miou": 0.8407768204263475,
+        "selection_counts": {
+          "dark_shadow": 765,
+          "glare_wave": 405,
+          "low_contrast": 504
+        }
+      },
+      "per_image_fg_oracle_best_ties": {
+        "views": 1674,
+        "confusion": {
+          "tn": 799890177,
+          "fp": 50341200,
+          "fn": 55864451,
+          "tp": 437818156
+        },
+        "foreground_iou": 0.8047775673905389,
+        "background_iou": 0.8827876172496846,
+        "miou": 0.8437825923201117,
+        "selection_counts": {
+          "dark_shadow": 740,
+          "glare_wave": 422,
+          "low_contrast": 512
+        }
+      },
+      "global_fg_oracle": {
+        "views": 1674,
+        "confusion": {
+          "tn": 805876510,
+          "fp": 44354867,
+          "fn": 59083252,
+          "tp": 434599355
+        },
+        "foreground_iou": 0.8077492293780265,
+        "background_iou": 0.8862460630224833,
+        "miou": 0.8469976462002549,
+        "selection_counts": {
+          "dark_shadow": 719,
+          "low_contrast": 509,
+          "glare_wave": 446
+        }
+      },
+      "all": {
+        "views": 1674,
+        "mean_regret_pp": 2.75152646619361,
+        "regret_over_5pp": 271,
+        "qbest_fraction": 0.5221027479091995,
+        "route_matches_scene_fraction": 0.8906810035842294,
+        "own_scene_best_nonempty_fraction": 0.5311355311355311,
+        "global_target_conflict_views": 159,
+        "global_gap_contribution_pp": 3.2308026214985874,
+        "actual": {
+          "views": 1674,
+          "confusion": {
+            "tn": 794193707,
+            "fp": 56037670,
+            "fn": 67406854,
+            "tp": 426275753
+          },
+          "foreground_iou": 0.7754412031630407,
+          "background_iou": 0.8654758271508851,
+          "miou": 0.8204585151569629,
+          "selection_counts": {
+            "dark_shadow": 522,
+            "low_contrast": 661,
+            "glare_wave": 491
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 1674,
+          "confusion": {
+            "tn": 805876510,
+            "fp": 44354867,
+            "fn": 59083252,
+            "tp": 434599355
+          },
+          "foreground_iou": 0.8077492293780265,
+          "background_iou": 0.8862460630224833,
+          "miou": 0.8469976462002549,
+          "selection_counts": {
+            "dark_shadow": 719,
+            "low_contrast": 509,
+            "glare_wave": 446
+          }
+        }
+      },
+      "decomposition": {
+        "selected_is_per_image_optimal": {
+          "views": 874,
+          "mean_regret_pp": 0.0,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 1.0,
+          "route_matches_scene_fraction": 0.9450800915331807,
+          "own_scene_best_nonempty_fraction": 0.9474940334128878,
+          "global_target_conflict_views": 86,
+          "global_gap_contribution_pp": 0.2703516300964095,
+          "actual": {
+            "views": 874,
+            "confusion": {
+              "tn": 438831904,
+              "fp": 25606312,
+              "fn": 28408521,
+              "tp": 208814447
+            },
+            "foreground_iou": 0.794487003122331,
+            "background_iou": 0.8904023726954289,
+            "miou": 0.8424446879088799,
+            "selection_counts": {
+              "dark_shadow": 399,
+              "glare_wave": 199,
+              "low_contrast": 276
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 874,
+            "confusion": {
+              "tn": 442696847,
+              "fp": 21741369,
+              "fn": 30044248,
+              "tp": 207178720
+            },
+            "foreground_iou": 0.8000279976775335,
+            "background_iou": 0.8952730970860071,
+            "miou": 0.8476505473817704,
+            "selection_counts": {
+              "dark_shadow": 383,
+              "glare_wave": 214,
+              "low_contrast": 277
+            }
+          }
+        },
+        "selected_is_per_image_suboptimal": {
+          "views": 800,
+          "mean_regret_pp": 5.757569130510129,
+          "regret_over_5pp": 271,
+          "qbest_fraction": 0.0,
+          "route_matches_scene_fraction": 0.83125,
+          "own_scene_best_nonempty_fraction": 0.095,
+          "global_target_conflict_views": 73,
+          "global_gap_contribution_pp": 2.960450991402178,
+          "actual": {
+            "views": 800,
+            "confusion": {
+              "tn": 355361803,
+              "fp": 30431358,
+              "fn": 38998333,
+              "tp": 217461306
+            },
+            "foreground_iou": 0.7579927856711377,
+            "background_iou": 0.8365558350845885,
+            "miou": 0.7972743103778631,
+            "selection_counts": {
+              "low_contrast": 385,
+              "glare_wave": 292,
+              "dark_shadow": 123
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 800,
+            "confusion": {
+              "tn": 363179663,
+              "fp": 22613498,
+              "fn": 29039004,
+              "tp": 227420635
+            },
+            "foreground_iou": 0.8149141026067299,
+            "background_iou": 0.8754857835095791,
+            "miou": 0.8451999430581545,
+            "selection_counts": {
+              "dark_shadow": 336,
+              "low_contrast": 232,
+              "glare_wave": 232
+            }
+          }
+        }
+      },
+      "confident_severe_errors": {
+        "views": 125,
+        "mean_regret_pp": 14.263498425695753,
+        "regret_over_5pp": 125,
+        "qbest_fraction": 0.0,
+        "route_matches_scene_fraction": 0.976,
+        "own_scene_best_nonempty_fraction": 0.024,
+        "global_target_conflict_views": 13,
+        "global_gap_contribution_pp": 1.0627640610664082,
+        "actual": {
+          "views": 125,
+          "confusion": {
+            "tn": 60370033,
+            "fp": 5658614,
+            "fn": 12354274,
+            "tp": 21969079
+          },
+          "foreground_iou": 0.5494746919279885,
+          "background_iou": 0.7701937135004193,
+          "miou": 0.6598342027142039,
+          "selection_counts": {
+            "low_contrast": 50,
+            "dark_shadow": 42,
+            "glare_wave": 33
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 125,
+          "confusion": {
+            "tn": 61891725,
+            "fp": 4136922,
+            "fn": 7741190,
+            "tp": 26582163
+          },
+          "foreground_iou": 0.6911589425712634,
+          "background_iou": 0.8389841636765444,
+          "miou": 0.7650715531239038,
+          "selection_counts": {
+            "glare_wave": 37,
+            "low_contrast": 55,
+            "dark_shadow": 33
+          }
+        }
+      },
+      "confident_views": 831,
+      "all_experts_below_30pct_nonempty": {
+        "views": 188,
+        "mean_regret_pp": 2.522731653531941,
+        "regret_over_5pp": 28,
+        "qbest_fraction": 0.5531914893617021,
+        "route_matches_scene_fraction": 0.925531914893617,
+        "own_scene_best_nonempty_fraction": 0.5638297872340425,
+        "global_target_conflict_views": 44,
+        "global_gap_contribution_pp": 0.34490530773678574,
+        "actual": {
+          "views": 188,
+          "confusion": {
+            "tn": 130480233,
+            "fp": 7181698,
+            "fn": 10282157,
+            "tp": 2985320
+          },
+          "foreground_iou": 0.1459873075564173,
+          "background_iou": 0.8819563847661152,
+          "miou": 0.5139718461612662,
+          "selection_counts": {
+            "dark_shadow": 64,
+            "low_contrast": 62,
+            "glare_wave": 62
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 188,
+          "confusion": {
+            "tn": 132456457,
+            "fp": 5205474,
+            "fn": 9982436,
+            "tp": 3285041
+          },
+          "foreground_iou": 0.17782979016184258,
+          "background_iou": 0.8971318018519461,
+          "miou": 0.5374807960068944,
+          "selection_counts": {
+            "dark_shadow": 61,
+            "low_contrast": 85,
+            "glare_wave": 42
+          }
+        }
+      },
+      "global_vs_per_image_policy_disagreements": 184,
+      "strict_global_vs_per_image_conflicts": 159,
+      "by_scene": {
+        "dark_shadow": {
+          "views": 558,
+          "mean_regret_pp": 2.157632145198204,
+          "regret_over_5pp": 69,
+          "qbest_fraction": 0.7347670250896058,
+          "route_matches_scene_fraction": 0.9050179211469535,
+          "own_scene_best_nonempty_fraction": 0.7490842490842491,
+          "global_target_conflict_views": 58,
+          "global_gap_contribution_pp": 0.8994780331305356,
+          "actual": {
+            "views": 558,
+            "confusion": {
+              "tn": 266796057,
+              "fp": 16614402,
+              "fn": 23251152,
+              "tp": 141309717
+            },
+            "foreground_iou": 0.7799613944002325,
+            "background_iou": 0.8700014851223096,
+            "miou": 0.824981439761271,
+            "selection_counts": {
+              "dark_shadow": 505,
+              "low_contrast": 50,
+              "glare_wave": 3
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 558,
+            "confusion": {
+              "tn": 271918829,
+              "fp": 11491630,
+              "fn": 22444454,
+              "tp": 142116415
+            },
+            "foreground_iou": 0.8072388395918197,
+            "background_iou": 0.8890451565183783,
+            "miou": 0.848141998055099,
+            "selection_counts": {
+              "dark_shadow": 374,
+              "low_contrast": 114,
+              "glare_wave": 70
+            }
+          }
+        },
+        "glare_wave": {
+          "views": 558,
+          "mean_regret_pp": 2.819448908286184,
+          "regret_over_5pp": 109,
+          "qbest_fraction": 0.3817204301075269,
+          "route_matches_scene_fraction": 0.8297491039426523,
+          "own_scene_best_nonempty_fraction": 0.3974358974358974,
+          "global_target_conflict_views": 50,
+          "global_gap_contribution_pp": 1.0314521057038286,
+          "actual": {
+            "views": 558,
+            "confusion": {
+              "tn": 264746666,
+              "fp": 18663793,
+              "fn": 21473187,
+              "tp": 143087682
+            },
+            "foreground_iou": 0.780941170463177,
+            "background_iou": 0.8683531224892266,
+            "miou": 0.8246471464762017,
+            "selection_counts": {
+              "glare_wave": 463,
+              "low_contrast": 88,
+              "dark_shadow": 7
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 558,
+            "confusion": {
+              "tn": 269276971,
+              "fp": 14133488,
+              "fn": 19462436,
+              "tp": 145098433
+            },
+            "foreground_iou": 0.8119922499847043,
+            "background_iou": 0.8890758316289743,
+            "miou": 0.8505340408068394,
+            "selection_counts": {
+              "low_contrast": 162,
+              "glare_wave": 219,
+              "dark_shadow": 177
+            }
+          }
+        },
+        "low_contrast": {
+          "views": 558,
+          "mean_regret_pp": 3.2774983450964426,
+          "regret_over_5pp": 93,
+          "qbest_fraction": 0.449820788530466,
+          "route_matches_scene_fraction": 0.9372759856630825,
+          "own_scene_best_nonempty_fraction": 0.4468864468864469,
+          "global_target_conflict_views": 51,
+          "global_gap_contribution_pp": 1.2998724826642232,
+          "actual": {
+            "views": 558,
+            "confusion": {
+              "tn": 262650984,
+              "fp": 20759475,
+              "fn": 22682515,
+              "tp": 141878354
+            },
+            "foreground_iou": 0.7655843440480555,
+            "background_iou": 0.8580758341744884,
+            "miou": 0.811830089111272,
+            "selection_counts": {
+              "low_contrast": 523,
+              "glare_wave": 25,
+              "dark_shadow": 10
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 558,
+            "confusion": {
+              "tn": 264680710,
+              "fp": 18729749,
+              "fn": 17176362,
+              "tp": 147384507
+            },
+            "foreground_iou": 0.8041028428416341,
+            "background_iou": 0.8805466225014569,
+            "miou": 0.8423247326715455,
+            "selection_counts": {
+              "glare_wave": 157,
+              "low_contrast": 233,
+              "dark_shadow": 168
+            }
+          }
+        }
+      },
+      "by_date": {
+        "20250420": {
+          "views": 81,
+          "mean_regret_pp": 4.739341972877859,
+          "regret_over_5pp": 17,
+          "qbest_fraction": 0.6049382716049383,
+          "route_matches_scene_fraction": 0.9135802469135802,
+          "own_scene_best_nonempty_fraction": 0.5396825396825397,
+          "global_target_conflict_views": 7,
+          "global_gap_contribution_pp": 0.24458512197607368,
+          "actual": {
+            "views": 81,
+            "confusion": {
+              "tn": 54471326,
+              "fp": 2823286,
+              "fn": 3595658,
+              "tp": 4137826
+            },
+            "foreground_iou": 0.3919594724522747,
+            "background_iou": 0.8945817780082105,
+            "miou": 0.6432706252302426,
+            "selection_counts": {
+              "dark_shadow": 23,
+              "low_contrast": 34,
+              "glare_wave": 24
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 81,
+            "confusion": {
+              "tn": 55861401,
+              "fp": 1433211,
+              "fn": 3373956,
+              "tp": 4359528
+            },
+            "foreground_iou": 0.4755834027422097,
+            "background_iou": 0.9207634668416765,
+            "miou": 0.6981734347919432,
+            "selection_counts": {
+              "dark_shadow": 21,
+              "low_contrast": 17,
+              "glare_wave": 43
+            }
+          }
+        },
+        "20250507": {
+          "views": 225,
+          "mean_regret_pp": 1.662105375556711,
+          "regret_over_5pp": 24,
+          "qbest_fraction": 0.5022222222222222,
+          "route_matches_scene_fraction": 0.8622222222222222,
+          "own_scene_best_nonempty_fraction": 0.5155555555555555,
+          "global_target_conflict_views": 62,
+          "global_gap_contribution_pp": 0.19671371894627718,
+          "actual": {
+            "views": 225,
+            "confusion": {
+              "tn": 157509671,
+              "fp": 8971006,
+              "fn": 3951990,
+              "tp": 10200933
+            },
+            "foreground_iou": 0.44114185785642224,
+            "background_iou": 0.9241753577675341,
+            "miou": 0.6826586078119782,
+            "selection_counts": {
+              "dark_shadow": 67,
+              "low_contrast": 81,
+              "glare_wave": 77
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 225,
+            "confusion": {
+              "tn": 159727440,
+              "fp": 6753237,
+              "fn": 4662016,
+              "tp": 9490907
+            },
+            "foreground_iou": 0.4539765791517907,
+            "background_iou": 0.9332997932900354,
+            "miou": 0.6936381862209131,
+            "selection_counts": {
+              "dark_shadow": 99,
+              "glare_wave": 53,
+              "low_contrast": 73
+            }
+          }
+        },
+        "20250514": {
+          "views": 144,
+          "mean_regret_pp": 4.038037777548938,
+          "regret_over_5pp": 36,
+          "qbest_fraction": 0.4861111111111111,
+          "route_matches_scene_fraction": 0.8680555555555556,
+          "own_scene_best_nonempty_fraction": 0.4444444444444444,
+          "global_target_conflict_views": 8,
+          "global_gap_contribution_pp": 0.10709913459256151,
+          "actual": {
+            "views": 144,
+            "confusion": {
+              "tn": 105544056,
+              "fp": 2866011,
+              "fn": 2024545,
+              "tp": 5170892
+            },
+            "foreground_iou": 0.5139311955893426,
+            "background_iou": 0.9557153693807517,
+            "miou": 0.7348232824850471,
+            "selection_counts": {
+              "dark_shadow": 48,
+              "low_contrast": 61,
+              "glare_wave": 35
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 144,
+            "confusion": {
+              "tn": 106542150,
+              "fp": 1867917,
+              "fn": 2242009,
+              "tp": 4953428
+            },
+            "foreground_iou": 0.5465336563042776,
+            "background_iou": 0.9628572174280761,
+            "miou": 0.7546954368661769,
+            "selection_counts": {
+              "dark_shadow": 74,
+              "glare_wave": 38,
+              "low_contrast": 32
+            }
+          }
+        },
+        "20250811": {
+          "views": 288,
+          "mean_regret_pp": 1.918692010877113,
+          "regret_over_5pp": 42,
+          "qbest_fraction": 0.6145833333333334,
+          "route_matches_scene_fraction": 0.9201388888888888,
+          "own_scene_best_nonempty_fraction": 0.6180555555555556,
+          "global_target_conflict_views": 27,
+          "global_gap_contribution_pp": 0.2986503749759157,
+          "actual": {
+            "views": 288,
+            "confusion": {
+              "tn": 161907367,
+              "fp": 10589288,
+              "fn": 10462253,
+              "tp": 48252100
+            },
+            "foreground_iou": 0.6962419189491069,
+            "background_iou": 0.884938420161537,
+            "miou": 0.7905901695553219,
+            "selection_counts": {
+              "dark_shadow": 100,
+              "glare_wave": 87,
+              "low_contrast": 101
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 288,
+            "confusion": {
+              "tn": 163571180,
+              "fp": 8925475,
+              "fn": 10164455,
+              "tp": 48549898
+            },
+            "foreground_iou": 0.7177708671878941,
+            "background_iou": 0.895489904775023,
+            "miou": 0.8066303859814585,
+            "selection_counts": {
+              "dark_shadow": 113,
+              "low_contrast": 95,
+              "glare_wave": 80
+            }
+          }
+        },
+        "20250828": {
+          "views": 486,
+          "mean_regret_pp": 2.445510555331996,
+          "regret_over_5pp": 67,
+          "qbest_fraction": 0.45267489711934156,
+          "route_matches_scene_fraction": 0.8518518518518519,
+          "own_scene_best_nonempty_fraction": 0.49588477366255146,
+          "global_target_conflict_views": 21,
+          "global_gap_contribution_pp": 1.2099676035236178,
+          "actual": {
+            "views": 486,
+            "confusion": {
+              "tn": 96660157,
+              "fp": 9095972,
+              "fn": 28461512,
+              "tp": 255950935
+            },
+            "foreground_iou": 0.8720395001684773,
+            "background_iou": 0.7201747570574571,
+            "miou": 0.7961071286129673,
+            "selection_counts": {
+              "dark_shadow": 153,
+              "glare_wave": 123,
+              "low_contrast": 210
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 486,
+            "confusion": {
+              "tn": 97170848,
+              "fp": 8585281,
+              "fn": 22222585,
+              "tp": 262189862
+            },
+            "foreground_iou": 0.8948528843199767,
+            "background_iou": 0.7592735148127836,
+            "miou": 0.8270631995663802,
+            "selection_counts": {
+              "dark_shadow": 247,
+              "low_contrast": 127,
+              "glare_wave": 112
+            }
+          }
+        },
+        "20250910": {
+          "views": 450,
+          "mean_regret_pp": 3.390257835808291,
+          "regret_over_5pp": 85,
+          "qbest_fraction": 0.5444444444444444,
+          "route_matches_scene_fraction": 0.9311111111111111,
+          "own_scene_best_nonempty_fraction": 0.546485260770975,
+          "global_target_conflict_views": 34,
+          "global_gap_contribution_pp": 1.1737866674841415,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 218101130,
+              "fp": 21692107,
+              "fn": 18910896,
+              "tp": 102563067
+            },
+            "foreground_iou": 0.7163922778630439,
+            "background_iou": 0.8430523605125396,
+            "miou": 0.7797223191877918,
+            "selection_counts": {
+              "dark_shadow": 131,
+              "glare_wave": 145,
+              "low_contrast": 174
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 223003491,
+              "fp": 16789746,
+              "fn": 16418231,
+              "tp": 105055732
+            },
+            "foreground_iou": 0.7598214510504705,
+            "background_iou": 0.8703884050966837,
+            "miou": 0.8151049280735772,
+            "selection_counts": {
+              "dark_shadow": 165,
+              "glare_wave": 120,
+              "low_contrast": 165
+            }
+          }
+        }
+      },
+      "by_level": {
+        "medium": {
+          "views": 558,
+          "mean_regret_pp": 2.7408356519168575,
+          "regret_over_5pp": 88,
+          "qbest_fraction": 0.5268817204301075,
+          "route_matches_scene_fraction": 0.9265232974910395,
+          "own_scene_best_nonempty_fraction": 0.5311355311355311,
+          "global_target_conflict_views": 49,
+          "global_gap_contribution_pp": 1.0335631927928859,
+          "actual": {
+            "views": 558,
+            "confusion": {
+              "tn": 264660703,
+              "fp": 18749756,
+              "fn": 21951289,
+              "tp": 142609580
+            },
+            "foreground_iou": 0.7779667981602266,
+            "background_iou": 0.8667120382085316,
+            "miou": 0.8223394181843791,
+            "selection_counts": {
+              "dark_shadow": 191,
+              "glare_wave": 167,
+              "low_contrast": 200
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 558,
+            "confusion": {
+              "tn": 268440259,
+              "fp": 14970200,
+              "fn": 19322516,
+              "tp": 145238353
+            },
+            "foreground_iou": 0.8089872901052018,
+            "background_iou": 0.8867228916836695,
+            "miou": 0.8478550908944356,
+            "selection_counts": {
+              "dark_shadow": 242,
+              "low_contrast": 169,
+              "glare_wave": 147
+            }
+          }
+        },
+        "strong": {
+          "views": 558,
+          "mean_regret_pp": 1.96665332746436,
+          "regret_over_5pp": 69,
+          "qbest_fraction": 0.6254480286738351,
+          "route_matches_scene_fraction": 0.9587813620071685,
+          "own_scene_best_nonempty_fraction": 0.6355311355311355,
+          "global_target_conflict_views": 57,
+          "global_gap_contribution_pp": 0.7836109074850884,
+          "actual": {
+            "views": 558,
+            "confusion": {
+              "tn": 265209809,
+              "fp": 18200650,
+              "fn": 22662339,
+              "tp": 141898530
+            },
+            "foreground_iou": 0.7764136059735858,
+            "background_iou": 0.8664925819379741,
+            "miou": 0.8214530939557799,
+            "selection_counts": {
+              "dark_shadow": 188,
+              "glare_wave": 173,
+              "low_contrast": 197
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 558,
+            "confusion": {
+              "tn": 268705389,
+              "fp": 14705070,
+              "fn": 21178223,
+              "tp": 143382646
+            },
+            "foreground_iou": 0.799832064026396,
+            "background_iou": 0.8821909837083178,
+            "miou": 0.8410115238673569,
+            "selection_counts": {
+              "dark_shadow": 251,
+              "low_contrast": 173,
+              "glare_wave": 134
+            }
+          }
+        },
+        "weak": {
+          "views": 558,
+          "mean_regret_pp": 3.5470904191996127,
+          "regret_over_5pp": 114,
+          "qbest_fraction": 0.41397849462365593,
+          "route_matches_scene_fraction": 0.7867383512544803,
+          "own_scene_best_nonempty_fraction": 0.4267399267399267,
+          "global_target_conflict_views": 53,
+          "global_gap_contribution_pp": 1.4136285212206132,
+          "actual": {
+            "views": 558,
+            "confusion": {
+              "tn": 264323195,
+              "fp": 19087264,
+              "fn": 22793226,
+              "tp": 141767643
+            },
+            "foreground_iou": 0.7719525414396671,
+            "background_iou": 0.863226695002054,
+            "miou": 0.8175896182208605,
+            "selection_counts": {
+              "low_contrast": 264,
+              "dark_shadow": 143,
+              "glare_wave": 151
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 558,
+            "confusion": {
+              "tn": 268730862,
+              "fp": 14679597,
+              "fn": 18582513,
+              "tp": 145978356
+            },
+            "foreground_iou": 0.8144274518902445,
+            "background_iou": 0.8898579997417954,
+            "miou": 0.8521427258160199,
+            "selection_counts": {
+              "dark_shadow": 226,
+              "low_contrast": 167,
+              "glare_wave": 165
+            }
+          }
+        }
+      },
+      "by_foreground_coverage": {
+        "empty": {
+          "views": 36,
+          "mean_regret_pp": 0.0,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 1.0,
+          "route_matches_scene_fraction": 0.8888888888888888,
+          "own_scene_best_nonempty_fraction": null,
+          "global_target_conflict_views": 0,
+          "global_gap_contribution_pp": 0.11021248666570155,
+          "actual": {
+            "views": 36,
+            "confusion": {
+              "tn": 27931303,
+              "fp": 970073,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9664350583169465,
+            "miou": 0.48321752915847327,
+            "selection_counts": {
+              "dark_shadow": 11,
+              "low_contrast": 15,
+              "glare_wave": 10
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 36,
+            "confusion": {
+              "tn": 28681363,
+              "fp": 220013,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9923874558775333,
+            "miou": 0.49619372793876665,
+            "selection_counts": {
+              "dark_shadow": 13,
+              "low_contrast": 6,
+              "glare_wave": 17
+            }
+          }
+        },
+        "0-1%": {
+          "views": 90,
+          "mean_regret_pp": 5.548438615708765,
+          "regret_over_5pp": 22,
+          "qbest_fraction": 0.4777777777777778,
+          "route_matches_scene_fraction": 0.9222222222222223,
+          "own_scene_best_nonempty_fraction": 0.5222222222222223,
+          "global_target_conflict_views": 12,
+          "global_gap_contribution_pp": 0.13080231599382805,
+          "actual": {
+            "views": 90,
+            "confusion": {
+              "tn": 69379241,
+              "fp": 2467858,
+              "fn": 133129,
+              "tp": 273212
+            },
+            "foreground_iou": 0.09505674450516474,
+            "background_iou": 0.9638652575537827,
+            "miou": 0.5294610010294737,
+            "selection_counts": {
+              "dark_shadow": 30,
+              "glare_wave": 30,
+              "low_contrast": 30
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 90,
+            "confusion": {
+              "tn": 70304398,
+              "fp": 1542701,
+              "fn": 161377,
+              "tp": 244964
+            },
+            "foreground_iou": 0.12568431054846432,
+            "background_iou": 0.9763350358921636,
+            "miou": 0.551009673220314,
+            "selection_counts": {
+              "dark_shadow": 22,
+              "low_contrast": 49,
+              "glare_wave": 19
+            }
+          }
+        },
+        "1-10%": {
+          "views": 522,
+          "mean_regret_pp": 2.7513079893772265,
+          "regret_over_5pp": 90,
+          "qbest_fraction": 0.5287356321839081,
+          "route_matches_scene_fraction": 0.8869731800766284,
+          "own_scene_best_nonempty_fraction": 0.5229885057471264,
+          "global_target_conflict_views": 91,
+          "global_gap_contribution_pp": 0.5166607748695412,
+          "actual": {
+            "views": 522,
+            "confusion": {
+              "tn": 379703339,
+              "fp": 15501979,
+              "fn": 6884822,
+              "tp": 16979812
+            },
+            "foreground_iou": 0.4313251942705866,
+            "background_iou": 0.944323924481212,
+            "miou": 0.6878245593758994,
+            "selection_counts": {
+              "dark_shadow": 170,
+              "glare_wave": 149,
+              "low_contrast": 203
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 522,
+            "confusion": {
+              "tn": 384294743,
+              "fp": 10910575,
+              "fn": 7753336,
+              "tp": 16111298
+            },
+            "foreground_iou": 0.46329838017652175,
+            "background_iou": 0.9536828138203975,
+            "miou": 0.7084905969984596,
+            "selection_counts": {
+              "low_contrast": 162,
+              "glare_wave": 153,
+              "dark_shadow": 207
+            }
+          }
+        },
+        "10-50%": {
+          "views": 486,
+          "mean_regret_pp": 2.577204508835549,
+          "regret_over_5pp": 78,
+          "qbest_fraction": 0.5555555555555556,
+          "route_matches_scene_fraction": 0.9156378600823045,
+          "own_scene_best_nonempty_fraction": 0.5802469135802469,
+          "global_target_conflict_views": 43,
+          "global_gap_contribution_pp": 0.7656213061938709,
+          "actual": {
+            "views": 486,
+            "confusion": {
+              "tn": 250760978,
+              "fp": 25907194,
+              "fn": 28240822,
+              "tp": 85259582
+            },
+            "foreground_iou": 0.6115849008459352,
+            "background_iou": 0.8224125327047584,
+            "miou": 0.7169987167753469,
+            "selection_counts": {
+              "dark_shadow": 147,
+              "low_contrast": 179,
+              "glare_wave": 160
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 486,
+            "confusion": {
+              "tn": 255631161,
+              "fp": 21037011,
+              "fn": 27965933,
+              "tp": 85534471
+            },
+            "foreground_iou": 0.6357671655873572,
+            "background_iou": 0.8391416351757464,
+            "miou": 0.7374544003815517,
+            "selection_counts": {
+              "dark_shadow": 208,
+              "low_contrast": 152,
+              "glare_wave": 126
+            }
+          }
+        },
+        "50-100%": {
+          "views": 540,
+          "mean_regret_pp": 2.6259104948987497,
+          "regret_over_5pp": 81,
+          "qbest_fraction": 0.46111111111111114,
+          "route_matches_scene_fraction": 0.8666666666666667,
+          "own_scene_best_nonempty_fraction": 0.4962962962962963,
+          "global_target_conflict_views": 13,
+          "global_gap_contribution_pp": 1.707505737775646,
+          "actual": {
+            "views": 540,
+            "confusion": {
+              "tn": 66418846,
+              "fp": 11190566,
+              "fn": 32148081,
+              "tp": 323763147
+            },
+            "foreground_iou": 0.8819437885939615,
+            "background_iou": 0.6051417920050343,
+            "miou": 0.7435427902994979,
+            "selection_counts": {
+              "dark_shadow": 164,
+              "glare_wave": 142,
+              "low_contrast": 234
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 540,
+            "confusion": {
+              "tn": 66964845,
+              "fp": 10644567,
+              "fn": 23202606,
+              "tp": 332708622
+            },
+            "foreground_iou": 0.9076616071504203,
+            "background_iou": 0.6642545832184413,
+            "miou": 0.7859580951844308,
+            "selection_counts": {
+              "low_contrast": 140,
+              "dark_shadow": 269,
+              "glare_wave": 131
+            }
+          }
+        }
+      },
+      "source_concentration": [
+        {
+          "top_sources": 1,
+          "gap_contribution_pp": 0.20557550651947493
+        },
+        {
+          "top_sources": 5,
+          "gap_contribution_pp": 0.7087879580522206
+        },
+        {
+          "top_sources": 10,
+          "gap_contribution_pp": 1.1647320215521964
+        },
+        {
+          "top_sources": 20,
+          "gap_contribution_pp": 1.7839756298851146
+        }
+      ]
+    },
+    "test": {
+      "split": "test",
+      "actual": {
+        "views": 1737,
+        "confusion": {
+          "tn": 801430203,
+          "fp": 76940898,
+          "fn": 67057393,
+          "tp": 449062898
+        },
+        "foreground_iou": 0.7571948836463146,
+        "background_iou": 0.8476899184720362,
+        "miou": 0.8024424010591754,
+        "selection_counts": {
+          "dark_shadow": 576,
+          "glare_wave": 537,
+          "low_contrast": 624
+        }
+      },
+      "per_image_fg_oracle": {
+        "views": 1737,
+        "confusion": {
+          "tn": 792592702,
+          "fp": 85778399,
+          "fn": 56614910,
+          "tp": 459505381
+        },
+        "foreground_iou": 0.763426451385033,
+        "background_iou": 0.8477054123540251,
+        "miou": 0.805565931869529,
+        "selection_counts": {
+          "dark_shadow": 1043,
+          "low_contrast": 399,
+          "glare_wave": 295
+        }
+      },
+      "per_image_fg_oracle_best_ties": {
+        "views": 1737,
+        "confusion": {
+          "tn": 807061732,
+          "fp": 71309369,
+          "fn": 56614910,
+          "tp": 459505381
+        },
+        "foreground_iou": 0.782230473347226,
+        "background_iou": 0.863180542280862,
+        "miou": 0.822705507814044,
+        "selection_counts": {
+          "dark_shadow": 919,
+          "low_contrast": 488,
+          "glare_wave": 330
+        }
+      },
+      "global_fg_oracle": {
+        "views": 1737,
+        "confusion": {
+          "tn": 829735577,
+          "fp": 48635524,
+          "fn": 58883634,
+          "tp": 457236657
+        },
+        "foreground_iou": 0.8096183250454889,
+        "background_iou": 0.8852828863009158,
+        "miou": 0.8474506056732023,
+        "selection_counts": {
+          "dark_shadow": 862,
+          "low_contrast": 493,
+          "glare_wave": 382
+        }
+      },
+      "all": {
+        "views": 1737,
+        "mean_regret_pp": 2.094368331983115,
+        "regret_over_5pp": 191,
+        "qbest_fraction": 0.6493955094991365,
+        "route_matches_scene_fraction": 0.9101899827288429,
+        "own_scene_best_nonempty_fraction": 0.5548098434004475,
+        "global_target_conflict_views": 162,
+        "global_gap_contribution_pp": 5.24234413991743,
+        "actual": {
+          "views": 1737,
+          "confusion": {
+            "tn": 801430203,
+            "fp": 76940898,
+            "fn": 67057393,
+            "tp": 449062898
+          },
+          "foreground_iou": 0.7571948836463146,
+          "background_iou": 0.8476899184720362,
+          "miou": 0.8024424010591754,
+          "selection_counts": {
+            "dark_shadow": 576,
+            "glare_wave": 537,
+            "low_contrast": 624
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 1737,
+          "confusion": {
+            "tn": 829735577,
+            "fp": 48635524,
+            "fn": 58883634,
+            "tp": 457236657
+          },
+          "foreground_iou": 0.8096183250454889,
+          "background_iou": 0.8852828863009158,
+          "miou": 0.8474506056732023,
+          "selection_counts": {
+            "dark_shadow": 862,
+            "low_contrast": 493,
+            "glare_wave": 382
+          }
+        }
+      },
+      "decomposition": {
+        "selected_is_per_image_optimal": {
+          "views": 1128,
+          "mean_regret_pp": 0.0,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 1.0,
+          "route_matches_scene_fraction": 0.9476950354609929,
+          "own_scene_best_nonempty_fraction": 0.9439890710382514,
+          "global_target_conflict_views": 83,
+          "global_gap_contribution_pp": 1.2842622224366966,
+          "actual": {
+            "views": 1128,
+            "confusion": {
+              "tn": 591269142,
+              "fp": 34988968,
+              "fn": 27985389,
+              "tp": 251332949
+            },
+            "foreground_iou": 0.7996408107675359,
+            "background_iou": 0.9037447722503086,
+            "miou": 0.8516927915089223,
+            "selection_counts": {
+              "dark_shadow": 483,
+              "glare_wave": 300,
+              "low_contrast": 345
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 1128,
+            "confusion": {
+              "tn": 602698825,
+              "fp": 23559285,
+              "fn": 29622609,
+              "tp": 249695729
+            },
+            "foreground_iou": 0.8244112804596331,
+            "background_iou": 0.9189152959381323,
+            "miou": 0.8716632881988826,
+            "selection_counts": {
+              "dark_shadow": 601,
+              "low_contrast": 309,
+              "glare_wave": 218
+            }
+          }
+        },
+        "selected_is_per_image_suboptimal": {
+          "views": 609,
+          "mean_regret_pp": 5.973592434572529,
+          "regret_over_5pp": 191,
+          "qbest_fraction": 0.0,
+          "route_matches_scene_fraction": 0.8407224958949097,
+          "own_scene_best_nonempty_fraction": 0.08702791461412152,
+          "global_target_conflict_views": 79,
+          "global_gap_contribution_pp": 3.9580819174807327,
+          "actual": {
+            "views": 609,
+            "confusion": {
+              "tn": 210161061,
+              "fp": 41951930,
+              "fn": 39072004,
+              "tp": 197729949
+            },
+            "foreground_iou": 0.7093352274486523,
+            "background_iou": 0.7217441303938069,
+            "miou": 0.7155396789212296,
+            "selection_counts": {
+              "glare_wave": 237,
+              "dark_shadow": 93,
+              "low_contrast": 279
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 609,
+            "confusion": {
+              "tn": 227036752,
+              "fp": 25076239,
+              "fn": 29261025,
+              "tp": 207540928
+            },
+            "foreground_iou": 0.7925093968878477,
+            "background_iou": 0.8068859919176048,
+            "miou": 0.7996976944027263,
+            "selection_counts": {
+              "low_contrast": 184,
+              "dark_shadow": 261,
+              "glare_wave": 164
+            }
+          }
+        }
+      },
+      "confident_severe_errors": {
+        "views": 90,
+        "mean_regret_pp": 14.839970313559666,
+        "regret_over_5pp": 90,
+        "qbest_fraction": 0.0,
+        "route_matches_scene_fraction": 0.9777777777777777,
+        "own_scene_best_nonempty_fraction": 0.0,
+        "global_target_conflict_views": 9,
+        "global_gap_contribution_pp": 1.129185965445423,
+        "actual": {
+          "views": 90,
+          "confusion": {
+            "tn": 44493532,
+            "fp": 7166887,
+            "fn": 8556120,
+            "tp": 12036901
+          },
+          "foreground_iou": 0.4336073808313774,
+          "background_iou": 0.7388922169704905,
+          "miou": 0.5862497989009339,
+          "selection_counts": {
+            "dark_shadow": 24,
+            "low_contrast": 33,
+            "glare_wave": 33
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 90,
+          "confusion": {
+            "tn": 50040601,
+            "fp": 1619818,
+            "fn": 6350365,
+            "tp": 14242656
+          },
+          "foreground_iou": 0.6411902593810723,
+          "background_iou": 0.8626085970498175,
+          "miou": 0.751899428215445,
+          "selection_counts": {
+            "low_contrast": 48,
+            "glare_wave": 16,
+            "dark_shadow": 26
+          }
+        }
+      },
+      "confident_views": 994,
+      "all_experts_below_30pct_nonempty": {
+        "views": 319,
+        "mean_regret_pp": 1.8887800867015418,
+        "regret_over_5pp": 40,
+        "qbest_fraction": 0.554858934169279,
+        "route_matches_scene_fraction": 0.9153605015673981,
+        "own_scene_best_nonempty_fraction": 0.554858934169279,
+        "global_target_conflict_views": 93,
+        "global_gap_contribution_pp": 2.647696124229544,
+        "actual": {
+          "views": 319,
+          "confusion": {
+            "tn": 173772229,
+            "fp": 52899679,
+            "fn": 24159648,
+            "tp": 5266748
+          },
+          "foreground_iou": 0.0639742390245132,
+          "background_iou": 0.6927845593717882,
+          "miou": 0.37837939919815067,
+          "selection_counts": {
+            "dark_shadow": 117,
+            "glare_wave": 81,
+            "low_contrast": 121
+          }
+        },
+        "global_oracle_same_policy": {
+          "views": 319,
+          "confusion": {
+            "tn": 194196400,
+            "fp": 32475508,
+            "fn": 24992973,
+            "tp": 4433423
+          },
+          "foreground_iou": 0.07162013950330187,
+          "background_iou": 0.771646799618418,
+          "miou": 0.4216334695608599,
+          "selection_counts": {
+            "dark_shadow": 74,
+            "low_contrast": 164,
+            "glare_wave": 81
+          }
+        }
+      },
+      "global_vs_per_image_policy_disagreements": 286,
+      "strict_global_vs_per_image_conflicts": 162,
+      "by_scene": {
+        "dark_shadow": {
+          "views": 579,
+          "mean_regret_pp": 1.2471477007362253,
+          "regret_over_5pp": 39,
+          "qbest_fraction": 0.8203799654576857,
+          "route_matches_scene_fraction": 0.9136442141623489,
+          "own_scene_best_nonempty_fraction": 0.7897091722595079,
+          "global_target_conflict_views": 62,
+          "global_gap_contribution_pp": 2.2083718460753943,
+          "actual": {
+            "views": 579,
+            "confusion": {
+              "tn": 272562778,
+              "fp": 20227589,
+              "fn": 22690306,
+              "tp": 149349791
+            },
+            "foreground_iou": 0.7767805090242778,
+            "background_iou": 0.8639603035207167,
+            "miou": 0.8203704062724972,
+            "selection_counts": {
+              "dark_shadow": 529,
+              "low_contrast": 49,
+              "glare_wave": 1
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 579,
+            "confusion": {
+              "tn": 289072984,
+              "fp": 3717383,
+              "fn": 22960275,
+              "tp": 149079822
+            },
+            "foreground_iou": 0.8482132424748011,
+            "background_iou": 0.915510360229133,
+            "miou": 0.881861801351967,
+            "selection_counts": {
+              "dark_shadow": 417,
+              "low_contrast": 114,
+              "glare_wave": 48
+            }
+          }
+        },
+        "glare_wave": {
+          "views": 579,
+          "mean_regret_pp": 2.3281527622957863,
+          "regret_over_5pp": 74,
+          "qbest_fraction": 0.5492227979274611,
+          "route_matches_scene_fraction": 0.9015544041450777,
+          "own_scene_best_nonempty_fraction": 0.41387024608501116,
+          "global_target_conflict_views": 41,
+          "global_gap_contribution_pp": 1.060631894583816,
+          "actual": {
+            "views": 579,
+            "confusion": {
+              "tn": 269151637,
+              "fp": 23638730,
+              "fn": 21999779,
+              "tp": 150040318
+            },
+            "foreground_iou": 0.7667682819868907,
+            "background_iou": 0.8550192578137437,
+            "miou": 0.8108937699003171,
+            "selection_counts": {
+              "glare_wave": 522,
+              "low_contrast": 45,
+              "dark_shadow": 12
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 579,
+            "confusion": {
+              "tn": 273637483,
+              "fp": 19152884,
+              "fn": 19341406,
+              "tp": 152698691
+            },
+            "foreground_iou": 0.7986626402357313,
+            "background_iou": 0.876672952484078,
+            "miou": 0.8376677963599046,
+            "selection_counts": {
+              "low_contrast": 124,
+              "dark_shadow": 247,
+              "glare_wave": 208
+            }
+          }
+        },
+        "low_contrast": {
+          "views": 579,
+          "mean_regret_pp": 2.7078045329173333,
+          "regret_over_5pp": 78,
+          "qbest_fraction": 0.5785837651122625,
+          "route_matches_scene_fraction": 0.9153713298791019,
+          "own_scene_best_nonempty_fraction": 0.4608501118568233,
+          "global_target_conflict_views": 59,
+          "global_gap_contribution_pp": 1.9733403992582192,
+          "actual": {
+            "views": 579,
+            "confusion": {
+              "tn": 259715788,
+              "fp": 33074579,
+              "fn": 22367308,
+              "tp": 149672789
+            },
+            "foreground_iou": 0.7297029735697703,
+            "background_iou": 0.8240820662228835,
+            "miou": 0.7768925198963269,
+            "selection_counts": {
+              "low_contrast": 530,
+              "glare_wave": 14,
+              "dark_shadow": 35
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 579,
+            "confusion": {
+              "tn": 267025110,
+              "fp": 25765257,
+              "fn": 16581953,
+              "tp": 155458144
+            },
+            "foreground_iou": 0.7859147432379409,
+            "background_iou": 0.8631189435434948,
+            "miou": 0.8245168433907178,
+            "selection_counts": {
+              "low_contrast": 255,
+              "glare_wave": 126,
+              "dark_shadow": 198
+            }
+          }
+        }
+      },
+      "by_date": {
+        "20250416": {
+          "views": 45,
+          "mean_regret_pp": 7.197963910891899,
+          "regret_over_5pp": 12,
+          "qbest_fraction": 0.6222222222222222,
+          "route_matches_scene_fraction": 0.8888888888888888,
+          "own_scene_best_nonempty_fraction": 0.5555555555555556,
+          "global_target_conflict_views": 1,
+          "global_gap_contribution_pp": 0.12146024720061219,
+          "actual": {
+            "views": 45,
+            "confusion": {
+              "tn": 23451834,
+              "fp": 463191,
+              "fn": 10163920,
+              "tp": 2047775
+            },
+            "foreground_iou": 0.16156161088943916,
+            "background_iou": 0.6881619721502529,
+            "miou": 0.42486179151984604,
+            "selection_counts": {
+              "dark_shadow": 15,
+              "glare_wave": 12,
+              "low_contrast": 18
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 45,
+            "confusion": {
+              "tn": 23268599,
+              "fp": 646426,
+              "fn": 9295236,
+              "tp": 2916459
+            },
+            "foreground_iou": 0.22681844415680955,
+            "background_iou": 0.7006448699695554,
+            "miou": 0.4637316570631825,
+            "selection_counts": {
+              "dark_shadow": 15,
+              "low_contrast": 29,
+              "glare_wave": 1
+            }
+          }
+        },
+        "20250425": {
+          "views": 90,
+          "mean_regret_pp": 4.252227978382963,
+          "regret_over_5pp": 34,
+          "qbest_fraction": 0.34444444444444444,
+          "route_matches_scene_fraction": 0.8333333333333334,
+          "own_scene_best_nonempty_fraction": 0.4,
+          "global_target_conflict_views": 18,
+          "global_gap_contribution_pp": 0.287779601680117,
+          "actual": {
+            "views": 90,
+            "confusion": {
+              "tn": 55586345,
+              "fp": 8471002,
+              "fn": 1195099,
+              "tp": 7000994
+            },
+            "foreground_iou": 0.42004884474469006,
+            "background_iou": 0.8518660741085476,
+            "miou": 0.6359574594266189,
+            "selection_counts": {
+              "dark_shadow": 25,
+              "low_contrast": 33,
+              "glare_wave": 32
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 90,
+            "confusion": {
+              "tn": 58327480,
+              "fp": 5729867,
+              "fn": 1707663,
+              "tp": 6488430
+            },
+            "foreground_iou": 0.46592335465562157,
+            "background_iou": 0.8869074907766303,
+            "miou": 0.676415422716126,
+            "selection_counts": {
+              "glare_wave": 31,
+              "dark_shadow": 51,
+              "low_contrast": 8
+            }
+          }
+        },
+        "20250619": {
+          "views": 261,
+          "mean_regret_pp": 3.4596236205906634,
+          "regret_over_5pp": 49,
+          "qbest_fraction": 0.5555555555555556,
+          "route_matches_scene_fraction": 0.9157088122605364,
+          "own_scene_best_nonempty_fraction": 0.578544061302682,
+          "global_target_conflict_views": 86,
+          "global_gap_contribution_pp": 2.482215275072054,
+          "actual": {
+            "views": 261,
+            "confusion": {
+              "tn": 149345938,
+              "fp": 49901399,
+              "fn": 4695993,
+              "tp": 5591646
+            },
+            "foreground_iou": 0.0929014017469427,
+            "background_iou": 0.7322913576040952,
+            "miou": 0.412596379675519,
+            "selection_counts": {
+              "dark_shadow": 82,
+              "low_contrast": 98,
+              "glare_wave": 81
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 261,
+            "confusion": {
+              "tn": 168570244,
+              "fp": 30677093,
+              "fn": 5539288,
+              "tp": 4748351
+            },
+            "foreground_iou": 0.1159131469479649,
+            "background_iou": 0.8231506525389537,
+            "miou": 0.4695318997434593,
+            "selection_counts": {
+              "low_contrast": 132,
+              "glare_wave": 92,
+              "dark_shadow": 37
+            }
+          }
+        },
+        "20250827": {
+          "views": 414,
+          "mean_regret_pp": 1.4143002279876027,
+          "regret_over_5pp": 27,
+          "qbest_fraction": 0.533816425120773,
+          "route_matches_scene_fraction": 0.8623188405797102,
+          "own_scene_best_nonempty_fraction": 0.5507246376811594,
+          "global_target_conflict_views": 13,
+          "global_gap_contribution_pp": 0.6181033321237127,
+          "actual": {
+            "views": 414,
+            "confusion": {
+              "tn": 69607891,
+              "fp": 3763475,
+              "fn": 24088882,
+              "tp": 234905576
+            },
+            "foreground_iou": 0.8939999387192622,
+            "background_iou": 0.714218283130164,
+            "miou": 0.8041091109247132,
+            "selection_counts": {
+              "dark_shadow": 136,
+              "low_contrast": 177,
+              "glare_wave": 101
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 414,
+            "confusion": {
+              "tn": 69620177,
+              "fp": 3751189,
+              "fn": 20433098,
+              "tp": 238561360
+            },
+            "foreground_iou": 0.9079555179081615,
+            "background_iou": 0.7421840500042727,
+            "miou": 0.8250697839562171,
+            "selection_counts": {
+              "dark_shadow": 203,
+              "glare_wave": 82,
+              "low_contrast": 129
+            }
+          }
+        },
+        "20250904": {
+          "views": 450,
+          "mean_regret_pp": 2.688030338680596,
+          "regret_over_5pp": 57,
+          "qbest_fraction": 0.56,
+          "route_matches_scene_fraction": 0.9288888888888889,
+          "own_scene_best_nonempty_fraction": 0.546485260770975,
+          "global_target_conflict_views": 26,
+          "global_gap_contribution_pp": 1.6980386672403087,
+          "actual": {
+            "views": 450,
+            "confusion": {
+              "tn": 122938584,
+              "fp": 12310941,
+              "fn": 26708468,
+              "tp": 199309207
+            },
+            "foreground_iou": 0.8362789594682999,
+            "background_iou": 0.7590769786829847,
+            "miou": 0.7976779690756424,
+            "selection_counts": {
+              "dark_shadow": 143,
+              "low_contrast": 149,
+              "glare_wave": 158
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 450,
+            "confusion": {
+              "tn": 129203366,
+              "fp": 6046159,
+              "fn": 21710142,
+              "tp": 204307533
+            },
+            "foreground_iou": 0.8803936808180115,
+            "background_iou": 0.8231628447580741,
+            "miou": 0.8517782627880428,
+            "selection_counts": {
+              "glare_wave": 132,
+              "dark_shadow": 230,
+              "low_contrast": 88
+            }
+          }
+        },
+        "20250927": {
+          "views": 477,
+          "mean_regret_pp": 0.48891653426157117,
+          "regret_over_5pp": 12,
+          "qbest_fraction": 0.9454926624737946,
+          "route_matches_scene_fraction": 0.9475890985324947,
+          "own_scene_best_nonempty_fraction": 0.7,
+          "global_target_conflict_views": 18,
+          "global_gap_contribution_pp": 0.03474701660062514,
+          "actual": {
+            "views": 477,
+            "confusion": {
+              "tn": 380499611,
+              "fp": 2030890,
+              "fn": 205031,
+              "tp": 207700
+            },
+            "foreground_iou": 0.08499681415407709,
+            "background_iou": 0.9941580521977771,
+            "miou": 0.5395774331759271,
+            "selection_counts": {
+              "dark_shadow": 175,
+              "glare_wave": 153,
+              "low_contrast": 149
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 477,
+            "confusion": {
+              "tn": 380745711,
+              "fp": 1784790,
+              "fn": 198207,
+              "tp": 214524
+            },
+            "foreground_iou": 0.09762091010734368,
+            "background_iou": 0.9948187921142304,
+            "miou": 0.5462198511107871,
+            "selection_counts": {
+              "dark_shadow": 326,
+              "low_contrast": 107,
+              "glare_wave": 44
+            }
+          }
+        }
+      },
+      "by_level": {
+        "medium": {
+          "views": 579,
+          "mean_regret_pp": 2.000591823186937,
+          "regret_over_5pp": 60,
+          "qbest_fraction": 0.6511226252158895,
+          "route_matches_scene_fraction": 0.9464594127806563,
+          "own_scene_best_nonempty_fraction": 0.5548098434004475,
+          "global_target_conflict_views": 56,
+          "global_gap_contribution_pp": 1.9095239232784889,
+          "actual": {
+            "views": 579,
+            "confusion": {
+              "tn": 266180684,
+              "fp": 26609683,
+              "fn": 22245351,
+              "tp": 149794746
+            },
+            "foreground_iou": 0.754064494810918,
+            "background_iou": 0.8449222383094986,
+            "miou": 0.7994933665602083,
+            "selection_counts": {
+              "dark_shadow": 209,
+              "glare_wave": 184,
+              "low_contrast": 186
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 579,
+            "confusion": {
+              "tn": 277052648,
+              "fp": 15737719,
+              "fn": 19722847,
+              "tp": 152317250
+            },
+            "foreground_iou": 0.8111567875515178,
+            "background_iou": 0.8865309868145288,
+            "miou": 0.8488438871830233,
+            "selection_counts": {
+              "dark_shadow": 288,
+              "low_contrast": 167,
+              "glare_wave": 124
+            }
+          }
+        },
+        "strong": {
+          "views": 579,
+          "mean_regret_pp": 1.7708196432184626,
+          "regret_over_5pp": 51,
+          "qbest_fraction": 0.7219343696027634,
+          "route_matches_scene_fraction": 0.9637305699481865,
+          "own_scene_best_nonempty_fraction": 0.6420581655480985,
+          "global_target_conflict_views": 50,
+          "global_gap_contribution_pp": 1.630983499677246,
+          "actual": {
+            "views": 579,
+            "confusion": {
+              "tn": 268575452,
+              "fp": 24214915,
+              "fn": 23605274,
+              "tp": 148434823
+            },
+            "foreground_iou": 0.7563364700209542,
+            "background_iou": 0.848859520160077,
+            "miou": 0.8025979950905155,
+            "selection_counts": {
+              "dark_shadow": 202,
+              "glare_wave": 189,
+              "low_contrast": 188
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 579,
+            "confusion": {
+              "tn": 277321230,
+              "fp": 15469137,
+              "fn": 21013286,
+              "tp": 151026811
+            },
+            "foreground_iou": 0.8054366591887416,
+            "background_iou": 0.8837412418522738,
+            "miou": 0.8445889505205078,
+            "selection_counts": {
+              "dark_shadow": 292,
+              "low_contrast": 180,
+              "glare_wave": 107
+            }
+          }
+        },
+        "weak": {
+          "views": 579,
+          "mean_regret_pp": 2.5116935295439453,
+          "regret_over_5pp": 80,
+          "qbest_fraction": 0.5751295336787565,
+          "route_matches_scene_fraction": 0.8203799654576857,
+          "own_scene_best_nonempty_fraction": 0.46756152125279643,
+          "global_target_conflict_views": 56,
+          "global_gap_contribution_pp": 1.7018367169616946,
+          "actual": {
+            "views": 579,
+            "confusion": {
+              "tn": 266674067,
+              "fp": 26116300,
+              "fn": 21206768,
+              "tp": 150833329
+            },
+            "foreground_iou": 0.7611832435568557,
+            "background_iou": 0.8492882172316636,
+            "miou": 0.8052357303942597,
+            "selection_counts": {
+              "dark_shadow": 165,
+              "glare_wave": 164,
+              "low_contrast": 250
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 579,
+            "confusion": {
+              "tn": 275361699,
+              "fp": 17428668,
+              "fn": 18147501,
+              "tp": 153892596
+            },
+            "foreground_iou": 0.8122320109069165,
+            "background_iou": 0.8855843155134775,
+            "miou": 0.848908163210197,
+            "selection_counts": {
+              "dark_shadow": 282,
+              "low_contrast": 146,
+              "glare_wave": 151
+            }
+          }
+        }
+      },
+      "by_foreground_coverage": {
+        "empty": {
+          "views": 396,
+          "mean_regret_pp": 0.0,
+          "regret_over_5pp": 0,
+          "qbest_fraction": 1.0,
+          "route_matches_scene_fraction": 0.9570707070707071,
+          "own_scene_best_nonempty_fraction": null,
+          "global_target_conflict_views": 0,
+          "global_gap_contribution_pp": 0.029824736130109178,
+          "actual": {
+            "views": 396,
+            "confusion": {
+              "tn": 315479827,
+              "fp": 2435309,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9923397513228184,
+            "miou": 0.4961698756614092,
+            "selection_counts": {
+              "dark_shadow": 141,
+              "low_contrast": 126,
+              "glare_wave": 129
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 396,
+            "confusion": {
+              "tn": 315698299,
+              "fp": 2216837,
+              "fn": 0,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9930269535829839,
+            "miou": 0.49651347679149194,
+            "selection_counts": {
+              "glare_wave": 30,
+              "low_contrast": 84,
+              "dark_shadow": 282
+            }
+          }
+        },
+        "0-1%": {
+          "views": 117,
+          "mean_regret_pp": 1.9629465754256517,
+          "regret_over_5pp": 13,
+          "qbest_fraction": 0.5555555555555556,
+          "route_matches_scene_fraction": 0.905982905982906,
+          "own_scene_best_nonempty_fraction": 0.5726495726495726,
+          "global_target_conflict_views": 47,
+          "global_gap_contribution_pp": 0.29309619337841847,
+          "actual": {
+            "views": 117,
+            "confusion": {
+              "tn": 86221248,
+              "fp": 7483926,
+              "fn": 192295,
+              "tp": 32003
+            },
+            "foreground_iou": 0.004151799428765952,
+            "background_iou": 0.9182489040253045,
+            "miou": 0.4612003517270352,
+            "selection_counts": {
+              "dark_shadow": 40,
+              "low_contrast": 42,
+              "glare_wave": 35
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 117,
+            "confusion": {
+              "tn": 88367107,
+              "fp": 5338067,
+              "fn": 191382,
+              "tp": 32916
+            },
+            "foreground_iou": 0.005917626764874294,
+            "background_iou": 0.9411112692993766,
+            "miou": 0.47351444803212545,
+            "selection_counts": {
+              "low_contrast": 43,
+              "glare_wave": 33,
+              "dark_shadow": 41
+            }
+          }
+        },
+        "1-10%": {
+          "views": 378,
+          "mean_regret_pp": 3.8021348360106897,
+          "regret_over_5pp": 80,
+          "qbest_fraction": 0.5582010582010583,
+          "route_matches_scene_fraction": 0.9153439153439153,
+          "own_scene_best_nonempty_fraction": 0.5687830687830688,
+          "global_target_conflict_views": 74,
+          "global_gap_contribution_pp": 2.6948329706545673,
+          "actual": {
+            "views": 378,
+            "confusion": {
+              "tn": 239383451,
+              "fp": 49759360,
+              "fn": 4824304,
+              "tp": 9497333
+            },
+            "foreground_iou": 0.14820825899447226,
+            "background_iou": 0.8143205099658851,
+            "miou": 0.4812643844801787,
+            "selection_counts": {
+              "dark_shadow": 121,
+              "low_contrast": 137,
+              "glare_wave": 120
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 378,
+            "confusion": {
+              "tn": 260262664,
+              "fp": 28880147,
+              "fn": 5746489,
+              "tp": 8575148
+            },
+            "foreground_iou": 0.19849059936969268,
+            "background_iou": 0.8825775095942783,
+            "miou": 0.5405340544819854,
+            "selection_counts": {
+              "glare_wave": 137,
+              "dark_shadow": 103,
+              "low_contrast": 138
+            }
+          }
+        },
+        "10-50%": {
+          "views": 189,
+          "mean_regret_pp": 3.949052602416688,
+          "regret_over_5pp": 43,
+          "qbest_fraction": 0.5026455026455027,
+          "route_matches_scene_fraction": 0.8783068783068783,
+          "own_scene_best_nonempty_fraction": 0.5132275132275133,
+          "global_target_conflict_views": 23,
+          "global_gap_contribution_pp": 0.7671783126050624,
+          "actual": {
+            "views": 189,
+            "confusion": {
+              "tn": 98410168,
+              "fp": 12117824,
+              "fn": 18266845,
+              "tp": 22937387
+            },
+            "foreground_iou": 0.4301669650547608,
+            "background_iou": 0.7640847280236862,
+            "miou": 0.5971258465392235,
+            "selection_counts": {
+              "dark_shadow": 65,
+              "glare_wave": 57,
+              "low_contrast": 67
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 189,
+            "confusion": {
+              "tn": 103755862,
+              "fp": 6772130,
+              "fn": 18044980,
+              "tp": 23159252
+            },
+            "foreground_iou": 0.48272213720581814,
+            "background_iou": 0.8069803504269933,
+            "miou": 0.6448512438164058,
+            "selection_counts": {
+              "dark_shadow": 65,
+              "low_contrast": 82,
+              "glare_wave": 42
+            }
+          }
+        },
+        "50-100%": {
+          "views": 657,
+          "mean_regret_pp": 1.8640412990275106,
+          "regret_over_5pp": 55,
+          "qbest_fraction": 0.5494672754946728,
+          "route_matches_scene_fraction": 0.8888888888888888,
+          "own_scene_best_nonempty_fraction": 0.5555555555555556,
+          "global_target_conflict_views": 18,
+          "global_gap_contribution_pp": 1.4574119271492723,
+          "actual": {
+            "views": 657,
+            "confusion": {
+              "tn": 61935509,
+              "fp": 5144479,
+              "fn": 43773949,
+              "tp": 416596175
+            },
+            "foreground_iou": 0.8949153739007409,
+            "background_iou": 0.5587127591147258,
+            "miou": 0.7268140665077334,
+            "selection_counts": {
+              "dark_shadow": 209,
+              "low_contrast": 252,
+              "glare_wave": 196
+            }
+          },
+          "global_oracle_same_policy": {
+            "views": 657,
+            "confusion": {
+              "tn": 61651645,
+              "fp": 5428343,
+              "fn": 34900783,
+              "tp": 425469341
+            },
+            "foreground_iou": 0.9134193672646844,
+            "background_iou": 0.6045418601512632,
+            "miou": 0.7589806137079738,
+            "selection_counts": {
+              "dark_shadow": 371,
+              "glare_wave": 140,
+              "low_contrast": 146
+            }
+          }
+        }
+      },
+      "source_concentration": [
+        {
+          "top_sources": 1,
+          "gap_contribution_pp": 0.5093717441455429
+        },
+        {
+          "top_sources": 5,
+          "gap_contribution_pp": 1.781207779014076
+        },
+        {
+          "top_sources": 10,
+          "gap_contribution_pp": 2.8134563812257363
+        },
+        {
+          "top_sources": 20,
+          "gap_contribution_pp": 3.9275363051827292
+        }
+      ]
+    }
+  },
+  "train_fixed_utility_oracle": {
+    "formula": "TP - lambda * FP",
+    "lambda": 0.940567313775123,
+    "scope": "Uses ground truth to choose experts, NOT a trained router. Coefficient from train only, no fitting on validation/test.",
+    "splits": {
+      "train": {
+        "views": 7389,
+        "confusion": {
+          "tn": 3581762467,
+          "fp": 77745092,
+          "fn": 54754307,
+          "tp": 2217745558
+        },
+        "foreground_iou": 0.9436231535758168,
+        "background_iou": 0.9643268558383331,
+        "miou": 0.953975004707075,
+        "selection_counts": {
+          "dark_shadow": 3333,
+          "glare_wave": 2014,
+          "low_contrast": 2042
+        }
+      },
+      "validation": {
+        "views": 1674,
+        "confusion": {
+          "tn": 808072489,
+          "fp": 42158888,
+          "fn": 61008015,
+          "tp": 432674592
+        },
+        "foreground_iou": 0.8074674993208579,
+        "background_iou": 0.8867839736673719,
+        "miou": 0.8471257364941149,
+        "selection_counts": {
+          "dark_shadow": 708,
+          "low_contrast": 509,
+          "glare_wave": 457
+        }
+      },
+      "test": {
+        "views": 1737,
+        "confusion": {
+          "tn": 830105986,
+          "fp": 48265115,
+          "fn": 59206074,
+          "tp": 456914217
+        },
+        "foreground_iou": 0.8095783699268794,
+        "background_iou": 0.8853735011200544,
+        "miou": 0.8474759355234669,
+        "selection_counts": {
+          "dark_shadow": 848,
+          "low_contrast": 498,
+          "glare_wave": 391
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1431 @@
+{
+  "status": "completed_with_mismatches",
+  "project": "/home/tsk/projects/cyanobacteria_mae",
+  "cases_file": "/home/tsk/projects/cyanobacteria_mae/experiments/router-failure-analysis-20261007/cases.json",
+  "expert_order": [
+    "dark_shadow",
+    "low_contrast",
+    "glare_wave"
+  ],
+  "checkpoints": {
+    "dark_shadow": "/home/tsk/projects/cyanobacteria_mae/checkpoints/exp-20261004-v1-mechanism-dark_shadow/best.pt",
+    "low_contrast": "/home/tsk/projects/cyanobacteria_mae/checkpoints/exp-20261004-v1-mechanism-low_contrast/best.pt",
+    "glare_wave": "/home/tsk/projects/cyanobacteria_mae/checkpoints/exp-20261004-v1-mechanism-glare_wave/best.pt"
+  },
+  "device": "cuda:0",
+  "precision": "FP16 autocast, FP32 model weights, batch size 1",
+  "preprocessing": {
+    "expert": "PIL RGB/L; shared train_rgb_router.roi_transform; nearest GT; A.Normalize defaults",
+    "mask": "same stem .png; threshold AFTER crop: max>1 -> >127, otherwise >0.5",
+    "router": "train_rgb_router.read_roi (OpenCV RGB); PIL BICUBIC 384; display before normalization",
+    "padding": "none: 896 is divisible by 16",
+    "roi": "896x896, not the full source image"
+  },
+  "versions": {
+    "torch": "2.5.1+cu121",
+    "numpy": "1.26.4",
+    "albumentations": "2.0.8",
+    "opencv": "4.11.0",
+    "matplotlib": "3.10.9"
+  },
+  "font": "Noto Sans CJK JP",
+  "audit_note": "Integer counts must match exactly; fgIoU tolerance is 1e-12. Batch/FP16 effects may differ from original evaluation, but no mismatch is excused or attributed without evidence.",
+  "probability_note": "Supplied routing weights; not measured accuracy or calibrated confidence. Router not re-inferred.",
+  "oracle_note": "global_choice supplied by caller, not recomputed on these selected cases. IMAGE BEST uses input per-image fgIoU.",
+  "cases": [
+    {
+      "case_id": "case-01",
+      "input": {
+        "image": "DJI_20250619093734_0119_V__dark_shadow_medium.jpg",
+        "source_id": "DJI_20250619093734_0119_V",
+        "date": "20250619",
+        "split": "test",
+        "scene": "dark_shadow",
+        "level": "medium",
+        "performance": {
+          "dark_shadow": {
+            "confusion": {
+              "tn": 151802,
+              "fp": 641395,
+              "fn": 118,
+              "tp": 9501
+            },
+            "foreground_iou": 0.01459415619326159,
+            "background_iou": 0.19135148081153136,
+            "miou": 0.10297281850239648
+          },
+          "low_contrast": {
+            "confusion": {
+              "tn": 793197,
+              "fp": 0,
+              "fn": 9479,
+              "tp": 140
+            },
+            "foreground_iou": 0.014554527497660879,
+            "background_iou": 0.9881907519347781,
+            "miou": 0.5013726397162195
+          },
+          "glare_wave": {
+            "confusion": {
+              "tn": 793197,
+              "fp": 0,
+              "fn": 9619,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9880184251434949,
+            "miou": 0.49400921257174746
+          },
+          "pooled": {
+            "confusion": {
+              "tn": 122331,
+              "fp": 670866,
+              "fn": 519,
+              "tp": 9100
+            },
+            "foreground_iou": 0.013372814977552775,
+            "background_iou": 0.15412439713953102,
+            "miou": 0.0837486060585419
+          }
+        },
+        "winner": "dark_shadow",
+        "top2_margin": 3.96286956007106e-05,
+        "same_scene_regret": 0.0,
+        "regret": {
+          "dark_shadow": 0.0,
+          "low_contrast": 3.96286956007106e-05,
+          "glare_wave": 0.01459415619326159
+        },
+        "gain_over_pooled": {
+          "dark_shadow": 0.0012213412157088144,
+          "low_contrast": 0.0011817125201081038,
+          "glare_wave": -0.013372814977552775
+        },
+        "pairwise_gap": {
+          "dark_shadow:low_contrast": 3.96286956007106e-05,
+          "dark_shadow:glare_wave": 0.01459415619326159,
+          "low_contrast:glare_wave": 0.014554527497660879
+        },
+        "selected": "dark_shadow",
+        "probabilities": {
+          "dark_shadow": 0.971261203289032,
+          "low_contrast": 0.02859422378242016,
+          "glare_wave": 0.00014458256191574037
+        },
+        "global_choice": "low_contrast",
+        "per_image_choice": "dark_shadow",
+        "regret_pp": 0.0,
+        "global_gap_contribution_pp": 0.08598170897886076,
+        "foreground_fraction": 0.011981574856505101,
+        "per_image_best": true,
+        "strict_target_conflict": true,
+        "purpose": "Global target conflict"
+      },
+      "image_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/images/DJI_20250619093734_0119_V__dark_shadow_medium.jpg",
+      "mask_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/masks/DJI_20250619093734_0119_V__dark_shadow_medium.png",
+      "original_shape": [
+        1497,
+        1996,
+        3
+      ],
+      "roi_shape": [
+        896,
+        896,
+        3
+      ],
+      "mask_threshold_after_crop": 127,
+      "gt_foreground_pixels": 9619,
+      "pil_vs_router_cv2_roi": {
+        "different_pixels": 0,
+        "max_channel_difference": 0
+      },
+      "experts": {
+        "dark_shadow": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 151802,
+              "fp": 641395,
+              "fn": 118,
+              "tp": 9501
+            },
+            "foreground_iou": 0.01459415619326159,
+            "background_iou": 0.19135148081153136,
+            "miou": 0.10297281850239648
+          },
+          "observed": {
+            "confusion": {
+              "tn": 151731,
+              "fp": 641466,
+              "fn": 118,
+              "tp": 9501
+            },
+            "foreground_iou": 0.01459256471889231,
+            "background_iou": 0.19126198294498403,
+            "miou": 0.10292727383193817
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": -71,
+            "fp": 71,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou_delta_pp": -0.00015914743692786726,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "low_contrast": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 793197,
+              "fp": 0,
+              "fn": 9479,
+              "tp": 140
+            },
+            "foreground_iou": 0.014554527497660879,
+            "background_iou": 0.9881907519347781,
+            "miou": 0.5013726397162195
+          },
+          "observed": {
+            "confusion": {
+              "tn": 793197,
+              "fp": 0,
+              "fn": 9476,
+              "tp": 143
+            },
+            "foreground_iou": 0.014866410229753612,
+            "background_iou": 0.9881944453096093,
+            "miou": 0.5015304277696815
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": -3,
+            "tp": 3
+          },
+          "foreground_iou_delta_pp": 0.03118827320927331,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "glare_wave": {
+          "status": "exact_counts_and_iou_match",
+          "confusion_match": true,
+          "foreground_iou_match_at_1e_12": true,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 793197,
+              "fp": 0,
+              "fn": 9619,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9880184251434949,
+            "miou": 0.49400921257174746
+          },
+          "observed": {
+            "confusion": {
+              "tn": 793197,
+              "fp": 0,
+              "fn": 9619,
+              "tp": 0
+            },
+            "foreground_iou": 0.0,
+            "background_iou": 0.9880184251434949,
+            "miou": 0.49400921257174746
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou_delta_pp": 0.0,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        }
+      },
+      "input_per_image_best_experts": [
+        "dark_shadow"
+      ],
+      "matches_input": false,
+      "artifacts": {
+        "panel": "case-01/panel.png",
+        "raw_masks": [
+          "case-01/dark_shadow_mask.png",
+          "case-01/low_contrast_mask.png",
+          "case-01/glare_wave_mask.png"
+        ]
+      }
+    },
+    {
+      "case_id": "case-02",
+      "input": {
+        "image": "DJI_20250827111413_0150_V__low_contrast_medium.jpg",
+        "source_id": "DJI_20250827111413_0150_V",
+        "date": "20250827",
+        "split": "test",
+        "scene": "low_contrast",
+        "level": "medium",
+        "performance": {
+          "dark_shadow": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 124835,
+              "tp": 675986
+            },
+            "foreground_iou": 0.8441162257233514,
+            "background_iou": 0.015729716943940708,
+            "miou": 0.4299229713336461
+          },
+          "low_contrast": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 468896,
+              "tp": 331925
+            },
+            "foreground_iou": 0.4144808889876764,
+            "background_iou": 0.004236649245791489,
+            "miou": 0.20935876911673393
+          },
+          "glare_wave": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 24299,
+              "tp": 776522
+            },
+            "foreground_iou": 0.9696573891044316,
+            "background_iou": 0.07587282269719328,
+            "miou": 0.5227651059008124
+          },
+          "pooled": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 769351,
+              "tp": 31470
+            },
+            "foreground_iou": 0.039297171277975974,
+            "background_iou": 0.002586387950413952,
+            "miou": 0.020941779614194963
+          }
+        },
+        "winner": "glare_wave",
+        "top2_margin": 0.12554116338108012,
+        "same_scene_regret": 0.5551765001167552,
+        "regret": {
+          "dark_shadow": 0.12554116338108012,
+          "low_contrast": 0.5551765001167552,
+          "glare_wave": 0.0
+        },
+        "gain_over_pooled": {
+          "dark_shadow": 0.8048190544453755,
+          "low_contrast": 0.3751837177097004,
+          "glare_wave": 0.9303602178264556
+        },
+        "pairwise_gap": {
+          "dark_shadow:low_contrast": 0.42963533673567506,
+          "dark_shadow:glare_wave": -0.12554116338108012,
+          "low_contrast:glare_wave": -0.5551765001167552
+        },
+        "selected": "low_contrast",
+        "probabilities": {
+          "dark_shadow": 0.020545532926917076,
+          "low_contrast": 0.8873757719993591,
+          "glare_wave": 0.09207869321107864
+        },
+        "global_choice": "glare_wave",
+        "per_image_choice": "glare_wave",
+        "regret_pp": 55.51765001167552,
+        "global_gap_contribution_pp": 0.07496646353636202,
+        "foreground_fraction": 0.9975149972098214,
+        "per_image_best": false,
+        "strict_target_conflict": false,
+        "purpose": "Low contrast routing miss"
+      },
+      "image_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/images/DJI_20250827111413_0150_V__low_contrast_medium.jpg",
+      "mask_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/masks/DJI_20250827111413_0150_V__low_contrast_medium.png",
+      "original_shape": [
+        1497,
+        1996,
+        3
+      ],
+      "roi_shape": [
+        896,
+        896,
+        3
+      ],
+      "mask_threshold_after_crop": 127,
+      "gt_foreground_pixels": 800821,
+      "pil_vs_router_cv2_roi": {
+        "different_pixels": 0,
+        "max_channel_difference": 0
+      },
+      "experts": {
+        "dark_shadow": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 124835,
+              "tp": 675986
+            },
+            "foreground_iou": 0.8441162257233514,
+            "background_iou": 0.015729716943940708,
+            "miou": 0.4299229713336461
+          },
+          "observed": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 124793,
+              "tp": 676028
+            },
+            "foreground_iou": 0.8441686719004622,
+            "background_iou": 0.015734927595671515,
+            "miou": 0.42995179974806685
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": -42,
+            "tp": 42
+          },
+          "foreground_iou_delta_pp": 0.005244617711075428,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "low_contrast": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 468896,
+              "tp": 331925
+            },
+            "foreground_iou": 0.4144808889876764,
+            "background_iou": 0.004236649245791489,
+            "miou": 0.20935876911673393
+          },
+          "observed": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 468474,
+              "tp": 332347
+            },
+            "foreground_iou": 0.41500784819578906,
+            "background_iou": 0.004240449423872774,
+            "miou": 0.2096241488098309
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": -422,
+            "tp": 422
+          },
+          "foreground_iou_delta_pp": 0.052695920811268726,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "glare_wave": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 24299,
+              "tp": 776522
+            },
+            "foreground_iou": 0.9696573891044316,
+            "background_iou": 0.07587282269719328,
+            "miou": 0.5227651059008124
+          },
+          "observed": {
+            "confusion": {
+              "tn": 1995,
+              "fp": 0,
+              "fn": 24304,
+              "tp": 776517
+            },
+            "foreground_iou": 0.9696511455119184,
+            "background_iou": 0.07585839765770562,
+            "miou": 0.522754771584812
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": 5,
+            "tp": -5
+          },
+          "foreground_iou_delta_pp": -0.0006243592513111018,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        }
+      },
+      "input_per_image_best_experts": [
+        "glare_wave"
+      ],
+      "matches_input": false,
+      "artifacts": {
+        "panel": "case-02/panel.png",
+        "raw_masks": [
+          "case-02/dark_shadow_mask.png",
+          "case-02/low_contrast_mask.png",
+          "case-02/glare_wave_mask.png"
+        ]
+      }
+    },
+    {
+      "case_id": "case-03",
+      "input": {
+        "image": "DJI_20250904093821_0101_V__dark_shadow_weak.jpg",
+        "source_id": "DJI_20250904093821_0101_V",
+        "date": "20250904",
+        "split": "test",
+        "scene": "dark_shadow",
+        "level": "weak",
+        "performance": {
+          "dark_shadow": {
+            "confusion": {
+              "tn": 3349,
+              "fp": 744887,
+              "fn": 1,
+              "tp": 54579
+            },
+            "foreground_iou": 0.06826923437740394,
+            "background_iou": 0.004475854575488782,
+            "miou": 0.03637254447644636
+          },
+          "low_contrast": {
+            "confusion": {
+              "tn": 715181,
+              "fp": 33055,
+              "fn": 1122,
+              "tp": 53458
+            },
+            "foreground_iou": 0.6100074171278599,
+            "background_iou": 0.9543916258984357,
+            "miou": 0.7821995215131479
+          },
+          "glare_wave": {
+            "confusion": {
+              "tn": 734052,
+              "fp": 14184,
+              "fn": 7697,
+              "tp": 46883
+            },
+            "foreground_iou": 0.6817957070560177,
+            "background_iou": 0.9710543130145132,
+            "miou": 0.8264250100352655
+          },
+          "pooled": {
+            "confusion": {
+              "tn": 650068,
+              "fp": 98168,
+              "fn": 670,
+              "tp": 53910
+            },
+            "foreground_iou": 0.35293424463822765,
+            "background_iou": 0.8680234902644658,
+            "miou": 0.6104788674513467
+          }
+        },
+        "winner": "glare_wave",
+        "top2_margin": 0.07178828992815778,
+        "same_scene_regret": 0.6135264726786137,
+        "regret": {
+          "dark_shadow": 0.6135264726786137,
+          "low_contrast": 0.07178828992815778,
+          "glare_wave": 0.0
+        },
+        "gain_over_pooled": {
+          "dark_shadow": -0.2846650102608237,
+          "low_contrast": 0.25707317248963224,
+          "glare_wave": 0.32886146241779
+        },
+        "pairwise_gap": {
+          "dark_shadow:low_contrast": -0.5417381827504559,
+          "dark_shadow:glare_wave": -0.6135264726786137,
+          "low_contrast:glare_wave": -0.07178828992815778
+        },
+        "selected": "dark_shadow",
+        "probabilities": {
+          "dark_shadow": 0.9434740543365479,
+          "low_contrast": 0.05312330648303032,
+          "glare_wave": 0.0034026987850666046
+        },
+        "global_choice": "glare_wave",
+        "per_image_choice": "glare_wave",
+        "regret_pp": 61.35264726786137,
+        "global_gap_contribution_pp": 0.09845435003937072,
+        "foreground_fraction": 0.06798569036989796,
+        "per_image_best": false,
+        "strict_target_conflict": false,
+        "purpose": "Dark routing miss"
+      },
+      "image_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/images/DJI_20250904093821_0101_V__dark_shadow_weak.jpg",
+      "mask_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/masks/DJI_20250904093821_0101_V__dark_shadow_weak.png",
+      "original_shape": [
+        1497,
+        1996,
+        3
+      ],
+      "roi_shape": [
+        896,
+        896,
+        3
+      ],
+      "mask_threshold_after_crop": 127,
+      "gt_foreground_pixels": 54580,
+      "pil_vs_router_cv2_roi": {
+        "different_pixels": 0,
+        "max_channel_difference": 0
+      },
+      "experts": {
+        "dark_shadow": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 3349,
+              "fp": 744887,
+              "fn": 1,
+              "tp": 54579
+            },
+            "foreground_iou": 0.06826923437740394,
+            "background_iou": 0.004475854575488782,
+            "miou": 0.03637254447644636
+          },
+          "observed": {
+            "confusion": {
+              "tn": 3341,
+              "fp": 744895,
+              "fn": 1,
+              "tp": 54579
+            },
+            "foreground_iou": 0.06826855123674912,
+            "background_iou": 0.004465162775965369,
+            "miou": 0.036366857006357244
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": -8,
+            "fp": 8,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou_delta_pp": -6.83140654822445e-05,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "low_contrast": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 715181,
+              "fp": 33055,
+              "fn": 1122,
+              "tp": 53458
+            },
+            "foreground_iou": 0.6100074171278599,
+            "background_iou": 0.9543916258984357,
+            "miou": 0.7821995215131479
+          },
+          "observed": {
+            "confusion": {
+              "tn": 714990,
+              "fp": 33246,
+              "fn": 1121,
+              "tp": 53459
+            },
+            "foreground_iou": 0.6086921868239473,
+            "background_iou": 0.9541380143242807,
+            "miou": 0.781415100574114
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": -191,
+            "fp": 191,
+            "fn": -1,
+            "tp": 1
+          },
+          "foreground_iou_delta_pp": -0.13152303039125623,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "glare_wave": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 734052,
+              "fp": 14184,
+              "fn": 7697,
+              "tp": 46883
+            },
+            "foreground_iou": 0.6817957070560177,
+            "background_iou": 0.9710543130145132,
+            "miou": 0.8264250100352655
+          },
+          "observed": {
+            "confusion": {
+              "tn": 734015,
+              "fp": 14221,
+              "fn": 7691,
+              "tp": 46889
+            },
+            "foreground_iou": 0.6815162570311478,
+            "background_iou": 0.9710130740137606,
+            "miou": 0.8262646655224541
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": -37,
+            "fp": 37,
+            "fn": -6,
+            "tp": 6
+          },
+          "foreground_iou_delta_pp": -0.027945002486984283,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        }
+      },
+      "input_per_image_best_experts": [
+        "glare_wave"
+      ],
+      "matches_input": false,
+      "artifacts": {
+        "panel": "case-03/panel.png",
+        "raw_masks": [
+          "case-03/dark_shadow_mask.png",
+          "case-03/low_contrast_mask.png",
+          "case-03/glare_wave_mask.png"
+        ]
+      }
+    },
+    {
+      "case_id": "case-04",
+      "input": {
+        "image": "DJI_20250904093609_0069_V__dark_shadow_weak.jpg",
+        "source_id": "DJI_20250904093609_0069_V",
+        "date": "20250904",
+        "split": "test",
+        "scene": "dark_shadow",
+        "level": "weak",
+        "performance": {
+          "dark_shadow": {
+            "confusion": {
+              "tn": 169482,
+              "fp": 749,
+              "fn": 466773,
+              "tp": 165812
+            },
+            "foreground_iou": 0.26180814546511005,
+            "background_iou": 0.26606112363501644,
+            "miou": 0.2639346345500633
+          },
+          "low_contrast": {
+            "confusion": {
+              "tn": 169474,
+              "fp": 757,
+              "fn": 533708,
+              "tp": 98877
+            },
+            "foreground_iou": 0.15611944257604896,
+            "background_iou": 0.24075097416111338,
+            "miou": 0.19843520836858117
+          },
+          "glare_wave": {
+            "confusion": {
+              "tn": 169656,
+              "fp": 575,
+              "fn": 565928,
+              "tp": 66657
+            },
+            "foreground_iou": 0.10527670730936887,
+            "background_iou": 0.2304610824563715,
+            "miou": 0.16786889488287018
+          },
+          "pooled": {
+            "confusion": {
+              "tn": 169213,
+              "fp": 1018,
+              "fn": 468574,
+              "tp": 164011
+            },
+            "foreground_iou": 0.25885451931256637,
+            "background_iou": 0.26488991163187514,
+            "miou": 0.2618722154722207
+          }
+        },
+        "winner": "dark_shadow",
+        "top2_margin": 0.1056887028890611,
+        "same_scene_regret": 0.0,
+        "regret": {
+          "dark_shadow": 0.0,
+          "low_contrast": 0.1056887028890611,
+          "glare_wave": 0.15653143815574116
+        },
+        "gain_over_pooled": {
+          "dark_shadow": 0.002953626152543687,
+          "low_contrast": -0.10273507673651741,
+          "glare_wave": -0.15357781200319748
+        },
+        "pairwise_gap": {
+          "dark_shadow:low_contrast": 0.1056887028890611,
+          "dark_shadow:glare_wave": 0.15653143815574116,
+          "low_contrast:glare_wave": 0.05084273526668008
+        },
+        "selected": "dark_shadow",
+        "probabilities": {
+          "dark_shadow": 0.8010971546173096,
+          "low_contrast": 0.19027726352214813,
+          "glare_wave": 0.008625580929219723
+        },
+        "global_choice": "dark_shadow",
+        "per_image_choice": "dark_shadow",
+        "regret_pp": 0.0,
+        "global_gap_contribution_pp": 0.0,
+        "foreground_fraction": 0.7879576391103317,
+        "per_image_best": true,
+        "strict_target_conflict": false,
+        "purpose": "All experts struggle"
+      },
+      "image_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/images/DJI_20250904093609_0069_V__dark_shadow_weak.jpg",
+      "mask_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/masks/DJI_20250904093609_0069_V__dark_shadow_weak.png",
+      "original_shape": [
+        1497,
+        1996,
+        3
+      ],
+      "roi_shape": [
+        896,
+        896,
+        3
+      ],
+      "mask_threshold_after_crop": 127,
+      "gt_foreground_pixels": 632585,
+      "pil_vs_router_cv2_roi": {
+        "different_pixels": 0,
+        "max_channel_difference": 0
+      },
+      "experts": {
+        "dark_shadow": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 169482,
+              "fp": 749,
+              "fn": 466773,
+              "tp": 165812
+            },
+            "foreground_iou": 0.26180814546511005,
+            "background_iou": 0.26606112363501644,
+            "miou": 0.2639346345500633
+          },
+          "observed": {
+            "confusion": {
+              "tn": 169482,
+              "fp": 749,
+              "fn": 466838,
+              "tp": 165747
+            },
+            "foreground_iou": 0.2617055139941958,
+            "background_iou": 0.26603397748124613,
+            "miou": 0.26386974573772093
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": 65,
+            "tp": -65
+          },
+          "foreground_iou_delta_pp": -0.010263147091427172,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "low_contrast": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 169474,
+              "fp": 757,
+              "fn": 533708,
+              "tp": 98877
+            },
+            "foreground_iou": 0.15611944257604896,
+            "background_iou": 0.24075097416111338,
+            "miou": 0.19843520836858117
+          },
+          "observed": {
+            "confusion": {
+              "tn": 169474,
+              "fp": 757,
+              "fn": 533642,
+              "tp": 98943
+            },
+            "foreground_iou": 0.15622365167634547,
+            "background_iou": 0.2407735486373252,
+            "miou": 0.19849860015683535
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": -66,
+            "tp": 66
+          },
+          "foreground_iou_delta_pp": 0.010420910029651509,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "glare_wave": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 169656,
+              "fp": 575,
+              "fn": 565928,
+              "tp": 66657
+            },
+            "foreground_iou": 0.10527670730936887,
+            "background_iou": 0.2304610824563715,
+            "miou": 0.16786889488287018
+          },
+          "observed": {
+            "confusion": {
+              "tn": 169656,
+              "fp": 575,
+              "fn": 565917,
+              "tp": 66668
+            },
+            "foreground_iou": 0.10529408048518542,
+            "background_iou": 0.23046452615506666,
+            "miou": 0.16787930332012604
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": -11,
+            "tp": 11
+          },
+          "foreground_iou_delta_pp": 0.0017373175816542963,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        }
+      },
+      "input_per_image_best_experts": [
+        "dark_shadow"
+      ],
+      "matches_input": false,
+      "artifacts": {
+        "panel": "case-04/panel.png",
+        "raw_masks": [
+          "case-04/dark_shadow_mask.png",
+          "case-04/low_contrast_mask.png",
+          "case-04/glare_wave_mask.png"
+        ]
+      }
+    },
+    {
+      "case_id": "case-05",
+      "input": {
+        "image": "DJI_20250910093146_0013_V__low_contrast_strong.jpg",
+        "source_id": "DJI_20250910093146_0013_V",
+        "date": "20250910",
+        "split": "validation",
+        "scene": "low_contrast",
+        "level": "strong",
+        "performance": {
+          "dark_shadow": {
+            "confusion": {
+              "tn": 80019,
+              "fp": 5431,
+              "fn": 5220,
+              "tp": 712146
+            },
+            "foreground_iou": 0.985264188976988,
+            "background_iou": 0.8825300540421308,
+            "miou": 0.9338971215095594
+          },
+          "low_contrast": {
+            "confusion": {
+              "tn": 82139,
+              "fp": 3311,
+              "fn": 378578,
+              "tp": 338788
+            },
+            "foreground_iou": 0.47009686725120964,
+            "background_iou": 0.177013025076073,
+            "miou": 0.32355494616364133
+          },
+          "glare_wave": {
+            "confusion": {
+              "tn": 81593,
+              "fp": 3857,
+              "fn": 66782,
+              "tp": 650584
+            },
+            "foreground_iou": 0.9020566454480792,
+            "background_iou": 0.5359779809764045,
+            "miou": 0.7190173132122418
+          },
+          "pooled": {
+            "confusion": {
+              "tn": 84460,
+              "fp": 990,
+              "fn": 443966,
+              "tp": 273400
+            },
+            "foreground_iou": 0.3805912388843415,
+            "background_iou": 0.1595342792813213,
+            "miou": 0.2700627590828314
+          }
+        },
+        "winner": "dark_shadow",
+        "top2_margin": 0.0832075435289088,
+        "same_scene_regret": 0.5151673217257784,
+        "regret": {
+          "dark_shadow": 0.0,
+          "low_contrast": 0.5151673217257784,
+          "glare_wave": 0.0832075435289088
+        },
+        "gain_over_pooled": {
+          "dark_shadow": 0.6046729500926464,
+          "low_contrast": 0.08950562836686815,
+          "glare_wave": 0.5214654065637376
+        },
+        "pairwise_gap": {
+          "dark_shadow:low_contrast": 0.5151673217257784,
+          "dark_shadow:glare_wave": 0.0832075435289088,
+          "low_contrast:glare_wave": -0.43195977819686954
+        },
+        "selected": "low_contrast",
+        "probabilities": {
+          "dark_shadow": 0.07439227402210236,
+          "low_contrast": 0.9098305106163025,
+          "glare_wave": 0.015777278691530228
+        },
+        "global_choice": "dark_shadow",
+        "per_image_choice": "dark_shadow",
+        "regret_pp": 51.51673217257784,
+        "global_gap_contribution_pp": 0.06760630582191872,
+        "foreground_fraction": 0.893562161192602,
+        "per_image_best": false,
+        "strict_target_conflict": false,
+        "purpose": "Validation low contrast miss"
+      },
+      "image_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/images/DJI_20250910093146_0013_V__low_contrast_strong.jpg",
+      "mask_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/masks/DJI_20250910093146_0013_V__low_contrast_strong.png",
+      "original_shape": [
+        1497,
+        1996,
+        3
+      ],
+      "roi_shape": [
+        896,
+        896,
+        3
+      ],
+      "mask_threshold_after_crop": 127,
+      "gt_foreground_pixels": 717366,
+      "pil_vs_router_cv2_roi": {
+        "different_pixels": 0,
+        "max_channel_difference": 0
+      },
+      "experts": {
+        "dark_shadow": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 80019,
+              "fp": 5431,
+              "fn": 5220,
+              "tp": 712146
+            },
+            "foreground_iou": 0.985264188976988,
+            "background_iou": 0.8825300540421308,
+            "miou": 0.9338971215095594
+          },
+          "observed": {
+            "confusion": {
+              "tn": 80020,
+              "fp": 5430,
+              "fn": 5200,
+              "tp": 712166
+            },
+            "foreground_iou": 0.985293222430672,
+            "background_iou": 0.8827357970215113,
+            "miou": 0.9340145097260917
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 1,
+            "fp": -1,
+            "fn": -20,
+            "tp": 20
+          },
+          "foreground_iou_delta_pp": 0.0029033453683990906,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "low_contrast": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 82139,
+              "fp": 3311,
+              "fn": 378578,
+              "tp": 338788
+            },
+            "foreground_iou": 0.47009686725120964,
+            "background_iou": 0.177013025076073,
+            "miou": 0.32355494616364133
+          },
+          "observed": {
+            "confusion": {
+              "tn": 82135,
+              "fp": 3315,
+              "fn": 378570,
+              "tp": 338796
+            },
+            "foreground_iou": 0.4701053586815803,
+            "background_iou": 0.17700745657514763,
+            "miou": 0.32355640762836396
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": -4,
+            "fp": 4,
+            "fn": -8,
+            "tp": 8
+          },
+          "foreground_iou_delta_pp": 0.0008491430370682895,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "glare_wave": {
+          "status": "mismatch",
+          "confusion_match": false,
+          "foreground_iou_match_at_1e_12": false,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 81593,
+              "fp": 3857,
+              "fn": 66782,
+              "tp": 650584
+            },
+            "foreground_iou": 0.9020566454480792,
+            "background_iou": 0.5359779809764045,
+            "miou": 0.7190173132122418
+          },
+          "observed": {
+            "confusion": {
+              "tn": 81595,
+              "fp": 3855,
+              "fn": 66704,
+              "tp": 650662
+            },
+            "foreground_iou": 0.9021672968479841,
+            "background_iou": 0.5362658885076962,
+            "miou": 0.7192165926778402
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 2,
+            "fp": -2,
+            "fn": -78,
+            "tp": 78
+          },
+          "foreground_iou_delta_pp": 0.011065139990495965,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        }
+      },
+      "input_per_image_best_experts": [
+        "dark_shadow"
+      ],
+      "matches_input": false,
+      "artifacts": {
+        "panel": "case-05/panel.png",
+        "raw_masks": [
+          "case-05/dark_shadow_mask.png",
+          "case-05/low_contrast_mask.png",
+          "case-05/glare_wave_mask.png"
+        ]
+      }
+    },
+    {
+      "case_id": "case-06",
+      "input": {
+        "image": "DJI_20250828110613_0065_V__low_contrast_strong.jpg",
+        "source_id": "DJI_20250828110613_0065_V",
+        "date": "20250828",
+        "split": "validation",
+        "scene": "low_contrast",
+        "level": "strong",
+        "performance": {
+          "dark_shadow": {
+            "confusion": {
+              "tn": 23,
+              "fp": 1623,
+              "fn": 0,
+              "tp": 801170
+            },
+            "foreground_iou": 0.9979783082313872,
+            "background_iou": 0.013973268529769137,
+            "miou": 0.5059757883805782
+          },
+          "low_contrast": {
+            "confusion": {
+              "tn": 93,
+              "fp": 1553,
+              "fn": 1,
+              "tp": 801169
+            },
+            "foreground_iou": 0.998064089355855,
+            "background_iou": 0.056466302367941715,
+            "miou": 0.5272651958618984
+          },
+          "glare_wave": {
+            "confusion": {
+              "tn": 35,
+              "fp": 1611,
+              "fn": 0,
+              "tp": 801170
+            },
+            "foreground_iou": 0.9979932260479508,
+            "background_iou": 0.0212636695018226,
+            "miou": 0.5096284477748867
+          },
+          "pooled": {
+            "confusion": {
+              "tn": 7,
+              "fp": 1639,
+              "fn": 0,
+              "tp": 801170
+            },
+            "foreground_iou": 0.9979584185030312,
+            "background_iou": 0.00425273390036452,
+            "miou": 0.5011055762016979
+          }
+        },
+        "winner": "low_contrast",
+        "top2_margin": 7.086330790417872e-05,
+        "same_scene_regret": 0.0,
+        "regret": {
+          "dark_shadow": 8.578112446777642e-05,
+          "low_contrast": 0.0,
+          "glare_wave": 7.086330790417872e-05
+        },
+        "gain_over_pooled": {
+          "dark_shadow": 1.9889728355981795e-05,
+          "low_contrast": 0.00010567085282375821,
+          "glare_wave": 3.480754491957949e-05
+        },
+        "pairwise_gap": {
+          "dark_shadow:low_contrast": -8.578112446777642e-05,
+          "dark_shadow:glare_wave": -1.4917816563597697e-05,
+          "low_contrast:glare_wave": 7.086330790417872e-05
+        },
+        "selected": "low_contrast",
+        "probabilities": {
+          "dark_shadow": 0.08422686904668808,
+          "low_contrast": 0.5666625499725342,
+          "glare_wave": 0.3491106629371643
+        },
+        "global_choice": "low_contrast",
+        "per_image_choice": "low_contrast",
+        "regret_pp": 0.0,
+        "global_gap_contribution_pp": 0.0,
+        "foreground_fraction": 0.9979497169961735,
+        "per_image_best": true,
+        "strict_target_conflict": false,
+        "purpose": "Low contrast correct control"
+      },
+      "image_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/images/DJI_20250828110613_0065_V__low_contrast_strong.jpg",
+      "mask_path": "/home/tsk/projects/cyanobacteria_mae/experiments/v1-mechanism-scenes-20261004/dataset/masks/DJI_20250828110613_0065_V__low_contrast_strong.png",
+      "original_shape": [
+        1497,
+        1996,
+        3
+      ],
+      "roi_shape": [
+        896,
+        896,
+        3
+      ],
+      "mask_threshold_after_crop": 127,
+      "gt_foreground_pixels": 801170,
+      "pil_vs_router_cv2_roi": {
+        "different_pixels": 0,
+        "max_channel_difference": 0
+      },
+      "experts": {
+        "dark_shadow": {
+          "status": "exact_counts_and_iou_match",
+          "confusion_match": true,
+          "foreground_iou_match_at_1e_12": true,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 23,
+              "fp": 1623,
+              "fn": 0,
+              "tp": 801170
+            },
+            "foreground_iou": 0.9979783082313872,
+            "background_iou": 0.013973268529769137,
+            "miou": 0.5059757883805782
+          },
+          "observed": {
+            "confusion": {
+              "tn": 23,
+              "fp": 1623,
+              "fn": 0,
+              "tp": 801170
+            },
+            "foreground_iou": 0.9979783082313872,
+            "background_iou": 0.013973268529769137,
+            "miou": 0.5059757883805782
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou_delta_pp": 0.0,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "low_contrast": {
+          "status": "exact_counts_and_iou_match",
+          "confusion_match": true,
+          "foreground_iou_match_at_1e_12": true,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 93,
+              "fp": 1553,
+              "fn": 1,
+              "tp": 801169
+            },
+            "foreground_iou": 0.998064089355855,
+            "background_iou": 0.056466302367941715,
+            "miou": 0.5272651958618984
+          },
+          "observed": {
+            "confusion": {
+              "tn": 93,
+              "fp": 1553,
+              "fn": 1,
+              "tp": 801169
+            },
+            "foreground_iou": 0.998064089355855,
+            "background_iou": 0.056466302367941715,
+            "miou": 0.5272651958618984
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou_delta_pp": 0.0,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        },
+        "glare_wave": {
+          "status": "exact_counts_and_iou_match",
+          "confusion_match": true,
+          "foreground_iou_match_at_1e_12": true,
+          "input_iou_consistent_with_input_counts": true,
+          "expected": {
+            "confusion": {
+              "tn": 35,
+              "fp": 1611,
+              "fn": 0,
+              "tp": 801170
+            },
+            "foreground_iou": 0.9979932260479508,
+            "background_iou": 0.0212636695018226,
+            "miou": 0.5096284477748867
+          },
+          "observed": {
+            "confusion": {
+              "tn": 35,
+              "fp": 1611,
+              "fn": 0,
+              "tp": 801170
+            },
+            "foreground_iou": 0.9979932260479508,
+            "background_iou": 0.0212636695018226,
+            "miou": 0.5096284477748867
+          },
+          "confusion_delta_observed_minus_expected": {
+            "tn": 0,
+            "fp": 0,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou_delta_pp": 0.0,
+          "gt_foreground_count_match": true,
+          "total_pixel_count_match": true
+        }
+      },
+      "input_per_image_best_experts": [
+        "low_contrast"
+      ],
+      "matches_input": true,
+      "artifacts": {
+        "panel": "case-06/panel.png",
+        "raw_masks": [
+          "case-06/dark_shadow_mask.png",
+          "case-06/low_contrast_mask.png",
+          "case-06/glare_wave_mask.png"
+        ]
+      }
+    }
+  ],
+  "plot_warnings": [],
+  "all_cases_match": false
+}
