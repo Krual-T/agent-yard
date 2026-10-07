@@ -107,6 +107,10 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 三组测试补评完成：** 用户问测试集表现，已使用三组validation选好的router.pt完整RGB评测相同1,737张增强test（每场景579），test-rgb/protocol均success，未重新训练或改选epoch。冻结／原lr／低lr前景、背景、mIoU依次75.47249/84.58570/80.02909%、75.35845/84.51539/79.93692%、75.71949/84.76899/80.24424%。低lr在本次test数值最好，前景较混合73.07493%高2.64点，较上一版75.68309%仅高0.0364点，距全局fg oracle80.96183%仍5.24点；不能称为明确突破。
+
+低lr暗光／弱对比／反光前景77.67805/72.97030/76.67683%，原lr76.96589/72.18093/77.10748%，上一版76.79215/73.41290/76.96114%。低lr相对原lr改善暗光和弱对比、牺牲部分反光；相对上一版弱对比仍低。validation与test排序不同，未据test反向选轮或启动新训练。完整[测试对比](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md#测试集补评用户随后授权)，精确summary/protocol已归档各分支test目录；以下“未测test”为本次补评前历史状态。
+
 **2026-10-07 21:57 三组解冻诊断全部完成：** 全部12轮，protocol success，RGB完整增强validation复评及逐图选择核对通过，pipeline为`ROUTER_DIAGNOSTIC_COMPLETE`，双GPU空闲，不重复启动。冻结／原lr1e-5／低lr1e-6分别选12／4／12轮，validation前景／背景／mIoU为77.38403/86.45071/81.91737%、77.60314/86.54638/82.07476%、77.54412/86.54758/82.04585%。最好前景距混合低0.31点、距全局fg oracle低3.17点，未超过上一版scene初始化77.79357%。本次未跑test。
 
 原lr全量train同目标loss0.1648→0.0111，val0.4923→1.1269，训练拟合持续加强但验证没有同步改善；低lr减缓恶化、最佳推迟至窗口末轮，不能认定已收敛。三组弱对比前景76.5443／76.5552／76.5584%，几乎不变。Jarvis建议下一步优先看弱对比共同错选的增强RGB／GT／专家mask和日期分布，以区分特征不足与专家优势变化，尚未执行额外训练。完整[最终结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md#最终结果2157查询)及results-router-diagnostic-20261007/comparison.json已归档，曲线在本地tmp/router-diagnostic-full-20261007；以下为启动和历史记录。
