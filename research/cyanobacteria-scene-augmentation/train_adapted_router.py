@@ -102,10 +102,20 @@ def make_head(dim):
     return nn.Sequential(nn.Linear(dim, 128), nn.ReLU(), nn.Dropout(.2), nn.Linear(128, 3))
 
 
-def pairwise_cost(logits, quality):
-    """All three pairwise ordering losses, weighted by the supplied quality gap."""
+def pairwise_gaps(quality, background_quality=None):
+    """Foreground first; use background only for exact foreground ties."""
     left, right = [0, 0, 1], [1, 2, 2]
     gap = quality[:, left] - quality[:, right]
+    if background_quality is not None:
+        background_gap = background_quality[:, left] - background_quality[:, right]
+        gap = torch.where(gap == 0, background_gap, gap)
+    return gap
+
+
+def pairwise_cost(logits, quality, background_quality=None):
+    """All three pairwise ordering losses, weighted by the supplied quality gap."""
+    left, right = [0, 0, 1], [1, 2, 2]
+    gap = pairwise_gaps(quality, background_quality).to(logits.dtype)
     margin = logits[:, left] - logits[:, right]
     return (gap.abs() * F.softplus(-gap.sign() * margin)).sum(1)
 
@@ -208,13 +218,23 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
     # Keep validation's original fg-IoU labels when only the training reward changes.
     labels = torch.as_tensor(quality.argmax(1), device=args.device)
     objective_quality = getattr(args, "objective_quality", None)
+    background_quality = getattr(args, "background_quality", None)
+    if background_quality is not None:
+        if objective_quality is not None or getattr(args, "loss", None) != "pairwise_cost":
+            raise ValueError("Background tie supervision requires foreground pairwise training")
+        if background_quality.shape != quality.shape or not np.isfinite(background_quality).all():
+            raise ValueError("Background quality must be finite and match foreground quality")
     if objective_quality is not None:
         if not stage2_only or getattr(args, "loss", None) != "pairwise_cost":
             raise ValueError("Objective quality override requires stage2-only pairwise training")
         if objective_quality.shape != quality.shape or not np.isfinite(objective_quality).all():
             raise ValueError("Objective quality must be finite and match the foreground quality matrix")
+    # Test ties before FP32 rounding: nearby but unequal IoUs must keep their order.
+    quality_dtype = torch.float64 if background_quality is not None else torch.float32
     quality_tensor = torch.as_tensor(quality if objective_quality is None else objective_quality,
-                                     dtype=torch.float32, device=args.device)
+                                     dtype=quality_dtype, device=args.device)
+    background_tensor = (None if background_quality is None else
+                         torch.as_tensor(background_quality, dtype=torch.float64, device=args.device))
     objective = getattr(args, "loss", "gain_ce")
     if objective not in ("gain_ce", "pairwise_cost", "cost_sensitive_ce"):
         raise ValueError(f"Unknown routing loss: {objective}")
@@ -238,7 +258,8 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
         mean_weight = weights[indices].mean()
         if objective == "pairwise_cost":
             q = quality_tensor[indices]
-            normalizer = (q[:, [0, 0, 1]] - q[:, [1, 2, 2]]).abs().sum(1).mean().clamp_min(1e-8)
+            bg = None if background_tensor is None else background_tensor[indices]
+            normalizer = pairwise_gaps(q, bg).float().abs().sum(1).mean().clamp_min(1e-8)
         elif objective == "cost_sensitive_ce":
             normalizer = cost_sensitive_normalizer(quality_tensor[indices])
         else:
@@ -281,7 +302,10 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
                     else:
                         logits = classifier(pooled[batch].float())
                     if objective == "pairwise_cost":
-                        losses = pairwise_cost(logits.float(), quality_tensor[batch]) / normalizer
+                        if background_tensor is None:
+                            losses = pairwise_cost(logits.float(), quality_tensor[batch]) / normalizer
+                        else:
+                            losses = pairwise_cost(logits.float(), quality_tensor[batch], background_tensor[batch]) / normalizer
                     elif objective == "cost_sensitive_ce":
                         losses = cost_sensitive_ce(logits.float(), quality_tensor[batch]) / normalizer
                     else:
@@ -312,7 +336,7 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
             entry["seconds"] = time.perf_counter() - start
             history.append(entry)
             print(json.dumps({"fit": label, "stage": stage + 1, **entry}), flush=True)
-            if stage == 1 and observer is not None:
+            if observer is not None:
                 # Observers own RNG preservation; restore train/eval modes next epoch.
                 observer(stage=stage + 1, epoch=epoch, encoder=encoder, head=classifier, entry=entry,
                          normalizer=float(normalizer), validation_logits=validation_logits,

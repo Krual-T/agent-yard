@@ -143,8 +143,8 @@ def train(args, inputs, coefficient, source):
         print("UTILITY_GPU_SMOKE_PASS", flush=True)
 
 
-def followup(args, run_root):
-    result = {"scope": SCOPE, "splits": {}}
+def followup(args, run_root, *, method="pixel_utility", scope=SCOPE, display="Pixel utility"):
+    result = {"scope": scope, "splits": {}}
     for split in ("validation", "test"):
         target = run_root / (split + "-rgb")
         target.mkdir()
@@ -161,7 +161,7 @@ def followup(args, run_root):
         control_dir = args.control / (split + "-rgb")
         old = saved_predictions(control_dir / "predictions.csv", rows)
         summary = json.loads((target / "summary.json").read_text())
-        policies = {"pixel_utility": [r["selected"] for r in new],
+        policies = {method: [r["selected"] for r in new],
                     "foreground_iou_control": [r["selected"] for r in old], "pooled": ["pooled"] * len(rows)}
         result["splits"][split] = {"overall": {name: {**s.summarize(rows, choices), "operating": operating_metrics(rows, choices)}
                                                  for name, choices in policies.items()},
@@ -180,12 +180,12 @@ def followup(args, run_root):
     history = json.loads((args.output / "diagnostics.json").read_text())
     control = json.loads((args.control / "diagnostics.json").read_text())
     fig, axes = plt.subplots(1, 2, figsize=(11, 4), layout="constrained")
-    for entries, name in ((history, "Pixel utility"), (control, "Per-image fgIoU")):
+    for entries, name in ((history, display), (control, "Per-image fgIoU")):
         axes[0].plot([e["epoch"] for e in entries], [100*e["validation"]["foreground_iou"] for e in entries], "o-", label=name)
-    axes[0].set(xlabel="Stage-two epoch", ylabel="Validation foreground IoU (%)", title="Same start and low LR; different supervision")
+    axes[0].set(xlabel="Stage-two epoch", ylabel="Validation foreground IoU (%)", title="Validation selection across stage two")
     for split, color in (("train_diagnostic", "#2878a0"), ("validation", "#c96344")):
         axes[1].plot([e["epoch"] for e in history], [e[split]["objective_loss"] for e in history], label=split, color=color)
-    axes[1].set(xlabel="Stage-two epoch", ylabel="Same normalized utility loss", title="New objective: full train / validation")
+    axes[1].set(xlabel="Stage-two epoch", ylabel="Same normalized objective loss", title="New objective: full train / validation")
     for ax in axes:
         ax.legend()
         ax.grid(alpha=.2)

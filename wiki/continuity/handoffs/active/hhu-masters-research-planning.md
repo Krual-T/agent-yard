@@ -107,6 +107,10 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 23:33 前景并列补背景监督已启动：** 用户要求先明确真值冠军，并强调方案简单，随后“go”授权实施。规则仅为fg不同用原fg差，fg精确相同时用bg差，双同零惩罚；两个阶段统一，无新loss系数或并列阈值。官方SigLIP＋fresh头重训stage1固定5轮，stage2低lr12轮，其他课程／数据／优化器／选模沿用旧low_lr；不继承旧头、不新增数据。完整train7389／val1674逐轮监控，完成自动RGB val核对和test1737。新规则为263张train／35张val补充pair排序，stage1 easy各3张；非并列不改目标顺序。
+
+共享旧检查、新并列CPU真实两阶段fit检查及GPU两阶段小试通过；代码`experiments/router-ties-code-20261007/`、输出`experiments/router-ties-20261007/`、外层日志同名加`-pipeline.log`，先查状态，勿重复启动。完成标记`TIES_ROUTER_COMPLETE`；逐图真值`supervision-train.jsonl`／`supervision-validation.jsonl`，等价赢家保留集合。详见[协议与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_TIES_20261007.md)。前一轮后建议的新增强尚未执行，本轮优先检验仅补并列监督。
+
 **2026-10-07 像素收益监督单变量对照已完成，无收益：** 用户“go”授权执行，仅把stage2 pairwise质量从逐图fgIoU改为`(TP−λFP)/802816`，λ=.940567313775123取旧low_lr所选第12轮完整train预测并固定。共用原官方SigLIP＋阶段一第5轮头，tail lr1e-6／head1e-4、seed43、12轮无早停、原35轮cosine，完整增强train7389／val1674；不原图、不K折、不新增强。12个新epoch都未超过起点，按validation全局fgIoU选回5+0轮，完整RGB validation逐图选择核对通过，test1737完成。
 
 本轮选模test前景／背景／mIoU=75.32296／84.49241／79.90768%，旧low_lr=75.71949／84.76899／80.24424%；暗光／弱对比／反光前景77.45903／72.65093／76.02234%，三场景均低。该模型实际就是公共阶段一，成绩不能归因于新监督收益；保留旧low_lr，不替换。新目标train loss .15570→.08163，val .60896→.78487；误报、漏检、面积MAE也未优于旧模型。新目标下有前景train同名场景专家最优75.54%，val仅48.78%，支持场景关联泛化落差仍在，未唯一分离其成因。

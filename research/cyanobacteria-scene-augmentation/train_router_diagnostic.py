@@ -86,11 +86,12 @@ def prepare(args, inputs):
 
 
 class Observer:
-    def __init__(self, args, inputs, protocol, objective_quality=None):
+    def __init__(self, args, inputs, protocol, objective_quality=None, background_quality=None):
         self.args, self.protocol = args, protocol
         self.rows, self.quality, train_idx, self.valid_idx, self.prefix, self.pooled = inputs
         self.train_idx = train_idx
         self.objective_quality = self.quality if objective_quality is None else objective_quality
+        self.background_quality = background_quality
         self.meta = metadata(self.rows, train_idx, self.valid_idx)
         self.history = []
         self.best_key = (-float("inf"), -float("inf"))
@@ -106,8 +107,11 @@ class Observer:
         chosen = logits.argmax(1)
         labels = [s.EXPERTS[i] for i in chosen.tolist()]
         regret = q.max(1).values - q[s.torch.arange(len(q)), chosen]
-        objective_q = s.torch.tensor(self.objective_quality[indices], dtype=s.torch.float32)
-        costs = pairwise_cost(logits, objective_q) / normalizer
+        objective_q = s.torch.tensor(self.objective_quality[indices], dtype=(s.torch.float64
+                                     if self.background_quality is not None else s.torch.float32))
+        background_q = (None if self.background_quality is None else
+                        s.torch.tensor(self.background_quality[indices], dtype=s.torch.float64))
+        costs = pairwise_cost(logits, objective_q, background_q) / normalizer
         def group(ids):
             scores = s.summarize([rows[i] for i in ids], [labels[i] for i in ids])
             empty = [i for i in ids if rows[i]["performance"][s.EXPERTS[0]]["confusion"]["tp"] +
@@ -160,7 +164,7 @@ class Observer:
                 self.history.append(result)
                 s.write_json(self.args.output / "diagnostics.json", self.history)
                 key = (valid["foreground_iou"], -entry["validation"]["ce"])
-                snapshot_meta = {**self.meta, "stage_epochs": [5, epoch]}
+                snapshot_meta = {**self.meta, "stage_epochs": [self.protocol.get("stage1_epochs", 5), epoch]}
                 if epoch == 0:
                     s.checkpoint(self.args.output / "epoch0.pt", encoder, head, self.protocol, **snapshot_meta)
                 if key > self.best_key:
