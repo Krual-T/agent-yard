@@ -265,14 +265,24 @@ def write_report(rows, probabilities, output, label, scope, **metadata):
     write_json(output / "summary.json", report)
     lines = ["# Split router evaluation", "", scope, "", "| Policy | fgIoU | bgIoU | mIoU |",
              "| --- | ---: | ---: | ---: |"]
-    for name, values in report["overall"].items():
+    primary = (label, "pooled", "global_fg_oracle")
+    for name in primary:
+        if name not in report["overall"]:
+            continue
+        values = report["overall"][name]
         lines.append(f"| {name} | " + " | ".join(f"{values[k] * 100:.2f}%" for k in
                                                 ("foreground_iou", "background_iou", "miou")) + " |")
     lines += ["", "| Scene | Policy | fgIoU | bgIoU | mIoU |", "| --- | --- | ---: | ---: | ---: |"]
     for scene, policies in report["by_scene"].items():
-        for name, values in policies.items():
+        for name in primary:
+            if name not in policies:
+                continue
+            values = policies[name]
             lines.append(f"| {scene} | {name} | " + " | ".join(f"{values[k] * 100:.2f}%" for k in
                                                             ("foreground_iou", "background_iou", "miou")) + " |")
+    lines += ["", "Oracle maximizes aggregate foreground IoU over this split; its scene rows, "
+              "background IoU and mIoU use that same selection, not separate optima. "
+              "Additional single-expert controls remain in summary.json."]
     (output / "report.md").write_text("\n".join(lines) + "\n")
     return report
 
@@ -284,22 +294,30 @@ def train(args):
     require_disjoint(training, validation, "Router train / validation")
     if {r["image"] for r in train_rows} & {r["image"] for r in validation_rows}:
         raise ValueError("Train/validation image overlap")
-    initial = torch.load(args.encoder_init, map_location="cpu", weights_only=True)
-    check_scene_origin(initial, train_rows, validation_rows)
     base = Encoder("siglip2", args.weights).eval()
-    base.load_state_dict(initial["encoder"], strict=True)
-    del initial
+    if args.encoder_init is not None:
+        initial = torch.load(args.encoder_init, map_location="cpu", weights_only=True)
+        check_scene_origin(initial, train_rows, validation_rows)
+        base.load_state_dict(initial["encoder"], strict=True)
+        del initial
     base.configure_tail(False)
     protocol = {"status": "extracting_prefix", "scope": SCOPE, "kind": "siglip2",
                 "train_matrix": str(args.train_matrix), "validation_matrix": str(args.validation_matrix),
-                "images": str(args.images), "weights": str(args.weights), "encoder_init": str(args.encoder_init),
+                "images": str(args.images), "weights": str(args.weights),
+                "encoder_init": str(args.encoder_init) if args.encoder_init else None,
+                "initialization": "scene encoder" if args.encoder_init else "official pretrained SigLIP2 vision tower",
                 "candidate_experts": list(EXPERTS), "train_views": len(train_rows),
                 "validation_views": len(validation_rows), "train": training, "validation": validation,
-                "loss": "pairwise_cost on stage1 easy / stage2 all, stage train-only mean pair-gap normalization",
+                "loss": args.loss,
+                "loss_normalization": "stage training subset mean of " + (
+                    "sum of three absolute pair gaps" if args.loss == "pairwise_cost" else
+                    "sum of q - min(q); no per-image normalization"),
+                "curriculum": {"kind": args.curriculum, "gap": args.curriculum_gap,
+                               "stage2": "all training views"},
                 "selection": "validation aggregate fgIoU; CE tie-break; patience8; stage2 BF16 epoch0",
                 "stage_caps": [15, 35], "seed": 42, "effective_batch": 64, "microbatch": args.batch_size,
                 "cache": "CPU mmap shards; only indexed batches on GPU; unchanged prefix dtype",
-                "head": "fresh 768->128->3; scene head discarded",
+                "head": "random 768->128->3; no scene classification objective",
                 "optimization": "shared fit: AdamW wd1e-4; stage1 head1e-3; stage2 head1e-4/tail1e-5; cosine"}
     write_json(args.output / "protocol.json", protocol)
     prefix, pooled = build_caches(base, train_rows, validation_rows, args)
@@ -385,9 +403,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     training = sub.add_parser("train")
-    for name in ("train-matrix", "validation-matrix", "weights", "encoder-init"):
+    for name in ("train-matrix", "validation-matrix", "weights"):
         training.add_argument("--" + name, type=Path, required=True)
-    training.add_argument("--loss", choices=("pairwise_cost",), default="pairwise_cost")
+    training.add_argument("--encoder-init", type=Path, help="optional train-only scene checkpoint; default official weights")
+    training.add_argument("--loss", choices=("pairwise_cost", "cost_sensitive_ce"), default="pairwise_cost")
+    training.add_argument("--curriculum", choices=("quality_range", "top2"), default="quality_range")
+    training.add_argument("--curriculum-gap", type=float, default=.05, help="minimum stage1 max-min foreground IoU gap")
     evaluation = sub.add_parser("evaluate")
     for name in ("matrix", "router"):
         evaluation.add_argument("--" + name, type=Path, required=True)
@@ -400,6 +421,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.batch_size <= 64:
         parser.error("--batch-size must be in [1,64]")
+    if args.command == "train" and not 0 <= args.curriculum_gap <= 1:
+        parser.error("--curriculum-gap must be in [0,1]")
     if args.project:
         sys.path.insert(0, str(args.project / "src"))
     load_runtime()

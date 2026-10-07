@@ -107,6 +107,10 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 18:40 用户授权改善，官方SigLIP＋新课程的两组对照已启动：** 本人“改善修改一下”授权实施此前建议。默认取消scene预训练初始化，官方SigLIP2＋随机性能头；第一阶段按max(q)-min(q)>=.05纳入3,378张训练图（暗光1551／弱分离921／反光906，含此前遗漏的313张），第二阶段全部7,389张并解冻末端。两组相同seed42、15/35轮上限、patience8、有效batch64和学习率，只比较原pairwise与新cost_sensitive_ce；新loss是`-sum((q-min(q))*log p)`，阶段训练子集平均权重和归一化，保留跨图代价，不叠加loss。仍仅V1纯增强、三专家候选、pooled仅基线。代码、CPU代价与课程检查、两组真实18图GPU两阶段烟测及保存后的逐图RGB复评均通过；烟测实际选1+1和1+0，不是正式成绩。
+
+新代码 `experiments/router-cost-curriculum-code-20261007/`，产物 `experiments/router-cost-curriculum-20261007/{pairwise,cost_ce}/`，分别GPU0/1；初始监督PID2936904／2936905，恢复时实时核对。每组pipeline.log自动串联训练→validation→test→RGB单专家烟测，成功标记`COST_CURRICULUM_COMPLETE`、失败`COST_CURRICULUM_FAILED`。选模仅使用validation聚合前景IoU，第二阶段可保留epoch0。主报告显示整体／三场景实际路由、pooled、三专家全局fg oracle，均前景／背景／mIoU，不再跑方差分析。复用旧矩阵，旧`router-split-20261007/pipeline.log`已`SPLIT_ROUTER_COMPLETE`，其test实际已经评测，勿重复运行旧队列，也不能再说test未打开；本轮没有读取test成绩修改设置。完整[当前训练协议与工程证据](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md)。
+
 **2026-10-07 错选代价与课程核对：** 本人提出90/89/80时选80应比选89重罚，并确认难易课程应基于前景IoU差距。现有pairwise已经按三对差距1/10/9加权；真正发现的问题是easy整图筛选仍只看top2 gap。train中313/7389图（4.24%）前两名差<1点、最差落后>=5点，全部未进入第一阶段；val同条件105/1674图。ICML2020一般cost-sensitive CE原文第3式可迁移为`-sum((q-min(q))*log p)/D`，保留跨图代价尺度，不叠加多种loss。Jarvis建议下一轮统一官方SigLIP初始化及两阶段冻结/解冻，课程先纳入最大最小差>=5点的图、再全量；对照现有pairwise与cost-sensitive CE两组。此为分析建议，未改训练器、未启动新实验。完整[损失、课程与实际证据](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md)。现有train平均逐图regret0.42点、val2.65点，不能把当前瓶颈全归为缺少错选代价。逐图IoU与全局像素IoU不同，继续按validation实际全局fg选模与对应oracle比较。
 
 **报告偏好更新（2026-10-07）：** 本人要求不再报告方差，只给最有用的信息和数据对比；恢复本任务时按[项目报告要求](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)组织整体／三场景效果、基线差距和下一步，不照搬下面的历史诊断明细。当前训练与评测队列继续运行，本次要求改变报告展示。

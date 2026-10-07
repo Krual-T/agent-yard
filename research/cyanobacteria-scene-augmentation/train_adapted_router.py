@@ -17,7 +17,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import Dataset, DataLoader
 
-from train_curriculum_router import supervision
+from train_curriculum_router import BETA, supervision
 from train_rgb_router import EXPERTS, global_oracle, read_matrix, read_roi, seed_all, summarize, write_json
 
 
@@ -110,6 +110,48 @@ def pairwise_cost(logits, quality):
     return (gap.abs() * F.softplus(-gap.sign() * margin)).sum(1)
 
 
+def cost_sensitive_ce(logits, quality):
+    """Per-image CE with unnormalized rewards; exact ties have zero loss/gradient."""
+    reward = quality - quality.min(dim=1, keepdim=True).values
+    return -(reward * F.log_softmax(logits.float(), dim=1)).sum(1)
+
+
+def cost_sensitive_normalizer(quality):
+    """One scalar for the entire stage's training subset, never per-image/batch."""
+    reward = quality - quality.min(dim=1, keepdim=True).values
+    return reward.sum(1).mean().clamp_min(1e-8)
+
+
+def routing_supervision(quality, train_idx, args):
+    """Keep the legacy top2 curriculum unless quality_range is requested."""
+    curriculum = getattr(args, "curriculum", "top2")
+    if curriculum == "top2":
+        return supervision(quality, train_idx)
+    if curriculum != "quality_range":
+        raise ValueError(f"Unknown curriculum: {curriculum}")
+    threshold = float(getattr(args, "curriculum_gap", .05))
+    if not np.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("curriculum_gap must be a finite IoU gap in [0, 1]")
+    train_idx = np.asarray(train_idx, dtype=np.int64)
+    q = quality[train_idx]
+    ranges = q.max(1) - q.min(1)
+    easy_local = np.flatnonzero(ranges >= threshold)
+    if not len(easy_local):
+        raise ValueError(f"No training images with quality range >= {threshold}")
+    # Preserve gain_ce weights when callers choose the new curriculum with that loss.
+    top = np.sort(q, axis=1)
+    gaps = top[:, -1] - top[:, -2]
+    scale = max(float(np.quantile(gaps, .95)), 1e-8)
+    weights = 1 + BETA * np.clip(gaps / scale, 0, 1)
+    winners = q.argmax(1)
+    info = {"curriculum": curriculum, "curriculum_gap": threshold,
+            "train_views": len(train_idx), "easy_views": len(easy_local),
+            "gap_p95": scale, "weight_mean": float(weights.mean()),
+            "easy_winners": {e: int(np.sum(winners[easy_local] == k)) for k, e in enumerate(EXPERTS)},
+            "all_winners": {e: int(np.sum(winners == k)) for k, e in enumerate(EXPERTS)}}
+    return train_idx[easy_local], weights, info
+
+
 def amp():
     return torch.autocast("cuda", dtype=torch.bfloat16)
 
@@ -142,10 +184,12 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
     seed_all(42)
     encoder = copy.deepcopy(base).to(args.device)
     classifier = make_head(encoder.dim).to(args.device)
-    easy, fit_weights, sup = supervision(quality, train_idx)
+    easy, fit_weights, sup = routing_supervision(quality, train_idx, args)
     labels = torch.as_tensor(quality.argmax(1), device=args.device)
     quality_tensor = torch.as_tensor(quality, dtype=torch.float32, device=args.device)
     objective = getattr(args, "loss", "gain_ce")
+    if objective not in ("gain_ce", "pairwise_cost", "cost_sensitive_ce"):
+        raise ValueError(f"Unknown routing loss: {objective}")
     weights = torch.zeros(len(rows), device=args.device)
     weights[train_idx] = torch.as_tensor(fit_weights, dtype=torch.float32, device=args.device)
     epochs_selected, histories = [], []
@@ -161,7 +205,11 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
         mean_weight = weights[indices].mean()
         if objective == "pairwise_cost":
             q = quality_tensor[indices]
-            mean_pair_gap = (q[:, [0, 0, 1]] - q[:, [1, 2, 2]]).abs().sum(1).mean().clamp_min(1e-8)
+            normalizer = (q[:, [0, 0, 1]] - q[:, [1, 2, 2]]).abs().sum(1).mean().clamp_min(1e-8)
+        elif objective == "cost_sensitive_ce":
+            normalizer = cost_sensitive_normalizer(quality_tensor[indices])
+        else:
+            normalizer = mean_weight
         best_key, best_epoch, stale, best = (-float("inf"), -float("inf")), 0, 0, None
         history = []
         limit = durations[stage] if durations else cap
@@ -191,9 +239,11 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
                     else:
                         logits = classifier(pooled[batch].float())
                     if objective == "pairwise_cost":
-                        losses = pairwise_cost(logits.float(), quality_tensor[batch]) / mean_pair_gap
+                        losses = pairwise_cost(logits.float(), quality_tensor[batch]) / normalizer
+                    elif objective == "cost_sensitive_ce":
+                        losses = cost_sensitive_ce(logits.float(), quality_tensor[batch]) / normalizer
                     else:
-                        losses = F.cross_entropy(logits.float(), labels[batch], reduction="none") * weights[batch] / mean_weight
+                        losses = F.cross_entropy(logits.float(), labels[batch], reduction="none") * weights[batch] / normalizer
                     loss = losses.sum() / len(group)
                     if not torch.isfinite(loss):
                         raise RuntimeError(f"Nonfinite loss {label} stage={stage+1} epoch={epoch}")
@@ -217,8 +267,7 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
                     stale += 1
             entry["seconds"] = time.perf_counter() - start
             history.append(entry)
-            if stage == 1 or epoch == 1:
-                print(json.dumps({"fit": label, "stage": stage + 1, **entry}), flush=True)
+            print(json.dumps({"fit": label, "stage": stage + 1, **entry}), flush=True)
             if valid_idx is not None and stale >= 8:
                 break
         if valid_idx is not None:
@@ -226,7 +275,7 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
             encoder.load_state_dict(best["tail"], strict=False)
         epochs_selected.append(best_epoch if valid_idx is not None else limit)
         histories.append({"stage": stage + 1, "views": len(indices), "objective": objective,
-                          "normalizer": float(mean_pair_gap if objective == "pairwise_cost" else mean_weight),
+                          "normalizer": float(normalizer),
                           "selected_epoch": epochs_selected[-1], "epochs": history})
     encoder.eval()
     classifier.eval()
