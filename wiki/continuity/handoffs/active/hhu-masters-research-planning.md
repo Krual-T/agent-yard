@@ -107,9 +107,11 @@ sources:
 
 ## 当前阶段
 
-**2026-10-07 23:33 前景并列补背景监督已启动：** 用户要求先明确真值冠军，并强调方案简单，随后“go”授权实施。规则仅为fg不同用原fg差，fg精确相同时用bg差，双同零惩罚；两个阶段统一，无新loss系数或并列阈值。官方SigLIP＋fresh头重训stage1固定5轮，stage2低lr12轮，其他课程／数据／优化器／选模沿用旧low_lr；不继承旧头、不新增数据。完整train7389／val1674逐轮监控，完成自动RGB val核对和test1737。新规则为263张train／35张val补充pair排序，stage1 easy各3张；非并列不改目标顺序。
+**2026-10-07 前景并列补背景监督完成，基本持平：** 用户要求先明确真值冠军，并强调方案简单，随后“go”授权实施。规则仅为fg不同用原fg差，fg精确相同时用bg差，双同零惩罚；两个阶段统一，无新loss系数或并列阈值。官方SigLIP＋fresh头重训stage1固定5轮，stage2低lr12轮，其他课程／数据／优化器／选模沿用旧low_lr；不继承旧头、不新增数据。完整train7389／val1674逐轮监控，RGB val核对及test1737完成，选5+12轮。新规则为263张train／35张val补充pair排序，stage1 easy各3张；非并列不改目标顺序。
 
-共享旧检查、新并列CPU真实两阶段fit检查及GPU两阶段小试通过；代码`experiments/router-ties-code-20261007/`、输出`experiments/router-ties-20261007/`、外层日志同名加`-pipeline.log`，先查状态，勿重复启动。完成标记`TIES_ROUTER_COMPLETE`；逐图真值`supervision-train.jsonl`／`supervision-validation.jsonl`，等价赢家保留集合。详见[协议与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_TIES_20261007.md)。前一轮后建议的新增强尚未执行，本轮优先检验仅补并列监督。
+本轮val前景／背景／mIoU=77.53674／86.54803／82.04238%；test=75.73078／84.78083／80.25580%，旧test75.71949／84.76899／80.24424%，前景只高.01129点，不能称突破。test暗光／弱对比／反光前景77.65532／72.98088／76.72226%。test150张冠军fg并列且bg可区分的图，新旧都选对102张，FP仅多7像素；全test仅15张改变选择。该规则真值选择的test fg78.22305%，全局fg oracle80.96183%，口径不混用。说明监督定义补齐，但并列选择没有明显改善，下一步应聚焦非并列高代价错选泛化，不继续叠加并列规则；尚未额外生成数据或训练。
+
+共享旧检查、新并列CPU真实两阶段fit检查及GPU两阶段小试通过；代码`experiments/router-ties-code-20261007/`、输出`experiments/router-ties-20261007/`，pipeline success、`TIES_ROUTER_COMPLETE`，勿重复启动。逐图真值`supervision-train.jsonl`／`supervision-validation.jsonl`，等价赢家保留集合。精确结果本地`results-router-ties-20261007/`、曲线`tmp/router-ties-20261007/learning_curves.png`。详见[协议与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_TIES_20261007.md)，实现提交f34a960。前一轮后建议的新增强尚未执行。
 
 **2026-10-07 像素收益监督单变量对照已完成，无收益：** 用户“go”授权执行，仅把stage2 pairwise质量从逐图fgIoU改为`(TP−λFP)/802816`，λ=.940567313775123取旧low_lr所选第12轮完整train预测并固定。共用原官方SigLIP＋阶段一第5轮头，tail lr1e-6／head1e-4、seed43、12轮无早停、原35轮cosine，完整增强train7389／val1674；不原图、不K折、不新增强。12个新epoch都未超过起点，按validation全局fgIoU选回5+0轮，完整RGB validation逐图选择核对通过，test1737完成。
 

@@ -1,0 +1,49 @@
+{
+  "status": "success",
+  "scope": "V1 augmented data only, three fixed experts. Pairwise foreground IoU gaps; background IoU gaps only for exact foreground ties. Equivalent pairs have zero loss. Official SigLIP initialization, fresh head, unchanged foreground range curriculum, fixed five stage-one epochs then twelve low-LR stage-two epochs. Validation global fgIoU selects stage two, original fg-winner CE breaks checkpoint ties. Test after selection; test was previously used for exploratory error analysis.",
+  "variant": "foreground_then_background",
+  "smoke": false,
+  "weights": "/home/tsk/projects/cyanobacteria_mae/experiments/router-backbones-code-20261006/siglip2_b16_384.npz",
+  "cache_run": "/home/tsk/projects/cyanobacteria_mae/experiments/router-cost-curriculum-20261007/pairwise/router",
+  "train_views": 7389,
+  "validation_views": 1674,
+  "stage1_epochs": 5,
+  "stage2_epochs": 12,
+  "tail_lr": 1e-06,
+  "stage1_head_lr": 0.001,
+  "stage2_head_lr": 0.0001,
+  "stage1_seed": 42,
+  "stage2_seed": 43,
+  "effective_batch": 64,
+  "microbatch": 8,
+  "scheduler": "original 15/35-epoch cosine horizons",
+  "patience": 0,
+  "supervision": {
+    "train": {
+      "views": 7389,
+      "foreground_tied_pairs": 4098,
+      "background_resolved_pairs": 636,
+      "views_with_resolved_pairs": 263,
+      "stage1_easy_views": 3378,
+      "stage1_easy_views_with_resolved_pairs": 3,
+      "old_fixed_argmax_no_longer_winner": 201,
+      "remaining_multiple_winners": 1220
+    },
+    "validation": {
+      "views": 1674,
+      "foreground_tied_pairs": 161,
+      "background_resolved_pairs": 85,
+      "views_with_resolved_pairs": 35,
+      "stage1_easy_views": 1019,
+      "stage1_easy_views_with_resolved_pairs": 3,
+      "old_fixed_argmax_no_longer_winner": 25,
+      "remaining_multiple_winners": 25
+    }
+  },
+  "selection": "validation global fgIoU, original fg-winner CE ties",
+  "test_used_for_selection": false,
+  "stage_epochs": [
+    5,
+    12
+  ]
+}

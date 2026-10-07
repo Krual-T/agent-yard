@@ -1,0 +1,1223 @@
+{
+  "scope": "V1 augmented data only, three fixed experts. Pairwise foreground IoU gaps; background IoU gaps only for exact foreground ties. Equivalent pairs have zero loss. Official SigLIP initialization, fresh head, unchanged foreground range curriculum, fixed five stage-one epochs then twelve low-LR stage-two epochs. Validation global fgIoU selects stage two, original fg-winner CE breaks checkpoint ties. Test after selection; test was previously used for exploratory error analysis.",
+  "splits": {
+    "validation": {
+      "overall": {
+        "foreground_then_background": {
+          "views": 1674,
+          "confusion": {
+            "tn": 794312934,
+            "fp": 55918443,
+            "fn": 67539883,
+            "tp": 426142724
+          },
+          "foreground_iou": 0.7753673760266652,
+          "background_iou": 0.8654802875391848,
+          "miou": 0.820423831782925,
+          "selection_counts": {
+            "dark_shadow": 519,
+            "glare_wave": 493,
+            "low_contrast": 662
+          },
+          "operating": {
+            "all": {
+              "views": 1674,
+              "tp": 426142724,
+              "fp": 55918443,
+              "fn": 67539883,
+              "foreground_recall": 0.863191690283713,
+              "foreground_precision": 0.8840013532971429,
+              "area_mae_pp": 6.907911005113851,
+              "area_bias_pp": -0.8647458199229512
+            },
+            "sparse_0_to_10pct": {
+              "views": 612,
+              "tp": 17259955,
+              "fp": 17917815,
+              "fn": 7011020,
+              "foreground_recall": 0.7111356259894792,
+              "foreground_precision": 0.490649492563059,
+              "area_mae_pp": 3.494340648043072,
+              "area_bias_pp": 2.219881075802717
+            },
+            "empty": {
+              "views": 36,
+              "tp": 0,
+              "fp": 970073,
+              "fn": 0,
+              "foreground_recall": null,
+              "foreground_precision": 0.0,
+              "area_mae_pp": 3.3564941683053426,
+              "area_bias_pp": 3.3564941683053426
+            }
+          }
+        },
+        "foreground_iou_control": {
+          "views": 1674,
+          "confusion": {
+            "tn": 794193707,
+            "fp": 56037670,
+            "fn": 67406854,
+            "tp": 426275753
+          },
+          "foreground_iou": 0.7754412031630407,
+          "background_iou": 0.8654758271508851,
+          "miou": 0.8204585151569629,
+          "selection_counts": {
+            "dark_shadow": 522,
+            "low_contrast": 661,
+            "glare_wave": 491
+          },
+          "operating": {
+            "all": {
+              "views": 1674,
+              "tp": 426275753,
+              "fp": 56037670,
+              "fn": 67406854,
+              "foreground_recall": 0.8634611528860282,
+              "foreground_precision": 0.8838148238723184,
+              "area_mae_pp": 6.913582201403747,
+              "area_bias_pp": -0.845975571007973
+            },
+            "sparse_0_to_10pct": {
+              "views": 612,
+              "tp": 17253024,
+              "fp": 17969837,
+              "fn": 7017951,
+              "foreground_recall": 0.7108500585575981,
+              "foreground_precision": 0.4898246056730031,
+              "area_mae_pp": 3.5142816892381954,
+              "area_bias_pp": 2.22905853422098
+            },
+            "empty": {
+              "views": 36,
+              "tp": 0,
+              "fp": 970073,
+              "fn": 0,
+              "foreground_recall": null,
+              "foreground_precision": 0.0,
+              "area_mae_pp": 3.3564941683053426,
+              "area_bias_pp": 3.3564941683053426
+            }
+          }
+        },
+        "pooled": {
+          "views": 1674,
+          "confusion": {
+            "tn": 795054825,
+            "fp": 55176552,
+            "fn": 66047495,
+            "tp": 427635112
+          },
+          "foreground_iou": 0.7791345101703951,
+          "background_iou": 0.8676996155816632,
+          "miou": 0.8234170628760291,
+          "selection_counts": {
+            "pooled": 1674
+          },
+          "operating": {
+            "all": {
+              "views": 1674,
+              "tp": 427635112,
+              "fp": 55176552,
+              "fn": 66047495,
+              "foreground_recall": 0.866214660870157,
+              "foreground_precision": 0.8857182704682959,
+              "area_mae_pp": 6.60402868462153,
+              "area_bias_pp": -0.8089016953037373
+            },
+            "sparse_0_to_10pct": {
+              "views": 612,
+              "tp": 17470939,
+              "fp": 16750554,
+              "fn": 6800036,
+              "foreground_recall": 0.7198284782543759,
+              "foreground_precision": 0.5105253297978554,
+              "area_mae_pp": 3.3947266243737078,
+              "area_bias_pp": 2.02524816892903
+            },
+            "empty": {
+              "views": 36,
+              "tp": 0,
+              "fp": 241854,
+              "fn": 0,
+              "foreground_recall": null,
+              "foreground_precision": 0.0,
+              "area_mae_pp": 0.8368252085990645,
+              "area_bias_pp": 0.8368252085990645
+            }
+          }
+        }
+      },
+      "global_fg_oracle": {
+        "views": 1674,
+        "confusion": {
+          "tn": 805876510,
+          "fp": 44354867,
+          "fn": 59083252,
+          "tp": 434599355
+        },
+        "foreground_iou": 0.8077492293780265,
+        "background_iou": 0.8862460630224833,
+        "miou": 0.8469976462002549,
+        "selection_counts": {
+          "dark_shadow": 719,
+          "low_contrast": 509,
+          "glare_wave": 446
+        }
+      },
+      "by_scene": {
+        "dark_shadow": {
+          "foreground_then_background": {
+            "views": 558,
+            "confusion": {
+              "tn": 266853798,
+              "fp": 16556661,
+              "fn": 23355984,
+              "tp": 141204885
+            },
+            "foreground_iou": 0.7796312427626415,
+            "background_iou": 0.8698924021490838,
+            "miou": 0.8247618224558626,
+            "selection_counts": {
+              "dark_shadow": 503,
+              "low_contrast": 52,
+              "glare_wave": 3
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 141204885,
+                "fp": 16556661,
+                "fn": 23355984,
+                "foreground_recall": 0.8580708515825837,
+                "foreground_precision": 0.8950526194767386,
+                "area_mae_pp": 6.722622435335862,
+                "area_bias_pp": -1.5178031661883502
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 5528633,
+                "fp": 4839216,
+                "fn": 2561692,
+                "foreground_recall": 0.6833635237150547,
+                "foreground_precision": 0.5332478318308841,
+                "area_mae_pp": 2.870026184301845,
+                "area_bias_pp": 1.390646590667517
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 15544,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 0.16134871917517005,
+                "area_bias_pp": 0.16134871917517005
+              }
+            }
+          },
+          "foreground_iou_control": {
+            "views": 558,
+            "confusion": {
+              "tn": 266796057,
+              "fp": 16614402,
+              "fn": 23251152,
+              "tp": 141309717
+            },
+            "foreground_iou": 0.7799613944002325,
+            "background_iou": 0.8700014851223096,
+            "miou": 0.824981439761271,
+            "selection_counts": {
+              "dark_shadow": 505,
+              "low_contrast": 50,
+              "glare_wave": 3
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 141309717,
+                "fp": 16614402,
+                "fn": 23251152,
+                "foreground_recall": 0.8587078924577143,
+                "foreground_precision": 0.8947950312770148,
+                "area_mae_pp": 6.715466396992264,
+                "area_bias_pp": -1.4815122274968453
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 5523916,
+                "fp": 4817206,
+                "fn": 2566409,
+                "foreground_recall": 0.6827804816246567,
+                "foreground_precision": 0.5341698898823551,
+                "area_mae_pp": 2.874646562726653,
+                "area_bias_pp": 1.374327196698992
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 15544,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 0.16134871917517005,
+                "area_bias_pp": 0.16134871917517005
+              }
+            }
+          },
+          "pooled": {
+            "views": 558,
+            "confusion": {
+              "tn": 266435139,
+              "fp": 16975320,
+              "fn": 22536363,
+              "tp": 142024506
+            },
+            "foreground_iou": 0.7823481741153,
+            "background_iou": 0.8708544094633544,
+            "miou": 0.8266012917893272,
+            "selection_counts": {
+              "pooled": 558
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 142024506,
+                "fp": 16975320,
+                "fn": 22536363,
+                "foreground_recall": 0.8630515070991756,
+                "foreground_precision": 0.8932368642969458,
+                "area_mae_pp": 6.416505075967718,
+                "area_bias_pp": -1.241383689627565
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 5734647,
+                "fp": 5141928,
+                "fn": 2355678,
+                "foreground_recall": 0.7088277664988737,
+                "foreground_precision": 0.5272475020859048,
+                "area_mae_pp": 3.155590849621098,
+                "area_bias_pp": 1.7012725500356394
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 2654,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 0.027548861341411563,
+                "area_bias_pp": 0.027548861341411563
+              }
+            }
+          }
+        },
+        "low_contrast": {
+          "foreground_then_background": {
+            "views": 558,
+            "confusion": {
+              "tn": 262731529,
+              "fp": 20678930,
+              "fn": 22678260,
+              "tp": 141882609
+            },
+            "foreground_iou": 0.765940201651806,
+            "background_iou": 0.8583509051178068,
+            "miou": 0.8121455533848063,
+            "selection_counts": {
+              "low_contrast": 524,
+              "glare_wave": 25,
+              "dark_shadow": 9
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 141882609,
+                "fp": 20678930,
+                "fn": 22678260,
+                "foreground_recall": 0.862189230417834,
+                "foreground_precision": 0.8727932195573025,
+                "area_mae_pp": 7.605559970123801,
+                "area_bias_pp": -0.4463075815423616
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 6085566,
+                "fp": 7308229,
+                "fn": 2004759,
+                "foreground_recall": 0.7522029090302306,
+                "foreground_precision": 0.45435711088604835,
+                "area_mae_pp": 4.259018060349139,
+                "area_bias_pp": 3.2382765117765855
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 587275,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 6.095990031754889,
+                "area_bias_pp": 6.095990031754889
+              }
+            }
+          },
+          "foreground_iou_control": {
+            "views": 558,
+            "confusion": {
+              "tn": 262650984,
+              "fp": 20759475,
+              "fn": 22682515,
+              "tp": 141878354
+            },
+            "foreground_iou": 0.7655843440480555,
+            "background_iou": 0.8580758341744884,
+            "miou": 0.811830089111272,
+            "selection_counts": {
+              "low_contrast": 523,
+              "glare_wave": 25,
+              "dark_shadow": 10
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 141878354,
+                "fp": 20759475,
+                "fn": 22682515,
+                "foreground_recall": 0.8621633737240413,
+                "foreground_precision": 0.8723576481090386,
+                "area_mae_pp": 7.626739897067698,
+                "area_bias_pp": -0.42927747375832054
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 6079903,
+                "fp": 7382129,
+                "fn": 2010422,
+                "foreground_recall": 0.7515029371502381,
+                "foreground_precision": 0.4516333789728029,
+                "area_mae_pp": 4.312034261946966,
+                "area_bias_pp": 3.279941737437162
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 587275,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 6.095990031754889,
+                "area_bias_pp": 6.095990031754889
+              }
+            }
+          },
+          "pooled": {
+            "views": 558,
+            "confusion": {
+              "tn": 263246185,
+              "fp": 20164274,
+              "fn": 21815270,
+              "tp": 142745599
+            },
+            "foreground_iou": 0.7727459114756241,
+            "background_iou": 0.8624639405808414,
+            "miou": 0.8176049260282328,
+            "selection_counts": {
+              "pooled": 558
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 142745599,
+                "fp": 20164274,
+                "fn": 21815270,
+                "foreground_recall": 0.8674334297541902,
+                "foreground_precision": 0.8762243587287064,
+                "area_mae_pp": 7.0066189593276835,
+                "area_bias_pp": -0.3685494800238648
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 5922778,
+                "fp": 6042550,
+                "fn": 2167547,
+                "foreground_recall": 0.7320815912834157,
+                "foreground_precision": 0.49499503899934877,
+                "area_mae_pp": 3.7017828371583,
+                "area_bias_pp": 2.366060559966174
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 139046,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 1.4433153632546767,
+                "area_bias_pp": 1.4433153632546767
+              }
+            }
+          }
+        },
+        "glare_wave": {
+          "foreground_then_background": {
+            "views": 558,
+            "confusion": {
+              "tn": 264727607,
+              "fp": 18682852,
+              "fn": 21505639,
+              "tp": 143055230
+            },
+            "foreground_iou": 0.7806828480633178,
+            "background_iou": 0.8681981985746124,
+            "miou": 0.8244405233189651,
+            "selection_counts": {
+              "glare_wave": 465,
+              "low_contrast": 86,
+              "dark_shadow": 7
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 143055230,
+                "fp": 18682852,
+                "fn": 21505639,
+                "foreground_recall": 0.8693149888507212,
+                "foreground_precision": 0.8844869942256395,
+                "area_mae_pp": 6.395550609881889,
+                "area_bias_pp": -0.6301267120381416
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 5645756,
+                "fp": 5770370,
+                "fn": 2444569,
+                "foreground_recall": 0.6978404452231524,
+                "foreground_precision": 0.4945421940858046,
+                "area_mae_pp": 3.3539776994782287,
+                "area_bias_pp": 2.030720124964048
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 367254,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 3.81214375398597,
+                "area_bias_pp": 3.81214375398597
+              }
+            }
+          },
+          "foreground_iou_control": {
+            "views": 558,
+            "confusion": {
+              "tn": 264746666,
+              "fp": 18663793,
+              "fn": 21473187,
+              "tp": 143087682
+            },
+            "foreground_iou": 0.780941170463177,
+            "background_iou": 0.8683531224892266,
+            "miou": 0.8246471464762017,
+            "selection_counts": {
+              "glare_wave": 463,
+              "low_contrast": 88,
+              "dark_shadow": 7
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 143087682,
+                "fp": 18663793,
+                "fn": 21473187,
+                "foreground_recall": 0.8695121924763293,
+                "foreground_precision": 0.8846143875967746,
+                "area_mae_pp": 6.398540310151278,
+                "area_bias_pp": -0.627137011768753
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 5649205,
+                "fp": 5770502,
+                "fn": 2441120,
+                "foreground_recall": 0.6982667568978996,
+                "foreground_precision": 0.4946891369454575,
+                "area_mae_pp": 3.356164243040966,
+                "area_bias_pp": 2.0329066685267856
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 367254,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 3.81214375398597,
+                "area_bias_pp": 3.81214375398597
+              }
+            }
+          },
+          "pooled": {
+            "views": 558,
+            "confusion": {
+              "tn": 265373501,
+              "fp": 18036958,
+              "fn": 21695862,
+              "tp": 142865007
+            },
+            "foreground_iou": 0.7824025583831291,
+            "background_iou": 0.8697738549965996,
+            "miou": 0.8260882066898644,
+            "selection_counts": {
+              "pooled": 558
+            },
+            "operating": {
+              "all": {
+                "views": 558,
+                "tp": 142865007,
+                "fp": 18036958,
+                "fn": 21695862,
+                "foreground_recall": 0.8681590457571052,
+                "foreground_precision": 0.8879009463930413,
+                "area_mae_pp": 6.388962018569188,
+                "area_bias_pp": -0.8167719162597836
+              },
+              "sparse_0_to_10pct": {
+                "views": 204,
+                "tp": 5813514,
+                "fp": 5566076,
+                "fn": 2276811,
+                "foreground_recall": 0.7185760769808383,
+                "foreground_precision": 0.5108720085697288,
+                "area_mae_pp": 3.326806186341724,
+                "area_bias_pp": 2.0084113967852764
+              },
+              "empty": {
+                "views": 12,
+                "tp": 0,
+                "fp": 100154,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 1.0396114012011055,
+                "area_bias_pp": 1.0396114012011055
+              }
+            }
+          }
+        }
+      }
+    },
+    "test": {
+      "overall": {
+        "foreground_then_background": {
+          "views": 1737,
+          "confusion": {
+            "tn": 801584142,
+            "fp": 76786959,
+            "fn": 67106992,
+            "tp": 449013299
+          },
+          "foreground_iou": 0.7573078234411875,
+          "background_iou": 0.8478082653999683,
+          "miou": 0.802558044420578,
+          "selection_counts": {
+            "dark_shadow": 568,
+            "glare_wave": 536,
+            "low_contrast": 633
+          },
+          "operating": {
+            "all": {
+              "views": 1737,
+              "tp": 449013299,
+              "fp": 76786959,
+              "fn": 67106992,
+              "foreground_recall": 0.8699780009230446,
+              "foreground_precision": 0.8539617319853046,
+              "area_mae_pp": 9.34995538502399,
+              "area_bias_pp": 0.6941575298013747
+            },
+            "sparse_0_to_10pct": {
+              "views": 495,
+              "tp": 9541353,
+              "fp": 57076960,
+              "fn": 5004582,
+              "foreground_recall": 0.6559463520220598,
+              "foreground_precision": 0.14322417621112682,
+              "area_mae_pp": 14.628200149614766,
+              "area_bias_pp": 13.103466203005823
+            },
+            "empty": {
+              "views": 396,
+              "tp": 0,
+              "fp": 2435316,
+              "fn": 0,
+              "foreground_recall": null,
+              "foreground_precision": 0.0,
+              "area_mae_pp": 0.766027069563621,
+              "area_bias_pp": 0.766027069563621
+            }
+          }
+        },
+        "foreground_iou_control": {
+          "views": 1737,
+          "confusion": {
+            "tn": 801430203,
+            "fp": 76940898,
+            "fn": 67057393,
+            "tp": 449062898
+          },
+          "foreground_iou": 0.7571948836463146,
+          "background_iou": 0.8476899184720362,
+          "miou": 0.8024424010591754,
+          "selection_counts": {
+            "dark_shadow": 576,
+            "glare_wave": 537,
+            "low_contrast": 624
+          },
+          "operating": {
+            "all": {
+              "views": 1737,
+              "tp": 449062898,
+              "fp": 76940898,
+              "fn": 67057393,
+              "foreground_recall": 0.8700741006131069,
+              "foreground_precision": 0.853725584140081,
+              "area_mae_pp": 9.356517777629996,
+              "area_bias_pp": 0.7087533889918771
+            },
+            "sparse_0_to_10pct": {
+              "views": 495,
+              "tp": 9529336,
+              "fp": 57243286,
+              "fn": 5016599,
+              "foreground_recall": 0.6551202105605449,
+              "foreground_precision": 0.14271322159552158,
+              "area_mae_pp": 14.664477755472454,
+              "area_bias_pp": 13.142296439764351
+            },
+            "empty": {
+              "views": 396,
+              "tp": 0,
+              "fp": 2435309,
+              "fn": 0,
+              "foreground_recall": null,
+              "foreground_precision": 0.0,
+              "area_mae_pp": 0.7660248677181575,
+              "area_bias_pp": 0.7660248677181575
+            }
+          }
+        },
+        "pooled": {
+          "views": 1737,
+          "confusion": {
+            "tn": 781435721,
+            "fp": 96935380,
+            "fn": 68130273,
+            "tp": 447990018
+          },
+          "foreground_iou": 0.7307493253740736,
+          "background_iou": 0.8256044232641547,
+          "miou": 0.7781768743191142,
+          "selection_counts": {
+            "pooled": 1737
+          },
+          "operating": {
+            "all": {
+              "views": 1737,
+              "tp": 447990018,
+              "fp": 96935380,
+              "fn": 68130273,
+              "foreground_recall": 0.867995360407173,
+              "foreground_precision": 0.8221125674160631,
+              "area_mae_pp": 10.96483017946087,
+              "area_bias_pp": 2.0656353395403393
+            },
+            "sparse_0_to_10pct": {
+              "views": 495,
+              "tp": 9886944,
+              "fp": 67679320,
+              "fn": 4658991,
+              "foreground_recall": 0.67970494849592,
+              "foreground_precision": 0.12746448636484542,
+              "area_mae_pp": 17.197021786342376,
+              "area_bias_pp": 15.85840291668277
+            },
+            "empty": {
+              "views": 396,
+              "tp": 0,
+              "fp": 7417356,
+              "fn": 0,
+              "foreground_recall": null,
+              "foreground_precision": 0.0,
+              "area_mae_pp": 2.3331245228915427,
+              "area_bias_pp": 2.3331245228915427
+            }
+          }
+        }
+      },
+      "global_fg_oracle": {
+        "views": 1737,
+        "confusion": {
+          "tn": 829735577,
+          "fp": 48635524,
+          "fn": 58883634,
+          "tp": 457236657
+        },
+        "foreground_iou": 0.8096183250454889,
+        "background_iou": 0.8852828863009158,
+        "miou": 0.8474506056732023,
+        "selection_counts": {
+          "dark_shadow": 862,
+          "low_contrast": 493,
+          "glare_wave": 382
+        }
+      },
+      "by_scene": {
+        "dark_shadow": {
+          "foreground_then_background": {
+            "views": 579,
+            "confusion": {
+              "tn": 272547576,
+              "fp": 20242791,
+              "fn": 22722212,
+              "tp": 149317885
+            },
+            "foreground_iou": 0.7765531636907804,
+            "background_iou": 0.8638247541946655,
+            "miou": 0.8201889589427229,
+            "selection_counts": {
+              "dark_shadow": 529,
+              "low_contrast": 49,
+              "glare_wave": 1
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 149317885,
+                "fp": 20242791,
+                "fn": 22722212,
+                "foreground_recall": 0.8679249059014422,
+                "foreground_precision": 0.8806162402891105,
+                "area_mae_pp": 8.210341179359535,
+                "area_bias_pp": -0.5334032926034727
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3006133,
+                "fp": 15093477,
+                "fn": 1842512,
+                "foreground_recall": 0.6199944520582554,
+                "foreground_precision": 0.16608827483023114,
+                "area_mae_pp": 11.586199154732915,
+                "area_bias_pp": 10.003397887919373
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 96986,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 0.09152065034110235,
+                "area_bias_pp": 0.09152065034110235
+              }
+            }
+          },
+          "foreground_iou_control": {
+            "views": 579,
+            "confusion": {
+              "tn": 272562778,
+              "fp": 20227589,
+              "fn": 22690306,
+              "tp": 149349791
+            },
+            "foreground_iou": 0.7767805090242778,
+            "background_iou": 0.8639603035207167,
+            "miou": 0.8203704062724972,
+            "selection_counts": {
+              "dark_shadow": 529,
+              "low_contrast": 49,
+              "glare_wave": 1
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 149349791,
+                "fp": 20227589,
+                "fn": 22690306,
+                "foreground_recall": 0.8681103626673728,
+                "foreground_precision": 0.8807176464219462,
+                "area_mae_pp": 8.193270009084431,
+                "area_bias_pp": -0.5298097243471548
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 2990011,
+                "fp": 15078275,
+                "fn": 1858634,
+                "foreground_recall": 0.6166693993889014,
+                "foreground_precision": 0.16548393134799835,
+                "area_mae_pp": 11.562552089372682,
+                "area_bias_pp": 9.979750822559138
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 96986,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 0.09152065034110235,
+                "area_bias_pp": 0.09152065034110235
+              }
+            }
+          },
+          "pooled": {
+            "views": 579,
+            "confusion": {
+              "tn": 263211558,
+              "fp": 29578809,
+              "fn": 21547515,
+              "tp": 150492582
+            },
+            "foreground_iou": 0.7464209829607944,
+            "background_iou": 0.8373523303182402,
+            "miou": 0.7918866566395173,
+            "selection_counts": {
+              "pooled": 579
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 150492582,
+                "fp": 29578809,
+                "fn": 21547515,
+                "foreground_recall": 0.8747529478549411,
+                "foreground_precision": 0.8357384322088122,
+                "area_mae_pp": 10.090914351086939,
+                "area_bias_pp": 1.7277899410654805
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3135467,
+                "fp": 20279088,
+                "fn": 1713178,
+                "foreground_recall": 0.6466687084742232,
+                "foreground_precision": 0.13391102243882064,
+                "area_mae_pp": 15.545606737012987,
+                "area_bias_pp": 14.015747900722792
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 1825939,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 1.7230437873835613,
+                "area_bias_pp": 1.7230437873835613
+              }
+            }
+          }
+        },
+        "low_contrast": {
+          "foreground_then_background": {
+            "views": 579,
+            "confusion": {
+              "tn": 259755206,
+              "fp": 33035161,
+              "fn": 22374375,
+              "tp": 149665722
+            },
+            "foreground_iou": 0.729808770982992,
+            "background_iou": 0.8241886587681816,
+            "miou": 0.7769987148755868,
+            "selection_counts": {
+              "low_contrast": 538,
+              "glare_wave": 14,
+              "dark_shadow": 27
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 149665722,
+                "fp": 33035161,
+                "fn": 22374375,
+                "foreground_recall": 0.8699467427061495,
+                "foreground_precision": 0.8191844480576485,
+                "area_mae_pp": 10.956722062003234,
+                "area_bias_pp": 2.293478337943014
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3465678,
+                "fp": 24195297,
+                "fn": 1382967,
+                "foreground_recall": 0.7147724776715969,
+                "foreground_precision": 0.12529124515675966,
+                "area_mae_pp": 18.317155431064474,
+                "area_bias_pp": 17.221448682455936
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 2132497,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 2.012326648077555,
+                "area_bias_pp": 2.012326648077555
+              }
+            }
+          },
+          "foreground_iou_control": {
+            "views": 579,
+            "confusion": {
+              "tn": 259715788,
+              "fp": 33074579,
+              "fn": 22367308,
+              "tp": 149672789
+            },
+            "foreground_iou": 0.7297029735697703,
+            "background_iou": 0.8240820662228835,
+            "miou": 0.7768925198963269,
+            "selection_counts": {
+              "low_contrast": 530,
+              "glare_wave": 14,
+              "dark_shadow": 35
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 149672789,
+                "fp": 33074579,
+                "fn": 22367308,
+                "foreground_recall": 0.869987820339348,
+                "foreground_precision": 0.8190147449893779,
+                "area_mae_pp": 10.964324188528229,
+                "area_bias_pp": 2.3034787582252787
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3469270,
+                "fp": 24232177,
+                "fn": 1379375,
+                "foreground_recall": 0.7155133032012037,
+                "foreground_precision": 0.12523786212323132,
+                "area_mae_pp": 18.340050597653835,
+                "area_bias_pp": 17.252001741747836
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 2132490,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 2.0123200425411643,
+                "area_bias_pp": 2.0123200425411643
+              }
+            }
+          },
+          "pooled": {
+            "views": 579,
+            "confusion": {
+              "tn": 256730642,
+              "fp": 36059725,
+              "fn": 23712775,
+              "tp": 148327322
+            },
+            "foreground_iou": 0.7127700570546379,
+            "background_iou": 0.811147214456405,
+            "miou": 0.7619586357555215,
+            "selection_counts": {
+              "pooled": 579
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 148327322,
+                "fp": 36059725,
+                "fn": 23712775,
+                "foreground_recall": 0.8621671609496941,
+                "foreground_precision": 0.8044346086848497,
+                "area_mae_pp": 12.01115682469555,
+                "area_bias_pp": 2.6562265075638423
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3391282,
+                "fp": 25785873,
+                "fn": 1457363,
+                "foreground_recall": 0.6994288094921365,
+                "foreground_precision": 0.1162307291440855,
+                "area_mae_pp": 19.649921669662184,
+                "area_bias_pp": 18.366040929866266
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 3572576,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 3.3712543966450217,
+                "area_bias_pp": 3.3712543966450217
+              }
+            }
+          }
+        },
+        "glare_wave": {
+          "foreground_then_background": {
+            "views": 579,
+            "confusion": {
+              "tn": 269281360,
+              "fp": 23509007,
+              "fn": 22010405,
+              "tp": 150029692
+            },
+            "foreground_iou": 0.7672226000074129,
+            "background_iou": 0.8554024765860485,
+            "miou": 0.8113125382967308,
+            "selection_counts": {
+              "glare_wave": 521,
+              "low_contrast": 46,
+              "dark_shadow": 12
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 150029692,
+                "fp": 23509007,
+                "fn": 22010405,
+                "foreground_recall": 0.8720623541615418,
+                "foreground_precision": 0.8645316166626327,
+                "area_mae_pp": 8.8828029137092,
+                "area_bias_pp": 0.3223975440645814
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3069542,
+                "fp": 17788186,
+                "fn": 1779103,
+                "foreground_recall": 0.6330721263363269,
+                "foreground_precision": 0.1471656932145246,
+                "area_mae_pp": 13.981245863046924,
+                "area_bias_pp": 12.08555203864216
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 205833,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 0.19423391027220543,
+                "area_bias_pp": 0.19423391027220543
+              }
+            }
+          },
+          "foreground_iou_control": {
+            "views": 579,
+            "confusion": {
+              "tn": 269151637,
+              "fp": 23638730,
+              "fn": 21999779,
+              "tp": 150040318
+            },
+            "foreground_iou": 0.7667682819868907,
+            "background_iou": 0.8550192578137437,
+            "miou": 0.8108937699003171,
+            "selection_counts": {
+              "glare_wave": 522,
+              "low_contrast": 45,
+              "dark_shadow": 12
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 150040318,
+                "fp": 23638730,
+                "fn": 21999779,
+                "foreground_recall": 0.8721241188325998,
+                "foreground_precision": 0.8638941756520914,
+                "area_mae_pp": 8.91195913527733,
+                "area_bias_pp": 0.35259113309750667
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3070055,
+                "fp": 17932834,
+                "fn": 1778590,
+                "foreground_recall": 0.6331779290915297,
+                "foreground_precision": 0.14617298601159107,
+                "area_mae_pp": 14.090830579390849,
+                "area_bias_pp": 12.195136754986086
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 205833,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 0.19423391027220543,
+                "area_bias_pp": 0.19423391027220543
+              }
+            }
+          },
+          "pooled": {
+            "views": 579,
+            "confusion": {
+              "tn": 261493521,
+              "fp": 31296846,
+              "fn": 22869983,
+              "tp": 149170114
+            },
+            "foreground_iou": 0.7336104880852861,
+            "background_iou": 0.8284015429875814,
+            "miou": 0.7810060155364338,
+            "selection_counts": {
+              "pooled": 579
+            },
+            "operating": {
+              "all": {
+                "views": 579,
+                "tp": 149170114,
+                "fp": 31296846,
+                "fn": 22869983,
+                "foreground_recall": 0.8670659724168838,
+                "foreground_precision": 0.8265785271719543,
+                "area_mae_pp": 10.792419362600125,
+                "area_bias_pp": 1.8128895699916943
+              },
+              "sparse_0_to_10pct": {
+                "views": 165,
+                "tp": 3360195,
+                "fp": 21614359,
+                "fn": 1488450,
+                "foreground_recall": 0.6930173275214003,
+                "foreground_precision": 0.1345447450232745,
+                "area_mae_pp": 16.395536952351964,
+                "area_bias_pp": 15.193419919459261
+              },
+              "empty": {
+                "views": 132,
+                "tp": 0,
+                "fp": 2018841,
+                "fn": 0,
+                "foreground_recall": null,
+                "foreground_precision": 0.0,
+                "area_mae_pp": 1.9050753846460458,
+                "area_bias_pp": 1.9050753846460458
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

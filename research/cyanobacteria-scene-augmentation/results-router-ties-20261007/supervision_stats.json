@@ -1,0 +1,22 @@
+{
+  "train": {
+    "views": 7389,
+    "foreground_tied_pairs": 4098,
+    "background_resolved_pairs": 636,
+    "views_with_resolved_pairs": 263,
+    "stage1_easy_views": 3378,
+    "stage1_easy_views_with_resolved_pairs": 3,
+    "old_fixed_argmax_no_longer_winner": 201,
+    "remaining_multiple_winners": 1220
+  },
+  "validation": {
+    "views": 1674,
+    "foreground_tied_pairs": 161,
+    "background_resolved_pairs": 85,
+    "views_with_resolved_pairs": 35,
+    "stage1_easy_views": 1019,
+    "stage1_easy_views_with_resolved_pairs": 3,
+    "old_fixed_argmax_no_longer_winner": 25,
+    "remaining_multiple_winners": 25
+  }
+}
