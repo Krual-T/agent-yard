@@ -1,0 +1,9 @@
+{
+  "status": "success",
+  "scope": "Standard augmented train/validation/test routing; no CV or refit. Train quality labels come from experts evaluated on their own training images (in-sample, potentially optimistic; not expert OOF). Only validation aggregate foreground IoU selects weights, CE breaks exact ties. Test is evaluation only and must not feed back into training or selection. Pooled is a report-only control. Streaming RGB evaluation, no test prefix cache. Final test result; no feedback to model selection.",
+  "matrix": "/home/tsk/projects/cyanobacteria_mae/experiments/router-split-20261007/test-matrix/performance_matrix.jsonl",
+  "router": "/home/tsk/projects/cyanobacteria_mae/experiments/router-cost-curriculum-20261007/pairwise/router/router.pt",
+  "split": "test",
+  "checkpoint_role": "performance_router",
+  "batch_size": 8
+}

@@ -107,7 +107,7 @@ sources:
 
 ## 当前阶段
 
-**2026-10-07 19:35 两组进度查询：** pairwise与cost CE均已完成阶段二第6轮，protocol仍training；第一阶段分别实际13／15轮。本轮尚无最终validation/test summary。日志中当前最好验证fg/bg/mIoU：pairwise第4轮77.60270/86.54504/82.07387%，cost CE第1轮77.21291/86.39857/81.80574%；pooled固定77.91345/86.76996/82.34171%，全局fg oracle80.77492/88.62461/84.69976%。当前两组仍低于pooled，新CE暂未优于pairwise。保持既定训练、早停和自动评测，不中途改参。完整[进度快照](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md#1935-进度快照非最终成绩)。
+**2026-10-07 20:56 两组已全部完成：** pairwise／cost CE的protocol均success，pipeline均`COST_CURRICULUM_COMPLETE`，validation、test、RGB单专家烟测均通过，双GPU空闲，不重复启动。实际执行13+12／15+9轮，选定5+4／11+1轮。验证fg/bg/mIoU分别77.60270/86.54504/82.07387%、77.21291/86.39857/81.80574%，仍低于pooled77.91345/86.76996/82.34171%。最终test分别75.37584/84.52460/79.95022%、75.26641/84.53365/79.90003%；test pooled73.07493/82.56044/77.81769%，全局fg oracle80.96183/88.52829/84.74506%。两组test前景高于pooled2.30／2.19点，但低于上一版75.68309/84.70512/80.19410%的前景0.31／0.42点。本轮pairwise暗光／弱对比／反光test前景77.01601/72.18388/77.10748%，上一版76.79215/73.41290/76.96114%，弱对比下降1.23点拖累总体。Jarvis建议保留旧版候选，下一步若继续优先查弱对比错选，不再只加轮数；本次未启动新实验。完整[最终结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md#最终结果2056查询)与results-cost-curriculum-20261007已归档summary/protocol/history；权重保留远端。
 
 **2026-10-07 18:40 用户授权改善，官方SigLIP＋新课程的两组对照已启动：** 本人“改善修改一下”授权实施此前建议。默认取消scene预训练初始化，官方SigLIP2＋随机性能头；第一阶段按max(q)-min(q)>=.05纳入3,378张训练图（暗光1551／弱分离921／反光906，含此前遗漏的313张），第二阶段全部7,389张并解冻末端。两组相同seed42、15/35轮上限、patience8、有效batch64和学习率，只比较原pairwise与新cost_sensitive_ce；新loss是`-sum((q-min(q))*log p)`，阶段训练子集平均权重和归一化，保留跨图代价，不叠加loss。仍仅V1纯增强、三专家候选、pooled仅基线。代码、CPU代价与课程检查、两组真实18图GPU两阶段烟测及保存后的逐图RGB复评均通过；烟测实际选1+1和1+0，不是正式成绩。
 

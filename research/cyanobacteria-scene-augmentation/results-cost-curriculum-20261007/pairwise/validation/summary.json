@@ -1,0 +1,1314 @@
+{
+  "scope": "Standard augmented train/validation/test routing; no CV or refit. Train quality labels come from experts evaluated on their own training images (in-sample, potentially optimistic; not expert OOF). Only validation aggregate foreground IoU selects weights, CE breaks exact ties. Test is evaluation only and must not feed back into training or selection. Pooled is a report-only control. Streaming RGB evaluation, no test prefix cache. Validation may have selected the performance checkpoint.",
+  "split": "validation",
+  "candidate_experts": [
+    "dark_shadow",
+    "low_contrast",
+    "glare_wave"
+  ],
+  "overall": {
+    "performance_router": {
+      "views": 1674,
+      "confusion": {
+        "tn": 793274037,
+        "fp": 56957340,
+        "fn": 66371115,
+        "tp": 427311492
+      },
+      "foreground_iou": 0.7760270469443439,
+      "background_iou": 0.8654504476298107,
+      "miou": 0.8207387472870773,
+      "selection_counts": {
+        "dark_shadow": 559,
+        "glare_wave": 515,
+        "low_contrast": 600
+      }
+    },
+    "dark_shadow": {
+      "views": 1674,
+      "confusion": {
+        "tn": 771368704,
+        "fp": 78862673,
+        "fn": 65056928,
+        "tp": 428625679
+      },
+      "foreground_iou": 0.7486319317836312,
+      "background_iou": 0.8427603628126769,
+      "miou": 0.7956961472981541,
+      "selection_counts": {
+        "dark_shadow": 1674
+      }
+    },
+    "low_contrast": {
+      "views": 1674,
+      "confusion": {
+        "tn": 796873356,
+        "fp": 53358021,
+        "fn": 90407488,
+        "tp": 403275119
+      },
+      "foreground_iou": 0.7371940919166976,
+      "background_iou": 0.8471618446256737,
+      "miou": 0.7921779682711856,
+      "selection_counts": {
+        "low_contrast": 1674
+      }
+    },
+    "glare_wave": {
+      "views": 1674,
+      "confusion": {
+        "tn": 793512492,
+        "fp": 56718885,
+        "fn": 104589819,
+        "tp": 389092788
+      },
+      "foreground_iou": 0.7069253874769656,
+      "background_iou": 0.8310587315449582,
+      "miou": 0.768992059510962,
+      "selection_counts": {
+        "glare_wave": 1674
+      }
+    },
+    "known_scene": {
+      "views": 1674,
+      "confusion": {
+        "tn": 794754382,
+        "fp": 55476995,
+        "fn": 65541064,
+        "tp": 428141543
+      },
+      "foreground_iou": 0.7796304415706092,
+      "background_iou": 0.8678513858007657,
+      "miou": 0.8237409136856875,
+      "selection_counts": {
+        "dark_shadow": 558,
+        "glare_wave": 558,
+        "low_contrast": 558
+      }
+    },
+    "image_iou_oracle": {
+      "views": 1674,
+      "confusion": {
+        "tn": 797557069,
+        "fp": 52674308,
+        "fn": 55864451,
+        "tp": 437818156
+      },
+      "foreground_iou": 0.8013409256474772,
+      "background_iou": 0.8802127152052178,
+      "miou": 0.8407768204263475,
+      "selection_counts": {
+        "dark_shadow": 765,
+        "glare_wave": 405,
+        "low_contrast": 504
+      }
+    },
+    "global_fg_oracle": {
+      "views": 1674,
+      "confusion": {
+        "tn": 805876510,
+        "fp": 44354867,
+        "fn": 59083252,
+        "tp": 434599355
+      },
+      "foreground_iou": 0.8077492293780265,
+      "background_iou": 0.8862460630224833,
+      "miou": 0.8469976462002549,
+      "selection_counts": {
+        "dark_shadow": 719,
+        "low_contrast": 509,
+        "glare_wave": 446
+      }
+    },
+    "pooled": {
+      "views": 1674,
+      "confusion": {
+        "tn": 795054825,
+        "fp": 55176552,
+        "fn": 66047495,
+        "tp": 427635112
+      },
+      "foreground_iou": 0.7791345101703951,
+      "background_iou": 0.8676996155816632,
+      "miou": 0.8234170628760291,
+      "selection_counts": {
+        "pooled": 1674
+      }
+    }
+  },
+  "by_scene": {
+    "dark_shadow": {
+      "performance_router": {
+        "views": 558,
+        "confusion": {
+          "tn": 266737269,
+          "fp": 16673190,
+          "fn": 22831501,
+          "tp": 141729368
+        },
+        "foreground_iou": 0.782023913065921,
+        "background_iou": 0.8710017040120824,
+        "miou": 0.8265128085390017,
+        "selection_counts": {
+          "dark_shadow": 537,
+          "low_contrast": 21
+        }
+      },
+      "dark_shadow": {
+        "views": 558,
+        "confusion": {
+          "tn": 266554134,
+          "fp": 16856325,
+          "fn": 22468973,
+          "tp": 142091896
+        },
+        "foreground_iou": 0.783232795453776,
+        "background_iou": 0.8714352980752234,
+        "miou": 0.8273340467644996,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "low_contrast": {
+        "views": 558,
+        "confusion": {
+          "tn": 269931394,
+          "fp": 13479065,
+          "fn": 41956375,
+          "tp": 122604494
+        },
+        "foreground_iou": 0.688634798078503,
+        "background_iou": 0.8296217247514539,
+        "miou": 0.7591282614149785,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "glare_wave": {
+        "views": 558,
+        "confusion": {
+          "tn": 276113460,
+          "fp": 7296999,
+          "fn": 63700368,
+          "tp": 100860501
+        },
+        "foreground_iou": 0.5868832319041686,
+        "background_iou": 0.7954619635071193,
+        "miou": 0.691172597705644,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "known_scene": {
+        "views": 558,
+        "confusion": {
+          "tn": 266554134,
+          "fp": 16856325,
+          "fn": 22468973,
+          "tp": 142091896
+        },
+        "foreground_iou": 0.783232795453776,
+        "background_iou": 0.8714352980752234,
+        "miou": 0.8273340467644996,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "image_iou_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 269611644,
+          "fp": 13798815,
+          "fn": 21296900,
+          "tp": 143263969
+        },
+        "foreground_iou": 0.8032306729137286,
+        "background_iou": 0.8848215707189402,
+        "miou": 0.8440261218163344,
+        "selection_counts": {
+          "dark_shadow": 421,
+          "low_contrast": 93,
+          "glare_wave": 44
+        }
+      },
+      "global_fg_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 271918829,
+          "fp": 11491630,
+          "fn": 22444454,
+          "tp": 142116415
+        },
+        "foreground_iou": 0.8072388395918197,
+        "background_iou": 0.8890451565183783,
+        "miou": 0.848141998055099,
+        "selection_counts": {
+          "dark_shadow": 374,
+          "low_contrast": 114,
+          "glare_wave": 70
+        }
+      },
+      "pooled": {
+        "views": 558,
+        "confusion": {
+          "tn": 266435139,
+          "fp": 16975320,
+          "fn": 22536363,
+          "tp": 142024506
+        },
+        "foreground_iou": 0.7823481741153,
+        "background_iou": 0.8708544094633544,
+        "miou": 0.8266012917893272,
+        "selection_counts": {
+          "pooled": 558
+        }
+      }
+    },
+    "glare_wave": {
+      "performance_router": {
+        "views": 558,
+        "confusion": {
+          "tn": 263960617,
+          "fp": 19449842,
+          "fn": 20906396,
+          "tp": 143654473
+        },
+        "foreground_iou": 0.7806853862979748,
+        "background_iou": 0.8673874373471689,
+        "miou": 0.8240364118225718,
+        "selection_counts": {
+          "glare_wave": 495,
+          "low_contrast": 58,
+          "dark_shadow": 5
+        }
+      },
+      "dark_shadow": {
+        "views": 558,
+        "confusion": {
+          "tn": 259364124,
+          "fp": 24046335,
+          "fn": 23445165,
+          "tp": 141115704
+        },
+        "foreground_iou": 0.7481989076090646,
+        "background_iou": 0.8452317758399631,
+        "miou": 0.7967153417245139,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "low_contrast": {
+        "views": 558,
+        "confusion": {
+          "tn": 263793975,
+          "fp": 19616484,
+          "fn": 25796715,
+          "tp": 138764154
+        },
+        "foreground_iou": 0.7534268016111623,
+        "background_iou": 0.8531301896637107,
+        "miou": 0.8032784956374365,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "glare_wave": {
+        "views": 558,
+        "confusion": {
+          "tn": 265052261,
+          "fp": 18358198,
+          "fn": 20417693,
+          "tp": 144143176
+        },
+        "foreground_iou": 0.7880161339331564,
+        "background_iou": 0.8723755822337359,
+        "miou": 0.8301958580834461,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "known_scene": {
+        "views": 558,
+        "confusion": {
+          "tn": 265052261,
+          "fp": 18358198,
+          "fn": 20417693,
+          "tp": 144143176
+        },
+        "foreground_iou": 0.7880161339331564,
+        "background_iou": 0.8723755822337359,
+        "miou": 0.8301958580834461,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "image_iou_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 266683084,
+          "fp": 16727375,
+          "fn": 19031645,
+          "tp": 145529224
+        },
+        "foreground_iou": 0.8027504750942372,
+        "background_iou": 0.881765734575104,
+        "miou": 0.8422581048346707,
+        "selection_counts": {
+          "dark_shadow": 172,
+          "glare_wave": 217,
+          "low_contrast": 169
+        }
+      },
+      "global_fg_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 269276971,
+          "fp": 14133488,
+          "fn": 19462436,
+          "tp": 145098433
+        },
+        "foreground_iou": 0.8119922499847043,
+        "background_iou": 0.8890758316289743,
+        "miou": 0.8505340408068394,
+        "selection_counts": {
+          "low_contrast": 162,
+          "glare_wave": 219,
+          "dark_shadow": 177
+        }
+      },
+      "pooled": {
+        "views": 558,
+        "confusion": {
+          "tn": 265373501,
+          "fp": 18036958,
+          "fn": 21695862,
+          "tp": 142865007
+        },
+        "foreground_iou": 0.7824025583831291,
+        "background_iou": 0.8697738549965996,
+        "miou": 0.8260882066898644,
+        "selection_counts": {
+          "pooled": 558
+        }
+      }
+    },
+    "low_contrast": {
+      "performance_router": {
+        "views": 558,
+        "confusion": {
+          "tn": 262576151,
+          "fp": 20834308,
+          "fn": 22633218,
+          "tp": 141927651
+        },
+        "foreground_iou": 0.7655412254872197,
+        "background_iou": 0.8579695341982184,
+        "miou": 0.8117553798427191,
+        "selection_counts": {
+          "low_contrast": 521,
+          "dark_shadow": 17,
+          "glare_wave": 20
+        }
+      },
+      "dark_shadow": {
+        "views": 558,
+        "confusion": {
+          "tn": 245450446,
+          "fp": 37960013,
+          "fn": 19142790,
+          "tp": 145418079
+        },
+        "foreground_iou": 0.7180399253840896,
+        "background_iou": 0.8112636265228141,
+        "miou": 0.7646517759534519,
+        "selection_counts": {
+          "dark_shadow": 558
+        }
+      },
+      "low_contrast": {
+        "views": 558,
+        "confusion": {
+          "tn": 263147987,
+          "fp": 20262472,
+          "fn": 22654398,
+          "tp": 141906471
+        },
+        "foreground_iou": 0.7677951834016462,
+        "background_iou": 0.8597785109317533,
+        "miou": 0.8137868471666998,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "glare_wave": {
+        "views": 558,
+        "confusion": {
+          "tn": 252346771,
+          "fp": 31063688,
+          "fn": 20471758,
+          "tp": 144089111
+        },
+        "foreground_iou": 0.7365594238764206,
+        "background_iou": 0.8304097998600557,
+        "miou": 0.7834846118682381,
+        "selection_counts": {
+          "glare_wave": 558
+        }
+      },
+      "known_scene": {
+        "views": 558,
+        "confusion": {
+          "tn": 263147987,
+          "fp": 20262472,
+          "fn": 22654398,
+          "tp": 141906471
+        },
+        "foreground_iou": 0.7677951834016462,
+        "background_iou": 0.8597785109317533,
+        "miou": 0.8137868471666998,
+        "selection_counts": {
+          "low_contrast": 558
+        }
+      },
+      "image_iou_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 261262341,
+          "fp": 22148118,
+          "fn": 15535906,
+          "tp": 149024963
+        },
+        "foreground_iou": 0.7981670587715202,
+        "background_iou": 0.873943862806293,
+        "miou": 0.8360554607889066,
+        "selection_counts": {
+          "glare_wave": 144,
+          "dark_shadow": 172,
+          "low_contrast": 242
+        }
+      },
+      "global_fg_oracle": {
+        "views": 558,
+        "confusion": {
+          "tn": 264680710,
+          "fp": 18729749,
+          "fn": 17176362,
+          "tp": 147384507
+        },
+        "foreground_iou": 0.8041028428416341,
+        "background_iou": 0.8805466225014569,
+        "miou": 0.8423247326715455,
+        "selection_counts": {
+          "glare_wave": 157,
+          "low_contrast": 233,
+          "dark_shadow": 168
+        }
+      },
+      "pooled": {
+        "views": 558,
+        "confusion": {
+          "tn": 263246185,
+          "fp": 20164274,
+          "fn": 21815270,
+          "tp": 142745599
+        },
+        "foreground_iou": 0.7727459114756241,
+        "background_iou": 0.8624639405808414,
+        "miou": 0.8176049260282328,
+        "selection_counts": {
+          "pooled": 558
+        }
+      }
+    }
+  },
+  "by_date": {
+    "20250420": {
+      "performance_router": {
+        "views": 81,
+        "confusion": {
+          "tn": 53560970,
+          "fp": 3733642,
+          "fn": 3599750,
+          "tp": 4133734
+        },
+        "foreground_iou": 0.36048561775635846,
+        "background_iou": 0.8795719051954268,
+        "miou": 0.6200287614758926,
+        "selection_counts": {
+          "dark_shadow": 29,
+          "glare_wave": 21,
+          "low_contrast": 31
+        }
+      },
+      "dark_shadow": {
+        "views": 81,
+        "confusion": {
+          "tn": 48297282,
+          "fp": 8997330,
+          "fn": 2677299,
+          "tp": 5056185
+        },
+        "foreground_iou": 0.30220794995389944,
+        "background_iou": 0.8053317160428655,
+        "miou": 0.5537698329983824,
+        "selection_counts": {
+          "dark_shadow": 81
+        }
+      },
+      "low_contrast": {
+        "views": 81,
+        "confusion": {
+          "tn": 52673156,
+          "fp": 4621456,
+          "fn": 4099828,
+          "tp": 3633656
+        },
+        "foreground_iou": 0.29410551568846144,
+        "background_iou": 0.8579466805137403,
+        "miou": 0.576026098101101,
+        "selection_counts": {
+          "low_contrast": 81
+        }
+      },
+      "glare_wave": {
+        "views": 81,
+        "confusion": {
+          "tn": 55563886,
+          "fp": 1730726,
+          "fn": 3966651,
+          "tp": 3766833
+        },
+        "foreground_iou": 0.3980081802918574,
+        "background_iou": 0.9069987016101839,
+        "miou": 0.6525034409510206,
+        "selection_counts": {
+          "glare_wave": 81
+        }
+      },
+      "known_scene": {
+        "views": 81,
+        "confusion": {
+          "tn": 54759968,
+          "fp": 2534644,
+          "fn": 3602266,
+          "tp": 4131218
+        },
+        "foreground_iou": 0.40233409634161166,
+        "background_iou": 0.8992245546643622,
+        "miou": 0.650779325502987,
+        "selection_counts": {
+          "dark_shadow": 27,
+          "glare_wave": 27,
+          "low_contrast": 27
+        }
+      },
+      "image_iou_oracle": {
+        "views": 81,
+        "confusion": {
+          "tn": 52508458,
+          "fp": 4786154,
+          "fn": 2696799,
+          "tp": 5036685
+        },
+        "foreground_iou": 0.4023027662620916,
+        "background_iou": 0.8752662610319334,
+        "miou": 0.6387845136470125,
+        "selection_counts": {
+          "dark_shadow": 39,
+          "glare_wave": 34,
+          "low_contrast": 8
+        }
+      },
+      "global_fg_oracle": {
+        "views": 81,
+        "confusion": {
+          "tn": 55861401,
+          "fp": 1433211,
+          "fn": 3373956,
+          "tp": 4359528
+        },
+        "foreground_iou": 0.4755834027422097,
+        "background_iou": 0.9207634668416765,
+        "miou": 0.6981734347919432,
+        "selection_counts": {
+          "dark_shadow": 21,
+          "low_contrast": 17,
+          "glare_wave": 43
+        }
+      },
+      "pooled": {
+        "views": 81,
+        "confusion": {
+          "tn": 55431260,
+          "fp": 1863352,
+          "fn": 3683674,
+          "tp": 4049810
+        },
+        "foreground_iou": 0.4219942906182829,
+        "background_iou": 0.9090327661882789,
+        "miou": 0.6655135284032809,
+        "selection_counts": {
+          "pooled": 81
+        }
+      }
+    },
+    "20250507": {
+      "performance_router": {
+        "views": 225,
+        "confusion": {
+          "tn": 157495663,
+          "fp": 8985014,
+          "fn": 3996754,
+          "tp": 10156169
+        },
+        "foreground_iou": 0.43894012677102545,
+        "background_iou": 0.9238505183715492,
+        "miou": 0.6813953225712873,
+        "selection_counts": {
+          "dark_shadow": 71,
+          "low_contrast": 80,
+          "glare_wave": 74
+        }
+      },
+      "dark_shadow": {
+        "views": 225,
+        "confusion": {
+          "tn": 158186634,
+          "fp": 8294043,
+          "fn": 4309175,
+          "tp": 9843748
+        },
+        "foreground_iou": 0.4385335639569285,
+        "background_iou": 0.9262062830290408,
+        "miou": 0.6823699234929846,
+        "selection_counts": {
+          "dark_shadow": 225
+        }
+      },
+      "low_contrast": {
+        "views": 225,
+        "confusion": {
+          "tn": 159151782,
+          "fp": 7328895,
+          "fn": 5152368,
+          "tp": 9000555
+        },
+        "foreground_iou": 0.41898478983482684,
+        "background_iou": 0.92727937093932,
+        "miou": 0.6731320803870734,
+        "selection_counts": {
+          "low_contrast": 225
+        }
+      },
+      "glare_wave": {
+        "views": 225,
+        "confusion": {
+          "tn": 160153350,
+          "fp": 6327327,
+          "fn": 6455693,
+          "tp": 7697230
+        },
+        "foreground_iou": 0.375836720743155,
+        "background_iou": 0.9260825238785804,
+        "miou": 0.6509596223108677,
+        "selection_counts": {
+          "glare_wave": 225
+        }
+      },
+      "known_scene": {
+        "views": 225,
+        "confusion": {
+          "tn": 157451970,
+          "fp": 9028707,
+          "fn": 3965774,
+          "tp": 10187149
+        },
+        "foreground_iou": 0.43944921043084545,
+        "background_iou": 0.9237620911215101,
+        "miou": 0.6816056507761777,
+        "selection_counts": {
+          "dark_shadow": 75,
+          "glare_wave": 75,
+          "low_contrast": 75
+        }
+      },
+      "image_iou_oracle": {
+        "views": 225,
+        "confusion": {
+          "tn": 158527868,
+          "fp": 7952809,
+          "fn": 4016633,
+          "tp": 10136290
+        },
+        "foreground_iou": 0.4585367270353228,
+        "background_iou": 0.9297968865315236,
+        "miou": 0.6941668067834232,
+        "selection_counts": {
+          "dark_shadow": 101,
+          "glare_wave": 39,
+          "low_contrast": 85
+        }
+      },
+      "global_fg_oracle": {
+        "views": 225,
+        "confusion": {
+          "tn": 159727440,
+          "fp": 6753237,
+          "fn": 4662016,
+          "tp": 9490907
+        },
+        "foreground_iou": 0.4539765791517907,
+        "background_iou": 0.9332997932900354,
+        "miou": 0.6936381862209131,
+        "selection_counts": {
+          "dark_shadow": 99,
+          "glare_wave": 53,
+          "low_contrast": 73
+        }
+      },
+      "pooled": {
+        "views": 225,
+        "confusion": {
+          "tn": 156952406,
+          "fp": 9528271,
+          "fn": 3554874,
+          "tp": 10598049
+        },
+        "foreground_iou": 0.4475301794326756,
+        "background_iou": 0.9230564142436307,
+        "miou": 0.6852932968381531,
+        "selection_counts": {
+          "pooled": 225
+        }
+      }
+    },
+    "20250514": {
+      "performance_router": {
+        "views": 144,
+        "confusion": {
+          "tn": 105550346,
+          "fp": 2859721,
+          "fn": 2036102,
+          "tp": 5159335
+        },
+        "foreground_iou": 0.5131033246817206,
+        "background_iou": 0.9556723148993969,
+        "miou": 0.7343878197905587,
+        "selection_counts": {
+          "dark_shadow": 47,
+          "low_contrast": 58,
+          "glare_wave": 39
+        }
+      },
+      "dark_shadow": {
+        "views": 144,
+        "confusion": {
+          "tn": 105377563,
+          "fp": 3032504,
+          "fn": 2569602,
+          "tp": 4625835
+        },
+        "foreground_iou": 0.4522743140579321,
+        "background_iou": 0.9495213307943818,
+        "miou": 0.700897822426157,
+        "selection_counts": {
+          "dark_shadow": 144
+        }
+      },
+      "low_contrast": {
+        "views": 144,
+        "confusion": {
+          "tn": 104831227,
+          "fp": 3578840,
+          "fn": 1713226,
+          "tp": 5482211
+        },
+        "foreground_iou": 0.5088240259648049,
+        "background_iou": 0.9519441722470104,
+        "miou": 0.7303840991059076,
+        "selection_counts": {
+          "low_contrast": 144
+        }
+      },
+      "glare_wave": {
+        "views": 144,
+        "confusion": {
+          "tn": 105337627,
+          "fp": 3072440,
+          "fn": 3147753,
+          "tp": 4047684
+        },
+        "foreground_iou": 0.39420846198293963,
+        "background_iou": 0.9442424296208011,
+        "miou": 0.6692254458018704,
+        "selection_counts": {
+          "glare_wave": 144
+        }
+      },
+      "known_scene": {
+        "views": 144,
+        "confusion": {
+          "tn": 105552139,
+          "fp": 2857928,
+          "fn": 2037924,
+          "tp": 5157513
+        },
+        "foreground_iou": 0.5130136029080811,
+        "background_iou": 0.9556727835819123,
+        "miou": 0.7343431932449966,
+        "selection_counts": {
+          "dark_shadow": 48,
+          "glare_wave": 48,
+          "low_contrast": 48
+        }
+      },
+      "image_iou_oracle": {
+        "views": 144,
+        "confusion": {
+          "tn": 105486741,
+          "fp": 2923326,
+          "fn": 1581146,
+          "tp": 5614291
+        },
+        "foreground_iou": 0.5548396577723976,
+        "background_iou": 0.959046983144008,
+        "miou": 0.7569433204582028,
+        "selection_counts": {
+          "dark_shadow": 79,
+          "low_contrast": 36,
+          "glare_wave": 29
+        }
+      },
+      "global_fg_oracle": {
+        "views": 144,
+        "confusion": {
+          "tn": 106542150,
+          "fp": 1867917,
+          "fn": 2242009,
+          "tp": 4953428
+        },
+        "foreground_iou": 0.5465336563042776,
+        "background_iou": 0.9628572174280761,
+        "miou": 0.7546954368661769,
+        "selection_counts": {
+          "dark_shadow": 74,
+          "glare_wave": 38,
+          "low_contrast": 32
+        }
+      },
+      "pooled": {
+        "views": 144,
+        "confusion": {
+          "tn": 105480895,
+          "fp": 2929172,
+          "fn": 1343921,
+          "tp": 5851516
+        },
+        "foreground_iou": 0.5779498250253418,
+        "background_iou": 0.9610666265721479,
+        "miou": 0.7695082257987449,
+        "selection_counts": {
+          "pooled": 144
+        }
+      }
+    },
+    "20250811": {
+      "performance_router": {
+        "views": 288,
+        "confusion": {
+          "tn": 161908584,
+          "fp": 10588071,
+          "fn": 10492391,
+          "tp": 48221962
+        },
+        "foreground_iou": 0.6958192688902195,
+        "background_iou": 0.8847993229059187,
+        "miou": 0.7903092958980691,
+        "selection_counts": {
+          "dark_shadow": 106,
+          "glare_wave": 89,
+          "low_contrast": 93
+        }
+      },
+      "dark_shadow": {
+        "views": 288,
+        "confusion": {
+          "tn": 157444296,
+          "fp": 15052359,
+          "fn": 10082525,
+          "tp": 48631828
+        },
+        "foreground_iou": 0.6592652252143216,
+        "background_iou": 0.8623343362589316,
+        "miou": 0.7607997807366267,
+        "selection_counts": {
+          "dark_shadow": 288
+        }
+      },
+      "low_contrast": {
+        "views": 288,
+        "confusion": {
+          "tn": 163003609,
+          "fp": 9493046,
+          "fn": 15404294,
+          "tp": 43310059
+        },
+        "foreground_iou": 0.6349759649975804,
+        "background_iou": 0.8674975292434526,
+        "miou": 0.7512367471205165,
+        "selection_counts": {
+          "low_contrast": 288
+        }
+      },
+      "glare_wave": {
+        "views": 288,
+        "confusion": {
+          "tn": 162314642,
+          "fp": 10182013,
+          "fn": 17857307,
+          "tp": 40857046
+        },
+        "foreground_iou": 0.5930217857934627,
+        "background_iou": 0.8526990470521438,
+        "miou": 0.7228604164228032,
+        "selection_counts": {
+          "glare_wave": 288
+        }
+      },
+      "known_scene": {
+        "views": 288,
+        "confusion": {
+          "tn": 161901098,
+          "fp": 10595557,
+          "fn": 10327899,
+          "tp": 48386454
+        },
+        "foreground_iou": 0.6981173976419822,
+        "background_iou": 0.8855544534789348,
+        "miou": 0.7918359255604586,
+        "selection_counts": {
+          "dark_shadow": 96,
+          "glare_wave": 96,
+          "low_contrast": 96
+        }
+      },
+      "image_iou_oracle": {
+        "views": 288,
+        "confusion": {
+          "tn": 163094368,
+          "fp": 9402287,
+          "fn": 9895752,
+          "tp": 48818601
+        },
+        "foreground_iou": 0.7166912666273615,
+        "background_iou": 0.894194943104183,
+        "miou": 0.8054431048657722,
+        "selection_counts": {
+          "dark_shadow": 116,
+          "low_contrast": 91,
+          "glare_wave": 81
+        }
+      },
+      "global_fg_oracle": {
+        "views": 288,
+        "confusion": {
+          "tn": 163571180,
+          "fp": 8925475,
+          "fn": 10164455,
+          "tp": 48549898
+        },
+        "foreground_iou": 0.7177708671878941,
+        "background_iou": 0.895489904775023,
+        "miou": 0.8066303859814585,
+        "selection_counts": {
+          "dark_shadow": 113,
+          "low_contrast": 95,
+          "glare_wave": 80
+        }
+      },
+      "pooled": {
+        "views": 288,
+        "confusion": {
+          "tn": 160856515,
+          "fp": 11640140,
+          "fn": 10512997,
+          "tp": 48201356
+        },
+        "foreground_iou": 0.6851212189106387,
+        "background_iou": 0.8789509910657608,
+        "miou": 0.7820361049881998,
+        "selection_counts": {
+          "pooled": 288
+        }
+      }
+    },
+    "20250828": {
+      "performance_router": {
+        "views": 486,
+        "confusion": {
+          "tn": 96456999,
+          "fp": 9299130,
+          "fn": 27582890,
+          "tp": 256829557
+        },
+        "foreground_iou": 0.8744277621715946,
+        "background_iou": 0.723396645058563,
+        "miou": 0.7989122036150789,
+        "selection_counts": {
+          "dark_shadow": 160,
+          "glare_wave": 147,
+          "low_contrast": 179
+        }
+      },
+      "dark_shadow": {
+        "views": 486,
+        "confusion": {
+          "tn": 93211875,
+          "fp": 12544254,
+          "fn": 28680566,
+          "tp": 255731881
+        },
+        "foreground_iou": 0.8611756533488699,
+        "background_iou": 0.6933514320625035,
+        "miou": 0.7772635427056866,
+        "selection_counts": {
+          "dark_shadow": 486
+        }
+      },
+      "low_contrast": {
+        "views": 486,
+        "confusion": {
+          "tn": 96270199,
+          "fp": 9485930,
+          "fn": 32942224,
+          "tp": 251470223
+        },
+        "foreground_iou": 0.8556366508958299,
+        "background_iou": 0.6940976364730157,
+        "miou": 0.7748671436844228,
+        "selection_counts": {
+          "low_contrast": 486
+        }
+      },
+      "glare_wave": {
+        "views": 486,
+        "confusion": {
+          "tn": 95403311,
+          "fp": 10352818,
+          "fn": 44699445,
+          "tp": 239713002
+        },
+        "foreground_iou": 0.8132335470395401,
+        "background_iou": 0.6340962216527783,
+        "miou": 0.7236648843461593,
+        "selection_counts": {
+          "glare_wave": 486
+        }
+      },
+      "known_scene": {
+        "views": 486,
+        "confusion": {
+          "tn": 96817044,
+          "fp": 8939085,
+          "fn": 27167765,
+          "tp": 257244682
+        },
+        "foreground_iou": 0.8769161021460082,
+        "background_iou": 0.728364488028014,
+        "miou": 0.8026402950870111,
+        "selection_counts": {
+          "dark_shadow": 162,
+          "glare_wave": 162,
+          "low_contrast": 162
+        }
+      },
+      "image_iou_oracle": {
+        "views": 486,
+        "confusion": {
+          "tn": 96918034,
+          "fp": 8838095,
+          "fn": 22142058,
+          "tp": 262270389
+        },
+        "foreground_iou": 0.8943560247537411,
+        "background_iou": 0.7577748854250764,
+        "miou": 0.8260654550894088,
+        "selection_counts": {
+          "dark_shadow": 248,
+          "low_contrast": 130,
+          "glare_wave": 108
+        }
+      },
+      "global_fg_oracle": {
+        "views": 486,
+        "confusion": {
+          "tn": 97170848,
+          "fp": 8585281,
+          "fn": 22222585,
+          "tp": 262189862
+        },
+        "foreground_iou": 0.8948528843199767,
+        "background_iou": 0.7592735148127836,
+        "miou": 0.8270631995663802,
+        "selection_counts": {
+          "dark_shadow": 247,
+          "low_contrast": 127,
+          "glare_wave": 112
+        }
+      },
+      "pooled": {
+        "views": 486,
+        "confusion": {
+          "tn": 97169241,
+          "fp": 8586888,
+          "fn": 23527495,
+          "tp": 260884952
+        },
+        "foreground_iou": 0.8903943485059446,
+        "background_iou": 0.7515974412969736,
+        "miou": 0.8209958949014591,
+        "selection_counts": {
+          "pooled": 486
+        }
+      }
+    },
+    "20250910": {
+      "performance_router": {
+        "views": 450,
+        "confusion": {
+          "tn": 218301475,
+          "fp": 21491762,
+          "fn": 18663228,
+          "tp": 102810735
+        },
+        "foreground_iou": 0.7191285533648013,
+        "background_iou": 0.8446353818233953,
+        "miou": 0.7818819675940982,
+        "selection_counts": {
+          "dark_shadow": 146,
+          "glare_wave": 145,
+          "low_contrast": 159
+        }
+      },
+      "dark_shadow": {
+        "views": 450,
+        "confusion": {
+          "tn": 208851054,
+          "fp": 30942183,
+          "fn": 16737761,
+          "tp": 104736202
+        },
+        "foreground_iou": 0.6871726175257049,
+        "background_iou": 0.8141357404300903,
+        "miou": 0.7506541789778975,
+        "selection_counts": {
+          "dark_shadow": 450
+        }
+      },
+      "low_contrast": {
+        "views": 450,
+        "confusion": {
+          "tn": 220943383,
+          "fp": 18849854,
+          "fn": 31095548,
+          "tp": 90378415
+        },
+        "foreground_iou": 0.6440703861412208,
+        "background_iou": 0.8156239580018051,
+        "miou": 0.729847172071513,
+        "selection_counts": {
+          "low_contrast": 450
+        }
+      },
+      "glare_wave": {
+        "views": 450,
+        "confusion": {
+          "tn": 214739676,
+          "fp": 25053561,
+          "fn": 28462970,
+          "tp": 93010993
+        },
+        "foreground_iou": 0.6347680658276871,
+        "background_iou": 0.800502170672979,
+        "miou": 0.7176351182503331,
+        "selection_counts": {
+          "glare_wave": 450
+        }
+      },
+      "known_scene": {
+        "views": 450,
+        "confusion": {
+          "tn": 218272163,
+          "fp": 21521074,
+          "fn": 18439436,
+          "tp": 103034527
+        },
+        "foreground_iou": 0.7205461753193574,
+        "background_iou": 0.845253857555043,
+        "miou": 0.7829000164372002,
+        "selection_counts": {
+          "dark_shadow": 150,
+          "glare_wave": 150,
+          "low_contrast": 150
+        }
+      },
+      "image_iou_oracle": {
+        "views": 450,
+        "confusion": {
+          "tn": 221021600,
+          "fp": 18771637,
+          "fn": 15532063,
+          "tp": 105941900
+        },
+        "foreground_iou": 0.7554026650390457,
+        "background_iou": 0.8656470784524682,
+        "miou": 0.8105248717457569,
+        "selection_counts": {
+          "dark_shadow": 182,
+          "glare_wave": 114,
+          "low_contrast": 154
+        }
+      },
+      "global_fg_oracle": {
+        "views": 450,
+        "confusion": {
+          "tn": 223003491,
+          "fp": 16789746,
+          "fn": 16418231,
+          "tp": 105055732
+        },
+        "foreground_iou": 0.7598214510504705,
+        "background_iou": 0.8703884050966837,
+        "miou": 0.8151049280735772,
+        "selection_counts": {
+          "dark_shadow": 165,
+          "glare_wave": 120,
+          "low_contrast": 165
+        }
+      },
+      "pooled": {
+        "views": 450,
+        "confusion": {
+          "tn": 219164508,
+          "fp": 20628729,
+          "fn": 23424534,
+          "tp": 98049429
+        },
+        "foreground_iou": 0.689989947551451,
+        "background_iou": 0.832635680970036,
+        "miou": 0.7613128142607435,
+        "selection_counts": {
+          "pooled": 450
+        }
+      }
+    }
+  },
+  "router": "/home/tsk/projects/cyanobacteria_mae/experiments/router-cost-curriculum-20261007/pairwise/router/router.pt",
+  "inference": "streaming full RGB encoder/head",
+  "routing": {
+    "winner_accuracy_fixed_ties": 0.5101553166069295,
+    "mean_per_image_fg_regret": 0.027106458165414647,
+    "regret_above_5pp": 275,
+    "scene_accuracy": 0.9277180406212664
+  }
+}
