@@ -44,6 +44,8 @@
 
 2026-10-07 已启动训练矩阵推理及自动后续队列，监督进程初始 PID 为2789793，恢复时必须实时核对。`pipeline.log` 记录训练、两路验证对照、测试矩阵、两路测试对照、1000次选择置乱和RGB烟测；成功结束标志为 `SPLIT_ROUTER_COMPLETE`，失败标志为 `SPLIT_ROUTER_FAILED`。
 
+18:04确认三专家训练矩阵全部生成：7,389视图、821来源、17日期，专家赢家数量暗光3,520、弱分离1,925、反光1,944。矩阵阶段成功退出，队列已进入SigLIP特征提取。训练性能监督不含pooled。尚无本轮正式训练成绩。
+
 输出为 `router/router.pt`、`router/train-diagnostic/`、`validation-{performance,scene_direct}/`、`test-{performance,scene_direct}/`、`selection/`。训练器在磁盘映射缓存中保存固定前缀，按批传入GPU，避免整份缓存同时占据主存和显存。
 
 实现验证：新验证矩阵与旧1674行矩阵逐项相同；缓存跨集合边界、乱序、重复索引与普通Tensor一致，head/tail梯度一致。隔离GPU烟测使用18张validation图验证两阶段代码路径及保存／读取，不作为正式训练结果；实际执行1+1轮后选出1+0，证明微调退化时保留epoch0，缓存与完整RGB路径最大logit差为0。烟测目录为远端 `experiments/router-split-smoke-aam0h5uw/`。
