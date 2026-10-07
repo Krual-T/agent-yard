@@ -107,6 +107,8 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 19:35 两组进度查询：** pairwise与cost CE均已完成阶段二第6轮，protocol仍training；第一阶段分别实际13／15轮。本轮尚无最终validation/test summary。日志中当前最好验证fg/bg/mIoU：pairwise第4轮77.60270/86.54504/82.07387%，cost CE第1轮77.21291/86.39857/81.80574%；pooled固定77.91345/86.76996/82.34171%，全局fg oracle80.77492/88.62461/84.69976%。当前两组仍低于pooled，新CE暂未优于pairwise。保持既定训练、早停和自动评测，不中途改参。完整[进度快照](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md#1935-进度快照非最终成绩)。
+
 **2026-10-07 18:40 用户授权改善，官方SigLIP＋新课程的两组对照已启动：** 本人“改善修改一下”授权实施此前建议。默认取消scene预训练初始化，官方SigLIP2＋随机性能头；第一阶段按max(q)-min(q)>=.05纳入3,378张训练图（暗光1551／弱分离921／反光906，含此前遗漏的313张），第二阶段全部7,389张并解冻末端。两组相同seed42、15/35轮上限、patience8、有效batch64和学习率，只比较原pairwise与新cost_sensitive_ce；新loss是`-sum((q-min(q))*log p)`，阶段训练子集平均权重和归一化，保留跨图代价，不叠加loss。仍仅V1纯增强、三专家候选、pooled仅基线。代码、CPU代价与课程检查、两组真实18图GPU两阶段烟测及保存后的逐图RGB复评均通过；烟测实际选1+1和1+0，不是正式成绩。
 
 新代码 `experiments/router-cost-curriculum-code-20261007/`，产物 `experiments/router-cost-curriculum-20261007/{pairwise,cost_ce}/`，分别GPU0/1；初始监督PID2936904／2936905，恢复时实时核对。每组pipeline.log自动串联训练→validation→test→RGB单专家烟测，成功标记`COST_CURRICULUM_COMPLETE`、失败`COST_CURRICULUM_FAILED`。选模仅使用validation聚合前景IoU，第二阶段可保留epoch0。主报告显示整体／三场景实际路由、pooled、三专家全局fg oracle，均前景／背景／mIoU，不再跑方差分析。复用旧矩阵，旧`router-split-20261007/pipeline.log`已`SPLIT_ROUTER_COMPLETE`，其test实际已经评测，勿重复运行旧队列，也不能再说test未打开；本轮没有读取test成绩修改设置。完整[当前训练协议与工程证据](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md)。
