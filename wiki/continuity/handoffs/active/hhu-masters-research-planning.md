@@ -107,6 +107,10 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 21:57 三组解冻诊断全部完成：** 全部12轮，protocol success，RGB完整增强validation复评及逐图选择核对通过，pipeline为`ROUTER_DIAGNOSTIC_COMPLETE`，双GPU空闲，不重复启动。冻结／原lr1e-5／低lr1e-6分别选12／4／12轮，validation前景／背景／mIoU为77.38403/86.45071/81.91737%、77.60314/86.54638/82.07476%、77.54412/86.54758/82.04585%。最好前景距混合低0.31点、距全局fg oracle低3.17点，未超过上一版scene初始化77.79357%。本次未跑test。
+
+原lr全量train同目标loss0.1648→0.0111，val0.4923→1.1269，训练拟合持续加强但验证没有同步改善；低lr减缓恶化、最佳推迟至窗口末轮，不能认定已收敛。三组弱对比前景76.5443／76.5552／76.5584%，几乎不变。Jarvis建议下一步优先看弱对比共同错选的增强RGB／GT／专家mask和日期分布，以区分特征不足与专家优势变化，尚未执行额外训练。完整[最终结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md#最终结果2157查询)及results-router-diagnostic-20261007/comparison.json已归档，曲线在本地tmp/router-diagnostic-full-20261007；以下为启动和历史记录。
+
 **2026-10-07 21:36 三组解冻诊断已启动：** 用户“开始改”授权实施早停诊断，随后质疑821及原图关系。821张增强监控子集已取消，正式训练和每轮train评估均全部7,389张增强图，validation全部1,674张；不混原图，不恢复六折。共同起点为官方SigLIP＋原pairwise阶段一第5轮性能头（已复现三IoU与CE），固定12轮不提前早停，对照冻结／tail lr1e-5／tail lr1e-6，其余损失、head lr、batch和原35轮cosine一致。每轮记录同目标loss、regret、fg/bg/mIoU及日期×场景、逐图预测；保留epoch0／最佳／末轮。此次只用train/validation，不跑test选方案。
 
 远端新根`experiments/router-diagnostic-full-20261007/`，代码`experiments/router-diagnostic-code-20261007/`，监督PID3608257仅供定位，实时核对；GPU0 frozen→original_lr，GPU1 low_lr，完成后自动RGB validation复评与曲线生成。日志pipeline.log、gpu0.log、gpu1.log，成功标记`ROUTER_DIAGNOSTIC_COMPLETE`。公共起点及三组两轮GPU小试通过，正式队列刚启动，暂无新成绩。旧`router-diagnostic-20261007/`只是已弃用的抽样准备目录，不要恢复。完整[协议与运行入口](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md)。下方未启动表述是本次授权之前的历史状态。
