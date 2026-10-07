@@ -107,6 +107,10 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 第三组与后续评估全部完成：** 本人再次查询进度。实时确认场景预训练success（头3＋微调2轮，内部场景验证98.37%）、场景初始化pairwise六折及最终6+0轮success，12:59完成性能路由，后续日志SCENE_ROUTER_FOLLOWUP_COMPLETE，双GPU空闲。预训练＋性能路由fg/bg/mIoU为77.21/86.32/81.76%，较未预训练pairwise前景+0.96点，六折均选性能微调0轮；encoder已经做过场景微调，不能说从未微调。直接保留scene head预测场景选同名专家为77.79/86.70/82.24%，场景准确率96.77%，是当前最高的实际路由开发成绩，仍比pooled前景低0.13点。三场景和所有产物见[完整结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_SCENE_PRETRAIN_RESULTS_20261007.md)。
+
+1000次同日期源图块置乱：性能路由实际fg77.21%、置乱均值77.27%，场景直接路由实际77.79%、置乱均值77.88%；性能路由仍未检出场景内逐图对应优势。场景直接路由目标就是场景规则，置乱保留该规则，因此不否定其场景识别能力。两路无源图九视图恒选，性能路由选暗光/弱分离/反光504/796/374次，场景路由546/612/516。当前建议保留直接场景路由为工程比较点，下一步扩大未见样本专家性能监督（按日期OOF且初始化不泄漏），不继续盲目换骨干；未启动新训练、未打开机制test。完整summary、protocol与选择统计已取回本地。远端scene_encoder.pt和性能router.pt均保留；性能路由RGB→单专家→掩膜烟测已通过。**10月7日流水线已结束，勿重复启动。**
+
 **2026-10-07 服务器恢复，第三组已恢复执行：** 本人查询当前进度。实查旧预训练进程已消失、双GPU空闲，旧日志到7368/7389，目录只有protocol/train.log，没有缓存或权重。dmesg确认10月6日23:38:21系统OOM杀死tsk(uid1024)的python PID3014779，anon-rss约31.45GiB；符合提取末尾内存压力，但未保存旧启动PID，不能仅凭日志严格证明被杀进程身份。已用逐batch finite修复版本、新输出experiments/router-scene-pretrain-20261007恢复，旧数据保留；代码experiments/router-scene-recovery-code-20261007，启动PID1637225仅供历史定位，查询必须实时核对。14/3日期分组及3+最多12轮协议不变。已启动run_scene_router_followup.sh等待该进程结束且protocol success后，自动运行scene encoder初始化的pairwise六折、1000次选择置乱、scene head直接路由对照及RGB烟测；下游根router-siglip2-scene-pairwise-20261007、router-scene-direct-20261007、router-selection-20261007，统一后续日志experiments/router-scene-followup-20261007.log。第三组暂无成绩；前两组仍76.14/85.52/80.83%和76.25/85.67/80.96%。昨日修复CE／pairwise完整选择统计JSON和MD已取回results-selection-20261006对应目录。
 
 **2026-10-06 选模修复与完整代价对照已完成，场景预训练待恢复查询：** 本人“go”授权继续，并追加“统计选择方差，看看是不是真的学会，而不是随便选一个”。修复SigLIP选模CE完成六折与最终9+4轮，fg/bg/mIoU为76.14/85.52/80.83%；三对IoU差加权pairwise完成六折与最终8+0轮，为76.25/85.67/80.96%，>5点错选由376降至345张。两路完整router.pt及RGB→单专家→掩膜烟测均通过，仍未达到pooled77.91/86.77/82.34%。结果位于远端experiments/router-siglip2-selection-fixed-20261006和router-siglip2-pairwise-20261006，本地同名results目录已保存summary/protocol/report。损失、microbatch梯度和置乱不变量检查通过。

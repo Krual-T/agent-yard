@@ -1,0 +1,122 @@
+{
+  "status": "success",
+  "kind": "siglip2",
+  "scope": "Scene representation pretraining on V1 train sources only; three held-out train dates select fine-tuning duration, then refit all 17 train dates. Original validation/test metadata are used only for disjointness checks; their images and router performance labels are never used. Downstream router initializes encoder only, with a fresh routing head; scene accuracy does not establish routing quality.",
+  "project": "/home/tsk/projects/cyanobacteria_mae",
+  "dataset": "experiments/v1-mechanism-scenes-20261004/dataset",
+  "weights": "experiments/router-backbones-code-20261006/siglip2_b16_384.npz",
+  "scene_order": [
+    "dark_shadow",
+    "low_contrast",
+    "glare_wave"
+  ],
+  "seed": 42,
+  "stage_seeds": [
+    42,
+    43
+  ],
+  "stage1": "fixed 3 epochs, frozen encoder, head CE lr1e-3",
+  "stage2": "max12 epochs, last2blocks/norm/pool lr1e-5, head lr1e-4",
+  "optimizer": "AdamW wd1e-4; each stage cosine to .1; refit keeps original schedule horizon",
+  "effective_batch": 64,
+  "microbatch": 8,
+  "selection": "scene accuracy, exact tie by lower CE; stage2 BF16 epoch0; patience3",
+  "cache": "shared extract/Images: fixed eval prefix through first10 blocks, train images only",
+  "preprocessing": "shared 896 center ROI -> PIL bicubic384, mean/std .5",
+  "refit": "original SigLIP and fresh scene head; all17 train dates; 3+selected epochs",
+  "views": 7389,
+  "sources": 821,
+  "source_dates": [
+    "20250408",
+    "20250417",
+    "20250423",
+    "20250428",
+    "20250617",
+    "20250824",
+    "20250826",
+    "20250901",
+    "20250902",
+    "20250905",
+    "20250909",
+    "20250911",
+    "20250912",
+    "20250915",
+    "20250916",
+    "20250918",
+    "20250928"
+  ],
+  "isolation": {
+    "train": {
+      "sources": 821,
+      "dates": [
+        "20250408",
+        "20250417",
+        "20250423",
+        "20250428",
+        "20250617",
+        "20250824",
+        "20250826",
+        "20250901",
+        "20250902",
+        "20250905",
+        "20250909",
+        "20250911",
+        "20250912",
+        "20250915",
+        "20250916",
+        "20250918",
+        "20250928"
+      ]
+    },
+    "validation": {
+      "sources": 186,
+      "dates": [
+        "20250420",
+        "20250507",
+        "20250514",
+        "20250811",
+        "20250828",
+        "20250910"
+      ]
+    },
+    "test": {
+      "sources": 193,
+      "dates": [
+        "20250416",
+        "20250425",
+        "20250619",
+        "20250827",
+        "20250904",
+        "20250927"
+      ]
+    }
+  },
+  "internal_train_dates": [
+    "20250408",
+    "20250417",
+    "20250423",
+    "20250428",
+    "20250617",
+    "20250826",
+    "20250902",
+    "20250905",
+    "20250911",
+    "20250912",
+    "20250915",
+    "20250916",
+    "20250918",
+    "20250928"
+  ],
+  "internal_validation_dates": [
+    "20250824",
+    "20250901",
+    "20250909"
+  ],
+  "internal_train_views": 5976,
+  "internal_validation_views": 1413,
+  "stage_epochs": [
+    3,
+    2
+  ],
+  "completed_at": "2026-10-07T04:55:32Z"
+}
