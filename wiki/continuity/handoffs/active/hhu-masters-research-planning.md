@@ -107,6 +107,10 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 21:36 三组解冻诊断已启动：** 用户“开始改”授权实施早停诊断，随后质疑821及原图关系。821张增强监控子集已取消，正式训练和每轮train评估均全部7,389张增强图，validation全部1,674张；不混原图，不恢复六折。共同起点为官方SigLIP＋原pairwise阶段一第5轮性能头（已复现三IoU与CE），固定12轮不提前早停，对照冻结／tail lr1e-5／tail lr1e-6，其余损失、head lr、batch和原35轮cosine一致。每轮记录同目标loss、regret、fg/bg/mIoU及日期×场景、逐图预测；保留epoch0／最佳／末轮。此次只用train/validation，不跑test选方案。
+
+远端新根`experiments/router-diagnostic-full-20261007/`，代码`experiments/router-diagnostic-code-20261007/`，监督PID3608257仅供定位，实时核对；GPU0 frozen→original_lr，GPU1 low_lr，完成后自动RGB validation复评与曲线生成。日志pipeline.log、gpu0.log、gpu1.log，成功标记`ROUTER_DIAGNOSTIC_COMPLETE`。公共起点及三组两轮GPU小试通过，正式队列刚启动，暂无新成绩。旧`router-diagnostic-20261007/`只是已弃用的抽样准备目录，不要恢复。完整[协议与运行入口](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md)。下方未启动表述是本次授权之前的历史状态。
+
 **2026-10-07 早停原因诊断已做，未启动新训练：** 本人问上一版含义和早停原因，要求根据实际数据与可视化分析。上一版为scene预训练SigLIP＋随机性能头＋旧top2课程＋pairwise，标准split选12+0；本轮取消scene初始化且改range课程。实读fit确认patience8正常，两组实际微调12／9轮而非只训4／1轮；末轮lr仍初始79.8%／88.9%，低lr对照有必要但未执行。生成三版训练loss／val fg曲线和错选差距图，远端`experiments/router-learning-diagnosis-20261007-v3/`，本地`tmp/router-learning-diagnosis-20261007/`；精确JSON存results-learning-diagnosis-20261007，分析入口diagnose_split_learning.py。最佳权重平均逐图regret train/val：旧0.4202/2.6496点、新pairwise0.2476/2.7106、新CE0.6166/3.0816。同目标eval loss也已重算；现有逐轮val.ce与train代价loss不是同目标，不能直接比较。
 
 新增证据：排除无前景后同场景专家最优率train76.76%／val53.11%，pairwise val仍92.77%选同名专家，支持偏向场景规则的解释，不能单独归因给解冻。train1305／val36张GT无前景，三专家fgIoU均0，使两loss零监督；其中250／26张FP不同。只将val空前景图改为FP最少专家，pairwise fg77.60270→77.83669（+0.234点），只解释oracle缺口小部分。Jarvis建议下一次固定第一阶段权重、全量数据与pairwise，比较冻结／tail lr1e-5／1e-6，逐轮记录同目标loss、regret、全局IoU、日期×场景、逐图logits及epoch0／最佳／末轮；优先查看弱对比与高损失日期RGB、GT、专家mask。此为待执行诊断方案，不擅自改loss或恢复六折。完整[原因分析与最小对照](../../../../research/cyanobacteria-scene-augmentation/ROUTER_LEARNING_DIAGNOSIS_20261007.md)。

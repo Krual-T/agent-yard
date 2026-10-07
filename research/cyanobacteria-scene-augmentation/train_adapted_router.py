@@ -181,10 +181,30 @@ def predictions(encoder, head, prefix, pooled, indices, adapted, batch_size):
 
 
 def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, args, label):
+    stage2_only = getattr(args, "stage2_only", False)
+    initial_head_state = getattr(args, "initial_head_state", None)
+    stage2_epochs = getattr(args, "stage2_epochs", 35)
+    stage2_tail_lr = getattr(args, "stage2_tail_lr", 1e-5)
+    freeze_tail = getattr(args, "freeze_tail", False)
+    patience = getattr(args, "patience", 8)
+    observer = getattr(args, "epoch_observer", None)
     seed_all(42)
     encoder = copy.deepcopy(base).to(args.device)
     classifier = make_head(encoder.dim).to(args.device)
-    easy, fit_weights, sup = routing_supervision(quality, train_idx, args)
+    if initial_head_state is not None:
+        classifier.load_state_dict(initial_head_state)
+    if stage2_only:
+        # No easy-subset requirement when stage one is skipped (including ties).
+        train_q = quality[np.asarray(train_idx, dtype=np.int64)]
+        top = np.sort(train_q, axis=1)
+        gaps = top[:, -1] - top[:, -2]
+        scale = max(float(np.quantile(gaps, .95)), 1e-8)
+        fit_weights = 1 + BETA * np.clip(gaps / scale, 0, 1)
+        easy = None
+        sup = {"curriculum": "stage2_only", "train_views": len(train_idx),
+               "gap_p95": scale, "weight_mean": float(fit_weights.mean())}
+    else:
+        easy, fit_weights, sup = routing_supervision(quality, train_idx, args)
     labels = torch.as_tensor(quality.argmax(1), device=args.device)
     quality_tensor = torch.as_tensor(quality, dtype=torch.float32, device=args.device)
     objective = getattr(args, "loss", "gain_ce")
@@ -194,12 +214,17 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
     weights[train_idx] = torch.as_tensor(fit_weights, dtype=torch.float32, device=args.device)
     epochs_selected, histories = [], []
     for stage, cap in enumerate((15, 35)):
+        if stage2_only and stage == 0:
+            continue
         seed_all(42 + stage)
         encoder.configure_tail(stage == 1)
+        if stage == 1 and freeze_tail:
+            encoder.requires_grad_(False)
         groups = [{"params": classifier.parameters(), "lr": 1e-3 if stage == 0 else 1e-4}]
-        if stage == 1:
-            groups.append({"params": [p for p in encoder.parameters() if p.requires_grad], "lr": 1e-5})
+        if stage == 1 and not freeze_tail:
+            groups.append({"params": [p for p in encoder.parameters() if p.requires_grad], "lr": stage2_tail_lr})
         optimizer = torch.optim.AdamW(groups, weight_decay=1e-4)
+        # Keep the original 35-epoch stage-two horizon even for a shorter run.
         scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda e: .1 + .9 * (1 + np.cos(np.pi * e / cap)) / 2)
         indices = torch.as_tensor(easy if stage == 0 else train_idx, device=args.device)
         mean_weight = weights[indices].mean()
@@ -212,21 +237,30 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
             normalizer = mean_weight
         best_key, best_epoch, stale, best = (-float("inf"), -float("inf")), 0, 0, None
         history = []
-        limit = durations[stage] if durations else cap
-        if stage == 1 and valid_idx is not None:
+        limit = durations[stage] if durations else (stage2_epochs if stage == 1 else cap)
+        if stage == 1 and (valid_idx is not None or observer is not None):
             # Evaluate the inherited head through the same BF16 tail path as
             # subsequent epochs; a failed fine-tune must not displace it.
-            logits = predictions(encoder, classifier, prefix, pooled, valid_idx, True, args.batch_size)
-            chosen = logits.argmax(1).cpu().numpy()
-            metrics = summarize([rows[i] for i in valid_idx], [EXPERTS[k] for k in chosen])
-            ce = F.cross_entropy(logits, labels[valid_idx]).item()
-            best_key = (metrics["foreground_iou"], -ce)
-            best = {"head": state_cpu(classifier), "tail": trainable_state(encoder)}
-            history.append({"epoch": 0, "train_loss": None,
-                            "validation": {k: metrics[k] for k in ("foreground_iou", "background_iou", "miou")} | {"ce": ce}})
+            validation_logits = None
+            entry = {"epoch": 0, "train_loss": None, "lr": [g["lr"] for g in optimizer.param_groups]}
+            if valid_idx is not None:
+                validation_logits = predictions(encoder, classifier, prefix, pooled, valid_idx, True, args.batch_size)
+                chosen = validation_logits.argmax(1).cpu().numpy()
+                metrics = summarize([rows[i] for i in valid_idx], [EXPERTS[k] for k in chosen])
+                ce = F.cross_entropy(validation_logits, labels[valid_idx]).item()
+                best_key = (metrics["foreground_iou"], -ce)
+                best = {"head": state_cpu(classifier), "tail": trainable_state(encoder)}
+                entry["validation"] = {k: metrics[k] for k in ("foreground_iou", "background_iou", "miou")} | {"ce": ce}
+            history.append(entry)
+            if observer is not None:
+                observer(stage=stage + 1, epoch=0, encoder=encoder, head=classifier, entry=entry,
+                         normalizer=float(normalizer), validation_logits=validation_logits, selected_epoch=best_epoch)
         for epoch in range(1, limit + 1):
             start = time.perf_counter()
+            actual_lr = [g["lr"] for g in optimizer.param_groups]
             encoder.configure_tail(stage == 1)
+            if stage == 1 and freeze_tail:
+                encoder.requires_grad_(False)
             classifier.train()
             order = indices[torch.randperm(len(indices), device=args.device)]
             loss_sum = 0.
@@ -251,9 +285,11 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
                     loss_sum += loss.item() * len(group)
                 optimizer.step()
             scheduler.step()
-            entry = {"epoch": epoch, "train_loss": loss_sum / len(indices)}
+            entry = {"epoch": epoch, "train_loss": loss_sum / len(indices), "lr": actual_lr}
+            validation_logits = None
             if valid_idx is not None:
                 logits = predictions(encoder, classifier, prefix, pooled, valid_idx, stage == 1, args.batch_size)
+                validation_logits = logits
                 chosen = logits.argmax(1).cpu().numpy()
                 metrics = summarize([rows[i] for i in valid_idx], [EXPERTS[k] for k in chosen])
                 ce = F.cross_entropy(logits, labels[valid_idx]).item()
@@ -268,7 +304,12 @@ def fit(base, prefix, pooled, quality, rows, train_idx, valid_idx, durations, ar
             entry["seconds"] = time.perf_counter() - start
             history.append(entry)
             print(json.dumps({"fit": label, "stage": stage + 1, **entry}), flush=True)
-            if valid_idx is not None and stale >= 8:
+            if stage == 1 and observer is not None:
+                # Observers own RNG preservation; restore train/eval modes next epoch.
+                observer(stage=stage + 1, epoch=epoch, encoder=encoder, head=classifier, entry=entry,
+                         normalizer=float(normalizer), validation_logits=validation_logits,
+                         selected_epoch=best_epoch if valid_idx is not None else epoch)
+            if valid_idx is not None and patience > 0 and stale >= patience:
                 break
         if valid_idx is not None:
             classifier.load_state_dict(best["head"])
