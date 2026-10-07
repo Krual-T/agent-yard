@@ -107,9 +107,11 @@ sources:
 
 ## 当前阶段
 
-**2026-10-07 23:05 像素收益监督单变量对照已启动：** 用户“go”授权执行，仅把stage2 pairwise质量从逐图fgIoU改为`(TP−λFP)/802816`，λ=.940567313775123取旧low_lr所选第12轮完整train预测并固定。共用原官方SigLIP＋阶段一第5轮头，tail lr1e-6／head1e-4、seed43、12轮无早停、原35轮cosine，完整增强train7389／val1674；不原图、不K折、不新增强。validation全局fgIoU选模，fg CE仅破同分；结束自动完整RGB val复评和test1737评测，同时比较稀疏召回和像素面积误差。
+**2026-10-07 像素收益监督单变量对照已完成，无收益：** 用户“go”授权执行，仅把stage2 pairwise质量从逐图fgIoU改为`(TP−λFP)/802816`，λ=.940567313775123取旧low_lr所选第12轮完整train预测并固定。共用原官方SigLIP＋阶段一第5轮头，tail lr1e-6／head1e-4、seed43、12轮无早停、原35轮cosine，完整增强train7389／val1674；不原图、不K折、不新增强。12个新epoch都未超过起点，按validation全局fgIoU选回5+0轮，完整RGB validation逐图选择核对通过，test1737完成。
 
-新CPU负utility梯度／真实fit目标及train-only归一化／原fg选模／面积指标检查通过，旧cost回归通过，真实GPU小试通过。远端输出`experiments/router-utility-20261007/`，代码`router-utility-code-20261007/`，外层日志`router-utility-20261007-pipeline.log`；先查pipeline/log，勿重复启动。完成标记`UTILITY_ROUTER_COMPLETE`，模型`router/router.pt`、对比`comparison.json`。详见[协议与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_UTILITY_20261007.md)。以下“尚未改训练器或启动”为此前建议状态。
+本轮选模test前景／背景／mIoU=75.32296／84.49241／79.90768%，旧low_lr=75.71949／84.76899／80.24424%；暗光／弱对比／反光前景77.45903／72.65093／76.02234%，三场景均低。该模型实际就是公共阶段一，成绩不能归因于新监督收益；保留旧low_lr，不替换。新目标train loss .15570→.08163，val .60896→.78487；误报、漏检、面积MAE也未优于旧模型。新目标下有前景train同名场景专家最优75.54%，val仅48.78%，支持场景关联泛化落差仍在，未唯一分离其成因。
+
+CPU新目标／共享fit／指标检查和GPU小试通过，远端输出`experiments/router-utility-20261007/`、代码`router-utility-code-20261007/`，pipeline success、`UTILITY_ROUTER_COMPLETE`，勿重复启动。精确结果本地`results-router-utility-20261007/`，曲线`tmp/router-utility-20261007/learning_curves.png`。详见[协议与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_UTILITY_20261007.md)。下一步建议固定专家、基于现有V1 train配方重新采样增强并分析同场景异赢家覆盖，尚未生成或训练；不动val/test，不恢复K折，不同时换骨干。以下为此前建议与历史状态。
 
 **2026-10-07 用户继续区分目标对齐与路由泛化：** 已解释80.96%是全局前景最优，用户原定义“每张选最高IoU”在最佳并列处理下为78.22%，固定破并列76.34%不是严格上限。补充分解low_lr从75.71949到78.22305的2.50356点：严格排名错选净贡献2.44370点，已选最高IoU仅破并列不同贡献.05986点。609/1737图严格选错，191图差>5点，其中90图路由权重>=.9；train距同口径理想选择仅.24608点，val差2.93364点，说明泛化问题仍真实存在。
 
