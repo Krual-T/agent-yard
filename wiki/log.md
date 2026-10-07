@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-07
+* **Update**: Clarify augmented train/validation/test router proposal and supersede automatic OOF next step
 * **Update**: 第三组场景预训练与六折路由及置乱评估全部完成；直接场景路由77.79%前景IoU为当前实际最优
 * **Update**: 服务器恢复后确认第三组旧进程结束且无缓存；以逐批校验修复恢复场景预训练并接续自动六折评估
 
