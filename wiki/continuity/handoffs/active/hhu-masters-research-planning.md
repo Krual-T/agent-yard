@@ -107,6 +107,8 @@ sources:
 
 ## 当前阶段
 
+**报告偏好更新（2026-10-07）：** 本人要求不再报告方差，只给最有用的信息和数据对比；恢复本任务时按[项目报告要求](../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)组织整体／三场景效果、基线差距和下一步，不照搬下面的历史诊断明细。当前训练与评测队列继续运行，本次要求改变报告展示。
+
 **2026-10-07 用户go，标准增强train/validation/test路由已启动：** 固定三个正式专家，以7389张增强train生成性能监督并训练SigLIP路由、1674张增强validation选模、1737张增强test最终评测，均V1纯增强。新入口train_split_router.py复用课程、pairwise代价与末端解冻，15/35轮上限、patience8，阶段二包含epoch0；无CV和选轮后refit，场景encoder初始化但路由头重置。prefix逐批写磁盘映射缓存并按batch上GPU，避免全缓存双份内存占用。代码已本地提交42d7978，未push。验证矩阵与旧1674行逐项相同；缓存索引/梯度检查及隔离18图GPU烟测通过，缓存与RGB logit差0，实际训练1+1选1+0。烟测仅工程验证，不是正式成绩。
 
 远端本轮根为`experiments/router-split-20261007/`、代码`experiments/router-split-code-20261007/`。18:04确认train三专家矩阵全部完成（7389视图、821来源、17日期），矩阵PID2749367已正常退出，自动后续监督PID2789793已进入SigLIP特征提取；恢复时实时核对。`pipeline.log`串联矩阵完成→router训练→两路validation→test矩阵→两路test→1000次选择置乱→RGB单专家烟测；最终标志`SPLIT_ROUTER_COMPLETE`，失败`SPLIT_ROUTER_FAILED`。训练矩阵只含三专家，val/test含pooled比较，pooled不进候选。产物路径和完整协议见[标准划分训练记录](../../../../research/cyanobacteria-scene-augmentation/ROUTER_SPLIT_TRAINING_20261007.md)。本次go已授权自动完成最终test评测，不需再问；test只能在选模完成后打开，不据test修改模型。正式结果尚待新队列完成，不把旧六折成绩当本轮成绩。矩阵脚本的进程组清理和失败即退出修复已完成mock验证，在旧train脚本正常退出后才部署供后续test使用。

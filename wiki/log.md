@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-07
+* **Update**: 蓝藻报告改为关键效果对比与行动建议，不再例行报告选择方差
 * **Update**: 启动V1纯增强train性能矩阵与标准train/validation/test路由自动队列，保留SigLIP课程与部分解冻
 * **Update**: Clarify augmented train/validation/test router proposal and supersede automatic OOF next step
 * **Update**: 第三组场景预训练与六折路由及置乱评估全部完成；直接场景路由77.79%前景IoU为当前实际最优

@@ -70,6 +70,9 @@ sources:
   - id: background-miou-reporting
     resource: conversation://lifekernel/2026-10-03-background-miou-reporting
     author: human:tang-shaokun
+  - id: actionable-reporting
+    resource: conversation://lifekernel/2026-10-07-cyanobacteria-actionable-reporting
+    author: human:tang-shaokun
   - id: mechanism-directed-augmentation-implementation
     resource: conversation://lifekernel/2026-10-04-mechanism-augmentation-approved
     author: human:tang-shaokun
@@ -142,6 +145,8 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 2026 年 10 月 3 日，汤少坤要求重训，随后明确以完整数据集轮次训练、不采用固定步数采样，并纠正训练集也应去掉原图。当前 train、validation、test 均只含 V1 三个场景的增强图；混合模型的每个集合为三个专家对应集合的并集。最终比较是混合通用模型对三个专家加实际路由的完整系统，单模型等步数不代表系统总计算量公平。此前保留原图的固定步数实验已停止；Jarvis 按最多 60 个完整 epoch、每轮验证、连续 12 轮未改善早停重新启动，具体执行见[纯增强轮次重训](../../research/cyanobacteria-scene-augmentation/EPOCH_RETRAIN_V1.md)。[本人明确纠正](conversation://lifekernel/2026-10-03-augmented-only-epoch-retraining)
 
 2026 年 10 月 3 日，汤少坤要求以后的训练与评测报告同时报告背景和 mIoU。后续统一列出前景 IoU、背景 IoU、两类平均 mIoU，并标明验证／测试范围；mIoU=(前景 IoU+背景 IoU)/2，不与逐图平均 IoU 混称。此要求改变报告展示，不改变当前以前景 IoU 早停选模的规则。[本人要求](conversation://lifekernel/2026-10-03-background-miou-reporting)
+
+2026 年 10 月 7 日，汤少坤明确要求后续不再报告选择方差，只提供对判断和行动最有用的信息与数据对比。报告重点为训练进度、整体及三个场景的效果、实际路由相对混合基线和直接场景路由的提升或下降、与三专家理论上限的差距，以及下一步建议；继续保留上述三类 IoU 和验证／测试标识。详细诊断仅在解释问题或决定下一步确有必要时展开，不例行罗列方差或置乱统计。[本人要求](conversation://lifekernel/2026-10-07-cyanobacteria-actionable-reporting)
 
 ## MAE 命名
 
