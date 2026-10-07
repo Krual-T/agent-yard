@@ -65,6 +65,8 @@ pairwise有18/186源图在九视图中始终选同一专家，95源图选过两�
 
 ## 验证与剩余工作
 
+2026-10-07恢复查询：服务器可连接，旧进程已消失、缓存未生成，日志最后7368/7389。系统10月6日23:38:21 OOM杀死tsk账号python PID3014779，anon-rss约31.45GiB；未保存旧启动PID，不能严格确认该PID身份。已在新目录`experiments/router-scene-pretrain-20261007`用逐batch finite修复版恢复原协议。新代码`experiments/router-scene-recovery-code-20261007`；[后续流水线](run_scene_router_followup.sh)等待本次预训练进程退出并确认成功，自动运行场景初始化pairwise六折、选择置乱、scene head直接路由及RGB烟测，日志`experiments/router-scene-followup-20261007.log`。第三组结果尚待完成。昨日修复CE／pairwise完整选择统计已取回[修复CE](results-selection-20261006/selection-fixed/selection_analysis.md)和[pairwise](results-selection-20261006/pairwise/selection_analysis.md)。
+
 [check_router_cost.py](check_router_cost.py)已在服务器通过：并列零梯度、好选择损失低于坏选择、logit平移和专家重排等价、IoU统一缩放后归一化loss不变、不整除microbatch累加与整batch梯度一致。置乱自检通过源图块／频次保持、混淆计数独立重算、三个恒选策略置乱结果严格不变和切换收益方向检查。旧版分层统计在本地复跑1000次通过。
 
 场景预训练于22:35左右启动，根`experiments/router-scene-pretrain-20261006`，代码`experiments/router-scene-pretrain-code-20261006`，日志为输出根加`.log`。最后可见提取进度6408/7389。22:39后SSH开始无响应；22:43普通账号、root只读诊断与代理重试均在banner阶段超时，但ping仍正常。**第三组是否继续推进尚未确认，没有重启服务器、没有重复启动预训练或下游路由。** 启动前机器92Gi RAM、可用29Gi、swap已满；大缓存可能带来内存压力，但没有取得运行时证据，不认定为根因。

@@ -107,6 +107,8 @@ sources:
 
 ## 当前阶段
 
+**2026-10-07 服务器恢复，第三组已恢复执行：** 本人查询当前进度。实查旧预训练进程已消失、双GPU空闲，旧日志到7368/7389，目录只有protocol/train.log，没有缓存或权重。dmesg确认10月6日23:38:21系统OOM杀死tsk(uid1024)的python PID3014779，anon-rss约31.45GiB；符合提取末尾内存压力，但未保存旧启动PID，不能仅凭日志严格证明被杀进程身份。已用逐batch finite修复版本、新输出experiments/router-scene-pretrain-20261007恢复，旧数据保留；代码experiments/router-scene-recovery-code-20261007，启动PID1637225仅供历史定位，查询必须实时核对。14/3日期分组及3+最多12轮协议不变。已启动run_scene_router_followup.sh等待该进程结束且protocol success后，自动运行scene encoder初始化的pairwise六折、1000次选择置乱、scene head直接路由对照及RGB烟测；下游根router-siglip2-scene-pairwise-20261007、router-scene-direct-20261007、router-selection-20261007，统一后续日志experiments/router-scene-followup-20261007.log。第三组暂无成绩；前两组仍76.14/85.52/80.83%和76.25/85.67/80.96%。昨日修复CE／pairwise完整选择统计JSON和MD已取回results-selection-20261006对应目录。
+
 **2026-10-06 选模修复与完整代价对照已完成，场景预训练待恢复查询：** 本人“go”授权继续，并追加“统计选择方差，看看是不是真的学会，而不是随便选一个”。修复SigLIP选模CE完成六折与最终9+4轮，fg/bg/mIoU为76.14/85.52/80.83%；三对IoU差加权pairwise完成六折与最终8+0轮，为76.25/85.67/80.96%，>5点错选由376降至345张。两路完整router.pt及RGB→单专家→掩膜烟测均通过，仍未达到pooled77.91/86.77/82.34%。结果位于远端experiments/router-siglip2-selection-fixed-20261006和router-siglip2-pairwise-20261006，本地同名results目录已保存summary/protocol/report。损失、microbatch梯度和置乱不变量检查通过。
 
 同日期内整组交换源图九视图预测，保留日期×场景×强度的选择频次，1000次置乱：旧SigLIP／修复CE／pairwise实际fg分别75.78/76.14/76.25%，置乱均值76.11/76.31/76.56%，均未超过置乱均值。pairwise选择暗光/弱分离/反光625/717/332次，one-hot方差0.2340/0.2449/0.1590，没有恒选退化，但未检出源图对应选择的额外收益。不要把选择变化或75%的跨场景切换正收益当作学会精细优势的证据，也不要把置乱范围叫性能置信区间／多seed方差。完整[本轮方法与结果](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_AND_SELECTION_20261006.md)含三场景IoU和证据路径；原版含54条件分层的统计已本地保存，修复／pairwise详细置乱JSON在远端router-selection-analysis-20261006，连接恢复后可取回。
