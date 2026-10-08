@@ -50,6 +50,8 @@ sources:
 
 ## 当前产物
 
+2026-10-08，用户明确本轮只讨论存储、可移植性及是否需要新增表，可以不考虑以后更新数据，保留材料压缩包后再处理后续需求。Jarvis 核对提交后确认本次仅新增 `knowledge_delivery_imports` 一张表，`resources / resource_bindings / knowledges / audit_logs` 均为原有表。当前建议取消接收快照／版本表，首次导入复用原有文档、资源、chunk、审计表，将项目／公告 ID 写入现有 metadata，原清单与 issues 随压缩包保留；该建议尚未修改代码或迁移脚本。开发机当前文件存储为脚本所在后端目录的 `data/knowledge/objects`，数据库保留相对对象路径；本地完成后若迁移成果，需同时迁移原件和解析资源、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置是独立的，不能将本地文件路径视为线上已可访问。
+
 2026-10-08，用户进一步要求核对上传 API pipeline、并发、启用状态、知识库绑定及解析参数。完成[配置与处理流程核查](../../../../research/darpa/2026-10-08-knowledge-configuration-audit.md)：原后端 `.env` 指向的数据库有效知识库和文档均为零，正式导入目标未绑定；CLI 共享 processing/postprocessing 服务，但串行直接调用，未使用上传 API 的 Celery 调度、自动重试及 profile 投递。实读应用 embedding 为 1024 维、每批 10 段，worker 配置普通 4／heavy 1，两类共同消费 knowledge_core，不能当轻重任务隔离。已运行复现解析器选项与 registry 不一致、父子切分预览与正式处理不一致、零重叠被替换为 80 三项问题；重复视觉模型字段、参数覆盖关系与重处理代价见报告。另有源码确认的重复执行、取消覆盖和索引归属写入竞争，尚未运行并发复现。此次只读核查，缺陷未修复；正式并发导入前需要处理这些问题。材料级有界并发及统一任务编排是 Jarvis 建议，尚未实施。
 
 2026-10-08，汤少坤明确要求“开始帮我开发，在开发机上开发”。已在 `fayu-dev-tsk` 的独立工作树 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`、分支 `codex/darpa-delivery-ingestion` 实现 CLI：校验交付包、差异预演、接收原件与归属，复用现有解析、切分、embedding、Elasticsearch 和后处理链路；支持逐材料失败重试、重复提交复用、关系更正和项目／公告召回前过滤。新增迁移 `20261008_0048`。实现、提交与验证证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。数据准备人员尚未交付正式材料；代码开发不代表已部署或完成材料验收，业务数据库未迁移。完整增量采集和网页入口暂缓。正式包到达后仍需确认目标配置、执行部署迁移与差异预演，并验收全部材料处理及实际检索质量。
