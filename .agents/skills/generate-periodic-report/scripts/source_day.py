@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from datetime import datetime
+from datetime import date, datetime
 import json
 from pathlib import Path
 
@@ -15,11 +15,10 @@ def default_message(record: dict) -> bool:
         (record["role"] == "assistant" and record.get("phase") == "final"))
 
 
-def make_source_jobs(records: list[dict], source: str, period: dict, root: Path, *, git_scope: dict | None = None) -> list[dict]:
+def make_source_jobs(records: list[dict], source: str, period: dict, root: Path, *, target: date, git_scope: dict | None = None) -> list[dict]:
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    day = datetime.fromisoformat(period["start"]).date().isoformat()
-    job_id = f"{source}-{day}"
+    job_id = f"{source}-{target.isoformat()}"
     job = {"kind": "source-day", "job_id": job_id, "source_id": source, "period": period,
            "input_path": str(root / "source-day.json"),
            "output_path": str(root / "events" / f"{job_id}.events.json"),

@@ -106,7 +106,7 @@ class BatchTests(IsolatedTest):
 
     def source_day(self, records):
         before = copy.deepcopy(records)
-        jobs = dialogues.make_source_jobs(records, SOURCE["id"], PERIOD, self.root)
+        jobs = dialogues.make_source_jobs(records, SOURCE["id"], PERIOD, self.root, target=TARGET)
         self.assertEqual(records, before)
         self.assertEqual(len(jobs), 1)
         job = jobs[0]
@@ -133,6 +133,18 @@ class BatchTests(IsolatedTest):
                 self.assertEqual({r["record_id"]: r["text"] for r in loaded},
                                  {r["record_id"]: r["text"] for r in rows})
                 self.assertTrue(all("fragment" not in r for r in loaded))
+
+    def test_evening_window_jobs_use_report_label_not_start_date(self):
+        target = date(2026, 10, 5)
+        period = {"start": "2026-10-04T23:30:00+08:00", "end": "2026-10-05T23:30:00+08:00"}
+        with patch.object(dialogues, "source_config", return_value=[SOURCE]), \
+                patch.object(dialogues, "read_source", return_value={"records": [], "failures": [], "context_gaps": []}):
+            jobs, _ = dialogues.prepare_sources(self.root, target, period, [])
+        self.assertEqual(jobs[0]["job_id"], "synthetic-2026-10-05")
+        self.assertEqual(jobs[0]["period"], period)
+        self.assertEqual(Path(jobs[0]["output_path"]).name, "synthetic-2026-10-05.events.json")
+        index = json.loads(Path(jobs[0]["input_path"]).read_text())
+        self.assertEqual(index["job_id"], "synthetic-2026-10-05")
 
     def test_messages_lossless_with_ids_times_and_tools_only_in_index(self):
         rows = [record(1, "用户开头\n" + "蓝🧪藻" * 13000 + "\n用户结尾"),
@@ -259,14 +271,14 @@ class EventTests(IsolatedTest):
         output(self.job, [event(evidence_level="observed_git_change")])
         with self.assertRaisesRegex(ValueError, "Git observation"):
             dialogues.validate_events(self.job)
-        git_job = dialogues.make_source_jobs([record(kind="git_commit", role="tool", git={"patch_complete": True})], SOURCE["id"], PERIOD, self.root / "git")[0]
+        git_job = dialogues.make_source_jobs([record(kind="git_commit", role="tool", git={"patch_complete": True})], SOURCE["id"], PERIOD, self.root / "git", target=TARGET)[0]
         result = output(git_job, [event(kind="result", actor="third_party", evidence_level="observed_git_change")])
         self.assertEqual(dialogues.validate_events(git_job), result)
         markdown = dialogues.evidence_markdown(git_job, result)
         self.assertIn("observed_git_change", markdown)
         self.assertIn("../records/record-000001.json", markdown)
         self.assertNotIn("> 合成记录", markdown)
-        failed_job = dialogues.make_source_jobs([record(kind="git_commit", role="tool", git={"patch_complete": False})], SOURCE["id"], PERIOD, self.root / "missing-patch")[0]
+        failed_job = dialogues.make_source_jobs([record(kind="git_commit", role="tool", git={"patch_complete": False})], SOURCE["id"], PERIOD, self.root / "missing-patch", target=TARGET)[0]
         output(failed_job, [event(evidence_level="observed_git_change")])
         with self.assertRaisesRegex(ValueError, "complete patch"):
             dialogues.validate_events(failed_job)
@@ -275,7 +287,7 @@ class EventTests(IsolatedTest):
         super().setUp()
         self.records = [record(), record(2, "工具实际输出", kind="tool_result"),
                         record(3, "背景", background=True)]
-        self.job = dialogues.make_source_jobs(self.records, SOURCE["id"], PERIOD, self.root)[0]
+        self.job = dialogues.make_source_jobs(self.records, SOURCE["id"], PERIOD, self.root, target=TARGET)[0]
 
     def test_valid_statement_and_tool_observation(self):
         expected = output(self.job, [event(), event(actor="tool", kind="result", record_ids=["record-2"],
@@ -321,7 +333,7 @@ class EventTests(IsolatedTest):
         for time in [PERIOD["start"], "2026-09-06T08:04:59+08:00"]:
             with self.subTest(valid_time=time):
                 self.records[0]["timestamp"] = time
-                self.job = dialogues.make_source_jobs(self.records, SOURCE["id"], PERIOD, self.root)[0]
+                self.job = dialogues.make_source_jobs(self.records, SOURCE["id"], PERIOD, self.root, target=TARGET)[0]
                 expected = output(self.job, [event(time=time)])
                 self.assertEqual(dialogues.validate_events(self.job), expected)
 

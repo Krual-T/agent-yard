@@ -127,7 +127,8 @@ def prepare_sources(staging: Path, target: date, period: dict, excluded: list[st
         with (root / "records.jsonl").open("w", encoding="utf-8") as handle:
             for record in value["records"]:
                 handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-        source_jobs = make_source_jobs(value["records"], source["id"], period, root, git_scope=value.get("git_scope"))
+        source_jobs = make_source_jobs(value["records"], source["id"], period, root,
+                                       target=target, git_scope=value.get("git_scope"))
         phase_gaps = [f"unknown_assistant_phase: {r['record_id']}"
                       for r in value["records"] if r["kind"] == "message" and r["role"] == "assistant"
                       and r.get("phase", "unknown") == "unknown"]
