@@ -56,19 +56,21 @@ sources:
 
 ## 当前产物
 
-2026-10-08，用户要求逐项解释知识库配置、实际实现与可用情况，由本人确定取值、Jarvis 记录，最后统一执行默认配置改造并创建知识库。配置结构要求为后端有类型配置与统一默认实例，前端仅局部覆盖少数字段。[配置说明与决定记录](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md) 已列出全部字段、解析器选项、实际默认值、运行限制和待决定项。当前已有 Pydantic `KnowledgeBaseConfiguration`，创建函数会覆盖部分类型默认值；配置页只有图片描述语言可编辑，但后端 PUT 更新接口允许范围更大。本人已确认 Markdown/TXT/HTML 用 builtin、PDF/图片用 paddleocr_vl、Word/PPT/Excel 用 anydoc，具体扩展名按各解析器实际支持范围填写；已确认采用父子分段、子段1024字符，其余分段参数见下方建议。知识库尚未创建，默认实例与参数缺陷修复尚未执行。
+2026-10-08，用户已完成逐项配置决定，明确授权按建议统一实施；知识库名称确认为“DARPA 项目与公告知识库”，并纠正知识库与 Agent 无关，本任务不做 Agent 绑定。[配置说明与决定记录](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md) 保存字段用途、完整取值及实际验证边界。后端沿用 Pydantic `KnowledgeBaseConfiguration`，新增 `management/knowledgebase_config.py` 维护统一默认实例；创建时独立复制、合并允许覆盖值并校验，写入现有配置列。前端及公开更新接口仅允许名称、说明和图片描述语言；语言变更提示重新解析及向量化。
+
+开发业务库已应用0048配置清理迁移，并通过正式创建服务创建上述永久document库，UUID `3b310c70-d348-4d11-ad19-830b988f7004`，开发管理员id=1；数据库回读的完整配置已验证。没有绑定Agent、导入材料或启动业务解析任务。真实VLM的OCR/描述、PNG上传→Paddle→关键词检索、PDF解析→摘要开关及摘要/问题索引均通过合成样本验证。前端配置改造提交06a4b95，既有页面非法导出的构建修复提交5b9c987，完整build成功（56/56页面）。后端最终门禁733项通过；完整回归结果及后端提交见开发记录。代码未推送、未部署到正式服务。
 
 用户同时明确授权删除 `knowledge_delivery_imports`；已移除表模型、未应用迁移及累计 snapshot/revision 依赖，开发机本地提交 `4b3aa033444ef8af18fc0fe9055a052b6e1987b7`，未推送或部署。业务库实查无该表，Alembic 为 `20260923_0047`，无需 DROP，没有删除业务数据。导入专项 76 项通过，含真实 embedding 和 CLI；门禁及剩余回归接续完成，测试数量与外部依赖跳过边界见开发记录。本次范围为完整包一次性导入，原清单、关系表和 issues 保留在交付压缩包，项目／公告 ID 继续进入已有文档和 chunk metadata。`resources / resource_bindings / knowledges / chunks / audit_logs` 均为已有表。`audit_logs` 被知识库、文档、FAQ、Wiki 页面／文件夹／问题、Agent 操作及后台任务使用，主要记录同事务的成功操作；目前未找到审计查询 API／界面，字段与覆盖限制见配置说明。未使用的 audit_repository.persist_event 与当前表字段不一致，未修改该辅助函数。
 
-本人说明原分段数值来自 WeKnora，并要求调研，未批准原4096/384/80/76。已核查 WeKnora 官方文档、Chroma/NVIDIA 原始实验及 LlamaIndex 示例，形成[分段长度建议](../../../../research/darpa/2026-10-08-chunk-size-research.md)。本人随后明确确认子段1024字符，尚未应用；现算法派生子重叠204，父4096、父重叠200、auto、token_limit=0仍列为建议。384字符约96英文token只是比例估算；正式材料未到，不声称新建议为DARPA实测最优。本人询问其余待选项，配置说明已汇总图片增强、摘要、问题生成、整库简介、检索开关、备用解析器和前端可编辑范围的建议及实现边界；这些建议尚未确认，下一项优先讨论图片增强和描述语言。
+本人说明原分段数值来自 WeKnora，要求调研后，已批准父4096／子1024字符、父重叠200／子派生204、auto、token_limit=0、languages=[en]。依据见[分段长度建议](../../../../research/darpa/2026-10-08-chunk-size-research.md)，正式材料未到，不声称DARPA实测最优。其余确认值：Markdown/TXT/HTML→builtin，PDF/受支持图片→paddleocr_vl，Word/PPT/Excel→anydoc；图片增强开启、英文描述、重复OCR保持；单文档摘要开启，问题生成与整库简介关闭；向量和关键词检索开启；备用解析链为空；ASR/Wiki/graph/extract关闭，文档库FAQ配置为空。材料级并发保持1。
 
 开发机当前文件存储为脚本所在后端目录的 `data/knowledge/objects`，数据库保留相对对象路径；本地完成后若迁移成果，需同时迁移原件和解析资源、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置独立，不能将本地文件路径视为线上已可访问。
 
-本人进一步询问结构化提取含义，并提出应用图片增强与 Paddle 能力可能重叠。实读当前调用代码：Paddle 请求关闭 `useOcrForImageBlock` 和 `useChartRecognition`；后端图片增强对可关联图片各执行一次 VLM OCR 和描述，由同一个 enabled 控制，没有复用 Paddle OCR 结果的跳过判断。单独图片经 Paddle 解析后还保留原图，存在再次OCR路径；PDF插图处理则可补充未解析的图片内容，实际重复程度未实测。结构化提取指业务字段/实体/关系提取，当前配置校验禁止开启。图片增强尚未获确认，当前只解释及记录核查结果，未修改运行配置。
+本人询问应用图片增强与 Paddle 能力是否重叠。实读代码：Paddle 请求关闭 `useOcrForImageBlock` 和 `useChartRecognition`；后端图片增强对可关联图片各执行一次 VLM OCR 和描述，由同一个 enabled 控制，没有复用 Paddle OCR 结果的跳过判断。单独图片经 Paddle 解析后还保留原图，存在再次OCR路径；PDF插图可补充未解析的图片内容。本人明确“重复ocr先不管”，本轮保留。结构化提取指业务字段/实体/关系提取，当前配置校验禁止开启。
 
-2026-10-08，用户进一步要求核对上传 API pipeline、并发、启用状态、知识库绑定及解析参数。完成[配置与处理流程核查](../../../../research/darpa/2026-10-08-knowledge-configuration-audit.md)：原后端 `.env` 指向的数据库有效知识库和文档均为零，正式导入目标未绑定；CLI 共享 processing/postprocessing 服务，但串行直接调用，未使用上传 API 的 Celery 调度、自动重试及 profile 投递。实读应用 embedding 为 1024 维、每批 10 段，worker 配置普通 4／heavy 1，两类共同消费 knowledge_core，不能当轻重任务隔离。已运行复现解析器选项与 registry 不一致、父子切分预览与正式处理不一致、零重叠被替换为 80 三项问题；重复视觉模型字段、参数覆盖关系与重处理代价见报告。另有源码确认的重复执行、取消覆盖和索引归属写入竞争，尚未运行并发复现。此次只读核查，缺陷未修复；正式并发导入前需要处理这些问题。材料级有界并发及统一任务编排是 Jarvis 建议，尚未实施。
+同日[配置与处理流程核查](../../../../research/darpa/2026-10-08-knowledge-configuration-audit.md)确认 CLI 共享 processing/postprocessing，但串行直接调用，未使用上传 API 的 Celery 调度、自动重试及 profile 投递。embedding为1024维、每批10段，worker普通4／heavy1，两类共同消费knowledge_core，不能当轻重任务隔离。本轮已修复解析器公开选项与registry不一致、父子预览与正式处理不一致、零重叠失效、父段预算错误联动，并移除重复视觉模型字段，唯一来源为image_processing_config.model_id。旧0047迁移写入重复字段，因此新增0048仅清理该JSON键，不新增表或列。重复领取、取消覆盖和索引归属竞争问题留待并发编排改造；本轮不扩大范围。
 
-开发工作位于 `fayu-dev-tsk` 的独立工作树 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`、分支 `codex/darpa-delivery-ingestion`。已实现交付包校验、导入预演、接收原件与归属，复用现有解析、分段、embedding、Elasticsearch 和后处理链路，以及项目／公告召回前过滤；已按一次性导入要求完成接收实现调整。实现、提交与验证证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。数据准备人员尚未交付正式材料；代码开发不代表已部署或完成材料验收，业务数据库未迁移。完整增量采集和网页入口暂缓。正式包到达后需在已确定配置的目标库预演并导入，验收全部材料处理及实际检索质量。
+开发工作位于 `fayu-dev-tsk` 的独立工作树 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`、分支 `codex/darpa-delivery-ingestion`。已实现交付包校验、导入预演、接收原件与归属，复用现有解析、分段、embedding、Elasticsearch 和后处理链路，以及项目／公告召回前过滤；已按一次性导入要求完成接收实现调整。实现、提交与验证证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。数据准备人员尚未交付正式材料；开发库迁移及空库创建已完成，代码开发不代表已部署或完成材料验收。完整增量采集和网页导入入口暂缓。正式包到达后需在已确定配置的目标库预演并导入，验收全部材料处理及实际检索质量。
 
 2026-09-30，用户指出交付 README 的“材料准备和核查进度／当前验收状态”难懂、缺少有用信息，要求改成“已发现什么问题、见哪个 CSV、如何处理”，并提供具体 checklist。当前 README 已改为问题清单和数据准备 checklist：排查 18 条关联问题、准备项目介绍及公告正文、逐公告确认有无附件、下载齐或说明无法获取原因、重整附件归属、补字段、核对材料与关系、完成异常结论。用户进一步指出“脚本检查什么”仍与 checklist 重复：README 的验收要求只保留在文末 checklist，附一句运行只读检查、按报告修正的说明；路径安全、格式校验、历史原件复用、跨表一致性等实现细节集中到后端接入说明的“检查脚本实现细节”。公告无附件可正常交付，访问不了或本地为空不等于无附件；例外写入预演报告供验收人确认，既有 issues 排查记录不重复维护。数据库项目—公告关系继续直接采用。当前材料未准备、问题未排查，checklist 不预先勾选；更新同名唯一交付 ZIP。
 
@@ -138,7 +140,7 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
-- 用户继续讨论时先读取开发记录；接入代码、迁移脚本和隔离环境端到端验证已完成，正式业务库迁移及真实材料验收尚未执行。全域预算／Award／成果模型不在此次接入实现范围内。
+- 用户继续讨论时先读取开发记录；接入代码、迁移脚本和隔离环境端到端验证已完成，开发库配置迁移与空知识库创建已执行，正式服务部署及真实材料验收尚未执行。全域预算／Award／成果模型不在此次接入实现范围内。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
 - 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
 - 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。

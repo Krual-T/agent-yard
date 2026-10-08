@@ -8,6 +8,7 @@
 - 独立工作树：`/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`。
 - 分支：`codex/darpa-delivery-ingestion`，基线 `71f1416`。
 - 初次实现提交：`6ed7d3772d8cb8f610eb7df13c7e857d7f3e3463`；完整包一次性导入改造提交：`4b3aa033444ef8af18fc0fe9055a052b6e1987b7`，已验证并在开发机本地提交，未推送。
+- 统一默认配置、父子分段修复与0048迁移提交：`1998a7bc7c1b6621d848a21cbf909e6572ab90d9`，开发机工作树干净，未推送或部署。
 - 操作说明：上述工作树内 `docs/darpa-delivery-ingestion.md`。
 - 原交付协议：[准备模板 README](delivery-contract-v1/template/README.md)、[后端接入约定](2026-09-30-delivery-spec.md)，此次没有改变准备方协议。
 
@@ -40,6 +41,22 @@ uv run --no-sync python -m app.modules.knowledge.ingestion import /absolute/path
 
 `check` 离线执行；后续命令需要已有知识库数据库结构、永久文档知识库和有效超级管理员，目标库 Wiki 关闭。全局 `--env-file` 应放在子命令前。非交互导入使用 `--yes`；`--accept-only` 可先接收后处理。使用同一 `--name` 查询和重试，失败后运行 `process`，可重复传 `--document-id` 指定材料。模型和存储凭据只从既有配置加载，不写入命令参数或清单。
 
+## 统一默认配置与前端改造
+
+本人已批准[完整配置](2026-10-08-knowledge-base-config-decisions.md)，知识库名称为“DARPA 项目与公告知识库”，不做Agent绑定。后端采用已有Pydantic配置类型和 `management/knowledgebase_config.py` 默认实例，创建时深复制、填入应用模型角色、合并允许覆盖项并重新校验；文档摘要默认值也由同模块维护。前端和公开更新接口只允许名称、说明及图片描述语言。
+
+已修复父子分段预览与正式处理不一致、显式零重叠失效、父段预算受普通分段或子段token预算影响、公开解析器允许名单与实际registry不一致。视觉模型唯一来源为 `image_processing_config.model_id`；0048迁移仅移除旧的 `vlm_config.model_id`，回退可从唯一来源恢复，未改已应用的0047历史。图片增强与Paddle重复OCR保持。
+
+前端工作树 `/home/tsk/projects/darpa-kb-config-frontend`、分支 `codex/knowledgebase-config`：配置界面与请求类型提交 `06a4b95919301e955ca8e8af04ac24a39a9555da`；现有预算反演页面的非法共享导出阻断Next构建，已将Phase/PHASE_ORDER移到既有数据模块，独立提交 `5b9c9873e7659c1de91287142575b4aa12f172f9`。TypeScript通过，ESLint零错误、5条原有警告，完整生产build退出0并生成56/56页面。未推送、未部署。
+
+后端本轮最终提交门禁：733 passed、3 skipped、6 deselected，日志 `.test-impact/config-commit-gate-final.log`；governance由该门禁执行。完整回归首次在禁止字段错误的顺序断言失败，API实际返回422且拒绝变更，修正断言后从配置拒绝测试组续跑。真实PNG→Paddle→关键词检索及VLM图片文字/描述测试通过；摘要测试发现其配置读取仍依赖旧环境变量，已改用正式 `load_settings()` 配置，并保留测试ES隔离。
+
+完整回归范围已接续完成：首批196 passed、13 skipped，日志 `.test-impact/config-full-tests.log`；修正断言后续跑85 passed、13 skipped，包含配置API、0045升级与0048回退/再升级、检索、任务与Wiki相关集成，日志 `.test-impact/config-full-resume.log`。该批次最后一项worker子进程已打印配置断言成功，但退出超时30秒；未改业务或测试代码，单独续跑该项及剩余系统测试10 passed，日志 `.test-impact/config-full-final.log`（worker复跑7.03秒，整批26.55秒）。其余unit/contract由最终提交门禁覆盖，不重复运行。跳过项包含缺少真实rerank、embedding、Wiki等配置；已单独验证的真实embedding/Paddle/VLM/摘要见各专项记录。批次有重叠，不将数量相加声称独立测试总数。
+
+真实服务专项最终通过：VLM图片文字/描述与PNG上传解析检索2项通过；PDF→Paddle→摘要开关与摘要/问题索引2项通过，后两项日志 `.test-impact/config-live-summary-final.log`，耗时108.96秒。第一次摘要执行因旧配置入口跳过，之后一次执行遇到测试配置SecretStr构造错误，修正并重新校验配置后2项通过；这些中间跳过和失败不计为成功。专项验证不代表正式材料质量验收。
+
+开发业务库已明确检查environment=development、原revision=0047，执行0048后回读revision一致。通过正式知识库创建服务创建永久document库：名称“DARPA 项目与公告知识库”，UUID `3b310c70-d348-4d11-ad19-830b988f7004`，创建者开发管理员id=1，说明“收录 DARPA 项目介绍、公告正文及关联附件，支持按项目和公告范围检索。”回读全部知识库配置并通过Pydantic验证，父4096/子1024、父重叠200、三组解析规则、向量/关键词/图片增强开启、英文描述及关闭项均与批准值一致。单文档摘要默认true由处理配置实例维护。未绑定Agent、未导入材料；代码尚未推送或部署，数据库创建与代码发布是不同状态。
+
 ## 一次性导入改造验证
 
 已完成独立源码审阅，确认身份隔离、包完整性校验、失败恢复与检索范围过滤仍存在，当前未发现可确认的新增缺陷。表移除、CLI 帮助、文档和行为登记已核对。
@@ -64,4 +81,4 @@ uv run --no-sync python -m app.modules.knowledge.ingestion import /absolute/path
 
 ## 正式接收前仍需完成
 
-代码未推送、未部署，也未导入正式材料。用户要求逐项确定配置，再统一修改后端默认配置实例并创建知识库，决定记录见[配置说明](2026-10-08-knowledge-base-config-decisions.md)。正式包到达后，在已配置的目标环境运行完整包预演，完成全量处理和实际检索验收。材料完整性、全部格式兼容性及实际召回质量不能由当前测试外推。
+代码未推送、未部署，也未导入正式材料。用户已批准统一配置和创建知识库，决定记录见[配置说明](2026-10-08-knowledge-base-config-decisions.md)。正式包到达后，在已配置的目标环境运行完整包预演，完成全量处理和实际检索验收。材料完整性、全部格式兼容性及实际召回质量不能由当前测试外推。
