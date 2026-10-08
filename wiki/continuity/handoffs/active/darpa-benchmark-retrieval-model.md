@@ -1,13 +1,16 @@
 ---
 type: Continuity Handoff
 title: DARPA 对标镜鉴实体与检索建模
-description: 恢复 DARPA 全域关系图、实际主外键、字段来源与附件字典；整体建模，不预设FAQ拆分或MVP
+description: 恢复 DARPA 交付协议、开发机知识库接入实现及待正式材料验收事项，保留实体关系与字段来源入口
 tags: [continuity, work, darpa, retrieval, data-model]
 status: draft
 generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: ingestion-implementation
+    resource: ../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md
+    author: system:jarvis
   - id: owner-ingestion-priority
     resource: conversation://lifekernel/2026-10-08-darpa-knowledge-ingestion
     author: human:tang-shaokun
@@ -44,7 +47,7 @@ sources:
 
 ## 当前产物
 
-2026-10-08，汤少坤确认数据准备人员尚未交付数据，但已有交付协议；当前主要目标是开发从交付包接收、材料解析到向量化并进入现有知识库的完整流程，而非仅将 CSV 入关系库。命令行、网页或其他入口形式尚未决定。后续增量需要考虑，但不是本次主要矛盾，不应阻塞首批接入开发。下一步先核实当前后端的知识库接收、解析任务、索引与查询能力，确定协议接入的实际缺口；尚未批准具体实现方案或执行真实入库。Jarvis 建议优先复用现有处理链路、先提供命令行入口，并保留重复提交与失败重试能力；这是建议，尚非用户已确认决定。没有真实交付数据时可用符合协议的测试材料验证流程，但最终材料兼容性和内容质量仍须真实交付验收。
+2026-10-08，汤少坤明确要求“开始帮我开发，在开发机上开发”。已在 `fayu-dev-tsk` 的独立工作树 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`、分支 `codex/darpa-delivery-ingestion` 实现 CLI：校验交付包、差异预演、接收原件与归属，复用现有解析、切分、embedding、Elasticsearch 和后处理链路；支持逐材料失败重试、重复提交复用、关系更正和项目／公告召回前过滤。新增迁移 `20261008_0048`。实现、提交与验证证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。数据准备人员尚未交付正式材料；代码开发不代表已部署或完成材料验收，业务数据库未迁移。完整增量采集和网页入口暂缓。正式包到达后仍需确认目标配置、执行部署迁移与差异预演，并验收全部材料处理及实际检索质量。
 
 2026-09-30，用户指出交付 README 的“材料准备和核查进度／当前验收状态”难懂、缺少有用信息，要求改成“已发现什么问题、见哪个 CSV、如何处理”，并提供具体 checklist。当前 README 已改为问题清单和数据准备 checklist：排查 18 条关联问题、准备项目介绍及公告正文、逐公告确认有无附件、下载齐或说明无法获取原因、重整附件归属、补字段、核对材料与关系、完成异常结论。用户进一步指出“脚本检查什么”仍与 checklist 重复：README 的验收要求只保留在文末 checklist，附一句运行只读检查、按报告修正的说明；路径安全、格式校验、历史原件复用、跨表一致性等实现细节集中到后端接入说明的“检查脚本实现细节”。公告无附件可正常交付，访问不了或本地为空不等于无附件；例外写入预演报告供验收人确认，既有 issues 排查记录不重复维护。数据库项目—公告关系继续直接采用。当前材料未准备、问题未排查，checklist 不预先勾选；更新同名唯一交付 ZIP。
 
@@ -110,11 +113,11 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 ## 后续恢复
 
-- 当前优先级以 2026-10-08 的知识库接入目标为准，入口形式待定，增量采集与自动更新暂缓。2026-09-30 的[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)通过同一只读快照确认：825 个项目中 812 个有 body；4,489 条 PS/SOL/SN/SS 公告中 4,285 条有 award_description，样本内容为征集说明。1,951 条公告附件登记共 10,103 文件项，文件名检出 298 个 FAQ/Q&A 候选项、涉及 176 个公告；3 个原 PDF 起始字节抽查成功。这些数量不代表去重、分类、全文完整性或项目归属已认证。387 条 file_urls 只有 HTML 入口。附件是发布关系，FAQ 等是内容类型；官网独立资源仍需覆盖。旧解析不计入新成果。
+- 当前以 2026-10-08 的[知识库接入开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)恢复代码、命令和验证状态；CLI 已实现，增量采集与自动更新暂缓。2026-09-30 的[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)通过同一只读快照确认：825 个项目中 812 个有 body；4,489 条 PS/SOL/SN/SS 公告中 4,285 条有 award_description，样本内容为征集说明。1,951 条公告附件登记共 10,103 文件项，文件名检出 298 个 FAQ/Q&A 候选项、涉及 176 个公告；3 个原 PDF 起始字节抽查成功。这些数量不代表去重、分类、全文完整性或项目归属已认证。387 条 file_urls 只有 HTML 入口。附件是发布关系，FAQ 等是内容类型；官网独立资源仍需覆盖。旧解析不计入新成果。
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
-- 用户继续讨论时先读取报告，并以其最终审阅状态为准；当前未做代码、DDL、向量重建或端到端验收。
+- 用户继续讨论时先读取开发记录；接入代码、迁移脚本和隔离环境端到端验证已完成，正式业务库迁移及真实材料验收尚未执行。全域预算／Award／成果模型不在此次接入实现范围内。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
 - 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
 - 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。
