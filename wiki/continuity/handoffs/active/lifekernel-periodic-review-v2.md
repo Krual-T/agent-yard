@@ -87,6 +87,7 @@ sources:
 - 2026-10-08 本人要求提前规划上下文并拆分Git与对话，明确不能一次读完整来源日；这取代“每天每来源一个Agent”和仅在溢出后续读的方案。实现按语义边界及预算生成多个独立jobs，超大单记录连续分片，完整原文/引用/时间不丢；主编译也分批合并事件，不重新灌入全量原文。[本人纠正](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
 
 - 2026-10-02 本人确认改造每日复盘：北京时间每晚23:30先收集材料，准备完成后通过飞书通知自己；本人回到LifeKernel对话中聊天，明确收尾后才写日报。通知使用现有work-report应用bot（Jarvis），只通知本人，不发送报告正文或群消息，不要求逐日重新授权。没回复就保持待聊，不超时成稿，也不挡住新日准备。对话可跨线程恢复，日常已说信息不要求重填。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [交互流程](../../../../.agents/skills/generate-periodic-report/references/evening-review.md)
+- 2026-10-08本人明确：复盘时间由自己选择，“什么时候复盘都可以”，某天有需要再回来聊、像本次跨日回看是合理的。23:30是材料准备与通知时间，不是本人必须参与或收尾的期限；待聊保持可恢复，不将隔日或多日后回来视为拖延、执行失败或必须赶补的作业。本人同时表示还没怎么体验，不能把对择时复盘的认可写成已经验证新流程有效或已经减轻负担。[本人说明](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
 - 每个周期目录保存 `facts.md`、`analysis.md` 和可重建的 `visual.html`。上级周期只读取下级 facts，analysis 不作为事实输入。
 - Facts 保留事实、责任归因、状态和证据缺口；analysis 可以自由组织主线、转折和片段，不强制栏目或数量。
 - 周期正文提及 PR、文档、任务等已有标题的对象时，以标题作为 CommonMark 链接文本直接表达事项内容；编号仅在需要追溯或区分时补充。Facts 的标题链接到对应证据来源，analysis 的标题链接到同周期 facts，避免让裸编号充当事项名称。[用户偏好](conversation://lifekernel/2026-09-14-periodic-object-title-links) [输出契约](../../../../.agents/skills/generate-periodic-report/references/okf-profile.md)
