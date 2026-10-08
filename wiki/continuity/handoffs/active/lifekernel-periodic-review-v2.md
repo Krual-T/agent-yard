@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: project-source-rollout-authorization-20261008
+    resource: conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35
+    author: human:tang-shaokun
   - id: evening-review-authorization
     resource: conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64
     author: human:tang-shaokun
@@ -109,7 +112,10 @@ sources:
 - 日报入口已按汤少坤要求做最小写作组合：继续由 `generate-periodic-report` 主导周期事实与结构，编写日报时同时使用 `ai-writing-rules`；没有追加句式黑名单或重复风格规则。初步回补对比以 09-01 至 09-08 的 8 份旧 analysis 和 09-09 至 09-13 的 5 份新 analysis 为样本：目标对照结构从 20 次、13.32 次/万字降为 0，命中文档从 8/8 降为 0/5，命中标题从 4/28 降为 0/11。新样本只有 6,182 字，日期主题和篇幅不等，当前结论只支持“目标句式已明显受控”；是否持续改善整体阅读价值仍需后续真实自动日报观察。[用户要求](conversation://lifekernel/2026-09-14-daily-report-writing-rules) [日报入口](../../../../.agents/automations/report-day.md)
 - 2026 年 9 月 8 日汤少坤要求观察新增信源后日报是否更好用。已启动同窗口影子对照，不先把篇幅或事件数量当作价值：基线为现有飞书-only 正式日报，处理组复用相同飞书快照并加入 LifeKernel Codex 对话、DATGS backend Codex 对话及已提交 Git；观察补回主线、状态转换、重复噪声、归因/时间错误和阅读层长度。当前 `rollout_status` 仍为 `pending-acceptance`，没有改变自动日报。
 - 影子对照已完成并封存 2026-08-30、2026-08-31 两个来源日。08-30 新证据纠正了飞书版对提交和推送状态的模糊表述：存在 4 个本地提交，但未发现远端分支包含最新 HEAD，并暴露仍未解决的集成与规范问题。08-31 LifeKernel 对话补回了飞书日报完全遗漏的蓝藻论文入库、场景专家路线纠正和 Oracle gap go/no-go 判断；DATGS 对话与 Git 又补充了 Writing 运行时、公开合同回退和真实提交内容。方向上新增信源明显提高主线恢复与状态准确性，不是单纯增加流水。
-- 同一对照也确认了发布前必须控制的噪声：未被用户采纳的助手建议、与用户当天行动无直接关系的第三方提交、外部研究转述和敏感健康材料不能因为“有记录”就自动进入阅读主线。当前只完成两天，尚不足以替代三日方向和七日发布验收；剩余 2026-09-01 至 2026-09-05 的来源日仍待完整提取和语义检查。
+- 同一对照也确认了发布前必须控制的噪声：未被用户采纳的助手建议、与用户当天行动无直接关系的第三方提交、外部研究转述和敏感健康材料不能因为“有记录”就自动进入阅读主线。仅封存来源不等于完整日报或阅读价值验收。
+- 2026-10-08 本人再次明确要求接入这两个来源，范围保持本地 LifeKernel Codex 对话、开发机 DATGS backend Codex 对话与已提交 Git；没有增加 LifeKernel Git、其他项目/设备或定时器。七日影子验收继续，不直接跳过发布门槛。[本次授权](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
+- 本轮真实采集 2026-10-05 已跑通：LifeKernel 为3个对话、15条默认消息；DATGS 对话和 Git 均成功为空，不代表该日没有工作。试采发现夜间窗口的 job ID 错用窗口起点前一天，现改为显式使用日报标签，修复提交 `415bf07`。复用同一冻结快照与不可变飞书证据的正确事务在 `feishu/logs/evidence/backfills/20261008-project-source-rollout-live/verified-bundle/`；初始错误标签事务保留但不用于验收。新事务仍待 LifeKernel 离线提取和 seal，不为10-05自行成稿。
+- 截至2026-10-08本轮阶段检查点，原七日已有8/14个jobs accepted：08-30、08-31两来源均已sealed；09-01、09-02、09-03 LifeKernel 已accept；09-05 DATGS成功空来源已accept。后面三天 LifeKernel 补回了毕设方向探索、日报方法纠正和写作skill选择等飞书缺失主线。DATGS 09-01及 LifeKernel 09-04正在原生离线子任务中继续；其余来源与完整日报编译尚未完成，开关保持 `pending-acceptance`。语义续验材料在 `improvements/evidence/daily-report-source-expansion/observation.md`，不把内部测试通过写成日报成果。
 - 恢复影子事务时发现快照已位于 `feishu/logs/evidence/backfills/`，而 prepared context 保留 `.lifekernel` 本机路径；`seal_day.py` 对 resolved context 与未 resolved staging 的比较会误报“not an incomplete transaction”。已改为比较 resolved staging，并明确忽略 `.lifekernel/` 本机运行态；186 项周期复盘测试通过，提交为 `20bfafa`。
 - DATGS Git 读取与同日任务、事件校验、封存和欠账检查已接入。实现采用开发机采集时冻结的本地 heads/remotes 与 HEAD 可达提交，按 committer time 半开窗口归日、跨分支按 commit OID 去重、保留全部作者；merge 对第一父 diff，不把他人工作归给用户。不 fetch、不改远端、不纳入未提交工作区或倒灌历史。`observed_git_change` 必须引用完整采到的 diff，不等于测试通过、合入或部署。旧对话-only 事务需重采，Git 读取失败不会被对话成功掩盖。
 - 最新隔离快照为 `feishu/logs/evidence/backfills/20260906-dialogue-git-v1/`，覆盖 2026-08-30 至 2026-09-05。开发机 Git 2.43.7 实测成功，遍历 3,816 个提交、冻结 579 个 refs，窗口内 87 个去重提交的文本 diff 全部采集完整，Git 无失败或缺口；逐日为 2、23、15、26、11、10、0 个。两项目七日仍为 14 个 jobs；原始 Git 证据 11,839,398 字节，仅留报告域的忽略证据目录。Codex 读取也成功，仍保留 71/77 项原有上下文诊断。本次未提取这套新快照的全部事件、未封存或发布七日新报告，`rollout_status` 仍为 `pending-acceptance`。
@@ -137,8 +143,8 @@ sources:
 
 ## 下一步
 
-1. 今晚23:30首次按新流程准备并通知。本人回来聊天后检查能否恢复材料、保留体验与纠正、自然收尾成稿；未参与就保持待聊。先看实际体验，不以单元测试代替阅读价值验收。
-2. 项目证据接入是独立未决线：使用最新 `dialogue-git-v1` 继续2026-09-01至09-05来源日提取及七日语义验收；本次夜间复盘没有推进或宣称完成这条线。
+1. 2026-10-02至10-07已通知且待本人聊天的日报保持原固定证据，不重采、不刷新、不重复通知、不超时成稿。本人对10-05表示当时在放假、应该没开会，已留在该日review/dialogue.md及提要，日历不能证明参会，不外推假期起止。
+2. 按本轮授权继续项目证据发布验收：监督已存在的两个原生提取agent，逐日accept后派下一个来源日；DATGS 09-01已用过一次恢复额度，不无限重试。完成剩余七日来源、主任务语义审阅、隔离完整日报编译/渲染/校验，以及真实10-05正确事务的提取/seal；不覆盖正式历史日报。
 3. 后续真实日报检查无变化事项不复制、关键变化与缺口保留、本人体验与助手推断区分。partial修复沿用已结束对话，不重聊、不重发通知。
 4. 七日项目证据达到发布条件后才将来源开关从pending-acceptance改为active；不因影子结果或已有代码宣称正式接入。
 5. 根据实际参与和阅读反馈，再决定周、月、年的独立用途与是否需要另设对话环节。
