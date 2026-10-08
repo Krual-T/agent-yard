@@ -115,6 +115,8 @@ flowchart LR
 
 本轮没有对当前外部 VLM 执行调用，不能标记为当前服务端到端验证通过。更新本组字段会触发已有文档重新解析和向量化，包含只修改描述语言的情况。
 
+同日按本人关于 Paddle 与应用图片增强的疑问核对实际请求：`paddleocr_vl_common.recognition_parameters` 将 `useOcrForImageBlock` 设为 false；默认 registry 仅传 endpoint，`chart_enabled` 使用 false 默认值，因此 `useChartRecognition` 也为 false。应用的 `multimodal.enrich_image_assets` 对每张可关联图片分别调用 VLM OCR 和描述，由同一个 `vlm_config.enabled` 控制，没有按 Paddle 已识别内容自动跳过 OCR 的判断。这里“本地”指后端编排代码，视觉模型通过模型服务调用，不能视为本地运行模型。普通 PDF 插图处理可补充解析器未识别的图片内容；单独上传图片时，Paddle 适配器会保留原图供后续增强，因此存在再次 OCR 的调用路径。实际内容重叠及质量尚未通过材料实测。图片增强仍待本人决定。
+
 ## 文档摘要、问题生成与知识库简介
 
 | 字段 | 当前默认 | 用途与实际状态 |
@@ -156,6 +158,8 @@ flowchart LR
 | `wiki_config.ingest_map_parallel` | `10` | 文档提取并发；当前不可作为可用调参项 |
 | `wiki_config.ingest_reduce_parallel` | `10` | 页面写入并发；当前不可作为可用调参项 |
 | `wiki_config.ingest_max_inflight` | `4` | 同库同时处理批次数；当前不可作为可用调参项 |
+
+`extract_config` 所指的结构化提取，是从正文抽取业务字段、标签、实体和关系，例如把“项目A由机构B负责，目标精度达到95%”转为项目、机构、指标及“负责”关系；该例仅解释概念。它与解析器恢复标题、表格、版面结构是不同的处理阶段，也不负责读取交付CSV里的既有ID和归属。当前只有配置类型，启用时校验明确拒绝，不能当成可用功能。
 
 ## 参数问题与修复边界
 
