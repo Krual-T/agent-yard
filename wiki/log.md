@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-08
+* **Update**: 确认 DARPA 子段长度1024字符，汇总剩余知识库配置建议与待选项
 * **Update**: 完成 DARPA 一次性导入改造、移除接收快照表并记录真实依赖验证与开发机提交
 * **Update**: 补充 DARPA 英文材料分段调研与待确认建议
 * **Update**: 记录 DARPA 知识库配置说明、解析器与父子分段决定及待执行事项

@@ -56,11 +56,11 @@ sources:
 
 ## 当前产物
 
-2026-10-08，用户要求逐项解释知识库配置、实际实现与可用情况，由本人确定取值、Jarvis 记录，最后统一执行默认配置改造并创建知识库。配置结构要求为后端有类型配置与统一默认实例，前端仅局部覆盖少数字段。[配置说明与决定记录](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md) 已列出全部字段、解析器选项、实际默认值、运行限制和待决定项。当前已有 Pydantic `KnowledgeBaseConfiguration`，创建函数会覆盖部分类型默认值；配置页只有图片描述语言可编辑，但后端 PUT 更新接口允许范围更大。本人已确认 Markdown/TXT/HTML 用 builtin、PDF/图片用 paddleocr_vl、Word/PPT/Excel 用 anydoc，具体扩展名按各解析器实际支持范围填写；已确认采用父子分段，长度、重叠与其他参数待决定。知识库尚未创建，默认实例与参数缺陷修复尚未执行。
+2026-10-08，用户要求逐项解释知识库配置、实际实现与可用情况，由本人确定取值、Jarvis 记录，最后统一执行默认配置改造并创建知识库。配置结构要求为后端有类型配置与统一默认实例，前端仅局部覆盖少数字段。[配置说明与决定记录](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md) 已列出全部字段、解析器选项、实际默认值、运行限制和待决定项。当前已有 Pydantic `KnowledgeBaseConfiguration`，创建函数会覆盖部分类型默认值；配置页只有图片描述语言可编辑，但后端 PUT 更新接口允许范围更大。本人已确认 Markdown/TXT/HTML 用 builtin、PDF/图片用 paddleocr_vl、Word/PPT/Excel 用 anydoc，具体扩展名按各解析器实际支持范围填写；已确认采用父子分段、子段1024字符，其余分段参数见下方建议。知识库尚未创建，默认实例与参数缺陷修复尚未执行。
 
 用户同时明确授权删除 `knowledge_delivery_imports`；已移除表模型、未应用迁移及累计 snapshot/revision 依赖，开发机本地提交 `4b3aa033444ef8af18fc0fe9055a052b6e1987b7`，未推送或部署。业务库实查无该表，Alembic 为 `20260923_0047`，无需 DROP，没有删除业务数据。导入专项 76 项通过，含真实 embedding 和 CLI；门禁及剩余回归接续完成，测试数量与外部依赖跳过边界见开发记录。本次范围为完整包一次性导入，原清单、关系表和 issues 保留在交付压缩包，项目／公告 ID 继续进入已有文档和 chunk metadata。`resources / resource_bindings / knowledges / chunks / audit_logs` 均为已有表。`audit_logs` 被知识库、文档、FAQ、Wiki 页面／文件夹／问题、Agent 操作及后台任务使用，主要记录同事务的成功操作；目前未找到审计查询 API／界面，字段与覆盖限制见配置说明。未使用的 audit_repository.persist_event 与当前表字段不一致，未修改该辅助函数。
 
-本人说明原分段数值来自 WeKnora，并要求调研，未批准原4096/384/80/76。已核查 WeKnora 官方文档、Chroma/NVIDIA 原始实验及 LlamaIndex 示例，形成[分段长度建议](../../../../research/darpa/2026-10-08-chunk-size-research.md)：父4096/子1024字符、父重叠200/子派生204、auto、token_limit=0，属于 Jarvis 建议，尚待本人决定。384字符约96英文token只是比例估算；正式材料未到，不声称新建议为DARPA实测最优。
+本人说明原分段数值来自 WeKnora，并要求调研，未批准原4096/384/80/76。已核查 WeKnora 官方文档、Chroma/NVIDIA 原始实验及 LlamaIndex 示例，形成[分段长度建议](../../../../research/darpa/2026-10-08-chunk-size-research.md)。本人随后明确确认子段1024字符，尚未应用；现算法派生子重叠204，父4096、父重叠200、auto、token_limit=0仍列为建议。384字符约96英文token只是比例估算；正式材料未到，不声称新建议为DARPA实测最优。本人询问其余待选项，配置说明已汇总图片增强、摘要、问题生成、整库简介、检索开关、备用解析器和前端可编辑范围的建议及实现边界；这些建议尚未确认，下一项优先讨论图片增强和描述语言。
 
 开发机当前文件存储为脚本所在后端目录的 `data/knowledge/objects`，数据库保留相对对象路径；本地完成后若迁移成果，需同时迁移原件和解析资源、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置独立，不能将本地文件路径视为线上已可访问。
 
