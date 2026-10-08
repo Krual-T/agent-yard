@@ -22,7 +22,9 @@ def load_context(path: Path) -> dict:
     if path.parent != staging.resolve() or not staging.name.startswith(".incomplete-"):
         raise ValueError("not an incomplete transaction")
     for job in context["extraction_jobs"]:
-        for key in ("input_path", "output_path", *(key for key in ("checkpoint_path", "git_scope_path") if key in job)):
+        for key in ("input_path", "output_path", *(key for key in (
+                "checkpoint_path", "git_scope_path", "source_root", "source_plan_path",
+                "git_scope_summary_path", "git_scope_archive_path") if key in job)):
             if not Path(job[key]).resolve().is_relative_to(staging.resolve()):
                 raise ValueError("job escapes transaction")
     return context
@@ -54,6 +56,7 @@ def accept_job(context: dict, job_id: str, failure: str | None = None) -> None:
 
 def seal(context: dict) -> dict:
     from collect_day import inspect_daily_baseline, periodic_report_account, raw_failures, weekly_context_gaps
+    from source_day import validate_source_plan
 
     staging = Path(context["staging"])
     project = Path(context["project_root"])
@@ -69,6 +72,9 @@ def seal(context: dict) -> dict:
         not coverage_matches(context["source_status"].get(s["id"], {}), s) for s in expected_sources
     ):
         raise ValueError("prepared sources no longer match contract")
+    for source in expected_sources:
+        source_jobs = [j for j in context["extraction_jobs"] if j["source_id"] == source["id"]]
+        validate_source_plan(staging / "project-dialogues" / source["id"], source_jobs)
     failures = raw_failures(staging / "raw")
     gaps = weekly_context_gaps(staging / "raw")
     paths = sorted((staging / "drafts").glob("*.md")) + sorted((staging / "supplements").rglob("*.md"))
@@ -76,6 +82,7 @@ def seal(context: dict) -> dict:
     for source, status in statuses.items():
         for name, component in status.get("components", {}).items():
             component["status"] = "partial" if component["failures"] else "complete"
+            component["collection_status"] = component["status"]
             for error in component["failures"]:
                 failure = f"{name}: {error}"
                 if failure not in status["failures"]:
@@ -91,13 +98,25 @@ def seal(context: dict) -> dict:
             raise ValueError(f"job not accepted or explicitly failed: {job['job_id']}")
         if progress["status"] == "failed":
             statuses[job["source_id"]]["status"] = "partial"
+            component = "codex" if job.get("component") == "dialogue" else job.get("component")
+            components = statuses[job["source_id"]].get("components", {})
+            if component in components:
+                components[component]["status"] = "partial"
+                components[component]["extraction_status"] = "partial"
+            else:
+                # A frozen old unsplit DATGS job cannot localize a failure.
+                for entry in components.values():
+                    entry["extraction_status"] = "partial"
             failures.append({"source": job["source_id"], "job_id": job["job_id"], "error": progress["reason"]})
         else:
             accepted.append((job, validate_events(job)))
+    for source_status in statuses.values():
+        for component in source_status.get("components", {}).values():
+            component.setdefault("extraction_status", "complete")
     for job, result in accepted:
         draft = staging / "project-dialogues" / job["source_id"] / "drafts" / f"{job['job_id']}.md"
         draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(evidence_markdown(job, result), encoding="utf-8")
+        draft.write_text(evidence_markdown(job, result, draft_dir=draft.parent), encoding="utf-8")
         paths.append(draft)
         gaps.extend(result["context_gaps"])
     facts, analysis = day_output_paths(report, target)

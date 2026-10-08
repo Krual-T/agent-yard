@@ -56,9 +56,9 @@ okf-retrieval sync --wiki-root wiki
 这里是 Wiki 页面入口的热缓存，不是事实摘要或独立记忆。容量为 5；真实使用页面时可升温，超出容量只移除最冷卡片。最多 2 个页面可固定，固定只影响缓存淘汰，不影响 Wiki 生命周期。
 
 <!-- memory-recent:start -->
+- [同一模型多路信号与统一反馈的具身实验](wiki/continuity/handoffs/active/embodied-feedback-agent-experiment.md) — 恢复思考回流、持续技能执行的实验设想，以及 A100 和现成 3D 环境约束下的方案状态
 - [蓝藻视觉识别论文库与研究脉络](wiki/research/cyanobacteria-vision-literature.md) — 维护蓝藻分割、数据增强、域适应、场景专家与 MAE 路由相关的已核验论文和项目判断
 - [河海硕士学业与蓝藻项目规划](wiki/continuity/handoffs/active/hhu-masters-research-planning.md) — 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
 - [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](wiki/continuity/handoffs/active/lifekernel-wiki-retrieval-runtime.md) — 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
-- [LifeKernel Jarvis 个人助手演进](wiki/continuity/handoffs/active/lifekernel-jarvis-assistant.md) — 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 - [LifeKernel 周期复盘 v2 改造](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

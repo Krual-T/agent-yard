@@ -7,7 +7,7 @@
 先检查报告域的Git状态。正常从干净范围开始；若上次中断，仅当变更全部可归属于目标日已记录的prepared/sealed事务或ready_to_write成稿事务时恢复并完成该次提交。不得混入用户其他修改，也不得因存在半份facts就把写作视为已经完成。准备元数据和最终报告分别提交，等待聊天时保持报告域干净。
 
 1. 在项目根运行 `uv run .agents/skills/generate-periodic-report/scripts/daily_review.py plan`。按返回的 `prepare` 逐日准备；`awaiting_user` 保留等待，不重采、不代聊、不超时生成报告，也不妨碍新日期。`legacy_targets` 是迁移前欠账，仅报告，不在本轮冒充个人复盘处理。已经 `ready_to_write` 的日期可按交互收尾流程恢复中断的写作；先读该日实际对话来源，不能把状态当作本人已审阅成稿。
-2. 对每个新目标采用 skill 的 `collect_day.py --date D --prepare` → 原生单日单来源提取 → accept/fail → seal 协议。未提交证据事务仅在日期、身份与精确窗口匹配时用 `--resume-only` 恢复。读取来源发布配置，不自动启用 pending 信源；完整提取边界、失败处理和 Git 归因沿用 skill。封存失败不发“准备好了”。
+2. 对每个新目标采用skill的collect_day.py prepare → 预算规划的对话/Git分片原生提取 → 逐片accept/fail → 覆盖核对及seal。不得一次读取整个来源日的对话与Git；主任务也分批读事件，不重新灌入原文。未提交事务只在日期、身份、窗口及预算合同匹配时resume-only；旧无预算事务建立新事务，不改sealed。读取发布配置，不自动启用pending信源；权限、失败处理和归因沿用skill。seal失败不发“准备好了”。
 3. 读 sealed runtime、全部 `draft_sources` 及必要基线，在该日 `evidence/daily/YYYY/MM/D/review/brief.md` 写简短材料提要：实际发生的重要变化、值得本人补充的经历、关键资料引用和影响讨论的缺口。先形成对一天的理解，再选择最值得聊的切入点，不发问卷、不预写个人结论。提要是本机中间材料，不是正式 facts/analysis。
 4. 运行 `daily_review.py ready --date D`，有当前线程 ID 时可加 `--thread-id`。它将证据 run 固定并持久化 `awaiting_user`，重复执行不替换证据。当天完整/partial 覆盖照实保留；通知可说明缺口，不能夸称完整。
 5. 先读取 `$feishu-lark-hub` 并路由到 `lark-shared`、`lark-im`，再运行 `daily_review.py notify --date D`。2026-10-02 本人明确授权每日准备完成后的飞书通知：用现有 `work-report` 应用的 bot 身份，仅发给同一身份注册表内的汤少坤。文案由脚本固定为准备完成、Codex LifeKernel 对话入口、聊完才写日报；不发送报告正文、私人材料或群消息。该明确授权无需每天再问。发送失败保留未通知状态并报告，使用同一天的幂等键重试，不无限重试，不改换账号或渠道。

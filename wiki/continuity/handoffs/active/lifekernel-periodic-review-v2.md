@@ -84,6 +84,8 @@ sources:
 
 ## 已确认决定
 
+- 2026-10-08 本人要求提前规划上下文并拆分Git与对话，明确不能一次读完整来源日；这取代“每天每来源一个Agent”和仅在溢出后续读的方案。实现按语义边界及预算生成多个独立jobs，超大单记录连续分片，完整原文/引用/时间不丢；主编译也分批合并事件，不重新灌入全量原文。[本人纠正](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
+
 - 2026-10-02 本人确认改造每日复盘：北京时间每晚23:30先收集材料，准备完成后通过飞书通知自己；本人回到LifeKernel对话中聊天，明确收尾后才写日报。通知使用现有work-report应用bot（Jarvis），只通知本人，不发送报告正文或群消息，不要求逐日重新授权。没回复就保持待聊，不超时成稿，也不挡住新日准备。对话可跨线程恢复，日常已说信息不要求重填。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [交互流程](../../../../.agents/skills/generate-periodic-report/references/evening-review.md)
 - 每个周期目录保存 `facts.md`、`analysis.md` 和可重建的 `visual.html`。上级周期只读取下级 facts，analysis 不作为事实输入。
 - Facts 保留事实、责任归因、状态和证据缺口；analysis 可以自由组织主线、转折和片段，不强制栏目或数量。
@@ -117,24 +119,25 @@ sources:
 - 本轮真实采集 2026-10-05 已跑通：LifeKernel 为3个对话、15条默认消息、133条标准化记录，提取27条statement事件；DATGS 对话和 Git 均成功为空，不代表该日没有工作。试采发现夜间窗口的 job ID 错用窗口起点前一天，现改为显式使用日报标签，修复提交 `415bf07`。复用同一冻结快照与不可变飞书证据的正确事务在 `feishu/logs/evidence/backfills/20261008-project-source-rollout-live/verified-bundle/`，run为`live-verified-2026-10-05`；两个来源均已accept并sealed complete。complete只证明规定范围采集与结构验收，不证明语义无误；初始错误标签事务保留但不用于验收。未刷新正式待聊证据，不为10-05自行成稿。
 - 2026-10-08原七日验收收口为10/14个jobs accepted、1 failed、3 pending：LifeKernel七日全部accepted；DATGS 08-30、08-31 accepted，09-05成功空来源accepted，09-01 failed，09-02/03/04未派发。08-30、08-31、09-05 sealed complete，09-01 sealed partial，其他prepared保留。新增LifeKernel语义补回毕设方向、日报方法纠正、写作skill选择、PDF/工具机制调查与南京/上海求职地域纠正；没有编译完整影子日报或覆盖正式历史报告。语义续验材料在 `improvements/evidence/daily-report-source-expansion/observation.md`，开关保持 `pending-acceptance`。
 - DATGS 09-01已消耗唯一恢复额度：完整读完29/29 conversations、10/15 commits并保存96条partial事件，仍有5份必读提交正文未完成，合计3,090,532字符。agent因本轮上下文额度不足停止，不是采集或网络失败；父任务没有再次恢复或换job规避限制，已按`agent_failed`封存partial。失败来源的partial事件仅保留作诊断，不进入已验收draft；组件codex/git complete仅指冻结采集成功，来源整体与日报覆盖partial。发布验收不通过，未继续派发后三日DATGS。
-- 待本人确认的最小协议调整：仍每日每来源一个job、一份输出、同一checkpoint、完整正文/diff；将有可核查前向读取进度的上下文续读与真正失败重试区分，正常续读继续确定位置，无进展或无效输出仍最多恢复一次。确认后以同一冻结快照建立新事务，完整读完09-01的15份diff并核查引用、时间、归因，再完成其余来源与隔离完整日报编译；不修改已sealed的失败run。回滚恢复原协议并保持pending，不扩权限或来源。
-- 真实10-05语义回查发现内部派发消息被误归为本人决定：记录`codex-lifekernel:01a10ad0-9923-7dd3-8468-27d9dcfefa69:7`是有`source.subagent.thread_spawn`及`parent_thread_id`的子Agent线程任务指令，输出事件却为`actor: user`。解析器保留消息role与parent，默认messages.md只显示role、不显示父子来源；共享提取规则未明确区分内部派发与本人。09-05也有主任务转发纠正的类似风险。拟在默认阅读材料显式提供已有主体来源，区分助手派发/转述与本人表态，未知则不归给本人；不按有parent就删除整条线程或丢弃其中真实继承消息。具体分类修法仍待验证，原始父派发调用尚未定位。已sealed证据不改写，现有accept不视为语义零错误；后续须在新事务纠正并复验该类事件，发布前同时解除此风险与长diff阻碍。
+- 此前“每日每来源一个job、上下文用完后续读”的提案已被本人提前拆分要求取代。预算规划实现已落到source_day/prepare/accept/seal：默认必读96KiB UTF-8 bytes，另留Prompt/schema16、回查24、输出24、推理32KiB；这是保守byte/token上界，不是准确token计数，宿主更小时用`--project-input-bytes`下调。source-plan保存原记录和连续text_range，封存验证无漏/重复、计划jobs齐全及实际必读bytes不超预算；Git和对话分片独立，真失败仍最多恢复一次。refs摘要保留范围及限制，完整refs不重复进上下文；事件draft只放短引用和可回查链接，父任务分批合并。
+- 同一09-01冻结快照已建立新的隔离prepared事务，位置`feishu/logs/evidence/backfills/20261008-context-budget-v2/bundle/`、run为`context-bounded-2026-09-01`。完整规划59片：LifeKernel对话2片、DATGS对话8片/Git49片，必读最大98,304bytes，所有必读原文连续覆盖核对通过。初版隔离现场因CRLF校验读法误报，已修为原字节比较并保留现场；未丢字。最大Git片0032已完整读完原提交1,933,790字符中的[723819,806887)，提取1条有可见删除hunk与作者/merge边界的observed_git_change，父任务核查后accept；没有读取整个commit或其它片。LifeKernel对话片0002因当前Agent线程名额已满按agent_unavailable失败，其余57片pending；1 accepted/1 failed/57 pending不等于全日验收。新事务未seal或编译完整影子日报，不改原sealed失败run。当前代码回归221项及正式bundle校验已通过，内部验收不写入日报成果。
+- 真实10-05语义回查发现内部派发消息被误归为本人决定：记录`codex-lifekernel:01a10ad0-9923-7dd3-8468-27d9dcfefa69:7`是有`source.subagent.thread_spawn`及parent的子Agent线程任务指令，输出却为actor user。默认messages现已展示parent线索，shared Prompt明确派发/转述不归本人；validator拒绝仅靠子线程user引用支持的本人statement，继承真人消息需直接来源支持，不删除整子线程。合成回归已验证，但10-05真实语义重新提取尚未完成；原父派发调用尚未定位。已sealed输出不改，旧accept不视为零归因错误。
 - 恢复影子事务时发现快照已位于 `feishu/logs/evidence/backfills/`，而 prepared context 保留 `.lifekernel` 本机路径；`seal_day.py` 对 resolved context 与未 resolved staging 的比较会误报“not an incomplete transaction”。已改为比较 resolved staging，并明确忽略 `.lifekernel/` 本机运行态；186 项周期复盘测试通过，提交为 `20bfafa`。
 - DATGS Git 读取与同日任务、事件校验、封存和欠账检查已接入。实现采用开发机采集时冻结的本地 heads/remotes 与 HEAD 可达提交，按 committer time 半开窗口归日、跨分支按 commit OID 去重、保留全部作者；merge 对第一父 diff，不把他人工作归给用户。不 fetch、不改远端、不纳入未提交工作区或倒灌历史。`observed_git_change` 必须引用完整采到的 diff，不等于测试通过、合入或部署。旧对话-only 事务需重采，Git 读取失败不会被对话成功掩盖。
-- 最新隔离快照为 `feishu/logs/evidence/backfills/20260906-dialogue-git-v1/`，覆盖 2026-08-30 至 2026-09-05。开发机 Git 2.43.7 实测成功，遍历 3,816 个提交、冻结 579 个 refs，窗口内 87 个去重提交的文本 diff 全部采集完整，Git 无失败或缺口；逐日为 2、23、15、26、11、10、0 个。两项目七日仍为 14 个 jobs；原始 Git 证据 11,839,398 字节，仅留报告域的忽略证据目录。Codex 读取也成功，仍保留 71/77 项原有上下文诊断。本次未提取这套新快照的全部事件、未封存或发布七日新报告，`rollout_status` 仍为 `pending-acceptance`。
+- 最新隔离快照为 `feishu/logs/evidence/backfills/20260906-dialogue-git-v1/`，覆盖 2026-08-30 至 2026-09-05。开发机 Git 2.43.7 实测成功，遍历 3,816 个提交、冻结 579 个 refs，窗口内 87 个去重提交的文本 diff 全部采集完整，Git 无失败或缺口；逐日为 2、23、15、26、11、10、0 个。该旧提取协议当时按两项目七日14个jobs规划，现已被预算分片协议取代；原始 Git 证据 11,839,398 字节，仅留报告域的忽略证据目录。Codex 读取也成功，仍保留 71/77 项原有上下文诊断。本次未提取这套新快照的全部事件、未封存或发布七日新报告，`rollout_status` 仍为 `pending-acceptance`。
 - Git 接入后的完整回归为 182 项通过（含 25 项 Git 读取器测试）；正式报告全库校验 0 错误、0 警告。原始提交和 patch 未进入 LifeKernel Git，正式日报未被本轮采集覆盖。
 - 2026 年 9 月 8 日已关闭日报连续失败：09-04 项目信源回补经复核后从 `draft` 收口为 `stable`，随后顺序补齐 09-06、09-07；`list_due_periods.py --period day` 已返回空 targets，全库校验 0 错误、0 警告。09-07 与 09-08 两次 Scheduled 的直接根因是 09-04 回补遗留的未提交 `feishu/logs/` 改动，提交后又被 `draft` 状态持续列为最早欠账，并非飞书接口或项目新信源采集失败。修复提交为 `4098203`、`1bd0ac2`、`7c5adf4`。
 - 本次补跑另发现两项历史回补会串线的时间语义问题并修复：Drive 搜索命中只证明当前用户在窗口内执行过操作，结果元数据的最新编辑者/更新时间可能属于窗口外的他人后续修改；任务的采集时完成状态也可能发生在日报窗口结束后。草稿现在分别保留搜索窗口证据，并将窗口后完成时间明确标注，避免倒算为当日事件；185 项周期复盘回归通过。代码提交为 `c51bed6`、`353f6e7`。
 - 本轮已修复任务接口失败被当作成功、后续完整日报掩盖中间 partial/缺失，以及采集 profile 未强制绑定 `defaults.periodic_report` 三个实现问题。使用隔离回归验证错误传播、缺口重发现和账号边界；不把测试结果外推为既有报告曾受损。[测试](../../../../.agents/skills/generate-periodic-report/tests/test_periodic_report.py)
 - 已按新规则整理 09-05 facts：移除无变化继承区，把两项影响当日判断的历史边界放回对应主题；当日事实、来源、analysis、原始证据及更早日报保留。新的自动生成阅读价值尚需真实使用反馈。[09-05 日事实](../../../../feishu/logs/days/2026/09/2026-09-05/facts.md)
 - 周报v2和2026-09月报已有真实产物；九月月报触发了本轮阅读价值反馈。年报尚无可评价的实际产物。W33已因迁移期窗口不完整跳过。
-- 已实现限定来源标准库解析、单日单来源 job、共享提取 prompt/schema、prepare/accept/fail/seal 事务、来源失败与续跑合同、facts 的 evidence_run 绑定及回退入口适配。默认阅读层改为用户消息＋每轮明确标记的 final；缺 phase 的旧消息保留回查定位并披露覆盖限制。开发机通过现有 SSH 只读执行解析器，无远端安装或文件写入。
+- 已实现限定来源标准库解析、当时的单日单来源job（现由预算分片替代）、共享提取 prompt/schema、prepare/accept/fail/seal 事务、来源失败与续跑合同、facts 的 evidence_run 绑定及回退入口适配。默认阅读层改为用户消息＋每轮明确标记的 final；缺 phase 的旧消息保留回查定位并披露覆盖限制。开发机通过现有 SSH 只读执行解析器，无远端安装或文件写入。
 - 代码阶段本地提交为 `0017761`；周期复盘测试共 132 项通过（既有 43、解析器 46、批次与事务 43），正式 bundle 校验 0 错误、0 警告。测试不等于全量语义验收，未 push。
 - 单日单来源及用户＋final 修订已通过 145 项回归，代码提交 `d972bd8`，未 push。此前的 `user-final-v4` 隔离输入两源读取成功，共 14 个来源日 jobs，默认正文合计 2,661,596 字节；真实记录使用 `final_answer`，解析器统一为 `final`，保留 179/368 条最终回复。v3 尚未兼容该标记，不可用于提取。v4 用于阶段验收，其后又补了同文 commentary/final 镜像去重、缺 phase 诊断封存和 Git 证据，因此已被 `dialogue-git-v1` 取代。
 - 发布状态为 `pending-acceptance`，不是已完成接入。七日范围固定为 2026-08-30 至 2026-09-05。首版快照曾取得 5,078 与 12,989 条标准化记录、约 79 MiB 正文，形成 2,207 个批次；这是初版真实盘点，不作为稳定吞吐保证。2026-09-08 将首版及三个中间版本移入系统回收站，只保留当前 `dialogue-git-v1`，原始材料、批次及事件继续不进入 Git。
 - 早期切块版本只执行了两个真实提取批次：09-05 LifeKernel 的 `codex-lifekernel-0001` 与 09-04 DATGS 的 `codex-datgs-backend-0001`，分别提取 3 和 10 条事件；引用及结构验收通过。发现截断工具输出不能支持“系统不存在某能力”的绝对断言，样本已收紧为可见片段范围并重新验收。该版本已被取代，不作为当前进度。
 - 最新口径另完成 v4 的 08-30 LifeKernel 完整来源日提取：读完 10 个任务的 34 条用户/final 消息，生成 51 条事件，结构与引用验收通过；父任务抽查用户纠正、助手建议及工具结果，补齐三个观察事件对应的调用引用后重新 accept。checkpoint/output 留在该 job 忽略目录，子任务已关闭。其余来源日仍待提取；未封存当天事务，不代表完整日报或七日发布已完成。
-- 旧方案 2,207 是人为切块数量，不再作为工作量阻塞；两源七天为 14 个来源日 jobs。未封存七日新事务、未覆盖正式日报或刷新上级报告。新来源发布闸关闭时，原有飞书自动化继续运行，触发时间未改变。手动隔离补写复用各日身份与窗口匹配的不可变飞书快照，避免当前文档倒灌历史。
+- 早期2,207个人为切块已废弃；随后固定14个来源日jobs也因长diff失败被预算分片协议取代。当前不按固定任务数判断完成度。未封存七日新事务、未覆盖正式日报或刷新上级报告。新来源发布闸关闭时，原有飞书自动化继续运行，触发时间未改变。手动隔离补写复用各日身份与窗口匹配的不可变飞书快照，避免当前文档倒灌历史。
 
 ## 未决事项
 
@@ -147,7 +150,7 @@ sources:
 ## 下一步
 
 1. 2026-10-02至10-07已通知且待本人聊天的日报保持原固定证据，不重采、不刷新、不重复通知、不超时成稿。本人对10-05表示当时在放假、应该没开会，已留在该日review/dialogue.md及提要，日历不能证明参会，不外推假期起止。
-2. 先等本人确认上述正常上下文续读协议，不再次恢复已失败的DATGS 09-01或直接开发布闸。确认后在新隔离事务用同一冻结快照恢复验收，同时修复并复验内部派发/本人表态归因，随后完成DATGS 09-02/03/04及完整日报编译/渲染/校验；不能用成功空来源或剩余日期的成功掩盖09-01未读diff。不覆盖正式历史日报。
+2. 本人已确定提前规划/拆分，不再询问旧续读协议授权。继续基于同一冻结快照的新有界事务完成全部分片及10-05归因样本验收；当前会话Agent名额限制已使一个新片失败，需可用原生Agent的后续运行在新事务处理，不能由父代提取或换名规避失败额度。保留所有旧failed/sealed现场，不直接开发布闸；七日其余日期与完整日报编译/渲染/校验仍未完成，不覆盖正式历史报告。
 3. 后续真实日报检查无变化事项不复制、关键变化与缺口保留、本人体验与助手推断区分。partial修复沿用已结束对话，不重聊、不重发通知。
 4. 七日项目证据达到发布条件后才将来源开关从pending-acceptance改为active；不因影子结果或已有代码宣称正式接入。
 5. 根据实际参与和阅读反馈，再决定周、月、年的独立用途与是否需要另设对话环节。

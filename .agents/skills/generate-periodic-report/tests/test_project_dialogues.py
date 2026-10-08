@@ -69,15 +69,17 @@ class IsolatedTest(unittest.TestCase):
 
 
 class BatchTests(IsolatedTest):
-    def test_git_and_dialogue_share_one_job_with_separate_default_inputs(self):
+    def test_git_and_dialogue_are_separate_budgeted_jobs(self):
         rows = [record(), record(2, "diff --git a/code.py b/code.py\n-old\n+new", role="tool", kind="git_commit")]
-        job, index = self.source_day(rows)
-        self.assertEqual(len(index["conversations"]), 1)
-        self.assertEqual(len(index["git_changes"]), 1)
-        self.assertNotIn("text", index["git_changes"][0])
-        self.assertNotIn("diff --git", Path(index["conversations"][0]["messages_path"]).read_text())
-        self.assertEqual({r["record_id"] for r in dialogues.job_records(job, include_text=True)}, {"record-1", "record-2"})
-        self.assertIn("+new", dialogues.record_text(index["git_changes"][0], job))
+        jobs = dialogues.make_source_jobs(rows, SOURCE["id"], PERIOD, self.root, target=TARGET)
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual({j["component"] for j in jobs}, {"dialogue", "git"})
+        all_records = [r for j in jobs for r in dialogues.job_records(j, include_text=True)]
+        self.assertEqual({r["record_id"] for r in all_records}, {"record-1", "record-2"})
+        git_job = next(j for j in jobs if j["component"] == "git")
+        git_index = json.loads(Path(git_job["input_path"]).read_text())
+        self.assertEqual(git_index["conversations"], [])
+        self.assertIn("+new", dialogues.record_text(git_index["git_changes"][0], git_job))
 
     def test_git_only_active_day_still_has_readable_input(self):
         job, index = self.source_day([record(kind="git_commit", role="tool")])
@@ -123,16 +125,22 @@ class BatchTests(IsolatedTest):
         self.assertEqual(index["record_count"], len(records))
         return job, index
 
-    def test_one_source_day_job_independent_of_length_and_thread_count(self):
+    def test_small_source_keeps_single_job_and_large_source_is_partitioned(self):
         for count, text in [(1, "短"), (2, "蓝🧪藻" * 13000), (25, "多线程")]:
             with self.subTest(count=count, length=len(text)):
                 rows = [record(i, text, thread_id=f"thread-{i}") for i in range(count)]
-                job, index = self.source_day(rows)
-                self.assertEqual(len(index["conversations"]), count)
-                loaded = dialogues.job_records(job, include_text=True)
-                self.assertEqual({r["record_id"]: r["text"] for r in loaded},
-                                 {r["record_id"]: r["text"] for r in rows})
-                self.assertTrue(all("fragment" not in r for r in loaded))
+                jobs = dialogues.make_source_jobs(rows, SOURCE["id"], PERIOD, self.root / str(count), target=TARGET)
+                if len(text) > 10000:
+                    self.assertGreater(len(jobs), 1)
+                else:
+                    self.assertEqual(len(jobs), 1)
+                    index = json.loads(Path(jobs[0]["input_path"]).read_text())
+                    self.assertEqual(len(index["conversations"]), count)
+                loaded = [r for j in jobs for r in dialogues.job_records(j, include_text=True)]
+                restored = {r["record_id"]: "" for r in rows}
+                for r in loaded:
+                    restored[r["record_id"]] += r["text"]
+                self.assertEqual(restored, {r["record_id"]: r["text"] for r in rows})
 
     def test_evening_window_jobs_use_report_label_not_start_date(self):
         target = date(2026, 10, 5)
@@ -151,33 +159,21 @@ class BatchTests(IsolatedTest):
                 record(2, "助手开头\n" + "答复" * 30000 + "\n助手结尾", actor="assistant", role="assistant", phase="final"),
                 record(3, "工具参数唯一标记" * 20000, kind="tool_call", call_id="call-1"),
                 record(4, "工具输出唯一标记" * 20000, kind="tool_result", call_id="call-1")]
-        job, index = self.source_day(rows)
-        conversation = index["conversations"][0]
-        self.assertEqual(conversation["message_count"], 2)
-        self.assertEqual(conversation["tool_count"], 2)
-        metadata = json.loads(Path(conversation["index_path"]).read_text())["records"]
-        messages = Path(conversation["messages_path"]).read_text()
-        self.assertEqual(len(metadata), len(rows))
-        by_id = {r["record_id"]: r for r in metadata}
-        for original in rows:
-            item = by_id[original["record_id"]]
-            self.assertNotIn("text", item)
-            detail = Path(item["detail_path"])
-            self.assertEqual(detail.parent, self.root / "records")
-            self.assertRegex(detail.name, r"^record-\d+\.json$")
-            self.assertEqual(json.loads(detail.read_text()), original)
-            if original["kind"] == "message":
-                quoted = "\n".join("> " + line for line in original["text"].split("\n"))
-                for value in (quoted, original["record_id"], original["timestamp"]):
-                    self.assertIn(value, messages)
-            else:
-                self.assertIsInstance(item["preview"], str)
-                self.assertTrue(item["preview"])
-                self.assertLess(len(item["preview"]), 1024)
-                self.assertNotIn(original["text"][:1024], messages)
-                self.assertNotIn(original["text"][:1024], json.dumps(metadata, ensure_ascii=False))
-        self.assertEqual(dialogues.job_records(job), metadata)
-        self.assertTrue(all("text" not in r for r in dialogues.job_records(job)))
+        jobs = dialogues.make_source_jobs(rows, SOURCE["id"], PERIOD, self.root, target=TARGET)
+        self.assertGreater(len(jobs), 1)
+        restored = {r["record_id"]: "" for r in rows[:2]}
+        for job in jobs:
+            index = json.loads(Path(job["input_path"]).read_text())
+            for conversation in index["conversations"]:
+                messages = Path(conversation["messages_path"]).read_text()
+                self.assertNotIn("工具参数唯一标记", messages)
+                self.assertNotIn("工具输出唯一标记", messages)
+            for item in dialogues.job_records(job, include_text=True):
+                if item["record_id"] in restored:
+                    restored[item["record_id"]] += item["text"]
+        self.assertEqual(restored, {r["record_id"]: r["text"] for r in rows[:2]})
+        originals = [json.loads(p.read_text()) for p in (self.root / "records").glob("*.json")]
+        self.assertEqual({r["record_id"]: r["text"] for r in originals}, {r["record_id"]: r["text"] for r in rows})
 
     def test_necessary_background_and_call_association_are_lossless_once(self):
         rows = [record(1, "背景用户" * 10000, background=True, timestamp="2026-09-05T08:00:00+08:00"),
@@ -185,15 +181,17 @@ class BatchTests(IsolatedTest):
                        timestamp="2026-09-05T08:04:59+08:00"),
                 record(3, "成功", kind="tool_result", call_id="call-1"),
                 record(4, "后续", role="assistant", actor="assistant")]
-        job, index = self.source_day(rows)
-        loaded = dialogues.job_records(job, include_text=True)
-        self.assertEqual(len(loaded), len(rows))
-        for original in rows:
-            actual = next(r for r in loaded if r["record_id"] == original["record_id"])
-            for key, value in original.items():
-                self.assertEqual(actual[key], value)
-            self.assertFalse(actual.get("context_truncated", False))
-        self.assertIn(rows[0]["text"], Path(index["conversations"][0]["messages_path"]).read_text())
+        jobs = dialogues.make_source_jobs(rows, SOURCE["id"], PERIOD, self.root, target=TARGET)
+        loaded = [r for j in jobs for r in dialogues.job_records(j, include_text=True)]
+        restored = "".join(r["text"] for r in loaded if r["record_id"] == "record-1")
+        self.assertEqual(restored, rows[0]["text"])
+        for original in rows[1:]:
+            copies = [r for r in loaded if r["record_id"] == original["record_id"]]
+            self.assertTrue(copies)
+            for actual in copies:
+                for key, value in original.items():
+                    self.assertEqual(actual[key], value)
+                self.assertFalse(actual.get("context_truncated", False))
 
     def test_thread_indexes_and_messages_do_not_share_records(self):
         rows = [record(2, "仅属于线程乙", thread_id="b"), record(1, "仅属于线程甲", thread_id="a")]
@@ -298,6 +296,23 @@ class EventTests(IsolatedTest):
         output(self.job, [event(record_ids=["record-1", "record-1"])])
         with self.assertRaises(ValueError):
             dialogues.validate_events(self.job)
+
+    def test_child_dispatch_cannot_be_attributed_to_the_human(self):
+        rows = [record(parent_thread_id="parent-agent", text="主Agent派发：只读调查")]
+        job = dialogues.make_source_jobs(rows, SOURCE["id"], PERIOD, self.root / "child", target=TARGET)[0]
+        output(job, [event()])
+        with self.assertRaisesRegex(ValueError, "direct user evidence"):
+            dialogues.validate_events(job)
+        output(job, [event(actor="assistant", kind="attempt", claim="主Agent派发只读调查任务。")])
+        dialogues.validate_events(job)
+
+    def test_compiler_excerpt_does_not_reinject_a_large_record(self):
+        rows = [record(text="研究材料" * 8000)]
+        job = dialogues.make_source_jobs(rows, SOURCE["id"], PERIOD, self.root / "excerpt", target=TARGET)[0]
+        markdown = dialogues.evidence_markdown(job, output(job))
+        self.assertLess(len(markdown), 3000)
+        self.assertIn("对话原始记录或本分片", markdown)
+        self.assertIn("不是额外证据缺口", markdown)
 
     def test_rejects_result_schema_and_job_mismatch(self):
         valid = output(self.job)
@@ -443,6 +458,60 @@ class EventTests(IsolatedTest):
 
 
 class TransactionTests(IsolatedTest):
+    def split_context(self):
+        source = {**SOURCE, "git": {"enabled": True}}
+        rows = [record(), record(2, "diff --git a/code b/code\n-old\n+new", role="tool", kind="git_commit",
+                                git={"patch_complete": True})]
+        value = {"records": rows, "failures": [], "context_gaps": [], "git_scope": {}, "components": {
+            "codex": {"status": "collected", "failures": [], "record_count": 1},
+            "git": {"status": "collected", "failures": [], "record_count": 1}}}
+        with patch.object(dialogues, "source_config", return_value=[source]), \
+                patch.object(dialogues, "read_source", return_value=value):
+            jobs, statuses = dialogues.prepare_sources(self.staging, TARGET, PERIOD, [])
+        self.context["extraction_jobs"], self.context["source_status"] = jobs, statuses
+        return source, jobs
+
+    def test_failed_git_part_marks_extraction_partial_not_collection(self):
+        source, jobs = self.split_context()
+        for job in jobs:
+            if job["component"] == "git":
+                seal_day.accept_job(self.context, job["job_id"], "agent_failed")
+            else:
+                output(job)
+                seal_day.accept_job(self.context, job["job_id"])
+        with patch.object(seal_day, "source_config", return_value=[source]):
+            result = seal_day.seal(self.context)
+        self.assertEqual(result["coverage"], "partial")
+        parts = result["source_status"][SOURCE["id"]]["components"]
+        self.assertEqual(parts["git"]["collection_status"], "complete")
+        self.assertEqual(parts["git"]["extraction_status"], "partial")
+        self.assertEqual(parts["git"]["status"], "partial")
+        self.assertEqual(parts["codex"]["status"], "complete")
+
+    def test_split_git_draft_link_survives_atomic_seal(self):
+        source, jobs = self.split_context()
+        for job in jobs:
+            events = [event(actor="tool", kind="result", evidence_level="observed_git_change", record_ids=["record-2"])] \
+                if job["component"] == "git" else [event()]
+            output(job, events)
+            seal_day.accept_job(self.context, job["job_id"])
+        with patch.object(seal_day, "source_config", return_value=[source]):
+            result = seal_day.seal(self.context)
+        self.assertEqual(result["coverage"], "complete")
+        git_draft = next(p for p in (self.day / "runs/test-run/project-dialogues/synthetic/drafts").glob("*git*.md"))
+        import re
+        relative = re.search(r"\[Git [^\]]+\]\(([^)]+)\)", git_draft.read_text()).group(1)
+        self.assertTrue((git_draft.parent / relative).resolve().is_file())
+
+    def test_seal_rejects_missing_planned_part_even_if_rest_accepted(self):
+        source, jobs = self.split_context()
+        output(jobs[0])
+        seal_day.accept_job(self.context, jobs[0]["job_id"])
+        self.context["extraction_jobs"] = jobs[:1]
+        with patch.object(seal_day, "source_config", return_value=[source]), \
+                self.assertRaisesRegex(ValueError, "job coverage"):
+            seal_day.seal(self.context)
+
     def test_git_enabled_contract_rejects_old_dialogue_only_transaction(self):
         self.accept()
         with patch.object(seal_day, "source_config", return_value=[{**SOURCE, "git": {"enabled": True}}]):
@@ -494,7 +563,7 @@ class TransactionTests(IsolatedTest):
     def test_load_context_rejects_path_escape_and_wrong_location(self):
         path = Path(self.context["work_context"])
         self.assertEqual(seal_day.load_context(path), self.context)
-        for key in ("input_path", "output_path"):
+        for key in ("input_path", "output_path", "source_root", "source_plan_path"):
             altered = copy.deepcopy(self.context)
             altered["extraction_jobs"][0][key] = str(self.root / "outside.json")
             write_json(path, altered)
@@ -637,6 +706,22 @@ class TransactionTests(IsolatedTest):
 
 
 class PrepareTests(IsolatedTest):
+    def test_smaller_host_budget_is_passed_to_the_planner(self):
+        original = dialogues.prepare_sources
+        with patch.object(dialogues, "prepare_sources", wraps=original) as planner:
+            _, work = self.invoke("--prepare", "--run-id", "smaller-host", "--project-input-bytes", "32768")
+        self.assertEqual(planner.call_args.kwargs["max_input_bytes"], 32768)
+        self.assertTrue(all(j["budget"]["limit"] == 32768 for j in work["extraction_jobs"]))
+
+    def test_resume_rejects_unplanned_jobs_without_recollecting(self):
+        _, work = self.invoke("--prepare", "--run-id", "unplanned")
+        plan = Path(work["staging"]) / "project-dialogues/synthetic/source-plan.json"
+        plan.rename(plan.with_suffix(".saved"))
+        before = self.collect.call_count
+        with self.assertRaisesRegex(RuntimeError, "unplanned source-day"):
+            self.invoke("--resume-only")
+        self.assertEqual(self.collect.call_count, before)
+
     def test_resume_manual_pending_transaction_uses_saved_opt_in_without_rescanning(self):
         _, work = self.invoke("--prepare", "--run-id", "manual")
         work["manual_dialogue_snapshot"] = True
@@ -892,8 +977,8 @@ class SnapshotTests(IsolatedTest):
                     jobs, statuses = dialogues.prepare_sources(staging, TARGET, PERIOD, [], directory)
                 stored = staging / "project-dialogues/synthetic/records.jsonl"
                 self.assertEqual(json.loads(stored.read_text()), saved["data"]["records"][0])
-                self.assertEqual(len(jobs), 1)
-                self.assertEqual(jobs[0]["job_id"], "synthetic-2026-09-05")
+                self.assertGreater(len(jobs), 1)
+                self.assertTrue(all(j["job_id"].startswith("synthetic-2026-09-05-dialogue-") for j in jobs))
                 text = "".join(r["text"] for j in jobs for r in dialogues.job_records(j, include_text=True))
                 self.assertEqual(text, saved["data"]["records"][0]["text"])
                 self.assertEqual(statuses["synthetic"]["record_count"], 1)
@@ -916,9 +1001,9 @@ class ReaderExitTests(IsolatedTest):
         with patch.object(dialogues, "source_config", return_value=[source]), \
                 patch.object(dialogues, "read_source", return_value=value):
             jobs, statuses = dialogues.prepare_sources(self.root, TARGET, PERIOD, [])
-        self.assertEqual(len(jobs), 1)
+        self.assertEqual(len(jobs), 2)
         self.assertEqual(statuses[source["id"]]["status"], "partial")
-        self.assertEqual(json.loads(Path(jobs[0]["git_scope_path"]).read_text()), git["scope"])
+        self.assertEqual(json.loads((self.root / "project-dialogues/synthetic/git-scope.json").read_text()), git["scope"])
 
     def test_git_components_required_when_checking_published_coverage(self):
         source = {**SOURCE, "git": {"enabled": True}}
@@ -1030,8 +1115,9 @@ class BackfillTests(IsolatedTest):
             context = json.loads(Path(item["context"]).read_text())
             records_path = Path(context["staging"]) / "project-dialogues/synthetic/records.jsonl"
             self.assertEqual(json.loads(records_path.read_text()), original)
-            self.assertEqual(len(context["extraction_jobs"]), 1)
-            self.assertEqual(context["extraction_jobs"][0]["job_id"], f"synthetic-{item['date']}")
+            self.assertGreater(len(context["extraction_jobs"]), 1)
+            self.assertTrue(all(j["job_id"].startswith(f"synthetic-{item['date']}-dialogue-")
+                                for j in context["extraction_jobs"]))
             primary = [r for job in context["extraction_jobs"]
                        for r in dialogues.job_records(job, include_text=True) if not r.get("background")]
             self.assertEqual("".join(r["text"] for r in primary), original["text"])

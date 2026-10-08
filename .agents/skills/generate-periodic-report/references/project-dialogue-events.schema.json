@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Project dialogue extraction job output",
-  "description": "One unified events.json per source-day job. input_path is a source-day.json entry listing conversations with thread_id, messages_path, index_path, message_count and tool_count, not all message bodies. Referenced artifacts, output_path and the separate checkpoint_path stay within this job root. seal_day.py additionally validates job identity, record ownership, non-background timestamp equality and tool_result evidence against the source-day records. Checkpoint state is not part of this output.",
+  "description": "One events.json per context-budgeted job. Dialogue and Git are separate components; large records have continuous text_range fragments without lost source text. input_path lists only this job's conversations or git_changes. Paths stay within its authorized evidence root. seal_day.py validates job identity, references, primary timestamps and source-plan coverage; checkpoint state is separate. A fragment's claim is restricted to its visible evidence.",
   "type": "object",
   "additionalProperties": false,
   "required": ["job_id", "events", "context_gaps"],
   "properties": {
-    "job_id": {"type": "string", "minLength": 1, "description": "<source>-<date>; exactly one job per source per day, including successfully collected empty sources."},
+    "job_id": {"type": "string", "minLength": 1, "description": "Small single-component/empty source: <source>-<date>; planned fragment: <source>-<date>-<component>-<sequence>. Each job has independent output and checkpoint."},
     "events": {
       "type": "array",
       "items": {

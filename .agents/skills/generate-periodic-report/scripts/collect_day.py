@@ -264,6 +264,8 @@ def main() -> int:
     parser.add_argument("--lark-profile", help="Must match accounts.yaml defaults.periodic_report")
     parser.add_argument("--run-id")
     parser.add_argument("--prepare", action="store_true", help="Prepare native dialogue extraction jobs before sealing")
+    parser.add_argument("--project-input-bytes", type=int, default=None,
+                        help="Mandatory input byte budget per project extraction job; defaults to 96KiB")
     parser.add_argument("--recollect", action="store_true", help="Start a new transaction instead of resuming")
     parser.add_argument("--exclude-thread", action="append", default=[])
     parser.add_argument("--dialogue-snapshot", type=Path, help="Reuse a bounded dialogue snapshot for manual backfill")
@@ -275,6 +277,8 @@ def main() -> int:
         help="Return an existing compatible evidence transaction without collecting",
     )
     args = parser.parse_args()
+    if args.project_input_bytes is not None and args.project_input_bytes <= 0:
+        parser.error("--project-input-bytes must be positive")
     if args.resume_only and args.recollect:
         parser.error("--resume-only and --recollect are mutually exclusive")
 
@@ -304,6 +308,9 @@ def main() -> int:
             work = load_context(candidates[0].resolve())
             if any(job.get("kind") != "source-day" for job in work["extraction_jobs"]):
                 raise RuntimeError("legacy batch preparation: use --recollect to prepare source-day jobs; old evidence is preserved")
+            if any(not (Path(work["staging"]) / "project-dialogues" / job["source_id"] / "source-plan.json").is_file()
+                   for job in work["extraction_jobs"]):
+                raise RuntimeError("unplanned source-day preparation: use --recollect to prepare bounded jobs; old evidence is preserved")
             identity = work["lark_account"]
             if work["period"] != {"start": start.isoformat(), "end": end.isoformat()} or (
                 identity.get("key") != expected_account_key or any(identity.get(k) != expected_account[k] for k in ("app_id", "open_id"))
@@ -426,7 +433,8 @@ def main() -> int:
         if os.environ.get("CODEX_THREAD_ID"):
             excluded.add(os.environ["CODEX_THREAD_ID"])
         write_json(registry, {"thread_ids": sorted(excluded)})
-        jobs, source_status = prepare_sources(staging, target, period, sorted(excluded), args.dialogue_snapshot)
+        budget = {"max_input_bytes": args.project_input_bytes} if args.project_input_bytes is not None else {}
+        jobs, source_status = prepare_sources(staging, target, period, sorted(excluded), args.dialogue_snapshot, **budget)
         for supplement in supplemental_drafts(day_root):
             dest = staging / "supplements" / supplement.relative_to(day_root / "supplements")
             dest.parent.mkdir(parents=True, exist_ok=True)
