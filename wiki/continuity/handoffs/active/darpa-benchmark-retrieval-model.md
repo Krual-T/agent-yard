@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: ingestion-configuration-audit
+    resource: ../../../../research/darpa/2026-10-08-knowledge-configuration-audit.md
+    author: system:jarvis
   - id: ingestion-implementation
     resource: ../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md
     author: system:jarvis
@@ -46,6 +49,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-08，用户进一步要求核对上传 API pipeline、并发、启用状态、知识库绑定及解析参数。完成[配置与处理流程核查](../../../../research/darpa/2026-10-08-knowledge-configuration-audit.md)：原后端 `.env` 指向的数据库有效知识库和文档均为零，正式导入目标未绑定；CLI 共享 processing/postprocessing 服务，但串行直接调用，未使用上传 API 的 Celery 调度、自动重试及 profile 投递。实读应用 embedding 为 1024 维、每批 10 段，worker 配置普通 4／heavy 1，两类共同消费 knowledge_core，不能当轻重任务隔离。已运行复现解析器选项与 registry 不一致、父子切分预览与正式处理不一致、零重叠被替换为 80 三项问题；重复视觉模型字段、参数覆盖关系与重处理代价见报告。另有源码确认的重复执行、取消覆盖和索引归属写入竞争，尚未运行并发复现。此次只读核查，缺陷未修复；正式并发导入前需要处理这些问题。材料级有界并发及统一任务编排是 Jarvis 建议，尚未实施。
 
 2026-10-08，汤少坤明确要求“开始帮我开发，在开发机上开发”。已在 `fayu-dev-tsk` 的独立工作树 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`、分支 `codex/darpa-delivery-ingestion` 实现 CLI：校验交付包、差异预演、接收原件与归属，复用现有解析、切分、embedding、Elasticsearch 和后处理链路；支持逐材料失败重试、重复提交复用、关系更正和项目／公告召回前过滤。新增迁移 `20261008_0048`。实现、提交与验证证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。数据准备人员尚未交付正式材料；代码开发不代表已部署或完成材料验收，业务数据库未迁移。完整增量采集和网页入口暂缓。正式包到达后仍需确认目标配置、执行部署迁移与差异预演，并验收全部材料处理及实际检索质量。
 
