@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: ingestion-config-scenarios
+    resource: ../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md
+    author: system:jarvis
   - id: chunk-size-research
     resource: ../../../../research/darpa/2026-10-08-chunk-size-research.md
     author: system:jarvis
@@ -55,6 +58,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-09，用户要求从导入起梳理生效配置、核查解析风险，并通过具体场景讨论前端管理。[配置与前端场景梳理](../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md)已根据开发工作树只读核查形成：区分创建默认值、已保存库配置、文档覆盖、运行环境与查询参数；发现解析quality_signals/warnings未持久化、图片未关联统计未被主流程保存、单图片增强失败可阻断整份文档索引、长摘要拼接截断及语言下拉立即触发重处理等具体边界。建议优先补诊断与原件/结果对照，再按材料、文档详情、检索试验、配置摘要组织前端。以上改进尚未获实施决定，本轮未修改业务代码、部署或执行解析；已批准的配置保持不变。
 
 2026-10-08，用户已完成逐项配置决定，明确授权按建议统一实施；知识库名称确认为“DARPA 项目与公告知识库”，并纠正知识库与 Agent 无关，本任务不做 Agent 绑定。[配置说明与决定记录](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md) 保存字段用途、完整取值及实际验证边界。后端沿用 Pydantic `KnowledgeBaseConfiguration`，新增 `management/knowledgebase_config.py` 维护统一默认实例；创建时独立复制、合并允许覆盖值并校验，写入现有配置列。前端及公开更新接口仅允许名称、说明和图片描述语言；语言变更提示重新解析及向量化。
 
