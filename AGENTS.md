@@ -57,7 +57,7 @@ okf-retrieval sync --wiki-root wiki
 
 <!-- memory-recent:start -->
 - [DARPA 对标镜鉴实体与检索建模](wiki/continuity/handoffs/active/darpa-benchmark-retrieval-model.md) — 恢复 DARPA 交付协议、开发机知识库接入实现及待正式材料验收事项，保留实体关系与字段来源入口
-- [同一模型多路信号与统一反馈的具身实验](wiki/continuity/handoffs/active/embodied-feedback-agent-experiment.md) — 恢复思考回流、持续技能执行的实验设想，以及 A100 和现成 3D 环境约束下的方案状态
+- [同一模型多路信号与统一反馈的具身实验](wiki/continuity/handoffs/active/embodied-feedback-agent-experiment.md) — 保存多路输入输出的灵感及未采纳实验草案；本人已说明非主线，当前不主动推进
 - [蓝藻视觉识别论文库与研究脉络](wiki/research/cyanobacteria-vision-literature.md) — 维护蓝藻分割、数据增强、域适应、场景专家与 MAE 路由相关的已核验论文和项目判断
 - [河海硕士学业与蓝藻项目规划](wiki/continuity/handoffs/active/hhu-masters-research-planning.md) — 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
 - [LifeKernel 周期复盘 v2 改造](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
