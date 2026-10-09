@@ -1,0 +1,1972 @@
+{
+  "schema_version": 3,
+  "kind": "daily-evidence",
+  "status": "complete",
+  "coverage": "complete",
+  "date": "2026-10-04",
+  "period": {
+    "start": "2026-10-03T23:30:00+08:00",
+    "end": "2026-10-04T23:30:00+08:00"
+  },
+  "run_id": "guided-review-20261009",
+  "lark_profile": "work-report",
+  "lark_account": {
+    "key": "work",
+    "display_name": "汤少坤",
+    "app_id": "cli_a976dd219b8cdcd7",
+    "open_id": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75"
+  },
+  "started_at": "2026-10-09T13:47:04.691685+08:00",
+  "completed_at": "2026-10-09T13:53:01.493627+08:00",
+  "manual_dialogue_snapshot": true,
+  "required_sources": [
+    "codex-lifekernel",
+    "codex-datgs-backend"
+  ],
+  "source_status": {
+    "codex-lifekernel": {
+      "status": "complete",
+      "record_count": 315,
+      "job_count": 1,
+      "failures": [],
+      "context_gaps": [
+        "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 236, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+        "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 760, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+        "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 1569, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+        "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 2227, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+        "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T14-46-45-01a10ad0-9923-7dd3-8468-27d9dcfefa69.jsonl\", \"line\": 478, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a10ad0-9923-7dd3-8468-27d9dcfefa69\"}",
+        "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T14-46-45-01a10ad0-9993-70c1-b9a8-68c03371bd09.jsonl\", \"line\": 255, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a10ad0-9993-70c1-b9a8-68c03371bd09\"}",
+        "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T14-46-45-01a10ad0-9993-70c1-b9a8-68c03371bd09.jsonl\", \"line\": 704, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a10ad0-9993-70c1-b9a8-68c03371bd09\"}"
+      ]
+    },
+    "codex-datgs-backend": {
+      "status": "complete",
+      "record_count": 0,
+      "job_count": 1,
+      "failures": [],
+      "context_gaps": [],
+      "components": {
+        "codex": {
+          "status": "complete",
+          "failures": [],
+          "record_count": 0,
+          "collection_status": "complete",
+          "extraction_status": "complete"
+        },
+        "git": {
+          "status": "complete",
+          "failures": [],
+          "record_count": 0,
+          "collection_status": "complete",
+          "extraction_status": "complete"
+        }
+      }
+    }
+  },
+  "failures": [],
+  "context_gaps": [
+    "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 236, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+    "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 760, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+    "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 1569, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+    "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T18-23-49-01a0fac0-7f86-7822-99f5-0c241cd486cd_01a10b97-54ac-7452-bbef-56687d975b75.jsonl\", \"line\": 2227, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a0fac0-7f86-7822-99f5-0c241cd486cd\"}",
+    "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T14-46-45-01a10ad0-9923-7dd3-8468-27d9dcfefa69.jsonl\", \"line\": 478, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a10ad0-9923-7dd3-8468-27d9dcfefa69\"}",
+    "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T14-46-45-01a10ad0-9993-70c1-b9a8-68c03371bd09.jsonl\", \"line\": 255, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a10ad0-9993-70c1-b9a8-68c03371bd09\"}",
+    "{\"code\": \"compacted_context\", \"origin\": {\"file\": \"/home/Shaokun.Tang/.codex/sessions/2026/10/05/rollout-2026-10-05T14-46-45-01a10ad0-9993-70c1-b9a8-68c03371bd09.jsonl\", \"line\": 704, \"source_id\": \"codex-lifekernel\"}, \"thread_id\": \"01a10ad0-9993-70c1-b9a8-68c03371bd09\"}",
+    "本 job 六份必读 messages 全部完整读取，无 text_range 缺片；蓝藻相关四个子线程的父线程 01a0fac0-7f86-7822-99f5-0c241cd486cd 不在入口内，无法据内部派发独立确认本人授权、原始纠正和主线最终结果。",
+    "除飞书发送响应外，部署、文献、文件修改和训练状态主要取自助手 final 或内部转述，均保持 statement；新机制实验仅见启动构建声明，未见全量数据或四模型训练完成证据。",
+    "SWIRIS 标签处理/代码可复现性、MAET/FDA 对无人机蓝藻的有效性仍是记录中明确未解决的边界；本离线 job 不开展外部补查。"
+  ],
+  "precision_limits": [
+    "Drive filters are hour-aggregated; sub-hour boundaries may include adjacent activity."
+  ],
+  "facts_output": "feishu/logs/days/2026/10/2026-10-04/facts.md",
+  "analysis_output": "feishu/logs/days/2026/10/2026-10-04/analysis.md",
+  "baseline": {
+    "path": "feishu/logs/days/2026/10/2026-10-03/facts.md",
+    "resource": "../2026-10-03/facts.md",
+    "title": "2026-10-03 当日事实记录",
+    "status": "stable"
+  },
+  "baseline_status": "available",
+  "baseline_error": "",
+  "draft_sources": [
+    {
+      "id": "calendar",
+      "path": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/calendar.md",
+      "resource": "../../../../evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/calendar.md"
+    },
+    {
+      "id": "minutes",
+      "path": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/minutes.md",
+      "resource": "../../../../evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/minutes.md"
+    },
+    {
+      "id": "p2p",
+      "path": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/p2p_揭熔阳.md",
+      "resource": "../../../../evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/p2p_揭熔阳.md"
+    },
+    {
+      "id": "tasks",
+      "path": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/tasks.md",
+      "resource": "../../../../evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/tasks.md"
+    },
+    {
+      "id": "vc",
+      "path": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/vc.md",
+      "resource": "../../../../evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/drafts/vc.md"
+    },
+    {
+      "id": "codex-lifekernel-2026-10-04",
+      "path": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-04.md",
+      "resource": "../../../../evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-04.md"
+    },
+    {
+      "id": "codex-datgs-backend-2026-10-04",
+      "path": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/project-dialogues/codex-datgs-backend/drafts/codex-datgs-backend-2026-10-04.md",
+      "resource": "../../../../evidence/daily/2026/10/2026-10-04/runs/guided-review-20261009/project-dialogues/codex-datgs-backend/drafts/codex-datgs-backend-2026-10-04.md"
+    }
+  ],
+  "reused_feishu_manifest": "feishu/logs/evidence/daily/2026/10/2026-10-04/runs/20261004T233236+0800/manifest.json",
+  "files": [
+    {
+      "path": "drafts/calendar.md",
+      "size": 103,
+      "sha256": "529552bc8f716551fce9ead62ef3187c090b7814cc18ccadaa2eccfb3ddc359c"
+    },
+    {
+      "path": "drafts/index.html",
+      "size": 18646,
+      "sha256": "44b39be44206dcd15a3ea885265e5d89d196b16d75628f79046671d6bd9738f2"
+    },
+    {
+      "path": "drafts/minutes.md",
+      "size": 102,
+      "sha256": "e5b9c82fd685b4ef221c9e7abc63fd0a8b585e8f9c3a909e7e05bd8fe6f596a4"
+    },
+    {
+      "path": "drafts/p2p_揭熔阳.md",
+      "size": 480,
+      "sha256": "0d47f10e82973e3d8786871fa3f9a21919119cf023e3c4f1fb74ec6f2ac7b495"
+    },
+    {
+      "path": "drafts/tasks.md",
+      "size": 100,
+      "sha256": "8794581bf7b6485949b48e7fe5d284733b8a2d70e2191b348eb3f25c5ed77e37"
+    },
+    {
+      "path": "drafts/vc.md",
+      "size": 109,
+      "sha256": "f0f4e616899b59e77114377e7e38430fe3f7b020ee46c20665d87bfcfd749099"
+    },
+    {
+      "path": "project-dialogues/codex-datgs-backend/drafts/codex-datgs-backend-2026-10-04.md",
+      "size": 244,
+      "sha256": "5ffe205926cadb9bf11f12c52619e985b6b1ca43e1f844be3afd603cfce3fd56"
+    },
+    {
+      "path": "project-dialogues/codex-datgs-backend/events/codex-datgs-backend-2026-10-04.events.json",
+      "size": 74,
+      "sha256": "a7050eea8e5a8c04688b1eb51bb66ceb3b6d2d84cf76c9516fd024b520e30f3c"
+    },
+    {
+      "path": "project-dialogues/codex-datgs-backend/git-scope.json",
+      "size": 93554,
+      "sha256": "d8e3a5af145547e43fe5d363a17a869acee38af4a3688607ee4b19adf3b15d44"
+    },
+    {
+      "path": "project-dialogues/codex-datgs-backend/progress.json",
+      "size": 112,
+      "sha256": "2954d22c8532b17717145c8b692c1eed4840df26c4aca36dad18f71e7cec09f5"
+    },
+    {
+      "path": "project-dialogues/codex-datgs-backend/records.jsonl",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project-dialogues/codex-datgs-backend/source-day.json",
+      "size": 2010,
+      "sha256": "f569aebcc5d02cdff4d98118819bba20c082af785de82abdd5f2911193e5f06f"
+    },
+    {
+      "path": "project-dialogues/codex-datgs-backend/source-plan.json",
+      "size": 2580,
+      "sha256": "dd660000a893f12a96b76fd61b8df980aace68108d10daaf8a32f1c33eeba2c3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/checkpoint.json",
+      "size": 2407,
+      "sha256": "c31ae11a4d73ecbc8dd92c51baf33e8d05e4c1e4214ea8924fd33ce0aeb1dd2d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0001/index.json",
+      "size": 112809,
+      "sha256": "15e1eb57aa4c564e397eed99f31860704d7eb11066d1d024f9893fe52f95c3ab"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0001/messages.md",
+      "size": 9395,
+      "sha256": "e7c8cf50e25ae6e2aaf4568a924bdcb2b40fb400db3e0825517afd8fab564836"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0002/index.json",
+      "size": 30443,
+      "sha256": "a7d6142e94443e61ee7176b5a147d7ebe3b40292ac12762bbaa5a579bea44cc7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0002/messages.md",
+      "size": 7395,
+      "sha256": "2ed733b445070ff9e9cfd73e13d9a0b2113ef092555f3cc97049d52c9f1e0220"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0003/index.json",
+      "size": 22514,
+      "sha256": "bd5a341d52130347def9242de6d747f63af9120bebffad7b8ca6759fa53e037d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0003/messages.md",
+      "size": 9015,
+      "sha256": "d3d8e9bdc47974754e8a13cf566c1397cf36b0ba3389f10bfe117e9e7238943e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0004/index.json",
+      "size": 31892,
+      "sha256": "771d99f15180df65917269cd7505bec50f7f6fe65914fb6b87a19cac44ccc7ef"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0004/messages.md",
+      "size": 10276,
+      "sha256": "a99821212ec00ad96828befa851b263caf0bac2a4f1380704082000328c7cd67"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0005/index.json",
+      "size": 32152,
+      "sha256": "e7c2eca40325e69b39745065998cdf5d63b914b5d33f6180a72d06724f0d95b8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0005/messages.md",
+      "size": 11575,
+      "sha256": "210360b6c4dcecb9ab7f4a6be6b5ab59b73d756c2178e715227e69edd0252b97"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0006/index.json",
+      "size": 38677,
+      "sha256": "2a1aaae565b68602cf7c0ecf50457ddc21da481ff3d87b0b38d502d875146c01"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/conversations/thread-0006/messages.md",
+      "size": 6609,
+      "sha256": "c088d3011fe468b78893e78b313dcebbc64efea8115aa25033ca560a1b23191e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-04.md",
+      "size": 63047,
+      "sha256": "eb7f887c40f6589315d6da61ee2545f9f1cb8cd2075579a08cf50e73b7fe726a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/events/codex-lifekernel-2026-10-04.events.json",
+      "size": 18973,
+      "sha256": "0dbdf91bb897cb5c640247cb9c3afb9a7dc053e2f52e957f0f5b1ed88e51a73f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/progress.json",
+      "size": 110,
+      "sha256": "8b799bb339bf73ff0386e42ce4b476cfa6d96373e767b1fa19622442a7f2f264"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000001.json",
+      "size": 1208,
+      "sha256": "9be69a27395a60094290ecebf9e89aabff36bd731bc943f6adfef30fe9a280e7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000002.json",
+      "size": 855,
+      "sha256": "e9bb133fc05c0f984077abd3a522e0fceba387cf2cffb2e61739d8cd35a745d6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000003.json",
+      "size": 924,
+      "sha256": "773a6041fa6beb4bc88e3b16cbe29e25fd6ad879bd7d1f36512135fee3b032fb"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000004.json",
+      "size": 10836,
+      "sha256": "a7165b9efe291b7fb062317ce67c334a3a48b63e6687fc0c3799e27b2e184c78"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000005.json",
+      "size": 881,
+      "sha256": "17b75a29b3e4373b2d921fdfaef3974955e9a6244198b9dff82e6f9c96ba63d7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000006.json",
+      "size": 10911,
+      "sha256": "75cbb8adbcf0957d975b39ee2a68b59ed81b5dfac8eeda16bdad587c647aab73"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000007.json",
+      "size": 633,
+      "sha256": "d4396ea69feab157297c29ab4dbbe468a222be8d8eb93b8437daa8d714eae2ba"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000008.json",
+      "size": 10856,
+      "sha256": "81d25f9a72577cc016b7e4e1e8c6dab709d0ab1759a5e263cd822e63ddf8d405"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000009.json",
+      "size": 1191,
+      "sha256": "2a0ace80e8aba295daf9c6308883d38457e83e64bb66d9c5beaa3204ec449db8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000010.json",
+      "size": 11097,
+      "sha256": "06fcf837983bb9cb90358263c911956351f8c6d2847cd36ecd5cadf64422cbfb"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000011.json",
+      "size": 945,
+      "sha256": "32d093ff375b854231b50207c3ba931dee7b56154c10e6ff2d63801f0b89e98c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000012.json",
+      "size": 10936,
+      "sha256": "6b64e500f78d1f6b6c97287578bc6168f59a79fa718a344d33ce64c6d6df138e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000013.json",
+      "size": 781,
+      "sha256": "916d70cb51f84bbd198da2497c2fea56778d681ff678b622b9f86b82f6197466"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000014.json",
+      "size": 826,
+      "sha256": "38071106c86b723ec9b72df24ee3e81081c52e28b7d3dcb3883876e3b430ea1e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000015.json",
+      "size": 1077,
+      "sha256": "9cf02f5694e76b46b862580e4ac88e1238a99a59036fb8d2e5770efe36a24cd2"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000016.json",
+      "size": 10850,
+      "sha256": "9a4ff61e8b0bccee8c8e392b27ec60bfdd0c33dd89c726e9bd1f4232a21f38dc"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000017.json",
+      "size": 620,
+      "sha256": "15fcc306bd8148dd866dec6eaf97b9bba6b61c8aef975e956746db8ef1554ef8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000018.json",
+      "size": 678,
+      "sha256": "54ada1bfde6a77868713abdfdaa5fcc4fa4ad29163bae7cdc9b09620d16f7d2a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000019.json",
+      "size": 1515,
+      "sha256": "b46a0ead1f364da0a3e3dabed12fe717dac5da9244762569cf2e638f7b8ec2e9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000020.json",
+      "size": 636,
+      "sha256": "6c2a811fa54edba8f25c07d88c5f9ebb629457016b62e3b56a41b014f10d3a31"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000021.json",
+      "size": 621,
+      "sha256": "7499c1fd13f0afd6ffc752e945b766752b907c88c81804d1576a4223b85b34f0"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000022.json",
+      "size": 5790,
+      "sha256": "d5fa8733eca6334779ad60f3702b7836ac7d9c2607a78cd1d4be0d8fbe2c4782"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000023.json",
+      "size": 1419,
+      "sha256": "e5bb43354c091aad7396eb21a9c5879885a01e620dad75b8a1b88bf2ad3739e3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000024.json",
+      "size": 636,
+      "sha256": "451f7775ca235e9b5db587270c9ad91cf78bd024e1e4b5ea947340ea1e067cfe"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000025.json",
+      "size": 621,
+      "sha256": "351146b1463f786d8441d027788a6af57408020eb9d0578840666238a8bcb98f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000026.json",
+      "size": 7749,
+      "sha256": "089540e1f6593a59aadcae0f978f530599f5ffea02bc65330910819bbfb00c88"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000027.json",
+      "size": 825,
+      "sha256": "4615ebf5e7cab9c313b0de4a2fe011060f0c47bd04419ae0aacb9c1dcc4b695e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000028.json",
+      "size": 1088,
+      "sha256": "1cbd3c490a6ee52d633b477200ccafb4eea5503d790beb70767e2c0377dd7112"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000029.json",
+      "size": 4351,
+      "sha256": "93371f9b2dd8043f9c54e350ebf755e8aa9390ff7a21445f59d73de81f82ba72"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000030.json",
+      "size": 621,
+      "sha256": "8ab2c5827579997edce9a627f1c0a8cb6ffb1e95f44e89f47d6f96abb7247306"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000031.json",
+      "size": 4191,
+      "sha256": "5675e0b12596dd1b63e6c2dbea4efbabe79ffce57d8b164c0cac2b76bbc7331e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000032.json",
+      "size": 1286,
+      "sha256": "7c20e81899d651a8697cb49f0c781ff7ae8882e71378f376dcabf97038596266"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000033.json",
+      "size": 2005,
+      "sha256": "2a66b348345d36baa6b6acf853c8726ff2418d549b93efd8a8857eb028713d78"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000034.json",
+      "size": 621,
+      "sha256": "22fbacc02739a7ffbd1ded749afaeebcd56fef9c1d1f755235835d329a69bce8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000035.json",
+      "size": 905,
+      "sha256": "7858f81356627ee22fe0c8c110185305a1d77740cb4763ada679cf83048dc46c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000036.json",
+      "size": 1841,
+      "sha256": "76a8913bd121163fdcc7512c51290f799fb4b084720b2e69a225e7e54f8d31d9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000037.json",
+      "size": 4039,
+      "sha256": "5a3ab919e47133178df55f6eca843721998ddd476ec329b1403227929a0537ad"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000038.json",
+      "size": 623,
+      "sha256": "53e0127ead2ea385dca9de76f2cfcf8bdfb631c713fb017fb42db58251f3a07f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000039.json",
+      "size": 3835,
+      "sha256": "38ba796a76b5fe083406526ba0c7ff92a41d53f5e1f67a200830ecf789c24da4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000040.json",
+      "size": 1134,
+      "sha256": "24dbc323fc3ba531a0724c8c1881d7f941f859744ecb70702442b1bb943715af"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000041.json",
+      "size": 638,
+      "sha256": "414a0ff7b0b4a805a5eade391a21fccdb413152f7ca4d5b4b89de19760279dee"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000042.json",
+      "size": 623,
+      "sha256": "b1a20122dcb4d96238a878626c8fe96fd2889dee36a2817884cdcb2a7fab05bf"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000043.json",
+      "size": 7739,
+      "sha256": "a006195146d5449b7dc9acdad2027e947cd2a508fff23e894f7aa11d7484725b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000044.json",
+      "size": 1663,
+      "sha256": "feff27d306183c389979521626c650dd1ed31a23d5e6f267b4cb091c8f021ac9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000045.json",
+      "size": 751,
+      "sha256": "0985223c4598f585a5749fbe85711cf5746482d7705450d6a8e70f98fce37831"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000046.json",
+      "size": 783,
+      "sha256": "cb5c6fd4490374126a6c6e28b96843794fd6bfc6f6dccd205b501a65d8e7f4d5"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000047.json",
+      "size": 940,
+      "sha256": "bfb2a661ac1871cc9f14d22ece26044842d6a1fa5d42ed8cceeaed27d23e28ab"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000048.json",
+      "size": 19790,
+      "sha256": "7f163f5956e800349b62d6ab88e7ebb3a1ef7ec0d1f6ec78dafab980f95657b6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000049.json",
+      "size": 681,
+      "sha256": "e616a2ec7e067901dc31db435a8a4cb222039d0e726022736e86e2fb413de675"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000050.json",
+      "size": 4276,
+      "sha256": "83fff102c6ff411876dba1f7cb0509304f52ffc8d4998eb6d6c789b96f060162"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000051.json",
+      "size": 1060,
+      "sha256": "24ac7187bb92b0472b4ac473a817b8cf47936c8d998575c8bc90372ee00cdf06"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000052.json",
+      "size": 1148,
+      "sha256": "43fe6958fde28a5e9bb269ba09c99934d8f58bece3c47bd3918cbbaab813cd50"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000053.json",
+      "size": 898,
+      "sha256": "f41b7341498ecf49a8fa1a21ec7c265b019ed00ed8980078c5993087a023944a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000054.json",
+      "size": 44880,
+      "sha256": "f08b3cf428cec6bc0a79fbba634ed0ee39f6835394397f7954caca9868065f14"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000055.json",
+      "size": 1196,
+      "sha256": "8512bc623ed4fe644d59a7576e666ddd1181cc5a536d9aee4cfc1a7b3597f723"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000056.json",
+      "size": 3955,
+      "sha256": "f343d7bfee1b6fe58c3b677d6c5591584a7fadc36bf7be28285c52a21168db77"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000057.json",
+      "size": 1875,
+      "sha256": "1ec73b37b4d96c70fa40bb1e7d203366d0fda1b4826d2ea24f38e01be3ce906c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000058.json",
+      "size": 4779,
+      "sha256": "a750a3ec9808f973db9a38e837ee85ffca58401b05c8ff0902a1b1501f8fcee6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000059.json",
+      "size": 1069,
+      "sha256": "4d423c3087aef7ca98bdf7c7bbd2260af07b83c84dda0de5ba9ff901a9899447"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000060.json",
+      "size": 3501,
+      "sha256": "6b0e7f593d41d302b98e71943d4cb42549cc6b63fb66e51c87829e452b282a07"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000061.json",
+      "size": 1005,
+      "sha256": "6af11254b95e310df7282e24839e9edecbe83a3e65fa8e7c3409270666e7698c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000062.json",
+      "size": 1068,
+      "sha256": "2f5e391b204963056a88341e5d6a1bedc3a0b8a044e9946056cbb1053ca0e7cb"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000063.json",
+      "size": 846,
+      "sha256": "ce90d785a356321de0acfc378d3b3d779639c48965ca0e6ecc26fa2ea308f043"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000064.json",
+      "size": 3238,
+      "sha256": "d46622734abfeae8ecd9e83b2392e02fc44b56875376f88e7b34bf0ac174969e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000065.json",
+      "size": 6364,
+      "sha256": "45dfd59c593f9c9891a4da0e48bb27b6e2890d7f7b9a12a80bbc527d7183cc0e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000066.json",
+      "size": 1222,
+      "sha256": "cdc2b383633beccef1e18ee77a19c95a40c0e4cf1b554bb33a115771120ee57f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000067.json",
+      "size": 1405,
+      "sha256": "821f96acde6649e331203cfe1e3879a5fcb00627fc5fb81d6e0b766eeab6895c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000068.json",
+      "size": 920,
+      "sha256": "b5e09d6a2abe5a26ee21d123bfd9773bda2b050e8a81afe1515e13499dda8dcd"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000069.json",
+      "size": 840,
+      "sha256": "3030ba1c9dd5f4b1e223510ca4761e3fc3ba1b23c14b6db512b32acb8fe14159"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000070.json",
+      "size": 34530,
+      "sha256": "fab3a2c6bf70c4c6759ea6fdfad26f82ee48821b2b71d77e76d9c335f2c309ef"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000071.json",
+      "size": 868,
+      "sha256": "5db929691b9d6dd8bd424af37f65396cb74aee54bd7622d3924f9c4a14b4b4b3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000072.json",
+      "size": 2569,
+      "sha256": "63d563fcff22c29e080973bad673506853b55fc2599ebc1ebdd5938b5bb4f34e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000073.json",
+      "size": 899,
+      "sha256": "28fce960aa3c8dac071431f8a506e749cf9f7d15a3676e6e33e4dbd16c2530e7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000074.json",
+      "size": 1077,
+      "sha256": "965870837d648aef917fe0a55472611c193f7f5e6ca706661114cd337558d6df"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000075.json",
+      "size": 5134,
+      "sha256": "2a9ee4a56964d12b0ef6ec108784bef85c8df4d97074ff5330b81c375de0ccc7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000076.json",
+      "size": 1860,
+      "sha256": "8aadc56310f3dbeb91bf4c4ace39bfa859c7ea3f0afe954af4f807c908fc3918"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000077.json",
+      "size": 11805,
+      "sha256": "7e44fdf74180fa079d74baee9749b0cf4d356f2d5e5bfc6421e6fd8e7e857b47"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000078.json",
+      "size": 1615,
+      "sha256": "8bb272071dddfdbad8a50194cbd1a50670ee41d40843bc220f6003e4117e229c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000079.json",
+      "size": 10000,
+      "sha256": "2bbddae79ceb4b6031017e3c60687fe0355a1eedb0432e0d35a6142092de07ae"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000080.json",
+      "size": 1390,
+      "sha256": "e7ffc4655183309380b579931adb533757c60d26c0fe46b90aa6765035059fd2"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000081.json",
+      "size": 8341,
+      "sha256": "ebf10f13df52983c63b00948d233ea9cabc7ce8f056d22683aaa2ec53eb52973"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000082.json",
+      "size": 779,
+      "sha256": "e63526cf0b2894d506017917d3b23de3550469f52f8dd22163850dce00535c34"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000083.json",
+      "size": 39427,
+      "sha256": "11449b29604dc6d8acd7af6dfffad94ce70b5fa4ef10001da52646ca899210c4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000084.json",
+      "size": 2740,
+      "sha256": "b43a7dd34e67a3532611a485941f63cc4070aeaf90cac2a4c30659f0d21ca770"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000085.json",
+      "size": 944,
+      "sha256": "7ebbb5c45d96610af020e81ce05db109dca9b574342a21b6c26b0900eb21e960"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000086.json",
+      "size": 745,
+      "sha256": "bdeab7de7d5f60fab00008cd59ace562813ceb60c2686cd41f8ae7a6c5e417a0"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000087.json",
+      "size": 33124,
+      "sha256": "aeb1e002839506e36a674dc0f39779f628273bacaa45620e2e0655e83cc24b99"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000088.json",
+      "size": 1038,
+      "sha256": "b0769e58804c42f382bb1513e73aea71f2dc4f133ecad29626fb7e6fa32aae63"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000089.json",
+      "size": 2055,
+      "sha256": "7423678b8748212187c3e4b8e1727aa684dff473dcf64907f983e4ae2568dc98"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000090.json",
+      "size": 12911,
+      "sha256": "f7d0a6978d01f8901313f8ceabc647a25ae8e26056f6600cc0b71d38245d7df7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000091.json",
+      "size": 1029,
+      "sha256": "9f32162cf6037b11f0994affaf8b142dc655693bb8e3969e810feaac16ea53d3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000092.json",
+      "size": 6270,
+      "sha256": "de8eb15eb94a3754bf793a53f8cacf1660caf10cba3ca5d95ca4f68c338c54d6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000093.json",
+      "size": 1737,
+      "sha256": "56046721bc7c2d316e1ff3fba5f294ccc5ca5382716a2f30f4166c662f0d904d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000094.json",
+      "size": 20052,
+      "sha256": "4de7b6a9085b7e9631025a78f4380a1cd85e3f77ef0151acc99cd8eda95475fc"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000095.json",
+      "size": 1565,
+      "sha256": "238f03b2dae387be7be3e425d7e368f570f605a79e0fc05984922a0d7a16a851"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000096.json",
+      "size": 18671,
+      "sha256": "cd3380b69dede9f96446db8ff38e569b5af45351d1f967492cc7d9c396087a0a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000097.json",
+      "size": 1256,
+      "sha256": "1f8226b6db2e39ee48b52c5f1a958cd5787de9b92f4232db67057c58a107de83"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000098.json",
+      "size": 1158,
+      "sha256": "94aa4cff26603681503c19d94b3c982cb345f2a429ad08a82b981c9fe3b35801"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000099.json",
+      "size": 972,
+      "sha256": "84d1dae1f4ac81535c8a5ec2b3f589cb8276103a59b1a86566906acabf016fe4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000100.json",
+      "size": 8675,
+      "sha256": "2d4a97a0213be24a81b611b22e6d1142dc34c55aa6f11dc7706064675c636cf3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000101.json",
+      "size": 1964,
+      "sha256": "21aed6e857b3df9342db9017fa9e5d8d4a481687410cc9254c9624725c14a14a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000102.json",
+      "size": 805,
+      "sha256": "cf9972203907207ed89038a8b48203eda577adfa0f9a2ec43527bc6aa6bb8518"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000103.json",
+      "size": 995,
+      "sha256": "3a756215e9348c5b79bb8a2db7c1777968bf417d2b9f05469cd08f645dd6ec0b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000104.json",
+      "size": 751,
+      "sha256": "31b0a72583369fc8882e3a7174f1f76a90409aa7984ab22f7a778e54119e9168"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000105.json",
+      "size": 1695,
+      "sha256": "25754586195ed89bc02088de867badc076207ee35cff8dcd5903291f8c8c6b3a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000106.json",
+      "size": 831,
+      "sha256": "1214ad85512a64a3e1bda2361ebf2777e89ce5a9d586b32a6303c7b41ae2e9a4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000107.json",
+      "size": 14738,
+      "sha256": "e50dc14a2c771d617f9b74c9fa25204dc7f94fdfdde6e2c230e59571a3a58c5d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000108.json",
+      "size": 647,
+      "sha256": "056d37ed4cab9fc2e3075d590ca1c8240d0e0cb1f0d12222ea167779c8a54645"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000109.json",
+      "size": 607,
+      "sha256": "288aa272be51c8f03b60bcbb3e5d2d2329a618d7079be38e994cebce24f1e980"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000110.json",
+      "size": 1636,
+      "sha256": "0d1952d0a577d1a08c53ff1cb889ea851d6e4515cd0b36f433049189d1d5df66"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000111.json",
+      "size": 818,
+      "sha256": "fe91f660a188fa51f9b1fc376dc85b5b42cd6cf4378b96ad679c55e7a97afc6c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000112.json",
+      "size": 4477,
+      "sha256": "3fb03d21cae117a9f13955e7fb55751bcd049dbbefcba8820135b1910854a1ee"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000113.json",
+      "size": 1122,
+      "sha256": "7568ca9ddd27970e5d284be950930780a8de1fc03e713aebe7a15018f73e7fd8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000114.json",
+      "size": 7189,
+      "sha256": "9b09fdd8ce57e16397ba9065cc4e7f176934227d5ced20bdcb7fdce41d9231ce"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000115.json",
+      "size": 8907,
+      "sha256": "5c35f65ca804aecdb84311193995a0e3f18da03d689e600b9b30d21ab6a6de5d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000116.json",
+      "size": 8672,
+      "sha256": "7a54927b58f64954edaa3db412b0ab56324468b42bb42be18300d9f0e1ba03e9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000117.json",
+      "size": 979,
+      "sha256": "eb119e5a980b3f2905bcbcb131b8a24c60b392b8abc6ab43913c452e723ee94c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000118.json",
+      "size": 5532,
+      "sha256": "10e2fb189044c202ca2c657be8a3258aaef6f404339fb329eefe4542a0747d2d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000119.json",
+      "size": 1159,
+      "sha256": "0f7b2fd60c19df0b9abb911ae343f203386171e286a8b556c90f442499391a67"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000120.json",
+      "size": 1628,
+      "sha256": "ffd9a397f93856a07366a7e4267b98301b64532a3afbde22c1947324a095c153"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000121.json",
+      "size": 1455,
+      "sha256": "0704e27994a4ac8d6d12c0c56fdcd8445407d8549803095d08f7ef3f7881e51d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000122.json",
+      "size": 1029,
+      "sha256": "7da245bb0eff457701c62db03b209dd8b14de4d628ae2c148159923aaf50dfa4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000123.json",
+      "size": 3031,
+      "sha256": "37a22d85183c4265b5c7c492a911949ebba215aa8448ffc1a4fd03df5e6c3d52"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000124.json",
+      "size": 720,
+      "sha256": "496d09173572878da566cfdfc2cf59d2ded828dd4ed245fab94e60b1146234e9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000125.json",
+      "size": 889,
+      "sha256": "5ed3dd9f7caa867ef0f325d86ec9d8f45b68ee91a58a9ced9db469cb823e8722"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000126.json",
+      "size": 1271,
+      "sha256": "335cc3af9226883f11ecf6748df35556f18f06f99cd726272e08ce05e3520b7f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000127.json",
+      "size": 723,
+      "sha256": "3e9505955a322a93535d88304f5f1066ce5e3104c6a07f97054052f3cc6ce433"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000128.json",
+      "size": 1541,
+      "sha256": "ec1ac9ee7cf97287c1dc75f66d5f21a33849ca8a9453310e8b8aa4c737bff129"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000129.json",
+      "size": 708,
+      "sha256": "8566d4b92d470032f62085163700be2c1d1cb9ff8e19ec231268432e434df34b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000130.json",
+      "size": 771,
+      "sha256": "938ba6182151c9e2af5845c38cde967409a9df9289b9f9c7ef7795fad5336200"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000131.json",
+      "size": 789,
+      "sha256": "d99a094aaeff28887984340b0427cd6202d217fdc0515e51935e9cdd0f02eba8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000132.json",
+      "size": 26964,
+      "sha256": "c94573282e3e692e0d06d28c3e443fe538921d013fcaf627b25d112a131599c2"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000133.json",
+      "size": 4259,
+      "sha256": "4b489c1a101d9c7d127da352685bbe66fd9a34556905c04d2bf6cd46fd34413c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000134.json",
+      "size": 1567,
+      "sha256": "dfb138d12bc688acce128ad625d04419c0205935f958e9e1a2d0188bdc835df1"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000135.json",
+      "size": 1038,
+      "sha256": "df426a691069c803f5f736faaeb24deeb3eceaffe4fb106e32614c6ac19013b6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000136.json",
+      "size": 1185,
+      "sha256": "c4fc2c67e57a0470f7e91486465aa2715b71f23c82c9e283055a7fef4f1749d7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000137.json",
+      "size": 950,
+      "sha256": "11e88d839e504edb41fee53ba9e37defb2b74c724b47b6443bf699d7eb9079c7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000138.json",
+      "size": 1741,
+      "sha256": "8dbaed1ab2e056ab9a6f23f72d23a19f9eaa0d48067698bb6dc082d986c15ecd"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000139.json",
+      "size": 863,
+      "sha256": "b51408054c899240eb86ae65d66ee22a399dbb403760a3ff5d18087626850fa5"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000140.json",
+      "size": 1048,
+      "sha256": "1a30c65a039988ce272179065f68a56836bb9f287323cb580d08e2fd6847a234"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000141.json",
+      "size": 12395,
+      "sha256": "d0fe9fbe728c00777ef71af00291d1a28cb9b9217f58e7659df1eb35a842607f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000142.json",
+      "size": 714,
+      "sha256": "9701e7f3eb4835e26b8ab83d7d30aed9ad699f6a112d5013f105a0414fafa9d1"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000143.json",
+      "size": 3028,
+      "sha256": "81706c3b5fa6fc561a271778c2338e8b7ba141cbeeeb99effce75017ef9934e6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000144.json",
+      "size": 826,
+      "sha256": "65dab727d4671a4750f30558fc98245cec821943ea9740e1417cb623d8f60ce5"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000145.json",
+      "size": 1227,
+      "sha256": "3923699292d52be0dab884d2e83f05571c313ad847f2cede780ff2fa33e7cab8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000146.json",
+      "size": 5372,
+      "sha256": "61d6d174379956bd6fc282dd21c7f7fb1922a90c0b4f352beb3f54d89d71a021"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000147.json",
+      "size": 1400,
+      "sha256": "fbbe5996623844ae967fd3f1babf06717b9e38a849777ad0d055db4c9bfb129a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000148.json",
+      "size": 41340,
+      "sha256": "5f839d0397a213bab6111005d22367c1f58882669fd4548476877ebab9ea71ef"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000149.json",
+      "size": 3335,
+      "sha256": "a14991481f7daed6bef25c64915fdaa70c124391fbdb9d7b4797d3894ed2d712"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000150.json",
+      "size": 45635,
+      "sha256": "aff0804815412f8085d25672c6ee124e2c67abd4f8d660b7c5a5ef57903f2b48"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000151.json",
+      "size": 1565,
+      "sha256": "de0cf47f87136b65ceeddefe0f100caf929604a0d76dbd65347da51029c6076d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000152.json",
+      "size": 7864,
+      "sha256": "ebe612d83713d3d61400c0d18bfb02a01a2eb336d296b7fcf381582e7aeb842d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000153.json",
+      "size": 981,
+      "sha256": "458b363f45eb2e3ac31bdc4243c0bb7cf2192d58d5acfb9159655340521bf279"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000154.json",
+      "size": 1498,
+      "sha256": "c0368a1f32dc3b505380d2d58ef3d9820ea0674ee93fd804cdf263a35422406b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000155.json",
+      "size": 676,
+      "sha256": "96e7217da2382817948e9d1ee7e3feb760eb318163921a2400a68446e52e6551"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000156.json",
+      "size": 1233,
+      "sha256": "f92a957bc98e636b4e955da4e2b5e830b3577b59e2e945fbd3032389e269d807"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000157.json",
+      "size": 890,
+      "sha256": "89523b3acbcc73960e94ba1bd8576db78b1419c0bc4bece4b773a2d3df1835fe"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000158.json",
+      "size": 1511,
+      "sha256": "2d3dfcde68733eb916468eb382e4c73ab801d18457bf58cbbf612c627daa9ced"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000159.json",
+      "size": 31564,
+      "sha256": "d85dea99881926091244884c738bba6e40087e3a39085a174080eef9179b938b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000160.json",
+      "size": 1869,
+      "sha256": "b15e3c8abc81b20f469bbbd18a6dd4d91c3cdf676aa1c212a10fbd59beb65860"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000161.json",
+      "size": 39088,
+      "sha256": "d7da9273ee09d72df494e8fd0205838a040614cc87174677f6abfd78215812c5"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000162.json",
+      "size": 2272,
+      "sha256": "b86a3ba6b85e155d0ec51b0b23d4299d82287ef05135bb10bcb1a593b3ade70e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000163.json",
+      "size": 28441,
+      "sha256": "14db62c13729ed382f25c0f0b8510d3bf2924a20874dfe88eca49bdcfad8ea13"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000164.json",
+      "size": 1525,
+      "sha256": "c5bc80ffe7d37bae36c210641ffe666df7efb0363e996c2c4c74fe6a7f675a10"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000165.json",
+      "size": 4792,
+      "sha256": "2b0ca6fe45d1342675c27c6f3fcfc8fe6e1e3538a599d4f7b5afbbe0b4255ce8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000166.json",
+      "size": 1619,
+      "sha256": "c713bd1406f6dcc88b52a3417e7ecc7bb4d633d2afa8537745663605247d52b7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000167.json",
+      "size": 31337,
+      "sha256": "dbc65af8936a7eeb75274e90b0de0b9c4d6d4a71b54942fa39ffae728ee5feee"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000168.json",
+      "size": 1068,
+      "sha256": "ba82e3db2a2d2b3545fa7b9ce2d8ec3bb4bcbe2f75001b45fb8084c856f3958c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000169.json",
+      "size": 1467,
+      "sha256": "075f6242354347f668e8f9fb48b8559b7b7c13ba2e1cfca9db6f81b3a61f6f72"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000170.json",
+      "size": 2088,
+      "sha256": "749cdcfab7f75ba4d283c56be7a6b0f65748ebea31c85f181c646566ff82dc19"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000171.json",
+      "size": 27417,
+      "sha256": "660c8e0d4d7d8856d882b85dad8996361caeb35d421d850c2710cf6d3819e148"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000172.json",
+      "size": 4380,
+      "sha256": "06393f7d247a1f2da40cf829717e5a29feae296c87a1d7f486d3adbc03cf017b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000173.json",
+      "size": 1762,
+      "sha256": "1e8cab649766c6de2b6cae150b505cc8cd8fba45ca6cf104bf9caea0c3dadeb4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000174.json",
+      "size": 872,
+      "sha256": "7c94b7df385f061d80083e8cc8cd5f0de785bf372f0697bf3ff60eaad570df86"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000175.json",
+      "size": 1402,
+      "sha256": "8309abea960acabd7de014c0d588f002e8743f8d41f02b9aa2773fb4003e4c97"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000176.json",
+      "size": 41240,
+      "sha256": "f631876ad53a851a87b3b56df8c2a96804c55f2d9f4b1c75d4359bfdb574939f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000177.json",
+      "size": 904,
+      "sha256": "b8704816914e9454babd52caaffd50f13c9af695c5ffa528809522cf561b71d8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000178.json",
+      "size": 1510,
+      "sha256": "201ab1f92647cd59a6079ab59f314640d352348626db9086cc7efaec7f34cdf5"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000179.json",
+      "size": 41549,
+      "sha256": "2c9a8f0da4238cc6af8e336f5427d0a44c7f761408568744bc98828657b0c55b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000180.json",
+      "size": 1282,
+      "sha256": "1f108d45c40e2bf7e4b41dc1d4809c49b4f7e89edd3bf6bb97d80f7d74e16730"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000181.json",
+      "size": 16934,
+      "sha256": "d729d7e98bdaa5c94c45ee6ab40ee79fa13de87f72a158d4c08ce035b172157a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000182.json",
+      "size": 1411,
+      "sha256": "5e6774fbcc06bee63cab5eb6d986f0c639979f99b61629d32d474a40bf6150fb"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000183.json",
+      "size": 32971,
+      "sha256": "4e8c60e669ecea26f92acb413371ffbf9032c7f1f1c3c6335712fdeceba41bee"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000184.json",
+      "size": 959,
+      "sha256": "3c6935c5ca9ebf4f8dedeae0dacab50e91714c0e1402d01f6368c78c8dd622b1"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000185.json",
+      "size": 1019,
+      "sha256": "747d8605710e7b596fe4d238b2e1bf3ce05c05747e5d9fcca0fd67a9eca6c3e3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000186.json",
+      "size": 38189,
+      "sha256": "943fd421ebe01c1a88a8e644492e2df314e0195be36c095ad9f7dc2e47644a7e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000187.json",
+      "size": 1078,
+      "sha256": "a9f8caab1e2add4013246a98aa214bc52d55fb927f5f35144d53d17c41a82deb"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000188.json",
+      "size": 15300,
+      "sha256": "0b7078c5af8f8eb6ad423e15f3ecb5ad6041323c86e88e5af608fabd67d53b67"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000189.json",
+      "size": 1176,
+      "sha256": "e52fbd0408b9d403d41e38e09725b69bd1acb193962b52f3dc4235fe0bf83d44"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000190.json",
+      "size": 15445,
+      "sha256": "7fdc8dd2deced5444b263eb0cca855ff2c365608085e117b1fccb235a775fc25"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000191.json",
+      "size": 1102,
+      "sha256": "45a70e4f365c112b12d2c53481aa2517a29e9086a3da1f48e1cbec7c9069ca4f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000192.json",
+      "size": 6758,
+      "sha256": "3aa528912779634f5485ae773b759d1e17925672c14d7f9619b35c8f2c1fcbf1"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000193.json",
+      "size": 1003,
+      "sha256": "ac577e559c7878ed1296c52f149bd52354ff40276e568eb9b5aa1e34514e8844"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000194.json",
+      "size": 1196,
+      "sha256": "7c986435ed7667fb896ec0fb6e07481ca16907234716ac834df9904df36cc9be"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000195.json",
+      "size": 10172,
+      "sha256": "59ad5897a76e6be6a3b5d21e1073b0892845af3e1b001a1fefe74e08720148d3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000196.json",
+      "size": 1056,
+      "sha256": "66726701f6508765c9c2092e8030858dec5df65980f4c01b38816158765cf31d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000197.json",
+      "size": 602,
+      "sha256": "018242e99c6a475c628edc05a6f91b5b49df96ef1037633a45860c7165e189c6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000198.json",
+      "size": 7564,
+      "sha256": "6aee47557830a7a674dad567383a1f43e435ace66aa954874cde55570e682049"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000199.json",
+      "size": 1659,
+      "sha256": "9576458412fffefc9c12f0bf35dc906049bd8f6b2fb71a96526f7bfae039a13f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000200.json",
+      "size": 864,
+      "sha256": "a54d06d0d807f91718dadaab47e05cecaa47c985d1a8264b4b878e8c2eae6a79"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000201.json",
+      "size": 1003,
+      "sha256": "a985ab7ef557e5e209e3cbba70b166a7008e2b774b077e5c3d06508d3bd13a00"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000202.json",
+      "size": 35660,
+      "sha256": "777c72fefc8bce9c420cfed550cbd36009b490800f05ff552667b5b5caf3d3bf"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000203.json",
+      "size": 817,
+      "sha256": "a7a2921e4324a3ca8078df5f3811d70d2945f8d03cb4f1b597509d23cc14ba45"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000204.json",
+      "size": 34219,
+      "sha256": "37414aa2cc58c65430292d9c6129b596ac4023bbbce8883ca3df6e6a8235aaa9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000205.json",
+      "size": 796,
+      "sha256": "04ac6f0d050c2241bfb50147d59035ad2843d20b16693e29f13794f60e22105e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000206.json",
+      "size": 35023,
+      "sha256": "c0408aa8e06b959b1c5346d5d6aaf851c69a36df4ab12e7c9d2658e6ccd374bb"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000207.json",
+      "size": 1125,
+      "sha256": "9efa9298a46eb8c8cf366c4532c2e38e84e9e1e698e7797fb9739554942a2950"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000208.json",
+      "size": 41462,
+      "sha256": "db7176e894eefd6a39ad448f3cc49bf1116e99231e30a83645f2ced58b48a77d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000209.json",
+      "size": 1219,
+      "sha256": "d4c674dfaa6d65f7d543fdc921b8aae1678e297663365f867f999c9602ef3f47"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000210.json",
+      "size": 18112,
+      "sha256": "b5228ad2c9838aef276eaf825f2253370a966d507a4d0229fa938aa6725e7f7e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000211.json",
+      "size": 999,
+      "sha256": "db70aca09c4140faf5227ec0aa7aae43ab4e7cb9795625dd79007d9ec5fe903e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000212.json",
+      "size": 844,
+      "sha256": "dea386dff547235dbb9858f22581d5f81f5844af6b09fabd600c4ee96d64045c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000213.json",
+      "size": 33559,
+      "sha256": "75890f60c74655081cd71e265f0bd98f6a7f708befdbe6a64a13dc52678be117"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000214.json",
+      "size": 1004,
+      "sha256": "919360d11a530d425ff9ab1d3c3c8b7c2dcb463939dc9a51bd6a26e31fa76c8e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000215.json",
+      "size": 23024,
+      "sha256": "ef437be53be5da6f3b9401f57169c3d73b8b28e3260731002344f27e712a2059"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000216.json",
+      "size": 984,
+      "sha256": "f0da647e8424044b39999cb371ae77f46b9bce08edbd98f081f02d11388006dd"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000217.json",
+      "size": 34124,
+      "sha256": "b0aba32749601f93c17ea508f55ae204ecad4f811e7600d6eb1479b20bc2ab86"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000218.json",
+      "size": 1032,
+      "sha256": "a2138656d892b617de9b37e8ee02be97ae8506f13786a975493f9f25dcf10b84"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000219.json",
+      "size": 29451,
+      "sha256": "730afcbe4cdca20f302e9b210462f4d8ff34b1ababbe0ef67dc0cb1171c7e3f9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000220.json",
+      "size": 1086,
+      "sha256": "3a55cf3ca960727d7db94dc6491368d15568a66cc4e6b8baa88658f875b601a6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000221.json",
+      "size": 26972,
+      "sha256": "57e44d9e56422446422f985c1e91e1a8196a24e22df6406d406cfcf6fc055ac1"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000222.json",
+      "size": 1044,
+      "sha256": "0deb46cf2f4a7944cb29c94d14357d8bd73c409338b98ba47a466d6b4cedf781"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000223.json",
+      "size": 860,
+      "sha256": "6f0d924e907853d31c7bbee1e3da5e49b9fa86b6355a53ba8caa1e11476443a5"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000224.json",
+      "size": 26675,
+      "sha256": "33e1b3a3f8f9ed02e0e7faa48e13f3065168790bb231a4d7e7bea74912e1e96f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000225.json",
+      "size": 796,
+      "sha256": "8782ca89540b722350b23fb3254af2fe73b7b1d3f444456326c67075c3ba6e30"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000226.json",
+      "size": 14618,
+      "sha256": "563ac5c7ca34eb1c4fc58517116bc1ebd082042b13e12dd623f26035a46a7de3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000227.json",
+      "size": 1007,
+      "sha256": "c677349b07179a371c03168865bed47300fdf841553248a53ab271989c1b1a14"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000228.json",
+      "size": 935,
+      "sha256": "9045771d685425a3794634eddf78c11bb032b88386021390dc11b6abc7890c23"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000229.json",
+      "size": 819,
+      "sha256": "70886a5c7e3dc06ef24748c20bf7184bff7d62f6a5cf675f744c2e42f26bad6f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000230.json",
+      "size": 7432,
+      "sha256": "e7eadd415ff00ba292328c90c07c23e360402bc64435c7d75ff4de5ae420a14c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000231.json",
+      "size": 842,
+      "sha256": "0b314dad560265b6e5f4ba92558cd3177350109a10830d5704f580c5e3078cbf"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000232.json",
+      "size": 2671,
+      "sha256": "4ab3a59915cda1a69777049986a2ddf34f2563c51aa4337a84d17bf12317a6d8"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000233.json",
+      "size": 745,
+      "sha256": "2c3c272a129302a739a81ecbb0189f2e34fbf754cc105dee44e27e72d92d055c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000234.json",
+      "size": 20576,
+      "sha256": "7c8934c77f5797e68e876732b18426439939487cd269a6049e0f2e4657695ac2"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000235.json",
+      "size": 8270,
+      "sha256": "2ba4ce4014528937e4d3d13033bc14b517e8c322ae9e1de5f941cde1c2b9e2bf"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000236.json",
+      "size": 1576,
+      "sha256": "296d0e40a2a0d2ea156fff21ef93de475fb47f6dbd8b367e237e634c96d2d406"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000237.json",
+      "size": 829,
+      "sha256": "145c70d5ed55dbe09e2c7fc8a6b16467589056ed51f120e587df4be0778c0263"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000238.json",
+      "size": 1275,
+      "sha256": "b0e567e2bb8499e39be50e0e3963810caba0c74908f089297a5382d4611cc6c4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000239.json",
+      "size": 18551,
+      "sha256": "cc107c91c72716c3dbaa7fba4388cc6968c5de5c3f0711ccdece8fc02767c191"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000240.json",
+      "size": 1206,
+      "sha256": "2c1278b45b64db2528228e3d2888b7e8e7291bb852c23914a109908b64946fab"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000241.json",
+      "size": 39609,
+      "sha256": "25cb51c63420969d9c68bf2cbffc7a92e573c1d03e45131e96d3325401aaa111"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000242.json",
+      "size": 947,
+      "sha256": "90a102d85891e73b7925fcb3dcec0e0c646e5a17f62a254db17d089e0bc76b3e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000243.json",
+      "size": 1549,
+      "sha256": "532727d539f135fbd265f0ff1b2710f6e5d921a079d12c6b5098b6c813e1b619"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000244.json",
+      "size": 24957,
+      "sha256": "22e8cc651c8395f24b42ea2e2a8608a30cbeb12832ce55f163322861edaa6bde"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000245.json",
+      "size": 2063,
+      "sha256": "0df99cf0acd8ce14fd2f0cad8f292d396881dd166cbd857b06ad8eb277930f48"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000246.json",
+      "size": 40552,
+      "sha256": "eb31896551314721dce3d5002d48a322fe7a2f29688d18571d8b5daebff73135"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000247.json",
+      "size": 1297,
+      "sha256": "70fe7bb439fada8e78942ec4525009bac6dbbb70ba461fbb7e341f7784cdc77e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000248.json",
+      "size": 9231,
+      "sha256": "472a167c12beffa1d471eafd4432b4a1823274621d5d879503ff9521e01c72f9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000249.json",
+      "size": 938,
+      "sha256": "eb933924a0cbb948c98fe40167d491ad55f63175f5a0854a019a328a8c8528b0"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000250.json",
+      "size": 1964,
+      "sha256": "961c3070ed410fdc6bc3f1154b3e8dde9203b39f8d5214f115ca087382c1a188"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000251.json",
+      "size": 28882,
+      "sha256": "865645dbdb36956a58961fba49fde59c5245176ddcbd9cdc4617f8aa177aee8b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000252.json",
+      "size": 3564,
+      "sha256": "34e0dea9ec30f3986b38dea2ba611b4720d1a68da0210f954687bc1f2c427e58"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000253.json",
+      "size": 9119,
+      "sha256": "89e2f4cc82979baa23c0087df031cb2513582d75691a30f0dd9d53a299f0be8e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000254.json",
+      "size": 2066,
+      "sha256": "03248e6e332f4665defbb192ed3e0b76658e85a863484df60f64279da270cbf7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000255.json",
+      "size": 5670,
+      "sha256": "bf0553c14d5182b25557bce08d0b4aee95fbf4528ee52de4cc1362f31c7569b9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000256.json",
+      "size": 1102,
+      "sha256": "b63f56408795c9838799a8dd969c8a9b33724a0c358c898428bd1494964e5de3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000257.json",
+      "size": 959,
+      "sha256": "dce5e275ec2b8d443cdcaa4036a1966bfbaec57f3e8bfd32b31c396775217949"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000258.json",
+      "size": 1279,
+      "sha256": "e07d11518004bdb15934a67aaa2ee9b05c4152a452a38fc9a58ca29b96fe3529"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000259.json",
+      "size": 1118,
+      "sha256": "e64ed363af68cd1205066a9ac6dd91b7b5c6508b400cff35358aaf6a7ac5ffb4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000260.json",
+      "size": 5074,
+      "sha256": "5cc94f872dc42f2e053268f61471d4477e45ee68a0a65331cc74be7e2d1f21ac"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000261.json",
+      "size": 1055,
+      "sha256": "908f0240f643614db212dac61c9e2bed64999486b3b3f172ffc6975cb4c50f78"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000262.json",
+      "size": 856,
+      "sha256": "80e4673ab4fd178332f20cea4508cfcbe35f73a1ca6075adad3998ab003256d7"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000263.json",
+      "size": 1203,
+      "sha256": "d4e8b47c9e1b429b87f989e7964ea78438b10d5e7b1a13b5c70ea85645c223e4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000264.json",
+      "size": 33797,
+      "sha256": "e694705c21057fd08dcd6b1c893aef80d15c9045b407e25cca29d83f4683b3c0"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000265.json",
+      "size": 1662,
+      "sha256": "0cfa63cc21b2b3b02a38af13283990a06f880aaadcb4f43697581191c94b2575"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000266.json",
+      "size": 8404,
+      "sha256": "0152c72f013986a909eaa2e6c3abb4fe1df185aa0b951c6bffc86c94aad8333e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000267.json",
+      "size": 1882,
+      "sha256": "672e9686ea78033e5d18f473d3ef518f583cc69c7af0faa541c0f5fe0e3e925a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000268.json",
+      "size": 914,
+      "sha256": "b31265e422f352543bc6c967a3a7970d5306f84234b014d49be1add0b408dfe6"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000269.json",
+      "size": 1012,
+      "sha256": "8f14276e8f487cb06cbc838a6b3aba554037a1319a13da5d83a29ed883b71ea4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000270.json",
+      "size": 854,
+      "sha256": "68c859da94d73034c8105e05d36183a43a85cff2d0c8c97ad902520b598b2080"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000271.json",
+      "size": 922,
+      "sha256": "cddb92e0a8f8e2f1af83d866999ce0361e4d26a26cecb0acfaaae670280f113c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000272.json",
+      "size": 1790,
+      "sha256": "151f807ef9732efbdeeb22d7960ef7b52d67d110222e6386c54e984a65b838be"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000273.json",
+      "size": 845,
+      "sha256": "7ad7bb59120dedf049f3d28dabf66750a71eebcef509ef6ae8061dff9c4ccf31"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000274.json",
+      "size": 1119,
+      "sha256": "cca03f2a4f424ecbd17c22a790784a368d48d1ce5168e1c94ec6543947adc6d9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000275.json",
+      "size": 9925,
+      "sha256": "f7511a2bafbe08cb0874bfdf8c5c72552ace4d75fceb7e6e2d6df957185d5989"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000276.json",
+      "size": 1180,
+      "sha256": "5a3dd6e30ff0da7a4739cb8aa5ffedbffb21d8f575b39dd2428cbe8a37f85a0e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000277.json",
+      "size": 29275,
+      "sha256": "b0141cb3194ab98de0181a83dcc43e795caed69596dd3a63016da6fd39ca2e6a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000278.json",
+      "size": 1518,
+      "sha256": "cc99c6adac17ba8f3494fe3f684e87574076f8718c2761c0ebb76f236fa1e0ee"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000279.json",
+      "size": 42151,
+      "sha256": "4fdfb9838b408a0e073cbebcff7d2077bc89336f90d4f71260c52fdd7b9df189"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000280.json",
+      "size": 1212,
+      "sha256": "aeefe408e03e901f733d09fa723d1247e1056eb477322b3a6dc1caa9ede3ac71"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000281.json",
+      "size": 1423,
+      "sha256": "abd2581b0707d25e59b7100daeac171f868e3d3adca65b7dd8abef7cec6c4330"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000282.json",
+      "size": 19226,
+      "sha256": "868121f9a1917aa5a1964ea49572f7e79ca48ab6996530a3cda41c1c18bea974"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000283.json",
+      "size": 1034,
+      "sha256": "569af8df8251938edd913946817a1d53b4d01da419d946c81941dfd8600d0d15"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000284.json",
+      "size": 1581,
+      "sha256": "16ac082f0441ee61a7bdf6b732b1d1b680cf5ec4ce00d77e0941dfc3c904816f"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000285.json",
+      "size": 798,
+      "sha256": "180dbf60a797e865853c0fcfbe6d8d9bb29847132c779512fd32e5fc60912865"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000286.json",
+      "size": 2775,
+      "sha256": "18f332e2085c85f5070167f5d3151616b876dec6fd2b5eb5baef04bd2df812c3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000287.json",
+      "size": 801,
+      "sha256": "2e6bdd9413717dc99398217bee6aeef517c76a561a43657dc78ffef080dab7b2"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000288.json",
+      "size": 1981,
+      "sha256": "944d251327fbcc6c5d1b33c9bf658ee4921a50b2572d50bc39db84b070b9d8b9"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000289.json",
+      "size": 1059,
+      "sha256": "60f110984be727c6313db54a9383dbb9fbfc8725337fbcdb3eab1ce658776871"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000290.json",
+      "size": 823,
+      "sha256": "b9024227c03367a4c0ee90431e4547578b7afa2f7a3274a7080f494b7037c360"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000291.json",
+      "size": 738,
+      "sha256": "59a67bfcda17be739d8b5dfae0e785bb1bdc28fe7e2bff6ea0aa0b12a700289d"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000292.json",
+      "size": 1141,
+      "sha256": "add5cf02ef5415e1f08c34f7cf7ca48de67c7ee4b312f087050e6c7ea0cca42a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000293.json",
+      "size": 1247,
+      "sha256": "35b258370ee7903f2d6891e258d52e3e5c5f6fd0bfa19c061c47a6a09ce3e3d3"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000294.json",
+      "size": 23545,
+      "sha256": "6f17198ce484b69ea9b08b3a7ac54d2842f2f274f5c403aeee72495057893311"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000295.json",
+      "size": 606,
+      "sha256": "ec17ed8bfbf1308e7793d6db00a87da92bd45bf7386d595c3fc7a4f9274d3d03"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000296.json",
+      "size": 938,
+      "sha256": "00670edda623fc4fca13d70414f1c499b46e8cc9ae269cdf617ae3712a8a8b9a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000297.json",
+      "size": 900,
+      "sha256": "707dfaecac1bba73de689a9176c4e22f6904eab1d767738d4c18f8442de5ae80"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000298.json",
+      "size": 789,
+      "sha256": "6f6f27d9743203eaf29034e778c0c770233d84e17d156c1a00839eab2213fba4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000299.json",
+      "size": 1350,
+      "sha256": "c183667f23350293b7959c79540542e00d58b1a24e791c6288a59eacb64fec47"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000300.json",
+      "size": 2513,
+      "sha256": "69b65e5759e1aace7c03da209577427d93d87b06f1ca12ad55b5df4dc9e2159b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000301.json",
+      "size": 1375,
+      "sha256": "d700e80f06dcd7ded52ba35cf570ee3fe2f75c0ac47c7673b2b124dd50e826bb"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000302.json",
+      "size": 676,
+      "sha256": "dd57905f68898b1d68c81e54b0ca95e56f3c70cfb755d617d089c57b0224776c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000303.json",
+      "size": 3393,
+      "sha256": "4dfa2836d071d3e727d5b830bd2bdccbc5e7efe63028a30ebe34caf5d8d238bc"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000304.json",
+      "size": 1094,
+      "sha256": "f4f4a9eb8504d410bde2159d6eea682ad8f0803c8ecd3845b21d8b6eea46595a"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000305.json",
+      "size": 892,
+      "sha256": "e05eef9ec0f49ebdaf9091867d2006c2accc318b06696ceb526d8e603a9b8e49"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000306.json",
+      "size": 2878,
+      "sha256": "661ba35654ace98d97eb7119e162024344fd94c10b95baf892cc0f9f6d4c8149"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000307.json",
+      "size": 815,
+      "sha256": "daf3cd35a8ca98abdcd61efbe05dbf327006d64a155241f0bc874e8a7f9de18b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000308.json",
+      "size": 1416,
+      "sha256": "97bcc2e6afeb293aacb8468fa1c6800ed0e3249f74970d464e29c0939888973b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000309.json",
+      "size": 1196,
+      "sha256": "7b5d51526840a6e08ac2305e70d655f6d33b5c7b77798872c41012b5fada87ab"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000310.json",
+      "size": 833,
+      "sha256": "c7a8fa455e0298c54fff60609e71f464fdf3144f9af27f239ed16af90acb4bb1"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000311.json",
+      "size": 717,
+      "sha256": "e89358001db70a5e0e8b360cc3350587bf3cb77755755a7e476e65e59ed6ea1b"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000312.json",
+      "size": 2025,
+      "sha256": "b5e30d001d9508bebab9dacae3248d8b00f82a7591cd6bdb855db59e7daff1fe"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000313.json",
+      "size": 1230,
+      "sha256": "89fc0e7b01c44d36afefba5b978703f9efdef1a0201beecfc49525462597e32c"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000314.json",
+      "size": 608,
+      "sha256": "c8c9838b3bfb94b5e521ac71b037b6941bb966e828dd19121e7eeae49d0da7f4"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records/record-000315.json",
+      "size": 1128,
+      "sha256": "a282fa5a1d4193901e13ba3a5b7d73ca01b41fe301e9b667a8a2504231b6038e"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/records.jsonl",
+      "size": 1980000,
+      "sha256": "5382ea78bf75b637d0594780b4f63d74afd015cdd176b485189f1520f8e64302"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/source-day.json",
+      "size": 6749,
+      "sha256": "e8f41f0cd599decece4262cab836ddb4151641d998eccc69b15020141aa99571"
+    },
+    {
+      "path": "project-dialogues/codex-lifekernel/source-plan.json",
+      "size": 138394,
+      "sha256": "24d8d0a8c6abae10bd9a80a49889f97fab62d4cc08231f9ad830d73b990b7b1e"
+    },
+    {
+      "path": "raw/_meta.json",
+      "size": 404,
+      "sha256": "90cd50f09f3afcb3ea2c4b7d1f47ffec8de449612d08f81ee8f170da17e1e786"
+    },
+    {
+      "path": "raw/raw_calendar.json",
+      "size": 280,
+      "sha256": "cc4d402c0814628ca27d3d3e66e640f66f249230bbaf7c7edc8cdab2e0be9af8"
+    },
+    {
+      "path": "raw/raw_doc_comments.json",
+      "size": 83,
+      "sha256": "4d8303f0b0c2f9d9755ca3ef8249b2bd55425c571eeeadb5111b0cc181154545"
+    },
+    {
+      "path": "raw/raw_doc_contents.json",
+      "size": 83,
+      "sha256": "4d8303f0b0c2f9d9755ca3ef8249b2bd55425c571eeeadb5111b0cc181154545"
+    },
+    {
+      "path": "raw/raw_doc_versions.json",
+      "size": 100,
+      "sha256": "7f332cee7f4aa4fac2f57329288ae7ada494f416e5195773355b34cb5e86506c"
+    },
+    {
+      "path": "raw/raw_docs_commented.json",
+      "size": 900,
+      "sha256": "27e075654d9641cf2439602334c4fbaa1f643d45176d8dc43c5a09273932dab2"
+    },
+    {
+      "path": "raw/raw_docs_created.json",
+      "size": 900,
+      "sha256": "35d4b311e30fed42bbf0bd644b15594020beec800e560a3f3fe63443b351a615"
+    },
+    {
+      "path": "raw/raw_docs_edited.json",
+      "size": 900,
+      "sha256": "4b4b6d8b309bb38346269484b6a36911b9a7ede694881b44d7deb54d3f4ad753"
+    },
+    {
+      "path": "raw/raw_docs_opened.json",
+      "size": 900,
+      "sha256": "76221e049cbfb3dbe597d356c9285481d295b0def8fd51ee6a4459b3423905ea"
+    },
+    {
+      "path": "raw/raw_group_DATGS开发组.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_group_开发群.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_minutes.json",
+      "size": 360,
+      "sha256": "f3c7dbb100948920c02c1ecf0b924fbb8f1c25f71937240611f3379cfee4331a"
+    },
+    {
+      "path": "raw/raw_p2p_刘洋.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_揭熔阳.json",
+      "size": 5026,
+      "sha256": "1583f7edee3b537ae22d4e4c7e04c3e77ba7a437a89b221d48dead6c7b89978a"
+    },
+    {
+      "path": "raw/raw_p2p_汤少坤.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_潘孝权.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_蛋炒饭.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_p2p_陈泽.json",
+      "size": 87,
+      "sha256": "8ab96f2d55e91c1c2bf5538b1423246f7fdc979a753fc7ca68c64fa0fdc10b98"
+    },
+    {
+      "path": "raw/raw_tasks.json",
+      "size": 200,
+      "sha256": "8d7f2861ff095595302ab2475d7e17857f27d61e0c02c3ec45660232e129def1"
+    },
+    {
+      "path": "raw/raw_vc.json",
+      "size": 360,
+      "sha256": "0f0c9abf752feaf29c89bfa82fd4334d163d726bf265f74273c3fb01f0bea13d"
+    },
+    {
+      "path": "work_context.json",
+      "size": 9377,
+      "sha256": "51680b568ca3ad7c706f5f822e133545523cb40729d15fefb5928834d0470c3b"
+    }
+  ]
+}
