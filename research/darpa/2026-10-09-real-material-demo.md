@@ -55,11 +55,15 @@ uv run --no-sync python -m app.modules.knowledge.ingestion \
   --name darpa-real-demo-20261009 --actor-user-id 1
 ```
 
-导入权限复用 `CurrentUser.from_user_account`：真实账户表以 `role=admin` 保存管理员，投影后为 `SUPER_ADMIN`。普通用户和inactive管理员仍应拒绝。代码与真实PostgreSQL权限回归由本轮修复提交保存。
+导入权限复用 `CurrentUser.from_user_account`：真实账户表以 `role=admin` 保存管理员，投影后为 `SUPER_ADMIN`。普通用户和inactive管理员仍应拒绝。后端提交 `34a8489d529aa44f95588789aae784470fb22e2d`，仅涉及权限判断、对应PostgreSQL测试和行为声明三个文件；工作树干净，未push。
+
+权限针对性测试6 passed；提交门禁治理14 passed，unit/contract为735 passed、3 skipped、6 deselected。完整 `pytest -q tests` 退出码0：952 passed、27 skipped、17 warnings，耗时1515.31秒。跳过项中2项缺可选解析依赖，25项缺对应OCR、VLM、模型、rerank或Wiki配置；ingestion测试无跳过。本次实际demo另外运行了真实Paddle、AnyDoc、图片增强和embedding，不以跳过的测试代替验证。日志在后端工作树 `.test-impact/ingestion-auth-20261009/`。
 
 ## 验证状态
 
 16份原件全部完成解析、索引与摘要，`import`退出码0、errors为空；`verify_demo.py`退出码0。
+
+`knowledge_processing_spans`已有64条completed记录：16个文档根记录和各16条docreader/chunking/indexing阶段记录，无running残留。文档处理累计311.897秒，分阶段约157.816/95.719/57.984秒；这些时间不含后续摘要生成，不能当作整个导入墙钟耗时。SPRINT DOCX单文档处理106.446秒。完整状态快照在 `processing-results.json`。
 
 | 产物 | 数量 |
 | --- | ---: |
