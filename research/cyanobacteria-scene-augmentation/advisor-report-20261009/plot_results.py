@@ -190,24 +190,27 @@ def selection_heatmap(data):
 
 
 def overall_comparison(data):
-    fig, ax = plt.subplots(figsize=(12.5, 6.2))
-    fig.subplots_adjust(left=.35, right=.94, top=.73, bottom=.30)
-    header(fig, "整体收益：混合训练、按场景分工、自动选择",
-           "同一批 1,737 张增强测试图（193 张来源图 × 9 个版本）· mIoU（%）")
+    fig, ax = plt.subplots(figsize=(10.8, 8.1))
+    fig.subplots_adjust(left=.11, right=.95, top=.77, bottom=.32)
+    fig.text(.5, .95, "整体收益：混合训练、按场景分工、自动选择",
+             ha="center", va="top", fontsize=21, weight="bold")
+    fig.text(.5, .88, "同一批 1,737 张增强测试图（193 张来源图 × 9 个版本）",
+             ha="center", va="top", fontsize=11.5, color=SUB)
     values = data["overall_miou"]
-    ax.barh(range(3), values, height=.52, color=[COLORS[0], "#6DAA94", COLORS[4]])
-    ax.set_yticks(range(3), data["overall_labels"], fontsize=12)
-    ax.invert_yaxis()
-    ax.set_xlim(0, 100)
-    ax.set_xticks([0, 20, 40, 60, 80, 100])
-    ax.set_xlabel("mIoU（%）", fontsize=11)
+    ax.bar(range(3), np.asarray(values)-70, bottom=70, width=.52,
+           color=[COLORS[0], "#91A9BF", "#234C74"])
+    ax.set_xticks(range(3), ["Baseline\n混合训练", "按已知场景\n直接选同名专家", "MAE\n看图片自动选择专家"], fontsize=12)
+    ax.set_ylim(70, 83)
+    ax.set_yticks(range(70, 83, 2))
+    ax.set_ylabel("mIoU（%）", fontsize=11)
     ax.tick_params(axis="both", length=0, pad=10)
-    ax.grid(axis="x", color="#E8EDEB", linewidth=.8)
+    ax.grid(axis="y", color="#E8EDEB", linewidth=.8)
     ax.set_axisbelow(True)
     for spine in ax.spines.values():
         spine.set_visible(False)
     for i, value in enumerate(values):
-        ax.text(value+1.5, i, f"{value:.2f}%", va="center", fontsize=14, weight="bold")
+        ax.text(i, value+.25, f"{value:.2f}%", ha="center", va="bottom",
+                fontsize=15, weight="bold")
     fig.text(.045, .165, f"MAE 比 Baseline 高 {values[2]-values[0]:.2f} 点；比按已知场景直接选专家高 {values[2]-values[1]:.2f} 点。", fontsize=13)
     fig.text(.045, .102, "“按已知场景”直接使用增强类别，作为参照；MAE 只看输入图片，不使用场景标签。", fontsize=10.5, color=SUB)
     fig.text(.045, .047, "本图描述当前测试结果。测试集后期参与过错误分析；验证集上最终 MAE 尚未超过 Baseline。", fontsize=10, color=SUB)
