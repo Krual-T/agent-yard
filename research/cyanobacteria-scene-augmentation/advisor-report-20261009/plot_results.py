@@ -17,7 +17,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Rectangle
 import numpy as np
 
 
@@ -76,6 +75,10 @@ def prepare():
         assert metric["views"] == 1737
     for key in ["tn", "fp", "fn", "tp"]:
         assert sum(fixed["by_scene"][s][s]["confusion"][key] for s in SCENES) == aggregate[1]["confusion"][key]
+    model_overall = [fixed["overall"][k] for k in ["pooled", *SCENES]] + [aggregate[2]]
+    for metric in model_overall:
+        verify_metrics(metric)
+        assert metric["views"] == 1737
     return {
         "split": "test",
         "source_images": 193,
@@ -85,6 +88,7 @@ def prepare():
         "scene_labels": SCENE_LABELS,
         "model_labels": MODEL_LABELS,
         "scene_miou": values,
+        "model_overall_miou": [100 * m["miou"] for m in model_overall],
         "selection_counts": counts.tolist(),
         "selection_percent_by_row": (counts / 579 * 100).tolist(),
         "selection_total": counts.sum(axis=0).tolist(),
@@ -126,34 +130,36 @@ def save(fig, stem):
 
 
 def scene_performance(data):
-    fig, ax = plt.subplots(figsize=(11.8, 7.4))
-    fig.subplots_adjust(left=.26, right=.95, top=.76, bottom=.06)
-    fig.text(.5, .95, "各模型在三个场景上的分割表现",
+    fig, axes = plt.subplots(1, 4, figsize=(14.8, 6.6), sharey=True)
+    fig.subplots_adjust(left=.18, right=.98, top=.73, bottom=.15, wspace=.25)
+    fig.text(.5, .95, "各模型的总体与分场景表现",
              ha="center", va="top", fontsize=21, weight="bold", color="#252B33")
-    fig.text(.5, .865, "mIoU（%）· 小字为相对 Baseline 的差值 · 加粗及浅蓝底标出每个场景的最高分",
+    fig.text(.5, .86, "点越靠右，分数越高 · 虚线为该组 Baseline · 蓝色加粗标出每组最高分",
              ha="center", va="top", fontsize=11, color="#6B7280")
-    values = np.asarray(data["scene_miou"]).T
-    ax.set_xlim(-.5, 2.5)
-    ax.set_ylim(4.5, -.5)
-    ax.set_xticks(range(3), SCENE_LABELS, fontsize=13, color="#252B33")
-    ax.set_yticks(range(5), MODEL_LABELS, fontsize=12, color="#252B33")
-    ax.xaxis.tick_top()
-    ax.tick_params(axis="both", length=0, pad=15)
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    for row in range(5):
-        for col in range(3):
-            value = values[row, col]
-            best = value == values[:, col].max()
-            ax.add_patch(Rectangle((col-.48, row-.46), .96, .92,
-                                   facecolor="#E8EFF7" if best else "#F7F8FA",
-                                   edgecolor="none"))
-            color = "#234C74" if best else "#333A43"
-            ax.text(col, row-.14, f"{value:.2f}", ha="center", va="center",
-                    fontsize=23, weight="bold" if best else "normal", color=color)
-            delta = "Baseline" if row == 0 else f"{value-values[0,col]:+.2f} 个百分点"
-            ax.text(col, row+.20, delta, ha="center", va="center", fontsize=11,
-                    color="#6B7280")
+    groups = [data["model_overall_miou"], *data["scene_miou"]]
+    for ax, label, group in zip(axes, ["总体", *SCENE_LABELS], groups):
+        values = np.asarray(group)
+        ax.set_xlim(58, 86)
+        ax.set_ylim(4.5, -.7)
+        ax.set_title(label, fontsize=14, weight="bold", color="#252B33", pad=18)
+        ax.set_xticks([60, 70, 80, 85])
+        ax.set_yticks(range(5), MODEL_LABELS, fontsize=12, color="#252B33")
+        ax.tick_params(axis="both", length=0, pad=12, labelsize=11)
+        ax.grid(axis="y", color="#EDF0F3", linewidth=.8)
+        ax.axvline(values[0], color="#9BA3AD", linestyle=(0, (3, 4)), linewidth=1, zorder=1)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        for row, value in enumerate(values):
+            best = value == values.max()
+            color = "#234C74" if best else "#59616C"
+            ax.plot([values[0], value], [row, row], color=color if best else "#B6BDC6",
+                    linewidth=2, zorder=2)
+            ax.scatter(value, row, s=75 if best else 45, color=color, zorder=3)
+            ax.annotate(f"{value:.2f}", (value, row), xytext=(0, 10),
+                        textcoords="offset points", ha="center", va="bottom",
+                        fontsize=13, weight="bold" if best else "normal", color=color,
+                        bbox={"facecolor": "white", "edgecolor": "none", "pad": .2}, zorder=4)
+    fig.supxlabel("mIoU（%）", x=.58, y=.055, fontsize=11, color="#6B7280")
     save(fig, "01-model-scene-miou")
 
 
