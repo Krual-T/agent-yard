@@ -169,6 +169,8 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 ## 后续恢复
 
+- 最新界面讨论尚未实施：去掉外层处理日志入口、增加中文摘要。SPRINT分段截图4→1→3→2已定位为列表按created_at倒序／id升序返回、前端直接展示造成；建议前端汇集全部页后按chunk_index升序排列并保留检索指定选中。中文摘要的存储和生成流程尚待检查。详见[材料检查界面](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md)。
+
 - 当前以 2026-10-08 的[知识库接入开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)恢复代码、命令和验证状态；CLI 已实现，增量采集与自动更新暂缓。2026-09-30 的[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)通过同一只读快照确认：825 个项目中 812 个有 body；4,489 条 PS/SOL/SN/SS 公告中 4,285 条有 award_description，样本内容为征集说明。1,951 条公告附件登记共 10,103 文件项，文件名检出 298 个 FAQ/Q&A 候选项、涉及 176 个公告；3 个原 PDF 起始字节抽查成功。这些数量不代表去重、分类、全文完整性或项目归属已认证。387 条 file_urls 只有 HTML 入口。附件是发布关系，FAQ 等是内容类型；官网独立资源仍需覆盖。旧解析不计入新成果。
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。

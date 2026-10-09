@@ -41,6 +41,8 @@
 
 用户进一步提出外层可去掉“处理日志”，详情已有同名页签；当前赞同保留列表材料与状态、详情查看日志的方向，但这项仍在讨论，尚未实施。列表目前仍有处理日志入口及待处理取消按钮。
 
+后续讨论尚未实施：用户希望增加中文摘要；建议保留现有摘要并增加中文阅读版本，存储与生成流程尚待检查。用户截图指出SPRINT分段显示为4→1→3→2；源码确认 `documents/chunks/chunk_repository.py:list_chunks` 按created_at倒序、id升序分页，前端 `document-detail.tsx` 汇集全部页后直接显示且默认选择首项，未按chunk_index排序。因此晚生成的摘要先出现，同批正文按ID排列。建议阅读列表按chunk_index升序，保留检索命中指定选择；此项只读定位，尚未修改。
+
 2026-10-09，材料详情阅读布局在原目录提交 `d7caf6c`，未push。两个修改文件ESLint与TypeScript检查通过，production build通过并使用 `./service/frontend-start.sh` 重启7000前端，服务就绪。构建日志为 `service/.run/knowledge-content-ui-build.log`。本轮调整默认页签、并排／单侧阅读、摘要、图片增强位置与下载入口，复用原有鉴权下载和分段关系；既有浏览器访问策略限制仍在，未完成登录后的实际交互验收。
 
 2026-10-09，材料标签与处理日志调整在原目录提交 `2b6c02e`，未push。修改文件ESLint零错误／零警告，TypeScript检查及最终production build通过，使用 `./service/frontend-start.sh` 启动7000前端并通过服务就绪检查。构建日志为 `service/.run/knowledge-log-ui-build.log`。复用原有文档／阶段／分段接口，此轮只修改前端，16份材料沿用已有产物。内置浏览器既有URL策略限制未解除，未宣称已完成悬停、点击和触屏的实际交互验收。

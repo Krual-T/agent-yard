@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-09
+* **Update**: 定位DARPA分段展示排序原因，保留中文摘要与日志入口讨论
 * **Update**: 更新DARPA文档状态枚举与单状态界面；记录完整回归及原目录服务重启
 * **Update**: 保存工业 Agent 与 FDE 创业探索：暂无客户入口，候选售后排障与工程验收待验证
 * **Update**: 蓝藻汇报按原版字体与三线表完成 12 页 PDF，用户字体保存至技能 assets/fonts
