@@ -282,8 +282,12 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                             if manifest.get("status") != profile.get("coverage"):
                                 raise ValueError("evidence coverage mismatch")
                             from project_dialogues import source_config
-                            required = {s["id"] for s in source_config(target, include_pending=manifest.get("manual_dialogue_snapshot", False))}
-                            if set(manifest.get("source_status", {})) != required:
+                            # Sealed evidence retains its collection contract across rollout.
+                            # The due-period scanner separately checks today's required coverage.
+                            registered = set(manifest.get("source_status", {}))
+                            required = set(manifest.get("required_sources", registered))
+                            allowed = {s["id"] for s in source_config(target, include_pending=True)}
+                            if registered != required or not required.issubset(allowed):
                                 raise ValueError("missing required sources")
                         except (OSError, ValueError, KeyError, TypeError) as exc:
                             errors.append(f"invalid daily evidence binding ({type(exc).__name__}): {path}")

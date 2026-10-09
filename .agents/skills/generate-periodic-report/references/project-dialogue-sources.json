@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "rollout_status": "pending-acceptance",
+  "rollout_status": "active",
   "enabled_from": "2026-08-30",
   "sources": [
     {

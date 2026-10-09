@@ -30,7 +30,7 @@
   },
   "decision": {
     "user_perception": "变更前：每次不给有用信息，不知道当天经历、候选话题和复盘价值。",
-    "metric_result": "变更前七天正式review均未绑定项目来源；0/7。只读状态盘点，没有统计正文；体验尚待实际反馈。",
+    "metric_result": "变更前七天正式review均未绑定项目来源：0/7。2026-10-09将10-08的guided-review-20261009完整run接入实际review后为1/7（14.29%），show已包含飞书与项目来源，仍awaiting_user且保留原通知；其余六天未冒充补齐。此次是真实接入诊断，没有统计正文，也不能替代3/7日体验观察；体验尚待本人反馈。",
     "action": null,
     "decided_at": null
   }

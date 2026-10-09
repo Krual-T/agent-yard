@@ -17,6 +17,11 @@ from report_common import TIMEZONE, day_output_paths, day_window, write_json
 
 class DailyReviewTests(unittest.TestCase):
     def setUp(self):
+        # These fixtures exercise the review lifecycle with a Feishu-only run;
+        # the live rollout configuration must not change their source contract.
+        sources = patch("project_dialogues.source_config", return_value=[])
+        sources.start()
+        self.addCleanup(sources.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.project = Path(self.temp.name)
@@ -163,6 +168,15 @@ class DailyReviewTests(unittest.TestCase):
         self.assertTrue(analysis.with_name("visual.html").is_file())
         self.assertEqual(review.read_review(self.bundle, self.target)["state"], "completed")
         self.assertTrue(is_complete_fact(facts, "day"))
+
+        # Activating an additional source must leave the old sealed report valid,
+        # while the due scanner correctly keeps its missing coverage outstanding.
+        from validate_bundle import validate_bundle
+        with patch("project_dialogues.source_config", return_value=[{"id": "codex-new"}]):
+            self.assertEqual(validate_bundle(self.bundle)[0], [])
+            self.assertFalse(is_complete_fact(facts, "day"))
+            write_json(self.run / "manifest.json", {**self.evidence, "required_sources": ["codex-new"]})
+            self.assertTrue(validate_bundle(self.bundle)[0])
 
     def test_partial_repair_preserves_dialogue_and_does_not_reinvite(self):
         self.evidence["status"] = "partial"

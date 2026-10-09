@@ -73,6 +73,8 @@ x-lifekernel:
 
 该字段只要求写入日报 facts；analysis 仍只引用本周期 facts，周、月、年仍按下级 facts 聚合，不虚构单一采集 run。
 
+新sealed manifest用 `required_sources` 固定该run采集时的来源清单，bundle校验按这一清单核对source_status；旧manifest未存该字段时沿用其实际登记的来源。启用新信源不使原来飞书范围内合法的报告失效，也不改写旧sealed证据。欠账扫描仍按当前来源合同检查覆盖，将历史待补与结构无效分开。
+
 恢复 prepared 时还须匹配来源组件合同；旧 DATGS 对话-only prepared 或快照缺少 Git 采集覆盖，必须 recollect 建立新事务，不能给旧数据补标 Git complete。sealed 证据保持不可变，按原合同和覆盖解释；需要 Git 的新报告绑定新采集并 seal 的 run，不改写旧 run 或沿用其完成状态冒充新合同覆盖。
 
 ## Facts body

@@ -130,6 +130,7 @@ def seal(context: dict) -> dict:
                 "lark_profile": context["lark_profile"], "lark_account": context["lark_account"],
                 "started_at": context["started_at"], "completed_at": now_local().isoformat(),
                 "manual_dialogue_snapshot": context.get("manual_dialogue_snapshot", False),
+                "required_sources": [source["id"] for source in expected_sources],
                 "source_status": statuses, "failures": failures, "context_gaps": list(dict.fromkeys(gaps)),
                 "precision_limits": context.get("precision_limits", []),
                 "facts_output": project_relative(facts, project), "analysis_output": project_relative(analysis, project),
