@@ -13,6 +13,8 @@
 !.agents/skills/orchestrate-subagents/**
 !.agents/skills/write-technical-design/
 !.agents/skills/write-technical-design/**
+!.agents/skills/markdown-to-pdf/
+!.agents/skills/markdown-to-pdf/**
 !.agents/skills/j-space/
 !.agents/skills/j-space/**
 !.agents/skills/write/

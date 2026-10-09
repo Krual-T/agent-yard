@@ -15,6 +15,10 @@ skills/*
 !skills/orchestrate-subagents/**
 !skills/write-technical-design/
 !skills/write-technical-design/**
+!skills/markdown-to-pdf/
+!skills/markdown-to-pdf/**
+skills/markdown-to-pdf/**/__pycache__/
+skills/markdown-to-pdf/**/*.py[cod]
 !skills/read-local-documents/
 !skills/read-local-documents/**
 !skills/develop-dsh-plugins/

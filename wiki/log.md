@@ -1,6 +1,8 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-09
+* **Update**: 蓝藻汇报按原版字体与三线表完成 12 页 PDF，用户字体保存至技能 assets/fonts
+* **Update**: 蓝藻汇报格式已收录为 Markdown 转 PDF 技能，原版宋体黑体路径待提供
 * **Update**: DARPA材料详情改为内容优先的四页签布局，原目录构建并重启完成
 * **Update**: 蓝藻导师汇报导出 11 页 PDF，保存重建入口与排版检查结果
 * **Update**: 蓝藻汇报补充原计划甘特图与任务状态对照，下一阶段拟完善分类

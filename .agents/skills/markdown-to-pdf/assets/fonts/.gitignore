@@ -1,0 +1,4 @@
+# User-provided font binaries stay local; the skill and layout are versioned.
+*.ttc
+*.ttf
+*.otf
