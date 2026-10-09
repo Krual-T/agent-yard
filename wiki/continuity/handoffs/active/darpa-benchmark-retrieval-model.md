@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: demo-official-source-audit
+    resource: ../../../../research/darpa/2026-10-09-demo-official-source-audit.md
+    author: system:jarvis
   - id: real-material-demo
     resource: ../../../../research/darpa/2026-10-09-real-material-demo.md
     author: system:jarvis
@@ -64,6 +67,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-09，用户要求去官网核对demo。已实时核对四个DARPA项目Summary、四条SAM公告Description和修订链；正文均一致，demo UUID为页面当前历史记录。从可见官方附件链接重新下载8份原件，与demo逐字节完全一致。确认缺口：ASIMOV项目已完成且官网停止维护的提示、四公告Inactive及响应期限没有随正文或业务metadata入库；ASIMOV另有2024-03-18第二轮FAQ晚于所选2024-02-09 FAQ，未选入demo，替代关系未认定。此次只读，没有改变材料、数据库或知识库；材料可继续做流程测试，不能当完整或当前开放征集资料。详见[官方来源核对](../../../../research/darpa/2026-10-09-demo-official-source-audit.md)，官网原件及对比脚本留在 `tmp/darpa-official-audit-20261009/`。前一轮“未从官网下载”只描述初次材料准备，已由本轮独立核验补齐。
 
 2026-10-09，用户要求在开发机用3–5个真实项目制作demo。已创建独立“DARPA test 知识库”，UUID `8cc68ae0-616a-4808-9ac8-fa985462b250`，复制当前默认配置、不绑定Agent；ASIMOV/OPTIMA/SPRINT/ASSERT各4份材料，共16份，7PDF/1DOCX/8正文。项目、公告正文及关系来自既有源数据库，8附件从登记的OSS原件下载，本次未重新从官网下载或核验最新版本。完整包及逐份来源证据在 `tmp/darpa-real-demo-20261009/`，开发机同名目录位于后端工作树 `.test-impact/` 下。所有材料已完成解析、索引和摘要，生成155父段、838正文子段、16摘要、2图片OCR、2图片描述；11项正式服务检索检查通过，五个中文问题可召回相应英文原文，三种检索模式的项目/公告空交集均正确，所有chunk业务metadata与文档一致。关键问答已核对返回原文，未宣称全量OCR无损。开发机API/前端/worker已启动，私有访问 `http://100.92.227.64:15016/login`，网页登录交互被内置浏览器URL策略拦截，尚未验收；worker ready但网页上传消费尚未独立验证。入口、恢复命令及限制见[真实材料demo记录](../../../../research/darpa/2026-10-09-real-material-demo.md)。导入权限已改为复用真实账户的CurrentUser投影，后端提交 `34a8489`、未push；针对性6 passed，提交门禁14+735 passed，完整回归952 passed、27 skipped，跳过边界见demo记录。开发工作树干净。
 

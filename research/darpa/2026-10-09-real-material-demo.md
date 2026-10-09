@@ -26,7 +26,9 @@
 
 项目字段和正文来自 `darpa_program`；公告字段和全文来自 `sam_opportunity`；项目公告关系来自 `darpa_program_sam_mapping`。原附件按 `attachments_json.files` 精确匹配，从既有 OSS 下载，保留原始字节。材料直接项目归属另结合标题和全文检查。
 
-本次没有重新从官网下载，也没有确认官网最新版本。样本为既有历史采集材料，不代表公告全部附件齐全；未将既有摘要或解析文本冒充原件。离线检查0错误/0警告，8附件均可打开，DOCX另用本地AnyDoc试读。ASIMOV部分PDF文本层有字体字符异常，需要以正式Paddle解析结果和原文问答验证质量。
+初次准备未重新从官网下载。随后按用户要求完成[官方来源核对](2026-10-09-demo-official-source-audit.md)：四项目Summary、四公告Description均一致；从SAM可见官方附件链接重新下载8原件，与demo逐字节一致。确认ASIMOV官网“项目已完成”和四公告Inactive/响应期限未随正文入库；ASIMOV另有日期更晚的第二轮FAQ未选入，不能宣称材料完整或可回答当前申报状态。此次只读核对没有替换材料或更新知识库。
+
+样本为既有历史采集材料，不代表公告全部附件齐全；未将既有摘要或解析文本冒充原件。离线检查0错误/0警告，8附件均可打开，DOCX另用本地AnyDoc试读。ASIMOV部分PDF文本层有字体字符异常，需要以正式Paddle解析结果和原文问答验证质量。
 
 本地材料目录：`tmp/darpa-real-demo-20261009/`，其中保留ZIP、六CSV交付目录、`HANDOFF.md`、`document-inventory.csv`、`source-evidence.json`、`attachment-scope.csv` 和 `demo-questions.md`。原件、源库导出和运行证据均不进入Git。
 
