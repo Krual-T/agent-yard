@@ -24,7 +24,7 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 下图是第一版实际训练图片，每行从左到右是：**原图、暗光、低对比、反光**。
 
-![第一版场景增强：原图、暗光、低对比、反光](/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-training-visuals-20261004-8xGAjX/overview-medium.jpg)
+![第一版场景增强：原图、暗光、低对比、反光](images/scene-augmentation-v1.jpg)
 
 看图后，发现三个具体问题：
 
@@ -44,7 +44,7 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 **反光方面，重点看了 WACV 2024 的无人机水面太阳耀斑检测与去除研究。** 它研究的是如何识别和恢复被反光干扰的区域，我们主要借鉴其中的耀斑形态和局部遮挡特点。对应到自己的增强上，就把原先规则的亮纹改成局部、细碎、大小不一的亮斑；第一次预览后，又进一步缩小了过大的条状耀斑。这里是参考形态后自行构造单图增强，没有复现论文的多帧去反光流程。[无人机太阳耀斑研究](https://openaccess.thecvf.com/content/WACV2024/papers/Qin_Revolutionize_the_Oceanic_Drone_RGB_Imagery_With_Pioneering_Sun_Glint_WACV_2024_paper.pdf)。
 
-另外，还查阅了水库数据集 SWIRIS 的 ControlNet 增强、FlOoD 水体渲染、水面障碍扩散生成，以及 DAI-Net 和船只检测中的暗光／反光处理。这些作为备选和效果边界的参考：有些需要额外生成、标注或渲染流程，有些研究中单独增加增强也没有提高效果，因此本轮没有继续扩展实现。完整论文与核查记录保存在[场景增强调研](EVIDENCE_REVIEW_20261004.md)。
+另外，还查阅了水库数据集 SWIRIS 的 ControlNet 增强、FlOoD 水体渲染、水面障碍扩散生成，以及 DAI-Net 和船只检测中的暗光／反光处理。这些作为备选和效果边界的参考：有些需要额外生成、标注或渲染流程，有些研究中单独增加增强也没有提高效果，因此本轮没有继续扩展实现。完整论文与核查记录保存在[场景增强调研](../EVIDENCE_REVIEW_20261004.md)。
 
 这轮调研帮助我们把三个场景的构造方式具体化，并没有直接证明这三类就是最优划分；最终效果仍由自己的专家训练和对照实验判断。结合实际图片，三类场景最终明确为：
 
@@ -56,7 +56,7 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 下面是调整后的中档强度样图。每行仍然是：**原图、低照度、藻水颜色接近、局部反光**。
 
-![调整后的三场景增强](/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyanobacteria-mechanism-20261004-nPHzy6/final-medium.jpg)
+![调整后的三场景增强](images/scene-augmentation-v2.jpg)
 
 结合图片，可以分别看出：
 
