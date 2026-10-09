@@ -64,6 +64,8 @@ sources:
 
 2026-10-09，本人明确配置主要逻辑为“创建知识库时复制默认配置”，暂不提供处理配置修改API，也不做单文档配置覆盖。已在开发分支实现并提交：创建时独立复制并保存，该库材料统一读取；前端处理配置只读，名称和说明仍可编辑。摘要开关归入既有 `indexing_strategy.summary_enabled`，默认开启。后端提交 `edc2b7b`，前端 `bc5d9db`、`b0e207f`，两处工作树干净。完整回归接续完成949 passed、27 skipped，其中一次数据库连接准备超时重试通过；真实解析与摘要专项2 passed，前端TypeScript通过、ESLint零错误。没有新增表或列、没有修改业务数据库或部署；跳过边界及详细证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。
 
+同日只读对比开发库UUID `3b310c70-d348-4d11-ad19-830b988f7004`与当前创建函数生成配置：数据库仅缺少后来加入的 `indexing_strategy.summary_enabled`，当前代码按true读取，配置类型补齐后无差异。与原始默认实例相比，`summary_model_id`、`profile_config.model_id`、`wiki_config.synthesis_model_id`由application:summary填成application:chat，这是当前运行环境未设置独立摘要模型时的创建逻辑，新建库也相同。未修改数据库。
+
 同日[配置与前端场景梳理](../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md)按最新决定维护：配置来源为创建默认值、已保存库配置、运行环境与查询参数。代码核查发现解析quality_signals/warnings未持久化、图片未关联统计未被主流程保存、单图片增强失败可阻断整份文档索引、长摘要拼接截断等边界。原件/结果对照、质量诊断和进一步的页面整理仍是待讨论建议，尚未实施；本人已确认的解析、分段和增强取值保持不变。
 
 2026-10-08，用户已完成逐项配置决定，明确授权按建议统一实施；知识库名称确认为“DARPA 项目与公告知识库”，并纠正知识库与 Agent 无关，本任务不做 Agent 绑定。[配置说明与决定记录](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md) 保存字段用途、完整取值及实际验证边界，并持续维护2026-10-09的配置入口约束。后端沿用 Pydantic `KnowledgeBaseConfiguration`，由 `management/knowledgebase_config.py` 维护统一默认实例；创建时独立复制并校验，写入现有配置列。
