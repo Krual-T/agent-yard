@@ -169,3 +169,9 @@ test前景分别75.47%、75.36%、75.72%。低学习率减缓验证loss恶化，
 实验设计纠偏单独说明其作用：本人明确混合基线、增强验证/测试、纯增强输入、完整epoch、完整路由训练集、原两阶段策略和简单并列规则，使实际实现逐步对齐项目目标。它们是过程中的判断与修正，不全部包装为新算法。
 
 结果表分开排列“旧配方专家评测”“新机制专家评测”“六日期路由开发”“标准train/validation/test路由”。每张表内部保证数据和指标可比；不把不同协议的分数串成一条连续提升曲线。完整尝试清单留作过程附录，正文突出影响最终方案的转折。
+
+## HTML 阅读版
+
+可视化阅读版见[蓝藻探索过程](../../tmp/cyanobacteria-process-20261009/cyanobacteria-exploration.html)：五阶段时间线、20项可展开尝试、三组实际样图、分组成绩条形图和本人推动的关键判断。文字采用口语解释；页面内置图片，可离线单文件打开，也支持打印全部阶段。
+
+源模板为 `exploration-story.html.in`，生成入口为 `build_exploration_story.mjs`。在项目根运行 `node research/cyanobacteria-scene-augmentation/build_exploration_story.mjs` 可重建；需要保留脚本中列出的三张本地证据图片。生成的HTML及浏览器检查截图放在忽略的 `tmp/cyanobacteria-process-20261009/`，不把可重建图片副本加入Git。
