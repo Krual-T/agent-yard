@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: real-material-demo
+    resource: ../../../../research/darpa/2026-10-09-real-material-demo.md
+    author: system:jarvis
   - id: owner-creation-only-config
     resource: conversation://lifekernel/2026-10-09-darpa-creation-only-config
     author: human:tang-shaokun
@@ -61,6 +64,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-09，用户要求在开发机用3–5个真实项目制作demo。已创建独立“DARPA test 知识库”，UUID `8cc68ae0-616a-4808-9ac8-fa985462b250`，复制当前默认配置、不绑定Agent；ASIMOV/OPTIMA/SPRINT/ASSERT各4份材料，共16份，7PDF/1DOCX/8正文。项目、公告正文及关系来自既有源数据库，8附件从登记的OSS原件下载，本次未重新从官网下载或核验最新版本。完整包及逐份来源证据在 `tmp/darpa-real-demo-20261009/`，开发机同名目录位于后端工作树 `.test-impact/` 下。所有材料已完成解析、索引和摘要，生成155父段、838正文子段、16摘要、2图片OCR、2图片描述；11项正式服务检索检查通过，五个中文问题可召回相应英文原文，三种检索模式的项目/公告空交集均正确，所有chunk业务metadata与文档一致。关键问答已核对返回原文，未宣称全量OCR无损。开发机API/前端/worker已启动，私有访问 `http://100.92.227.64:15016/login`，网页登录交互被内置浏览器URL策略拦截，尚未验收；worker ready但网页上传消费尚未独立验证。入口、恢复命令及限制见[真实材料demo记录](../../../../research/darpa/2026-10-09-real-material-demo.md)。导入权限已改为复用真实账户的CurrentUser投影，针对性6 passed、提交门禁735 passed；完整回归仍在运行，尚未提交修复。
 
 2026-10-09，用户进一步询问处理日志和metadata可视化，尚未确定管理方案。本次只读核查：已有knowledge_processing_spans及最新attempt阶段API，前端能显示三个阶段状态/错误，但没有耗时、历史及质量诊断；网页上传未提供业务归属控件，API支持的custom_metadata不会传播到DARPA范围索引，只有文档metadata中的document_type/program_nids/notice_ids会传播到chunks和ES。建议按材料归属、解析结果、处理记录组织详情，文档层维护业务归属并统一网页/脚本入口；无需单文档解析配置覆盖。前端uploadDocument仍发送后端已不读取的旧processing_config，待清理。本次没有实施，完整证据与建议见[配置与前端场景梳理](../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md#处理记录与-metadata-管理补充核查)。
 
@@ -154,7 +159,7 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
-- 用户继续讨论时先读取开发记录；接入代码、迁移脚本和隔离环境端到端验证已完成，开发库配置迁移与空知识库创建已执行，正式服务部署及真实材料验收尚未执行。全域预算／Award／成果模型不在此次接入实现范围内。
+- 用户继续讨论时先读取开发记录和真实材料demo记录；接入代码、迁移脚本、隔离环境端到端及四项目真实材料解析/检索已完成。正式批次材料仍待准备人员交付，生产部署未执行；test库网页体验待用户登录验收。全域预算／Award／成果模型不在此次接入实现范围内。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
 - 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
 - 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。

@@ -1,0 +1,86 @@
+# DARPA 真实材料 demo
+
+2026-10-09，按用户要求在开发机创建独立 test 知识库，以四个真实项目验证交付包接收、解析、索引、摘要和范围检索。
+
+## 知识库与访问
+
+- 名称：`DARPA test 知识库`。
+- UUID：`8cc68ae0-616a-4808-9ac8-fa985462b250`。
+- 按当前创建服务复制默认配置：父段4096/子段1024字符、重叠200/204；正文 builtin、PDF PaddleOCR-VL、Office AnyDoc；图片 OCR、英文图片描述、摘要、关键词和向量索引开启。Wiki、graph、结构化提取关闭。
+- 保持正式库 `3b310c70-d348-4d11-ad19-830b988f7004` 不变，没有 Agent 绑定。
+- 私有网络访问：`http://100.92.227.64:15016/login`，使用已有开发账号；本机可用 `http://127.0.0.1:15016/login`。
+- 本地 SSH 转发 tmux：`darpa-demo-forward`。开发机 tmux：`darpa-kb-demo-api`、`darpa-kb-demo-web`、`darpa-kb-demo-worker`。API和前端仅监听远端loopback 6016/5016；没有新增公网入口。
+- Worker只消费 `knowledge_core,embedding`，并发1；启动前这两个队列为空。已连接配置中的broker并报告ready。CLI自身串行处理，不依赖worker。
+- 前端需要 webpack 开发模式；当前工作树的 node_modules 链接与 Turbopack 根目录检查不兼容。未修改前端源码。
+
+## 材料和来源
+
+| 项目 | program_nid | 公告编号 | 原附件 |
+| --- | --- | --- | --- |
+| ASIMOV | 3304 | HR001124S0011 | Amendment-02征集书PDF、FAQ v1.3 PDF |
+| OPTIMA | 3493 | HR001123S0026 | Amendment-02征集书PDF、2023-03-20 FAQ PDF |
+| SPRINT | 3572 | HR001123S0031 | 完整征集DOCX、Program Overview PDF |
+| ASSERT | 3763 | HR001123S0047 | 完整征集PDF、FAQ v2 2023-09-05 PDF |
+
+每项目四份：项目介绍、公告正文、两份附件。合计16份，7 PDF共152页、1 DOCX、8份正文。压缩包3,540,063 bytes。
+
+项目字段和正文来自 `darpa_program`；公告字段和全文来自 `sam_opportunity`；项目公告关系来自 `darpa_program_sam_mapping`。原附件按 `attachments_json.files` 精确匹配，从既有 OSS 下载，保留原始字节。材料直接项目归属另结合标题和全文检查。
+
+本次没有重新从官网下载，也没有确认官网最新版本。样本为既有历史采集材料，不代表公告全部附件齐全；未将既有摘要或解析文本冒充原件。离线检查0错误/0警告，8附件均可打开，DOCX另用本地AnyDoc试读。ASIMOV部分PDF文本层有字体字符异常，需要以正式Paddle解析结果和原文问答验证质量。
+
+本地材料目录：`tmp/darpa-real-demo-20261009/`，其中保留ZIP、六CSV交付目录、`HANDOFF.md`、`document-inventory.csv`、`source-evidence.json`、`attachment-scope.csv` 和 `demo-questions.md`。原件、源库导出和运行证据均不进入Git。
+
+## 运行入口
+
+SSH：`fayu-dev-tsk`。
+
+后端工作树：`/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`。
+
+前端工作树：`/home/tsk/projects/darpa-kb-config-frontend/frontend`。
+
+后端相对目录：
+
+- 材料：`.test-impact/darpa-real-demo-20261009/`。
+- 运行证据：`.test-impact/darpa-real-demo-runtime-20261009/`，包括 `knowledge-base.json`、`import.log`、`api.log`、`web-webpack.log`、`worker.log`、`inspect_demo.py`、`verify_demo.py`。
+- 原件及解析产物：`data/knowledge/`，API、CLI和worker使用同一根目录。
+
+已执行 `plan`，确认新增16份、复用0份，无冲突。随后执行 `import --yes`。重试应沿用库UUID、材料UUID与导入名 `darpa-real-demo-20261009`；使用 `process` 继续处理未完成材料，无需重新创建库。
+
+```bash
+UV_NO_SYNC=1 TMPDIR="$PWD/.test-impact/tmp" PYTHONPATH="$PWD" \
+uv run --no-sync python -m app.modules.knowledge.ingestion \
+  --env-file /home/tsk/projects/darpa_fullstack/darpa_backend/.env \
+  --scratch-root .test-impact/darpa-real-demo-runtime-20261009/scratch \
+  status --knowledge-base-id 8cc68ae0-616a-4808-9ac8-fa985462b250 \
+  --name darpa-real-demo-20261009 --actor-user-id 1
+```
+
+导入权限复用 `CurrentUser.from_user_account`：真实账户表以 `role=admin` 保存管理员，投影后为 `SUPER_ADMIN`。普通用户和inactive管理员仍应拒绝。代码与真实PostgreSQL权限回归由本轮修复提交保存。
+
+## 验证状态
+
+16份原件全部完成解析、索引与摘要，`import`退出码0、errors为空；`verify_demo.py`退出码0。
+
+| 产物 | 数量 |
+| --- | ---: |
+| 父段 parent_text | 155 |
+| 正文子段 text | 838 |
+| 文档摘要 summary | 16 |
+| 图片 OCR image_ocr | 2 |
+| 图片描述 image_caption | 2 |
+
+共1013条数据库chunk记录，`index_status=ready`；此数字包含父段，不能当作向量条数。所有chunk的 `document_type/program_nids/notice_ids` 与所属文档一致。每项目4份材料，每公告3份，项目介绍不挂公告。
+
+真实检索调用正式 `search_service.search`、配置中的embedding和ES，11项全部通过，无degradation。五个中文问题的混合检索均命中相应原附件，另分别检查OPTIMA英文问题在keyword/dense/hybrid下召回FAQ，以及ASIMOV项目与OPTIMA公告交集在三种模式下为空。检索完整响应保存在 `retrieval-results.json`，摘要在 `retrieval.log`。
+
+逐项阅读返回的非summary正文，确认以下答案依据确实存在：
+
+- ASIMOV FAQ：项目和单团队预算不公开，不可编造金额。
+- OPTIMA FAQ：室温或300K；8位整数MAC及完整8位算术准确性。
+- SPRINT DOCX：Phase1A概念设计/CoDR，Phase1B初步设计、风险降低、有限详细设计/PDR。
+- SPRINT介绍PDF：42个月首飞目标；征集DOCX另明确以合同授予为时间起点。
+- ASSERT FAQ：一份提案聚焦单技术方案，足够不同的方案可分别提交。
+
+这些结果证明所测证据可解析和召回，没有逐页人工验收152页版面、阅读顺序或所有图片。ASIMOV关键预算问答可读，不能由此推断全文OCR无损。前端日志和metadata管理仍沿用既有功能，没有新建管理方案。
+
+网页登录页曾成功加载，后续DOM读取被内置浏览器URL安全策略拦截。尚未完成已登录页面的交互验收，未绕过该限制；不能据HTTP200声称文档详情和检索界面均已验收。私有转发下直接访问未登录的业务路径会被middleware重定向到远端端口的localhost地址，应从上述 `/login` 进入。Worker报告ready，但本次16文档经CLI处理，网页上传的实际排队消费尚未独立验收。
