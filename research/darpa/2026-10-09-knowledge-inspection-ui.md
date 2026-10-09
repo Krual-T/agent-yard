@@ -4,6 +4,7 @@
 
 ## 页面行为
 
+- `/knowledge-bases` 是独立一级页面，以卡片展示知识库；`/knowledge-bases/[id]` 展示单个知识库，并提供返回列表。两层均使用独立布局，没有平台侧栏；详情不显示其他知识库列表。登录与管理员权限校验继续使用原有组件。
 - 材料列表显示类别、所属项目、关联公告、正文处理和摘要状态；支持名称筛选及项目／公告交集范围。业务名称优先取同库项目介绍和公告正文的标题，缺少名称时显示已知ID。
 - 点击材料名称打开详情，包含材料信息、原件与解析结果、分段、图片与摘要、处理记录。材料来源以安全的HTTP(S)链接展示，原始metadata及UUID折叠保存。
 - 原件和 `parsed.md` 可鉴权下载；PDF、图片和文本支持查看，Word等格式提供原件下载及解析正文。解析结果提供Markdown原文和阅读视图，支持表格、公式及文档内部图片资源。
@@ -23,7 +24,9 @@
 - 分段列表／详情补充已有metadata、image_info及字符位置；现有分页继续使用。
 - 检索响应补充真实 `matched_chunk_ids`，父段补全及合并继续保留实际命中身份。
 
-前端修改文件：`app/(dashboard)/knowledge-bases/page.tsx`、`components/knowledge/document-detail.tsx`、`lib/api.ts`、`lib/knowledge-display.ts`。后端沿现有knowledge模块补充读接口、处理诊断及检索命中身份。
+前端页面位于 `app/knowledge-bases/`，列表和详情复用 `components/knowledge/knowledge-bases-manager.tsx`；材料详情位于 `components/knowledge/document-detail.tsx`，接口及展示逻辑位于 `lib/api.ts`、`lib/knowledge-display.ts`。后端沿现有knowledge模块补充读接口、处理诊断及检索命中身份。
+
+顶部项目／公告范围来自当前库文档metadata中的 `program_nids`／`notice_ids`，由交付材料关系表写入。下拉名称优先取库内项目介绍、公告正文的标题，没有标题时显示ID。列表加载全部分页后在浏览器筛选；检索将ID作为请求参数传给后端，在ES召回前过滤，同时选两类时取交集。未选择的维度不传筛选条件；普通上传缺少业务归属时仍在“全部”范围可见。这些选项没有查询全站项目／公告目录。
 
 ## 验证与运行
 
@@ -32,6 +35,8 @@
 16份demo的原件及解析产物已复制到原后端 `data/knowledge/objects/8cc68ae0-616a-4808-9ac8-fa985462b250/`，与开发副本逐文件一致；原目录已有文件保留。材料交付包和运行证据也复制到原后端 `.test-impact/`。数据库和ES仍使用同一开发环境，无需重新导入或生成向量。
 
 前端提交 `31e0475`，后端材料检查提交 `0e99c37`、存储目录修复 `3927cf2`，均未push。前端TypeScript通过、ESLint零错误（保留5项既有Patent import警告），最终production build通过、56/56页面。独立审阅发现的未完成文档详情404、旧轮询串选择、图片命中缺祖父上下文三项均已修复并复核。
+
+独立一级页面调整已在原目录提交 `0dafde8`，未push。修改文件ESLint零错误／零警告；生产build及TypeScript通过，路由产物包括 `/knowledge-bases` 和 `/knowledge-bases/[id]`。独立布局提供单独滚动区域，兼容全局body禁止滚动的规则。已使用 `./service/frontend-start.sh` 重启7000前端；后端和数据保持原有运行状态。构建记录为 `service/.run/knowledge-layout-build.log`。
 
 后端提交门禁735 passed、3 skipped、6 deselected。PostgreSQL／ES专项去重后21 passed、2 skipped：资源与权限、分段分页、历史记录、诊断持久化及真实命中关联；跳过项缺真实rerank／embedding凭据。
 
