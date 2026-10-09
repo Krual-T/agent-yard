@@ -5,6 +5,9 @@ description: 恢复思考回流、持续技能执行的实验设想，以及 A10
 tags: [continuity, research, embodied-agent, feedback, reinforcement-learning]
 status: draft
 sources:
+  - id: user-review-concern-20261009
+    resource: conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6
+    author: human:tang-shaokun
   - id: user-experiment-intent
     resource: conversation://2026-10-08/embodied-feedback-agent
     author: human:tang-shaokun
@@ -25,6 +28,8 @@ sources:
 
 ## 当前状态与助手建议
 
+2026-10-09回看8日时，本人说明想动手是因为“光说没法想清楚”，希望实际做才能发现问题；同时因完全不了解该领域而犹豫，担心助手简化后的方案与自己想做的不一样，感觉若只有动作和语言输出便缺少与其他工作的差异。这是本人对草案的疑虑，不是已核实的新颖性结论。具体不能舍弃的核心尚待澄清，不能把愿意实验等同于批准当前简化方案。[本人回述](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
+
 已形成[实验草案](../../../../research/embodied-feedback-agent/EXPERIMENT_PROPOSAL_20261008.md)，属于助手建议，尚未由用户冻结为最终技术决定。建议 Qwen3-VL-2B-Instruct、Habitat/PARTNR 配套单机器人场景与冻结导航/抓取/放置技能、同主干思考 token 与技能双输出、行为克隆预热后 PPO。
 
 公开资料确认 PARTNR 有单机器人配置、learned skills 和权重下载说明；部分技能和感知依赖仿真真值。首版应明确受控感知及底层定位权限，避免声称纯视觉端到端机器人。运行环境、checkpoint 兼容性、取消语义、A100 吞吐与训练效果均未实测。
@@ -33,4 +38,4 @@ sources:
 
 ## 下一步
 
-先在配套环境验收固定技能的导航—抓取—放置、执行中取消与持物；同时确认实际可用 A100 数量、显存和时长。再做 2B 模型双输出及小数据行为克隆 pilot，测显存、视觉前向和 rollout 吞吐。依赖与接口通过后才扩大 PPO 和场景实验；具体合同、数据模态、对照与停止条件以草案为准。
+先澄清本人认为简化丢失了什么：现有草案仍保留思考回流与技能持续执行，但这些是否覆盖本人想验证的核心尚未确认。当前复盘先恢复其判断，不据此启动安装或训练。对齐后再修订实验范围与草案；原建议的固定技能验收、A100资源确认、双输出BC pilot及后续PPO均为待采纳路线。
