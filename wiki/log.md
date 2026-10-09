@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-09
+* **Update**: 蓝藻导师汇报统一三节标题并补写专家选择优化过程及两类失败样图
 * **Update**: 知识库改为独立总览与单库详情页面，补充范围筛选实现说明
 * **Update**: DARPA 前后端与demo文件已合回原目录，生产构建及service/run.sh启动验收通过
 * **Update**: 为导师汇报加入三场景mIoU、测试专家选择热力图与整体路由收益对比

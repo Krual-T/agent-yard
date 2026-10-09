@@ -218,12 +218,42 @@ def overall_comparison(data):
     save(fig, "03-overall-miou-comparison")
 
 
+def failure_examples():
+    source = ROOT.parents[1] / "tmp/router-failures-20261007/visuals"
+    cases = {c["case_id"]: c for c in load("results-router-failures-20261007/visual-audit.json")["cases"]}
+    for case_id, title, stem in [
+        ("case-02", "选错专家造成大片蓝藻漏检", "04-routing-failure"),
+        ("case-04", "三个专家共同漏检", "05-shared-expert-failure"),
+    ]:
+        selected = cases[case_id]["input"]["selected"]
+        fig, axes = plt.subplots(1, 5, figsize=(15, 4.4))
+        fig.subplots_adjust(left=.025, right=.975, bottom=.045, top=.69, wspace=.06)
+        fig.text(.5, .96, title, ha="center", va="top", fontsize=21, weight="bold")
+        fig.text(.5, .85, "低学习率版本诊断 · 标注与预测图中，白色为蓝藻，黑色为背景",
+                 ha="center", va="top", fontsize=11, color=SUB)
+        files = ["rgb896.png", "gt.png", *[s + "_mask.png" for s in SCENES]]
+        labels = ["输入图片", "人工标注", *EXPERT_LABELS]
+        for i, (ax, filename, label) in enumerate(zip(axes, files, labels)):
+            chosen = i >= 2 and SCENES[i-2] == selected
+            ax.imshow(plt.imread(source / case_id / filename), cmap="gray", vmin=0, vmax=1)
+            ax.set_title(label + ("（当时选中）" if chosen else ""), fontsize=12,
+                         color="#234C74" if chosen else "#333A43",
+                         weight="bold" if chosen else "normal", pad=10)
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for spine in ax.spines.values():
+                spine.set_color("#CAD0D7")
+                spine.set_linewidth(.6)
+        save(fig, stem)
+
+
 def main():
     setup()
     data = prepare()
     scene_performance(data)
     selection_heatmap(data)
     overall_comparison(data)
+    failure_examples()
     (OUT / "chart-data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({"output": str(OUT), "overall_miou": data["overall_miou"],
                       "selection_counts": data["selection_counts"],
