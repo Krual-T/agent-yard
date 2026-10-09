@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: knowledge-inspection-ui
+    resource: ../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md
+    author: system:jarvis
   - id: demo-official-source-audit
     resource: ../../../../research/darpa/2026-10-09-demo-official-source-audit.md
     author: system:jarvis
@@ -72,13 +75,13 @@ sources:
 
 2026-10-09，用户要求在开发机用3–5个真实项目制作demo。已创建独立“DARPA test 知识库”，UUID `8cc68ae0-616a-4808-9ac8-fa985462b250`，复制当前默认配置、不绑定Agent；ASIMOV/OPTIMA/SPRINT/ASSERT各4份材料，共16份，7PDF/1DOCX/8正文。项目、公告正文及关系来自既有源数据库，8附件从登记的OSS原件下载，本次未重新从官网下载或核验最新版本。完整包及逐份来源证据在 `tmp/darpa-real-demo-20261009/`，开发机同名目录位于后端工作树 `.test-impact/` 下。所有材料已完成解析、索引和摘要，生成155父段、838正文子段、16摘要、2图片OCR、2图片描述；11项正式服务检索检查通过，五个中文问题可召回相应英文原文，三种检索模式的项目/公告空交集均正确，所有chunk业务metadata与文档一致。关键问答已核对返回原文，未宣称全量OCR无损。开发机API/前端/worker已启动，私有访问 `http://100.92.227.64:15016/login`，网页登录交互被内置浏览器URL策略拦截，尚未验收；worker ready但网页上传消费尚未独立验证。入口、恢复命令及限制见[真实材料demo记录](../../../../research/darpa/2026-10-09-real-material-demo.md)。导入权限已改为复用真实账户的CurrentUser投影，后端提交 `34a8489`、未push；针对性6 passed，提交门禁14+735 passed，完整回归952 passed、27 skipped，跳过边界见demo记录。开发工作树干净。
 
-2026-10-09，用户进一步询问处理日志和metadata可视化，尚未确定管理方案。本次只读核查：已有knowledge_processing_spans及最新attempt阶段API，前端能显示三个阶段状态/错误，但没有耗时、历史及质量诊断；网页上传未提供业务归属控件，API支持的custom_metadata不会传播到DARPA范围索引，只有文档metadata中的document_type/program_nids/notice_ids会传播到chunks和ES。建议按材料归属、解析结果、处理记录组织详情，文档层维护业务归属并统一网页/脚本入口；无需单文档解析配置覆盖。前端uploadDocument仍发送后端已不读取的旧processing_config，待清理。本次没有实施，完整证据与建议见[配置与前端场景梳理](../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md#处理记录与-metadata-管理补充核查)。
+2026-10-09，用户已授权在开发机完成材料检查界面。前端提交 `31e0475`、后端 `0e99c37`、下载目录修复 `3927cf2`，未push；实现材料归属、原件与解析正文、父子分段、图片OCR/描述、摘要、历史处理记录、耗时、只读配置，以及项目／公告交集检索和真实命中片段跳转。新处理将解析器、警告、质量信号、图片统计保存到已有span metadata；16份demo未重处理，旧诊断明确“未记录”。没有新增表、配置覆盖或metadata编辑；网页普通上传仍无业务归属控件，custom_metadata不自动进入DARPA范围索引，旧processing_config发送已删除。真实HTTP已验证16份材料资源／分段／历史记录和范围检索，修复既有HTTP路径使用data而处理链使用knowledge的存储目录错配。验证结果、服务恢复和限制见[材料检查界面](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md)。用户明确暂缓项目在研／非在研与公告状态细节。
 
 2026-10-09，本人明确配置主要逻辑为“创建知识库时复制默认配置”，暂不提供处理配置修改API，也不做单文档配置覆盖。已在开发分支实现并提交：创建时独立复制并保存，该库材料统一读取；前端处理配置只读，名称和说明仍可编辑。摘要开关归入既有 `indexing_strategy.summary_enabled`，默认开启。后端提交 `edc2b7b`，前端 `bc5d9db`、`b0e207f`，两处工作树干净。完整回归接续完成949 passed、27 skipped，其中一次数据库连接准备超时重试通过；真实解析与摘要专项2 passed，前端TypeScript通过、ESLint零错误。没有新增表或列、没有修改业务数据库或部署；跳过边界及详细证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。
 
 同日只读对比开发库UUID `3b310c70-d348-4d11-ad19-830b988f7004`与当前创建函数生成配置：数据库仅缺少后来加入的 `indexing_strategy.summary_enabled`，当前代码按true读取，配置类型补齐后无差异。与原始默认实例相比，`summary_model_id`、`profile_config.model_id`、`wiki_config.synthesis_model_id`由application:summary填成application:chat，这是当前运行环境未设置独立摘要模型时的创建逻辑，新建库也相同。未修改数据库。
 
-同日[配置与前端场景梳理](../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md)按最新决定维护：配置来源为创建默认值、已保存库配置、运行环境与查询参数。代码核查发现解析quality_signals/warnings未持久化、图片未关联统计未被主流程保存、单图片增强失败可阻断整份文档索引、长摘要拼接截断等边界。原件/结果对照、质量诊断和进一步的页面整理仍是待讨论建议，尚未实施；本人已确认的解析、分段和增强取值保持不变。
+同日[配置与前端场景梳理](../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md)明确配置来源为创建默认值、已保存库配置、运行环境与查询参数。后续已补齐新处理的quality_signals/warnings和图片处理统计持久化，以及原件/结果对照与页面整理；单图片增强失败可阻断整份文档索引、长摘要拼接截断等边界仍存在。本人已确认的解析、分段和增强取值保持不变。
 
 2026-10-08，用户已完成逐项配置决定，明确授权按建议统一实施；知识库名称确认为“DARPA 项目与公告知识库”，并纠正知识库与 Agent 无关，本任务不做 Agent 绑定。[配置说明与决定记录](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md) 保存字段用途、完整取值及实际验证边界，并持续维护2026-10-09的配置入口约束。后端沿用 Pydantic `KnowledgeBaseConfiguration`，由 `management/knowledgebase_config.py` 维护统一默认实例；创建时独立复制并校验，写入现有配置列。
 

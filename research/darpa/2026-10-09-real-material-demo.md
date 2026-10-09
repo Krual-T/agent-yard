@@ -8,10 +8,11 @@
 - UUID：`8cc68ae0-616a-4808-9ac8-fa985462b250`。
 - 按当前创建服务复制默认配置：父段4096/子段1024字符、重叠200/204；正文 builtin、PDF PaddleOCR-VL、Office AnyDoc；图片 OCR、英文图片描述、摘要、关键词和向量索引开启。Wiki、graph、结构化提取关闭。
 - 保持正式库 `3b310c70-d348-4d11-ad19-830b988f7004` 不变，没有 Agent 绑定。
-- 私有网络访问：`http://100.92.227.64:15016/login`，使用已有开发账号；本机可用 `http://127.0.0.1:15016/login`。
+- 私有网络访问：`http://100.92.227.64:15016/login`，使用已有开发账号。当前SSH转发绑定此私有IP。
 - 本地 SSH 转发 tmux：`darpa-demo-forward`。开发机 tmux：`darpa-kb-demo-api`、`darpa-kb-demo-web`、`darpa-kb-demo-worker`。API和前端仅监听远端loopback 6016/5016；没有新增公网入口。
 - Worker只消费 `knowledge_core,embedding`，并发1；启动前这两个队列为空。已连接配置中的broker并报告ready。CLI自身串行处理，不依赖worker。
-- 前端需要 webpack 开发模式；当前工作树的 node_modules 链接与 Turbopack 根目录检查不兼容。未修改前端源码。
+- 前端需要 webpack 开发模式；当前工作树的 node_modules 链接与 Turbopack 根目录检查不兼容。
+- 材料管理页面已完成后续改造，见[材料检查界面](2026-10-09-knowledge-inspection-ui.md)：详情、原件与正文对照、分段及图片、处理历史、范围检索和只读配置。前端构建通过；后端全套962 passed／28 skipped，存储目录修复专项11 passed，运行中16份demo真实HTTP验收通过。已重载开发API和worker。
 
 ## 材料和来源
 
@@ -87,6 +88,6 @@ uv run --no-sync python -m app.modules.knowledge.ingestion \
 - SPRINT介绍PDF：42个月首飞目标；征集DOCX另明确以合同授予为时间起点。
 - ASSERT FAQ：一份提案聚焦单技术方案，足够不同的方案可分别提交。
 
-这些结果证明所测证据可解析和召回，没有逐页人工验收152页版面、阅读顺序或所有图片。ASIMOV关键预算问答可读，不能由此推断全文OCR无损。前端日志和metadata管理仍沿用既有功能，没有新建管理方案。
+这些结果证明所测证据可解析和召回，没有逐页人工验收152页版面、阅读顺序或所有图片。ASIMOV关键预算问答可读，不能由此推断全文OCR无损。后续已实现[材料检查界面](2026-10-09-knowledge-inspection-ui.md)，业务归属和metadata只读展示，尚未新增归属编辑入口。
 
 网页登录页曾成功加载，后续DOM读取被内置浏览器URL安全策略拦截。尚未完成已登录页面的交互验收，未绕过该限制；不能据HTTP200声称文档详情和检索界面均已验收。私有转发下直接访问未登录的业务路径会被middleware重定向到远端端口的localhost地址，应从上述 `/login` 进入。Worker报告ready，但本次16文档经CLI处理，网页上传的实际排队消费尚未独立验收。

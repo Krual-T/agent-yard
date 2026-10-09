@@ -1,0 +1,59 @@
+# DARPA 知识库材料检查界面
+
+2026-10-09，用户授权在开发机实现文档详情、项目／公告范围检索、处理记录与只读配置整理。工作延续现有前后端工作树，使用已导入的16份真实demo材料。知识库UUID为 `8cc68ae0-616a-4808-9ac8-fa985462b250`。
+
+## 页面行为
+
+- 材料列表显示类别、所属项目、关联公告、正文处理和摘要状态；支持名称筛选及项目／公告交集范围。业务名称优先取同库项目介绍和公告正文的标题，缺少名称时显示已知ID。
+- 点击材料名称打开详情，包含材料信息、原件与解析结果、分段、图片与摘要、处理记录。材料来源以安全的HTTP(S)链接展示，原始metadata及UUID折叠保存。
+- 原件和 `parsed.md` 可鉴权下载；PDF、图片和文本支持查看，Word等格式提供原件下载及解析正文。解析结果提供Markdown原文和阅读视图，支持表格、公式及文档内部图片资源。
+- 分段显示内容、类型、检索启用及索引状态，支持按类型和原句查找。正文子段显示父段；图片增强片段显示关联原图、所属正文及父段上下文。字符位置明确区别于原件页码。
+- 摘要和图片描述标识为生成内容；父段、正文、图片文字、摘要计入分段总数，分段总数不表示向量数量。
+- 处理记录支持历史attempt选择、各阶段起止时间、耗时和错误。新处理保存实际解析器、warnings/quality_signals、图片处理统计；历史记录没有保存这些信息时显示“未记录”。摘要状态独立展示，阶段耗时不包含后续摘要生成。
+- 待处理、失败和取消文档仍可查看原件与处理历史，分段仅在正文处理完成后读取。切换知识库或展开不同材料时，旧请求结果不会写入新选择的列表或阶段面板。
+- 内容检索默认混合模式，可选择关键词／语义／混合并使用项目／公告范围。结果区分片段类型及上下文补全；详情使用 `matched_chunk_ids` 展示实际命中片段及其上下文。
+- 配置首先展示生效规则，完整参数折叠只读。名称和说明沿用现有编辑入口；普通上传读取所属知识库配置。
+
+## 接口与存储
+
+复用文档metadata、resources/resource_bindings、chunks和knowledge_processing_spans，没有新增数据库表或配置覆盖机制。
+
+- `GET /knowledge-bases/{kb}/documents/{doc}/resources`：返回资源handle、relation、kind、名称、mime、大小及状态，不暴露存储物理路径；内容沿用鉴权的 `/resources/{handle}/content`。
+- `GET /knowledge-bases/{kb}/documents/{doc}/stages?all_attempts=true`：返回历史阶段的attempt、span关系、duration、错误和diagnostics；默认仍只取最新处理。
+- 分段列表／详情补充已有metadata、image_info及字符位置；现有分页继续使用。
+- 检索响应补充真实 `matched_chunk_ids`，父段补全及合并继续保留实际命中身份。
+
+前端修改文件：`app/(dashboard)/knowledge-bases/page.tsx`、`components/knowledge/document-detail.tsx`、`lib/api.ts`、`lib/knowledge-display.ts`。后端沿现有knowledge模块补充读接口、处理诊断及检索命中身份。
+
+## 验证与运行
+
+前端工作树：`fayu-dev-tsk:/home/tsk/projects/darpa-kb-config-frontend/frontend`。
+
+后端工作树：`fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`。
+
+前端提交 `31e0475`，后端材料检查提交 `0e99c37`、存储目录修复 `3927cf2`，均未push。前端TypeScript通过、ESLint零错误（保留5项既有Patent import警告），最终production build通过、56/56页面。独立审阅发现的未完成文档详情404、旧轮询串选择、图片命中缺祖父上下文三项均已修复并复核。
+
+后端提交门禁735 passed、3 skipped、6 deselected。PostgreSQL／ES专项去重后21 passed、2 skipped：资源与权限、分段分页、历史记录、诊断持久化及真实命中关联；跳过项缺真实rerank／embedding凭据。
+
+重载后真实HTTP验收暴露已有装配错误：`AppResources.from_settings` 用通用 `paths.data` 构造下载存储，而CLI、处理运行时和worker使用 `paths.knowledge`。已统一到知识库目录；真实文件回归先复现缺失 `data/objects`，修复后连同应用生命周期和文档inspection共11 passed，补充提交门禁735 passed、3 skipped、6 deselected。没有搬移或重处理16份材料。
+
+修复后，运行中6016服务的只读HTTP验收1 passed：16份材料、34个资源、32份原件／正文下载的字节数、完整分段分页和父子／图片资源关联、历史记录及5种关键词范围检索均通过，检索命中ID可回查；64条既有处理span的状态和metadata保持原样。证据位于后端 `.test-impact/inspection-live-results.json`、`inspection-live-http.log`。本轮未将HTTP关键词检查冒充三种模式新验收；前轮真实dense/hybrid的测试见demo记录。
+
+完整后端 `uv run python -m pytest -q tests` 退出码0：962 passed、28 skipped、17 warnings，耗时1031.58秒。该进程在 `0e99c37` 时启动；后续单行存储目录修复由上述11项和补充门禁验证。全套未提供外部服务和live验收的专用环境变量，相关用例可跳过；运行中服务的live验收已另行显式提供环境并通过。全套日志为 `.test-impact/inspection-full-regression.log`。
+
+开发访问入口沿用 `http://100.92.227.64:15016/login`；本地tmux转发 `darpa-demo-forward` 连接开发机loopback 5016。进入“知识平台”，选择“DARPA test 知识库”。
+
+API与worker启动脚本保存在后端 `.test-impact/darpa-real-demo-runtime-20261009/start_api.py`／`start_worker.py`，加载既有开发环境并明确使用工作树 `data/knowledge`。在该后端工作树执行 `PYTHONPATH=. .venv/bin/python <脚本路径>`；API监听127.0.0.1:6016，worker队列knowledge_core/embedding、并发1。脚本和运行日志不进入Git。
+
+内置浏览器访问该私有站点仍受到URL策略限制，未绕过限制；不能把构建或接口验证表述成已完成登录页面交互验收。16份demo没有重新解析，因此历史记录未保存的质量诊断不会自动补齐。项目状态及公告期限的材料准备细节按用户要求暂缓。
+
+## 建议试用顺序
+
+1. 进入“知识平台”并选中“DARPA test 知识库”，应有16份材料。按ASIMOV筛选应有4份，再选该项目公告应剩3份；项目介绍只有项目归属。
+2. 打开ASIMOV FAQ，核对来源和公告归属；在“原件与解析结果”并排检查PDF和正文，再看“分段”的父子上下文。长度是字符，位置不是PDF页码。
+3. 在“处理记录”查看解析、分段（含图片增强）、索引（含向量化）的耗时。旧demo缺少新诊断时应显示“未记录”，不是零警告或无图片。
+4. 使用混合检索提问“ASIMOV单个团队的预算是多少”，看实际命中FAQ及上下文。原文不公开预算，不应编造金额；点开命中片段应进入对应材料详情。
+5. 选择ASIMOV项目与OPTIMA公告的交集进行检索，应无结果。清空范围后再检索，确认范围条件确实生效。
+6. 最后看只读配置概要：父4096／子1024，图片增强及摘要开启；名称／说明可以编辑，解析参数不提供修改或单文档覆盖。
+
+普通网页上传没有项目／公告归属填写入口；这轮只把已有归属和处理产物展示出来，不能据此认为网页上传已经等价于协议脚本导入。
