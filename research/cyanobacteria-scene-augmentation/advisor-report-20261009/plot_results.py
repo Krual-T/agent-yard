@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patches import Rectangle
 import numpy as np
 
 
@@ -125,35 +126,48 @@ def save(fig, stem):
 
 
 def scene_performance(data):
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 6.6), sharey=True)
-    fig.subplots_adjust(left=.205, right=.947, top=.76, bottom=.21, wspace=.21)
-    header(fig, "三个专家、Baseline 与 MAE：各场景分得怎么样？",
-           "最终机制增强测试集 · 每场景 579 张 · 所有面板横轴均为 mIoU（%），从 0 起算")
-    for ax, label, values in zip(axes, SCENE_LABELS, data["scene_miou"]):
-        ax.barh(range(5), values, height=.57, color=COLORS)
-        ax.set_title(label, fontsize=15, pad=17)
-        ax.set_xlim(0, 103)
-        ax.set_xticks([0, 25, 50, 75, 100])
-        ax.set_xlabel("mIoU（%）", fontsize=11)
-        ax.set_yticks(range(5), MODEL_LABELS)
-        ax.tick_params(axis="both", length=0, pad=8)
-        ax.grid(axis="x", color="#E8EDEB", linewidth=.8)
-        ax.set_axisbelow(True)
-        for spine in ax.spines.values():
-            spine.set_visible(False)
-        for y, value in enumerate(values):
-            ax.text(value + 1.5, y, f"{value:.2f}", va="center", fontsize=10.5,
-                    weight="bold" if y == 4 else "normal", color=INK)
-    axes[0].invert_yaxis()
-    fig.text(.045, .095, "MAE 在三个场景均高于 Baseline；反光场景中，单独使用反光专家略高于 MAE。", fontsize=12)
-    fig.text(.045, .048, "分数由各场景的像素统计汇总；不是逐图 mIoU 的平均值。", fontsize=10.5, color=SUB)
+    fig, ax = plt.subplots(figsize=(11.8, 8.6))
+    fig.subplots_adjust(left=.26, right=.94, top=.76, bottom=.22)
+    header(fig, "各模型在三个场景上的分割表现",
+           "同一增强测试集 · 每场景 579 张 · 大字为 mIoU（%），小字为相对 Baseline 的差值")
+    values = np.asarray(data["scene_miou"]).T
+    cmap = LinearSegmentedColormap.from_list("performance", ["#F3F6F3", "#BBDCCB", "#21664F"])
+    mesh = ax.imshow(values, cmap=cmap, vmin=60, vmax=85, aspect="auto")
+    ax.set_xticks(range(3), SCENE_LABELS, fontsize=13)
+    ax.set_yticks(range(5), MODEL_LABELS, fontsize=12)
+    ax.xaxis.tick_top()
+    ax.tick_params(axis="both", length=0, pad=15)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    for row in range(5):
+        for col in range(3):
+            value = values[row, col]
+            rgb = np.asarray(cmap(mesh.norm(value))[:3])
+            linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+            luminance = float(linear @ np.array([.2126, .7152, .0722]))
+            color = "white" if luminance < .179 else "black"
+            ax.text(col, row-.14, f"{value:.2f}", ha="center", va="center",
+                    fontsize=21, weight="bold", color=color)
+            delta = "Baseline" if row == 0 else f"{value-values[0,col]:+.2f} 个百分点"
+            ax.text(col, row+.20, delta, ha="center", va="center", fontsize=11, color=color)
+    for col in range(3):
+        row = int(values[:, col].argmax())
+        ax.add_patch(Rectangle((col-.47, row-.46), .94, .92,
+                               fill=False, edgecolor="white", linewidth=2))
+    cax = fig.add_axes([.50, .145, .30, .014])
+    colorbar = fig.colorbar(mesh, cax=cax, orientation="horizontal", ticks=[60, 65, 70, 75, 80, 85])
+    colorbar.outline.set_visible(False)
+    colorbar.ax.tick_params(length=0, labelsize=10, pad=4)
+    fig.text(.26, .149, "颜色越深，mIoU 越高", fontsize=10.5, color=SUB)
+    fig.text(.045, .073, "白框标记每列最高分；差值以该列 Baseline 为参照。", fontsize=11.5)
+    fig.text(.045, .03, "分数按各场景像素统计汇总。反光专家 81.36%，略高于 MAE 的 81.13%。", fontsize=10.5, color=SUB)
     save(fig, "01-model-scene-miou")
 
 
 def selection_heatmap(data):
     fig, ax = plt.subplots(figsize=(10.8, 7.5))
     fig.subplots_adjust(left=.22, right=.94, top=.75, bottom=.25)
-    header(fig, "测试时，每类图片被交给了哪个专家？",
+    header(fig, "测试集专家选择分布",
            "最终 MAE · 行是输入场景，列是选中的专家 · 格内为图片数和行内占比")
     percent = np.array(data["selection_percent_by_row"])
     counts = np.array(data["selection_counts"])
