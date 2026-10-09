@@ -247,6 +247,52 @@ def failure_examples():
         save(fig, stem)
 
 
+def project_timeline():
+    # Approximate month positions read from Fig. 4.2-1 in the project-directory
+    # implementation plan, not the older Documents/ draft. Bars show planned
+    # windows only; status text records known scope as of 2026-10-09.
+    tasks = [
+        ("数据整理与标注质检", 0, 1.25, "分割数据完成；其余待核查", False),
+        ("分类模型研发", 1.05, 3.30, "已有初版，下一阶段重点", False),
+        ("分割基础模型研发", 1.05, 3.45, "本轮研发完成", True),
+        ("面积换算算法研发", 1.05, 4.25, "已有成果，待复核接入", False),
+        ("专家模型库研发", 2.15, 4.65, "三场景分割专家完成", True),
+        ("MAE 动态选择方法研发", 4.10, 5.60, "分割路由本轮研发完成", True),
+        ("系统集成与接口联调", 5.05, 6.35, "待本轮成果接入与联调", False),
+        ("测试整改与验收归档", 5.75, 6.95, "待完成本轮测试与验收", False),
+    ]
+    fig, ax = plt.subplots(figsize=(15, 8.4))
+    fig.subplots_adjust(left=.205, right=.74, top=.79, bottom=.12)
+    fig.text(.5, .96, "项目计划与当前进度", ha="center", va="top", fontsize=22, weight="bold")
+    fig.text(.5, .887, "2026 年 6—12 月 · 条形表示原计划时间窗口 · 右侧为 10 月 9 日完成状态",
+             ha="center", va="top", fontsize=11.5, color=SUB)
+    ax.set_xlim(0, 7)
+    ax.set_ylim(7.6, -.6)
+    ax.set_xticks(np.arange(7)+.5, [f"{m}月" for m in range(6, 13)], fontsize=12)
+    ax.xaxis.tick_top()
+    ax.set_yticks(range(8), [t[0] for t in tasks], fontsize=12)
+    ax.tick_params(axis="both", length=0, pad=12)
+    for edge in range(8):
+        ax.axvline(edge, color="#E6EAEE", linewidth=.8, zorder=0)
+    ax.axhspan(.5, 1.5, color="#EFF4F9", zorder=0)
+    ax.text(1.03, 1.04, "当前状态", transform=ax.transAxes, fontsize=12, weight="bold")
+    for row, (_, start, end, status, done) in enumerate(tasks):
+        ax.barh(row, end-start, left=start, height=.30,
+                color="#7193B3" if row == 1 else "#B6C0C9", zorder=2)
+        color = "#234C74" if row == 1 else ("#24755D" if done else "#60716D")
+        ax.text(1.03, row, status, transform=ax.get_yaxis_transform(), va="center",
+                fontsize=11.5, color=color, weight="bold" if done or row == 1 else "normal")
+    current = 4 + 8/31
+    ax.axvline(current, color="#234C74", linestyle=(0, (4, 4)), linewidth=1.3, zorder=3)
+    ax.text(current, -.055, "10/9 当前", transform=ax.get_xaxis_transform(),
+            ha="center", va="top", fontsize=11, color="#234C74")
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    fig.text(.205, .035, "时间窗口按实施方案原甘特图近似重绘；完成状态指本轮研发范围。",
+             fontsize=10.5, color=SUB)
+    save(fig, "06-project-timeline")
+
+
 def main():
     setup()
     data = prepare()
@@ -254,6 +300,7 @@ def main():
     selection_heatmap(data)
     overall_comparison(data)
     failure_examples()
+    project_timeline()
     (OUT / "chart-data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({"output": str(OUT), "overall_miou": data["overall_miou"],
                       "selection_counts": data["selection_counts"],
