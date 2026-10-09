@@ -110,6 +110,8 @@ sources:
 
 ## 当前状态
 
+- 2026-10-09真实续聊再次暴露问题：本人认为提问没有价值，纠正具身只是灵感且非主线、学校实验没什么挂心的。已在原交互规则修订：先整合证据和本人补充，形成有依据的理解；仅重要且无法从记录恢复的缺口或本人想展开的经历才追问，不每轮发问、不预设困扰、不把复盘转成技术咨询。本人结束话题时及时收束，整日成稿仍需明确收尾。接入比例不能证明体验有效，新规则尚待真实反馈。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6) [交互规则](../../../../.agents/skills/generate-periodic-report/references/evening-review.md)
+
 - 2026-10-09 已按本人反馈更新晚间开场与验收责任，提交 `b17a867`；正式来源配置已启用active。10-08真实新run `guided-review-20261009` 已complete封存并通过refresh-evidence绑定实际review，show包含原飞书与LifeKernel Codex材料；开发机DATGS backend对话/Git在该窗成功为空。提要补回具身实验、DARPA范围与配置决定，明确助手声明及未导入正式材料的边界。原通知、本人补充和旧sealed证据保留，仍awaiting_user，未重新通知或成稿。[来源配置](../../../../.agents/skills/generate-periodic-report/references/project-dialogue-sources.json) [交互规则](../../../../.agents/skills/generate-periodic-report/references/evening-review.md)
 - 10-02至08七天均未明确收尾，已有部分本人补充，不能称七天完全没聊；10-02至07的Codex补充仍未全面绑定。本人明确给刘洋评审方案发生在10-09，已存该日supplements，留待当晚。新sealed manifest冻结required_sources，历史报告按当时合同保持有效，欠账扫描按当前来源合同独立提示待补；启用不等于补完历史或体验已经通过。
 - 2026-10-08本人选择继续2026-10-02至10-07六天复盘，并回忆“这6天好像都没开会，但是有codex的对话”。六天各自review/dialogue.md已保存这条回述及实际来源，10-02/07提要已撤掉以同步会为默认入口的旧问题。保留“好像”的不确定性，10-05已提及的放假状态不外推为六天假期起止；六天均awaiting_user，未明确收尾、未成稿、未重复通知。[本人回述](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
