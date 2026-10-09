@@ -4,15 +4,17 @@
 
 本人已确认采用下列配置，重复 OCR 暂时保留；开发环境已创建“DARPA 项目与公告知识库”，ID为 `3b310c70-d348-4d11-ad19-830b988f7004`，永久document库，创建账号为开发管理员id=1。数据库回读确认配置与下表一致，本任务不涉及Agent绑定，也未导入正式材料。统一默认配置、公开字段限制及分段修复已实现，真实服务验证通过；代码存在及样本通过均不能证明正式材料的解析和检索质量。
 
-代码位置：开发机 `fayu-dev-tsk`，后端 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`，本轮配置提交 `1998a7b`；前端本轮工作树 `/home/tsk/projects/darpa-kb-config-frontend`，配置提交 `06a4b95`，构建阻断修复 `5b9c987`。前次运行证据见[配置核查](2026-10-08-knowledge-configuration-audit.md)。
+代码位置：开发机 `fayu-dev-tsk`，后端 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`，默认取值提交 `1998a7b`，创建时复制、整库共用配置提交 `edc2b7b`；前端工作树 `/home/tsk/projects/darpa-kb-config-frontend`，配置只读提交 `bc5d9db`、文案提交 `b0e207f`。当前验证与既有提交见[开发记录](2026-10-08-knowledge-ingestion-implementation.md)，前次运行证据见[配置核查](2026-10-08-knowledge-configuration-audit.md)。
 
 ## 已确定的结构
 
-- 配置由后端维护有类型的数据结构及统一默认实例；前端只提交需要覆盖的少数字段。
-- 每个知识库持有独立配置。创建时复制默认实例、合并允许覆盖的字段并校验，保存到现有 `knowledge_bases` 配置列。后续局部修改基于该知识库已保存配置合并，不重新套用全局默认值。
-- 沿用现有 Pydantic `KnowledgeBaseConfiguration` 及其校验能力。`management/knowledgebase_config.py` 维护 `DEFAULT_KNOWLEDGE_BASE_CONFIG`，并提供独立复制、应用模型角色填充及语言覆盖后的完整校验。
-- 默认实例不能被请求直接修改；嵌套对象需要独立复制。合并后重新运行模型校验，未知字段及不允许修改的字段明确拒绝。
-- 新建接口接受 `name/type/description` 及可选的 `vlm_config.description_language`；更新只接受名称、说明及图片描述语言，后端 schema 拒绝其他字段。前端提供名称、说明及语言编辑，其余技术参数只读。
+2026-10-09，本人明确：创建知识库时复制默认配置，暂不提供处理配置修改API，也不提供单文档配置覆盖。
+
+- 后端维护有类型的数据结构及统一默认实例。创建知识库时深复制并验证，保存到现有 `knowledge_bases` 配置列。
+- 每个知识库持有独立配置，该库材料统一使用已保存配置。修改代码中的默认实例只影响之后创建的知识库。
+- 沿用 Pydantic `KnowledgeBaseConfiguration`；`management/knowledgebase_config.py` 维护 `DEFAULT_KNOWLEDGE_BASE_CONFIG`，负责独立复制、填写应用模型角色并校验。
+- 新建接口接受 `name/type/description`，基本信息更新接受名称和说明；处理配置仅供查看。
+- 文档摘要由知识库 `indexing_strategy.summary_enabled` 控制，默认开启。上传、CLI、worker与后处理均读取知识库配置。
 - `knowledge_delivery_imports` 的模型、注册及未应用迁移已移除，开发机提交 `4b3aa03`，相关验证已完成。业务库实查没有该表，未执行 DROP、没有删除业务数据。本轮默认值改造与知识库创建已获本人授权。
 - 本次材料导入使用完整交付包；清单、关系原表和问题记录保留在交付压缩包，文档归属进入现有 metadata。
 
@@ -55,7 +57,7 @@ flowchart LR
 | `engine` | 必填 | 使用哪个解析器；规则中的空字符串选择 `builtin` |
 | `xlsx_first_row_as_header` | `null` | Excel 第一行是否作为列标题。只有 `builtin` 处理 XLS/XLSX 时消费该字段，AnyDoc 路径不会使用它 |
 
-单文档处理还允许 `parser_engine`（默认未指定）、`parser_engine_rules`（默认空）、`parser_fallback_chain`（默认空）。`parser_engine` 优先；非空的单文档规则列表整体替换知识库规则列表，其未匹配类型走系统默认路由；备用链用于失败后尝试其他已注册且支持格式的解析器。未注册的主解析器会直接报错，不能靠备用链补救。
+处理时按知识库保存的 `parser_engine_rules` 匹配格式；未匹配类型使用系统默认路由。解析失败后报告错误，由操作者定位并重试。
 
 ## 知识库基本信息与模型
 
@@ -107,12 +109,12 @@ flowchart LR
 | --- | --- | --- |
 | `image_processing_config.model_id` | `dashscope/qwen3.7-flash-2026-07-15` | 实际选择图片增强模型，已接入 |
 | `vlm_config.enabled` | `true` | 是否执行图片文字识别及描述。已实现；每张可关联图片通常分别发起 OCR、描述两次模型调用，无图片时跳过 |
-| `vlm_config.description_language` | `en-US` | 图片描述使用的语言。提示词消费该值，OCR 要求保留原文语言；前端支持英文和中文 |
+| `vlm_config.description_language` | `en-US` | 图片描述使用的语言。提示词消费该值，OCR 要求保留原文语言；配置类型支持英文和中文，前端只读展示 |
 | `vlm_config.custom_instructions` | 已有 DARPA 图片处理要求 | 添加到 OCR 和描述提示词；保留术语、编号、单位、公式及可见关系，不编造数值，对不清楚处说明不确定性。已接通 |
 | `vlm_config.max_output_tokens` | `8192` | 每次 OCR/描述模型输出预算，范围 1–32768；已传入模型调用 |
 | `vlm_config.temperature` | `0` | 模型生成随机程度，范围 0–2；已传入模型调用，0 不等于模型输出绝对可复现 |
 
-本轮真实VLM调用已通过图片OCR及描述验证，能生成可索引文字；这不代表正式材料的图表质量已验收。更新本组字段会触发已有文档重新解析和向量化，包含只修改描述语言的情况。
+真实VLM调用已通过图片OCR及描述验证，能生成可索引文字；这不代表正式材料的图表质量已验收。本组配置随知识库创建保存，前端只读展示。
 
 同日按本人关于 Paddle 与应用图片增强的疑问核对实际请求：`paddleocr_vl_common.recognition_parameters` 将 `useOcrForImageBlock` 设为 false；默认 registry 仅传 endpoint，`chart_enabled` 使用 false 默认值，因此 `useChartRecognition` 也为 false。应用的 `multimodal.enrich_image_assets` 对每张可关联图片分别调用 VLM OCR 和描述，由同一个 `vlm_config.enabled` 控制，没有按 Paddle 已识别内容自动跳过 OCR 的判断。这里“本地”指后端编排代码，视觉模型通过模型服务调用，不能视为本地运行模型。普通 PDF 插图处理可补充解析器未识别的图片内容；单独上传图片时，Paddle 适配器会保留原图供后续增强，因此存在再次 OCR 的调用路径。本人确认开启图片增强，并明确重复OCR暂不处理。
 
@@ -120,7 +122,7 @@ flowchart LR
 
 | 字段 | 当前默认 | 用途与实际状态 |
 | --- | --- | --- |
-| 文档 `processing_config.summary_enabled` | `true` | 每份文档生成摘要，并按向量开关为摘要建立索引；单次处理默认值由同一knowledgebase_config模块的DEFAULT_DOCUMENT_PROCESSING_CONFIG维护，覆盖项随文档metadata保存 |
+| 知识库 `indexing_strategy.summary_enabled` | `true` | 每份文档生成摘要，并按向量开关为摘要建立索引；开关随知识库创建保存，该库材料统一使用 |
 | `question_generation_config.enabled` | `false` | 为文本子段生成可能被提问的问题，增加检索入口；已实现，增加逐段模型调用。仅在向量开启且生成非空问题时追加 embedding 请求 |
 | `question_generation_config.question_count` | `3` | 每段至多保留的问题数，范围 1–10；已实现，模型可能返回更少问题 |
 | `question_generation_config.custom_instructions` | 空字符串 | 附加到问题生成提示词；已实现。该功能实际使用应用聊天模型 |
@@ -172,7 +174,7 @@ flowchart LR
 
 | 决定项 | 已确认内容 / 当前状态 |
 | --- | --- |
-| 后端配置结构 | 有类型配置 + 统一默认实例；前端局部覆盖少数字段 |
+| 后端配置结构 | 有类型配置 + 统一默认实例；创建时深复制保存，前端只读展示处理配置 |
 | 接收快照表 | 已按本人要求移除模型、注册与未应用迁移；开发机提交 4b3aa03，业务库无需 DROP |
 | 知识库创建时机 | 已获授权并在开发环境创建，数据库回读配置通过；未导入正式材料 |
 | 名称、说明、绑定使用者 | 本人确认“DARPA 项目与公告知识库”；说明为项目介绍、公告正文及关联附件；本人明确知识库与Agent无关，本任务不做Agent绑定 |
@@ -183,7 +185,7 @@ flowchart LR
 | 图片增强开关、描述语言及模型要求 | 开启、英文描述、沿用应用模型；本人明确重复OCR先不处理 |
 | 文档摘要、问题生成、整库简介 | 摘要开启，问题生成与整库简介关闭 |
 | 向量、关键词及其他功能开关 | 向量/关键词开启；音频、Wiki、图谱、结构化提取关闭，文档库FAQ配置为空 |
-| 前端允许修改的字段范围 | 名称、说明、图片描述语言；后端同样限制公开覆盖字段 |
+| 前端允许修改的字段范围 | 名称和说明；处理配置仅供查看 |
 
 本人已完成配置决定，开发环境已应用0048配置清理迁移并创建知识库。代码仅在开发工作树，未推送或部署到正式服务。
 
@@ -200,7 +202,7 @@ flowchart LR
 | 向量与关键词检索 | 两者开启，沿用应用当前 embedding 配置 | 分别支持语义与术语/编号匹配；当前路径已实现，embedding 真实调用已验证 |
 | 备用解析器 | 暂不自动降级，失败后定位并重试 | 备用链已实现；主解析器未注册时不能靠备用链补救，且当前尚无各格式备用解析质量验证 |
 | 音频及暂不可用功能 | 音频关闭；Wiki、图谱、结构化提取保持关闭；FAQ配置为空 | 当前目标为文档库；后三项公开配置入口禁止启用，FAQ是另一类知识库 |
-| 前端编辑范围 | 名称、说明、图片描述语言 | 名称/说明用于管理；描述语言已有控件，但改动会触发重解析与向量化，需明确提示；后端同步限制可覆盖字段 |
+| 前端编辑范围 | 名称、说明 | 用于知识库管理，材料处理配置只读 |
 
 知识库名称已确认，本任务不涉及Agent绑定。文档并发保留当前1，embedding每请求10段、图片增强并发4属于不同层级的运行参数，不作为分段或Wiki参数配置。
 

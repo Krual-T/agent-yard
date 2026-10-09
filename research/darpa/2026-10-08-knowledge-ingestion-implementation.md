@@ -9,6 +9,7 @@
 - 分支：`codex/darpa-delivery-ingestion`，基线 `71f1416`。
 - 初次实现提交：`6ed7d3772d8cb8f610eb7df13c7e857d7f3e3463`；完整包一次性导入改造提交：`4b3aa033444ef8af18fc0fe9055a052b6e1987b7`，已验证并在开发机本地提交，未推送。
 - 统一默认配置、父子分段修复与0048迁移提交：`1998a7bc7c1b6621d848a21cbf909e6572ab90d9`，开发机工作树干净，未推送或部署。
+- 创建时复制、整库共用配置提交：`edc2b7b98d7eb39aca85ee82971bb2bd258519f6`（2026-10-09），后端工作树干净，未推送或部署。
 - 操作说明：上述工作树内 `docs/darpa-delivery-ingestion.md`。
 - 原交付协议：[准备模板 README](delivery-contract-v1/template/README.md)、[后端接入约定](2026-09-30-delivery-spec.md)，此次没有改变准备方协议。
 
@@ -20,7 +21,7 @@ CLI 的 `check / plan / import / process / status` 覆盖 ZIP 或目录校验、
 
 接收时保留交付 UUID 和原件，文档及 chunk 携带 `document_type / program_nids / notice_ids`。项目 ID 保持十进制文本；公告 ID 保留 `sam:`、`sbir_topic:` 完整前缀。归属只取材料直接关系，不把公告的全部项目扩散给每份附件。现有搜索接口和 Agent 工具支持项目、公告范围，在召回前过滤，同时指定时取交集，显式空数组不返回命中。
 
-一次性导入使用已有资源、文档、chunk 和审计表。完整交付包中的清单、关系原表和问题记录由压缩包保留；文档 metadata 保存导入名称、处理配置、来源和直接归属。同一知识库和导入名称的重复提交要求 UUID 集合、原件、标题、文件名、来源及归属一致，符合条件时复用已有材料，冲突拒绝覆盖。每次提供全部原件，空包与缺失原件拒收。
+一次性导入使用已有资源、文档、chunk 和审计表。完整交付包中的清单、关系原表和问题记录由压缩包保留；文档 metadata 保存导入名称、来源和直接归属，处理时读取所属知识库保存配置。同一知识库和导入名称的重复提交要求 UUID 集合、原件、标题、文件名、来源及归属一致，符合条件时复用已有材料，冲突拒绝覆盖。每次提供全部原件，空包与缺失原件拒收。
 
 同日只读检查原后端 `.env` 指向的业务库：`knowledge_delivery_imports` 不存在，Alembic 为 `20260923_0047`。该表的模型、注册和未应用迁移已从开发分支移除，未对业务库执行 DROP，也没有删除业务数据。提交历史保留了被移除代码。
 
@@ -43,7 +44,11 @@ uv run --no-sync python -m app.modules.knowledge.ingestion import /absolute/path
 
 ## 统一默认配置与前端改造
 
-本人已批准[完整配置](2026-10-08-knowledge-base-config-decisions.md)，知识库名称为“DARPA 项目与公告知识库”，不做Agent绑定。后端采用已有Pydantic配置类型和 `management/knowledgebase_config.py` 默认实例，创建时深复制、填入应用模型角色、合并允许覆盖项并重新校验；文档摘要默认值也由同模块维护。前端和公开更新接口只允许名称、说明及图片描述语言。
+本人已批准[完整配置](2026-10-08-knowledge-base-config-decisions.md)，知识库名称为“DARPA 项目与公告知识库”，不做Agent绑定。2026-10-09进一步明确创建时复制默认配置，暂不提供处理配置修改API或单文档覆盖。后端采用已有Pydantic配置类型和 `management/knowledgebase_config.py` 默认实例，创建时深复制、填入应用模型角色并校验；文档摘要由保存的 `indexing_strategy.summary_enabled` 控制。前端处理配置只读，名称和说明可以编辑。
+
+2026-10-09实现：创建请求为名称／类型／说明，更新请求为名称／说明；文档创建、上传、CLI、处理函数和任务payload仅传材料标识及业务所需信息。解析器按库中格式规则选择，后处理读取库中摘要开关。`summary_enabled` 使用既有JSON配置，未新增表或列、未修改数据库。前端提交 `bc5d9db4748211f6bbdf4205a521b7cf64898215` 与文案提交 `b0e207f`，TypeScript通过，目标ESLint无错误、5条原有警告。后端提交 `edc2b7b98d7eb39aca85ee82971bb2bd258519f6`，提交门禁735 passed、3 skipped、6 deselected；日志 `.test-impact/simple-config-gate.log`。
+
+本次完整回归接续完成：首批277 passed、26 skipped，在Wiki恢复测试的PostgreSQL连接准备阶段超时，未执行业务断言；从该项继续执行，672 passed、1 skipped、303 deselected，耗时113秒，该项重试通过且未改代码。两批按收集顺序覆盖976个用例，最终949 passed、27 skipped；日志 `.test-impact/simple-config-full.log`、`.test-impact/simple-config-resume.log`。跳过原因包括可选解析依赖、Paddle/VLM/embedding/rerank及Wiki外部配置未加载，不计为通过；完整包真实embedding和CLI集成用例在首批执行通过。真实PNG→Paddle→关键词检索与PDF→Paddle→摘要开关专项另有2 passed，耗时127.79秒，日志 `.test-impact/simple-config-live.log`。专项与全套有重叠，不累加为独立用例总数；正式材料质量尚未验收。
 
 已修复父子分段预览与正式处理不一致、显式零重叠失效、父段预算受普通分段或子段token预算影响、公开解析器允许名单与实际registry不一致。视觉模型唯一来源为 `image_processing_config.model_id`；0048迁移仅移除旧的 `vlm_config.model_id`，回退可从唯一来源恢复，未改已应用的0047历史。图片增强与Paddle重复OCR保持。
 
@@ -55,7 +60,7 @@ uv run --no-sync python -m app.modules.knowledge.ingestion import /absolute/path
 
 真实服务专项最终通过：VLM图片文字/描述与PNG上传解析检索2项通过；PDF→Paddle→摘要开关与摘要/问题索引2项通过，后两项日志 `.test-impact/config-live-summary-final.log`，耗时108.96秒。第一次摘要执行因旧配置入口跳过，之后一次执行遇到测试配置SecretStr构造错误，修正并重新校验配置后2项通过；这些中间跳过和失败不计为成功。专项验证不代表正式材料质量验收。
 
-开发业务库已明确检查environment=development、原revision=0047，执行0048后回读revision一致。通过正式知识库创建服务创建永久document库：名称“DARPA 项目与公告知识库”，UUID `3b310c70-d348-4d11-ad19-830b988f7004`，创建者开发管理员id=1，说明“收录 DARPA 项目介绍、公告正文及关联附件，支持按项目和公告范围检索。”回读全部知识库配置并通过Pydantic验证，父4096/子1024、父重叠200、三组解析规则、向量/关键词/图片增强开启、英文描述及关闭项均与批准值一致。单文档摘要默认true由处理配置实例维护。未绑定Agent、未导入材料；代码尚未推送或部署，数据库创建与代码发布是不同状态。
+开发业务库已明确检查environment=development、原revision=0047，执行0048后回读revision一致。通过正式知识库创建服务创建永久document库：名称“DARPA 项目与公告知识库”，UUID `3b310c70-d348-4d11-ad19-830b988f7004`，创建者开发管理员id=1，说明“收录 DARPA 项目介绍、公告正文及关联附件，支持按项目和公告范围检索。”回读全部知识库配置并通过Pydantic验证，父4096/子1024、父重叠200、三组解析规则、向量/关键词/图片增强开启、英文描述及关闭项均与批准值一致。摘要默认开启。未绑定Agent、未导入材料；代码尚未推送或部署，数据库创建与代码发布是不同状态。
 
 ## 一次性导入改造验证
 
