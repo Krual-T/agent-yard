@@ -197,11 +197,12 @@ def overall_comparison(data):
     fig.text(.5, .88, "同一批 1,737 张增强测试图（193 张来源图 × 9 个版本）",
              ha="center", va="top", fontsize=11.5, color=SUB)
     values = data["overall_miou"]
-    ax.bar(range(3), np.asarray(values)-70, bottom=70, width=.52,
+    ax.bar(range(3), np.asarray(values)-75, bottom=75, width=.30,
            color=[COLORS[0], "#91A9BF", "#234C74"])
     ax.set_xticks(range(3), ["Baseline\n混合训练", "按已知场景\n直接选同名专家", "MAE\n看图片自动选择专家"], fontsize=12)
-    ax.set_ylim(70, 83)
-    ax.set_yticks(range(70, 83, 2))
+    ax.set_xlim(-.5, 2.5)
+    ax.set_ylim(75, 83)
+    ax.set_yticks(range(75, 84))
     ax.set_ylabel("mIoU（%）", fontsize=11)
     ax.tick_params(axis="both", length=0, pad=10)
     ax.grid(axis="y", color="#E8EDEB", linewidth=.8)
