@@ -126,15 +126,17 @@ def save(fig, stem):
 
 
 def scene_performance(data):
-    fig, ax = plt.subplots(figsize=(11.8, 8.6))
-    fig.subplots_adjust(left=.26, right=.94, top=.76, bottom=.22)
-    header(fig, "各模型在三个场景上的分割表现",
-           "同一增强测试集 · 每场景 579 张 · 大字为 mIoU（%），小字为相对 Baseline 的差值")
+    fig, ax = plt.subplots(figsize=(11.8, 7.4))
+    fig.subplots_adjust(left=.26, right=.95, top=.76, bottom=.06)
+    fig.text(.5, .95, "各模型在三个场景上的分割表现",
+             ha="center", va="top", fontsize=21, weight="bold", color="#252B33")
+    fig.text(.5, .865, "mIoU（%）· 小字为相对 Baseline 的差值 · 加粗及浅蓝底标出每个场景的最高分",
+             ha="center", va="top", fontsize=11, color="#6B7280")
     values = np.asarray(data["scene_miou"]).T
-    cmap = LinearSegmentedColormap.from_list("performance", ["#F3F6F3", "#BBDCCB", "#21664F"])
-    mesh = ax.imshow(values, cmap=cmap, vmin=60, vmax=85, aspect="auto")
-    ax.set_xticks(range(3), SCENE_LABELS, fontsize=13)
-    ax.set_yticks(range(5), MODEL_LABELS, fontsize=12)
+    ax.set_xlim(-.5, 2.5)
+    ax.set_ylim(4.5, -.5)
+    ax.set_xticks(range(3), SCENE_LABELS, fontsize=13, color="#252B33")
+    ax.set_yticks(range(5), MODEL_LABELS, fontsize=12, color="#252B33")
     ax.xaxis.tick_top()
     ax.tick_params(axis="both", length=0, pad=15)
     for spine in ax.spines.values():
@@ -142,25 +144,16 @@ def scene_performance(data):
     for row in range(5):
         for col in range(3):
             value = values[row, col]
-            rgb = np.asarray(cmap(mesh.norm(value))[:3])
-            linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
-            luminance = float(linear @ np.array([.2126, .7152, .0722]))
-            color = "white" if luminance < .179 else "black"
+            best = value == values[:, col].max()
+            ax.add_patch(Rectangle((col-.48, row-.46), .96, .92,
+                                   facecolor="#E8EFF7" if best else "#F7F8FA",
+                                   edgecolor="none"))
+            color = "#234C74" if best else "#333A43"
             ax.text(col, row-.14, f"{value:.2f}", ha="center", va="center",
-                    fontsize=21, weight="bold", color=color)
+                    fontsize=23, weight="bold" if best else "normal", color=color)
             delta = "Baseline" if row == 0 else f"{value-values[0,col]:+.2f} 个百分点"
-            ax.text(col, row+.20, delta, ha="center", va="center", fontsize=11, color=color)
-    for col in range(3):
-        row = int(values[:, col].argmax())
-        ax.add_patch(Rectangle((col-.47, row-.46), .94, .92,
-                               fill=False, edgecolor="white", linewidth=2))
-    cax = fig.add_axes([.50, .145, .30, .014])
-    colorbar = fig.colorbar(mesh, cax=cax, orientation="horizontal", ticks=[60, 65, 70, 75, 80, 85])
-    colorbar.outline.set_visible(False)
-    colorbar.ax.tick_params(length=0, labelsize=10, pad=4)
-    fig.text(.26, .149, "颜色越深，mIoU 越高", fontsize=10.5, color=SUB)
-    fig.text(.045, .073, "白框标记每列最高分；差值以该列 Baseline 为参照。", fontsize=11.5)
-    fig.text(.045, .03, "分数按各场景像素统计汇总。反光专家 81.36%，略高于 MAE 的 81.13%。", fontsize=10.5, color=SUB)
+            ax.text(col, row+.20, delta, ha="center", va="center", fontsize=11,
+                    color="#6B7280")
     save(fig, "01-model-scene-miou")
 
 
