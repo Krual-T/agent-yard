@@ -172,6 +172,8 @@ test前景分别75.47%、75.36%、75.72%。低学习率减缓验证loss恶化，
 
 ## HTML 阅读版
 
-可视化阅读版见[蓝藻探索过程](../../tmp/cyanobacteria-process-20261009/cyanobacteria-exploration.html)：五阶段时间线、20项可展开尝试、三组实际样图、分组成绩条形图和本人推动的关键判断。文字采用口语解释；页面内置图片，可离线单文件打开，也支持打印全部阶段。
+可视化阅读版见[蓝藻探索过程](../../tmp/cyanobacteria-process-20261009/cyanobacteria-exploration.html)。首版以五阶段卡片为主体，本人反馈信息价值不足；重写版将正文改为三条研发主线：怎样造出不同专家、怎样教系统选专家、怎样定位问题并确定最终方案。每条连接具体做法、可比对照、观察与取舍，核心内容默认可见。
 
-源模板为 `exploration-story.html.in`，生成入口为 `build_exploration_story.mjs`。在项目根运行 `node research/cyanobacteria-scene-augmentation/build_exploration_story.mjs` 可重建；需要保留脚本中列出的三张本地证据图片。生成的HTML及浏览器检查截图放在忽略的 `tmp/cyanobacteria-process-20261009/`，不把可重建图片副本加入Git。
+正文包含新旧增强配方与实图、训练及比较规则的纠正、删除专家对照、路由网络及教法尝试、90/89/80交互例子与313张样本遗漏、完整训练集转向、学习率对照、真实错选图、最后两轮监督实验，以及最终训练和使用流程。五阶段20项记录移入附录。不同评测口径分开，未完成实验保留实际状态。图片内置，可离线单文件打开，打印时自动展开附录。
+
+源模板为 `exploration-story.html.in`，生成入口为 `build_exploration_story.mjs`。在项目根运行 `node research/cyanobacteria-scene-augmentation/build_exploration_story.mjs` 可重建；需要保留脚本中列出的三张增强样图与四张错误案例图片。生成的HTML及浏览器检查截图放在忽略的 `tmp/cyanobacteria-process-20261009/`，不把可重建图片副本加入Git。
