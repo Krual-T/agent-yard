@@ -62,6 +62,8 @@ sources:
 
 ## 当前产物
 
+2026-10-09，用户进一步询问处理日志和metadata可视化，尚未确定管理方案。本次只读核查：已有knowledge_processing_spans及最新attempt阶段API，前端能显示三个阶段状态/错误，但没有耗时、历史及质量诊断；网页上传未提供业务归属控件，API支持的custom_metadata不会传播到DARPA范围索引，只有文档metadata中的document_type/program_nids/notice_ids会传播到chunks和ES。建议按材料归属、解析结果、处理记录组织详情，文档层维护业务归属并统一网页/脚本入口；无需单文档解析配置覆盖。前端uploadDocument仍发送后端已不读取的旧processing_config，待清理。本次没有实施，完整证据与建议见[配置与前端场景梳理](../../../../research/darpa/2026-10-09-ingestion-config-scenarios.md#处理记录与-metadata-管理补充核查)。
+
 2026-10-09，本人明确配置主要逻辑为“创建知识库时复制默认配置”，暂不提供处理配置修改API，也不做单文档配置覆盖。已在开发分支实现并提交：创建时独立复制并保存，该库材料统一读取；前端处理配置只读，名称和说明仍可编辑。摘要开关归入既有 `indexing_strategy.summary_enabled`，默认开启。后端提交 `edc2b7b`，前端 `bc5d9db`、`b0e207f`，两处工作树干净。完整回归接续完成949 passed、27 skipped，其中一次数据库连接准备超时重试通过；真实解析与摘要专项2 passed，前端TypeScript通过、ESLint零错误。没有新增表或列、没有修改业务数据库或部署；跳过边界及详细证据见[开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。
 
 同日只读对比开发库UUID `3b310c70-d348-4d11-ad19-830b988f7004`与当前创建函数生成配置：数据库仅缺少后来加入的 `indexing_strategy.summary_enabled`，当前代码按true读取，配置类型补齐后无差异。与原始默认实例相比，`summary_model_id`、`profile_config.model_id`、`wiki_config.synthesis_model_id`由application:summary填成application:chat，这是当前运行环境未设置独立摘要模型时的创建逻辑，新建库也相同。未修改数据库。

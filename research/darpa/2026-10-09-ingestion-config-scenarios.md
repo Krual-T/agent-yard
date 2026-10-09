@@ -94,6 +94,23 @@ CLI 的库级 advisory lock 约束该CLI接收／处理入口，不能证明它�
 
 建议优先补质量诊断与结果对照，再整理只读配置摘要、检索范围和故障恢复入口。入口网页化不要求重写解析核心或新增接收表。
 
+## 处理记录与 metadata 管理补充核查
+
+2026-10-09，用户进一步询问解析日志、metadata展示，以及普通网页上传与脚本导入的管理方式。本次仅分析，不修改业务代码或数据库；下列界面与入口调整仍是建议。
+
+- 已有 `knowledge_processing_spans` 表，保存document/attempt/span关系、状态、起止时间、耗时和错误，并预留input/output/metadata等JSON字段。当前主处理写入docreader、chunking、indexing三个阶段；图片增强包含在chunking，embedding包含在indexing。root输出保存chunk_count；解析警告、质量信号和图片增强统计尚未保存。摘要使用文档summary_status及失败记录，未形成独立stage。
+- `/knowledge-bases/{id}/documents/{document_id}/stages`只返回最新attempt的name/kind/status/error_message/started_at/finished_at。前端文档列表已有阶段展开和5秒轮询，但只展示名称、状态和错误，没有显示时间、耗时或历史尝试。原始表有字段不等于当前已经记录并开放了完整日志。`audit_logs`用于操作审计，处理轨迹使用上述现有span表。
+- 文档API返回 `metadata` 和 `custom_metadata`，但前端KnowledgeDocument类型及页面均未展示。网页上传接口可以接收custom_metadata，网页控件却只有文件选择，上传函数未传custom_metadata。当前后端也没有文档业务归属的通用更新API。
+- 导入器把 `document_type/program_nids/notice_ids`写入文档metadata，处理服务把这三个白名单字段传播到chunks及Elasticsearch。custom_metadata仅作为附加属性保存，不会自动进入这条传播链；把项目ID放进custom_metadata不能让现有范围过滤生效。
+- 普通上传仍生成文档ID、分段序号、类型、父子关系等系统字段；普通文本段的metadata JSON可为空。现有ChunkView返回内容、类型、父段ID、版本、启用及索引状态，但没有返回metadata JSON；前端检索结果只显示内容、来源和相关度。当前没有分段metadata可视化或业务归属控件。
+- 前端 `lib/api.ts:1787` 的uploadDocument仍保留summaryEnabled参数并发送旧processing_config表单字段；当前后端上传路由已不读取它。属于待清理残留，不能据此认为单文档覆盖仍然生效。本次未修改。
+
+建议文档详情按“材料归属／解析结果／处理记录”组织。材料归属展示来源、类别、关联项目和公告；上传时可选业务对象，未知归属明确标为待补充，上传后在文档层补齐或更正。解析结果展示正文、分段、图片OCR与描述、摘要和索引状态；系统字段只读，原始JSON放诊断详情。处理记录复用现有span表，保存并展示实际解析器、各阶段耗时、产出数、现有警告及失败原因，提供历史尝试选择；不新增接收快照表。
+
+网页与脚本应调用同一业务归属校验和写入逻辑。业务归属变更需要同步文档、分段及ES过滤字段；只改元数据且正文不变时不必重新OCR或生成embedding，但仍需可靠的索引同步与可见状态。这与用户拒绝的单文档处理配置覆盖是不同操作：解析规则继续整库统一。脚本重复提交当前会核对归属，人工修改后原交付包再次提交会报告不一致；若实现管理入口，需保持该行为明确。
+
+源码定位：后端 `persistence/models.py:332`（span模型）、`management/repository.py:971`（阶段写入及读取）、`management/schemas.py:371`（阶段响应）、`documents/processing_service.py:335`（实际阶段）、`indexing/elasticsearch_vector_store.py:12`（业务白名单）、`documents/chunks/chunk_schemas.py:45`（分段响应）；前端 `app/(dashboard)/knowledge-bases/page.tsx:480`（上传）、`:491`（阶段展示）、`:533`（检索结果），`lib/api.ts:1576`（文档类型）、`:1787`（上传请求）。
+
 ## 源码依据
 
 - 后端 `management/knowledgebase_config.py`、`management/schemas.py`：默认实例和基本信息请求。
