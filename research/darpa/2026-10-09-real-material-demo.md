@@ -9,9 +9,10 @@
 - 按当前创建服务复制默认配置：父段4096/子段1024字符、重叠200/204；正文 builtin、PDF PaddleOCR-VL、Office AnyDoc；图片 OCR、英文图片描述、摘要、关键词和向量索引开启。Wiki、graph、结构化提取关闭。
 - 保持正式库 `3b310c70-d348-4d11-ad19-830b988f7004` 不变，没有 Agent 绑定。
 - 私有网络访问：`http://100.92.227.64:15016/login`，使用已有开发账号。当前SSH转发绑定此私有IP。
-- 本地 SSH 转发 tmux：`darpa-demo-forward`。开发机 tmux：`darpa-kb-demo-api`、`darpa-kb-demo-web`、`darpa-kb-demo-worker`。API和前端仅监听远端loopback 6016/5016；没有新增公网入口。
-- Worker只消费 `knowledge_core,embedding`，并发1；启动前这两个队列为空。已连接配置中的broker并报告ready。CLI自身串行处理，不依赖worker。
-- 前端需要 webpack 开发模式；当前工作树的 node_modules 链接与 Turbopack 根目录检查不兼容。
+- 原目录统一启动：`/home/tsk/projects/darpa_fullstack/service/run.sh`。前端生产构建监听7000，后端和Celery由原有app进程管理器启动，后端监听7006。
+- 本地 SSH 转发 tmux `darpa-demo-forward` 已转到原目录前端7000；独立目录的5016／6016及demo worker已停止，开发副本作为备份保留。
+- 初次demo使用只消费 `knowledge_core,embedding`、并发1的临时worker；当前已使用原目录的统一Celery启动配置。CLI自身串行处理，不依赖worker。
+- 原目录已执行 `./service/frontend-build.sh --webpack`，56/56页面通过；`./service/run.sh` 启动成功，7006真实HTTP验收通过。
 - 材料管理页面已完成后续改造，见[材料检查界面](2026-10-09-knowledge-inspection-ui.md)：详情、原件与正文对照、分段及图片、处理历史、范围检索和只读配置。前端构建通过；后端全套962 passed／28 skipped，存储目录修复专项11 passed，运行中16份demo真实HTTP验收通过。已重载开发API和worker。
 
 ## 材料和来源
@@ -37,9 +38,9 @@
 
 SSH：`fayu-dev-tsk`。
 
-后端工作树：`/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`。
+后端目录：`/home/tsk/projects/darpa_fullstack/darpa_backend`。用户要求合回原目录后，已接收开发分支全部提交及demo文件。
 
-前端工作树：`/home/tsk/projects/darpa-kb-config-frontend/frontend`。
+前端目录：`/home/tsk/projects/darpa_fullstack/frontend`。
 
 后端相对目录：
 

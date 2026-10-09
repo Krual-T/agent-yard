@@ -27,9 +27,9 @@
 
 ## 验证与运行
 
-前端工作树：`fayu-dev-tsk:/home/tsk/projects/darpa-kb-config-frontend/frontend`。
+用户要求将本次全部改动接回原目录。前端已快进合并到 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/frontend`，后端已快进合并到 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`；原分支名称保留，提交历史未改写。
 
-后端工作树：`fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion`。
+16份demo的原件及解析产物已复制到原后端 `data/knowledge/objects/8cc68ae0-616a-4808-9ac8-fa985462b250/`，与开发副本逐文件一致；原目录已有文件保留。材料交付包和运行证据也复制到原后端 `.test-impact/`。数据库和ES仍使用同一开发环境，无需重新导入或生成向量。
 
 前端提交 `31e0475`，后端材料检查提交 `0e99c37`、存储目录修复 `3927cf2`，均未push。前端TypeScript通过、ESLint零错误（保留5项既有Patent import警告），最终production build通过、56/56页面。独立审阅发现的未完成文档详情404、旧轮询串选择、图片命中缺祖父上下文三项均已修复并复核。
 
@@ -41,9 +41,11 @@
 
 完整后端 `uv run python -m pytest -q tests` 退出码0：962 passed、28 skipped、17 warnings，耗时1031.58秒。该进程在 `0e99c37` 时启动；后续单行存储目录修复由上述11项和补充门禁验证。全套未提供外部服务和live验收的专用环境变量，相关用例可跳过；运行中服务的live验收已另行显式提供环境并通过。全套日志为 `.test-impact/inspection-full-regression.log`。
 
-开发访问入口沿用 `http://100.92.227.64:15016/login`；本地tmux转发 `darpa-demo-forward` 连接开发机loopback 5016。进入“知识平台”，选择“DARPA test 知识库”。
+原目录已执行 `./service/frontend-build.sh --webpack`，生产构建56/56页面通过；随后实际执行 `./service/run.sh`，API、Celery和前端启动成功。分别通过后端7006与前端7000的API转发验证16份材料，各1 passed，资源下载、分段、历史记录、范围检索及命中回查均通过。日志位于 `service/.run/frontend-build.log`、`service/.run/main-start-20261009.log` 和后端 `.test-impact/inspection-main-live-http.log`／`inspection-main-frontend-proxy.log`。
 
-API与worker启动脚本保存在后端 `.test-impact/darpa-real-demo-runtime-20261009/start_api.py`／`start_worker.py`，加载既有开发环境并明确使用工作树 `data/knowledge`。在该后端工作树执行 `PYTHONPATH=. .venv/bin/python <脚本路径>`；API监听127.0.0.1:6016，worker队列knowledge_core/embedding、并发1。脚本和运行日志不进入Git。
+日常启动：在 `/home/tsk/projects/darpa_fullstack` 执行 `./service/run.sh`；前端7000、后端7006。前端运行生产构建。独立开发目录的5016／6016及demo worker均已停止，开发副本作为备份保留。材料和运行文件使用原目录，不依赖独立工作树。
+
+访问入口沿用 `http://100.92.227.64:15016/login`，本地tmux转发 `darpa-demo-forward` 已连接开发机7000。进入“知识平台”，选择“DARPA test 知识库”。
 
 内置浏览器访问该私有站点仍受到URL策略限制，未绕过限制；不能把构建或接口验证表述成已完成登录页面交互验收。16份demo没有重新解析，因此历史记录未保存的质量诊断不会自动补齐。项目状态及公告期限的材料准备细节按用户要求暂缓。
 

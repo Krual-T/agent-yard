@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-09
+* **Update**: DARPA 前后端与demo文件已合回原目录，生产构建及service/run.sh启动验收通过
 * **Update**: 为导师汇报加入三场景mIoU、测试专家选择热力图与整体路由收益对比
 * **Update**: DARPA 材料检查界面落地：详情、范围检索、处理历史及HTTP存储目录修复
 * **Update**: 将导师汇报文章与两张增强图整理为独立目录，改用相对图片路径
