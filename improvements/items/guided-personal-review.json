@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "guided-personal-review",
+  "title": "复盘先恢复当天经历并说明话题价值",
+  "status": "observing",
+  "trigger": {
+    "date": "2026-10-09",
+    "source": "user-perception",
+    "summary": "用户看不到当天做了什么、准备聊哪些话题；已授权的Codex信源仍被无明确结束条件的验收阻塞。",
+    "evidence_refs": ["conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6"]
+  },
+  "change": {
+    "owner": "skill",
+    "summary": "晚间流程先展示当天概览、候选话题及理由；助手负责技术接入，用户通过实际内容反馈。待聊日期可显式切换到补齐信源的新sealed证据，保留对话与通知。",
+    "rollback": "按本项对应Git提交恢复复盘skill及daily_review.py；来源配置可回退pending，旧sealed证据和本人补充始终保留。"
+  },
+  "measurement": {
+    "scope": "每日review manifest绑定的sealed run中已注册且complete的两个项目来源；按日期去重，分母为已准备复盘天数。该比例只证明信源接入，不能证明复盘有用；体验以本人实际反馈为准。基线为2026-10-02至08七天，忽略实验目录不算正式接入。",
+    "exclude_meta_discussion": false,
+    "minimum_volume": {"three_day_characters": 50000, "seven_day_characters": 150000},
+    "meaningful_change_pct": 20,
+    "metrics": [
+      {"key": "registered_project_sources_pct", "label": "已准备日中项目来源完成接入比例", "unit": "percent", "direction": "increase", "role": "supporting"}
+    ],
+    "windows": [
+      {"id": "baseline-7d", "role": "diagnostic", "start": "2026-10-02", "end": "2026-10-08", "minimum_characters": 50000, "snapshot": "snapshots/guided-personal-review/baseline-7d.json"},
+      {"id": "after-3d", "role": "observation", "start": "2026-10-10", "end": "2026-10-12", "minimum_characters": 50000},
+      {"id": "after-7d", "role": "observation", "start": "2026-10-10", "end": "2026-10-16", "minimum_characters": 150000}
+    ]
+  },
+  "decision": {
+    "user_perception": "变更前：每次不给有用信息，不知道当天经历、候选话题和复盘价值。",
+    "metric_result": "变更前七天正式review均未绑定项目来源；0/7。只读状态盘点，没有统计正文；体验尚待实际反馈。",
+    "action": null,
+    "decided_at": null
+  }
+}

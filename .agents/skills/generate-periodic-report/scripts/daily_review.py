@@ -182,21 +182,29 @@ def compilation_context(project: Path, bundle: Path, target: date) -> dict:
 
 
 def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
-    """Repair a partial after recollection without discarding the user's reflection."""
+    """Update a waiting review or repair a closed partial without losing dialogue."""
     with locked_review(bundle, target) as directory:
         state = read_review(bundle, target)
-        if not state or state["state"] not in {"ready_to_write", "completed"}:
-            raise ValueError("evidence repair requires an already closed reflection")
-        if state["coverage"] != "partial":
+        if not state or state["state"] not in {"awaiting_user", "ready_to_write", "completed"}:
+            raise ValueError("evidence refresh requires a prepared reflection")
+        waiting = state["state"] == "awaiting_user"
+        if not waiting and state["coverage"] != "partial":
             raise ValueError("only a partial reflection needs evidence repair")
+        original = load_evidence(project, bundle, target, project / state["evidence_manifest"])
         latest = json.loads((directory.parent / "latest.json").read_text())
         manifest_path = (project / latest["manifest"]).resolve()
         evidence = load_evidence(project, bundle, target, manifest_path)
         if evidence["run_id"] == state["evidence_run"] or evidence["status"] != "complete":
             raise ValueError("repair requires a new, complete sealed evidence run")
-        if not (project / state["reflection"]).is_file():
+        if any(evidence.get(key) != original.get(key) for key in ("lark_profile", "lark_account")):
+            raise ValueError("refreshed evidence must preserve the collection identity")
+        original_sources = {source["id"] for source in original["draft_sources"]}
+        if not original_sources.issubset({source["id"] for source in evidence["draft_sources"]}):
+            raise ValueError("refreshed evidence must preserve existing sources")
+        if not waiting and not (project / state["reflection"]).is_file():
             raise ValueError("cannot repair without preserving the user's reflection")
-        state.update(state="ready_to_write", evidence_run=evidence["run_id"], coverage="complete",
+        state.update(state="awaiting_user" if waiting else "ready_to_write",
+                     evidence_run=evidence["run_id"], coverage="complete",
                      evidence_manifest=project_relative(manifest_path, project), refreshed_at=now_local().isoformat())
         state.pop("published_at", None)
         save_review(directory, state)

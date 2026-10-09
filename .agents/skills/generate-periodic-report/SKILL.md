@@ -7,7 +7,7 @@ description: "生成和维护 LifeKernel 日、周、月、年复盘。用于每
 
 ## 项目证据发布状态
 
-来源配置 `references/project-dialogue-sources.json` 是发布状态的唯一入口。`rollout_status: active` 时，日报标签自 `enabled_from` 起自动采集本地 LifeKernel 对话、开发机 DATGS 后端对话和已提交 Git 变更，并保留飞书来源；非 `active` 时正式自动化只使用飞书。DATGS 的 `git.enabled: true` 指定该来源的必需组件，LifeKernel Git 不在范围内。发布须有用户授权及真实完整日报验收；定时任务只消费配置，不自行启用来源或修改 App 定时。来源已启用不等于历史补写已完成，完成度以日报绑定的 sealed manifest 和欠账扫描为准。
+来源配置 `references/project-dialogue-sources.json` 是发布状态的唯一入口。`rollout_status: active` 时，日报标签自 `enabled_from` 起自动采集本地 LifeKernel 对话、开发机 DATGS 后端对话和已提交 Git 变更，并保留飞书来源；非 `active` 时正式自动化只使用飞书。DATGS 的 `git.enabled: true` 指定该来源的必需组件，LifeKernel Git 不在范围内。用户已明确授权的信源由助手完成真实采集、提取、归因及复盘接入检查后发布，不再等待用户重复批准或以七日历史补写未完无限延期；技术检查、体验反馈与本人收尾的责任见[晚间交互流程](references/evening-review.md)。定时任务只消费配置，不自行启用来源或修改 App 定时。来源已启用不等于历史补写已完成，完成度以日报绑定的 sealed manifest 和欠账扫描为准。
 
 手动历史补写可以通过 `--dialogue-snapshot` 使用已采集的项目证据，并通过 `--reuse-feishu-manifest` 复用同日、同身份、同窗口的飞书快照。其生成的正式目录内 prepared 事务可由后续自动化正常恢复；恢复不重新采集，也不改写原始快照。更早报告和其他项目不扩入范围。
 

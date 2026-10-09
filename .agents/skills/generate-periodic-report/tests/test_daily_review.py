@@ -168,7 +168,7 @@ class DailyReviewTests(unittest.TestCase):
         self.evidence["status"] = "partial"
         write_json(self.run / "manifest.json", self.evidence)
         self.prepare()
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "new, complete"):
             review.refresh_evidence(self.project, self.bundle, self.target)
         self.close()
         review.mark_completed(self.bundle, self.target)
@@ -187,6 +187,40 @@ class DailyReviewTests(unittest.TestCase):
         for key in ("closed_at", "conversation", "reflection", "notification"):
             self.assertEqual(state[key], original[key])
         self.assertEqual(review.compilation_context(self.project, self.bundle, self.target)["draft_sources"][-1]["id"], "personal-reflection")
+
+    def test_waiting_review_can_add_evidence_without_closing_or_reinviting(self):
+        original = self.prepare()
+        original["notification"] = {"message_id": "om_already_sent"}
+        review.save_review(self.directory, original)
+        dialogue = self.directory / "dialogue.md"
+        dialogue.write_text("本人补充尚未聊完")
+        expanded = self.run.parent / "expanded/manifest.json"
+        added = {"id": "codex", "path": str(self.run / "draft.md")}
+        write_json(expanded, {**self.evidence, "run_id": "expanded",
+                             "draft_sources": [*self.evidence["draft_sources"], added]})
+        write_json(self.directory.parent / "latest.json", {"manifest": str(expanded)})
+        state = review.refresh_evidence(self.project, self.bundle, self.target)
+        self.assertEqual(state["state"], "awaiting_user")
+        self.assertNotIn("closed_at", state)
+        self.assertEqual(state["notification"], original["notification"])
+        self.assertEqual(dialogue.read_text(), "本人补充尚未聊完")
+        self.assertEqual(json.loads((self.run / "manifest.json").read_text()), self.evidence)
+        self.assertEqual(review.compilation_context(self.project, self.bundle, self.target)["draft_sources"][-1], added)
+        self.assertTrue(review.notify_review(self.project, self.bundle, self.target)["already_sent"])
+        self.assertTrue(review.publication_errors(self.bundle, self.target, self.period, [], facts=True))
+
+    def test_waiting_refresh_rejects_lost_sources_or_changed_identity(self):
+        original = self.prepare()
+        expanded = self.run.parent / "expanded/manifest.json"
+        write_json(self.directory.parent / "latest.json", {"manifest": str(expanded)})
+        for changes, error in [({"draft_sources": []}, "existing sources"),
+                               ({"lark_profile": "different-account"}, "identity"),
+                               ({"status": "partial"}, "new, complete")]:
+            with self.subTest(changes=changes):
+                write_json(expanded, {**self.evidence, "run_id": "expanded", **changes})
+                with self.assertRaisesRegex(ValueError, error):
+                    review.refresh_evidence(self.project, self.bundle, self.target)
+                self.assertEqual(review.read_review(self.bundle, self.target), original)
 
 
 if __name__ == "__main__":

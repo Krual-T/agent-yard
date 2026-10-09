@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "item_id": "guided-personal-review",
+  "window_id": "baseline-7d",
+  "generated_at": "2026-10-09T10:14:57+08:00",
+  "volume": {"messages": 0, "characters": 0},
+  "population": {"prepared_days": 7, "days_with_complete_registered_project_sources": 0},
+  "metrics": {"registered_project_sources_pct": 0.0}
+}
