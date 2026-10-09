@@ -29,6 +29,7 @@
 * [Fayu 开发机 Codex CLI 慢启动诊断](fayu-codex-cli-startup.md) - 恢复 fayu-dev-tsk 上 Codex CLI 首次启动卡在 model loading 的根因、复测结果和待批准维护动作
 * [Fayu PaddleOCR 公网鉴权与 API Key 管理](fayu-paddle-ocr-api-key.md) - 恢复 Fayu PaddleOCR 鉴权网关的已部署状态、管理入口、凭据位置和运维边界
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
+* [工业 Agent 与 FDE 创业方向探索](industrial-agent-venture-exploration.md) - 恢复工业 Agent 创业兴趣、暂无客户入口的约束及待验证的售后排障与工程验收候选
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态

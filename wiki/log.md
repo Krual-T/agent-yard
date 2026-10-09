@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-09
+* **Update**: 保存工业 Agent 与 FDE 创业探索：暂无客户入口，候选售后排障与工程验收待验证
 * **Update**: 蓝藻汇报按原版字体与三线表完成 12 页 PDF，用户字体保存至技能 assets/fonts
 * **Update**: 蓝藻汇报格式已收录为 Markdown 转 PDF 技能，原版宋体黑体路径待提供
 * **Update**: DARPA材料详情改为内容优先的四页签布局，原目录构建并重启完成
