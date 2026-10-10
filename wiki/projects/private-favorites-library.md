@@ -14,11 +14,18 @@ sources:
   - id: favorites-september-snapshot
     resource: ../../data/favorites/snapshots/2026-09-06--002/manifest.json
     author: process:codex
+  - id: favorites-october-snapshot
+    resource: ../../data/favorites/snapshots/2026-10-10/manifest.json
+    author: process:codex
 ---
 
 # 私人收藏库与小红书增量续存
 
 ## 当前状态
+
+最近一次增量更新为 **2026-10-10**：登录浏览器实读收藏列表前 50 条，前 39 条均未命中旧索引，第 40—50 条连续命中旧库首 11 条；39 条新增保存到 `snapshots/2026-10-10/`。页面显示 579 篇；合并后小红书累计去重 449 条，三平台累计 703 条。最新段首条为“实测好用的10个prompt（合集）”（数字生命卡兹克），ID 为 `6ac76526000000000a025323`；旧边界为 `6a9ccb16000000001103b245`。页面显示总数较上次增加 42，但本次只确认 39 条新增，差额原因未核验；未全量检查历史遗漏、取消收藏或排序变化。新增分类清单在 `data/favorites/views/xiaohongshu-new-2026-10-10.md`，原始列表元数据以本次来源快照为准。
+
+## 既有库与历史批次
 
 汤少坤已留存小红书、抖音和 B 站收藏，2026-09-06 授权沿用原库补齐小红书增量，并修改一次性重建脚本。2026-09-08 按新的数据放置规则迁入 `data/favorites/`：来源快照、采集 manifest、生成器和目标明确的研究队列进入 LifeKernel 私有 Git；可重建索引与视图保持忽略。查找已留存内容时先读本地统一索引；需要最新收藏或正文时再使用已登录浏览器。收藏库保存列表元数据，不保存全文、视频或原始附件。
 

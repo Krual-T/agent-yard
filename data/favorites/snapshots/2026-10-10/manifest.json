@@ -1,0 +1,68 @@
+{
+  "library": "lifekernel-private-favorites",
+  "snapshot_date": "2026-10-10",
+  "snapshot_batch": "2026-10-10",
+  "mode": "incremental",
+  "source": "signed-in browser collection list",
+  "git_policy": "tracked-source-snapshots-ignored-derived-index",
+  "platform_coverage": {
+    "xiaohongshu": {
+      "page_displayed": 579,
+      "observed_records": 50,
+      "stored_records": 39,
+      "new_records": 39,
+      "baseline_snapshot_batch": "2026-09-06--002",
+      "baseline_indexed_records": 410,
+      "baseline_page_displayed": 537,
+      "page_displayed_change": 42,
+      "boundary_note_id": "6a9ccb16000000001103b245",
+      "boundary_confirmation": [
+        {
+          "sequence": 40,
+          "note_id": "6a9ccb16000000001103b245"
+        },
+        {
+          "sequence": 41,
+          "note_id": "6a9aa56b000000002802fb2e"
+        },
+        {
+          "sequence": 42,
+          "note_id": "6a9a6f62000000002803811c"
+        },
+        {
+          "sequence": 43,
+          "note_id": "6a9941db000000002600a4be"
+        },
+        {
+          "sequence": 44,
+          "note_id": "6a97e272000000002601ccb9"
+        },
+        {
+          "sequence": 45,
+          "note_id": "6a91433b000000000400b337"
+        },
+        {
+          "sequence": 46,
+          "note_id": "697ebafa000000001a02e690"
+        },
+        {
+          "sequence": 47,
+          "note_id": "6a94df88000000002102d42c"
+        },
+        {
+          "sequence": 48,
+          "note_id": "6a94049700000000080107e2"
+        },
+        {
+          "sequence": 49,
+          "note_id": "6a93f29d000000002303ccdc"
+        },
+        {
+          "sequence": 50,
+          "note_id": "6a93fac50000000004008443"
+        }
+      ],
+      "precision_limit": "按页面顺序实读前50条；前39条不在旧索引，第40至50条连续命中旧索引首11条。仅存39条新增列表元数据；未读正文、未全量重核历史收藏。页面显示数净增42与确认新增39之差原因未核验，不能视为遗漏或失效数量。分类仅据标题，未知精确点赞数为null，收藏时间未知。"
+    }
+  }
+}
