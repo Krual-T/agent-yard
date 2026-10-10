@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-10
+* **Update**: Wiki统一保存长短期记忆，31篇交接页按主题迁移；continuity改为memory_index并移除固定容量和自动淘汰
 * **Update**: DARPA材料多视图已部署：项目公告目录区分正文附件，真实材料与关系接口验收完成
 * **Update**: 周期复盘skill改名periodic-review，删除逐话题凑缺口要求并修订提问价值判断
 * **Update**: 将工业 Agent 与具身反馈构想整理为研究目录中的灵感笔记，突出本人想法并保留调研链接

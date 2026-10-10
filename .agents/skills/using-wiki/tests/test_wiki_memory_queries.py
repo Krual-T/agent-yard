@@ -54,8 +54,6 @@ class WikiMemoryQueryTests(unittest.TestCase):
             with self.subTest(query=query):
                 result = self.top_result(query)
                 self.assertEqual(result["path"], expected_path)
-                self.assertNotEqual(result["type"], "Continuity Handoff")
-                self.assertFalse(result["path"].startswith("continuity/"))
 
     def test_existing_project_and_infrastructure_routes_remain_stable(self) -> None:
         for query, expected_path in GENERAL_QUERY_CASES:

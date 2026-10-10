@@ -7,9 +7,9 @@ description: "使用 OKF Wiki 保存和检索长期、短期记忆，维护 AGEN
 
 ## 记忆机制
 
-`wiki/` 是记忆数据库，保存长期和短期记忆；`AGENTS.md` 的“最近”是短期记忆索引，只保存页面提示和路径。索引之外的记忆仍在 Wiki，可以检索；移除入口不删除原文。
+`wiki/` 是记忆数据库，保存长期和短期记忆；`AGENTS.md` 提供记忆索引，“最近”通常指向近期相关的短期记忆，也可以索引常用的长期记忆。入口只保存主题提示和路径。索引之外的记忆仍在 Wiki，可以检索；移除入口不删除原文。
 
-保存的依据是以后是否需要回想。经历、感受、灵感和临时状态都可以记录，不要求有待办或成为长期结论。同一主题优先更新原页，只有需要独立回看时才新增页面，实际需要分组时才新增目录。
+保存的依据是以后是否需要回想。经历、感受、灵感和临时状态都可以记录，不要求有待办或成为长期结论。同一主题优先更新原页，只有需要独立回看时才新增页面，实际需要分组时才新增目录。目录按内容组织，长短期记忆不需要分别放置或相互迁移。
 
 存储遵循标准 [OKF 0.2](references/okf-0.2.md)，编辑页面时按需查阅。目录、类型和正文结构按内容选择，普通记忆不必套用任务交接模板。项目权限和版本管理规则见根 `AGENTS.md` 与 `GIT_DATA_POLICY.md`。
 
@@ -45,17 +45,17 @@ okf-retrieval get projects/lifekernel.md --wiki-root wiki --level l2 --format te
 以下命令在项目根运行。`--touch` 将页面加入或移到近期索引前部；`--drop` 仅移除入口，也可清理已失效的入口，可重复传入。路径相对 `wiki/`：
 
 ```bash
-uv run .agents/skills/using-wiki/scripts/continuity.py maintain --touch projects/lifekernel.md
-uv run .agents/skills/using-wiki/scripts/continuity.py maintain --drop projects/lifekernel.md
+uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --touch projects/lifekernel.md
+uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --drop projects/lifekernel.md
 ```
 
-两条命令分别用于加入和移除入口。当前维护工具需要近期入口对应页面有单行 `title` 和 `description`；索引容量与固定规则沿用 AGENTS.md。脚本只维护入口和导航，不替助手编辑、移动或删除记忆正文。
+按近期相关性选择入口，保持简短；查过一次不必加入，当前不再常用可移除。不设固定条数、固定名额或按访问顺序自动淘汰。两条命令分别用于加入和移除入口，脚本不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
 
 完成一批内容修改后，同步导航、日志与检索索引：
 
 ```bash
-uv run .agents/skills/using-wiki/scripts/continuity.py maintain --note "本次实质变更"
-uv run .agents/skills/using-wiki/scripts/continuity.py check
+uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --note "本次实质变更"
+uv run .agents/skills/using-wiki/scripts/memory_index.py check
 okf-retrieval sync --wiki-root wiki
 ```
 

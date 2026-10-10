@@ -137,13 +137,13 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 下文保留此前的阶段规划与执行约束，后续行动以上述最新状态为准。
 
-2026-10-04，汤少坤要求围绕论文目标，从第一性原理分析现有问题并将调研用于解决问题，随后授权按建议执行：将三场景重构为低照度与噪声、弱藻水分离、镜面反光干扰，保持现有模型结构，构建完整增强数据后训练三专家与混合模型，再推进面向专家相对优势的路由。实现参数和执行入口统一见[成像机制增强与专家训练](../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)，运行状态从[续接页](../continuity/handoffs/active/hhu-masters-research-planning.md)恢复。沿用下文已确认的V1、纯增强、完整epoch与三类IoU报告口径。[本次授权](conversation://lifekernel/2026-10-04-mechanism-augmentation-approved)
+2026-10-04，汤少坤要求围绕论文目标，从第一性原理分析现有问题并将调研用于解决问题，随后授权按建议执行：将三场景重构为低照度与噪声、弱藻水分离、镜面反光干扰，保持现有模型结构，构建完整增强数据后训练三专家与混合模型，再推进面向专家相对优势的路由。实现参数和执行入口统一见[成像机制增强与专家训练](../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)，运行状态从[续接页](hhu-masters-research-planning.md)恢复。沿用下文已确认的V1、纯增强、完整epoch与三类IoU报告口径。[本次授权](conversation://lifekernel/2026-10-04-mechanism-augmentation-approved)
 
 截至 2026 年 8 月 27 日，近期优先事项是向老师提交一份以两周为单位的项目实现计划表。老师要求计划逐项对应实施方案章节，汤少坤后续按本人统一负责 `3.2—3.5` 全部任务的口径编制；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
 2026 年 10 月 2 日，汤少坤明确调整执行顺序：先从第一性原理出发，直接选定三个场景，构造各自完整的增强数据集，再分别训练专家；不要把小规模验证、样图逼真或单个专家先通过互补性门槛作为建立数据集与专家池的前置。先完成整套可运行产物，随后在真实验证集上评估和迭代。V1 E0 仍可作为初始化与比较基线，训练／验证／测试隔离及标签对齐继续保留。此次明确纠正取代此前“先验证一个专家再决定是否训练第二个”的推进顺序，不等于提前认定三个场景或专家必然有效。[本人要求](conversation://lifekernel/2026-10-02-three-scenes-full-dataset-priority)
 
-具体采用的三个场景、增强参数、数据量与训练执行记录见[三场景完整数据集与训练](../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md)；跨对话运行状态从[学业与蓝藻项目续接页](../continuity/handoffs/active/hhu-masters-research-planning.md)恢复。V2、面积算法和系统集成仍属于项目责任，当前先推进专家数据集和训练。
+具体采用的三个场景、增强参数、数据量与训练执行记录见[三场景完整数据集与训练](../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md)；跨对话运行状态从[学业与蓝藻项目续接页](hhu-masters-research-planning.md)恢复。V2、面积算法和系统集成仍属于项目责任，当前先推进专家数据集和训练。
 
 2026 年 10 月 2 日，汤少坤进一步明确主要实验基线应为用全部场景数据混合训练的通用模型。E0 的角色改称初始化模型与原始性能参照，不能替代全场景混合训练基线。评价场景专家及 MAE 的价值，需要比较混合训练单模型与分场景专家／实际路由；此前相对 E0 的结果仅作为历史参照。[本人纠正](conversation://lifekernel/2026-10-02-pooled-scene-baseline-correction)
 

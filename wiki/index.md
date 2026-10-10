@@ -6,10 +6,13 @@ okf_version: "0.2"
 
 ## 目录
 
-* [continuity](continuity/)
 * [decisions](decisions/)
 * [identity](identity/)
 * [infrastructure](infrastructure/)
 * [people](people/)
 * [projects](projects/)
 * [research](research/)
+
+## 文档
+
+* [个人书架：哲学、政治经济与历史](personal-reading-bookshelf.md) - 恢复康德、加缪、毛选、资本论、历史与人生智慧的阅读意向和候选书架

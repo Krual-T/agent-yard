@@ -8,7 +8,7 @@
     "source": "user-perception",
     "summary": "技术设计经常先产生复杂、冗余和预防未知风险的方案，再把可由仓库事实决定的删除、修改和新增选择逐项上抛给用户。",
     "evidence_refs": [
-      "wiki://continuity/handoffs/active/lifekernel-jarvis-assistant.md#2026-年-9-月-8-日技术设计中的过度防御与决策上抛"
+      "wiki://projects/lifekernel-jarvis-assistant.md#2026-年-9-月-8-日技术设计中的过度防御与决策上抛"
     ]
   },
   "change": {
