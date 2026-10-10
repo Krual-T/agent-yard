@@ -29,7 +29,8 @@ sources:
 - default worker 的 ping 返回 pong，监听 `default` 队列，两项任务 `server.qt.celery_tasks.generate_qt_col_desc` 和 `server.algorag.celery_tasks.generate_kb_description` 均已注册。Celery inspect 的注册列表会在任务名后附带 `[rate_limit=100/m]`，检查时不能直接拿整条字符串与裸任务名比较。重启后 API 与前端 `/api/openapi.json` 均返回 200；没有实际提交模型生成任务。
 - 前端 `/home/tsk/projects/datgs-frontend` 已基于最新 `develop@efab9737487583d400b3c7e04e00bea310fb3011` 建立本地临时分支 `codex/dev-proxy-5006`，提交 `1b082a95`，未推送。只修改 `server.js`：代理读取 `BACKEND_PROXY_TARGET`，默认 `http://localhost:5006`；原 develop 将 6006 写死并注释了配置读取，因此此前临时改后端端口的做法已被纠正。
 - 保留用户已有 `.env.local`，执行 `NEXT_PUBLIC_SERVER_URL=/api yarn run build:custom` 重建，119.81 秒成功，再通过后端仓库 `app/frontend.sh` 启动，监听 5000、代理到 5006。`node --check server.js`、公网登录页、前端 `/api/openapi.json` 和后端 5006 `/openapi.json` 全部通过；6006 已无监听，Celery default worker 与两项任务注册正常。
-- 公网入口仍为 `http://182.92.185.42:5000/login`。当前构建日志 `/tmp/datgs-frontend-build-5006-20261010.log`，前端运行日志 `/tmp/datgs-frontend-runtime-5006-20261010.log`。验证的是页面、API 代理和 worker 就绪，未做真实模型或后台生成任务验收。
+- 本次测试入口为 `http://182.92.185.42:5000/login`。构建日志 `/tmp/datgs-frontend-build-5006-20261010.log`，前端运行日志 `/tmp/datgs-frontend-runtime-5006-20261010.log`。助手验证了页面、API 代理和 worker 就绪；汤少坤随后明确反馈“没问题了，我测试过了”，未提供具体测试用例或结果样本。
+- 按本人要求，已停止本次前端 Node 服务，并通过主仓库 `./shutdown_all.sh` 关闭后端 API、Celery workers、Beat、Flower 及脚本管理的 Sandbox 代理。实查 5000、5006 均无监听，两仓库无上述服务进程。后端 PR #856 仍为审核中，沿用现有 PR 补充本人实测通过的说明；前端临时提交继续仅保留本地，用户 `.env.local` 改动未动。
 
 ## 2026-10-10 向 develop 迁移描述生成
 
