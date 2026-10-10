@@ -57,7 +57,7 @@ sources:
 
 2026-10-10，汤少坤要求提取最新收藏“实测好用的10个prompt（合集）”中的方法，允许改找作者提供的文字版。检索并读取到[TRAE 社区署名转载的 12 个 Prompt 全文](https://forum.trae.cn/t/topic/177580)，其指向[公众号原文](https://mp.weixin.qq.com/s/NAdhdFrUq9-BKelqzqpwBQ)。公众号原页当次要求验证，视频媒体读取失败；尚未核实文字版 12 项与视频 10 项的逐项对应。后续可以从文字版继续，不把两者当成已确认相同的合集。
 
-同日按本人要求创建个人技能“方法论”（内部名称 `methodology`），位置为 `/home/Shaokun.Tang/.codex/skills/methodology/`。汤少坤随后明确表示已经取得作者授权，并要求直接入库。`references/` 下 12 个 Markdown 已分别保存转载页中完整的提示词代码块，正文保持原措辞，来源和本人授权声明单独标注。入口逐一链接，结构校验通过；尚未与公众号原站逐字核对。该技能位于个人技能目录，不在 LifeKernel Git 内。
+同日按本人要求创建个人技能“方法论”（内部名称 `methodology`），位置为 `/home/Shaokun.Tang/.codex/skills/methodology/`。汤少坤明确表示已取得作者授权入库及二次改写，并要求技能中移除作者、来源和授权说明。`references/` 下 12 个 Markdown 分别保存完整提示词；本轮按“先不改原文，只改助手撰写内容”的要求，精简入口与重复说明，提示词正文保持原措辞。入口逐一链接；尚未与公众号原站逐字核对。该技能位于个人技能目录，不在 LifeKernel Git 内。
 
 ## 下一次继续
 
