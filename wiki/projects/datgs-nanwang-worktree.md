@@ -18,6 +18,18 @@ sources:
 
 # DATGS 南网独立开发环境
 
+## 2026-10-10 develop 开发前后端启动与兼容调整
+
+汤少坤随后要求替换弃用的 HTTP 422 常量，并启动开发机前后端；前端须先拉最新代码、重新 build，再按 `app/` 脚本启动。
+
+- 后端主仓库新增提交 `38ebda93`：接口与测试共 7 处旧常量改为 `HTTP_422_UNPROCESSABLE_CONTENT`，数值仍为 422。相关 17 项 API 测试通过；提交门禁通过（67 项治理、1701 项快速测试）。
+- 该提交已推送到 PR #856。完整推送门禁通过：67 项治理、1701 项快速测试、259 项 API、77 项 integration-core 全部通过，原 3 项弃用警告失败已消除；下方“向 develop 迁移描述生成”中的门禁失败记录是修正前的历史状态。
+- 首次执行 `app/backend.sh` 时，`uv sync` 移除未声明的 `greenlet`，导致 SQLAlchemy 异步模块导入失败；已将依赖改为 `sqlalchemy[asyncio]>=2.0.48`，同步环境后启动成功。`uv.lock` 是仓库忽略文件，没有强行纳入 Git。
+- 后端从 `/home/tsk/projects/datgs-backend` 执行 `APP_PORT=6006 bash app/backend.sh`，按脚本仅启动 API，日志为仓库根 `api.log`。本次没有启动主仓库的 Celery worker。
+- 前端 `/home/tsk/projects/datgs-frontend` 已快进到最新 `develop@efab9737487583d400b3c7e04e00bea310fb3011`。为保留用户已有 `.env.local`，使用等价的 `NEXT_PUBLIC_SERVER_URL=/api yarn run build:custom` 执行 Next 构建，224.65 秒成功，再通过后端仓库的 `app/frontend.sh` 启动，监听 5000；没有修改前端源码或依赖。
+- 最新前端 `server.js` 固定代理 `localhost:6006`，忽略脚本中的 `BACKEND_PROXY_TARGET=5006`，因此通过后端启动参数匹配 6006，没有调整前端代码或用户配置。
+- 公网入口为 `http://182.92.185.42:5000/login`；公网登录页、机内前端 `/api/openapi.json` 和后端 `/openapi.json` 均返回 200，首页 307 跳转登录。构建日志 `/tmp/datgs-frontend-build-20261010.log`，前端运行日志 `/tmp/datgs-frontend-runtime-20261010.log`。验证的是页面与 API 代理可用，未做真实模型或后台生成任务验收。
+
 ## 2026-10-10 向 develop 迁移描述生成
 
 汤少坤要求先更新到最新 `develop`，再迁移两项描述生成，并明确范围为“迁移后端直调模型和两份 Prompt”。开发机主仓库 `/home/tsk/projects/datgs-backend` 已快进至 `origin/develop@fcc5d456`，创建分支 `user/tangshaokun/20261010_refactor_native_library_descriptions`；实现提交为 `f92c464b`。南网来源为 `origin/nanwang/develop@1b20027c`，已包含 PR #854、#855。
