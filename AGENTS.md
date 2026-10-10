@@ -56,9 +56,9 @@ okf-retrieval sync --wiki-root wiki
 这里是 Wiki 页面入口的热缓存，不是事实摘要或独立记忆。容量为 5；真实使用页面时可升温，超出容量只移除最冷卡片。最多 2 个页面可固定，固定只影响缓存淘汰，不影响 Wiki 生命周期。
 
 <!-- memory-recent:start -->
+- [多路信号与统一反馈的具身智能构想](wiki/research/embodied-feedback-agent-idea.md) — 同一模型多路感知、思考和行动的灵感，以及对简化方案的疑虑；目前不是主线，先保留
 - [LifeKernel 单一存储与热缓存记忆模型](wiki/decisions/lifekernel-memory-model.md) — LifeKernel 使用 OKF Wiki 作为唯一持久记忆，并由 AGENTS.md 缓存近期页面入口
 - [DARPA 对标镜鉴实体与检索建模](wiki/continuity/handoffs/active/darpa-benchmark-retrieval-model.md) — 恢复 DARPA 交付协议、开发机知识库接入实现及待正式材料验收事项，保留实体关系与字段来源入口
-- [同一模型多路信号与统一反馈的具身实验](wiki/continuity/handoffs/active/embodied-feedback-agent-experiment.md) — 保存多路输入输出的灵感及未采纳实验草案；本人已说明非主线，当前不主动推进
 - [蓝藻视觉识别论文库与研究脉络](wiki/research/cyanobacteria-vision-literature.md) — 维护蓝藻分割、数据增强、域适应、场景专家与 MAE 路由相关的已核验论文和项目判断
 - [LifeKernel 周期复盘 v2 改造](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
