@@ -3,6 +3,7 @@
 ## 文档
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
+* [Codex 对话标题插件原版试用](codex-task-title-organizer.md) - 恢复标题插件在本机与 Fayu 开发机的原版安装、验证范围和先使用再个性化的决定
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 汤少坤学校侧蓝藻项目的范围、职责、验收期限及其与毕业论文创新点的关系
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 恢复 DARPA 交付协议、开发机知识库接入实现及待正式材料验收事项，保留实体关系与字段来源入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 恢复 Fayu 开发机上的 DARPA 仓库、70xx 端口、运行状态与管理员登录未决项
