@@ -2,7 +2,7 @@
   "schema_version": 1,
   "kind": "daily-review",
   "date": "2026-10-05",
-  "state": "awaiting_user",
+  "state": "completed",
   "period": {
     "start": "2026-10-04T23:30:00+08:00",
     "end": "2026-10-05T23:30:00+08:00"
@@ -20,5 +20,9 @@
     "recipient": "ou_d87d4d7e6ed5e68f04f5cebc1f20bc75",
     "as": "bot"
   },
-  "refreshed_at": "2026-10-09T13:53:02.056493+08:00"
+  "refreshed_at": "2026-10-09T13:53:02.056493+08:00",
+  "closed_at": "2026-10-10T17:14:34.944807+08:00",
+  "conversation": "conversation://codex/01a124fc-433b-7302-8635-259344b28243",
+  "reflection": "feishu/logs/evidence/daily/2026/10/2026-10-05/review/reflection.md",
+  "published_at": "2026-10-10T17:15:46.037867+08:00"
 }
