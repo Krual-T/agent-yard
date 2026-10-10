@@ -1,4 +1,4 @@
-Use $generate-periodic-report to generate the yearly LifeKernel report described by the runtime context JSON appended below.
+Use $periodic-review to generate the yearly LifeKernel report described by the runtime context JSON appended below.
 
 Read the skill, `references/okf-profile.md`, and `references/year-report.md` completely. Treat the exact `start` and `end` timestamps in the runtime context as the only coverage authority; the year label covers `[January 1 08:05, the next January 1 08:05)` in `Asia/Shanghai`, regardless of the January 2 Scheduled trigger time. Read every monthly fact concept listed in `inputs` and the optional prior-year `baseline`; do not read lower-period analyses and do not access Feishu or raw evidence. Consolidate themes across months while preserving starting state, major transitions, decisions, outcomes, ending state, unresolved risks, and source lineage. Write exactly `facts_output` and `analysis_output`, copying the runtime timestamps unchanged into both frontmatters.
 

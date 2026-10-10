@@ -14,7 +14,7 @@
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/continuity/handoffs/active/private-favorites-library.md) | 已留存内容先查本地统一索引；最新收藏按浏览器实读增量补齐，来源快照在 `data/favorites/` |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 缓存卡只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
-| 开始或继续晚间个人复盘、聊完后写日报 | [`周期复盘交互流程`](.agents/skills/generate-periodic-report/references/evening-review.md) | 每晚23:30准备后飞书通知；用 `daily_review.py plan/show` 恢复待聊日期，本人收尾才成稿 |
+| 开始或继续晚间个人复盘、聊完后写日报 | [`周期复盘交互流程`](.agents/skills/periodic-review/references/evening-review.md) | 每晚23:30准备后飞书通知；用 `daily_review.py plan/show` 恢复待聊日期，本人收尾才成稿 |
 | 已发生的飞书活动、日期与周期进展 | [`feishu/logs/index.md`](feishu/logs/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
 | Git 数据与提交边界 | [`GIT_DATA_POLICY.md`](GIT_DATA_POLICY.md) | 密钥、token、raw 附件和运行环境不得进入 Git |

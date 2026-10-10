@@ -1,4 +1,4 @@
-Use $generate-periodic-report to compile the daily LifeKernel report described by the runtime context JSON appended below.
+Use $periodic-review to compile the daily LifeKernel report described by the runtime context JSON appended below.
 
 For daily labels on or after 2026-10-02, first read `references/evening-review.md`. Compile only from `daily_review.py show` with phase `ready_to_write` or `completed` after an actual user closing turn. A plain sealed collection is material for a conversation, not authorization to write a personal report. If still awaiting the user, stop compilation and follow `.agents/automations/report-day.md` for preparation and the authorized Feishu invitation. Do not mark the dialogue closed yourself. Include the `personal-reflection` source in facts without changing the original sealed evidence manifest.
 

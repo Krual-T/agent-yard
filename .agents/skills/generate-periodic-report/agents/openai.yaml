@@ -1,4 +1,0 @@
-interface:
-  display_name: "Generate Periodic Report"
-  short_description: "Generate traceable daily, weekly, monthly, and yearly reports"
-  default_prompt: "Use $generate-periodic-report to generate the next due LifeKernel report."

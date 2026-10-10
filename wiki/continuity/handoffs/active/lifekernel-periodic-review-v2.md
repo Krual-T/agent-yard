@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: review-question-value-20261010
+    resource: conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7
+    author: human:tang-shaokun
   - id: guided-review-feedback-20261009
     resource: conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6
     author: human:tang-shaokun
@@ -42,25 +45,25 @@ sources:
     resource: conversation://lifekernel/2026-09-06-project-dialogue-implementation
     author: human:tang-shaokun
   - id: project-dialogue-source-contract
-    resource: ../../../../.agents/skills/generate-periodic-report/references/project-dialogue-sources.json
+    resource: ../../../../.agents/skills/periodic-review/references/project-dialogue-sources.json
     author: process:jarvis
   - id: datgs-git-reader
-    resource: ../../../../.agents/skills/generate-periodic-report/scripts/git_records.py
+    resource: ../../../../.agents/skills/periodic-review/scripts/git_records.py
     author: process:jarvis
   - id: non-dsh-review-fix-authorization
     resource: conversation://lifekernel/2026-09-06-non-dsh-review-fixes
     author: human:tang-shaokun
   - id: periodic-regression-tests
-    resource: ../../../../.agents/skills/generate-periodic-report/tests/test_periodic_report.py
+    resource: ../../../../.agents/skills/periodic-review/tests/test_periodic_report.py
     author: process:jarvis
   - id: report-skill
-    resource: ../../../../.agents/skills/generate-periodic-report/SKILL.md
+    resource: ../../../../.agents/skills/periodic-review/SKILL.md
     author: system:lifekernel
   - id: automation-ledger
     resource: ../../../../AUTOMATIONS.md
     author: system:lifekernel
   - id: day-profile
-    resource: ../../../../.agents/skills/generate-periodic-report/references/day-report.md
+    resource: ../../../../.agents/skills/periodic-review/references/day-report.md
     author: process:codex
   - id: august-18-facts
     resource: ../../../../feishu/logs/days/2026/08/2026-08-18/facts.md
@@ -87,18 +90,20 @@ sources:
 
 ## 已确认决定
 
+- 2026-10-10 本人在蓝藻汇报话题回答“清楚了”后指出复盘总问无关紧要的问题，并认同不应逐项确认状态、填补问卷；随后要求避免复发，并提出将 skill 改名为“周期性复盘”。现调用名为 `periodic-review`；提问判断与材料准备的修订见[晚间流程](../../../../.agents/skills/periodic-review/references/evening-review.md)，实际体验仍待后续复盘观察。[本人反馈](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
+
 - 2026-10-09 本人反馈：每次没有获得有用信息，不知道当天大概做了什么、助手准备聊哪些话题、哪些内容值得复盘；要求助手带着自己回忆。本人再次强调Codex信源已多次明确授权，要求可行且可见的验收机制。开场先给日期、当天概览、带理由的候选话题与来源缺口，已说过的从记录恢复；技术接入由助手负责，体验通过真实内容反馈，不能再把“待验收”当成需要本人重复批准的笼统门槛。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
 
 - 2026-10-08 本人要求提前规划上下文并拆分Git与对话，明确不能一次读完整来源日；这取代“每天每来源一个Agent”和仅在溢出后续读的方案。实现按语义边界及预算生成多个独立jobs，超大单记录连续分片，完整原文/引用/时间不丢；主编译也分批合并事件，不重新灌入全量原文。[本人纠正](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
 
-- 2026-10-02 本人确认改造每日复盘：北京时间每晚23:30先收集材料，准备完成后通过飞书通知自己；本人回到LifeKernel对话中聊天，明确收尾后才写日报。通知使用现有work-report应用bot（Jarvis），只通知本人，不发送报告正文或群消息，不要求逐日重新授权。没回复就保持待聊，不超时成稿，也不挡住新日准备。对话可跨线程恢复，日常已说信息不要求重填。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [交互流程](../../../../.agents/skills/generate-periodic-report/references/evening-review.md)
+- 2026-10-02 本人确认改造每日复盘：北京时间每晚23:30先收集材料，准备完成后通过飞书通知自己；本人回到LifeKernel对话中聊天，明确收尾后才写日报。通知使用现有work-report应用bot（Jarvis），只通知本人，不发送报告正文或群消息，不要求逐日重新授权。没回复就保持待聊，不超时成稿，也不挡住新日准备。对话可跨线程恢复，日常已说信息不要求重填。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [交互流程](../../../../.agents/skills/periodic-review/references/evening-review.md)
 - 2026-10-08本人明确：复盘时间由自己选择，“什么时候复盘都可以”，某天有需要再回来聊、像本次跨日回看是合理的。23:30是材料准备与通知时间，不是本人必须参与或收尾的期限；待聊保持可恢复，不将隔日或多日后回来视为拖延、执行失败或必须赶补的作业。本人同时表示还没怎么体验，不能把对择时复盘的认可写成已经验证新流程有效或已经减轻负担。[本人说明](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
 - 每个周期目录保存 `facts.md`、`analysis.md` 和可重建的 `visual.html`。上级周期只读取下级 facts，analysis 不作为事实输入。
 - Facts 保留事实、责任归因、状态和证据缺口；analysis 可以自由组织主线、转折和片段，不强制栏目或数量。
-- 周期正文提及 PR、文档、任务等已有标题的对象时，以标题作为 CommonMark 链接文本直接表达事项内容；编号仅在需要追溯或区分时补充。Facts 的标题链接到对应证据来源，analysis 的标题链接到同周期 facts，避免让裸编号充当事项名称。[用户偏好](conversation://lifekernel/2026-09-14-periodic-object-title-links) [输出契约](../../../../.agents/skills/generate-periodic-report/references/okf-profile.md)
+- 周期正文提及 PR、文档、任务等已有标题的对象时，以标题作为 CommonMark 链接文本直接表达事项内容；编号仅在需要追溯或区分时补充。Facts 的标题链接到对应证据来源，analysis 的标题链接到同周期 facts，避免让裸编号充当事项名称。[用户偏好](conversation://lifekernel/2026-09-14-periodic-object-title-links) [输出契约](../../../../.agents/skills/periodic-review/references/okf-profile.md)
 - 消息数量不能推断工时、精力或重要性；团队行动不能自动归因给汤少坤；来源未覆盖的活动只能记为未知。
 - 个人 Note、普通信息和需要跟进的承诺必须区分；没有后续证据不能把 Note 自动变成未闭环任务。
-- 2026 年 9 月 6 日修正日报遗留规则：只记录当日有新证据的状态变化；已完成、已放弃和无变化条目留在历史事实中，按需回查。影响当日理解的旧状态在相关主题就近引用，注明当前未核验；省略条目不表示事项已完成。日报没有独立变化时可省略“遗留事项状态”，周、月、年的跨周期核对合同保持不变。[修复授权](conversation://lifekernel/2026-09-06-non-dsh-review-fixes) [日规则](../../../../.agents/skills/generate-periodic-report/references/day-report.md)
+- 2026 年 9 月 6 日修正日报遗留规则：只记录当日有新证据的状态变化；已完成、已放弃和无变化条目留在历史事实中，按需回查。影响当日理解的旧状态在相关主题就近引用，注明当前未核验；省略条目不表示事项已完成。日报没有独立变化时可省略“遗留事项状态”，周、月、年的跨周期核对合同保持不变。[修复授权](conversation://lifekernel/2026-09-06-non-dsh-review-fixes) [日规则](../../../../.agents/skills/periodic-review/references/day-report.md)
 - 2026 年 9 月 6 日汤少坤已批准实现本地 LifeKernel 与开发机 DATGS 后端的 Codex 对话接入，并要求最近七个闭合窗口补写；LifeKernel 包括有意义的个人规划、生活和研究讨论，不只限代码。未授权扩到 Claude、其他项目或设备；早先“不新增 Git”的范围已被后续纠正取代。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
 - 汤少坤随后指出日报必须包含 DATGS 后端 Git 变更，并明确要求接入后提交。DATGS 的对话与 Git 由同一个日子任务对照提取，不能拿聊天里的提交声明替代仓库变更证据；LifeKernel Git 不在新增范围内。[用户纠正及接入要求](conversation://lifekernel/2026-09-06-datgs-git-source-correction)
 - Scheduled 只负责触发。周期目标和 `start/end` 以脚本 runtime JSON 为唯一判定，`Last run` 只是上一次执行元数据，Agent 不再进行第二次日期合法性判断。
@@ -113,9 +118,9 @@ sources:
 - 2026-10-09本人在当前对话继续历史复盘，说“23日的复盘就算结束了？那么继续后面几天的吧”。结合2、3日上下文按这两天收尾，已保存reflection、finish、生成报告、finalize及全库校验，state均completed；提交为`9b40ead`、`5b418bd`。当前待聊为10-04至07四天，未自动成稿。[10-02日复盘](../../../../feishu/logs/days/2026/10/2026-10-02/analysis.md) [10-03日复盘](../../../../feishu/logs/days/2026/10/2026-10-03/analysis.md) [本人续聊](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
 - 10-08已在同日中午单独收尾完成，报告保留DARPA导入管理与前端展示未清楚、具身仅为非主线灵感、学校实验没有挂心事项，以及8日LifeKernel调整与跨日回顾；9日评审和新进展不倒算。[10-08日复盘](../../../../feishu/logs/days/2026/10/2026-10-08/analysis.md)
 
-- 2026-10-09真实续聊再次暴露问题：本人认为提问没有价值，纠正具身只是灵感且非主线、学校实验没什么挂心的。已在原交互规则修订：先整合证据和本人补充，形成有依据的理解；仅重要且无法从记录恢复的缺口或本人想展开的经历才追问，不每轮发问、不预设困扰、不把复盘转成技术咨询。本人结束话题时及时收束，整日成稿仍需明确收尾。接入比例不能证明体验有效，新规则尚待真实反馈。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6) [交互规则](../../../../.agents/skills/generate-periodic-report/references/evening-review.md)
+- 2026-10-09真实续聊再次暴露问题：本人认为提问没有价值，纠正具身只是灵感且非主线、学校实验没什么挂心的。已在原交互规则修订：先整合证据和本人补充，形成有依据的理解；仅重要且无法从记录恢复的缺口或本人想展开的经历才追问，不每轮发问、不预设困扰、不把复盘转成技术咨询。本人结束话题时及时收束，整日成稿仍需明确收尾。接入比例不能证明体验有效，新规则尚待真实反馈。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6) [交互规则](../../../../.agents/skills/periodic-review/references/evening-review.md)
 
-- 2026-10-09 已按本人反馈更新晚间开场与验收责任，提交`b17a867`；正式来源配置active。10-08新run `guided-review-20261009`已complete并绑定正式报告，原通知、本人补充和旧sealed证据保留。[来源配置](../../../../.agents/skills/generate-periodic-report/references/project-dialogue-sources.json)
+- 2026-10-09 已按本人反馈更新晚间开场与验收责任，提交`b17a867`；正式来源配置active。10-08新run `guided-review-20261009`已complete并绑定正式报告，原通知、本人补充和旧sealed证据保留。[来源配置](../../../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
 - 本人明确给刘洋评审方案发生在10-09，已存该日supplements，留待当晚。新sealed manifest冻结required_sources，历史报告按当时合同保持有效，欠账扫描按当前合同独立提示待补；来源接入与本人体验分别判断。
 - 10-08本人回忆2—7日“好像都没开会，但是有codex的对话”；各日dialogue已保存，保留“好像”，10-05放假状态不外推为六天起止。10-09找不到原对话后在当前对话续聊，助手明确纠正先前仅2日读完、3日限定来源为空、4—7日原文保存但尚未完成阅读，不能把提要恢复说成全量读完。[本人回述](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35) [本轮续聊](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
 - 六日冻结快照在`feishu/logs/evidence/backfills/20261008-six-day-review/snapshot/`。10-09复用同日旧飞书快照建立正式新事务`guided-review-20261009`；2日复用已验收事件且核对必读消息一致，3日限定来源成功为空，4—7日六个非空分片全部读完并验收，不改旧failed/sealed。2—7日均complete并refresh-evidence绑定实际review，4—7日brief已重写，原通知和dialogue保留。DATGS六日对话/Git均成功为空；这是登记范围处理，不代表所有项目、完整生活或缺失父线程已恢复。
@@ -124,11 +129,11 @@ sources:
 - 2026-10-02 从九月月报“内容好像都没啥用”的反馈，讨论日周月年职责和本人参与，最终先落地晚间日报对话流程。周月年仍聚合正式下级facts，尚未给它们另设对话时间或停用自动化。KPT/GRAI/GTD等作为讨论参考，不强制成模板。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [九月月分析](../../../../feishu/logs/months/2026/2026-09/analysis.md)
 - 每日自动化已改名为“LifeKernel 每晚复盘准备”，保留原本地项目绑定、模型和通知策略；App热同步后下次实际运行是2026-10-02 23:30:37（北京时间，含37秒分散延迟）。TOML为核实后的配置源，本次无automation_update工具，使用apply_patch最小修改并只读验收数据库，未直接改数据库。总账记录回退边界。[自动化总账](../../../../AUTOMATIONS.md)
 - 12:14通过Jarvis bot向身份注册表中的本人发送过一条明确标为测试的通知，飞书返回message_id `om_x100b64c6b41624a8b3b330b119ff94f`。这只证明通知发送成功，不证明今晚材料已准备。新状态流程、跨日窗口和发布守卫已本地验证；首次真实“准备—对话—成稿”仍待今晚运行。
-- 续聊入口为 `daily_review.py plan/show`。待聊state、固定证据run和通知回执在当日review manifest；对话中有实质补充即保存忽略的dialogue.md，明确收尾后保存reflection.md并finish。facts先写完但未finalize仍待恢复且不能被上级消费；partial完整重采后可refresh-evidence保留本人回述并重新成稿，无需重聊或重发邀请。[交互流程](../../../../.agents/skills/generate-periodic-report/references/evening-review.md)
+- 续聊入口为 `daily_review.py plan/show`。待聊state、固定证据run和通知回执在当日review manifest；对话中有实质补充即保存忽略的dialogue.md，明确收尾后保存reflection.md并finish。facts先写完但未finalize仍待恢复且不能被上级消费；partial完整重采后可refresh-evidence保留本人回述并重新成稿，无需重聊或重发邀请。[交互流程](../../../../.agents/skills/periodic-review/references/evening-review.md)
 - 方法论讨论参考GTD、Gibbs、AAR、YearCompass，以及本人提供的KPT/GRAI/PDCA与多维生活盘点建议。日报已落实本人参与、保留情绪、事实与推断分开；周整理行动、月校准方向、年理解人生变化的具体新合同仍待真实体验决定，不把这些参考当作全部已采纳的固定模板。[讨论入口](conversation://lifekernel/2026-10-02-monthly-report-value-feedback)
 - 2026 年 9 月 15 日已关闭 `Automation project no longer exists` 故障。根因是 LifeKernel 只保留为 remote project，而 App Scheduled 创建运行时只解析 Local Project 注册表。已通过 App 创建根目录为 `/home/Shaokun.Tang/Projects/LifeKernel` 的 Local Project `2ebc3c41-e57b-4f12-952a-728896320091`，并将日、周、月、年四项任务统一重绑；systemd 四个回退 timer 保持 disabled。15:27 的真实日报触发成功创建 Agent 线程 `01a0a3f6-e3dc-7940-a55e-eab52eede828`，完成 `2026-09-14` 飞书证据采集、封存、报告生成、全库校验和本地提交 `e6cd5b9`；运行状态为 `PENDING_REVIEW`，`list_due_periods.py --period day` 已返回空 targets。Local Project 作为自动化基础设施长期保留，普通对话继续放在 remote project。
 - 2026 年 9 月 14 日确认并修复项目迁移后的自动化路由故障：日报、周报、月报和年报仍指向旧 LifeKernel 项目 ID `51cedb43-9f98-49cf-8c28-4767b5caf1b8`，调度器记录触发时间后无法创建有效 Agent 运行。四项外部 Automation 配置已统一改为新项目 ID `bf8a87b8-d62b-41cb-8a43-7cada908debf`，本机数据库监听已同步。09-09 至 09-13 五份日报和 2026-W37 周报已顺序采集、封存、生成、全库校验并分别提交；日、周 `list_due_periods.py` 均已返回空 targets。日报提交为 `6230b19`、`04f52ea`、`3e89178`、`d870252`、`684fcf6`，周报提交为 `f8013f5`。
-- 日报入口已按汤少坤要求做最小写作组合：继续由 `generate-periodic-report` 主导周期事实与结构，编写日报时同时使用 `ai-writing-rules`；没有追加句式黑名单或重复风格规则。初步回补对比以 09-01 至 09-08 的 8 份旧 analysis 和 09-09 至 09-13 的 5 份新 analysis 为样本：目标对照结构从 20 次、13.32 次/万字降为 0，命中文档从 8/8 降为 0/5，命中标题从 4/28 降为 0/11。新样本只有 6,182 字，日期主题和篇幅不等，当前结论只支持“目标句式已明显受控”；是否持续改善整体阅读价值仍需后续真实自动日报观察。[用户要求](conversation://lifekernel/2026-09-14-daily-report-writing-rules) [日报入口](../../../../.agents/automations/report-day.md)
+- 日报入口已按汤少坤要求做最小写作组合：继续由 `periodic-review` 主导周期事实与结构，编写日报时同时使用 `ai-writing-rules`；没有追加句式黑名单或重复风格规则。初步回补对比以 09-01 至 09-08 的 8 份旧 analysis 和 09-09 至 09-13 的 5 份新 analysis 为样本：目标对照结构从 20 次、13.32 次/万字降为 0，命中文档从 8/8 降为 0/5，命中标题从 4/28 降为 0/11。新样本只有 6,182 字，日期主题和篇幅不等，当前结论只支持“目标句式已明显受控”；是否持续改善整体阅读价值仍需后续真实自动日报观察。[用户要求](conversation://lifekernel/2026-09-14-daily-report-writing-rules) [日报入口](../../../../.agents/automations/report-day.md)
 - 2026 年 9 月 8 日汤少坤要求观察新增信源后日报是否更好用。当时启动同窗口影子对照，不先把篇幅或事件数量当作价值：基线为飞书-only 正式日报，处理组复用相同飞书快照并加入 LifeKernel Codex 对话、DATGS backend Codex 对话及已提交 Git；观察补回主线、状态转换、重复噪声、归因/时间错误和阅读层长度。当时开关为 `pending-acceptance`；以下历史验收记录保留当时状态，当前发布状态以本节首条和来源配置为准。
 - 影子对照已完成并封存 2026-08-30、2026-08-31 两个来源日。08-30 新证据纠正了飞书版对提交和推送状态的模糊表述：存在 4 个本地提交，但未发现远端分支包含最新 HEAD，并暴露仍未解决的集成与规范问题。08-31 LifeKernel 对话补回了飞书日报完全遗漏的蓝藻论文入库、场景专家路线纠正和 Oracle gap go/no-go 判断；DATGS 对话与 Git 又补充了 Writing 运行时、公开合同回退和真实提交内容。方向上新增信源明显提高主线恢复与状态准确性，不是单纯增加流水。
 - 同一对照也确认了发布前必须控制的噪声：未被用户采纳的助手建议、与用户当天行动无直接关系的第三方提交、外部研究转述和敏感健康材料不能因为“有记录”就自动进入阅读主线。仅封存来源不等于完整日报或阅读价值验收。
@@ -145,7 +150,7 @@ sources:
 - Git 接入后的完整回归为 182 项通过（含 25 项 Git 读取器测试）；正式报告全库校验 0 错误、0 警告。原始提交和 patch 未进入 LifeKernel Git，正式日报未被本轮采集覆盖。
 - 2026 年 9 月 8 日已关闭日报连续失败：09-04 项目信源回补经复核后从 `draft` 收口为 `stable`，随后顺序补齐 09-06、09-07；`list_due_periods.py --period day` 已返回空 targets，全库校验 0 错误、0 警告。09-07 与 09-08 两次 Scheduled 的直接根因是 09-04 回补遗留的未提交 `feishu/logs/` 改动，提交后又被 `draft` 状态持续列为最早欠账，并非飞书接口或项目新信源采集失败。修复提交为 `4098203`、`1bd0ac2`、`7c5adf4`。
 - 本次补跑另发现两项历史回补会串线的时间语义问题并修复：Drive 搜索命中只证明当前用户在窗口内执行过操作，结果元数据的最新编辑者/更新时间可能属于窗口外的他人后续修改；任务的采集时完成状态也可能发生在日报窗口结束后。草稿现在分别保留搜索窗口证据，并将窗口后完成时间明确标注，避免倒算为当日事件；185 项周期复盘回归通过。代码提交为 `c51bed6`、`353f6e7`。
-- 本轮已修复任务接口失败被当作成功、后续完整日报掩盖中间 partial/缺失，以及采集 profile 未强制绑定 `defaults.periodic_report` 三个实现问题。使用隔离回归验证错误传播、缺口重发现和账号边界；不把测试结果外推为既有报告曾受损。[测试](../../../../.agents/skills/generate-periodic-report/tests/test_periodic_report.py)
+- 本轮已修复任务接口失败被当作成功、后续完整日报掩盖中间 partial/缺失，以及采集 profile 未强制绑定 `defaults.periodic_report` 三个实现问题。使用隔离回归验证错误传播、缺口重发现和账号边界；不把测试结果外推为既有报告曾受损。[测试](../../../../.agents/skills/periodic-review/tests/test_periodic_report.py)
 - 已按新规则整理 09-05 facts：移除无变化继承区，把两项影响当日判断的历史边界放回对应主题；当日事实、来源、analysis、原始证据及更早日报保留。新的自动生成阅读价值尚需真实使用反馈。[09-05 日事实](../../../../feishu/logs/days/2026/09/2026-09-05/facts.md)
 - 周报v2和2026-09月报已有真实产物；九月月报触发了本轮阅读价值反馈。年报尚无可评价的实际产物。W33已因迁移期窗口不完整跳过。
 - 已实现限定来源标准库解析、当时的单日单来源job（现由预算分片替代）、共享提取 prompt/schema、prepare/accept/fail/seal 事务、来源失败与续跑合同、facts 的 evidence_run 绑定及回退入口适配。默认阅读层改为用户消息＋每轮明确标记的 final；缺 phase 的旧消息保留回查定位并披露覆盖限制。开发机通过现有 SSH 只读执行解析器，无远端安装或文件写入。
@@ -174,8 +179,8 @@ sources:
 
 ## 资料
 
-- [`generate-periodic-report` skill](../../../../.agents/skills/generate-periodic-report/SKILL.md)
-- [`日报内容 profile`](../../../../.agents/skills/generate-periodic-report/references/day-report.md)
+- [`periodic-review` skill](../../../../.agents/skills/periodic-review/SKILL.md)
+- [`日报内容 profile`](../../../../.agents/skills/periodic-review/references/day-report.md)
 - [`08-18 日事实`](../../../../feishu/logs/days/2026/08/2026-08-18/facts.md)
 - [`08-18 日分析`](../../../../feishu/logs/days/2026/08/2026-08-18/analysis.md)
 - [`自动化总账`](../../../../AUTOMATIONS.md)

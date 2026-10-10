@@ -1,9 +1,9 @@
 ---
-name: generate-periodic-report
-description: "生成和维护 LifeKernel 日、周、月、年复盘。用于每晚23:30准备材料并飞书通知、开始今天的复盘、继续复盘、聊完后写日报，以及周期聚合、回补和质量改造。晚间先采集，等待本人对话结束才成稿；跨对话从日证据目录恢复待聊状态。"
+name: periodic-review
+description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘：恢复经历、形成理解，按本人意图展开交流并沉淀报告。用于每晚23:30准备材料并飞书通知、开始或继续复盘、聊完后成稿，以及周期聚合、回补和质量改造；跨对话从日证据目录恢复待聊状态。"
 ---
 
-# LifeKernel 周期复盘
+# 周期性复盘
 
 ## 项目证据发布状态
 
@@ -53,13 +53,13 @@ Scheduled 与覆盖窗口分离：日报从2026-10-02起每天23:30准备材料�
 默认采集最近一个已经闭合的日报窗口。例如 `2026-08-16` 日报覆盖 `[2026-08-16T08:05:00+08:00, 2026-08-17T08:05:00+08:00)`：
 
 ```bash
-uv run .agents/skills/generate-periodic-report/scripts/collect_day.py --prepare
+uv run .agents/skills/periodic-review/scripts/collect_day.py --prepare
 ```
 
 指定周期标签回补；精确时间仍由窗口契约计算，调用者不能临时改写：
 
 ```bash
-uv run .agents/skills/generate-periodic-report/scripts/collect_day.py --date 2026-08-30 --prepare
+uv run .agents/skills/periodic-review/scripts/collect_day.py --date 2026-08-30 --prepare
 ```
 
 自动采集从 `feishu/身份/accounts.yaml` 的 `defaults.periodic_report` 解析唯一允许的 profile 和 user 身份（当前为 `work-report`），不得依赖 lark-cli 当前激活账号。显式指定的 profile 必须与该身份一致；任一必需任务接口失败时，保留已取得的数据并在 manifest 标为 partial，不能以空列表替代失败。
@@ -93,9 +93,9 @@ Git 输入记录使用 `kind=git_commit`；事件 `evidence_level=observed_git_c
 ## 工作周、月、年模式
 
 ```bash
-uv run .agents/skills/generate-periodic-report/scripts/prepare_period.py --period week
-uv run .agents/skills/generate-periodic-report/scripts/prepare_period.py --period month
-uv run .agents/skills/generate-periodic-report/scripts/prepare_period.py --period year
+uv run .agents/skills/periodic-review/scripts/prepare_period.py --period week
+uv run .agents/skills/periodic-review/scripts/prepare_period.py --period month
+uv run .agents/skills/periodic-review/scripts/prepare_period.py --period year
 ```
 
 也可用 `--target` 指定 `YYYY-WNN`、`YYYY-MM` 或 `YYYY`。`inputs` 缺失或无效时必须先回补，不得绕过。可选 `baseline` 缺失不阻止生成，但必须在覆盖说明中披露无法核对跨周期遗留事项。
@@ -111,9 +111,9 @@ uv run .agents/skills/generate-periodic-report/scripts/prepare_period.py --perio
 ## 完成与校验
 
 ```bash
-uv run .agents/skills/generate-periodic-report/scripts/finalize_period.py \
+uv run .agents/skills/periodic-review/scripts/finalize_period.py \
   --facts <facts_output> --analysis <analysis_output>
-uv run .agents/skills/generate-periodic-report/scripts/validate_bundle.py
+uv run .agents/skills/periodic-review/scripts/validate_bundle.py
 ```
 
 `finalize_period.py` 会校验产物、重建索引、更新 `feishu/logs/log.md`，并将 analysis 确定性渲染为同一周期目录中的 `visual.html`。日报和周报各自拥有独立页面，不生成跨周期 HTML 总目录。HTML 是可重建的本机运行态，不进入 Git，不要手工维护。
@@ -121,7 +121,7 @@ uv run .agents/skills/generate-periodic-report/scripts/validate_bundle.py
 手工重建全部历史可视化：
 
 ```bash
-uv run .agents/skills/generate-periodic-report/scripts/render_reports.py --all
+uv run .agents/skills/periodic-review/scripts/render_reports.py --all
 ```
 
 渲染器不依赖固定章节：有二级标题时生成目录并按原文分区，没有二级标题时退化成完整正文。标题中明确出现风险、行动、结果或决定语义时只改变视觉标记，不重写或推断报告内容。
@@ -136,7 +136,7 @@ Codex App 的定时任务本身已经是 Agent 运行。新日期日报按晚间
 
 ```bash
 git status --porcelain=v1 --untracked-files=all -- feishu/logs
-uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --period <day|week|month|year>
+uv run .agents/skills/periodic-review/scripts/list_due_periods.py --period <day|week|month|year>
 ```
 
 通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 证据事务。此时运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时还须匹配当前来源组件合同，才继续待处理来源 job 与 seal；旧 DATGS 对话-only prepared 缺少 Git 采集覆盖，必须以 `--recollect` 建立新事务，不能补标为 Git 已采。返回 `phase: sealed` 时使用其标准 runtime 和原覆盖边界编译，sealed 证据保持不可变；若需补入 Git，应新建采集事务而非改写旧 run。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或其他未提交状态必须保持现场并停止。
@@ -161,10 +161,10 @@ uv run .agents/skills/generate-periodic-report/scripts/list_due_periods.py --per
 以下脚本保留给 systemd 回退和人工排障，不用于 Codex App 定时任务：
 
 ```bash
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh day
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh week
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh month
-.agents/skills/generate-periodic-report/scripts/run_codex_automation.sh year
+.agents/skills/periodic-review/scripts/run_codex_automation.sh day
+.agents/skills/periodic-review/scripts/run_codex_automation.sh week
+.agents/skills/periodic-review/scripts/run_codex_automation.sh month
+.agents/skills/periodic-review/scripts/run_codex_automation.sh year
 ```
 
 自动入口串行执行并要求 `feishu/logs/` 起始状态干净。旧周报的最终事实、分析和简报已迁入 `feishu/logs/weeks/`，`周报/` 只保留本机 raw/drafts 等历史证据，自动流程不改写它。

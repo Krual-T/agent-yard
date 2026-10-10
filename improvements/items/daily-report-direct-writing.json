@@ -15,7 +15,7 @@
     "owner": "integration",
     "version": "ai-writing-rules-composition-v1",
     "commit": "df786f1",
-    "summary": "日报自动化继续使用 generate-periodic-report 作为结构主 Skill，并在编写日报时同时使用 ai-writing-rules。",
+    "summary": "日报自动化继续使用 periodic-review 作为结构主 Skill，并在编写日报时同时使用 ai-writing-rules。",
     "rollback": "删除 .agents/automations/report-day.md 中组合 ai-writing-rules 的一句调用说明，恢复 df786f1 之前的入口。"
   },
   "measurement": {

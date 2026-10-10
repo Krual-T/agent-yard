@@ -1,4 +1,4 @@
-Use $generate-periodic-report to generate the monthly LifeKernel report described by the runtime context JSON appended below.
+Use $periodic-review to generate the monthly LifeKernel report described by the runtime context JSON appended below.
 
 Read the skill, `references/okf-profile.md`, and `references/month-report.md` completely. Treat the exact `start` and `end` timestamps in the runtime context as the only coverage authority; the month label covers `[the first day 08:05, the next month's first day 08:05)` in `Asia/Shanghai`, regardless of the later Scheduled trigger time. Read every daily fact concept listed in `inputs` and the optional prior-month `baseline`; do not read daily or weekly analyses and do not access Feishu or raw evidence. Merge recurring themes across all listed daily windows and preserve starting state, material transitions, decisions, outputs, ending state, blockers, and follow-ups. Write exactly `facts_output` and `analysis_output`, copying the runtime timestamps unchanged into both frontmatters.
 

@@ -1,4 +1,4 @@
-Use $generate-periodic-report to generate the weekly LifeKernel report described by the runtime context JSON appended below.
+Use $periodic-review to generate the weekly LifeKernel report described by the runtime context JSON appended below.
 
 Read the skill, `references/okf-profile.md`, and `references/week-report.md` completely. Read every daily fact concept listed in `inputs` and the optional prior-work-week `baseline`; do not read daily analyses and do not access Feishu or raw evidence. Merge the same topic across days into one chronological thread without collapsing independent actions, state changes, outputs, or validations. Write exactly `facts_output` and `analysis_output`, with bundle-root source paths from the runtime context.
 

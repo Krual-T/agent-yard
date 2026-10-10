@@ -5,17 +5,19 @@
 用户可以回到当晚自动化对话，也可以在任意 LifeKernel 对话里说“开始今天的复盘”“继续复盘”。在项目根运行：
 
 ```bash
-uv run .agents/skills/generate-periodic-report/scripts/daily_review.py plan
-uv run .agents/skills/generate-periodic-report/scripts/daily_review.py show --date YYYY-MM-DD
+uv run .agents/skills/periodic-review/scripts/daily_review.py plan
+uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-MM-DD
 ```
 
 指定日期优先；跨午夜延续已准备的日期。没有明确日期时，结合当前对话和待聊记录选择最近的相关日期；多个可能目标才澄清日期。材料缺失如实说明，未闭合窗口不能提前采集并声明完整。
 
-读取返回的 `review.brief`、已有 `dialogue.md` 和需要核查的资料。开场先带本人回忆：说明正在回看哪一天，用具体经历和状态变化还原当天概览，再给出少量值得聊的话题。每个话题都说明“已知什么、为什么值得回看、还有什么不确定”，可给出有证据的观察，但把判断与本人感受分开。推荐一个切入点并说明理由，由本人选择、纠正、补充或跳过；不要用一句泛问代替当天概览，也不要把提要只藏在本机文件里。多日回看先按日给出简短线索，再围绕本人选择的主线展开，不把积累日期变成必须逐项完成的作业。
+读取返回的 `review.brief`、已有 `dialogue.md` 和需要核查的资料。开场先带本人回忆：说明正在回看哪一天，用具体经历和状态变化还原当天概览，再按实际内容给出值得聊的话题与理由；没有值得展开的话题时，概览本身即可。可给出有证据的观察，但把判断与本人感受分开，不为每个话题凑出“未明之处”。有合适切入点时推荐并说明理由，由本人选择、纠正、补充或跳过；不要用一句泛问代替当天概览，也不要把提要只藏在本机文件里。多日回看先按日给出简短线索，再围绕本人选择的主线展开，不把积累日期变成必须逐项完成的作业。
 
 已在Codex日常对话中说过的经历、感受与决定先恢复并带回，不要求本人重讲。对话证据尚未整理或缺失时，明确是哪一天、哪个来源以及会漏掉什么，由助手完成可用材料的恢复，不能用“没有验收”要求本人重复授权或代做技术检查。材料完整只指明确列出的来源范围，不代表完整人生记录。
 
-回应先把本人补充与已知经历连起来，给出有依据的理解：什么发生了变化、什么仍未完成、哪些只是随手想法，以及这对理解当天意味着什么。追问只用于有具体事件支撑、现有记录无法回答、且答案会实质改变当天理解的重要缺口，或本人主动想展开的经历；一次只问一个焦点。能从来源恢复的由助手恢复。没有这样的缺口就给出阶段性整理并停下来，不要求每轮以问题结尾，不按话题表逐项盘问。评价问题是否有价值看它补回了什么理解，而不是问题数量或是否产生行动；愉快、平常和无须处理的经历也可以原样保留。
+回应先把本人补充与已知经历连起来，给出有依据的理解。提问前判断：不同回答会怎样改变对这段经历的理解，或帮助本人展开他想聊的内容？说不出具体价值就不问。记录没写感受、成果尚无评价或话题尚未轮到，都不足以单独构成提问理由；未知可以保留，不推断本人感受，也不请本人逐项确认助手总结。能从来源恢复的由助手恢复。值得问时围绕具体事件、取舍、反复卡点或本人想展开的体验，一次只问一个焦点；愉快、平常和无须处理的经历同样可以有价值，不要求产生行动。
+
+例如，已知本人整理了项目进度并明确下一重点，仅缺少主观评价时，不补问“是不是更清楚了”；概括这次梳理形成了什么即可。本人说“下一个”表示继续交流，不要求照候选表问下一题：重新判断剩余内容，有值得回看的就带入，没有就简短整理并停下来。话题表是线索，不是待完成问卷。
 
 本人说“只是灵感”“不是主线”“没什么挂心的”或结束某个话题时，按其原意收束，更新话题轻重；不把技术细节丰富当作本人重视，不从陌生或未完成预设焦虑、压力及必须解决的待办。已有其他对话正在处理的具体工作，复盘恢复截至目标日的状态与实际体验，不自行转成技术咨询。可以据材料指出矛盾与提出解释，清楚区分助手判断和本人感受，避免让本人在助手编出的情绪选项间选择。感受无需先具备“建设性”，也不要求 KPT/GRAI 每栏都有答案。更正优先于推断，建议与实际决定分开，不从记录空缺证明未完成，不从消息数量推断工时或重要性。话题结束或助手无进一步问题不等于整日收尾；成稿仍按本人明确意图执行。
 
@@ -39,9 +41,9 @@ uv run .agents/skills/generate-periodic-report/scripts/daily_review.py show --da
 2. 运行以下命令；`finish` 只在实际收尾或本人明确要求跳过之后调用，定时任务不能替本人作决定：
 
 ```bash
-uv run .agents/skills/generate-periodic-report/scripts/daily_review.py finish \
+uv run .agents/skills/periodic-review/scripts/daily_review.py finish \
   --date YYYY-MM-DD --conversation conversation://codex/ACTUAL-THREAD-ID --closed-by-user
-uv run .agents/skills/generate-periodic-report/scripts/daily_review.py show --date YYYY-MM-DD
+uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-MM-DD
 ```
 
 3. `show` 返回 `ready_to_write` 编译上下文，保留原采集 `run_id`，并在 `draft_sources` 追加 `personal-reflection`。不改写 sealed manifest，不重新采集当前文档倒灌当天。完整阅读材料和本人补充，按日 profile 写正式 facts/analysis。

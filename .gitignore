@@ -3,8 +3,8 @@
 !.agents/.gitignore
 !.agents/skills/
 .agents/skills/*
-!.agents/skills/generate-periodic-report/
-!.agents/skills/generate-periodic-report/**
+!.agents/skills/periodic-review/
+!.agents/skills/periodic-review/**
 !.agents/skills/using-wiki/
 !.agents/skills/using-wiki/**
 !.agents/skills/evolve-life-kernel/

@@ -7,13 +7,13 @@
     "date": "2026-10-09",
     "source": "user-perception",
     "summary": "用户看不到当天做了什么、准备聊哪些话题；已授权的Codex信源仍被无明确结束条件的验收阻塞。接入后真实续聊再次反馈提问没有价值：助手逐话题追问、预设挂心与压力，未先形成有用理解。",
-    "evidence_refs": ["conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6"]
+    "evidence_refs": ["conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6", "conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7"]
   },
   "change": {
     "owner": "skill",
-    "version": "2026-10-09-followup-revision",
-    "summary": "晚间先展示概览并恢复来源；待聊日期可补源并保留对话通知。同日真实反馈后修订续聊：先整合已有信息形成有依据的理解，只追问影响当天理解的重要缺口，尊重本人对话题轻重与结束的判断，不预设困扰、不每轮发问、不自行转成技术咨询。",
-    "rollback": "按本项对应Git提交恢复复盘skill及daily_review.py；来源配置可回退pending，旧sealed证据和本人补充始终保留。"
+    "version": "2026-10-10-question-value-revision",
+    "summary": "保留恢复概览和来源的既有机制。本轮将skill改名periodic-review，删除提要每话题必填未明之处的要求；提问须有具体理解价值，缺少感受评价不自动成为问题，下一个不表示逐题作答。修订原有提问段落，未增加问卷或评分流程。",
+    "rollback": "从本轮Git提交的父版本恢复晚间流程及report-day的提问语义；改名可独立保留。旧sealed证据和本人补充保留，不改来源配置或daily_review.py。"
   },
   "measurement": {
     "scope": "每日review manifest绑定的sealed run中已注册且complete的两个项目来源；按日期去重，分母为已准备复盘天数。该比例只证明信源接入，不能证明复盘有用；体验以本人实际反馈为准。基线为2026-10-02至08七天，忽略实验目录不算正式接入。",
@@ -25,12 +25,14 @@
     ],
     "windows": [
       {"id": "baseline-7d", "role": "diagnostic", "start": "2026-10-02", "end": "2026-10-08", "minimum_characters": 50000, "snapshot": "snapshots/guided-personal-review/baseline-7d.json"},
-      {"id": "after-3d", "role": "observation", "start": "2026-10-10", "end": "2026-10-12", "minimum_characters": 50000},
-      {"id": "after-7d", "role": "observation", "start": "2026-10-10", "end": "2026-10-16", "minimum_characters": 150000}
+      {"id": "after-3d", "role": "interrupted", "start": "2026-10-10", "end": "2026-10-10", "minimum_characters": 50000},
+      {"id": "after-7d", "role": "interrupted", "start": "2026-10-10", "end": "2026-10-10", "minimum_characters": 150000},
+      {"id": "question-value-v2-3d", "role": "observation", "start": "2026-10-11", "end": "2026-10-13", "minimum_characters": 50000},
+      {"id": "question-value-v2-7d", "role": "observation", "start": "2026-10-11", "end": "2026-10-17", "minimum_characters": 150000}
     ]
   },
   "decision": {
-    "user_perception": "初始反馈：每次不给有用信息，不知道当天经历、候选话题和复盘价值。10-09接入后的真实续聊仍反馈提问没价值、需优化；本人指出具身只是灵感且已结束，学校实验没什么挂心的。源接入成功没有解决续聊价值问题。已在观察窗口开始前修订规则，尚无新版本体验反馈。",
+    "user_perception": "10-09指出提问没价值后虽已改规则，10-10在蓝藻汇报处再次反馈总问无关紧要的问题；具体反例为仅因缺主观评价而问是否更清楚。旧修订未避免复发，不能判定成功。原观察窗口因新修订中断，下一完整日重新分段；既有来源接入比例不衡量提问价值，不用它证明本轮有效。本轮效果等待真实交流反馈，不另发体验问卷。",
     "metric_result": "变更前七天正式review均未绑定项目来源：0/7。2026-10-09将10-08的guided-review-20261009完整run接入实际review后为1/7（14.29%），show已包含飞书与项目来源，仍awaiting_user且保留原通知；其余六天未冒充补齐。此次是真实接入诊断，没有统计正文，也不能替代3/7日体验观察；体验尚待本人反馈。",
     "action": null,
     "decided_at": null

@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-10
+* **Update**: 周期复盘skill改名periodic-review，删除逐话题凑缺口要求并修订提问价值判断
 * **Update**: 将工业 Agent 与具身反馈构想整理为研究目录中的灵感笔记，突出本人想法并保留调研链接
 * **Update**: DARPA CSV兼容读取已实现，核实URL数据库原值、官网无后缀文件与issues含义
 * **Update**: 南网知识库描述仅替换Prompt并创建Opt PR855，记录独立分支与验证边界

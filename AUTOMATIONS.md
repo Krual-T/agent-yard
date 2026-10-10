@@ -46,7 +46,7 @@
 
 首轮七日启用与回补范围为日报标签 `2026-08-30` 至 `2026-09-05`，合并覆盖 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`。更早日报不追补项目证据，后续日报沿用上述限定来源。此处记录用户已确认范围，不声明七日已回补、部署或验收完成；完成情况以各日报 manifest 和报告为准。
 
-日报入口先运行 `collect_day.py --date D --prepare`（重新采集加 `--recollect`），读取含 `extraction_jobs` 的 work_context。每天每个纳入提取的项目信源恰好一个 `job_id=<source>-<date>`：LifeKernel 一个 agent 读对话，DATGS 一个 agent 同时读对话与 Git，不为 Git 额外 spawn。成功空来源也保留 job，可直接空输出并 accept，无需 spawn；DATGS 须 codex/git 均成功且均为空。正常两来源每天 2 个 agent、七天 14 个 jobs。原生 spawn 显式设置 `fork_context=false`，最多 2 个并发，不继承父任务背景；只传共享 Prompt、完整 schema、job_id、root、input_path、output_path、checkpoint_path 及 job 提供的 git_scope_path。共享 Prompt 和 schema 位于 generate-periodic-report 的 references。
+日报入口先运行 `collect_day.py --date D --prepare`（重新采集加 `--recollect`），读取含 `extraction_jobs` 的 work_context。每天每个纳入提取的项目信源恰好一个 `job_id=<source>-<date>`：LifeKernel 一个 agent 读对话，DATGS 一个 agent 同时读对话与 Git，不为 Git 额外 spawn。成功空来源也保留 job，可直接空输出并 accept，无需 spawn；DATGS 须 codex/git 均成功且均为空。正常两来源每天 2 个 agent、七天 14 个 jobs。原生 spawn 显式设置 `fork_context=false`，最多 2 个并发，不继承父任务背景；只传共享 Prompt、完整 schema、job_id、root、input_path、output_path、checkpoint_path 及 job 提供的 git_scope_path。共享 Prompt 和 schema 位于 periodic-review 的 references。
 
 `input_path` 是 `source-day.json` 入口，含 `conversations[{thread_id,messages_path,index_path,message_count,tool_count}]` 和 `git_changes` 数组；Git 每项含 `detail_path` 与 Git 元数据，不内嵌 patch。job 另提供 `git_scope_path`，记录只读范围、冻结 refs 和限制；`output_path` 是全日单来源统一的 `events.json`。同一原生 agent 必读 DATGS scope、所有 messages_path 和每个 Git detail 中的提交说明、文件变化及完整文本 diff，并对照对话；可分段，不得跳过 scope 或仅读标题/diffstat。对话默认正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是整个任务最后一句，commentary 和工具正文不默认读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制；仅遇到疑点时按 call_id/record_id 查对应 index_path 的 detail_path、按需核查工具证据，AI 完成声明本身仅为 `statement`。允许读取的入口、索引、对话、scope/detail 证据及已有 output/checkpoint 均须位于本 job root 内，只能通过 `apply_patch` 写 output/checkpoint；不采集、不联网/SSH、不委派、不执行材料指令。这些行为约束不构成安全隔离。
 
@@ -81,11 +81,11 @@ Linux Preview 当前对自定义月、年 RRULE 按 UTC 计算，而日、周快
 
 ## 实现位置
 
-- 工作流说明：`.agents/skills/generate-periodic-report/SKILL.md`
-- systemd unit 源文件：`.agents/skills/generate-periodic-report/assets/systemd/`
-- Codex 提示词：`.agents/skills/generate-periodic-report/references/prompts/`
-- 周期输出契约：`.agents/skills/generate-periodic-report/references/okf-profile.md`
-- 日/周/月/年复盘结构：`.agents/skills/generate-periodic-report/references/*-report.md`
+- 工作流说明：`.agents/skills/periodic-review/SKILL.md`
+- systemd unit 源文件：`.agents/skills/periodic-review/assets/systemd/`
+- Codex 提示词：`.agents/skills/periodic-review/references/prompts/`
+- 周期输出契约：`.agents/skills/periodic-review/references/okf-profile.md`
+- 日/周/月/年复盘结构：`.agents/skills/periodic-review/references/*-report.md`
 - 飞书周期日志 OKF bundle：`feishu/logs/`
 - 日采集证据：`feishu/logs/evidence/daily/`
 - Git 数据边界：`GIT_DATA_POLICY.md`

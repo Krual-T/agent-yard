@@ -1,18 +1,18 @@
 # 每晚个人复盘准备
 
-每天北京时间 23:30 启动。使用 `$generate-periodic-report`，先读取其中的晚间复盘流程与 `references/day-report.md`。本任务负责准备材料和飞书通知；正式日报由本人对话结束后生成。编写提要或报告时使用 `$ai-writing-rules`。
+每天北京时间 23:30 启动。使用 `$periodic-review`，先读取其中的晚间复盘流程与 `references/day-report.md`。本任务负责准备材料和飞书通知；正式日报由本人对话结束后生成。编写提要或报告时使用 `$ai-writing-rules`。
 
 ## 准备与通知
 
 先检查报告域的Git状态。正常从干净范围开始；若上次中断，仅当变更全部可归属于目标日已记录的prepared/sealed事务或ready_to_write成稿事务时恢复并完成该次提交。不得混入用户其他修改，也不得因存在半份facts就把写作视为已经完成。准备元数据和最终报告分别提交，等待聊天时保持报告域干净。
 
-1. 在项目根运行 `uv run .agents/skills/generate-periodic-report/scripts/daily_review.py plan`。按返回的 `prepare` 逐日准备；`awaiting_user` 保留等待，不重采、不代聊、不超时生成报告，也不妨碍新日期。`legacy_targets` 是迁移前欠账，仅报告，不在本轮冒充个人复盘处理。已经 `ready_to_write` 的日期可按交互收尾流程恢复中断的写作；先读该日实际对话来源，不能把状态当作本人已审阅成稿。
+1. 在项目根运行 `uv run .agents/skills/periodic-review/scripts/daily_review.py plan`。按返回的 `prepare` 逐日准备；`awaiting_user` 保留等待，不重采、不代聊、不超时生成报告，也不妨碍新日期。`legacy_targets` 是迁移前欠账，仅报告，不在本轮冒充个人复盘处理。已经 `ready_to_write` 的日期可按交互收尾流程恢复中断的写作；先读该日实际对话来源，不能把状态当作本人已审阅成稿。
 2. 对每个新目标采用skill的collect_day.py prepare → 预算规划的对话/Git分片原生提取 → 逐片accept/fail → 覆盖核对及seal。不得一次读取整个来源日的对话与Git；主任务也分批读事件，不重新灌入原文。未提交事务只在日期、身份、窗口及预算合同匹配时resume-only；旧无预算事务建立新事务，不改sealed。读取发布配置，不自动启用pending信源；权限、失败处理和归因沿用skill。seal失败不发“准备好了”。
-3. 读 sealed runtime、全部 `draft_sources` 及必要基线，在该日 `evidence/daily/YYYY/MM/D/review/brief.md` 写材料提要：先还原当天的主要经历与变化，再选择值得聊的话题，逐项写明已知事实、值得回看的理由和未明之处，保留关键资料引用与缺口。按晚间交互流程带本人回忆，已在日常聊天说过的先恢复，不预写个人感受。提要是本机中间材料，不是正式 facts/analysis。
+3. 读 sealed runtime、全部 `draft_sources` 及必要基线，在该日 `evidence/daily/YYYY/MM/D/review/brief.md` 写材料提要：先还原当天的主要经历与变化，再按晚间交互流程选择值得聊的内容并说明理由，保留关键资料引用与真实缺口。候选可以为空，不为每项经历补一个问题或“未明之处”；已在日常聊天说过的先恢复，不预写个人感受。提要是本机中间材料，不是正式 facts/analysis。
 4. 运行 `daily_review.py ready --date D`，有当前线程 ID 时可加 `--thread-id`。它将证据 run 固定并持久化 `awaiting_user`，重复执行不替换证据。当天完整/partial 覆盖照实保留；通知可说明缺口，不能夸称完整。
 5. 先读取 `$feishu-lark-hub` 并路由到 `lark-shared`、`lark-im`，再运行 `daily_review.py notify --date D`。2026-10-02 本人明确授权每日准备完成后的飞书通知：用现有 `work-report` 应用的 bot 身份，仅发给同一身份注册表内的汤少坤。文案由脚本固定为准备完成、Codex LifeKernel 对话入口、聊完才写日报；不发送报告正文、私人材料或群消息。该明确授权无需每天再问。发送失败保留未通知状态并报告，使用同一天的幂等键重试，不无限重试，不改换账号或渠道。
 6. `awaiting_user` 中尚未通知的日期可以重试通知；已有发送回执的不重复提醒。`partial_reports` 在完成新日准备后按晚间交互流程的“修复采集缺口”处理：完整重采后显式refresh-evidence，保留原对话、不再通知，随后重编译；一次仍失败就保留现场并停止该日修复。完成准备后校验 bundle，检查并只提交本次各日的 evidence `manifest.json`/`latest.json`（包含轻量 review manifest），不提交提要、对话、raw、token 或其他材料。通知失败也保存并提交已准备的证据状态，避免下次因未提交事务卡住；不能标记通知成功。
-7. 在本次自动化对话里直接呈现日期、当天概览和少量候选话题，说明各话题为何值得回看，并推荐一个起点；同时简要说明来源缺口和飞书发送结果。不能只给“材料已准备好”和一个泛问，把有用内容藏在brief里。然后结束运行，等待本人选择；不要用sleep、循环轮询或新定时器等待用户，不得自动归档这条复盘对话。
+7. 在本次自动化对话里直接呈现日期、当天概览及有价值的候选话题，有合适切入点时说明推荐理由；同时简要说明来源缺口和飞书发送结果。不能只给“材料已准备好”和一个泛问，把有用内容藏在brief里。然后结束运行，等待本人选择或补充；不要用sleep、循环轮询或新定时器等待用户，不得自动归档这条复盘对话。
 
 ## 用户回来以后
 

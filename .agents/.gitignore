@@ -5,8 +5,8 @@ automations/*
 !automations/*.md
 !skills/
 skills/*
-!skills/generate-periodic-report/
-!skills/generate-periodic-report/**
+!skills/periodic-review/
+!skills/periodic-review/**
 !skills/using-wiki/
 !skills/using-wiki/**
 !skills/evolve-life-kernel/
@@ -29,8 +29,8 @@ skills/markdown-to-pdf/**/*.py[cod]
 skills/write/*
 !skills/write/ai-writing-rules/
 !skills/write/ai-writing-rules/**
-skills/generate-periodic-report/**/__pycache__/
-skills/generate-periodic-report/**/*.py[cod]
+skills/periodic-review/**/__pycache__/
+skills/periodic-review/**/*.py[cod]
 skills/using-wiki/**/__pycache__/
 skills/using-wiki/**/*.py[cod]
 skills/evolve-life-kernel/**/__pycache__/
