@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: memory-model-clarification-20261010
+    resource: conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7
+    author: human:tang-shaokun
   - id: simplified-memory-model-approval
     resource: conversation://lifekernel/2026-08-26-single-store-hot-cache
     author: human:tang-shaokun
@@ -29,6 +32,8 @@ sources:
 2026 年 8 月 26 日，汤少坤确认重新收敛 LifeKernel 的记忆架构：OKF Wiki 是唯一持久记忆，`AGENTS.md` 的“最近”只是每次任务自动加载的热缓存。短期与长期不是两种必须相互晋升的知识类型；是否持久保存、是否近期保持热度是两个独立判断。[来源](conversation://lifekernel/2026-08-26-single-store-hot-cache)
 
 本决定取代当天稍早批准的 `promotion.pending/resolved` 晋升状态机和通用 `x-lifekernel.temporal` 设计。首批迁入的人物、身份、决定和项目知识继续有效，不因运行机制简化而撤销。
+
+2026-10-10，汤少坤重申：Wiki 是同时保存长期和短期记忆的记忆数据库，`AGENTS.md` 是短期记忆索引，Wiki 格式采用标准 OKF 0.2。本人认为助手的使用可能偏离这一设想，要求用具体场景解释目录、文件及增删改查；本次澄清未决定新增灵感分类、迁移目录或改变检索策略。[本人澄清](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 
 ## 三层记忆
 
