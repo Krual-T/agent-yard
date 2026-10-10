@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: review-topic-transition-20261010
+    resource: conversation://codex/01a124fc-433b-7302-8635-259344b28243
+    author: human:tang-shaokun
   - id: review-question-value-20261010
     resource: conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7
     author: human:tang-shaokun
@@ -89,6 +92,8 @@ sources:
 周期复盘用于帮助汤少坤理解并收束已经发生的一天，而不是生成工作汇报或固定模板。事实层负责保真，阅读层负责恢复真正有分量的经历、关系与自然延续；周、月、年是否继续投入，由真实阅读价值决定。
 
 ## 已确认决定
+
+- 2026-10-10 本人在4—7日复盘中指出：助手在本人回复后认为当前话题已结束，却不主动带出下一个，导致本人反复指定下一话题。本人希望助手承担复盘的话题衔接，结合回答判断继续深入还是自然转入下一个值得回看的主题，不等本人反复说“下一个”。此偏好不等于每次回复都立即换题，也不授权助手代本人结束整场复盘。[本人反馈](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 
 - 2026-10-10 本人在蓝藻汇报话题回答“清楚了”后指出复盘总问无关紧要的问题，并认同不应逐项确认状态、填补问卷；随后要求避免复发，并提出将 skill 改名为“周期性复盘”。现调用名为 `periodic-review`；提问判断与材料准备的修订见[晚间流程](../../.agents/skills/periodic-review/references/evening-review.md)，实际体验仍待后续复盘观察。[本人反馈](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 
