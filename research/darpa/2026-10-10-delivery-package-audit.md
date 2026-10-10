@@ -141,6 +141,10 @@ IFM 为旧版 Informed／FileNet 电子表单数据，IBM 将 `.ifm` 列为 Info
 
 开发机真实运行 LibreOffice 转 PDF，输出 `Error: source file could not be loaded`，没有生成 PDF。[IBM 官方手册第 1-3 页](https://public.dhe.ibm.com/software/data/cm/filenet/fn2ibm_migration/ProductInfo/Products/FormsManager/ProductDocumentation/FormsManager4_1_0/DesignGraphics.pdf) 明确说明 IFM 的版式来自对应模板。当前 [DARPA Form 60 在线入口](https://dtsn.darpa.mil/eform60/) 不能当作本件历史附件的转换结果。保留 IFM 原件与明确的未支持状态；现有批次处理会记录该单份材料失败并继续处理其他材料。
 
+2026-10-10 进一步核查：ASCII 字符串可读出姓名、出生地、国籍、签证状态、永久居民、护照号、来访日期、单位、职务、访问目的等字段名，UTF-16 LE／BE 扫描没有补充文本；未读到具体填写值，但不能据此断言为空表。精确公告 `sam:ae5b791e80e467eb8a48f360ca0a15e1` 为 `A -- WALRUS - GLOBAL REACH AIR VEHICLE`（PS05-01），官方资源接口 HTTP 200，仅列出这份 4,096 字节 IFM，描述为 Form 60、发布日期为 2005-01-28，没有 PDF 或 ITP。精确模板名的本次网络搜索未找到可用模板。IBM 4.2.0 版本说明记录过 Desktop eForms 从打印对话框经 Acrobat 生成 PDF 的修复项，因此原软件配套模板后打印 PDF 有依据，但尚未实测本件成功。
+
+同包另有 `DARPA60.pdf`（材料 `f3e3259c-87ad-41b9-8da7-9c8074cbb66e`，公告 `sam:97491f7fae64e5f36c6ae9c2a3794392`）。开发机现有 AnyDoc 已成功读取，标题为 `U.S. Permanent Resident and Foreign National Visit Request`，表尾明确为 `DARPA Form 60, APR 2013`，含隐私说明、访客资料与访问信息，可见字段与 IFM 相符。它是同类表单的后续版本，不能证明与历史 IFM 内容相同；保留其原公告归属，不替换 IFM、不将 IFM 标为已解析。该 PDF 已在接收清单内，无须重复添加。诊断文本、同类材料清单、PDF 提取文本和官网资源响应保存在开发机 `inspection-20261010/ifm-research-20261010/`。
+
 XLS 使用开发机现有 `firecrawl-anydoc==0.1.9` 原生解析。该库的 Python 参数 `xlsx` 对应通用 Excel 解析器，支持二进制 XLS；`format_from_extension('xls')` 与文件内容检测均返回 `xlsx`，直接传 `xls` 会被参数校验拒绝。后端在 AnyDoc 调用前使用官方格式映射，原始字节保持不变。依据：[v0.1.9 Python 格式映射](https://github.com/firecrawl/anydoc/blob/v0.1.9/python/src/lib.rs#L58)、[Excel 支持范围](https://github.com/firecrawl/anydoc/blob/v0.1.9/src/lib.rs#L45)。开发机提交 `1ca27b1`，未 push；真实上游 XLS 回归测试已验证修复前因错误参数失败、修复后通过，提交门禁 784 passed、2 skipped、6 deselected。
 
 完整回归为 1,069 passed、13 skipped、17 warnings，1 项 error，耗时 1,107.87 秒。错误发生于 `test_wiki_terminal_failure_marks_source_document_failed` 的隔离 PostgreSQL 准备阶段，连接超时、未执行测试正文；保持代码与配置不变单项复跑，数据库准备完成，因缺少实时 Wiki 模型配置而按既有规则跳过，45.52 秒退出码 0。该项业务行为仍未验证，不将首次完整回归描述为全绿；XLS 专项及 27 份交付原件解析均通过。两次日志分别为 `anydoc-full-tests.log`、`anydoc-failed-test-rerun.log`。
