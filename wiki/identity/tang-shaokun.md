@@ -16,6 +16,9 @@ sources:
   - id: owner-statement
     resource: conversation://lifekernel/2026-07-31
     author: human:tang-shaokun
+  - id: self-created-english-name
+    resource: conversation://lifekernel/2026-10-10-krual-name
+    author: human:tang-shaokun
   - id: technical-role-and-research-direction
     resource: conversation://lifekernel/2026-08-14-technical-profile
     author: human:tang-shaokun
@@ -48,6 +51,7 @@ sources:
 
 - 规范本名：汤少坤。[来源](conversation://lifekernel/2026-07-31)
 - 常用标识：`Krual`、`Shaokun.Tang`。[来源](conversation://lifekernel/2026-07-31)
+- 2026 年 10 月 10 日本人说明，`Krual` 是自己起的英文名；对应中文写法和英文读音尚未确定。[来源](conversation://lifekernel/2026-10-10-krual-name)
 - 可以使用 Krual 作为称呼，但不得将其表述为本名。[来源](conversation://lifekernel/2026-07-31)
 
 ## 出生与生日
