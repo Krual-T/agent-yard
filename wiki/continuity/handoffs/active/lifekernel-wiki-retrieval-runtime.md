@@ -15,7 +15,7 @@ sources:
     resource: ../../../../.agents/skills/using-wiki/SKILL.md
     author: process:jarvis
   - id: retrieval-contract
-    resource: ../../../../.agents/skills/using-wiki/references/wiki-retrieval.md
+    resource: ../../../../.agents/skills/using-wiki/SKILL.md#查
     author: process:jarvis
   - id: retrieval-runtime
     resource: ../../../../projects/okf-retrieval/src/okf_retrieval/core.py
@@ -56,7 +56,7 @@ sources:
 
 ## 当前状态
 
-LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“最近”是容量 5 的短期记忆索引。入口只承担路由；命中后读取 Wiki 原文，索引淘汰不删除或移动页面。2026-10-10按本人要求，将记忆 skill 改名为 `using-wiki`，围绕这一机制和文件、目录的增删改查重写；普通记忆不再要求任务交接结构。[本人要求](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
+LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“最近”是容量 5 的短期记忆索引。入口只承担路由；命中后读取 Wiki 原文，索引淘汰不删除或移动页面。2026-10-10按本人要求，将记忆 skill 改名为 `using-wiki`，围绕这一机制和文件、目录的增删改查重写；普通记忆不再要求任务交接结构。随后按本人反馈将 `okf-retrieval` 明确放入主体的默认查找流程，合并重复的检索与整理说明，只保留 OKF 格式 reference。[本人要求](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 
 `okf-retrieval` 继续作为 profile-independent 的本地检索工具，源码位于 `projects/okf-retrieval/`。权威知识始终是 OKF Markdown 和 Git；SQLite 索引只是可重建运行层。当前 LifeKernel 使用工具默认配置，不再维护 `wiki/.okf-retrieval.yaml`；原配置只索引已经移除的 LifeKernel 专属扩展，已随记忆模型简化删除。
 
@@ -104,7 +104,6 @@ LifeKernel 现有 `okf-retrieval` 已具备词法选页和 L0/L1/L2 分层，其
 - [LifeKernel 记忆模型](../../../decisions/lifekernel-memory-model.md)
 - [Using Wiki](../../../../.agents/skills/using-wiki/SKILL.md)
 - [OKF 0.2 格式说明](../../../../.agents/skills/using-wiki/references/okf-0.2.md)
-- [Wiki 检索运行层使用契约](../../../../.agents/skills/using-wiki/references/wiki-retrieval.md)
 - [`okf-retrieval` 核心实现](../../../../projects/okf-retrieval/src/okf_retrieval/core.py)
 - [`okf-retrieval` 测试](../../../../projects/okf-retrieval/tests/test_core.py)
 - [DATGS Wiki 维护 Skill](../../../../projects/okf-retrieval/integrations/datgs/skill/SKILL.md)
