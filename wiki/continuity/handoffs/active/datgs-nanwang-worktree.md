@@ -18,6 +18,20 @@ sources:
 
 # DATGS 南网独立开发环境
 
+## 2026-10-10 列描述 Prompt 对齐
+
+汤少坤要求基于最新 `nanwang/develop` 修改列描述 Prompt，并使用开发机 `generate-pr` skill 生成 PR；随后明确只改 Prompt，其他逻辑不改。本次已完成并创建 [PR #854](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/854)，目标为 `nanwang/develop`，尚未合并或部署。
+
+- 开发机 `/home/tsk/projects/datgs-backend-nanwang` 已将本地 `nanwang/develop` 快进到 `2b959caa`，当前检出任务分支 `user/tangshaokun/20261010_fix_nanwang_qt_description_prompt`，提交 `36d097f5`，已推送，工作区干净。下文 9 月 29 日分支信息为历史状态。
+- 唯一业务改动是 `server/qt/celery_tasks.py` 的系统提示词：恢复原外部工作流的每列 40～120 字、用途与分布特征、统计画像利用、融合已有描述、顺序和避免猜测要求。保留 `columns/name/description`、专用模型网关、完整字段校验和回写逻辑。
+- Python `compile`、`ruff check --select E9,F63,F7,F82 server/qt/celery_tasks.py` 和 `git diff --check` 通过；未做真实模型效果验收，未重启服务。
+- 对比基线为 `develop@fcc5d456` 与 `nanwang/develop@2b959caa`：develop 通过 Dify/AlgoFlow `qt_col_desc` 工作流及回调；南网在 Celery 中直接调用模型并用 Pydantic 解析。两边 Prompt 的业务约束原先不一致，本次仅对齐描述生成规则。
+- PR skill 位于开发机 `/home/tsk/projects/datgs-backend/.agents/skills/fayu-team/generate-pr/SKILL.md`；南网交付分支不包含此 skill。继续处理时先核对 PR 最新状态。
+
+以上依据本次 Git、代码实读和云效创建结果；附件为用户提供的《【Datgs】量化库列描述自动生成.yml》，不将原始附件复制入 Wiki。
+
+## 2026-09-29 环境搭建记录
+
 2026-09-29，汤少坤要求原目录切回 `develop`，为南网建立独立 worktree；随后明确要求开发机连接测试机数据库排查，并授权把后端配置到可用。当前已完成环境配置和真实对话验收。
 
 开发机为 `fayu-dev-tsk`，现场结果如下：
