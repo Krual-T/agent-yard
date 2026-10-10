@@ -1,6 +1,6 @@
 # 范浩良 DARPA 交付包检查
 
-2026-10-10。检查对象为范浩良当天北京时间 01:02 发送的后一份 `DARPA实际数据交付_2026-10-09.7z`。已在开发机完成解压和离线检查。已登记原件、身份与关系的基础结构可用；原目录尚不能直接通过现有后端校验，需要处理字段布局和 1,072 条来源 URL。完整来源覆盖尚未达到正式验收要求。
+2026-10-10。检查对象为范浩良当天北京时间 01:02 发送的后一份 `DARPA实际数据交付_2026-10-09.7z`。已在开发机完成解压和数据检查。已登记原件、身份与关系的基础结构可用。按本人要求，后端已支持按列名读取必需字段、忽略额外列并记录 warning；原目录仍有 1,072 条含空格来源 URL 和 226 个辅助文件被现有接收校验拒绝。完整来源覆盖尚未达到正式验收要求。
 
 ## 保存位置
 
@@ -11,7 +11,7 @@
 - 本次报告和检查证据：上述交付批次父目录的 `inspection-20261010/`。
 - 检查工作目录：后端 `.test-impact/darpa-delivery-audit-20261010/`，其中 `contract-view/` 仅用于按原约定校验，原件通过硬链接复用。
 
-选择 `data/knowledge/deliveries/`，因为交付原件需要长期保留、重试和追溯；该位置由现有 `data/knowledge/` Git 忽略规则覆盖。解压保留完整目录和扩展字段，没有修改交付文件、后端代码、数据库或知识库。原件和报告均保存在开发机，LifeKernel 只保存本文与任务状态。
+选择 `data/knowledge/deliveries/`，因为交付原件需要长期保留、重试和追溯；该位置由现有 `data/knowledge/` Git 忽略规则覆盖。解压保留完整目录和扩展字段，没有修改交付文件、数据库或知识库。本轮代码改动仅涉及 CSV 兼容读取、对应测试与接入文档。原件和检查证据均保存在开发机，LifeKernel 只保存本文与任务状态。
 
 ## 对照的交付约定
 
@@ -26,9 +26,11 @@
 | document_program_links.csv | 2 | 7 | 825 |
 | document_notice_links.csv | 2 | 13 | 15,890 |
 
-根目录使用扩展字段表，并带有 `audit/`、`db_source/`、`schema_reference/`。包内 README 称扩展字段口径已经确认；当前会话没有确认新的导入协议。`schema_reference/` 的六张表符合原表头，已按记录完整多重集合逐表比对，与根目录相应核心字段全部一致。它只包含表格及说明，仍需与原件、issues 和 warnings 组成接收目录。
+根目录使用扩展字段表，并带有 `audit/`、`db_source/`、`schema_reference/`。`schema_reference/` 的六张表符合原表头，已按记录完整多重集合逐表比对，与根目录相应核心字段全部一致。
 
-原目录直接运行现有 `check`，会因六个表头不同而拒绝读取，随后出现空材料、未登记文件和引用错误。这些后续报错属于表头不兼容的连带结果。另建检查副本，仅提取原约定字段、保留原件及必要表格后，实际剩余错误为 1,072 条 `invalid_url`，没有重复 ID、重复关系、悬空引用、缺原件、零字节原件、目录归属或正文格式错误。
+本人明确要求 CSV 只读取需要的列，额外列输出 warning 日志，不阻止接收。开发机后端提交 `4462b14`、未 push，已按列名读取，允许调整顺序；额外列只进入 `ignored_columns` 提醒和 warning 日志，缺列、重名、空列名及行列数错误仍拒绝。专项 97 passed；提交门禁 769 passed、2 skipped、6 deselected。完整回归 `uv run python -m pytest -q tests` 为 1,046 passed、14 skipped、17 warnings，耗时 1,408.56 秒，退出码 0。测试后其他任务在远端 management／router 等文件形成新改动，本次没有整理或提交这些内容。
+
+修改后的读取程序已直接检查本次原目录：六张业务表全部完整读取，对六份表各生成一条额外列提醒；剩余错误为 1,072 条 `invalid_url` 和 226 个 `unregistered_file`。后者属于 `audit/`、来源快照、兼容表等辅助材料，与 CSV 表头是独立限制。既有 `contract-view/` 检查副本仅包含约定表格与原件，其错误只有 URL；原包所有辅助材料继续保留。没有重复 ID、重复关系、悬空引用、缺原件、零字节原件、目录归属或正文格式错误。
 
 ## 原件与关系核对
 
@@ -50,20 +52,26 @@
 
 **1. 来源 URL：1,072 条含未编码空格，现有导入程序会拒绝接收。**
 
-全部发生在材料来源链接中。例如材料 `18f8a88a-6557-4f12-bb68-3c8d5245b3bf` 对应的附件 URL 路径包含 `Living Foundries`、`2 Sept 11`。需要对 URL 中的空白进行规范编码；本次没有替换原交付值，也没有重新请求这些 URL。完整明细保存于 `core-validation.json` 和 `invalid-urls.csv`。主表及材料的身份、文件内容不需要因此更换。
+全部发生在材料来源链接中，域名均为 `darpa.oss-cn-beijing.aliyuncs.com`。现有代码在 `urlsplit` 后用 `any(char.isspace() for char in value)` 拒绝未编码空白，没有自动编码处理。2026-10-10 只读查询现有 `sam_opportunity` 表的 `file_urls`、`attachments_json`，1,072 条 URL 全部能找到原样记录；空格已存在于源数据库，交付没有新引入这批空格。
+
+例如材料 `18f8a88a-6557-4f12-bb68-3c8d5245b3bf` 的路径包含 `Living Foundries`、`2 Sept 11`。HTTPX 将路径中的空格编码为 `%20` 后，真实 HEAD 请求返回 HTTP 200、`application/pdf`、215,851 字节，与交付文件大小一致。本次仅对这一条做可达性检查，不能外推全部链接当前在线。接收层可对路径中的空格规范编码，同时保留原交付值；不要删除空格或将整个 URL 的冒号、斜线一并编码。本轮没有修改 URL 校验或数据。完整明细保存于 `core-validation.json` 和 `invalid-urls.csv`。
 
 **2. 两张 warnings 表各有一条过期提醒。**
 
 - 未关联公告的项目应为 101 个，表内列出 102 个；多余项目为 `5469`。
 - 未关联项目的公告应为 2,635 条，表内列出 2,636 条；多余公告为 `sam:4aebea40da4b41dd9d2a99b6b998ed69`。
 
-没有漏列的未关联对象，按当前三张关系表重新生成这两张提醒表即可。独立项目和公告本身符合原约定。
+这两条对应同一组对象：Surgical 项目（5469）与 `DARPA Surgical Competition (DSC) Industry Day` 公告。关系表已有 `mapping_id=10494`，创建于 2026-10-09 16:31:24；两张提醒表仍分别写“项目没有公告”和“公告没有项目”。因此是提醒清单未刷新，现有交付已经包含这组关联。没有漏列的未关联对象，按当前关系重新生成两张提醒表即可。独立项目和公告本身符合原约定。
 
 **3. 正文覆盖有明确缺口。**
 
 4,909 条公告中，203 条来源正文为空，没有登记虚构正文；对应 issues 标为 `accepted`。另外 11 份已登记正文的内容仅为 `*` 或 `No Description Provided`，无法提供有效公告全文检索。项目来源 URL 缺失 41 个、公告编号缺失 45 个，均为描述字段提醒。正文问题表另有 43 条 `resolved`，最终材料中能找到正文；关系问题表为 16 条 `resolved`、2 条 `accepted`，全部问题表没有 `open`。
 
-包内 accepted 记录填写了“少坤”、确认日期及处理理由；这些是交付方提供的验收声明。本次检查核实记录和数据状态，不替代本人对缺失影响的验收。
+issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_id,status,details,owner`。`resolved` 表示记录声称问题已处理；`accepted` 表示缺口继续存在、接受其影响；`open` 表示尚未取得处理结论。没有 open 不代表资料完整。
+
+关系问题的具体例子：项目 2119 的旧关联指向不存在的 SAM ID `55769cf6bacf8ea5a2d345c4b0a833c5`；提供方说明核查旧页后确认编号 DARPA-BAA-09-68、标题 Enabling Stress Resistance，与现有公告一致，且已有有效关系，所以标为 resolved。两条 accepted 分别涉及 Reefense（3536）和 AutoDIDACTS（4725），旧公告详情无法取得，也不能确认相似现行公告能够替代，因而没有生成该缺失端的关联。
+
+203 条正文 accepted 记录的共同影响是：数据库正文为空，没有交付对应 `notice_page`，保留已有附件，检索不能覆盖缺失的公告正文。抽读记录还包含精确旧公告来源核查依据。包内填写了“少坤”、确认日期及处理理由；部分 details 同时保留“待少坤逐项验收”和“已确认保留空值”两种表述。它们是交付方提供的声明，本次不将其视为已独立核实的本人验收。
 
 **4. 附件的来源覆盖尚不完整。**
 
@@ -78,11 +86,15 @@
 - 517 个 ZIP 共 1,991 个文件成员。1,989 个非空成员全部在同公告范围找到逐字节一致的独立登记原件；另外两个成员为零字节，分别是 `HR001119S0019-Amendment-02.pdf` 和 `Penta_Chart_Template.PPT`，包内待处理记录已说明对应精确资源缺失。它们未被伪装成有效独立材料。
 - 1 份 `DARPAForm601.ifm` 为专用格式，现有解析器不支持；应保留原件并单独记录处理状态。
 
+无后缀 PDF 的官网文件名已于 2026-10-10 实时核实：[SAM 资源清单接口](https://sam.gov/api/prod/opps/v3/opportunities/95d23533c3487b3eba4fd8b0761e0515/resources?api_key=null&excludeDeleted=false&withScanResult=false) 返回 HTTP 200。对应 resourceId=`d1488940ec968b9ffa1697a611e27fc0`，`name` 与 `uri` 均为 `baa_07_49_high_frequency_integrated_vacuum_electronics__hifive__`，没有 `.pdf`；`mimeType` 为 `.`，大小 152,638 字节，描述为 `DARPA BAA07-49 HiFIVE Amendment 2`。交付 PDF 第一页为同一修订、日期 2007-10-05、共 24 页。此轮验证了官网元信息，没有重新下载官网原件逐字节比较。
+
+IFM 为旧版 Informed／FileNet 电子表单数据，IBM 将 `.ifm` 列为 Informed Data File／Desktop Form Data，见[官方版本说明](https://public.dhe.ibm.com/software/data/cm/filenet/fn2ibm_migration/ProductInfo/Products/FormsManager/ReleaseInformation/FormsManager4_2_0_ReleaseNotes.htm)。本件 4,096 字节，二进制内容可见姓名、出生地、国籍、签证、来访日期等字段，并引用 `DARPA60.itp`；包内没有 `.itp` 模板。支持完整内容读取需要兼容的 Informed／Desktop eForms 软件及适用模板，转换为 PDF 或标准数据后再接入现有解析流程。识别 `.ifm` 扩展名不代表能完整恢复版式和字段；当前没有验证过可用自动转换流程，本轮未新增解析器。
+
 ## 后续接收建议
 
-使用已核对一致的 `schema_reference/` 六张表与原件、issues、warnings 组织独立接收目录，保留扩展字段表和来源证据作为档案；规范编码 1,072 条来源 URL，并按当前关系刷新两张 warnings。203 条缺正文、11 条占位正文以及附件覆盖限制需带入接收说明。然后运行现有后端 `check` 和目标知识库 `plan`，再执行经授权的正式接收。
+组织包含六张业务表、原件、issues、warnings 的独立接收目录，原交付的来源证据与辅助文件保留作档案；业务表可以直接使用扩展字段版本。接收层的 URL 规范化尚未实施，两张 warnings 尚未刷新。203 条缺正文、11 条占位正文以及附件覆盖限制需带入接收说明。然后运行现有后端 `check` 和目标知识库 `plan`，再执行经授权的正式接收。
 
-本次完成解压和数据检查，未执行导入、解析队列、embedding 或数据库修改。全量检索结果和此前 demo 的图片解析问题需要在相应处理任务中验证。
+本次完成解压、数据检查与 CSV 兼容读取，未执行正式包导入、解析队列、embedding 或数据库修改。全量检索结果需在材料处理任务中验证。
 
 ## 可复核证据
 
