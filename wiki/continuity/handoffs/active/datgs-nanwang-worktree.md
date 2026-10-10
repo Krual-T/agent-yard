@@ -18,11 +18,20 @@ sources:
 
 # DATGS 南网独立开发环境
 
+## 2026-10-10 知识库描述 Prompt 优化
+
+汤少坤提供完整的知识库描述生成提示词，要求替换南网版本并另提 PR。已基于最新 `nanwang/develop@2b959caa` 创建独立的 [PR #855：优化南网知识库描述生成提示词](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/855)，类型 `【Opt】`，目标 `nanwang/develop`，创建时未合并或部署。
+
+- 开发机 `/home/tsk/projects/datgs-backend-nanwang` 当前分支为 `user/tangshaokun/20261010_opt_nanwang_kb_description_prompt`，提交 `c9c8c939`，已推送，工作区干净；此 PR 不包含尚未合入基线的列描述 PR #854。
+- 仅修改 `server/algorag/description_service.py` 的系统提示词，采用本人提供的完整文本：以知识库名称为核心、文档名称关键词为辅助，界定核心定位和信息覆盖范畴，并兼顾未来同领域文档的归类。模型调用、输入与保存逻辑不变。
+- Python `compile`、`ruff check --select E9,F63,F7,F82 server/algorag/description_service.py` 和 `git diff --check` 通过；未做真实模型效果验收，未重启服务。
+- 本人已纠正这类 Prompt 改动应归为优化；PR #854 的标题也已从 `【BugFix】` 改为 `【Opt】优化南网量化库列描述生成提示词`。
+
 ## 2026-10-10 列描述 Prompt 对齐
 
 汤少坤要求基于最新 `nanwang/develop` 修改列描述 Prompt，并使用开发机 `generate-pr` skill 生成 PR；随后明确只改 Prompt，其他逻辑不改。本次已完成并创建 [PR #854](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/854)，目标为 `nanwang/develop`，尚未合并或部署。
 
-- 开发机 `/home/tsk/projects/datgs-backend-nanwang` 已将本地 `nanwang/develop` 快进到 `2b959caa`，当前检出任务分支 `user/tangshaokun/20261010_fix_nanwang_qt_description_prompt`，提交 `36d097f5`，已推送，工作区干净。下文 9 月 29 日分支信息为历史状态。
+- 当时将本地 `nanwang/develop` 快进到 `2b959caa`，列描述任务分支为 `user/tangshaokun/20261010_fix_nanwang_qt_description_prompt`，提交 `36d097f5`，已推送；当前工作区分支见上方知识库描述记录。下文 9 月 29 日分支信息为历史状态。
 - 唯一业务改动是 `server/qt/celery_tasks.py` 的系统提示词：恢复原外部工作流的每列 40～120 字、用途与分布特征、统计画像利用、融合已有描述、顺序和避免猜测要求。保留 `columns/name/description`、专用模型网关、完整字段校验和回写逻辑。
 - Python `compile`、`ruff check --select E9,F63,F7,F82 server/qt/celery_tasks.py` 和 `git diff --check` 通过；未做真实模型效果验收，未重启服务。
 - 对比基线为 `develop@fcc5d456` 与 `nanwang/develop@2b959caa`：develop 通过 Dify/AlgoFlow `qt_col_desc` 工作流及回调；南网在 Celery 中直接调用模型并用 Pydantic 解析。两边 Prompt 的业务约束原先不一致，本次仅对齐描述生成规则。
