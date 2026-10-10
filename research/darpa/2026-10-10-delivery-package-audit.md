@@ -1,6 +1,6 @@
 # 范浩良 DARPA 交付包检查
 
-2026-10-10。检查对象为范浩良当天北京时间 01:02 发送的后一份 `DARPA实际数据交付_2026-10-09.7z`。已在开发机完成解压和数据检查。已登记原件、身份与关系的基础结构可用。按本人要求，后端已支持按列名读取必需字段、忽略额外列并记录 warning；原目录仍有 1,072 条含空格来源 URL 和 226 个辅助文件被现有接收校验拒绝。完整来源覆盖尚未达到正式验收要求。
+2026-10-10。检查对象为范浩良当天北京时间 01:02 发送的后一份 `DARPA实际数据交付_2026-10-09.7z`。开发机已完成解压、数据检查、CSV 兼容读取与 URL 规范化。独立接收目录的完整校验及真实知识库 `plan` 均通过，14,433 份材料全部列入新增计划，未正式导入。整包格式预检只有 1 份 IFM 缺少支持；517 ZIP 保留原件并跳过重复解析，其余 13,915 份有对应解析器。真实解析覆盖全部 27 XLS、6 RTF、1 DOCM，以及 DOC／DOCX／PPT／PPTX／XLSX 各 3 份，共 49 份 Office 材料，全部成功。来源覆盖仍有明确缺口，官网核查结果见下文。
 
 ## 保存位置
 
@@ -10,8 +10,9 @@
 - 解压目录：`/home/tsk/projects/darpa_fullstack/darpa_backend/data/knowledge/deliveries/2026-10-09-fanhaoliang/DARPA实际数据交付_2026-10-09/`。
 - 本次报告和检查证据：上述交付批次父目录的 `inspection-20261010/`。
 - 检查工作目录：后端 `.test-impact/darpa-delivery-audit-20261010/`，其中 `contract-view/` 仅用于按原约定校验，原件通过硬链接复用。
+- 本次完整接收预演目录：后端 `.test-impact/darpa-readiness-20261010/package/`，业务表保留宽表原值，原件通过硬链接复用；两张 warnings 根据现有关系刷新。审计、来源快照、兼容表等 226 个辅助文件留在原始归档中。
 
-选择 `data/knowledge/deliveries/`，因为交付原件需要长期保留、重试和追溯；该位置由现有 `data/knowledge/` Git 忽略规则覆盖。解压保留完整目录和扩展字段，没有修改交付文件、数据库或知识库。本轮代码改动仅涉及 CSV 兼容读取、对应测试与接入文档。原件和检查证据均保存在开发机，LifeKernel 只保存本文与任务状态。
+选择 `data/knowledge/deliveries/`，因为交付原件需要长期保留、重试和追溯；该位置由现有 `data/knowledge/` Git 忽略规则覆盖。解压保留完整目录和扩展字段，没有修改原始交付文件、业务数据库或知识库。本轮代码改动涉及 CSV 兼容读取、URL 规范化、AnyDoc 格式参数、对应测试与接入文档。原件和检查证据均保存在开发机，LifeKernel 只保存本文与任务状态。
 
 ## 对照的交付约定
 
@@ -30,7 +31,7 @@
 
 本人明确要求 CSV 只读取需要的列，额外列输出 warning 日志，不阻止接收。开发机后端提交 `4462b14`、未 push，已按列名读取，允许调整顺序；额外列只进入 `ignored_columns` 提醒和 warning 日志，缺列、重名、空列名及行列数错误仍拒绝。专项 97 passed；提交门禁 769 passed、2 skipped、6 deselected。完整回归 `uv run python -m pytest -q tests` 为 1,046 passed、14 skipped、17 warnings，耗时 1,408.56 秒，退出码 0。测试后其他任务在远端 management／router 等文件形成新改动，本次没有整理或提交这些内容。
 
-修改后的读取程序已直接检查本次原目录：六张业务表全部完整读取，对六份表各生成一条额外列提醒；剩余错误为 1,072 条 `invalid_url` 和 226 个 `unregistered_file`。后者属于 `audit/`、来源快照、兼容表等辅助材料，与 CSV 表头是独立限制。既有 `contract-view/` 检查副本仅包含约定表格与原件，其错误只有 URL；原包所有辅助材料继续保留。没有重复 ID、重复关系、悬空引用、缺原件、零字节原件、目录归属或正文格式错误。
+六张业务表全部完整读取，对六份表各生成一条额外列提醒。正式预演目录已将 `audit/`、来源快照、兼容表等辅助材料与清单材料分开保留；URL 空格使用标准库规范编码。最终校验错误为 0，没有重复 ID、重复关系、悬空引用、缺原件、零字节原件、目录归属或正文格式错误。
 
 ## 原件与关系核对
 
@@ -50,22 +51,22 @@
 
 ## 需要处理的问题
 
-**1. 来源 URL：1,072 条含未编码空格，现有导入程序会拒绝接收。**
+**1. 来源 URL：1,072 条含空格，接收时已规范编码。**
 
-全部发生在材料来源链接中，域名均为 `darpa.oss-cn-beijing.aliyuncs.com`。现有代码在 `urlsplit` 后用 `any(char.isspace() for char in value)` 拒绝未编码空白，没有自动编码处理。2026-10-10 只读查询现有 `sam_opportunity` 表的 `file_urls`、`attachments_json`，1,072 条 URL 全部能找到原样记录；空格已存在于源数据库，交付没有新引入这批空格。
+全部发生在材料来源链接中，域名均为 `darpa.oss-cn-beijing.aliyuncs.com`。2026-10-10 只读查询现有 `sam_opportunity` 表的 `file_urls`、`attachments_json`，1,072 条 URL 全部能找到原样记录；空格已存在于源数据库，交付没有新引入这批空格。开发机后端提交 `fcfb7bf` 使用 Python `urllib.parse.urlsplit/quote/urlunsplit` 规范路径、查询和片段，保留已有百分号编码及参数分隔符，原 CSV 保持不变；主机名空白、控制空白与非绝对 HTTP(S) 地址仍拒绝。每条改动有 `normalized_url` warning，可追溯原值。
 
-例如材料 `18f8a88a-6557-4f12-bb68-3c8d5245b3bf` 的路径包含 `Living Foundries`、`2 Sept 11`。HTTPX 将路径中的空格编码为 `%20` 后，真实 HEAD 请求返回 HTTP 200、`application/pdf`、215,851 字节，与交付文件大小一致。本次仅对这一条做可达性检查，不能外推全部链接当前在线。接收层可对路径中的空格规范编码，同时保留原交付值；不要删除空格或将整个 URL 的冒号、斜线一并编码。本轮没有修改 URL 校验或数据。完整明细保存于 `core-validation.json` 和 `invalid-urls.csv`。
+例如材料 `18f8a88a-6557-4f12-bb68-3c8d5245b3bf` 的路径包含 `Living Foundries`、`2 Sept 11`。HTTPX 将路径中的空格编码为 `%20` 后，真实 HEAD 请求返回 HTTP 200、`application/pdf`、215,851 字节，与交付文件大小一致。本次仅对这一条做可达性检查，不能外推全部链接当前在线。URL 专项 111 passed；提交门禁 783 passed、2 skipped、6 deselected；完整回归 1,068 passed、14 skipped、17 warnings，984.15 秒。原问题明细保存于 `core-validation.json` 和 `invalid-urls.csv`，最终预演结果见 `readiness-20261010/`。
 
 **2. 两张 warnings 表各有一条过期提醒。**
 
 - 未关联公告的项目应为 101 个，表内列出 102 个；多余项目为 `5469`。
 - 未关联项目的公告应为 2,635 条，表内列出 2,636 条；多余公告为 `sam:4aebea40da4b41dd9d2a99b6b998ed69`。
 
-这两条对应同一组对象：Surgical 项目（5469）与 `DARPA Surgical Competition (DSC) Industry Day` 公告。关系表已有 `mapping_id=10494`，创建于 2026-10-09 16:31:24；两张提醒表仍分别写“项目没有公告”和“公告没有项目”。因此是提醒清单未刷新，现有交付已经包含这组关联。没有漏列的未关联对象，按当前关系重新生成两张提醒表即可。独立项目和公告本身符合原约定。
+这两条对应同一组对象：Surgical 项目（5469）与 `DARPA Surgical Competition (DSC) Industry Day` 公告。关系表已有 `mapping_id=10494`，创建于 2026-10-09 16:31:24；原两张提醒表仍分别写“项目没有公告”和“公告没有项目”。独立接收目录已按当前关系刷新为 101／2,635 条，原始归档保持不变。没有漏列的未关联对象，独立项目和公告本身符合原约定。
 
 **3. 正文覆盖有明确缺口。**
 
-4,909 条公告中，203 条来源正文为空，没有登记虚构正文；对应 issues 标为 `accepted`。另外 11 份已登记正文的内容仅为 `*` 或 `No Description Provided`，无法提供有效公告全文检索。项目来源 URL 缺失 41 个、公告编号缺失 45 个，均为描述字段提醒。正文问题表另有 43 条 `resolved`，最终材料中能找到正文；关系问题表为 16 条 `resolved`、2 条 `accepted`，全部问题表没有 `open`。
+4,909 条公告中，203 条在交付清单中没有正文，对应 issues 标为 `accepted`；实时官网核查发现其中 6 条可补采实质正文，不能统一认定为官网缺失。另有 11 份已登记正文的内容仅为 `*` 或 `No Description Provided`，无法提供有效公告全文检索。项目来源 URL 缺失 41 个、公告编号缺失 45 个，均为描述字段提醒。正文问题表另有 43 条 `resolved`，最终材料中能找到正文；关系问题表为 16 条 `resolved`、2 条 `accepted`，原始问题表没有 `open`。
 
 issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_id,status,details,owner`。`resolved` 表示记录声称问题已处理；`accepted` 表示缺口继续存在、接受其影响；`open` 表示尚未取得处理结论。没有 open 不代表资料完整。
 
@@ -79,10 +80,46 @@ issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_i
 
 以上来源状态来自随包保存的 2026-10-09 核查记录；本次没有访问官网重新验证。它们不等于当前全部缺失文件的数量。交付包自己的 `audit/规范验收汇总.json` 也保留 `publishable=false`。已登记文件齐全与官网附件全量收齐需要分别判断。
 
+## 官网正文与两条关系核查
+
+2026-10-10，使用 SAM 官方 `opps/v2/opportunities/{id}` 详情接口，逐条核对 197 个精确公告 ID 和其正文记录的 ID；其余 6 条按主清单中的 SBIR 来源 URL 访问。原始响应与逐条分类保存在开发机 `readiness-20261010/official/`。
+
+| 203 条缺正文记录的核查结果 | 数量 | 含义 |
+| --- | ---: | --- |
+| 官网该公告 ID 的正文为空 | 186 | 169 条 description 列表为空，17 条存在正文记录但正文内容为空；没有外推为附件也不存在 |
+| 官网存在实质正文 | 6 | 可以从同一公告 ID 补采，目前尚未写回交付包或数据库 |
+| 官网只有简短或占位文字 | 5 | 标题重复、见附件或 No Description Provided，不能视为完整说明 |
+| SBIR 原课题页面访问受限 | 6 | 页面均返回 HTTP 403，无法确认正文是否为空 |
+
+6 条可补采实质正文：
+
+| SAM ID | 标题简写 | 提取文字字符数 |
+| --- | --- | ---: |
+| `14f572c6bfd3638cfbfde24322765691` | Support Services Office Support | 4,665 |
+| `1c36e2f55e418b718526a3bf697bc273` | DARPA SSO IT Services and Support | 3,565 |
+| `2b551d7e2b45f3bc98f505a0c8ef3f41` | Systems Engineering and Technical Assistance | 1,831 |
+| `378a21c8c02f92b406c6dd9366b8ce55` | Command and Control Applications for the Decisive Edge | 1,724 |
+| `ba35a9936ef1332dd40c6c559a2ceb6e` | TOC/DOC Seawater Analysis for DARPA MANTRA | 13,282 |
+| `d509c817ba6d7ce2a7f2205c46407470` | M-GRIN Phase 2 Proposers Day | 5,126 |
+
+例如 [M-GRIN 官方精确公告](https://sam.gov/api/prod/opps/v2/opportunities/d509c817ba6d7ce2a7f2205c46407470?api_key=null) 返回具体活动安排、项目目标和参加要求。字符数只反映本次文字提取，不表示排版或原附件完整性。
+
+5 条简短／占位内容分别为 `414685c609b40e03bc9c528b447d8a20`（重复标题）、`bfc11f1eb6cba6b22cd0057a09538bfa`、`c7968647352f0276fc1b28817c581d86`、`e95f460e17c15baf94bd072436874951`（要求查看附件）、`f09116813b01a8b37eec37dfddbb547f`（No Description Provided）。
+
+6 条 SBIR 记录为 `sbir-topic-2287` 至 `sbir-topic-2292`，编号 `SB143-001` 至 `SB143-006`，来源为 `https://www.sbir.gov/topics/2287` 等原课题页。官方 Award 页面可检索到部分同编号授予结果，但授予摘要不能替代原征集正文，故仍记为无法确认。
+
+两条关系分别核查旧 ID 和现行候选：
+
+- **Reefense（3536）**：旧 ID `434d3c75cdd2def7eb718764715f9cc4` 的详情接口明确返回 `Record not found`。[现行公告](https://sam.gov/api/prod/opps/v2/opportunities/1161c787cdeb4b179ffcfe2baaabc0f6?api_key=null) 正文明确说明活动为 Reefense 项目计划征集的 Proposers Day；该现行项目关系已在交付中。没有证明旧 ID 与现行 ID 是同一公告，保留旧关系缺口。
+- **AutoDIDACTS（4725）**：旧 ID `3aa49963346c6ad5efc3e9f31113dbed` 同样返回 `Record not found`。[现行历史版本](https://sam.gov/api/prod/opps/v2/opportunities/523ff736941442db9d838230044f0132?api_key=null) 与 [现行最新版本](https://sam.gov/api/prod/opps/v2/opportunities/863dfcd57c524d2d86142b5ca49fc4d9?api_key=null) 的正文均明确说明为 AutoDIDACTS 项目 Proposers Day。前者的 latest 链接指向后者，后者的 parent／previous 指向前者。可以独立确认项目与这两个现行版本的关系，但没有证明它们替代原旧 ID；交付中现行记录与项目的关系仍待补充，本次未修改主表。
+
+新增的 `followup-issues.csv` 单独记录 20 条待处理事项：11 条官网存在文字的缺正文记录、6 条 SBIR 访问受限记录、1 份 IFM 和 2 条历史关系问题。保留原交付 issues，未替用户填写 accepted 或验收人。
+
 ## 文件可读性
 
 - 4,937 份带 `.pdf` 后缀的文件全部通过 PyMuPDF 打开，共 89,264 页，没有发现密码要求、修复打开或无法打开的文件。另一个无后缀文件经后端内容识别确认为 24 页 PDF，也可打开；可识别 PDF 共 4,938 份。此次没有对全部页面运行 OCR 或图像完整性验收。
 - DOCX、PPTX、XLSX 各抽读 3 份成功。文件类型探测存疑的另外 13 份 PPTX 均通过专用库打开。没有把全部 Office 文件的内容质量外推为已通过。
+- 使用后端真实 AnyDoc 适配层完成 49 份材料解析：XLS 全部 27 份、RTF 全部 6 份、DOCM 全部 1 份，DOC／DOCX／PPT／PPTX／XLSX 各 3 份。正文非空，解析产生的图片及警告保留在报告中；未逐项人工确认每个单元格、图片位置或版式无损。
 - 517 个 ZIP 共 1,991 个文件成员。1,989 个非空成员全部在同公告范围找到逐字节一致的独立登记原件；另外两个成员为零字节，分别是 `HR001119S0019-Amendment-02.pdf` 和 `Penta_Chart_Template.PPT`，包内待处理记录已说明对应精确资源缺失。它们未被伪装成有效独立材料。
 - 1 份 `DARPAForm601.ifm` 为专用格式，现有解析器不支持；应保留原件并单独记录处理状态。
 
@@ -90,11 +127,21 @@ issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_i
 
 IFM 为旧版 Informed／FileNet 电子表单数据，IBM 将 `.ifm` 列为 Informed Data File／Desktop Form Data，见[官方版本说明](https://public.dhe.ibm.com/software/data/cm/filenet/fn2ibm_migration/ProductInfo/Products/FormsManager/ReleaseInformation/FormsManager4_2_0_ReleaseNotes.htm)。本件 4,096 字节，二进制内容可见姓名、出生地、国籍、签证、来访日期等字段，并引用 `DARPA60.itp`；包内没有 `.itp` 模板。支持完整内容读取需要兼容的 Informed／Desktop eForms 软件及适用模板，转换为 PDF 或标准数据后再接入现有解析流程。识别 `.ifm` 扩展名不代表能完整恢复版式和字段；当前没有验证过可用自动转换流程，本轮未新增解析器。
 
+开发机真实运行 LibreOffice 转 PDF，输出 `Error: source file could not be loaded`，没有生成 PDF。[IBM 官方手册第 1-3 页](https://public.dhe.ibm.com/software/data/cm/filenet/fn2ibm_migration/ProductInfo/Products/FormsManager/ProductDocumentation/FormsManager4_1_0/DesignGraphics.pdf) 明确说明 IFM 的版式来自对应模板。当前 [DARPA Form 60 在线入口](https://dtsn.darpa.mil/eform60/) 不能当作本件历史附件的转换结果。保留 IFM 原件与明确的未支持状态；现有批次处理会记录该单份材料失败并继续处理其他材料。
+
+XLS 使用开发机现有 `firecrawl-anydoc==0.1.9` 原生解析。该库的 Python 参数 `xlsx` 对应通用 Excel 解析器，支持二进制 XLS；`format_from_extension('xls')` 与文件内容检测均返回 `xlsx`，直接传 `xls` 会被参数校验拒绝。后端在 AnyDoc 调用前使用官方格式映射，原始字节保持不变。依据：[v0.1.9 Python 格式映射](https://github.com/firecrawl/anydoc/blob/v0.1.9/python/src/lib.rs#L58)、[Excel 支持范围](https://github.com/firecrawl/anydoc/blob/v0.1.9/src/lib.rs#L45)。开发机提交 `1ca27b1`，未 push；真实上游 XLS 回归测试已验证修复前因错误参数失败、修复后通过，提交门禁 784 passed、2 skipped、6 deselected。
+
+完整回归为 1,069 passed、13 skipped、17 warnings，1 项 error，耗时 1,107.87 秒。错误发生于 `test_wiki_terminal_failure_marks_source_document_failed` 的隔离 PostgreSQL 准备阶段，连接超时、未执行测试正文；保持代码与配置不变单项复跑，数据库准备完成，因缺少实时 Wiki 模型配置而按既有规则跳过，45.52 秒退出码 0。该项业务行为仍未验证，不将首次完整回归描述为全绿；XLS 专项及 27 份交付原件解析均通过。两次日志分别为 `anydoc-full-tests.log`、`anydoc-failed-test-rerun.log`。
+
 ## 后续接收建议
 
-组织包含六张业务表、原件、issues、warnings 的独立接收目录，原交付的来源证据与辅助文件保留作档案；业务表可以直接使用扩展字段版本。接收层的 URL 规范化尚未实施，两张 warnings 尚未刷新。203 条缺正文、11 条占位正文以及附件覆盖限制需带入接收说明。然后运行现有后端 `check` 和目标知识库 `plan`，再执行经授权的正式接收。
+独立接收目录已准备完成，保留六张宽表、原件及原 issues，两张 warnings 已刷新。真实 `load_package().validate()` 返回零错误；CLI `plan` 使用开发机 DARPA test 库 `8cc68ae0-616a-4808-9ac8-fa985462b250`、真实管理员 ID 1、名称 `darpa-20261009-readiness`，退出码 0，14,433 份新增、0 份复用。预演只读取现有业务状态，未创建导入任务、材料或 embedding。
 
-本次完成解压、数据检查与 CSV 兼容读取，未执行正式包导入、解析队列、embedding 或数据库修改。全量检索结果需在材料处理任务中验证。
+提醒共 4,164 条：6 条额外列、1,072 条 URL 规范化、86 条描述字段缺失、264 条原 issues 待复核、2,736 条独立项目／公告。格式检查覆盖全部 14,433 份原件，但实际正文解析只验证上述 49 份 Office；PDF 沿用全部可打开的检查，没有对 89,288 页全文执行 OCR。
+
+后续正式接收仍需保留 IFM 无法解析、官网正文补采、历史关系及附件来源覆盖等事项。接收校验通过不等于来源覆盖或全文处理验收通过。
+
+本次完成解压、数据检查、URL 和格式参数修复、接收预演及官网只读核验，未执行正式包导入、解析队列、embedding 或业务数据库修改。全量检索结果需在材料处理任务中验证。
 
 ## 可复核证据
 
@@ -107,4 +154,8 @@ IFM 为旧版 Informed／FileNet 电子表单数据，IBM 将 `.ifm` 列为 Info
 - `content-audit.json`：来源正文比对、全部 PDF 打开检查、代表性 Office 试读及覆盖统计。
 - `gap-audit.json`：两张 warnings 差异、11 条占位正文、ZIP 成员逐字节匹配。
 - `format-candidate-checks.json`：存疑 PPTX、无后缀 PDF、IFM 与导入字段长度检查。
+- `readiness-20261010/validation.json`、`plan.json`：修复后的完整接收校验与真实知识库新增计划。
+- `readiness-20261010/anydoc-format-diagnosis.json`、`anydoc-verification.json`：真实 XLS 的 API 参数对照、全部 27 XLS 与 9 份现代 Office 的解析结果；其余 Office 样本见 `sample-parsing.json`。
+- `readiness-20261010/full-tests.log`、`anydoc-full-tests.log`、`anydoc-failed-test-rerun.log`：URL 与 AnyDoc 修复各自的完整回归，以及数据库准备超时项的单项复跑日志。
+- `readiness-20261010/official/`、`followup-issues.csv`：官网逐条响应、203 条正文分类及 20 条待处理事项；IFM 转换结果见 `ifm-conversion.json`。
 - 同目录保留本次检查脚本；运行环境使用后端原 `.venv`，解压单独使用隔离的 py7zr 1.1.3，没有更改项目依赖。
