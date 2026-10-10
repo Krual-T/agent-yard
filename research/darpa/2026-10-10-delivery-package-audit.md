@@ -8,7 +8,9 @@
 
 补齐后的接收材料位于开发机后端 `data/knowledge/deliveries/2026-10-09-fanhaoliang/ready-20261010/`。新增 6 个 UUIDv4 材料 ID、6 份正文文件和 6 条材料—公告关系；材料合计 14,439 份，公告正文 4,712 份，材料—公告关系 15,896 条。825 份项目正文及其关系保留，不重复登记。
 
-接收目录 `issues/公告正文缺失.csv` 中对应 6 条已改为 `resolved`，处理人为 Jarvis，记录官网 URL、材料 ID、文件路径及证据位置；该表为 49 条 resolved、197 条 accepted。检查目录的 `followup-issues.csv` 同步改为 6 条 resolved、14 条 open，原交付归档保留。`notices.csv.award_description` 已同步此次官网正文；尚未回写业务数据库、正式导入知识库或执行 embedding。
+接收目录 `issues/公告正文缺失.csv` 中对应 6 条已改为 `resolved`，处理人为 Jarvis，记录官网 URL、材料 ID、文件路径及证据位置；该表为 49 条 resolved、197 条 accepted。检查目录的 `followup-issues.csv` 同步改为 6 条 resolved、14 条 open，原交付归档保留。`notices.csv.award_description` 已同步此次官网正文。
+
+2026-10-10 16:58（北京时间），按本人“帮我放进去吧”授权，已将这 6 条正文回写开发机配置连接的 `DARPA` 数据库 `sam_opportunity.award_description`。按 `sam_unique_id` 精确匹配，写前确认全部为 NULL；单个事务锁定并补齐 6 行，按现有模型更新 `update_time`，其余字段逐项核对未变。提交后独立回读，6 条均与已留存官网原文及接收 CSV 完全一致。写前记录、提交结果和回读结果分别保存在补采证据目录的 `database-before.json`、`database-commit.json`、`database-verification.json`，官网来源及采集时间沿用 `fetch-manifest.json`。知识库正式导入和 embedding 尚未执行。
 
 整包接收校验已通过：14,439 份材料、零错误、4,164 条提醒；新增 6 份正文的文件内容与采集结果一致。DARPA test 库的真实 CLI 导入预演退出码 0，14,439 份新增、0 份复用，六张业务表计数均符合更新后的清单。采集响应、时间、文件映射、正文完整性检查以及 `validation.json`、`plan.json` 统一保存在 `inspection-20261010/supplement-20261010/`。以下原件数量和首次预演结果描述收到的 14,433 份交付材料；当前接收目录以本节为准。
 
@@ -22,7 +24,7 @@
 - 检查工作目录：后端 `.test-impact/darpa-delivery-audit-20261010/`，其中 `contract-view/` 仅用于按原约定校验，原件通过硬链接复用。
 - 本次完整接收预演目录：后端 `.test-impact/darpa-readiness-20261010/package/`，业务表保留宽表原值，原件通过硬链接复用；两张 warnings 根据现有关系刷新。审计、来源快照、兼容表等 226 个辅助文件留在原始归档中。
 
-选择 `data/knowledge/deliveries/`，因为交付原件需要长期保留、重试和追溯；该位置由现有 `data/knowledge/` Git 忽略规则覆盖。解压保留完整目录和扩展字段，没有修改原始交付文件、业务数据库或知识库。本轮代码改动涉及 CSV 兼容读取、URL 规范化、AnyDoc 格式参数、对应测试与接入文档。原件和检查证据均保存在开发机，LifeKernel 只保存本文与任务状态。
+选择 `data/knowledge/deliveries/`，因为交付原件需要长期保留、重试和追溯；该位置由现有 `data/knowledge/` Git 忽略规则覆盖。解压保留完整目录和扩展字段，原始交付文件保持不变；后续授权的 6 条数据库正文补齐见上节。本轮代码改动涉及 CSV 兼容读取、URL 规范化、AnyDoc 格式参数、对应测试与接入文档。原件和检查证据均保存在开发机，LifeKernel 只保存本文与任务状态。
 
 ## 对照的交付约定
 
@@ -97,7 +99,7 @@ issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_i
 | 203 条缺正文记录的核查结果 | 数量 | 含义 |
 | --- | ---: | --- |
 | 官网该公告 ID 的正文为空 | 186 | 169 条 description 列表为空，17 条存在正文记录但正文内容为空；没有外推为附件也不存在 |
-| 官网存在实质正文 | 6 | 已补入 ready-20261010 接收材料，对应 issues 已 resolved；业务数据库未回写 |
+| 官网存在实质正文 | 6 | 已补入 ready-20261010 接收材料并回写数据库，对应 issues 已 resolved |
 | 官网只有简短或占位文字 | 5 | 标题重复、见附件或 No Description Provided，不能视为完整说明 |
 | SBIR 原课题页面访问受限 | 6 | 页面均返回 HTTP 403，无法确认正文是否为空 |
 
@@ -151,7 +153,7 @@ XLS 使用开发机现有 `firecrawl-anydoc==0.1.9` 原生解析。该库的 Pyt
 
 后续正式接收仍需保留 IFM 无法解析、其余正文缺口、历史关系及附件来源覆盖等事项。接收校验通过不等于来源覆盖或全文处理验收通过。
 
-本次完成解压、数据检查、URL 和格式参数修复、接收预演及官网只读核验，未执行正式包导入、解析队列、embedding 或业务数据库修改。全量检索结果需在材料处理任务中验证。
+本次完成解压、数据检查、URL 和格式参数修复、接收预演、官网核验、6 条正文补采及授权的数据库回写；未执行正式包导入、解析队列或 embedding。全量检索结果需在材料处理任务中验证。
 
 ## 可复核证据
 
