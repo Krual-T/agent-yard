@@ -8,7 +8,9 @@
 
 18:16:21 独立状态回读：**92 completed、3 processing、2 postprocess_pending、13,825 unprocessed、517 archived、0 失败**，证据 `production-status-20261010T101621Z.json`。5 个工作任务覆盖解析和后处理；每份材料依次执行各阶段，已完成材料跳过，单份异常记录后继续其他材料，整库导入互斥锁保留。PaddleOCR 阶段仍受原有最多 4 份限制，AnyDoc 最多 2 份，其他任务可同时执行分段、embedding、索引和摘要。
 
-并发专项 25 项通过，覆盖真实 PostgreSQL 锁等待的同时执行及上限、真实 ES 首次索引初始化、1／5 并发结果一致、单份文件失败隔离和非法并发数。新索引并发初始化曾在主分片未就绪时触发 HTTP 503，现调用 [Elasticsearch 索引级健康接口](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/cluster-health.html) 等待 yellow／green 后继续。正式 ES 使用现有凭据回读为 green，不修改访问权限。提交门禁为 784 passed、2 skipped、6 deselected；完整后端回归结果待当前运行结束后补充。
+18:45:40 最新回读为 **357 completed、4 processing、1 postprocess_pending、1 postprocess_failed、13,559 unprocessed、517 archived**。唯一失败材料为 `01c3f3e1-7dda-4526-9849-343941e0b7dd`（`Baseline_Model-_Contract__Large_Business__Dec_2024.pdf`，公告 `sam:71bd4db4b49842cb95b7e1a346fd8f09`）；正文解析与索引已完成，原文摘要请求触发 `model.upstream_http_error`。现有异常摘要没有保存具体 HTTP 状态码，不能直接归因为限流。已保存数据库失败状态与 stderr；该项待后处理重试，当前批次继续其他材料。证据 `production-status-20261010T104540Z.json`。
+
+后端提交 `cd8dfc1`（未 push）。并发专项 25 项通过，覆盖真实 PostgreSQL 锁等待的同时执行及上限、真实 ES 首次索引初始化、1／5 并发结果一致、单份文件失败隔离和非法并发数。新索引并发初始化曾在主分片未就绪时触发 HTTP 503，现调用 [Elasticsearch 索引级健康接口](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/cluster-health.html) 等待 yellow／green 后继续。正式 ES 使用现有凭据回读为 green，不修改访问权限。提交门禁为 784 passed、2 skipped、6 deselected；完整 `uv run python -m pytest -q tests` 为 **1,074 passed、14 skipped、17 warnings**，耗时 1,764.44 秒，退出码 0。CLI `--concurrency 0` 在访问数据库前返回参数错误、退出码 2。三份最终测试日志保存在检查目录 `concurrency-20261010/`。
 
 17:45:33（北京时间）独立数据库回读确认正式库已登记全部 14,439 份材料，CLI 接收回执 `accepted=14439`；2 份 completed、1 份 processing、13,919 份 unprocessed、517 份 archived，目前失败为 0。`completed` 按导入状态服务包含后处理完成标记。后台任务仍运行，未完成整包处理及检索验收。证据为 `production-status-20261010T094533Z.json` 和第二次运行日志。
 
@@ -25,6 +27,8 @@ tmux socket 为后端 `.test-impact/darpa-readiness-20261010/import.tmux`，启�
 前端材料页现按实际已收录材料去重显示项目数和公告数，搜索命中材料数独立展示；关系加载期间不显示未完整取得的实体数量。真实前端 HTTP 分页读取 14,439 份文档及 `material-relations` 后，React 服务端渲染验证为 **825 个项目、4,899 个公告**。交付清单有 4,909 条公告，其中 10 条没有已收录材料，因此不进入材料页计数。
 
 前端正式构建和 TypeScript 检查通过，服务已重新启动于 7000 端口。提交为 `bd2424c`（未 push）；验证脚本为全项目 `.test-impact/verify-material-counts.mjs`，原始 HTTP 结果仅保留开发机后端 `.test-impact/material-counts-http.json`。本次使用真实 HTTP 和组件渲染验收，未声称完成浏览器交互验收。
+
+前端另以 `88ad225` 修正 ZIP 归档展示：`delivery_archive` 原件显示“已归档”，提示“保留压缩包原件，包内已登记文件单独解析”，不显示取消排队按钮。使用正式 HTTP 数据中的 `20030305155208.zip` 验证组件文字及按钮，ESLint、生产构建与 TypeScript 通过，服务已重新启动；未 push。
 
 ## 2026-10-10 官网正文补采
 
