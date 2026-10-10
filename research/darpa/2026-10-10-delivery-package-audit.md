@@ -24,6 +24,32 @@ tmux socket 为后端 `.test-impact/darpa-readiness-20261010/import.tmux`，启�
 
 ## 材料页数量展示（2026-10-10）
 
+### 20:48—20:52 只读诊断：加载、ZIP 关系与失败材料
+
+本人要求排查页面等待、ZIP 多文档展示和处理失败，明确暂不重跑。本次没有修改应用代码、重启服务或重试材料；原有 5 并发进程继续运行。以下失败数量固定于 20:48 快照。
+
+**页面加载。** 后端 `management/repository.py:list_documents` 已有数据库 cursor 分页，单页最多 100 条。前端 `knowledge-bases-manager.tsx:261` 的 `refreshDocuments` 连续请求所有页，结束后才调用 `setDocuments`；`knowledge-materials.tsx` 每页 30 条仅控制已加载数据的显示。管理页每 5 秒重新调用全量加载，没有等待上一轮结束。开发机经正式前端 7000 接口实测：首批 100 条 0.125 秒，全部 14,439 条共 145 次请求、7.650 秒、18,601,001 字节；关系接口另需 0.640 秒、734,695 字节。这是开发机本机耗时，不包含用户网络与浏览器渲染。证据为开发机检查目录 `ui-loading-diagnosis-20261010.json`。修复应让全部材料按服务端分页请求，项目／公告按分组分页并按展开加载材料；总数与搜索由服务端提供，刷新限定当前可见范围并防止重叠请求。
+
+**ZIP 与成员。** 实读 517 个 ZIP 的目录，322 个包含多个文件。成员共 1,991 个，扩展名计数为 PDF 768、TXT 33、DOC 364、DOCX 416、XLSX 142、PPTX 223、PPT 23、XLS 20、ZIP 1、IFM 1。全包原有逐字节核验已证明 1,989 个非空成员均有同公告的独立登记文件；2 个零字节成员继续按已记录问题处理。例 `20050426134942.zip` 内有 3 份 DOC、2 份 PPT、1 份 XLS。成员可以独立进入各自格式的处理流程，IFM 仍保留未支持问题。
+
+当前 UI 在同公告的“公告附件”中平铺 ZIP 与独立成员，ZIP 显示“已归档”，各成员显示自己的处理状态；目录代码只建项目、公告、分组和文档节点，没有 ZIP—成员的从属关系或可展开 ZIP 节点。当前材料数包含归档 ZIP，因此不能当作可检索文档数。用户提出的“解压后按多个文档处理”在这批交付数据中已经由交付方完成；导入器本身遇到 `delivery_archive` 会跳过处理，不具备自动解压并补登记遗漏成员的通用能力。后续展示宜提供可展开的压缩包、成员数量及成员各自状态，复用现有成员文档，不重复入库。
+
+**失败材料。** 20:48:05（Asia/Shanghai）读取数据库全部失败文档并关联 stage 与当前 CLI traceback，共 80 份：
+
+| 失败阶段 | 数量 | 已证实的原因及影响 |
+| --- | ---: | --- |
+| embedding | 76 | 文件读取、分段已通过，调用 embedding 上游收到非 2xx HTTP 响应，未完成后续索引。 |
+| 图片理解 | 1 | `Sructural Logic DARPA-BAA10-54 Summary Slides (ATTACHMENT 1).ppt`，读取与分段成功，VLM 请求收到非 2xx HTTP 响应。 |
+| 原文摘要 | 1 | `Baseline_Model-_Contract__Large_Business__Dec_2024.pdf`，正文索引完成，摘要上游 HTTP 失败。 |
+| 中文摘要 | 1 | `HR001123R0001 (TASS IDIQ RFP).pdf`，正文索引与原文摘要完成，中文摘要上游 HTTP 失败。 |
+| 文件读取 | 1 | `HR0011-04-R-0001[CDRL-B001].doc`，AnyDoc 抛出 `DocumentParseError`。 |
+
+文件读取失败材料 ID 为 `146cdac1-e76e-4452-a315-3e033eaca523`，公告 `sam:0d1033c131f40430998432a7b6e13c9c`。`file` 只读识别为 Composite Document File V2／Microsoft Word 10.0，大小 122,880 字节，元数据称 1 页、Security 0；这些信息不足以证明文档内容完整或排除所有加密情形。没有重新运行解析器或尝试转换。
+
+发现两个妨碍定位的日志缺陷：`model_transport.py:151` 将上游 HTTP 状态放入异常 `body.details.status`，但持久化失败时只存异常类型和 `str(error)`，数据库 `error_detail` 均为空，CLI traceback 同样没有实际状态码；`parsers.py:239` 捕获解析器异常后只保存类型，再在循环外抛出统一错误，底层异常信息与链路丢失。因此 79 份模型 HTTP 错误目前不能进一步认定为限流、鉴权、输入限制或服务异常；DOC 的具体底层原因也无法从现存记录恢复。后续应先保存结构化业务错误码、安全的 HTTP 状态和解析器具体原因，再针对失败阶段处理；当前没有凭错误通用文案宣称文件损坏。
+
+开发机完整诊断及 80 份文件清单：`inspection-20261010/failure-diagnosis-20261010T124805Z.json` 与同名 CSV，含材料 ID、文件名、阶段、公告归属，JSON 另含全部 stage 及 traceback。CSV 中 `other` 两项分别为上述图片理解与 DOC 文件读取。20:42:43 的前一快照为 1,326 completed、517 archived、78 failed、1 postprocess_failed、5 processing、12,512 unprocessed；随后新增中文摘要失败，所以与 20:48 的 80 份总数不同。后台仍在运行，后续必须重新查询当前状态。
+
 前端材料页现按实际已收录材料去重显示项目数和公告数，搜索命中材料数独立展示；关系加载期间不显示未完整取得的实体数量。真实前端 HTTP 分页读取 14,439 份文档及 `material-relations` 后，React 服务端渲染验证为 **825 个项目、4,899 个公告**。交付清单有 4,909 条公告，其中 10 条没有已收录材料，因此不进入材料页计数。
 
 前端正式构建和 TypeScript 检查通过，服务已重新启动于 7000 端口。提交为 `bd2424c`（未 push）；验证脚本为全项目 `.test-impact/verify-material-counts.mjs`，原始 HTTP 结果仅保留开发机后端 `.test-impact/material-counts-http.json`。本次使用真实 HTTP 和组件渲染验收，未声称完成浏览器交互验收。

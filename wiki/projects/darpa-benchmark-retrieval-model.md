@@ -74,6 +74,8 @@ sources:
 
 ## 当前产物
 
+2026-10-10 20:48—20:52，按本人要求只读排查页面加载、ZIP 成员展示与失败材料，明确暂不重跑。前端虽然每页显示 30 条，但每次会连续请求全库 145 页、全部拿齐后显示，并每 5 秒启动一轮，缺少并行刷新保护；经正式 7000 接口实测首批 100 条 0.125 秒，全量 14,439 条 7.650 秒／18.6 MB。517 ZIP 中 322 个有多个文件，1,989 非空成员已独立登记；当前 UI 平铺 ZIP 与成员，缺少压缩包从属展示，导入器不会自动展开只交付 ZIP 的情况。20:48 快照共 80 份失败：76 embedding HTTP、1 图片 VLM HTTP、1 原文摘要 HTTP、1 中文摘要 HTTP、1 旧 DOC 读取失败。HTTP 状态码和解析器底层原因未被现行持久化逻辑保留，不能认定为限流或文件损坏；暂未修改应用或重试。完整文件及归属在开发机检查目录 `failure-diagnosis-20261010T124805Z.json/.csv`。后续修复重点为服务端分页与当前页刷新、ZIP—成员展示及安全的结构化错误保存；原有 5 并发继续运行。具体证据见[交付检查的只读诊断](../../research/darpa/2026-10-10-delivery-package-audit.md#20482052-只读诊断加载zip-关系与失败材料)。
+
 2026-10-10 18:15:47，正式批次已切换为 5 份材料并发：旧串行进程完整退出后，沿用同一库 ID 和 `darpa-20261009` 名称执行 `process --concurrency 5`，跳过已完成材料。18:45:40 回读 357 completed、4 processing、1 postprocess_pending、1 postprocess_failed、13,559 unprocessed、517 archived，整包尚未完成。失败项仅摘要因上游模型 HTTP 错误失败，正文已索引，待后处理重试。当前 tmux 会话为 `darpa-production-parallel-20261010`，socket 沿用后端 `.test-impact/darpa-readiness-20261010/import.tmux`，脚本 `run_production_parallel.sh`，日志及结束标记为批次检查目录 `production-process-concurrency5.*`。后续继续沿用 100 MiB CLI 环境变量。后端提交 `cd8dfc1`，并发专项 25 项通过，完整回归 1,074 passed、14 skipped、退出码 0；首次建立 ES 索引时等待主分片就绪。完整验证与恢复入口见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md#正式整包导入2026-10-10)。
 
 2026-10-10，材料页已显示按实际收录范围去重的数量：14,439 份材料、825 个项目、4,899 个公告；清单另有 10 条公告没有材料，因此不计入该页面。前端提交 `bd2424c`，归档状态展示提交 `88ad225`，正式构建、TypeScript、ESLint、真实 HTTP 数据与组件渲染验证通过，7000 服务已重新启动。本人指定的 `20030305155208.zip` 已核实 SAM 官网原件确为 ZIP；内含唯一 Word 与已登记独立原件一致，后端 AnyDoc 成功提取 28,359 字符正文。继续保留 ZIP 归档并解析其成员，页面显示“已归档”；当前整包共 13 种扩展名及 1 个无后缀 PDF。详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)。
