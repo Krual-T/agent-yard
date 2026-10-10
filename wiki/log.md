@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-10
+* **Update**: DARPA图片定位与处理日志修复完成，SPRINT四图和完整回归验收通过
 * **Update**: 范浩良 DARPA 交付包已在开发机解压并核对原件与关系，记录接收格式、URL 和覆盖缺口
 * **Update**: DARPA demo日志与图片实读：发现EMF资源缺失、图片文末错关联及进度图描述误读，待修复
 * **Update**: 记录本人重申 Wiki 同时保存长短期记忆、AGENTS.md 作为短期记忆索引

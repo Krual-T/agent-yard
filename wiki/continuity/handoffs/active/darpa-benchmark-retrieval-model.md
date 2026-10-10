@@ -74,7 +74,9 @@ sources:
 
 ## 当前产物
 
-2026-10-10，只读核查日志和demo图片发现待处理质量问题：SPRINT Word内2个PNG资源已生成OCR／描述，但解析末尾另有2个EMF引用没有资源，两张PNG均关联到末尾“VII. Other Information”段；进度图描述漏认黄色提案标记、误读部分季度并猜测缩写，标志描述冗长。阶段成功与parent_chunk_id可回查不代表图像完整或关联语义正确。旧demo日志缺诊断，正文耗时不含双语摘要。此次未改代码、重处理或验收正式包；下一步建议先修图片完整性和位置，再补日志与图文对照验收。证据及具体查看入口见[日志与图片质量核查](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)。
+本轮图片与日志修复已完成：后端提交 `69c690c`、前端 `d582e78`，均未push；最终提交门禁744 passed，完整回归接续覆盖1035项，去重合计1021 passed、14 skipped，剩余执行退出码0。前后端工作区干净，已完成原目录部署及下述SPRINT真实材料验收。
+
+2026-10-10，按本人“修复一下”授权，已在开发机原目录修复图片完整性、正文位置、简短描述及阶段日志。AnyDoc结合python-docx临时副本保留Word图片位置，LibreOffice转换EMF／WMF／SVG并裁去白边，透明图使用白底；无法定位的图单列并警告，非图片嵌入对象明确跳过。SPRINT Word最新attempt=4，四图均已保存、正确定位并增强，包括两张EMF表格；共213个chunk，图片OCR／描述各4个，双语摘要完成。图片描述限定主题和可见关系，不猜缩写或事件季度；四图真实输出已实读。处理日志复用现有span表，增加独立图片增强与双语摘要阶段，保存计数、耗时、警告与异常。前端 `d582e78` 已提交、build及重启，后端API与Celery已重启；7000真实HTTP验证图像下载解码、父关联、七个阶段和图片关键词检索通过，树函数已验收6个第三层图片节点。其他15份demo未重处理，正式交付包未导入，浏览器实际交互仍未验收。证据及入口见[日志与图片质量核查](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)。
 
 2026-10-10，按本人要求选用范浩良 [01:02 的后一份附件](https://applink.feishu.cn/client/chat/open?openChatId=oc_5997c8c1de4831e21aab4ea01154e699&position=146)，消息 ID `om_x100b63a5ad67e8a0b4c1d75d35fd06f`。原包保留于 `fayu-dev-tsk:/home/tsk/downloads/darpa-20261010/DARPA实际数据交付_2026-10-09.7z`，3,267,913,026 字节。本轮按授权解压到后端 `/home/tsk/projects/darpa_fullstack/darpa_backend/data/knowledge/deliveries/2026-10-09-fanhaoliang/DARPA实际数据交付_2026-10-09/`；检查报告与证据放在同批次父目录的 `inspection-20261010/`，LifeKernel 本机未保存原件。保留原交付文件，未导入数据库或执行 embedding。
 
@@ -180,7 +182,7 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 ## 后续恢复
 
-- 最新中文摘要、父子嵌套与详情日志改造已实现并提交，前端已build及重启，后端完整回归通过。现有16份demo中文已可通过接口读取，原摘要与检索向量保留。以[材料检查界面](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md)恢复当前证据及运行状态。
+- 最新图片定位、EMF转换、简短描述和分阶段日志已部署；SPRINT已重处理并完成真实HTTP与图片树验收，其他15份demo保留已有双语摘要及处理产物。以[材料检查界面](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md)恢复验证、提交与运行状态；浏览器实际交互仍受策略限制。
 
 - 当前以 2026-10-08 的[知识库接入开发记录](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)恢复代码、命令和验证状态；CLI 已实现，增量采集与自动更新暂缓。2026-09-30 的[材料盘点](../../../../research/darpa/2026-09-30-material-inventory.md)通过同一只读快照确认：825 个项目中 812 个有 body；4,489 条 PS/SOL/SN/SS 公告中 4,285 条有 award_description，样本内容为征集说明。1,951 条公告附件登记共 10,103 文件项，文件名检出 298 个 FAQ/Q&A 候选项、涉及 176 个公告；3 个原 PDF 起始字节抽查成功。这些数量不代表去重、分类、全文完整性或项目归属已认证。387 条 file_urls 只有 HTML 入口。附件是发布关系，FAQ 等是内容类型；官网独立资源仍需覆盖。旧解析不计入新成果。
 
