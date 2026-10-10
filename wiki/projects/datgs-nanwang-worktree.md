@@ -25,7 +25,8 @@ sources:
 - 后端主仓库新增提交 `38ebda93`：接口与测试共 7 处旧常量改为 `HTTP_422_UNPROCESSABLE_CONTENT`，数值仍为 422。相关 17 项 API 测试通过；提交门禁通过（67 项治理、1701 项快速测试）。
 - 该提交已推送到 PR #856。完整推送门禁通过：67 项治理、1701 项快速测试、259 项 API、77 项 integration-core 全部通过，原 3 项弃用警告失败已消除；下方“向 develop 迁移描述生成”中的门禁失败记录是修正前的历史状态。
 - 首次执行 `app/backend.sh` 时，`uv sync` 移除未声明的 `greenlet`，导致 SQLAlchemy 异步模块导入失败；已将依赖改为 `sqlalchemy[asyncio]>=2.0.48`，同步环境后启动成功。`uv.lock` 是仓库忽略文件，没有强行纳入 Git。
-- 后端从 `/home/tsk/projects/datgs-backend` 执行 `APP_PORT=6006 bash app/backend.sh`，按脚本仅启动 API，日志为仓库根 `api.log`。本次没有启动主仓库的 Celery worker。
+- 后端最初通过 `APP_PORT=6006 bash app/backend.sh` 仅启动 API。本人指出后台描述生成需要 Celery 后，已在 `/home/tsk/projects/datgs-backend` 执行 `APP_PORT=6006 ./start.sh restart`，切换为 API + Celery workers、Beat、Flower 的完整模式，日志改为仓库根 `app.log`；以后启动这两项后台描述生成功能不能沿用 `app/backend.sh` 的 `--api-only` 模式。
+- default worker 的 ping 返回 pong，监听 `default` 队列，两项任务 `server.qt.celery_tasks.generate_qt_col_desc` 和 `server.algorag.celery_tasks.generate_kb_description` 均已注册。Celery inspect 的注册列表会在任务名后附带 `[rate_limit=100/m]`，检查时不能直接拿整条字符串与裸任务名比较。重启后 API 与前端 `/api/openapi.json` 均返回 200；没有实际提交模型生成任务。
 - 前端 `/home/tsk/projects/datgs-frontend` 已快进到最新 `develop@efab9737487583d400b3c7e04e00bea310fb3011`。为保留用户已有 `.env.local`，使用等价的 `NEXT_PUBLIC_SERVER_URL=/api yarn run build:custom` 执行 Next 构建，224.65 秒成功，再通过后端仓库的 `app/frontend.sh` 启动，监听 5000；没有修改前端源码或依赖。
 - 最新前端 `server.js` 固定代理 `localhost:6006`，忽略脚本中的 `BACKEND_PROXY_TARGET=5006`，因此通过后端启动参数匹配 6006，没有调整前端代码或用户配置。
 - 公网入口为 `http://182.92.185.42:5000/login`；公网登录页、机内前端 `/api/openapi.json` 和后端 `/openapi.json` 均返回 200，首页 307 跳转登录。构建日志 `/tmp/datgs-frontend-build-20261010.log`，前端运行日志 `/tmp/datgs-frontend-runtime-20261010.log`。验证的是页面与 API 代理可用，未做真实模型或后台生成任务验收。
