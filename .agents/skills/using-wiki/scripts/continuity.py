@@ -458,6 +458,7 @@ def _load_and_validate_cache(
     project_root: Path,
     *,
     allow_legacy: bool,
+    drop: list[str] | None = None,
 ) -> tuple[Path, str, list[CacheEntry], str]:
     agents_path = project_root / "AGENTS.md"
     agents_text = agents_path.read_text(encoding="utf-8")
@@ -467,6 +468,11 @@ def _load_and_validate_cache(
         agents_path,
         allow_legacy=allow_legacy,
     )
+    for path in drop or []:
+        if Path(path).is_absolute() or ".." in Path(path).parts:
+            raise ValueError(f"--drop must be a Wiki-root-relative Markdown path: {path!r}")
+        wiki_path = _wiki_relative_from_link(f"wiki/{path}", project_root)
+        entries = [entry for entry in entries if entry.wiki_path != wiki_path]
     errors = validate_cache_entries(entries, project_root)
     if errors:
         raise ValueError("\n".join(errors))
@@ -478,6 +484,7 @@ def _plan(
     at: datetime,
     note: str,
     touch: str | None,
+    drop: list[str] | None = None,
 ) -> MaintenancePlan:
     wiki_root = project_root / "wiki"
     errors = validate_wiki(wiki_root)
@@ -486,6 +493,7 @@ def _plan(
     agents_path, agents_text, entries, _ = _load_and_validate_cache(
         project_root,
         allow_legacy=True,
+        drop=drop,
     )
     if touch is not None:
         entries = touch_cache(entries, normalize_touch_path(touch, project_root))
@@ -519,8 +527,9 @@ def plan_maintenance(
     at: datetime,
     note: str,
     touch: str | None = None,
+    drop: list[str] | None = None,
 ) -> MaintenancePlan:
-    return _plan(project_root, at, note, touch)
+    return _plan(project_root, at, note, touch, drop)
 
 
 def maintain(
@@ -528,8 +537,9 @@ def maintain(
     at: datetime,
     note: str,
     touch: str | None = None,
+    drop: list[str] | None = None,
 ) -> list[Path]:
-    plan = plan_maintenance(project_root, at, note, touch)
+    plan = plan_maintenance(project_root, at, note, touch, drop)
     apply_plan(plan)
     return []
 
@@ -583,6 +593,11 @@ def parse_args() -> argparse.Namespace:
         "--touch",
         help="Wiki-root-relative Markdown page to move to the top of the recent-memory cache",
     )
+    parser.add_argument(
+        "--drop",
+        action="append",
+        help="Remove a Wiki-root-relative route from the recent index without deleting its page; repeatable",
+    )
     return parser.parse_args()
 
 
@@ -592,16 +607,16 @@ def main() -> int:
     at = parse_datetime(args.at) if args.at else now_local()
     try:
         if args.command == "maintain":
-            deleted = maintain(project_root, at, args.note, args.touch)
+            deleted = maintain(project_root, at, args.note, args.touch, args.drop)
             print(f"recent memory maintained; deleted={len(deleted)}")
         elif args.command == "rebuild":
-            if args.touch:
-                raise ValueError("--touch is only valid with the maintain command")
+            if args.touch or args.drop:
+                raise ValueError("--touch and --drop are only valid with the maintain command")
             apply_plan(plan_rebuild(project_root))
             print('Wiki indexes and AGENTS.md "最近" rebuilt')
         else:
-            if args.touch:
-                raise ValueError("--touch is only valid with the maintain command")
+            if args.touch or args.drop:
+                raise ValueError("--touch and --drop are only valid with the maintain command")
             errors = check_state(project_root)
             if errors:
                 for error in errors:

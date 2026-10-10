@@ -10,7 +10,7 @@
 
 | 想回想什么 | 从哪里开始 | 说明 |
 | --- | --- | --- |
-| 稳定身份、偏好、人物、目标、项目、决定或经验 | [`okf-retrieval` 检索运行层](.agents/skills/maintain-continuity/references/wiki-retrieval.md) | 路径不明确时先查询派生索引，再按需读取权威 Wiki 原文；查询失败则从 [`wiki/index.md`](wiki/index.md) 渐进检索 |
+| 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Wiki 检索与索引维护](.agents/skills/using-wiki/references/wiki-retrieval.md) | 路径不明确时搜索 Wiki，回忆查询包含草稿，再读取原文；未命中时从 [`wiki/index.md`](wiki/index.md) 或文本搜索继续查找 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/continuity/handoffs/active/private-favorites-library.md) | 已留存内容先查本地统一索引；最新收藏按浏览器实读增量补齐，来源快照在 `data/favorites/` |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 缓存卡只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
@@ -23,23 +23,23 @@
 ## 记忆维护
 
 - Jarvis 可以自动维护本文件的结构、路由和“最近”热缓存；缓存淘汰只删除卡片，不删除、移动或降级 Wiki 页面。不要手工编辑 `memory-recent` marker 之间的生成内容。
-- 正式 Wiki 是持续影响未来理解、判断或行动的规范知识库，目录只承担主归属和导航，不构成封闭分类。一个事实只写入一份权威页，其他页面通过链接引用。
-- 汤少坤本人直接、明确陈述或纠正，且跨对话持续有用、没有冲突、未要求仅限当前对话的信息，可以自动新增或更新正式 Wiki；推断、歧义、冲突、临时内容或第三方未经核验的客观主张仍需确认。带时间的状态保存确认日期，不永久外推。
+- Wiki 是记忆数据库，同时保存长期和短期记忆，采用标准 OKF 0.2；`AGENTS.md` 的“最近”是短期记忆索引。目录只承担组织和导航，不构成封闭分类；短期记忆不要求是任务或有下一步。一个事实只写入一份权威页，其他页面通过链接引用。
+- 汤少坤本人直接、明确陈述或纠正，且以后仍需回想、没有冲突、未要求仅限当前对话的信息，可以自动新增或更新 Wiki，包括带日期的短期状态、感受和灵感；推断、歧义、冲突和第三方未经核验的客观主张不得写成确定事实。带时间的状态保存确认日期，不永久外推。
 - 自动新增、更正或删除正式长期知识后，在当前任务最终回复中逐条展示变更及对应页面。来源为本人陈述不等于整页已人工审阅；只有汤少坤明确审阅页面或批准具体候选时才写 `verified.by: human:tang-shaokun`。
 - 当前用户说明优先于既有记忆；记忆不是当前外部事实的替代品。不要把推测写成事实，也不要让过期记忆覆盖当前说明。
 - 用户请求明确命中“最近”主题时，在实质回答前读取对应 Wiki 原文。只说“继续、上次、之前”且可能对应多个主题时，结合当前任务和缓存消歧，不能仅凭词法相关性擅自选页；“我最近在做什么”应聚合缓存卡，而不是把一次 Wiki 查询的 top1 当成全部近期状态。
-- 每次任务结束前执行记忆检查点：只有形成跨对话有用的新决定、状态变化、未决事项或下一步时才更新 handoff；无实质变化则不为留痕而记录。
-- 更新 handoff 后运行：
+- 每次任务结束前执行记忆检查点：形成以后仍需回想的新信息时，优先更新已有主题页，必要时新增普通 Wiki 页面；无实质变化则不为留痕而记录。
+- 更新 Wiki 后运行：
 
 ```bash
-uv run .agents/skills/maintain-continuity/scripts/continuity.py maintain --note "<material change>"
-uv run .agents/skills/maintain-continuity/scripts/continuity.py check
+uv run .agents/skills/using-wiki/scripts/continuity.py maintain --note "<material change>"
+uv run .agents/skills/using-wiki/scripts/continuity.py check
 okf-retrieval sync --wiki-root wiki
 ```
 
 `maintain` 生成 Wiki 导航、更新日志和热缓存，`check` 检查这些 LifeKernel 路由是否同步；`sync` 会先执行完整 OKF 校验，再更新派生 SQLite 索引并返回 freshness，无需重复运行 `validate` 和 `status`。
 
-详细工作流使用 [`.agents/skills/maintain-continuity/SKILL.md`](.agents/skills/maintain-continuity/SKILL.md)。
+详细工作流使用 [`.agents/skills/using-wiki/SKILL.md`](.agents/skills/using-wiki/SKILL.md)。
 
 ## 项目运行边界
 
@@ -56,9 +56,9 @@ okf-retrieval sync --wiki-root wiki
 这里是 Wiki 页面入口的热缓存，不是事实摘要或独立记忆。容量为 5；真实使用页面时可升温，超出容量只移除最冷卡片。最多 2 个页面可固定，固定只影响缓存淘汰，不影响 Wiki 生命周期。
 
 <!-- memory-recent:start -->
+- [LifeKernel 单一存储与热缓存记忆模型](wiki/decisions/lifekernel-memory-model.md) — LifeKernel 使用 OKF Wiki 作为唯一持久记忆，并由 AGENTS.md 缓存近期页面入口
 - [DARPA 对标镜鉴实体与检索建模](wiki/continuity/handoffs/active/darpa-benchmark-retrieval-model.md) — 恢复 DARPA 交付协议、开发机知识库接入实现及待正式材料验收事项，保留实体关系与字段来源入口
 - [同一模型多路信号与统一反馈的具身实验](wiki/continuity/handoffs/active/embodied-feedback-agent-experiment.md) — 保存多路输入输出的灵感及未采纳实验草案；本人已说明非主线，当前不主动推进
 - [蓝藻视觉识别论文库与研究脉络](wiki/research/cyanobacteria-vision-literature.md) — 维护蓝藻分割、数据增强、域适应、场景专家与 MAE 路由相关的已核验论文和项目判断
-- [河海硕士学业与蓝藻项目规划](wiki/continuity/handoffs/active/hhu-masters-research-planning.md) — 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
 - [LifeKernel 周期复盘 v2 改造](wiki/continuity/handoffs/active/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

@@ -85,6 +85,49 @@ class ContinuityTests(unittest.TestCase):
             if path.is_file()
         }
 
+    def test_drop_route_preserves_memory_and_other_routes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            page = self.write_page(root, "ideas/parked.md")
+            self.write_page(root, "projects/current.md")
+            before = page.read_bytes()
+            self.set_cache(root, [
+                continuity.CacheEntry("ideas/parked.md", fixed=True),
+                continuity.CacheEntry("projects/current.md"),
+            ])
+            continuity.maintain(root, datetime(2026, 10, 10, tzinfo=self.timezone), "", drop=["ideas/parked.md"])
+            self.assertEqual(page.read_bytes(), before)
+            self.assertEqual(self.read_cache(root), [continuity.CacheEntry("projects/current.md")])
+            self.assertEqual(continuity.check_state(root), [])
+
+    def test_drop_missing_routes_and_touch_moved_page(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(root, "ideas/old.md")
+            self.write_page(root, "ideas/deleted.md")
+            self.set_cache(root, [continuity.CacheEntry("ideas/old.md"), continuity.CacheEntry("ideas/deleted.md")])
+            (root / "wiki/ideas/old.md").rename(root / "wiki/ideas/new.md")
+            (root / "wiki/ideas/deleted.md").unlink()
+            continuity.maintain(root, datetime(2026, 10, 10, tzinfo=self.timezone), "", "ideas/new.md", ["ideas/old.md", "ideas/deleted.md"])
+            self.assertEqual(self.read_cache(root), [continuity.CacheEntry("ideas/new.md")])
+            self.assertTrue((root / "wiki/ideas/new.md").is_file())
+            self.assertEqual(continuity.check_state(root), [])
+
+    def test_invalid_drop_does_not_change_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            self.write_page(root, "projects/current.md")
+            self.set_cache(root, [continuity.CacheEntry("projects/current.md")])
+            before = self.snapshot_project(root)
+            for invalid in ("../outside.md", "/outside.md", "index.md", "projects/"):
+                with self.subTest(path=invalid):
+                    with self.assertRaises(ValueError):
+                        continuity.maintain(root, datetime(2026, 10, 10, tzinfo=self.timezone), "", drop=[invalid])
+                    self.assertEqual(self.snapshot_project(root), before)
+
     def test_touch_moves_page_to_top_and_drops_only_oldest_cache_route(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

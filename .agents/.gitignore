@@ -7,8 +7,8 @@ automations/*
 skills/*
 !skills/generate-periodic-report/
 !skills/generate-periodic-report/**
-!skills/maintain-continuity/
-!skills/maintain-continuity/**
+!skills/using-wiki/
+!skills/using-wiki/**
 !skills/evolve-life-kernel/
 !skills/evolve-life-kernel/**
 !skills/orchestrate-subagents/
@@ -31,8 +31,8 @@ skills/write/*
 !skills/write/ai-writing-rules/**
 skills/generate-periodic-report/**/__pycache__/
 skills/generate-periodic-report/**/*.py[cod]
-skills/maintain-continuity/**/__pycache__/
-skills/maintain-continuity/**/*.py[cod]
+skills/using-wiki/**/__pycache__/
+skills/using-wiki/**/*.py[cod]
 skills/evolve-life-kernel/**/__pycache__/
 skills/evolve-life-kernel/**/*.py[cod]
 skills/develop-dsh-plugins/**/__pycache__/

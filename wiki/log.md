@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-10
+* **Update**: 将记忆 skill 改为 using-wiki，明确长短期记忆、文件目录增删改查与 OKF 格式，支持移除近期入口
 * **Update**: DARPA详情页改为紧凑日志与分段目录，固定标题栏，已build并重启前端
 * **Update**: 南网列描述仅补齐Prompt，基于最新分支提交并创建PR854，记录验收边界
 * **Update**: DARPA图片定位与处理日志修复完成，SPRINT四图和完整回归验收通过

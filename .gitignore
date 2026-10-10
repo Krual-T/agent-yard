@@ -5,8 +5,8 @@
 .agents/skills/*
 !.agents/skills/generate-periodic-report/
 !.agents/skills/generate-periodic-report/**
-!.agents/skills/maintain-continuity/
-!.agents/skills/maintain-continuity/**
+!.agents/skills/using-wiki/
+!.agents/skills/using-wiki/**
 !.agents/skills/evolve-life-kernel/
 !.agents/skills/evolve-life-kernel/**
 !.agents/skills/orchestrate-subagents/

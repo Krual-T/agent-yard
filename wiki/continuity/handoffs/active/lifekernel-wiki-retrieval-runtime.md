@@ -12,10 +12,10 @@ sources:
     resource: ../../../decisions/lifekernel-memory-model.md
     author: human:tang-shaokun
   - id: wiki-policy
-    resource: ../../../../.agents/skills/maintain-continuity/references/wiki-policy.md
+    resource: ../../../../.agents/skills/using-wiki/SKILL.md
     author: process:jarvis
   - id: retrieval-contract
-    resource: ../../../../.agents/skills/maintain-continuity/references/wiki-retrieval.md
+    resource: ../../../../.agents/skills/using-wiki/references/wiki-retrieval.md
     author: process:jarvis
   - id: retrieval-runtime
     resource: ../../../../projects/okf-retrieval/src/okf_retrieval/core.py
@@ -56,13 +56,13 @@ sources:
 
 ## 当前状态
 
-LifeKernel 的记忆架构已经简化为三层：当前对话保存临时工作记忆，根 `AGENTS.md` 的“最近”保存容量 5 的 Wiki 热缓存，`wiki/` 是唯一持久记忆层。缓存卡只承担路由；命中后必须读取对应 Wiki 原文。缓存溢出只删除卡片，不删除或移动 Wiki 页面。
+LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“最近”是容量 5 的短期记忆索引。入口只承担路由；命中后读取 Wiki 原文，索引淘汰不删除或移动页面。2026-10-10按本人要求，将记忆 skill 改名为 `using-wiki`，围绕这一机制和文件、目录的增删改查重写；普通记忆不再要求任务交接结构。[本人要求](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 
 `okf-retrieval` 继续作为 profile-independent 的本地检索工具，源码位于 `projects/okf-retrieval/`。权威知识始终是 OKF Markdown 和 Git；SQLite 索引只是可重建运行层。当前 LifeKernel 使用工具默认配置，不再维护 `wiki/.okf-retrieval.yaml`；原配置只索引已经移除的 LifeKernel 专属扩展，已随记忆模型简化删除。
 
 2026 年 9 月 6 日修复两项检索缺陷：`path_prefix` 中的 `_`、`%` 和转义字符按字面量处理，避免混入范围外目录；删除评分前无序截断 500 个候选的逻辑，结果数量仍由评分排序后的 `limit` 控制。新增临时 Wiki 回归覆盖路径边界、501 篇候选中的精确标题命中及 limit 语义。本机已安装 CLI 直接引用该源码，无需重装；本轮未部署其他主机的副本。[实现](../../../../projects/okf-retrieval/src/okf_retrieval/core.py) [回归测试](../../../../projects/okf-retrieval/tests/test_core.py)
 
-2026 年 8 月 27 日的冷启动实测显示，带明确人物、项目或主题词的查询约 0.2–0.3 秒且目标页面稳定排在 top1；口语改写较大、代词较多时仍可能漏召回或误选，需要结合热缓存、`wiki/index.md` 或 `rg` 回退。日常查询现统一使用 `--limit 3 --format text` 先选页，只有排序诊断或机器消费才加载 JSON/trace，避免把多个候选的完整 L0/L1 装入上下文。
+2026 年 8 月 27 日的冷启动实测显示，带明确人物、项目或主题词的查询约 0.2–0.3 秒且目标页面稳定排在 top1；口语改写较大、代词较多时仍可能漏召回或误选，需要结合近期索引、`wiki/index.md` 或 `rg` 回退。2026-10-10的回忆用法改为 `--include-draft --limit 3 --format text`，覆盖尚未整理的记忆；通用工具默认过滤策略不变。只有排序诊断或机器消费才加载 JSON/trace，避免把多个候选的完整 L0/L1 装入上下文。
 
 Wiki 更新后的标准收尾已从五步收束为 `maintain`、`check`、`okf-retrieval sync` 三步。`sync` 内部执行完整 OKF 校验，成功结果已经包含索引 freshness 和文档计数，因此不再重复运行独立的 `validate` 与 `status`。
 
@@ -102,8 +102,9 @@ LifeKernel 现有 `okf-retrieval` 已具备词法选页和 L0/L1/L2 分层，其
 ## 资料
 
 - [LifeKernel 记忆模型](../../../decisions/lifekernel-memory-model.md)
-- [LifeKernel Wiki Policy](../../../../.agents/skills/maintain-continuity/references/wiki-policy.md)
-- [Wiki 检索运行层使用契约](../../../../.agents/skills/maintain-continuity/references/wiki-retrieval.md)
+- [Using Wiki](../../../../.agents/skills/using-wiki/SKILL.md)
+- [OKF 0.2 格式说明](../../../../.agents/skills/using-wiki/references/okf-0.2.md)
+- [Wiki 检索运行层使用契约](../../../../.agents/skills/using-wiki/references/wiki-retrieval.md)
 - [`okf-retrieval` 核心实现](../../../../projects/okf-retrieval/src/okf_retrieval/core.py)
 - [`okf-retrieval` 测试](../../../../projects/okf-retrieval/tests/test_core.py)
 - [DATGS Wiki 维护 Skill](../../../../projects/okf-retrieval/integrations/datgs/skill/SKILL.md)
