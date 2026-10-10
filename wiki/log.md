@@ -1,5 +1,8 @@
 # LifeKernel Wiki Update Log
 
+## 2026-10-10
+* **Update**: Located latest DARPA delivery archive; developer-host download awaits renewed Feishu authorization
+
 ## 2026-10-09
 * **Update**: 完成DARPA中文摘要、分段嵌套与日志入口整理；真实demo和完整回归通过并重启原目录服务
 * **Update**: 完成工业 Agent 需求与替代性深调研，收窄售后与工程变更候选并明确收益和验证边界
