@@ -35,6 +35,14 @@
 
 顶部项目／公告范围来自当前库文档metadata中的 `program_nids`／`notice_ids`，由交付材料关系表写入。下拉名称优先取库内项目介绍、公告正文的标题，没有标题时显示ID。列表加载全部分页后在浏览器筛选；检索将ID作为请求参数传给后端，在ES召回前过滤，同时选两类时取交集。未选择的维度不传筛选条件；普通上传缺少业务归属时仍在“全部”范围可见。这些选项没有查询全站项目／公告目录。
 
+## 日志与图片质量核查（2026-10-10）
+
+按用户要求只读分析，未改代码或重处理。现有日志能确认阶段状态与耗时，但旧demo没有诊断，正文全程不含后续双语摘要，当前chunk统计也不是历史attempt产物。建议复用已有span metadata补充分段／索引数量、图片引用与资源完整性、跳过／失败原因和摘要阶段记录；仅为建议，尚未实施。
+
+16份demo仅SPRINT-_HR001123S0031_Final.docx（883fe263-057e-454d-bbfa-fa8fba2c4c43）有2个图片资源，分别为DARPA标志和FY23–FY28进度图，各产生OCR与描述。API导出 `.test-impact/bilingual-http-chunks.json` 显示它们都挂在末尾text chunk_index=203（VII. Other Information，parent_chunk_id=null），同段还残留 `image2.emf→assets/image-1.bin`、`image3.emf→assets/image-2.bin` 两个无对应资源的图片引用；不能把“2图完成增强”视作原件图片完整提取。
+
+进度图原资源 `zSKG0fkjYqgpi_hQPHlslw` 经下载视觉对照，生成描述漏认第二条计划的黄色Phase 2 Proposal标记、部分里程碑季度位置有误，并猜测ATP展开含义；标志描述1693字符，进度图描述4728字符。图片文字与描述均标为ready并进入检索链路，需优先处理未保存资源、正文位置关联和图表描述忠实性；未完成全文件原件逐页图片完整性验收。用户可在该Word的“分段”筛选图片文字／描述查看原图及生成文本，内容页图片位于解析正文末尾。前端浏览器实际展示仍未验收。
+
 ## 验证与运行
 
 2026-10-09，文档状态统一在原目录提交：前端 `3f079aa`，后端 `13984ca`，均未push。正文待处理值统一为 `unprocessed`；列表使用单个综合处理状态，标签跟随标题，大小保留在详情。真实导入测试在修复前复现枚举无法读取持久化值，修复后通过；新增11组正文／摘要状态的正式API与PostgreSQL回归。提交门禁738 passed、2 skipped、6 deselected；完整后端回归990 passed、14 skipped、17 warnings，耗时817.75秒，退出码0，日志为 `.test-impact/document-status-full.log`。开发业务库只读核对16份有效材料均为 completed/completed，状态值全部受支持，无需迁移或重新解析。前端TypeScript、ESLint零错误（保留5项既有Patent警告）、production build通过，7000已重启；构建日志为 `service/.run/knowledge-status-build.log`。

@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-10
+* **Update**: DARPA demo日志与图片实读：发现EMF资源缺失、图片文末错关联及进度图描述误读，待修复
 * **Update**: 记录本人重申 Wiki 同时保存长短期记忆、AGENTS.md 作为短期记忆索引
 * **Update**: 已将范浩良后一份 DARPA 交付压缩包直接下载至开发机，大小与格式核对通过，内容待验收
 * **Update**: 按本人复盘说明将工业 Agent 探索保留为灵感，当前暂放、不主动推进
