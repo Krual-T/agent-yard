@@ -10,7 +10,7 @@
 
 | 想回想什么 | 从哪里开始 | 说明 |
 | --- | --- | --- |
-| 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径先用 `okf-retrieval query --include-draft`，无合适结果再从 [`wiki/index.md`](wiki/index.md) 或文本搜索补查 |
+| 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径默认用 `okf-retrieval query --include-draft`，按需从 [`wiki/index.md`](wiki/index.md) 或文本搜索补查 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/continuity/handoffs/active/private-favorites-library.md) | 已留存内容先查本地统一索引；最新收藏按浏览器实读增量补齐，来源快照在 `data/favorites/` |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 缓存卡只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |

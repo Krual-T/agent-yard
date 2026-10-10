@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-10
+* **Update**: 厘清 using-wiki 职责：移除重复的提交与审批规则，放宽检索读取限制，保留格式和索引操作约定
 * **Update**: 精简 using-wiki：主流程直接使用 okf-retrieval，合并重复说明，仅保留 OKF 格式 reference
 * **Update**: 将记忆 skill 改为 using-wiki，明确长短期记忆、文件目录增删改查与 OKF 格式，支持移除近期入口
 * **Update**: DARPA详情页改为紧凑日志与分段目录，固定标题栏，已build并重启前端

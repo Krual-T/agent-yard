@@ -88,7 +88,7 @@ LifeKernel 现有 `okf-retrieval` 已具备词法选页和 L0/L1/L2 分层，其
 - 官方英文 `SPEC.md` 是规范依据；中文翻译／译注只作阅读辅助，不复制进 Wiki 或 `AGENTS.md`。
 - `okf-retrieval` 不理解 LifeKernel taxonomy，不自动回写权威知识，也不接 embedding 或外部语义服务。
 - 路径明确时直接读取；路径不明确时先用精简文本候选路由，候选不明确时再查看 JSON 的 L0/L1，选中后读取 L2 原文。检索结果不能替代实时外部查询。
-- 日常查询先用三个文本候选完成路由；JSON/trace 只用于排序诊断或机器消费，不作为默认冷启动输出。
+- 日常查询默认用少量文本候选完成路由，结果数量与原文读取范围按问题调整；必要时补查目录或文本。JSON/trace 用于排序诊断或机器消费。`using-wiki` 说明格式、工具用法和引用维护，项目权限与 Git 提交规则由根项目指令负责。
 - Wiki 更新后依次运行 `maintain`、`check`、`sync`；`sync` 已包含完整 OKF 校验和 freshness 状态返回。
 - DATGS Wiki 不再维护逐份仓库文档的有效性分类；知识结论失效时直接更新或删除，证据不足时明确未知边界，不能保留互相冲突的新旧说法。
 - 只有汤少坤显式调用 `$maintain-datgs-wiki` 时才批量审阅 DATGS `develop` first-parent commits；LifeKernel 不自动增加远端、数据源或权限。
