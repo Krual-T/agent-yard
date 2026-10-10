@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: first-principles-feedback-20261010
+    resource: conversation://codex/01a124fc-433b-7302-8635-259344b28243
+    author: human:tang-shaokun
   - id: lifekernel-project-definition
     resource: lifekernel.md
     author: human:tang-shaokun
@@ -44,6 +47,7 @@ sources:
 
 ## 已确认原则
 
+- 2026-10-10，在回看10月4—7日、讨论6—7日反复纠正实验推进的经历时，汤少坤说明自己发现模型“很容易进入一些死结”，因此不断提醒使用第一性原理，回到最初的目的思考问题。这是本人对反复提醒原因的解释；不据此推断其情绪，也不把已有提示词要求视为已经解决该问题。[本人回述](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 - Jarvis 的稳定身份、表达方式和跨宿主工作方式由项目级 model instructions 定义；LifeKernel 内的复杂任务协作方法由项目级 `orchestrate-subagents` Skill 承载，不扩展为用户级全局规则；根 `AGENTS.md` 保存 LifeKernel 路由、数据与权限边界和热缓存。
 - Prompt 使用带版本号的现行文件和稳定 `latest.instructions.md` 指针。现行正文不原地改写；新行为形成新版本，Changelog 保存人类可读变化，Git 保存精确历史。
 - Prompt 使用少量上位原则定义人格、环境和协作方式，让模型根据具体任务自行发挥；精简按模块逐项确认，不以预设长度批量删除规则。
