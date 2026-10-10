@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: graduation-priority-20261010
+    resource: conversation://codex/01a124fc-433b-7302-8635-259344b28243
+    author: human:tang-shaokun
   - id: current-academic-and-project-planning
     resource: conversation://lifekernel/2026-08-27-academic-state
     author: human:tang-shaokun
@@ -106,6 +109,8 @@ sources:
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
+
+**2026-10-10 本人明确毕业优先，逐渐转向开题：** 在4—7日复盘中，汤少坤表示目前主要精力仍在Fayu，希望逐渐迁移到毕业论文开题，并明确这是现在比较重要的事情：“最终还是要以毕业为主，兼职只是辅助，是次要矛盾”。原消息中的“开庭”已由本人确认指毕业论文开题。这是当前目标优先级、实际投入与调整意向的本人说明，不等于已完成精力调整，也不推断已经减少兼职、调整工作承诺或确定具体时间比例。[本人说明](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 
 **2026-10-09 导师汇报正式排版 PDF 已完成：** 新版覆盖 `research/cyanobacteria-scene-augmentation/advisor-report-20261009/export/蓝藻项目进度汇报-20261009.pdf`，共 12 页、8 张图片。按本人要求删除“（草稿）”及整理日期说明；字体、缩进和三线表的唯一格式说明已收录到 [Markdown 转 PDF 技能](../../.agents/skills/markdown-to-pdf/SKILL.md)，通过 `~/.codex/skills/markdown-to-pdf` 软链接发现。本人提供并要求将原版 `simsun.ttc`、`SimHei.ttf`、`Times New Roman.ttf` 保存到技能的 `assets/fonts/`，已复制并设为默认字体来源，无需全局安装；字体二进制按附件策略本地保留、不进入 Git，迁移技能须一并携带。报告的 `export_pdf.py` 已改用该技能的通用转换脚本，直接运行即可重建。已用本报告验证脚本并逐页查看，确认实际嵌入 SimSun、SimHei、TimesNewRomanPSMT，正文 12 pt、首行缩进 24 pt，表格顶底 1.5 pt、表头下线 0.75 pt；图片优先保留 SVG，未强制修改图中已有文字字体。为避免章节末出现大段空白，正文连续分页、表格保持完整。下文“待本人审阅”是首版导出前状态。本次认可限于汇报材料，不代表项目验收，未启动分类训练。
 
