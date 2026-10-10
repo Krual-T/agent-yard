@@ -74,6 +74,10 @@ sources:
 
 ## 当前产物
 
+2026-10-10 18:15:47，正式批次已切换为 5 份材料并发：旧串行进程完整退出后，沿用同一库 ID 和 `darpa-20261009` 名称执行 `process --concurrency 5`，跳过已完成材料。18:16:21 回读 92 completed、3 processing、2 postprocess_pending、13,825 unprocessed、517 archived、0 失败，整包尚未完成。当前 tmux 会话为 `darpa-production-parallel-20261010`，socket 沿用后端 `.test-impact/darpa-readiness-20261010/import.tmux`，脚本 `run_production_parallel.sh`，日志及结束标记为批次检查目录 `production-process-concurrency5.*`。后续继续沿用 100 MiB CLI 环境变量。并发专项 25 项通过，首次建立 ES 索引时等待主分片就绪；完整验证与提交见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md#正式整包导入2026-10-10)。
+
+2026-10-10，材料页已显示按实际收录范围去重的数量：14,439 份材料、825 个项目、4,899 个公告；清单另有 10 条公告没有材料，因此不计入该页面。前端提交 `bd2424c`，正式构建、TypeScript、真实 HTTP 数据与组件渲染验证通过，7000 服务已重新启动。本人指定的 `20030305155208.zip` 已核实 SAM 官网原件确为 ZIP；内含唯一 Word 与已登记独立原件一致，后端 AnyDoc 成功提取 28,359 字符正文。继续保留 ZIP 归档并解析其成员，当前整包共 13 种扩展名及 1 个无后缀 PDF。详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)。
+
 2026-10-10，本人明确授权整包导入解析；已在开发机正式“DARPA 项目与公告知识库”（`3b310c70-d348-4d11-ad19-830b988f7004`）接收 `ready-20261010` 全部 14,439 份材料，批次名 `darpa-20261009`，账号 1。17:45:33 回读：2 completed、1 processing、13,919 unprocessed、517 archived、0 失败；后台继续逐份解析、索引及双语摘要，并发 1，尚未整包完成或检索验收。首次遇到 50 MiB 存储上限后，确认 4 份超限原件、最大 85,264,918 字节；第二次导入通过既有 `KNOWLEDGE_MAX_UPLOAD_BYTES=104857600` 仅调整 CLI 进程至 100 MiB。API／Celery 环境不变，大文件 CLI 重试需沿用该变量。tmux 会话 `darpa-production-20261010`，socket 位于后端 `.test-impact/darpa-readiness-20261010/import.tmux`；脚本同目录 `run_production_import.sh`。日志和结束标记为批次 `inspection-20261010/production-import-attempt2.*`；独立回读见 `production-status-20261010T094533Z.json`。后续查询 `status` 使用同一库 ID 和批次名，现进程结束后再按需 `process` 重试。IFM 问题仍 open。详情见[正式整包导入](../../research/darpa/2026-10-10-delivery-package-audit.md#正式整包导入2026-10-10)。
 
 2026-10-10，按本人要求，在开发机同批次 `inspection-20261010/document-processing-issues.csv` 登记 IFM 处理问题及归属：状态 open，关联 WALRUS 公告 PS05-01，明确原件路径、缺模板及待转换条件；现有材料与公告关系表均未记录对应项目，项目字段留空并注明。两份 followup 中原 IFM 行已指向明细表，回读核对通过，原版本保留；明细留在检查目录以符合当前接收包固定 issues 文件要求。详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)。
@@ -206,7 +210,7 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
-- 用户继续讨论时先读取开发记录和真实材料demo记录；范浩良后一份正式批次候选已于2026-10-10在开发机完成接收预演、URL与AnyDoc格式参数修复及203条官网正文核查。6条实质正文已从官网补入ready-20261010接收目录并关闭对应issues，以[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)恢复当前材料路径与验证明细；正式包尚未导入。IFM仍缺模板与可靠转换流程，AutoDIDACTS现行关系可补充，旧ID替代关系及附件覆盖仍需保留未决状态。全域预算／Award／成果模型不在此次接入实现范围内。
+- 用户继续讨论时先读取[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)，恢复正式库、5 份并发任务及最新验证记录。范浩良后一份交付材料已完成 URL／AnyDoc 修复和203条官网正文核查，6条实质正文已补采、写入业务数据库并关闭对应issues；全部14,439份材料已正式登记，正在解析和索引。IFM仍缺模板与可靠转换流程，AutoDIDACTS现行关系可补充，旧ID替代关系及附件覆盖仍需保留未决状态。全域预算／Award／成果模型不在此次接入实现范围内。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
 - 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
 - 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。

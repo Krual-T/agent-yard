@@ -4,6 +4,12 @@
 
 ## 正式整包导入（2026-10-10）
 
+18:15:47（北京时间）已切换为 **5 份材料并发**。原串行进程 `3740586` 收到 SIGINT 后完整退出，退出码 130；确认退出后，在同一库和批次执行 `process --concurrency 5`，没有重新接收材料。新 Python 进程 `3828817`，tmux 会话 `darpa-production-parallel-20261010`，socket 沿用后端 `.test-impact/darpa-readiness-20261010/import.tmux`。启动脚本为同目录 `run_production_parallel.sh`；日志和结束标记为 `inspection-20261010/production-process-concurrency5.*`，继续使用 100 MiB 上传限制及项目内 TMPDIR。
+
+18:16:21 独立状态回读：**92 completed、3 processing、2 postprocess_pending、13,825 unprocessed、517 archived、0 失败**，证据 `production-status-20261010T101621Z.json`。5 个工作任务覆盖解析和后处理；每份材料依次执行各阶段，已完成材料跳过，单份异常记录后继续其他材料，整库导入互斥锁保留。PaddleOCR 阶段仍受原有最多 4 份限制，AnyDoc 最多 2 份，其他任务可同时执行分段、embedding、索引和摘要。
+
+并发专项 25 项通过，覆盖真实 PostgreSQL 锁等待的同时执行及上限、真实 ES 首次索引初始化、1／5 并发结果一致、单份文件失败隔离和非法并发数。新索引并发初始化曾在主分片未就绪时触发 HTTP 503，现调用 [Elasticsearch 索引级健康接口](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/cluster-health.html) 等待 yellow／green 后继续。正式 ES 使用现有凭据回读为 green，不修改访问权限。提交门禁为 784 passed、2 skipped、6 deselected；完整后端回归结果待当前运行结束后补充。
+
 17:45:33（北京时间）独立数据库回读确认正式库已登记全部 14,439 份材料，CLI 接收回执 `accepted=14439`；2 份 completed、1 份 processing、13,919 份 unprocessed、517 份 archived，目前失败为 0。`completed` 按导入状态服务包含后处理完成标记。后台任务仍运行，未完成整包处理及检索验收。证据为 `production-status-20261010T094533Z.json` 和第二次运行日志。
 
 本人明确授权“开始整包导入解析”。目标为开发机永久文档库“DARPA 项目与公告知识库”，UUID `3b310c70-d348-4d11-ad19-830b988f7004`，执行账号 1，导入名称 `darpa-20261009`，材料目录 `ready-20261010/`。写前回读目标库为空，向量与关键词索引开启，Wiki／图谱关闭；正式库 CLI plan 退出码 0，14,439 新增／0 复用、零错误、4,164 提醒。
@@ -13,6 +19,12 @@
 tmux socket 为后端 `.test-impact/darpa-readiness-20261010/import.tmux`，启动脚本为同目录 `run_production_import.sh`；TMPDIR 指向该目录的 `tmp/`。`inspection-20261010/production-plan.json` 保存正式库预演，`production-import.stdout.log`／`production-import.stderr.log` 保存运行日志；`production-import.started` 记录启动时间，进程结束后写入 `production-import.exit-code` 与 `production-import.finished`。带时间的 `production-status-*.json` 保存独立状态回读。后台启动不代表整包处理完成，后续按相同库 ID 和导入名称查询 `status`；仅在当前进程退出后才按需 `process` 继续未完成材料。
 
 首次接收在保存原件时触发默认 50 MiB 单文件限制，数据库回读仍为 0 材料。实际有 4 份原件超过限制：两份 PCAS PDF 各 60,274,224 字节、HR001117S0056.pdf 为 53,113,597 字节、URSA PPTX 为 85,264,918 字节。现有 `plan` 不核对存储单文件上限。第二次运行在导入进程设置既有环境变量 `KNOWLEDGE_MAX_UPLOAD_BYTES=104857600`（100 MiB），已确认配置加载值正确；API／Celery 的环境和库处理配置保持原值。大文件后续通过 CLI 重试时需要沿用此环境变量。第二次日志及开始／结束／退出码文件使用 `production-import-attempt2.*`，首次证据保留。
+
+## 材料页数量展示（2026-10-10）
+
+前端材料页现按实际已收录材料去重显示项目数和公告数，搜索命中材料数独立展示；关系加载期间不显示未完整取得的实体数量。真实前端 HTTP 分页读取 14,439 份文档及 `material-relations` 后，React 服务端渲染验证为 **825 个项目、4,899 个公告**。交付清单有 4,909 条公告，其中 10 条没有已收录材料，因此不进入材料页计数。
+
+前端正式构建和 TypeScript 检查通过，服务已重新启动于 7000 端口。提交为 `bd2424c`（未 push）；验证脚本为全项目 `.test-impact/verify-material-counts.mjs`，原始 HTTP 结果仅保留开发机后端 `.test-impact/material-counts-http.json`。本次使用真实 HTTP 和组件渲染验收，未声称完成浏览器交互验收。
 
 ## 2026-10-10 官网正文补采
 
@@ -143,6 +155,29 @@ issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_i
 
 ## 文件可读性
 
+2026-10-10 对当前 `ready-20261010/documents.csv` 的 14,439 份材料按原件文件名统计，共 13 种扩展名，另有 1 个无后缀文件。这里不把 README、issues 或其他辅助 CSV 计入材料：
+
+| 扩展名 | 数量 |
+| --- | ---: |
+| .pdf | 4,937 |
+| .md | 4,712 |
+| .docx | 1,614 |
+| .txt | 858 |
+| .pptx | 644 |
+| .xlsx | 567 |
+| .zip | 517 |
+| .doc | 511 |
+| .ppt | 43 |
+| .xls | 27 |
+| .rtf | 6 |
+| .docm | 1 |
+| .ifm | 1 |
+| 无后缀（内容为 PDF） | 1 |
+
+本人指定的 `20030305155208.zip` 已实时核对 [SAM 官方附件接口](https://sam.gov/api/prod/opps/v3/opportunities/988add5aa949bc4198361b4a624979c9/resources?api_key=null&excludeDeleted=false&withScanResult=false)：官网 `name`／`uri` 均为该 ZIP 名，`mimeType=.zip`，18,929 字节，公开、未删除，resourceId=`7e8ae2d92d67dc3627eb5c15796016a7`。公告为 `sam:988add5aa949bc4198361b4a624979c9`，ZIP 材料 ID 为 `00533069-e4fa-4df7-9407-8c816db34a2b`。
+
+ZIP 内仅有 `BAA03-17(PIP).doc`，76,800 字节，与同公告已登记材料 `5920815f-814d-4bf4-a18a-a69550fcf490` 逐字节一致。后端真实 AnyDoc 解析得到 28,359 字符 Markdown，内容为 BAA03-17 的 Dynamic Optical Tags 项目 Proposer Information Pamphlet，包含项目目标、申请说明等正文。处理方式为保留 ZIP 下载原件、解析独立 Word；不重复展开登记。官网响应、当前扩展名统计和试读正文分别保存在 `official-20030305155208-resources.json`、`zip-and-extension-audit.json`、`20030305155208-member.md`。该次官网验证限于本人指定 ZIP；下面 517 个 ZIP 的完整性结论来自全包原件检查。
+
 - 4,937 份带 `.pdf` 后缀的文件全部通过 PyMuPDF 打开，共 89,264 页，没有发现密码要求、修复打开或无法打开的文件。另一个无后缀文件经后端内容识别确认为 24 页 PDF，也可打开；可识别 PDF 共 4,938 份。此次没有对全部页面运行 OCR 或图像完整性验收。
 - DOCX、PPTX、XLSX 各抽读 3 份成功。文件类型探测存疑的另外 13 份 PPTX 均通过专用库打开。没有把全部 Office 文件的内容质量外推为已通过。
 - 使用后端真实 AnyDoc 适配层完成 49 份材料解析：XLS 全部 27 份、RTF 全部 6 份、DOCM 全部 1 份，DOC／DOCX／PPT／PPTX／XLSX 各 3 份。正文非空，解析产生的图片及警告保留在报告中；未逐项人工确认每个单元格、图片位置或版式无损。
@@ -171,7 +206,7 @@ XLS 使用开发机现有 `firecrawl-anydoc==0.1.9` 原生解析。该库的 Pyt
 
 后续正式接收仍需保留 IFM 无法解析、其余正文缺口、历史关系及附件来源覆盖等事项。接收校验通过不等于来源覆盖或全文处理验收通过。
 
-本次完成解压、数据检查、URL 和格式参数修复、接收预演、官网核验、6 条正文补采及授权的数据库回写；未执行正式包导入、解析队列或 embedding。全量检索结果需在材料处理任务中验证。
+本次完成解压、数据检查、URL 和格式参数修复、接收预演、官网核验、6 条正文补采、授权的数据库回写及正式包接收。整包解析正在执行，运行信息见前节；全量检索结果仍需在材料处理完成后验证。
 
 ## 可复核证据
 
