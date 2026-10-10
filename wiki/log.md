@@ -1,6 +1,7 @@
 # LifeKernel Wiki Update Log
 
 ## 2026-10-10
+* **Update**: DARPA材料列表改为全宽三视图，公告反向定位项目，已构建重启并完成真实数据验证
 * **Update**: 恢复近期索引原有容量淘汰与固定入口机制：索引可过时，Wiki正文持续保留
 * **Update**: Wiki统一保存长短期记忆，31篇交接页按主题迁移；continuity改为memory_index并移除固定容量和自动淘汰
 * **Update**: DARPA材料多视图已部署：项目公告目录区分正文附件，真实材料与关系接口验收完成
