@@ -74,6 +74,8 @@ sources:
 
 ## 当前产物
 
+补采后的 `ready-20261010` 完整校验零错误、4164条提醒，真实DARPA test库CLI plan退出码0，14439份新增／0复用。6份新增正文按材料ID核对文件内容与采集结果一致。后续接收使用此持久目录，原 `.test-impact/darpa-readiness-20261010/package/` 为补采前预演快照。
+
 2026-10-10，本人确认全宽三视图，并要求公告也在原处展开关联项目及其文件。前端原目录最新提交 `574fe3e`，未push：按公告浏览时，正文、附件与关联项目同在公告下面，项目继续展开自身资料，不递归带入其他公告。项目介绍通过真实项目—公告关系进入相应公告；底部仅保留“暂无已收录公告的项目”。demo每个公告4份材料，含正文1、附件2、项目介绍1，全部16份完整覆盖。TypeScript／ESLint、production build及真实数据服务端渲染通过；正式清单14,433份材料验证包含多项目公告及项目文件归属，未导入正式包。前端7000已重启、用户入口HTTP 200；浏览器实际点击、滚动和视觉效果仍未验收。实现及证据见[材料检查界面](../../research/darpa/2026-10-09-knowledge-inspection-ui.md)。
 
 项目—公告关系沿用后端 `c558651` 的只读接口及业务数据库明确配对，限定当前库，不新增表或重处理。普通上传未关联材料保留入口；检索范围位于内容检索页，按材料直接归属过滤，分组选择只影响浏览。前序HTTP权限与范围验收通过，提交门禁769 passed；完整后端回归1053 passed、1项worker启动超时、14 skipped，保持原代码和30秒阈值单项复跑通过（8.85秒），不把首次全套结果视为全绿。实现与证据见[材料检查界面](../../research/darpa/2026-10-09-knowledge-inspection-ui.md)。
@@ -88,7 +90,7 @@ sources:
 
 检查确认 825 项目、4,909 公告、14,433 材料（825 项目正文、4,706 公告正文、8,902 附件）；原件、路径、大小及关系基础结构一致。本人明确要求 CSV 只取所需列，额外列记 warning；后端 `4462b14` 已实现。URL 规范化提交 `fcfb7bf`、未push，使用 Python urllib.parse 编码空格并保留原件与已有编码，专项111 passed、提交门禁783 passed、完整回归1068 passed／14 skipped，984.15秒。只读数据库确认1,072条含空格URL已有原样记录。独立接收目录位于后端 `.test-impact/darpa-readiness-20261010/package/`，保留宽表与全部原件，226个辅助文件留原档案；两张warnings已按关系刷新为101／2635条。完整校验零错误，真实DARPA test库的CLI plan退出码0，14433新增／0复用，未写入业务数据或执行embedding。
 
-203条交付缺正文已实时逐条核查：186条精确SAM公告正文为空、6条有实质正文可补采、5条只有简短或占位文字、6条SBIR课题原页HTTP403而无法确认。原issues的accepted不视为本人已逐项验收；新发现单独保存20条followup issues，未改原件。Reefense和AutoDIDACTS两个旧SAM ID均返回Record not found；现行公告正文可独立证明项目关系，AutoDIDACTS的523ff…与863df…还有明确前后版本链接，但无法证明替代原旧ID。Reefense现行关系已在交付，AutoDIDACTS现行关系待补。已交付正文另有11份占位；随包附件核查保留36条仅数据库清单、347条官网清单未知、7对活动资源缺原件、3对归属待核，未全量实时复查这些附件。
+203条交付缺正文已实时逐条核查：186条精确SAM公告正文为空、6条有实质正文、5条只有简短或占位文字、6条SBIR课题原页HTTP403而无法确认。2026-10-10按本人要求重新从官网补采这6条正文，已加入后端data/knowledge/deliveries/2026-10-09-fanhaoliang/ready-20261010接收目录，新增6个材料UUID和公告关系；现有14439材料、4712公告正文、15896材料—公告关系，825项目正文保留。Markdown渲染后忽略空白与官网文字完全一致。接收目录的正文缺失issues对应6条改为resolved，附来源、文件ID和路径，合计49 resolved／197 accepted；独立followup issues为6 resolved／14 open。notices.csv.award_description同步补齐，业务数据库未回写、知识库未正式导入。原交付归档保留，其他accepted不视为本人已逐项验收。证据在同批次inspection-20261010/supplement-20261010。Reefense和AutoDIDACTS两个旧SAM ID均返回Record not found；现行公告正文可独立证明项目关系，AutoDIDACTS的523ff…与863df…还有明确前后版本链接，但无法证明替代原旧ID。Reefense现行关系已在交付，AutoDIDACTS现行关系待补。已交付正文另有11份占位；随包附件核查保留36条仅数据库清单、347条官网清单未知、7对活动资源缺原件、3对归属待核，未全量实时复查这些附件。
 
 整包14433份格式预检：13915份有对应解析器、517 ZIP归档、1 IFM未支持。4938 PDF可打开，无后缀24页PDF的官网name也无.pdf。IFM为Informed表单数据、引用DARPA60.itp但缺模板，LibreOffice实测未生成PDF。AnyDoc 0.1.9原生支持XLS，其Python格式参数应由format_from_extension映射为xlsx；后端提交1ca27b1已修正调用、未push，全部27 XLS、6 RTF、1 DOCM及DOC／DOCX／PPT／PPTX／XLSX各3份真实解析成功，共49份。XLS专项通过、提交门禁784 passed；完整回归1069 passed／13 skipped、1项隔离PostgreSQL准备阶段连接超时（1107.87秒）。保持代码与配置不变单项复跑，数据库准备完成后因实时Wiki模型配置缺失跳过，45.52秒退出码0；该项业务行为仍未验证，不视为首次全套通过。517 ZIP的1989个非空成员均有同公告下内容一致的独立原件，两个空成员已登记缺失。详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)；未全量执行OCR、正式导入或来源覆盖验收。
 
@@ -198,7 +200,7 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
-- 用户继续讨论时先读取开发记录和真实材料demo记录；范浩良后一份正式批次候选已于2026-10-10在开发机完成接收预演、URL与AnyDoc格式参数修复及203条官网正文核查。以[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)恢复验证、提交和补采明细；正式包尚未导入。IFM仍缺模板与可靠转换流程，6条实质正文和AutoDIDACTS现行关系可补充，旧ID替代关系及附件覆盖仍需保留未决状态。全域预算／Award／成果模型不在此次接入实现范围内。
+- 用户继续讨论时先读取开发记录和真实材料demo记录；范浩良后一份正式批次候选已于2026-10-10在开发机完成接收预演、URL与AnyDoc格式参数修复及203条官网正文核查。6条实质正文已从官网补入ready-20261010接收目录并关闭对应issues，以[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)恢复当前材料路径与验证明细；正式包尚未导入。IFM仍缺模板与可靠转换流程，AutoDIDACTS现行关系可补充，旧ID替代关系及附件覆盖仍需保留未决状态。全域预算／Award／成果模型不在此次接入实现范围内。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
 - 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
 - 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。

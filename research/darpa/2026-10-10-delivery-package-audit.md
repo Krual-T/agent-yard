@@ -2,6 +2,16 @@
 
 2026-10-10。检查对象为范浩良当天北京时间 01:02 发送的后一份 `DARPA实际数据交付_2026-10-09.7z`。开发机已完成解压、数据检查、CSV 兼容读取与 URL 规范化。独立接收目录的完整校验及真实知识库 `plan` 均通过，14,433 份材料全部列入新增计划，未正式导入。整包格式预检只有 1 份 IFM 缺少支持；517 ZIP 保留原件并跳过重复解析，其余 13,915 份有对应解析器。真实解析覆盖全部 27 XLS、6 RTF、1 DOCM，以及 DOC／DOCX／PPT／PPTX／XLSX 各 3 份，共 49 份 Office 材料，全部成功。来源覆盖仍有明确缺口，官网核查结果见下文。
 
+## 2026-10-10 官网正文补采
+
+按本人“补采一下”要求，从 SAM 官网重新取得下文列出的 6 条实质正文，逐条确认响应和正文记录的公告 ID 一致，转换为 UTF-8 Markdown。将 Markdown 渲染后与官网正文逐字比较，忽略空白后的文字完全一致；原文编号保留，来源 HTML 没有独立超链接元素。
+
+补齐后的接收材料位于开发机后端 `data/knowledge/deliveries/2026-10-09-fanhaoliang/ready-20261010/`。新增 6 个 UUIDv4 材料 ID、6 份正文文件和 6 条材料—公告关系；材料合计 14,439 份，公告正文 4,712 份，材料—公告关系 15,896 条。825 份项目正文及其关系保留，不重复登记。
+
+接收目录 `issues/公告正文缺失.csv` 中对应 6 条已改为 `resolved`，处理人为 Jarvis，记录官网 URL、材料 ID、文件路径及证据位置；该表为 49 条 resolved、197 条 accepted。检查目录的 `followup-issues.csv` 同步改为 6 条 resolved、14 条 open，原交付归档保留。`notices.csv.award_description` 已同步此次官网正文；尚未回写业务数据库、正式导入知识库或执行 embedding。
+
+整包接收校验已通过：14,439 份材料、零错误、4,164 条提醒；新增 6 份正文的文件内容与采集结果一致。DARPA test 库的真实 CLI 导入预演退出码 0，14,439 份新增、0 份复用，六张业务表计数均符合更新后的清单。采集响应、时间、文件映射、正文完整性检查以及 `validation.json`、`plan.json` 统一保存在 `inspection-20261010/supplement-20261010/`。以下原件数量和首次预演结果描述收到的 14,433 份交付材料；当前接收目录以本节为准。
+
 ## 保存位置
 
 开发机：`fayu-dev-tsk`。
@@ -66,7 +76,7 @@
 
 **3. 正文覆盖有明确缺口。**
 
-4,909 条公告中，203 条在交付清单中没有正文，对应 issues 标为 `accepted`；实时官网核查发现其中 6 条可补采实质正文，不能统一认定为官网缺失。另有 11 份已登记正文的内容仅为 `*` 或 `No Description Provided`，无法提供有效公告全文检索。项目来源 URL 缺失 41 个、公告编号缺失 45 个，均为描述字段提醒。正文问题表另有 43 条 `resolved`，最终材料中能找到正文；关系问题表为 16 条 `resolved`、2 条 `accepted`，原始问题表没有 `open`。
+原交付的 4,909 条公告中，203 条没有正文，对应 issues 标为 `accepted`；本次已从官网补齐其中 6 条，其余 197 条仍保留缺口。另有 11 份已登记正文的内容仅为 `*` 或 `No Description Provided`，无法提供有效公告全文检索。项目来源 URL 缺失 41 个、公告编号缺失 45 个，均为描述字段提醒。正文问题表原有 43 条 `resolved`，加上本次 6 条共 49 条，均有对应材料；关系问题表为 16 条 `resolved`、2 条 `accepted`，原始问题表没有 `open`。
 
 issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_id,status,details,owner`。`resolved` 表示记录声称问题已处理；`accepted` 表示缺口继续存在、接受其影响；`open` 表示尚未取得处理结论。没有 open 不代表资料完整。
 
@@ -87,11 +97,11 @@ issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_i
 | 203 条缺正文记录的核查结果 | 数量 | 含义 |
 | --- | ---: | --- |
 | 官网该公告 ID 的正文为空 | 186 | 169 条 description 列表为空，17 条存在正文记录但正文内容为空；没有外推为附件也不存在 |
-| 官网存在实质正文 | 6 | 可以从同一公告 ID 补采，目前尚未写回交付包或数据库 |
+| 官网存在实质正文 | 6 | 已补入 ready-20261010 接收材料，对应 issues 已 resolved；业务数据库未回写 |
 | 官网只有简短或占位文字 | 5 | 标题重复、见附件或 No Description Provided，不能视为完整说明 |
 | SBIR 原课题页面访问受限 | 6 | 页面均返回 HTTP 403，无法确认正文是否为空 |
 
-6 条可补采实质正文：
+6 条已补采实质正文：
 
 | SAM ID | 标题简写 | 提取文字字符数 |
 | --- | --- | ---: |
@@ -113,7 +123,7 @@ issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_i
 - **Reefense（3536）**：旧 ID `434d3c75cdd2def7eb718764715f9cc4` 的详情接口明确返回 `Record not found`。[现行公告](https://sam.gov/api/prod/opps/v2/opportunities/1161c787cdeb4b179ffcfe2baaabc0f6?api_key=null) 正文明确说明活动为 Reefense 项目计划征集的 Proposers Day；该现行项目关系已在交付中。没有证明旧 ID 与现行 ID 是同一公告，保留旧关系缺口。
 - **AutoDIDACTS（4725）**：旧 ID `3aa49963346c6ad5efc3e9f31113dbed` 同样返回 `Record not found`。[现行历史版本](https://sam.gov/api/prod/opps/v2/opportunities/523ff736941442db9d838230044f0132?api_key=null) 与 [现行最新版本](https://sam.gov/api/prod/opps/v2/opportunities/863dfcd57c524d2d86142b5ca49fc4d9?api_key=null) 的正文均明确说明为 AutoDIDACTS 项目 Proposers Day。前者的 latest 链接指向后者，后者的 parent／previous 指向前者。可以独立确认项目与这两个现行版本的关系，但没有证明它们替代原旧 ID；交付中现行记录与项目的关系仍待补充，本次未修改主表。
 
-新增的 `followup-issues.csv` 单独记录 20 条待处理事项：11 条官网存在文字的缺正文记录、6 条 SBIR 访问受限记录、1 份 IFM 和 2 条历史关系问题。保留原交付 issues，未替用户填写 accepted 或验收人。
+新增的 `followup-issues.csv` 单独记录 20 条事项：11 条官网存在文字的缺正文记录、6 条 SBIR 访问受限记录、1 份 IFM 和 2 条历史关系问题。其中 6 条实质正文补采后为 resolved，其余 14 条保持 open。接收材料中的对应 issues 同步更新，原交付归档保留，未替用户填写 accepted 或验收人。
 
 ## 文件可读性
 
@@ -139,7 +149,7 @@ XLS 使用开发机现有 `firecrawl-anydoc==0.1.9` 原生解析。该库的 Pyt
 
 提醒共 4,164 条：6 条额外列、1,072 条 URL 规范化、86 条描述字段缺失、264 条原 issues 待复核、2,736 条独立项目／公告。格式检查覆盖全部 14,433 份原件，但实际正文解析只验证上述 49 份 Office；PDF 沿用全部可打开的检查，没有对 89,288 页全文执行 OCR。
 
-后续正式接收仍需保留 IFM 无法解析、官网正文补采、历史关系及附件来源覆盖等事项。接收校验通过不等于来源覆盖或全文处理验收通过。
+后续正式接收仍需保留 IFM 无法解析、其余正文缺口、历史关系及附件来源覆盖等事项。接收校验通过不等于来源覆盖或全文处理验收通过。
 
 本次完成解压、数据检查、URL 和格式参数修复、接收预演及官网只读核验，未执行正式包导入、解析队列、embedding 或业务数据库修改。全量检索结果需在材料处理任务中验证。
 
@@ -157,5 +167,6 @@ XLS 使用开发机现有 `firecrawl-anydoc==0.1.9` 原生解析。该库的 Pyt
 - `readiness-20261010/validation.json`、`plan.json`：修复后的完整接收校验与真实知识库新增计划。
 - `readiness-20261010/anydoc-format-diagnosis.json`、`anydoc-verification.json`：真实 XLS 的 API 参数对照、全部 27 XLS 与 9 份现代 Office 的解析结果；其余 Office 样本见 `sample-parsing.json`。
 - `readiness-20261010/full-tests.log`、`anydoc-full-tests.log`、`anydoc-failed-test-rerun.log`：URL 与 AnyDoc 修复各自的完整回归，以及数据库准备超时项的单项复跑日志。
-- `readiness-20261010/official/`、`followup-issues.csv`：官网逐条响应、203 条正文分类及 20 条待处理事项；IFM 转换结果见 `ifm-conversion.json`。
+- `readiness-20261010/official/`、`followup-issues.csv`：官网逐条响应、203 条正文分类及 20 条问题记录；IFM 转换结果见 `ifm-conversion.json`。
+- `supplement-20261010/fetch-manifest.json`、`supplement-result.json`、`markdown-verification.json`：6 条正文的重新采集时间、公告与材料 ID、文件路径和完整文字比对；同目录保存官方响应及补齐后的问题清单，补采前状态保存在 `followup-issues.before.csv`。
 - 同目录保留本次检查脚本；运行环境使用后端原 `.venv`，解压单独使用隔离的 py7zr 1.1.3，没有更改项目依赖。
