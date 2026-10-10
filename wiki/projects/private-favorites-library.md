@@ -17,6 +17,8 @@ sources:
   - id: favorites-october-snapshot
     resource: ../../data/favorites/snapshots/2026-10-10/manifest.json
     author: process:codex
+  - id: khazix-prompt-text-reprint
+    resource: https://forum.trae.cn/t/topic/177580
 ---
 
 # 私人收藏库与小红书增量续存
@@ -50,6 +52,10 @@ sources:
 - 2026-08-24 页面显示 498，但当时只保存 371 条有标题记录。本次补齐最新段，没有补齐历史覆盖缺口，也没有全量检查取消收藏、失效或排序变化。
 - 精确点赞数不可得时保存 `null`，可读显示值另存 `likes_display`。分类仅据标题初筛；标题可能截断，收藏或标题中的宣传不等于已核验结论。
 - 不保存 Cookie、token、签名参数、头像、封面和媒体地址。小型结构化来源快照和脚本进入当前私有 Git，派生索引与视图不进入；Wiki 只保存恢复入口和状态，不镜像收藏清单。
+
+## 收藏追读入口
+
+2026-10-10，汤少坤要求提取最新收藏“实测好用的10个prompt（合集）”中的方法，允许改找作者提供的文字版。检索并读取到[TRAE 社区署名转载的 12 个 Prompt 全文](https://forum.trae.cn/t/topic/177580)，其指向[公众号原文](https://mp.weixin.qq.com/s/NAdhdFrUq9-BKelqzqpwBQ)。公众号原页当次要求验证，视频媒体读取失败；尚未核实文字版 12 项与视频 10 项的逐项对应。后续可以从文字版继续，不把两者当成已确认相同的合集。
 
 ## 下一次继续
 
