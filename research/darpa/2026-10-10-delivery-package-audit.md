@@ -24,6 +24,40 @@ tmux socket 为后端 `.test-impact/darpa-readiness-20261010/import.tmux`，启�
 
 ## 材料页数量展示（2026-10-10）
 
+### 2026-10-11 分页修复与 80 份失败的隔离诊断
+
+本人要求修好分页、讨论 ZIP 方案、查明原 80 份失败原因。分页已部署到开发机正式 7000／7006 服务；独立的 5 并发导入进程继续运行。本轮诊断只读取原件及保存的解析结果，并调用模型复现失败阶段，没有重跑整包、更新正式材料状态或将问题标为 resolved。
+
+**分页行为。** 新增 `GET /api/knowledge-bases/{id}/materials`，全部材料、项目、公告三种视图均按当前层分页，每页 30 项；展开节点再读取下一层。搜索在服务端覆盖全库，并返回 14,439 份材料、825 个项目、4,899 个公告的独立总数。前端取消连续获取 145 页及重叠刷新，文档页等待请求结束再隔 5 秒刷新、纯分组页间隔 30 秒，隐藏页面暂停请求。后端仍读取全库轻量目录列用于关系与排序，只获取当前页材料的完整信息；本次没有将目录计算改成纯 SQL 分页。
+
+经正式前端 HTTP 验证连续翻页无重叠、项目首层、公告展开、全局搜索、ZIP 与独立成员和空结果，共 8 次请求通过。开发机 localhost 首屏材料请求从 7.650 秒／18,601,001 字节降到 1.239 秒／45,290 字节，返回 30 份材料；不含用户网络、浏览器渲染及独立关系请求。TypeScript、修改组件 ESLint 和生产构建通过；`lib/api.ts` 有 5 个既有未使用类型 warning。内置浏览器无登录态且无其他已连接浏览器，未完成登录后的点击验收，HTTP 验证不等同于浏览器验收。证据为 `pagination-http-20261011.json`。
+
+分页专项与 API 验证首轮 16 passed／1 failed，按共享公告的既有搜索语义修正测试期望后，该单项通过；提交门禁 784 passed、2 skipped、6 deselected。按后端规则执行完整 `uv run python -m pytest -q tests`，结果为 **1,081 passed、14 skipped、1 failed**，1,696.28 秒。失败项是既有 `test_keyword_processing_parses_real_sources_and_indexes_direct_relations[5]`，真实隔离 ES 的 `_delete_by_query` 返回错误，两份材料索引失败。保持代码及参数不变单项复跑仍失败，99.53 秒；另一次通过 Python 调试跟踪提取底层异常，确认 HTTP 503／`Service Unavailable`，没有替换生产函数或测试依赖。该路径不调用新增分页接口；具体 ES 503 成因仍待调查，不能视为完整回归通过或仅称偶发波动。日志为后端 `.test-impact/darpa-readiness-20261010/pagination-full-tests.log`、`pagination-failed-test-rerun.log`、`pagination-es-traced-test.log`，状态证据为 `pagination-es-error-detail.json`。
+
+前端提交 `928468d`、未 push，正式前端进程为 `323713`。后端 7 个分页相关文件保留暂存且未提交，因为完整回归存在未解决失败；API 已优雅加载分页改动。测试的 ES 503 与本节固定 80 份正式材料的模型 HTTP／解析错误分别记录，本轮没有修改 ES 处理程序。
+
+**ZIP 建议，尚未实施。** 保留 ZIP 原件供下载，以已登记的成员文档承担解析、索引、摘要和状态。当前 517 个 ZIP 的 1,989 个非空成员都有同公告逐字节一致的独立原件，因此当前批次只需补充“压缩包—成员”关系，复用现有材料 ID。关系记录成员路径和对应材料，允许同一个文档属于多个压缩包；无需把整个知识库改成单一父子目录。页面让 ZIP 可以展开查看每个成员状态与内容，独立材料搜索按材料 ID 去重；归档数量、可检索文档数量分别显示。以后仅收到 ZIP 的通用导入应使用标准解压库，在项目内工作目录受控展开并逐个登记，保留原件和公告归属，处理嵌套压缩包、重复成员、零字节、不支持格式、加密或损坏文件。路径越界及解压资源限制应在归档入口处理；不能让任意文件覆盖项目内容。本轮没有变更 ZIP 模型或处理程序。
+
+**80 份逐项结果。** 固定检查对象为 10 月 10 日 20:48 的快照，不用之后新增失败替换分母。最终清单保存于开发机 `inspection-20261010/failure-diagnosis-final-20261011.json/.csv`，含每份材料 ID、文件名、公告、历史失败阶段、当前复现结果、覆盖范围及具体响应。
+
+| 分类 | 数量 | 本次诊断结论 |
+| --- | ---: | --- |
+| embedding，本次复现限流 | 2 | 两份 XLSX 在多批请求成功后收到 HTTP 429、`insufficient_quota`。阿里云官方将该错误解释为 TPS／TPM Token 用量限流。具体历史响应未保存，不能证明历史首次失败也是同一原因。 |
+| embedding，本次正文请求成功 | 74 | 当前正文分段全部 HTTP 200。其中 72 份历史图片数为 0；2 份 Word 曾生成图片 OCR／描述，但 embedding 失败发生在 chunk 保存之前，这部分派生文字已无法恢复，本次只覆盖正文。 |
+| 图片理解 | 1 | `Sructural Logic DARPA-BAA10-54 Summary Slides (ATTACHMENT 1).ppt` 的 `image-0.png` 为 168×9 像素，HTTP 400／`invalid_parameter_error`，高度不符合模型要求；另两张图片请求成功。 |
+| 旧 Word 读取 | 1 | `HR0011-04-R-0001[CDRL-B001].doc` 触发 `anydoc produced no textual content`。正文位于文本框中；LibreOffice 转 PDF 后可提取 3,041 字符，为 DD Form 1423-2 的合同数据要求。 |
+| 原文／中文摘要 | 2 | 分别复用 60,632／120,000 字符输入及摘要提示词，当前 HTTP 200。历史请求确实收到上游 HTTP 错误，具体响应未保存。 |
+
+两份限流材料为 `1608e0b5-9f60-450a-8e28-2d651a2fdfa9`（`PROPOSAL_TEMPLATE_-_VOLUME_2_DARPA_Standard_Cost_Proposal_Spreadsheet.xlsx`）和 `162b202b-1b4b-4605-ade4-53aa05be5882`（`Attachment_D_DARPA_Standard_Cost_Proposal_Spreadsheet.xlsx`）。本次分别成功 21／5 批后失败，请求 ID 为 `eb4dc80e-d528-9101-952b-17dfb5117b99`／`b3dd4fec-b197-9502-92c4-99660c27e0cb`。依据：[阿里云错误码说明](https://help.aliyun.com/zh/model-studio/error-code)中的 `429-Throttling.AllocationQuota/insufficient_quota`。当前有正式 5 并发导入和诊断共同使用模型，复测负载与历史时刻不同；不能把这两次响应外推为全部历史错误的原因，也不能直接断言余额耗尽。
+
+图片派生文字未覆盖的两份为 `HMGT_BAA_DRAFT(9.16).docx`（`0a5eda8a-5ccc-4f01-8840-4db168018585`）及 `DARPA-BAA-16-08_Amendment_1.docx`（`12714bbf-40d3-4aa1-b1a6-80e047a6a748`），历史分别生成 1／2 张图片的 OCR 与描述。只读查询确认二者没有保存任何 chunk。摘要两份为前节列出的 Baseline Model 与 TASS IDIQ RFP；本次没有保存新生成的摘要。
+
+下一步修复方向为：模型调用保存安全的 HTTP 状态、供应商错误码、请求 ID 和解析器具体原因；embedding 按供应商 Token 额度限速，对明确的临时限流做有上限退避；小图在送 VLM 前处理尺寸，保留有用内容；旧 DOC 使用已经验证的 LibreOffice 转 PDF 路径。以上为诊断建议，本轮未修改正式解析、重试或错误持久化逻辑。
+
+复现证据为 `failure-reproduction-embedding-1.json`、`failure-reproduction-embedding-1-75.json`、`failure-reproduction-other.json` 与 `empty-doc-diagnosis.json`。旧 DOC 转换原件与产物保留后端 `.test-impact/darpa-readiness-20261010/empty-doc-1z0sqi09/`。DOCX XML 的文本框节点和图形节点可能含替代表示，不能将节点数当作可见文本框／图片数。
+
+10 月 11 日 00:18:38 最新只读状态为 3,657 completed、517 archived、101 failed、7 postprocess_failed、3 processing、2 postprocess_pending、10,152 unprocessed。当前失败／部分失败合计 108 份；本次 80 份诊断不覆盖后来新增的 28 份。证据为 `production-status-20261010T161838Z.json`，正式任务继续运行。
+
 ### 20:48—20:52 只读诊断：加载、ZIP 关系与失败材料
 
 本人要求排查页面等待、ZIP 多文档展示和处理失败，明确暂不重跑。本次没有修改应用代码、重启服务或重试材料；原有 5 并发进程继续运行。以下失败数量固定于 20:48 快照。

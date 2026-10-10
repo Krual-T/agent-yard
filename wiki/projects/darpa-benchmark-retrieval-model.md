@@ -74,6 +74,12 @@ sources:
 
 ## 当前产物
 
+2026-10-11，按本人要求修复分页并部署到开发机：每层每页 30 项，项目／公告展开后请求子节点，全库搜索，文档页刷新等待上轮结束；后端仍读取全库轻量目录列，只加载当前页完整材料。真实前端 HTTP 8 次请求验证通过，首屏从 7.650 秒／18.6 MB 降至 1.239 秒／45 KB；前端构建、TypeScript 与修改组件 ESLint 通过，提交 `928468d`、未 push。分页专项通过，提交门禁 784 passed；完整回归 1,081 passed、14 skipped、1 failed，失败为既有 5 并发导入测试的 ES `_delete_by_query` HTTP 503，单项复跑仍失败，具体成因待查。后端 7 个分页文件已暂存、未提交，保留现场；API 已加载分页修改。浏览器无登录态，未完成点击验收。
+
+同轮原 80 份失败的隔离诊断：2 份 XLSX 本次明确返回 HTTP 429／`insufficient_quota`，阿里云定义为 TPS／TPM Token 用量限流；1 份 PPT 的 168×9 图片被 VLM 以 HTTP 400 拒绝；1 份旧 DOC 的文本框正文未被 AnyDoc 提取，LibreOffice 转 PDF 可读出 3,041 字符；其余 74 份正文 embedding 和 2 份摘要当前请求成功。原历史响应未保存，不能声称所有历史原因已恢复；其中 2 份 Word 的历史图片 OCR／描述没有保存，本次只覆盖正文。逐项清单在开发机 `inspection-20261010/failure-diagnosis-final-20261011.json/.csv`。未更新正式材料状态或重新运行整包。00:18:38 正式导入为 3,657 completed、101 failed、7 postprocess_failed、517 archived，另有 5 份处理中／待后处理；本次原 80 份不覆盖新增 28 份失败。
+
+ZIP 尚处讨论：当前 517 个压缩包的 1,989 个非空成员已独立登记，应复用现有文档补充压缩包—成员关系，并在 UI 展开显示各成员状态；今后仅有 ZIP 的输入需要受控解压及逐成员登记。未实施 ZIP 关系改造。诊断建议为模型限速与明确限流的有上限退避、安全保存结构化错误、小图尺寸处理及旧 DOC 转 PDF。详细证据与实现边界见[分页与失败诊断](../../research/darpa/2026-10-10-delivery-package-audit.md#2026-10-11-分页修复与-80-份失败的隔离诊断)。
+
 2026-10-10 20:48—20:52，按本人要求只读排查页面加载、ZIP 成员展示与失败材料，明确暂不重跑。前端虽然每页显示 30 条，但每次会连续请求全库 145 页、全部拿齐后显示，并每 5 秒启动一轮，缺少并行刷新保护；经正式 7000 接口实测首批 100 条 0.125 秒，全量 14,439 条 7.650 秒／18.6 MB。517 ZIP 中 322 个有多个文件，1,989 非空成员已独立登记；当前 UI 平铺 ZIP 与成员，缺少压缩包从属展示，导入器不会自动展开只交付 ZIP 的情况。20:48 快照共 80 份失败：76 embedding HTTP、1 图片 VLM HTTP、1 原文摘要 HTTP、1 中文摘要 HTTP、1 旧 DOC 读取失败。HTTP 状态码和解析器底层原因未被现行持久化逻辑保留，不能认定为限流或文件损坏；暂未修改应用或重试。完整文件及归属在开发机检查目录 `failure-diagnosis-20261010T124805Z.json/.csv`。后续修复重点为服务端分页与当前页刷新、ZIP—成员展示及安全的结构化错误保存；原有 5 并发继续运行。具体证据见[交付检查的只读诊断](../../research/darpa/2026-10-10-delivery-package-audit.md#20482052-只读诊断加载zip-关系与失败材料)。
 
 2026-10-10 18:15:47，正式批次已切换为 5 份材料并发：旧串行进程完整退出后，沿用同一库 ID 和 `darpa-20261009` 名称执行 `process --concurrency 5`，跳过已完成材料。18:45:40 回读 357 completed、4 processing、1 postprocess_pending、1 postprocess_failed、13,559 unprocessed、517 archived，整包尚未完成。失败项仅摘要因上游模型 HTTP 错误失败，正文已索引，待后处理重试。当前 tmux 会话为 `darpa-production-parallel-20261010`，socket 沿用后端 `.test-impact/darpa-readiness-20261010/import.tmux`，脚本 `run_production_parallel.sh`，日志及结束标记为批次检查目录 `production-process-concurrency5.*`。后续继续沿用 100 MiB CLI 环境变量。后端提交 `cd8dfc1`，并发专项 25 项通过，完整回归 1,074 passed、14 skipped、退出码 0；首次建立 ES 索引时等待主分片就绪。完整验证与恢复入口见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md#正式整包导入2026-10-10)。
