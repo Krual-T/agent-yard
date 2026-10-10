@@ -51,7 +51,7 @@ sources:
 
 - 规范本名：汤少坤。[来源](conversation://lifekernel/2026-07-31)
 - 常用标识：`Krual`、`Shaokun.Tang`。[来源](conversation://lifekernel/2026-07-31)
-- 2026 年 10 月 10 日本人说明，`Krual` 是自己起的英文名；对应中文写法和英文读音尚未确定。[来源](conversation://lifekernel/2026-10-10-krual-name)
+- 2026 年 10 月 10 日本人说明，`Krual` 是自己起的英文名：因为本名中有「坤」，选择以 K 开头，其余字母按组合起来好看来选择；本次对话尚未确认对应中文写法和英文读音。[来源](conversation://lifekernel/2026-10-10-krual-name)
 - 可以使用 Krual 作为称呼，但不得将其表述为本名。[来源](conversation://lifekernel/2026-07-31)
 
 ## 出生与生日
