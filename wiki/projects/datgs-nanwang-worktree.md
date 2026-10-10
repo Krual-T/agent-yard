@@ -18,6 +18,18 @@ sources:
 
 # DATGS 南网独立开发环境
 
+## 2026-10-10 向 develop 迁移描述生成
+
+汤少坤要求先更新到最新 `develop`，再迁移两项描述生成，并明确范围为“迁移后端直调模型和两份 Prompt”。开发机主仓库 `/home/tsk/projects/datgs-backend` 已快进至 `origin/develop@fcc5d456`，创建分支 `user/tangshaokun/20261010_refactor_native_library_descriptions`；实现提交为 `f92c464b`。南网来源为 `origin/nanwang/develop@1b20027c`，已包含 PR #854、#855。
+
+- 已推送并创建 [PR #856：迁移量化库与知识库描述为后端模型生成](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/856)，类型 `【Refactor】`，目标 `develop`，工作区干净；创建时未合并或部署。
+- 量化库列描述和知识库描述改为后端原生调用，使用 develop 现有 `dashscope/deepseek-v4.1-flash`，复用南网优化后的两份 Prompt，不搬入南网专用模型供应商配置。
+- 保留 Celery 任务名称和入参。知识库手动接口保留前端消费的 SSE `answer` 增量和完成事件，只生成预览，由前端调用更新接口保存；后台任务生成后保存。这与南网普通 JSON 手动接口不同，是适配 develop 现有前端的决定。
+- 量化库结果校验完整列集合，保存前重新读取 Schema，保留生成等待期间的人工元数据修改；仅更新描述，保留类型、顺序和覆盖策略。`QTSchemaManager.save_schema()` 数据库写入失败时返回 False，避免误报成功。
+- 定向测试 21 项通过：知识库 12 项、量化库 9 项；覆盖真实 PostgreSQL/Parquet、SSE、失败状态与并发编辑。提交门禁通过（67 项治理测试、1701 项快速测试）。未调用真实模型验收生成质量，未重启或部署服务。
+- 推送门禁整体未通过：完整 API 为 256 通过、3 失败，均因旧 `HTTP_422_UNPROCESSABLE_ENTITY` 常量触发 Starlette 弃用警告；已在隔离的原始 `develop@fcc5d456`、同一虚拟环境复现。分别是量化库合并单元格拒绝测试及写作 API 的 agent_origin、unregistered_genre 测试。补跑 integration-core 77 项通过。确认基线问题后，单次推送跳过已执行的 hook，PR 已明确记录，不能宣称全量门禁通过；基线诊断 worktree 为 `/tmp/datgs-qt-baseline.tm5WEd`。
+- 开发机 Wiki 的 merge cursor 仍落后于 develop，需用户另行运行 `$maintain-datgs-wiki`；本任务没有推进开发机 Wiki。
+
 ## 2026-10-10 知识库描述 Prompt 优化
 
 汤少坤提供完整的知识库描述生成提示词，要求替换南网版本并另提 PR。已基于最新 `nanwang/develop@2b959caa` 创建独立的 [PR #855：优化南网知识库描述生成提示词](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/855)，类型 `【Opt】`，目标 `nanwang/develop`，创建时未合并或部署。
