@@ -1,6 +1,18 @@
 # 范浩良 DARPA 交付包检查
 
-2026-10-10。检查对象为范浩良当天北京时间 01:02 发送的后一份 `DARPA实际数据交付_2026-10-09.7z`。开发机已完成解压、数据检查、CSV 兼容读取与 URL 规范化。独立接收目录的完整校验及真实知识库 `plan` 均通过，14,433 份材料全部列入新增计划，未正式导入。整包格式预检只有 1 份 IFM 缺少支持；517 ZIP 保留原件并跳过重复解析，其余 13,915 份有对应解析器。真实解析覆盖全部 27 XLS、6 RTF、1 DOCM，以及 DOC／DOCX／PPT／PPTX／XLSX 各 3 份，共 49 份 Office 材料，全部成功。来源覆盖仍有明确缺口，官网核查结果见下文。
+2026-10-10。检查对象为范浩良当天北京时间 01:02 发送的后一份 `DARPA实际数据交付_2026-10-09.7z`。开发机已完成解压、数据检查、CSV 兼容读取与 URL 规范化；补采后接收包共 14,439 份材料，正式导入进展见下一节。原包格式预检只有 1 份 IFM 缺少支持；517 ZIP 保留原件并跳过重复解析，其余 13,915 份有对应解析器。真实解析覆盖全部 27 XLS、6 RTF、1 DOCM，以及 DOC／DOCX／PPT／PPTX／XLSX 各 3 份，共 49 份 Office 材料，全部成功。来源覆盖仍有明确缺口，官网核查结果见下文。
+
+## 正式整包导入（2026-10-10）
+
+17:45:33（北京时间）独立数据库回读确认正式库已登记全部 14,439 份材料，CLI 接收回执 `accepted=14439`；2 份 completed、1 份 processing、13,919 份 unprocessed、517 份 archived，目前失败为 0。`completed` 按导入状态服务包含后处理完成标记。后台任务仍运行，未完成整包处理及检索验收。证据为 `production-status-20261010T094533Z.json` 和第二次运行日志。
+
+本人明确授权“开始整包导入解析”。目标为开发机永久文档库“DARPA 项目与公告知识库”，UUID `3b310c70-d348-4d11-ad19-830b988f7004`，执行账号 1，导入名称 `darpa-20261009`，材料目录 `ready-20261010/`。写前回读目标库为空，向量与关键词索引开启，Wiki／图谱关闭；正式库 CLI plan 退出码 0，14,439 新增／0 复用、零错误、4,164 提醒。
+
+17:29:18（北京时间）在开发机启动持久 tmux 会话 `darpa-production-20261010`，调用现有 CLI `import ... --yes`，接收结束后自动继续逐份解析、分段、图片增强、embedding、索引及双语摘要，材料级并发保持 1。CLI 在自身进程执行，不投递 Celery 队列。517 ZIP 保存为归档，独立登记的成员文件分别处理；IFM 保留未支持问题，单份失败继续后续材料。
+
+tmux socket 为后端 `.test-impact/darpa-readiness-20261010/import.tmux`，启动脚本为同目录 `run_production_import.sh`；TMPDIR 指向该目录的 `tmp/`。`inspection-20261010/production-plan.json` 保存正式库预演，`production-import.stdout.log`／`production-import.stderr.log` 保存运行日志；`production-import.started` 记录启动时间，进程结束后写入 `production-import.exit-code` 与 `production-import.finished`。带时间的 `production-status-*.json` 保存独立状态回读。后台启动不代表整包处理完成，后续按相同库 ID 和导入名称查询 `status`；仅在当前进程退出后才按需 `process` 继续未完成材料。
+
+首次接收在保存原件时触发默认 50 MiB 单文件限制，数据库回读仍为 0 材料。实际有 4 份原件超过限制：两份 PCAS PDF 各 60,274,224 字节、HR001117S0056.pdf 为 53,113,597 字节、URSA PPTX 为 85,264,918 字节。现有 `plan` 不核对存储单文件上限。第二次运行在导入进程设置既有环境变量 `KNOWLEDGE_MAX_UPLOAD_BYTES=104857600`（100 MiB），已确认配置加载值正确；API／Celery 的环境和库处理配置保持原值。大文件后续通过 CLI 重试时需要沿用此环境变量。第二次日志及开始／结束／退出码文件使用 `production-import-attempt2.*`，首次证据保留。
 
 ## 2026-10-10 官网正文补采
 
@@ -10,7 +22,7 @@
 
 接收目录 `issues/公告正文缺失.csv` 中对应 6 条已改为 `resolved`，处理人为 Jarvis，记录官网 URL、材料 ID、文件路径及证据位置；该表为 49 条 resolved、197 条 accepted。检查目录的 `followup-issues.csv` 同步改为 6 条 resolved、14 条 open，原交付归档保留。`notices.csv.award_description` 已同步此次官网正文。
 
-2026-10-10 16:58（北京时间），按本人“帮我放进去吧”授权，已将这 6 条正文回写开发机配置连接的 `DARPA` 数据库 `sam_opportunity.award_description`。按 `sam_unique_id` 精确匹配，写前确认全部为 NULL；单个事务锁定并补齐 6 行，按现有模型更新 `update_time`，其余字段逐项核对未变。提交后独立回读，6 条均与已留存官网原文及接收 CSV 完全一致。写前记录、提交结果和回读结果分别保存在补采证据目录的 `database-before.json`、`database-commit.json`、`database-verification.json`，官网来源及采集时间沿用 `fetch-manifest.json`。知识库正式导入和 embedding 尚未执行。
+2026-10-10 16:58（北京时间），按本人“帮我放进去吧”授权，已将这 6 条正文回写开发机配置连接的 `DARPA` 数据库 `sam_opportunity.award_description`。按 `sam_unique_id` 精确匹配，写前确认全部为 NULL；单个事务锁定并补齐 6 行，按现有模型更新 `update_time`，其余字段逐项核对未变。提交后独立回读，6 条均与已留存官网原文及接收 CSV 完全一致。写前记录、提交结果和回读结果分别保存在补采证据目录的 `database-before.json`、`database-commit.json`、`database-verification.json`，官网来源及采集时间沿用 `fetch-manifest.json`。该次数据库回写不包含知识库导入，后续整包导入见前节。
 
 整包接收校验已通过：14,439 份材料、零错误、4,164 条提醒；新增 6 份正文的文件内容与采集结果一致。DARPA test 库的真实 CLI 导入预演退出码 0，14,439 份新增、0 份复用，六张业务表计数均符合更新后的清单。采集响应、时间、文件映射、正文完整性检查以及 `validation.json`、`plan.json` 统一保存在 `inspection-20261010/supplement-20261010/`。以下原件数量和首次预演结果描述收到的 14,433 份交付材料；当前接收目录以本节为准。
 

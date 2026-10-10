@@ -74,6 +74,8 @@ sources:
 
 ## 当前产物
 
+2026-10-10，本人明确授权整包导入解析；已在开发机正式“DARPA 项目与公告知识库”（`3b310c70-d348-4d11-ad19-830b988f7004`）接收 `ready-20261010` 全部 14,439 份材料，批次名 `darpa-20261009`，账号 1。17:45:33 回读：2 completed、1 processing、13,919 unprocessed、517 archived、0 失败；后台继续逐份解析、索引及双语摘要，并发 1，尚未整包完成或检索验收。首次遇到 50 MiB 存储上限后，确认 4 份超限原件、最大 85,264,918 字节；第二次导入通过既有 `KNOWLEDGE_MAX_UPLOAD_BYTES=104857600` 仅调整 CLI 进程至 100 MiB。API／Celery 环境不变，大文件 CLI 重试需沿用该变量。tmux 会话 `darpa-production-20261010`，socket 位于后端 `.test-impact/darpa-readiness-20261010/import.tmux`；脚本同目录 `run_production_import.sh`。日志和结束标记为批次 `inspection-20261010/production-import-attempt2.*`；独立回读见 `production-status-20261010T094533Z.json`。后续查询 `status` 使用同一库 ID 和批次名，现进程结束后再按需 `process` 重试。IFM 问题仍 open。详情见[正式整包导入](../../research/darpa/2026-10-10-delivery-package-audit.md#正式整包导入2026-10-10)。
+
 2026-10-10，按本人要求，在开发机同批次 `inspection-20261010/document-processing-issues.csv` 登记 IFM 处理问题及归属：状态 open，关联 WALRUS 公告 PS05-01，明确原件路径、缺模板及待转换条件；现有材料与公告关系表均未记录对应项目，项目字段留空并注明。两份 followup 中原 IFM 行已指向明细表，回读核对通过，原版本保留；明细留在检查目录以符合当前接收包固定 issues 文件要求。详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)。
 
 2026-10-10，IFM 进一步核查：可读出访客姓名、国籍、签证、护照、来访日期和目的等字段名，尚未完整解析或证明为空表；2005 年 WALRUS 精确公告的官网资源仅有该 IFM，没有 PDF／ITP。原软件配套 `DARPA60.itp` 后打印 PDF 有 IBM 文档依据，但模板和可用软件环境仍缺。同包另一公告已含 2013 年版 `DARPA60.pdf`，现有 AnyDoc 成功提取“美国永久居民及外国人来访申请表”；可供同类表单参考，未替代 IFM 或改变归属。原件与诊断保留开发机，详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md#文件可读性)。
