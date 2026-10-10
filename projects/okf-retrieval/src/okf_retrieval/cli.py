@@ -41,7 +41,7 @@ def _add_wiki_root(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="okf-retrieval")
+    parser = argparse.ArgumentParser(prog="wiki-retrieval")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         _emit(get_document(root, args.path, args.level), args.format)
         return 0
     except (OSError, ValueError) as exc:
-        print(f"okf-retrieval: {exc}", file=sys.stderr)
+        print(f"wiki-retrieval: {exc}", file=sys.stderr)
         return 2
 
 

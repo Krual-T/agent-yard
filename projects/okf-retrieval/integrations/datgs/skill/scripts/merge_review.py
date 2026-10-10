@@ -171,16 +171,16 @@ def apply_candidate(
     run(["git", "apply", "--check", str(patch)], wiki_root)
     run(["git", "apply", str(patch)], wiki_root)
     try:
-        run(["okf-retrieval", "validate", "--wiki-root", str(wiki_root)], wiki_root)
-        run(["okf-retrieval", "sync", "--wiki-root", str(wiki_root)], wiki_root)
+        run(["wiki-retrieval", "validate", "--wiki-root", str(wiki_root)], wiki_root)
+        run(["wiki-retrieval", "sync", "--wiki-root", str(wiki_root)], wiki_root)
         for query in queries or []:
-            run(["okf-retrieval", "query", query, "--wiki-root", str(wiki_root), "--limit", "1"], wiki_root)
+            run(["wiki-retrieval", "query", query, "--wiki-root", str(wiki_root), "--limit", "1"], wiki_root)
         checked_queries: list[dict[str, str]] = []
         for raw_check in query_checks or []:
             expected_path, query = parse_query_check(raw_check)
             result = run(
                 [
-                    "okf-retrieval",
+                    "wiki-retrieval",
                     "query",
                     query,
                     "--wiki-root",

@@ -15,16 +15,16 @@ description: "使用 OKF Wiki 保存和检索长期、短期记忆，维护 AGEN
 
 ## 查
 
-有明确路径（包括 AGENTS 近期入口）就直接读原文；没有路径时，默认用已有的 **`okf-retrieval`** 找页面：
+有明确路径（包括 AGENTS 近期入口）就直接读原文；没有路径时，默认用 **`wiki-retrieval`** 找页面：
 
 ```bash
-okf-retrieval query "需要回想的主题" --wiki-root wiki --include-draft --limit 3 --format text
+wiki-retrieval query "需要回想的主题" --wiki-root wiki --include-draft --limit 3 --format text
 ```
 
 根据上下文选择候选，读取问题所需的原文。以下命令可取得完整页面：
 
 ```bash
-okf-retrieval get projects/lifekernel.md --wiki-root wiki --level l2 --format text
+wiki-retrieval get projects/lifekernel.md --wiki-root wiki --level l2 --format text
 ```
 
 工具做本地词法检索，查询时自动同步派生索引；`--include-draft` 让未整理完的记忆也能被找到，追查废弃记录时另加 `--include-deprecated`。示例中的结果数量可按问题调整；候选用于定位，结论回到原文及其状态、日期和来源。必要时调整关键词、沿 `wiki/index.md` 浏览或用 `rg` 补查。
@@ -38,25 +38,31 @@ okf-retrieval get projects/lifekernel.md --wiki-root wiki --level l2 --format te
 | 拆分、合并、移动 | 按是否便于独立回看和维护决定。检查目标及引用，保留必要来源；目录移动需覆盖其中页面的引用。长短期变化或话题暂停本身不要求移动文件。 |
 | 删 | 按目标范围删除内容或整页；删除目录时保留其中仍需使用的内容。未访问、退出近期索引和“先放着”都不表示忘记。当前文件删除后，Git 历史仍可能保留旧内容。 |
 
-移动、合并或删除时，用 `rg` 按旧路径和文件名查引用，修正入链及页面自身的相对链接、来源路径；清理无用目录及其生成导航。涉及 AGENTS 入口时用下面的 `--drop` 移除旧入口，仍需近期索引则用 `--touch` 加入新路径。
+移动、合并或删除时，用 `rg` 按旧路径和文件名查引用，修正入链及页面自身的相对链接、来源路径；清理无用目录及其生成导航。涉及 AGENTS 入口时用下面的 `remove` 移除旧入口，仍需近期索引则用 `add` 加入新路径。
 
 ## 索引维护
 
-以下命令在项目根运行。`--touch` 将页面加入或移到近期索引前部；`--drop` 仅移除入口，也可清理已失效的入口，可重复传入。路径相对 `wiki/`：
+新增或更新记忆后，判断近期是否可能再次用到；值得保留近期入口时，用 `wiki-index add` 加入或更新顺序。保存到 Wiki 不要求同时进入近期索引。
+
+以下命令在项目根运行，路径相对 `wiki/`。`add` 将页面加入或移到近期索引前部；`remove` 只移除入口，可一次传入多个路径：
 
 ```bash
-uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --touch projects/lifekernel.md
-uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --drop projects/lifekernel.md
+wiki-index add projects/lifekernel.md
+wiki-index remove projects/lifekernel.md
 ```
 
-按近期相关性选择入口；实际使用且仍有近期复用价值时更新顺序，不再相关时移除。容量与固定规则沿用 AGENTS.md，`--touch` 超出容量时只淘汰最冷的非固定入口，不删除 Wiki 正文。索引会过时，不代表记忆失效；当前不设固定天数的自动过期。脚本不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
+实际使用且仍有近期复用价值时更新顺序，不再相关时移除。容量与固定规则沿用 AGENTS.md，`add` 超出容量时只淘汰最冷的非固定入口，不删除 Wiki 正文。索引会过时，不代表记忆失效；当前不设固定天数的自动过期。工具不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
 
-完成一批内容修改后，同步导航、日志与检索索引：
+完成一批内容修改后，同步导航与检索索引：
 
 ```bash
-uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --note "本次实质变更"
-uv run .agents/skills/using-wiki/scripts/memory_index.py check
-okf-retrieval sync --wiki-root wiki
+wiki-index sync
+wiki-index check
+wiki-retrieval sync --wiki-root wiki
 ```
 
-`check` 检查导航和近期入口，`sync` 校验 OKF 并更新检索索引。生成的 `index.md`、AGENTS 的 `memory-recent` 区域和 `wiki/.okf/` 派生索引由工具维护；失败时按错误修正，不能将尚未同步的索引当作最新结果。
+`wiki-index sync` 更新导航和入口显示，不改变近期顺序；`add`、`remove` 已包含这一步，无需紧接着再同步。`wiki-index check` 检查导航和近期入口；`wiki-retrieval sync` 校验 OKF 并更新检索数据库。已有 `wiki/log.md` 保留，不要求每次更新追加日志。
+
+生成的 `index.md`、AGENTS 的 `memory-recent` 区域和 `wiki/.okf/` 派生索引由工具维护；失败时按错误修正，不能将尚未同步的索引当作最新结果。
+
+`wiki-index` 对应本 skill 的 `scripts/wiki_index.py`；未安装命令时可用 `uv run .agents/skills/using-wiki/scripts/wiki_index.py <操作>`。本机可将该可执行脚本链接到 PATH。`wiki-retrieval` 的安装入口见[工具说明](../../../projects/okf-retrieval/README.md)。

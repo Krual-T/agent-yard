@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 本人身份、常用称呼 | [`身份记忆`](wiki/identity/tang-shaokun.md) | 稳定身份信息从原文读取 |
 | LifeKernel 的定位 | [`LifeKernel`](wiki/projects/lifekernel.md) | 系统服务对象与长期定位 |
-| 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径默认用 `okf-retrieval query --include-draft`，按需从 [`wiki/index.md`](wiki/index.md) 或文本搜索补查 |
+| 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径默认用 `wiki-retrieval query --include-draft`，按需从 [`wiki/index.md`](wiki/index.md) 或文本搜索补查 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 已留存内容先查本地统一索引；最新收藏按浏览器实读增量补齐，来源快照在 `data/favorites/` |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 索引只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
@@ -23,7 +23,7 @@
 ## 记忆维护
 
 - Wiki 是记忆数据库，同时保存长期和短期记忆，采用标准 OKF 0.2；本文件提供记忆索引，“最近”通常指向近期相关的短期记忆，也可以索引常用的长期记忆。目录按内容组织，不构成封闭分类；普通记忆不要求是任务或有下一步。一个事实只写入一份权威页，其他页面通过链接引用。
-- Jarvis 按近期相关性选择、更新或移除“最近”的入口；实际使用且仍有近期复用价值时可更新顺序，不再相关的入口可移除，超出容量时淘汰最冷的非固定入口。移出索引不删除、移动或降级 Wiki 页面。`memory_index.py` 负责生成导航和入口；不要手工编辑 `memory-recent` marker 之间的生成内容。
+- Jarvis 按近期相关性选择、更新或移除“最近”的入口；实际使用且仍有近期复用价值时可更新顺序，不再相关的入口可移除，超出容量时淘汰最冷的非固定入口。移出索引不删除、移动或降级 Wiki 页面。`wiki-index` 负责生成导航和入口；不要手工编辑 `memory-recent` marker 之间的生成内容。
 - 汤少坤本人直接、明确陈述或纠正，且以后仍需回想、没有冲突、未要求仅限当前对话的信息，可以自动新增或更新 Wiki，包括带日期的短期状态、感受和灵感；推断、歧义、冲突和第三方未经核验的客观主张不得写成确定事实。带时间的状态保存确认日期，不永久外推。
 - 自动新增、更正或删除正式长期知识后，在当前任务最终回复中逐条展示变更及对应页面。来源为本人陈述不等于整页已人工审阅；只有汤少坤明确审阅页面或批准具体候选时才写 `verified.by: human:tang-shaokun`。
 - 当前用户说明优先于既有记忆；记忆不是当前外部事实的替代品。不要把推测写成事实，也不要让过期记忆覆盖当前说明。
@@ -32,12 +32,12 @@
 - 更新 Wiki 后运行：
 
 ```bash
-uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --note "<material change>"
-uv run .agents/skills/using-wiki/scripts/memory_index.py check
-okf-retrieval sync --wiki-root wiki
+wiki-index sync
+wiki-index check
+wiki-retrieval sync --wiki-root wiki
 ```
 
-`maintain` 生成 Wiki 导航、更新日志和记忆入口，`check` 检查这些 LifeKernel 路由是否同步；`sync` 会先执行完整 OKF 校验，再更新派生 SQLite 索引并返回 freshness，无需重复运行 `validate` 和 `status`。
+`wiki-index sync` 生成 Wiki 导航和近期入口；最后一次页面修改后已运行 `add` 或 `remove` 时可省略这一步。`wiki-index check` 检查这些 LifeKernel 路由是否同步；`wiki-retrieval sync` 会先执行完整 OKF 校验，再更新派生 SQLite 索引并返回 freshness，无需重复运行 `validate` 和 `status`。Wiki 更新不要求另写更新日志。
 
 详细工作流使用 [`.agents/skills/using-wiki/SKILL.md`](.agents/skills/using-wiki/SKILL.md)。
 
@@ -56,8 +56,8 @@ okf-retrieval sync --wiki-root wiki
 这里索引近期可能用到的 Wiki 记忆，通常是短期记忆，也可包含当前相关的长期记忆。只保留主题提示与路径，沿用容量 5、最多固定 2 个入口的维护方式；固定仅避免容量淘汰，明确不再相关时仍可移除。入口可过时或被淘汰，Wiki 正文继续保留；当前没有按固定天数自动过期的机制。
 
 <!-- memory-recent:start -->
-- [多路信号与统一反馈的具身智能构想](wiki/research/embodied-feedback-agent-idea.md) — 同一模型多路感知、思考和行动的灵感，以及对简化方案的疑虑；目前不是主线，先保留
 - [LifeKernel 记忆存储与索引](wiki/decisions/lifekernel-memory-model.md) — Wiki 保存长期和短期记忆，AGENTS.md 提供通常指向近期短期记忆的索引
+- [多路信号与统一反馈的具身智能构想](wiki/research/embodied-feedback-agent-idea.md) — 同一模型多路感知、思考和行动的灵感，以及对简化方案的疑虑；目前不是主线，先保留
 - [DARPA 对标镜鉴实体与检索建模](wiki/projects/darpa-benchmark-retrieval-model.md) — 恢复 DARPA 交付协议、开发机知识库接入实现及待正式材料验收事项，保留实体关系与字段来源入口
 - [蓝藻视觉识别论文库与研究脉络](wiki/research/cyanobacteria-vision-literature.md) — 维护蓝藻分割、数据增强、域适应、场景专家与 MAE 路由相关的已核验论文和项目判断
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->

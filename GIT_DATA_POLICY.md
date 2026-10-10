@@ -46,7 +46,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - `.codex/` 中未被显式列入上方清单的本机状态。
 - `improvements/evidence/` 中的原始实验材料、历史能力观察和渲染看板；正式决定进入改进项、对应 Prompt/Skill 历史或 Wiki，不把原始对话复制进 Git。
 - `tmp/` 中的历史个人总控简报、试验工作区、未批准草稿、验证截图和一次性外部源码副本；这些内容不应成为长期唯一副本。
-- Wiki 下由 `okf-retrieval` 生成的 `.okf/` SQLite 索引、锁文件和临时文件。
+- Wiki 下由 `wiki-retrieval` 生成的 `.okf/` SQLite 索引、锁文件和临时文件。
 - `projects/lab/` 中的实验室项目资料与原始附件，以及 `projects/fayu/` 中用于只读分析的 Fayu 外部项目本地克隆；这些内容保留各自的资料或 Git 事实源，不作为 LifeKernel 仓库内容重复提交。
 
 ## 提交行为

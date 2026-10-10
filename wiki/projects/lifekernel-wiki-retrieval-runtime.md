@@ -58,15 +58,15 @@ sources:
 
 LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“最近”是容量 5 的短期记忆索引。入口只承担路由；命中后读取 Wiki 原文，索引淘汰不删除或移动页面。2026-10-10按本人要求，将记忆 skill 改名为 `using-wiki`，围绕这一机制和文件、目录的增删改查重写；普通记忆不再要求任务交接结构。随后按本人反馈将 `okf-retrieval` 明确放入主体的默认查找流程，合并重复的检索与整理说明，只保留 OKF 格式 reference。[本人要求](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 
-`okf-retrieval` 继续作为 profile-independent 的本地检索工具，源码位于 `projects/okf-retrieval/`。权威知识始终是 OKF Markdown 和 Git；SQLite 索引只是可重建运行层。当前 LifeKernel 使用工具默认配置，不再维护 `wiki/.okf-retrieval.yaml`；原配置只索引已经移除的 LifeKernel 专属扩展，已随记忆模型简化删除。
+2026-10-10按本人确认，检索命令和安装包改名为 `wiki-retrieval`，继续作为 profile-independent 的本地工具；源码仍位于 `projects/okf-retrieval/`，Python 模块名、可选配置文件名和 `.okf/` 数据位置保留。本机已安装新命令，仓库内 DATGS 集成模板已同步，其他主机的部署未变。权威知识始终是 OKF Markdown 和 Git；SQLite 索引只是可重建运行层。当前 LifeKernel 使用工具默认配置，不再维护 `wiki/.okf-retrieval.yaml`；原配置只索引已经移除的 LifeKernel 专属扩展，已随记忆模型简化删除。[本人确认](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 
 2026 年 9 月 6 日修复两项检索缺陷：`path_prefix` 中的 `_`、`%` 和转义字符按字面量处理，避免混入范围外目录；删除评分前无序截断 500 个候选的逻辑，结果数量仍由评分排序后的 `limit` 控制。新增临时 Wiki 回归覆盖路径边界、501 篇候选中的精确标题命中及 limit 语义。本机已安装 CLI 直接引用该源码，无需重装；本轮未部署其他主机的副本。[实现](../../projects/okf-retrieval/src/okf_retrieval/core.py) [回归测试](../../projects/okf-retrieval/tests/test_core.py)
 
 2026 年 8 月 27 日的冷启动实测显示，带明确人物、项目或主题词的查询约 0.2–0.3 秒且目标页面稳定排在 top1；口语改写较大、代词较多时仍可能漏召回或误选，需要结合近期索引、`wiki/index.md` 或 `rg` 回退。2026-10-10的回忆用法改为 `--include-draft --limit 3 --format text`，覆盖尚未整理的记忆；通用工具默认过滤策略不变。只有排序诊断或机器消费才加载 JSON/trace，避免把多个候选的完整 L0/L1 装入上下文。
 
-Wiki 更新后的标准收尾已从五步收束为 `maintain`、`check`、`okf-retrieval sync` 三步。`sync` 内部执行完整 OKF 校验，成功结果已经包含索引 freshness 和文档计数，因此不再重复运行独立的 `validate` 与 `status`。
+Wiki 更新后使用 `wiki-index sync`、`wiki-index check`、`wiki-retrieval sync`。最后一次页面修改后已运行 `wiki-index add/remove` 时，它们已同步导航和入口，不必紧接着再执行 `wiki-index sync`。检索工具的 `sync` 内部执行完整 OKF 校验，成功结果已经包含索引 freshness 和文档计数，因此不再重复运行独立的 `validate` 与 `status`。
 
-continuity 维护脚本的页面预检现只检查生成 Markdown 导航所必需的 frontmatter mapping 与非空字符串 `type`；自定义 `status`、`generated`、时间和来源等完整 OKF 语义统一由 `okf-retrieval sync` 校验，避免两套规范实现漂移。
+`wiki-index` 的实现位于 `.agents/skills/using-wiki/scripts/wiki_index.py`，本机通过 PATH 中的同名链接调用。`sync` 合并原 `maintain/rebuild`；`add` 代替 `--touch`，`remove` 代替 `--drop`；删除 `--note`、对应日志写入和仅用于日志的 `--at`。已有 `wiki/log.md` 保留，容量淘汰沿用原机制，不新增 pin/unpin 操作。页面预检只检查生成 Markdown 导航所必需的 frontmatter mapping 与非空字符串 `type`；完整 OKF 语义由 `wiki-retrieval sync` 校验。
 
 Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识库，不是 DATGS 产品能力。2026-08-23 的治理提交 `b91cbb5` 已删除逐份仓库文档的 `valid`、`invalid`、`needs-review` 分类，改为知识失效后直接依据当前源码、测试和决定更新或删除；2026-08-25 又把范围从首版 Agent 模块扩展为按长期知识价值收录整个后端的架构、概念、流程、决定与事故知识。
 
@@ -80,16 +80,16 @@ Fayu DATGS Wiki 是供汤少坤和开发智能体使用的独立开发者知识�
 
 2026 年 9 月 2 日审阅 VectifyAI/OpenKB 与 PageIndex 后，当前判断是不替换 LifeKernel 的检索底座。OpenKB 只在长 PDF 导入时用 PageIndex 生成章节树、页码范围和分页正文；查询阶段实际由 Agent 读取 Wiki 总索引、摘要、概念或实体页，再按树中的页码从本地 JSON 取证，并不调用 PageIndex 在线检索 API。其最值得借鉴的是“文档路由 → 结构推理 → 定点读取原始证据”的渐进式披露协议，而不是 PageIndex 依赖、向量替代叙事或自动生成整套实体页。
 
-LifeKernel 现有 `okf-retrieval` 已具备词法选页和 L0/L1/L2 分层，其中 L1 包含标题树与 H1/H2 首段；缺口只是选中较长页面后仍默认读取完整 L2。若真实使用出现上下文膨胀，可先做一次离线 A/B：基线读取完整 L2，实验组让模型根据 L1 选择最多三个 heading，只读取对应行段、父段和相邻段，不接入 PageIndex、embedding、MCTS 或常驻服务。只有证据行召回率不低于 95%、答案质量不降、长页正文读取量至少下降 40%，且没有关键事实因过早剪枝而遗漏时，才考虑给 `okf-retrieval` 增加 heading 行范围与 section 读取接口。
+LifeKernel 现有 `wiki-retrieval` 已具备词法选页和 L0/L1/L2 分层，其中 L1 包含标题树与 H1/H2 首段；缺口只是选中较长页面后仍默认读取完整 L2。若真实使用出现上下文膨胀，可先做一次离线 A/B：基线读取完整 L2，实验组让模型根据 L1 选择最多三个 heading，只读取对应行段、父段和相邻段，不接入 PageIndex、embedding、MCTS 或常驻服务。只有证据行召回率不低于 95%、答案质量不降、长页正文读取量至少下降 40%，且没有关键事实因过早剪枝而遗漏时，才考虑给 `wiki-retrieval` 增加 heading 行范围与 section 读取接口。
 
 ## 已确认决定
 
 - LifeKernel 严格使用 OKF v0.2 页面格式；OKF 只规定文档互操作格式，LifeKernel 自己的目录、权限和缓存规则不冒充 OKF 标准。
 - 官方英文 `SPEC.md` 是规范依据；中文翻译／译注只作阅读辅助，不复制进 Wiki 或 `AGENTS.md`。
-- `okf-retrieval` 不理解 LifeKernel taxonomy，不自动回写权威知识，也不接 embedding 或外部语义服务。
+- `wiki-retrieval` 不理解 LifeKernel taxonomy，不自动回写权威知识，也不接 embedding 或外部语义服务。
 - 路径明确时直接读取；路径不明确时先用精简文本候选路由，候选不明确时再查看 JSON 的 L0/L1，选中后读取 L2 原文。检索结果不能替代实时外部查询。
 - 日常查询默认用少量文本候选完成路由，结果数量与原文读取范围按问题调整；必要时补查目录或文本。JSON/trace 用于排序诊断或机器消费。`using-wiki` 说明格式、工具用法和引用维护，项目权限与 Git 提交规则由根项目指令负责。
-- Wiki 更新后依次运行 `maintain`、`check`、`sync`；`sync` 已包含完整 OKF 校验和 freshness 状态返回。
+- Wiki 更新后的索引操作见上方当前状态；新增或更新记忆后，由助手判断是否值得进入近期索引，不要求每次写日志。
 - DATGS Wiki 不再维护逐份仓库文档的有效性分类；知识结论失效时直接更新或删除，证据不足时明确未知边界，不能保留互相冲突的新旧说法。
 - 只有汤少坤显式调用 `$maintain-datgs-wiki` 时才批量审阅 DATGS `develop` first-parent commits；LifeKernel 不自动增加远端、数据源或权限。
 
@@ -104,6 +104,6 @@ LifeKernel 现有 `okf-retrieval` 已具备词法选页和 L0/L1/L2 分层，其
 - [LifeKernel 记忆模型](../decisions/lifekernel-memory-model.md)
 - [Using Wiki](../../.agents/skills/using-wiki/SKILL.md)
 - [OKF 0.2 格式说明](../../.agents/skills/using-wiki/references/okf-0.2.md)
-- [`okf-retrieval` 核心实现](../../projects/okf-retrieval/src/okf_retrieval/core.py)
-- [`okf-retrieval` 测试](../../projects/okf-retrieval/tests/test_core.py)
+- [`wiki-retrieval` 核心实现](../../projects/okf-retrieval/src/okf_retrieval/core.py)
+- [`wiki-retrieval` 测试](../../projects/okf-retrieval/tests/test_core.py)
 - [DATGS Wiki 维护 Skill](../../projects/okf-retrieval/integrations/datgs/skill/SKILL.md)

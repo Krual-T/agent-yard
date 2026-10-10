@@ -41,8 +41,8 @@ python3 .agents/skills/maintain-datgs-wiki/scripts/merge_review.py collect \
 5. 运行：
 
 ```bash
-okf-retrieval validate --wiki-root "$CANDIDATE_WIKI"
-okf-retrieval sync --wiki-root "$CANDIDATE_WIKI"
+wiki-retrieval validate --wiki-root "$CANDIDATE_WIKI"
+wiki-retrieval sync --wiki-root "$CANDIDATE_WIKI"
 ```
 
 6. 对受影响概念运行查询回归；至少覆盖本轮新增或改写的别名、中文问题和英文规范词，并断言目标页面，不只检查命令成功。

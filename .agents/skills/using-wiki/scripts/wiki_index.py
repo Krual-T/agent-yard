@@ -1,5 +1,9 @@
-#!/usr/bin/env python3
-"""Maintain AGENTS.md memory links and OKF Wiki navigation."""
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["PyYAML>=6.0.2"]
+# ///
+"""Sync Wiki navigation and manage AGENTS.md recent memory links."""
 
 from __future__ import annotations
 
@@ -9,16 +13,13 @@ import re
 import sys
 import tempfile
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
-from zoneinfo import ZoneInfo
 
 import yaml
 
 
-TIMEZONE = ZoneInfo("Asia/Shanghai")
 MAX_RECENT = 5
 MAX_FIXED = 2
 MARKER_START = "<!-- memory-recent:start -->"
@@ -47,26 +48,9 @@ class FileSnapshot:
 
 
 @dataclass
-class MaintenancePlan:
+class IndexPlan:
     writes: dict[Path, str]
     preconditions: dict[Path, FileSnapshot | None] = field(default_factory=dict)
-
-
-def now_local() -> datetime:
-    return datetime.now(TIMEZONE)
-
-
-def parse_datetime(value: Any) -> datetime:
-    if isinstance(value, datetime):
-        parsed = value
-    else:
-        text = str(value or "")
-        if not text:
-            raise ValueError("missing datetime")
-        parsed = datetime.fromisoformat(text)
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=TIMEZONE)
-    return parsed
 
 
 def parse_concept(path: Path) -> tuple[dict[str, Any], str]:
@@ -101,7 +85,7 @@ def _reference_target(raw: str) -> str:
 def validate_wiki(wiki_root: Path) -> list[str]:
     """Check the page structure required to generate LifeKernel navigation.
 
-    Canonical OKF conformance belongs to ``okf-retrieval sync``. Keeping this
+    Canonical OKF conformance belongs to ``wiki-retrieval sync``. Keeping this
     preflight deliberately narrow prevents the index tool from growing a
     second, drifting implementation of the OKF specification.
     """
@@ -253,22 +237,22 @@ def render_replaced_recent(text: str, recent: str, agents_path: Path) -> str:
     return text[:start] + recent + text[end:]
 
 
-def normalize_touch_path(touch: str, project_root: Path) -> str:
-    candidate = Path(touch)
+def normalize_add_path(path: str, project_root: Path) -> str:
+    candidate = Path(path)
     if candidate.is_absolute() or ".." in candidate.parts or candidate.suffix != ".md":
-        raise ValueError(f"--touch must be a Wiki-root-relative Markdown path: {touch!r}")
+        raise ValueError(f"add requires a Wiki-root-relative Markdown path: {path!r}")
     if not candidate.parts or candidate.name in RESERVED_MARKDOWN:
-        raise ValueError(f"--touch must point to an OKF page: {touch!r}")
+        raise ValueError(f"add must point to an OKF page: {path!r}")
     wiki_root = (project_root / "wiki").resolve()
     resolved = (wiki_root / candidate).resolve()
     if not resolved.is_relative_to(wiki_root):
-        raise ValueError(f"--touch escapes the Wiki root: {touch!r}")
+        raise ValueError(f"add path escapes the Wiki root: {path!r}")
     if not resolved.is_file():
-        raise ValueError(f"--touch page does not exist: {resolved}")
+        raise ValueError(f"add page does not exist: {resolved}")
     return candidate.as_posix()
 
 
-def touch_index(entries: list[IndexEntry], wiki_path: str) -> list[IndexEntry]:
+def add_to_index(entries: list[IndexEntry], wiki_path: str) -> list[IndexEntry]:
     existing = next((entry for entry in entries if entry.wiki_path == wiki_path), None)
     updated = [entry for entry in entries if entry.wiki_path != wiki_path]
     updated.insert(0, existing or IndexEntry(wiki_path))
@@ -333,20 +317,6 @@ def render_indexes(wiki_root: Path) -> dict[Path, str]:
     return writes
 
 
-def render_log_entry(text: str, message: str, at: datetime) -> str:
-    if not message:
-        return text
-    heading = f"## {at.date().isoformat()}"
-    entry = f"* **Update**: {message}"
-    if heading in text:
-        before, after = text.split(heading, 1)
-        text = before + heading + "\n" + entry + after
-    else:
-        first, _, rest = text.partition("\n")
-        text = first + "\n\n" + heading + "\n" + entry + "\n\n" + rest.lstrip()
-    return text.rstrip() + "\n"
-
-
 def atomic_write_text(path: Path, text: str, mode: int | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -390,7 +360,7 @@ def restore_files(snapshots: dict[Path, FileSnapshot | None]) -> list[str]:
     return errors
 
 
-def apply_plan(plan: MaintenancePlan) -> None:
+def apply_plan(plan: IndexPlan) -> None:
     if plan.preconditions:
         current = capture_files(set(plan.preconditions))
         changed = [path for path, expected in plan.preconditions.items() if current[path] != expected]
@@ -412,7 +382,7 @@ def apply_plan(plan: MaintenancePlan) -> None:
 def _load_and_validate_index(
     project_root: Path,
     *,
-    drop: list[str] | None = None,
+    remove: list[str] | None = None,
 ) -> tuple[Path, str, list[IndexEntry], str]:
     agents_path = project_root / "AGENTS.md"
     agents_text = agents_path.read_text(encoding="utf-8")
@@ -421,9 +391,9 @@ def _load_and_validate_index(
         project_root,
         agents_path,
     )
-    for path in drop or []:
+    for path in remove or []:
         if Path(path).is_absolute() or ".." in Path(path).parts:
-            raise ValueError(f"--drop must be a Wiki-root-relative Markdown path: {path!r}")
+            raise ValueError(f"remove requires a Wiki-root-relative Markdown path: {path!r}")
         wiki_path = _wiki_relative_from_link(f"wiki/{path}", project_root)
         entries = [entry for entry in entries if entry.wiki_path != wiki_path]
     errors = validate_index_entries(entries, project_root)
@@ -432,23 +402,21 @@ def _load_and_validate_index(
     return agents_path, agents_text, entries, region
 
 
-def _plan(
+def plan_sync(
     project_root: Path,
-    at: datetime,
-    note: str,
-    touch: str | None,
-    drop: list[str] | None = None,
-) -> MaintenancePlan:
+    add: str | None = None,
+    remove: list[str] | None = None,
+) -> IndexPlan:
     wiki_root = project_root / "wiki"
     errors = validate_wiki(wiki_root)
     if errors:
         raise ValueError("\n".join(errors))
     agents_path, agents_text, entries, _ = _load_and_validate_index(
         project_root,
-        drop=drop,
+        remove=remove,
     )
-    if touch is not None:
-        entries = touch_index(entries, normalize_touch_path(touch, project_root))
+    if add is not None:
+        entries = add_to_index(entries, normalize_add_path(add, project_root))
         index_errors = validate_index_entries(entries, project_root)
         if index_errors:
             raise ValueError("\n".join(index_errors))
@@ -458,40 +426,16 @@ def _plan(
         render_recent(entries, project_root),
         agents_path,
     )
-    if note:
-        log_path = wiki_root / "log.md"
-        old_log = (
-            log_path.read_text(encoding="utf-8")
-            if log_path.exists()
-            else "# LifeKernel Wiki Update Log\n"
-        )
-        writes[log_path] = render_log_entry(old_log, note, at)
     observed_paths = {agents_path, *wiki_root.rglob("*.md"), *writes}
-    return MaintenancePlan(writes=writes, preconditions=capture_files(observed_paths))
+    return IndexPlan(writes=writes, preconditions=capture_files(observed_paths))
 
 
-def plan_rebuild(project_root: Path) -> MaintenancePlan:
-    return _plan(project_root, now_local(), "", None)
-
-
-def plan_maintenance(
+def sync(
     project_root: Path,
-    at: datetime,
-    note: str,
-    touch: str | None = None,
-    drop: list[str] | None = None,
-) -> MaintenancePlan:
-    return _plan(project_root, at, note, touch, drop)
-
-
-def maintain(
-    project_root: Path,
-    at: datetime,
-    note: str,
-    touch: str | None = None,
-    drop: list[str] | None = None,
+    add: str | None = None,
+    remove: list[str] | None = None,
 ) -> None:
-    plan = plan_maintenance(project_root, at, note, touch, drop)
+    plan = plan_sync(project_root, add, remove)
     apply_plan(plan)
 
 
@@ -531,46 +475,43 @@ def check_state(project_root: Path) -> list[str]:
     return errors
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("maintain", "check", "rebuild"))
-    parser.add_argument("--project-root", default=".")
-    parser.add_argument("--at", help="Override current ISO 8601 datetime for deterministic runs")
-    parser.add_argument("--note", default="", help="Optional Wiki log entry for a meaningful update")
-    parser.add_argument(
-        "--touch",
-        help="Wiki-root-relative Markdown page to add or move to the top of the memory index",
-    )
-    parser.add_argument(
-        "--drop",
-        action="append",
-        help="Remove a Wiki-root-relative route from the recent index without deleting its page; repeatable",
-    )
-    return parser.parse_args()
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="wiki-index", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    descriptions = {
+        "sync": "Update Wiki navigation and recent link titles without changing their order",
+        "add": "Add a Wiki page to the recent index or move it to the front",
+        "remove": "Remove recent links without deleting Wiki pages",
+        "check": "Check Wiki navigation and recent links",
+    }
+    for command, description in descriptions.items():
+        child = commands.add_parser(command, help=description, description=description)
+        child.add_argument("--project-root", default=".", help="LifeKernel project root (default: current directory)")
+        if command == "add":
+            child.add_argument("path", help="Markdown path relative to wiki/")
+        elif command == "remove":
+            child.add_argument("paths", nargs="+", help="Markdown paths relative to wiki/")
+    return parser.parse_args(argv)
 
 
-def main() -> int:
-    args = parse_args()
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     project_root = Path(args.project_root).resolve()
-    at = parse_datetime(args.at) if args.at else now_local()
     try:
-        if args.command == "maintain":
-            maintain(project_root, at, args.note, args.touch, args.drop)
-            print("memory index maintained")
-        elif args.command == "rebuild":
-            if args.touch or args.drop:
-                raise ValueError("--touch and --drop are only valid with the maintain command")
-            apply_plan(plan_rebuild(project_root))
-            print('Wiki indexes and AGENTS.md "最近" rebuilt')
-        else:
-            if args.touch or args.drop:
-                raise ValueError("--touch and --drop are only valid with the maintain command")
+        if args.command == "check":
             errors = check_state(project_root)
             if errors:
                 for error in errors:
                     print(f"ERROR: {error}")
                 return 1
-            print("memory index check passed")
+            print("wiki-index check passed")
+        else:
+            sync(
+                project_root,
+                add=args.path if args.command == "add" else None,
+                remove=args.paths if args.command == "remove" else None,
+            )
+            print("Wiki navigation and recent index synchronized")
     except (OSError, RuntimeError, ValueError, yaml.YAMLError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
