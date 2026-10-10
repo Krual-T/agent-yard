@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: delivery-package-audit
+    resource: ../../../../research/darpa/2026-10-10-delivery-package-audit.md
+    author: system:jarvis
   - id: knowledge-inspection-ui
     resource: ../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md
     author: system:jarvis
@@ -73,7 +76,9 @@ sources:
 
 2026-10-10，只读核查日志和demo图片发现待处理质量问题：SPRINT Word内2个PNG资源已生成OCR／描述，但解析末尾另有2个EMF引用没有资源，两张PNG均关联到末尾“VII. Other Information”段；进度图描述漏认黄色提案标记、误读部分季度并猜测缩写，标志描述冗长。阶段成功与parent_chunk_id可回查不代表图像完整或关联语义正确。旧demo日志缺诊断，正文耗时不含双语摘要。此次未改代码、重处理或验收正式包；下一步建议先修图片完整性和位置，再补日志与图文对照验收。证据及具体查看入口见[日志与图片质量核查](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)。
 
-2026-10-10，按汤少坤要求查询范浩良私聊，找到两份同名 `DARPA实际数据交付_2026-10-09.7z`，发送时间分别为北京时间 01:01、01:02。按本人要求选用 [01:02 的后一份附件](https://applink.feishu.cn/client/chat/open?openChatId=oc_5997c8c1de4831e21aab4ea01154e699&position=146)，消息 ID `om_x100b63a5ad67e8a0b4c1d75d35fd06f`。本人完成开发机飞书重新授权后，已直接通过开发机 lark-cli 下载至 `fayu-dev-tsk:/home/tsk/downloads/darpa-20261010/DARPA实际数据交付_2026-10-09.7z`，LifeKernel 本机未保存压缩包。CLI 返回成功，远端文件大小核对为 3,267,913,026 字节（约 3.04 GiB），`file` 确认为 7-zip archive，临时文件已转为正式文件。仅完成下载及大小、格式核对，未解压、读取包内内容或执行正式交付验收；后续材料检查从此远端原件开始。
+2026-10-10，按本人要求选用范浩良 [01:02 的后一份附件](https://applink.feishu.cn/client/chat/open?openChatId=oc_5997c8c1de4831e21aab4ea01154e699&position=146)，消息 ID `om_x100b63a5ad67e8a0b4c1d75d35fd06f`。原包保留于 `fayu-dev-tsk:/home/tsk/downloads/darpa-20261010/DARPA实际数据交付_2026-10-09.7z`，3,267,913,026 字节。本轮按授权解压到后端 `/home/tsk/projects/darpa_fullstack/darpa_backend/data/knowledge/deliveries/2026-10-09-fanhaoliang/DARPA实际数据交付_2026-10-09/`；检查报告与证据放在同批次父目录的 `inspection-20261010/`，LifeKernel 本机未保存原件。保留原交付文件，未导入数据库或执行 embedding。
+
+离线检查确认 825 项目、4,909 公告、14,433 材料（825 项目正文、4,706 公告正文、8,902 附件）；原件、路径、大小及关系基础结构一致。根目录六 CSV 扩展字段与现有固定表头不兼容，但 `schema_reference/` 六表与核心字段逐行一致。按原约定字段校验仍有 1,072 条来源 URL 含未编码空格；两张 warnings 各多一条已有关联的记录，需重新生成。203 公告无正文、11 份正文仅为占位文字；随包来源核查记录另有 36 公告只有数据库附件清单、347 官网清单未知、7 对公开活动资源未取得合格原件及 3 对身份／归属待核，未实时重查官网。带 PDF 后缀的 4,937 文件及一个无后缀 PDF 均可打开；517 ZIP 的 1,989 非空成员均找到同公告下内容一致的独立原件，两个空成员在包内已登记缺失。1 份 IFM 暂无解析支持。直接项目关系只覆盖 825 份项目正文，查询相关附件需通过项目—公告关系取得公告范围。具体依据、检查范围与后续建议见[交付包检查](../../../../research/darpa/2026-10-10-delivery-package-audit.md)；当前尚未通过接收校验或完整来源覆盖验收。
 
 用户要求知识库作为独立一级界面，具体库内容页不显示平台侧栏或其他知识库。前端 `/knowledge-bases` 为卡片总览，`/knowledge-bases/[id]` 为独立详情，提供返回列表；保留登录和管理员权限。2026-10-09按本人最新授权，列表仅材料与状态两列，处理日志统一在详情；待处理取消位于状态旁。材料类型彩色标签跟随标题，列表隐藏文件格式和大小，详情下载原件旁保留大小；重复归属去重，chunk原始metadata隐藏。每份材料只显示一枚综合状态：正文完成但摘要待处理／生成时为“处理中”，摘要失败为“部分失败”，全部完成为“处理完成”。详情默认“内容”，四页签为内容／分段／材料信息／处理日志；支持原件正文并排或单侧阅读，AI摘要折叠放在正文上方，默认中文、可切换原摘要。分段按parent_chunk_id递归嵌套，同层按chunk_index排序，命名为“完整上下文”和“检索片段”；摘要位于文档层，图片文字／描述挂在所属片段下。筛选保留祖先，检索进入自动展开并定位命中。完整日志保留历史批次及中文摘要状态；旧诊断“未记录”。前端最新提交 `caf56bb`、未push，原目录build与TypeScript／ESLint通过，7000已重启；浏览器仍受既有URL策略限制，未完成实际交互验收。顶部范围按当前库材料metadata生成项目／公告选项，列表在前端过滤，检索在ES召回前过滤，同时选择取交集。实现、运行和验证见[材料检查界面](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md)。
 
@@ -181,7 +186,7 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
-- 用户继续讨论时先读取开发记录和真实材料demo记录；接入代码、迁移脚本、隔离环境端到端及四项目真实材料解析/检索已完成。正式批次候选压缩包已于 2026-10-10 从范浩良私聊直接下载到开发机，原件路径见“当前产物”，内容仍待解压检查与验收；生产部署未执行，test库网页体验待用户登录验收。全域预算／Award／成果模型不在此次接入实现范围内。
+- 用户继续讨论时先读取开发记录和真实材料demo记录；接入代码、迁移脚本、隔离环境端到端及四项目真实材料解析/检索已完成。范浩良后一份正式批次候选已于 2026-10-10 在开发机完成解压与离线检查，后续从[交付包检查](../../../../research/darpa/2026-10-10-delivery-package-audit.md)恢复格式处理、URL 修正、提醒表更新与覆盖限制；尚未导入。生产部署未执行，test库网页体验待用户登录验收。全域预算／Award／成果模型不在此次接入实现范围内。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
 - 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
 - 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。
