@@ -127,6 +127,8 @@ issues 三表保留历史问题与处理结论，字段为 `entity_type,entity_i
 
 新增的 `followup-issues.csv` 单独记录 20 条事项：11 条官网存在文字的缺正文记录、6 条 SBIR 访问受限记录、1 份 IFM 和 2 条历史关系问题。其中 6 条实质正文补采后为 resolved，其余 14 条保持 open。接收材料中的对应 issues 同步更新，原交付归档保留，未替用户填写 accepted 或验收人。
 
+2026-10-10 按本人要求补齐 IFM 问题归属：开发机 `inspection-20261010/document-processing-issues.csv` 保存材料 ID、文件名、类型、open 状态、问题原因、公告 ID／编号／标题、直接与经公告关联的项目 ID、原件相对路径、官网来源、证据目录、后续处理、负责人和核查日期。材料属于 WALRUS 公告 PS05-01；现有两张关系表均无其对应项目关系，项目字段留空并注明依据，不从标题推断。`readiness-20261010/` 与 `supplement-20261010/` 的 followup 表中同一 IFM 行指向该明细表，原版本保存为各目录的 `followup-issues.before-ifm-ownership.csv`。回读验证 CSV 字段、原件存在性、材料与公告归属一致，且两份 followup 均仅修改该行，仍为 6 resolved／14 open。明细放在检查目录，当前接收程序只允许三种固定 issues 文件，未将新增文件放入 ready 包，未修改材料归属或导入程序。
+
 ## 文件可读性
 
 - 4,937 份带 `.pdf` 后缀的文件全部通过 PyMuPDF 打开，共 89,264 页，没有发现密码要求、修复打开或无法打开的文件。另一个无后缀文件经后端内容识别确认为 24 页 PDF，也可打开；可识别 PDF 共 4,938 份。此次没有对全部页面运行 OCR 或图像完整性验收。

@@ -74,6 +74,8 @@ sources:
 
 ## 当前产物
 
+2026-10-10，按本人要求，在开发机同批次 `inspection-20261010/document-processing-issues.csv` 登记 IFM 处理问题及归属：状态 open，关联 WALRUS 公告 PS05-01，明确原件路径、缺模板及待转换条件；现有材料与公告关系表均未记录对应项目，项目字段留空并注明。两份 followup 中原 IFM 行已指向明细表，回读核对通过，原版本保留；明细留在检查目录以符合当前接收包固定 issues 文件要求。详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)。
+
 2026-10-10，IFM 进一步核查：可读出访客姓名、国籍、签证、护照、来访日期和目的等字段名，尚未完整解析或证明为空表；2005 年 WALRUS 精确公告的官网资源仅有该 IFM，没有 PDF／ITP。原软件配套 `DARPA60.itp` 后打印 PDF 有 IBM 文档依据，但模板和可用软件环境仍缺。同包另一公告已含 2013 年版 `DARPA60.pdf`，现有 AnyDoc 成功提取“美国永久居民及外国人来访申请表”；可供同类表单参考，未替代 IFM 或改变归属。原件与诊断保留开发机，详见[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md#文件可读性)。
 
 补采后的 `ready-20261010` 完整校验零错误、4164条提醒，真实DARPA test库CLI plan退出码0，14439份新增／0复用。6份新增正文按材料ID核对文件内容与采集结果一致。后续接收使用此持久目录，原 `.test-impact/darpa-readiness-20261010/package/` 为补采前预演快照。
