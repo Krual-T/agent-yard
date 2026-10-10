@@ -19,13 +19,16 @@ import yaml
 
 
 TIMEZONE = ZoneInfo("Asia/Shanghai")
+MAX_RECENT = 5
+MAX_FIXED = 2
 MARKER_START = "<!-- memory-recent:start -->"
 MARKER_END = "<!-- memory-recent:end -->"
+FIXED_MARKER = "<!-- memory-recent:fixed -->"
 EMPTY_RECENT = "_暂无近期记忆入口。_"
 RESERVED_MARKDOWN = {"index.md", "log.md"}
 INDEX_LINE_RE = re.compile(
     r"^- \[(?P<title>[^\]\n]+)\]\((?P<link>[^)\n]+)\) — "
-    r"(?P<description>.+)$"
+    r"(?P<description>.+?)(?: (?P<fixed><!-- memory-recent:fixed -->))?$"
 )
 
 
@@ -34,6 +37,7 @@ class IndexEntry:
     """One Wiki link selected for AGENTS.md."""
 
     wiki_path: str
+    fixed: bool = False
 
 
 @dataclass(frozen=True)
@@ -168,6 +172,7 @@ def _parse_index(content: str, project_root: Path) -> list[IndexEntry] | None:
         entries.append(
             IndexEntry(
                 _wiki_relative_from_link(match.group("link"), project_root),
+                match.group("fixed") is not None,
             )
         )
     return entries
@@ -191,6 +196,11 @@ def parse_recent(
 
 def validate_index_entries(entries: list[IndexEntry], project_root: Path) -> list[str]:
     errors: list[str] = []
+    if len(entries) > MAX_RECENT:
+        errors.append(f"recent memory index exceeds capacity {MAX_RECENT}: {len(entries)}")
+    fixed_count = sum(entry.fixed for entry in entries)
+    if fixed_count > MAX_FIXED:
+        errors.append(f"fixed recent memory routes exceed capacity {MAX_FIXED}: {fixed_count}")
     paths = [entry.wiki_path for entry in entries]
     if len(paths) != len(set(paths)):
         errors.append("recent memory index contains duplicate Wiki routes")
@@ -214,6 +224,8 @@ def validate_index_entries(entries: list[IndexEntry], project_root: Path) -> lis
         title = str(data.get("title", ""))
         if "]" in title:
             errors.append(f"recent memory page title contains unsupported ']': {page}")
+        if FIXED_MARKER in str(data.get("description", "")):
+            errors.append(f"recent memory page description contains the fixed marker: {page}")
     return errors
 
 
@@ -222,7 +234,8 @@ def _render_index_line(entry: IndexEntry, project_root: Path) -> str:
     data, _ = parse_concept(page)
     title = str(data.get("title", "")).strip()
     description = str(data.get("description", "")).strip()
-    return f"- [{title}](wiki/{entry.wiki_path}) — {description}"
+    suffix = f" {FIXED_MARKER}" if entry.fixed else ""
+    return f"- [{title}](wiki/{entry.wiki_path}) — {description}{suffix}"
 
 
 def render_recent(entries: list[IndexEntry], project_root: Path) -> str:
@@ -259,6 +272,11 @@ def touch_index(entries: list[IndexEntry], wiki_path: str) -> list[IndexEntry]:
     existing = next((entry for entry in entries if entry.wiki_path == wiki_path), None)
     updated = [entry for entry in entries if entry.wiki_path != wiki_path]
     updated.insert(0, existing or IndexEntry(wiki_path))
+    while len(updated) > MAX_RECENT:
+        victim = next((index for index in range(len(updated) - 1, -1, -1) if not updated[index].fixed), None)
+        if victim is None:
+            raise ValueError(f"cannot reduce recent memory index to capacity {MAX_RECENT}")
+        updated.pop(victim)
     return updated
 
 

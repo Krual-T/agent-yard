@@ -49,7 +49,7 @@ uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --touch projec
 uv run .agents/skills/using-wiki/scripts/memory_index.py maintain --drop projects/lifekernel.md
 ```
 
-按近期相关性选择入口，保持简短；查过一次不必加入，当前不再常用可移除。不设固定条数、固定名额或按访问顺序自动淘汰。两条命令分别用于加入和移除入口，脚本不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
+按近期相关性选择入口；实际使用且仍有近期复用价值时更新顺序，不再相关时移除。容量与固定规则沿用 AGENTS.md，`--touch` 超出容量时只淘汰最冷的非固定入口，不删除 Wiki 正文。索引会过时，不代表记忆失效；当前不设固定天数的自动过期。脚本不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
 
 完成一批内容修改后，同步导航、日志与检索索引：
 

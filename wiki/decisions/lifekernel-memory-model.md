@@ -43,7 +43,7 @@ sources:
 
 - 产生以后仍需回想的信息时，优先更新已有主题页，必要时创建普通 OKF 页面，不先写临时候选再等待晋升。
 - 本人直接、明确、持续有用且无冲突的陈述可以自动写入；推断和冲突内容不写成正式结论，可以使用原生 `status: draft` 或在正文中明确主体与不确定性。
-- 按近期相关性选择入口，保持简短；查询过一次不必加入，不再常用时移除。没有固定五条、固定两条或按访问顺序自动淘汰的要求。
+- 索引有时效性。2026-10-10本人进一步明确索引会过期，维护方式应与之前相近；据此恢复原有容量5、最多固定2个入口及近期使用顺序的淘汰策略。实际使用且仍有近期复用价值时更新顺序，不再相关时移除；固定入口只免于容量淘汰，不表示永久有效。当前不是按固定天数自动失效。[本人澄清](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 - 移出索引不删除、移动或降级 Wiki 页面；找不到入口时仍可检索 Wiki 原文。
 - `using-wiki/scripts/memory_index.py` 维护入口、导航和更新日志，不决定记忆的长短期性质，不管理记忆生命周期。读写流程见[using-wiki](../../.agents/skills/using-wiki/SKILL.md)。
 
@@ -71,4 +71,4 @@ sources:
 
 2026-08-26曾用“单一存储与热缓存”描述记忆机制，取代更早的晋升状态机和通用时间扩展。早期维护逻辑曾错误地在淘汰入口时删除 Wiki 页面，之后已经分离入口和正文保存。[当时决定](conversation://lifekernel/2026-08-26-single-store-hot-cache) [原始设计](git://lifekernel/181b0fe-continuity-design)
 
-2026-10-10先将记忆 skill 改为 `using-wiki`，随后按本人的进一步澄清，把 `continuity/handoffs/active` 下31篇记忆迁到现有主题目录或 Wiki 根目录，保留内容与来源、更新引用；索引脚本改名为 `memory_index.py`，移除容量淘汰和固定入口机制。Git 保留迁移前版本，不以 Git 历史替代当前可检索记忆。[本次澄清](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
+2026-10-10先将记忆 skill 改为 `using-wiki`，随后把 `continuity/handoffs/active` 下31篇记忆迁到现有主题目录或 Wiki 根目录，保留内容与来源、更新引用；索引脚本改名为 `memory_index.py`。助手一度连同容量淘汰和固定入口机制一起移除，本人指出索引仍有时效性、应沿用之前的维护方式后恢复；目录简化和脚本新名保留。Git 保留迁移前版本，不以 Git 历史替代当前可检索记忆。[本次澄清](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)

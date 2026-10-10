@@ -127,7 +127,7 @@ class MemoryIndexTests(unittest.TestCase):
                         memory_index.maintain(root, datetime(2026, 10, 10, tzinfo=self.timezone), "", drop=[invalid])
                     self.assertEqual(self.snapshot_project(root), before)
 
-    def test_touch_adds_route_without_evicting_other_memories(self) -> None:
+    def test_touch_evicts_oldest_route_but_preserves_all_memory_pages(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
@@ -151,14 +151,13 @@ class MemoryIndexTests(unittest.TestCase):
                     "projects/topic-1.md",
                     "projects/topic-2.md",
                     "projects/topic-3.md",
-                    "projects/topic-4.md",
                 ],
             )
             for index in range(6):
                 self.assertTrue((root / f"wiki/projects/topic-{index}.md").is_file())
             self.assertEqual(memory_index.check_state(root), [])
 
-    def test_touch_reorders_existing_route_without_duplication(self) -> None:
+    def test_touch_protects_fixed_route_and_reorders_without_duplication(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_project(root)
@@ -171,7 +170,7 @@ class MemoryIndexTests(unittest.TestCase):
                     memory_index.IndexEntry("projects/topic-1.md"),
                     memory_index.IndexEntry("projects/topic-2.md"),
                     memory_index.IndexEntry("projects/topic-3.md"),
-                    memory_index.IndexEntry("projects/topic-4.md"),
+                    memory_index.IndexEntry("projects/topic-4.md", fixed=True),
                 ],
             )
             now = datetime(2026, 8, 26, 9, tzinfo=self.timezone)
@@ -186,15 +185,26 @@ class MemoryIndexTests(unittest.TestCase):
                     "projects/topic-0.md",
                     "projects/topic-1.md",
                     "projects/topic-2.md",
-                    "projects/topic-3.md",
                     "projects/topic-4.md",
                 ],
             )
 
             memory_index.maintain(root, now, "", "projects/topic-4.md")
             entries = self.read_cache(root)
-            self.assertEqual(entries[0], memory_index.IndexEntry("projects/topic-4.md"))
-            self.assertEqual(len(entries), 6)
+            self.assertEqual(entries[0], memory_index.IndexEntry("projects/topic-4.md", fixed=True))
+            self.assertEqual(len(entries), 5)
+            self.assertEqual(memory_index.check_state(root), [])
+
+    def test_check_reports_capacity_and_fixed_slot_overflow(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_project(root)
+            for index in range(6):
+                self.write_page(root, f"projects/topic-{index}.md")
+            self.set_cache(root, [memory_index.IndexEntry(f"projects/topic-{index}.md", fixed=index < 3) for index in range(6)])
+            errors = memory_index.check_state(root)
+            self.assertTrue(any("exceeds capacity 5" in error for error in errors))
+            self.assertTrue(any("fixed recent memory routes exceed capacity 2" in error for error in errors))
 
     def test_no_touch_preserves_order_updates_metadata_and_log(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
