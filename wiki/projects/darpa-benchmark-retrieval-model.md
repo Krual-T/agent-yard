@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: image-zip-preparation
+    resource: ../../research/darpa/2026-10-11-image-padding-and-zip-preparation.md
+    author: system:jarvis
   - id: prod-es-switch
     resource: ../../research/darpa/2026-10-11-prod-es-capacity.md
     author: system:jarvis
@@ -79,6 +82,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-11，本人要求导入前关闭服务、导入时再启动。开发机 DARPA API／Celery／前端已停止，7000／7006 无监听，共享 Docker 保留，知识库未重导。图片请求对不足 11 像素的边补白，真实历史小图 OCR 与描述通过；后端提交 `f993afc`，完整回归 1,091 passed、14 skipped，未推送。新待导入目录 `ready-flat-20261011` 有 13,922 份独立文档，1,987 份按 ZIP 包名改名，每份保留自己的 UUID；检查 0 errors／4,164 warnings，正式库 dry-run 13,922 new／0 reused。本人追问“一包解出多文件应各有 ID，原 ZIP 应移到特殊位置”：已核对交付包本来就有各成员独立 ID，原 ZIP 仍在旧目录，集中归档尚未完成，进一步 ZIP 修改及导入暂停。CLI 无模型请求退避、模型限并发仅进程／事件循环内且最多排队 30 秒；Celery 有任务级指数退避但该 CLI 不使用。鲁棒性与可观测性仍在讨论，未实施。详见[图片、ZIP 及进度核对](../../research/darpa/2026-10-11-image-padding-and-zip-preparation.md)。
 
 2026-10-11，本人确定 ZIP 在数据准备阶段解压成单个文档，文档名称前加压缩包名称和 `(zip)` 提示，知识库按单个文档处理与展示。命名示例为 `20030305155208(zip)_BAA03-17(PIP).doc`；该示例是对本人规则的具体表达。此前建议的 ZIP—成员展开关系不再作为本次接收方向。当前包的 1,989 个非空成员已存在同公告独立材料，准备数据时应复用并更新相应名称及清单，避免重复登记；本轮仅确认方向和记录决定，尚未修改交付包或重新导入。
 
