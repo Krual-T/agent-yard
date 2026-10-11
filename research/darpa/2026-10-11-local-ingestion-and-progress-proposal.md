@@ -1,8 +1,8 @@
 # DARPA 本地接收、附件来源和处理进度讨论稿
 
-2026-10-11。用户希望明确 ZIP 原件放置、上传 metadata、本地直接调用后端能力，以及整包处理进度的展示。本轮只核对代码和整理方案；服务保持关闭，文件未迁移，未导入，未改应用代码。
+2026-10-11 起草，2026-10-12 更新。用户希望明确 ZIP 原件放置、文档 metadata、本地直接调用后端能力，以及整包处理进度的展示。用户已授权 `_archives` 校验和资料整理；metadata 明确指将来随文档分段进入向量数据库、供检索使用的属性，并要求考虑其他知识库的不同字段。metadata、接收复用和进度部分仍为讨论建议，未实施迁移；服务保持关闭，未正式导入。
 
-代码基线为开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `f993afc` 及原有 7 份分页暂存变更；前端读取同级 `frontend/components/knowledge/`。此稿的建议尚未实施。
+代码基线为开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `f993afc`、原有 7 份分页暂存变更及本轮归档校验改动；前端读取同级 `frontend/components/knowledge/`。
 
 ## 1. 当前目录与建议位置
 
@@ -18,30 +18,45 @@
 
 新准备包内部保留 `programs/`、`notices/`、三张实体清单、三张关系清单、`issues/`、`warnings/` 和 README。公告附件现有结构为 `notices/sam/<公告ID>/attachments/<文档UUID>/<文件名>`。
 
-“公共附件相关文件夹”的具体指代已向用户询问。按每个公告的附件目录理解，建议在现有 `attachments/` 下设 `_archives/<压缩包UUID>/<原ZIP名称>`，独立成员继续保留原位置和 UUID。复制原 ZIP 到新准备包的归档位置、核验对应关系后，旧交付材料仍保留为来源。当前没有执行该动作。
+新准备包各公告的 `attachments/_archives/<压缩包UUID>/<原ZIP名称>` 已放入 517 份 ZIP 原件，共 866,834,233 字节，与旧准备包逐字节一致。独立成员继续保留自己的位置和 UUID，旧交付材料保留。
 
-原 ZIP 不列入 `documents.csv`，对应记录由已有 `zip-members-prepared-20261011.csv` 保存，补充原 ZIP 的准备包相对路径。当前校验会把 `attachments/_archives` 当成原件目录，并拒绝包中任何未登记文件，因此上述布局需要扩展明确的归档目录和来源清单规则，不能直接移动后沿用原 dry-run 结论。归档 CSV 登记的安全路径才纳入非解析原件，其他未登记文件继续报错；不能全局忽略未登记文件。对应表覆盖一包多成员、同一成员多包及嵌套包来源；archive_id 为来源归档标识，不要求它对应知识库文档。两个零字节成员仍记录问题，不计作有效待解析文档。
+包根新增可选 `archives.csv`，列为 `archive_id,notice_key,relative_path`。校验要求小写 UUID4、与文档 ID 分离、公告存在、路径符合该公告的归档目录、原件为安全普通 ZIP 文件。归档不列入 `documents.csv`，不生成文档或解析任务，其他未登记文件仍报错。`inspection-20261010/zip-members-archived-20261012.csv` 在既有成员对应表上补充归档相对路径，覆盖一包多成员、同一成员多包及嵌套包来源。两个零字节成员仍记录问题，不计作有效待解析文档。
 
 如果用户指系统统一资源目录，则需通过现有存储与资源登记处理，手工放入 `objects/` 不会自动成为可下载附件。当前知识库永久资源与 Agent 会话附件有不同生命周期，不将原 ZIP 放进会话临时附件。
 
-## 2. metadata 已有能力与补充范围
+## 2. 文档 metadata、向量过滤与关系数据库
 
 当前 `POST /api/knowledge-bases/{knowledge_base_id}/documents/upload` 以 multipart 接收 `file`、`title`、`file_name`、`folder_path`、`channel`、JSON 字符串 `custom_metadata`，返回 HTTP 202。202 表示接收并安排处理，处理完成另查文档状态。
 
 `custom_metadata` 当前保存到文档。DARPA 项目／公告归属由导入 CSV 生成，进入内部 `metadata`；目录展示及检索过滤读取内部 `document_type`、`program_nids`、`notice_ids`。单纯把同名字段放进 `custom_metadata` 不会建立归属。
 
-建议保留两类字段：
+用户所说的 metadata 是每份文档的检索属性；生成分段时，允许过滤的属性复制到该文档的全部相关向量记录，作为过滤条件使用。属性本身不需要另做 embedding。关系数据库保存权威值，ES 保存可以重新生成的查询副本。
+
+建议以知识库为单位定义字段名、类型、是否必需及是否允许过滤。DARPA 定义 `document_type`、`program_nids`、`notice_ids`；其他知识库可以定义自己的分类和关联 ID。通用接收服务按所属知识库定义校验业务 metadata，系统维护 `knowledge_base_id`、`document_id`、`chunk_id`、处理状态及内部批次字段。DARPA 接收适配负责从 CSV 生成字段值、核验项目与公告存在及归属规则。
+
+关系数据库的记录安排：
 
 | 数据 | 存放与用途 |
 | --- | --- |
-| 文档 ID、知识库 ID | 正式身份参数；本地整包复用清单 UUID，普通 HTTP 上传由服务生成文档 ID 并返回 |
-| 材料类型、项目 ID、公告 ID、来源 URL | 经服务校验的业务字段；生成已有内部 metadata，支持目录与检索范围 |
-| ZIP 来源 | 文档 `custom_metadata` 的 `archive_sources` 数组；每项包含 archive_id、archive_name、member_path，兼容同一材料多来源 |
-| 项目／公告其他展示字段 | 按业务 ID 从业务数据库查询，不复制整行到每个分段 |
+| 知识库及其字段定义 | `knowledge_bases` 已有，需扩展字段定义的持久化；当前没有 metadata_schema 配置，具体迁移尚未实施 |
+| 文档及其完整业务 metadata | `knowledges.custom_metadata` 保存经所属知识库字段定义校验的业务属性，`knowledges.metadata` 保留内部处理信息；DARPA 现有业务属性的存量值及读取位置须随实施统一调整，避免两列长期保存同一业务属性 |
+| 知识库→文档→分段 | 现有 `knowledges.knowledge_base_id`、`chunks.knowledge_id` 等外键保留 |
+| 文档→原件／解析资源 | 复用 `resources`、`resource_bindings`；处理阶段沿用已有 spans 和状态 |
+| 文档→项目／公告 | 当前归属保存在文档 metadata 数组，项目、公告及项目公告关系已有业务表；本次不新增重复权威关系表 |
+| ZIP→独立成员 | 当前只有准备目录中的 CSV。若应用要展示来源，可在文档 JSONB 保存 `archive_sources` 数组，每项含 archive_id、archive_name、member_path；尚未接入数据库 |
+| 项目／公告其他展示字段 | 按业务 ID 从业务数据库查询，向量记录只携带过滤所需字段及关联 ID |
 
 ZIP 原件相对路径保留在准备包对应表；不要把开发机绝对文件路径作为 API 的可访问下载地址。应用内若要提供“下载来源 ZIP”，需要注册资源并建立有效资源绑定，不能只保存一个本地路径后声称可下载。本次知识库 UI 仍按独立文档展示，不增加文档到文档的 ZIP 树。现有整包接收把 custom_metadata 写为 `{}`，CSV 额外列又会忽略，因此来源对应表需要由本地接收入口明确读取、按文档 ID 合并，才能把 archive_sources 入库；当前尚未实现。
 
-扩展上传时采用明确的可校验业务字段，服务控制处理状态、内部批次标记及权限。不能开放对内部 metadata 的任意覆盖。现有上传 API 和业务服务需要补充业务归属参数。清单 UUID 的现有消费者为本地 CLI，HTTP 继续由服务生成 ID；底层 `repository.create_document` 已支持可选 `document_id`，不需要新增 ID 表。
+HTTP 和本地 CLI 共用按知识库定义校验的业务 metadata 参数，DARPA 字段通过该参数传递。检索入口使用字段过滤条件，服务核验所属库、字段和类型后转换为 ES 查询。必须在选取 top-k 之前限制范围；检索后按 ID 查库适合补齐展示信息，事后过滤无法补回此前漏掉的候选。清单 UUID 的现有消费者为本地 CLI，HTTP 继续由服务生成 ID；底层 `repository.create_document` 已支持可选 `document_id`，不需要新增 ID 表。
+
+当前 ES 写入白名单包含 `document_type`、`program_nids`、`notice_ids`；检索请求仅支持后两项归属过滤，尚未提供通用业务属性过滤。普通 custom_metadata 不会自动进入 ES。共享索引 `darpa_knowledge_chunks` 也不能直接接受任意动态类型，同名字段会共享 mapping。字段通用化需要同时处理上传、整包接收、普通分段、摘要、图片、单段重索引和检索入口，不能只改上传表单。
+
+ES 物理字段方案须在实施前按实际版本验证：当前的 ID／类别过滤可以使用 keyword 语义；[flattened 官方说明](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/flattened)允许任意键且只占一个 mapping 字段，但普通叶子值按 keyword 处理，范围比较遵循字符串顺序，不能承诺数值和日期范围语义。这里先确定每库字段定义、SQL 权威值和 ES 查询副本的职责；尚未选定适用于后续数值／日期需求的物理映射，也没有执行索引迁移。
+
+本轮确定接收时的业务属性保存与检索传播。现有重索引会重新生成 embedding；仅修改属性而保留向量的同步能力尚未实现，不能直接以现有分段索引状态认定其完成。字段定义变更若影响现有值或 mapping，实施前需要专门的数据校验与索引迁移方案。
+
+2026-10-12 独立审阅已实读目标仓库并通过上述职责讨论；结论不包含通用 metadata 的实现、迁移或数值／日期索引映射验收。
 
 ## 3. 网络上传和本地调用
 
