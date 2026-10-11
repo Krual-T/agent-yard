@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: prod-es-switch
+    resource: ../../research/darpa/2026-10-11-prod-es-capacity.md
+    author: system:jarvis
+  - id: parsing-issues-inventory
+    resource: ../../research/darpa/2026-10-11-parsing-issues-inventory.md
+    author: system:jarvis
   - id: delivery-package-audit
     resource: ../../research/darpa/2026-10-10-delivery-package-audit.md
     author: system:jarvis
@@ -73,6 +79,10 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-11 22:59，按本人“切换一下，然后盘点之前解析问题”的要求，开发机 DARPA 后端 `.env` 的 ES endpoint、账号密码及 trusted origins 已切至 `algorag-prod-6ys`，通过既有服务脚本重启 API 和 Celery。新进程无旧配置环境覆盖；应用实际连接和认证通过，创建 `darpa_knowledge_chunks` 成功，1024 维 int8_hnsw、1 主分片／1 副本。临时配置验证记录写入、读回和删除成功，ES 文档数恢复为 0，四条知识库定义保留且文档数均为 0。整包解析没有恢复，密码仅在远端 `.env`，未进入 Git。详见[切换验证](../../research/darpa/2026-10-11-prod-es-capacity.md)。
+
+同轮形成[历史解析问题盘点](../../research/darpa/2026-10-11-parsing-issues-inventory.md)：09:49 的 6,043 份失败中，5,886 为 ES 拒写、134 为模型操作错误、12 为 AnyDoc 读取错误、11 为模型并发锁失败；末次停止快照另增 93 份，未逐项恢复根因。优先待修为全局 ES 不可写时暂停、结构化错误保存、模型限流／锁等待、小图尺寸及旧 DOC 转 PDF；4 份大文件仍须沿用 100 MiB 导入配置，预演没有检查该限制。ZIP 成员关系／通用展开、IFM 兼容、中断收尾异常及真实回归 ES 503 尚未解决；URL、CSV 额外列、XLS 格式映射、分页与 6 条正文补采已有处理。此次切换不代表这些程序缺陷已修复，也未确认 prod 应用总配额足够整包重导。
 
 2026-10-11 22:41，本人提供独立的 RAG prod ES 应用 `algorag-prod-6ys` 并放行开发机公网出口 `182.92.185.42` 后，只读认证成功。容量查询为 77 个索引、212,287 条活跃 ES 记录，主分片向量内存估算 245,556,948 字节（约 0.246 GB），含副本约 0.491 GB；应用内存上限与计费内存未取得。全部向量采用 1024 维 int8_hnsw，索引无只读标记。本人询问修改 `.env` 是否足够，本轮只核对切换条件，未修改配置、重启或重新导入。切换涉及 ES endpoint／账号密码及 trusted origins，需重启 DARPA API 和 Celery worker；索引名继续使用 `darpa_knowledge_chunks`。密码不进入 Wiki 或 Git。详见[prod 容量及配置核对](../../research/darpa/2026-10-11-prod-es-capacity.md)。
 
