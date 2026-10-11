@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: local-ingestion-progress-proposal
+    resource: ../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
+    author: system:jarvis
   - id: image-zip-preparation
     resource: ../../research/darpa/2026-10-11-image-padding-and-zip-preparation.md
     author: system:jarvis
@@ -82,6 +85,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-11，本人进一步询问公共附件相关目录、上传 metadata、开发机本地直接调用 API 后的业务方法，并说明“思考进度”意为请助手思考处理进度展示。代码确认普通上传已接收 custom_metadata，整包 CLI 已直接调用后端服务；DARPA 归属依赖内部 metadata，普通上传尚无这些归属及指定 UUID 的服务参数。附件归档位置和接收复用的建议仍在[讨论稿](../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md)中，尚未实施；当前交付校验会拒绝未登记归档文件，不能只在准备包增加 ZIP 子目录。服务保持关闭、资料未迁移、未导入。
 
 2026-10-11，本人要求导入前关闭服务、导入时再启动。开发机 DARPA API／Celery／前端已停止，7000／7006 无监听，共享 Docker 保留，知识库未重导。图片请求对不足 11 像素的边补白，真实历史小图 OCR 与描述通过；后端提交 `f993afc`，完整回归 1,091 passed、14 skipped，未推送。新待导入目录 `ready-flat-20261011` 有 13,922 份独立文档，1,987 份按 ZIP 包名改名，每份保留自己的 UUID；检查 0 errors／4,164 warnings，正式库 dry-run 13,922 new／0 reused。本人追问“一包解出多文件应各有 ID，原 ZIP 应移到特殊位置”：已核对交付包本来就有各成员独立 ID，原 ZIP 仍在旧目录，集中归档尚未完成，进一步 ZIP 修改及导入暂停。CLI 无模型请求退避、模型限并发仅进程／事件循环内且最多排队 30 秒；Celery 有任务级指数退避但该 CLI 不使用。鲁棒性与可观测性仍在讨论，未实施。详见[图片、ZIP 及进度核对](../../research/darpa/2026-10-11-image-padding-and-zip-preparation.md)。
 
