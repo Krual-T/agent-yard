@@ -74,6 +74,8 @@ sources:
 
 ## 当前产物
 
+2026-10-11 09:55，按本人要求查明正式 ES 写入拒绝：阿里云 Serverless 的 `darpa_knowledge_chunks` 已设 `index.blocks.read_only_allow_delete=true`，原因明确为应用向量内存达到 3.00 GB／3 GB 上限。当前应用可见 153 个索引，不能将总用量全部归于 DARPA；目标索引有 157,851 条 ES 文档，应用各索引实际向量内存明细未取得。健康状态 green 仍可能只读。程序 `_bulk` 丢弃逐条错误详情，导致页面只显示统一写入失败。09:56:28 回读 4,522 completed、6,094 failed、8 postprocess_failed、5 processing、3,293 unprocessed、517 archived；7 分钟内完成数不变、失败增加 59。建议暂停后处理应用内存配额，再确认只读解除并恢复材料；本轮仅诊断，原进程未暂停、未调整收费配额、未删除或重试。此问题与前轮隔离 ES 并发测试的 503 分别记录。证据及恢复方向见[ES 写入拒绝原因](../../research/darpa/2026-10-10-delivery-package-audit.md#2026-10-11-0955-es-写入拒绝原因)，开发机原始响应 `inspection-20261010/es-readonly-diagnosis-20261011.json`。
+
 2026-10-11 09:49:51，本人追问剩余数量及 ZIP 模型。开发机正式批次只读回读：4,522 completed、517 archived、6,035 failed、8 postprocess_failed、5 processing、3,352 unprocessed，合计 9,400 份尚未完成（归档 ZIP 不计入待解析）。6,043 份失败／部分失败按当前错误文案分为 5,886 ES 索引写入拒绝、134 模型操作错误、12 AnyDoc 读取错误、11 模型并发锁获取失败；末尾日志仍连续出现 ES 写入拒绝，具体底层 ES 原因未查明。原进程 3828817 仍运行，本轮未暂停、重试或修改应用。证据为开发机检查目录 `production-status-20261011T014951Z.json`。当前优先问题是持续的 ES 写入失败。同时确认当前 AnyDoc 适配器不接收普通 ZIP；导入标记 `delivery_archive` 并跳过解析，UI 仅显示归档材料行，缺少文档到文档的成员关系。此前 ZIP 展开建议需要扩展成员关系、API 与 UI，尚未实施或获本人采纳。
 
 2026-10-11，按本人要求修复分页并部署到开发机：每层每页 30 项，项目／公告展开后请求子节点，全库搜索，文档页刷新等待上轮结束；后端仍读取全库轻量目录列，只加载当前页完整材料。真实前端 HTTP 8 次请求验证通过，首屏从 7.650 秒／18.6 MB 降至 1.239 秒／45 KB；前端构建、TypeScript 与修改组件 ESLint 通过，提交 `928468d`、未 push。分页专项通过，提交门禁 784 passed；完整回归 1,081 passed、14 skipped、1 failed，失败为既有 5 并发导入测试的 ES `_delete_by_query` HTTP 503，单项复跑仍失败，具体成因待查。后端 7 个分页文件已暂存、未提交，保留现场；API 已加载分页修改。浏览器无登录态，未完成点击验收。

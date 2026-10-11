@@ -4,6 +4,27 @@
 
 ## 正式整包导入（2026-10-10）
 
+### 2026-10-11 09:55 ES 写入拒绝原因
+
+本人要求查明 ES 拒绝写入的原因。通过开发机既有配置和凭据，只读查询阿里云 ES Serverless 8.17 的 `darpa_knowledge_chunks` 索引。索引 `_settings?flat_settings=true&include_defaults=true` 明确返回：
+
+```text
+index.blocks.read_only_allow_delete = true
+index.blocks.read_only_allow_delete_reason = app dense vector mem usage exceed limit, will block indices use mem, current size: 3.00 GB limit size: 3GB
+```
+
+这是应用级向量内存总量达到 3 GB 配额后触发的只读限制。查询与索引健康接口仍可用，健康状态为 green；不能以 green 判断写入可用。目标索引另有单分片向量内存上限 1 GB、存储上限 20 GB，但这次服务端记录的触发原因明确为应用总量。开发机磁盘使用率 81%、剩余 55 GB，与云端的向量内存配额是不同资源。
+
+同一应用当前可见 153 个索引，共 2,839,761 条 ES 文档；目标索引有 157,851 条、主分片存储 1,044,379,739 字节。这些是 ES 文档／分段统计，不能当作原始材料数；磁盘字节不能直接当作向量内存。应用里还存在其他 `algorag_*` 索引，因此不能把 3 GB 全部归于本批 DARPA 材料。本轮没有取得各索引的实际向量内存明细。Serverless `_nodes/stats` 返回带 `mock-node` 的兼容数据，不作为真实节点内存／磁盘证据；带 `filter_path` 的 settings 请求曾返回空对象，也不据此认定没有只读限制。
+
+现有 `_bulk` 仅检查响应 `errors`，遇到逐条错误后丢弃 `items[].error`，统一报 `index.write_failed`，因此页面只显示 `Elasticsearch rejected one or more index writes.`。这是未展示具体原因的程序缺陷。本次直接读取只读原因已经证明当前写入阻碍，不需要向正式索引写测试数据，也未将之前隔离 ES 测试中的 HTTP 503 归因于本次云端配额。
+
+09:56:28 正式批次为 4,522 completed、517 archived、6,094 failed、8 postprocess_failed、5 processing、3,293 unprocessed。相比 09:49，完成数未增加，失败增加 59 份。原进程仍运行，继续解析和 embedding 后遇到同一写入限制；建议暂停批次，处理应用级向量内存配额后确认只读限制解除，再恢复失败和未完成材料。提高配额可能涉及收费；本轮只诊断，没有暂停进程、调整配额、解除保护、删除数据或重试材料。
+
+阿里云[配额说明](https://help.aliyun.com/zh/es/user-guide/adjust-service-quota)区分应用级 `default_app_dense_vector_mem_limit` 与单分片 `default_index_dense_vector_mem_limit`，调整入口在应用详情的计费配额／服务配额；实际配置以本次响应的 3 GB 为准，不套用文档默认值。[服务限制说明](https://help.aliyun.com/zh/es/user-guide/resource-quota-and-service-limits)说明向量内存超限可触发只读限制。
+
+完整只读响应保留开发机 `inspection-20261010/es-readonly-diagnosis-20261011.json`；状态证据为 `production-status-20261011T015628Z.json`。诊断脚本位于后端 `.test-impact/darpa-readiness-20261010/diagnose_es_readonly.py`，凭据只在进程内使用，没有打印或保存。
+
 18:15:47（北京时间）已切换为 **5 份材料并发**。原串行进程 `3740586` 收到 SIGINT 后完整退出，退出码 130；确认退出后，在同一库和批次执行 `process --concurrency 5`，没有重新接收材料。新 Python 进程 `3828817`，tmux 会话 `darpa-production-parallel-20261010`，socket 沿用后端 `.test-impact/darpa-readiness-20261010/import.tmux`。启动脚本为同目录 `run_production_parallel.sh`；日志和结束标记为 `inspection-20261010/production-process-concurrency5.*`，继续使用 100 MiB 上传限制及项目内 TMPDIR。
 
 18:16:21 独立状态回读：**92 completed、3 processing、2 postprocess_pending、13,825 unprocessed、517 archived、0 失败**，证据 `production-status-20261010T101621Z.json`。5 个工作任务覆盖解析和后处理；每份材料依次执行各阶段，已完成材料跳过，单份异常记录后继续其他材料，整库导入互斥锁保留。PaddleOCR 阶段仍受原有最多 4 份限制，AnyDoc 最多 2 份，其他任务可同时执行分段、embedding、索引和摘要。
