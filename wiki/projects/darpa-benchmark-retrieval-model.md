@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: archives-validation
+    resource: ../../research/darpa/2026-10-12-archives-validation.md
+    author: system:jarvis
   - id: local-ingestion-progress-proposal
     resource: ../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
     author: system:jarvis
@@ -85,6 +88,10 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，本人同意 `_archives` 并授权修改校验规则，明确 metadata 指每份文档将来写入向量数据库的业务属性，要求考虑其他知识库字段差异及关系数据库记录。517 份 ZIP 已复制至新准备包各公告的 `attachments/_archives/<archive_id>/`，字节与旧准备包一致；根目录 `archives.csv` 登记归档，独立文档仍为 13,922 份。校验已区分归档和待解析材料，未登记文件继续拒绝。真实包 check 与正式库 plan 均为 0 errors／4,164 warnings，13,922 new／0 reused；专项 124 passed，提交门禁 806 passed，完整回归 1,104 passed／14 skipped。开发机提交 `4c8d782`，仅归档相关五份文件，未推送，原有七份分页暂存变更保留。服务保持关闭、未正式导入。详见[归档验证](../../research/darpa/2026-10-12-archives-validation.md)。
+
+同轮 metadata 讨论建议已独立复核：每个知识库定义自己的字段；文档业务属性以 SQL JSONB 为权威，仅将允许过滤的属性复制至该文档的相关 ES 记录，top-k 之前执行范围过滤，业务详情按 ID 回查。建议复用 custom_metadata 保存业务属性、metadata 保存内部处理信息；现有文档／分段外键和资源绑定继续使用。当前 ES 写入固定 DARPA 三字段、检索入口只开放项目／公告 ID，通用属性传播尚未实施；来源 ZIP 与成员对应表目前仅在 CSV，未进入数据库。上述为讨论方向，尚未得到实施授权，数值／日期 ES 映射与属性更新同步仍未定。详见[讨论稿](../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md#2-文档-metadata向量过滤与关系数据库)。
 
 2026-10-11，本人进一步询问公共附件相关目录、上传 metadata、开发机本地直接调用 API 后的业务方法，并说明“思考进度”意为请助手思考处理进度展示。代码确认普通上传已接收 custom_metadata，整包 CLI 已直接调用后端服务；DARPA 归属依赖内部 metadata，普通上传尚无这些归属及指定 UUID 的服务参数。附件归档位置和接收复用的建议仍在[讨论稿](../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md)中，尚未实施；当前交付校验会拒绝未登记归档文件，不能只在准备包增加 ZIP 子目录。服务保持关闭、资料未迁移、未导入。
 
