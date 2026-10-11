@@ -4,6 +4,14 @@
 
 ## 正式整包导入（2026-10-10）
 
+### 2026-10-11 10:00 按本人要求暂停
+
+向已核对的导入 CLI 进程 `3828817` 发送 SIGINT，进程于北京时间 10:00:06 退出；回查没有运行中的整包导入 CLI。退出码为 1，取消收尾日志出现 advisory unlock 时数据库连接已关闭的 `InterfaceError`，不能描述为无异常退出。API、前端与 ES 未停止，已完成数据和原件保留。
+
+10:00:47 数据库回读：4,522 completed、517 archived、6,128 failed、8 postprocess_failed、5 processing、3,259 unprocessed，共 14,439 份。5 个 processing 是停止后残留状态，实际导入进程已退出；本轮保留现场，未改状态或重试。除归档 ZIP 外仍有 9,400 份未完成。证据为 `production-status-20261011T020047Z.json` 及 `production-process-concurrency5.finished`／`.exit-code`／`.stderr.log`。
+
+恢复前先解决 ES 应用向量内存配额并确认只读限制解除，再处理这 5 份中断状态并检查重试路径；获准恢复后沿用同一知识库、批次名及 `.test-impact/darpa-readiness-20261010/run_production_parallel.sh` 的配置（5 并发、100 MiB 上传限制、项目内 TMPDIR），不重新接收整包。本轮未扩容、解除保护或删除索引。
+
 ### 2026-10-11 09:55 ES 写入拒绝原因
 
 本人要求查明 ES 拒绝写入的原因。通过开发机既有配置和凭据，只读查询阿里云 ES Serverless 8.17 的 `darpa_knowledge_chunks` 索引。索引 `_settings?flat_settings=true&include_defaults=true` 明确返回：
@@ -291,7 +299,7 @@ XLS 使用开发机现有 `firecrawl-anydoc==0.1.9` 原生解析。该库的 Pyt
 
 后续正式接收仍需保留 IFM 无法解析、其余正文缺口、历史关系及附件来源覆盖等事项。接收校验通过不等于来源覆盖或全文处理验收通过。
 
-本次完成解压、数据检查、URL 和格式参数修复、接收预演、官网核验、6 条正文补采、授权的数据库回写及正式包接收。整包解析正在执行，运行信息见前节；全量检索结果仍需在材料处理完成后验证。
+本次完成解压、数据检查、URL 和格式参数修复、接收预演、官网核验、6 条正文补采、授权的数据库回写及正式包接收。整包解析已于 2026-10-11 10:00 按本人要求暂停，运行信息见前节；全量检索结果仍需在材料处理完成后验证。
 
 ## 可复核证据
 

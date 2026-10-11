@@ -74,6 +74,8 @@ sources:
 
 ## 当前产物
 
+2026-10-11 10:00，按本人“暂停一下吧”的要求向导入进程 3828817 发送 SIGINT，10:00:06 确认退出，无其他整包导入 CLI 运行。退出码 1，取消收尾出现数据库连接已关闭的 advisory unlock 异常；已完成数据和服务保留。10:00:47 回读 4,522 completed、517 archived、6,128 failed、8 postprocess_failed、5 processing、3,259 unprocessed，仍有 9,400 份未完成；5 个 processing 是停止后残留状态，本轮未改状态或重试。恢复前须先解决 ES 应用向量内存配额并确认只读解除，再处理这 5 份中断状态；未经新指令不恢复、不扩容。恢复脚本、配置与证据见[暂停记录](../../research/darpa/2026-10-10-delivery-package-audit.md#2026-10-11-1000-按本人要求暂停)。
+
 2026-10-11 09:55，按本人要求查明正式 ES 写入拒绝：阿里云 Serverless 的 `darpa_knowledge_chunks` 已设 `index.blocks.read_only_allow_delete=true`，原因明确为应用向量内存达到 3.00 GB／3 GB 上限。当前应用可见 153 个索引，不能将总用量全部归于 DARPA；目标索引有 157,851 条 ES 文档，应用各索引实际向量内存明细未取得。健康状态 green 仍可能只读。程序 `_bulk` 丢弃逐条错误详情，导致页面只显示统一写入失败。09:56:28 回读 4,522 completed、6,094 failed、8 postprocess_failed、5 processing、3,293 unprocessed、517 archived；7 分钟内完成数不变、失败增加 59。建议暂停后处理应用内存配额，再确认只读解除并恢复材料；本轮仅诊断，原进程未暂停、未调整收费配额、未删除或重试。此问题与前轮隔离 ES 并发测试的 503 分别记录。证据及恢复方向见[ES 写入拒绝原因](../../research/darpa/2026-10-10-delivery-package-audit.md#2026-10-11-0955-es-写入拒绝原因)，开发机原始响应 `inspection-20261010/es-readonly-diagnosis-20261011.json`。
 
 2026-10-11 09:49:51，本人追问剩余数量及 ZIP 模型。开发机正式批次只读回读：4,522 completed、517 archived、6,035 failed、8 postprocess_failed、5 processing、3,352 unprocessed，合计 9,400 份尚未完成（归档 ZIP 不计入待解析）。6,043 份失败／部分失败按当前错误文案分为 5,886 ES 索引写入拒绝、134 模型操作错误、12 AnyDoc 读取错误、11 模型并发锁获取失败；末尾日志仍连续出现 ES 写入拒绝，具体底层 ES 原因未查明。原进程 3828817 仍运行，本轮未暂停、重试或修改应用。证据为开发机检查目录 `production-status-20261011T014951Z.json`。当前优先问题是持续的 ES 写入失败。同时确认当前 AnyDoc 适配器不接收普通 ZIP；导入标记 `delivery_archive` 并跳过解析，UI 仅显示归档材料行，缺少文档到文档的成员关系。此前 ZIP 展开建议需要扩展成员关系、API 与 UI，尚未实施或获本人采纳。
@@ -222,7 +224,7 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 - 用户先要求材料/ID清单和真实网站链路，随后明确纠正为整体关系模型和字段字典。以“当前产物”里的全域字典为准，旧解析不计入完成度，不继续讨论FAQ问题拆分，不主动缩成小样本试跑。Smart-RBC原始官网/PDF实例仍是已核实来源，SAM完整实时附件目录未核定。
 - 项目与公告整体允许多对多，需区分专属征集、活动、适用总纲和阶段再次征集；修订版本单独表达。Smart-RBC FAQ 提到办公室替代征集和 RBC-Factory 独立项目，不能据提及自动挂关系。预算/Award/成果链路作为扩展路径，尚未确认 Smart-RBC 的这些具体关系。2026-09-28 DTIC 官网显示公开报告搜索暂时离线，是当日获取边界，不永久外推。
-- 用户继续讨论时先读取[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)，恢复正式库、5 份并发任务及最新验证记录。范浩良后一份交付材料已完成 URL／AnyDoc 修复和203条官网正文核查，6条实质正文已补采、写入业务数据库并关闭对应issues；全部14,439份材料已正式登记，正在解析和索引。IFM仍缺模板与可靠转换流程，AutoDIDACTS现行关系可补充，旧ID替代关系及附件覆盖仍需保留未决状态。全域预算／Award／成果模型不在此次接入实现范围内。
+- 用户继续讨论时先读取[交付包检查](../../research/darpa/2026-10-10-delivery-package-audit.md)，恢复正式库、暂停状态及最新验证记录。范浩良后一份交付材料已完成 URL／AnyDoc 修复和203条官网正文核查，6条实质正文已补采、写入业务数据库并关闭对应issues；全部14,439份材料已正式登记，整包解析于2026-10-11 10:00按本人要求暂停，先解决ES配额和5份中断状态再考虑恢复。IFM仍缺模板与可靠转换流程，AutoDIDACTS现行关系可补充，旧ID替代关系及附件覆盖仍需保留未决状态。全域预算／Award／成果模型不在此次接入实现范围内。
 - 若进入具体开发，以最新原料审查为入口，先重建官方来源/附件清单、逐份文件与版本、带原文依据的项目关系；旧分类、分数、reviewed 标签和 LLM 摘要作为待核验加工结果。不要将表存在、解析状态成功或 index_status=ready 当作完整可回答性。
 - 新核实：knowledges可登记原件为空、unprocessed的URL文档，故资料登记可复用而无需复制材料表；公开创建入口会自动入队，尚无只登记参数。新闻program_id与program目标target_id引用nid文本，误用内部id存在真实项目碰撞。两类USAspending Transaction在运行库均缺Award native父键；ORM的assistance_award_unique_key声明与部署库不同，不能当现有JOIN使用。
 - 全域字典独立复审已通过（仅模型/字典，非实施验收）。修订了预算旧UNIQUE(program_nid,pe_number,source_doc)与多个条目冲突：建议用PE候选/已核定条目的两条部分唯一索引；补了独立dtic_technical_reports及既有项目映射；Grants无已核实公告主表时以文档metadata保留来源命名空间+公告ID，不混进SAM外键。四张建议资料关系表保留，未执行DDL。
