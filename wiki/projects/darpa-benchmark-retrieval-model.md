@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-darpa-type-discussion
+    resource: conversation://lifekernel/2026-10-12-darpa-type-discussion
+    author: human:tang-shaokun
   - id: remaining-parsing-review
     resource: conversation://lifekernel/2026-10-12-darpa-remaining-parsing-review
     author: system:jarvis
@@ -97,6 +100,10 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，本人明确图片识别失败导致整份文档报错是正常行为，出现时应排查失败原因；不应默认改为吞错或部分成功。此前审查所指问题仅为失败后同文档其他图片任务仍继续运行。本人提出打算新增 DARPA 知识库类型，询问如何隔离对普通知识库的影响，尚未授权实施或确定最终字段设计。
+
+同轮实读当前前后端：DARPA CLI `import/process` 直接调用 processing/postprocessing，不经 Celery；网页上传由 dispatcher 投递 `knowledge_core`。两条路径共享文档、处理阶段和结果存储。前端材料页约每 5 秒轮询有文档的页、30 秒轮询纯分组页，详情和处理日志手动刷新，没有整包暂停原因／进度面板；API 7006 与前端 7000 均未监听。普通 document 库目前也展示项目／公告目录与检索筛选，通用 repository 直接查询 DARPA 业务表，通用 spreadsheet_reader 内含两张 DARPA 模板的预填行压缩规则。建议新增 DARPA 业务类型并隔离目录、归属、导入约束及模板规则，复用文档解析、分段、模型调用、索引与日志；此为建议，不是已实施方案。
 
 2026-10-12，本人说明其他问题已由另一位 Agent 处理，并明确“IFM 缺模板不需要再报告了”。后续不再将该项列为待办或重复提醒；这不表示已转换成功或允许删除原件。
 
