@@ -39,6 +39,8 @@ sources:
 - 两路消费者均配置 Paddle 服务地址 `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。已登录其独立 AutoDL 主机 `fayu-paddle-ocr-autodl`，确认主机 `autodl-container-9bdc48825d-f8670bee` 正在运行 6008 网关、6010 HPS 网关、PaddleOCR-VL 推理与 Triton 服务。因此业务调用链至少涉及 DATGS、RAG Server、RAG Worker、PaddleOCR 服务四个部署节点。
 - Worker 当天 `logs/ragflow_2026-10-12.log` 中，当前进程 `269540` 在 14:44 记录 PaddleOCR `succeeded` 与解析完成，证实新版本实际调用 Paddle。上午 09:49–09:50 的 MinerU 调用属于已退出的旧进程 `467377/467378`，不能作为下午部署仍使用 MinerU 的证据。
 - 旧 Worker 上的本地 `mineru-api :6008` 仍在运行，部分进程仍保留 MinerU URL；当前知识库进程中的 `MINERU_APISERVER` 甚至指向另一远程地址。但进程或配置残留不能证明当前知识库仍走 MinerU，实际应以新代码路由及当前 PID 的日志判断。本次未追查该残留远程 MinerU 地址的主机。
+- 同日继续核对 Worker 职责：`rag/svr/task_executor.py` 不只等待 OCR，还取文件、执行本地解析与分块（`build_chunks`）、调用 Embedding（约 1462 行）、写入检索索引（约 1495 行）、更新文档和任务状态，并处理重试、取消与按配置启用的 GraphRAG/RAPTOR。Paddle 的解析队列不能直接替代这些入库职责。
+- `raw_review_worker` 的职责较轻，但 `rag/svr/paddle_review.py` 仍负责提交/轮询 Paddle 任务、恢复已有 OCR task ID、转换坐标和 chunks、裁剪并保存图片，随后 `raw_mineru_task.py` 持久化结果与完成状态。讨论中提出可把后台消费者合并部署到 RAG Server，以减少独立 AutoDL Worker 节点；这只是建议，尚未核验 Server 容量或执行迁移，也未获准停机。合并机器与删除后台任务职责是两项不同改动。
 
 附带观察到新知识库日志里存在 PPTX 的 `soffice` 转换失败后保留原生文本，以及 CSV 编码导致解析失败；本次未展开故障定位或修复，不能将这些文件级问题推断为整条 Paddle 服务不可用。[核验来源](command://ssh/datgs-rag/2026-10-12-readonly-topology)
 
