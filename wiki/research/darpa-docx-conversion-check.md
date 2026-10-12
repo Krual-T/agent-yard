@@ -20,6 +20,9 @@ sources:
   - id: parser-root-cause-analysis
     resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/parser-analysis-20261012.fYjOnK/analysis.json
     author: system:jarvis
+  - id: conversion-implementation-verification
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/office-conversion-20261012/
+    author: system:jarvis
 ---
 
 # DARPA 旧 DOC 转 DOCX 解析核验
@@ -99,5 +102,37 @@ DOCX 产物 26,720 字节，PDF 产物 58,395 字节。处理前后逐字节比�
 XLSX 建议在数据准备阶段保留原件，另生成供检索的内容：README、字段说明、示例、换算规则、代表公式，并明确说明排除了多少预填公式行。原件继续可下载；派生内容沿用同一文档身份，不产生重复向量。这个模板的排除规则须基于无 Sample ID／无输入数据及已确认的预填区，不能泛化为“所有只有公式的行都删除”。程序读取大表应采用流式遍历并限制输出；已有 `_excel_to_markdown` 虽用 `read_only=True`，随即 `list(iter_rows(...))`，不能直接作为内存修复使用。openpyxl 官方只读模式说明：https://openpyxl.readthedocs.io/en/stable/optimized.html 。
 
 试验脚本、结构分析、PDF/PPTX 派生文件、EMF/PNG 转换、XLSX 内容试验均保存在开发机后端 `.test-impact/parser-analysis-20261012.fYjOnK/`。上述为待实施建议，转换成功范围不覆盖正式模型识别、分段、embedding 和 ES 写入。
+
+## 转换实现与原件验证
+
+2026-10-12，用户确认转换决策并授权“ok 就这样 开始改”，在开发机后端实现如下规则。派生文件位于解析临时目录，沿用原文档 ID 和归属，原件保持可下载。
+
+| 输入 | 已实现路径 |
+| --- | --- |
+| DOC | LibreOffice 转 DOCX 后提取正文和图片；转换或读取失败时尝试 PDF |
+| DOCX／DOCM | 直接读取并通过 Word 图片关系补齐预览图；页眉页脚含内容、提取失败或图片位置丢失时转 PDF；损坏的图片关系明确失败 |
+| PPT／PPTX／PPTM | 转 PDF，保留实际显示的母版、版式、页眉页脚内容 |
+| XLS | xlrd 按工作表读取；原生格式读取失败时转 XLSX；公式缓存值的限制记 warning |
+| XLSX／XLSM | openpyxl 流式读取，保留工作表、行列坐标和公式，限制输出大小 |
+| EMF／WMF／SVG | 转 PNG 后执行模型图片大小预算检查；原始矢量总大小仍有限制 |
+| PDF | 复用现有页面文字与扫描页图片解析 |
+
+两张已确认的 Resilient 模板表仅排除表名、完整表头、公式列和公式表达式均匹配且无输入的预填行。代表公式和排除数量进入正文及 warning，其他公式行和后部真实输入继续保留。Builtin 表格路径也改为逐行读取并检查输出预算，取消整表装入列表。
+
+通过公开 `AnyDocParser.parse` 对 13 份历史失败原件验证，全部成功，逐字节确认原件未改变：
+
+| 材料 | 数量 | 验证结果 |
+| --- | ---: | --- |
+| B001、A007 旧 DOC | 2 | DOC→DOCX，分别 3,091／2,822 字符 |
+| ElectRx DOCX | 2 | 原件含页眉页脚，DOCX→PDF；每份 43 页、125,118 字符、2 张图片 |
+| FDOS DOCX | 1 | DOCX→PDF；40 页、87,195 字符、8 张图片 |
+| 历史 PPT／Quad Template PPTX | 7 | 全部经 PDF 返回可见文字；均为 1 页 |
+| Resilient XLSX | 1 | 7 张表、14,892 字符／14,899 字节；排除 2,097,144 行无输入预填公式；耗时 69.05 秒 |
+
+另在隔离 DOCX 副本中移除页眉页脚，验证直接图片路径：ElectRx 的大 EMF 可转 PNG，FDOS 的 6 张 EMF 预览图与 1 张 JPEG 均保留正文位置。这些副本只用于验证，未替换交付原件。新增测试覆盖母版文字、纯图片 Word、页眉文字、损坏图片关系、嵌入对象预览图、表格图片、预填公式排除规则及缺少 dimension 的工作表。
+
+程序说明位于开发机后端 `docs/office-document-conversion.md`。原件验证、解析 Markdown、图片路径结果及回归日志保存在 `.test-impact/office-conversion-20261012/`。本轮未启动知识库导入服务，也未重处理正式知识库；模型图片识别、分段、embedding、ES 写入仍需后续导入验证。
+
+最终后端提交 `d04d928`，只包含本轮 8 个文件，未 push；其他工作流的分页与 TODOS 暂存内容保留。完整回归 `python -m pytest -q tests` 为 **1,139 passed、14 skipped**，耗时 1,680.11 秒、退出码 0。最终提交门禁 `quality_gate.py commit --staged` 为 **835 passed、2 skipped、6 deselected**，耗时 188.42 秒、退出码 0；治理规则和行为追溯检查通过。跳过项未计入已验收行为。
 
 关联项目：[DARPA 对标镜鉴实体与检索建模](../projects/darpa-benchmark-retrieval-model.md)。
