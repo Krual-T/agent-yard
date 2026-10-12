@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: parsing-reliability-fixes
+    resource: ../../research/darpa/2026-10-12-parsing-reliability-fixes.md
+    author: system:jarvis
   - id: archives-validation
     resource: ../../research/darpa/2026-10-12-archives-validation.md
     author: system:jarvis
@@ -88,6 +91,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，按本人“按照这个链路来，把其他提到的一起修复了”的授权及随后补充，后端采用旧 DOC→LibreOffice DOCX→AnyDoc，仍无文字才从原 DOC 副本转 PDF 兜底；DOCX 路线复用图片定位，历史 DOC 原件提取 3,091 字符且未使用 PDF，原件不变。同时修复批次遇 ES 全局故障及模型持续异常时暂停、具体错误保存、跨进程模型并发与限流等待、100 MiB 大文件预检及取消收尾／事务锁释放。历史阿里云 `insufficient_quota` 的 `token-limit` 响应已纳入回归；真实 ES 并发 503 复现为分片暂不可用，删除查询仅对此原因执行最多三次恢复。后端提交 `4f4a224`、`29e3aa2`，最终提交门禁 818 passed／2 skipped／6 deselected，最终受影响集成 34 passed／1 skipped。完整回归首轮 1,114 passed，五个失败已修复复验；Wiki 用例的数据库准备超时在复验时解除，随后因模型配置不完整跳过，未宣称该业务通过。详情见[本轮修复记录](../../research/darpa/2026-10-12-parsing-reliability-fixes.md)。原有分页和 TODOS 暂存独立保留，未推送。服务保持关闭、未整包重导。IFM 缺模板、DOC 局部漏读检测、实际 TPM 配额及整包容量仍有边界，不能把本轮修复当作全部材料验收。
 
 2026-10-12，本人明确后续维护以后再处理，要求在对应模块创建 `TODOS.md`，并先说明当前最需要完成的工作。已在开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/app/modules/knowledge/TODOS.md` 记录首次解析前的已知风险、延后的数据库更新同步，以及尚待确认的业务场景和通用 metadata。当前建议优先完成稳定解析、错误与进度可见、代表材料验收，再安排整包导入；现有 DARPA 归属字段已能支持本次导入，通用化不作为前置条件。本轮仅文档记录，未修改应用代码、服务或知识库数据。提交门禁 806 passed、2 skipped、6 deselected，已有未跟踪的旧 DOC 文本框用例失败（AnyDoc 无正文）；检查期间另有非本轮产生的解析、重试与恢复代码变更出现，未接管或验收，TODOS.md 保留暂存但未提交。日志为后端 `.test-impact/darpa-archives-20261012/todos-commit-gate.log`。
 
