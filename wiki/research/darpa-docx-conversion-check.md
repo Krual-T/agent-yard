@@ -17,6 +17,9 @@ sources:
   - id: parser-reproduction
     resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/parser-reproduce-20261012.j8IWau/results.json
     author: system:jarvis
+  - id: parser-root-cause-analysis
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/parser-analysis-20261012.fYjOnK/analysis.json
+    author: system:jarvis
 ---
 
 # DARPA 旧 DOC 转 DOCX 解析核验
@@ -83,5 +86,18 @@ DOCX 产物 26,720 字节，PDF 产物 58,395 字节。处理前后逐字节比�
 因此，刚列出的另外 12 份中，当前仍有 11 份复现解析失败或空输出，A007-FINAL 已通过转换提取正文。连同之前验证的 B001，全部 13 份中有 2 份 DOC 在当前转换流程成功。空输出尚不足以判定原 PPT/PPTX 没有内容；本次未继续分析模板、母版或图形内部内容。A007 的提取文本已抽查包含 A007、日期、Documentation Requirements 及 Remarks 交付要求，未逐项验收表单版式。
 
 复现脚本、当前／旧解析子进程副本、逐文件 stderr、Markdown 及 `results.json` 均保存在开发机后端 `.test-impact/parser-reproduce-20261012.j8IWau/`。
+
+## 根因及建议修法
+
+2026-10-12，继续按用户“分析一下都应该怎么解决”进行隔离试验。仅读取原件、生成试验副本，没有修改应用代码或交付包。
+
+- **7 份 PPT/PPTX：母版／版式内容漏读。** 6 份 PPT 转为 PPTX 后，幻灯片本身为 0 shapes，文字位于母版；AnyDoc 读取转换后的 PPTX 仍为 0 字符。Quad Template PPTX 的文字在版式里，幻灯片没有非空普通文本框。全部 7 份经 LibreOffice 转 PDF 后均可提取文本：6 份旧 PPT 为 995～1,058 字符，PPTX 为 267 字符。建议对此类材料使用 LibreOffice 导出 PDF，复用已有 PDF 解析路径；不依赖 PPT→PPTX 解决母版遗漏。正式路径还需检查图形、页数、实际显示文字，不能把母版里所有编辑提示机械拼入正文。普通页面已有文字的 PPT 也可能部分漏读，不能仅靠整份文档为空判断。
+- **2 份 ElectRx DOCX：矢量原件大小检查早于渲染。** 一张 `image2.emf` 为 17,946,904 字节（约 17.1 MiB），超过 16 MiB 单图上限；全部资产仅 18,494,147 字节，未超过 64 MiB 总上限。使用现有 `_convert_vector_assets` 转 PNG 成功，146,893 字节，745×408。建议为原始矢量数据保留受控输入限制，完成渲染后再对交给图片模型的 PNG 执行 16／64 MiB 检查；渲染过程保留内存、时间和像素约束，清晰度需按实际文字验收。本次未调用 OCR，转换成功不等于图片内容完整验收。
+- **1 份 FDOS DOCX：AnyDoc 未返回 EMF 预览图。** 文件内及 python-docx 关系表均存在 6 张 EMF，AnyDoc assets 仅返回 1 张 JPEG 和 6 个嵌入 PowerPoint 对象。现有定位逻辑因找不到 `image7.emf` 而终止。通过 python-docx 关系表取出 6 张 EMF，现有转换函数全部成功，PNG 为 26,188～83,264 字节。建议按文档实际图片引用，从关系表补齐 AnyDoc 未返回的图片，保留图片所在正文位置，再复用矢量转换与图片识别；不可仅跳过错误，避免遗漏嵌入幻灯片的可见内容。此次不要求把嵌入对象创建成独立知识库文档。
+- **1 份 Resilient XLSX：模板预填公式覆盖整列。** 共 7 张工作表，`Compressive_Strength_C39` 和 `Chloride_Permeability_C1202` 均到第 1,048,576 行，各有 1,048,573 个公式单元格。字段、说明、示例在前 4 行；第 5 行之后共 2,097,144 行预填公式。sheet3.xml／sheet5.xml 解压后约 157／130 MB。缓存值抽查还发现氯离子表第 5、6 行没有 Sample ID，却输出 `Negligible`，因此 `data_only=True` 加过滤空值仍会产生假记录。隔离试验保留两张模板表前 4 行、其余工作表全部内容，生成 14,894 字节的派生 XLSX，AnyDoc 提取 13,602 字符。该副本仅验证正文规模，未保留完整格式、数据验证或公式缓存，不是正式可填写模板。
+
+XLSX 建议在数据准备阶段保留原件，另生成供检索的内容：README、字段说明、示例、换算规则、代表公式，并明确说明排除了多少预填公式行。原件继续可下载；派生内容沿用同一文档身份，不产生重复向量。这个模板的排除规则须基于无 Sample ID／无输入数据及已确认的预填区，不能泛化为“所有只有公式的行都删除”。程序读取大表应采用流式遍历并限制输出；已有 `_excel_to_markdown` 虽用 `read_only=True`，随即 `list(iter_rows(...))`，不能直接作为内存修复使用。openpyxl 官方只读模式说明：https://openpyxl.readthedocs.io/en/stable/optimized.html 。
+
+试验脚本、结构分析、PDF/PPTX 派生文件、EMF/PNG 转换、XLSX 内容试验均保存在开发机后端 `.test-impact/parser-analysis-20261012.fYjOnK/`。上述为待实施建议，转换成功范围不覆盖正式模型识别、分段、embedding 和 ES 写入。
 
 关联项目：[DARPA 对标镜鉴实体与检索建模](../projects/darpa-benchmark-retrieval-model.md)。
