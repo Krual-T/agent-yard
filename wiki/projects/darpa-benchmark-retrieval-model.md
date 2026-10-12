@@ -89,6 +89,8 @@ sources:
 
 ## 当前产物
 
+2026-10-12，本人进一步明确：前端仍须保留项目／公告关系展示。实读现有代码确认，目录从 SQL 文档 metadata 读取直接归属，再查询 `darpa_program`、`sam_opportunity` 和 `darpa_program_sam_mapping` 取得名称及项目公告关系，不依赖 ES 构造目录。讨论建议是保留 DARPA 专属项目／公告视图，通用知识库提供文档及按库定义的 metadata；若调整属性存储位置，目录、详情与索引读取必须一起修改。同一文档可在多个分组出现，复用同一 document_id。尚未实施新的 UI 或 metadata 迁移。
+
 2026-10-12，本人同意 `_archives` 并授权修改校验规则，明确 metadata 指每份文档将来写入向量数据库的业务属性，要求考虑其他知识库字段差异及关系数据库记录。517 份 ZIP 已复制至新准备包各公告的 `attachments/_archives/<archive_id>/`，字节与旧准备包一致；根目录 `archives.csv` 登记归档，独立文档仍为 13,922 份。校验已区分归档和待解析材料，未登记文件继续拒绝。真实包 check 与正式库 plan 均为 0 errors／4,164 warnings，13,922 new／0 reused；专项 124 passed，提交门禁 806 passed，完整回归 1,104 passed／14 skipped。开发机提交 `4c8d782`，仅归档相关五份文件，未推送，原有七份分页暂存变更保留。服务保持关闭、未正式导入。详见[归档验证](../../research/darpa/2026-10-12-archives-validation.md)。
 
 同轮 metadata 讨论建议已独立复核：每个知识库定义自己的字段；文档业务属性以 SQL JSONB 为权威，仅将允许过滤的属性复制至该文档的相关 ES 记录，top-k 之前执行范围过滤，业务详情按 ID 回查。建议复用 custom_metadata 保存业务属性、metadata 保存内部处理信息；现有文档／分段外键和资源绑定继续使用。当前 ES 写入固定 DARPA 三字段、检索入口只开放项目／公告 ID，通用属性传播尚未实施；来源 ZIP 与成员对应表目前仅在 CSV，未进入数据库。上述为讨论方向，尚未得到实施授权，数值／日期 ES 映射与属性更新同步仍未定。详见[讨论稿](../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md#2-文档-metadata向量过滤与关系数据库)。
