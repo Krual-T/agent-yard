@@ -71,3 +71,31 @@
 21:18 再次回读：completed 159、running 5、queued 13,758、failed 0、paused false，有效领取仍为 5。完成数增加 8，确认 Celery 持续处理原队列。证据：`progress-status.json`。
 
 证据：`resume-result.jsonl`、`resumed-status.json`、`broker-restarted.json`、`backend-restart.log`；验证日志 `queue-policy.log`、`model-timeout-tests.log`、`model-lease-test.log`、`bulk-boundary-tests.log`、`bulk-contract-final.log`、`commit-gate.log`、`final-governance.log`、`full-tests.log`。
+
+## 独立文档 Celery 任务
+
+2026-10-12，用户授权将每份文档作为独立 Celery 任务，并要求评估负载；随后明确不额外启动通用 worker。
+
+- 服务启动单个 Celery worker，prefork concurrency 为 5，同时消费 `knowledge_documents` 与已有短任务队列，prefetch multiplier 为 1。
+- `knowledge.document.wake` 只预留数据库名额并投递；`knowledge.document.execute` 领取并执行一份文档。某份结束后即可唤醒调度，不必等待同批其他文档结束。
+- 数据库继续保存全部待办。投递预留仍显示等待，执行进程实际领取后才显示执行中；有效预留与执行共同受全局 5 和单库并发限制。任务只携带待办 ID、投递 token，执行时读取已登记的文档与 metadata，普通知识库和 DARPA 共用执行入口。
+- 投递失败释放未投递预留，过期预留可重新投递；领取时检查暂停、取消和 token，旧消息或重复消息不能重复领取。沿用执行心跳与过期恢复，没有新增表或迁移。
+- `MAIN`、`KNOWLEDGE`、`KNOWLEDGE_HEAVY` 启动入口均订阅文档执行队列；标准服务仅启动 `MAIN`。
+
+开发机有 8 核、约 30.1 GiB 内存。切换前采样可用内存约 14.3–16.3 GiB，旧 worker 两个子进程 RSS 约 535／615 MiB；增加到 5 个进程预计增加约 1.5–2 GiB，RSS 包含共享内存，不能当作峰值保证。短样本 CPU 执行约 14%、空闲约 62%、I/O 等待约 24%，磁盘繁忙度约 80–96%，磁盘剩余约 47 GiB。因此采用 5 个执行进程，不增加文档并发上限。模型请求已有 Redis 全局并发限制 4；parser 限制当前仅在进程内，不能视为跨进程的全局限制。
+
+21:44 暂停领取，等待运行文档正常完成；排空时 completed 309、queued 13,613、running／retrying／failed 均为 0。21:49 停止后端，保留待办、原件及已完成结果。
+
+本轮证据目录：后端 `.test-impact/document-execution-20261012/`。提交门禁 891 passed、2 skipped、6 deselected，耗时 210.69 秒；治理检查通过。未运行全仓库回归，遵循本人的专项验证及部署授权。
+
+定向集成最终 27 passed，覆盖队列状态、预留、重复投递、过期恢复、暂停、真实 PostgreSQL 锁交错、真实 Celery worker、配置重处理与导入恢复。首轮 14 项通过后，锁测试因测试连接池容量不足停止；仅调整该用例的竞争事务及观察连接，失败项与剩余 12 项复验均通过，耗时 215.96 秒。真实 Celery 测试使用一个双进程混合 worker，第一份长文档仍在执行时，后六份已全部完成；重复消息只调用一次模型 HTTP。测试通过不代表真实供应商模型效果验收。
+
+后端提交 `49b6f27`，仅包含本轮 16 份文件，未推送；其他 Agent 的 `TODOS.md` 暂存及工作区内容保留。暂停时快照内 306 份已完成文档的状态与原件路径回读均保持不变，证据为 `preserved-completed.json`。
+
+22:04 后端启动就绪，认证健康检查 healthy／database connected。正式进程为一个 Celery worker 主进程、五个执行子进程和一个 beat；broker DB 75 仅发现开发机 worker 注册，结果／缓存仍为 76／77。前端继续使用既有构建，本轮没有前端源码改动。
+
+22:06:23 通过正式 API 恢复原队列，没有重新接收整包或重复重提失败材料。22:07 回读 completed 320、running 5、queued 13,597、failed／retrying 0、paused false，总计仍为 13,922。正式日志显示独立 `knowledge.document.execute` 完成后约 0.15–0.5 秒收到下一份任务，同一时间其他文档继续执行。
+
+22:06:55 的十秒负载采样：CPU 空闲 71.5%、执行约 17.8%、I/O 等待 10.7%；可用内存约 16.4 GiB，五个 worker 子进程 RSS 合计约 1.23 GiB，磁盘繁忙度约 56.3%。该样本证明恢复初期没有 CPU／内存饱和，不能代表大文档峰值或严格吞吐对比；保留并发 5 的判断。
+
+本轮运行证据：`backend-start.log`、`started-status.json`、`broker-started.json`、`resumed.json`、`resumed-status.json`、`progress-status.json`、`capacity-after.jsonl`；测试证据：`commit-gate.log`、`queue-targeted.log`、`queue-targeted-remaining.log`。
