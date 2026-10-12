@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: queue-release-validation
+    resource: ../../research/darpa/2026-10-12-queue-release-validation.md
+    author: system:jarvis
+  - id: owner-redis-databases
+    resource: conversation://lifekernel/2026-10-12-redis-75-76-77
+    author: human:tang-shaokun
   - id: darpa-document-queue-implementation
     resource: conversation://lifekernel/2026-10-12-darpa-document-queue-implementation
     author: system:jarvis
@@ -106,6 +112,10 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，本人授权开始测试、构建前端、启动服务并正式导入。完整回归发现的四项旧测试用法已修正并复验通过；数据库准备超时在复验时恢复，真实 Wiki 模型缺配置的测试仍跳过。最终提交门禁 838 passed／2 skipped／6 deselected，前端生产构建成功、56/56 页面完成。迁移 `20261012_0049` 已应用，正式库和测试库按交付历史转换为 `darpa`。API 7006、Celery worker、beat、前端 7000 已启动，认证健康及任务接口通过，私网入口 `http://100.92.227.64:15016/knowledge-bases` 返回 HTTP 200。
+
+本人指定 Redis broker／结果／缓存改为 75／76／77，保留云 Redis；配置已生效。原 DB 70 有其他机器的 worker，DB 75 启动后仅发现开发机 worker 注册及领取连接，但仍存在其他机器的读取连接，不代表独占实例。整包 `ready-flat-20261011` 预演 13,922 new／0 reused／0 errors；批次 `darpa-20261011-flat` 已全部接收并登记 13,922 份任务，并发上限 5。北京时间 17:36 首批快照为完成 3、执行中 4、等待 13,915、失败 0，队列未暂停，尚未全部处理完成。当前进度与验证限制见[发布验证记录](../../research/darpa/2026-10-12-queue-release-validation.md)。后端提交 `21fc2f8`、`4f2d3a7`、`f8870be`，前端 `7998fa2`，均未推送；其他 Agent 的 TODOS 保留原样。
 
 2026-10-12，本人授权“开始改”后，开发机已修改 DARPA 专用类型、统一文档数据库任务队列及前端“后台任务”页面。DARPA 隐藏上传，后端普通上传／URL／手工入口拒绝写入；项目／公告目录、检索条件与两张 Excel 模板规则限于 DARPA，解析／图片／索引／摘要继续复用。整包 CLI 的 `import/process` 登记任务后退出，Celery 执行；`--accept-only` 保留尚未入队。数据库领取全局上限为 5，单库并发 1–5，文档结束后投递下一次唤醒；任务包含启用的后处理，普通库 Wiki 两次处理完成后才结束。任务复用 `task_pending_ops`、文档 metadata、阶段与失败记录；知识库新增 `document_queue` 保存并发及暂停原因。前端支持状态／名称／批次筛选、分页、每 5 秒刷新、错误详情、失败重提与恢复队列。标准服务启动新增受管 beat，housekeeping 恢复中断或未投递任务。
 
