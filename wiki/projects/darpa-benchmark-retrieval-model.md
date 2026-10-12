@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: remaining-parsing-review
+    resource: conversation://lifekernel/2026-10-12-darpa-remaining-parsing-review
+    author: system:jarvis
+  - id: owner-stop-ifm-reporting
+    resource: conversation://lifekernel/2026-10-12-darpa-stop-ifm-reporting
+    author: human:tang-shaokun
   - id: parsing-reliability-fixes
     resource: ../../research/darpa/2026-10-12-parsing-reliability-fixes.md
     author: system:jarvis
@@ -91,6 +97,10 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，本人说明其他问题已由另一位 Agent 处理，并明确“IFM 缺模板不需要再报告了”。后续不再将该项列为待办或重复提醒；这不表示已转换成功或允许删除原件。
+
+同日按最新后端提交 `d04d928` 只读审查：Office 转换、表格逐行读取和特定模板预填公式压缩已落地；另一位 Agent 的 `.test-impact/office-conversion-20261012/verification.json` 记录 12 份真实材料解析成功，提交门禁为 835 passed／2 skipped／6 deselected，不等于整包验收。本轮发现两项待改：`documents/multimodal.py:294` 的 `asyncio.gather` 在单图失败时不取消同文档其他图片任务，调用方已判文档失败后仍可能消耗模型额度、结果不保存；Office PDF 路线的 `preserve_page_margins=True` 未贯穿扫描页 OCR，`parsers.py:1050` 将图片覆盖至少半页的页面归为扫描页、只输出整页图片，而 `multimodal.py:48,262` 仍选择要求忽略页眉页脚的提示。本轮使用真实 PPTX、LibreOffice 和正式 AnyDocParser 复现：可见页顶文字和正文配大背景图时，结果为 1 扫描页及 `page-0001.jpg`，原生文字未进入 Markdown；未调用 VLM，不能声称已实测最终 OCR 漏字。建议修复同文档失败收尾和 Office 页面保留策略，再验收处理到检索的完整链路。本轮未修改后端、启动服务或恢复导入。
 
 2026-10-12，按本人“按照这个链路来，把其他提到的一起修复了”的授权及随后补充，后端采用旧 DOC→LibreOffice DOCX→AnyDoc，仍无文字才从原 DOC 副本转 PDF 兜底；DOCX 路线复用图片定位，历史 DOC 原件提取 3,091 字符且未使用 PDF，原件不变。同时修复批次遇 ES 全局故障及模型持续异常时暂停、具体错误保存、跨进程模型并发与限流等待、100 MiB 大文件预检及取消收尾／事务锁释放。历史阿里云 `insufficient_quota` 的 `token-limit` 响应已纳入回归；真实 ES 并发 503 复现为分片暂不可用，删除查询仅对此原因执行最多三次恢复。后端提交 `4f4a224`、`29e3aa2`，最终提交门禁 818 passed／2 skipped／6 deselected，最终受影响集成 34 passed／1 skipped。完整回归首轮 1,114 passed，五个失败已修复复验；Wiki 用例的数据库准备超时在复验时解除，随后因模型配置不完整跳过，未宣称该业务通过。详情见[本轮修复记录](../../research/darpa/2026-10-12-parsing-reliability-fixes.md)。原有分页和 TODOS 暂存独立保留，未推送。服务保持关闭、未整包重导。IFM 缺模板、DOC 局部漏读检测、实际 TPM 配额及整包容量仍有边界，不能把本轮修复当作全部材料验收。
 
