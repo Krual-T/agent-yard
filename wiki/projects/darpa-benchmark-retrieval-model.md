@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: async-task-queue-evaluation
+    resource: ../../research/darpa/2026-10-12-async-task-queue-evaluation.md
+    author: system:jarvis
   - id: queue-release-validation
     resource: ../../research/darpa/2026-10-12-queue-release-validation.md
     author: system:jarvis
@@ -112,6 +115,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，按本人要求调研 Taskiq 等异步任务框架；本人补充需重点考虑当下 Python 新项目及 FastAPI 生态，不能只从既有 Celery 迁移成本出发。调研区分 Taskiq／SAQ 等异步队列与 Hatchet／DBOS／Temporal 等持久工作流，核实公开采用案例及 Taskiq Redis 长任务恢复边界；没有找到可靠的新项目采用率排名，也没有跑性能对照。Jarvis 建议普通 FastAPI 独立任务优先评估 Taskiq，有阶段恢复和运行可视化需求时同时评估持久工作流。尚未决定迁移，未改正式服务。详见[异步队列与新项目选型调研](../../research/darpa/2026-10-12-async-task-queue-evaluation.md)。
 
 2026-10-12 22:07，后端 `49b6f27` 已部署并恢复原队列：完成 320、执行中 5、等待 13,597、失败 0、未暂停，总计仍为 13,922。每份文档现在是独立 `knowledge.document.execute`，wake 只预留和投递；完成一份即可补位。按本人要求仅启动一个 worker、五个执行子进程，同一个 worker 消费文档和短任务，不额外启动通用 worker。保留数据库待办、全局／单库并发、暂停和过期恢复，Redis 继续 75／76／77。定向集成 27 项通过，提交门禁 891 passed／2 skipped／6 deselected；未运行全仓库回归。恢复后短样本可用内存约 16.4 GiB、CPU 空闲 71.5%，结合磁盘压力保持文档并发 5；该样本不代表大文档峰值。暂停前快照内已完成文档的状态和原件路径均保留，没有重新导入整包。详见[独立文档任务验证与运行记录](../../research/darpa/2026-10-12-queue-release-validation.md#独立文档-celery-任务)。
 
