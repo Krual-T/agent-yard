@@ -10,6 +10,12 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: classification-restart-20261012
+    resource: conversation://codex/01a12de1-97f6-7691-a8d2-38e895400ea8
+    author: human:tang-shaokun
+  - id: classification-assets-audit-20261012
+    resource: command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit
+    author: lifekernel-agent
   - id: segmentation-stage-completed-20261009
     resource: conversation://lifekernel/2026-10-09-cyanobacteria-segmentation-summary
     author: human:tang-shaokun
@@ -105,6 +111,40 @@ sources:
 ## 当前数据口径
 
 截至 2026 年 8 月 27 日，3090 服务器当前分类数据目录实际包含 4161 张图像，五类数量分别为颗粒状 1376、带状 1234、片状 393、片状堆积 92、无蓝藻水华 1066。该数量与实施方案正文中的 4241 张存在 80 张差异，需核查版本变化、样本增删或统计范围后冻结唯一口径。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit)
+
+### 2026-10-12 分类资产实查
+
+本人准备开始推进蓝藻分类，要求先盘点已有资产。本轮只读检查服务器数据、源码目录、模型元数据与 checkpoint，没有训练、修改远端文件或运行新推理。[本人要求](conversation://codex/01a12de1-97f6-7691-a8d2-38e895400ea8)
+
+分类工作对应实施方案 3.3.1 的水华形态五分类，并输出蓝藻存在概率。服务器项目根为 `/home/tsk/projects/cyanobacteria_mae`，实查仍不是 Git 仓库，没有可供切换的分类 Git 分支。分类资产通过项目的 `data` 软链接访问，真实根为 `/data1/tsk/cyanobacteria_mae/蓝藻-分类/`。
+
+| 类别 | 当前图像数 | 旧验证集样本数 | 旧验证 F1 |
+| --- | ---: | ---: | ---: |
+| 颗粒状 | 1376 | 256 | 70.78% |
+| 带状 | 1234 | 200 | 67.33% |
+| 片状 | 393 | 159 | 77.25% |
+| 片状堆积 | 92 | 18 | 70.27% |
+| 无蓝藻水华 | 1066 | 213 | 92.09% |
+| 合计 | 4161 | 846 | — |
+
+当前数据位于 `cls_dataset/<类别>/`，按 JPG/JPEG/PNG 实数仍为 4161，与 8 月盘点一致，但未解释实施方案 4241 的差异。3140 张文件名具有 `DJI_YYYYMMDD` 前缀，覆盖 81 个日期；另 1021 张不能直接用该前缀恢复日期，后续需查原始来源或元数据，不应任意分组。片状堆积仅占约 2.21%，最多类与最少类约为 15:1。
+
+`checkpoints_cls_convnextv2_v5/` 保存：
+
+- `best.pt`、`last.pt`：各约 1.09 GB；`best.pt` 可用 CPU、`weights_only=True` 读取，包含模型、优化器、scheduler、scaler、配置、类别顺序和指标，保存轮次为 50。
+- `model.onnx`：约 364 MB；本轮确认文件存在，未加载推理或核验与 PyTorch 的数值一致性。
+- `deploy_meta.json`：模型名 `convnextv2_base.fcmae_ft_in22k_in1k_384`，canvas/input 1024、view 512、local crop 640，ImageNet mean/std；输出前五维依次为颗粒状、带状、片状、片状堆积、无蓝藻水华概率，第六维为蓝藻存在概率；记录存在性覆盖阈值 0.2 和复核阈值，但后处理源码未找到。
+- `class_metrics.json`：五分类准确率 76.4775%、Macro-F1 75.5418%、独立蓝藻存在判断准确率 95.5083%，附 846 张验证图的混淆矩阵与逐类指标；另有两份 TensorBoard 事件文件。
+
+权重结构包含 ConvNeXtV2 backbone、3072→1024 的融合头、五分类头和独立存在性头，不能仅按普通单头 ConvNeXt 分类器直接加载。保存配置为 batch 12、最多 100 轮、骨干冻结 2 轮、骨干/头学习率 2e-5/2e-4、类别权重开启、加权采样关闭、label smoothing 0.03、presence loss 权重 0.05、early stopping patience 15、val ratio 0.2、seed 42。缺失的前向、多视图构造、增强、损失及后处理实现仍需恢复，不能仅凭张量维度断言完整架构。
+
+在项目源码、scripts、notebooks、backups 和分类资产目录的本轮检查中，未找到分类训练/推理源码及可复用的逐图训练验证名单；唯一 notebook 为分割任务。项目与分类目录中检索上述模型名及部署参数，仅命中 `deploy_meta.json`，没有发现对应实现。这是已检查范围的结论，不代表其他机器或 AutoDL 原环境没有源码。
+
+**旧成绩的版本边界尚未恢复。** 配置记录 val ratio 20%，但旧验证有 159 张片状，当前片状总数仅 393；同时当前总量与原方案不同。这些证据说明不能直接把旧成绩归为当前 4161 张数据的可复现基线，但不足以确定曾如何改标签、增删图片或划分集合。旧记录称随机验证，本轮没有逐图名单可核验采集日期隔离，也没有发现独立测试集成绩。旧混淆矩阵中颗粒状→带状为 50 张、带状→颗粒状为 38 张，是目前最突出的成对混淆；片状堆积虽样本少，不能仅凭类别名认定其是唯一主要误差来源。
+
+本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
+
+### 分割数据与历史实验
 
 2026 年 8 月 27 日完成一组 RecepNet → V1 顺序迁移实验。RecepNet 1305 对数据使用固定 `1044 train / 261 val`，从 ImageNet 初始化训练 DeepLabV3+ + MiT-B3；采用 2×RTX 3090 DDP，保持 `batch 2 × 2 GPU × accumulate 2 = 8`，在 epoch 76 早停，最佳 epoch 61，验证 mIoU `0.8291`、Macro Dice `0.9054`、前景 IoU `0.7700`、前景 Dice `0.8701`、前景 Precision `0.8505`、前景 Recall `0.8905`。随后使用该 `best.pt` 通过纯权重初始化，在 V1 固定 `960 train / 240 val` 上从 epoch 1 重新训练；V1 使用 GPU 0 单卡和 `batch 2 × accumulate 4 = 8`，在 epoch 43 早停，最佳 epoch 28，验证 mIoU `0.8803`、Macro Dice `0.9361`、前景 IoU `0.8527`、前景 Dice `0.9205`、前景 Precision `0.9111`、前景 Recall `0.9300`。两项 manifest 均为 `success`，`best.pt`、`last.pt` 和固定 split 副本均已保存，队列正常结束；实验不包含 V2、Barrientos、场景增强或 MAE。V1 输出目录为 `checkpoints/exp-20260827-recepnet-to-v1-mitb3-single-s42/`，日志为 `logs/exp-20260827-recepnet-to-v1-mitb3-single-s42.log`。[初始实验来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment) [队列调整来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
