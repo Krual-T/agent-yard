@@ -45,3 +45,29 @@
 - `DARPA_Cost_Proposal_Template_Modified.xlsx` 在 indexing 失败：ES 单次写入约 24.45 MiB，超过服务 15 MiB 限制，1,099 条写入失败；错误为 `index.write_failed`，该错误本身不触发整库暂停。
 
 本次只读排查，未恢复队列或修改生产代码。证据：`live-paused.json`、`failure-diagnosis.json`。
+
+## 超时恢复与 ES 分批写入修复
+
+用户授权修复后继续解析。本轮修改公共处理链路，覆盖普通知识库与 DARPA 知识库。
+
+- 模型 HTTP 每次独立计算超时，等待模型并发名额不消耗当次 HTTP 预算。一次逻辑请求最多尝试 4 次；排队、请求和退避各有预算，默认 120 秒配置对应总上限 720 秒。超时保留原始异常、阶段、次数和耗时；取消继续传播并释放名额、清除重试进度。
+- 文档分段、单段更新、FAQ、生成问题共用 ES bulk 入口，按包含操作行和换行的实际 UTF-8 NDJSON 字节分批，每批最多 5 MiB。单条记录超限明确失败、不截断；每批逐项检查，全部批次成功后才返回。
+- ES 连接错误、HTTP 408／429／5xx 最多请求 3 次；认证、配置和永久记录错误不重试。固定 `source_key` 作为记录 ID，响应丢失后重放不会新增重复记录。混合错误优先报告共享写入阻断。
+- 超时、临时网络错误、普通限流及单份材料错误不暂停整库。索引禁止写入、鉴权失败、配置错误和明确额度耗尽仍暂停。
+- 恢复保留已完成文档、原件与待办。失败文档从自身原件重新处理，OCR、图片处理及 embedding 可能再次调用，模型输出可能有差异；没有逐图片或逐 ES 批次的精确续接。失败尝试产生的派生资源可能被替换，不应把恢复称为保留所有中间结果的“无损续跑”。
+
+专项验证：队列策略及真实 PostgreSQL 恢复 32 passed，真实 HTTP／SSE／Redis 模型请求 38 passed，ES 协议及真实 ES／恢复 30 passed。提交门禁 888 passed、2 skipped、6 deselected，最后的测试中文说明修改后 governance 通过。
+
+完整回归原按 `app/AGENTS.md` 要求启动。用户认为本次改动没有必要继续全量，并明确选择停止全量、依据已通过专项和门禁部署恢复；SIGINT 后正常退出，已执行部分为 415 passed、3 skipped、耗时 1,515.68 秒，无失败。未执行部分不视为验收通过。
+
+后端提交 `7182f81`，包含本轮 13 份文件，未推送；其他 Agent 的 `TODOS.md` 暂存及未暂存修改保持原样。
+
+本轮远端证据目录：`.test-impact/queue-recovery-20261012/`。
+
+2026-10-12 21:17（北京时间），后端 API／Celery／beat 重启就绪，认证健康接口为 healthy／database connected。Redis 继续 broker 75、result 76、cache 77，DB 75 仅发现开发机 worker 注册。前端没有本轮代码修改，继续使用上一轮通过构建的版本。
+
+通过正式 API 将上述 3 份失败材料分别重新入队，再恢复原队列。恢复脚本确认原 151 份已完成文档的状态和原件路径保持不变。首轮快照：completed 151、running 5、queued 13,766、failed 0，总计 13,922；有效领取 5、并发上限 5、paused false。重新提交的 3 份材料排在原待办后面，尚未重新解析成功；失败数清零代表已重新入队。没有重新接收整包。
+
+21:18 再次回读：completed 159、running 5、queued 13,758、failed 0、paused false，有效领取仍为 5。完成数增加 8，确认 Celery 持续处理原队列。证据：`progress-status.json`。
+
+证据：`resume-result.jsonl`、`resumed-status.json`、`broker-restarted.json`、`backend-restart.log`；验证日志 `queue-policy.log`、`model-timeout-tests.log`、`model-lease-test.log`、`bulk-boundary-tests.log`、`bulk-contract-final.log`、`commit-gate.log`、`final-governance.log`、`full-tests.log`。
