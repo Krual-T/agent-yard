@@ -35,3 +35,13 @@
 ## 提交
 
 后端：`21fc2f8` 材料目录分页、`4f2d3a7` DARPA 类型与持久文档队列、`f8870be` 队列消费者测试；前端 `7998fa2`。均未推送。其他 Agent 的 `app/modules/knowledge/TODOS.md` 保留原工作区状态。
+
+## 导入暂停诊断
+
+2026-10-12，用户反馈页面显示队列暂停及通用模型错误。只读实查为完成 151、失败 3、等待 13,768、执行中 0，任务均保留。
+
+- `DInGO Proposers Day.ppt` 和 `20030523121140(zip)_Enclosure2IMMSTBAABriefing.ppt` 在 `image_processing` 阶段报 `model.request_timeout`，预算为 120 秒，视觉模型为 `dashscope/qwen3.7-flash-2026-07-15`。预算覆盖等待共享模型并发名额、HTTP 调用及重试，现有持久记录不能区分具体耗时原因；502 为本地错误映射，不能据此认定模型供应商返回 502。
+- 当前 `_pauses_queue` 将 `model.request_timeout` 列为整库暂停条件，最后暂停时间北京时间 18:02:53。单份文档超时会停止后续领取，已经领取的任务继续收尾；超时本身不足以证明共享模型服务整体不可用。
+- `DARPA_Cost_Proposal_Template_Modified.xlsx` 在 indexing 失败：ES 单次写入约 24.45 MiB，超过服务 15 MiB 限制，1,099 条写入失败；错误为 `index.write_failed`，该错误本身不触发整库暂停。
+
+本次只读排查，未恢复队列或修改生产代码。证据：`live-paused.json`、`failure-diagnosis.json`。
