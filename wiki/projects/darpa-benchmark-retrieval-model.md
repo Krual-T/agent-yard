@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: taskiq-peer-integration
+    resource: ../../research/darpa/2026-10-12-taskiq-peer-integration.md
+    author: system:jarvis
+  - id: owner-taskiq-peer-boundary
+    resource: conversation://lifekernel/2026-10-12-taskiq-peer-integration
+    author: human:tang-shaokun
   - id: async-task-queue-evaluation
     resource: ../../research/darpa/2026-10-12-async-task-queue-evaluation.md
     author: system:jarvis
@@ -115,6 +121,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，本人要求尝试把 Taskiq 接入 DARPA，与 Celery 同级存在，允许复制任务逻辑，不影响当前 Celery。已在开发机独立分支 `krual_taskiq-peer`、后端 `.test-impact/worktrees/taskiq-peer` 增加同级 `core/taskiq` 与知识库 12 个任务入口，提供 worker、scheduler、dispatcher 和 CLI。复用文档领取、心跳和并发控制，但实验使用独立数据库与原件目录，因为现有 Celery 恢复会扫描数据库全部待办。固定 Taskiq 0.12.1／taskiq-redis 1.1.2，原 Redis 客户端 6.4.0 保持不变。Taskiq 专项 9 项和 Celery worker 回归 3 项通过，完整后端回归分段去重 1,225 passed／22 skipped；补齐一处旧 Celery 测试的文档执行队列订阅。正式 API、worker、beat、Redis 75／76／77 和待办未切换，未启动常驻 Taskiq。当前为隔离接入实验，Redis pending 接管锁、Stream 保留、协程取消等运行限制见[实现与验证记录](../../research/darpa/2026-10-12-taskiq-peer-integration.md)。
 
 2026-10-12，按本人要求调研 Taskiq 等异步任务框架；本人补充需重点考虑当下 Python 新项目及 FastAPI 生态，不能只从既有 Celery 迁移成本出发。调研区分 Taskiq／SAQ 等异步队列与 Hatchet／DBOS／Temporal 等持久工作流，核实公开采用案例及 Taskiq Redis 长任务恢复边界；没有找到可靠的新项目采用率排名，也没有跑性能对照。Jarvis 建议普通 FastAPI 独立任务优先评估 Taskiq，有阶段恢复和运行可视化需求时同时评估持久工作流。尚未决定迁移，未改正式服务。详见[异步队列与新项目选型调研](../../research/darpa/2026-10-12-async-task-queue-evaluation.md)。
 
