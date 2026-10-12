@@ -20,9 +20,27 @@ sources:
   - id: deployment-inspection
     resource: command://ssh/datgs-rag/2026-10-04-readonly-inspection
     author: system:remote
+  - id: topology-reinspection-20261012
+    resource: command://ssh/datgs-rag/2026-10-12-readonly-topology
+    author: system:remote
 ---
 
 # DATGS RAG 部署与 MinerU 解析链路
+
+## 2026-10-12 线上拓扑复查：知识库已迁移至 PaddleOCR
+
+本节为 2026-10-12 只读核验的更新快照，覆盖下文 10-04 关于知识库使用 MinerU 的旧结论。此次只检查生产 DATGS，不据此重申测试 DATGS 当天的状态；未改线上配置、重启或提交解析任务。
+
+- 生产 DATGS 为 `112.126.84.162:/root/datgs-backend`，HEAD `f4f67961`。根 `.env:95` 及 API 主进程 `1169660` 的环境均直接确认 `ALGORAG_BASE_URL=https://api.algoragdev.cn/`；API 于 10-08 启动。本次未读取进程内存中的 Settings。
+- `api.algoragdev.cn` DNS 指向 `60.205.255.95`，Nginx 配置第 88 行转发到该机 `6006`。RAG Server 和 Worker 的 `/root/ragservice` 均为 `37b751c`，对应合并 #347；核心提交 `81ab13e` 为“将知识库解析从 MinerU 迁移至 PaddleOCR”。Server API 于当天 11:02 启动，Worker 的 5 个 `rag/svr/task_executor.py` 于 14:36 启动。
+- 知识库链路为：DATGS → RAG API → Redis 任务队列 → AutoDL Worker 上的 5 个 `task_executor` → 按文件与解析策略使用本地解析或 PaddleOCR 服务。消费者是通用知识库执行器，不是一个 MinerU 执行器加一个 Paddle 执行器。
+- 当前 `api/utils/parser_config.py:7` 会把历史 `layout_recognize=MinerU/DeepDOC` 归一为 `PaddleOCR`；`api/apps/sdk/kb_manager.py:115` 新知识库默认同样为 PaddleOCR。`rag/app/naive.py` 和 `presentation.py` 已接入 PaddleOCR，Office 等文件保留本地解析，不是每份文件都请求 OCR。
+- 审验链路仍使用兼容名称 `/api/v1/parser/mineru/tasks`，经独立 Redis 队列 `raw_paddle_review_local`，由 `raw_review_worker` 消费。Server 上 4 个、AutoDL Worker 上 4 个，环境均为 `RAW_REVIEW_PARSER=paddle`，消费者组为 `raw_paddle_review_local_workers`。知识库执行器的 `RAW_MINERU_CONSUMER_COUNT=0`，未内嵌消费这条审验队列。
+- 两路消费者均配置 Paddle 服务地址 `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。已登录其独立 AutoDL 主机 `fayu-paddle-ocr-autodl`，确认主机 `autodl-container-9bdc48825d-f8670bee` 正在运行 6008 网关、6010 HPS 网关、PaddleOCR-VL 推理与 Triton 服务。因此业务调用链至少涉及 DATGS、RAG Server、RAG Worker、PaddleOCR 服务四个部署节点。
+- Worker 当天 `logs/ragflow_2026-10-12.log` 中，当前进程 `269540` 在 14:44 记录 PaddleOCR `succeeded` 与解析完成，证实新版本实际调用 Paddle。上午 09:49–09:50 的 MinerU 调用属于已退出的旧进程 `467377/467378`，不能作为下午部署仍使用 MinerU 的证据。
+- 旧 Worker 上的本地 `mineru-api :6008` 仍在运行，部分进程仍保留 MinerU URL；当前知识库进程中的 `MINERU_APISERVER` 甚至指向另一远程地址。但进程或配置残留不能证明当前知识库仍走 MinerU，实际应以新代码路由及当前 PID 的日志判断。本次未追查该残留远程 MinerU 地址的主机。
+
+附带观察到新知识库日志里存在 PPTX 的 `soffice` 转换失败后保留原生文本，以及 CSV 编码导致解析失败；本次未展开故障定位或修复，不能将这些文件级问题推断为整条 Paddle 服务不可用。[核验来源](command://ssh/datgs-rag/2026-10-12-readonly-topology)
 
 ## 排查范围与时效
 
