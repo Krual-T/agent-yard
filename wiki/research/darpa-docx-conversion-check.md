@@ -11,6 +11,9 @@ sources:
   - id: experiment
     resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/docx-check-20261012.LOWE2K/result.json
     author: system:jarvis
+  - id: final-parser-failures
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/data/knowledge/deliveries/2026-10-09-fanhaoliang/inspection-20261010/production-status-20261011T020047Z.json
+    author: system:jarvis
 ---
 
 # DARPA 旧 DOC 转 DOCX 解析核验
@@ -40,5 +43,26 @@ DOCX 产物 26,720 字节，PDF 产物 58,395 字节。处理前后逐字节比�
 该历史失败文件适用 DOC→DOCX→AnyDoc，读取正文的结果支持将其作为空 DOC 的候选转换路径。一个样本尚不足以判断所有旧 DOC 或复杂表格的完整性。是否调整正式转换顺序，应由负责解析修复的工作流结合其他代表材料验证；本轮未改动已接入的 DOC→PDF 路径。
 
 开发机后端 `.test-impact/docx-check-20261012.LOWE2K/` 保存 `experiment.py`、`result.json`、三份提取 Markdown、DOCX 文本框诊断文字及 DOCX／PDF 转换文件。
+
+## 其他历史解析失败材料
+
+2026-10-12 按用户追问核对末次停止快照：2026-10-11 10:00:47 的记录中共有 13 份 `all parser candidates failed: anydoc: DocumentParseError`，09:49:51 的较早记录为 12 份。扣除上述已验证的 B001 原件，另外 12 份为下表。它们尚未在本次逐项复测，历史通用错误不足以确定失败原因；此表不代表当前版本仍全部失败。文件名保留历史记录，准备包中部分文件已加 ZIP 前缀，定位以 document_id 为准。
+
+| 历史文件名 | document_id |
+| --- | --- |
+| HR0011-04-R-0001[CDRL-A007-FINAL].doc | 3702a97c-5b12-4370-8200-128a6eb0e4ef |
+| DARPA-BAA-15-06_-_ElectRx_FINAL.docx | a552ee39-7f3c-4db0-a1f0-dbc63770bbf9 |
+| DARPA-BAA-15-06_-_ElectRx_FINAL.docx | b19c9e3b-d103-40fa-a9b1-8e36f0e6c5a3 |
+| DARPA-BAA-10-24.FDOS.01.20.10.docx | c3d48c59-fce8-4528-a822-3b0ae92b2875 |
+| BAA02-20AFPA-Encl1.ppt | 2442c1b9-777e-40c0-88cc-aa93b8eb947d |
+| DUVAPEncl1.ppt | 3f56102d-2447-4814-8ca9-b0bd3251d331 |
+| BAA06-30_Enclosure1.ppt | 53fcefae-b512-47fa-b1b5-1994942b77b0 |
+| BAA05-09_Enclosure1.ppt | 5affe976-9ab5-4897-b83e-2913c79e6573 |
+| 1_VIGILBAAEnclosure1(2).ppt | 87c8f12c-3900-4ea9-94f7-ea0946df7660 |
+| BAA04-01MIATAEncl.ppt | 9e3cdd19-8fad-42a9-ac26-d520c829e711 |
+| Attachment 2 - DARPA-SN-21-34 Quad Template.pptx | 4f6003e8-802a-41ba-8481-999e2dd317c6 |
+| Resilient_Data_Submission_Template.xlsx | 29ae84a3-fcd7-45cd-918d-782c2107694e |
+
+其中 ElectRx 为两个独立文档 ID，不能仅凭同名合并。若继续验证 DOC→DOCX，A007-FINAL 是上述记录中的另一份旧 DOC。IFM 缺模板与旧 Office 解析失败分别记录，不能由格式转换试验推断 IFM 已可处理。
 
 关联项目：[DARPA 对标镜鉴实体与检索建模](../projects/darpa-benchmark-retrieval-model.md)。
