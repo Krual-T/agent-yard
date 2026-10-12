@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: darpa-document-queue-implementation
+    resource: conversation://lifekernel/2026-10-12-darpa-document-queue-implementation
+    author: system:jarvis
   - id: owner-darpa-import-boundary-and-image-cleanup
     resource: conversation://lifekernel/2026-10-12-darpa-import-boundary-and-image-cleanup
     author: human:tang-shaokun
@@ -104,7 +107,11 @@ sources:
 
 ## 当前产物
 
-2026-10-12，本人确定 DARPA 类型的知识库前端不允许上传，后端整包导入可以使用专用方法，要求思考边界；类型改造尚未实施。建议后端普通文件上传、URL 导入和手工创建入口同步拒绝向 DARPA 库写入，专用导入复用现有交付包校验、原件与业务归属接收以及文档处理服务。本人明确暂缓 Office 页面转 OCR 后的页眉页脚保留问题，并要求现在不运行测试，准备导入前再测试。
+2026-10-12，本人授权“开始改”后，开发机已修改 DARPA 专用类型、统一文档数据库任务队列及前端“后台任务”页面。DARPA 隐藏上传，后端普通上传／URL／手工入口拒绝写入；项目／公告目录、检索条件与两张 Excel 模板规则限于 DARPA，解析／图片／索引／摘要继续复用。整包 CLI 的 `import/process` 登记任务后退出，Celery 执行；`--accept-only` 保留尚未入队。数据库领取全局上限为 5，单库并发 1–5，文档结束后投递下一次唤醒；任务包含启用的后处理，普通库 Wiki 两次处理完成后才结束。任务复用 `task_pending_ops`、文档 metadata、阶段与失败记录；知识库新增 `document_queue` 保存并发及暂停原因。前端支持状态／名称／批次筛选、分页、每 5 秒刷新、错误详情、失败重提与恢复队列。标准服务启动新增受管 beat，housekeeping 恢复中断或未投递任务。
+
+本轮仅修改并审阅源码，按本人要求未运行测试、构建、编译、迁移或服务，未恢复正式导入，不能视为运行验收通过。新增迁移为 `20261012_0049`，上线前须执行；根据交付文档或接收审计记录识别旧 DARPA 库。前端提交 `7998fa2`，未推送。后端本轮改动保留在开发机工作区；原有 8 份分页工作暂存内容保持原样，重叠文件未混合提交。部署与导入前待测范围已更新开发机 `darpa_backend/docs/darpa-delivery-ingestion.md`。下一步准备导入时统一验证队列并发／重复投递／中断恢复／暂停重试／Wiki 收尾、真实文件解析及前端交互，再执行项目门禁。
+
+本人确定 DARPA 类型的知识库前端不允许上传，后端整包导入使用专用方法。本人明确暂缓 Office 页面转 OCR 后的页眉页脚保留问题，并要求现在不运行测试，准备导入前再测试。
 
 同日按本人授权完成图片失败收尾改动：`documents/multimodal.py` 显式持有所有图片任务，遇到异常或取消时取消剩余任务、等待全部任务退出，再通过裸 `raise` 继续传递原始错误，保持整份文档失败语义。后端本地提交 `f996555`，仅修改该文件，未推送；未运行测试、未修改其他暂存内容、未启动服务或恢复导入。准备导入前需验证单图失败的原始错误保留、其他任务取消收尾和整份任务取消行为，再执行项目要求的回归与门禁。
 
