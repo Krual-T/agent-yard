@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-darpa-import-boundary-and-image-cleanup
+    resource: conversation://lifekernel/2026-10-12-darpa-import-boundary-and-image-cleanup
+    author: human:tang-shaokun
   - id: owner-darpa-type-discussion
     resource: conversation://lifekernel/2026-10-12-darpa-type-discussion
     author: human:tang-shaokun
@@ -100,6 +103,10 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-12，本人确定 DARPA 类型的知识库前端不允许上传，后端整包导入可以使用专用方法，要求思考边界；类型改造尚未实施。建议后端普通文件上传、URL 导入和手工创建入口同步拒绝向 DARPA 库写入，专用导入复用现有交付包校验、原件与业务归属接收以及文档处理服务。本人明确暂缓 Office 页面转 OCR 后的页眉页脚保留问题，并要求现在不运行测试，准备导入前再测试。
+
+同日按本人授权完成图片失败收尾改动：`documents/multimodal.py` 显式持有所有图片任务，遇到异常或取消时取消剩余任务、等待全部任务退出，再通过裸 `raise` 继续传递原始错误，保持整份文档失败语义。后端本地提交 `f996555`，仅修改该文件，未推送；未运行测试、未修改其他暂存内容、未启动服务或恢复导入。准备导入前需验证单图失败的原始错误保留、其他任务取消收尾和整份任务取消行为，再执行项目要求的回归与门禁。
 
 2026-10-12，本人明确图片识别失败导致整份文档报错是正常行为，出现时应排查失败原因；不应默认改为吞错或部分成功。此前审查所指问题仅为失败后同文档其他图片任务仍继续运行。本人提出打算新增 DARPA 知识库类型，询问如何隔离对普通知识库的影响，尚未授权实施或确定最终字段设计。
 
