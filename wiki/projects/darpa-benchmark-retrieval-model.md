@@ -134,6 +134,8 @@ sources:
 
 ## 当前产物
 
+2026-10-13，继续核查摘要恢复：当前十份任务重试会跳过 completed 正文，七份重做原文及中文摘要、三份只补中文摘要。尚有已入库摘要遇 embedding/ES 失败会重复生成、正文入库后收尾异常可能回退解析状态两个恢复缺口；源码确认，未故障注入或修复。Agent 目录虽配置 `disable_content_safety: true`，知识库独立调用链没有继承对应请求头；当前公开文档未保证 disable 取值有效，尚未实测账户支持情况。详见[后续核查记录](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md#后续核查内容审核配置与入库后断点恢复)。
+
 2026-10-13 10:32，依本人要求仅重提五份模型名额等待超时文档，五份仍 queued；批次 completed 7,009／running 5／queued 6,894／failed 14，未暂停。等待超时有限重试已在独立后端分支提交 `16f3296`，真实 Redis 专项与提交门禁通过；未部署或重启，当前正式 worker 仍用旧逻辑。剩余失败已隔离诊断：十份摘要正文共929块均已索引，九份复现输入审核拒绝、一份本次成功；两份PPT分别触及2 GiB地址空间与64 MiB文件上限，单变量调高后转换成功；两份图片400未复现，历史缺详细响应，不能确定具体参数。其他问题仅诊断未修复，详细证据、重试ID及后续建议见[并发重试与失败诊断](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)。
 
 2026-10-13，本人认为 `app/modules/agent/harness/prompts/default/zh/main.md` 存在严重问题，希望共同分析、精简，并先学习 Codex CLI、DSH、Pi 最新 Prompt 设计。已在本机[参考材料目录](../../research/system-prompts/darpa-harness-comparison/README.md)并排保存三家公开默认分支的固定 commit 参考文本、源码及 DARPA 当前 318 行原稿副本；Codex 采用 `gpt-6.1-sol` 主指令，DSH 为官方场景快照，Pi 为四工具条件组装稿，各自范围不同。开发机原稿已有未提交修改，本轮未改写原稿或运行配置。后续共同审阅规则归属与精简方向。

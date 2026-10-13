@@ -1,5 +1,38 @@
 # DARPA 并发等待重试与剩余失败诊断
 
+## 后续核查：内容审核配置与入库后断点恢复
+
+2026-10-13，用户继续询问 `disable_content_safety`、十份摘要的重试范围，以及入库后任务失败是否可靠续接。本轮仅核查正式源码与供应商公开文档，没有发送新的模型请求、重提十份摘要、修改运行配置或重启服务。
+
+### 内容审核配置
+
+- `app/core/model_configs/agent_models.yaml` 中 DashScope `deepseek-v4.1-flash` 已配置 `disable_content_safety: true`。
+- `app/modules/agent/harness/model_factory/llm.py:112` 将该内部配置转换为请求头 `X-DashScope-DataInspection: {"input":"disable","output":"disable"}`。它不是直接传给模型的同名 JSON 参数。
+- 知识库摘要使用独立的 `model_factory/model_runtime.py`、`CredentialCipher`；`_configured_model()` 从 KnowledgeSettings 构造模型，凭据只返回 API key，未读取 Agent 模型目录的这个字段。因此当前知识库摘要请求没有带上述请求头。
+- 当前[百炼输入输出安全护栏文档](https://help.aliyun.com/zh/model-studio/content-security)和[OpenAI 兼容 API 文档](https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions)公开说明 `cip` 用于追加检测，未找到对 `disable` 取值有效性的保证。国际站[数据留存政策](https://www.alibabacloud.com/help/en/model-studio/data-retention-policy)明确没有完全关闭安全护栏的通用开关，但其地域范围不能直接外推为国内接口对特定账户请求头的实测结论。
+- 可以在代码中接入既有配置；尚未验证该账户、模型对这个请求头的实际行为。不能把“Agent 已配置”说成“审核已关闭”，也不能承诺接入后十份都会成功。
+
+### 当前十份怎样重试
+
+`tasks/document_queue_service.py:65` 以 `parse_status` 决定是否执行解析；这十份均为 completed，任务重试会直接进入后处理。`enqueue_documents()` 只重置 failed 的解析状态，不清除这些已完成正文。
+
+- 七份原文摘要失败：复用正文 chunks，生成原文摘要、向量化并写入 ES，然后生成中文摘要。
+- 三份中文摘要失败：`postprocessing_service.py:102` 检测到既有原文摘要的 `summary_zh` 状态，只重试中文摘要，保留原文摘要及其索引。
+- 两份摘要均已完成但任务尚未收尾：后处理可复用已有结果完成状态收尾。中文摘要保存在原文摘要 chunk 的 metadata，不单独写 ES。
+
+这里指文档任务 retry 入口，不能与重新解析/重新导入入口混为一谈。前次诊断中成功的一份没有写回数据库，仍属于需要正式重试的七份之一。
+
+### 不能保证所有入库后失败都精确续接
+
+源码确认两个具体缺口，未通过本轮故障注入验证，不能说已在这十份材料上发生：
+
+1. **原文摘要已保存，向量化或 ES 写入失败**：`_generate_original_summary()` 先提交摘要数据库事务，再请求 embedding、写 ES，随后才在 `generate_chinese_summary()` 中建立 `summary_zh` 状态。恢复判断使用 `summary_zh` 是否存在；这个阶段中断时会重新调用模型生成原文摘要，而非复用已保存摘要补索引。ES 已写成功、中文状态尚未保存的间隙也会重复生成。upsert 复用摘要 chunk ID，但生成内容仍可能改变。
+2. **正文已完整入库，解析收尾失败**：`processing_service.py` 中 `replace_chunks()` 已在同一数据库事务提交 chunks 和 parse_status=completed，之后还要写完成阶段、完成 span。此时异常/取消传回队列时，局部 stage 仍为 processing；`document_queue_repository.py:274` 会把 parse_status 改回 failed/unprocessed。下次会重跑正文解析，即使正文数据和 ES 已存在。
+
+正文 ES 与数据库也不在同一事务：先 `replace_document()` 写 ES，再 `replace_chunks()` 提交数据库。只有部分 ES 批次完成或数据库尚未提交时，当前策略重跑解析，没有逐批持久化断点。通用问题生成若启用，循环也没有按 chunk 跳过完成项；当前 DARPA 已关闭这一功能。
+
+因此可以确认这十份常规摘要失败会跳过正文，但尚不能声称所有入库后故障都有可靠的最小阶段恢复。上述恢复缺口与审核配置均只分析，尚未修复。
+
 ## 交付与运行边界
 
 2026-10-13，用户要求接入模型等待并发名额的重试，分析另外的失败；如果需要重启则暂不重启，只重试此前五份等待超时文档。
