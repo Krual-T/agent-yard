@@ -2,20 +2,21 @@
 
 采集日期：2026-10-13，北京时间。目标是与汤少坤共同分析、精简 DARPA 主 Prompt。本目录先保存可比较的参考文本、来源和初步判断。
 
-[逐段标注稿](main.darpa.annotated.md)已覆盖原稿全部 318 行，共 41 处标注，注明规则归属、合并位置、共享候选及迁移条件。`shared/` 方向已获本人认可，运行中的主 Prompt 尚未改写。
+[逐段标注稿](main.darpa.annotated.md)覆盖删减前原稿全部 318 行，共 41 处标注。随后按本人要求逐模块删除，当前为 [51 行精简稿](main.darpa.pruned.md)。交付采用 `../交付区/` 和相对图片引用，发布工具已移除，专家 Prompt 和 Skill 同步清理失效指令；未实施 `shared/` 拆分。验证及限制见[删减记录](pruning-results.md)。
 
 ## 并排阅读
 
 | 文件 | 内容与范围 | 行数 / 字符数 |
 | --- | --- | --- |
-| [main.darpa.current.md](main.darpa.current.md) | 开发机当前工作区全文，包含采集时已有的未提交修改 | 318 / 19,648 |
+| [main.darpa.current.md](main.darpa.current.md) | 删减前采集基线，包含采集时已有的未提交修改 | 318 / 19,648 |
+| [main.darpa.pruned.md](main.darpa.pruned.md) | 已应用到开发机的精简稿，包含角色、运行环境与用户协作说明 | 51 / 1,142 |
 | [main.codex.md](main.codex.md) | Codex 当前公开模型目录中 `gpt-6.1-sol.model_messages.instructions_template` 原文 | 173 / 21,769 |
 | [main.dsh.md](main.dsh.md) | DSH 官方 `text-turn` 场景已提交的 system prompt 快照原文 | 30 / 2,767 |
 | [main.pi.md](main.pi.md) | Pi 默认四工具条件下，按当前 builder 和工具贡献文本整理的可读组装稿 | 38 / 2,573 |
 
 字符数包括空白，不代表 token 数；中英文以及不同装配范围不能直接比较 token 成本。原文保持原语言，便于检查具体措辞。
 
-DARPA 原件位于开发机 `fayu-dev-tsk` 的 `/home/tsk/projects/darpa_fullstack/darpa_backend/app/modules/agent/harness/prompts/default/zh/main.md`。本次读取与研究未改变该原件或运行配置。这里的副本仅用于分析。
+DARPA 原件位于开发机 `fayu-dev-tsk` 的 `/home/tsk/projects/darpa_fullstack/darpa_backend/app/modules/agent/harness/prompts/default/zh/main.md`。原件已应用本轮删减，并更新默认 Prompt 的 CHANGELOG 与经验记录；未部署或重启服务。这里的副本用于阅读对比，不作为应用加载源。
 
 ## 上游版本与来源
 
@@ -53,11 +54,11 @@ DARPA 原件位于开发机 `fayu-dev-tsk` 的 `/home/tsk/projects/darpa_fullsta
 
 各项目许可证保存在 `sources/<项目>/LICENSE`；Codex 额外保留 `NOTICE`。工具摘录和组装稿的来源同样适用相应上游许可证。
 
-校验：Codex 主指令与保存的模型字段一致；Wiki 导航与检索索引校验通过。上游 Codex 原文含行尾空格和末尾空行，作为参考保留；空白规范检查针对新增说明和记忆记录。本轮没有修改应用行为或运行模型回归。
+参考采集阶段校验：Codex 主指令与保存的模型字段一致；Wiki 导航与检索索引校验通过。上游 Codex 原文含行尾空格和末尾空行，作为参考保留；空白规范检查针对新增说明和记忆记录。后续删减阶段另见验证记录。
 
 ## 当前 DARPA 文本中值得先处理的结构问题
 
-以下是基于文本及直接调用方的判断，还没有通过模型任务回归验证其行为影响。
+以下保留对删减前基线的分析，行号指向 `main.darpa.current.md`；迁移建议是讨论材料，本轮遵循用户要求仅删除，不实施迁移。
 
 1. **主 Agent 承担了多层规则。** 通用行为与澄清（第 1–103 行）、任务路由与专家协作（第 104–199 行）、写作交接和文种要求（第 200–247 行）、文件和引用协议（第 248–283 行）都集中在主 prompt。每次简单问答也会加载这些条件规则。
 2. **澄清规则反复定义。** 第 25–74 行先给阻塞判定，再列任务类型、禁止动作、实际提问要求、选项规范和写作冲突。可以围绕“哪些信息会改变下一步动作、是否能从已有上下文解决”形成一个权威规则，具体文种判定交给对应工作流。
