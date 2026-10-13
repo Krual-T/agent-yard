@@ -4,7 +4,7 @@
 
 ## 实现
 
-独立工作树：开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/model-concurrency-retry`，分支 `codex/model-concurrency-retry`，接续等待并发超时修复 `16f3296`，本轮提交 `f86294d`，尚未推送或部署。本轮未修改正式工作树、运行配置或业务数据，未重启 API/Celery/beat，未重提失败文档。
+独立工作树：开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/model-concurrency-retry`，分支 `codex/model-concurrency-retry`，接续等待并发超时修复 `16f3296`，修复提交 `f86294d`。随后按用户授权，与正式分支已有主分支更新 `d23d46d` 合并为 `3d41d89`，已部署并恢复原队列，未推送。部署过程见下文。
 
 ### 摘要恢复
 
@@ -48,3 +48,20 @@
 解析资源正常替换后只保留当前活动绑定，但上传后尚未登记即中断、以及旧资源物理删除中断，都可能留下未引用文件。它发生于解析资源上传/清理，未在本轮实现持久化恢复；不能把业务结果不重复外推为文件存储完全无残留。核查证据及后续最小修法见[写入覆盖核查](2026-10-13-retry-write-audit.md)。
 
 内容审核配置、Office 转换资源限制与供应商错误详情不属于本轮改动，仍以[此前诊断](2026-10-13-concurrency-retry-and-failure-diagnosis.md)为准。
+
+## 暂停领取、自然收尾与部署
+
+用户授权在有必要时暂停任务并重启，要求不影响正在执行的任务。以下时间为北京时间。
+
+- 11:12:35 将目标知识库 `document_queue.paused` 设为 true，仅阻止预留和领取；heartbeat 不受影响。当时 completed 7,362、running 4、queued 6,541、failed 15。
+- 11:13:44，暂停时四份文档全部自然完成，completed 增至 7,366；其 retry_count 均为 0。
+- 为收尾 worker 上已有的画像及调度任务，使用 Celery `cancel_consumer` 暂停现有九条队列的消费。Redis 消息和数据库待办保留，没有 revoke、清空队列或重新导入整包。11:17:25 实读 active、reserved、scheduled 全为空。
+- 在独立整合工作树 `.test-impact/worktrees/deploy-recovery-20261013` 合并 `d23d46d` 与 `f86294d`，无冲突；合并后知识库生产代码与已完成31项专项的修复分支完全一致。额外运行合并提交门禁：governance 17 passed；unit/contract 910 passed、3 skipped、6 deselected，194.39秒。没有运行全仓回归。
+- 正式分支 fast-forward 到 `3d41d89`。原主提示词和 TODOS 内容与部署前副本逐字节一致，原暂存区 diff 一致，保持 `M`／`AM` 状态。
+- 当前 `python -m celery` 启动方式不适合通过 SIGHUP 重启：Celery 将自身 `__main__.py` 作为脚本 exec，触发相对导入错误。任务已清空后才发送该信号，因此没有中断执行任务。随后使用项目既有 `service/backend-start.sh` 重启 API、worker、beat，明确端口7006；旧服务自然退出，`forced_processes=0`。
+- 11:20:08 服务组就绪：supervisor 3326788、API 3326823、Celery 3326825、beat 3326827。一个 prefork worker、五个子进程；Redis broker/result/cache 继续75／76／77；前端7000继续运行，未启动Taskiq或额外通用worker。
+- 11:20:57 恢复原队列配置。暂停前7,362份已完成文档的 parse_status、原件路径、document_task metadata 全部保持一致，暂停前四份运行文档已完成。
+- 11:21:12 API 回读 completed 7,366、running 5、queued 6,536、failed 15、retrying 0，队列未暂停，总数13,922。此前已重提的五份等待超时文档仍在原队列中；本次没有再次重提任何失败文档。
+- 11:22:32 再次回读 completed 7,378、running 4、queued 6,525、failed 15，恢复后新增12份完成。暂停前7,362份完成文档的状态、任务metadata及原件路径仍全部一致，确认原队列持续推进。
+
+开发机证据保存在后端 `.test-impact/`：`graceful-deploy-20261013-snapshot.json`、`recovery-deploy-compatibility.log`、`recovery-deploy-idle.json`、`recovery-deploy-before-restart.json`、`recovery-deploy-after-restart.json`、`recovery-deploy-restart.log`、`recovery-deploy-resumed.json`、`recovery-deploy-followup.json`。快照只在开发机保存，不进入 Git。
