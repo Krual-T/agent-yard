@@ -164,9 +164,7 @@ sources:
 
 2026-10-14，Office 转换超时与取消收尾修复 `21c55ab` 已与 Prompt 提交合并为 `d61836e`，01:06 平滑重启，01:09:40 恢复原队列。超时／取消按文档独占进程组收尾，保留原始错误；线程与进程清理完成后才释放任务，清理失败进入 failed、禁止自动重新领取。十项真实专项和六份原件转换均通过，提交选测分段去重 713 passed／4 skipped／29 external 排除，治理 29 passed。保持一个 worker、五个 prefork 子进程及 Redis 75／76／77；暂停前 13,392 份完成记录未变化，四份在途自然完成。新增四份同类转换失败已正式 retry，原六份未重复重提；恢复快照 completed 13,396／queued 525／failed 1，剩余为供应商 HTTP 400 InternalError。没有新增自动转换重试；磁盘压力仍存在。实现、验证、进度及收尾边界见[转换修复与部署记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。
 
-2026-10-14，本人进一步明确 DARPA 指导文件的职责：AGENTS.md 应承载开发规则或习惯，不应与 Skill 重复；当前远程没有 CI，CI 仅在本地。后续方案据此让 AGENTS 保留架构、模块约束与技能入口，测试方法、执行时机和范围选择集中在测试 Skill，提交、推送及必要广泛回归均由本地承担；此为方案讨论，尚未授权或实施开发机修改。具体方案维护于[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md#文件职责与修改建议待批准)。
-
-2026-10-14，本人提出测试应验证改动及其波及范围，避免机械全量和重复运行，希望依据行业实践确定时机、范围及自动／人工分工。只读审查确认：`app/AGENTS.md` 无条件要求全套 pytest，与 Skill 按影响选测冲突；commit 已自动选测，push 仍固定运行 unit／contract／api／integration，ci 再加 system，均排除 external；sessions 和 attachment_runtime 指令仍引用四个不存在的测试文件。Skill 已有同阶段不重复、通过后停止等正确规则。建议统一政策、按累计变化与风险选测并保留必要广泛回归；此为待批准建议，尚未修改开发机规则或脚本，也未运行 DARPA 业务测试、推送或核验远端 CI。证据、行业依据和候选指导文字见[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md)。
+2026-10-14，本人明确测试用于验证改动及其影响范围；AGENTS.md 承载开发规则或习惯，不重复 Skill；当前远程没有 CI，CI 仅在本地。本人授权“开始”后已实施：后端入口统一引用测试 Skill，模块保留架构约束；commit 保留暂存选测，push 按全部引用的累计差异选测，ci 保留本地完整回归。Skill 在 fullstack 原路径纳入版本管理，集中维护执行时机、自动／人工分工、范围扩大与停止条件。后端 `559d6a8`、`c33604a` 已合入默认工作区；fullstack `8fa2de1`、`51f5b1a` 保存规则与 Skill。真实提交门禁治理 44 passed、自动选中业务 5 passed；推送测试仅使用隔离的本地 bare 仓库。Git 环境隔离修复已保留并验证，异常测试工作区未合并。没有外部推送、部署或重启，没有跨调用结果缓存，commit／push 仍可能重叠执行。行业依据、恢复经过与实际验证边界见[测试指导与门禁修改记录](../../research/darpa/2026-10-14-testing-policy-audit.md)。
 
 2026-10-13 22:30，新增6份docreader失败，3份LibreOffice90秒超时、3份临时目录清理Directory not empty；同原件串行复测6份均成功，约11–87秒。系统采样显示强I/O等待，代码超时只终止直接子进程，完整进程树清理与原错误保存存在缺口；资源争用及残留进程写入竞争为当前证据支持的解释，故障时历史追踪缺失。22:43:05–06依本人要求六份正式retry成功，逐份回读queued，原件路径保留，当时尚未确认重试完成、未重启。详见[六份转换失败核查及重提记录](../../research/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)，后续已实施的修复见[收尾修复记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。
 
