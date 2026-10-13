@@ -15,7 +15,7 @@
 | `.agents/skills/fayu-team/write-darpa-tests/SKILL.md:116`；`references/quality-gates.md:23`、`:31`；`references/test-selection.md:64` | 明确保留 push／ci 完整层级回归。这些文字准确反映当前脚本，但把完整层级与 Git 阶段固定绑定 | 将阶段职责、风险选测和必要全量条件分别说明 |
 | `darpa_backend/app/modules/agent/sessions/AGENTS.md:25`、`:26` | 推荐的 `tests/test_agent_harness.py`、`tests/test_module_architecture.py` 均不存在 | 从现有测试入口与行为定位更新引用 |
 | `darpa_backend/app/modules/agent/attachment_runtime/AGENTS.md:17` | 推荐的 `tests/api/test_upload_flow.py`、`tests/unit/agent_harness/test_model_context.py` 均不存在 | 同上；失效命令容易让执行者扩大到整个 tests |
-| `darpa_backend/tests/AGENTS.md:3`、`:5` | 要求读取安装的 `write-darpa-tests` 并以其为权威；app 规则没有共同路由。Skill 安装目录未出现在 fullstack Git 跟踪清单中 | 版本化规则保存在已有 `docs/experience/selective-test-gate.md`，AGENTS 与 Skill 引用同一执行政策 |
+| `darpa_backend/tests/AGENTS.md:3`、`:5` | 要求读取安装的 `write-darpa-tests` 并以其为权威；app 规则没有共同路由。Skill 安装目录未出现在 fullstack Git 跟踪清单中 | AGENTS 只提供 Skill 入口；测试方法和执行政策集中在 Skill，版本化说明只描述脚本机制与维护边界；实施前确认 Skill 源码与安装副本的维护关系 |
 
 现有 Skill 应保留的部分：直接行为加受影响消费者、最低有效层级、同一行为避免跨层完整重复、共享 fixture 尽量在一次 pytest 中复用、失败后定向复验、前提不变且必要检查通过就停止。`quality-gates.md:50` 已明确启用 Hooks 后不要手动预跑同一 profile，重复执行还可能来自没有遵循现有规则。
 
@@ -84,11 +84,20 @@ fullstack 根 AGENTS 还全面禁止 mock/fake。这属于项目明确约束，�
 
 现在的 Hooks 没有结果复用机制，不能让 Agent 因为先前手动跑过测试就绕过门禁。立即可执行的是让最终验证由现有门禁承担，减少手动预跑。若以后增加跨阶段复用，必须有足够信息证明测试输入、依赖和环境适用；当前不建议先增加一套缓存系统。
 
-## 可直接采用的指导文字（待批准）
+## 文件职责与修改建议（待批准）
 
-建议替换 `app/AGENTS.md` 的全量命令，并由各模块统一引用：
+2026-10-14，汤少坤进一步明确：AGENTS.md 应保存开发规则或习惯，内容不应与 Skill 重复。按此边界安排：
 
-> 测试用于验证本次改动、受影响消费者和必要业务边界。按测试 Skill 与版本化门禁说明选择最低有效范围。开发中在快速反馈能支持下一步判断时运行相关测试；阶段结束由该阶段自动门禁统一执行已覆盖检查，额外验证只补充其未覆盖目标。通过后，相关前提未变即结束验证。共享基础设施变化、影响无法可靠限定或发布风险要求时扩大回归范围。报告实际证明范围及未验证事项。
+- AGENTS 保留目录归属、依赖方向、异步数据库约束、开发环境与协作习惯。统一后端入口仅引用测试 Skill；子目录继承入口，删除通用测试流程、全量命令和失效测试路径。
+- 模块特有的不变量继续由模块 AGENTS 维护，例如事务归属、事件顺序和资源生命周期。测试 Skill 引用这些约束，不再复制一份模块规则。
+- `write-darpa-tests` 及其 references 唯一维护测试方法、时机、范围扩大与停止条件、手动与自动执行分工。优先合并和删改已有内容。
+- `quality_gate.py`、Hooks 和选择器实现确定性规则；已有 experience 文档只解释实现和维护边界，通用测试政策链接至 Skill。
+
+后端统一入口可以只保留一句：
+
+> 后端开发中的验证、测试编写与评审，按 `.agents/skills/fayu-team/write-darpa-tests/SKILL.md` 执行。
+
+该路径以 fullstack 根目录为基准，实际编辑时使用所在文件能解析的相对链接。最终政策只在 Skill 维护：按行为及受影响消费者选择最低有效范围，开发中按反馈价值运行，阶段门禁统一承担已有检查，通过且前提未变即停止；共享影响或发布风险需要时扩大范围。
 
 实施时同步修改既有 AGENTS、Skill 参考页、版本化说明与 `quality_gate.py`，不再新增平行政策文件。push 选测必须检查完整待推送范围及真实目标提交；当前 pre-push 只取第一个可用远端 SHA 且门禁在工作区运行，不能直接将 commit 的选择逻辑复制过去就声称正确。多引用推送、新分支、删除引用以及未提交运行文件均应明确处理。
 
