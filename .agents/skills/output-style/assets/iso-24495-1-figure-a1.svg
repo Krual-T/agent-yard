@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1070" viewBox="0 0 1200 1070" role="img" aria-labelledby="title">
+  <title id="title">图 A.1——原则与指南概览</title>
+  <rect width="1200" height="1070" fill="white"/>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; font-size: 18px; fill: #111; }
+    .principle { fill: white; stroke: #333; stroke-width: 2; }
+    .guideline { fill: #eeecec; stroke: #333; stroke-width: 2; }
+    .branch { fill: none; stroke: #333; stroke-width: 2; }
+    .name { font-size: 21px; font-weight: bold; }
+    .number { text-anchor: end; }
+  </style>
+  <g transform="translate(20 20)">
+    <rect class="principle" width="275" height="125" rx="12"/>
+    <text x="16" y="31" class="name">相关</text>
+    <text x="16" y="64">读者获得所需信息</text>
+    <text x="258" y="104" class="number">5.1</text>
+    <path class="branch" d="M 25,125 V 690 M 25,201 H 50 M 25,321 H 50 M 25,451 H 50 M 25,581 H 50 M 25,690 H 50"/>
+    <rect class="guideline" x="50" y="160" width="225" height="82" rx="10"/>
+    <text x="64" y="191">识别读者</text>
+    <text x="259" y="224" class="number">5.1.2</text>
+    <rect class="guideline" x="50" y="275" width="225" height="92" rx="10"/>
+    <text x="64" y="308">确定读者的目的</text>
+    <text x="259" y="348" class="number">5.1.3</text>
+    <rect class="guideline" x="50" y="402" width="225" height="104" rx="10"/>
+    <text x="64" y="434">确定读者阅读文档</text>
+    <text x="64" y="461">的情境</text>
+    <text x="259" y="489" class="number">5.1.4</text>
+    <rect class="guideline" x="50" y="542" width="225" height="82" rx="10"/>
+    <text x="64" y="573">选择文档类型</text>
+    <text x="259" y="606" class="number">5.1.5</text>
+    <rect class="guideline" x="50" y="655" width="225" height="94" rx="10"/>
+    <text x="64" y="687">选择读者所需的内容</text>
+    <text x="259" y="730" class="number">5.1.6</text>
+  </g>
+  <g transform="translate(315 20)">
+    <rect class="principle" width="275" height="125" rx="12"/>
+    <text x="16" y="31" class="name">易查找</text>
+    <text x="16" y="64">读者容易找到所需信息</text>
+    <text x="258" y="104" class="number">5.2</text>
+    <path class="branch" d="M 25,125 V 604 M 25,201 H 50 M 25,353 H 50 M 25,484 H 50 M 25,604 H 50"/>
+    <rect class="guideline" x="50" y="160" width="225" height="94" rx="10"/>
+    <text x="64" y="191">为读者组织文档结构</text>
+    <text x="259" y="234" class="number">5.2.2</text>
+    <rect class="guideline" x="50" y="290" width="225" height="126" rx="10"/>
+    <text x="64" y="323">使用便于读者查找</text>
+    <text x="64" y="351">信息的信息设计方法</text>
+    <text x="259" y="394" class="number">5.2.3</text>
+    <rect class="guideline" x="50" y="448" width="225" height="108" rx="10"/>
+    <text x="64" y="480">使用标题帮助读者</text>
+    <text x="64" y="508">预知后续内容</text>
+    <text x="259" y="537" class="number">5.2.4</text>
+    <rect class="guideline" x="50" y="588" width="225" height="94" rx="10"/>
+    <text x="64" y="620">将补充信息单独放置</text>
+    <text x="259" y="663" class="number">5.2.5</text>
+  </g>
+  <g transform="translate(610 20)">
+    <rect class="principle" width="275" height="125" rx="12"/>
+    <text x="16" y="31" class="name">易理解</text>
+    <text x="16" y="64">读者容易理解找到的信息</text>
+    <text x="258" y="104" class="number">5.3</text>
+    <path class="branch" d="M 25,125 V 906 M 25,197 H 50 M 25,312 H 50 M 25,427 H 50 M 25,542 H 50 M 25,669 H 50 M 25,792 H 50 M 25,906 H 50"/>
+    <rect class="guideline" x="50" y="160" width="225" height="82" rx="10"/>
+    <text x="64" y="191">选择熟悉的词语</text>
+    <text x="259" y="224" class="number">5.3.2</text>
+    <rect class="guideline" x="50" y="275" width="225" height="82" rx="10"/>
+    <text x="64" y="306">写出清楚的句子</text>
+    <text x="259" y="339" class="number">5.3.3</text>
+    <rect class="guideline" x="50" y="390" width="225" height="82" rx="10"/>
+    <text x="64" y="421">写出简洁的句子</text>
+    <text x="259" y="454" class="number">5.3.4</text>
+    <rect class="guideline" x="50" y="505" width="225" height="82" rx="10"/>
+    <text x="64" y="536">写出清楚、简洁的段落</text>
+    <text x="259" y="569" class="number">5.3.5</text>
+    <rect class="guideline" x="50" y="620" width="225" height="108" rx="10"/>
+    <text x="64" y="652">考虑加入图像</text>
+    <text x="64" y="680">和多媒体</text>
+    <text x="259" y="710" class="number">5.3.6</text>
+    <rect class="guideline" x="50" y="761" width="225" height="82" rx="10"/>
+    <text x="64" y="792">体现尊重的语气</text>
+    <text x="259" y="825" class="number">5.3.7</text>
+    <rect class="guideline" x="50" y="876" width="225" height="82" rx="10"/>
+    <text x="64" y="907">确保文档连贯</text>
+    <text x="259" y="940" class="number">5.3.8</text>
+  </g>
+  <g transform="translate(905 20)">
+    <rect class="principle" width="275" height="125" rx="12"/>
+    <text x="16" y="31" class="name">可用</text>
+    <text x="16" y="64">读者容易使用信息</text>
+    <text x="258" y="104" class="number">5.4</text>
+    <path class="branch" d="M 25,125 V 477 M 25,214 H 50 M 25,354 H 50 M 25,477 H 50"/>
+    <rect class="guideline" x="50" y="160" width="225" height="116" rx="10"/>
+    <text x="64" y="192">在编写过程中</text>
+    <text x="64" y="220">持续评价文档</text>
+    <text x="259" y="257" class="number">5.4.2</text>
+    <rect class="guideline" x="50" y="311" width="225" height="106" rx="10"/>
+    <text x="64" y="343">与读者一起</text>
+    <text x="64" y="371">进一步评价文档</text>
+    <text x="259" y="399" class="number">5.4.3</text>
+    <rect class="guideline" x="50" y="452" width="225" height="106" rx="10"/>
+    <text x="64" y="484">持续评价读者</text>
+    <text x="64" y="512">对文档的使用情况</text>
+    <text x="259" y="540" class="number">5.4.4</text>
+  </g>
+  <text x="600" y="1038" text-anchor="middle" font-size="24" font-weight="bold">图 A.1——原则与指南概览</text>
+</svg>

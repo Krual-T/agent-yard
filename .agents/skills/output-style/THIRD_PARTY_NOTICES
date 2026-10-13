@@ -9,7 +9,7 @@
    explainer-videos/references/workflow.md 的 FFmpeg/ffprobe 命令。
    上述路径相对于该项目的 skills/ 目录。
    调整范围：语言适用范围、宿主交付方式、缺失的辅助文件引用和权限处理。
-   未收录推文图片及第三方标准全文，它们不在本文件的许可范围内。
+   未收录该项目引用的推文图片，它不在本文件的许可范围内。
 
 2. Karpathy Ladder — https://github.com/FutureAtoms/karpathy-ladder
    Copyright (c) 2026 FutureAtoms
@@ -30,7 +30,23 @@
    调整范围：宿主展示方式、产物内的交互实现和模型假设。
    本技能未附带该项目的模板、渲染器、MCP 服务或插件集成。
 
-三个项目均采用下列 MIT 许可。以上版权声明及以下许可声明分别适用于各自贡献的部分。许可正文保留英文原文。
+4. ISO 24495-1:2023 — https://www.iso.org/standard/78907.html
+   © ISO 2023，保留所有权利。
+   来源：用户于 2026-10-13 提供的完整英文 PDF「ISO 244..23.pdf」，
+   标识 ISO 24495-1:2023(E)，第一版 2023-06，共 22 个 PDF 页面。
+   references/level-1-text.md 是根据该文件制作的非官方中文译文，
+   收录前言、引言、第 1—5 章、附录 A/B 和参考文献，保留条款编号、示例和注释。
+   assets/iso-24495-1-figure-1.svg 与 assets/iso-24495-1-figure-a1.svg
+   按原图关系及标签重绘为中文。原始 PDF 保留在用户附件位置，不加入 Git。
+   本译文及图示不属于下列 MIT 许可的授权范围。
+   原文版权声明：除另有规定或在实施本文件的情境下需要外，未经事先书面许可，
+   不得以任何形式或任何电子、机械方式复制或以其他方式使用本出版物的任何部分，
+   包括复印或发布到互联网、内联网。可向 ISO 或请求者所在国家的 ISO 成员机构申请许可。
+   ISO 版权办公室：CP 401 • Ch. de Blandonnet 8，CH-1214 Vernier，Geneva；
+   电话 +41 22 749 01 11；电子邮件 copyright@iso.org；网站 www.iso.org。
+   原文出版地：瑞士。
+
+前三个项目均采用下列 MIT 许可。其版权声明及以下许可声明分别适用于各自贡献的部分。许可正文保留英文原文。
 
 MIT License
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="530" viewBox="0 0 560 530" role="img" aria-labelledby="title desc">
+  <title id="title">图 1——四项原则的关系</title>
+  <desc id="desc">上方为相关，左下为易理解，右下为易查找；三个区域共同围绕中央的可用。</desc>
+  <rect width="560" height="530" fill="white"/>
+  <g stroke="white" stroke-width="8" stroke-linejoin="round">
+    <path d="M 115,192 C 125,63 257,14 351,79 C 445,144 431,253 361,315 C 352,252 315,191 263,171 C 209,151 160,164 115,192 Z" fill="#a2a2a2"/>
+    <path d="M 257,184 C 180,145 92,181 57,260 C 21,342 57,425 142,445 C 194,458 237,441 268,413 C 235,372 210,330 214,282 C 217,241 235,209 257,184 Z" fill="#c7c7c7"/>
+    <path d="M 422,207 C 489,249 507,329 465,394 C 423,459 334,473 276,431 C 245,409 230,382 226,348 C 284,370 337,357 375,324 C 410,294 425,254 422,207 Z" fill="#767676"/>
+  </g>
+  <g font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="24" text-anchor="middle">
+    <text x="279" y="132" fill="#111">相关</text>
+    <text x="127" y="319" fill="#111">易理解</text>
+    <text x="381" y="393" fill="white">易查找</text>
+    <text x="287" y="287" fill="#111">可用</text>
+    <text x="280" y="504" font-size="21" font-weight="bold" fill="#111">图 1——四项原则的关系</text>
+  </g>
+</svg>
