@@ -140,6 +140,8 @@ sources:
 
 ## 当前产物
 
+2026-10-13 14:32:31，按本人要求将剩余两份PPT转换失败和两份图片参数失败通过正式retry接口重新入队，四份回读均queued，原件路径保留，领取后从原件重新解析。无需重启，继续既有5并发；完成结果尚待实际执行。详见[四份历史失败重试](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md#四份历史失败重新入队)。
+
 2026-10-13 12:55，按本人要求将12份摘要审核失败任务重新入队，逐份回读queued，正文completed保持不变；见[重试记录](../../research/darpa/2026-10-13-knowledge-content-safety.md#历史摘要失败重新入队)。本人确认PPT转换子进程输出文件上限100 MiB、内存地址空间上限4 GiB，提交 `10b0e28`／`761e4c2` 均已部署。真实URSA原件生成71.4 MiB、45页PDF，Convergence原件生成2页PDF，两次提交门禁各920 passed；历史PPT失败尚未重提。每份转换独立启动子进程，本次无需重启worker。两份图片参数失败最大单图约0.88 MiB，当前证据不支持“图片过大”；详见[资源上限与图片核查](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md#后续处理100-mib-输出文件上限与图片核查)。
 
 2026-10-13，按本人指定的 `app/core/model_configs/knowledge_models.yaml` 为四个知识库DashScope模型开启 `disable_content_safety: true`，补齐设置、模型参数和普通／流式请求头传递；后端 `b7fc58b` 已部署。真实对照中同份失败摘要关闭选项仍被审核拒绝，开启后成功；embedding、rerank、VLM、流式chat均调用成功，门禁920 passed。等待五份在途文档自然完成后重启，12:45:34恢复原队列，历史7,974份完成记录与原件路径保留。旧失败文档未重提；实现与证据见[知识库内容审核配置](../../research/darpa/2026-10-13-knowledge-content-safety.md)。
