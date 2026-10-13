@@ -1,6 +1,6 @@
 # DATGS 写作工具盘点
 
-核查日期：2026-10-13。来源为开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend`，提交 `38ebda93`（2026-10-10），工作区干净。本机原有 DATGS 副本停留在 2026-09-14，本次以开发机源码为准。目标是判断 DARPA 可复用的能力；本次没有接入工具、修改运行配置或重启服务。
+核查日期：2026-10-13。来源为开发机 `fayu-dev-tsk:/home/tsk/projects/datgs-backend`，提交 `38ebda93`（2026-10-10），工作区干净。本机原有 DATGS 副本停留在 2026-09-14，本次以开发机源码为准。目标是判断 DARPA 可复用的能力；稿件辅助检查的接入结果见末节。服务未重启，正式解析任务未操作。
 
 ## 工具范围
 
@@ -17,7 +17,7 @@
 | 引用 | `get_search_results`、`verify_citations` | 按编号回查检索记录、检查及补全稿件引用；DARPA 已有，角色白名单需分别确认 |
 | 学术资料 | `academic_source_search`、`identify_paper`、`fetch_paper` | 主题找论文、确认论文身份、获取可访问的全文并转分页 Markdown；DARPA 当前未提供这一组，需要来源配置、外部接口和检索记录适配 |
 | 量化数据 | `get_qt_schema`、`execute_sql_query` | 查看量化表结构、查询数据及导出结果；依赖 DATGS 的量化表/MCP 服务，不能仅搬工具文件 |
-| 稿件检查 | `check_markdown_length`、`check_manuscript` | 篇幅统计与稿件疑点提示；DARPA 当前没有，适合单独评估接入 |
+| 稿件检查 | `check_markdown_length`、`check_manuscript` | 篇幅统计与稿件疑点提示；DARPA 统一通过 `check_manuscript(file_path)` 报告字数和疑点，接入结果见末节 |
 | 图表生成 | `render_data_chart` | CSV/XLSX 生成基础折线图、柱状图或散点图；DARPA 当前没有同名工具，已有数据分析专家和绘图脚本能力 |
 | 文件发布 | `publish_artifact` | 上传现有文件并返回 URL；DARPA 本轮已经采用交付区与相对路径，不需要为普通交付重新接入 |
 | 阶段推进 | `write_complete_stage` | 提交当前写作阶段、检查产物、继续流程或触发确认；绑定 DATGS 写作任务和状态版本，不适合直接接入通用助手 |
@@ -66,6 +66,29 @@
 
 ## 复用判断
 
-优先考虑 `check_markdown_length` 和 `check_manuscript`，两者可以脱离 DATGS 阶段流程，按需要由写作、审阅角色调用。前者先修正计数口径，后者保留非阻断的提示性质。
+`check_markdown_length` 和 `check_manuscript` 可以脱离 DATGS 阶段流程，按需要由写作、审阅角色调用。DARPA 按末节的接口统一接入，字数使用 Markdown 解析器统计，疑点保留非阻断的提示性质。
 
-学术检索三工具可按后续研究需求单独评估；本次没有调用外部学术服务，不声称相应来源当前可用。代码证据支持迁移可行性，不等于已经在 DARPA 中完成运行验收。
+学术检索三工具可按后续研究需求单独评估；本次没有调用外部学术服务，不声称相应来源当前可用或已在 DARPA 中完成运行验收。
+
+## DARPA 稿件辅助检查
+
+2026-10-13，按用户要求接入 `check_manuscript(file_path)`，将字数统计作为稿件辅助检查的一部分。只接收文件路径，每次返回 `visible_chars`、疑点状态 `status` 和分类位置 `groups`；不判断篇幅是否达标，不修改稿件。
+
+字数统计复用项目已有 MarkdownIt 与 BeautifulSoup，包含标题、正文、标点、数字、英文字母、代码正文和图片替代文字；排除空白、Markdown 格式、链接目标、引用标记、HTML 注释和开头的 YAML 元数据。表格中的“甲乙一二”统计为 4。七类稿件疑点沿用 DATGS，Markdown 结构识别使用解析器。
+
+主助手、通用与默认写作专家、通用与默认审验专家均可调用。工作区相对路径和 `../交付区/报告.md` 均可用，工具沿用沙箱路径校验和公开结果投影。
+
+实现位于开发机 `darpa_backend/`：
+
+- `app/modules/agent/harness/manuscript.py`：字数和疑点检查。
+- `app/modules/agent/harness/tools/registrants/manuscript_tools.py`：只读工具、文件读取和公开投影。
+- `tests/unit/agent/test_manuscript.py`、`tests/integration/agent/test_manuscript_tool.py`：统计口径、疑点位置、工具权限、真实文件、路径隔离和只读行为。
+
+验证结果：
+
+- 稿件测试与 `test_capabilities.py`、`test_tool_projection.py`：38 passed。
+- 提交门禁：946 passed、2 skipped、6 deselected；治理检查通过。
+- 定向复验额外包含 `tests/integration/knowledge/access/test_knowledge_agent_scope_postgres.py`：63 passed。
+- 全量回归执行期间，另一任务删除 `create_subagent_tool`；已启动的测试进程仍持有旧注册列表，27 项报同一模块缺失错误。本轮全量测试已中断，不能视为全量通过；上述 63 项使用当前代码重新验证，覆盖受影响的稿件工具与知识库工具装配。
+
+后端提交：`5115bd2`（仅包含本次工具、权限声明和测试）。日志位于开发机后端 `.test-impact/manuscript-commit-gate.log`、`manuscript-recheck.log`、`manuscript-full-tests.log`。工具代码已接入工作区，未推送、未重启服务或操作正式解析任务。

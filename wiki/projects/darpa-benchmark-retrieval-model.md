@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: manuscript-inspection-20261013
+    resource: ../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md
+    author: system:jarvis
   - id: knowledge-content-safety-20261013
     resource: ../../research/darpa/2026-10-13-knowledge-content-safety.md
     author: system:jarvis
@@ -139,6 +142,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13，按本人要求将 DATGS 稿件辅助检查接入 DARPA，字数统计归入同一个 `check_manuscript(file_path)`；本人明确始终只报告字数，工具只接收文件路径，不设置篇幅目标或达标判断。主助手及写作、审验角色可用，保留七类非阻断疑点提示，支持工作区和 `../交付区/`。提交门禁 946 passed／2 skipped，定向复验 63 passed；全量回归受并行删除工具文件影响中断，不能称为全量通过。服务未重启，正式解析任务未操作。实现、统计口径与验证结果见[稿件辅助检查](../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md#darpa-稿件辅助检查)。
 
 2026-10-13 14:32:31，按本人要求将剩余两份PPT转换失败和两份图片参数失败通过正式retry接口重新入队，四份回读均queued，原件路径保留，领取后从原件重新解析。无需重启，继续既有5并发；完成结果尚待实际执行。详见[四份历史失败重试](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md#四份历史失败重新入队)。
 
