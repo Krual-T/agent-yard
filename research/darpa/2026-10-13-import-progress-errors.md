@@ -1,5 +1,15 @@
 # DARPA 导入进度与失败分类
 
+## 20:54 TRACTOR 图片失败核查与重试
+
+2026-10-13 20:54只读快照：完成11,981、执行中3、等待1,937、失败1，队列未暂停、并发上限5。唯一失败为 `Attachment_A_Proposal_Summary_Slide__TRACTOR_.pptx`（`d8d1e537-0cb5-432e-9570-9cf355f2038f`），20:30:45在image_processing收到供应商HTTP400 `invalid_parameter_error`，request_id为 `015d6b9d-f2ae-956c-8845-a8bdf401f2e8`。前端502为本地模型错误映射。
+
+PPT到PDF转换、正文提取和分段均完成，1页、1,202字符，尚无正式chunks入库。唯一图片为RGB PNG，205×114像素、25,307字节，handle `NLmMVShk6zRd_P9ZXkNG_w`。使用同一图片、正式准备函数、OCR／描述提示词、8192输出token及temperature=0.0，带当前内容审核请求头分别请求供应商，两次均HTTP200。没有证据支持图片过大，原参数拒绝未复现。
+
+正式 `upstream_errors.py` 未保留供应商error.message／param，无法确认历史究竟是OCR还是caption或哪个参数被拒绝。`retry_delay()` 对此HTTP400返回不重试，所以文档直接进入failed。没有把历史错误认定为内容审核拒绝、超时或已确认的供应商临时故障。诊断证据位于正式后端 `.test-impact/diagnosis-20261013-tractor/`，真实模型输出未写回业务数据。
+
+20:59:22按用户后续要求通过正式retry接口重新入队，返回accepted=true、queued=1；数据库回读queued、parse_status=unprocessed，原件路径保留。按现有队列顺序等待，从原件重新解析；未重启、暂停服务、改变优先级或修改业务代码。执行脚本 `.test-impact/darpa-retry-tractor-20261013.py` 已运行，不应重复执行。本次尚未确认整份文档重试完成。
+
 ## 12:29 新增失败核查
 
 2026-10-13 12:29（北京时间）只读回查：完成7,901、执行中4、等待6,001、失败16，队列未暂停，总计13,922。相较11:22部署后快照，失败新增1份，完成新增523份。

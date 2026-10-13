@@ -146,6 +146,8 @@ sources:
 
 ## 当前产物
 
+2026-10-13 20:54，新增唯一失败为TRACTOR提案摘要PPT，图片处理收到供应商400 `invalid_parameter_error`；唯一图片205×114、25 KB，同图OCR和描述复测均成功，历史详细参数错误未保存，根因尚未确定。20:59:22按本人要求正式retry，回读queued、原件路径保留，未重启服务，继续5并发，尚待实际执行。证据与边界见[TRACTOR失败核查](../../research/darpa/2026-10-13-import-progress-errors.md#2054-tractor-图片失败核查与重试)。
+
 2026-10-13，本人确认 Harness 提供 Agent 定义基础能力及内置子智能体，Applications 定义业务主智能体和专属子智能体，也可复用内置角色，并授权重构、要求考虑 Prompt 共享。开发机已将六个内置角色及 Prompt 归入 `harness/assistants/builtin/<role>/`，应用主角色及其 Prompt 归入相应应用包；整份 Prompt 通过继承复用，共享片段通过静态 Jinja include 原位展开，场景附录沿用 `prompt_appendix_paths`。28 组渲染逐字节一致，安装包资源及包内运行验证通过；治理检查通过，全套非 external 回归 1,325 passed／2 skipped／30 deselected。随后本人要求整理提交工作区：后端 `a018014` 保存 Agent 相关改动，`9e06473` 保存知识库待办，前端 `291e971` 保存协作规则；两个后端提交门禁各 946 passed／2 skipped／6 deselected，提交后前后端工作区均干净。未推送、部署或重启。详见[Agent 与 Prompt 重构记录](../../research/darpa/2026-10-13-assistant-prompt-resources.md)。
 
 2026-10-13，按本人要求将 DATGS 稿件辅助检查接入 DARPA，字数统计归入同一个 `check_manuscript(file_path)`；本人明确始终只报告字数，工具只接收文件路径，不设置篇幅目标或达标判断。主助手及写作、审验角色可用，保留七类非阻断疑点提示，支持工作区和 `../交付区/`。提交门禁 946 passed／2 skipped，定向复验 63 passed；全量回归受并行删除工具文件影响中断，不能称为全量通过。服务未重启，正式解析任务未操作。实现、统计口径与验证结果见[稿件辅助检查](../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md#darpa-稿件辅助检查)。
