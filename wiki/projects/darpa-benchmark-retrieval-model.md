@@ -155,7 +155,7 @@ sources:
 
 ## 当前产物
 
-2026-10-14，本人进一步明确 DARPA 指导文件的职责：AGENTS.md 应承载开发规则或习惯，不应与 Skill 重复。后续方案据此让 AGENTS 保留架构、模块约束与技能入口，测试方法、执行时机和范围选择集中在测试 Skill；此为方案讨论，尚未授权或实施开发机修改。具体方案维护于[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md#文件职责与修改建议待批准)。
+2026-10-14，本人进一步明确 DARPA 指导文件的职责：AGENTS.md 应承载开发规则或习惯，不应与 Skill 重复；当前远程没有 CI，CI 仅在本地。后续方案据此让 AGENTS 保留架构、模块约束与技能入口，测试方法、执行时机和范围选择集中在测试 Skill，提交、推送及必要广泛回归均由本地承担；此为方案讨论，尚未授权或实施开发机修改。具体方案维护于[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md#文件职责与修改建议待批准)。
 
 2026-10-14，本人提出测试应验证改动及其波及范围，避免机械全量和重复运行，希望依据行业实践确定时机、范围及自动／人工分工。只读审查确认：`app/AGENTS.md` 无条件要求全套 pytest，与 Skill 按影响选测冲突；commit 已自动选测，push 仍固定运行 unit／contract／api／integration，ci 再加 system，均排除 external；sessions 和 attachment_runtime 指令仍引用四个不存在的测试文件。Skill 已有同阶段不重复、通过后停止等正确规则。建议统一政策、按累计变化与风险选测并保留必要广泛回归；此为待批准建议，尚未修改开发机规则或脚本，也未运行 DARPA 业务测试、推送或核验远端 CI。证据、行业依据和候选指导文字见[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md)。
 
