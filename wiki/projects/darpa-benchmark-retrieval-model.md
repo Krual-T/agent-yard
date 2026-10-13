@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: resume-idempotency-fix-20261013
+    resource: ../../research/darpa/2026-10-13-resume-idempotency-fix.md
+    author: system:jarvis
   - id: concurrency-retry-diagnosis-20261013
     resource: ../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md
     author: system:jarvis
@@ -133,6 +136,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13，按本人“已完成跳过，必要重复执行覆盖同一结果”的要求，已修复摘要保存后复用与索引检查、正文入库后收尾状态保持，并补齐问题生成逐分块跳过及版本失效；后端独立分支提交 `f86294d`，接续 `16f3296`，未部署、未重启。真实数据库/ES/模型专项31项通过，提交门禁892 passed。重复恢复不改已保存原文摘要，不重写匹配的ES，不重复生成完成的问题；旧版本或缺失索引按同一ID覆盖。解析阶段未引用文件残留独立记录、尚未修复。实现与验证见[入库后恢复记录](../../research/darpa/2026-10-13-resume-idempotency-fix.md)。
 
 2026-10-13，继续核查摘要恢复：当前十份任务重试会跳过 completed 正文，七份重做原文及中文摘要、三份只补中文摘要。尚有已入库摘要遇 embedding/ES 失败会重复生成、正文入库后收尾异常可能回退解析状态两个恢复缺口；源码确认，未故障注入或修复。Agent 目录虽配置 `disable_content_safety: true`，知识库独立调用链没有继承对应请求头；当前公开文档未保证 disable 取值有效，尚未实测账户支持情况。详见[后续核查记录](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md#后续核查内容审核配置与入库后断点恢复)。
 
