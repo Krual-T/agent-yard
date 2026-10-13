@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: assistant-prompt-resources-20261013
+    resource: ../../research/darpa/2026-10-13-assistant-prompt-resources.md
+    author: system:jarvis
   - id: manuscript-inspection-20261013
     resource: ../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md
     author: system:jarvis
@@ -142,6 +145,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13，本人确认 Harness 提供 Agent 定义基础能力及内置子智能体，Applications 定义业务主智能体和专属子智能体，也可复用内置角色，并授权重构、要求考虑 Prompt 共享。开发机已将六个内置角色及 Prompt 归入 `harness/assistants/builtin/<role>/`，应用主角色及其 Prompt 归入相应应用包；整份 Prompt 通过继承复用，共享片段通过静态 Jinja include 原位展开，场景附录沿用 `prompt_appendix_paths`。28 组渲染逐字节一致，安装包资源及包内运行验证通过；治理检查通过，全套非 external 回归 1,325 passed／2 skipped／30 deselected。已有重叠改动保留，未混合提交后端、未部署或重启。详见[Agent 与 Prompt 重构记录](../../research/darpa/2026-10-13-assistant-prompt-resources.md)。
 
 2026-10-13，按本人要求将 DATGS 稿件辅助检查接入 DARPA，字数统计归入同一个 `check_manuscript(file_path)`；本人明确始终只报告字数，工具只接收文件路径，不设置篇幅目标或达标判断。主助手及写作、审验角色可用，保留七类非阻断疑点提示，支持工作区和 `../交付区/`。提交门禁 946 passed／2 skipped，定向复验 63 passed；全量回归受并行删除工具文件影响中断，不能称为全量通过。服务未重启，正式解析任务未操作。实现、统计口径与验证结果见[稿件辅助检查](../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md#darpa-稿件辅助检查)。
 
