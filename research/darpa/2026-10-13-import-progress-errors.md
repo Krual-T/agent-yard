@@ -1,5 +1,26 @@
 # DARPA 导入进度与失败分类
 
+## 22:30 六份转换失败核查
+
+2026-10-13 22:30:21快照：completed12,766、running4、queued1,146、failed6。六份均在docreader阶段、22:17–22:22集中失败，执行一次，没有请求级重试。此次只诊断，未重提、暂停或重启。
+
+| 文档与ID前缀 | 历史错误 | 同原件正式AnyDocParser复测 |
+| --- | --- | --- |
+| DARPA-BAA-16-36 Proposal Summary Chart，e9761d01 | LibreOffice转换90秒超时 | 14.27秒成功，2页、2,146字符 |
+| MICA Abstract Summary Slide，e9817804 | LibreOffice转换90秒超时 | 19.06秒成功，1页、354字符 |
+| CoasterChase Proposal Volume 2，e9840e9b | TemporaryDirectory清理报Directory not empty | 33.55秒成功，9页、19,885字符 |
+| Tellus Teaming Profile，e99979ed | TemporaryDirectory清理报Directory not empty | 37.78秒成功，1页、1,309字符 |
+| URSA Proposers Day Announcement，e9b207b0 | LibreOffice转换90秒超时 | 10.97秒成功，4页、8,901字符 |
+| ORCABAA07-55FINALFINAL3Aug07.doc，e9e9afc5 | profile/user目录清理报Directory not empty | 87.28秒成功，55页、140,964字符 |
+
+六份源文件均小于1 MiB。复测串行、从对象存储原件副本读取，使用正式解析器和项目内临时目录；没有调用VLM/embedding、写入业务数据库或ES。ORCA包含扫描页，解析器返回了图片资产，不能将转换成功等同于模型处理及索引入库完成。证据：正式后端 `.test-impact/diagnosis-20261013-six-conversions/sources.json`、各文档UUID命名JSON，执行脚本 `.test-impact/darpa-six-conversion-diagnosis.py`。
+
+22:30–22:34系统采样：8 CPU，load average43.68/102.22/123.03；vmstat连续样本iowait63%–77%、阻塞进程37–44，iostat样本iowait76%–83%、磁盘队列50–60、利用率87%–91%。可用内存约11.5 GiB，磁盘剩余42 GiB，不能归为磁盘空间耗尽。pidstat观察到VSCode远端进程及其两个全工作区rg文件扫描、Python和LibreOffice共同产生读I/O，无法只归责某个进程；其中异常累计读取计数不作为真实瞬时吞吐。无权限获得系统内核历史日志，没有故障发生时的连续指标。
+
+源码和进程结构确认：LibreOffice由oosplash再启动soffice.bin；`_convert_office()`使用subprocess.run(timeout=90)，外层AnyDocParser使用subprocess.run(timeout=125)，均未建立并终止完整进程组。本机Python的subprocess.run超时只kill并wait直接子进程。外层TemporaryDirectory的清理异常可覆盖原解析错误，历史记录未保留异常链。
+
+判断：当前强I/O拥堵、失败时间集中且六份复测均成功，支持资源争用导致转换超时；未完整清理后代进程后与临时目录删除竞争，是三份Directory not empty的最有力解释，但缺故障当时的进程和文件写入追踪，保留为推断。建议修复超时/取消时完整进程组终止与等待，保留原异常并单独记录清理异常；先处理并行I/O压力，再考虑重试。没有直接提高时限或将目录清理错误忽略为成功。
+
 ## 20:54 TRACTOR 图片失败核查与重试
 
 2026-10-13 20:54只读快照：完成11,981、执行中3、等待1,937、失败1，队列未暂停、并发上限5。唯一失败为 `Attachment_A_Proposal_Summary_Slide__TRACTOR_.pptx`（`d8d1e537-0cb5-432e-9570-9cf355f2038f`），20:30:45在image_processing收到供应商HTTP400 `invalid_parameter_error`，request_id为 `015d6b9d-f2ae-956c-8845-a8bdf401f2e8`。前端502为本地模型错误映射。
