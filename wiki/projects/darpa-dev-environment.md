@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: main-merge-20261013
+    resource: ../../research/darpa/2026-10-13-main-merge.md
+    author: system:jarvis
   - id: darpa-yunxiao-repositories
     resource: command://yx/repositories/2026-09-16
     author: system:yunxiao
@@ -21,13 +24,23 @@ sources:
 
 # DARPA 开发机前后端联调环境
 
-## 后续合入状态（2026-09-26 核对）
+## 开发分支同步 main（2026-10-13）
+
+按汤少坤要求，已将前端远程 `main` 的 `b881c4d` 合入原分支 `user/tangshaokun/20260918_opt_agent_chat_interactions`，合并提交 `b7b1cd7`；将后端远程 `main` 的 `319b7f7` 合入原分支 `user/tangshaokun/20260918_feat_knowledge_rag_agent`，合并提交 `d23d46d`。两个仓库都在原开发目录，均未 push。
+
+前端处理了预算反演页面迁移与共享类型的三处冲突；后端自动合并后补齐人物顾问测试的 fixture／模块路径，以及既有文档和真实 embedding 测试的队列参数。前端构建、TypeScript、7 项聊天测试通过，ESLint 无错误；后端分段去重 1,237 passed、28 skipped，发现的失败均修正并复测。详细范围和证据见[同步记录](../../research/darpa/2026-10-13-main-merge.md)。
+
+后端原主提示词和 `TODOS.md` 的未提交内容与暂存状态均已核对保留。前端原本地 `AGENTS.md` 保留并追加远程截图规则，因远程开始跟踪该文件，当前显示本地修改；原文件备份在前端 `.test-impact/AGENTS.before-main-merge-20261013.md`。Taskiq 仍为独立实验分支。
+
+本轮只同步代码和前端依赖，未重启服务、执行业务数据库迁移或重提正式任务。后续部署需核对 main 新增的项目详情 PDF／profile 两张表及数据；`dev.sh` 默认后端端口现为 6016，本人的 70xx 环境仍须显式使用 `BACKEND_PORT=7006 FRONTEND_PORT=7000` 并指定 `prod`。
+
+## 历史 PR 合入状态（2026-09-26 核对）
 
 通过云效 `yx pr view` 实读元数据，确认汤少坤的[后端 PR #27「【Feat】完善知识库检索、解析与管理流程」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/27)与[前端 PR #3「【Feat】完善 Agent 对话体验与知识库管理」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/3)均已合入 `main`，最后更新时间分别为 2026-09-24 10:58:42、10:59:30（北京时间）。合并提交分别为 `104a2aa74d739956c6891adfeb0fbeea08e2c7d7`、`8f87428dce6cc4f0f4a88a493b47d9d602f39703`。
 
 PR 描述覆盖知识库配置、文档与 FAQ 检索、重排、解析与后台任务，以及新会话选择知识库和已有会话固定范围。此次没有查询开发机当前运行版本、登录状态或端到端效果；以下 9 月 16 日环境快照须按其日期使用。
 
-## 当前状态
+## 初始部署记录（2026-09-16）
 
 - 2026-09-16，通过本机已登录的云效 CLI `yx` 确认两个私有仓库：后端 `DARPA/darpa_backend`（仓库 ID `6040224`）和包含前端的 `DARPA/darpa_fullstack`（仓库 ID `6073068`），默认分支均为 `main`。
 - 两个仓库已拉到 Fayu 开发机 `fayu-dev-tsk`。fullstack 位于 `/home/tsk/projects/darpa_fullstack`；后端作为独立嵌套 Git 仓库位于 `/home/tsk/projects/darpa_fullstack/darpa_backend`，该目录已被 fullstack 的 `.gitignore` 忽略。
