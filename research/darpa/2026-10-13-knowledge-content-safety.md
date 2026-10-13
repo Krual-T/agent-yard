@@ -45,3 +45,9 @@
 - 本轮未重提历史失败文档，真实摘要对照结果没有写回。后续通过任务retry入口补做摘要及未完成步骤。
 
 正式后端证据位于 `.test-impact/content-safety-deploy-*.json` 和 `.test-impact/content-safety-deploy-restart.log`。
+
+## 历史摘要失败重新入队
+
+2026-10-13 12:55:01–02，按用户要求，通过正式单文档 retry API 将此前12份 `data_inspection_failed` 摘要失败任务重新入队。逐份返回 `accepted=true, queued=1`，数据库回读12份均为 queued，正文 `parse_status=completed` 保持不变。按原队列顺序等待，后续执行跳过已完成正文，继续摘要及未完成步骤；此次回读只证明重新入队，不代表摘要已完成。
+
+目标为 `198ebbab`、`2c1f5589`、`3ba7a9a5`、`48b04683`、`49380ca3`、`66aeea98`、`6e418138`、`78b3c5d6`、`78bc32f6`、`7ca027ad`、`813214f6`、`8a56c605`。完整ID与精确目标校验保存在正式后端 `.test-impact/darpa-retry-summaries-20261013.py`；该脚本为已经执行的变更脚本，不应重复运行。两份图片参数错误和两份PPT转换失败没有随本次摘要重试入队。
