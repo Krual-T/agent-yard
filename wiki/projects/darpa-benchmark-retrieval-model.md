@@ -151,6 +151,8 @@ sources:
 
 2026-10-13 22:30，新增6份docreader失败，3份LibreOffice90秒超时、3份临时目录清理Directory not empty；同原件串行复测6份均成功，约11–87秒。系统采样显示强I/O等待，代码超时只终止直接子进程，完整进程树清理与原错误保存存在缺口；资源争用及残留进程写入竞争为当前证据支持的解释，故障时历史追踪缺失。22:43:05–06依本人要求六份正式retry成功，逐份回读queued，原件路径保留，尚未确认重试完成；未重启。详见[六份转换失败核查及重提记录](../../research/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)，[收尾修复方案](../../research/darpa/2026-10-13-conversion-cleanup-design.md)尚未实施。
 
+2026-10-13，本人进一步确认 Agent 定义改用完整 `model_id`，六个内置子智能体统一为 `deepseek/deepseek-v4-pro`；应用角色统一在 `assistants/` 下，主角色直接位于 `main/`，专属子角色位于 `subagent/<role>/`。Chat 直接引用内置角色，仅保留增加知识库工具的 `chat/researcher`。本人选择删除 Wiki Fixer 专用角色并保留底层工具；删除前开发库历史会话含已删除记录数量为零。本人还确认合并并行的 `Path(__file__).parent` Prompt 定位修改，最终通过 `prompt_paths` 有序列表声明与共享资源。后端提交 `291eaa6`，工作区干净；门禁治理 28 passed、相关业务 450 passed／12 deselected，安装包 18 组渲染对照通过、9 份资源齐全。本人确认本轮按相关测试及提交门禁验收，全量回归已中断，不计为通过。未推送、部署或重启。详见[模型与目录验证记录](../../research/darpa/2026-10-13-assistant-prompt-resources.md#模型-id应用角色目录与-path-定位验证)。
+
 2026-10-13，按本人要求完成提交选测与公共测试环境复用，后端提交 `10f1f0c` 已合入默认工作区，工作区干净，Git Hooks 已启用。commit 根据暂存文件的反向 import、行为与资源依赖选择测试；纯说明文档仅检查差异，相关 slow 继续执行，push／ci 保留完整层级回归。Agent 与 Knowledge 共用同一份 PostgreSQL session fixture 注册，每个测试数据库仍独立。治理 28 passed，相关业务 545 passed／24 deselected；此次因公共 fixture 变化，业务步骤约 657 秒，不作为普通提交加速比例。共享语言 Prompt 的真实选择结果为一个测试文件。未推送、部署或重启。实现、计时与依赖分析边界见[提交选测记录](../../research/darpa/2026-10-13-selective-test-gate.md)。
 
 2026-10-13 20:54，新增唯一失败为TRACTOR提案摘要PPT，图片处理收到供应商400 `invalid_parameter_error`；唯一图片205×114、25 KB，同图OCR和描述复测均成功，历史详细参数错误未保存，根因尚未确定。20:59:22按本人要求正式retry，回读queued、原件路径保留，未重启服务，继续5并发，尚待实际执行。证据与边界见[TRACTOR失败核查](../../research/darpa/2026-10-13-import-progress-errors.md#2054-tractor-图片失败核查与重试)。
