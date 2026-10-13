@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: knowledge-content-safety-20261013
+    resource: ../../research/darpa/2026-10-13-knowledge-content-safety.md
+    author: system:jarvis
   - id: resume-idempotency-fix-20261013
     resource: ../../research/darpa/2026-10-13-resume-idempotency-fix.md
     author: system:jarvis
@@ -136,6 +139,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13，按本人指定的 `app/core/model_configs/knowledge_models.yaml` 为四个知识库DashScope模型开启 `disable_content_safety: true`，补齐设置、模型参数和普通／流式请求头传递；后端 `b7fc58b` 已部署。真实对照中同份失败摘要关闭选项仍被审核拒绝，开启后成功；embedding、rerank、VLM、流式chat均调用成功，门禁920 passed。等待五份在途文档自然完成后重启，12:45:34恢复原队列，历史7,974份完成记录与原件路径保留。旧失败文档未重提；实现与证据见[知识库内容审核配置](../../research/darpa/2026-10-13-knowledge-content-safety.md)。
 
 2026-10-13 12:29，只读核查部署后新增1份失败：`A -- Intent to Sole Source` 于11:48生成原文摘要时收到供应商 `data_inspection_failed`，属于已有内容审核拒绝。正文仍为completed、1个活动chunk为ready，摘要failed；未暂停或重提。批次完成7,901／执行中4／等待6,001／失败16，队列继续运行。详细文档ID、错误及恢复边界见[新增失败核查](../../research/darpa/2026-10-13-import-progress-errors.md#1229-新增失败核查)。
 
