@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-main-prompt-improvement-20261013
+    resource: conversation://lifekernel/2026-10-13-darpa-main-prompt-improvement
+    author: human:tang-shaokun
+  - id: harness-prompt-references-20261013
+    resource: ../../research/system-prompts/darpa-harness-comparison/README.md
+    author: system:jarvis
   - id: import-progress-errors-20261013
     resource: ../../research/darpa/2026-10-13-import-progress-errors.md
     author: system:jarvis
@@ -124,6 +130,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13，本人认为 `app/modules/agent/harness/prompts/default/zh/main.md` 存在严重问题，希望共同分析、精简，并先学习 Codex CLI、DSH、Pi 最新 Prompt 设计。已在本机[参考材料目录](../../research/system-prompts/darpa-harness-comparison/README.md)并排保存三家公开默认分支的固定 commit 参考文本、源码及 DARPA 当前 318 行原稿副本；Codex 采用 `gpt-6.1-sol` 主指令，DSH 为官方场景快照，Pi 为四工具条件组装稿，各自范围不同。开发机原稿已有未提交修改，本轮未改写原稿或运行配置。后续共同审阅规则归属与精简方向。
 
 2026-10-13 10:10，只读查询正式导入 completed 6,827／running 5／queued 7,071／failed 19，总计 13,922，未暂停，完成数继续增加。失败为摘要内容检查拒绝 10 份、模型并发名额等待超时 5 份、图片请求参数错误 2 份、PPTX 转 PDF 失败 2 份。源码确认 model.concurrency_timeout 未进入模型请求重试；五份等待失败均 attempts=0。参数拒绝与转换失败的具体成因尚未复现。正式 Celery 继续运行，Taskiq 仍为独立工作区的已提交实验，无常驻进程；本轮未修改或重提正式任务。详见[进度与错误分类](../../research/darpa/2026-10-13-import-progress-errors.md)。
 
