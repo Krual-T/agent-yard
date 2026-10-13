@@ -50,3 +50,13 @@ agent/
 远端目标为 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，任务起点 HEAD 为 `5993126`。开发机原有主 Prompt 精简、交付区和 presentation 重构等并行未提交修改，本轮以开始时工作树快照制作增量补丁，保留原改动与知识库 TODOS 暂存内容。由于移动的 Prompt 和部分共享文件依赖这些既有修改，不混合创建后端提交；未 push、部署或重启服务。
 
 后端维护说明位于 `docs/experience/assistant-prompt-resources.md`。基线、补丁与验证日志保存在远端 `.test-impact/assistant-resources-20261013/`。第一次打包发现旧 build 缓存包含已删除目录，已将原 build 可恢复地移入上述证据目录，再干净构建。
+
+## 工作区提交
+
+同日用户明确要求整理并提交 DARPA 工作区。检查已有改动与验证记录后，按以下范围提交：
+
+- 后端 `9e06473`：知识库接入与后续维护待办，包含暂存区和工作树中的完整文档。
+- 后端 `a018014`：Agent 定义及共享 Prompt、主 Prompt 精简、交付区文件与图片资源处理、presentation 命名重构及相关测试。共 116 个文件，这些修改共用 bootstrap、角色定义和资源配置，作为一组提交。
+- 前端 `291e971`：项目协作规则。
+
+两个后端提交分别运行 `quality_gate.py commit --staged`，均为 946 passed、2 skipped、6 deselected；日志为上述证据目录中的 `commit-todos.log` 和 `commit-agent.log`。本次只整理已有改动，没有新增功能代码；先前完整非 external 回归结果仍见上文。提交后前后端 `git status --short` 均为空，保留忽略的运行数据及验证材料。未推送、部署或重启服务。
