@@ -1,8 +1,8 @@
 # Office 转换超时与收尾修复方案
 
-状态：设计修订稿，未实施。需求来自本人 2026-10-13「重新入队那就。然后思考如何修复呢？」。六份文档已于 22:43:05–06 通过正式 retry 接口重新入队并回读 queued；这是接收成功，尚不是解析完成。诊断见[六份失败核查](2026-10-13-import-progress-errors.md#2230-六份转换失败核查)。
+状态：后端 `21c55ab` 已完成验证，合并为 `d61836e` 并于 2026-10-14 01:06 重启部署，01:09:40 恢复队列。六份文档已于 2026-10-13 22:43:05–06 通过正式 retry 接口重新入队；新版原件转换复验全部通过，正式任务仍按队列执行。诊断见[六份失败核查](2026-10-13-import-progress-errors.md#2230-六份转换失败核查)。
 
-目标仓库为开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，初次读取基线 `10f1f0c`，采用当时工作树中的知识库实现。仓库有其他任务变更，本方案不修改业务代码、服务或运行中任务。
+目标仓库为开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，设计初次读取基线 `10f1f0c`，实施基线 `3f5df9f`。实现、验证和部署状态见下方记录。
 
 ## 判断与范围
 
@@ -44,6 +44,40 @@
 
 只有上述结果成立才实施有限自动重试；该后续变更需单独明确错误分类、完整尝试预算与前端 retrying 进度，不用异常字符串猜测超时。当前人工重提沿用现有正式接口和原件，不改优先级。
 
-本方案没有表结构迁移。实施后的 parsers 和 processing_service 由常驻 worker 加载，需要暂停新领取、等待在途完成后平滑重启并恢复原队列；本轮没有重启。
+本方案没有表结构迁移。实施后的 parsers 和 processing_service 由常驻 worker 加载，需要暂停新领取、等待在途完成后平滑重启并恢复原队列。
 
-独立审阅：初审要求修改取消后的清理失败路由、并发门等待取消及注册表终止条件；本修订稿已按当前队列源码落实这三项设计修订，复审通过（仅设计层面）。业务实现和故障验证仍待执行。
+独立审阅：取消后的清理失败路由、并发门等待取消及注册表终止条件均已通过设计复审；实施验证另见下方结果。
+
+## 实施与验证记录
+
+开发机工作树 `.test-impact/worktrees/conversion-cleanup-validated`，基线 `3f5df9f`。AnyDoc 通过独占进程组管理转换；内部 LibreOffice stdout/stderr 改用有长度限制的诊断读取，输出写入每次隔离目录的日志文件，避免后代持有 PIPE 使超时收尾继续等待。解析取消使用线程 Event；注册表名额等待可以取消，清理失败作为明确的 `parser.cleanup_failed` 保存原始异常和附属诊断，队列使用既有 failed 状态阻止自动重提。进程等待和 TERM/KILL 收尾均有时间上限。
+
+真实 PPTX/LibreOffice 故障注入先在旧实现复现：隔离父进程收到 SIGTERM 后，转换后代仍存活。初次修复后九项专项通过，覆盖真实子孙进程、另一进程组不受影响、文件系统清理权限失败、取消及队列状态；随后补充内部转换超时验证，交由提交选测执行。证据保存于初始工作树 `.test-impact/cleanup-red.log` 和 `cleanup-green.log`。
+
+提交 Hook 的既有治理测试继承 Git 的仓库定位环境，导致初始隔离工作树的分支和 index 被测试提交改写，并改变共享 core.bare/Hooks 配置；正式分支 HEAD、index 和业务文件保持原状。共享配置已恢复，原隔离工作树保留现场，后续使用新的 validated 工作树。`quality_gate.run_steps` 仅在启动 pytest 时清除 `git rev-parse --local-env-vars` 列出的变量，暂存影响分析仍使用原 Hook 环境；真实嵌套仓库验证确认调用方 HEAD 和 index 不变，治理检查 29 项通过。
+
+首次提交选测中的 EMF 测试在生成测试素材时触及 LibreOffice 60 秒超时，尚未执行本次解析逻辑；当时机器 I/O 等待约 74%–76%，两个 VSCode 文件扫描等进程产生持续读取。停止后续验证后重跑，原失败用例通过。计划短暂暂停的两个只读扫描在操作前已自行结束，实际未发送 STOP，暂停清单为空。
+
+2026-10-13 23:59:00 暂停新领取，保存 13,392 份已完成文档快照；当时 running 4、queued 521、failed 5。2026-10-14 00:00:38 四份在途均自然完成，completed 13,396，既有完成记录未变化。随后停止 worker 消费并确认 active/reserved/scheduled 均为空，Redis 继续 75/76/77。部署恢复快照位于正式后端 `.test-impact/conversion-cleanup-deploy-snapshot.json`。
+
+新增的内部超时用例已采用正式外层 125 秒预算，保证验证的是内部超时与进程组收尾；最终十项真实清理专项全部通过。第二次提交检查已完整通过的 31 个业务测试文件保持代码不变，后续检查复用其结果，重新执行修改过的清理专项和其他尚未完成的项目。
+
+后续 178 项检查通过后，既有 Celery 独立文档用例在启动后等待首个摘要请求的 45 秒预算内超时；单项复验时 worker 输出为空，尚未出现 ready 或摘要请求。测试现将 worker 就绪等待单独限制为 120 秒，并保留就绪后的原 45 秒请求等待和 60 秒完成等待，启动失败附带 worker 日志。任务补位、重复投递与完成状态断言保持原样；该项最终通过，其前面 48 个完整通过的业务测试文件复用既有结果。
+
+新版对六份原件的转换复验全部成功，耗时分别为 13.43、3.64、5.25、7.33、4.64、47.13 秒；覆盖 PPTX→PDF、DOCX→PDF 和 DOC→DOCX→PDF。最长的旧 DOC 得到 55 页、140,964 字符和 3 个图片资源。此验证不调用模型、不写业务数据库或 ES；正式队列中的这六份仍等待整份任务执行。证据为 validated 工作树 `.test-impact/six-originals.json`。
+
+部署准备期间正式目录存在另一任务的 Prompt 修改；本人已确认修改完成、允许随本次重启一并生效。该任务内容保持原样，不纳入本次修复提交。
+
+最终验证为分段去重 713 passed、4 skipped，29 项 external 排除；治理 29 passed，测试规则和差异检查通过。最后一段为 335 passed、1 skipped、410 deselected；其中 deselected 包含已通过文件和 external，不能单独视为全套覆盖。没有运行全仓库回归。修复提交 `21c55ab`，与另一任务 Prompt 提交 `6c6d715` 合并为 `d61836e`，修改文件互不重叠。
+
+等待期间采样 I/O wait 约 84%、磁盘利用率约 96%；9 个 VS Code Python 文件扫描同时运行。准确核对 PID、启动时间、命令和工作目录后，仅对这 9 个只读扫描暂停 180 秒，I/O wait 一次采样降至约 52%，随后全部自动恢复；未暂停编辑器主进程。其他磁盘压力仍在，不能保证今后没有转换超时。记录为正式后端 `.test-impact/conversion-scan-window.log`。
+
+2026-10-14 01:06:40 使用既有 `service/backend-start.sh` 停止空闲旧服务并重启，保留 Docker；新 API 和 Celery 约 31 秒就绪。API 7006 的 liveness/readiness 均成功，database、Redis、broker、storage、dispatcher 均 ready。一个 worker PID 854969，五个 prefork 子进程，Redis 75/76/77；没有启动 Taskiq 或额外通用 worker。前端未修改、未重新构建。
+
+01:08:23–24，经正式 retry 接口将旧版运行期间新增的四份同类转换失败重新入队，逐份回读 queued，原件路径不变：`f66ba3e6-f54a-4d5d-8e29-a502a34ae0de`、`f6b2af36-b591-4f6c-9bce-10a3399339eb`、`f614f88b-f2b3-440b-b15e-5ea54f987dab`、`f66acacf-cb4d-41ba-a21f-86e5149b7758`。操作前未发现残留 soffice/oosplash。原六份没有再次重提。
+
+01:09:40 恢复原队列，concurrency 5、paused false，completed 13,396／queued 525／failed 1。暂停快照中原 13,392 份已完成文档的 parse_status、file_path、document_task 均保持一致；四份在途任务均自然完成。剩余失败 `efc6ba5d-aeae-4303-bcd1-d3d828406ec3` 为模型供应商 HTTP 400 `InternalError`，未归入转换修复或重提。部署、重提与恢复证据分别为 `.test-impact/conversion-cleanup-restart.log`、`conversion-cleanup-retried.json`、`conversion-cleanup-resume.json`。
+
+01:10:35 回读 completed 13,400／running 5／queued 516／failed 1，paused false。恢复后新增完成 4 份，证实队列继续推进；原完成快照依旧无变化。证据为 `.test-impact/conversion-cleanup-after.json`。
+
+01:12:31，本人要求一并重提剩余供应商 `InternalError`，已对 `efc6ba5d-aeae-4303-bcd1-d3d828406ec3` 调用正式 retry，01:12:32 回读 queued，原件路径保持一致，无需重启。证据为 `.test-impact/conversion-cleanup-provider-retried.json`；重新入队不代表任务已执行成功。

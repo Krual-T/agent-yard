@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: conversion-cleanup-20261014
+    resource: ../../research/darpa/2026-10-13-conversion-cleanup-design.md
+    author: system:jarvis
   - id: testing-policy-audit-20261014
     resource: ../../research/darpa/2026-10-14-testing-policy-audit.md
     author: system:jarvis
@@ -155,11 +158,17 @@ sources:
 
 ## 当前产物
 
+2026-10-14 01:12:31，按本人要求将剩余一份供应商 `InternalError` 失败正式重新入队，回读 queued、原件路径保留，无需重启；尚待实际完成。至此本轮核查的转换失败与供应商失败均已重提，见[部署与重提记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。
+
+2026-10-14 01:10:35，转换修复部署后的正式队列完成 13,400／执行中 5／等待 516／失败 1，未暂停；比恢复时新增完成 4 份，原完成快照无变化。运行证据见下方[转换修复与部署记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。
+
+2026-10-14，Office 转换超时与取消收尾修复 `21c55ab` 已与 Prompt 提交合并为 `d61836e`，01:06 平滑重启，01:09:40 恢复原队列。超时／取消按文档独占进程组收尾，保留原始错误；线程与进程清理完成后才释放任务，清理失败进入 failed、禁止自动重新领取。十项真实专项和六份原件转换均通过，提交选测分段去重 713 passed／4 skipped／29 external 排除，治理 29 passed。保持一个 worker、五个 prefork 子进程及 Redis 75／76／77；暂停前 13,392 份完成记录未变化，四份在途自然完成。新增四份同类转换失败已正式 retry，原六份未重复重提；恢复快照 completed 13,396／queued 525／failed 1，剩余为供应商 HTTP 400 InternalError。没有新增自动转换重试；磁盘压力仍存在。实现、验证、进度及收尾边界见[转换修复与部署记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。
+
 2026-10-14，本人进一步明确 DARPA 指导文件的职责：AGENTS.md 应承载开发规则或习惯，不应与 Skill 重复；当前远程没有 CI，CI 仅在本地。后续方案据此让 AGENTS 保留架构、模块约束与技能入口，测试方法、执行时机和范围选择集中在测试 Skill，提交、推送及必要广泛回归均由本地承担；此为方案讨论，尚未授权或实施开发机修改。具体方案维护于[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md#文件职责与修改建议待批准)。
 
 2026-10-14，本人提出测试应验证改动及其波及范围，避免机械全量和重复运行，希望依据行业实践确定时机、范围及自动／人工分工。只读审查确认：`app/AGENTS.md` 无条件要求全套 pytest，与 Skill 按影响选测冲突；commit 已自动选测，push 仍固定运行 unit／contract／api／integration，ci 再加 system，均排除 external；sessions 和 attachment_runtime 指令仍引用四个不存在的测试文件。Skill 已有同阶段不重复、通过后停止等正确规则。建议统一政策、按累计变化与风险选测并保留必要广泛回归；此为待批准建议，尚未修改开发机规则或脚本，也未运行 DARPA 业务测试、推送或核验远端 CI。证据、行业依据和候选指导文字见[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md)。
 
-2026-10-13 22:30，新增6份docreader失败，3份LibreOffice90秒超时、3份临时目录清理Directory not empty；同原件串行复测6份均成功，约11–87秒。系统采样显示强I/O等待，代码超时只终止直接子进程，完整进程树清理与原错误保存存在缺口；资源争用及残留进程写入竞争为当前证据支持的解释，故障时历史追踪缺失。22:43:05–06依本人要求六份正式retry成功，逐份回读queued，原件路径保留，尚未确认重试完成；未重启。详见[六份转换失败核查及重提记录](../../research/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)，[收尾修复方案](../../research/darpa/2026-10-13-conversion-cleanup-design.md)尚未实施。
+2026-10-13 22:30，新增6份docreader失败，3份LibreOffice90秒超时、3份临时目录清理Directory not empty；同原件串行复测6份均成功，约11–87秒。系统采样显示强I/O等待，代码超时只终止直接子进程，完整进程树清理与原错误保存存在缺口；资源争用及残留进程写入竞争为当前证据支持的解释，故障时历史追踪缺失。22:43:05–06依本人要求六份正式retry成功，逐份回读queued，原件路径保留，当时尚未确认重试完成、未重启。详见[六份转换失败核查及重提记录](../../research/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)，后续已实施的修复见[收尾修复记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。
 
 2026-10-13，本人进一步确认 Agent 定义改用完整 `model_id`，六个内置子智能体统一为 `deepseek/deepseek-v4-pro`；应用角色统一在 `assistants/` 下，主角色直接位于 `main/`，专属子角色位于 `subagent/<role>/`。Chat 直接引用内置角色，仅保留增加知识库工具的 `chat/researcher`。本人选择删除 Wiki Fixer 专用角色并保留底层工具；删除前开发库历史会话含已删除记录数量为零。本人还确认合并并行的 `Path(__file__).parent` Prompt 定位修改，最终通过 `prompt_paths` 有序列表声明与共享资源。后端提交 `291eaa6`，工作区干净；门禁治理 28 passed、相关业务 450 passed／12 deselected，安装包 18 组渲染对照通过、9 份资源齐全。本人确认本轮按相关测试及提交门禁验收，全量回归已中断，不计为通过。未推送、部署或重启。详见[模型与目录验证记录](../../research/darpa/2026-10-13-assistant-prompt-resources.md#模型-id应用角色目录与-path-定位验证)。
 
