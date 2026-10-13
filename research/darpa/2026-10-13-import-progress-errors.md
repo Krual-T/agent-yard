@@ -21,6 +21,8 @@
 
 判断：当前强I/O拥堵、失败时间集中且六份复测均成功，支持资源争用导致转换超时；未完整清理后代进程后与临时目录删除竞争，是三份Directory not empty的最有力解释，但缺故障当时的进程和文件写入追踪，保留为推断。建议修复超时/取消时完整进程组终止与等待，保留原异常并单独记录清理异常；先处理并行I/O压力，再考虑重试。没有直接提高时限或将目录清理错误忽略为成功。
 
+2026-10-13 22:43:05–06，依本人要求，通过正式单文档 retry 接口将上述六份重新入队；六次均返回 accepted=true、queued=1，数据库回读全部 queued、parse_status=unprocessed，原件路径保留。未暂停、重启或调整优先级，尚未确认重试完成。执行脚本 `.test-impact/darpa-retry-six-20261013.py` 已执行，不应再次运行。后续[转换收尾修复方案](2026-10-13-conversion-cleanup-design.md)处于设计阶段，未修改业务代码。
+
 ## 20:54 TRACTOR 图片失败核查与重试
 
 2026-10-13 20:54只读快照：完成11,981、执行中3、等待1,937、失败1，队列未暂停、并发上限5。唯一失败为 `Attachment_A_Proposal_Summary_Slide__TRACTOR_.pptx`（`d8d1e537-0cb5-432e-9570-9cf355f2038f`），20:30:45在image_processing收到供应商HTTP400 `invalid_parameter_error`，request_id为 `015d6b9d-f2ae-956c-8845-a8bdf401f2e8`。前端502为本地模型错误映射。

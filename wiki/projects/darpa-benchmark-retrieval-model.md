@@ -149,7 +149,7 @@ sources:
 
 ## 当前产物
 
-2026-10-13 22:30，新增6份docreader失败，3份LibreOffice90秒超时、3份临时目录清理Directory not empty；同原件串行复测6份均成功，约11–87秒。系统采样显示强I/O等待，代码超时只终止直接子进程，完整进程树清理与原错误保存存在缺口；资源争用及残留进程写入竞争为当前证据支持的解释，故障时历史追踪缺失。未重试正式任务或重启，详见[六份转换失败核查](../../research/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)。
+2026-10-13 22:30，新增6份docreader失败，3份LibreOffice90秒超时、3份临时目录清理Directory not empty；同原件串行复测6份均成功，约11–87秒。系统采样显示强I/O等待，代码超时只终止直接子进程，完整进程树清理与原错误保存存在缺口；资源争用及残留进程写入竞争为当前证据支持的解释，故障时历史追踪缺失。22:43:05–06依本人要求六份正式retry成功，逐份回读queued，原件路径保留，尚未确认重试完成；未重启。详见[六份转换失败核查及重提记录](../../research/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)，[收尾修复方案](../../research/darpa/2026-10-13-conversion-cleanup-design.md)尚未实施。
 
 2026-10-13，按本人要求完成提交选测与公共测试环境复用，后端提交 `10f1f0c` 已合入默认工作区，工作区干净，Git Hooks 已启用。commit 根据暂存文件的反向 import、行为与资源依赖选择测试；纯说明文档仅检查差异，相关 slow 继续执行，push／ci 保留完整层级回归。Agent 与 Knowledge 共用同一份 PostgreSQL session fixture 注册，每个测试数据库仍独立。治理 28 passed，相关业务 545 passed／24 deselected；此次因公共 fixture 变化，业务步骤约 657 秒，不作为普通提交加速比例。共享语言 Prompt 的真实选择结果为一个测试文件。未推送、部署或重启。实现、计时与依赖分析边界见[提交选测记录](../../research/darpa/2026-10-13-selective-test-gate.md)。
 
