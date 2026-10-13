@@ -143,7 +143,7 @@ sources:
 
 2026-10-13 10:32，依本人要求仅重提五份模型名额等待超时文档，五份仍 queued；批次 completed 7,009／running 5／queued 6,894／failed 14，未暂停。等待超时有限重试已在独立后端分支提交 `16f3296`，真实 Redis 专项与提交门禁通过；未部署或重启，当前正式 worker 仍用旧逻辑。剩余失败已隔离诊断：十份摘要正文共929块均已索引，九份复现输入审核拒绝、一份本次成功；两份PPT分别触及2 GiB地址空间与64 MiB文件上限，单变量调高后转换成功；两份图片400未复现，历史缺详细响应，不能确定具体参数。其他问题仅诊断未修复，详细证据、重试ID及后续建议见[并发重试与失败诊断](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)。
 
-2026-10-13，本人认为 `app/modules/agent/harness/prompts/default/zh/main.md` 存在严重问题，希望共同分析、精简，并先学习 Codex CLI、DSH、Pi 最新 Prompt 设计。已在本机[参考材料目录](../../research/system-prompts/darpa-harness-comparison/README.md)并排保存三家公开默认分支的固定 commit 参考文本、源码及 DARPA 当前 318 行原稿副本；Codex 采用 `gpt-6.1-sol` 主指令，DSH 为官方场景快照，Pi 为四工具条件组装稿，各自范围不同。开发机原稿已有未提交修改，本轮未改写原稿或运行配置。后续共同审阅规则归属与精简方向。
+2026-10-13，本人认为 `app/modules/agent/harness/prompts/default/zh/main.md` 存在严重问题，希望共同分析、精简，并先学习 Codex CLI、DSH、Pi 最新 Prompt 设计。已在本机[参考材料目录](../../research/system-prompts/darpa-harness-comparison/README.md)并排保存三家公开默认分支的固定 commit 参考文本、源码及 DARPA 当前 318 行原稿副本；Codex 采用 `gpt-6.1-sol` 主指令，DSH 为官方场景快照，Pi 为四工具条件组装稿，各自范围不同。本人进一步确认耦合过高，允许在 prompts 下新增 shared 目录保存共享规则，并以“用户可见过程语言规范”为例，要求先标注主 Prompt。已完成[41 处逐段标注](../../research/system-prompts/darpa-harness-comparison/main.darpa.annotated.md)，覆盖原稿全部 318 行，记录规则归属及实际工具、Skill、附录加载条件。开发机原稿已有未提交修改，本轮未改写原稿或运行配置；shared 具体文件与其他迁移建议尚未实施。
 
 2026-10-13 10:10，只读查询正式导入 completed 6,827／running 5／queued 7,071／failed 19，总计 13,922，未暂停，完成数继续增加。失败为摘要内容检查拒绝 10 份、模型并发名额等待超时 5 份、图片请求参数错误 2 份、PPTX 转 PDF 失败 2 份。源码确认 model.concurrency_timeout 未进入模型请求重试；五份等待失败均 attempts=0。参数拒绝与转换失败的具体成因尚未复现。正式 Celery 继续运行，Taskiq 仍为独立工作区的已提交实验，无常驻进程；本轮未修改或重提正式任务。详见[进度与错误分类](../../research/darpa/2026-10-13-import-progress-errors.md)。
 
