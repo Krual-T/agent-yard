@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: import-progress-errors-20261013
+    resource: ../../research/darpa/2026-10-13-import-progress-errors.md
+    author: system:jarvis
   - id: taskiq-peer-integration
     resource: ../../research/darpa/2026-10-12-taskiq-peer-integration.md
     author: system:jarvis
@@ -121,6 +124,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13 10:10，只读查询正式导入 completed 6,827／running 5／queued 7,071／failed 19，总计 13,922，未暂停，完成数继续增加。失败为摘要内容检查拒绝 10 份、模型并发名额等待超时 5 份、图片请求参数错误 2 份、PPTX 转 PDF 失败 2 份。源码确认 model.concurrency_timeout 未进入模型请求重试；五份等待失败均 attempts=0。参数拒绝与转换失败的具体成因尚未复现。正式 Celery 继续运行，Taskiq 仍为独立工作区的已提交实验，无常驻进程；本轮未修改或重提正式任务。详见[进度与错误分类](../../research/darpa/2026-10-13-import-progress-errors.md)。
 
 2026-10-12，本人要求尝试把 Taskiq 接入 DARPA，与 Celery 同级存在，允许复制任务逻辑，不影响当前 Celery。已在开发机独立分支 `krual_taskiq-peer`、后端 `.test-impact/worktrees/taskiq-peer` 增加同级 `core/taskiq` 与知识库 12 个任务入口，提供 worker、scheduler、dispatcher 和 CLI。复用文档领取、心跳和并发控制，但实验使用独立数据库与原件目录，因为现有 Celery 恢复会扫描数据库全部待办。固定 Taskiq 0.12.1／taskiq-redis 1.1.2，原 Redis 客户端 6.4.0 保持不变。Taskiq 专项 9 项和 Celery worker 回归 3 项通过，完整后端回归分段去重 1,225 passed／22 skipped；补齐一处旧 Celery 测试的文档执行队列订阅。正式 API、worker、beat、Redis 75／76／77 和待办未切换，未启动常驻 Taskiq。当前为隔离接入实验，Redis pending 接管锁、Stream 保留、协程取消等运行限制见[实现与验证记录](../../research/darpa/2026-10-12-taskiq-peer-integration.md)。
 
