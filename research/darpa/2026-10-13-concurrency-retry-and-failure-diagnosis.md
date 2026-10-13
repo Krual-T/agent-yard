@@ -4,7 +4,9 @@
 
 2026-10-13，用户要求摘要审核失败重新入队、PPT转换限制调到100，并核查图片参数拒绝是否由图片过大引起。12份摘要已通过正式retry接口重新入队，详情见[内容审核配置记录](2026-10-13-knowledge-content-safety.md#历史摘要失败重新入队)。
 
-后端提交 `10b0e28` 已合入开发机正式分支。AnyDoc转换子进程新增独立 `OUTPUT_FILE_BYTE_BUDGET = 100 * 1024 * 1024`，供 `RLIMIT_FSIZE` 使用；向量图片输入预算仍为64 MiB。内存地址空间保持2 GiB；是否单独提高到4 GiB已提问，尚未收到选择，`09834d33` 的内存问题仍未处理。
+后端提交 `10b0e28` 已合入开发机正式分支。AnyDoc转换子进程新增独立 `OUTPUT_FILE_BYTE_BUDGET = 100 * 1024 * 1024`，供 `RLIMIT_FSIZE` 使用；向量图片输入预算仍为64 MiB。用户随后明确确认文件上限100 MiB、内存地址空间上限4 GiB；后续提交 `761e4c2` 将 `RLIMIT_AS` 提高到4 GiB，已合入开发机正式分支，无需重启worker。
+
+Convergence原件（`09834d33`）在4 GiB／100 MiB限制下通过正式转换子进程生成2页PDF，35,515字节、提取1,100字符，输入副本与原件字节一致。后续提交门禁920 passed、3 skipped、6 deselected，181.09秒；证据为同一独立工作树 `.test-impact/memory-commit-gate.log` 与 `.test-impact/tmp/office4g-2rgwurhc/`。两份PPT历史失败任务仍未重提，验证成功仅指转换步骤。
 
 URSA真实原件经修改后的正式转换子进程成功生成45页PDF，74,875,779字节、提取32,162字符，输入副本与原件字节一致。提交门禁920 passed、3 skipped、6 deselected，167.27秒，未运行全仓回归。转换入口每份材料调用新的Python子进程并从正式源码载入该模块，因此本次部署无需重启API或Celery，当前任务继续运行；两份历史PPT失败没有自动重提。
 
