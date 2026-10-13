@@ -1,25 +1,18 @@
-# Level 1: 清晰文字
-
-来源：[Ashrya 的 clear-writing](https://github.com/ashryaagr/karpathy-output-style/blob/main/skills/clear-writing/SKILL.md)。下面的默认工作流及严格 STE 段落直接复制；中文说明为本地适配。
+# 一级：清晰文字
 
 ## 共同文字规则
 
-本节适用于四级输出中的正文、图中标签、控件说明、字幕和旁白。采用 ASD-STE100 的短句、术语一致、减少歧义原则，默认是 STE-inspired，不宣称严格合规。
+本节适用于四级输出中的正文、图中标签、控件说明、字幕和旁白。采用 ASD-STE100 的短句、术语一致、减少歧义原则，默认只借鉴 STE，不宣称严格合规。
 
-1. Identify the reader's question and the facts that answer it.
-2. Give the main idea, then build the explanation in a useful order.
-3. Use common words, concrete subjects, and active verbs. Define necessary terms.
-4. Keep one name for each concept. Remove decorative synonyms and stock phrases.
-5. Aim for 25 words or fewer per descriptive sentence and 20 per instruction.
-   Keep one topic per paragraph; split paragraphs longer than six sentences.
-6. Give one instruction per sentence. Put a prerequisite before the action.
-   Break long noun groups into phrases that show how the parts relate.
-7. Remove needless words, then read for meaning. Preserve facts, uncertainty,
-   units, exceptions, and the user's voice. Keep natural phrasing when it helps.
+1. 明确读者的问题，以及能回答问题的事实。
+2. 先给主要观点，再按便于理解的顺序展开解释。
+3. 使用常用词、具体主语和主动语态。解释必要的术语。
+4. 同一概念保持同一名称，删去装饰性的近义替换和套话。
+5. 英文描述句尽量不超过 25 个单词，指令句尽量不超过 20 个单词。每段围绕一个主题，超过六句时考虑拆段。中文一句承载一个主要意思，明确主体、动作和条件；拆句后保留因果与指代关系，不将英文单词数换算为中文字符数。
+6. 每句指令说明一个动作，先交代前提条件。将过长的名词组合拆成能说明各部分关系的短语。
+7. 删除多余文字后，复读并检查含义。保留事实、不确定性、单位、例外和用户的表达风格，采用自然且有助于理解的措辞。
 
-Return the requested text. Add explanation about edits only when useful or requested.
-
-语言适配：第 5 条的单词数只指导英文，不换算成中文字符数。中文一句承载一个主要意思，明确主体、动作和条件；拆句后仍保留因果与指代关系。技术名、代码、单位和引文维持原义。不把英文时态或词典限制机械套到中文。
+交付用户要求的文本；仅在有帮助或用户要求时解释修改。技术名、代码、单位和引文维持原义，不把英文时态或词典限制机械套到中文。
 
 减少歧义不等于删除不确定性。“可能”“在某条件下”“尚未验证”等有事实意义的限定必须保留。同一术语保持一致，指代不清时直接重复对象名称。
 
@@ -31,21 +24,13 @@ Return the requested text. Add explanation about edits only when useful or reque
 
 ## 严格 ASD-STE100：仅在用户要求时
 
-以下复制自上游严格模式，省略了指向未随本技能携带的内部 reference 的一句话：
+从 [ASD-STE100 官方网站](https://www.asd-ste100.org/)取得指定版本的正式写作规则和词典，两者都要阅读。用户未指定版本时，先检查官网更新；没有更新版本则使用第 9 版。
 
-Read the relevant writing rules **and** dictionary in an official copy of the
-requested issue. Otherwise use Issue 9, after checking the official site for updates.
-Identify technical nouns and verbs from the user's subject field or approved glossary.
-Check words by their approved meaning, part of speech, and allowed form.
-Apply the procedural or descriptive rules as appropriate, including the standard's
-word-count conventions.
-If the official rules, dictionary, or required terminology are unavailable, produce
-a clearly labeled STE-inspired draft and state what remains unverified. Request the
-missing reference when strict verification is needed. Do not claim compliance from
-short sentences, a model's memory, or the attached image. For a strict draft, report
-the issue used and the checks completed; distinguish drafting from verified compliance.
+根据用户的专业领域或认可的术语表确定技术名词和动词，按获准的含义、词性和词形核对用词。根据文本属于操作步骤还是描述性内容，应用相应规则及标准规定的单词计数方式。
 
-这里的 attached image 是上游引用的推文图片，本技能未收录。正式规则和词典从 [ASD-STE100 官方网站](https://www.asd-ste100.org/)取得；默认输出无需下载标准或逐词审计。
+正式规则、词典或必要术语不可用时，将产物标为“借鉴 STE 的草稿”，说明尚未核验的部分；需要严格核验时索取缺失资料。不得仅凭短句或模型记忆宣称合规。交付严格模式草稿时，报告使用的版本与已完成的检查，区分起草完成和合规核验完成。
+
+默认输出无需下载标准或逐词审计。
 
 ## 交付前判断
 

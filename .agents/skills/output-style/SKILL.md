@@ -3,19 +3,13 @@ name: output-style
 description: 为面向人类的解释选择合适的输出形式，并制作清晰文字、图解、交互解释或旁白视频。用于解释概念、机制、方案或 Agent 产物，以及用户要求更容易理解、图解、交互演示或讲解视频时；已有明确交付规范的文档、生产界面和宣传视频由对应技能主导。
 ---
 
-# Output Style
+# 输出形式
 
-让读者以合适的时间和操作成本理解问题。入口负责选择形式，具体制作方法在四份 reference 中。
+让读者以合适的时间和操作成本理解问题。入口负责选择形式，具体制作方法见各级参考文件。
 
 ## 路由
 
-以下两条复制自 FutureAtoms 的 `Pick the tier` 与开篇分级说明：
-
-An explicit request for a format always wins ("in HTML", "draw", "video",
-"in STE"). Otherwise choose the lowest tier that fully serves the reader:
-
-A good result at a lower tier is a better answer than a weak
-result at a higher tier.
+用户明确指定形式时优先采用，例如 HTML、图解、视频或 STE。未指定时，选择能充分满足理解需要的最低级别；低一级的优质结果优于高一级的勉强实现。
 
 | 读者需要弄懂什么 | 选择 | 读取 |
 | --- | --- | --- |
@@ -24,7 +18,7 @@ result at a higher tier.
 | 改变条件会怎样、每一步发生什么、不同情景如何影响结果；操作能帮助理解 | 3 交互解释 | [level-3-interactive.md](references/level-3-interactive.md) |
 | 用户要观看讲解视频，或明确选择旁白与连续动画来理解过程 | 4 旁白视频 | [level-4-video.md](references/level-4-video.md) |
 
-LifeKernel 适配规则：
+选择时遵循以下规则：
 
 - 用户指定的形式、语言、篇幅和受众优先。请求已清楚时直接制作，不再询问是否采用该形式。
 - 级别按解释方式区分。HTML 包装的静态图仍是二级；可暂停、回退、调参数的网页演示通常是三级；请求 MP4 或旁白视频走四级。用户只指定 HTML 时，按内容选择静态图或交互页，不添加无教学作用的控件。
@@ -35,19 +29,10 @@ LifeKernel 适配规则：
 
 ## 交付
 
-以下复制自 FutureAtoms 的 `Answer first` 和 `Deliver`：
+无论采用哪一级，先用一两句话回答用户的问题，说明差异、判断或原因，再给依据。按用户要求的深度展开指定主题，旁支内容用一句话带过或省略。篇幅更长不代表回答更好。
 
-The reader asked a question. Whatever the tier, the first thing they read is
-the answer: the difference, the verdict, the cause, in one or two sentences.
-Then the support. Answer the topics the user named, at the depth they asked
-for; give a side topic one line, or leave it out. A longer answer is not a
-better answer.
+聊天回复本身应能回答问题，因为用户会先读聊天，也可能不会打开文件。
 
-The chat reply is the answer. The user reads the chat first and may never
-open the file.
+使用当前宿主支持的展示方式交付，并保留用户需要的可编辑源文件。内联可视化遵循可用的 `visualize` 技能；独立文件遵循项目的产物目录约定。明确说明未完成或未验证的部分，不把脚本、分镜或预览当成成品视频。用户已选定形式而环境缺少必要能力时，先说明缺口，再给可用的中间结果或替代形式。
 
-LifeKernel 适配：使用当前宿主支持的展示方式交付，并保留用户需要的可编辑源文件。内联可视化遵循可用的 `visualize` 技能；独立文件遵循项目的产物目录约定。明确说明未完成或未验证的部分，不把脚本、分镜或预览当成成品视频。用户已选定形式而环境缺少必要能力时，先说明缺口，再给可用的中间结果或替代形式。
-
-## 复制来源
-
-本入口复制并适配自 [FutureAtoms/karpathy-ladder](https://github.com/FutureAtoms/karpathy-ladder/blob/main/skills/legible-explainer/SKILL.md)。四份 reference 各自注明复制范围，英文复制段落保留原文，中文段落说明本地适配。来源、改动范围和许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)。
+来源与许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)。

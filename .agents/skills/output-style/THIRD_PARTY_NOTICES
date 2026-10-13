@@ -1,47 +1,37 @@
-# Third-party notices
+# 第三方来源与许可
 
-Selected instructions were copied on 2026-10-12 from the following projects.
-This is an independent LifeKernel adaptation, not a Karpathy-authored skill.
-Source links identify the upstream files; the initial LifeKernel commit
-preserves the imported text and its local adaptations.
+本技能于 2026-10-12 引入以下项目的部分指令，由 LifeKernel 独立整理，非 Karpathy 本人编写。来源链接指向原始文件，初次引入的内容保存在 Git 历史中。2026-10-13 将执行说明译为中文，合并规则与本地调整，并将来源说明集中到本文件。
 
 1. Karpathy Output Style — https://github.com/ashryaagr/karpathy-output-style
    Copyright (c) 2026 Ashrya Agrawal
-   License: https://github.com/ashryaagr/karpathy-output-style/blob/main/LICENSE
-   Copied: clear-writing/SKILL.md default workflow and strict-mode guidance;
-   explain-webpage/SKILL.md workflow; explainer-videos/SKILL.md planning and
-   delivery; explainer-videos/references/workflow.md FFmpeg/ffprobe commands.
-   Paths above are relative to the upstream skills/ directory.
-   Adapted: language scope, host delivery, missing helper references, and
-   permissions. The tweet image and the ASD-STE100 standard/dictionary are
-   not included and are not covered by this project's permission notice.
+   许可：https://github.com/ashryaagr/karpathy-output-style/blob/main/LICENSE
+   引用范围：clear-writing/SKILL.md 的默认工作流和严格模式；
+   explain-webpage/SKILL.md 的工作流；explainer-videos/SKILL.md 的分镜和交付；
+   explainer-videos/references/workflow.md 的 FFmpeg/ffprobe 命令。
+   上述路径相对于该项目的 skills/ 目录。
+   调整范围：语言适用范围、宿主交付方式、缺失的辅助文件引用和权限处理。
+   未收录推文图片、ASD-STE100 标准及词典，它们不在本文件的许可范围内。
 
 2. Karpathy Ladder — https://github.com/FutureAtoms/karpathy-ladder
    Copyright (c) 2026 FutureAtoms
-   License: https://github.com/FutureAtoms/karpathy-ladder/blob/main/LICENSE
-   Copied: skills/legible-explainer/SKILL.md tier choice and answer-first
-   passages; references/diagram.md diagram-kind table and selected SVG/phone
-   guidance; references/video.md selected narration, scene plan, visual,
-   Manim, and verification guidance (references relative to that skill).
-   Adapted: interactive tier, Chinese speech, renderer availability, pacing,
-   deliverables, and checks. No upstream templates or checkers are bundled.
+   许可：https://github.com/FutureAtoms/karpathy-ladder/blob/main/LICENSE
+   引用范围：skills/legible-explainer/SKILL.md 的级别选择和先给答案原则；
+   references/diagram.md 的图种表及部分 SVG、小屏显示指导；
+   references/video.md 的部分旁白、分镜、视觉、Manim 和验证指导。
+   references 路径相对于该项目的 legible-explainer 技能目录。
+   调整范围：交互级别、中文语音、渲染器可用性、节奏、交付物和检查方式。
+   本技能未附带该项目的模板或检查器。
 
 3. Visual Explainer — https://github.com/nicobailon/visual-explainer
    Copyright (c) 2025 Nico Bailon
-   License: https://github.com/nicobailon/visual-explainer/blob/main/LICENSE
-   Copied: plugins/visual-explainer/SKILL.md selected Show, don't tell rules;
-   plugins/visual-explainer/references/diagrams.md linked highlighting,
-   stepper/scene-player prose, before/after, and live-figure guidance.
-   Adapted: host display, local runtime implementation, and model assumptions.
-   No upstream templates, renderers, MCP server, or plugin integration are bundled.
+   许可：https://github.com/nicobailon/visual-explainer/blob/main/LICENSE
+   引用范围：plugins/visual-explainer/SKILL.md 的部分图示表达规则；
+   plugins/visual-explainer/references/diagrams.md 的联动高亮、
+   分步演示与场景播放、前后对比和实时图示指导。
+   调整范围：宿主展示方式、产物内的交互实现和模型假设。
+   本技能未附带该项目的模板、渲染器、MCP 服务或插件集成。
 
-The English passages marked as copied retain the selected source wording;
-Chinese passages explain local adaptations. Removed material includes
-upstream-only dependencies, unrelated house style, and fixed production
-choices. Changes and omissions are described in the consuming documents.
-
-All three projects grant the MIT License reproduced below. The copyright
-notices above and this permission notice apply to their respective portions.
+三个项目均采用下列 MIT 许可。以上版权声明及以下许可声明分别适用于各自贡献的部分。许可正文保留英文原文。
 
 MIT License
 
