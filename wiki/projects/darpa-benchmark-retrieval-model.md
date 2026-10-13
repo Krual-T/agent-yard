@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: selective-test-gate-20261013
+    resource: ../../research/darpa/2026-10-13-selective-test-gate.md
+    author: system:jarvis
   - id: assistant-prompt-resources-20261013
     resource: ../../research/darpa/2026-10-13-assistant-prompt-resources.md
     author: system:jarvis
@@ -145,6 +148,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13，按本人要求完成提交选测与公共测试环境复用，后端提交 `10f1f0c` 已合入默认工作区，工作区干净，Git Hooks 已启用。commit 根据暂存文件的反向 import、行为与资源依赖选择测试；纯说明文档仅检查差异，相关 slow 继续执行，push／ci 保留完整层级回归。Agent 与 Knowledge 共用同一份 PostgreSQL session fixture 注册，每个测试数据库仍独立。治理 28 passed，相关业务 545 passed／24 deselected；此次因公共 fixture 变化，业务步骤约 657 秒，不作为普通提交加速比例。共享语言 Prompt 的真实选择结果为一个测试文件。未推送、部署或重启。实现、计时与依赖分析边界见[提交选测记录](../../research/darpa/2026-10-13-selective-test-gate.md)。
 
 2026-10-13 20:54，新增唯一失败为TRACTOR提案摘要PPT，图片处理收到供应商400 `invalid_parameter_error`；唯一图片205×114、25 KB，同图OCR和描述复测均成功，历史详细参数错误未保存，根因尚未确定。20:59:22按本人要求正式retry，回读queued、原件路径保留，未重启服务，继续5并发，尚待实际执行。证据与边界见[TRACTOR失败核查](../../research/darpa/2026-10-13-import-progress-errors.md#2054-tractor-图片失败核查与重试)。
 
