@@ -1,5 +1,17 @@
 # DARPA 导入进度与失败分类
 
+## 12:29 新增失败核查
+
+2026-10-13 12:29（北京时间）只读回查：完成7,901、执行中4、等待6,001、失败16，队列未暂停，总计13,922。相较11:22部署后快照，失败新增1份，完成新增523份。
+
+新增文档为 `A -- Intent to Sole Source`（`8a56c605-d799-48d7-9db7-ea4451bc39d9`），11:48:54在 `summary_original` 阶段收到供应商 HTTP400、`data_inspection_failed`，request_id 为 `dfc24f70-c55c-9ccb-80e0-9dd434f1d129`。这是已有内容审核拒绝类别，不能据此确定命中的是输入、输出还是具体内容；未向供应商重新发送请求验证。
+
+数据库确认 `parse_status=completed`、`summary_status=failed`，正文有1个活动chunk，`index_status=ready`。正文状态没有回退；按当前恢复逻辑重试会跳过正文，继续摘要及后续未完成步骤。没有直接查询该chunk的ES内容，本轮不把数据库ready状态扩展为独立ES验收。当前16份失败为摘要审核拒绝12、图片参数拒绝2、PPT转换失败2。正式HEAD仍为 `3d41d89`。本轮没有修改服务、暂停或重提任务。
+
+诊断脚本：开发机后端 `.test-impact/darpa-new-failure-20261013.py`，只读文档和chunk状态。
+
+## 10:10 进度快照
+
 2026-10-13 10:10（北京时间），只读查询开发机正式 API：批次 darpa-20261011-flat 共 13,922 份，completed 6,827、running 5、queued 7,071、failed 19，retrying／cancelled／unprocessed 均为 0。paused=false，并发上限 5。10:09 的完成数为 6,817，确认仍在推进；健康接口为 healthy、database connected。
 
 ## 19 份失败
