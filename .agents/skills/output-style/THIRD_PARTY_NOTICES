@@ -5,8 +5,7 @@
 1. Karpathy Output Style — https://github.com/ashryaagr/karpathy-output-style
    Copyright (c) 2026 Ashrya Agrawal
    许可：https://github.com/ashryaagr/karpathy-output-style/blob/main/LICENSE
-   引用范围：clear-writing/SKILL.md 的部分默认工作流；
-   explain-webpage/SKILL.md 的工作流；explainer-videos/SKILL.md 的分镜和交付；
+   引用范围：explain-webpage/SKILL.md 的工作流；explainer-videos/SKILL.md 的分镜和交付；
    explainer-videos/references/workflow.md 的 FFmpeg/ffprobe 命令。
    上述路径相对于该项目的 skills/ 目录。
    调整范围：语言适用范围、宿主交付方式、缺失的辅助文件引用和权限处理。
