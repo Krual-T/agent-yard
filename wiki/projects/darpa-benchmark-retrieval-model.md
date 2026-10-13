@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: testing-policy-audit-20261014
+    resource: ../../research/darpa/2026-10-14-testing-policy-audit.md
+    author: system:jarvis
+  - id: owner-testing-principle-20261014
+    resource: conversation://lifekernel/2026-10-14-darpa-testing-policy
+    author: human:tang-shaokun
   - id: selective-test-gate-20261013
     resource: ../../research/darpa/2026-10-13-selective-test-gate.md
     author: system:jarvis
@@ -148,6 +154,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-14，本人提出测试应验证改动及其波及范围，避免机械全量和重复运行，希望依据行业实践确定时机、范围及自动／人工分工。只读审查确认：`app/AGENTS.md` 无条件要求全套 pytest，与 Skill 按影响选测冲突；commit 已自动选测，push 仍固定运行 unit／contract／api／integration，ci 再加 system，均排除 external；sessions 和 attachment_runtime 指令仍引用四个不存在的测试文件。Skill 已有同阶段不重复、通过后停止等正确规则。建议统一政策、按累计变化与风险选测并保留必要广泛回归；此为待批准建议，尚未修改开发机规则或脚本，也未运行 DARPA 业务测试、推送或核验远端 CI。证据、行业依据和候选指导文字见[测试指导审查](../../research/darpa/2026-10-14-testing-policy-audit.md)。
 
 2026-10-13 22:30，新增6份docreader失败，3份LibreOffice90秒超时、3份临时目录清理Directory not empty；同原件串行复测6份均成功，约11–87秒。系统采样显示强I/O等待，代码超时只终止直接子进程，完整进程树清理与原错误保存存在缺口；资源争用及残留进程写入竞争为当前证据支持的解释，故障时历史追踪缺失。22:43:05–06依本人要求六份正式retry成功，逐份回读queued，原件路径保留，尚未确认重试完成；未重启。详见[六份转换失败核查及重提记录](../../research/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)，[收尾修复方案](../../research/darpa/2026-10-13-conversion-cleanup-design.md)尚未实施。
 
