@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: concurrency-retry-diagnosis-20261013
+    resource: ../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md
+    author: system:jarvis
   - id: owner-main-prompt-improvement-20261013
     resource: conversation://lifekernel/2026-10-13-darpa-main-prompt-improvement
     author: human:tang-shaokun
@@ -130,6 +133,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-13 10:32，依本人要求仅重提五份模型名额等待超时文档，五份仍 queued；批次 completed 7,009／running 5／queued 6,894／failed 14，未暂停。等待超时有限重试已在独立后端分支提交 `16f3296`，真实 Redis 专项与提交门禁通过；未部署或重启，当前正式 worker 仍用旧逻辑。剩余失败已隔离诊断：十份摘要正文共929块均已索引，九份复现输入审核拒绝、一份本次成功；两份PPT分别触及2 GiB地址空间与64 MiB文件上限，单变量调高后转换成功；两份图片400未复现，历史缺详细响应，不能确定具体参数。其他问题仅诊断未修复，详细证据、重试ID及后续建议见[并发重试与失败诊断](../../research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)。
 
 2026-10-13，本人认为 `app/modules/agent/harness/prompts/default/zh/main.md` 存在严重问题，希望共同分析、精简，并先学习 Codex CLI、DSH、Pi 最新 Prompt 设计。已在本机[参考材料目录](../../research/system-prompts/darpa-harness-comparison/README.md)并排保存三家公开默认分支的固定 commit 参考文本、源码及 DARPA 当前 318 行原稿副本；Codex 采用 `gpt-6.1-sol` 主指令，DSH 为官方场景快照，Pi 为四工具条件组装稿，各自范围不同。开发机原稿已有未提交修改，本轮未改写原稿或运行配置。后续共同审阅规则归属与精简方向。
 
