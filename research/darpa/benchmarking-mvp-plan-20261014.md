@@ -2,6 +2,8 @@
 
 日期：2026-10-14。状态：固定知识库、真实 ID、模型工具名、摘要和分组方案已通过独立复核；尚未实现。应用配置处理和锁内一致性沿用已审阅方案。设计审阅不替代实现验收和存量会话迁移核查。
 
+目录、文件、类、方法签名及完整接口见[代码结构与接口设计](benchmarking-code-design-20261014.md)；本文保留模块范围和业务调用说明。
+
 需求来源：汤少坤要求先开发基本版本，建立框架后逐步优化；先盘点需要修改的模块，确定新增工具与完善现有工具的范围。后续建议按应用前缀选择策略，要求逐字段说明工具输入输出，并提出更名、统一 queries 及参照 WeKnora。已确认的应用用途和本体边界见[项目记录](../../wiki/projects/darpa-dev-environment.md)，数据依据见[能力核查](benchmarking-eval/capability-audit-20261014.md)，当前字段见[工具现状](benchmarking-tool-interfaces-20261014.md)，本轮取舍及建议合同见[检索接口修订](benchmarking-retrieval-design-20261014.md)。本文讨论应用基本版；评测管理系统另见既有专项设计。
 
 代码基线：开发机 `fayu-dev-tsk`，后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`，提交 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`；前端 `/home/tsk/projects/darpa_fullstack/frontend`，所属仓库提交 `f17b9622ce22a894d8caaf11be2f38ee92d16577`。本次读取时两个仓库工作区均干净。下文 Agent 路径相对后端 `app/modules/agent/`，`knowledge/...` 相对后端 `app/modules/`，前端路径相对 `frontend/`。
@@ -72,7 +74,7 @@ Agent 查询入口在 knowledge/access/agent_directory_repository.py 完成身�
 
 `benchmarking/default` 中，benchmarking 是 application_id，default 是应用内主助手标识。复用现有应用及助手归属注册表；注册有命名空间的顶层助手时校验前缀与 application_id 一致，再登记完整 assistant_id。Sessions 通过 get_application 取得所属应用，只有已注册的完整助手 ID 才能启动。测试与人物应用相应使用 test/default、persona/default；子智能体不会因前缀匹配自动成为顶层助手。旧 ID 的实际存量迁移和恢复验证是实施任务，不能只改新会话入口。
 
-在现有 `AgentApplication` 增加纯配置处理入口 `resolve_config`，实现位于各应用内，不执行数据库或网络操作。输入为调用方显式提供的配置字段，以及更新场景下的既有配置；输出最终配置字典，由 Sessions 使用 `AgentSessionConfig` 校验。通过 `model_dump(exclude_unset=True)` 保留未传字段与显式 false／null 的区别。应用入口替代 Sessions 当前写死的 persona 搜索规则，不新增策略管理器或继承体系。
+在现有 `AgentApplication` 增加纯配置处理入口 `resolve_config`，实现位于各应用内，不执行数据库或网络操作。输入为调用方显式提供的配置字段，以及更新场景下的既有配置；输出最终配置字典，由 Sessions 使用 `AgentSessionConfig` 校验。使用 `model_dump(mode="json", exclude_unset=True)` 后，按 `model_fields_set` 补回显式传入的 None：现有 persona_id、knowledge_scope 的 `exclude_if` 会省略 null，必须补回才能区分未传、显式 false 与显式 null。服务授权与仓储锁内复算使用同一份显式输入。应用入口替代 Sessions 当前写死的 persona 搜索规则，不新增策略管理器或继承体系。
 
 benchmarking 新建会话时补入正式 DARPA KB `3b310c70-d348-4d11-ad19-830b988f7004`；这个 scope 属于固定约束，显式传入相同值可接受，不同值或 null 返回配置冲突。use_search 首次未传时沿用 false，显式 true／false 均接受，属于可覆盖默认值。test 沿用原 chat 的配置行为，persona 仍强制 use_search=true。所有应用均须以当前身份通过 `_ensure_runtime_access`，成功才保存 Thread 并启动运行。
 
