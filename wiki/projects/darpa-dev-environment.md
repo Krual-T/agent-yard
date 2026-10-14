@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-application-scenarios-20261014
+    resource: conversation://lifekernel/2026-10-14-darpa-application-scenarios
+    author: human:tang-shaokun
+  - id: liuyang-system-background-20260917
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_05809d3bb61948234465ac840dbd4e5d&position=904
+    author: human:liuyang
   - id: owner-agent-module-docs-20261014
     resource: conversation://lifekernel/2026-10-14-darpa-agent-module-docs
     author: human:tang-shaokun
@@ -37,6 +43,8 @@ sources:
 开发机后端已更新 `app/modules/agent/AGENTS.md` 与 `harness/AGENTS.md`，新增 `applications/AGENTS.md`、`applications/chat/AGENTS.md`、`applications/persona/AGENTS.md`。文档说明启动注册、Sessions 会话与运行管理、Harness 能力解析和公开事件流转，并分别说明默认助手的研究与文件交付场景、人物顾问的“平行对话”场景及代码入口。当前注册的应用为 `chat`（顶层助手 `default`）和 `persona`（顶层助手 `persona`，通过 `persona_id` 选择人物资料）。
 
 说明依据开发机实际源码核对，文档引用与提交差异检查通过。纯开发说明文档按项目门禁规则不运行业务回归。本轮未修改运行时 Prompt、应用代码或服务状态，文档已提交至开发分支，未推送。随后汤少坤明确要求通过讨论逐个确定文档内容，指出仍有许多业务信息尚未提供；现有说明作为待确认稿。后续先讨论应用定位、使用场景和预期行为，逐项确认后再修改，不能仅凭当前代码确定业务意图。
+
+同日讨论中，本人明确：`chat` 目前用于测试，属于较通用的场景，大多数任务是“信息获取和知识加工”；后续将新增独立的“对标镜鉴”应用，并授权 Jarvis 起英文名。Jarvis 提议使用 `benchmarking`，应用尚未创建。本人要求通过与刘洋的聊天及相关文档理解业务；已找到刘洋于 2026-09-17 分享的《系统介绍与业务背景》（文件日期 2026-09-16）及[对标镜鉴检索主线](https://lawftech.feishu.cn/wiki/DU16wSeOBios7CkV1ZlcZfUCn6e)。前者描述“DARPA 具体做到哪、我们差在哪”的对标目标，后者描述资料检索流程；这些材料用于讨论，己方比较材料如何提供、报告范围和具体应用行为仍待本人确认。
 
 ## 开发分支同步 main（2026-10-13）
 
