@@ -64,7 +64,9 @@ sources:
 
 ## 收藏追读入口
 
-2026-10-14，追读“南大教授科研skill！太夯了！”：笔记作者“科研民工小王”在置顶评论的回复中提供 [LAMDA-NeSy/Research-Starter-Kit](https://github.com/LAMDA-NeSy/Research-Starter-Kit)，并在另一条回复说明无需安装、直接在 GitHub 查看。已打开仓库核对 README：项目为郭兰哲发起的科研入门指南，入口包括找论文、读论文、想 Idea、学术汇报、论文各章节写作及 Rebuttal 等飞书手册。当前查看的仓库根目录为 README、assets 和 .DS_Store；不能因小红书标题称为“skill”就视为可安装的 Agent Skill。本次仅确认仓库与指南入口，未阅读全部手册，未安装。
+2026-10-14，追读“南大教授科研skill！太夯了！”：笔记作者“科研民工小王”在置顶评论的回复中提供 [LAMDA-NeSy/Research-Starter-Kit](https://github.com/LAMDA-NeSy/Research-Starter-Kit)，并在另一条回复说明无需安装、直接在 GitHub 查看。已打开仓库核对 README：项目为郭兰哲发起的科研入门指南，入口包括找论文、读论文、想 Idea、学术汇报、论文各章节写作及 Rebuttal 等飞书手册。上游当时的根目录为 README、assets 和 .DS_Store；上游原本是指南仓库。查找阶段仅确认仓库与指南入口，未阅读全部手册。
+
+同日，按汤少坤明确要求，将仓库完整克隆到项目的 `.agents/skills/research-starter-kit/`（上游基线 `36ba390`），把 `README.md` 更名为 `SKILL.md`，仅新增 `name: research-starter-kit` 与适用范围描述的 YAML frontmatter，原正文及链接保持不变。技能格式校验通过；保留独立 Git 历史和 origin，本地适配在克隆仓库内提交、不推送。作为第三方安装，该目录按现有规则不进入 LifeKernel Git。它目前是飞书手册的技能入口，不包含全部手册正文。
 
 2026-10-10，汤少坤要求提取最新收藏“实测好用的10个prompt（合集）”中的方法，允许改找作者提供的文字版。检索并读取到[TRAE 社区署名转载的 12 个 Prompt 全文](https://forum.trae.cn/t/topic/177580)，其指向[公众号原文](https://mp.weixin.qq.com/s/NAdhdFrUq9-BKelqzqpwBQ)。公众号原页当次要求验证，视频媒体读取失败；尚未核实文字版 12 项与视频 10 项的逐项对应。后续可以从文字版继续，不把两者当成已确认相同的合集。
 
