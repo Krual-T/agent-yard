@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-deepseek-reasoning-filter-20261014
+    resource: conversation://lifekernel/2026-10-14-deepseek-reasoning-filter
+    author: human:tang-shaokun
   - id: benchmarking-presentation-review-20261014
     resource: ../../research/darpa/benchmarking-eval/presentation-review-20261014.md
     author: system:jarvis
@@ -157,7 +160,9 @@ Jarvis 选择 `langchain-deepseek 1.1.1`，由库处理流式、非流式响应�
 
 2026-10-14 21:05 左右，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 和开发机 `/home/tsk/projects/darpa_fullstack` 的前后端 `develop` 已同步：前端 `d18676a`，后端 `1894d47`。开发机执行锁定依赖同步、`service/frontend-build.sh` 生产构建及 `service/run.sh` 重启完成。7000 前端登录页、7006 后端文档与 OpenAPI 均返回 200，运行 API 的消息 Schema 已含 `reasoning_content`；未执行浏览器交互验收。工作区干净，没有推送远程 Git，也没有执行正式业务数据库迁移。后端提交检查日志为隔离后端 `.test-impact/benchmark-thinking-commit.log`，发布日志为默认 fullstack 的 `service/.run/deepseek-frontend-build.log` 和 `service/.run/deepseek-restart.log`。
 
-同日，汤少坤明确要求前端以一个参数控制思考过程显示，暂时固定为不显示，不增加控制按钮。共享 `MessageList` 的 `showReasoning` 参数默认设为 `false`，同时隐藏思考组件和仅含思考文本的消息，隐藏思考的流式阶段继续显示处理中提示；参数设为 `true` 可恢复思考展示。模型思考、API 回传和历史保存继续保留。本次前端提交为 `8140d93`，本地和开发机 `develop` 已同步；15 项 Agent 测试、TypeScript、改动文件 ESLint 与生产构建通过。开发机通过 `service/frontend-start.sh` 启动前端后，7000 登录页和7006 后端文档均返回200，后端进程正常；后端提交仍为 `1894d47`，此次没有重启后端。构建日志为 `service/.run/reasoning-visibility-build.log`。
+同日，汤少坤明确要求前端以一个参数控制思考过程显示，暂时固定为不显示，不增加控制按钮，并要求隐藏时丢弃前端的思考内容。`useAgentChat` 的 `showReasoning` 默认设为 `false`，同一个值传入 API 接收层和 `MessageList`。历史消息逐页去除 `reasoning_content` 后再汇总，SSE 完整消息去除该字段，纯思考增量不调用消息回调，不进入 React 状态更新；SSE 游标仍正常推进。正文、工具记录、结束状态与处理中提示继续更新；参数设为 `true` 可恢复思考接收和展示。后端思考保存与模型请求回传继续保留。
+
+前端提交 `5833c13` 已同步到本地和开发机 `develop`，17 项 Agent 测试、TypeScript、改动文件 ESLint 与生产构建通过。开发机通过 `service/frontend-start.sh` 启动前端后，7000 登录页和7006 后端文档均返回200，既有后端进程正常；此次仅重启前端，检查时后端仓库 HEAD 为 `d584d30`。构建日志为 `service/.run/reasoning-filter-build.log`。
 
 ## 构建与启动固定入口（2026-10-14）
 
