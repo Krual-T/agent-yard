@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-deepseek-thinking-deploy-20261014
+    resource: conversation://lifekernel/2026-10-14-deepseek-thinking-deploy
+    author: human:tang-shaokun
   - id: owner-benchmarking-skill-context-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-skill-context
     author: human:tang-shaokun
@@ -142,9 +145,11 @@ Jarvis 选择 `langchain-deepseek 1.1.1`，由库处理流式、非流式响应�
 
 真实 DeepSeek 的流式、非流式两轮工具调用和 checkpoint 恢复通过，token 用量保留；真实 PostgreSQL／Redis 的思考保存与回读通过。后端适配提交检查为 44 项治理测试通过、1397 项业务测试通过、1 项跳过、32 项 external 测试排除；上述 DeepSeek 真实协议测试已单独执行。前端 15 项检查、TypeScript、改动文件 ESLint 和生产构建通过，未做浏览器交互验收。
 
-工作分支已通过 `f2291db` 合并 `develop` 的 `c74a9f1`，纳入最新工具目录与 Taskiq 依赖；`benchmarking/default` 保留普通 `deepseek/deepseek-v4-pro`。合并后的完整提交检查为 44 项治理测试通过、1406 项业务测试通过、1 项跳过、32 项 external 测试排除。日志保存在开发机后端工作区 `.test-impact/deepseek-merge-commit.log`。尚未把本次工作合入 develop、推送或部署。发布时需先更新前端，再更新后端，避免旧前端把思考增量追加进正文。
+工作分支通过 `f2291db` 纳入工具目录与 Taskiq 更新后，完整提交检查为 44 项治理测试通过、1406 项业务测试通过、1 项跳过、32 项 external 测试排除。日志保存在开发机后端工作区 `.test-impact/deepseek-merge-commit.log`。
 
-在本人追问展示与数据库结构时，Jarvis 进一步核对到一个未覆盖的长文本边界：现有 `SizeFilteringAsyncPostgresSaver` 会将超过 `inline_max_bytes`（默认 1 MiB）的 `additional_kwargs.reasoning_content` 字符串替换成外置引用对象，而本次 `DeepSeekChatModel` 仅回传字符串；代码中未见该引用在发送前恢复为原文的处理。超长思考经 checkpoint 恢复后的完整回传仍需补齐。此前真实协议测试使用短文本，不能证明这一情况已通过；本轮只核查代码，未执行超长文本 API 验证或修改实现。
+汤少坤随后明确要求前后端合入 `develop`、将对标镜鉴切换为思考模型并重启。`benchmarking/default` 当前使用 `deepseek/deepseek-v4-pro-thinking`。checkpoint 快照和增量写入完整保留 `additional_kwargs.reasoning_content` 字符串，包括超过默认 1 MiB 外置阈值的思考；普通附加大文本继续使用外置存储。新增真实 PostgreSQL 测试先复现字段变成引用对象，再验证修复后的完整文本恢复。最终增量门禁通过 44 项治理测试、324 项业务测试，排除 4 项 external。另用真实 DeepSeek API 验证旧普通模型答复可继续进入 thinking 工具调用，结果与思考字段均正确。
+
+2026-10-14 21:05 左右，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 和开发机 `/home/tsk/projects/darpa_fullstack` 的前后端 `develop` 已同步：前端 `d18676a`，后端 `1894d47`。开发机执行锁定依赖同步、`service/frontend-build.sh` 生产构建及 `service/run.sh` 重启完成。7000 前端登录页、7006 后端文档与 OpenAPI 均返回 200，运行 API 的消息 Schema 已含 `reasoning_content`；未执行浏览器交互验收。工作区干净，没有推送远程 Git，也没有执行正式业务数据库迁移。后端提交检查日志为隔离后端 `.test-impact/benchmark-thinking-commit.log`，发布日志为默认 fullstack 的 `service/.run/deepseek-frontend-build.log` 和 `service/.run/deepseek-restart.log`。
 
 ## 构建与启动固定入口（2026-10-14）
 
@@ -194,7 +199,7 @@ Jarvis 选择 `langchain-deepseek 1.1.1`，由库处理流式、非流式响应�
 
 实现包含 `test/default`、`persona/default`、`benchmarking/default`，以及 `search_knowledge`、`read_document`、`list_related`。固定知识库配置只为新会话注入；更新和继续使用保存范围。搜索按文档分组、返回已有标题摘要和关联ID，正文命中给出原文行范围；检索前应用 Thread 文档范围，最终校验完整 evidence 后再隐藏内部字段。
 
-v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与四份官方英文摘录上完成同会话两轮问答，97.36／71.60秒。Skill、全文读取和13个来源地址正确；仍将交付要求推断成实际成熟度、扩大“聚焦推理”的含义并加入缺少依据的机制，分析质量未通过。本轮停止继续修改 Prompt 和采样；该结果不证明全库召回、向量效果、非空关联关系或浏览器导航。模式错误工具消息通过真实集成测试，模型这次没有触发该错误后的修正路径。随后本人要求改用普通 Pro 或 4.1-flash，当前应用选择已配置的 `deepseek/deepseek-v4-pro`；历史 thinking 结果不作为当前模型的质量验收。
+v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与四份官方英文摘录上完成同会话两轮问答，97.36／71.60秒。Skill、全文读取和13个来源地址正确；仍将交付要求推断成实际成熟度、扩大“聚焦推理”的含义并加入缺少依据的机制，分析质量未通过。本轮停止继续修改 Prompt 和采样；该结果不证明全库召回、向量效果、非空关联关系或浏览器导航。模式错误工具消息通过真实集成测试，模型这次没有触发该错误后的修正路径。当时按本人要求切换到普通 Pro；当前模型选择与部署状态见本页「DeepSeek 思考内容与展示」。协议修复和模型切换不代表上述分析质量问题已经通过验收。
 
 本次没有推送、重启或部署，没有对正式数据库执行迁移。配套 SQL 只描述新记录默认助手变更；旧 Thread、checkpoint 和在途工具调用的存量迁移仍须发布前检查。代码验证不代表完整模型效果或业务验收通过。
 
@@ -202,7 +207,7 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 
 ### 工具按名称组织（2026-10-14）
 
-汤少坤要求工具独立为 tools 模块，每个工具一个文件且文件名与工具名一致，Harness 内置工具采用相同规则。应用工具位于 `applications/benchmarking/tools/`：`search_knowledge.py`、`read_document.py`、`list_related.py`，单库校验共用 `context.py`。30 个内置工具位于 `harness/tools/<工具名>.py`，共享辅助逻辑按职责保留；`__init__.py` 显式列出模块并延迟注册。模型配置为 `deepseek/deepseek-v4-pro`。
+汤少坤要求工具独立为 tools 模块，每个工具一个文件且文件名与工具名一致，Harness 内置工具采用相同规则。应用工具位于 `applications/benchmarking/tools/`：`search_knowledge.py`、`read_document.py`、`list_related.py`，单库校验共用 `context.py`。30 个内置工具位于 `harness/tools/<工具名>.py`，共享辅助逻辑按职责保留；`__init__.py` 显式列出模块并延迟注册。当前模型选择见本页「DeepSeek 思考内容与展示」。
 
 后端实现提交 `a584280` 在开发机隔离 worktree 通过 44 项治理检查与 392 项业务测试，另有 2 项 external 排除；33 个工具的名称、参数 Schema、描述与注册属性同重构前一致，独立审阅未发现行为差异。测试覆盖应用装配、会话、公开投影、工作区文件、知识库搜索阅读和搜索计费等消费者。本轮没有新增真实模型质量采样。本地与开发机后端 `develop` 均已快进至验证记录提交 `57da8fa`，工作区干净；前端保持 `7ac3430`。没有推送、重启服务或迁移正式数据。
 
