@@ -71,3 +71,22 @@ Stream 当前保留已确认消息，长期运行需制定保留策略。框架�
 - 默认工作区从 `57da8fa` 快进到 `c74a9f1`，确认包含原 Taskiq 分支。没有重复执行第一轮中不受新增工具重构影响的测试；被排除的 external 项不计为通过。
 
 两次提交门禁日志分别为该工作区下 `.test-impact/merge-commit-gate.log` 与 `.test-impact/latest-develop-commit-gate.log`。原实验的数据隔离要求及生产验收限制继续适用。
+
+## 真实测试知识库验收（2026-10-14）
+
+按汤少坤要求，在已合并版本 `c74a9f1` 上运行独立 Taskiq worker 和 scheduler，使用临时 PostgreSQL、Redis、Elasticsearch 与原件目录。通过正式知识库创建和上传服务注入 `TaskiqTaskDispatcher`，沿用现有解析及真实远端模型配置，四份输入来自已有 DARPA 原件包。
+
+| 原件 | 格式 | 最终结果 |
+| --- | --- | --- |
+| RE2: Robust Electronics for Radiative Environments | TXT | 1 个正文分块、1 个摘要 |
+| DARPA SBIR Topic 9747 | Markdown | 12 个正文分块、2 个父分块、1 个摘要 |
+| DARPA-SN-24-52 | PDF | 16 个正文分块、3 个父分块、1 个摘要 |
+| Proposal Template: Milestones and Deliverables | DOCX | 1 个正文分块、1 个图片文字分块、1 个图片描述分块、1 个摘要 |
+
+四份原件的解析、摘要及文档任务均为 completed，中文摘要非空，待办和失败记录均为零。共保存 41 个数据库分块，36 条 ES 索引记录；每条索引向量均为 1,024 维，embedding 使用 `qwen3.7-text-embedding`。关键词检索使用 `radiation-hardened nonvolatile memories`，向量和混合检索使用“面向辐射环境的抗辐射非易失存储器”；三种检索都命中 RE2 文档，均无降级。重复投递已完成的 RE2 文档后，全部分块 ID、正文、metadata 与摘要保持不变。
+
+最终真实专项 1 passed，包含环境准备和清理共 128.95 秒，实际上传、处理、检索及重复提交验证为 43.35 秒。首次执行的四份入库亦成功，检索验收因临时脚本的 ES 用户名类型配置错误停止；修正脚本后重跑通过，未修改业务代码。
+
+临时知识库 ID 为 `664e56a8-af9a-4b6d-ae3b-3d94adedcce0`；其数据库及 Redis、ES 随 fixture 清理，worker 和 scheduler 已退出。现有 API 继续使用 Celery，正式数据和服务未切换。该结果证明这四份真实材料的正常处理与检索流程，未覆盖大批量吞吐、进程崩溃恢复和长期运行。
+
+验收脚本及结果位于上述合并工作区的 `.test-impact/taskiq-live-20261014/`：`test_live.py`、`result.json`、`pytest.log`、`worker.log`、`scheduler.log`。原始日志与模型输出保留在忽略目录，不进入 Git。

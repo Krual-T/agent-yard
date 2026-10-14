@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-taskiq-live-trial-20261014
+    resource: conversation://lifekernel/2026-10-14-taskiq-live-trial
+    author: human:tang-shaokun
   - id: owner-taskiq-merge-develop-20261014
     resource: conversation://lifekernel/2026-10-14-taskiq-merge-develop
     author: human:tang-shaokun
@@ -163,6 +166,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-14，按本人要求用测试知识库验证 Taskiq：在 `c74a9f1` 上运行真实 worker、scheduler，使用隔离数据库、Redis、ES 和现有远端模型，四份 TXT／Markdown／PDF／DOCX 原件全部解析、摘要与任务 completed，形成 36 条 1,024 维索引记录；关键词、向量、混合检索均命中目标材料，重复提交保持已有分块和摘要。实际流程 43.35 秒，最终专项 1 passed；临时数据库、缓存和 ES 已清理，Taskiq 进程已退出。现有 API 继续使用 Celery，尚未进行大批量与生产故障恢复验收，详见[真实测试知识库记录](../../research/darpa/2026-10-12-taskiq-peer-integration.md#真实测试知识库验收2026-10-14)。
 
 2026-10-14，按本人要求将 Taskiq 实验分支 `krual_taskiq-peer` 合入开发机后端当前 `develop`，最终提交 `c74a9f1`，工作区干净。唯一文本冲突为 `uv.lock` 两处依赖列表，已同时保留双方依赖，业务代码自动合并；完整非 external 回归 1,402 passed，测试期间新增的 Agent 工具重构合入后相关回归 392 passed，两次治理检查各 44 passed。未推送、重启或启动常驻 Taskiq；独立数据库及原件目录要求继续适用。分支、冲突及验证证据见[Taskiq 合并记录](../../research/darpa/2026-10-12-taskiq-peer-integration.md#合入-develop2026-10-14)。
 
