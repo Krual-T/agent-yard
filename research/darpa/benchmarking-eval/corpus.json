@@ -1,0 +1,14 @@
+{
+  "version": "0.1-draft",
+  "snapshot": "darpa-real-demo-20261009-subset",
+  "originals_root": "tmp/darpa-real-demo-20261009/originals",
+  "extracted_root": "tmp/darpa-real-demo-20261009/evidence",
+  "root_relative_to": "LifeKernel repository",
+  "sources": [
+    {"source_id": "OPTIMA_FAQ", "program": "OPTIMA", "program_nid": "3493", "title": "OPTIMA FAQ, 2023-03-20", "historical_document_id": "9f51bff9-7878-4585-a5eb-3c049db948c3", "original": "7e6468fd24d14febb209c34e80bf7705/OPTIMA_FAQ_03.20.2023.pdf", "extracted": "OPTIMA_FAQ_03.20.2023.pdf.txt", "locators": {"conditions": "PDF物理第1页 Q1–Q2", "targets": "PDF物理第2页 Q10", "scope": "PDF物理第2页 Q13"}},
+    {"source_id": "ASIMOV_FAQ", "program": "ASIMOV", "program_nid": "3304", "title": "ASIMOV FAQs Version 1.3", "historical_document_id": "67e18131-256d-4483-8d15-a8be36cf3c1f", "original": "908cbf15b903492f967e67cc80cdbb82/ASIMOV_FAQs_Version1.3.pdf", "extracted": "ASIMOV_FAQs_Version1.3.pdf.txt", "locators": {"budget": "PDF物理第1页 Administrative Questions Q1"}},
+    {"source_id": "ASSERT_FAQ", "program": "ASSERT", "program_nid": "3763", "title": "ASSERT FAQ Version 2, 2023-09-05", "historical_document_id": "c60e6012-a1f3-4c40-8515-0f634104471d", "original": "196ded92a2d2431685f893249f5922e3/ASSERT_FAQ_Version2_9.5.2023.pdf", "extracted": "ASSERT_FAQ_Version2_9.5.2023.pdf.txt", "locators": {"approaches": "PDF物理第1页 Q14"}},
+    {"source_id": "SPRINT_BAA", "program": "SPRINT", "program_nid": "3572", "title": "SPRINT HR001123S0031 Final", "historical_document_id": "883fe263-057e-454d-bbfa-fa8fba2c4c43", "original": "353150d1462840ffb0e0f016ad5e0f02/SPRINT-_HR001123S0031_Final.docx", "extracted": "SPRINT-anydoc.md", "locators": {"flight": "Overview Information / Concise description；I. Funding Opportunity Description / A. Project Overview", "phases": "I. Funding Opportunity Description / C. Program Plan and Risk Management Approach", "budget": "Overview Information / Total amount anticipated to be awarded"}},
+    {"source_id": "SPRINT_OVERVIEW", "program": "SPRINT", "program_nid": "3572", "title": "SPRINT Program Overview, 2023-03-23", "historical_document_id": "929e7560-ad6b-4e01-9330-27f7f4723aad", "original": "353150d1462840ffb0e0f016ad5e0f02/SPRINT_Program Overview_Final.pdf", "extracted": "SPRINT_Program Overview_Final.pdf.txt", "locators": {"flight": "PDF物理第3页 Overall Goal", "purpose": "PDF物理第2–3页"}}
+  ]
+}

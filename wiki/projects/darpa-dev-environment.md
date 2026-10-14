@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-eval-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-eval
+    author: human:tang-shaokun
+  - id: benchmarking-eval-draft-20261014
+    resource: ../../research/darpa/benchmarking-eval/README.md
+    author: system:jarvis
   - id: persona-scenario-chat-20261008
     resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_05809d3bb61948234465ac840dbd4e5d&position=1424
     author: human:liuyang
@@ -44,6 +50,12 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## Benchmarking 评测准备（2026-10-14）
+
+汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../../research/darpa/benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。
+
+当日只读核对开发机的应用说明，`benchmarking` 仍尚未注册。此批 gold 为助手草案，未经过独立业务审阅；尚未运行模型、建立成绩基线或完成封存测试集。正式盲测须另选项目及文档家族，与公开开发题隔离。未修改远端代码、应用配置或知识库。
 
 ## Agent 模块开发说明（2026-10-14）
 
