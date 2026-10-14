@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-application-policy-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
+  - id: benchmarking-tool-interfaces-20261014
+    resource: ../../research/darpa/benchmarking-tool-interfaces-20261014.md
+    author: system:jarvis
   - id: owner-benchmarking-basic-version-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -82,6 +88,8 @@ sources:
 ## Benchmarking 基本版方向（2026-10-14）
 
 汤少坤明确可以先开发基本版本，把框架建立后逐步优化，并要求先盘点具体修改模块，判断应新增工具还是完善现有工具。Jarvis 已形成[基本版模块与工具方案](../../research/darpa/benchmarking-mvp-plan-20261014.md)，建议新增材料目录工具、完善搜索与原文阅读两个工具，配合专属应用、服务端固定知识库范围、一个对标 Skill 及现有聊天页面。原文追溯先复用知识库详情页和 Markdown 来源链接；统一引用编号另行完善。以上为方案建议，具体审阅状态以文档为准，应用尚未实现。
+
+同日，汤少坤建议根据 `benchmarking/default` 中类似 `benchmarking` 的应用前缀选择对应策略，并要求先看三个工具现有输入、输出的具体结构字段及含义，再分析新增的必要性。Jarvis 据此修订应用策略方案，并保存[现有工具字段说明](../../research/darpa/benchmarking-tool-interfaces-20261014.md)。当时只有搜索与文档阅读是已注册 Agent 工具；材料目录已有管理端 API，拟新增的是带 Thread 授权范围的 Agent 入口。应用负责默认值与固定约束、Sessions 通用调用策略等细节属于当前设计建议，尚未实现，不视为本人已批准全部细节。
 
 ## Benchmarking 评测准备（2026-10-14）
 

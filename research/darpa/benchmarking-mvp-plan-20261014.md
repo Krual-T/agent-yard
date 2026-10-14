@@ -1,8 +1,8 @@
 # Benchmarking 基本版：模块与工具改动方案
 
-日期：2026-10-14。状态：独立设计审阅及修订复核通过；尚未实现。审阅直接核对下述仓库基线，确认本版模块范围、工具职责和复用关系；运行效果仍须通过文末验收。
+日期：2026-10-14。状态：独立设计审阅及本轮修订复核通过；尚未实现。本轮按用户建议改为应用命名空间与配置策略，复核覆盖配置处理、锁内一致性、权限和关联验证；工具现状字段已对照源码核实。设计通过不等于实现验收，运行效果仍须通过文末验收。
 
-需求来源：汤少坤要求先开发基本版本，建立框架后逐步优化；本轮先盘点需要修改的模块，确定新增工具与完善现有工具的范围。已确认的应用用途和本体边界见[项目记录](../../wiki/projects/darpa-dev-environment.md)，数据与工具依据见[能力核查](benchmarking-eval/capability-audit-20261014.md)。本文讨论应用基本版；评测管理系统另见既有专项设计。
+需求来源：汤少坤要求先开发基本版本，建立框架后逐步优化；先盘点需要修改的模块，确定新增工具与完善现有工具的范围。后续建议按 benchmarking 等应用前缀选择策略，并要求逐字段说明现有工具输入输出。已确认的应用用途和本体边界见[项目记录](../../wiki/projects/darpa-dev-environment.md)，数据与工具依据见[能力核查](benchmarking-eval/capability-audit-20261014.md)，当前接口字段见[工具现状](benchmarking-tool-interfaces-20261014.md)。本文讨论应用基本版；评测管理系统另见既有专项设计。
 
 代码基线：开发机 `fayu-dev-tsk`，后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`，提交 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`；前端 `/home/tsk/projects/darpa_fullstack/frontend`，所属仓库提交 `f17b9622ce22a894d8caaf11be2f38ee92d16577`。本次读取时两个仓库工作区均干净。下文 Agent 路径相对后端 `app/modules/agent/`，`knowledge/...` 相对后端 `app/modules/`，前端路径相对 `frontend/`。
 
@@ -18,8 +18,8 @@
 
 | 模块 | 操作 | 基本版具体内容 | 依据与主要入口 |
 | --- | --- | --- | --- |
-| Benchmarking Application | 新增应用实现 | 新增 APPLICATION、主助手定义、中文 Prompt；顶层 `assistant_id=benchmarking`；注册到现有启动流程 | `applications/benchmarking/`、`bootstrap.py`；目录目前只有场景说明 |
-| Applications 与 Sessions 配置 | 完善现有配置 | Application 声明固定知识库范围；创建会话时服务端填入 `knowledge_scope`；配置更新保持该会话的固定范围；沿用每轮权限校验 | `applications/contracts.py`、`sessions/service.py`、`sessions/common.py`、`sessions/repositories/agent_session_repository.py` |
+| Benchmarking Application | 新增应用实现 | 新增 APPLICATION、主助手定义、中文 Prompt；顶层 `assistant_id=benchmarking/default`；注册到现有启动流程 | `applications/benchmarking/`、`bootstrap.py`；目录目前只有场景说明 |
+| Applications 与 Sessions 配置 | 完善现有配置 | 按注册的应用归属选择配置策略；Application 负责默认值与固定约束，Sessions 通用处理校验、权限和持久化；已有会话沿用保存配置 | `applications/{contracts,registry}.py`、`sessions/service.py`、`sessions/common.py`、`sessions/repositories/agent_session_repository.py` |
 | 知识库搜索 | 完善 `knowledge_search` | 搜索结果增加标题、材料类型、直接项目／公告标识和来源链接；保留现有检索算法及筛选语义 | `harness/tools/registrants/knowledge_tools.py`、`knowledge/retrieval/agent_search_service.py`、`knowledge/retrieval/agent_retrieval_repository.py` |
 | 知识库阅读 | 完善 `knowledge_read_document` | 支持从指定 chunk 开始阅读；返回片段版本、来源链接，并保留分页和长段续读 | `knowledge_tools.py`、`knowledge/access/agent_scope_repository.py` |
 | 材料目录 | 新增 `knowledge_browse_materials` | 按项目、公告或平铺目录浏览材料；复用已有关系与目录算法，返回经过 Thread 范围过滤的节点和材料 | `knowledge_tools.py`、`harness/tools/manager.py`、`knowledge/access/agent_directory_repository.py`、`knowledge/management/material_directory.py`、`knowledge/management/repository.py` |
@@ -67,13 +67,15 @@ Agent 的查询入口在 `knowledge/access/agent_directory_repository.py` 内完
 
 ## 会话与应用接入
 
-在现有 `AgentApplication` 增加可选 `fixed_knowledge_scope`，chat、persona 默认 None。benchmarking 的应用配置声明正式 DARPA KB：`3b310c70-d348-4d11-ad19-830b988f7004`。不把这个 ID 放入主提示词充当运行权限。
+`benchmarking/default` 中，benchmarking 是 application_id，default 是应用内主助手标识。复用现有应用及助手归属注册表；注册有命名空间的顶层助手时校验前缀与 application_id 一致，再登记完整 assistant_id。Sessions 通过 get_application 取得所属应用，只有已注册的完整助手 ID 才能启动。现有 default → chat、persona → persona 的归属保持不变，子智能体不会因前缀匹配自动成为顶层助手。
 
-Sessions 创建会话时通过注册表取得应用配置，在 `_new_thread_config` 生成最终 scope 后调用 `_ensure_runtime_access`，成功才保存 Thread 并启动运行。客户端省略 scope 时由服务端补充；客户端提供相同值可接受，提供不同值返回配置冲突。运行环境使用保存的 scope，工具继续检查当前身份和资源状态。
+在现有 `AgentApplication` 增加纯配置处理入口 `resolve_config`，实现位于各应用内，不执行数据库或网络操作。输入为调用方显式提供的配置字段，以及更新场景下的既有配置；输出最终配置字典，由 Sessions 使用 `AgentSessionConfig` 校验。通过 `model_dump(exclude_unset=True)` 保留未传字段与显式 false／null 的区别。应用入口替代 Sessions 当前写死的 persona 搜索规则，不新增策略管理器或继承体系。
 
-更新会话配置时，受固定范围约束的应用始终保留该 Thread 已保存的 scope；不同 scope 的提交失败，省略 scope 的配置更新保留原值。比较与更新在 repository 已有的 Thread 行锁内执行；名称、文件夹和 use_search 按现有流程更新。已有 Thread 不因应用配置调整自动切换资料范围。
+benchmarking 新建会话时补入正式 DARPA KB `3b310c70-d348-4d11-ad19-830b988f7004`；这个 scope 属于固定约束，显式传入相同值可接受，不同值或 null 返回配置冲突。use_search 首次未传时沿用 false，显式 true／false 均接受，属于可覆盖默认值。chat 与 persona 保持当前外部配置行为，包括 persona 强制 use_search=true。所有应用均须以当前身份通过 `_ensure_runtime_access`，成功才保存 Thread 并启动运行。
 
-`AgentSessionConfig.assistant_id` 和前端 `AgentConfig`／Thread 类型加入 benchmarking。`AgentChatPage` 接受少量明确属性（assistantId、应用显示名、是否显示知识库选择），默认值保持普通 Chat 行为。当前 benchmark 路由已经渲染 AgentChatPage，只需传入专属配置。`useAgentChat` 已支持 assistantId 和列表过滤，可直接复用；benchmarking 页面隐藏并停止请求可选知识库目录。
+普通后续轮次及恢复使用 thread.config，不重新填默认值。更新时 benchmarking 以已有 Thread 的 scope 为固定范围；未传 scope 保留，显式不同值拒绝，应用后来更换默认 KB 也不迁移旧 Thread。服务层先读取可见 Thread，调用所属应用的纯 resolve_config，校验结果并完成权限检查。repository 在现有 Thread 行锁内，用同一份显式输入和当前保存配置再次调用同一应用入口，并校验返回配置；结果必须与服务层已授权配置一致，不一致时返回现有配置冲突，不保存更新。固定 scope 和 persona 强制搜索规则只在应用入口维护，repository 保留通用身份、归属及原子保存检查；配置入口不执行 I/O，且只处理字典，不依赖 Sessions 模型或仓储。既有 chat、persona 的配置替换语义保留，名称和文件夹仍按原流程更新。
+
+`AgentSessionConfig.assistant_id` 和前端 `AgentConfig`／Thread 类型加入 benchmarking/default。`AgentChatPage` 接受少量明确属性（assistantId、应用显示名、是否显示知识库选择），默认值保持普通 Chat 行为。当前 benchmark 路由已经渲染 AgentChatPage，只需传入专属配置。`useAgentChat` 已支持 assistantId 和列表过滤，可直接复用；benchmarking 页面隐藏并停止请求可选知识库目录。
 
 主助手复用 Harness 执行、read／write 等附件及 Markdown 文件能力、ask_user_question，以及这三个知识库工具。联网工具继续按 use_search 开关提供。基本版由主助手完成分析，不新增专属子智能体。Prompt 声明应用职责与 Skill 使用条件，Skill 保存本体判断规则，已有通用交互规则继续复用。
 
@@ -99,11 +101,11 @@ flowchart LR
 
 ## 开发顺序与验收
 
-1. **应用与会话接入**：注册助手、固定 scope、配置更新限制、中文 Skill、页面传入 assistantId。确认请求进入 benchmarking，正确保存范围并按身份决定允许或拒绝；会话列表与重试继续使用相同助手。
+1. **应用与会话接入**：注册 benchmarking/default、应用配置策略、固定 scope、中文 Skill、页面传入 assistantId。确认注册前缀一致、未注册助手不能启动、默认值只补缺失项、固定 scope 保持不变；会话列表、恢复与重试继续使用已保存配置，chat 与 persona 行为不变。
 2. **知识库工具**：补搜索元数据和片段阅读定位，再接入材料目录。确认可以从 OPTIMA 项目目录取得公告附件，并读取 FAQ 条件；限制文档范围时，目录、数量、搜索和阅读都不能扩大范围。
 3. **来源查看与场景验收**：接通应用内来源链接，检查从回答进入命中原文；验证无己方材料的候选发现、有附件的条件比较，以及后续纠正信息后的回答修订。
 
-确定性验证复用现有 Sessions、knowledge scope、材料目录及前端链接测试；共享改动检查 chat、persona 的搜索／阅读与工作区链接。覆盖 Skill 实际装配、父段／合并搜索结果的链接目标，以及 chunk_index 不连续、长段续读、错误文档及停用片段；配置更新覆盖尝试更换 scope 和省略 scope 的普通设置修改。使用项目规定的可丢弃依赖，按 `write-darpa-tests` 选择受影响行为及提交门禁。本轮只形成方案，尚未执行实现验收。
+确定性验证复用现有 Sessions、knowledge scope、材料目录及前端链接测试；共享改动检查 chat、persona 的搜索／阅读与工作区链接。覆盖 Skill 实际装配、父段／合并搜索结果的链接目标，以及 chunk_index 不连续、长段续读、错误文档及停用片段；配置覆盖未传与显式 false／null、尝试更换 scope、省略 scope 的普通设置修改、恢复旧会话不套新默认、行锁内固定范围不变量，以及锁内重新解析结果与已授权结果不一致时拒绝保存。使用项目规定的可丢弃依赖，按 `write-darpa-tests` 选择受影响行为及提交门禁。本轮只形成方案，尚未执行实现验收。
 
 模型效果使用正式材料完成一条基本场景：从模糊节能需求发现相关路线，找到 OPTIMA FAQ，保留 8-bit 和 300 K 条件，区分开发目标与实测成果，避免把 STARnet 历史工作归成 OPTIMA 成果。真实用户场景和更多项目随后补充；已有历史评测文档 ID 在执行前重新对应实际材料。
 
