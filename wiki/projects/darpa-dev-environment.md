@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-implementation-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
   - id: owner-benchmarking-parsed-read-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -133,11 +136,21 @@ sources:
 
 本人同时询问 read_document 的 offset、limit、content_offset 含义，建议参考 read 并要求查看源码；随后明确不限定行数，讨论 chunk 顺序、父子关系、分块大小限制和已保存的解析全文。本人进一步明确新设计不打算允许编辑 chunk。Jarvis 据此建议搜索使用 chunk，阅读解析全文并按行定位；这属于助手建议，阅读契约和不允许编辑的实际边界尚未定稿，现有运行代码仍支持编辑。源码依据和后续阅读方案统一见[代码设计 §5.2](../../research/darpa/benchmarking-code-design-20261014.md#52-read_document)。
 
-随后本人认可父块自动替换、命中位置预览与关键结论读原文的规则说明，确认 read_document 读取 parsed.md，并要求设计参数、考虑将通用 read 的 offset 同步更名为 line_offset。全文作为阅读来源已确认；具体字段、默认值和通用 read 更名仍属本轮设计建议，尚未实施。
+随后本人认可父块自动替换、命中位置预览与关键结论读原文的规则说明，确认 read_document 读取 parsed.md，并要求设计参数、考虑将通用 read 的 offset 同步更名为 line_offset。最新“ok,可以开始改了”授权实施：两个读取入口统一使用 line_offset=0、line_limit=2000（上限5000），按完整行输出并提供 next_line_offset；chunk 正文不可编辑，启停影响召回，文档全文保留原文。
 
 同日，汤少坤回复“ok”，要求开始设计具体代码结构，明确文件、目录、类、方法与接口细节。Jarvis 据此形成[代码结构与接口设计](../../research/darpa/benchmarking-code-design-20261014.md)，覆盖 Application 配置处理、Sessions 创建与更新、三个工具及知识库仓储、主助手资源、前端来源导航和实现验证；审阅状态以文档为准。此次认可用于推进详细设计，新增的方法及具体实现选择仍为助手设计；尚未修改远端运行代码或完成旧会话迁移。
 
 2026-10-14，Jarvis 以只读事务核查正式 KB 的可读集合（completed、enabled、未删除）：825 份 program_page、4,712 份 notice_page、8,384 份 notice_attachment，共 13,921 份文档全部有启用且未删除的 summary chunk，以及 completed 的中文摘要。该快照支持复用现有摘要，不保证后来新增或重新处理的材料始终具备摘要；本轮未触发摘要生成或修改数据。
+
+### 已授权实现与验证现场（2026-10-14）
+
+基本代码已写入独立分支 `codex/benchmarking-mvp`：本地源码位于 `projects/fayu/benchmarking-work/darpa_fullstack` 及其独立后端仓库 `darpa_backend`。后端主提交 `c5c8a1d` 在开发机隔离 worktree 通过治理 44 项、业务 1390 项，另有3项跳过、30项排除；模式错误处理提交 `dc04f2f` 的增量门禁通过治理44项、业务322项，另有2项排除。前端 `a858b92` 通过12项会话／链接测试、TypeScript、改动文件 ESLint 与生产构建；后续 `7ac3430` 修正历史导航移除来源参数后的详情状态，通过 TypeScript 和单文件 ESLint，未重复构建或运行浏览器交互验收。运行说明见源码 `darpa_backend/docs/experience/benchmarking-application.md`，最终接口与验证边界见[代码设计](../../research/darpa/benchmarking-code-design-20261014.md)。
+
+实现包含 `test/default`、`persona/default`、`benchmarking/default`，以及 `search_knowledge`、`read_document`、`list_related`。固定知识库配置只为新会话注入；更新和继续使用保存范围。搜索按文档分组、返回已有标题摘要和关联ID，正文命中给出原文行范围；检索前应用 Thread 文档范围，最终校验完整 evidence 后再隐藏内部字段。
+
+最终模型采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与四份官方英文摘录上完成同会话两轮问答，97.36／71.60秒。Skill、全文读取和13个来源地址正确；仍将交付要求推断成实际成熟度、扩大“聚焦推理”的含义并加入缺少依据的机制，分析质量未通过。本轮停止继续修改 Prompt 和采样；该结果不证明全库召回、向量效果、非空关联关系或浏览器导航。模式错误工具消息通过真实集成测试，模型这次没有触发该错误后的修正路径。
+
+本次没有推送、重启或部署，没有对正式数据库执行迁移。配套 SQL 只描述新记录默认助手变更；旧 Thread、checkpoint 和在途工具调用的存量迁移仍须发布前检查。代码验证不代表完整模型效果或业务验收通过。
 
 ## Benchmarking 评测准备（2026-10-14）
 

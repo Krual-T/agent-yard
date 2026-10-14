@@ -1,6 +1,6 @@
 # Benchmarking 检索工具：字段取舍与实现参照
 
-日期：2026-10-14。状态：搜索按文档分组并返回项目／公告卡片已获用户认可；read_document 正在讨论正文片段序列与父子读取语义，不限定按行，尚未修改远端代码。旧会话迁移、在途调用升级和行为验证仍属于实施验收。本文说明模型接口、内部检索接口及应用范围；外部项目的设计不作为检索效果证明。
+日期：2026-10-14。状态：基本代码已实现。搜索按文档分组，read_document 读取 parsed.md 并按行定位，正文 chunk 不允许编辑。程序验证结果见[代码设计 §8](benchmarking-code-design-20261014.md#8-验证范围与实施顺序)；真实模型完成两轮调用，分析质量仍未通过验收。未部署，旧会话及在途调用迁移未执行；外部项目的设计不作为检索效果证明。
 
 具体代码位置、调用顺序、方法签名和完整工具字段见[代码结构与接口设计](benchmarking-code-design-20261014.md)；本文保留字段取舍和实现参照。
 
@@ -14,7 +14,7 @@
 
 采用 test 作为目前通用测试应用的 application_id，显示为“测试应用”。它符合已确认的开发测试定位，比 chat 更能区分用途与交互形式。
 
-| 对象 | 当前 | 拟改为 |
+| 对象 | 修改前 | 当前代码 |
 | --- | --- | --- |
 | 通用测试应用 | chat | test |
 | 测试主助手 | default | test/default |
@@ -25,9 +25,9 @@
 
 应用目录、启动注册、Prompt 内角色引用、助手 allowlist、会话入口、列表过滤、标题生成及前端类型需要同步。AgentChatPage 等通用聊天组件，以及当前名为 chat 的会话分组表达的是交互／分组机制，不随应用改名做全文替换。
 
-同步 `harness/assistants/manager.py` 的人物资料注入判断，使 persona/default 继续调用现有 PersonaManager。复用 `hooks/use-agent-chat.ts` 的会话与列表结构，将默认助手改为 test/default，人物助手判断改为 persona/default；不新建人物能力接口或 Hook。当前人物资料注入只匹配 persona，漏改会直接失去这段 Prompt；Hook 的人物判断影响新会话联网字段，服务端仍有强制联网规则。
+`harness/assistants/manager.py` 的人物资料注入通过 persona/default 调用 PersonaManager。`hooks/use-agent-chat.ts` 默认使用 test/default，人物助手使用 persona/default；Hook 的人物判断影响新会话联网字段，应用 resolver 继续强制人物会话联网。
 
-既有 Thread 和检查点可能保存旧 ID，实施前须核对存量并完成改名后的列表、继续对话与恢复验证；不能仅改 Python 定义就宣称命名迁移完成。本轮没有修改存量数据或确认上线迁移方案。应用配置仍由注册表定位所属 Application，再调用其纯 resolve_config；这次命名替换前轮“保留 default/persona 对外名称”的建议。
+既有 Thread 和检查点可能保存旧 ID，发布前须核对存量并完成改名后的列表、继续对话与恢复验证。本轮没有修改存量数据或执行上线迁移。应用配置由注册表定位所属 Application，再调用其纯 resolve_config。
 
 ## 外部实现核查
 
@@ -46,17 +46,17 @@ WeKnora 仍使用单条 query；本项目保留 queries 是依据用户要求和
 
 ## 本项目字段判断
 
-依据开发机后端 `acd4c9341eeb2b76de436fc5fea63969c4c722cb` 的实际调用路径。完整现状字典见[现有接口说明](benchmarking-tool-interfaces-20261014.md)。
+修改前的调用路径依据开发机后端 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`。该基线的完整字段字典见[现有接口说明](benchmarking-tool-interfaces-20261014.md)，本轮结果如下。
 
-| 字段 | 目前实际用途 | 本轮建议 |
+| 字段 | 修改前的用途 | 当前处理 |
 | --- | --- | --- |
 | query / queries | 同时支持单条与多条；多查询统一重排使用第一条 query | 模型入口删 query，queries 必填、1–5 条。单条也传数组；同一批是同一信息需求的不同表达，第一条为主查询；独立问题分开调用 |
 | vector_threshold / keyword_threshold | 控制召回过滤；显式 document_ids 的现有分支会将它们降到 0 | 从模型参数删除，保留后端 SearchRequest 默认 0.15／0 及现有文档范围分支。本次不新建调参系统，不同时改变召回数值 |
 | content_hash / content_revision | ES 命中与数据库当前内容比对、范围内证据校验、合并一致性及当前去重键 | 从模型返回删除；底层保留。阅读工具也不再新增模型可见 content_revision |
 | chunk_type | 区分正文、父段、摘要、OCR、图片描述、FAQ、Wiki | 保留。摘要属于派生内容，OCR 可能有识别误差；这些区别会影响是否继续读原文。type 本身不是可信度评分 |
-| evidence | 记录结果涉及哪些片段及各自 hash/revision；参与合并冲突检查和多查询 source_query 归因 | 从模型返回删除，内部继续使用。它不是结论验证结果，也不是可直接点击的引用 |
-| id | 父段替换或合并后的代表片段 ID | 模型投影改名 chunk_id，仍是可读的代表片段；内部 id 不改 |
-| matched_chunk_ids | 原始实际命中的片段 ID 列表 | 保留，供精读具体命中使用。当前保留合并行为，所以不能假装它总等于 chunk_id |
+| evidence | 记录结果涉及哪些片段及各自 hash/revision；参与合并冲突检查和多查询 source_query 归因 | 保留至最终完整有效性与版本检查完成，随后从模型投影隐藏 |
+| id | 父段替换或合并后的代表片段 ID | 模型投影改名 chunk_id，用于标明代表片段；阅读使用 document_id 和行范围 |
+| matched_chunk_ids | 原始实际命中的片段 ID 列表 | 保留，用于来源详情定位；对应原文行范围由 line_ranges 提供 |
 | degradations | 混合检索 embedding 失败后的关键词降级、重排调用失败后的召回顺序回退等 | 保留。它决定能否把空结果理解为未找到；不以返回 200 或空数组推断完整检索成功 |
 | knowledge_base_handle / document_handle | 当前运行内 bN／dN 短标识，用于后续工具参数；检查点从 UUID 与 handle 配对恢复映射 | benchmarking 只使用真实 ID，工具不注册或返回短标识；固定 KB 不作为模型字段。通用工具和 Wiki 的既有映射继续维护 |
 | already_seen | 相同代表片段 ID 与 revision 再次返回时清空正文 | 搜索工具删除该字段及跨调用清空正文逻辑；保留单次检索内部去重。Wiki 工具的已有重复控制不在本次修改范围 |
@@ -65,17 +65,17 @@ WeKnora 仍使用单条 query；本项目保留 queries 是依据用户要求和
 
 设查询命中正文 C12、C13，服务返回它们的父段 P10：id 可以是 P10，matched_chunk_ids 为 C12、C13；evidence 包含 P10、C12、C13 各自的保存版本，存在邻段补充时还可能增加其他片段。
 
-当前模型需要知道从哪里继续读，因此保留代表位置和原始命中位置。版本比对由程序执行，模型不需要复述那组 hash。原文引用以阅读工具实际返回的片段及 source_url 为准；合并搜索预览和单个 source_url 不自动证明每个关键陈述。
+模型通过 line_ranges 确定原文阅读位置，代表 ID 与原始命中 ID 保留来源定位用途。版本比对由程序执行。原文引用以 read_document 返回的正文行及 source_url 为准；搜索预览用于筛选材料，关键陈述仍需核实对应原文。
 
 ### already_seen 的具体问题
 
-当前去重键为 `(chunk, id, content_revision)`，只含代表片段身份。现有 group_and_merge 可以将同一代表片段与另一相邻命中合并，保留代表 id/revision，同时改变 content 和 evidence。第一轮仅返回 C1，第二轮返回 C1 与 C2 的合并内容，具有相同去重键；第二轮新增内容会被清空。
+修改前的去重键为 `(chunk, id, content_revision)`，只含代表片段身份。group_and_merge 可以将同一代表片段与另一相邻命中合并，保留代表 id/revision，同时改变 content 和 evidence。第一轮仅返回 C1，第二轮返回 C1 与 C2 的合并内容时，该去重键无法表达新增正文。
 
-这是受支持的合并路径与当前重复控制之间的冲突。直接移除搜索的跨调用正文抑制即可消除，无需新增内容指纹、持久化缓存或恢复协议。模型主动再次搜索时仍返回本次有效预览；本次多个 query 的重复候选仍按原流程去重。
+当前搜索每次返回本次有效预览，多条 queries 的重复候选在单次检索内部按原流程去重。Wiki 工具的重复控制保持原有行为。
 
-### 降级提示的当前遗漏
+### 检索模式与降级提示
 
-knowledge_search 先依据目录的 search_modes 筛知识库；不支持所选 mode 的库被排除，全部排除时直接返回空 items 与空 degradations。因此当前空 degradations 不保证全部请求范围已检索。基本版应对这一步补充明确提示：部分库不支持模式时返回已有结果及 `index.mode_unavailable`，附被排除知识库；全部不支持时返回同码领域错误。不得将这种情况写成“知识库没有相关材料”。本轮不引入自动切换检索模式。
+搜索入口依据目录的 search_modes 筛选知识库。部分库不支持模式时返回已有结果及 `search_mode_unavailable` degradation，附被排除知识库；全部不支持时返回 `agent.search_mode_unavailable`（422）。这种情况说明请求模式无法覆盖所选范围，不能据此回答“知识库没有相关材料”。
 
 ## 固定知识库与对象标识
 
@@ -87,7 +87,7 @@ knowledge_search 先依据目录的 search_modes 筛知识库；不支持所选 
 
 搜索输出为 mode、programs、notices、documents、degradations；完整类型与组装流程统一维护在[代码设计 §5.1](benchmarking-code-design-20261014.md#51-search_knowledge)。项目和公告卡片各含 id、title、summary、summary_source；公告附映射的 program_nids。每份文档保存一次标题、摘要、直接 program_nids／notice_ids 和材料类型，chunks 保存该文档各命中的预览、分数、定位字段及来源链接。先取最终 top_k，再按文档首次出现顺序分组；组内保持原顺序。
 
-这部分描述建议的 benchmarking 模型接口，尚未部署。权限和知识库范围由运行环境注入。query 的删改只发生在 Agent 内容搜索参数层，底层单次 SearchRequest 与管理 HTTP API 继续使用 query。
+以下 benchmarking 模型接口已完成基本代码，尚未部署。权限和知识库范围由运行环境注入。queries 用于 Agent 内容搜索参数，底层单次 SearchRequest 与管理 HTTP API 继续使用 query。
 
 ```typescript
 type BenchmarkingSearchInput = {
@@ -101,13 +101,15 @@ type BenchmarkingSearchInput = {
 
 ```
 
-可选范围字段的 null、空数组及数量限制沿用现有接口；示意类型省略 null 分支，不取消现有“未筛选／明确无匹配”的区别。program_nids 与 notice_ids 仍取交集。source_query 仍只表示一个来源查询，不扩写为全部命中查询。content 仍是最长 1000 字符的预览，当前父段替换、合并、排序与邻段扩展保留；score 不用于跨查询准确率比较。
+可选范围字段的 null、空数组及数量限制沿用现有接口；示意类型省略 null 分支，具体语义见代码设计。program_nids 与 notice_ids 仍取交集。Thread 的 scope.document_ids 在召回前过滤，并与调用方的文档条件共同生效。source_query 表示一个来源查询。content 最多 1000 字符，父段预览使用实际子块坐标选择窗口，重复正文按其真实出现位置定位；合并结果无法唯一定位重复正文时直接展示实际命中片段。父段替换、合并、排序与邻段扩展继续保留，score 不用于跨查询准确率比较。
 
-收窄投影发生在 agent_search_service 完成单次／多次检索、证据校验、合并、来源归因之后；通用结果继续带真实 KB ID，benchmarking 入口再隐藏固定范围及短标识字段。搜索跨调用清空 content 的逻辑删除，内部证据字段保留至算法完成。管理端 SearchResponse 保持现有内部结构。benchmarking 为单库，因此 degradations 只需 code；范围中的唯一 KB 不支持 mode 时直接返回领域错误。
+模型投影发生在单次／多次检索、合并、来源归因和完整 evidence 校验之后。最终检查包括代表片段、实际命中和扩展上下文的可用状态及版本字段；检查通过后才隐藏模型不需要的 evidence、hash 与 revision。通用结果继续带真实 KB ID，benchmarking 入口隐藏固定范围及短标识字段。管理端 SearchResponse 保持现有内部结构。benchmarking 为单库，因此 degradations 只需 code；唯一 KB 不支持 mode 时，服务抛出 agent.search_mode_unavailable，search_knowledge 将其转换为标准错误工具消息，附 available_modes 供模型修正调用；其他领域错误继续抛出。
 
-read_document 从注入范围取得 KB，保留命中定位和来源链接。用户讨论 line／chunk 后明确不打算允许编辑 chunk；Jarvis 据此建议搜索使用 chunk，阅读保存的解析全文并按行定位。当前系统仍支持编辑，相关边界和阅读契约尚待修订，不能直接使用原草案中的片段续读参数。源码事实与当前建议统一见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
+`read_document(document_id, line_offset=0, line_limit=2000)` 从 Thread 范围取得 KB，校验文档和 parsed 资源后读取解析全文。line_offset 表示跳过的行数，line_limit 为 1–5000，返回完整行、行数及 next_line_offset；通用 read 使用相同参数。搜索的 line_ranges 将实际命中映射到全文行号，派生摘要等无法映射的内容返回空数组。接口与边界统一见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
 
-应用在 `applications/benchmarking/tools.py` 使用现有 ToolManager.register 注册 `search_knowledge`、`read_document` 和 `list_related`，由 bootstrap 导入注册。模型看到动作名称；应用目录负责代码归属、固定范围及 allowlist。当前 Agent 模块不存在这三个函数名，与通用 knowledge_search、knowledge_read_document 区分。专用签名绑定服务端范围，调用现有知识库 Agent service/repository；共有搜索准备与阅读逻辑原位提取复用。ToolManager 无需动态改写 Schema 或新增别名层，Harness 不反向导入应用。test、persona 沿用通用知识库选择接口。新增的是三个专用注册入口，搜索、阅读已有实现；新增业务能力只有关联枚举。
+正文 chunk 编辑及正文历史恢复被拒绝；片段启停只影响召回，parsed.md 保留原始全文。文档级启停控制整份正文是否可读。历史片段 content 与 source_content 不一致时，搜索拒绝将它映射到解析原文。
+
+应用在 `applications/benchmarking/tools.py` 使用 ToolManager.register 注册 `search_knowledge`、`read_document` 和 `list_related`，由 bootstrap 导入注册。模型看到动作名称；应用目录负责代码归属、固定范围及 allowlist。专用签名绑定服务端范围，共有搜索流程与解析全文阅读由知识库 service/repository 复用。test、persona 沿用通用知识库选择接口，通用 knowledge_read_document 同样按行阅读。关联枚举通过独立 list_related 入口提供。
 
 ## 按主体列出关联对象
 
@@ -200,7 +202,7 @@ type RelatedResult = {
 - 文档与调用者：主助手及 Skill 示例统一 queries，搜索结果消费改用 chunk_id；管理搜索保留 query 和内部 id。
 - 有意义的验证：queries 一条和多条、空白查询拒绝；隐藏阈值后既有召回参数不变；内部失效证据仍拒绝；模型结果无 hash/revision/evidence；父段与原始命中仍可定位；相同代表 ID 的新增合并正文不消失；不支持模式时明确提示；真实 ID 在后续轮次及恢复后仍可使用；来源链接仍可打开。
 - 关联与范围验证：固定 KB 不接收模型覆盖；项目→公告→FAQ 逐层展开及 FAQ→公告→项目反查；一公告多项目、文档多关联、同时直接和间接关联的去重与路径；正文未命中仍可枚举关联 FAQ；授权过滤不泄露范围外标题、摘要或计数；每组独立分页、非法组拒绝、超界为空；test、persona 与 Wiki 继续使用其通用接口。
-- 摘要与命名验证：模型实际 Schema 名为 search_knowledge、read_document、list_related；摘要来源顺序、中文摘要完成状态、停用片段拒绝、摘要缺失 null、长度截断、公告摘要来源文档可读；查询不触发生成或新存摘要。
+- 阅读与摘要验证：模型 Schema 使用 line_offset／line_limit；完整行、换行、超长行、末尾和超界行为；正文编辑及历史恢复拒绝，片段停用不删除全文；摘要来源顺序、中文摘要完成状态、停用摘要排除、摘要缺失 null、长度截断及公告摘要来源文档可读。
 - 命名消费者验证：persona/default 仍注入选定人物资料；Hook 默认创建 test/default，人物会话保持既有联网语义。
 
-当前仅完成源码和官方资料核查，未执行业务评测，不能把字段变少解释为已证明模型效果提升。旧会话命名切换与在途工具调用升级仍须在实施时核对，既有设计审阅不替代该部署条件。
+当前基本代码、提交与实际验证范围统一记录在[代码设计 §8](benchmarking-code-design-20261014.md#8-验证范围与实施顺序)。真实模型两轮调用完成，但证据外推问题仍然存在，分析质量未通过；历史会话命名与在途调用迁移未执行，既有设计审阅不替代该发布条件。

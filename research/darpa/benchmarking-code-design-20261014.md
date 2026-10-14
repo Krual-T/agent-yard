@@ -1,10 +1,10 @@
 # Benchmarking 代码结构与接口设计
 
-日期：2026-10-14。状态：代码结构已完成独立技术审阅；搜索分组已获用户认可，本轮补充实现细节已通过定点复核；read_document 正在讨论正文片段序列与父子读取语义，不限定按行，尚未修改运行代码。
+日期：2026-10-14。状态：基本代码已实现，搜索按文档分组，read_document 读取 parsed.md 并按行定位，通用 read 同步使用 line_offset／line_limit。程序验证通过的范围见 §8；真实模型完成两轮调用，分析质量仍未通过验收。未部署，历史会话及在途调用迁移尚未执行。
 
 本文供后端、前端实现者使用，依据[检索与关联方案](benchmarking-retrieval-design-20261014.md)和[应用基本版方案](benchmarking-mvp-plan-20261014.md)：应用固定知识库，模型使用真实 ID，通过 `search_knowledge`、`read_document`、`list_related` 搜索、阅读和展开项目—公告—资料。用户的 group 提议针对 search_knowledge；本文 list_related 的分组属于助手设计建议，不能归为用户指定的分组要求。本文定义代码位置、调用关系、方法与输入输出，既有[工具现状字典](benchmarking-tool-interfaces-20261014.md)仍记录修改前的实现。
 
-代码核查来自开发机 `fayu-dev-tsk`：后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`，提交 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`；前端 `/home/tsk/projects/darpa_fullstack/frontend`，所属 fullstack 提交 `f17b9622ce22a894d8caaf11be2f38ee92d16577`。两处工作区在核查时均干净。下文路径相对于各自仓库；标为新增的方法与文件均为设计。
+代码基线来自开发机 `fayu-dev-tsk`：后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`，提交 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`；前端 `/home/tsk/projects/darpa_fullstack/frontend`，所属 fullstack 提交 `f17b9622ce22a894d8caaf11be2f38ee92d16577`。基本代码在隔离工作区实现，下文路径相对于各自仓库。
 
 ## 1. 模块协作
 
@@ -18,7 +18,7 @@ flowchart TD
     T --> H[现有 RunCoordinator 与 Harness]
     H --> B[BenchmarkingAssistant 与三个工具入口]
     B --> Q[agent_search_service.run_search]
-    B --> D[agent_scope_repository.read_document_chunks]
+    B --> D[agent_document_service.read_document]
     B --> L[agent_directory_repository.list_related]
     Q --> K[现有检索与证据校验]
     L --> M[共享材料关系查询与已有摘要]
@@ -47,10 +47,11 @@ flowchart TD
 | `agent/harness/tools/knowledge_context.py` | `knowledge_identity`；从运行上下文读取 scope 与身份，供通用和应用工具共同使用 |
 | `agent/harness/skills/benchmarking/skill.yaml` | Skill 标识、版本及中文资源声明 |
 | `agent/harness/skills/benchmarking/zh/SKILL.md` | 对标分析方法与证据要求 |
-| `knowledge/access/agent_views.py` | 模型结果的 `TypedDict`、`document_source_url`、两个结果投影函数 |
+| `knowledge/access/agent_views.py` | 模型结果的 `TypedDict`、`document_source_url`、搜索、阅读与关联目录的结果投影函数 |
+| `knowledge/access/agent_document_service.py` | `load_parsed_text`、`read_document`；读取授权解析资源并生成行窗口 |
 | `knowledge/persistence/material_relations.py` | 从管理仓储迁入 `load_material_relations`，保留关系和标题结构 |
 
-`agent_views.py` 集中定义 `SearchResult`、`SearchDocument`、`SearchChunk`、`ReadDocumentResult`、`ReadChunk`、`EntityCard`、`RelatedItem`、`RelatedGroup`、`RelatedResult`，以及摘要来源的类型别名。它们描述返回字典，不增加持久化模型。输入 Schema 由现有工具函数签名的 `Annotated`、`Field` 生成，不再维护第二份输入类。阅读结果类型随 §5.2 的读取语义定稿同步。
+`agent_views.py` 集中定义 `SearchResult`、`SearchDocument`、`SearchChunk`、`LineRange`、`ReadDocumentResult`、`EntityCard`、`RelatedItem`、`RelatedGroup`、`RelatedResult`，以及摘要来源的类型别名。它们描述返回字典，不增加持久化模型。输入 Schema 由现有工具函数签名的 `Annotated`、`Field` 生成，不再维护第二份输入类。共享完整行窗口函数位于 `app/shared/text_lines.py`，由知识库阅读和通用文件 read 共同使用。
 
 ### 后端修改与移动文件
 
@@ -63,20 +64,23 @@ flowchart TD
 | `agent/bootstrap.py` | 注册 test、persona、benchmarking，保留现有执行协调器组装 |
 | `agent/sessions/common.py` | 更新 `AgentSessionConfig.assistant_id`、默认值和顶层助手集合 |
 | `agent/sessions/service.py` | 新增 `_provided_config` 提取显式字段；`_new_thread_config` 与 `update_thread` 调用应用 resolver；更新 persona 判断 |
-| `agent/sessions/repositories/agent_session_repository.py` | `update_thread` 在行锁内复算配置并比较已授权配置 |
+| `agent/sessions/repositories/agent_session_repository.py` | `get_owned_thread` 读取可见配置；`update_thread` 在行锁内复算配置并比较已授权配置 |
 | `agent/sessions/thread_title.py` | 标题生成支持三个新顶层 ID |
 | `agent/harness/assistants/manager.py` | 人物资料注入条件改为 `persona/default` |
 | `agent/harness/tools/manager.py` | 给三个新工具增加现有样式的 `knowledge_scope` 可用条件 |
-| `agent/harness/tools/registrants/knowledge_tools.py` | 提取身份读取；通用搜索统一 queries、删除模型阈值与跨调用正文抑制；复用 run_search 后调用 load_document_metadata 补平铺元数据及 handles；通用阅读增加 chunk 定位 |
-| `knowledge/retrieval/agent_search_service.py` | 增加 `run_search`，统一模式检查、单／多查询调度和末端结果整理 |
-| `knowledge/retrieval/agent_retrieval_repository.py` | 增加 `load_document_metadata`，供通用 knowledge_search 授权后批量读取命中文档信息；benchmarking 使用 describe_documents |
-| `knowledge/access/agent_scope_repository.py` | `read_document_chunks` 增加 chunk 定位，复用分页和 20,000 字符预算 |
+| `agent/harness/tools/registrants/knowledge_tools.py` | 提取身份读取；通用搜索统一 queries、删除模型阈值与跨调用正文抑制；复用 run_search 后调用 load_document_metadata 补平铺元数据及 handles；通用阅读复用 parsed.md 行窗口 |
+| `agent/harness/tools/registrants/sandbox_file_ops.py` | read 参数统一为 line_offset、line_limit，复用共享行窗口 |
+| `knowledge/retrieval/agent_search_service.py` | `run_search` 统一模式检查、单／多查询调度；读取真实片段坐标生成预览和行范围 |
+| `knowledge/retrieval/agent_retrieval_repository.py` | `load_document_metadata` 供通用 knowledge_search 读取文档信息；`load_search_sources` 校验代表片段、实际命中及完整 evidence，取得原文坐标和解析资源；benchmarking 卡片使用 describe_documents |
+| `knowledge/access/agent_scope_repository.py` | `get_document_source` 授权并取得唯一有效 parsed 资源 |
 | `knowledge/access/agent_directory_repository.py` | 增加 `list_related`、`describe_documents`，复用材料关系及批量摘要函数 |
 | `knowledge/management/repository.py` | 原 `_material_relations` 调用点改用共享函数，管理输出保持原结构 |
 | `agent/AGENTS.md`、`applications/AGENTS.md`、三个应用的 `AGENTS.md` | 更新应用名称、状态和代码入口 |
 | `agent/harness/prompts/CHANGELOG.md` | 记录应用 Prompt 和 Skill 的行为变化 |
 
 数据库继续使用现有 Thread config、文档 metadata、summary chunk、项目记录和项目—公告映射。检索算法、管理端 `SearchRequest`／`SearchResponse`、Run 生命周期和 SSE 事件结构沿用现有实现。
+
+正文 chunk 的编辑与正文历史恢复被拒绝；片段启停继续控制索引召回，解析全文保留原始内容。Thread 新记录默认助手同步为 test/default，配套 SQL 位于 `migrations/2026-10-14_update_agent_assistant_default.sql`；历史 Thread／checkpoint 的改名迁移未执行。
 
 ## 3. Application 与会话配置
 
@@ -163,7 +167,7 @@ class BenchmarkingAssistant(AssistantDefinition):
     assistant_id = "benchmarking/default"
     name = LocalizedText(zh="对标镜鉴")
     description = LocalizedText(zh="依据项目、公告与原文资料开展对标问答和分析。")
-    model_id = "deepseek/deepseek-v4-pro"
+    model_id = "deepseek/deepseek-v4-pro-thinking"
     prompt_paths = (
         Path(__file__).parent / "prompts/{runtime_language}.md",
         WORKING_WITH_USER_PROMPT,
@@ -179,15 +183,15 @@ class BenchmarkingAssistant(AssistantDefinition):
     )
 ```
 
-本应用使用已配置的 `deepseek/deepseek-v4-pro`，效果评价通过相应 Eval 进行。bootstrap 导入应用包，应用包导入 assistants，后者导入 main.definition，通过 `@AssistantManager.register` 完成助手登记。文件工具用于读取附件、Skill 和生成 Markdown 报告。工具列表继续经过 ToolManager 的上下文筛选；联网工具仅在 use_search=true 时出现。三个知识库动作名直接注册，代码归属由应用目录表达。
+本应用使用已配置的 `deepseek/deepseek-v4-pro-thinking`，效果评价通过相应 Eval 进行。bootstrap 导入应用包，应用包导入 assistants，后者导入 main.definition，通过 `@AssistantManager.register` 完成助手登记。文件工具用于读取附件、Skill 和生成 Markdown 报告。工具列表继续经过 ToolManager 的上下文筛选；联网工具仅在 use_search=true 时出现。三个知识库动作名直接注册，代码归属由应用目录表达。
 
-`knowledge_identity(config: RunnableConfig) -> tuple[AgentKnowledgeScope, int]` 从现有 `_identity` 提取，保持身份错误语义。`_single_knowledge_base(scope) -> str` 留在 benchmarking/tools.py，要求 scope 中恰好一个 KB，否则抛出 `agent.knowledge_scope_invalid`（422）；它不读取应用默认 UUID。三个工具都执行这一检查并传递完整 scope，仓储继续授权。
+`knowledge_identity(config: RunnableConfig) -> tuple[AgentKnowledgeScope, int]` 从现有 `_identity` 提取，保持身份错误语义。`_single_knowledge_base(scope) -> str` 留在 benchmarking/tools.py，要求 scope 中恰好一个 KB，否则抛出 `agent.single_knowledge_base_required`（422）；它不读取应用默认 UUID。三个工具都执行这一检查并传递完整 scope，仓储继续授权。
 
-Skill manifest 使用 `schema_version: 1`、`skill_version: 1.0.0`、`id: benchmarking`、`runtime_languages.zh.runtime_name: 对标镜鉴`，中文 SKILL.md 的 name 同步。Skill 保存对象粒度、比较条件、目标／要求／成果区分、缺失信息、关联范围、摘要与原文的用途、按需澄清和报告组织方法。Prompt 引用 Skill 和共享交互片段；不复制工具的参数校验规则。编写运行资源时须执行项目 `design-agent-prompts` 指导和相应 Agent Eval。
+Skill manifest 使用 `schema_version: 1`、`skill_version: 1.0.1`、`id: benchmarking`、`runtime_languages.zh.runtime_name: 对标镜鉴`，中文 SKILL.md 的 name 同步。Skill 保存对象粒度、比较条件、目标／要求／成果区分、缺失信息、关联范围、摘要与原文的用途、按需澄清和报告组织方法。Prompt 引用 Skill 和共享交互片段；不复制工具的参数校验规则。编写运行资源时须执行项目 `design-agent-prompts` 指导和相应 Agent Eval。
 
 ## 5. 三个模型工具的完整接口
 
-`config: RunnableConfig` 由运行时注入，不进入模型输入 Schema。下列签名省略 `Annotated` 的书写，约束以字段说明为准。工具抛出 `KnowledgeDomainError` 并沿用 Harness 的工具异常通道；表中状态为领域错误的 http_status，不代表新增三个 HTTP endpoint。
+`config: RunnableConfig` 由运行时注入，不进入模型输入 Schema。下列签名省略 `Annotated` 的书写，约束以字段说明为准。领域操作使用 `KnowledgeDomainError`；表中状态为领域错误的 http_status，不代表新增三个 HTTP endpoint。search_knowledge 将已知的模式不可用错误转换为 LangChain 的错误工具消息，其他领域错误继续抛出。
 
 ### 5.1 search_knowledge
 
@@ -219,7 +223,7 @@ document、program、notice 三类条件取交集，各数组内部为“任一�
 ```typescript
 // EntityCard 和 SummarySource 的字段定义见 §5.3；以下三个集合的 type 分别固定。
 type SearchChunk = {
-  chunk_id: string;             // 可继续阅读的代表片段 UUID
+  chunk_id: string;             // 搜索结果的代表片段 UUID
   matched_chunk_ids: string[];  // 实际命中的原始片段 UUID
   chunk_type: string;
   content: string;              // 最多 1000 字符的本次预览
@@ -228,6 +232,7 @@ type SearchChunk = {
   score: number;                // 当前结果排序分数
   source_query?: string;
   source_url: string;           // 优先定位首个原始命中，缺失时使用代表片段
+  line_ranges: { start_line: number; end_line: number }[]; // 可映射到 parsed.md 的实际命中行范围
 };
 type SearchDocument = EntityCard & {
   type: "document";
@@ -252,10 +257,10 @@ type SearchResult = {
 
 新 `agent_search_service.run_search(*, scope, user_id, queries, mode, knowledge_base_ids, document_ids, program_nids, notice_ids, limit) -> dict` 承接共有流程：
 
-1. 校验查询与范围，构建既有 `SearchRequest(query=queries[0], top_k=limit, ...)`；阈值使用内部默认，显式文档范围分支沿用现有逻辑。
-2. 通过 `list_knowledge_bases` 检查 mode。全部不支持时抛出 `index.mode_unavailable`（422）；通用多库部分排除时添加同码 degradation 及被排除库 ID。
-3. 单查询调用已有 `search`；多查询调用已有 `search_queries`。内部 evidence、hash、revision 保留至校验、合并和 source_query 归因完成。
-4. 整理共同 Agent 输出，移除模型不需要的版本与 evidence 字段；保留内部键名 id、knowledge_base_id 供通用入口继续使用。run_search 不查询卡片元数据，由各适配入口按输出结构补充。
+1. 校验查询与范围，构建既有 `SearchRequest(query=queries[0], top_k=limit, ...)`；阈值使用内部默认，显式文档范围分支沿用现有逻辑。Thread 的 scope.document_ids 在召回前参与过滤，与调用方额外文档范围取交集。
+2. 通过 `list_knowledge_bases` 检查 mode。全部不支持时抛出 `agent.search_mode_unavailable`（422），details.available_modes 列出当前可用模式。search_knowledge 将该错误作为 status=error 的工具消息返回，模型可以修正 mode 后重新调用；服务不自动改用其他模式。通用多库部分排除时添加 `search_mode_unavailable` degradation 及被排除库 ID。
+3. 单查询调用 `search`；多查询调用 `search_queries`。内部 evidence、hash、revision 保留至合并和 source_query 归因完成，最终投影前通过 load_search_sources 对代表片段、实际命中及全部上下文 evidence 做完整有效性与版本校验。
+4. 使用实际命中的 start_at／end_at 生成行范围和最多 1000 字符的预览。父块中出现相同正文时，使用子块相对父块的真实坐标；合并结果无法唯一定位重复正文时直接展示实际命中片段。run_search 返回内部证据字段，模型适配入口完成投影时才隐藏；它不查询卡片元数据，由各适配入口按输出结构补充。
 
 benchmarking 工具取得 run_search 结果后，调用 `agent_directory_repository.describe_documents(*, scope, user_id, knowledge_base_id, document_ids) -> dict` 批量取得命中文档卡片、相关项目和公告卡片。该仓储入口使用与 list_related 相同的只读一致快照、授权过滤、共享关系查询及 `_load_card_summaries`；只读候选正文用于选取摘要，输出实体范围按上述规则限定。任一命中文档当前不可读时抛出 `agent.knowledge_evidence_changed`（409），不返回残缺结果。
 
@@ -265,70 +270,56 @@ benchmarking 工具取得 run_search 结果后，调用 `agent_directory_reposit
 
 ### 5.2 read_document
 
-本节仍在讨论，以下旧接口草案暂不作为最终实现依据。用户先建议参考现有 read，随后询问 chunk 顺序、父子关系、分块大小限制和解析全文，并明确新设计不打算允许编辑 chunk。这改变了正文来源的取舍：Jarvis 当前建议搜索使用 chunk，read_document 读取保存的解析全文并按行定位；尚未完成对应接口设计或修改现有编辑能力。
-
-当前源码事实（上述后端基线）：
-
-- `agent/harness/tools/registrants/sandbox_file_ops.py:202` 的 read 确实按行：offset 为零基行偏移，limit 默认 2000、最大 5000，返回带行号 content、start_line、returned_lines、total_lines、truncated。它只有 10 MiB 文件上限，未使用知识库阅读的 20,000 字符响应预算；按行本身也不能限制超长行的大小。
-- `knowledge/access/agent_scope_repository.py:67` 的 read_document_chunks 当前按 `(chunk_index, id)` 排序，只筛授权、启用、未删除的片段，未过滤 chunk_type。offset 是筛选后序列的零基位置，limit 是片段数，content_offset 是首片段内的字符位置，用于预算截断后继续读取同一片段。
-- `knowledge/documents/processing_service.py:84` 的 build_chunk_rows 在父子模式下先保存全部 parent_text，再保存全部子 text，chunk_index 随保存顺序编号。例如存储顺序为 P1、P2、C1、C2、C3、C4，而不是父子交错。当前全类型顺读会先读父正文，再读覆盖相同内容的子正文；摘要等其他类型也未被排除。
-- 同一函数只为 text 建立 pre_chunk_id／next_chunk_id 导航链。`knowledge/documents/chunks/chunking.py:265` 的子片段从父正文切出，保留原文位置，允许 overlap；少量切分重叠与父子整体重复是两件事。text 可以独立编辑并重建父正文，因此解析时保存的 parsed.md 不保证等于当前检索正文。
-
-- `processing_service._persist_parsed_output` 在分块前保存完整 Markdown 资源，标记 relation=parsed、original_name=parsed.md；build_chunk_rows 使用同一份 Markdown。chunk.start_at／end_at 指向统一换行后的原文字符范围，映射行号时须采用相同换行处理。
-- `knowledge/management/knowledgebase_config.py` 的应用默认父块目标长度为 4096 字符、子块为 1024；切分器允许保护表格等完整单元，MAX_ATOMIC_CHARS=7500，所以目标长度不等于每块精确硬上限。配置 Schema 也允许更大目标。通常可在响应预算不足时少返回几个完整 chunk，不必截断最后一个再暴露 content_offset。
-
-在不允许编辑 chunk 的新约束下，解析全文作为阅读来源，chunk 作为派生检索单元。按行阅读可以保留连续原文，避开父子重复及相邻片段 overlap，也不依赖分块参数；已有 start_at／end_at 可用于把正文命中映射回行范围。父块保留较大上下文，子块用于精确匹配，两者都是原文片段，父块不是摘要。
-
-后续定稿须同步明确不允许编辑的实际边界、片段停用与原文读取的关系，以及摘要／OCR 等非正文命中的定位语义；不能认为当前系统已禁用编辑。按行窗口仍需处理实际响应大小，但不直接继承旧接口的 content_offset。以下保留的是旧片段分页草案，类型、仓储签名和对应测试尚待统一替换，不属于已通过的搜索分组复核结论。
+用户已确认并授权实施：`read_document` 读取文档绑定的 `parsed.md`，通用 `read` 同步使用 `line_offset`、`line_limit`。解析全文是阅读来源，chunk 是派生检索单元；父子覆盖与相邻片段 overlap 不影响阅读顺序。
 
 ```python
 async def read_document(
     document_id: str,
     config: RunnableConfig,
-    chunk_id: str | None = None,
-    offset: int = 0,
-    limit: int = 5,
-    content_offset: int = 0,
+    line_offset: int = 0,
+    line_limit: int = 2000,
 ) -> dict: ...
 ```
 
-document_id、chunk_id 均为 UUID。offset、content_offset ≥0，limit 为 1–10。chunk_id 用于首次定位，此时 offset 和 content_offset 必须都为 0；后续调用省略 chunk_id，使用返回的续读位置。
+document_id 为 UUID。line_offset ≥0，表示跳过的行数；line_limit 为 1–5000，默认 2000。内容按完整行返回，展示行号从 1 开始。后续调用直接使用 next_line_offset。通用文件工具签名为 `read(file_path, line_offset=0, line_limit=2000)`。
 
 ```typescript
 type ReadDocumentResult = {
   document_id: string;
   title: string;
-  source_url: string; // 文档链接
-  chunks: {
-    chunk_id: string;
-    chunk_index: number; // 原存储序号，仅展示，不作为分页位置
-    chunk_type: string;
-    content: string;
-    content_offset: number; // 本片段从哪个字符开始
-    truncated: boolean;    // 本片段尚未读完
-    source_url: string;    // 片段链接
-  }[];
-  next_offset: number | null;
-  next_content_offset: number | null;
+  content: string; // 带原文行号的完整行
+  start_line: number;
+  returned_lines: number;
+  total_lines: number;
+  next_line_offset: number | null;
+  source_url: string;
 };
 ```
 
-扩展现有仓储方法：
+实现分工：
 
 ```python
-async def read_document_chunks(
+async def get_document_source(
     *, scope: AgentKnowledgeScope, user_id: int,
     knowledge_base_id: str, document_id: str,
-    offset: int, limit: int, content_offset: int = 0,
-    chunk_id: str | None = None,
+) -> dict: ...
+
+async def read_document(
+    *, scope: AgentKnowledgeScope, user_id: int,
+    knowledge_base_id: str, document_id: str,
+    line_offset: int = 0, line_limit: int = 2000,
 ) -> dict: ...
 ```
 
-实现保留 `@with_async_session`。定位集合为当前 KB、文档和 scope 中可读文档的启用、未删除片段。按 `(chunk_index, id)` 排序，以 `row_number() - 1` 取得可见位置；定位与选取分页使用同一 SQL 语句的 CTE，不能把原 chunk_index 当 offset，也不能用定位查询和内容查询之间变化的序列拼接结果。
+`agent_scope_repository.get_document_source` 在真实授权后选取已完成、启用、未删除文档及其有效 parsed 资源。不可读文档返回 `document.not_found`（404），缺少解析资源返回 `document.parsed_not_found`（404），多个有效解析资源返回 `document.parsed_ambiguous`（409）。资源句柄及存储路径仅在内部流转。
 
-每次最多返回 limit 个片段，累计正文预算 20,000 字符。片段未读完时 next_offset 仍指向该片段，next_content_offset 为下一字符；完整片段后接下一片段位置，字符位置为 0；全文结束时两者均为 null。offset 超界返回空 chunks；content_offset 超出当前首片段长度返回 `agent.invalid_content_offset`（422）。chunk 与文档不匹配、停用、删除或不可读时按统一不可读错误处理，不能跳到其他片段。
+`agent_document_service.read_document` 使用 storage resolver 读取资源，通过 `app/shared/text_lines.py::line_window` 生成窗口；通用 `read` 复用同一函数。CRLF、CR 统一为 LF，结尾换行不额外产生一行；空文件为 0 行。超界返回空内容，start_line 为 total_lines+1；末尾 next_line_offset 为 null。超长行保持完整，接口不设置字符截断。通用文件读取保留已有文件大小准入。
 
-仓储保留原 `{id,knowledge_base_id,chunks:[{id,index,type,...}],...}` 返回形状，两个入口复用它。`agent_views.document_read_view(result) -> ReadDocumentResult` 完成专用字段命名与链接；通用 `knowledge_read_document` 保持既有名称字段，可增加来源链接。跨调用资料可能变化，返回的是当前可读内容，不提供历史快照。
+模型投影 `document_read_view` 隐藏 knowledge_base_id，添加文档来源链接。通用 `knowledge_read_document` 保留知识库参数与 handles 解析，使用相同按行读取服务。
+
+搜索使用真实匹配片段的 start_at／end_at 与解析全文核对后返回 `line_ranges: [{start_line,end_line}]`。生成摘要及其他无法映射的内容返回空数组。父块预览根据命中子块的原文位置选取，重复正文使用坐标定位；短子块尽量完整展示，长子块优先包含查询词。片段停用只影响索引召回，全文读取仍包含原始文档内容；文档级启停决定整份正文是否可读。
+
+正文编辑及正文历史恢复明确拒绝，启停和索引更新继续保留。历史已编辑正文与 source_content 不同时，搜索拒绝将它映射到 parsed.md。每次最终返回前校验全部命中及上下文 evidence 的有效性和已有版本字段，随后模型结果隐藏这些内部字段。
 
 ### 5.3 list_related
 
@@ -412,7 +403,7 @@ async def list_related(
 4. 定义可见公告为上述文档直接标注的 notice_ids；可见项目为文档直接 program_nids 加这些公告映射到的项目。仅有项目可读不扩展出库外公告；同一文档同时标注 P、N 不新增 P↔N 映射。主体须属于相应可见集合，否则统一 `agent.related_entity_not_found`（404）。标题缺失使用现有目录的 ID 标题规则。
 5. 构建相关组，合并路径、排序、分页，对 subject 和分页选中项批量补摘要，再返回。只有结果中实际需要的项目才读取项目表摘要；文档摘要候选仍可来自整个授权文档集合。
 
-当前正式库约 1.4 万份可读材料，复用管理目录已有的轻量关系读取方式。每次查询扫描该授权集合的 metadata，摘要查询按选中实体批量执行；不逐个卡片发送 SQL，不缓存关系副本。实际延迟在实施时用正式规模只读测量，不能以分页条数代替数据库读取规模。
+当前正式库约 1.4 万份可读材料，复用管理目录已有的轻量关系读取方式。每次查询扫描该授权集合的 metadata，摘要查询按选中实体批量执行；不逐个卡片发送 SQL，不缓存关系副本。本轮尚未测量正式规模的查询延迟，分页条数不能代表数据库读取规模。
 
 摘要选择规则：文档取启用、未删除的 summary chunk；优先非空且 completed 的 `metadata.summary_zh.content`，其次 chunk.content。若同文档有多个可用 summary chunk，按 `(chunk_index,id)` 稳定选择。项目优先非空 summary_cn，其次 summary；无记录摘要时，从直接关联且授权的 program_page 选择。公告只从授权 notice_page 选择。候选正文按文档 created_at 降序、id 升序，取第一份有可用摘要的文档；候选范围不受正文组页码限制。
 
@@ -438,22 +429,28 @@ async def list_related(
 
 `isKnowledgeSourceLink` 只接受工具约定的 `/knowledge-bases/{UUID}` 路径及 document／chunk 查询结构，不把任意无协议字符串都当站内导航。前端使用现有 URL／URLSearchParams 解析器验证 UUID 参数，非法参数展示错误，不自动选择其他文档。
 
-manager 的来源参数使用一个 `useRef` 保存已处理的 KB、document、chunk 组合；来源导航变化时重新处理。打开动作安排在原初始化清空 detail 的 effect 之后，且等目标 KB 加载完成。消费后，定时刷新不重复打开。用户关闭由来源参数打开的详情时，通过 router.replace 清除 document／chunk 参数并保留其他查询参数，刷新页面仍保持关闭；再次点击来源链接能够重新打开。
+manager 的来源参数使用一个 `useRef` 保存已处理的 KB、document、chunk 组合；来源导航变化时重新处理。打开动作安排在原初始化清空 detail 的 effect 之后，且等目标 KB 加载完成。消费后，定时刷新不重复打开。用户关闭由来源参数打开的详情时，通过 router.replace 清除 document／chunk 参数并保留其他查询参数，刷新页面仍保持关闭；再次点击来源链接能够重新打开。浏览器后退使 document 参数消失时，关闭之前由来源参数打开的详情；普通手动打开的详情保持自身状态。
 
 ## 8. 验证范围与实施顺序
 
-本轮只验证设计及源码复用，不运行业务测试。编码后按项目 `write-darpa-tests` 执行以下范围明确的检查。
+基本代码保存在前后端独立分支 `codex/benchmarking-mvp`。后端主实现提交 `c5c8a1d` 的提交门禁通过：治理 44 passed，业务 1390 passed、3 skipped、30 deselected。模式错误处理提交 `dc04f2f` 的增量门禁通过：治理 44 passed，业务 322 passed、2 deselected；此前该路径的 5 项真实 PostgreSQL／Elasticsearch 集成测试也已通过。各轮测试存在重叠，不相加为独立覆盖数量；跳过和排除项不计为通过。
+
+前端 `a858b92` 通过 12 项会话／来源测试、TypeScript、改动文件 ESLint 与生产构建；`7ac3430` 补充浏览器历史导航时关闭来源详情，通过 TypeScript 与单文件 ESLint，未重复构建。未进行浏览器交互或截图验收。
+
+真实模型使用四份已核实英文原文摘录、关键词索引及独立依赖。最终 `deepseek/deepseek-v4-pro-thinking` 在同一 Thread 完成两轮，耗时 97.36／71.60 秒，读取 Skill 与四份原文，13 个来源链接保持工具返回地址。但仍从交付要求推断实际成熟度、将聚焦推理扩大为排除训练、补充没有原文依据的计算机制，分析质量未通过验收。本轮停止继续调 Prompt 和采样，不把调用完成视为业务正确。
+
+该模型试验未覆盖正式全库召回、向量质量或非空关联资料，也未触发 dense 模式错误后的自行修正。错误工具消息由上述集成测试验证。脱敏运行记录位于后端 `.test-impact/benchmarking-model-eval-v4.json`、`benchmarking-model-eval-v4-review.md` 与 `benchmarking-model-eval-v4.prompt.json`；版本与前序失败记录见后端 `docs/experience/benchmarking-application.md`。以下表格列明自动验证与场景验收的不同责任。
 
 | 位置 | 需要证明的行为 |
 | --- | --- |
 | 扩展 `tests/unit/agent/test_applications.py` | 三应用注册与前缀、顶层与子助手区分；显式 false／null／省略的配置规则；已保存 KB 不随默认变化 |
 | 扩展 `tests/unit/knowledge/access/test_knowledge_agent_scope.py` | 实际注册工具 Schema 中 queries 必填，KB／阈值等不出现在专用接口；范围和分页参数边界 |
-| 扩展 `tests/integration/knowledge/access/test_knowledge_agent_scope_postgres.py` | 当前权限、文档范围、chunk 定位含序号空洞和同序号、长段续读、停用／删除片段 |
-| 新增 `tests/integration/knowledge/access/test_knowledge_agent_related_postgres.py` | 项目多公告、公告多项目、混合直接／间接路径去重、分组独立分页、不可见主体和计数、无摘要及分页外正文摘要来源、快照一致性 |
+| 扩展 `tests/integration/knowledge/access/test_knowledge_agent_scope_postgres.py` | 当前权限、文档范围、parsed 资源唯一性与可读状态、完整行窗口、超界与末尾续读、换行和超长行、片段启停不删除全文内容 |
+| 新增 `tests/integration/knowledge/access/test_agent_material_directory_postgres.py` | 项目多公告、公告多项目、混合直接／间接路径去重、分组独立分页、不可见主体和计数、无摘要及分页外正文摘要来源、快照一致性 |
 | 新增 `tests/integration/agent/test_benchmarking_sessions.py` | 从真实 Sessions 入口创建并保存固定 scope；无权拒绝；显式 knowledge_scope:null 被拒绝且不创建 Thread／产生元数据部分写入；更新冲突原子拒绝；后续 Turn／恢复保留范围 |
 | 复用 `tests/integration/agent/test_persona_sessions.py` | persona/default 更名后的资料注入、会话过滤与强制联网行为 |
-| 搜索现有集成场景及新增缺口 | 单／多查询保留现有合并与归因；父段替换后的 source_url 定位原始命中；再次搜索返回正文；不支持 mode 有明确错误／degradation；失效证据不能返回 |
-| 复用搜索及关联集成场景覆盖分组 | 先取 top_k 再分组；A／B／A 交错命中按文档首次出现顺序输出 A、B，A 组内保持两次命中顺序；项目／公告去重且所有引用 ID 均有卡片；摘要来源文档未命中时不加入 documents；零命中返回三个空集合 |
+| `tests/integration/knowledge/retrieval/test_agent_search_reading_postgres.py` 与现有搜索集成测试 | scope.document_ids 在召回前过滤；单／多查询保留合并与归因；父段预览按真实坐标定位重复正文；line_ranges 对应 parsed.md；再次搜索返回正文；不支持 mode 有明确错误／degradation；全部上下文 evidence 失效或版本变化时拒绝输出 |
+| `tests/unit/knowledge/access/test_agent_search_views.py` 与关联集成测试 | 先取 top_k 再分组；A／B／A 交错命中按文档首次出现顺序输出 A、B，A 组内保持两次命中顺序；项目／公告去重且所有引用 ID 均有卡片；摘要来源文档未命中时不加入 documents；零命中返回三个空集合 |
 | 前端现有检查入口 | 类型检查、Lint、构建；真实浏览器检查来源导航、定位、关闭、再次打开及普通工作区链接。按项目约定不运行无头浏览器截图 |
 | 现有 benchmarking Eval 候选 | 模糊需求→候选发现→关联资料→原文→带来源结论；区别目标与成果；降级空结果不能回答不存在 |
 
@@ -471,8 +468,8 @@ manager 的来源参数使用一个 `useRef` 保存已处理的 KB、document、
 
 `technical_design_reviewer` 已独立读取初审快照（421 行）及两个目标仓库，完成全篇审阅。修订后对 441 行快照的受影响章节及相关 MVP 说明定点复核，结论为通过，无剩余阻断项。确认内容包括显式 null 提取、助手注册、搜索链接定位，以及 test／persona resolver 的文件归属。
 
-审阅未运行测试，未调查历史 Thread／checkpoint 存量，未审阅尚未编写的运行时 Prompt／Skill。运行代码、模型效果与发布验收保持独立。
+设计审阅未运行测试，未调查历史 Thread／checkpoint 存量，也未覆盖随后编写的运行时 Prompt／Skill。运行代码、模型效果与发布验收保持独立。
 
-同日搜索分组补充经原审阅者定点复核通过，范围为本轮 §2、§5.1、§8 及两份关联说明：benchmarking 直接使用 describe_documents，通用入口保留 load_document_metadata；验证范围覆盖 top_k 后分组、交错命中顺序、实体去重及引用闭合、摘要来源不扩充命中文档、零命中。无遗留阻断项；§5.2 的正文片段序列讨论不在这次复核范围。
+同日搜索分组补充经原审阅者定点复核通过，范围为当时的 §2、§5.1、§8 及两份关联说明：benchmarking 直接使用 describe_documents，通用入口保留 load_document_metadata；验证范围覆盖 top_k 后分组、交错命中顺序、实体去重及引用闭合、摘要来源不扩充命中文档、零命中。按行阅读接口不在这次复核范围。
 
-随后原审阅者复核 §5.2 在“不允许编辑 chunk”前提下的全文阅读建议及两份关联说明，源码事实与讨论状态表述通过；未运行测试，未将旧分页草案判为可实施。按行接口的具体契约仍待定稿。
+原审阅者另行复核“不允许编辑 chunk”前提下的全文阅读建议，确认当时源码事实。用户随后确认 §5.2 的 parsed.md 按行接口并授权实施；当前基本代码与集成验证围绕该接口执行。
