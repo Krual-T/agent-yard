@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-agent-module-docs-20261014
+    resource: conversation://lifekernel/2026-10-14-darpa-agent-module-docs
+    author: human:tang-shaokun
+  - id: agent-module-docs-implementation-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-darpa-agent-module-docs
+    author: system:jarvis
   - id: main-merge-20261013
     resource: ../../research/darpa/2026-10-13-main-merge.md
     author: system:jarvis
@@ -23,6 +29,14 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## Agent 模块开发说明（2026-10-14）
+
+汤少坤决定为 DARPA 的 Harness 和 Applications 增加 AGENTS.md，说明两者的运作关系及每个 Application 的具体使用场景，帮助 coding agent 理解模块用途。
+
+开发机后端已更新 `app/modules/agent/AGENTS.md` 与 `harness/AGENTS.md`，新增 `applications/AGENTS.md`、`applications/chat/AGENTS.md`、`applications/persona/AGENTS.md`。文档说明启动注册、Sessions 会话与运行管理、Harness 能力解析和公开事件流转，并分别说明默认助手的研究与文件交付场景、人物顾问的“平行对话”场景及代码入口。当前注册的应用为 `chat`（顶层助手 `default`）和 `persona`（顶层助手 `persona`，通过 `persona_id` 选择人物资料）。
+
+说明依据开发机实际源码核对，文档引用与提交差异检查通过。纯开发说明文档按项目门禁规则不运行业务回归。本轮未修改运行时 Prompt、应用代码或服务状态，文档已提交至开发分支，未推送。
 
 ## 开发分支同步 main（2026-10-13）
 
