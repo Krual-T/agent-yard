@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-taskiq-merge-develop-20261014
+    resource: conversation://lifekernel/2026-10-14-taskiq-merge-develop
+    author: human:tang-shaokun
   - id: prod-es-capacity-20261014
     resource: ../../research/darpa/2026-10-14-prod-es-capacity.md
     author: system:jarvis
@@ -160,6 +163,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-14，按本人要求将 Taskiq 实验分支 `krual_taskiq-peer` 合入开发机后端当前 `develop`，最终提交 `c74a9f1`，工作区干净。唯一文本冲突为 `uv.lock` 两处依赖列表，已同时保留双方依赖，业务代码自动合并；完整非 external 回归 1,402 passed，测试期间新增的 Agent 工具重构合入后相关回归 392 passed，两次治理检查各 44 passed。未推送、重启或启动常驻 Taskiq；独立数据库及原件目录要求继续适用。分支、冲突及验证证据见[Taskiq 合并记录](../../research/darpa/2026-10-12-taskiq-peer-integration.md#合入-develop2026-10-14)。
 
 2026-10-14 14:32，继续只读复查两个 ES 应用：确认 prod 的 RAG 在原始 JSON 中保留向量及多份文本字段，而 DARPA 排除原始 JSON 中的 embedding；旧应用实际有约 268 万有效向量。全量 settings 证实 DARPA 的 1 GB 属于索引限制，prod 其他索引各有 1／2 GB 上限；不能将该 1 GB 与旧应用历史 3 GB 应用额度混为跨应用分配。本人选择先完成 API 可查部分，控制台订购配置仍未取得。磁盘组成、查询缓存与向量估算的区别、样本和接口边界见[容量核查的后续分析](../../research/darpa/2026-10-14-prod-es-capacity.md#1432-两个应用磁盘组成与配额范围复查)。
 

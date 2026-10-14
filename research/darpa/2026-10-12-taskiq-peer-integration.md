@@ -57,3 +57,17 @@ uv run --env-file .env.taskiq python -m app.core.taskiq.cli knowledge.housekeepi
 当前实现提供隔离实验入口。文档的执行恢复继续依靠数据库 120 秒租约与 scheduler。Redis pending 自动接管阈值设为 30 小时，长于文档 106500 秒预算；该 adapter 的接管锁没有自动过期，进程在持锁期间异常退出可能影响对应 Stream 的自动接管。其他任务的进程异常恢复尚未完成生产验收。
 
 Stream 当前保留已确认消息，长期运行需制定保留策略。框架层重试使用立即重新投递，模型与 ES 继续采用原业务退避。协程取消不能强制停止阻塞同步解析器或线程。当前实验没有接管正式 13,922 份任务，也没有证明全量解析效果或资源节省比例。
+
+## 合入 develop（2026-10-14）
+
+按汤少坤要求，将 `krual_taskiq-peer` 的 `0e0bc3b` 合入开发机后端当前 `develop`，最终提交为 `c74a9f1`，默认工作区干净，原 Taskiq 分支及其工作区保留。未推送、未重启服务，也未启动常驻 Taskiq。
+
+三方合并唯一文本冲突位于 `uv.lock` 的两处依赖列表：同时保留 `develop` 新增的 `tinycss2` 与 `taskiq`、`taskiq-redis`。其余内容自动合并，现有依赖版本保持不变；`uv lock --check --offline` 通过。相对最终合入前的 `develop`，共改动 14 个文件，新增 930 行，无删除；旧 Taskiq 分支中的 Celery 测试队列修正已存在于 `develop`。
+
+验证在独立工作区 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/merge-taskiq-develop-20261014` 完成，使用 Python 3.12、隔离数据库与 Redis，安装全部项目 extras：
+
+- 基于 `ea4a2bc` 的合并提交 `5e074b6`：治理检查 44 passed；完整非 external 业务回归 1,402 passed、30 deselected，耗时 1,045.81 秒。包含 Taskiq 9 项，以及 Celery 并发和失败记录回归。
+- 测试期间 `develop` 新增工具目录重构 `a584280` 和验证文档 `57da8fa`。将这两笔提交自动合入已验证版本，治理检查再次 44 passed；按新增改动选择 47 个测试文件，392 passed、2 deselected，耗时 433.77 秒，形成 `c74a9f1`。
+- 默认工作区从 `57da8fa` 快进到 `c74a9f1`，确认包含原 Taskiq 分支。没有重复执行第一轮中不受新增工具重构影响的测试；被排除的 external 项不计为通过。
+
+两次提交门禁日志分别为该工作区下 `.test-impact/merge-commit-gate.log` 与 `.test-impact/latest-develop-commit-gate.log`。原实验的数据隔离要求及生产验收限制继续适用。
