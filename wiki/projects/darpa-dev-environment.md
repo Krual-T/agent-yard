@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-context-builder-abc-20261014
+    resource: conversation://lifekernel/2026-10-14-context-builder-abc
+    author: human:tang-shaokun
   - id: owner-clarification-option-spacing-20261014
     resource: conversation://lifekernel/2026-10-14-darpa-clarification-option-spacing
     author: human:tang-shaokun
@@ -292,6 +295,8 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 当日后续本人明确：`prompts/zh/knowledge.md` 可以直接写知识库名称，XML 只保留最外层 `darpa_knowledge_base`；三个查询工具为确定存在的能力，因此不需要 Jinja 条件渲染。名称采用已确认的“DARPA 项目与公告知识库”。该要求更新了本节较早关于不提供名称及按工具选择正文的设计。
 
 本地后端 `develop` 已提交 `186851e`：正文改为单层标记与静态文本，构造器直接读取资源，保留现有资源路径校验。开发机独立工作区通过 44 项治理检查、338 项相关测试，另有 4 项 external 排除；未新增真实模型评测，未部署或重启。实现与验证见后端 `docs/experience/benchmarking-application.md`，本地日志为 `.test-impact/knowledge-static-gate.log`。
+
+本人随后要求 `ContextBuilder` 使用 `ABC` 抽象基类，由各应用显式继承并实现异步 `build`。benchmarking 的实现只声明使用到的 `context`，通过 `**_` 接收其余关键字参数；通用接口继续声明当前角色与实际工具，供 test、persona 等实现使用。
 
 实现基于后端 `1894d47`，位于独立分支 `codex/benchmarking-context`：本地目录为 `projects/fayu/benchmarking-context-work/darpa_fullstack/darpa_backend`；开发机隔离目录为 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/benchmarking-context`。`AgentApplication` 必填异步 `ContextBuilder`、可选单个 `skills_dir`；bootstrap 将策略传给 Orchestrator、AssistantManager 与 ModelContextFactory。策略接收当前角色、运行上下文及实际工具，返回有序文本片段；Harness 维护授权与时间、附件、工具 Schema、Skill 清单等通用装配。
 
