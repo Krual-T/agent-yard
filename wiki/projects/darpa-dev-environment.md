@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-basic-version-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
+  - id: benchmarking-basic-version-plan-20261014
+    resource: ../../research/darpa/benchmarking-mvp-plan-20261014.md
+    author: system:jarvis
   - id: benchmarking-capability-audit-20261014
     resource: ../../research/darpa/benchmarking-eval/capability-audit-20261014.md
     author: system:jarvis
@@ -63,7 +69,7 @@ sources:
 
 已认可的语义边界：标杆是对象在某次任务和维度中的角色；项目、技术路线、系统及子系统须区分比较粒度；目标、要求与实测结果属于不同性质的陈述，可在同一项目中并存。指标须结合单位、基线、负载、环境、阶段和时间理解，证据支持具体陈述；未知、未找到与不存在不能混同。没有己方材料时，仍可发现候选、分析路线及提出比较维度，不强制补造己方对象或指标。
 
-该认可不等于已确定数据库、知识图谱或新增实体实现。应用应按当前问题所缺的信息选择检索、澄清和分析动作，普通问答只展开必要部分。具体实现方案仍待编写；下述核查已用一个候选场景验证现有能力和部分语义边界，未覆盖全部业务场景。
+该认可不等于已确定数据库、知识图谱或新增实体实现。应用应按当前问题所缺的信息选择检索、澄清和分析动作，普通问答只展开必要部分。下述核查已用一个候选场景验证现有能力和部分语义边界，未覆盖全部业务场景；基本版方案见后续章节。
 
 ## Benchmarking 能力核查（2026-10-14）
 
@@ -72,6 +78,10 @@ sources:
 当前主要缺口是 Agent 侧项目身份与关联材料入口、搜索命中到完整原文的定位、知识库证据接入聊天引用，以及应用注册和服务端固定知识库配置。OPTIMA 直接项目过滤只取得项目介绍，沿已有公告关系才能检索 FAQ 等附件；底层关系与管理侧材料目录可以复用，但接入 Agent 时须保留现有授权边界。当前证据支持将本体判断写入专属 Skill，尚不支持为此新增本体数据库或知识图谱。
 
 历史测试库当时未删除文档为 0，既有评测文档 ID 须在执行前重新对应正式材料。普通用户权限和联网默认状态仍未确定；本轮未修改远端应用代码、配置、业务数据或服务状态。
+
+## Benchmarking 基本版方向（2026-10-14）
+
+汤少坤明确可以先开发基本版本，把框架建立后逐步优化，并要求先盘点具体修改模块，判断应新增工具还是完善现有工具。Jarvis 已形成[基本版模块与工具方案](../../research/darpa/benchmarking-mvp-plan-20261014.md)，建议新增材料目录工具、完善搜索与原文阅读两个工具，配合专属应用、服务端固定知识库范围、一个对标 Skill 及现有聊天页面。原文追溯先复用知识库详情页和 Markdown 来源链接；统一引用编号另行完善。以上为方案建议，具体审阅状态以文档为准，应用尚未实现。
 
 ## Benchmarking 评测准备（2026-10-14）
 
