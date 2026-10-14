@@ -8,6 +8,15 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: persona-scenario-chat-20261008
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_05809d3bb61948234465ac840dbd4e5d&position=1424
+    author: human:liuyang
+  - id: persona-soul-proposal-20261008
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_05809d3bb61948234465ac840dbd4e5d&position=1439
+    author: human:liuyang
+  - id: owner-persona-review-20261009
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_05809d3bb61948234465ac840dbd4e5d&position=1441
+    author: human:tang-shaokun
   - id: owner-application-scenarios-20261014
     resource: conversation://lifekernel/2026-10-14-darpa-application-scenarios
     author: human:tang-shaokun
@@ -47,6 +56,10 @@ sources:
 同日讨论中，本人明确：`chat` 目前用于测试，属于较通用的场景，大多数任务是“信息获取和知识加工”；后续将新增独立的“对标镜鉴”应用，并授权 Jarvis 起英文名。Jarvis 提议使用 `benchmarking`，应用尚未创建。本人要求通过与刘洋的聊天及相关文档理解业务；已找到刘洋于 2026-09-17 分享的《系统介绍与业务背景》（文件日期 2026-09-16）及[对标镜鉴检索主线](https://lawftech.feishu.cn/wiki/DU16wSeOBios7CkV1ZlcZfUCn6e)。前者描述“DARPA 具体做到哪、我们差在哪”的对标目标，后者描述资料检索流程。
 
 本人进一步明确：无法确定用户是否会提供己方项目、方案或指标，因此应用须同时考虑提供和未提供己方材料两种情况。目前设计打算通过增加一个对标镜鉴 Skill，并固定知识库 ID 来完成。对于联网补充资料，本人表示“应该是可选的，暂时不固定”，因此按可选能力考虑，开启条件与默认状态尚未确定。本人确认产出支持日常问答、局部分析和完整对标报告，由用户需求决定，每次对话不必生成报告。以上为已讨论的应用定位与设计意图，尚未实施；具体 Skill 内容继续讨论。
+
+2026-10-14 按本人要求回查与刘洋的聊天，恢复 `persona` 的业务背景：刘洋在 10 月 8 日说明正式名称为“平行对话”，用户从组织结构图中选择人物，站在 DARPA 局长或办公室负责人的角度回答问题。同日分享的《顾问 agent 与可插拔 soul 方案》提出共用一个顾问 Agent，人物的身份、判断方式、表达习惯和已知观点由各自 soul 提供，references 按需查阅，并结合联网核实当前事实。此处是历史聊天与方案的内容，当前 AGENTS.md 定稿继续与本人讨论。
+
+本人在 10 月 9 日的方案反馈中明确：人物资源放在 `app/modules/agent/harness/personas/`；使用 `PersonaManager`；按需增加子 Agent 与 Skill，并保留使用 `knowledge_scope` 的能力；通过 `assistant_id`、`persona_id` 筛选会话。后续说明须采用这些反馈，不能直接沿用 10 月 8 日旧方案中的能力限制。10 月 13 日刘洋又提出整理其他主任及关键项目经理的材料，当时本人表示仍在处理对标镜鉴，尚未查看人物材料和确定编写标准；不能据此认为这些人物包均已完成。
 
 ## 开发分支同步 main（2026-10-13）
 
