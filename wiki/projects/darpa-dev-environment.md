@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-document-context-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-document-context
+    author: human:tang-shaokun
   - id: owner-clarification-layout-20261014
     resource: conversation://lifekernel/2026-10-14-darpa-clarification-layout
     author: human:tang-shaokun
@@ -248,11 +251,15 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 
 汤少坤要求开始实现应用上下文与 Skill 解耦：工具能力、数据关系及跨工具查询方法由应用构造并注入，Skill 负责比较对象、条件、证据判断和结论组织。本人提出统一的上下文构造策略接口，由应用显式提供实现，公共工厂只依赖接口。benchmarking 按当前固定单库设计，不需要库名称、描述、选库说明或库短标识，多库需求出现后再讨论。
 
+本人进一步纠正上下文的表述顺序：先说明系统提供知识库、以文档为基本单位及文档之间的归属关系，再告诉模型可以用哪些工具进行什么查询。实现中的关系通过文档归属项目或公告、项目与公告关联来表达。
+
 实现基于后端 `1894d47`，位于独立分支 `codex/benchmarking-context`：本地目录为 `projects/fayu/benchmarking-context-work/darpa_fullstack/darpa_backend`；开发机隔离目录为 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/benchmarking-context`。`AgentApplication` 必填异步 `ContextBuilder`、可选单个 `skills_dir`；bootstrap 将策略传给 Orchestrator、AssistantManager 与 ModelContextFactory。策略接收当前角色、运行上下文及实际工具，返回有序文本片段；Harness 维护授权与时间、附件、工具 Schema、Skill 清单等通用装配。
 
 `benchmarking` 的数据关系和三个查询动作说明位于应用 `context.py` 与 `prompts/zh/knowledge.md`；专属 Skill 迁至 `applications/benchmarking/skills/benchmarking/`，版本 `1.0.2`，运行路径保持 `/mnt/skills/对标镜鉴/SKILL.md`。`test` 与 `persona` 共用应用侧知识库目录构造，通用工具继续使用原有短标识；人物资料仅注入 `persona/default` 主角色。benchmarking 不登记知识库短标识，关闭 Skill 时查询说明仍可独立装配。
 
 实现提交 `5d89cd8` 通过提交门禁：44 项治理检查、412 项相关测试，另有 4 项 external 排除；安装包已验证应用注册、模板与 Skill 加载。真实 DeepSeek thinking 在四份已核实英文摘录和隔离依赖上完成两轮对话，84.53／46.63 秒，Skill 读取、搜索、四份原文读取和关系查询均可执行。答案质量仍未通过：把最低仿真交付要求推断为实际成熟度，把未定图像负载视为 8-bit，并改写联合指标及补充无出处的机制。关联结果为空、仅启用关键词索引，不能据此验收非空关系展开、向量检索或全库效果。详细记录保存在该后端 `.test-impact/benchmarking-context-eval.json`、`benchmarking-context-eval.prompt.json` 与 `benchmarking-context-review.md`。
+
+文档表述修订提交 `6ce9326` 通过 44 项治理检查和 59 项相关测试；真实模型两轮完成，99.22／78.82 秒，搜索、阅读及空关联查询可用。模型仍扩大摘录结论、由最低交付要求推断成熟度，并改写来源路径；这次只确认装配与查询运行正常，没有证明分析质量提升。新记录为该后端 `.test-impact/benchmarking-context-documents-eval.json`、对应 `.prompt.json` 和 `benchmarking-context-documents-review.md`。
 
 本地和开发机隔离工作区已保存相同实现提交，独立验证资源已关闭。本轮未合入 `develop`、推送或部署，没有修改正式服务与业务数据。
 
