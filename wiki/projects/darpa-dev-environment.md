@@ -294,6 +294,8 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 
 当日后续本人明确：`prompts/zh/knowledge.md` 可以直接写知识库名称，XML 只保留最外层 `darpa_knowledge_base`；三个查询工具为确定存在的能力，因此不需要 Jinja 条件渲染。名称采用已确认的“DARPA 项目与公告知识库”。该要求更新了本节较早关于不提供名称及按工具选择正文的设计。
 
+本人随后确认该正文只说明知识库名称、三个工具各自的一句话用途，以及文档、项目和公告的关系与资料分布，并要求按此修改。正文不再展开工具参数、返回结构、分页、行偏移、查询覆盖或降级说明；本轮仅精简正文，不同时改写工具定义。
+
 本地后端 `develop` 已提交 `186851e`：正文改为单层标记与静态文本，构造器直接读取资源，保留现有资源路径校验。开发机独立工作区通过 44 项治理检查、338 项相关测试，另有 4 项 external 排除；未新增真实模型评测，未部署或重启。实现与验证见后端 `docs/experience/benchmarking-application.md`，本地日志为 `.test-impact/knowledge-static-gate.log`。
 
 本人随后要求 `ContextBuilder` 使用 `ABC` 抽象基类，由各应用显式继承并实现异步 `build`。benchmarking 的实现只声明使用到的 `context`，通过 `**_` 接收其余关键字参数；通用接口继续声明当前角色与实际工具，供 test、persona 等实现使用。
