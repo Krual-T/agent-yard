@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-clarification-option-spacing-20261014
+    resource: conversation://lifekernel/2026-10-14-darpa-clarification-option-spacing
+    author: human:tang-shaokun
+  - id: clarification-option-spacing-validation-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-clarification-option-spacing
+    author: system:jarvis
   - id: owner-clarification-inline-input-20261014
     resource: conversation://lifekernel/2026-10-14-darpa-clarification-inline-input
     author: human:tang-shaokun
@@ -193,7 +199,9 @@ sources:
 
 本轮复用既有回答接口、Textarea 和 useClarification，单选的“选项加补充”使用已有自由回答字段保存完整文字，后端无需修改。七项提问交互测试、TypeScript 与改动文件 ESLint 已通过，覆盖单选自动前进、按题混合回答、返回修改、多选补充、提交失败保留和防止重复提交。
 
-2026-10-14 22:52，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 与开发机 `/home/tsk/projects/darpa_fullstack` 的前端 `develop` 已统一到 `fa5652c`。开发机原目录通过 `service/frontend-build.sh` 生产构建，再由 `service/frontend-start.sh` 启动。前端7000登录页、后端7006文档及访问入口 `http://100.92.227.64:15016/login` 均返回200，后端进程正常；检查时后端仓库为 `084c2b9`，本轮只更新前端，没有修改或重启后端，也未推送远程Git。构建日志为 `service/.run/clarification-inline-build.log`；尚未进行浏览器交互验收。
+同日本人通过截图指出两个“其他”及选项灰底的间距、缩进和形状问题。代码核查确认，“其他（我来说明）”来自模型提交的普通选项，服务端另加固定“其他”，前端将固定项显示为“告诉 Agent 其他意见”；当前校验只排除完整标签“其他”或“other”，会接受附带括号的标签。本轮保留模型原始选项，统一普通选项与手写入口的宽度、12px 圆角、12px 水平内边距和8px 垂直内边距，图标均为24px，选项之间留6px 间隔；悬停采用较浅背景，选中状态保持完整背景色。
+
+2026-10-14 23:04，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 与开发机 `/home/tsk/projects/darpa_fullstack` 的前端 `develop` 已统一到 `8c97ee5`。本轮样式修改通过 TypeScript 与文件 ESLint；开发机原目录通过 `service/frontend-build.sh` 生产构建，再由 `service/frontend-start.sh` 启动。前端7000登录页、后端7006文档及访问入口 `http://100.92.227.64:15016/login` 均返回200，后端进程正常；检查时后端仓库为 `084c2b9`，本轮只更新前端，没有修改或重启后端，也未推送远程Git。构建日志为 `service/.run/clarification-spacing-build.log`；尚未进行浏览器交互验收。
 
 ## DeepSeek 思考内容与展示（2026-10-14）
 
