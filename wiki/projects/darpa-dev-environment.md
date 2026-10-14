@@ -20,6 +20,9 @@ sources:
   - id: owner-deepseek-reasoning-filter-20261014
     resource: conversation://lifekernel/2026-10-14-deepseek-reasoning-filter
     author: human:tang-shaokun
+  - id: benchmarking-main-prompt-revision-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-main-prompt-revision
+    author: system:jarvis
   - id: benchmarking-presentation-review-20261014
     resource: ../../research/darpa/benchmarking-eval/presentation-review-20261014.md
     author: system:jarvis
@@ -270,6 +273,12 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 首版草案编写时只读核对开发机的应用说明，`benchmarking` 尚未注册；该状态是当日早期快照，后续实现与运行见本页其他记录。此批 gold 为助手草案，未经过独立业务审阅；当时未运行模型、建立成绩基线或完成封存测试集。正式盲测须另选项目及文档家族，与公开开发题隔离。
 
 当日晚间，汤少坤明确要求评测内容组织风格，并反馈刚使用的三段benchmarking对话标题跳脱、不专业、不正式。Jarvis只读审阅三段真实会话的四份主要答复，其中一份来自本人要求“用项目名+描述来回复 这样有点乱”后的改写。已保存[原句分析与改写方向](../../research/darpa/benchmarking-eval/presentation-review-20261014.md)、公开答复开发样本和表达评审草案：分别检查标题语气、组织是否响应用户要求、信息层次与重复、证据边界及引用呈现。当前标签为Jarvis作者试评，未经过独立校准，也未全面复核技术事实。用户要求适用于本benchmarking的专业表达，不推广为所有聊天的固定模板。本轮没有修改运行中的应用Prompt或Skill。
+
+### 主 Prompt 角色与表达调整（2026-10-14）
+
+汤少坤要求删除主 Prompt 中强制读取 Skill、指定澄清工具、引用格式与行号、交付路径等操作说明，希望提高角色定位，并授权开始修改。本地主 Prompt 已采用“面向国家战略科技布局的高级分析师”，按具体技术、项目对标或战略问题选择分析尺度；保留证据边界与必要澄清，要求正式克制的标题、项目名加描述、减少重复及服从用户最新格式要求。
+
+后端本地 `develop` 提交 `154c76c` 修改主 Prompt、Changelog 和应用经验记录，正式渲染及提交门禁通过（44 项治理、23 项相关测试）。同会话两轮固定资料表达探针耗时 40.98／10.51 秒，标题正式、未过度拔高，第二轮按要求改成项目名加描述；首轮仍重复概括、作依据不足的相关度比较，两轮均缺少来源链接，并把章节标记混入项目名称。探针无工具或 Sessions，输入已提示事实限制，无旧 Prompt 同条件对照，不构成端到端或回复质量验收。详见后端 `docs/experience/benchmarking-application.md`；本轮未部署、重启或修改正式会话，Skill 与模型配置未改。
 
 ## Agent 模块开发说明（2026-10-14）
 
