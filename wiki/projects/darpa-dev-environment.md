@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: benchmarking-context-implementation-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-benchmarking-context
+    author: system:jarvis
   - id: owner-deepseek-reasoning-filter-20261014
     resource: conversation://lifekernel/2026-10-14-deepseek-reasoning-filter
     author: human:tang-shaokun
@@ -226,15 +229,15 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 
 ### Skill 与知识库上下文的分工（2026-10-14）
 
-汤少坤说明 benchmarking MVP 已完成，接下来希望优化 Skill 以提升效果，并询问应用专属 Skill 是否应像 tools 一样迁入 application。本人明确提出：工具能力、使用方法、知识库内部的数据关系及如何查询目标资料，应由运行时知识库上下文提供，与 Skill 解耦。目录迁移仍处于讨论，本轮没有授权修改应用实现。
+汤少坤要求开始实现应用上下文与 Skill 解耦：工具能力、数据关系及跨工具查询方法由应用构造并注入，Skill 负责比较对象、条件、证据判断和结论组织。本人提出统一的上下文构造策略接口，由应用显式提供实现，公共工厂只依赖接口。benchmarking 按当前固定单库设计，不需要库名称、描述、选库说明或库短标识，多库需求出现后再讨论。
 
-Jarvis 只读核对本地后端 `develop@6c847ef`：`harness/assistants/manager.py` 仅在助手声明的工具名以 `knowledge_` 或 `wiki_` 开头时追加知识库目录；benchmarking 的 `search_knowledge`、`read_document`、`list_related` 不满足该条件。目录渲染目前只含库 ID、短标识、名称、描述、搜索模式与 Wiki 开关，未表达项目、公告、文档关系；相关关系与三个工具的使用路径写在 `harness/skills/benchmarking/zh/SKILL.md`。Skill 加载及运行副本源路径校验目前均限定 Harness 的技能目录，迁移时需要同步调整。
+实现基于后端 `1894d47`，位于独立分支 `codex/benchmarking-context`：本地目录为 `projects/fayu/benchmarking-context-work/darpa_fullstack/darpa_backend`；开发机隔离目录为 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/benchmarking-context`。`AgentApplication` 必填异步 `ContextBuilder`、可选单个 `skills_dir`；bootstrap 将策略传给 Orchestrator、AssistantManager 与 ModelContextFactory。策略接收当前角色、运行上下文及实际工具，返回有序文本片段；Harness 维护授权与时间、附件、工具 Schema、Skill 清单等通用装配。
 
-Jarvis 建议应用专属 Skill 归 `applications/benchmarking/skills/`，通用 Skill 继续共用 Harness；参数与单个工具语义由工具定义维护，数据关系、当前可用能力及跨工具查询路径随授权范围和实际可用工具注入，Skill 专注比较对象、比较条件、证据判断和结论组织。应用提供自身资源，Harness 负责通用装配，保持已有依赖方向。这些为本轮建议，尚未实施或评测。
+`benchmarking` 的数据关系和三个查询动作说明位于应用 `context.py` 与 `prompts/zh/knowledge.md`；专属 Skill 迁至 `applications/benchmarking/skills/benchmarking/`，版本 `1.0.2`，运行路径保持 `/mnt/skills/对标镜鉴/SKILL.md`。`test` 与 `persona` 共用应用侧知识库目录构造，通用工具继续使用原有短标识；人物资料仅注入 `persona/default` 主角色。benchmarking 不登记知识库短标识，关闭 Skill 时查询说明仍可独立装配。
 
-本人随后明确反对根据工具名字选择上下文注入，提出维护统一的上下文构成策略接口：上下文构造工厂只依赖接口，由不同应用实现各自的上下文构造。Jarvis 建议应用显式声明异步 `ContextBuilder`，bootstrap 将实现注入 Harness；构造输入包含当前角色、授权范围及解析后的实际工具，输出有序文本片段，公共工厂负责组合。Skill 继续独立加载。此为接口方向讨论，尚未修改应用代码。
+实现提交 `5d89cd8` 通过提交门禁：44 项治理检查、412 项相关测试，另有 4 项 external 排除；安装包已验证应用注册、模板与 Skill 加载。真实 DeepSeek thinking 在四份已核实英文摘录和隔离依赖上完成两轮对话，84.53／46.63 秒，Skill 读取、搜索、四份原文读取和关系查询均可执行。答案质量仍未通过：把最低仿真交付要求推断为实际成熟度，把未定图像负载视为 8-bit，并改写联合指标及补充无出处的机制。关联结果为空、仅启用关键词索引，不能据此验收非空关系展开、向量检索或全库效果。详细记录保存在该后端 `.test-impact/benchmarking-context-eval.json`、`benchmarking-context-eval.prompt.json` 与 `benchmarking-context-review.md`。
 
-本人进一步明确：benchmarking 当前只有一个固定知识库，上下文不需要库名称、库描述或选库说明；业务上下文围绕数据关系、工具能力和查询方法组织。按当前单库需求设计，多知识库需求出现后再讨论。
+本地和开发机隔离工作区已保存相同实现提交，独立验证资源已关闭。本轮未合入 `develop`、推送或部署，没有修改正式服务与业务数据。
 
 对标镜鉴对话页按汤少坤要求统一使用 `/simulator/blueteam/benchmarking`；页面文件位于 `frontend/app/(demo)/simulator/blueteam/benchmarking/page.tsx`，模拟器首页和蓝队首页的导航使用相同路径。
 
