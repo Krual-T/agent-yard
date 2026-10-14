@@ -11,6 +11,12 @@ sources:
   - id: owner-tools-by-name-model-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
+  - id: owner-darpa-service-entry-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
+  - id: darpa-service-build-start-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-service-build-start
+    author: system:jarvis
   - id: owner-benchmarking-merge-develop-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -113,6 +119,14 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## 构建与启动固定入口（2026-10-14）
+
+汤少坤明确日常“构建前端，然后启动前后端”应复用已封装的 `service/` 操作，并指出 DARPA 仓库缺少稳定指引入口。当前 fullstack 根 `AGENTS.md` 指向 `service/README.md`，后端根 `AGENTS.md` 也引用同一说明；脚本和 README 纳入 Git，`service/.run/` 日志、PID 与锁继续忽略。日常操作在开发机 `/home/tsk/projects/darpa_fullstack` 执行 `./service/frontend-build.sh && ./service/run.sh`，具体行为以仓库说明为准：构建前停止所管理的正式前端，构建成功后重启后端并启动前端；端口读取既有配置，缺省为前端7000、后端7006。单独重启后端使用 `./service/backend-start.sh`。
+
+本次已完成前端生产构建与服务启动。开发机前端 `/login`、后端 `/docs` 和 `/openapi.json` 均返回200；公开项目接口直接读取和经前端代理读取均返回200，后端 supervisor 报告就绪。构建保留 Next.js 多 lockfile 的 workspace root 提示，没有构建失败。后端提交门禁同步锁定依赖后再次通过 service 重启后端。此记录证明进程与上述 HTTP 入口可用，不代表全部业务验收；本机直连开发机7000端口超时，未验证外部网络可达。
+
+指引与脚本提交为 fullstack `f9f85b0`、后端 `6c847ef`，本地和开发机均使用 `develop`。前端业务代码为 `7ac3430`，后端业务代码为已含工具重构与 Taskiq 合并的 `c74a9f1`；未推送或执行数据库迁移。
 
 ## Benchmarking 本体方向（2026-10-14）
 
@@ -235,5 +249,4 @@ PR 描述覆盖知识库配置、文档与 FAQ 检索、重排、解析与后台
 
 - 使用 `.env` 中的 `DEFAULT_ADMIN_USERNAME` 和 `DEFAULT_ADMIN_PASSWORD` 请求 `/api/auth/login` 返回 `401`。这说明附件里的默认凭据不能登录当前云端数据库；不得据此初始化数据库或擅自重置账号。需要登录验收时，应由汤少坤提供当前有效账号，或明确授权检查账号数据与重置方案。
 - 当前只启动正式前端 `7000`；模拟器前端未启动。若后续需要模拟器，也应使用 `70xx` 端口，例如 `7001`，并先处理其 Next.js 代理仍默认指向 `6006` 的配置，不能让请求误入同机 DATGS 服务。
-- 状态检查：`cd /home/tsk/projects/darpa_fullstack && BACKEND_PORT=7006 FRONTEND_PORT=7000 ./dev.sh status`。
-- 重启：`cd /home/tsk/projects/darpa_fullstack && BACKEND_PORT=7006 FRONTEND_PORT=7000 ./dev.sh restart prod`。停止全部 DARPA 服务时也应显式带同样端口环境变量。
+- 当前构建、启动与状态检查使用上方“构建与启动固定入口”，详细命令统一维护于 DARPA 仓库 `service/README.md`。
