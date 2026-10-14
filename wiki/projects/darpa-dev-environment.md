@@ -199,6 +199,8 @@ sources:
 
 汤少坤认为 `benchmarking` 和“对标镜鉴”作为 Skill 名称难以看出用途，确认先修改为 `technology-project-analysis`，本轮暂不引入 `evidence-research`。中文名称为“科技项目发现与对标分析”；入口维护共同证据方法，项目发现与比较分析放入 `reference/` 按需读取，可随研究进展组合使用。应用与助手仍为 `benchmarking`、`benchmarking/default`。具体职责见[职责设计](../../research/darpa/benchmarking-instruction-responsibilities-20261014.md)，实现与验证以对应后端 `docs/experience/benchmarking-application.md` 为准。
 
+本地后端已提交 `07b83fd`，Skill 版本 `2.0.0`，未推送、部署或重启。开发机隔离工作区通过 44 项治理检查与 338 项相关测试。真实模型两轮均完成但没有读取 Skill，仍存在指标含义和成熟度判断问题；本次只确认资源装配和运行副本，尚未证明新方法改善回答。通用 Skill 读取语义和实际调用效果仍待单独处理。
+
 ## Agent 提问与回答布局（2026-10-14）
 
 汤少坤通过界面截图说明，希望 DARPA Agent 对话采用左侧追加问题、右侧显示已选回答的布局。左侧问题应呈现为模型的普通消息，右侧回答气泡中每项答案上方以灰色显示对应题目；本人已授权合并部署。
