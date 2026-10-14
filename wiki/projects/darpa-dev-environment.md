@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-technology-project-analysis-20261015
+    resource: conversation://lifekernel/2026-10-15-technology-project-analysis
+    author: human:tang-shaokun
   - id: owner-context-builder-abc-20261014
     resource: conversation://lifekernel/2026-10-14-context-builder-abc
     author: human:tang-shaokun
@@ -191,6 +194,10 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## 科技项目发现与对标分析 Skill（2026-10-15）
+
+汤少坤认为 `benchmarking` 和“对标镜鉴”作为 Skill 名称难以看出用途，确认先修改为 `technology-project-analysis`，本轮暂不引入 `evidence-research`。中文名称为“科技项目发现与对标分析”；入口维护共同证据方法，项目发现与比较分析放入 `reference/` 按需读取，可随研究进展组合使用。应用与助手仍为 `benchmarking`、`benchmarking/default`。具体职责见[职责设计](../../research/darpa/benchmarking-instruction-responsibilities-20261014.md)，实现与验证以对应后端 `docs/experience/benchmarking-application.md` 为准。
 
 ## Agent 提问与回答布局（2026-10-14）
 

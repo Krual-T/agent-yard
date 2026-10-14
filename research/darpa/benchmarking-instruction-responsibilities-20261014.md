@@ -10,6 +10,8 @@
 
 随后用户确认的 `knowledge.md` 正文范围为：知识库名称、三个工具各自的一句话用途，以及文档、项目、公告的关系与资料分布。下文关于在该正文补充查询或来源链接细节的早期建议不再作为实施要求；操作细节应由工具说明承担。本轮只修改已确认正文，工具说明尚未统一调整。
 
+2026-10-15，用户确认暂不引入 `evidence-research`，先修改应用专属 Skill。当前实施名称为 `technology-project-analysis`，中文名称“科技项目发现与对标分析”；入口维护共同证据方法，`reference/project-discovery.md` 与 `reference/comparative-analysis.md` 根据任务读取并可组合使用。名称和方法调整的验证状态以对应后端 `docs/experience/benchmarking-application.md` 为准。
+
 ## 1. 分工依据
 
 按内容回答的问题确定归属：主 Prompt 定义助手对用户承担的业务责任，Skill 提供完成研究的方法，应用上下文说明当前系统提供的资料、能力及使用约定。三部分分别维护，同一条具体规则只有一份权威定义。
