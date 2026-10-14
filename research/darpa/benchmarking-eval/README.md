@@ -6,6 +6,8 @@
 
 [专项技术设计](system-design.md)说明参考答案、数据结构、样本扩充、执行、验证、判分和前端联动；[S01 数据结构示例](case-format.example.json)区分公开问题、模拟用户事实与私有参考证据。两者目前是设计产物，未实现执行器、数据库或页面。评测始终只针对当前 `benchmarking`，知识库、Chat及正式业务模块提供同一 benchmark 的样本、证据和结果入口，暂不评测这些模块或页面操作。
 
+当前先收敛到[S01 评审样板](s01/review-pack.md)：围绕同一道模糊需求，用10份助手编写的回答检验判分边界；[试判报告](s01/trial-report.md)保留两轮独立上下文的判断、分歧及修订依据。这是评审规则试验，不是被测应用成绩，也不是10道新用户题目。S01实际试判以该样板的R1–R4为准；早期 `case-format.example.json` 中的条目仅演示数据结构，不与当前规则混用。
+
 执行入口按本人新方向采用Codex专项Skill：Codex通过工具发起会话、观察进度、按用户已知事实回复追问并收集结果；DARPA系统执行真实benchmarking并保存记录，前端管理同一题集和批次。首版工具拟用薄CLI调用HTTP API，不增加后台整批调度器。Skill、工具及新增API均尚未实现，不能把设计中的动作名称当成现有可调用能力。
 
 ## 主评测：从模糊需求发现对标对象
@@ -39,6 +41,9 @@
 - [discovery-scenarios.json](discovery-scenarios.json)：6个主场景的首问、可披露事实及待调查范围。
 - [system-design.md](system-design.md)：本专项评测从标注到结果复核的技术设计。
 - [case-format.example.json](case-format.example.json)：S01 参考包结构示例，状态为draft、证据覆盖为partial。
+- [s01/review-pack.md](s01/review-pack.md)：S01的问题、用户信息边界、核对过的证据和最低完成要求。
+- [s01/responses.json](s01/responses.json)：10份评审练习回答，包含相同文字、不同用户披露信息的对照。
+- [s01/trial-report.md](s01/trial-report.md)：两轮试判结果、规则修订及未验证范围。
 - [cases.json](cases.json)：用户消息、项目分组、证据定位、必需判断、严重错误。
 - [corpus.json](corpus.json)：五份真实来源的文件路径、历史 document_id 和可核对位置。
 - [已有真实材料验证记录](../2026-10-09-real-material-demo.md)：四项目 demo 的构成和历史检索结果。

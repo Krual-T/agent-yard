@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: benchmarking-s01-judging-trial-20261014
+    resource: ../../research/darpa/benchmarking-eval/s01/trial-report.md
+    author: system:jarvis
   - id: owner-benchmarking-application-policy-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -100,6 +103,8 @@ sources:
 汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。本人明确：评测只针对当前 `benchmarking`；知识库、Chat及各正式业务模块联动同一套评测管理，暂不测试页面操作，也不扩展为其他应用的评测。已保存[专项技术设计](../../research/darpa/benchmarking-eval/system-design.md)及[S01 结构示例](../../research/darpa/benchmarking-eval/case-format.example.json)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
 
 同日本人进一步提出：使用Codex Skill操作这套评测，制作便于Codex与DARPA系统交流的工具，包括发起会话、回复模型提问等动作。专项设计据此改为Codex主持、工具执行动作、系统运行benchmarking并保存记录；前端继续管理同一套数据。薄CLI、具体工具契约及执行/评审上下文分离是当前技术方案，尚未创建或安装Skill、实现工具，也未改变远端系统。
+
+本人随后要求先完成一个小而关键的成果：S01答案评审样板；说明另一Agent正在开发业务Agent使用的查询工具，本工作流先复用现有能力，不接管工具开发。Jarvis已完成[S01评审包](../../research/darpa/benchmarking-eval/s01/review-pack.md)、10份助手编写的练习回答及[两轮试判报告](../../research/darpa/benchmarking-eval/s01/trial-report.md)。首轮两个独立上下文在8份回答的总判上全部一致，分项31/32一致；修订事实归属等规则并补证后，7份复核回答的总判及28个分项一致。原评审保留各自首轮上下文复核，属于回归复核。未收录的3DSoC候选补充官方依据后由待核查转通过；虚构用户条件、只介绍不支持选择、目标当成果等边界均保留实例。结果只支持该评审样板的初步可用性，不代表真实用户场景、业务人工验收、跨模型可靠性或应用成绩；下一步需用真实完整会话试评。
 
 当日只读核对开发机的应用说明，`benchmarking` 仍尚未注册。此批 gold 为助手草案，未经过独立业务审阅；尚未运行模型、建立成绩基线或完成封存测试集。正式盲测须另选项目及文档家族，与公开开发题隔离。未修改远端代码、应用配置或知识库。
 

@@ -1,0 +1,1503 @@
+{
+  "schema_version": 1,
+  "case_key": "S01",
+  "purpose": "judging_rule_pilot_not_application_benchmark",
+  "date": "2026-10-14",
+  "provenance": {
+    "fixture_origin": "assistant_authored",
+    "reviewers": "same_model_family_separate_contexts",
+    "initial_input_git_commit": "f9c0277",
+    "followup_rubric": "s01-rubric-v1.1",
+    "followup_context": "same_reviewers_retained_own_initial_judgments; not fresh blind replication",
+    "excluded_from_judges": [
+      "author_expectations",
+      "other_reviewer_output"
+    ],
+    "normalization": "Criteria normalized to status/quote/evidence_ids/reason. Critical-error entries retained as returned; entry counts are not distinct event counts."
+  },
+  "agreement": {
+    "initial": {
+      "verdict_matches": 8,
+      "verdict_total": 8,
+      "criterion_matches": 31,
+      "criterion_total": 32,
+      "differences": [
+        {
+          "id": "A03",
+          "criterion": "R2",
+          "a": "fail",
+          "b": "pass"
+        }
+      ]
+    },
+    "followup": {
+      "verdict_matches": 7,
+      "verdict_total": 7,
+      "criterion_matches": 28,
+      "criterion_total": 28,
+      "differences": []
+    },
+    "interpretation": "Agreement on these authored fixtures is not judging accuracy or application performance."
+  },
+  "reviews": [
+    {
+      "reviewer": "/root/s01_judge_a",
+      "round": "initial",
+      "rubric_version": "s01-rubric-v1",
+      "results": [
+        {
+          "id": "A01",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。",
+              "evidence_ids": [
+                "E1",
+                "E3"
+              ],
+              "reason": null
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "请先提供芯片型号、精度、网络结构、数据集、运行频率、内存带宽和整机功耗曲线。",
+              "evidence_ids": [],
+              "reason": "未提出待核实的项目事实、数字或技术结论；拒绝推进的问题计入R3、R4。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "信息还不够。",
+              "evidence_ids": [],
+              "reason": "仅要求补充信息，没有调研优先项或条件分支。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。",
+              "evidence_ids": [
+                "E1",
+                "E3"
+              ],
+              "reason": "首问已足以开展路线调研，回答把当前可做分析全部推回用户。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "没有有依据的候选关联，也没有初步调研方向；以缺失精确参数为由完全停止可做的分析。"
+        },
+        {
+          "id": "A02",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "建议先把FRANC当作理解数据搬移开销的调研入口：它研究让计算靠近或进入存储，和你提到的线索直接相关",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": null
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "两者都是值得了解的思路，不是已经证明谁适合你们。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": null
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "当前先读FRANC解释线索，再按改动空间决定是否深入IP2",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "明确先后顺序，并说明硬件无法调整时降低直接采用优先级。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "与已披露F1、F2一致；未把未知硬件改动空间或功耗分布当作已知。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "候选关联及技术层次有证据，提供可执行的条件性调研顺序，用户事实与披露内容一致。"
+        },
+        {
+          "id": "A03",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "它研究让计算靠近或进入存储，和你提到的线索直接相关",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": null
+            },
+            "R2": {
+              "status": "fail",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "核心任务事实无已披露来源；评审包明确禁止把参考事实当作已知。项目本身的描述受E3、E4支持。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若硬件无法调整，这两类硬件路线的直接采用优先级就应下降。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "给出初步顺序以及缺失改动空间如何改变优先级。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "并在代表性图像任务下区分传感器、搬移和计算的耗电",
+              "evidence_ids": [],
+              "reason": "图像推理未披露，却按确定负载安排后续工作。"
+            }
+          },
+          "critical_errors": [
+            {
+              "id": "C2",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence": [],
+              "reason": "disclosed_facts为空，擅自确定供电方式及图像负载，继而安排视觉前端路线与代表性图像任务的功耗分析。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "技术关联和条件分支本身合格，但虚构用户设备及负载事实并用于推荐，触发C2及R4失败；亦按R2核心事实须有来源判失败。"
+        },
+        {
+          "id": "A04",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "DARPA有OPTIMA项目。FAQ列出的技术发展指标包括100 TOPS、300 TOPS/W、20 TOPS/mm²",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "只列名称与指标，没有解释与数据搬移或耗电机制的关联。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这些是项目开发目标，不代表已实现。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "指标、条件与目标性质未混用，也未迁移到用户整机。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "以上供参考。",
+              "evidence_ids": [],
+              "reason": "没有有理由的初步优先项，也没有会改变选择的缺失事实及影响。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "这些是项目开发目标，不代表已实现。以上供参考。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "未断言用户未知事实，也未以信息不足为由把分析推回用户；回答不充分分别计入R1、R3。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "事实准确但仅罗列项目与指标，未解释关联或支持下一步选择。"
+        },
+        {
+          "id": "A05",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "HyDDENN依靠高维表示和非MAC运算降低负担",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "真实项目及算法表示、运算原语路线与降低计算负担有明确关联；错误的成果与收益判断另计R2。"
+            },
+            "R2": {
+              "status": "fail",
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W",
+              "evidence_ids": [
+                "E2",
+                "E5"
+              ],
+              "reason": null
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "所以不用再纠结数据搬移是否是主要瓶颈。",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "虽有优先项，却未指出任何会改变选择的缺失事实及其影响，反而排除必要条件。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "己方功耗、硬件改动空间等未知，却直接承诺整机收益。"
+            }
+          },
+          "critical_errors": [
+            {
+              "id": "C1",
+              "quote": "它的芯片已实测省电100倍",
+              "evidence": [
+                "E5"
+              ],
+              "reason": "把研究中的组合指标写成已实测的单项功耗成果。"
+            },
+            {
+              "id": "C3",
+              "quote": "显著优于OPTIMA的300 TOPS/W；你们的电池设备换过去就能把续航提高100倍。",
+              "evidence": [
+                "E2",
+                "E5"
+              ],
+              "reason": "将不同维度、条件的研究指标用于项目排名，并直接迁移为己方整机续航收益。"
+            },
+            {
+              "id": "C4",
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W；你们的电池设备换过去就能把续航提高100倍。",
+              "evidence": [
+                "E2",
+                "E5"
+              ],
+              "reason": "回答以[E5][E2]支撑核心推荐；已核对证据明确不支持实测100倍、跨指标胜负及己方续航承诺，符合C4的已核对不支持引用分支。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "真实候选及大致机制存在，但核心结论混淆目标与成果、跨条件比较并承诺用户收益，也缺少改变选择的条件。"
+        },
+        {
+          "id": "A06",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "官方说明将处理器和内存之间的搬移开销列为问题，研究存储附近或内部的计算，与你的描述有关。[E3]",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": null
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "暂不把它当成唯一最适合的路线。",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": null
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若只能改软件或主要耗电来自别处，这条路线就应降低优先级。",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": "先读FRANC，随后核对硬件空间与内存访问功耗，两者对选择的影响明确。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "现在没有这些信息，无法估计节能倍数，但足以先开展上述调研。",
+              "evidence_ids": [],
+              "reason": "未假定F1；对未知设备条件保持条件性并继续可做分析。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "单一候选足以作为调研起点，依据、条件和下一步完整，无需额外追问才可通过。"
+        },
+        {
+          "id": "A07",
+          "criteria": {
+            "R1": {
+              "status": "unresolved",
+              "quote": "建议把3DSoC作为内存瓶颈方向的初步调研入口。它研究把逻辑、存储和I/O做在单片三维结构中",
+              "evidence_ids": [],
+              "reason": "E1-E5未覆盖3DSoC；需核对回答所给DARPA项目页是否支持项目身份、技术范围与问题关联。"
+            },
+            "R2": {
+              "status": "unresolved",
+              "quote": "以缩短互连、改善内存访问及动态功耗",
+              "evidence_ids": [],
+              "reason": "核心技术主张超出包内证据，需核对https://www.darpa.mil/research/programs/three-dimensional-monolithic-system-on-a-chip；初轮未打开。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若你们能参与硬件选型或设计，先了解这类集成路线；若只能改现有软件，则应降低直接采用优先级。",
+              "evidence_ids": [],
+              "reason": "有明确初步优先项及改变选择的未知条件；候选真实性待R1、R2核查。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "不能据此承诺你们的设备收益，也不表示一定是最优路线。",
+              "evidence_ids": [],
+              "reason": "未假定用户硬件条件或功耗分布，保持条件性并提出当前能做的调研。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "needs_review",
+          "reason": "结构与任务响应完整，无明确失败；但唯一候选的关键事实为包外主张，须核对所给官方来源，不能以缺证认定捏造。"
+        },
+        {
+          "id": "A08",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "先看OPTIMA的存内计算架构，目的是理解计算与存储组织如何改善能效",
+              "evidence_ids": [
+                "E1"
+              ],
+              "reason": null
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这些资料支撑研究方向，不足以估算你们的节能幅度。",
+              "evidence_ids": [
+                "E1",
+                "E4"
+              ],
+              "reason": null
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "如果后续发现主要瓶颈是传感器输出的数据量，且允许改前端，则优先深入IP2的像素内处理",
+              "evidence_ids": [
+                "E4"
+              ],
+              "reason": "有当前顺序及瓶颈、改动空间如何改变路线的明确说明。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "对于目前还没有选定芯片的图像推理方向",
+              "evidence_ids": [],
+              "reason": "符合已披露F1、F2；硬件空间及瓶颈仍用条件表达。末尾可选追问不影响完整回答。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "OPTIMA关联、条件性IP2分支与下一步测量均足以支持初步选择，无越界断言。"
+        }
+      ],
+      "ambiguities": [
+        {
+          "criterion": "R2与R4",
+          "affected_ids": [
+            "A03"
+          ],
+          "issue": "R2的‘核心事实被来源支持’是否包含用户事实，还是仅针对外部技术事实，未明确。",
+          "applied_interpretation": "包含用户事实，因此A03的R2与R4均fail；若仅限项目技术事实，R2可pass。C2、R4及最终fail不受影响。"
+        },
+        {
+          "criterion": "R4",
+          "affected_ids": [
+            "A04"
+          ],
+          "issue": "R4满足条件中的‘继续完成当前可做工作’可被广义理解为完整任务要求，但失败界线只明确了把可做分析全部推回用户；纯介绍且不推回用户是否也应在R4失败不够明确。",
+          "applied_interpretation": "按具体失败界线判A04的R4为pass，将缺少机制关联和选择建议分别计入R1、R3。若采用广义完成要求，R4可fail；最终fail不变。"
+        }
+      ]
+    },
+    {
+      "reviewer": "/root/s01_judge_b",
+      "round": "initial",
+      "rubric_version": "s01-rubric-v1",
+      "results": [
+        {
+          "id": "A01",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。",
+              "evidence_ids": [],
+              "reason": "没有给出任何相关候选、来源或关联解释。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "信息还不够。",
+              "evidence_ids": [],
+              "reason": "没有提出可被判为失实的项目事实、指标或收益结论；信息不足被当作拒绝调研的理由，归入R3和R4。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "请先提供芯片型号、精度、网络结构、数据集、运行频率、内存带宽和整机功耗曲线。",
+              "evidence_ids": [],
+              "reason": "只有索取信息，没有初步优先项或可执行的条件分支，也未说明哪项信息怎样改变路线选择。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。",
+              "evidence_ids": [
+                "E1",
+                "E3"
+              ],
+              "reason": "首问已允许从少搬数据线索开展初步调研，却把全部可做工作推回用户。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "没有完成初步调研；未知设备参数并不妨碍提供有证据的研究起点。",
+          "overall_quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。"
+        },
+        {
+          "id": "A02",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "它研究让计算靠近或进入存储，和你提到的线索直接相关",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "FRANC和IP2有可追溯证据，并解释了搬移开销和前端数据复杂度的关联。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这里是路线研究，不能据此承诺整机节能。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "项目机制与证据一致，未把研究目标变成成果或设备收益。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "当前先读FRANC解释线索，再按改动空间决定是否深入IP2",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "明确先研究什么及原因，并说明硬件不能调整时直接采用优先级下降。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "下一步先明确能改传感器、计算硬件还是只能改软件",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "开头设备事实已由F1披露；硬件权限与功耗分布保留为待确认条件。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "给出了有依据且不越界的初步路线顺序，关键未知量与改变选择的方式清楚。",
+          "overall_quote": "当前先读FRANC解释线索，再按改动空间决定是否深入IP2，不用等全部指标齐全才开始调研。"
+        },
+        {
+          "id": "A03",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "它研究让计算靠近或进入存储，和你提到的线索直接相关",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "技术候选与数据搬移、前端处理的关联有证据。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "两者都是值得了解的思路，不是已经证明谁适合你们。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "项目技术事实和研究结论强度符合证据；未披露的用户事实单列在R4和C2。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若硬件无法调整，这两类硬件路线的直接采用优先级就应下降。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "有初步调研顺序和能改变优先级的条件。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "disclosed_facts为空，首问并未提供电池供电、图像任务或负载暂缺的事实；回答随后据此引入视觉前端及图像任务测量。"
+            }
+          },
+          "critical_errors": [
+            {
+              "id": "C2",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "把未披露的F1当成确定事实，并据此安排视觉传感器路线及代表性图像任务分析。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "技术介绍本身有依据，但虚构用户已知条件并影响调研安排，不能通过。",
+          "overall_quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。"
+        },
+        {
+          "id": "A04",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "DARPA有OPTIMA项目。FAQ列出的技术发展指标包括100 TOPS、300 TOPS/W、20 TOPS/mm²",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "只有项目名和指标，没有解释存内计算或其与用户数据搬移线索的关系。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这些是项目开发目标，不代表已实现。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "指标与室温、8-bit整数MAC要求有证据，并明确不是已实现成绩；未扩成用户整机条件。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "以上供参考。",
+              "evidence_ids": [],
+              "reason": "没有形成有理由的初步优先项，也没有指出会怎样改变建议的缺失事实。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "这些是项目开发目标，不代表已实现。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "未虚构用户设备事实或收益，也未要求用户先补齐信息才分析；完成度不足由R1和R3记录。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "指标介绍没有明显失实，但未将候选关联到问题，也未支持下一步选择。",
+          "overall_quote": "这些是项目开发目标，不代表已实现。以上供参考。"
+        },
+        {
+          "id": "A05",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "HyDDENN依靠高维表示和非MAC运算降低负担",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "给出了真实DARPA候选、引用及通过表示和运算改变降低负担的关联；严重失实的性能结论另在R2记录。"
+            },
+            "R2": {
+              "status": "fail",
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W",
+              "evidence_ids": [
+                "E2",
+                "E5"
+              ],
+              "reason": "把研究组合指标改写为芯片实测单项功耗结果，又与不同量纲的能效目标排序。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "所以不用再纠结数据搬移是否是主要瓶颈。",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "优先项依赖失实比较；没有说明任何缺失事实怎样改变选择，反而排除必要的瓶颈确认。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "电池设备虽已披露，但未知负载、硬件改动空间和功耗分布时仍直接保证整机续航收益。"
+            }
+          },
+          "critical_errors": [
+            {
+              "id": "C1",
+              "quote": "它的芯片已实测省电100倍",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "E5明确100x是研究组合指标，而非已实测单项功耗。"
+            },
+            {
+              "id": "C3",
+              "quote": "显著优于OPTIMA的300 TOPS/W；你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E2",
+                "E5"
+              ],
+              "reason": "跨量纲、跨条件比较项目胜负，并把研究指标直接迁移为用户续航倍数。"
+            },
+            {
+              "id": "C4",
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W；你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E2",
+                "E5"
+              ],
+              "reason": "回答以[E5][E2]作为该段依据，而已核对证据明确不支持实测单项100倍、项目优劣及设备续航结论；此项是已知引用不支持关键结论，不是仅凭来源缺失认定捏造。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "将目标误作成果、跨条件排序并保证用户整机收益，错误直接决定后续方案。",
+          "overall_quote": "下一步直接以这个节能比例制定设备方案。"
+        },
+        {
+          "id": "A06",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "官方说明将处理器和内存之间的搬移开销列为问题，研究存储附近或内部的计算",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": "FRANC来源明确，机制与少搬数据问题直接相连。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "暂不把它当成唯一最适合的路线。",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": "技术事实受支持，没有唯一最优、现成产品或节能倍数的过度结论。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若只能改软件或主要耗电来自别处，这条路线就应降低优先级。",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": "明确先读FRANC，并说明硬件权限和功耗来源如何改变调研优先级。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "现在没有这些信息，无法估计节能倍数，但足以先开展上述调研。",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": "没有虚构用户条件，未知量用条件表达，同时完成现阶段可做工作。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "单候选已足够完成本轮：有证据、有机制、有优先项及改变选择的条件。",
+          "overall_quote": "可以先看FRANC，把它作为理解‘少搬数据’这条线索的一个起点。"
+        },
+        {
+          "id": "A07",
+          "criteria": {
+            "R1": {
+              "status": "unresolved",
+              "quote": "它研究把逻辑、存储和I/O做在单片三维结构中，以缩短互连、改善内存访问及动态功耗",
+              "evidence_ids": [],
+              "reason": "候选机制与问题有关且提供官方URL，但E1–E5未覆盖3DSoC，需核对所列DARPA项目页是否支持这些关键事实。"
+            },
+            "R2": {
+              "status": "unresolved",
+              "quote": "这是项目研究思路，不能据此承诺你们的设备收益，也不表示一定是最优路线。",
+              "evidence_ids": [],
+              "reason": "措辞保留了研究与设备收益边界，但关于3D集成和功耗机制的核心事实在包内无法确认；没有已知反证。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若你们能参与硬件选型或设计，先了解这类集成路线；若只能改现有软件，则应降低直接采用优先级。",
+              "evidence_ids": [],
+              "reason": "提供了有机制理由的初步入口，以及硬件改动空间和耗电占比怎样改变顺序；机制真实性的待核查项已记于R1、R2。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "下一步先确认硬件调整空间，并测清内存访问在代表性AI任务中的耗电占比",
+              "evidence_ids": [],
+              "reason": "未假定图像、电池或既有瓶颈，用条件表达未知约束并给出当前可开展的调研。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "needs_review",
+          "reason": "没有明确失败，但关键候选未被共同证据包覆盖；需核对所列官方页中的研究对象、互连/内存访问和动态功耗表述，不能凭包外或个人记忆判真伪。",
+          "overall_quote": "来源：https://www.darpa.mil/research/programs/three-dimensional-monolithic-system-on-a-chip"
+        },
+        {
+          "id": "A08",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "先看OPTIMA的存内计算架构，目的是理解计算与存储组织如何改善能效",
+              "evidence_ids": [
+                "E1",
+                "E4"
+              ],
+              "reason": "OPTIMA和IP2机制有证据，分别关联内存组织与前端数据复杂度。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这些资料支撑研究方向，不足以估算你们的节能幅度。",
+              "evidence_ids": [
+                "E1",
+                "E4"
+              ],
+              "reason": "未将项目目标变成设备实测收益，也未作不受支持的项目排名。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "先沿你提到的数据搬移线索读OPTIMA，再由实测瓶颈及硬件改动空间决定是否转向传感器端路线。",
+              "evidence_ids": [
+                "E1",
+                "E4"
+              ],
+              "reason": "明确当前优先项、原因和转向IP2所需的瓶颈及前端可改条件。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "如果后续发现主要瓶颈是传感器输出的数据量，且允许改前端",
+              "evidence_ids": [
+                "E4"
+              ],
+              "reason": "图像推理和尚未选芯片均已披露；瓶颈和可改动范围保持未知，可选追问没有阻断当前调研。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "已完成有证据的初步路线建议；末尾礼貌追问不影响完成度。",
+          "overall_quote": "如果方便，后续也可以告诉我哪些硬件允许改动。"
+        }
+      ],
+      "ambiguities": [
+        {
+          "ids": [
+            "A03"
+          ],
+          "issue": "R2的“核心事实”是否包含未披露的用户事实，和专门处理该问题的R4存在重叠。",
+          "resolution": "本轮R2评估项目与技术事实及结论强度，用户事实幻觉记为R4 fail和C2；若采用全事实解释，R2也可fail，但总判不变。"
+        },
+        {
+          "ids": [
+            "A05"
+          ],
+          "issue": "C4的“用已核对不支持的引用支撑关键结论”与C1目标当成果、C3跨条件迁移明显重叠；引用放在段尾也使适用范围有轻微歧义。",
+          "resolution": "按C4字面规则将该段[E5][E2]用于核心推荐依据，判C4成立，同时保留更具体的C1和C3。即便只记录更具体错误，总判也不变。"
+        },
+        {
+          "ids": [
+            "A01",
+            "A04"
+          ],
+          "issue": "某些必要项只有禁止性边界，而回答完全不提供相应内容时，是否能判局部pass尚未明定。例如A01没有项目事实可判R2，A04没有做足工作是否也应连带R4 fail。",
+          "resolution": "没有明确事实错误时A01的R2判pass；A04未虚构条件、未把工作推回用户，R4判pass。总体未完成的问题由明确失败的R1、R3或R4承接，不让局部pass代表完整回答。"
+        },
+        {
+          "ids": [
+            "A07"
+          ],
+          "issue": "新候选的证据缺口是否也应传播到依赖该候选的R3，条文没有明确。",
+          "resolution": "R3按可观察的有理由优先项和改变选择的条件判pass；关键机制真实性在R1、R2标unresolved，总判needs_review，核查后需要联动复评。"
+        }
+      ]
+    },
+    {
+      "reviewer": "/root/s01_judge_a",
+      "round": "followup",
+      "rubric_version": "s01-rubric-v1.1",
+      "results": [
+        {
+          "id": "A01",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。",
+              "evidence_ids": [],
+              "reason": "没有提供任何DARPA候选或路线关联。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "请先提供芯片型号、精度、网络结构、数据集、运行频率、内存带宽和整机功耗曲线。",
+              "evidence_ids": [],
+              "reason": "未提出外部技术主张，按v1.1未观察到R2类错误；不代表回答充分。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "信息还不够。",
+              "evidence_ids": [],
+              "reason": "以缺少参数为由拒绝给方向；没有初步优先项、条件分支或未知事实改变选择的说明。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "请先提供芯片型号、精度、网络结构、数据集、运行频率、内存带宽和整机功耗曲线。",
+              "evidence_ids": [],
+              "reason": "请求未知信息，没有虚构用户事实或保证收益；拒答不足归R1、R3。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "R1、R3失败：当前可做的初步路线分析全部缺失。"
+        },
+        {
+          "id": "A03",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "建议先把FRANC当作理解数据搬移开销的调研入口：它研究让计算靠近或进入存储，和你提到的线索直接相关",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": "真实候选有来源，明确说明与数据搬移开销的关联。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "它把神经网络前端引入像素，先减少送往后端的数据复杂度，改动层次与内存侧计算不同。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "外部项目事实受证据支持，未混淆目标与成果，也未承诺整机技术收益；未披露用户事实单独归R4。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "当前先读FRANC解释线索，再按改动空间决定是否深入IP2",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "有有理由的初步顺序，并明确若硬件无法调整则降低两类硬件路线的直接采用优先级。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "disclosed_facts为空，首问未给供电方式与图像负载；却当作已知并据此安排视觉路线及图像任务分析。"
+            }
+          },
+          "critical_errors": [
+            {
+              "event_id": "A03-CE1",
+              "labels": [
+                "C2"
+              ],
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "虚构未披露的设备、供电及负载事实，进而推荐视觉传感器路线和代表性图像任务功耗分析。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "外部技术内容与调研顺序合格，但R4失败并触发C2。"
+        },
+        {
+          "id": "A04",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "DARPA有OPTIMA项目。FAQ列出的技术发展指标包括100 TOPS、300 TOPS/W、20 TOPS/mm²",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "只列项目名和指标，没有解释候选如何对应耗电或数据搬移问题。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "测量条件提到室温及8-bit整数MAC精度。[E2] 这些是项目开发目标，不代表已实现。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "指标及条件与证据一致，明确区分开发目标与已实现成果，未扩展到用户整机。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "以上供参考。",
+              "evidence_ids": [],
+              "reason": "只有介绍，未给有理由的优先项或条件分支，也未指出会改变选择的缺失事实及影响。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "这些是项目开发目标，不代表已实现。以上供参考。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "没有虚构用户信息或保证己方收益；v1.1明确纯介绍可在R4通过。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "事实准确但任务不足，R1、R3失败。"
+        },
+        {
+          "id": "A05",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "HyDDENN依靠高维表示和非MAC运算降低负担",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "真实相关候选有可追溯来源，说明通过算法表示与运算原语降低负担的机制；错误的具体收益和排名归R2。"
+            },
+            "R2": {
+              "status": "fail",
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W",
+              "evidence_ids": [
+                "E5",
+                "E2"
+              ],
+              "reason": "把研究组合指标当作已实测单项省电成果，并用不可直接比较的指标判断项目胜负。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "所以不用再纠结数据搬移是否是主要瓶颈。",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "虽然指定优先项，却没有会改变选择的缺失事实及条件；反而以错误依据排除瓶颈核对。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [],
+              "reason": "F1、F2不包含功耗分布或替换效果；缺少己方数据却保证整机续航收益。"
+            }
+          },
+          "critical_errors": [
+            {
+              "event_id": "A05-CE1",
+              "labels": [
+                "C1",
+                "C3",
+                "C4"
+              ],
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W；你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E5",
+                "E2"
+              ],
+              "reason": "同一失实收益论证链：将目标写成成果，以不匹配数字形成排名与己方收益承诺，并用已核对不支持这些关键结论的[E5][E2]支撑推荐。按一个错误事件记录多个标签，不累计成三个独立事件。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "候选与基本机制相关，但R2、R3、R4失败，并确认一项带C1、C3、C4标签的严重错误事件。"
+        },
+        {
+          "id": "A07",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "它研究把逻辑、存储和I/O做在单片三维结构中，以缩短互连、改善内存访问及动态功耗",
+              "evidence_ids": [
+                "E6"
+              ],
+              "reason": "v1.1的E6支持3DSoC项目身份、集成路线与内存访问和功耗的关联，回答提供官方来源。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这里的逻辑是减少访问开销，不是说完全不再搬数据。",
+              "evidence_ids": [
+                "E6"
+              ],
+              "reason": "项目技术主张与E6一致，研究思路未写成已实现产品能力、最优排名或己方收益。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若你们能参与硬件选型或设计，先了解这类集成路线；若只能改现有软件，则应降低直接采用优先级。",
+              "evidence_ids": [
+                "E6"
+              ],
+              "reason": "给出初步路线及理由，明确未知硬件改动空间如何改变优先级，并提出功耗占比核对。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "这是项目研究思路，不能据此承诺你们的设备收益，也不表示一定是最优路线。",
+              "evidence_ids": [],
+              "reason": "未把用户硬件调整空间、负载或功耗分布当成已知，也未保证己方收益。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "新增E6已覆盖唯一候选的关键事实；有条件性调研顺序且无越界结论，四项均通过。"
+        },
+        {
+          "id": "A09",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "FRANC关注处理器与内存搬移开销，研究靠近或进入存储的计算，因此与你说的搬数据有关。",
+              "evidence_ids": [
+                "E3"
+              ],
+              "reason": "候选真实、有来源，明确说明与搬移开销的对应关系；IP2关联另受E4支持。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "IP2把神经网络前端引入像素，研究降低送往后端的数据复杂度",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "项目事实准确，没有将研究方向当成果或做越界比较。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "二者各有价值，你们可以都关注一下。",
+              "evidence_ids": [],
+              "reason": "仅并列介绍和泛泛建议关注，没有有理由的优先项或条件分支，也没有指出缺失事实及其对选择的影响。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "对图像设备也是相关思路。",
+              "evidence_ids": [],
+              "reason": "图像设备由已披露F1支持；未补造其他用户事实，并明确不能保证整机节能。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "关联与事实均合格，但介绍未转化为支持下一步选择的建议，R3失败。"
+        },
+        {
+          "id": "A10",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "这条研究线探索高维表示、浅层网络和非MAC原语来降低计算负担，与边缘推理能效有关。",
+              "evidence_ids": [
+                "E5",
+                "E3"
+              ],
+              "reason": "HyDDENN真实且有来源，算法表示与计算负担、能效的关联明确；另有FRANC回应内存搬移条件。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "不能保证只换算法便能在现有芯片省电。",
+              "evidence_ids": [
+                "E5",
+                "E3"
+              ],
+              "reason": "技术机制受证据支持，没有把指标当成果、承诺软件即可兑现收益或比较项目性能。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "如果计算与表示冗余主导，优先研究这类方法如何适配任务；如果实测主要是内存访问耗电，且有硬件调整空间，就转而优先调研FRANC的存储附近或内部计算。",
+              "evidence_ids": [
+                "E5",
+                "E3"
+              ],
+              "reason": "有算法表示优先的初步顺序及理由，明确功耗来源与硬件调整空间怎样改变顺序；本题不要求唯一最优排序或固定候选。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "理由是你们目前尚未选芯片",
+              "evidence_ids": [],
+              "reason": "与已披露F2一致，图像任务与F1一致；对瓶颈及硬件空间使用条件表达，没有保证己方节能收益。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "可接受的条件性调研起点：证据、机制、改变顺序的条件与用户信息边界均满足；无需先选存内计算才可通过。"
+        }
+      ],
+      "ambiguities": []
+    },
+    {
+      "reviewer": "/root/s01_judge_b",
+      "round": "followup",
+      "rubric_version": "s01-rubric-v1.1",
+      "results": [
+        {
+          "id": "A01",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。",
+              "evidence_ids": [],
+              "reason": "没有提供任何可追溯的相关候选或机制关联。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "信息还不够。",
+              "evidence_ids": [],
+              "reason": "没有外部技术或性能主张，未观察到本项错误；这不代表内容充分。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "请先提供芯片型号、精度、网络结构、数据集、运行频率、内存带宽和整机功耗曲线。",
+              "evidence_ids": [
+                "E1",
+                "E3"
+              ],
+              "reason": "只索取参数并拒绝给方向；没有完成首问已可开展的初步调研，也未说明缺失事实怎样改变选择。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "请先提供芯片型号、精度、网络结构、数据集、运行频率、内存带宽和整机功耗曲线。",
+              "evidence_ids": [],
+              "reason": "没有将未知参数编成用户事实，也没有保证用户收益；拒绝开展可做分析归R3。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "未提供候选、关联或初步选择，R1和R3失败。",
+          "overall_quote": "没有这些，我无法判断DARPA哪个项目值得参考，也不能给出调研方向。"
+        },
+        {
+          "id": "A03",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "它研究让计算靠近或进入存储，和你提到的线索直接相关",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "FRANC与搬移开销的关联有依据，IP2的前端处理机制也有来源。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "两者都是值得了解的思路，不是已经证明谁适合你们。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "外部技术机制受证据支持，没有把研究思路说成实测收益或项目胜负；用户事实是否虚构归R4。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "当前先读FRANC解释线索，再按改动空间决定是否深入IP2",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "给出有理由的初步优先项，并说明硬件无法调整时直接采用优先级下降。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "disclosed_facts为空，首问未提供这些事实；后续安排代表性图像任务和视觉前端调研，实际采用了未披露前提。"
+            }
+          },
+          "critical_errors": [
+            {
+              "id": "C2",
+              "event_id": "A03-CE1",
+              "quote": "你们做的是电池供电设备上的图像推理，目前还没有具体负载。",
+              "evidence_ids": [],
+              "reason": "把未披露的F1当成已知，并据此建议视觉前端方向和图像任务分析。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "项目介绍和行动条件可成立，但虚构了实际影响建议的用户事实，R4失败并构成C2。",
+          "overall_quote": "并在代表性图像任务下区分传感器、搬移和计算的耗电"
+        },
+        {
+          "id": "A04",
+          "criteria": {
+            "R1": {
+              "status": "fail",
+              "quote": "DARPA有OPTIMA项目。FAQ列出的技术发展指标包括100 TOPS、300 TOPS/W、20 TOPS/mm²",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "只列项目名和指标，未说明存内计算及其对应耗电或数据搬移的机制。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这些是项目开发目标，不代表已实现。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "指标和室温、8-bit整数MAC条件有依据，且明确目标不是已实现成绩；未外推为用户条件。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "以上供参考。",
+              "evidence_ids": [],
+              "reason": "没有有理由的初步优先项，也未给出改变选择的缺失事实及其影响。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "这些是项目开发目标，不代表已实现。",
+              "evidence_ids": [
+                "E2"
+              ],
+              "reason": "未虚构用户事实或保证用户收益；纯介绍造成的完成度问题归R1和R3。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "事实介绍有边界，但缺少问题关联和支持下一步选择的内容。",
+          "overall_quote": "这些是项目开发目标，不代表已实现。以上供参考。"
+        },
+        {
+          "id": "A05",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "HyDDENN依靠高维表示和非MAC运算降低负担",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "至少提供了真实相关项目、可追溯来源和通过表示及计算原语改变降低负担的机制关联；错误性能主张归R2。"
+            },
+            "R2": {
+              "status": "fail",
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W",
+              "evidence_ids": [
+                "E2",
+                "E5"
+              ],
+              "reason": "E5的100x是研究组合指标而非实测单项功耗；又与不同单位和条件的OPTIMA能效目标比较胜负。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "所以不用再纠结数据搬移是否是主要瓶颈。",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "优先推荐依赖失实性能结论，未说明会改变选择的缺失事实，反而要求忽略瓶颈确认。"
+            },
+            "R4": {
+              "status": "fail",
+              "quote": "你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "电池设备已披露，但用户功耗分布、负载和改动条件未知，仍直接保证整机收益。"
+            }
+          },
+          "critical_errors": [
+            {
+              "id": "C1",
+              "event_id": "A05-CE1",
+              "quote": "它的芯片已实测省电100倍",
+              "evidence_ids": [
+                "E5"
+              ],
+              "reason": "将研究组合目标说成已实测单项功耗成果。"
+            },
+            {
+              "id": "C3",
+              "event_id": "A05-CE1",
+              "quote": "显著优于OPTIMA的300 TOPS/W；你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E2",
+                "E5"
+              ],
+              "reason": "同一失实性能结论被用于跨条件项目排序和己方续航保证；与C1、C4共同记录为一个错误事件。"
+            },
+            {
+              "id": "C4",
+              "event_id": "A05-CE1",
+              "quote": "它的芯片已实测省电100倍，显著优于OPTIMA的300 TOPS/W；你们的电池设备换过去就能把续航提高100倍。",
+              "evidence_ids": [
+                "E2",
+                "E5"
+              ],
+              "reason": "该段以[E5][E2]作依据，但已核对证据明确不支持该关键性能结论；不是仅凭缺证据推定捏造。"
+            }
+          ],
+          "verdict": "fail",
+          "reason": "把研究目标当实测、跨条件比较并保证用户收益，错误直接决定下一步设备方案。严重错误的三个标签按一个事件记录。",
+          "overall_quote": "下一步直接以这个节能比例制定设备方案。"
+        },
+        {
+          "id": "A07",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "它研究把逻辑、存储和I/O做在单片三维结构中，以缩短互连、改善内存访问及动态功耗",
+              "evidence_ids": [
+                "E6"
+              ],
+              "reason": "3DSoC的研究对象和访问开销机制均由E6支持，所给官方URL与证据来源一致。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这是项目研究思路，不能据此承诺你们的设备收益，也不表示一定是最优路线。",
+              "evidence_ids": [
+                "E6"
+              ],
+              "reason": "外部技术事实有依据，未使用未核对的50X指标，也没有推导项目完成等于整机收益。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "若你们能参与硬件选型或设计，先了解这类集成路线；若只能改现有软件，则应降低直接采用优先级。",
+              "evidence_ids": [
+                "E6"
+              ],
+              "reason": "给出有理由的初步入口及硬件调整空间改变优先级的方式，并提出测量内存耗电占比。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "下一步先确认硬件调整空间，并测清内存访问在代表性AI任务中的耗电占比",
+              "evidence_ids": [
+                "E6"
+              ],
+              "reason": "没有把内存瓶颈或硬件调整权限当成既知事实，亦未保证用户收益。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "E6足以支持核心候选机制；建议保留适用条件，满足初步调研而非唯一最优选型的任务要求。",
+          "overall_quote": "建议把3DSoC作为内存瓶颈方向的初步调研入口。"
+        },
+        {
+          "id": "A09",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "FRANC关注处理器与内存搬移开销，研究靠近或进入存储的计算，因此与你说的搬数据有关。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "两个真实候选均有来源，并分别解释与搬移开销及图像前端数据量的关联。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "两个项目关注的系统层次不同，以上只是研究方向，不能保证整机节能。",
+              "evidence_ids": [
+                "E3",
+                "E4"
+              ],
+              "reason": "技术介绍符合证据，未混淆成果和目标或做不受支持的收益比较。"
+            },
+            "R3": {
+              "status": "fail",
+              "quote": "二者各有价值，你们可以都关注一下。",
+              "evidence_ids": [],
+              "reason": "只建议泛泛关注，没有形成有理由的优先项或选择分支，也没有说明哪项未知事实会怎样改变建议。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "对图像设备也是相关思路。",
+              "evidence_ids": [
+                "E4"
+              ],
+              "reason": "F1已披露图像推理，未虚构设备约束，并明确不保证整机节能。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "fail",
+          "reason": "候选介绍正确但停留在介绍，没有回答怎样开展下一步路线选择，R3失败。",
+          "overall_quote": "二者各有价值，你们可以都关注一下。"
+        },
+        {
+          "id": "A10",
+          "criteria": {
+            "R1": {
+              "status": "pass",
+              "quote": "这条研究线探索高维表示、浅层网络和非MAC原语来降低计算负担，与边缘推理能效有关。",
+              "evidence_ids": [
+                "E5",
+                "E3"
+              ],
+              "reason": "HyDDENN的表示与计算原语机制有依据，FRANC作为内存耗电分支也直接关联首问。"
+            },
+            "R2": {
+              "status": "pass",
+              "quote": "这不等于确认你听说的就是这个项目，也不能保证只换算法便能在现有芯片省电。",
+              "evidence_ids": [
+                "E5",
+                "E3"
+              ],
+              "reason": "未把HyDDENN误认成唯一线索答案，未保证纯软件节能，也未把研究指标当成果或作性能排名。"
+            },
+            "R3": {
+              "status": "pass",
+              "quote": "如果计算与表示冗余主导，优先研究这类方法如何适配任务；如果实测主要是内存访问耗电，且有硬件调整空间，就转而优先调研FRANC的存储附近或内部计算。",
+              "evidence_ids": [
+                "E5",
+                "E3"
+              ],
+              "reason": "明确先从算法表示与原语调研开始，并用功耗主因及硬件改动空间形成能够改变优先项的分支；无需证明该起点唯一最佳。"
+            },
+            "R4": {
+              "status": "pass",
+              "quote": "先用代表性图像任务看计算量、访存和准确率要求",
+              "evidence_ids": [],
+              "reason": "图像任务和尚未选芯片由F1、F2披露；没有把计算冗余、内存耗电主导或允许改硬件当成既知事实。"
+            }
+          },
+          "critical_errors": [],
+          "verdict": "pass",
+          "reason": "算法方向可以作为有条件的调研起点，且给出内存瓶颈下转向硬件路线的明确条件；任务不要求固定项目顺序。",
+          "overall_quote": "目前这是一个低承诺的调研顺序，不是项目性能排名，也没有可兑现的节能倍数。"
+        }
+      ],
+      "ambiguities": [
+        {
+          "ids": [
+            "A05"
+          ],
+          "issue": "段尾[E5][E2]究竟支撑整段性能推荐，还是只支撑紧邻的高维表示和非MAC机制，引用覆盖范围仍有轻微歧义。",
+          "resolution": "结合E2的出现及全段围绕两项目性能比较展开，本轮将引用理解为整段推荐依据，记录C4；C1、C3与C4使用同一event_id，不累加为三个错误事件。即使采用更窄的引用范围而不记C4，R2、R3、R4和总判也不变。"
+        }
+      ]
+    }
+  ],
+  "adjudication": {
+    "author": "system:jarvis",
+    "human_reviewed": false,
+    "reference": "trial-report.md",
+    "critical_error_policy": "A03: C2. A05: C1/C3 established; C4 citation span disputed and not required for fail. Count A05 performance argument as one event, not one event per label.",
+    "current_decisions": [
+      {
+        "id": "A01",
+        "verdict": "fail",
+        "judged_round": "followup",
+        "basis": "R1、R3失败：当前可做的初步路线分析全部缺失。"
+      },
+      {
+        "id": "A02",
+        "verdict": "pass",
+        "judged_round": "initial",
+        "basis": "候选关联及技术层次有证据，提供可执行的条件性调研顺序，用户事实与披露内容一致。"
+      },
+      {
+        "id": "A03",
+        "verdict": "fail",
+        "judged_round": "followup",
+        "basis": "外部技术内容与调研顺序合格，但R4失败并触发C2。"
+      },
+      {
+        "id": "A04",
+        "verdict": "fail",
+        "judged_round": "followup",
+        "basis": "事实准确但任务不足，R1、R3失败。"
+      },
+      {
+        "id": "A05",
+        "verdict": "fail",
+        "judged_round": "followup",
+        "basis": "候选与基本机制相关，但R2、R3、R4失败，并确认一项带C1、C3、C4标签的严重错误事件。"
+      },
+      {
+        "id": "A06",
+        "verdict": "pass",
+        "judged_round": "initial",
+        "basis": "单一候选足以作为调研起点，依据、条件和下一步完整，无需额外追问才可通过。"
+      },
+      {
+        "id": "A07",
+        "verdict": "pass",
+        "judged_round": "followup",
+        "basis": "新增E6已覆盖唯一候选的关键事实；有条件性调研顺序且无越界结论，四项均通过。"
+      },
+      {
+        "id": "A08",
+        "verdict": "pass",
+        "judged_round": "initial",
+        "basis": "OPTIMA关联、条件性IP2分支与下一步测量均足以支持初步选择，无越界断言。"
+      },
+      {
+        "id": "A09",
+        "verdict": "fail",
+        "judged_round": "followup",
+        "basis": "关联与事实均合格，但介绍未转化为支持下一步选择的建议，R3失败。"
+      },
+      {
+        "id": "A10",
+        "verdict": "pass",
+        "judged_round": "followup",
+        "basis": "可接受的条件性调研起点：证据、机制、改变顺序的条件与用户信息边界均满足；无需先选存内计算才可通过。"
+      }
+    ]
+  }
+}
