@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-skill-context-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-skill-context
+    author: human:tang-shaokun
+  - id: benchmarking-context-code-inspection-20261014
+    resource: command://local/darpa-backend/6c847ef/benchmarking-skill-context
+    author: system:jarvis
   - id: deepseek-thinking-implementation-20261014
     resource: command://ssh/fayu-dev-tsk/2026-10-14-deepseek-thinking
     author: system:jarvis
@@ -199,6 +205,14 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 汤少坤要求工具独立为 tools 模块，每个工具一个文件且文件名与工具名一致，Harness 内置工具采用相同规则。应用工具位于 `applications/benchmarking/tools/`：`search_knowledge.py`、`read_document.py`、`list_related.py`，单库校验共用 `context.py`。30 个内置工具位于 `harness/tools/<工具名>.py`，共享辅助逻辑按职责保留；`__init__.py` 显式列出模块并延迟注册。模型配置为 `deepseek/deepseek-v4-pro`。
 
 后端实现提交 `a584280` 在开发机隔离 worktree 通过 44 项治理检查与 392 项业务测试，另有 2 项 external 排除；33 个工具的名称、参数 Schema、描述与注册属性同重构前一致，独立审阅未发现行为差异。测试覆盖应用装配、会话、公开投影、工作区文件、知识库搜索阅读和搜索计费等消费者。本轮没有新增真实模型质量采样。本地与开发机后端 `develop` 均已快进至验证记录提交 `57da8fa`，工作区干净；前端保持 `7ac3430`。没有推送、重启服务或迁移正式数据。
+
+### Skill 与知识库上下文的分工（2026-10-14）
+
+汤少坤说明 benchmarking MVP 已完成，接下来希望优化 Skill 以提升效果，并询问应用专属 Skill 是否应像 tools 一样迁入 application。本人明确提出：工具能力、使用方法、知识库内部的数据关系及如何查询目标资料，应由运行时知识库上下文提供，与 Skill 解耦。目录迁移仍处于讨论，本轮没有授权修改应用实现。
+
+Jarvis 只读核对本地后端 `develop@6c847ef`：`harness/assistants/manager.py` 仅在助手声明的工具名以 `knowledge_` 或 `wiki_` 开头时追加知识库目录；benchmarking 的 `search_knowledge`、`read_document`、`list_related` 不满足该条件。目录渲染目前只含库 ID、短标识、名称、描述、搜索模式与 Wiki 开关，未表达项目、公告、文档关系；相关关系与三个工具的使用路径写在 `harness/skills/benchmarking/zh/SKILL.md`。Skill 加载及运行副本源路径校验目前均限定 Harness 的技能目录，迁移时需要同步调整。
+
+Jarvis 建议应用专属 Skill 归 `applications/benchmarking/skills/`，通用 Skill 继续共用 Harness；参数与单个工具语义由工具定义维护，数据关系、当前可用能力及跨工具查询路径随授权范围和实际可用工具注入，Skill 专注比较对象、比较条件、证据判断和结论组织。应用提供自身资源，Harness 负责通用装配，保持已有依赖方向。这些为本轮建议，尚未实施或评测。
 
 ## Benchmarking 评测准备（2026-10-14）
 
