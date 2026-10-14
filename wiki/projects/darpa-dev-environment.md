@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-grouped-summaries-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
+  - id: benchmarking-summary-coverage-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-benchmarking-summary-coverage
+    author: system:jarvis
   - id: owner-benchmarking-related-materials-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -105,7 +111,9 @@ sources:
 
 本人随后明确要求给 chat 应用改名，提出 test/default 并允许 Jarvis 选择具体名称；persona 主助手改为 persona/default；知识库搜索删除单条 query 参数、统一使用 queries。Jarvis 选择 test／test/default 表达当前测试应用定位。本人同时询问检索阈值、版本／哈希、片段类型、证据清单、定位 ID、降级、短标识和重复标记的用途，并要求参照 WeKnora 与行业实现。已保存[源码参照与接口修订](../../research/darpa/benchmarking-retrieval-design-20261014.md)，其中字段删留是 Jarvis 的设计建议，尚未视为本人全部批准；当前尚未更名远端应用、修改工具或迁移会话。
 
-本人继续明确倾向模型只接收一种标识：短标识由系统映射，或直接不用短标识；并询问 benchmarking 固定 KB、搜索返回项目／公告 ID 后是否还需独立工具，以及能否从项目、公告、文档双向查询关联资料。Jarvis 的当前建议为真实 ID、应用配置固定单库且工具省略 KB 参数、搜索返回直接 metadata、一个按主体分页的 benchmarking_list_related 工具。该建议已对照现有关系查询并通过独立设计审阅；具体接口见上方修订文档，尚未实现，不将助手的技术选择记为本人已确认。
+本人继续明确倾向模型只接收一种标识：短标识由系统映射，或直接不用短标识；并询问 benchmarking 固定 KB、搜索返回项目／公告 ID 后是否还需独立工具，以及能否从项目、公告、文档双向查询关联资料。随后要求关联结果携带 title、summary，按项目—公告结构分组，模型工具直接叫 list_related，无需应用前缀。Jarvis 的当前建议为真实 ID、应用配置固定单库且工具省略 KB 参数，以及 search_knowledge、read_document、list_related 三个动作名称；list_related 返回标题和摘要卡片，项目先展开直接资料与公告，公告再展开正文、附件及项目，各组独立分页。方案已对照现有关系和摘要实现并通过独立设计审阅，具体接口见上方修订文档；尚未实现，不将助手的全部技术选择记为本人已确认。
+
+2026-10-14，Jarvis 以只读事务核查正式 KB 的可读集合（completed、enabled、未删除）：825 份 program_page、4,712 份 notice_page、8,384 份 notice_attachment，共 13,921 份文档全部有启用且未删除的 summary chunk，以及 completed 的中文摘要。该快照支持复用现有摘要，不保证后来新增或重新处理的材料始终具备摘要；本轮未触发摘要生成或修改数据。
 
 ## Benchmarking 评测准备（2026-10-14）
 

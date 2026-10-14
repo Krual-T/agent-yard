@@ -1,10 +1,12 @@
 # Benchmarking 检索工具：字段取舍与实现参照
 
-日期：2026-10-14。状态：命名、字段删留及固定知识库、真实 ID、关联入口方案已通过独立审阅；尚未修改远端代码。旧会话迁移、在途调用升级和行为验证仍属于实施验收。本文说明模型接口、内部检索接口及应用范围；外部项目的设计不作为检索效果证明。
+日期：2026-10-14。状态：固定知识库、真实 ID、工具命名、摘要和分组方案已通过独立审阅；尚未修改远端代码。旧会话迁移、在途调用升级和行为验证仍属于实施验收。本文说明模型接口、内部检索接口及应用范围；外部项目的设计不作为检索效果证明。
 
 需求来源：汤少坤要求将 chat 应用更名，建议 test/default 并允许选择更合适的名称；persona 助手改为 persona/default；搜索只保留 queries。本人询问阈值、版本、哈希、片段类型、证据清单、命中 ID、降级、短标识与重复标记的必要性，并要求参照 WeKnora 及行业实现。前三项属于明确修改要求，其余是本轮待解释的设计取舍。
 
 后续要求：模型接收一种标识即可，可以只收短标识由系统映射，或者直接使用真实标识；讨论 benchmarking 固定知识库、搜索返回业务 ID，以及项目、公告、文档之间的双向材料查询。本文选择真实 ID、应用固定单库范围和一个按主体列关联的工具。
+
+最新要求：关联对象返回 id、title、summary，按项目—公告结构分组；模型侧工具名称采用 list_related。本文以分组结果逐层展开材料，摘要复用现有记录和已生成的文档摘要。
 
 ## 命名
 
@@ -121,13 +123,13 @@ type BenchmarkingSearchResult = {
 
 收窄投影发生在 agent_search_service 完成单次／多次检索、证据校验、合并、来源归因之后；通用结果继续带真实 KB ID，benchmarking 入口再隐藏固定范围及短标识字段。搜索跨调用清空 content 的逻辑删除，内部证据字段保留至算法完成。管理端 SearchResponse 保持现有内部结构。benchmarking 为单库，因此 degradations 只需 code；范围中的唯一 KB 不支持 mode 时直接返回领域错误。
 
-`benchmarking_read_document(document_id, chunk_id?, offset=0, limit=5, content_offset=0)` 从注入范围取得 KB，沿用现有分页、长段续读及原文预算，增加 chunk 定位和片段 source_url，返回中隐藏固定 KB。chunk_id 与位置参数的约束见 MVP 阅读章节。
+`read_document(document_id, chunk_id?, offset=0, limit=5, content_offset=0)` 从注入范围取得 KB，沿用现有分页、长段续读及原文预算，增加 chunk 定位和片段 source_url，返回中隐藏固定 KB。chunk_id 与位置参数的约束见 MVP 阅读章节。
 
-应用在 `applications/benchmarking/tools.py` 使用现有 ToolManager.register 注册 `benchmarking_search`、`benchmarking_read_document` 和下述 `benchmarking_list_related`，由 bootstrap 导入注册。专用签名绑定服务端范围，调用现有知识库 Agent service/repository；共有搜索准备与阅读逻辑原位提取复用。ToolManager 无需动态改写 Schema，Harness 不反向导入应用。test、persona 沿用通用知识库选择接口。新增的是三个专用注册入口，搜索、阅读已有实现；新增业务能力只有关联枚举。
+应用在 `applications/benchmarking/tools.py` 使用现有 ToolManager.register 注册 `search_knowledge`、`read_document` 和 `list_related`，由 bootstrap 导入注册。模型看到动作名称；应用目录负责代码归属、固定范围及 allowlist。当前 Agent 模块不存在这三个函数名，与通用 knowledge_search、knowledge_read_document 区分。专用签名绑定服务端范围，调用现有知识库 Agent service/repository；共有搜索准备与阅读逻辑原位提取复用。ToolManager 无需动态改写 Schema 或新增别名层，Harness 不反向导入应用。test、persona 沿用通用知识库选择接口。新增的是三个专用注册入口，搜索、阅读已有实现；新增业务能力只有关联枚举。
 
 ## 按主体列出关联对象
 
-搜索结果携带 program_nids、notice_ids 可以提供关联查询入口。内容搜索仍按查询相关度排序、最多返回 20 个片段，无法保证列全项目或公告的材料。`benchmarking_list_related` 根据已有关系枚举，在当前授权可读范围内分页返回完整结果，不要求提供内容查询词。
+搜索结果携带 program_nids、notice_ids 可以提供关联查询入口。内容搜索仍按查询相关度排序、最多返回 20 个片段，无法保证列全项目或公告的材料。`list_related` 根据已有关系枚举，在当前授权可读范围内按组分页，不要求提供内容查询词。对象的 title、summary 帮助模型选择下一份材料；正文依据仍通过 read_document 取得。
 
 ```mermaid
 flowchart LR
@@ -138,45 +140,74 @@ flowchart LR
 
 正文、附件都是 Document，通过 document_type 区分。项目—公告允许多对多，文档可以关联多个项目或公告。文档 metadata 提供文档与项目、公告的直接关系，已有映射提供项目与公告的直接关系；一个文档同时标注项目和公告，不据此额外推导项目—公告关系。关联关系用于组织材料，不证明文档中的每项成果都属于关联项目。
 
-| 输入主体 | 返回范围 |
+| 输入主体 | 分组及范围 |
 | --- | --- |
-| program | 直接文档、关联公告、这些公告的正文／附件及其他关联文档 |
-| notice | 关联项目、该公告的正文／附件及其他关联文档 |
-| document | 直接项目、直接公告、经这些公告关联的项目 |
+| program | documents：直接关联的项目资料；notices：关联公告 |
+| notice | body：公告正文；attachments：公告附件；other_documents：其他关联文档；programs：关联项目 |
+| document | notices：直接关联公告；programs：直接项目及经这些公告关联的项目 |
 
-document 反查得到公告或项目后，可用同一工具继续列其材料。notice 查询不展开其他公告；这样每次调用的范围可以从主体推导。
+每次调用展开当前主体的分组。项目返回公告卡片后，使用同一个 list_related 传该 notice ID，取得其正文、附件和关联项目；document 反查也使用相同入口。项目资料中可以包含同时直接关联公告的文档，两次视图使用同一 document UUID。结构来自 subject 与分组，模型无需操作管理树路径，也不需要递归 depth 参数。
 
 ```typescript
+type EntityCard = {
+  type: "program" | "notice" | "document";
+  id: string;
+  title: string;
+  summary: string | null; // 最多 400 字符的摘要预览，超长以省略号结束
+  summary_source: {
+    kind: "record" | "document_summary";
+    document_id?: string; // document_summary 时必填
+  } | null;
+  document_type?: string | null; // 仅 document 项
+  source_url?: string; // 仅 document 项，打开文档
+};
+
 type RelatedInput = {
   entity_type: "program" | "notice" | "document";
   entity_id: string; // 对应 program_nid、notice key 或 document UUID
+  group?: string; // 不传时返回该主体所有分组的第一页；传值须属于上表
   page?: number; // 默认 1，最小 1
-  page_size?: number; // 默认 20，1–50
+  page_size?: number; // 每组默认 10，1–20
 };
 
 type RelatedResult = {
-  subject: { type: "program" | "notice" | "document"; id: string; title: string };
-  items: {
-    type: "program" | "notice" | "document";
-    id: string;
+  subject: EntityCard;
+  groups: {
+    key: string; // 固定分组标识，例如 notices、attachments
     title: string;
-    direct: boolean; // 与 subject 有直接 metadata 或项目—公告关系
-    via_notice_ids: string[]; // 经公告关联的路径，可与 direct 同时存在
-    document_type?: string | null; // 仅 document 项
-    source_url?: string; // 仅 document 项，打开文档
+    items: (EntityCard & {
+      direct: boolean; // 与 subject 有直接 metadata 或项目—公告关系
+      via_notice_ids: string[]; // 文档反查时经公告关联项目的路径
+    })[];
+    page: number;
+    page_size: number;
+    total: number; // 本组去重后的对象总数
+    has_more: boolean;
   }[];
-  page: number;
-  page_size: number;
-  total: number; // 当前主体去重后的关联对象数，包含项目／公告／文档
-  has_more: boolean;
 };
 ```
 
-每项按 `(type, id)` 去重，合并所有 via_notice_ids；同一文档兼有直接与公告路径时 direct=true 且保留公告列表。按 type、title、id 稳定排序后分页；超出最后一页返回空 items 和 has_more=false。total 和关系路径只统计授权范围内的关联对象。主体文档必须可读；项目或公告必须能由该范围内材料及现有关系到达，否则返回统一的不可见／未收录错误。
+不指定 group 时 page 必须为 1，返回所有适用分组，包括 total=0 的空组。指定 group 时只返回这一组，非法分组或无 group 却请求后续页返回 422。每组先按 `(type,id)` 去重，合并所有路径，再按 title、id 稳定排序和分页；超出最后一页返回空 items 与 has_more=false。各组拥有独立的 total 和 has_more，按返回的 key 请求后续页，不把一个分组的页码套到其他组。
 
-例如，项目 P 直接关联介绍 D1，并通过公告 N 关联 FAQ D2。查询 P 得到 D1（direct=true）、N（direct=true）、D2（direct=false，via_notice_ids=[N]）；查询 D2 得到 N（direct=true）和 P（direct=false，via_notice_ids=[N]）。示例中的字母仅用于解释，实际调用使用工具返回的真实 ID。
+主体文档必须可读；项目或公告必须能由该范围内材料及现有关系到达，否则返回统一的不可见／未收录错误。组内计数、关系、摘要来源只来自授权集合。文档反查时，同一项目兼有直接关系及公告路径，合并为一个项目卡片，direct=true 并保留 via_notice_ids。项目—公告仍允许多对多，公告中的 programs 组保留全部可达项目。
 
-实现位于 knowledge/access/agent_directory_repository.py：先通过既有身份及 scope 校验，筛选已解析、启用且未删除的文档，再用同一批 metadata 调用已有 `_material_relations` 的项目—公告查询。将该查询移至知识库内部共享位置供管理与 Agent 使用。正向和反向均从同一份关联数据生成，不保存反向副本，不新增关系表。
+例如项目 P 直接关联介绍 D1，并通过公告 N 关联 FAQ D2：查询 P 得到 documents 组中的 D1 和 notices 组中的 N；查询 N 得到 attachments 组中的 D2 和 programs 组中的 P；查询 D2 得到 notices 组中的 N 和 programs 组中的 P（via_notice_ids=[N]）。所有卡片附 title 与 summary，实际调用使用真实 ID。
+
+### 标题与摘要来源
+
+2026-10-14 只读核查正式 KB：可读集合中 program_page 825、notice_page 4,712、notice_attachment 8,384，共 13,921 份文档；每份都有启用且未删除的 summary chunk 和 completed 的中文摘要。这是当时的覆盖快照，新增或重新处理文档仍允许摘要暂缺。
+
+| 对象 | title | summary |
+| --- | --- | --- |
+| 项目 | darpa_program.title，缺失沿用现有 ID 标题规则 | 优先非空 summary_cn，其次 summary；两者缺失时取授权范围内直接关联 program_page 的文档摘要 |
+| 公告 | sam_opportunity.title，按完整 notice key 查询；缺失沿用现有规则 | 取授权范围内 notice_page 文档的摘要 |
+| 文档 | knowledges.title | 取同文档启用、未删除的 summary chunk，优先已 completed 的非空 metadata.summary_zh.content，其次非空 chunk.content |
+
+项目表摘要以 summary_source.kind=record 标记；文档摘要及由正文文档提供的项目／公告摘要使用 document_summary，并返回实际来源 document_id。项目／公告的候选摘要文档来自整个授权集合，不受当前正文组分页限制；多份可用 program_page 或 notice_page 按文档 created_at 降序、id 升序选择第一份有可用摘要的文档。这一顺序只确定展示来源，不代表最新官方版本。没有适用摘要时 summary 与 summary_source 均为 null，不从附件代填公告摘要，也不在查询时触发生成。
+
+摘要作为材料选择提示，输出最多 400 字符，超过时截为前 399 字符加省略号；不新存摘要副本。项目／公告卡片只展示所选来源的摘要，不声称汇总所有关联材料。内容搜索继续返回命中预览，不在每个片段重复整篇摘要。
+
+实现位于 knowledge/access/agent_directory_repository.py：先通过既有身份及 scope 校验，筛选已解析、启用且未删除的文档，再用同一批 metadata 调用已有 `_material_relations` 的项目—公告查询。将该查询移至知识库内部共享位置供管理与 Agent 使用，保留其关系和标题返回结构。正向和反向均从同一份关联数据生成，不保存反向副本，不新增关系表。Agent 仓储分页后，对选中的对象及 subject 批量补充摘要；管理查询不增加摘要字段。摘要读取执行同一文档授权及 chunk 启用过滤，不直接调用用于后处理的 load_document_chunks。
 
 现有 build_directory/directory_page 继续服务管理界面；Agent 直接使用主体 ID，复用底层关系和材料筛选，不暴露管理界面的 parent 路径。未知主体通过内容搜索取得业务 ID；本范围不提供全库项目名录。program_nids 搜索仍按直接 metadata 过滤，查询公告材料时由本工具取得 notice_ids 或 document_ids 后继续搜索。可读材料范围之外的公告和项目不自动引入，结果完整性只针对本工具声明的授权集合。
 
@@ -186,7 +217,8 @@ type RelatedResult = {
 - 工具：knowledge_tools 参数与搜索重复控制；agent_search_service 的末端投影；原文阅读定位与返回；应用三个专用注册入口；Agent 关联查询及共享公告—项目查询。benchmarking 使用真实 ID，无需扩展句柄恢复白名单。
 - 文档与调用者：主助手及 Skill 示例统一 queries，搜索结果消费改用 chunk_id；管理搜索保留 query 和内部 id。
 - 有意义的验证：queries 一条和多条、空白查询拒绝；隐藏阈值后既有召回参数不变；内部失效证据仍拒绝；模型结果无 hash/revision/evidence；父段与原始命中仍可定位；相同代表 ID 的新增合并正文不消失；不支持模式时明确提示；真实 ID 在后续轮次及恢复后仍可使用；来源链接仍可打开。
-- 关联与范围验证：固定 KB 不接收模型覆盖；项目→公告→FAQ 及 FAQ→公告→项目；一公告多项目、文档多关联、同时直接和间接关联的去重与路径；正文未命中仍可枚举关联 FAQ；授权过滤不泄露范围外标题或计数；分页稳定、超界为空；test、persona 与 Wiki 继续使用其通用接口。
+- 关联与范围验证：固定 KB 不接收模型覆盖；项目→公告→FAQ 逐层展开及 FAQ→公告→项目反查；一公告多项目、文档多关联、同时直接和间接关联的去重与路径；正文未命中仍可枚举关联 FAQ；授权过滤不泄露范围外标题、摘要或计数；每组独立分页、非法组拒绝、超界为空；test、persona 与 Wiki 继续使用其通用接口。
+- 摘要与命名验证：模型实际 Schema 名为 search_knowledge、read_document、list_related；摘要来源顺序、中文摘要完成状态、停用片段拒绝、摘要缺失 null、长度截断、公告摘要来源文档可读；查询不触发生成或新存摘要。
 - 命名消费者验证：persona/default 仍注入选定人物资料；Hook 默认创建 test/default，人物会话保持既有联网语义。
 
 当前仅完成源码和官方资料核查，未执行业务评测，不能把字段变少解释为已证明模型效果提升。旧会话命名切换与在途工具调用升级仍须在实施时核对，既有设计审阅不替代该部署条件。

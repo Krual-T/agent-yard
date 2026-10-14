@@ -226,7 +226,7 @@ type MaterialPage = {
 
 ## 为什么建议新增目录入口
 
-下表说明关联枚举相对内容搜索的能力缺口。benchmarking 的最终建议入口为按主体双向查询的 `benchmarking_list_related`，具体字段与范围以[检索接口修订](benchmarking-retrieval-design-20261014.md#按主体列出关联对象)为准；本节管理 API 仍用于描述现有源码。
+下表说明关联枚举相对内容搜索的能力缺口。benchmarking 的建议入口为按主体双向查询、分组返回标题和摘要的 `list_related`，具体字段与范围以[检索接口修订](benchmarking-retrieval-design-20261014.md#按主体列出关联对象)为准；本节管理 API 仍用于描述现有源码。
 
 | 要完成的动作 | 当前能力 | 所需改动 |
 | --- | --- | --- |
