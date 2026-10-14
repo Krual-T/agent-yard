@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: deepseek-thinking-implementation-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-deepseek-thinking
+    author: system:jarvis
+  - id: owner-deepseek-thinking-20261014
+    resource: conversation://lifekernel/2026-10-14-deepseek-thinking
+    author: human:tang-shaokun
   - id: owner-tools-by-name-model-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -119,6 +125,18 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## DeepSeek 思考内容与展示（2026-10-14）
+
+汤少坤报告 DeepSeek 在 LangChain 中出现 400，要求比较 `langchain-deepseek` 与所提供文章的自定义修复，并适配 DARPA Agent 展示层。代码核查发现，原公开投影只读取正文；既有回传只覆盖工具调用消息，没有覆盖带工具请求中的全部历史助手消息。
+
+Jarvis 选择 `langchain-deepseek 1.1.1`，由库处理流式、非流式响应和 DeepSeek 消息格式，补充一个只负责回传全部助手 `reasoning_content` 的客户端子类。隔离实验确认单独使用该版本仍会丢失请求中的思考字段。公开消息增加独立思考字段与增量类型，复用现有 JSON payload、事件流和前端折叠组件；复制、下载使用正文，旧记录缺少字段时按空值读取。没有数据库迁移，也无法补回历史上已经丢失的思考文本。实现说明在后端 `docs/experience/deepseek-thinking.md`。
+
+工作区为本地 `projects/fayu/deepseek-work/darpa_fullstack` 和开发机 `/home/tsk/projects/darpa-deepseek-work/darpa_fullstack`，前后端均使用 `codex/deepseek-thinking`。后端适配提交为 `f9c5a59`；前端本地提交为 `be3dc64`，开发机同内容提交为 `98d5428`。
+
+真实 DeepSeek 的流式、非流式两轮工具调用和 checkpoint 恢复通过，token 用量保留；真实 PostgreSQL／Redis 的思考保存与回读通过。后端适配提交检查为 44 项治理测试通过、1397 项业务测试通过、1 项跳过、32 项 external 测试排除；上述 DeepSeek 真实协议测试已单独执行。前端 15 项检查、TypeScript、改动文件 ESLint 和生产构建通过，未做浏览器交互验收。
+
+工作分支已通过 `f2291db` 合并 `develop` 的 `c74a9f1`，纳入最新工具目录与 Taskiq 依赖；`benchmarking/default` 保留普通 `deepseek/deepseek-v4-pro`。合并后的完整提交检查为 44 项治理测试通过、1406 项业务测试通过、1 项跳过、32 项 external 测试排除。日志保存在开发机后端工作区 `.test-impact/deepseek-merge-commit.log`。尚未把本次工作合入 develop、推送或部署。发布时需先更新前端，再更新后端，避免旧前端把思考增量追加进正文。
 
 ## 构建与启动固定入口（2026-10-14）
 
