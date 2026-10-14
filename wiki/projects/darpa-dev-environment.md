@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-no-chunk-edit-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
   - id: owner-benchmarking-grouping-confirmed-read-position-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -125,7 +128,7 @@ sources:
 
 本人继续明确倾向模型只接收一种标识：短标识由系统映射，或直接不用短标识；并询问 benchmarking 固定 KB、搜索返回项目／公告 ID 后是否还需独立工具，以及能否从项目、公告、文档双向查询关联资料。本人提出对象需要 title、summary，并讨论 group 和项目—公告结构；明确关联工具叫 list_related，无需应用前缀。同日进一步澄清，group 指 search_knowledge 的返回是否需要分组。随后认可按文档聚合命中片段、项目和公告各返回一次标题摘要并用关联字段连接的方案；先取最终命中再分组，limit 继续统计命中项。Jarvis 已设计的 list_related 分组属于助手建议，不能归为本人指定的分组要求。
 
-本人同时询问 read_document 的 offset、limit、content_offset 含义，建议参考 read 并要求查看源码；随后明确不限定行数，提出 offset 可表示 chunk 顺序位置，并询问父子片段的影响。核查确认现有 read 按行、知识库阅读按片段及片段内字符位置分页；父子模式先保存全部父段再保存子段，当前全类型顺读会重复正文。Jarvis 建议默认以可读 text 组成分页序列，父段按需提供上下文，content_offset 独立处理字符预算截断；这属于助手建议，非 text 定位与续读契约尚未定稿，未修改运行代码。源码依据和后续阅读方案统一见[代码设计 §5.2](../../research/darpa/benchmarking-code-design-20261014.md#52-read_document)。
+本人同时询问 read_document 的 offset、limit、content_offset 含义，建议参考 read 并要求查看源码；随后明确不限定行数，讨论 chunk 顺序、父子关系、分块大小限制和已保存的解析全文。本人进一步明确新设计不打算允许编辑 chunk。Jarvis 据此建议搜索使用 chunk，阅读解析全文并按行定位；这属于助手建议，阅读契约和不允许编辑的实际边界尚未定稿，现有运行代码仍支持编辑。源码依据和后续阅读方案统一见[代码设计 §5.2](../../research/darpa/benchmarking-code-design-20261014.md#52-read_document)。
 
 同日，汤少坤回复“ok”，要求开始设计具体代码结构，明确文件、目录、类、方法与接口细节。Jarvis 据此形成[代码结构与接口设计](../../research/darpa/benchmarking-code-design-20261014.md)，覆盖 Application 配置处理、Sessions 创建与更新、三个工具及知识库仓储、主助手资源、前端来源导航和实现验证；审阅状态以文档为准。此次认可用于推进详细设计，新增的方法及具体实现选择仍为助手设计；尚未修改远端运行代码或完成旧会话迁移。
 

@@ -265,7 +265,7 @@ benchmarking 工具取得 run_search 结果后，调用 `agent_directory_reposit
 
 ### 5.2 read_document
 
-本节仍在讨论，以下旧接口草案暂不作为最终实现依据。用户先建议参考现有 read，随后明确不限定行数，并询问 offset 能否表示 chunk 顺序位置及父子片段的影响。核查结论支持继续使用片段位置；需要修正的是参与分页的集合，不能把全部存储片段当成一条无重复正文。
+本节仍在讨论，以下旧接口草案暂不作为最终实现依据。用户先建议参考现有 read，随后询问 chunk 顺序、父子关系、分块大小限制和解析全文，并明确新设计不打算允许编辑 chunk。这改变了正文来源的取舍：Jarvis 当前建议搜索使用 chunk，read_document 读取保存的解析全文并按行定位；尚未完成对应接口设计或修改现有编辑能力。
 
 当前源码事实（上述后端基线）：
 
@@ -274,11 +274,12 @@ benchmarking 工具取得 run_search 结果后，调用 `agent_directory_reposit
 - `knowledge/documents/processing_service.py:84` 的 build_chunk_rows 在父子模式下先保存全部 parent_text，再保存全部子 text，chunk_index 随保存顺序编号。例如存储顺序为 P1、P2、C1、C2、C3、C4，而不是父子交错。当前全类型顺读会先读父正文，再读覆盖相同内容的子正文；摘要等其他类型也未被排除。
 - 同一函数只为 text 建立 pre_chunk_id／next_chunk_id 导航链。`knowledge/documents/chunks/chunking.py:265` 的子片段从父正文切出，保留原文位置，允许 overlap；少量切分重叠与父子整体重复是两件事。text 可以独立编辑并重建父正文，因此解析时保存的 parsed.md 不保证等于当前检索正文。
 
-Jarvis 的建议是以当前可读 text 组成默认正文序列，包括普通独立片段和带 parent_chunk_id 的子片段，按 `(chunk_index, id)` 排序。offset=0 表示第一个可读正文片段，offset=2 表示跳过两个；limit=5 表示最多读取五个。父段和派生摘要不混入这条序列，父段用于按需扩展上下文。无需新增正文副本、行号索引或去重框架；子片段既有 overlap 保留。read 值得复用的是清晰的 offset／limit 窗口，不要求所有阅读工具使用相同单位。
+- `processing_service._persist_parsed_output` 在分块前保存完整 Markdown 资源，标记 relation=parsed、original_name=parsed.md；build_chunk_rows 使用同一份 Markdown。chunk.start_at／end_at 指向统一换行后的原文字符范围，映射行号时须采用相同换行处理。
+- `knowledge/management/knowledgebase_config.py` 的应用默认父块目标长度为 4096 字符、子块为 1024；切分器允许保护表格等完整单元，MAX_ATOMIC_CHARS=7500，所以目标长度不等于每块精确硬上限。配置 Schema 也允许更大目标。通常可在响应预算不足时少返回几个完整 chunk，不必截断最后一个再暴露 content_offset。
 
-content_offset 处理响应大小，独立于父子关系。一般从 0 开始；单个片段被 20,000 字符预算截断时，next_offset 仍指向该片段，next_content_offset 告知下次从哪个字符继续。在保留硬预算且必须能读完长片段的前提下，不能只删去该续读能力。
+在不允许编辑 chunk 的新约束下，解析全文作为阅读来源，chunk 作为派生检索单元。按行阅读可以保留连续原文，避开父子重复及相邻片段 overlap，也不依赖分块参数；已有 start_at／end_at 可用于把正文命中映射回行范围。父块保留较大上下文，子块用于精确匹配，两者都是原文片段，父块不是摘要。
 
-下列旧草案原先允许任意可读 chunk 定位，需结合正文序列进一步明确 parent_text、summary、OCR 等非 text 命中的直接阅读与续读行为后，再同步仓储、工具契约和验证范围。正文序列建议尚未作为已批准接口，也不在本轮搜索分组审阅范围内。
+后续定稿须同步明确不允许编辑的实际边界、片段停用与原文读取的关系，以及摘要／OCR 等非正文命中的定位语义；不能认为当前系统已禁用编辑。按行窗口仍需处理实际响应大小，但不直接继承旧接口的 content_offset。以下保留的是旧片段分页草案，类型、仓储签名和对应测试尚待统一替换，不属于已通过的搜索分组复核结论。
 
 ```python
 async def read_document(
@@ -473,3 +474,5 @@ manager 的来源参数使用一个 `useRef` 保存已处理的 KB、document、
 审阅未运行测试，未调查历史 Thread／checkpoint 存量，未审阅尚未编写的运行时 Prompt／Skill。运行代码、模型效果与发布验收保持独立。
 
 同日搜索分组补充经原审阅者定点复核通过，范围为本轮 §2、§5.1、§8 及两份关联说明：benchmarking 直接使用 describe_documents，通用入口保留 load_document_metadata；验证范围覆盖 top_k 后分组、交错命中顺序、实体去重及引用闭合、摘要来源不扩充命中文档、零命中。无遗留阻断项；§5.2 的正文片段序列讨论不在这次复核范围。
+
+随后原审阅者复核 §5.2 在“不允许编辑 chunk”前提下的全文阅读建议及两份关联说明，源码事实与讨论状态表述通过；未运行测试，未将旧分页草案判为可实施。按行接口的具体契约仍待定稿。

@@ -105,7 +105,7 @@ type BenchmarkingSearchInput = {
 
 收窄投影发生在 agent_search_service 完成单次／多次检索、证据校验、合并、来源归因之后；通用结果继续带真实 KB ID，benchmarking 入口再隐藏固定范围及短标识字段。搜索跨调用清空 content 的逻辑删除，内部证据字段保留至算法完成。管理端 SearchResponse 保持现有内部结构。benchmarking 为单库，因此 degradations 只需 code；范围中的唯一 KB 不支持 mode 时直接返回领域错误。
 
-read_document 从注入范围取得 KB，保留命中定位和来源链接。用户建议参考 read 后进一步明确不限定行数，询问 offset 能否表示 chunk 顺序位置及父子片段的影响。Jarvis 建议默认按可读 text 序列分页，父段和摘要不混入正文；content_offset 独立处理超长片段续读。非 text 定位等阅读契约仍待定稿，源码事实与建议统一见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
+read_document 从注入范围取得 KB，保留命中定位和来源链接。用户讨论 line／chunk 后明确不打算允许编辑 chunk；Jarvis 据此建议搜索使用 chunk，阅读保存的解析全文并按行定位。当前系统仍支持编辑，相关边界和阅读契约尚待修订，不能直接使用原草案中的片段续读参数。源码事实与当前建议统一见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
 
 应用在 `applications/benchmarking/tools.py` 使用现有 ToolManager.register 注册 `search_knowledge`、`read_document` 和 `list_related`，由 bootstrap 导入注册。模型看到动作名称；应用目录负责代码归属、固定范围及 allowlist。当前 Agent 模块不存在这三个函数名，与通用 knowledge_search、knowledge_read_document 区分。专用签名绑定服务端范围，调用现有知识库 Agent service/repository；共有搜索准备与阅读逻辑原位提取复用。ToolManager 无需动态改写 Schema 或新增别名层，Harness 不反向导入应用。test、persona 沿用通用知识库选择接口。新增的是三个专用注册入口，搜索、阅读已有实现；新增业务能力只有关联枚举。
 

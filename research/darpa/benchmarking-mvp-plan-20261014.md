@@ -52,7 +52,7 @@
 
 ### 阅读继续负责查看正文和上下文
 
-以下片段分页为待修订草案。用户不限定行数，提出用 offset 表示 chunk 顺序位置，并询问父子片段影响。源码显示当前全部父段先于全部子段，混合顺读会重复；Jarvis 建议默认只按可读 text 序列分页，父段按需提供上下文。最终接口还需统一非 text 命中的定位与续读语义；现状和建议见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
+以下片段分页为旧草案，暂不作为实现依据。用户进一步明确不打算允许编辑 chunk；Jarvis 据此建议搜索使用 chunk，阅读保存的解析全文并按行定位。实际编辑边界、非正文命中和完整阅读契约尚待同步；现状和建议见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
 
 在现有阅读实现增加可选 `chunk_id`。`read_document` 只接收 document_id、chunk_id 及分页参数，KB 来自 Thread 保存的唯一知识库。指定 chunk 时从该文档的这个片段开始读取；省略时保持现有 offset 行为。chunk 必须属于这个 KB 和文档，并处于 Thread 可读范围、未删除且启用，否则返回现有领域错误。
 
