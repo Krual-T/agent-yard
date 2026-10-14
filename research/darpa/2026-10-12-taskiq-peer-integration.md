@@ -205,3 +205,23 @@ Stream 当前保留已确认消息，长期运行需制定保留策略。框架�
 完整替换还受运行配置限制：`TaskiqSettings` 要求数据库名、原件及运行目录与当前应用分离；worker 禁用当前应用的 Redis runtime、对象存储和 checkpointer 初始化。不能仅修改默认 dispatcher 就接管现有正式数据。任务级退避、跨 worker 模型限流、非文档 pending 接管及 Stream 保留策略也仍有差异或验收缺口。
 
 本轮只读核查，未修改后端或切换服务。证据入口：`app/core/resources.py:449`、`app/core/process_manager.py:362`、`app/core/celery/topology.py:68`、`app/core/taskiq/{worker,settings,factory,dispatch}.py`、`app/modules/agent/sessions/attachments/{api,dispatch,celery_tasks}.py`、`app/modules/agent/harness/tools/bash.py:340`、`app/modules/agent/sessions/run_coordinator.py:267`。
+
+## 正式全面接管准备（2026-10-14）
+
+本人要求准备让 Taskiq 全面接管，并确认交付边界为“完成实现与验证，切换正式服务前再确认”。本轮在开发机后端隔离工作区的 `codex/taskiq-production` 分支完成准备，正式服务继续运行原版本。正式设计、任务地图和操作步骤以该分支的 `docs/taskiq-production.md` 为准。
+
+实现包括 API 与导入 CLI 默认投递、生产资源装配、知识库任务、附件解析、Skills 与 Sandbox 定时清理，以及 API、业务 worker、维护 worker、scheduler 的统一进程管理。Agent 主循环与 Bash 工具继续使用原执行路径。Celery 依赖和旧适配器保留用于排空与恢复旧部署；准备版本的默认入口只启动 Taskiq。
+
+Redis Streams 增加消息续租、原子接管、保存结果成功后确认并删除、过期任务处理，以及重投或结果写入失败时保留 pending。FAQ 同 task_id 在知识库行锁下仅提交一次，通过已有审计记录保存结果与后续索引任务；重放保留后续用户编辑。文档执行预算在持有业务 owner 的服务范围内管理，耗尽记录 failed，外部取消保留恢复路径。附件使用数据库领取、原件文件锁、独立解析进程与周期恢复，重复投递不覆盖终态。
+
+阶段性真实依赖验证已通过：附件及维护 10 项，附件执行并发峰值 10；FAQ 新增 6 项与既有 2 项；文档预算、用户取消竞争、外部中断恢复 3 项；旧知识库 worker 6 项；完整生产进程组合 1 项，通过 HTTP 上传、Taskiq 解析及 HTTP 读取终态；Settings 与只读 Celery 排空检查 9 项。进程组合使用可丢弃资源，只证明实际覆盖的附件 HTTP 流程与进程装配。外部模型质量和长期生产负载未在这组测试中验证。
+
+停止计时独立于执行槽位，30 秒后进入取消清理，20 秒为协作清理预算，Supervisor 的 60 秒总窗口负责最终强制退出。真实五槽满负载停止测试确认 worker 正常退出、5 条未完成消息保持 pending、5 份文档均能重新领取；空队列停止后没有残留协程。文档专项最终 4 项通过，broker 专项 12 项通过，正式 worker 的 SIGKILL 恢复也通过。独立审阅最终通过，没有剩余阻断。
+
+实现期间已快进纳入最新 `develop` 的 `084c2b9`，没有文本冲突。提交门禁的自动选测覆盖全部 164 个业务测试文件，与 `ci` 的 unit、contract、api、integration、system 文件集合一致，均排除 external；本轮由该门禁同时承担完整回归，没有重复执行同一集合。
+
+最终门禁：**1,468 passed、32 external deselected**，业务测试耗时 1,269.17 秒；治理自测 **44 passed**，行为关联和测试规则检查通过，未扩大 baseline。实现提交 `95e992c`，验收文档提交 `12be768`；分支 `codex/taskiq-production` 工作区干净。fullstack 的服务操作说明以独立提交 `9ede9b1` 更新为后台 worker 与调度进程入口，并指向 Taskiq 切换步骤。
+
+后端实现仍保存在隔离工作区 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/merge-taskiq-develop-20261014`，未合入正式工作区、未推送、未部署或重启。正式工作区原有测试助手 Prompt 修改保留。准备版本的业务 worker 默认并发 5、维护 worker 默认并发 2；附件十并发验收不改变正式配置。
+
+下一步等待本人确认正式切换：暂停生产者与 beat，运行只读旧队列检查并排空 Celery；停止旧消费者后，将验收版本合入部署工作区，通过 fullstack `./service/backend-start.sh` 启动 Taskiq 组合；核对真实知识库与附件任务后恢复写入。旧消息没有排空或消费者状态不明时保留现场，不删除队列。完整验收日志在上述隔离工作区的 `.test-impact/taskiq-production-commit.log`，定向日志保留在同一忽略目录。

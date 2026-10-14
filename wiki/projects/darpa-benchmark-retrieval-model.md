@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-taskiq-production-20261014
+    resource: conversation://lifekernel/2026-10-14-taskiq-production
+    author: human:tang-shaokun
   - id: owner-taskiq-reliability-20261014
     resource: conversation://lifekernel/2026-10-14-taskiq-reliability
     author: human:tang-shaokun
@@ -169,6 +172,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-14，按本人“准备让 Taskiq 正式全面接管”的要求完成实现与隔离验收；本人明确切换正式服务前再次确认。实现 `95e992c`、验收文档 `12be768` 保存在 `codex/taskiq-production`，已纳入 develop `084c2b9`，没有文本冲突。API、导入、附件与定时维护默认转向 Taskiq，补齐消息恢复、FAQ 重放、文档预算和满并发停止清理。完整非 external 回归 1,468 passed／32 排除，治理 44 passed，独立审阅通过；附件并发峰值 10，五槽文档停止后均可重新领取。正式工作区尚未合入，未推送、部署或重启，原正式参数保持不变；接管时须先暂停生产者并排空旧 Celery。实现范围、提交与实际验收边界见[正式全面接管准备](../../research/darpa/2026-10-12-taskiq-peer-integration.md#正式全面接管准备2026-10-14)。
 
 2026-10-14，后续按本人关于“完整替换 Celery”的追问核查 `d584d30`：当前 Taskiq 只覆盖知识库 12 个任务，API 和整包导入默认投递仍为 Celery；Agent 附件解析、Sandbox 定时清理、Skill digest 清理及正式进程管理尚未迁移。当前 Agent 主循环和 Bash 工具直接异步执行，不能把保留的 Sandbox Celery 任务注册全部视为活跃依赖。Taskiq 的独立数据库／目录与运行资源限制也尚未解除，不能据两个缺陷修复认定已具备全仓替换能力。详见[全仓替换范围核查](../../research/darpa/2026-10-12-taskiq-peer-integration.md#全仓替换范围核查2026-10-14)；本轮没有修改后端或切换服务。
 
