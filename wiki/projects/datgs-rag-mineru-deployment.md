@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-04T12:48:01+08:00
 sources:
+  - id: rag-document-ranking-20261014
+    resource: ../../research/darpa/2026-10-14-rag-kb-document-ranking.md
+    author: system:jarvis
   - id: rag-kb-ranking-20261014
     resource: ../../research/darpa/2026-10-14-rag-kb-memory-ranking.md
     author: system:jarvis
@@ -34,6 +37,8 @@ sources:
 # DATGS RAG 部署与 MinerU 解析链路
 
 ## 2026-10-14 DATGS 与 ES 数据量对账
+
+15:26 按本人要求补充非向量口径的原件体积及页数排名：883 个未删除知识库中 785 个有文档、98 个为空；未删除文档且父库未删除仍为 17,638 份，登记原件大小合计 43.372 GB，平均 2.459 MB/份。该体积不含 ES 向量，不等同于 RAM、ES 纯正文磁盘或去重后的对象存储用量。14,422 份 PDF 中，3,892 份有正整数总页数记录，共 137,335 页；其余未知，不作为零页。排名及页数覆盖见[全部知识库文档排名](../../research/darpa/2026-10-14-rag-kb-document-ranking.md)。
 
 同日 15:17 按本人要求补充[知识库文档数与内存排名](../../research/darpa/2026-10-14-rag-kb-memory-ranking.md)：覆盖 882 个未删除库及 1 个已删除残留库，提供文档数排名、现存向量数、图谱子集、主分片向量内存估算和每份未删除登记文档的整库摊销值。现存向量估算约 2.932 GB，ES 含待合并旧删除项的估算约 3.052 GB；不当作账单用量。平均值含图谱和业务删除残留，不等于每份文档的实测内存。
 
