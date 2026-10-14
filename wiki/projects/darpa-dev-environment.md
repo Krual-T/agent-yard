@@ -41,6 +41,9 @@ sources:
   - id: owner-deepseek-reasoning-filter-20261014
     resource: conversation://lifekernel/2026-10-14-deepseek-reasoning-filter
     author: human:tang-shaokun
+  - id: owner-benchmarking-static-context-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-static-context
+    author: human:tang-shaokun
   - id: benchmarking-instruction-responsibilities-20261014
     resource: ../../research/darpa/benchmarking-instruction-responsibilities-20261014.md
     author: system:jarvis
@@ -277,6 +280,10 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 汤少坤要求开始实现应用上下文与 Skill 解耦：工具能力、数据关系及跨工具查询方法由应用构造并注入，Skill 负责比较对象、条件、证据判断和结论组织。本人提出统一的上下文构造策略接口，由应用显式提供实现，公共工厂只依赖接口。benchmarking 按当前固定单库设计，不需要库名称、描述、选库说明或库短标识，多库需求出现后再讨论。
 
 本人进一步纠正上下文的表述顺序：先说明系统提供知识库、以文档为基本单位及文档之间的归属关系，再告诉模型可以用哪些工具进行什么查询。实现中的关系通过文档归属项目或公告、项目与公告关联来表达。
+
+当日后续本人明确：`prompts/zh/knowledge.md` 可以直接写知识库名称，XML 只保留最外层 `darpa_knowledge_base`；三个查询工具为确定存在的能力，因此不需要 Jinja 条件渲染。名称采用已确认的“DARPA 项目与公告知识库”。该要求更新了本节较早关于不提供名称及按工具选择正文的设计。
+
+本地后端 `develop` 已提交 `186851e`：正文改为单层标记与静态文本，构造器直接读取资源，保留现有资源路径校验。开发机独立工作区通过 44 项治理检查、338 项相关测试，另有 4 项 external 排除；未新增真实模型评测，未部署或重启。实现与验证见后端 `docs/experience/benchmarking-application.md`，本地日志为 `.test-impact/knowledge-static-gate.log`。
 
 实现基于后端 `1894d47`，位于独立分支 `codex/benchmarking-context`：本地目录为 `projects/fayu/benchmarking-context-work/darpa_fullstack/darpa_backend`；开发机隔离目录为 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/benchmarking-context`。`AgentApplication` 必填异步 `ContextBuilder`、可选单个 `skills_dir`；bootstrap 将策略传给 Orchestrator、AssistantManager 与 ModelContextFactory。策略接收当前角色、运行上下文及实际工具，返回有序文本片段；Harness 维护授权与时间、附件、工具 Schema、Skill 清单等通用装配。
 
