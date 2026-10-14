@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-04T12:48:01+08:00
 sources:
+  - id: rag-kb-ranking-20261014
+    resource: ../../research/darpa/2026-10-14-rag-kb-memory-ranking.md
+    author: system:jarvis
   - id: rag-count-reconciliation-20261014
     resource: ../../research/darpa/2026-10-14-datgs-rag-count-reconciliation.md
     author: system:jarvis
@@ -31,6 +34,8 @@ sources:
 # DATGS RAG 部署与 MinerU 解析链路
 
 ## 2026-10-14 DATGS 与 ES 数据量对账
+
+同日 15:17 按本人要求补充[知识库文档数与内存排名](../../research/darpa/2026-10-14-rag-kb-memory-ranking.md)：覆盖 882 个未删除库及 1 个已删除残留库，提供文档数排名、现存向量数、图谱子集、主分片向量内存估算和每份未删除登记文档的整库摊销值。现存向量估算约 2.932 GB，ES 含待合并旧删除项的估算约 3.052 GB；不当作账单用量。平均值含图谱和业务删除残留，不等于每份文档的实测内存。
 
 按本人要求只读对账，`algorag-22m` 当前 2,683,228 条有效向量可精确拆为：未删除文档及未删除知识库的非图谱向量 2,478,582，图谱向量 181,138，已删除对象残留 23,508。RAG 元数据中未删除文档且父知识库未删除的登记有 17,638 份；全部 770 个有 ES 记录的 RAG 知识库 ID 均能在元数据找到。生产 DATGS 当前有效同步用户的创建／成员关系可关联 96.88% 向量，此为跨账户关系覆盖，不等于某一用户的页面可见数量。生产／测试根配置仍指向同一 RAG API，未重查进程内配置或重新登录 RAG Server。
 
