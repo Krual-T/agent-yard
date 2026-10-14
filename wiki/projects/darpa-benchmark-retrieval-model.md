@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: prod-es-capacity-20261014
+    resource: ../../research/darpa/2026-10-14-prod-es-capacity.md
+    author: system:jarvis
   - id: conversion-cleanup-20261014
     resource: ../../research/darpa/2026-10-13-conversion-cleanup-design.md
     author: system:jarvis
@@ -157,6 +160,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-14 14:09—14:10，按本人要求只读核查 `algorag-prod-6ys`，取得全部索引的主分片／副本向量内存估算、磁盘占用、有效向量数量和 DARPA 独立的索引限制；当前未发现索引只读标记。阿里云控制台要求登录，应用计费内存、CU 配额和应用内存上限仍未取得。完整数字、计算公式及证据边界见[prod ES 容量核查](../../research/darpa/2026-10-14-prod-es-capacity.md)；不能把 ES 估算值直接当作云端账单，或沿用旧应用的 3 GB 上限。
 
 2026-10-14 09:24:29，按本人关于 IFM 的询问只读回查：整包 13,922 份中 13,921 completed、1 failed，无 queued／running；此前重提的转换失败和供应商错误均已完成。唯一失败为历史 `DARPAForm601.ifm`，错误 `no parser supports this document type`；本次未重提或更改状态。详细快照见[转换部署后的完成核查](../../research/darpa/2026-10-13-conversion-cleanup-design.md)，不将已知 IFM 缺模板另列待办。
 
