@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-context-merge-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-context-merge
+    author: human:tang-shaokun
+  - id: benchmarking-context-merge-validation-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-benchmarking-context-merge
+    author: system:jarvis
   - id: owner-benchmarking-document-context-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-document-context
     author: human:tang-shaokun
@@ -266,7 +272,11 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 
 文档表述修订提交 `6ce9326` 通过 44 项治理检查和 59 项相关测试；真实模型两轮完成，99.22／78.82 秒，搜索、阅读及空关联查询可用。模型仍扩大摘录结论、由最低交付要求推断成熟度，并改写来源路径；这次只确认装配与查询运行正常，没有证明分析质量提升。新记录为该后端 `.test-impact/benchmarking-context-documents-eval.json`、对应 `.prompt.json` 和 `benchmarking-context-documents-review.md`。
 
-本地和开发机隔离工作区已保存相同实现提交，独立验证资源已关闭。本轮未合入 `develop`、推送或部署，没有修改正式服务与业务数据。
+汤少坤随后要求完成后合入 `develop`。合并版本在 `codex/benchmarking-context-merge` 组合本地 `154c76c` 的主助手定位与表达、开发机 `d584d30` 的任务取消与超时修复及 `24907be` 的应用上下文与 Skill；主 Prompt 保持最新版本。
+
+合并提交 `529fbb0` 通过 44 项治理检查和 412 项相关测试，另有 4 项 external 排除。本地与开发机后端 `develop` 均已快进至验证记录提交 `084c2b9`。本地工作区干净；开发机原有测试助手 Prompt 的未提交修改保持原样。本次未推送、重启服务或修改业务数据。
+
+合并版本的真实模型两轮完成，72.71／52.13 秒；首轮搜索 5 次、读取三份正文并查询四份文档的关联，第二轮沿用历史。Skill 已正确挂载，但模型本次没有读取；两轮没有来源链接，仍出现无依据的模拟计算机制、成熟度排名及用户负载假设。运行可用，答案质量未通过，记录为该后端 `.test-impact/benchmarking-context-merge-eval.json`、对应 `.prompt.json` 和 `benchmarking-context-merge-review.md`。非空关系和全库效果仍未验收。
 
 对标镜鉴对话页按汤少坤要求统一使用 `/simulator/blueteam/benchmarking`；页面文件位于 `frontend/app/(demo)/simulator/blueteam/benchmarking/page.tsx`，模拟器首页和蓝队首页的导航使用相同路径。
 
