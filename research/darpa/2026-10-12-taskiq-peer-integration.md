@@ -187,3 +187,21 @@ Stream 当前保留已确认消息，长期运行需制定保留策略。框架�
 最终提交门禁：治理 **44 passed**；受影响业务 **648 passed、31 external deselected**，业务测试耗时 1,020.35 秒。覆盖 Celery／Taskiq 独立文档执行、重试与最终失败、摘要和 Wiki、检索、导入恢复，以及同期主干变更的关联消费者。新增七项回归已包含在这 648 项中。
 
 复验日志为隔离工作区 `.test-impact/cancel-timeout-before.log`、`cancel-timeout-after.log`、`cancel-timeout-live-after.log`；提交门禁日志为 `.test-impact/cancel-timeout-commit.log`。真实测试进程和临时依赖在 fixture 结束时清理。
+
+## 全仓替换范围核查（2026-10-14）
+
+本人追问修复后能否完整替换 Celery。按开发机后端 `d584d30` 实读任务注册、投递调用和进程入口，结论为：**当前 Taskiq 只提供知识库的独立执行入口，尚不能完整替换 Celery。**
+
+| 能力 | 当前实际依赖 | Taskiq 覆盖 |
+| --- | --- | --- |
+| 知识库文档、摘要、Wiki、FAQ、索引和恢复 | API 默认 `CeleryTaskDispatcher`；整包导入 CLI 也默认 Celery | 对应 12 个任务已注册，主要流程已验证；默认入口未切换 |
+| Agent 会话附件解析 | 附件服务投递到 `agent_attachments_fast/heavy`；任务注册仅在 Celery | 尚未接入任务和队列 |
+| Sandbox 会话清理 | Celery beat 每 5 分钟清理不活跃会话，每小时清理旧会话状态 | 尚未接入 |
+| Skill runtime digest 清理 | Celery beat 每天投递清理任务 | 尚未接入 |
+| 正式进程管理 | `process_manager.py` 启动 API、Celery worker 和 beat，并检查就绪 | 尚未管理 Taskiq worker／scheduler |
+
+`sandbox.execute_code` 和 `sandbox.install_packages` 仍有 Celery 注册，但仓内未发现生产投递调用；当前 Agent 的 Bash 工具直接通过线程调用 `pool.execute_code`，会话主循环使用 `asyncio.create_task`。因此不能据任务注册就断言停止 Celery 会让全部 Agent 执行停止。`sandbox.cleanup_workspace_cache` 为已禁用的兼容入口，不列入实际迁移需求。
+
+完整替换还受运行配置限制：`TaskiqSettings` 要求数据库名、原件及运行目录与当前应用分离；worker 禁用当前应用的 Redis runtime、对象存储和 checkpointer 初始化。不能仅修改默认 dispatcher 就接管现有正式数据。任务级退避、跨 worker 模型限流、非文档 pending 接管及 Stream 保留策略也仍有差异或验收缺口。
+
+本轮只读核查，未修改后端或切换服务。证据入口：`app/core/resources.py:449`、`app/core/process_manager.py:362`、`app/core/celery/topology.py:68`、`app/core/taskiq/{worker,settings,factory,dispatch}.py`、`app/modules/agent/sessions/attachments/{api,dispatch,celery_tasks}.py`、`app/modules/agent/harness/tools/bash.py:340`、`app/modules/agent/sessions/run_coordinator.py:267`。
