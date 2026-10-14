@@ -164,3 +164,26 @@ Stream 当前保留已确认消息，长期运行需制定保留策略。框架�
 建议先修复取消状态提交和超时终态记录，再补齐任务级退避、独立 Redis 上的跨 worker 限流、pending 接管与 Stream 保留策略。验收应包括运行中删除、长任务退出、Redis/数据库断连和多 worker 故障；十并发短批次通过不能代替这些行为。
 
 复现材料位于隔离工作区 `.test-impact/taskiq-reliability-20261014/`：`test_reliability.py`、`test_timeout.py`、三个通过场景的 JSON、`timeout-final-failure-observed.json`、`pytest.log`、`timeout-pytest.log`、`regression.log` 及各 worker/scheduler 日志。临时测试数据库和容器随 fixture 清理，worker 与 scheduler 退出；原始模型输出及连接配置不纳入 Git。
+
+## 取消与超时失败修复（2026-10-14）
+
+按本人“修复你说的两个问题”的要求，在 `codex/taskiq-cancel-timeout` 分支修改，并纳入同期 `develop` 的 `1894d47`。最终提交 `d584d30` 已快进合入开发机后端 `develop`，未推送；默认工作区原有测试助手 Prompt 未提交改动保持原样。修复范围如下：
+
+- 正文、原文摘要和后处理提交在文档行锁内检查 `cancelled`，拒绝迟到结果。正文数据库提交被取消拒绝时，清理本次 attempt 写入的 ES 索引；原有数据库分块和已完成阶段保留。
+- 队列取消收尾结束仍为 running 的处理日志；Wiki 生成、完成和最终失败回调保持文档取消状态，取消文档不再开始生成 Wiki。
+- Taskiq 的 chunk、FAQ 和简介任务由错误中间件执行最终失败收尾，能接收框架在业务协程外产生的 `TimeoutError`；普通错误共用此入口。保留现有尝试次数，文档提交和数据库租约恢复仍使用原有路径。
+
+新增七项正式回归：正文／摘要／后处理迟到提交各一项，Wiki 生成／关闭／失败回调各一项，以及真实 worker 的连续超时失败收尾。旧代码先运行四项核心复现，全部因对应缺陷失败；修复后七项全部通过，57.10 秒。
+
+在包含 `1894d47` 的修复工作区重新执行两个原始真实知识库场景，使用隔离 PostgreSQL、Redis、ES 与真实远端模型，结果为 **2 passed，210.17 秒**：
+
+| 场景 | 结果 |
+| --- | --- |
+| 已领取 PDF 通过正式服务取消 | 7.07 秒完成清理，文档和任务均 cancelled，零数据库分块；同批另一份文档完成 |
+| 真实文本索引重建被文档行锁阻塞 | 四次一秒超时，约 4.30 秒得到最终结果；chunk 为 failed，一条最终失败记录，Redis 为 TimeoutError，重试标签为 3 |
+
+本轮超时故障注入对象为 chunk 索引任务，没有逐一对 FAQ 和简介进行超时注入。十并发吞吐与其他生产验收边界仍按前节记录，不能把这两项修复当作全部可靠性验收。正式并发上限保持 5，未部署或重启服务。
+
+最终提交门禁：治理 **44 passed**；受影响业务 **648 passed、31 external deselected**，业务测试耗时 1,020.35 秒。覆盖 Celery／Taskiq 独立文档执行、重试与最终失败、摘要和 Wiki、检索、导入恢复，以及同期主干变更的关联消费者。新增七项回归已包含在这 648 项中。
+
+复验日志为隔离工作区 `.test-impact/cancel-timeout-before.log`、`cancel-timeout-after.log`、`cancel-timeout-live-after.log`；提交门禁日志为 `.test-impact/cancel-timeout-commit.log`。真实测试进程和临时依赖在 fixture 结束时清理。
