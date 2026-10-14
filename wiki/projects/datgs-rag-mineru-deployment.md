@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-04T12:48:01+08:00
 sources:
+  - id: rag-count-reconciliation-20261014
+    resource: ../../research/darpa/2026-10-14-datgs-rag-count-reconciliation.md
+    author: system:jarvis
   - id: owner-investigation-request
     resource: conversation://lifekernel/2026-10-04-datgs-rag-mineru
     author: human:tang-shaokun
@@ -26,6 +29,12 @@ sources:
 ---
 
 # DATGS RAG 部署与 MinerU 解析链路
+
+## 2026-10-14 DATGS 与 ES 数据量对账
+
+按本人要求只读对账，`algorag-22m` 当前 2,683,228 条有效向量可精确拆为：未删除文档及未删除知识库的非图谱向量 2,478,582，图谱向量 181,138，已删除对象残留 23,508。RAG 元数据中未删除文档且父知识库未删除的登记有 17,638 份；全部 770 个有 ES 记录的 RAG 知识库 ID 均能在元数据找到。生产 DATGS 当前有效同步用户的创建／成员关系可关联 96.88% 向量，此为跨账户关系覆盖，不等于某一用户的页面可见数量。生产／测试根配置仍指向同一 RAG API，未重查进程内配置或重新登录 RAG Server。
+
+16,759 个有非图谱 ES 记录的有效文档中，14,691 个文档计数精确一致，2,068 个不一致，不能把知识库累计 chunk_num 当作当前向量条数。单份大型 CSV 的 127,920 条分段与元数据一致；资本论现有 200 条样本字符中位数仍为 27，证明短分段问题仍存在于存量数据，不能据此宣称最新解析代码仍有旧缺陷。没有清理或重建。完整表格、抽样边界及对账口径见[数据量对账](../../research/darpa/2026-10-14-datgs-rag-count-reconciliation.md)。
 
 ## 2026-10-12 线上拓扑复查：知识库已迁移至 PaddleOCR
 
