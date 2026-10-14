@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: summary-content-diagnosis-20261015
+    resource: ../../research/darpa/2026-10-15-summary-content-diagnosis.md
+    author: system:jarvis
   - id: owner-taskiq-production-20261014
     resource: conversation://lifekernel/2026-10-14-taskiq-production
     author: human:tang-shaokun
@@ -172,6 +175,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-15，针对本人发现 summary 出现“无法访问外部链接”的问题，只读核对原件、数据库、ES 与代码。两条样本公告原件均只有 41 字符的“请看附件”，对应 PDF 已独立解析并生成正常摘要；摘要生成仅使用当前 document 的正文，通用提示使模型输出拒答，非空检查将其保存为 completed，公告检索随后直接读取该中文摘要。全库 13,921 份活动摘要中，以明确第一人称拒答开头识别到至少 399 份文档，原文摘要 391、中文 85（有重叠），全部标记完成；其输入均不超过 384 字符。两条样本的错误英文摘要也实际存在于 ES。此数字为措辞筛选下限，不代表全部质量问题；本轮未修改业务代码或正式数据。完整证据见[摘要内容诊断](../../research/darpa/2026-10-15-summary-content-diagnosis.md)。
 
 2026-10-14，按本人“准备让 Taskiq 正式全面接管”的要求完成实现与隔离验收；本人明确切换正式服务前再次确认。实现 `95e992c`、验收文档 `12be768` 保存在 `codex/taskiq-production`，已纳入 develop `084c2b9`，没有文本冲突。API、导入、附件与定时维护默认转向 Taskiq，补齐消息恢复、FAQ 重放、文档预算和满并发停止清理。完整非 external 回归 1,468 passed／32 排除，治理 44 passed，独立审阅通过；附件并发峰值 10，五槽文档停止后均可重新领取。正式工作区尚未合入，未推送、部署或重启，原正式参数保持不变；接管时须先暂停生产者并排空旧 Celery。实现范围、提交与实际验收边界见[正式全面接管准备](../../research/darpa/2026-10-12-taskiq-peer-integration.md#正式全面接管准备2026-10-14)。
 
