@@ -158,6 +158,8 @@ sources:
 
 ## 当前产物
 
+2026-10-14 09:24:29，按本人关于 IFM 的询问只读回查：整包 13,922 份中 13,921 completed、1 failed，无 queued／running；此前重提的转换失败和供应商错误均已完成。唯一失败为历史 `DARPAForm601.ifm`，错误 `no parser supports this document type`；本次未重提或更改状态。详细快照见[转换部署后的完成核查](../../research/darpa/2026-10-13-conversion-cleanup-design.md)，不将已知 IFM 缺模板另列待办。
+
 2026-10-14 01:12:31，按本人要求将剩余一份供应商 `InternalError` 失败正式重新入队，回读 queued、原件路径保留，无需重启；尚待实际完成。至此本轮核查的转换失败与供应商失败均已重提，见[部署与重提记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。
 
 2026-10-14 01:10:35，转换修复部署后的正式队列完成 13,400／执行中 5／等待 516／失败 1，未暂停；比恢复时新增完成 4 份，原完成快照无变化。运行证据见下方[转换修复与部署记录](../../research/darpa/2026-10-13-conversion-cleanup-design.md)。

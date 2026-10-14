@@ -81,3 +81,5 @@
 01:10:35 回读 completed 13,400／running 5／queued 516／failed 1，paused false。恢复后新增完成 4 份，证实队列继续推进；原完成快照依旧无变化。证据为 `.test-impact/conversion-cleanup-after.json`。
 
 01:12:31，本人要求一并重提剩余供应商 `InternalError`，已对 `efc6ba5d-aeae-4303-bcd1-d3d828406ec3` 调用正式 retry，01:12:32 回读 queued，原件路径保持一致，无需重启。证据为 `.test-impact/conversion-cleanup-provider-retried.json`；重新入队不代表任务已执行成功。
+
+2026-10-14 09:24:29，因本人询问 IFM 失败而只读回查：总计 13,922 份，completed 13,921、failed 1，无 queued／running。此前重提的转换失败和供应商错误均已完成；原六份逐份回读 completed。唯一失败为 `f9cdfc30-b7b5-4e71-ac97-a56534e38655`，文件 `ae5b791e80e467eb8a48f360ca0a15e1_official_attachments(zip)_DARPAForm601.ifm`，01:28:16 失败，错误 `no parser supports this document type`，属于已有 IFM 格式未支持范围。本次没有重提或修改状态。快照保存于正式后端 `.test-impact/ifm-status-20261014.json`；格式与原件调查见[交付包检查](2026-10-10-delivery-package-audit.md#文件可读性)。
