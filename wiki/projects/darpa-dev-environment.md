@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: benchmarking-presentation-review-20261014
+    resource: ../../research/darpa/benchmarking-eval/presentation-review-20261014.md
+    author: system:jarvis
   - id: owner-deepseek-reasoning-visibility-20261014
     resource: conversation://lifekernel/2026-10-14-deepseek-reasoning-visibility
     author: human:tang-shaokun
@@ -242,7 +245,9 @@ Jarvis 建议应用专属 Skill 归 `applications/benchmarking/skills/`，通用
 
 本人随后要求先完成一个小而关键的成果：S01答案评审样板；说明另一Agent正在开发业务Agent使用的查询工具，本工作流先复用现有能力，不接管工具开发。Jarvis已完成[S01评审包](../../research/darpa/benchmarking-eval/s01/review-pack.md)、10份助手编写的练习回答及[两轮试判报告](../../research/darpa/benchmarking-eval/s01/trial-report.md)。首轮两个独立上下文在8份回答的总判上全部一致，分项31/32一致；修订事实归属等规则并补证后，7份复核回答的总判及28个分项一致。原评审保留各自首轮上下文复核，属于回归复核。未收录的3DSoC候选补充官方依据后由待核查转通过；虚构用户条件、只介绍不支持选择、目标当成果等边界均保留实例。结果只支持该评审样板的初步可用性，不代表真实用户场景、业务人工验收、跨模型可靠性或应用成绩；下一步需用真实完整会话试评。
 
-当日只读核对开发机的应用说明，`benchmarking` 仍尚未注册。此批 gold 为助手草案，未经过独立业务审阅；尚未运行模型、建立成绩基线或完成封存测试集。正式盲测须另选项目及文档家族，与公开开发题隔离。未修改远端代码、应用配置或知识库。
+首版草案编写时只读核对开发机的应用说明，`benchmarking` 尚未注册；该状态是当日早期快照，后续实现与运行见本页其他记录。此批 gold 为助手草案，未经过独立业务审阅；当时未运行模型、建立成绩基线或完成封存测试集。正式盲测须另选项目及文档家族，与公开开发题隔离。
+
+当日晚间，汤少坤明确要求评测内容组织风格，并反馈刚使用的三段benchmarking对话标题跳脱、不专业、不正式。Jarvis只读审阅三段真实会话的四份主要答复，其中一份来自本人要求“用项目名+描述来回复 这样有点乱”后的改写。已保存[原句分析与改写方向](../../research/darpa/benchmarking-eval/presentation-review-20261014.md)、公开答复开发样本和表达评审草案：分别检查标题语气、组织是否响应用户要求、信息层次与重复、证据边界及引用呈现。当前标签为Jarvis作者试评，未经过独立校准，也未全面复核技术事实。用户要求适用于本benchmarking的专业表达，不推广为所有聊天的固定模板。本轮没有修改运行中的应用Prompt或Skill。
 
 ## Agent 模块开发说明（2026-10-14）
 
