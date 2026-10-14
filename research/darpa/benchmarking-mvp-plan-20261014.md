@@ -1,6 +1,6 @@
 # Benchmarking 基本版：模块与工具改动方案
 
-日期：2026-10-14。状态：命名与检索接口修订已通过独立复核；尚未实现。前版应用命名空间、配置处理和锁内一致性已通过审阅；本轮按用户要求调整测试应用及人物助手命名、统一 queries，并收窄模型可见字段，补齐人物资料注入和前端 Hook 的命名消费者。设计审阅不替代实现验收和存量会话迁移核查。
+日期：2026-10-14。状态：命名、检索字段删留及固定知识库、真实 ID、关联入口方案已通过独立复核；尚未实现。应用配置处理和锁内一致性沿用已审阅方案。设计审阅不替代实现验收和存量会话迁移核查。
 
 需求来源：汤少坤要求先开发基本版本，建立框架后逐步优化；先盘点需要修改的模块，确定新增工具与完善现有工具的范围。后续建议按应用前缀选择策略，要求逐字段说明工具输入输出，并提出更名、统一 queries 及参照 WeKnora。已确认的应用用途和本体边界见[项目记录](../../wiki/projects/darpa-dev-environment.md)，数据依据见[能力核查](benchmarking-eval/capability-audit-20261014.md)，当前字段见[工具现状](benchmarking-tool-interfaces-20261014.md)，本轮取舍及建议合同见[检索接口修订](benchmarking-retrieval-design-20261014.md)。本文讨论应用基本版；评测管理系统另见既有专项设计。
 
@@ -10,7 +10,7 @@
 
 用户从“对标镜鉴”页面发起专属会话。服务端为会话配置正式 DARPA 知识库。助手能从模糊问题检索候选、浏览相关项目和公告的材料、读取命中原文，并给出附来源链接的回答；需要时澄清问题、读取附件、输出 Markdown 分析或报告。历史、取消、重试和多轮补充沿用 Sessions。
 
-工具范围确定为 **新增 1 个材料目录工具，完善 2 个已有工具**。本体规则写入一个专属 Skill。原文查看复用现有知识库页面，基本版通过普通 Markdown 来源链接完成追溯。
+模型使用搜索、原文阅读、关联枚举三个工具。搜索与阅读完善现有实现，新增业务能力为按项目、公告或文档列出关联对象；三个专用注册入口绑定应用的固定知识库，模型只接收真实 ID。本体规则写入一个专属 Skill，原文查看复用现有知识库页面，通过普通 Markdown 来源链接完成追溯。
 
 首版使用当前已有权限的活跃超级管理员账户。联网保留 `use_search` 开关及当前默认关闭行为；这沿用现有配置，不宣称用户已经确定正式产品的联网默认政策。
 
@@ -21,9 +21,9 @@
 | Benchmarking Application | 新增应用实现 | 新增 APPLICATION、主助手定义、中文 Prompt；顶层 `assistant_id=benchmarking/default`；注册到现有启动流程 | `applications/benchmarking/`、`bootstrap.py`；目录目前只有场景说明 |
 | 既有应用命名 | 更名并同步消费者 | chat 应用改为 test，default 改为 test/default，chat/researcher 改为 test/researcher，persona 主助手改为 persona/default；同步注册、引用、人物资料注入判断、前端默认值／人物判断及实际存量会话迁移 | `applications/chat/`、`applications/persona/`、`bootstrap.py`、`harness/assistants/manager.py`、Sessions、前端 Agent 类型／入口与 `hooks/use-agent-chat.ts` |
 | Applications 与 Sessions 配置 | 完善现有配置 | 按注册的应用归属选择配置策略；Application 负责默认值与固定约束，Sessions 通用处理校验、权限和持久化；已有会话沿用保存配置 | `applications/{contracts,registry}.py`、`sessions/service.py`、`sessions/common.py`、`sessions/repositories/agent_session_repository.py` |
-| 知识库搜索 | 完善 `knowledge_search` | 模型参数统一 queries、移除阈值；最终投影隐藏版本／哈希／evidence，id 明确为 chunk_id，补材料元数据与来源；取消搜索跨调用清空正文，保留内部校验与检索算法 | `harness/tools/registrants/knowledge_tools.py`、`knowledge/retrieval/agent_search_service.py`、`knowledge/retrieval/agent_retrieval_repository.py` |
-| 知识库阅读 | 完善 `knowledge_read_document` | 支持从指定 chunk 开始阅读；返回来源链接，保留分页和长段续读，模型侧不新增版本字段 | `knowledge_tools.py`、`knowledge/access/agent_scope_repository.py` |
-| 材料目录 | 新增 `knowledge_browse_materials` | 按项目、公告或平铺目录浏览材料；复用已有关系与目录算法，返回经过 Thread 范围过滤的节点和材料 | `knowledge_tools.py`、`harness/tools/manager.py`、`knowledge/access/agent_directory_repository.py`、`knowledge/management/material_directory.py`、`knowledge/management/repository.py` |
+| 知识库搜索 | 完善现有实现，注册 `benchmarking_search` | 统一 queries、移除模型阈值；隐藏版本／哈希／evidence，id 明确为 chunk_id，补材料元数据与来源；取消搜索跨调用清空正文，保留内部校验；专用入口从 scope 取得固定 KB，只返回真实 ID | `applications/benchmarking/tools.py`、`harness/tools/registrants/knowledge_tools.py`、`knowledge/retrieval/agent_search_service.py`、`knowledge/retrieval/agent_retrieval_repository.py` |
+| 知识库阅读 | 完善现有实现，注册 `benchmarking_read_document` | 支持从指定 chunk 开始阅读；返回来源链接，保留分页和长段续读；专用入口注入 KB，模型侧不增加版本或 handle 字段 | `applications/benchmarking/tools.py`、`knowledge_tools.py`、`knowledge/access/agent_scope_repository.py` |
+| 关联材料 | 新增 `benchmarking_list_related` | 按项目、公告或文档列出相关对象及直接／经公告关联路径，支持反查；权限过滤后按主体分页，不依赖相关度命中 | `applications/benchmarking/tools.py`、`knowledge/access/agent_directory_repository.py`、从 `knowledge/management/repository.py` 提取的共享关系查询 |
 | 对标分析规则 | 新增 Skill | 模糊需求澄清、候选发现、比较对象与粒度、目标／成果区分、条件比较、材料归属与陈述主体、结论范围；按问题选择问答或报告 | `harness/skills/benchmarking/skill.yaml`、`harness/skills/benchmarking/zh/SKILL.md`；`applications/benchmarking/assistants/main/` |
 | 对标镜鉴页面 | 完善现有页面 | 页面传入专属 assistant_id，显示应用名称；隐藏知识库选择，保留附件和联网开关；列表按 assistant_id 筛选 | 修改 `app/(demo)/simulator/blueteam/benchmark/page.tsx`、`components/agent-chat/agent-chat-page.tsx`、`lib/agent/types.ts`；复用 `hooks/use-agent-chat.ts` 与 ChatComposer |
 | 来源查看 | 完善现有链接与详情页 | 来源链接直接打开文档并定位片段；聊天识别该应用内地址；继续使用现有鉴权 API | 修改 `lib/agent/workspace-links.ts`、`app/knowledge-bases/[id]/page.tsx`、`components/knowledge/knowledge-bases-manager.tsx`；复用 WorkspaceMarkdown 与 `components/knowledge/document-detail.tsx` |
@@ -32,39 +32,39 @@
 
 ## 为什么新增一个工具、完善两个工具
 
-### 搜索继续负责按内容找证据
+### 搜索负责按内容找证据
 
-保持 `knowledge_search` 的 keyword、dense、hybrid、多查询、结果数量及降级提示。Agent 输入仅保留 queries，阈值使用既有后端默认及文档范围分支；内部版本与证据校验不变。模型返回投影隐藏 content_hash、content_revision、evidence，将代表片段 id 命名为 chunk_id，移除 already_seen 及其跨调用正文抑制；保留 chunk_type、matched_chunk_ids、已有短标识与 UUID 配对。在同一投影增加：
+保持现有 keyword、dense、hybrid、多查询、结果数量及降级提示。Agent 输入仅保留 queries，阈值使用既有后端默认及文档范围分支；内部版本与证据校验不变。模型返回投影隐藏 content_hash、content_revision、evidence，将代表片段 id 命名为 chunk_id，移除 already_seen 及其跨调用正文抑制；保留 chunk_type、matched_chunk_ids。benchmarking 入口只返回真实文档／片段 ID，固定 KB 不要求模型输入，不作为结果字段，通用工具的既有句柄继续支持其他消费者。在同一投影增加：
 
 - `title`、`document_type`：选择材料和生成来源名称。
-- `program_nids`、`notice_ids`：从命中文档转到目录；两者表示文档直接 metadata，不把公告关联项目冒充直接归属。
+- `program_nids`、`notice_ids`：从命中文档进入关联查询；两者表示文档直接 metadata，不把公告关联项目冒充直接归属。
 - `source_url`：由服务端用已校验的 KB、document、chunk 标识生成的应用内链接。
 
 搜索链接定位 `matched_chunk_ids[0]`，没有命中列表时使用内部 id（模型字段 chunk_id），与当前管理页面的定位规则一致。完整 matched_chunk_ids 对模型保留，evidence 继续在内部用于合并一致性及多查询归因。合并结果可能包含多个片段的依据，关键结论使用实际阅读片段返回的 source_url；涉及多个依据时分别阅读并引用。
 
 补充信息从 SQL 按本次命中文档批量取得，复用现有身份、文档范围和证据有效性检查。一条或多条 queries 都在完成检索、合并及归因后的统一 Agent 投影阶段补充，内部字段不提前删除。保留现有摘要类型和正文截断标记；关键判断仍须阅读原文。当前多查询用第一条统一重排，同批查询表达同一需求；独立问题分开调用。对不支持 mode 而被工具排除的知识库补充范围提示，全部不支持时返回领域错误，具体契约见检索接口修订。
 
-`program_nids` 与 `notice_ids` 继续表示交集。需要查项目相关公告时，先由目录取得公告标识，再单独搜索公告范围或选定 document_ids。基本版不增加“自动展开全部项目材料”的搜索参数，也不把所有文档 ID 一次传给搜索；现有 100 项文档限制继续生效，目录按页返回。
+`program_nids` 与 `notice_ids` 继续表示交集，前者只匹配文档直接 metadata。查项目相关公告时，由关联工具取得 notice_ids，再单独搜索公告范围或选定 document_ids。现有 100 项文档限制继续生效，关联结果按页返回。
 
 ### 阅读继续负责查看正文和上下文
 
-在 `knowledge_read_document` 上增加可选 `chunk_id`。指定时，从该文档的这个片段开始读取；省略时保持现有 `offset` 行为。chunk 必须属于指定 KB 和文档，并处于 Thread 可读范围、未删除且启用，否则返回现有领域错误。
+在现有阅读实现增加可选 `chunk_id`。`benchmarking_read_document` 只接收 document_id、chunk_id 及分页参数，KB 来自 Thread 保存的唯一知识库。指定 chunk 时从该文档的这个片段开始读取；省略时保持现有 offset 行为。chunk 必须属于这个 KB 和文档，并处于 Thread 可读范围、未删除且启用，否则返回现有领域错误。
 
 指定 chunk 的首次调用使用 `offset=0`、`content_offset=0`；冲突位置参数返回 422。后续调用使用返回的 `next_offset` 与 `next_content_offset`，省略 chunk_id。定位必须按现有 `(chunk_index, id)` 顺序及可见片段集合计算，不能把 chunk_index 直接当作分页 offset。
 
 片段返回增加 source_url；模型侧不新增 content_revision。搜索结果被合并或返回父段时，Agent 可使用已返回的命中 chunk_id 阅读对应片段；结果文本可能已变化，引用以本次读取为准。保留每次正文预算和续读机制。
 
-### 目录解决按关系枚举材料的问题
+### 关联工具枚举材料并支持反查
 
-新增 `knowledge_browse_materials`，因为“有哪些相关材料”需要可靠的目录枚举，按内容排序的搜索无法承担这一职责。
+`benchmarking_list_related(entity_type, entity_id, page, page_size)` 接受 program、notice 或 document，按主体分页列出关联对象。项目返回直接文档、关联公告及公告材料；公告返回关联项目及公告材料；文档返回直接项目、直接公告以及经公告关联的项目。正文和附件均为文档，以 document_type 区分。搜索负责发现 ID，关联工具负责列出已登记关系，阅读负责取得正文。
 
-输入复用现有目录语义：`knowledge_base_id`、`view=program|notice|flat`、`parent=all`、可选标题查询 `query`、`page` 和 `page_size`。page_size 默认 20、最大 50。下一层 parent 使用上次返回的节点 ID。输出保留节点 ID、标题、kind、entity_id、材料数量与子节点数量；文档节点提供 document_id、标题、类型及可供读取的标识。计数只反映本次授权范围内的可读材料，空结果不代表项目在外部世界没有资料。
+返回 subject、items、page、page_size、total、has_more。每项包含 type、id、title、direct、via_notice_ids，文档另有 document_type 和 source_url；按 `(type,id)` 去重并保留全部关联路径。page_size 默认 20、最大 50；total 为当前主体的去重关联对象数，超界页为空。字段含义、关系方向与过滤规则的权威定义见[检索接口修订](benchmarking-retrieval-design-20261014.md#按主体列出关联对象)。
 
-Agent 的查询入口在 `knowledge/access/agent_directory_repository.py` 内完成身份校验，筛选 Thread 范围内已解析、启用且未删除的文档。随后使用同一批文档解析公告—项目关系，调用已有 `build_directory` 和 `directory_page`。管理侧继续按原规则展示管理材料。
+Agent 查询入口在 knowledge/access/agent_directory_repository.py 完成身份校验，筛选固定 Thread 范围内已解析、启用且未删除的文档。使用同一批文档 metadata 和已有公告—项目查询生成双向关联。主体及结果限于该集合可达对象，空结果只表示当前授权集合中没有可返回关系。
 
-当前 `_material_relations` 位于管理 repository。将这段关系查询提取为同一知识库模块内的共享仓储辅助函数，管理查询和 Agent 查询各自传入经过筛选的文档 metadata；不复制关系算法，不把完整管理目录先返回后裁剪。目录中的分组、数量、标题及关联关系均由已筛选材料生成。
+当前 `_material_relations` 位于管理 repository，将其移至知识库内部共享位置，管理和 Agent 各自传入经过筛选的 metadata。管理界面继续使用 build_directory/directory_page，Agent 使用主体 ID 访问关联集合，不需要 parent 路径或另存反向关系。
 
-新增工具仍由 ToolManager 的 `knowledge_scope` 条件和主助手 allowlist 控制。文档节点沿用 document_id／document_handle 及知识库配对字段，恢复检查点的工具名白名单加入目录工具。目录已经能呈现项目及其关联公告，因此本版不另设一个只返回相同关系的工具。
+三个专用入口在 applications/benchmarking/tools.py 使用现有 ToolManager.register 注册，由 bootstrap 导入，通过主助手 allowlist 提供。执行时校验 scope 必须为单库并继续执行身份和文档授权；固定 UUID 只保存在应用配置处。调用现有知识库 service/repository，共有准备逻辑原位提取复用；ToolManager 无需动态 Schema 改写。benchmarking 不注册短标识，无需新增映射或恢复白名单。
 
 ## 会话与应用接入
 
@@ -103,10 +103,10 @@ flowchart LR
 ## 开发顺序与验收
 
 1. **应用与会话接入**：统一 test/default、persona/default 命名，注册 benchmarking/default、应用配置策略、固定 scope、中文 Skill、页面传入 assistantId。确认注册前缀一致、未注册助手不能启动、默认值只补缺失项、固定 scope 保持不变；persona/default 仍注入选定人物资料，Hook 默认创建 test/default，人物会话保持既有联网语义；完成旧会话迁移验证，列表、恢复与重试继续保留身份及配置语义。
-2. **知识库工具**：补搜索元数据和片段阅读定位，再接入材料目录。确认可以从 OPTIMA 项目目录取得公告附件，并读取 FAQ 条件；限制文档范围时，目录、数量、搜索和阅读都不能扩大范围。
+2. **知识库工具**：补搜索元数据和片段阅读定位，再接入关联查询。确认可以从 OPTIMA 项目取得关联公告附件，并从 FAQ 反查公告和项目；限制文档范围时，关系、数量、搜索和阅读都不能扩大范围。
 3. **来源查看与场景验收**：接通应用内来源链接，检查从回答进入命中原文；验证无己方材料的候选发现、有附件的条件比较，以及后续纠正信息后的回答修订。
 
-确定性验证复用现有 Sessions、knowledge scope、材料目录及前端链接测试；共享改动检查 test、persona 的搜索／阅读与工作区链接。工具契约验证见检索接口修订，覆盖参数统一、内部证据校验、模型字段收窄、合并后重复正文、降级范围与句柄恢复。继续覆盖 Skill 实际装配、父段／合并搜索结果的链接目标，以及 chunk_index 不连续、长段续读、错误文档及停用片段；配置覆盖未传与显式 false／null、尝试更换 scope、省略 scope 的普通设置修改、恢复旧会话不套新默认、行锁内固定范围不变量，以及锁内重新解析结果与已授权结果不一致时拒绝保存。使用项目规定的可丢弃依赖，按 `write-darpa-tests` 选择受影响行为及提交门禁。本轮只形成方案，尚未执行实现验收。
+确定性验证复用现有 Sessions、knowledge scope、材料目录及前端链接测试；共享改动检查 test、persona 的搜索／阅读与工作区链接。工具验证见检索接口修订，覆盖参数统一、内部证据校验、模型字段收窄、合并后重复正文、降级提示、真实 ID 跨轮次使用、双向关系、去重和分页。继续覆盖 Skill 实际装配、父段／合并搜索结果的链接目标，以及 chunk_index 不连续、长段续读、错误文档及停用片段；配置覆盖未传与显式 false／null、尝试更换 scope、省略 scope 的普通设置修改、恢复旧会话不套新默认、行锁内固定范围不变量，以及锁内重新解析结果与已授权结果不一致时拒绝保存。使用项目规定的可丢弃依赖，按 write-darpa-tests 选择受影响行为及提交门禁。本轮只形成方案，尚未执行实现验收。
 
 模型效果使用正式材料完成一条基本场景：从模糊节能需求发现相关路线，找到 OPTIMA FAQ，保留 8-bit 和 300 K 条件，区分开发目标与实测成果，避免把 STARnet 历史工作归成 OPTIMA 成果。真实用户场景和更多项目随后补充；已有历史评测文档 ID 在执行前重新对应实际材料。
 

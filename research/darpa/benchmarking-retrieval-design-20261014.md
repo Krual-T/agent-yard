@@ -1,8 +1,10 @@
 # Benchmarking 检索工具：字段取舍与实现参照
 
-日期：2026-10-14。状态：命名与字段设计已通过独立审阅；尚未修改远端代码。审阅已补齐人物资料注入和前端 Hook 的命名消费者；旧会话迁移、在途调用升级和行为验证仍属于实施验收。本轮回答字段用途、模型接口与内部接口的边界，以及应用命名；不将外部项目的设计当成已验证的检索效果。
+日期：2026-10-14。状态：命名、字段删留及固定知识库、真实 ID、关联入口方案已通过独立审阅；尚未修改远端代码。旧会话迁移、在途调用升级和行为验证仍属于实施验收。本文说明模型接口、内部检索接口及应用范围；外部项目的设计不作为检索效果证明。
 
 需求来源：汤少坤要求将 chat 应用更名，建议 test/default 并允许选择更合适的名称；persona 助手改为 persona/default；搜索只保留 queries。本人询问阈值、版本、哈希、片段类型、证据清单、命中 ID、降级、短标识与重复标记的必要性，并要求参照 WeKnora 及行业实现。前三项属于明确修改要求，其余是本轮待解释的设计取舍。
+
+后续要求：模型接收一种标识即可，可以只收短标识由系统映射，或者直接使用真实标识；讨论 benchmarking 固定知识库、搜索返回业务 ID，以及项目、公告、文档之间的双向材料查询。本文选择真实 ID、应用固定单库范围和一个按主体列关联的工具。
 
 ## 命名
 
@@ -52,7 +54,7 @@ WeKnora 仍使用单条 query；本项目保留 queries 是依据用户要求和
 | id | 父段替换或合并后的代表片段 ID | 模型投影改名 chunk_id，仍是可读的代表片段；内部 id 不改 |
 | matched_chunk_ids | 原始实际命中的片段 ID 列表 | 保留，供精读具体命中使用。当前保留合并行为，所以不能假装它总等于 chunk_id |
 | degradations | 混合检索 embedding 失败后的关键词降级、重排调用失败后的召回顺序回退等 | 保留。它决定能否把空结果理解为未找到；不以返回 200 或空数组推断完整检索成功 |
-| knowledge_base_handle / document_handle | 当前运行内 bN／dN 短标识，用于后续工具参数；检查点从 UUID 与 handle 配对恢复映射 | 基本版保留现有字段和 UUID 配对；它减少后续调用需复制的长 ID。当前同时返回两套字段并未压缩结果本身，不能宣称已具备 WeKnora 的纯短 ID 模型层 |
+| knowledge_base_handle / document_handle | 当前运行内 bN／dN 短标识，用于后续工具参数；检查点从 UUID 与 handle 配对恢复映射 | benchmarking 只使用真实 ID，工具不注册或返回短标识；固定 KB 不作为模型字段。通用工具和 Wiki 的既有映射继续维护 |
 | already_seen | 相同代表片段 ID 与 revision 再次返回时清空正文 | 搜索工具删除该字段及跨调用清空正文逻辑；保留单次检索内部去重。Wiki 工具的已有重复控制不在本次修改范围 |
 
 ### id、matched_chunk_ids、evidence 的区别
@@ -71,30 +73,32 @@ WeKnora 仍使用单条 query；本项目保留 queries 是依据用户要求和
 
 knowledge_search 先依据目录的 search_modes 筛知识库；不支持所选 mode 的库被排除，全部排除时直接返回空 items 与空 degradations。因此当前空 degradations 不保证全部请求范围已检索。基本版应对这一步补充明确提示：部分库不支持模式时返回已有结果及 `index.mode_unavailable`，附被排除知识库；全部不支持时返回同码领域错误。不得将这种情况写成“知识库没有相关材料”。本轮不引入自动切换检索模式。
 
-## 建议的模型接口
+## 固定知识库与对象标识
 
-这部分是修订后契约，不是当前已部署接口。权限上下文仍由运行环境注入。query 的删改只发生在 Agent 工具参数层，底层单次 SearchRequest 与管理 HTTP API 继续使用 query。
+正式 KB UUID 只在 benchmarking 应用配置中维护，新 Thread 将单库范围保存到 config，后续轮次及恢复使用该已保存范围。三个 benchmarking 工具从注入的 scope 取得唯一 KB，并校验单库约束、用户权限和文档范围。KB 不作为模型输入或结果字段；source_url 仍可包含 KB 路径。Harness 不导入应用常量。
+
+项目使用 program_nid 数字字符串，公告使用完整 notice key，文档和片段使用 UUID。program_nid 与 darpa_program.id 有区别；公告展示编号也不能代替 notice key。模型直接复制工具返回的真实 ID，跨轮次及恢复不依赖新增映射状态。已有通用工具与 Wiki 的 handle 机制继续支持其消费者。
+
+## 搜索与阅读接口
+
+这部分描述建议的 benchmarking 模型接口，尚未部署。权限和知识库范围由运行环境注入。query 的删改只发生在 Agent 内容搜索参数层，底层单次 SearchRequest 与管理 HTTP API 继续使用 query。
 
 ```typescript
-type KnowledgeSearchInput = {
+type BenchmarkingSearchInput = {
   queries: string[]; // 必填，1–5 条，每条非空白且不超过 4096 字符
   mode?: "keyword" | "dense" | "hybrid"; // 默认 hybrid
-  knowledge_base_ids?: string[]; // 默认 Thread 范围，UUID 或已注册 bN
-  document_ids?: string[];       // 文档范围，UUID 或已注册 dN
+  document_ids?: string[];     // 文档 UUID 范围
   program_nids?: string[];      // 直接项目编号
   notice_ids?: string[];        // 公告完整 key
   limit?: number;              // 默认 10，1–20
 };
 
-type KnowledgeSearchResult = {
+type BenchmarkingSearchResult = {
   mode: "keyword" | "dense" | "hybrid";
   items: {
     chunk_id: string;          // 代表片段 UUID；原内部 id
     matched_chunk_ids: string[];
-    knowledge_base_id: string;
     document_id: string;
-    knowledge_base_handle?: string;
-    document_handle?: string;
     title: string;
     document_type: string | null; // 材料分类；未标注时 null
     program_nids: string[];       // 文档直接 metadata，非推导归属
@@ -109,23 +113,80 @@ type KnowledgeSearchResult = {
   }[];
   degradations: {
     code: string;
-    knowledge_base_ids: string[];
   }[];
 };
 ```
 
 可选范围字段的 null、空数组及数量限制沿用现有接口；示意类型省略 null 分支，不取消现有“未筛选／明确无匹配”的区别。program_nids 与 notice_ids 仍取交集。source_query 仍只表示一个来源查询，不扩写为全部命中查询。content 仍是最长 1000 字符的预览，当前父段替换、合并、排序与邻段扩展保留；score 不用于跨查询准确率比较。
 
-收窄投影发生在 agent_search_service 完成单次／多次检索、证据校验、合并、来源归因之后；统一调用同一投影函数，输出公开白名单，避免在算法中途删除内部字段。knowledge_tools 继续追加已有短标识，停止对搜索结果跨调用清空 content。管理端 SearchResponse 及其他消费者保持现有内部合同。
+收窄投影发生在 agent_search_service 完成单次／多次检索、证据校验、合并、来源归因之后；通用结果继续带真实 KB ID，benchmarking 入口再隐藏固定范围及短标识字段。搜索跨调用清空 content 的逻辑删除，内部证据字段保留至算法完成。管理端 SearchResponse 保持现有内部结构。benchmarking 为单库，因此 degradations 只需 code；范围中的唯一 KB 不支持 mode 时直接返回领域错误。
 
-阅读工具沿用原分页参数并新增 chunk_id 输入与片段 source_url 输出；取消前版“对模型增加 content_revision”的建议。目录工具仍复用现有材料树，在授权过滤后生成节点与数量。当前没有因这次字段取舍而新增第四个工具、证据存储表或统一引用框架。
+`benchmarking_read_document(document_id, chunk_id?, offset=0, limit=5, content_offset=0)` 从注入范围取得 KB，沿用现有分页、长段续读及原文预算，增加 chunk 定位和片段 source_url，返回中隐藏固定 KB。chunk_id 与位置参数的约束见 MVP 阅读章节。
+
+应用在 `applications/benchmarking/tools.py` 使用现有 ToolManager.register 注册 `benchmarking_search`、`benchmarking_read_document` 和下述 `benchmarking_list_related`，由 bootstrap 导入注册。专用签名绑定服务端范围，调用现有知识库 Agent service/repository；共有搜索准备与阅读逻辑原位提取复用。ToolManager 无需动态改写 Schema，Harness 不反向导入应用。test、persona 沿用通用知识库选择接口。新增的是三个专用注册入口，搜索、阅读已有实现；新增业务能力只有关联枚举。
+
+## 按主体列出关联对象
+
+搜索结果携带 program_nids、notice_ids 可以提供关联查询入口。内容搜索仍按查询相关度排序、最多返回 20 个片段，无法保证列全项目或公告的材料。`benchmarking_list_related` 根据已有关系枚举，在当前授权可读范围内分页返回完整结果，不要求提供内容查询词。
+
+```mermaid
+flowchart LR
+  P[项目] <-->|已登记关联| N[公告]
+  P <-->|直接 metadata| D1[项目文档]
+  N <-->|直接 metadata| D2[公告正文与附件]
+```
+
+正文、附件都是 Document，通过 document_type 区分。项目—公告允许多对多，文档可以关联多个项目或公告。文档 metadata 提供文档与项目、公告的直接关系，已有映射提供项目与公告的直接关系；一个文档同时标注项目和公告，不据此额外推导项目—公告关系。关联关系用于组织材料，不证明文档中的每项成果都属于关联项目。
+
+| 输入主体 | 返回范围 |
+| --- | --- |
+| program | 直接文档、关联公告、这些公告的正文／附件及其他关联文档 |
+| notice | 关联项目、该公告的正文／附件及其他关联文档 |
+| document | 直接项目、直接公告、经这些公告关联的项目 |
+
+document 反查得到公告或项目后，可用同一工具继续列其材料。notice 查询不展开其他公告；这样每次调用的范围可以从主体推导。
+
+```typescript
+type RelatedInput = {
+  entity_type: "program" | "notice" | "document";
+  entity_id: string; // 对应 program_nid、notice key 或 document UUID
+  page?: number; // 默认 1，最小 1
+  page_size?: number; // 默认 20，1–50
+};
+
+type RelatedResult = {
+  subject: { type: "program" | "notice" | "document"; id: string; title: string };
+  items: {
+    type: "program" | "notice" | "document";
+    id: string;
+    title: string;
+    direct: boolean; // 与 subject 有直接 metadata 或项目—公告关系
+    via_notice_ids: string[]; // 经公告关联的路径，可与 direct 同时存在
+    document_type?: string | null; // 仅 document 项
+    source_url?: string; // 仅 document 项，打开文档
+  }[];
+  page: number;
+  page_size: number;
+  total: number; // 当前主体去重后的关联对象数，包含项目／公告／文档
+  has_more: boolean;
+};
+```
+
+每项按 `(type, id)` 去重，合并所有 via_notice_ids；同一文档兼有直接与公告路径时 direct=true 且保留公告列表。按 type、title、id 稳定排序后分页；超出最后一页返回空 items 和 has_more=false。total 和关系路径只统计授权范围内的关联对象。主体文档必须可读；项目或公告必须能由该范围内材料及现有关系到达，否则返回统一的不可见／未收录错误。
+
+例如，项目 P 直接关联介绍 D1，并通过公告 N 关联 FAQ D2。查询 P 得到 D1（direct=true）、N（direct=true）、D2（direct=false，via_notice_ids=[N]）；查询 D2 得到 N（direct=true）和 P（direct=false，via_notice_ids=[N]）。示例中的字母仅用于解释，实际调用使用工具返回的真实 ID。
+
+实现位于 knowledge/access/agent_directory_repository.py：先通过既有身份及 scope 校验，筛选已解析、启用且未删除的文档，再用同一批 metadata 调用已有 `_material_relations` 的项目—公告查询。将该查询移至知识库内部共享位置供管理与 Agent 使用。正向和反向均从同一份关联数据生成，不保存反向副本，不新增关系表。
+
+现有 build_directory/directory_page 继续服务管理界面；Agent 直接使用主体 ID，复用底层关系和材料筛选，不暴露管理界面的 parent 路径。未知主体通过内容搜索取得业务 ID；本范围不提供全库项目名录。program_nids 搜索仍按直接 metadata 过滤，查询公告材料时由本工具取得 notice_ids 或 document_ids 后继续搜索。可读材料范围之外的公告和项目不自动引入，结果完整性只针对本工具声明的授权集合。
 
 ## 改动范围与验证
 
 - 命名：applications/chat → applications/test、应用及助手注册、Prompt／allowlist、Harness 人物资料注入判断、Sessions 类型与路由、标题与列表、前端入口与 useAgentChat 默认值／人物判断，以及实际存量迁移和恢复路径。
-- 工具：knowledge_tools 参数与搜索重复控制；agent_search_service 的末端投影；原文阅读定位与返回；目录入口；句柄恢复白名单加入新目录工具（其文档节点返回现有 document_id／document_handle 配对）。
+- 工具：knowledge_tools 参数与搜索重复控制；agent_search_service 的末端投影；原文阅读定位与返回；应用三个专用注册入口；Agent 关联查询及共享公告—项目查询。benchmarking 使用真实 ID，无需扩展句柄恢复白名单。
 - 文档与调用者：主助手及 Skill 示例统一 queries，搜索结果消费改用 chunk_id；管理搜索保留 query 和内部 id。
-- 有意义的验证：queries 一条和多条、空白查询拒绝；隐藏阈值后既有召回参数不变；内部失效证据仍拒绝；模型结果无 hash/revision/evidence；父段与原始命中仍可定位；相同代表 ID 的新增合并正文不消失；不支持模式的部分／全部范围正确提示；短标识在同一运行恢复后仍指向同一资源；来源链接仍可打开。
+- 有意义的验证：queries 一条和多条、空白查询拒绝；隐藏阈值后既有召回参数不变；内部失效证据仍拒绝；模型结果无 hash/revision/evidence；父段与原始命中仍可定位；相同代表 ID 的新增合并正文不消失；不支持模式时明确提示；真实 ID 在后续轮次及恢复后仍可使用；来源链接仍可打开。
+- 关联与范围验证：固定 KB 不接收模型覆盖；项目→公告→FAQ 及 FAQ→公告→项目；一公告多项目、文档多关联、同时直接和间接关联的去重与路径；正文未命中仍可枚举关联 FAQ；授权过滤不泄露范围外标题或计数；分页稳定、超界为空；test、persona 与 Wiki 继续使用其通用接口。
 - 命名消费者验证：persona/default 仍注入选定人物资料；Hook 默认创建 test/default，人物会话保持既有联网语义。
 
 当前仅完成源码和官方资料核查，未执行业务评测，不能把字段变少解释为已证明模型效果提升。旧会话命名切换与在途工具调用升级仍须在实施时核对，既有设计审阅不替代该部署条件。
