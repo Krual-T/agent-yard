@@ -119,3 +119,16 @@ prod 78 个索引中，34 个索引的 `index.apack.metadata.index_dense_vector_
 | prod 应用总上限 | `algorag-prod-6ys` 全部向量索引合计 | 当前未取得 |
 
 官方[配额说明](https://help.aliyun.com/zh/es/user-guide/adjust-service-quota)把固定 CU、向量内存计费配额放在各应用详情中，并单独列出应用级与分片级服务限制。官方计费按单个应用定义。因此现有产品规则和 API 证据支持两个应用分别配置资源，不能将旧应用的 3 GB 应用限制与 DARPA 的 1 GB 索引限制相加，解释成同一份“2 CU + 4 GB”跨应用分配。两应用真实订购规格、当前应用额度及优惠仍须控制台或账单核实。
+
+## `_source` 用途、字段依赖与迁移验证
+
+2026-10-14，继续只读检查 DARPA 现存 mapping、单条文档与开发机代码，以回答排除向量是否妨碍迁移。查询仅输出字段名、状态和数组长度，没有保存正文、向量值或认证信息。
+
+- `darpa_knowledge_chunks/_search` 使用 `size=1`、`exists embedding`、`_source=true`、`docvalue_fields=["embedding"]`，HTTP 200，返回完整 1024 个数值。该条 `_source` 不含 embedding，内部向量仍可通过字段接口导出。仅验证单条读取，未执行全量导出或跨库迁移。另试 `script_fields` 的 `doc['embedding'].vectorValue` 返回 HTTP 400、`search_phase_execution_exception`，迁移应优先采用已验证的 docvalue_fields 路径。
+- 实际 `_source` 包括 document_type、program_nids、notice_ids、knowledge_base_id、document_id、source_type、source_id、source_key、chunk_id、chunk_type、content、content_hash、content_revision、matched_question、category_id、is_recommended、is_enabled、document_enabled、embedding_identity、attempt。此前只显示 content 的示例不是完整结构。
+- DARPA 的 `app/modules/knowledge/indexing/elasticsearch_vector_store.py` 使用 `match content` 做关键词检索，搜索后从 `_source` 读取正文和元数据，供后续处理。因此它不依赖 RAG 的 content_ltks/content_sm_ltks 两个字段。persistence/models.py 的 KnowledgeChunkModel 另定义 content、source_content，不能把 ES 当成整个业务系统的唯一数据集合。
+- 开发机 `/home/tsk/projects/ragservice@2c69898`：`rag/app/qa.py` 等用 tokenize 生成 content_ltks，再用 fine_grained_tokenize 生成 content_sm_ltks。`rag/nlp/query.py:FulltextQueryer` 将两者列入全文检索字段。`rag/nlp/search.py:rerank` 从查询返回值读取 content_ltks 做词项相似度，并读取 q_*_vec 做向量相似度；缺失向量会使用零向量，缺失 content_ltks 会触发直接字段读取失败。`rerank_by_model` 也读取 content_ltks。`rag/utils/es_conn.py:getFields` 从 `_source` 提取返回字段。这证明该检出版本的字段用途；没有重新确认线上运行进程是否来自此检出目录。
+
+因此不能将 RAG 的额外字段一概视为可删除冗余：排除 `_source` 与停止建立该字段的搜索索引不同；前者仍可能破坏程序取值、更新和导出，后者会影响召回。DARPA 迁往其他库时可分页读取 `_id`、`_source`、`fields.embedding`，映射正文、向量和业务过滤字段，在新库重建检索索引；还需保留 embedding 模型配置及身份对应关系，并核验数量、字段和检索结果。内部导出的 float 数值不承诺保留最初 JSON 的全部十进制表示。完整应用迁移还需覆盖业务数据库、原件及配置。
+
+官方依据：[阿里云向量引擎最佳实践](https://www.alibabacloud.com/help/en/es/use-cases/vector-engine-best-practices)说明排除 `_source` 后仍可搜索及通过 docvalue_fields 取回向量，同时提醒 reindex/update 的限制；[Elastic 8.17 `_source`](https://www.elastic.co/guide/en/elasticsearch/reference/8.17/mapping-source-field.html)解释原始文档保存与索引的区别。不能把新版本 exclude_source_vectors 的自动重建语义直接套用于当前手动 `_source.excludes`。
