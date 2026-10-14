@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-ontology-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
   - id: owner-benchmarking-eval-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-eval
     author: human:tang-shaokun
@@ -50,6 +53,14 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## Benchmarking 本体方向（2026-10-14）
+
+汤少坤准备开发 `benchmarking`，要求用本体工程指导开发前的信息梳理，并认可讨论中的概念模型作为后续分析起点。用途为：围绕用户的决策目标，在明确条件下，依据证据比较相关对象，形成差距判断和可借鉴经验。核心概念包括对标任务、对标对象、比较维度、带条件的陈述、可定位的证据，以及比较结论与建议。
+
+已认可的语义边界：标杆是对象在某次任务和维度中的角色；项目、技术路线、系统及子系统须区分比较粒度；目标、要求与实测结果属于不同性质的陈述，可在同一项目中并存。指标须结合单位、基线、负载、环境、阶段和时间理解，证据支持具体陈述；未知、未找到与不存在不能混同。没有己方材料时，仍可发现候选、分析路线及提出比较维度，不强制补造己方对象或指标。
+
+该认可不等于已确定数据库、知识图谱或新增实体实现。应用应按当前问题所缺的信息选择检索、澄清和分析动作，普通问答只展开必要部分。真实实例与反例验证、现有数据和工具覆盖核对，以及具体实现方案仍待推进。
 
 ## Benchmarking 评测准备（2026-10-14）
 
