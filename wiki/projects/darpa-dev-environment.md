@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-tools-by-name-model-20261014
+    resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
+    author: human:tang-shaokun
   - id: owner-benchmarking-merge-develop-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-ontology
     author: human:tang-shaokun
@@ -151,11 +154,17 @@ sources:
 
 实现包含 `test/default`、`persona/default`、`benchmarking/default`，以及 `search_knowledge`、`read_document`、`list_related`。固定知识库配置只为新会话注入；更新和继续使用保存范围。搜索按文档分组、返回已有标题摘要和关联ID，正文命中给出原文行范围；检索前应用 Thread 文档范围，最终校验完整 evidence 后再隐藏内部字段。
 
-最终模型采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与四份官方英文摘录上完成同会话两轮问答，97.36／71.60秒。Skill、全文读取和13个来源地址正确；仍将交付要求推断成实际成熟度、扩大“聚焦推理”的含义并加入缺少依据的机制，分析质量未通过。本轮停止继续修改 Prompt 和采样；该结果不证明全库召回、向量效果、非空关联关系或浏览器导航。模式错误工具消息通过真实集成测试，模型这次没有触发该错误后的修正路径。
+v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与四份官方英文摘录上完成同会话两轮问答，97.36／71.60秒。Skill、全文读取和13个来源地址正确；仍将交付要求推断成实际成熟度、扩大“聚焦推理”的含义并加入缺少依据的机制，分析质量未通过。本轮停止继续修改 Prompt 和采样；该结果不证明全库召回、向量效果、非空关联关系或浏览器导航。模式错误工具消息通过真实集成测试，模型这次没有触发该错误后的修正路径。随后本人要求改用普通 Pro 或 4.1-flash，当前应用选择已配置的 `deepseek/deepseek-v4-pro`；历史 thinking 结果不作为当前模型的质量验收。
 
 本次没有推送、重启或部署，没有对正式数据库执行迁移。配套 SQL 只描述新记录默认助手变更；旧 Thread、checkpoint 和在途工具调用的存量迁移仍须发布前检查。代码验证不代表完整模型效果或业务验收通过。
 
 随后本人要求“合并到当前分支，并改名为 develop”。已将开发机 `/home/tsk/projects/darpa_fullstack` 的当前分支快进至 `7ac3430`、独立后端 `darpa_backend` 的当前分支快进至 `ea4a2bc`，两者均改名为 `develop`；LifeKernel 下本任务的前后端本地克隆也改为 `develop`，提交一致且工作区干净。原分支分别为 `user/tangshaokun/20260918_opt_agent_chat_interactions` 和 `user/tangshaokun/20260918_feat_knowledge_rag_agent`。合并没有冲突或新增代码，保持已验证版本，没有重复业务测试；未推送远端仓库、重启服务或执行正式数据库迁移。
+
+### 工具按名称组织（2026-10-14）
+
+汤少坤要求工具独立为 tools 模块，每个工具一个文件且文件名与工具名一致，Harness 内置工具采用相同规则。应用工具位于 `applications/benchmarking/tools/`：`search_knowledge.py`、`read_document.py`、`list_related.py`，单库校验共用 `context.py`。30 个内置工具位于 `harness/tools/<工具名>.py`，共享辅助逻辑按职责保留；`__init__.py` 显式列出模块并延迟注册。模型配置为 `deepseek/deepseek-v4-pro`。
+
+后端实现提交 `a584280` 在开发机隔离 worktree 通过 44 项治理检查与 392 项业务测试，另有 2 项 external 排除；33 个工具的名称、参数 Schema、描述与注册属性同重构前一致，独立审阅未发现行为差异。测试覆盖应用装配、会话、公开投影、工作区文件、知识库搜索阅读和搜索计费等消费者。本轮没有新增真实模型质量采样。本地与开发机后端 `develop` 均已快进至验证记录提交 `57da8fa`，工作区干净；前端保持 `7ac3430`。没有推送、重启服务或迁移正式数据。
 
 ## Benchmarking 评测准备（2026-10-14）
 

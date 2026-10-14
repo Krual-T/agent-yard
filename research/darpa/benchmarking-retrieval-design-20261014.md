@@ -109,7 +109,7 @@ type BenchmarkingSearchInput = {
 
 正文 chunk 编辑及正文历史恢复被拒绝；片段启停只影响召回，parsed.md 保留原始全文。文档级启停控制整份正文是否可读。历史片段 content 与 source_content 不一致时，搜索拒绝将它映射到解析原文。
 
-应用在 `applications/benchmarking/tools.py` 使用 ToolManager.register 注册 `search_knowledge`、`read_document` 和 `list_related`，由 bootstrap 导入注册。模型看到动作名称；应用目录负责代码归属、固定范围及 allowlist。专用签名绑定服务端范围，共有搜索流程与解析全文阅读由知识库 service/repository 复用。test、persona 沿用通用知识库选择接口，通用 knowledge_read_document 同样按行阅读。关联枚举通过独立 list_related 入口提供。
+应用在 `applications/benchmarking/tools/` 中使用三个同名文件和 ToolManager.register 注册 `search_knowledge`、`read_document` 和 `list_related`，由包入口和 bootstrap 导入注册。模型看到动作名称；应用目录负责代码归属、固定范围及 allowlist。专用签名绑定服务端范围，共有搜索流程与解析全文阅读由知识库 service/repository 复用。test、persona 沿用通用知识库选择接口，通用 knowledge_read_document 同样按行阅读。关联枚举通过独立 list_related 入口提供。
 
 ## 按主体列出关联对象
 

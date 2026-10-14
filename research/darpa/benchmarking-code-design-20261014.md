@@ -40,7 +40,7 @@ flowchart TD
 | --- | --- |
 | `agent/applications/benchmarking/__init__.py` | `APPLICATION`、`prepare_turn`；导入助手和工具，导出应用声明 |
 | `agent/applications/benchmarking/config.py` | `DEFAULT_KNOWLEDGE_BASE_ID`、`resolve_config`；固定 KB 与创建／更新规则 |
-| `agent/applications/benchmarking/tools.py` | 三个模型工具及 `_single_knowledge_base`；注入身份与单库范围，转换模型结果 |
+| `agent/applications/benchmarking/tools/` | `search_knowledge.py`、`read_document.py`、`list_related.py` 各注册一个同名工具；`context.py` 共用单库范围校验；`__init__.py` 导入工具 |
 | `agent/applications/benchmarking/assistants/__init__.py` | 导入主助手定义 |
 | `agent/applications/benchmarking/assistants/main/definition.py` | `BenchmarkingAssistant(AssistantDefinition)` 静态能力声明 |
 | `agent/applications/benchmarking/assistants/main/prompts/zh.md` | 应用职责、Skill 使用条件、来源引用方式 |
@@ -68,8 +68,9 @@ flowchart TD
 | `agent/sessions/thread_title.py` | 标题生成支持三个新顶层 ID |
 | `agent/harness/assistants/manager.py` | 人物资料注入条件改为 `persona/default` |
 | `agent/harness/tools/manager.py` | 给三个新工具增加现有样式的 `knowledge_scope` 可用条件 |
-| `agent/harness/tools/registrants/knowledge_tools.py` | 提取身份读取；通用搜索统一 queries、删除模型阈值与跨调用正文抑制；复用 run_search 后调用 load_document_metadata 补平铺元数据及 handles；通用阅读复用 parsed.md 行窗口 |
-| `agent/harness/tools/registrants/sandbox_file_ops.py` | read 参数统一为 line_offset、line_limit，复用共享行窗口 |
+| `agent/harness/tools/knowledge_search.py`、`knowledge_read_document.py` | 共用身份读取；通用搜索统一 queries、删除模型阈值与跨调用正文抑制；复用 run_search 后调用 load_document_metadata 补平铺元数据及 handles；通用阅读复用 parsed.md 行窗口 |
+| `agent/harness/tools/read.py` | read 参数统一为 line_offset、line_limit，复用共享行窗口 |
+| `agent/harness/tools/<工具名>.py`、`__init__.py` | 30 个内置工具各在同名文件注册；共享辅助函数按职责独立维护，入口显式列出模块并延迟加载 |
 | `knowledge/retrieval/agent_search_service.py` | `run_search` 统一模式检查、单／多查询调度；读取真实片段坐标生成预览和行范围 |
 | `knowledge/retrieval/agent_retrieval_repository.py` | `load_document_metadata` 供通用 knowledge_search 读取文档信息；`load_search_sources` 校验代表片段、实际命中及完整 evidence，取得原文坐标和解析资源；benchmarking 卡片使用 describe_documents |
 | `knowledge/access/agent_scope_repository.py` | `get_document_source` 授权并取得唯一有效 parsed 资源 |
@@ -167,7 +168,7 @@ class BenchmarkingAssistant(AssistantDefinition):
     assistant_id = "benchmarking/default"
     name = LocalizedText(zh="对标镜鉴")
     description = LocalizedText(zh="依据项目、公告与原文资料开展对标问答和分析。")
-    model_id = "deepseek/deepseek-v4-pro-thinking"
+    model_id = "deepseek/deepseek-v4-pro"
     prompt_paths = (
         Path(__file__).parent / "prompts/{runtime_language}.md",
         WORKING_WITH_USER_PROMPT,
@@ -183,9 +184,9 @@ class BenchmarkingAssistant(AssistantDefinition):
     )
 ```
 
-本应用使用已配置的 `deepseek/deepseek-v4-pro-thinking`，效果评价通过相应 Eval 进行。bootstrap 导入应用包，应用包导入 assistants，后者导入 main.definition，通过 `@AssistantManager.register` 完成助手登记。文件工具用于读取附件、Skill 和生成 Markdown 报告。工具列表继续经过 ToolManager 的上下文筛选；联网工具仅在 use_search=true 时出现。三个知识库动作名直接注册，代码归属由应用目录表达。
+本应用使用已配置的 `deepseek/deepseek-v4-pro`，效果评价通过相应 Eval 进行。bootstrap 导入应用包，应用包导入 assistants，后者导入 main.definition，通过 `@AssistantManager.register` 完成助手登记。文件工具用于读取附件、Skill 和生成 Markdown 报告。工具列表继续经过 ToolManager 的上下文筛选；联网工具仅在 use_search=true 时出现。三个知识库动作名直接注册，代码归属由应用目录表达。
 
-`knowledge_identity(config: RunnableConfig) -> tuple[AgentKnowledgeScope, int]` 从现有 `_identity` 提取，保持身份错误语义。`_single_knowledge_base(scope) -> str` 留在 benchmarking/tools.py，要求 scope 中恰好一个 KB，否则抛出 `agent.single_knowledge_base_required`（422）；它不读取应用默认 UUID。三个工具都执行这一检查并传递完整 scope，仓储继续授权。
+`knowledge_identity(config: RunnableConfig) -> tuple[AgentKnowledgeScope, int]` 从现有 `_identity` 提取，保持身份错误语义。`_single_knowledge_base(scope) -> str` 位于 `benchmarking/tools/context.py`，要求 scope 中恰好一个 KB，否则抛出 `agent.single_knowledge_base_required`（422）；它不读取应用默认 UUID。三个工具都执行这一检查并传递完整 scope，仓储继续授权。
 
 Skill manifest 使用 `schema_version: 1`、`skill_version: 1.0.1`、`id: benchmarking`、`runtime_languages.zh.runtime_name: 对标镜鉴`，中文 SKILL.md 的 name 同步。Skill 保存对象粒度、比较条件、目标／要求／成果区分、缺失信息、关联范围、摘要与原文的用途、按需澄清和报告组织方法。Prompt 引用 Skill 和共享交互片段；不复制工具的参数校验规则。编写运行资源时须执行项目 `design-agent-prompts` 指导和相应 Agent Eval。
 
@@ -433,11 +434,13 @@ manager 的来源参数使用一个 `useRef` 保存已处理的 KB、document、
 
 ## 8. 验证范围与实施顺序
 
-基本代码保存在前后端独立分支 `codex/benchmarking-mvp`。后端主实现提交 `c5c8a1d` 的提交门禁通过：治理 44 passed，业务 1390 passed、3 skipped、30 deselected。模式错误处理提交 `dc04f2f` 的增量门禁通过：治理 44 passed，业务 322 passed、2 deselected；此前该路径的 5 项真实 PostgreSQL／Elasticsearch 集成测试也已通过。各轮测试存在重叠，不相加为独立覆盖数量；跳过和排除项不计为通过。
+工具目录重构提交 `a584280` 通过治理 44 项、业务 392 项，另有 2 项 external 排除。应用装配、Sessions、公开投影、文件工具、知识库搜索阅读、关系查询与搜索计费消费者均在选测范围内。33 个工具的实际 Schema、描述、名称与注册属性对照一致，同名文件覆盖全部工具；此次未重新采样模型质量。
+
+基本版在前后端独立分支 `codex/benchmarking-mvp` 完成，现已合入两个仓库的 `develop`。后端主实现提交 `c5c8a1d` 的提交门禁通过：治理 44 passed，业务 1390 passed、3 skipped、30 deselected。模式错误处理提交 `dc04f2f` 的增量门禁通过：治理 44 passed，业务 322 passed、2 deselected；此前该路径的 5 项真实 PostgreSQL／Elasticsearch 集成测试也已通过。各轮测试存在重叠，不相加为独立覆盖数量；跳过和排除项不计为通过。
 
 前端 `a858b92` 通过 12 项会话／来源测试、TypeScript、改动文件 ESLint 与生产构建；`7ac3430` 补充浏览器历史导航时关闭来源详情，通过 TypeScript 与单文件 ESLint，未重复构建。未进行浏览器交互或截图验收。
 
-真实模型使用四份已核实英文原文摘录、关键词索引及独立依赖。最终 `deepseek/deepseek-v4-pro-thinking` 在同一 Thread 完成两轮，耗时 97.36／71.60 秒，读取 Skill 与四份原文，13 个来源链接保持工具返回地址。但仍从交付要求推断实际成熟度、将聚焦推理扩大为排除训练、补充没有原文依据的计算机制，分析质量未通过验收。本轮停止继续调 Prompt 和采样，不把调用完成视为业务正确。
+v4 真实模型评测使用四份已核实英文原文摘录、关键词索引及独立依赖。`deepseek/deepseek-v4-pro-thinking` 在同一 Thread 完成两轮，耗时 97.36／71.60 秒，读取 Skill 与四份原文，13 个来源链接保持工具返回地址。但仍从交付要求推断实际成熟度、将聚焦推理扩大为排除训练、补充没有原文依据的计算机制，分析质量未通过验收。随后按用户要求将应用模型设为 `deepseek/deepseek-v4-pro`；旧评测记录保留其实际模型，不代表当前配置已通过模型质量验收。
 
 该模型试验未覆盖正式全库召回、向量质量或非空关联资料，也未触发 dense 模式错误后的自行修正。错误工具消息由上述集成测试验证。脱敏运行记录位于后端 `.test-impact/benchmarking-model-eval-v4.json`、`benchmarking-model-eval-v4-review.md` 与 `benchmarking-model-eval-v4.prompt.json`；版本与前序失败记录见后端 `docs/experience/benchmarking-application.md`。以下表格列明自动验证与场景验收的不同责任。
 

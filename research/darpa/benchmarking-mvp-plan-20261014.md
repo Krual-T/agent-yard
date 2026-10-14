@@ -23,10 +23,10 @@
 | Benchmarking Application | 新增应用实现 | APPLICATION、主助手定义、中文 Prompt；顶层 `assistant_id=benchmarking/default`；注册到现有启动流程 | `applications/benchmarking/`、`bootstrap.py` |
 | 既有应用命名 | 更名并同步消费者 | test 应用使用 test/default、test/researcher，persona 主助手使用 persona/default；同步注册、引用、人物资料注入判断、前端默认值／人物判断；存量会话迁移另列发布条件 | `applications/test/`、`applications/persona/`、`bootstrap.py`、`harness/assistants/manager.py`、Sessions、前端 Agent 类型／入口与 `hooks/use-agent-chat.ts` |
 | Applications 与 Sessions 配置 | 完善现有配置 | 按注册的应用归属选择配置策略；Application 负责默认值与固定约束，Sessions 通用处理校验、权限和持久化；已有会话沿用保存配置 | `applications/{contracts,registry}.py`、`sessions/service.py`、`sessions/common.py`、`sessions/repositories/agent_session_repository.py` |
-| 知识库搜索 | 完善现有实现，注册 `search_knowledge` | 统一 queries、移除模型阈值；隐藏版本／哈希／evidence，id 明确为 chunk_id，补材料元数据与来源；取消搜索跨调用清空正文，保留内部校验；专用入口从 scope 取得固定 KB，只返回真实 ID | `applications/benchmarking/tools.py`、`harness/tools/registrants/knowledge_tools.py`、`knowledge/retrieval/agent_search_service.py`、`knowledge/retrieval/agent_retrieval_repository.py` |
-| 知识库阅读 | 完善现有实现，注册 `read_document` | 读取文档绑定的 parsed.md，使用 line_offset／line_limit 返回完整行及 next_line_offset；专用入口注入 KB，模型侧只传文档 ID 和行窗口 | `applications/benchmarking/tools.py`、`knowledge_tools.py`、`knowledge/access/agent_document_service.py`、`agent_scope_repository.py`、`app/shared/text_lines.py` |
+| 知识库搜索 | 完善现有实现，注册 `search_knowledge` | 统一 queries、移除模型阈值；隐藏版本／哈希／evidence，id 明确为 chunk_id，补材料元数据与来源；取消搜索跨调用清空正文，保留内部校验；专用入口从 scope 取得固定 KB，只返回真实 ID | `applications/benchmarking/tools/search_knowledge.py`、`harness/tools/knowledge_search.py`、`knowledge/retrieval/agent_search_service.py`、`knowledge/retrieval/agent_retrieval_repository.py` |
+| 知识库阅读 | 完善现有实现，注册 `read_document` | 读取文档绑定的 parsed.md，使用 line_offset／line_limit 返回完整行及 next_line_offset；专用入口注入 KB，模型侧只传文档 ID 和行窗口 | `applications/benchmarking/tools/read_document.py`、`harness/tools/knowledge_read_document.py`、`knowledge/access/agent_document_service.py`、`agent_scope_repository.py`、`app/shared/text_lines.py` |
 | 片段正文边界 | 约束编辑入口 | 拒绝正文 chunk 编辑及正文历史恢复；启停继续控制召回，全文保留原始文档内容 | 知识库 chunk 管理与阅读路径 |
-| 关联材料 | 新增 `list_related` | 按项目、公告或文档分组返回对象卡片，提供 id、title、summary 和直接／经公告关联路径，支持反查；权限过滤后分组分页 | `applications/benchmarking/tools.py`、`knowledge/access/agent_directory_repository.py`、从 `knowledge/management/repository.py` 提取的共享关系查询 |
+| 关联材料 | 新增 `list_related` | 按项目、公告或文档分组返回对象卡片，提供 id、title、summary 和直接／经公告关联路径，支持反查；权限过滤后分组分页 | `applications/benchmarking/tools/list_related.py`、`knowledge/access/agent_directory_repository.py`、从 `knowledge/management/repository.py` 提取的共享关系查询 |
 | 对标分析规则 | 新增 Skill | 模糊需求澄清、候选发现、比较对象与粒度、目标／成果区分、条件比较、材料归属与陈述主体、结论范围；按问题选择问答或报告 | `harness/skills/benchmarking/skill.yaml`、`harness/skills/benchmarking/zh/SKILL.md`；`applications/benchmarking/assistants/main/` |
 | 对标镜鉴页面 | 完善现有页面 | 页面传入专属 assistant_id，显示应用名称；隐藏知识库选择，保留附件和联网开关；列表按 assistant_id 筛选 | 修改 `app/(demo)/simulator/blueteam/benchmark/page.tsx`、`components/agent-chat/agent-chat-page.tsx`、`lib/agent/types.ts`；复用 `hooks/use-agent-chat.ts` 与 ChatComposer |
 | 来源查看 | 完善现有链接与详情页 | 来源链接直接打开文档并定位片段；聊天识别该应用内地址；继续使用现有鉴权 API | 修改 `lib/agent/workspace-links.ts`、`app/knowledge-bases/[id]/page.tsx`、`components/knowledge/knowledge-bases-manager.tsx`；复用 WorkspaceMarkdown 与 `components/knowledge/document-detail.tsx` |
@@ -72,7 +72,7 @@ Agent 查询入口在 knowledge/access/agent_directory_repository.py 完成身�
 
 共享关系查询位于 knowledge/persistence/material_relations.py，管理和 Agent 各自传入经过筛选的 metadata。管理界面继续使用 build_directory/directory_page，Agent 使用主体 ID 访问关联集合。
 
-三个入口在 applications/benchmarking/tools.py 使用现有 ToolManager.register 注册，由 bootstrap 导入，通过主助手 allowlist 提供。模型名称为 search_knowledge、read_document、list_related，不包含应用前缀；代码归属仍由目录表达。执行时校验 scope 必须为单库并继续执行身份和文档授权；固定 UUID 只保存在应用配置处。调用现有知识库 service/repository，共有准备逻辑原位提取复用；ToolManager 无需动态 Schema 改写或新增别名层。benchmarking 不注册短标识，无需新增映射或恢复白名单。
+三个入口在 `applications/benchmarking/tools/` 的同名文件中使用现有 ToolManager.register 注册，由包入口和 bootstrap 导入，通过主助手 allowlist 提供。模型名称为 search_knowledge、read_document、list_related，不包含应用前缀；代码归属由目录表达。`context.py` 共用单库 scope 校验，工具继续执行身份和文档授权；固定 UUID 只保存在应用配置处。调用现有知识库 service/repository，共有准备逻辑原位提取复用；ToolManager 无需动态 Schema 改写或新增别名层。benchmarking 不注册短标识，无需新增映射或恢复白名单。Harness 内置工具采用相同规则，分别放在 `harness/tools/<工具名>.py`。
 
 ## 会话与应用接入
 
