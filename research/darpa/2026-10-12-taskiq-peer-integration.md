@@ -90,3 +90,77 @@ Stream 当前保留已确认消息，长期运行需制定保留策略。框架�
 临时知识库 ID 为 `664e56a8-af9a-4b6d-ae3b-3d94adedcce0`；其数据库及 Redis、ES 随 fixture 清理，worker 和 scheduler 已退出。现有 API 继续使用 Celery，正式数据和服务未切换。该结果证明这四份真实材料的正常处理与检索流程，未覆盖大批量吞吐、进程崩溃恢复和长期运行。
 
 验收脚本及结果位于上述合并工作区的 `.test-impact/taskiq-live-20261014/`：`test_live.py`、`result.json`、`pytest.log`、`worker.log`、`scheduler.log`。原始日志与模型输出保留在忽略目录，不进入 Git。
+
+## 十并发与故障验证（2026-10-14）
+
+汤少坤要求实际测试十个并发，检查取消等操作的可靠性，并核对 Celery 已有的错误处理是否覆盖 Taskiq。本轮验证版本为 `6c847ef`；相对上一轮 `c74a9f1`，只有 AGENTS 启动说明变化。
+
+**判断：十份文档并发执行及数据库租约恢复可用；运行取消和任务级超时存在已复现的缺口，目前不宜切换正式业务。** 本轮是验证与分析，没有修复或部署业务代码。
+
+### 实验范围与结果
+
+原代码 `document_queue_repository.MAX_CONCURRENCY = 5` 同时限制全局预留和领取。因此，在隔离工作区临时将这一常量改成 10，启动一个 Taskiq 执行进程，设置 `max-async-tasks=12`、`max-prefetch=12`，保留短调度任务容量。每个测试使用独立数据库、Redis、ES 与原件目录，模型请求使用现有真实供应商。原有 120 秒租约、20 秒心跳和 30 秒 scheduler 周期保持不变。完成十并发实验后，用文件补丁将常量恢复为 5，工作区干净；默认工作区与正式服务参数没有改变。
+
+四种原件沿用上轮 TXT、Markdown、PDF、DOCX，重复上传构成 15 个独立文档任务；其中一份在启动 worker 前取消。每 100 毫秒查询真实数据库领取记录，不能把入队数量或 worker 参数当作实际并发。
+
+| 场景 | 实际结果 | 证明边界 |
+| --- | --- | --- |
+| 十份同时处理、完成后补充名额 | 有效领取峰值 10；14 份全部完成，约 54.93 秒；139 个数据库分块、122 条 1,024 维 ES 记录；最终失败记录为零 | 这是四种样本重复构成的短批次，不能推断长期成功率或相对 Celery 的速度提升；模型和解析器仍有独立并发限制 |
+| 排队取消 | 取消项不生成分块，待办最终清除 | 从正式取消服务进入；前端任务列表根据 parse_status 展示 cancelled |
+| 执行中及完成后重复提交 | 已运行项继续完成，已完成项的分块 ID、内容、metadata 与摘要不变 | 此轮测了文档提交入口；过期 execute token 由下述既有数据库测试覆盖 |
+| 运行中取消 | **失败：取消后最终成为 completed** | 真实 PDF 任务已经领取，通过正式取消服务操作，结果提交覆盖了 cancelled |
+| 整个 worker 进程组 SIGKILL 后启动替代进程 | 两份 Markdown 无人工重提，约 170.86 秒后全部完成，attempt 变为 2；30 个数据库分块、26 条索引，摘要未重复 | 等待真实租约过期，scheduler 自动重新投递；此轮没有终止 scheduler 或测试非文档 pending 接管 |
+| ES 实际禁止写入，再解除限制 | 自动记录 `index.write_blocked` 对应的结构化错误并暂停该知识库；另一份文档保持 queued；resume 后手工 retry 失败项，两份完成；原完成文档内容保持 | 测试索引通过 `index.blocks.write` 产生真实 403 `cluster_block_exception`，没有替换错误结果 |
+| 索引任务级超时耗尽重试 | **失败：Redis 返回 TimeoutError，chunk 仍为 processing，最终失败记录为零** | 真实 PostgreSQL 行锁等待，任务消息通过 Taskiq 支持的 timeout label 设置一秒预算；四次共约 4.18 秒，观测到真实锁等待。验证取消语义，未等待默认 1,650 秒预算 |
+
+第一组真实实验为 **3 passed、1 failed，416.27 秒**，失败项为运行取消。独立超时复现为 **1 failed，107.10 秒**；环境准备与清理计入 Pytest 总耗时。两项失败代表发现缺陷，不能计作可靠性通过。
+
+恢复原代码后，运行与本次问题直接相关的现有专项，**76 passed，138.55 秒**：
+
+- `tests/integration/knowledge/tasks/test_document_queue_postgres.py`：全局容量、预留、重复 token、旧 owner、失败隔离、恢复与重试。
+- `tests/integration/knowledge/tasks/test_taskiq_worker_postgres.py`：正式 worker 的终止错误、四次重试耗尽记录、scheduler 恢复与 Redis 隔离。
+- `tests/integration/knowledge/documents/test_conversion_cleanup.py`：真实转换进程树、取消收尾及清理错误。
+- `tests/contract/knowledge/model_factory/test_model_request_recovery.py`：HTTP 协议边界的限流、超时、预算、重试与取消。供应商故障响应来自既有协议测试服务，不能称为真实供应商故障注入。
+- `tests/unit/knowledge/tasks/test_document_queue_policy.py`：哪些模型和 ES 错误暂停整库，哪些只影响当前文档。
+
+这些既有测试通过，并未覆盖或消除本轮发现的两项失败。
+
+### 两项已复现的问题
+
+**运行取消的最终状态会被覆盖。** `management/repository.py:641` 的 `cancel_document` 设置 parse_status=cancelled；任务每 20 秒心跳检查一次。`replace_chunks` 取得行锁后只检查文档存在和未删除，没有检查 cancelled，随后在第 916 行写 completed。解析与写入在下一次心跳前完成时，取消状态被覆盖，后续摘要也可能继续。两套执行器共用此函数，因此属于共享业务缺口；本轮通过 Taskiq 实际复现，没有另跑 Celery 的相同时间窗口。
+
+修复应让取消成为结果提交必须遵守的状态：提交分块、完成状态以及外部索引时检查有效执行权和取消状态，并处理取消与外部写入交错后的清理。仅缩短心跳间隔无法保证此行为。回归需要从正式取消入口进入，并覆盖解析阶段与结果提交阶段；现有“取消 asyncio 任务并等待转换清理”的测试不能替代该验证。
+
+**Taskiq 超时绕过业务最终失败记录。** `taskiq_tasks.py:104` 的 chunk wrapper 在 `except Exception` 中执行 `fail_index` 和最终失败持久化。Taskiq 0.12.1 receiver 在任务外部使用 `anyio.fail_after`：函数内部收到 CancelledError，退出后由外层转换为 TimeoutError。业务 wrapper 因而没有执行上述收尾；SimpleRetryMiddleware 仍将任务立即重投，第四次后只保存 Redis 错误结果。此轮观察到 `_retries=3`、TimeoutError、chunk processing、最终失败记录 0。
+
+修复应在能观察最终 TimeoutError 的执行边界统一持久化终态，并区分需要重新领取的进程关闭与真正耗尽预算的失败。profile、FAQ wrapper 存在相同的 `except Exception` 模式，需要按各自状态模型核验；本轮仅复现 chunk，不把其他任务写成已实测。Celery 同条件超时是否也有异步封装问题尚未复验，不能据此宣称 Celery 所有超时都正确。
+
+### Celery 与 Taskiq 的保护覆盖
+
+| 保护 | 当前关系与判断 |
+| --- | --- |
+| 数据库去重、预留 token、owner 校验、租约、心跳、恢复完成项 | 共用 `document_queue_repository` 和 `document_queue_service`；已执行相关数据库测试，真实进程中断恢复通过 |
+| 模型网络故障、超时、429 与部分 5xx 的有限退避 | 共用 model_factory；相关协议测试通过。永久错误和额度错误保留原分类 |
+| ES 禁写、鉴权和额度不足暂停整库 | 共用 `should_pause_queue`；真实 ES 禁写暂停与恢复通过，鉴权及额度分类由专项测试覆盖 |
+| Office 转换进程组清理、取消后等待清理、清理失败禁止自动重新领取 | 共用解析与文档执行服务；现有真实转换清理专项通过 |
+| 普通异常耗尽重试后的 profile、chunk、FAQ 失败记录 | Taskiq wrapper 已有对应处理；普通 chunk 异常四次失败由现有跨进程测试验证，任务级超时另有上述缺口 |
+| 框架级退避与随机延迟 | **未等价迁移**：Celery 配置 retry_backoff/retry_jitter；Taskiq SimpleRetryMiddleware 立即重投。任务层可能在依赖仍不可用时很快耗尽次数，业务模型内部的退避仍保留 |
+| 跨进程模型限额与共享冷却 | **实验入口没有启用**：TaskiqSettings 将 application Redis 设置为 None，模型只用进程内 semaphore，share_cooldown 不写 Redis。此轮单进程十文档实验不能证明多 worker 共享限流 |
+| 阻塞任务的强制终止 | Celery prefork 配置软、硬时间限制；Taskiq timeout 是协程取消，没有同等的每任务进程强制终止能力。共享转换器自身的子进程清理仍有效 |
+| 非文档任务的进程异常恢复 | 部分依靠 Redis pending，当前接管阈值 30 小时；adapter 1.1.2 在 autoclaim 时创建无 TTL 的锁，持锁进程异常终止可能阻止后续接管。源码确认，本轮未故障注入这一锁窗口；文档有独立数据库恢复路径 |
+| 长期队列容量 | Stream 的 ACK 不删除历史消息，当前没有自动裁剪；结果键保存 24 小时。尚无长期堆积与容量试验 |
+
+不把“未等价”全部解释为 Celery 更可靠：Celery 同样设置了 30 小时 visibility_timeout，本轮也没有测其非文档进程丢失恢复。现有事实足以说明 Taskiq 还不能直接替换正式执行器。
+
+### 操作范围与后续处理
+
+公开入口已经支持上传入队、文档取消、失败重试、整库恢复、文档删除和 chunk 索引重试。需要注意以下语义：
+
+- **暂停与继续**：本轮验证的是故障自动暂停和 resume。当前路由没有对称的手动 pause；resume 只开放领取，失败项仍需要 retry。
+- **取消后重新开始**：当前 enqueue/retry 会跳过 cancelled 文档，没有独立撤销取消的入口，不能把 resume 当成取消恢复。
+- **调整并发**：当前全局上限是代码常量 5；本轮临时改为 10 的结果不表示正式环境已支持通过界面调到 10。
+- **执行中删除、禁用，以及配置重处理交错**：属于后续应覆盖的操作；本轮没有完成这些真实并发验收。处理流程先写 ES 后提交数据库，需要特别检查删除后是否留下旧执行产生的外部索引，暂不把它列为已复现缺陷。
+
+建议先修复取消状态提交和超时终态记录，再补齐任务级退避、独立 Redis 上的跨 worker 限流、pending 接管与 Stream 保留策略。验收应包括运行中删除、长任务退出、Redis/数据库断连和多 worker 故障；十并发短批次通过不能代替这些行为。
+
+复现材料位于隔离工作区 `.test-impact/taskiq-reliability-20261014/`：`test_reliability.py`、`test_timeout.py`、三个通过场景的 JSON、`timeout-final-failure-observed.json`、`pytest.log`、`timeout-pytest.log`、`regression.log` 及各 worker/scheduler 日志。临时测试数据库和容器随 fixture 清理，worker 与 scheduler 退出；原始模型输出及连接配置不纳入 Git。

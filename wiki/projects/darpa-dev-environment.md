@@ -214,6 +214,8 @@ Jarvis 只读核对本地后端 `develop@6c847ef`：`harness/assistants/manager.
 
 Jarvis 建议应用专属 Skill 归 `applications/benchmarking/skills/`，通用 Skill 继续共用 Harness；参数与单个工具语义由工具定义维护，数据关系、当前可用能力及跨工具查询路径随授权范围和实际可用工具注入，Skill 专注比较对象、比较条件、证据判断和结论组织。应用提供自身资源，Harness 负责通用装配，保持已有依赖方向。这些为本轮建议，尚未实施或评测。
 
+本人随后明确反对根据工具名字选择上下文注入，提出维护统一的上下文构成策略接口：上下文构造工厂只依赖接口，由不同应用实现各自的上下文构造。Jarvis 建议应用显式声明异步 `ContextBuilder`，bootstrap 将实现注入 Harness；构造输入包含当前角色、授权范围及解析后的实际工具，输出有序文本片段，公共工厂负责组合。Skill 继续独立加载。此为接口方向讨论，尚未修改应用代码。
+
 ## Benchmarking 评测准备（2026-10-14）
 
 汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../../research/darpa/benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。

@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-taskiq-reliability-20261014
+    resource: conversation://lifekernel/2026-10-14-taskiq-reliability
+    author: human:tang-shaokun
   - id: owner-taskiq-live-trial-20261014
     resource: conversation://lifekernel/2026-10-14-taskiq-live-trial
     author: human:tang-shaokun
@@ -166,6 +169,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-14，按本人要求执行 Taskiq 十并发与故障验证：在 `6c847ef` 的隔离工作区临时把全局上限从 5 改为 10，四种原件构成 15 个任务，一份排队取消，其余 14 份约 54.93 秒完成；真实领取峰值 10，形成 122 条向量索引。整个 worker 进程组终止后，两份文档约 170.86 秒自动恢复完成；ES 禁写自动暂停、解除限制后恢复与重试通过。发现两项真实缺口：运行取消被共享结果提交覆盖为 completed；Taskiq 索引任务超时四次后仍为 processing、没有最终失败记录。原有相关专项 76 passed，不覆盖上述两个失败。当前判断为并发可运行、生产替代可靠性未达标；任务级退避、跨 worker 共享限流和 Redis pending 接管等仍有差异。实验常量已恢复为 5，没有业务修复、正式部署或参数变动。复现、保护覆盖与操作范围见[十并发与故障验证](../../research/darpa/2026-10-12-taskiq-peer-integration.md#十并发与故障验证2026-10-14)。
 
 2026-10-14，按本人要求用测试知识库验证 Taskiq：在 `c74a9f1` 上运行真实 worker、scheduler，使用隔离数据库、Redis、ES 和现有远端模型，四份 TXT／Markdown／PDF／DOCX 原件全部解析、摘要与任务 completed，形成 36 条 1,024 维索引记录；关键词、向量、混合检索均命中目标材料，重复提交保持已有分块和摘要。实际流程 43.35 秒，最终专项 1 passed；临时数据库、缓存和 ES 已清理，Taskiq 进程已退出。现有 API 继续使用 Celery，尚未进行大批量与生产故障恢复验收，详见[真实测试知识库记录](../../research/darpa/2026-10-12-taskiq-peer-integration.md#真实测试知识库验收2026-10-14)。
 
