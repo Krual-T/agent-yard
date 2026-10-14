@@ -1,6 +1,6 @@
 # Benchmarking 检索工具：字段取舍与实现参照
 
-日期：2026-10-14。状态：既有技术方案已完成独立审阅；用户澄清 group 指 search_knowledge 的返回，搜索分组方案待修订，尚未修改远端代码。旧会话迁移、在途调用升级和行为验证仍属于实施验收。本文说明模型接口、内部检索接口及应用范围；外部项目的设计不作为检索效果证明。
+日期：2026-10-14。状态：搜索按文档分组并返回项目／公告卡片已获用户认可；read_document 正在讨论正文片段序列与父子读取语义，不限定按行，尚未修改远端代码。旧会话迁移、在途调用升级和行为验证仍属于实施验收。本文说明模型接口、内部检索接口及应用范围；外部项目的设计不作为检索效果证明。
 
 具体代码位置、调用顺序、方法签名和完整工具字段见[代码结构与接口设计](benchmarking-code-design-20261014.md)；本文保留字段取舍和实现参照。
 
@@ -8,7 +8,7 @@
 
 后续要求：模型接收一种标识即可，可以只收短标识由系统映射，或者直接使用真实标识；讨论 benchmarking 固定知识库、搜索返回业务 ID，以及项目、公告、文档之间的双向材料查询。本文选择真实 ID、应用固定单库范围和一个按主体列关联的工具。
 
-最新要求：模型侧关联工具名称采用 list_related。用户提出对象需要 id、title、summary，并讨论分组和项目—公告结构；随后明确 group 指 search_knowledge 的返回组织方式。本文 list_related 的分组属于助手建议，搜索结果分组需单独设计；不能将前者记为用户指定的分组要求。摘要复用现有记录和已生成的文档摘要。
+最新要求：模型侧关联工具名称采用 list_related。用户认可 search_knowledge 按文档聚合片段、项目与公告各返回一次标题和摘要、用关联字段表达结构；limit 继续统计分组前的命中项。本文 list_related 的分组属于助手建议。摘要复用现有记录和已生成的文档摘要。
 
 ## 命名
 
@@ -85,7 +85,7 @@ knowledge_search 先依据目录的 search_modes 筛知识库；不支持所选 
 
 ## 搜索与阅读接口
 
-本节的平铺搜索输出待修订；需针对 search_knowledge 明确分组层级、实体标题与摘要、关联表达，以及排序和 limit 语义。
+搜索输出为 mode、programs、notices、documents、degradations；完整类型与组装流程统一维护在[代码设计 §5.1](benchmarking-code-design-20261014.md#51-search_knowledge)。项目和公告卡片各含 id、title、summary、summary_source；公告附映射的 program_nids。每份文档保存一次标题、摘要、直接 program_nids／notice_ids 和材料类型，chunks 保存该文档各命中的预览、分数、定位字段及来源链接。先取最终 top_k，再按文档首次出现顺序分组；组内保持原顺序。
 
 这部分描述建议的 benchmarking 模型接口，尚未部署。权限和知识库范围由运行环境注入。query 的删改只发生在 Agent 内容搜索参数层，底层单次 SearchRequest 与管理 HTTP API 继续使用 query。
 
@@ -99,35 +99,13 @@ type BenchmarkingSearchInput = {
   limit?: number;              // 默认 10，1–20
 };
 
-type BenchmarkingSearchResult = {
-  mode: "keyword" | "dense" | "hybrid";
-  items: {
-    chunk_id: string;          // 代表片段 UUID；原内部 id
-    matched_chunk_ids: string[];
-    document_id: string;
-    title: string;
-    document_type: string | null; // 材料分类；未标注时 null
-    program_nids: string[];       // 文档直接 metadata，非推导归属
-    notice_ids: string[];
-    chunk_type: string;
-    content: string;
-    content_rewritten: boolean;
-    content_truncated: boolean;
-    score: number;                // 仅排序分数
-    source_query?: string;
-    source_url: string;           // 应用内来源定位链接
-  }[];
-  degradations: {
-    code: string;
-  }[];
-};
 ```
 
 可选范围字段的 null、空数组及数量限制沿用现有接口；示意类型省略 null 分支，不取消现有“未筛选／明确无匹配”的区别。program_nids 与 notice_ids 仍取交集。source_query 仍只表示一个来源查询，不扩写为全部命中查询。content 仍是最长 1000 字符的预览，当前父段替换、合并、排序与邻段扩展保留；score 不用于跨查询准确率比较。
 
 收窄投影发生在 agent_search_service 完成单次／多次检索、证据校验、合并、来源归因之后；通用结果继续带真实 KB ID，benchmarking 入口再隐藏固定范围及短标识字段。搜索跨调用清空 content 的逻辑删除，内部证据字段保留至算法完成。管理端 SearchResponse 保持现有内部结构。benchmarking 为单库，因此 degradations 只需 code；范围中的唯一 KB 不支持 mode 时直接返回领域错误。
 
-`read_document(document_id, chunk_id?, offset=0, limit=5, content_offset=0)` 从注入范围取得 KB，沿用现有分页、长段续读及原文预算，增加 chunk 定位和片段 source_url，返回中隐藏固定 KB。chunk_id 与位置参数的约束见 MVP 阅读章节。
+read_document 从注入范围取得 KB，保留命中定位和来源链接。用户建议参考 read 后进一步明确不限定行数，询问 offset 能否表示 chunk 顺序位置及父子片段的影响。Jarvis 建议默认按可读 text 序列分页，父段和摘要不混入正文；content_offset 独立处理超长片段续读。非 text 定位等阅读契约仍待定稿，源码事实与建议统一见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
 
 应用在 `applications/benchmarking/tools.py` 使用现有 ToolManager.register 注册 `search_knowledge`、`read_document` 和 `list_related`，由 bootstrap 导入注册。模型看到动作名称；应用目录负责代码归属、固定范围及 allowlist。当前 Agent 模块不存在这三个函数名，与通用 knowledge_search、knowledge_read_document 区分。专用签名绑定服务端范围，调用现有知识库 Agent service/repository；共有搜索准备与阅读逻辑原位提取复用。ToolManager 无需动态改写 Schema 或新增别名层，Harness 不反向导入应用。test、persona 沿用通用知识库选择接口。新增的是三个专用注册入口，搜索、阅读已有实现；新增业务能力只有关联枚举。
 

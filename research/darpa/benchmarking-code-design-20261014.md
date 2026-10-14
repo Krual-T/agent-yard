@@ -1,6 +1,6 @@
 # Benchmarking 代码结构与接口设计
 
-日期：2026-10-14。状态：代码结构已完成独立技术审阅；用户澄清 group 指 search_knowledge 返回的组织方式，搜索返回结构待修订，尚未修改运行代码。
+日期：2026-10-14。状态：代码结构已完成独立技术审阅；搜索分组已获用户认可，本轮补充实现细节已通过定点复核；read_document 正在讨论正文片段序列与父子读取语义，不限定按行，尚未修改运行代码。
 
 本文供后端、前端实现者使用，依据[检索与关联方案](benchmarking-retrieval-design-20261014.md)和[应用基本版方案](benchmarking-mvp-plan-20261014.md)：应用固定知识库，模型使用真实 ID，通过 `search_knowledge`、`read_document`、`list_related` 搜索、阅读和展开项目—公告—资料。用户的 group 提议针对 search_knowledge；本文 list_related 的分组属于助手设计建议，不能归为用户指定的分组要求。本文定义代码位置、调用关系、方法与输入输出，既有[工具现状字典](benchmarking-tool-interfaces-20261014.md)仍记录修改前的实现。
 
@@ -50,7 +50,7 @@ flowchart TD
 | `knowledge/access/agent_views.py` | 模型结果的 `TypedDict`、`document_source_url`、两个结果投影函数 |
 | `knowledge/persistence/material_relations.py` | 从管理仓储迁入 `load_material_relations`，保留关系和标题结构 |
 
-`agent_views.py` 集中定义 `SearchResult`、`SearchItem`、`ReadDocumentResult`、`ReadChunk`、`EntityCard`、`RelatedItem`、`RelatedGroup`、`RelatedResult`，以及摘要来源的类型别名。它们描述返回字典，不增加持久化模型。输入 Schema 由现有工具函数签名的 `Annotated`、`Field` 生成，不再维护第二份输入类。
+`agent_views.py` 集中定义 `SearchResult`、`SearchDocument`、`SearchChunk`、`ReadDocumentResult`、`ReadChunk`、`EntityCard`、`RelatedItem`、`RelatedGroup`、`RelatedResult`，以及摘要来源的类型别名。它们描述返回字典，不增加持久化模型。输入 Schema 由现有工具函数签名的 `Annotated`、`Field` 生成，不再维护第二份输入类。阅读结果类型随 §5.2 的读取语义定稿同步。
 
 ### 后端修改与移动文件
 
@@ -67,11 +67,11 @@ flowchart TD
 | `agent/sessions/thread_title.py` | 标题生成支持三个新顶层 ID |
 | `agent/harness/assistants/manager.py` | 人物资料注入条件改为 `persona/default` |
 | `agent/harness/tools/manager.py` | 给三个新工具增加现有样式的 `knowledge_scope` 可用条件 |
-| `agent/harness/tools/registrants/knowledge_tools.py` | 提取身份读取；通用搜索统一 queries、删除模型阈值与跨调用正文抑制；复用搜索入口；通用阅读增加 chunk 定位 |
+| `agent/harness/tools/registrants/knowledge_tools.py` | 提取身份读取；通用搜索统一 queries、删除模型阈值与跨调用正文抑制；复用 run_search 后调用 load_document_metadata 补平铺元数据及 handles；通用阅读增加 chunk 定位 |
 | `knowledge/retrieval/agent_search_service.py` | 增加 `run_search`，统一模式检查、单／多查询调度和末端结果整理 |
-| `knowledge/retrieval/agent_retrieval_repository.py` | 增加 `load_document_metadata`，授权后批量读取命中文档信息 |
+| `knowledge/retrieval/agent_retrieval_repository.py` | 增加 `load_document_metadata`，供通用 knowledge_search 授权后批量读取命中文档信息；benchmarking 使用 describe_documents |
 | `knowledge/access/agent_scope_repository.py` | `read_document_chunks` 增加 chunk 定位，复用分页和 20,000 字符预算 |
-| `knowledge/access/agent_directory_repository.py` | 增加 `list_related` 及分组、批量摘要辅助函数 |
+| `knowledge/access/agent_directory_repository.py` | 增加 `list_related`、`describe_documents`，复用材料关系及批量摘要函数 |
 | `knowledge/management/repository.py` | 原 `_material_relations` 调用点改用共享函数，管理输出保持原结构 |
 | `agent/AGENTS.md`、`applications/AGENTS.md`、三个应用的 `AGENTS.md` | 更新应用名称、状态和代码入口 |
 | `agent/harness/prompts/CHANGELOG.md` | 记录应用 Prompt 和 Skill 的行为变化 |
@@ -191,7 +191,7 @@ Skill manifest 使用 `schema_version: 1`、`skill_version: 1.0.0`、`id: benchm
 
 ### 5.1 search_knowledge
 
-搜索返回的组织结构待按用户澄清修订：用户正在讨论该工具是否需要 group，并希望对象带 title、summary、体现项目—公告关系。下面平铺 items 的输出是待修订草案，暂不作为实现依据；分组层级、排序及 limit 的计数语义须一起明确。list_related 的分组不代替这一搜索设计问题。
+搜索结果按文档收拢命中片段，项目和公告各返回一次标题、摘要，通过关联 ID 表达多对多关系。用户已认可这一组织方式。分组发生在现有召回、重排、合并与 top_k 截取之后，limit 仍统计最终命中项数量。文档按其在原结果中第一次出现的顺序排列，组内保持原顺序；分组不重新计算相关度，也不补充未命中文档。
 
 ```python
 async def search_knowledge(
@@ -217,39 +217,68 @@ async def search_knowledge(
 document、program、notice 三类条件取交集，各数组内部为“任一匹配”。notice key 保留来源命名空间；历史无前缀 key 按既有规则处理。模型应复制返回的 ID。
 
 ```typescript
+// EntityCard 和 SummarySource 的字段定义见 §5.3；以下三个集合的 type 分别固定。
+type SearchChunk = {
+  chunk_id: string;             // 可继续阅读的代表片段 UUID
+  matched_chunk_ids: string[];  // 实际命中的原始片段 UUID
+  chunk_type: string;
+  content: string;              // 最多 1000 字符的本次预览
+  content_rewritten: boolean;
+  content_truncated: boolean;
+  score: number;                // 当前结果排序分数
+  source_query?: string;
+  source_url: string;           // 优先定位首个原始命中，缺失时使用代表片段
+};
+type SearchDocument = EntityCard & {
+  type: "document";
+  document_type: string | null;
+  source_url: string;           // 文档链接
+  program_nids: string[];       // 文档直接 metadata
+  notice_ids: string[];         // 文档直接 metadata
+  chunks: SearchChunk[];
+};
 type SearchResult = {
   mode: "keyword" | "dense" | "hybrid";
-  items: {
-    chunk_id: string;             // 可继续阅读的代表片段 UUID
-    matched_chunk_ids: string[];  // 实际命中的原始片段 UUID
-    document_id: string;
-    title: string;                // 文档标题
-    document_type: string | null; // 材料分类，如 notice_attachment
-    program_nids: string[];       // 文档直接关联项目
-    notice_ids: string[];         // 文档直接关联公告
-    chunk_type: string;           // 正文、摘要等现有 ChunkType 值
-    content: string;              // 最多 1000 字符的本次预览
-    content_rewritten: boolean;   // 经过父段替换、合并等处理
-    content_truncated: boolean;   // 预览被截短
-    score: number;                // 当前结果排序分数
-    source_query?: string;        // 多查询来源归因，单查询可省略
-    source_url: string;           // 优先定位 matched_chunk_ids[0]，为空时定位 chunk_id
-  }[];
+  programs: (EntityCard & { type: "program" })[];
+  notices: (EntityCard & { type: "notice"; program_nids: string[] })[];
+  documents: SearchDocument[];
   degradations: { code: string }[];
 };
 ```
+
+文档 id 取代每条命中重复的 document_id，调用 read_document 时将它填入 document_id。同一文档的 title、summary、summary_source 和直接关系只出现一次。programs 包括命中文档直接项目，以及命中文档公告映射的项目；notices 只包括命中文档直接公告。每个引用 ID 在对应集合中有卡片，缺少正式记录标题时沿用 ID 标题规则。公告 program_nids 只来自既有映射，不由文档同时标记 P、N 推导。
+
+项目与公告按 ID 稳定排序，各集合按 id 去重。summary 的来源、空值及 400 字符上限复用 §6；项目／公告摘要可来自授权集合内其他正文，但这些摘要来源文档不自动进入命中 documents。结果无命中时三个集合为空；这些集合描述本次命中，关联材料完整枚举仍由 list_related 提供。
 
 新 `agent_search_service.run_search(*, scope, user_id, queries, mode, knowledge_base_ids, document_ids, program_nids, notice_ids, limit) -> dict` 承接共有流程：
 
 1. 校验查询与范围，构建既有 `SearchRequest(query=queries[0], top_k=limit, ...)`；阈值使用内部默认，显式文档范围分支沿用现有逻辑。
 2. 通过 `list_knowledge_bases` 检查 mode。全部不支持时抛出 `index.mode_unavailable`（422）；通用多库部分排除时添加同码 degradation 及被排除库 ID。
 3. 单查询调用已有 `search`；多查询调用已有 `search_queries`。内部 evidence、hash、revision 保留至校验、合并和 source_query 归因完成。
-4. 调用 `agent_retrieval_repository.load_document_metadata(*, scope, user_id, document_ids) -> dict[str, dict]` 一次性补充文档标题、document_type、直接 program_nids／notice_ids。仅返回当前可读材料；命中文档已离开范围时抛出已有 `agent.knowledge_evidence_changed`（409）。
-5. 整理共同 Agent 输出，移除模型不需要的版本与 evidence 字段；保留内部键名 id、knowledge_base_id 供通用入口继续使用。
+4. 整理共同 Agent 输出，移除模型不需要的版本与 evidence 字段；保留内部键名 id、knowledge_base_id 供通用入口继续使用。run_search 不查询卡片元数据，由各适配入口按输出结构补充。
 
-`agent_views.search_result_view(result) -> SearchResult` 在 benchmarking 入口将 id 改为 chunk_id，隐藏固定 KB、handles，将 degradations 投影为 code。source_url 使用 `matched_chunk_ids[0]` 定位原始命中，列表为空时使用内部 id；代表 chunk_id 仍用于阅读父段或合并结果的代表位置。通用 `knowledge_search` 同样只保留 queries 输入，继续支持选择 KB 和既有 handles；通过 `_add_handles` 增加通用标识后返回。删除它的 `_seen_items` 搜索分支，Wiki 重复控制维持原行为。不会因再次搜索就清空有效预览。
+benchmarking 工具取得 run_search 结果后，调用 `agent_directory_repository.describe_documents(*, scope, user_id, knowledge_base_id, document_ids) -> dict` 批量取得命中文档卡片、相关项目和公告卡片。该仓储入口使用与 list_related 相同的只读一致快照、授权过滤、共享关系查询及 `_load_card_summaries`；只读候选正文用于选取摘要，输出实体范围按上述规则限定。任一命中文档当前不可读时抛出 `agent.knowledge_evidence_changed`（409），不返回残缺结果。
+
+`agent_views.search_result_view(result, descriptions) -> SearchResult` 是纯投影：在 benchmarking 入口按文档分组并将内部 id 改为 chunk_id，隐藏固定 KB、handles，将 degradations 投影为 code。文档标题、metadata、摘要与实体关系统一采用 describe_documents 的同一快照。调用链为 run_search → describe_documents → search_result_view，不额外调用 load_document_metadata。片段 source_url 使用 `matched_chunk_ids[0]`，列表为空时使用内部 id。
+
+通用 `knowledge_search` 在 run_search 后调用 `agent_retrieval_repository.load_document_metadata(*, scope, user_id, document_ids) -> dict[str, dict]`，一次性补充文档标题、document_type、直接 program_nids／notice_ids，再沿用现有平铺输出及 handles。该查询只返回当前可读材料；任一命中文档已离开范围时抛出已有 `agent.knowledge_evidence_changed`（409）。通用入口同时采用只保留 queries 的输入；删除 `_seen_items` 的搜索分支，Wiki 重复控制维持原行为。
 
 ### 5.2 read_document
+
+本节仍在讨论，以下旧接口草案暂不作为最终实现依据。用户先建议参考现有 read，随后明确不限定行数，并询问 offset 能否表示 chunk 顺序位置及父子片段的影响。核查结论支持继续使用片段位置；需要修正的是参与分页的集合，不能把全部存储片段当成一条无重复正文。
+
+当前源码事实（上述后端基线）：
+
+- `agent/harness/tools/registrants/sandbox_file_ops.py:202` 的 read 确实按行：offset 为零基行偏移，limit 默认 2000、最大 5000，返回带行号 content、start_line、returned_lines、total_lines、truncated。它只有 10 MiB 文件上限，未使用知识库阅读的 20,000 字符响应预算；按行本身也不能限制超长行的大小。
+- `knowledge/access/agent_scope_repository.py:67` 的 read_document_chunks 当前按 `(chunk_index, id)` 排序，只筛授权、启用、未删除的片段，未过滤 chunk_type。offset 是筛选后序列的零基位置，limit 是片段数，content_offset 是首片段内的字符位置，用于预算截断后继续读取同一片段。
+- `knowledge/documents/processing_service.py:84` 的 build_chunk_rows 在父子模式下先保存全部 parent_text，再保存全部子 text，chunk_index 随保存顺序编号。例如存储顺序为 P1、P2、C1、C2、C3、C4，而不是父子交错。当前全类型顺读会先读父正文，再读覆盖相同内容的子正文；摘要等其他类型也未被排除。
+- 同一函数只为 text 建立 pre_chunk_id／next_chunk_id 导航链。`knowledge/documents/chunks/chunking.py:265` 的子片段从父正文切出，保留原文位置，允许 overlap；少量切分重叠与父子整体重复是两件事。text 可以独立编辑并重建父正文，因此解析时保存的 parsed.md 不保证等于当前检索正文。
+
+Jarvis 的建议是以当前可读 text 组成默认正文序列，包括普通独立片段和带 parent_chunk_id 的子片段，按 `(chunk_index, id)` 排序。offset=0 表示第一个可读正文片段，offset=2 表示跳过两个；limit=5 表示最多读取五个。父段和派生摘要不混入这条序列，父段用于按需扩展上下文。无需新增正文副本、行号索引或去重框架；子片段既有 overlap 保留。read 值得复用的是清晰的 offset／limit 窗口，不要求所有阅读工具使用相同单位。
+
+content_offset 处理响应大小，独立于父子关系。一般从 0 开始；单个片段被 20,000 字符预算截断时，next_offset 仍指向该片段，next_content_offset 告知下次从哪个字符继续。在保留硬预算且必须能读完长片段的前提下，不能只删去该续读能力。
+
+下列旧草案原先允许任意可读 chunk 定位，需结合正文序列进一步明确 parent_text、summary、OCR 等非 text 命中的直接阅读与续读行为后，再同步仓储、工具契约和验证范围。正文序列建议尚未作为已批准接口，也不在本轮搜索分组审阅范围内。
 
 ```python
 async def read_document(
@@ -423,6 +452,7 @@ manager 的来源参数使用一个 `useRef` 保存已处理的 KB、document、
 | 新增 `tests/integration/agent/test_benchmarking_sessions.py` | 从真实 Sessions 入口创建并保存固定 scope；无权拒绝；显式 knowledge_scope:null 被拒绝且不创建 Thread／产生元数据部分写入；更新冲突原子拒绝；后续 Turn／恢复保留范围 |
 | 复用 `tests/integration/agent/test_persona_sessions.py` | persona/default 更名后的资料注入、会话过滤与强制联网行为 |
 | 搜索现有集成场景及新增缺口 | 单／多查询保留现有合并与归因；父段替换后的 source_url 定位原始命中；再次搜索返回正文；不支持 mode 有明确错误／degradation；失效证据不能返回 |
+| 复用搜索及关联集成场景覆盖分组 | 先取 top_k 再分组；A／B／A 交错命中按文档首次出现顺序输出 A、B，A 组内保持两次命中顺序；项目／公告去重且所有引用 ID 均有卡片；摘要来源文档未命中时不加入 documents；零命中返回三个空集合 |
 | 前端现有检查入口 | 类型检查、Lint、构建；真实浏览器检查来源导航、定位、关闭、再次打开及普通工作区链接。按项目约定不运行无头浏览器截图 |
 | 现有 benchmarking Eval 候选 | 模糊需求→候选发现→关联资料→原文→带来源结论；区别目标与成果；降级空结果不能回答不存在 |
 
@@ -441,3 +471,5 @@ manager 的来源参数使用一个 `useRef` 保存已处理的 KB、document、
 `technical_design_reviewer` 已独立读取初审快照（421 行）及两个目标仓库，完成全篇审阅。修订后对 441 行快照的受影响章节及相关 MVP 说明定点复核，结论为通过，无剩余阻断项。确认内容包括显式 null 提取、助手注册、搜索链接定位，以及 test／persona resolver 的文件归属。
 
 审阅未运行测试，未调查历史 Thread／checkpoint 存量，未审阅尚未编写的运行时 Prompt／Skill。运行代码、模型效果与发布验收保持独立。
+
+同日搜索分组补充经原审阅者定点复核通过，范围为本轮 §2、§5.1、§8 及两份关联说明：benchmarking 直接使用 describe_documents，通用入口保留 load_document_metadata；验证范围覆盖 top_k 后分组、交错命中顺序、实体去重及引用闭合、摘要来源不扩充命中文档、零命中。无遗留阻断项；§5.2 的正文片段序列讨论不在这次复核范围。

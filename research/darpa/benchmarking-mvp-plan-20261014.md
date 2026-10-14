@@ -1,6 +1,6 @@
 # Benchmarking 基本版：模块与工具改动方案
 
-日期：2026-10-14。状态：既有技术方案已通过独立复核；用户澄清 group 指 search_knowledge 的返回组织，搜索分组待修订；尚未实现。list_related 分组属于助手设计建议。应用配置处理和锁内一致性沿用已审阅方案。设计审阅不替代实现验收和存量会话迁移核查。
+日期：2026-10-14。状态：用户已认可 search_knowledge 按文档分组并返回项目／公告卡片；read_document 的正文片段序列与父子读取语义正在讨论，不限定按行；尚未实现。list_related 分组属于助手设计建议。应用配置处理和锁内一致性沿用已审阅方案。设计审阅不替代实现验收和存量会话迁移核查。
 
 目录、文件、类、方法签名及完整接口见[代码结构与接口设计](benchmarking-code-design-20261014.md)；本文保留模块范围和业务调用说明。
 
@@ -36,6 +36,8 @@
 
 ### 搜索负责按内容找证据
 
+模型结果按文档聚合片段，另返回去重的项目和公告卡片及关联字段；每个对象包含标题和摘要。同一文档信息只出现一次，项目—公告的多对多关系由映射表达。limit 仍统计分组前的最终命中项数量，分组保持现有相关性顺序。完整返回类型和授权摘要读取流程见[代码设计 §5.1](benchmarking-code-design-20261014.md#51-search_knowledge)。
+
 保持现有 keyword、dense、hybrid、多查询、结果数量及降级提示。Agent 输入仅保留 queries，阈值使用既有后端默认及文档范围分支；内部版本与证据校验不变。模型返回投影隐藏 content_hash、content_revision、evidence，将代表片段 id 命名为 chunk_id，移除 already_seen 及其跨调用正文抑制；保留 chunk_type、matched_chunk_ids。benchmarking 入口只返回真实文档／片段 ID，固定 KB 不要求模型输入，不作为结果字段，通用工具的既有句柄继续支持其他消费者。在同一投影增加：
 
 - `title`、`document_type`：选择材料和生成来源名称。
@@ -49,6 +51,8 @@
 `program_nids` 与 `notice_ids` 继续表示交集，前者只匹配文档直接 metadata。查项目相关公告时，由关联工具取得 notice_ids，再单独搜索公告范围或选定 document_ids。现有 100 项文档限制继续生效，关联结果按页返回。
 
 ### 阅读继续负责查看正文和上下文
+
+以下片段分页为待修订草案。用户不限定行数，提出用 offset 表示 chunk 顺序位置，并询问父子片段影响。源码显示当前全部父段先于全部子段，混合顺读会重复；Jarvis 建议默认只按可读 text 序列分页，父段按需提供上下文。最终接口还需统一非 text 命中的定位与续读语义；现状和建议见[代码设计 §5.2](benchmarking-code-design-20261014.md#52-read_document)。
 
 在现有阅读实现增加可选 `chunk_id`。`read_document` 只接收 document_id、chunk_id 及分页参数，KB 来自 Thread 保存的唯一知识库。指定 chunk 时从该文档的这个片段开始读取；省略时保持现有 offset 行为。chunk 必须属于这个 KB 和文档，并处于 Thread 可读范围、未删除且启用，否则返回现有领域错误。
 
