@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-clarification-inline-input-20261014
+    resource: conversation://lifekernel/2026-10-14-darpa-clarification-inline-input
+    author: human:tang-shaokun
+  - id: clarification-inline-input-validation-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-clarification-inline-input
+    author: system:jarvis
   - id: owner-clarification-flow-20261014
     resource: conversation://lifekernel/2026-10-14-darpa-clarification-flow
     author: human:tang-shaokun
@@ -176,15 +182,15 @@ sources:
 
 ## Agent 提问与回答布局（2026-10-14）
 
-汤少坤通过两张界面截图说明，希望 DARPA Agent 对话采用左侧追加问题、右侧显示已选回答的布局；询问时，问题面板位于输入框上方，输入框缩为一行。本人认为问题卡片末尾的“自行回复”与底部输入框功能重复、多余，希望统一回答入口。
+汤少坤通过界面截图说明，希望 DARPA Agent 对话采用左侧追加问题、右侧显示已选回答的布局。左侧问题应呈现为模型的普通消息，右侧回答气泡中每项答案上方以灰色显示对应题目；本人已授权合并部署。
 
-汤少坤进一步确认，左侧问题应呈现为模型的普通消息，右侧回答气泡中每项答案上方以灰色显示对应题目，并授权合并部署。验收时本人要求单选后自动进入下一题，支持第一题手写、第二题选择选项，清楚区分提交回答与发送普通消息，并避免把选项文字复制进输入框。
+验收时本人要求单选后自动进入下一题，支持第一题手写、第二题选择选项，清楚区分提交回答与发送普通消息，并避免把选项文字复制进输入框。同日随后明确，“其他”使用原来的题内样式，自行填写的输入框不要放在最底部。
 
-当前交互按题独立保存选项和手写内容，前后切换保留。单选选中后自动进入下一题，最后一题等待明确提交；多选与手写回答通过“下一题”继续。选项文字不进入输入框，同一题可同时选择选项和补充说明。问题卡片显示“已回答 n / m”“上一题”“下一题”和“提交回答”，全部题目回答后才允许提交；提问期间隐藏输入框的发送箭头，输入框标明当前题号，按 Enter 进入下一题，最后一题点击“提交回答”。提交期间禁用编辑和重复提交，失败保留内容。输入框默认一行，长文字可展开；历史问答保持可见，其他处理过程可以折叠。
+当前交互在题目选项下方提供“告诉 Agent 其他意见”，点击后在题目卡片内展开输入框，提问期间不再显示独立的底部聊天输入框。按题独立保存选项、手写内容和输入区域的展开状态，前后切换或收起后内容保留。单选选中后自动进入下一题，最后一题等待明确提交；多选与手写回答通过“下一题”继续。选项文字不进入输入框，同一题可同时选择选项和补充说明。问题卡片显示“已回答 n / m”“上一题”“下一题”和“提交回答”，全部题目回答后才允许提交；输入框内 Enter 换行，整组答案通过“提交回答”发送。提交期间禁用编辑和重复提交，失败保留内容。历史问答保持可见，其他处理过程可以折叠。
 
-本轮复用既有回答接口和 ChatComposer，单选的“选项加补充”使用已有自由回答字段保存完整文字，后端无需修改。七项提问交互测试、TypeScript 与改动文件 ESLint 已通过，覆盖单选自动前进、按题混合回答、返回修改、多选补充、提交失败保留和防止重复提交。
+本轮复用既有回答接口、Textarea 和 useClarification，单选的“选项加补充”使用已有自由回答字段保存完整文字，后端无需修改。七项提问交互测试、TypeScript 与改动文件 ESLint 已通过，覆盖单选自动前进、按题混合回答、返回修改、多选补充、提交失败保留和防止重复提交。
 
-2026-10-14 22:40，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 与开发机 `/home/tsk/projects/darpa_fullstack` 的前端 `develop` 已统一到 `91eaa7a`。开发机原目录通过 `service/frontend-build.sh` 生产构建，再由 `service/frontend-start.sh` 启动。前端7000登录页、后端7006文档及访问入口 `http://100.92.227.64:15016/login` 均返回200，后端进程正常；检查时后端仓库为 `084c2b9`，本轮只更新前端，没有修改或重启后端，也未推送远程Git。构建日志为 `service/.run/clarification-flow-build.log`；尚未进行浏览器交互验收。
+2026-10-14 22:52，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 与开发机 `/home/tsk/projects/darpa_fullstack` 的前端 `develop` 已统一到 `fa5652c`。开发机原目录通过 `service/frontend-build.sh` 生产构建，再由 `service/frontend-start.sh` 启动。前端7000登录页、后端7006文档及访问入口 `http://100.92.227.64:15016/login` 均返回200，后端进程正常；检查时后端仓库为 `084c2b9`，本轮只更新前端，没有修改或重启后端，也未推送远程Git。构建日志为 `service/.run/clarification-inline-build.log`；尚未进行浏览器交互验收。
 
 ## DeepSeek 思考内容与展示（2026-10-14）
 
