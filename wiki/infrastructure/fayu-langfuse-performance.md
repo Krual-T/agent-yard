@@ -1,7 +1,7 @@
 ---
 type: Note
-title: Fayu 开发机 Langfuse 卡顿排查
-description: 2026-10-14 自部署 Langfuse 整站卡顿的只读排查，记录磁盘等待、接口延迟和轨迹表为空的现场
+title: Fayu Langfuse 部署与 DARPA 轨迹观察
+description: 开发机 Langfuse 卡顿现场、4.59.0 升级、DARPA 项目采集及团队观察 Skill 的入口与验证记录
 tags: [infrastructure, fayu, langfuse, performance]
 status: draft
 generated:
@@ -14,9 +14,15 @@ sources:
   - id: live-inspection
     resource: command://ssh/fayu-dev-tsk/2026-10-14-langfuse-performance
     author: system:jarvis
+  - id: upgrade-request
+    resource: conversation://lifekernel/2026-10-14-langfuse-upgrade-and-darpa-skill
+    author: human:tang-shaokun
+  - id: deployment-verification
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-langfuse-v4-darpa-verification
+    author: system:jarvis
 ---
 
-# Fayu 开发机 Langfuse 卡顿排查
+# Fayu Langfuse 部署与 DARPA 轨迹观察
 
 2026-10-14，汤少坤反馈自己或团队部署的 Langfuse 整个网站缓慢，明确部署在开发机，要求 Jarvis 查看。以下是当日北京时间约 21:38—21:46 的现场快照；版本、负载和数据量均须在后续操作前重新核对。
 
@@ -56,4 +62,36 @@ sources:
 
 LifeKernel 主机直连开发机公网 `2222` 超时，代理重试返回 502，因此本次 HTTP 测量经 SSH 在开发机本机发起，不能代表用户访问链路。未登录业务界面，未重启、升级、停止测试、调整配置或修改业务数据。
 
-后续优先把慢页面请求与同期磁盘、进程 I/O 及内存回收指标对应，确定瓶颈来源；同时核实轨迹采集链路。当前证据不足以选择升级、扩容或替换观测平台。
+后续性能诊断应把慢页面请求与同期磁盘、进程 I/O 及内存回收指标对应。以上只读排查没有完整解释用户浏览器中的卡顿；后续经本人授权的升级与采集实施见下文。
+
+## 2026-10-14 升级与接入
+
+汤少坤要求在 DARPA 新增团队 Skill，保存 Langfuse 登录凭据到私有 `.env`，以 benchmarking 为例说明观察方法并提供应用路由；随后明确要求创建 DARPA 项目并升级 Langfuse。
+
+- 升级路径为 `3.166.0 → 3.225.11 → 4.59.0`。Web 与 Worker 由 `/home/tsk/projects/langfuse/docker-compose.override.yml` 固定到 `4.59.0`，部署提交为 `9805f7c81`。既有 Compose 自定义配置与 ClickHouse 配置保留。
+- PostgreSQL、ClickHouse、Redis、MinIO 的数据卷及配置在升级前备份到 `/home/tsk/backups/langfuse-20261014-before-upgrade`；最新 v3 迁移完成后另存 `/home/tsk/backups/langfuse-20261014-before-v4`，后一份约 821 MiB。备份包括 PostgreSQL custom dump、四个卷的归档和配置，已通过 `pg_restore --list`、归档目录读取检查；未做恢复演练。v4 数据库迁移后恢复旧版本需要配套备份，不能只改镜像版本。
+- v3 历史后台迁移完成后才进入 v4；预置的 v4 回填任务由环境开关在 v4 启动时激活，步骤 1—4 完成。步骤 5 是可选的中间表清理，保持默认关闭；没有迁移失败。
+- 在已有 DATGS 组织中新增 `DARPA` 项目，ID 为 `cmv87gdy80006o907l68nt5j7`，原 `datgs-backend` 项目保留。项目入口为 `http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7`；开发机本机查询用 `http://127.0.0.1:2222`。
+- DARPA 后端 `.env` 已设置专属项目双 Key、`LANGFUSE_ENABLED=true`、本机地址、`LANGFUSE_SAMPLE_RATE=1.0` 和 `LANGFUSE_ENVIRONMENT=development`。通过 `service/backend-start.sh` 重启后端，前端与后端 HTTP 入口均返回 200。
+
+### 团队 Skill
+
+开发机目录为 `/home/tsk/projects/darpa_fullstack/.agents/skills/fayu-team/observe-darpa-agents`。Skill 源码归 fullstack 仓库管理，开发机提交 `ad98727`，本地独立分支 `codex/observe-darpa-agents` 的对应提交为 `0112cab`。本次没有向中心远端推送。
+
+- `.env` 保存已有 UI 登录凭据与新项目双 Key，权限 `600`，Git 忽略；秘密值不进入 Wiki、Skill 正文或模板。
+- `SKILL.md` 说明新版 Observations 页面、按应用及 Thread 路由、问题定位步骤；`references/benchmarking.md` 说明目标与成果混淆的追查方法。
+- `scripts/observe.py` 使用后端已有 `httpx`、`python-dotenv`，通过 v4 Observations API v2 只读查询。提供 `status`、`traces`、`steps`、`step`，支持游标分页、带时区的时间范围、摘要字段和按需读取单步 I/O。
+- 应用共用 DARPA 项目，以根 observation 的 `assistant:benchmarking/default`、`assistant:persona/default`、`assistant:test/default` 标签路由。Thread 对应 `sessionId`，步骤通过 `traceId` 查询；子步骤不保证重复携带根节点的应用标签。
+- API Key 的项目名必须与配置匹配；未配置 Key 时不会继承终端中其他项目的 Key。项目检查、错误项目拒绝、空查询、缺 Key、时区、时间顺序和分页范围检查均已验证。Skill 校验与 Python 编译通过。
+
+### 真实验收
+
+22:52 创建了 benchmarking 会话“Langfuse 接入验收：功耗目标与成果”，要求检索一个功耗相关项目、读取一份原文并区分目标和已验证成果。
+
+- Thread：`029659c9-b916-4077-9121-ebaece25a994`。
+- Turn：`37f72df1-8ac9-4e2e-8eea-16cc1fc8c9d2`，状态 `completed`。
+- Langfuse trace：`19e91c94181780983f82198764992285`，根节点 `1ac785503eefbc33`，记录耗时约 21.1 秒。
+- Skill 按 benchmarking 标签和 Thread 查到正确 trace，分页合计 31 个 observations，包括 3 次 `deepseek-v4-pro` 模型调用、`search_knowledge` 和 `read_document`。单步详情确认模型 system 输入、模型工具调用输出、文档 ID 与原文返回均可读取；本轮没有委派子任务，未验证子任务观测。
+- Langfuse Web 与 Worker 健康检查通过，两个容器没有重启或 OOM 记录；账号登录验证成功。升级后一次开发机本机 HTTP 测量：健康接口约 0.013 秒、登录页约 0.140 秒、项目入口约 0.022 秒。这些是服务器 HTTP 测量，不代表用户浏览器的网络、资源加载与渲染耗时。
+
+开启采集前的旧会话没有 Langfuse 轨迹，不能自动补回。此前磁盘 I/O 等待的根因未完整解决，不能仅凭升级和上述短采样认定整站卡顿已经消失。
