@@ -414,7 +414,7 @@ async def list_related(
 
 | 相对 frontend 的文件 | 具体接口与改动 |
 | --- | --- |
-| `app/(demo)/simulator/blueteam/benchmark/page.tsx` | 传 `<AgentChatPage assistantId="benchmarking/default" applicationName="对标镜鉴" showKnowledgeSelector={false} />` |
+| `app/(demo)/simulator/blueteam/benchmarking/page.tsx` | 传 `<AgentChatPage assistantId="benchmarking/default" applicationName="对标镜鉴" showKnowledgeSelector={false} />` |
 | `components/agent-chat/agent-chat-page.tsx` | 增加 `AgentChatPageProps`；默认 assistantId=test/default、applicationName=测试应用、showKnowledgeSelector=true；调用现有 `useAgentChat({assistantId})` |
 | 同上 KB 加载 effect | showKnowledgeSelector=false 时不请求知识库候选目录；向已有 ChatComposer 传 hideKnowledge=true |
 | `hooks/use-agent-chat.ts` | 更新默认助手、persona/default 判断；沿用按 assistantId 筛选列表和创建会话；benchmarking 新建不发送 knowledge_scope |

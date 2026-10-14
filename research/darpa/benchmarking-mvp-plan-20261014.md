@@ -28,7 +28,7 @@
 | 片段正文边界 | 约束编辑入口 | 拒绝正文 chunk 编辑及正文历史恢复；启停继续控制召回，全文保留原始文档内容 | 知识库 chunk 管理与阅读路径 |
 | 关联材料 | 新增 `list_related` | 按项目、公告或文档分组返回对象卡片，提供 id、title、summary 和直接／经公告关联路径，支持反查；权限过滤后分组分页 | `applications/benchmarking/tools/list_related.py`、`knowledge/access/agent_directory_repository.py`、从 `knowledge/management/repository.py` 提取的共享关系查询 |
 | 对标分析规则 | 新增 Skill | 模糊需求澄清、候选发现、比较对象与粒度、目标／成果区分、条件比较、材料归属与陈述主体、结论范围；按问题选择问答或报告 | `harness/skills/benchmarking/skill.yaml`、`harness/skills/benchmarking/zh/SKILL.md`；`applications/benchmarking/assistants/main/` |
-| 对标镜鉴页面 | 完善现有页面 | 页面传入专属 assistant_id，显示应用名称；隐藏知识库选择，保留附件和联网开关；列表按 assistant_id 筛选 | 修改 `app/(demo)/simulator/blueteam/benchmark/page.tsx`、`components/agent-chat/agent-chat-page.tsx`、`lib/agent/types.ts`；复用 `hooks/use-agent-chat.ts` 与 ChatComposer |
+| 对标镜鉴页面 | 完善现有页面 | 页面传入专属 assistant_id，显示应用名称；隐藏知识库选择，保留附件和联网开关；列表按 assistant_id 筛选 | 修改 `app/(demo)/simulator/blueteam/benchmarking/page.tsx`、`components/agent-chat/agent-chat-page.tsx`、`lib/agent/types.ts`；复用 `hooks/use-agent-chat.ts` 与 ChatComposer |
 | 来源查看 | 完善现有链接与详情页 | 来源链接直接打开文档并定位片段；聊天识别该应用内地址；继续使用现有鉴权 API | 修改 `lib/agent/workspace-links.ts`、`app/knowledge-bases/[id]/page.tsx`、`components/knowledge/knowledge-bases-manager.tsx`；复用 WorkspaceMarkdown 与 `components/knowledge/document-detail.tsx` |
 
 `sessions/common.py` 的 `TOP_LEVEL_CHAT_ASSISTANT_IDS` 及 `sessions/thread_title.py` 的标题生成助手集合也应纳入检查，保证新应用能出现在对应列表并使用既有标题功能。沿用当前 `chat` 文件夹分组；专属会话由 assistant_id 区分。

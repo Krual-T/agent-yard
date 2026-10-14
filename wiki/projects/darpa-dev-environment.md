@@ -228,6 +228,8 @@ Jarvis 建议应用专属 Skill 归 `applications/benchmarking/skills/`，通用
 
 本人进一步明确：benchmarking 当前只有一个固定知识库，上下文不需要库名称、库描述或选库说明；业务上下文围绕数据关系、工具能力和查询方法组织。按当前单库需求设计，多知识库需求出现后再讨论。
 
+对标镜鉴对话页按汤少坤要求统一使用 `/simulator/blueteam/benchmarking`；页面文件位于 `frontend/app/(demo)/simulator/blueteam/benchmarking/page.tsx`，模拟器首页和蓝队首页的导航使用相同路径。
+
 ## Benchmarking 评测准备（2026-10-14）
 
 汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../../research/darpa/benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。
