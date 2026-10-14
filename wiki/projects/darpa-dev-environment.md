@@ -138,6 +138,8 @@ Jarvis 选择 `langchain-deepseek 1.1.1`，由库处理流式、非流式响应�
 
 工作分支已通过 `f2291db` 合并 `develop` 的 `c74a9f1`，纳入最新工具目录与 Taskiq 依赖；`benchmarking/default` 保留普通 `deepseek/deepseek-v4-pro`。合并后的完整提交检查为 44 项治理测试通过、1406 项业务测试通过、1 项跳过、32 项 external 测试排除。日志保存在开发机后端工作区 `.test-impact/deepseek-merge-commit.log`。尚未把本次工作合入 develop、推送或部署。发布时需先更新前端，再更新后端，避免旧前端把思考增量追加进正文。
 
+在本人追问展示与数据库结构时，Jarvis 进一步核对到一个未覆盖的长文本边界：现有 `SizeFilteringAsyncPostgresSaver` 会将超过 `inline_max_bytes`（默认 1 MiB）的 `additional_kwargs.reasoning_content` 字符串替换成外置引用对象，而本次 `DeepSeekChatModel` 仅回传字符串；代码中未见该引用在发送前恢复为原文的处理。超长思考经 checkpoint 恢复后的完整回传仍需补齐。此前真实协议测试使用短文本，不能证明这一情况已通过；本轮只核查代码，未执行超长文本 API 验证或修改实现。
+
 ## 构建与启动固定入口（2026-10-14）
 
 汤少坤明确日常“构建前端，然后启动前后端”应复用已封装的 `service/` 操作，并指出 DARPA 仓库缺少稳定指引入口。当前 fullstack 根 `AGENTS.md` 指向 `service/README.md`，后端根 `AGENTS.md` 也引用同一说明；脚本和 README 纳入 Git，`service/.run/` 日志、PID 与锁继续忽略。日常操作在开发机 `/home/tsk/projects/darpa_fullstack` 执行 `./service/frontend-build.sh && ./service/run.sh`，具体行为以仓库说明为准：构建前停止所管理的正式前端，构建成功后重启后端并启动前端；端口读取既有配置，缺省为前端7000、后端7006。单独重启后端使用 `./service/backend-start.sh`。
