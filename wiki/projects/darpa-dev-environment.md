@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: benchmarking-research-depth-20261015
+    resource: ../../research/darpa/benchmarking-research-depth-20261015.md
+    author: system:jarvis
   - id: owner-technology-project-analysis-20261015
     resource: conversation://lifekernel/2026-10-15-technology-project-analysis
     author: human:tang-shaokun
@@ -200,6 +203,8 @@ sources:
 汤少坤认为 `benchmarking` 和“对标镜鉴”作为 Skill 名称难以看出用途，确认先修改为 `technology-project-analysis`，本轮暂不引入 `evidence-research`。中文名称为“科技项目发现与对标分析”；入口维护共同证据方法，项目发现与比较分析放入 `reference/` 按需读取，可随研究进展组合使用。应用与助手仍为 `benchmarking`、`benchmarking/default`。具体职责见[职责设计](../../research/darpa/benchmarking-instruction-responsibilities-20261014.md)，实现与验证以对应后端 `docs/experience/benchmarking-application.md` 为准。
 
 本地后端已提交 `07b83fd`，Skill 版本 `2.0.0`，未推送、部署或重启。开发机隔离工作区通过 44 项治理检查与 338 项相关测试。真实模型两轮均完成但没有读取 Skill，仍存在指标含义和成熟度判断问题；本次只确认资源装配和运行副本，尚未证明新方法改善回答。通用 Skill 读取语义和实际调用效果仍待单独处理。
+
+同日针对研究深度开展定向调研，形成[方法、相似系统与采用建议](../../research/darpa/benchmarking-research-depth-20261015.md)。报告结合 DARPA Heilmeier、NASA 决策分析、GAO 技术成熟度评估及 STORM、Co-STORM、PaperQA2 等研究，建议沿现有 reference 加强瓶颈与技术机制、条件性取舍、证据更新和研究停止条件，并将事实支持、分析深度与表达质量分别评测。这些是 Jarvis 的研究建议，尚未由本人逐项确认，也未据此修改应用或接入 `evidence-research`。
 
 ## Agent 提问与回答布局（2026-10-14）
 
