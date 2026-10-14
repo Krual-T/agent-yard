@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-subagent-luna-preference-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-summary-audit
+    author: human:tang-shaokun
   - id: owner-statement
     resource: conversation://lifekernel/2026-07-31
     author: human:tang-shaokun
@@ -79,6 +82,7 @@ sources:
 
 ## 工作输出偏好
 
+- 2026 年 10 月 15 日本人要求子智能体使用便宜的模型，明确优先 Luna；后续委派默认采用可用的 Luna。此处记录模型选择偏好，不将“Luna 最便宜”作为经过核验、永久有效的价格事实。[来源](conversation://lifekernel/2026-10-15-darpa-summary-audit)
 - 公司周报引用代码 PR 时，不裸写编号；统一写成 `PR：真实标题`，并将真实标题链接到对应 PR 页面。[来源](conversation://lifekernel/2026-08-30-company-weekly-pr-link-format)
 - 公司个人周报的本周工作按具体事项分别陈述，不把多项独立工作收束成少数宽泛主题；每项优先写清动作、量化结果或核心进展，以及解决的困难或采用的优化。下周计划从当前目标和已完成位置推导，写下一步实际要修改、补充或实现的内容，不使用“完成验收”“形成闭环”等抽象结果代替具体工作。[来源](conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style)
 - 2026 年 9 月 6 日确认：说“发给我”“发我一份”等但未指定渠道时，先询问“通过飞书发给你吗？”，确认后再发送；明确指定飞书或其他渠道时，不重复询问渠道。这是交付确认偏好，不是自动发送所有产物的常驻授权。[来源](conversation://lifekernel/2026-09-06-delivery-channel-confirmation)
