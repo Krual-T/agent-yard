@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-clarification-layout-20261014
+    resource: conversation://lifekernel/2026-10-14-darpa-clarification-layout
+    author: human:tang-shaokun
+  - id: clarification-layout-implementation-20261014
+    resource: command://ssh/fayu-dev-tsk/2026-10-14-clarification-composer
+    author: system:jarvis
   - id: benchmarking-context-implementation-20261014
     resource: command://ssh/fayu-dev-tsk/2026-10-14-benchmarking-context
     author: system:jarvis
@@ -146,6 +152,14 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## Agent 提问与回答布局（2026-10-14）
+
+汤少坤通过两张界面截图说明，希望 DARPA Agent 对话采用左侧追加问题、右侧显示已选回答的布局；询问时，问题面板位于输入框上方，输入框缩为一行。本人认为问题卡片末尾的“自行回复”与底部输入框功能重复、多余，希望统一回答入口。
+
+Jarvis 据此采用底部输入框承接当前问题：单选点击后填入选项文字，可以直接改写为自由回答；多选保留选项并允许文字补充；多个问题可逐题回答和返回修改，最后统一发送。具体交互细节属于本轮实现选择。
+
+代码已在 `codex/clarification-composer` 提交，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 为 `b6f13b0`，开发机独立工作区 `/home/tsk/projects/darpa_fullstack/.test-impact/worktrees/clarification-composer` 为同内容提交 `09cc348`。复用既有回答接口和 ChatComposer；输入框默认一行，长文字可展开；历史中的问题与回答保持可见，其他处理过程仍可折叠。三个回答数据测试、TypeScript、改动文件 ESLint 及 `service/frontend-build.sh` 生产构建通过；没有浏览器交互验收。前后端 `develop` 与运行服务未切换，没有推送或修改后端。
 
 ## DeepSeek 思考内容与展示（2026-10-14）
 
