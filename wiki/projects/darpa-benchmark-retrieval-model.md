@@ -161,6 +161,8 @@ sources:
 
 ## 当前产物
 
+2026-10-14 14:32，继续只读复查两个 ES 应用：确认 prod 的 RAG 在原始 JSON 中保留向量及多份文本字段，而 DARPA 排除原始 JSON 中的 embedding；旧应用实际有约 268 万有效向量。全量 settings 证实 DARPA 的 1 GB 属于索引限制，prod 其他索引各有 1／2 GB 上限；不能将该 1 GB 与旧应用历史 3 GB 应用额度混为跨应用分配。本人选择先完成 API 可查部分，控制台订购配置仍未取得。磁盘组成、查询缓存与向量估算的区别、样本和接口边界见[容量核查的后续分析](../../research/darpa/2026-10-14-prod-es-capacity.md#1432-两个应用磁盘组成与配额范围复查)。
+
 2026-10-14 14:09—14:10，按本人要求只读核查 `algorag-prod-6ys`，取得全部索引的主分片／副本向量内存估算、磁盘占用、有效向量数量和 DARPA 独立的索引限制；当前未发现索引只读标记。阿里云控制台要求登录，应用计费内存、CU 配额和应用内存上限仍未取得。完整数字、计算公式及证据边界见[prod ES 容量核查](../../research/darpa/2026-10-14-prod-es-capacity.md)；不能把 ES 估算值直接当作云端账单，或沿用旧应用的 3 GB 上限。
 
 2026-10-14 09:24:29，按本人关于 IFM 的询问只读回查：整包 13,922 份中 13,921 completed、1 failed，无 queued／running；此前重提的转换失败和供应商错误均已完成。唯一失败为历史 `DARPAForm601.ifm`，错误 `no parser supports this document type`；本次未重提或更改状态。详细快照见[转换部署后的完成核查](../../research/darpa/2026-10-13-conversion-cleanup-design.md)，不将已知 IFM 缺模板另列待办。
