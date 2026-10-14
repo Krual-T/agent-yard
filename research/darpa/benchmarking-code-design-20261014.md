@@ -1,8 +1,8 @@
 # Benchmarking 代码结构与接口设计
 
-日期：2026-10-14。状态：详细设计已通过独立审阅及修订后定点复核；尚未修改运行代码。
+日期：2026-10-14。状态：代码结构已完成独立技术审阅；用户澄清 group 指 search_knowledge 返回的组织方式，搜索返回结构待修订，尚未修改运行代码。
 
-本文供后端、前端实现者使用。需求依据为本轮已认可的[检索与关联方案](benchmarking-retrieval-design-20261014.md)和[应用基本版方案](benchmarking-mvp-plan-20261014.md)：应用固定知识库，模型使用真实 ID，通过 `search_knowledge`、`read_document`、`list_related` 搜索、阅读和逐层展开项目—公告—资料；关联卡片包含标题和摘要。本文定义代码位置、调用关系、方法与输入输出，既有[工具现状字典](benchmarking-tool-interfaces-20261014.md)仍记录修改前的实现。
+本文供后端、前端实现者使用，依据[检索与关联方案](benchmarking-retrieval-design-20261014.md)和[应用基本版方案](benchmarking-mvp-plan-20261014.md)：应用固定知识库，模型使用真实 ID，通过 `search_knowledge`、`read_document`、`list_related` 搜索、阅读和展开项目—公告—资料。用户的 group 提议针对 search_knowledge；本文 list_related 的分组属于助手设计建议，不能归为用户指定的分组要求。本文定义代码位置、调用关系、方法与输入输出，既有[工具现状字典](benchmarking-tool-interfaces-20261014.md)仍记录修改前的实现。
 
 代码核查来自开发机 `fayu-dev-tsk`：后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`，提交 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`；前端 `/home/tsk/projects/darpa_fullstack/frontend`，所属 fullstack 提交 `f17b9622ce22a894d8caaf11be2f38ee92d16577`。两处工作区在核查时均干净。下文路径相对于各自仓库；标为新增的方法与文件均为设计。
 
@@ -190,6 +190,8 @@ Skill manifest 使用 `schema_version: 1`、`skill_version: 1.0.0`、`id: benchm
 `config: RunnableConfig` 由运行时注入，不进入模型输入 Schema。下列签名省略 `Annotated` 的书写，约束以字段说明为准。工具抛出 `KnowledgeDomainError` 并沿用 Harness 的工具异常通道；表中状态为领域错误的 http_status，不代表新增三个 HTTP endpoint。
 
 ### 5.1 search_knowledge
+
+搜索返回的组织结构待按用户澄清修订：用户正在讨论该工具是否需要 group，并希望对象带 title、summary、体现项目—公告关系。下面平铺 items 的输出是待修订草案，暂不作为实现依据；分组层级、排序及 limit 的计数语义须一起明确。list_related 的分组不代替这一搜索设计问题。
 
 ```python
 async def search_knowledge(
