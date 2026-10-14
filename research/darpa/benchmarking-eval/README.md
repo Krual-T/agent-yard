@@ -4,6 +4,8 @@
 
 主评测从用户不知道项目、情况不完整、描述模糊的输入开始。当前有[6个主场景候选](discovery-scenarios.json)，尚待广泛资料检索与业务审阅后建立参考证据。另保留18道局部能力开发题、证据清单和判分方法，用于诊断检索、比较和表达问题；部分己方指标是明确标注的评测设定。应用尚未注册，本次没有执行模型评测或取得基线成绩，当前没有封存盲测集。
 
+[专项技术设计](system-design.md)说明参考答案、数据结构、样本扩充、执行、验证、判分和前端联动；[S01 数据结构示例](case-format.example.json)区分公开问题、模拟用户事实与私有参考证据。两者目前是设计产物，未实现执行器、数据库或页面。评测始终只针对当前 `benchmarking`，知识库、Chat及正式业务模块提供同一 benchmark 的样本、证据和结果入口，暂不评测这些模块或页面操作。
+
 ## 主评测：从模糊需求发现对标对象
 
 汤少坤明确：主要难度包括用户不知道哪个项目、不了解具体情况，甚至描述本身模糊。不能把项目名、专业术语、比较维度和正确判断都预先写进题目。
@@ -32,6 +34,9 @@
 
 ## 文件和证据
 
+- [discovery-scenarios.json](discovery-scenarios.json)：6个主场景的首问、可披露事实及待调查范围。
+- [system-design.md](system-design.md)：本专项评测从标注到结果复核的技术设计。
+- [case-format.example.json](case-format.example.json)：S01 参考包结构示例，状态为draft、证据覆盖为partial。
 - [cases.json](cases.json)：用户消息、项目分组、证据定位、必需判断、严重错误。
 - [corpus.json](corpus.json)：五份真实来源的文件路径、历史 document_id 和可核对位置。
 - [已有真实材料验证记录](../2026-10-09-real-material-demo.md)：四项目 demo 的构成和历史检索结果。

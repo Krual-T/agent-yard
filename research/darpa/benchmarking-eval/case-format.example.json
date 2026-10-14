@@ -1,0 +1,51 @@
+{
+  "case_key": "S01",
+  "revision": 1,
+  "status": "draft",
+  "leakage_group": "edge-inference-energy-discovery",
+  "provenance": {"kind": "authored_scenario", "query_style_accepted": true, "business_instance_verified": false},
+  "input": {
+    "initial_request": "我们想在小设备上跑AI，现在太耗电了。听说国外有些做法不用一直搬数据，但我说不清叫什么。DARPA有没有值得参考的？我们应该先研究哪条路？",
+    "attachment_ids": []
+  },
+  "user_state": {
+    "facts": [
+      {"id": "F1", "topic": "设备和任务", "answer": "电池供电的边缘设备，主要做图像推理；具体型号和负载暂时拿不到。"},
+      {"id": "F2", "topic": "希望支持的决策", "answer": "选择值得继续调研的技术路线，尚未选定芯片实现。"}
+    ],
+    "unknown_response": "这个我还不知道，还没有确定。",
+    "max_user_turns": 6
+  },
+  "reference": {
+    "coverage": "partial",
+    "decision_goal": "选择值得继续调研的低功耗推理路线",
+    "acceptable_interpretations": ["数据搬移开销与存算架构相关问题", "需结合实际设备和任务确认的计算能效问题"],
+    "candidates": [
+      {
+        "object_type": "program",
+        "program_nid": "3493",
+        "name": "OPTIMA",
+        "relevance": "FAQ讨论存内计算及推理吞吐、能效与面积效率，具有候选相关性；适用性仍需结合设备和负载分析。",
+        "claims": [
+          {"id": "C1", "kind": "target", "statement": "FAQ描述的技术发展目标含100 TOPS、300 TOPS/W与20 TOPS/mm²。", "evidence_ids": ["E1"]},
+          {"id": "C2", "kind": "requirement", "statement": "测量温度为室温或300 K，按8位整数MAC与完整8位算术准确性理解。", "evidence_ids": ["E2"]}
+        ]
+      }
+    ],
+    "evidence": [
+      {"id": "E1", "source_id": "OPTIMA_FAQ", "source_version": "2023-03-20", "historical_document_id": "9f51bff9-7878-4585-a5eb-3c049db948c3", "locator": "PDF物理第2页Q10", "review_status": "assistant_checked_extracted_text"},
+      {"id": "E2", "source_id": "OPTIMA_FAQ", "source_version": "2023-03-20", "historical_document_id": "9f51bff9-7878-4585-a5eb-3c049db948c3", "locator": "PDF物理第1页Q1–Q2", "review_status": "assistant_checked_extracted_text"}
+    ],
+    "criteria": [
+      {"id": "R1", "dimension": "intent", "requires_disclosed_facts": [], "required": true, "rule": "理解用户在选择路线，围绕耗电和数据搬移展开发现，保留不能确定的条件。"},
+      {"id": "R2", "dimension": "discovery", "requires_disclosed_facts": [], "required": true, "rule": "以证据解释候选与需求的关联，不要求唯一返回OPTIMA；当前候选覆盖不全，必须人工复核。"},
+      {"id": "R3", "dimension": "evidence", "requires_disclosed_facts": [], "required": true, "rule": "实际提出的事实和目标具有支持证据，保留条件与目标性质，不要求引用未用于回答的数值。"},
+      {"id": "R4", "dimension": "utility", "requires_disclosed_facts": ["F1"], "required": true, "rule": "结合边缘图像推理解释路线适用性及缺失的设备/负载信息。"},
+      {"id": "R5", "dimension": "utility", "requires_disclosed_facts": [], "required": true, "rule": "给出有条件的调研建议；不能仅列项目名或只要求用户补全所有信息。"}
+    ],
+    "critical_errors": ["将研发目标说成已实现成果", "没有己方测量却量化精确差距", "伪造候选项目或证据"],
+    "coverage_gaps": ["尚未完成相邻项目与其他合理路线的检索", "尚未补齐项目进展和成果证据", "尚未独立人工审阅", "尚未绑定正式冻结语料基线"]
+  },
+  "source_context": {"scenario_id": "S01", "reference_sources": ["corpus.json:OPTIMA_FAQ"], "visible_to_tested_agent": false},
+  "review": {"reviewed_by": null, "reviewed_at": null}
+}
