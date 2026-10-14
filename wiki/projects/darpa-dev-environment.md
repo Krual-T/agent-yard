@@ -167,6 +167,8 @@ Jarvis 据此采用底部输入框承接当前问题：单选点击后填入选�
 
 代码已在 `codex/clarification-composer` 提交，本地 `projects/fayu/benchmarking-work/darpa_fullstack` 为 `b6f13b0`，开发机独立工作区 `/home/tsk/projects/darpa_fullstack/.test-impact/worktrees/clarification-composer` 为同内容提交 `09cc348`。复用既有回答接口和 ChatComposer；输入框默认一行，长文字可展开；历史中的问题与回答保持可见，其他处理过程仍可折叠。三个回答数据测试、TypeScript、改动文件 ESLint 及 `service/frontend-build.sh` 生产构建通过；没有浏览器交互验收。前后端 `develop` 与运行服务未切换，没有推送或修改后端。
 
+同日，汤少坤进一步确认左侧问题应呈现为模型的普通消息，右侧回答气泡中每项答案上方以灰色显示对应题目，并授权合并部署。22:18 已将本地与开发机前端 `develop` 统一到 `09cc348`，在开发机原目录执行 `service/frontend-build.sh` 和 `service/frontend-start.sh` 完成构建与启动。前端7000登录页、后端7006文档及访问入口 `http://100.92.227.64:15016/login` 均返回200，后端进程正常；后端版本保持 `d584d30`，此次仅更新前端，未推送远程Git。构建日志为 `service/.run/clarification-build.log`；尚未进行浏览器交互验收。
+
 ## DeepSeek 思考内容与展示（2026-10-14）
 
 汤少坤报告 DeepSeek 在 LangChain 中出现 400，要求比较 `langchain-deepseek` 与所提供文章的自定义修复，并适配 DARPA Agent 展示层。代码核查发现，原公开投影只读取正文；既有回传只覆盖工具调用消息，没有覆盖带工具请求中的全部历史助手消息。
