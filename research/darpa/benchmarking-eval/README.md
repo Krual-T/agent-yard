@@ -40,6 +40,7 @@
 
 ## 文件和证据
 
+- [主 Prompt、Skill 与应用上下文职责](../benchmarking-instruction-responsibilities-20261014.md)：被测应用的内容归属、调整位置与完整会话验证要求。
 - [discovery-scenarios.json](discovery-scenarios.json)：6个主场景的首问、可披露事实及待调查范围。
 - [system-design.md](system-design.md)：本专项评测从标注到结果复核的技术设计。
 - [case-format.example.json](case-format.example.json)：S01 参考包结构示例，状态为draft、证据覆盖为partial。

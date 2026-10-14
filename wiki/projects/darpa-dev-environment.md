@@ -23,6 +23,9 @@ sources:
   - id: owner-deepseek-reasoning-filter-20261014
     resource: conversation://lifekernel/2026-10-14-deepseek-reasoning-filter
     author: human:tang-shaokun
+  - id: benchmarking-instruction-responsibilities-20261014
+    resource: ../../research/darpa/benchmarking-instruction-responsibilities-20261014.md
+    author: system:jarvis
   - id: benchmarking-main-prompt-revision-20261014
     resource: conversation://lifekernel/2026-10-14-benchmarking-main-prompt-revision
     author: system:jarvis
@@ -288,6 +291,8 @@ v4 评测采用已有 `deepseek/deepseek-v4-pro-thinking`，在独立依赖与�
 汤少坤要求删除主 Prompt 中强制读取 Skill、指定澄清工具、引用格式与行号、交付路径等操作说明，希望提高角色定位，并授权开始修改。本地主 Prompt 已采用“面向国家战略科技布局的高级分析师”，按具体技术、项目对标或战略问题选择分析尺度；保留证据边界与必要澄清，要求正式克制的标题、项目名加描述、减少重复及服从用户最新格式要求。
 
 后端本地 `develop` 提交 `154c76c` 修改主 Prompt、Changelog 和应用经验记录，正式渲染及提交门禁通过（44 项治理、23 项相关测试）。同会话两轮固定资料表达探针耗时 40.98／10.51 秒，标题正式、未过度拔高，第二轮按要求改成项目名加描述；首轮仍重复概括、作依据不足的相关度比较，两轮均缺少来源链接，并把章节标记混入项目名称。探针无工具或 Sessions，输入已提示事实限制，无旧 Prompt 同条件对照，不构成端到端或回复质量验收。详见后端 `docs/experience/benchmarking-application.md`；本轮未部署、重启或修改正式会话，Skill 与模型配置未改。
+
+本人随后要求统筹主 Prompt、对标镜鉴 Skill 和应用注入上下文的职责，说明上下文功能由另一 Agent 实现。Jarvis 已形成[职责设计](../../research/darpa/benchmarking-instruction-responsibilities-20261014.md)：主 Prompt 维护业务责任与答复要求，Skill 维护研究方法，应用上下文维护资料关系、跨工具查询及资料链接约定，Harness 维护通用环境和 Skill 使用机制。文档逐项说明现有内容的保留、转移与验证要求；这是助手提出的职责方案，尚未据此统一修改运行内容，也未接管另一条工作线。
 
 ## Agent 模块开发说明（2026-10-14）
 
