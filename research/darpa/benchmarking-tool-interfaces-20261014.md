@@ -1,6 +1,6 @@
 # Benchmarking：应用策略与知识库工具现状
 
-2026-10-14。核对开发机 `fayu-dev-tsk` 后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`，提交 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`，工作区干净。本轮只读源码；下文的现有字段与拟调整项分别标注。示例结构用于说明字段，不冒充新执行结果。
+2026-10-14。核对开发机 `fayu-dev-tsk` 后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`，提交 `acd4c9341eeb2b76de436fc5fea63969c4c722cb`，工作区干净。本文保留当前源码的字段事实；后续命名与字段取舍以[检索接口修订](benchmarking-retrieval-design-20261014.md)为准。示例结构用于说明字段，不冒充新执行结果。
 
 ## Sessions 如何选择应用
 
@@ -16,7 +16,9 @@
 
 `sessions/service.py` 创建新 Thread 时先调用 `_new_thread_config`，再校验运行权限和执行 prepare_turn，最后保存配置。已有 Thread 的新一轮使用保存的 thread.config；prepare_turn 当前只检查助手是否存在，既不接收也不返回配置。
 
-### 本轮建议
+### 前轮应用策略建议
+
+下述默认值／固定约束的分工继续适用；其中 default、persona 名称保持不变的建议，已由后续 test/default、persona/default 的更名要求替代。
 
 采用 `benchmarking/default`：benchmarking 表示应用命名空间，default 表示应用内主助手。应用负责默认值与应用限制，Sessions 负责通用校验、身份权限、持久化和运行生命周期。
 
@@ -143,7 +145,7 @@ type KnowledgeReadResult = {
 
 一次调用的所有片段共享 20000 字符预算，达到字符预算时可能少于 limit。按 (chunk_index, id) 排序读取已启用、未删除片段，文档须已解析且启用。长片段尚未读完时，next_offset 仍指向该片段，next_content_offset 指向剩余正文；读完该段后再进入后面的片段。全部结束时两个 next 字段为 null。
 
-当前没有 chunk_id 输入，也不返回 content_revision、项目／公告归属或来源链接。搜索提供了命中片段 ID，但无法直接交给阅读工具；拟在现有工具上增加 chunk_id 定位，保留原分页方式。
+当前没有 chunk_id 输入，也不返回 content_revision、项目／公告归属或来源链接。搜索提供了命中片段 ID，但无法直接交给阅读工具；拟在现有工具上增加 chunk_id 定位，保留原分页方式。后续字段取舍已明确模型侧不再新增 content_revision，仅增加来源定位能力。
 
 ## 第三个工具尚不存在：已有管理端材料目录
 

@@ -1,0 +1,131 @@
+# Benchmarking 检索工具：字段取舍与实现参照
+
+日期：2026-10-14。状态：命名与字段设计已通过独立审阅；尚未修改远端代码。审阅已补齐人物资料注入和前端 Hook 的命名消费者；旧会话迁移、在途调用升级和行为验证仍属于实施验收。本轮回答字段用途、模型接口与内部接口的边界，以及应用命名；不将外部项目的设计当成已验证的检索效果。
+
+需求来源：汤少坤要求将 chat 应用更名，建议 test/default 并允许选择更合适的名称；persona 助手改为 persona/default；搜索只保留 queries。本人询问阈值、版本、哈希、片段类型、证据清单、命中 ID、降级、短标识与重复标记的必要性，并要求参照 WeKnora 及行业实现。前三项属于明确修改要求，其余是本轮待解释的设计取舍。
+
+## 命名
+
+采用 test 作为目前通用测试应用的 application_id，显示为“测试应用”。它符合已确认的开发测试定位，比 chat 更能区分用途与交互形式。
+
+| 对象 | 当前 | 拟改为 |
+| --- | --- | --- |
+| 通用测试应用 | chat | test |
+| 测试主助手 | default | test/default |
+| 测试专属研究助手 | chat/researcher | test/researcher |
+| 人物应用 | persona | persona |
+| 人物主助手 | persona | persona/default |
+| 对标主助手 | 未注册 | benchmarking/default |
+
+应用目录、启动注册、Prompt 内角色引用、助手 allowlist、会话入口、列表过滤、标题生成及前端类型需要同步。AgentChatPage 等通用聊天组件，以及当前名为 chat 的会话分组表达的是交互／分组机制，不随应用改名做全文替换。
+
+同步 `harness/assistants/manager.py` 的人物资料注入判断，使 persona/default 继续调用现有 PersonaManager。复用 `hooks/use-agent-chat.ts` 的会话与列表结构，将默认助手改为 test/default，人物助手判断改为 persona/default；不新建人物能力接口或 Hook。当前人物资料注入只匹配 persona，漏改会直接失去这段 Prompt；Hook 的人物判断影响新会话联网字段，服务端仍有强制联网规则。
+
+既有 Thread 和检查点可能保存旧 ID，实施前须核对存量并完成改名后的列表、继续对话与恢复验证；不能仅改 Python 定义就宣称命名迁移完成。本轮没有修改存量数据或确认上线迁移方案。应用配置仍由注册表定位所属 Application，再调用其纯 resolve_config；这次命名替换前轮“保留 default/persona 对外名称”的建议。
+
+## 外部实现核查
+
+WeKnora 实读官方仓库提交 `3b3b519310721295162ea94b9fd62a92c8cab341`；一次性源码副本按临时数据处理，引用使用下列固定提交链接。其他来源为当日读取的官方文档，不将它们称为完全相同的 Agent 工具协议。
+
+| 实现与接口层 | 实际做法 | 可采用的部分 |
+| --- | --- | --- |
+| [WeKnora search_knowledge](https://github.com/Tencent/WeKnora/blob/3b3b519310721295162ea94b9fd62a92c8cab341/internal/agent/tools/search_knowledge.go)；模型工具 | 输入 query、mode、knowledge_base_ids、limit；阈值从后端读取。检索结果按调用去重，不附加父段／邻段扩展；读取上下文交给阅读工具 | 模型选择查询意图、范围和数量；底层调参由服务端维护；搜索与阅读分工 |
+| [WeKnora read_document](https://github.com/Tencent/WeKnora/blob/3b3b519310721295162ea94b9fd62a92c8cab341/internal/agent/tools/read_document.go)；模型工具 | id 接文档 dN 或片段 cN，支持分页、文内查找及片段前后 context | 命中能直接转成阅读位置 |
+| [WeKnora modelcontext](https://github.com/Tencent/WeKnora/blob/3b3b519310721295162ea94b9fd62a92c8cab341/internal/modelcontext/model_output.go)；模型可见投影 | 将内部结果按文档组织，呈现短 ID、标题、metadata、片段类型／位置／正文；同文档信息共用。内部结构中的 score 等字段不等于模型实际看到的字段 | 区分内部检索结果、用户界面结果与模型可见内容 |
+| [Dify Knowledge Retrieval](https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval)；工作流节点 | Query 与节点检索设置分开，Top K、Score Threshold、重排由配置维护；result 包含 content、metadata、title 等 | 业务来源与内容保留，检索调参不必进入模型的每次调用 |
+| [RAGFlow Retrieval](https://ragflow.io/docs/v1.0.0-rc1/basic_component)；可作为 Agent 工具的工作流组件 | 配置查询来源、知识库、相似度阈值、权重与 Top N | 阈值是可测试的检索配置；这份文档不能证明所有参数都由模型直接生成 |
+| [Amazon Bedrock Retrieve](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html)；开发者 API | 返回 content、documentId、location、metadata、score；请求支持结果数量、过滤与重排设置 | 稳定来源位置和元数据有实际价值；SDK／HTTP 参数不宜直接等同于模型工具参数 |
+
+WeKnora 仍使用单条 query；本项目保留 queries 是依据用户要求和已有多查询能力，不声称这是 WeKnora 的做法。WeKnora 的模型输出是分组文本，本项目现有工具返回 JSON；当前可以在已有 Agent 投影阶段删减字段，无需为照搬输出格式新建通用渲染框架。
+
+## 本项目字段判断
+
+依据开发机后端 `acd4c9341eeb2b76de436fc5fea63969c4c722cb` 的实际调用路径。完整现状字典见[现有接口说明](benchmarking-tool-interfaces-20261014.md)。
+
+| 字段 | 目前实际用途 | 本轮建议 |
+| --- | --- | --- |
+| query / queries | 同时支持单条与多条；多查询统一重排使用第一条 query | 模型入口删 query，queries 必填、1–5 条。单条也传数组；同一批是同一信息需求的不同表达，第一条为主查询；独立问题分开调用 |
+| vector_threshold / keyword_threshold | 控制召回过滤；显式 document_ids 的现有分支会将它们降到 0 | 从模型参数删除，保留后端 SearchRequest 默认 0.15／0 及现有文档范围分支。本次不新建调参系统，不同时改变召回数值 |
+| content_hash / content_revision | ES 命中与数据库当前内容比对、范围内证据校验、合并一致性及当前去重键 | 从模型返回删除；底层保留。阅读工具也不再新增模型可见 content_revision |
+| chunk_type | 区分正文、父段、摘要、OCR、图片描述、FAQ、Wiki | 保留。摘要属于派生内容，OCR 可能有识别误差；这些区别会影响是否继续读原文。type 本身不是可信度评分 |
+| evidence | 记录结果涉及哪些片段及各自 hash/revision；参与合并冲突检查和多查询 source_query 归因 | 从模型返回删除，内部继续使用。它不是结论验证结果，也不是可直接点击的引用 |
+| id | 父段替换或合并后的代表片段 ID | 模型投影改名 chunk_id，仍是可读的代表片段；内部 id 不改 |
+| matched_chunk_ids | 原始实际命中的片段 ID 列表 | 保留，供精读具体命中使用。当前保留合并行为，所以不能假装它总等于 chunk_id |
+| degradations | 混合检索 embedding 失败后的关键词降级、重排调用失败后的召回顺序回退等 | 保留。它决定能否把空结果理解为未找到；不以返回 200 或空数组推断完整检索成功 |
+| knowledge_base_handle / document_handle | 当前运行内 bN／dN 短标识，用于后续工具参数；检查点从 UUID 与 handle 配对恢复映射 | 基本版保留现有字段和 UUID 配对；它减少后续调用需复制的长 ID。当前同时返回两套字段并未压缩结果本身，不能宣称已具备 WeKnora 的纯短 ID 模型层 |
+| already_seen | 相同代表片段 ID 与 revision 再次返回时清空正文 | 搜索工具删除该字段及跨调用清空正文逻辑；保留单次检索内部去重。Wiki 工具的已有重复控制不在本次修改范围 |
+
+### id、matched_chunk_ids、evidence 的区别
+
+设查询命中正文 C12、C13，服务返回它们的父段 P10：id 可以是 P10，matched_chunk_ids 为 C12、C13；evidence 包含 P10、C12、C13 各自的保存版本，存在邻段补充时还可能增加其他片段。
+
+当前模型需要知道从哪里继续读，因此保留代表位置和原始命中位置。版本比对由程序执行，模型不需要复述那组 hash。原文引用以阅读工具实际返回的片段及 source_url 为准；合并搜索预览和单个 source_url 不自动证明每个关键陈述。
+
+### already_seen 的具体问题
+
+当前去重键为 `(chunk, id, content_revision)`，只含代表片段身份。现有 group_and_merge 可以将同一代表片段与另一相邻命中合并，保留代表 id/revision，同时改变 content 和 evidence。第一轮仅返回 C1，第二轮返回 C1 与 C2 的合并内容，具有相同去重键；第二轮新增内容会被清空。
+
+这是受支持的合并路径与当前重复控制之间的冲突。直接移除搜索的跨调用正文抑制即可消除，无需新增内容指纹、持久化缓存或恢复协议。模型主动再次搜索时仍返回本次有效预览；本次多个 query 的重复候选仍按原流程去重。
+
+### 降级提示的当前遗漏
+
+knowledge_search 先依据目录的 search_modes 筛知识库；不支持所选 mode 的库被排除，全部排除时直接返回空 items 与空 degradations。因此当前空 degradations 不保证全部请求范围已检索。基本版应对这一步补充明确提示：部分库不支持模式时返回已有结果及 `index.mode_unavailable`，附被排除知识库；全部不支持时返回同码领域错误。不得将这种情况写成“知识库没有相关材料”。本轮不引入自动切换检索模式。
+
+## 建议的模型接口
+
+这部分是修订后契约，不是当前已部署接口。权限上下文仍由运行环境注入。query 的删改只发生在 Agent 工具参数层，底层单次 SearchRequest 与管理 HTTP API 继续使用 query。
+
+```typescript
+type KnowledgeSearchInput = {
+  queries: string[]; // 必填，1–5 条，每条非空白且不超过 4096 字符
+  mode?: "keyword" | "dense" | "hybrid"; // 默认 hybrid
+  knowledge_base_ids?: string[]; // 默认 Thread 范围，UUID 或已注册 bN
+  document_ids?: string[];       // 文档范围，UUID 或已注册 dN
+  program_nids?: string[];      // 直接项目编号
+  notice_ids?: string[];        // 公告完整 key
+  limit?: number;              // 默认 10，1–20
+};
+
+type KnowledgeSearchResult = {
+  mode: "keyword" | "dense" | "hybrid";
+  items: {
+    chunk_id: string;          // 代表片段 UUID；原内部 id
+    matched_chunk_ids: string[];
+    knowledge_base_id: string;
+    document_id: string;
+    knowledge_base_handle?: string;
+    document_handle?: string;
+    title: string;
+    document_type: string | null; // 材料分类；未标注时 null
+    program_nids: string[];       // 文档直接 metadata，非推导归属
+    notice_ids: string[];
+    chunk_type: string;
+    content: string;
+    content_rewritten: boolean;
+    content_truncated: boolean;
+    score: number;                // 仅排序分数
+    source_query?: string;
+    source_url: string;           // 应用内来源定位链接
+  }[];
+  degradations: {
+    code: string;
+    knowledge_base_ids: string[];
+  }[];
+};
+```
+
+可选范围字段的 null、空数组及数量限制沿用现有接口；示意类型省略 null 分支，不取消现有“未筛选／明确无匹配”的区别。program_nids 与 notice_ids 仍取交集。source_query 仍只表示一个来源查询，不扩写为全部命中查询。content 仍是最长 1000 字符的预览，当前父段替换、合并、排序与邻段扩展保留；score 不用于跨查询准确率比较。
+
+收窄投影发生在 agent_search_service 完成单次／多次检索、证据校验、合并、来源归因之后；统一调用同一投影函数，输出公开白名单，避免在算法中途删除内部字段。knowledge_tools 继续追加已有短标识，停止对搜索结果跨调用清空 content。管理端 SearchResponse 及其他消费者保持现有内部合同。
+
+阅读工具沿用原分页参数并新增 chunk_id 输入与片段 source_url 输出；取消前版“对模型增加 content_revision”的建议。目录工具仍复用现有材料树，在授权过滤后生成节点与数量。当前没有因这次字段取舍而新增第四个工具、证据存储表或统一引用框架。
+
+## 改动范围与验证
+
+- 命名：applications/chat → applications/test、应用及助手注册、Prompt／allowlist、Harness 人物资料注入判断、Sessions 类型与路由、标题与列表、前端入口与 useAgentChat 默认值／人物判断，以及实际存量迁移和恢复路径。
+- 工具：knowledge_tools 参数与搜索重复控制；agent_search_service 的末端投影；原文阅读定位与返回；目录入口；句柄恢复白名单加入新目录工具（其文档节点返回现有 document_id／document_handle 配对）。
+- 文档与调用者：主助手及 Skill 示例统一 queries，搜索结果消费改用 chunk_id；管理搜索保留 query 和内部 id。
+- 有意义的验证：queries 一条和多条、空白查询拒绝；隐藏阈值后既有召回参数不变；内部失效证据仍拒绝；模型结果无 hash/revision/evidence；父段与原始命中仍可定位；相同代表 ID 的新增合并正文不消失；不支持模式的部分／全部范围正确提示；短标识在同一运行恢复后仍指向同一资源；来源链接仍可打开。
+- 命名消费者验证：persona/default 仍注入选定人物资料；Hook 默认创建 test/default，人物会话保持既有联网语义。
+
+当前仅完成源码和官方资料核查，未执行业务评测，不能把字段变少解释为已证明模型效果提升。旧会话命名切换与在途工具调用升级仍须在实施时核对，既有设计审阅不替代该部署条件。
