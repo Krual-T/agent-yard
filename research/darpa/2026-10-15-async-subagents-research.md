@@ -284,7 +284,7 @@ Redis 事件游标可续传；超出保留范围时，获取 PostgreSQL 当前�
 
 完整真实模型协作流程未通过。消息处理完成、闲置唤醒及正常完成后的全部资源释放，不能由本次失败 smoke 证明；其确定性测试结果与模型验证分开记录。
 
-本次没有推送或重启服务，也没有执行正式数据库迁移；进程意外退出后自动续跑不在本次范围内。上线时需要应用数据库迁移、切换配套前后端，并重新进行真实业务与模型验收。
+实现验证阶段没有推送、重启服务或执行正式数据库迁移；后续开发机启用结果见 6.4。进程意外退出后自动续跑不在本次范围内，真实业务与模型流程仍需验收。
 
 ### 6.3 开发机 develop 整合验证
 
@@ -299,3 +299,20 @@ Redis 事件游标可续传；超出保留范围时，获取 PostgreSQL 当前�
 正式前端仓库 `/home/tsk/projects/darpa_fullstack` 已快进至 `406ceda6`；正式后端仓库 `/home/tsk/projects/darpa_fullstack/darpa_backend` 已快进至 `dc523b9`。后端最终源码与通过门禁的 `1fb1649` 逐字一致，额外纳入了最新开发机规则；该说明文档合并通过差异门禁。
 
 合并前后使用完整 Git 差异逐字比较，确认 `benchmarking`、`test` 两份主 Prompt 的原有暂存修改，以及 `harness/skills/evidence-research/.gitignore` 的原有未暂存删除均完整保留，没有纳入本任务提交。前端正式工作区干净。
+
+### 6.4 开发机启用与数据库迁移
+
+2026-10-15 14:43（北京时间），按本人重启服务的要求，在开发机正式工作区的 `develop` 启用配套前后端；版本仍为前端 `406ceda6`、后端 `dc523b94`。重启前已有 Taskiq workers 和 scheduler，本次沿用该运行方式。
+
+数据库原为 `20261015_0050`，执行 `alembic upgrade 20261015_0051` 成功，回读为 head，并通过 PostgreSQL 元数据确认以下结构存在：
+
+| 新增结构 | 用途 |
+| --- | --- |
+| `agent_sessions_thread.runtime_config`，可空 JSONB | 保存角色、身份与 Sandbox 等独立执行配置，供后续轮次使用 |
+| `agent_sessions_message` | 持久保存消息内容、来源、目标、`immediate`／`after_current`、交付状态和 Turn/revision；包含外键、状态约束与队列索引 |
+
+迁移只增加结构，没有更新或删除已有会话、知识库资料，也不重建向量或重新解析文档。`0050` 的 `context_usage` 字段此前已迁移，本次没有重复执行。
+
+通过 `./service/frontend-build.sh && ./service/run.sh` 完成正式前端构建和两端重启；类型检查与 62 页静态生成通过。前端监听 `7000`，`/login` 返回 200；后端监听 `7006`，`/docs` 返回 200，`/openapi.json` 可读取且包含消息、Agent 列表、取消和事件订阅接口。API、两组 Taskiq worker 与 scheduler 均已启动，后端 supervisor PID 为 `1507132`。
+
+本次检查证明数据库结构、部署进程和 HTTP 入口可用，没有重试真实模型协作验收或执行新的知识库解析。正式虚拟环境仍未安装可选 `firecrawl-anydoc==0.1.9`；本次未调整依赖。后端两份 Prompt 修改及 `.gitignore` 删除在重启前后均保持暂存，前端工作区干净，没有推送代码。
