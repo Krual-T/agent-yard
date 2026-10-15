@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-generic-research-writing-20261015
+    resource: conversation://lifekernel/2026-10-15-generic-research-writing
+    author: human:tang-shaokun
   - id: owner-benchmarking-deliverables-citations-20261015
     resource: conversation://lifekernel/2026-10-15-benchmarking-deliverables-citations
     author: human:tang-shaokun
@@ -200,6 +203,12 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## 通用调研与写作方向（2026-10-15）
+
+汤少坤在比较 `deep research＋写作子智能体` 与主智能体完成全部工作的方案时，明确当前关注长期整体架构。随后指出 `evidence-research` 不够通用，希望重新设计为通用调研 Skill，并明确其产出、调整名称；询问 Deep Research 的含义及是否具有学术倾向。具体名称和产出结构尚未确定。
+
+本人同时明确希望写作智能体保持通用，通过加载不同 Skill 撰写不同类型的文章。这是本人提出的设计方向，尚未据此修改研究 Skill、写作角色或运行配置。
 
 ## 科技项目发现与对标分析 Skill（2026-10-15）
 
