@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-development-worktree-preference-20261015
+    resource: conversation://codex/01a13e13-0701-7523-84d9-051033eea512
+    author: human:tang-shaokun
   - id: owner-subagent-luna-preference-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-summary-audit
     author: human:tang-shaokun
@@ -82,6 +85,8 @@ sources:
 
 ## 工作输出偏好
 
+- 2026 年 10 月 15 日本人认可使用新工作树隔离开发，希望命名采用 `develop/` 这类开发用途前缀，不再使用 `codex/`。具体分支与目录命名方案仍在讨论，尚未确认最终替代前缀。[来源](conversation://codex/01a13e13-0701-7523-84d9-051033eea512)
+- 同日本人反馈，DARPA 等项目经常被写入本地仓库，希望改正在本地副本开发、没有在开发机开发的行为。DARPA 的开发机与仓库路径见[开发环境记录](../projects/darpa-dev-environment.md)；其他项目的开发位置应按各自约定判断。[来源](conversation://codex/01a13e13-0701-7523-84d9-051033eea512)
 - 2026 年 10 月 15 日本人要求子智能体使用便宜的模型，明确优先 Luna；后续委派默认采用可用的 Luna。此处记录模型选择偏好，不将“Luna 最便宜”作为经过核验、永久有效的价格事实。[来源](conversation://lifekernel/2026-10-15-darpa-summary-audit)
 - 公司周报引用代码 PR 时，不裸写编号；统一写成 `PR：真实标题`，并将真实标题链接到对应 PR 页面。[来源](conversation://lifekernel/2026-08-30-company-weekly-pr-link-format)
 - 公司个人周报的本周工作按具体事项分别陈述，不把多项独立工作收束成少数宽泛主题；每项优先写清动作、量化结果或核心进展，以及解决的困难或采用的优化。下周计划从当前目标和已完成位置推导，写下一步实际要修改、补充或实现的内容，不使用“完成验收”“形成闭环”等抽象结果代替具体工作。[来源](conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style)
