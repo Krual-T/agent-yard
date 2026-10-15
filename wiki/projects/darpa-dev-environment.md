@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-development-location-policy-20261015
+    resource: conversation://codex/01a13e13-0701-7523-84d9-051033eea512
+    author: human:tang-shaokun
+  - id: development-location-policy-deployment-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy
+    author: system:jarvis
   - id: context-compaction-behavior-inspection-20261015
     resource: command://ssh/fayu-dev-tsk/2026-10-15-context-compaction-behavior-inspection
     author: system:jarvis
@@ -233,6 +239,16 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## 开发位置与工作树约定（2026-10-15）
+
+汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证和提交；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
+
+新任务默认从目标仓库的 `develop` 创建 `dev/<任务名>` 分支。自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。已有工作树及分支未批量改名。
+
+本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 和开发机 `/home/tsk/.codex/AGENTS.md` 保存通用开发规则及 DARPA 开发机规则入口；两台机器的 `config.toml` 均设置 `[desktop].git-branch-prefix = "dev/"`。开发机 fullstack 与后端的根 `AGENTS.md` 保存项目规则，提交分别为 `53108b6` 和 `75e0416`。配置解析、其余设置一致性、两份用户级规则一致性及文档提交门禁通过；后端两份主 Prompt 的原暂存修改保留。没有推送、部署或重启服务；跨任务遵循效果需从后续真实开发任务观察，不能据配置写入认定已消除误写。
+
+规则变更的观察范围和恢复方式见[开发位置与分支命名改进项](../../improvements/items/development-location-and-branch-naming.json)。[本人授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
 
 ## 上下文容量与压缩事件展示（2026-10-15）
 

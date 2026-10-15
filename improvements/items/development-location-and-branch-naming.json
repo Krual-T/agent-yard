@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "development-location-and-branch-naming",
+  "title": "在项目指定开发机使用统一命名的任务分支",
+  "status": "observing",
+  "trigger": {
+    "date": "2026-10-15",
+    "source": "user-perception",
+    "summary": "本人认可工作树隔离，但指出分支命名混乱、DARPA 经常在本地副本开发，希望统一命名并使用开发机。",
+    "evidence_refs": [
+      "conversation://codex/01a13e13-0701-7523-84d9-051033eea512",
+      "wiki://projects/darpa-dev-environment.md#开发位置与工作树约定2026-10-15"
+    ]
+  },
+  "change": {
+    "owner": "model-instructions",
+    "version": "2026-10-15",
+    "summary": "两台主机的用户级 AGENTS 声明先确认开发位置、远程项目在开发机修改，并提供 DARPA 规则入口；Codex 分支前缀统一 dev/；DARPA 根规则明确主机、两个仓库及嵌套工作树路径。fullstack 提交 53108b6，后端提交 75e0416。",
+    "rollback": "使用文件补丁撤销这两个提交中的开发主机与工作树段落；用户级 AGENTS 只移除本次新增规则，保留后续其他修改。本机 desktop.git-branch-prefix 恢复为 krual_，开发机删除本次新增的 desktop.git-branch-prefix；仅在 desktop 表为空时移除该表。配置原件保留在各机器本次备份中。无需移动工作树、切换分支或改变业务服务。"
+  },
+  "measurement": {
+    "scope": "DARPA 的真实开发主任务，以任务 ID 去重。主指标分母为发生源代码修改的任务数，分子为未获本人明确指定却在开发机以外修改源码的任务数；命名指标分母为新建任务分支数，分子为不符合 dev/ 且无本人明确例外的分支数。依据任务实际执行命令、Git 变化和本人纠正核对。排除只读分析、本次配置维护、子任务重复记录、旧分支复用和用户明确指定的其他环境。",
+    "exclude_meta_discussion": true,
+    "minimum_volume": {
+      "three_day_characters": 50000,
+      "seven_day_characters": 150000
+    },
+    "meaningful_change_pct": 20,
+    "baseline_status": "用户反馈及当前配置证明问题存在；尚未统计历史任务分母，不以现存工作树或旧分支数量代替发生率。没有数据的窗口保持缺失，分母为零时不计算发生率。",
+    "metrics": [
+      {
+        "key": "wrong_host_task_pct",
+        "label": "在错误主机修改源码的任务占比",
+        "unit": "percent_of_development_tasks",
+        "direction": "decrease",
+        "role": "primary"
+      },
+      {
+        "key": "nonconforming_new_branch_pct",
+        "label": "新任务分支命名不符合约定的占比",
+        "unit": "percent_of_new_task_branches",
+        "direction": "decrease",
+        "role": "supporting"
+      }
+    ],
+    "windows": [
+      {
+        "id": "baseline-3d",
+        "role": "baseline",
+        "start": "2026-10-12",
+        "end": "2026-10-14",
+        "minimum_characters": 50000
+      },
+      {
+        "id": "baseline-7d",
+        "role": "baseline",
+        "start": "2026-10-08",
+        "end": "2026-10-14",
+        "minimum_characters": 150000
+      },
+      {
+        "id": "observation-3d",
+        "role": "observation",
+        "start": "2026-10-16",
+        "end": "2026-10-18",
+        "review_on": "2026-10-19",
+        "compare_to": "baseline-3d",
+        "minimum_characters": 50000
+      },
+      {
+        "id": "observation-7d",
+        "role": "observation",
+        "start": "2026-10-16",
+        "end": "2026-10-22",
+        "review_on": "2026-10-23",
+        "compare_to": "baseline-7d",
+        "minimum_characters": 150000
+      }
+    ]
+  },
+  "decision": {
+    "user_perception": null,
+    "metric_result": null,
+    "action": null,
+    "decided_at": null
+  }
+}
