@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-builtin-researcher-20261015
+    resource: conversation://lifekernel/2026-10-15-benchmarking-builtin-researcher
+    author: human:tang-shaokun
+  - id: builtin-researcher-validation-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-benchmarking-builtin-researcher
+    author: system:jarvis
   - id: owner-shared-skill-usage-20261015
     resource: conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d
     author: human:tang-shaokun
@@ -51,9 +57,11 @@ sources:
 
 # DARPA 调研与写作协作
 
-截至 2026-10-15，开发机后端 `develop` 已包含 `research 3.0.0`、直接复用本地正文的 `orchestrate-subagents 2.1.0`，以及三个主助手共用的 Skill 使用指引，最新合入提交为 `46164a66`。资源检查和提交门禁通过，本次未推送或重启服务。模型在方向独立性、当前技术状态推断及防御性表达方面仍有问题，persona 主动读取 Skill 也不稳定，完整任务质量尚未验收通过。
+截至 2026-10-15，开发机后端 `develop` 已包含 `research 3.0.0`、直接复用本地正文的 `orchestrate-subagents 2.1.0`、三个主助手共用的 Skill 使用指引，以及直接用于 benchmarking 的内置资料调研专家，最新合入提交为 `ff727561`。资源检查和提交门禁通过，本次未推送或重启服务。模型仍有证据含义扩大、引用遗漏等内容质量问题，persona 主动读取 Skill 也不稳定，完整任务质量尚未验收通过。
 
 ## 本人确认的组织与产物
+
+2026-10-15，汤少坤要求参考 DATGS 的 `server/agent_runtime/prompts/write/zh/sub_agent/pishu_report/research_specialist.md` 适配 Harness 内置“资料调研专家”，并明确删除 `benchmarking/researcher`，由对标应用直接使用 `builtin/researcher`。适配按现有委派内容、资料来源、任务目录和引用格式进行。[本人要求](conversation://lifekernel/2026-10-15-benchmarking-builtin-researcher)
 
 2026-10-15，汤少坤确认按两类交付组织通用调研方法，并授权实施、合入开发机。先明确用户实际意图，再整理为具体调研问题；简单事实查证查找并核实材料后直接回答，系统调研形成经过交叉检验的调研报告。[本人确认](conversation://lifekernel/2026-10-15-research-routing)
 
@@ -71,6 +79,10 @@ sources:
 2026-10-15，汤少坤提出 DARPA 已支持异步子智能体，本地 `orchestrate-subagents` 可以直接复制复用，不再单独改写编排方法。开发机分支 `dev/reuse-orchestration-skill` 的实现提交 `c450fbed` 已将描述与正文逐字复制为 `2.1.0`，入口仅保留 DARPA 所需的中文 `name`；目录、稳定 ID 与中文运行路径沿用现有定义。正式加载和只读副本检查通过，提交门禁为 44 项治理与 39 项相关回归通过。工作树为 `/home/tsk/projects/worktrees/darpa/reuse-orchestration-skill/darpa_fullstack/darpa_backend`，已随共享指引合入开发机 `develop` 的 `46164a66`；多智能体完整协作效果尚未评测。[本人说明](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d) [实施验证](command://ssh/fayu-dev-tsk/2026-10-15-orchestration-skill-reuse)
 
 ## 合并与质量状态
+
+内置资料调研专家的实现提交为 `0f22d9fa`，验证记录提交为 `ff727561`，均已快进合入 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`。工作树为 `/home/tsk/projects/worktrees/darpa/benchmarking-research-specialist/darpa_fullstack/darpa_backend`，分支为 `dev/benchmarking-research-specialist`。对标应用直接委派 `builtin/researcher`，三个知识工具按当前应用及授权范围提供，内置角色使用长任务超时；调研者使用通用调研与文档精读 Skill，领域 Skill 由主助手和写作者使用。Prompt 适配原始来源、时间与比较条件、方向分析和数据资料，结构化数据按需保存为方向目录下的 `数据/*.csv` 与 `数据索引.md`。[实施核对](command://ssh/fayu-dev-tsk/2026-10-15-benchmarking-builtin-researcher)
+
+本次提交门禁通过 44 项治理检查和 467 项相关回归，5 项 external 排除；wheel 中的角色、Prompt、工具配置及应用入口与源码一致，删除的应用研究者包未进入安装包。真实模型完成事实查证与一个方向材料样本，能区分目标指标与实测结果，但简短答复没有来源，方向材料仍把减少数据搬运扩大为消除开销，并添加未给出的持续负载与尺寸约束。样本直接提供资料与方法，未执行自主检索、文件操作、数据导出或多智能体协作；不能作为内容质量通过的证据。日志与样本位于该工作树 `.test-impact/commit.log`、`.test-impact/build.log`、`.test-impact/specialist-eval/`。本次未推送或重启服务，旧角色历史任务恢复检查仍属于发布前验证。[验证结果](command://ssh/fayu-dev-tsk/2026-10-15-benchmarking-builtin-researcher)
 
 `research 3.0.0` 在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支实施。合并开发机 `develop` 的 `575e046a` 后，形成提交 `aa313d32`；主仓库 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop` 当时快进到该提交，合并后主仓库与任务工作树均干净。这次替换 reference 路径并迁移大纲职责，稳定 Skill ID、角色 ID 和用户产物路径保持原有定义。[实施与合并](command://ssh/fayu-dev-tsk/2026-10-15-research-routing-validation)
 
