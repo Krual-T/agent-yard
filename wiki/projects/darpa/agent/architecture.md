@@ -1,11 +1,17 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Harness 与应用角色边界、Prompt 资源及 persona 业务定位"
+description: "Harness 与应用角色边界、核心对话与应用界面复用、Prompt 资源及 persona 业务定位"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-conversation-ui-direction-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-conversation-ui
+    author: human:tang-shaokun
+  - id: conversation-scroll-source-inspection-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-agent-chat-scroll-inspection
+    author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
   - id: assistant-prompt-resources-20261013
@@ -21,6 +27,18 @@ sources:
 # DARPA Agent 角色、资源与平行对话
 
 截至 2026-10-15，业务应用已包括 test、persona、benchmarking；早期只有 chat/persona 的注册快照已由后续实现替代。异步协作另见[消息机制](async-messaging.md)。
+
+## 核心对话与应用界面（待实施）
+
+2026-10-15，汤少坤提出共用一个核心 Agent 对话，提供默认样式，以当前 `/agent` 为基础；各 application 可以选择自行实现具有相同对话功能的不同界面，复用底层能力。首页的推荐问题也希望一并优化，现有基础可以复用。本人明确这些事项先提出、后面一起修改，本轮仅讨论和记录，未授权立即实施。[本人说明](conversation://lifekernel/2026-10-15-darpa-conversation-ui)
+
+同次讨论保留以下待处理项：
+
+- **回复期间向上翻阅受阻。** 本人反馈 Agent 回复时无法顺畅上滑。开发机 fullstack `develop` 的 `b929ab33` 源码中，`MessageList` 在 `cells` 或 `isStreaming` 变化时无条件调用底部元素的 `scrollIntoView`，未判断用户是否已经向上翻阅；该逻辑可以导致视口被反复带回底部。仅完成源码定位，未在本人浏览器中复现或修复。助手提出按用户滚动意图暂停／恢复跟随、提供“回到最新”入口，具体实现待后续确定。[源码检查](command://ssh/fayu-dev-tsk/2026-10-15-agent-chat-scroll-inspection)
+- **“正在连接会话更新…”提示。** 本人通过截图将该提示列为问题；截图显示提示存在，持续时间、连接状态和原因尚未核实，后续需要结合实际连接过程排查。
+- **首页推荐问题与展示。** 本人标出当前“智能研究助手”欢迎区和推荐问题，希望优化，并与应用采用默认或自定义界面的方向一起处理；具体问题文案和布局尚未确定。
+
+源码已存在 `useAgentChat`、`MessageList`、`ChatComposer` 等复用基础。共享功能与应用展示的具体边界仍需设计，上述方向不代表已完成前端改造。
 
 ## 已确认工程组织
 

@@ -2,7 +2,7 @@
 
 ## 文档
 
-* [DARPA Agent 角色、资源与平行对话](architecture.md) - Harness 与应用角色边界、Prompt 资源及 persona 业务定位
+* [DARPA Agent 角色、资源与平行对话](architecture.md) - Harness 与应用角色边界、核心对话与应用界面复用、Prompt 资源及 persona 业务定位
 * [DARPA 异步子智能体与消息投递](async-messaging.md) - 主子智能体异步协作、待处理输入与 Turn 展示和编辑规则
 * [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库和应用上下文的已确认边界
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录
