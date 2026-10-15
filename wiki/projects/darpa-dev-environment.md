@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-worktree-integration-policy-20261015
+    resource: conversation://lifekernel/2026-10-15-worktree-integration-policy
+    author: human:tang-shaokun
+  - id: worktree-integration-policy-deployment-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-worktree-integration-policy
+    author: system:jarvis
   - id: owner-development-location-policy-20261015
     resource: conversation://codex/01a13e13-0701-7523-84d9-051033eea512
     author: human:tang-shaokun
@@ -20,13 +26,17 @@ sources:
 
 ## 开发位置与工作树约定（2026-10-15）
 
-汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证和提交；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
+汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、提交和合入开发分支；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
 
 新任务默认从目标仓库的 `develop` 创建 `dev/<任务名>` 分支。自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
 
-本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 和开发机 `/home/tsk/.codex/AGENTS.md` 保存通用开发规则及 DARPA 开发机规则入口；两台机器的 `config.toml` 均设置 `[desktop].git-branch-prefix = "dev/"`。开发机 fullstack 与后端的根 `AGENTS.md` 保存项目规则，提交分别为 `53108b6` 和 `75e0416`。配置解析、其余设置一致性、两份用户级规则一致性及文档提交门禁通过；后端两份主 Prompt 的原暂存修改保留。没有推送、部署或重启服务；跨任务遵循效果需从后续真实开发任务观察，不能据配置写入认定已消除误写。
+本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 和开发机 `/home/tsk/.codex/AGENTS.md` 保存通用开发规则及 DARPA 开发机规则入口；两台机器的 `config.toml` 均设置 `[desktop].git-branch-prefix = "dev/"`。开发机 fullstack 与后端的根 `AGENTS.md` 保存项目规则。最初的开发位置与命名提交分别为 `53108b6` 和 `75e0416`，当时配置解析、其余设置一致性、两份用户级规则一致性及文档提交门禁通过，原有暂存修改保持原样。
 
-规则变更的观察范围和恢复方式见[开发位置与分支命名改进项](../../improvements/items/development-location-and-branch-naming.json)。[本人授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
+同日本人授权补全任务完成后的合入要求：本次涉及的仓库在必要验证和提交完成后，主动合入开发机对应主工作区的 `develop`，并核对目标分支已包含任务提交。目标分支前进时，在任务工作树整合更新、处理含义明确的常规冲突并验证最终版本；无关未提交修改保持原样。目标不明、业务取舍无法判断、必要验证失败或会覆盖他人工作时说明实际阻塞。本人或项目明确要求暂不合并或走审阅流程时按该要求交付；推送、部署及重启按已有授权执行。[本人要求](conversation://lifekernel/2026-10-15-worktree-integration-policy)
+
+本次规则通过开发机 `dev/worktree-integration-policy` 分支实施，工作树为 `/home/tsk/projects/worktrees/darpa/worktree-integration-policy/darpa_fullstack` 及其后端子目录。fullstack 提交 `51f13edc`、后端提交 `8204ba16` 已分别快进合入主仓库 `develop`；两份用户级规则一致，文档差异检查及后端文档提交门禁通过，目标分支包含关系核对通过。主仓库原有 `.vscode/settings.json` 修改保留。本次未推送、部署或重启服务；跨任务遵循效果继续从后续真实开发任务观察。[实施核对](command://ssh/fayu-dev-tsk/2026-10-15-worktree-integration-policy)
+
+规则变更的观察范围和恢复方式见[开发位置、分支命名与主动合入改进项](../../improvements/items/development-location-and-branch-naming.json)。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
 
 ## 构建与启动固定入口
 
@@ -51,4 +61,4 @@ sources:
 | 选测与提交检查 | [测试治理](darpa/testing-governance.md) |
 | Git 身份修复、旧提交映射与初始部署 | [开发历史](darpa/development-history.md) |
 
-Git 历史于 2026-10-15 整理过，早期短提交号与分支名按历史记录理解，恢复旧工作前先查映射。开发机两份主 Prompt 的暂存修改及旧 Skill 的暂存删除属于其他工作，后续操作继续保留。
+Git 历史于 2026-10-15 整理过，早期短提交号与分支名按历史记录理解，恢复旧工作前先查映射。后续操作先读取主仓库和目标工作树的实时状态，保留其他任务的修改。
