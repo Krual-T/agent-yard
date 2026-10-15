@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: frontend-shutdown-fix-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-frontend-shutdown-fix
+    author: system:jarvis
   - id: owner-development-service-restart-20261015
     resource: conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1
     author: human:tang-shaokun
@@ -53,6 +56,8 @@ sources:
 重启规则复用 `dev/worktree-integration-policy` 工作树实施。fullstack `095be28b`、后端 `6934c586` 已分别快进合入开发机主仓库 `develop`；用户级规则一致性、文档差异检查、后端文档提交门禁及合入包含关系检查通过。本次只修改开发规则，未重启业务服务；实际重启前的任务判断及等待行为留待后续运行改动验证。[实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-service-restart-policy)
 
 截至 2026-10-15 最后记录，数据库迁移为 `20261015_0051`，API 与 Taskiq 已就绪，7000 登录页、7006 文档及 OpenAPI 和本机访问入口 `http://100.92.227.64:15016/login` 返回 200。这是部署检查快照，后续运行状态应实时读取。随后 research 合并未重启服务，不能把源码 HEAD 等同运行内容。
+
+2026-10-15，前端停止流程修复 `4d4031ae` 已通过开发机 `dev/agent-ui-fixes` 工作树提交并快进合入 fullstack `develop`。`service/` 先发送 `SIGTERM` 并等待 45 秒；前端仍未退出时，重新核对 PID 启动时间、工作目录和进程组，再向该进程组发送 `SIGKILL`，最多等待 5 秒确认退出，随后清理 PID 记录并继续构建或启动。后端保持原有停止流程。独立端口上的真实 Next.js 正式服务已验证：持续 SSE 连接导致旧脚本超时失败；修复后旧进程退出并可在同一端口重新启动，正常退出、重复停止及 PID 身份或目录不符时的拒绝行为均通过。回归入口为开发机 fullstack 的 `python3 service/tests/test_frontend_shutdown.py`；测试使用 `service/.run/` 下的独立临时目录，不连接业务后端。该次共享实例未重复重启，原因是其他任务的状态查询没有返回，无法确认重启时机。[实施与验证](command://ssh/fayu-dev-tsk/2026-10-15-frontend-shutdown-fix)
 
 ## 分主题恢复
 
