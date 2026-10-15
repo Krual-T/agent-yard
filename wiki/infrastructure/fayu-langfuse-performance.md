@@ -23,6 +23,12 @@ sources:
   - id: retention-audit
     resource: command://ssh/fayu-dev-tsk/2026-10-15-langfuse-retention-audit
     author: system:jarvis
+  - id: storage-control-purpose
+    resource: conversation://lifekernel/2026-10-15-langfuse-storage-control
+    author: human:tang-shaokun
+  - id: storage-inventory
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-langfuse-storage-inventory
+    author: system:jarvis
 ---
 
 # Fayu Langfuse 部署与 DARPA 轨迹观察
@@ -110,3 +116,27 @@ LifeKernel 主机直连开发机公网 `2222` 超时，代理重试返回 502，
 - 已查 `tsk`、root、fhl 的 cron、系统 cron 目录、系统与 tsk 的 systemd timer，以及 Langfuse 部署目录和常见脚本位置，未定位到独立 Langfuse 清理脚本或对应定时入口。`tsk` 没有 crontab；root、fhl 现有条目为其他业务任务。此结果不能证明脚本不存在，脚本本身是否兼容仍需其准确路径或任务名。
 
 当前可确认的缺口是：数据库已有的 7 天轨迹 TTL 未覆盖 v4 新表。不能把这个发现描述成已经审阅了用户所指的独立脚本，也不能据此宣称所有存储已配置自动清理。[官方 v4 数据模型变化](https://langfuse.com/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4)
+
+## 2026-10-15 存储占用与周期清理方式
+
+汤少坤明确说明第一目的是控制 Langfuse 持续产生的数据，需要列出主要占用、存储位置和定期清理手段；是否存在原先的定时脚本不影响这个目标。本轮完成只读盘点，没有配置或执行删除。
+
+当次根磁盘为 295 GiB，已用约 257 GiB，使用率 91%。以下为同一次检查期间的近似值；表级大小来自 ClickHouse 活跃数据块，卷和文件大小来自 `du`，二者统计口径不同。不能把整机磁盘占用都归因于 Langfuse。
+
+所有命名卷均位于开发机 `/var/lib/docker/volumes/<卷名>/_data`。
+
+| 数据 | 当前占用与位置 | 已有规则及适合的周期清理方式 |
+| --- | --- | --- |
+| Agent 轨迹、模型输入输出、工具返回、评分 | `langfuse_langfuse_clickhouse_data` 卷；`default.events_full` 约 1.30 MiB，`events_core` 约 135 KiB；旧轨迹表为空 | 新表没有 TTL，项目保留期限为空。当前没有配置企业版许可证；社区部署可由定时脚本按项目、时间查询 v4 observations，收集完整过期 trace，再调用官方批量删除接口，关联处理步骤、评分及相关媒体。单独给业务表加 TTL 不能替代跨存储关联删除。 |
+| ClickHouse 内部诊断日志 | 同一 ClickHouse 数据卷；`system.trace_log` 约 806 MiB，异步指标 104 MiB，指标 99 MiB，part 日志 72 MiB，OTel 日志 67 MiB，query 日志 35 MiB。整个 ClickHouse 数据卷约 1.44 GiB | 前述已配置的五类日志保留 7 天；OTel、query、background schedule 等日志未配置 TTL。可通过 ClickHouse 日志配置和表 TTL 自动淘汰，无需额外 cron。`system.trace_log` 是数据库诊断信息，不是 Agent 轨迹。 |
+| 原始上传事件 | `langfuse_langfuse_minio_data` 卷，桶 `langfuse` 的 `events/`；目录约 101 MiB，整个 MinIO 卷约 102 MiB | S3 API 确认只有一条已启用的 7 天生命周期规则，范围为 `events/otel/project-datgs-backend/`。它没有覆盖 DARPA 或 `events/project-datgs-backend/` 的旧事件。可在 `events/` 下按实际需要设置生命周期期限，并给 ClickHouse 的 `blob_storage_file_log` 配置相同期限。当前桶未开启版本控制。 |
+| 媒体和导出文件 | 同一个 MinIO 桶的 `media/`、`exports/`；本轮未发现这两个数据目录，批量导出开关为 false | 媒体随对应轨迹和引用关系清理，数据集媒体需按用途保留；导出文件可单独设置前缀生命周期。不要把原始事件的短期规则应用到整个桶。 |
+| Docker 标准输出日志 | `/var/lib/docker/containers/<容器ID>/`；六个服务合计约 253 MiB，其中 ClickHouse 约 235 MiB，Redis 约 15 MiB | 只有 ClickHouse 配置 `max-size=100m`、`max-file=3`；其余五个服务为无限大小的 json-file 默认配置。可在 Compose 为各服务设置日志轮转，重建对应容器后生效，无需定时删除日志文件。 |
+| ClickHouse 自身文件日志 | `langfuse_langfuse_clickhouse_logs` 卷，约 1.06 MiB | 与 ClickHouse 表内诊断日志、Docker stdout 日志分开管理；可使用 ClickHouse logger 的文件大小及保留数量配置。 |
+| PostgreSQL、Redis | `langfuse_langfuse_postgres_data` 约 63 MiB；`langfuse_langfuse_redis_data` 约 0.93 MiB | PostgreSQL 保存用户、项目、Prompt、数据集等持久业务信息；Redis 保存队列和缓存。按应用生命周期及队列保留设置管理，不按文件修改时间删除数据库卷。 |
+| 升级备份 | `/home/tsk/backups/langfuse-20261014-before-upgrade` 约 825 MiB，`/home/tsk/backups/langfuse-20261014-before-v4` 约 821 MiB，合计约 1.61 GiB | 按明确的恢复窗口和保留份数轮换；两份当前备份属于升级恢复材料，本轮保留。 |
+| Langfuse 镜像 | Docker 镜像存储；当前 Web/Worker 镜像显示约 1.08/1.28 GB，另有四个旧镜像分别约 0.93—1.31 GB | 镜像层共享，不能将显示大小相加当成可回收容量。升级维护时按明确的旧镜像 ID 清理，并保留需要用于恢复的版本；不使用全机无差别清理。 |
+
+当前适合的组合是：业务轨迹由一个周期脚本调用官方 API；原始事件和导出文件使用 MinIO 生命周期；诊断日志使用 ClickHouse TTL；Docker 日志使用大小和数量轮转。上述机制互补，只有第一项需要新增外部调度。保留天数尚未由本人指定，本轮没有启用新删除策略。
+
+官方依据：[数据保留与自部署企业版限制](https://langfuse.com/docs/administration/data-retention)、[批量轨迹删除接口](https://langfuse.com/docs/administration/data-deletion)、[原始事件生命周期与文件索引 TTL](https://langfuse.com/self-hosting/deployment/infrastructure/blobstorage#bucket-lifecycle-policies)、[ClickHouse TTL](https://clickhouse.com/docs/concepts/features/operations/delete/ttl)、[Docker 日志轮转](https://docs.docker.com/engine/logging/drivers/json-file/)。官方建议原始事件保留期限涵盖失败重试与恢复需要；删除提交和磁盘空间回收都可能异步发生。
