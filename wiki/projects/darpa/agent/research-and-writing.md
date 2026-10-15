@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-research-routing-20261015
+    resource: conversation://lifekernel/2026-10-15-research-routing
+    author: human:tang-shaokun
+  - id: research-routing-validation-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-research-routing-validation
+    author: system:jarvis
   - id: owner-orchestration-skill-reuse-20261015
     resource: conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d
     author: human:tang-shaokun
@@ -39,27 +45,38 @@ sources:
 
 # DARPA 调研与写作协作
 
-截至 2026-10-15，`research 2.0.0` 已合入开发机后端 `develop`；最新合并为 `52d0e50e`，该次合并未重启服务。调研与写作内容质量仍未验收通过。
+截至 2026-10-15，`research 3.0.0` 已按用户确认稿合入开发机后端 `develop`，本次合并提交为 `aa313d32`。资源检查和提交门禁通过，未推送或重启服务。模型在方向独立性、当前技术状态推断及防御性表达方面仍有问题，内容质量尚未验收通过。
 
 ## 本人确认的组织与产物
 
-在 `research 2.0.0` 合并后，汤少坤继续指出指引表述生硬，并给出“目标与产出”的改写示例：先明确用户实际意图，再整理为具体调研问题，将交付大致分为简单事实查证和较为全面的系统调研。简单查证查找并核实材料后直接回答；系统调研按意图划分多个方向，一般不超过 5 个，汇总为经过交叉检验的调研报告。后续维护应沿着这一顺序自然说明如何开展工作。[本人示例](conversation://lifekernel/2026-10-15-research-skill-expression)
+2026-10-15，汤少坤确认按两类交付组织通用调研方法，并授权实施、合入开发机。先明确用户实际意图，再整理为具体调研问题；简单事实查证查找并核实材料后直接回答，系统调研形成经过交叉检验的调研报告。[本人确认](conversation://lifekernel/2026-10-15-research-routing)
 
-同日后续，汤少坤反馈当前 `research/zh/SKILL.md` 对原有方法简化过多，要求参考 DATGS 的 `evidence-research`，以及写作流程中的深度调研和子智能体 Prompt。本人特别指出，曾出现调研产出的表述影响后续成稿的问题；调研阶段应避免反复使用“无法判断”“不能据此”等防御性表达，对确定性的要求应与实际用途相称。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
+- `SKILL.md` 维护交付路由与通用规则：理解实际意图、每次判断问题是否与时效性有关、依据材料形成分析与判断。
+- `references/fact-check.md` 说明事实查证方法；`references/systematic-research.md` 说明系统调研方法。方法文件不写主子智能体编排。
+- 系统调研先进行初步检索，理解基本情况后决定如何深入；能够沿一个问题继续时，保持单条主线。需要多个方向时，一般不超过 5 个，各方向互不干扰、能够独立进行，无需等待其他方向的中间结果。紧密依赖的问题放在同一方向，或先查明共同前提。
+- 每个方向的 `调研中间材料.md` 大纲由调研角色 Prompt 维护，`调研报告.md` 大纲由综合角色 Prompt 维护。综合角色名称为“综合分析专家”，稳定 ID 沿用 `builtin/synthesizer`。
 
-后续方案讨论中，本人指定资料目录使用 `调研资料/<方向>/`，要求纳入每个方向产出的 `调研中间材料.md` 大纲，以及综合产物 `调研报告.md` 的大纲，随后授权开始编写，并明确将方法与标题中的“研究”统一改为“调研”，例如“调研问题与范围”。入口保留通用要求，方向调研和综合报告分别放入按职责读取的 reference；简单查证可直接回答，单方向按用途交付，多方向再进行跨方向综合。[本人要求](conversation://lifekernel/2026-10-15-research-skill-implementation)
+方法与标题使用“调研”，例如“调研问题与范围”。已有任务目录时沿用实际路径，未指定时使用 `报告/<主题>/`；方向成果保存为 `调研资料/<方向>/调研中间材料.md`，详细数据、案例和摘录放在同一方向目录并由中间材料引用；综合成果为任务目录下的 `调研报告.md`。[产物要求](conversation://lifekernel/2026-10-15-research-skill-implementation)
 
-本人确认主智能体负责编排、多个子智能体分别调研不同方向；调研方法约定问题分解、材料分别存放、交叉校验和报告产出，具体查询、来源与执行方式交给智能体判断。写作角色保持通用，通过加载不同 Skill 撰写不同类型文章。
+本人要求表述自然，先说明目的与行动。调研材料曾因防御性表述影响后续成稿，应避免反复使用“无法判断”“不能据此”，对确定性的要求应与实际用途相称，直接表达有依据的发现与判断。资料缺口具体说明，不扩大为对实际发展状态的断言；参考来源包括 DATGS 的 `evidence-research` 和皮书写作流程中的深度调研及角色 Prompt。[表达反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
+
+主智能体负责编排，按需委派可独立进行的工作；编排方式由 `orchestrate-subagents` 维护，具体查询、来源和调查手段交给执行者判断。写作角色保持通用，通过加载不同 Skill 撰写不同类型文章。
 
 2026-10-15，汤少坤提出 DARPA 已支持异步子智能体，本地 `orchestrate-subagents` 可以直接复制复用，不再单独改写编排方法。开发机分支 `dev/reuse-orchestration-skill` 的实现提交 `c450fbed` 已将描述与正文逐字复制为 `2.1.0`，入口仅保留 DARPA 所需的中文 `name`；目录、稳定 ID 与中文运行路径沿用现有定义。正式加载和只读副本检查通过，提交门禁为 44 项治理与 39 项相关回归通过。工作树为 `/home/tsk/projects/worktrees/darpa/reuse-orchestration-skill/darpa_fullstack/darpa_backend`，尚未合入 `develop`、推送或重启服务；本次未新增真实模型协作评测。[本人说明](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d) [实施验证](command://ssh/fayu-dev-tsk/2026-10-15-orchestration-skill-reuse)
 
-方向产物采用 `调研资料/<方向>/调研中间材料.md`，综合产物为 `调研报告.md`；早期的 `方向材料/<方向>/` 已被后续命名替代。
-
 ## 合并与质量状态
 
-2026-10-15 已在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支完成 `research 2.0.0`，主实现提交 `65bd5d12`，转述要求补充提交 `4bc2ad17`。入口、两份 reference、大纲及调研和综合角色指引已更新，方向产物为 `调研资料/<方向>/调研中间材料.md`。主实现通过 44 项治理与 397 项相关回归，增量通过 44 项治理与 21 项回归，最终运行副本、Prompt 加载和 wheel 资源检查通过。给定原文摘录的真实模型采样能生成中间材料、报告和文章，但仍将材料未覆盖的成果推成技术发展状态，内容质量尚未验收通过；本轮未验证端到端工具检索和多智能体协作。实现及评测记录见该工作树 `docs/experience/benchmarking-application.md`。[实施验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-validation)
+本轮在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支实施。合并开发机 `develop` 的 `575e046a` 后，形成提交 `aa313d32`；主仓库 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop` 已快进到该提交，合并后主仓库与任务工作树均干净。`research` 版本为 `3.0.0`，本次替换 reference 路径并迁移大纲职责，稳定 Skill ID、角色 ID 和用户产物路径保持原有定义。[实施与合并](command://ssh/fayu-dev-tsk/2026-10-15-research-routing-validation)
 
-随后按本人要求，与开发机 `develop` 的记忆百分比改动合并为 `52d0e50e`，主工作区 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop` 已快进到该提交。合并版本通过 44 项治理检查与 463 项相关回归，5 项 external 排除、5 项警告；日志在上述任务工作树 `.test-impact/research-develop-merge/gate.log`。更新前后逐字比较暂存区、未暂存差异与状态列表，确认两份主 Prompt 的暂存修改和旧 `evidence-research/.gitignore` 的暂存删除完整保留。本次未推送中央远程仓库或重启服务，模型质量继续沿用前述未通过状态。[合并验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-merge)
+正式资源检查通过：全部 Prompt 可加载，SkillManager 解析版本与来源正确；入口、两份新 reference 的只读运行副本与源文件一致，wheel 包含相同资源及两个角色 Prompt，运行副本和 wheel 均不含两个旧 reference。提交门禁通过 44 项治理检查与 405 项相关回归，5 项 external 排除，5 项警告。日志位于任务工作树 `.test-impact/research-routing-resources.log`、`.test-impact/research-routing-build.log` 和 `.test-impact/research-routing-commit.log`。
+
+真实模型使用正式角色配置和给定的 FRANC、OPTIMA FAQ、IP2 原文摘录，完成事实查证、调研安排、两个方向材料及综合报告共五次调用。事实查证能够直接回答，两个方向材料和报告使用了迁入 Prompt 的大纲；调研安排仍将有先后依赖的方向称为独立方向，方向材料从历史项目目标推断当前成熟度，报告继续继承该判断并反复强调资料限制。输入与正文在 `.test-impact/research-prompt-eval-routing/`，日志为 `.test-impact/research-routing-eval.log`。这次采样直接提供 Skill、reference 和资料，不包含自主检索、文件工具、多智能体端到端运行或后续写作；不能据此认定内容质量已通过。
+
+实现与详细验证记录以开发机后端 `docs/experience/benchmarking-application.md` 为准。
+
+## 实施沿革
+
+同日较早完成 `research 2.0.0`，提交 `65bd5d12`、`4bc2ad17`，合入开发机 `develop` 的提交为 `52d0e50e`。当时按方向调研和报告综合组织 reference，并将两份产物大纲放在 reference 中；运行副本、Prompt 加载、wheel 和相关回归通过，模型仍将资料未覆盖的成果推成技术发展状态。随后 `2.0.1`（`42778dfb`）按用户意图改写表达。本轮 `3.0.0` 按交付方式组织 reference，将大纲移入对应角色 Prompt，当前组织以上文为准。[早期实施验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-validation) [早期合并验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-merge)
 
 端到端工具检索和多智能体协作尚未验证。早期调用曾在首轮无内容超时，这些记录不构成方法有效性的证据。
 
