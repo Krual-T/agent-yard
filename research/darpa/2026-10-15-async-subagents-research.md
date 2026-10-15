@@ -248,7 +248,9 @@ Redis 事件游标可续传；超出保留范围时，获取 PostgreSQL 当前�
 
 ## 6. 实施记录
 
-代码位于本机隔离工作区 `/home/Shaokun.Tang/Projects/darpa-async-agents.Cpqeli`，后端为 `backend/`，前端 Git 根为 `fullstack/`，分支均为 `codex/async-agent-messaging`。后端首阶段提交 `48c096a`，最终提交 `0c5a5a3`；前端提交 `bb2fff9`。后端纳入 `origin/develop` 的 `3358511`，保留其研究、综合与写作角色、业务 Skill 和上下文更新。两个代码工作区均已完成本地提交。
+当前开发主机为 `fayu-dev-tsk`，后端工作区为 `/home/tsk/projects/darpa-async-merge.JRE7Xp/backend`，前端工作区为 `/home/tsk/projects/worktrees/darpa/async-agent-messaging/darpa_fullstack`，任务分支均为 `dev/async-agent-messaging`。本机 `/home/Shaokun.Tang/Projects/darpa-async-agents.Cpqeli` 保留此前查阅副本。后端首阶段提交 `48c096a`、首次整合提交 `0c5a5a3`；前端首阶段提交 `bb2fff9`。后端已纳入 `3358511` 的研究、综合与写作角色、业务 Skill 和上下文更新；本轮继续整合开发机的容量显示和整理事件功能。
+
+最终已合入开发机前后端正式工作区的 `develop`：后端 `dc523b9476db698e0e452931b5a263b569cb48d9`，前端 `406ceda673267a4464f94e9e0ae8c7c2f809de0b`。
 
 ### 6.1 已实现的行为
 
@@ -262,7 +264,7 @@ Redis 事件游标可续传；超出保留范围时，获取 PostgreSQL 当前�
 | 事件与成果 | 会话级持续 SSE；快照与增量共用 Redis 水位；子成果按 Turn/revision 保存；主结束后子任务继续推送 |
 | 前端 | 主对话、人物对话和子任务均支持两种发送时机；运行中可发送；显示消息来源、子任务状态、成果、取消和人工问询 |
 
-新增迁移为 `20261015_0050_agent_messages.py`。运行机制及 HTTP 入口见后端 `docs/experience/async-agent-messaging.md`。Agent 调度复用 API 进程内协调器，每位 Agent 按轮运行。
+新增迁移为 `20261015_0051_agent_messages.py`，前序版本为开发机已有的 `20261015_0050_context_usage.py`。运行机制及 HTTP 入口见后端 `docs/experience/async-agent-messaging.md`。Agent 调度复用 API 进程内协调器，每位 Agent 按轮运行。
 
 ### 6.2 验证边界
 
@@ -282,4 +284,18 @@ Redis 事件游标可续传；超出保留范围时，获取 PostgreSQL 当前�
 
 完整真实模型协作流程未通过。消息处理完成、闲置唤醒及正常完成后的全部资源释放，不能由本次失败 smoke 证明；其确定性测试结果与模型验证分开记录。
 
-开发机原工作区、两份暂存 Prompt 和运行服务保持原样。本次没有推送或部署；进程意外退出后自动续跑不在本次范围内。上线时需要应用数据库迁移、切换配套前后端，并重新进行真实业务与模型验收。
+本次没有推送或重启服务，也没有执行正式数据库迁移；进程意外退出后自动续跑不在本次范围内。上线时需要应用数据库迁移、切换配套前后端，并重新进行真实业务与模型验收。
+
+### 6.3 开发机 develop 整合验证
+
+本轮保留 develop 新增的对话实际容量与自动整理记录，并使它们支持会话持续订阅和独立子线程。首次快照保留原有正文历史与 Redis 游标顺序，容量单独读取 PostgreSQL 当前值；容量事件交付时也读取当前持久值。前端从会话快照恢复容量，后台状态刷新不覆盖已收到的实时容量。
+
+真实 PostgreSQL／Redis 回归覆盖首次打开、游标续订、已连接后接收事件，以及数值和明确清空的 `null`；六个场景在修复前全部复现旧值问题，修复后完整会话文件 **22 passed，82.84 秒**。独立复审通过。
+
+后端源码提交 `1fb1649` 的最终提交门禁通过：**488 passed、5 external 排除，580.85 秒**；治理 **44 passed，19.15 秒**。范围包括 Agent HTTP、会话、容量、角色、人物对话、公开历史、工作区交付及受共享代码影响的知识库、资源和后台任务消费者。前端在开发机通过 TypeScript、改动文件 ESLint、11 项纯协议测试和生产构建。没有执行浏览器视觉验收或 mock Hook 测试。本轮没有重试此前超时的真实 Pro 协作验收。
+
+验证日志保存在开发机后端 `.test-impact/final-merge-gate.log`、`.test-impact/context-capacity-red.log`、`.test-impact/context-capacity-green.log`，前端构建日志为对应工作区的 `service/.run/final-async-build.log`，均不进入 Git。
+
+正式前端仓库 `/home/tsk/projects/darpa_fullstack` 已快进至 `406ceda6`；正式后端仓库 `/home/tsk/projects/darpa_fullstack/darpa_backend` 已快进至 `dc523b9`。后端最终源码与通过门禁的 `1fb1649` 逐字一致，额外纳入了最新开发机规则；该说明文档合并通过差异门禁。
+
+合并前后使用完整 Git 差异逐字比较，确认 `benchmarking`、`test` 两份主 Prompt 的原有暂存修改，以及 `harness/skills/evidence-research/.gitignore` 的原有未暂存删除均完整保留，没有纳入本任务提交。前端正式工作区干净。
