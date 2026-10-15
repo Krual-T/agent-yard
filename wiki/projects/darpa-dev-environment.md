@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-context-capacity-ui-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-context-capacity-ui
+    author: human:tang-shaokun
+  - id: context-capacity-inspection-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-darpa-context-capacity-inspection
+    author: system:jarvis
   - id: research-orchestration-implementation-20261015
     resource: command://local/darpa-backend/2026-10-15-research-skills
     author: system:jarvis
@@ -206,6 +212,14 @@ sources:
 ---
 
 # DARPA 开发机前后端联调环境
+
+## 上下文容量与压缩事件展示（2026-10-15）
+
+汤少坤希望在 DARPA UI 展示当前上下文记忆容量和记忆压缩事件，询问统计方法。本轮完成只读核查与口径建议，没有实施业务修改或部署。
+
+开发机后端 `0f0ae10` 的主、子智能体均使用 `ObservedSummarizationMiddleware`，配置 `trigger=("fraction", 0.70)`、`keep=("fraction", 0.10)`；后者表示近期消息保留预算，压缩后的总量还包含摘要。现有中间件只记录压缩前后计数、比例、耗时及结果日志，没有公开压缩 Cell 或容量事件。已安装 LangChain 的默认计数使用近似计数并启用 usage metadata 校准，触发条件也参考匹配供应商的上一条模型回复用量。计数入口接收 `state["messages"]`，没有显式传入完整系统提示词和工具 Schema，不能直接视为完整请求的精确计数。`TokenUsageMiddleware` 已读取每次调用的 `input_tokens` 等用量并记录计费，公开 Thread Schema 没有当前容量字段。
+
+Jarvis 建议按当前 Agent 的有效请求统计占用，覆盖系统提示词、工具定义、有效历史、摘要和工具结果；区分调用前的估算与该次调用返回的实际输入用量，历史变化后重新估算，累计计费量单独保留。模型容量、输入限制和输出预留需要明确口径，UI 与压缩触发应采用一致预算。主、子线程分别统计。压缩过程通过已有 Cell、PostgreSQL 和 SSE 路径保存并显示开始、成功、失败或取消，成功需对应状态已应用，记录相同计数口径下的前后大小及耗时。上述字段与交互属于建议，尚未由本人确认或运行验收。
 
 ## 通用调研与写作方向（2026-10-15）
 
