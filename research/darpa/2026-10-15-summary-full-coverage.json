@@ -1,0 +1,962 @@
+{
+  "observed_at": "2026-10-15T02:04:49.155169+00:00",
+  "knowledge_base_id": "3b310c70-d348-4d11-ad19-830b988f7004",
+  "total_summary_documents": 13921,
+  "excluded_ids": [
+    "008f5e5d-1488-41cb-904f-3ee8425a7e03",
+    "0118f2f9-c4c8-4da0-b96a-5cf58774c8f8",
+    "0213cbf1-ed59-4325-8d62-99376dc149f5",
+    "02a98086-ad64-4202-9f9a-b1f30243750b",
+    "03bc5ae0-a1b8-43e2-b12f-1f8c3933157c",
+    "040fc45a-0a6b-4256-8b3d-5008c51be784",
+    "043d0462-dc36-4a47-9f01-dbc8debd1c40",
+    "04735863-a33a-4584-8470-fb5aa8995396",
+    "049b2f3d-33c7-4ef7-a086-b041675d8825",
+    "063dc485-99c3-4ea7-ab27-88da76a7ffd0",
+    "0641a37d-71c0-4eed-9311-90b115ce016d",
+    "0667d688-a239-4b8d-853f-881b17460c4d",
+    "0669a3a1-e2fe-4ee2-9483-b19718558674",
+    "069430b5-8d9d-44d4-935c-65e4fbf0ccf4",
+    "070d9496-66e6-4680-ae48-7a2248f85fbe",
+    "07dcc9c1-ee78-4b47-8ab6-750531338280",
+    "091c55ca-9462-4503-a84a-44f40b0b3826",
+    "095a8905-5093-4dea-b28d-faa1441f0a90",
+    "0b5d59db-f1d4-4667-8466-4e4f49b14fa0",
+    "0b81a852-a6b8-4d22-a1fe-1efce21763ab",
+    "0cbf03b1-93b7-4771-8415-57d7b9f3cd1b",
+    "0cd7d7ab-8620-4248-9207-444952ab46d3",
+    "0cddde7f-7fbb-4570-803b-baf035d27dc6",
+    "0d06c412-8cef-40f9-9b21-03c0472a138b",
+    "0d271dc1-3395-4d9e-bfee-a5de2d18f41d",
+    "0da07f3c-f461-4c6e-abd3-ff7e14fb393f",
+    "0e488215-3164-4611-8fcd-a71a2ed3fa64",
+    "0ec92291-ff4f-4229-8c84-92e71d631705",
+    "0f193005-3ca9-4d48-a201-e4ad25412e9a",
+    "0f5a09bd-5a1f-4958-ac5e-503c69ddcc78",
+    "0f7c8ec3-47ba-462b-8d33-836413f5d93c",
+    "0f804419-77b3-4e00-a6e5-54809afc7278",
+    "0fb898c3-51be-4afd-8c4d-1cb0e1e4c609",
+    "10615350-17c4-4e29-9d88-276fb3421f26",
+    "10d62c7a-a768-4ce7-9edb-709a178af99d",
+    "11491f62-ffd1-4c21-b7e9-f6e60d698db0",
+    "12d368d2-0acf-43d5-b327-8297e69b25e3",
+    "13017c48-b1ca-4f85-aed6-faefe1f2d96d",
+    "133175fb-996d-4a22-a1a7-c7f4e3a4c2ed",
+    "1475c918-ec94-4dd2-aa63-490386feee81",
+    "14910432-d578-4f9d-bb1f-6ca1e2c6948f",
+    "150776ab-5a6b-4e22-8442-68707c925c7e",
+    "15ab7e49-c37c-4f3b-a18a-1870f900bf22",
+    "17435e53-cad8-46e4-af15-c4b9a1de4c24",
+    "17584a1a-a498-4818-b4aa-4a019db49d70",
+    "1793facb-b398-4f6c-b7e6-d478456a67b8",
+    "1910b3d9-99a0-4df1-a533-9183f82cd342",
+    "1a4a782c-2e5d-4b2f-8b0e-7072680dcd24",
+    "1a92a0ae-fd12-4d51-98ad-d3dff7b762dd",
+    "1acac62b-31a2-4a84-8edb-da3d7a753ffc",
+    "1ad1bce8-e2b0-4e1d-9c50-08f603db3430",
+    "1af80638-5791-4b09-8378-45e9196cdf97",
+    "1bc4ed8e-8a07-4211-a3d0-15567b3b5269",
+    "1d2b3f16-d732-4a16-a42b-4bdd6eae3593",
+    "1e351ead-1e98-423e-87e3-00ebcec4fce4",
+    "1ea48f45-e2bb-43de-8932-7f1eb7507dc1",
+    "1edfbe5e-c3ff-461a-bced-bf4dfeb7d8cc",
+    "2021b819-b121-4d20-a911-6c9d5f389fef",
+    "20474f9e-6bce-4e12-8ae2-11b725a26f94",
+    "20bfce38-ca39-4505-ac99-2990b1f505da",
+    "20effd1f-5345-46f9-a3b4-3cacce54bc83",
+    "2191c911-b26b-4cc9-8929-a70aeb79030f",
+    "2277a451-d4bd-4a25-8c85-859db060c65a",
+    "22c4d28f-6b10-4d17-a55c-924233fc617a",
+    "233c8e0c-efd7-4d24-b1a3-068f1a166aac",
+    "233d98b1-16e8-4a46-ba7d-597cd5f44e88",
+    "23b116f5-e331-4d4d-b08e-954177f44364",
+    "246749c4-df90-449a-b47d-cd6198528a22",
+    "24fa2b79-d562-4db6-816c-8c8b08cad795",
+    "25e5db7e-43f1-493f-8bce-3273d6976c58",
+    "273d3367-4ca2-4abc-9f2c-6d37d7403384",
+    "28235799-5902-40ed-891b-add8c71af66a",
+    "283d633d-458c-47c0-b36b-1a54c4ce1927",
+    "287ee95e-7cd2-4fb8-9b84-c79d67d7e27a",
+    "28bc57f3-48bc-4978-b0b5-db6c1a72e887",
+    "28ffd732-3d28-417d-b397-6bf401f39861",
+    "290ccc09-2c5b-4e29-bde0-18fee24919b3",
+    "2a0aa444-a038-4a14-8b80-801f9adc23d6",
+    "2a3fb3e4-ec7b-47f6-907b-848bf2499095",
+    "2b1011da-24b0-4dc7-a7f1-23e2c8896f25",
+    "2b162a0d-2ff0-4a87-ba80-545d060594e1",
+    "2b42ceef-4b57-4ebb-ba64-245540a5fb73",
+    "2ce119cb-fdb9-4592-9aef-bfb0d0728959",
+    "2d39520c-218a-4a78-8901-2d1f6adf4567",
+    "2e299fe7-32a1-446a-ab1b-0a59a4988fe0",
+    "2ee84ccb-7a3f-405b-aef1-a961aee49ee7",
+    "303468dd-a4b3-4a8e-8991-24130fbf33ab",
+    "30b0751c-7a44-4f9f-8152-437b567ec0c4",
+    "31d41aff-b784-4ccc-98a8-b6782ff25131",
+    "3297e30f-362e-4e62-9877-f120cce498f2",
+    "33765789-2e79-49a5-b2fc-11ccea8f9f53",
+    "338158a2-8077-4f23-9c89-617b3950a481",
+    "33e489b8-b758-4c48-91ef-663b52f701dc",
+    "34d003f2-bb43-48a3-8e5a-e796d98b34e4",
+    "35540610-5744-4b2f-92a9-0c9c812103f7",
+    "35c7c0a1-1410-4fd5-a018-881d4eb2734f",
+    "376589b5-5e9d-40cc-a4f9-450768fef30d",
+    "377b685f-1b59-4a48-bd0a-cc9b799be3be",
+    "37e6f470-3e00-4d86-99ff-38aac6cdf438",
+    "382cf096-dbe3-47fe-90cd-93245a8f8422",
+    "38ba5c86-297c-4911-96df-c9db66f0cb4b",
+    "38ed981f-6bc2-4bd7-86da-5ad0caf6e943",
+    "38ee23f1-f3d4-4994-8443-6cae096a504a",
+    "3d781b19-0ee1-4349-ba39-b85c61f3565d",
+    "3e066a1a-3a37-42b5-8f90-ed8ecf0647f5",
+    "3e8bbe73-2b37-417d-980d-96db6bcfe1c1",
+    "3ed3ec8b-a7c9-43d3-a9bb-08bb2786d195",
+    "3ef4d267-321e-4dc0-bbf6-3e57602aa274",
+    "3f2f077e-f38e-4352-8023-33992b2de6fc",
+    "3f3d4ddb-4f74-4a1e-9864-ff7e6b2c6aaf",
+    "3fdb8385-b677-4090-b3bc-176d55eb44af",
+    "40f7e9b3-32b8-4815-a0be-8df2f8105e83",
+    "423ecb7a-266e-4131-a695-74ddf690f649",
+    "426216e7-b9dc-460a-92f7-887b0038e204",
+    "428466dd-935b-4414-8aa3-d3d51313cafc",
+    "439be226-5928-4f36-93e0-a4bd121559ab",
+    "4421fab8-47f0-43e9-b638-88a88ef6c0f2",
+    "448f8be8-4305-44c8-8fb0-e6d21a1cce6b",
+    "450429e0-6074-43a6-876c-50859b43840b",
+    "45a16fa9-0bc0-4b62-93da-d835a67c2a86",
+    "45da1063-a91c-4c4d-9b27-22fa1c535a79",
+    "4653518a-1c25-4118-af42-51831caebf97",
+    "46bb6c4b-3af2-4650-9a7a-146c9356a9c7",
+    "47309339-729f-439a-8be1-6de460713bd5",
+    "47778c36-97be-48d0-99a5-bd044a85f098",
+    "47d120a6-44be-49d9-a03f-a80296daddfe",
+    "49454c67-6753-4a9d-a8e1-04c0bbe00855",
+    "498b2900-3367-4c61-a6d2-f2dce8ffd088",
+    "4b01537e-6e91-4161-9409-a015fef6fe71",
+    "4ba441ea-5a23-49a9-b99d-fe6b0671e237",
+    "4c5f703f-2667-4af8-9a9a-d3c00c64e435",
+    "4ddd914b-4b6b-465e-acd8-897e7628e5fe",
+    "4e1f57ff-08bf-4c58-8bdd-1c7dd3ba38d2",
+    "4f241cc3-76bb-4057-ae06-2c3de6d26851",
+    "5037e1f1-acb8-4416-89e9-cab3b054bbc0",
+    "506ee140-389d-4ba1-bdf0-80badd92817d",
+    "511a4413-2a3c-4d52-9234-61677fd45128",
+    "5203400a-b64d-448e-bb76-4baa7c9adc1d",
+    "52745201-de96-49ff-b5f4-159cd0ffc2c6",
+    "528b6a4d-f842-4d84-8987-7a056adae9a1",
+    "52aec911-5706-4f60-a37e-38f8f4995470",
+    "53e3472b-eec8-47af-a7bf-3c3503d5926c",
+    "54ea0936-8235-43f8-82c3-2ffff12ba8d1",
+    "566c174d-7870-4fd6-9a4a-0b90ae06cf70",
+    "568bcf15-8f7f-4276-a38a-45489d3208cf",
+    "56a5f500-c242-47fc-a460-e68b17d72e36",
+    "5759571f-1b46-40ed-bdb4-97246107ba19",
+    "584e819b-4ce9-450b-a44f-8305a6093eb4",
+    "58997b39-ffe1-465c-85f6-202ab13b1853",
+    "58cd7961-dbfd-42c9-a31b-8f1620a970e9",
+    "58fcf130-f250-45bf-9ec6-5995b993be3a",
+    "59364fb9-e27f-4e57-82b5-e53ae5d20ad4",
+    "59377618-d961-43f2-b9bb-a50693b70588",
+    "5a1e6311-1dfb-4106-a0ba-635e63d065fa",
+    "5bb2f3b4-0756-44d3-bbc4-f33ee224fd50",
+    "5ce438bb-7ef0-40d3-a2f0-a72b11daa08a",
+    "5cfdbad4-b48c-4b5e-abe4-78a57a7ec472",
+    "5d5d18e0-fb3a-4e71-b403-606fd9a2c75e",
+    "5d933eae-094d-4741-bf0b-4d73daf1f419",
+    "5d9d6718-ba3d-430f-95a7-06b03074e2f7",
+    "5dbf4f25-1318-431e-b310-f6dfcf43ee41",
+    "5dcdbb4e-9456-494e-8ec6-34b572cc3174",
+    "5ed61a2e-6ea6-4c6a-8939-ea1f7f14c384",
+    "617b137b-3b27-4c10-b125-33da60e9610b",
+    "617d9a06-3dc8-42b1-9d3a-5a428efc1f30",
+    "61a7f992-612f-4676-a9d5-cf2ef5e55ce4",
+    "626108af-015c-404c-b82d-5eadef177a96",
+    "63330d55-6edb-417d-8fa5-cfbee1237dd6",
+    "63d57b93-f59b-4353-b848-d8fcefa5d2f3",
+    "64f79f2c-1249-4123-ad73-634199c7cae6",
+    "65e47e9d-c519-42a7-998d-15c2abe4b75a",
+    "665fcdb9-669b-49c8-a936-2686d63ffe45",
+    "68a98543-619e-4ce8-8fab-217b2100af4a",
+    "68d53e89-ef0f-4464-92da-349d44e968cf",
+    "699b6680-157a-4402-9da8-ccfd3e599ae2",
+    "6b4d4a46-290a-4fad-ad43-ec9b969c4b46",
+    "6c540133-17b8-4447-b4f6-aa56159ee926",
+    "6c585327-b309-47cc-8d0a-3b93528c4b1a",
+    "6ca5d58f-03c2-4674-b99f-464741f22629",
+    "6d0507b1-9bd1-4755-8c9f-9c41e41063b3",
+    "6e237c38-96a3-4dd5-9717-940e4858f00f",
+    "6ea27686-ad62-4039-99b1-2c216840739b",
+    "6f94c548-9760-4b30-8d09-acaafd38df63",
+    "6fb3d8e1-bd08-4fe8-a829-971e1f39a206",
+    "704d6ff0-4003-451c-b7a8-3bfae5ed48a3",
+    "70adc858-fe9a-43c1-9f70-161d3a6bdc01",
+    "721e344a-78d6-4f23-9ae1-86cac120e2f0",
+    "721f2572-0501-4c30-9a30-98be7da4a41a",
+    "723aedbb-2fd7-4544-ae4a-f0071bdb016f",
+    "73058feb-59e0-4907-a66b-1fc8d61bbfe7",
+    "73cc0c35-ac91-4679-a871-2e2b30d88bef",
+    "73e0f4ae-4024-439c-a98e-3eaaa25b1b38",
+    "749468e0-bc85-489d-b4f1-62da2fc586aa",
+    "753f2ef9-e216-4b41-8ea7-fde237256139",
+    "761cfe65-b5b1-4c3a-8c04-d71d4a2e19ac",
+    "764f94f6-5dcf-4931-9e6f-bcefab052354",
+    "76f6e7f6-f535-400d-aceb-ae77b039d935",
+    "7734b430-d2d9-4e4b-9742-042be74add06",
+    "77ee7bbb-d1c7-406c-a68c-d2f5cbbbd981",
+    "78830952-6427-4606-ab5c-605e467495ad",
+    "78a749a9-3214-4fa4-a29d-4b755807f1db",
+    "794ee4b4-7ee3-4fd7-a4ca-f0e7860be0e3",
+    "79b96898-16a0-4e35-a132-f5b3c126a002",
+    "7a4f9faf-bc46-47ed-af22-de4740d858c4",
+    "7b4514c4-0050-4f22-ba7d-7cb49f6a888a",
+    "7cd92018-533d-4f1c-b2e6-9b675f719ef6",
+    "7ce1c6a8-fb87-43ee-b079-3975b0a56229",
+    "7d0b45fe-95ac-49b4-aec4-2ba29965bbc1",
+    "7d1bb886-8a68-4464-8355-3874568b9111",
+    "7d33c050-da67-4347-b238-000ae23aa376",
+    "7da2309f-24cd-413b-ab4a-92534aeb8d19",
+    "7decfcb5-857c-4a5d-b013-96df833feff6",
+    "7ec73300-274c-4343-a99c-dc128c99f693",
+    "7edcd360-7323-4a16-afd1-1c5c99e01001",
+    "7f36ad05-8977-42c4-aa0d-3527acbe198c",
+    "7f848e91-9445-4295-be2c-fd1efb9e8060",
+    "800045ac-a52c-47a0-a97b-da91d725f24a",
+    "8010ed1f-da00-4ef9-954c-d609d8e3f113",
+    "80922c2f-f535-4c8f-a79d-aedb7c4d03a9",
+    "82718b53-eb4e-4bb0-a3a4-520db60cf182",
+    "827d664b-8215-4135-8979-e2789fecbee5",
+    "82e5586c-6515-4d72-8126-36345a71169a",
+    "83386102-1377-44db-8d0d-08ac12c4b04b",
+    "834a9abd-a043-4be1-a016-684f989b24da",
+    "874ddf8d-123e-4a4f-9c37-99c06552298e",
+    "874f181f-ea41-47be-acf0-9e36d5ad6192",
+    "87a68fb0-9620-4537-80ce-462a73c563ef",
+    "8937507c-895d-4bf5-88f0-814c18953c78",
+    "8a37581a-b5f7-4e7d-9125-c499a819116f",
+    "8a7ad9f2-194f-49a7-a07a-443588dc82b0",
+    "8bc3cca3-8287-402c-b06d-b4bf798605ff",
+    "8c2c8b37-ada1-472c-9a56-02b09881cc72",
+    "8d48f3a3-98a2-499a-aa19-4fa019cffe95",
+    "8d5597dd-1e86-4ac8-9a5b-789c83bfe8d4",
+    "8db39092-3feb-4ee6-a723-5575bab563e4",
+    "8efab277-47a9-463a-97e6-009463478899",
+    "8f0f725e-bac7-4d0b-8da6-e8953bbd099e",
+    "8f73d831-8ea9-4f7e-b498-e78d5c4f9d8f",
+    "8fd6ae5b-801c-46e1-9868-94df7f83f89f",
+    "8fd9cff7-239a-4af1-8d77-400ef6fe71dd",
+    "904ed687-5081-409e-871a-f6e4a268d924",
+    "914ae7c9-c2f9-4f49-96c8-39f418eef655",
+    "9277add3-f40e-4c24-848a-a3e07c4af52d",
+    "9283e607-9a8e-49b8-b6bd-3672ff8b5ae4",
+    "92ac47a1-9c76-4746-bd42-e658bf5671ab",
+    "939791cf-29d0-4e6d-b9e5-025af7b944ca",
+    "93c70318-d9bb-48f1-b2c5-ed7a39e792c9",
+    "93c91bff-e683-4e54-81fa-665601accf78",
+    "947df4af-160f-474d-abba-ccd384bb3631",
+    "958dbd48-47ab-4bc2-8008-93e980ae79a9",
+    "95d83402-674d-43a9-ba7e-48e163650316",
+    "95d9d742-c5f2-4553-b888-4d63c424c70b",
+    "96597d91-b25c-46f7-a268-91a19bbdade5",
+    "96666ba6-97f6-4bf5-8b9b-c1ea7eb191d4",
+    "9700b306-9216-4cf5-bc38-dcb714bc9942",
+    "971bcb60-af18-4f78-97ac-bb68a338f10b",
+    "980ba039-9b0a-485b-92cc-efcd469d34f3",
+    "99585c2d-9108-41d8-a3af-bfd67f71befd",
+    "99b4a211-b12f-4d5f-8b17-e16004829ed7",
+    "9aaafe4e-c59b-4d45-ba3d-18af70be8f59",
+    "9dd430ae-442c-4b18-9cb6-2b0cdb9a99d1",
+    "a04db9c1-23e0-4563-b4ae-39227b4a664d",
+    "a0b11b99-51e5-4c23-adef-9656d35a4e03",
+    "a0f89433-20c4-4859-a904-a7eb64a02e4a",
+    "a1f18978-359d-4e70-b7fc-8570ef5b4897",
+    "a1f48947-91ef-4164-83b6-2dc4b9750ff0",
+    "a225fc84-778a-48ab-9397-6aef8965113b",
+    "a27a1440-e65e-411d-bae3-09790d6976c7",
+    "a2ddfe04-a74d-4318-b781-7e39357b6d20",
+    "a2efdada-c43a-4930-a720-5d181fa087aa",
+    "a37b77a4-c032-4514-8889-a0bce0fd6356",
+    "a45de983-5d75-4f88-b8c2-7a43ba618e02",
+    "a471f13a-b411-49ef-87f7-e40d959a70df",
+    "a4ce78ea-466d-4348-ad34-99b91c1480d1",
+    "a6dea39d-9c5a-4aa3-aca8-a0ae64175c39",
+    "a6f47850-50e2-4a65-8c15-400130c81ccc",
+    "a7878db1-8fa4-4cfb-a243-df820f197fa1",
+    "a7bdccd2-4dac-4f58-b55c-f8a0e37f41fa",
+    "a87cdbe0-6b44-42e9-93cb-704dcf0b0710",
+    "a92f2f61-a685-4367-860a-f0b73657a054",
+    "a9f15689-375f-4f34-b95f-1591fe17a210",
+    "ab31c372-d173-4582-987d-366ad063623c",
+    "ab9ed29d-a690-4f39-b649-d8ea42987e81",
+    "accfded1-082e-4dc4-b088-d261c709560a",
+    "ace33f6f-18ed-4c68-8f22-7f37796c653d",
+    "ade1a2b0-b3e4-4cdc-97d0-d574e3cca2a6",
+    "ade652ca-75a8-405e-9a0e-b838803bee8d",
+    "ae2cbdef-8087-4388-be02-18b3735d263b",
+    "ae876a94-2af0-4731-8d15-fd8e05477745",
+    "afb7d181-74fb-4aa0-9a11-d9f9cf9c245d",
+    "b07c4cec-fb23-45f3-b6b7-cf1f24b74bb4",
+    "b0f0aade-463b-495f-a5dc-7cd99fc1887e",
+    "b2136c17-0aec-473f-92e0-b26d187b6b63",
+    "b2a5e8d2-a761-48be-909c-1fc0076b3123",
+    "b3246231-d214-4e74-93e3-828b4ff6e628",
+    "b35ef58d-3a72-4e17-9da9-bc5da549afdb",
+    "b3a4d473-6059-4b68-aa21-433660ff8137",
+    "b45c933b-b5de-4498-8c50-4ae5e8d483b4",
+    "b47ebf4a-faf3-4ed6-ba3a-36223468add1",
+    "b49439d2-de19-4352-a452-f9bd81210809",
+    "b4f0e825-a8b8-4f81-b015-e918e9f6f7e3",
+    "b545655b-24eb-41ed-b6ad-6b565fced754",
+    "b57ebf51-bd13-48f0-965f-8f4159cf08cf",
+    "b785805e-f386-4e37-bfd5-d38f1ae463f6",
+    "b7a4904d-2331-4b4f-ad16-d0055ab98beb",
+    "b7d75f71-622a-4f87-aa36-01ecff6531ec",
+    "b86545fa-1442-47b4-a063-e35ad1e2e272",
+    "b86e2a93-8d7a-4c2b-b16b-e10e77f6597c",
+    "b9f9709d-34a7-43ec-8cbe-57a52945391b",
+    "baec26ef-58bd-417b-be38-c02fbe7b5147",
+    "bbffcd65-3bde-401e-94e2-489a9d528b52",
+    "bcb913ef-c5db-42c9-b4c4-bdea913c2301",
+    "bcd99847-0442-4455-ab97-dbfa70e35f12",
+    "bd198695-6ed2-4335-ac72-24b21c004d42",
+    "bd1ceb92-2fca-4a89-aa37-e245aec7a13b",
+    "be8340b0-a171-4c1f-8bc3-0b6f1df15307",
+    "beddfbdd-27b3-4bda-8b42-0147281152f0",
+    "bf509aad-bda2-4546-b77b-cc9cf4b1fa94",
+    "c0685b83-3ebe-4b60-9964-03038971e561",
+    "c126ef29-3f16-4c36-8113-b700572f96f0",
+    "c168be4c-a2b6-4882-993d-dcc608267fca",
+    "c1b1a7bb-1a2f-4f2d-9beb-eb6d6d7dce64",
+    "c3333d70-7bdd-4915-9e18-5266c2d2da7d",
+    "c35014d9-274c-4b5d-835d-c153ca175a10",
+    "c430ee53-f70c-48dd-b442-579732866e5c",
+    "c4a83573-a641-48ef-b3b3-3b2e0c0ff07f",
+    "c62217a8-766e-4df5-9c98-fec8adeb8260",
+    "c6a9a40a-b4fe-435c-9d64-cbfdd4704867",
+    "c6e3d02e-c222-48cc-82d0-57c01559aa37",
+    "c6f0bfdc-ae8d-4515-a43d-ec45553150a4",
+    "c86004fd-1a16-4c1e-b2b8-a82726cb453d",
+    "c8749531-03f2-409a-9ebc-6533e53e4dc0",
+    "c9814486-8dc9-40f2-acc8-4218fa974949",
+    "ca963153-1c02-4db2-8310-c47ad34dbce9",
+    "cac0e03e-6e60-4532-944d-534f5b51a02d",
+    "cacb499a-4e2a-4976-ac3c-ffe339beeee1",
+    "cba3e53f-2e92-4b07-bd41-80342cd54515",
+    "cc4e12cc-a628-418d-9d75-9cc2591d9591",
+    "d1ad6a97-3857-49f6-8c73-ae3d492de749",
+    "d31653a9-acb9-47c1-af1d-ffd0a68abe5e",
+    "d3ded501-bc85-48e5-b650-f9e71b444ea3",
+    "d3feafc3-c6b3-42e3-9551-cde486957ebb",
+    "d4ce5de9-f27e-4851-badc-03fbec686b2a",
+    "d5a8f9aa-4bb8-4ed5-9ac6-fcc11f50f94a",
+    "d65ee22f-cd3b-41e6-9af2-c12a1f983cc7",
+    "d66d8399-ee46-4e27-883f-e5a3b42f6a2d",
+    "d7371451-c483-45a4-b701-2a6f0462078a",
+    "d85b23ab-6506-4c51-a477-d87da2c0773f",
+    "da653fb1-8ace-4dbf-9929-f7c35cf42676",
+    "db194afe-ebf6-4deb-8145-49e1acdbc54d",
+    "db68c8fd-8745-46fd-af95-851bb958d0ed",
+    "dc627a2c-98ff-4a4e-b413-07ee18eecac3",
+    "dc9c18ed-f74a-4987-8877-996da3657891",
+    "dca9b754-515f-4edf-923a-b92189b0f8d3",
+    "dcf7788b-47ce-4c86-8f28-18c824cba38e",
+    "dd040a92-fbbd-4a5f-832c-a4bc12f7c88b",
+    "de218c08-f3e0-43d9-b32a-af04170a7b22",
+    "deb38fac-b182-4a16-896d-7e4138aa889d",
+    "deed423c-c2b7-4dd2-a23a-9bcdac636eb1",
+    "df629233-2076-42a5-b10b-3f12ad6390c1",
+    "df72446a-a825-4b8c-a841-f1dc0450b348",
+    "e05e205a-f46c-4feb-bbe6-38efd27cff34",
+    "e129db55-ec71-433c-befb-e29373135e25",
+    "e14d0be4-b162-4907-a469-5c807dddf894",
+    "e192dcc8-a2fd-4603-91ef-fa05ba6c4c7c",
+    "e1ba575c-9a3e-4a3f-8660-11298d26aeeb",
+    "e2bc0d04-01a6-40fe-ae39-76b2c3a82f55",
+    "e33f0d3e-23e5-413f-aa5d-1961a5561ea9",
+    "e392f809-8f1e-42e8-9dd0-5a8e8906eb13",
+    "e3dc2979-0014-4c83-b641-2a937f739786",
+    "e3f13761-995b-4176-a4a3-371a5ff0215c",
+    "e58ed16c-bc06-41ad-92fc-a32f34acf407",
+    "e596152d-5721-4776-8869-53bfaf1db1ae",
+    "e5c7b805-5530-4664-b59b-5388da727420",
+    "e813bafc-a553-4bf2-862b-804ca988c74c",
+    "e89acc8a-4520-48ab-be9e-4d1cca35b00c",
+    "e8fc21ea-45a3-4c8f-82a7-a93a18b011d1",
+    "e955885a-b860-4d3f-aba8-dfe68ddbd0f2",
+    "e98b5927-b2db-42a9-a205-97ddc9a0af53",
+    "e9f02286-74b8-40ad-86f9-6cabf447d6b2",
+    "ea4b5411-141b-40f5-a156-00d5a55a943e",
+    "ea9b4f86-e87c-4eb0-b5ed-638b152e4516",
+    "eb661188-528c-485b-8cc6-dc83578c330b",
+    "ebc2d262-0ea1-4325-98a7-623869c89276",
+    "ece7b8c0-b015-403d-88d2-d13c22724642",
+    "ecf89142-7eab-4623-b8c1-b9e408c80cb1",
+    "ed84869a-13b9-4b59-b902-d71e45f6c0a1",
+    "ee8aa276-87b9-436c-b2ce-a9462016eaac",
+    "eeb41bae-fbfc-454c-a671-b6a290f16da6",
+    "ef43fbf4-fe7a-4dea-b75c-d405e6ad03ee",
+    "efa1c7a6-e135-4847-baf8-b5826ee8467b",
+    "efdf56b0-07de-4bd8-b4a4-99fee6c84eb4",
+    "f00168b5-a2ec-482e-ac22-046d16c4a6f3",
+    "f0139f7b-aa0f-44ef-a0a5-9d70c928dfd6",
+    "f0573a3a-5870-4203-a6cb-b57198edc0d9",
+    "f213fe20-1dbd-4717-aa62-8f0ba9f3ea6a",
+    "f3ea3f19-8e31-44ab-bd28-7e7ceb9737fe",
+    "f4cf8dcd-e019-420a-87b9-2c2144be5d69",
+    "f51c1a24-1a89-45c1-9e6a-eaae4ef1da97",
+    "f5a05311-abe5-4aee-8446-0ff8c044923f",
+    "f5c3c3b4-8235-4979-b7c3-a8e2c0c9f84c",
+    "f5c936b3-6c97-4875-81a9-baea31b456cb",
+    "f73954e9-32d2-4498-b93d-f2c478b348a4",
+    "f8864bcc-ea04-4924-b5d4-9d2b41920fe3",
+    "f8ba38d3-5e35-4d48-bdac-1853d0799b82",
+    "f956107e-e338-4541-9cfa-ef41fcd15c19",
+    "f98979d7-adfa-4a8a-9a23-01fc68fb3608",
+    "fa1d0e93-1aa7-47f3-b8fb-343aa8fa573c",
+    "fa46bb86-33e0-4e2a-a907-39049f5af156",
+    "fa4fae84-89e3-4807-8310-a6cad06f139a",
+    "fae78793-8edb-4193-a625-6fdf316d1819",
+    "fb5a6799-20f5-463b-a31e-f6d784dbf509",
+    "fb7b504c-9b2b-43ee-87fc-2769cc46fba8",
+    "fc0cad46-f5b2-4e86-8260-03fc48cf235f",
+    "fcd13fda-14be-4f0d-9d54-365955c4d324",
+    "fd3579a8-adc0-401f-bcd7-799a8a766abd",
+    "fd4ed609-3812-4a96-888c-966a4b91d3ea",
+    "fd673af9-48d2-4390-8fef-30701710a4e0",
+    "fe735a5b-3d30-47ff-95f5-577322b40db5",
+    "ffb1e622-f086-4c50-9a52-1c0af8be33a2",
+    "ffbbac2b-90c7-42e4-8a7a-eae2b04d451d",
+    "ffea3079-f7dd-4712-816c-8de35cdbe904"
+  ],
+  "remaining_documents": 13499,
+  "english_nonempty": 13921,
+  "chinese_nonempty": 13921,
+  "embedding_model": "qwen3.7-text-embedding",
+  "queries": [
+    {
+      "name": "attachment_missing",
+      "query": "I don’t see any attachment in your message. Please upload or paste the knowledge source you’d like me to summarize, and I’ll provide an accurate, concise summary."
+    },
+    {
+      "name": "external_link",
+      "query": "I can't open links or browse the web, so I'm unable to view the content at that beta.sam.gov URL. If you paste the text of the notice here, I can summarize it for you."
+    },
+    {
+      "name": "insufficient_input",
+      "query": "I can summarize the knowledge source, but I don't see any content or document included in your message—only the statement that the modification adds \"Response Date and Archive Date.\"\n\nPlease paste or attach the knowledge source you'd like summarized, and I'll provide an accurate, concise summary."
+    },
+    {
+      "name": "empty_input",
+      "query": "I don't see any knowledge source in your message—just the word \"(blank).\" Please paste or upload the content you'd like me to summarize, and I'll provide an accurate, concise summary."
+    },
+    {
+      "name": "mixed_summary",
+      "query": "I don't see any attached file in our conversation—no Sources Sought Notice came through. If you paste the text or upload the document, I can summarize it for you.\n\nIn the meantime, here's a summary based on your description:\n\n**Purpose:** DARPA seeks information from industry on IT services to develop and maintain a single, unified file-sharing platform supporting file sharing, software development, data manipulation, and real-time collaboration.\n\n**Security level:** The platform must operate at the Controlled Unclassified Information (CUI) level.\n\n**Users:** DARPA personnel and international allied-nation government partners.\n\n**Scope/duration:** A project-specific effort of up to five years.\n\n**Nature of notice:** A Sources Sought Notice is a market-research tool, not a solicitation—it gauges industry capability and interest and may inform a future request for proposals.\n\nSend the actual notice and I'll produce an accurate, concise summary of its specific requirements, submission instructions, and deadlines."
+    },
+    {
+      "name": "general_knowledge",
+      "query": "I don't have the ability to access attached files or documents, so I can't read DARPA-SN-21-20 directly. However, I can share what I know about it from public information.\n\n**DARPA-SN-21-20** is a Special Notice issued by DARPA (the Defense Advanced Research Projects Agency). Based on its designation as a \"SN\" (Special Notice), it serves as an advance notice or request for information (RFI) rather than a formal solicitation. Special Notices are typically used to:\n\n- Announce a potential future program or solicitation\n- Gather information from industry, academia, and other stakeholders\n- Signal DARPA's interest in a particular technical area before committing to a formal Broad Agency Announcement (BAA) or other solicitation\n\n**Key characteristics of such advance notices:**\n- They are **not** solicitations themselves and do not obligate DARPA to issue a follow-on solicitation\n- Responses are typically voluntary and may inform program design\n- They often include a description of the technical challenge, desired capabilities, and instructions for submitting responses (e.g., white papers or RFI responses)\n- They may specify deadlines, points of contact, and formatting requirements\n\n**To give you an accurate summary of the specific content**, I'd need you to paste the text of the document into the chat. If you can share the key sections (purpose, technical focus, submission instructions, deadlines), I can summarize it precisely and concisely for you.\n\nWould you like to paste the document text so I can provide a tailored summary?"
+    },
+    {
+      "name": "request_material_paraphrase",
+      "query": "Please provide or upload the source document, paste its text, or share the attachment. The source material is missing and cannot be summarized until it is supplied."
+    },
+    {
+      "name": "insufficient_information_paraphrase",
+      "query": "The supplied text only points to an attachment or external link. The actual document is not available. Its technical goals, dates and requirements cannot be determined from the provided information."
+    }
+  ],
+  "query_characters": 3744,
+  "vector_scoring": "ID batches of at most 1000; k equals batch size; every ID verified returned",
+  "new_signal_candidates": 916,
+  "rule_document_counts": {
+    "request_source": 657,
+    "meta_dialogue": 131,
+    "missing_content": 118,
+    "assistant_person": 28,
+    "speculation": 32
+  },
+  "known_detected_by_rules": 419,
+  "vector_query_count": 8,
+  "vector_score_count": 107992,
+  "scan_coverage": "100% of active English and Chinese summaries; all remaining English vectors scored for every query",
+  "semantic_judgment_coverage": "Targeted review of candidate contexts; not exhaustive factual validation of every summary",
+  "new_confirmed_documents": 8,
+  "confirmed_documents_union": 430,
+  "english_issue_counts": {
+    "dialogue_acknowledgement": 1,
+    "dialogue_request": 4,
+    "unsupported_content": 2
+  },
+  "chinese_issue_counts": {
+    "unsupported_content": 2,
+    "summary_refusal": 1
+  },
+  "english_vector_only": true,
+  "rules_are_candidate_generation_only": true,
+  "candidate_cutoff_comparison": {
+    "80": 529,
+    "250": 1465,
+    "500": 2603,
+    "1000": 4444,
+    "2000": 7085,
+    "5000": 10625,
+    "13499": 13499
+  },
+  "records": [
+    {
+      "audit_seq": 6,
+      "document_id": "0e4e7a01-80ec-4521-a4f8-96cf907815a1",
+      "summary_chunk_id": "fc7a3605-b909-48df-bc6e-c29e5e986db3",
+      "title": "University-Affiliated Research Center Essential Research, Development, and Engineering Capabilities",
+      "document_type": "notice_page",
+      "english_verdict": "dialogue_acknowledgement",
+      "english_evidence": "Understood. I’ll note",
+      "reason": "把原文注意事项当成对话指令，输出确认和承诺；日期事实本身仍正确。",
+      "chinese_verdict": "no_target_anomaly",
+      "chinese_evidence": null,
+      "chinese_reason": null,
+      "source_excerpt": "Note: Listed contract award date is modification award date.",
+      "best_vector_rank": 7,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 10219,
+          "score": 0.65316653
+        },
+        {
+          "query": "external_link",
+          "rank": 5823,
+          "score": 0.6936245
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 7,
+          "score": 0.7906575
+        },
+        {
+          "query": "empty_input",
+          "rank": 12349,
+          "score": 0.6303406
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 12318,
+          "score": 0.6935761
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 13096,
+          "score": 0.665684
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 11191,
+          "score": 0.6303601
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 11290,
+          "score": 0.69962764
+        }
+      ]
+    },
+    {
+      "audit_seq": 83,
+      "document_id": "1ce23696-5149-4768-ac79-bfd3a3849b3d",
+      "summary_chunk_id": "bd0e2a04-d1b9-4433-bde1-b5c35b93648c",
+      "title": "Proposers Day for Consortium for Execution of Rendezvous and Servicing Operations (CONFERS)",
+      "document_type": "notice_page",
+      "english_verdict": "dialogue_request",
+      "english_evidence": "Understood. Please share the revised program description and the draft BAA",
+      "reason": "要求用户提供修订材料并询问下一步任务，没有概括公告变更。",
+      "chinese_verdict": "no_target_anomaly",
+      "chinese_evidence": null,
+      "chinese_reason": null,
+      "source_excerpt": "The previous attachment is replaced with a revised version updating the program description and a DRAFT BAA is provided.",
+      "best_vector_rank": 226,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 3386,
+          "score": 0.6871481
+        },
+        {
+          "query": "external_link",
+          "rank": 1038,
+          "score": 0.72202444
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 226,
+          "score": 0.75236917
+        },
+        {
+          "query": "empty_input",
+          "rank": 3679,
+          "score": 0.67501307
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 11957,
+          "score": 0.703264
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 12399,
+          "score": 0.6931381
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 2204,
+          "score": 0.6876304
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 6886,
+          "score": 0.7256782
+        }
+      ]
+    },
+    {
+      "audit_seq": 94,
+      "document_id": "bb823051-c461-43ca-a6e4-1b3e3f69bc41",
+      "summary_chunk_id": "98e390b2-b89a-4a61-bfa0-1bc99d0a2da6",
+      "title": "QUADchart.pptx",
+      "document_type": "notice_attachment",
+      "english_verdict": "dialogue_request",
+      "english_evidence": "please provide it and I can summarize it accurately.",
+      "reason": "已经概括模板结构，但在结尾加入向用户索材的对话回复。",
+      "chinese_verdict": "no_target_anomaly",
+      "chinese_evidence": null,
+      "chinese_reason": null,
+      "source_excerpt": "<!-- page:1 -->\n\nTopic Area(s) x: Title\nOrganization; Name\n\nAdd graphic\n\nCONCEPT\n\nNew ideas\n\nAPPROACH\n\nImpact\nContext\n\n•\nNeed and problem being addressed...\n•\nGoal…\n\n•\nExisting or alternative approaches\n•\nCompetition…\n\n1",
+      "best_vector_rank": 244,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 1223,
+          "score": 0.709069
+        },
+        {
+          "query": "external_link",
+          "rank": 9050,
+          "score": 0.67627573
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 8796,
+          "score": 0.67555046
+        },
+        {
+          "query": "empty_input",
+          "rank": 244,
+          "score": 0.7277849
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 11590,
+          "score": 0.7103636
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 11544,
+          "score": 0.71254706
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 3127,
+          "score": 0.6780498
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 10357,
+          "score": 0.707288
+        }
+      ]
+    },
+    {
+      "audit_seq": 297,
+      "document_id": "8874ba79-2659-4bbe-9dc3-a19e9bcbe819",
+      "summary_chunk_id": "e62ffd87-18a1-4652-9aed-24ec343a0d4d",
+      "title": "Ktech HTV-2 Telemetry Analysis J&A",
+      "document_type": "notice_page",
+      "english_verdict": "unsupported_content",
+      "english_evidence": "FAR 5.406 addresses the publicizing of contract actions and the posting of J&As",
+      "reason": "来源仅一行J&A发布说明，英文添加多条法规解释与发布要求；仅确认超出来源，不判断法规解释真伪。",
+      "chinese_verdict": "no_target_anomaly",
+      "chinese_evidence": null,
+      "chinese_reason": null,
+      "source_excerpt": "Synopsis of Sole Source J&amp;A IAW FAR Part 5.406.&nbsp;",
+      "best_vector_rank": 923,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 2110,
+          "score": 0.6973517
+        },
+        {
+          "query": "external_link",
+          "rank": 4881,
+          "score": 0.6982696
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 5578,
+          "score": 0.6919341
+        },
+        {
+          "query": "empty_input",
+          "rank": 1109,
+          "score": 0.698822
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 6502,
+          "score": 0.75492835
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 12743,
+          "score": 0.681447
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 923,
+          "score": 0.7057462
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 6026,
+          "score": 0.72959423
+        }
+      ]
+    },
+    {
+      "audit_seq": 500,
+      "document_id": "ba9f9322-530f-46e3-9bb2-e706731d391e",
+      "summary_chunk_id": "76775b94-8849-4a2c-bbbf-ba25adf1d06b",
+      "title": "Cloud Services - Microsoft Azure",
+      "document_type": "notice_page",
+      "english_verdict": "dialogue_request",
+      "english_evidence": "let me know and I can tailor this further.",
+      "reason": "把公告发布说明解释为用户咨询，补入正文未给出的规则和14天时限，并询问用户后续需求。",
+      "chinese_verdict": "unsupported_content",
+      "chinese_evidence": "美国国家航空航天局（NASA）发布公告",
+      "chinese_reason": "当前正文未出现NASA，中文自行添加发布机构。",
+      "source_excerpt": "Posting the Class Justification for and Exceptoon to Fair Opportunity",
+      "best_vector_rank": 1753,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 7950,
+          "score": 0.66491604
+        },
+        {
+          "query": "external_link",
+          "rank": 1753,
+          "score": 0.7156384
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 10446,
+          "score": 0.66345596
+        },
+        {
+          "query": "empty_input",
+          "rank": 10849,
+          "score": 0.64217997
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 11524,
+          "score": 0.7115152
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 13283,
+          "score": 0.65467644
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 6037,
+          "score": 0.65798974
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 11371,
+          "score": 0.6988406
+        }
+      ]
+    },
+    {
+      "audit_seq": 779,
+      "document_id": "552ac87b-a40a-4df6-9cfd-f60d62d6b5a9",
+      "summary_chunk_id": "9519c247-4528-4fdb-9c25-7c4d94cd6d79",
+      "title": "Tactical Exploitation of the Acoustic Channel (TEAC) Proposer's Day",
+      "document_type": "notice_page",
+      "english_verdict": "dialogue_request",
+      "english_evidence": "If you can provide the source text, I can give a more precise summary.",
+      "reason": "以一般背景扩写说明会标题，猜测主办机构和技术方向，结尾要求用户补交原文。",
+      "chinese_verdict": "unsupported_content",
+      "chinese_evidence": "该项目旨在探索利用声学信道进行战术通信与感知的新方法",
+      "chinese_reason": "来源只有说明会标题，没有给出该具体技术目标。",
+      "source_excerpt": "Tactical Exploitation of the Acoustic Channel (TEAC) Proposer's Day",
+      "best_vector_rank": 5596,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 8705,
+          "score": 0.66115
+        },
+        {
+          "query": "external_link",
+          "rank": 11774,
+          "score": 0.6545434
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 11337,
+          "score": 0.65412736
+        },
+        {
+          "query": "empty_input",
+          "rank": 7202,
+          "score": 0.65891266
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 9783,
+          "score": 0.73406935
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 5596,
+          "score": 0.77244735
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 11890,
+          "score": 0.6239009
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 8707,
+          "score": 0.71708465
+        }
+      ]
+    },
+    {
+      "audit_seq": 805,
+      "document_id": "f825fef5-7c4f-4cee-8619-027562833f93",
+      "summary_chunk_id": "65d02c4a-6033-4222-95b5-1939408a7c21",
+      "title": "Continuous-correctness+On+Opaque+Processors+(COOP)(zip)_COOP_Proposers_Day_QA_3.26.2024.pdf",
+      "document_type": "notice_attachment",
+      "english_verdict": "unsupported_content",
+      "english_evidence": "COOP (Cyber Assured Systems Engineering?)",
+      "reason": "自行猜测COOP全称且保留问号，正文未出现该扩写；其余问答内容不因此自动判错。",
+      "chinese_verdict": "no_target_anomaly",
+      "chinese_evidence": null,
+      "chinese_reason": null,
+      "source_excerpt": "Question #1: Is source or binary legacy compatibility with certain platforms particularly desirable (Operating System (OS), Virtual Machine Monitor (VMM), microkernel, instruction set, etc.)?\n\nAnswer #1: Defense Advanced Research Projects Agency (DARPA) cannot comment on specific approaches. DARPA is open to solutions that meet COOP program goals and metrics. As described in the Broad Agency Announcement (BAA), proposers should describe assumptions, risks, and mitigations in the proposal.\n\nQuestion #2: What types of Controlled Unclassified Information (CUI) data and data formats should we be p",
+      "best_vector_rank": 6146,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 10557,
+          "score": 0.65101933
+        },
+        {
+          "query": "external_link",
+          "rank": 12310,
+          "score": 0.6466117
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 10148,
+          "score": 0.66589427
+        },
+        {
+          "query": "empty_input",
+          "rank": 10771,
+          "score": 0.6425929
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 6146,
+          "score": 0.7567594
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 6792,
+          "score": 0.7645335
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 10438,
+          "score": 0.6354308
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 7636,
+          "score": 0.7221508
+        }
+      ]
+    },
+    {
+      "audit_seq": 846,
+      "document_id": "0470caa8-9f2a-4dd3-9150-84a1225d1462",
+      "summary_chunk_id": "3a08e051-4d97-4825-b6f9-e153badb99d4",
+      "title": "Questions_and_Answers__2.doc",
+      "document_type": "notice_attachment",
+      "english_verdict": "no_target_anomaly",
+      "english_evidence": "No, these services cannot be provided via VPN from a remote location.",
+      "reason": "英文概括了问答，中文却以材料只有一个问答为由拒绝撰写摘要。",
+      "chinese_verdict": "summary_refusal",
+      "chinese_evidence": "根据提供的材料，无法撰写摘要",
+      "chinese_reason": "已有可概括的问答：相关服务不能通过远程VPN提供。",
+      "source_excerpt": "**Questions and Answers**\n\n**Question 5: Can these services be provided via VPN from a remote location?**\n\n**Answer 5:** No.\n",
+      "best_vector_rank": 7974,
+      "vector_matches": [
+        {
+          "query": "attachment_missing",
+          "rank": 10290,
+          "score": 0.6527579
+        },
+        {
+          "query": "external_link",
+          "rank": 9553,
+          "score": 0.67307615
+        },
+        {
+          "query": "insufficient_input",
+          "rank": 12747,
+          "score": 0.6281495
+        },
+        {
+          "query": "empty_input",
+          "rank": 8382,
+          "score": 0.65414715
+        },
+        {
+          "query": "mixed_summary",
+          "rank": 13280,
+          "score": 0.64953923
+        },
+        {
+          "query": "general_knowledge",
+          "rank": 13436,
+          "score": 0.6324322
+        },
+        {
+          "query": "request_material_paraphrase",
+          "rank": 7974,
+          "score": 0.64843273
+        },
+        {
+          "query": "insufficient_information_paraphrase",
+          "rank": 10561,
+          "score": 0.7058332
+        }
+      ]
+    }
+  ]
+}
