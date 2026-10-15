@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: research-orchestration-implementation-20261015
+    resource: command://local/darpa-backend/2026-10-15-research-skills
+    author: system:jarvis
   - id: owner-generic-research-writing-20261015
     resource: conversation://lifekernel/2026-10-15-generic-research-writing
     author: human:tang-shaokun
@@ -206,13 +209,15 @@ sources:
 
 ## 通用调研与写作方向（2026-10-15）
 
-汤少坤在比较 `deep research＋写作子智能体` 与主智能体完成全部工作的方案时，明确当前关注长期整体架构。随后指出 `evidence-research` 不够通用，希望重新设计为通用调研 Skill，并明确其产出、调整名称；询问 Deep Research 的含义及是否具有学术倾向。具体名称和产出结构尚未确定。
+汤少坤在比较 `deep research＋写作子智能体` 与主智能体完成全部工作的方案时，明确当前关注长期整体架构。随后指出 `evidence-research` 不够通用，希望重新设计为通用调研 Skill，并明确其产出、调整名称；询问 Deep Research 的含义及是否具有学术倾向。
 
-本人同时明确希望写作智能体保持通用，通过加载不同 Skill 撰写不同类型的文章。这是本人提出的设计方向，尚未据此修改研究 Skill、写作角色或运行配置。
+本人随后明确采用主智能体负责编排、多个子智能体分别研究不同方向的组织方式，希望复制适配已有 `orchestrate-subagents`。调研方法论只需约定问题分解、材料分别存放、交叉校验和产出报告，具体查询、来源与执行方式交给智能体自主判断。写作智能体保持通用，通过加载不同 Skill 撰写不同类型的文章。
+
+本轮实现采用 `research`（调研分析）和 `orchestrate-subagents`（子智能体协作），默认在任务目录保存 `方向材料/<方向>/` 与 `调研报告.md`；这些具体名称和路径是 Jarvis 的实现选择。benchmarking 主角色组织应用研究者、通用综合角色和应用写作者，研究者与写作者加载现有领域 Skill。实现保存在后端隔离分支 `codex/research-skills`，尚未合并部署；实现与验证状态以该分支 `docs/experience/benchmarking-application.md` 的同日协作章节为准。真实模型首轮再次发生无内容超时，未执行子任务或生成报告，不能据此认定调研与写作效果通过。
 
 ## 科技项目发现与对标分析 Skill（2026-10-15）
 
-汤少坤随后授权按研究方法与交付要求分别组织 Skill：保留调研答复，区分用于系统了解情况的调研报告和支持明确判断的专题分析报告。具体交付方法由 Skill 承担，主 Prompt 保留稳定角色责任；未来研究与写作角色按任务读取共同方法，当前不启用多智能体或接入 `evidence-research`。
+汤少坤此前授权按研究方法与交付要求分别组织 Skill：保留调研答复，区分用于系统了解情况的调研报告和支持明确判断的专题分析报告。具体交付方法由 Skill 承担，主 Prompt 保留稳定角色责任。该阶段尚未启用多智能体，之后确认的组织方式见上方通用调研与写作章节。
 
 本轮后端实现提交为 `bb100eb`，Skill `2.1.0`。新增两份报告 reference，完善机制、条件变化与证据判断；Harness 统一注入 Skill 读取语义，文件工具说明读取路径和成果交付位置。开发机隔离版本通过 44 项治理检查与 412 项相关测试，4 项 external 排除；正式 `read` 成功读取入口及四份 reference。两次真实模型调用均在第一轮未返回内容时超时，未执行三种交付场景，效果验证仍未完成；运行预检确认已装配 `ask_user_question`。未推送、部署或重启，具体证据见后端 `docs/experience/benchmarking-application.md` 同日交付章节。
 
