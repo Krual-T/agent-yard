@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: research-skill-depth-merge-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-merge
+    author: system:jarvis
   - id: owner-research-skill-implementation-20261015
     resource: conversation://lifekernel/2026-10-15-research-skill-implementation
     author: human:tang-shaokun
@@ -336,7 +339,9 @@ sources:
 
 后续方案讨论中，本人指定资料目录使用 `调研资料/<方向>/`，要求纳入每个方向产出的 `调研中间材料.md` 大纲，以及综合产物 `调研报告.md` 的大纲，随后授权开始编写，并明确将方法与标题中的“研究”统一改为“调研”，例如“调研问题与范围”。入口保留通用要求，方向调研和综合报告分别放入按职责读取的 reference；简单查证可直接回答，单方向按用途交付，多方向再进行跨方向综合。[本人要求](conversation://lifekernel/2026-10-15-research-skill-implementation)
 
-2026-10-15 已在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支完成 `research 2.0.0`，主实现提交 `65bd5d12`，转述要求补充提交 `4bc2ad17`。入口、两份 reference、大纲及调研和综合角色指引已更新，方向产物为 `调研资料/<方向>/调研中间材料.md`。主实现通过 44 项治理与 397 项相关回归，增量通过 44 项治理与 21 项回归，最终运行副本、Prompt 加载和 wheel 资源检查通过。给定原文摘录的真实模型采样能生成中间材料、报告和文章，但仍将材料未覆盖的成果推成技术发展状态，内容质量尚未验收通过；本轮未验证端到端工具检索和多智能体协作。实现及评测记录见该工作树 `docs/experience/benchmarking-application.md`，本轮仍在任务分支，未合入 `develop` 或重启服务。[实施验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-validation)
+2026-10-15 已在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支完成 `research 2.0.0`，主实现提交 `65bd5d12`，转述要求补充提交 `4bc2ad17`。入口、两份 reference、大纲及调研和综合角色指引已更新，方向产物为 `调研资料/<方向>/调研中间材料.md`。主实现通过 44 项治理与 397 项相关回归，增量通过 44 项治理与 21 项回归，最终运行副本、Prompt 加载和 wheel 资源检查通过。给定原文摘录的真实模型采样能生成中间材料、报告和文章，但仍将材料未覆盖的成果推成技术发展状态，内容质量尚未验收通过；本轮未验证端到端工具检索和多智能体协作。实现及评测记录见该工作树 `docs/experience/benchmarking-application.md`。[实施验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-validation)
+
+随后按本人要求，与开发机 `develop` 的记忆百分比改动合并为 `52d0e50e`，主工作区 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop` 已快进到该提交。合并版本通过 44 项治理检查与 463 项相关回归，5 项 external 排除、5 项警告；日志在上述任务工作树 `.test-impact/research-develop-merge/gate.log`。更新前后逐字比较暂存区、未暂存差异与状态列表，确认两份主 Prompt 的暂存修改和旧 `evidence-research/.gitignore` 的暂存删除完整保留。本次未推送中央远程仓库或重启服务，模型质量继续沿用前述未通过状态。[合并验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-merge)
 
 汤少坤在比较 `deep research＋写作子智能体` 与主智能体完成全部工作的方案时，明确当前关注长期整体架构。随后指出 `evidence-research` 不够通用，希望重新设计为通用调研 Skill，并明确其产出、调整名称；询问 Deep Research 的含义及是否具有学术倾向。
 
