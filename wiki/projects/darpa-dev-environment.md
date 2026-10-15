@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-benchmarking-deliverables-citations-20261015
+    resource: conversation://lifekernel/2026-10-15-benchmarking-deliverables-citations
+    author: human:tang-shaokun
   - id: benchmarking-research-depth-20261015
     resource: ../../research/darpa/benchmarking-research-depth-20261015.md
     author: system:jarvis
@@ -199,6 +202,12 @@ sources:
 # DARPA 开发机前后端联调环境
 
 ## 科技项目发现与对标分析 Skill（2026-10-15）
+
+汤少坤随后授权按研究方法与交付要求分别组织 Skill：保留调研答复，区分用于系统了解情况的调研报告和支持明确判断的专题分析报告。具体交付方法由 Skill 承担，主 Prompt 保留稳定角色责任；未来研究与写作角色按任务读取共同方法，当前不启用多智能体或接入 `evidence-research`。
+
+本轮后端实现提交为 `bb100eb`，Skill `2.1.0`。新增两份报告 reference，完善机制、条件变化与证据判断；Harness 统一注入 Skill 读取语义，文件工具说明读取路径和成果交付位置。开发机隔离版本通过 44 项治理检查与 412 项相关测试，4 项 external 排除；正式 `read` 成功读取入口及四份 reference。两次真实模型调用均在第一轮未返回内容时超时，未执行三种交付场景，效果验证仍未完成；运行预检确认已装配 `ask_user_question`。未推送、部署或重启，具体证据见后端 `docs/experience/benchmarking-application.md` 同日交付章节。
+
+本人另提出前端引用展示需求：引用某项知识时，希望能显示可点击卡片，点击后以小窗口查看，并考虑关联到项目或公告。卡片、窗口及实体映射的具体形式尚未确定；本人认为现有引用似乎还不能让智能体有效引用，原因与实际链路待核实。本轮明确只记录，不实施前端或引用协议改造。
 
 汤少坤认为 `benchmarking` 和“对标镜鉴”作为 Skill 名称难以看出用途，确认先修改为 `technology-project-analysis`，本轮暂不引入 `evidence-research`。中文名称为“科技项目发现与对标分析”；入口维护共同证据方法，项目发现与比较分析放入 `reference/` 按需读取，可随研究进展组合使用。应用与助手仍为 `benchmarking`、`benchmarking/default`。具体职责见[职责设计](../../research/darpa/benchmarking-instruction-responsibilities-20261014.md)，实现与验证以对应后端 `docs/experience/benchmarking-application.md` 为准。
 
