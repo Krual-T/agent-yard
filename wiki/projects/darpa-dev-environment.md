@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: research-orchestration-dev-sync-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-research-develop-sync
+    author: system:jarvis
   - id: owner-context-status-ui-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-context-status-ui
     author: human:tang-shaokun
@@ -232,7 +235,11 @@ sources:
 
 本人随后明确采用主智能体负责编排、多个子智能体分别研究不同方向的组织方式，希望复制适配已有 `orchestrate-subagents`。调研方法论只需约定问题分解、材料分别存放、交叉校验和产出报告，具体查询、来源与执行方式交给智能体自主判断。写作智能体保持通用，通过加载不同 Skill 撰写不同类型的文章。
 
-本轮实现采用 `research`（调研分析）和 `orchestrate-subagents`（子智能体协作），默认在任务目录保存 `方向材料/<方向>/` 与 `调研报告.md`；这些具体名称和路径是 Jarvis 的实现选择。benchmarking 主角色组织应用研究者、通用综合角色和应用写作者，研究者与写作者加载现有领域 Skill。本人随后要求合并到 `develop`，本地后端于 2026-10-15 从 `bb100eb` 快进至 `2e63341`，与已验证的隔离分支版本一致，工作区干净；本次未推送、同步开发机或部署。实现与验证状态见后端 `docs/experience/benchmarking-application.md` 的同日协作章节。真实模型首轮再次发生无内容超时，未执行子任务或生成报告，不能据此认定调研与写作效果通过。
+本轮实现采用 `research`（调研分析）和 `orchestrate-subagents`（子智能体协作），默认在任务目录保存 `方向材料/<方向>/` 与 `调研报告.md`；这些具体名称和路径是 Jarvis 的实现选择。benchmarking 主角色组织应用研究者、通用综合角色和应用写作者，研究者与写作者加载现有领域 Skill。本人随后要求合并到 `develop` 并同步开发机。
+
+2026-10-15 已将本地调研提交 `2e63341` 与开发机 Taskiq 提交 `0f0ae10` 合并为 `3358511`，本地和 `fayu-dev-tsk` 后端 `develop` 均已更新到该提交。本地工作区干净；开发机保留 benchmarking 和 test 两份主 Prompt 的已暂存修改。被新 Skill 替换的 `evidence-research` 只有未提交排版变化，原始三份修改已保存在开发机 Git stash `5c1083d` 和 `.test-impact/research-sync-sDa6Gk/` 的备份 patch，可恢复。此次没有重启服务、切换 Taskiq 或推送中央 Git 远程仓库。
+
+含开发机两份 Prompt 修改的最终运行内容通过 44 项治理检查和 433 项相关测试，排除 4 项 external，5 项既有弃用警告；同步后代码与测试文件差异和验证副本完全一致。日志为开发机 `.test-impact/research-sync-sDa6Gk/sync-gate.log`，本地副本为后端 `.test-impact/research-sync-gate.log`。实现与验证范围见后端 `docs/experience/benchmarking-application.md` 的同日合并验证与协作章节。此前真实模型首轮发生无内容超时，未执行子任务或生成报告，本次未重复调用，调研与写作效果仍未验证通过。
 
 ## 科技项目发现与对标分析 Skill（2026-10-15）
 
