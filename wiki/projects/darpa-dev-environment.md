@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-research-skill-implementation-20261015
+    resource: conversation://lifekernel/2026-10-15-research-skill-implementation
+    author: human:tang-shaokun
+  - id: research-skill-depth-validation-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-validation
+    author: system:jarvis
   - id: owner-context-percentage-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-context-percentage
     author: human:tang-shaokun
@@ -326,15 +332,17 @@ sources:
 
 ## 通用调研与写作方向（2026-10-15）
 
-同日后续，汤少坤反馈当前 `research/zh/SKILL.md` 对原有方法简化过多，要求参考 DATGS 的 `evidence-research`，以及写作流程中的深度调研和子智能体 Prompt，先分析实际需要。本人特别指出，曾出现调研产出的表述影响后续成稿的问题；研究阶段应避免反复使用“无法判断”“不能据此”等防御性表达，当前对确定性的要求过严。此次要求为需求与方法分析，尚未确认新的 Skill 内容或实施方案。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
+同日后续，汤少坤反馈当前 `research/zh/SKILL.md` 对原有方法简化过多，要求参考 DATGS 的 `evidence-research`，以及写作流程中的深度调研和子智能体 Prompt。本人特别指出，曾出现调研产出的表述影响后续成稿的问题；调研阶段应避免反复使用“无法判断”“不能据此”等防御性表达，对确定性的要求应与实际用途相称。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
 
-后续方案讨论中，本人指定将资料目录由 `方向材料/<方向>/` 改为 `调研资料/<方向>/`，进一步要求纳入每个方向产出的 `调研中间材料.md` 大纲，以及综合产物 `调研报告.md` 的大纲。命名与提供两类产物大纲的要求已确认，具体章节仍在讨论，尚未写入 DARPA 代码。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
+后续方案讨论中，本人指定资料目录使用 `调研资料/<方向>/`，要求纳入每个方向产出的 `调研中间材料.md` 大纲，以及综合产物 `调研报告.md` 的大纲，随后授权开始编写，并明确将方法与标题中的“研究”统一改为“调研”，例如“调研问题与范围”。入口保留通用要求，方向调研和综合报告分别放入按职责读取的 reference；简单查证可直接回答，单方向按用途交付，多方向再进行跨方向综合。[本人要求](conversation://lifekernel/2026-10-15-research-skill-implementation)
+
+2026-10-15 已在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支完成 `research 2.0.0`，主实现提交 `65bd5d12`，转述要求补充提交 `4bc2ad17`。入口、两份 reference、大纲及调研和综合角色指引已更新，方向产物为 `调研资料/<方向>/调研中间材料.md`。主实现通过 44 项治理与 397 项相关回归，增量通过 44 项治理与 21 项回归，最终运行副本、Prompt 加载和 wheel 资源检查通过。给定原文摘录的真实模型采样能生成中间材料、报告和文章，但仍将材料未覆盖的成果推成技术发展状态，内容质量尚未验收通过；本轮未验证端到端工具检索和多智能体协作。实现及评测记录见该工作树 `docs/experience/benchmarking-application.md`，本轮仍在任务分支，未合入 `develop` 或重启服务。[实施验证](command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-validation)
 
 汤少坤在比较 `deep research＋写作子智能体` 与主智能体完成全部工作的方案时，明确当前关注长期整体架构。随后指出 `evidence-research` 不够通用，希望重新设计为通用调研 Skill，并明确其产出、调整名称；询问 Deep Research 的含义及是否具有学术倾向。
 
-本人随后明确采用主智能体负责编排、多个子智能体分别研究不同方向的组织方式，希望复制适配已有 `orchestrate-subagents`。调研方法论只需约定问题分解、材料分别存放、交叉校验和产出报告，具体查询、来源与执行方式交给智能体自主判断。写作智能体保持通用，通过加载不同 Skill 撰写不同类型的文章。
+本人随后明确采用主智能体负责编排、多个子智能体分别调研不同方向的组织方式，希望复制适配已有 `orchestrate-subagents`。调研方法论只需约定问题分解、材料分别存放、交叉校验和产出报告，具体查询、来源与执行方式交给智能体自主判断。写作智能体保持通用，通过加载不同 Skill 撰写不同类型的文章。
 
-本轮实现采用 `research`（调研分析）和 `orchestrate-subagents`（子智能体协作），默认在任务目录保存 `方向材料/<方向>/` 与 `调研报告.md`；这些具体名称和路径是 Jarvis 的实现选择。benchmarking 主角色组织应用研究者、通用综合角色和应用写作者，研究者与写作者加载现有领域 Skill。本人随后要求合并到 `develop` 并同步开发机。
+初次实现采用 `research`（调研分析）和 `orchestrate-subagents`（子智能体协作），当时默认在任务目录保存 `方向材料/<方向>/` 与 `调研报告.md`；这些具体名称和路径是 Jarvis 的实现选择。benchmarking 主角色组织应用调研者、通用综合角色和应用写作者，调研者与写作者加载现有领域 Skill。本人随后要求合并到 `develop` 并同步开发机。
 
 2026-10-15 已将本地调研提交 `2e63341` 与开发机 Taskiq 提交 `0f0ae10` 合并为 `3358511`，本地和 `fayu-dev-tsk` 后端 `develop` 均已更新到该提交。本地工作区干净；开发机保留 benchmarking 和 test 两份主 Prompt 的已暂存修改。被新 Skill 替换的 `evidence-research` 只有未提交排版变化，原始三份修改已保存在开发机 Git stash `5c1083d` 和 `.test-impact/research-sync-sDa6Gk/` 的备份 patch，可恢复。此次没有重启服务、切换 Taskiq 或推送中央 Git 远程仓库。
 
