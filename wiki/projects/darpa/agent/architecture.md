@@ -15,6 +15,9 @@ sources:
   - id: conversation-transition-reproduction-20261015
     resource: command://browser/darpa/2026-10-15-conversation-transition-recording
     author: system:jarvis
+  - id: agent-tool-display-inspection-20261015
+    resource: ../../../../research/darpa/2026-10-15-agent-tool-display.md
+    author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
   - id: assistant-prompt-resources-20261013
@@ -41,12 +44,15 @@ sources:
 - **移除“正在连接会话更新…”提示。** 本人进一步明确，问题是对话时出现该标识，希望去掉；未据此报告连接失败。源码显示新会话建立事件订阅时会进入 `connecting`，当前界面直接展示该状态。
 - **首页推荐问题与展示。** 本人标出当前“智能研究助手”欢迎区和推荐问题，希望优化，并与应用采用默认或自定义界面的方向一起处理；具体问题文案和布局尚未确定。
 - **发送消息后的衔接。** 本人感觉发送消息后的对话衔接不自然，要求实际发送消息复现并录下过程。需观察首页退出、用户消息显示、连接提示出现／消失、开始回复时的位置及状态变化；具体表现以真实浏览器记录为准。
+- **工具结果与连续调用。** 本人反馈工具完成后不展示内容，希望查看现有工具并逐类判断哪些内容需要展示、哪些不需要，同时明确要求连续工具调用可以折叠。此项并入后续统一修改；具体工具展示方式尚未确认。
 
 当日已在正常 Chrome 的对标镜鉴新会话中实际发送测试消息，未调用业务工具，录制发送至回复完成的界面，并以 25 毫秒间隔采样页面位置。两次位置采样均确认连接提示导致用户消息先向下移动约 28 CSS 像素、提示消失后再恢复；回复完成时新增“用时”行，正文向下移动约 40 CSS 像素。最终录制对应的一次采样中，发送后约 69 毫秒欢迎区退出并显示用户消息，486 毫秒出现连接提示，742 毫秒提示消失，2.52 秒开始显示回复，5.89 秒出现结束后的正文位移。等待状态出现前约有 0.4 秒只显示用户消息。时间属于当次运行观察，不作为固定延迟；像素位移来自 DOM 坐标。[真实交互复现](command://browser/darpa/2026-10-15-conversation-transition-recording)
 
 可回看的 12 秒原速视频为 `tmp/darpa-chat-transition-20261015/send-transition-12s.webm`，完整 25 秒视频为同目录 `send-transition.webm`，原始状态采样为 `final-new-conversation-trace.json`。交付视频只包含对话页面，以约 6.2 帧／秒采集后按真实时间合成；瞬间变化以状态采样补充。原始截图与录制文件不进入 Git。页面改造仍待后续统一实施。
 
 源码已存在 `useAgentChat`、`MessageList`、`ChatComposer` 等复用基础。共享功能与应用展示的具体边界仍需设计，上述方向不代表已完成前端改造。
+
+当日工具调查核对 fullstack `b929ab33`、后端 `6934c586`：普通 `ToolActivity` 仅显示输入摘要、状态与耗时，任务板和提问有专门组件；部分工具已有公开结果而前端未渲染，部分工具的结果已由后端压缩为状态或计数。对标镜鉴主助手声明 17 个工具，三个应用及其可委派角色共涉及 26 种，具体可用性仍受角色、联网及知识范围条件控制。完整工具清单、公开内容限制及助手提出的折叠建议见[工具结果展示调查](../../../../research/darpa/2026-10-15-agent-tool-display.md)。该调查仅核对源码，未逐工具进行运行验证；其中建议不作为本人已确认的设计。
 
 ## 已确认工程组织
 
