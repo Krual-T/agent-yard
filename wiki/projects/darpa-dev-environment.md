@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-research-skill-expression-20261015
+    resource: conversation://lifekernel/2026-10-15-research-skill-expression
+    author: human:tang-shaokun
   - id: research-skill-depth-merge-20261015
     resource: command://ssh/fayu-dev-tsk/2026-10-15-research-skill-depth-merge
     author: system:jarvis
@@ -334,6 +337,8 @@ sources:
 五家机制、固定源码版本、官方链接及参数计算保存在[上下文整理调研](../../research/darpa/context-compaction-harness-research-20261015.md)。报告中的显示方案已按本人最终决定更新。
 
 ## 通用调研与写作方向（2026-10-15）
+
+在 `research 2.0.0` 合并后，汤少坤继续指出指引表述生硬，并给出“目标与产出”的改写示例：先明确用户实际意图，再整理为具体调研问题，将交付大致分为简单事实查证和较为全面的系统调研。简单查证查找并核实材料后直接回答；系统调研按意图划分多个方向，一般不超过 5 个，汇总为经过交叉检验的调研报告。后续维护应沿着这一顺序自然说明如何开展工作。[本人示例](conversation://lifekernel/2026-10-15-research-skill-expression)
 
 同日后续，汤少坤反馈当前 `research/zh/SKILL.md` 对原有方法简化过多，要求参考 DATGS 的 `evidence-research`，以及写作流程中的深度调研和子智能体 Prompt。本人特别指出，曾出现调研产出的表述影响后续成稿的问题；调研阶段应避免反复使用“无法判断”“不能据此”等防御性表达，对确定性的要求应与实际用途相称。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
 
