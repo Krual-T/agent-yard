@@ -1,6 +1,6 @@
 # DARPA 异步输入、Turn 生命周期与展示核查
 
-核查日期：2026-10-15。用户要求检查异步输入是否影响展示层与 Turn 状态机，并提出解决建议。本轮查阅代码、执行两项真实前端纯函数复现，未修改业务实现、数据库或服务。
+核查日期：2026-10-15。初次核查按用户要求检查异步输入、展示层和 Turn 状态机；随后用户授权实施，并提供真实会话异常要求继续调查。本文保留初次核查基线，末节记录实施与会话异常证据。
 
 开发机：`fayu-dev-tsk`。前端仓库 `/home/tsk/projects/darpa_fullstack`，`develop@7eab1f8e`；后端独立仓库 `/home/tsk/projects/darpa_fullstack/darpa_backend`，`develop@575e046a`。开始时前端 `.vscode/settings.json` 有既有修改，后端工作区干净。下文前端路径相对 fullstack，后端路径相对 backend。
 
@@ -65,7 +65,7 @@
 
 前端已按 `turn_id/revision` 分组，同一 Turn 的后续用户消息会保留并渲染，也已阻止这类内容被整体折叠。一般的“用户输入、助手内容、用户补充、助手继续”顺序已经支持。
 
-内部 Agent/system 消息保留真实来源，设置 `user_visible=False`，未发现 Harness 将其投影为用户气泡的路径。子 Agent 输出使用各自实际 Turn/revision。
+内部 Agent/system 消息保留真实来源，设置 `user_visible=False`，未发现 Harness 将其投影为用户气泡的路径。子 Agent 已有独立真实 Turn/revision；事件投影的跨线程错误见末节真实会话核查。
 
 后端已有 `pending/running/waiting_for_input/completed/failed/cancelled` 状态、按 Thread 的执行所有权及人工回答恢复路径。建议继续使用现有对象和状态枚举。
 
@@ -121,3 +121,43 @@ console.log(cellsToChatTurns(historyToCells({
 两项实际结果见对应问题，执行退出码为 0。其余发现通过前后端调用路径确认，未进行浏览器或完整 HTTP/数据库端到端复现。
 
 后续验收应覆盖：即时补充；系统触发后接收用户补充；自动续轮首个输出前的状态和停止入口；空 Turn 失败；人工回答恢复；取消后开启新 Turn；Redis 事件缓存失效后恢复历史状态；多输入编辑与重试。主聊天与人物对话复用 MessageList 和 Hook，需要共同验证。
+
+## 真实会话异常核查
+
+用户提供的会话为 `e95c2519-1f15-4b1d-b20e-00ba2df7818a`，子 Thread 为 `aee10815-173f-4ee9-8261-594926a76627`。开发机部署目录为 `/home/tsk/projects/darpa_fullstack/darpa_backend`；API worker 于北京时间 14:56:16 启动。调查只读访问业务 PostgreSQL、checkpoint、日志和 DARPA Langfuse 项目，没有修改或清理该会话数据。
+
+数据库在 17:32 左右的只读快照确认：
+
+| 对象 | 实际记录 |
+| --- | --- |
+| 子 Thread | 52 个 completed Turn、1 个 cancelled Turn |
+| 主 Thread | 160 个 completed Turn、1 个 failed Turn |
+| 子 Thread 输入 | 两条：初始 agent/immediate 已 delivered，后续 agent/after_current 最终 cancelled |
+| 主 Thread 完成通知 | 第一条包含真实成果；另有 51 条完全相同、没有成果正文的 completed 通知 |
+| 子 Thread checkpoint | 15 条消息，仅包含首条任务的 mailbox ID，第二条输入从未出现在恢复状态中 |
+
+初始输入 ID 为 `eac44766-ca41-4649-8b7a-451bf73e123b`，真实首轮 Turn 为 `4a5fc066-6db2-49cc-a7a9-c5961c47cb93`；第二条输入 ID 为 `a3b73472-0250-41c5-b5fa-dd6c8802406f`。51 条空成果通知写入时间为 16:45:44.825 至 16:46:14.978。checkpoint 使用官方 `AsyncPostgresSaver` 和项目 `aget_thread_state` 重建，连接设置 `default_transaction_read_only=on`，没有调用 setup 或运行模型。
+
+日志 `logs/2026-10-15/darpa_2026-10-15.log:1044` 记录 16:45:02 的外键错误：子回复写入的 `turn_id=a45b99c2-0487-55d5-9861-f65ae6c0f3b4` 不存在。对真实子 Thread 调用旧 `derive_subagent_turn_id`，结果与该错误 ID 完全相同。真实 StateGraph、ToolNode 和 `asyncio.create_task` 实验复现了子事件进入父事件流：任务继承了父 LangChain 回调上下文，旧投影逻辑又将这些事件转换成未创建的子 Turn。
+
+Langfuse 使用团队 `observe-darpa-agents` Skill 的 v4 Observations API 查询，已确认项目为 DARPA：`cmv87gdy80006o907l68nt5j7`。主 trace 为 `3293a30ca909683d875712e14fa2f27a`，根 observation 为 `b9af6968df5eba0b`，16:45:02.676 结束且状态为 ERROR。`spawn_agent` observation `45ec31cad5cb119f` 的回执包含同一子 Thread、初始输入 ID 和 pending 状态，与业务数据库一致。该时间窗按子 session 查询全部 observations 为空；后续重复 Turn 未查到对应逻辑根轨迹。这属于观测缺口，不能据此推断模型没有执行。
+
+隔离 PostgreSQL／Redis 回归已复现：agent 或 system 初始输入未确认采用时，completed 收尾会解除它的 Turn 关联，使同一输入再次被领取；每个新 Turn 又生成一个新的完成通知 ID。实现需同时保证独立执行上下文、真实事件归属和输入消费确认，不能仅靠完成通知内容去重。
+
+进一步使用与生产一致的运行配置复现了空完成的起因。`asyncio.create_task` 默认继承父任务的 Context，其中包含 LangChain 的 `metadata.run_id`。项目把新 run_id 写在 `configurable`；LangChain `ensure_config` 只在 metadata 没有该字段时传播，因此保留了父任务的旧值。LangGraph 根据 `metadata.run_id` 与 checkpoint 的 run_id 判断是否恢复原执行，第二条输入被当作恢复已完成的图，跳过节点并立即结束。该测试在修复前明确缺少第二条输入的执行记录，修复后两条输入均执行、各自 checkpoint.run_id 正确，且只确认一次、无下一轮重复领取。
+
+后端修复包括：每轮协调器 Task 使用独立 `contextvars.Context()`；EventProjector 只处理自身 Thread 的事件，并固定使用已创建的真实 Turn；收尾保留未确认的初始输入与 Turn 关联，禁止自动重新领取。模型前输入领取与确认分离，使用同步 checkpoint 持久化后再确认采用。正常完成时尚未采用的运行中追加输入仍可进入下一轮。
+
+18:02 的隔离真实模型烟测完成，耗时 66.84 秒，使用已整合后端 `develop@46164a66` 的工作树代码。主子 immediate/after_current、幂等投递、spawn/list/wait、持续 SSE、闲置唤醒、取消与资源释放全部通过；输出在开发机后端 `.test-impact/async-agent-smoke-final.json`。测试禁用 Langfuse，使用可丢弃 PostgreSQL/Redis 与文件目录，未改动业务会话。该结果证明真实模型协作流程，独立 Langfuse 轨迹展示尚未验收。
+
+## 最终实现与验证
+
+动态队列由 `status.pending_inputs` 提供；运行时普通发送固定 `after_current`，三个聊天入口已删除发送时机下拉框。队列“引导”保留原输入 ID，将其改为 `immediate`，前端在当前步骤后显示“待查看”，正式 Cell 采用同 ID 替换。临时投影同时核对 Turn 和 revision，旧修订的未采用输入继续留在队列。活跃 Turn 的 immediate 不可撤回；终态且 owner 释放后允许撤回未采用输入。初始公开消息使用历史编辑与整轮重试。
+
+历史编辑按输入 ID 恢复 checkpoint，并保留目标之前的用户及内部输入。整轮重试复用输入 ID、迁移 revision、重新确认采用，避免连续重试引用未写入 checkpoint 的新 ID。输入顺序从当前 checkpoint 祖先链读取，覆盖先排队后引导、内部来源和摘要删除后的恢复，不新增采用序号或数据库迁移。
+
+协调器与 Harness 分别显式关闭各自持有的事件流；关闭返回前，底层节点完成清理且不继续后续节点。真实 PostgreSQL 计费回归确认：正常耗尽为 success，提前关闭和取消为 cancelled，业务异常为 failed。
+
+定向证据包括 Sessions 最后 17 项数据库／HTTP 回归、Harness 21 项图执行／顺序回归、4 项真实计费回归，以及前端 14 项协议测试、全量类型检查、定向 ESLint 和生产构建。前端提交为 `7165d00e`，包含移除下拉框的 `8dd7dd40`。后端整合最新 `develop@ff727561` 后再次运行真实模型协作，7 组检查全部通过，耗时 59.32 秒，输出在 `.test-impact/async-agent-smoke-integrated.json`；模型验收未连接业务数据库或 Langfuse。
+
+最终提交门禁治理 44 项通过，受影响测试 544 项通过、5 项 external 排除、4 条依赖弃用警告，业务测试耗时 613.34 秒。后端实现提交为 `b007ff3b`，验收文档提交为 `3ed569e8`。已快进合入开发机两个正式 `develop`：fullstack 为 `7165d00e`，backend 为 `3ed569e8`，并通过 Git 祖先检查确认包含本轮成果。前端既有 `.vscode/settings.json` 修改保留，后端工作区干净。未推送中央远程、未重启服务、无新增数据库迁移，原异常会话数据没有清理。
