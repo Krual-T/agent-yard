@@ -1,0 +1,100 @@
+{
+  "scientific_note": "Unaugmented V2, existing 896 center ROI. V2 test overlaps V1 training and validation; report 329 train/validation-unseen-date images separately. No training or weight selection.",
+  "sample_count": 502,
+  "group_count": 19,
+  "confusion_matrix": [
+    [
+      234348820,
+      5906701
+    ],
+    [
+      70881022,
+      91877089
+    ]
+  ],
+  "metrics": {
+    "iou": 0.64896715374321,
+    "dice": 0.7822536685656156,
+    "precision": 0.8536862382773341,
+    "recall": 0.7699578761969256,
+    "f1": 0.7822536685651347,
+    "foreground_iou": 0.5447318140075359,
+    "foreground_dice": 0.705276875983184,
+    "foreground_precision": 0.9395942722203752,
+    "foreground_recall": 0.5645008315438117,
+    "miou": 0.64896715374321,
+    "macro_dice": 0.7822536685656156
+  },
+  "worst_groups_by_foreground_iou": [
+    {
+      "group": "20251117",
+      "image_count": 9,
+      "foreground_iou": 0.0,
+      "foreground_precision": 0.0,
+      "foreground_recall": 0.0
+    },
+    {
+      "group": "20250416",
+      "image_count": 5,
+      "foreground_iou": 0.042269207583532295,
+      "foreground_precision": 1.0,
+      "foreground_recall": 0.042269207583532295
+    },
+    {
+      "group": "20250402",
+      "image_count": 6,
+      "foreground_iou": 0.048088444793566686,
+      "foreground_precision": 0.9813877661923037,
+      "foreground_recall": 0.04813234186872422
+    },
+    {
+      "group": "20250506",
+      "image_count": 13,
+      "foreground_iou": 0.1317520862898335,
+      "foreground_precision": 0.9014035931147644,
+      "foreground_recall": 0.13367855089220812
+    },
+    {
+      "group": "20250401",
+      "image_count": 39,
+      "foreground_iou": 0.13677260827630552,
+      "foreground_precision": 0.9288822345950498,
+      "foreground_recall": 0.13822000464144812
+    },
+    {
+      "group": "20251204",
+      "image_count": 19,
+      "foreground_iou": 0.15847271344708375,
+      "foreground_precision": 0.9911273830140556,
+      "foreground_recall": 0.1586978509262286
+    },
+    {
+      "group": "20250503",
+      "image_count": 17,
+      "foreground_iou": 0.33759401226154456,
+      "foreground_precision": 0.9268561242986167,
+      "foreground_recall": 0.3468342327852366
+    },
+    {
+      "group": "20251110",
+      "image_count": 6,
+      "foreground_iou": 0.3457925659472422,
+      "foreground_precision": 0.9930226845964198,
+      "foreground_recall": 0.3466347692895729
+    },
+    {
+      "group": "20250409",
+      "image_count": 25,
+      "foreground_iou": 0.3725542536811356,
+      "foreground_precision": 0.9886130288725488,
+      "foreground_recall": 0.3741598211696989
+    },
+    {
+      "group": "20250723",
+      "image_count": 24,
+      "foreground_iou": 0.40578941261892465,
+      "foreground_precision": 0.7627517348057747,
+      "foreground_recall": 0.464405667080188
+    }
+  ]
+}

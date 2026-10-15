@@ -1,0 +1,3503 @@
+{
+  "scope": {
+    "dataset": "/data1/tsk/cyanobacteria_mae/蓝藻-分割/v2/dataset",
+    "eval_list": "/home/tsk/projects/cyanobacteria_mae/splits/v2-group-s42/test.txt",
+    "images": 502,
+    "dates": 19,
+    "v1_source_overlap": {
+      "train": 141,
+      "val": 32,
+      "test": 5
+    },
+    "v1_date_overlap_images": {
+      "train": 141,
+      "val": 32,
+      "test": 5
+    },
+    "unseen_train_validation_dates": 329,
+    "unseen_any_v1_dates": 324,
+    "identity_method": "original source stems and DJI capture date; no byte-level deduplication",
+    "router": "/home/tsk/projects/cyanobacteria_mae/experiments/router-ties-20261007/router/router.pt",
+    "preprocessing": "unaugmented RGB; SmallestMaxSize(896), CenterCrop(896); router PIL bicubic 384, mean/std .5",
+    "scope": "Fixed weights, no training or model selection. Full 502 are descriptive because of V1 overlap. 329 exclude V1 train/validation dates; 324 exclude all V1 dates, including previously examined V1 test."
+  },
+  "groups": {
+    "all_v2_test": {
+      "images": 502,
+      "dates": 19,
+      "models": {
+        "mae": {
+          "views": 502,
+          "confusion": {
+            "tn": 234177449,
+            "fp": 6078072,
+            "fn": 68168158,
+            "tp": 94589953
+          },
+          "foreground_iou": 0.560246928823308,
+          "background_iou": 0.7592719526570462,
+          "miou": 0.659759440740177,
+          "selection_counts": {
+            "dark_shadow": 55,
+            "low_contrast": 385,
+            "glare_wave": 62
+          },
+          "foreground_precision": 0.9396226160193368,
+          "foreground_recall": 0.5811689040799939,
+          "foreground_dice": 0.7181516187900201
+        },
+        "pooled": {
+          "views": 502,
+          "confusion": {
+            "tn": 234733447,
+            "fp": 5522074,
+            "fn": 67276155,
+            "tp": 95481956
+          },
+          "foreground_iou": 0.5673986868982822,
+          "background_iou": 0.7632821765000884,
+          "miou": 0.6653404316991853,
+          "selection_counts": {
+            "pooled": 502
+          },
+          "foreground_precision": 0.9453281814596902,
+          "foreground_recall": 0.5866494481494688,
+          "foreground_dice": 0.7240004622194813
+        },
+        "dark_shadow": {
+          "views": 502,
+          "confusion": {
+            "tn": 234629589,
+            "fp": 5625932,
+            "fn": 67130680,
+            "tp": 95627431
+          },
+          "foreground_iou": 0.567912667354115,
+          "background_iou": 0.7633055362820271,
+          "miou": 0.6656091018180711,
+          "selection_counts": {
+            "dark_shadow": 502
+          },
+          "foreground_precision": 0.9444370850181045,
+          "foreground_recall": 0.5875432592112106,
+          "foreground_dice": 0.7244187500729609
+        },
+        "low_contrast": {
+          "views": 502,
+          "confusion": {
+            "tn": 233564858,
+            "fp": 6690663,
+            "fn": 68010316,
+            "tp": 94747795
+          },
+          "foreground_iou": 0.5591530275692641,
+          "background_iou": 0.7576735076225783,
+          "miou": 0.6584132675959212,
+          "selection_counts": {
+            "low_contrast": 502
+          },
+          "foreground_precision": 0.9340421460271014,
+          "foreground_recall": 0.5821386990661251,
+          "foreground_dice": 0.7172522743851378
+        },
+        "glare_wave": {
+          "views": 502,
+          "confusion": {
+            "tn": 234348820,
+            "fp": 5906701,
+            "fn": 70881022,
+            "tp": 91877089
+          },
+          "foreground_iou": 0.5447318140075359,
+          "background_iou": 0.753202493478884,
+          "miou": 0.64896715374321,
+          "selection_counts": {
+            "glare_wave": 502
+          },
+          "foreground_precision": 0.9395942722203752,
+          "foreground_recall": 0.5645008315438117,
+          "foreground_dice": 0.705276875983184
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 502,
+          "confusion": {
+            "tn": 235494696,
+            "fp": 4760825,
+            "fn": 59459078,
+            "tp": 103299033
+          },
+          "foreground_iou": 0.6166409330584574,
+          "background_iou": 0.7857298135817535,
+          "miou": 0.7011853733201054,
+          "selection_counts": {
+            "dark_shadow": 187,
+            "low_contrast": 190,
+            "glare_wave": 125
+          },
+          "foreground_precision": 0.9559427053846397,
+          "foreground_recall": 0.6346782496142389,
+          "foreground_dice": 0.7628669056298846
+        },
+        "global_fg_oracle": {
+          "views": 502,
+          "confusion": {
+            "tn": 235713717,
+            "fp": 4541804,
+            "fn": 59450204,
+            "tp": 103307907
+          },
+          "foreground_iou": 0.6175012521674025,
+          "background_iou": 0.7864838651313718,
+          "miou": 0.7019925586493871,
+          "selection_counts": {
+            "dark_shadow": 184,
+            "low_contrast": 194,
+            "glare_wave": 124
+          },
+          "foreground_precision": 0.957887657204756,
+          "foreground_recall": 0.6347327722426073,
+          "foreground_dice": 0.7635249139250675
+        }
+      },
+      "mae_minus_pooled_fg_pp": -0.7151758074974257,
+      "mae_minus_pooled_miou_pp": -0.5580990959008325
+    },
+    "unseen_train_validation_dates": {
+      "images": 329,
+      "dates": 15,
+      "models": {
+        "mae": {
+          "views": 329,
+          "confusion": {
+            "tn": 167664258,
+            "fp": 4647663,
+            "fn": 39926889,
+            "tp": 51887654
+          },
+          "foreground_iou": 0.5379065662255329,
+          "background_iou": 0.7899792596839381,
+          "miou": 0.6639429129547355,
+          "selection_counts": {
+            "dark_shadow": 49,
+            "low_contrast": 231,
+            "glare_wave": 49
+          },
+          "foreground_precision": 0.917791864508339,
+          "foreground_recall": 0.5651354600762974,
+          "foreground_dice": 0.6995308792337249
+        },
+        "pooled": {
+          "views": 329,
+          "confusion": {
+            "tn": 168514248,
+            "fp": 3797673,
+            "fn": 39749974,
+            "tp": 52064569
+          },
+          "foreground_iou": 0.5445388798435548,
+          "background_iou": 0.7946465252515074,
+          "miou": 0.669592702547531,
+          "selection_counts": {
+            "pooled": 329
+          },
+          "foreground_precision": 0.9320171753937123,
+          "foreground_recall": 0.5670623334693284,
+          "foreground_dice": 0.7051151472453846
+        },
+        "dark_shadow": {
+          "views": 329,
+          "confusion": {
+            "tn": 168444829,
+            "fp": 3867092,
+            "fn": 39877735,
+            "tp": 51936808
+          },
+          "foreground_iou": 0.5428085337379529,
+          "background_iou": 0.7938409071175458,
+          "miou": 0.6683247204277494,
+          "selection_counts": {
+            "dark_shadow": 329
+          },
+          "foreground_precision": 0.9307021193859211,
+          "foreground_recall": 0.5656708218871165,
+          "foreground_dice": 0.7036628614217263
+        },
+        "low_contrast": {
+          "views": 329,
+          "confusion": {
+            "tn": 167092516,
+            "fp": 5219405,
+            "fn": 39671365,
+            "tp": 52143178
+          },
+          "foreground_iou": 0.5373704674986531,
+          "background_iou": 0.788234389384831,
+          "miou": 0.6628024284417421,
+          "selection_counts": {
+            "low_contrast": 329
+          },
+          "foreground_precision": 0.9090102863743078,
+          "foreground_recall": 0.567918505023763,
+          "foreground_dice": 0.6990773907254387
+        },
+        "glare_wave": {
+          "views": 329,
+          "confusion": {
+            "tn": 168454145,
+            "fp": 3857776,
+            "fn": 43345157,
+            "tp": 48469386
+          },
+          "foreground_iou": 0.5066187012776392,
+          "background_iou": 0.7811204091339863,
+          "miou": 0.6438695552058127,
+          "selection_counts": {
+            "glare_wave": 329
+          },
+          "foreground_precision": 0.9262758412160782,
+          "foreground_recall": 0.5279053232340327,
+          "foreground_dice": 0.6725241109087755
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 329,
+          "confusion": {
+            "tn": 168943215,
+            "fp": 3368706,
+            "fn": 32954387,
+            "tp": 58860156
+          },
+          "foreground_iou": 0.6183877585435227,
+          "background_iou": 0.8230440574787363,
+          "miou": 0.7207159080111295,
+          "selection_counts": {
+            "dark_shadow": 140,
+            "low_contrast": 111,
+            "glare_wave": 78
+          },
+          "foreground_precision": 0.945865858835728,
+          "foreground_recall": 0.6410766102707716,
+          "foreground_dice": 0.7642022194978098
+        },
+        "global_fg_oracle": {
+          "views": 329,
+          "confusion": {
+            "tn": 169192452,
+            "fp": 3119469,
+            "fn": 32968019,
+            "tp": 58846524
+          },
+          "foreground_iou": 0.6198676613393311,
+          "background_iou": 0.8242035339644,
+          "miou": 0.7220355976518655,
+          "selection_counts": {
+            "dark_shadow": 138,
+            "low_contrast": 112,
+            "glare_wave": 79
+          },
+          "foreground_precision": 0.9496583714877288,
+          "foreground_recall": 0.6409281370599427,
+          "foreground_dice": 0.7653312380183146
+        }
+      },
+      "mae_minus_pooled_fg_pp": -0.6632313618021857,
+      "mae_minus_pooled_miou_pp": -0.5649789592795496
+    },
+    "unseen_any_v1_dates": {
+      "images": 324,
+      "dates": 14,
+      "models": {
+        "mae": {
+          "views": 324,
+          "confusion": {
+            "tn": 167575814,
+            "fp": 4638566,
+            "fn": 38407313,
+            "tp": 49490691
+          },
+          "foreground_iou": 0.5348230542800538,
+          "background_iou": 0.7956246653092851,
+          "miou": 0.6652238597946695,
+          "selection_counts": {
+            "dark_shadow": 49,
+            "low_contrast": 226,
+            "glare_wave": 49
+          },
+          "foreground_precision": 0.9143057515088374,
+          "foreground_recall": 0.5630468127581145,
+          "foreground_dice": 0.6969181923461862
+        },
+        "pooled": {
+          "views": 324,
+          "confusion": {
+            "tn": 168423892,
+            "fp": 3790488,
+            "fn": 37685088,
+            "tp": 50212916
+          },
+          "foreground_iou": 0.5476468737210772,
+          "background_iou": 0.8024026625927417,
+          "miou": 0.6750247681569095,
+          "selection_counts": {
+            "pooled": 324
+          },
+          "foreground_precision": 0.9298102023346528,
+          "foreground_recall": 0.5712634384735289,
+          "foreground_dice": 0.7077155428929923
+        },
+        "dark_shadow": {
+          "views": 324,
+          "confusion": {
+            "tn": 168348053,
+            "fp": 3866327,
+            "fn": 36539170,
+            "tp": 51358834
+          },
+          "foreground_iou": 0.5596818877260709,
+          "background_iou": 0.8064440245447323,
+          "miou": 0.6830629561354016,
+          "selection_counts": {
+            "dark_shadow": 324
+          },
+          "foreground_precision": 0.9299897559375155,
+          "foreground_recall": 0.5843003442945075,
+          "foreground_dice": 0.7176872311341075
+        },
+        "low_contrast": {
+          "views": 324,
+          "confusion": {
+            "tn": 167004072,
+            "fp": 5210308,
+            "fn": 38151789,
+            "tp": 49746215
+          },
+          "foreground_iou": 0.5342832871892254,
+          "background_iou": 0.7938732391899004,
+          "miou": 0.6640782631895629,
+          "selection_counts": {
+            "low_contrast": 324
+          },
+          "foreground_precision": 0.9051921825549262,
+          "foreground_recall": 0.5659538639808022,
+          "foreground_dice": 0.696459762874718
+        },
+        "glare_wave": {
+          "views": 324,
+          "confusion": {
+            "tn": 168356604,
+            "fp": 3857776,
+            "fn": 39594167,
+            "tp": 48303837
+          },
+          "foreground_iou": 0.5264391736411592,
+          "background_iou": 0.7948527402909761,
+          "miou": 0.6606459569660676,
+          "selection_counts": {
+            "glare_wave": 324
+          },
+          "foreground_precision": 0.9260418576396401,
+          "foreground_recall": 0.5495441853264381,
+          "foreground_dice": 0.6897610893795318
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 324,
+          "confusion": {
+            "tn": 168854771,
+            "fp": 3359609,
+            "fn": 31434811,
+            "tp": 56463193
+          },
+          "foreground_iou": 0.6187230976554252,
+          "background_iou": 0.8291453070392998,
+          "miou": 0.7239342023473625,
+          "selection_counts": {
+            "dark_shadow": 140,
+            "low_contrast": 106,
+            "glare_wave": 78
+          },
+          "foreground_precision": 0.9438406612916593,
+          "foreground_recall": 0.6423717312170137,
+          "foreground_dice": 0.7644582307518685
+        },
+        "global_fg_oracle": {
+          "views": 324,
+          "confusion": {
+            "tn": 169104008,
+            "fp": 3110372,
+            "fn": 31448443,
+            "tp": 56449561
+          },
+          "foreground_iou": 0.6202677542559379,
+          "background_iou": 0.8303135815808661,
+          "miou": 0.725290667918402,
+          "selection_counts": {
+            "dark_shadow": 138,
+            "low_contrast": 107,
+            "glare_wave": 79
+          },
+          "foreground_precision": 0.9477774429329865,
+          "foreground_recall": 0.6422166423710828,
+          "foreground_dice": 0.7656361149281506
+        }
+      },
+      "mae_minus_pooled_fg_pp": -1.2823819441023399,
+      "mae_minus_pooled_miou_pp": -0.9800908362240013
+    },
+    "overlap_v1_train_dates": {
+      "images": 141,
+      "dates": 3,
+      "models": {
+        "mae": {
+          "views": 141,
+          "confusion": {
+            "tn": 54231712,
+            "fp": 1171158,
+            "fn": 21158653,
+            "tp": 36635533
+          },
+          "foreground_iou": 0.6213061862235553,
+          "background_iou": 0.7083416039150632,
+          "miou": 0.6648238950693093,
+          "selection_counts": {
+            "low_contrast": 125,
+            "glare_wave": 12,
+            "dark_shadow": 4
+          },
+          "foreground_precision": 0.9690224674780451,
+          "foreground_recall": 0.6338965133966936,
+          "foreground_dice": 0.766426713846987
+        },
+        "pooled": {
+          "views": 141,
+          "confusion": {
+            "tn": 54016777,
+            "fp": 1386093,
+            "fn": 20872044,
+            "tp": 36922142
+          },
+          "foreground_iou": 0.6238926653252176,
+          "background_iou": 0.7081853543617237,
+          "miou": 0.6660390098434706,
+          "selection_counts": {
+            "pooled": 141
+          },
+          "foreground_precision": 0.9638173619849623,
+          "foreground_recall": 0.6388556454450279,
+          "foreground_dice": 0.7683915059746518
+        },
+        "dark_shadow": {
+          "views": 141,
+          "confusion": {
+            "tn": 53885674,
+            "fp": 1517196,
+            "fn": 21042539,
+            "tp": 36751647
+          },
+          "foreground_iou": 0.6196390264519549,
+          "background_iou": 0.7048909111075591,
+          "miou": 0.662264968779757,
+          "selection_counts": {
+            "dark_shadow": 141
+          },
+          "foreground_precision": 0.9603542756701581,
+          "foreground_recall": 0.6359056082215605,
+          "foreground_dice": 0.7651569471122964
+        },
+        "low_contrast": {
+          "views": 141,
+          "confusion": {
+            "tn": 54225353,
+            "fp": 1177517,
+            "fn": 21247430,
+            "tp": 36546756
+          },
+          "foreground_iou": 0.6197337729927861,
+          "background_iou": 0.707438235727714,
+          "miou": 0.6635860043602501,
+          "selection_counts": {
+            "low_contrast": 141
+          },
+          "foreground_precision": 0.9687862241904569,
+          "foreground_recall": 0.6323604246281798,
+          "foreground_dice": 0.7652291794196554
+        },
+        "glare_wave": {
+          "views": 141,
+          "confusion": {
+            "tn": 53692702,
+            "fp": 1710168,
+            "fn": 20808054,
+            "tp": 36986132
+          },
+          "foreground_iou": 0.6215701795535836,
+          "background_iou": 0.7045276343848029,
+          "miou": 0.6630489069691933,
+          "selection_counts": {
+            "glare_wave": 141
+          },
+          "foreground_precision": 0.9558053870783512,
+          "foreground_recall": 0.6399628502424102,
+          "foreground_dice": 0.7666275408748588
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 141,
+          "confusion": {
+            "tn": 54235764,
+            "fp": 1167106,
+            "fn": 20423058,
+            "tp": 37371128
+          },
+          "foreground_iou": 0.6338247811801682,
+          "background_iou": 0.715266735673845,
+          "miou": 0.6745457584270066,
+          "selection_counts": {
+            "dark_shadow": 32,
+            "low_contrast": 69,
+            "glare_wave": 40
+          },
+          "foreground_precision": 0.9697156335705471,
+          "foreground_recall": 0.6466243507608187,
+          "foreground_dice": 0.7758785256303122
+        },
+        "global_fg_oracle": {
+          "views": 141,
+          "confusion": {
+            "tn": 54205548,
+            "fp": 1197322,
+            "fn": 20400552,
+            "tp": 37393634
+          },
+          "foreground_iou": 0.633881642761192,
+          "background_iou": 0.7150804880550116,
+          "miou": 0.6744810654081017,
+          "selection_counts": {
+            "dark_shadow": 31,
+            "low_contrast": 72,
+            "glare_wave": 38
+          },
+          "foreground_precision": 0.9689740259349885,
+          "foreground_recall": 0.6470137670941503,
+          "foreground_dice": 0.7759211269305387
+        }
+      },
+      "mae_minus_pooled_fg_pp": -0.258647910166232,
+      "mae_minus_pooled_miou_pp": -0.12151147741613633
+    },
+    "overlap_v1_validation_dates": {
+      "images": 32,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 32,
+          "confusion": {
+            "tn": 12281479,
+            "fp": 259251,
+            "fn": 7082616,
+            "tp": 6066766
+          },
+          "foreground_iou": 0.4524522373011477,
+          "background_iou": 0.6258605948241447,
+          "miou": 0.5391564160626462,
+          "selection_counts": {
+            "low_contrast": 29,
+            "dark_shadow": 2,
+            "glare_wave": 1
+          },
+          "foreground_precision": 0.9590182890751004,
+          "foreground_recall": 0.4613727093790415,
+          "foreground_dice": 0.623018403884819
+        },
+        "pooled": {
+          "views": 32,
+          "confusion": {
+            "tn": 12202422,
+            "fp": 338308,
+            "fn": 6654137,
+            "tp": 6495245
+          },
+          "foreground_iou": 0.4815683782767842,
+          "background_iou": 0.6357127663348748,
+          "miou": 0.5586405723058295,
+          "selection_counts": {
+            "pooled": 32
+          },
+          "foreground_precision": 0.9504931036607165,
+          "foreground_recall": 0.49395819514559697,
+          "foreground_dice": 0.6500791800603866
+        },
+        "dark_shadow": {
+          "views": 32,
+          "confusion": {
+            "tn": 12299086,
+            "fp": 241644,
+            "fn": 6210406,
+            "tp": 6938976
+          },
+          "foreground_iou": 0.5181810564776739,
+          "background_iou": 0.6559115138410814,
+          "miou": 0.5870462851593776,
+          "selection_counts": {
+            "dark_shadow": 32
+          },
+          "foreground_precision": 0.9663477527010202,
+          "foreground_recall": 0.527703583331901,
+          "foreground_dice": 0.6826340695883847
+        },
+        "low_contrast": {
+          "views": 32,
+          "confusion": {
+            "tn": 12246989,
+            "fp": 293741,
+            "fn": 7091521,
+            "tp": 6057861
+          },
+          "foreground_iou": 0.4506289944680265,
+          "background_iou": 0.623819907355504,
+          "miou": 0.5372244509117652,
+          "selection_counts": {
+            "low_contrast": 32
+          },
+          "foreground_precision": 0.9537532420954588,
+          "foreground_recall": 0.46069549124057696,
+          "foreground_dice": 0.6212877257886064
+        },
+        "glare_wave": {
+          "views": 32,
+          "confusion": {
+            "tn": 12201973,
+            "fp": 338757,
+            "fn": 6727811,
+            "tp": 6421571
+          },
+          "foreground_iou": 0.4760902152624613,
+          "background_iou": 0.6332587921420724,
+          "miou": 0.5546745037022669,
+          "selection_counts": {
+            "glare_wave": 32
+          },
+          "foreground_precision": 0.9498904491024696,
+          "foreground_recall": 0.48835534628167315,
+          "foreground_dice": 0.6450692651977352
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 32,
+          "confusion": {
+            "tn": 12315717,
+            "fp": 225013,
+            "fn": 6081633,
+            "tp": 7067749
+          },
+          "foreground_iou": 0.5284537356643049,
+          "background_iou": 0.6613401854533713,
+          "miou": 0.5948969605588381,
+          "selection_counts": {
+            "low_contrast": 10,
+            "dark_shadow": 15,
+            "glare_wave": 7
+          },
+          "foreground_precision": 0.9691457091291338,
+          "foreground_recall": 0.5374966671437487,
+          "foreground_dice": 0.6914880356972342
+        },
+        "global_fg_oracle": {
+          "views": 32,
+          "confusion": {
+            "tn": 12315717,
+            "fp": 225013,
+            "fn": 6081633,
+            "tp": 7067749
+          },
+          "foreground_iou": 0.5284537356643049,
+          "background_iou": 0.6613401854533713,
+          "miou": 0.5948969605588381,
+          "selection_counts": {
+            "low_contrast": 10,
+            "dark_shadow": 15,
+            "glare_wave": 7
+          },
+          "foreground_precision": 0.9691457091291338,
+          "foreground_recall": 0.5374966671437487,
+          "foreground_dice": 0.6914880356972342
+        }
+      },
+      "mae_minus_pooled_fg_pp": -2.911614097563653,
+      "mae_minus_pooled_miou_pp": -1.9484156243183337
+    },
+    "overlap_v1_test_only_dates": {
+      "images": 5,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        },
+        "pooled": {
+          "views": 5,
+          "confusion": {
+            "tn": 90356,
+            "fp": 7185,
+            "fn": 2064886,
+            "tp": 1851653
+          },
+          "foreground_iou": 0.47191214264815773,
+          "background_iou": 0.041784531917146796,
+          "miou": 0.2568483372826523,
+          "selection_counts": {
+            "pooled": 5
+          },
+          "foreground_precision": 0.996134681989501,
+          "foreground_recall": 0.47277787863212906,
+          "foreground_dice": 0.6412232482831857
+        },
+        "dark_shadow": {
+          "views": 5,
+          "confusion": {
+            "tn": 96776,
+            "fp": 765,
+            "fn": 3338565,
+            "tp": 577974
+          },
+          "foreground_iou": 0.14754382095441151,
+          "background_iou": 0.02816443963020931,
+          "miou": 0.08785413029231041,
+          "selection_counts": {
+            "dark_shadow": 5
+          },
+          "foreground_precision": 0.9986781606216274,
+          "foreground_recall": 0.14757264002733025,
+          "foreground_dice": 0.25714716642663704
+        },
+        "low_contrast": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        },
+        "glare_wave": {
+          "views": 5,
+          "confusion": {
+            "tn": 97541,
+            "fp": 0,
+            "fn": 3750990,
+            "tp": 165549
+          },
+          "foreground_iou": 0.042269207583532295,
+          "background_iou": 0.02534499527222205,
+          "miou": 0.03380710142787717,
+          "selection_counts": {
+            "glare_wave": 5
+          },
+          "foreground_precision": 1.0,
+          "foreground_recall": 0.042269207583532295,
+          "foreground_dice": 0.08110996137270926
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        },
+        "global_fg_oracle": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        }
+      },
+      "mae_minus_pooled_fg_pp": 13.86801282603014,
+      "mae_minus_pooled_miou_pp": 7.579399513815421
+    }
+  },
+  "by_date": {
+    "20250401": {
+      "images": 39,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 39,
+          "confusion": {
+            "tn": 30766560,
+            "fp": 112364,
+            "fn": 342226,
+            "tp": 88674
+          },
+          "foreground_iou": 0.1632245096306768,
+          "background_iou": 0.9854396779106471,
+          "miou": 0.574332093770662,
+          "selection_counts": {
+            "dark_shadow": 5,
+            "low_contrast": 34
+          },
+          "foreground_precision": 0.44108079069628625,
+          "foreground_recall": 0.20578788582037597,
+          "foreground_dice": 0.2806414553326434
+        },
+        "pooled": {
+          "views": 39,
+          "confusion": {
+            "tn": 30866627,
+            "fp": 12297,
+            "fn": 362665,
+            "tp": 68235
+          },
+          "foreground_iou": 0.15396087969909544,
+          "background_iou": 0.9879979856338293,
+          "miou": 0.5709794326664623,
+          "selection_counts": {
+            "pooled": 39
+          },
+          "foreground_precision": 0.8473029354790642,
+          "foreground_recall": 0.15835460663727083,
+          "foreground_dice": 0.26683899325814575
+        },
+        "dark_shadow": {
+          "views": 39,
+          "confusion": {
+            "tn": 30861635,
+            "fp": 17289,
+            "fn": 345637,
+            "tp": 85263
+          },
+          "foreground_iou": 0.19023893937602218,
+          "background_iou": 0.988376906243774,
+          "miou": 0.5893079228098981,
+          "selection_counts": {
+            "dark_shadow": 39
+          },
+          "foreground_precision": 0.8314123566580857,
+          "foreground_recall": 0.19787189603156186,
+          "foreground_dice": 0.31966512450979656
+        },
+        "low_contrast": {
+          "views": 39,
+          "confusion": {
+            "tn": 30765285,
+            "fp": 113639,
+            "fn": 342226,
+            "tp": 88674
+          },
+          "foreground_iou": 0.16284233085233565,
+          "background_iou": 0.9853988402092813,
+          "miou": 0.5741205855308085,
+          "selection_counts": {
+            "low_contrast": 39
+          },
+          "foreground_precision": 0.4383010483755369,
+          "foreground_recall": 0.20578788582037597,
+          "foreground_dice": 0.2800763724054939
+        },
+        "glare_wave": {
+          "views": 39,
+          "confusion": {
+            "tn": 30874364,
+            "fp": 4560,
+            "fn": 371341,
+            "tp": 59559
+          },
+          "foreground_iou": 0.13677260827630552,
+          "background_iou": 0.9879712700036304,
+          "miou": 0.562371939139968,
+          "selection_counts": {
+            "glare_wave": 39
+          },
+          "foreground_precision": 0.9288822345950498,
+          "foreground_recall": 0.13822000464144812,
+          "foreground_dice": 0.24063318781703327
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 39,
+          "confusion": {
+            "tn": 30874024,
+            "fp": 4900,
+            "fn": 340668,
+            "tp": 90232
+          },
+          "foreground_iou": 0.20704910509407987,
+          "background_iou": 0.988931053294995,
+          "miou": 0.5979900791945374,
+          "selection_counts": {
+            "dark_shadow": 28,
+            "low_contrast": 4,
+            "glare_wave": 7
+          },
+          "foreground_precision": 0.9484926207795484,
+          "foreground_recall": 0.2094035739150615,
+          "foreground_dice": 0.3430665815007452
+        },
+        "global_fg_oracle": {
+          "views": 39,
+          "confusion": {
+            "tn": 30874024,
+            "fp": 4900,
+            "fn": 340668,
+            "tp": 90232
+          },
+          "foreground_iou": 0.20704910509407987,
+          "background_iou": 0.988931053294995,
+          "miou": 0.5979900791945374,
+          "selection_counts": {
+            "dark_shadow": 28,
+            "low_contrast": 4,
+            "glare_wave": 7
+          },
+          "foreground_precision": 0.9484926207795484,
+          "foreground_recall": 0.2094035739150615,
+          "foreground_dice": 0.3430665815007452
+        }
+      },
+      "mae_minus_pooled_fg_pp": 0.9263629931581363,
+      "mae_minus_pooled_miou_pp": 0.3352661104199628
+    },
+    "20250402": {
+      "images": 6,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 6,
+          "confusion": {
+            "tn": 4211403,
+            "fp": 5169,
+            "fn": 524639,
+            "tp": 75685
+          },
+          "foreground_iou": 0.12499731623652131,
+          "background_iou": 0.8882547096090008,
+          "miou": 0.506626012922761,
+          "selection_counts": {
+            "low_contrast": 4,
+            "dark_shadow": 2
+          },
+          "foreground_precision": 0.9360699532490662,
+          "foreground_recall": 0.12607358692972462,
+          "foreground_dice": 0.222217981203151
+        },
+        "pooled": {
+          "views": 6,
+          "confusion": {
+            "tn": 4215786,
+            "fp": 786,
+            "fn": 551896,
+            "tp": 48428
+          },
+          "foreground_iou": 0.08056428939794713,
+          "background_iou": 0.8840965274381626,
+          "miou": 0.48233040841805486,
+          "selection_counts": {
+            "pooled": 6
+          },
+          "foreground_precision": 0.9840289348559353,
+          "foreground_recall": 0.08066977165663874,
+          "foreground_dice": 0.1491152172775111
+        },
+        "dark_shadow": {
+          "views": 6,
+          "confusion": {
+            "tn": 4214192,
+            "fp": 2380,
+            "fn": 507563,
+            "tp": 92761
+          },
+          "foreground_iou": 0.15390805436831348,
+          "background_iou": 0.8920557943411863,
+          "miou": 0.5229819243547499,
+          "selection_counts": {
+            "dark_shadow": 6
+          },
+          "foreground_precision": 0.9749844966943799,
+          "foreground_recall": 0.15451822682418162,
+          "foreground_dice": 0.26675965001833307
+        },
+        "low_contrast": {
+          "views": 6,
+          "confusion": {
+            "tn": 4211420,
+            "fp": 5152,
+            "fn": 524639,
+            "tp": 75685
+          },
+          "foreground_iou": 0.12500082579656335,
+          "background_iou": 0.8882582951908278,
+          "miou": 0.5066295604936956,
+          "selection_counts": {
+            "low_contrast": 6
+          },
+          "foreground_precision": 0.9362668085159024,
+          "foreground_recall": 0.12607358692972462,
+          "foreground_dice": 0.22222352718373484
+        },
+        "glare_wave": {
+          "views": 6,
+          "confusion": {
+            "tn": 4216024,
+            "fp": 548,
+            "fn": 571429,
+            "tp": 28895
+          },
+          "foreground_iou": 0.048088444793566686,
+          "background_iou": 0.8805394986341899,
+          "miou": 0.4643139717138783,
+          "selection_counts": {
+            "glare_wave": 6
+          },
+          "foreground_precision": 0.9813877661923037,
+          "foreground_recall": 0.04813234186872422,
+          "foreground_dice": 0.09176409688027477
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 6,
+          "confusion": {
+            "tn": 4211032,
+            "fp": 5540,
+            "fn": 500173,
+            "tp": 100151
+          },
+          "foreground_iou": 0.16530277421995695,
+          "background_iou": 0.8927834767408457,
+          "miou": 0.5290431254804013,
+          "selection_counts": {
+            "low_contrast": 4,
+            "glare_wave": 1,
+            "dark_shadow": 1
+          },
+          "foreground_precision": 0.9475830486985647,
+          "foreground_recall": 0.16682824608044988,
+          "foreground_dice": 0.28370785323258
+        },
+        "global_fg_oracle": {
+          "views": 6,
+          "confusion": {
+            "tn": 4211032,
+            "fp": 5540,
+            "fn": 500173,
+            "tp": 100151
+          },
+          "foreground_iou": 0.16530277421995695,
+          "background_iou": 0.8927834767408457,
+          "miou": 0.5290431254804013,
+          "selection_counts": {
+            "low_contrast": 4,
+            "glare_wave": 1,
+            "dark_shadow": 1
+          },
+          "foreground_precision": 0.9475830486985647,
+          "foreground_recall": 0.16682824608044988,
+          "foreground_dice": 0.28370785323258
+        }
+      },
+      "mae_minus_pooled_fg_pp": 4.443302683857418,
+      "mae_minus_pooled_miou_pp": 2.4295604504706136
+    },
+    "20250409": {
+      "images": 25,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 25,
+          "confusion": {
+            "tn": 10816200,
+            "fp": 100494,
+            "fn": 3963076,
+            "tp": 5190630
+          },
+          "foreground_iou": 0.560894512761773,
+          "background_iou": 0.726906397074686,
+          "miou": 0.6439004549182294,
+          "selection_counts": {
+            "low_contrast": 21,
+            "dark_shadow": 4
+          },
+          "foreground_precision": 0.981007060125599,
+          "foreground_recall": 0.5670522955401889,
+          "foreground_dice": 0.7186834320653134
+        },
+        "pooled": {
+          "views": 25,
+          "confusion": {
+            "tn": 10858559,
+            "fp": 58135,
+            "fn": 4336426,
+            "tp": 4817280
+          },
+          "foreground_iou": 0.5229443278493409,
+          "background_iou": 0.7118910098392984,
+          "miou": 0.6174176688443196,
+          "selection_counts": {
+            "pooled": 25
+          },
+          "foreground_precision": 0.98807588687322,
+          "foreground_recall": 0.526265536603426,
+          "foreground_dice": 0.6867543590222082
+        },
+        "dark_shadow": {
+          "views": 25,
+          "confusion": {
+            "tn": 10816759,
+            "fp": 99935,
+            "fn": 4445802,
+            "tp": 4707904
+          },
+          "foreground_iou": 0.5087623347393745,
+          "background_iou": 0.7041016642087328,
+          "miou": 0.6064319994740537,
+          "selection_counts": {
+            "dark_shadow": 25
+          },
+          "foreground_precision": 0.9792141542177265,
+          "foreground_recall": 0.51431671500046,
+          "foreground_dice": 0.674410174518651
+        },
+        "low_contrast": {
+          "views": 25,
+          "confusion": {
+            "tn": 10817451,
+            "fp": 99243,
+            "fn": 3964170,
+            "tp": 5189536
+          },
+          "foreground_iou": 0.560852113201964,
+          "background_iou": 0.7269370246243767,
+          "miou": 0.6438945689131703,
+          "selection_counts": {
+            "low_contrast": 25
+          },
+          "foreground_precision": 0.981235177344336,
+          "foreground_recall": 0.5669327811052703,
+          "foreground_dice": 0.7186486259116766
+        },
+        "glare_wave": {
+          "views": 25,
+          "confusion": {
+            "tn": 10877245,
+            "fp": 39449,
+            "fn": 5728757,
+            "tp": 3424949
+          },
+          "foreground_iou": 0.3725542536811356,
+          "background_iou": 0.6534665236766489,
+          "miou": 0.5130103886788923,
+          "selection_counts": {
+            "glare_wave": 25
+          },
+          "foreground_precision": 0.9886130288725488,
+          "foreground_recall": 0.3741598211696989,
+          "foreground_dice": 0.542862699499069
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 25,
+          "confusion": {
+            "tn": 10816186,
+            "fp": 100508,
+            "fn": 3598903,
+            "tp": 5554803
+          },
+          "foreground_iou": 0.6002457907284184,
+          "background_iou": 0.7451423458504669,
+          "miou": 0.6726940682894427,
+          "selection_counts": {
+            "dark_shadow": 18,
+            "low_contrast": 5,
+            "glare_wave": 2
+          },
+          "foreground_precision": 0.9822276794326608,
+          "foreground_recall": 0.6068365097153,
+          "foreground_dice": 0.7501919945125325
+        },
+        "global_fg_oracle": {
+          "views": 25,
+          "confusion": {
+            "tn": 10816186,
+            "fp": 100508,
+            "fn": 3598903,
+            "tp": 5554803
+          },
+          "foreground_iou": 0.6002457907284184,
+          "background_iou": 0.7451423458504669,
+          "miou": 0.6726940682894427,
+          "selection_counts": {
+            "dark_shadow": 18,
+            "low_contrast": 5,
+            "glare_wave": 2
+          },
+          "foreground_precision": 0.9822276794326608,
+          "foreground_recall": 0.6068365097153,
+          "foreground_dice": 0.7501919945125325
+        }
+      },
+      "mae_minus_pooled_fg_pp": 3.7950184912432183,
+      "mae_minus_pooled_miou_pp": 2.648278607390986
+    },
+    "20250416": {
+      "images": 5,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        },
+        "pooled": {
+          "views": 5,
+          "confusion": {
+            "tn": 90356,
+            "fp": 7185,
+            "fn": 2064886,
+            "tp": 1851653
+          },
+          "foreground_iou": 0.47191214264815773,
+          "background_iou": 0.041784531917146796,
+          "miou": 0.2568483372826523,
+          "selection_counts": {
+            "pooled": 5
+          },
+          "foreground_precision": 0.996134681989501,
+          "foreground_recall": 0.47277787863212906,
+          "foreground_dice": 0.6412232482831857
+        },
+        "dark_shadow": {
+          "views": 5,
+          "confusion": {
+            "tn": 96776,
+            "fp": 765,
+            "fn": 3338565,
+            "tp": 577974
+          },
+          "foreground_iou": 0.14754382095441151,
+          "background_iou": 0.02816443963020931,
+          "miou": 0.08785413029231041,
+          "selection_counts": {
+            "dark_shadow": 5
+          },
+          "foreground_precision": 0.9986781606216274,
+          "foreground_recall": 0.14757264002733025,
+          "foreground_dice": 0.25714716642663704
+        },
+        "low_contrast": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        },
+        "glare_wave": {
+          "views": 5,
+          "confusion": {
+            "tn": 97541,
+            "fp": 0,
+            "fn": 3750990,
+            "tp": 165549
+          },
+          "foreground_iou": 0.042269207583532295,
+          "background_iou": 0.02534499527222205,
+          "miou": 0.03380710142787717,
+          "selection_counts": {
+            "glare_wave": 5
+          },
+          "foreground_precision": 1.0,
+          "foreground_recall": 0.042269207583532295,
+          "foreground_dice": 0.08110996137270926
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        },
+        "global_fg_oracle": {
+          "views": 5,
+          "confusion": {
+            "tn": 88444,
+            "fp": 9097,
+            "fn": 1519576,
+            "tp": 2396963
+          },
+          "foreground_iou": 0.6105922709084591,
+          "background_iou": 0.05469239393315388,
+          "miou": 0.3326423324208065,
+          "selection_counts": {
+            "low_contrast": 5
+          },
+          "foreground_precision": 0.9962191300300076,
+          "foreground_recall": 0.6120105021295588,
+          "foreground_dice": 0.7582207886345472
+        }
+      },
+      "mae_minus_pooled_fg_pp": 13.86801282603014,
+      "mae_minus_pooled_miou_pp": 7.579399513815421
+    },
+    "20250503": {
+      "images": 17,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 17,
+          "confusion": {
+            "tn": 9414305,
+            "fp": 158678,
+            "fn": 2473673,
+            "tp": 1601216
+          },
+          "foreground_iou": 0.37821912349562437,
+          "background_iou": 0.7814869952292155,
+          "miou": 0.5798530593624199,
+          "selection_counts": {
+            "low_contrast": 9,
+            "glare_wave": 8
+          },
+          "foreground_precision": 0.9098366151597767,
+          "foreground_recall": 0.39294714530874336,
+          "foreground_dice": 0.5488519453079918
+        },
+        "pooled": {
+          "views": 17,
+          "confusion": {
+            "tn": 9373500,
+            "fp": 199483,
+            "fn": 2316620,
+            "tp": 1758269
+          },
+          "foreground_iou": 0.4113514219164827,
+          "background_iou": 0.7883778793959731,
+          "miou": 0.599864650656228,
+          "selection_counts": {
+            "pooled": 17
+          },
+          "foreground_precision": 0.8981060931108741,
+          "foreground_recall": 0.4314888086522111,
+          "foreground_dice": 0.5829184929121425
+        },
+        "dark_shadow": {
+          "views": 17,
+          "confusion": {
+            "tn": 9520602,
+            "fp": 52381,
+            "fn": 2779575,
+            "tp": 1295314
+          },
+          "foreground_iou": 0.31384280650405716,
+          "background_iou": 0.7707393075992843,
+          "miou": 0.5422910570516708,
+          "selection_counts": {
+            "dark_shadow": 17
+          },
+          "foreground_precision": 0.9611328972801709,
+          "foreground_recall": 0.31787712499653364,
+          "foreground_dice": 0.477747878133377
+        },
+        "low_contrast": {
+          "views": 17,
+          "confusion": {
+            "tn": 9168639,
+            "fp": 404344,
+            "fn": 2335961,
+            "tp": 1738928
+          },
+          "foreground_iou": 0.3882200367786181,
+          "background_iou": 0.7698952148905898,
+          "miou": 0.579057625834604,
+          "selection_counts": {
+            "low_contrast": 17
+          },
+          "foreground_precision": 0.8113426573948617,
+          "foreground_recall": 0.42674242169541304,
+          "foreground_dice": 0.5593062000163714
+        },
+        "glare_wave": {
+          "views": 17,
+          "confusion": {
+            "tn": 9461450,
+            "fp": 111533,
+            "fn": 2661578,
+            "tp": 1413311
+          },
+          "foreground_iou": 0.33759401226154456,
+          "background_iou": 0.7733379236083747,
+          "miou": 0.5554659679349596,
+          "selection_counts": {
+            "glare_wave": 17
+          },
+          "foreground_precision": 0.9268561242986167,
+          "foreground_recall": 0.3468342327852366,
+          "foreground_dice": 0.5047779956651505
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 17,
+          "confusion": {
+            "tn": 9439143,
+            "fp": 133840,
+            "fn": 2342536,
+            "tp": 1732353
+          },
+          "foreground_iou": 0.4116095381764899,
+          "background_iou": 0.7921722083612136,
+          "miou": 0.6018908732688517,
+          "selection_counts": {
+            "dark_shadow": 3,
+            "glare_wave": 2,
+            "low_contrast": 12
+          },
+          "foreground_precision": 0.9282818015071325,
+          "foreground_recall": 0.4251288808112319,
+          "foreground_dice": 0.5831776097350617
+        },
+        "global_fg_oracle": {
+          "views": 17,
+          "confusion": {
+            "tn": 9439143,
+            "fp": 133840,
+            "fn": 2342536,
+            "tp": 1732353
+          },
+          "foreground_iou": 0.4116095381764899,
+          "background_iou": 0.7921722083612136,
+          "miou": 0.6018908732688517,
+          "selection_counts": {
+            "dark_shadow": 3,
+            "glare_wave": 2,
+            "low_contrast": 12
+          },
+          "foreground_precision": 0.9282818015071325,
+          "foreground_recall": 0.4251288808112319,
+          "foreground_dice": 0.5831776097350617
+        }
+      },
+      "mae_minus_pooled_fg_pp": -3.3132298420858355,
+      "mae_minus_pooled_miou_pp": -2.001159129380803
+    },
+    "20250506": {
+      "images": 13,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 13,
+          "confusion": {
+            "tn": 9125285,
+            "fp": 20929,
+            "fn": 1097236,
+            "tp": 193158
+          },
+          "foreground_iou": 0.1473000931120708,
+          "background_iou": 0.8908409764288399,
+          "miou": 0.5190705347704553,
+          "selection_counts": {
+            "low_contrast": 7,
+            "dark_shadow": 6
+          },
+          "foreground_precision": 0.9022406778552644,
+          "foreground_recall": 0.1496891647047336,
+          "foreground_dice": 0.25677692174244804
+        },
+        "pooled": {
+          "views": 13,
+          "confusion": {
+            "tn": 9129801,
+            "fp": 16413,
+            "fn": 1118942,
+            "tp": 171452
+          },
+          "foreground_iou": 0.13119917478250423,
+          "background_iou": 0.8893971996139172,
+          "miou": 0.5102981871982107,
+          "selection_counts": {
+            "pooled": 13
+          },
+          "foreground_precision": 0.9126340723391797,
+          "foreground_recall": 0.13286794575920222,
+          "foreground_dice": 0.23196476395543678
+        },
+        "dark_shadow": {
+          "views": 13,
+          "confusion": {
+            "tn": 9127612,
+            "fp": 18602,
+            "fn": 1113704,
+            "tp": 176690
+          },
+          "foreground_iou": 0.1349813139230372,
+          "background_iou": 0.8896379093868002,
+          "miou": 0.5123096116549187,
+          "selection_counts": {
+            "dark_shadow": 13
+          },
+          "foreground_precision": 0.9047477623251337,
+          "foreground_recall": 0.13692717108108066,
+          "foreground_dice": 0.23785645149782658
+        },
+        "low_contrast": {
+          "views": 13,
+          "confusion": {
+            "tn": 9125278,
+            "fp": 20936,
+            "fn": 1095701,
+            "tp": 194693
+          },
+          "foreground_iou": 0.14846987409729054,
+          "background_iou": 0.8909738071444647,
+          "miou": 0.5197218406208777,
+          "selection_counts": {
+            "low_contrast": 13
+          },
+          "foreground_precision": 0.9029073083861633,
+          "foreground_recall": 0.1508787238626342,
+          "foreground_dice": 0.25855249222621435
+        },
+        "glare_wave": {
+          "views": 13,
+          "confusion": {
+            "tn": 9127346,
+            "fp": 18868,
+            "fn": 1117896,
+            "tp": 172498
+          },
+          "foreground_iou": 0.1317520862898335,
+          "background_iou": 0.8892486538043727,
+          "miou": 0.5105003700471031,
+          "selection_counts": {
+            "glare_wave": 13
+          },
+          "foreground_precision": 0.9014035931147644,
+          "foreground_recall": 0.13367855089220812,
+          "foreground_dice": 0.2328285282366915
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 13,
+          "confusion": {
+            "tn": 9121584,
+            "fp": 24630,
+            "fn": 1090052,
+            "tp": 200342
+          },
+          "foreground_iou": 0.15234855029261823,
+          "background_iou": 0.891104627410034,
+          "miou": 0.5217265888513262,
+          "selection_counts": {
+            "dark_shadow": 5,
+            "low_contrast": 7,
+            "glare_wave": 1
+          },
+          "foreground_precision": 0.8905197091193571,
+          "foreground_recall": 0.15525645655512968,
+          "foreground_dice": 0.2644140095528077
+        },
+        "global_fg_oracle": {
+          "views": 13,
+          "confusion": {
+            "tn": 9121584,
+            "fp": 24630,
+            "fn": 1090052,
+            "tp": 200342
+          },
+          "foreground_iou": 0.15234855029261823,
+          "background_iou": 0.891104627410034,
+          "miou": 0.5217265888513262,
+          "selection_counts": {
+            "dark_shadow": 5,
+            "low_contrast": 7,
+            "glare_wave": 1
+          },
+          "foreground_precision": 0.8905197091193571,
+          "foreground_recall": 0.15525645655512968,
+          "foreground_dice": 0.2644140095528077
+        }
+      },
+      "mae_minus_pooled_fg_pp": 1.610091832956656,
+      "mae_minus_pooled_miou_pp": 0.8772347572244543
+    },
+    "20250531": {
+      "images": 21,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 21,
+          "confusion": {
+            "tn": 5076790,
+            "fp": 1011824,
+            "fn": 3176254,
+            "tp": 7594268
+          },
+          "foreground_iou": 0.6445463407711843,
+          "background_iou": 0.5479613956723398,
+          "miou": 0.5962538682217621,
+          "selection_counts": {
+            "low_contrast": 18,
+            "glare_wave": 2,
+            "dark_shadow": 1
+          },
+          "foreground_precision": 0.8824293302930064,
+          "foreground_recall": 0.7050974873826914,
+          "foreground_dice": 0.783859140714678
+        },
+        "pooled": {
+          "views": 21,
+          "confusion": {
+            "tn": 5382949,
+            "fp": 705665,
+            "fn": 2995842,
+            "tp": 7774680
+          },
+          "foreground_iou": 0.6774619479449054,
+          "background_iou": 0.5925450021443222,
+          "miou": 0.6350034750446139,
+          "selection_counts": {
+            "pooled": 21
+          },
+          "foreground_precision": 0.9167881731226737,
+          "foreground_recall": 0.7218480218507515,
+          "foreground_dice": 0.8077225820530577
+        },
+        "dark_shadow": {
+          "views": 21,
+          "confusion": {
+            "tn": 5438608,
+            "fp": 650006,
+            "fn": 3478903,
+            "tp": 7291619
+          },
+          "foreground_iou": 0.6384660148812734,
+          "background_iou": 0.568445083504947,
+          "miou": 0.6034555491931102,
+          "selection_counts": {
+            "dark_shadow": 21
+          },
+          "foreground_precision": 0.9181520154880141,
+          "foreground_recall": 0.676997735114417,
+          "foreground_dice": 0.7793460579376594
+        },
+        "low_contrast": {
+          "views": 21,
+          "confusion": {
+            "tn": 5186968,
+            "fp": 901646,
+            "fn": 3190133,
+            "tp": 7580389
+          },
+          "foreground_iou": 0.6494413891232546,
+          "background_iou": 0.5590159964486584,
+          "miou": 0.6042286927859565,
+          "selection_counts": {
+            "low_contrast": 21
+          },
+          "foreground_precision": 0.8936993304083277,
+          "foreground_recall": 0.7038088776012899,
+          "foreground_dice": 0.7874682827844633
+        },
+        "glare_wave": {
+          "views": 21,
+          "confusion": {
+            "tn": 4823894,
+            "fp": 1264720,
+            "fn": 2684581,
+            "tp": 8085941
+          },
+          "foreground_iou": 0.6718552896568262,
+          "background_iou": 0.549844611911624,
+          "miou": 0.6108499507842251,
+          "selection_counts": {
+            "glare_wave": 21
+          },
+          "foreground_precision": 0.8647453907269229,
+          "foreground_recall": 0.7507473639624894,
+          "foreground_dice": 0.8037242144261597
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 21,
+          "confusion": {
+            "tn": 5431628,
+            "fp": 656986,
+            "fn": 2554173,
+            "tp": 8216349
+          },
+          "foreground_iou": 0.7189974402118117,
+          "background_iou": 0.6284579268238358,
+          "miou": 0.6737276835178237,
+          "selection_counts": {
+            "dark_shadow": 6,
+            "glare_wave": 8,
+            "low_contrast": 7
+          },
+          "foreground_precision": 0.9259595180391589,
+          "foreground_recall": 0.7628552265154837,
+          "foreground_dice": 0.8365311354078784
+        },
+        "global_fg_oracle": {
+          "views": 21,
+          "confusion": {
+            "tn": 5431945,
+            "fp": 656669,
+            "fn": 2554213,
+            "tp": 8216309
+          },
+          "foreground_iou": 0.7190138853896815,
+          "background_iou": 0.6284916960619482,
+          "miou": 0.6737527907258148,
+          "selection_counts": {
+            "dark_shadow": 7,
+            "glare_wave": 8,
+            "low_contrast": 6
+          },
+          "foreground_precision": 0.9259922655054481,
+          "foreground_recall": 0.7628515126750588,
+          "foreground_dice": 0.83654226588948
+        }
+      },
+      "mae_minus_pooled_fg_pp": -3.2915607173721106,
+      "mae_minus_pooled_miou_pp": -3.874960682285178
+    },
+    "20250605": {
+      "images": 15,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 15,
+          "confusion": {
+            "tn": 2580322,
+            "fp": 621473,
+            "fn": 3047601,
+            "tp": 5792844
+          },
+          "foreground_iou": 0.6122272461038026,
+          "background_iou": 0.4128914218270054,
+          "miou": 0.512559333965404,
+          "selection_counts": {
+            "low_contrast": 12,
+            "dark_shadow": 2,
+            "glare_wave": 1
+          },
+          "foreground_precision": 0.903111586159524,
+          "foreground_recall": 0.6552661093417809,
+          "foreground_dice": 0.7594800889060085
+        },
+        "pooled": {
+          "views": 15,
+          "confusion": {
+            "tn": 2789957,
+            "fp": 411838,
+            "fn": 3153018,
+            "tp": 5687427
+          },
+          "foreground_iou": 0.6147052570700658,
+          "background_iou": 0.43903054267686553,
+          "miou": 0.5268678998734657,
+          "selection_counts": {
+            "pooled": 15
+          },
+          "foreground_precision": 0.932477437855217,
+          "foreground_recall": 0.6433417096085096,
+          "foreground_dice": 0.7613838555099128
+        },
+        "dark_shadow": {
+          "views": 15,
+          "confusion": {
+            "tn": 2897244,
+            "fp": 304551,
+            "fn": 3153922,
+            "tp": 5686523
+          },
+          "foreground_iou": 0.6218179865797645,
+          "background_iou": 0.4558484904220877,
+          "miou": 0.5388332385009261,
+          "selection_counts": {
+            "dark_shadow": 15
+          },
+          "foreground_precision": 0.9491658757678506,
+          "foreground_recall": 0.6432394523126381,
+          "foreground_dice": 0.7668159950440679
+        },
+        "low_contrast": {
+          "views": 15,
+          "confusion": {
+            "tn": 2582346,
+            "fp": 619449,
+            "fn": 3230918,
+            "tp": 5609527
+          },
+          "foreground_iou": 0.5929799001976133,
+          "background_iou": 0.40143964140790983,
+          "miou": 0.4972097708027615,
+          "selection_counts": {
+            "low_contrast": 15
+          },
+          "foreground_precision": 0.90055363835083,
+          "foreground_recall": 0.6345299359930411,
+          "foreground_dice": 0.7444913776050188
+        },
+        "glare_wave": {
+          "views": 15,
+          "confusion": {
+            "tn": 2464574,
+            "fp": 737221,
+            "fn": 2702579,
+            "tp": 6137866
+          },
+          "foreground_iou": 0.6408519570425613,
+          "background_iou": 0.41741495372752474,
+          "miou": 0.529133455385043,
+          "selection_counts": {
+            "glare_wave": 15
+          },
+          "foreground_precision": 0.8927692115023417,
+          "foreground_recall": 0.6942937827224761,
+          "foreground_dice": 0.7811209954585057
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 15,
+          "confusion": {
+            "tn": 2907211,
+            "fp": 294584,
+            "fn": 2608569,
+            "tp": 6231876
+          },
+          "foreground_iou": 0.6821955354493128,
+          "background_iou": 0.5003492035955063,
+          "miou": 0.5912723695224096,
+          "selection_counts": {
+            "glare_wave": 6,
+            "dark_shadow": 5,
+            "low_contrast": 4
+          },
+          "foreground_precision": 0.9548631264115616,
+          "foreground_recall": 0.7049278627942371,
+          "foreground_dice": 0.8110775722242052
+        },
+        "global_fg_oracle": {
+          "views": 15,
+          "confusion": {
+            "tn": 2907211,
+            "fp": 294584,
+            "fn": 2608569,
+            "tp": 6231876
+          },
+          "foreground_iou": 0.6821955354493128,
+          "background_iou": 0.5003492035955063,
+          "miou": 0.5912723695224096,
+          "selection_counts": {
+            "glare_wave": 6,
+            "dark_shadow": 5,
+            "low_contrast": 4
+          },
+          "foreground_precision": 0.9548631264115616,
+          "foreground_recall": 0.7049278627942371,
+          "foreground_dice": 0.8110775722242052
+        }
+      },
+      "mae_minus_pooled_fg_pp": -0.2478010966263211,
+      "mae_minus_pooled_miou_pp": -1.4308565908061732
+    },
+    "20250616": {
+      "images": 30,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 30,
+          "confusion": {
+            "tn": 5856201,
+            "fp": 395821,
+            "fn": 6263589,
+            "tp": 11568869
+          },
+          "foreground_iou": 0.634666004398989,
+          "background_iou": 0.46791171441809754,
+          "miou": 0.5512888594085432,
+          "selection_counts": {
+            "low_contrast": 23,
+            "glare_wave": 6,
+            "dark_shadow": 1
+          },
+          "foreground_precision": 0.966917571621162,
+          "foreground_recall": 0.6487534696562863,
+          "foreground_dice": 0.7765084765830609
+        },
+        "pooled": {
+          "views": 30,
+          "confusion": {
+            "tn": 5889423,
+            "fp": 362599,
+            "fn": 5055610,
+            "tp": 12776848
+          },
+          "foreground_iou": 0.7022153324389145,
+          "background_iou": 0.5208361043231686,
+          "miou": 0.6115257183810416,
+          "selection_counts": {
+            "pooled": 30
+          },
+          "foreground_precision": 0.9724037853343448,
+          "foreground_recall": 0.7164939348237915,
+          "foreground_dice": 0.82506051855706
+        },
+        "dark_shadow": {
+          "views": 30,
+          "confusion": {
+            "tn": 5984570,
+            "fp": 267452,
+            "fn": 5325295,
+            "tp": 12507163
+          },
+          "foreground_iou": 0.6910069166089776,
+          "background_iou": 0.5169220122416964,
+          "miou": 0.603964464425337,
+          "selection_counts": {
+            "dark_shadow": 30
+          },
+          "foreground_precision": 0.9790637917463657,
+          "foreground_recall": 0.701370669147237,
+          "foreground_dice": 0.8172727264707736
+        },
+        "low_contrast": {
+          "views": 30,
+          "confusion": {
+            "tn": 5714814,
+            "fp": 537208,
+            "fn": 6058389,
+            "tp": 11774069
+          },
+          "foreground_iou": 0.6409517189915157,
+          "background_iou": 0.4642260928575009,
+          "miou": 0.5525889059245083,
+          "selection_counts": {
+            "low_contrast": 30
+          },
+          "foreground_precision": 0.9563645590948852,
+          "foreground_recall": 0.6602605765284854,
+          "foreground_dice": 0.7811950974223997
+        },
+        "glare_wave": {
+          "views": 30,
+          "confusion": {
+            "tn": 6135255,
+            "fp": 116767,
+            "fn": 6237243,
+            "tp": 11595215
+          },
+          "foreground_iou": 0.6460008719039402,
+          "background_iou": 0.4912422788690928,
+          "miou": 0.5686215753865165,
+          "selection_counts": {
+            "glare_wave": 30
+          },
+          "foreground_precision": 0.9900301247047681,
+          "foreground_recall": 0.650230887968445,
+          "foreground_dice": 0.7849338149580767
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 30,
+          "confusion": {
+            "tn": 6087838,
+            "fp": 164184,
+            "fn": 5033629,
+            "tp": 12798829
+          },
+          "foreground_iou": 0.7111787298986111,
+          "background_iou": 0.5394317084588208,
+          "miou": 0.625305219178716,
+          "selection_counts": {
+            "dark_shadow": 13,
+            "glare_wave": 9,
+            "low_contrast": 8
+          },
+          "foreground_precision": 0.9873344260319726,
+          "foreground_recall": 0.717726574766081,
+          "foreground_dice": 0.8312150185980269
+        },
+        "global_fg_oracle": {
+          "views": 30,
+          "confusion": {
+            "tn": 6085563,
+            "fp": 166459,
+            "fn": 5031498,
+            "tp": 12800960
+          },
+          "foreground_iou": 0.7112072354131085,
+          "background_iou": 0.539331963784351,
+          "miou": 0.6252695995987297,
+          "selection_counts": {
+            "dark_shadow": 14,
+            "glare_wave": 8,
+            "low_contrast": 8
+          },
+          "foreground_precision": 0.9871632897803333,
+          "foreground_recall": 0.7178460759587938,
+          "foreground_dice": 0.8312344883714957
+        }
+      },
+      "mae_minus_pooled_fg_pp": -6.754932803992553,
+      "mae_minus_pooled_miou_pp": -6.023685897249842
+    },
+    "20250723": {
+      "images": 24,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 24,
+          "confusion": {
+            "tn": 17088470,
+            "fp": 311415,
+            "fn": 900276,
+            "tp": 967423
+          },
+          "foreground_iou": 0.44395245039956605,
+          "background_iou": 0.9337879595704104,
+          "miou": 0.6888702049849882,
+          "selection_counts": {
+            "glare_wave": 12,
+            "low_contrast": 11,
+            "dark_shadow": 1
+          },
+          "foreground_precision": 0.7564859661661603,
+          "foreground_recall": 0.517975862277594,
+          "foreground_dice": 0.6149128390989841
+        },
+        "pooled": {
+          "views": 24,
+          "confusion": {
+            "tn": 16922368,
+            "fp": 477517,
+            "fn": 849815,
+            "tp": 1017884
+          },
+          "foreground_iou": 0.434025693155769,
+          "background_iou": 0.9272682838622005,
+          "miou": 0.6806469885089848,
+          "selection_counts": {
+            "pooled": 24
+          },
+          "foreground_precision": 0.6806762868287503,
+          "foreground_recall": 0.544993599075654,
+          "foreground_dice": 0.6053248490975588
+        },
+        "dark_shadow": {
+          "views": 24,
+          "confusion": {
+            "tn": 17027253,
+            "fp": 372632,
+            "fn": 962054,
+            "tp": 905645
+          },
+          "foreground_iou": 0.4042460689960546,
+          "background_iou": 0.9273123606390371,
+          "miou": 0.6657792148175459,
+          "selection_counts": {
+            "dark_shadow": 24
+          },
+          "foreground_precision": 0.7084888486611275,
+          "foreground_recall": 0.48489879793264334,
+          "foreground_dice": 0.5757481938832337
+        },
+        "low_contrast": {
+          "views": 24,
+          "confusion": {
+            "tn": 16779482,
+            "fp": 620403,
+            "fn": 807731,
+            "tp": 1059968
+          },
+          "foreground_iou": 0.42601468910840473,
+          "background_iou": 0.9215639213832277,
+          "miou": 0.6737893052458163,
+          "selection_counts": {
+            "low_contrast": 24
+          },
+          "foreground_precision": 0.6307940329843826,
+          "foreground_recall": 0.5675261377770187,
+          "foreground_dice": 0.5974899029613283
+        },
+        "glare_wave": {
+          "views": 24,
+          "confusion": {
+            "tn": 17130096,
+            "fp": 269789,
+            "fn": 1000329,
+            "tp": 867370
+          },
+          "foreground_iou": 0.40578941261892465,
+          "background_iou": 0.9309726506441719,
+          "miou": 0.6683810316315483,
+          "selection_counts": {
+            "glare_wave": 24
+          },
+          "foreground_precision": 0.7627517348057747,
+          "foreground_recall": 0.464405667080188,
+          "foreground_dice": 0.5773118064148123
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 24,
+          "confusion": {
+            "tn": 17006537,
+            "fp": 393348,
+            "fn": 824706,
+            "tp": 1042993
+          },
+          "foreground_iou": 0.4612876247154526,
+          "background_iou": 0.9331642614092135,
+          "miou": 0.6972259430623331,
+          "selection_counts": {
+            "low_contrast": 9,
+            "dark_shadow": 6,
+            "glare_wave": 9
+          },
+          "foreground_precision": 0.7261458107789167,
+          "foreground_recall": 0.558437414165773,
+          "foreground_dice": 0.6313440515247999
+        },
+        "global_fg_oracle": {
+          "views": 24,
+          "confusion": {
+            "tn": 17006076,
+            "fp": 393809,
+            "fn": 824200,
+            "tp": 1043499
+          },
+          "foreground_iou": 0.4614173374580147,
+          "background_iou": 0.9331648749443388,
+          "miou": 0.6972911062011767,
+          "selection_counts": {
+            "low_contrast": 9,
+            "dark_shadow": 5,
+            "glare_wave": 10
+          },
+          "foreground_precision": 0.726009317418396,
+          "foreground_recall": 0.5587083357650242,
+          "foreground_dice": 0.6314655309353354
+        }
+      },
+      "mae_minus_pooled_fg_pp": 0.9926757243797046,
+      "mae_minus_pooled_miou_pp": 0.8223216476003437
+    },
+    "20250811": {
+      "images": 32,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 32,
+          "confusion": {
+            "tn": 12281479,
+            "fp": 259251,
+            "fn": 7082616,
+            "tp": 6066766
+          },
+          "foreground_iou": 0.4524522373011477,
+          "background_iou": 0.6258605948241447,
+          "miou": 0.5391564160626462,
+          "selection_counts": {
+            "low_contrast": 29,
+            "dark_shadow": 2,
+            "glare_wave": 1
+          },
+          "foreground_precision": 0.9590182890751004,
+          "foreground_recall": 0.4613727093790415,
+          "foreground_dice": 0.623018403884819
+        },
+        "pooled": {
+          "views": 32,
+          "confusion": {
+            "tn": 12202422,
+            "fp": 338308,
+            "fn": 6654137,
+            "tp": 6495245
+          },
+          "foreground_iou": 0.4815683782767842,
+          "background_iou": 0.6357127663348748,
+          "miou": 0.5586405723058295,
+          "selection_counts": {
+            "pooled": 32
+          },
+          "foreground_precision": 0.9504931036607165,
+          "foreground_recall": 0.49395819514559697,
+          "foreground_dice": 0.6500791800603866
+        },
+        "dark_shadow": {
+          "views": 32,
+          "confusion": {
+            "tn": 12299086,
+            "fp": 241644,
+            "fn": 6210406,
+            "tp": 6938976
+          },
+          "foreground_iou": 0.5181810564776739,
+          "background_iou": 0.6559115138410814,
+          "miou": 0.5870462851593776,
+          "selection_counts": {
+            "dark_shadow": 32
+          },
+          "foreground_precision": 0.9663477527010202,
+          "foreground_recall": 0.527703583331901,
+          "foreground_dice": 0.6826340695883847
+        },
+        "low_contrast": {
+          "views": 32,
+          "confusion": {
+            "tn": 12246989,
+            "fp": 293741,
+            "fn": 7091521,
+            "tp": 6057861
+          },
+          "foreground_iou": 0.4506289944680265,
+          "background_iou": 0.623819907355504,
+          "miou": 0.5372244509117652,
+          "selection_counts": {
+            "low_contrast": 32
+          },
+          "foreground_precision": 0.9537532420954588,
+          "foreground_recall": 0.46069549124057696,
+          "foreground_dice": 0.6212877257886064
+        },
+        "glare_wave": {
+          "views": 32,
+          "confusion": {
+            "tn": 12201973,
+            "fp": 338757,
+            "fn": 6727811,
+            "tp": 6421571
+          },
+          "foreground_iou": 0.4760902152624613,
+          "background_iou": 0.6332587921420724,
+          "miou": 0.5546745037022669,
+          "selection_counts": {
+            "glare_wave": 32
+          },
+          "foreground_precision": 0.9498904491024696,
+          "foreground_recall": 0.48835534628167315,
+          "foreground_dice": 0.6450692651977352
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 32,
+          "confusion": {
+            "tn": 12315717,
+            "fp": 225013,
+            "fn": 6081633,
+            "tp": 7067749
+          },
+          "foreground_iou": 0.5284537356643049,
+          "background_iou": 0.6613401854533713,
+          "miou": 0.5948969605588381,
+          "selection_counts": {
+            "low_contrast": 10,
+            "dark_shadow": 15,
+            "glare_wave": 7
+          },
+          "foreground_precision": 0.9691457091291338,
+          "foreground_recall": 0.5374966671437487,
+          "foreground_dice": 0.6914880356972342
+        },
+        "global_fg_oracle": {
+          "views": 32,
+          "confusion": {
+            "tn": 12315717,
+            "fp": 225013,
+            "fn": 6081633,
+            "tp": 7067749
+          },
+          "foreground_iou": 0.5284537356643049,
+          "background_iou": 0.6613401854533713,
+          "miou": 0.5948969605588381,
+          "selection_counts": {
+            "low_contrast": 10,
+            "dark_shadow": 15,
+            "glare_wave": 7
+          },
+          "foreground_precision": 0.9691457091291338,
+          "foreground_recall": 0.5374966671437487,
+          "foreground_dice": 0.6914880356972342
+        }
+      },
+      "mae_minus_pooled_fg_pp": -2.911614097563653,
+      "mae_minus_pooled_miou_pp": -1.9484156243183337
+    },
+    "20250901": {
+      "images": 49,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 49,
+          "confusion": {
+            "tn": 11111303,
+            "fp": 143803,
+            "fn": 11943793,
+            "tp": 16139085
+          },
+          "foreground_iou": 0.5717670100852452,
+          "background_iou": 0.47895820400787126,
+          "miou": 0.5253626070465582,
+          "selection_counts": {
+            "low_contrast": 47,
+            "glare_wave": 2
+          },
+          "foreground_precision": 0.9911684585682835,
+          "foreground_recall": 0.5746948371886955,
+          "foreground_dice": 0.7275467755926947
+        },
+        "pooled": {
+          "views": 49,
+          "confusion": {
+            "tn": 11094003,
+            "fp": 161103,
+            "fn": 11898810,
+            "tp": 16184068
+          },
+          "foreground_iou": 0.5730094493407286,
+          "background_iou": 0.4791415413271777,
+          "miou": 0.5260754953339531,
+          "selection_counts": {
+            "pooled": 49
+          },
+          "foreground_precision": 0.9901436944281586,
+          "foreground_recall": 0.5762966317056251,
+          "foreground_dice": 0.7285518209453672
+        },
+        "dark_shadow": {
+          "views": 49,
+          "confusion": {
+            "tn": 11075408,
+            "fp": 179698,
+            "fn": 11927188,
+            "tp": 16155690
+          },
+          "foreground_iou": 0.571628361123204,
+          "background_iou": 0.4777528919269163,
+          "miou": 0.5246906265250602,
+          "selection_counts": {
+            "dark_shadow": 49
+          },
+          "foreground_precision": 0.9889994654549987,
+          "foreground_recall": 0.5752861227399841,
+          "foreground_dice": 0.7274345198437058
+        },
+        "low_contrast": {
+          "views": 49,
+          "confusion": {
+            "tn": 11110903,
+            "fp": 144203,
+            "fn": 12057986,
+            "tp": 16024892
+          },
+          "foreground_iou": 0.5677133955154626,
+          "background_iou": 0.4765949964938156,
+          "miou": 0.5221541960046391,
+          "selection_counts": {
+            "low_contrast": 49
+          },
+          "foreground_precision": 0.9910815664080148,
+          "foreground_recall": 0.5706285516747963,
+          "foreground_dice": 0.7242566111120062
+        },
+        "glare_wave": {
+          "views": 49,
+          "confusion": {
+            "tn": 11135684,
+            "fp": 119422,
+            "fn": 11868283,
+            "tp": 16214595
+          },
+          "foreground_iou": 0.5749387461306348,
+          "background_iou": 0.4815766408634997,
+          "miou": 0.5282576934970673,
+          "selection_counts": {
+            "glare_wave": 49
+          },
+          "foreground_precision": 0.9926887550074179,
+          "foreground_recall": 0.577383664167184,
+          "foreground_dice": 0.7301093424022548
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 49,
+          "confusion": {
+            "tn": 11128512,
+            "fp": 126594,
+            "fn": 11645041,
+            "tp": 16437837
+          },
+          "foreground_iou": 0.5827062980831403,
+          "background_iou": 0.48595810323837657,
+          "miou": 0.5343322006607585,
+          "selection_counts": {
+            "dark_shadow": 13,
+            "low_contrast": 24,
+            "glare_wave": 12
+          },
+          "foreground_precision": 0.992357479710592,
+          "foreground_recall": 0.5853330630856282,
+          "foreground_dice": 0.7363416684306774
+        },
+        "global_fg_oracle": {
+          "views": 49,
+          "confusion": {
+            "tn": 11114756,
+            "fp": 140350,
+            "fn": 11635754,
+            "tp": 16447124
+          },
+          "foreground_iou": 0.5827513422631884,
+          "background_iou": 0.48555432168123,
+          "miou": 0.5341528319722092,
+          "selection_counts": {
+            "dark_shadow": 12,
+            "low_contrast": 28,
+            "glare_wave": 9
+          },
+          "foreground_precision": 0.991538796081911,
+          "foreground_recall": 0.5856637628094955,
+          "foreground_dice": 0.7363776314097548
+        }
+      },
+      "mae_minus_pooled_fg_pp": -0.12424392554833963,
+      "mae_minus_pooled_miou_pp": -0.07128882873949083
+    },
+    "20250905": {
+      "images": 42,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 42,
+          "confusion": {
+            "tn": 14016085,
+            "fp": 192684,
+            "fn": 8049662,
+            "tp": 11459841
+          },
+          "foreground_iou": 0.5816532448910368,
+          "background_iou": 0.6296977985555227,
+          "miou": 0.6056755217232797,
+          "selection_counts": {
+            "low_contrast": 31,
+            "dark_shadow": 2,
+            "glare_wave": 9
+          },
+          "foreground_precision": 0.9834641848011483,
+          "foreground_recall": 0.587397895271858,
+          "foreground_dice": 0.7355003339320535
+        },
+        "pooled": {
+          "views": 42,
+          "confusion": {
+            "tn": 14020227,
+            "fp": 188542,
+            "fn": 7951122,
+            "tp": 11558381
+          },
+          "foreground_iou": 0.5867780787382707,
+          "background_iou": 0.6326848358595266,
+          "miou": 0.6097314572988987,
+          "selection_counts": {
+            "pooled": 42
+          },
+          "foreground_precision": 0.9839496692027351,
+          "foreground_recall": 0.5924487671469643,
+          "foreground_dice": 0.7395843018008521
+        },
+        "dark_shadow": {
+          "views": 42,
+          "confusion": {
+            "tn": 13968747,
+            "fp": 240022,
+            "fn": 8063093,
+            "tp": 11446410
+          },
+          "foreground_iou": 0.5795790025329723,
+          "background_iou": 0.6271925984455183,
+          "miou": 0.6033858004892454,
+          "selection_counts": {
+            "dark_shadow": 42
+          },
+          "foreground_precision": 0.9794614814855381,
+          "foreground_recall": 0.5867094615377952,
+          "foreground_dice": 0.7338398416332128
+        },
+        "low_contrast": {
+          "views": 42,
+          "confusion": {
+            "tn": 14009103,
+            "fp": 199666,
+            "fn": 8009833,
+            "tp": 11499670
+          },
+          "foreground_iou": 0.5834680295247354,
+          "background_iou": 0.6305123517672264,
+          "miou": 0.6069901906459809,
+          "selection_counts": {
+            "low_contrast": 42
+          },
+          "foreground_precision": 0.9829335613576702,
+          "foreground_recall": 0.5894394131926375,
+          "foreground_dice": 0.7369495545797138
+        },
+        "glare_wave": {
+          "views": 42,
+          "confusion": {
+            "tn": 14035431,
+            "fp": 173338,
+            "fn": 8041121,
+            "tp": 11468382
+          },
+          "foreground_iou": 0.58265887531175,
+          "background_iou": 0.6308090062467725,
+          "miou": 0.6067339407792612,
+          "selection_counts": {
+            "glare_wave": 42
+          },
+          "foreground_precision": 0.9851106193930107,
+          "foreground_recall": 0.5878356819238296,
+          "foreground_dice": 0.73630380418772
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 42,
+          "confusion": {
+            "tn": 14029116,
+            "fp": 179653,
+            "fn": 7861533,
+            "tp": 11647970
+          },
+          "foreground_iou": 0.5915931591989012,
+          "background_iou": 0.6356558238305937,
+          "miou": 0.6136244915147475,
+          "selection_counts": {
+            "low_contrast": 24,
+            "dark_shadow": 7,
+            "glare_wave": 11
+          },
+          "foreground_precision": 0.9848107265508885,
+          "foreground_recall": 0.5970408369705779,
+          "foreground_dice": 0.7433974640814222
+        },
+        "global_fg_oracle": {
+          "views": 42,
+          "confusion": {
+            "tn": 14019154,
+            "fp": 189615,
+            "fn": 7854006,
+            "tp": 11655497
+          },
+          "foreground_iou": 0.591676084177982,
+          "background_iou": 0.6354211562235484,
+          "miou": 0.6135486202007652,
+          "selection_counts": {
+            "glare_wave": 13,
+            "dark_shadow": 8,
+            "low_contrast": 21
+          },
+          "foreground_precision": 0.9839921311001534,
+          "foreground_recall": 0.5974266489515392,
+          "foreground_dice": 0.7434629320117628
+        }
+      },
+      "mae_minus_pooled_fg_pp": -0.5124833847233945,
+      "mae_minus_pooled_miou_pp": -0.40559355756190074
+    },
+    "20250911": {
+      "images": 50,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 50,
+          "confusion": {
+            "tn": 29104324,
+            "fp": 834671,
+            "fn": 1165198,
+            "tp": 9036607
+          },
+          "foreground_iou": 0.8187946043646541,
+          "background_iou": 0.9357041991091041,
+          "miou": 0.877249401736879,
+          "selection_counts": {
+            "low_contrast": 47,
+            "glare_wave": 1,
+            "dark_shadow": 2
+          },
+          "foreground_precision": 0.9154444844932946,
+          "foreground_recall": 0.8857851135166767,
+          "foreground_dice": 0.9003706107327908
+        },
+        "pooled": {
+          "views": 50,
+          "confusion": {
+            "tn": 28902547,
+            "fp": 1036448,
+            "fn": 1022112,
+            "tp": 9179693
+          },
+          "foreground_iou": 0.8168256222742093,
+          "background_iou": 0.9335114212808993,
+          "miou": 0.8751685217775542,
+          "selection_counts": {
+            "pooled": 50
+          },
+          "foreground_precision": 0.898547993807055,
+          "foreground_recall": 0.899810670758753,
+          "foreground_dice": 0.8991788890028409
+        },
+        "dark_shadow": {
+          "views": 50,
+          "confusion": {
+            "tn": 28841519,
+            "fp": 1097476,
+            "fn": 1052258,
+            "tp": 9149547
+          },
+          "foreground_iou": 0.809745947551884,
+          "background_iou": 0.9306341695832692,
+          "miou": 0.8701900585675766,
+          "selection_counts": {
+            "dark_shadow": 50
+          },
+          "foreground_precision": 0.8928980641499488,
+          "foreground_recall": 0.8968557034760025,
+          "foreground_dice": 0.8948725080967965
+        },
+        "low_contrast": {
+          "views": 50,
+          "confusion": {
+            "tn": 29105347,
+            "fp": 833648,
+            "fn": 1179611,
+            "tp": 9022194
+          },
+          "foreground_iou": 0.8175644443413423,
+          "background_iou": 0.9353036893747747,
+          "miou": 0.8764340668580586,
+          "selection_counts": {
+            "low_contrast": 50
+          },
+          "foreground_precision": 0.9154158518369105,
+          "foreground_recall": 0.8843723243092766,
+          "foreground_dice": 0.8996263619556172
+        },
+        "glare_wave": {
+          "views": 50,
+          "confusion": {
+            "tn": 28521587,
+            "fp": 1417408,
+            "fn": 898650,
+            "tp": 9303155
+          },
+          "foreground_iou": 0.8006699765293914,
+          "background_iou": 0.9248951079111262,
+          "miou": 0.8627825422202589,
+          "selection_counts": {
+            "glare_wave": 50
+          },
+          "foreground_precision": 0.8677860481767609,
+          "foreground_recall": 0.9119126468306343,
+          "foreground_dice": 0.8893023007720732
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 50,
+          "confusion": {
+            "tn": 29078136,
+            "fp": 860859,
+            "fn": 916484,
+            "tp": 9285321
+          },
+          "foreground_iou": 0.8393386077711481,
+          "background_iou": 0.9423978153118284,
+          "miou": 0.8908682115414883,
+          "selection_counts": {
+            "low_contrast": 21,
+            "glare_wave": 17,
+            "dark_shadow": 12
+          },
+          "foreground_precision": 0.9151543733700762,
+          "foreground_recall": 0.9101645248071297,
+          "foreground_dice": 0.9126526287492349
+        },
+        "global_fg_oracle": {
+          "views": 50,
+          "confusion": {
+            "tn": 29100938,
+            "fp": 838057,
+            "fn": 934183,
+            "tp": 9267622
+          },
+          "foreground_iou": 0.8394690078553518,
+          "background_iou": 0.9425961266442995,
+          "miou": 0.8910325672498256,
+          "selection_counts": {
+            "low_contrast": 22,
+            "glare_wave": 17,
+            "dark_shadow": 11
+          },
+          "foreground_precision": 0.9170706886692126,
+          "foreground_recall": 0.9084296357360291,
+          "foreground_dice": 0.912729710879004
+        }
+      },
+      "mae_minus_pooled_fg_pp": 0.19689820904448263,
+      "mae_minus_pooled_miou_pp": 0.20808799593248217
+    },
+    "20251009": {
+      "images": 50,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 50,
+          "confusion": {
+            "tn": 23732775,
+            "fp": 1595497,
+            "fn": 4941323,
+            "tp": 9871205
+          },
+          "foreground_iou": 0.6016083593241721,
+          "background_iou": 0.7840466646481395,
+          "miou": 0.6928275119861558,
+          "selection_counts": {
+            "low_contrast": 38,
+            "glare_wave": 3,
+            "dark_shadow": 9
+          },
+          "foreground_precision": 0.8608582485181877,
+          "foreground_recall": 0.666409204424795,
+          "foreground_dice": 0.7512552688948648
+        },
+        "pooled": {
+          "views": 50,
+          "confusion": {
+            "tn": 24146572,
+            "fp": 1181700,
+            "fn": 4756563,
+            "tp": 10055965
+          },
+          "foreground_iou": 0.6287246249084357,
+          "background_iou": 0.8026160688599422,
+          "miou": 0.715670346884189,
+          "selection_counts": {
+            "pooled": 50
+          },
+          "foreground_precision": 0.894844703058865,
+          "foreground_recall": 0.6788824297918626,
+          "foreground_dice": 0.7720453357101807
+        },
+        "dark_shadow": {
+          "views": 50,
+          "confusion": {
+            "tn": 23494624,
+            "fp": 1833648,
+            "fn": 3701980,
+            "tp": 11110548
+          },
+          "foreground_iou": 0.6674534739990734,
+          "background_iou": 0.8093151929924687,
+          "miou": 0.738384333495771,
+          "selection_counts": {
+            "dark_shadow": 50
+          },
+          "foreground_precision": 0.8583420708400893,
+          "foreground_recall": 0.7500777720048867,
+          "foreground_dice": 0.8005662339691096
+        },
+        "low_contrast": {
+          "views": 50,
+          "confusion": {
+            "tn": 23913283,
+            "fp": 1414989,
+            "fn": 4992404,
+            "tp": 9820124
+          },
+          "foreground_iou": 0.6051525935853279,
+          "background_iou": 0.7886790848594537,
+          "miou": 0.6969158392223909,
+          "selection_counts": {
+            "low_contrast": 50
+          },
+          "foreground_precision": 0.8740565404193087,
+          "foreground_recall": 0.6629607046143643,
+          "foreground_dice": 0.7540125418651156
+        },
+        "glare_wave": {
+          "views": 50,
+          "confusion": {
+            "tn": 24303791,
+            "fp": 1024481,
+            "fn": 5264226,
+            "tp": 9548302
+          },
+          "foreground_iou": 0.6029106885018504,
+          "background_iou": 0.7944363026517155,
+          "miou": 0.6986734955767829,
+          "selection_counts": {
+            "glare_wave": 50
+          },
+          "foreground_precision": 0.9031020498576392,
+          "foreground_recall": 0.6446098869821546,
+          "foreground_dice": 0.752269846132671
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 50,
+          "confusion": {
+            "tn": 24086006,
+            "fp": 1242266,
+            "fn": 3569927,
+            "tp": 11242601
+          },
+          "foreground_iou": 0.7002644194624983,
+          "background_iou": 0.8334777540981014,
+          "miou": 0.7668710867802999,
+          "selection_counts": {
+            "low_contrast": 16,
+            "glare_wave": 13,
+            "dark_shadow": 21
+          },
+          "foreground_precision": 0.900498259212533,
+          "foreground_recall": 0.7589927256171263,
+          "foreground_dice": 0.8237123725542309
+        },
+        "global_fg_oracle": {
+          "views": 50,
+          "confusion": {
+            "tn": 24312156,
+            "fp": 1016116,
+            "fn": 3573542,
+            "tp": 11238986
+          },
+          "foreground_iou": 0.710040986454683,
+          "background_iou": 0.8411982721914963,
+          "miou": 0.7756196293230897,
+          "selection_counts": {
+            "low_contrast": 17,
+            "glare_wave": 14,
+            "dark_shadow": 19
+          },
+          "foreground_precision": 0.9170862878171067,
+          "foreground_recall": 0.7587486754455418,
+          "foreground_dice": 0.8304373896052222
+        }
+      },
+      "mae_minus_pooled_fg_pp": -2.711626558426361,
+      "mae_minus_pooled_miou_pp": -2.284283489803318
+    },
+    "20251016": {
+      "images": 50,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 50,
+          "confusion": {
+            "tn": 27648268,
+            "fp": 273221,
+            "fn": 7261038,
+            "tp": 4958273
+          },
+          "foreground_iou": 0.39689896331664387,
+          "background_iou": 0.7858522498966604,
+          "miou": 0.5913756066066521,
+          "selection_counts": {
+            "low_contrast": 34,
+            "dark_shadow": 7,
+            "glare_wave": 9
+          },
+          "foreground_precision": 0.9477738099288654,
+          "foreground_recall": 0.40577353338498384,
+          "foreground_dice": 0.568257223663894
+        },
+        "pooled": {
+          "views": 50,
+          "confusion": {
+            "tn": 27631216,
+            "fp": 290273,
+            "fn": 7435314,
+            "tp": 4783997
+          },
+          "foreground_iou": 0.3824265459187132,
+          "background_iou": 0.7814964492123341,
+          "miou": 0.5819614975655236,
+          "selection_counts": {
+            "pooled": 50
+          },
+          "foreground_precision": 0.9427951212686752,
+          "foreground_recall": 0.39151119077008517,
+          "foreground_dice": 0.5532685220024701
+        },
+        "dark_shadow": {
+          "views": 50,
+          "confusion": {
+            "tn": 27756123,
+            "fp": 165366,
+            "fn": 7624251,
+            "tp": 4595060
+          },
+          "foreground_iou": 0.37102784351985924,
+          "background_iou": 0.7808565245793166,
+          "miou": 0.575942184049588,
+          "selection_counts": {
+            "dark_shadow": 50
+          },
+          "foreground_precision": 0.9652623525709674,
+          "foreground_recall": 0.3760490260048214,
+          "foreground_dice": 0.5412404208616424
+        },
+        "low_contrast": {
+          "views": 50,
+          "confusion": {
+            "tn": 27625045,
+            "fp": 296444,
+            "fn": 7193135,
+            "tp": 5026176
+          },
+          "foreground_iou": 0.40158791858741244,
+          "background_iou": 0.7867105454411245,
+          "miou": 0.5941492320142685,
+          "selection_counts": {
+            "low_contrast": 50
+          },
+          "foreground_precision": 0.9443048724124585,
+          "foreground_recall": 0.41133055701749466,
+          "foreground_dice": 0.573047060782533
+        },
+        "glare_wave": {
+          "views": 50,
+          "confusion": {
+            "tn": 27662713,
+            "fp": 258776,
+            "fn": 6671409,
+            "tp": 5547902
+          },
+          "foreground_iou": 0.4446115818875121,
+          "background_iou": 0.7996645149533295,
+          "miou": 0.6221380484204208,
+          "selection_counts": {
+            "glare_wave": 50
+          },
+          "foreground_precision": 0.9554347597714218,
+          "foreground_recall": 0.45402739974455186,
+          "foreground_dice": 0.61554481143864
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 50,
+          "confusion": {
+            "tn": 27626516,
+            "fp": 294973,
+            "fn": 5954165,
+            "tp": 6265146
+          },
+          "foreground_iou": 0.5006395891287109,
+          "background_iou": 0.8155271629589793,
+          "miou": 0.6580833760438451,
+          "selection_counts": {
+            "low_contrast": 27,
+            "dark_shadow": 13,
+            "glare_wave": 10
+          },
+          "foreground_precision": 0.955035419326997,
+          "foreground_recall": 0.5127249809747866,
+          "foreground_dice": 0.667234948025579
+        },
+        "global_fg_oracle": {
+          "views": 50,
+          "confusion": {
+            "tn": 27615305,
+            "fp": 306184,
+            "fn": 5947113,
+            "tp": 6272198
+          },
+          "foreground_iou": 0.5007545011195166,
+          "background_iou": 0.8153659545794066,
+          "miou": 0.6580602278494616,
+          "selection_counts": {
+            "low_contrast": 29,
+            "dark_shadow": 11,
+            "glare_wave": 10
+          },
+          "foreground_precision": 0.9534560321975829,
+          "foreground_recall": 0.513302100257535,
+          "foreground_dice": 0.6673369971517249
+        }
+      },
+      "mae_minus_pooled_fg_pp": 1.4472417397930648,
+      "mae_minus_pooled_miou_pp": 0.9414109041128493
+    },
+    "20251110": {
+      "images": 6,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 6,
+          "confusion": {
+            "tn": 2315675,
+            "fp": 5300,
+            "fn": 2079097,
+            "tp": 416824
+          },
+          "foreground_iou": 0.16664820901471722,
+          "background_iou": 0.5262811608537314,
+          "miou": 0.34646468493422433,
+          "selection_counts": {
+            "low_contrast": 6
+          },
+          "foreground_precision": 0.9874444476030739,
+          "foreground_recall": 0.16700208059469832,
+          "foreground_dice": 0.28568716383743226
+        },
+        "pooled": {
+          "views": 6,
+          "confusion": {
+            "tn": 2320003,
+            "fp": 972,
+            "fn": 2020938,
+            "tp": 474983
+          },
+          "foreground_iou": 0.19022961736846553,
+          "background_iou": 0.5343273805808638,
+          "miou": 0.3622784989746647,
+          "selection_counts": {
+            "pooled": 6
+          },
+          "foreground_precision": 0.9979577901272179,
+          "foreground_recall": 0.19030369951613052,
+          "foreground_dice": 0.3196519639446599
+        },
+        "dark_shadow": {
+          "views": 6,
+          "confusion": {
+            "tn": 2287806,
+            "fp": 33169,
+            "fn": 1075254,
+            "tp": 1420667
+          },
+          "foreground_iou": 0.5617305038571185,
+          "background_iou": 0.6736312539584345,
+          "miou": 0.6176808789077766,
+          "selection_counts": {
+            "dark_shadow": 6
+          },
+          "foreground_precision": 0.9771851845737759,
+          "foreground_recall": 0.5691954993767832,
+          "foreground_dice": 0.7193693181631173
+        },
+        "low_contrast": {
+          "views": 6,
+          "confusion": {
+            "tn": 2315675,
+            "fp": 5300,
+            "fn": 2079097,
+            "tp": 416824
+          },
+          "foreground_iou": 0.16664820901471722,
+          "background_iou": 0.5262811608537314,
+          "miou": 0.34646468493422433,
+          "selection_counts": {
+            "low_contrast": 6
+          },
+          "foreground_precision": 0.9874444476030739,
+          "foreground_recall": 0.16700208059469832,
+          "foreground_dice": 0.28568716383743226
+        },
+        "glare_wave": {
+          "views": 6,
+          "confusion": {
+            "tn": 2314896,
+            "fp": 6079,
+            "fn": 1630748,
+            "tp": 865173
+          },
+          "foreground_iou": 0.3457925659472422,
+          "background_iou": 0.5857940953857342,
+          "miou": 0.4657933306664882,
+          "selection_counts": {
+            "glare_wave": 6
+          },
+          "foreground_precision": 0.9930226845964198,
+          "foreground_recall": 0.3466347692895729,
+          "foreground_dice": 0.5138868718655085
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 6,
+          "confusion": {
+            "tn": 2292028,
+            "fp": 28947,
+            "fn": 1075254,
+            "tp": 1420667
+          },
+          "foreground_iou": 0.5626698108574388,
+          "background_iou": 0.6748743974567086,
+          "miou": 0.6187721041570737,
+          "selection_counts": {
+            "glare_wave": 1,
+            "dark_shadow": 5
+          },
+          "foreground_precision": 0.9800312359014193,
+          "foreground_recall": 0.5691954993767832,
+          "foreground_dice": 0.720139093937831
+        },
+        "global_fg_oracle": {
+          "views": 6,
+          "confusion": {
+            "tn": 2292028,
+            "fp": 28947,
+            "fn": 1075254,
+            "tp": 1420667
+          },
+          "foreground_iou": 0.5626698108574388,
+          "background_iou": 0.6748743974567086,
+          "miou": 0.6187721041570737,
+          "selection_counts": {
+            "glare_wave": 1,
+            "dark_shadow": 5
+          },
+          "foreground_precision": 0.9800312359014193,
+          "foreground_recall": 0.5691954993767832,
+          "foreground_dice": 0.720139093937831
+        }
+      },
+      "mae_minus_pooled_fg_pp": -2.3581408353748308,
+      "mae_minus_pooled_miou_pp": -1.5813814040440355
+    },
+    "20251117": {
+      "images": 9,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 9,
+          "confusion": {
+            "tn": 7225344,
+            "fp": 0,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou": 0.0,
+          "background_iou": 1.0,
+          "miou": 0.5,
+          "selection_counts": {
+            "low_contrast": 3,
+            "glare_wave": 6
+          },
+          "foreground_precision": 0.0,
+          "foreground_recall": 0.0,
+          "foreground_dice": 0.0
+        },
+        "pooled": {
+          "views": 9,
+          "confusion": {
+            "tn": 7197238,
+            "fp": 28106,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou": 0.0,
+          "background_iou": 0.9961100814023526,
+          "miou": 0.4980550407011763,
+          "selection_counts": {
+            "pooled": 9
+          },
+          "foreground_precision": 0.0,
+          "foreground_recall": 0.0,
+          "foreground_dice": 0.0
+        },
+        "dark_shadow": {
+          "views": 9,
+          "confusion": {
+            "tn": 7217250,
+            "fp": 8094,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou": 0.0,
+          "background_iou": 0.9988797765199829,
+          "miou": 0.49943988825999147,
+          "selection_counts": {
+            "dark_shadow": 9
+          },
+          "foreground_precision": 0.0,
+          "foreground_recall": 0.0,
+          "foreground_dice": 0.0
+        },
+        "low_contrast": {
+          "views": 9,
+          "confusion": {
+            "tn": 7223422,
+            "fp": 1922,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou": 0.0,
+          "background_iou": 0.9997339919040533,
+          "miou": 0.49986699595202666,
+          "selection_counts": {
+            "low_contrast": 9
+          },
+          "foreground_precision": 0.0,
+          "foreground_recall": 0.0,
+          "foreground_dice": 0.0
+        },
+        "glare_wave": {
+          "views": 9,
+          "confusion": {
+            "tn": 7225344,
+            "fp": 0,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou": 0.0,
+          "background_iou": 1.0,
+          "miou": 0.5,
+          "selection_counts": {
+            "glare_wave": 9
+          },
+          "foreground_precision": 0.0,
+          "foreground_recall": 0.0,
+          "foreground_dice": 0.0
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 9,
+          "confusion": {
+            "tn": 7225344,
+            "fp": 0,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou": 0.0,
+          "background_iou": 1.0,
+          "miou": 0.5,
+          "selection_counts": {
+            "dark_shadow": 6,
+            "low_contrast": 2,
+            "glare_wave": 1
+          },
+          "foreground_precision": 0.0,
+          "foreground_recall": 0.0,
+          "foreground_dice": 0.0
+        },
+        "global_fg_oracle": {
+          "views": 9,
+          "confusion": {
+            "tn": 7217250,
+            "fp": 8094,
+            "fn": 0,
+            "tp": 0
+          },
+          "foreground_iou": 0.0,
+          "background_iou": 0.9988797765199829,
+          "miou": 0.49943988825999147,
+          "selection_counts": {
+            "dark_shadow": 9
+          },
+          "foreground_precision": 0.0,
+          "foreground_recall": 0.0,
+          "foreground_dice": 0.0
+        }
+      },
+      "mae_minus_pooled_fg_pp": 0.0,
+      "mae_minus_pooled_miou_pp": 0.1944959298823712
+    },
+    "20251204": {
+      "images": 19,
+      "dates": 1,
+      "models": {
+        "mae": {
+          "views": 19,
+          "confusion": {
+            "tn": 11718216,
+            "fp": 26381,
+            "fn": 2337285,
+            "tp": 1171622
+          },
+          "foreground_iou": 0.3314077947822073,
+          "background_iou": 0.8321484301601164,
+          "miou": 0.5817781124711618,
+          "selection_counts": {
+            "dark_shadow": 11,
+            "low_contrast": 6,
+            "glare_wave": 2
+          },
+          "foreground_precision": 0.9779791870304164,
+          "foreground_recall": 0.3338994165419602,
+          "foreground_dice": 0.4978306362348122
+        },
+        "pooled": {
+          "views": 19,
+          "confusion": {
+            "tn": 11699893,
+            "fp": 44704,
+            "fn": 2731439,
+            "tp": 777468
+          },
+          "foreground_iou": 0.21878252853224509,
+          "background_iou": 0.8082249173737893,
+          "miou": 0.5135037229530172,
+          "selection_counts": {
+            "pooled": 19
+          },
+          "foreground_precision": 0.9456269491055399,
+          "foreground_recall": 0.22156985066859852,
+          "foreground_dice": 0.3590181569073203
+        },
+        "dark_shadow": {
+          "views": 19,
+          "confusion": {
+            "tn": 11703775,
+            "fp": 40822,
+            "fn": 2025230,
+            "tp": 1483677
+          },
+          "foreground_iou": 0.4179690900347604,
+          "background_iou": 0.8499580277951204,
+          "miou": 0.6339635589149404,
+          "selection_counts": {
+            "dark_shadow": 19
+          },
+          "foreground_precision": 0.9732226784012321,
+          "foreground_recall": 0.42283166809493666,
+          "foreground_dice": 0.5895320186768165
+        },
+        "low_contrast": {
+          "views": 19,
+          "confusion": {
+            "tn": 11574964,
+            "fp": 169633,
+            "fn": 2337285,
+            "tp": 1171622
+          },
+          "foreground_iou": 0.3185019056473492,
+          "background_iou": 0.8219756421762375,
+          "miou": 0.5702387739117933,
+          "selection_counts": {
+            "low_contrast": 19
+          },
+          "foreground_precision": 0.8735266597328621,
+          "foreground_recall": 0.3338994165419602,
+          "foreground_dice": 0.4831269553470585
+        },
+        "glare_wave": {
+          "views": 19,
+          "confusion": {
+            "tn": 11739612,
+            "fp": 4985,
+            "fn": 2952051,
+            "tp": 556856
+          },
+          "foreground_iou": 0.15847271344708375,
+          "background_iou": 0.798795208267899,
+          "miou": 0.4786339608574913,
+          "selection_counts": {
+            "glare_wave": 19
+          },
+          "foreground_precision": 0.9911273830140556,
+          "foreground_recall": 0.1586978509262286,
+          "foreground_dice": 0.2735890308120277
+        },
+        "per_image_fg_then_bg_oracle": {
+          "views": 19,
+          "confusion": {
+            "tn": 11729694,
+            "fp": 14903,
+            "fn": 1942056,
+            "tp": 1566851
+          },
+          "foreground_iou": 0.44464684531799387,
+          "background_iou": 0.8570169785118392,
+          "miou": 0.6508319119149165,
+          "selection_counts": {
+            "dark_shadow": 10,
+            "glare_wave": 8,
+            "low_contrast": 1
+          },
+          "foreground_precision": 0.9905781809307895,
+          "foreground_recall": 0.4465353456218703,
+          "foreground_dice": 0.6155786056074054
+        },
+        "global_fg_oracle": {
+          "views": 19,
+          "confusion": {
+            "tn": 11729694,
+            "fp": 14903,
+            "fn": 1942056,
+            "tp": 1566851
+          },
+          "foreground_iou": 0.44464684531799387,
+          "background_iou": 0.8570169785118392,
+          "miou": 0.6508319119149165,
+          "selection_counts": {
+            "dark_shadow": 10,
+            "glare_wave": 8,
+            "low_contrast": 1
+          },
+          "foreground_precision": 0.9905781809307895,
+          "foreground_recall": 0.4465353456218703,
+          "foreground_dice": 0.6155786056074054
+        }
+      },
+      "mae_minus_pooled_fg_pp": 11.26252662499622,
+      "mae_minus_pooled_miou_pp": 6.827438951814468
+    }
+  }
+}

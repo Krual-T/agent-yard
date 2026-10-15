@@ -1,0 +1,31 @@
+{
+  "image": "DJI_20250901110821_0101_V.jpeg",
+  "v1_image_shape": [
+    3024,
+    4032,
+    3
+  ],
+  "v2_image_shape": [
+    3024,
+    4032,
+    3
+  ],
+  "same_rgb": true,
+  "v1_mask_shape": [
+    3024,
+    4032
+  ],
+  "v2_mask_shape": [
+    3024,
+    4032
+  ],
+  "v1_mask_values": [
+    0,
+    255
+  ],
+  "v2_mask_values": [
+    0,
+    255
+  ],
+  "mask_disagreement_fraction": 0.9088887773473587
+}
