@@ -82,4 +82,21 @@ V2 的固定 test 与 V1 的划分并不相互独立：502 张中有 141 张源�
 
 图片由固定专家和原评测 batch 配对复现；单图计数与正式矩阵最大差 34 像素、前景 IoU 最大差约 0.0061 个百分点，图内分数取这次复现值，主报告仍使用正式矩阵。选择、逐图复现记录与生成代码保存在 `results-v2-original-20261015/visual_examples_manifest.json` 和 `visualize_examples.py`。
 
+## 原图叠加与旧 V2 模型对照
+
+本人要求把实际分割区域标回原图，并补充此前在 V2 上表现较好的模型。沿用上述四张样本，固定 896 中心区域和 V2 标注，以粉色 32% 透明填充加轮廓分别显示真值、MAE 和旧模型的分割区域；同时输出原图／真值／MAE 三列版、加入旧模型的四列版，以及各个独立图片。
+
+旧模型为 `checkpoints/refine-v2/best.pt`，MiT-B3、epoch 47。核对 checkpoint 配置确认使用 V2 `masks_v2`、896 输入。其历史 502 张结果为前景 IoU 90.62%、mIoU 92.19%，记录位于 `docs/analysis/v2-group-s42-legacy-exploration/test/`；该模型使用旧随机图像级划分，与本轮 test 存在训练日期／图像重叠。因此这里只作可视化参照，不能将其与 V1-only MAE 的差距解释为公平的独立日期泛化优势。
+
+本次只重推理同四张样本及原 batch 配对，没有重跑旧模型完整 502 张。两模型逐图前景 IoU 与各自保存值相差均小于 0.1 个百分点。以下使用本次实际生成叠加图的预测分数：
+
+| 图像 | MAE 前景 IoU | 旧 V2 前景 IoU | 四列叠加图 |
+| --- | ---: | ---: | --- |
+| DJI_20250531110324.jpg | 89.23% | 96.06% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/01-overlay-4panel.png) |
+| DJI_20250723093254.jpg | 65.33% | 67.80% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/02-overlay-4panel.png) |
+| DJI_20251016113147.jpg | 34.75% | 24.02% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/03-overlay-4panel.png) |
+| DJI_20250409145731.jpg | 0.00% | 99.01% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/04-overlay-4panel.png) |
+
+最后一张旧模型覆盖了 V2 标注的水面，MAE 全部预测背景；靠岸一张两模型均漏掉了大块 V2 标注区域，旧模型在该图更低。生成代码与精确记录为 `results-v2-original-20261015/visualize_overlays.py`、`overlay_examples_manifest.json`；图片位于远端本轮目录 `overlay_examples/` 和本地忽略目录 `tmp/mae-v2-original-test-20261015/overlay_examples/`。
+
 此次 V2 测试已被用于标注差异排查。后续如果据此修改方案，应把它视为已打开的开发证据。
