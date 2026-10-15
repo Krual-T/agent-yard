@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-taskiq-production-merge-20261015
+    resource: conversation://lifekernel/2026-10-15-taskiq-production-merge
+    author: human:tang-shaokun
   - id: owner-summary-audit-only-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-summary-audit
     author: human:tang-shaokun
@@ -187,7 +190,9 @@ sources:
 
 2026-10-15，针对本人发现 summary 出现“无法访问外部链接”的问题，只读核对原件、数据库、ES 与代码。两条样本公告原件均只有 41 字符的“请看附件”，对应 PDF 已独立解析并生成正常摘要；摘要生成仅使用当前 document 的正文，通用提示使模型输出拒答，非空检查将其保存为 completed，公告检索随后直接读取该中文摘要。全库 13,921 份活动摘要中，以明确第一人称拒答开头识别到至少 399 份文档，原文摘要 391、中文 85（有重叠），全部标记完成；其输入均不超过 384 字符。两条样本的错误英文摘要也实际存在于 ES。此数字为措辞筛选下限，不代表全部质量问题；本轮未修改业务代码或正式数据。完整证据见[摘要内容诊断](../../research/darpa/2026-10-15-summary-content-diagnosis.md)。
 
-2026-10-14，按本人“准备让 Taskiq 正式全面接管”的要求完成实现与隔离验收；本人明确切换正式服务前再次确认。实现 `95e992c`、验收文档 `12be768` 保存在 `codex/taskiq-production`，已纳入 develop `084c2b9`，没有文本冲突。API、导入、附件与定时维护默认转向 Taskiq，补齐消息恢复、FAQ 重放、文档预算和满并发停止清理。完整非 external 回归 1,468 passed／32 排除，治理 44 passed，独立审阅通过；附件并发峰值 10，五槽文档停止后均可重新领取。正式工作区尚未合入，未推送、部署或重启，原正式参数保持不变；接管时须先暂停生产者并排空旧 Celery。实现范围、提交与实际验收边界见[正式全面接管准备](../../research/darpa/2026-10-12-taskiq-peer-integration.md#正式全面接管准备2026-10-14)。
+2026-10-15，按本人“合并进来”的授权，Taskiq 全面接管实现已合入开发机后端正式工作区的 `develop`。隔离分支先纳入新增的 `186851e`、`0ee7188`，没有文本冲突，合并源码 `6192e5b` 的提交门禁通过：业务 398 passed／4 external 排除、治理 44 passed。正式工作区快进后 HEAD 为说明文档提交 `0f0ae10`；原有测试助手 Prompt 未提交差异完整保留。未推送、重启或切换服务，正式切换仍需本人确认并先排空 Celery。证据见[全面接管实现合入 develop](../../research/darpa/2026-10-12-taskiq-peer-integration.md#全面接管实现合入-develop2026-10-15)。
+
+2026-10-14，按本人“准备让 Taskiq 正式全面接管”的要求完成实现与隔离验收；本人明确切换正式服务前再次确认。实现 `95e992c`、验收文档 `12be768` 保存在 `codex/taskiq-production`，已纳入 develop `084c2b9`，没有文本冲突。API、导入、附件与定时维护默认转向 Taskiq，补齐消息恢复、FAQ 重放、文档预算和满并发停止清理。完整非 external 回归 1,468 passed／32 排除，治理 44 passed，独立审阅通过；附件并发峰值 10，五槽文档停止后均可重新领取。当日未合入正式工作区、未推送、部署或重启，原正式参数保持不变；接管时须先暂停生产者并排空旧 Celery。实现范围、提交与实际验收边界见[正式全面接管准备](../../research/darpa/2026-10-12-taskiq-peer-integration.md#正式全面接管准备2026-10-14)。
 
 2026-10-14，后续按本人关于“完整替换 Celery”的追问核查 `d584d30`：当前 Taskiq 只覆盖知识库 12 个任务，API 和整包导入默认投递仍为 Celery；Agent 附件解析、Sandbox 定时清理、Skill digest 清理及正式进程管理尚未迁移。当前 Agent 主循环和 Bash 工具直接异步执行，不能把保留的 Sandbox Celery 任务注册全部视为活跃依赖。Taskiq 的独立数据库／目录与运行资源限制也尚未解除，不能据两个缺陷修复认定已具备全仓替换能力。详见[全仓替换范围核查](../../research/darpa/2026-10-12-taskiq-peer-integration.md#全仓替换范围核查2026-10-14)；本轮没有修改后端或切换服务。
 

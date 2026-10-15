@@ -222,6 +222,18 @@ Redis Streams 增加消息续租、原子接管、保存结果成功后确认并
 
 最终门禁：**1,468 passed、32 external deselected**，业务测试耗时 1,269.17 秒；治理自测 **44 passed**，行为关联和测试规则检查通过，未扩大 baseline。实现提交 `95e992c`，验收文档提交 `12be768`；分支 `codex/taskiq-production` 工作区干净。fullstack 的服务操作说明以独立提交 `9ede9b1` 更新为后台 worker 与调度进程入口，并指向 Taskiq 切换步骤。
 
-后端实现仍保存在隔离工作区 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/merge-taskiq-develop-20261014`，未合入正式工作区、未推送、未部署或重启。正式工作区原有测试助手 Prompt 修改保留。准备版本的业务 worker 默认并发 5、维护 worker 默认并发 2；附件十并发验收不改变正式配置。
+截至 2026-10-14 验收完成，后端实现保存在隔离工作区 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/merge-taskiq-develop-20261014`，当日未合入正式工作区、未推送、未部署或重启。正式工作区原有测试助手 Prompt 修改保留。准备版本的业务 worker 默认并发 5、维护 worker 默认并发 2；附件十并发验收不改变正式配置。次日源码合并结果见下节。
 
-下一步等待本人确认正式切换：暂停生产者与 beat，运行只读旧队列检查并排空 Celery；停止旧消费者后，将验收版本合入部署工作区，通过 fullstack `./service/backend-start.sh` 启动 Taskiq 组合；核对真实知识库与附件任务后恢复写入。旧消息没有排空或消费者状态不明时保留现场，不删除队列。完整验收日志在上述隔离工作区的 `.test-impact/taskiq-production-commit.log`，定向日志保留在同一忽略目录。
+正式切换仍等待本人确认：暂停生产者与 beat，运行只读旧队列检查并排空 Celery；停止旧消费者后，确认部署工作区使用已验收版本，通过 fullstack `./service/backend-start.sh` 启动 Taskiq 组合；核对真实知识库与附件任务后恢复写入。旧消息没有排空或消费者状态不明时保留现场，不删除队列。完整验收日志在上述隔离工作区的 `.test-impact/taskiq-production-commit.log`，定向日志保留在同一忽略目录。
+
+## 全面接管实现合入 develop（2026-10-15）
+
+本人授权“合并进来”。本次完成源码合并，正式服务切换仍按此前约定另行确认。
+
+合并时正式 `develop` 为 `0ee7188`，比准备版本的基线新增 `186851e`（固定知识上下文）与 `0ee7188`（ContextBuilder 抽象基类）。在隔离分支 `codex/taskiq-production` 纳入这两次提交，生成合并提交 `6192e5b`；没有文本冲突，也没有重叠修改文件。
+
+最终源码通过提交门禁：自动选中 48 个测试文件，**398 passed、4 external deselected**，业务测试耗时 464.72 秒；治理 **44 passed**，行为关联和测试规则检查通过。验证包括 Agent 上下文与能力装配、会话及知识库权限、检索、API 资源生命周期、Taskiq 完整服务装配和启动停止。前一日完整回归已通过的 Taskiq 并发与故障恢复代码未受这两次 Agent 改动影响，本次没有重复完整测试集合。日志为隔离工作区的 `.test-impact/taskiq-production-merge-20261015.log`。
+
+正式工作区 `develop` 已从 `0ee7188` 快进至合并提交 `6192e5b`，并纳入状态说明提交 **`0f0ae10`**。原有 `app/modules/agent/applications/test/assistants/main/prompts/zh.md` 未提交差异在合并前后逐字相同，未提交到本任务；隔离工作区干净。
+
+本次未推送、重启或切换正式服务，没有改变生产并发参数。下一次正式启动应遵循后端 `docs/taskiq-production.md` 的暂停生产者、排空 Celery、停止旧消费者和启动 Taskiq 流程，并在执行前取得本人确认。
