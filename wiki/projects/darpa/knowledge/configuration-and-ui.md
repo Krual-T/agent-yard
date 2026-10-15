@@ -1,0 +1,51 @@
+---
+type: Note
+title: "DARPA 知识库配置、归属与材料界面"
+description: "配置复制、metadata 权威位置、范围过滤与材料浏览"
+status: stable
+generated:
+  by: process:codex
+sources:
+  - id: local-ingestion-progress-proposal
+    resource: ../../../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
+    author: system:jarvis
+  - id: knowledge-inspection-ui
+    resource: ../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md
+    author: system:jarvis
+  - id: knowledge-base-config-decisions
+    resource: ../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md
+    author: system:jarvis
+  - id: ingestion-implementation
+    resource: ../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md
+    author: system:jarvis
+  - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
+    author: process:codex
+---
+
+# DARPA 知识库配置、归属与材料界面
+
+## 配置与数据归属
+
+截至 2026-10-12 的已确认设计：创建知识库时独立复制统一默认 `KnowledgeBaseConfiguration`，保存到已有配置列；处理配置只读，不提供配置修改 API 或单文档覆盖，名称和说明可编辑。摘要开关为 `indexing_strategy.summary_enabled`，默认开启。[配置决定](../../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md)
+
+已批准父段 4096／子段 1024 字符、父重叠 200／子派生 204、auto、`token_limit=0`、`languages=[en]`；这是选定参数，未声称实测最优。Markdown/TXT/HTML 使用 builtin，PDF／受支持图片使用 paddleocr_vl，Word/PPT/Excel 使用 AnyDoc。图片增强、英文描述、重复 OCR 保留；单文档摘要、向量及关键词开启；问题生成、整库简介、ASR/Wiki/graph/extract 关闭，FAQ 配置为空。早期串行直接调用和材料并发 1 已被[后台队列](../task-queue.md)替代。
+
+DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 Excel 模板规则，共享解析、图片、索引与摘要。目录从 SQL 文档 metadata 读取直接归属，再查项目、公告及映射表；同一文档可出现在多个分组，复用 document_id。ES 只传播已实现的 DARPA 归属字段，项目／公告范围在召回前过滤，同时选择取交集。
+
+每库自定义属性、SQL JSONB 权威、允许过滤属性传播 ES、数值／日期映射与更新同步属于后续讨论；通用属性传播尚未实施。现有 `custom_metadata` 并不会自动进入 DARPA 范围索引。[metadata 讨论](../../../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md#2-文档-metadata向量过滤与关系数据库)
+
+## 材料浏览和摘要
+
+知识库是独立一级界面，详情不显示平台侧栏或其他库；保留登录和管理员权限。列表以材料、综合状态为主，类型标签跟标题，原件大小放详情；正文完成但摘要处理中显示“处理中”，摘要失败为“部分失败”。
+
+详情四页签为内容／分段／材料信息／处理日志，可并排看原件和正文；摘要默认中文、可切换原文。父子块按 `parent_chunk_id` 递归、同层按 `chunk_index` 排序，展示“完整上下文”和“检索片段”，命中定位保留祖先；历史批次日志继续可查。10 月 11 日已修复每层每页 30 项的真实分页、展开请求子项和刷新等待，早期“前端一次取全库再分页”已被替代。
+
+中文摘要保存在原 summary chunk 的 `metadata.summary_zh`（status/content/error_message），不增加 chunk 或向量；两个版本分别基于同一正文，中文失败仅补中文并保留原摘要索引。真实 HTTP、父关联与检索检查通过，浏览器完整交互尚未验收。内容质量另见[摘要核查](summary-quality.md)。
+
+## 文件与延后事项
+
+开发机当前文件存储为脚本所在后端目录的 `data/knowledge/objects`，数据库保留相对对象路径；本地完成后若迁移成果，需同时迁移原件和解析资源、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置独立，不能将本地文件路径视为线上已可访问。
+
+本人询问应用图片增强与 Paddle 能力是否重叠。实读代码：Paddle 请求关闭 `useOcrForImageBlock` 和 `useChartRecognition`；后端图片增强对可关联图片各执行一次 VLM OCR 和描述，由同一个 enabled 控制，没有复用 Paddle OCR 结果的跳过判断。单独图片经 Paddle 解析后还保留原图，存在再次OCR路径；PDF插图可补充未解析的图片内容。本人明确“重复ocr先不管”，本轮保留。结构化提取指业务字段/实体/关系提取，当前配置校验禁止开启。
+
+项目在研／非在研和公告状态细节曾由本人暂缓；页面上线不等于该状态已完整入库。实现与验证集中于[材料检查界面](../../../../research/darpa/2026-10-09-knowledge-inspection-ui.md)、[配置实现](../../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。

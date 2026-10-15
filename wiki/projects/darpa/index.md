@@ -1,0 +1,13 @@
+# darpa
+
+## 目录
+
+* [agent](agent/)
+* [knowledge](knowledge/)
+
+## 文档
+
+* [DARPA 开发环境历史与提交映射](development-history.md) - Git 身份修复、旧提交映射及初始部署的历史边界
+* [DARPA 全域实体与字段来源](entity-model.md) - 业务实体、资料版本、预算及 Award 链路的建模依据与未决项
+* [DARPA 后台任务与 Taskiq 切换](task-queue.md) - 正式队列已切换、恢复语义和历史故障验证
+* [DARPA 测试与提交门禁](testing-governance.md) - 变更影响选测、Git 环境隔离和开发规则入口

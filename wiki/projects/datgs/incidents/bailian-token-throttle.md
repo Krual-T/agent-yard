@@ -26,7 +26,7 @@ sources:
 - 19:53:35.134–19:53:36.908，下一次 `dashscope/deepseek-v4-pro` 调用失败。Langfuse generation `10f3621dd84c9111` 返回 HTTP 429、`type=insufficient_quota`、`code=insufficient_quota`，request ID `c4dee524-b260-9e09-a0db-76ed7b790781`；没有生成输出。
 - 官方错误码文档将这条消息对应到 TPS/TPM Token 吞吐限流。不能仅因错误文案出现 quota / billing 就判断账户余额不足。当前未读取百炼控制台的实际限额与同账号汇总负载，因此不能精确断定命中了 TPS 还是 TPM、阈值多少或各会话的贡献。
 - 这一轮前四次成功调用的输入分别为 143727、154157、158548、159083 Token；大上下文会增加吞吐压力，但不据此把本次认定为上下文窗口超限。
-- 日志 `/root/datgs-backend/logs/2026-09-28/datgs_2026-09-28.log` 第 208363–208365 行记录 RateLimitError、计费失败和运行失败。数据库 Turn 为 `failed`，并非此前[残句被标为完成](datgs-prod-short-answer-stop.md)的同类故障。
+- 日志 `/root/datgs-backend/logs/2026-09-28/datgs_2026-09-28.log` 第 208363–208365 行记录 RateLimitError、计费失败和运行失败。数据库 Turn 为 `failed`，并非此前[残句被标为完成](short-answer-stop.md)的同类故障。
 
 ## 追问后的恢复
 

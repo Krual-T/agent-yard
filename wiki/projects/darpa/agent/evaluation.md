@@ -1,0 +1,38 @@
+---
+type: Note
+title: "DARPA 对标评测设计与 S01 样板"
+description: "模糊需求场景、参考证据与当前评审样板的验证范围"
+status: stable
+generated:
+  by: process:codex
+sources:
+  - id: benchmarking-presentation-review-20261014
+    resource: ../../../../research/darpa/benchmarking-eval/presentation-review-20261014.md
+    author: system:jarvis
+  - id: benchmarking-s01-judging-trial-20261014
+    resource: ../../../../research/darpa/benchmarking-eval/s01/trial-report.md
+    author: system:jarvis
+  - id: benchmarking-eval-draft-20261014
+    resource: ../../../../research/darpa/benchmarking-eval/README.md
+    author: system:jarvis
+  - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
+    author: process:codex
+---
+
+# DARPA 对标评测设计与 S01 样板
+
+截至 2026-10-14，已形成评测设计与 S01 答案评审样板；尚未完成真实完整业务会话验收。应用本身已实现，早期“尚未注册”已被后续[应用实现](benchmarking.md)替代。
+
+汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../../../../research/darpa/benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。
+
+同日，汤少坤质疑场景是否为测试而测试，并明确主要难度包括用户不知道对标项目、不了解具体情况，甚至描述模糊，要求题目不能过于简单。评测草案据此将18题定位为辅助局部能力检查，新增[6个模糊需求主场景候选](../../../../research/darpa/benchmarking-eval/discovery-scenarios.json)。新场景须由Agent理解需求、按需澄清、发现与区分候选、核对证据并形成判断；不预先限定唯一正确项目。这6个场景仍是助手编写的候选，尚待真实业务验证与参考证据标注。
+
+汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。本人明确：评测只针对当前 `benchmarking`；知识库、Chat及各正式业务模块联动同一套评测管理，暂不测试页面操作，也不扩展为其他应用的评测。已保存[专项技术设计](../../../../research/darpa/benchmarking-eval/system-design.md)及[S01 结构示例](../../../../research/darpa/benchmarking-eval/case-format.example.json)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
+
+同日本人进一步提出：使用Codex Skill操作这套评测，制作便于Codex与DARPA系统交流的工具，包括发起会话、回复模型提问等动作。专项设计据此改为Codex主持、工具执行动作、系统运行benchmarking并保存记录；前端继续管理同一套数据。薄CLI、具体工具契约及执行/评审上下文分离是当前技术方案，尚未创建或安装Skill、实现工具，也未改变远端系统。
+
+本人随后要求先完成一个小而关键的成果：S01答案评审样板；说明另一Agent正在开发业务Agent使用的查询工具，本工作流先复用现有能力，不接管工具开发。Jarvis已完成[S01评审包](../../../../research/darpa/benchmarking-eval/s01/review-pack.md)、10份助手编写的练习回答及[两轮试判报告](../../../../research/darpa/benchmarking-eval/s01/trial-report.md)。首轮两个独立上下文在8份回答的总判上全部一致，分项31/32一致；修订事实归属等规则并补证后，7份复核回答的总判及28个分项一致。原评审保留各自首轮上下文复核，属于回归复核。未收录的3DSoC候选补充官方依据后由待核查转通过；虚构用户条件、只介绍不支持选择、目标当成果等边界均保留实例。结果只支持该评审样板的初步可用性，不代表真实用户场景、业务人工验收、跨模型可靠性或应用成绩；下一步需用真实完整会话试评。
+
+当日晚间，汤少坤明确要求评测内容组织风格，并反馈刚使用的三段benchmarking对话标题跳脱、不专业、不正式。Jarvis只读审阅三段真实会话的四份主要答复，其中一份来自本人要求“用项目名+描述来回复 这样有点乱”后的改写。已保存[原句分析与改写方向](../../../../research/darpa/benchmarking-eval/presentation-review-20261014.md)、公开答复开发样本和表达评审草案：分别检查标题语气、组织是否响应用户要求、信息层次与重复、证据边界及引用呈现。当前标签为Jarvis作者试评，未经过独立校准，也未全面复核技术事实。用户要求适用于本benchmarking的专业表达，不推广为所有聊天的固定模板。本轮没有修改运行中的应用Prompt或Skill。
+
+正式盲测须另选项目及文档家族，与公开开发题隔离。现有 gold 和表达标签属于助手草案，未经过独立业务审阅或全面技术事实复核。

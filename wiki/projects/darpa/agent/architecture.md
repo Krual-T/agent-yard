@@ -1,0 +1,47 @@
+---
+type: Note
+title: "DARPA Agent 角色、资源与平行对话"
+description: "Harness 与应用角色边界、Prompt 资源及 persona 业务定位"
+status: stable
+generated:
+  by: process:codex
+sources:
+  - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
+    author: process:codex
+  - id: assistant-prompt-resources-20261013
+    resource: ../../../../research/darpa/2026-10-13-assistant-prompt-resources.md
+    author: system:jarvis
+  - id: manuscript-inspection-20261013
+    resource: ../../../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md
+    author: system:jarvis
+  - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
+    author: process:codex
+---
+
+# DARPA Agent 角色、资源与平行对话
+
+截至 2026-10-15，业务应用已包括 test、persona、benchmarking；早期只有 chat/persona 的注册快照已由后续实现替代。异步协作另见[消息机制](async-messaging.md)。
+
+## 已确认工程组织
+
+2026-10-13，本人进一步确认 Agent 定义改用完整 `model_id`，六个内置子智能体统一为 `deepseek/deepseek-v4-pro`；应用角色统一在 `assistants/` 下，主角色直接位于 `main/`，专属子角色位于 `subagent/<role>/`。Chat 直接引用内置角色，仅保留增加知识库工具的 `chat/researcher`。本人选择删除 Wiki Fixer 专用角色并保留底层工具；删除前开发库历史会话含已删除记录数量为零。本人还确认合并并行的 `Path(__file__).parent` Prompt 定位修改，最终通过 `prompt_paths` 有序列表声明与共享资源。后端提交 `291eaa6`，工作区干净；门禁治理 28 passed、相关业务 450 passed／12 deselected，安装包 18 组渲染对照通过、9 份资源齐全。本人确认本轮按相关测试及提交门禁验收，全量回归已中断，不计为通过。未推送、部署或重启。详见[模型与目录验证记录](../../../../research/darpa/2026-10-13-assistant-prompt-resources.md#模型-id应用角色目录与-path-定位验证)。
+
+Harness 提供 Agent 定义基础能力和六个内置子智能体，Applications 定义业务主智能体及专属子智能体，也可复用内置角色。整份 Prompt 可继承复用，共享片段通过静态 Jinja include 展开；后续已采用 `prompt_paths` 有序路径声明。该结构已完成渲染、安装包资源和相关回归验证。
+
+模块已有 `app/modules/agent/AGENTS.md`、Harness、Applications 及各应用的开发说明。本人要求先讨论并确认业务场景再修改，不能只凭当前代码猜业务意图；所有 AGENTS.md 以中文为主体，保留必要英文术语、标识符、路径和命令。
+
+## 平行对话
+
+2026-10-14 按本人要求回查与刘洋的聊天，恢复 `persona` 的业务背景：刘洋在 10 月 8 日说明正式名称为“平行对话”，用户从组织结构图中选择人物，站在 DARPA 局长或办公室负责人的角度回答问题。同日分享的《顾问 agent 与可插拔 soul 方案》提出共用一个顾问 Agent，人物的身份、判断方式、表达习惯和已知观点由各自 soul 提供，references 按需查阅，并结合联网核实当前事实。本人随后确认文档定位：用户选择 DARPA 人物作为咨询顾问，围绕自己的问题交流；应用结合公开资料、判断框架与表达习惯回答，按需查阅资料、联网或调研；已知事实和观点需要依据，新情境判断属于人物视角推演。该描述已写入 `persona/AGENTS.md`。
+
+本人在 10 月 9 日的方案反馈中明确：人物资源放在 `app/modules/agent/harness/personas/`；使用 `PersonaManager`；按需增加子 Agent 与 Skill，并保留使用 `knowledge_scope` 的能力；通过 `assistant_id`、`persona_id` 筛选会话。后续说明须采用这些反馈，不能直接沿用 10 月 8 日旧方案中的能力限制。10 月 13 日刘洋又提出整理其他主任及关键项目经理的材料，当时本人表示仍在处理对标镜鉴，尚未查看人物材料和确定编写标准；不能据此认为这些人物包均已完成。
+
+## 通用主 Prompt 与文件交付
+
+2026-10-13，本人与助手逐模块确认通用主 Prompt：角色说明与用户协作、持续推进目标，以及工具、文件和多智能体环境；任务决策改为“与用户协作”，按用户反馈精简，专业表达规则仅作用于对应应用。
+
+工作区交付文件使用 `../交付区/`。相对图片通过鉴权文件接口读取，下载回答和报告携带资源，Word/PDF 导出嵌入图片；正文与附件的交付能力已实现，不能把历史 51 行／1,142 字符当作后续 Prompt 的固定长度。依据见[主 Prompt 与文件交付研究目录](../../../../research/system-prompts/darpa-harness-comparison/)。
+
+2026-10-13，按本人要求将 DATGS 稿件辅助检查接入 DARPA，字数统计归入同一个 `check_manuscript(file_path)`；本人明确始终只报告字数，工具只接收文件路径，不设置篇幅目标或达标判断。主助手及写作、审验角色可用，保留七类非阻断疑点提示，支持工作区和 `../交付区/`。提交门禁 946 passed／2 skipped，定向复验 63 passed；全量回归受并行删除工具文件影响中断，不能称为全量通过。服务未重启，正式解析任务未操作。实现、统计口径与验证结果见[稿件辅助检查](../../../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md#darpa-稿件辅助检查)。
+
+对标应用的角色、方法和上下文分工见[调研与写作](research-and-writing.md)。

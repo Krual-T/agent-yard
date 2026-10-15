@@ -56,9 +56,9 @@ wiki-retrieval sync --wiki-root wiki
 这里索引近期可能用到的 Wiki 记忆，通常是短期记忆，也可包含当前相关的长期记忆。只保留主题提示与路径，沿用容量 5、最多固定 2 个入口的维护方式；固定仅避免容量淘汰，明确不再相关时仍可移除。入口可过时或被淘汰，Wiki 正文继续保留；当前没有按固定天数自动过期的机制。
 
 <!-- memory-recent:start -->
-- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 恢复硕士培养约束、蓝藻项目交付与 Agent 论文选题探索的独立行动线
+- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 毕业优先级、开题约束和第一第二创新点的当前推进方式
 - [LifeKernel 记忆存储与索引](wiki/decisions/lifekernel-memory-model.md) — Wiki 保存长期和短期记忆，AGENTS.md 提供通常指向近期短期记忆的索引
 - [多路信号与统一反馈的具身智能构想](wiki/research/embodied-feedback-agent-idea.md) — 同一模型多路感知、思考和行动的灵感，以及对简化方案的疑虑；目前不是主线，先保留
-- [DARPA 对标镜鉴实体与检索建模](wiki/projects/darpa-benchmark-retrieval-model.md) — 恢复 DARPA 交付协议、开发机知识库接入实现及待正式材料验收事项，保留实体关系与字段来源入口
+- [DARPA 对标镜鉴实体与检索建模](wiki/projects/darpa-benchmark-retrieval-model.md) — 业务关系、材料交付、知识库处理与质量问题的主题入口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

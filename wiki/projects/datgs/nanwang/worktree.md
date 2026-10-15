@@ -78,7 +78,7 @@ sources:
 
 ## 测试机配置来源与排查目标
 
-南网测试服务器现为 `root@47.98.132.245`，主机名 `iZbp1h7aq22bg74lqyuxd8Z`，x86_64。2026-09-29 按用户明确要求从 `39.107.193.134` 切换；LifeKernel 主机和开发机的 SSH 别名 `datgs-nanwang-test` 均已更新，并验证各自原有身份文件的公钥登录。身份资料见[设备与访问](../infrastructure/devices-and-access.md)。登录密码和其他凭据不保存到 Wiki 或 Git。
+南网测试服务器现为 `root@47.98.132.245`，主机名 `iZbp1h7aq22bg74lqyuxd8Z`，x86_64。2026-09-29 按用户明确要求从 `39.107.193.134` 切换；LifeKernel 主机和开发机的 SSH 别名 `datgs-nanwang-test` 均已更新，并验证各自原有身份文件的公钥登录。身份资料见[设备与访问](../../../infrastructure/devices-and-access.md)。登录密码和其他凭据不保存到 Wiki 或 Git。
 
 新机运行 `datgs-api`、`datgs-celery` 和 `c86-frontend-southnet-frontend-1` 等容器，部署目录 `/srv/nanwang-c86`，前端 `http://47.98.132.245:4520`，API 16042。开发机 `.env` 已从新机 `datgs-api` 的配置同步数据库、MinIO、模型、搜索及鉴权参数和密钥文件，保留独立 Redis、开发路径、沙箱及单连接池限制。数据库用户/schema 现为 `DATGS_C86`，MinIO bucket 为 `datgs`；`OSS_CUSTOM_DOMAIN` 为 `http://47.98.132.245:4520/api/public-artifacts`。旧 `.env` 和密钥在开发机忽略目录 `runtime/before-test-migration-20260929/` 受限备份。
 

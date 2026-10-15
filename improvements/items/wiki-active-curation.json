@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "wiki-active-curation",
+  "title": "Wiki 按主题分层并维护最新已确认状态",
+  "status": "observing",
+  "trigger": {
+    "date": "2026-10-15",
+    "source": "user-perception",
+    "summary": "目录只有一级、单页持续膨胀，按日期追加使已替代状态继续混在当前记忆中；本人要求写入规则并执行。",
+    "evidence_refs": [
+      "conversation://codex/01a13e70-1905-74a1-a1ad-7edadcd220d6"
+    ]
+  },
+  "change": {
+    "owner": "skill",
+    "commit": "07428e0",
+    "summary": "using-wiki 原位加入补充／替代／冲突判断、主题拆分与递归分组；AGENTS 记忆检查点调用。首轮整理 DARPA、硕士与蓝藻主题，并归类 DATGS 页面。",
+    "rollback": "按 Git 差异恢复 07428e0 中 using-wiki 与 AGENTS 的相关规则。页面整理可从任务提交的父版本逐页恢复，同时保留此后新增事实和入链，不整库覆盖。"
+  },
+  "measurement": {
+    "scope": "首轮静态验收固定为三个入口：darpa-dev-environment.md、darpa-benchmark-retrieval-model.md、hhu-masters-research-planning.md。字符数包含全文与 frontmatter，按 Unicode 码点计算；基线为 263ccb9。另核对三条确定已被后续证据替代的当前状态：benchmarking 尚未实现、Taskiq 尚未切换、TP−λFP 对照尚未执行。只反映本批整理，不能证明其他记忆准确或未来持续有效。",
+    "exclude_meta_discussion": true,
+    "minimum_volume": {
+      "three_day_characters": 50000,
+      "seven_day_characters": 150000
+    },
+    "meaningful_change_pct": 20,
+    "metrics": [
+      {
+        "key": "superseded_current_claims",
+        "label": "固定三案例仍被当作当前状态的数量",
+        "unit": "count",
+        "direction": "decrease",
+        "role": "primary"
+      },
+      {
+        "key": "entry_characters",
+        "label": "三个主题入口全文字符数",
+        "unit": "characters",
+        "direction": "decrease",
+        "role": "supporting"
+      }
+    ],
+    "windows": [
+      {
+        "id": "baseline-static",
+        "role": "baseline",
+        "start": "2026-10-15",
+        "end": "2026-10-15",
+        "minimum_characters": 1,
+        "snapshot": "snapshots/wiki-active-curation/baseline-static.json"
+      },
+      {
+        "id": "initial-curation",
+        "role": "diagnostic",
+        "start": "2026-10-15",
+        "end": "2026-10-15",
+        "minimum_characters": 1,
+        "compare_to": "baseline-static",
+        "snapshot": "snapshots/wiki-active-curation/initial-curation.json"
+      }
+    ],
+    "reproduction": "入口字符数分别读取 git show 263ccb9:<path> 与当前三个原路径，用 Unicode 码点计数后求和。三案例的当前结论分别查 wiki/projects/darpa/agent/benchmarking.md、wiki/projects/darpa/task-queue.md、wiki/projects/cyanobacteria/experiments/router-findings.md；历史叙述不计作当前断言。静态窗口只作本轮验收，后续真实写入任务出现同类问题时再复核规则，不安排自动监控。"
+  },
+  "decision": {
+    "user_perception": null,
+    "metric_result": "三个已替代状态均已更新并保留必要历史；入口总字符数 167590 → 7117，详细主题和来源另页保留。尚无发布后的用户体验反馈。",
+    "action": null,
+    "decided_at": null
+  }
+}

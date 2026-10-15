@@ -114,4 +114,4 @@ Codex 提供 `/compact` 和 `/status`。App Server 单独发送 `thread/tokenUsa
 
 实际用量为 0 或空时隐藏容量。整理过程继续使用已有运行、完成、失败与取消记录。本轮只调整容量算法和浮层；“整理后至新请求返回期间隐藏旧容量读数”仍是产品建议，未纳入本轮实现。
 
-实施、验证与部署状态见 [DARPA 开发环境记录](../../wiki/projects/darpa-dev-environment.md#上下文容量与压缩事件展示2026-10-15)。摘要输入只覆盖末尾约 4K 的问题仍需单独处理。
+实施、验证与部署状态见 [DARPA 上下文整理记录](../../wiki/projects/darpa/agent/context-memory.md)。摘要输入只覆盖末尾约 4K 的问题仍需单独处理。
