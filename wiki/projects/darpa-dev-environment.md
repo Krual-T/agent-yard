@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-git-history-normalization-20261015
+    resource: conversation://codex/01a13e22-61de-7c20-93b6-b65b96d1c9de
+    author: human:tang-shaokun
+  - id: git-history-normalization-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-git-history-normalization
+    author: system:jarvis
   - id: owner-context-compaction-research-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-context-compaction-research
     author: human:tang-shaokun
@@ -249,11 +255,19 @@ sources:
 
 # DARPA 开发机前后端联调环境
 
+## Git 历史整理（2026-10-15）
+
+汤少坤要求将开发机 DARPA 历史中的测试身份改为常用用户，将 `codex/` 分支前缀改为 `dev/`。在 `fayu-dev-tsk` 的 fullstack 和独立 backend 仓库完成：前端 10 条、后端 19 条分支更名；后端 36 个提交的作者或提交者由 `Test User`／`Test <test@example.com>` 统一为 `Shaokun.Tang <shaokun.tang@outlook.com>`，包括已有 stash 的两个内部提交；两个仓库各修正一条合并说明中的旧分支前缀。后端仓库的 `user.name`、`user.email` 已设置为上述常用身份。其他作者身份保持不变。
+
+全部 143 个候选范围内提交逐项核对文件树、父提交映射、作者与提交者、日期和说明，实际产生 52 个新提交对象；代码内容、时间与合并关系保留。后端 24 个工作树的修改、暂存内容与暂存条目验证一致，原有一份 stash 保留原内容和数量。前端 8 个工作树保留：其中 6 个与备份一致，另两个由并行任务新增提交并推进至 `406ceda`，已核实新提交继承整理后的 `27c7a79`，没有恢复旧历史。后端 `develop` 整理后为 `854098c`；两个仓库的 Git 完整性检查通过，全部当前引用中均无测试身份或 `codex/` 合并说明。本次没有推送中央 Git 远程或操作业务服务。
+
+完整备份及新旧提交映射保存在开发机 `/home/tsk/.local/share/lifekernel/backups/darpa-git-cleanup-20261015-JpQtOQ/`：`fullstack/original.git`、`backend/original.git` 保存原历史，两个子目录的 `commit-map.txt` 保存提交对应关系；`state.json` 保存原引用、工作树与分支更名记录，各 `worktree-*` 保存暂存条目及修改快照。本页此前的短提交号与分支名应按当时记录理解，当前定位可查询上述映射。其他未同步的独立副本仍持有旧历史，后续合并前需要先核对基线。[本人要求](conversation://codex/01a13e22-61de-7c20-93b6-b65b96d1c9de) [执行核对](command://ssh/fayu-dev-tsk/2026-10-15-git-history-normalization)
+
 ## 开发位置与工作树约定（2026-10-15）
 
 汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证和提交；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
 
-新任务默认从目标仓库的 `develop` 创建 `dev/<任务名>` 分支。自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。已有工作树及分支未批量改名。
+新任务默认从目标仓库的 `develop` 创建 `dev/<任务名>` 分支。自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
 
 本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 和开发机 `/home/tsk/.codex/AGENTS.md` 保存通用开发规则及 DARPA 开发机规则入口；两台机器的 `config.toml` 均设置 `[desktop].git-branch-prefix = "dev/"`。开发机 fullstack 与后端的根 `AGENTS.md` 保存项目规则，提交分别为 `53108b6` 和 `75e0416`。配置解析、其余设置一致性、两份用户级规则一致性及文档提交门禁通过；后端两份主 Prompt 的原暂存修改保留。没有推送、部署或重启服务；跨任务遵循效果需从后续真实开发任务观察，不能据配置写入认定已消除误写。
 
