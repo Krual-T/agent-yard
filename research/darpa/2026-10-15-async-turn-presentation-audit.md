@@ -160,4 +160,6 @@ Langfuse 使用团队 `observe-darpa-agents` Skill 的 v4 Observations API 查�
 
 定向证据包括 Sessions 最后 17 项数据库／HTTP 回归、Harness 21 项图执行／顺序回归、4 项真实计费回归，以及前端 14 项协议测试、全量类型检查、定向 ESLint 和生产构建。前端提交为 `7165d00e`，包含移除下拉框的 `8dd7dd40`。后端整合最新 `develop@ff727561` 后再次运行真实模型协作，7 组检查全部通过，耗时 59.32 秒，输出在 `.test-impact/async-agent-smoke-integrated.json`；模型验收未连接业务数据库或 Langfuse。
 
-最终提交门禁治理 44 项通过，受影响测试 544 项通过、5 项 external 排除、4 条依赖弃用警告，业务测试耗时 613.34 秒。后端实现提交为 `b007ff3b`，验收文档提交为 `3ed569e8`。已快进合入开发机两个正式 `develop`：fullstack 为 `7165d00e`，backend 为 `3ed569e8`，并通过 Git 祖先检查确认包含本轮成果。前端既有 `.vscode/settings.json` 修改保留，后端工作区干净。未推送中央远程、未重启服务、无新增数据库迁移，原异常会话数据没有清理。
+最终提交门禁治理 44 项通过，受影响测试 544 项通过、5 项 external 排除、4 条依赖弃用警告，业务测试耗时 613.34 秒。后端实现提交为 `b007ff3b`，验收文档提交为 `3ed569e8`。已快进合入开发机两个正式 `develop`：fullstack 为 `7165d00e`，backend 为 `3ed569e8`，并通过 Git 祖先检查确认包含本轮成果。前端既有 `.vscode/settings.json` 修改保留，后端工作区干净。未推送中央远程、无新增数据库迁移，原异常会话数据没有清理。
+
+用户随后明确要求重启。2026-10-15 20:15（北京时间），在开发机正式工作区通过 `service/frontend-build.sh` 和 `service/run.sh` 完成前端构建及两端重启，版本仍为上述提交。停止旧前端时，已登记 PID 1546048 收到 SIGTERM 并释放端口，但超过 45 秒未退出；核对 PID、工作目录、进程组与服务记录后终止该残留进程，再继续正式入口。后端 supervisor PID 为 2357153，启动入口确认 API 和 Taskiq 就绪；前端 `/login`、后端 `/docs` 返回 200，OpenAPI 的输入 PATCH/DELETE 与 Turn retry POST 路由均存在。部署日志位于 `service/.run/async-restart-build.log` 与 `service/.run/async-restart-services.log`。本次检查证明进程和 HTTP 入口可用，未在业务会话中重新执行任务。
