@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: context-compaction-behavior-inspection-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-context-compaction-behavior-inspection
+    author: system:jarvis
   - id: owner-context-service-restart-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-context-service-restart
     author: human:tang-shaokun
@@ -248,6 +251,10 @@ sources:
 本次同时完成已合入代码的 Taskiq 切换：暂停旧 API 和 beat 投递后，旧 Celery 的所有队列、unacked、active、reserved、scheduled 均为 0，再停止旧进程。新 API、业务 worker、维护 worker 和 scheduler 全部就绪，九个 Taskiq Stream 的长度、pending、lag 均为 0，数据库无待办；维护任务已由 scheduler 投递并执行。检查时保留 37 条历史失败任务记录及 1 份失败文档，最近失败时间均为 2026-10-14 01:28，早于本次重启。
 
 前端7000登录页、后端7006文档与 OpenAPI、访问入口 `http://100.92.227.64:15016/login` 均返回200，运行中的 `ThreadStatusResponse` 已包含 `context_usage`，数据库字段确认为可空 JSONB。此次验证覆盖部署、进程、队列和 HTTP 入口，未新增正式业务文档或附件验收，也未执行浏览器交互验收。构建、排空、迁移、重启和只读检查记录保存在开发机 `service/.run/context-usage-*-20261015.*`。
+
+同日按本人提问只读核查整理机制：每次模型调用前检查消息计数，达到配置容量的70%且存在可整理部分时，调用模型生成摘要，随后将当前图状态的旧消息替换为摘要与近期原文。近期原文以容量10%为保留预算，并调整工具调用与结果的边界；摘要和系统说明另占空间。计数使用 usage metadata 校准的估算，并可参考供应商匹配的上一条模型回复的 `total_tokens`；UI 使用正常请求的实际 `input_tokens`，两者不能作为同一触发刻度。摘要默认提取目标、重要结论与决策、文件或资源、后续步骤；公开聊天历史、附件和知识库不因此删除。
+
+开发机实装 `langchain 1.4.0`、`langchain-core 1.6.3`。其 `SummarizationMiddleware` 默认 `trim_tokens_to_summarize=4000`，主、子助手均未覆盖此参数：送入摘要模型前，对待整理旧消息按 `strategy="last"` 裁剪至约4,000 token，再用所得摘要替换整个旧消息区间。该值限制摘要输入，不能解释为摘要输出长度。长会话中，更早的目标、约束和上一份摘要可能未参与总结就退出当前模型上下文；这是实读代码确认的缺口，尚未抽样判定具体业务会话丢失了哪些信息。本轮仅分析，未修改整理实现。
 
 ## 通用调研与写作方向（2026-10-15）
 
