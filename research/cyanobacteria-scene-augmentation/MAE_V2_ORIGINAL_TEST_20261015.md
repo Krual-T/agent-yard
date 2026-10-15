@@ -69,4 +69,17 @@ V2 的固定 test 与 V1 的划分并不相互独立：502 张中有 141 张源�
 - 抽查四张大漏检样本的原图、GT 和预测；单张重推理与正式 batch 2 的混淆计数最大差 36 像素，符合不同 batch 的数值差异，本报告主成绩始终使用正式全量矩阵。图见[失败样例](../../tmp/mae-v2-original-test-20261015/failure_examples.png)。
 - 远端本轮目录：`experiments/mae-v2-original-test-20261015/`；本地[精确结果与运行代码](results-v2-original-20261015/)保留 summary、逐图矩阵、路由选择、数据审计、标注审计和四组原评测结果。可重建图片保留在忽略的 `tmp/mae-v2-original-test-20261015/`。
 
+## 实际效果样图
+
+本人随后要求看实际效果，选取四张与 V1 日期完全不重叠的图，分别展示较高、中等、较低和零前景 IoU。选图规则为标注前景占比 5%—85%，逐次取最接近 90%、65%、35%、0% 前景 IoU 的样本，且不重复拍摄日期；这是按效果分层的示例，不是随机抽样。
+
+每张从左到右为 896 中心区域原图、V2 标注、MAE 预测；白色表示前景，黑色表示背景。
+
+- [前景 IoU 89.23%](../../tmp/mae-v2-original-test-20261015/visual_examples/01-example.png)：大部分前景覆盖正确，左下边界仍有漏检。
+- [前景 IoU 65.34%](../../tmp/mae-v2-original-test-20261015/visual_examples/02-example.png)：识别出右侧水华，局部范围不一致。
+- [前景 IoU 34.74%](../../tmp/mae-v2-original-test-20261015/visual_examples/03-example.png)：识别出靠岸细带，但漏掉 V2 标注的大块水面。
+- [前景 IoU 0%](../../tmp/mae-v2-original-test-20261015/visual_examples/04-example.png)：V2 将大部分水面标为前景，MAE 全部预测为背景。
+
+图片由固定专家和原评测 batch 配对复现；单图计数与正式矩阵最大差 34 像素、前景 IoU 最大差约 0.0061 个百分点，图内分数取这次复现值，主报告仍使用正式矩阵。选择、逐图复现记录与生成代码保存在 `results-v2-original-20261015/visual_examples_manifest.json` 和 `visualize_examples.py`。
+
 此次 V2 测试已被用于标注差异排查。后续如果据此修改方案，应把它视为已打开的开发证据。

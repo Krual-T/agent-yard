@@ -1,0 +1,74 @@
+{
+  "selection": "Exclude all V1 dates; foreground fraction between 5% and 85%; closest fgIoU to 90%,65%,35%,0%, distinct capture dates. Illustration only, not a random sample.",
+  "panels": [
+    "original RGB 896 ROI",
+    "V2 annotation",
+    "MAE prediction"
+  ],
+  "examples": [
+    {
+      "image": "DJI_20250531110324.jpg",
+      "date": "20250531",
+      "selected_expert": "low_contrast",
+      "target_fg_iou": 0.9,
+      "saved_fg_iou": 0.8922957763670035,
+      "replayed_fg_iou": 0.8923470102754124,
+      "replayed_confusion": [
+        139193,
+        12781,
+        58660,
+        592182
+      ],
+      "max_count_difference": 34,
+      "figure": "01-example.png"
+    },
+    {
+      "image": "DJI_20250723093254.jpg",
+      "date": "20250723",
+      "selected_expert": "glare_wave",
+      "target_fg_iou": 0.65,
+      "saved_fg_iou": 0.6534191994069681,
+      "replayed_fg_iou": 0.6533590282860664,
+      "replayed_confusion": [
+        694883,
+        13911,
+        23503,
+        70519
+      ],
+      "max_count_difference": 13,
+      "figure": "02-example.png"
+    },
+    {
+      "image": "DJI_20251016113147.jpg",
+      "date": "20251016",
+      "selected_expert": "low_contrast",
+      "target_fg_iou": 0.35,
+      "saved_fg_iou": 0.3474831669635555,
+      "replayed_fg_iou": 0.3474346191047028,
+      "replayed_confusion": [
+        535039,
+        6149,
+        168593,
+        93035
+      ],
+      "max_count_difference": 13,
+      "figure": "03-example.png"
+    },
+    {
+      "image": "DJI_20250409145731.jpg",
+      "date": "20250409",
+      "selected_expert": "low_contrast",
+      "target_fg_iou": 0,
+      "saved_fg_iou": 0.0,
+      "replayed_fg_iou": 0.0,
+      "replayed_confusion": [
+        204057,
+        0,
+        598759,
+        0
+      ],
+      "max_count_difference": 0,
+      "figure": "04-example.png"
+    }
+  ]
+}
