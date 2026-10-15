@@ -11,7 +11,7 @@ sources:
   - id: identity
     resource: ../identity/tang-shaokun.md
   - id: runtime-record
-    resource: datgs-writing-agent-prompts.md
+    resource: datgs/writing-agent-prompts.md
   - id: cities-and-bytedance-research-correction
     resource: conversation://lifekernel/2026-09-06-agent-internship-cities
     author: human:tang-shaokun
