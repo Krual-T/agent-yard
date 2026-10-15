@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-context-compaction-research-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-context-compaction-research
+    author: human:tang-shaokun
+  - id: context-compaction-harness-research-20261015
+    resource: ../../research/darpa/context-compaction-harness-research-20261015.md
+    author: system:jarvis
   - id: owner-research-skill-depth-feedback-20261015
     resource: conversation://lifekernel/2026-10-15-research-skill-depth-feedback
     author: human:tang-shaokun
@@ -274,6 +280,14 @@ sources:
 同日按本人提问只读核查整理机制：每次模型调用前检查消息计数，达到配置容量的70%且存在可整理部分时，调用模型生成摘要，随后将当前图状态的旧消息替换为摘要与近期原文。近期原文以容量10%为保留预算，并调整工具调用与结果的边界；摘要和系统说明另占空间。计数使用 usage metadata 校准的估算，并可参考供应商匹配的上一条模型回复的 `total_tokens`；UI 使用正常请求的实际 `input_tokens`，两者不能作为同一触发刻度。摘要默认提取目标、重要结论与决策、文件或资源、后续步骤；公开聊天历史、附件和知识库不因此删除。
 
 开发机实装 `langchain 1.4.0`、`langchain-core 1.6.3`。其 `SummarizationMiddleware` 默认 `trim_tokens_to_summarize=4000`，主、子助手均未覆盖此参数：送入摘要模型前，对待整理旧消息按 `strategy="last"` 裁剪至约4,000 token，再用所得摘要替换整个旧消息区间。该值限制摘要输入，不能解释为摘要输出长度。长会话中，更早的目标、约束和上一份摘要可能未参与总结就退出当前模型上下文；这是实读代码确认的缺口，尚未抽样判定具体业务会话丢失了哪些信息。本轮仅分析，未修改整理实现。
+
+### 整理策略对照研究（2026-10-15）
+
+汤少坤要求调研 Pi、DSH、Claude Code、智谱 Z Code、Codex 的整理机制，明确“GLM”指智谱 Z Code；本人倾向将 DARPA 调为“256K + 90%”，并关心用户在记忆未满时看到整理是否困惑。这是本轮研究输入，尚未实施该预算和阈值。
+
+当日开发机实读：对标主助手使用的模型配置 `token_limit=1048576`、`max_tokens=384000`，前者进入模型 `profile.max_input_tokens`。当前70%整理点约为734,003 token；若采用256,000×90%，则为230,400，会更早整理。256K应明确作为应用对话预算，与模型容量元数据区分。报告建议在黑色浮层写“接近90%时会自动整理较早内容”，保留实际用量展示；同时解决摘要输入只覆盖末尾约4K的缺口，并统一触发和显示口径。建议不等于已批准或部署。
+
+五家机制、固定源码版本、官方链接及参数计算保存在[上下文整理调研](../../research/darpa/context-compaction-harness-research-20261015.md)。本轮只读核查，没有修改DARPA业务代码、配置或重启服务。
 
 ## 通用调研与写作方向（2026-10-15）
 
