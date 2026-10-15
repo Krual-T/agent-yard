@@ -312,6 +312,8 @@ sources:
 
 同日后续，汤少坤反馈当前 `research/zh/SKILL.md` 对原有方法简化过多，要求参考 DATGS 的 `evidence-research`，以及写作流程中的深度调研和子智能体 Prompt，先分析实际需要。本人特别指出，曾出现调研产出的表述影响后续成稿的问题；研究阶段应避免反复使用“无法判断”“不能据此”等防御性表达，当前对确定性的要求过严。此次要求为需求与方法分析，尚未确认新的 Skill 内容或实施方案。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
 
+后续方案讨论中，本人指定将资料目录由 `方向材料/<方向>/` 改为 `调研资料/<方向>/`。该命名要求已确认，尚未写入 DARPA 代码。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
+
 汤少坤在比较 `deep research＋写作子智能体` 与主智能体完成全部工作的方案时，明确当前关注长期整体架构。随后指出 `evidence-research` 不够通用，希望重新设计为通用调研 Skill，并明确其产出、调整名称；询问 Deep Research 的含义及是否具有学术倾向。
 
 本人随后明确采用主智能体负责编排、多个子智能体分别研究不同方向的组织方式，希望复制适配已有 `orchestrate-subagents`。调研方法论只需约定问题分解、材料分别存放、交叉校验和产出报告，具体查询、来源与执行方式交给智能体自主判断。写作智能体保持通用，通过加载不同 Skill 撰写不同类型的文章。
