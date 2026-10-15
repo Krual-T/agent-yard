@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: git-test-identity-source-inspection-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-git-test-identity-source
+    author: system:jarvis
   - id: owner-git-history-normalization-20261015
     resource: conversation://codex/01a13e22-61de-7c20-93b6-b65b96d1c9de
     author: human:tang-shaokun
@@ -256,6 +259,8 @@ sources:
 # DARPA 开发机前后端联调环境
 
 ## Git 历史整理（2026-10-15）
+
+身份来源核查：后端 `tests/governance/test_git_hooks.py:26–34` 的临时仓库 fixture 明确执行 `git config user.name "Test User"` 和 `git config user.email "test@example.com"`；另有测试通过单次命令参数使用 `Test`。结合[10 月 14 日已确认的 Hook 环境隔离故障](../../research/darpa/2026-10-14-testing-policy-audit.md#实际验证与边界)与本次整理前的 `.git/config`，判断测试继承真实仓库定位变量后误写了仓库身份配置，随后仓库配置持续覆盖全局常用身份。当前 `scripts/test_governance/quality_gate.py:149–157` 已在启动 pytest 前清除 Git 本地环境变量，并有真实嵌套仓库回归；身份配置残留在本次整理时清除。本次只读核对来源和现有修复，没有重新运行测试或修改测试代码。
 
 汤少坤要求将开发机 DARPA 历史中的测试身份改为常用用户，将 `codex/` 分支前缀改为 `dev/`。在 `fayu-dev-tsk` 的 fullstack 和独立 backend 仓库完成：前端 10 条、后端 19 条分支更名；后端 36 个提交的作者或提交者由 `Test User`／`Test <test@example.com>` 统一为 `Shaokun.Tang <shaokun.tang@outlook.com>`，包括已有 stash 的两个内部提交；两个仓库各修正一条合并说明中的旧分支前缀。后端仓库的 `user.name`、`user.email` 已设置为上述常用身份。其他作者身份保持不变。
 
