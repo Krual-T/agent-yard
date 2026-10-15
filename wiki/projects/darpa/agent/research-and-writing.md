@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-shared-skill-usage-20261015
+    resource: conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d
+    author: human:tang-shaokun
+  - id: shared-skill-usage-validation-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-shared-skill-usage
+    author: system:jarvis
   - id: owner-research-routing-20261015
     resource: conversation://lifekernel/2026-10-15-research-routing
     author: human:tang-shaokun
@@ -45,7 +51,7 @@ sources:
 
 # DARPA 调研与写作协作
 
-截至 2026-10-15，`research 3.0.0` 已按用户确认稿合入开发机后端 `develop`，本次合并提交为 `aa313d32`。资源检查和提交门禁通过，未推送或重启服务。模型在方向独立性、当前技术状态推断及防御性表达方面仍有问题，内容质量尚未验收通过。
+截至 2026-10-15，开发机后端 `develop` 已包含 `research 3.0.0`、直接复用本地正文的 `orchestrate-subagents 2.1.0`，以及三个主助手共用的 Skill 使用指引，最新合入提交为 `46164a66`。资源检查和提交门禁通过，本次未推送或重启服务。模型在方向独立性、当前技术状态推断及防御性表达方面仍有问题，persona 主动读取 Skill 也不稳定，完整任务质量尚未验收通过。
 
 ## 本人确认的组织与产物
 
@@ -62,11 +68,11 @@ sources:
 
 主智能体负责编排，按需委派可独立进行的工作；编排方式由 `orchestrate-subagents` 维护，具体查询、来源和调查手段交给执行者判断。写作角色保持通用，通过加载不同 Skill 撰写不同类型文章。
 
-2026-10-15，汤少坤提出 DARPA 已支持异步子智能体，本地 `orchestrate-subagents` 可以直接复制复用，不再单独改写编排方法。开发机分支 `dev/reuse-orchestration-skill` 的实现提交 `c450fbed` 已将描述与正文逐字复制为 `2.1.0`，入口仅保留 DARPA 所需的中文 `name`；目录、稳定 ID 与中文运行路径沿用现有定义。正式加载和只读副本检查通过，提交门禁为 44 项治理与 39 项相关回归通过。工作树为 `/home/tsk/projects/worktrees/darpa/reuse-orchestration-skill/darpa_fullstack/darpa_backend`，尚未合入 `develop`、推送或重启服务；本次未新增真实模型协作评测。[本人说明](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d) [实施验证](command://ssh/fayu-dev-tsk/2026-10-15-orchestration-skill-reuse)
+2026-10-15，汤少坤提出 DARPA 已支持异步子智能体，本地 `orchestrate-subagents` 可以直接复制复用，不再单独改写编排方法。开发机分支 `dev/reuse-orchestration-skill` 的实现提交 `c450fbed` 已将描述与正文逐字复制为 `2.1.0`，入口仅保留 DARPA 所需的中文 `name`；目录、稳定 ID 与中文运行路径沿用现有定义。正式加载和只读副本检查通过，提交门禁为 44 项治理与 39 项相关回归通过。工作树为 `/home/tsk/projects/worktrees/darpa/reuse-orchestration-skill/darpa_fullstack/darpa_backend`，已随共享指引合入开发机 `develop` 的 `46164a66`；多智能体完整协作效果尚未评测。[本人说明](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d) [实施验证](command://ssh/fayu-dev-tsk/2026-10-15-orchestration-skill-reuse)
 
 ## 合并与质量状态
 
-本轮在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支实施。合并开发机 `develop` 的 `575e046a` 后，形成提交 `aa313d32`；主仓库 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop` 已快进到该提交，合并后主仓库与任务工作树均干净。`research` 版本为 `3.0.0`，本次替换 reference 路径并迁移大纲职责，稳定 Skill ID、角色 ID 和用户产物路径保持原有定义。[实施与合并](command://ssh/fayu-dev-tsk/2026-10-15-research-routing-validation)
+`research 3.0.0` 在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/research-skill-depth/darpa_fullstack/darpa_backend` 的 `dev/research-skill-depth` 分支实施。合并开发机 `develop` 的 `575e046a` 后，形成提交 `aa313d32`；主仓库 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop` 当时快进到该提交，合并后主仓库与任务工作树均干净。这次替换 reference 路径并迁移大纲职责，稳定 Skill ID、角色 ID 和用户产物路径保持原有定义。[实施与合并](command://ssh/fayu-dev-tsk/2026-10-15-research-routing-validation)
 
 正式资源检查通过：全部 Prompt 可加载，SkillManager 解析版本与来源正确；入口、两份新 reference 的只读运行副本与源文件一致，wheel 包含相同资源及两个角色 Prompt，运行副本和 wheel 均不含两个旧 reference。提交门禁通过 44 项治理检查与 405 项相关回归，5 项 external 排除，5 项警告。日志位于任务工作树 `.test-impact/research-routing-resources.log`、`.test-impact/research-routing-build.log` 和 `.test-impact/research-routing-commit.log`。
 
@@ -81,6 +87,12 @@ sources:
 端到端工具检索和多智能体协作尚未验证。早期调用曾在首轮无内容超时，这些记录不构成方法有效性的证据。
 
 ## 领域方法与主角色
+
+2026-10-15，汤少坤要求 `benchmarking`、`test` 和 `persona` 的主助手积极使用 Skill，把选择、读取和使用方法放入共享提示词，并参考此前调研的 Codex prompt；通用指引不得绑定具体 Skill 名称。参考原文为[Codex 的 Using skills](../../../../research/system-prompts/darpa-harness-comparison/main.codex.md#using-skills)。方法依据当前可用清单的描述及任务收益选择，支持用户明确指定、按需组合与读取引用资源、沿用有效上下文；名称与可用范围由运行配置提供。[本人要求](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d)
+
+共享方法保存在 `harness/prompts/shared/zh/using_skills.md`，通过现有 Skill 清单装配入口提供给拥有 Skill 的角色，并参与启动校验。`persona/default` 增加通用调研和编排能力，角色正文维护人物判断、证据与表达责任。最终版本的真实模型首次决策抽样中，benchmarking 与 test 的调研请求都发起 Skill 读取；persona 同一请求三次中只有一次读取，另外两次直接查阅人物资料或委派，尚不能认为它稳定遵循指引。简单改写直接交付。抽样未执行工具或完整协作流程。[实施与模型观察](command://ssh/fayu-dev-tsk/2026-10-15-shared-skill-usage)
+
+共享指引的实现提交为 `f1e8b663`，整合最新开发分支和最终文案的提交为 `e0df3a25`，验证记录提交为 `46164a66`。开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop` 已快进到 `46164a66`，包含编排 Skill 复用与共享指引全部提交，主工作区干净。最终门禁通过 44 项治理检查和 408 项相关回归，5 项 external 排除，5 项既有警告；wheel 中的共享 Markdown 与源码一致。日志为任务工作树 `.test-impact/skill-usage-final-merge.log`，模型输入输出为 `.test-impact/skill-usage-probe-final-instructions/`。[实施验证](command://ssh/fayu-dev-tsk/2026-10-15-shared-skill-usage)
 
 领域 Skill 名称为 `technology-project-analysis`（科技项目发现与对标分析），应用与助手仍为 `benchmarking`、`benchmarking/default`。入口维护共同证据方法，项目发现、比较分析和不同报告类型按 reference 使用。早期“暂不引入 evidence-research”属于改名阶段，后续已转向通用 `research` 与 `orchestrate-subagents`。
 
