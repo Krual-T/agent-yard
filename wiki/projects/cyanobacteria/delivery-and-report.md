@@ -31,7 +31,7 @@ sources:
 
 2026-10-15，本人明确 V2 原图分析材料是给老师看的，并要求沿用 10 月 9 日 PDF 的语气。后续导师材料以这份 PDF 为语气参照：第一人称、平实描述做了什么、结果如何和看图后的判断，解释影响结论的限制，避免内部对话与操作记录。[本人要求](conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d)
 
-本次已按该要求改写 [MAE 在 V2 原图上的测试与标注复核](../../../research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md)，保留 10 个样本的完整原图与五联对照，导出 [13 页 PDF](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/MAE在V2原图上的测试与标注复核.pdf)。文稿区分标注范围分歧与模型误检，未改变原始评测成绩；本次新稿尚未经过本人审阅。
+本次 [MAE 在 V2 原图上的分割效果与标注复核](../../../research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md)沿用上述语气。本人随后明确，这份导师材料重点展示已有识别效果与标注疑点，去掉具体指标，并移出原第七个样本；展示稿据此保留其余样本的完整原图与五联对照并重新编号，[PDF](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/MAE在V2原图上的测试与标注复核.pdf)同步更新。该取舍仅针对本次展示材料，原始全量评测、样本和成绩保留在[完整测试记录](../../../research/cyanobacteria-scene-augmentation/MAE_V2_ORIGINAL_TEST_20261015.md)，不把展示样本外推为整体泛化结论；修改后的新稿尚未经过本人审阅。
 
 ## 项目排期与下一阶段
 
