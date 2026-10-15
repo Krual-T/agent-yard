@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-context-implementation-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-context-implementation
+    author: human:tang-shaokun
+  - id: context-usage-implementation-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-context-usage-validation
+    author: system:jarvis
   - id: research-orchestration-dev-sync-20261015
     resource: command://ssh/fayu-dev-tsk/2026-10-15-research-develop-sync
     author: system:jarvis
@@ -221,13 +227,17 @@ sources:
 
 ## 上下文容量与压缩事件展示（2026-10-15）
 
-汤少坤希望在 DARPA UI 展示当前上下文记忆容量和记忆压缩事件，询问统计方法。本轮完成只读核查与口径建议，没有实施业务修改或部署。
+汤少坤要求在 DARPA UI 展示当前对话记忆容量与自动整理事件，并明确面向完全不了解 Agent 的用户。本人选择参考截图中的小圆环和 hover 黑色浮层，要求实际用量为 0 或为空时隐藏，只在请求返回实际用量后展示；不保留 `model_id`，不标注“上次请求”。随后授权“开始改，要同步到开发机”。
 
-本人随后明确要求考虑完全不了解 Agent 的用户，并提供参考截图，选择常驻小圆环、hover 时显示黑色说明浮层的样式；进一步明确用量为 0 或为空时不展示，只在请求后取得实际用量再展示。本人提出通过现有 `status` 获取字段，当前正在讨论存储与接口；明确当前不保留 `model_id` 字段，浮层不标注“上次请求”。Jarvis 建议使用“本次对话记忆”“自动整理”等中文表达；具体文案尚未确认，没有制作或交付交互小样，也未实施业务修改。
+实现使用 `agent_sessions_thread.context_usage` 保存可空 JSONB 快照，仅包含 `input_tokens` 和 `context_limit_tokens`。输入用量来自正常对话模型返回的 usage metadata，容量取本次实际调用模型配置的 `token_limit`，主助手与子助手分别保存。现有 `GET /threads/{thread_id}/status` 返回该字段，每次正常模型请求完成后通过 SSE 更新；摘要生成不会覆盖容量。数据库写入检查当前回合与修订，拒绝迟到的旧请求。
 
-开发机后端 `0f0ae10` 的主、子智能体均使用 `ObservedSummarizationMiddleware`，配置 `trigger=("fraction", 0.70)`、`keep=("fraction", 0.10)`；后者表示近期消息保留预算，压缩后的总量还包含摘要。现有中间件只记录压缩前后计数、比例、耗时及结果日志，没有公开压缩 Cell 或容量事件。已安装 LangChain 的默认计数使用近似计数并启用 usage metadata 校准，触发条件也参考匹配供应商的上一条模型回复用量。计数入口接收 `state["messages"]`，没有显式传入完整系统提示词和工具 Schema，不能直接视为完整请求的精确计数。`TokenUsageMiddleware` 已读取每次调用的 `input_tokens` 等用量并记录计费，公开 Thread Schema 没有当前容量字段。
+整理过程使用 `context_compaction` Cell 保存 running、completed、failed、cancelled，刷新可恢复。摘要已经应用到图状态、后续模型调用开始时发布完成事件；取消、异常及子任务结束会终结未完成记录。公开投影器过滤摘要模型的内部文本。原有主、子助手的 `trigger=("fraction", 0.70)`、`keep=("fraction", 0.10)` 保持不变；`keep` 是近期消息保留预算，总量还包含摘要。压缩触发继续使用原有计数机制，UI 仅展示请求返回的实际输入用量。
 
-根据本人只展示实际用量的要求，Jarvis 建议在 `agent_sessions_thread` 保存可空的 `context_usage` 最新快照，包含 `input_tokens` 和 `context_limit_tokens`，记录当前 Agent 最近一次正常模型请求的实际输入 token 数及对应容量，并由 `GET /threads/{thread_id}/status` 返回。前端当前在运行期间暂停 status 轮询，因此每次模型请求完成后通过现有 SSE 推送同一快照，status 用于打开、刷新和恢复会话。计费汇总、摘要生成请求及其他 Agent 的用量分别处理；压缩后的占用等待下一次正常请求返回实际用量后更新。模型容量、输入限制和输出预留需要明确口径。压缩过程通过已有 Cell、PostgreSQL 和 SSE 路径保存并显示开始、成功、失败或取消，成功需对应状态已应用。上述存储与接口方案属于建议，尚未由本人确认或运行验收。
+前端圆环位于发送按钮旁，黑色浮层使用“本次对话记忆”“已用 XX%”“内容较多时会自动整理”，同时显示实际用量与容量。通用聊天、对标镜鉴和平行对话均接入；聊天历史用普通中文显示整理状态。前端提交 `2001992` 已合入本地及开发机 `develop`，类型检查、改动文件 ESLint、26 项聊天回归和生产构建通过。
+
+后端提交 `d2ccedb` 已合入本地及 `fayu-dev-tsk` 的 `develop`，基于同期调研改动合并提交 `3358511`。隔离版本通过 44 项治理检查与 414 项相关回归，5 项 external 从普通门禁排除；另行运行的真实 DeepSeek 模型验证通过，确认整理状态、实际用量与内部摘要过滤。门禁日志位于开发机 `/home/tsk/projects/context-usage-work/darpa_fullstack/darpa_backend/.test-impact/context-usage-gate.log`。开发机两份主 Prompt 的已暂存修改经同步前后比较保持一致。
+
+本次仅同步代码；未对开发机业务数据库执行新增迁移 `20261015_0050`，未重启正式服务，未切换 Taskiq，也未推送中央 Git 远程。新界面尚未在正式服务生效，启用时需要安排数据库迁移及服务更新，并处理已有 Taskiq 切换事项。
 
 ## 通用调研与写作方向（2026-10-15）
 
