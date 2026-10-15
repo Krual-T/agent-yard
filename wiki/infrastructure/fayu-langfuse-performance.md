@@ -20,6 +20,9 @@ sources:
   - id: deployment-verification
     resource: command://ssh/fayu-dev-tsk/2026-10-14-langfuse-v4-darpa-verification
     author: system:jarvis
+  - id: retention-audit
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-langfuse-retention-audit
+    author: system:jarvis
 ---
 
 # Fayu Langfuse 部署与 DARPA 轨迹观察
@@ -95,3 +98,15 @@ LifeKernel 主机直连开发机公网 `2222` 超时，代理重试返回 502，
 - Langfuse Web 与 Worker 健康检查通过，两个容器没有重启或 OOM 记录；账号登录验证成功。升级后一次开发机本机 HTTP 测量：健康接口约 0.013 秒、登录页约 0.140 秒、项目入口约 0.022 秒。这些是服务器 HTTP 测量，不代表用户浏览器的网络、资源加载与渲染耗时。
 
 开启采集前的旧会话没有 Langfuse 轨迹，不能自动补回。此前磁盘 I/O 等待的根因未完整解决，不能仅凭升级和上述短采样认定整站卡顿已经消失。
+
+## 2026-10-15 自动清理兼容性检查
+
+汤少坤要求检查开发机上的自动清理定时脚本是否适配升级后的 Langfuse，并明确指服务器脚本。检查对象为 `fayu-dev-tsk:/home/tsk/projects/langfuse`，分支 `main`；Web 和 Worker 仍运行 `4.59.0`。本轮没有执行清理、修改部署配置或重启服务。
+
+- ClickHouse 实际表定义确认：`default.traces` 和 `default.scores` 按 `timestamp` 保留 7 天，`default.observations` 按 `start_time` 保留 7 天。
+- v4 的 `default.events_full`、`default.events_core` 均没有 TTL。检查时两表已存在业务数据，因此旧表的 7 天清理规则没有覆盖新版轨迹存储。
+- PostgreSQL 中 `DARPA`、`datgs-backend` 两个项目的 `retention_days` 均为空，没有项目级保留策略。
+- `/home/tsk/projects/langfuse/clickhouse/config.d/logging.xml` 仍以只读方式挂载进 ClickHouse；`system.text_log`、`trace_log`、`metric_log`、`asynchronous_metric_log`、`part_log` 的实际表定义均保留 7 天 TTL。这部分数据库内部日志清理仍生效；它不负责 Agent 业务轨迹。
+- 已查 `tsk`、root、fhl 的 cron、系统 cron 目录、系统与 tsk 的 systemd timer，以及 Langfuse 部署目录和常见脚本位置，未定位到独立 Langfuse 清理脚本或对应定时入口。`tsk` 没有 crontab；root、fhl 现有条目为其他业务任务。此结果不能证明脚本不存在，脚本本身是否兼容仍需其准确路径或任务名。
+
+当前可确认的缺口是：数据库已有的 7 天轨迹 TTL 未覆盖 v4 新表。不能把这个发现描述成已经审阅了用户所指的独立脚本，也不能据此宣称所有存储已配置自动清理。[官方 v4 数据模型变化](https://langfuse.com/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4)
