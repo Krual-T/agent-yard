@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-context-percentage-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-context-percentage
+    author: human:tang-shaokun
+  - id: context-percentage-validation-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-context-percentage-validation
+    author: system:jarvis
   - id: git-test-identity-source-inspection-20261015
     resource: command://ssh/fayu-dev-tsk/2026-10-15-git-test-identity-source
     author: system:jarvis
@@ -282,11 +288,13 @@ sources:
 
 汤少坤要求在 DARPA UI 展示当前对话记忆容量与自动整理事件，并明确面向完全不了解 Agent 的用户。本人选择参考截图中的小圆环和 hover 黑色浮层，要求实际用量为 0 或为空时隐藏，只在请求返回实际用量后展示；不保留 `model_id`，不标注“上次请求”。随后授权“开始改，要同步到开发机”。
 
-实现使用 `agent_sessions_thread.context_usage` 保存可空 JSONB 快照，仅包含 `input_tokens` 和 `context_limit_tokens`。输入用量来自正常对话模型返回的 usage metadata，容量取本次实际调用模型配置的 `token_limit`，主助手与子助手分别保存。现有 `GET /threads/{thread_id}/status` 返回该字段，每次正常模型请求完成后通过 SSE 更新；摘要生成不会覆盖容量。数据库写入检查当前回合与修订，拒绝迟到的旧请求。
+本人进一步确定：去掉 `· 158.7K / 256K`，百分比按实际输入量除以 `256,000 × 90% = 230,400` 计算，最高显示 99%，分母不在前端展示。158,700 对应约 69%；达到或超过阈值也显示 99%。浮层继续使用“本次对话记忆”“已用 XX%”“内容较多时会自动整理”。[本人要求](conversation://lifekernel/2026-10-15-darpa-context-percentage)
 
-整理过程使用 `context_compaction` Cell 保存 running、completed、failed、cancelled，刷新可恢复。摘要已经应用到图状态、后续模型调用开始时发布完成事件；取消、异常及子任务结束会终结未完成记录。公开投影器过滤摘要模型的内部文本。原有主、子助手的 `trigger=("fraction", 0.70)`、`keep=("fraction", 0.10)` 保持不变；`keep` 是近期消息保留预算，总量还包含摘要。压缩触发继续使用原有计数机制，UI 仅展示请求返回的实际输入用量。
+实现使用 `agent_sessions_thread.context_usage` 保存可空 JSONB 快照，仅包含 `input_tokens` 和 `context_limit_tokens`。输入用量来自正常对话模型返回的 usage metadata，容量取本次实际调用模型配置的 `token_limit`，主助手与子助手分别保存。公开的 `ContextUsage` 增加后端计算的 `used_percentage`，不将派生百分比写入线程快照，已有会话读取时自动按当前阈值补算。现有 `GET /threads/{thread_id}/status` 返回该字段，每次正常模型请求完成后通过 SSE 更新；摘要生成不会覆盖容量。数据库写入检查当前回合与修订，拒绝迟到的旧请求。
 
-前端圆环位于发送按钮旁，黑色浮层使用“本次对话记忆”“已用 XX%”“内容较多时会自动整理”，同时显示实际用量与容量。通用聊天、对标镜鉴和平行对话均接入；聊天历史用普通中文显示整理状态。前端提交 `2001992` 已合入本地及开发机 `develop`，类型检查、改动文件 ESLint、26 项聊天回归和生产构建通过。
+整理过程使用 `context_compaction` Cell 保存 running、completed、failed、cancelled，刷新可恢复。摘要已经应用到图状态、后续模型调用开始时发布完成事件；取消、异常及子任务结束会终结未完成记录。公开投影器过滤摘要模型的内部文本。主、子助手共用运行入口，整理阈值为 230,400，近期消息保留预算为 25,600，总量还包含摘要与系统说明。百分比和整理使用同一个阈值常量；触发继续使用原有计数机制，UI 仅使用请求返回的实际输入用量。
+
+前端圆环位于发送按钮旁，黑色浮层只展示百分比与自动整理说明。通用聊天、对标镜鉴和平行对话均接入；聊天历史用普通中文显示整理状态。最初的容量组件提交 `2001992` 已合入本地及开发机 `develop`，当时类型检查、改动文件 ESLint、26 项聊天回归和生产构建通过。
 
 后端提交 `d2ccedb` 已合入本地及 `fayu-dev-tsk` 的 `develop`，基于同期调研改动合并提交 `3358511`。隔离版本通过 44 项治理检查与 414 项相关回归，5 项 external 从普通门禁排除；另行运行的真实 DeepSeek 模型验证通过，确认整理状态、实际用量与内部摘要过滤。门禁日志位于开发机 `/home/tsk/projects/context-usage-work/darpa_fullstack/darpa_backend/.test-impact/context-usage-gate.log`。开发机两份主 Prompt 的已暂存修改经同步前后比较保持一致。
 
@@ -300,13 +308,21 @@ sources:
 
 开发机实装 `langchain 1.4.0`、`langchain-core 1.6.3`。其 `SummarizationMiddleware` 默认 `trim_tokens_to_summarize=4000`，主、子助手均未覆盖此参数：送入摘要模型前，对待整理旧消息按 `strategy="last"` 裁剪至约4,000 token，再用所得摘要替换整个旧消息区间。该值限制摘要输入，不能解释为摘要输出长度。长会话中，更早的目标、约束和上一份摘要可能未参与总结就退出当前模型上下文；这是实读代码确认的缺口，尚未抽样判定具体业务会话丢失了哪些信息。本轮仅分析，未修改整理实现。
 
+### 按整理阈值显示百分比（2026-10-15）
+
+本轮在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/context-usage-percentage/darpa_fullstack` 及其独立后端工作树完成，分支均为 `dev/context-usage-percentage`。前端 `7eab1f8e`、后端 `3437ee03` 已合入开发机 `develop`；后端合并了同期异步智能体改动，主、子助手共用同一整理入口。主工作区原有两份主 Prompt 的暂存修改及 `evidence-research/.gitignore` 删除保持完整，未推送远程 Git。
+
+最终后端通过 44 项治理检查与 529 项相关回归，5 项 external 排除，未追加真实模型验收。前端容量用例、TypeScript、改动文件 ESLint 与生产构建通过；聊天回归为 24 项通过、2 项切换会话测试失败。这两项在修改前的 `406ceda6` 也能复现，属于既有回归脚本问题，本轮未修改其行为。没有进行浏览器交互验收。
+
+通过 `service/` 完成构建及前后端重启，API 与 Taskiq 就绪。数据库处于 `20261015_0051`；前端7000登录页、后端7006文档与 OpenAPI、访问入口 `http://100.92.227.64:15016/login` 均返回200。运行接口的 `ContextUsage.used_percentage` 上限确认为99。构建、迁移和重启日志位于主 fullstack 的 `service/.run/context-percentage-*-20261015.log`；最终门禁记录位于上述隔离后端的 `.test-impact/context-percentage-merge.log`。[实施与验证](command://ssh/fayu-dev-tsk/2026-10-15-context-percentage-validation)
+
 ### 整理策略对照研究（2026-10-15）
 
-汤少坤要求调研 Pi、DSH、Claude Code、智谱 Z Code、Codex 的整理机制，明确“GLM”指智谱 Z Code；本人倾向将 DARPA 调为“256K + 90%”，并关心用户在记忆未满时看到整理是否困惑。这是本轮研究输入，尚未实施该预算和阈值。
+汤少坤要求调研 Pi、DSH、Claude Code、智谱 Z Code、Codex 的整理机制，明确“GLM”指智谱 Z Code；本人选择“256K + 90%”，并确定以整理阈值作为显示百分比的分母，最高显示 99%。
 
-当日开发机实读：对标主助手使用的模型配置 `token_limit=1048576`、`max_tokens=384000`，前者进入模型 `profile.max_input_tokens`。当前70%整理点约为734,003 token；若采用256,000×90%，则为230,400，会更早整理。256K应明确作为应用对话预算，与模型容量元数据区分。报告建议在黑色浮层写“接近90%时会自动整理较早内容”，保留实际用量展示；同时解决摘要输入只覆盖末尾约4K的缺口，并统一触发和显示口径。建议不等于已批准或部署。
+当日开发机实读：对标主助手使用的模型配置 `token_limit=1048576`、`max_tokens=384000`，前者进入模型 `profile.max_input_tokens`。调研时的70%整理点约为734,003 token；256,000×90%为230,400，会更早整理。256K是应用对话预算，模型容量元数据保持原义。本轮修改预算、阈值与百分比展示；摘要输入只覆盖末尾约4K的缺口、估算触发与实际输入用量的差别，仍需单独处理。
 
-五家机制、固定源码版本、官方链接及参数计算保存在[上下文整理调研](../../research/darpa/context-compaction-harness-research-20261015.md)。本轮只读核查，没有修改DARPA业务代码、配置或重启服务。
+五家机制、固定源码版本、官方链接及参数计算保存在[上下文整理调研](../../research/darpa/context-compaction-harness-research-20261015.md)。报告中的显示方案已按本人最终决定更新。
 
 ## 通用调研与写作方向（2026-10-15）
 
