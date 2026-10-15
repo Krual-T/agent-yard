@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: langgraph-state-storage-20261015
+    resource: ../../research/darpa/2026-10-15-langgraph-state-storage.md
+    author: system:jarvis
   - id: owner-async-subagents-research-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-async-subagents-research
     author: human:tang-shaokun
@@ -187,6 +190,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-15，本人继续要求解释 LangGraph State 与存储机制。只读核对开发机实际依赖和代码，并用真实 LangGraph 小图实验：同一 Thread 可以跨轮接续 State；外部 `aupdate_state` 会创建独立版本，运行中的图不会自动采用该更新，继续运行后最新版本可不含这次外部输入。DARPA 的 `messages` 已使用 DeltaChannel 增量保存及周期快照，不能将新 checkpoint 等同于整份会话重复存储。动态队列放入 AgentState 在结构上可行，但收信与执行的同步仍需设计；本轮没有更换收件箱或修改业务实现。机制、实验脚本与适用边界见 [State 与存储调研](../../research/darpa/2026-10-15-langgraph-state-storage.md)。
 
 2026-10-15，本人进一步提出异步消息交互要求：Agent 运行时发送默认使用 `after_current`，输入框上方显示待发送队列；队列项支持“再次编辑”，将内容返回输入框，以及“引导”，将消息改为立即投递。本人明确该队列是动态的，不负责保留用户历史输入，并认为 `messages` 不适合作为该队列的名称；具体新名称尚未确认。本人同时询问持久收件箱能否改存于 AgentState，以及运行中立即投递的生效时机。本轮只读核对发现现有前端默认 `immediate`，已有只读队列与投递记录，但没有再次编辑和引导操作；运行时在下一次模型调用前读取即时消息。上述新增交互尚未实施，AgentState 存储方式仍在讨论。
 
