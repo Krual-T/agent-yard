@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-development-service-restart-20261015
+    resource: conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1
+    author: human:tang-shaokun
+  - id: development-service-restart-policy-deployment-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-development-service-restart-policy
+    author: system:jarvis
   - id: owner-worktree-integration-policy-20261015
     resource: conversation://lifekernel/2026-10-15-worktree-integration-policy
     author: human:tang-shaokun
@@ -32,15 +38,19 @@ sources:
 
 本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 和开发机 `/home/tsk/.codex/AGENTS.md` 保存通用开发规则及 DARPA 开发机规则入口；两台机器的 `config.toml` 均设置 `[desktop].git-branch-prefix = "dev/"`。开发机 fullstack 与后端的根 `AGENTS.md` 保存项目规则。最初的开发位置与命名提交分别为 `53108b6` 和 `75e0416`，当时配置解析、其余设置一致性、两份用户级规则一致性及文档提交门禁通过，原有暂存修改保持原样。
 
-同日本人授权补全任务完成后的合入要求：本次涉及的仓库在必要验证和提交完成后，主动合入开发机对应主工作区的 `develop`，并核对目标分支已包含任务提交。目标分支前进时，在任务工作树整合更新、处理含义明确的常规冲突并验证最终版本；无关未提交修改保持原样。目标不明、业务取舍无法判断、必要验证失败或会覆盖他人工作时说明实际阻塞。本人或项目明确要求暂不合并或走审阅流程时按该要求交付；推送、部署及重启按已有授权执行。[本人要求](conversation://lifekernel/2026-10-15-worktree-integration-policy)
+同日本人授权补全任务完成后的合入要求：本次涉及的仓库在必要验证和提交完成后，主动合入开发机对应主工作区的 `develop`，并核对目标分支已包含任务提交。目标分支前进时，在任务工作树整合更新、处理含义明确的常规冲突并验证最终版本；无关未提交修改保持原样。目标不明、业务取舍无法判断、必要验证失败或会覆盖他人工作时说明实际阻塞。本人或项目明确要求暂不合并或走审阅流程时按该要求交付。开发服务按下节主动重启；推送及其他环境的部署或重启按已有授权执行。[本人要求](conversation://lifekernel/2026-10-15-worktree-integration-policy)
 
 本次规则通过开发机 `dev/worktree-integration-policy` 分支实施，工作树为 `/home/tsk/projects/worktrees/darpa/worktree-integration-policy/darpa_fullstack` 及其后端子目录。fullstack 提交 `51f13edc`、后端提交 `8204ba16` 已分别快进合入主仓库 `develop`；两份用户级规则一致，文档差异检查及后端文档提交门禁通过，目标分支包含关系核对通过。主仓库原有 `.vscode/settings.json` 修改保留。本次未推送、部署或重启服务；跨任务遵循效果继续从后续真实开发任务观察。[实施核对](command://ssh/fayu-dev-tsk/2026-10-15-worktree-integration-policy)
 
-规则变更的观察范围和恢复方式见[开发位置、分支命名与主动合入改进项](../../improvements/items/development-location-and-branch-naming.json)。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
+规则变更的观察范围和恢复方式见[开发位置、分支命名与任务收尾改进项](../../improvements/items/development-location-and-branch-naming.json)。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
 
 ## 构建与启动固定入口
 
-在开发机 fullstack 根目录按 `service/README.md` 执行 `./service/frontend-build.sh && ./service/run.sh`。构建前停止脚本管理的正式前端，成功后重启后端并启动前端；单独重启后端用 `./service/backend-start.sh`。缺省前端 7000、后端 7006，同机 DATGS 的 6006 不属于 DARPA。日志、PID 与锁在受忽略的 `service/.run/`。
+2026-10-15，本人要求合入后主动重启，并先判断是否有其他任务。两台用户级规则与 DARPA 项目规则已要求：对影响运行的改动，检查同项目活跃任务、目标实例业务任务、测试、构建或发布进程、现有锁及共享主工作区的未交付运行代码；可能打断其他工作或状态不明时暂缓并主动复查，无关或独立实例的任务不阻塞。检查在会停止服务的构建前完成；重启后核对进程、健康入口、必要业务行为及实际运行版本。纯说明文档无需重启。[本人要求](conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1)
+
+在开发机 fullstack 主工作区按 `service/README.md` 执行：仅后端受影响用 `./service/backend-start.sh`；仅前端受影响用 `./service/frontend-build.sh && ./service/frontend-start.sh`；两端均受影响用 `./service/frontend-build.sh && ./service/run.sh`。前端构建会先停止脚本管理的正式前端，构建失败时后续启动停止执行。缺省前端 7000、后端 7006，同机 DATGS 的 6006 不属于 DARPA。日志、PID 与锁在受忽略的 `service/.run/`。
+
+重启规则复用 `dev/worktree-integration-policy` 工作树实施。fullstack `095be28b`、后端 `6934c586` 已分别快进合入开发机主仓库 `develop`；用户级规则一致性、文档差异检查、后端文档提交门禁及合入包含关系检查通过。本次只修改开发规则，未重启业务服务；实际重启前的任务判断及等待行为留待后续运行改动验证。[实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-service-restart-policy)
 
 截至 2026-10-15 最后记录，数据库迁移为 `20261015_0051`，API 与 Taskiq 已就绪，7000 登录页、7006 文档及 OpenAPI 和本机访问入口 `http://100.92.227.64:15016/login` 返回 200。这是部署检查快照，后续运行状态应实时读取。随后 research 合并未重启服务，不能把源码 HEAD 等同运行内容。
 
