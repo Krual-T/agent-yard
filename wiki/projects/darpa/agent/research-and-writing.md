@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-orchestration-skill-reuse-20261015
+    resource: conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d
+    author: human:tang-shaokun
+  - id: orchestration-skill-reuse-validation-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-orchestration-skill-reuse
+    author: system:jarvis
   - id: owner-research-skill-expression-20261015
     resource: conversation://lifekernel/2026-10-15-research-skill-expression
     author: human:tang-shaokun
@@ -44,6 +50,8 @@ sources:
 后续方案讨论中，本人指定资料目录使用 `调研资料/<方向>/`，要求纳入每个方向产出的 `调研中间材料.md` 大纲，以及综合产物 `调研报告.md` 的大纲，随后授权开始编写，并明确将方法与标题中的“研究”统一改为“调研”，例如“调研问题与范围”。入口保留通用要求，方向调研和综合报告分别放入按职责读取的 reference；简单查证可直接回答，单方向按用途交付，多方向再进行跨方向综合。[本人要求](conversation://lifekernel/2026-10-15-research-skill-implementation)
 
 本人确认主智能体负责编排、多个子智能体分别调研不同方向；调研方法约定问题分解、材料分别存放、交叉校验和报告产出，具体查询、来源与执行方式交给智能体判断。写作角色保持通用，通过加载不同 Skill 撰写不同类型文章。
+
+2026-10-15，汤少坤提出 DARPA 已支持异步子智能体，本地 `orchestrate-subagents` 可以直接复制复用，不再单独改写编排方法。开发机分支 `dev/reuse-orchestration-skill` 的实现提交 `c450fbed` 已将描述与正文逐字复制为 `2.1.0`，入口仅保留 DARPA 所需的中文 `name`；目录、稳定 ID 与中文运行路径沿用现有定义。正式加载和只读副本检查通过，提交门禁为 44 项治理与 39 项相关回归通过。工作树为 `/home/tsk/projects/worktrees/darpa/reuse-orchestration-skill/darpa_fullstack/darpa_backend`，尚未合入 `develop`、推送或重启服务；本次未新增真实模型协作评测。[本人说明](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d) [实施验证](command://ssh/fayu-dev-tsk/2026-10-15-orchestration-skill-reuse)
 
 方向产物采用 `调研资料/<方向>/调研中间材料.md`，综合产物为 `调研报告.md`；早期的 `方向材料/<方向>/` 已被后续命名替代。
 
