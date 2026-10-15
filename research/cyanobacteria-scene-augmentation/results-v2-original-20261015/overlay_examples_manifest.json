@@ -1,17 +1,10 @@
 {
-  "scope": "Four same examples as previous visualization; actual model inference. Shared V2 ground truth and identical 896 ROI. Legacy V2 model has train/test overlap and is not a fair unseen-date generalization baseline.",
   "legacy_checkpoint": "/home/tsk/projects/cyanobacteria_mae/checkpoints/refine-v2/best.pt",
   "legacy_epoch": 47,
-  "overlay": {
-    "rgb": [
-      255,
-      40,
-      180
-    ],
-    "alpha": 0.32,
-    "contour_width_pixels": 2
-  },
-  "validation": "strict state loading; same GT; per-image foreground IoU reproduced within 0.1 percentage point of previously saved values for both models",
+  "legacy_scope": "Trained with V2 random image-level split; has seen V2 dates/images. Visual comparison only; not a held-out generalization comparison.",
+  "preprocessing": "All panels share the exact same V2 image, SmallestMaxSize896 + CenterCrop896, same GT. Model images normalized by ImageNet mean/std, FP16 batch2.",
+  "overlay": "Cyan foreground fill alpha .34, 1-pixel inner contour. Error map: TP cyan .25; FN orange .68; FP magenta .80; TN retains original RGB.",
+  "selection": "The same four examples confirmed by the user; no reselection after observing legacy predictions.",
   "examples": [
     {
       "image": "DJI_20250531110324.jpg",
@@ -20,76 +13,85 @@
         "confusion": [
           139193,
           12781,
-          58666,
-          592176
+          58660,
+          592182
         ],
-        "foreground_iou": 0.8923379689974579,
-        "miou": 0.7765739408223142
+        "foreground_iou": 0.8923470102754124,
+        "background_iou": 0.6608287361014841,
+        "miou": 0.7765878731884482
       },
-      "legacy_v2": {
+      "legacy": {
         "confusion": [
-          133305,
-          18669,
-          7680,
-          643162
+          133306,
+          18668,
+          7679,
+          643163
         ],
-        "foreground_iou": 0.960644410622081,
-        "miou": 0.8978031328167716
+        "foreground_iou": 0.9606473390987439,
+        "background_iou": 0.8349733484494497,
+        "miou": 0.8978103437740967
       },
-      "grid3": "01-overlay-3panel.png",
-      "grid4": "01-overlay-4panel.png"
+      "historical_legacy_fg_iou": 0.9606506789979627,
+      "figure": "01-five-panel.png",
+      "horizontal": "01-horizontal.png"
     },
     {
       "image": "DJI_20250723093254.jpg",
       "selected_expert": "glare_wave",
       "mae": {
         "confusion": [
-          694876,
-          13918,
+          694883,
+          13911,
           23503,
           70519
         ],
-        "foreground_iou": 0.6533166574022605,
-        "miou": 0.8011079031224375
+        "foreground_iou": 0.6533590282860664,
+        "background_iou": 0.9489087078057127,
+        "miou": 0.8011338680458895
       },
-      "legacy_v2": {
+      "legacy": {
         "confusion": [
-          701664,
-          7130,
-          25436,
-          68586
+          701662,
+          7132,
+          25435,
+          68587
         ],
-        "foreground_iou": 0.6780488769376779,
-        "miou": 0.8168474639513172
+        "foreground_iou": 0.678045356585009,
+        "background_iou": 0.9556446285831804,
+        "miou": 0.8168449925840947
       },
-      "grid3": "02-overlay-3panel.png",
-      "grid4": "02-overlay-4panel.png"
+      "historical_legacy_fg_iou": 0.6780947861676256,
+      "figure": "02-five-panel.png",
+      "horizontal": "02-horizontal.png"
     },
     {
       "image": "DJI_20251016113147.jpg",
       "selected_expert": "low_contrast",
       "mae": {
         "confusion": [
-          535037,
-          6151,
-          168582,
-          93046
+          535039,
+          6149,
+          168593,
+          93035
         ],
-        "foreground_iou": 0.34747310281986266,
-        "miou": 0.5506452683182256
+        "foreground_iou": 0.3474346191047028,
+        "background_iou": 0.753808569122025,
+        "miou": 0.5506215941133639
       },
-      "legacy_v2": {
+      "legacy": {
         "confusion": [
-          537387,
-          3801,
-          197863,
-          63765
+          537384,
+          3804,
+          197872,
+          63756
         ],
-        "foreground_iou": 0.2402337348217414,
-        "miou": 0.48368244001682076
+        "foreground_iou": 0.24019711263148377,
+        "background_iou": 0.7271182312667442,
+        "miou": 0.483657671949114
       },
-      "grid3": "03-overlay-3panel.png",
-      "grid4": "03-overlay-4panel.png"
+      "historical_legacy_fg_iou": 0.2402581500751619,
+      "figure": "03-five-panel.png",
+      "horizontal": "03-horizontal.png"
     },
     {
       "image": "DJI_20250409145731.jpg",
@@ -102,20 +104,23 @@
           0
         ],
         "foreground_iou": 0.0,
+        "background_iou": 0.25417654854910715,
         "miou": 0.12708827427455358
       },
-      "legacy_v2": {
+      "legacy": {
         "confusion": [
           203128,
           929,
-          4997,
-          593762
+          4996,
+          593763
         ],
-        "foreground_iou": 0.9901181947946266,
-        "miou": 0.9808857259239141
+        "foreground_iou": 0.9901198623284108,
+        "background_iou": 0.9716579049331988,
+        "miou": 0.9808888836308047
       },
-      "grid3": "04-overlay-3panel.png",
-      "grid4": "04-overlay-4panel.png"
+      "historical_legacy_fg_iou": 0.9901198623284108,
+      "figure": "04-five-panel.png",
+      "horizontal": "04-horizontal.png"
     }
   ]
 }

@@ -99,4 +99,21 @@ V2 的固定 test 与 V1 的划分并不相互独立：502 张中有 141 张源�
 
 最后一张旧模型覆盖了 V2 标注的水面，MAE 全部预测背景；靠岸一张两模型均漏掉了大块 V2 标注区域，旧模型在该图更低。生成代码与精确记录为 `results-v2-original-20261015/visualize_overlays.py`、`overlay_examples_manifest.json`；图片位于远端本轮目录 `overlay_examples/` 和本地忽略目录 `tmp/mae-v2-original-test-20261015/overlay_examples/`。
 
+### 原图叠加与旧 V2 模型对照
+
+本人进一步要求把分割结果直接标在原图上，并确认沿用上面四张样本，每个样本五联图：原图、真值叠加、MAE 叠加、旧 V2 模型叠加、MAE 对真值的误差。已完成，未按旧模型结果重新挑图。
+
+叠加图以半透明青色填充前景并画细边界，保留原图纹理；误差图中的青色为正确检出、橙色为漏检、紫红色为误检，正确背景保留原图。五幅图使用同一 896 中心区域和同一 V2 标注，误差区域的像素数量已与混淆计数核对。
+
+| 样本 | MAE 前景 IoU | 旧 V2 模型前景 IoU | 五联图 |
+| --- | ---: | ---: | --- |
+| 20250531，110324 | 89.23% | 96.06% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/01-five-panel.png) |
+| 20250723，093254 | 65.34% | 67.80% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/02-five-panel.png) |
+| 20251016，113147 | 34.74% | 24.02% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/03-five-panel.png) |
+| 20250409，145731 | 0.00% | 99.01% | [查看](../../tmp/mae-v2-original-test-20261015/overlay_examples/04-five-panel.png) |
+
+旧模型为 `checkpoints/refine-v2/best.pt`，checkpoint epoch 47、MiT-B3、V2 `masks_v2` 训练配置；严格加载后实际推理了四张图。与其旧 502 张探索性评测中对应逐图前景 IoU 的最大差约 0.0062 个百分点。该模型采用旧图像级随机划分，在 V2 上训练过，因此上述表仅比较固定样本的实际分割，不能作为日期隔离的泛化优劣证据。第三张两模型都漏掉大块标注区域，旧模型反而更低；第四张差异最大，MAE 未检出而旧模型接近当前标注。
+
+完整复现记录与脚本为 [overlay_examples_manifest.json](results-v2-original-20261015/overlay_examples_manifest.json) 和 [visualize_overlays.py](results-v2-original-20261015/visualize_overlays.py)。远端 `overlay_examples/` 同时保留单幅叠加图、二值掩膜和横排五联图；本地 `tmp/mae-v2-original-test-20261015/overlay_examples/` 保留聊天可读的两行五联图及 `*-horizontal.png` 横排版。
+
 此次 V2 测试已被用于标注差异排查。后续如果据此修改方案，应把它视为已打开的开发证据。
