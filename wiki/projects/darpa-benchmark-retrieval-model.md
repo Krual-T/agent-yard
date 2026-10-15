@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-28T11:00:00+08:00
 sources:
+  - id: owner-async-subagents-research-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-async-subagents-research
+    author: human:tang-shaokun
+  - id: async-subagents-research-20261015
+    resource: ../../research/darpa/2026-10-15-async-subagents-research.md
+    author: system:jarvis
   - id: owner-taskiq-production-merge-20261015
     resource: conversation://lifekernel/2026-10-15-taskiq-production-merge
     author: human:tang-shaokun
@@ -181,6 +187,8 @@ sources:
 2026-09-28，汤少坤说明：团队需要解析资料并完成 embedding，存入向量数据库；存储时携带业务实体 ID，让 AI 通过指定 ID 缩小检索范围。当前主要使用“对标镜鉴”场景。此次请求是分析两份文档是否合理、核实 DARPA 实体关系、面向缺少业务背景的开发者解释实体，并提供建模所需信息。没有要求实施或修改飞书文档。
 
 ## 当前产物
+
+2026-10-15，本人要求调研 Codex 主、子智能体的交互与同步等待方式，以及 LangChain／LangGraph 技术能力和前后端业务模型的异步适配，并明确目标为 DARPA。已形成[异步子智能体调研与改造建议](../../research/darpa/2026-10-15-async-subagents-research.md)，依据官方文档、Codex 本地源码与开发机当前前后端代码；建议复用 Thread／Turn／Cell，扩展独立子任务运行、消息投递与持续订阅。方案尚未实施或运行验收，具体目标行为属于建议，不能视为本人批准的产品规则。
 
 2026-10-15，本人要求通过脚本扩大数量并全面覆盖。10:04:49的只读扫描覆盖全部13,921份中英文摘要，排除已确认422份后，按ID分批让剩余13,499份英文摘要全部参与8路向量检索，取得107,992个相似度结果并核对ID、排名完整性。宽文字规则命中916个候选，语境复核新增确认8份问题文档（7份英文异常、1份仅中文拒答），其中3份中文存在异常；已确认集合增至430。扫描覆盖率100%不代表异常检出率100%，候选未全部完成事实核验；中文没有独立向量。没有调用聊天模型逐份生成或审阅，没有停用或修改正式数据。可复用脚本、统计边界及逐条证据见[全量覆盖补查](../../research/darpa/2026-10-15-summary-content-diagnosis.md#脚本全量覆盖补查)。
 
