@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-context-status-ui-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-context-status-ui
+    author: human:tang-shaokun
   - id: owner-context-capacity-ui-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-context-capacity-ui
     author: human:tang-shaokun
@@ -217,11 +220,11 @@ sources:
 
 汤少坤希望在 DARPA UI 展示当前上下文记忆容量和记忆压缩事件，询问统计方法。本轮完成只读核查与口径建议，没有实施业务修改或部署。
 
-本人随后明确要求考虑完全不了解 Agent 的用户。面向这类用户的展示需要说明容量含义、自动整理过程及是否需要操作。Jarvis 建议默认使用“本次对话记忆”“自动整理”等中文表达，把 token 和模型参数放入详细信息，并解释较早内容会整理成摘要、聊天记录仍可查看、摘要可能省略细节；具体文案和布局尚未确认或实施。
+本人随后明确要求考虑完全不了解 Agent 的用户，并提供参考截图，选择常驻小圆环、hover 时显示黑色说明浮层的样式；进一步明确用量为 0 或为空时不展示，只在请求后取得实际用量再展示。本人提出通过现有 `status` 获取字段，当前正在讨论存储与接口。Jarvis 建议使用“本次对话记忆”“自动整理”等中文表达；具体文案尚未确认，没有制作或交付交互小样，也未实施业务修改。
 
 开发机后端 `0f0ae10` 的主、子智能体均使用 `ObservedSummarizationMiddleware`，配置 `trigger=("fraction", 0.70)`、`keep=("fraction", 0.10)`；后者表示近期消息保留预算，压缩后的总量还包含摘要。现有中间件只记录压缩前后计数、比例、耗时及结果日志，没有公开压缩 Cell 或容量事件。已安装 LangChain 的默认计数使用近似计数并启用 usage metadata 校准，触发条件也参考匹配供应商的上一条模型回复用量。计数入口接收 `state["messages"]`，没有显式传入完整系统提示词和工具 Schema，不能直接视为完整请求的精确计数。`TokenUsageMiddleware` 已读取每次调用的 `input_tokens` 等用量并记录计费，公开 Thread Schema 没有当前容量字段。
 
-Jarvis 建议按当前 Agent 的有效请求统计占用，覆盖系统提示词、工具定义、有效历史、摘要和工具结果；区分调用前的估算与该次调用返回的实际输入用量，历史变化后重新估算，累计计费量单独保留。模型容量、输入限制和输出预留需要明确口径，UI 与压缩触发应采用一致预算。主、子线程分别统计。压缩过程通过已有 Cell、PostgreSQL 和 SSE 路径保存并显示开始、成功、失败或取消，成功需对应状态已应用，记录相同计数口径下的前后大小及耗时。上述字段与交互属于建议，尚未由本人确认或运行验收。
+根据本人只展示实际用量的要求，Jarvis 建议在 `agent_sessions_thread` 保存可空的 `context_usage` 最新快照，记录当前 Agent 最近一次正常模型请求的实际输入 token 数、对应模型及容量，并由 `GET /threads/{thread_id}/status` 返回。前端当前在运行期间暂停 status 轮询，因此每次模型请求完成后通过现有 SSE 推送同一快照，status 用于打开、刷新和恢复会话。计费汇总、摘要生成请求及其他 Agent 的用量分别处理；压缩后的占用等待下一次正常请求返回实际用量后更新。模型容量、输入限制和输出预留需要明确口径。压缩过程通过已有 Cell、PostgreSQL 和 SSE 路径保存并显示开始、成功、失败或取消，成功需对应状态已应用。上述存储与接口方案属于建议，尚未由本人确认或运行验收。
 
 ## 通用调研与写作方向（2026-10-15）
 
