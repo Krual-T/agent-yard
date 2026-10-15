@@ -12,6 +12,9 @@ sources:
   - id: async-subagents-research-20261015
     resource: ../../../../research/darpa/2026-10-15-async-subagents-research.md
     author: system:jarvis
+  - id: async-turn-presentation-audit-20261015
+    resource: ../../../../research/darpa/2026-10-15-async-turn-presentation-audit.md
+    author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
     author: process:codex
 ---
@@ -23,3 +26,5 @@ sources:
 2026-10-15，本人进一步提出异步消息交互要求：Agent 运行时发送默认使用 `after_current`，输入框上方显示待发送队列；队列项支持“再次编辑”，将内容返回输入框，以及“引导”，将消息改为立即投递。本人明确该队列是动态的，不负责保留用户历史输入，并认为 `messages` 不适合作为该队列的名称；具体新名称尚未确认。本人同时询问持久收件箱能否改存于 AgentState，以及运行中立即投递的生效时机。本轮只读核对发现现有前端默认 `immediate`，已有只读队列与投递记录，但没有再次编辑和引导操作；运行时在下一次模型调用前读取即时消息。上述新增交互尚未实施，AgentState 存储方式仍在讨论。
 
 同日后续，按本人要求只读核对开发机实际依赖和代码，并用真实 LangGraph 小图实验：同一 Thread 可以跨轮接续 State；外部 `aupdate_state` 会创建独立版本，运行中的图不会自动采用该更新，继续运行后最新版本可不含这次外部输入。DARPA 的 `messages` 已使用 DeltaChannel 增量保存及周期快照，不能将新 checkpoint 等同于整份会话重复存储。动态队列放入 AgentState 在结构上可行，但收信与执行的同步仍需设计；本轮没有更换收件箱或修改业务实现。机制、实验脚本与适用边界见 [State 与存储调研](../../../../research/darpa/2026-10-15-langgraph-state-storage.md)。
+
+同日，本人明确 `status` 指 DARPA 会话状态对象／接口，并要求核查展示层对用户消息的依赖及 Turn 生命周期。只读核查确认四组问题：同轮多用户输入导致编辑重发被后端拒绝；系统触发的 Turn 收到用户补充后，首条用户消息被移到已有助手内容之前；空 Turn 在前端转换中消失，运行指示仍依赖最后一个有内容的 Turn，自动启动也缺少公开状态通知；旧 Turn 被一律按完成处理，历史接口缺少逐轮状态。顺序变化与空 Turn 丢失已通过开发机真实前端函数复现，其余按调用链确认，未进行完整端到端验收。建议保留现有 Turn 状态机，统一公开状态与执行身份、按顺序展示 Cells，并分别定义队列撤回、历史编辑及执行重试；仅增加队列字段不足以修复这些问题。具体证据、适用边界与建议见[异步 Turn 展示核查](../../../../research/darpa/2026-10-15-async-turn-presentation-audit.md)。本轮未修改业务实现，队列存储和上述修法仍待确定。
