@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: memory-curation-approval-20261015
+    resource: conversation://codex/01a13e70-1905-74a1-a1ad-7edadcd220d6
+    author: human:tang-shaokun
   - id: memory-model-clarification-20261010
     resource: conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7
     author: human:tang-shaokun
@@ -41,7 +44,7 @@ sources:
 
 ## 写入与索引维护
 
-- 产生以后仍需回想的信息时，优先更新已有主题页，必要时创建普通 OKF 页面，不先写临时候选再等待晋升。
+- 产生以后仍需回想的信息时，按独立主题更新或创建普通 OKF 页面，并整理相关页面的新旧状态、必要历史与引用。2026-10-15，汤少坤指出目录扁平、单页膨胀和日期追加导致旧状态混杂，批准将主动整理、主题拆分与递归分组写入 `using-wiki` 并执行；具体规则由该 Skill 维护。[本人反馈与批准](conversation://codex/01a13e70-1905-74a1-a1ad-7edadcd220d6)
 - 新增或更新后，判断近期是否可能再次用到；值得保留近期入口时，用 `wiki-index add` 加入或更新顺序。保存到 Wiki 不要求同时进入近期索引。
 - 本人直接、明确、持续有用且无冲突的陈述可以自动写入；推断和冲突内容不写成正式结论，可以使用原生 `status: draft` 或在正文中明确主体与不确定性。
 - 索引有时效性。2026-10-10本人进一步明确索引会过期，维护方式应与之前相近；据此恢复原有容量5、最多固定2个入口及近期使用顺序的淘汰策略。实际使用且仍有近期复用价值时更新顺序，不再相关时移除；固定入口只免于容量淘汰，不表示永久有效。当前不是按固定天数自动失效。[本人澄清](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
