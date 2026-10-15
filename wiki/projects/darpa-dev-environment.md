@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-research-skill-depth-feedback-20261015
+    resource: conversation://lifekernel/2026-10-15-research-skill-depth-feedback
+    author: human:tang-shaokun
   - id: owner-development-location-policy-20261015
     resource: conversation://codex/01a13e13-0701-7523-84d9-051033eea512
     author: human:tang-shaokun
@@ -273,6 +276,8 @@ sources:
 开发机实装 `langchain 1.4.0`、`langchain-core 1.6.3`。其 `SummarizationMiddleware` 默认 `trim_tokens_to_summarize=4000`，主、子助手均未覆盖此参数：送入摘要模型前，对待整理旧消息按 `strategy="last"` 裁剪至约4,000 token，再用所得摘要替换整个旧消息区间。该值限制摘要输入，不能解释为摘要输出长度。长会话中，更早的目标、约束和上一份摘要可能未参与总结就退出当前模型上下文；这是实读代码确认的缺口，尚未抽样判定具体业务会话丢失了哪些信息。本轮仅分析，未修改整理实现。
 
 ## 通用调研与写作方向（2026-10-15）
+
+同日后续，汤少坤反馈当前 `research/zh/SKILL.md` 对原有方法简化过多，要求参考 DATGS 的 `evidence-research`，以及写作流程中的深度调研和子智能体 Prompt，先分析实际需要。此次要求为需求与方法分析，尚未确认新的 Skill 内容或实施方案。[本人反馈](conversation://lifekernel/2026-10-15-research-skill-depth-feedback)
 
 汤少坤在比较 `deep research＋写作子智能体` 与主智能体完成全部工作的方案时，明确当前关注长期整体架构。随后指出 `evidence-research` 不够通用，希望重新设计为通用调研 Skill，并明确其产出、调整名称；询问 Deep Research 的含义及是否具有学术倾向。
 
