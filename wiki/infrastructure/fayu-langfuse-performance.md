@@ -1,8 +1,8 @@
 ---
 type: Note
-title: Fayu Langfuse 部署与 DARPA 轨迹观察
-description: 开发机 Langfuse 卡顿现场、4.59.0 升级、DARPA 项目采集及团队观察 Skill 的入口与验证记录
-tags: [infrastructure, fayu, langfuse, performance]
+title: Langfuse 部署、DARPA 轨迹观察与数据保留
+description: 开发机 Langfuse 卡顿、DARPA 轨迹接入，以及开发与 DATGS 生产环境 4.59.0 升级和七天存储保留策略
+tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
@@ -29,9 +29,18 @@ sources:
   - id: storage-inventory
     resource: command://ssh/fayu-dev-tsk/2026-10-15-langfuse-storage-inventory
     author: system:jarvis
+  - id: retention-authorization
+    resource: conversation://lifekernel/2026-10-15-langfuse-seven-day-retention
+    author: human:tang-shaokun
+  - id: retention-deployment
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-langfuse-retention-deployment
+    author: system:jarvis
+  - id: production-upgrade
+    resource: command://ssh/datgs-backend-prod/2026-10-15-langfuse-upgrade-retention
+    author: system:jarvis
 ---
 
-# Fayu Langfuse 部署与 DARPA 轨迹观察
+# Langfuse 部署、DARPA 轨迹观察与数据保留
 
 2026-10-14，汤少坤反馈自己或团队部署的 Langfuse 整个网站缓慢，明确部署在开发机，要求 Jarvis 查看。以下是当日北京时间约 21:38—21:46 的现场快照；版本、负载和数据量均须在后续操作前重新核对。
 
@@ -140,3 +149,38 @@ LifeKernel 主机直连开发机公网 `2222` 超时，代理重试返回 502，
 当前适合的组合是：业务轨迹由一个周期脚本调用官方 API；原始事件和导出文件使用 MinIO 生命周期；诊断日志使用 ClickHouse TTL；Docker 日志使用大小和数量轮转。上述机制互补，只有第一项需要新增外部调度。保留天数尚未由本人指定，本轮没有启用新删除策略。
 
 官方依据：[数据保留与自部署企业版限制](https://langfuse.com/docs/administration/data-retention)、[批量轨迹删除接口](https://langfuse.com/docs/administration/data-deletion)、[原始事件生命周期与文件索引 TTL](https://langfuse.com/self-hosting/deployment/infrastructure/blobstorage#bucket-lifecycle-policies)、[ClickHouse TTL](https://clickhouse.com/docs/concepts/features/operations/delete/ttl)、[Docker 日志轮转](https://docs.docker.com/engine/logging/drivers/json-file/)。官方建议原始事件保留期限涵盖失败重试与恢复需要；删除提交和磁盘空间回收都可能异步发生。
+
+## 2026-10-15 七天保留策略实施
+
+汤少坤明确授权清理旧备份和旧镜像、配置上述四种机制，并升级 DATGS 生产和测试环境；随后确认轨迹、原始事件和诊断日志统一保留 7 天。测试机未运行 Langfuse 容器，且没有 `/root/langfuse`，本人追加要求“如果测试机没有就先不弄了”，因此测试机不部署、不升级。
+
+### 开发机
+
+- 实施工作树为 `fayu-dev-tsk:/home/tsk/worktrees/langfuse/retention`，分支 `dev/langfuse-retention`；部署目录 `/home/tsk/projects/langfuse` 的 `main` 已快进到 `b0986a0bf`。原有 `docker-compose.yml` 修改和未跟踪的 `clickhouse/` 保留，未推送远端。
+- 新增 `scripts/retention/retention.cjs`、`run-daily.sh`、`clickhouse.xml` 和操作 README；`docker-compose.override.yml` 固定 Web/Worker `4.59.0`，挂载脚本和日志配置。
+- tsk 的 cron 每天北京时间 `03:20` 执行 `/bin/bash /home/tsk/projects/langfuse/scripts/retention/run-daily.sh`，使用 `flock` 防止重入。`.retention/YYYY-MM-DD.log` 按 UTC 日期命名并保留 7 天；失败返回非零并写 syslog，失败时也轮换旧运行日志。
+- 轨迹按每个项目的完整 `trace_id` 聚合全部 observation 的开始、结束时间，全部早于 7 天才删除。每批最多 500 个，复用运行中 4.59.0 Worker 的 `traceDeletionProcessor`，即官方 DELETE API 背后的入口，并等待对应 pending-deletion 记录完成。它关联删除 v4 事件、旧轨迹和步骤、评分、原始对象及无引用媒体；已由数据集认领的媒体受到该版本 Worker 的引用检查保护。脚本不另存项目 API Key，新项目自动纳入。
+- MinIO 的实际生命周期已读回确认：桶 `langfuse` 中 `events/`、`exports/` 都为 7 天；没有给 `media/` 或整个桶设置统一过期。原先仅覆盖 DATGS 子目录的规则已替换。
+- 所有现存 ClickHouse `system.*_log` 及其历史 `_0` 表配置 7 天 TTL；原始文件索引 `blob_storage_file_log` 按 `created_at` 保留 7 天，独立评分保留 7 天。`observations_batch_staging` 的 48 小时功能性 TTL 保持不变。
+- OTel 内部日志表必须把 TTL 写入已有 `<engine>` 定义，使用 `finish_date`，不能与 `<ttl>` 并列。首次重启因该差异失败，修正后已恢复健康。其他日志用 `event_date`；ClickHouse 自身文件日志限制为 `100M × 3`。
+- 六个容器已重建，逐个 `docker inspect` 确认 json-file 的 `max-size=100m`、`max-file=3`。Web 健康接口返回 `OK / 4.59.0`，数据库、Redis、MinIO 均健康；每日脚本已手动成功执行。
+- 通过真实 OTLP 接口写入三组测试轨迹，验证超过 7 天的轨迹从 `events_core`、`events_full` 都被删除，近期轨迹及“旧根节点＋近期子步骤”保留。验证后已通过官方删除入口清走测试数据。测试未调用模型。
+- 已删除 `/home/tsk/backups/langfuse-20261014-before-upgrade` 和 `langfuse-20261014-before-v4`，旧备份约 1.61 GiB，无回收副本；四个旧 Langfuse 镜像按明确 ID 删除，镜像可重新拉取。当次根盘可用空间由约 25 GiB 增至 31 GiB。后续为生产升级临时重新拉取的 v3 镜像不构成备份恢复。
+- 后续为生产升级重新拉取的两张 v3 镜像、约 407 MiB 的镜像传输临时文件也已删除，临时 HTTP 服务已停止。开发机所有后台迁移均完成，包括官方步骤 5 的中间表清理；最终版每日脚本再次执行成功，根盘可用空间约 31 GiB。
+
+业务保留期限由外部 cron 执行，没有伪设 PostgreSQL `retention_days` 来表示企业版调度已启用。脚本依赖固定 4.59.0 镜像中的内部删除接口，后续升级必须复验；TTL、MinIO 生命周期和轻量删除的物理空间回收都是异步的。
+
+### DATGS 生产环境
+
+- SSH 为 `datgs-backend-prod`，主机 `112.126.84.162`。活动目录 `/root/langfuse`，工作树 `/root/worktrees/langfuse/retention`，实施分支 `dev/langfuse-retention`；活动 `main` 已快进到 `b6a83e409`。原有未提交 Compose、ClickHouse、MinIO 和旧脚本保留，未推送远端。
+- 原 Web/Worker 为 `3.166.0`，按 `3.225.11 → 4.59.0` 升级。进入 v4 前确认未完成的 v3 后台迁移为 0；预置的 v4 迁移随后由 4.59.0 自动启动。ClickHouse 保持 `26.3.4.11`。
+- 升级前 MinIO 卷约 65 GiB，ClickHouse 卷约 14 GiB；业务 observations 约 8.1 GiB，内部诊断日志为另一批主要占用。生产目录中原有 `scripts/retention/apply-7d-retention.sh` 仅覆盖 v3 业务表，原有 cron 不调用它。
+- 一致性备份保存在 `/root/backups/langfuse-20261015-before-upgrade`，约 27 GiB，包括 PostgreSQL custom dump、四个存储卷和原配置。备份写入期间暂停 Langfuse 服务，约北京时间 15:00 恢复；`pg_restore --list` 和全部归档的 `pigz -t` 通过，未做完整恢复演练。该生产新备份保留，目录内 README 记录恢复边界。
+- 镜像仓库直连超时；过渡 v3 镜像通过可用镜像源拉取并核对镜像 ID，v4 Worker 的大层最终经两台主机的内网传输。开发机内网 `172.31.254.224` 到生产机 `172.26.232.148` 的实际连通性在本次验证；只传输公开容器镜像，临时传输服务和文件随后已移除。
+- DATGS 后端 Python Langfuse SDK 为 `4.14.1`，没有发现旧版评估或导出集成。通过后端虚拟环境中的真实 SDK 写入验收 trace `7c2634084bf93cda50b040b8f8ffde85`，v2 Observations API 返回 HTTP 200，并读回唯一匹配记录；Web 健康接口返回 `OK / 4.59.0`。
+- 六个容器均已重建，日志配置读回为 `100m × 3`。MinIO 读回确认 `events/`、`exports/` 均保留 7 天；所有现存 system 日志表及历史表均补上 7 天 TTL。大日志表首次配置曾触发客户端超时，脚本随后增加已配置判断和 180 秒请求超时，重试成功。
+- root 的 cron 增加每天北京时间 `03:20` 执行 `/bin/bash /root/langfuse/scripts/retention/run-daily.sh`，保留原有条目。两台主机的 `crond` 均为 active，时区为 CST +0800。迁移未完成时脚本拒绝删除；迁移完成后从 `/root` 执行同一入口，成功清理 28 条整个 trace 的最后活动早于 7 天的记录。
+- 2026-10-15 北京时间 15:39，v4 历史迁移步骤 1—4 全部完成，无失败。清理前按 ID 核对：89,574 条旧 observations 和 965 条旧 traces 的对应根节点在新表中均存在，缺失数都为 0。
+- 开启官方步骤 5 后，约 7.32 GiB 的 `observations_pid_tid_sorting` 中间表已删除；查询确认不存在该表，后台迁移无未完成或失败记录。旧 v3 轨迹和 observation 表保留原有 7 天 TTL，未执行 TRUNCATE。
+- SDK 验收轨迹已通过官方删除流程清除，`events_full` 中为 0 行，pending deletion 已完成。删除曾等待一轮约 6.25 GiB 的 ClickHouse 合并；这不是队列失败。批次等待上限因此由 10 分钟改为 30 分钟，实际生产清理及关联删除均已完成，最终 pending trace deletion 为 0。
+- 两张临时 v3.225.11 过渡镜像及镜像源标签已清理；原 3.166.0 回滚镜像和本次新备份保留。最终活跃 ClickHouse 诊断日志约 637 MiB，业务数据库约 15.67 GiB（含仍按原 TTL 淘汰的旧表）；根盘约 146 GiB 可用。MinIO 物理空间回收由生命周期扫描异步执行，不把规则配置成功等同于所有过期对象已即时释放。
