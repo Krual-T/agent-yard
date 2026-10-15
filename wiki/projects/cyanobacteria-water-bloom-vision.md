@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: mae-v2-visual-review-20261015
+    resource: conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d
+    author: human:tang-shaokun
   - id: mae-v2-original-test-20261015
     resource: command://ssh/hhu-lab-3090-tsk/2026-10-15-mae-v2-original-test
     author: lifekernel-agent
@@ -154,6 +157,8 @@ sources:
 同次检查发现 **V1/V2 标注存在实质差异**：178 张共享源图中 169 张掩膜不同，67 张改标超过整图 10%；累计像素差异 20.49%，前景面积占比由 30.01% 增至 49.99%。抽查四张大差异原图的解码 RGB 完全相同。固定这 178 张的 RGB、专家选择和同一次预测，仅替换标注，前景 IoU 从 V1 的 88.27% 变为 V2 的 59.11%。因此不能把此次低分全部解释为图像泛化下降；尚未确认两版标注标准及哪版符合目标，未改标注或启动重训。该 178 张诊断含训练、验证重叠，88.27% 不是独立测试成绩。
 
 全部评测与标注诊断已结束，远端 `/home/tsk/projects/cyanobacteria_mae/experiments/mae-v2-original-test-20261015/`，项目仍不是 Git 仓库。完整[结果、证据与复现入口](../../research/cyanobacteria-scene-augmentation/MAE_V2_ORIGINAL_TEST_20261015.md)。V2 test 已用于此次差异排查，后续据此改方案时应视为已打开的开发证据。
+
+同日，汤少坤看过四张五联图后认为：最后一张人眼也难判断，第一张实际泛化表现很好，怀疑标注本身有问题，并要求保留原图、记录这个判断及补样本核实。这是本人的视觉判断，尚未确认标注错误或整个 V2 的泛化结论。[本人说明](conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d) 随后的 [10 张原图复核](../../research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md) 保留原 4 张、按固定规则新增 6 张，同时呈现标注范围歧义与强反光区域疑似模型误检；逐图视觉分析由 Jarvis 给出，原标注、权重与正式成绩未更改。
 
 2026 年 8 月 27 日完成一组 RecepNet → V1 顺序迁移实验。RecepNet 1305 对数据使用固定 `1044 train / 261 val`，从 ImageNet 初始化训练 DeepLabV3+ + MiT-B3；采用 2×RTX 3090 DDP，保持 `batch 2 × 2 GPU × accumulate 2 = 8`，在 epoch 76 早停，最佳 epoch 61，验证 mIoU `0.8291`、Macro Dice `0.9054`、前景 IoU `0.7700`、前景 Dice `0.8701`、前景 Precision `0.8505`、前景 Recall `0.8905`。随后使用该 `best.pt` 通过纯权重初始化，在 V1 固定 `960 train / 240 val` 上从 epoch 1 重新训练；V1 使用 GPU 0 单卡和 `batch 2 × accumulate 4 = 8`，在 epoch 43 早停，最佳 epoch 28，验证 mIoU `0.8803`、Macro Dice `0.9361`、前景 IoU `0.8527`、前景 Dice `0.9205`、前景 Precision `0.9111`、前景 Recall `0.9300`。两项 manifest 均为 `success`，`best.pt`、`last.pt` 和固定 split 副本均已保存，队列正常结束；实验不包含 V2、Barrientos、场景增强或 MAE。V1 输出目录为 `checkpoints/exp-20260827-recepnet-to-v1-mitb3-single-s42/`，日志为 `logs/exp-20260827-recepnet-to-v1-mitb3-single-s42.log`。[初始实验来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment) [队列调整来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
