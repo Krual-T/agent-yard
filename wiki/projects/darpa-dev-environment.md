@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-16T15:47:38+08:00
 sources:
+  - id: owner-context-service-restart-20261015
+    resource: conversation://lifekernel/2026-10-15-darpa-context-service-restart
+    author: human:tang-shaokun
+  - id: context-service-deployment-20261015
+    resource: command://ssh/fayu-dev-tsk/2026-10-15-context-service-deployment
+    author: system:jarvis
   - id: owner-context-implementation-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-context-implementation
     author: human:tang-shaokun
@@ -237,7 +243,11 @@ sources:
 
 后端提交 `d2ccedb` 已合入本地及 `fayu-dev-tsk` 的 `develop`，基于同期调研改动合并提交 `3358511`。隔离版本通过 44 项治理检查与 414 项相关回归，5 项 external 从普通门禁排除；另行运行的真实 DeepSeek 模型验证通过，确认整理状态、实际用量与内部摘要过滤。门禁日志位于开发机 `/home/tsk/projects/context-usage-work/darpa_fullstack/darpa_backend/.test-impact/context-usage-gate.log`。开发机两份主 Prompt 的已暂存修改经同步前后比较保持一致。
 
-本次仅同步代码；未对开发机业务数据库执行新增迁移 `20261015_0050`，未重启正式服务，未切换 Taskiq，也未推送中央 Git 远程。新界面尚未在正式服务生效，启用时需要安排数据库迁移及服务更新，并处理已有 Taskiq 切换事项。
+同日汤少坤进一步要求“重启服务”。2026-10-15 13:39，开发机已构建前端、同步锁定依赖，将业务数据库从 `20261012_0049` 迁移至 `20261015_0050`，并通过 `service/run.sh` 启动前后端。运行版本为前端 `2001992`、后端 `d2ccedb`，开发机两份主 Prompt 的已暂存修改保留。容量字段与自动整理界面已启用；刷新页面后，完成正常模型请求取得实际用量才显示圆环。未推送中央 Git 远程。
+
+本次同时完成已合入代码的 Taskiq 切换：暂停旧 API 和 beat 投递后，旧 Celery 的所有队列、unacked、active、reserved、scheduled 均为 0，再停止旧进程。新 API、业务 worker、维护 worker 和 scheduler 全部就绪，九个 Taskiq Stream 的长度、pending、lag 均为 0，数据库无待办；维护任务已由 scheduler 投递并执行。检查时保留 37 条历史失败任务记录及 1 份失败文档，最近失败时间均为 2026-10-14 01:28，早于本次重启。
+
+前端7000登录页、后端7006文档与 OpenAPI、访问入口 `http://100.92.227.64:15016/login` 均返回200，运行中的 `ThreadStatusResponse` 已包含 `context_usage`，数据库字段确认为可空 JSONB。此次验证覆盖部署、进程、队列和 HTTP 入口，未新增正式业务文档或附件验收，也未执行浏览器交互验收。构建、排空、迁移、重启和只读检查记录保存在开发机 `service/.run/context-usage-*-20261015.*`。
 
 ## 通用调研与写作方向（2026-10-15）
 
