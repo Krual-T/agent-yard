@@ -12,6 +12,9 @@ sources:
   - id: conversation-scroll-source-inspection-20261015
     resource: command://ssh/fayu-dev-tsk/2026-10-15-agent-chat-scroll-inspection
     author: system:jarvis
+  - id: conversation-transition-reproduction-20261015
+    resource: command://browser/darpa/2026-10-15-conversation-transition-recording
+    author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
   - id: assistant-prompt-resources-20261013
@@ -35,8 +38,13 @@ sources:
 同次讨论保留以下待处理项：
 
 - **回复期间向上翻阅受阻。** 本人反馈 Agent 回复时无法顺畅上滑。开发机 fullstack `develop` 的 `b929ab33` 源码中，`MessageList` 在 `cells` 或 `isStreaming` 变化时无条件调用底部元素的 `scrollIntoView`，未判断用户是否已经向上翻阅；该逻辑可以导致视口被反复带回底部。仅完成源码定位，未在本人浏览器中复现或修复。助手提出按用户滚动意图暂停／恢复跟随、提供“回到最新”入口，具体实现待后续确定。[源码检查](command://ssh/fayu-dev-tsk/2026-10-15-agent-chat-scroll-inspection)
-- **“正在连接会话更新…”提示。** 本人通过截图将该提示列为问题；截图显示提示存在，持续时间、连接状态和原因尚未核实，后续需要结合实际连接过程排查。
+- **移除“正在连接会话更新…”提示。** 本人进一步明确，问题是对话时出现该标识，希望去掉；未据此报告连接失败。源码显示新会话建立事件订阅时会进入 `connecting`，当前界面直接展示该状态。
 - **首页推荐问题与展示。** 本人标出当前“智能研究助手”欢迎区和推荐问题，希望优化，并与应用采用默认或自定义界面的方向一起处理；具体问题文案和布局尚未确定。
+- **发送消息后的衔接。** 本人感觉发送消息后的对话衔接不自然，要求实际发送消息复现并录下过程。需观察首页退出、用户消息显示、连接提示出现／消失、开始回复时的位置及状态变化；具体表现以真实浏览器记录为准。
+
+当日已在正常 Chrome 的对标镜鉴新会话中实际发送测试消息，未调用业务工具，录制发送至回复完成的界面，并以 25 毫秒间隔采样页面位置。两次位置采样均确认连接提示导致用户消息先向下移动约 28 CSS 像素、提示消失后再恢复；回复完成时新增“用时”行，正文向下移动约 40 CSS 像素。最终录制对应的一次采样中，发送后约 69 毫秒欢迎区退出并显示用户消息，486 毫秒出现连接提示，742 毫秒提示消失，2.52 秒开始显示回复，5.89 秒出现结束后的正文位移。等待状态出现前约有 0.4 秒只显示用户消息。时间属于当次运行观察，不作为固定延迟；像素位移来自 DOM 坐标。[真实交互复现](command://browser/darpa/2026-10-15-conversation-transition-recording)
+
+可回看的 12 秒原速视频为 `tmp/darpa-chat-transition-20261015/send-transition-12s.webm`，完整 25 秒视频为同目录 `send-transition.webm`，原始状态采样为 `final-new-conversation-trace.json`。交付视频只包含对话页面，以约 6.2 帧／秒采集后按真实时间合成；瞬间变化以状态采样补充。原始截图与录制文件不进入 Git。页面改造仍待后续统一实施。
 
 源码已存在 `useAgentChat`、`MessageList`、`ChatComposer` 等复用基础。共享功能与应用展示的具体边界仍需设计，上述方向不代表已完成前端改造。
 
