@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: subagent-usage-prompt-20261016
+    resource: command://ssh/fayu-dev-tsk/2026-10-16-subagent-usage-prompt
+    author: system:jarvis
+  - id: subagent-usage-intent-20261016
+    resource: conversation://codex/01a13fe2-b83b-7881-9470-2711ae953fd4
+    author: human:tang-shaokun
   - id: langgraph-state-storage-20261015
     resource: ../../../../research/darpa/2026-10-15-langgraph-state-storage.md
     author: system:jarvis
@@ -22,6 +28,18 @@ sources:
 ---
 
 # DARPA 异步子智能体与消息投递
+
+## 协作指引与汇报对象（2026-10-16）
+
+本人要求为可用子智能体提供专门的使用提示词，说明独立上下文对资料阅读、中间分析和信息维护的帮助，并用具体任务场景引导主动委派、补充消息、查看状态、等待和取消。提示词不重复工具 Schema 的参数手册；角色选择依据当前可用清单，委派交代目标、必要背景、范围和交付要求。[本人意图与实施授权](conversation://codex/01a13fe2-b83b-7881-9470-2711ae953fd4)
+
+后端共享资源为 `app/modules/agent/harness/prompts/shared/zh/using_subagents.md`。编排器按角色的可用子智能体提供协作指引与角色清单；子智能体从 `AgentRuntimeRequest.parent_thread_id` 获得父级 Agent ID，并知道自己是受委派的子智能体，父级是汇报对象。自身 ID 无需额外注入，实例继续沿用 UUID 寻址。父级关系在同一子会话内稳定，每轮构建系统提示词时提供，正常执行、重试与恢复沿用共同入口。
+
+`orchestrate-subagents` 更新为 `2.1.1`，保留复杂协作的依赖安排、并发所有权、权限和证据核验方法；基础工具使用场景由共享 Prompt 维护。资源参与启动校验及安装包收集。三个应用的主子角色与无协作角色共 7 项装配检查通过；wheel 已包含内容一致的共享文件。隔离 PostgreSQL、Redis 与文件目录的真实模型验收在 37.72 秒内通过 8 组协作检查，包含子智能体向父级主动发信、消息追加、等待、持续订阅、闲置唤醒、取消及执行资源释放。协作消息通过完整收件箱记录核验，公开 `list_agent_messages` 接口只返回用户消息。[实现与验证](command://ssh/fayu-dev-tsk/2026-10-16-subagent-usage-prompt)
+
+实现提交 `941a43bd` 与验证记录提交 `a15011b9` 已快进合入开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`。最终提交门禁治理 44 项、受影响回归 531 项通过，5 项 external 排除。重启前核对相关任务、主工作区、运行进程、锁、业务轮次与消息、Taskiq 队列，均无运行占用；3 个等待输入的会话未占用执行资源。2026-10-16 12:21（北京时间）通过 `service/backend-start.sh` 完成后端重启，API 和 Taskiq 就绪，新 supervisor PID 为 `571809`；前端版本为 `d146b74c`。登录页、API 文档及 OpenAPI 入口均返回 200。未推送中央远程。
+
+## 异步运行与界面记录
 
 2026-10-15，本人要求调研 Codex 主子智能体交互、同步等待和 LangChain／LangGraph 的异步支持，明确目标系统为 DARPA，随后授权实施并合入开发机 develop。确认操作为 `spawn_agent`、`send_message`、`wait_agent`、`cancel_agent`、`list_agents`；主子智能体共用 `immediate`／`after_current`，闲置时收信启动新一轮。每轮结束释放执行资源，保留 Thread、checkpoint 和成果。实现复用现有运行协调器，使用持久收件箱和会话级持续事件流；任务分支按本人要求改为 `dev/async-agent-messaging`。基础功能于当天合入开发机前后端 `develop`，14:43 按本人要求完成 `0051` 结构迁移、正式前端构建和两端重启；登录页与 API 入口通过检查，新接口已注册，沿用已有 Taskiq。初次部署依据见[异步子智能体调研与实施记录](../../../../research/darpa/2026-10-15-async-subagents-research.md)；后续交互及事故修复见下文。进程意外退出后的自动续跑不在此次范围内。
 
