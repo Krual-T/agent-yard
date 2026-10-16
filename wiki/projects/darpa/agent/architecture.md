@@ -12,6 +12,9 @@ sources:
   - id: agent-ui-composition-20261016
     resource: command://ssh/fayu-dev-tsk/2026-10-16-agent-ui-composition
     author: system:jarvis
+  - id: agent-composer-hover-20261016
+    resource: command://ssh/fayu-dev-tsk/2026-10-16-agent-composer-hover
+    author: system:jarvis
   - id: owner-conversation-ui-direction-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-conversation-ui
     author: human:tang-shaokun
@@ -80,6 +83,10 @@ sources:
 前端提交 `ea146682` 已合入开发机 fullstack 的 `develop`，正式构建通过，并经既有 service 入口启动在 7000 端口。对标入口固定使用 `BENCHMARKING_CHAT`；人物入口使用 `PERSONA_CHAT` 并传具体 `persona_id`。通用入口显示“通用助手”和“对标镜鉴”，分别对应 `test/default` 与 `benchmarking/default`，选择保存在 URL 的 `assistant` 参数中。已有会话固定智能体，新建会话后可以选择；切换时保留未发送文字和已上传附件。人物助手需要具体人物信息，继续由平行对话入口提供。
 
 `useAgentChat` 接收应用入口提供的搜索默认值及知识库能力，移除按 benchmarking、persona ID 判断业务配置的分支。普通对话与平行对话复用 `useChatInput`、`useChatWorkspace` 和 `ConversationInput`；输入框的附件参数整体可选，联网、知识库与智能体选择通过组件组合提供。TypeScript、相关 ESLint、3 项新增组件与工作区回归及 20 项现有提问、引用和文件相关回归通过；这些检查不代表真实模型对话或浏览器交互验收。[实施核对](command://ssh/fayu-dev-tsk/2026-10-16-agent-ui-composition)
+
+同日本人提供参考截图与录屏，要求把智能体选择器移到输入框右侧、发送按钮左边，并修复悬停说明干扰菜单选择的问题。当前布局左侧为附件、联网和知识库，右侧为容量提示、智能体名称与发送按钮；选择菜单向上展开、右侧对齐。选择器使用文字和下拉箭头，悬停显示浅色背景，菜单选项通过背景高亮和选中勾选表达状态，取消覆盖菜单的重复 Tooltip。共享输入框通过 `trailingControls` 接收右侧控件，保留左侧 children 组合。[本人要求](conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe)
+
+前端 `0a072119` 与 `4decab4f` 已合入开发机 `develop`，生产构建通过并已重启 7000 前端，运行版本为 `4decab4f`；后端源码 `65d78378`，本次未修改或重启后端。已实读本人录屏，确认原交互中提示气泡与菜单重叠；修改后的 TypeScript、相关 ESLint 和 3 项已有组件回归通过，前后端 HTTP 入口正常，尚未进行正常浏览器交互复验。[实施核对](command://ssh/fayu-dev-tsk/2026-10-16-agent-composer-hover)
 
 ### 执行段与后续交互（2026-10-16）
 
