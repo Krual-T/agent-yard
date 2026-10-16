@@ -44,28 +44,15 @@
 
 ### 整轮执行过程与中途输入（2026-10-16，讨论稿）
 
-本人最新确认的待实施要求统一记录在 [Agent 界面要求](../../wiki/projects/darpa/agent/architecture.md#后续交互要求2026-10-16待实施)。以下为 Jarvis 提出的交互建议，尚未由本人确认或实现。本节的执行过程涵盖过程性助手文本与工具动作，最终答复独立展示；过程的折叠边界不能只依赖连续工具组。
+本人最新确认的待实施要求统一记录在 [Agent 界面要求](../../wiki/projects/darpa/agent/architecture.md#后续交互要求2026-10-16待实施)。本人明确采用前端按同一 Turn 内有序 Cells 展示的方式：第一个 Cell 保留，中间 Cells 统一折叠，最后一个 Cell 保留。中途插入的用户消息依照原有位置进入中间内容。本节方案尚未实现。
 
-建议正常执行时展开过程，收到明确的本轮完成状态后收起过程、保留最终答复。正文开始输出或某个工具结束均不足以判断整轮完成。用户主动展开历史过程后保留选择；自动收起时保持正在阅读的位置，在底部跟随时保持贴底。
+前端复用 `turn_id + revision` 和 Cell 顺序组织内容，正常执行时展开，收到本轮明确完成状态后收起中间部分。正文开始输出或某个工具结束均不足以判断整轮完成。只有一至两个 Cell 时没有中间内容可折叠；空 Turn 沿用已有状态展示。此项通过前端调整完成。
 
-本人随后提出其他产品会区分 Turn 起始消息和中途消息，并把中间内容统一收起。当前讨论建议以 `turn_id + revision` 组织一个执行过程，起始消息与最终答复显示在外部，中途补充和前后过程保持顺序、统一折叠；标题可显示“含 2 条补充消息”。具体实现尚未获确认。中途输入沿用[已有异步消息约定](../../wiki/projects/darpa/agent/async-messaging.md)：普通追加为 `after_current`，立即引导为 `immediate`。
+中途输入沿用[已有异步消息约定](../../wiki/projects/darpa/agent/async-messaging.md)：普通追加为 `after_current`，留在队列，开始下一轮后归属下一轮；立即引导为 `immediate`，尚未采用时保持“待查看”，采用后进入当前 Turn 的有序 Cells。多条补充保持原顺序，在本轮正常完成时与中间过程一起收起。
 
-| 场景 | 建议展示行为 |
-| --- | --- |
-| 普通追加，仍在排队 | 当前过程继续展开更新；本轮正常完成后收起，待新消息开始执行时显示下一轮过程 |
-| 立即引导，尚未采用 | 显示新用户消息及“待查看”，当前步骤仍在上方输出，不提前收起仍在变化的过程 |
-| 立即引导，已经采用 | 留在同一 Turn 的有序执行过程中，本轮正常完成时与前后过程一起收起 |
-| 等待用户回答、失败或停止 | 不伪装为正常完成；问题或异常状态保持可见，历史过程仍可查看 |
+其他交互建议：用户主动展开历史过程后保留选择；自动收起时保持正在阅读的位置，在底部跟随时保持贴底。等待用户回答、失败或停止时保留问题与状态提示。
 
-多条引导消息保留原顺序，收起动作不覆盖用户明确展开的阅读选择。
-
-同日为回答“如何区分中途消息，是否需要改数据库”，只读核对开发机 fullstack `develop@2ce4493c`、后端 `develop@67ae6f33`：
-
-- `frontend/lib/agent/protocol.ts` 的 `cellsToChatTurns` 已按 Turn/revision 分组，只有首个公开 Cell 为用户消息时才设置 `turn.user`；其余内容保留在 `responseCells`。尚未采用的即时输入通过 `projectPendingInputs` 显示“待查看”。
-- 后端 `PublicCellModel` 已保存 `turn_id`、`revision`、`position` 与 JSONB `payload`；`UserMessagePayload` 当前只声明 `role`、`content` 和 `attachments`，没有明确的起始／中途类别。`PublicTurnModel` 也未保存起始消息 ID。
-- `claim_next_turn` 为新 Turn 创建起始用户 Cell；`acknowledge` 在采用追加输入后创建对应 Cell，两处有明确的业务上下文。系统消息可启动没有起始用户 Cell 的 Turn；在首个助手输出前采用用户补充时，仅凭首个可见 Cell 的位置无法准确区分。
-
-建议在现有用户消息 JSONB `payload` 中增加 `input_kind`（暂拟值 `turn_start`／`interjection`），由后端在创建与采用输入的入口赋值，历史接口与实时事件共同返回，前端直接使用。此方案需要调整消息模型、写入与展示代码，无需新增表或列；历史记录没有该字段，须根据可恢复的起始输入依据处理，无法确认时保留未知，不能按第一条可见用户消息统一补为起始消息。重试与历史编辑须保留或重新确定对应 revision 内的类别。以上为方案及源码核查，未修改 DARPA 代码或业务数据。
+源码依据为同日在开发机对 fullstack `develop@2ce4493c`、后端 `develop@67ae6f33` 的只读核对：`frontend/lib/agent/protocol.ts` 的 `cellsToChatTurns` 已按 Turn/revision 分组并保留完整有序 `cells`；`projectPendingInputs` 为尚未采用的即时输入提供“待查看”投影。后端 `PublicCellModel` 已保存 `turn_id`、`revision`、`position`，历史和实时数据继续复用现有结构。
 
 ### 沙箱不可用原因排查（2026-10-16）
 
