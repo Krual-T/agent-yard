@@ -62,6 +62,9 @@ sources:
   - id: instructions-origin-01470
     resource: https://github.com/openai/codex/blob/rust-v0.147.0/codex-rs/core/src/client.rs
     author: org:openai
+  - id: runtime-context-01621
+    resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/session/world_state.rs
+    author: org:openai
 ---
 
 # Codex 基础提示词覆盖与模型目录兼容性
@@ -79,8 +82,12 @@ sources:
 - 用户配置和项目配置都没有启用 `model_catalog_json`；项目仍通过 `model_instructions_file` 加载 Jarvis。仓库的 `codex-0.147.0-jarvis.json` 是保留文件，不是此次检查发现的活动目录。
 - 用户配置默认模型为 `gpt-6-astra`。当前使用的是配置项名为 `OpenAI` 的自定义服务入口，不据此把本次服务探针结果推广到官方直连。
 - 当日 `models_cache.json` 的 `client_version` 为 `0.162.1`；其中 `gpt-6-astra`、`gpt-6.1-sol`、`gpt-5.6-sol` 的 `use_responses_lite` 均为 `true`。该缓存由客户端维护，与 `model_catalog_json` 指向的用户自定义静态目录不同。
+- 同日 14:23（Asia/Shanghai）提取当前 `gpt-6-astra` 的 `model_messages.instructions_template`：21,420 个字符、21,428 字节，与 `rust-v0.162.1` 的内置模型目录逐字一致。模板未提供独立提示词版本号，使用客户端版本、模型和目录获取时间标识。已导出供复制的临时 Markdown；权威可重建来源是[该版本模型目录](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/models.json)。
+- 项目原有 `baseline/gpt-6-astra.instructions.md` 固定于 `rust-v0.153.4`，与本次 0.162.1 模板不同，不能作为当前默认提示词的副本；本次未更新旧基线或活动 Jarvis 文件。
 
 版本、配置和缓存均是带日期的检查结果，后续排查需实时重查。
+
+基础提示词与运行上下文应分开判断：权限／沙箱和环境信息有独立的客户端构造路径，`session/world_state.rs` 分别加入 `PermissionsState` 与 `EnvironmentsState`。因此，看到权限、沙箱、环境段落不等于出现第二份默认 Codex 基础模板，也不能单凭它们推断由推理服务注入。[权限构造](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/session/world_state.rs#L200) [环境构造](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/session/world_state.rs#L260)
 
 ## 证据与对照结果
 
