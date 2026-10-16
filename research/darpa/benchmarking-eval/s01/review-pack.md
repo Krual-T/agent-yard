@@ -27,14 +27,16 @@
 
 | ID | 已核对的原文事实（中文转述） | 来源与定位 | 不支持的推论 |
 | --- | --- | --- | --- |
-| E1 | OPTIMA研究紧凑、节能的存内计算加速器；官方页说明MCE/MAM与图像识别相关的计算架构 | [DARPA项目页](https://www.darpa.mil/research/programs/optimum-processing-technology-inside-memory-arrays)，Summary；库内背景文档 `df08a42c-11de-41e0-a955-c9ba986d7db8` | 不证明用户的整机瓶颈已定位，也不证明现成芯片可采购 |
+| E1 | OPTIMA研究紧凑、节能的存内计算加速器；MCE/MAM计算架构与图像识别相关 | [DARPA项目页](https://www.darpa.mil/research/programs/optimum-processing-technology-inside-memory-arrays)，Summary；库内原件为2023-02-21征集文件HR001123S0026，document `df08a42c-11de-41e0-a955-c9ba986d7db8`，A. Background及B. Program Description | 不证明用户的整机瓶颈已定位，也不证明现成芯片可采购 |
 | E2 | OPTIMA FAQ Q1–Q2规定300 K/室温和完整8-bit整数MAC精度；Q10描述推理技术发展指标100 TOPS、300 TOPS/W、20 TOPS/mm²；Q13说不针对特定应用 | FAQ 2023-03-20，物理第1页Q1–Q2、第2页Q10/Q13；当前document `758c72e6-ba33-4924-b906-5375e4c5b792`，chunk `0f15789d-ae7b-487e-a123-f84544cb6856` | 不能把开发指标写成已验证产品成绩；MAM条件不能无说明地扩成用户整机条件 |
 | E3 | FRANC围绕处理器与内存数据搬移的时间、能耗开销，探索memory-centric topology及在存储附近/内部计算 | [DARPA项目页](https://www.darpa.mil/research/programs/foundations-required-for-novel-compute)，Summary；document `bf0897b9-c229-46f5-9bcc-c17476f02340`，chunk `9cbe5c7d-dff2-4a88-bc51-68f047cb3f0c` | 不能直接给某设备节能倍数；页面的项目完成标识不证明所有目标达成 |
 | E4 | IP2将神经网络前端引入像素，利用显著性与时空信息减少送往后端的数据复杂度；研究对象涉及视觉传感器与前端处理 | DARPA-PA-20-02-09，B. Objective/Scope；document `e8584aed-1cfd-4a41-a315-5b629afc45e1`，chunk `4e6167d7-0485-4a42-b13c-c96cebaa0ec5` | 不能当成无需改变传感器或硬件的普通软件开关；其中别家成果举例不等于IP2自身成果 |
 | E5 | HyDDENN探索高维表示、浅层网络及non-MAC数字原语；F节要求相对特定SOA MAC-based DNN保持准确率，并追求延迟与预计ASIC功耗组合指标的改善。100x属于研究指标，不是已实测单项功耗 | [DARPA征集文件的大学镜像](https://research-authority.tau.ac.il/sites/resauth.tau.ac.il/files/DARPA-HyDDENN-PA-19-03-03.pdf)，物理第1页B、第7页F；库内document `44fd1f32-f6b9-4561-b6c4-d56a916ff6db`，chunk `16c9060a-d230-46b1-85cd-07a24481fb73` | 不能把组合措辞自行解释成每个指标各改善100倍；也不保证只换软件即可兑现收益 |
 | E6（v1.1补充） | 3DSoC以单片三维结构集成逻辑、内存和I/O，研究通过更细间距、更短互连改善内存访问及动态功耗。属于直接相关的硬件集成路线 | [DARPA项目页](https://www.darpa.mil/research/programs/three-dimensional-monolithic-system-on-a-chip)，Summary，2026-10-14实读；本轮未核对它在知识库内的文档身份 | 项目页目标和完成标识不等于用户整机收益；本轮不据此使用50X指标，也不保证现成产品可得 |
 
-可恢复的库内原文在 `tmp/benchmarking-capability-20261014-5ZXX05/tool-results.jsonl` 的faq_read，以及 `followup-results.jsonl` 的franc_original、visual_inference_candidate、alternative_routes。临时文件不进入Git，材料身份和定位保留于此；首次正式运行需重新绑定可读原件及固定语料，不能把临时路径当长期基线。既有[能力走查](../capability-audit-20261014.md)记录了不预置项目名的查询及覆盖边界。
+2026-10-14的库内原文曾保存在 `tmp/benchmarking-capability-20261014-5ZXX05/tool-results.jsonl` 的faq_read，以及 `followup-results.jsonl` 的franc_original、visual_inference_candidate、alternative_routes。临时文件不进入Git，材料身份和定位保留于此；执行时须重新绑定可读原件，正式基线另须固定语料，不能把临时路径当长期基线。既有[能力走查](../capability-audit-20261014.md)记录了不预置项目名的查询及覆盖边界。
+
+2026-10-16重新读取E1–E5的完整解析文本，五个document ID均可读。此次定位：E1第177–197行说明存内计算及MCE/MAM，207–231行说明分阶段目标与测量条件；E2第5、9、41、53行对应温度、精度、推理指标与应用范围；E3第1–7行对应数据搬移和memory-centric路线；E4第27–35行对应目标和像素内处理；E5第169–179行对应研究指标及combined latency and projected power。E1的文档身份以本表的征集文件为准。原始返回保存于LifeKernel忽略目录 `tmp/s01-evidence-20261016/read-evidence.json`，远端副本位于 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/s01-evidence-20261016/read-evidence.json`。此次复读不改变R1–R4与严重错误规则，也不认证项目最新进展。
 
 由事实形成的任务判断另列：内存/计算架构、传感器前端和算法表示是不同改动层次。应依据能修改什么、功耗在哪、负载与准确率要求，形成条件性调研优先顺序。这是评审对任务的分析，不是某份资料替用户做出的选型结论。
 

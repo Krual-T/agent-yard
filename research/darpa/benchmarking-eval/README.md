@@ -47,6 +47,7 @@
 - [system-design.md](system-design.md)：本专项评测从标注到结果复核的技术设计。
 - [case-format.example.json](case-format.example.json)：S01 参考包结构示例，状态为draft、证据覆盖为partial。
 - [s01/review-pack.md](s01/review-pack.md)：S01的问题、用户信息边界、核对过的证据和最低完成要求。
+- [s01/execution-case.json](s01/execution-case.json)：S01主持可见的首问、按需披露事实、停止条件与运行记录要求，独立于私有评分依据。
 - [s01/responses.json](s01/responses.json)：10份评审练习回答，包含相同文字、不同用户披露信息的对照。
 - [s01/trial-report.md](s01/trial-report.md)：两轮试判结果、规则修订及未验证范围。
 - [presentation-review-20261014.md](presentation-review-20261014.md)：真实对话中的标题、组织和表达问题及原句依据。
