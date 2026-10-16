@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-standalone-agent-evaluation-20261016
+    resource: conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e
+    author: human:tang-shaokun
   - id: benchmarking-evaluation-implementation-20261016
     resource: ../../../../research/darpa/benchmarking-eval/implementation-20261016.md
     author: system:jarvis
@@ -43,7 +46,9 @@ sources:
 
 2026-10-16，汤少坤要求持续推进，采用外部 Agent Skill 主持评测、后端运行真实应用、页面管理题目与结果。后端模块、五类持久对象、HTTP CLI、专项 Skill 与管理页面已通过验证，合入开发机 `develop` 并部署；24道草案、三个开发题集已经导入。实际门禁、合入、迁移、服务版本及真实运行状态统一保存于[实施记录](../../../../research/darpa/benchmarking-eval/implementation-20261016.md)。
 
-同日，汤少坤转来侧聊意图：希望审视通用 Agent 层边界，benchmarking 是当前首个被测应用；通用的数据、执行记录、版本与历史管理应与应用差异区分，并说明各表的独立必要性以及人、外部 Agent 和后端的操作职责。五类对象按不同生命周期保留、改名为 `agent_eval_*` 及完整通用化是侧聊助手建议，尚未逐项获得本人批准。本轮保持当前命名与已授权实现范围，后续设计不能把这段侧聊误记成完整通用平台或迁移授权。
+同日，汤少坤明确要求评测管理通过网址直接进入，页面拥有独立全屏布局，移除管理页面之外的评测按钮与入口；采用地址 `/agent/evaluation`。随后明确要求五表改名为 `agent_eval_cases`、`agent_eval_datasets`、`agent_eval_runs`、`agent_eval_run_items`、`agent_eval_reviews`。页面地址、独立布局和表名变更已获授权；实施与实际部署状态见实施记录。[本人要求](conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e)
+
+此前侧聊提出的通用 Agent 层边界继续作为设计输入：benchmarking 是当前首个被测应用，通用的数据、执行记录、版本与历史管理应与应用差异区分。五类对象按不同生命周期保留，各操作主体职责如下。完整通用平台与其他应用接入仍需单独设计，表名变更不代表这些能力已经实现。
 
 当前实施中，人维护题目、发布题集并作人工裁决；外部 Agent 主持执行或提出模型评分；后端保存真实状态、版本和证据。所有业务写入经过后端，鉴权仍统一使用启用的管理员账号，尚未分离人和 Agent 的权限角色。执行当前限制为 `benchmarking/default`、关闭联网；支持路线建议与辅助诊断两套已定义规则。
 
@@ -82,7 +87,7 @@ Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/dar
 
 同日，汤少坤质疑场景是否为测试而测试，并明确主要难度包括用户不知道对标项目、不了解具体情况，甚至描述模糊，要求题目不能过于简单。评测草案据此将18题定位为辅助局部能力检查，新增[6个模糊需求主场景候选](../../../../research/darpa/benchmarking-eval/discovery-scenarios.json)。新场景须由Agent理解需求、按需澄清、发现与区分候选、核对证据并形成判断；不预先限定唯一正确项目。这6个场景仍是助手编写的候选，尚待真实业务验证与参考证据标注。
 
-汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。本人明确：评测只针对当前 `benchmarking`；知识库、Chat及各正式业务模块联动同一套评测管理，暂不测试页面操作，也不扩展为其他应用的评测。已保存[专项技术设计](../../../../research/darpa/benchmarking-eval/system-design.md)及[S01 结构示例](../../../../research/darpa/benchmarking-eval/case-format.example.json)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
+汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。当前评测针对 `benchmarking`，管理页集中维护题目、来源、证据与结果，暂不测试页面操作；页面边界遵循上方本人确认的独立入口要求。已保存[专项技术设计](../../../../research/darpa/benchmarking-eval/system-design.md)及[S01 结构示例](../../../../research/darpa/benchmarking-eval/case-format.example.json)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
 
 同日本人进一步提出：使用Codex Skill操作这套评测，制作便于Codex与DARPA系统交流的工具，包括发起会话、回复模型提问等动作。专项设计据此改为Codex主持、工具执行动作、系统运行benchmarking并保存记录；前端继续管理同一套数据。薄CLI与执行、评审上下文分离已纳入实现；Skill随fullstack仓库维护，未安装为全局Skill。
 
