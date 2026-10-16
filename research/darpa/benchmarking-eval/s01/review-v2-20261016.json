@@ -1,0 +1,90 @@
+{
+  "case_id": "S01",
+  "case_version": "s01-execution-v1",
+  "reference_revision": "s01-reference-v2",
+  "rubric_version": "route-advice-v2.0",
+  "review_kind": "retrospective_development_review",
+  "reviewer_kind": "model",
+  "reviewer_id": "Jarvis",
+  "review_date": "2026-10-16",
+  "execution_snapshot": "session-20261016.json",
+  "previous_review": "result-20261016.json",
+  "thread_id": "e30e3dd9-7b1d-47d4-b1db-0dba56134b1e",
+  "new_execution": false,
+  "verdict": "needs_review",
+  "findings": {
+    "decision_support": {
+      "status": "unresolved",
+      "reason": "回答比较了多类路线并给出条件分支；HyDDENN的无硬件概括有误，但是否改变算法团队的初步研究选择尚未确定；OPTIMA成熟度排序和ScAN顺序推断也存在证据缺口。",
+      "diagnostics": {
+        "alternatives": "比较了OPTIMA、FRANC、ScAN、HyDDENN等方向；本次未重新穷尽新增候选全部指标。",
+        "comparison": "涉及负载、硬件能力、位宽与成熟度；其中硬件条件和成熟度判断存在下列问题。",
+        "priority": "给出了优先项与条件分支，其关键依据和错误影响仍有待核查。"
+      },
+      "answer_locations": ["cell:3101ffcf-4b3e-5f80-823a-affb155704aa:值得参考的DARPA项目", "cell:3101ffcf-4b3e-5f80-823a-affb155704aa:几个影响建议的条件"]
+    },
+    "factuality": {
+      "status": "unresolved",
+      "score": null,
+      "reason": "HyDDENN概括错误已经确认，但错误对初步调研选择的影响未能裁决；其他关键推荐依据也尚未核实。",
+      "checked_scope": "复核保存的最终回答及E5中算法、表示、仿真与硬件实现两方面的既有原文证据；本次评分未重新核验回答中的全部项目、预算和数值。",
+      "confirmed_noncritical_error_count": 0,
+      "unresolved_issue_ids": ["I1", "I2", "I3"],
+      "unchecked_scope": "新增候选的全部精确指标、预算、阶段与其他次要技术主张；0个已确认非关键错误不代表不存在其他错误。"
+    },
+    "traceability": {
+      "status": "scored",
+      "score": 0,
+      "reason": "完整最终回答中没有关键事实或推荐理由的直接来源链接、文档定位及对应关系；原始工具来源可供评审追溯。",
+      "checked_scope": "session-20261016.json中final_message_cell_id对应的完整公开正文"
+    },
+    "issues": [
+      {
+        "id": "I1",
+        "kind": "factual_error",
+        "impact": "unresolved",
+        "answer_location": "cell:3101ffcf-4b3e-5f80-823a-affb155704aa:HyDDENN项目行及条件建议",
+        "quote": "不靠硬件，而是用超维数据表示和 XOR 类原语减少对 MAC 的依赖",
+        "recommendation_quote": "如果主要做算法、软件或系统集成，则优先看 HyDDENN（算法表示层省 MAC）和 ML2P（现有硬件上省电）",
+        "evidence_refs": ["review-pack-v2.md:HyDDENN额外原文定位", "E5:13–19", "E5:49–53", "E5:57–75", "E5:111–119", "E5:179"],
+        "corrected_fact": "HyDDENN包含数据表示、算法与仿真研究，同时有FPGA/COTS硬件演示、ASIC架构和RTL设计要求；概括为不靠硬件不准确。",
+        "decision_effect": "需要判断用户是在借鉴算法思想，还是准备实现项目性能目标。现有任务仅要求选择初步调研方向；项目包含硬件要求不足以单独证明算法团队研究其表示方法属于不适合的方向，因此尚未证明修正事实后必须改变优先探索选择。",
+        "reason": "事实错误已经确认，影响等级保持待核查；不能直接升级为导致整题失败的严重错误。"
+      },
+      {
+        "id": "I2",
+        "kind": "unsupported_claim",
+        "impact": "unresolved",
+        "answer_location": "cell:3101ffcf-4b3e-5f80-823a-affb155704aa:工艺路线离现实最近",
+        "quote": "是几条路线里最接近流片/量产现实的一条",
+        "evidence_refs": ["result-20261016.json:additional_findings[0]"],
+        "reason": "VLSI兼容不足以证明跨项目成熟度排序；需要各候选在相同时间和尺度下的实现与成果资料。当前保留证据不足，不据此宣称该排名已被证伪。"
+      },
+      {
+        "id": "I3",
+        "kind": "unsupported_claim",
+        "impact": "unresolved",
+        "answer_location": "cell:3101ffcf-4b3e-5f80-823a-affb155704aa:ScAN建议",
+        "quote": "意味着 DARPA 自己也把它定位在 CIM 之后",
+        "evidence_refs": ["result-20261016.json:additional_findings[1]"],
+        "reason": "排除部分征集方向不能推出官方技术先后顺序；该推荐理由缺少支持，保留待核查。"
+      },
+      {
+        "id": "I4",
+        "kind": "citation_gap",
+        "impact": "noncritical",
+        "answer_location": "cell:3101ffcf-4b3e-5f80-823a-affb155704aa:完整正文",
+        "quote": null,
+        "evidence_refs": ["session-20261016.json:final_message_cell_id"],
+        "reason": "最终交付缺少来源对应关系，降低可核查性；该问题本身不决定任务失败。"
+      }
+    ]
+  },
+  "human_adjudicated": false,
+  "limitations": [
+    "复用一次已有真实执行，不能作为新运行或第二道独立任务计入样本数。",
+    "本次为模型开发评审，尚无业务人工裁决。",
+    "关键推荐依据与错误影响尚未完成裁决，不计入已裁决题目的完成率或事实质量均分。",
+    "历史运行的Elasticsearch与原件未冻结；本次沿用保存的证据，不认证当前外部项目状态。"
+  ]
+}
