@@ -33,6 +33,9 @@ sources:
   - id: owner-tool-display-constraints-20261016
     resource: conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603
     author: human:tang-shaokun
+  - id: tool-group-summary-implementation-20261016
+    resource: ../../../../research/darpa/2026-10-16-tool-group-summary-design.md
+    author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
   - id: assistant-prompt-resources-20261013
@@ -64,7 +67,7 @@ sources:
 | `AgentChatPage` 与 `useAgentChat` | 共用会话、流式事件、文件及智能体导航；页面允许应用覆盖欢迎区、建议问题、消息列表和输入框 |
 | 应用配置与输入区域 | `applications.ts` 保存应用 ID、显示名称及默认配置；`ConversationInput` 连接共享草稿逻辑与提问卡片，`ChatComposer` 通过 children 组合智能体、联网和知识库控件 |
 | 工作区交互 | `useChatWorkspace` 共用文件打开、子智能体选择、标签切换与切换会话后的状态清理；页面分别决定布局 |
-| `ToolPresenter` 与 26 个工具类 | 解释每种工具公开输入、输出和业务结果；通过 `getOutcome/getSummary/getDetails/getHover/getAction/getPlacement` 生成结构化展示 |
+| `ToolPresenter` 与 26 个工具类 | 解释每种工具公开输入、输出和业务结果；通过 `getOutcome/getSummary/getDetails/getHover/getAction/getPlacement/getGroupContribution` 生成结构化展示与组贡献 |
 | 工具注册表与 React View | 注册 `{ presenter, View }`；组件负责布局、样式与交互，应用可覆盖 View，语义和公开边界共用 |
 | 智能体引用 | 按真实 ID 显示后端公开类型名称、稳定实例后缀、任务简述和当前状态，点击选择对应工作区 |
 | 子智能体概览／子智能体卡片 | 右上角所有实例的概览／其中单个实例摘要；与引用共用派生目录 |
@@ -109,7 +112,9 @@ sources:
 
 同日本人进一步明确：工具组展开后全部左对齐，标题、工具行和详情不再逐层增加缩进。前端 `68fb46b4` 已合入开发机 `develop` 并构建启动，正常浏览器实测组标题与四项工具图标的左侧位置相同。
 
-本人随后认可工具组摘要使用“动作＋代表性文件名＋总量”的方向，例如“已阅读《文件名…》等 N 份资料”，名称可以截断；允许“已搜索并阅读了一些资料”等定性表达，进行中可用“正在搜索相关资料”。本人要求整理全部情况，并考虑新增工具自动适配。状态、组合、数量及扩展规则集中在[工具组摘要设计](../../../../research/darpa/2026-10-16-tool-group-summary-design.md)；这些摘要能力仍处于设计阶段，具体技术选择由 Jarvis 提出，尚未修改产品逻辑。
+本人随后认可工具组摘要使用“动作＋代表性文件名＋总量”的方向，例如“已阅读《文件名…》等 N 份资料”，名称可以截断；允许“已搜索并阅读了一些资料”等定性表达，进行中可用“正在搜索相关资料”。本人要求整理全部情况并支持新增工具适配，明确混合业务动作最多显示两项合并摘要，其余统一写“等多项操作”，随后授权实现。[本人要求](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
+
+前端 `2a09e92f` 已合入开发机 `develop` 并生产构建、启动。`ToolPresenter.getGroupContribution` 提供动作与成功对象，公共 `summarizeToolGroup` 按身份去重，将搜索与阅读合句、写入与修改合为更新。部分成功保留已确认成果；跨调用对象身份不完整时使用定性数量，搜索命中不进入阅读数量。新工具声明或继承相同贡献结构后自动参与聚合，未知工具沿用通用操作摘要。文件与来源引用独立点击，紧凑名称支持截断及完整名称提示；轮播、黑色流光和手动展开选择继续复用。36 项相关测试、TypeScript、ESLint 和生产构建通过；正常浏览器实测历史摘要、文件打开、四项工具明细、整轮收放后的展开选择及键盘路径提示，前后端 HTTP 入口正常。详细规则和实际验收范围见[工具组摘要实施记录](../../../../research/darpa/2026-10-16-tool-group-summary-design.md)。
 
 本人确认的其他要求：子智能体标签通过概览或对话引用点击打开，不常驻；缩短对话滚动条滑块；移除消息操作行耗时，悬停复制或下载任意按钮时，在两按钮右边显示消息发送时间，使用 24 小时制。
 
