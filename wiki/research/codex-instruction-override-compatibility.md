@@ -123,6 +123,8 @@ sources:
 
 没有自定义覆盖时，默认基础文本来自模型目录的 `model_messages.instructions_template`。目录可来自服务发现／缓存、自定义目录或内置目录；内置 `models-manager/models.json` 通过 `include_str!` 编译进二进制，未知模型的兜底文本来自同样编译嵌入的 `models-manager/prompt.md`。修改这两个源码文件需要重新编译才会影响安装版；采用自定义文件或目录可以替换文本，但均不改变其请求字段位置。未在上述生成调用链中找到“自定义基础指令之外另读一份本地 Codex 基础文件”的依据，服务对照中的额外文字仍不能归因到一个已确认可替换的本地文件。[内置目录](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/lib.rs#L15) [兜底文本及配置覆盖](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/model_info.rs#L16)
 
+同日另核对 `developer_instructions`：这是独立的配置项，不是默认 Codex 基础提示词的专属名称。`config/mod.rs:689` 分别声明 `base_instructions` 与 `developer_instructions`；普通会话初始化上下文时，`session/mod.rs:4232` 将非空的后者追加到 `developer_sections`，不替换前者。`DeveloperInstructions` 的消息角色也是 `developer`。因此需要区分配置项 `developer_instructions`、消息角色 `developer` 和 API 顶层字段 `instructions`：基础指令与多种附加指令都可使用同一消息角色。将这一配置项置空只会让该分支跳过其自身内容，不会清空其他 developer 消息，也不会恢复顶层字段。[独立配置声明](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/config/mod.rs#L689) [追加逻辑](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/session/mod.rs#L4232) [消息角色](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/context/developer_instructions.rs#L17)
+
 ## 2026-10-16 在线调研：回填顶层 `instructions`
 
 确切变更是 2026-10-05 合入的 [PR #51156](https://github.com/openai/codex/pull/51156)，提交 `c9253c4977e485d6a098282ad583a6db9585d7ff`：普通 Responses 改为前置 `developer` 消息，同时从 HTTP 和 WebSocket 请求结构删除 `instructions`。当日查询的上游 `main` 仍沿用这一构造，未发现恢复顶层字段的官方配置开关或已合入修复。
