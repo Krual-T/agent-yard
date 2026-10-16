@@ -104,6 +104,12 @@ sources:
   - id: codex-standalone-cli-upgrade-verification
     resource: command://npm-and-model-list/2026-10-12-codex-cli-upgrade
     author: system:local
+  - id: codex-windows-localhost-owner-verification
+    resource: conversation://lifekernel/01a142a0-3569-76e2-8a8a-121110c6ff36
+    author: human:tang-shaokun
+  - id: codex-remote-localhost-navigation-inspection
+    resource: command://codex-desktop/2026-10-16-remote-localhost-navigation
+    author: system:local
 ---
 
 # 设备与访问
@@ -153,6 +159,12 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 - 2026-09-06，汤少坤明确授权：浏览器连接失败时，Jarvis 应先检查 Chrome 是否启动；未启动则自行打开 Chrome 并重试连接，不把启动浏览器这一步交回用户。该授权不扩展网站外部写入权限。[来源](conversation://lifekernel/2026-09-06-chrome-start-recovery)
 - 已用小红书收藏页完成只读验证：可以读取收藏列表、打开具体笔记，并解析正文、作者、标签、发布时间、互动信息和页面图片。动态页面 token、Cookie、密码、验证码和原始截图不进入长期知识。
 - 默认只对汤少坤明确要求的网站和任务使用该能力。只读导航、页面解析和截图可以直接执行；点赞、评论、关注、发布、收藏变更、提交表单及其他外部状态修改仍须逐次确认，不绕过验证码或平台风控。
+
+## Codex 远程会话访问 Windows 本地网页
+
+- 2026-10-16，汤少坤在实验室 Windows 上通过 Codex App 连接 `DT-Home`，同时用 VS Code 将 `fayu-dev-tsk` 的 `7000` 端口转发到 Windows。本人实测：Edge/Chrome 能打开本地服务；Codex 侧栏访问 `localhost:7000` 和 `127.0.0.1:7000` 均失败，公网网页正常；改为 **`http://localhost.:7000/`**（`localhost` 后保留英文句点）后，侧栏成功打开 DARPA 页面。这是该环境已验证的访问方式，不是所有客户端版本的永久保证。[本人验证](conversation://lifekernel/01a142a0-3569-76e2-8a8a-121110c6ff36)
+- 当日读取已安装 App `26.1007.21434` 的代码发现：SSH 远程会话会将识别到的回环 URL 自动转发到当前会话宿主；匹配包含 `localhost`、`127.0.0.1` 和 IPv6 回环地址，不包含 `localhost.`。自动转发失败会记录 `browser_sidebar.remote_localhost_port_forward_failed` 并取消导航。因此当前会话宿主是 `DT-Home` 时，普通回环地址会触发到 DT-Home 的转发，不能直接当成 Windows 的 VS Code 转发入口。这个机制与本人对照实验吻合；Windows 端具体 SSH 失败原因尚未取得日志确认。[代码核验](command://codex-desktop/2026-10-16-remote-localhost-navigation)
+- 排查时先确认浏览器工具实际控制的客户端。当日工具控制到的是 DT-Home 上的浏览器，不能把它的访问结果直接当成 Windows 手动侧栏的结果。临时为诊断建立的 DT-Home → Fayu 转发已关闭；上述可用入口依赖的是 Windows 原有 VS Code 转发。[排查记录](conversation://lifekernel/01a142a0-3569-76e2-8a8a-121110c6ff36)
 
 ## 访问与数据边界
 
