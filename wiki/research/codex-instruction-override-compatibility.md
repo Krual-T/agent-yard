@@ -32,6 +32,18 @@ sources:
   - id: responses-instructions-guide
     resource: https://developers.openai.com/api/docs/guides/text
     author: org:openai
+  - id: community-soul-discussion
+    resource: https://www.reddit.com/r/codex/comments/1seqhxd/pro_tip_you_can_replace_codexs_builtin_system/
+    author: community:reddit-codex
+  - id: cliproxy-v8031-config
+    resource: https://github.com/router-for-me/CLIProxyAPI/blob/v8.0.31/config.example.yaml
+    author: org:router-for-me
+  - id: ccswitch-v3204-normalization
+    resource: https://github.com/BigStrongSun/ccswitchmulti/blob/v3.20.4-3/src-tauri/src/proxy/providers/openai_compat.rs
+    author: github:BigStrongSun
+  - id: model-instructions-refresh-pr
+    resource: https://github.com/openai/codex/pull/53872
+    author: org:openai
 ---
 
 # Codex 基础提示词覆盖与模型目录兼容性
@@ -90,9 +102,44 @@ sources:
 | Codex 客户端 | 对使用自定义基础指令的目标请求采用普通 Responses，恢复 HTTP／WebSocket 的 `instructions` 字段，写入当前有效基础指令，并避免在输入里重复发送同一基础指令 | 每次升级维护和回归这个补丁；实际使用的 Desktop app-server 也需采用补丁构建 |
 | 可控转发网关 | 在转发前把明确识别出的自定义基础指令移到顶层；上游请求采用已验证的普通 Responses 格式 | 需要网关修改权限；正确处理项目／会话差异、增量请求、HTTP／WebSocket 和 Lite 工具格式，不能只删 Lite 请求头 |
 
-目前尚未核实当前网关的修改权限，也未找到可直接启用、已经验证适配本问题的成品扩展。客户端能直接识别基础指令来源，是当前较明确的实现入口；如果已有网关可控，也可以在那里解决，不应将“必须修改客户端”当作唯一途径。两条路都只搬移自定义基础指令，不能把全部 `developer` 消息合并或删除。
+目前尚未核实当前网关的修改权限。后续社区补查已找到有请求字段覆盖能力的现成代理，见下一节；它们尚未在当前服务上完成端到端验证。客户端能直接识别基础指令来源，但不应将修改客户端当作唯一或默认首选途径。精确搬移时只处理自定义基础指令，不把全部 `developer` 消息合并或删除。
 
 实现还需覆盖续聊与压缩：[PR #51188](https://github.com/openai/codex/pull/51188) 已将基础指令记入增量工具历史，并在本地／远端压缩后保留。因此不能仅给请求结构加一个字段，还要确保每次取得当前有效基础指令、处理历史中的重复副本，并验证工具调用、恢复会话和压缩后的请求。本次调研没有修改或部署客户端／网关。
+
+## 同日社区补查与官方新入口
+
+[社区个人助手讨论](https://www.reddit.com/r/codex/comments/1seqhxd/pro_tip_you_can_replace_codexs_builtin_system/) 中，作者用 `model_instructions_file` 指向 `soul.md`，把 Codex 用作个人助手。评论对是否真正替换服务默认提示词有相反报告，不能把改变人格的体验或旧教程当作 0.162.1 的请求协议验证。[#38355 的评论](https://github.com/openai/codex/issues/38355) 另有社区用户复核 Lite 中替换变追加的问题，截至本次读取未见维护者提供新替换入口。
+
+两个实读源码的社区实现：
+
+| 项目与核对版本 | 已确认的能力 | 对当前需求的边界 |
+| --- | --- | --- |
+| CLIProxyAPI `v8.0.31`，2026-10-16 发布 | `requests.payload.override` 支持按模型／协议等条件覆盖任意 JSON 路径；`payload_helpers.go` 实际写入字段，`payload_finalizer.go` 在发送前应用规则 | 可配置写入 `instructions`；属于已有能力的组合方案，尚未验证当前服务。它不会因此自动读取项目的 Jarvis 文件、精准移除重复基础指令或转换 Lite 工具格式 |
+| `BigStrongSun/ccswitchmulti` 的 `v3.20.4-3`，2026-10-15 发布 | 普通 Responses 路径把符合条件、无显式缓存断点的 system/developer 控制消息提取并拼入顶层 `instructions`，有对应单测 | Lite 路径明确跳过搬移；搬移范围包含多类控制消息，超出仅搬 Jarvis 基础指令的目标，不能直接照搬其策略 |
+
+来源：[CLIProxyAPI 版本配置](https://github.com/router-for-me/CLIProxyAPI/blob/v8.0.31/config.example.yaml)、[请求字段实现](https://github.com/router-for-me/CLIProxyAPI/blob/v8.0.31/internal/runtime/executor/helps/payload_helpers.go)、[发送前应用](https://github.com/router-for-me/CLIProxyAPI/blob/v8.0.31/internal/runtime/executor/helps/payload_finalizer.go)、[CC Switch 分支实现与测试](https://github.com/BigStrongSun/ccswitchmulti/blob/v3.20.4-3/src-tauri/src/proxy/providers/openai_compat.rs)。本轮只检查源码，没有安装、运行这些代理或向其发送私人提示词。
+
+以下是 CLIProxyAPI v8 的候选配置形状，不是 Codex 的 `config.toml`，也不是已验证可直接部署的完整方案。它会覆盖所有匹配请求，正式接入应限定 Jarvis 用途，并配合普通 Responses：
+
+```yaml
+requests:
+  payload:
+    override:
+      - models:
+          - name: "gpt-6-astra"
+            protocol: "codex"
+        params:
+          instructions: |
+            这里填入完整自定义基础提示词。
+```
+
+官方入口的补查结果：
+
+- `model_instructions_file` 仍是文档中的基础指令替换入口；`personality = "none"` 只省略内置 Personality 段，且不改变显式指令覆盖，不解决本次服务默认身份叠加。[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)
+- 2026-10-14 合入的 [PR #53872](https://github.com/openai/codex/pull/53872) 修复模型目录刷新、模型切换和压缩后的指令更新，仍通过 `model_instructions` developer 消息表达替换／移除；不是恢复顶层字段的新开关。
+- 最新的[稀疏模型目录提案 #54494](https://github.com/openai/codex/issues/54494) 仍为 open，正文明确排除 Responses Lite 提示词语义修复，不能当作本问题的新解法。
+
+基于这些新证据，当前建议先评估现有网关是否具备同类请求改写能力；可用时优先复用，缺失时再比较本地适配层与客户端补丁。需要验证普通模式、基础指令来源／重复、工具调用、续聊和压缩；关闭 Lite 与回填 `instructions` 仍是两项独立工作。以上为调查建议，未作部署决定。
 
 ## 模型目录维护建议
 
