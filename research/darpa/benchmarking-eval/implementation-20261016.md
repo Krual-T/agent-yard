@@ -1,6 +1,6 @@
 # Benchmarking 评测系统实施记录
 
-日期：2026-10-16。当前状态：管理页面、后端模块与外部 Agent Skill 已在开发机任务工作树实现；正在完成提交门禁，尚未迁移共享业务数据库或重启服务。
+日期：2026-10-16。当前状态：管理页面、后端模块与外部 Agent Skill 已完成实现、验证并合入开发机主工作区 `develop`；迁移、正式构建和服务重启完成，已导入题目并开始新的 S01 开发试评。
 
 ## 实施位置
 
@@ -8,6 +8,8 @@
 - 主工作区：`/home/tsk/projects/darpa_fullstack`；后端 `darpa_backend/` 是独立 Git 仓库。
 - 任务工作树：`/home/tsk/projects/worktrees/darpa/benchmarking-evaluation/darpa_fullstack`。
 - 两个任务分支：`dev/benchmarking-evaluation`；目标分支：各仓库的 `develop`。
+- fullstack 合入版本：`d9acf5ad`，包含评测提交 `7d060c63`、`ed315966` 及主干界面更新 `2469195f`。
+- backend 合入版本：`c50d9e82`。没有推送远程；主工作区原有 `.vscode/settings.json` 修改保留。
 
 ## 已实现的操作
 
@@ -31,10 +33,34 @@
 
 ## 验证状态
 
-- 前端已通过 TypeScript 和受影响文件 ESLint；任务树已整合主干 `2ce4493c`。
+- 前端已整合主干 `2469195f`，TypeScript、受影响文件 ESLint 和 9 项会话布局、折叠状态测试通过。
 - 评分聚合的 17 项定向测试通过，最后一处逐题最终状态传播已经独立复核。
-- 后端提交门禁仍在处理共享会话回归；完成结果、合入版本和服务验收将在实际执行后记录。
-- 尚未通过新管理 API 导入 24 道草案或执行新的 S01。此前的 S01 真实运行与评审保留在 [历史执行报告](s01/run-report-20261016.md)，不计为本轮系统验收。
+- 后端正常提交门禁通过：44 项治理检查、668 项受影响回归，5 项 external 测试按既有规则排除；回归耗时约 13 分 25 秒。
+- 补充验证包括 9 项会话身份、忙碌状态与普通换话题测试，以及真实 supervisor、Taskiq worker、scheduler、HTTP 附件解析及进程关闭。测试使用独立 PostgreSQL、Redis 和文件目录。
+- 正式前端构建通过。数据库迁移为 `20261016_0052`；前后端通过 `./service/frontend-build.sh && ./service/run.sh` 更新，API、两类 worker、scheduler 和前端均就绪。后端 `/docs` 返回 200，管理页匿名请求返回登录跳转。
+- 访问入口：[对标能力评测](http://100.92.227.64:15016/benchmarking/evaluation)，使用管理员账号登录。
+
+## 题目与真实运行
+
+通过真实管理 API 导入 24 道题，全部保留 `draft`。保存三个 development 题集：
+
+| 题集 | 数量 | 状态 | 评分规则 |
+| --- | --- | --- | --- |
+| Benchmarking 主场景开发集 | 6 | draft | route-advice-v2.0 |
+| S01 真实执行验证 | 1 | published | route-advice-v2.0 |
+| Benchmarking 辅助诊断草案 | 18 | draft | diagnostic-v1.0 |
+
+S01 验证集引用主场景中的同一题，不增加独立题数。发布仅固定该开发题集，题目仍需业务审阅。
+
+新的 S01 运行由干净执行上下文按部署后的 Skill 主持：
+
+- run_id：`2f4c799d-f91a-401d-99cf-bf878830344c`。
+- item_id：`4c89ed1d-9272-4911-a224-1fb2b46042a4`。
+- 主模型：`deepseek/deepseek-v4-pro-thinking`；应用版本由服务端记录为 `c50d9e82b9daab02ab75b08a2e37f5b0dd581133`。
+- 完整业务知识库，联网关闭；资料基线为 live development。单轮预算 600 秒，总预算 1,200 秒，重复 1 次。
+- 执行与独立评审进行中。人工裁决尚未完成，比较接口已验证保持暂定并拒绝正式排名。
+
+此前的 S01 真实运行与评审保留在[历史执行报告](s01/run-report-20261016.md)，不计为本轮系统验收。
 
 ## 业务验收仍需完成
 
