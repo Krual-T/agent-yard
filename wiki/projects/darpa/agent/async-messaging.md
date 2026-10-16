@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: benchmarking-no-delegation-inspection-20261016
+    resource: command://ssh/fayu-dev-tsk/2026-10-16-benchmarking-no-delegation-d6c8f622
+    author: system:jarvis
   - id: agent-message-identity-intent-20261016
     resource: conversation://codex/01a143db-618c-77f1-a130-b801ee0f11fe
     author: human:tang-shaokun
@@ -34,6 +37,14 @@ sources:
 ---
 
 # DARPA 异步子智能体与消息投递
+
+## 全面调研未委派的实例（2026-10-16）
+
+本人提供“低功耗边缘 AI 存算技术调研”会话 `d6c8f622-71e2-4678-b99d-db5cd9687ebc`，询问是否未提供多智能体工具。该轮于北京时间 21:52:31—21:57:39 执行，模型为 `deepseek-v4-pro`。只读查询业务数据库确认没有子会话；主智能体完成 18 次工具调用：4 次 Skill／参考文件读取、3 次知识搜索、8 次正文阅读、2 次关联查询、1 次写入报告，没有调用 `spawn_agent`，也没有读取“子智能体协作”Skill。
+
+Langfuse trace 为 `d13c7804e089e7cf77fe54bfd269acfd`。模型步骤 `d9e51bb24b3c4023` 的实际系统输入含主动委派指引、三类子智能体和协作 Skill 清单；启动日志亦确认调研、综合、写作角色解析成功。步骤 `c84cf7cd934a6871` 的原始模型输出仅调用两次 `read_document`。会话保存的 reasoning 多次讨论委派，随后继续自行阅读；最终全部阅读、综合和写作由主智能体完成。现有证据支持的判断是：这一轮没有把委派意图转成工具调用；不能据此认定整个模型始终不使用多智能体，也不能将本次未委派解释为子任务启动失败。
+
+后端角色白名单已包含五个协作工具；对当前 `develop@65d78378` 的工具绑定及请求序列化进行离线核对，也得到完整的 `spawn_agent` 参数 Schema，未设置强制 `tool_choice`。此项核对没有发送模型请求，属于当前实现验证，不冒充历史请求体快照。本次没有修改代码或重启服务。[只读核查](command://ssh/fayu-dev-tsk/2026-10-16-benchmarking-no-delegation-d6c8f622)
 
 ## 协作消息身份与截断通知（2026-10-16）
 
