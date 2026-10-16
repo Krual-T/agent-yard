@@ -58,6 +58,12 @@
 
 S01 验证集引用主场景中的同一题，不增加独立题数。发布仅固定该开发题集，题目仍需业务审阅。
 
+2026-10-16 再次通过开发机管理 API 只读核对：三个题集的 `family_id` 各不相同，修订均为 `r1`；它们是三份选题集合。题集修订号用于保留同一集合的历史内容，`route-advice-v2.0` 等编号表示评分规则版本，题目的 `task_type` 则描述任务类型。当前 24 道题均为 `draft`，S01 参考覆盖为 `partial`；S02–S06 仅保存预期结果、不充分回答和证据缺口，覆盖为 `unreviewed`；B01–B18 已保存原始题目、来源清单、必需项和严重错误草案，覆盖同为 `unreviewed`。系统仍只有上述 S01 运行，其模型评审为 `needs_review`，没有人工裁决。
+
+当前统一运行不同评分任务的限制：后端 `DatasetManifest` 只允许题集级的一个 `rubric_version`，`publish_dataset` 要求诊断规则的成员全部属于 `diagnostic`，路线规则的成员属于 `dev` 或 `holdout`；前端同样检查此条件。因此现有主场景和辅助诊断无法在一个题集中分别沿用各自规则。六道主场景导入时也全部标为 `route_advice`，其中进展核验、模糊线索找项目等场景的任务分类与评分适用性尚需核定。代码核对版本：fullstack `a6e5f698`、backend `de2579d3`；位置为 `frontend/components/benchmark-evaluation/datasets-panel.tsx` 及后端 `app/modules/agent/benchmark_evaluation/{schemas,repository}.py`。
+
+资料范围也尚未统一：B01–B18 的原始题目按五份历史材料设计，已导入诊断题集绑定的却是完整业务知识库的实时基线。正式运行前需要使题目限定的材料范围、实际可检索资料和参考依据一致，不能只将题集状态改为已发布。
+
 新的 S01 运行由干净执行上下文按部署后的 Skill 主持：
 
 - run_id：`2f4c799d-f91a-401d-99cf-bf878830344c`。
