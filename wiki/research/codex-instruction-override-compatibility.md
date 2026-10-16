@@ -23,6 +23,15 @@ sources:
   - id: official-config-reference
     resource: https://learn.chatgpt.com/docs/config-file/config-reference
     author: org:openai
+  - id: instructions-input-pr
+    resource: https://github.com/openai/codex/pull/51156
+    author: org:openai
+  - id: instructions-history-pr
+    resource: https://github.com/openai/codex/pull/51188
+    author: org:openai
+  - id: responses-instructions-guide
+    resource: https://developers.openai.com/api/docs/guides/text
+    author: org:openai
 ---
 
 # Codex 基础提示词覆盖与模型目录兼容性
@@ -65,6 +74,25 @@ sources:
 第三组是直接 API 对照，0.162.1 原版客户端不会通过模型目录开关生成该格式。探针只发送合成文本，没有发送 LifeKernel 记忆或完整 Jarvis 提示词；鉴权材料只在内存中使用，未写入结果。早期请求曾因手工指定 `reasoning.summary=none` 被服务拒绝；随后按客户端行为省略该可选字段，以上表格仅记录修正后成功的三组。
 
 截至本次查询，[基础指令问题 #38355](https://github.com/openai/codex/issues/38355) 和 [Desktop 项目目录问题 #26308](https://github.com/openai/codex/issues/26308) 均为 open。Issue 状态只作背景；本次判断依据为源码、二进制请求和服务探针。
+
+## 2026-10-16 在线调研：回填顶层 `instructions`
+
+确切变更是 2026-10-05 合入的 [PR #51156](https://github.com/openai/codex/pull/51156)，提交 `c9253c4977e485d6a098282ad583a6db9585d7ff`：普通 Responses 改为前置 `developer` 消息，同时从 HTTP 和 WebSocket 请求结构删除 `instructions`。当日查询的上游 `main` 仍沿用这一构造，未发现恢复顶层字段的官方配置开关或已合入修复。
+
+[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference) 将配置项 `instructions` 标为保留用途；它不能作为请求体字段覆盖开关。`model_instructions_file` 决定基础指令内容，`model_catalog_json` 决定模型元数据，都不能恢复已删除的请求字段。普通 Hook、AGENTS.md 或 Skill 同样不能靠追加文字改变请求序列化。
+
+[Responses 官方指南](https://developers.openai.com/api/docs/guides/text) 仍支持顶层 `instructions`，所以协议方向可行；它是否替换当前服务注入的默认 Codex 身份，依据上面的服务对照，不能从通用 API 文档外推。指南还明确：使用 `previous_response_id` 时，上一轮 `instructions` 不会自动沿用，因此回填必须覆盖每次生成请求。
+
+以下是待实现的两个位置，并非已部署方案：
+
+| 位置 | 做法 | 主要维护代价 |
+| --- | --- | --- |
+| Codex 客户端 | 对使用自定义基础指令的目标请求采用普通 Responses，恢复 HTTP／WebSocket 的 `instructions` 字段，写入当前有效基础指令，并避免在输入里重复发送同一基础指令 | 每次升级维护和回归这个补丁；实际使用的 Desktop app-server 也需采用补丁构建 |
+| 可控转发网关 | 在转发前把明确识别出的自定义基础指令移到顶层；上游请求采用已验证的普通 Responses 格式 | 需要网关修改权限；正确处理项目／会话差异、增量请求、HTTP／WebSocket 和 Lite 工具格式，不能只删 Lite 请求头 |
+
+目前尚未核实当前网关的修改权限，也未找到可直接启用、已经验证适配本问题的成品扩展。客户端能直接识别基础指令来源，是当前较明确的实现入口；如果已有网关可控，也可以在那里解决，不应将“必须修改客户端”当作唯一途径。两条路都只搬移自定义基础指令，不能把全部 `developer` 消息合并或删除。
+
+实现还需覆盖续聊与压缩：[PR #51188](https://github.com/openai/codex/pull/51188) 已将基础指令记入增量工具历史，并在本地／远端压缩后保留。因此不能仅给请求结构加一个字段，还要确保每次取得当前有效基础指令、处理历史中的重复副本，并验证工具调用、恢复会话和压缩后的请求。本次调研没有修改或部署客户端／网关。
 
 ## 模型目录维护建议
 
