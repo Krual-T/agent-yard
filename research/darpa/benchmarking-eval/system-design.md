@@ -1,16 +1,16 @@
 # Benchmarking 专项评测：数据、执行、判分与页面设计
 
-日期：2026-10-16。状态：Codex Skill主持方案沿用既有设计；路线建议评分已按本人确认的完成边界与三档质量尺度更新，本次修订已通过独立复审。专项评测模块、操作工具与管理页面尚未实施。
+日期：2026-10-16。状态：路线建议评分已按本人确认的完成边界与三档质量尺度更新并通过独立复审。专项评测模块、操作工具与管理页面已在开发机任务工作树实现；发布与端到端验收状态以[实施记录](implementation-20261016.md)为准。
 
 本方案只评价 `benchmarking` 的对标能力。汤少坤已认可 query 的大致风格：用户不知道项目名称，情况不完整，表达可能模糊。前端范围为同一 benchmark 的统一管理及业务入口联动，暂不测试页面操作，也不评价其他应用。
 
-目标仓库为 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，2026-10-16复核时 develop 基线为 `d146b74ce77d6e15fde6c0a3a4b454226a176a09`；独立后端为其 `darpa_backend/`，develop 基线为 `560f5b93ee779cd026ca14320d88295bbd3ffc87`。fullstack 有与本次无关的 `.vscode/settings.json` 修改，后端工作树干净。本次设计修订位于本机 LifeKernel 的 main，只读核对远端接入点。
+开发主机为 `fayu-dev-tsk`，主仓库为 `/home/tsk/projects/darpa_fullstack`，后端为其 `darpa_backend/` 独立仓库。任务工作树为 `/home/tsk/projects/worktrees/darpa/benchmarking-evaluation/darpa_fullstack`，两个任务分支均为 `dev/benchmarking-evaluation`；开始实施时 fullstack/develop 为 `73962e1b`，backend/develop 为 `67ae6f3372ec684c69d595722e7a8193a65ed5d7`。fullstack 原有 `.vscode/settings.json` 修改保持原样。
 
 ## 1. 用户最终能做什么
 
 在“Benchmarking 评测”页面整理问题和参考证据、发布固定题集；让Codex使用专项Skill，通过工具发起会话、读取进度、回复模型追问、收集结果并提交评审建议。系统保存同一批次的事实记录，前端展示每题对话、检索证据、结论和评分。知识库、Chat、项目和公告页面提供材料或样本入口，均关联这同一套题集。
 
-用户已明确选择Codex Skill作为评测操作入口。职责分为三层：Skill规定主持方式；工具执行可校验的动作；DARPA系统运行被测benchmarking并持久化记录。服务端不再新增整批自动调度循环或自动用户应答模型。Skill可含说明、引用资料及脚本，符合[Codex官方Skill结构](https://learn.chatgpt.com/docs/build-skills)；以下工具名称是本项目拟定契约，并非Codex内置能力。
+用户已明确选择Codex Skill作为评测操作入口。职责分为三层：Skill规定主持方式；工具执行可校验的动作；DARPA系统运行被测benchmarking并持久化记录。服务端不增加整批自动调度循环或自动用户应答模型。专项 Skill 位于 fullstack 的 `.agents/skills/run-benchmarking-eval/`，通过配套 CLI 调用应用 API。
 
 当前6个模糊场景是主评测候选；已有18题作为局部能力诊断，成绩分开。六个场景风格已获认可，不代表其中事实、项目覆盖或参考答案已经验收。
 
@@ -75,11 +75,11 @@ S01已有包含相邻路线的[新版评审包](s01/review-pack-v2.md)，可用�
 | `agent/applications/benchmarking/tools/search_knowledge.py`、`read_document.py` 经 `knowledge/access/agent_views.py` 输出来源；搜索含document_id、chunk_id、line_ranges、source_url，正文含文档身份、行窗口和source_url；`agent/harness/citation_hydration.py` 与 `search_ledger.py` 处理web引用 | 直接复用现有来源链接和位置，结合批次固定语料及保存的公开内容核验。资料版本由基线与参考包绑定；知识工具没有返回content_revision。`knowledge/retrieval/citations.py::CitationRegistry` 当前无运行调用方，不接入评分取证 |
 | `knowledge/persistence/models.py::KnowledgeChunkRevisionModel` | 可辅助定位片段版本，但删除级联和库内其他数据变化意味着它不能充当完整知识库快照 |
 | `knowledge/tasks/task_queue_repository.py::_validate_task` 仅接受 Wiki/配置类型 | 不把 benchmark 批次塞进这份知识库任务表，不新增通用任务框架 |
-| `frontend/app/(demo)/simulator/blueteam/benchmark/page.tsx` 直接使用 `AgentChatPage` | 继续作为正式对标业务入口；专项管理页另设 `/benchmarking/evaluation` |
+| `frontend/app/(demo)/simulator/blueteam/benchmarking/page.tsx` 直接使用 `AgentChatPage` | 继续作为正式对标业务入口；专项管理页另设 `/benchmarking/evaluation` |
 | `frontend/hooks/use-agent-chat.ts` 支持 `?thread=`，消息组件保留编辑/重试入口 | 复用消息与工具展示，增加结果快照只读视图；跳转当前Chat与查看评测历史快照明确区分 |
 | `frontend/components/knowledge/document-detail.tsx` 有 `initialChunkId` | 增加知识库页面的 document/chunk URL 参数桥接，复用定位和失效提示 |
 
-2026-10-16在后端 `app/modules` 及前端 `app/lib/components` 对 `benchmark_evaluation`、`benchmark-evaluation`、`benchmark_reviews` 搜索均无匹配；Sessions的create/resume/history/execution_tree/status入口和benchmarking应用注册已复核。本次评分改动仍作用于设计和评审材料，专项表、动作接口与页面属于待实现部分。其余接入点来自2026-10-14源码审阅，实际开发时按目标提交复核。
+Sessions的create/resume/history/execution_tree/status入口和benchmarking应用注册已经按任务工作树源码复核。专项模块、迁移、动作接口、Skill和页面已在任务工作树实现；运行验证和部署结果另行记录，不以源码存在代表业务验收完成。
 
 ## 4. 数据结构和所有权
 
@@ -90,18 +90,30 @@ S01已有包含相邻路线的[新版评审包](s01/review-pack-v2.md)，可用�
 | 表 | 主要字段 | 为什么需要独立保存 |
 | --- | --- | --- |
 | `benchmark_cases` | `id`、`case_key`、`revision`、`status`、`edit_version`、`payload`、创建及审阅人时间 | 一行是一个题目版本；`payload` 保存公开输入、模拟用户已知事实、私有参考证据和判分项。唯一约束 `(case_key, revision)` |
-| `benchmark_datasets` | `id`、`name`、`version`、`state`、`edit_version`、`manifest`、发布人时间 | 一行是一份题集版本，manifest明确题目版本及dev/holdout分组、语料基线、判分规则版本。发布后整体不可变，唯一约束 `(name, version)` |
-| `benchmark_runs` | `id`、`request_id`、`actor_id`、`dataset_id`、`state`、`runtime_manifest`、时间与中止原因 | 一次批次固定题集、应用和Codex主持版本、工具配置、重复次数及预算。唯一约束 `(actor_id, request_id)` 处理重复准备；创建批次不会自动发起模型会话 |
-| `benchmark_run_items` | `id`、`run_id`、`case_revision_id`、`repeat_index`、`state`、`thread_id`、`submitted_inputs`、`execution_snapshot`、错误与用量 | 每题每次重复独立运行；唯一约束 `(run_id, case_revision_id, repeat_index)`。submitted_inputs记录每次动作的request_id、消息/问题ID、revision、披露事实和提交状态，用于工具重复调用与恢复 |
-| `benchmark_reviews` | `id`、`item_id`、`reference_revision_id`、`rubric_version`、`reviewer_kind`、`reviewer_id`、`supersedes_id`、`verdict`、`findings`、时间 | verdict保存pass/partial/fail/needs_review；findings保存选择支持、两个三档质量项、证据与错误影响。模型建议与人工裁决均追加保存，重评保留旧评分 |
+| `benchmark_datasets` | `id`、`family_id`、`name`、`revision`、`status`、`edit_version`、`manifest`、发布时间 | 一行是一份题集版本，manifest明确题目版本及dev/holdout/diagnostic分组、语料基线、判分规则版本。发布后整体不可变，唯一约束 `(family_id, revision)` |
+| `benchmark_runs` | `id`、`request_id`、`created_by`、`dataset_id`、`status`、`runtime_manifest`、时间与中止原因 | 一次批次固定题集、应用和Codex主持版本、工具配置、重复次数及预算。唯一约束 `(created_by, request_id)` 处理重复准备；创建批次不会自动发起模型会话 |
+| `benchmark_run_items` | `id`、`run_id`、`case_id`、`attempt`、`status`、`thread_id`、`turn_id`、`turn_revision`、`submitted_inputs`、`snapshot`、错误 | 每题每次重复独立运行；唯一约束 `(run_id, case_id, attempt)`。submitted_inputs记录每次动作的request_id、消息/问题ID、revision、披露事实和提交状态，用于工具重复调用与恢复；用量来自公开快照 |
+| `benchmark_reviews` | `id`、`item_id`、`reference_revision_id`、`rubric_version`、`reviewer_kind`、`reviewer_id`、`supersedes_id`、`verdict`、`findings`、时间 | verdict保存任务结果；findings按所选规则保存逐项依据。模型建议与人工裁决均追加保存，重评保留旧评分 |
 
-表名和字段为拟新增设计，尚未执行迁移。沿用现有异步 SQLAlchemy、UUID、鉴权和 Repository 事务约定。Case的证据/判分项、Dataset的固定成员清单采用有schema校验的JSONB，当前没有独立编辑这些子项的消费者，不再分别建立候选、事实、关系、指标等表。
+表结构由迁移 `20261016_0052` 定义，沿用现有异步 SQLAlchemy、UUID、鉴权和 Repository 事务约定。Case的证据/判分项、Dataset的固定成员清单采用有schema校验的JSONB，当前没有独立编辑这些子项的消费者，不分别建立候选、事实、关系、指标等表。
 
-`ready` 的题目版本及已发布题集不可编辑；修改创建新revision/version。草稿保存使用 `edit_version` 条件更新，冲突返回409并保留编辑器内容。发布事务校验全部题目ready、证据可访问、分组完整，再一次性写入发布状态。引用中的版本行禁止物理删除；退役不影响历史运行。
+五类对象具有不同生命周期：题目可修订并进入多个题集；题集固定一次选题及评测条件；同一题集可产生多次批次；每批每题可重复尝试并单独失败或取消；每次尝试可按不同参考追加评审。独立保存这些对象，才能在重评时复用原执行、在重跑时保留旧成绩。当前没有删除接口，历史引用持续保留。
+
+| 操作主体 | 题目与题集 | 批次与尝试 | 评审 |
+| --- | --- | --- | --- |
+| 人 | 整理草稿、修订、审阅题目、发布题集 | 准备运行条件、查看进度、请求取消 | 核查证据并提交人工裁决，选择共同参考比较历史 |
+| 外部执行 Agent | 读取公开执行视图 | 通过 Skill 发起、应答、恢复和收卷 | 执行上下文不评价自身结果；独立评审上下文提交模型建议 |
+| 后端 | 校验权限与版本、保存不可变发布内容 | 调用真实 Sessions、记录接受身份和状态、保存结果快照 | 校验规则、保留追加历史并计算所选人工裁决的统计 |
+
+所有写库操作由后端完成。当前三类调用者共用管理员鉴权，`reviewer_kind` 区分建议与人工裁决，尚无独立的人工或Agent账号权限体系。
+
+2026-10-16的侧聊提出通用Agent层边界需要审视：版本、执行记录、快照和历史管理具有跨应用复用价值；任务结构、交互、证据和判分规则具有应用差异。当前实现仍只接入 `benchmarking/default` 并关闭联网，支持路线建议和辅助诊断两种规则。`agent_eval_*` 命名与通用化属于侧聊建议，尚未获得完整重构授权；当前表名不代表已经支持其他应用。
+
+`ready` 的题目版本及已发布题集不可编辑；修改创建新revision。草稿保存使用 `edit_version` 条件更新，冲突返回409并保留编辑器内容。题集 `purpose` 区分 `development` 与 `benchmark`：development 可固定尚未业务验收的草稿及实时资料，结果始终标为开发探索；benchmark 要求题目ready、固定资料基线及干净执行上下文。发布事务校验成员、同族分区和对应要求，将完整题目内容写入manifest并冻结所引用题目。开发题集引用的草稿同样不能原地修改。引用中的版本行禁止物理删除；退役不影响历史运行。
 
 批次、逐题结果和评分均引用不可变版本。模型输出、工具记录只使用现有公开投影，评测库不存内部思维链、登录token或模型密钥。用量可以复用thread的usage_summary；无法取得的费用保持null。
 
-评分按 `(item_id, reference_revision_id, rubric_version)` 分链；规则版本在题集manifest中保存判分规则、评审模型/Prompt版本和校准记录。当前首版模型评分只作建议，正式成绩取人工裁决。首次人工裁决以item行锁保证该链尚无人工裁决；后续人工裁决必须指定当前人工链头为 `supersedes_id`，同一事务锁定item并校验链头，冲突返回409。后来的模型建议不能覆盖人工裁决；旧记录始终保留。列表与比较接口明确使用哪个参考映射和规则版本，不自动取每题的最新评分。
+评分按 `(item_id, reference_revision_id, rubric_version)` 分链；题集manifest保存规则版本及原文，runtime_manifest记录评审模型和Prompt版本，校准材料单独保存。模型评分只作建议，正式成绩取人工裁决。首次人工裁决以item行锁保证该链尚无人工裁决；后续人工裁决必须指定当前人工链头为 `supersedes_id`，同一事务锁定item并校验链头，冲突返回409。后来的模型建议不能覆盖人工裁决；旧记录始终保留。读取结果和比较接口通过 `reference_revisions` JSON参数选择case_key到参考版本ID的映射，响应回显实际使用的版本，不自动取最新参考。
 
 补充参考答案后重评旧快照，仅限新旧版本的公开输入、附件版本、用户事实、应答规则和执行预算完全相同；服务直接比较这些结构化字段。它们发生变化时必须重新执行。纯证据或判分修订可复用旧执行，但仍追加新评分链，不能改写旧成绩。
 
@@ -133,6 +145,12 @@ Skill分执行与评审两种工作模式，使用独立的Codex上下文；进�
 
 首版由一个Codex主持串行推进同一批次，服务端仍对每个动作做并发与版本校验。Codex退出后，已接受的Turn按现有Sessions机制继续；没有新工具调用就不会自动提交下一题或回复追问。前端显示“待Codex操作”和最后一次动作时间，不把已创建批次显示成已有后台执行器在运行。
 
+评测动作首次保留时确定场景绝对截止时间，Sessions 保存这份时间及每轮截止时间。恢复提交、结构化应答和服务重启均不重新开始计时；Coordinator 到期取消主子会话，应用启动时恢复已有截止计时。普通会话没有评测预算时保持既有行为。
+
+Sessions 在接受用户消息的事务内检查固定应用配置、预期turn/revision，并提供带授权的 msg_id 恢复查询；结构化应答的接收身份也在调度前保存。评测先保留动作，再调用 Sessions，再回写接受身份。接受之后的调度失败仍可能返回错误，调用者必须查询原身份；无法确认时保留 pending，不能按新身份重新发送。
+
+知识工具的完整证据按已有返回schema投影，保存在现有工具Cell的 evidence 字段中。普通Chat响应不包含该字段；管理员评测快照在同一数据库一致视图读取公开主子会话、待答问题与完整证据，剔除内部推理字段。收卷必须确认全部主子轮次终结、没有排队消息且没有未答问题。原件及基线仍承担重跑资料版本的职责。
+
 数据集manifest保存基线ID、位置、文档及资源身份、已确认的数据范围和准备记录。原件、索引和数据库需作为同一基线保存；只记录知识库UUID、几段引用或片段revision无法保证重跑条件。准备前评估存储容量，不能无检查复制整个业务库。无法准备固定基线时，只能标记探索运行，不用于正式版本排名。
 
 相同批次固定联网策略。关闭联网时测已冻结资料下的能力；开启时另列结果，保存实际访问的来源、时间和内容证据，承认实时网页变化会影响重跑。当前设计不决定产品默认联网行为。
@@ -141,7 +159,7 @@ Skill分执行与评审两种工作模式，使用独立的Codex上下文；进�
 
 ## 7. Codex Skill与操作工具
 
-拟建一个专项Skill `run-benchmarking-eval`。SKILL.md保存取题、推进对话、处理追问、停止条件和交付要求；详细工具契约及评审规则按需读取。首版工具采用Skill配套的薄CLI脚本，调用DARPA HTTP API、返回结构化JSON，复用现有登录鉴权；不把登录凭据写入Skill、命令输出或运行报告。当前未创建或安装该Skill，也未注册MCP；后续有其他宿主消费者时再决定是否包装同一HTTP契约为MCP。
+专项Skill `run-benchmarking-eval` 的 SKILL.md 保存取题、推进对话、处理追问、停止条件和评审要求。配套 `scripts/evaluation.py` 调用DARPA HTTP API、返回结构化JSON，复用现有登录鉴权；凭据通过权限受限文件提供。该Skill随fullstack仓库维护，页面复制指令包含开发机完整路径，无需假定已安装到外部Agent的全局目录。
 
 ### 正常流程与五个核心动作
 
@@ -223,6 +241,8 @@ Codex主持中断与被测系统失败分开记录：主持未继续时显示待
 
 尝试级完成、部分完成和未完成比例以已开始且有效的尝试为分母，含模型或工具执行失败；needs_review尚未解决时只显示已裁决范围的暂定统计，不给最终成绩。blocked_setup、invalid、主动取消和未开始数量与原因同屏展示。用户应答错误造成invalid时，同时报告模拟用户可靠性。质量分布与均分使用该项已裁决且适用的尝试，单列unresolved及not_applicable数量；空分母显示null。
 
+执行失败的尝试在成绩中计为fail；评审仍依据已经产生的内容保存各项判断。页面同时展示执行状态与内容评审，实际尝试结果以执行失败为准；评审无需把已经满足的必需项改成失败。该尝试的人工复核和适用质量核查完成后，才满足整批最终成绩门槛。
+
 最终成绩还要求本批次全部计划item均已终结并完成收卷，或已有明确的blocked_setup、invalid、主动取消等排除结论；每个有效尝试的任务结果和适用质量项都必须具备所选参考与规则版本的人工裁决。存在待操作、待回答、提交待核对、取消中或待收卷项时，页面与工具只展示完成进度和暂定统计，不发布最终成绩或版本排名。
 
 同一独立任务多次重复先计算该任务各结果比例，再对家族内题目取平均，最后对任务家族等权汇总；原始尝试分布另行展示。版本比较使用相同题集、基线、应答策略、判分版本及预算，并显式选择统一的case_key到reference_revision映射；展示完成/部分完成/未完成之间的变化以及质量等级变化，保留所有重复结果。缺少选定评分链的人工裁决时显示待复核；不同规则不得混排。小样本差异只能作为线索。
@@ -249,7 +269,7 @@ Codex主持中断与被测系统失败分开记录：主持未继续时显示待
 
 | 现有入口 | 联动方式 |
 | --- | --- |
-| 对标镜鉴 `/simulator/blueteam/benchmark` | 管理员可打开本次benchmark管理；从用户问题创建样本草稿。正式回答仍属于benchmarking应用 |
+| 对标镜鉴 `/simulator/blueteam/benchmarking` | 管理员可打开本次benchmark管理；从用户问题创建样本草稿。正式回答仍属于benchmarking应用 |
 | Chat `/agent` | 选取用户消息与必要的已知上下文，创建草稿；历史助手回答不自动进入gold |
 | 知识库 `/knowledge-bases/{kb}` | 从文档/片段加入参考证据；详情支持 `?document={id}&chunk={id}`，注明当前内容与参考版本差异 |
 | 项目详情及共享 `ProgramDetailContent` | 通过 `program.nid` 查看关联样本/证据或创建草稿；隐含关联留在标注端 |
@@ -258,7 +278,7 @@ Codex主持中断与被测系统失败分开记录：主持未继续时显示待
 
 ### 新增API，限定为本次benchmark
 
-前缀拟为 `/api/agent/benchmark-evaluation`，具体成功响应沿Agent API使用结构化模型，失败使用稳定code及对应HTTP状态。以下接口尚未实现。
+API前缀为 `/api/agent/benchmark-evaluation`，请求使用结构化模型校验，失败使用稳定code及对应HTTP状态。
 
 | 操作 | 语义 |
 | --- | --- |
@@ -269,24 +289,25 @@ Codex主持中断与被测系统失败分开记录：主持未继续时显示待
 | `GET/POST /runs`、`GET /runs/{id}` | 查询及幂等准备批次；POST首次返回201与持久化run_id，重复请求返回原记录；不自动调用模型 |
 | `POST /items/{id}/start`、`GET /items/{id}/state` | 接受题目首问并调用Sessions；读取实际状态及公开增量；start返回202，重复请求不重复发送 |
 | `POST /items/{id}/answer` | 提交对应cell或助手消息、turn/revision的fact_ids或unknown；服务端生成实际应答；拒绝过期、越界和已收卷应答 |
+| `POST /items/{id}/advance` | 全部当前轮次结束后，按题目顺序提交下一条固定后续输入；客户端不提交自由文本，与首问和追问应答共同占用用户轮数预算 |
 | `POST /items/{id}/collect` | 核对终态、输入及配置后持久化公开快照；收卷首次201，重复返回同一快照；未完成或待答时409 |
 | `POST /items/{id}/cancel`、`POST /runs/{id}/cancel` | 校验状态后请求现有Sessions取消；批次取消先禁止后续start/reply，已进行的动作需核对终态；不能只修改评测表就声称停止了模型 |
 | `GET /items/{id}`、`POST /items/{id}/reviews` | 按明确参考及规则版本读取快照/评分；verdict及findings按该rubric版本校验，分数或严重错误关系不一致返回422；追加模型建议或人工裁决，人工替换须携带supersedes_id，链头冲突409；参考版本改变须检查旧执行可否复用 |
 
-列表支持分页和既有实体ID过滤；权限在后端逐次校验。来源导入复用创建草稿接口，服务端回读来源并检查访问，不信任客户端宣称的作者/项目/引用。封存题目的输入与gold不进入普通业务接口、下载包或可被测Agent读取的工作目录。执行工具仅绑定执行视图；管理员标注与评审接口保留完整参考包，不把视图投影宣称为管理员无法绕过的权限隔离。
+列表支持分页，题目支持case_key过滤；权限在后端逐次校验。业务入口通过创建草稿接口保留来源ID和回跳链接，来源内容标为待核查，当前没有自动回读并认证全部来源。正式题目审阅需要核对实际材料。封存题目的输入与gold不进入普通业务接口或被测Agent的工作目录。执行工具绑定执行视图；管理员标注与评审接口保留完整参考包，管理员仍能够主动读取gold。
 
 ## 10. 实现和验收顺序
 
 1. 完成至少一个模糊场景的全库候选调查、事实及判分标注，通过独立审阅；用它走通公开输入、用户事实与gold的分离。
 2. 复用已注册的benchmarking正式应用，核对评测部署中Sessions和前端实际选择的应用及固定知识范围。
 3. 新增五张表、schema和样本/题集管理，准备一个可复用的固定资料基线。
-4. 实现五个工具动作的HTTP契约及薄CLI；以真实Sessions验证追问、收卷、取消和结果未知时的恢复，先证明动作可靠。
+4. 实现启动、应答、固定后续输入、状态、收卷和取消的HTTP接口及薄CLI；以真实Sessions验证追问、收卷、取消和结果未知时的恢复。
 5. 编写并验证Codex专项Skill，以未接触gold的执行上下文走通一个完整场景，再扩展到六题；在独立评审上下文提出评分建议，人工裁决并校准。
 6. 在专项页面管理同一套数据并交接run_id给Codex，接通知识库、Chat和正式业务入口；完成逐题结果与版本比较展示。
 
 上述步骤表达依赖关系，不以少做真实场景或只做演示替代完成条件。
 
-| 必须验证的行为 | 实际验收结果 |
+| 必须验证的行为 | 验收要求 |
 | --- | --- |
 | 从未知项目的模糊问题执行 | Agent接收不到标注项目ID和gold，能实际搜索较广资料并形成有依据的候选 |
 | 追问与未知信息 | 只披露题目允许的事实；无法映射的问题进入人工或unknown；不编造参数 |
@@ -312,6 +333,6 @@ Codex主持中断与被测系统失败分开记录：主持未继续时显示待
 | 汇总可信 | 三类结果比例与质量分布有明确分母；质量均分不当准确率；模型失败计入，invalid/取消/阻塞单列，改写和重复不增加家族权重 |
 | 页面联动 | 项目和公告标识映射正确；知识证据可定位；结果页只读而Chat原对话另有入口 |
 
-确定性的权限、版本、状态、结构与真实依赖交互按项目 `write-darpa-tests` 检查；模型行为由上述真实评测验证。本次仅核实源码并编写设计，以上验收均尚未执行。源码复用、可复现基线的准备和判分者校准不能用页面原型代替。
+确定性的权限、版本、状态、结构与真实依赖交互按项目 `write-darpa-tests` 检查；模型行为使用真实评测验证。当前已经执行结构、恢复、固定后续输入、快照和仓储的定向测试；最终提交门禁、部署和Skill完整运行结果在实施记录中分别说明。固定资料基线、参考答案业务审阅与判分者校准仍需独立完成。
 
 审阅记录：Codex Skill主持方案在2026-10-14经独立审阅并修订后复核。2026-10-16三档评分修订经technical_design_reviewer初审、修订及定向复审后通过；复审覆盖S01错误影响与结果传播、实际工具取证契约及关键错误定义的一致性，无剩余设计阻断项。S01新版追加评审仍为needs_review。设计审阅、参考答案业务审阅、运行实现验收及判分者校准分别记录。
