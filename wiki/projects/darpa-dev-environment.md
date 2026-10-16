@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: unified-startup-20261016
+    resource: ../../research/darpa/2026-10-16-unified-startup.md
+    author: system:jarvis
+  - id: owner-unified-startup-20261016
+    resource: conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603
+    author: human:tang-shaokun
   - id: frontend-shutdown-fix-20261015
     resource: command://ssh/fayu-dev-tsk/2026-10-15-frontend-shutdown-fix
     author: system:jarvis
@@ -58,6 +64,12 @@ sources:
 截至 2026-10-15 最后记录，数据库迁移为 `20261015_0051`，API 与 Taskiq 已就绪，7000 登录页、7006 文档及 OpenAPI 和本机访问入口 `http://100.92.227.64:15016/login` 返回 200。这是部署检查快照，后续运行状态应实时读取。随后 research 合并未重启服务，不能把源码 HEAD 等同运行内容。
 
 2026-10-15，前端停止流程修复 `4d4031ae` 已通过开发机 `dev/agent-ui-fixes` 工作树提交并快进合入 fullstack `develop`。`service/` 先发送 `SIGTERM` 并等待 45 秒；前端仍未退出时，重新核对 PID 启动时间、工作目录和进程组，再向该进程组发送 `SIGKILL`，最多等待 5 秒确认退出，随后清理 PID 记录并继续构建或启动。后端保持原有停止流程。独立端口上的真实 Next.js 正式服务已验证：持续 SSE 连接导致旧脚本超时失败；修复后旧进程退出并可在同一端口重新启动，正常退出、重复停止及 PID 身份或目录不符时的拒绝行为均通过。回归入口为开发机 fullstack 的 `python3 service/tests/test_frontend_shutdown.py`；测试使用 `service/.run/` 下的独立临时目录，不连接业务后端。该次共享实例未重复重启，原因是其他任务的状态查询没有返回，无法确认重启时机。[实施与验证](command://ssh/fayu-dev-tsk/2026-10-15-frontend-shutdown-fix)
+
+## 后端统一启动与停止（2026-10-16）
+
+汤少坤要求修复沙箱依赖、改用中文启动日志，并通过统一主进程管理 API 和 worker。fullstack `73962e1b`、backend `67ae6f33` 已合入开发机 `develop`，后端已经通过既有 service 入口重启。启动会检查 Docker 与镜像、准备健康的沙箱网络和代理，再启动服务并等待全部就绪。API、两类 worker 和调度器各有自己的 PID，由 `.tmp/app.pid` 中的主进程统一管理；任一服务意外退出会停止整组服务。正常停止使用 `SIGTERM`，默认等待 60 秒后清理剩余进程，`SIGKILL` 无法执行程序清理。
+
+共享 Squid、网络及 Docker 引擎始终保留。`app.sh stop` 按项目路径、用户和组件标签清理本项目沙箱；service 停止入口通过 `--keep-docker` 保留容器。终端提供中文阶段、图标、颜色、PID、耗时和错误原因，框架原文保存在完整日志。实际验证与使用命令见[统一启动实施记录](../../research/darpa/2026-10-16-unified-startup.md)。该记录包含真实进程、Docker、API 和 Taskiq 验证，以及 44 项治理、895 项相关测试和 4 项前端停止回归结果。
 
 ## 分主题恢复
 

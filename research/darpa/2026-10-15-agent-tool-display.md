@@ -29,6 +29,8 @@
 
 ### 沙箱不可用原因排查（2026-10-16）
 
+以下为修复前的排查证据。后续已完成统一启动改造、依赖恢复及开发服务重启，当前规则和验证结果见[统一启动实施记录](2026-10-16-unified-startup.md)。
+
 用户要求排查后，在 `fayu-dev-tsk` 主工作区 `develop` 只读核对了实际日志、Docker 资源及启动代码。直接阻塞是启用代理模式时所需的 `sandbox_network` 不存在；`sandbox-squid-proxy` 也不存在。`agent-harness/sandbox:latest` 与 `ubuntu/squid:latest` 镜像均已存在，Docker 查询正常，创建并发计数为空。
 
 验收会话 `fc03f3f5-de3b-409a-b3dd-2b847913e395` 在 2026-10-16 11:44:33 连续返回 `sandbox_network_unavailable`，检查发生于容器创建之前。现存日志最早在 2026-10-13 20:15:33 已记录网络缺失。普通文件读写通过主机目录完成，因此同次任务的写入、读取和稿件检查仍能成功。
@@ -39,7 +41,7 @@
 
 两项目配置都使用 `sandbox_network` 与 `sandbox-squid-proxy`，这些不是 DARPA 独占的资源。排查时 DATGS 主目录 API 未运行，以上结论来自启动代码对照，未声称当前 DATGS 沙箱已经通过实际执行验证。
 
-恢复入口为后端目录下 `docker compose -f docker/sandbox/docker-compose.yml up -d squid-proxy`。已核对本机 Compose 可用、所需镜像齐全、声明的 `172.28.0.0/16` 与已有 Docker 网络无重叠；创建路径每次检查网络，恢复后可重试，无需仅为清除该错误重启后端。持久修复应让既有启动入口准备并验证沙箱依赖。此次只完成原因排查，未启动服务或修改 DARPA 代码，恢复效果尚未验证。
+排查确认的恢复入口为后端目录下 `docker compose -f docker/sandbox/docker-compose.yml up -d squid-proxy`。本机 Compose 可用、所需镜像齐全，声明的 `172.28.0.0/16` 与已有 Docker 网络无重叠；创建路径每次检查网络，恢复后可重试。后续改造已由既有启动入口统一准备并验证这些依赖。
 
 下文保留**实施前的调查与设计依据**，版本、缺口和“待实施”描述均指调查时状态；当前成果及差异以本节为准。
 
