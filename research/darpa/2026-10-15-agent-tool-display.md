@@ -35,6 +35,10 @@
 
 源码依据：`app/modules/agent/sandbox/sandbox_pool.py` 的 `_check_sandbox_network`、创建阶段依赖检查；`app/core/process_manager.py` 的 `cleanup_docker`、`Supervisor.wait_for_startup` 与 `main`；fullstack 的 `service/backend-start.sh`。普通 `app.sh stop` 可在网络无其他使用者时执行 Compose down，删除代理与网络；启动流程没有对应的 Compose up，API 与 Taskiq 就绪检查也不包含沙箱依赖。此路径能解释停启后持续缺失，但本次日志未证明是哪一次操作删除了资源，不能归因于某次具体停止。界面改造时的服务入口使用 `--keep-docker`。
 
+同日对照开发机 `/home/tsk/projects/datgs-backend` 的 `start.sh`：默认启动先检查 Docker daemon，未运行时尝试启动，再调用 `start_sandbox_proxy`，通过 `docker/sandbox/docker-compose.yml` 执行 Compose up，最后启动 Python 服务。`--skip-docker` 会跳过 Docker 预检和代理启动；代理启动失败只警告并继续，因此 DATGS 的 API 就绪同样不代表沙箱一定可用。DARPA 当前入口缺少这项依赖准备，Docker daemon 正常运行不会自行创建缺失的网络与代理。
+
+两项目配置都使用 `sandbox_network` 与 `sandbox-squid-proxy`，这些不是 DARPA 独占的资源。排查时 DATGS 主目录 API 未运行，以上结论来自启动代码对照，未声称当前 DATGS 沙箱已经通过实际执行验证。
+
 恢复入口为后端目录下 `docker compose -f docker/sandbox/docker-compose.yml up -d squid-proxy`。已核对本机 Compose 可用、所需镜像齐全、声明的 `172.28.0.0/16` 与已有 Docker 网络无重叠；创建路径每次检查网络，恢复后可重试，无需仅为清除该错误重启后端。持久修复应让既有启动入口准备并验证沙箱依赖。此次只完成原因排查，未启动服务或修改 DARPA 代码，恢复效果尚未验证。
 
 下文保留**实施前的调查与设计依据**，版本、缺口和“待实施”描述均指调查时状态；当前成果及差异以本节为准。
