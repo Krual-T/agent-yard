@@ -44,6 +44,12 @@ sources:
   - id: model-instructions-refresh-pr
     resource: https://github.com/openai/codex/pull/53872
     author: org:openai
+  - id: catalog-instructions-template-01621
+    resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/prompts/src/model_instructions.rs
+    author: org:openai
+  - id: instruction-source-precedence-01621
+    resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/session/mod.rs
+    author: org:openai
 ---
 
 # Codex 基础提示词覆盖与模型目录兼容性
@@ -86,6 +92,14 @@ sources:
 第三组是直接 API 对照，0.162.1 原版客户端不会通过模型目录开关生成该格式。探针只发送合成文本，没有发送 LifeKernel 记忆或完整 Jarvis 提示词；鉴权材料只在内存中使用，未写入结果。早期请求曾因手工指定 `reasoning.summary=none` 被服务拒绝；随后按客户端行为省略该可选字段，以上表格仅记录修正后成功的三组。
 
 截至本次查询，[基础指令问题 #38355](https://github.com/openai/codex/issues/38355) 和 [Desktop 项目目录问题 #26308](https://github.com/openai/codex/issues/26308) 均为 open。Issue 状态只作背景；本次判断依据为源码、二进制请求和服务探针。
+
+## 目录模板与文件入口的区别
+
+同日核对另一候选：将 `model_messages.instructions_template` 改成完整 Jarvis 提示词，确实可以替换客户端从模型目录读取的默认基础指令。前提是启用该自定义目录，且没有优先级更高的配置覆盖或已保存会话指令。[模板读取](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/prompts/src/model_instructions.rs#L8)
+
+0.162.1 的会话初始化按“配置基础指令 → 历史基础指令 → 模型目录模板”择一，结果统一为 `base_instructions`。随后同一请求构造函数把该文本放入 `developer` 输入；目录模板不会因此变成顶层 `instructions`。这说明它能改变基础指令的来源，但没有改变本问题所需的发送位置。[来源优先级](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/session/mod.rs#L747) [发送路径](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/client.rs#L891)
+
+当前已使用 `model_instructions_file` 覆盖客户端基础指令，因此仅改目录模板没有提供新的服务默认指令替换通道，还会增加完整静态目录的维护。此判断来自源码与前述请求对照；本轮没有为目录模板另跑服务端 A/B，也没有改活动目录或文件入口。
 
 ## 2026-10-16 在线调研：回填顶层 `instructions`
 
