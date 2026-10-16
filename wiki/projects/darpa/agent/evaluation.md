@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-first-principles-benchmark-20261016
+    resource: conversation://lifekernel/2026-10-16-benchmarking-first-principles
+    author: human:tang-shaokun
+  - id: benchmark-first-principles-research-20261016
+    resource: ../../../../research/darpa/benchmarking-eval/first-principles-and-related-benchmarks-20261016.md
+    author: system:jarvis
   - id: benchmarking-presentation-review-20261014
     resource: ../../../../research/darpa/benchmarking-eval/presentation-review-20261014.md
     author: system:jarvis
@@ -21,7 +27,9 @@ sources:
 
 # DARPA 对标评测设计与 S01 样板
 
-截至 2026-10-14，已形成评测设计与 S01 答案评审样板；尚未完成真实完整业务会话验收。应用本身已实现，早期“尚未注册”已被后续[应用实现](benchmarking.md)替代。
+截至 2026-10-16，本页已记录评测设计、S01答案评审样板及公开基准调研；尚无本页所述题集的真实完整业务会话验收结果。应用本身已实现，早期“尚未注册”已被后续[应用实现](benchmarking.md)替代。
+
+2026-10-16，汤少坤要求从第一性原理分析benchmark怎么做、有哪些因素，先定义任务类型，再调查类似任务的数据组织、出题、答案和评分。Jarvis保存了[任务定义与七项公开基准对照](../../../../research/darpa/benchmarking-eval/first-principles-and-related-benchmarks-20261016.md)，建议按候选发现、条件对比、进展核验、经验迁移、路线建议区分业务目标，并将交互方式、输出形式及支撑能力另作标签。该分类与具体评分是助手研究建议，尚未经本人确认，不覆盖现行S01规则；本轮没有运行新业务评测或实施评测系统。
 
 汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../../../../research/darpa/benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。
 
