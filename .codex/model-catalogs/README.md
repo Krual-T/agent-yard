@@ -1,4 +1,18 @@
-# Codex model catalog compatibility overrides
+# Historical Codex 0.147 model catalog workaround
+
+As checked on 2026-10-16, the installed CLI and both running app-server backends
+are `0.162.1`. Neither the user nor LifeKernel configuration enables this
+catalog. Keep this file as historical evidence; do not activate it on a newer
+client to restore instruction replacement.
+
+Codex 0.162.1 sends base instructions as a developer input item in both Lite and
+standard modes. Disabling Lite therefore no longer restores the top-level
+`instructions` field. An isolated binary request capture and synthetic requests
+to the currently configured provider confirmed this distinction. Current
+findings, evidence limits, and maintenance guidance live in the
+[instruction compatibility record](../../wiki/research/codex-instruction-override-compatibility.md).
+
+The remainder describes the workaround verified on **0.147.0 in August 2026**.
 
 `codex-0.147.0-jarvis.json` is copied from the OpenAI Codex
 `rust-v0.147.0` model catalog. It changes exactly one field:
@@ -39,7 +53,7 @@ The Windows Codex App connects to a shared Linux app-server that constructs one
 model manager before it knows a thread's project directory. Codex parses a
 project-level `model_catalog_json` into the thread config, but `0.147.0` model
 resolution does not consume that thread-level catalog when choosing transport
-metadata. Therefore this compatibility catalog must currently be loaded from
+metadata. Therefore this compatibility catalog had to be loaded from
 the Linux user's `~/.codex/config.toml` using an absolute path:
 
 ```toml
@@ -52,10 +66,9 @@ scoped by LifeKernel's project-level `model_instructions_file`.
 
 This file pins the full model catalog because `model_catalog_json` does not
 support partial overrides and is loaded when the shared app-server starts.
-After a Codex upgrade, compare the bundled catalog and retest identity, tools,
-and a real Desktop remote task. Remove the global `model_catalog_json` setting
-when upstream either preserves custom base-instruction priority in Responses
-Lite or correctly applies a project-level model catalog to shared app-server
-threads.
+The historical upgrade procedure was to compare the bundled catalog and retest
+identity, tools, and a real Desktop remote task. The 0.162.1 findings above
+supersede that procedure for this instruction-replacement workaround: refreshing
+the catalog alone cannot restore the former request layout.
 
 Source: <https://github.com/openai/codex/tree/rust-v0.147.0>
