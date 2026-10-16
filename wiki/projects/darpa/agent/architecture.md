@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-agent-selection-20261016
+    resource: conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe
+    author: human:tang-shaokun
+  - id: agent-ui-composition-20261016
+    resource: command://ssh/fayu-dev-tsk/2026-10-16-agent-ui-composition
+    author: system:jarvis
   - id: owner-conversation-ui-direction-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-conversation-ui
     author: human:tang-shaokun
@@ -50,6 +56,8 @@ sources:
 | 对象 | 职责 |
 | --- | --- |
 | `AgentChatPage` 与 `useAgentChat` | 共用会话、流式事件、文件及智能体导航；页面允许应用覆盖欢迎区、建议问题、消息列表和输入框 |
+| 应用配置与输入区域 | `applications.ts` 保存应用 ID、显示名称及默认配置；`ConversationInput` 连接共享草稿逻辑与提问卡片，`ChatComposer` 通过 children 组合智能体、联网和知识库控件 |
+| 工作区交互 | `useChatWorkspace` 共用文件打开、子智能体选择、标签切换与切换会话后的状态清理；页面分别决定布局 |
 | `ToolPresenter` 与 26 个工具类 | 解释每种工具公开输入、输出和业务结果；通过 `getOutcome/getSummary/getDetails/getHover/getAction/getPlacement` 生成结构化展示 |
 | 工具注册表与 React View | 注册 `{ presenter, View }`；组件负责布局、样式与交互，应用可覆盖 View，语义和公开边界共用 |
 | 智能体引用 | 按真实 ID 显示后端公开类型名称、稳定实例后缀、任务简述和当前状态，点击选择对应工作区 |
@@ -64,6 +72,14 @@ sources:
 首次工具展示改造完成时，开发环境运行前端 `d146b74c`、后端 `560f5b93`，两个 HTTP 入口正常；后续工作区和启动修复版本见相应记录。前端 16 项行为测试、TypeScript、相关 ESLint 和生产构建通过；后端门禁 governance 44 passed、业务 557 passed／5 deselected。真实页面已验证：回复中上滑暂停、仅手动滑到底部就恢复并持续跟随到结束；圆形按钮省略号 hover 变箭头；连续工具折叠、同类型双智能体分别跳转、文件预览、稿件检查摘要，以及历史来源 20+16 分页。当次开发机外网站点 DNS 解析超时，真实网页图标验收确认的是通用图标回退；沙箱命令调用也返回不可用，文件读写与稿件检查正常。这两项环境现象不视为全功能通过。图片用途分类仍缺少可靠字段，保留公开图片引用。
 
 2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../../../../research/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
+
+### 应用入口与智能体选择（2026-10-16）
+
+汤少坤要求继续整理共享组件，并明确对标页面发送 `benchmarking/default`、平行对话同样绑定其智能体 ID，`/agent` 输入区域提供多个智能体选项，界面使用可读名称。[本人要求](conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe)
+
+前端提交 `ea146682` 已合入开发机 fullstack 的 `develop`，正式构建通过，并经既有 service 入口启动在 7000 端口。对标入口固定使用 `BENCHMARKING_CHAT`；人物入口使用 `PERSONA_CHAT` 并传具体 `persona_id`。通用入口显示“通用助手”和“对标镜鉴”，分别对应 `test/default` 与 `benchmarking/default`，选择保存在 URL 的 `assistant` 参数中。已有会话固定智能体，新建会话后可以选择；切换时保留未发送文字和已上传附件。人物助手需要具体人物信息，继续由平行对话入口提供。
+
+`useAgentChat` 接收应用入口提供的搜索默认值及知识库能力，移除按 benchmarking、persona ID 判断业务配置的分支。普通对话与平行对话复用 `useChatInput`、`useChatWorkspace` 和 `ConversationInput`；输入框的附件参数整体可选，联网、知识库与智能体选择通过组件组合提供。TypeScript、相关 ESLint、3 项新增组件与工作区回归及 20 项现有提问、引用和文件相关回归通过；这些检查不代表真实模型对话或浏览器交互验收。[实施核对](command://ssh/fayu-dev-tsk/2026-10-16-agent-ui-composition)
 
 ### 执行段与后续交互（2026-10-16）
 
