@@ -50,6 +50,15 @@ sources:
   - id: instruction-source-precedence-01621
     resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/session/mod.rs
     author: org:openai
+  - id: instruction-file-loading-01621
+    resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/config/mod.rs
+    author: org:openai
+  - id: bundled-model-catalog-01621
+    resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/lib.rs
+    author: org:openai
+  - id: fallback-model-instructions-01621
+    resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/model_info.rs
+    author: org:openai
 ---
 
 # Codex 基础提示词覆盖与模型目录兼容性
@@ -101,11 +110,24 @@ sources:
 
 当前已使用 `model_instructions_file` 覆盖客户端基础指令，因此仅改目录模板没有提供新的服务默认指令替换通道，还会增加完整静态目录的维护。此判断来自源码与前述请求对照；本轮没有为目录模板另跑服务端 A/B，也没有改活动目录或文件入口。
 
+同日继续追踪文件读取与请求构造，确认以下时机：
+
+| 阶段 | 0.162.1 的行为 | 源码入口 |
+| --- | --- | --- |
+| 加载配置 | 读取并 trim `model_instructions_file`；文件不可读或内容为空会报错。配置内优先级为调用方直接传入的 `base_instructions` → 文件内容 → TOML `instructions` | `core/src/config/mod.rs:4014`、`:4611` |
+| 初始化会话 | 按前述“配置 → 历史 → 模型模板”选择基础指令，保存到会话状态 | `core/src/session/mod.rs:778` |
+| 准备模型调用 | 从会话取得当前有效基础指令，再构造 Prompt；这一阶段不是重新从磁盘读取提示词文件 | `core/src/session/turn.rs:1621` |
+| 组装 Responses 请求 | 基础指令通过 `BaseInstructionsFragment` 进入 `developer` 输入；普通文本生成的 `ResponsesApiRequest` 没有顶层 `instructions` 字段 | `core/src/client.rs:891`、`core/src/context/base_instructions.rs:36`、`codex-api/src/common.rs:279` |
+
+本次实际配置为 [`.codex/config.toml`](../../.codex/config.toml) 中的 `model_instructions_file = "model-instructions/latest.instructions.md"`，软链接解析到 [Jarvis v22](../../.codex/model-instructions/jarvis-v22.instructions.md)。它就是可维护的基础提示词文件，客户端已经采用这个覆盖入口。修改文件后需要使配置重新加载，并用新会话验证；不能假定磁盘修改会直接刷新正在进行的会话。[配置读取实现](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/config/mod.rs#L4014)
+
+没有自定义覆盖时，默认基础文本来自模型目录的 `model_messages.instructions_template`。目录可来自服务发现／缓存、自定义目录或内置目录；内置 `models-manager/models.json` 通过 `include_str!` 编译进二进制，未知模型的兜底文本来自同样编译嵌入的 `models-manager/prompt.md`。修改这两个源码文件需要重新编译才会影响安装版；采用自定义文件或目录可以替换文本，但均不改变其请求字段位置。未在上述生成调用链中找到“自定义基础指令之外另读一份本地 Codex 基础文件”的依据，服务对照中的额外文字仍不能归因到一个已确认可替换的本地文件。[内置目录](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/lib.rs#L15) [兜底文本及配置覆盖](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/model_info.rs#L16)
+
 ## 2026-10-16 在线调研：回填顶层 `instructions`
 
 确切变更是 2026-10-05 合入的 [PR #51156](https://github.com/openai/codex/pull/51156)，提交 `c9253c4977e485d6a098282ad583a6db9585d7ff`：普通 Responses 改为前置 `developer` 消息，同时从 HTTP 和 WebSocket 请求结构删除 `instructions`。当日查询的上游 `main` 仍沿用这一构造，未发现恢复顶层字段的官方配置开关或已合入修复。
 
-[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference) 将配置项 `instructions` 标为保留用途；它不能作为请求体字段覆盖开关。`model_instructions_file` 决定基础指令内容，`model_catalog_json` 决定模型元数据，都不能恢复已删除的请求字段。普通 Hook、AGENTS.md 或 Skill 同样不能靠追加文字改变请求序列化。
+[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference) 将配置项 `instructions` 标为保留用途，但 0.162.1 的代码实际仍将 `cfg.instructions` 作为备用基础文本来源，不能把“保留用途”理解为完全忽略。这个 TOML 配置项不等于 API 顶层同名字段，也不是请求体字段覆盖开关。`model_instructions_file` 决定基础指令内容，`model_catalog_json` 决定模型元数据，都不能恢复已删除的请求字段。普通 Hook、AGENTS.md 或 Skill 同样不能靠追加文字改变请求序列化。
 
 [Responses 官方指南](https://developers.openai.com/api/docs/guides/text) 仍支持顶层 `instructions`，所以协议方向可行；它是否替换当前服务注入的默认 Codex 身份，依据上面的服务对照，不能从通用 API 文档外推。指南还明确：使用 `previous_response_id` 时，上一轮 `instructions` 不会自动沿用，因此回填必须覆盖每次生成请求。
 
