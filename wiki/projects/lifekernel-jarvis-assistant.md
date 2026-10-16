@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: pre-question-record-approval-20261016
+    resource: conversation://codex/01a142c2-e9be-7cc3-908a-00684e8b63e2
+    author: human:tang-shaokun
   - id: first-principles-feedback-20261010
     resource: conversation://codex/01a124fc-433b-7302-8635-259344b28243
     author: human:tang-shaokun
@@ -32,7 +35,7 @@ sources:
 
 ## 当前状态
 
-- LifeKernel 当前启用的 Codex Jarvis Prompt 是 v21；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v21.instructions.md`。
+- LifeKernel 当前配置的 Codex Jarvis Prompt 是 v22；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v22.instructions.md`。2026-10-16 经用户批准加入提问前保存判断、收到回答后追加对照的常驻规则，详见下方对应记录。
 - 2026-10-04，汤少坤明确要求“记住第一性原理 确保每次都能想到”，授权自行选择保存位置并保留原话。已将其写入活动提示词“任务推进”，并在默认加载的根AGENTS长期摘要留下要求与入口。行为目标是先从最终目标、基本机制与真实约束判断关键障碍，再推进直接行动，调研与验证服务于具体决策。此次由用户直接批准；后续以真实任务反馈判断效果，不另设固定评测或自动观察任务。
 - 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。
 - 2026 年 9 月 6 日，按汤少坤要求从 OpenAI Codex CLI 官方稳定版 `rust-v0.153.4` 提取 `gpt-6-astra` 上游提示词及完整模型条目，保存到 `.codex/model-instructions/baseline/`；来源提交和提取范围见 [Model Instructions README](../../.codex/model-instructions/README.md)。旧 GPT-5.6-sol 基线保留，活动 Jarvis v20 与配置未变；本次仅归档官方基线，未授权迁移活动提示词。
@@ -60,7 +63,7 @@ sources:
 
 ### 2026 年 10 月 16 日：提问前保存判断
 
-汤少坤提出，希望在 Jarvis 以任何形式提问前，先保存其判断，便于发现听到用户回答后的迎合。已建立[提问前判断记录](lifekernel-pre-question-judgments.md)，在本次对话试用；具体范围、事前判断与待确认状态以该页为准。常驻提示词尚未改变。
+汤少坤提出，希望在 Jarvis 以任何形式提问前，先保存其判断，便于发现听到用户回答后的迎合；了解实现方式后明确要求“开始改”。已按批准发布 v22，采用常驻提示词与现有文件工具，具体范围、事前判断及回答后的对照见[提问前判断记录](lifekernel-pre-question-judgments.md)。当前采用提示词约束，未增加程序拦截；真实效果尚待观察。
 
 ### 2026 年 9 月 8 日：技术设计中的过度防御与决策上抛
 
@@ -89,7 +92,7 @@ sources:
 
 ## 下一步
 
-完整中文译文云文档已交付。2026-09-06 的只读指令审视已形成上述四项候选方案，待汤少坤批准持久修改。不要重复发送已交付链接，也不要未经批准整份重写 Prompt。v20 的既有发布状态保持不变。
+当前按 v22 执行提问前记录判断，并通过真实讨论观察是否漏记、是否存在无依据改口。2026-09-06 的译文已交付，四项指令审视候选仍未在本次获批；不重复发送译文，也不借本次批准修改那些候选。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
 
 ## 权威资料
 

@@ -20,7 +20,7 @@ Only the active versioned Jarvis prompt and its stable relative symlink remain i
 3. Keep those changes in one focused Git commit. The versioned filename states the active version, the symlink provides a stable configuration path, and Git records the exact rename and text diff.
 4. Version numbers only increase and are never reused. Restoring historical content still creates the next higher version; record the source version or Git revision in the changelog rather than restoring an old file or lowering the active version number.
 
-Unapproved prompt drafts do not belong in this directory. Use the ignored `.lifekernel/evolution/` runtime tree only when a complete temporary draft is genuinely needed.
+Unapproved prompt drafts do not belong in this directory. Use the ignored `tmp/` directory only when a complete temporary draft is genuinely needed, following `GIT_DATA_POLICY.md`.
 
 ## Baseline and scope
 
