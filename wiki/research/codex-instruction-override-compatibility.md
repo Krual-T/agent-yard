@@ -191,13 +191,15 @@ requests:
 
 ## 模型目录维护建议
 
+2026-10-16，汤少坤确认当前提示词配置只保留 `model_instructions_file`，不启用自定义模型目录。复查用户级与项目级配置均已无 `model_catalog_json`；项目文件入口仍解析到 `jarvis-v22.instructions.md`，`codex features list` 加载配置成功。因此本次无需删除配置或重启服务，旧兼容 JSON 仍仅作为历史材料保留。
+
 1. 当前继续使用 Codex 自动维护的目录和缓存。0.147 兼容 JSON 保留历史用途，不重新启用，也不通过给旧文件改版本号来适配新客户端。
 2. 只有仍有具体、验证有效的元数据覆盖需求时才启用 `model_catalog_json`。0.162.1 会将它加载为 `StaticModelsManager`；它是完整的权威静态目录，不能当作自动更新目录上的单字段补丁。[实现](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/model-provider/src/provider.rs#L388)
 3. 确需自定义时，以当前实际客户端的 `codex debug models --bundled` 或当前服务的有效目录 `codex debug models` 为新基线，记录客户端版本、目录来源、日期和必要差异；每次升级从新基线重做这些差异，并核对新增模型、上下文与工具能力。直接编辑 `models_cache.json` 会与客户端刷新冲突，不作为维护方式。
 4. 把恢复基础指令替换语义作为独立的客户端／服务兼容修复。此次顶层 `instructions` 对照给出了当前服务上的可行协议方向；正式实现仍需验证普通请求、WebSocket、续聊／压缩与工具调用，不能把短探针当作完整客户端修复。
 5. 当前配置无需因本次调查而重启。以后若启用启动时加载的目录，先按项目规则确认共享后台占用，再重启对应 app-server，并用新会话验证。官方文档仍将 `model_catalog_json` 定义为启动时加载的 JSON 路径。[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)
 
-上述维护与修复方案属于调查建议。本轮没有修改活动提示词、模型配置、模型目录 JSON 或共享服务，也没有向上游发送消息或提交修复。
+仅保留文件入口、不启用自定义模型目录是用户已确认的当前选择；其余维护与修复方案仍属于调查建议。本轮没有修改活动提示词、模型配置、模型目录 JSON 或共享服务，也没有向上游发送消息或提交修复。
 
 ## 0.147 历史绕法
 
