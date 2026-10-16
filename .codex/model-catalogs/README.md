@@ -2,8 +2,10 @@
 
 As checked on 2026-10-16, the installed CLI and both running app-server backends
 are `0.162.1`. Neither the user nor LifeKernel configuration enables this
-catalog. Keep this file as historical evidence; do not activate it on a newer
-client to restore instruction replacement.
+catalog. At the user's request, the obsolete JSON was deleted on 2026-10-16;
+this README retains the historical explanation. The JSON remains recoverable
+from Git commit `17ef036`. Do not activate it on a newer client to restore
+instruction replacement.
 
 Codex 0.162.1 sends base instructions as a developer input item in both Lite and
 standard modes. Disabling Lite therefore no longer restores the top-level
@@ -14,8 +16,8 @@ findings, evidence limits, and maintenance guidance live in the
 
 The remainder describes the workaround verified on **0.147.0 in August 2026**.
 
-`codex-0.147.0-jarvis.json` is copied from the OpenAI Codex
-`rust-v0.147.0` model catalog. It changes exactly one field:
+`codex-0.147.0-jarvis.json` was copied from the OpenAI Codex
+`rust-v0.147.0` model catalog. It changed exactly one field:
 
 ```diff
 -      "use_responses_lite": true,
