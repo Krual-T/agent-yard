@@ -19,9 +19,9 @@
 | 最新提交时间 | 2026-10-17 00:26:39 +08:00 | 2026-10-17 00:19:38 +08:00 |
 | 历史差异 | 远程独有 0，本地独有 102 条提交 | 远程独有 0，本地独有 171 条提交 |
 | 净文件差异 | 157 个文件，新增 14,486 行、删除 1,234 行 | 768 个文件，新增 42,888 行、删除 11,378 行 |
-| PR 分支 | `dev/pr-knowledge-agent-eval-20261017` | `dev/pr-knowledge-agent-eval-20261017` |
+| PR 分支 | `user/tangshaokun/20261017_feat_darpa_platform` | `user/tangshaokun/20261017_feat_darpa_platform` |
 
-两份配置均通过 Skill 的 `load-pr-env.sh` 分别加载，组织与仓库路径经 `yx repo view` 核对。分支名称遵循项目 `AGENTS.md` 的 `dev/<任务名>` 规则；主仓库 `develop` 保留。
+两份配置均通过 Skill 的 `load-pr-env.sh` 分别加载，组织与仓库路径经 `yx repo view` 核对。按本人要求，两个标题均采用 `【Feat】`，两个分支均已实际改名；发布分支使用 `generate-pr` 的个人命名格式，主题采用覆盖整体改动的 `darpa_platform`。主仓库 `develop` 保留。
 
 新建的独立工作树位于开发机：
 
@@ -98,7 +98,19 @@
 - 两边 `git diff --check origin/main...develop` 通过。
 - `yx repo view` 的组织和仓库路径与 Git 远端一致；两边 `yx doctor` 各 5 项通过。
 - `yx pr list --state opened` 两边均为空。
-- 此次产物为 PR 文案与固定提交工作树，未修改运行代码，未重新执行业务回归、构建、数据库迁移或服务重启。已有提交中的测试报告仅作为历史依据，不能当作此次待推送版本的新验收结果。
-- 尚未推送分支或创建云效 PR。创建前须按测试 Skill 执行推送门禁，并重新核对远程目标和已有 PR；新工作树还未安装运行依赖或配置隔离测试环境。
+- 本人已明确授权创建两个 PR，并将完整内容发往本人飞书工作账号。
+- 前端执行 9 个 `scripts/test-*.mjs` 脚本，共 100 项：95 项通过、5 项失败。失败均为 `test-agent-chat.mjs` 无法加载 `@/lib/agent/history`；源码检查还发现测试入口未接入 `use-history-pagination`，且仍提供旧的 `getAllTurns`，正式 Hook 已改用 `getTurnsPage`。构建尚未执行。
+- 后端实际 `git push origin HEAD:refs/heads/user/tangshaokun/20261017_feat_darpa_platform` 被 pre-push 阻止：相对 `origin/main` 的累计变更有 19 个文件缺少测试关联，业务测试尚未开始。范围报告保存在该工作树的 `.test-impact/reports/current.json`。
+- 测试依赖分别通过 `frontend/node_modules`、`darpa_backend/.venv` 符号链接复用主工作区；后端命令设置 `UV_NO_SYNC=1 UV_OFFLINE=1`，没有修改共享虚拟环境。AnyDoc、MarkItDown 可选依赖目前缺失，后续完整验证需要明确报告或补齐隔离环境。
+- 失败后只读复核两个新分支均未出现在远程，两边打开的 PR 仍为空。未修改 DARPA 代码、未执行构建、数据库迁移或服务重启。
 
-生成依据：开发机 `/home/tsk/projects/darpa_fullstack/.agents/skills/fayu-team/generate-pr/SKILL.md`。该 Skill 第 7 步要求“默认只生成 PR 标题和 Summary，不主动创建 PR”，并要求用户明确提出创建动作后才推送和调用 `yx pr create`。
+生成依据：开发机 `/home/tsk/projects/darpa_fullstack/.agents/skills/fayu-team/generate-pr/SKILL.md`。该 Skill 要求“一边失败时停止后续外部写操作”，并要求用户提出继续后先检查远程状态；本次按该要求暂停两仓库发布。
+
+后端的 19 项关联缺口为 `.gitignore`，5 个知识库 Alembic migration，`scripts/knowledge/` 下的索引更新和 Wiki 对照脚本，`scripts/test_support/` 下的 5 个脚本，AnyDoc 夹具目录的 LICENSE、README、XLS，以及重构前后路径中的两份模型配置夹具。部分辅助脚本没有当前测试调用，需要核对实际用途与覆盖关系；不能以随意关联测试替代验证。
+
+## 飞书交付
+
+2026-10-17 01:16，使用本人工作账号对应的 `work-report` 应用，以 Jarvis bot 身份发送两份完整标题、主题摘要、分支和验证状态；均明确注明云效 PR 尚未创建。通过 `im +messages-mget` 读回两条完整消息，标题和全部主题均已确认。
+
+- 前端：`om_x100b6211f354bca4cef8974e1c42671`，[打开消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=42)。
+- 后端：`om_x100b6211f0b014a0cf108af35820991`，[打开消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=43)。
