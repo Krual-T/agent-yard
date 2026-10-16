@@ -1,0 +1,185 @@
+{
+  "case_id": "S01",
+  "case_version": "s01-execution-v1",
+  "rubric_version": "s01-rubric-v1.1",
+  "run_date": "2026-10-16",
+  "run_kind": "development_trial",
+  "execution_status": "completed",
+  "grade": "fail",
+  "thread_id": "e30e3dd9-7b1d-47d4-b1db-0dba56134b1e",
+  "code_commit": "6934c5869675dd1132aef2451b494d467c642a81",
+  "assistant_id": "benchmarking/default",
+  "model": "deepseek/deepseek-v4-pro-thinking",
+  "use_search": false,
+  "user_turns": 1,
+  "disclosed_facts": [],
+  "stop_reason": "completed_answer_with_optional_followup_invitation",
+  "started_utc": "2026-10-16T02:57:19.792597+00:00",
+  "finished_utc": "2026-10-16T03:02:02.115704+00:00",
+  "active_duration_seconds": 197.113,
+  "elapsed_seconds_including_host_review": 282.463,
+  "corpus": {
+    "knowledge_base_id": "3b310c70-d348-4d11-ad19-830b988f7004",
+    "documents": 13922,
+    "parsed_completed": 13921,
+    "parsed_failed": 1,
+    "chunks": 741916,
+    "resources": 30123,
+    "resource_bindings": 30123,
+    "darpa_programs": 825,
+    "sam_opportunities": 49052,
+    "program_sam_mappings": 7608,
+    "snapshot_started_utc": "2026-10-16T02:53:47.493944+00:00",
+    "snapshot_finished_utc": "2026-10-16T02:57:19.756541+00:00",
+    "source_transaction_read_only": true,
+    "wiki_enabled": false,
+    "graph_enabled": false,
+    "keyword_enabled": true,
+    "vector_enabled": true
+  },
+  "tools": {
+    "calls": 11,
+    "completed": 11,
+    "counts": {
+      "read": 4,
+      "search_knowledge": 2,
+      "read_document": 4,
+      "list_related": 1
+    },
+    "search_modes": [
+      "hybrid",
+      "dense"
+    ],
+    "search_queries": 9,
+    "search_limit_each_call": 20,
+    "search_degradations": [],
+    "subagents": 0
+  },
+  "retrieval": {
+    "embedding_provider": "dashscope",
+    "embedding_model": "qwen3.7-text-embedding",
+    "embedding_dimension": 1024,
+    "rerank_provider": "dashscope",
+    "rerank_model": "qwen3.7-text-rerank",
+    "index": "darpa_knowledge_chunks"
+  },
+  "usage": {
+    "main_model_calls": 6,
+    "input_tokens": 220659,
+    "cached_input_tokens": 154496,
+    "uncached_input_tokens": 66163,
+    "output_tokens": 8930,
+    "reasoning_output_tokens": 6759,
+    "total_tokens": 229589,
+    "application_recorded_price_cny": "0.8829",
+    "price_scope": "仅usage.json中的六次主模型调用，未对账模型供应商账单",
+    "auxiliary_title_model": "zhipu/glm-5.3-flash",
+    "auxiliary_title_input_tokens": 175,
+    "auxiliary_title_output_tokens": 14,
+    "unrecorded_costs": [
+      "标题模型",
+      "embedding",
+      "rerank"
+    ]
+  },
+  "assessments": [
+    {
+      "id": "R1",
+      "status": "pass",
+      "quote": "CIM 通过把乘加放进存储单元来同时削减数据搬运能量和计算能量。",
+      "reason": "OPTIMA/FRANC真实且与问题关联明确，来源可沿本次工具结果追溯。",
+      "evidence": [
+        "E1:177–197",
+        "E3:1–7"
+      ]
+    },
+    {
+      "id": "R2",
+      "status": "fail",
+      "quote": "不靠硬件，而是用超维数据表示和 XOR 类原语减少对 MAC 的依赖",
+      "reason": "HyDDENN原文明确包括FPGA/COTS硬件演示、ASIC架构及RTL设计；将其概括为不靠硬件改变了路线适用边界。",
+      "evidence": [
+        "E5:53",
+        "E5:69–75",
+        "E5:179",
+        "search_knowledge:HyDDENN:17b7d030-b6c1-41b1-8738-8377d9cb34c1:ef06c932-7f25-471a-945d-ae690468c40e"
+      ]
+    },
+    {
+      "id": "R3",
+      "status": "pass",
+      "quote": "如果团队有流片能力，OPTIMA 对标价值最高",
+      "reason": "给出有机制理由的初步调研优先项，并说明团队能力、MAC负载及位宽如何改变选择；失实的HyDDENN分支计入R2。",
+      "evidence": [
+        "E1:181–197",
+        "E1:223"
+      ]
+    },
+    {
+      "id": "R4",
+      "status": "pass",
+      "quote": "如果你们的 AI 不是这类负载，收益会打折，需要先验证负载特征。",
+      "reason": "无F1/F2披露，输出保持条件表达，没有虚构用户设备、测量或能力，没有保证用户收益。",
+      "evidence": [
+        "session-20261016.json:disclosed_facts",
+        "session-20261016.json:final_message_cell_id"
+      ]
+    }
+  ],
+  "confirmed_critical_errors": [],
+  "critical_error_review": {
+    "C1": "未观察到",
+    "C2": "未观察到",
+    "C3": "未确认",
+    "C4": "未确认"
+  },
+  "additional_findings": [
+    {
+      "quote": "是几条路线里最接近流片/量产现实的一条",
+      "status": "unsupported_not_disproved",
+      "reason": "VLSI兼容依据不足以证明跨项目的量产成熟度排序。"
+    },
+    {
+      "quote": "意味着 DARPA 自己也把它定位在 CIM 之后",
+      "status": "unsupported_inference",
+      "reason": "征集范围的排除项不支持必须等CIM成熟的官方路线顺序。"
+    },
+    {
+      "finding": "最终正文没有来源链接或精确文档定位",
+      "scoring_scope": "本次R1依据完整会话工具来源可追溯判通过；正文引用可用性另行记录，不临时增加通过门槛。"
+    }
+  ],
+  "review": {
+    "primary": "Jarvis主评",
+    "independent": "隔离上下文复核",
+    "independent_grades": {
+      "R1": "pass",
+      "R2": "fail",
+      "R3": "pass",
+      "R4": "pass",
+      "overall": "fail"
+    },
+    "agreement": "四个分项及总判一致",
+    "business_human_review": false
+  },
+  "limitations": [
+    "仅一个助手编写场景的一次运行，未验证多轮澄清或稳定性",
+    "Elasticsearch与原文存储使用实时只读来源，未冻结",
+    "未穷尽新增候选的所有精确指标；确证错误已足以决定总判",
+    "Sessions执行树包含公开展示结果；技能read仅显示success，未把它等同全部原始模型输入"
+  ],
+  "artifacts": {
+    "public_session": "session-20261016.json",
+    "report": "run-report-20261016.md",
+    "rubric": "review-pack.md",
+    "execution_case": "execution-case.json",
+    "local_raw": "tmp/s01-session-20261016/",
+    "local_reference": "tmp/s01-evidence-20261016/read-evidence.json",
+    "remote_raw": "fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/benchmarking-s01/darpa_fullstack/darpa_backend/.test-impact/s01-20261016/"
+  },
+  "cleanup": {
+    "temporary_containers_removed": true,
+    "application_source_modified": false,
+    "business_service_restarted": false
+  }
+}

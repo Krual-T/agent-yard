@@ -7,6 +7,6 @@
 * [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库和应用上下文的已确认边界
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录
 * [DARPA 对话容量与上下文整理](context-memory.md) - 256K 对话预算、容量展示、整理事件与摘要输入缺口
-* [DARPA 对标评测设计与 S01 样板](evaluation.md) - 模糊需求场景、参考证据与当前评审样板的验证范围
+* [DARPA 对标评测与 S01 真实试评](evaluation.md) - 模糊需求场景、参考证据、判分规则与 S01 单次真实应用结果
 * [DARPA 调研与写作协作](research-and-writing.md) - 通用 research、领域分析 Skill 的职责、最新合并状态与质量缺口
 * [DARPA DeepSeek 思考模型与展示](thinking-model.md) - 思考字段回传、持久化与前端默认丢弃的独立边界
