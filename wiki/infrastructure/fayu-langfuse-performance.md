@@ -1,13 +1,19 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: 开发机 Langfuse 卡顿、DARPA 轨迹接入，以及开发与 DATGS 生产环境 4.59.0 升级和七天存储保留策略
+description: Langfuse 开发与生产部署、DARPA 轨迹接入、七天保留，以及开发机 DeepSeek Thinking 展示修复
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
   at: 2026-10-14T21:48:00+08:00
 sources:
+  - id: reasoning-display-authorization
+    resource: conversation://codex/01a144fd-b1fa-70b3-aae3-a4dfa22b11b3
+    author: human:tang-shaokun
+  - id: reasoning-display-deployment
+    resource: command://ssh/fayu-dev-tsk/2026-10-17-langfuse-reasoning-display
+    author: system:jarvis
   - id: owner-report
     resource: conversation://lifekernel/2026-10-14-langfuse-performance
     author: human:tang-shaokun
@@ -43,6 +49,19 @@ sources:
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
 2026-10-14，汤少坤反馈自己或团队部署的 Langfuse 整个网站缓慢，明确部署在开发机，要求 Jarvis 查看。以下是当日北京时间约 21:38—21:46 的现场快照；版本、负载和数据量均须在后续操作前重新核对。
+
+## 2026-10-17 DeepSeek Thinking 展示修复
+
+汤少坤指出 Langfuse 页面看不到已采集的 reasoning，要求修改代码并重启。开发机旧版 Formatted 页面已真实复现：能看到正文和两次 `read_document`，没有 Thinking。原因是 LangChain 消息归一化未处理嵌套的 `additional_kwargs.reasoning_content`；修复将其接入已有 reasoning part 和 Thinking 折叠组件，保留正文、工具调用和 Raw 原始数据。历史记录直接生效，无需重新采集或迁移。
+
+- 开发位置：`fayu-dev-tsk:/home/tsk/worktrees/langfuse/reasoning-content`，分支 `dev/reasoning-content`；已快进合入 `/home/tsk/projects/langfuse` 的 `main@e249156f9`，未推送远端。主工作区原有 Compose 修改和 `clickhouse/` 保留。
+- 源码先对齐已部署的官方 4.59.0。Web 使用本地镜像 `langfuse/local-web:4.59.0-reasoning-1`，镜像 revision 为 `e249156f9ca58bf9f407615694c360af99fd2031`，镜像 ID 为 `sha256:7cb5fee84fd81574dfbf6e7b15402207a373940013f1738e075cacf70729bc4f`；Worker 继续使用官方 4.59.0。
+- 北京时间 00:38，通过既有 `.retention/run.lock` 和 `docker compose up -d --no-deps --pull never langfuse-web` 重建 Web。执行前确认无活跃评测、Agent 回合、执行 owner、Langfuse 活跃队列或相关构建进程。Worker、数据库和 DARPA 服务未重启；启动确认无待执行迁移。运行镜像与提交一致，容器无重启或 OOM，预热后健康入口 HTTP 200，约 0.037 秒。
+- 浏览器验收使用原 trace `d13c7804e089e7cf77fe54bfd269acfd` 的模型步骤 `c84cf7cd934a6871`。在 **DeepSeekChatModel → Preview → Formatted → Assistant → Thinking** 可展开与收起，正文和两次工具调用仍正常。该步 4481 字符 reasoning 经归一化后与原文一致。未调用子智能体的诊断见[协作记录](../projects/darpa/agent/async-messaging.md#全面调研未委派的实例2026-10-16)。
+- 验证通过：normalized-io 84 项、Web 定向 11 项、Worker 定向 1 项，shared/Web/Worker 完整 ESLint，三包 scoped Knip，生产构建及类型检查、87 页生成、213 个客户端文件扫描、镜像内 Prisma 引擎与 OTel worker 检查。全仓库 lint 曾被无关 ai-gateway 的缺失 `cargo` 阻断，全仓库 Knip 因未安装的其他工作区依赖未通过，不冒充全仓库验证完成。
+- 重启后使用 DARPA 的现有 SDK 写入一条不调用模型的测试 span，flush 约 0.769 秒，v2 Observations API 成功读回；测试后通过官方删除接口清除，并确认查询结果为空。此前评测期间曾出现 OTLP 导出 5 秒超时；本次测试仅证明此时采集链路可用，不能证明历史超时根因已消除。
+
+本地构建与回滚入口为开发机仓库的 `web/LOCAL_BUILD.md` 和 `web/Dockerfile.prebuilt`。使用 Node 24、pnpm 12.8.2，Docker 限制 8 GiB 内存、2.5 CPU，Node heap 6 GiB。该主机用户级 systemd scope 未实际挂入内存／CPU controller，不能依赖其显示的限额。为完成构建，生产 source maps 关闭，保留压缩、instrumentation 和错误采集；生产报错因此缺少源码级映射。回滚时将 override 中 Web 镜像恢复为 `langfuse/langfuse:4.59.0` 并执行同一 Web 重建命令，不回退数据卷。
 
 ## 部署入口
 

@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: reasoning-display-verification-20261017
+    resource: command://ssh/fayu-dev-tsk/2026-10-17-langfuse-reasoning-display
+    author: system:jarvis
   - id: benchmarking-no-delegation-inspection-20261016
     resource: command://ssh/fayu-dev-tsk/2026-10-16-benchmarking-no-delegation-d6c8f622
     author: system:jarvis
@@ -42,9 +45,9 @@ sources:
 
 本人提供“低功耗边缘 AI 存算技术调研”会话 `d6c8f622-71e2-4678-b99d-db5cd9687ebc`，询问是否未提供多智能体工具。该轮于北京时间 21:52:31—21:57:39 执行，模型为 `deepseek-v4-pro`。只读查询业务数据库确认没有子会话；主智能体完成 18 次工具调用：4 次 Skill／参考文件读取、3 次知识搜索、8 次正文阅读、2 次关联查询、1 次写入报告，没有调用 `spawn_agent`，也没有读取“子智能体协作”Skill。
 
-Langfuse trace 为 `d13c7804e089e7cf77fe54bfd269acfd`。模型步骤 `d9e51bb24b3c4023` 的实际系统输入含主动委派指引、三类子智能体和协作 Skill 清单；启动日志亦确认调研、综合、写作角色解析成功。Langfuse API 返回的两个 `DeepSeekChatModel` 步骤——北京时间 21:53:37 的 `c84cf7cd934a6871`、21:54:20 的 `0611fcdbb4905a2b`——均在 `output.additional_kwargs.reasoning_content` 保存了委派计划，实际 `tool_calls` 各自只有两次 `read_document`。这些字段与公开正文 `content` 分开；仅核对了 API 原始字段，未确认用户当时打开的 Langfuse 页面如何呈现。会话保存的 reasoning 多次讨论委派，随后继续自行阅读；最终全部阅读、综合和写作由主智能体完成。现有证据支持的判断是：这一轮没有把委派意图转成工具调用；不能据此认定整个模型始终不使用多智能体，也不能将本次未委派解释为子任务启动失败。
+Langfuse trace 为 `d13c7804e089e7cf77fe54bfd269acfd`。模型步骤 `d9e51bb24b3c4023` 的实际系统输入含主动委派指引、三类子智能体和协作 Skill 清单；启动日志亦确认调研、综合、写作角色解析成功。Langfuse API 返回的两个 `DeepSeekChatModel` 步骤——北京时间 21:53:37 的 `c84cf7cd934a6871`、21:54:20 的 `0611fcdbb4905a2b`——均在 `output.additional_kwargs.reasoning_content` 保存了委派计划，实际 `tool_calls` 各自只有两次 `read_document`。这些字段与公开正文 `content` 分开。后续浏览器核查确认旧 Langfuse 的 Formatted 页面没有展示该嵌套字段；2026-10-17 修复并重启后，原历史步骤已能通过 Thinking 展开查看，见[部署与验收记录](../../../infrastructure/fayu-langfuse-performance.md#2026-10-17-deepseek-thinking-展示修复)。会话保存的 reasoning 多次讨论委派，随后继续自行阅读；最终全部阅读、综合和写作由主智能体完成。现有证据支持的判断是：这一轮没有把委派意图转成工具调用；不能据此认定整个模型始终不使用多智能体，也不能将本次未委派解释为子任务启动失败。
 
-后端角色白名单已包含五个协作工具；对当前 `develop@65d78378` 的工具绑定及请求序列化进行离线核对，也得到完整的 `spawn_agent` 参数 Schema，未设置强制 `tool_choice`。此项核对没有发送模型请求，属于当前实现验证，不冒充历史请求体快照。本次没有修改代码或重启服务。[只读核查](command://ssh/fayu-dev-tsk/2026-10-16-benchmarking-no-delegation-d6c8f622)
+后端角色白名单已包含五个协作工具；对当时 `develop@65d78378` 的工具绑定及请求序列化进行离线核对，也得到完整的 `spawn_agent` 参数 Schema，未设置强制 `tool_choice`。此项核对没有发送模型请求，属于当时实现验证，不冒充历史请求体快照。最初的只读诊断没有修改代码或重启服务；后续修改仅涉及 Langfuse 展示与本地构建，没有调整 DARPA 的委派策略。[只读核查](command://ssh/fayu-dev-tsk/2026-10-16-benchmarking-no-delegation-d6c8f622)
 
 ## 协作消息身份与截断通知（2026-10-16）
 
