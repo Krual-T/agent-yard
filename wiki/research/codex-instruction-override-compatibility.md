@@ -59,6 +59,9 @@ sources:
   - id: fallback-model-instructions-01621
     resource: https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/model_info.rs
     author: org:openai
+  - id: instructions-origin-01470
+    resource: https://github.com/openai/codex/blob/rust-v0.147.0/codex-rs/core/src/client.rs
+    author: org:openai
 ---
 
 # Codex 基础提示词覆盖与模型目录兼容性
@@ -192,3 +195,7 @@ requests:
 ## 0.147 历史绕法
 
 2026-08-13，0.147 的普通 Responses 路径仍使用顶层 `instructions`；Lite 路径把自定义基础指令转为 `developer` 输入消息。我们复制该版本的完整模型目录，只把 `gpt-5.6-sol.use_responses_lite` 改为 `false`，并通过用户级配置使共享 app-server 在启动时加载。A/B 请求与新会话探针验证了当时的恢复效果。原始细节保存在[历史兼容目录说明](../../.codex/model-catalogs/README.md)，其协议前提不适用于 0.162.1。
+
+2026-10-16 实读 `rust-v0.147.0`，补齐顶层字段的来源：配置加载读取 `model_instructions_file` → `config.base_instructions` → 会话的 `base_instructions` → `get_base_instructions()` → `build_prompt()` 的 `Prompt.base_instructions`。`client.rs::build_responses_request()` 在普通分支用 `prompt.base_instructions.text.clone()` 赋给局部变量 `instructions`，随后写入 `ResponsesApiRequest { instructions, ... }`；Lite 分支把同一文本放进 developer 输入，令 `instructions` 为空。请求类型对空字符串使用 `skip_serializing_if`，因此 Lite 不发送顶层字段。这里的顶层 `instructions` 就是有效基础指令的发送位置，没有另外读取一份专属提示词文件；文件覆盖生效时，顶层内容就是自定义文件的文本。[配置读取](https://github.com/openai/codex/blob/rust-v0.147.0/codex-rs/core/src/config/mod.rs) [会话来源](https://github.com/openai/codex/blob/rust-v0.147.0/codex-rs/core/src/session/mod.rs) [Prompt 构造](https://github.com/openai/codex/blob/rust-v0.147.0/codex-rs/core/src/session/turn.rs) [字段赋值](https://github.com/openai/codex/blob/rust-v0.147.0/codex-rs/core/src/client.rs) [请求序列化](https://github.com/openai/codex/blob/rust-v0.147.0/codex-rs/codex-api/src/common.rs)
+
+该链路与 [PR #51156 的差异](https://github.com/openai/codex/pull/51156/files) 一致：删除的是顶层字段及普通分支赋值，将基础文本统一转入输入消息。因此“请求顶层字段”和“模型报告额外存在的 Codex 提示词”必须分开表述；后者尚未追到服务端源码，不能称为客户端仍在发送的一份顶层 `instructions`。
