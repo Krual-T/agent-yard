@@ -27,6 +27,16 @@
 
 明确限制：`image_reader` 尚无可靠用途字段，工作区既有资料衍生图也有过程图，因此保留公开图片引用，不按文件名猜测隐藏；站点图标目前没有额外网站数“+N”。真实验收时开发机解析 `www.darpa.mil` 超时，favicon 接口返回 204，页面正确显示通用网站图标，外网站点图标成功显示尚未实测。沙箱命令执行返回不可用，文件读写与稿件检查不受影响。未声称完成 26 种工具逐项真实运行或量化性能基准。
 
+### 沙箱不可用原因排查（2026-10-16）
+
+用户要求排查后，在 `fayu-dev-tsk` 主工作区 `develop` 只读核对了实际日志、Docker 资源及启动代码。直接阻塞是启用代理模式时所需的 `sandbox_network` 不存在；`sandbox-squid-proxy` 也不存在。`agent-harness/sandbox:latest` 与 `ubuntu/squid:latest` 镜像均已存在，Docker 查询正常，创建并发计数为空。
+
+验收会话 `fc03f3f5-de3b-409a-b3dd-2b847913e395` 在 2026-10-16 11:44:33 连续返回 `sandbox_network_unavailable`，检查发生于容器创建之前。现存日志最早在 2026-10-13 20:15:33 已记录网络缺失。普通文件读写通过主机目录完成，因此同次任务的写入、读取和稿件检查仍能成功。
+
+源码依据：`app/modules/agent/sandbox/sandbox_pool.py` 的 `_check_sandbox_network`、创建阶段依赖检查；`app/core/process_manager.py` 的 `cleanup_docker`、`Supervisor.wait_for_startup` 与 `main`；fullstack 的 `service/backend-start.sh`。普通 `app.sh stop` 可在网络无其他使用者时执行 Compose down，删除代理与网络；启动流程没有对应的 Compose up，API 与 Taskiq 就绪检查也不包含沙箱依赖。此路径能解释停启后持续缺失，但本次日志未证明是哪一次操作删除了资源，不能归因于某次具体停止。界面改造时的服务入口使用 `--keep-docker`。
+
+恢复入口为后端目录下 `docker compose -f docker/sandbox/docker-compose.yml up -d squid-proxy`。已核对本机 Compose 可用、所需镜像齐全、声明的 `172.28.0.0/16` 与已有 Docker 网络无重叠；创建路径每次检查网络，恢复后可重试，无需仅为清除该错误重启后端。持久修复应让既有启动入口准备并验证沙箱依赖。此次只完成原因排查，未启动服务或修改 DARPA 代码，恢复效果尚未验证。
+
 下文保留**实施前的调查与设计依据**，版本、缺口和“待实施”描述均指调查时状态；当前成果及差异以本节为准。
 
 ## 实施前调查范围与表现
