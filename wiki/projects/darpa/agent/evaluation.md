@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-live-benchmark-corpus-20261016
+    resource: conversation://codex/01a14418-2416-7782-a6a4-892e2d16f264
+    author: human:tang-shaokun
   - id: owner-standalone-agent-evaluation-20261016
     resource: conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e
     author: human:tang-shaokun
@@ -41,6 +44,12 @@ sources:
 ---
 
 # DARPA 对标评测与 S01 真实试评
+
+## 当前运行方式
+
+2026-10-16，汤少坤明确要求 DARPA 评测直接使用现有知识库真实运行，假定知识库不变化，并说明实际更新很少；要求撤回知识库冻结与 Elasticsearch 索引复制。当前正式评测的准备条件不包括复制语料或冻结索引。题目、参考答案、评分和实际运行结果继续保留版本与历史。该说明来自本人对本次评测范围的明确纠正，不表示已经验证知识库永远不会变化。
+
+本人将参考材料理解为供评审 Agent 判断答案是否正确的参考答案。面向本人称为“参考答案与评分依据”，包括参考回答、原文依据和判分条件；答题 Agent 不接触这些内容。发布和真实运行完成情况统一见[发布与验收记录](../../../../research/darpa/benchmarking-eval/release-20261016.md)。
 
 ## 评测系统与应用边界
 
