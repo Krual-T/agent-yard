@@ -15,6 +15,9 @@ sources:
   - id: agent-composer-hover-20261016
     resource: command://ssh/fayu-dev-tsk/2026-10-16-agent-composer-hover
     author: system:jarvis
+  - id: agent-file-references-20261016
+    resource: command://ssh/fayu-dev-tsk/2026-10-16-agent-file-references
+    author: system:jarvis
   - id: owner-conversation-ui-direction-20261015
     resource: conversation://lifekernel/2026-10-15-darpa-conversation-ui
     author: human:tang-shaokun
@@ -87,6 +90,14 @@ sources:
 同日本人提供参考截图与录屏，要求把智能体选择器移到输入框右侧、发送按钮左边，并修复悬停说明干扰菜单选择的问题。当前布局左侧为附件、联网和知识库，右侧为容量提示、智能体名称与发送按钮；选择菜单向上展开、右侧对齐。选择器使用文字和下拉箭头，悬停显示浅色背景，菜单选项通过背景高亮和选中勾选表达状态，取消覆盖菜单的重复 Tooltip。共享输入框通过 `trailingControls` 接收右侧控件，保留左侧 children 组合。[本人要求](conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe)
 
 前端 `0a072119` 与 `4decab4f` 已合入开发机 `develop`，生产构建通过并已重启 7000 前端，运行版本为 `4decab4f`；后端源码 `65d78378`，本次未修改或重启后端。已实读本人录屏，确认原交互中提示气泡与菜单重叠；修改后的 TypeScript、相关 ESLint 和 3 项已有组件回归通过，前后端 HTTP 入口正常，尚未进行正常浏览器交互复验。[实施核对](command://ssh/fayu-dev-tsk/2026-10-16-agent-composer-hover)
+
+### 文件卡片与正文引用（2026-10-16）
+
+本人提供文件卡片和正文链接截图，确认开始实现：独立交付文件使用随内容确定宽度的紧凑卡片，显示文件图标、名称和类型，长名称换行，整张卡片可点击；正文文件引用使用蓝色文件图标与名称，悬停显示浅蓝圆角底色，保持原行高，不叠加说明气泡。[本人要求](conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe)
+
+`FileReference` 共用文件路径规范化与打开动作，支持替换 View；独立交付入口使用 `FileCard`，正文 Markdown 链接与工具文件引用使用默认行内 View。正文保留链接文字原有格式，点击通过实际目录解析后打开文件预览。文件系统路径由 `findWorkspaceFiles` 处理；Markdown URL 由 `findWorkspaceLinkFiles` 解码并定位。对话中的显式工作区、交付区和附件路径从对应区域解析，文档内的相对链接按文档所在目录解析，保留同名子目录和文件名中的百分号、井号、问号。
+
+前端 `64528796` 已合入开发机 `develop`，生产构建通过，并经既有 service 入口重启 7000 前端；构建后确认源码与该提交一致，运行 Build ID 为 `rmle2Kai_p8jKJrwJVjtw`。后端源码为 `65d78378`，本次未修改或重启后端。前端登录入口返回 200，匿名访问 `/agent` 返回 307 并跳转登录页，后端进程就绪且文档与 OpenAPI 入口均返回 200。TypeScript、相关 ESLint 和 17 项回归通过。使用本人截图中的真实《DARPA边缘低功耗AI技术路线调研.md》验证，6 种中文及 URL 编码链接均唯一定位到同一文件，预览服务成功读取 22,273 字节正文；未进行正常浏览器交互复验。[实施核对](command://ssh/fayu-dev-tsk/2026-10-16-agent-file-references)
 
 ### 执行段与后续交互（2026-10-16）
 
