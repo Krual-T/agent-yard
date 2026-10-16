@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: pr-preparation-20261017
+    resource: ../../../research/darpa/pr-20261017/README.md
+    author: process:codex
   - id: owner-git-history-normalization-20261015
     resource: conversation://codex/01a13e22-61de-7c20-93b6-b65b96d1c9de
     author: human:tang-shaokun
@@ -17,6 +20,12 @@ sources:
 ---
 
 # DARPA 开发环境历史与提交映射
+
+## 2026-10-17 PR 准备
+
+根据本人要求，已读取开发机的 `generate-pr` Skill，结合远程 `main`、提交时间与 worktree，分别生成前后端 PR 标题和按主题组织的摘要。开发机建立了独立 `dev/pr-knowledge-agent-eval-20261017` 分支及嵌套工作树，固定已进入 `develop` 的前端 `4e52c12e`、后端 `17161a73`。基线、完整文案、主题来源与接口依赖见[PR 准备记录](../../../research/darpa/pr-20261017/README.md)。
+
+当前仅完成文案与本地分支准备，尚未推送或创建云效 PR。两个工作树干净；原有工作区修改保留。远程范围、差异格式、仓库身份和云效访问检查通过；本次没有重新执行业务回归或操作开发服务。后续创建应从记录中的工作树和固定提交恢复，先核对远程状态并按项目规定完成推送门禁。
 
 ## 2026-10-15 Git 历史整理
 
