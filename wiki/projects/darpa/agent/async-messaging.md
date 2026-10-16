@@ -1,11 +1,17 @@
 ---
 type: Note
 title: "DARPA 异步子智能体与消息投递"
-description: "主子智能体异步协作、待处理输入与 Turn 展示和编辑规则"
+description: "主子智能体异步协作、XML 消息身份与截断通知、待处理输入和 Turn 编辑规则"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: agent-message-identity-intent-20261016
+    resource: conversation://codex/01a143db-618c-77f1-a130-b801ee0f11fe
+    author: human:tang-shaokun
+  - id: agent-message-identity-validation-20261016
+    resource: command://ssh/fayu-dev-tsk/2026-10-16-agent-message-identity
+    author: system:jarvis
   - id: subagent-usage-prompt-20261016
     resource: command://ssh/fayu-dev-tsk/2026-10-16-subagent-usage-prompt
     author: system:jarvis
@@ -28,6 +34,20 @@ sources:
 ---
 
 # DARPA 异步子智能体与消息投递
+
+## 协作消息身份与截断通知（2026-10-16）
+
+本人要求将原先只有 UUID 的 `[agent message from …]` 改为 XML，补充消息类型、真实角色名称、委派时的简短任务描述和自然语言说明；完成通知说明全文保存位置，摘录被截断时明确提示，并已授权实施。[本人要求](conversation://codex/01a143db-618c-77f1-a130-b801ee0f11fe)
+
+普通协作消息使用 `<message type="agent_message" agent_id="…">`，包含 `<description>` 与 `<content>`。子智能体说明为“这是子智能体（资料调研专家）发送的消息。它负责的任务是：核对两份报告的数据口径。”主智能体发信显示自身名称，不附加不存在的委派任务。名称取已注册角色，任务取启动时的 `description`，保留 UUID 寻址。说明和正文中的 XML 特殊字符统一转义。
+
+系统通知区分 `task_completed` 与 `task_failed`。最终回复摘录最多 500 个字符，`<reply_excerpt truncated="true|false">` 标注是否截断；仅截断时添加 `<truncation_notice>回复摘录已截断，仅展示前 500 个字符。</truncation_notice>`。全文继续复用 `子任务/{thread_id}/{turn_id}-r{revision}.md` 归档机制，通知只在共享工作区中的文件确实存在时提供 `<result_file>`，空回复不生成摘录。
+
+XML 是模型收到的 `HumanMessage.content`，没有改变消息角色、优先级、队列顺序或采用时机。用户与子智能体的 `immediate` 消息仍在下一次模型调用边界按原队列规则采用；`send_message` 只完成投递，发送方随后继续自己的执行，结束一轮才释放执行资源。持久消息增加 JSONB `context` 保存发送时的名称、任务、通知类型、截断标记和文件入口，使延后接收与历史重放保持同一份说明；旧记录默认空对象，用户正文不包装，公开用户消息接口不暴露内部上下文。
+
+新增定向验证包含 3 项 XML 转义与用户原文检查、9 项真实 PostgreSQL／Redis 集成检查，覆盖双向发信、immediate／after_current、历史重放、500／501 字符边界、文件存在性和旧消息迁移，均已通过。真实模型验收通过 8 组协作检查，耗时 42.64 秒；验收脚本将隔离数据库的建表步骤前移至应用启动前，以适配已存在的执行期限恢复流程。[实现与验证](command://ssh/fayu-dev-tsk/2026-10-16-agent-message-identity)
+
+实现提交 `14e28b8d`、验收脚本修复 `679cb136` 已快进合入开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`。实现门禁通过 44 项治理检查、686 项受影响回归，5 项 external 排除；脚本修复另通过 60 项相关回归。数据库已从 `0052` 升级至 `0053`，确认 `context` 为非空 JSONB、默认 `{}`。2026-10-16 17:29（北京时间）通过 `service/backend-start.sh` 重启后端，运行实现版本为 `14e28b8d`，supervisor PID 为 `1381779`；后续 `679cb136` 仅改验收脚本，无需再次重启。API 与任务 worker 就绪，7006 文档、OpenAPI 和 7000 登录入口均返回 200。重启前后均无运行中的业务轮次、排队消息、知识处理或 Taskiq 积压；4 个等待用户输入的会话未占用执行资源并保持原状态。评测表改名任务当时仍在独立测试库中验证，未阻塞本次部署。未推送中央远程。
 
 ## 协作指引与汇报对象（2026-10-16）
 
