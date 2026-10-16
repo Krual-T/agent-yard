@@ -17,6 +17,7 @@
 * [Fayu 业务与系统架构整理](fayu-business-architecture.md) - 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界
 * [Fayu 开发机 Codex CLI 慢启动诊断](fayu-codex-cli-startup.md) - 恢复 fayu-dev-tsk 上 Codex CLI 首次启动卡在 model loading 的根因、复测结果和待批准维护动作
 * [Fayu PaddleOCR 公网鉴权与 API Key 管理](fayu-paddle-ocr-api-key.md) - 恢复 Fayu PaddleOCR 鉴权网关的已部署状态、管理入口、凭据位置和运维边界
+* [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 毕业优先级、开题约束和第一第二创新点的当前推进方式
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
