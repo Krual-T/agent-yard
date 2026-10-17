@@ -16,6 +16,7 @@
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 开发主机、工作树、构建入口与各技术主题的当前导航
 * [Fayu 业务与系统架构整理](fayu-business-architecture.md) - 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界
 * [Fayu 开发机 Codex CLI 慢启动诊断](fayu-codex-cli-startup.md) - 恢复 fayu-dev-tsk 上 Codex CLI 首次启动卡在 model loading 的根因、复测结果和待批准维护动作
+* [法雨团队采用 OKR 的成本收益判断](fayu-okr-assessment.md) - 本人关注 OKR 的维护责任、当前团队管理成本与尚待判断的收益
 * [Fayu PaddleOCR 公网鉴权与 API Key 管理](fayu-paddle-ocr-api-key.md) - 恢复 Fayu PaddleOCR 鉴权网关的已部署状态、管理入口、凭据位置和运维边界
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - MAE 第一创新点的导师反馈、第二点独立性要求与开题约束

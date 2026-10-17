@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-ai-collaboration-20261018
+    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
   - id: owner-development-service-restart-20261015
     resource: conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1
     author: human:tang-shaokun
@@ -88,6 +91,10 @@ sources:
 
 - 截至 2026 年 8 月，在 Fayu 的岗位是大模型应用开发工程师。[来源](conversation://lifekernel/2026-08-14-technical-profile)
 - 在学校的研究方向大致是蓝藻相关的计算机视觉；“大致”表示方向范围，不能扩写为已经确定的具体课题。[来源](conversation://lifekernel/2026-08-14-technical-profile)
+
+## 与 AI 助手的协作方式
+
+2026 年 10 月 18 日回顾 14 日经历时，汤少坤说明自己已经习惯与 Codex 深度协作，将其视为助手，需要它帮助执行自己的决策、拓展思维、探明盲区。这是本人对已形成的工作方式和助手作用的陈述；不据此推断本人缺少独立开发能力，也不扩展外部操作的授权范围。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 ## 工作输出偏好
 
