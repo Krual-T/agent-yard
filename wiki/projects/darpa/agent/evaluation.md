@@ -12,6 +12,9 @@ sources:
   - id: evaluation-ui-prototype-20261017
     resource: ../../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md
     author: system:jarvis
+  - id: evaluation-ui-implementation-20261017
+    resource: ../../../../research/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md
+    author: system:jarvis
   - id: external-evaluation-advice-review-20261017
     resource: ../../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md
     author: system:jarvis
@@ -104,11 +107,13 @@ Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/dar
 
 汤少坤提供了引用 WritingBench、HoWToBench、AgenticRAGTracer、TRAJECT-Bench、RAGalyst 和 DeepSWE 的写作及发现／对标评测问答，要求结合此前讨论判断其价值。Jarvis 的[核查与候选建议](../../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md)认为：任务专属判据、裁判校准和过程诊断值得参考；现有体系已覆盖多数原则，优先补强真实失败的裁判验证和证据链归因。HoWToBench 的 0.93 为系统级相关性，不能解释为单篇判分准确率；应以最终决策支持为主、轨迹作诊断，等义变体与质量受损变体分别设定评分预期。这些是助手研究判断，尚未获本人采纳，不改变现行评分、题集及现有知识库直接运行的约定。
 
-## 评测管理界面原型（2026-10-17）
+## 评测管理界面（2026-10-17）
 
 汤少坤要求修改管理界面，但先交付可视化原型，从没有业务背景的使用者出发，斟酌每个文本、按钮含义与信息组织；进一步要求围绕使用者要解决的问题和决策考虑指标含义，并明确不能把“结果意味着什么”直接写成界面标题。这些是当前已明确的产品要求。
 
-Jarvis 据此制作了可点击原型，建议默认进入评测结果，分开呈现任务完成、事实问题与来源标注，按具体问题进入回答及评分依据；人工复核后同步更新原型汇总，比较页同时展示改善和退步。方案、数据来源、交互检查和未涵盖范围见[原型说明](../../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)。当前为待用户审阅方案，未修改或部署 DARPA 运行界面，不表示已采纳全部设计。
+汤少坤查看可点击原型后要求“开始改”。生产界面已实现并合入开发机 `develop`：默认进入评测结果，分开呈现任务完成、事实问题与来源标注，按具体问题查看回答及评分依据；人工复核追加历史并刷新汇总，比较同时展示改善和退步。准备评测明确生成执行指令，题目维护使用普通字段。正式成绩与后端规则一致，模型自评仅留在历史中。
+
+原型设计、演示边界与交互检查见[原型说明](../../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)。实现提交 `b8c87acb` 已通过 `a2065d01` 合入，类型、Lint、7 项定向测试、生产构建及 55 条真实逐题执行记录的统计核对通过。2026-10-17 23:52（北京时间）前端已更新，入口权限跳转、新页面资源及后端健康检查通过；部署版本与验收范围见[实施记录](../../../../research/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md)。没有将原型演示成绩写入正式系统，尚未进行登录后全流程浏览器验收。
 
 ## S01 试评与方案背景
 
