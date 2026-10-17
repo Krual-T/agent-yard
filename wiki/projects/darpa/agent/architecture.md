@@ -94,6 +94,8 @@ sources:
 
 2026-10-17，汤少坤进一步要求 `/agent` 采用 application/model 二级菜单，后台可对应不同 Agent 实现，前端无需了解具体实现类型。本人进一步明确展示使用 `AssistantDefinition.name` 的本地化名称，`default` 保留作内部标识；一级“对标镜鉴”，二级“对标镜鉴专业助手”，并要求将 `benchmarking/default` 的 `name` 改为该名称。本人希望把 `test` 改为 `general` 或其他合适名称；application ID 尚未最终确定，Jarvis 建议使用 `general`。
 
+同日本人明确：只有 `/agent` 显示上述二级选择菜单，其他页面均不显示，继续使用各自绑定的助手；并要求先查看可交互的样式预览。此范围是已确认需求，菜单实现尚未完成。[本人要求](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
+
 当日核查开发机 fullstack `4f8bd86c`、后端 `9b35c638` 及运行中 OpenAPI：选择会通过 `history.replaceState` 修改 `assistant` 参数，路径保持 `/agent`；`AgentChatPage` 使用 assistant ID 作为 React `key`，因此会重新创建整个对话组件，切换欢迎内容、历史列表和应用配置。草稿文字与附件保留，联网状态与知识库选择重新初始化。已有会话固定助手。
 
 后端应用定义已支持多个顶层 `assistant_ids`；前端类型、后端请求校验、默认历史筛选和标题资格仍列举固定 ID，公开接口未提供 application/model 目录。后续改造需连同这些限制处理，并核查 `test` 改名涉及的存量主子会话与恢复状态。具体证据、文件位置及建议见[application/model 选择排查](../../../../research/darpa/2026-10-17-application-model-selector-audit.md)。
