@@ -13,59 +13,56 @@
 
 两仓库 `develop` 与上述 HEAD 相同。范围仍包含 9 月 25 日起尚未进入远程的改动；不能仅从 10 月 12 日筛选。全部历史提交清单和 925 项净差异文件清单用于确定主题；代码实读集中在遗漏项、功能边界和版本关系，不能据此宣称 925 个文件均经过逐行正确性审查。
 
-## 发现与补充
-
-P1 表示会影响审阅人理解能力范围的遗漏；P2 表示已有概括，但独立行为或边界需要展开。表中路径相对各自仓库根目录。
-
-| 级别 | 文案位置与发现 | 代码依据 | 已补充的表达 |
-| --- | --- | --- | --- |
-| P1 | 前端“主子智能体协作”没有说明问询界面改造 | `09cc3480`、`91eaa7ae`、`9094c008`；`frontend/components/agent-chat/clarification-card.tsx`、`frontend/hooks/use-clarification.ts`、`conversation-input.tsx` | 单列多题问询、逐题自定义回答、回答进度、统一提交和问询接管输入区域 |
-| P1 | 后端未说明稿件辅助检查能力 | `5115bd24`；`app/modules/agent/harness/manuscript.py`、`tools/check_manuscript.py` | 可见字符统计，以及带行列位置的标点、符号串列和图表题注疑点；该工具提供检查提示，不自动核查事实 |
-| P1 | 后端“Agent 应用与共享能力”掩盖了应用与助手组织变化 | `1b44f390`、`a018014b`、`291eaa63`、`a31d4a31`、`d882485b`、`b67e56a4` 及其合入版本；`applications/contracts.py`、`harness/assistants/`、`harness/runtime_context/` | 单列助手 definition/Prompt、`model_id`、有顺序的 `prompt_paths`、应用 ContextBuilder、专属 Skill 目录、注册角色及按工具名称组织代码 |
-| P2 | 前端“知识库配置与资料导航”把目录搜索与内容检索合并 | `31e04751`、`928468d6`；`frontend/components/knowledge/knowledge-bases-manager.tsx` | 分别说明目录和内容检索；项目、公告同时选择取交集，目录展开不改变检索范围，处理配置只读 |
-| P2 | 后端“文档处理与恢复”没有呈现表格解析的实际范围 | `d04d9285`、`1ca27b12`、`507a4f7e`；`documents/parsing/providers/`、`docs/office-document-conversion.md` | 单列 Office 转换、内嵌和矢量图片、原生表格读取、公式与预填模板处理、资源预算；明确 XLS 公式缓存限制 |
-| P2 | 后端只用“统一并发等待、有限重试”概括模型请求控制 | `7182f814`、`f86294de`、`b7fc58b8`；`model_factory/request_control.py`、`model_runtime.py`、`model_transport.py` | 模型请求主题说明 Redis 跨进程并发、限流等待和错误分类；后台任务主题说明阶段恢复与 ES 批量写入；配置主题补入内容安全选项传递 |
-| P2 | 后端“统一工作区与交付文件访问”未写出新增接口与阅读方式 | `a018014b`、`feebf40f`；`sessions/workspace/api.py`、`resources.py`、`harness/tools/read.py`、`app/shared/text_lines.py` | 单列回答及引用资源打包、相对路径与授权检查；补充按完整行连续读取文件和知识原文 |
-| P2 | 前端 Langfuse 观察能力被并入“开发运行与检查入口” | `ad987278`；`.agents/skills/fayu-team/observe-darpa-agents/` | 单列按应用、会话和时间定位轨迹，查看调用父子关系、输入输出、耗时和 token，并保留分页及采集缺口说明 |
-| P2 | 两端评测主题只概括“评分与批次比较” | `ed315966`、`ed6bb130`；前端 `benchmark-evaluation/run-statistics.tsx`、后端 `benchmark_evaluation/metrics.py` | 分别说明完成度、事实质量、证据可核查性、诊断项、引用覆盖、家族等权、待复核和定稿条件 |
-| P2 | 前端会话与工具展示被压缩成一个主题 | `7aefaeaa`、`2469195f`、`64528796`、`2a09e92f`、`49c415db` | 分别说明会话组件与阅读状态、工具执行与引用、工作区与文件交付，保留折叠、滚动、窄屏及提示交互 |
-
-文案采用两层无序列表，前端 13 个主题、后端 20 个主题，每个主题下分别说明具体行为与边界，均保留 `【Feat】`。前端标题为“完善 DARPA 知识库、对标协作与评测交互”；后端标题保留知识库、benchmarking、评测体系和异步子智能体，正文明确单列文件组织重构。
-
 ## 主题组织
 
-2026-10-17，按本人要求重新分析主题边界。一级主题按能力或职责组织，二级条目各自说明一项行为、机制或限制；提交时间与 worktree 继续作为来源依据。分组以审阅需要为准，主题数量随内容确定。
+一级主题按系统职责组织，二级条目说明该职责内的结构重构、行为调整或新增能力。后端采用 8 个主题，前端采用 7 个主题，均保留 `【Feat】`。Harness 的通用能力、Application 的业务行为、Sessions 的状态管理分别说明；文件迁移跟随所属模块，具体能力保留在各主题的分点中。
 
-| 内容 | 当前组织方式 | 审阅重点 |
+后端标题为“扩展 Agent Harness 与应用体系，完善知识库并新增评测能力”。前端标题为“完善 DARPA 知识库、对标协作与评测交互”。
+
+| 后端主题 | 变更范围与责任边界 | 主要代码依据 |
 | --- | --- | --- |
-| 前端资料目录与限定范围检索 | 合为“资料目录与范围检索”，目录操作与内容检索分别列点 | 材料如何定位、项目与公告范围如何取交集，保留目录展开与检索范围的区别 |
-| 前端应用入口、共享组件与阅读状态 | 合为“应用入口与共享会话界面” | 各应用复用的会话行为，以及历史加载、折叠、滚动和窄屏状态 |
-| 前端评测页面、数据与主持 Skill | 合为一个评测主题，分列管理、统计、题集、执行与核查 | 从用例和数据到执行、查看结果的完整流程 |
-| 后端知识模块与 Agent 文件组织 | 文件组织集中说明；Agent 定义、应用上下文和会话公开状态分别说明 | 区分代码组织变化、应用配置能力和公开查询行为 |
-| 后端模型并发与文档处理恢复 | 模型请求控制单列，阶段恢复、取消清理与文档队列归为后台任务主题 | 模型调用的共享并发限制，以及文档任务的持久化与恢复 |
-| 后端稿件检查与连续原文阅读 | 稿件检查单列；连续阅读并入 benchmarking 与调研能力 | 检查结果的范围，以及原文如何持续读取与引用 |
-| 后端异步子智能体与输入生命周期 | 分别组织协作消息、唤醒和取消，以及输入版本、编辑、撤回和重试 | 两类状态变化分别核对；前端仍按同一会话界面的交互归组 |
-| 两端思考内容与上下文容量 | 分别组织 | 思考字段的传递和显示，以及容量持久化、整理事件和占用计算 |
-| 后端评测执行与独立评审 | 合为一个评测主题，分列 API、执行、证据、评分和定稿条件 | 结果如何生成、如何复核，批次比较采用什么口径 |
-| 后端数据库迁移与测试治理 | 迁移随配置、文档队列、消息、上下文、评测和助手定义分别说明；测试治理单列 | 功能与其数据变更对应，测试选择与回归范围独立可查 |
+| Agent 架构 | 应用提供配置解析、业务上下文与专属 Skill；启动层注入实现；Harness 执行，Sessions 保存和分发状态 | `applications/contracts.py`、`bootstrap.py`、`harness/runtime_context/context_builder.py` |
+| Harness | 内置角色、模型与 Prompt 配置、共享 Skill、异步子智能体控制、DeepSeek 思考、工具组织、连续阅读、稿件检查和公开事件转换 | `harness/assistants/`、`runtime_context/`、`tools/`、`skills/`、`presentation/` |
+| Application | 新增 benchmarking；通用与人物应用迁移；应用专属工具、角色、上下文和领域 Skill | `applications/benchmarking/`、`applications/test/`、`applications/persona/` |
+| Sessions | 协作消息持久化、输入编辑与撤回、轮次修订、SSE、历史分页、容量保存、工具详情和资源下载 | `sessions/agent_control.py`、`run_coordinator.py`、`models/`、`repositories/`、`workspace/`、`events/` |
+| 知识库 | 源码与测试重构、模型配置、交付导入、资料关系、权限、文档处理、模型请求控制、持久化队列和索引恢复 | `app/modules/knowledge/`、`app/core/model_configs/`、相关迁移与脚本 |
+| 评测体系 | 用例和参考版本、真实会话执行、证据、独立评审、评分与批次比较 | `agent/benchmark_evaluation/`、`sessions/repositories/evaluation_repository.py` 及 `agent_eval` 迁移 |
+| 后台任务与运行基础设施 | Taskiq 接管共享任务、Celery 排空检查、API/worker/scheduler 进程管理、沙箱和退出处理 | `app/core/taskiq/`、`app.sh`、进程启动入口 |
+| 工程验证与迁移维护 | 累计影响选测、隔离测试资源、Git 环境隔离、回归覆盖和迁移顺序 | `scripts/test_governance/`、Git hooks、对应测试和迁移 |
 
-分点整理保留覆盖审阅确认的功能、限制及技术标识；未扩大固定提交范围，未重跑业务测试。本轮仅完成 PR 文案的结构与表达调整。
+上表中 Harness、Application、Sessions 的路径相对 `app/modules/agent/`；其他路径已写出所属目录。通用调研与协作 Skill 归 Harness，科技项目分析 Skill 归 benchmarking。模型并发控制和文档队列归知识库；跨模块 Taskiq 调度归运行基础设施。异步子智能体的执行工具归 Harness，消息保存、唤醒协调和输入状态归 Sessions。
+
+| 前端主题 | 变更范围 | 主要依据 |
+| --- | --- | --- |
+| 共享 Agent 会话界面与交互 | 共享组件、历史阅读、子智能体、异步输入、多题问询、思考与容量、工具和引用、工作区交付、布局反馈 | `frontend/components/agent-chat/`、相关 hooks；`c9d7a566`、`7aefaeaa`、`2862654b`、`09cc3480`、`49c415db` |
+| Application 应用入口与业务接入 | 对标助手入口、建议问题、知识来源，以及通用助手选择和人物场景接入 | 应用页面；`a858b925`、`ea146682` |
+| 知识库管理、检索与阅读 | 配置、目录、范围检索、原件与解析结果、处理诊断 | `frontend/components/knowledge/`、`frontend/lib/api.ts`；`31e04751`、`928468d6` |
+| 评测体系 | 管理页面、题集与诊断材料、真实执行和独立评审 Skill、评分及比较 | 评测页面、`evaluation/benchmarking/`、`run-benchmarking-eval`；`7d060c63`、`ed315966`、`4e52c12e` |
+| Agent 执行观察 | Langfuse 轨迹查询、调用关系、错误与用量、采集边界 | `observe-darpa-agents`；`ad987278` |
+| 开发服务运行 | 构建和启动入口、SSE 连接下的前端退出 | `service/`；`350f40b0`、`73962e1b` |
+| 工程验证与代码维护 | 测试 Skill、回归脚本、协作规则、编辑器配置和预算反演共享定义 | `scripts/test-*.mjs`、开发 Skill、页面共享定义；`4d4031ae`、`5b9c9873` |
+
+具体能力通过二级条目保持可查：多题问询、稿件检查、模型请求重试、上下文容量和资源交付均在所属主题中展开。评测页面、题集、执行与评审流程按同一用途归组。两端分别按自身职责组织内容。
 
 ## 首次审阅所需的变化说明
 
-2026-10-17，按本人提出的“旁观者需要看懂到底改了什么”，再次读取开发机上述固定版本及其远程基线的差异。功能主题说明用户或调用方可以进行的操作；结构主题给出原位置、目标位置和职责变化。后端正文将代码目录重组放在业务能力之后。
+2026-10-17，依据固定版本的新旧代码对照写明结构变化；功能条目说明操作、结果及边界。后端首先交代 Agent 分层的实际变化，再分别说明每层能力。
 
-| 说明对象 | 已核实的变化 | 依据（后端路径相对 `app/modules/`） |
+| 说明对象 | 已核实的变化 | 依据 |
 | --- | --- | --- |
-| 知识库目录 | 根目录中的 `parsers.py` 迁入 `documents/parsing/`，`search_service.py` 迁入 `retrieval/`；索引、任务等职责分别归组 | `319b7f70...17161a73` 的文件迁移清单及 `knowledge/` 新旧目录 |
-| 助手定义与提示词 | 应用角色在 `applications/<app>/assistants/` 中共同维护定义和 Prompt；内置角色位于 `harness/assistants/builtin/<role>/` | `agent/applications/persona/assistant.py` 与新角色目录，旧 `harness/prompts/default/` 与新角色 Prompt |
-| 工具文件 | `tools/registrants/sandbox_file_ops.py` 中的文件操作分别进入 `read.py`、`write.py`、`edit.py` | 旧文件内容及新 `agent/harness/tools/` |
-| 公开事件转换 | `public_projection/` 更名为 `presentation/`；`EventProjector` 转换公开内容，`sessions/events/dispatcher.py` 保存和分发会话事件 | 两版本文件迁移，`presentation/event_projector.py`、`sessions/events/dispatcher.py` |
-| 助手配置与上下文 | `llm_provider + llm_name` 改为 `model_id`；`prompt_path + prompt_appendix_paths` 改为有序 `prompt_paths`；应用新增 `context_builder` 和 `skills_dir` | 两版本 `agent/harness/assistants/base.py`、`agent/applications/contracts.py` |
-| 模型重试与后台切换 | 模型错误分类决定是否重试，并结合服务端等待提示与退避；Taskiq 切换检查旧 Celery 队列、worker 和未确认消息 | `knowledge/model_factory/request_control.py`、后端 `app/core/taskiq/cutover.py` |
-| 子智能体界面 | 当前工作区显示任务、状态、公开执行过程与结果；正文据此描述可见内容 | 前端固定版本的 `frontend/components/agent-chat/subagent-panel.tsx` |
+| Agent 分层基线 | 远程基线 `319b7f70` 已有 `harness/`、`applications/` 和 `sessions/`。本次完善分层边界和接入方式：业务上下文从共享运行逻辑移交应用，并扩展配置解析及 Skill 接入 | 两版本 `app/modules/agent/` 目录；`applications/contracts.py`、`bootstrap.py` |
+| 业务上下文迁移 | 原 Harness 的助手装配按角色注入知识库目录和人物资料；现由应用 `ContextBuilder` 按角色与实际工具返回业务内容，Harness 继续授权和装配 | `harness/assistants/manager.py`、`runtime_context/context_factory.py`；`applications/{test,persona,benchmarking}/context.py` |
+| 既有应用与标识 | `chat` 调整为 `test`，`default` 改为 `test/default`，人物助手使用 `persona/default`；独立 SQL 调整新会话默认值 | `applications/chat/` 与 `applications/test/` 对照、`applications/persona/__init__.py`、`migrations/2026-10-14_update_agent_assistant_default.sql` |
+| 助手定义与 Prompt | 应用角色在 `applications/<app>/assistants/` 维护定义和 Prompt，内置角色归入 `harness/assistants/builtin/<role>/`；模型配置改为 `model_id`，提示词改为有序 `prompt_paths`，启动时校验资源 | `harness/assistants/base.py`、`manager.py`、角色目录、`bootstrap.py` |
+| 工具组织与能力 | `tools/registrants/sandbox_file_ops.py` 中的操作分别进入 `read.py`、`write.py`、`edit.py`；连续阅读返回行号和后续位置，`check_manuscript` 返回字数和带位置的提示 | 新旧工具文件、`harness/manuscript.py`、`app/shared/text_lines.py`；`5115bd24`、`a31d4a31` |
+| 公开事件与会话服务 | `public_projection/` 更名为 `presentation/`；`EventProjector` 转换公开内容，Sessions 保存和分发，授权接口按需读取工具详情及历史 | `presentation/event_projector.py`、`sessions/events/dispatcher.py`；`560f5b93`、`5ed2ddad` |
+| 知识库目录 | 平铺的 `parsers.py` 迁入 `documents/parsing/`，`search_service.py` 迁入 `retrieval/`，对应测试、调用方和其他职责分别迁移 | `319b7f70...17161a73` 的文件迁移清单及 `app/modules/knowledge/` 新旧目录 |
+| 表格解析与处理恢复 | XLS/XLSX 原生读取，保留行列与 XLSX 公式，XLS 使用缓存结果；模型错误分类控制重试，文档阶段接续和取消时清理进程 | `knowledge/documents/parsing/providers/`、`model_factory/request_control.py`、任务实现；`d04d9285`、`7182f814`、`507a4f7e` |
+| Taskiq 切换 | 共享后台任务经 Redis Streams 调度，切换检查旧 Celery worker、队列和未确认消息 | `app/core/taskiq/cutover.py` 及任务入口 |
+| 前端读取与操作边界 | 项目和公告范围同时选择取交集，目录展开状态独立；子智能体面板呈现任务、状态、公开过程与结果；问询保留逐题答案并统一提交 | `knowledge-bases-manager.tsx`、`subagent-panel.tsx`、`clarification-card.tsx`、`use-clarification.ts` |
+| 评测比较 | 分别保留完成度、事实质量、证据可核查性、诊断项与引用覆盖；区分执行次数与家族等权统计 | 前端 `benchmark-evaluation/run-statistics.tsx`、后端 `benchmark_evaluation/metrics.py`；`ed315966`、`ed6bb130` |
 
-其余主题同步将抽象动作改为操作和结果说明，包括对标工具用途、运行中输入排队、工具详情按需读取、上下文恢复及服务退出。这里核验的是文案对应的代码事实，未执行业务测试或更改发布状态。
+本次只读确认两仓库 PR 工作树仍为固定 HEAD，未重新 fetch。完整日志和净差异清单用于范围覆盖，关键文件的新旧内容用于确认分层及行为事实；本轮未执行业务测试，验证与发布状态保持下文记录。
 
 ## 未合入引用与保留现场
 
