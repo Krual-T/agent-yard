@@ -11,6 +11,9 @@ sources:
   - id: pre-question-record-approval-20261016
     resource: conversation://codex/01a142c2-e9be-7cc3-908a-00684e8b63e2
     author: human:tang-shaokun
+  - id: judgment-record-revision-20261018
+    resource: conversation://codex/01a14acb-5b3b-7fc1-aff4-c4ada780b235
+    author: human:tang-shaokun
   - id: first-principles-feedback-20261010
     resource: conversation://codex/01a124fc-433b-7302-8635-259344b28243
     author: human:tang-shaokun
@@ -35,7 +38,7 @@ sources:
 
 ## 当前状态
 
-- LifeKernel 当前配置的 Codex Jarvis Prompt 是 v22；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v22.instructions.md`。2026-10-16 经用户批准加入提问前保存判断、收到回答后追加对照的常驻规则，详见下方对应记录。
+- LifeKernel 当前配置的 Codex Jarvis Prompt 是 v23；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v23.instructions.md`。2026-10-18 经用户批准，判断记录收敛到实质观点讨论，并在原条目的回答区更新状态与判断，详见下方对应记录。
 - 2026-10-04，汤少坤明确要求“记住第一性原理 确保每次都能想到”，授权自行选择保存位置并保留原话。已将其写入活动提示词“任务推进”，并在默认加载的根AGENTS长期摘要留下要求与入口。行为目标是先从最终目标、基本机制与真实约束判断关键障碍，再推进直接行动，调研与验证服务于具体决策。此次由用户直接批准；后续以真实任务反馈判断效果，不另设固定评测或自动观察任务。
 - 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。
 - 2026 年 9 月 6 日，按汤少坤要求从 OpenAI Codex CLI 官方稳定版 `rust-v0.153.4` 提取 `gpt-6-astra` 上游提示词及完整模型条目，保存到 `.codex/model-instructions/baseline/`；来源提交和提取范围见 [Model Instructions README](../../.codex/model-instructions/README.md)。旧 GPT-5.6-sol 基线保留，活动 Jarvis v20 与配置未变；本次仅归档官方基线，未授权迁移活动提示词。
@@ -63,7 +66,7 @@ sources:
 
 ### 2026 年 10 月 16 日：提问前保存判断
 
-汤少坤提出，希望在 Jarvis 以任何形式提问前，先保存其判断，便于发现听到用户回答后的迎合；了解实现方式后明确要求“开始改”。已按批准发布 v22，采用常驻提示词与现有文件工具，具体范围、事前判断及回答后的对照见[提问前判断记录](lifekernel-pre-question-judgments.md)。2026-10-18 的实际使用反馈与首轮复核见该页[实际使用后的修正](lifekernel-pre-question-judgments.md#2026-10-18--实际使用后的修正)；当前活动版本仍为 v22，修订建议尚未发布。
+汤少坤提出，希望在 Jarvis 以任何形式提问前，先保存其判断，便于发现听到用户回答后的迎合；了解实现方式后明确要求“开始改”，据此发布 v22。2026-10-18 本人采纳首轮复核的修订建议，并要求原地更新回答区，现已发布 v23。方法的当前范围、反馈、事前判断和回答对照统一保存在[提问前判断记录](lifekernel-pre-question-judgments.md)，修订依据见[实际使用后的修正](lifekernel-pre-question-judgments.md#2026-10-18--实际使用后的修正)。
 
 ### 2026 年 9 月 8 日：技术设计中的过度防御与决策上抛
 
@@ -92,7 +95,7 @@ sources:
 
 ## 下一步
 
-当前按 v22 执行提问前记录判断；后续修订从[首轮使用复核](lifekernel-pre-question-judgments.md#2026-10-18--实际使用后的修正)继续，重点核对记录是否包含可供讨论的实质立场。2026-09-06 的译文已交付，四项指令审视候选仍未在本次获批；不重复发送译文，也不借本次批准修改那些候选。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
+当前 v23 聚焦实质讨论中的独立立场，并在原条目的回答区更新反馈与判断。后续按真实使用反馈判断记录是否帮助比较观点、说明分歧与改判，不以留档数量代替讨论价值。2026-09-06 的译文已交付，四项指令审视候选仍未在本次获批；不重复发送译文，也不借本次批准修改那些候选。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
 
 ## 权威资料
 

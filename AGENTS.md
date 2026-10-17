@@ -58,7 +58,7 @@ wiki-retrieval sync --wiki-root wiki
 <!-- memory-recent:start -->
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
 - [DARPA 测试与提交门禁](wiki/projects/darpa/testing-governance.md) — 变更影响选测、Git 环境隔离和开发规则入口
-- [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存 Jarvis 在向汤少坤提问前的判断摘要，并追加回答后的变化与理由
+- [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 - [LifeKernel 记忆存储与索引](wiki/decisions/lifekernel-memory-model.md) — Wiki 保存长期和短期记忆，AGENTS.md 提供通常指向近期短期记忆的索引
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

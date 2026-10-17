@@ -129,7 +129,7 @@ sources:
 | 准备模型调用 | 从会话取得当前有效基础指令，再构造 Prompt；这一阶段不是重新从磁盘读取提示词文件 | `core/src/session/turn.rs:1621` |
 | 组装 Responses 请求 | 基础指令通过 `BaseInstructionsFragment` 进入 `developer` 输入；普通文本生成的 `ResponsesApiRequest` 没有顶层 `instructions` 字段 | `core/src/client.rs:891`、`core/src/context/base_instructions.rs:36`、`codex-api/src/common.rs:279` |
 
-本次实际配置为 [`.codex/config.toml`](../../.codex/config.toml) 中的 `model_instructions_file = "model-instructions/latest.instructions.md"`，软链接解析到 [Jarvis v22](../../.codex/model-instructions/jarvis-v22.instructions.md)。它就是可维护的基础提示词文件，客户端已经采用这个覆盖入口。修改文件后需要使配置重新加载，并用新会话验证；不能假定磁盘修改会直接刷新正在进行的会话。[配置读取实现](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/config/mod.rs#L4014)
+本次实际配置为 [`.codex/config.toml`](../../.codex/config.toml) 中的 `model_instructions_file = "model-instructions/latest.instructions.md"`，2026-10-16 核对时软链接解析到 `jarvis-v22.instructions.md`，后续现行文件通过 [Jarvis 稳定入口](../../.codex/model-instructions/latest.instructions.md)读取。它就是可维护的基础提示词文件，客户端已经采用这个覆盖入口。修改文件后需要使配置重新加载，并用新会话验证；不能假定磁盘修改会直接刷新正在进行的会话。[配置读取实现](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/core/src/config/mod.rs#L4014)
 
 没有自定义覆盖时，默认基础文本来自模型目录的 `model_messages.instructions_template`。目录可来自服务发现／缓存、自定义目录或内置目录；内置 `models-manager/models.json` 通过 `include_str!` 编译进二进制，未知模型的兜底文本来自同样编译嵌入的 `models-manager/prompt.md`。修改这两个源码文件需要重新编译才会影响安装版；采用自定义文件或目录可以替换文本，但均不改变其请求字段位置。未在上述生成调用链中找到“自定义基础指令之外另读一份本地 Codex 基础文件”的依据，服务对照中的额外文字仍不能归因到一个已确认可替换的本地文件。[内置目录](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/lib.rs#L15) [兜底文本及配置覆盖](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/models-manager/src/model_info.rs#L16)
 
