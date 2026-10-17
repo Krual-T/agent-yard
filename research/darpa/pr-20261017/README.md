@@ -1,8 +1,8 @@
-# DARPA 前后端 PR 草稿与主题来源
+# DARPA 前后端 PR 发布记录与主题来源
 
 2026-10-17（Asia/Shanghai）。依据开发机当前 `generate-pr` Skill、重新抓取的远程 `main`、完整提交范围、现有 worktree 和最终文件差异生成。
 
-前端和后端各准备一份 PR，正文采用“系统职责＋该职责下的具体变更”两层无序列表。正文文件第一行作为标题，其余列表作为云效 description。文案分别见 [fullstack.md](fullstack.md) 和 [backend.md](backend.md)。当前前端为 7 个、后端为 8 个主题；覆盖依据、职责边界及保留现场见 [内容覆盖审阅](review.md)。
+已按本人确认的文案创建[前端 PR #11](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)和[后端 PR #32](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)，均以 `main` 为目标，读回状态为 `TO_BE_MERGED`，本任务未执行合并。两份正文采用“系统职责＋该职责下的具体变更”两层无序列表，第一行作为标题，其余列表作为云效 description。文案分别见 [fullstack.md](fullstack.md) 和 [backend.md](backend.md)；云效标题与正文均已逐字核对一致。前端为 7 个、后端为 8 个主题；覆盖依据、职责边界及保留现场见 [内容覆盖审阅](review.md)。
 
 正文面向首次接触这批改动的审阅者：主题开头交代目的与直接效果，下面保留完整能力、交互规则和技术变化；重构写具体迁移与前后关系。后端先说明 Agent 分层，再分别展开 Harness、Application、Sessions、知识库、评测、运行基础设施和工程验证；文件组织调整归入各自模块。前端按共享会话界面、应用入口、知识库、评测、执行观察、服务运行和工程维护组织。相关新旧代码依据见[首次审阅说明](review.md#首次审阅所需的变化说明)。
 
@@ -10,7 +10,7 @@
 
 远程后端基线已存在 Harness、Applications 和 Sessions，本次文案据差异描述业务上下文归属、应用接入与资源组织的变化。后端标题为“【Feat】扩展 Agent Harness 与应用体系，完善知识库并新增评测能力”，前端标题为“【Feat】完善 DARPA 知识库、对标协作与评测交互”。
 
-## 仓库、基线与待提版本
+## 仓库、基线与发布版本
 
 | 项目 | fullstack（含 frontend） | backend |
 | --- | --- | --- |
@@ -20,11 +20,11 @@
 | PR 目标 | `main` | `main` |
 | 远程基线 | `b881c4d414611c570cdf61b75c7577442db6c650` | `319b7f70f2a8b395d84ab16a784d1bb9560bd3ab` |
 | 基线提交时间 | 2026-10-12 19:57:00 +08:00 | 2026-10-12 19:57:50 +08:00 |
-| 待提版本 | `4e52c12ed21198cf276baf77250d053aba340a5c` | `17161a73868590ed0d1117451ea8a0fd080d196e` |
-| 最新提交标题 | `docs(eval): review complete reports from original session files` | `fix(eval): answer public questions and preserve invalid session evidence` |
-| 最新提交时间 | 2026-10-17 00:26:39 +08:00 | 2026-10-17 00:19:38 +08:00 |
-| 历史差异 | 远程独有 0，本地独有 102 条提交 | 远程独有 0，本地独有 171 条提交 |
-| 净文件差异 | 157 个文件，新增 14,486 行、删除 1,234 行 | 768 个文件，新增 42,888 行、删除 11,378 行 |
+| 发布版本 | `4f8bd86cb28bec20a83e19d33f64ecc20e4d013b` | `6d55497de2d10e01be00fbad44d335503ce78769` |
+| 最新提交标题 | `test: validate agent chat hooks against real backend services` | `fix(agent): clarify benchmarking assistant display name` |
+| 最新提交时间 | 2026-10-17 09:38:35 +08:00 | 2026-10-17 10:12:59 +08:00 |
+| 历史差异 | 远程独有 0，本地独有 103 条提交 | 远程独有 0，本地独有 174 条提交 |
+| 净文件差异 | 162 个文件，新增 14,867 行、删除 1,432 行 | 770 个文件，新增 43,033 行、删除 11,563 行 |
 | PR 分支 | `user/tangshaokun/20261017_feat_darpa_platform` | `user/tangshaokun/20261017_feat_darpa_platform` |
 
 两份配置均通过 Skill 的 `load-pr-env.sh` 分别加载，组织与仓库路径经 `yx repo view` 核对。按本人要求，两个标题均采用 `【Feat】`，两个分支均已实际改名；发布分支使用 `generate-pr` 的个人命名格式，主题采用覆盖整体改动的 `darpa_platform`。主仓库 `develop` 保留。
@@ -36,13 +36,15 @@
 
 两边直接引用既有完整提交。此次未改写历史、未新增 DARPA 代码提交。源版本已经包含在各自主仓库的 `develop` 中。
 
+发布前将工作树快进到上述版本：前端补入 `4f8bd86c` 的真实后端集成测试；后端补入 `9b35c638`、`b00a4169` 的测试关联与 fixture 修复，以及 `6d55497d` 的“对标镜鉴专业助手”显示名称调整。补入内容均来自已合入 `develop` 的提交，两份确认稿保持原文。测试修复说明见[测试与提交门禁](../../../wiki/projects/darpa/testing-governance.md)。
+
 两个 PR 工作树均干净；主仓库和其他工作树的原有修改保持原状。
 
 ## 时间范围的判定
 
-两个仓库的远程 `main` 均为待提版本的祖先，因此采用 `origin/main...<待提版本>` 的最终净差异。远程基线虽然提交于 10 月 12 日，尚未合入的本地提交最早分别为 9 月 25 日的 `9a1162a5`、`71f14169`。10 月 13 日两边整合过远程 `main`，单纯从 10 月 12 日筛选日志会漏掉此前的知识库改动。
+两个仓库的远程 `main` 均为发布版本的祖先，因此采用 `origin/main...<发布版本>` 的最终净差异。远程基线虽然提交于 10 月 12 日，尚未合入的本地提交最早分别为 9 月 25 日的 `9a1162a5`、`71f14169`。10 月 13 日两边整合过远程 `main`，单纯从 10 月 12 日筛选日志会漏掉此前的知识库改动。
 
-后端历史同时包含合并和部分同名提交。102 / 171 是历史提交数量，不表示独立功能数量；正文以最终代码、接口和资源状态归纳。主题日期可以重叠，代表相关工作发生时间。
+后端历史同时包含合并和部分同名提交。103 / 174 是历史提交数量，不表示独立功能数量；正文以最终代码、接口和资源状态归纳。主题日期可以重叠，代表相关工作发生时间。
 
 现有 worktree 多次吸收 `develop` 更新，因此工作树用于追溯任务来源，不能仅凭分支名确定独占改动。
 
@@ -100,26 +102,24 @@
 
 ## 本次检查与发布状态
 
-- 两个仓库已分别执行 Skill 配置加载与 `git fetch origin main`。
-- `git merge-base` 与 `git rev-list --left-right --count` 确认基线和包含关系；完整日志、最终 diff、worktree 和关键接口已用于归纳主题。
-- 两边 `git diff --check origin/main...develop` 通过。
-- `yx repo view` 的组织和仓库路径与 Git 远端一致；两边 `yx doctor` 各 5 项通过。
-- `yx pr list --state opened` 两边均为空。
-- 本人已明确授权创建两个 PR，并将完整内容发往本人飞书工作账号。
-- 前端执行 9 个 `scripts/test-*.mjs` 脚本，共 100 项：95 项通过、5 项失败。失败均为 `test-agent-chat.mjs` 无法加载 `@/lib/agent/history`；源码检查还发现测试入口未接入 `use-history-pagination`，且仍提供旧的 `getAllTurns`，正式 Hook 已改用 `getTurnsPage`。构建尚未执行。
-- 后端实际 `git push origin HEAD:refs/heads/user/tangshaokun/20261017_feat_darpa_platform` 被 pre-push 阻止：相对 `origin/main` 的累计变更有 18 个文件缺少测试关联，业务测试尚未开始。范围报告保存在该工作树的 `.test-impact/reports/current.json`，数量以 `unknowns` 数组长度为准。
-- 测试依赖分别通过 `frontend/node_modules`、`darpa_backend/.venv` 符号链接复用主工作区；后端命令设置 `UV_NO_SYNC=1 UV_OFFLINE=1`，没有修改共享虚拟环境。AnyDoc、MarkItDown 可选依赖目前缺失，后续完整验证需要明确报告或补齐隔离环境。
-- 失败后只读复核两个新分支均未出现在远程，两边打开的 PR 仍为空。未修改 DARPA 代码、未执行构建、数据库迁移或服务重启。
+- 用户确认继续创建后，先只读确认两边远程均无同名分支、无打开的 PR，再分别加载 Skill 配置、执行 `git fetch origin main`，基线仍为表中版本。
+- `yx repo view` 的组织与仓库路径和 Git 远端一致；两边 `yx doctor` 各 5 项通过。两边 `git diff --check origin/main...HEAD` 通过。
+- 前端在发布工作树执行 `npm run test:agent`：95 项本地测试与 5 项真实后端场景全部通过。外层 Node 结果为 96 项通过，其中一项调用包含 5 个场景的集成测试，不能把两层计数相加为 101。
+- 后端通过正式 `git push origin HEAD:refs/heads/user/tangshaokun/20261017_feat_darpa_platform` 触发 pre-push，累计范围为 `319b7f70..6d55497d`：48 项治理测试通过；业务测试为 1,748 项通过、1 项跳过、33 项 external 按规则排除，业务测试用时 1,711.29 秒。测试关联、规则检查和推送均成功。
+- 测试复用 `/home/tsk/projects/worktrees/darpa/test-gate-repair/darpa_fullstack/darpa_backend/.test-impact/venv` 的完整依赖，通过 `UV_PROJECT_ENVIRONMENT` 指定，并设置 `UV_NO_SYNC=1 UV_OFFLINE=1`；未修改共享环境。前端集成测试通过 `DARPA_FRONTEND_TEST_ENV` 使用已有模型配置，PostgreSQL、Redis 与文件资源独立。
+- 两个远程分支均已创建；`git ls-remote` 确认其提交与上表一致，两个 PR 工作树干净，`develop` 均包含发布提交。
+- 使用 `yx pr create` 创建后端 #32、前端 #11；通过 `yx pr view` 读回并逐字核对标题、完整正文、源分支和目标分支。两份正文保留已确认的目的、效果、异步通信和中途输入机制。
+- 本任务未新增 DARPA 代码提交，未执行前端构建、业务数据库迁移、开发服务重启或 PR 合并。自动测试验证其覆盖行为，不代表模型生成质量已完成评测。
 
-生成依据：开发机 `/home/tsk/projects/darpa_fullstack/.agents/skills/fayu-team/generate-pr/SKILL.md`。该 Skill 要求“一边失败时停止后续外部写操作”，并要求用户提出继续后先检查远程状态；本次按该要求暂停两仓库发布。
-
-后端的 18 项关联缺口为 `.gitignore`，5 个知识库 Alembic migration，`scripts/knowledge/` 下的索引更新和 Wiki 对照脚本，`scripts/test_support/` 下的 5 个脚本，AnyDoc 夹具目录的 LICENSE、README、XLS，以及重构前后路径中的两份模型配置夹具。部分辅助脚本没有当前测试调用，需要核对实际用途与覆盖关系；不能以随意关联测试替代验证。
+推送日志与云效回执保存在后端发布工作树受忽略的 `.test-impact/pr-release/`：`backend-push.log`、`backend-created.json`、`backend-readback.json`、`fullstack-created.json`、`fullstack-readback.json`。生成依据为开发机 `/home/tsk/projects/darpa_fullstack/.agents/skills/fayu-team/generate-pr/SKILL.md`。
 
 ## 飞书交付
 
-以下回执对应 01:16 发送的初稿。完成覆盖审阅及主题组织调整后的文案尚未补发，不能把这些历史回执当作新版交付凭据。
+2026-10-17，使用本人工作账号对应的 `work-report` 应用，以 Jarvis bot 身份发送两份完整标题、正文、实际 PR 链接、分支、提交与验证结果。接收方为该应用下本人 `ou_d87d4d7e6ed5e68f04f5cebc1f20bc75`。
 
-2026-10-17 01:16，使用本人工作账号对应的 `work-report` 应用，以 Jarvis bot 身份发送两份完整标题、主题摘要、分支和验证状态；均明确注明云效 PR 尚未创建。通过 `im +messages-mget` 读回两条完整消息，标题和全部主题均已确认。
+- 前端：19:17:35，`om_x100b6201da3d94b0cffff059e8399c7`，[打开消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=44)。
+- 后端：19:18:13，`om_x100b6201d99e38a4ce5c189717f6ec8`，[打开消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=45)。
 
-- 前端：`om_x100b6211f354bca4cef8974e1c42671`，[打开消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=42)。
-- 后端：`om_x100b6211f0b014a0cf108af35820991`，[打开消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=43)。
+通过 `im +messages-mget` 读回两条消息，确认标题、完整正文和 PR 链接均存在；正文与确认稿逐字一致。
+
+当日 01:16 的两条初稿消息仍保留，位置分别为 42、43；本次使用新的去重键发送最终内容。
