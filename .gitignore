@@ -13,6 +13,9 @@
 !.agents/skills/orchestrate-subagents/**
 !.agents/skills/write-technical-design/
 !.agents/skills/write-technical-design/**
+!.agents/skills/product-management/
+!.agents/skills/product-management/**
+.agents/skills/product-management/references/.library/
 !.agents/skills/output-style/
 !.agents/skills/output-style/**
 !.agents/skills/markdown-to-pdf/

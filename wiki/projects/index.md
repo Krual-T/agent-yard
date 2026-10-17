@@ -25,3 +25,4 @@
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 * [LifeKernel](lifekernel.md) - LifeKernel 的长期定位、唯一服务对象与设计判断边界
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 恢复三平台本地收藏库的位置、增量入库方法、最近边界和覆盖限制
+* [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取
