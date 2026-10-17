@@ -94,7 +94,9 @@ sources:
 
 在二级菜单实现后的讨论中，汤少坤进一步说明：计划借 `/agent` 开发底层共用功能，提供默认实现，让各应用按需覆盖可抽象的部分；本人倾向于该入口不对外，同时表示其具体定位仍不清楚。后续方案应围绕共用能力、默认实现和应用扩展来澄清，具体页面定位与访问边界仍在讨论。[本人补充](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
 
-同日后续讨论中，本人明确不希望地址栏显示 `?assistant=benchmarking%2Fdefault`，提出为 `/agent` 左侧会话记录增加筛选选项，并展示各会话的归属；这些筛选和归属展示只用于 `/agent`，其他业务页面不需要。本人同时询问各层应如何命名，以及这些差异是否应由 `/agent` 作为应用来扩展共用实现。上述为后续需求，尚未实施；下文所述 URL 与历史列表随助手选择变化仍是已上线行为。[本人补充要求](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
+同日后续讨论中，本人明确不希望地址栏显示 `?assistant=benchmarking%2Fdefault`，要求为 `/agent` 左侧会话记录提供独立筛选并展示归属，其他业务页面不显示这些控件。讨论共用对话核心、默认界面与内部调试台的分工后，本人确认“开始改”，同时要求压缩进行中提示“· 可能需要几分钟”。[本人补充要求与实施授权](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
+
+后续功能提交 `45b88cfe` 与扩展说明 `53c51e1b` 已合入开发机 fullstack `develop`。`/agent` 以“Agent 调试台”为侧栏标题，默认列出后端目录支持的应用会话；应用／助手筛选与输入框选择独立，条目展示中文归属。通过 `components.Sidebar`、`historyScope`、`conversationScope` 和 `onThreadConfig` 复用并扩展默认界面，共用层不按路由判断业务。实际验证与开发服务状态见[调试台后续改造记录](../../../../research/darpa/2026-10-17-application-model-selector-audit.md#调试台历史筛选与简洁地址2026-10-17-后续改造)。
 
 2026-10-17，汤少坤要求 `/agent` 采用 application/model 二级菜单，二级对应后端可独立实现的助手，前端无需了解具体 Agent 类型。本人明确名称读取 `AssistantDefinition.name`，`default` 保留作内部标识；只有 `/agent` 显示菜单，其他页面继续固定助手。查看可交互预览后，本人确认“就是这个意思 开始改”，实施采用 `general` 作为通用应用 ID。[本人要求与确认](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
 
@@ -102,7 +104,7 @@ sources:
 
 新目录接口 `GET /api/agent/applications` 需要登录，复用应用注册表与 `AssistantManager.list_active()`，返回应用名称、顶层助手 ID 与本地化名称，以及默认联网和知识库能力。后端控制目录可见性，persona 与子智能体不进入通用菜单。前端与新建请求移除固定 ID 清单；请求按真实注册表校验，默认历史查询与标题资格随注册信息处理，同一应用可以提供多个顶层助手。
 
-选择更新 `/agent` 的 URL 和新会话配置，保持对话组件实例，保留草稿、附件、联网与知识库设置；不支持知识库的助手不发送该 scope。已有会话固定助手。general 默认联网开启，benchmarking 默认关闭；历史列表请求按助手和人物隔离，旧响应不会覆盖新选择。旧 `test/default` URL 保留 `thread` 并重定向为 `general/default`。
+助手选择保存在当前浏览器标签页的 sessionStorage，不进入 `/agent` 的地址栏；`thread` 等参数保留，已有会话按返回配置恢复助手。切换新会话助手保留对话组件实例、草稿、附件、联网与知识库设置；不支持知识库的助手不发送该 scope。已有会话固定助手。general 默认联网开启，benchmarking 默认关闭。调试台历史按独立筛选范围查询，旧响应不会覆盖新筛选；筛选隐藏当前会话时仍保留内容和名称。其他业务页继续按当前助手与人物隔离。旧 `test/default` 链接能识别为 `general/default`，进入后清除助手参数并保留原会话。
 
 迁移 `20261017_0057` 更新明确保存助手 ID 的会话、恢复配置和 checkpoint metadata 字段；`test/researcher` 同步改为 `general/researcher`。消息正文、父子关系、沙箱与 checkpoint ID 保留。真实 PostgreSQL 升级、恢复和降级测试已通过。前端 97 项测试通过，其中真实后端入口包含 7 个场景；后端门禁 48 项治理检查、723 项业务测试通过，5 项 external 排除；TypeScript、相关 Lint 和正式构建通过。
 
