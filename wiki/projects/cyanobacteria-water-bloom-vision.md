@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: mae-v2-annotation-ambiguity-reflection-20261018
+    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
   - id: mae-v2-visual-review-20261015
     resource: conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d
     author: human:tang-shaokun
@@ -159,6 +162,8 @@ sources:
 全部评测与标注诊断已结束，远端 `/home/tsk/projects/cyanobacteria_mae/experiments/mae-v2-original-test-20261015/`，项目仍不是 Git 仓库。完整[结果、证据与复现入口](../../research/cyanobacteria-scene-augmentation/MAE_V2_ORIGINAL_TEST_20261015.md)。V2 test 已用于此次差异排查，后续据此改方案时应视为已打开的开发证据。
 
 同日，汤少坤看过四张五联图后认为：最后一张人眼也难判断，第一张实际泛化表现很好，怀疑标注本身有问题，并要求保留原图、记录这个判断及补样本核实。这是本人的视觉判断，尚未确认标注错误或整个 V2 的泛化结论。[本人说明](conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d) 随后的 [10 张原图复核](../../research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md) 保留原 4 张、按固定规则新增 6 张，同时呈现标注范围歧义与强反光区域疑似模型误检；逐图视觉分析由 Jarvis 给出，原标注、权重与正式成绩未更改。
+
+2026-10-18 复盘时，被问及泛绿但无明显聚集边界的水面是否属于前景、后来老师或标注人员有无明确解释，本人回答：“没有，其实人类也很难判定这个事情。”截至此次回述，本人尚未得到该口径的明确解释，并认为这类情况人类也难以判定。这是本人的观察，不等于领域专家已裁定 V2 标注错误，也不证明单凭图像在原则上无法判断；原评测结果保持不变。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 2026 年 8 月 27 日完成一组 RecepNet → V1 顺序迁移实验。RecepNet 1305 对数据使用固定 `1044 train / 261 val`，从 ImageNet 初始化训练 DeepLabV3+ + MiT-B3；采用 2×RTX 3090 DDP，保持 `batch 2 × 2 GPU × accumulate 2 = 8`，在 epoch 76 早停，最佳 epoch 61，验证 mIoU `0.8291`、Macro Dice `0.9054`、前景 IoU `0.7700`、前景 Dice `0.8701`、前景 Precision `0.8505`、前景 Recall `0.8905`。随后使用该 `best.pt` 通过纯权重初始化，在 V1 固定 `960 train / 240 val` 上从 epoch 1 重新训练；V1 使用 GPU 0 单卡和 `batch 2 × accumulate 4 = 8`，在 epoch 43 早停，最佳 epoch 28，验证 mIoU `0.8803`、Macro Dice `0.9361`、前景 IoU `0.8527`、前景 Dice `0.9205`、前景 Precision `0.9111`、前景 Recall `0.9300`。两项 manifest 均为 `success`，`best.pt`、`last.pt` 和固定 split 副本均已保存，队列正常结束；实验不包含 V2、Barrientos、场景增强或 MAE。V1 输出目录为 `checkpoints/exp-20260827-recepnet-to-v1-mitb3-single-s42/`，日志为 `logs/exp-20260827-recepnet-to-v1-mitb3-single-s42.log`。[初始实验来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-recepnet-v1-ddp-experiment) [队列调整来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
 
