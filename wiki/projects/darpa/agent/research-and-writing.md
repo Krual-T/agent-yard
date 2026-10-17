@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-knowledge-tool-todos-20261018
+    resource: conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb
+    author: human:tang-shaokun
+  - id: knowledge-tool-todos-20261018
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-knowledge-tools-todos
+    author: system:jarvis
   - id: researcher-tool-boundary-inspection-20261017
     resource: command://ssh/fayu-dev-tsk/2026-10-17-benchmarking-researcher-tools
     author: system:jarvis
@@ -75,6 +81,12 @@ Jarvis 建议使用 `BenchmarkingResearcherSubAgent(BuiltinResearcherSubAgent)`�
 三个工具的实现已经位于 `applications/benchmarking/tools/`。源码中，搜索接受 `program_nids`、`notice_ids`，关联查询处理 `program`、`notice`、`document`，三个工具都要求单个知识库，并复用 `modules/knowledge` 的检索、正文读取和目录服务。因此 Jarvis 建议保留应用工具及其业务语义，继续复用已有底层服务；Harness 的内置角色不声明这三个工具，工具管理器也不维护 `benchmarking/` 专属前缀判断。工具集合由应用角色白名单声明，身份、授权范围与单库要求由既有配置和工具执行校验承担。此项为本轮架构建议，尚未实施。
 
 同日继续核对通用知识库扩展：Harness 已有 `knowledge_search`、`knowledge_read_document`，由 `GeneralResearcherSubAgent` 继承基础工具后显式追加。前者支持选择授权知识库，但仍声明 `program_nids`、`notice_ids`，其接口包含项目与公告语义；后者显式接收知识库与文档 ID。Jarvis 建议将工具实现归属与角色授权分开维护：新增跨应用通用工具在 Harness 注册，再由需要它的角色加入白名单；只有确属所有研究者共同能力的工具才加入内置研究者。benchmarking 可以按需组合通用与应用工具，同一操作优先提供一套清晰接口。通用搜索的项目与公告参数应在核对消费者后收回应用接口，底层检索服务继续复用。以上均为扩展建议，尚未实施。
+
+## 待办与实施优先级（2026-10-18）
+
+汤少坤要求把上述工作记入现有 `TODOS.md`，并说明通用知识库工具当前无人使用、暂不急于整理；同时提出通过 `search_knowledge` 与 `search_darpa_knowledge` 区分通用和 DARPA 工具，类似工具沿用相同命名思路。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb)
+
+执行清单统一保存在开发机后端 `app/modules/knowledge/TODOS.md`：benchmarking 独立研究者的工具缺失单列待修复，通用工具整理标记低优先级、暂缓实施，工具名称映射及同步修改范围记录为待实施建议。原待办中的首次导入状态已按正式 CLI 回查更新，内容与检索质量验收、增量维护及 metadata 改造继续保留。文档提交 `2d1a1125` 已通过文档门禁与链接检查，快进合入 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`；未更改运行代码、工具名称或重启服务。后续具体计划以该仓库待办为准。[记录与合入](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-tools-todos)
 
 ## 本人确认的组织与产物
 
