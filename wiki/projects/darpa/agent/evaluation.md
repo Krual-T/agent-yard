@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-quality-reflection-20261018
+    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
   - id: owner-evaluation-ui-20261017
     resource: conversation://codex/01a14a33-53dc-7de2-9c15-6c0d2546252a
     author: human:tang-shaokun
@@ -136,5 +139,7 @@ Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/dar
 本人随后要求先完成一个小而关键的成果：S01答案评审样板；说明另一Agent正在开发业务Agent使用的查询工具，本工作流先复用现有能力，不接管工具开发。Jarvis已完成[S01评审包](../../../../research/darpa/benchmarking-eval/s01/review-pack.md)、10份助手编写的练习回答及[两轮试判报告](../../../../research/darpa/benchmarking-eval/s01/trial-report.md)。首轮两个独立上下文在8份回答的总判上全部一致，分项31/32一致；修订事实归属等规则并补证后，7份复核回答的总判及28个分项一致。原评审保留各自首轮上下文复核，属于回归复核。未收录的3DSoC候选补充官方依据后由待核查转通过；虚构用户条件、只介绍不支持选择、目标当成果等边界均保留实例。这部分结果只支持评审样板的初步可用性，不代表真实用户场景、业务人工验收、跨模型可靠性或应用成绩；后续真实应用试评单独记录于本页开头。
 
 当日晚间，汤少坤明确要求评测内容组织风格，并反馈刚使用的三段benchmarking对话标题跳脱、不专业、不正式。Jarvis只读审阅三段真实会话的四份主要答复，其中一份来自本人要求“用项目名+描述来回复 这样有点乱”后的改写。已保存[原句分析与改写方向](../../../../research/darpa/benchmarking-eval/presentation-review-20261014.md)、公开答复开发样本和表达评审草案：分别检查标题语气、组织是否响应用户要求、信息层次与重复、证据边界及引用呈现。当前标签为Jarvis作者试评，未经过独立校准，也未全面复核技术事实。用户要求适用于本benchmarking的专业表达，不推广为所有聊天的固定模板。本轮没有修改运行中的应用Prompt或Skill。
+
+2026-10-18 回顾 14 日的使用体验时，汤少坤明确回答，当时认为 benchmarking 回复欠缺的是“专业性、严谨性、事实依据”。这补充了本人对内容质量的具体要求，适用于本次对标应用；不自动推广为所有聊天的风格偏好，也不改变上方已经逐项确认的评分规则。本人本轮没有展开各维度的具体定义或要求修改运行中的应用。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 两套题集用于内部回归。参考答案由 Agent 编写并接受独立原文复核；表达样本的标签仍属于早期草案。若以后评估未见项目上的泛化能力，需要另选项目及文档家族，与本次公开开发题隔离。
