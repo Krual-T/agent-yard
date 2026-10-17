@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: knowledge-tools-pr-release-20261018
+    resource: ../../../../research/darpa/pr-20261017/README.md
+    author: process:codex
   - id: knowledge-tools-implementation-20261018
     resource: command://ssh/fayu-dev-tsk/2026-10-18-agent-knowledge-tools-implementation
     author: system:jarvis
@@ -69,7 +72,7 @@ sources:
 
 # DARPA 调研与写作协作
 
-2026-10-18，汤少坤要求修复 benchmarking 研究者的工具缺失，并完成 Agent 模块 `TODOS.md` 全部事项、同步前端。当前实现采用应用研究者继承内置角色，通用与 DARPA 工具分别命名，Python 能力声明直接引用工具对象和角色定义类。此前“通用工具暂缓”已被本次明确要求替代。后端 `ba936aaf`、前端 `f9066402` 已验证并合入开发机各自的 `develop`，开发服务已更新且入口正常，未推送中央远程。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb) [实施验证](command://ssh/fayu-dev-tsk/2026-10-18-agent-knowledge-tools-implementation)
+2026-10-18，汤少坤要求修复 benchmarking 研究者的工具缺失，并完成 Agent 模块 `TODOS.md` 全部事项、同步前端。当前实现采用应用研究者继承内置角色，通用与 DARPA 工具分别命名，Python 能力声明直接引用工具对象和角色定义类。此前“通用工具暂缓”已被本次明确要求替代。后端 `ba936aaf`、前端 `f9066402` 已验证并合入开发机各自的 `develop`，开发服务已更新且入口正常。随后按本人要求加入原有前后端 PR，并以 `f61ca9af`、`f9c72961` 推送中央远程；两个 PR 均待合并。Codeup、本地文案和统一飞书文档已同步，完整发布与发送结果见[PR 发布记录](../../../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb) [实施验证](command://ssh/fayu-dev-tsk/2026-10-18-agent-knowledge-tools-implementation)
 
 模型仍有证据含义扩大、引用遗漏等既有内容质量问题，persona 主动读取 Skill 也不稳定。本次工具与能力调整没有重新评测模型成稿质量，完整调研质量仍未验收通过。
 
