@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: external-evaluation-advice-review-20261017
+    resource: ../../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md
+    author: system:jarvis
   - id: benchmark-dataset-release-20261017
     resource: ../../../../research/darpa/benchmarking-eval/release-20261016.md
     author: system:jarvis
@@ -90,6 +93,10 @@ sources:
 同日，汤少坤接受事实质量与证据可核查性使用0/1/2三档，以各档比例和核心推荐错误率为主、约定均分为辅，不把均分换算为准确率；随后要求按此设计开始修改。现行路线建议评分为[route-advice-v2.0](../../../../research/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md)，数据格式、系统设计、[S01新版评审包](../../../../research/darpa/benchmarking-eval/s01/review-pack-v2.md)及本轮代码已据此更新。规则采纳不等于业务人工验收或判分者校准完成。
 
 Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/darpa/benchmarking-eval/s01/review-v2-20261016.json)：needs_review，事实质量待核查，证据可核查性0；HyDDENN的无硬件概括有误，但项目同时包含算法研究，尚未证明该错误会改变初步研究选择；其他关键推荐依据也未完成裁决。最终正文没有对应来源。该记录为模型开发评审，没有新增应用运行或独立样本，未改变下方v1.1历史记录；旧版失败不能机械转换为新版事实质量0分。
+
+## 外部评测建议的核查（2026-10-17）
+
+汤少坤提供了引用 WritingBench、HoWToBench、AgenticRAGTracer、TRAJECT-Bench、RAGalyst 和 DeepSWE 的写作及发现／对标评测问答，要求结合此前讨论判断其价值。Jarvis 的[核查与候选建议](../../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md)认为：任务专属判据、裁判校准和过程诊断值得参考；现有体系已覆盖多数原则，优先补强真实失败的裁判验证和证据链归因。HoWToBench 的 0.93 为系统级相关性，不能解释为单篇判分准确率；应以最终决策支持为主、轨迹作诊断，等义变体与质量受损变体分别设定评分预期。这些是助手研究判断，尚未获本人采纳，不改变现行评分、题集及现有知识库直接运行的约定。
 
 ## S01 试评与方案背景
 
