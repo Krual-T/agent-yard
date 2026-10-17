@@ -1,6 +1,6 @@
 ---
 name: ai-writing-rules
-description: 中文与英文 AI 辅助写作的起草、质量审计和编辑规则。适用于技术文档、产品文档、研究报告、Wiki、邮件、博客及外发材料，也适用于“AI 味”“AI 腔”“humanize”“slop”“只标问题”“最小改写”等请求。以事实完整、直接陈述、信息推进、语义忠实和作者声线为目标，支持 draft/prevent、detect、edit 三种模式。
+description: 中文与英文 AI 辅助写作的起草、质量审计和编辑规则。适用于 PR、工作复盘、技术文档、产品文档、研究报告、Wiki、邮件、博客及外发材料，也适用于“AI 味”“AI 腔”“humanize”“slop”“只标问题”“最小改写”等请求。以事实完整、直接陈述、信息推进、语义忠实和作者声线为目标，支持 draft/prevent、detect、edit 三种模式。
 ---
 
 # AI Writing Rules
@@ -36,6 +36,7 @@ description: 中文与英文 AI 辅助写作的起草、质量审计和编辑规
 - 选择领域与声线时读取 [context-profiles.md](references/context-profiles.md)；
 - 执行逐项审计时读取 [pattern-catalog.md](references/pattern-catalog.md)；
 - 写评论、博客、研究综合、复盘等判断性文本时读取 [argument-quality.md](references/argument-quality.md)；
+- 写 PR、工作成果或复盘中的变化与效果时，读取 [change-narratives.md](references/change-narratives.md)，按职责组织主题，连接具体变化、关键机制与直接效果；
 - 使用检测与编辑输出格式时读取 [audit-and-edit-contracts.md](references/audit-and-edit-contracts.md)；
 - 修改规则或验证行为时读取 [evaluation-cases.md](references/evaluation-cases.md)。
 

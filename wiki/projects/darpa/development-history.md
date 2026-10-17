@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: pr-writing-method-20261018
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-pr-writing-method
+    author: process:codex
   - id: owner-pr-review-scope-20261017
     resource: conversation://codex/01a14a30-791e-79a2-a1fe-14dcdb5e69a5
     author: human:tang-shaokun
@@ -40,6 +43,14 @@ sources:
 本人此前已授权创建及飞书发送。最终完整文案、真实 PR 链接、分支、提交与验证结果分别于当日 19:17、19:18 由 Jarvis bot 发送本人飞书工作账号，并读回确认标题、全文和链接完整；回执见上述发布记录。当日 01:16 的初稿消息保留。
 
 同日本人要求复核遗漏，并按系统分层组织主题，让首次阅读者看清各层的重构、行为调整和新增能力。文案为后端 8 个主题：Agent 架构、Harness、Application、Sessions、知识库、评测、运行基础设施和工程验证；前端为共享会话界面、应用入口、知识库、评测、执行观察、服务运行和工程维护 7 个主题。主题先说明目的与直接效果，下面保留完整能力和操作规则，文件迁移归入所属模块。本人特别要求完整呈现异步子智能体配套的互相通信机制，以及用户中途插入消息的操作；文案展开投递、唤醒、等待、取消、完成通知，以及用户排队、引导、采用反馈、编辑撤回和恢复行为。远程后端基线已存在 Harness、Applications 和 Sessions，本次还包括业务上下文移交应用、应用配置与 Skill 接入、角色及工具组织变化。文案同时写明通用应用由 `chat` 调整为 `test`，以及顶层助手标识变化。代码依据、审阅范围和未提交实验的边界见[内容覆盖审阅](../../../research/darpa/pr-20261017/review.md)。
+
+## PR 表达方法（2026-10-18）
+
+本人要求复用本次确认的 PR 表述方式，写作偏好见[工作输出偏好](../../identity/tang-shaokun.md#工作输出偏好)。通用方法与范例保存在 [change-narratives.md](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)，已由通用写作 Skill 和周期复盘入口引用。
+
+开发机 `/home/tsk/projects/darpa_fullstack/.agents/skills/fayu-team/generate-pr/SKILL.md` 同步加入按职责与能力组织主题、分点说明机制及效果、核对完整差异和基线、区分初衷与观察结果的写法，并补充多主题范例。类型按主要交付能力判断，新增能力配套重构时仍可以使用 `Feat`；分支主题覆盖主要范围。[更新核对](command://ssh/fayu-dev-tsk/2026-10-18-pr-writing-method)
+
+该 PR Skill 是开发机本地安装文件，受 `.agents/skills/.gitignore` 忽略；本次就地更新，未改变 Git 跟踪规则。原文备份为开发机 `/home/tsk/.local/share/lifekernel/backups/pr-writing-20261018-SBWk3p/SKILL.md`，需要恢复时通过文件编辑工具恢复对应段落。本次只更新写作方法，已发布 PR 的正文和分支保持原状态。[安装文件核对](command://ssh/fayu-dev-tsk/2026-10-18-pr-writing-method)
 
 ## 2026-10-15 Git 历史整理
 
