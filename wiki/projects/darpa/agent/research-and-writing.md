@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: researcher-tool-boundary-inspection-20261017
+    resource: command://ssh/fayu-dev-tsk/2026-10-17-benchmarking-researcher-tools
+    author: system:jarvis
   - id: owner-builtin-researcher-20261015
     resource: conversation://lifekernel/2026-10-15-benchmarking-builtin-researcher
     author: human:tang-shaokun
@@ -57,7 +60,19 @@ sources:
 
 # DARPA 调研与写作协作
 
-截至 2026-10-15，开发机后端 `develop` 已包含 `research 3.0.0`、直接复用本地正文的 `orchestrate-subagents 2.1.0`、三个主助手共用的 Skill 使用指引，以及直接用于 benchmarking 的内置资料调研专家，最新合入提交为 `ff727561`。资源检查和提交门禁通过，本次未推送或重启服务。模型仍有证据含义扩大、引用遗漏等内容质量问题，persona 主动读取 Skill 也不稳定，完整任务质量尚未验收通过。
+2026-10-15 的实现包含 `research 3.0.0`、直接复用本地正文的 `orchestrate-subagents 2.1.0`、三个主助手共用的 Skill 使用指引，以及直接用于 benchmarking 的内置资料调研专家，当次最终合入提交为 `ff727561`。资源检查和提交门禁通过，当次未推送或重启服务。模型仍有证据含义扩大、引用遗漏等内容质量问题，persona 主动读取 Skill 也不稳定，完整任务质量尚未验收通过。2026-10-17 的工具配置排查见下节。
+
+## 资料调研角色的工具配置排查（2026-10-17）
+
+在 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop@e10dd55d` 核对源码：`benchmarking/default` 仍直接引用 `builtin/researcher`；内置研究者的 `tool_allowlist` 包含应用工具 `search_knowledge`、`read_document`、`list_related`。`harness/tools/manager.py` 只有在 `context.assistant_id` 以 `benchmarking/` 开头且有知识范围时提供这三个工具。[源码核查](command://ssh/fayu-dev-tsk/2026-10-17-benchmarking-researcher-tools)
+
+父级角色树装配时，子角色沿用 `benchmarking/default` 上下文。异步子任务通过 `AgentSessionAgentControl.spawn_agent` 保存 `subagent_id`，Orchestrator 再将其传入 `AssistantManager.resolve_bundle`；该入口把运行上下文的 `assistant_id` 设置为选中子角色的 ID，即 `builtin/researcher`。由此三个应用知识工具在独立执行时被过滤，`BenchmarkingContextBuilder` 也不再注入知识查询说明。在开发机既有虚拟环境直接调用真实 `ToolManager.resolve_allowlist`，使用应用默认知识范围及内置研究者白名单复现：`benchmarking/default` 上下文返回全部三个工具，`builtin/researcher` 上下文返回零个。本轮未执行模型、知识查询或完整异步任务，不将组件复现等同于已观察到某个线上任务失败。
+
+现有 `test_benchmarking_roles_share_mounted_skills_without_changing_test_writer` 检查父级角色树的 Skill、挂载和超时，未提供知识范围，也未覆盖带 `subagent_id` 独立装配研究者后的知识工具集合。此前父级装配通过不能证明异步研究者能够查询资料。
+
+Jarvis 建议使用 `BenchmarkingResearcherSubAgent(BuiltinResearcherSubAgent)`，沿用内置 Prompt 和通用 Skill，仅由应用子类追加上述三个工具，主助手引用 `benchmarking/researcher`，同时从内置研究者移出三个应用工具。仓库中的 `GeneralResearcherSubAgent` 已采用继承后追加应用工具的方式。实施时需同步角色注册、长任务超时与独立子任务工具装配回归，并核对已有可恢复任务的角色 ID。本轮仅排查，尚未修改或重启 DARPA；建议不记为已经批准或实施。
+
+三个工具的实现已经位于 `applications/benchmarking/tools/`。源码中，搜索接受 `program_nids`、`notice_ids`，关联查询处理 `program`、`notice`、`document`，三个工具都要求单个知识库，并复用 `modules/knowledge` 的检索、正文读取和目录服务。因此 Jarvis 建议保留应用工具及其业务语义，继续复用已有底层服务；Harness 的内置角色不声明这三个工具，工具管理器也不维护 `benchmarking/` 专属前缀判断。工具集合由应用角色白名单声明，身份、授权范围与单库要求由既有配置和工具执行校验承担。此项为本轮架构建议，尚未实施。
 
 ## 本人确认的组织与产物
 
