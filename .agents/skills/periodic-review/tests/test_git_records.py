@@ -170,6 +170,43 @@ class GitRecordsTests(unittest.TestCase):
         self.git("update-ref", "refs/remotes/origin/other", remote)
         self.assertEqual(set(self.records()), {remote})
 
+    def test_worktree_listing_failure_marks_collection_partial(self):
+        self.commit("still readable")
+        original = reader._Git.run
+
+        def fail_listing(instance, *args, **kwargs):
+            if args[0] == "worktree":
+                raise reader._GitError("git_command_failed")
+            return original(instance, *args, **kwargs)
+
+        with patch.object(reader._Git, "run", fail_listing):
+            result = self.read()
+        self.assertFalse(result["scope"]["complete"])
+        self.assertEqual(len(result["records"]), 1)
+        self.assertEqual(result["failures"], [
+            {"code": "git_command_failed", "operation": "freeze_worktree_heads"}])
+
+    def test_all_worktree_heads_are_frozen_and_deduplicated(self):
+        root = self.commit("root", {"base.txt": "base\n"})
+        branched = self.base / "branch worktree"
+        detached = self.base / "detached\nworktree"
+        self.git("worktree", "add", "-b", "feature", str(branched))
+        self.git("commit", "--allow-empty", "-m", "branch change", cwd=branched)
+        branch_oid = self.git("rev-parse", "HEAD", cwd=branched)
+        self.git("worktree", "add", "--detach", str(detached), root)
+        self.git("commit", "--allow-empty", "-m", "detached change", cwd=detached)
+        detached_oid = self.git("rev-parse", "HEAD", cwd=detached)
+        (detached / "uncommitted.txt").write_text("private uncommitted content")
+        result = self.read()
+        self.assertEqual(result["failures"], [])
+        self.assertTrue(result["scope"]["complete"])
+        self.assertEqual(len(result["records"]), 3)
+        self.assertEqual({r["git"]["commit"] for r in result["records"]},
+                         {root, branch_oid, detached_oid})
+        refs = {r["ref"]: r["oid"] for r in result["scope"]["frozen_refs"]}
+        self.assertEqual(refs["worktree:" + str(detached) + ":HEAD"], detached_oid)
+        self.assertNotIn("private uncommitted content", json.dumps(result["records"]))
+
     def test_tags_stash_reflog_replace_and_unreachable_not_in_scope(self):
         root = self.commit("real root", {"real.txt": "real\n"})
         tree = self.git("rev-parse", "HEAD^{tree}")

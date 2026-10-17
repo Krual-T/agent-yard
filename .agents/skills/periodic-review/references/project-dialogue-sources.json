@@ -15,6 +15,20 @@
       "git": {"enabled": true},
       "project_root": "/home/tsk/projects/datgs-backend",
       "session_roots": ["/home/tsk/.codex/sessions", "/home/tsk/.codex/archived_sessions"]
+    },
+    {
+      "id": "git-darpa-frontend",
+      "host": "fayu-dev-tsk",
+      "codex": {"enabled": false},
+      "git": {"enabled": true},
+      "project_root": "/home/tsk/projects/darpa_fullstack"
+    },
+    {
+      "id": "git-darpa-backend",
+      "host": "fayu-dev-tsk",
+      "codex": {"enabled": false},
+      "git": {"enabled": true},
+      "project_root": "/home/tsk/projects/darpa_fullstack/darpa_backend"
     }
   ]
 }

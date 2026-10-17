@@ -54,23 +54,30 @@ def git_enabled(source: dict) -> bool:
     return source.get("git", {}).get("enabled", False) is True
 
 
+def codex_enabled(source: dict) -> bool:
+    return source.get("codex", {}).get("enabled", True) is not False
+
+
 def coverage_matches(status: dict, source: dict, *, complete: bool = False) -> bool:
     if not status or (complete and status.get("status") != "complete"):
         return False
     if git_enabled(source):
         components = status.get("components", {})
+        required = ("codex", "git") if codex_enabled(source) else ("git",)
         return all(name in components and (not complete or components[name].get("status") == "complete")
-                   for name in ("codex", "git"))
+                   for name in required)
     return True
 
 
 def read_source(source: dict, period: dict, excluded: list[str]) -> dict:
-    codex = _read_component(source, period, excluded, "codex_records.py")
+    codex = _read_component(source, period, excluded, "codex_records.py") if codex_enabled(source) else None
     if not git_enabled(source):
+        if codex is None:
+            raise ValueError("source has no enabled component")
         return codex
     git = _read_component(source, period, [], "git_records.py")
-    parts = {"codex": codex, "git": git}
-    return {"records": [*codex["records"], *git["records"]],
+    parts = {"codex": codex, "git": git} if codex is not None else {"git": git}
+    return {"records": [record for part in parts.values() for record in part["records"]],
             "failures": [f"{name}: {v}" for name, part in parts.items() for v in part["failures"]],
             "context_gaps": [f"{name}: {v}" for name, part in parts.items() for v in part["context_gaps"]],
             "components": {name: {"status": "partial" if part["failures"] else "collected",

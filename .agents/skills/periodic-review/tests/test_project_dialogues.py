@@ -458,6 +458,26 @@ class EventTests(IsolatedTest):
 
 
 class TransactionTests(IsolatedTest):
+    def test_git_only_source_prepares_and_seals_without_codex(self):
+        source = {**SOURCE, "codex": {"enabled": False}, "git": {"enabled": True}}
+        rows = [record(kind="git_commit", role="tool", git={"patch_complete": True})]
+        value = {"records": rows, "failures": [], "context_gaps": [], "git_scope": {},
+                 "components": {"git": {"status": "collected", "failures": [], "record_count": 1}}}
+        with patch.object(dialogues, "source_config", return_value=[source]), \
+                patch.object(dialogues, "read_source", return_value=value):
+            jobs, statuses = dialogues.prepare_sources(self.staging, TARGET, PERIOD, [])
+        self.context["extraction_jobs"], self.context["source_status"] = jobs, statuses
+        for job in jobs:
+            output(job, [event(actor="third_party", kind="result", evidence_level="observed_git_change")])
+            seal_day.accept_job(self.context, job["job_id"])
+        with patch.object(seal_day, "source_config", return_value=[source]):
+            result = seal_day.seal(self.context)
+        self.assertEqual(result["coverage"], "complete")
+        components = result["source_status"][source["id"]]["components"]
+        self.assertEqual(set(components), {"git"})
+        self.assertEqual(components["git"]["extraction_status"], "complete")
+        self.assertTrue(dialogues.coverage_matches(result["source_status"][source["id"]], source, complete=True))
+
     def split_context(self):
         source = {**SOURCE, "git": {"enabled": True}}
         rows = [record(), record(2, "diff --git a/code b/code\n-old\n+new", role="tool", kind="git_commit",
@@ -986,6 +1006,21 @@ class SnapshotTests(IsolatedTest):
 
 
 class ReaderExitTests(IsolatedTest):
+    def test_git_only_source_never_reads_codex_and_requires_git_coverage(self):
+        source = {**SOURCE, "codex": {"enabled": False}, "git": {"enabled": True}}
+        git = {"records": [record(kind="git_commit", role="tool")], "failures": [],
+               "context_gaps": [], "scope": {"time_basis": "committer_time"}}
+        with patch.object(dialogues, "_read_component", return_value=git) as reader:
+            value = dialogues.read_source(source, PERIOD, ["excluded-chat"])
+        reader.assert_called_once_with(source, PERIOD, [], "git_records.py")
+        self.assertEqual(set(value["components"]), {"git"})
+        self.assertEqual(value["records"], git["records"])
+        self.assertTrue(dialogues.coverage_matches(value, source))
+        complete = {"status": "complete", "components": {"git": {"status": "complete"}}}
+        self.assertTrue(dialogues.coverage_matches(complete, source, complete=True))
+        complete["components"]["git"]["status"] = "partial"
+        self.assertFalse(dialogues.coverage_matches(complete, source, complete=True))
+
     def test_git_collection_combines_records_but_not_failure_states(self):
         source = {**SOURCE, "git": {"enabled": True}}
         codex = {"records": [record()], "failures": [], "context_gaps": []}

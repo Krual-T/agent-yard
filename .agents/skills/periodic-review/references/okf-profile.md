@@ -44,7 +44,7 @@ x-lifekernel:
 
 项目证据先按上下文预算分片，再逐片验收：source-plan.json将对话与Git分开，按线程/消息或提交/文件/hunk打包，超大记录以连续text_range拆分，不丢原文。每job默认必读96KiB UTF-8 bytes，另留Prompt/schema、推理、回查和输出空间；小宿主通过prepare的project-input-bytes参数下调。小单组件/空来源可保留source-date，其余为source-date-component-sequence，任务数随体量变动。input仍为source-day.json，只列本片conversations或git_changes、预算及原始record_id/time/range；git_scope_path指含范围限制的refs摘要，完整refs留原证据层。每片独立output/checkpoint，子Agent只读本job全部可见必读层，工具仅按疑点定点回查，不读取其他片或完整巨commit。checkpoint记录已读范围（无事件也记）和待核查项，不进入events/schema或facts。seal核对计划jobs及原文连续覆盖，结构通过仍不替代语义验收。
 
-成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。DATGS 的 `source_status` 必须分别保存 `components.codex` 与 `components.git` 的覆盖，只有两组件均成功且均为空才可视为成功空来源。Git 失败不能被对话成功或事件 accept 掩盖；任一必需组件 partial，来源与日报均 partial。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。来源配置为 `active` 时，从 `enabled_from` 起执行正式项目证据采集；其他状态仅使用飞书。DATGS 的 `git.enabled: true` 不单独打开发布闸，来源启用也不代表七日历史补写已完成。该来源发布合同不改变定时；晚间复盘调度按2026-10-02的新授权执行。
+成功空来源也保留 job，可直接空输出并 accept；失败、未读完或未验收来源不能用空结果声明完整覆盖。DATGS 的 `source_status` 分别保存 `components.codex` 与 `components.git`，DARPA 前后端各自仅保存 `components.git`；只有所有启用组件均成功且均为空才可视为成功空来源。Git 失败不能被对话成功或事件 accept 掩盖；任一必需组件 partial，来源与日报均 partial。父任务负责跨来源归并，保留各来源引用、冲突和缺口，不要求子任务回传全量 raw。任意截断只限制可支持的结论，不能据此断言系统没有某项功能。来源配置为 `active` 时，从 `enabled_from` 起执行正式项目证据采集；其他状态仅使用飞书。`git.enabled: true` 不单独打开发布闸，来源启用也不代表历史报告已补入。该来源发布合同不改变定时；晚间复盘调度按2026-10-02的新授权执行。
 
 默认messages含user角色记录与每轮明确final，但role不代表本人身份。子Agent内部派发/转述不能当作汤少坤决定，继承真人消息需原始直接来源支持；未知不强归本人。commentary/工具只按疑点回查，缺phase不猜final；助手完成声明仍statement。
 
@@ -54,7 +54,7 @@ Git 输入记录的 `kind=git_commit` 不改变事件 `kind` 的既有枚举。�
 
 patch_complete描述原采集完整，不表示某个提取job含整份提交；有text_range时观察仅限实际可见文件/hunk，不支持推断其他分片不存在功能或整commit完成。某片失败使对应组件、来源与日报partial；组件collection_status与extraction_status分开，不把冻结采集成功等同于提取成功。
 
-Git 覆盖限定为 DATGS 开发机采集时本地 heads/remotes 与 HEAD 可达的已提交历史，先固定 refs OID，再按精确 `day_window` 的 `[start, end)` 筛选 committer time，跨分支 OID 去重。refs 是采集时状态，不是历史发布证据；不 fetch、checkout、远端写入，不采当前未提交内容。binary 只记录变更提示，缺对象、shallow 或读取失败记为 partial。LifeKernel Git 未授权；首轮日期保持 `2026-08-30` 至 `2026-09-05`。原始 patch、逐 commit 元数据与中间事件仅留 ignored 目录，不进入 Git；正式 facts 必须继续检查敏感信息。
+Git 覆盖限定为开发机 DATGS 后端、DARPA 前后端三个配置仓库的本地 heads/remotes、入口 HEAD 与全部已登记 worktree HEAD 可达的已提交历史，包含游离 HEAD。先固定 OID，再按精确 `day_window` 的 `[start, end)` 筛选 committer time，同仓库跨分支与工作树按 OID 去重。refs 是采集时状态，不是历史发布证据；不 fetch、checkout、远端写入，不采当前未提交内容。binary 只记录变更提示，缺对象、shallow 或读取失败记为 partial。LifeKernel Git 与 DARPA Codex 会话不在范围内；首轮日期保持 `2026-08-30` 至 `2026-09-05`。原始 patch、逐 commit 元数据与中间事件仅留 ignored 目录，不进入 Git；正式 facts 必须继续检查敏感信息。
 
 ### 日事实的证据 run 绑定
 

@@ -7,11 +7,11 @@ description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘
 
 ## 项目证据发布状态
 
-来源配置 `references/project-dialogue-sources.json` 是发布状态的唯一入口。`rollout_status: active` 时，日报标签自 `enabled_from` 起自动采集本地 LifeKernel 对话、开发机 DATGS 后端对话和已提交 Git 变更，并保留飞书来源；非 `active` 时正式自动化只使用飞书。DATGS 的 `git.enabled: true` 指定该来源的必需组件，LifeKernel Git 不在范围内。用户已明确授权的信源由助手完成真实采集、提取、归因及复盘接入检查后发布，不再等待用户重复批准或以七日历史补写未完无限延期；技术检查、体验反馈与本人收尾的责任见[晚间交互流程](references/evening-review.md)。定时任务只消费配置，不自行启用来源或修改 App 定时。来源已启用不等于历史补写已完成，完成度以日报绑定的 sealed manifest 和欠账扫描为准。
+来源配置 `references/project-dialogue-sources.json` 是发布状态的唯一入口。`rollout_status: active` 时，日报标签自 `enabled_from` 起自动采集本地 LifeKernel 对话、开发机 DATGS 后端对话与 Git，以及 DARPA 前后端 Git，并保留飞书来源；非 `active` 时正式自动化只使用飞书。`git.enabled: true` 指定必需的 Git 组件；DARPA 两来源设置 `codex.enabled: false`，只采仓库变更，不扫描其 Codex 会话。LifeKernel Git 不在范围内。用户已明确授权的信源由助手完成真实采集、提取、归因及复盘接入检查后发布，不再等待用户重复批准或以历史补写未完无限延期；技术检查、体验反馈与本人收尾的责任见[晚间交互流程](references/evening-review.md)。定时任务只消费配置，不自行启用来源或修改 App 定时。来源已启用不等于历史报告已补入，完成度以日报绑定的 sealed manifest 和欠账扫描为准。
 
 手动历史补写可以通过 `--dialogue-snapshot` 使用已采集的项目证据，并通过 `--reuse-feishu-manifest` 复用同日、同身份、同窗口的飞书快照。其生成的正式目录内 prepared 事务可由后续自动化正常恢复；恢复不重新采集，也不改写原始快照。更早报告和其他项目不扩入范围。
 
-将飞书、限定项目对话和 DATGS 后端已提交 Git 变更的可见材料编译为 OKF v0.2 事实和复盘。日报以汤少坤个人一天为中心；上级周期再按各自时间尺度聚合。各来源只能证明其覆盖范围内的事件和记录，不代表完整生活、实际工时、精力或重要性。
+将飞书、限定项目对话及 DATGS 后端、DARPA 前后端已提交 Git 变更的可见材料编译为 OKF v0.2 事实和复盘。日报以汤少坤个人一天为中心；上级周期再按各自时间尺度聚合。各来源只能证明其覆盖范围内的事件和记录，不代表完整生活、实际工时、精力或重要性。
 
 ## 不变量
 
@@ -35,7 +35,7 @@ description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘
 
 始终完整读取 [OKF 输出契约](references/okf-profile.md)，再只读取目标周期的内容 profile：
 
-- 日：读取 [day-report.md](references/day-report.md)。基于飞书、限定项目对话与 DATGS 后端 Git 证据形成汤少坤个人一天的编辑式复盘。
+- 日：读取 [day-report.md](references/day-report.md)。基于飞书、限定项目对话与已配置仓库的 Git 证据形成汤少坤个人一天的编辑式复盘。
 - 周：读取 [week-report.md](references/week-report.md)。覆盖周六至周五标签的七份日报，回答各主题如何推进及为何得到当前结果。
 - 月：读取 [month-report.md](references/month-report.md)。聚合当月全部日标签的窗口，回答状态变化、反复模式和取舍。
 - 年：读取 [year-report.md](references/year-report.md)。聚合十二个月度事实，回答目标轨迹、转折、能力和经验候选。
@@ -82,9 +82,9 @@ prepare 返回 `phase: prepared`、含 `extraction_jobs` 的 `work_context` JSON
 
 仅手动历史补写可用 `collect_day.py --date D --prepare --reuse-feishu-manifest PATH` 复用当时飞书快照。PATH 必须指向同日 run 的 manifest，且身份和精确窗口严格匹配；校验失败即停止，不回退到重新读取当前文档，避免把现在的文档内容倒灌历史。此参数不用于 partial 自动恢复；自动修复仍用 `--recollect`。复用来源 manifest 不改变新编译产物的绑定：evidence_run 取最终 seal 返回的 run_id。
 
-项目证据的起始日报标签为 `2026-08-30`，来源仅限本地 LifeKernel 对话与 `fayu-dev-tsk` 的 DATGS backend 对话及 Git；LifeKernel Git 未授权。首轮七日范围为 `2026-08-30` 至 `2026-09-05`，合并窗口为 `[2026-08-30T08:05:00+08:00, 2026-09-06T08:05:00+08:00)`；这是启用与回补范围，不代表已完成验收。更早日报不追补项目证据；后续沿用限定来源，扩源须另行确认。采集由主流程负责，子任务仅做离线提取。共享 Prompt 是行为约束，不提供安全隔离保证。
+项目证据的起始日报标签为 `2026-08-30`。来源为本地 LifeKernel 对话、`fayu-dev-tsk` 的 DATGS backend 对话及 Git，以及该开发机 `/home/tsk/projects/darpa_fullstack` 和其独立后端仓库 `darpa_backend` 的 Git。DARPA 两个仓库由本人于 2026-10-18 授权接入；不新增 DARPA Codex 会话或 LifeKernel Git。首轮七日范围仍为 `2026-08-30` 至 `2026-09-05`，这是历史回补范围，不代表已完成验收。已封存证据不改写，旧日报是否包含新增来源按绑定的 manifest 判断，补入需建立新事务。更早日报不追补项目证据；其他扩源须另行确认。采集由主流程负责，子任务仅做离线提取。共享 Prompt 是行为约束，不提供安全隔离保证。
 
-DATGS Git 只读开发机采集时本地 `refs/heads/*`、`refs/remotes/*` 与 `HEAD` 可达的已提交历史：先固定 refs/HEAD 的 OID，再遍历可达提交，按 committer time 精确筛选 `day_window` 的 `[start, end)`，跨分支按 commit OID 去重。保留全部作者及 author/committer 元数据，不默认归因给汤少坤。refs 只代表采集时状态，不证明历史分支归属或发布；不 fetch、checkout 或远端写入，不读取当前未提交内容，也不把它倒灌历史。merge 使用第一父 diff，并注明可能包含他人工作；binary 仅记录变更提示，缺对象、shallow 或读取失败必须记为 partial。
+Git 只读各配置仓库采集时本地 `refs/heads/*`、`refs/remotes/*`、入口 `HEAD` 和该仓库全部已登记 worktree 的 HEAD 可达的已提交历史，包含游离 HEAD。先固定这些 OID，再按 committer time 精确筛选 `day_window` 的 `[start, end)`，同一仓库跨分支与工作树按 commit OID 去重；前后端分别采集。保留全部作者及 author/committer 元数据，不默认归因给汤少坤。refs 与工作树登记只代表采集时状态，不证明历史分支归属或发布；不 fetch、checkout 或远端写入，不读取当前未提交内容，也不把它倒灌历史。独立 clone、已删除工作树仅残留在 reflog 的提交不自动纳入。merge 使用第一父 diff，并注明可能包含他人工作；binary 仅记录变更提示，缺对象、shallow 或读取失败必须记为 partial。
 
 Git 输入记录使用 `kind=git_commit`；事件 `evidence_level=observed_git_change` 仅支持被引用 diff 可见的变化，不证明测试通过、合入主线、部署或最初编写时刻。提交说明中的完成声明仍须区分于 diff 观察；Git 事件时间是 committer time。原始 patch、逐 commit 元数据、对话及中间事件保留在 ignored 证据/实验目录，不进入 Git；正式 facts 仍须检查敏感信息，不能照搬原始材料中的凭据。
 

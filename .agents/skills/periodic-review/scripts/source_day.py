@@ -1,6 +1,7 @@
 """Plan bounded, component-specific extraction jobs before reading a source day."""
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections import OrderedDict
 from datetime import date, datetime
 import json
@@ -51,16 +52,20 @@ def _messages(thread: str, records: list[dict], omitted: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def _fragment(record: dict, start: int, end: int) -> dict:
+def _fragment(record: dict, start: int, end: int, git_headers=()) -> dict:
     value = {**record, "text": record["text"][start:end],
              "text_range": {"start": start, "end": end, "total": len(record["text"])}}
     if record["kind"] == "git_commit":
-        prefix = record["text"][:start]
-        files = list(re.finditer(r"(?m)^diff --git (.*)$", prefix))
-        hunks = list(re.finditer(r"(?m)^(@@[^\n]*@@[^\n]*)$", prefix))
+        # Header indexes are built once per record, not rescanned for each
+        # binary-search candidate. Only complete preceding headers are context.
+        preceding = []
+        for headers in git_headers:
+            index = bisect_right(headers, start, key=lambda match: match.end())
+            preceding.append(headers[index - 1] if index else None)
+        file, hunk = preceding if preceding else (None, None)
         value["fragment_context"] = {
-            "file": files[-1].group(1)[:240] if files else None,
-            "hunk": hunks[-1].group(1)[:240] if hunks and (not files or hunks[-1].start() > files[-1].start()) else None,
+            "file": file.group(1)[:240] if file else None,
+            "hunk": hunk.group(1)[:240] if hunk and (not file or hunk.start() > file.start()) else None,
             "scope": "Visible text range only; do not infer the whole commit from this fragment."}
     return value
 
@@ -69,7 +74,7 @@ def _scope_summary(scope: dict) -> dict:
     return {**{key: value for key, value in scope.items() if key != "frozen_refs"},
             "time_basis": scope.get("time_basis", "committer_time"),
             "frozen_ref_count": len(scope.get("frozen_refs", [])),
-            "fragment_limitations": ["Frozen local HEAD/heads/remotes only; no fetch or working-tree coverage.",
+            "fragment_limitations": ["Frozen local HEAD/heads/remotes and registered worktree HEADs only; no fetch or uncommitted changes.",
                             "All authors; attribution is not ownership or effort. First-parent merge patches.",
                             "Text patches only; binary payloads omitted. A fragment proves only its visible range.",
                             "Full acquisition limitations and frozen refs are optional lookup in git-scope.json."]}
@@ -192,21 +197,25 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path,
 
             for record in rows:
                 start, total = 0, len(record["text"])
+                git_headers = [list(re.finditer(pattern, record["text"])) for pattern in
+                               (r"(?m)^diff --git (.*)$", r"(?m)^(@@[^\n]*@@[^\n]*)$")] if component == "git" else ()
                 pattern = r"(?m)^(?:diff --git |@@)" if component == "git" else r"\n"
                 boundaries = [m.start() if component == "git" else m.end() for m in re.finditer(pattern, record["text"])]
                 while start < total or (total == 0 and start == 0):
-                    full = _fragment(record, start, total)
-                    trial = render([*pending, full])
-                    if trial[0]["budget"]["mandatory_input_bytes"] <= max_input_bytes:
-                        pending.append(full)
-                        break
+                    # 每个字符至少占一个 UTF-8 字节；超过预算的余文无需反复完整序列化。
+                    if total - start <= max_input_bytes:
+                        full = _fragment(record, start, total, git_headers)
+                        trial = render([*pending, full])
+                        if trial[0]["budget"]["mandatory_input_bytes"] <= max_input_bytes:
+                            pending.append(full)
+                            break
                     if pending:
                         flush()
                         continue
-                    low, high = start, total
+                    low, high = start, min(total, start + max_input_bytes)
                     while low < high:
                         middle = (low + high + 1) // 2
-                        trial = render([_fragment(record, start, middle)])
+                        trial = render([_fragment(record, start, middle, git_headers)])
                         if trial[0]["budget"]["mandatory_input_bytes"] <= max_input_bytes:
                             low = middle
                         else:
@@ -217,7 +226,7 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path,
                     # prefix-only job when its first semantic boundary is far away.
                     semantic = [end for end in boundaries if start + (low - start) // 2 < end <= low]
                     end = semantic[-1] if semantic else low
-                    pending.append(_fragment(record, start, end))
+                    pending.append(_fragment(record, start, end, git_headers))
                     flush()
                     start = end
             if pending or not rows:

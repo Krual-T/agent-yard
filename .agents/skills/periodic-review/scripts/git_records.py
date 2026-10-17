@@ -169,7 +169,7 @@ def read_git_records(config, start, end):
     scope = {"observed_at": datetime.now(timezone.utc).isoformat(),
              "frozen_refs": [], "time_basis": "committer_time",
              "limitations": [
-                 "Only frozen local refs/heads, refs/remotes and HEAD reachability; no fetch.",
+                 "Only frozen local refs/heads, refs/remotes and registered worktree HEAD reachability; no fetch.",
                  "Tags, stash, reflog, unreachable commits, index and working tree are excluded.",
                  "All authors are included; identities do not establish user ownership or effort.",
                  "Merge patches compare only the first parent, not independent original work.",
@@ -260,6 +260,19 @@ def read_git_records(config, start, end):
             scope["unborn_head"] = True
     except (_GitError, ValueError) as error:
         issue("failures", getattr(error, "code", "invalid_git_output"), "freeze_head")
+    try:
+        worktrees = git.run("worktree", "list", "--porcelain", "-z").stdout.decode("utf-8")
+        for entry in worktrees.split("\0\0"):
+            fields = dict(field.split(" ", 1) for field in entry.split("\0") if " " in field)
+            path, oid = fields.get("worktree"), fields.get("HEAD")
+            if oid is None or Path(path).resolve() == root:
+                continue
+            if not _OID.fullmatch(oid):
+                raise ValueError("invalid worktree HEAD")
+            if set(oid) != {"0"}:
+                refs.append({"ref": "worktree:" + path + ":HEAD", "oid": oid})
+    except (_GitError, UnicodeError, TypeError, ValueError) as error:
+        issue("failures", getattr(error, "code", "invalid_git_output"), "freeze_worktree_heads")
     scope["frozen_refs"] = refs
     scope["frozen_at"] = datetime.now(timezone.utc).isoformat()
     tips = sorted({entry["oid"] for entry in refs})

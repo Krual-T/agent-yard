@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: darpa-git-review-sources-20261018
+    resource: conversation://lifekernel/2026-10-18-darpa-review-git-sources
+    author: human:tang-shaokun
   - id: review-topic-transition-20261010
     resource: conversation://codex/01a124fc-433b-7302-8635-259344b28243
     author: human:tang-shaokun
@@ -93,6 +96,10 @@ sources:
 
 ## 已确认决定
 
+- 2026-10-18 本人要求将 DARPA 前后端仓库接入复盘，明确需要考虑多个 worktree。新增范围为 `fayu-dev-tsk` 上 `/home/tsk/projects/darpa_fullstack` 与独立后端仓库 `darpa_backend` 的已提交 Git 变更；两仓库独立采集，同仓库跨分支和工作树按提交 OID 去重，包含已登记的游离 HEAD。此次不新增 DARPA Codex 会话、未提交内容或独立 clone。[本人授权](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
+
+- 同日，本人以10月14日的三条概览为例，询问回忆是否限制事项数量，并反馈感觉当天做的不止这些。现有交互规则没有固定三条上限；助手判断此前开场把独立事项过度合并，同时 DARPA Git 尚未接入造成证据缺口。当天概览与选择深入交流的话题是不同层次，不能把后者的筛选当作前者的事项上限。此处记录本人反馈与助手诊断，不将未记录的经历推断为已知事实。[本人反馈](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [现有交互规则](../../.agents/skills/periodic-review/references/evening-review.md)
+
 - 2026-10-10 本人在4—7日复盘中指出：助手在本人回复后认为当前话题已结束，却不主动带出下一个，导致本人反复指定下一话题。本人希望助手承担复盘的话题衔接，结合回答判断继续深入还是自然转入下一个值得回看的主题，不等本人反复说“下一个”。此偏好不等于每次回复都立即换题，也不授权助手代本人结束整场复盘。[本人反馈](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 
 - 2026-10-10 本人在蓝藻汇报话题回答“清楚了”后指出复盘总问无关紧要的问题，并认同不应逐项确认状态、填补问卷；随后要求避免复发，并提出将 skill 改名为“周期性复盘”。现调用名为 `periodic-review`；提问判断与材料准备的修订见[晚间流程](../../.agents/skills/periodic-review/references/evening-review.md)，实际体验仍待后续复盘观察。[本人反馈](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
@@ -119,6 +126,10 @@ sources:
 - 2026 年 9 月 8 日汤少坤明确要求日报不再报告常规测试通过情况，因为测试通过是基本事实，不能表明其他信息。此后测试数量、通过率和“全部通过”只留在证据与内部验收，不作为事实、成果或复盘主线；只有失败、回归或环境异常实质改变状态、否定完成判断或形成阻塞时，才记录异常及影响。[用户要求](conversation://lifekernel/2026-09-08-routine-test-reporting-preference)
 
 ## 当前状态
+
+- 2026-10-18 DARPA 前后端 Git 已加入 active 来源配置；各自明确禁用 Codex 组件，采集与完整性判断只要求 Git。Git reader 同时冻结仓库分支、远端跟踪引用、入口 HEAD 与全部已登记 worktree HEAD，按既有日报窗口和 committer time 归日；工作树枚举失败会显示覆盖不完整。Git 保留全部作者，不能把所有提交等同于本人的事项或工时。原有飞书、LifeKernel 对话、DATGS 后端对话与 Git 范围保留。[来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json) [Git 采集器](../../.agents/skills/periodic-review/scripts/git_records.py)
+- 真实只读采集验证：10-14前端18个去重提交、后端70个；10-17前端6个、后端9个。前后端分别额外冻结29和42个已登记 worktree HEAD，四个来源日均无采集失败，文本差异完整，分片的原文连续覆盖和输入预算通过核对。10-14后端两份约2922万字符的diff暴露重复序列化余文、重复扫描前缀的性能问题，已改为有界候选与复用文件/hunk位置索引，原文未截断；最终该来源日规划938片。合成事务覆盖Git-only来源的prepare、accept与seal，227项回归通过。此为采集、分片和合成封存验证，尚未完成这些真实Git材料的语义提取，也未重写历史日报或主对话中的个人复盘记录。[实现与范围](../../.agents/skills/periodic-review/SKILL.md)
+- 新来源沿用当前合同的 `enabled_from: 2026-08-30`。既有 sealed 证据保持不变，历史日报是否包含DARPA须看其绑定manifest；新增配置不代表旧日报已补齐，欠账扫描会按当前合同独立识别缺源。后续补入使用新采集事务，不将当前仓库状态或未提交内容倒灌成历史事实。[来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
 
 - 2026-10-10本人已结束4—7日复盘，四份报告沿用原证据完成生成与校验，状态均为completed：[10-04](../../feishu/logs/days/2026/10/2026-10-04/analysis.md)、[10-05](../../feishu/logs/days/2026/10/2026-10-05/analysis.md)、[10-06](../../feishu/logs/days/2026/10/2026-10-06/analysis.md)、[10-07](../../feishu/logs/days/2026/10/2026-10-07/analysis.md)。本次回述已进入报告并注明实际陈述日期；当前没有待聊或待成稿日期。[本人收尾](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 
