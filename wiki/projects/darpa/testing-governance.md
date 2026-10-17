@@ -11,6 +11,9 @@ sources:
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
     author: process:codex
+  - id: test-gate-repair-20261017
+    resource: conversation://codex/01a1475e-d495-7011-82f8-8910e70fd187
+    author: process:codex
 ---
 
 # DARPA 测试与提交门禁
@@ -19,4 +22,8 @@ sources:
 
 此前 10 月 13 日“push 执行完整回归”的安排已被上述累计引用差异选测替代。公共 PostgreSQL fixture 复用定义，各测试数据库保持独立；commit 与 push 仍可能有重叠检查，没有跨调用结果缓存。
 
-Git Hook 测试必须清除真实仓库定位环境变量，否则临时仓库测试可能写到真实仓库；相关修复和身份配置残留处理见[历史修复与映射](development-history.md)。这份记忆记录截至 2026-10-15 的约定，实际开发按开发机 AGENTS.md 与测试 Skill 执行。
+Git Hook 测试必须清除真实仓库定位环境变量，否则临时仓库测试可能写到真实仓库；相关修复和身份配置残留处理见[历史修复与映射](development-history.md)。实际开发按开发机 AGENTS.md 与测试 Skill 执行。
+
+2026-10-17，本人确认将前端 5 项旧模拟 API 测试改为真实后端集成测试，遵循项目禁止 mock 的规则。Fullstack `4f8bd86c` 已合入开发机 `develop`：统一入口 `npm run test:agent` 包含 95 项本地测试和 5 项真实后端场景，本轮全部通过；后者使用正式 FastAPI、JWT、PostgreSQL、Redis、React 和 JSDOM，覆盖会话取消、编辑与回答迟到响应隔离、人物会话管理及发送目标。恢复校验需要 DeepSeek 配置，可通过 `DARPA_FRONTEND_TEST_ENV` 指定已有后端配置文件；仅使用其中的 DeepSeek 凭据，数据库等资源均独立。通过数据库锁暂停后台执行，证明范围为请求受理与会话状态，不包含模型生成质量。环境准备及命令以远程 `frontend/README.md` 为准，完整依赖使用 `uv sync --frozen --all-extras` 安装到独立测试环境。
+
+后端 `9b35c638`、`b00a4169` 均已合入开发机 `develop`：修复 Alembic、测试资源、Git 忽略规则和脚本的测试关联，移除 4 个无人调用的旧 Celery 测试辅助脚本，worker 配置回归使用真实 Taskiq 启动与关闭，并补齐评测后续执行测试依赖的 `application_deployment` fixture。正式提交 Hook 与累计推送门禁均通过；累计检查范围为 `319b7f70..b00a4169`，结果为 48 项治理测试、1,748 项业务测试通过，1 项因缺少真实 PaddleOCR endpoint 和 API Key 跳过，33 项外部测试按规则排除。本轮没有执行远端推送；改动仅涉及测试、门禁和说明，没有重启开发服务。移除的辅助脚本可从 Git 历史恢复。
