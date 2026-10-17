@@ -92,11 +92,15 @@ sources:
 
 ### 应用入口与智能体选择（2026-10-16）
 
-2026-10-17，汤少坤进一步要求 `/agent` 采用 application/model 二级菜单；model 使用 `default` 等名称，后台可对应不同 Agent 实现，前端无需了解具体实现类型。本人希望把 `test` 改为 `general` 或其他合适名称，并要求排查当前切换行为。名称尚未最终确定；Jarvis 建议使用 `general`，界面保留“通用助手”。本轮没有修改 DARPA 代码或业务数据。
+2026-10-17，汤少坤进一步要求 `/agent` 采用 application/model 二级菜单，后台可对应不同 Agent 实现，前端无需了解具体实现类型。本人进一步明确展示使用 `AssistantDefinition.name` 的本地化名称，`default` 保留作内部标识；一级“对标镜鉴”，二级“对标镜鉴专业助手”，并要求将 `benchmarking/default` 的 `name` 改为该名称。本人希望把 `test` 改为 `general` 或其他合适名称；application ID 尚未最终确定，Jarvis 建议使用 `general`。
 
 当日核查开发机 fullstack `4f8bd86c`、后端 `9b35c638` 及运行中 OpenAPI：选择会通过 `history.replaceState` 修改 `assistant` 参数，路径保持 `/agent`；`AgentChatPage` 使用 assistant ID 作为 React `key`，因此会重新创建整个对话组件，切换欢迎内容、历史列表和应用配置。草稿文字与附件保留，联网状态与知识库选择重新初始化。已有会话固定助手。
 
 后端应用定义已支持多个顶层 `assistant_ids`；前端类型、后端请求校验、默认历史筛选和标题资格仍列举固定 ID，公开接口未提供 application/model 目录。后续改造需连同这些限制处理，并核查 `test` 改名涉及的存量主子会话与恢复状态。具体证据、文件位置及建议见[application/model 选择排查](../../../../research/darpa/2026-10-17-application-model-selector-audit.md)。
+
+当前已有内部 `AssistantManager.list_active()`，以及返回某个会话主子智能体的 `GET /api/agent/threads/{thread_id}/agents`；后者的 `display_name` 取自定义的 `name.zh`。二级菜单可复用现有定义和注册信息，公开的可选目录入口仍需补充。
+
+后端名称修改已形成提交 `6d55497d` 并快进合入开发机 `develop`，48 项治理检查及 607 项业务测试通过，5 项 external 排除。真实注册表读取返回“对标镜鉴专业助手”。当日 10:30 确认共享实例无执行中业务后，通过统一入口重启后端，API 与后台进程就绪，前后端 HTTP 入口正常。当前前端菜单仍使用本地应用名称配置；application ID 改名、二级菜单及公开助手目录接口尚未实施。验证与运行边界见上述排查记录。
 
 汤少坤要求继续整理共享组件，并明确对标页面发送 `benchmarking/default`、平行对话同样绑定其智能体 ID，`/agent` 输入区域提供多个智能体选项，界面使用可读名称。[本人要求](conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe)
 
