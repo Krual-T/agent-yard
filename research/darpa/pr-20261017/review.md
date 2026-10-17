@@ -51,6 +51,22 @@ P1 表示会影响审阅人理解能力范围的遗漏；P2 表示已有概括�
 
 分点整理保留覆盖审阅确认的功能、限制及技术标识；未扩大固定提交范围，未重跑业务测试。本轮仅完成 PR 文案的结构与表达调整。
 
+## 首次审阅所需的变化说明
+
+2026-10-17，按本人提出的“旁观者需要看懂到底改了什么”，再次读取开发机上述固定版本及其远程基线的差异。功能主题说明用户或调用方可以进行的操作；结构主题给出原位置、目标位置和职责变化。后端正文将代码目录重组放在业务能力之后。
+
+| 说明对象 | 已核实的变化 | 依据（后端路径相对 `app/modules/`） |
+| --- | --- | --- |
+| 知识库目录 | 根目录中的 `parsers.py` 迁入 `documents/parsing/`，`search_service.py` 迁入 `retrieval/`；索引、任务等职责分别归组 | `319b7f70...17161a73` 的文件迁移清单及 `knowledge/` 新旧目录 |
+| 助手定义与提示词 | 应用角色在 `applications/<app>/assistants/` 中共同维护定义和 Prompt；内置角色位于 `harness/assistants/builtin/<role>/` | `agent/applications/persona/assistant.py` 与新角色目录，旧 `harness/prompts/default/` 与新角色 Prompt |
+| 工具文件 | `tools/registrants/sandbox_file_ops.py` 中的文件操作分别进入 `read.py`、`write.py`、`edit.py` | 旧文件内容及新 `agent/harness/tools/` |
+| 公开事件转换 | `public_projection/` 更名为 `presentation/`；`EventProjector` 转换公开内容，`sessions/events/dispatcher.py` 保存和分发会话事件 | 两版本文件迁移，`presentation/event_projector.py`、`sessions/events/dispatcher.py` |
+| 助手配置与上下文 | `llm_provider + llm_name` 改为 `model_id`；`prompt_path + prompt_appendix_paths` 改为有序 `prompt_paths`；应用新增 `context_builder` 和 `skills_dir` | 两版本 `agent/harness/assistants/base.py`、`agent/applications/contracts.py` |
+| 模型重试与后台切换 | 模型错误分类决定是否重试，并结合服务端等待提示与退避；Taskiq 切换检查旧 Celery 队列、worker 和未确认消息 | `knowledge/model_factory/request_control.py`、后端 `app/core/taskiq/cutover.py` |
+| 子智能体界面 | 当前工作区显示任务、状态、公开执行过程与结果；正文据此描述可见内容 | 前端固定版本的 `frontend/components/agent-chat/subagent-panel.tsx` |
+
+其余主题同步将抽象动作改为操作和结果说明，包括对标工具用途、运行中输入排队、工具详情按需读取、上下文恢复及服务退出。这里核验的是文案对应的代码事实，未执行业务测试或更改发布状态。
+
 ## 未合入引用与保留现场
 
 - 后端 `dev/presentation-naming-20261013` 的 `3cd96605` 不在当前 HEAD 的祖先链中。其 `presentation` 目录、事件分发目录及公开 Cell/Turn repository 与已合入的 `a018014b` 对比无差异；后续版本继续保留 `EventProjector`、`PublicStateWriter`、`append_to_stream` 等命名。本次把这项重构写进摘要，未重复合并该分支。
