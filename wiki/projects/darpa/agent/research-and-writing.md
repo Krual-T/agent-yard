@@ -86,7 +86,11 @@ Jarvis 建议使用 `BenchmarkingResearcherSubAgent(BuiltinResearcherSubAgent)`�
 
 汤少坤要求把上述工作记入现有 `TODOS.md`，并说明通用知识库工具当前无人使用、暂不急于整理；同时提出通过 `search_knowledge` 与 `search_darpa_knowledge` 区分通用和 DARPA 工具，类似工具沿用相同命名思路。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb)
 
-执行清单统一保存在开发机后端 `app/modules/knowledge/TODOS.md`：benchmarking 独立研究者的工具缺失单列待修复，通用工具整理标记低优先级、暂缓实施，工具名称映射及同步修改范围记录为待实施建议。原待办中的首次导入状态已按正式 CLI 回查更新，内容与检索质量验收、增量维护及 metadata 改造继续保留。文档提交 `2d1a1125` 已通过文档门禁与链接检查，快进合入 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`；未更改运行代码、工具名称或重启服务。后续具体计划以该仓库待办为准。[记录与合入](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-tools-todos)
+同日本人明确待办按模块维护：新增事项写入所属模块的 `TODOS.md`；过时事项或说明保留删除线，并在附近标注“已过时”及原因。已完成事项保持勾选，待验收、延后和低优先级事项继续保留未勾选状态。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb)
+
+开发机后端 `app/modules/agent/TODOS.md` 维护 benchmarking 研究者修复、通用知识工具整理和工具更名建议，并保留开发分支同期新增的能力定义与注册待办。`app/modules/knowledge/TODOS.md` 维护知识库接入、内容与检索验收、增量维护及 metadata 改造，旧 Celery 消费说明已用删除线标记过时并注明现用 Taskiq。两份文件互相引用，模块归属和状态标记规则保存在后端 `app/AGENTS.md`；有具体事项时创建模块待办，同一事项只维护一份。
+
+首次导入状态更新提交为 `2d1a1125`；按模块整理的提交 `d4a801fa` 与合并提交 `4bb3aa9c` 已通过文档门禁与链接检查，最终快进合入 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`。本轮只整理说明文档，工具与角色调整仍为待实施，通用工具整理继续暂缓。后续具体计划以对应模块待办为准。[记录与合入](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-tools-todos)
 
 ## 本人确认的组织与产物
 
