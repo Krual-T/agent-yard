@@ -74,6 +74,8 @@ Jarvis 建议使用 `BenchmarkingResearcherSubAgent(BuiltinResearcherSubAgent)`�
 
 三个工具的实现已经位于 `applications/benchmarking/tools/`。源码中，搜索接受 `program_nids`、`notice_ids`，关联查询处理 `program`、`notice`、`document`，三个工具都要求单个知识库，并复用 `modules/knowledge` 的检索、正文读取和目录服务。因此 Jarvis 建议保留应用工具及其业务语义，继续复用已有底层服务；Harness 的内置角色不声明这三个工具，工具管理器也不维护 `benchmarking/` 专属前缀判断。工具集合由应用角色白名单声明，身份、授权范围与单库要求由既有配置和工具执行校验承担。此项为本轮架构建议，尚未实施。
 
+同日继续核对通用知识库扩展：Harness 已有 `knowledge_search`、`knowledge_read_document`，由 `GeneralResearcherSubAgent` 继承基础工具后显式追加。前者支持选择授权知识库，但仍声明 `program_nids`、`notice_ids`，其接口包含项目与公告语义；后者显式接收知识库与文档 ID。Jarvis 建议将工具实现归属与角色授权分开维护：新增跨应用通用工具在 Harness 注册，再由需要它的角色加入白名单；只有确属所有研究者共同能力的工具才加入内置研究者。benchmarking 可以按需组合通用与应用工具，同一操作优先提供一套清晰接口。通用搜索的项目与公告参数应在核对消费者后收回应用接口，底层检索服务继续复用。以上均为扩展建议，尚未实施。
+
 ## 本人确认的组织与产物
 
 2026-10-15，汤少坤要求参考 DATGS 的 `server/agent_runtime/prompts/write/zh/sub_agent/pishu_report/research_specialist.md` 适配 Harness 内置“资料调研专家”，并明确删除 `benchmarking/researcher`，由对标应用直接使用 `builtin/researcher`。适配按现有委派内容、资料来源、任务目录和引用格式进行。[本人要求](conversation://lifekernel/2026-10-15-benchmarking-builtin-researcher)
