@@ -15,16 +15,16 @@
 
 ## 主题组织
 
-一级主题按系统职责组织，二级条目说明该职责内的结构重构、行为调整或新增能力。后端采用 8 个主题，前端采用 7 个主题，均保留 `【Feat】`。Harness 的通用能力、Application 的业务行为、Sessions 的状态管理分别说明；文件迁移跟随所属模块，具体能力保留在各主题的分点中。
+一级主题按系统职责组织，开头说明目的与实现直接带来的效果；二级条目保留该职责内的结构重构、行为调整、新增能力及操作规则。后端采用 8 个主题，前端采用 7 个主题，均保留 `【Feat】`。Harness 的通用能力、Application 的业务行为、Sessions 的状态管理分别说明；文件迁移跟随所属模块，具体能力保留在各主题的分点中。
 
 后端标题为“扩展 Agent Harness 与应用体系，完善知识库并新增评测能力”。前端标题为“完善 DARPA 知识库、对标协作与评测交互”。
 
 | 后端主题 | 变更范围与责任边界 | 主要代码依据 |
 | --- | --- | --- |
 | Agent 架构 | 应用提供配置解析、业务上下文与专属 Skill；启动层注入实现；Harness 执行，Sessions 保存和分发状态 | `applications/contracts.py`、`bootstrap.py`、`harness/runtime_context/context_builder.py` |
-| Harness | 内置角色、模型与 Prompt 配置、共享 Skill、异步子智能体控制、DeepSeek 思考、工具组织、连续阅读、稿件检查和公开事件转换 | `harness/assistants/`、`runtime_context/`、`tools/`、`skills/`、`presentation/` |
+| Harness | 内置角色、模型与 Prompt 配置、共享 Skill、独立异步执行、智能体互相通信、投递与唤醒、等待取消及完成通知、DeepSeek 思考、工具组织、连续阅读、稿件检查和公开事件转换 | `harness/assistants/`、`runtime_context/`、`tools/`、`skills/`、`presentation/`；协作实现由 `sessions/agent_control.py` 注入 |
 | Application | 新增 benchmarking；通用与人物应用迁移；应用专属工具、角色、上下文和领域 Skill | `applications/benchmarking/`、`applications/test/`、`applications/persona/` |
-| Sessions | 协作消息持久化、输入编辑与撤回、轮次修订、SSE、历史分页、容量保存、工具详情和资源下载 | `sessions/agent_control.py`、`run_coordinator.py`、`models/`、`repositories/`、`workspace/`、`events/` |
+| Sessions | 持久化收件箱与投递确认、用户中途发送、排队与即时引导、编辑撤回、停止后的未采用输入、轮次修订、SSE、历史分页、容量保存、工具详情和资源下载 | `sessions/agent_control.py`、`run_coordinator.py`、`models/`、`repositories/`、`workspace/`、`events/` |
 | 知识库 | 源码与测试重构、模型配置、交付导入、资料关系、权限、文档处理、模型请求控制、持久化队列和索引恢复 | `app/modules/knowledge/`、`app/core/model_configs/`、相关迁移与脚本 |
 | 评测体系 | 用例和参考版本、真实会话执行、证据、独立评审、评分与批次比较 | `agent/benchmark_evaluation/`、`sessions/repositories/evaluation_repository.py` 及 `agent_eval` 迁移 |
 | 后台任务与运行基础设施 | Taskiq 接管共享任务、Celery 排空检查、API/worker/scheduler 进程管理、沙箱和退出处理 | `app/core/taskiq/`、`app.sh`、进程启动入口 |
@@ -63,6 +63,21 @@
 | 评测比较 | 分别保留完成度、事实质量、证据可核查性、诊断项与引用覆盖；区分执行次数与家族等权统计 | 前端 `benchmark-evaluation/run-statistics.tsx`、后端 `benchmark_evaluation/metrics.py`；`ed315966`、`ed6bb130` |
 
 本次只读确认两仓库 PR 工作树仍为固定 HEAD，未重新 fetch。完整日志和净差异清单用于范围覆盖，关键文件的新旧内容用于确认分层及行为事实；本轮未执行业务测试，验证与发布状态保持下文记录。
+
+## 协作通信与中途输入的完整行为
+
+2026-10-17，按本人要求，在说明目的与效果的同时保留整套能力和操作规则。本次读取两仓库既有 PR 工作树，HEAD 分别仍为 `4e52c12e`、`17161a73`。下表中的后端路径相对 `app/modules/agent/`，前端路径相对 `frontend/`。
+
+| 能力 | 已核实的操作与效果 | 代码依据 |
+| --- | --- | --- |
+| 独立执行与相互通信 | 创建子会话后启动独立轮次；发信目标必须属于同一会话树，支持主子双向及子智能体之间传递任务、信息和结果 | 后端 `sessions/agent_control.py` 的 `spawn_agent`、`_require_target`、`send_message`；`harness/tools/send_message.py` |
+| 消息采用与闲置唤醒 | `immediate` 在下一次模型调用前采用，`after_current` 等当前轮次结束；闲置时 `start_queued` 领取消息并启动新一轮 | 后端 `sessions/agent_control.py`、`sessions/repositories/agent_message_repository.py` 的 `claim_next_turn`、`claim_for_turn` |
+| 等待、取消与完成通知 | 等待支持任意或全部任务、因非系统新消息提前返回和超时；取消处理目标与后代；完成或失败时通知父智能体，保存摘录截断标记及存在的结果文件入口 | 后端 `sessions/agent_control.py` 的 `wait_agent`、`cancel_agent`、`notify_parent_completion` |
+| 持久化与采用确认 | 消息保存身份、投递方式、状态、附件与轮次；即时输入按入队顺序领取，checkpoint 确认后更新投递状态和公开用户消息 | 后端 `sessions/models/agent_message_model.py`、`sessions/repositories/agent_message_repository.py` 的 `acknowledge` |
+| 用户运行中发送与引导 | 普通发送使用 `after_current`；“引导”把同一消息改为 `immediate`，界面显示“待查看”，采用后按同一消息 ID 显示正式内容 | 后端 `sessions/service.py` 的消息与输入接口；前端 `hooks/use-agent-chat.ts`、`lib/agent/protocol.ts`、`components/agent-chat/message-list.tsx` |
+| 编辑、撤回与停止 | 编辑排队输入须先成功撤回，再恢复正文、附件和已有草稿；活跃即时输入保留执行归属；停止保留尚未形成公开消息的未采用即时用户输入，供之后编辑或重发 | 后端 `update_pending_input`、`cancel_queued`；前端 `hooks/use-chat-input.ts`、`components/agent-chat/message-delivery.tsx`、`canEditPendingInput` |
+
+文案按实现写出能力与直接效果；独立执行、消息排队及状态恢复的描述均保留相应时机和适用条件。此次核对没有执行模型请求、业务测试、构建或服务重启。
 
 ## 未合入引用与保留现场
 
