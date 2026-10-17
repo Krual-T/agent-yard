@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-evaluation-ui-20261017
+    resource: conversation://codex/01a14a33-53dc-7de2-9c15-6c0d2546252a
+    author: human:tang-shaokun
+  - id: evaluation-ui-prototype-20261017
+    resource: ../../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md
+    author: system:jarvis
   - id: external-evaluation-advice-review-20261017
     resource: ../../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md
     author: system:jarvis
@@ -97,6 +103,12 @@ Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/dar
 ## 外部评测建议的核查（2026-10-17）
 
 汤少坤提供了引用 WritingBench、HoWToBench、AgenticRAGTracer、TRAJECT-Bench、RAGalyst 和 DeepSWE 的写作及发现／对标评测问答，要求结合此前讨论判断其价值。Jarvis 的[核查与候选建议](../../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md)认为：任务专属判据、裁判校准和过程诊断值得参考；现有体系已覆盖多数原则，优先补强真实失败的裁判验证和证据链归因。HoWToBench 的 0.93 为系统级相关性，不能解释为单篇判分准确率；应以最终决策支持为主、轨迹作诊断，等义变体与质量受损变体分别设定评分预期。这些是助手研究判断，尚未获本人采纳，不改变现行评分、题集及现有知识库直接运行的约定。
+
+## 评测管理界面原型（2026-10-17）
+
+汤少坤要求修改管理界面，但先交付可视化原型，从没有业务背景的使用者出发，斟酌每个文本、按钮含义与信息组织；进一步要求围绕使用者要解决的问题和决策考虑指标含义，并明确不能把“结果意味着什么”直接写成界面标题。这些是当前已明确的产品要求。
+
+Jarvis 据此制作了可点击原型，建议默认进入评测结果，分开呈现任务完成、事实问题与来源标注，按具体问题进入回答及评分依据；人工复核后同步更新原型汇总，比较页同时展示改善和退步。方案、数据来源、交互检查和未涵盖范围见[原型说明](../../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)。当前为待用户审阅方案，未修改或部署 DARPA 运行界面，不表示已采纳全部设计。
 
 ## S01 试评与方案背景
 
