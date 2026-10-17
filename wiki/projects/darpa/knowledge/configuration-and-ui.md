@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: shared-knowledge-dependencies-20261018
+    resource: conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719
+    author: human:tang-shaokun
+  - id: knowledge-storage-code-inspection-20261018
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-knowledge-storage-inspection
+    author: system:jarvis
   - id: local-ingestion-progress-proposal
     resource: ../../../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
     author: system:jarvis
@@ -44,7 +50,11 @@ DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 E
 
 ## 文件与延后事项
 
-开发机当前文件存储为脚本所在后端目录的 `data/knowledge/objects`，数据库保留相对对象路径；本地完成后若迁移成果，需同时迁移原件和解析资源、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置独立，不能将本地文件路径视为线上已可访问。
+2026-10-18，汤少坤明确：DARPA 的数据库和 ES 已经共享，当前只有开发机本地文件未共享。本次跨机器使用讨论的范围是知识库文件存储；同一共享环境无需复制数据库或 ES。[本人说明](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
+
+开发机当前知识库文件目录为后端的 `data/knowledge/objects`，数据库保留相对对象路径。2026-10-18 实读 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`（`4bb3aa9c`）：`KnowledgeStorage` 已统一文件读写；`remote_storage.py` 包含 MinIO、S3、OSS 等适配器，但 `build_system_knowledge_storage` 当前只选择本地存储或 MinIO。系统按部署配置选择同一存储实例，切换配置不会自动迁移历史文件；迁移应保留数据库引用的对象键，并覆盖原件、解析正文及图片资源。此处为源码核查，未实施文件迁移或验证远程存储运行。[代码核查](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-storage-inspection)
+
+向数据库和 ES 均独立的另一套环境迁移成果时，才需要同时迁移文件、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置独立。
 
 本人询问应用图片增强与 Paddle 能力是否重叠。实读代码：Paddle 请求关闭 `useOcrForImageBlock` 和 `useChartRecognition`；后端图片增强对可关联图片各执行一次 VLM OCR 和描述，由同一个 enabled 控制，没有复用 Paddle OCR 结果的跳过判断。单独图片经 Paddle 解析后还保留原图，存在再次OCR路径；PDF插图可补充未解析的图片内容。本人明确“重复ocr先不管”，本轮保留。结构化提取指业务字段/实体/关系提取，当前配置校验禁止开启。
 
