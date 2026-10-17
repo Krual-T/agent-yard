@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-demand-contact-reflection-20261018
+    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
   - id: benchmarking-code-design-20261014
     resource: ../../../../research/darpa/benchmarking-code-design-20261014.md
     author: system:jarvis
@@ -27,6 +30,10 @@ sources:
 已认可的语义边界：标杆是对象在某次任务和维度中的角色；项目、技术路线、系统及子系统须区分比较粒度；目标、要求与实测结果属于不同性质的陈述，可在同一项目中并存。指标须结合单位、基线、负载、环境、阶段和时间理解，证据支持具体陈述；未知、未找到与不存在不能混同。没有己方材料时，仍可发现候选、分析路线及提出比较维度，不强制补造己方对象或指标。
 
 这些语义用于指导查询与判断，尚未据此确定新增本体数据库或知识图谱。无己方材料时可发现候选和分析路线，产出可为问答、局部分析或完整报告；联网补充资料作为可选能力，开启条件与默认状态尚未确定。
+
+### 2026-10-15 的需求沟通背景
+
+2026-10-18 回顾 15 日时，汤少坤明确补充：当时没有与实际使用对标报告的人沟通，只是询问了可能掌握更多项目上下文的人。这描述本人当时的信息获取方式；尚不清楚有无直接接触使用者的条件，不据此判断整个团队没有需求渠道，也不外推为后续始终没有沟通。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 ## 应用与工具
 
