@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-pr-retrospective-expression-20261018
+    resource: conversation://lifekernel/2026-10-18-pr-retrospective-expression
+    author: human:tang-shaokun
   - id: owner-ai-collaboration-20261018
     resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
     author: human:tang-shaokun
@@ -97,6 +100,8 @@ sources:
 2026 年 10 月 18 日回顾 14 日经历时，汤少坤说明自己已经习惯与 Codex 深度协作，将其视为助手，需要它帮助执行自己的决策、拓展思维、探明盲区。这是本人对已形成的工作方式和助手作用的陈述；不据此推断本人缺少独立开发能力，也不扩展外部操作的授权范围。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 ## 工作输出偏好
+
+- 2026 年 10 月 18 日本人要求将 DARPA PR 中确认的表述方式复用于后续 PR 和复盘：面向未参与过程的读者，按职责与能力组织主题，主题下分点说明具体变化、完整配套机制，以及改动初衷和效果。同一能力的配套变化合并说明，独立职责分别表达；异步子智能体需保留互相通信机制，用户中途输入需保留相关操作，不能简化成只有功能名称或文件迁移。可复用写法与范例见[变化说明方法](../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)。[来源](conversation://lifekernel/2026-10-18-pr-retrospective-expression)
 
 - 2026 年 10 月 15 日本人认可使用新工作树隔离开发，希望采用开发用途的命名。在说明 `develop` 与 `develop/*` 分支冲突后，本人授权按建议修改：新任务分支默认使用 `dev/<任务名>`，两台机器的 Codex 配置及用户级规则统一维护，项目规则声明开发位置。[来源](conversation://codex/01a13e13-0701-7523-84d9-051033eea512)
 - 同日本人反馈，DARPA 等项目经常被写入本地仓库，希望改正在本地副本开发、没有在开发机开发的行为。DARPA 的开发机与仓库路径见[开发环境记录](../projects/darpa-dev-environment.md)；其他项目的开发位置应按各自约定判断。[来源](conversation://codex/01a13e13-0701-7523-84d9-051033eea512)
