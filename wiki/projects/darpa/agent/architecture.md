@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-application-model-selection-20261017
+    resource: conversation://lifekernel/2026-10-17-darpa-application-model-selection
+    author: human:tang-shaokun
+  - id: application-model-selector-audit-20261017
+    resource: ../../../../research/darpa/2026-10-17-application-model-selector-audit.md
+    author: process:codex
   - id: owner-agent-selection-20261016
     resource: conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe
     author: human:tang-shaokun
@@ -85,6 +91,12 @@ sources:
 2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../../../../research/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
 
 ### 应用入口与智能体选择（2026-10-16）
+
+2026-10-17，汤少坤进一步要求 `/agent` 采用 application/model 二级菜单；model 使用 `default` 等名称，后台可对应不同 Agent 实现，前端无需了解具体实现类型。本人希望把 `test` 改为 `general` 或其他合适名称，并要求排查当前切换行为。名称尚未最终确定；Jarvis 建议使用 `general`，界面保留“通用助手”。本轮没有修改 DARPA 代码或业务数据。
+
+当日核查开发机 fullstack `4f8bd86c`、后端 `9b35c638` 及运行中 OpenAPI：选择会通过 `history.replaceState` 修改 `assistant` 参数，路径保持 `/agent`；`AgentChatPage` 使用 assistant ID 作为 React `key`，因此会重新创建整个对话组件，切换欢迎内容、历史列表和应用配置。草稿文字与附件保留，联网状态与知识库选择重新初始化。已有会话固定助手。
+
+后端应用定义已支持多个顶层 `assistant_ids`；前端类型、后端请求校验、默认历史筛选和标题资格仍列举固定 ID，公开接口未提供 application/model 目录。后续改造需连同这些限制处理，并核查 `test` 改名涉及的存量主子会话与恢复状态。具体证据、文件位置及建议见[application/model 选择排查](../../../../research/darpa/2026-10-17-application-model-selector-audit.md)。
 
 汤少坤要求继续整理共享组件，并明确对标页面发送 `benchmarking/default`、平行对话同样绑定其智能体 ID，`/agent` 输入区域提供多个智能体选项，界面使用可读名称。[本人要求](conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe)
 
