@@ -12,6 +12,9 @@ sources:
   - id: knowledge-storage-code-inspection-20261018
     resource: command://ssh/fayu-dev-tsk/2026-10-18-knowledge-storage-inspection
     author: system:jarvis
+  - id: knowledge-file-consumers-20261018
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-knowledge-file-consumers
+    author: system:jarvis
   - id: local-ingestion-progress-proposal
     resource: ../../../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
     author: system:jarvis
@@ -53,6 +56,8 @@ DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 E
 2026-10-18，汤少坤明确：DARPA 的数据库和 ES 已经共享，当前只有开发机本地文件未共享。本次跨机器使用讨论的范围是知识库文件存储；同一共享环境无需复制数据库或 ES。[本人说明](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
 
 开发机当前知识库文件目录为后端的 `data/knowledge/objects`，数据库保留相对对象路径。2026-10-18 实读 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`（`4bb3aa9c`）：`KnowledgeStorage` 已统一文件读写；`remote_storage.py` 包含 MinIO、S3、OSS 等适配器，但 `build_system_knowledge_storage` 当前只选择本地存储或 MinIO。系统按部署配置选择同一存储实例，切换配置不会自动迁移历史文件；迁移应保留数据库引用的对象键，并覆盖原件、解析正文及图片资源。此处为源码核查，未实施文件迁移或验证远程存储运行。[代码核查](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-storage-inspection)
+
+同日核查 `develop`（`ba936aaf`）的文件消费者：上传与 URL 导入保存原件，文档处理读取原件并保存解析后的 Markdown、图片和附件；图片增强读取图片字节，资源接口提供文件内容，删除和重新解析清理对应旧对象。Agent 的 `read_document` 通过 `load_parsed_text` 读取保存的 Markdown；Agent 搜索在召回后也通过 `_reading_locations` 读取命中文档的 Markdown，以计算命中位置的行号。文件缺失时，这两条 Agent 路径可能返回 `document.parsed_unavailable`，即使数据库和 ES 正常也会影响使用。该结论来自调用链核查，未执行故障注入。[文件用途核查](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-file-consumers)
 
 向数据库和 ES 均独立的另一套环境迁移成果时，才需要同时迁移文件、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置独立。
 
