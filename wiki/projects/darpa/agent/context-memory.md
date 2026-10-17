@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-usage-reflection-20261018
+    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
   - id: owner-compaction-wait-hint-20261017
     resource: conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b
     author: human:tang-shaokun
@@ -37,6 +40,8 @@ sources:
 ## 已知缺口与验证边界
 
 开发机当日安装 `langchain 1.4.0`、`langchain-core 1.6.3`，`SummarizationMiddleware.trim_tokens_to_summarize=4000` 未覆盖：只将待整理旧消息末尾约 4K token 送入摘要模型，却用摘要替换整个旧消息区间。更早的目标、约束和上一份摘要可能未进入总结；已确认代码机制，尚未判定具体业务会话损失。预算与展示修改没有修复此问题。
+
+2026-10-18 补 15 日复盘时，面对此前是否遇过 DARPA 长对话忘掉早先要求的问题，本人回答：“还没 darpa我没有深度使用 比较少遇到这个问题”。截至这次回述，本人尚未深度使用 DARPA，也未提供与该缺口明确对应的实际经历；保留其“较少遇到”的表述，不扩大为从未发生或风险已排除。这次发现按排查得到的实现风险记录，实际使用影响仍未明确。[本人回述](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 最新百分比版本通过后端 44 项治理、529 项相关回归，前端容量用例、类型检查、ESLint 与构建通过；聊天回归 24 项通过、2 项既有切换会话脚本失败，修改前同样复现。未做浏览器交互验收。服务重启后数据库为 `20261015_0051`，API 与 Taskiq 就绪，前端和 API 入口返回 200。[实施验证](command://ssh/fayu-dev-tsk/2026-10-15-context-percentage-validation)
 
