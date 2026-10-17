@@ -55,7 +55,7 @@ DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 E
 
 2026-10-18，汤少坤明确：DARPA 的数据库和 ES 已经共享，当前只有开发机本地文件未共享。本次跨机器使用讨论的范围是知识库文件存储；同一共享环境无需复制数据库或 ES。[本人说明](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
 
-同日，汤少坤因 OSS 持续使用费用而表示目前更倾向保留本地存储；具体跨机器共享方式尚未选定。这是本次知识库选型的成本偏好。[本人反馈](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
+同日，汤少坤因 OSS 持续使用费用而倾向保留本地存储，并明确本次讨论的方式是：将开发机知识库文件复制为压缩包，由本人转移到 DARPA 部署服务器，在配置对应的存储位置解压，复用已共享的数据库和 ES。这是文件副本搬运方案的可行性讨论，尚未执行打包或部署复制。[本人反馈与澄清](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
 
 开发机当前知识库文件目录为后端的 `data/knowledge/objects`，数据库保留相对对象路径。2026-10-18 实读 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`（`4bb3aa9c`）：`KnowledgeStorage` 已统一文件读写；`remote_storage.py` 包含 MinIO、S3、OSS 等适配器，但 `build_system_knowledge_storage` 当前只选择本地存储或 MinIO。系统按部署配置选择同一存储实例，切换配置不会自动迁移历史文件；迁移应保留数据库引用的对象键，并覆盖原件、解析正文及图片资源。此处为源码核查，未实施文件迁移或验证远程存储运行。[代码核查](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-storage-inspection)
 
