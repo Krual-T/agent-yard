@@ -6,11 +6,11 @@
 
 汤少坤查看可交互预览后明确要求“就是这个意思 开始改”。本次在 `fayu-dev-tsk` 的 `/home/tsk/projects/worktrees/darpa/assistant-display-name/darpa_fullstack` 及其独立后端工作树实施，两端分支均为 `dev/assistant-display-name`，合入目标均为主工作区 `develop`。
 
-只有 `/agent` 显示二级选择：左列应用，右列助手；当前分别为“通用 → 通用助手”和“对标镜鉴 → 对标镜鉴专业助手”。按钮位于发送按钮左侧，菜单向上展开并右侧对齐。其他页面继续固定助手，平行对话保留人物选择。
+只有 `/agent` 显示二级选择：左列应用，右列助手；按本人后续命名要求，当前分别为“通用 → 专业版”和“对标镜鉴 → 专业版”。按钮位于发送按钮左侧，菜单向上展开并右侧对齐。其他页面继续固定助手，平行对话保留人物选择。
 
 后端新增需登录的 `GET /api/agent/applications`，复用应用注册表和 `AssistantManager.list_active()`，返回应用名称、顶层助手 ID 与本地化名称，以及默认联网、知识库能力。仅公开启用通用入口的应用，persona 继续走专用入口；子智能体不进入目录。前端不需要了解具体 Agent 类型，也不需要随新增助手修改固定 ID 清单。新建请求按真实注册信息校验；未知 ID 与子助手 ID 返回 400，已有撤下助手的历史仍可读取。
 
-应用目录与注册从 `test` 改为 `general`：主助手为 `general/default`，名称“通用助手”；专属研究助手为 `general/researcher`。general 保留默认联网开启，benchmarking 默认联网关闭且不显示知识库选择。`default` 仅用作内部标识，二级菜单显示 `AssistantDefinition.name.zh`。
+应用目录与注册从 `test` 改为 `general`：主助手为 `general/default`，名称“专业版”；专属研究助手为 `general/researcher`。general 保留默认联网开启，benchmarking 默认联网关闭且不显示知识库选择。`default` 仅用作内部标识，二级菜单显示 `AssistantDefinition.name.zh`。
 
 首次二级菜单实现时，选择更新 URL 和新会话配置，保持 `/agent`，通过稳定的组件实例保留草稿、附件、联网与知识库选择；不支持知识库的助手不会携带该 scope。已有会话固定助手。随后按本人要求改为下文的调试台交互，助手参数与历史筛选规则以该节为准。
 
@@ -55,6 +55,25 @@
 通过 `service/frontend-build.sh && service/frontend-start.sh` 完成正式构建与前端重启。首次构建遇到 Google 字体无扩展名 URL 的 Turbopack 解析错误，与 [Next.js 上游问题 #99114](https://github.com/vercel/next.js/issues/99114) 一致；同版本重试成功，63 个静态页面生成通过。前端运行版本 `53c51e1bbd16955842dd49359be819c24ba212de`，Build ID `mRhipoMHRuiEi1rjaYVS2`，PID `1705775`，端口 7000；后端仍为 `e10dd55d`，PID `1564076`，本轮未重启。
 
 前端登录入口与后端文档入口返回 200，匿名 `/agent` 返回 307。通过短期、仅驻留内存的鉴权信息完成前端代理只读验收：目录正常；通用与对标历史总数分别为 8 和 54，联合查询总数 62，与分别筛选一致；一条实际历史的助手配置可读取；会话直达页、旧助手链接页、对标业务页均返回 200。地址栏清理的浏览器执行效果未单独进行真人浏览器验收，已由 URL 规则测试和源码核对覆盖。没有触发真实模型生成，未推送中央远程。验收脚本与测试日志保存在任务后端的受忽略 `.test-impact/`。
+
+## 主助手统一命名为专业版
+
+2026-10-17，汤少坤要求核查 `name` 与业务 ID 的用途；如果同名不会导致业务冲突，将两个顶层助手都命名为“专业版”。源码核查确认：
+
+- `AssistantManager` 以 `assistant_id` 注册和查找定义，Application 注册表也按完整 ID 确定归属；Sessions 保存和恢复该 ID。
+- 前端菜单的 key、选中比较、onChange、sessionStorage、创建请求和历史筛选均使用完整 ID；名称通过目录接口读取。历史条目继续显示应用与助手，例如“通用 · 专业版”。
+- `name` 同时进入 `AgentSpec`、日志、智能体树的 `display_name` 和协作消息的 `sender_name`。协作消息仍携带实例 `agent_id`，改名会改变其中的文字称呼。
+- 子智能体的 `spawn_agent(subagent_type)` 通过 `AssistantBundle.find_subagent_bundle()` 按名称选取角色，Manager 要求同一 Bundle 的子角色名称唯一。两个顶层助手未出现在子角色清单，本次同名不触发该限制。
+
+核查入口：后端 `harness/assistants/{base,manager,bundle}.py`、`harness/tools/spawn_agent.py`、`harness/agent_control.py`、`applications/{api,registry}.py`、`sessions/{service,agent_control}.py`（均位于 `app/modules/agent/`）；前端 `composer-controls.tsx`、`agent-playground.tsx`、`agent-playground-sidebar.tsx`（均位于 `frontend/components/agent-chat/`）。
+
+实现只修改 `GeneralAssistant.name`、`BenchmarkingAssistant.name` 及相应说明，业务 ID 保持 `general/default`、`benchmarking/default`，无需数据迁移。现有真实后端集成场景更新为相同中文名称，并验证选项回调仍分别得到两个 ID、历史归属展示正确；10 个场景全部通过。后端正式提交门禁通过，615 项业务测试通过，5 项 external 排除，业务回归耗时 15 分 1 秒。没有运行真实模型生成或浏览器视觉验收。
+
+前端测试提交 `b8d1388b89342425a0fa19e7ad28a107baf5f953`、后端名称提交 `46603b42` 均已合入开发机主工作区 `develop`。后端主干同期新增知识库待办说明 `2d1a1125`，任务工作树整合该文档后快进合入，最终运行版本为 `7ec2966f95f3cc3f2bd63b4c8102334a37c830dc`；整合未修改已验证的运行代码。
+
+北京时间 2026-10-18 00:04 重启前复查：其他 DARPA 任务分别整理 PR 和待办文档，没有使用同一实例执行业务或测试；主后端干净，主 fullstack 仅保留既有 `.vscode/settings.json` 修改。没有并行构建、测试或维护锁；业务库无 pending/running Agent、未完成评测、待处理操作或文档任务，4 个会话等待输入，执行 owner 为零，九个 Taskiq 队列 pending/lag 均为零。
+
+通过 `service/backend-start.sh` 重启后端，supervisor PID 为 `1800814`，API、业务 worker、维护 worker 和调度器全部就绪；本轮前端只有测试变化，无需重新构建。前端登录页与后端文档均返回 200。通过前端代理的鉴权只读验收确认两个完整 ID 均返回“专业版”，通用 8 条、对标 54 条历史分别可查，联合总数 62；实际会话配置、历史直达页、旧助手链接页及对标业务页均正常。未推送中央远程。
 
 ## 实施前排查依据
 
