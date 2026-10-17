@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-pr-review-scope-20261017
+    resource: conversation://codex/01a14a30-791e-79a2-a1fe-14dcdb5e69a5
+    author: human:tang-shaokun
   - id: published-pr-description-audit-20261017
     resource: ../../../research/darpa/pr-20261017/published-description-audit.md
     author: process:codex
@@ -26,7 +29,7 @@ sources:
 
 ## 2026-10-17 前后端 PR
 
-当日晚间，Jarvis 按本人要求重新核对已发布正文与代码，审核范围固定为前端 `4f8bd86c`、后端 `6d55497d`。发现待补充的说明涉及旧助手 ID 升级条件、知识文件默认目录变化、两端配套发布、账号与知识库限制、DARPA 导入入口、路由变化及验证结果；commit 按暂存差异、push 按累计引用差异选测，需要分别表述。真实配置模型复现确认旧 `default` 会校验失败；是否存在受影响业务数据尚未查询。本人指出另一个任务正在处理应用改名与二级菜单，读取进展及迁移代码后确认其当时处理 `test/* → general/*`，尚未进入上述 PR 版本，也未覆盖更早的无前缀 `default`、`persona`。具体证据与建议见[发布后表述复核](../../../research/darpa/pr-20261017/published-description-audit.md)。本轮未修改云效正文或 DARPA 代码；后续应以 PR 实际纳入版本复核。
+当日晚间，本人澄清本次审核关注“其他改动主题、功能、设计有没有体现在 PR 里”，不考虑迁移，并要求结合近期 DARPA 记忆。Jarvis 据此重新对照正文与固定代码，范围为前端 `4f8bd86c`、后端 `6d55497d`：判断一级主题基本齐全，前端漏写知识处理任务的失败重提、队列恢复和筛选操作；组件与工具展示扩展、调研方法分流及角色职责、评测题集与主持方式、业务判分原则四组设计需要补充。源码依据和建议句子见[功能与设计覆盖复核](../../../research/darpa/pr-20261017/published-description-audit.md)。用户引用的另一任务负责动态应用／助手目录、`test → general` 与二级菜单等，跟进快照显示已启动新版本并在验收，但不在上述固定 PR HEAD 中；以后实际纳入 PR 时再更新对应描述。本轮未修改云效正文或 DARPA 代码。
 
 根据本人确认的文案，使用开发机的 `generate-pr` Skill 创建[前端 PR #11「【Feat】完善 DARPA 知识库、对标协作与评测交互」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)和[后端 PR #32「【Feat】扩展 Agent Harness 与应用体系，完善知识库并新增评测能力」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)。两个独立仓库的源分支均为 `user/tangshaokun/20261017_feat_darpa_platform`，目标均为 `main`，读回状态为待合并。本任务未执行合并。基线、完整文案、主题来源与接口依赖见[PR 发布记录](../../../research/darpa/pr-20261017/README.md)。
 
