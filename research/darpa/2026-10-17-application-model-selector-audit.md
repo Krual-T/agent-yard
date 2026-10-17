@@ -1,6 +1,44 @@
-# DARPA application/model 选择与 test 改名排查
+# DARPA 应用／助手二级选择与 general 改名
 
 日期：2026-10-17，北京时间。任务来源：汤少坤要求排查 `test` 改名、`/agent` 的 application/model 二级选择，以及当前选择是否切换页面。
+
+## 已确认实现
+
+汤少坤查看可交互预览后明确要求“就是这个意思 开始改”。本次在 `fayu-dev-tsk` 的 `/home/tsk/projects/worktrees/darpa/assistant-display-name/darpa_fullstack` 及其独立后端工作树实施，两端分支均为 `dev/assistant-display-name`，合入目标均为主工作区 `develop`。
+
+只有 `/agent` 显示二级选择：左列应用，右列助手；当前分别为“通用 → 通用助手”和“对标镜鉴 → 对标镜鉴专业助手”。按钮位于发送按钮左侧，菜单向上展开并右侧对齐。其他页面继续固定助手，平行对话保留人物选择。
+
+后端新增需登录的 `GET /api/agent/applications`，复用应用注册表和 `AssistantManager.list_active()`，返回应用名称、顶层助手 ID 与本地化名称，以及默认联网、知识库能力。仅公开启用通用入口的应用，persona 继续走专用入口；子智能体不进入目录。前端不需要了解具体 Agent 类型，也不需要随新增助手修改固定 ID 清单。新建请求按真实注册信息校验；未知 ID 与子助手 ID 返回 400，已有撤下助手的历史仍可读取。
+
+应用目录与注册从 `test` 改为 `general`：主助手为 `general/default`，名称“通用助手”；专属研究助手为 `general/researcher`。general 保留默认联网开启，benchmarking 默认联网关闭且不显示知识库选择。`default` 仅用作内部标识，二级菜单显示 `AssistantDefinition.name.zh`。
+
+选择更新 URL 和新会话配置，保持 `/agent`，不再通过 React `key` 重新创建整个对话组件。草稿、附件、联网与知识库选择保留；不支持知识库的助手不会携带该 scope。已有会话固定助手。历史列表请求按助手与人物范围隔离，旧请求迟到不会覆盖新选择。旧 `test/default` 链接重定向为 `general/default`，保留 `thread` 及其他查询参数。
+
+### 历史数据与迁移
+
+迁移 `20261017_0057` 精确更新 `agent_sessions_thread` 的 `assistant_id`、`subagent_type`、`config.assistant_id`、`runtime_config.config.assistant_id`、`runtime_config.subagent_id`，以及 `checkpoints.metadata.assistant_id`，并更新数据库默认值。只映射 `test/default` 和 `test/researcher`，支持 downgrade；消息正文、其他应用、父子关系、沙箱和 checkpoint ID 保留。
+
+开发数据库迁移前为 `20261016_0056`：8 个旧主会话、2 个子会话，10 处 config、8 处 runtime_config 和 491 处 checkpoint metadata 使用 `test/default`；checkpoint 二进制内容没有旧 ID。更早遗留的 `default`、`persona` 标识保持本次范围之外。
+
+真实独立 PostgreSQL 迁移测试通过，覆盖主子会话、已删除会话、恢复请求、正文与其他 metadata 保留、沙箱及父子关系和 downgrade。前端 97 项测试通过，其中真实后端入口包含 7 个场景；TypeScript、相关 ESLint 与差异检查通过。后端目录、注册与能力定向测试 28 项通过；正式提交门禁通过 48 项治理检查和 723 项业务测试，5 项 external 按规则排除，业务回归耗时 16 分 27 秒。
+
+### 合入与开发环境验收
+
+前端提交 `7a820e6eda3dec44941cd972539fadf19c1395ef`、后端提交 `e10dd55d4140632fd287c4b32d785704ff31de94` 已分别快进合入开发机主仓库 `develop`，已核对包含关系。两处任务工作树干净；主 fullstack 只保留原有 `.vscode/settings.json` 修改，主 backend 干净。
+
+北京时间 22:25 停服前确认：其他 DARPA 活跃任务进行文案审核和原型设计，没有使用开发实例；业务库无 pending/running Agent、未完成评测、待处理操作或文档任务；4 个会话等待用户输入，执行 owner 为零，九个 Taskiq 队列 pending/lag 为零。相关测试已结束，service 无其他维护锁，主工作区无未交付运行代码。
+
+通过 `service/run.sh stop` 停止前后端后，22:27 执行 Alembic 升级至 `20261017_0057`，随后使用 `service/frontend-build.sh` 和 `service/run.sh` 构建并启动。前端旧连接超过既有 45 秒收尾期限，由服务脚本核对进程身份后终止；后端正常收尾。迁移后只读盘点确认 8 个主会话、2 个子会话保留，所查结构与二进制字段已无 `test/default`、`test/researcher`，artifact 旧前缀数量为零。
+
+正式构建通过，前端运行 `7a820e6e`，Build ID 为 `QZ3xKPbug5dAAauV1QOdC`，PID `1565301`；后端运行 `e10dd55d`，supervisor PID `1564076`，API、业务 worker、维护 worker和调度器均就绪。7000 登录页、7006 文档与 OpenAPI 返回 200。
+
+使用短期、仅驻留内存的鉴权信息进行只读 HTTP 验收：7006 后端与 7000 前端代理均返回两组正确应用／助手名称和能力，匿名目录请求返回 401；8 个通用主会话全部可列出、助手可用且历史读取成功。旧链接的页面响应包含 Next.js `replace` 跳转指令，目标为 `general/default` 且保留原 `thread`。现有 `AuthGuard` 先渲染身份检查，因此该指令通过 Flight 响应交给客户端，原始 HTTP 状态为 200。此项确认了服务器返回的跳转指令，未进行浏览器执行后的视觉或交互复验。
+
+没有调用真实模型进行新对话，也未推送中央远程。门禁、迁移与只读验收脚本保存在开发机任务后端工作树受忽略的 `.test-impact/`，未保存鉴权信息。
+
+## 实施前排查依据
+
+以下记录对应改造前版本，用于说明本次改动的触发原因和核查依据。
 
 ## 核查位置与范围
 
@@ -8,13 +46,13 @@
 - 前端仓库：`/home/tsk/projects/darpa_fullstack`，`develop@4f8bd86cb28bec20a83e19d33f64ecc20e4d013b`。
 - 后端仓库：`/home/tsk/projects/darpa_fullstack/darpa_backend`，`develop@9b35c638e2bbfa76069065ec18e3225235943cc1`。
 - 实读上述仓库源码及运行中后端 `http://127.0.0.1:7006/openapi.json`。前端行为结论来自源码调用关系，未进行正常浏览器交互复验。
-- 初次排查为只读操作；随后按本人要求修改 `BenchmarkingAssistant.name`。application ID 改名和前端二级菜单尚未实施，业务数据保持原样。fullstack 原有 `.vscode/settings.json` 修改保留。
+- 初次排查为只读操作；随后按本人要求修改 `BenchmarkingAssistant.name`。当时尚未实施 application ID 改名和前端二级菜单，业务数据保持原样。fullstack 原有 `.vscode/settings.json` 修改保留。
 
 下文文件位置均相对于上述对应仓库；行号对应核查版本。
 
 ## 用户要求的语义
 
-汤少坤希望一级选择 application，二级选择 model，后台可以对应不同 Agent 实现。`default` 是定义的内部标识，二级菜单展示对应 `AssistantDefinition.name` 的本地化名称；本人指定 `benchmarking/default` 的名称为“对标镜鉴专业助手”，所属 application 展示“对标镜鉴”。前端按公开选项显示和提交选择，无需了解具体 Agent 实现类型。本人希望把 `test` 改为 `general` 或其他合适名称，application ID 改名仍在讨论中。
+汤少坤希望一级选择 application，二级选择 model，后台可以对应不同 Agent 实现。`default` 是定义的内部标识，二级菜单展示对应 `AssistantDefinition.name` 的本地化名称；本人指定 `benchmarking/default` 的名称为“对标镜鉴专业助手”，所属 application 展示“对标镜鉴”。前端按公开选项显示和提交选择，无需了解具体 Agent 实现类型。初次排查时本人提出把 `test` 改为 `general` 或其他合适名称。
 
 当前后端已具有以下关系：
 
@@ -88,7 +126,7 @@
 - 菜单选择与历史列表筛选分别表达；已有会话继续显示其实际使用的 application/model。当前固定会话助手的规则可以继续保留，切换在新会话进行。
 - 对标镜鉴、平行对话的专属页面继续使用共同会话能力，并固定相应应用；人物入口保留人物选择要求。
 
-以上菜单与目录接口是排查建议，尚未实施。未来 model 的具体算法、工具与 Agent 组织方式可以由后端独立决定。
+以上为初次排查提出的交互与职责，实施结果见本文开头。未来 model 的具体算法、工具与 Agent 组织方式由后端独立决定。
 
 ## 助手显示名称修改
 

@@ -7,7 +7,7 @@ generated:
   by: process:codex
 sources:
   - id: owner-application-model-selection-20261017
-    resource: conversation://lifekernel/2026-10-17-darpa-application-model-selection
+    resource: conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b
     author: human:tang-shaokun
   - id: application-model-selector-audit-20261017
     resource: ../../../../research/darpa/2026-10-17-application-model-selector-audit.md
@@ -56,7 +56,7 @@ sources:
 
 # DARPA Agent 角色、资源与平行对话
 
-截至 2026-10-15，业务应用已包括 test、persona、benchmarking；早期只有 chat/persona 的注册快照已由后续实现替代。异步协作另见[消息机制](async-messaging.md)。
+2026-10-17 本次实现将业务应用 `test` 改名为 `general`，应用定义包括 general、persona、benchmarking。异步协作另见[消息机制](async-messaging.md)。
 
 ## 核心对话、工具展示与应用界面
 
@@ -71,7 +71,7 @@ sources:
 | 对象 | 职责 |
 | --- | --- |
 | `AgentChatPage` 与 `useAgentChat` | 共用会话、流式事件、文件及智能体导航；页面允许应用覆盖欢迎区、建议问题、消息列表和输入框 |
-| 应用配置与输入区域 | `applications.ts` 保存应用 ID、显示名称及默认配置；`ConversationInput` 连接共享草稿逻辑与提问卡片，`ChatComposer` 通过 children 组合智能体、联网和知识库控件 |
+| 应用配置与输入区域 | `/agent` 从后端目录取得应用、助手名称与能力；`applications.ts` 保留专用页面配置。`ConversationInput` 连接共享草稿逻辑与提问卡片，`ChatComposer` 通过 children 组合智能体、联网和知识库控件 |
 | 工作区交互 | `useChatWorkspace` 共用文件打开、子智能体选择、标签切换与切换会话后的状态清理；页面分别决定布局 |
 | `ToolPresenter` 与 26 个工具类 | 解释每种工具公开输入、输出和业务结果；通过 `getOutcome/getSummary/getDetails/getHover/getAction/getPlacement/getGroupContribution` 生成结构化展示与组贡献 |
 | 工具注册表与 React View | 注册 `{ presenter, View }`；组件负责布局、样式与交互，应用可覆盖 View，语义和公开边界共用 |
@@ -90,23 +90,25 @@ sources:
 
 2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../../../../research/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
 
-### 应用入口与智能体选择（2026-10-16）
+### 应用入口与智能体选择（2026-10-17）
 
-2026-10-17，汤少坤进一步要求 `/agent` 采用 application/model 二级菜单，后台可对应不同 Agent 实现，前端无需了解具体实现类型。本人进一步明确展示使用 `AssistantDefinition.name` 的本地化名称，`default` 保留作内部标识；一级“对标镜鉴”，二级“对标镜鉴专业助手”，并要求将 `benchmarking/default` 的 `name` 改为该名称。本人希望把 `test` 改为 `general` 或其他合适名称；application ID 尚未最终确定，Jarvis 建议使用 `general`。
+2026-10-17，汤少坤要求 `/agent` 采用 application/model 二级菜单，二级对应后端可独立实现的助手，前端无需了解具体 Agent 类型。本人明确名称读取 `AssistantDefinition.name`，`default` 保留作内部标识；只有 `/agent` 显示菜单，其他页面继续固定助手。查看可交互预览后，本人确认“就是这个意思 开始改”，实施采用 `general` 作为通用应用 ID。[本人要求与确认](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
 
-同日本人明确：只有 `/agent` 显示上述二级选择菜单，其他页面均不显示，继续使用各自绑定的助手；并要求先查看可交互的样式预览。此范围是已确认需求，菜单实现尚未完成。[本人要求](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
+本次实现的两级选项为“通用 → 通用助手”和“对标镜鉴 → 对标镜鉴专业助手”，主助手 ID 分别为 `general/default`、`benchmarking/default`。菜单位于发送按钮左侧，向上展开；点击左列应用更新右列助手，点击助手完成选择。平行对话继续要求具体人物，从专用页面进入。
 
-当日核查开发机 fullstack `4f8bd86c`、后端 `9b35c638` 及运行中 OpenAPI：选择会通过 `history.replaceState` 修改 `assistant` 参数，路径保持 `/agent`；`AgentChatPage` 使用 assistant ID 作为 React `key`，因此会重新创建整个对话组件，切换欢迎内容、历史列表和应用配置。草稿文字与附件保留，联网状态与知识库选择重新初始化。已有会话固定助手。
+新目录接口 `GET /api/agent/applications` 需要登录，复用应用注册表与 `AssistantManager.list_active()`，返回应用名称、顶层助手 ID 与本地化名称，以及默认联网和知识库能力。后端控制目录可见性，persona 与子智能体不进入通用菜单。前端与新建请求移除固定 ID 清单；请求按真实注册表校验，默认历史查询与标题资格随注册信息处理，同一应用可以提供多个顶层助手。
 
-后端应用定义已支持多个顶层 `assistant_ids`；前端类型、后端请求校验、默认历史筛选和标题资格仍列举固定 ID，公开接口未提供 application/model 目录。后续改造需连同这些限制处理，并核查 `test` 改名涉及的存量主子会话与恢复状态。具体证据、文件位置及建议见[application/model 选择排查](../../../../research/darpa/2026-10-17-application-model-selector-audit.md)。
+选择更新 `/agent` 的 URL 和新会话配置，保持对话组件实例，保留草稿、附件、联网与知识库设置；不支持知识库的助手不发送该 scope。已有会话固定助手。general 默认联网开启，benchmarking 默认关闭；历史列表请求按助手和人物隔离，旧响应不会覆盖新选择。旧 `test/default` URL 保留 `thread` 并重定向为 `general/default`。
 
-当前已有内部 `AssistantManager.list_active()`，以及返回某个会话主子智能体的 `GET /api/agent/threads/{thread_id}/agents`；后者的 `display_name` 取自定义的 `name.zh`。二级菜单可复用现有定义和注册信息，公开的可选目录入口仍需补充。
+迁移 `20261017_0057` 更新明确保存助手 ID 的会话、恢复配置和 checkpoint metadata 字段；`test/researcher` 同步改为 `general/researcher`。消息正文、父子关系、沙箱与 checkpoint ID 保留。真实 PostgreSQL 升级、恢复和降级测试已通过。前端 97 项测试通过，其中真实后端入口包含 7 个场景；后端门禁 48 项治理检查、723 项业务测试通过，5 项 external 排除；TypeScript、相关 Lint 和正式构建通过。
 
-后端名称修改已形成提交 `6d55497d` 并快进合入开发机 `develop`，48 项治理检查及 607 项业务测试通过，5 项 external 排除。真实注册表读取返回“对标镜鉴专业助手”。当日 10:30 确认共享实例无执行中业务后，通过统一入口重启后端，API 与后台进程就绪，前后端 HTTP 入口正常。当前前端菜单仍使用本地应用名称配置；application ID 改名、二级菜单及公开助手目录接口尚未实施。验证与运行边界见上述排查记录。
+前端 `7a820e6e`、后端 `e10dd55d` 已合入开发机两仓库的 `develop`，完成迁移并经既有 service 入口重启生效。原 8 个主会话和 2 个子会话保留，所查字段中的旧 ID 清零；鉴权后的后端及前端代理目录、8 个主会话历史读取通过，旧链接响应包含保留 `thread` 的 Next.js 跳转指令。前后端 HTTP 入口正常，未进行浏览器视觉复验或真实模型新对话。完整实现、版本与验收边界见[应用／助手选择实施记录](../../../../research/darpa/2026-10-17-application-model-selector-audit.md)。
+
+改造前源码核查确认，选择时 URL 仍在 `/agent`，页面变化来自 assistant ID 被用作 React `key`，导致整个对话组件重新创建。原有草稿与附件能够恢复，联网和知识库设置会重新初始化；公开接口当时只有会话内主子智能体查询，没有全局可选目录。这些现象是本次改造的依据。
 
 汤少坤要求继续整理共享组件，并明确对标页面发送 `benchmarking/default`、平行对话同样绑定其智能体 ID，`/agent` 输入区域提供多个智能体选项，界面使用可读名称。[本人要求](conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe)
 
-前端提交 `ea146682` 已合入开发机 fullstack 的 `develop`，正式构建通过，并经既有 service 入口启动在 7000 端口。对标入口固定使用 `BENCHMARKING_CHAT`；人物入口使用 `PERSONA_CHAT` 并传具体 `persona_id`。通用入口显示“通用助手”和“对标镜鉴”，分别对应 `test/default` 与 `benchmarking/default`，选择保存在 URL 的 `assistant` 参数中。已有会话固定智能体，新建会话后可以选择；切换时保留未发送文字和已上传附件。人物助手需要具体人物信息，继续由平行对话入口提供。
+2026-10-16 的前端提交 `ea146682` 完成应用专用入口与共享对话能力，已合入并构建启动。对标入口使用 `BENCHMARKING_CHAT`；人物入口使用 `PERSONA_CHAT` 并传具体 `persona_id`。当时通用入口采用单层选择，后续由上面的二级目录选择替代。
 
 `useAgentChat` 接收应用入口提供的搜索默认值及知识库能力，移除按 benchmarking、persona ID 判断业务配置的分支。普通对话与平行对话复用 `useChatInput`、`useChatWorkspace` 和 `ConversationInput`；输入框的附件参数整体可选，联网、知识库与智能体选择通过组件组合提供。TypeScript、相关 ESLint、3 项新增组件与工作区回归及 20 项现有提问、引用和文件相关回归通过；这些检查不代表真实模型对话或浏览器交互验收。[实施核对](command://ssh/fayu-dev-tsk/2026-10-16-agent-ui-composition)
 
