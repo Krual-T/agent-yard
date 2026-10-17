@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: async-motivation-reflection-20261018
+    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
   - id: reasoning-display-verification-20261017
     resource: command://ssh/fayu-dev-tsk/2026-10-17-langfuse-reasoning-display
     author: system:jarvis
@@ -40,6 +43,12 @@ sources:
 ---
 
 # DARPA 异步子智能体与消息投递
+
+## 15 日改造动机（2026-10-18 回述）
+
+本人在补 15 日复盘时说明，早就想加入异步子智能体，但 DATGS 已有很多用户，改动成本高。DARPA 的相关能力从 DATGS 迁移而来，这次在新系统里进行了自己的尝试。动机同时包括现实体验问题与未来能力准备：据本人转述，DATGS 很多用户觉得模型响应慢、执行时间长；本人判断，等待几乎都卡在子智能体同步执行上。同时，希望异步协作为以后模拟能力提供底层支持。[本人回述](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+
+本人还认为其他 Harness 普遍采用异步子智能体应有其原因，将此作为设计参考。这里保留为本人观察与判断，未独立核验所有 Harness 的实现。上述补述说明选择这项改造的理由，不代表本轮已通过运行记录测量出瓶颈占比、确认异步改造的实际提速，或已经实现模拟能力。
 
 ## 全面调研未委派的实例（2026-10-16）
 
