@@ -28,13 +28,20 @@ sources:
   - id: feishu-routing-release
     resource: git:8ec0818
     author: agent:jarvis
+  - id: feishu-single-entry-requirement
+    resource: conversation://codex/01a14fc4-6d98-7320-a7aa-11f17af33207
+    author: human:tang-shaokun
+  - id: official-suite-layout
+    resource: https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/layout.go
+  - id: official-skills-update
+    resource: https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go
 ---
 
 # LifeKernel 技能地图与整理建议
 
 2026-10-17，汤少坤在完成产品经理技能分层后，提出仓库技能较多、感觉混乱，希望梳理。以下地图保留当日盘点；2026-10-18，飞书已按本人确认的“一个总入口 + 一套全局技能”完成整理，见飞书小节。其他整理建议仍是 Jarvis 的判断，尚未作为新的技能规则实施。
 
-当前判断：按技能来源、任务职责和维护位置管理能力；飞书副本与路由歧义已处理。原盘点的 13 个仓库入口多数有不同的任务目标，暂不把它们全部包进一个总入口。没有统计使用频率，也没有证据说明某项能力已经无用。
+当前判断：按技能来源、任务职责和维护位置管理能力；飞书副本与路由歧义已处理，10 月 19 日明确的单入口随官方更新要求仍待实施。原盘点的 13 个仓库入口多数有不同的任务目标，暂不把它们全部包进一个总入口。没有统计使用频率，也没有证据说明某项能力已经无用。
 
 ## 2026-10-17 的数量与来源盘点
 
@@ -99,6 +106,14 @@ sources:
 
 判断变化：10 月 17 日曾建议以仓库版为整理基线；10 月 18 日核对全局版与 CLI 配套关系后修正。此前仓库与 Claude 两套目录的 338 个文件完全相同，仓库与全局 25 个同名入口中有 22 个正文不同。这解释了此次保留全局业务源、移除旧副本的选择。[本人要求](conversation://codex/01a14ec4-4f06-7251-945a-75602bef51c6) [版本核对](command://lark-cli/2026-10-18-embedded-skills-comparison)
 
+### 飞书后续要求：单入口发现与官方同步，尚未实施
+
+2026-10-19，汤少坤明确要求：初始化对话只暴露一个飞书总入口，业务技能在需要时查找读取；官方新增技能和更新已有技能也要同步。当前逐路径禁用 28 个入口只能覆盖已知集合，新增技能可能成为新的独立入口；自有固定路由表也不会随官方自动扩展。
+
+Jarvis 的建议是使用官方 `lark-suite` 布局。本机 `lark-cli 1.0.98` 已支持 `update --skills-layout suite`；当日只读检查官方发布归档，确认包含一个顶层 `SKILL.md` 和 28 个嵌套 `GUIDE.md`。官方同步实现会保留 suite 布局、从官方清单纳入新增技能并更新配套路由，同时移除已安装的官方独立入口。方案应让官方入口接替自有固定路由，避免并存两个飞书入口。[布局实现](https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/layout.go) [官方同步逻辑](https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/sync.go)
+
+更新时效需要单独实现：普通 `lark-cli update` 在 CLI 版本与已记录状态一致时会跳过技能同步，不能据此保证同版本的技能内容更新。后续需覆盖这类刷新，并明确按需或定时触发、同步失败的处理；`--force` 能触发重新同步，但也会重装 CLI。这里只记录需求和候选方案，尚未切换布局、升级 CLI 或创建自动更新任务。[更新实现](https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go)
+
 ### 文件读取与办公插件的任务边界
 
 `read-local-documents` 的描述覆盖 Word、PPT、Excel、CSV、PDF 的读取和分析；宿主插件也覆盖其中多个任务。现有正文提示了版式、图表与公式可能丢失，但入口仍容易同时命中。
@@ -119,6 +134,6 @@ sources:
 
 ## 后续整理的验收与回退
 
-飞书结构与路由整理已完成；文档读取边界和科研入口仍是待决定的建议。前端四项属于本人明确安装的用户级技能，安装依据见[前端技能记录](frontend-development-skills.md)，不借仓库分类将其迁移或停用。插件与系统技能由各自来源管理。
+飞书副本清理已完成，单入口随官方更新仍待实施；文档读取边界和科研入口仍是待决定的建议。前端四项属于本人明确安装的用户级技能，安装依据见[前端技能记录](frontend-development-skills.md)，不借仓库分类将其迁移或停用。插件与系统技能由各自来源管理。
 
 后续若实施其他建议，验收应围绕改变的行为：文字摘要和公式分析能选择不同的主导技能；科研入口能按找论文、读论文、写章节等实际意图定位手册。先保存既有忽略目录及相关配置的可恢复副本，自有规则用独立 Git 提交保存，失败时恢复对应路径和配置。
