@@ -1,6 +1,8 @@
 # LifeKernel 飞书日志更新记录
 
 ## 2026-10-18
+* **Update**: Generated [2026-10-17 日事实记录](/days/2026/10/2026-10-17/facts.md) and [analysis](/days/2026/10/2026-10-17/analysis.md).
+* **Update**: Generated [2026-10-17 日事实记录](/days/2026/10/2026-10-17/facts.md) and [analysis](/days/2026/10/2026-10-17/analysis.md).
 * **Update**: Generated [2026-10-16 日事实记录](/days/2026/10/2026-10-16/facts.md) and [analysis](/days/2026/10/2026-10-16/analysis.md).
 * **Update**: Generated [2026-10-15 日事实记录](/days/2026/10/2026-10-15/facts.md) and [analysis](/days/2026/10/2026-10-15/analysis.md).
 * **Update**: Generated [2026-10-14 日事实记录](/days/2026/10/2026-10-14/facts.md) and [analysis](/days/2026/10/2026-10-14/analysis.md).
