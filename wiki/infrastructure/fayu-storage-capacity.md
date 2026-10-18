@@ -22,6 +22,9 @@ sources:
   - id: followup-cleanup
     resource: command://ssh/fayu-dev-tsk/2026-10-18-followup-worktree-cleanup
     author: system:jarvis
+  - id: test-copy-removal-and-pr-check
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-test-copy-removal-and-pr-check
+    author: system:jarvis
   - id: earlier-capacity
     resource: fayu-langfuse-performance.md
     author: system:jarvis
@@ -94,11 +97,24 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 | `IUMfEDtPCw63cddjszJcog` | PNG 图片，825 × 569 | 165,309 字节 |
 | `zSKG0fkjYqgpi_hQPHlslw` | PNG 图片，1871 × 813 | 92,164 字节 |
 
-三文件备份位于上述备份目录的 `delivery-unique-files/` 下，保留从 `data/knowledge/objects/` 开始的完整原相对路径。两张图片未进行视觉内容判断。
+三文件曾单独备份到上述备份目录的 `delivery-unique-files/` 下，保留从 `data/knowledge/objects/` 开始的完整原相对路径；14:34 按本人进一步要求删除，见下节。两张图片未进行视觉内容判断。
 
-用途追查确认：三文件来自 2026-10-09 [真实材料导入演示](../../research/darpa/2026-10-09-real-material-demo.md)中的同一份 `SPRINT-_HR001123S0031_Final.docx`，属于 `DARPA test 知识库` 的早期解析产物。Markdown 第 878、884 行分别通过 `resource://` 引用上述两个 PNG。正文用于阅读展示、分段、摘要与检索索引，图片用于展示、OCR 和图片描述处理。这份文档于 10 月 10 日在主目录完成[重新解析与图片处理修复](../../research/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)；[10 月 16 日评测发布记录](../../research/darpa/benchmarking-eval/release-20261016.md#资料基线)确认旧测试库已无文档，评测资料已对应主知识库。三文件作为历史解析副本备份保留。
+用途追查确认：三文件来自 2026-10-09 [真实材料导入演示](../../research/darpa/2026-10-09-real-material-demo.md)中的同一份 `SPRINT-_HR001123S0031_Final.docx`，属于 `DARPA test 知识库` 的早期解析产物。Markdown 第 878、884 行分别通过 `resource://` 引用上述两个 PNG。正文用于阅读展示、分段、摘要与检索索引，图片用于展示、OCR 和图片描述处理。这份文档于 10 月 10 日在主目录完成[重新解析与图片处理修复](../../research/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)；[10 月 16 日评测发布记录](../../research/darpa/benchmarking-eval/release-20261016.md#资料基线)确认旧测试库已无文档，评测资料已对应主知识库。
 
 `benchmark-dataset-release` 两个工作树继续保留：`sandbox-squid-proxy` 仍挂载其后端 `docker/sandbox/squid.conf`，其他用户的 `sandbox-session-2a1f5881` 仍在运行。本轮未迁移绑定或重启代理。12:10 验收时 Langfuse 返回 `OK / 4.59.0`，DARPA 前端 `/login`、后端 `/docs` 均为 HTTP 200；Langfuse 依赖容器和代理健康，容器身份、启动时间和重启次数与清理前一致。
+
+### 删除测试副本与核对 PR（14:34）
+
+本人确认旧测试解析文件无需保留并要求删除。已删除 `delivery-unique-files/` 中上述三个文件及空目录，同时从 `darpa-delivery-ingestion/local-files.tar.gz` 中移除三个同路径副本。压缩包其余 40 个文件逐字节核对保持一致，其中包含原始 `SPRINT-_HR001123S0031_Final.docx`，需要时可以重新解析；本轮备份已不再保存这三个早期解析文件。
+
+通过云效 `yx pr view` 和 Git 远程分支查询，核对仍保留的 `benchmark-dataset-release` 前后端工作树。两边工作树均干净，HEAD 均为相应 PR 最新来源分支的祖先；工作树可达、PR 不可达的提交数量均为 **0**。
+
+| 仓库 | 工作树 HEAD | PR 远程来源分支 HEAD | PR 与状态 |
+| --- | --- | --- | --- |
+| fullstack | `4e52c12ed21198cf276baf77250d053aba340a5c` | `f9c72961b859a0f6daec1e12fda25406ecadb0ec` | [前端 #11](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)，待合并、无冲突 |
+| backend | `17161a73868590ed0d1117451ea8a0fd080d196e` | `f61ca9af17d1b0040be4720db48c28f91127058c` | [后端 #32](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)，待合并、无冲突 |
+
+两个 PR 的来源分支均为 `user/tangshaokun/20261017_feat_darpa_platform`，目标均为 `main`。工作树提交已完整进入 PR；PR 自身尚未合并到 `main`。同次核对确认共享代理仍健康运行并挂载上述后端配置，因此两个工作树继续保留。
 
 ### 恢复入口
 
@@ -108,7 +124,6 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 - `darpa-removed.tsv`：实际移除的 57 个 DARPA 工作树及其 HEAD、分支。
 - `langfuse-worktree-configs.tar.gz`：Langfuse reasoning 工作树原有的本地工具配置。可能含私有配置，仅留开发机备份，不进入 Git。
 - `followup-worktrees/candidates.json`、`followup-worktrees/removed.tsv`：继续清理的 12 个工作树、HEAD、分支与实际删除记录。
-- `followup-worktrees/delivery-unique-files/`：上述 3 个解析文件的独立备份。
 - `followup-worktrees/conversion-cleanup/source-and-records.tar.gz`、`followup-worktrees/test-policy-20261014/source-and-records.tar.gz`：两个 Git 故障现场的源码与记录，已通过 `tar --compare` 核对。依赖与构建缓存不在归档范围内。
 - `followup-worktrees/` 各任务子目录：暂存／未暂存补丁、必要本地文件归档和 Git 工作树元数据；另保存前后工作树、磁盘、主仓库与容器状态供查阅。
 
