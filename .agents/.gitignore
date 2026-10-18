@@ -18,6 +18,12 @@ skills/*
 !skills/product-management/
 !skills/product-management/**
 skills/product-management/references/.library/
+!skills/feishu-lark-hub/
+!skills/feishu-lark-hub/**
+skills/feishu-lark-hub/references/.library/
+!skills/research-starter-kit/
+!skills/research-starter-kit/**
+skills/research-starter-kit/references/.upstream/
 !skills/research/
 !skills/research/**
 !skills/output-style/

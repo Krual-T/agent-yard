@@ -16,6 +16,14 @@
 !.agents/skills/product-management/
 !.agents/skills/product-management/**
 .agents/skills/product-management/references/.library/
+!.agents/skills/feishu-lark-hub/
+!.agents/skills/feishu-lark-hub/**
+.agents/skills/feishu-lark-hub/references/.library/
+!.agents/skills/research-starter-kit/
+!.agents/skills/research-starter-kit/**
+.agents/skills/research-starter-kit/references/.upstream/
+!.agents/skills/read-local-documents/
+!.agents/skills/read-local-documents/**
 !.agents/skills/research/
 !.agents/skills/research/**
 !.agents/skills/output-style/
