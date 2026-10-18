@@ -26,6 +26,12 @@ sources:
   - id: sqlite-state-approval
     resource: conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc
     author: human:tang-shaokun
+  - id: multi-host-title-diagnosis
+    resource: conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf
+    author: agent:jarvis
+  - id: installed-title-routing-code
+    resource: command://codex-desktop/2026-10-18-title-host-routing
+    author: system:local
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
@@ -117,6 +123,14 @@ sources:
 汤少坤随后明确要求“改”。按已说明的方向将可见反馈缩为“请按标题整理技能补做当前对话的标题确认，完成后结束。”；失败提示改为“标题确认未完成，本轮不再重试。”。详细限制保留在已有 Skill 的当前对话模式，并在 Skill 描述中明确“标题整理技能”对应这一能力；成功后要求直接结束，不再单独播报标题维护结果。反馈仍然可见，没有使用未实现的隐藏参数。[本人批准与实施](conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc)
 
 提交 `fdcd09f` 已快进合入插件仓库 `main`，本机安装版本为 `0.5.3+local.20261018`。41 项测试与 Skill 校验通过，安装文件与提交一致；独立 app-server 确认三个 Hook 均启用、受信任且指向 0.5.3。没有改动 SQLite 状态或检查节奏。实际续跑时的短反馈显示与模型停止额外播报仍待后续交互观察；Fayu 未更新。仅回退文案可重新安装 `6d47478` 的 0.5.2，沿用同一 SQLite 状态。
+
+## 2026-10-18 本地与 DT-Home 同时匹配导致标题失败
+
+本次当前对话调用 `set_thread_title`，省略 `threadId` 后仍返回 `Ambiguous Codex thread id`，匹配宿主为 `local` 和 `remote-ssh-codex-managed:DT-Home`，未取得标题写入成功回执。当前 `ssh -G DT-Home` 确认目标仍是本机用户经 `localhost:22` 回连；两个入口共用会话的用途与历史见[设备与访问](../infrastructure/devices-and-access.md)。[实际报错](conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf)
+
+只读检查已安装 App `26.1007.21434` 的 `/usr/lib/chatgpt/resources/app.asar`，在 `webview/assets/app-initial-ed5807835d97.js` 中确认：标题工具 schema 没有 `hostId`，标题处理函数 `FNi` 调用宿主解析函数 `YW` 时只传 `scope`、`threadId`；`YW` 已支持 `preferredHostId`，但未收到它时会跨已连接宿主查找，同一 ID 多处可读就抛出上述错误。因此这是此版本 App 标题工具未传递宿主造成的消歧缺口，重复改名或只调整标题插件规则不能消除它。[代码核验](command://codex-desktop/2026-10-18-title-host-routing)
+
+同一安装包的侧栏手动改名动作会使用条目的 `hostId`，或界面解析出的宿主，直接调用对应 manager 的 `setThreadTitle`，不经过上述跨宿主查找再写入的路径。可将手动改名作为临时办法；本次只验证实现，没有操作 UI，不记为实际改名成功。修复自动标题应让 App 标题动作沿用调用宿主，或暴露并传递明确的宿主参数；当前未修改 App、插件或连接配置。应保留本人为两地接续会话而配置的 DT-Home 入口，不把删除连接、拆分会话目录当作已验证修法。
 
 ## 维护与退出
 
