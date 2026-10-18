@@ -20,7 +20,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 ## 进入 Git
 
-- 项目指令、自动化说明和依赖定义：`AGENTS.md`、`CLAUDE.md`、`AUTOMATIONS.md`、`pyproject.toml`、`uv.lock`。
+- 项目指令、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。
 - LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/evolve-life-kernel/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
 - 飞书总入口 `.agents/skills/feishu-lark-hub/SKILL.md` 由 LifeKernel 跟踪；其业务技能从本机 `~/.agents/skills/lark-*/` 按需读取，第三方正文不复制进仓库。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。

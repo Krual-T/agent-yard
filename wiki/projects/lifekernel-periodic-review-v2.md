@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: periodic-automation-model-and-docs-20261019
+    resource: conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd
+    author: human:tang-shaokun
   - id: daily-review-completion-20261017
     resource: ../../feishu/logs/evidence/daily/2026/10/2026-10-17/review/manifest.json
     author: process:lifekernel-report
@@ -71,9 +74,6 @@ sources:
   - id: report-skill
     resource: ../../.agents/skills/periodic-review/SKILL.md
     author: system:lifekernel
-  - id: automation-ledger
-    resource: ../../AUTOMATIONS.md
-    author: system:lifekernel
   - id: day-profile
     resource: ../../.agents/skills/periodic-review/references/day-report.md
     author: process:codex
@@ -101,6 +101,8 @@ sources:
 周期复盘用于帮助汤少坤理解并收束已经发生的一天，而不是生成工作汇报或固定模板。事实层负责保真，阅读层负责恢复真正有分量的经历、关系与自然延续；周、月、年是否继续投入，由真实阅读价值决定。
 
 ## 已确认决定
+
+- 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。当前模型与调度从 Codex App 自动化配置核查，执行流程查看[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
 
 - 2026-10-18 本人要求将 DARPA 前后端仓库接入复盘，明确需要考虑多个 worktree。新增范围为 `fayu-dev-tsk` 上 `/home/tsk/projects/darpa_fullstack` 与独立后端仓库 `darpa_backend` 的已提交 Git 变更；两仓库独立采集，同仓库跨分支和工作树按提交 OID 去重，包含已登记的游离 HEAD。此次不新增 DARPA Codex 会话、未提交内容或独立 clone。[本人授权](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
 
@@ -151,7 +153,7 @@ sources:
 - 已恢复4日RAG部署/解析链路排查与蓝藻增强准备，5日本人对相近论文、两个实质模块和毕设方向的担忧，6日本人明确项目交付与论文分开、纠正pooled回退及遗漏训练策略，并要求验证路由是否真会选择。7日本人进一步要求用增强train训练、val选模、增强test评测，报告重点改为实际路由/pooled/理论上限，不再例行报告方差；后续目标冲突与utility仅保留助手分析/实现边界。内部派发不归本人、成绩声明不升格验证。不能再问已回答的“项目是否继续”，也不把复盘转为新实验。多次方向纠正对本人体验的影响尚未表达，不预设负担或压力。
 
 - 2026-10-02 从九月月报“内容好像都没啥用”的反馈，讨论日周月年职责和本人参与，最终先落地晚间日报对话流程。周月年仍聚合正式下级facts，尚未给它们另设对话时间或停用自动化。KPT/GRAI/GTD等作为讨论参考，不强制成模板。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [九月月分析](../../feishu/logs/months/2026/2026-09/analysis.md)
-- 每日自动化已改名为“LifeKernel 每晚复盘准备”，保留原本地项目绑定、模型和通知策略；App热同步后下次实际运行是2026-10-02 23:30:37（北京时间，含37秒分散延迟）。TOML为核实后的配置源，本次无automation_update工具，使用apply_patch最小修改并只读验收数据库，未直接改数据库。总账记录回退边界。[自动化总账](../../AUTOMATIONS.md)
+- 2026-10-02 每日自动化改名为“LifeKernel 每晚复盘准备”，当时保留原本地项目绑定、模型和通知策略；App热同步后下次实际运行是2026-10-02 23:30:37（北京时间，含37秒分散延迟）。TOML为当时核实后的配置源，该次无automation_update工具，使用apply_patch最小修改并只读验收数据库，未直接改数据库。当前每日流程见[每晚复盘入口](../../.agents/automations/report-day.md)，回退入口见[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md#旧调度回退入口)。
 - 12:14通过Jarvis bot向身份注册表中的本人发送过一条明确标为测试的通知，飞书返回message_id `om_x100b64c6b41624a8b3b330b119ff94f`。这只证明通知发送成功，不证明今晚材料已准备。新状态流程、跨日窗口和发布守卫已本地验证；首次真实“准备—对话—成稿”仍待今晚运行。
 - 续聊入口为 `daily_review.py plan/show`。待聊state、固定证据run和通知回执在当日review manifest；对话中有实质补充即保存忽略的dialogue.md，明确收尾后保存reflection.md并finish。facts先写完但未finalize仍待恢复且不能被上级消费；partial完整重采后可refresh-evidence保留本人回述并重新成稿，无需重聊或重发邀请。[交互流程](../../.agents/skills/periodic-review/references/evening-review.md)
 - 方法论讨论参考GTD、Gibbs、AAR、YearCompass，以及本人提供的KPT/GRAI/PDCA与多维生活盘点建议。日报已落实本人参与、保留情绪、事实与推断分开；周整理行动、月校准方向、年理解人生变化的具体新合同仍待真实体验决定，不把这些参考当作全部已采纳的固定模板。[讨论入口](conversation://lifekernel/2026-10-02-monthly-report-value-feedback)
@@ -207,5 +209,5 @@ sources:
 - [`日报内容 profile`](../../.agents/skills/periodic-review/references/day-report.md)
 - [`08-18 日事实`](../../feishu/logs/days/2026/08/2026-08-18/facts.md)
 - [`08-18 日分析`](../../feishu/logs/days/2026/08/2026-08-18/analysis.md)
-- [`自动化总账`](../../AUTOMATIONS.md)
+- 自动化入口：[每晚复盘准备](../../.agents/automations/report-day.md)、[周报](../../.agents/automations/report-week.md)、[月报](../../.agents/automations/report-month.md)、[年报](../../.agents/automations/report-year.md)
 - [日报信源扩展任务](https://applink.feishu.cn/client/todo/detail?guid=fac4cd4f-3805-43d5-bf3a-f370cfb52ab9)
