@@ -16,6 +16,9 @@ sources:
   - id: authorized-cleanup
     resource: command://ssh/fayu-dev-tsk/2026-10-18-storage-cleanup
     author: system:jarvis
+  - id: retained-worktree-review
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-retained-worktree-review
+    author: system:jarvis
   - id: earlier-capacity
     resource: fayu-langfuse-performance.md
     author: system:jarvis
@@ -39,14 +42,36 @@ sources:
 
 Langfuse 数据库卷、业务轨迹、活动镜像和七天保留策略未改动。验收时 Web 健康接口返回 `OK / 4.59.0`，DARPA 前端 `/login`、后端 `/docs` 均返回 HTTP 200；Langfuse 依赖容器与共享 sandbox 代理健康，容器启动时间早于本次清理且重启计数为 0。本轮未重启服务。主工作区仍为 fullstack `develop@f9066402`、backend `develop@ba936aaf`、Langfuse `main@e249156f9`，主工作区原有配置修改保留。
 
-### 保留的工作树
+### 清理时保留的工作树
 
 DARPA 另保留 14 个辅助工作树及两个主工作区：
 
 - **8 个有未提交内容**：`context-usage-work` 的前后端；后端 `.test-impact/` 下的 `context-abc.523oWv/source`、`knowledge-brief.LbsHzk`、`knowledge-static.AxsRS2`、`technology-project-analysis-check`、`worktrees/conversion-cleanup`、`worktrees/test-policy-20261014`。
-- **3 个尚未合入**：后端 `.test-impact/delivery-methods.9HvET8`，以及 `pr-knowledge-agent-eval-20261017` 的前后端。
+- **3 个 HEAD 不在 develop 祖先链中**：后端 `.test-impact/delivery-methods.9HvET8`，以及 `pr-knowledge-agent-eval-20261017` 的前后端；这项初筛尚未判断改动是否以其他提交进入开发分支，进一步复核见下节。
 - **1 个包含实际业务数据**：后端 `.test-impact/worktrees/darpa-delivery-ingestion` 的 `data/knowledge` 是真实数据目录，不能按缓存回收。
 - **2 个仍有运行依赖**：`benchmark-dataset-release` 的前后端。`sandbox-squid-proxy` 正挂载其后端 `docker/sandbox/squid.conf`，其他用户的 sandbox 仍使用该代理，因此保留整个任务目录。
+
+### 保留项复核（11:57，仅判断）
+
+本人进一步要求判断哪些已经没有用途，并恢复每个目录的任务背景。本轮只读核对 14 个工作树的实际文件、提交历史、部署记录和进程、容器引用，没有继续删除。判断为：**9 个可以清理工作树，3 个建议先归档少量内容后清理，2 个须先迁移容器绑定配置**。这里的清理对象是工作目录，Git 分支与 PR 继续保留。
+
+| 工作树／数量 | 原来完成什么 | 判断与依据 |
+| --- | --- | --- |
+| `context-usage-work` 前后端，2 个 | 对话记忆容量圆环、上下文用量持久化和自动整理状态 | 可以清理。前端 10 个改动／新增文件与 `2001992d` 一致；后端 16 个改动文件与 `e5fdb2d7` 一致；两提交均已进入 `develop`，后续容量规则和展示也已部署。 |
+| `context-abc.523oWv/source`，1 个 | 统一应用上下文构造器的抽象接口 | 可以清理。6 个改动文件与已合入的 `b67e56a4` 完全一致。 |
+| `knowledge-static.AxsRS2`，1 个 | 将固定 DARPA 知识库说明改为静态文本，去掉条件模板 | 可以清理。5 个改动文件与已合入的 `6d2c5b3f` 完全一致。 |
+| `knowledge-brief.LbsHzk`，1 个 | 精简给模型的知识库、工具和资料关系说明 | 可以清理。功能与已合入的 `c284abd2` 一致，仅缺少最终补写的验证记录。 |
+| `technology-project-analysis-check`，1 个 | 将对标 Skill 改成“科技项目发现与对标分析”，加入发现和比较方法 | 可以清理。代码、Skill 和测试与已合入的 `743d3778` 一致，仅说明文档仍写“验证待执行”。 |
+| `delivery-methods.9HvET8`，1 个 | 按调研、比较、报告类型组织方法与文件交付指导 | 可以清理。其 HEAD `e4ca0249` 与已合入 `af4b4cca` 的全部差异仅为一份文档中的最终验证记录；没有独有功能代码。 |
+| `pr-knowledge-agent-eval-20261017` 前后端，2 个 | 为前端 PR #11、后端 PR #32 整理知识库、Agent 协作、评测等成果 | 可以清理工作树，保留分支与 PR。两目录均干净，无进程引用；本地来源分支与远程跟踪引用分别为 `f9c72961`、`f61ca9af`，以后可以重建。PR 提交与 `develop` 的提交身份或部分文件有差异，不将其描述为全部已合入。 |
+| `conversion-cleanup`，1 个 | 修复 Office 转换超时后残留 LibreOffice 子进程的问题 | 先归档故障现场的源码与必要记录，再清理。当前 `baseline/initial` 提交来自当时测试误改 Git 状态；实际修复在 `dev/conversion-cleanup-validated@507a4f7e` 完成并已合入、部署。 |
+| `test-policy-20261014`，1 个 | 按变更影响选择提交、推送测试，统一测试规则 | 先归档故障现场的源码与必要记录，再清理。同样是 Git 环境隔离故障留下的目录；正式成果已由 `2b204878`、`777cd65c` 合入。 |
+| `darpa-delivery-ingestion`，1 个 | DARPA 原始交付资料入库、解析和资源访问核查 | 单独保存下述 3 个文件后可清理；代码已合入，未发现进程引用。知识文件 34 个，共约 4.59 MiB，其中 31 个与主目录同路径文件逐字节一致。 |
+| `benchmark-dataset-release` 前后端，2 个 | 发布两套共 24 道正式评测题、参考答案与评分材料 | 开发任务已经完成、代码已合入，工作树干净；目前共享 `sandbox-squid-proxy` 仍绑定后端配置文件，需先通过既有服务流程迁移绑定并验证，不能直接删除。 |
+
+三个尚未在主目录相同路径找到的文件合计 **357,779 字节，约 349 KiB**，均位于开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion/data/knowledge/objects/8cc68ae0-616a-4808-9ac8-fa985462b250/883fe263-057e-454d-bbfa-fa8fba2c4c43/parsed/`：`IUMfEDtPCw63cddjszJcog`、`2VcvimZjVbkbNxM9g7TdAw.md`、`zSKG0fkjYqgpi_hQPHlslw`。尚未核对这些文件在其他路径的副本，也未执行归档或迁移。
+
+两处 Git 故障现场各有 2,254 个 data 文件，均与主目录同路径文件逐字节一致；没有发现这部分数据独有或不同的文件。目录中大量“未跟踪”主要与测试改写 HEAD、index 有关，不能据此判断存在数百项未完成需求。历史依据见[转换修复与故障现场](../../research/darpa/2026-10-13-conversion-cleanup-design.md)、[测试门禁修复](../../research/darpa/2026-10-14-testing-policy-audit.md)。对话容量用途见[上下文整理](../projects/darpa/agent/context-memory.md)，PR 用途见[发布记录](../projects/darpa/development-history.md)。
 
 ### 恢复入口
 
