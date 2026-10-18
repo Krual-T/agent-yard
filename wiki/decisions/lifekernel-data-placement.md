@@ -59,7 +59,6 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 经人工确认的设备与访问资产：设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明；不含任何认证材料或短期运行状态。
 - 日采集的轻量运行元数据：`manifest.json` 和 `latest.json`；日复盘 `review/manifest.json` 仅保存状态、证据指针、对话来源与通知回执，可变且进入 Git。提要与本人补充正文留在忽略的 `review/` 目录，正式语义进入报告，不将原始聊天写入 manifest。
 - 私人收藏库的来源快照、采集 manifest、生成器和目标明确的研究队列：`data/favorites/`。派生索引和可读视图不进入 Git。
-- 已退役量化改进流程的历史记录及聚合 JSON 快照：`improvements/items/`、`improvements/snapshots/`，归档边界见 `improvements/README.md`。HTML 看板和原始实验材料不进入 Git。
 
 ## 不进入 Git
 

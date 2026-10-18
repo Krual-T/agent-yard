@@ -101,7 +101,7 @@ sources:
 
 生效边界：常驻 daemon 的版本查询返回 `0.162.1`，但通过其 proxy 发送 `initialize` 的只读查询仍超时，未确认当前进行中的对话已经热加载新定义。本次没有重启 daemon 或中断活动对话；不能把安装验证或合成回放当作真实聊天中 Stop 自动补做已验收。后续实际交互先观察，必要时刷新客户端；如需重启，仍先检查其他任务占用。
 
-快速回退可通过原生配置将 `hooks.state."codex-task-title-organizer@codex-task-title-organizer:hooks/hooks.json:stop:0:0".enabled` 设为 `false`，保留正常检查和已写标题。原版源码仍保留在 `50ee5fd`；恢复整个原版时注意旧版不认识 v6 状态，会重新计数。[标题 Stop 补做历史记录](../../improvements/items/title-stop-recovery.json)保留当时的观察计划；量化追踪流程已[退役归档](../../improvements/README.md)，插件自身继续使用与维护。
+快速回退可通过原生配置将 `hooks.state."codex-task-title-organizer@codex-task-title-organizer:hooks/hooks.json:stop:0:0".enabled` 设为 `false`，保留正常检查和已写标题。原版源码仍保留在 `50ee5fd`；恢复整个原版时注意旧版不认识 v6 状态，会重新计数。量化追踪流程已退役，旧改进项已按本人要求删除，见[退役记录](lifekernel-evolution-effectiveness.md)；插件自身继续使用与维护。
 
 ## 2026-10-18 SQLite 状态与最终收尾
 

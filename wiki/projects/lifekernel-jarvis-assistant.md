@@ -38,7 +38,7 @@ sources:
 
 ## 当前状态
 
-- 2026-10-19，汤少坤反馈未感受到 `evolve-life-kernel` 的收益并提出删除，已退役 Skill 与活动入口；原始目标、效果核查、反馈和改判见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。已有改进数据仅作历史保留。
+- 2026-10-19，汤少坤反馈未感受到 `evolve-life-kernel` 的收益并提出删除，已退役 Skill 与活动入口；同日按本人进一步要求删除旧改进项与快照，Git 保留删除前历史。原始目标、效果核查、反馈和改判见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。
 - LifeKernel 当前配置的 Codex Jarvis Prompt 是 v23；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v23.instructions.md`。2026-10-18 经用户批准，判断记录收敛到实质观点讨论，并在原条目的回答区更新状态与判断，详见下方对应记录。
 - 2026-10-04，汤少坤明确要求“记住第一性原理 确保每次都能想到”，授权自行选择保存位置并保留原话。已将其写入活动提示词“任务推进”，并在默认加载的根AGENTS长期摘要留下要求与入口。行为目标是先从最终目标、基本机制与真实约束判断关键障碍，再推进直接行动，调研与验证服务于具体决策。此次由用户直接批准；后续以真实任务反馈判断效果，不另设固定评测或自动观察任务。
 - 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。

@@ -51,7 +51,7 @@ sources:
 
 本次规则通过开发机 `dev/worktree-integration-policy` 分支实施，工作树为 `/home/tsk/projects/worktrees/darpa/worktree-integration-policy/darpa_fullstack` 及其后端子目录。fullstack 提交 `51f13edc`、后端提交 `8204ba16` 已分别快进合入主仓库 `develop`；两份用户级规则一致，文档差异检查及后端文档提交门禁通过，目标分支包含关系核对通过。主仓库原有 `.vscode/settings.json` 修改保留。本次未推送、部署或重启服务；跨任务遵循效果继续从后续真实开发任务观察。[实施核对](command://ssh/fayu-dev-tsk/2026-10-15-worktree-integration-policy)
 
-规则变更的历史观察口径和恢复方式见[开发位置、分支命名与任务收尾记录](../../improvements/items/development-location-and-branch-naming.json)；该追踪流程已[退役归档](../../improvements/README.md)，开发规则继续有效。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
+量化追踪流程已退役，旧改进项已按本人要求删除，见[退役记录](lifekernel-evolution-effectiveness.md)；开发位置、分支命名与任务收尾规则继续有效。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
 
 ## 构建与启动固定入口
 
