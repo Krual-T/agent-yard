@@ -111,7 +111,7 @@ sources:
 - 同日本人补充要求主动重启，并先判断是否有其他任务：合入影响运行的改动后，检查相关任务及目标实例状态，确认不会打断其他工作时主动重启受影响的开发服务；有冲突时暂缓并主动复查。DARPA 的执行入口见[开发环境记录](../projects/darpa-dev-environment.md)。[来源](conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1)
 - 2026 年 10 月 15 日本人要求子智能体使用便宜的模型，明确优先 Luna；后续委派默认采用可用的 Luna。此处记录模型选择偏好，不将“Luna 最便宜”作为经过核验、永久有效的价格事实。[来源](conversation://lifekernel/2026-10-15-darpa-summary-audit)
 - 公司周报引用代码 PR 时，不裸写编号；统一写成 `PR：真实标题`，并将真实标题链接到对应 PR 页面。[来源](conversation://lifekernel/2026-08-30-company-weekly-pr-link-format)
-- 公司个人周报的本周工作按具体事项分别陈述，不把多项独立工作收束成少数宽泛主题；每项优先写清动作、量化结果或核心进展，以及解决的困难或采用的优化。下周计划从当前目标和已完成位置推导，写下一步实际要修改、补充或实现的内容，不使用“完成验收”“形成闭环”等抽象结果代替具体工作。[来源](conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style)
+- 公司个人周报的本周工作先按项目或业务分组，如 DARPA、贵州、DATGS／RAG，再在组内按具体事项分别陈述；保留独立工作的内容，不把分组写成几句宽泛概括。每项优先写清动作、量化结果或核心进展，以及解决的困难或采用的优化。下周计划从当前目标和已完成位置推导，写下一步实际要修改、补充或实现的内容，不使用“完成验收”“形成闭环”等抽象结果代替具体工作。[事项与计划要求](conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style) [2026-10-18 分组要求](conversation://codex/01a14de3-df2f-74e1-9b35-53428f7cbe2d)
 - 2026 年 9 月 6 日确认：说“发给我”“发我一份”等但未指定渠道时，先询问“通过飞书发给你吗？”，确认后再发送；明确指定飞书或其他渠道时，不重复询问渠道。这是交付确认偏好，不是自动发送所有产物的常驻授权。[来源](conversation://lifekernel/2026-09-06-delivery-channel-confirmation)
 
 Fayu 工作属于研一期间的线上实习，其披露限制见 [`Fayu 实习披露边界`](../decisions/fayu-internship-disclosure-boundary.md)。学校侧具体项目与个人职责见 [`蓝藻水华图像自适应智能识别模型库及水华面积算法研发`](../projects/cyanobacteria-water-bloom-vision.md)。
