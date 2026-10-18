@@ -1,7 +1,7 @@
 ---
 type: Integration Note
-title: Codex 对话标题插件：原版试用与漏改排查
-description: 本机与 Fayu 的原版安装、第 2/4/10 轮触发机制，以及多轮对话后仍漏改的复现结果
+title: Codex 对话标题插件：Stop 兜底与成功回执
+description: 本机标题插件的 Stop 补做、成功回执判定、验证与生效边界，以及 Fayu 仍使用原版的范围
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -20,9 +20,12 @@ sources:
   - id: hooks-documentation
     resource: https://learn.chatgpt.com/docs/hooks
     author: OpenAI
+  - id: stop-recovery-approval
+    resource: conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc
+    author: human:tang-shaokun
 ---
 
-# Codex 对话标题插件：原版试用与漏改排查
+# Codex 对话标题插件：Stop 兜底与成功回执
 
 2026-10-10，汤少坤要求完整接入调研中的第一个项目 `znbsf/codex-task-title-organizer`，同时接入 Fayu 开发机。明确采用原版先用一段时间，从使用感受中判断需要哪些个性化，不先按 Jarvis 的设想简化或重写规则。本次没有约定试用结束日期，也没有创建定期维护任务。[本人要求](conversation://codex/01a1251f-54db-77f1-b81a-ad4e2f9d6a0b)
 
@@ -71,7 +74,22 @@ sources:
 
 上述实验已证明原版存在漏执行后的恢复缺口，能够解释“继续聊很多轮仍不改名”。截图各条对话具体属于未触发、模型跳过、回合中断还是工具失败，本次未逐条取得证据；不把机制复现写成每条对话的确定根因。另有待核实的工具名适配点：插件只匹配 `mcp__codex_app__set_thread_title`，当前代码模式暴露的是 `codex_app__set_thread_title`；展示名差异不足以证明真实 Hook 事件漏记。
 
-建议保留正常的第 2/4/10 轮节奏，增加首次改名未完成时的有限重试和明确失败反馈，并让最终节点兜底处理不合格式的标题；成功判断必须依据真实工具回执。已有漏改对话需要通过原生工具单次补齐。本次仅完成诊断和当前对话的标题写入，没有改动、重装插件或重启服务。
+初步建议是保留第 2/4/10 轮节奏，在后续用户输入时有限补试。诊断阶段只修改了当前对话标题；随后汤少坤选择改用下面的 Stop 兜底方案。
+
+## 2026-10-18 已批准的 Stop 兜底
+
+汤少坤明确要求“就改 stop 吧”，并询问如何检查标题是否已改。按该方向在本机插件市场仓库创建 `dev/title-stop-fallback` 工作树，完成后提交 `cda04bf` 并快进合入该仓库的 `main`。本机 / DT-Home 通过原生插件命令升级为 `0.5.1+local.20261018`；Fayu 安装本次未变更，仍按前述原版维护。[本人选择与实施](conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc)
+
+- `PostToolUse` 只处理标题工具的原生名称和 MCP 名称。输入必须指向当前 Codex 对话；结果无错误、返回 `threadId` 等于 Hook 的 `session_id`、返回 `title` 等于提交值时，才记录 `title_write_confirmed: true`。支持工具原生 JSON 回执及 MCP 的结构化结果、单段 JSON 文本结果。
+- 检查的是调用当时目标标题已被设置，提交相同标题也算完成。不会扫描侧栏或比较旧标题，也不能据此保证之后没人覆盖标题。标题输入和输出只在内存比较，不写入插件状态；不读取聊天内容。
+- 首个配置节点到达后，首次命名尚未确认，或之后明确尝试更新但回执失败时，`Stop` 让当前回合补做一次。用 `stop_hook_active` 和已补做回合的匿名标识防止重复续跑；仍未确认时给出提示并结束。已有成功记录且本轮允许跳过细化时，不强迫改名。
+- 保留第 2/4/10 轮正常提醒。旧版完成观测不冒充成功回执，因此旧对话即使已超过 10 轮，恢复使用后仍可补做一次确认；不会扫描或唤醒闲置对话。用户中断后，到下一实际交互回合再处理。
+
+验证：32 项单元及打包命令测试全部通过，覆盖失败回执、错误任务 ID、错误标题、MCP 包装、续跑上限、中断恢复、旧状态升级、关闭配置和原有侧栏路由；Skill 格式校验通过。安装缓存与已提交插件目录逐文件一致。独立 app-server 的 `hooks/list` 确认三个 Hook 均启用、受信任并指向新版本。新增 Stop 与更新后的精确匹配器按本次明确修改请求完成审查和原生信任配置，没有放开其他 Hook。
+
+生效边界：常驻 daemon 的版本查询返回 `0.162.1`，但通过其 proxy 发送 `initialize` 的只读查询仍超时，未确认当前进行中的对话已经热加载新定义。本次没有重启 daemon 或中断活动对话；不能把安装验证或合成回放当作真实聊天中 Stop 自动补做已验收。后续实际交互先观察，必要时刷新客户端；如需重启，仍先检查其他任务占用。
+
+快速回退可通过原生配置将 `hooks.state."codex-task-title-organizer@codex-task-title-organizer:hooks/hooks.json:stop:0:0".enabled` 设为 `false`，保留正常检查和已写标题。原版源码仍保留在 `50ee5fd`；恢复整个原版时注意旧版不认识 v6 状态，会重新计数。改进观察入口：[标题 Stop 补做](../../improvements/items/title-stop-recovery.json)。
 
 ## 维护与退出
 
