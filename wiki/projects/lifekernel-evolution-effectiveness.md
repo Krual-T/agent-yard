@@ -1,0 +1,92 @@
+---
+type: Review
+title: LifeKernel 演进 Skill 效果评估
+description: 对照本人提出的感知与量化迭代目标，核查改进项、复测、看板和实际日报变化
+tags: [lifekernel, skill, evolution, evaluation]
+status: draft
+generated:
+  by: process:codex
+  at: 2026-10-19T00:19:23+08:00
+sources:
+  - id: original-intent
+    resource: conversation://codex/01a0369a-9458-7321-913b-178dd8056583
+    author: human:tang-shaokun
+  - id: assessment-request
+    resource: conversation://codex/01a14fca-0e9c-78d0-8a5e-2d54e61cb50e
+    author: human:tang-shaokun
+  - id: current-skill
+    resource: ../../.agents/skills/evolve-life-kernel/SKILL.md
+    author: process:codex
+  - id: improvement-contract
+    resource: ../../.agents/skills/evolve-life-kernel/references/improvement-item.md
+    author: process:codex
+  - id: tracker
+    resource: ../../.agents/skills/evolve-life-kernel/scripts/improvement_tracker.py
+    author: process:codex
+  - id: audit-aggregates
+    resource: ../../improvements/evidence/evolve-skill-assessment-20261019/aggregates.json
+    author: process:codex
+---
+
+# LifeKernel 演进 Skill 效果评估
+
+2026-10-19，Jarvis 对 `evolve-life-kernel` 的评估结论是：**部分发挥作用。它已经能承载反馈、发布记录和局部量化，但尚未可靠完成“感知问题—实施改进—复查数据—形成决定”的全过程。** 这是基于下列仓库与历史证据的评估判断，尚未由汤少坤审阅。
+
+## 本人提出的目标
+
+2026-08-26 00:48（北京时间），汤少坤在原会话中明确提出：“也不用定时自进化”，希望建立可量化的规则，通过本人的感知讨论迭代方向，再以量化结果作为参考，例如约定三天或一周看数据变化，并说明先从量化开始。00:52 又提出，每个改进作为一个 `item:dict` 可视化展示。[原始会话](conversation://codex/01a0369a-9458-7321-913b-178dd8056583)
+
+因此本轮的评估标准是：能否让具体反馈产生可观察的变化，并在后续讨论中提供可用的数据与决定。取消周期能力扫描符合当时的明确选择，不能把未运行自动扫描作为失败证据。能力的长期定位仍见 [LifeKernel](lifekernel.md)，Prompt 演进背景见 [Jarvis 个人助手演进](lifekernel-jarvis-assistant.md)。
+
+## 已发生的作用与缺口
+
+本轮实读全部 7 个 item、7 份已有聚合快照、Skill 及引用合同、追踪脚本、相关 Git 历史和原始需求会话。仓库证据固定于提交 `cb6a514d8636349d3c36214f74a65403760c3b18`，状态截至 2026-10-19。
+
+| 改进项 | 实际记录 | 对效果的判断 |
+| --- | --- | --- |
+| [防御性写作 v18](../../improvements/items/jarvis-defensive-writing-v18.json) | 两份基线；后来补做两日描述性比较；状态为 revised | 有分析和收尾，但原三／七日观察被后续版本中断；数据基本持平，不能认定 v18 有效 |
+| [技术设计决策权](../../improvements/items/technical-design-decision-authority.json) | 已发布规则，有隔离案例验收；约定 09-12、09-16 复查；四份计划快照均不存在 | 截至本次仍 observing，缺少真实任务的量化复查和决定 |
+| [日报直接陈述](../../improvements/items/daily-report-direct-writing.json) | 有旧稿基线和首轮五日回补比较；首次目标结构为 0 | 记录停留在首轮诊断，后续变化没有进入 item，用户感知与决定为空 |
+| [有价值的个人复盘](../../improvements/items/guided-personal-review.json) | 记录了提问无价值的复发与规则修订；新窗口截至 10-13、10-17，未生成复测快照 | 唯一量化指标为信源接入比例，item 自己也明确它不能证明提问有价值 |
+| [Wiki 主动整理](../../improvements/items/wiki-active-curation.json) | 固定三案例的过期当前断言从 3 条降至 0 条；入口字符数 167590 → 7117 | 有可核对的本批整理结果；尚不能证明未来整理会持续正确 |
+| [开发位置、分支与合入](../../improvements/items/development-location-and-branch-naming.json) | 已发布规则；首次三日复查日为本次评估当天 10-19；尚无快照 | 到达首次复查节点，不能算长期逾期 |
+| [标题 Stop 恢复](../../improvements/items/title-stop-recovery.json) | 有程序测试、部署与初步实机证据；观察从 10-19 开始 | 尚未到三／七日复查时间，不能以缺少复测判为失败 |
+
+汇总为 **6 项 observing、1 项 revised**。已有快照按对应窗口角色分为 **4 份 baseline、3 份 diagnostic、0 份 observation**。这说明正式追踪中没有完成的三／七日复测快照；不等于所有改动都无效，也不表示所有观察项都已到期。
+
+## 实际产物的补充核查
+
+为避免把“缺少记录”直接等同于“没有效果”，本轮重新统计正式日报的目标句式。全窗口使用同一新口径：按报告日期选择当前 Git 中的 `analysis.md`；去掉 frontmatter、代码、引用行、链接地址和标题标记；分母为非空白 Unicode 字符数。目标句式为 `(?:不是|并非)[^。！？\n]{0,160}而是`。本次重算保存在独立证据目录，没有覆盖原快照。
+
+| 报告标签范围 | 篇数 | 正文字符 | 目标句式次数 | 每万字次数 |
+| --- | ---: | ---: | ---: | ---: |
+| 09-02—09-08 | 7 | 7722 | 14 | 18.130 |
+| 09-09—09-13，首轮回补 | 5 | 3386 | 0 | 0 |
+| 09-15—09-21 | 7 | 8412 | 12 | 14.265 |
+| 10-11—10-17 | 7 | 11865 | 0 | 0 |
+
+这些稿件显示目标句式确实有变化：首轮为零，后续再次出现，最近一组又为零。原 item 只记录了首轮为零，无法反映之后的变化。最近一组另有 1 次“而不是”。
+
+这是对现存文本的描述性统计。10-11 报告实际在 10-17 补写，报告标签不能等同于模型输出发生日；不同窗口的话题、篇幅、模型与其他规则也未控制。词频降低只能说明目标句式减少，不能直接证明写作质量提高，更不能把全部变化归因于 `evolve-life-kernel`。
+
+## 流程为何没有持续完成
+
+1. **后续复查依赖用户再次想起。** Skill 写的是到复查日且用户回来讨论时重算；现有流程没有把到期改进与相关任务的重现连接起来。追踪脚本只有 validate 和 render，`review_due` 只是允许填写的状态，没有按日期推导到期状态的逻辑。技术设计项长期停留在 observing 是已经发生的实例。
+2. **写作实验口径被用于其他对象。** 通用合同和校验要求 `three_day_characters`、`seven_day_characters`、`minimum_characters`，并统一使用 20% 阈值。设计任务、开发主机错误、标题恢复都有自己的有效分母，正文字符不能代表它们的观察机会。标题恢复项已经补充“至少 10 个实际恢复回合”，却仍必须携带字符门槛。该问题在 09-06 的项目审视中已有记录，本次核查仍存在。
+3. **定义指标没有自动带来可复算的数据。** 技术设计项写出了每设计任务的上抛数、无依据对象数和用户纠正数，却没有实际基线快照。个人复盘项的新目标是提问价值，延用的量化指标仍是来源接入率。现有记录能够诚实说明局限，但不能完成原目标的效果判断。
+4. **看板省略了关键结果。** `item_section` 的指标区域只展示 baseline 和 observation，跳过 diagnostic，也未呈现 `decision.metric_result`。实测 Wiki 整理的旧值 167590 出现在数值区，新值 7117 没有出现；v18 已保存的两日量化结论也没有展示。JSON 有数据，用户看到的看板仍缺少最有用的变化。
+
+官方 validate 命令本次返回成功，render 也成功生成 HTML。它们证明当前结构可被读取和渲染；校验没有检查到期应有的数据、指标对目标的覆盖或最终决定，因此不能用“校验通过”说明改进有效。
+
+## 建议
+
+Jarvis 建议保留这个 Skill，优先补全既有流程：
+
+- 按每个改进的真实观察单位定义样本与判断条件；写作使用字符／篇数，技术设计使用设计任务，标题恢复使用恢复回合。三／七日用作复查时点，样本不足时记录实际机会数和延长理由。
+- 发布时完成可获得的基线，并留下明确的复算入口、分母和排除口径；确实没有历史基线时明确标注，只做后续观察。复查时给出结论或具体缺口，防止无限停在 observing。
+- 在用户重新讨论同类问题或进行相关复盘时恢复对应 item，带回到期数据与建议。继续遵守不用定时自进化的要求，以及个别项目“仅在用户主动提出时统计”的现有约定。
+- 看板展示诊断数值、量化结论、到期缺口和现有决定，使每个 item 能回答“改了什么、后来如何、接下来怎么办”。
+
+上述是待讨论的修订建议。本轮完成了效果评估和独立证据汇总，未发布 Skill、Prompt 或自动化行为变更。后续优先选择技术设计决策权这个已有逾期项跑通一次真实复查，可同时检验新流程是否减少用户的重复提醒成本。
+
+可复算材料：[审计脚本](../../improvements/evidence/evolve-skill-assessment-20261019/audit.py)、[聚合结果](../../improvements/evidence/evolve-skill-assessment-20261019/aggregates.json)、[现行看板的本次渲染](../../improvements/evidence/evolve-skill-assessment-20261019/dashboard.html)。这些派生产物位于忽略的 evidence 目录；本页保留目标、关键数值、口径、判断和修订建议，不复制原始对话。
