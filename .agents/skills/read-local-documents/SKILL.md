@@ -1,19 +1,11 @@
 ---
 name: read-local-documents
-description: Extract text from local Office, OpenDocument, RTF, EPUB, CSV, and text-based PDF files into Markdown with the project-pinned AnyDoc runtime for reading, search, summaries, or fact comparison. Use format-specific skills when the task depends on spreadsheet formulas or calculations, slide composition, page layout, scanned content, or creating and editing files.
+description: Convert and read local Word, PowerPoint, Excel, OpenDocument, RTF, EPUB, CSV, and text-based PDF files as Markdown with the project-pinned AnyDoc runtime. Use when a user attaches or references one of these files and the task requires reading, summarizing, comparing, extracting facts, or preparing searchable text. Do not use for creating or editing office files, or assume it can OCR scanned/image-only PDFs.
 ---
 
 # Read Local Documents
 
 Convert supported local documents to Markdown with the LifeKernel-pinned AnyDoc runtime, then inspect only the portions needed for the user's task. Keep source files local and unchanged.
-
-## Choose the owning workflow
-
-- Plain text extraction, search, summaries, and comparison of stated facts use this skill, including text-only reading of a spreadsheet or slide deck.
-- Spreadsheet formulas, recalculation, numeric analysis, charts, and workbook editing use the available spreadsheet skill.
-- Slide creation, editing, visual structure, and composition use the presentation skill; Word formatting, edits, tracked changes, and comments use the document skill.
-- PDF page layout, visual verification, forms, and scanned content use the PDF skill or an available OCR workflow. AnyDoc alone does not OCR image-only pages.
-- A task may use this converter as a supporting extraction step within one of those workflows. Let the skill responsible for the final deliverable lead; do not make a second copy of the same artifact. Personal Markdown-to-PDF formatting remains with `markdown-to-pdf`.
 
 ## Supported inputs
 
