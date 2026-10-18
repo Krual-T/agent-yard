@@ -1,8 +1,8 @@
 ---
 type: Note
 title: DARPA 实践中的个人收获
-description: 本人在本周复盘中确认的架构、并行开发、评测、观测、知识加工与表达收获
-tags: [fayu, darpa, learning, personal-reflection]
+description: 本周架构、并行开发、评测、观测、知识加工与表达收获，以及伴随实践的 Skill 建设
+tags: [fayu, darpa, learning, personal-reflection, skills]
 status: stable
 sources:
   - id: owner-weekly-learning-20261018
@@ -25,3 +25,11 @@ sources:
 7. **形成向不熟悉代码的人同步工作的表达方法。** 本人认为除自己以外的读者通常不了解具体代码，需要方法论指导应交代哪些维度。具体方法与范例由[变化与效果的写法](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)维护，个人PR讨论体验见[共同梳理记录](development-history.md#2026-10-17-前后端-pr)。
 
 上述七项均来自[本次本人陈述](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)。技术页作为回看背景，不将后来实现或验证的状态倒写成本周当时已知。助手随后找回的其他经历先作为回忆线索，不自动增加为本人已经确认的新收获。
+
+### 同轮补充：Skill 的新增与完善
+
+本人随后补充：“可以，我在这个过程中好像还新增和完善了很多skill。”这是继最初七项之后主动提出的另一条复盘线索，范围包括伴随 DARPA 实践推进的个人助手与工具建设。[本人补充](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
+
+回看入口包括：12—13 日的 output-style 新建及文本表达规则修订；14 日的科研入门指南接入、DARPA 观测 Skill、测试与代理规则修改；15 日的研究、写作和编排 Skill 调整；16 日接入的前端技能与评测主持 Skill；17 日的产品经理总入口及技能盘点。新增、接入已有内容、修改和复用是不同经历，不能把它们都记为从零编写；安装和交付也不代表所有方法已经实际验证。具体状态沿用[12 日事实](../../../feishu/logs/days/2026/10/2026-10-12/facts.md)、[13 日事实](../../../feishu/logs/days/2026/10/2026-10-13/facts.md)、[14 日事实](../../../feishu/logs/days/2026/10/2026-10-14/facts.md)、[15 日事实](../../../feishu/logs/days/2026/10/2026-10-15/facts.md)、[16 日事实](../../../feishu/logs/days/2026/10/2026-10-16/facts.md)和[17 日事实](../../../feishu/logs/days/2026/10/2026-10-17/facts.md)，产品经理 77 项内容的组织方式见[单入口记录](../product-management-skills.md)。
+
+本轮还从 LifeKernel 本地提交恢复了 using-wiki 的主动整理与递归组织改动（2026-10-15，07428e0），以及复盘增加 DARPA Git 来源、将变化说明方法接入写作和复盘 Skill 的改动（2026-10-18，d80a63c、99ba87f、93b847e）。这些是本次查阅得到的实施记录；它们是否分别构成本人的新理解，仍以本人后续表达为准。

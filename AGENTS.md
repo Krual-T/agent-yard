@@ -56,7 +56,7 @@ wiki-retrieval sync --wiki-root wiki
 这里索引近期可能用到的 Wiki 记忆，通常是短期记忆，也可包含当前相关的长期记忆。只保留主题提示与路径，沿用容量 5、最多固定 2 个入口的维护方式；固定仅避免容量淘汰，明确不再相关时仍可移除。入口可过时或被淘汰，Wiki 正文继续保留；当前没有按固定天数自动过期的机制。
 
 <!-- memory-recent:start -->
-- [DARPA 实践中的个人收获](wiki/projects/darpa/learning-and-reflection.md) — 本人在本周复盘中确认的架构、并行开发、评测、观测、知识加工与表达收获
+- [DARPA 实践中的个人收获](wiki/projects/darpa/learning-and-reflection.md) — 本周架构、并行开发、评测、观测、知识加工与表达收获，以及伴随实践的 Skill 建设
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
 - [DARPA 测试与提交门禁](wiki/projects/darpa/testing-governance.md) — 变更影响选测、Git 环境隔离和开发规则入口
 - [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
