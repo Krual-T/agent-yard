@@ -11,6 +11,12 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: darpa-test-device-owner-request
+    resource: conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719
+    author: human:tang-shaokun
+  - id: darpa-test-key-login-verification
+    resource: command://ssh/darpa-test/2026-10-18-two-origin-key-login
+    author: system:remote
   - id: owner-device-statement
     resource: conversation://lifekernel/2026-08-13-device-inventory
     author: human:tang-shaokun
@@ -141,6 +147,7 @@ sources:
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
+| DARPA 测试服务器 | `iZ2ze38ip49hhur2qkh9cgZ` | Alibaba Cloud Linux 3 | `darpa-test` → `root@123.56.234.128:22`；内网 `172.31.254.225:22` | 2026-10-18 按汤少坤要求登记，连接信息来自刘洋的飞书私聊。LifeKernel 主机与 Fayu 开发机各自使用独立 ED25519 密钥，均已验证无交互公钥登录；开发机也已通过内网登录同一主机。 |
 | DATGS 南网测试服务器 | `iZbp1h7aq22bg74lqyuxd8Z` | Linux，x86_64 | `datgs-nanwang-test` → `root@47.98.132.245` | 2026-09-29 按汤少坤要求从旧地址 `39.107.193.134` 切换。LifeKernel 主机和 Fayu 开发机均已更新别名并验证各自 ED25519 公钥登录；前端端口 4520，部署目录 `/srv/nanwang-c86`。开发环境依赖与受限隧道见[南网开发环境](../projects/datgs/nanwang/worktree.md)。 |
 | DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存、246 GiB 根文件系统。已验证公钥登录。 |
 | DATGS 依赖的 RAG Server | `iZ2zeisw0vj7lk7pp2cwf5Z` | Linux | `ssh root@60.205.255.95`，端口 `22` | AlgoRAG Server；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
@@ -182,6 +189,7 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 - `hhu-lab-3090-tsk` 与 `hhu-lab-3090-root` 指向同一台 3090 服务器，分别以 `tsk`、`root` 登录，各自使用独立 SSH 身份文件；其 `192.168.134.154` 地址属于访问配置，实际连接前仍应确认所在网络可达。
 - `hhu-lab-a100-zhoujunyu` 是 A100 服务器的 SSH 别名，以 `zhoujunyu` 登录并使用独立 SSH 身份文件；其 `10.196.85.11` 地址属于访问配置，实际连接前仍应确认所在网络可达。
 - `datgs-backend-test` 是 DATGS 测试服务器的 SSH 别名，以 `root` 登录并使用独立 SSH 身份文件。LifeKernel 只保存访问关系，不保存该服务器密码。
+- `darpa-test` 在 LifeKernel 主机和 Fayu 开发机上都指向本页登记的 DARPA 测试服务器，两端的身份文件各自保存在 `~/.ssh/darpa-test-root`，仅向目标账户追加公钥。2026-10-18 已分别使用 `BatchMode=yes` 验证登录，并保留目标账户原有授权密钥。[本人要求](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719) [双端登录核验](command://ssh/darpa-test/2026-10-18-two-origin-key-login)
 - `datgs-backend-prod` 是 DATGS 生产服务器的 SSH 别名，以 `root` 登录。2026-08-27 已实际验证公钥登录、系统身份与基础硬件配置；实时负载、磁盘占用和服务状态仍需连接后查询。
 - `ts-relay-krual-bj` 是该服务器中使用 bridge 网络的 Tailscale relay 容器。其 Tailscale 地址不等同于宿主机 SSH 地址，也不应默认在 TCP 22 上提供 SSH 服务。
 - Tailscale 节点名称和 IP 用于设备发现与私网访问。实际连接前应重新检查节点在线状态、ACL、目标服务和系统账号。

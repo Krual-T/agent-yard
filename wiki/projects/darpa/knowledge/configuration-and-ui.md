@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: test-server-object-transfer-20261018
+    resource: command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer
+    author: system:jarvis
   - id: shared-knowledge-dependencies-20261018
     resource: conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719
     author: human:tang-shaokun
@@ -55,11 +58,23 @@ DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 E
 
 2026-10-18，汤少坤明确：DARPA 的数据库和 ES 已经共享，当前只有开发机本地文件未共享。本次跨机器使用讨论的范围是知识库文件存储；同一共享环境无需复制数据库或 ES。[本人说明](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
 
-同日，汤少坤因 OSS 持续使用费用而倾向保留本地存储，并明确本次讨论的方式是：将开发机知识库文件复制为压缩包，由本人转移到 DARPA 部署服务器，在配置对应的存储位置解压，复用已共享的数据库和 ES。这是文件副本搬运方案的可行性讨论，尚未执行打包或部署复制。[本人反馈与澄清](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
+同日，汤少坤因 OSS 持续使用费用而倾向保留本地存储，并选择将开发机知识库文件复制为压缩包，在 DARPA 部署服务器配置对应的存储位置解压，复用已共享的数据库和 ES。随后本人明确授权配置测试机的双端 SSH 密钥、登记新设备，并由开发机直接打包传输。[本人反馈与授权](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719)
 
-开发机当前知识库文件目录为后端的 `data/knowledge/objects`，数据库保留相对对象路径。2026-10-18 实读 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`（`4bb3aa9c`）：`KnowledgeStorage` 已统一文件读写；`remote_storage.py` 包含 MinIO、S3、OSS 等适配器，但 `build_system_knowledge_storage` 当前只选择本地存储或 MinIO。系统按部署配置选择同一存储实例，切换配置不会自动迁移历史文件；迁移应保留数据库引用的对象键，并覆盖原件、解析正文及图片资源。此处为源码核查，未实施文件迁移或验证远程存储运行。[代码核查](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-storage-inspection)
+开发机当前知识库文件目录为后端的 `data/knowledge/objects`，数据库保留相对对象路径。2026-10-18 实读 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`（`4bb3aa9c`）：`KnowledgeStorage` 已统一文件读写；`remote_storage.py` 包含 MinIO、S3、OSS 等适配器，但 `build_system_knowledge_storage` 当前只选择本地存储或 MinIO。系统按部署配置选择同一存储实例，切换配置不会自动迁移历史文件；迁移应保留数据库引用的对象键，并覆盖原件、解析正文及图片资源。[代码核查](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-storage-inspection)
 
 同日核查 `develop`（`ba936aaf`）的文件消费者：上传与 URL 导入保存原件，文档处理读取原件并保存解析后的 Markdown、图片和附件；图片增强读取图片字节，资源接口提供文件内容，删除和重新解析清理对应旧对象。Agent 的 `read_document` 通过 `load_parsed_text` 读取保存的 Markdown；Agent 搜索在召回后也通过 `_reading_locations` 读取命中文档的 Markdown，以计算命中位置的行号。文件缺失时，这两条 Agent 路径可能返回 `document.parsed_unavailable`，即使数据库和 ES 正常也会影响使用。该结论来自调用链核查，未执行故障注入。[文件用途核查](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-file-consumers)
+
+2026-10-18 已完成测试服复制，设备身份与双端 SSH 入口见[设备记录](../../../infrastructure/devices-and-access.md)。从开发机后端 `develop`（`ba936aaf`）的 `data/knowledge/objects/` 流式压缩，经服务器内网直接发送到 `darpa-test`，排除空的 `.staging` 临时目录。共复制 56,397 个文件，内容 8,948,512,516 字节，压缩包 7,830,877,701 字节。[复制与验证](command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer)
+
+| 目标用途 | 测试服路径 |
+| --- | --- |
+| 保留的压缩包 | `/root/.darpa-deploy/incoming/knowledge-objects-20261018/data-knowledge-objects.tar.gz` |
+| 文件清单与部署说明 | 同目录的 `source-manifest.json`、`README.md` |
+| 当前服务实际读取的文件目录 | `/root/.darpa-deploy/releases/darpa-backend/319b7f70f2a8-20261013T011829Z/data_base/knowledge_objects` |
+
+当时测试服运行版本 `319b7f70f2a8-20261013T011829Z` 仍使用 `DATA_ROOT_PATH/knowledge_objects`，默认路径与新版开发代码不同。文件先在临时目录解压并核对，再放到该运行版本实际读取的位置；目标服务以 `root` 读取，文件权限保留。压缩包内部仍为 `data/knowledge/objects/`，后续升级应按新运行版本的实际配置恢复文件。[运行配置核验](command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer)
+
+当次验证：源文件在传输前后无新增、缺失或变化；解压后的文件路径、大小和权限全部匹配。共享数据库中 56,381 个有效持久资源全部存在且大小正确；测试服健康接口返回 200，抽样原始 PDF、解析 Markdown、图片下载均返回 200，响应字节与对应文件一致。本次形成文件快照，后续新增、删除或重新解析不会自动同步。[验证结果](command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer)
 
 向数据库和 ES 均独立的另一套环境迁移成果时，才需要同时迁移文件、对应数据库记录以及 ES 索引或重建索引，当前没有一键成果迁移工具。将材料压缩包送到目标后端环境执行导入可以直接使用目标环境的数据库、存储和 ES。脚本运行位置与数据库配置位置独立。
 
