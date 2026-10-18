@@ -1,7 +1,7 @@
 ---
 type: Note
 title: Fayu 开发机磁盘容量排查与清理
-description: 2026-10-18 清理 Langfuse 与已完成的 DARPA 工作树，根盘可用空间由 2.2 GiB 恢复至 30.6 GiB
+description: 2026-10-18 累计清理 71 个工作树，根盘可用空间由 2.2 GiB 恢复至 33.7 GiB；两个工作树因共享代理占用保留
 tags: [infrastructure, fayu, storage, worktrees]
 status: draft
 generated:
@@ -19,6 +19,9 @@ sources:
   - id: retained-worktree-review
     resource: command://ssh/fayu-dev-tsk/2026-10-18-retained-worktree-review
     author: system:jarvis
+  - id: followup-cleanup
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-followup-worktree-cleanup
+    author: system:jarvis
   - id: earlier-capacity
     resource: fayu-langfuse-performance.md
     author: system:jarvis
@@ -29,6 +32,10 @@ sources:
 2026-10-18，汤少坤反馈开发机存储告急，要求检查原因，随后明确要求清理 Langfuse 和工作树。通过 `fayu-dev-tsk`、用户 `tsk` 操作主机 `iZ2ze51uio4oupbxi7ln58Z`；访问身份见[设备与访问](devices-and-access.md)。以下均为当日快照，后续清理前须重新核对。
 
 ## 2026-10-18 清理结果
+
+截至北京时间 **12:10**，累计移除 **71 个工作树登记**，根盘普通用户可用空间从 **2.2 GiB 增至 33.7 GiB**，净增加约 **31.6 GiB**，使用率 **100% → 89%**。DARPA 前后端目前各有两个工作树：主工作区，以及仍被共享代理使用的 `benchmark-dataset-release`；Langfuse 仅保留主工作区。全部 Git 分支保留，服务健康检查通过。下文按执行时间记录依据和恢复位置。
+
+### 首轮清理（11:44）
 
 北京时间 11:44 验收完成：根盘普通用户可用空间从 2,347,687,936 字节增加至 32,857,026,560 字节，即约 **2.2 → 30.6 GiB**，净回收约 **28.4 GiB**；`df` 使用率从 **100% 降至 90%**。这是清理窗口内整盘的净变化，包含同期其他进程的少量写入，不按目录大小机械相加。
 
@@ -42,7 +49,7 @@ sources:
 
 Langfuse 数据库卷、业务轨迹、活动镜像和七天保留策略未改动。验收时 Web 健康接口返回 `OK / 4.59.0`，DARPA 前端 `/login`、后端 `/docs` 均返回 HTTP 200；Langfuse 依赖容器与共享 sandbox 代理健康，容器启动时间早于本次清理且重启计数为 0。本轮未重启服务。主工作区仍为 fullstack `develop@f9066402`、backend `develop@ba936aaf`、Langfuse `main@e249156f9`，主工作区原有配置修改保留。
 
-### 清理时保留的工作树
+### 首轮清理时保留的工作树
 
 DARPA 另保留 14 个辅助工作树及两个主工作区：
 
@@ -69,9 +76,27 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 | `darpa-delivery-ingestion`，1 个 | DARPA 原始交付资料入库、解析和资源访问核查 | 单独保存下述 3 个文件后可清理；代码已合入，未发现进程引用。知识文件 34 个，共约 4.59 MiB，其中 31 个与主目录同路径文件逐字节一致。 |
 | `benchmark-dataset-release` 前后端，2 个 | 发布两套共 24 道正式评测题、参考答案与评分材料 | 开发任务已经完成、代码已合入，工作树干净；目前共享 `sandbox-squid-proxy` 仍绑定后端配置文件，需先通过既有服务流程迁移绑定并验证，不能直接删除。 |
 
-三个尚未在主目录相同路径找到的文件合计 **357,779 字节，约 349 KiB**，均位于开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion/data/knowledge/objects/8cc68ae0-616a-4808-9ac8-fa985462b250/883fe263-057e-454d-bbfa-fa8fba2c4c43/parsed/`：`IUMfEDtPCw63cddjszJcog`、`2VcvimZjVbkbNxM9g7TdAw.md`、`zSKG0fkjYqgpi_hQPHlslw`。尚未核对这些文件在其他路径的副本，也未执行归档或迁移。
+三个尚未在主目录相同路径找到的文件合计 **357,779 字节，约 349 KiB**，原来均位于开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion/data/knowledge/objects/8cc68ae0-616a-4808-9ac8-fa985462b250/883fe263-057e-454d-bbfa-fa8fba2c4c43/parsed/`：`IUMfEDtPCw63cddjszJcog`、`2VcvimZjVbkbNxM9g7TdAw.md`、`zSKG0fkjYqgpi_hQPHlslw`。11:57 复核时尚未执行归档，也未核对其他路径的副本；后续已完成备份与清理，见下节。
 
 两处 Git 故障现场各有 2,254 个 data 文件，均与主目录同路径文件逐字节一致；没有发现这部分数据独有或不同的文件。目录中大量“未跟踪”主要与测试改写 HEAD、index 有关，不能据此判断存在数百项未完成需求。历史依据见[转换修复与故障现场](../../research/darpa/2026-10-13-conversion-cleanup-design.md)、[测试门禁修复](../../research/darpa/2026-10-14-testing-policy-audit.md)。对话容量用途见[上下文整理](../projects/darpa/agent/context-memory.md)，PR 用途见[发布记录](../projects/darpa/development-history.md)。
+
+### 继续清理（12:10）
+
+本人明确要求执行清理，并询问“保存 3 个文件后可以清理”的含义。重新核对候选 HEAD、未提交状态和容器、进程占用后，已删除上述 **9 个可回收工作树，以及完成归档的 3 个工作树**，共 fullstack **2 个**、backend **10 个**。逐项确认 12 个路径均已不存在，主工作区 HEAD、原有修改和全部本地分支引用保持不变。
+
+本阶段根盘可用空间从 **32,811,028,480 字节**增加至 **36,225,245,184 字节**，净增加 **3,414,216,704 字节，约 3.2 GiB**。最终使用率为 **89%**。两个 Git 故障现场分别保存了源码、数据和必要记录的压缩归档；其他目录保存了改动补丁、未跟踪源码、需要保留的本地文件及 Git 工作树元数据。所有备份共占约 **103.2 MiB**，位于开发机 `/home/tsk/backups/storage-cleanup-20261018/followup-worktrees/`。
+
+“保存 3 个文件”指将旧导入目录内尚未发现同路径副本的解析产物单独复制到备份区，核对内容一致后再删除旧工作树。已完成复制和 `cmp` 逐字节核对，没有执行知识库导入或覆盖操作。文件类型已通过 `file` 和 Markdown 标题确认：
+
+| 文件 | 类型与内容 | 大小 |
+| --- | --- | --- |
+| `2VcvimZjVbkbNxM9g7TdAw.md` | UTF-8 Markdown；DARPA SPRINT X-Plane Demonstration Project 招标公告，编号 `HR001123S0031`，日期 2023-03-09 | 100,306 字节 |
+| `IUMfEDtPCw63cddjszJcog` | PNG 图片，825 × 569 | 165,309 字节 |
+| `zSKG0fkjYqgpi_hQPHlslw` | PNG 图片，1871 × 813 | 92,164 字节 |
+
+三文件备份位于上述备份目录的 `delivery-unique-files/` 下，保留从 `data/knowledge/objects/` 开始的完整原相对路径。两张图片未进行视觉内容判断。
+
+`benchmark-dataset-release` 两个工作树继续保留：`sandbox-squid-proxy` 仍挂载其后端 `docker/sandbox/squid.conf`，其他用户的 `sandbox-session-2a1f5881` 仍在运行。本轮未迁移绑定或重启代理。12:10 验收时 Langfuse 返回 `OK / 4.59.0`，DARPA 前端 `/login`、后端 `/docs` 均为 HTTP 200；Langfuse 依赖容器和代理健康，容器身份、启动时间和重启次数与清理前一致。
 
 ### 恢复入口
 
@@ -80,6 +105,10 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 - `darpa-fullstack-before.txt`、`darpa-backend-before.txt`：清理前全部工作树的路径、HEAD 和分支。
 - `darpa-removed.tsv`：实际移除的 57 个 DARPA 工作树及其 HEAD、分支。
 - `langfuse-worktree-configs.tar.gz`：Langfuse reasoning 工作树原有的本地工具配置。可能含私有配置，仅留开发机备份，不进入 Git。
+- `followup-worktrees/candidates.json`、`followup-worktrees/removed.tsv`：继续清理的 12 个工作树、HEAD、分支与实际删除记录。
+- `followup-worktrees/delivery-unique-files/`：上述 3 个解析文件的独立备份。
+- `followup-worktrees/conversion-cleanup/source-and-records.tar.gz`、`followup-worktrees/test-policy-20261014/source-and-records.tar.gz`：两个 Git 故障现场的源码与记录，已通过 `tar --compare` 核对。依赖与构建缓存不在归档范围内。
+- `followup-worktrees/` 各任务子目录：暂存／未暂存补丁、必要本地文件归档和 Git 工作树元数据；另保存前后工作树、磁盘、主仓库与容器状态供查阅。
 
 已提交源码可用保留分支或上述 HEAD 重新创建工作树；依赖、构建缓存和测试临时产物需重建。Langfuse 的 `dev/reasoning-content`、`dev/langfuse-retention` 分支也保留。
 
