@@ -93,9 +93,6 @@ Thumbs.db
 *.swp
 *~
 
-# Legacy report evidence. Final reports live under feishu/logs/weeks/.
-周报/
-
 # Periodic-report evidence: keep only lightweight daily provenance metadata.
 # Raw content, derived drafts, aggregate inputs, and automation logs stay local.
 feishu/logs/**/visual.html

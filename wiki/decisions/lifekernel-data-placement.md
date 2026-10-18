@@ -8,8 +8,11 @@ keywords: [data placement, git policy, local state, cache, evidence, artifacts, 
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-10-19T00:31:01+08:00
+  at: 2026-10-19T00:47:27+08:00
 sources:
+  - id: legacy-weekly-archive
+    resource: conversation://codex/01a14fd6-b520-7453-8262-5c6738023d56
+    author: human:tang-shaokun
   - id: policy-wiki-migration
     resource: conversation://lifekernel/2026-10-19-git-data-policy-wiki
     author: human:tang-shaokun
@@ -67,7 +70,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 持续增长的大型原始附件和可重建运行环境。
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
-- 旧 `周报/` 中遗留的 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
+- `tmp/legacy-weekly-reports/` 中归档的旧周报 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。旧周报证据标记为 legacy，仅供历史回查，仍有引用时不因位于 `tmp/` 就直接清理。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
 - `improvements/evidence/` 中的原始实验材料、历史能力观察和渲染看板；正式决定进入对应 Prompt/Skill 历史或 Wiki，不把原始对话复制进 Git。
@@ -107,3 +110,9 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 ### 2026 年 10 月 19 日：策略统一纳入 Wiki
 
 汤少坤提出，Git 数据策略应纳入 Wiki。原根目录文件的放置判断、Git 纳入范围与提交规则合入本页，根目录文件移除；`AGENTS.md`、相关 Skill 和文档统一链接本页。[本人要求](conversation://lifekernel/2026-10-19-git-data-policy-wiki)
+
+### 2026 年 10 月 19 日：旧周报证据标记为 legacy
+
+本人提出将旧 `周报/` 收入临时区并标记为 legacy。核对后，正式周事实、分析和简报已在 `feishu/logs/weeks/`，旧目录仅剩 8 个历史周的 raw、drafts 和附件。沿用仓库现有的 `tmp/`，将原目录整体移至 `tmp/legacy-weekly-reports/`，原有 1,964 个文件全部保留；状态和恢复方式见本机归档目录的 `README.md`。[本人要求](conversation://codex/01a14fd6-b520-7453-8262-5c6738023d56)
+
+当前资料中的原始证据路径改为归档位置，正式报告入口保持 `feishu/logs/weeks/`；历史报告的 `migrated_from` 继续记录当初迁移前的路径。归档不再参与自动采集，部分历史报告和联系人资料仍引用其中证据，清理前须确认引用不再需要或已有可恢复副本。
