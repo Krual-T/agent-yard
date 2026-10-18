@@ -1,7 +1,7 @@
 ---
 type: Review
-title: LifeKernel 演进 Skill 效果评估
-description: 对照本人提出的感知与量化迭代目标，核查改进项、复测、看板和实际日报变化
+title: LifeKernel 演进 Skill 效果评估与退役
+description: 保存量化流程的效果核查、本人未感受到收益的反馈与 2026-10-19 退役决定
 tags: [lifekernel, skill, evolution, evaluation]
 status: draft
 generated:
@@ -14,23 +14,29 @@ sources:
   - id: assessment-request
     resource: conversation://codex/01a14fca-0e9c-78d0-8a5e-2d54e61cb50e
     author: human:tang-shaokun
-  - id: current-skill
-    resource: ../../.agents/skills/evolve-life-kernel/SKILL.md
+  - id: skill-before-retirement
+    resource: git:b601811:.agents/skills/evolve-life-kernel/SKILL.md
     author: process:codex
   - id: improvement-contract
-    resource: ../../.agents/skills/evolve-life-kernel/references/improvement-item.md
+    resource: git:b601811:.agents/skills/evolve-life-kernel/references/improvement-item.md
     author: process:codex
   - id: tracker
-    resource: ../../.agents/skills/evolve-life-kernel/scripts/improvement_tracker.py
+    resource: git:b601811:.agents/skills/evolve-life-kernel/scripts/improvement_tracker.py
     author: process:codex
   - id: audit-aggregates
     resource: ../../improvements/evidence/evolve-skill-assessment-20261019/aggregates.json
     author: process:codex
 ---
 
-# LifeKernel 演进 Skill 效果评估
+# LifeKernel 演进 Skill 效果评估与退役
 
-2026-10-19，Jarvis 对 `evolve-life-kernel` 的评估结论是：**部分发挥作用。它已经能承载反馈、发布记录和局部量化，但尚未可靠完成“感知问题—实施改进—复查数据—形成决定”的全过程。** 这是基于下列仓库与历史证据的评估判断，尚未由汤少坤审阅。
+2026-10-19，Jarvis 退役前对 `evolve-life-kernel` 的评估结论是：**部分发挥作用。它已经能承载反馈、发布记录和局部量化，但尚未可靠完成“感知问题—实施改进—复查数据—形成决定”的全过程。** 下列核查数据与初始判断保留原貌，不因后续决定改写。
+
+## 当前决定：退役
+
+同一会话中，汤少坤反馈“没感受到有什么作用”，并提出删除。Jarvis 将“保留并补全”的建议改为退役：初始建议看重流程补全后的潜力，而现有证据缺少持续效果验证，本人也没有感到收益，继续维护这套独立流程的理由不足。这是针对实际使用价值的改判，不把未验证的行为改善改写为已证实无效。[本人反馈](conversation://codex/01a14fca-0e9c-78d0-8a5e-2d54e61cb50e)
+
+本轮删除 Skill 正文、调用元数据、参考文档、脚本与测试，并清理根指令和能力地图的活动入口。已有 item 与快照作为[历史记录](../../improvements/README.md)保留，停止续算和自动建项；各项已发布的实际功能与规则由所属模块继续维护。删除内容可从 Git 历史恢复。
 
 ## 本人提出的目标
 
@@ -78,15 +84,15 @@ sources:
 
 官方 validate 命令本次返回成功，render 也成功生成 HTML。它们证明当前结构可被读取和渲染；校验没有检查到期应有的数据、指标对目标的覆盖或最终决定，因此不能用“校验通过”说明改进有效。
 
-## 建议
+## 首轮建议（已由退役决定替代）
 
-Jarvis 建议保留这个 Skill，优先补全既有流程：
+Jarvis 最初建议保留这个 Skill，优先补全既有流程：
 
 - 按每个改进的真实观察单位定义样本与判断条件；写作使用字符／篇数，技术设计使用设计任务，标题恢复使用恢复回合。三／七日用作复查时点，样本不足时记录实际机会数和延长理由。
 - 发布时完成可获得的基线，并留下明确的复算入口、分母和排除口径；确实没有历史基线时明确标注，只做后续观察。复查时给出结论或具体缺口，防止无限停在 observing。
 - 在用户重新讨论同类问题或进行相关复盘时恢复对应 item，带回到期数据与建议。继续遵守不用定时自进化的要求，以及个别项目“仅在用户主动提出时统计”的现有约定。
 - 看板展示诊断数值、量化结论、到期缺口和现有决定，使每个 item 能回答“改了什么、后来如何、接下来怎么办”。
 
-上述是待讨论的修订建议。本轮完成了效果评估和独立证据汇总，未发布 Skill、Prompt 或自动化行为变更。后续优先选择技术设计决策权这个已有逾期项跑通一次真实复查，可同时检验新流程是否减少用户的重复提醒成本。
+上述建议与“先拿技术设计决策权项跑通真实复查”的设想仅保留为判断历史，已随退役决定终止。
 
-可复算材料：[审计脚本](../../improvements/evidence/evolve-skill-assessment-20261019/audit.py)、[聚合结果](../../improvements/evidence/evolve-skill-assessment-20261019/aggregates.json)、[现行看板的本次渲染](../../improvements/evidence/evolve-skill-assessment-20261019/dashboard.html)。这些派生产物位于忽略的 evidence 目录；本页保留目标、关键数值、口径、判断和修订建议，不复制原始对话。
+历史评估材料：[审计脚本](../../improvements/evidence/evolve-skill-assessment-20261019/audit.py)、[聚合结果](../../improvements/evidence/evolve-skill-assessment-20261019/aggregates.json)、[退役前看板渲染](../../improvements/evidence/evolve-skill-assessment-20261019/dashboard.html)。这些派生产物位于主工作区忽略的 evidence 目录；审计脚本依赖当时的追踪模块，重新运行需从 Git 恢复对应版本。本页保留目标、关键数值、口径和判断历史，不复制原始对话。

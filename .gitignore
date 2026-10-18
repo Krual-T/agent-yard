@@ -7,8 +7,6 @@
 !.agents/skills/periodic-review/**
 !.agents/skills/using-wiki/
 !.agents/skills/using-wiki/**
-!.agents/skills/evolve-life-kernel/
-!.agents/skills/evolve-life-kernel/**
 !.agents/skills/orchestrate-subagents/
 !.agents/skills/orchestrate-subagents/**
 !.agents/skills/write-technical-design/

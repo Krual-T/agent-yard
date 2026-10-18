@@ -21,7 +21,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 ## 进入 Git
 
 - 项目指令、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。
-- LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/evolve-life-kernel/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
+- LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
 - 飞书总入口 `.agents/skills/feishu-lark-hub/SKILL.md` 由 LifeKernel 跟踪；其业务技能从本机 `~/.agents/skills/lark-*/` 按需读取，第三方正文不复制进仓库。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - 项目级 Codex 配置、固定上游模型目录与已启用的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。包括为保持 Jarvis 指令优先级所需的版本化模型兼容覆盖、固定上游 baseline、当前带版本号的提示词、稳定激活软链接、`CHANGELOG.md` 和来源声明；精确旧版本与差异由 Git 历史保存，不含原始回答批量转储。
@@ -34,7 +34,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 经人工确认的设备与访问资产：设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明；不含任何认证材料或短期运行状态。
 - 日采集的轻量运行元数据：`manifest.json` 和 `latest.json`；日复盘 `review/manifest.json` 仅保存状态、证据指针、对话来源与通知回执，可变且进入Git。提要与本人补充正文留在忽略的review目录，正式语义进入报告，不将原始聊天写入manifest。
 - 私人收藏库的来源快照、采集 manifest、生成器和目标明确的研究队列：`data/favorites/`。派生索引和可读视图不进入 Git。
-- 已确认并已发布的量化改进项及其聚合 JSON 快照：`improvements/items/`、`improvements/snapshots/`。HTML 看板和原始实验材料不进入 Git。
+- 已退役量化改进流程的历史记录及聚合 JSON 快照：`improvements/items/`、`improvements/snapshots/`，归档边界见 `improvements/README.md`。HTML 看板和原始实验材料不进入 Git。
 
 ## 不进入 Git
 
@@ -45,7 +45,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 旧 `周报/` 中遗留的 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
-- `improvements/evidence/` 中的原始实验材料、历史能力观察和渲染看板；正式决定进入改进项、对应 Prompt/Skill 历史或 Wiki，不把原始对话复制进 Git。
+- `improvements/evidence/` 中的原始实验材料、历史能力观察和渲染看板；正式决定进入对应 Prompt/Skill 历史或 Wiki，不把原始对话复制进 Git。
 - `tmp/` 中的历史个人总控简报、试验工作区、未批准草稿、验证截图和一次性外部源码副本；这些内容不应成为长期唯一副本。
 - Wiki 下由 `wiki-retrieval` 生成的 `.okf/` SQLite 索引、锁文件和临时文件。
 - `projects/lab/` 中的实验室项目资料与原始附件，以及 `projects/fayu/` 中用于只读分析的 Fayu 外部项目本地克隆；这些内容保留各自的资料或 Git 事实源，不作为 LifeKernel 仓库内容重复提交。

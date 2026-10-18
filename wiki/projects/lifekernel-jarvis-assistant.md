@@ -38,7 +38,7 @@ sources:
 
 ## 当前状态
 
-- 2026-10-19 完成对 `evolve-life-kernel` 的效果评估；原始目标、7 个改进项的复查情况、日报补充统计及 Jarvis 的待审阅判断见[演进 Skill 效果评估](lifekernel-evolution-effectiveness.md)。本次未发布行为修改。
+- 2026-10-19，汤少坤反馈未感受到 `evolve-life-kernel` 的收益并提出删除，已退役 Skill 与活动入口；原始目标、效果核查、反馈和改判见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。已有改进数据仅作历史保留。
 - LifeKernel 当前配置的 Codex Jarvis Prompt 是 v23；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v23.instructions.md`。2026-10-18 经用户批准，判断记录收敛到实质观点讨论，并在原条目的回答区更新状态与判断，详见下方对应记录。
 - 2026-10-04，汤少坤明确要求“记住第一性原理 确保每次都能想到”，授权自行选择保存位置并保留原话。已将其写入活动提示词“任务推进”，并在默认加载的根AGENTS长期摘要留下要求与入口。行为目标是先从最终目标、基本机制与真实约束判断关键障碍，再推进直接行动，调研与验证服务于具体决策。此次由用户直接批准；后续以真实任务反馈判断效果，不另设固定评测或自动观察任务。
 - 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。
@@ -59,7 +59,7 @@ sources:
 - Prompt 使用带版本号的现行文件和稳定 `latest.instructions.md` 指针。现行正文不原地改写；新行为形成新版本，Changelog 保存人类可读变化，Git 保存精确历史。
 - Prompt 使用少量上位原则定义人格、环境和协作方式，让模型根据具体任务自行发挥；精简按模块逐项确认，不以预设长度批量删除规则。
 - 进化从用户感知、真实失败、重复绕路或发布退化出发，不运行周期能力扫描，不用机制数量代替实际帮助。
-- 量化证据帮助判断变化规模，不能覆盖汤少坤的实际感受。三个完整日观察方向，七个完整日决定保留、修订或回滚；样本不足时延长，不强行下结论。
+- 量化证据帮助判断变化规模，不能覆盖汤少坤的实际感受。2026-08-26 采用的三／七日改进项流程已于 2026-10-19 退役，停止自动建项和续算；历史口径与结果见[退役记录](lifekernel-evolution-effectiveness.md)。
 - 运行态、在线状态、PID、当前服务版本和外部项目分支必须实时检查，不从本页的历史记录外推。
 - 写作改写遵循“事实与状态真实性 → 语义和证据强度 → 领域规范 → 作者声线 → 表层风格”的优先级。表层去 AI 味规则不得引入输入中不存在的事实、观点、经历或情绪，也不得覆盖学术、技术、法律等领域的必要表达。
 
@@ -96,7 +96,7 @@ sources:
 
 ## 下一步
 
-当前 v23 聚焦实质讨论中的独立立场，并在原条目的回答区更新反馈与判断。后续按真实使用反馈判断记录是否帮助比较观点、说明分歧与改判，不以留档数量代替讨论价值。2026-09-06 的译文已交付，四项指令审视候选仍未在本次获批；不重复发送译文，也不借本次批准修改那些候选。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
+当前 v23 聚焦实质讨论中的独立立场，并在原条目的回答区更新反馈与判断。后续按真实使用反馈判断记录是否帮助比较观点、说明分歧与改判，不以留档数量代替讨论价值。2026-09-06 的译文已交付，当时的演进合同修订候选已随 10-19 的 Skill 退役终止；其他候选依各自模块的最新记录处理。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
 
 ## 权威资料
 
@@ -105,5 +105,5 @@ sources:
 - [`Jarvis Prompt Changelog`](../../.codex/model-instructions/CHANGELOG.md)
 - [`Prompt 版本工作流`](../../.codex/model-instructions/README.md)
 - [`LifeKernel 记忆模型`](../decisions/lifekernel-memory-model.md)
-- [`evolve-life-kernel` Skill](../../.agents/skills/evolve-life-kernel/SKILL.md)
+- [演进 Skill 效果评估与退役](lifekernel-evolution-effectiveness.md)
 - [`develop-dsh-plugins` Skill](../../.agents/skills/develop-dsh-plugins/SKILL.md)

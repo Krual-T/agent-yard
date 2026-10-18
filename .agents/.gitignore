@@ -9,8 +9,6 @@ skills/*
 !skills/periodic-review/**
 !skills/using-wiki/
 !skills/using-wiki/**
-!skills/evolve-life-kernel/
-!skills/evolve-life-kernel/**
 !skills/orchestrate-subagents/
 !skills/orchestrate-subagents/**
 !skills/write-technical-design/
@@ -43,7 +41,5 @@ skills/periodic-review/**/__pycache__/
 skills/periodic-review/**/*.py[cod]
 skills/using-wiki/**/__pycache__/
 skills/using-wiki/**/*.py[cod]
-skills/evolve-life-kernel/**/__pycache__/
-skills/evolve-life-kernel/**/*.py[cod]
 skills/develop-dsh-plugins/**/__pycache__/
 skills/develop-dsh-plugins/**/*.py[cod]

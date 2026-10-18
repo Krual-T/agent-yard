@@ -34,7 +34,7 @@ sources:
 
 2026-10-17，汤少坤在完成产品经理技能分层后，提出仓库技能较多、感觉混乱，希望梳理。以下地图保留当日盘点；2026-10-18，飞书已按本人确认的“一个总入口 + 一套全局技能”完成整理，见飞书小节。其他整理建议仍是 Jarvis 的判断，尚未作为新的技能规则实施。
 
-当前判断：按技能来源、任务职责和维护位置管理能力；飞书副本与路由歧义已处理。原盘点的 13 个仓库入口多数有不同的任务目标，暂不把它们全部包进一个总入口。没有统计使用频率，也没有证据说明某项能力已经无用。
+当前判断：按技能来源、任务职责和维护位置管理能力；飞书副本与路由歧义已处理。原盘点的 13 个仓库入口多数有不同的任务目标，暂不把它们全部包进一个总入口。2026-10-19，按本人未感受到收益并提出删除的反馈，`evolve-life-kernel` 已从活动能力中退役，依据见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)；其他入口未在本轮做使用效果评估。
 
 ## 2026-10-17 的数量与来源盘点
 
@@ -66,7 +66,6 @@ sources:
 | --- | --- | --- |
 | 个人系统 | [using-wiki](../../.agents/skills/using-wiki/SKILL.md) | 保存、查找和整理记忆；维护记忆导航 |
 | 个人系统 | [periodic-review](../../.agents/skills/periodic-review/SKILL.md) | 日、周、月、年复盘及跨对话续聊 |
-| 个人系统 | [evolve-life-kernel](../../.agents/skills/evolve-life-kernel/SKILL.md) | 根据真实反馈改进助手行为，记录证据与效果 |
 | 产品与科研 | [product-management](../../.agents/skills/product-management/SKILL.md) | 产品需求、用户研究、PRD、优先级与路线图；按需读取 77 个方法 |
 | 产品与科研 | [research-starter-kit](../../.agents/skills/research-starter-kit/SKILL.md) | 导航到科研入门、论文阅读、写作与 Rebuttal 手册 |
 | 内容与文件 | [ai-writing-rules](../../.agents/skills/write/ai-writing-rules/SKILL.md) | 写作、审稿和改写时的事实、语义与语言质量 |
