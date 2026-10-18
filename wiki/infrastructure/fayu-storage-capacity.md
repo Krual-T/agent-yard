@@ -96,6 +96,8 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 
 三文件备份位于上述备份目录的 `delivery-unique-files/` 下，保留从 `data/knowledge/objects/` 开始的完整原相对路径。两张图片未进行视觉内容判断。
 
+用途追查确认：三文件来自 2026-10-09 [真实材料导入演示](../../research/darpa/2026-10-09-real-material-demo.md)中的同一份 `SPRINT-_HR001123S0031_Final.docx`，属于 `DARPA test 知识库` 的早期解析产物。Markdown 第 878、884 行分别通过 `resource://` 引用上述两个 PNG。正文用于阅读展示、分段、摘要与检索索引，图片用于展示、OCR 和图片描述处理。这份文档于 10 月 10 日在主目录完成[重新解析与图片处理修复](../../research/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)；[10 月 16 日评测发布记录](../../research/darpa/benchmarking-eval/release-20261016.md#资料基线)确认旧测试库已无文档，评测资料已对应主知识库。三文件作为历史解析副本备份保留。
+
 `benchmark-dataset-release` 两个工作树继续保留：`sandbox-squid-proxy` 仍挂载其后端 `docker/sandbox/squid.conf`，其他用户的 `sandbox-session-2a1f5881` 仍在运行。本轮未迁移绑定或重启代理。12:10 验收时 Langfuse 返回 `OK / 4.59.0`，DARPA 前端 `/login`、后端 `/docs` 均为 HTTP 200；Langfuse 依赖容器和代理健康，容器身份、启动时间和重启次数与清理前一致。
 
 ### 恢复入口
