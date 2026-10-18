@@ -10,6 +10,8 @@ sources:
     author: process:codex
   - resource: conversation://codex/01a144ce-4af7-7c31-b97a-bd91a00c4f4a
     author: human:tang-shaokun
+  - resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
   - resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack?ref=9094c008
     author: process:codex
   - resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack?ref=904ab09c
@@ -31,6 +33,8 @@ sources:
 2026-10-16，本人再次明确：提问面板出现时替换聊天输入框，底部“智能体可能生成不准确的信息，请核验重要结论。”应独立于输入框、全页只显示一次。当前由共享的 `ConversationViewport` 统一显示提示并提供底部安全间距；Agent 主页面与平行对话页面均在问题面板和聊天输入框之间切换。普通消息草稿与附件仍保存在页面状态中。本人当次截图的题目标为“可多选”；现有单选自动前进、多选停留的 7 项回归测试、TypeScript 与改动文件 ESLint 均已通过。
 
 同日本人明确希望提交后的等待阶段乐观显示“正在思考”。消息列表复用现有 `ProcessingIndicator`：刚提交的新会话消息与 `pending` 轮次统一显示思考动效；有流式回复或正在执行的工具时收起思考提示，空白轮次只显示一个提示。该显示调整已合入 `develop@904ab09c`，TypeScript、改动文件 ESLint 与生产构建通过。21:34 已通过 `service/` 重启前端，PID 为 `2036607`；前端登录页、后端文档和 OpenAPI、访问入口均返回 200。检查时后端为 `65d78378`，本次未修改或重启后端。
+
+2026-10-18 回顾这项选择时，本人补充：“通用的等待提示吧 用户不需要关心那么多细节”。因此，本人对“正在思考”的产品定位是统一的等待反馈，不要求它逐一对应接收、启动或模型开始运行等内部阶段。这是本人对该界面表达的取舍，不是经过用户研究验证的普遍结论，也不意味着该文案能证明模型已经开始运行。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 同日本人再次反馈从新建页面进入会话时出现断线提示。当前 `useAgentChat` 初始、新建会话及加载失败退出后的连接状态为 `idle`，选中会话时立即进入 `connecting`，覆盖历史消息加载阶段；只有订阅连续失败达到既有重试上限才进入 `disconnected`。共享滚动逻辑仅在内容可向上滚动时响应滚轮、触摸和键盘的停止跟随操作；内容缩短或窗口扩大到无需滚动时恢复跟随。两项修改同时适用于 Agent 与平行对话页面。
 
