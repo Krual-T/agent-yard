@@ -17,7 +17,7 @@
 | 开始或继续晚间个人复盘、聊完后写日报 | [`周期复盘交互流程`](.agents/skills/periodic-review/references/evening-review.md) | 每晚23:30准备后飞书通知；用 `daily_review.py plan/show` 恢复待聊日期，本人收尾才成稿 |
 | 已发生的飞书活动、日期与周期进展 | [`feishu/logs/index.md`](feishu/logs/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
-| Git 数据与提交边界 | [`GIT_DATA_POLICY.md`](GIT_DATA_POLICY.md) | 密钥、token、raw 附件和运行环境不得进入 Git |
+| Git 数据与提交边界 | [数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md) | 密钥、token、raw 附件和运行环境不得进入 Git |
 | 可调用能力与维护流程 | [`.agents/skills/`](.agents/skills/) | 优先组合现有 skill，再判断是否需要扩展能力 |
 
 ## 记忆维护
@@ -49,7 +49,7 @@ wiki-retrieval sync --wiki-root wiki
 - 当前优先级或态势问题通过本文件索引和 OKF Wiki 检索已有上下文；需要实时日程、任务或消息时通过 `.agents/skills/feishu-lark-hub/` 读取，不保留专用个人总控层。
 - Prompt 演进遵循“如无必要，勿增实体”，优先在原语义位置重写、合并或删除。
 - 主动探索可自动进行只读公开研究和隔离小试验，但不得泄露私人上下文、自动安装或晋升 skill、增加数据源或权限。私人及敏感叙述可以进入当前私有 Git；密钥、token、Cookie、私钥、动态鉴权信息和原始附件仍禁止保存。持久化改造、权限扩张和外部集成必须先提出证据、评测和回滚方案并等待批准。
-- 以后仍需回想的信息进入相应 Wiki 主题页，遵守上方的写入、来源、时间和冲突边界。数据位置统一遵守 `GIT_DATA_POLICY.md`，不得把 `.lifekernel/` 当成通用忽略桶。
+- 以后仍需回想的信息进入相应 Wiki 主题页，遵守上方的写入、来源、时间和冲突边界。数据位置统一遵守[数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md)，不得把 `.lifekernel/` 当成通用忽略桶。
 
 ## 最近
 

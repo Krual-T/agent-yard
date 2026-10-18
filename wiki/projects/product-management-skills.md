@@ -43,7 +43,7 @@ sources:
         └── LICENSE
 ```
 
-上游固定提交为 `cfcb697f14b8891d8b3ec43c16c3547df3e70e13`，许可证为上游标注的 `CC BY-NC-SA 4.0`。77 个子目录及其模板、示例、脚本保持原文；上游配套 `docs/`、`scripts/`、README 和许可证也保存在库内，以支持正文中的相对引用。LifeKernel 自有的总入口、分类目录和来源记录进入 Git，第三方副本遵循 [Git 数据策略](../../GIT_DATA_POLICY.md)。
+上游固定提交为 `cfcb697f14b8891d8b3ec43c16c3547df3e70e13`，许可证为上游标注的 `CC BY-NC-SA 4.0`。77 个子目录及其模板、示例、脚本保持原文；上游配套 `docs/`、`scripts/`、README 和许可证也保存在库内，以支持正文中的相对引用。LifeKernel 自有的总入口、分类目录和来源记录进入 Git，第三方副本遵循 [Git 数据策略](../decisions/lifekernel-data-placement.md)。
 
 总入口将子技能中的 `skills/...`、`docs/...` 和 `scripts/...` 路径定位到 `.library/`，无需把子技能注册为顶层技能。需求已明确、需要技术设计时衔接已有 `write-technical-design`。上游退出流程有少量 `stakeholder-map` 错名引用，分类目录记录了实际目标 `stakeholder-mapping`，未改写第三方原文。
 
