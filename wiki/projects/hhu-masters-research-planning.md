@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: second-contribution-exploration-start-20261018
+    resource: conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab
+    author: human:tang-shaokun
   - id: advisor-mae-and-second-contribution-20261018
     resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
     author: human:tang-shaokun
@@ -29,6 +32,8 @@ sources:
 **2026-10-18 回述 10 月 13 日导师沟通：MAE 已获导师认可，可作为第一创新点，当前重点是寻找第二点。** 本人说明，13 日老师找自己交流，自己提到与 MAE 思路相近的裂缝分割论文，老师要求发给他看看，因此当天找回论文路径。本人转述老师判断“我的 MAE 已经够第一个创新点了”，并明确现在主要找第二个。[本人回述](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
 **第二点的边界与当前卡点：** 本人转述导师要求，第二点不能只是解决第一创新点存在的问题，否则像把同一项工作硬拆成两部分。当前按这项要求寻找有独立研究问题与贡献的第二点。18 日本人进一步补充“还没有，我们都没什么想法”：导师尚未给出具体方向，本人与导师都还没有明确想法，当前处于寻找候选方向的阶段。以上保存的是本人对导师沟通的回述，不写成论文已完成、学校已验收或导师已审阅本 Wiki。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+
+**2026-10-18 对探索起步的倾向：** 在本周复盘讨论毕业与实习安排时，本人倾向先用一个 Codex 对话探索第二创新点应从哪里开始、怎样搜集相关信息，然后再考虑后续事情。当前形成的是起步方式，尚未确定具体方向、后续实验、时间分配或完成日期，也没有在本次复盘中要求创建新对话或立即开展科研任务。[本人计划](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
 
 本人基于已有蓝藻工作积累继续推进 CV 毕业研究。当前第一点已有上述导师反馈，完整论文题目及第二点尚未冻结。10 月 10—11 日已明确毕业优先于法雨实习，实际投入与作息调整不能仅凭计划判定完成。[方向与优先级变化](hhu/thesis-direction-history.md)
 
