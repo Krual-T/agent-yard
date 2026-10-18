@@ -22,7 +22,7 @@ x-lifekernel:
 
 # 本周分析
 
-> 归档说明: 本文从旧周报目录迁入，正文内容保持不变。[weekly-facts](facts.md)
+> 归档说明: 本文从旧周报目录迁入，正文内容沿用原文，证据路径随归档位置更新。[weekly-facts](facts.md)
 
 - [weekly-facts](facts.md): 同周事实记录见 `facts.md`。
 
@@ -117,6 +117,6 @@ x-lifekernel:
 
 ## 数据源覆盖
 
-- 已纳入: `周报/2026-W29/本周事实记录.md`、`周报/2026-W29/drafts/group_*.md`、`周报/2026-W29/drafts/p2p_*.md`、`周报/2026-W29/drafts/doc_*.md`、`周报/2026-W29/drafts/tasks.md`、`周报/2026-W29/drafts/calendar.md`、`周报/2026-W29/drafts/vc.md`、`周报/2026-W29/raw/_meta.json`、`周报/2026-W29/raw/raw_tasks.json`、`周报/2026-W29/raw/raw_vc.json`、`周报/2026-W29/raw/raw_minutes.json`、`周报/2026-W29/raw/raw_weekly_context.json`。
+- 已纳入: `feishu/logs/weeks/2026/2026-W29/facts.md`、`tmp/legacy-weekly-reports/2026-W29/drafts/group_*.md`、`tmp/legacy-weekly-reports/2026-W29/drafts/p2p_*.md`、`tmp/legacy-weekly-reports/2026-W29/drafts/doc_*.md`、`tmp/legacy-weekly-reports/2026-W29/drafts/tasks.md`、`tmp/legacy-weekly-reports/2026-W29/drafts/calendar.md`、`tmp/legacy-weekly-reports/2026-W29/drafts/vc.md`、`tmp/legacy-weekly-reports/2026-W29/raw/_meta.json`、`tmp/legacy-weekly-reports/2026-W29/raw/raw_tasks.json`、`tmp/legacy-weekly-reports/2026-W29/raw/raw_vc.json`、`tmp/legacy-weekly-reports/2026-W29/raw/raw_minutes.json`、`tmp/legacy-weekly-reports/2026-W29/raw/raw_weekly_context.json`。
 - 可能遗漏: `minutes.md` 和 `raw_minutes.json` 显示本周没有妙记；视频会议只有 display_info 和会议 ID，缺少纪要/逐字稿；`raw_p2p_刘洋.json`、`raw_p2p_汤少坤.json` 没有对应可读 draft。
 - 分析限制: 多个文档缺少上一版快照，正文摘录只能代表采集时当前内容；`【Release/0717】` 最近编辑时间为 2026-07-19 17:28，晚于本周统计范围，本文只把它作为当前状态或与本周消息交叉验证的依据；图片、文件、卡片消息未展开处未推断具体含义。

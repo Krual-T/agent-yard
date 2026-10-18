@@ -37,7 +37,7 @@
 
 ## 来源
 
-- `周报/2026-W22/本周事实记录.md`
-- `周报/2026-W23/2026-W23/本周事实记录.md`
-- `周报/2026-W24/本周事实记录.md`
-- `周报/2026-W24/drafts/doc__Release_0614_优化_DeepAgent___AlgoRAG.md`
+- `feishu/logs/weeks/2026/2026-W22/facts.md`
+- `feishu/logs/weeks/2026/2026-W23/facts.md`
+- `feishu/logs/weeks/2026/2026-W24/facts.md`
+- `tmp/legacy-weekly-reports/2026-W24/drafts/doc__Release_0614_优化_DeepAgent___AlgoRAG.md`
