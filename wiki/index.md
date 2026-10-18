@@ -9,6 +9,7 @@ okf_version: "0.2"
 * [decisions](decisions/)
 * [identity](identity/)
 * [infrastructure](infrastructure/)
+* [life](life/)
 * [people](people/)
 * [projects](projects/)
 * [research](research/)
