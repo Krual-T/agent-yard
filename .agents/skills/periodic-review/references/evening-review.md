@@ -62,4 +62,4 @@ uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-M
 
 2026-10-02 本人明确授权：每天23:30准备材料，准备好后通过飞书通知本人，回来聊天并收尾后写报告。通知使用现有 `work-report` 应用 bot，收件人从同一身份注册表解析，不沿用最近登录账号。
 
-按 `feishu-lark-hub` → `lark-shared`/`lark-im` 的入口读取操作说明后运行 `daily_review.py notify --date D`；支持 `--dry-run` 预览。保存成功回执，每日幂等键固定，重复执行不重复催促；失败保留未发送，有限重试并如实报告。通知只包含日期、准备状态和回到 Codex LifeKernel 聊天的说明，不包含原始材料或报告正文。
+按官方 `lark-suite` 入口读取 `references/lark-shared/GUIDE.md`、`references/lark-im/GUIDE.md` 后运行 `daily_review.py notify --date D`；支持 `--dry-run` 预览。保存成功回执，每日幂等键固定，重复执行不重复催促；失败保留未发送，有限重试并如实报告。通知只包含日期、准备状态和回到 Codex LifeKernel 聊天的说明，不包含原始材料或报告正文。

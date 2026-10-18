@@ -19,6 +19,9 @@ sources:
   - id: data-placement-correction
     resource: conversation://lifekernel/2026-09-08-local-data-placement
     author: human:tang-shaokun
+  - id: official-feishu-suite
+    resource: conversation://codex/01a14fc4-6d98-7320-a7aa-11f17af33207
+    author: human:tang-shaokun
 ---
 
 # LifeKernel 数据放置与 Git 策略
@@ -47,7 +50,6 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 - 项目指令、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。
 - LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
-- 飞书总入口 `.agents/skills/feishu-lark-hub/SKILL.md` 由 LifeKernel 跟踪；其业务技能从本机 `~/.agents/skills/lark-*/` 按需读取，第三方正文不复制进仓库。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - 项目级 Codex 配置、固定上游模型目录与已启用的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。包括为保持 Jarvis 指令优先级所需的版本化模型兼容覆盖、固定上游 baseline、当前带版本号的提示词、稳定激活软链接、`CHANGELOG.md` 和来源声明；精确旧版本与差异由 Git 历史保存，不含原始回答批量转储。
 - 有明确消费者且不含密钥的共享配置，放在消费者所属模块并进入 Git；无消费者的配置直接删除，不为保留目录而保留。
@@ -68,6 +70,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 持续增长的大型原始附件和可重建运行环境。
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
+- 飞书使用官方全局 `~/.agents/skills/lark-suite/`，入口及业务指南由官方安装与更新，第三方正文不复制进仓库；安装决定与恢复信息见[技能地图](../projects/lifekernel-skills-map.md)。
 - 旧 `周报/` 中遗留的 `raw/`、`drafts/`、原始 JSON、图片和附件，以及 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。

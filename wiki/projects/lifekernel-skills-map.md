@@ -1,7 +1,7 @@
 ---
 type: Capability Map
 title: LifeKernel 技能地图与整理建议
-description: 保留技能来源与职责盘点，记录飞书统一读取全局技能的落地结果及其他待整理边界
+description: 保留技能来源与职责盘点，记录官方 lark-suite 单入口的落地结果、更新边界与其他待整理建议
 tags: [lifekernel, skills, organization]
 status: stable
 generated:
@@ -35,13 +35,16 @@ sources:
     resource: https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/layout.go
   - id: official-skills-update
     resource: https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go
+  - id: suite-installation-check
+    resource: command://codex/lifekernel-lark-suite/2026-10-19
+    author: agent:jarvis
 ---
 
 # LifeKernel 技能地图与整理建议
 
-2026-10-17，汤少坤在完成产品经理技能分层后，提出仓库技能较多、感觉混乱，希望梳理。以下地图保留当日盘点；2026-10-18，飞书已按本人确认的“一个总入口 + 一套全局技能”完成整理，见飞书小节。其他整理建议仍是 Jarvis 的判断，尚未作为新的技能规则实施。
+2026-10-17，汤少坤在完成产品经理技能分层后，提出仓库技能较多、感觉混乱，希望梳理。以下地图保留当日盘点；飞书在 10 月 18 日清理旧副本，10 月 19 日按本人要求切换为官方 `lark-suite`，删除自有 hub。其他整理建议仍是 Jarvis 的判断，尚未作为新的技能规则实施。
 
-当前判断：按技能来源、任务职责和维护位置管理能力；飞书副本与路由歧义已处理，10 月 19 日明确的单入口随官方更新要求仍待实施。原盘点的 13 个仓库入口多数有不同的任务目标，暂不把它们全部包进一个总入口。2026-10-19，按本人未感受到收益并提出删除的反馈，`evolve-life-kernel` 已从活动能力中退役，依据见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)；其他入口未在本轮做使用效果评估。
+当前判断：按技能来源、任务职责和维护位置管理能力。飞书已采用官方单入口，新增与更新技能由官方更新流程纳入；更新触发与同版本刷新边界见下文。原盘点的 13 个仓库入口多数有不同的任务目标，暂不把它们全部包进一个总入口。2026-10-19，按本人未感受到收益并提出删除的反馈，`evolve-life-kernel` 已从活动能力中退役，依据见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)；其他入口未在本轮做使用效果评估。
 
 ## 2026-10-17 的数量与来源盘点
 
@@ -82,36 +85,39 @@ sources:
 | 工程协作 | [write-technical-design](../../.agents/skills/write-technical-design/SKILL.md) | 在需求已明确后编写、完善和审核技术设计 |
 | 工程协作 | [orchestrate-subagents](../../.agents/skills/orchestrate-subagents/SKILL.md) | 判断委派价值并组织子智能体的分工、监督和整合 |
 | 工程协作 | [develop-dsh-plugins](../../.agents/skills/develop-dsh-plugins/SKILL.md) | DSH/Cordis 持久插件的开发、构建、安装与回退 |
-| 飞书操作 | [feishu-lark-hub](../../.agents/skills/feishu-lark-hub/SKILL.md) | 飞书日程、消息、文档、任务等操作的统一入口 |
+| 飞书操作（全局安装） | `lark-suite`，见下文安装位置 | 官方飞书统一入口，按需读取业务指南；仓库内不再维护 hub |
 
 产品需求与技术实现已有阶段边界：产品入口处理做什么与为何做，技术设计入口处理已明确需求如何实现。个人复盘、记忆存储和助手改进也各有独立成果与流程。仅因同属一个大类而合并，会使总入口描述更宽、选择多一步；目前看不到对应收益。
 
 ## 优先整理的具体问题
 
-### 飞书：已统一为总入口读取全局技能
+### 飞书：已启用官方 suite 单入口
 
-2026-10-18，汤少坤确认“一个总入口 + 一套全局技能”并要求实施。改动已在 `main` 落地（`8ec0818`）：
+2026-10-19，汤少坤要求初始化对话只暴露一个飞书入口，业务指南按需读取，官方新增和更新技能也要同步；随后明确批准“启用 suite，我们的 hub 可以删除了”。逐路径禁用 28 个独立技能无法覆盖未来新增项，自有固定路由也不会随官方扩展，因此改用官方布局。[本人要求](conversation://codex/01a14fc4-6d98-7320-a7aa-11f17af33207)
 
-- LifeKernel 跟踪自有的 `.agents/skills/feishu-lark-hub/SKILL.md`，入口按任务读取 `~/.agents/skills/<技能名>/SKILL.md`。原先关于“使用 Skill 工具”和“禁止按技能名调用”的冲突已移除。
-- 仓库内 25 个旧子技能已移出，Claude 副本已删除；第三方业务正文只保留全局安装。总入口的 24 条路由覆盖全局业务，四个会议兼容入口直接归入 `lark-meeting`。
-- `~/.codex/config.toml` 中 25 条仓库旧路径禁用项已删除；28 条全局禁用项保留，业务技能通过总入口按文件读取。
-- 技能正文与配置清理均可恢复；下文列出本机备份。全局业务技能、CLI 版本和飞书账号权限未更改。
+本机执行 `lark-cli update --skills-layout suite --json` 成功，返回 `skills_action: synced`、28 个官方技能全部更新。CLI 保持 `1.0.98`，`~/.lark-cli/skills-state.json` 已记录 `layout: suite`。当前安装位置：
 
-版本依据：本机 `lark-cli 1.0.98` 自带与程序配套的技能资料。逐项比较 `lark-cli skills read <name>` 与全局安装目录，规范化换行后，28 份 `SKILL.md` 正文全部一致；没有逐份比较全部参考文件。旧版待办摘要省略 `--complete`，会同时查询已完成与未完成任务；全局版已要求待办摘要显式传入 `--complete=false`。
+```text
+~/.agents/skills/lark-suite/
+├── SKILL.md                     # 唯一可发现入口，含官方路由
+└── references/lark-*/GUIDE.md    # 28 个按需读取的业务指南
+```
 
-验收结果：技能格式校验通过；24 条路由目标与文档、会议、妙记、任务、输出契约的 5 个关键参考文件可读。独立 Codex app-server 重新加载主仓库后，启用数仍为 35，禁用数由 53 降至 28，仓库嵌套飞书技能由 25 降至 0，加载错误为零，飞书仅保留总入口启用。沿新入口读取全局技能后，日程与未完成任务的两次用户身份只读调用均成功；待办调用显式传入 `--complete=false`。未执行外部写操作，也未把两次读取通过外推为全部业务已验收。
+官方安装器已移除原来的 28 个独立 `lark-*` 目录；`~/.agents/.skill-lock.json` 的飞书记录只剩 `lark-suite`。`~/.codex/skills`、`~/.claude/skills` 没有另建飞书副本。LifeKernel 删除自有 hub 及其 Git 放行规则，复盘技能、日报自动化入口和项目指令都改用官方 suite；用户级 Codex 配置中原先 28 条逐路径禁用项也已删除。
 
-本机恢复材料：仓库旧目录保存在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/feishu-global-source-20261018-zvy4f4/`，其中 `original-feishu-lark-hub/` 是移出的原目录，`feishu-lark-hub/` 是备份副本，`nested-feishu-config.toml` 只含被删除的 25 条配置。回退时撤回本次总入口提交，恢复旧目录，并将配置片段插回全局技能禁用段之前，保留其他后续配置。Claude 原目录另存于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/claude-feishu-removal-20261018-0e3YWp/feishu-lark-hub/`，只有本人要求恢复 Claude 使用时才放回。
+验收：独立 Codex app-server 调用 `skills/list(forceReload: true)`，飞书只发现且启用 `lark-suite`，加载错误为零；安装目录仅有一个 `SKILL.md` 和 28 个 `GUIDE.md`。28 条官方路由的目标全部存在，共享规则、任务和消息指南的关键引用可读。该验收确认安装与发现行为，不代表全部飞书业务接口均已重测。[本机验证](command://codex/lifekernel-lark-suite/2026-10-19)
 
-判断变化：10 月 17 日曾建议以仓库版为整理基线；10 月 18 日核对全局版与 CLI 配套关系后修正。此前仓库与 Claude 两套目录的 338 个文件完全相同，仓库与全局 25 个同名入口中有 22 个正文不同。这解释了此次保留全局业务源、移除旧副本的选择。[本人要求](conversation://codex/01a14ec4-4f06-7251-945a-75602bef51c6) [版本核对](command://lark-cli/2026-10-18-embedded-skills-comparison)
+**更新边界**：后续使用官方 `lark-cli update`。官方同步会保持 suite 布局，从官方清单纳入新增技能并更新入口路由，不再维护 LifeKernel 自有路由表。它不是后台自动更新：普通更新在 CLI 版本与已记录状态一致时会跳过技能同步；若需获取同版本下的技能变化，使用 `lark-cli update --force`，这也会重装 CLI。本次没有设置定时更新或使用前自动刷新，因此不保证官方发布后立即同步。[布局实现](https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/layout.go) [同步逻辑](https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/sync.go) [更新实现](https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go)
 
-### 飞书后续要求：单入口发现与官方同步，尚未实施
+本次本机备份：`~/.local/share/lifekernel/backups/feishu-suite-20261019-b50JJD/`，包含切换前的 28 个全局技能、技能安装状态、安装锁文件和仅含飞书禁用项的配置片段。恢复旧布局优先用官方 `lark-cli update --skills-layout separate`；需要精确恢复时使用备份中的技能和状态。恢复 hub 及项目引用使用本次迁移的 Git 逆向提交，并按需插回配置片段，保留之后的其他配置与安装记录。
 
-2026-10-19，汤少坤明确要求：初始化对话只暴露一个飞书总入口，业务技能在需要时查找读取；官方新增技能和更新已有技能也要同步。当前逐路径禁用 28 个入口只能覆盖已知集合，新增技能可能成为新的独立入口；自有固定路由表也不会随官方自动扩展。
+### 飞书整理历史：2026-10-18 的全局源统一
 
-Jarvis 的建议是使用官方 `lark-suite` 布局。本机 `lark-cli 1.0.98` 已支持 `update --skills-layout suite`；当日只读检查官方发布归档，确认包含一个顶层 `SKILL.md` 和 28 个嵌套 `GUIDE.md`。官方同步实现会保留 suite 布局、从官方清单纳入新增技能并更新配套路由，同时移除已安装的官方独立入口。方案应让官方入口接替自有固定路由，避免并存两个飞书入口。[布局实现](https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/layout.go) [官方同步逻辑](https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/sync.go)
+10 月 17 日曾建议以仓库版为基线；10 月 18 日核对后修正：仓库与 Claude 的 338 个文件相同，但与全局版 25 个同名入口中有 22 个正文不同；全局 28 份入口正文与 `lark-cli 1.0.98` 配套内容一致。新版待办摘要也明确要求 `--complete=false`。[版本核对](command://lark-cli/2026-10-18-embedded-skills-comparison)
 
-更新时效需要单独实现：普通 `lark-cli update` 在 CLI 版本与已记录状态一致时会跳过技能同步，不能据此保证同版本的技能内容更新。后续需覆盖这类刷新，并明确按需或定时触发、同步失败的处理；`--force` 能触发重新同步，但也会重装 CLI。这里只记录需求和候选方案，尚未切换布局、升级 CLI 或创建自动更新任务。[更新实现](https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go)
+10 月 18 日按本人要求在 `main` 落地 `8ec0818`：移出仓库内 25 个旧业务子技能和 Claude 副本，自有 hub 只读取全局技能，删除 25 条旧仓库路径禁用项。当时保留的 28 条全局禁用项和自有 hub 已被 10 月 19 日的 suite 方案替代。此前沿 hub 读取指南后的日程、未完成任务两次用户身份只读调用成功。
+
+更早的恢复材料仍在 `~/.local/share/lifekernel/backups/feishu-global-source-20261018-zvy4f4/`：`original-feishu-lark-hub/` 是移出的原目录，`feishu-lark-hub/` 是副本，`nested-feishu-config.toml` 保存 25 条旧配置。Claude 原目录另存于 `~/.local/share/lifekernel/backups/claude-feishu-removal-20261018-0e3YWp/feishu-lark-hub/`，只有本人要求恢复 Claude 使用时才放回。
 
 ### 文件读取与办公插件的任务边界
 
@@ -133,6 +139,6 @@ Jarvis 的建议是使用官方 `lark-suite` 布局。本机 `lark-cli 1.0.98` �
 
 ## 后续整理的验收与回退
 
-飞书副本清理已完成，单入口随官方更新仍待实施；文档读取边界和科研入口仍是待决定的建议。前端四项属于本人明确安装的用户级技能，安装依据见[前端技能记录](frontend-development-skills.md)，不借仓库分类将其迁移或停用。插件与系统技能由各自来源管理。
+飞书已完成官方 suite 迁移，更新时效遵循上述边界；文档读取边界和科研入口仍是待决定的建议。前端四项属于本人明确安装的用户级技能，安装依据见[前端技能记录](frontend-development-skills.md)，不借仓库分类将其迁移或停用。插件与系统技能由各自来源管理。
 
 后续若实施其他建议，验收应围绕改变的行为：文字摘要和公式分析能选择不同的主导技能；科研入口能按找论文、读论文、写章节等实际意图定位手册。先保存既有忽略目录及相关配置的可恢复副本，自有规则用独立 Git 提交保存，失败时恢复对应路径和配置。
