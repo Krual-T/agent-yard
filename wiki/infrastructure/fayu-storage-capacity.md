@@ -1,7 +1,7 @@
 ---
 type: Note
 title: Fayu 开发机磁盘容量排查与清理
-description: 2026-10-18 累计清理 71 个工作树，根盘可用空间由 2.2 GiB 恢复至 33.7 GiB；两个工作树因共享代理占用保留
+description: 2026-10-18 累计清理 73 个工作树，根盘可用空间由 2.2 GiB 恢复至 34.4 GiB；共享代理配置已迁回主工作区
 tags: [infrastructure, fayu, storage, worktrees]
 status: draft
 generated:
@@ -25,6 +25,9 @@ sources:
   - id: test-copy-removal-and-pr-check
     resource: command://ssh/fayu-dev-tsk/2026-10-18-test-copy-removal-and-pr-check
     author: system:jarvis
+  - id: benchmark-final-cleanup
+    resource: command://ssh/fayu-dev-tsk/2026-10-18-benchmark-final-cleanup
+    author: system:jarvis
   - id: earlier-capacity
     resource: fayu-langfuse-performance.md
     author: system:jarvis
@@ -36,7 +39,7 @@ sources:
 
 ## 2026-10-18 清理结果
 
-截至北京时间 **12:10**，累计移除 **71 个工作树登记**，根盘普通用户可用空间从 **2.2 GiB 增至 33.7 GiB**，净增加约 **31.6 GiB**，使用率 **100% → 89%**。DARPA 前后端目前各有两个工作树：主工作区，以及仍被共享代理使用的 `benchmark-dataset-release`；Langfuse 仅保留主工作区。全部 Git 分支保留，服务健康检查通过。下文按执行时间记录依据和恢复位置。
+截至北京时间 **14:47**，累计移除 **73 个工作树登记**，根盘普通用户可用空间从 **2.2 GiB 增至 34.4 GiB**，净增加约 **32.2 GiB**，使用率 **100% → 88%**。DARPA 前后端和 Langfuse 均仅保留各自主工作区；共享代理配置已迁回 DARPA 主目录，最后两个 `benchmark-dataset-release` 工作树也已删除。全部 Git 分支保留，服务健康检查通过。下文按执行时间记录依据和恢复位置。
 
 ### 首轮清理（11:44）
 
@@ -116,6 +119,16 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 
 两个 PR 的来源分支均为 `user/tangshaokun/20261017_feat_darpa_platform`，目标均为 `main`。工作树提交已完整进入 PR；PR 自身尚未合并到 `main`。同次核对确认共享代理仍健康运行并挂载上述后端配置，因此两个工作树继续保留。
 
+### 迁移代理并删除最后两个工作树（14:47）
+
+本人继续要求删除 `benchmark-dataset-release` 前后端工作树。实读确认主目录与旧工作树中的 `docker/sandbox/docker-compose.yml`、`squid.conf` 逐字节相同；代理没有正在处理的 TCP 连接，关联的 `sandbox-session-2a1f5881` 仅运行保活循环，未执行业务命令。通过主目录现有 Compose 入口，仅重建 `squid-proxy`，将配置挂载源改为 `/home/tsk/projects/darpa_fullstack/darpa_backend/docker/sandbox/squid.conf`。
+
+代理沿用原镜像、`172.28.0.2` 地址、`sandbox_squid-cache` 和 `sandbox_squid-logs` 数据卷。迁移后状态为 `healthy`，经代理访问 PyPI 的真实 HTTPS 请求返回 HTTP 200；其他容器身份、启动时间和重启次数与迁移前完全一致，未重启其他用户的 sandbox 或 DARPA 前后端。
+
+重新确认两树干净、HEAD 未变且无容器挂载或进程引用后，先删除嵌套后端工作树，再删除外层 fullstack 工作树及空任务目录。两路径均已不存在，两仓库各只剩主工作区。全部本地分支引用、主工作区 HEAD、未提交状态与补丁逐项比较保持一致；fullstack 原有 `.vscode/settings.json` 修改保留。验收时 Langfuse 返回 `OK / 4.59.0`，DARPA 前端 `/login` 和后端 `/docs` 均返回 HTTP 200。
+
+本阶段根盘普通用户可用空间由 **36,190,629,888 字节**增加至 **36,943,355,904 字节**，净回收 **752,726,016 字节，约 0.70 GiB**，最终使用率 **88%**。两个目录删除前 `du` 合计约 1.65 GiB，不将目录占用直接视为整盘净回收量。验收记录、知识快照等必要本地文件已归档并通过 `tar --compare` 核对；连同 Git、容器及容量记录，备份约 **3.6 MiB**，位于 `/home/tsk/backups/storage-cleanup-20261018/benchmark-final/`。依赖环境和测试临时缓存未归档，可按保留分支重建。
+
 ### 恢复入口
 
 开发机 `/home/tsk/backups/storage-cleanup-20261018/` 保留以下材料；目录权限为 `700`，文件为 `600`：
@@ -126,6 +139,7 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 - `followup-worktrees/candidates.json`、`followup-worktrees/removed.tsv`：继续清理的 12 个工作树、HEAD、分支与实际删除记录。
 - `followup-worktrees/conversion-cleanup/source-and-records.tar.gz`、`followup-worktrees/test-policy-20261014/source-and-records.tar.gz`：两个 Git 故障现场的源码与记录，已通过 `tar --compare` 核对。依赖与构建缓存不在归档范围内。
 - `followup-worktrees/` 各任务子目录：暂存／未暂存补丁、必要本地文件归档和 Git 工作树元数据；另保存前后工作树、磁盘、主仓库与容器状态供查阅。
+- `benchmark-final/`：最后两个工作树的本地文件归档、工作树与分支前后记录、`removed.tsv`、代理迁移前后状态及容量验收。`fullstack-local-files.tar.gz`、`backend-local-files.tar.gz` 保存必要验收记录与知识快照，源码由保留分支恢复。
 
 已提交源码可用保留分支或上述 HEAD 重新创建工作树；依赖、构建缓存和测试临时产物需重建。Langfuse 的 `dev/reasoning-content`、`dev/langfuse-retention` 分支也保留。
 
