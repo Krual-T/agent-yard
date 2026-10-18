@@ -1,7 +1,7 @@
 ---
 type: Integration Note
-title: Codex 对话标题插件：Stop 兜底与成功回执
-description: 本机标题插件的 Stop 补做、成功回执判定、验证与生效边界，以及 Fayu 仍使用原版的范围
+title: Codex 对话标题插件：Stop 兜底与 SQLite 状态
+description: 本机标题插件的 SQLite 状态、最后一次检查后的收尾、成功回执与生效边界，以及 Fayu 仍使用原版的范围
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -23,9 +23,12 @@ sources:
   - id: stop-recovery-approval
     resource: conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc
     author: human:tang-shaokun
+  - id: sqlite-state-approval
+    resource: conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc
+    author: human:tang-shaokun
 ---
 
-# Codex 对话标题插件：Stop 兜底与成功回执
+# Codex 对话标题插件：Stop 兜底与 SQLite 状态
 
 2026-10-10，汤少坤要求完整接入调研中的第一个项目 `znbsf/codex-task-title-organizer`，同时接入 Fayu 开发机。明确采用原版先用一段时间，从使用感受中判断需要哪些个性化，不先按 Jarvis 的设想简化或重写规则。本次没有约定试用结束日期，也没有创建定期维护任务。[本人要求](conversation://codex/01a1251f-54db-77f1-b81a-ad4e2f9d6a0b)
 
@@ -90,6 +93,20 @@ sources:
 生效边界：常驻 daemon 的版本查询返回 `0.162.1`，但通过其 proxy 发送 `initialize` 的只读查询仍超时，未确认当前进行中的对话已经热加载新定义。本次没有重启 daemon 或中断活动对话；不能把安装验证或合成回放当作真实聊天中 Stop 自动补做已验收。后续实际交互先观察，必要时刷新客户端；如需重启，仍先检查其他任务占用。
 
 快速回退可通过原生配置将 `hooks.state."codex-task-title-organizer@codex-task-title-organizer:hooks/hooks.json:stop:0:0".enabled` 设为 `false`，保留正常检查和已写标题。原版源码仍保留在 `50ee5fd`；恢复整个原版时注意旧版不认识 v6 状态，会重新计数。改进观察入口：[标题 Stop 补做](../../improvements/items/title-stop-recovery.json)。
+
+## 2026-10-18 SQLite 状态与最终收尾
+
+在讨论“第 10 轮检查后应清掉状态，但删除整份记录会让下一轮重新计数”后，汤少坤明确要求“用 SQLite 实现吧”。据此继续在本机既有工作树实施，提交 `6d47478` 并快进合入插件仓库 `main`，安装版本升级为 `0.5.2+local.20261018`。Fayu 本次仍未变更。[本人选择与实施](conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc)
+
+- 运行状态改存 `PLUGIN_DATA/title-state.sqlite3`，是插件自有数据库，不读写 Codex 的数据库。`sessions` 表一段对话一行，列为 `session_key`（沿用对话 ID 的 SHA-256）、`done`、`state_json`；过程状态仍只含匿名回合标识、小型计数与确认标记。SQLite 事务替代每对话一个 JSON 和锁文件。
+- 保留默认 2/4/10 检查。中间节点允许跳过无变化的细化；最后一个配置节点必须写入一次目标标题，即使文字不变也取得成功回执。进入最终节点时清除早期的成功标记，旧回合延迟返回的回执不能冒充最终确认。
+- 最终节点或之后的补做取得当前回合成功回执后，原子写入 `done = 1, state_json = NULL`，清掉过程数据。以后该对话的 Hook 直接返回，不继续计数、更新状态或重发提醒；修改检查节点也不重新激活完成记录。失败的最终检查保留状态，按已有 Stop 上限在本回合或后续实际交互中恢复。
+- 旧版 v2～v6 JSON 在对应对话下次触发 Hook 时单次导入，保留已累计轮数与已发提醒。已超过末次节点的旧状态需要一次新的成功确认。SQLite 入库后优先，旧 JSON 与锁文件保留作回退依据，不再由新版写入；没有扫描闲置对话。新对话不再生成独立 JSON 或锁文件。
+- 数据库被占用或损坏时跳过本次维护，不覆盖或重置已有数据库。完成标记长期保留，避免把老对话误当新对话；SQLite 复用释放的空间，不在每次 Hook 上运行整库压缩。
+
+验证：41 项测试全部通过，覆盖多对话隔离、并发及重复事件计数、最终确认后不重启、最终失败续补、延迟回执、旧 JSON 迁移、配置缩短、数据库锁占用与损坏，以及原有路由和回执校验。Skill 校验通过，安装缓存与提交文件一致；独立 app-server 的 `hooks/list` 返回三个 Hook 均启用、受信任且指向 0.5.2。没有修改 Hook 命令或扩张信任配置。本轮仍未将当前常驻对话的实际加载、真实第 10 轮收尾当作已验收，也未重启服务。
+
+存储回退可从 `cda04bf` 重新安装 0.5.1 JSON 版本。旧 JSON 快照仍在，但不能恢复 SQLite 期间新增的进度；新对话或无旧快照的对话会重新计数。回退不恢复旧标题。关闭 Stop 仍可用上一节的精确配置，但只停补做，不撤销 SQLite 存储与完成标记。
 
 ## 维护与退出
 
