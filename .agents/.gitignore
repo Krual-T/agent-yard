@@ -18,6 +18,8 @@ skills/*
 !skills/product-management/
 !skills/product-management/**
 skills/product-management/references/.library/
+!skills/research/
+!skills/research/**
 !skills/output-style/
 !skills/output-style/**
 !skills/markdown-to-pdf/

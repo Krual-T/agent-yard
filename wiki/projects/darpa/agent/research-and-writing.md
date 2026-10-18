@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-research-skill-copy-20261018
+    resource: conversation://codex/01a14dcb-b6f8-7f20-84a3-3b3ebb19c73d
+    author: human:tang-shaokun
   - id: knowledge-tools-pr-release-20261018
     resource: ../../../../research/darpa/pr-20261017/README.md
     author: process:codex
@@ -117,6 +120,10 @@ sources:
 开发机后端 `app/modules/agent/TODOS.md` 维护 benchmarking 研究者修复、通用知识工具整理和工具更名建议，并保留开发分支同期新增的能力定义与注册待办。`app/modules/knowledge/TODOS.md` 维护知识库接入、内容与检索验收、增量维护及 metadata 改造，旧 Celery 消费说明已用删除线标记过时并注明现用 Taskiq。两份文件互相引用，模块归属和状态标记规则保存在后端 `app/AGENTS.md`；有具体事项时创建模块待办，同一事项只维护一份。
 
 首次导入状态更新提交为 `2d1a1125`；按模块整理的提交 `d4a801fa` 与合并提交 `4bb3aa9c` 通过文档门禁与链接检查，快进合入开发机后端 `develop`。该阶段只整理说明文档。随后用户要求完成 Agent 待办全部事项，当前工具与能力实现见上节；Agent 待办已逐项勾选，过时的暂缓说明保留删除线并标注原因。知识库模块自己的待办不在这次实现范围内。[记录与合入](command://ssh/fayu-dev-tsk/2026-10-18-knowledge-tools-todos)
+
+## LifeKernel 复用（2026-10-18）
+
+汤少坤明确要求将调研 Skill 直接复制到 LifeKernel。已将开发机后端 `develop@ba936aaf` 中 `research 3.0.0` 的中文入口和两份参考文件原样复制到 [LifeKernel 调研分析 Skill](../../../../.agents/skills/research/SKILL.md)，由 LifeKernel Git 跟踪。来源目录为 `app/modules/agent/harness/skills/research/zh/`，文件为 `SKILL.md`、`references/fact-check.md` 和 `references/systematic-research.md`。[本人要求](conversation://codex/01a14dcb-b6f8-7f20-84a3-3b3ebb19c73d)
 
 ## 本人确认的组织与产物
 
