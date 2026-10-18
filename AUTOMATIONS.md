@@ -14,7 +14,7 @@
 - 运行条件：主机开机、项目仍在原路径、图形用户会话已登录且桌面 App 在运行
 - 桌面 App 自启动：`~/.config/autostart/chatgpt.desktop`
 - 定时入口：`.agents/automations/*.md`；由 App Agent 直接调用对应 skill，不嵌套 `codex exec`
-- 模型（2026-10-19核对App配置）：每晚复盘准备按本人要求设为 `gpt-6.1-sol`，reasoning effort 为 `max`；周报、月报、年报为 `gpt-5.6-sol`，reasoning effort 为 `xhigh`。
+- 模型（2026-10-19核对App配置）：每晚复盘准备、周报、月报、年报均按本人要求设为 `gpt-6.1-sol`，reasoning effort 为 `max`。
 - 飞书身份：`feishu/身份/accounts.yaml` 中 `defaults.periodic_report` 指定的 `work-report` profile
 - 自动化日志：`feishu/logs/evidence/automation-logs/`，仅本机保留，不进入 Git
 - 版本控制：报告全库校验通过后由执行报告的 Agent 创建本地提交，不自动 push
