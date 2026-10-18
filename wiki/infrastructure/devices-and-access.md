@@ -116,6 +116,12 @@ sources:
   - id: codex-remote-localhost-navigation-inspection
     resource: command://codex-desktop/2026-10-16-remote-localhost-navigation
     author: system:local
+  - id: codex-local-ssh-project-recheck
+    resource: conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf
+    author: agent:jarvis
+  - id: codex-cross-process-writer-lock-recheck
+    resource: command://codex-app-server/2026-10-18-isolated-writer-lock-probe
+    author: system:local
 ---
 
 # 设备与访问
@@ -183,6 +189,8 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 - SSH 远程连接的实际结构不是“每个客户端启动一份完整 app-server”。目标主机只运行一个常驻 CLI `app-server` daemon，并监听 `.codex/app-server-control/app-server-control.sock`；每个 Codex 客户端的 `codex app-server proxy` 只把该客户端的 SSH stdio 转发到同一个控制 socket。Node 包装进程和原生 `codex` 子进程是一条 proxy，不是两个逻辑服务。实验室与宿舍的两个 proxy 可以同时连接同一 daemon，无需为减少服务数量强制断开其中一个，但不应在两端同时操作同一会话。[来源](command://process-inspection/2026-09-09)
 - Fayu 开发机已验证相同结构：`tsk` 用户下一个常驻 daemon 同时接收实验室和宿舍两个 proxy；汤少坤确认两地使用 `datgs-backend` 时能共享相同会话历史且没有会话锁。DT-Home 通过回环 SSH 后在会话连续性与所有权路径上应获得同样效果。[来源](conversation://lifekernel/2026-09-09-codex-fayu-shared-session-observation) [运行态来源](command://ssh/fayu-dev-tsk/2026-09-09-codex-daemon)
 - DT-Home 与 Fayu 的关键差异是：DT-Home 同时还是 Codex Desktop 所在的物理主机，因此另有一份 Desktop 内置 app-server；它和 CLI daemon 都能读取同一套本机 `.codex` 会话状态。汤少坤此前直接从本地项目入口使用时，远程 daemon 已持有的会话会在 Desktop 内置 app-server 一侧表现为被远程占用或锁定；改走 `DT-Home` SSH 后，实验室与宿舍客户端都通过 proxy 汇入同一个 CLI daemon，不再跨两个 app-server 恢复同一会话。结合当前进程、socket 与传输日志，这是现有证据下对锁定差异的判断；会话可接续不等于侧栏状态跨客户端同步。[来源](command://process-inspection/2026-09-09)
+- 2026-10-18 复核：宿舍 App 为 `26.1007.21434`，本地后端与 SSH daemon 仍是两个进程，使用的独立 CLI 为 `0.162.1`。以该 CLI 在独立临时数据目录启动 A、B 两个 app-server；A 执行 `thread/start` 和 `thread/inject_items` 写入固定样例、不启动模型回合，B 对该会话执行 `thread/resume`，返回 `-32600` 与 `already has an active writer`；终止测试 A 后，B 恢复成功。测试后台均已关闭，未操作真实对话或既有服务。结果证明当前版本仍有跨进程单写入限制，原后台持有会话时切换入口仍会失败，不能把当年的接续障碍视为已修复；原后台释放后则可以恢复，不是所有本地会话都会报错。[隔离实验](command://codex-app-server/2026-10-18-isolated-writer-lock-probe)
+- 同日原生 `list_projects` 确认两个 LifeKernel 项目路径同为 `/home/Shaokun.Tang/Projects/LifeKernel`，但项目 ID 不同，宿主分别为 `local` 和 `remote-ssh-codex-managed:DT-Home`。原生 `list_threads` 样本中，当前排查对话在 DT-Home 为 `active`、local 为 `notLoaded`；`LifeKernel 每晚复盘准备` 归本地项目，并在 local 为 `active`、DT-Home 为 `notLoaded`。因此本人观察到的分散确实存在，项目归属和运行宿主需要分别识别；能够从两端列出相同 ID 不等于能跨进程接续写入。本轮没有迁移对话、删除项目或修改连接。Jarvis 建议继续用 DT-Home 统一两地交互入口；自动标题的多宿主歧义是另一项已定位的 App 接口缺口，见[标题插件故障记录](../projects/codex-task-title-organizer.md#2026-10-18-本地与-dt-home-同时匹配导致标题失败)。[本轮核查](conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf)
 - 2026-09-09 曾将 277 条未归档的 LifeKernel 顶层可见任务迁入宿舍端的 `DT-Home / LifeKernel` 项目侧栏：其中包括 241 条交互会话、35 条自动化历史和 1 条旧格式会话；排除 26 条 `exec` 后台记录及全部子智能体线程。首次在线写入被运行中的 Codex App 用旧内存状态覆盖，后改用退出后迁移器备份并更新该客户端的 `thread-project-assignments` 与 `sidebar-project-thread-orders`，保留 Fayu 项目归属；迁移于当日完成。这次迁移解释该客户端为何保留较长的旧顺序列表，但不是 2026-09-15 实验室端新会话靠下的已证实直接原因。[来源](command://codex-app-state-migration/2026-09-09) [反向实验](conversation://lifekernel/2026-09-15-codex-cross-client-sidebar-reverse-experiment)
 - 2026-09-15，汤少坤提供并确认实验室客户端的反向实验：实验室 UI 新建 LifeKernel 会话后，远端 DT-Home 会话库出现该记录，同时实验室客户端自己的顺序表立即把 ID 插到索引 0（226 → 227），并写入指向本地 LifeKernel 项目 UUID 的归属；DT-Home 宿舍端的 277 项顺序表和项目归属均没有该 ID。从 DT-Home 命令行创建的另一条会话也进入同一远端库，却不在实验室或宿舍客户端的顺序表中。跨端共享的是会话内容及核心元数据，故 Search 可以找到；在本次实验的客户端上，`sidebar-project-thread-orders`、`thread-project-assignments`、置顶状态、项目 UUID 和远程连接 ID 各自本地维护。缺少实验室端顺序项的 2026-09-14 WeKnora 对话实际落在旧会话后方，即使侧栏的 `chatSortMode` 为 `updated_at`；实验室端还有两条仅在本地置顶的旧会话，`projectSortMode: manual` 只影响项目顺序。汤少坤已手动把 WeKnora 放入实验室顺序表索引 1，单条问题已解决；其他跨端新增会话仍可能需要在目标客户端通过 UI 移动。批量重建应先退出目标客户端并备份其状态，不应互相覆盖两台客户端的全局状态文件或修改远端 `state_5.sqlite`。[来源](conversation://lifekernel/2026-09-15-codex-cross-client-sidebar-reverse-experiment)
 - `fayu-dev-tsk` 是本机 `~/.ssh/config` 中 Fayu 开发服务器宿主机的访问别名，登录用户为 `tsk`，当前使用独立 SSH 身份文件。
