@@ -29,6 +29,6 @@
 
 ## 来源
 
-- `周报/2026-W24/raw/_meta.json`
-- `周报/2026-W24/本周事实记录.md`
-- `周报/2026-W24/本周分析.md`
+- `tmp/legacy-weekly-reports/2026-W24/raw/_meta.json`
+- `feishu/logs/weeks/2026/2026-W24/facts.md`
+- `feishu/logs/weeks/2026/2026-W24/analysis.md`

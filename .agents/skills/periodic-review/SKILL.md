@@ -169,4 +169,4 @@ uv run .agents/skills/periodic-review/scripts/list_due_periods.py --period <day|
 .agents/skills/periodic-review/scripts/run_codex_automation.sh year
 ```
 
-自动入口串行执行并要求 `feishu/logs/` 起始状态干净。旧周报的最终事实、分析和简报已迁入 `feishu/logs/weeks/`，`周报/` 只保留本机 raw/drafts 等历史证据，自动流程不改写它。
+自动入口串行执行并要求 `feishu/logs/` 起始状态干净。旧周报的最终事实、分析和简报已迁入 `feishu/logs/weeks/`；原 `周报/` 的本机 raw/drafts 等历史证据已归档到 `tmp/legacy-weekly-reports/`，标记为 legacy，自动流程不改写它。归档位置与回查边界见 [Wiki 数据策略](../../../wiki/decisions/lifekernel-data-placement.md#2026-年-10-月-19-日旧周报证据标记为-legacy)。
