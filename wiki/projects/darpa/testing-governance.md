@@ -14,9 +14,20 @@ sources:
   - id: test-gate-repair-20261017
     resource: conversation://codex/01a1475e-d495-7011-82f8-8910e70fd187
     author: process:codex
+  - id: owner-independent-testing-proposal-20261018
+    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
+    author: human:tang-shaokun
 ---
 
 # DARPA 测试与提交门禁
+
+## 2026-10-18 复盘提出的改进方向
+
+回顾 16 日关于跳过测试的提问时，本人澄清想省掉的是“反复跑同一批测试”，并表示总觉得测试太死板。这是对重复运行和现有测试方式的体验反馈，不是要求仅凭预计通过就跳过未验证的受影响行为。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+
+同轮本人进一步提出：需要专门的智能体，以测试行业专家的视角分析应有哪些测试用例；它必须与写业务代码的智能体分开，再“用代码进行对抗”。这里记录本人明确提出的独立测试方向；具体角色载体、用例设计与裁决流程、重复结果复用机制尚未实施，不倒写成 16 日已经存在的机制，也不将本次复盘当作修改开发机门禁的执行指令。后续讨论的判断与依据见[第 14 条回答区](../lifekernel-pre-question-judgments.md#2026-10-18--14--预计测试会过是否足以跳过验证)。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+
+## 已实施规则与历史验证
 
 2026-10-14，本人明确测试用于验证改动及其影响范围；AGENTS.md 承载开发规则或习惯，不重复 Skill；当前远程没有 CI，CI 仅在本地。本人授权“开始”后已实施：后端入口统一引用测试 Skill，模块保留架构约束；commit 保留暂存选测，push 按全部引用的累计差异选测，ci 保留本地完整回归。Skill 在 fullstack 原路径纳入版本管理，集中维护执行时机、自动／人工分工、范围扩大与停止条件。后端 `559d6a8`、`c33604a` 已合入默认工作区；fullstack `8fa2de1`、`51f5b1a` 保存规则与 Skill。真实提交门禁治理 44 passed、自动选中业务 5 passed；推送测试仅使用隔离的本地 bare 仓库。Git 环境隔离修复已保留并验证，异常测试工作区未合并。没有外部推送、部署或重启，没有跨调用结果缓存，commit／push 仍可能重叠执行。行业依据、恢复经过与实际验证边界见[测试指导与门禁修改记录](../../../research/darpa/2026-10-14-testing-policy-audit.md)。
 
