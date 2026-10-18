@@ -108,6 +108,14 @@ sources:
 
 存储回退可从 `cda04bf` 重新安装 0.5.1 JSON 版本。旧 JSON 快照仍在，但不能恢复 SQLite 期间新增的进度；新对话或无旧快照的对话会重新计数。回退不恢复旧标题。关闭 Stop 仍可用上一节的精确配置，但只停补做，不撤销 SQLite 存储与完成标记。
 
+## 2026-10-18 Stop 反馈的可见性
+
+汤少坤随后提供截图，询问为何新增 Stop 后出现一整段英文“钩子反馈”，此前没有显示。截图文字与 0.5.2 的 Stop `reason` 一致，下方出现模型续跑后的标题确认回复。这证明截图所示对话实际触发过 Stop 补做；同轮本会话也收到了 0.5.2 的第 10 轮最终检查指令，确认此处已加载新版提醒。尚未据此验证 SQLite 成功回执入库和完成标记，不把 UI 中模型的成功声明当成数据库验收。[本人截图与本轮上下文](conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc)
+
+已核对官方行为：普通 `UserPromptSubmit` 的 `additionalContext` 作为开发者上下文注入；`Stop` 返回 `decision: block` 时，Codex 将 `reason` 转为新的续跑提示，作为用户消息驱动模型继续。截图中的可见反馈由这一路径产生。`suppressOutput` 当前仅解析、尚未实现，不能承诺加该字段即可隐藏。之前的实现只验证了恢复逻辑，未评估长篇内部指令出现在界面上的影响。[官方 Stop 说明](https://learn.chatgpt.com/docs/hooks#stop) · [通用输出字段](https://learn.chatgpt.com/docs/hooks#common-output-fields)
+
+当前建议是把可见续跑说明缩短，详细操作约束保留在已有 Skill 中；这只能减少干扰，不能保证彻底隐藏反馈。本轮只说明机制和限制，未改变插件行为。
+
 ## 维护与退出
 
 查看安装状态：`codex plugin list --marketplace codex-task-title-organizer --json`。两边都可以运行以下命令卸载本插件：
