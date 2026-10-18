@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: daily-review-completion-20261017
+    resource: ../../feishu/logs/evidence/daily/2026/10/2026-10-17/review/manifest.json
+    author: process:lifekernel-report
+  - id: review-debt-check-20261018
+    resource: conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab
+    author: process:codex
   - id: darpa-git-review-sources-20261018
     resource: conversation://lifekernel/2026-10-18-darpa-review-git-sources
     author: human:tang-shaokun
@@ -189,9 +195,9 @@ sources:
 
 ## 下一步
 
-1. 截至2026-10-10，本人在本轮四日回看后明确同意4—7日结束，四日日报均已成稿、校验并标记completed；2、3、8、9日也已完成。当前plan的prepare、awaiting_user、ready_to_write均为空，10日窗口尚未闭合。后续按实际plan恢复，不再要求本人重聊4—7日。[本人收尾](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
+1. 截至2026-10-18上午，10月2—17日个人复盘均已收尾并生成日报；17日的复盘于18日11:43收尾，日报于11:46发布。此次实查 `daily_review.py plan` 的 `prepare`、`awaiting_user`、`ready_to_write` 均为空，没有等待本人补聊或已经收尾却尚未成稿的日期。18日窗口尚未闭合，不算欠账。个人复盘完成与下项证据补齐分别跟踪，后续按实际plan恢复，不要求本人重聊已结束日期。[17日完成状态](../../feishu/logs/evidence/daily/2026/10/2026-10-17/review/manifest.json) [本次核查](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
 2. 2—7日限定来源补读与正式接入已完成；4—7日收尾沿用原sealed证据，没有重采或重发通知。本人10月10日回看时明确的毕业优先、开题倾向及其阻力保留实际陈述日期，权威记忆见[学业规划](hhu-masters-research-planning.md)，不倒算为4—7日已作出的决定。旧失败现场保留。
-3. 08-30至10-01项目证据欠账由当前合同扫描独立跟踪；旧七日影子、10-05归因修复等历史现场保留，后续按实际来源覆盖恢复。历史补写不再作为已授权来源用于新日的无限前置条件；不要求本人代做技术检查或重复讲经历。
+3. 2026-10-18上午按当前来源合同实查，08-30至10-01仍列入历史补齐，10-02至10-15仍列入已发布报告的证据待补范围，其中包含新接入DARPA前后端Git后的覆盖差异；不能因个人复盘收尾或旧合同下的complete就声称当前合同欠账清零。周报扫描从W40起仍受下级覆盖阻塞，月报当次扫描没有到期目标或阻塞。旧七日影子、10-05归因修复等历史现场保留；补齐由助手按实际覆盖恢复，不要求本人重复讲经历，也不阻止先基于已有记录交流本周。[本次扫描](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab) [来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
 4. 助手核查来源、归因、时间和实际提要接入；本人通过具体内容反馈阅读价值。没有反馈不算体验通过，也不暂停已授权采集。每次收尾后回执日期与报告链接，明确区分材料准备、对话收尾和报告完成。
 5. 根据实际参与和阅读反馈，再决定周、月、年的独立用途与是否需要另设对话环节。
 
