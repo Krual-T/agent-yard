@@ -32,6 +32,9 @@ sources:
   - id: installed-title-routing-code
     resource: command://codex-desktop/2026-10-18-title-host-routing
     author: system:local
+  - id: owner-lab-dorm-title-comparison
+    resource: conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf
+    author: human:tang-shaokun
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
@@ -127,6 +130,8 @@ sources:
 ## 2026-10-18 本地与 DT-Home 同时匹配导致标题失败
 
 本次当前对话调用 `set_thread_title`，省略 `threadId` 后仍返回 `Ambiguous Codex thread id`，匹配宿主为 `local` 和 `remote-ssh-codex-managed:DT-Home`，未取得标题写入成功回执。当前 `ssh -G DT-Home` 确认目标仍是本机用户经 `localhost:22` 回连；两个入口共用会话的用途与历史见[设备与访问](../infrastructure/devices-and-access.md)。[实际报错](conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf)
+
+本人随后补充：在实验室使用时自动改名正常，回宿舍对话时出现问题。结合已确认的设备关系，Jarvis 的解释是：实验室 App 的 `local` 指向实验室 Windows，`DT-Home` 指向宿舍 Linux，此会话通常只在后者命中；宿舍 App 的 `local` 与回环 SSH 的 `DT-Home` 都能读到同一份宿舍会话，因此触发多宿主歧义。这个解释与宿舍实测错误吻合；本轮未现场核验实验室客户端版本和调用结果，不将其写成两端对照测试已经完成。[本人观察](conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf)
 
 只读检查已安装 App `26.1007.21434` 的 `/usr/lib/chatgpt/resources/app.asar`，在 `webview/assets/app-initial-ed5807835d97.js` 中确认：标题工具 schema 没有 `hostId`，标题处理函数 `FNi` 调用宿主解析函数 `YW` 时只传 `scope`、`threadId`；`YW` 已支持 `preferredHostId`，但未收到它时会跨已连接宿主查找，同一 ID 多处可读就抛出上述错误。因此这是此版本 App 标题工具未传递宿主造成的消歧缺口，重复改名或只调整标题插件规则不能消除它。[代码核验](command://codex-desktop/2026-10-18-title-host-routing)
 
