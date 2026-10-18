@@ -13,6 +13,12 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: memory-curation-feedback-20261019
+    resource: conversation://codex/01a14fd4-ba50-7931-8597-0bce55ee2b72
+    author: human:tang-shaokun
+  - id: initial-project-curation
+    resource: git://lifekernel/355ffe1
+    author: process:codex
   - id: memory-curation-approval-20261015
     resource: conversation://codex/01a13e70-1905-74a1-a1ad-7edadcd220d6
     author: human:tang-shaokun
@@ -70,6 +76,14 @@ sources:
 - 当前私有 Git 可以保存个人和敏感叙述；密钥、token、Cookie、私钥、动态鉴权材料、可重放登录信息和原始附件仍然禁止进入。
 - 自动新增、更正或删除正式长期知识后，Jarvis 在当前任务最终回复中逐条展示具体变化及对应页面。
 - Wiki 页面保存便于回想的内容和必要背景；详细实现材料可通过项目文档、来源和 Git 链接回查。
+
+## 目录整理复查
+
+2026-10-19，汤少坤再次指出 `wiki/projects` 有很多平铺文档，并询问此前整理为何未解决。对照 10 月 15 日的整理提交 `355ffe1`、之后新增页面的提交与当前目录，首轮已完成 DARPA、DATGS、硕士及蓝藻的拆页与分组；当时顶层保留 14 篇正文页，此后新增 7 篇，当前为 21 篇，其中 LifeKernel 7 篇、Fayu 5 篇。计数均排除生成的 `index.md`；已有子目录保留。[本人反馈](conversation://codex/01a14fd4-ba50-7931-8597-0bce55ee2b72)
+
+Jarvis 的核查结论是：首轮覆盖不全，后续写入也未持续落实已有的分组规则。`wiki-index` 负责按现有目录生成导航，目录归组仍由助手在写入和整理时判断执行。原改进项只验收三篇入口的字符数及三个已替代状态，不能证明整个目录已整理或持续维护有效。[改进项](../../improvements/items/wiki-active-curation.json)
+
+本次建议补齐 LifeKernel、Fayu 等自然分组，并统一项目入口与专题页的放置方式；独立主题可保持浅层。此处记录诊断与建议，尚未执行本轮目录迁移，也未修改 Skill 或新增维护机制。
 
 ## 历史原因
 

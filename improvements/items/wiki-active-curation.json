@@ -63,8 +63,8 @@
     "reproduction": "入口字符数分别读取 git show 263ccb9:<path> 与当前三个原路径，用 Unicode 码点计数后求和。三案例的当前结论分别查 wiki/projects/darpa/agent/benchmarking.md、wiki/projects/darpa/task-queue.md、wiki/projects/cyanobacteria/experiments/router-findings.md；历史叙述不计作当前断言。静态窗口只作本轮验收，后续真实写入任务出现同类问题时再复核规则，不安排自动监控。"
   },
   "decision": {
-    "user_perception": null,
-    "metric_result": "三个已替代状态均已更新并保留必要历史；入口总字符数 167590 → 7117，详细主题和来源另页保留。尚无发布后的用户体验反馈。",
+    "user_perception": "2026-10-19，本人指出 wiki/projects 仍有很多平铺文档，记得此前已整理过，询问是否需要重新组织及为何仍然平铺。来源：conversation://codex/01a14fd4-ba50-7931-8597-0bce55ee2b72。",
+    "metric_result": "首轮三个已替代状态均已更新并保留必要历史；入口总字符数 167590 → 7117，详细主题和来源另页保留。2026-10-19 对照 355ffe1 与当前文件及新增提交复查：projects 顶层正文页从首轮完成后的 14 篇增至 21 篇，7 篇均为此后新增；当前其中 7 篇属 LifeKernel、5 篇属 Fayu，已有子目录仍保留。计数排除 index.md。原固定三案例与入口字符数只覆盖首轮页面整理，没有覆盖目录组织和后续写入；本次反馈证明持续归组仍有缺口，不能据首轮指标判定持续维护有效。核查与建议见 wiki/decisions/lifekernel-memory-model.md 的目录整理复查。",
     "action": null,
     "decided_at": null
   }
