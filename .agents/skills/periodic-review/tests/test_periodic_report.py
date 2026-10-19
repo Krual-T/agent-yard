@@ -679,10 +679,11 @@ class AutomationContractTests(unittest.TestCase):
                 "completed_at": "2026-09-08T11:34:53+08:00",
             }]}), encoding="utf-8")
 
-            draft = generate_tasks_draft(raw)
+            with patch("extract_drafts.DISPLAY_TIMEZONE", TIMEZONE):
+                draft = generate_tasks_draft(raw)
 
         self.assertIn("采集时状态: 是", draft)
-        self.assertIn("完成时间（日报窗口之后）: 2026-09-08 11:34", draft)
+        self.assertIn("完成时间（日报窗口之后）: 2026-09-08 11:34+08:00", draft)
 
     def test_drive_action_hit_does_not_use_later_document_metadata_as_event(self) -> None:
         response = {
