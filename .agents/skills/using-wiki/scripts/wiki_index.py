@@ -8,10 +8,16 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
+import json
+import math
 import os
 import re
+import subprocess
 import sys
 import tempfile
+import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -45,12 +51,57 @@ class IndexEntry:
 class FileSnapshot:
     content: bytes
     mode: int
+    mtime_ns: int
 
 
 @dataclass
 class IndexPlan:
     writes: dict[Path, str]
     preconditions: dict[Path, FileSnapshot | None] = field(default_factory=dict)
+    project_root: Path | None = None
+    applied: dict[Path, FileSnapshot] = field(default_factory=dict)
+
+
+class InputsChanged(RuntimeError):
+    """Retry a plan whose source files changed while it was being processed."""
+
+
+def wiki_markdown(wiki_root: Path) -> set[Path]:
+    return {path for path in wiki_root.rglob("*.md") if ".okf" not in path.relative_to(wiki_root).parts}
+
+
+def input_paths(project_root: Path) -> set[Path]:
+    return {project_root / "AGENTS.md", project_root / "wiki/.okf-retrieval.yaml", *wiki_markdown(project_root / "wiki")}
+
+
+def remaining(deadline: float) -> float:
+    seconds = deadline - time.monotonic()
+    if seconds <= 0:
+        raise TimeoutError("Wiki synchronization time budget exhausted")
+    return seconds
+
+
+@contextmanager
+def navigation_lock(project_root: Path, deadline: float):
+    wiki_root = project_root / "wiki"
+    if not wiki_root.is_dir() or not (project_root / "AGENTS.md").is_file():
+        raise ValueError(f"not a LifeKernel Wiki project: {project_root}")
+    runtime = wiki_root / ".okf"
+    runtime.mkdir(mode=0o700, exist_ok=True)
+    lock = runtime / "navigation.lock"
+    with lock.open("a+") as handle:
+        os.chmod(lock, 0o600)
+        while True:
+            remaining(deadline)
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                time.sleep(min(0.05, remaining(deadline)))
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def parse_concept(path: Path) -> tuple[dict[str, Any], str]:
@@ -91,7 +142,7 @@ def validate_wiki(wiki_root: Path) -> list[str]:
     """
 
     errors: list[str] = []
-    for path in sorted(wiki_root.rglob("*.md")):
+    for path in sorted(wiki_markdown(wiki_root)):
         if path.name in RESERVED_MARKDOWN:
             continue
         try:
@@ -266,7 +317,7 @@ def add_to_index(entries: list[IndexEntry], wiki_path: str) -> list[IndexEntry]:
 
 def render_indexes(wiki_root: Path) -> dict[Path, str]:
     concept_paths = [
-        path for path in wiki_root.rglob("*.md") if path.name not in RESERVED_MARKDOWN
+        path for path in wiki_markdown(wiki_root) if path.name not in RESERVED_MARKDOWN
     ]
     content_directories = {
         parent
@@ -275,7 +326,7 @@ def render_indexes(wiki_root: Path) -> dict[Path, str]:
         if parent == wiki_root or parent.is_relative_to(wiki_root)
     }
     indexed_directories = {
-        path.parent for path in wiki_root.rglob("index.md") if path.parent != wiki_root / ".okf"
+        path.parent for path in wiki_markdown(wiki_root) if path.name == "index.md"
     }
     directories = {wiki_root} | content_directories | indexed_directories
     writes: dict[Path, str] = {}
@@ -340,39 +391,66 @@ def capture_files(paths: set[Path]) -> dict[Path, FileSnapshot | None]:
     snapshots: dict[Path, FileSnapshot | None] = {}
     for path in paths:
         if path.exists():
-            snapshots[path] = FileSnapshot(path.read_bytes(), path.stat().st_mode & 0o7777)
+            stat = path.stat()
+            snapshots[path] = FileSnapshot(path.read_bytes(), stat.st_mode & 0o7777, stat.st_mtime_ns)
         else:
             snapshots[path] = None
     return snapshots
 
 
-def restore_files(snapshots: dict[Path, FileSnapshot | None]) -> list[str]:
+def restore_files(
+    snapshots: dict[Path, FileSnapshot | None], applied: dict[Path, FileSnapshot],
+) -> list[str]:
     errors: list[str] = []
-    for path in sorted(snapshots):
+    for path in sorted(list(applied)):
         snapshot = snapshots[path]
         try:
+            if capture_files({path})[path] != applied[path]:
+                errors.append(f"{path}: changed by another writer; preserved")
+                continue
             if snapshot is None:
                 path.unlink(missing_ok=True)
             else:
                 atomic_write_text(path, snapshot.content.decode("utf-8"), snapshot.mode)
+            del applied[path]
         except (OSError, UnicodeError) as exc:
             errors.append(f"{path}: {exc}")
     return errors
 
 
+def changed_inputs(plan: IndexPlan, *, after_apply: bool = False) -> list[Path]:
+    expected = plan.preconditions | (plan.applied if after_apply else {})
+    paths = set(expected)
+    if plan.project_root is not None:
+        paths |= input_paths(plan.project_root)
+    current = capture_files(paths)
+    return [path for path in sorted(paths) if current[path] != expected.get(path)]
+
+
 def apply_plan(plan: IndexPlan) -> None:
     if plan.preconditions:
-        current = capture_files(set(plan.preconditions))
-        changed = [path for path, expected in plan.preconditions.items() if current[path] != expected]
+        changed = changed_inputs(plan)
         if changed:
             labels = ", ".join(str(path) for path in sorted(changed))
-            raise RuntimeError(f"maintenance inputs changed after planning: {labels}")
-    snapshots = capture_files(set(plan.writes))
+            raise InputsChanged(f"maintenance inputs changed after planning: {labels}")
+    snapshots = (
+        {path: plan.preconditions.get(path) for path in plan.writes}
+        if plan.preconditions else capture_files(set(plan.writes))
+    )
     try:
         for path, content in sorted(plan.writes.items()):
+            before = snapshots[path]
+            if before is not None and before.content == content.encode("utf-8"):
+                continue
+            if capture_files({path})[path] != before:
+                raise InputsChanged(f"navigation output changed before writing: {path}")
             atomic_write_text(path, content)
+            written = capture_files({path})[path]
+            if written is None or written.content != content.encode("utf-8"):
+                raise InputsChanged(f"navigation output changed after writing: {path}")
+            plan.applied[path] = written
     except BaseException as exc:
-        rollback_errors = restore_files(snapshots)
+        rollback_errors = restore_files(snapshots, plan.applied)
         if rollback_errors:
             details = "; ".join(rollback_errors)
             raise RuntimeError(f"maintenance failed ({exc}); rollback incomplete: {details}") from exc
@@ -408,6 +486,7 @@ def plan_sync(
     remove: list[str] | None = None,
 ) -> IndexPlan:
     wiki_root = project_root / "wiki"
+    preconditions = capture_files(input_paths(project_root))
     errors = validate_wiki(wiki_root)
     if errors:
         raise ValueError("\n".join(errors))
@@ -426,8 +505,9 @@ def plan_sync(
         render_recent(entries, project_root),
         agents_path,
     )
-    observed_paths = {agents_path, *wiki_root.rglob("*.md"), *writes}
-    return IndexPlan(writes=writes, preconditions=capture_files(observed_paths))
+    for path in writes:
+        preconditions.setdefault(path, None)
+    return IndexPlan(writes=writes, preconditions=preconditions, project_root=project_root)
 
 
 def sync(
@@ -435,8 +515,75 @@ def sync(
     add: str | None = None,
     remove: list[str] | None = None,
 ) -> None:
-    plan = plan_sync(project_root, add, remove)
-    apply_plan(plan)
+    with navigation_lock(project_root, time.monotonic() + 20):
+        plan = plan_sync(project_root, add, remove)
+        apply_plan(plan)
+
+
+def ensure(project_root: Path, *, timeout: float = 20) -> dict[str, Any]:
+    """Maintain both indexes; report partial navigation writes even on failure."""
+    result: dict[str, Any] = {
+        "ok": False, "project_root": str(project_root), "fresh": False,
+        "navigation_changed": [], "retrieval_changed": False, "stage": "lock",
+    }
+    plans: list[IndexPlan] = []
+    deadline = time.monotonic() + timeout
+    try:
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout must be a positive finite number")
+        with navigation_lock(project_root, deadline):
+            for attempt in range(2):
+                result["attempts"] = attempt + 1
+                try:
+                    result["stage"] = "navigation"
+                    remaining(deadline)
+                    plan = plan_sync(project_root)
+                    plans.append(plan)
+                    apply_plan(plan)
+                    result["stage"] = "retrieval"
+                    database = project_root / "wiki/.okf/index.sqlite3"
+                    before = database.stat().st_mtime_ns if database.exists() else None
+                    command = subprocess.run(
+                        ["wiki-retrieval", "sync", "--wiki-root", str(project_root / "wiki")],
+                        capture_output=True, text=True, timeout=remaining(deadline),
+                    )
+                    if command.returncode:
+                        raise RuntimeError(command.stderr.strip() or command.stdout.strip() or f"wiki-retrieval exited {command.returncode}")
+                    retrieval = json.loads(command.stdout)
+                    if not isinstance(retrieval, dict):
+                        raise ValueError("wiki-retrieval did not return a JSON object")
+                    after = database.stat().st_mtime_ns if database.exists() else None
+                    result["retrieval_changed"] |= before != after
+                    result["stage"] = "concurrency"
+                    if retrieval.get("fresh") is not True:
+                        raise InputsChanged("wiki-retrieval returned fresh=false; published database, if any, is retained")
+                    result["stage"] = "navigation-check"
+                    errors = check_state(project_root)
+                    result["stage"] = "concurrency"
+                    changed = changed_inputs(plan, after_apply=True)
+                    if changed:
+                        raise InputsChanged("Wiki inputs changed during synchronization: " + ", ".join(str(path) for path in changed))
+                    if errors:
+                        result["stage"] = "navigation-check"
+                        raise RuntimeError("\n".join(errors))
+                    remaining(deadline)
+                    result.update(ok=True, fresh=True, stage="complete")
+                    break
+                except InputsChanged:
+                    result["stage"] = "concurrency"
+                    if attempt == 1:
+                        raise
+    except (OSError, RuntimeError, ValueError, yaml.YAMLError, subprocess.TimeoutExpired) as exc:
+        result["error"] = str(exc)
+    # Keep writes from earlier attempts, including when retrieval failed later.
+    changed_paths = sorted({path for plan in plans for path in plan.applied})
+    result["navigation_changed"] = [str(path.relative_to(project_root)) for path in changed_paths]
+    if project_root / "AGENTS.md" in changed_paths:
+        try:
+            result["recent"] = _marker_region((project_root / "AGENTS.md").read_text(encoding="utf-8"), project_root / "AGENTS.md")[2]
+        except (OSError, ValueError):
+            pass
+    return result
 
 
 def check_state(project_root: Path) -> list[str]:
@@ -479,6 +626,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="wiki-index", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     descriptions = {
+        "ensure": "Synchronize navigation, validate OKF and refresh the search index",
         "sync": "Update Wiki navigation and recent link titles without changing their order",
         "add": "Add a Wiki page to the recent index or move it to the front",
         "remove": "Remove recent links without deleting Wiki pages",
@@ -487,7 +635,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     for command, description in descriptions.items():
         child = commands.add_parser(command, help=description, description=description)
         child.add_argument("--project-root", default=".", help="LifeKernel project root (default: current directory)")
-        if command == "add":
+        if command == "ensure":
+            child.add_argument("--timeout", type=float, default=20, help="Total lock and subprocess budget in seconds (default: 20)")
+        elif command == "add":
             child.add_argument("path", help="Markdown path relative to wiki/")
         elif command == "remove":
             child.add_argument("paths", nargs="+", help="Markdown paths relative to wiki/")
@@ -498,7 +648,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     project_root = Path(args.project_root).resolve()
     try:
-        if args.command == "check":
+        if args.command == "ensure":
+            result = ensure(project_root, timeout=args.timeout)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0 if result["ok"] else 1
+        elif args.command == "check":
             errors = check_state(project_root)
             if errors:
                 for error in errors:

@@ -116,7 +116,7 @@ class WikiIndexTests(unittest.TestCase):
         return {
             path.relative_to(root).as_posix(): path.read_bytes()
             for path in sorted(root.rglob("*"))
-            if path.is_file()
+            if path.is_file() and ".okf" not in path.relative_to(root).parts
         }
 
     def test_remove_route_preserves_memory_and_other_routes(self) -> None:

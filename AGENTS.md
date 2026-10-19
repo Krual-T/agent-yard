@@ -29,15 +29,14 @@
 - 当前用户说明优先于既有记忆；记忆不是当前外部事实的替代品。不要把推测写成事实，也不要让过期记忆覆盖当前说明。
 - 用户请求明确命中“最近”主题时，在实质回答前读取对应 Wiki 原文。只说“继续、上次、之前”且可能对应多个主题时，结合当前任务和索引消歧，不能仅凭词法相关性擅自选页；“我最近在做什么”应聚合近期入口，而不是把一次 Wiki 查询的 top1 当成全部近期状态。
 - 每次任务结束前执行记忆检查点：形成以后仍需回想的新信息，或发现本次涉及的记忆需要修正、合并或拆分时，按 `using-wiki` 更新并整理相关页面；无实质变化则不为留痕而记录。
-- 更新 Wiki 后运行：
+- Wiki 内容、来源和近期入口选择由模型负责。已信任并加载本项目 Hook 的 Codex 宿主，在当前会话工作树的 `apply_patch`、`Bash` 完成后自动同步导航、校验 OKF 并更新检索索引；普通编辑后无需重复运行同步命令。实际部署状态见 [Wiki 运行层记录](wiki/projects/lifekernel-wiki-retrieval-runtime.md)。
+- 模型收到并处理编辑工具的同步结果后，再审阅、暂存和提交本次正文与生成导航。Hook 不执行 Git 操作；`.okf/` 不提交。未启用 Hook、不受覆盖的写入（含跨工作树编辑）或同步失败时，显式执行：
 
 ```bash
-wiki-index sync
-wiki-index check
-wiki-retrieval sync --wiki-root wiki
+wiki-index ensure --project-root <目标工作树绝对路径>
 ```
 
-`wiki-index sync` 生成 Wiki 导航和近期入口；最后一次页面修改后已运行 `add` 或 `remove` 时可省略这一步。`wiki-index check` 检查这些 LifeKernel 路由是否同步；`wiki-retrieval sync` 会先执行完整 OKF 校验，再更新派生 SQLite 索引并返回 freshness，无需重复运行 `validate` 和 `status`。Wiki 更新不要求另写更新日志。
+`ensure` 成功同时确认导航一致和检索 `fresh=true`。同一条 shell 命令或同一个 code mode 脚本内连续编辑并提交时，必须在暂存前显式执行 `ensure`，确认退出码为 0 后才能继续。`wiki-index add/remove` 继续用于模型决定的近期入口调整；Wiki 更新不要求另写日志。
 
 详细工作流使用 [`.agents/skills/using-wiki/SKILL.md`](.agents/skills/using-wiki/SKILL.md)。
 

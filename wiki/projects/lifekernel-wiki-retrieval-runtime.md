@@ -20,6 +20,12 @@ sources:
   - id: retrieval-runtime
     resource: ../../projects/okf-retrieval/src/okf_retrieval/core.py
     author: process:jarvis
+  - id: wiki-sync-hook
+    resource: ../../.agents/skills/using-wiki/scripts/wiki_sync_hook.py
+    author: process:jarvis
+  - id: wiki-sync-hook-request
+    resource: conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d
+    author: human:tang-shaokun
   - id: retrieval-tests
     resource: ../../projects/okf-retrieval/tests/test_core.py
     author: process:jarvis
@@ -64,7 +70,9 @@ LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“�
 
 2026 年 8 月 27 日的冷启动实测显示，带明确人物、项目或主题词的查询约 0.2–0.3 秒且目标页面稳定排在 top1；口语改写较大、代词较多时仍可能漏召回或误选，需要结合近期索引、`wiki/index.md` 或 `rg` 回退。2026-10-10的回忆用法改为 `--include-draft --limit 3 --format text`，覆盖尚未整理的记忆；通用工具默认过滤策略不变。只有排序诊断或机器消费才加载 JSON/trace，避免把多个候选的完整 L0/L1 装入上下文。
 
-Wiki 更新后使用 `wiki-index sync`、`wiki-index check`、`wiki-retrieval sync`。最后一次页面修改后已运行 `wiki-index add/remove` 时，它们已同步导航和入口，不必紧接着再执行 `wiki-index sync`。检索工具的 `sync` 内部执行完整 OKF 校验，成功结果已经包含索引 freshness 和文档计数，因此不再重复运行独立的 `validate` 与 `status`。
+2026-10-19 实现统一入口 `wiki-index ensure`：同步导航、调用已有检索工具完成 OKF 校验与索引更新，最后检查输入稳定及导航一致，只在 `fresh=true` 时成功。无变化不重写导航或数据库；同工作树写入串行，并发输入变化最多补做一次。Hook 只保留一个 `PostToolUse`，普通编辑自动检查；内容和近期入口仍由模型判断，Git 提交仍由模型负责。详细用法与异常处理统一见 [Using Wiki 的索引维护](../../.agents/skills/using-wiki/SKILL.md#索引维护)。
+
+本机部署状态（2026-10-19）：代码、项目配置及命令入口已准备，脚本与真实检索 CLI 的隔离测试通过。当前仍待 Codex 信任项目 Hook 并验收真实工具事件；在此之前显式执行 `wiki-index ensure`，不能只凭配置存在就省略同步。其他宿主尚未部署。首次启用与回退步骤同样见 Using Wiki；不改变通用检索工具或 DATGS 的维护边界。
 
 `wiki-index` 的实现位于 `.agents/skills/using-wiki/scripts/wiki_index.py`，本机通过 PATH 中的同名链接调用。`sync` 合并原 `maintain/rebuild`；`add` 代替 `--touch`，`remove` 代替 `--drop`；删除 `--note`、对应日志写入和仅用于日志的 `--at`。已有 `wiki/log.md` 保留，容量淘汰沿用原机制，不新增 pin/unpin 操作。页面预检只检查生成 Markdown 导航所必需的 frontmatter mapping 与非空字符串 `type`；完整 OKF 语义由 `wiki-retrieval sync` 校验。
 

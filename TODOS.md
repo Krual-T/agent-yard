@@ -4,11 +4,11 @@
 
   仅使用 `PostToolUse`，在 LifeKernel 工作树的 `apply_patch`、`Bash` 工具完成后检查实际 Wiki 状态，需要时直接同步导航、校验格式并更新检索索引。复用现有 `wiki-index`、`wiki-retrieval` 能力；已有 `add` / `remove` 的导航结果按实际内容复用。无需其他生命周期 Hook 或待同步标记。
 
-  实现时处理并发修改和重复触发；同步失败应给出具体错误并保留原工具结果，补做次数有界。模型继续负责内容判断和本次 Git 提交归属；Hook 不执行 commit。验收覆盖真实工具事件、普通与批量编辑、并发变化、失败恢复以及先同步后提交的顺序。尚未实施或启用 Hook。
+  已实现 `wiki-index ensure`、项目 Hook 和操作规则替换，覆盖并发修改、无变化不重写、有限重试及失败反馈。模型继续负责内容判断和本次 Git 提交归属；Hook 不执行 commit。脚本与真实检索 CLI 的隔离测试已通过；尚待宿主信任配置并完成真实工具事件验收，完成前使用显式 `ensure`。
 
   背景：[Codex Hooks 调研](research/codex-hooks/2026-10-18/调研报告.md)；[本次讨论](conversation://codex/01a14e53-0ae2-7dd2-a1c7-f6150f53e4de)。
 
-  2026-10-19 已按本人要求将[触发、模型反馈与规则迁移设计草案](research/codex-hooks/wiki-index-sync-design.md)收敛为单一 `PostToolUse` 方案；尚未实施或启用。
+  2026-10-19 按本人要求将[触发、模型反馈与规则迁移设计](research/codex-hooks/wiki-index-sync-design.md)收敛为单一 `PostToolUse` 并实现；当前部署状态见 [Wiki 运行层记录](wiki/projects/lifekernel-wiki-retrieval-runtime.md)。
 
 - [ ] **Wiki 记忆接入与每日采集证据对象存储**（2026-10-19 记录）
 

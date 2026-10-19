@@ -54,16 +54,22 @@ wiki-index remove projects/lifekernel.md
 
 实际使用且仍有近期复用价值时更新顺序，不再相关时移除。容量与固定规则沿用 AGENTS.md，`add` 超出容量时只淘汰最冷的非固定入口，不删除 Wiki 正文。索引会过时，不代表记忆失效；当前不设固定天数的自动过期。工具不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
 
-完成一批内容修改后，同步导航与检索索引：
+已信任并加载项目 `.codex/config.toml` 中 Wiki Hook 的 Codex 宿主，会在当前会话工作树的 `apply_patch`、`Bash` 完成后检查实际文件并同步导航与检索。无变化时静默；实际同步后提供简短结果，生成导航时附路径，失败时给阶段和错误。普通编辑后无需重复运行同步命令。[部署状态](../../../wiki/projects/lifekernel-wiki-retrieval-runtime.md)注明实际验收范围。
+
+未启用 Hook、通过其他工具或跨工作树写入、外部编辑，以及自动同步失败时，显式执行统一入口；在目标工作树根目录可以省略 `--project-root`：
 
 ```bash
-wiki-index sync
-wiki-index check
-wiki-retrieval sync --wiki-root wiki
+wiki-index ensure --project-root <目标工作树绝对路径>
 ```
 
-`wiki-index sync` 更新导航和入口显示，不改变近期顺序；`add`、`remove` 已包含这一步，无需紧接着再同步。`wiki-index check` 检查导航和近期入口；`wiki-retrieval sync` 校验 OKF 并更新检索数据库。已有 `wiki/log.md` 保留，不要求每次更新追加日志。
+`ensure` 复用导航生成、完整 OKF 校验和检索同步，成功时退出码为 0，JSON 返回 `ok=true`、`fresh=true` 和生成导航路径。锁等待和子进程共用默认 20 秒预算，可用 `--timeout` 调整；并发输入变化最多补做一次。失败时返回非零退出码及已生成的导航路径，检索若已发布则保留，不声称两种输出可以一起回滚。
+
+模型收到并处理编辑工具的 Hook 结果后，再审阅、暂存和提交本次正文与导航。若在同一条 shell 命令或同一个 code mode 脚本中连续编辑并提交，必须在暂存前显式执行 `ensure`，检查退出码为 0 后再继续。Hook 的错误只补充模型上下文，不会拒绝原工具的 Promise；不能把工具执行成功当成同步成功。
+
+`wiki-index sync` 只更新导航和入口显示，不改变近期顺序；`add/remove` 已包含这一步。`wiki-index check` 与 `wiki-retrieval sync` 保留为独立诊断入口，无需在 `ensure` 后重复运行。已有 `wiki/log.md` 保留，不要求每次更新追加日志。
 
 生成的 `index.md`、AGENTS 的 `memory-recent` 区域和 `wiki/.okf/` 派生索引由工具维护；失败时按错误修正，不能将尚未同步的索引当作最新结果。
 
 `wiki-index` 对应本 skill 的 `scripts/wiki_index.py`；未安装命令时可用 `uv run .agents/skills/using-wiki/scripts/wiki_index.py <操作>`。本机可将该可执行脚本链接到 PATH。`wiki-retrieval` 的安装入口见[工具说明](../../../projects/okf-retrieval/README.md)。
+
+Hook 适配器为 `scripts/wiki_sync_hook.py`，只监听 `PostToolUse` 的 `apply_patch` 和 `Bash`，依据会话 cwd 与自身所属 Git 工作树限定范围，不解析命令关键词，也不检查工具是否成功退出。它依赖 PATH 中的 `python3`、`git`、`uv`、`wiki-retrieval`；使用离线 `uv run --script`，首次启用前需要准备已有脚本的 PyYAML 依赖缓存。Hook 总超时为 30 秒。通过 Codex `/hooks` 信任该项目的确切配置后才能自动运行；关闭时移除这一项配置，继续显式执行 `ensure`。不要为此关闭整个宿主的 Hook 信任机制。
