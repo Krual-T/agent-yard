@@ -27,7 +27,7 @@
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel 技能地图与整理建议](lifekernel-skills-map.md) - 保留技能来源与职责盘点，记录官方 lark-suite 单入口的落地结果、更新边界与其他待整理建议
-* [LifeKernel 模板复用与上游更新](lifekernel-template-upstream.md) - 首批公共 T0 已在独立本地仓库完成，名称与人格可模板化，初始化和上游更新演练通过；尚未发布或接入私人主线
+* [LifeKernel 模板复用与上游更新](lifekernel-template-upstream.md) - 公共候选已将 AGENTS.ini.md、Assistant.ini.md 与配置样板收拢至 .codex/templates；本地验收通过，尚未发布或接入私人主线
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 恢复三平台收藏的 RustFS 稳定路径、本地缓存、增量更新入口与覆盖限制
