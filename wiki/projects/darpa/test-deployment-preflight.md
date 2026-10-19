@@ -81,7 +81,9 @@ Redis 编号生效时需要同时处理 `.env` 与 systemd 引用的 `production
 
 当前 release 的 `data_base/knowledge_objects` 保存约 8.7 GiB 文件。数据库中有 56,381 条未标记删除的资源记录；按创建时间抽查最新 50 条，在该目录下均存在且文件大小与数据库一致。该抽查不代表完整校验全部文件。
 
-新版 `app/core/settings.py` 默认知识目录为 `<release>/data/knowledge`，本地对象子目录为 `objects`，由 `app/core/resources.py` 传给存储实现。test 的 `.env`、`production.env` 和运行进程没有覆盖知识目录；当前 `<release>/data/knowledge/objects` 不存在，50 条样本在该默认位置均不存在。发布时必须明确设置 `KNOWLEDGE_ROOT_PATH` 与 `KNOWLEDGE_LOCAL_STORAGE_SUBDIR`，或将文件迁至与新版一致的持久目录，并复核数据库资源能被读取。保留旧 release 本身不能让新 release 自动找到这些文件。
+test 当前运行的旧版使用 `DATA_ROOT_PATH/knowledge_objects`，10 月 18 日的复制已将开发机文件放到该版本实际读取的位置，并完成文件引用和下载验证。目录的代码变更时间、前次复制依据及保留的压缩包见[知识文件复制与目录沿革](knowledge/configuration-and-ui.md#文件与延后事项)。
+
+待部署新版的 `app/core/settings.py` 默认知识目录为 `<release>/data/knowledge`，本地对象子目录为 `objects`，由 `app/core/resources.py` 传给存储实现。test 的 `.env`、`production.env` 和运行进程没有覆盖知识目录；按新版默认值检查，当前 release 下对应的 `data/knowledge/objects` 目录不存在。此项属于升级时的目录衔接要求：发布时明确设置 `KNOWLEDGE_ROOT_PATH` 与 `KNOWLEDGE_LOCAL_STORAGE_SUBDIR`，或将文件迁至与新版一致的持久目录，并复核数据库资源能被读取。当前旧版仍从已有文件目录读取。
 
 这些文件仍然保存在 test，数据库的 `physical_path` 为对象相对路径。读取时，程序将配置的存储根目录与对象相对路径组合；只要根目录指向已有对象，就可以继续读取，不需要重新解析或重新导入材料。针对当前文件位置，可明确配置以下两个值；这是配置说明，本次未写入远端：
 

@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: knowledge-directory-history-20261019
+    resource: command://ssh/fayu-dev-tsk/2026-10-19-knowledge-directory-history
+    author: system:jarvis
   - id: test-server-object-transfer-20261018
     resource: command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer
     author: system:jarvis
@@ -72,7 +75,9 @@ DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 E
 | 文件清单与部署说明 | 同目录的 `source-manifest.json`、`README.md` |
 | 当前服务实际读取的文件目录 | `/root/.darpa-deploy/releases/darpa-backend/319b7f70f2a8-20261013T011829Z/data_base/knowledge_objects` |
 
-当时测试服运行版本 `319b7f70f2a8-20261013T011829Z` 仍使用 `DATA_ROOT_PATH/knowledge_objects`，默认路径与新版开发代码不同。文件先在临时目录解压并核对，再放到该运行版本实际读取的位置；目标服务以 `root` 读取，文件权限保留。压缩包内部仍为 `data/knowledge/objects/`，后续升级应按新运行版本的实际配置恢复文件。[运行配置核验](command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer)
+2026-10-19 回查开发机后端 Git：目录变更来自 `71f14169566366534d683a172ab5dbf35370fca8`，提交时间为 2026-09-25 17:51:13（北京时间），说明为 `refactor(knowledge): 按模块组织源码和测试并统一模型配置`。该提交新增 `KNOWLEDGE_ROOT_PATH`，默认值为项目下的 `data/knowledge`，将对象子目录默认值从 `knowledge_objects` 改为 `objects`，知识库运行时开始使用独立的知识文件根目录。2026-10-18 14:35:10，后端 `83686719` 将 PR #32 合入 `main`，包含这项变更。[提交与运行代码核查](command://ssh/fayu-dev-tsk/2026-10-19-knowledge-directory-history)
+
+10 月 18 日上午复制时，测试服仍运行 10 月 13 日部署的 `319b7f70f2a8-20261013T011829Z`，使用 `DATA_ROOT_PATH/knowledge_objects`，默认路径与开发代码不同。文件先在临时目录解压并核对，再放到该运行版本实际读取的位置，使当时的服务能够使用；目标服务以 `root` 读取，文件权限保留。压缩包内部仍为 `data/knowledge/objects/`，并为后续新版部署保留。此次复制已适配当时运行的服务，后续升级需要按新版本的实际配置衔接现有文件。[复制任务原文](conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719) [运行配置核验](command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer)
 
 当次验证：源文件在传输前后无新增、缺失或变化；解压后的文件路径、大小和权限全部匹配。共享数据库中 56,381 个有效持久资源全部存在且大小正确；测试服健康接口返回 200，抽样原始 PDF、解析 Markdown、图片下载均返回 200，响应字节与对应文件一致。本次形成文件快照，后续新增、删除或重新解析不会自动同步。[验证结果](command://ssh/darpa-test/2026-10-18-knowledge-objects-transfer)
 
