@@ -1,13 +1,19 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移排查
-description: 2026-10-19 KDE 切换后的 HHU 自动登录、输入法、Chrome、钱包、Snap 主题和合盖休眠排查
+description: 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T10:28:00+08:00
+  at: 2026-10-19T10:58:00+08:00
 sources:
+  - id: kwallet-migration-verification
+    resource: command://local/2026-10-19-kwallet-migration-and-application-decryption
+    author: system:local
+  - id: vscode-keyring-backend
+    resource: https://code.visualstudio.com/docs/configure/settings-sync
+    author: Microsoft
   - id: removal-dependency-simulation
     resource: command://local/2026-10-19-gnome-removal-simulation
     author: system:local
@@ -41,19 +47,19 @@ sources:
 
 2026-10-19，汤少坤要求检查新安装 KDE 后的 HHU 自动登录、输入法、Chrome 和其他可能受影响的配置，并补充了 KWallet 创建提示及 Snap 缺少主题的截图。检查对象为本机 `Shaokun.Tang-ThinkPad`；设备身份、安装完成状态与回退入口见[设备与访问](devices-and-access.md#thinkpad-桌面切换)。
 
-本页记录当日 09:32—10:12 的初次检查与后续修复，运行状态需要重新查询。桌面已成功切换，校园网认证和输入法主体正常；10:16 已按本人要求调整插电合盖与闲置休眠策略，详情见下方“插电常驻策略”。凭据后端、残留启动项、Snap 图标主题等问题仍待处理。
+本页记录当日 09:32—10:12 的初次检查与后续修复，运行状态需要重新查询。桌面已成功切换，校园网认证和输入法主体正常；10:16 已调整插电合盖与闲置休眠策略。本人随后明确要求“密码我也想迁移到 kde”，已完成凭据迁移、默认密码服务切换与应用配置，并禁用失效的 Flatpak 输入法启动项。Snap 图标主题和 HHU 文件权限仍待修复，ChatGPT 重启及下次系统登录尚待验收。
 
 ## 主要发现与处理建议
 
 | 对象 | 已确认的事实与影响 | 建议及验证方式 |
 | --- | --- | --- |
 | 合盖与闲置休眠 | 原 GNOME 的插电、用电池闲置动作均为 `nothing`，`logind.conf` 的合盖动作也为 `ignore`。KDE PowerDevil 接管后，初次检查发现插电合盖及闲置 15 分钟均会挂起；日志确认 09:38、09:39、09:42 合盖后实际睡眠，最后一次于 10:09 恢复。 | 10:16 已关闭插电合盖挂起与空闲自动挂起，并完成配置重载与运行态核验；电池策略保持原值。当前规则、验证边界及回退见下方“插电常驻策略”。 |
-| Chrome / ChatGPT 钱包 | 两个应用都在本次 KDE 会话中请求 KWallet，日志含应用名和 `using kwallet without parent window`。KWallet 未列出已创建的钱包；原 GNOME Secret Service 仍由 `gnome-keyring-daemon` 提供，默认 `login` 集合为已解锁。Chromium 会按桌面环境自动选择凭据后端。 | 若保留独立的 GNOME Keyring，可在这两个应用的启动入口统一指定 `--password-store=gnome-libsecret`，同时验收服务启动、解锁和旧数据读取；卸载 GNOME 桌面本身不要求迁移这个服务。若连 Keyring 也要移除，则先验证逐应用的一次性凭据迁移，不能只改入口。Chrome 临时启动测试成功，旧数据可读性与 ChatGPT 重启尚未验收；详见下方“GNOME 卸载与配置接续方案”。 |
-| Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 禁用残留 Flatpak 启动项，保留原生入口及 Rime 词库、方案。当前英文状态属于输入法切换状态，不能单独认定中文输入失败；实际中文候选与提交仍需应用内验收。 |
+| Chrome / ChatGPT 钱包 | 初次检查时应用按 KDE 环境请求尚未创建的 KWallet，原凭据仍在 GNOME Keyring。本人已创建有密码保护的 `kdewallet`，13 条旧凭据与 Chrome / Chromium 原生密钥位置已迁入，默认 Secret Service 已由 KWallet 接管。 | Chrome / ChatGPT 的持久启动入口已固定为 `kwallet5`；Chrome 保存密码与 Cookie 解密通过，并已启动原 Profile 2。ChatGPT 当前进程保持运行，重启后登录状态仍待验收。详见下方“凭据迁移结果”。 |
+| Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 已备份并为残留 Flatpak 启动项设置 `Hidden=true`，保留原生入口及 Rime 词库、方案。当前英文状态属于输入法切换状态，不能单独认定中文输入失败；实际中文候选与提交仍需应用内验收。 |
 | Snap 主题提示 | Snapd 查询显示 GTK `Breeze`、鼠标 `breeze_cursors`、声音 `freedesktop` 均为 `installed`；图标 `breeze`、`breeze-dark` 为 `available`，尚未安装。09:18 的补装尝试返回 `access denied`，09:33 切换深色图标后再次提示缺失。 | 补装 `icon-theme-breeze`，随后检查 Firefox 等 Snap 的 `icon-themes` 内容连接及主题 API；该包已通过 Snapd 商店查询确认存在、使用 strict confinement。主要影响 Snap 外观。 |
 | HHU 自动登录 | `hhu-login.timer` 已启用，启动约 2 分钟后及每约 10 分钟检查；NetworkManager dispatcher 在目标无线连接建立时触发同一服务。09:35 左右只读网关检查到登录成功页；10:09:48 唤醒后，既有服务实际重新提交认证并记录 `Login successful!`、退出码 0。 | 功能验证通过，保留现有 timer + dispatcher。`hhu-login.service` 是 oneshot，执行后 `inactive` 正常；停用的 `hhu-monitor.service` 不表示当前触发链失效。本轮未人为断网、注销校园网或重跑登录。 |
 | HHU 文件权限 | `/etc/hhu-login/config.sh` 包含认证变量，权限为 `0644`，其他本机账号可读；`/etc/hhu-login` 及登录脚本归普通用户所有，root 服务执行该可写脚本。检查只确认变量名与权限，未读取凭据值。 | 把目录、脚本及配置的所有权收归 root，配置限制为 `0600`；目录权限要同时收紧，避免只修改文件后仍可被目录所有者替换。保留 dispatcher 可提取目标 SSID 的运行方式并验证服务成功。属于既有权限问题，无法归因为本次 KDE 安装。 |
-| ChatGPT 自启动 | 应用菜单的用户级 `chatgpt.desktop` 带有本人要求的 `CODEX_CLI_PATH`；`~/.config/autostart/chatgpt.desktop` 只执行 `/usr/bin/chatgpt`，两个入口配置不一致。 | 将自启动与菜单入口的 CLI 覆盖及凭据后端统一；以重启后的实际后端可执行路径和版本验收，不能仅凭 desktop 文件认定运行版本。 |
+| ChatGPT 自启动 | 原菜单入口带有本人要求的 `CODEX_CLI_PATH`，自启动入口曾缺少该覆盖。 | 两个入口现均保留 `/home/Shaokun.Tang/.local/bin/codex` 的 CLI 覆盖并使用 `--password-store=kwallet5`；当前进程未重启，实际后端可执行路径和版本仍需重启后验收。 |
 
 钱包选择机制见 [Chromium 官方文档](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md)。Snap 弹窗的检测和安装行为见 [Canonical 主题监测代码](https://github.com/canonical/snapd-desktop-integration/blob/main/src/sdi-theme-monitor.c)。
 
@@ -61,24 +67,49 @@ sources:
 
 2026-10-19，汤少坤质疑逐应用修补是否解决了根本问题，提出“不必迁移”或“写脚本同步到 KDE”的可能性，随后补充“gnome 可能要卸载了”。目前尚未确定卸载范围，也未授权执行卸载；不能把这一表述记成已决定删除全部 GNOME 组件。[本轮讨论](conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26)
 
-Jarvis 当前建议是：让 KDE 接替桌面与登录入口，共用的数据继续原位使用；保留独立的 GNOME Keyring 是可选的长期方案，不依赖 GNOME Shell。若本人希望同时移除 Keyring，再评估按应用验证的一次性迁移到 KWallet。持续同步两套凭据库会增加格式映射、更新与删除冲突，旧桌面准备停用时缺少持续维护两份配置的收益。
+讨论初期曾提出保留独立 GNOME Keyring 的方案；本人随后明确选择将密码迁到 KDE，当前方案已改为一次性迁移至 KWallet。共用的服务与应用资料继续原位使用，不常驻同步两套凭据库。此次迁移不等同于授权卸载 GNOME 桌面或删除原钥匙串。
 
 10:26—10:27 的包依赖和模拟事务确认：
 
 - 当前登录管理器仍为 GDM，`sddm` 未安装。GDM 明确依赖 `gnome-shell`；模拟移除 `ubuntu-desktop`、`ubuntu-desktop-minimal`、`ubuntu-session`、`gnome-shell` 会连带删除 GDM 及相关扩展，共 10 个包。因此实际卸载前应先安装并配置替代登录管理器，例如 SDDM，并验证能够进入 Plasma。
 - `gnome-keyring` 的包依赖不要求保留 GNOME Shell。模拟同时保留 Keyring、引入 `sddm` 和 `sddm-theme-breeze`、移除上述 GNOME 桌面包，依赖解析成功；这仅证明包组合可成立，尚未验证新登录入口与钥匙串解锁。模拟事务还选择了 Keyring 相关更新，不能直接把输出当作已经批准的实际安装范围。
-- 移除桌面元包后，APT 把大量软件标为自动安装且不再需要，其中包括字体、指纹、打印和其他应用组件。后续清理应先确认仍需的软件及其安装标记，不能把这份候选列表直接全部删除。本轮没有执行安装、卸载、`autoremove` 或登录管理器切换。
+- 移除桌面元包后，APT 把大量软件标为自动安装且不再需要，其中包括字体、指纹、打印和其他应用组件。后续清理应先确认仍需的软件及其安装标记，不能把这份候选列表直接全部删除。这次依赖模拟未执行软件变更；后续仅安装了下方所列的 3 个钱包相关包，未卸载桌面、执行 `autoremove` 或切换登录管理器。
 
 | 对象 | 接续方式 |
 | --- | --- |
 | HHU 自动登录、Fcitx / Rime、Chrome 资料目录 | 使用现有系统服务和用户数据，不复制到另一份“KDE 配置”。HHU 权限和输入法残留入口按已发现的问题修复。 |
 | 登录入口 | 先让 SDDM 等替代管理器承担登录、会话选择及所需的自动登录，再移除 GDM 与 GNOME Shell。 |
 | 电源、锁屏、快捷键、主题 | 只转换确认需要继承的行为，写入 KDE 对应配置。插电常驻策略已经单独完成，不用旧 GNOME 值覆盖该成果。 |
-| 凭据 | 选定稳定的服务和应用入口，并验证启动与解锁。保留 Keyring 时沿用原库；移除 Keyring 时先做按应用验收的一次性迁移。 |
+| 凭据 | 已选择 KWallet，完成一次性迁移和默认服务切换；保留 GNOME 原库作为回退来源，后续新增凭据由 KWallet 保存。 |
 
 脚本适合承担已确定范围的配置对齐：先列出差异、备份待改设置，按明确映射写入 KDE，重复运行不产生重复入口，并提供恢复方式。它不应常驻同步整个 `~/.config`，也不能把两个钱包文件直接互拷。KWallet 官方导入说明针对自身钱包及归档，未提供可据此承诺 GNOME 凭据无损迁入的通用步骤；应用使用的条目和密钥是否兼容仍需验证。[KWallet 官方说明](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html)
 
-自动登录和钱包解锁需要一起处理：常规 PAM 解锁依赖用户登录时输入的密码，无密码登录不能仅靠“钱包密码与登录密码一致”保证解锁。当前 GNOME Keyring 已解锁只反映本次会话，不能推断切换到 SDDM 或下次自动登录后仍会自动解锁。[GNOME 启动机制](https://wiki.gnome.org/Projects/GnomeKeyring/RunningDaemon)
+自动登录和钱包解锁需要一起处理：常规 PAM 解锁依赖用户登录时输入的密码，无密码登录不能仅靠“钱包密码与登录密码一致”保证解锁。本次保留 GDM 自动登录，下次开机可能需要在系统窗口手动解锁 KWallet 一次；登录密码和钱包密码均未发送到聊天。下次登录的 PAM 行为尚未实测。[GNOME 启动机制](https://wiki.gnome.org/Projects/GnomeKeyring/RunningDaemon)
+
+## 凭据迁移结果
+
+2026-10-19，本人创建 `kdewallet` 并在系统终端完成授权安装；随后在切换默认服务后再次手动解锁钱包。迁移通过本机 Secret Service / KWallet 接口完成，秘密仅在进程内存和本机会话总线上流转，没有导出明文或把凭据加入 Git。[本机迁移与验证](command://local/2026-10-19-kwallet-migration-and-application-decryption)
+
+| 对象 | 已完成与实际验证 |
+| --- | --- |
+| 原 GNOME `login` 集合 | 13 条持久凭据全部迁入；逐条比对原始字节和检索属性。5 条空标签补为迁移标签；同 5 条二进制秘密原误标为 `text/plain`，改存 `application/octet-stream`，避免 KWallet 的 UTF-8 转换破坏内容。原库保留。 |
+| Chrome / Chromium 原生密钥 | 在 `Chrome Keys / Chrome Safe Storage` 和 `Chromium Keys / Chromium Safe Storage` 放置对应原密钥，未生成替代密钥、覆盖冲突或删除其他目标条目。 |
+| 默认密码服务 | 用户级 `~/.local/share/dbus-1/services/org.freedesktop.secrets.service` 指向 `/usr/bin/kwalletd5`。GNOME daemon 的用户 service / socket 已停止并 mask，GNOME secrets 自启动入口已用 `Hidden=true` 覆盖。切换后 `org.freedesktop.secrets` 与 `org.kde.kwalletd5` 的 owner、PID 相同；普通 libsecret 客户端读回 13 条原凭据全部一致。 |
+| Chrome 旧资料 | 从 KWallet 读出的原生密钥成功解密 Profile 2 的 22 条保存密码、80 条 v11 Cookie，失败均为 0；另有 2 条 v10 Cookie 和 2 条空密码记录未依赖本次密钥验证。早先首次验证的 Cookie 数为 53，后续快照为 80。已用 `--password-store=kwallet5` 启动原 Profile 2，窗口正常；通过既有 WebBridge 读取 HTTPS 测试页，页面正常加载。未据此保证每个网站会话仍有效。 |
+| VS Code | `~/.vscode/argv.json` 设置 `"password-store": "gnome-libsecret"`，通过通用 Secret Service 读取 KWallet 内的原 `Code` 密钥；名称不表示仍由 GNOME Keyring 承载。该密钥与 Chromium 密钥不同，不能直接切到共用的 Chromium 原生条目。现有 2 条 `secret://` 数据解密全部通过，未关闭运行中的编辑器。[官方后端说明](https://code.visualstudio.com/docs/configure/settings-sync) |
+| ChatGPT | 菜单与自启动统一为原 CLI 覆盖加 `--password-store=kwallet5`。本轮不结束当前应用，重启后的账号与后端版本尚未验收。 |
+| 系统接入 | 安装 `kwalletmanager`、`libpam-kwallet5`、`libpam-kwallet-common`，只新增这 3 个包。7 个 `/etc/pam.d/gdm-*` 文件中的 `pam_gnome_keyring.so` 已替换为 `pam_kwallet5.so`，原 `optional`、`auto_start` 及其余规则保留。GDM 自动登录不变。 |
+
+本机 KWallet 5.115 支持 Secret Service，但不提供 Secret Portal。用户级 `~/.config/xdg-desktop-portal/kde-portals.conf` 保留 `default=kde` 并设置 `org.freedesktop.impl.portal.Secret=none`，避免旧 GNOME Portal 定义对 KWallet 调用不存在的接口。重载后 Portal 服务运行正常，文件选择、屏幕共享、截图接口仍在；依赖 Secret Portal 且无其他凭据后端的沙箱应用仍有兼容边界，不能宣称这类接口已由 KDE 接替。
+
+SSH agent 仍是 `/run/user/1000/gnupg/S.gpg-agent.ssh`；被停止的 GNOME daemon 启动参数只含 `pkcs11,secrets`。原 `user.keystore` 保留；GNOME PKCS#11 集成未单独验收。
+
+回退资料：
+
+- 用户配置及加密钱包备份：`/home/Shaokun.Tang/.local/share/lifekernel/backups/gnome-to-kwallet.F2UXIh`，目录权限 `0700`。包含原 GNOME keyrings、迁入前 KWallet、ChatGPT 两个入口、VS Code argv、kwalletrc 和失效的 Flatpak 输入法启动项。
+- 7 个原 GDM PAM 文件：`/var/backups/gnome-to-kwallet.GrHu39`，root 所有、目录权限 `0700`。
+- 撤销配置时先检查后续变化：恢复相应入口及 PAM 规则；撤销本轮新增的 Secret Service 覆盖、Chrome 用户 desktop、Portal 配置和 GNOME secrets 自启动屏蔽；取消 GNOME service / socket 的 mask 并重新启用服务。需协调退出当前 KWallet 后再让 GNOME 取得默认服务名，防止两个服务争用。
+- 恢复旧备份会丢失备份之后的新增凭据，因此不能直接用旧钱包覆盖当前钱包；先核对和保留新增项。本轮没有删除原库、卸载 GNOME 或重启整机。
 
 ## 插电常驻策略
 
@@ -120,6 +151,4 @@ Jarvis 当前建议是：让 KDE 接替桌面与登录入口，共用的数据�
 
 09:36 通过临时用户服务 `kde-audit-chrome-20261019.service`，使用原 Profile 2 与 `--password-store=gnome-libsecret` 打开 Chrome；X11 确认 `about:blank - Google Chrome` 窗口。启动了既有 Kimi WebBridge daemon，扩展曾成功连接；10:10 Chrome 已退出，连接随之消失。未据此把网页加载、账号登录和真实中文输入标成已通过。
 
-插电电源策略已调整。其余修复顺序建议为：Chrome / ChatGPT 凭据及启动入口 → 残留输入法启动项 → Snap 图标主题与 HHU 权限。对设置文件先保存原副本，逐项应用并验收；恢复文件可撤销用户配置改动。Snap 主题包可单独卸载回退。root 文件的所有权与权限变更需记录原值，回退意味着重新引入本页已确认的权限问题。
-
-系统级安装与权限修复需要在可输入系统密码的本机终端授权；除本人随后要求的插电电源策略外，其余修复尚待实施。
+后续已完成插电电源策略、KWallet 凭据迁移及应用入口对齐、失效 Flatpak 输入法启动项禁用。剩余明确修复项为 Snap 图标主题和 HHU 文件权限；它们不影响已经完成的钱包迁移。root 文件权限修复需记录原所有权与权限，收紧目录和配置后验证既有 timer / dispatcher 仍可认证。还需实际验收中文候选与提交、ChatGPT 下次重启、自动登录后的钱包解锁，以及真正卸载 GNOME 前的替代登录管理器。
