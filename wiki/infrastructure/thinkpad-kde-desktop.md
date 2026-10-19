@@ -6,8 +6,11 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T10:58:00+08:00
+  at: 2026-10-20T00:07:10+08:00
 sources:
+  - id: owner-desktop-customization
+    resource: conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73
+    author: human:tang-shaokun
   - id: kwallet-migration-verification
     resource: command://local/2026-10-19-kwallet-migration-and-application-decryption
     author: system:local
@@ -48,6 +51,12 @@ sources:
 2026-10-19，汤少坤要求检查新安装 KDE 后的 HHU 自动登录、输入法、Chrome 和其他可能受影响的配置，并补充了 KWallet 创建提示及 Snap 缺少主题的截图。检查对象为本机 `Shaokun.Tang-ThinkPad`；设备身份、安装完成状态与回退入口见[设备与访问](devices-and-access.md#thinkpad-桌面切换)。
 
 本页记录当日 09:32—10:12 的初次检查与后续修复，运行状态需要重新查询。桌面已成功切换，校园网认证和输入法主体正常；10:16 已调整插电合盖与闲置休眠策略。本人随后明确要求“密码我也想迁移到 kde”，已完成凭据迁移、默认密码服务切换与应用配置，并禁用失效的 Flatpak 输入法启动项。Snap 图标主题和 HHU 文件权限仍待修复，ChatGPT 重启及下次系统登录尚待验收。
+
+## 美化与升级选择
+
+2026-10-20，汤少坤了解 Plasma 6 的系统升级路线后表示“升级系统太复杂了，还是先用现在的版本吧”。当前决定是继续使用 Ubuntu 24.04.4 与 Plasma 5.27.12，暂缓系统升级，美化围绕现有版本选择兼容方案。[本人选择](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+
+随后在 KDE 桌面美化讨论中明确表示“整体我喜欢 mac 的风格”，桌面外观优先参考 macOS。具体主题与深浅色方案待选。[本人偏好](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
 
 ## 主要发现与处理建议
 
