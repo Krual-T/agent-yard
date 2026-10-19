@@ -11,6 +11,12 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: chrome-background-updates-request
+    resource: conversation://codex/01a15226-27ca-72d0-a020-467352bc9bea
+    author: human:tang-shaokun
+  - id: chrome-background-updates-verification
+    resource: command://local/2026-10-19-chrome-unattended-upgrade
+    author: system:local
   - id: thinkpad-kde-post-install-audit
     resource: conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26
     author: agent:jarvis
@@ -184,6 +190,24 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 - 当日软件源中的 Plasma 为 5.27.12。默认推荐依赖会尝试移除现有 `iptables-persistent`、`netfilter-persistent`；已改为使用 `--no-install-recommends --no-remove`，明确安装桌面、网络、音频、蓝牙、电源、显示设置、基础应用和 X11/Wayland 会话。最终模拟为新增 281 个包、零移除、零升级。[本机预检](command://local/2026-10-19-plasma-preflight)
 - **已完成安装并进入 Plasma X11。** 本人随后确认已安装 KDE；当日实读 `/home/Shaokun.Tang/.local/state/kde-plasma-setup.xnICHY/install.log` 的 `PLASMA_SETUP_COMPLETE`、软件包和登录会话，确认 Plasma 5.27.12 正在运行。AccountsService 为 `Session=plasma`、`SessionType=x11`、`XSession=plasma`，继续使用 GDM 自动登录。原准备会话的提权限制不再表示安装待办。[安装后排查](conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26)
 - 同目录保留 `restore-ubuntu.sh`，可恢复切换前的 AccountsService 登录偏好（`Session=ubuntu`、`SessionType` 与 `XSession` 为空），不卸载 Plasma；也可在登录页选择 Ubuntu。桌面切换后的 HHU 登录、输入法、Chrome、钱包、Snap 主题和电源配置的当日证据与待修项，集中见 [ThinkPad KDE 桌面迁移排查](thinkpad-kde-desktop.md)。
+
+## ThinkPad Chrome 后台更新
+
+2026-10-19，本人希望减少软件更新时反复输入管理员密码，并明确要求配置 Chrome 后台更新。已在本机启用现有 `unattended-upgrades` 对 Google Chrome 官方稳定源的更新支持；系统原有安全更新规则继续生效。[本人要求](conversation://codex/01a15226-27ca-72d0-a020-467352bc9bea)
+
+配置文件为 `/etc/apt/apt.conf.d/52unattended-upgrades-google-chrome`，所有者 `root:root`、权限 `0644`，内容如下：
+
+```text
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Google LLC,label=Google,archive=stable,codename=stable,component=main,site=dl.google.com";
+};
+```
+
+沿用 `/etc/apt/sources.list.d/google-chrome.sources` 中的官方源及其签名验证。`APT::Periodic::Update-Package-Lists` 与 `APT::Periodic::Unattended-Upgrade` 均为 `1`，`apt-daily.timer` 和 `apt-daily-upgrade.timer` 已启用并运行。系统按每日定时任务检查和安装，时间带有随机延迟；沿用默认的接电和避开按流量计费网络限制。后台安装无需本人反复认证，更新后的浏览器程序在下次启动 Chrome 时生效，系统自动重启保持关闭。
+
+当日通过实际 `unattended-upgrade` 将 Chrome 从 `150.0.7871.186-1` 升级到 `155.0.8059.84-1`，安装后配置、官方源刷新与 `dpkg --audit` 均通过；随后确认持久规则允许 Chrome 更新，已安装版本等于官方源候选版本。首次验收仅临时限定 Chrome，未把包白名单写入系统长期配置。版本是当日快照，后续以本机包状态为准。[本机验证](command://local/2026-10-19-chrome-unattended-upgrade)
+
+恢复原策略只需以管理员权限移除上述 `52unattended-upgrades-google-chrome` 文件；不需要停用系统的安全更新服务。更新记录位于 `/var/log/unattended-upgrades/unattended-upgrades.log` 及同目录的 `unattended-upgrades-dpkg.log`。
 
 ## 本机浏览器自动化
 
