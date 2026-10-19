@@ -5,7 +5,7 @@ description: 2026-10-19 三组服务配置已写入，Langfuse 使用 test 环�
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T14:54:12+08:00
+  at: 2026-10-19T14:58:42+08:00
 sources:
   - id: shared-service-configuration-authorization
     resource: conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115
@@ -90,6 +90,8 @@ Redis 7.0.0 可连接、支持 `XAUTOCLAIM`，AOF 已开启、最近写入和 RD
 Redis 编号生效时需要同时处理 `.env` 与 systemd 引用的 `production.env`；后者目前覆盖前三项编号。切换仍需确认旧任务排空，并让同一部署的 API、worker、scheduler 使用相同配置。
 
 后续只读查询确认连接端口为 `6379`。`INFO keyspace`、`CLIENT LIST` 和候选库 `DBSIZE` 显示：50、52 已有数据，80、81、82 均为空且当时无客户端连接；开发机已知配置为 75 / 76 / 77。Jarvis 建议 test 使用 broker 80、result backend 81、cache 82，连接端口继续使用 6379。此为待讨论的编号建议，未更改 Redis 配置；本次快照不构成团队已预留这些编号的证明。
+
+14:58，本人询问 70 / 71 / 72 是否可用。追加只读查询：DB70 有 14 个不设过期时间的 `_kombu.binding.` Set；DB71 为空；DB72 有 16 个 `sandbox:` Hash 和 1 个 `sandbox:` Sorted Set，均不设过期时间。三个库当时都没有其他客户端连接。70 和 72 已有 Celery 绑定及沙箱状态，数据归属尚未确认，不能直接视为空闲库；本轮未修改配置或清理数据。
 
 ## 知识文件与服务配置
 
