@@ -58,7 +58,7 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 
 <!-- memory-recent:start -->
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；研究、日报与个人复盘归 Wiki，收藏和有效日证据已接入对象存储
-- [LifeKernel 模板复用与上游更新](wiki/projects/lifekernel-template-upstream.md) — 公共候选已将 AGENTS.ini.md、Assistant.ini.md 与配置样板收拢至 .codex/templates；本地验收通过，尚未发布或接入私人主线
+- [LifeKernel 模板复用与上游更新](wiki/projects/lifekernel-template-upstream.md) — 接受人工采纳模板更新，当前先按功能与个人实例拆仓；公共 T0 已存在，真实私人主线尚未建立上游关系
 - [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 PR #12、#33 已合并，test 前后端发布并通过登录、知识库、Agent 沙箱、SSE、Taskiq 与 Langfuse 验收
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
