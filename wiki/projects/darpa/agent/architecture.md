@@ -6,6 +6,15 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: sandbox-capacity-source-inspection-20261019
+    resource: command://ssh/fayu-dev-tsk/2026-10-19-sandbox-capacity-inspection
+    author: agent:jarvis
+  - id: sandbox-test-resource-inspection-20261019
+    resource: command://ssh/darpa-test/2026-10-19-sandbox-resource-inspection
+    author: agent:jarvis
+  - id: sandbox-technology-discussion-20261019
+    resource: conversation://lifekernel/2026-10-19-darpa-sandbox-capacity
+    author: human:tang-shaokun
   - id: owner-application-model-selection-20261017
     resource: conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b
     author: human:tang-shaokun
@@ -89,6 +98,18 @@ sources:
 首次工具展示改造完成时，开发环境运行前端 `d146b74c`、后端 `560f5b93`，两个 HTTP 入口正常；后续工作区和启动修复版本见相应记录。前端 16 项行为测试、TypeScript、相关 ESLint 和生产构建通过；后端门禁 governance 44 passed、业务 557 passed／5 deselected。真实页面已验证：回复中上滑暂停、仅手动滑到底部就恢复并持续跟随到结束；圆形按钮省略号 hover 变箭头；连续工具折叠、同类型双智能体分别跳转、文件预览、稿件检查摘要，以及历史来源 20+16 分页。当次开发机外网站点 DNS 解析超时，真实网页图标验收确认的是通用图标回退；沙箱命令调用也返回不可用，文件读写与稿件检查正常。这两项环境现象不视为全功能通过。图片用途分类仍缺少可靠字段，保留公开图片引用。
 
 2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../../../../research/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
+
+### Sandbox 容量与技术选择（2026-10-19）
+
+汤少坤询问 DARPA 应采用什么 sandbox 技术，认为 Docker 可能过于重量，并担心超过五个并发会出问题。技术选择仍在讨论，本次只读核查源码与测试机资源，未修改运行配置或执行并发压测。[本人问题](conversation://lifekernel/2026-10-19-darpa-sandbox-capacity)
+
+开发机后端 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop@ba936aaf` 中，`SandboxSettings.pool_size=5` 限制单进程同时创建 Docker 容器的数量，已创建会话的复用不占创建名额；`global_pool_size=20` 限制同一 Redis 容量集合中的会话租约，运行中容器另有默认 50 的保护上限。全局容量代码注明 20 来自 32 GB 部署基线，不能直接作为其他机器的承载保证。单个 Agent Sandbox 默认上限为 1 GiB、1 CPU；`CONTAINER_MEMORY_LIMIT` 和 `CONTAINER_CPU_LIMIT` 配置属于另一个 Code Executor，当前 Agent Sandbox 工厂沿用自身默认值。[源码核查](command://ssh/fayu-dev-tsk/2026-10-19-sandbox-capacity-inspection)
+
+当同一进程已有五个容器处于创建中，第六个需要新建容器的请求会得到 `SandboxPoolFullError`；达到全局容量也会返回可重试错误。`acquire_container`、Harness 的获取入口及 Bash 工具当前直接返回失败，没有在这条调用链中等待空闲名额。另一个容量边界是 `GlobalCapacityManager.acquire_lease` 捕获 Redis 异常后返回放行结果；该检查不能保证在异常期间继续维持全局上限。这些是源码行为，尚未执行故障复现或修改。[源码核查](command://ssh/fayu-dev-tsk/2026-10-19-sandbox-capacity-inspection)
+
+当日测试机实测 4 vCPU、总内存 7,494 MiB、可用 3,353 MiB，Swap 已用 430 MiB；Docker 当时仅有 Squid，约用 171 MiB，没有会话沙箱可用于观察任务负载。systemd 后端仍从 `319b7f70f2a8-20261013T011829Z` release 运行；其源码也保留五个创建并发的语义。此快照不能证明五个重任务能够稳定并行。[测试机核查](command://ssh/darpa-test/2026-10-19-sandbox-resource-inspection)
+
+Jarvis 的当前建议是保留 Docker，以实际命令执行量、内存峰值和 CPU 需求确定容量，并补充有界等待、超时与取消行为。Linux 容器共享内核，同镜像容器共享只读镜像层；镜像大小、单容器资源上限和运行时实际占用分别衡量。若研究移除 Docker 管理层，可评估 NsJail，但需承担文件系统、依赖、网络与会话生命周期管理；若目标是强化不可信代码隔离，可评估 gVisor，其运行时有额外资源开销。以上属于待讨论的技术判断，尚未确定替换方案。[Docker 容器原理](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/) [镜像层共享](https://docs.docker.com/engine/storage/drivers/) [NsJail](https://github.com/google/nsjail) [gVisor 性能说明](https://gvisor.dev/docs/architecture_guide/performance/)
 
 ### 应用入口与智能体选择（2026-10-17）
 
