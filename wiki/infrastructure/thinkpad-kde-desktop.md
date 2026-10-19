@@ -6,8 +6,14 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T10:12:47+08:00
+  at: 2026-10-19T10:17:45+08:00
 sources:
+  - id: owner-ac-lid-request
+    resource: conversation://lifekernel/2026-10-19-kde-ac-lid-no-suspend
+    author: human:tang-shaokun
+  - id: ac-power-policy-verification
+    resource: command://local/2026-10-19-kde-ac-power-policy
+    author: system:local
   - id: owner-audit-request
     resource: conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26
     author: human:tang-shaokun
@@ -26,13 +32,13 @@ sources:
 
 2026-10-19，汤少坤要求检查新安装 KDE 后的 HHU 自动登录、输入法、Chrome 和其他可能受影响的配置，并补充了 KWallet 创建提示及 Snap 缺少主题的截图。检查对象为本机 `Shaokun.Tang-ThinkPad`；设备身份、安装完成状态与回退入口见[设备与访问](devices-and-access.md#thinkpad-桌面切换)。
 
-本页记录当日 09:32—10:12 的检查结果，方便继续修复；运行状态需要重新查询。结论是：桌面已成功切换，校园网认证和输入法主体正常；凭据后端、合盖与闲置休眠、残留启动项、Snap 图标主题存在需要处理的问题。本轮未应用持久配置修复。
+本页记录当日 09:32—10:12 的初次检查与后续修复，运行状态需要重新查询。桌面已成功切换，校园网认证和输入法主体正常；10:16 已按本人要求调整插电合盖与闲置休眠策略，详情见下方“插电常驻策略”。凭据后端、残留启动项、Snap 图标主题等问题仍待处理。
 
 ## 主要发现与处理建议
 
 | 对象 | 已确认的事实与影响 | 建议及验证方式 |
 | --- | --- | --- |
-| 合盖与闲置休眠 | 原 GNOME 的插电、用电池闲置动作均为 `nothing`，`logind.conf` 的合盖动作也为 `ignore`。KDE PowerDevil 接管合盖后，当前 AC 配置为闲置 15 分钟休眠、合盖休眠；电池为 10 分钟，低电量为 5 分钟。日志记录 09:38、09:39、09:42 合盖后实际进入睡眠，最后一次于 10:09 恢复。远程 SSH、Tailscale 及后台任务会因此中断。 | 优先让 KDE 的插电策略恢复常驻使用需求，明确设置合盖不休眠、闲置不自动休眠；电池策略另按本人用途决定。修改后重载 PowerDevil，再在可中断远程连接的时段验收合盖与闲置行为。 |
+| 合盖与闲置休眠 | 原 GNOME 的插电、用电池闲置动作均为 `nothing`，`logind.conf` 的合盖动作也为 `ignore`。KDE PowerDevil 接管后，初次检查发现插电合盖及闲置 15 分钟均会挂起；日志确认 09:38、09:39、09:42 合盖后实际睡眠，最后一次于 10:09 恢复。 | 10:16 已关闭插电合盖挂起与空闲自动挂起，并完成配置重载与运行态核验；电池策略保持原值。当前规则、验证边界及回退见下方“插电常驻策略”。 |
 | Chrome / ChatGPT 钱包 | 两个应用都在本次 KDE 会话中请求 KWallet，日志含应用名和 `using kwallet without parent window`。KWallet 未列出已创建的钱包；原 GNOME Secret Service 仍由 `gnome-keyring-daemon` 提供，默认 `login` 集合为已解锁。Chromium 会按桌面环境自动选择凭据后端。 | 建议这两个已有应用继续使用原 GNOME 后端，在各自入口统一添加 `--password-store=gnome-libsecret`。Chrome 临时启动测试成功；ChatGPT 需结束正在进行的工作后重启验收。原钱包、浏览器资料和加密数据应保留。 |
 | Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 禁用残留 Flatpak 启动项，保留原生入口及 Rime 词库、方案。当前英文状态属于输入法切换状态，不能单独认定中文输入失败；实际中文候选与提交仍需应用内验收。 |
 | Snap 主题提示 | Snapd 查询显示 GTK `Breeze`、鼠标 `breeze_cursors`、声音 `freedesktop` 均为 `installed`；图标 `breeze`、`breeze-dark` 为 `available`，尚未安装。09:18 的补装尝试返回 `access denied`，09:33 切换深色图标后再次提示缺失。 | 补装 `icon-theme-breeze`，随后检查 Firefox 等 Snap 的 `icon-themes` 内容连接及主题 API；该包已通过 Snapd 商店查询确认存在、使用 strict confinement。主要影响 Snap 外观。 |
@@ -41,6 +47,22 @@ sources:
 | ChatGPT 自启动 | 应用菜单的用户级 `chatgpt.desktop` 带有本人要求的 `CODEX_CLI_PATH`；`~/.config/autostart/chatgpt.desktop` 只执行 `/usr/bin/chatgpt`，两个入口配置不一致。 | 将自启动与菜单入口的 CLI 覆盖及凭据后端统一；以重启后的实际后端可执行路径和版本验收，不能仅凭 desktop 文件认定运行版本。 |
 
 钱包选择机制见 [Chromium 官方文档](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md)。Snap 弹窗的检测和安装行为见 [Canonical 主题监测代码](https://github.com/canonical/snapd-desktop-integration/blob/main/src/sdi-theme-monitor.c)。
+
+## 插电常驻策略
+
+2026-10-19，汤少坤明确要求 KDE 在充电时合盖不休眠。10:16 已将 `~/.config/powermanagementprofilesrc` 的 `[AC][HandleButtonEvents] lidAction` 从 `1` 改为 `0`，并移除 `[AC][SuspendSession]`，避免合盖后又因闲置 15 分钟自动挂起。此处“充电”按接入外部电源判断，包含电池已充满的情况。[本人要求](conversation://lifekernel/2026-10-19-kde-ac-lid-no-suspend)
+
+| 模式 | 闲置调暗 | 闲置熄屏 | 闲置自动挂起 | 合盖动作 |
+| --- | --- | --- | --- | --- |
+| 插电 | 5 分钟 | 10 分钟 | 已关闭 | 不操作 |
+| 电池 | 2 分钟 | 5 分钟 | 10 分钟 | 挂起 |
+| 低电量 | 1 分钟 | 2 分钟 | 5 分钟 | 挂起 |
+
+熄屏与调暗不暂停普通后台任务。KDE 自动锁屏、唤醒后锁屏均为关闭；`logind` 的合盖和空闲动作仍为 `ignore`，未发现活动专属电源配置。KDE 极低电量动作仍为挂起；UPower 另有 2% 电量触发 `HybridSleep` 的保护策略，本次均保留。
+
+通过 PowerDevil 的 D-Bus `refreshStatus` 重载后，运行中的 `currentProfile` 返回 `AC`、`lidAction` 返回 `0`，KConfig 读取插电 `SuspendSession/idleTime` 确认为不存在；PowerDevil 服务继续运行。与原副本对比，改动仅涉及插电合盖与空闲挂起，电池、低电量和屏幕策略未变。尚未进行真实合盖或完整闲置时长的现场验证。[本机核验](command://local/2026-10-19-kde-ac-power-policy)
+
+原配置备份在 `/home/Shaokun.Tang/.config/kde-ac-lid-backup.N8AHIe/powermanagementprofilesrc`。若需撤销本次修改，可按副本恢复上述插电两项并再次调用 `refreshStatus`；恢复整个副本前须检查是否已有后续设置变更。
 
 ## 已通过的基础检查
 
@@ -62,10 +84,10 @@ sources:
 
 ## 本轮执行与后续入口
 
-本轮只查询配置、状态和日志，并做临时启动与网络验证；未安装包、创建 KWallet、修改自启动、切换默认凭据后端或改变电源策略。没有读取或导出校园网密码、钱包内容、Chrome Cookie 和浏览器保存密码。
+09:32—10:12 的初次检查只查询配置、状态和日志，并做临时启动与网络验证；未安装包、创建 KWallet、修改自启动或切换默认凭据后端。10:16 的电源配置变更已单列于上方。没有读取或导出校园网密码、钱包内容、Chrome Cookie 和浏览器保存密码。
 
 09:36 通过临时用户服务 `kde-audit-chrome-20261019.service`，使用原 Profile 2 与 `--password-store=gnome-libsecret` 打开 Chrome；X11 确认 `about:blank - Google Chrome` 窗口。启动了既有 Kimi WebBridge daemon，扩展曾成功连接；10:10 Chrome 已退出，连接随之消失。未据此把网页加载、账号登录和真实中文输入标成已通过。
 
-后续修复顺序建议为：电源与合盖 → Chrome / ChatGPT 凭据及启动入口 → 残留输入法启动项 → Snap 图标主题与 HHU 权限。对设置文件先保存原副本，逐项应用并验收；恢复文件可撤销用户配置改动。Snap 主题包可单独卸载回退。root 文件的所有权与权限变更需记录原值，回退意味着重新引入本页已确认的权限问题。
+插电电源策略已调整。其余修复顺序建议为：Chrome / ChatGPT 凭据及启动入口 → 残留输入法启动项 → Snap 图标主题与 HHU 权限。对设置文件先保存原副本，逐项应用并验收；恢复文件可撤销用户配置改动。Snap 主题包可单独卸载回退。root 文件的所有权与权限变更需记录原值，回退意味着重新引入本页已确认的权限问题。
 
-系统级安装与权限修复需要在可输入系统密码的本机终端授权；本轮请求范围是排查，修复尚待实施。
+系统级安装与权限修复需要在可输入系统密码的本机终端授权；除本人随后要求的插电电源策略外，其余修复尚待实施。
