@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from daily_storage import StorageError
+from daily_storage import StorageError, TMP_ROOT
 
 from report_common import (
     build_period_spec,
@@ -137,7 +137,7 @@ def main() -> int:
             baseline_error = str(exc)
 
     status = "ready" if not missing and not invalid else "incomplete"
-    aggregation_root = project_root / "tmp/periodic-review/aggregation" / args.period / spec.period_id
+    aggregation_root = project_root / TMP_ROOT / "aggregation" / args.period / spec.period_id
     aggregation_root.mkdir(parents=True, exist_ok=True)
     aggregation_dir = Path(tempfile.mkdtemp(prefix=now.strftime("%Y%m%dT%H%M%S%z-"), dir=aggregation_root))
     context = {

@@ -12,7 +12,8 @@ from pathlib import Path
 from report_common import write_json
 from source_day import DEFAULT_MAX_INPUT_BYTES, make_source_jobs, job_records, record_text
 
-SOURCES = Path(__file__).resolve().parents[1] / "references/project-dialogue-sources.json"
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+SOURCES = SKILL_ROOT / "sources/projects.json"
 
 
 def source_config(target: date, *, include_pending: bool = False) -> list[dict]:
@@ -23,7 +24,7 @@ def source_config(target: date, *, include_pending: bool = False) -> list[dict]:
 
 
 def _read_component(source: dict, period: dict, excluded: list[str], reader_name: str) -> dict:
-    reader = Path(__file__).with_name(reader_name)
+    reader = SKILL_ROOT / "sources" / reader_name
     args = ["--source-json", json.dumps(source), "--start", period["start"], "--end", period["end"]]
     for thread in excluded:
         args.extend(["--exclude-thread", thread])
@@ -70,12 +71,12 @@ def coverage_matches(status: dict, source: dict, *, complete: bool = False) -> b
 
 
 def read_source(source: dict, period: dict, excluded: list[str]) -> dict:
-    codex = _read_component(source, period, excluded, "codex_records.py") if codex_enabled(source) else None
+    codex = _read_component(source, period, excluded, "codex/codex_records.py") if codex_enabled(source) else None
     if not git_enabled(source):
         if codex is None:
             raise ValueError("source has no enabled component")
         return codex
-    git = _read_component(source, period, [], "git_records.py")
+    git = _read_component(source, period, [], "git/git_records.py")
     parts = {"codex": codex, "git": git} if codex is not None else {"git": git}
     return {"records": [record for part in parts.values() for record in part["records"]],
             "failures": [f"{name}: {v}" for name, part in parts.items() for v in part["failures"]],

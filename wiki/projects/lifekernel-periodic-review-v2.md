@@ -63,10 +63,10 @@ sources:
     resource: conversation://lifekernel/2026-09-06-project-dialogue-implementation
     author: human:tang-shaokun
   - id: project-dialogue-source-contract
-    resource: ../../.agents/skills/periodic-review/references/project-dialogue-sources.json
+    resource: ../../.agents/skills/periodic-review/sources/projects.json
     author: process:jarvis
   - id: datgs-git-reader
-    resource: ../../.agents/skills/periodic-review/scripts/git_records.py
+    resource: ../../.agents/skills/periodic-review/sources/git/git_records.py
     author: process:jarvis
   - id: non-dsh-review-fix-authorization
     resource: conversation://lifekernel/2026-09-06-non-dsh-review-fixes
@@ -109,7 +109,7 @@ sources:
 
 - 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。当前模型与调度从 Codex App 自动化配置核查，执行流程查看[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
 
-- 2026-10-18 本人要求将 DARPA 前后端仓库接入复盘，明确需要考虑多个 worktree。新增范围为 `fayu-dev-tsk` 上 `/home/tsk/projects/darpa_fullstack` 与独立后端仓库 `darpa_backend` 的已提交 Git 变更；两仓库独立采集，同仓库跨分支和工作树按提交 OID 去重，包含已登记的游离 HEAD。此次不新增 DARPA Codex 会话、未提交内容或独立 clone。[本人授权](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
+- 2026-10-18 本人要求将 DARPA 前后端仓库接入复盘，明确需要考虑多个 worktree。新增范围为 `fayu-dev-tsk` 上 `/home/tsk/projects/darpa_fullstack` 与独立后端仓库 `darpa_backend` 的已提交 Git 变更；两仓库独立采集，同仓库跨分支和工作树按提交 OID 去重，包含已登记的游离 HEAD。此次不新增 DARPA Codex 会话、未提交内容或独立 clone。[本人授权](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [来源配置](../../.agents/skills/periodic-review/sources/projects.json)
 
 - 同日，本人以10月14日的三条概览为例，询问回忆是否限制事项数量，并反馈感觉当天做的不止这些。现有交互规则没有固定三条上限；助手判断此前开场把独立事项过度合并，同时 DARPA Git 尚未接入造成证据缺口。当天概览与选择深入交流的话题是不同层次，不能把后者的筛选当作前者的事项上限。此处记录本人反馈与助手诊断，不将未记录的经历推断为已知事实。[本人反馈](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [现有交互规则](../../.agents/skills/periodic-review/references/evening-review.md)
 
@@ -141,9 +141,9 @@ sources:
 ## 当前状态
 
 - 2026-10-19 首次对象存储迁移将正式日、周、月、年报告归入 `wiki/logs/`，10-02至10-17的16篇已收尾本人补充全文归入各日日报目录的 `reflection.md`。该阶段曾在本地 `data/daily_log/YYYY/MM/DD/` 保留 manifest、review 状态及未归档材料；后续运行约定改为状态全存 S3，仅在 tmp 暂存未成功上传的材料。原 sealed manifest 与采集状态不改写。`show` 和 sealed resume 直接返回 RustFS 来源 URI，按需读取对象，不恢复整 run；归档回执与原文件清单共同验证来源。等待聊天的状态不因迁移成稿，旧 prepared 迁入 tmp 时用一次性原路径链接保持原输入与预算，正常 seal 后清链接。重新采集时，已归档 supplements 只读入新事务。迁移实查与新约定的实施状态见[对象存储记录](lifekernel-evidence-storage.md#本地副本与后续使用)，流程见[晚间入口](../../.agents/skills/periodic-review/references/evening-review.md)。
-- 2026-10-18 DARPA 前后端 Git 已加入 active 来源配置；各自明确禁用 Codex 组件，采集与完整性判断只要求 Git。Git reader 同时冻结仓库分支、远端跟踪引用、入口 HEAD 与全部已登记 worktree HEAD，按既有日报窗口和 committer time 归日；工作树枚举失败会显示覆盖不完整。Git 保留全部作者，不能把所有提交等同于本人的事项或工时。原有飞书、LifeKernel 对话、DATGS 后端对话与 Git 范围保留。[来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json) [Git 采集器](../../.agents/skills/periodic-review/scripts/git_records.py)
+- 2026-10-18 DARPA 前后端 Git 已加入 active 来源配置；各自明确禁用 Codex 组件，采集与完整性判断只要求 Git。Git reader 同时冻结仓库分支、远端跟踪引用、入口 HEAD 与全部已登记 worktree HEAD，按既有日报窗口和 committer time 归日；工作树枚举失败会显示覆盖不完整。Git 保留全部作者，不能把所有提交等同于本人的事项或工时。原有飞书、LifeKernel 对话、DATGS 后端对话与 Git 范围保留。[来源配置](../../.agents/skills/periodic-review/sources/projects.json) [Git 采集器](../../.agents/skills/periodic-review/sources/git/git_records.py)
 - 真实只读采集验证：10-14前端18个去重提交、后端70个；10-17前端6个、后端9个。前后端分别额外冻结29和42个已登记 worktree HEAD，四个来源日均无采集失败，文本差异完整，分片的原文连续覆盖和输入预算通过核对。10-14后端两份约2922万字符的diff暴露重复序列化余文、重复扫描前缀的性能问题，已改为有界候选与复用文件/hunk位置索引，原文未截断；最终该来源日规划938片。合成事务覆盖Git-only来源的prepare、accept与seal，227项回归通过。此为采集、分片和合成封存验证，尚未完成这些真实Git材料的语义提取，也未重写历史日报或主对话中的个人复盘记录。[实现与范围](../../.agents/skills/periodic-review/SKILL.md)
-- 新来源沿用当前合同的 `enabled_from: 2026-08-30`。既有 sealed 证据保持不变，历史日报是否包含DARPA须看其绑定manifest；新增配置不代表旧日报已补齐，欠账扫描会按当前合同独立识别缺源。后续补入使用新采集事务，不将当前仓库状态或未提交内容倒灌成历史事实。[来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
+- 新来源沿用当前合同的 `enabled_from: 2026-08-30`。既有 sealed 证据保持不变，历史日报是否包含DARPA须看其绑定manifest；新增配置不代表旧日报已补齐，欠账扫描会按当前合同独立识别缺源。后续补入使用新采集事务，不将当前仓库状态或未提交内容倒灌成历史事实。[来源配置](../../.agents/skills/periodic-review/sources/projects.json)
 
 - 2026-10-10本人已结束4—7日复盘，四份报告沿用原证据完成生成与校验，状态均为completed：[10-04](../../wiki/logs/days/2026/10/2026-10-04/analysis.md)、[10-05](../../wiki/logs/days/2026/10/2026-10-05/analysis.md)、[10-06](../../wiki/logs/days/2026/10/2026-10-06/analysis.md)、[10-07](../../wiki/logs/days/2026/10/2026-10-07/analysis.md)。本次回述已进入报告并注明实际陈述日期；当前没有待聊或待成稿日期。[本人收尾](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 
@@ -152,7 +152,7 @@ sources:
 
 - 2026-10-09真实续聊再次暴露问题：本人认为提问没有价值，纠正具身只是灵感且非主线、学校实验没什么挂心的。已在原交互规则修订：先整合证据和本人补充，形成有依据的理解；仅重要且无法从记录恢复的缺口或本人想展开的经历才追问，不每轮发问、不预设困扰、不把复盘转成技术咨询。本人结束话题时及时收束，整日成稿仍需明确收尾。接入比例不能证明体验有效，新规则尚待真实反馈。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6) [交互规则](../../.agents/skills/periodic-review/references/evening-review.md)
 
-- 2026-10-09 已按本人反馈更新晚间开场与验收责任，提交`b17a867`；正式来源配置active。10-08新run `guided-review-20261009`已complete并绑定正式报告，原通知、本人补充和旧sealed证据保留。[来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
+- 2026-10-09 已按本人反馈更新晚间开场与验收责任，提交`b17a867`；正式来源配置active。10-08新run `guided-review-20261009`已complete并绑定正式报告，原通知、本人补充和旧sealed证据保留。[来源配置](../../.agents/skills/periodic-review/sources/projects.json)
 - 本人明确给刘洋评审方案发生在10-09，已存该日supplements，留待当晚。新sealed manifest冻结required_sources，历史报告按当时合同保持有效，欠账扫描按当前合同独立提示待补；来源接入与本人体验分别判断。
 - 10-08本人回忆2—7日“好像都没开会，但是有codex的对话”；各日dialogue已保存，保留“好像”，10-05放假状态不外推为六天起止。10-09找不到原对话后在当前对话续聊，助手明确纠正先前仅2日读完、3日限定来源为空、4—7日原文保存但尚未完成阅读，不能把提要恢复说成全量读完。[本人回述](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35) [本轮续聊](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
 - 六日冻结快照在`feishu/logs/evidence/backfills/20261008-six-day-review/snapshot/`。10-09复用同日旧飞书快照建立正式新事务`guided-review-20261009`；2日复用已验收事件且核对必读消息一致，3日限定来源成功为空，4—7日六个非空分片全部读完并验收，不改旧failed/sealed。2—7日均complete并refresh-evidence绑定实际review，4—7日brief已重写，原通知和dialogue保留。DATGS六日对话/Git均成功为空；这是登记范围处理，不代表所有项目、完整生活或缺失父线程已恢复。
@@ -205,7 +205,7 @@ sources:
 
 1. 截至2026-10-18上午，10月2—17日个人复盘均已收尾并生成日报；17日的复盘于18日11:43收尾，日报于11:46发布。此次实查 `daily_review.py plan` 的 `prepare`、`awaiting_user`、`ready_to_write` 均为空，没有等待本人补聊或已经收尾却尚未成稿的日期。18日窗口尚未闭合，不算欠账。个人复盘完成与下项证据补齐分别跟踪，后续按实际plan恢复，不要求本人重聊已结束日期。[17日完成状态](s3://lifekernel/data/daily_log/2026/10/17/review/manifest.json) [本次核查](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
 2. 2—7日限定来源补读与正式接入已完成；4—7日收尾沿用原sealed证据，没有重采或重发通知。本人10月10日回看时明确的毕业优先、开题倾向及其阻力保留实际陈述日期，权威记忆见[学业规划](hhu-masters-research-planning.md)，不倒算为4—7日已作出的决定。旧失败现场保留。
-3. 2026-10-18上午按当前来源合同实查，08-30至10-01仍列入历史补齐，10-02至10-15仍列入已发布报告的证据待补范围，其中包含新接入DARPA前后端Git后的覆盖差异；不能因个人复盘收尾或旧合同下的complete就声称当前合同欠账清零。周报扫描从W40起仍受下级覆盖阻塞，月报当次扫描没有到期目标或阻塞。旧七日影子、10-05归因修复等历史现场保留；补齐由助手按实际覆盖恢复，不要求本人重复讲经历，也不阻止先基于已有记录交流本周。[本次扫描](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab) [来源配置](../../.agents/skills/periodic-review/references/project-dialogue-sources.json)
+3. 2026-10-18上午按当前来源合同实查，08-30至10-01仍列入历史补齐，10-02至10-15仍列入已发布报告的证据待补范围，其中包含新接入DARPA前后端Git后的覆盖差异；不能因个人复盘收尾或旧合同下的complete就声称当前合同欠账清零。周报扫描从W40起仍受下级覆盖阻塞，月报当次扫描没有到期目标或阻塞。旧七日影子、10-05归因修复等历史现场保留；补齐由助手按实际覆盖恢复，不要求本人重复讲经历，也不阻止先基于已有记录交流本周。[本次扫描](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab) [来源配置](../../.agents/skills/periodic-review/sources/projects.json)
 4. 助手核查来源、归因、时间和实际提要接入；本人通过具体内容反馈阅读价值。没有反馈不算体验通过，也不暂停已授权采集。每次收尾后回执日期与报告链接，明确区分材料准备、对话收尾和报告完成。
 5. 根据实际参与和阅读反馈，再决定周、月、年的独立用途与是否需要另设对话环节。
 

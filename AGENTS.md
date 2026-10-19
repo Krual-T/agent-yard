@@ -14,7 +14,7 @@
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 小红书、抖音、B 站的收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 用 `node scripts/favorites/sync.mjs query` 直接查询 RustFS 中已发布的收藏；默认不保存本地副本或索引 |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 索引只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
-| 开始或继续晚间个人复盘、聊完后写日报 | [`周期复盘交互流程`](.agents/skills/periodic-review/references/evening-review.md) | 恢复待聊日期，本人收尾才成稿 |
+| 开始或继续日周月年复盘、聊完后写日报 | [`周期复盘实例约定`](.agents/skills/periodic-review/AGENTS.md) | 按已登记来源阅读；已有待聊记录继续恢复，本人收尾才成稿 |
 | 已发生的飞书活动、日期与周期进展 | [`wiki/logs/index.md`](wiki/logs/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
 | Git 数据与提交边界 | [数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md) | 密钥、token、raw 附件和运行环境不得进入 Git |
@@ -46,8 +46,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [LifeKit 公共上游与 LifeKernel 私人实例](wiki/projects/lifekernel-template-upstream.md) — LifeKit 提供公共能力与阅读式复盘；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
-- [LifeKit 公共上游与 LifeKernel 私人实例](wiki/projects/lifekernel-template-upstream.md) — 公共版定名 LifeKit，与私人 LifeKernel 通过 Git 合并更新；独立能力已提取，复盘链路尚待提取
 - [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 PR #12、#33 已合并，test 前后端发布并通过登录、知识库、Agent 沙箱、SSE、Taskiq 与 Langfuse 验收
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->

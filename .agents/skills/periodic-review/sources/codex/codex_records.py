@@ -225,10 +225,12 @@ def _located_lines(path):
         yield (*row, previous, None)
 
 
-def read_records(config, start, end, excluded_thread_ids=()):
+def read_records(config, start, end, excluded_thread_ids=(), included_thread_ids=()):
     """Return {records, context_gaps, failures}; any diagnostic means partial.
 
-    Records retain source/file/1-based line provenance. Background includes the
+    A nonempty included_thread_ids selects exactly those threads, not their
+    descendants. Exclusions still take precedence. Records retain source/file/1-based
+    line provenance. Background includes the
     latest preceding user message and pre-window tool calls whose results fall
     in-window; no after-window content is returned. No completion is inferred.
     """
@@ -272,6 +274,7 @@ def read_records(config, start, end, excluded_thread_ids=()):
 
     threads = {}
     excluded = set(excluded_thread_ids)
+    included = set(included_thread_ids)
     parents = {}
     for path in sorted(files):
         meta, count, automated, first_user = None, 0, False, False
@@ -330,7 +333,7 @@ def read_records(config, start, end, excluded_thread_ids=()):
         excluded.update(descendants)
 
     for thread, (_, filename, meta, matches) in sorted(threads.items()):
-        if thread in excluded or not matches:
+        if thread in excluded or not matches or (included and thread not in included):
             continue
         path = Path(filename)
         cwd = meta.get("cwd")
@@ -519,12 +522,14 @@ def main(argv=None):
     parser.add_argument("--start", required=True)
     parser.add_argument("--end", required=True)
     parser.add_argument("--exclude-thread", action="append", default=[])
+    parser.add_argument("--include-thread", action="append", default=[],
+                        help="Read only this thread ID; repeat to allow several. Does not include descendants.")
     args = parser.parse_args(argv)
     try:
         config = json.loads(args.source_json)
         if not isinstance(config, dict):
             raise ValueError("source must be an object")
-        result = read_records(config, args.start, args.end, args.exclude_thread)
+        result = read_records(config, args.start, args.end, args.exclude_thread, args.include_thread)
     except ValueError:
         result = {"records": [], "context_gaps": [], "failures": [{"code": "invalid_source_json"}]}
     print(json.dumps(result, ensure_ascii=False))

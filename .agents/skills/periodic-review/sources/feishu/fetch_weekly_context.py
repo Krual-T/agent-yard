@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
 """
-Fetch the fixed weekly context docs used for weekly reports.
-
-Targets:
-1. The fixed team weekly report entry document.
-2. The current weekly Release document, discovered from Release/MMDD titles.
+Read an explicitly selected weekly document and/or search Release/MMDD documents.
+Neither source is requested unless its corresponding option is supplied.
 """
 
 import argparse
 import html
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -25,9 +21,7 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 
-DEFAULT_WEEKLY_REPORT_DOC = "https://lawftech.feishu.cn/wiki/Qs76whHamiCi5vkCIe2cjG1Xnpb"
-DEFAULT_RELEASE_QUERY = "intitle:【Release"
-DEFAULT_RELEASE_KEYWORDS = "DeepAgent,AlgoRAG"
+LARK_PROFILE = ""
 
 
 def parse_date(date_str: str) -> datetime:
@@ -40,9 +34,9 @@ def run_lark_cli(cmd: list[str]) -> dict:
         if cmd and cmd[0] == "lark-cli":
             cmd = list(cmd)
             cmd[0] = shutil.which("lark-cli") or cmd[0]
-            profile = os.environ.get("LIFEKERNEL_LARK_PROFILE")
+            profile = LARK_PROFILE
             if not profile:
-                return {"ok": False, "_error": "未指定 LIFEKERNEL_LARK_PROFILE"}
+                return {"ok": False, "_error": "未指定 --profile"}
             cmd[1:1] = ["--profile", profile]
             if "--as" not in cmd:
                 cmd.extend(["--as", "user"])
@@ -70,7 +64,8 @@ def run_lark_cli(cmd: list[str]) -> dict:
         data = json.loads(stdout)
     except json.JSONDecodeError:
         return {
-            "ok": result.returncode == 0,
+            "ok": False,
+            "_error": "lark-cli did not return JSON",
             "_raw": stdout,
             "_stderr": stderr,
             "_cmd": " ".join(cmd),
@@ -174,13 +169,19 @@ def select_release(week_start: str, release_query: str, release_keywords: str, r
     target_mmdds = [target_date.strftime("%m%d") for target_date in target_dates]
     keywords = normalize_keywords(release_keywords)
 
+    def matches_scope(item):
+        title = result_title(item).lower()
+        return "release" in title and (not keywords or any(keyword in title for keyword in keywords))
+
     searches = []
-    exact_queries = [f"intitle:Release/{target_mmdd}" for target_mmdd in target_mmdds]
+    # A date-only query is broader than the caller's explicit query. Use it
+    # only when a supplied title keyword can constrain the documents we read.
+    exact_queries = [f"intitle:Release/{target_mmdd}" for target_mmdd in target_mmdds] if keywords else []
     for query in [*exact_queries, release_query]:
         data = search_drive(query)
         searches.append({"query": query, "result": data})
         results = data.get("data", {}).get("results", []) if isinstance(data.get("data"), dict) else []
-        if results and query in exact_queries:
+        if any(matches_scope(item) for item in results):
             break
 
     candidates_by_url = {}
@@ -193,13 +194,8 @@ def select_release(week_start: str, release_query: str, release_keywords: str, r
             candidates_by_url[url] = item
 
     candidates = list(candidates_by_url.values())
-    filtered = [
-        item for item in candidates
-        if "release" in result_title(item).lower()
-        and (not keywords or any(keyword in result_title(item).lower() for keyword in keywords))
-    ]
-    pool = filtered or candidates
-    selected = max(pool, key=lambda item: release_score(item, target_mmdds, keywords, week_start_dt), default=None)
+    filtered = [item for item in candidates if matches_scope(item)]
+    selected = max(filtered, key=lambda item: release_score(item, target_mmdds, keywords, week_start_dt), default=None)
 
     return {
         "target_dates": [target_date.strftime("%Y-%m-%d") for target_date in target_dates],
@@ -229,33 +225,48 @@ def save_json(data: dict, path: Path):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Fetch fixed weekly context docs")
+def main(argv=None):
+    global LARK_PROFILE
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--week-start", required=True, help="Start date (YYYY-MM-DD)")
     parser.add_argument("--week-end", required=True, help="End date, exclusive (YYYY-MM-DD)")
     parser.add_argument("--output-dir", default="./raw", help="Output directory, default ./raw")
-    parser.add_argument("--weekly-report-doc", default=DEFAULT_WEEKLY_REPORT_DOC, help="Fixed weekly report doc URL")
-    parser.add_argument("--release-query", default=DEFAULT_RELEASE_QUERY, help="Fallback Release search query")
-    parser.add_argument("--release-keywords", default=DEFAULT_RELEASE_KEYWORDS, help="Comma-separated Release title keywords")
+    parser.add_argument("--profile", required=True, help="Verified lark-cli profile")
+    parser.add_argument("--weekly-report-doc", default="", help="Read this document only when supplied")
+    parser.add_argument("--release-query", default="", help="Enable Release/MMDD search with this fallback query")
+    parser.add_argument("--release-keywords", default="", help="Comma-separated Release title keywords")
     parser.add_argument("--release-offset-days", default="6,4", help="Comma-separated Release title date offsets from week-start, tried in order")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    LARK_PROFILE = args.profile
+    if not args.weekly_report_doc and not args.release_query:
+        parser.error("select --weekly-report-doc and/or --release-query")
+    if parse_date(args.week_end) <= parse_date(args.week_start):
+        parser.error("--week-end must be later than --week-start")
 
     output_dir = Path(args.output_dir)
     output_path = output_dir / "raw_weekly_context.json"
     warnings = []
 
-    print("  Fetching fixed weekly report doc...")
-    weekly_report_fetch = fetch_doc(args.weekly_report_doc, doc_format="markdown")
-    if not weekly_report_fetch.get("ok"):
-        warnings.append(f"weekly_report fetch failed: {weekly_report_fetch.get('_error') or weekly_report_fetch.get('error')}")
+    weekly_report_fetch = {}
+    if args.weekly_report_doc:
+        print("  Reading selected weekly document...")
+        weekly_report_fetch = fetch_doc(args.weekly_report_doc, doc_format="markdown")
+        if not weekly_report_fetch.get("ok"):
+            warnings.append(f"weekly_report fetch failed: {weekly_report_fetch.get('_error') or weekly_report_fetch.get('error')}")
 
-    print("  Searching current Release doc...")
-    release = select_release(
-        week_start=args.week_start,
-        release_query=args.release_query,
-        release_keywords=args.release_keywords,
-        release_offset_days=args.release_offset_days,
-    )
+    release = {}
+    if args.release_query:
+        print("  Searching selected Release documents...")
+        release = select_release(
+            week_start=args.week_start,
+            release_query=args.release_query,
+            release_keywords=args.release_keywords,
+            release_offset_days=args.release_offset_days,
+        )
+        for search in release.get("searches", []):
+            result = search.get("result", {})
+            if result.get("ok") is False or result.get("_error"):
+                warnings.append(f"release search failed: {result.get('_error') or result.get('error')}")
 
     release_fetch = {}
     release_outline = {}
@@ -268,7 +279,7 @@ def main():
         release_outline = fetch_doc(selected_url, doc_format="", scope="outline")
         if not release_fetch.get("ok"):
             warnings.append(f"release fetch failed: {release_fetch.get('_error') or release_fetch.get('error')}")
-    else:
+    elif args.release_query:
         warnings.append("release document not found")
 
     data = {
@@ -276,11 +287,13 @@ def main():
         "week_end": args.week_end,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "weekly_report": {
+            "enabled": bool(args.weekly_report_doc),
             "url": args.weekly_report_doc,
             "fetch": weekly_report_fetch,
             "document": document_summary(weekly_report_fetch),
         },
         "release": {
+            "enabled": bool(args.release_query),
             "target_date": release.get("target_date"),
             "target_mmdd": release.get("target_mmdd"),
             "target_dates": release.get("target_dates", []),
@@ -302,7 +315,8 @@ def main():
     print(f"  Saved: {output_path}")
     if warnings:
         print("  [warning] " + "; ".join(warnings))
+    return 1 if warnings else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -16,7 +16,8 @@ class ArchiveLifecycleTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
         self.target = date(2026, 10, 17)
-        self.day = self.root / "tmp/periodic-review/daily_log/2026/10/17"
+        self.day = self.root / archive_daily.storage.LOCAL_ROOT / "2026/10/17"
+        self.prefix = archive_daily.storage.OBJECT_ROOT + "/2026/10/17"
         self.run = self.day / "runs/20261018T102430+0800"
         self.run.mkdir(parents=True)
         self.source = self.run / "draft.md"
@@ -28,12 +29,11 @@ class ArchiveLifecycleTests(unittest.TestCase):
         self.manifest_bytes = json.dumps(manifest).encode()
         (self.run / "manifest.json").write_bytes(self.manifest_bytes)
         (self.day / "latest.json").write_text(json.dumps({"run_id": self.run.name,
-            "manifest": "data/daily_log/2026/10/17/runs/" + self.run.name + "/manifest.json"}))
+            "manifest": self.prefix + "/runs/" + self.run.name + "/manifest.json"}))
         self.s3 = MemoryS3()
         self.client = patch.object(archive_daily.storage, "storage_client", return_value=(self.s3, "test"))
         self.client.start()
         self.addCleanup(self.client.stop)
-        self.prefix = "data/daily_log/2026/10/17"
 
     def archive(self):
         return archive_daily.archive(self.root, self.root, self.target, Path("unused"))
@@ -42,7 +42,7 @@ class ArchiveLifecycleTests(unittest.TestCase):
         facts = self.root / "wiki/logs/days/2026/10/2026-10-17/facts.md"
         facts.parent.mkdir(parents=True)
         facts.write_text("---\ntype: Note\nx-lifekernel:\n  evidence_run: 20261018T102430+0800\n---\n"
-                         "[source](s3://test/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/draft.md)\n")
+                         f"[source](s3://test/{self.prefix}/runs/20261018T102430%2B0800/draft.md)\n")
         self.assertEqual(archive_daily.selected_runs(self.root, self.target)[1], [self.run.name])
 
     def test_receipt_and_latest_precede_release_including_manifest(self):
@@ -98,11 +98,21 @@ class ArchiveLifecycleTests(unittest.TestCase):
         manifest.update(run_id="older", completed_at="2026-10-18T10:00:00+08:00")
         (older / "manifest.json").write_text(json.dumps(manifest))
         (self.day / "latest.json").write_text(json.dumps({"run_id": "older",
-            "manifest": "data/daily_log/2026/10/17/runs/older/manifest.json"}))
+            "manifest": self.prefix + "/runs/older/manifest.json"}))
         self.archive()
         self.assertEqual(json.loads(self.s3.versions[self.prefix + "/latest.json"][-1])["run_id"], original_run)
         self.assertIn(self.prefix + "/runs/older/manifest.json", self.s3.versions)
         self.assertFalse(self.day.exists())
+
+
+class ConfiguredArchiveLifecycleTests(ArchiveLifecycleTests):
+    def setUp(self):
+        configuration = patch.multiple(archive_daily.storage,
+            TMP_ROOT="tmp/custom/nested/reviews", LOCAL_ROOT="tmp/custom/nested/reviews/daily_log",
+            OBJECT_ROOT="private/review/evidence/daily")
+        configuration.start()
+        self.addCleanup(configuration.stop)
+        super().setUp()
 
 
 if __name__ == "__main__":

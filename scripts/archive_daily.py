@@ -135,7 +135,7 @@ def archive(project, source_root, target, config, *, extra_runs=(), release=True
             if manifest.get("status") not in {"complete", "partial"}:
                 raise ValueError(f"only sealed runs may be archived: {run_id}")
             inventory = verify_sealed_inventory(run_dir, manifest)
-            prefix = f"data/daily_log/{target:%Y/%m/%d}/runs/{run_id}"
+            prefix = f"{storage.OBJECT_ROOT}/{target:%Y/%m/%d}/runs/{run_id}"
             files = [record["path"] for record in manifest["files"]]
             with ThreadPoolExecutor(max_workers=8) as pool:
                 list(pool.map(lambda name: object_store.put(s3, bucket, run_dir / name,
@@ -211,7 +211,7 @@ def main():
     parser.add_argument("date", type=date.fromisoformat)
     parser.add_argument("--project-root", type=Path, default=PROJECT)
     parser.add_argument("--source-root", type=Path, help="migration only: read original evidence from this checkout")
-    parser.add_argument("--config", type=Path, default=Path("~/.config/lifekernel/object-storage.json"))
+    parser.add_argument("--config", type=Path, default=storage.CONFIG)
     args = parser.parse_args()
     project = args.project_root.resolve()
     result = archive(project, (args.source_root or project).resolve(), args.date, args.config)

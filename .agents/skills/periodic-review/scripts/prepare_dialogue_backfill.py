@@ -10,6 +10,7 @@ import sys
 
 from project_dialogues import read_source, source_config
 from report_common import daily_evidence_dir, day_window, select_latest, write_json
+from daily_storage import TMP_ROOT
 
 
 def main():
@@ -20,9 +21,9 @@ def main():
     parser.add_argument("--exclude-thread", action="append", default=[])
     args = parser.parse_args()
     root = args.output.resolve()
-    backfill_root = (Path.cwd() / "tmp/periodic-review/backfills").resolve()
+    backfill_root = (Path.cwd() / TMP_ROOT / "backfills").resolve()
     if not root.is_relative_to(backfill_root) or root == backfill_root:
-        parser.error("output must be a dedicated tmp/periodic-review/backfills subdirectory")
+        parser.error(f"output must be a dedicated {TMP_ROOT}/backfills subdirectory")
     if root.exists() or not 0 <= (args.end - args.start).days <= 6:
         parser.error("use a new output directory and a range of at most seven days")
     start, _ = day_window(args.start)
@@ -31,7 +32,7 @@ def main():
     excluded = set(args.exclude_thread)
     if os.environ.get("CODEX_THREAD_ID"):
         excluded.add(os.environ["CODEX_THREAD_ID"])
-    registry = Path("feishu/logs/evidence/excluded-threads.json")
+    registry = Path(".agents/skills/periodic-review/sources/codex/excluded-threads.json")
     if registry.exists():
         excluded.update(json.loads(registry.read_text()).get("thread_ids", []))
     for source in source_config(args.start, include_pending=True):

@@ -108,5 +108,7 @@ feishu/logs/**/visual.html
 wiki/logs/**/visual.html
 data/daily_log/
 feishu/logs/evidence/*
+# The existing mutable exclusion list belongs to the Codex source.
+.agents/skills/periodic-review/sources/codex/excluded-threads.json
 !feishu/logs/evidence/daily/
 feishu/logs/evidence/daily/**

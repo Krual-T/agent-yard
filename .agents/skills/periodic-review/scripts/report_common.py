@@ -163,7 +163,7 @@ def daily_evidence_root(report_root: Path) -> Path:
 
 def daily_evidence_dir(report_root: Path, target: date) -> Path:
     root = daily_evidence_root(report_root)
-    if root.name == "daily_log":
+    if report_root.name == "logs" and report_root.parent.name == "wiki":
         return root / f"{target:%Y/%m/%d}"
     return root / f"{target:%Y/%m}" / target.isoformat()
 
@@ -179,8 +179,9 @@ def resolve_stored_path(project: Path, value: str | Path) -> Path:
         return archived_source_path(project, raw)
     if re.match(r"^[a-z][a-z0-9+.-]*://", raw, re.I):
         raise ValueError("a resource URI is not a local evidence path")
-    from daily_storage import LOCAL_ROOT
-    for prefix in ("feishu/logs/", "wiki/logs/", "data/daily_log/", LOCAL_ROOT + "/"):
+    from daily_storage import LOCAL_ROOT, OBJECT_ROOT
+    daily_prefixes = (LOCAL_ROOT + "/", "tmp/periodic-review/daily_log/", OBJECT_ROOT + "/", "data/daily_log/")
+    for prefix in (*daily_prefixes, "feishu/logs/", "wiki/logs/"):
         marker = "/" + prefix
         if raw.startswith(prefix):
             relative = raw
@@ -198,8 +199,9 @@ def resolve_stored_path(project: Path, value: str | Path) -> Path:
                 return project / LOCAL_ROOT / f"{target:%Y/%m/%d}" / suffix
         elif relative.startswith("feishu/logs/") and not relative.startswith("feishu/logs/evidence/"):
             return project / "wiki/logs" / relative.removeprefix("feishu/logs/")
-        elif relative.startswith("data/daily_log/"):
-            return project / LOCAL_ROOT / relative.removeprefix("data/daily_log/")
+        for daily_prefix in daily_prefixes:
+            if relative.startswith(daily_prefix):
+                return project / LOCAL_ROOT / relative.removeprefix(daily_prefix)
         return project / relative
     return project / value
 
@@ -321,8 +323,9 @@ def stat_archived_resources(project: Path, resources: dict[str, int | None]) -> 
     """Check referenced object metadata in one process, without downloading originals."""
     if not resources:
         return
+    from daily_storage import CONFIG
     uris = list(resources)
-    result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"), "stat", *uris],
+    result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"), "--config", str(CONFIG), "stat", *uris],
                             cwd=project, capture_output=True, text=True)
     if result.returncode:
         from daily_storage import StorageError

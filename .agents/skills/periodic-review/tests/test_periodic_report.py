@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(SCRIPTS.parent / "sources/feishu"))
 
 from finalize_period import rebuild_indexes  # noqa: E402
 import finalize_period

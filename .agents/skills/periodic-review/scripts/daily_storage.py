@@ -7,7 +7,9 @@ from functools import lru_cache
 import fcntl
 import io
 import json
+import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
@@ -16,9 +18,40 @@ import object_store
 from botocore.exceptions import ClientError
 
 
-CONFIG = Path("~/.config/lifekernel/object-storage.json")
-LOCAL_ROOT = "tmp/periodic-review/daily_log"
-OBJECT_ROOT = "data/daily_log"
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+def path_setting(name: str, default: str) -> str:
+    """Read this Skill's optional .env; process environment takes precedence."""
+    value = None
+    if name in os.environ:
+        value = os.environ[name]
+    elif ENV_FILE.is_file():
+        for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
+            key, separator, raw = line.strip().removeprefix("export ").partition("=")
+            if separator and key.strip() == name:
+                words = shlex.split(raw, comments=True)
+                if len(words) > 1:
+                    raise ValueError(f"{name}: quote paths containing spaces in {ENV_FILE}")
+                value = words[0] if words else ""
+    return value or default
+
+
+def relative_directory(value: str, name: str) -> str:
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts or not path.parts or "://" in value:
+        raise ValueError(f"{name} must be a nonempty relative directory without '..'")
+    return path.as_posix()
+
+
+TMP_ROOT = relative_directory(path_setting("PERIODIC_REVIEW_TMP_ROOT", "tmp/periodic-review"),
+                              "PERIODIC_REVIEW_TMP_ROOT")
+LOCAL_ROOT = TMP_ROOT + "/daily_log"
+OBJECT_ROOT = relative_directory(path_setting("PERIODIC_REVIEW_OBJECT_PREFIX", "data/daily_log"),
+                                 "PERIODIC_REVIEW_OBJECT_PREFIX")
+CONFIG = Path(path_setting("PERIODIC_REVIEW_OBJECT_CONFIG", "~/.config/lifekernel/object-storage.json")).expanduser()
+if not CONFIG.is_absolute():
+    CONFIG = Path(__file__).resolve().parents[4] / CONFIG
 
 
 class StorageError(RuntimeError):
@@ -39,7 +72,7 @@ def storage_client():
 
 def metadata_key(path: Path) -> str | None:
     parts = path.absolute().parts
-    marker = tuple(LOCAL_ROOT.split("/"))
+    marker = Path(LOCAL_ROOT).parts
     for index in range(len(parts) - len(marker)):
         if parts[index:index + len(marker)] != marker:
             continue
@@ -155,9 +188,10 @@ def day_lock(day: Path):
         directory = day
         name = ".state.lock"
     else:
-        project = day.parents[5]
+        project = day.parents[len(Path(LOCAL_ROOT).parts) + 2]
+        # Keep one lock even when worktrees use different material staging roots.
         directory = _main_project(project) / "tmp/periodic-review/locks"
-        name = "-".join(key.split("/")[2:5]) + ".lock"
+        name = "-".join(key.removeprefix(OBJECT_ROOT + "/").split("/")[:3]) + ".lock"
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / name).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -165,7 +199,8 @@ def day_lock(day: Path):
 
 
 def stored_dates(root: Path) -> list[date]:
-    if root.parts[-3:] != tuple(LOCAL_ROOT.split("/")):
+    marker = Path(LOCAL_ROOT).parts
+    if root.parts[-len(marker):] != marker:
         return []
     s3, bucket = storage_client()
     def children(prefix):

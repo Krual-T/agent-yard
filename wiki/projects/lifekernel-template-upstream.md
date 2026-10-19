@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKit 公共上游与 LifeKernel 私人实例
-description: 公共版定名 LifeKit，与私人 LifeKernel 通过 Git 合并更新；独立能力已提取，复盘链路尚待提取
+description: LifeKit 提供公共能力与阅读式复盘；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
@@ -16,6 +16,9 @@ sources:
     author: agent:jarvis
   - id: t0-extraction-result
     resource: ../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md
+    author: agent:jarvis
+  - id: review-extraction-result
+    resource: ../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md
     author: agent:jarvis
 ---
 
@@ -41,15 +44,17 @@ sources:
 
 本人在核对现有 `feishu/` 读取关系后，提出把飞书变成可选信源：建立信源目录，各来源可带脚本、初始化说明等，按插件方式选择多种来源，也可只读取某些 Codex 对话。临时文件放 `tmp/`，默认临时路径和对象存储路径可在 `.env` 配置；材料不一定复制到统一存储，只提供实际可用的阅读途径也可以。本人同时询问自动化是否只需负责触发时间和调用复盘 Skill 的提示词，并说明目前是在澄清一个尚未完全表达清楚的方向。[本人提议](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-这项提议改变了既有 v6 提取方案中“飞书为必需来源”和“日证据统一归档”的前提。后续方案应分别说明信源选择、材料读取、可选归档和复盘流程；目录名、配置键及具体接口尚未作为已实现或已批准的细节。现有私人 S3 原件、历史记录和通知授权仍按其原有规则运行。
+这项提议改变了既有 v6 提取方案中“飞书为必需来源”和“日证据统一归档”的前提。公共复盘按用户登记的阅读办法取材，材料可以只有可读入口；现有私人 S3 原件、历史记录和通知授权仍按其原有规则运行。
 
-本轮核对的实现边界：本机日报自动化配置以每天 23:30 的触发规则，在 LifeKernel 项目中提示使用 `periodic-review` 并读取 `.agents/automations/report-day.md`；采集、归档、待聊和通知规则由仓库内流程执行。当前 `collect_day.py` 仍先解析飞书账号，`daily_review.py` 的通知仍固定读取 `feishu/身份/accounts.yaml`，`daily_storage.py` 将复盘元数据保存到 S3，因此改成可选信源、可选对象存储需要调整实际调用链，不能仅移动文件夹。[采集入口](../../.agents/skills/periodic-review/scripts/collect_day.py)、[复盘状态与通知](../../.agents/skills/periodic-review/scripts/daily_review.py)、[状态存储](../../.agents/skills/periodic-review/scripts/daily_storage.py)
+本机既有日报自动化以每天 23:30 的触发规则，在 LifeKernel 项目中提示使用 `periodic-review` 并读取 `.agents/automations/report-day.md`。这些入口现在转向 Skill 的实际 AGENTS 与 Registry；已选的采集、S3 续聊和通知流程保留为私人扩展。`collect_day.py`、`daily_review.py` 和 `daily_storage.py` 继续服务这些既有任务，公共使用者无需采用它们。[私人实例约定](../../.agents/skills/periodic-review/AGENTS.md)
 
-Jarvis 的建议是先用目录、说明、必要脚本和明确选择实现可组合来源，不增加动态插件管理框架；材料入口需能定位原文、说明覆盖时间并实际读取。原件归档可以可选，但跨天续聊所需的进度和引用不能仅存放于可清理的 `tmp/`；只保留在线读取途径时，也不能承诺以后重读得到相同内容。这些是本轮建议，尚未切换私人运行配置或修改公共复盘代码。
+来源由目录、说明和可选工具组成。材料入口应能定位原文并说明实际读取范围；只保留在线入口时，后续内容可能发生变化。跨天续聊的本人补充和引用保存在 Wiki 草稿或实例指定的持久记录中，`tmp/` 用于可清理的工作文件。
 
 本人随后表示“可以这样做”，进一步列出 `sources/`、`Registry.ini.md`、`AGENTS.ini.md` 和 README，说明两个 ini 是初始化模板，可以单独放置；某个 Skill 使用后需要飞书通知等实例规则写进实际 AGENTS。本人也希望使用者自行定义具体复盘需求，并询问公共版是否应提供模板。[实例规则与模板的澄清](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-Jarvis 对这轮澄清的建议：`sources/` 保存可复用的读取能力和初始化说明；Registry 记录实例可用的来源、范围与读取入口；AGENTS 规定某项任务选用哪些来源、通知规则和个人复盘目标；复盘 Skill 保留通用流程与事实处理规则。先在 `AGENTS.ini.md` 中提供可删改的复盘约定，不另加一份必填的复盘配置；实际内容、对话方式、篇幅、正文结构和是否需要行动项由使用者定义。模板可沿用 `.codex/templates/`，初始化后的实际 Markdown 归私人实例。以上是职责与模板建议，未把模板位置或 Registry 接口记作已经迁移完成。
+本人进一步纠正：两个 ini 属于复盘 Skill，现有采集脚本应进入它的 `sources/`。随后用“用户注册了这些信源，你可以根据每个信源的阅读方式进行每日、周、月、年的复盘”明确预期，并回复“对 开始改”。因此公共 Skill 采用阅读指引：实际 AGENTS 定义个人要求，实际 Registry 登记来源与阅读方式，Agent 依此取材和复盘。新的来源可以只有说明或链接，同类来源可以登记多份；不要求固定 Python 接口、统一采集封存管线、S3 或完整下级报告。原提议将这两个样板放进 `.codex/templates/` 已撤回。[方向核对及回答](lifekernel-pre-question-judgments.md#2026-10-19--2250--公共复盘-skill-是否需要统一执行管线)
+
+公共在 `.agents/skills/periodic-review/` 提供 `AGENTS.ini.md`、`Registry.ini.md`、`.env.example`、初始化说明及写法示例。私人在同目录维护实际 AGENTS、Registry 和来源参数。公共 `sources/` 提供飞书、Codex、Git、笔记的阅读说明与五个可选脚本。`.env` 只提供临时目录、可选对象存储配置路径和对象前缀，不承载账号、调度或复盘内容结构。[完整改动与验收](../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)
 
 ## 当前方案与真实状态
 
@@ -57,9 +62,9 @@ Jarvis 对这轮澄清的建议：`sources/` 保存可复用的读取能力和�
 
 公共维护可复用实现，私人保留同路径源码、自己的配置与 Wiki，通过 Git 合并更新，运行时各自使用本实例源码。三个初始化模板继续保留；模板更新后人工采纳，没有额外公共指令加载层或模板同步器。
 
-全量范围按上文的本人选择确定，不以现有 T0 的文件数量界定最终功能。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图、配置归属、初始化和 Git 接入机制的既有基线见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；其中复盘与信源的前提需要按上方的新讨论修订。Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
+全量范围按上文的本人选择确定。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图与 Git 接入机制见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；其中旧版“通用状态机、必须飞书、统一封存”的复盘计划已由阅读式实现取代。Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
 
-公共候选位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整已提交至公共 `6fcd506`；现有 71 个跟踪文件。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。现已包含三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3 和 RustFS。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
+公共候选位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整提交为 `6fcd506`。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。公共能力包括助手三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3、RustFS，以及本轮阅读式周期复盘与可选信源工具。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
 
 私人已通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；`upstream` 现指向 `/home/Shaokun.Tang/Projects/LifeKit`。以后在私人仓库执行 `git fetch upstream`、`git merge upstream/main`，不再需要 `--allow-unrelated-histories`。公共仓库没有私人祖先，也未配置发布 remote。
 

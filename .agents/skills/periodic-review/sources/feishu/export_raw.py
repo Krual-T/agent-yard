@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-飞书周期汇报原始数据采集脚本
-从飞书 API 拉取指定时间范围的群聊、私聊、云文档操作记录、任务、日历、会议等，保存为原始 JSON。
+飞书材料读取工具
+从明确选择的飞书材料类型中读取指定时间范围的记录，保存为临时 JSON。
 
 用法:
     python export_raw.py \
+      --profile YOUR_PROFILE --include tasks \
       --start 2026-08-15T08:05:00+08:00 \
       --end 2026-08-16T08:05:00+08:00 \
       --output-dir ./raw
@@ -13,7 +14,10 @@
     --start             开始时间（含，ISO 8601；兼容 YYYY-MM-DD）
     --end               结束时间（不含，ISO 8601；兼容 YYYY-MM-DD）
     --output-dir        原始数据输出目录, 默认 ./raw
-    --config-dir        飞书联系人/群组配置目录, 默认 ./feishu
+    --profile           已核对身份的 lark-cli profile
+    --include           要读取的材料类型，可重复指定；不读取未选类型
+    --config-dir        所选联系人/群组的配置目录（读取聊天时必填）
+    --timezone          日期和无时区时间的 IANA 时区，默认 UTC
     --max-doc-contents  最多获取文档内容的数量, 默认 20
     --max-doc-comments  最多获取评论明细的文档数量, 默认 20
 """
@@ -31,7 +35,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 
-TIMEZONE = ZoneInfo("Asia/Shanghai")
+TIMEZONE = ZoneInfo("UTC")
+LARK_PROFILE = ""
 
 # Fix Windows console encoding
 if hasattr(sys.stdout, "reconfigure"):
@@ -128,9 +133,9 @@ def run_lark_cli(cmd: list[str]) -> dict:
         if cmd and cmd[0] == "lark-cli":
             cmd = list(cmd)
             cmd[0] = shutil.which("lark-cli") or cmd[0]
-            profile = os.environ.get("LIFEKERNEL_LARK_PROFILE")
+            profile = LARK_PROFILE
             if not profile:
-                return {"_error": "未指定 LIFEKERNEL_LARK_PROFILE"}
+                return {"ok": False, "_error": "未指定 --profile"}
             cmd[1:1] = ["--profile", profile]
             if "--as" not in cmd:
                 cmd.extend(["--as", "user"])
@@ -153,10 +158,16 @@ def run_lark_cli(cmd: list[str]) -> dict:
             return {"_error": "空输出", "_cmd": " ".join(cmd)}
 
         try:
-            return json.loads(stdout)
+            data = json.loads(stdout)
+            if result.returncode != 0:
+                if not isinstance(data, dict):
+                    data = {"data": data}
+                data.update({"ok": False, "_returncode": result.returncode})
+                data.setdefault("_error", result.stderr.strip() or "lark-cli returned a nonzero exit status")
+            return data
         except json.JSONDecodeError:
             # 可能不是JSON，返回原始文本
-            return {"_raw": stdout, "_cmd": " ".join(cmd)}
+            return {"ok": False, "_error": "lark-cli did not return JSON", "_raw": stdout, "_cmd": " ".join(cmd)}
     except Exception as e:
         return {"_error": str(e), "_cmd": " ".join(cmd)}
 
@@ -165,7 +176,7 @@ def to_iso_start(date_str: str) -> str:
     """转换为 lark-cli 接受的 ISO 起始时间。"""
     if "T" in date_str:
         return date_str
-    return f"{date_str}T00:00:00+08:00"
+    return datetime.fromisoformat(date_str).replace(tzinfo=TIMEZONE).isoformat()
 
 
 def parse_boundary(value: str) -> datetime:
@@ -369,7 +380,7 @@ def annotate_doc_search_hits(
     for item in results:
         if not isinstance(item, dict):
             continue
-        item["_lifekernel_action_hit"] = {
+        item["_review_action_hit"] = {
             "action": action,
             "window_start": window_start,
             "window_end": window_end,
@@ -871,8 +882,9 @@ def collect_items(data: dict, keys: list[str]) -> list:
     return []
 
 
-def main():
-    parser = argparse.ArgumentParser(description="飞书周期汇报原始数据采集")
+def main(argv=None):
+    global LARK_PROFILE, TIMEZONE
+    parser = argparse.ArgumentParser(description="读取明确选定的飞书材料，保存临时 JSON")
     parser.add_argument(
         "--start",
         "--week-start",
@@ -888,10 +900,23 @@ def main():
         help="结束时间（不含，ISO 8601；兼容 YYYY-MM-DD）",
     )
     parser.add_argument("--output-dir", default="./raw", help="输出目录")
-    parser.add_argument("--config-dir", default="./feishu", help="配置目录 (默认相对于当前工作目录)")
+    parser.add_argument("--profile", required=True, help="已核对身份的 lark-cli profile")
+    parser.add_argument("--include", action="append", required=True,
+                        choices=("groups", "contacts", "docs", "tasks", "calendar", "meetings", "minutes"),
+                        help="要读取的材料类型，可重复；只读取所选类型")
+    parser.add_argument("--config-dir", help="所选联系人/群组配置目录；读取聊天时必填")
+    parser.add_argument("--timezone", default="UTC", help="日期/无时区时间的 IANA 时区，默认 UTC")
     parser.add_argument("--max-doc-contents", type=int, default=20, help="最多获取文档内容的数量")
     parser.add_argument("--max-doc-comments", type=int, default=20, help="最多获取评论明细的文档数量")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    LARK_PROFILE = args.profile
+    try:
+        TIMEZONE = ZoneInfo(args.timezone)
+    except (KeyError, ValueError):
+        parser.error("--timezone must be a valid IANA timezone")
+    selected = set(args.include)
+    if selected & {"groups", "contacts"} and not args.config_dir:
+        parser.error("reading groups or contacts requires --config-dir")
 
     start = parse_boundary(args.start)
     end = parse_boundary(args.end)
@@ -903,127 +928,74 @@ def main():
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # 配置目录相对于当前工作目录解析
-    config_dir = Path(args.config_dir).resolve()
+    print(f"读取范围: {week_start} 至 {week_end}；类型: {', '.join(sorted(selected))}")
+    contacts, groups = {}, {}
+    if selected & {"groups", "contacts"}:
+        config_dir = Path(args.config_dir).resolve()
+        if not config_dir.is_dir():
+            parser.error("--config-dir must be an existing directory")
+        contacts, groups = load_configs(str(config_dir))
+        if "contacts" not in selected:
+            contacts = {}
+        if "groups" not in selected:
+            groups = {}
 
-    print(f"=" * 60)
-    print(f"飞书周期汇报原始数据采集")
-    print(f"时间范围: {week_start} ~ {week_end}")
-    print(f"输出目录: {output_dir.absolute()}")
-    print(f"配置目录: {config_dir}")
-    print(f"=" * 60)
-
-    # 加载配置
-    print("\n[1/6] 加载配置...")
-    contacts, groups = load_configs(str(config_dir))
-    print(f"  联系人: {len(contacts)} 个")
-    print(f"  群组: {len(groups)} 个")
-    for name in contacts:
-        print(f"    - {name}")
-    for name in groups:
-        print(f"    - {name}")
-
-    # 获取当前用户信息（用于判断消息方向）
-    print("\n[2/6] 获取当前用户信息...")
-    current_user = get_current_user()
+    # 聊天方向和文档操作归属需要当前用户；其他类型不额外读取通讯录。
+    current_user = get_current_user() if selected & {"groups", "contacts", "docs"} else {}
     current_user_open_id = current_user.get("open_id", "")
     current_user_name = current_user.get("name", "")
-    print(f"  当前用户: {current_user_name} ({current_user_open_id})")
-
-    # 图片下载目录
+    if selected & {"groups", "contacts", "docs"} and not current_user_open_id:
+        raise SystemExit("无法确认当前飞书用户，停止读取；请检查已配置的 profile 和权限")
     images_dir = output_dir / "images"
-    images_dir.mkdir(exist_ok=True)
+    if contacts or groups:
+        images_dir.mkdir(exist_ok=True)
+
+    failed_outputs = []
+
+    def contains_error(value):
+        if isinstance(value, dict):
+            return bool(value.get("_error")) or value.get("ok") is False or any(contains_error(item) for item in value.values())
+        return isinstance(value, list) and any(contains_error(item) for item in value)
+
+    def save(name, data):
+        save_json(data, str(output_dir / name))
+        if contains_error(data):
+            failed_outputs.append(name)
+        print(f"  保存 {name}")
 
     # 采集群聊
-    print("\n[3/6] 采集群聊消息...")
     for name, info in groups.items():
         data = fetch_group_messages(info["chat_id"], name, week_start, week_end, images_dir, current_user_open_id)
         safe_name = re.sub(r'[^\w一-鿿-]', '_', name)
-        path = output_dir / f"raw_group_{safe_name}.json"
-        save_json(data, str(path))
-        msg_count = len(data.get("messages", [])) if isinstance(data, dict) else 0
-        sent_count = sum(1 for m in data.get("messages", []) if m.get("is_sent_by_me")) if isinstance(data, dict) else 0
-        print(f"    -> 保存 {path.name} ({msg_count} 条消息, {sent_count} 条我发出的)")
+        save(f"raw_group_{safe_name}.json", data)
 
     # 采集私聊
-    print("\n[4/6] 采集私聊消息...")
     for name, info in contacts.items():
         data = fetch_p2p_messages(info["open_id"], name, week_start, week_end, images_dir, current_user_open_id)
         safe_name = re.sub(r'[^\w一-鿿-]', '_', name)
-        path = output_dir / f"raw_p2p_{safe_name}.json"
-        save_json(data, str(path))
-        msg_count = len(data.get("messages", [])) if isinstance(data, dict) else 0
-        sent_count = sum(1 for m in data.get("messages", []) if m.get("is_sent_by_me")) if isinstance(data, dict) else 0
-        print(f"    -> 保存 {path.name} ({msg_count} 条消息, {sent_count} 条我发出的)")
+        save(f"raw_p2p_{safe_name}.json", data)
 
     # 采集文档
-    print("\n[5/6] 采集云文档与任务...")
-    doc_actions = ["edited", "commented", "created", "opened"]
-    doc_action_paths = []
-    for action in doc_actions:
-        data = fetch_docs(action, week_start, week_end)
-        data = annotate_doc_search_hits(
-            data,
-            action,
-            week_start,
-            week_end,
-            current_user_name,
-            current_user_open_id,
-        )
-        path = output_dir / f"raw_docs_{action}.json"
-        save_json(data, str(path))
-        doc_action_paths.append(path)
-        result_count = 0
-        if isinstance(data, dict) and "data" in data and isinstance(data["data"], dict):
-            result_count = len(data["data"].get("results", []))
-        print(f"    -> 保存 {path.name} ({result_count} 条记录)")
-
-    # 采集文档内容与评论（基于指定时间范围命中的文档集合）
-    archived = archive_existing_file(output_dir / "raw_doc_contents.json")
-    if archived:
-        print(f"    -> 已归档上一版文档内容: {archived.name}")
-    doc_content_data = fetch_doc_contents(doc_action_paths, max_docs=args.max_doc_contents)
-    save_json(doc_content_data, str(output_dir / "raw_doc_contents.json"))
-    total = doc_content_data.get("meta", {}).get("total", 0) if isinstance(doc_content_data, dict) else 0
-    skipped = doc_content_data.get("meta", {}).get("skipped", 0) if isinstance(doc_content_data, dict) else 0
-    print(f"    -> 保存 raw_doc_contents.json ({total} 个文档内容, 跳过 {skipped} 个)")
-
-    doc_comment_data = fetch_doc_comments(doc_action_paths, max_docs=args.max_doc_comments)
-    save_json(doc_comment_data, str(output_dir / "raw_doc_comments.json"))
-    total = doc_comment_data.get("meta", {}).get("total", 0) if isinstance(doc_comment_data, dict) else 0
-    skipped = doc_comment_data.get("meta", {}).get("skipped", 0) if isinstance(doc_comment_data, dict) else 0
-    print(f"    -> 保存 raw_doc_comments.json ({total} 个文档评论, 跳过 {skipped} 个)")
-
-    doc_version_data = fetch_doc_versions(doc_action_paths, max_docs=args.max_doc_contents)
-    save_json(doc_version_data, str(output_dir / "raw_doc_versions.json"))
-    total = doc_version_data.get("meta", {}).get("total", 0) if isinstance(doc_version_data, dict) else 0
-    skipped = doc_version_data.get("meta", {}).get("skipped", 0) if isinstance(doc_version_data, dict) else 0
-    print(f"    -> 保存 raw_doc_versions.json ({total} 个文档版本记录, 跳过 {skipped} 个)")
-
-    # 采集任务
-    task_data = fetch_tasks(week_start, week_end)
-    save_json(task_data, str(output_dir / "raw_tasks.json"))
-    task_count = len(task_data.get("tasks", [])) if isinstance(task_data, dict) else 0
-    print(f"    -> 保存 raw_tasks.json ({task_count} 条任务)")
-
-    # 采集日历
-    print("\n[6/6] 采集日历与会议...")
-    calendar_data = fetch_calendar(week_start, week_end)
-    save_json(calendar_data, str(output_dir / "raw_calendar.json"))
-    event_count = len(calendar_data.get("data", [])) if isinstance(calendar_data, dict) else 0
-    print(f"    -> 保存 raw_calendar.json ({event_count} 条日程)")
-
-    # 采集会议记录
-    vc_data = fetch_vc(week_start, week_end)
-    save_json(vc_data, str(output_dir / "raw_vc.json"))
-    vc_count = len(collect_items(vc_data, ["meetings", "items", "results"]))
-    print(f"    -> 保存 raw_vc.json ({vc_count} 条会议记录)")
-
-    # 采集妙记
-    minutes_data = fetch_minutes(week_start, week_end)
-    save_json(minutes_data, str(output_dir / "raw_minutes.json"))
-    minutes_count = len(collect_items(minutes_data, ["minutes", "items", "results"]))
-    print(f"    -> 保存 raw_minutes.json ({minutes_count} 条妙记)")
+    if "docs" in selected:
+        doc_action_paths = []
+        for action in ("edited", "commented", "created", "opened"):
+            data = annotate_doc_search_hits(fetch_docs(action, week_start, week_end), action,
+                                           week_start, week_end, current_user_name, current_user_open_id)
+            name = f"raw_docs_{action}.json"
+            save(name, data)
+            doc_action_paths.append(output_dir / name)
+        archive_existing_file(output_dir / "raw_doc_contents.json")
+        save("raw_doc_contents.json", fetch_doc_contents(doc_action_paths, max_docs=args.max_doc_contents))
+        save("raw_doc_comments.json", fetch_doc_comments(doc_action_paths, max_docs=args.max_doc_comments))
+        save("raw_doc_versions.json", fetch_doc_versions(doc_action_paths, max_docs=args.max_doc_contents))
+    for name, filename, reader in (
+        ("tasks", "raw_tasks.json", fetch_tasks),
+        ("calendar", "raw_calendar.json", fetch_calendar),
+        ("meetings", "raw_vc.json", fetch_vc),
+        ("minutes", "raw_minutes.json", fetch_minutes),
+    ):
+        if name in selected:
+            save(filename, reader(week_start, week_end))
 
     # 保存元数据
     meta = {
@@ -1036,13 +1008,16 @@ def main():
         },
         "contacts": list(contacts.keys()),
         "groups": list(groups.keys()),
+        "included": sorted(selected),
+        "failed_outputs": failed_outputs,
     }
     save_json(meta, str(output_dir / "_meta.json"))
 
-    print(f"\n{'=' * 60}")
-    print(f"采集完成! 原始数据保存在: {output_dir.absolute()}")
-    print(f"{'=' * 60}")
+    print(f"材料保存在: {output_dir.absolute()}")
+    if failed_outputs:
+        print(f"读取不完整，请检查: {', '.join(failed_outputs)}", file=sys.stderr)
+    return 1 if failed_outputs else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

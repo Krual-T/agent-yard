@@ -13,6 +13,7 @@ from render_reports import render_report
 from report_common import (RESERVED_DIRECTORIES, RESERVED_MARKDOWN, load_json, now_local,
                            parse_frontmatter, resolve_stored_path)
 from validate_bundle import validate_bundle
+from daily_storage import TMP_ROOT
 
 
 def directories_with_content(bundle: Path) -> list[Path]:
@@ -105,7 +106,7 @@ def checked_period_inputs(bundle: Path, facts: Path, analysis: Path, manifest: P
     profile = parse_frontmatter(facts)[0].get("x-lifekernel") or {}
     period, period_id = profile.get("period"), str(profile.get("period_id", ""))
     path = manifest.resolve()
-    root = project / "tmp/periodic-review/aggregation" / str(period) / period_id
+    root = project / TMP_ROOT / "aggregation" / str(period) / period_id
     if (period not in {"week", "month", "year"} or not period_id or Path(period_id).name != period_id
             or path.name != "inputs.json" or path.parent.parent != root.resolve()):
         raise ValueError("--inputs must identify this report's prepared aggregation run")

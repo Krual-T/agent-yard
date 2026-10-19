@@ -69,9 +69,9 @@ class StoragePathTests(unittest.TestCase):
                 "manifest": self.uri + "/manifest.json?versionId=manifest-version"}], "supplements": []})
 
     def fake_stat(self, command, **kwargs):
-        self.assertEqual(command[3], "stat")
+        self.assertEqual(command[3:6], ["--config", str(daily_storage.CONFIG), "stat"])
         records = []
-        for resource in command[4:]:
+        for resource in command[6:]:
             uri = urlsplit(resource)
             key = unquote(uri.path.lstrip("/"))
             if key.endswith("manifest.json"):
@@ -212,7 +212,7 @@ class StoragePathTests(unittest.TestCase):
             errors, warnings = validate_bundle(self.bundle, [facts, facts])
         self.assertEqual((errors, warnings), ([], []))
         self.assertEqual(request.call_count, 1)
-        self.assertEqual(len(request.call_args.args[0][4:]), 2)
+        self.assertEqual(len(request.call_args.args[0][6:]), 2)
         self.assertEqual(self.snapshot(), saved)
 
     def test_bundle_rejects_wrong_run_and_unarchived_uri_before_stat(self):
@@ -280,8 +280,8 @@ class StoragePathTests(unittest.TestCase):
         staging = self.day / ".incomplete-new"
         saved = self.remote_json(self.run / "manifest.json")
         def get(command):
-            self.assertEqual(command[3], "get")
-            relative = unquote(urlsplit(command[4]).path).split("/runs/fixture/", 1)[1]
+            self.assertEqual(command[3:6], ["--config", str(daily_storage.CONFIG), "get"])
+            relative = unquote(urlsplit(command[6]).path).split("/runs/fixture/", 1)[1]
             destination = Path(command[-1])
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(self.remote / relative, destination)
@@ -301,7 +301,7 @@ class StoragePathTests(unittest.TestCase):
         self.store_json(self.day / "archive.json", receipt)
         staging = self.project / "backfill/evidence/.incomplete-new"
         def get(command):
-            self.assertEqual(command[3:5], ["get", uri])
+            self.assertEqual(command[3:7], ["--config", str(daily_storage.CONFIG), "get", uri])
             destination = Path(command[-1])
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text("Original archived user note")
@@ -349,9 +349,9 @@ class StoragePathTests(unittest.TestCase):
                                  for name in names]
         self.store_json(self.day / "archive.json", receipt)
         def get(command):
-            self.assertEqual(command[3], "get")
-            self.assertNotIn("versionId", command[4])
-            name = unquote(urlsplit(command[4]).path).rsplit("/", 1)[1]
+            self.assertEqual(command[3:6], ["--config", str(daily_storage.CONFIG), "get"])
+            self.assertNotIn("versionId", command[6])
+            name = unquote(urlsplit(command[6]).path).rsplit("/", 1)[1]
             destination = Path(command[-1])
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(self.remote / "supplements" / name, destination)

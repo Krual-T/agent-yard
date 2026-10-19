@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-飞书周报草稿提取脚本
+飞书材料阅读稿生成脚本
 从原始 JSON 中提取时间、地点、人物、事件，生成按地点组织的 Markdown 草稿。
 
 用法:
@@ -268,7 +268,7 @@ def compact_doc_lines(lines: list[str], max_lines: int = 80) -> list[str]:
         r"^\- \[[ x]\]",
         r"^\- \[task ",
         r"P[0-9]",
-        r"bug|问题|修复|优化|升级|部署|上线|迁移|解析|DeepAgent|AlgoRAG|MinerU|Dify|DATGS",
+        r"bug|问题|修复|优化|升级|部署|上线|迁移|解析",
         r"@",
     ]
     selected = []
@@ -655,7 +655,7 @@ def build_doc_action_events(actions: dict) -> list[dict]:
     events = []
     for action_name, action_data in actions.items():
         meta_a = action_data.get("result_meta", {}) if isinstance(action_data, dict) else {}
-        action_hit = action_data.get("_lifekernel_action_hit", {}) if isinstance(action_data, dict) else {}
+        action_hit = action_data.get("_review_action_hit", action_data.get("_lifekernel_action_hit", {})) if isinstance(action_data, dict) else {}
         if action_hit and action_name != "created":
             precision = action_hit.get("precision")
             time_str = "本窗口内（小时级筛选）" if precision == "hour" else "本窗口内（搜索命中）"
@@ -1272,7 +1272,7 @@ def generate_weekly_context_draft(
     url: str,
     selected_meta: dict | None = None,
 ) -> str:
-    """Render a fetched Friday context document as a traceable draft."""
+    """Render an explicitly selected context document as readable material."""
     document = entry.get("document", {}) if isinstance(entry, dict) else {}
     fetch = entry.get("fetch", {}) if isinstance(entry, dict) else {}
     content = str(document.get("content") or "") if isinstance(document, dict) else ""
@@ -1319,12 +1319,12 @@ def generate_weekly_context_draft(
 
 
 def process_weekly_context(raw_dir: Path, output_dir: Path) -> None:
-    """Convert Friday's fixed report and selected Release snapshots to drafts."""
+    """Convert selected context snapshots to readable material."""
     source_path = raw_dir / "raw_weekly_context.json"
     if not source_path.exists():
         return
 
-    print("\n[4/4] 处理周五团队上下文...")
+    print("\n[4/4] 处理选定的补充文档...")
     data = load_json_file(source_path)
     weekly_report = data.get("weekly_report", {})
     release = data.get("release", {})
@@ -1346,6 +1346,8 @@ def process_weekly_context(raw_dir: Path, output_dir: Path) -> None:
         ),
     ]
     for filename, title, entry, url, meta in drafts:
+        if entry.get("enabled") is False:
+            continue
         output_path = output_dir / filename
         output_path.write_text(
             generate_weekly_context_draft(title, source_path.name, entry, url, meta),

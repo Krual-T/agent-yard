@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 from daily_storage import day_lock, read_metadata
+import daily_storage
 
 from report_common import (
     archived_resource,
@@ -70,6 +71,7 @@ def inspect_daily_baseline(
 
 def raw_failures(raw_dir: Path) -> list[dict[str, str]]:
     failures = []
+    reported_outputs = set()
     for path in sorted(raw_dir.glob("*.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -78,6 +80,8 @@ def raw_failures(raw_dir: Path) -> list[dict[str, str]]:
             continue
         if not isinstance(data, dict):
             continue
+        if path.name == "_meta.json":
+            reported_outputs.update(name for name in data.get("failed_outputs", []) if isinstance(name, str))
         error = data.get("_error")
         if data.get("ok") is False:
             error = error or data.get("error") or data.get("message") or "ok=false"
@@ -95,6 +99,9 @@ def raw_failures(raw_dir: Path) -> list[dict[str, str]]:
                     or "release document has no readable content"
                 )
                 failures.append({"path": path.name, "error": str(release_error)})
+    known_outputs = {failure["path"] for failure in failures}
+    failures.extend({"path": name, "error": "source reader reported incomplete output"}
+                    for name in sorted(reported_outputs - known_outputs))
     return failures
 
 
@@ -163,7 +170,8 @@ def stage_supplements(project: Path, day_root: Path, staging: Path, reused_manif
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
         else:
-            run_checked(["uv", "run", str(project / "scripts/object_store.py"), "get", source, str(destination)])
+            run_checked(["uv", "run", str(project / "scripts/object_store.py"),
+                         "--config", str(daily_storage.CONFIG), "get", source, str(destination)])
         result.append(destination)
     return result
 
@@ -238,8 +246,40 @@ def resumable_context(
     }
 
 
+def has_partial_source_result(command: list[str]) -> bool:
+    """Only known readers may return 1 with completed, usable partial output."""
+    reader = Path(command[1]).name if len(command) > 1 else ""
+    filename = {"export_raw.py": "_meta.json", "fetch_weekly_context.py": "raw_weekly_context.json"}.get(reader)
+    if filename is None or "--output-dir" not in command:
+        return False
+    try:
+        output = Path(command[command.index("--output-dir") + 1])
+        value = json.loads((output / filename).read_text(encoding="utf-8"))
+        if reader == "export_raw.py":
+            if not value.get("failed_outputs") or not value.get("current_user", {}).get("open_id"):
+                return False
+            # Derived document wrappers can be ok=true even after every search failed.
+            derived = {"raw_doc_contents.json", "raw_doc_comments.json", "raw_doc_versions.json"}
+            for path in output.glob("raw*.json"):
+                if path.name in derived:
+                    continue
+                record = json.loads(path.read_text(encoding="utf-8"))
+                if (record.get("ok") is True and not record.get("_error")) or record.get("tasks") or record.get("messages"):
+                    return True
+            return False
+        if not value.get("warnings"):
+            return False
+        responses = [value.get(section, {}).get("fetch", {}) for section in ("weekly_report", "release")]
+        responses.extend(search.get("result", {}) for search in value.get("release", {}).get("searches", []))
+        return any(response.get("ok") is True and not response.get("_error") for response in responses)
+    except (OSError, ValueError, TypeError, AttributeError, IndexError):
+        return False
+
+
 def run_checked(command: list[str]) -> None:
     result = subprocess.run(command, check=False, stdout=sys.stderr, stderr=sys.stderr)
+    if result.returncode == 1 and has_partial_source_result(command):
+        return
     if result.returncode:
         raise RuntimeError(f"command failed ({result.returncode}): {' '.join(command)}")
 
@@ -264,7 +304,8 @@ def copy_reused_feishu(project: Path, manifest_path: Path, manifest: dict, stagi
         if not resource:
             raise ValueError(f"reused Feishu object has no archive receipt: {relative}")
         destination = staging / relative
-        run_checked(["uv", "run", str(project / "scripts/object_store.py"), "get", resource, str(destination)])
+        run_checked(["uv", "run", str(project / "scripts/object_store.py"),
+                     "--config", str(daily_storage.CONFIG), "get", resource, str(destination)])
         if destination.stat().st_size != item["size"] or sha256_file(destination) != item["sha256"]:
             raise ValueError(f"reused Feishu object differs from sealed inventory: {relative}")
 
@@ -453,7 +494,7 @@ def main() -> int:
     raw_dir = staging / "raw"
     drafts_dir = staging / "drafts"
     raw_dir.mkdir(parents=True)
-    script_dir = Path(__file__).resolve().parent
+    feishu_sources = Path(__file__).resolve().parents[1] / "sources/feishu"
     started_at = now.isoformat()
 
     try:
@@ -462,16 +503,26 @@ def main() -> int:
         else:
             run_checked(
                 [
-                    sys.executable, str(script_dir / "export_raw.py"),
+                    sys.executable, str(feishu_sources / "export_raw.py"),
+                    "--profile", args.lark_profile,
+                    "--timezone", "Asia/Shanghai",
+                    *[argument for kind in ("groups", "contacts", "docs", "tasks", "calendar", "meetings", "minutes")
+                      for argument in ("--include", kind)],
                     "--start", start.isoformat(), "--end", end.isoformat(),
                     "--output-dir", str(raw_dir), "--config-dir", str(config_dir),
                 ]
             )
         if reused is None and target.weekday() == 4:
+            weekly_context = json.loads((feishu_sources / "weekly-context.json").read_text(encoding="utf-8"))
             run_checked(
                 [
                     sys.executable,
-                    str(script_dir / "fetch_weekly_context.py"),
+                    str(feishu_sources / "fetch_weekly_context.py"),
+                    "--profile", args.lark_profile,
+                    "--weekly-report-doc", weekly_context["weekly_report_doc"],
+                    "--release-query", weekly_context["release_query"],
+                    "--release-keywords", weekly_context["release_keywords"],
+                    "--release-offset-days", weekly_context["release_offset_days"],
                     "--week-start",
                     (target - timedelta(days=4)).isoformat(),
                     "--week-end",
@@ -483,7 +534,7 @@ def main() -> int:
         if reused is None:
             run_checked(
                 [
-                    sys.executable, str(script_dir / "extract_drafts.py"),
+                    sys.executable, str(feishu_sources / "extract_drafts.py"),
                     "--raw-dir", str(raw_dir), "--output-dir", str(drafts_dir),
                 ]
             )
@@ -511,7 +562,7 @@ def main() -> int:
     if args.prepare or needs_dialogues:
         from project_dialogues import prepare_sources
         period = {"start": start.isoformat(), "end": end.isoformat()}
-        registry = project_root / "feishu" / "logs" / "evidence" / "excluded-threads.json"
+        registry = project_root / ".agents/skills/periodic-review/sources/codex/excluded-threads.json"
         excluded = set(args.exclude_thread)
         if registry.exists():
             excluded.update(json.loads(registry.read_text()).get("thread_ids", []))

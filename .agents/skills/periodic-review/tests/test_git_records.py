@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/git_records.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "sources/git/git_records.py"
 SPEC = importlib.util.spec_from_file_location("git_records", SCRIPT)
 reader = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(reader)

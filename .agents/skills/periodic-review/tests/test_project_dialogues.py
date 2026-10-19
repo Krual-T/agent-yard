@@ -765,6 +765,22 @@ class TransactionTests(IsolatedTest):
 
 
 class PrepareTests(IsolatedTest):
+    def test_private_friday_collection_passes_explicit_source_scope_and_weekly_config(self):
+        with patch.object(dialogues, "read_source", return_value={"records": [], "failures": [], "context_gaps": []}):
+            self.invoke("--date", "2026-09-04", "--prepare", "--run-id", "friday")
+        commands = {Path(call.args[0][1]).name: call.args[0] for call in self.collect.call_args_list}
+        export = commands["export_raw.py"]
+        self.assertEqual(Path(export[1]).parent, SCRIPTS.parent / "sources/feishu")
+        self.assertEqual(export[export.index("--profile") + 1], ACCOUNT["lark_profile"])
+        self.assertEqual({export[index + 1] for index, item in enumerate(export) if item == "--include"},
+                         {"groups", "contacts", "docs", "tasks", "calendar", "meetings", "minutes"})
+        weekly = commands["fetch_weekly_context.py"]
+        config = json.loads((SCRIPTS.parent / "sources/feishu/weekly-context.json").read_text())
+        self.assertEqual(weekly[weekly.index("--profile") + 1], ACCOUNT["lark_profile"])
+        for key, value in config.items():
+            option = "--" + key.replace("_", "-")
+            self.assertEqual(weekly[weekly.index(option) + 1], value)
+
     def test_smaller_host_budget_is_passed_to_the_planner(self):
         original = dialogues.prepare_sources
         with patch.object(dialogues, "prepare_sources", wraps=original) as planner:
@@ -837,6 +853,8 @@ class PrepareTests(IsolatedTest):
         self.assertEqual(work["phase"], "prepared")
         self.assertEqual(len(work["extraction_jobs"]), 1)
         self.assertEqual(self.reader.call_args.args[2], ["synthetic-child", "synthetic-current-thread"])
+        excluded = self.root / ".agents/skills/periodic-review/sources/codex/excluded-threads.json"
+        self.assertEqual(json.loads(excluded.read_text())["thread_ids"], ["synthetic-child", "synthetic-current-thread"])
         calls = (self.collect.call_count, self.reader.call_count, self.verify.call_count)
         code, resumed = self.invoke("--resume-only")
         self.assertEqual(code, 0)
@@ -1056,13 +1074,23 @@ class SnapshotTests(IsolatedTest):
 
 
 class ReaderExitTests(IsolatedTest):
+    def test_remote_components_send_the_relocated_reader_over_stdin(self):
+        source = {**SOURCE, "host": "synthetic-host", "git": {"enabled": True}}
+        process = CompletedProcess([], 0, stdout=json.dumps({"records": [], "failures": [], "context_gaps": []}), stderr="")
+        with patch.object(dialogues.subprocess, "run", return_value=process) as run:
+            dialogues.read_source(source, PERIOD, ["excluded-thread"])
+        for call, name in zip(run.call_args_list, ("codex/codex_records.py", "git/git_records.py")):
+            self.assertEqual(call.args[0][:6], ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "synthetic-host"])
+            self.assertTrue(call.args[0][-1].startswith("python3 - "))
+            self.assertEqual(call.kwargs["input"], (SCRIPTS.parent / "sources" / name).read_text())
+
     def test_git_only_source_never_reads_codex_and_requires_git_coverage(self):
         source = {**SOURCE, "codex": {"enabled": False}, "git": {"enabled": True}}
         git = {"records": [record(kind="git_commit", role="tool")], "failures": [],
                "context_gaps": [], "scope": {"time_basis": "committer_time"}}
         with patch.object(dialogues, "_read_component", return_value=git) as reader:
             value = dialogues.read_source(source, PERIOD, ["excluded-chat"])
-        reader.assert_called_once_with(source, PERIOD, [], "git_records.py")
+        reader.assert_called_once_with(source, PERIOD, [], "git/git_records.py")
         self.assertEqual(set(value["components"]), {"git"})
         self.assertEqual(value["records"], git["records"])
         self.assertTrue(dialogues.coverage_matches(value, source))
@@ -1078,8 +1106,8 @@ class ReaderExitTests(IsolatedTest):
                "context_gaps": [], "scope": {"time_basis": "committer"}}
         with patch.object(dialogues, "_read_component", side_effect=[codex, git]) as reader:
             value = dialogues.read_source(source, PERIOD, ["excluded-chat"])
-        self.assertEqual(reader.call_args_list[0].args[2:], (["excluded-chat"], "codex_records.py"))
-        self.assertEqual(reader.call_args_list[1].args[2:], ([], "git_records.py"))
+        self.assertEqual(reader.call_args_list[0].args[2:], (["excluded-chat"], "codex/codex_records.py"))
+        self.assertEqual(reader.call_args_list[1].args[2:], ([], "git/git_records.py"))
         self.assertEqual(len(value["records"]), 2)
         self.assertEqual(value["components"]["codex"]["status"], "collected")
         self.assertEqual(value["components"]["git"]["status"], "partial")

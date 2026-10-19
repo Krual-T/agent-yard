@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "codex_records.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "sources/codex/codex_records.py"
 SPEC = importlib.util.spec_from_file_location("codex_records", SCRIPT)
 reader = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(reader)
@@ -466,6 +466,24 @@ class CodexRecordsTests(unittest.TestCase):
         run = subprocess.run(args, input=SCRIPT.read_text(), text=True, capture_output=True, cwd=self.temp.name)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(len(json.loads(run.stdout)["records"]), 1)
+
+    def test_only_explicit_threads_are_included(self):
+        self.write("selected", [message("allowed")])
+        self.write("child", [message("not implicitly allowed")], parent="selected")
+        self.write("other", [message("not selected")])
+        result = self.read(included_thread_ids=["selected"])
+        self.assertEqual([record["text"] for record in result["records"]], ["allowed"])
+        self.assertEqual(self.read(included_thread_ids=["selected"], excluded_thread_ids=["selected"])["records"], [])
+
+    def test_cli_include_threads_from_stdin(self):
+        self.write("selected", [message("allowed")])
+        self.write("other", [message("not selected")])
+        run = subprocess.run(
+            [sys.executable, "-", "--source-json", json.dumps(self.config), "--start", START,
+             "--end", END, "--include-thread", "selected"],
+            input=SCRIPT.read_text(), text=True, capture_output=True, cwd=self.temp.name)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual([record["thread_id"] for record in json.loads(run.stdout)["records"]], ["selected"])
 
 
 if __name__ == "__main__":

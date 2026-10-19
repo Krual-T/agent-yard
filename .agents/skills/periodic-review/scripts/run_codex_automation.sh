@@ -64,7 +64,8 @@ if [[ "${#EXPECTED_OUTPUTS[@]}" -ne 2 ]]; then
 fi
 
 PROMPT_FILE="$SKILL_DIR/references/prompts/$PERIOD.md"
-LOG_DIR="$PROJECT_ROOT/tmp/periodic-review/automation-logs"
+REVIEW_TMP_ROOT="$(uv run python -c 'import sys; sys.path.insert(0, sys.argv[1]); from daily_storage import TMP_ROOT; print(TMP_ROOT)' "$SCRIPT_DIR")"
+LOG_DIR="$PROJECT_ROOT/$REVIEW_TMP_ROOT/automation-logs"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/$(date +%Y%m%dT%H%M%S%z)-$PERIOD.log"
 
