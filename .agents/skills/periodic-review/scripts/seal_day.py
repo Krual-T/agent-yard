@@ -7,6 +7,8 @@ import json
 from datetime import date
 from pathlib import Path
 
+from daily_storage import day_lock
+
 from project_dialogues import coverage_matches, evidence_markdown, source_config, validate_events
 from report_common import (daily_evidence_dir, day_output_paths, file_inventory, now_local, project_relative,
                            relative_resource, resolve_stored_path, unique_source_ids, write_json)
@@ -144,14 +146,19 @@ def seal(context: dict) -> dict:
                                            "resource": relative_resource(final_path, facts)})
     manifest["files"] = file_inventory(staging)
     write_json(staging / "manifest.json", manifest)
-    final_run.parent.mkdir(parents=True, exist_ok=True)
-    staging.rename(final_run)
     manifest_path = final_run / "manifest.json"
     pointer = final_run.parent.parent / "latest.json"
-    temporary = pointer.with_name(".latest.json.tmp")
-    write_json(temporary, {"run_id": context["run_id"], "status": status,
-                          "manifest": project_relative(manifest_path, project)})
-    temporary.replace(pointer)
+    with day_lock(final_run.parent.parent):
+        if final_run.exists():
+            raise ValueError("final transaction already exists")
+        final_run.parent.mkdir(parents=True, exist_ok=True)
+        staging.resolve().rename(final_run)
+        if staging.is_symlink():
+            staging.unlink()
+        temporary = pointer.with_name(".latest.json.tmp")
+        write_json(temporary, {"run_id": context["run_id"], "status": status,
+                              "manifest": project_relative(manifest_path, project)})
+        temporary.replace(pointer)
     return {**manifest, "manifest": project_relative(manifest_path, project), "phase": "sealed"}
 
 

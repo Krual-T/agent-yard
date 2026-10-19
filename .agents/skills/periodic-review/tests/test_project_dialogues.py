@@ -24,6 +24,7 @@ import project_dialogues as dialogues  # noqa: E402
 import prepare_dialogue_backfill as backfill  # noqa: E402
 import seal_day  # noqa: E402
 from report_common import write_json  # noqa: E402
+from fake_storage import install_storage
 
 
 TARGET = date(2026, 9, 5)
@@ -60,6 +61,7 @@ def output(job, events=None, gaps=None):
 
 class IsolatedTest(unittest.TestCase):
     def setUp(self):
+        self.storage = install_storage(self)
         temporary = tempfile.TemporaryDirectory(prefix="dialogue-unit-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
@@ -610,6 +612,28 @@ class TransactionTests(IsolatedTest):
         write_json(Path(self.context["work_context"]), context)
         self.assertEqual(seal_day.load_context(Path(self.context["work_context"]).resolve()), context)
 
+    def test_moved_prepared_transaction_seals_real_directory_and_removes_only_old_symlink(self):
+        self.context["report_root"] = str(self.root / "feishu/logs")
+        write_json(Path(self.context["work_context"]), self.context)
+        originals = {path.relative_to(self.staging): path.read_bytes()
+                     for path in self.staging.rglob("*") if path.is_file()}
+        moved = self.root / "tmp/periodic-review/daily_log/2026/09/05" / self.staging.name
+        moved.parent.mkdir(parents=True)
+        self.staging.rename(moved)
+        self.staging.symlink_to(moved, target_is_directory=True)
+        context = seal_day.load_context(moved / "work_context.json")
+        self.accept()
+        result = seal_day.seal(context)
+        final = self.root / "tmp/periodic-review/daily_log/2026/09/05/runs/test-run"
+        self.assertFalse(self.staging.is_symlink())
+        self.assertFalse(moved.exists())
+        self.assertFalse(final.is_symlink())
+        self.assertEqual(result["status"], "complete")
+        for relative, content in originals.items():
+            if relative.name != "progress.json":
+                self.assertEqual((final / relative).read_bytes(), content, str(relative))
+        self.assertTrue((self.root / result["manifest"]).is_file())
+
     def test_pending_refuses_to_freeze_or_update_latest(self):
         output(self.job)  # An output file alone is not acceptance.
         with self.assertRaisesRegex(ValueError, "not accepted"):
@@ -701,7 +725,7 @@ class TransactionTests(IsolatedTest):
         original_input = Path(self.job["input_path"]).read_bytes()
         self.accept()
         result = seal_day.seal(self.context)
-        final = self.root / "data/daily_log/2026/09/05/runs/test-run"
+        final = self.root / "tmp/periodic-review/daily_log/2026/09/05/runs/test-run"
         self.assertTrue((final / "manifest.json").is_file())
         self.assertEqual(result["facts_output"], "wiki/logs/days/2026/09/2026-09-05/facts.md")
         plan = final / Path(self.job["source_plan_path"]).relative_to(self.staging)
@@ -815,6 +839,17 @@ class PrepareTests(IsolatedTest):
         self.assertEqual(self.reader.call_args.args[2], ["synthetic-child", "synthetic-current-thread"])
         calls = (self.collect.call_count, self.reader.call_count, self.verify.call_count)
         code, resumed = self.invoke("--resume-only")
+        self.assertEqual(code, 0)
+        self.assertEqual(resumed, work)
+        self.assertEqual((self.collect.call_count, self.reader.call_count, self.verify.call_count), calls)
+
+    def test_resume_counts_tmp_transaction_and_legacy_symlink_once(self):
+        _, work = self.invoke("--prepare", "--run-id", "first", "--report-root", "wiki/logs")
+        legacy = self.root / "feishu/logs/evidence/daily/2026/09/2026-09-05/.incomplete-first"
+        legacy.parent.mkdir(parents=True)
+        legacy.symlink_to(Path(work["staging"]), target_is_directory=True)
+        calls = (self.collect.call_count, self.reader.call_count, self.verify.call_count)
+        code, resumed = self.invoke("--resume-only", "--report-root", "wiki/logs")
         self.assertEqual(code, 0)
         self.assertEqual(resumed, work)
         self.assertEqual((self.collect.call_count, self.reader.call_count, self.verify.call_count), calls)
@@ -1124,7 +1159,7 @@ class BackfillTests(IsolatedTest):
             begin, end = collect_day.day_window(day)
             rows.append(record(offset + 1, "完整日材料🧪" * 9000,
                                timestamp=begin.isoformat(), thread_id=f"thread-{offset}"))
-            day_root = self.root / "data/daily_log" / f"{day:%Y/%m/%d}"
+            day_root = self.root / "tmp/periodic-review/daily_log" / f"{day:%Y/%m/%d}"
             run = day_root / "runs/synthetic-original"
             write_json(run / "manifest.json", {"period": {"start": begin.isoformat(), "end": end.isoformat()},
                                                 "lark_account": IDENTITY.copy()})

@@ -9,7 +9,7 @@ generated:
   at: 2026-09-14T15:15:37+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/10/runs/20260914T151416+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/10/runs/20260914T151416%2B0800/manifest.json?versionId=db34422b-e5c5-445d-9bd1-6064347115f3
   - id: group-datgs
     resource: s3://lifekernel/data/daily_log/2026/09/10/runs/20260914T151416%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md
   - id: p2p-liuyang
@@ -86,6 +86,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有项目对话和 DATGS Git。PR 内容、修复与模型运行状态按参与者陈述记录。[manifest](../../../../../../data/daily_log/2026/09/10/runs/20260914T151416+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有项目对话和 DATGS Git。PR 内容、修复与模型运行状态按参与者陈述记录。[manifest](s3://lifekernel/data/daily_log/2026/09/10/runs/20260914T151416%2B0800/manifest.json?versionId=db34422b-e5c5-445d-9bd1-6064347115f3)
 - 两份云文档只有打开记录和当前快照，没有当日可比版本；正文用于理解设计和审验范围，不用于断言本窗口新增了具体段落。[技术设计](s3://lifekernel/data/daily_log/2026/09/10/runs/20260914T151416%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E5%AD%A6%E6%9C%AF%E6%A3%80%E7%B4%A2%E4%B8%8E%E7%BB%9F%E4%B8%80%E6%90%9C%E7%B4%A2%E8%B4%A6%E6%9C%AC%E6%8A%80%E6%9C%AF%E8%AE%BE%E8%AE%A1.md)[审验报告](s3://lifekernel/data/daily_log/2026/09/10/runs/20260914T151416%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E5%8A%A9%E6%89%8B%E7%B3%BB%E7%BB%9F%E5%AE%A1%E9%AA%8C%E6%8A%A5%E5%91%8A.md)
-- 本窗口没有任务、视频会议或妙记记录。部分群聊事实依赖不可读图片，正文只使用了可见文字支持的结论。[manifest](../../../../../../data/daily_log/2026/09/10/runs/20260914T151416+0800/manifest.json)
+- 本窗口没有任务、视频会议或妙记记录。部分群聊事实依赖不可读图片，正文只使用了可见文字支持的结论。[manifest](s3://lifekernel/data/daily_log/2026/09/10/runs/20260914T151416%2B0800/manifest.json?versionId=db34422b-e5c5-445d-9bd1-6064347115f3)

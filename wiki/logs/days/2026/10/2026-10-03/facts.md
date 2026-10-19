@@ -9,7 +9,7 @@ generated:
   at: "2026-10-09T13:50:00+08:00"
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/manifest.json?versionId=1ca3e5de-ec03-4d27-b397-b70e2ec6e6c9
   - id: group
     resource: s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md
   - id: screenshot
@@ -44,4 +44,4 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-飞书未采集到其他消息、日程、任务、会议、妙记或云文档活动；冻结快照内的LifeKernel、DATGS后端对话及DATGS已提交Git在本窗口成功为空。空记录只限登记项目和可见材料，不能说明当天没有使用Codex或没有其他经历。快照保留压缩上下文诊断，不恢复已缺失消息；没有上一日报稳定事实作为采集时基线。Drive按小时聚合，边界活动可能涉及相邻窗口。[证据清单](../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/manifest.json)
+飞书未采集到其他消息、日程、任务、会议、妙记或云文档活动；冻结快照内的LifeKernel、DATGS后端对话及DATGS已提交Git在本窗口成功为空。空记录只限登记项目和可见材料，不能说明当天没有使用Codex或没有其他经历。快照保留压缩上下文诊断，不恢复已缺失消息；没有上一日报稳定事实作为采集时基线。Drive按小时聚合，边界活动可能涉及相邻窗口。[证据清单](s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/manifest.json?versionId=1ca3e5de-ec03-4d27-b397-b70e2ec6e6c9)

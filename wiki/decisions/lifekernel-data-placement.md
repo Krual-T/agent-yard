@@ -56,9 +56,11 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 | 旧周报仍有用的独有证据 | 归入 `data/legacy/weekly_log/<周>/`，只作历史回查，停止新增周报 raw |
 | `improvements/` 现存历史评估材料 | 按实际用途筛选；正式结论复用 Wiki，具体归并与剔除建议见范围分析，尚未实施删除 |
 
-目录里的活跃生成器、Skill 和程序配置仍按代码维护，例如 `data/favorites/build-index.mjs`；用于解释研究或实验的脚本版本可以随资料保存冻结副本。运行进度、锁和通知回执由所属模块维护，凭据留在原凭据系统。
+目录里的活跃生成器、Skill 和程序配置仍按代码维护，例如 `data/favorites/build-index.mjs`；用于解释研究或实验的脚本版本可以随资料保存冻结副本。运行进度和通知回执由所属模块保存到对象存储，凭据留在原凭据系统。本机日锁统一位于主工作区 `tmp/periodic-review/locks/`，供同机工作树共用，不提供多设备并发协调。
 
-同日，本人进一步明确日常直接访问 RustFS，不需要常驻本地缓存。已归档原件以 `s3://lifekernel/<key>` 在 Wiki 正文与来源中引用；收藏查询在内存中处理已发布版本，不保存磁盘索引和视图。程序、轻量清单、复盘状态、未完成采集和上传前材料仍由所属模块维护。必须接受文件路径的工具使用临时下载，结束后清理。[本人说明](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
+同日，本人进一步明确日常直接访问 RustFS，不需要常驻本地缓存。已归档原件以 `s3://lifekernel/<key>` 在 Wiki 正文与来源中引用；收藏查询在内存中处理已发布版本，不保存磁盘索引和视图。日采集 run manifest、latest、archive 和 review 状态也保存到 S3，不进入 Git、不留本地副本。未完成采集和上传前材料暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，核验回执与远端对象后连本地 manifest 一并清理；失败保留现场。必须接受文件路径的工具使用临时下载，结束后清理。[本人说明](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
+
+本人实质补充及时写入 Wiki draft `reflection.md`，不等收尾才保存，也不依赖本地 dialogue。待聊提要由 `ready` 上传 S3 后清 tmp，本人明确收尾才 `finish`；成稿并 finalize 后删除远端 brief 当前版本。状态流转、旧 prepared 的一次性迁移链接与清理细则集中在[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)。
 
 完成后的复盘提要、重复草稿及旧流程展示退出长期归档；`backfills/` 和 `improvements/` 中有用的分析归 Wiki，原件与实验数据归对应证据主题，不延续独立分类。收藏旧快照需按内容 ID 合并后再处理；review 中的有用内容先接入 Wiki 并修改消费者，不能直接删除仍被事实页引用的唯一记录。逐项依据见[范围分析](../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)。
 
@@ -70,7 +72,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 | --- | --- | --- |
 | 小型、持续有用、难以可靠重建、需要跨设备恢复或审计 | 对应业务目录 | 进入 |
 | 长期与短期记忆，包括知识、经历、感受、灵感和工作状态 | `wiki/` | 进入 |
-| 周期报告采用的原始证据和中间提取结果 | 对象存储 `data/daily_log/YYYY/MM/DD/`，日常直接读取；上传前在所属模块暂存 | 仅轻量 manifest/latest、复盘状态和归档回执进入 |
+| 周期报告采用的原始证据、中间提取结果、运行清单与状态 | 对象存储 `data/daily_log/YYYY/MM/DD/`；上传前仅在 `tmp/periodic-review/daily_log/YYYY/MM/DD/` 暂存 | 不进入；Wiki facts/analysis/reflection 单独维护 |
 | 模块构建产物 | 所属模块的忽略目录，如 `dsh-extensions/.artifacts/` | 不进入 |
 | 实验室附件和外部项目材料 | `projects/lab/` 或对应外部事实源 | 不重复进入 |
 | 一次性任务工作区 | `tmp/` 或 `mktemp -d` | 不进入，任务结束清理 |
@@ -93,7 +95,6 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 日、周、月、年的 OKF 事实、分析、本人复盘、索引和最终日志：`wiki/logs/`（包括历史周报最终事实、分析和简报）。原始证据不进入 Wiki。
 - Wiki 中以后仍需回想的长期和短期记忆、索引和更新日志：`wiki/`。Wiki 是跨对话记忆的唯一持久存储；`AGENTS.md` 提供记忆入口，通常指向近期相关的短期记忆，移除入口不删除对应 Wiki 页面。汤少坤本人直接、明确、以后仍需回想且无冲突的私人或敏感叙述可以进入当前私有仓库，不要求再次批准文件写入；推断、歧义、冲突和第三方未经核验的客观主张仍需确认。
 - 经人工确认的设备与访问资产：设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明；不含任何认证材料或短期运行状态。
-- `data/daily_log/` 中日采集的 `runs/*/manifest.json`、`latest.json`、归档成功回执 `archive.json`；日复盘 `review/manifest.json` 只保存状态、证据指针、对话来源与通知回执。提要与聊天过程稿为忽略的运行材料，有用本人复盘正文在 Wiki；不将原始聊天塞入 manifest。
 - 私人收藏库的生成器、同步入口和说明：`data/favorites/`。稳定平台数据与发布清单以 RustFS 为权威，日常直接读取并在内存查询，不保留磁盘索引和视图；收藏衍生的研究正文进入 `wiki/research/favorites/`。
 - 共用对象存储客户端及部署说明：`scripts/object_store.py`、`scripts/archive_daily.py`、`scripts/rustfs/`；本机凭据与卷数据不进入 Git。
 
@@ -105,7 +106,8 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
 - 飞书使用官方全局 `~/.agents/skills/lark-suite/`，入口及业务指南由官方安装与更新，第三方正文不复制进仓库；安装决定与恢复信息见[技能地图](../projects/lifekernel-skills-map.md)。
-- `data/legacy/weekly_log/` 中的旧周报 raw、drafts、原始 JSON、图片和附件，以及 `data/daily_log/` 和旧 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。旧周报证据仅供历史回查；旧 evidence 中尚未结束的 `.incomplete` 保持冻结路径，结束后按实际用途收尾。
+- S3 `data/daily_log/` 下的 run manifest、latest、archive、review manifest 与提要，以及上传前在 `tmp/periodic-review/` 的暂存。review manifest 只保存状态、证据指针、对话来源和通知回执，不塞入原始聊天；本人有用补充及时进入 Wiki。
+- S3 `data/legacy/weekly_log/` 中的旧周报 raw、drafts、原始 JSON、图片和附件，以及日证据和旧 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。旧周报证据仅供历史回查；未结束的 `.incomplete` 迁入 tmp 时保留一次性原路径链接，维持冻结原文与预算，正常 seal 后清链接。
 - 收藏平台文件、发布 manifest、旧日期快照和索引视图：已合并上传对象存储，旧快照从当前 Git 树退出，历史提交与本机迁移备份仍可恢复。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
@@ -167,4 +169,4 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 本人进一步授权两篇有未提交修改的蓝藻稿一并迁移，并要求开始 RustFS 部署、日报／复盘归并与收藏迁移。原稿修改先形成 `c7a80f9` 本地提交，再随完整正文迁入 Wiki；正式报告 200 篇与 16 篇已收尾个人复盘进入 `wiki/logs/`。95 份 sealed manifest 保持字节不变，活动状态、通知回执和待聊语义不变。[本人授权](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
-RustFS 单机服务只监听本机，桶启用版本控制。84 个被事实、复盘或 latest 引用的日 run、外置补充材料、legacy 旧周报与合并后的收藏已上传；已归档原件按 S3 URI 直读，本地仅保留轻元数据、状态与未上传材料。收藏来源从当前 Git 树退出，通过固定版本清单读取、内存查询；原队列中唯一的 PDF 解析分析全文移入 Wiki，代码继续按原所有权维护。具体数量、验证与后续范围见[实施结果](../projects/lifekernel-evidence-storage.md#当前实施结果)。
+RustFS 单机服务只监听本机，桶启用版本控制。84 个被事实、复盘或 latest 引用的日 run、外置补充材料、legacy 旧周报与合并后的收藏已上传；已归档原件按 S3 URI 直读。该阶段曾保留本地轻元数据、状态与未上传材料，后续运行约定已调整为清单和状态也进入 S3，仅在 tmp 暂存未成功上传的材料，具体迁移与验证见[实施记录](../projects/lifekernel-evidence-storage.md#本地副本与后续使用)。收藏来源从当前 Git 树退出，通过固定版本清单读取、内存查询；原队列中唯一的 PDF 解析分析全文移入 Wiki，代码继续按原所有权维护。具体数量与后续范围见[实施结果](../projects/lifekernel-evidence-storage.md#当前实施结果)。

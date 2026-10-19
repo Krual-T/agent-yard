@@ -9,7 +9,7 @@ generated:
   at: 2026-09-08T13:03:14+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/06/runs/20260908T130201+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/manifest.json?versionId=763cdd79-4245-4cbd-a56a-8f693b4d7a07
   - id: doc-writing-review
     resource: s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E5%8A%A9%E6%89%8B%E7%B3%BB%E7%BB%9F%E5%AE%A1%E9%AA%8C%E6%8A%A5%E5%91%8A.md
   - id: doc-context-notes
@@ -77,6 +77,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；本次正式 run 只包含已配置的飞书来源，没有项目对话或 Git 组件，不能据此判断飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/09/06/runs/20260908T130201+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；本次正式 run 只包含已配置的飞书来源，没有项目对话或 Git 组件，不能据此判断飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/manifest.json?versionId=763cdd79-4245-4cbd-a56a-8f693b4d7a07)
 - 本窗口未采集到日历、任务、妙记或视频会议记录。[日历](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/vc.md)
 - Drive 的编辑和评论搜索为小时级窗口命中，不能从结果元数据恢复精确操作时间；文档正文只有当前快照，没有可比前版，因此正文用于说明材料范围，不用于断言本日逐段新增。[审验报告](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E5%8A%A9%E6%89%8B%E7%B3%BB%E7%BB%9F%E5%AE%A1%E9%AA%8C%E6%8A%A5%E5%91%8A.md)[上下文笔记](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/doc_Codex_Context_Management_Notes_%E6%9E%B6%E6%9E%84_%E4%B8%8A%E4%B8%8B%E6%96%87%E5%88%87%E6%8D%A2%E4%B8%8E%E7%BC%93%E5%AD%98%E6%9C%BA%E5%88%B6.md)[模型资料译文](s3://lifekernel/data/daily_log/2026/09/06/runs/20260908T130201%2B0800/drafts/doc_GPT-6_Astra_%E5%AE%98%E6%96%B9%E6%8C%87%E5%8D%97%E4%B8%8E_Skills_%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%96%87%E7%AB%A0_%E5%AE%8C%E6%95%B4%E4%B8%AD%E6%96%87%E8%AF%91%E6%96%87.md)

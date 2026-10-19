@@ -36,7 +36,7 @@ Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有
 ## 当前实施结果
 
 - 原 `research/` 的 126 篇正文已进入 [Wiki 研究目录](../research/index.md)。两篇蓝藻稿的原有未提交修改先保存于 Git `c7a80f9`，再迁移：[路由审阅](../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)、[导师汇报](../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)。导师汇报导出入口已同步，实测仍可导出含 8 幅图的 PDF，Wiki 元数据不进入打印正文。收藏库原 `queues/pdf-parsing.md` 的研究分析另迁入 [Wiki](../research/favorites/pdf-parsing.md)。
-- 正式日、周、月、年报告共 200 篇归入 [wiki/logs](../logs/index.md)，16 篇已收尾的个人复盘全文归入对应日目录。状态机、聚合、自动化入口和引用同步改造；待聊日期不自动成稿。95 份原 sealed manifest 不改字节，读取时解析历史路径；冻结的旧 `.incomplete` 保持原位直到正常 seal。
+- 正式日、周、月、年报告共 200 篇归入 [wiki/logs](../logs/index.md)，16 篇已收尾的个人复盘全文归入对应日目录。状态机、聚合、自动化入口和引用同步改造；待聊日期不自动成稿。95 份原 sealed manifest 不改字节，读取时解析历史路径；首轮迁移时旧 `.incomplete` 保持原位，后续 tmp 迁移规则见下文。
 - 84 个日报日期实际引用的 84 个 sealed run 已按 `data/daily_log/YYYY/MM/DD/runs/<原 run_id>/` 上传，共 54,257 份 run 对象、921,778,406 字节，另保存所引用的外置 supplement。`archive.json` 记录成功归档，采集完整度仍由原 manifest 定义；未采用的旧批次保留本机恢复材料，不据 sealed 状态一律永久归档。
 - 5 批收藏合并为 708 条，平台稳定路径为 `data/favorites/{xhs,douyin,bilibili}/`；保留原日期、批次、覆盖口径及收藏夹、合集、订阅资料。新旧统一索引逐字节一致；当前查询直接读取固定 manifest 与平台版本，在内存构建索引，实测仍为 708 条且不生成本地缓存。版本清单最后发布；实现与入口见[收藏库](private-favorites-library.md)。
 - legacy 旧周报 1,964 份证据及 1 份说明已上传 `data/legacy/weekly_log/`，Wiki 已按 S3 引用。研究原件与实验配套数据仍由现有路径提供，后续按实际引用迁入 `data/wiki/`；本轮不把整棵实验目录上传。
@@ -57,10 +57,14 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 
 同日已完成清理：核对远端固定 manifest、对象清单及原 sealed 校验值后，释放 84 个已归档 run 和 4 份日根补充的本地原件，共 54,177 文件、910,442,553 字节。旧日目录中的相同副本、逐对象确认字节相等的 1,965 份 legacy 文件及已发布收藏副本／衍生索引，共 56,158 文件、1,750,940,614 字节，集中移入回收站 `~/.local/share/Trash/files/rustfs-duplicate-cleanup-dts7eljh/`，内部保留原仓库相对路径。这部分尚可从回收站恢复，不计作已释放的物理磁盘空间；原件也可从 RustFS 显式导出。
 
-清理后主工作区 `data/` 约 25 MiB，收藏目录只剩程序、说明与忽略规则，约 64 KiB。95 份原 manifest、84 份 archive 回执、复盘状态、11 个未归档 run 及两个仍被引用的本地 dialogue 保留；旧目录的 10 个 `.incomplete`、backfills 与未筛选实验材料未清理。旧收藏迁移快照仍作为历史备份保留在 `~/.local/share/lifekernel/migration-backups/20261019/favorites-snapshots/`，不参与查询。
+上述清理阶段结束时，主工作区 `data/` 约 25 MiB，收藏目录只剩程序、说明与忽略规则，约 64 KiB。当时保留了 95 份原 manifest、84 份 archive 回执、复盘状态、11 个未归档 run 及两个仍被引用的本地 dialogue；旧目录的 10 个 `.incomplete`、backfills 与未筛选实验材料未清理。这些是该阶段的盘点，不代表后续运行仍需常驻这些文件。旧收藏迁移快照仍作为历史备份保留在 `~/.local/share/lifekernel/migration-backups/20261019/favorites-snapshots/`，不参与查询。
 
 清理后的真实主工作区再次验证：10-17 的 23 份来源、22 个 S3 draft 及原件可读，收藏直读为 708 条；读取前后本地数据文件和元数据未变化，全库日志校验无错误、无警告。周期回归 245 项、收藏测试 9 项、共享存储与归档测试 7 项通过。
 
-日常用 `object_store.py read URI` 直接读原件，`daily_review.py show` 返回来源 URI，`sync.mjs query/list/status` 在内存查询收藏。本地保留程序、轻元数据、活动状态及未上传材料；工具确需文件路径时临时下载。归档成功后释放核验过的本地工作原件，存储不可用时明确报错，不使用旧副本冒充当前数据。`get/restore/export` 只用于显式导出。
+后续运行统一按以下约定处理：原件和 run manifest、latest、archive、review 状态都保存在 S3，不留常驻本地副本、不进入 Git。未完成采集与上传前材料暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，核验回执和远端对象后连本地 manifest 一并清理，失败保留现场。旧 prepared 迁入 tmp 时用一次性原路径链接保持冻结原文与预算，正常 seal 后清链接。本段定义运行约定，不将尚未完成的迁移或验证记为通过。
+
+本人实质补充及时写入 Wiki draft `reflection.md`，取代本地 dialogue 交接；状态仍须本人明确收尾才进入成稿。brief 在证据归档后由 `ready` 上传 S3 并清本地 tmp，报告 completed 后删除远端 brief 当前版本。Wiki facts、analysis、reflection 进入 Git，收藏目录的程序继续保留。
+
+日常用 `object_store.py read URI` 直接读原件，`daily_review.py plan/show` 从 S3 恢复状态与来源，`sync.mjs query/list/status` 在内存查询收藏。工具确需文件路径时临时下载，`get/restore/export` 只用于显式导出；存储不可用时明确报错，不使用旧副本冒充当前数据。
 
 存取命令、日常更新流程及清理边界集中在 [RustFS 使用与维护](../../scripts/rustfs/README.md)。根 `AGENTS.md` 的记忆地图保留常驻入口，周期复盘和收藏沿用各自已有流程；这些上下文不依赖本次对话或“最近”入口继续存在。

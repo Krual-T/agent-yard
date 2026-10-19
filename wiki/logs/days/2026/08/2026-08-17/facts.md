@@ -9,7 +9,7 @@ generated:
   at: 2026-08-18T08:48:29+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/17/runs/20260818T080718+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/manifest.json?versionId=dcc2580b-690c-43fc-a5e3-8230a77a0aae
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/calendar.md
   - id: datgs-rag-sync-meeting
@@ -112,7 +112,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将采集状态和覆盖均标记为 `complete`，失败列表与上下文缺口列表为空。[manifest](../../../../../../data/daily_log/2026/08/17/runs/20260818T080718+0800/manifest.json)
+- manifest 将采集状态和覆盖均标记为 `complete`，失败列表与上下文缺口列表为空。[manifest](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/manifest.json?versionId=dcc2580b-690c-43fc-a5e3-8230a77a0aae)
 - 视频会议 draft 能确认一场关联 DATGS & RAG 同步会的会议记录，但时间字段未知；本报告使用日历的 10:00–10:30 和用户补充材料中的约 10:12–10:23 恢复时间范围。飞书妙记来源本身返回 0 条，会议内容来自用户主动保存的 AI 纪要补充。[vc](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/vc.md)[calendar](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/calendar.md)[minutes](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/minutes.md)[会议补充](s3://lifekernel/data/daily_log/2026/08/17/supplements/datgs-rag-sync-meeting.md?versionId=16272873-0338-42ad-8775-960c6c941d83)
-- Drive 的编辑和评论筛选由上游服务按整点聚合，08:05 边界附近的文档活动可能落入相邻小时；两份文档都没有上一份可比快照，因此当前正文摘录不能当作当天精确新增。[manifest](../../../../../../data/daily_log/2026/08/17/runs/20260818T080718+0800/manifest.json)[方案文档](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[Release 文档](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/doc__Release_0821_.md)
-- `coverage: complete` 只表示配置内飞书来源成功返回；图片未解析、参与者陈述和 AI 纪要仍保留各自证据边界，也不能据此推断飞书之外的工作、生活或实际投入。[manifest](../../../../../../data/daily_log/2026/08/17/runs/20260818T080718+0800/manifest.json)
+- Drive 的编辑和评论筛选由上游服务按整点聚合，08:05 边界附近的文档活动可能落入相邻小时；两份文档都没有上一份可比快照，因此当前正文摘录不能当作当天精确新增。[manifest](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/manifest.json?versionId=dcc2580b-690c-43fc-a5e3-8230a77a0aae)[方案文档](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[Release 文档](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/doc__Release_0821_.md)
+- `coverage: complete` 只表示配置内飞书来源成功返回；图片未解析、参与者陈述和 AI 纪要仍保留各自证据边界，也不能据此推断飞书之外的工作、生活或实际投入。[manifest](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/manifest.json?versionId=dcc2580b-690c-43fc-a5e3-8230a77a0aae)

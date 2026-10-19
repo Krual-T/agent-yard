@@ -9,7 +9,7 @@ generated:
   at: 2026-09-22T08:10:41+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/21/runs/20260922T080741+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/manifest.json?versionId=0a572040-92ad-4bc7-b405-c5a79c683ea9
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/calendar.md
   - id: doc-datgs-prompt-skill
@@ -112,6 +112,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态为 `pending-acceptance`，本日报的 `complete` 只表示已启用来源采集完成，不代表全天生活、代码变更、PR 状态或系统运行均被完整观察。[manifest](../../../../../../data/daily_log/2026/09/21/runs/20260922T080741+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态为 `pending-acceptance`，本日报的 `complete` 只表示已启用来源采集完成，不代表全天生活、代码变更、PR 状态或系统运行均被完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/manifest.json?versionId=0a572040-92ad-4bc7-b405-c5a79c683ea9)
 - 妙记为空；日历记录 1 项，视频会议列表记录 5 项，其中多项只有显示时间或未知时间，无法恢复会议内容。[日历](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/calendar.md) [会议](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/vc.md) [妙记](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/minutes.md)
-- 云文档筛选按小时聚合，精确窗口边缘可能包含相邻活动；多份文档没有上一可比快照，只能确认打开或编辑动作，不能确定正文变化。聊天图片未统一转写，群内 PR、运行与扩容结论均属于参与者陈述。[manifest](../../../../../../data/daily_log/2026/09/21/runs/20260922T080741+0800/manifest.json)
+- 云文档筛选按小时聚合，精确窗口边缘可能包含相邻活动；多份文档没有上一可比快照，只能确认打开或编辑动作，不能确定正文变化。聊天图片未统一转写，群内 PR、运行与扩容结论均属于参与者陈述。[manifest](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/manifest.json?versionId=0a572040-92ad-4bc7-b405-c5a79c683ea9)

@@ -9,7 +9,7 @@ generated:
   at: 2026-09-06T08:09:21+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/05/runs/20260906T080743+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/manifest.json?versionId=09322c1a-5b5c-443a-9648-5eeb0d63f5be
   - id: doc-ai4ss-2026-08-26
     resource: s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E4%BB%BB%E5%8A%A1%E4%BA%A4%E4%BA%92%E4%B8%8E%E9%A1%B5%E9%9D%A2%E5%AD%97%E6%AE%B5_2026-08-26.md
   - id: doc-ai4ss-ui-2026-09-05
@@ -95,8 +95,8 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且 `failures`、`context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外活动。[manifest](../../../../../../data/daily_log/2026/09/05/runs/20260906T080743+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且 `failures`、`context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外活动。[manifest](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/manifest.json?versionId=09322c1a-5b5c-443a-9648-5eeb0d63f5be)
 - 本窗口未采集到日历、任务、妙记或视频会议记录，因此不能从这些来源恢复排程、结构化承诺或会议决定。[日历](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/vc.md)
 - 《AI4SS 研究工作台 UI 简化方案》只有创建后的当前正文快照，《AI4SS_研究任务交互与页面字段》当天只有打开记录且没有上一份可比快照；不能把当前全文视为当天新增或认定设计已经定稿。[UI 简化方案](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E5%B7%A5%E4%BD%9C%E5%8F%B0_UI_%E7%AE%80%E5%8C%96%E6%96%B9%E6%A1%88_2026-09-05_.md)[研究任务字段](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E4%BB%BB%E5%8A%A1%E4%BA%A4%E4%BA%92%E4%B8%8E%E9%A1%B5%E9%9D%A2%E5%AD%97%E6%AE%B5_2026-08-26.md)
 - 群聊和私聊中有图片无法从草稿读取；事实只使用可读文本，没有用图片内容补足语义。[开发群](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
-- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；本窗口相关文档操作远离 08:05 边界，因此该精度限制不改变正文的主要时间归属。[manifest](../../../../../../data/daily_log/2026/09/05/runs/20260906T080743+0800/manifest.json)
+- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；本窗口相关文档操作远离 08:05 边界，因此该精度限制不改变正文的主要时间归属。[manifest](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/manifest.json?versionId=09322c1a-5b5c-443a-9648-5eeb0d63f5be)

@@ -9,7 +9,7 @@ generated:
   at: "2026-10-10T17:11:56+08:00"
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/10/04/runs/guided-review-20261009/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/10/04/runs/guided-review-20261009/manifest.json?versionId=8b7b458c-bb91-4605-bf6e-d7a5ce40694f
   - id: project-dialogue
     resource: s3://lifekernel/data/daily_log/2026/10/04/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-04.md
   - id: p2p
@@ -64,4 +64,4 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-飞书日历、任务、妙记、视频会议未取得活动记录；DATGS 后端限定对话和 Git 均成功为空，不能由此推断当天没有工作。本日 LifeKernel 证据包含六份已提取消息材料，但蓝藻相关父线程不在入口内，内部转述不能替代原始本人授权；部署、文献、实现和训练结论主要是助手声明。压缩上下文诊断保留，Drive 按小时聚合有边界精度限制。采集基线为3日事实，本日没有需要继承的状态变化。[证据清单](../../../../../../data/daily_log/2026/10/04/runs/guided-review-20261009/manifest.json)
+飞书日历、任务、妙记、视频会议未取得活动记录；DATGS 后端限定对话和 Git 均成功为空，不能由此推断当天没有工作。本日 LifeKernel 证据包含六份已提取消息材料，但蓝藻相关父线程不在入口内，内部转述不能替代原始本人授权；部署、文献、实现和训练结论主要是助手声明。压缩上下文诊断保留，Drive 按小时聚合有边界精度限制。采集基线为3日事实，本日没有需要继承的状态变化。[证据清单](s3://lifekernel/data/daily_log/2026/10/04/runs/guided-review-20261009/manifest.json?versionId=8b7b458c-bb91-4605-bf6e-d7a5ce40694f)

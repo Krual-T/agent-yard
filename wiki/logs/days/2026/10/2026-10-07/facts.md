@@ -9,7 +9,7 @@ generated:
   at: "2026-10-10T17:18:37+08:00"
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/10/07/runs/guided-review-20261009/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/10/07/runs/guided-review-20261009/manifest.json?versionId=c21bdbb4-c0ae-4fc8-ae0a-5f44e97d504a
   - id: project-dialogue-1
     resource: s3://lifekernel/data/daily_log/2026/10/07/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-07-dialogue-0001.md
   - id: project-dialogue-2
@@ -81,4 +81,4 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-飞书没有采到本日任务、妙记或实际视频会议；DATGS后端限定对话与Git成功为空。LifeKernel两片已完成提取，但晚间许多授权、数值和运行结果来自内部派发、转述及审阅声明，不能由user角色归为本人原话，也不能当作独立工具核验。窗口内最终结果的缺失只限制结论，不证明后续未完成。封存时无上一日稳定基线，压缩上下文及Drive小时粒度限制保留。[证据清单](../../../../../../data/daily_log/2026/10/07/runs/guided-review-20261009/manifest.json)
+飞书没有采到本日任务、妙记或实际视频会议；DATGS后端限定对话与Git成功为空。LifeKernel两片已完成提取，但晚间许多授权、数值和运行结果来自内部派发、转述及审阅声明，不能由user角色归为本人原话，也不能当作独立工具核验。窗口内最终结果的缺失只限制结论，不证明后续未完成。封存时无上一日稳定基线，压缩上下文及Drive小时粒度限制保留。[证据清单](s3://lifekernel/data/daily_log/2026/10/07/runs/guided-review-20261009/manifest.json?versionId=c21bdbb4-c0ae-4fc8-ae0a-5f44e97d504a)

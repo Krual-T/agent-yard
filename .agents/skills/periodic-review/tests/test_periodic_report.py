@@ -16,6 +16,8 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from finalize_period import rebuild_indexes  # noqa: E402
+import finalize_period
+import prepare_period
 from collect_day import (  # noqa: E402
     main as collect_day_main,
     raw_failures,
@@ -38,6 +40,7 @@ from report_common import (  # noqa: E402
     week_dates,
 )
 from validate_bundle import validate_bundle, validate_v2_body  # noqa: E402
+from fake_storage import install_storage
 
 
 def write_complete_fact(path: Path, period: str, period_id: str) -> None:
@@ -414,6 +417,9 @@ accounts:
 
 
 class CollectionTests(unittest.TestCase):
+    def setUp(self):
+        self.storage = install_storage(self)
+
     def test_resume_cli_checks_saved_identity_offline_and_preserves_evidence(self) -> None:
         expected = {"key": "work", "app_id": "app", "open_id": "user"}
         cases = [
@@ -536,7 +542,7 @@ class CollectionTests(unittest.TestCase):
             start, end = day_window(target)
             day_root = (
                 project_root
-                / "data/daily_log/2026/08/15"
+                / "tmp/periodic-review/daily_log/2026/08/15"
             )
             manifest = day_root / "runs/run-1/manifest.json"
             manifest.parent.mkdir(parents=True)
@@ -832,7 +838,9 @@ class AutomationContractTests(unittest.TestCase):
         for filename, subject in expected_subjects.items():
             with self.subTest(filename=filename):
                 text = (prompts / filename).read_text(encoding="utf-8")
-                self.assertIn("git add -- wiki/logs data/daily_log", text)
+                self.assertIn("stage only the current report outputs", text)
+                self.assertIn("under `wiki/logs/`", text)
+                self.assertNotIn("git add -- wiki/logs data/daily_log", text)
                 self.assertIn("git diff --cached --check", text)
                 self.assertIn(subject, text)
                 self.assertIn("Do not push", text)
@@ -864,7 +872,8 @@ class AutomationContractTests(unittest.TestCase):
         runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
         self.assertIn("lifekernel-report.lock", runner)
         self.assertIn("flock 9", runner)
-        self.assertIn("git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log", runner)
+        self.assertIn("git status --porcelain=v1 --untracked-files=all -- wiki/logs", runner)
+        self.assertNotIn("-- wiki/logs data/daily_log", runner)
         self.assertIn("report Agent did not create a Git commit", runner)
         self.assertIn("report Agent left uncommitted files", runner)
 
@@ -876,6 +885,67 @@ class AutomationContractTests(unittest.TestCase):
                     for path in line.split("=", 1)[1].split()]
         git_path = "%h/Projects/LifeKernel/.git"
         self.assertTrue(any(git_path == path or git_path.startswith(path.rstrip("/") + "/") for path in writable))
+
+
+class AggregationCleanupTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.project = Path(temporary.name)
+        self.bundle = self.project / "wiki/logs"
+        self.facts = self.bundle / "months/2026/2026-09/facts.md"
+        self.analysis = self.facts.with_name("analysis.md")
+        write_complete_fact(self.facts, "month", "2026-09")
+        self.analysis.write_text("Analysis")
+        self.inputs = self.project / "tmp/periodic-review/aggregation/month/2026-09/first/inputs.json"
+        self.inputs.parent.mkdir(parents=True)
+        self.inputs.write_text(json.dumps({"kind": "period-inputs", "status": "ready", "period": "month",
+                                          "period_id": "2026-09", "facts_output": str(self.facts),
+                                          "analysis_output": str(self.analysis)}))
+
+    def test_finalization_cleans_only_after_validation_succeeds(self):
+        argv = ["finalize_period.py", "--bundle", str(self.bundle), "--facts", str(self.facts),
+                "--analysis", str(self.analysis), "--inputs", str(self.inputs)]
+        with patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO), \
+                patch.object(finalize_period, "validate_bundle", return_value=(["invalid report"], [])):
+            self.assertEqual(finalize_period.main(), 1)
+        self.assertTrue(self.inputs.is_file())
+        with patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO), \
+                patch.object(finalize_period, "validate_bundle", return_value=([], [])), \
+                patch.object(finalize_period, "render_report", return_value="synthetic.html"), \
+                patch.object(finalize_period, "update_log"), patch.object(finalize_period, "rebuild_indexes"):
+            self.assertEqual(finalize_period.main(), 0)
+        self.assertFalse(self.inputs.exists())
+        self.assertFalse(self.inputs.parent.exists())
+
+    def test_cleanup_preserves_a_newer_preparation_and_rejects_unrelated_inputs(self):
+        newer = self.inputs.parent.parent / "newer/inputs.json"
+        newer.parent.mkdir()
+        newer.write_bytes(self.inputs.read_bytes())
+        inputs = finalize_period.checked_period_inputs(self.bundle, self.facts, self.analysis, self.inputs)
+        finalize_period.clear_period_inputs(inputs)
+        self.assertTrue(newer.is_file())
+        self.assertFalse(self.inputs.parent.exists())
+        wrong = self.project / "tmp/unrelated/inputs.json"
+        wrong.parent.mkdir()
+        wrong.write_bytes(newer.read_bytes())
+        with self.assertRaisesRegex(ValueError, "this report"):
+            finalize_period.checked_period_inputs(self.bundle, self.facts, self.analysis, wrong)
+        self.assertTrue(wrong.is_file())
+
+    def test_same_second_preparations_have_distinct_inputs_without_a_latest_pointer(self):
+        argv = ["prepare_period.py", "--period", "month", "--target", "2026-09"]
+        now = datetime(2026, 10, 19, 8, 30, tzinfo=TIMEZONE)
+        paths = []
+        for _ in range(2):
+            with patch.object(sys, "argv", argv), patch.object(Path, "cwd", return_value=self.project), \
+                    patch.object(prepare_period, "now_local", return_value=now), \
+                    patch("sys.stdout", new_callable=io.StringIO) as stream:
+                self.assertEqual(prepare_period.main(), 2)  # No daily inputs in this isolated fixture.
+            paths.append(self.project / json.loads(stream.getvalue())["manifest"])
+        self.assertNotEqual(paths[0], paths[1])
+        self.assertEqual(paths[0].read_bytes(), paths[1].read_bytes())
+        self.assertFalse((paths[0].parent.parent / "latest.json").exists())
 
 
 class OkfTests(unittest.TestCase):

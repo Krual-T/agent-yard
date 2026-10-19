@@ -9,7 +9,7 @@ generated:
   at: 2026-09-16T08:11:00+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/15/runs/20260916T080738+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/15/runs/20260916T080738%2B0800/manifest.json?versionId=2256f775-ba3b-43b2-ad57-845a0c569a3e
   - id: writing-flow-doc
     resource: s3://lifekernel/data/daily_log/2026/09/15/runs/20260916T080738%2B0800/drafts/doc_DATGS_%E6%99%BA%E8%83%BD%E6%92%B0%E5%86%99_%E5%86%99%E4%BD%9C%E6%B5%81%E7%A8%8B_Prompt_%E4%B8%8E%E4%BD%93%E8%A3%81_Skill.md
   - id: evaluation-doc
@@ -112,5 +112,5 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 本次 sealed manifest 标记为 `complete`，无采集失败；正式运行没有项目提取 job，facts 仅能使用飞书可见材料，不能核验 DATGS 代码差异、PR 合入、部署或实际运行结果。[manifest](../../../../../../data/daily_log/2026/09/15/runs/20260916T080738+0800/manifest.json)
-- 云文档过滤按小时聚合，边界附近可能混入相邻活动；没有上一快照的文档只能作为采集时内容参考，不能还原精确编辑差异。[manifest](../../../../../../data/daily_log/2026/09/15/runs/20260916T080738+0800/manifest.json)
+- 本次 sealed manifest 标记为 `complete`，无采集失败；正式运行没有项目提取 job，facts 仅能使用飞书可见材料，不能核验 DATGS 代码差异、PR 合入、部署或实际运行结果。[manifest](s3://lifekernel/data/daily_log/2026/09/15/runs/20260916T080738%2B0800/manifest.json?versionId=2256f775-ba3b-43b2-ad57-845a0c569a3e)
+- 云文档过滤按小时聚合，边界附近可能混入相邻活动；没有上一快照的文档只能作为采集时内容参考，不能还原精确编辑差异。[manifest](s3://lifekernel/data/daily_log/2026/09/15/runs/20260916T080738%2B0800/manifest.json?versionId=2256f775-ba3b-43b2-ad57-845a0c569a3e)

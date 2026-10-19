@@ -9,7 +9,7 @@ generated:
   at: 2026-10-01T08:10:20+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/30/runs/20261001T080844+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/manifest.json?versionId=9cb784ae-5f49-41f3-a089-66c9c1cf890d
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/calendar.md
   - id: doc
@@ -103,7 +103,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 本次证据事务标记为完整，正式 draft 来源为飞书消息、文档、日历、任务、会议与妙记；manifest 没有项目对话或 DATGS Git 事件草稿，因此本文不据此判断这些来源范围内没有活动。[证据清单](../../../../../../data/daily_log/2026/09/30/runs/20261001T080844+0800/manifest.json)
+- 本次证据事务标记为完整，正式 draft 来源为飞书消息、文档、日历、任务、会议与妙记；manifest 没有项目对话或 DATGS Git 事件草稿，因此本文不据此判断这些来源范围内没有活动。[证据清单](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/manifest.json?versionId=9cb784ae-5f49-41f3-a089-66c9c1cf890d)
 - 任务列表未采集到记录；会议列表有两场会议，只有覃梦媛的分享会留下妙记元数据，14:10 的材料讨论没有逐字稿，无法恢复通话决定。[任务](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/tasks.md) [视频会议](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/vc.md) [妙记](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/minutes.md)
-- 云文档搜索按小时筛选，边界附近活动可能来自相邻窗口；《实习工作总结与交接》没有上一份可比快照，正文只能证明采集时的当前内容。[证据清单](../../../../../../data/daily_log/2026/09/30/runs/20261001T080844+0800/manifest.json) [实习工作总结与交接](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/doc_%E5%AE%9E%E4%B9%A0%E5%B7%A5%E4%BD%9C%E6%80%BB%E7%BB%93%E4%B8%8E%E4%BA%A4%E6%8E%A5.md)
+- 云文档搜索按小时筛选，边界附近活动可能来自相邻窗口；《实习工作总结与交接》没有上一份可比快照，正文只能证明采集时的当前内容。[证据清单](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/manifest.json?versionId=9cb784ae-5f49-41f3-a089-66c9c1cf890d) [实习工作总结与交接](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/doc_%E5%AE%9E%E4%B9%A0%E5%B7%A5%E4%BD%9C%E6%80%BB%E7%BB%93%E4%B8%8E%E4%BA%A4%E6%8E%A5.md)
 - 若干消息中的图片没有进入草稿的可读本地路径，尤其包括 Program 数据结构示意和长等待参考，相关事实仅保留文字中可确认的部分。[与刘洋私聊](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md) [DATGS 开发组](s3://lifekernel/data/daily_log/2026/09/30/runs/20261001T080844%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)

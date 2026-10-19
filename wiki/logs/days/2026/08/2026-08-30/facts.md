@@ -9,7 +9,7 @@ generated:
   at: 2026-08-31T08:08:49+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/30/runs/20260831T080710+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/manifest.json?versionId=dad315ae-0dbe-4a9f-8358-6c86e57dc739
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/calendar.md
   - id: doc-0824-0828
@@ -94,7 +94,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/30/runs/20260831T080710+0800/manifest.json)
+- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/manifest.json?versionId=dad315ae-0dbe-4a9f-8358-6c86e57dc739)
 - 本窗口未采集到群聊消息、日历日程、飞书任务、视频会议或妙记；这些来源为空不能解释为当天没有对应活动，只能说明配置范围内没有记录。[日历](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/tasks.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/minutes.md)
 - 私聊草稿包含四张图片，报告只使用图片前后的文字，没有把图片中未转换为文本的界面内容提升为独立事实。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
-- 团队文档没有上一份可比快照，正文只能作为采集时的状态陈述，不能据此确认全部内容是本窗口新增；上游 Drive 编辑和评论筛选按整点聚合，子小时边界还可能包含相邻文档活动，私聊时间不受该精度限制。[manifest](../../../../../../data/daily_log/2026/08/30/runs/20260831T080710+0800/manifest.json)[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)
+- 团队文档没有上一份可比快照，正文只能作为采集时的状态陈述，不能据此确认全部内容是本窗口新增；上游 Drive 编辑和评论筛选按整点聚合，子小时边界还可能包含相邻文档活动，私聊时间不受该精度限制。[manifest](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/manifest.json?versionId=dad315ae-0dbe-4a9f-8358-6c86e57dc739)[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)

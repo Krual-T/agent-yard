@@ -277,7 +277,7 @@ def job_records(job: dict, include_text: bool = False) -> list[dict]:
         raise ValueError("source job identity/window mismatch")
     root = _job_root(job)
     owned_path(str(entry), root)
-    if value.get("source_root", str(root)) != str(root):
+    if Path(value.get("source_root", str(root))).resolve() != root:
         raise ValueError("source job root mismatch")
     for key in ("git_scope_path", "git_scope_archive_path", "git_scope_summary_path", "source_plan_path"):
         if value.get(key):
@@ -311,7 +311,7 @@ def validate_source_plan(root: Path, jobs: list[dict]) -> dict | None:
             raise ValueError("missing source plan")
         return None
     plan = json.loads(path.read_text(encoding="utf-8"))
-    if plan.get("version") != 1 or plan.get("source_root") != str(root):
+    if plan.get("version") != 1 or Path(plan.get("source_root", "")).resolve() != root:
         raise ValueError("invalid source plan identity")
     roster = {job["job_id"]: job for job in jobs}
     if len(roster) != len(jobs) or len(plan["parts"]) != len(roster) or {p["job_id"] for p in plan["parts"]} != set(roster):
@@ -335,7 +335,7 @@ def validate_source_plan(root: Path, jobs: list[dict]) -> dict | None:
             if part[key] != job.get(key):
                 raise ValueError("source plan job path mismatch")
             owned_path(part[key], root)
-        if job.get("source_root") != str(root) or job.get("source_id") != plan["source_id"] or job.get("period") != plan["period"]:
+        if Path(job.get("source_root", "")).resolve() != root or job.get("source_id") != plan["source_id"] or job.get("period") != plan["period"]:
             raise ValueError("source plan job identity mismatch")
         payload = json.loads(Path(job["input_path"]).read_text(encoding="utf-8"))
         for key in ("git_scope_path", "git_scope_archive_path", "git_scope_summary_path"):

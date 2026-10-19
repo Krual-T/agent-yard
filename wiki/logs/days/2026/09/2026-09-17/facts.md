@@ -9,7 +9,7 @@ generated:
   at: 2026-09-18T08:11:00+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/17/runs/20260918T080832+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/manifest.json?versionId=bc55ec1d-8ae6-4cba-af76-5839d45200e0
   - id: period-baseline
     resource: ../2026-09-16/facts.md
     title: 2026-09-16 当日事实记录
@@ -157,9 +157,9 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- sealed manifest 为 `complete`，采集没有失败；项目来源仍未启用，本次零个项目提取 job。完整覆盖只指当前飞书采集合同，不表示完整生活、全部沟通或代码结果已经得到验证。[manifest](../../../../../../data/daily_log/2026/09/17/runs/20260918T080832+0800/manifest.json)
+- sealed manifest 为 `complete`，采集没有失败；项目来源仍未启用，本次零个项目提取 job。完整覆盖只指当前飞书采集合同，不表示完整生活、全部沟通或代码结果已经得到验证。[manifest](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/manifest.json?versionId=bc55ec1d-8ae6-4cba-af76-5839d45200e0)
 - 任务和妙记均为空；视频会议仅有列表，缺少规范时间、参会信息和逐字稿，不能恢复会后最终方案。[任务](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/minutes.md)[会议记录](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/vc.md)
-- 本次下载九张聊天图片，但草稿未解析图片正文；富文本还含未下载的内嵌图片引用、无法解析的图片 JSON。DATGS 开发组 11:08 和 20:43 的富文本在同 run raw 中也只有解析失败占位，不能恢复其内容；业务背景文件只留交接信息。[manifest](../../../../../../data/daily_log/2026/09/17/runs/20260918T080832+0800/manifest.json)[开发组](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
+- 本次下载九张聊天图片，但草稿未解析图片正文；富文本还含未下载的内嵌图片引用、无法解析的图片 JSON。DATGS 开发组 11:08 和 20:43 的富文本在同 run raw 中也只有解析失败占位，不能恢复其内容；业务背景文件只留交接信息。[manifest](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/manifest.json?versionId=bc55ec1d-8ae6-4cba-af76-5839d45200e0)[开发组](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - 评测文档的十七张文档图片未取得；正文及既有评论仍可读，但其内容主要属于 9 月 14、15 日，不能倒灌成当天新增事实。[9.14、9.15评测](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/doc_9_14_9_15%E8%AF%84%E6%B5%8B.md)
-- 云文档过滤按小时聚合，08:05 边界附近可能混入相邻活动；各文档均无上一可比正文快照，只能区分操作记录与采集时摘录，不能还原精确编辑差异。[manifest](../../../../../../data/daily_log/2026/09/17/runs/20260918T080832+0800/manifest.json)[皮书撰写模块](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E6%92%B0%E5%86%99%E6%A8%A1%E5%9D%97.md)
+- 云文档过滤按小时聚合，08:05 边界附近可能混入相邻活动；各文档均无上一可比正文快照，只能区分操作记录与采集时摘录，不能还原精确编辑差异。[manifest](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/manifest.json?versionId=bc55ec1d-8ae6-4cba-af76-5839d45200e0)[皮书撰写模块](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E6%92%B0%E5%86%99%E6%A8%A1%E5%9D%97.md)
 - BAA 文档含嵌入表格，封存正文只有表格标签，未保存表内数据；本次统计仅采用正文中明确写出的数字，不补查当前在线表格或将标签视为已读内容。[封存文档正文](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/raw/raw_doc_contents.json)

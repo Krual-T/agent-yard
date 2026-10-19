@@ -9,7 +9,7 @@ generated:
   at: 2026-08-27T08:10:04+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/26/runs/20260827T080650+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/manifest.json?versionId=3ad1f9ec-2b80-4244-bfca-083666cfb56a
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/calendar.md
   - id: doc-release-0828
@@ -134,8 +134,8 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete`，`failures` 与 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/26/runs/20260827T080650+0800/manifest.json)
+- manifest 将本次采集标记为 `complete`，`failures` 与 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/manifest.json?versionId=3ad1f9ec-2b80-4244-bfca-083666cfb56a)
 - 当日有一项日历和一项视频会议记录，但没有妙记；因此无法恢复 `DATGS & RAG 同步会` 的讨论、决定和责任分配。[日历](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/calendar.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/minutes.md)
 - 《Release/0828》没有上一份可比快照，正文中的 21 张图片也没有逐图文本说明；报告只将当前可读清单作为状态快照，不把清单项目解释为本窗口新增，也不根据图片补写测试结果。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)
 - 群聊和私聊包含未在草稿中展开的 PR 测试、豆包与出差图片，微信视频也不在飞书采集范围；报告只使用周围文字能够独立支持的状态和意向。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[开发群](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[私聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
-- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；本次文档命中发生在 14:19–14:20，远离 08:05 窗口边界，因此该限制不改变报告对当前文档快照的时间归属，但仍不提供逐项变更历史。[manifest](../../../../../../data/daily_log/2026/08/26/runs/20260827T080650+0800/manifest.json)[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)
+- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；本次文档命中发生在 14:19–14:20，远离 08:05 窗口边界，因此该限制不改变报告对当前文档快照的时间归属，但仍不提供逐项变更历史。[manifest](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/manifest.json?versionId=3ad1f9ec-2b80-4244-bfca-083666cfb56a)[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)

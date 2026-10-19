@@ -9,7 +9,7 @@ generated:
   at: 2026-09-30T08:08:23+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/29/runs/20260930T080716+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/manifest.json?versionId=0d839d80-720a-4f71-89e4-e10e47801c3e
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/calendar.md
   - id: doc-untitled-document
@@ -98,7 +98,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 本次证据事务标记为完整，正式 draft 来源为飞书消息、文档、日历、任务、会议与妙记；没有项目对话或 DATGS Git 事件草稿，因此本文不据此判断这些来源范围内没有活动。[证据清单](../../../../../../data/daily_log/2026/09/29/runs/20260930T080716+0800/manifest.json)
+- 本次证据事务标记为完整，正式 draft 来源为飞书消息、文档、日历、任务、会议与妙记；没有项目对话或 DATGS Git 事件草稿，因此本文不据此判断这些来源范围内没有活动。[证据清单](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/manifest.json?versionId=0d839d80-720a-4f71-89e4-e10e47801c3e)
 - 日历、任务和妙记均未采集到记录；会议列表有三条未命名会议，但缺少精确时间和妙记，无法恢复通话与会议决定。[日历](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/calendar.md) [任务](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/tasks.md) [视频会议](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/vc.md) [妙记](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/minutes.md)
-- 云文档搜索按小时筛选，边界附近活动可能来自相邻窗口；“南网测试0928”没有上一份可比快照，正文摘录不能视为当日新增内容。[证据清单](../../../../../../data/daily_log/2026/09/29/runs/20260930T080716+0800/manifest.json) [南网测试0928](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/doc_%E5%8D%97%E7%BD%91%E6%B5%8B%E8%AF%950928.md)
+- 云文档搜索按小时筛选，边界附近活动可能来自相邻窗口；“南网测试0928”没有上一份可比快照，正文摘录不能视为当日新增内容。[证据清单](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/manifest.json?versionId=0d839d80-720a-4f71-89e4-e10e47801c3e) [南网测试0928](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/doc_%E5%8D%97%E7%BD%91%E6%B5%8B%E8%AF%950928.md)
 - 部分群聊和私聊只有图片，文档评论中的图片也缺少可用本地锚点；这些材料没有被转写，不能用于恢复问题细节、会议内容或晚间开发群上下文。[开发群](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md) [南网测试0928](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/doc_%E5%8D%97%E7%BD%91%E6%B5%8B%E8%AF%950928.md)

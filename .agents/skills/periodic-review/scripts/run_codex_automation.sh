@@ -35,7 +35,7 @@ LOCK_FILE="$LOCK_ROOT/lifekernel-report.lock"
 exec 9>"$LOCK_FILE"
 flock 9
 
-REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log)"
+REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- wiki/logs)"
 if [[ -n "$REPORT_STATUS" ]]; then
   echo "report scope is not clean; refusing to mix runs:" >&2
   printf '%s\n' "$REPORT_STATUS" >&2
@@ -87,9 +87,9 @@ if [[ "$(git rev-parse HEAD)" == "$START_HEAD" ]]; then
   echo "report Agent did not create a Git commit" >&2
   exit 1
 fi
-REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log)"
+REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- wiki/logs)"
 if [[ -n "$REPORT_STATUS" ]]; then
-  echo "report Agent left uncommitted files in wiki/logs or data/daily_log:" >&2
+  echo "report Agent left uncommitted files in wiki/logs:" >&2
   printf '%s\n' "$REPORT_STATUS" >&2
   exit 1
 fi

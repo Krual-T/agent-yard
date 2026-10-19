@@ -18,6 +18,8 @@ import object_store
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / ".agents/skills/periodic-review/scripts"))
 from report_common import archived_resource, resolve_stored_path
+from daily_storage import metadata_key
+import daily_storage
 
 LINK = re.compile(r"(?P<open>\]\(<|\]\()(?P<path>[^\s<>)]*)(?P<close>>?\))")
 RESOURCE = re.compile(r"(?m)^(?P<indent>\s*resource:\s*)(?P<path>[^\n]+)$")
@@ -61,7 +63,10 @@ def rewrite(text, document, project, bucket, objects, tracked):
             return raw  # Directory-layout examples contain date placeholders.
         if not path.is_relative_to(project):
             return raw
-        key = path.relative_to(project).as_posix()
+        try:
+            key = metadata_key(path) or path.relative_to(project).as_posix()
+        except ValueError:
+            return raw  # Directory and date-placeholder examples are not objects.
         if not key.startswith(("data/daily_log/", "data/legacy/weekly_log/", "data/favorites/", "data/wiki/")):
             return raw
         if key in tracked:
@@ -108,6 +113,7 @@ def main():
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     project = args.project_root.resolve()
+    daily_storage.CONFIG = args.config
     s3, bucket = object_store.client(args.config)
     objects = {item["Key"] for item in object_store.objects(s3, bucket, "data/")}
     tracked = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=project).decode().split("\0"))

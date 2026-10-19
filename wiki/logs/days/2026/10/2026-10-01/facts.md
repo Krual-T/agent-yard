@@ -9,7 +9,7 @@ generated:
   at: 2026-10-02T08:08:34+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/10/01/runs/20261002T080723+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/10/01/runs/20261002T080723%2B0800/manifest.json?versionId=3e5f93ce-f37d-4d92-b455-bd1dfac86ae9
   - id: doc-method
     resource: s3://lifekernel/data/daily_log/2026/10/01/runs/20261002T080723%2B0800/drafts/doc_%E4%B8%AA%E4%BA%BA%E6%96%B9%E6%B3%95%E8%AE%BAwiki.md
   - id: p2p-jie
@@ -54,5 +54,5 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 本次证据事务标记为完整，正式来源只有飞书消息、文档、日历、任务、会议与妙记草稿；manifest 没有项目对话或 DATGS Git 事件草稿，因此本文不据此判断这些来源范围内没有活动。[证据清单](../../../../../../data/daily_log/2026/10/01/runs/20261002T080723+0800/manifest.json)
-- 云文档搜索按小时筛选，边界附近活动可能来自相邻窗口；《个人方法论wiki》只有采集时正文快照，无法还原创建瞬间内容和逐次编辑差异。[证据清单](../../../../../../data/daily_log/2026/10/01/runs/20261002T080723+0800/manifest.json) [个人方法论wiki](s3://lifekernel/data/daily_log/2026/10/01/runs/20261002T080723%2B0800/drafts/doc_%E4%B8%AA%E4%BA%BA%E6%96%B9%E6%B3%95%E8%AE%BAwiki.md)
+- 本次证据事务标记为完整，正式来源只有飞书消息、文档、日历、任务、会议与妙记草稿；manifest 没有项目对话或 DATGS Git 事件草稿，因此本文不据此判断这些来源范围内没有活动。[证据清单](s3://lifekernel/data/daily_log/2026/10/01/runs/20261002T080723%2B0800/manifest.json?versionId=3e5f93ce-f37d-4d92-b455-bd1dfac86ae9)
+- 云文档搜索按小时筛选，边界附近活动可能来自相邻窗口；《个人方法论wiki》只有采集时正文快照，无法还原创建瞬间内容和逐次编辑差异。[证据清单](s3://lifekernel/data/daily_log/2026/10/01/runs/20261002T080723%2B0800/manifest.json?versionId=3e5f93ce-f37d-4d92-b455-bd1dfac86ae9) [个人方法论wiki](s3://lifekernel/data/daily_log/2026/10/01/runs/20261002T080723%2B0800/drafts/doc_%E4%B8%AA%E4%BA%BA%E6%96%B9%E6%B3%95%E8%AE%BAwiki.md)

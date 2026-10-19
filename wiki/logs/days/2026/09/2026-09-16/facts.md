@@ -9,7 +9,7 @@ generated:
   at: 2026-09-17T08:10:10+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/16/runs/20260917T080827+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/manifest.json?versionId=c8c3bba9-e0e6-4bef-805e-16c441590d53
   - id: period-baseline
     resource: ../2026-09-15/facts.md
     title: 2026-09-15 当日事实记录
@@ -89,6 +89,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 本次 sealed manifest 标记为 `complete`，无采集失败；正式运行没有项目提取 job，因此事实只覆盖飞书可见材料，不能核验 PR 代码差异、评审、合入、部署或实际运行结果。[manifest](../../../../../../data/daily_log/2026/09/16/runs/20260917T080827+0800/manifest.json)
+- 本次 sealed manifest 标记为 `complete`，无采集失败；正式运行没有项目提取 job，因此事实只覆盖飞书可见材料，不能核验 PR 代码差异、评审、合入、部署或实际运行结果。[manifest](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/manifest.json?versionId=c8c3bba9-e0e6-4bef-805e-16c441590d53)
 - 飞书任务列表和妙记均为空；会议记录没有逐字稿。私聊与群聊中的两张图片已下载，但草稿没有解析图片内容，相关事实只能使用相邻文字。[任务](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/minutes.md)[会议记录](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/vc.md)[刘洋对话](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
-- 云文档过滤按小时聚合，边界附近可能混入相邻活动；缺少上一快照的文档只能作为采集时内容参考，不能还原精确编辑差异。[manifest](../../../../../../data/daily_log/2026/09/16/runs/20260917T080827+0800/manifest.json)
+- 云文档过滤按小时聚合，边界附近可能混入相邻活动；缺少上一快照的文档只能作为采集时内容参考，不能还原精确编辑差异。[manifest](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/manifest.json?versionId=c8c3bba9-e0e6-4bef-805e-16c441590d53)

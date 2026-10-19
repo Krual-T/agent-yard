@@ -9,7 +9,7 @@ generated:
   at: "2026-10-10T17:14:34+08:00"
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/10/05/runs/guided-review-20261009/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/manifest.json?versionId=4e82d817-39f4-4eac-bef9-4a491f2b2ce2
   - id: project-dialogue
     resource: s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md
   - id: calendar
@@ -61,4 +61,4 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-本日飞书未取得消息、任务、妙记、实际视频会议或可比较云文档活动，日历安排已与本人回述区分。DATGS 后端限定对话与 Git 成功为空；LifeKernel 三份消息材料完成提取，论文、评测与保存结论主要来自助手声明，早期派发对应的本人原始请求不在本日入口内。封存时没有上一日稳定基线，不能据此恢复所有跨日状态；压缩上下文与 Drive 小时粒度限制保留。[证据清单](../../../../../../data/daily_log/2026/10/05/runs/guided-review-20261009/manifest.json)
+本日飞书未取得消息、任务、妙记、实际视频会议或可比较云文档活动，日历安排已与本人回述区分。DATGS 后端限定对话与 Git 成功为空；LifeKernel 三份消息材料完成提取，论文、评测与保存结论主要来自助手声明，早期派发对应的本人原始请求不在本日入口内。封存时没有上一日稳定基线，不能据此恢复所有跨日状态；压缩上下文与 Drive 小时粒度限制保留。[证据清单](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/manifest.json?versionId=4e82d817-39f4-4eac-bef9-4a491f2b2ce2)

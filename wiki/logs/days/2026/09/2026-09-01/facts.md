@@ -9,7 +9,7 @@ generated:
   at: 2026-09-02T08:11:04+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/01/runs/20260902T080827+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/manifest.json?versionId=e14343e2-07da-45c0-9b31-a8a6725effe2
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/calendar.md
   - id: group-datgs
@@ -126,7 +126,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/09/01/runs/20260902T080827+0800/manifest.json)
-- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；本窗口没有采集到云文档记录，因此该精度限制没有改变当前基于聊天证据形成的主要判断，但仍保留为运行边界。[manifest](../../../../../../data/daily_log/2026/09/01/runs/20260902T080827+0800/manifest.json)
+- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/manifest.json?versionId=e14343e2-07da-45c0-9b31-a8a6725effe2)
+- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；本窗口没有采集到云文档记录，因此该精度限制没有改变当前基于聊天证据形成的主要判断，但仍保留为运行边界。[manifest](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/manifest.json?versionId=e14343e2-07da-45c0-9b31-a8a6725effe2)
 - 本窗口飞书任务、日历、妙记和视频会议列表均为空；空列表只能说明配置范围内没有记录，不能解释为当天没有任务、日程、会议或纪要。[任务](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/tasks.md)[日历](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/calendar.md)[妙记](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/vc.md)
 - 聊天草稿包含多张图片和多份 PDF 附件，正文提取没有还原其中的界面细节、错误文本或附件内容；报告只使用周边文字和参与者明确陈述，没有把图片、附件或 PR 摘要提升为独立验证结论。[群聊](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[私聊](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[私聊](s3://lifekernel/data/daily_log/2026/09/01/runs/20260902T080827%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)

@@ -156,7 +156,8 @@ def day_output_paths(report_root: Path, target: date) -> tuple[Path, Path]:
 def daily_evidence_root(report_root: Path) -> Path:
     """Keep the real Wiki free of raw evidence; scratch bundles remain isolated."""
     if report_root.name == "logs" and report_root.parent.name == "wiki":
-        return report_root.parent.parent / "data/daily_log"
+        from daily_storage import LOCAL_ROOT
+        return report_root.parent.parent / LOCAL_ROOT
     return report_root / "evidence/daily"
 
 
@@ -174,9 +175,12 @@ def reflection_path(report_root: Path, target: date) -> Path:
 def resolve_stored_path(project: Path, value: str | Path) -> Path:
     """Relocate known archived paths without changing a sealed manifest's bytes."""
     raw = str(value)
+    if raw.startswith("s3://"):
+        return archived_source_path(project, raw)
     if re.match(r"^[a-z][a-z0-9+.-]*://", raw, re.I):
         raise ValueError("a resource URI is not a local evidence path")
-    for prefix in ("feishu/logs/", "wiki/logs/", "data/daily_log/"):
+    from daily_storage import LOCAL_ROOT
+    for prefix in ("feishu/logs/", "wiki/logs/", "data/daily_log/", LOCAL_ROOT + "/"):
         marker = "/" + prefix
         if raw.startswith(prefix):
             relative = raw
@@ -191,9 +195,11 @@ def resolve_stored_path(project: Path, value: str | Path) -> Path:
                 suffix = "/".join(tail[3:])
                 if suffix == "review/reflection.md":
                     return reflection_path(project / "wiki/logs", target)
-                return project / "data/daily_log" / f"{target:%Y/%m/%d}" / suffix
+                return project / LOCAL_ROOT / f"{target:%Y/%m/%d}" / suffix
         elif relative.startswith("feishu/logs/") and not relative.startswith("feishu/logs/evidence/"):
             return project / "wiki/logs" / relative.removeprefix("feishu/logs/")
+        elif relative.startswith("data/daily_log/"):
+            return project / LOCAL_ROOT / relative.removeprefix("data/daily_log/")
         return project / relative
     return project / value
 
@@ -213,7 +219,8 @@ def archived_resource(project: Path, path: Path) -> str | None:
     """Map only successfully archived inventory entries or supplements to S3."""
     project = project.resolve()
     path = resolve_stored_path(project, path).resolve()
-    root = project / "data/daily_log"
+    from daily_storage import LOCAL_ROOT, metadata_key, metadata_uri, read_metadata
+    root = project / LOCAL_ROOT
     if not path.is_relative_to(root):
         return None
     parts = path.relative_to(root).parts
@@ -225,17 +232,17 @@ def archived_resource(project: Path, path: Path) -> str | None:
         return None
     day_root = root.joinpath(*parts[:3])
     receipt_path = day_root / "archive.json"
-    if not receipt_path.is_file():
+    receipt = read_metadata(receipt_path, required=False, local=False)
+    if receipt is None:
         return None
-    receipt = load_json(receipt_path)
     if receipt.get("day") != day.isoformat():
         raise ValueError(f"archive receipt date mismatch: {receipt_path}")
-    key = path.relative_to(project).as_posix()
+    key = metadata_key(path)
     if parts[3] == "supplements":
         record = next((item for item in receipt.get("supplements", []) if item.get("key") == key), None)
         resource = record.get("uri") if record else None
     elif parts[3] == "runs" and len(parts) >= 6:
-        prefix = day_root.relative_to(project).as_posix() + "/runs/" + parts[4]
+        prefix = metadata_key(day_root / "runs" / parts[4] / "manifest.json").removesuffix("/manifest.json")
         record = next((item for item in receipt.get("runs", [])
                        if item.get("run_id") == parts[4] and item.get("prefix") == prefix), None)
         if not record or not record.get("archived_at"):
@@ -246,7 +253,7 @@ def archived_resource(project: Path, path: Path) -> str | None:
         if parts[5:] == ("manifest.json",):
             resource = record["manifest"]
         else:
-            manifest = load_json(day_root / "runs" / parts[4] / "manifest.json")
+            manifest = read_metadata(day_root / "runs" / parts[4] / "manifest.json", local=False, version=version)
             if (manifest.get("run_id") != parts[4] or manifest.get("date") != day.isoformat()
                     or manifest.get("status") not in {"complete", "partial"}):
                 raise ValueError(f"archive run does not match sealed evidence: {prefix}")
@@ -261,17 +268,53 @@ def archived_resource(project: Path, path: Path) -> str | None:
     bucket, saved_key, version = _object_reference(resource)
     if bucket != receipt.get("bucket") or saved_key != key or (parts[3] == "supplements" and not version):
         raise ValueError(f"archive receipt object mismatch: {receipt_path}")
+    if bucket != _object_reference(metadata_uri(path))[0]:
+        raise ValueError(f"archive receipt bucket differs from configured storage: {receipt_path}")
     return f"s3://{bucket}/{quote(key, safe='/')}" + (f"?versionId={quote(version, safe='')}" if version else "")
 
 
 def archived_source_path(project: Path, resource: str) -> Path:
-    """Validate an S3 reference against the local receipt and sealed inventory."""
+    """Validate an S3 reference against its remote receipt and sealed inventory."""
     reference = _object_reference(resource)
-    path = project.resolve() / reference[1]
+    path = resolve_stored_path(project.resolve(), reference[1])
     expected = archived_resource(project, path)
     if expected is None or _object_reference(expected) != reference:
         raise ValueError(f"source is not a recorded archive object: {resource}")
     return path
+
+
+def load_evidence_manifest(project: Path, path: Path) -> dict:
+    """Read archived manifests at their recorded version, or an unfinished local run."""
+    from daily_storage import read_metadata
+    path = resolve_stored_path(project, path)
+    resource = archived_resource(project, path)
+    version = _object_reference(resource)[2] if resource else None
+    return read_metadata(path, local=resource is None, version=version)
+
+
+def select_latest(project: Path, day: Path) -> dict | None:
+    """Choose the newest sealed run across pending local work and persisted state."""
+    from daily_storage import metadata_key, read_metadata
+    pointer = day / "latest.json"
+    if metadata_key(pointer) is None:
+        return read_metadata(pointer, required=False)
+    remote = read_metadata(pointer, required=False, local=False)
+    local = read_metadata(pointer) if pointer.is_file() else None
+    if local is None or remote is None:
+        return remote or local
+    local_path = resolve_stored_path(project, local["manifest"]).resolve()
+    remote_path = resolve_stored_path(project, remote["manifest"]).resolve()
+    if local_path == remote_path:
+        return remote
+    def order(path: Path):
+        evidence = load_evidence_manifest(project, path)
+        if (path.parent.parent != (day / "runs").resolve()
+                or evidence.get("run_id") != path.parent.name
+                or evidence.get("date") != "-".join(day.parts[-3:])
+                or evidence.get("status") not in {"complete", "partial"}):
+            raise ValueError("latest pointer does not identify a sealed run in this day")
+        return parse_timestamp(str(evidence["completed_at"])), evidence["run_id"]
+    return local if order(local_path) > order(remote_path) else remote
 
 
 def stat_archived_resources(project: Path, resources: dict[str, int | None]) -> None:
@@ -282,7 +325,8 @@ def stat_archived_resources(project: Path, resources: dict[str, int | None]) -> 
     result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"), "stat", *uris],
                             cwd=project, capture_output=True, text=True)
     if result.returncode:
-        raise ValueError(f"archived evidence unavailable: {result.stderr.strip() or 'object stat failed'}")
+        from daily_storage import StorageError
+        raise StorageError(f"archived evidence unavailable: {result.stderr.strip() or 'object stat failed'}")
     records = json.loads(result.stdout)
     records = records if isinstance(records, list) else [records]
     if len(records) != len(uris):

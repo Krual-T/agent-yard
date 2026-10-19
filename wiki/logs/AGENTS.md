@@ -7,10 +7,10 @@ status: stable
 
 # 周期日志与个人复盘维护规则
 
-- `data/daily_log/YYYY/MM/DD/` 在采集阶段保存按 `report_common.day_window`（Asia/Shanghai）计算的原始证据、草稿和运行清单；成功归档后，原件按 `s3://lifekernel/data/daily_log/...` 直接读取，本地只需轻量 manifest、状态及未上传材料。旧标签至2026-10-01为 `[D08:05,D+1 08:05)`，10-02过渡为当日08:05至23:30，此后为 `[D-1 23:30,D23:30)`；周、月、年不得创建 raw。
+- `tmp/periodic-review/daily_log/YYYY/MM/DD/` 在采集阶段暂存按 `report_common.day_window`（Asia/Shanghai）计算的原始证据、草稿和运行清单。归档核验后连本地 manifest 一并清理，原件与状态按 `s3://lifekernel/data/daily_log/...` 读取。旧标签至2026-10-01为 `[D08:05,D+1 08:05)`，10-02过渡为当日08:05至23:30，此后为 `[D-1 23:30,D23:30)`；周、月、年不得创建 raw。
 - 自2026-10-02起每天23:30只准备材料并通知本人；本人聊天收尾后才写日报。跨对话通过 `daily_review.py plan/show` 恢复，按 skill 的 `references/evening-review.md` 执行。等待不超时成稿，不阻塞新日准备；上级周期不得代写待聊日报。
-- 日证据目录内的 `review/manifest.json` 是可变、可提交的轻量复盘状态与通知回执；`review/brief.md`、聊天草稿是忽略的本机工作材料。本人收尾后的补充全文放在本日日报目录的 `reflection.md`，带 OKF 元数据并进入 Git。sealed 采集 run 仍不可变，facts 以 `personal-reflection` 引用本人补充并保留实际陈述时间。
-- 用户主动提供的当日可读材料放在 `data/daily_log/YYYY/MM/DD/supplements/*.md`，作为本机补充证据由日采集写入 manifest；保留来源和可靠性边界，不进入 Git。
+- S3 `review/manifest.json` 保存可更新的复盘状态、证据指针和通知回执，不进入 Git。先 seal、archive，再取得 S3 runtime 并写 tmp brief；`ready` 要求 run 已归档，上传提要与状态并清 tmp 后才允许通知。本人实质补充及时写入当日 Wiki draft `reflection.md`，保留实际陈述时间和真实会话来源；明确收尾才 `finish`，成稿并 finalize 后清远端 brief 当前版本。sealed 采集 run 仍不可变，facts 以 `personal-reflection` 引用本人补充。
+- 用户主动提供的当日可读材料暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/supplements/*.md`，由日采集写入 manifest 并归档到 S3；保留来源和可靠性边界，不进入 Git。
 - `wiki/logs/` 属于统一 `wiki/` OKF v0.2 bundle；raw 不放入 Wiki。除 `AGENTS.md`、`index.md`、`log.md` 外，每个 Markdown 文件都必须有包含 `type` 的 YAML frontmatter。
 - 事实文件是上层聚合的唯一输入；禁止聚合下级分析文件。
 - 日报事实引用日证据；周、月事实引用日报事实；年事实引用月度事实。
@@ -18,7 +18,7 @@ status: stable
 - 日报 facts 的 `x-lifekernel.evidence_run` 必须取最终 sealed runtime 的 `run_id`，用于欠账检查关联实际编译的 run，不用 latest 指针替代。仅手动历史补写可通过 `--reuse-feishu-manifest PATH` 复用同日 run、身份和精确窗口严格匹配的飞书快照；禁止将其用于 partial 自动恢复或用当前文档倒灌历史。
 - 每个日、周、月、年周期使用独立目录，目录内以 `facts.md` 和 `analysis.md` 区分事实与分析；正文来源统一使用 CommonMark 内联链接，不使用脚注扩展语法。
 - 自动生成完成后必须运行 `validate_bundle.py`。不要手工编辑自动生成的 `index.md`。
-- `data/daily_log/` 只将日采集的 manifest、latest 指针、review manifest 和 archive 回执进入 Git；raw、drafts、项目对话 source-day 入口、对话、索引、工具证据、events 输出、checkpoint、work_context、附件、HTML 看板和自动化日志必须忽略。密钥、token、Cookie、私钥及动态鉴权信息不得进入 Git。
+- run manifest、latest、review manifest、archive 回执和原件统一保存在 S3，不进入 Git、不留常驻本地副本；上传或核验失败保留 tmp 现场。旧 prepared 迁入 tmp 时用一次性原路径链接维持冻结计划，正常 seal 后清链接。同机日锁统一位于主工作区 `tmp/periodic-review/locks/`，不提供多设备并发协调。详细清理规则见[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)。HTML 看板、自动化日志及密钥、token、Cookie、私钥、动态鉴权信息不得进入 Git。
 - `wiki/logs/` 下的事实、分析、本人复盘、索引和日志进入 Git；导航统一由 `wiki-index ensure` 维护，不创建第二套 OKF bundle。
 - 飞书采集必须使用 `feishu/身份/accounts.yaml` 中的 `defaults.periodic_report` 身份；当前为 `work-report` profile（汤少坤），不得使用“修勾”账号。
 - 项目证据按来源配置的发布状态采集：`active` 时，自日报标签 `2026-08-30` 起纳入本地 LifeKernel 对话、`fayu-dev-tsk` 的 DATGS backend 对话与 Git，以及本人于 2026-10-18 授权的 DARPA 前后端 Git；非 `active` 时自动流程仅使用飞书。DARPA 两仓库使用独立来源，仅采 Git。首轮七日补写范围仍为 `2026-08-30` 至 `2026-09-05`。发布开关不能证明历史报告已补入新增来源，须核对各日报绑定的 manifest；更早日报、LifeKernel Git、DARPA Codex 会话和其他项目不在范围内。

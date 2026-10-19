@@ -9,7 +9,7 @@ generated:
   at: 2026-09-14T15:11:32+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/09/runs/20260914T150940+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/09/runs/20260914T150940%2B0800/manifest.json?versionId=3086e484-8e2d-471d-a70f-5df95840245c
   - id: academic-design
     resource: s3://lifekernel/data/daily_log/2026/09/09/runs/20260914T150940%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E5%AD%A6%E6%9C%AF%E6%A3%80%E7%B4%A2%E4%B8%8E%E7%BB%9F%E4%B8%80%E6%90%9C%E7%B4%A2%E8%B4%A6%E6%9C%AC%E6%8A%80%E6%9C%AF%E8%AE%BE%E8%AE%A1.md
   - id: p2p-chenze
@@ -83,6 +83,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；来源配置仍为 `pending-acceptance`，正式 run 只包含飞书，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR 和实现状态均按参与者陈述表述。[manifest](../../../../../../data/daily_log/2026/09/09/runs/20260914T150940+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；来源配置仍为 `pending-acceptance`，正式 run 只包含飞书，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR 和实现状态均按参与者陈述表述。[manifest](s3://lifekernel/data/daily_log/2026/09/09/runs/20260914T150940%2B0800/manifest.json?versionId=3086e484-8e2d-471d-a70f-5df95840245c)
 - Drive 操作采用小时级筛选；《皮书学术检索与统一搜索账本技术设计》有当日创建记录，但只有采集时正文快照。Release 文档和 AI4SS UI 文档只有打开记录，当前正文及后续更新时间不能归入本窗口。[技术设计](s3://lifekernel/data/daily_log/2026/09/09/runs/20260914T150940%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E5%AD%A6%E6%9C%AF%E6%A3%80%E7%B4%A2%E4%B8%8E%E7%BB%9F%E4%B8%80%E6%90%9C%E7%B4%A2%E8%B4%A6%E6%9C%AC%E6%8A%80%E6%9C%AF%E8%AE%BE%E8%AE%A1.md)[Release](s3://lifekernel/data/daily_log/2026/09/09/runs/20260914T150940%2B0800/drafts/doc__Release_0911_.md)
 - 妙记为空，视频会议仅提供元数据，无法恢复会议中的个人发言和决定。[会议](s3://lifekernel/data/daily_log/2026/09/09/runs/20260914T150940%2B0800/drafts/vc.md)

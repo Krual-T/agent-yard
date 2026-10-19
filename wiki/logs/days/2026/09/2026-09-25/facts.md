@@ -9,7 +9,7 @@ generated:
   at: 2026-09-26T08:10:42+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/25/runs/20260926T080809+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/manifest.json?versionId=26f9d830-7b9f-4a92-bc5e-15aa564cb875
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/calendar.md
   - id: doc-one-on-one
@@ -59,7 +59,7 @@ x-lifekernel:
 
 - **09-25 11:03** | 与揭熔阳私聊 | 揭熔阳为当晚交流预列议题，包括 API Key、对话 fork、团队 Skill 等基础设施，定时巡检，产品 sense，新技术引入时机，以及写作产品与社科同学的协同；这些是揭熔阳提出的议题，不等同于双方已经讨论或作出决定。[私聊](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
 - **09-25 22:00–09-26 00:00** | 日历与会议记录 | 上一窗口约定的 one-on-one 以“少坤中秋快乐噢”为题进入日历，汤少坤接受邀请；飞书另保存了一条同名会议记录，并关联“0925 中秋”、Release 和 AI4SS 文档。[上期事实](../2026-09-24/facts.md) [日历](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/calendar.md) [会议记录](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/vc.md)
-- **09-25 22:00** | 与揭熔阳私聊 | 揭熔阳记录了麦克风问题；本次采集没有妙记或逐字稿，无法恢复实际讨论过程。[私聊](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md) [manifest](../../../../../../data/daily_log/2026/09/25/runs/20260926T080809+0800/manifest.json)
+- **09-25 22:00** | 与揭熔阳私聊 | 揭熔阳记录了麦克风问题；本次采集没有妙记或逐字稿，无法恢复实际讨论过程。[私聊](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md) [manifest](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/manifest.json?versionId=26f9d830-7b9f-4a92-bc5e-15aa564cb875)
 - **09-26 02:51** | 云文档 | 飞书记录汤少坤在窗口内编辑“0925 中秋”；当前文档以技术与综合、产品、团队提升、产品分类、客户接待宣传和客户类型为骨架。由于没有上一份可比快照，无法确认各段具体在本次会面中新增了什么。[会面文档](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/doc_0925_%E4%B8%AD%E7%A7%8B.md)
 
 ### 当前状态
@@ -90,7 +90,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍为 `pending-acceptance`，本日报的 `complete` 只表示当前启用来源采集完成，不代表 PR、代码、合并、部署或全天生活均被完整观察。[manifest](../../../../../../data/daily_log/2026/09/25/runs/20260926T080809+0800/manifest.json)
-- 固定团队周报入口只取得标题，没有可用正文；本窗口也没有妙记。one-on-one 的实际讨论、决定和分工因此无法从本次证据恢复。[周报入口](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/weekly_report.md) [manifest](../../../../../../data/daily_log/2026/09/25/runs/20260926T080809+0800/manifest.json)
-- 云文档活动按小时聚合，且“0925 中秋”没有上一份可比快照；文档当前内容不能逐句归因为本窗口新增。[会面文档](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/doc_0925_%E4%B8%AD%E7%A7%8B.md) [manifest](../../../../../../data/daily_log/2026/09/25/runs/20260926T080809+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍为 `pending-acceptance`，本日报的 `complete` 只表示当前启用来源采集完成，不代表 PR、代码、合并、部署或全天生活均被完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/manifest.json?versionId=26f9d830-7b9f-4a92-bc5e-15aa564cb875)
+- 固定团队周报入口只取得标题，没有可用正文；本窗口也没有妙记。one-on-one 的实际讨论、决定和分工因此无法从本次证据恢复。[周报入口](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/weekly_report.md) [manifest](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/manifest.json?versionId=26f9d830-7b9f-4a92-bc5e-15aa564cb875)
+- 云文档活动按小时聚合，且“0925 中秋”没有上一份可比快照；文档当前内容不能逐句归因为本窗口新增。[会面文档](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/doc_0925_%E4%B8%AD%E7%A7%8B.md) [manifest](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/manifest.json?versionId=26f9d830-7b9f-4a92-bc5e-15aa564cb875)
 - 群聊包含明文账号密码，正式报告已省略秘密值；省略只避免二次扩散，不代表原消息中的凭据已轮换或撤销。[开发组](s3://lifekernel/data/daily_log/2026/09/25/runs/20260926T080809%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)

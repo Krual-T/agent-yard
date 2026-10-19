@@ -10,11 +10,14 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Iterable
 
+from daily_storage import StorageError
+
 from report_common import (
     RESERVED_DIRECTORIES,
     RESERVED_MARKDOWN,
     archived_source_path,
     daily_evidence_dir,
+    load_evidence_manifest,
     parse_frontmatter,
     parse_timestamp,
     period_window_for_id,
@@ -294,7 +297,7 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                             if referenced_runs - {run_id}:
                                 raise ValueError("archived source belongs to a different evidence run")
                             manifest_path = day_root / "runs" / run_id / "manifest.json"
-                            manifest = json.loads(manifest_path.read_text())
+                            manifest = load_evidence_manifest(project, manifest_path)
                             if archived_sources and (manifest.get("run_id") != run_id
                                                      or manifest.get("date") != target.isoformat()):
                                 raise ValueError("archive does not match this daily evidence run")
@@ -404,7 +407,11 @@ def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tup
     for path in paths:
         if path.name in RESERVED_MARKDOWN:
             continue
-        concept_errors, concept_warnings = validate_concept(path, bundle)
+        try:
+            concept_errors, concept_warnings = validate_concept(path, bundle)
+        except StorageError as exc:
+            errors.append(str(exc))
+            break
         errors.extend(concept_errors)
         warnings.extend(concept_warnings)
         if not concept_errors:
@@ -417,7 +424,7 @@ def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tup
         project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
         try:
             stat_archived_resources(project, archived_resources)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, StorageError) as exc:
             errors.append(str(exc))
     return errors, warnings
 

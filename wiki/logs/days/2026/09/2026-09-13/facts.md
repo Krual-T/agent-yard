@@ -9,7 +9,7 @@ generated:
   at: 2026-09-14T15:27:35+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/13/runs/20260914T152638+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/13/runs/20260914T152638%2B0800/manifest.json?versionId=f6e4f4ea-dda1-4414-81a5-6c2d8ff922dc
   - id: group-datgs
     resource: s3://lifekernel/data/daily_log/2026/09/13/runs/20260914T152638%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md
   - id: weekly-document
@@ -50,5 +50,5 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。[manifest](../../../../../../data/daily_log/2026/09/13/runs/20260914T152638+0800/manifest.json)
-- 本窗口没有汤少坤发出的群聊或私聊消息，也没有任务、视频会议或妙记记录。可见记录较少只说明当前信源覆盖有限，不能据此判断当天没有其他生活或工作活动。[manifest](../../../../../../data/daily_log/2026/09/13/runs/20260914T152638+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。[manifest](s3://lifekernel/data/daily_log/2026/09/13/runs/20260914T152638%2B0800/manifest.json?versionId=f6e4f4ea-dda1-4414-81a5-6c2d8ff922dc)
+- 本窗口没有汤少坤发出的群聊或私聊消息，也没有任务、视频会议或妙记记录。可见记录较少只说明当前信源覆盖有限，不能据此判断当天没有其他生活或工作活动。[manifest](s3://lifekernel/data/daily_log/2026/09/13/runs/20260914T152638%2B0800/manifest.json?versionId=f6e4f4ea-dda1-4414-81a5-6c2d8ff922dc)

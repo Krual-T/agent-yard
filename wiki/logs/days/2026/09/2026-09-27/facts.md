@@ -9,7 +9,7 @@ generated:
   at: 2026-09-28T08:08:53+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/27/runs/20260928T080654+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/manifest.json?versionId=e5d95891-9aa4-41e8-a382-48c6af196e22
   - id: doc-fayu
     resource: s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/doc_Fayu_%E4%B8%9A%E5%8A%A1%E4%B8%8E%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84.md
   - id: group
@@ -58,6 +58,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 未进入本次正式来源。这里的 `complete` 只表示当前启用来源采集完成，不代表代码活动或全天生活得到完整观察。[manifest](../../../../../../data/daily_log/2026/09/27/runs/20260928T080654+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 未进入本次正式来源。这里的 `complete` 只表示当前启用来源采集完成，不代表代码活动或全天生活得到完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/manifest.json?versionId=e5d95891-9aa4-41e8-a382-48c6af196e22)
 - 本窗口没有任务、日历、视频会议或妙记记录。[任务](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/tasks.md) [日历](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/calendar.md) [会议](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/vc.md) [妙记](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/minutes.md)
 - 云文档操作筛选只明确命中“打开”，且没有上一份可比快照；最近更新时间和当前正文不能进一步证明具体编辑内容或当日增量。[架构文档](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/doc_Fayu_%E4%B8%9A%E5%8A%A1%E4%B8%8E%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84.md)

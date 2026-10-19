@@ -9,7 +9,7 @@ generated:
   at: 2026-09-29T08:09:55+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/28/runs/20260929T080731+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/manifest.json?versionId=92b3dca5-9faa-4f15-b7bf-24c257c3bb3e
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/drafts/calendar.md
   - id: vc
@@ -119,7 +119,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 当前采集合同下的飞书来源成功封存；项目对话与 DATGS Git 未进入本次正式来源。这里的 `complete` 只表示当前启用来源采集完成，不代表代码活动或全天生活得到完整观察。[manifest](../../../../../../data/daily_log/2026/09/28/runs/20260929T080731+0800/manifest.json)
+- 当前采集合同下的飞书来源成功封存；项目对话与 DATGS Git 未进入本次正式来源。这里的 `complete` 只表示当前启用来源采集完成，不代表代码活动或全天生活得到完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/manifest.json?versionId=92b3dca5-9faa-4f15-b7bf-24c257c3bb3e)
 - 本窗口没有任务和妙记记录；会议列表中的三条记录缺少精确时间或会议内容，无法据此还原实际参会和讨论结论。[任务](s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/drafts/tasks.md) [妙记](s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/drafts/minutes.md) [视频会议](s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/drafts/vc.md)
-- 云文档筛选存在小时级精度限制；除 DARPA 入口图有明确创建时间外，其他文档没有上一份可比快照，当前正文不能直接视为当日新增。[manifest](../../../../../../data/daily_log/2026/09/28/runs/20260929T080731+0800/manifest.json)
+- 云文档筛选存在小时级精度限制；除 DARPA 入口图有明确创建时间外，其他文档没有上一份可比快照，当前正文不能直接视为当日新增。[manifest](s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/manifest.json?versionId=92b3dca5-9faa-4f15-b7bf-24c257c3bb3e)
 - 飞书文本中有图片占位、无效 JSON 和未转写语音，导致模型中断根因、部分排查细节及南网交接内容不能完整恢复。[DATGS 开发组](s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md) [与揭熔阳私聊](s3://lifekernel/data/daily_log/2026/09/28/runs/20260929T080731%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)

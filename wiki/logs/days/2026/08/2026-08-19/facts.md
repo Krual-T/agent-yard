@@ -9,7 +9,7 @@ generated:
   at: 2026-08-20T08:10:05+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/19/runs/20260820T080755+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/manifest.json?versionId=cbf53dd5-8834-4d48-9012-aa275542f733
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/calendar.md
   - id: doc-0810-0814
@@ -113,7 +113,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，失败和上下文缺口列表为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/19/runs/20260820T080755+0800/manifest.json)
+- manifest 将状态和覆盖均标记为 `complete`，失败和上下文缺口列表为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/manifest.json?versionId=cbf53dd5-8834-4d48-9012-aa275542f733)
 - 飞书任务与妙记均返回 0 条。日历记录一场 14:00 日程，群聊在 16:04 才出现会议开始消息，视频会议 draft 没有精确时间或正文，因此不能恢复当天同步会的真实时间、参与情况和结论。[任务](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/tasks.md)[日历](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/calendar.md)[妙记](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/vc.md)
-- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；两份云文档都没有上一份可比快照，所以当前正文摘录只能提供背景，不能判定为当天新增或修改。[manifest](../../../../../../data/daily_log/2026/08/19/runs/20260820T080755+0800/manifest.json)[周报文档](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/doc_0810___0814.md)[发布清单](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/doc__Release_0821_.md)
+- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；两份云文档都没有上一份可比快照，所以当前正文摘录只能提供背景，不能判定为当天新增或修改。[manifest](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/manifest.json?versionId=cbf53dd5-8834-4d48-9012-aa275542f733)[周报文档](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/doc_0810___0814.md)[发布清单](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/doc__Release_0821_.md)
 - 群聊和私聊中仍有未展开或未下载的图片，给自己的私聊还包含未解析的会议纪要附件；本报告没有据这些材料补写用量、故障、会议决定或责任归属。[群聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[开发群](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[私聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[个人 Note](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/p2p_%E6%B1%A4%E5%B0%91%E5%9D%A4.md)

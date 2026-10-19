@@ -9,7 +9,7 @@ generated:
   at: 2026-08-22T08:10:43+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/21/runs/20260822T080728+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/manifest.json?versionId=328a837a-dd73-4632-9dae-169c426b47c3
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/calendar.md
   - id: writing-intent
@@ -127,7 +127,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，采集失败为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/21/runs/20260822T080728+0800/manifest.json)
+- manifest 将状态和覆盖均标记为 `complete`，采集失败为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/manifest.json?versionId=328a837a-dd73-4632-9dae-169c426b47c3)
 - 固定团队周报入口只获取到标题，没有周期正文；Release 文档另有完整快照，但不能替代成员周报或证明每项进展的责任、合入与上线状态。[周报入口](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/weekly_report.md)[Release](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/release.md)
 - 日历有一场同步会，妙记为 0 条，视频会议只有关联信息，没有逐字稿、参会人明细和结论；任务列表为 0 条，因此不能从结构化任务恢复个人承诺，也不能把群聊待办自动归给汤少坤。[日历](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/calendar.md)[妙记](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/vc.md)[任务](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/tasks.md)
-- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；《运行机制与设计复盘》和 Release 文档均无上一份可比快照，当前正文只能提供状态背景，不能全部认定为当天新增。[manifest](../../../../../../data/daily_log/2026/08/21/runs/20260822T080728+0800/manifest.json)[复盘文档](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/doc_%E8%BF%90%E8%A1%8C%E6%9C%BA%E5%88%B6%E4%B8%8E%E8%AE%BE%E8%AE%A1%E5%A4%8D%E7%9B%98.md)[Release](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/release.md)
+- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；《运行机制与设计复盘》和 Release 文档均无上一份可比快照，当前正文只能提供状态背景，不能全部认定为当天新增。[manifest](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/manifest.json?versionId=328a837a-dd73-4632-9dae-169c426b47c3)[复盘文档](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/doc_%E8%BF%90%E8%A1%8C%E6%9C%BA%E5%88%B6%E4%B8%8E%E8%AE%BE%E8%AE%A1%E5%A4%8D%E7%9B%98.md)[Release](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/release.md)

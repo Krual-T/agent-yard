@@ -9,7 +9,7 @@ generated:
   at: 2026-08-30T09:42:06+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/29/runs/20260830T094036+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/manifest.json?versionId=0f9cd68c-0e07-4cef-bc71-017ad6e913d3
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/calendar.md
   - id: doc-datgs-assistant-agent-runtime
@@ -97,8 +97,8 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/29/runs/20260830T094036+0800/manifest.json)
+- manifest 将采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/manifest.json?versionId=0f9cd68c-0e07-4cef-bc71-017ad6e913d3)
 - 本窗口未采集到群聊消息、日历日程、飞书任务或妙记；唯一视频会议只有 00:22 的列表记录，没有正文，因此无法恢复午夜通话中的具体讨论和决定。[日历](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/vc.md)
 - 两份云文档都没有上一份可比较快照；报告仅把当前正文当作采集时状态，将有明确时间和作者的评论作为本窗口动作，不把整份文档内容当作当日新增。[重构计划](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[前端差异](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/doc_%E6%99%BA%E8%83%BD%E6%92%B0%E5%86%99%E5%89%8D%E7%AB%AF_%E9%87%8D%E6%9E%84%E5%90%8E%E4%B8%8D%E5%8F%AF%E6%BB%A1%E8%B6%B3%E9%A1%B9%E4%B8%8E%E6%9B%BF%E4%BB%A3%E8%B7%AF%E5%BE%84.md)
-- 上游 Drive 编辑与评论筛选按整点聚合，子小时边界可能包含相邻文档活动；本窗口引用的文档打开和评论时间受此精度限制，私聊时间不受此限制。[manifest](../../../../../../data/daily_log/2026/08/29/runs/20260830T094036+0800/manifest.json)[重构计划](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[前端差异](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/doc_%E6%99%BA%E8%83%BD%E6%92%B0%E5%86%99%E5%89%8D%E7%AB%AF_%E9%87%8D%E6%9E%84%E5%90%8E%E4%B8%8D%E5%8F%AF%E6%BB%A1%E8%B6%B3%E9%A1%B9%E4%B8%8E%E6%9B%BF%E4%BB%A3%E8%B7%AF%E5%BE%84.md)
+- 上游 Drive 编辑与评论筛选按整点聚合，子小时边界可能包含相邻文档活动；本窗口引用的文档打开和评论时间受此精度限制，私聊时间不受此限制。[manifest](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/manifest.json?versionId=0f9cd68c-0e07-4cef-bc71-017ad6e913d3)[重构计划](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[前端差异](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/doc_%E6%99%BA%E8%83%BD%E6%92%B0%E5%86%99%E5%89%8D%E7%AB%AF_%E9%87%8D%E6%9E%84%E5%90%8E%E4%B8%8D%E5%8F%AF%E6%BB%A1%E8%B6%B3%E9%A1%B9%E4%B8%8E%E6%9B%BF%E4%BB%A3%E8%B7%AF%E5%BE%84.md)
 - 私聊包含一张未转换为可独立核验文本的图片；报告只使用图片前后的文字，没有把图片内容提升为事实。[私聊](s3://lifekernel/data/daily_log/2026/08/29/runs/20260830T094036%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
