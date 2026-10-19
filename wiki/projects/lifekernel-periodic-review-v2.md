@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: historical-review-backfill-paused-20261020
+    resource: conversation://codex/01a154c5-9d52-7850-9701-a54ab038238c
+    author: human:tang-shaokun
   - id: report-storage-layout
     resource: ../decisions/lifekernel-data-placement.md
     author: process:lifekernel
@@ -205,7 +208,9 @@ sources:
 
 1. 截至2026-10-18上午，10月2—17日个人复盘均已收尾并生成日报；17日的复盘于18日11:43收尾，日报于11:46发布。此次实查 `daily_review.py plan` 的 `prepare`、`awaiting_user`、`ready_to_write` 均为空，没有等待本人补聊或已经收尾却尚未成稿的日期。18日窗口尚未闭合，不算欠账。个人复盘完成与下项证据补齐分别跟踪，后续按实际plan恢复，不要求本人重聊已结束日期。[17日完成状态](s3://lifekernel/data/daily_log/2026/10/17/review/manifest.json) [本次核查](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
 2. 2—7日限定来源补读与正式接入已完成；4—7日收尾沿用原sealed证据，没有重采或重发通知。本人10月10日回看时明确的毕业优先、开题倾向及其阻力保留实际陈述日期，权威记忆见[学业规划](hhu-masters-research-planning.md)，不倒算为4—7日已作出的决定。旧失败现场保留。
-3. 2026-10-18上午按当前来源合同实查，08-30至10-01仍列入历史补齐，10-02至10-15仍列入已发布报告的证据待补范围，其中包含新接入DARPA前后端Git后的覆盖差异；不能因个人复盘收尾或旧合同下的complete就声称当前合同欠账清零。周报扫描从W40起仍受下级覆盖阻塞，月报当次扫描没有到期目标或阻塞。旧七日影子、10-05归因修复等历史现场保留；补齐由助手按实际覆盖恢复，不要求本人重复讲经历，也不阻止先基于已有记录交流本周。[本次扫描](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab) [来源配置](../../.agents/skills/periodic-review/sources/projects.json)
+3. **当前历史补证暂停。** 2026-10-20 本人在解释新增来源与旧日报覆盖的讨论中明确说“先不补旧日报”；本轮不补10月2—15日，也不合入相关刷新入口修复候选。新增来源可以补充旧回顾，但原来源范围内的日报与本人收尾仍有效，扫描列出的新合同覆盖差异不表示本人需要重做复盘。18、19日的新材料准备继续。[本人选择](conversation://codex/01a154c5-9d52-7850-9701-a54ab038238c)
+
+   历史扫描背景：2026-10-18上午，08-30至10-01列入历史补齐，10-02至10-15列入已发布报告的证据待补，其中包含新接入DARPA前后端Git后的覆盖差异。该次周报扫描从W40起受下级覆盖阻塞，月报无到期目标或阻塞。旧七日影子与10-05归因修复现场保留；这些记录不构成暂停期间继续补写的指令。[当时扫描](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab) [来源配置](../../.agents/skills/periodic-review/sources/projects.json)
 4. 助手核查来源、归因、时间和实际提要接入；本人通过具体内容反馈阅读价值。没有反馈不算体验通过，也不暂停已授权采集。每次收尾后回执日期与报告链接，明确区分材料准备、对话收尾和报告完成。
 5. 根据实际参与和阅读反馈，再决定周、月、年的独立用途与是否需要另设对话环节。
 
