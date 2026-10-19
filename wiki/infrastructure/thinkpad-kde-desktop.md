@@ -6,8 +6,17 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T10:17:45+08:00
+  at: 2026-10-19T10:28:00+08:00
 sources:
+  - id: removal-dependency-simulation
+    resource: command://local/2026-10-19-gnome-removal-simulation
+    author: system:local
+  - id: gnome-keyring-startup
+    resource: https://wiki.gnome.org/Projects/GnomeKeyring/RunningDaemon
+    author: GNOME
+  - id: kwallet-import-and-login
+    resource: https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html
+    author: KDE
   - id: owner-ac-lid-request
     resource: conversation://lifekernel/2026-10-19-kde-ac-lid-no-suspend
     author: human:tang-shaokun
@@ -39,7 +48,7 @@ sources:
 | 对象 | 已确认的事实与影响 | 建议及验证方式 |
 | --- | --- | --- |
 | 合盖与闲置休眠 | 原 GNOME 的插电、用电池闲置动作均为 `nothing`，`logind.conf` 的合盖动作也为 `ignore`。KDE PowerDevil 接管后，初次检查发现插电合盖及闲置 15 分钟均会挂起；日志确认 09:38、09:39、09:42 合盖后实际睡眠，最后一次于 10:09 恢复。 | 10:16 已关闭插电合盖挂起与空闲自动挂起，并完成配置重载与运行态核验；电池策略保持原值。当前规则、验证边界及回退见下方“插电常驻策略”。 |
-| Chrome / ChatGPT 钱包 | 两个应用都在本次 KDE 会话中请求 KWallet，日志含应用名和 `using kwallet without parent window`。KWallet 未列出已创建的钱包；原 GNOME Secret Service 仍由 `gnome-keyring-daemon` 提供，默认 `login` 集合为已解锁。Chromium 会按桌面环境自动选择凭据后端。 | 建议这两个已有应用继续使用原 GNOME 后端，在各自入口统一添加 `--password-store=gnome-libsecret`。Chrome 临时启动测试成功；ChatGPT 需结束正在进行的工作后重启验收。原钱包、浏览器资料和加密数据应保留。 |
+| Chrome / ChatGPT 钱包 | 两个应用都在本次 KDE 会话中请求 KWallet，日志含应用名和 `using kwallet without parent window`。KWallet 未列出已创建的钱包；原 GNOME Secret Service 仍由 `gnome-keyring-daemon` 提供，默认 `login` 集合为已解锁。Chromium 会按桌面环境自动选择凭据后端。 | 若保留独立的 GNOME Keyring，可在这两个应用的启动入口统一指定 `--password-store=gnome-libsecret`，同时验收服务启动、解锁和旧数据读取；卸载 GNOME 桌面本身不要求迁移这个服务。若连 Keyring 也要移除，则先验证逐应用的一次性凭据迁移，不能只改入口。Chrome 临时启动测试成功，旧数据可读性与 ChatGPT 重启尚未验收；详见下方“GNOME 卸载与配置接续方案”。 |
 | Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 禁用残留 Flatpak 启动项，保留原生入口及 Rime 词库、方案。当前英文状态属于输入法切换状态，不能单独认定中文输入失败；实际中文候选与提交仍需应用内验收。 |
 | Snap 主题提示 | Snapd 查询显示 GTK `Breeze`、鼠标 `breeze_cursors`、声音 `freedesktop` 均为 `installed`；图标 `breeze`、`breeze-dark` 为 `available`，尚未安装。09:18 的补装尝试返回 `access denied`，09:33 切换深色图标后再次提示缺失。 | 补装 `icon-theme-breeze`，随后检查 Firefox 等 Snap 的 `icon-themes` 内容连接及主题 API；该包已通过 Snapd 商店查询确认存在、使用 strict confinement。主要影响 Snap 外观。 |
 | HHU 自动登录 | `hhu-login.timer` 已启用，启动约 2 分钟后及每约 10 分钟检查；NetworkManager dispatcher 在目标无线连接建立时触发同一服务。09:35 左右只读网关检查到登录成功页；10:09:48 唤醒后，既有服务实际重新提交认证并记录 `Login successful!`、退出码 0。 | 功能验证通过，保留现有 timer + dispatcher。`hhu-login.service` 是 oneshot，执行后 `inactive` 正常；停用的 `hhu-monitor.service` 不表示当前触发链失效。本轮未人为断网、注销校园网或重跑登录。 |
@@ -47,6 +56,29 @@ sources:
 | ChatGPT 自启动 | 应用菜单的用户级 `chatgpt.desktop` 带有本人要求的 `CODEX_CLI_PATH`；`~/.config/autostart/chatgpt.desktop` 只执行 `/usr/bin/chatgpt`，两个入口配置不一致。 | 将自启动与菜单入口的 CLI 覆盖及凭据后端统一；以重启后的实际后端可执行路径和版本验收，不能仅凭 desktop 文件认定运行版本。 |
 
 钱包选择机制见 [Chromium 官方文档](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md)。Snap 弹窗的检测和安装行为见 [Canonical 主题监测代码](https://github.com/canonical/snapd-desktop-integration/blob/main/src/sdi-theme-monitor.c)。
+
+## GNOME 卸载与配置接续方案
+
+2026-10-19，汤少坤质疑逐应用修补是否解决了根本问题，提出“不必迁移”或“写脚本同步到 KDE”的可能性，随后补充“gnome 可能要卸载了”。目前尚未确定卸载范围，也未授权执行卸载；不能把这一表述记成已决定删除全部 GNOME 组件。[本轮讨论](conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26)
+
+Jarvis 当前建议是：让 KDE 接替桌面与登录入口，共用的数据继续原位使用；保留独立的 GNOME Keyring 是可选的长期方案，不依赖 GNOME Shell。若本人希望同时移除 Keyring，再评估按应用验证的一次性迁移到 KWallet。持续同步两套凭据库会增加格式映射、更新与删除冲突，旧桌面准备停用时缺少持续维护两份配置的收益。
+
+10:26—10:27 的包依赖和模拟事务确认：
+
+- 当前登录管理器仍为 GDM，`sddm` 未安装。GDM 明确依赖 `gnome-shell`；模拟移除 `ubuntu-desktop`、`ubuntu-desktop-minimal`、`ubuntu-session`、`gnome-shell` 会连带删除 GDM 及相关扩展，共 10 个包。因此实际卸载前应先安装并配置替代登录管理器，例如 SDDM，并验证能够进入 Plasma。
+- `gnome-keyring` 的包依赖不要求保留 GNOME Shell。模拟同时保留 Keyring、引入 `sddm` 和 `sddm-theme-breeze`、移除上述 GNOME 桌面包，依赖解析成功；这仅证明包组合可成立，尚未验证新登录入口与钥匙串解锁。模拟事务还选择了 Keyring 相关更新，不能直接把输出当作已经批准的实际安装范围。
+- 移除桌面元包后，APT 把大量软件标为自动安装且不再需要，其中包括字体、指纹、打印和其他应用组件。后续清理应先确认仍需的软件及其安装标记，不能把这份候选列表直接全部删除。本轮没有执行安装、卸载、`autoremove` 或登录管理器切换。
+
+| 对象 | 接续方式 |
+| --- | --- |
+| HHU 自动登录、Fcitx / Rime、Chrome 资料目录 | 使用现有系统服务和用户数据，不复制到另一份“KDE 配置”。HHU 权限和输入法残留入口按已发现的问题修复。 |
+| 登录入口 | 先让 SDDM 等替代管理器承担登录、会话选择及所需的自动登录，再移除 GDM 与 GNOME Shell。 |
+| 电源、锁屏、快捷键、主题 | 只转换确认需要继承的行为，写入 KDE 对应配置。插电常驻策略已经单独完成，不用旧 GNOME 值覆盖该成果。 |
+| 凭据 | 选定稳定的服务和应用入口，并验证启动与解锁。保留 Keyring 时沿用原库；移除 Keyring 时先做按应用验收的一次性迁移。 |
+
+脚本适合承担已确定范围的配置对齐：先列出差异、备份待改设置，按明确映射写入 KDE，重复运行不产生重复入口，并提供恢复方式。它不应常驻同步整个 `~/.config`，也不能把两个钱包文件直接互拷。KWallet 官方导入说明针对自身钱包及归档，未提供可据此承诺 GNOME 凭据无损迁入的通用步骤；应用使用的条目和密钥是否兼容仍需验证。[KWallet 官方说明](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html)
+
+自动登录和钱包解锁需要一起处理：常规 PAM 解锁依赖用户登录时输入的密码，无密码登录不能仅靠“钱包密码与登录密码一致”保证解锁。当前 GNOME Keyring 已解锁只反映本次会话，不能推断切换到 SDDM 或下次自动登录后仍会自动解锁。[GNOME 启动机制](https://wiki.gnome.org/Projects/GnomeKeyring/RunningDaemon)
 
 ## 插电常驻策略
 
