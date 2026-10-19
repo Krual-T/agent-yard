@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-worktree-lifecycle-20261019
+    resource: conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204
+    author: human:tang-shaokun
   - id: unified-startup-20261016
     resource: ../research/darpa/2026-10-16-unified-startup.md
     author: system:jarvis
@@ -39,17 +42,19 @@ sources:
 
 # DARPA 开发机前后端联调环境
 
-## 开发位置与工作树约定（2026-10-15）
+## 开发位置与工作树约定（2026-10-19）
 
 汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、提交和合入开发分支；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
 
 新任务默认从目标仓库的 `develop` 创建 `dev/<任务名>` 分支。自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
 
-本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 和开发机 `/home/tsk/.codex/AGENTS.md` 保存通用开发规则及 DARPA 开发机规则入口；两台机器的 `config.toml` 均设置 `[desktop].git-branch-prefix = "dev/"`。开发机 fullstack 与后端的根 `AGENTS.md` 保存项目规则。最初的开发位置与命名提交分别为 `53108b6` 和 `75e0416`，当时配置解析、其余设置一致性、两份用户级规则一致性及文档提交门禁通过，原有暂存修改保持原样。
+开发协作规则统一维护在 LifeKernel 的 [`.agents/development.md`](../../.agents/development.md)。本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 读取主工作区中的该文件；开发机 `/home/tsk/.codex/AGENTS.md` 读取 `/home/tsk/.codex/lifekernel/development.md` 部署副本。开发机副本随规则修改同步，不单独维护；两台机器的分支前缀继续为 `dev/`。fullstack 与后端的项目 `AGENTS.md` 保留项目具体入口。
 
-同日本人授权补全任务完成后的合入要求：本次涉及的仓库在必要验证和提交完成后，主动合入开发机对应主工作区的 `develop`，并核对目标分支已包含任务提交。目标分支前进时，在任务工作树整合更新、处理含义明确的常规冲突并验证最终版本；无关未提交修改保持原样。目标不明、业务取舍无法判断、必要验证失败或会覆盖他人工作时说明实际阻塞。本人或项目明确要求暂不合并或走审阅流程时按该要求交付。开发服务按下节主动重启；推送及其他环境的部署或重启按已有授权执行。[本人要求](conversation://lifekernel/2026-10-15-worktree-integration-policy)
+2026 年 10 月 19 日本人明确：开发任务统一使用工作树，完成后主动合入 `develop` 并清理工作树，并指定规则放在 LifeKernel。必要的开发服务更新与工作树回收均纳入完成条件，回收时保留 Git 分支与提交；未交付内容和运行占用按规则处理。[本人要求](conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204)
 
-本次规则通过开发机 `dev/worktree-integration-policy` 分支实施，工作树为 `/home/tsk/projects/worktrees/darpa/worktree-integration-policy/darpa_fullstack` 及其后端子目录。fullstack 提交 `51f13edc`、后端提交 `8204ba16` 已分别快进合入主仓库 `develop`；两份用户级规则一致，文档差异检查及后端文档提交门禁通过，目标分支包含关系核对通过。主仓库原有 `.vscode/settings.json` 修改保留。本次未推送、部署或重启服务；跨任务遵循效果继续从后续真实开发任务观察。[实施核对](command://ssh/fayu-dev-tsk/2026-10-15-worktree-integration-policy)
+10 月 19 日实读现有启动入口：后端 `app.sh` 使用所在目录的 `.venv/bin/python`；前端使用所在目录的 `node_modules`；端口配置分别读取后端 `.env` 和前端 `.env.local`。新工作树不会自动继承这些未跟踪目录与文件。现有依赖准备入口为后端 `uv sync --locked`、前端 `pnpm install --frozen-lockfile`，同一用户的包管理器缓存可以复用。服务脚本沿用配置中的数据库、Redis 等依赖，不自动创建隔离实例；开发验证使用项目允许的可丢弃资源。本轮未修改依赖环境、业务数据或运行服务。
+
+10 月 15 日首次开发位置与命名提交分别为 `53108b6` 和 `75e0416`；随后 fullstack `51f13edc`、后端 `8204ba16` 补全主动合入要求并进入各自主仓库 `develop`。当时两份用户级规则一致，文档差异检查及后端文档提交门禁通过，主仓库原有 `.vscode/settings.json` 修改保留。[历史实施核对](command://ssh/fayu-dev-tsk/2026-10-15-worktree-integration-policy)
 
 量化追踪流程已退役，旧改进项已按本人要求删除，见[退役记录](lifekernel-evolution-effectiveness.md)；开发位置、分支命名与任务收尾规则继续有效。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
 

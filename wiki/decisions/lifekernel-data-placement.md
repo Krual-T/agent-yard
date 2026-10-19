@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-10-19T15:07:46+08:00
 sources:
+  - id: owner-development-rules-location-20261019
+    resource: conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204
+    author: human:tang-shaokun
   - id: object-storage-target-20261019
     resource: conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485
     author: human:tang-shaokun
@@ -77,7 +80,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 ## 进入 Git
 
-- 项目指令、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。
+- 项目指令、开发协作规则、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/development.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。开发协作正文按本人 2026 年 10 月 19 日要求在 LifeKernel 统一维护，用户级 `AGENTS.md` 仅提供读取入口，其他主机使用同步部署副本。[本人要求](conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204)
 - LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - 项目级 Codex 配置、固定上游模型目录与已启用的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。包括为保持 Jarvis 指令优先级所需的版本化模型兼容覆盖、固定上游 baseline、当前带版本号的提示词、稳定激活软链接、`CHANGELOG.md` 和来源声明；精确旧版本与差异由 Git 历史保存，不含原始回答批量转储。
