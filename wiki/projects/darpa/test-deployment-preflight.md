@@ -1,12 +1,24 @@
 ---
 type: Deployment Assessment
-title: DARPA 测试环境部署准备
-description: 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72；沙箱会话上限 10、创建并发 5、运行容器上限 25，前端发布仍暂停
+title: DARPA 测试环境部署
+description: "2026-10-19 PR #12、#33 已合并，test 前后端发布并通过登录、知识库、Agent 沙箱、SSE、Taskiq 与 Langfuse 验收"
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T15:59:53+08:00
+  at: 2026-10-19T17:28:58+08:00
 sources:
+  - id: deployment-worktree-cleanup
+    resource: command://ssh/fayu-dev-tsk/2026-10-19-test-deploy-worktree-cleanup
+    author: system:remote
+  - id: release-0850-acceptance
+    resource: command://ssh/darpa-test/2026-10-19-release-20261019T0850Z
+    author: system:remote
+  - id: merge-and-resume-authorization
+    resource: conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115
+    author: human:tang-shaokun
+  - id: merged-pr-record
+    resource: ../../research/darpa/pr-20261019/README.md
+    author: process:codex
   - id: sandbox-capacity-update
     resource: command://ssh/darpa-test/2026-10-19-sandbox-limits-1558
     author: system:remote
@@ -51,9 +63,41 @@ sources:
     author: system:remote
 ---
 
-# DARPA 测试环境部署准备
+# DARPA 测试环境部署
 
-## 当前发布状态：2026-10-19 15:35，沙箱配置于 15:59 更新
+## 当前发布状态：2026-10-19，前后端发布与验收完成
+
+按本人要求合并前端 #12、后端 #33，复用开发机已有工作树发布合并后的 main。本轮没有新建工作树。两个 PR 的合并版本与上一轮已验证源码完全一致，正式版与 demo 均重新构建；[PR 版本及验证记录](../../research/darpa/pr-20261019/README.md)保存合并详情。
+
+| 服务 | 源码与运行位置 | 访问入口 |
+| --- | --- | --- |
+| 正式前端 | fullstack `1249476d4076ea40b72f648699383b4f480b3f5b`；PM2 `darpa-frontend`，`/root/darpa_frontend`；BUILD_ID `ntUugNWIPaH7tjooSPDb4` | `http://123.56.234.128:5000/login` |
+| demo | 同一 fullstack 版本；独立 demo 构建，PM2 `darpa-frontend-demo`，`/root/darpa_frontend_demo`；BUILD_ID `4kLzvGPqSTJHcdfH0g_g-` | `http://123.56.234.128:51888/simulator` |
+| 后端 | backend `d37c5e1503e3f8619b336d84cfc9aabe7a605765`；`/root/.darpa-deploy/releases/darpa-backend/d37c5e1503e3-20261019T0850Z` | `http://123.56.234.128:6006` |
+
+后端由 `darpa-backend.service` 调用 `app.sh run` 统一管理，16:55:09 启动，主 PID `3030781`、8 个子进程就绪，收尾核查 `NRestarts=0`。旧 Celery worker、beat 保持停止和禁用。数据库迁移版本继续为 `20261018_0058`，本轮没有执行迁移或再次清空 Redis。
+
+保留 15:59 已确认的配置：Redis broker / backend / cache 分别为 **70 / 71 / 72**，连接端口 **6379**；`API_WORKERS=2`、`TASKIQ_WORKER_CONCURRENCY=2`、`TASKIQ_MAINTENANCE_CONCURRENCY=1`；沙箱创建并发 **5**、全局会话额度 **10**、运行容器上限 **25**、预警阈值 **20**。新 release 复制当前运行版 `.env`、`production.env` 与 RSA key，配置文件仍为 `root:root`、`0600`。知识文件继续使用 `/root/.darpa-deploy/shared/knowledge/objects`，运行数据继续使用 `/root/.darpa-deploy/shared/runtime/`。
+
+实际验收结果：
+
+- 既有账号登录成功；匿名 `/api/health` 为 401，认证后为 200、`database=connected`。readiness 中数据库、Redis、broker、storage、dispatcher 全部 ready。会话、公开反演、新闻接口均返回 200；应用目录中的 `general/default`、`benchmarking/default` 均显示“专业版”。
+- 从主知识库抽查三个已有文件，下载长度分别为 47,431、64,991、79,688 字节，均与资源记录一致；关键词检索返回 3 条结果，`degradations=[]`。列表中的「【Test】DARPA项目与公告知识库」当前为空，实际数据来自共用主知识库 `3b310c70-d348-4d11-ad19-830b988f7004`。
+- demo 的 83 条公开反演记录及详情九问通过；平行对话、对标、进展预测、技术溯源、预算页面及指定图片检查通过。正式版匿名技术溯源接口仍为 401。正式版 14 个、demo 15 个页面引用的 JS/CSS 资源全部返回 200，两套前端的认证健康代理均为 200；公网入口也均为 200。
+- 通过正式前端创建真实 Agent 回合，成功调用一次 `bash` 沙箱工具计算并返回 `DARPA_TEST_DEPLOY_5`；SSE 收到增量、状态及 `stream_end=completed`。验收会话 `e59f0fa2-fac9-49ec-8f08-f0ff452d7b86` 已经由业务 API 删除，17:11 按该会话的精确归属释放了容器和 Redis 状态。
+- 向既有 Taskiq worker 投递 `sandbox.cleanup_expired_sessions`，任务 `e9f9deb5bdd04fe194dd4973a89c7ac0` 成功消费完成。验收后九个 Stream 无积压、pending、lag。17:11 收尾时新出现一条活跃 Agent 租约，因此没有继续执行停机或全局清理。
+- 开发机 Langfuse 收到上述验收会话的观察记录，环境为 `test`。当前实例采用 v4 `events_only` 模式，查询入口为 `/api/public/v2/observations`；旧 `/api/public/traces` 在此模式下返回 404，不能据此判定采集失败。
+- 后端及两次前端切换均核对非目标 PM2 服务和非目标监听进程，保持不变。Squid 持续 healthy。收尾资源快照：可用内存约 2.6 GiB、根分区剩余约 29 GiB；未执行十会话并发压测，也未扩展到批量文件上传、OCR 或模型回答质量评测。
+
+本次证据和操作脚本位于 test 的 `/root/.darpa-deploy/audit/release-20261019T0850Z/`，包括后端检查、端到端检查、Langfuse 查询、沙箱清理与服务前后快照。前端切换日志分别位于 `/root/.darpa-deploy/incoming/darpa-frontend/release-20261019T0850Z/` 和对应 `darpa-frontend-demo` 目录。
+
+开发机的构建制品、测试日志、操作脚本、所需配置与源码状态已归档至 `/home/tsk/projects/darpa_fullstack/deploy/artifacts/preserved-test-deploy-20261019/`，其中保留两次 release 的目录和 `worktree-state.tar.gz`；归档根目录权限为 `0700`，所在路径被 Git 忽略。后端测试生成的只读目录残留整体移入该归档的 `backend-remnants/`，可继续取回；依赖与构建缓存可重新生成。
+
+17:28 已完成两层临时工作树回收，核对前后端 `git worktree list` 均仅剩开发主目录，`/home/tsk/projects/worktrees/darpa/test-deploy-20261019/` 已移除。回收前确认提交已包含于 main、工作树无未交付修改、没有进程或容器挂载占用。两边 `dev/test-deploy-20261019` 分支与提交继续保留；开发主目录仍为原 develop，前端已有 `.vscode/settings.json` 修改保持原样。
+
+上一后端 release `836867196a66-20261019T0710Z` 继续保留；切换前 systemd unit 保存在本次 audit 的 `darpa-backend.service.before`。两套前端旧文件及运行依赖分别保存在 `/root/.darpa-deploy/backups/darpa-frontend/release-20261019T0850Z/`、`/root/.darpa-deploy/backups/darpa-frontend-demo/release-20261019T0850Z/`。需要恢复时按既有部署流程切换整套文件和 unit；业务数据库与持久数据独立保留。预检发现的 Nginx 可疑规则与 HTTPS 入口仍为独立运维事项，本次沿用既有端口。
+
+## 升级准备历史：15:35 暂停，15:59 更新沙箱容量
 
 本人明确确认 test 暂无用户，授权备份并清空 Redis 70 / 71 / 72、拉取最新代码并重新部署前后端。本次按远程 `main` 准备发布。本人再次询问新增工作树的用途后，后续部署操作暂停，以下为暂停时的实际状态；沙箱容量已按之后的本人要求更新。[发布会话](conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115) [沙箱配置要求](conversation://codex/01a1530a-e55d-7c30-851d-4392e34547d9)
 
@@ -190,4 +234,4 @@ Nginx 配置语法检查通过；443 没有本机监听，现有 DARPA 通过公
 4. 安排共享资源的维护窗口，暂停投递并确认 Celery 排空，切换统一 Taskiq 后端，再依次更新两个前端。
 5. 验证登录、知识库检索、附件解析、Agent 对话与沙箱、后台任务完成及失败恢复；同时核对同机其他业务未受影响。
 
-本轮已按本人授权完成三组配置文件写入，后续发布、Redis 修改和服务重启尚未执行。
+以上预检章节保留当时的检查依据；当前运行版本与完成状态以本文开头的发布记录为准。

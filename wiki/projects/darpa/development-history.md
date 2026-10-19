@@ -42,11 +42,13 @@ sources:
 
 # DARPA 开发环境历史与提交映射
 
-## 2026-10-19 develop 新增改动 PR
+## 2026-10-19 develop 新增改动合并
 
 按本人要求，将 develop 中尚未进入 main 的内容分别创建为[前端 PR #12「【Feat】完善 Agent 调试台历史筛选与会话归属」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/12)和[后端 PR #33「【Opt】统一主助手显示名称并整理模块待办」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/33)。前端覆盖跨应用历史筛选、会话内容与归属保留、助手选择保存及配套测试；后端覆盖主助手显示名称统一为“专业版”，以及模块待办规则和知识库验收状态。
 
-复用开发机 `test-deploy-20261019` 嵌套工作树，两个 PR 分支分别整合当前 main，源码与原 develop 完全一致；发布提交为前端 `e6f37773`、后端 `e207d482`。两个来源分支已推送，云效读回均为 `TO_BE_MERGED`、`NO_CONFLICT`，目标均为 main。主目录 develop 保留原位置，前端原有 `.vscode/settings.json` 修改保留。本轮没有合并 PR 或重启业务服务，test 部署继续暂停。分支、完整验证结果和正文见[本次发布记录](../../research/darpa/pr-20261019/README.md)。
+复用开发机 `test-deploy-20261019` 嵌套工作树，两个 PR 分支分别整合 main，源码与原 develop 完全一致；来源提交为前端 `e6f37773`、后端 `e207d482`。本人随后授权合并并继续 test 部署，16:44 两个 PR 均以保留历史的方式合入 main，合并提交为前端 `1249476d`、后端 `d37c5e15`。合并后源码与已验证版本一致，两边来源分支保留。
+
+test 已部署这两个 main 版本；运行与验收结果见[测试环境记录](test-deployment-preflight.md)。开发主目录 develop 保留原位置，前端原有 `.vscode/settings.json` 修改保留。分支、完整验证结果和正文见[本次发布记录](../../research/darpa/pr-20261019/README.md)。
 
 ## 2026-10-17 前后端 PR
 
@@ -54,7 +56,7 @@ sources:
 
 同日追加核对分支关系：提交 PR 时，两个独立发布分支改名为 `user/tangshaokun/20261017_feat_darpa_platform`，开发主目录的 `develop` 保留。后续从 develop 挑选提交，以 `cherry-pick -x` 加入 PR；前端评测 UI、应用目录、知识工具展示的对应提交分别为 `b8c87acb → b7315793`、`7a820e6e → 5bf959ff`、`f9066402 → f9c72961`，后端应用目录与研究工具修复分别为 `e10dd55d → e83f5623`、`ba936aaf → f61ca9af`。提交号不同不能单独证明功能缺失，须结合最终文件内容判断。[PR 操作记录](../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)
 
-两套远程 main 与各自最终 PR 分支的文件内容完全一致。开发主目录的 develop 分别为前端 `f9066402`、后端 `ba936aaf`，仍有未纳入 PR 的内容：前端 15 个文件的差异包括调试台历史按应用／助手筛选、隐藏助手 URL 参数、会话范围处理及对应测试和说明；后端 5 个文件的差异为两个主助手显示名称调整成“专业版”，以及模块待办与开发说明。因此当前 develop 保留额外开发成果，main 保存这次 PR 选定的发布范围，不能直接按“develop 已落后”处理。核查没有移动分支、合并代码或重启开发服务。[Git 历史与文件差异核查](command://ssh/fayu-dev-tsk/2026-10-19-release-branch-comparison)
+当时两套远程 main 与各自最终 PR 分支的文件内容完全一致。开发主目录的 develop 分别为前端 `f9066402`、后端 `ba936aaf`，仍有未纳入这两个 PR 的内容：前端 15 个文件的差异包括调试台历史按应用／助手筛选、隐藏助手 URL 参数、会话范围处理及对应测试和说明；后端 5 个文件的差异为两个主助手显示名称调整成“专业版”，以及模块待办与开发说明。该次核查确认 develop 保留额外开发成果，没有移动分支或重启服务；这些新增内容随后通过上节的 #12、#33 合入 main。[Git 历史与文件差异核查](command://ssh/fayu-dev-tsk/2026-10-19-release-branch-comparison)
 
 2026-10-18 回顾 17 日几轮 PR 改写时，汤少坤明确将其理解为“在一起把这批工作的思路理清”。这补充了本人对协作过程的体验：讨论帮助组织这批工作的思路，不能仅凭多轮修改将其归为返工。本人没有逐轮评价效率，也未将本次经历推广为一般偏好。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
