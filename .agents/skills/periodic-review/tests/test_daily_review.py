@@ -239,6 +239,49 @@ class DailyReviewTests(unittest.TestCase):
         self.assertTrue(review.notify_review(self.project, self.bundle, self.target)["already_sent"])
         self.assertTrue(review.publication_errors(self.bundle, self.target, self.period, [], facts=True))
 
+    def test_closed_complete_review_can_repair_a_new_required_component(self):
+        old_status = {"project": {"status": "complete", "components": {"codex": {"status": "complete"}}}}
+        self.evidence["source_status"] = old_status
+        write_json(self.run / "manifest.json", self.evidence)
+        self.prepare()
+        self.close()
+        review.mark_completed(self.bundle, self.target)
+        original = review.read_review(self.bundle, self.target)
+        original["notification"] = {"message_id": "om_already_sent"}
+        review.save_review(self.directory, original)
+        reflection = reflection_path(self.bundle, self.target).read_bytes()
+        sealed = (self.run / "manifest.json").read_bytes()
+        repaired = self.run.parent / "repaired/manifest.json"
+        sources = self.sources_for_run(repaired.parent)
+        required = [{"id": "project", "git": {"enabled": True}}]
+        write_json(self.directory.parent / "latest.json", {"manifest": str(repaired)})
+        evidence = {**self.evidence, "run_id": "repaired", "draft_sources": sources}
+        with patch("project_dialogues.source_config", return_value=required):
+            # A complete label under the former contract cannot stand in for Git.
+            write_json(repaired, evidence)
+            with self.assertRaisesRegex(ValueError, "new, complete"):
+                review.refresh_evidence(self.project, self.bundle, self.target)
+            self.assertEqual(review.read_review(self.bundle, self.target), original)
+            complete = {"project": {"status": "complete", "components": {
+                "codex": {"status": "complete"}, "git": {"status": "complete"}}}}
+            write_json(repaired, {**evidence, "source_status": complete})
+            state = review.refresh_evidence(self.project, self.bundle, self.target)
+        self.assertEqual(state["state"], "ready_to_write")
+        self.assertEqual(state["evidence_run"], "repaired")
+        for key in ("closed_at", "conversation", "reflection", "notification"):
+            self.assertEqual(state[key], original[key])
+        self.assertEqual(reflection_path(self.bundle, self.target).read_bytes(), reflection)
+        self.assertEqual((self.run / "manifest.json").read_bytes(), sealed)
+
+    def test_closed_complete_review_rejects_refresh_without_coverage_debt(self):
+        self.prepare()
+        self.close()
+        review.mark_completed(self.bundle, self.target)
+        original = review.read_review(self.bundle, self.target)
+        with self.assertRaisesRegex(ValueError, "only a partial reflection"):
+            review.refresh_evidence(self.project, self.bundle, self.target)
+        self.assertEqual(review.read_review(self.bundle, self.target), original)
+
     def test_waiting_refresh_rejects_lost_sources_or_changed_identity(self):
         original = self.prepare()
         expanded = self.run.parent / "expanded/manifest.json"
