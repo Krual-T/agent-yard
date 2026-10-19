@@ -203,7 +203,7 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 
 2026-10-13，本人与助手逐模块确认通用主 Prompt：角色说明与用户协作、持续推进目标，以及工具、文件和多智能体环境；任务决策改为“与用户协作”，按用户反馈精简，专业表达规则仅作用于对应应用。
 
-工作区交付文件使用 `../交付区/`。相对图片通过鉴权文件接口读取，下载回答和报告携带资源，Word/PDF 导出嵌入图片；正文与附件的交付能力已实现，不能把历史 51 行／1,142 字符当作后续 Prompt 的固定长度。依据见[主 Prompt 与文件交付研究目录](../../../research/system-prompts/darpa-harness-comparison/)。
+工作区交付文件使用 `../交付区/`。相对图片通过鉴权文件接口读取，下载回答和报告携带资源，Word/PDF 导出嵌入图片；正文与附件的交付能力已实现，不能把历史 51 行／1,142 字符当作后续 Prompt 的固定长度。依据见[主 Prompt 与文件交付研究目录](../../../research/system-prompts/darpa-harness-comparison)。
 
 2026-10-13，按本人要求将 DATGS 稿件辅助检查接入 DARPA，字数统计归入同一个 `check_manuscript(file_path)`；本人明确始终只报告字数，工具只接收文件路径，不设置篇幅目标或达标判断。主助手及写作、审验角色可用，保留七类非阻断疑点提示，支持工作区和 `../交付区/`。提交门禁 946 passed／2 skipped，定向复验 63 passed；全量回归受并行删除工具文件影响中断，不能称为全量通过。服务未重启，正式解析任务未操作。实现、统计口径与验证结果见[稿件辅助检查](../../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md#darpa-稿件辅助检查)。
 

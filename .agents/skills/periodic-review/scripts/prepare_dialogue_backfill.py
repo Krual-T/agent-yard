@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 from project_dialogues import read_source, source_config
-from report_common import day_window, write_json
+from report_common import daily_evidence_dir, day_window, resolve_stored_path, write_json
 
 
 def main():
@@ -20,9 +20,9 @@ def main():
     parser.add_argument("--exclude-thread", action="append", default=[])
     args = parser.parse_args()
     root = args.output.resolve()
-    backfill_root = (Path.cwd() / "feishu/logs/evidence/backfills").resolve()
+    backfill_root = (Path.cwd() / "tmp/periodic-review/backfills").resolve()
     if not root.is_relative_to(backfill_root) or root == backfill_root:
-        parser.error("output must be a dedicated feishu/logs/evidence/backfills subdirectory")
+        parser.error("output must be a dedicated tmp/periodic-review/backfills subdirectory")
     if root.exists() or not 0 <= (args.end - args.start).days <= 6:
         parser.error("use a new output directory and a range of at most seven days")
     start, _ = day_window(args.start)
@@ -44,8 +44,8 @@ def main():
     for offset in range((args.end - args.start).days + 1):
         target = args.start + timedelta(days=offset)
         day = target.isoformat()
-        latest = Path("feishu/logs/evidence/daily") / f"{target:%Y/%m}" / day / "latest.json"
-        origin = json.loads(latest.read_text())["manifest"]
+        latest = daily_evidence_dir(Path.cwd() / "wiki/logs", target) / "latest.json"
+        origin = str(resolve_stored_path(Path.cwd(), json.loads(latest.read_text())["manifest"]))
         command = [sys.executable, str(Path(__file__).with_name("collect_day.py")), "--date", day,
                    "--prepare", "--report-root", str(root / "bundle"), "--reuse-feishu-manifest", origin,
                    "--dialogue-snapshot", str(root / "snapshot"), "--run-id", f"codex-backfill-{day}"]

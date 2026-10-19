@@ -21,7 +21,7 @@ uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-M
 
 本人说“只是灵感”“不是主线”“没什么挂心的”或结束某个话题时，按其原意收束，更新话题轻重；不把技术细节丰富当作本人重视，不从陌生或未完成预设焦虑、压力及必须解决的待办。已有其他对话正在处理的具体工作，复盘恢复截至目标日的状态与实际体验，不自行转成技术咨询。可以据材料指出矛盾与提出解释，清楚区分助手判断和本人感受，避免让本人在助手编出的情绪选项间选择。感受无需先具备“建设性”，也不要求 KPT/GRAI 每栏都有答案。更正优先于推断，建议与实际决定分开，不从记录空缺证明未完成，不从消息数量推断工时或重要性。话题结束或助手无进一步问题不等于整日收尾；成稿仍按本人明确意图执行。
 
-准备状态保存在 `evidence/daily/YYYY/MM/D/review/manifest.json`，依次为 `awaiting_user`、`ready_to_write`、`completed`。这是可更新的轻量交接元数据，与不可变采集 run manifest 分开。`brief.md`、聊天续存 `dialogue.md` 和最终本人补充 `reflection.md` 留在同一 review 目录并忽略，不进入 Git。旧日等待不阻塞新日准备，不因超时、沉默或暂离自动成稿；不持续 sleep 或启动另一个定时器等用户。
+准备状态保存在 `data/daily_log/YYYY/MM/DD/review/manifest.json`，依次为 `awaiting_user`、`ready_to_write`、`completed`。这是可更新的轻量交接元数据，与不可变采集 run manifest 分开。`brief.md` 和聊天续存 `dialogue.md` 留在 review 目录作为本机工作材料；收尾后的本人补充全文保存到 `wiki/logs/days/YYYY/MM/YYYY-MM-DD/reflection.md`，进入 Wiki 和 Git。旧日等待不阻塞新日准备，不因超时、沉默或暂离自动成稿；不持续 sleep 或启动另一个定时器等用户。
 
 每当本人给出实质补充、纠正或选择后，用 `apply_patch` 更新 `review/dialogue.md`：只保留本人已说内容、实际来源对话与时间、当前未聊完的问题和已确认事项。不要等收尾才保存。恢复时同时读取该文件与brief，避免换对话后丢失补充或重复提问；“未聊完”不产生待办，manifest仍保持awaiting_user。
 
@@ -37,7 +37,7 @@ uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-M
 
 本人表达“可以写了”“聊完了”“今天先到这”等明确结束本次复盘的意图后执行。普通闲聊结束或暂离不自动表示授权成稿；必要时自然确认一句。本人明确要求跳过聊天直接成稿时，记录这一选择及没有主观补充的边界。
 
-1. 用 `apply_patch` 写该日 `review/reflection.md`：记录实际陈述时间、真实的 `conversation://...` 来源、本人补充的经历与感受、事实纠正、真实决定及同意收尾的原意。只保留与本日有关的语义，不复制全量聊天或密钥；助手建议不得写成已采纳。窗口后的回述注明陈述时间，所描述事件归属本日，不伪造事件时间。
+1. 用 `apply_patch` 写 `wiki/logs/days/YYYY/MM/YYYY-MM-DD/reflection.md`，带 OKF frontmatter（`type: Note`、标题、说明、来源，未经逐页审阅为 `status: draft`）：记录实际陈述时间、真实的 `conversation://...` 来源、本人补充的经历与感受、事实纠正、真实决定及同意收尾的原意。只保留与本日有关的语义，不复制全量聊天或密钥；助手建议不得写成已采纳。窗口后的回述注明陈述时间，所描述事件归属本日，不伪造事件时间。
 2. 运行以下命令；`finish` 只在实际收尾或本人明确要求跳过之后调用，定时任务不能替本人作决定：
 
 ```bash
@@ -48,7 +48,9 @@ uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-M
 
 3. `show` 返回 `ready_to_write` 编译上下文，保留原采集 `run_id`，并在 `draft_sources` 追加 `personal-reflection`。不改写 sealed manifest，不重新采集当前文档倒灌当天。完整阅读材料和本人补充，按日 profile 写正式 facts/analysis。
 4. Facts 保持原 `evidence_run`，必须引用 `personal-reflection` 的相对 resource；本人回述、体验与选择保留主体和陈述时间，保留原采集覆盖。Analysis 只引用 facts，从实际经历、本人理解和选择出发组织，不机械复制提要。对话结束不表示本人已审阅成稿，不能据此写 `verified.by: human`。
-5. 执行 `finalize_period.py --facts ... --analysis ...` 和 `validate_bundle.py`，校验通过后提交本次报告、生成索引/日志及该日 review manifest。校验器会阻止未收尾、证据 run 不一致或未引用本人补充的新日期日报。finalize 成功将状态改为 `completed`。写作中断保留 `ready_to_write`，后续用原资料恢复，不要求重新聊。
+5. 执行 `finalize_period.py --facts ... --analysis ...` 和 `validate_bundle.py`，校验通过后提交本次 facts、analysis、reflection、生成索引/日志及该日 review manifest。校验器会阻止未收尾、证据 run 不一致或未引用本人补充的新日期日报。finalize 成功将状态改为 `completed`。写作中断保留 `ready_to_write`，后续用原资料恢复，不要求重新聊。
+
+日证据封存后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，把被正式 facts、review 或 latest 引用的 sealed run 写入对象存储。`archive.json` 记录归档结果，独立于采集 complete/partial；归档失败保留本地材料并如实报告，不改变采集覆盖或本人收尾状态。`show` 遇到缺少本地证据时，会恢复对应 run 并按原 manifest 清单完整核对后再使用；恢复失败不发布半份缓存。
 
 周/月/年只消费已生成、覆盖符合合同的下级 facts；等待本人时不产生占位 facts 或 analysis，不能用占位内容解除上层阻塞。人类体验可以作为“本人表示”的事实进入上层，助手的假设不得沿周期升级成事实。
 

@@ -275,7 +275,8 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                             if not run_id or Path(run_id).name != run_id:
                                 raise ValueError("invalid run id")
                             target = date.fromisoformat(str(profile["period_id"]))
-                            manifest_path = bundle / "evidence/daily" / f"{target:%Y/%m}" / target.isoformat() / "runs" / run_id / "manifest.json"
+                            from report_common import daily_evidence_dir
+                            manifest_path = daily_evidence_dir(bundle, target) / "runs" / run_id / "manifest.json"
                             manifest = json.loads(manifest_path.read_text())
                             if manifest.get("period") != {"start": profile["start"], "end": profile["end"]}:
                                 raise ValueError("evidence window mismatch")
@@ -381,7 +382,7 @@ def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tup
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate the LifeKernel OKF bundle")
-    parser.add_argument("--bundle", default="feishu/logs")
+    parser.add_argument("--bundle", default="wiki/logs")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     bundle = Path(args.bundle).resolve()

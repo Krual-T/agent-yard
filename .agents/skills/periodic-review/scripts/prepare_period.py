@@ -75,7 +75,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Prepare inputs for a periodic report")
     parser.add_argument("--period", choices=("week", "month", "year"), required=True)
     parser.add_argument("--target", help="YYYY-WNN, YYYY-MM, or YYYY")
-    parser.add_argument("--report-root", default="feishu/logs")
+    parser.add_argument("--report-root", default="wiki/logs")
     args = parser.parse_args()
 
     project_root = Path.cwd().resolve()
@@ -131,7 +131,7 @@ def main() -> int:
 
     status = "ready" if not missing and not invalid else "incomplete"
     run_id = now.strftime("%Y%m%dT%H%M%S%z")
-    aggregation_dir = report_root / "evidence" / "aggregation" / args.period / spec.period_id / run_id
+    aggregation_dir = project_root / "tmp/periodic-review/aggregation" / args.period / spec.period_id / run_id
     context = {
         "schema_version": 2,
         "kind": "period-inputs",

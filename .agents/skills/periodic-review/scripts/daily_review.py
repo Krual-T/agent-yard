@@ -9,13 +9,16 @@ import fcntl
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 
 from report_common import (DAILY_REVIEW_START_DATE, day_output_paths, day_window,
-                           now_local, project_relative, relative_resource, write_json)
+                           daily_evidence_dir, now_local, project_relative, reflection_path,
+                           relative_resource, relocated_evidence, resolve_stored_path,
+                           verify_sealed_inventory, write_json)
 
 
 def review_dir(bundle: Path, target: date) -> Path:
-    return bundle / "evidence/daily" / f"{target:%Y/%m}" / target.isoformat() / "review"
+    return daily_evidence_dir(bundle, target) / "review"
 
 
 def read_review(bundle: Path, target: date) -> dict | None:
@@ -39,19 +42,78 @@ def save_review(directory: Path, state: dict) -> None:
 
 
 def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> dict:
+    manifest = resolve_stored_path(project, manifest).resolve()
+    day_root = review_dir(bundle, target).parent.resolve()
+    if (manifest.name != "manifest.json" or manifest.parent.parent != day_root / "runs"
+            or manifest.parent.name in {".", ".."}):
+        raise ValueError("review evidence must be a run in this report day")
+    def restore_run() -> None:
+        if not manifest.is_relative_to(project.resolve() / "data/daily_log"):
+            raise ValueError("collected source files are missing on this host")
+        prefix = manifest.parent.relative_to(project.resolve()).as_posix()
+        day_root.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=".restore-", dir=day_root))
+        result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"),
+                                 "restore", prefix, str(staging)],
+                                cwd=project, capture_output=True, text=True)
+        restored = staging / "manifest.json"
+        if result.returncode or not restored.is_file():
+            raise ValueError(f"evidence cache is incomplete and object restore failed for {prefix}")
+        restored_manifest = json.loads(restored.read_text())
+        start, end = day_window(target)
+        if (restored_manifest.get("run_id") != manifest.parent.name
+                or restored_manifest.get("date") != target.isoformat()
+                or restored_manifest.get("period") != {"start": start.isoformat(), "end": end.isoformat()}
+                or restored_manifest.get("status") not in {"complete", "partial"}):
+            raise ValueError("restored archive does not match the requested daily run")
+        verify_sealed_inventory(staging, restored_manifest)
+        if manifest.exists() and manifest.read_bytes() != restored.read_bytes():
+            raise ValueError("restored manifest differs from the pinned local sealed manifest")
+        backup = None
+        if manifest.parent.exists():
+            backup = Path(tempfile.mkdtemp(prefix=".before-restore-", dir=day_root))
+            backup.rmdir()
+            manifest.parent.rename(backup)
+        manifest.parent.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            staging.rename(manifest.parent)
+        except OSError:
+            if backup is not None and not manifest.parent.exists():
+                backup.rename(manifest.parent)
+            raise
+    if not manifest.is_file():
+        restore_run()
     evidence = json.loads(manifest.read_text())
     start, end = day_window(target)
     expected = {"start": start.isoformat(), "end": end.isoformat()}
     run_id = evidence.get("run_id", "")
-    day_root = review_dir(bundle, target).parent
     if (not run_id or Path(run_id).name != run_id
             or manifest.resolve() != (day_root / "runs" / run_id / "manifest.json").resolve()
             or evidence.get("date") != target.isoformat()
             or evidence.get("period") != expected
             or evidence.get("status") not in {"complete", "partial"}):
         raise ValueError("review requires sealed evidence for the exact daily window")
-    if any(not (project / source["path"]).is_file() for source in evidence["draft_sources"]):
-        raise ValueError("collected source files are missing on this host")
+    evidence = relocated_evidence(evidence, project, bundle)
+    source_paths = [(project / source["path"]).resolve() for source in evidence["draft_sources"]]
+    incomplete_inventory = any(
+        not (manifest.parent / item["path"]).is_file()
+        or (manifest.parent / item["path"]).stat().st_size != item["size"]
+        for item in evidence.get("files", [])
+    )
+    if incomplete_inventory or any(not path.is_file() and path.is_relative_to(manifest.parent) for path in source_paths):
+        restore_run()
+    for path in source_paths:
+        if path.is_file():
+            continue
+        supplements = day_root / "supplements"
+        if (not path.is_relative_to(supplements)
+                or not path.is_relative_to(project.resolve() / "data/daily_log")):
+            raise ValueError("collected source files are missing on this host")
+        key = path.relative_to(project.resolve()).as_posix()
+        result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"),
+                                 "get", key, str(path)], cwd=project, capture_output=True, text=True)
+        if result.returncode or not path.is_file():
+            raise ValueError(f"supplement cache is missing and object restore failed for {key}")
     return evidence
 
 
@@ -66,7 +128,7 @@ def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | N
         if not brief.is_file() or not brief.read_text().strip():
             raise ValueError("read all collected sources and write review/brief.md first")
         latest = json.loads((directory.parent / "latest.json").read_text())
-        evidence_path = (project / latest["manifest"]).resolve()
+        evidence_path = resolve_stored_path(project, latest["manifest"]).resolve()
         evidence = load_evidence(project, bundle, target, evidence_path)
         state = {"schema_version": 1, "kind": "daily-review", "date": target.isoformat(),
                  "state": "awaiting_user", "period": evidence["period"],
@@ -119,7 +181,7 @@ def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -
             raise ValueError("only a prepared review awaiting its user can send an invitation")
         if state.get("notification"):
             return {"already_sent": True, **state["notification"]}
-        load_evidence(project, bundle, target, project / state["evidence_manifest"])
+        load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
         if not (project / state["brief"]).is_file():
             raise ValueError("review brief is missing")
         account_key, account = periodic_report_account(project / "feishu/身份/accounts.yaml", None)
@@ -155,9 +217,9 @@ def finish_review(project: Path, bundle: Path, target: date, conversation: str) 
             raise ValueError("prepare this review before closing it")
         if state["state"] in {"ready_to_write", "completed"}:
             return state
-        reflection = directory / "reflection.md"
+        reflection = reflection_path(bundle, target)
         if not reflection.is_file() or conversation not in reflection.read_text():
-            raise ValueError("write review/reflection.md with the user's statements and conversation source first")
+            raise ValueError("write the daily Wiki reflection.md with the user's statements and conversation source first")
         state.update(state="ready_to_write", closed_at=now_local().isoformat(),
                      conversation=conversation, reflection=project_relative(reflection, project))
         save_review(directory, state)
@@ -168,15 +230,15 @@ def compilation_context(project: Path, bundle: Path, target: date) -> dict:
     state = read_review(bundle, target)
     if not state:
         raise ValueError("no prepared review for this date")
-    evidence = load_evidence(project, bundle, target, project / state["evidence_manifest"])
+    evidence = load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
     result = {**evidence, "phase": state["state"], "review": state}
     if state["state"] in {"ready_to_write", "completed"}:
-        path = project / state["reflection"]
+        path = reflection_path(bundle, target)
         if not path.is_file():
             raise ValueError("closed reflection source is missing")
         facts, _ = day_output_paths(bundle, target)
         result["draft_sources"] = [*evidence["draft_sources"],
-                                   {"id": "personal-reflection", "path": state["reflection"],
+                                   {"id": "personal-reflection", "path": project_relative(path, project),
                                     "resource": relative_resource(path, facts)}]
     return result
 
@@ -190,9 +252,9 @@ def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
         waiting = state["state"] == "awaiting_user"
         if not waiting and state["coverage"] != "partial":
             raise ValueError("only a partial reflection needs evidence repair")
-        original = load_evidence(project, bundle, target, project / state["evidence_manifest"])
+        original = load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
         latest = json.loads((directory.parent / "latest.json").read_text())
-        manifest_path = (project / latest["manifest"]).resolve()
+        manifest_path = resolve_stored_path(project, latest["manifest"]).resolve()
         evidence = load_evidence(project, bundle, target, manifest_path)
         if evidence["run_id"] == state["evidence_run"] or evidence["status"] != "complete":
             raise ValueError("repair requires a new, complete sealed evidence run")
@@ -201,7 +263,7 @@ def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
         original_sources = {source["id"] for source in original["draft_sources"]}
         if not original_sources.issubset({source["id"] for source in evidence["draft_sources"]}):
             raise ValueError("refreshed evidence must preserve existing sources")
-        if not waiting and not (project / state["reflection"]).is_file():
+        if not waiting and not reflection_path(bundle, target).is_file():
             raise ValueError("cannot repair without preserving the user's reflection")
         state.update(state="awaiting_user" if waiting else "ready_to_write",
                      evidence_run=evidence["run_id"], coverage="complete",
@@ -220,7 +282,7 @@ def publication_errors(bundle: Path, target: date, profile: dict, sources: list,
             return ["daily reflection must be closed by the user before publishing a report"]
         if state["period"] != {"start": profile["start"], "end": profile["end"]}:
             return ["daily reflection window does not match the report"]
-        reflection = review_dir(bundle, target) / "reflection.md"
+        reflection = reflection_path(bundle, target)
         if not reflection.is_file() or not state.get("closed_at") or not state.get("conversation"):
             return ["daily reflection closure or source is missing"]
         if facts:
@@ -251,7 +313,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["plan", "ready", "show", "notify", "finish", "refresh-evidence"])
     parser.add_argument("--date", type=date.fromisoformat)
-    parser.add_argument("--bundle", type=Path, default=Path("feishu/logs"))
+    parser.add_argument("--bundle", type=Path, default=Path("wiki/logs"))
     parser.add_argument("--thread-id")
     parser.add_argument("--conversation")
     parser.add_argument("--closed-by-user", action="store_true")

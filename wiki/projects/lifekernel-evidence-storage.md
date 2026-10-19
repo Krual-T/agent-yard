@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKernel 对象存储与知识归档
-description: 研究正文已迁入 Wiki、旧周报证据已移入 legacy；两篇文稿待收尾，RustFS 接入待实施
+description: RustFS 已在 ThinkPad 部署；研究、日报与个人复盘归 Wiki，收藏和有效日证据已接入对象存储
 tags: [lifekernel, storage, evidence, s3, self-hosted]
 status: draft
 sources:
@@ -17,7 +17,7 @@ sources:
 
 2026-10-19，本人准备推进 [TODO](../../TODOS.md) 中“Wiki 记忆接入与每日采集证据对象存储”，要求先判断 MinIO 是否合适，再分析纳入目录。本人在本轮明确选择：**原文只放在自己控制的设备，优先自建。** 该边界针对本次原始证据存储，不外推为所有项目的云服务政策。[本人说明](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
-同日，本人明确决定：**先试用 RustFS，接下来分析哪些内容进入对象存储。** 当前已选定试用产品，归档范围仍在讨论；尚未部署服务、上传材料或完成恢复验证。此前 Jarvis 建议对比 SeaweedFS 与 RustFS，现按本人选择先验证 RustFS，SeaweedFS 保留为备选。[本人选择](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
+同日，本人明确决定先试用 RustFS，随后授权部署、日报／复盘归并、收藏迁移，并将两篇已有未提交修改的蓝藻文稿一并迁入 Wiki。此前 Jarvis 建议对比 SeaweedFS 与 RustFS，现按本人选择实施 RustFS 单机试用，SeaweedFS 保留为备选。[本人选择与授权](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
 MinIO、RustFS 这类产品统称“对象存储系统”，本次采用的接口类别为“兼容 S3 的对象存储”。当前范围同时包含证据、业务数据和研究资料，统一简称“对象存储”；“原始证据库”只描述其中一种用途。事实来源、候选差异和内容边界见[选型报告](../research/lifekernel-object-storage/2026-10-19/调研报告.md)。
 
@@ -31,8 +31,18 @@ MinIO、RustFS 这类产品统称“对象存储系统”，本次采用的接�
 
 本人提出按 `data/<topic>/xhs`、`data/daily_log/<year>/<month>/<day>/` 组织对象，随后明确：**收藏更新频率低，不需要日期路径；review 内容应归 Wiki。** Jarvis 此前保留收藏日期批次、将复盘正文再存入对象存储的建议已撤回。收藏目标为各平台稳定的数据文件，日期和覆盖范围留在元数据；首次迁移须合并已有增量，不能只取最近一批。正式日志、复盘及有用的本人补充统一由 Wiki 管理，保留陈述时间和会话来源。[本人纠正](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
-Jarvis 当前建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有效日证据归所属日期，研究分析与正式结论归 Wiki，必要原件与实验数据由 Wiki 引用；可重建收藏索引、视图、旧看板、预览图、完成后的提要及无独有信息的重复尝试退出长期资料库。正在使用的进度和临时稿只作为运行状态。部分 facts 与发布校验仍依赖 `review/reflection.md`，实施时同步改引用和读写入口。具体去留与目标树见[范围分析](../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)；未宣称所有旧文件已核对或已批准整目录删除。
+Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有效日证据归所属日期，研究分析与正式结论归 Wiki，必要原件与实验数据由 Wiki 引用；可重建收藏索引、视图、旧看板、预览图、完成后的提要及无独有信息的重复尝试退出长期资料库。正在使用的进度和临时稿只作为运行状态。本轮已改造 facts 与发布校验，个人复盘正文统一引用 Wiki。具体去留见[范围分析](../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)；未完成所有旧实验目录逐项筛选，不进行整目录删除。
 
-本人授权开始修改后，已将 124 篇研究正文移至 [Wiki 研究目录](../research/index.md)，补齐 OKF 元数据、原 Git 来源与引用；旧周报证据已从临时区移至 `data/legacy/weekly_log/`，原有 1,964 份证据全部保留。两篇已有未提交修改的蓝藻文稿仍在原处：[路由审阅](../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)、[导师汇报](../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)。研究原件与实验配套文件仍由现有路径提供，Wiki 链接已指向它们；RustFS 尚未部署或上传，正式日志、复盘和收藏迁移也尚未实施。详细变更与恢复方式见[迁移记录](../decisions/lifekernel-data-placement.md#2026-年-10-月-19-日研究正文归-wiki旧周报证据归-legacy)。
+## 当前实施结果
 
-后续对象存储样本建议为已收尾的 2026-10-17，run `20261018T102430+0800`。在当前个人 ThinkPad 验证上传、空缓存取回、真实引用回查、失败恢复和独立备份恢复；独立个人备份设备尚未落实。同盘对象存储不能代替独立备份，验证完成前保留本地原件。
+- 原 `research/` 的 126 篇正文已进入 [Wiki 研究目录](../research/index.md)。两篇蓝藻稿的原有未提交修改先保存于 Git `c7a80f9`，再迁移：[路由审阅](../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)、[导师汇报](../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)。导师汇报导出入口已同步，实测仍可导出含 8 幅图的 PDF，Wiki 元数据不进入打印正文。收藏库原 `queues/pdf-parsing.md` 的研究分析另迁入 [Wiki](../research/favorites/pdf-parsing.md)。
+- 正式日、周、月、年报告共 200 篇归入 [wiki/logs](../logs/index.md)，16 篇已收尾的个人复盘全文归入对应日目录。状态机、聚合、自动化入口和引用同步改造；待聊日期不自动成稿。95 份原 sealed manifest 不改字节，读取时解析历史路径；冻结的旧 `.incomplete` 保持原位直到正常 seal。
+- 84 个日报日期实际引用的 84 个 sealed run 已按 `data/daily_log/YYYY/MM/DD/runs/<原 run_id>/` 上传，共 54,257 份 run 对象、921,778,406 字节，另保存所引用的外置 supplement。`archive.json` 记录成功归档，采集完整度仍由原 manifest 定义；未采用的旧批次保留本机恢复材料，不据 sealed 状态一律永久归档。
+- 5 批收藏合并为 708 条，平台稳定路径为 `data/favorites/{xhs,douyin,bilibili}/`；保留原日期、批次、覆盖口径及收藏夹、合集、订阅资料。新旧统一索引逐字节一致，已从 S3 空目录恢复并重建相同索引。版本清单最后发布，读取固定对象版本；实现与入口见[收藏库](private-favorites-library.md)。
+- legacy 旧周报 1,964 份证据及 1 份说明已上传 `data/legacy/weekly_log/`，本机原件保留。研究原件与实验配套数据仍由现有路径提供，后续按实际引用迁入 `data/wiki/`；本轮不把整棵实验目录上传。
+
+RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service`，S3 与 Console 仅监听本机 9000/9001。桶 `lifekernel` 已启用版本控制；服务数据在 `~/.local/share/lifekernel/rustfs/`，凭据在 Git 外且权限 600。具体访问、命令与停用方式见[运行说明](../../scripts/rustfs/README.md)，技术契约见[实施方案](../research/lifekernel-object-storage/2026-10-19/实施方案.md)。
+
+已验证版本覆盖后可读旧版、服务重启后数据保留、immutable 对象拒绝变更及失败下载不破坏原文件。2026-10-17 的 run `20261018T102430+0800` 从空缓存恢复成功：4,922 项原清单与 manifest 均存在，清单大小和既有校验值全部匹配，22 份 draft 可读，manifest 与迁移前原件逐字节一致。2026-08-17 的空缓存恢复也通过，12 份来源和 6,563 字节外置 supplement 与原件一致；本地 raw 缺失或大小不符会触发完整恢复，恢复后按原清单核验。收藏另外验证并发互斥、半途上传和发布响应丢失后的恢复。
+
+原始本机资料及 Git 历史保留恢复入口，旧收藏快照还保存在 `~/.local/share/lifekernel/migration-backups/20261019/favorites-snapshots/`。**独立备份设备尚未落实**，同盘服务和恢复副本不能应对整盘损坏；本轮未宣称完成异机灾备。后续待办是研究原件、人物知识及历史实验材料筛选和独立备份，不再把已完成的部署与核心迁移列为未开始。

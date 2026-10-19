@@ -14,7 +14,7 @@
 
 - 每周周报生成后，为每个联系人分配一个独立子智能体更新对应 `PROFILE.md`。
 - 每个子智能体只编辑自己负责的联系人目录，避免互相覆盖。
-- 画像只能基于 `feishu/logs/weeks/<年>/<周>/facts.md`、`analysis.md` 和可追溯的原始证据。旧周报 raw/drafts 已标记为 legacy，回查位置为 `data/legacy/weekly_log/`；新周期证据位于 `feishu/logs/evidence/`。
+- 画像只能基于 `wiki/logs/weeks/<年>/<周>/facts.md`、`analysis.md` 和可追溯的原始证据。旧周报 raw/drafts 已标记为 legacy，回查位置为 `data/legacy/weekly_log/`；新周期证据位于 `feishu/logs/evidence/`。
 - 不写心理判断、MBTI、性格标签或无证据评价。
 - 新观察要尽量落到“负责方向”“协作上下文”“常见互动模式”“协作提示”。
 - 可写“低置信度观察”，但必须使用“可能/倾向”等措辞，并能回到具体工作行为。

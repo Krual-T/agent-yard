@@ -10,9 +10,10 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 EXPORTER = HERE.parents[2] / ".agents/skills/markdown-to-pdf/scripts/export_pdf.py"
+REPORT = HERE.parents[2] / "wiki/research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md"
 
 
 if __name__ == "__main__":
-    subprocess.run([sys.executable, str(EXPORTER), str(HERE / "report.md"),
+    subprocess.run([sys.executable, str(EXPORTER), str(REPORT),
                     "--output", str(HERE / "export/蓝藻项目进度汇报-20261009.pdf"),
                     *sys.argv[1:]], check=True)

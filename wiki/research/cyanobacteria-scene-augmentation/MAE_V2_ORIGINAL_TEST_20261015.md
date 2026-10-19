@@ -13,7 +13,7 @@ sources:
 
 2026-10-15，按本人要求固定现有最终 MAE，评测 V2 既有测试集 502 张原图。按 V2 当前标注计算，MAE 没有超过混合训练单模型；同时发现 V1/V2 标注明显不同，因此不能把相对既往 V1 成绩的下降全部解释成模型泛化下降。
 
-随后按本人对样本 1、4 的疑问补做了 [10 张完整原图与标注复核](/home/Shaokun.Tang/Projects/LifeKernel/wiki/research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md)：保留原 4 张并新增 6 张，记录本人判断和逐图分析。复核支持部分主体识别良好、部分标注语义与边界需要澄清，也保留了强反光区域疑似模型误检的反例；没有改动原标注或本报告正式成绩。
+随后按本人对样本 1、4 的疑问补做了 [10 张完整原图与标注复核](../../logs/home/Shaokun.Tang/Projects/LifeKernel/wiki/research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md)：保留原 4 张并新增 6 张，记录本人判断和逐图分析。复核支持部分主体识别良好、部分标注语义与边界需要澄清，也保留了强反光区域疑似模型误检的反例；没有改动原标注或本报告正式成绩。
 
 ## 结果
 
@@ -80,7 +80,7 @@ V2 的固定 test 与 V1 的划分并不相互独立：502 张中有 141 张源�
 - 三专家及 pooled 使用原 `scripts/evaluate_segmentation.py`，batch 2、FP16、固定列表；MAE 使用最终编码器和头读取 RGB，batch 8、BF16。离线将每图所选专家的混淆计数汇总为 MAE，候选只含三个专家，pooled 仅为对照。
 - 已验证完整 502 张覆盖、四模型标注像素计数一致、路由／分割预处理区域一致、权重严格加载、训练来源一致。四个分割运行 manifest 及路由 protocol 均成功。
 - 抽查四张大漏检样本的原图、GT 和预测；单张重推理与正式 batch 2 的混淆计数最大差 36 像素，符合不同 batch 的数值差异，本报告主成绩始终使用正式全量矩阵。图见[失败样例](../../../tmp/mae-v2-original-test-20261015/failure_examples.png)。
-- 远端本轮目录：`experiments/mae-v2-original-test-20261015/`；本地[精确结果与运行代码](../../../research/cyanobacteria-scene-augmentation/results-v2-original-20261015/)保留 summary、逐图矩阵、路由选择、数据审计、标注审计和四组原评测结果。可重建图片保留在忽略的 `tmp/mae-v2-original-test-20261015/`。
+- 远端本轮目录：`experiments/mae-v2-original-test-20261015/`；本地[精确结果与运行代码](../../../research/cyanobacteria-scene-augmentation/results-v2-original-20261015)保留 summary、逐图矩阵、路由选择、数据审计、标注审计和四组原评测结果。可重建图片保留在忽略的 `tmp/mae-v2-original-test-20261015/`。
 
 ## 实际效果样图
 

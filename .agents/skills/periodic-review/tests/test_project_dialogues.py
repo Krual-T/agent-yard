@@ -695,6 +695,21 @@ class TransactionTests(IsolatedTest):
         for item in manifest["files"]:
             self.assertEqual((final / item["path"]).stat().st_size, item["size"])
 
+    def test_existing_prepared_plan_seals_into_new_storage_without_rewriting_inputs(self):
+        self.context["report_root"] = str(self.root / "feishu/logs")
+        original_plan = Path(self.job["source_plan_path"]).read_bytes()
+        original_input = Path(self.job["input_path"]).read_bytes()
+        self.accept()
+        result = seal_day.seal(self.context)
+        final = self.root / "data/daily_log/2026/09/05/runs/test-run"
+        self.assertTrue((final / "manifest.json").is_file())
+        self.assertEqual(result["facts_output"], "wiki/logs/days/2026/09/2026-09-05/facts.md")
+        plan = final / Path(self.job["source_plan_path"]).relative_to(self.staging)
+        entry = final / Path(self.job["input_path"]).relative_to(self.staging)
+        self.assertEqual(plan.read_bytes(), original_plan)
+        self.assertEqual(entry.read_bytes(), original_input)
+        self.assertEqual(json.loads((final.parents[1] / "latest.json").read_text())["manifest"], result["manifest"])
+
     def test_rename_failure_preserves_staging_and_previous_latest(self):
         self.accept()
         latest = self.day / "latest.json"
@@ -1109,7 +1124,7 @@ class BackfillTests(IsolatedTest):
             begin, end = collect_day.day_window(day)
             rows.append(record(offset + 1, "完整日材料🧪" * 9000,
                                timestamp=begin.isoformat(), thread_id=f"thread-{offset}"))
-            day_root = self.root / "feishu/logs/evidence/daily" / f"{day:%Y/%m}" / day.isoformat()
+            day_root = self.root / "data/daily_log" / f"{day:%Y/%m/%d}"
             run = day_root / "runs/synthetic-original"
             write_json(run / "manifest.json", {"period": {"start": begin.isoformat(), "end": end.isoformat()},
                                                 "lark_account": IDENTITY.copy()})
@@ -1117,7 +1132,7 @@ class BackfillTests(IsolatedTest):
             (run / "drafts").mkdir()
             (run / "drafts/synthetic.md").write_text("# 合成旧证据\n", encoding="utf-8")
             write_json(day_root / "latest.json", {"manifest": str(run / "manifest.json")})
-        destination = self.root / "feishu/logs/evidence/backfills/test-backfill"
+        destination = self.root / "tmp/periodic-review/backfills/test-backfill"
         value = {"records": rows, "failures": [], "context_gaps": []}
 
         def collect_in_process(command, **kwargs):

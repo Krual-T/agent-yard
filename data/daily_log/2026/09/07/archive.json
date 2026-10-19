@@ -1,0 +1,16 @@
+{
+  "day": "2026-09-07",
+  "bucket": "lifekernel",
+  "runs": [
+    {
+      "run_id": "20260908T131422+0800",
+      "prefix": "data/daily_log/2026/09/07/runs/20260908T131422+0800",
+      "files": 47,
+      "bytes": 5180828,
+      "manifest": "s3://lifekernel/data/daily_log/2026/09/07/runs/20260908T131422+0800/manifest.json?versionId=596da24c-f6bf-4ddf-8f33-d3afa55dae56",
+      "archived_at": "2026-10-19T16:47:58.029266+08:00"
+    }
+  ],
+  "supplements": [],
+  "archived_at": "2026-10-19T16:47:58.029281+08:00"
+}

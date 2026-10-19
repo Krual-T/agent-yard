@@ -140,13 +140,13 @@ Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF
 
 它与本项目直接对应的链条是：多个完整分割专家 → 每图各专家的 IoU 性能矩阵 → 仅输入 RGB 的轻量路由器 → 选择或融合专家输出。重点借鉴五折 OOF 监督生成、ResNet-18＋MLP gate、IoU 直接归一化软标签＋KL，以及 Top-1／Top-2 对照。论文使用四种不同架构的裂缝专家，我们当前使用同架构、不同增强场景的三个蓝藻专家。已核查的公式、结果和实现信息见下方调研报告，恢复本主题时优先回看。
 
-2026-10-05 资源补查：完整 MoE 代码和路由器权重尚未找到；作者的 [CrackRefineNet 官方仓库](https://github.com/AmmarOkran/CrackRefineNet)公开 E4 单专家实现，并提供 RCFD／CFD／Crack500 权重链接。三个文件页面已打开，未下载加载；不能把该仓库称为整套 MoE 实现。实现细节、权重入口与性能表已补充到[调研报告](../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md#分割直接先例逐图-iou-监督-rgb-gate)。Jarvis 建议先实现该文软监督作为对照，再比较 gap 排序；同一 soft gate 比 Top-1／Top-2，避免监督和融合同时改变。实验尚未启动。
+2026-10-05 资源补查：完整 MoE 代码和路由器权重尚未找到；作者的 [CrackRefineNet 官方仓库](https://github.com/AmmarOkran/CrackRefineNet)公开 E4 单专家实现，并提供 RCFD／CFD／Crack500 权重链接。三个文件页面已打开，未下载加载；不能把该仓库称为整套 MoE 实现。实现细节、权重入口与性能表已补充到[调研报告](cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md#分割直接先例逐图-iou-监督-rgb-gate)。Jarvis 建议先实现该文软监督作为对照，再比较 gap 排序；同一 soft gate 比 Top-1／Top-2，避免监督和融合同时改变。实验尚未启动。
 
 ### 调研与当前建议
 
 2026-10-05 毕设定位讨论：用户进一步明确两个模块改动为毕业严格要求，并认为不能只是小改动。Jarvis建议保留蓝藻研究对象，将质量监督路由作为文献对照，研究“可路由的互补专家构造”和“混合局部条件下的预算空间路由”两个可分别验证的实质模块。两者是待核实新颖性与效果的选题候选，不能把已有多样性训练、切块路由或gap损失直接命名为新贡献。学院培养要求的原文核查、贡献边界、个人披露策略与继续/止损条件见[毕业论文定位分析](cyanobacteria-scene-augmentation/THESIS_POSITION_20261005.md)。尚未确认新选题或启动训练；本段是研究建议，不替代本人原有V1与实验范围授权。
 
-已核查裂缝分割逐图 IoU 软监督（Electronics 2026，15(2):407）、视觉代价敏感专家选择（ICCV 2013）、RouteLLM 的 pairwise logistic 实现及 ICML 2025 固定专家代价敏感路由。准确公式、原文链接、实现差异和当前方案统一保存在[路由调研报告](../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)。
+已核查裂缝分割逐图 IoU 软监督（Electronics 2026，15(2):407）、视觉代价敏感专家选择（ICCV 2013）、RouteLLM 的 pairwise logistic 实现及 ICML 2025 固定专家代价敏感路由。准确公式、原文链接、实现差异和当前方案统一保存在[路由调研报告](cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)。
 
 Jarvis 当前建议：冻结三个场景专家，以 RGB 轻量编码和性能差值加权排序做 Top-1 路由；pooled 保留独立对照。质量矩阵保留所有专家的表现差，避免只存 winner 丢掉错选代价。裂缝论文的 IoU 直接归一化＋KL 作为监督对照，Top-2 概率融合暂列后续消融。已构建现有 validation 的 1,674×4 矩阵，尚未训练 router；建议按六个拍摄日期做 router 开发交叉验证，不称为专家 OOF。以上是研究建议，实际优劣等待路由实验。
 

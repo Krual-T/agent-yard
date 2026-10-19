@@ -1,0 +1,16 @@
+{
+  "day": "2026-10-08",
+  "bucket": "lifekernel",
+  "runs": [
+    {
+      "run_id": "guided-review-20261009",
+      "prefix": "data/daily_log/2026/10/08/runs/guided-review-20261009",
+      "files": 2049,
+      "bytes": 23115541,
+      "manifest": "s3://lifekernel/data/daily_log/2026/10/08/runs/guided-review-20261009/manifest.json?versionId=2f467d3e-f613-4ff4-a9c6-e31758006473",
+      "archived_at": "2026-10-19T16:48:30.160135+08:00"
+    }
+  ],
+  "supplements": [],
+  "archived_at": "2026-10-19T16:48:30.160158+08:00"
+}

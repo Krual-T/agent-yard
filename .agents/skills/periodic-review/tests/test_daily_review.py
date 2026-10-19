@@ -12,7 +12,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import daily_review as review
-from report_common import TIMEZONE, day_output_paths, day_window, write_json
+from report_common import TIMEZONE, day_output_paths, day_window, reflection_path, write_json
 
 
 class DailyReviewTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class DailyReviewTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.project = Path(self.temp.name)
-        self.bundle = self.project / "feishu/logs"
+        self.bundle = self.project / "reports"
         self.target = date(2026, 10, 2)
         self.directory = review.review_dir(self.bundle, self.target)
         self.directory.mkdir(parents=True)
@@ -50,8 +50,10 @@ class DailyReviewTests(unittest.TestCase):
         return review.prepare_review(self.project, self.bundle, self.target)
 
     def close(self):
-        (self.directory / "reflection.md").write_text(
-            "本人说今天很满足，明确可以写了。来源：conversation://fixture/review")
+        reflection = reflection_path(self.bundle, self.target)
+        reflection.parent.mkdir(parents=True, exist_ok=True)
+        reflection.write_text("---\ntype: Note\ntitle: 本人复盘补充\nstatus: draft\n---\n"
+                              "本人说今天很满足，明确可以写了。来源：conversation://fixture/review")
         return review.finish_review(self.project, self.bundle, self.target, "conversation://fixture/review")
 
     def test_preparation_requires_closed_window_and_does_not_publish(self):
@@ -139,7 +141,7 @@ class DailyReviewTests(unittest.TestCase):
         facts, analysis = day_output_paths(self.bundle, self.target)
         facts.parent.mkdir(parents=True)
         event = relative_resource(self.run / "draft.md", facts)
-        reflection = relative_resource(self.directory / "reflection.md", facts)
+        reflection = relative_resource(reflection_path(self.bundle, self.target), facts)
         metadata = {"generated": {"by": "test", "at": "2026-10-03T00:02:00+08:00"},
                     "status": "stable", "x-lifekernel": {"period": "day", "period_id": "2026-10-02",
                     **self.period, "coverage": "complete", "profile": "periodic-review/v2"}}
@@ -219,7 +221,9 @@ class DailyReviewTests(unittest.TestCase):
         self.assertEqual(state["notification"], original["notification"])
         self.assertEqual(dialogue.read_text(), "本人补充尚未聊完")
         self.assertEqual(json.loads((self.run / "manifest.json").read_text()), self.evidence)
-        self.assertEqual(review.compilation_context(self.project, self.bundle, self.target)["draft_sources"][-1], added)
+        actual = review.compilation_context(self.project, self.bundle, self.target)["draft_sources"][-1]
+        self.assertEqual(actual["id"], added["id"])
+        self.assertEqual((self.project / actual["path"]).resolve(), Path(added["path"]).resolve())
         self.assertTrue(review.notify_review(self.project, self.bundle, self.target)["already_sent"])
         self.assertTrue(review.publication_errors(self.bundle, self.target, self.period, [], facts=True))
 

@@ -1,4 +1,10 @@
-# Deterministic products of build-index.mjs. Source snapshots and manifests
-# remain tracked because they are small, private, non-reconstructible records.
+# Object-store source files are local working caches. Code stays in Git; research belongs in Wiki.
+manifest.json
+xhs/
+douyin/
+bilibili/
+incoming/
+snapshots/
+.sync.lock
 index/
 views/

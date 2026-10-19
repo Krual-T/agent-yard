@@ -1,0 +1,21 @@
+{
+  "day": "2026-08-18",
+  "bucket": "lifekernel",
+  "runs": [
+    {
+      "run_id": "20260819T080810+0800",
+      "prefix": "data/daily_log/2026/08/18/runs/20260819T080810+0800",
+      "files": 80,
+      "bytes": 58381994,
+      "manifest": "s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810+0800/manifest.json?versionId=51de11a9-3365-4a35-9c79-1977a53660b5",
+      "archived_at": "2026-10-19T16:47:42.840505+08:00"
+    }
+  ],
+  "supplements": [
+    {
+      "key": "data/daily_log/2026/08/18/supplements/ai-writing-agent-planning-meeting.md",
+      "uri": "s3://lifekernel/data/daily_log/2026/08/18/supplements/ai-writing-agent-planning-meeting.md?versionId=f24c2828-41f1-489f-bfe5-4d88f83c3ccd"
+    }
+  ],
+  "archived_at": "2026-10-19T16:47:42.840523+08:00"
+}

@@ -13,6 +13,8 @@ from typing import Iterable
 from report_common import (
     build_period_spec,
     day_output_paths,
+    daily_evidence_dir,
+    daily_evidence_root,
     latest_completed_week,
     latest_completed_day,
     latest_completed_year,
@@ -56,7 +58,7 @@ def is_complete_fact(path: Path, period: str) -> bool:
                     return False
             required = source_config(target)
             if required:
-                day_root = path.parents[4] / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
+                day_root = daily_evidence_dir(path.parents[4], target)
                 run_id = profile.get("evidence_run", "")
                 if not run_id or Path(str(run_id)).name != run_id:
                     return False
@@ -164,12 +166,13 @@ def due_days(report_root: Path, current: date | datetime) -> dict[str, object]:
     # Existing output or evidence establishes the started range, even if no
     # complete fact survived. Do not backfill before initial activation.
     started = []
-    for pattern in ("days/*/*/*", "evidence/daily/*/*/*"):
-        for path in report_root.glob(pattern):
+    for root, pattern in ((report_root / "days", "*/*/*"), (daily_evidence_root(report_root), "*/*/*")):
+        for path in root.glob(pattern):
             if not path.is_dir():
                 continue
             try:
-                started.append(date.fromisoformat(path.name))
+                label = path.name if len(path.name) == 10 else "-".join(path.parts[-3:])
+                started.append(date.fromisoformat(label))
             except ValueError:
                 continue
     start = min(started) if started else end
@@ -314,7 +317,7 @@ def list_due_periods(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--period", required=True, choices=("day", "week", "month", "year"))
-    parser.add_argument("--report-root", default="feishu/logs")
+    parser.add_argument("--report-root", default="wiki/logs")
     parser.add_argument("--now", help="Override the Asia/Shanghai current time (ISO 8601)")
     parser.add_argument("--today", help="Legacy date override; interpreted at 23:59:59")
     args = parser.parse_args()

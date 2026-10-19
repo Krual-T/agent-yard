@@ -1,0 +1,21 @@
+{
+  "day": "2026-08-21",
+  "bucket": "lifekernel",
+  "runs": [
+    {
+      "run_id": "20260822T080728+0800",
+      "prefix": "data/daily_log/2026/08/21/runs/20260822T080728+0800",
+      "files": 63,
+      "bytes": 7990864,
+      "manifest": "s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728+0800/manifest.json?versionId=328a837a-dd73-4632-9dae-169c426b47c3",
+      "archived_at": "2026-10-19T16:47:44.582611+08:00"
+    }
+  ],
+  "supplements": [
+    {
+      "key": "data/daily_log/2026/08/21/supplements/write-v6-stage-control-meeting.md",
+      "uri": "s3://lifekernel/data/daily_log/2026/08/21/supplements/write-v6-stage-control-meeting.md?versionId=5cda858c-2777-4eff-9da4-e21c307ae2e1"
+    }
+  ],
+  "archived_at": "2026-10-19T16:47:44.582632+08:00"
+}

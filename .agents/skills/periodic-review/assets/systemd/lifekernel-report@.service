@@ -11,7 +11,9 @@ ExecStart=%h/Projects/LifeKernel/.agents/skills/periodic-review/scripts/run_code
 TimeoutStartSec=3h
 Nice=10
 ProtectSystem=strict
-ReadWritePaths=%h/Projects/LifeKernel/feishu/logs %h/Projects/LifeKernel/.git %h/Projects/LifeKernel/.venv %h/.cache/uv %h/.codex
+# Wiki navigation atomically replaces AGENTS.md through a temporary file in the repository root.
+# Reports, evidence, Git metadata and that root-level replacement require this repository to be writable.
+ReadWritePaths=%h/Projects/LifeKernel %h/.cache/uv %h/.codex
 PrivateTmp=true
 NoNewPrivileges=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

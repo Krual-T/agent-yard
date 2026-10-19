@@ -1,0 +1,21 @@
+{
+  "day": "2026-08-17",
+  "bucket": "lifekernel",
+  "runs": [
+    {
+      "run_id": "20260818T080718+0800",
+      "prefix": "data/daily_log/2026/08/17/runs/20260818T080718+0800",
+      "files": 55,
+      "bytes": 14561259,
+      "manifest": "s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718+0800/manifest.json?versionId=dcc2580b-690c-43fc-a5e3-8230a77a0aae",
+      "archived_at": "2026-10-19T16:47:42.019672+08:00"
+    }
+  ],
+  "supplements": [
+    {
+      "key": "data/daily_log/2026/08/17/supplements/datgs-rag-sync-meeting.md",
+      "uri": "s3://lifekernel/data/daily_log/2026/08/17/supplements/datgs-rag-sync-meeting.md?versionId=16272873-0338-42ad-8775-960c6c941d83"
+    }
+  ],
+  "archived_at": "2026-10-19T16:47:42.019695+08:00"
+}

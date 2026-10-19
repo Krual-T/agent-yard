@@ -536,7 +536,7 @@ class CollectionTests(unittest.TestCase):
             start, end = day_window(target)
             day_root = (
                 project_root
-                / "feishu/logs/evidence/daily/2026/08/2026-08-15"
+                / "data/daily_log/2026/08/15"
             )
             manifest = day_root / "runs/run-1/manifest.json"
             manifest.parent.mkdir(parents=True)
@@ -832,7 +832,7 @@ class AutomationContractTests(unittest.TestCase):
         for filename, subject in expected_subjects.items():
             with self.subTest(filename=filename):
                 text = (prompts / filename).read_text(encoding="utf-8")
-                self.assertIn("git add -- feishu/logs", text)
+                self.assertIn("git add -- wiki/logs data/daily_log", text)
                 self.assertIn("git diff --cached --check", text)
                 self.assertIn(subject, text)
                 self.assertIn("Do not push", text)
@@ -864,7 +864,7 @@ class AutomationContractTests(unittest.TestCase):
         runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
         self.assertIn("lifekernel-report.lock", runner)
         self.assertIn("flock 9", runner)
-        self.assertIn("git status --porcelain=v1 --untracked-files=all -- feishu/logs", runner)
+        self.assertIn("git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log", runner)
         self.assertIn("report Agent did not create a Git commit", runner)
         self.assertIn("report Agent left uncommitted files", runner)
 
@@ -872,7 +872,10 @@ class AutomationContractTests(unittest.TestCase):
         service = (
             SCRIPTS.parent / "assets" / "systemd" / "lifekernel-report@.service"
         ).read_text(encoding="utf-8")
-        self.assertIn("%h/Projects/LifeKernel/.git", service)
+        writable = [path for line in service.splitlines() if line.startswith("ReadWritePaths=")
+                    for path in line.split("=", 1)[1].split()]
+        git_path = "%h/Projects/LifeKernel/.git"
+        self.assertTrue(any(git_path == path or git_path.startswith(path.rstrip("/") + "/") for path in writable))
 
 
 class OkfTests(unittest.TestCase):

@@ -12,13 +12,13 @@
 | LifeKernel 的定位 | [`LifeKernel`](wiki/projects/lifekernel.md) | 系统服务对象与长期定位 |
 | 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径默认用 `wiki-retrieval query --include-draft`，按需从 [`wiki/index.md`](wiki/index.md) 或文本搜索补查 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
-| 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 已留存内容先查本地统一索引；最新收藏按浏览器实读增量补齐，来源快照在 `data/favorites/` |
+| 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 已留存内容先查本地统一索引；平台稳定数据保存在 RustFS，本机 `data/favorites/` 通过同步入口恢复与更新 |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 索引只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
 | 开始或继续晚间个人复盘、聊完后写日报 | [`周期复盘交互流程`](.agents/skills/periodic-review/references/evening-review.md) | 每晚23:30准备后飞书通知；用 `daily_review.py plan/show` 恢复待聊日期，本人收尾才成稿 |
-| 已发生的飞书活动、日期与周期进展 | [`feishu/logs/index.md`](feishu/logs/index.md) | 需要当前状态时改用相应飞书 skill |
+| 已发生的飞书活动、日期与周期进展 | [`wiki/logs/index.md`](wiki/logs/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
 | Git 数据与提交边界 | [数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md) | 密钥、token、raw 附件和运行环境不得进入 Git |
-| 可调用能力与维护流程 | [`.agents/skills/`](.agents/skills/) | 优先组合现有 skill，再判断是否需要扩展能力 |
+| 可调用能力与维护流程 | [`.agents/skills/`](.agents/skills) | 优先组合现有 skill，再判断是否需要扩展能力 |
 
 ## 记忆维护
 
@@ -55,7 +55,7 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 这里索引近期可能用到的 Wiki 记忆，通常是短期记忆，也可包含当前相关的长期记忆。只保留主题提示与路径，沿用容量 5、最多固定 2 个入口的维护方式；固定仅避免容量淘汰，明确不再相关时仍可移除。入口可过时或被淘汰，Wiki 正文继续保留；当前没有按固定天数自动过期的机制。
 
 <!-- memory-recent:start -->
-- [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — 研究正文已迁入 Wiki、旧周报证据已移入 legacy；两篇文稿待收尾，RustFS 接入待实施
+- [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；研究、日报与个人复盘归 Wiki，收藏和有效日证据已接入对象存储
 - [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72；沙箱会话上限 10、创建并发 5、运行容器上限 25，前端发布仍暂停
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 - [Fayu 工作计划](wiki/projects/fayu-work-plans.md) — 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发

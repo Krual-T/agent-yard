@@ -96,6 +96,27 @@ def file_inventory(root: Path) -> list[dict[str, Any]]:
     return records
 
 
+def verify_sealed_inventory(run_dir: Path, manifest: dict) -> dict[str, int]:
+    """Verify an archive/restore against the inventory already saved at collection."""
+    records = manifest.get("files")
+    if not isinstance(records, list) or not records:
+        raise ValueError("sealed run has no saved file inventory")
+    root = run_dir.resolve()
+    seen = set()
+    total = 0
+    for record in records:
+        relative = Path(record["path"])
+        path = run_dir / relative
+        if (relative.is_absolute() or ".." in relative.parts or relative.as_posix() in seen
+                or not path.resolve().is_relative_to(root) or not path.is_file()):
+            raise ValueError(f"missing or invalid sealed file: {relative}")
+        seen.add(relative.as_posix())
+        if path.stat().st_size != record["size"] or sha256_file(path) != record["sha256"]:
+            raise ValueError(f"sealed inventory mismatch: {relative}")
+        total += record["size"]
+    return {"files": len(seen), "bytes": total}
+
+
 def write_json(path: Path, value: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -128,6 +149,69 @@ def parse_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
 def day_output_paths(report_root: Path, target: date) -> tuple[Path, Path]:
     parent = report_root / "days" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
     return parent / "facts.md", parent / "analysis.md"
+
+
+def daily_evidence_root(report_root: Path) -> Path:
+    """Keep the real Wiki free of raw evidence; scratch bundles remain isolated."""
+    if report_root.name == "logs" and report_root.parent.name == "wiki":
+        return report_root.parent.parent / "data/daily_log"
+    return report_root / "evidence/daily"
+
+
+def daily_evidence_dir(report_root: Path, target: date) -> Path:
+    root = daily_evidence_root(report_root)
+    if root.name == "daily_log":
+        return root / f"{target:%Y/%m/%d}"
+    return root / f"{target:%Y/%m}" / target.isoformat()
+
+
+def reflection_path(report_root: Path, target: date) -> Path:
+    return day_output_paths(report_root, target)[0].with_name("reflection.md")
+
+
+def resolve_stored_path(project: Path, value: str | Path) -> Path:
+    """Relocate known archived paths without changing a sealed manifest's bytes."""
+    raw = str(value)
+    for prefix in ("feishu/logs/", "wiki/logs/", "data/daily_log/"):
+        marker = "/" + prefix
+        if raw.startswith(prefix):
+            relative = raw
+        elif marker in raw:
+            relative = prefix + raw.split(marker, 1)[1]
+        else:
+            continue
+        if relative.startswith("feishu/logs/evidence/daily/"):
+            tail = relative.removeprefix("feishu/logs/evidence/daily/").split("/")
+            if len(tail) >= 3:
+                target = date.fromisoformat(tail[2])
+                suffix = "/".join(tail[3:])
+                if suffix == "review/reflection.md":
+                    return reflection_path(project / "wiki/logs", target)
+                return project / "data/daily_log" / f"{target:%Y/%m/%d}" / suffix
+        elif relative.startswith("feishu/logs/") and not relative.startswith("feishu/logs/evidence/"):
+            return project / "wiki/logs" / relative.removeprefix("feishu/logs/")
+        return project / relative
+    return project / value
+
+
+def relocated_evidence(manifest: dict, project: Path, report: Path) -> dict:
+    """Return a read context in the current layout, leaving the saved record intact."""
+    target = date.fromisoformat(manifest["date"])
+    facts, analysis = day_output_paths(report, target)
+    result = {**manifest, "facts_output": project_relative(facts, project),
+              "analysis_output": project_relative(analysis, project)}
+    result["draft_sources"] = []
+    for source in manifest.get("draft_sources", []):
+        path = resolve_stored_path(project, source["path"])
+        result["draft_sources"].append({**source, "path": project_relative(path, project),
+                                         "resource": relative_resource(path, facts)})
+    if manifest.get("baseline"):
+        baseline = dict(manifest["baseline"])
+        if baseline.get("path"):
+            path = resolve_stored_path(project, baseline["path"])
+            baseline.update(path=project_relative(path, project), resource=relative_resource(path, facts))
+        result["baseline"] = baseline
+    return result
 
 
 def week_dates(anchor: date) -> tuple[date, date, list[date]]:

@@ -4,6 +4,7 @@ import argparse
 import html
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -67,7 +68,10 @@ def main():
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     md = MarkdownIt("commonmark").enable("table")
-    tokens = md.parse(source.read_text(encoding="utf-8"))
+    content = source.read_text(encoding="utf-8")
+    # Wiki metadata describes the source; it is not part of the printed report.
+    content = re.sub(r"\A---\r?\n.*?\r?\n---(?:\r?\n|$)", "", content, count=1, flags=re.S)
+    tokens = md.parse(content)
     title = source.stem
     for index, token in enumerate(tokens):
         if token.type == "heading_open" and token.tag == "h1":

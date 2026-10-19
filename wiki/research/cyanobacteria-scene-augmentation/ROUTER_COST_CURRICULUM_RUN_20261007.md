@@ -39,7 +39,7 @@ pairwise比pooled前景高2.30点、mIoU高2.13点，距全局fg oracle5.59点�
 
 上一版三个场景前景分别76.79／73.41／76.96%。本轮pairwise暗光和反光略升，弱对比下降1.23点，拖累总体；不能把本轮所有场景都描述为退化。当前判断：保留上一版作候选，新CE未显示整体收益；后续若继续分析，优先定位弱对比场景的逐图错选，不再仅增加微调轮数。本次状态查询没有执行新调参。
 
-原始summary、protocol、history已取回[本地结果目录](../../../research/cyanobacteria-scene-augmentation/results-cost-curriculum-20261007/)，上一版test证据为该目录`previous-test-summary.json`。完整权重保留远端。
+原始summary、protocol、history已取回[本地结果目录](../../../research/cyanobacteria-scene-augmentation/results-cost-curriculum-20261007)，上一版test证据为该目录`previous-test-summary.json`。完整权重保留远端。
 
 ## 两组共同设置
 

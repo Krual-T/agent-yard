@@ -15,7 +15,7 @@ description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘
 
 ## 不变量
 
-1. `feishu/logs/evidence/` 是不可变证据层，不参与 OKF 概念发现。
+1. 正式报告与本人复盘全文归 `wiki/logs/`；日证据在 `data/daily_log/YYYY/MM/DD/runs/<run_id>/`，sealed run 不可变且不参与 OKF 概念发现。轻量 review 状态与归档回执独立于 sealed manifest。
 2. 每个周期使用独立目录，先写 `<period>/facts.md`，再写只链接该事实文件的 `<period>/analysis.md`；正文结构自由组织，最终在同目录生成 `<period>/visual.html`。
 3. 日事实读取当日 draft，必要时回查同一 run 的 raw；工作周和月事实读取日报事实；年事实读取月度事实。
 4. 禁止将下级 analysis 作为上级输入，避免总结观点继续被总结。
@@ -80,6 +80,8 @@ prepare 返回 `phase: prepared`、含 `extraction_jobs` 的 `work_context` JSON
 
 读取最终 sealed runtime 的 `run_id`、`manifest`、全部 `draft_sources`、可选 `baseline`、`facts_output` 和 `analysis_output`。新流程和旧日期 schema 2 分支的已封存 runtime 均返回 `phase: sealed`，并提供 `run_id`。日报正式 facts 的 `x-lifekernel.evidence_run` 必须原样写入 `runtime.run_id`，使欠账检查关联真正编译的 run；不得从 latest 指针推定或沿用历史 facts 的 run_id。证据不足时只回查同一 run 的 raw。周五采集还必须将团队周报入口和 Release 快照转换为 draft；缺失或内容不足写入覆盖缺口。
 
+每次 seal 成功后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，按正式 facts、review 和 latest 的实际引用归档 sealed run，保留独立的 `archive.json` 回执。归档失败保留本地证据并报告，不把存储失败写成采集 partial，不改变复盘状态。旧 sealed manifest 内的路径由读取入口映射，禁止为了搬家改写 manifest。旧 prepared 的冻结路径与字节预算保留到正常 seal，尚未完成的分片不上传为 sealed 证据。
+
 `evidence_markdown` 对 `git_commit` 只在事件旁放原始 Git 记录相对链接（`../records/...json`），不重复嵌入完整 patch；原文留在 ignored 目录，主编译读取事件、必要时才沿链接回查。对话记录仍保留原有引用片段。
 
 仅手动历史补写可用 `collect_day.py --date D --prepare --reuse-feishu-manifest PATH` 复用当时飞书快照。PATH 必须指向同日 run 的 manifest，且身份和精确窗口严格匹配；校验失败即停止，不回退到重新读取当前文档，避免把现在的文档内容倒灌历史。此参数不用于 partial 自动恢复；自动修复仍用 `--recollect`。复用来源 manifest 不改变新编译产物的绑定：evidence_run 取最终 seal 返回的 run_id。
@@ -90,7 +92,7 @@ Git 只读各配置仓库采集时本地 `refs/heads/*`、`refs/remotes/*`、入
 
 Git 输入记录使用 `kind=git_commit`；事件 `evidence_level=observed_git_change` 仅支持被引用 diff 可见的变化，不证明测试通过、合入主线、部署或最初编写时刻。提交说明中的完成声明仍须区分于 diff 观察；Git 事件时间是 committer time。原始 patch、逐 commit 元数据、对话及中间事件保留在 ignored 证据/实验目录，不进入 Git；正式 facts 仍须检查敏感信息，不能照搬原始材料中的凭据。
 
-用户主动提供、且希望进入某日复盘的可读材料，保存到 `feishu/logs/evidence/daily/YYYY/MM/YYYY-MM-DD/supplements/*.md`。该目录属于本机证据层、不进入 Git；日采集会把其中的 Markdown 文件追加到 `draft_sources`。补充材料必须保留来源、时间和可靠性边界，不得把 AI 纪要或参与者陈述改写成独立验证事实。
+用户主动提供、且希望进入某日复盘的可读材料，保存到 `data/daily_log/YYYY/MM/DD/supplements/*.md`。该目录属于本机证据层、不进入 Git；日采集会把其中的 Markdown 文件追加到 `draft_sources`。补充材料必须保留来源、时间和可靠性边界，不得把 AI 纪要或参与者陈述改写成独立验证事实。
 
 ## 工作周、月、年模式
 
@@ -118,7 +120,7 @@ uv run .agents/skills/periodic-review/scripts/finalize_period.py \
 uv run .agents/skills/periodic-review/scripts/validate_bundle.py
 ```
 
-`finalize_period.py` 会校验产物、重建索引、更新 `feishu/logs/log.md`，并将 analysis 确定性渲染为同一周期目录中的 `visual.html`。日报和周报各自拥有独立页面，不生成跨周期 HTML 总目录。HTML 是可重建的本机运行态，不进入 Git，不要手工维护。
+`finalize_period.py` 会校验产物、重建索引、更新 `wiki/logs/log.md`，并将 analysis 确定性渲染为同一周期目录中的 `visual.html`。日报和周报各自拥有独立页面，不生成跨周期 HTML 总目录。HTML 是可重建的本机运行态，不进入 Git，不要手工维护。
 
 手工重建全部历史可视化：
 
@@ -134,10 +136,10 @@ Codex App 的定时任务本身已经是 Agent 运行。新日期日报按晚间
 
 周期目标必须由 `list_due_periods.py` 返回的 `now`、`targets` 和窗口契约决定。`targets` 是脚本对“窗口已经闭合”的最终判定；一旦周期出现在其中，后续 Agent 不得再根据 Automation 标头中的 `Last run`、提示里的相对日期、会话创建日期或自行推导的“运行日期”做第二次时间合法性判断。`Last run` 仅表示上一次执行时间，不是当前日期。若当前时间早于窗口 `end`，脚本本身不会把该周期列入 `targets`。
 
-每次运行先检查 `feishu/logs/`，再列出应补周期：
+每次运行先检查 `wiki/logs/`，再列出应补周期：
 
 ```bash
-git status --porcelain=v1 --untracked-files=all -- feishu/logs
+git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log
 uv run .agents/skills/periodic-review/scripts/list_due_periods.py --period <day|week|month|year>
 ```
 
@@ -148,7 +150,7 @@ uv run .agents/skills/periodic-review/scripts/list_due_periods.py --period <day|
 1. 日模式运行 `collect_day.py --date <target> --prepare`，按日模式完成单日单来源提取与最终 seal；修复已发布 partial 时加 `--recollect`。其他模式运行 `prepare_period.py --period <period> --target <target>`。
 2. 完整读取命令返回的 runtime JSON、`references/okf-profile.md`、对应内容 profile 和 `references/prompts/<period>.md`，在当前 Agent 中生成产物。
 3. 运行 finalize 和全库校验。校验失败时停止，不处理后续目标。
-4. 按周期 prompt 只暂存 `feishu/logs/` 范围并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。
+4. 按周期 prompt 只暂存本次 `wiki/logs/` 正文、生成导航和 `data/daily_log/` 轻元数据并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。
 
 日报补跑覆盖已启动序列中的缺失和 partial，不只从最新完整日报的次日开始。partial 可以如实发布为 draft，并在提交后继续处理后续日期；它仍是欠账，下一次运行必须重新列入 targets。已发布 partial 的修复应重新采集，`--resume-only` 仅用于尚未发布产物的证据事务；不得把旧 partial 证据重复编译当作恢复完整覆盖。
 
@@ -169,4 +171,4 @@ uv run .agents/skills/periodic-review/scripts/list_due_periods.py --period <day|
 .agents/skills/periodic-review/scripts/run_codex_automation.sh year
 ```
 
-自动入口串行执行并要求 `feishu/logs/` 起始状态干净。旧周报的最终事实、分析和简报已迁入 `feishu/logs/weeks/`；原 `周报/` 的本机 raw/drafts 等历史证据已归档到 `data/legacy/weekly_log/`，标记为 legacy，自动流程不改写它。归档位置与回查边界见 [Wiki 数据策略](../../../wiki/decisions/lifekernel-data-placement.md#2026-年-10-月-19-日旧周报证据标记为-legacy)。
+自动入口串行执行并要求 `wiki/logs/` 起始状态干净。旧周报的最终事实、分析和简报已迁入 `wiki/logs/weeks/`；原 `周报/` 的本机 raw/drafts 等历史证据已归档到 `data/legacy/weekly_log/`，标记为 legacy，自动流程不改写它。归档位置与回查边界见 [Wiki 数据策略](../../../wiki/decisions/lifekernel-data-placement.md#2026-年-10-月-19-日旧周报证据标记为-legacy)。

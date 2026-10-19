@@ -95,6 +95,13 @@ Thumbs.db
 data/legacy/weekly_log/
 data/wiki/
 feishu/logs/**/visual.html
+wiki/logs/**/visual.html
+data/daily_log/**
+!data/daily_log/**/
+!data/daily_log/*/*/*/latest.json
+!data/daily_log/*/*/*/archive.json
+!data/daily_log/*/*/*/review/manifest.json
+!data/daily_log/*/*/*/runs/*/manifest.json
 feishu/logs/evidence/*
 !feishu/logs/evidence/daily/
 feishu/logs/evidence/daily/**

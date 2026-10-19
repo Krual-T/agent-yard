@@ -8,8 +8,8 @@ from datetime import date
 from pathlib import Path
 
 from project_dialogues import coverage_matches, evidence_markdown, source_config, validate_events
-from report_common import (day_output_paths, file_inventory, now_local, project_relative,
-                           relative_resource, unique_source_ids, write_json)
+from report_common import (daily_evidence_dir, day_output_paths, file_inventory, now_local, project_relative,
+                           relative_resource, resolve_stored_path, unique_source_ids, write_json)
 
 
 def load_context(path: Path) -> dict:
@@ -60,7 +60,7 @@ def seal(context: dict) -> dict:
 
     staging = Path(context["staging"])
     project = Path(context["project_root"])
-    report = Path(context["report_root"])
+    report = resolve_stored_path(project, context["report_root"] + "/").resolve()
     target = date.fromisoformat(context["date"])
     account_key, account = periodic_report_account(Path(context["accounts_path"]), context["lark_profile"])
     if context["lark_account"].get("key") != account_key or any(
@@ -121,7 +121,7 @@ def seal(context: dict) -> dict:
         gaps.extend(result["context_gaps"])
     facts, analysis = day_output_paths(report, target)
     baseline, baseline_status, baseline_error = inspect_daily_baseline(report, project, target)
-    final_run = staging.parent / "runs" / context["run_id"]
+    final_run = daily_evidence_dir(report, target) / "runs" / context["run_id"]
     if final_run.exists():
         raise ValueError("final transaction already exists")
     status = "partial" if failures else "complete"

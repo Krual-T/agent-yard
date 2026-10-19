@@ -35,7 +35,7 @@ LOCK_FILE="$LOCK_ROOT/lifekernel-report.lock"
 exec 9>"$LOCK_FILE"
 flock 9
 
-REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- feishu/logs)"
+REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log)"
 if [[ -n "$REPORT_STATUS" ]]; then
   echo "report scope is not clean; refusing to mix runs:" >&2
   printf '%s\n' "$REPORT_STATUS" >&2
@@ -64,7 +64,7 @@ if [[ "${#EXPECTED_OUTPUTS[@]}" -ne 2 ]]; then
 fi
 
 PROMPT_FILE="$SKILL_DIR/references/prompts/$PERIOD.md"
-LOG_DIR="$PROJECT_ROOT/feishu/logs/evidence/automation-logs"
+LOG_DIR="$PROJECT_ROOT/tmp/periodic-review/automation-logs"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/$(date +%Y%m%dT%H%M%S%z)-$PERIOD.log"
 
@@ -87,9 +87,9 @@ if [[ "$(git rev-parse HEAD)" == "$START_HEAD" ]]; then
   echo "report Agent did not create a Git commit" >&2
   exit 1
 fi
-REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- feishu/logs)"
+REPORT_STATUS="$(git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log)"
 if [[ -n "$REPORT_STATUS" ]]; then
-  echo "report Agent left uncommitted files in feishu/logs:" >&2
+  echo "report Agent left uncommitted files in wiki/logs or data/daily_log:" >&2
   printf '%s\n' "$REPORT_STATUS" >&2
   exit 1
 fi

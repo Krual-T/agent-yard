@@ -29,4 +29,4 @@
 
 - `data/legacy/weekly_log/2026-W21/drafts/p2p_蛋炒饭.md`
 - `data/legacy/weekly_log/2026-W24/drafts/p2p_蛋炒饭.md`
-- `feishu/logs/weeks/2026/2026-W24/facts.md`
+- `wiki/logs/weeks/2026/2026-W24/facts.md`

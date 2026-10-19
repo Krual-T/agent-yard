@@ -6,6 +6,7 @@
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [darpa](darpa/)
 * [embodied-feedback-agent](embodied-feedback-agent/)
+* [favorites](favorites/)
 * [industrial-agents](industrial-agents/)
 * [lifekernel-object-storage](lifekernel-object-storage/)
 * [lifekernel-template-upstream](lifekernel-template-upstream/)

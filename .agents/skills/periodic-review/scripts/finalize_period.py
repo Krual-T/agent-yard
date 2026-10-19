@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 from pathlib import Path
+import subprocess
 
 from render_reports import render_report
 from report_common import RESERVED_DIRECTORIES, RESERVED_MARKDOWN, now_local, parse_frontmatter
@@ -29,6 +30,9 @@ def directories_with_content(bundle: Path) -> list[Path]:
 
 
 def rebuild_indexes(bundle: Path) -> None:
+    if bundle.name == "logs" and bundle.parent.name == "wiki":
+        subprocess.run(["wiki-index", "ensure", "--project-root", str(bundle.parent.parent)], check=True)
+        return
     content_directories = directories_with_content(bundle)
     content_directory_set = set(content_directories)
     for index in bundle.rglob("index.md"):
@@ -79,8 +83,8 @@ def rebuild_indexes(bundle: Path) -> None:
 def update_log(bundle: Path, facts: Path, analysis: Path) -> None:
     log_path = bundle / "log.md"
     heading = f"## {now_local().date().isoformat()}"
-    facts_link = "/" + facts.relative_to(bundle).as_posix()
-    analysis_link = "/" + analysis.relative_to(bundle).as_posix()
+    facts_link = facts.relative_to(bundle).as_posix()
+    analysis_link = analysis.relative_to(bundle).as_posix()
     facts_data, _ = parse_frontmatter(facts)
     entry = f"* **Update**: Generated [{facts_data.get('title', facts.stem)}]({facts_link}) and [analysis]({analysis_link})."
     text = log_path.read_text(encoding="utf-8") if log_path.exists() else "# LifeKernel Knowledge Update Log\n"
@@ -97,7 +101,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Finalize one generated LifeKernel report period")
     parser.add_argument("--facts", required=True)
     parser.add_argument("--analysis", required=True)
-    parser.add_argument("--bundle", default="feishu/logs")
+    parser.add_argument("--bundle", default="wiki/logs")
     args = parser.parse_args()
     bundle = Path(args.bundle).resolve()
     facts = Path(args.facts).resolve()

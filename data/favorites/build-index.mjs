@@ -1,9 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { acquireLock, coverageFrom, loadLibrary, writeJsonl } from "./library.mjs";
 
-const libraryRoot = path.dirname(fileURLToPath(import.meta.url));
-const snapshotsRoot = path.join(libraryRoot, "snapshots");
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== "--root")) {
+  throw new Error("用法：node data/favorites/build-index.mjs [--root <缓存目录>]");
+}
+const libraryRoot = args.length ? path.resolve(args[1]) : path.dirname(fileURLToPath(import.meta.url));
 const viewsRoot = path.join(libraryRoot, "views");
 const xiaohongshuView = path.join(
   viewsRoot,
@@ -11,95 +15,17 @@ const xiaohongshuView = path.join(
   "xiaohongshu-current.md",
 );
 
-function readJsonl(filePath) {
-  return fs
-    .readFileSync(filePath, "utf8")
-    .split(/\r?\n/)
-    .filter((line) => line.trim())
-    .map((line, index) => {
-      try {
-        return JSON.parse(line);
-      } catch (error) {
-        throw new Error(`${filePath}:${index + 1}: ${error.message}`);
-      }
-    });
-}
-
-function writeJsonl(filePath, records) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(
-    filePath,
-    `${records.map((record) => JSON.stringify(record)).join("\n")}\n`,
-    "utf8",
-  );
-}
-
-const snapshotDates = fs.readdirSync(snapshotsRoot, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}(?:--\d{3})?$/.test(entry.name))
-  .map((entry) => entry.name).sort();
-if (!snapshotDates.length) throw new Error("没有日期快照可供合并");
-const snapshotDate = snapshotDates.at(-1).slice(0, 10);
-const platformCoverage = {};
-const sourceSnapshots = [];
-
-function mergePlatform(platform, idField) {
-  const merged = new Map();
-  for (const batch of snapshotDates) {
-    const date = batch.slice(0, 10);
-    const root = path.join(snapshotsRoot, batch);
-    const file = path.join(root, platform, "items.jsonl");
-    if (!fs.existsSync(file)) continue;
-    const manifestFile = path.join(root, "manifest.json");
-    const metadata = fs.existsSync(manifestFile)
-      ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : {};
-    const rows = readJsonl(file);
-    for (const item of rows) {
-      if (typeof item[idField] !== "string" || !item[idField].trim()) {
-        throw new Error(`${file}: 缺少有效 ${idField}`);
-      }
-    }
-    const items = platform === "bilibili" ? mergeBilibiliFolders(rows) : rows;
-    for (const item of items) merged.set(item[idField], { ...item, snapshot_date: date, snapshot_batch: batch });
-    const coverage = metadata.platform_coverage?.[platform] ?? {};
-    platformCoverage[platform] = {
-      ...coverage,
-      snapshot_date: date,
-      snapshot_batch: batch,
-      mode: metadata.mode ?? "unspecified",
-    };
-    sourceSnapshots.push({
-      snapshot_date: date, snapshot_batch: batch, platform, mode: metadata.mode ?? "unspecified",
-      observed_records: coverage.observed_records ?? rows.length,
-      stored_records: rows.length, platform_coverage: coverage,
-    });
-  }
-  return [...merged.values()];
-}
-
-function mergeBilibiliFolders(items) {
-  return [...items.reduce((works, item) => {
-  const existing = works.get(item.bvid);
-  if (!existing) {
-    works.set(item.bvid, {
-      ...item,
-      source_sequences: [item.sequence],
-      collections: [item.folder],
-    });
-    return works;
-  }
-  existing.source_sequences.push(item.sequence);
-  if (!existing.collections.includes(item.folder)) {
-    existing.collections.push(item.folder);
-  }
-  return works;
-  }, new Map()).values()];
-}
-
-const xiaohongshuItems = mergePlatform("xiaohongshu", "note_id")
+const cacheLock = path.join(libraryRoot, ".sync.lock");
+acquireLock(cacheLock, libraryRoot);
+try {
+const state = loadLibrary(libraryRoot, { ignoreLock: true });
+const snapshotDate = state.manifest.batches.at(-1).snapshot_date;
+const { platformCoverage, sourceSnapshots } = coverageFrom(state.manifest);
+const xiaohongshuItems = state.files["xhs/items.jsonl"]
   .sort((a, b) => b.snapshot_batch.localeCompare(a.snapshot_batch)
     || (a.sequence ?? Infinity) - (b.sequence ?? Infinity));
-const douyinItems = mergePlatform("douyin", "work_id");
-const bilibiliWorks = mergePlatform("bilibili", "bvid");
+const douyinItems = state.files["douyin/items.jsonl"];
+const bilibiliWorks = state.files["bilibili/items.jsonl"];
 
 const normalized = [
   ...xiaohongshuItems.map((item) => ({
@@ -190,7 +116,7 @@ const manifest = {
   snapshot_date: snapshotDate,
   mode: "incremental-merge",
   generated_at: new Date().toISOString(),
-  git_policy: "tracked-source-snapshots-ignored-derived-index",
+  git_policy: "object-store-source-ignored-local-cache",
   indexed_records: normalized.length,
   availability: availabilityCounts,
   availability_scope: "各条来源日期的记录状态；不是当前全量可用性核验，未提供状态记为 unknown",
@@ -225,7 +151,7 @@ const overview = `# 三平台收藏库概览
 - 历史来源标记详情不可访问：${availabilityCounts.unavailable ?? 0} 条
 - 可用性未知：${availabilityCounts.unknown ?? 0} 条
 - 合并口径：新记录覆盖同 ID 旧记录，未观察旧项保留；不代表当前收藏全量或当前可用性核验
-- 存储边界：来源快照进入 LifeKernel 私有 Git，派生索引保持忽略；不含 Cookie、token、封面或媒体地址
+- 存储边界：平台数据与采集清单以 RustFS 已发布对象版本为准；本地数据、索引与视图为缓存，不含 Cookie、token、封面或媒体地址
 
 ## 平台覆盖
 
@@ -281,3 +207,6 @@ process.stdout.write(
     },
   })}\n`,
 );
+} finally {
+  fs.unlinkSync(cacheLock);
+}

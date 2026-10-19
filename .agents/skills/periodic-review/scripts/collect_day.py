@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 from report_common import (
+    daily_evidence_dir,
     day_window,
     day_output_paths,
     file_inventory,
@@ -23,6 +24,8 @@ from report_common import (
     parse_frontmatter,
     project_relative,
     relative_resource,
+    relocated_evidence,
+    resolve_stored_path,
     unique_source_ids,
     write_json,
 )
@@ -129,7 +132,7 @@ def resumable_context(
         return None
     try:
         latest = json.loads(latest_path.read_text(encoding="utf-8"))
-        manifest_path = project_root / str(latest["manifest"])
+        manifest_path = resolve_stored_path(project_root, str(latest["manifest"]))
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (KeyError, OSError, ValueError):
         return None
@@ -139,8 +142,8 @@ def resumable_context(
         return None
     if manifest.get("period") != {"start": start.isoformat(), "end": end.isoformat()}:
         return None
-    facts_output = project_root / str(manifest.get("facts_output") or "")
-    analysis_output = project_root / str(manifest.get("analysis_output") or "")
+    facts_output = resolve_stored_path(project_root, str(manifest.get("facts_output") or ""))
+    analysis_output = resolve_stored_path(project_root, str(manifest.get("analysis_output") or ""))
     if facts_output.is_file() or analysis_output.is_file():
         if manifest.get("schema_version", 2) < 3:
             return None
@@ -156,6 +159,7 @@ def resumable_context(
         or any(account.get(field) != expected_account[field] for field in ("app_id", "open_id"))
     ):
         raise RuntimeError(f"resume evidence identity mismatch: {manifest_path}")
+    manifest = relocated_evidence(manifest, project_root, facts_output.parents[4])
     return {
         "phase": "sealed",
         "run_id": manifest.get("run_id"),
@@ -259,7 +263,7 @@ def main() -> int:
         "--date",
         help="Report cycle label (YYYY-MM-DD); the exact window comes from the schedule contract",
     )
-    parser.add_argument("--report-root", default="feishu/logs")
+    parser.add_argument("--report-root", default="wiki/logs")
     parser.add_argument("--config-dir", default="feishu")
     parser.add_argument("--lark-profile", help="Must match accounts.yaml defaults.periodic_report")
     parser.add_argument("--run-id")
@@ -295,12 +299,15 @@ def main() -> int:
     if not run_id or Path(run_id).name != run_id or run_id in {".", ".."}:
         parser.error("--run-id must be a single directory name")
 
-    day_root = report_root / "evidence" / "daily" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
+    day_root = daily_evidence_dir(report_root, target)
     from project_dialogues import coverage_matches, source_config
     required_sources = source_config(target, include_pending=args.dialogue_snapshot is not None)
     needs_dialogues = bool(required_sources)
     if not args.recollect:
         candidates = sorted(day_root.glob(".incomplete-*/work_context.json"))
+        legacy_day = project_root / "feishu/logs/evidence/daily" / f"{target:%Y/%m}" / target.isoformat()
+        if report_root == project_root / "wiki/logs" and legacy_day != day_root:
+            candidates += sorted(legacy_day.glob(".incomplete-*/work_context.json"))
         if len(candidates) > 1:
             raise RuntimeError("multiple incomplete transactions; resolve explicitly before resuming")
         if candidates:
@@ -344,7 +351,7 @@ def main() -> int:
     reused = None
     if args.reuse_feishu_manifest:
         reuse_path = args.reuse_feishu_manifest.resolve()
-        official_runs = project_root / "feishu/logs/evidence/daily" / f"{target:%Y/%m}" / target.isoformat() / "runs"
+        official_runs = daily_evidence_dir(project_root / "wiki/logs", target) / "runs"
         if not any(reuse_path.is_relative_to(root.resolve()) for root in (day_root / "runs", official_runs)):
             raise RuntimeError("reuse must reference this day's immutable evidence run")
         reused = json.loads(reuse_path.read_text())

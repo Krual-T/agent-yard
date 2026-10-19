@@ -24,7 +24,7 @@ sources:
 
 | 对照 | 结果与判断 | 详细依据 |
 | --- | --- | --- |
-| 早期 ResNet、SigLIP／MiT 与课程学习 | 原六折实验的日期内置乱未显示稳定逐图选择优势；拟合强、折外弱，不能仅凭随机或场景关联获得的增益宣称学会逐图收益 | [研究与实验目录](../../../research/cyanobacteria-scene-augmentation/) |
+| 早期 ResNet、SigLIP／MiT 与课程学习 | 原六折实验的日期内置乱未显示稳定逐图选择优势；拟合强、折外弱，不能仅凭随机或场景关联获得的增益宣称学会逐图收益 | [研究与实验目录](../../../research/cyanobacteria-scene-augmentation) |
 | 官方 SigLIP、新课程、pairwise 与 cost-sensitive CE | 两组训练和后评估完成；课程由 top2 差改看最大最小差，解决漏掉“前两名接近但第三名很差”的样本。pairwise 本已按三对错选代价加权，不能把瓶颈全归为缺少代价 | [课程对照](../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md) |
 | 冻结／原 lr／低 lr | test 前景／背景／mIoU 分别 75.47249/84.58570/80.02909、75.35845/84.51539/79.93692、75.71949/84.76899/80.24424%。低 lr 比 pooled 前景高约 2.64 点，但比上一版仅高 0.0364 点，未形成明确突破 | [解冻诊断与 test 补评](../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md) |
 | 像素收益监督 | 仅替换阶段二目标，12 轮均未超过公共起点，选回阶段一；test 前景 75.32296%，低于旧 low_lr 75.71949%，不替换旧模型 | [收益监督](../../../research/cyanobacteria-scene-augmentation/ROUTER_UTILITY_20261007.md) |
