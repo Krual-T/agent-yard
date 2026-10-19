@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [LifeKit 公共上游与 LifeKernel 私人实例](wiki/projects/lifekernel-template-upstream.md) — LifeKit 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
+- [2026 年近半年 Linux 中文输入法社区选择与趋势](wiki/research/linux-input-method-trends/调研报告.md) — 以近期实际使用讨论区分 Fcitx5 拼音、Rime 与 IBus 路线，并核对语音插件和微信引擎社区移植的新进展；不推算市场份额
 - [ThinkPad KDE 桌面迁移与美化](wiki/infrastructure/thinkpad-kde-desktop.md) — KWallet 已接管默认凭据服务；2026-10-20 在 Plasma 5.27 配置 WhiteSur 浅色 macOS 风格桌面，保留外观备份与恢复入口
-- [Linux 输入法增强：免费社区方案与豆包适配](wiki/research/doubao-linux-input/调研报告.md) — 当前优先在雾凇拼音上增加语法模型、修复补全版本缺口，并试用本地离线语音；保留豆包安装包静态分析作为后续兼容研究
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
