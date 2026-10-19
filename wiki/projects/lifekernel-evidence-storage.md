@@ -43,7 +43,7 @@ Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有
 
 RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service`，S3 与 Console 仅监听本机 9000/9001。桶 `lifekernel` 已启用版本控制；服务数据在 `~/.local/share/lifekernel/rustfs/`，凭据在 Git 外且权限 600。具体访问、命令与停用方式见[运行说明](../../scripts/rustfs/README.md)，技术契约见[实施方案](../research/lifekernel-object-storage/2026-10-19/实施方案.md)。
 
-首次实施提交 `a6f14af` 已合入 `main`，完成正文和证据路径迁移、收藏发布及恢复验证；随后按本人要求改为直接读取对象。10-17 的复盘为 `completed`、证据为 `complete`，23 份来源包含 Wiki 中的本人复盘。备用 systemd 报告服务已同步新写入范围并重新加载配置，没有启用备用定时器或触发报告通知。服务、凭据与业务数据均不依赖临时任务工作树。
+首次实施提交 `a6f14af` 已合入 `main`，完成正文和证据路径迁移、收藏发布及恢复验证；随后按本人要求改为直接读取对象，直读改造 `19df432` 也已合入 `main`。10-17 的复盘为 `completed`、证据为 `complete`，23 份来源包含 Wiki 中的本人复盘。备用 systemd 报告服务已同步新写入范围并重新加载配置，没有启用备用定时器或触发报告通知。服务、凭据与业务数据均不依赖临时任务工作树。
 
 首次部署已验证版本覆盖后可读旧版、服务重启后数据保留、immutable 对象拒绝变更及失败下载不破坏原文件，10-17 和 08-17 的完整导出也与原 sealed 清单一致。直读改造后，在没有本地原件的任务工作树中验证了这两日来源与原件读取：10-17 返回 23 份来源，08-17 返回 12 份并能读回外置补充的固定版本，未生成持久原件，轻元数据字节保持不变。收藏另外验证并发互斥、半途上传和发布响应丢失后的确认。
 
@@ -54,6 +54,12 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 2026-10-19，本人明确日常直接访问 RustFS，不需要缓存；Wiki 统一采用 `s3://lifekernel/<key>` 引用，不增加额外本机 HTTP 入口。该决定替代此前保留常驻工作缓存和本地收藏索引的建议。[本人说明](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
 清理前实读主工作区：新日证据目录约 1.1 GiB，旧日证据目录约 1.5 GiB，legacy 旧周报约 805 MiB，收藏约 1.2 MiB。新目录 95 个 sealed run 中，84 个有归档回执，另 11 个旧批次未归档；旧目录另有 10 个未结束的 `.incomplete`。清理须核对具体归档，保留未上传批次和未完成事务。
+
+同日已完成清理：核对远端固定 manifest、对象清单及原 sealed 校验值后，释放 84 个已归档 run 和 4 份日根补充的本地原件，共 54,177 文件、910,442,553 字节。旧日目录中的相同副本、逐对象确认字节相等的 1,965 份 legacy 文件及已发布收藏副本／衍生索引，共 56,158 文件、1,750,940,614 字节，集中移入回收站 `~/.local/share/Trash/files/rustfs-duplicate-cleanup-dts7eljh/`，内部保留原仓库相对路径。这部分尚可从回收站恢复，不计作已释放的物理磁盘空间；原件也可从 RustFS 显式导出。
+
+清理后主工作区 `data/` 约 25 MiB，收藏目录只剩程序、说明与忽略规则，约 64 KiB。95 份原 manifest、84 份 archive 回执、复盘状态、11 个未归档 run 及两个仍被引用的本地 dialogue 保留；旧目录的 10 个 `.incomplete`、backfills 与未筛选实验材料未清理。旧收藏迁移快照仍作为历史备份保留在 `~/.local/share/lifekernel/migration-backups/20261019/favorites-snapshots/`，不参与查询。
+
+清理后的真实主工作区再次验证：10-17 的 23 份来源、22 个 S3 draft 及原件可读，收藏直读为 708 条；读取前后本地数据文件和元数据未变化，全库日志校验无错误、无警告。周期回归 245 项、收藏测试 9 项、共享存储与归档测试 7 项通过。
 
 日常用 `object_store.py read URI` 直接读原件，`daily_review.py show` 返回来源 URI，`sync.mjs query/list/status` 在内存查询收藏。本地保留程序、轻元数据、活动状态及未上传材料；工具确需文件路径时临时下载。归档成功后释放核验过的本地工作原件，存储不可用时明确报错，不使用旧副本冒充当前数据。`get/restore/export` 只用于显式导出。
 
