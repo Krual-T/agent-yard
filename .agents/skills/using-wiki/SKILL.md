@@ -45,7 +45,7 @@ wiki-retrieval get projects/lifekernel.md --wiki-root wiki --level l2 --format t
 
 新增或更新记忆后，判断近期是否可能再次用到；值得保留近期入口时，用 `wiki-index add` 加入或更新顺序。保存到 Wiki 不要求同时进入近期索引。
 
-以下命令在项目根运行，路径相对 `wiki/`。`add` 将页面加入或移到近期索引前部；`remove` 只移除入口，可一次传入多个路径：
+以下命令在项目根运行，路径相对 `wiki/`。`add` 将页面加入或移到近期索引前部；`remove` 只移除入口，可一次传入多个路径。两者都会同步导航：
 
 ```bash
 wiki-index add projects/lifekernel.md
@@ -54,7 +54,7 @@ wiki-index remove projects/lifekernel.md
 
 实际使用且仍有近期复用价值时更新顺序，不再相关时移除。容量与固定规则沿用 AGENTS.md，`add` 超出容量时只淘汰最冷的非固定入口，不删除 Wiki 正文。索引会过时，不代表记忆失效；当前不设固定天数的自动过期。工具不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
 
-已信任并加载项目 `.codex/config.toml` 中 Wiki Hook 的 Codex 宿主，会在当前会话工作树的 `apply_patch`、`Bash` 完成后检查实际文件并同步导航与检索。无变化时静默；实际同步后提供简短结果，生成导航时附路径，失败时给阶段和错误。普通编辑后无需重复运行同步命令。[部署状态](../../../wiki/projects/lifekernel-wiki-retrieval-runtime.md)注明实际验收范围。
+已信任并加载项目 `.codex/config.toml` 中 Wiki Hook 的 Codex 宿主，会在当前会话工作树的 `apply_patch`、`Bash` 完成后检查实际文件并同步导航与检索。无变化时静默；实际同步后提供简短结果，生成导航时附路径，失败时给阶段和错误。[部署状态](../../../wiki/projects/lifekernel-wiki-retrieval-runtime.md)注明实际验收范围。
 
 未启用 Hook、通过其他工具或跨工作树写入、外部编辑，以及自动同步失败时，显式执行统一入口；在目标工作树根目录可以省略 `--project-root`：
 
@@ -65,8 +65,6 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 `ensure` 复用导航生成、完整 OKF 校验和检索同步，成功时退出码为 0，JSON 返回 `ok=true`、`fresh=true` 和生成导航路径。锁等待和子进程共用默认 20 秒预算，可用 `--timeout` 调整；并发输入变化最多补做一次。失败时返回非零退出码及已生成的导航路径，检索若已发布则保留，不声称两种输出可以一起回滚。
 
 模型收到并处理编辑工具的 Hook 结果后，再审阅、暂存和提交本次正文与导航。若在同一条 shell 命令或同一个 code mode 脚本中连续编辑并提交，必须在暂存前显式执行 `ensure`，检查退出码为 0 后再继续。Hook 的错误只补充模型上下文，不会拒绝原工具的 Promise；不能把工具执行成功当成同步成功。
-
-`wiki-index sync` 只更新导航和入口显示，不改变近期顺序；`add/remove` 已包含这一步。`wiki-index check` 与 `wiki-retrieval sync` 保留为独立诊断入口，无需在 `ensure` 后重复运行。已有 `wiki/log.md` 保留，不要求每次更新追加日志。
 
 生成的 `index.md`、AGENTS 的 `memory-recent` 区域和 `wiki/.okf/` 派生索引由工具维护；失败时按错误修正，不能将尚未同步的索引当作最新结果。
 
