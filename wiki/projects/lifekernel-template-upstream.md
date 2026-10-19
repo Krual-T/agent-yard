@@ -20,6 +20,9 @@ sources:
   - id: review-extraction-result
     resource: ../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md
     author: agent:jarvis
+  - id: optional-title-plugin-choice
+    resource: conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4
+    author: human:tang-shaokun
 ---
 
 # LifeKit 公共上游与 LifeKernel 私人实例
@@ -65,6 +68,8 @@ sources:
 全量范围按上文的本人选择确定。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图与 Git 接入机制见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；其中旧版“通用状态机、必须飞书、统一封存”的复盘计划已由阅读式实现取代。Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
 
 公共候选位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整提交为 `6fcd506`。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。公共能力包括助手三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3、RustFS，以及本轮阅读式周期复盘与可选信源工具。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
+
+2026-10-20，本人决定为 LifeKit 补充标题整理插件的可选安装入口和配置说明，安装原作者 `znbsf/codex-task-title-organizer` 的版本，不提取本机修改版或新建 fork。根 README 据此说明原作者安装命令、Hook 启用、默认检查轮次、实例配置和命名偏好；默认不创建生效配置。本次只更新文档，本机已安装的修改版保持原状，其修改历史仍见[标题插件记录](codex-task-title-organizer.md)。[本人选择](conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4)
 
 私人已通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；`upstream` 现指向 `/home/Shaokun.Tang/Projects/LifeKit`。以后在私人仓库执行 `git fetch upstream`、`git merge upstream/main`，不再需要 `--allow-unrelated-histories`。公共仓库没有私人祖先，也未配置发布 remote。
 
