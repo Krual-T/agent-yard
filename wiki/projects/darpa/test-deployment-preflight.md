@@ -5,8 +5,11 @@ description: 2026-10-19 部署准备：确认共用 PostgreSQL，Redis 支持 0�
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T13:59:06+08:00
+  at: 2026-10-19T14:19:54+08:00
 sources:
+  - id: existing-service-reachability
+    resource: command://ssh/darpa-test/2026-10-19-existing-service-reachability
+    author: system:remote
   - id: shared-database-confirmation
     resource: conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115
     author: human:tang-shaokun
@@ -108,6 +111,12 @@ test 未设置 `KNOWLEDGE_ELASTICSEARCH_ENDPOINT`、用户名和密码；开发�
 | PaddleOCR | `KNOWLEDGE_PADDLEOCR_VL_ENDPOINT`、`KNOWLEDGE_PADDLE_OCR_API_KEY` | 使用现有 PaddleOCR 解析后端时需要；代码也接受密钥项别名 `KNOWLEDGE_PADDLEOCR_API_KEY` |
 | Langfuse | `LANGFUSE_ENABLED`、`LANGFUSE_BASE_URL`、`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、`LANGFUSE_ENVIRONMENT`、`LANGFUSE_SAMPLE_RATE` | 执行轨迹观测；test 当前使用默认关闭状态。启用时地址须为 test 可达的服务，环境标识使用 `test`；开发机的值为本机 `127.0.0.1:2222` 和 `development` |
 | 知识模型备用密钥 | `KNOWLEDGE_MODEL_API_KEY` | 在对应模型专用密钥为空时作为备用；当前默认模型从 `DASHSCOPE_API_KEY` 取得密钥，test 已有后者，缺少此备用项不能单独判为模型不可用 |
+
+2026-10-19 14:19，进一步核对已有服务：开发机的 Elasticsearch 配置指向阿里云托管服务，PaddleOCR 指向已有 AutoDL 服务，因此 test 可以通过补齐连接配置接入。test 对 PaddleOCR 根入口的 HEAD 请求返回 HTTP 405，证明服务入口有响应；这不替代使用正确凭据执行解析的业务验收。
+
+test 经内网请求开发机 `http://172.31.254.224:2222/api/public/health`，返回 HTTP 200、`status=OK`、`version=4.59.0`。因此启用 test 轨迹采集可以连接现有 Langfuse，在 DARPA 后端设置可达地址、对应项目双 Key 和 `LANGFUSE_ENVIRONMENT=test`；是否新部署独立实例取决于环境安排。本次未配置接入或写入测试轨迹。
+
+开发机 Langfuse 主目录 `/home/tsk/projects/langfuse` 为 `main@e249156f9`，Web 当前运行自建镜像 `langfuse/local-web:4.59.0-reasoning-1`，Worker 运行官方 `4.59.0`。Thinking 展示修复、构建说明和七天保留策略集中见[Langfuse 部署记录](../../infrastructure/fayu-langfuse-performance.md)。复用现有实例可沿用这些改动；独立部署需要配齐 Web、Worker、PostgreSQL、ClickHouse、Redis 和对象存储，并带上自建 Web 镜像、保留策略脚本及配置。
 
 开发机的 `APP_PORT=7006` 来自运行进程，test 当前由 systemd 命令行指定 6006，这是服务端口差异。`TASKIQ_WORKER_CONCURRENCY` 和 `TASKIQ_MAINTENANCE_CONCURRENCY` 在两端都未显式配置，新版默认分别为 5、2。知识文件目录的两个配置也不是“开发机已配置而 test 漏配”的项目，而是 test 现有文件布局需要显式指定的设置。
 
