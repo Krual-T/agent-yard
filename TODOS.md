@@ -22,4 +22,4 @@
 
   背景：[数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md)；[MinIO 官方仓库](https://github.com/minio/minio)；[本次讨论与本地待办要求](conversation://codex/01a14fec-38ae-7a52-b97c-f9382b450ae6)。
 
-  2026-10-19 已完成[首轮技术选型与目录盘点](research/lifekernel-object-storage/2026-10-19/调研报告.md)。本人明确原文只放在自控设备，优先自建；当前建议先验证 SeaweedFS 单机，以已收尾的 2026-10-17 为样本。已封存日批次与旧周报优先，回补和改进证据筛选纳入；独立备份设备尚待落实，尚未部署、上传或迁移。[续存入口](wiki/projects/lifekernel-evidence-storage.md)
+  2026-10-19 已完成[首轮技术选型与目录盘点](research/lifekernel-object-storage/2026-10-19/调研报告.md)，并按本人追问补查 RustFS。本人明确原文只放在自控设备，优先自建；当前建议将 SeaweedFS 与 RustFS 纳入首轮单机验证，以已收尾的 2026-10-17 为样本，SeaweedFS 保留为偏保守的默认建议。已封存日批次与旧周报优先，回补和改进证据筛选纳入；独立备份设备尚待落实，尚未部署、上传或迁移。[续存入口](wiki/projects/lifekernel-evidence-storage.md)
