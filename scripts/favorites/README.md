@@ -8,17 +8,17 @@
 
 ```bash
 # 查看各平台数量、最近采集批次、覆盖限制和旧边界
-node data/favorites/sync.mjs status
+node scripts/favorites/sync.mjs status
 
 # 列举小红书前 10 条，按最近采集批次排列
-node data/favorites/sync.mjs list --platform xhs --limit 10
+node scripts/favorites/sync.mjs list --platform xhs --limit 10
 
 # 在标题、描述、作者、分类、收藏夹和内容 ID 中搜索
-node data/favorites/sync.mjs query 'PDF'
-node data/favorites/sync.mjs query '科研 skill' --platform xhs --limit 10
+node scripts/favorites/sync.mjs query 'PDF'
+node scripts/favorites/sync.mjs query '科研 skill' --platform xhs --limit 10
 
 # 返回全部已知条目（当前共 708 条）
-node data/favorites/sync.mjs list --limit 1000
+node scripts/favorites/sync.mjs list --limit 1000
 ```
 
 `list` 和 `query` 默认最多返回 20 条，支持 `--platform xhs|douyin|bilibili` 和 `--limit <正整数>`。多个搜索词以空格分开，逐词匹配，不区分英文字母大小写。结果为 JSON，包含总命中数、实际返回数、条目及本次清单的固定版本 URI。`status` 读取发布清单，返回采集批次与覆盖统计；计数以该清单为准。
@@ -82,7 +82,7 @@ s3://lifekernel/data/favorites/
 小红书条目沿用 `sequence, note_id, title, author, author_id, content_type, likes, category`；未知字段写 `null`，`note_id` 必须为非空字符串。点赞只有显示值时另存 `likes_display`。抖音、B 站沿用原采集字段。同日后续批次使用 `YYYY-MM-DD--002`、`--003`，批次必须晚于已发布批次。
 
 ```bash
-node data/favorites/sync.mjs update /absolute/path/to/collection-batch
+node scripts/favorites/sync.mjs update /absolute/path/to/collection-batch
 ```
 
 更新直接读 RustFS 已发布版本，在内存里合并；仅把变化的平台文件短暂写到系统临时目录用于上传，最后发布清单。临时上传文件在成功或异常返回时清理。程序保留采集输入原样，不在本地保存合并后的全库；确认发布成功后可以清理本批输入。
@@ -104,7 +104,7 @@ node data/favorites/sync.mjs update /absolute/path/to/collection-batch
 只有明确要求导出时才落盘，目标必须是尚不存在的新目录：
 
 ```bash
-node data/favorites/sync.mjs export /absolute/path/to/new-temporary-export
+node scripts/favorites/sync.mjs export /absolute/path/to/new-temporary-export
 ```
 
 导出包含固定版本的平台数据、发布清单和可读的 JSONL 索引，供一次性处理或人工备份；后续查询仍直接读取 RustFS。程序不自动维护导出目录，用完后按用途清理。
@@ -112,9 +112,9 @@ node data/favorites/sync.mjs export /absolute/path/to/new-temporary-export
 历史日期快照的迁移已完成。需要对明确的历史副本重新做迁移验证时，可使用以下显式入口；首次发布不会覆盖已有远端清单：
 
 ```bash
-node data/favorites/sync.mjs migrate /path/to/old-snapshots /path/to/new-migration-export
-node data/favorites/sync.mjs publish /path/to/new-migration-export
-node --test data/favorites/favorites.test.mjs
+node scripts/favorites/sync.mjs migrate /path/to/old-snapshots /path/to/new-migration-export
+node scripts/favorites/sync.mjs publish /path/to/new-migration-export
+node --test scripts/favorites/favorites.test.mjs
 ```
 
 2026-10-19 的迁移保留小红书 454 条、抖音 129 条、B 站 125 条，共 708 条；索引、历史覆盖信息及附表记录均与迁移前一致。本轮已对真实 RustFS 验证直接列举与查询：708 条可读取，查询 `PDF` 命中 6 条，本地未生成数据文件。自动测试覆盖无磁盘写入的查询、发布期间版本一致、输入保全、暂存清理、失败不回退缓存、响应丢失确认及写锁。

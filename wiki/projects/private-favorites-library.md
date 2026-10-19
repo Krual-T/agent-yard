@@ -9,7 +9,7 @@ sources:
     resource: conversation://lifekernel/2026-09-06-private-favorites-sync
     author: human:tang-shaokun
   - id: favorites-local-contract
-    resource: ../../data/favorites/README.md
+    resource: ../../scripts/favorites/README.md
     author: process:codex
   - id: favorites-storage-manifest
     resource: s3://lifekernel/data/favorites/manifest.json
@@ -32,7 +32,7 @@ sources:
 
 ## 当前状态
 
-**当前直接读取 RustFS，不保留持久本地缓存。** 查询先固定已发布清单版本，再在内存里读取其引用的数据版本。常用入口为 `node data/favorites/sync.mjs query '关键词'`、`list --platform xhs --limit 10` 和 `status`。更新成功后也不在本地留下合并后的全库；只有显式 `export <新目录>` 才导出文件。
+**当前直接读取 RustFS，不保留持久本地缓存。** 查询先固定已发布清单版本，再在内存里读取其引用的数据版本。常用入口为 `node scripts/favorites/sync.mjs query '关键词'`、`list --platform xhs --limit 10` 和 `status`。收藏程序、测试和说明已迁入 `scripts/favorites/`，本地 `data/favorites/` 退出当前结构。更新成功后也不在本地留下合并后的全库；只有显式 `export <新目录>` 才导出文件。
 
 **2026-10-19 存储迁移与直读验证**：5 批历史增量已归并到 RustFS 的 `data/favorites/{xhs,douyin,bilibili}/items.jsonl`，累计仍为小红书 454 条、抖音 129 条、B 站 125 条，共 708 条。迁移前后索引一致，各条来源日期、全部采集覆盖说明、收藏夹、合集和订阅记录保持。已通过真实 RustFS 直接列举 708 条、查询 `PDF` 命中 6 条，读取未生成本地数据文件。旧日期快照已退出当前 Git 树；迁移副本的保留与清理见 [RustFS 维护说明](../../scripts/rustfs/README.md)。
 
@@ -56,7 +56,7 @@ sources:
 - `sync.mjs status`：直接读取清单，返回平台累计数量、历史采集口径与最近边界。`build-index.mjs` 仅负责内存归一化，不生成持久索引。
 - `sync.mjs update`：在内存中合并采集输入，上传变化的数据文件，最后发布固定版本清单。发布响应丢失后直接读回确认；本机写锁阻止同时更新，查询通过固定清单版本保持一致。
 
-在项目根目录执行 `node data/favorites/sync.mjs query '关键词'` 查询，`node data/favorites/sync.mjs status` 查看最近边界。未来增量先采集到旧边界，在明确的临时目录写入 `manifest.json` 和本次平台条目，再执行 `node data/favorites/sync.mjs update <临时目录>`。更新从 RustFS 读取已发布版本，按内容 ID 整条覆盖，包括 `null`；未观察旧项保留。同日第二批仍用 `YYYY-MM-DD--002`，批次只放元数据，稳定对象键没有日期层。输入在失败时保留，上传暂存自动清理。清单发布结果不确定时先用 `status` 检查批次。需要一次性导出时显式执行 `export <新目录>`，不用于日常查询。详细字段和失败恢复见 [收藏库说明](../../data/favorites/README.md)。
+在项目根目录执行 `node scripts/favorites/sync.mjs query '关键词'` 查询，`node scripts/favorites/sync.mjs status` 查看最近边界。未来增量先采集到旧边界，在明确的临时目录写入 `manifest.json` 和本次平台条目，再执行 `node scripts/favorites/sync.mjs update <临时目录>`。更新从 RustFS 读取已发布版本，按内容 ID 整条覆盖，包括 `null`；未观察旧项保留。同日第二批仍用 `YYYY-MM-DD--002`，批次只放元数据，稳定对象键没有日期层。输入在失败时保留，上传暂存自动清理。清单发布结果不确定时先用 `status` 检查批次。需要一次性导出时显式执行 `export <新目录>`，不用于日常查询。详细字段和失败恢复见 [收藏库说明](../../scripts/favorites/README.md)。
 
 ## 验证与限制
 

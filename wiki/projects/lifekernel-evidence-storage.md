@@ -37,7 +37,7 @@ Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有
 
 - 原 `research/` 的 126 篇正文已进入 [Wiki 研究目录](../research/index.md)。两篇蓝藻稿的原有未提交修改先保存于 Git `c7a80f9`，再迁移：[路由审阅](../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)、[导师汇报](../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)。导师汇报导出入口已同步，实测仍可导出含 8 幅图的 PDF，Wiki 元数据不进入打印正文。收藏库原 `queues/pdf-parsing.md` 的研究分析另迁入 [Wiki](../research/favorites/pdf-parsing.md)。
 - 正式日、周、月、年报告共 200 篇归入 [wiki/logs](../logs/index.md)，16 篇已收尾的个人复盘全文归入对应日目录。状态机、聚合、自动化入口和引用同步改造；待聊日期不自动成稿。95 份原 sealed manifest 不改字节，读取时解析历史路径；首轮迁移时旧 `.incomplete` 保持原位，后续 tmp 迁移规则见下文。
-- 84 个日报日期实际引用的 84 个 sealed run 已按 `data/daily_log/YYYY/MM/DD/runs/<原 run_id>/` 上传，共 54,257 份 run 对象、921,778,406 字节，另保存所引用的外置 supplement。`archive.json` 记录成功归档，采集完整度仍由原 manifest 定义；未采用的旧批次保留本机恢复材料，不据 sealed 状态一律永久归档。
+- 首轮上传了 84 个日报日期实际引用的 84 个 sealed run，路径为 `data/daily_log/YYYY/MM/DD/runs/<原 run_id>/`，共 54,257 份 run 对象、921,778,406 字节，另保存所引用的外置 supplement。撤销本地日目录时又补存了 11 个旧 sealed run，当前归档总数和本地清理结果见下文；正式日报绑定的 evidence_run 未因此改变，采集完整度仍由原 manifest 定义。
 - 5 批收藏合并为 708 条，平台稳定路径为 `data/favorites/{xhs,douyin,bilibili}/`；保留原日期、批次、覆盖口径及收藏夹、合集、订阅资料。新旧统一索引逐字节一致；当前查询直接读取固定 manifest 与平台版本，在内存构建索引，实测仍为 708 条且不生成本地缓存。版本清单最后发布；实现与入口见[收藏库](private-favorites-library.md)。
 - legacy 旧周报 1,964 份证据及 1 份说明已上传 `data/legacy/weekly_log/`，Wiki 已按 S3 引用。研究原件与实验配套数据仍由现有路径提供，后续按实际引用迁入 `data/wiki/`；本轮不把整棵实验目录上传。
 
@@ -61,9 +61,17 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 
 清理后的真实主工作区再次验证：10-17 的 23 份来源、22 个 S3 draft 及原件可读，收藏直读为 708 条；读取前后本地数据文件和元数据未变化，全库日志校验无错误、无警告。周期回归 245 项、收藏测试 9 项、共享存储与归档测试 7 项通过。
 
-后续运行统一按以下约定处理：原件和 run manifest、latest、archive、review 状态都保存在 S3，不留常驻本地副本、不进入 Git。未完成采集与上传前材料暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，核验回执和远端对象后连本地 manifest 一并清理，失败保留现场。旧 prepared 迁入 tmp 时用一次性原路径链接保持冻结原文与预算，正常 seal 后清链接。本段定义运行约定，不将尚未完成的迁移或验证记为通过。
+本人随后明确要求临时材料统一放在 `tmp/`，上传成功后自动清理。该改造已完成：原件和 run manifest、latest、archive、review 状态都保存在 S3，不留常驻本地副本、不进入 Git。未完成采集与上传前材料暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，核验回执和远端对象后连本地 manifest 一并清理，失败保留现场。旧 prepared 迁入 tmp 时用一次性原路径链接保持冻结原文与预算，正常 seal 后清链接。[本人要求](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
-本人实质补充及时写入 Wiki draft `reflection.md`，取代本地 dialogue 交接；状态仍须本人明确收尾才进入成稿。brief 在证据归档后由 `ready` 上传 S3 并清本地 tmp，报告 completed 后删除远端 brief 当前版本。Wiki facts、analysis、reflection 进入 Git，收藏目录的程序继续保留。
+本轮已将 84 个日期的 95 个 sealed run 全部归档，共 54,615 份 run 对象、932,827,867 字节，并将 84 份 latest、84 份 archive 和 16 天已完成复盘状态发布到 S3。95 份 sealed manifest 保持原字节；279 份旧本地日清单与状态退出 Git，另释放 352 份经远端核验的本地文件。主工作区 `data/daily_log/` 已撤销。
+
+34 份已完成复盘的提要、对话转存和准备笔记移入系统回收站，尚可恢复；有用的本人补充及来源已归并 Wiki。10-18 的未完成准备笔记、10 个旧 `.incomplete` 事务，以及旧 backfills、aggregation、automation-logs、visualizations 移入 `tmp/periodic-review/`。它们仍是未完成或未筛选现场，不按目录名和文件年龄自动删除。10 个旧 prepared 的恢复链接及对应 JSON 均已实读确认，原冻结路径继续可用。
+
+验证时，在完全没有本地日目录的任务工作树中成功读取 10-17 已完成复盘、恢复 S3 sealed 证据并准备 2026-W32 的七日日报聚合输入，没有生成日证据缓存；聚合临时输入已按本次返回路径清理。真实日志全库校验无错误、无警告。共享存储与迁移测试 14 项、周期模块 258 项通过；随后精简聚合临时指针，受影响的周期报告测试 48 项通过。独立设计复审通过。清理后的主区仍能读取同一复盘与证据。
+
+本人实质补充及时写入 Wiki draft `reflection.md`，取代本地 dialogue 交接；状态仍须本人明确收尾才进入成稿。brief 在证据归档后由 `ready` 上传 S3 并清本地 tmp，报告 completed 后删除远端 brief 当前版本。Wiki facts、analysis、reflection 进入 Git。收藏程序、测试与说明已迁至 `scripts/favorites/`，本地 `data/favorites/` 退出当前结构；新入口真实查询仍返回 708 条收藏，`PDF` 命中 6 条，9 项收藏测试通过。
+
+根目录余项仍按实际内容收尾：`feishu/` 的联系人与群组知识尚待迁入 Wiki，账号注册配置继续由采集使用；`improvements/` 剩旧评估证据，需先归档 Wiki 引用的独有材料再清理重复展示；`research/` 剩实验代码、结果、原始资料和导出物，正文已迁 Wiki，但资料尚未全部归档。这些余项未因本轮撤销本地日目录而自动完成。
 
 日常用 `object_store.py read URI` 直接读原件，`daily_review.py plan/show` 从 S3 恢复状态与来源，`sync.mjs query/list/status` 在内存查询收藏。工具确需文件路径时临时下载，`get/restore/export` 只用于显式导出；存储不可用时明确报错，不使用旧副本冒充当前数据。
 

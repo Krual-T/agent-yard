@@ -2,7 +2,7 @@
 okf_version: "0.2"
 ---
 
-# LifeKernel LLM Wiki
+# Wiki
 
 ## 目录
 

@@ -21,13 +21,13 @@ SSH 会话若未继承用户 bus，给 `systemctl` 命令设置 `XDG_RUNTIME_DIR
 
 ## 日常读取与更新
 
-已归档原件、运行记录和收藏直接通过 S3 读取，默认不在仓库保留副本或磁盘索引。日采集只在 `tmp/periodic-review/daily_log/YYYY/MM/DD/` 暂存工作材料，上传核验成功后自动清理；`data/favorites/*.mjs` 等程序继续按代码维护。RustFS 的持久卷在上方固定目录。S3 对象 key 的 `data/...` 是存储命名，与本地是否存在同名文件无关。
+已归档原件、运行记录和收藏直接通过 S3 读取，默认不在仓库保留副本或磁盘索引。日采集只在 `tmp/periodic-review/daily_log/YYYY/MM/DD/` 暂存工作材料，上传核验成功后自动清理；收藏程序位于 `scripts/favorites/`。本地已撤销 `data/daily_log/` 与 `data/favorites/`。RustFS 的持久卷在上方固定目录。S3 对象 key 的 `data/...` 是存储命名，与本地是否存在同名文件无关。
 
 Wiki 正文和 `sources[].resource` 对同一原件使用相同的 `s3://lifekernel/<key>`；需要固定历史版本时保留 `?versionId=...`。路径中的空格、`#`、`?` 等用 URI 编码，工具返回的地址可以直接复用。Wiki 页面之间继续使用相对链接。凭据与 endpoint 从本机配置读取，Wiki 不保存密码或短期签名链接，也不依赖额外的本机网页入口。
 
 | 用途 | 读取 | 更新 |
 | --- | --- | --- |
-| 收藏检索 | `node data/favorites/sync.mjs query '关键词'`；`list` 列举、`status` 查看覆盖，均在内存处理已发布版本 | `node data/favorites/sync.mjs update <增量目录>`；平台文件先上传、版本清单最后发布 |
+| 收藏检索 | `node scripts/favorites/sync.mjs query '关键词'`；`list` 列举、`status` 查看覆盖，均在内存处理已发布版本 | `node scripts/favorites/sync.mjs update <增量目录>`；平台文件先上传、版本清单最后发布 |
 | 个人日复盘 | `uv run .agents/skills/periodic-review/scripts/daily_review.py plan` 从 S3 恢复状态；`show --date YYYY-MM-DD` 返回来源 URI | 先 seal、运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，再取得 S3 runtime 并写提要；`ready --date YYYY-MM-DD` 上传提要、保存状态并清理本地临时稿 |
 | Wiki 引用的日证据、旧周报原件 | `uv run scripts/object_store.py read 's3://lifekernel/<key>'`，直接输出对象字节 | sealed 日证据和 legacy 原件按不可变 key 保存；补采另建 run |
 | 研究原件 | 已归档对象用 `read`；尚未迁移的材料按 Wiki 的实际位置读取 | 筛选后上传 `data/wiki/<主题>/`，保存返回的版本 URI；当前配套材料尚未全量迁移 |
@@ -46,12 +46,12 @@ uv run scripts/object_store.py get 's3://lifekernel/data/wiki/topic/file?version
 uv run scripts/object_store.py upload-tree /absolute/path/legacy-week data/legacy/weekly_log/2026-W21 --immutable
 uv run scripts/object_store.py restore data/legacy/weekly_log/2026-W21 /absolute/path/recovered-week
 uv run scripts/archive_daily.py 2026-10-17
-node data/favorites/sync.mjs query 'PDF'
+node scripts/favorites/sync.mjs query 'PDF'
 ```
 
 `put` 返回版本 URI；`--immutable` 只接受新对象或与现存对象字节一致的重试。`read` 直接输出、不创建文件；`stat` 检查指定对象或版本的大小。只有用户需要本地文件，或 PDF/Office 工具必须接受文件路径时才使用 `get`，临时转换结束后清理该文件。`get` 下载成功后替换目标，失败保留原文件；`restore` 是显式导出整批对象的工具，不用于日常读取。完整 run 导出须额外按原 sealed manifest 核验。
 
-日证据只上传 facts、review 或 latest 实际引用的 sealed run，未完成 `.incomplete` 与没有消费者的重复实验不整包归档。正文及个人复盘在 `wiki/logs/`，原件和运行记录在 S3 的 `data/daily_log/`。收藏的版本发布、离线使用与故障恢复见[收藏说明](../../data/favorites/README.md)。
+日证据日常只上传 facts、review 或 latest 实际引用的 sealed run，未完成 `.incomplete` 与没有消费者的重复实验不整包归档；本轮一次性迁移补存了 11 个旧 sealed run，范围见[实施记录](../../wiki/projects/lifekernel-evidence-storage.md#本地副本与后续使用)。正文及个人复盘在 `wiki/logs/`，原件和运行记录在 S3 的 `data/daily_log/`。收藏的版本发布、离线使用与故障恢复见[收藏说明](../favorites/README.md)。
 
 ## 本地工作材料与清理
 

@@ -95,6 +95,6 @@ export function buildIndex(state) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.stderr.write("收藏已改为直接查询 RustFS：node data/favorites/sync.mjs list | query <关键词> | status\n");
+  process.stderr.write("收藏已改为直接查询 RustFS：node scripts/favorites/sync.mjs list | query <关键词> | status\n");
   process.exitCode = 2;
 }
