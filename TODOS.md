@@ -10,9 +10,9 @@
 
   2026-10-19 按本人要求将[触发、模型反馈与规则迁移设计](research/codex-hooks/wiki-index-sync-design.md)收敛为单一 `PostToolUse` 并实现；当前部署状态见 [Wiki 运行层记录](wiki/projects/lifekernel-wiki-retrieval-runtime.md)。
 
-- [ ] **Wiki 记忆接入与每日采集证据对象存储**（2026-10-19 记录）
+- [ ] **Wiki 记忆归并与对象存储接入**（2026-10-19 记录）
 
-  梳理 `feishu/`、`improvements/`、`data/` 与 Wiki 的分工。候选方向：正式事实、复盘和人物知识纳入 Wiki；每日采集原文、被引用的提取稿和必要附件封存到 S3 兼容对象存储；账号配置、轻量清单、复盘进度、通知回执与本地缓存继续由所属模块维护。逐项确定迁移范围，保持记忆正文只有一份。
+  目标分工已明确：飞书正式日志、复盘和人物知识归并到 Wiki；每日采集原文、被引用的提取稿和附件，以及 `data/` 业务数据、完整 `research/` 资料进入 S3 兼容对象存储。现存 `improvements/` 材料先纳入归档，是否清理后续再定。活跃代码、账号配置、轻量运行清单、复盘进度和通知回执继续由所属模块维护，保持知识正文只有一份。当前布局不能当作迁移后的目标。
 
   先完成存储产品、部署位置、私有访问与独立备份方案的选择。讨论中的 MinIO 需要重新选型：社区仓库已归档且声明不再维护，不能直接作为新增长期存储的默认选择。Wiki 的重要事实与判断保留可追溯来源，区分本人陈述、工具证据和助手推断。
 
@@ -22,4 +22,4 @@
 
   背景：[数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md)；[MinIO 官方仓库](https://github.com/minio/minio)；[本次讨论与本地待办要求](conversation://codex/01a14fec-38ae-7a52-b97c-f9382b450ae6)。
 
-  2026-10-19 已完成[首轮技术选型与目录盘点](research/lifekernel-object-storage/2026-10-19/调研报告.md)，本人明确原文只放在自控设备，优先自建，并决定先试用 RustFS。当前分析原始证据库的纳入内容：建议已封存日批次、本人收尾后的复盘补充与旧周报优先，回补和改进证据筛选纳入；样本仍建议已收尾的 2026-10-17。SeaweedFS 保留为备选。独立备份设备尚待落实，尚未部署、上传或迁移。[续存入口](wiki/projects/lifekernel-evidence-storage.md)
+  2026-10-19 已完成[首轮技术选型与目录盘点](research/lifekernel-object-storage/2026-10-19/调研报告.md)，本人明确原文只放在自控设备，优先自建，并决定先试用 RustFS；同日进一步确认 `data/`、`research/` 和现存 `improvements/` 材料纳入对象存储，正式日志归 Wiki。小样仍建议已收尾的 2026-10-17，之后扩展到已确认的数据与资料范围。SeaweedFS 保留为备选。独立备份设备尚待落实，尚未部署、上传、迁移或删除。[续存入口](wiki/projects/lifekernel-evidence-storage.md)
