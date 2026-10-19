@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKernel 模板复用与上游更新
-description: 已选择独立公共 T0 与私人实例普通 Git 合并的路线；正在设计提取边界，尚未生成或发布公共版本
+description: 首批公共 T0 已在独立本地仓库完成，名称与人格可模板化，初始化和上游更新演练通过；尚未发布或接入私人主线
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
@@ -14,6 +14,9 @@ sources:
   - id: t0-extraction-design
     resource: ../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md
     author: agent:jarvis
+  - id: t0-extraction-result
+    resource: ../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md
+    author: agent:jarvis
 ---
 
 # LifeKernel 模板复用与上游更新
@@ -24,6 +27,8 @@ sources:
 
 2026-10-19，本人回复“ok 就这个路子”，接受 Quartz 式路线，并要求分析如何提取公共 T0：先建立不继承私人历史的独立公共根提交，再让现有私人仓库一次性接入，之后普通 Git 合并。新用户 clone 公共历史，以自己的私有仓库为 origin、公共仓库为 upstream；GitHub 模板按钮不作为建立共同祖先的推荐入口。GitHub fork 网络、Git 祖先关系、Copier/Cruft 来源跟踪的区别与行业依据见[调研报告](../research/lifekernel-template-upstream/2026-10-19/调研报告.md)。[本人采纳与本轮请求](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-Jarvis 基于真实仓库提出的 [T0 提取方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)建议先覆盖公共 Jarvis 指令、Wiki 工具和通用 Skills；实际 AGENTS、Wiki 与启用配置由各自私人实例保存，公共侧仅提供规则与初始化模板。复盘采集通知、DSH 等模块按耦合情况后续提取。这些文件边界是本轮技术设计，尚不能记为已实施或已获本人逐项确认。
+同日，本人进一步要求开始首批提取，并指出其他使用者可能不想叫 Jarvis，名称和人格应提供为初始化模板，例如 `Jarvis.ini.md`。据此，首批实现采用可改名的 `templates/Assistant.ini.md`；实际名称、人格文件、AGENTS、Wiki 与启用配置均归各自私人实例，公共侧维护通用规则与初始化模板。这个文件名是实现选择，本人要求的是可自定义名称与人格，而非固定新的默认名称。[本人补充](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-已用两个合成仓库验证旧私人历史保留、首次接入与第二次普通合并；没有进行真实 LifeKernel 迁移。此前因误解创建的本地分支 `dev/lifekernel-template` 与工作树 `/home/Shaokun.Tang/Projects/worktrees/LifeKernel/lifekernel-template` 现用于提取设计，仍继承原私人历史，不能作为公共 T0 发布。公共候选、真实接入和远程发布尚未完成。
+公共候选已完成于 `/home/Shaokun.Tang/Projects/LifeKernel-public-t0`，分支 `main`、标签 `t0`；根提交 `5f0e0fcf8f6586d35d627433b55de06f4461d37f` 无父提交，只有 53 个公共文件且未配置远程。覆盖人格模板、Wiki 工具与 7 个通用 Skills；复盘采集通知、DSH 等仍留私人实例。65 项回归、空 Wiki、记忆增删、AnyDoc 冷热转换，以及新实例和真实私人仓库隔离副本的 T0/T1 合并演练通过。细节与限制见[提取验收](../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md)，文件边界见[提取方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)。
+
+任务工作树 `/home/Shaokun.Tang/Projects/worktrees/LifeKernel/lifekernel-template`、分支 `dev/lifekernel-template` 仍含私人历史，只用于设计与记录，不能作为公共仓库发布。正在使用的私人主线没有接入 T0，活动 Jarvis 和工具安装保持原样。自有内容的公开许可证、发布目标和远程发布尚未处理。

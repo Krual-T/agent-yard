@@ -55,7 +55,7 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 这里索引近期可能用到的 Wiki 记忆，通常是短期记忆，也可包含当前相关的长期记忆。只保留主题提示与路径，沿用容量 5、最多固定 2 个入口的维护方式；固定仅避免容量淘汰，明确不再相关时仍可移除。入口可过时或被淘汰，Wiki 正文继续保留；当前没有按固定天数自动过期的机制。
 
 <!-- memory-recent:start -->
-- [LifeKernel 模板复用与上游更新](wiki/projects/lifekernel-template-upstream.md) — 已选择独立公共 T0 与私人实例普通 Git 合并的路线；正在设计提取边界，尚未生成或发布公共版本
+- [LifeKernel 模板复用与上游更新](wiki/projects/lifekernel-template-upstream.md) — 首批公共 T0 已在独立本地仓库完成，名称与人格可模板化，初始化和上游更新演练通过；尚未发布或接入私人主线
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — 研究正文已迁入 Wiki、旧周报证据已移入 legacy；两篇文稿待收尾，RustFS 接入待实施
 - [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72；沙箱会话上限 10、创建并发 5、运行容器上限 25，前端发布仍暂停
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
