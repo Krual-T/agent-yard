@@ -1,12 +1,21 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署准备
-description: 2026-10-19 只读预检：共享数据库与 Redis 编号重叠、Taskiq 切换、知识文件目录和 Elasticsearch 配置，以及可疑 Nginx 规则
+description: 2026-10-19 部署准备：确认共用 PostgreSQL，Redis 支持 0–255，开发机与 test 配置差异及知识文件目录
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T13:44:00+08:00
+  at: 2026-10-19T13:59:06+08:00
 sources:
+  - id: shared-database-confirmation
+    resource: conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115
+    author: human:tang-shaokun
+  - id: configuration-comparison
+    resource: command://ssh/darpa-test/2026-10-19-configuration-comparison
+    author: system:remote
+  - id: tair-database-limit
+    resource: https://help.aliyun.com/en/redis/support/what-is-the-size-of-each-database-on-an-apsaradb-for-redis-instance-and-how-can-i-choose-databases
+    author: organization:alibaba-cloud
   - id: request
     resource: conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115
     author: human:tang-shaokun
@@ -22,7 +31,9 @@ sources:
 
 2026-10-19 13:35–13:44，北京时间。汤少坤准备部署 DARPA test，要求登录检查条件和提前准备事项。本次完成 SSH、运行服务、资源、数据库、Redis、文件和配置的只读核查；未发布代码、安装依赖、修改数据库或配置、暂停任务、重启服务。数据库检查使用 `default_transaction_read_only=on`。以下是当时快照，发布前应重新查询变化项。[会话](conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115)
 
-Jarvis 判断：机器已有运行基础，准备制品可以推进；切换新版前需要处理共享资源、知识库配置与文件目录、后台进程管理，并核清可疑 Nginx 规则。当前证据不足以认定部署准备完成。
+同日后续，汤少坤确认开发机与 test 共用 PostgreSQL 是正常设计，并提出将 Redis 编号调整为 5000 / 5001 / 5002，同时询问四位编号是否支持。后续只读核对已取得实例限制和两端完整配置项差异，见下文；远端配置仍保持原状。
+
+Jarvis 判断：机器已有运行基础，准备制品可以推进；继续按已确认设计共用 PostgreSQL，切换新版前处理 Redis 编号、知识库配置与文件目录、后台进程管理，并核清可疑 Nginx 规则。
 
 ## 已核实的运行基础
 
@@ -44,7 +55,9 @@ Docker CLI 位于 `/root/.darpa-deploy/tools/docker-28.5.2/`，Compose 位于 `/
 
 继续沿用 5000 / 51888 / 6006 的部署端口关系。test 的 7006 已由 `/root/demo2` 的另一应用占用，不能照搬开发机的缺省端口。
 
-## 共享数据与环境边界
+## 共用数据库与 Redis 编号
+
+2026-10-19，汤少坤明确确认开发机与 test 共用数据库是正常设计。部署继续沿用同一 PostgreSQL 数据库，不将共库本身列为部署阻塞。[本人确认](conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115)
 
 test 和开发机 `.env` 指向同一个 RDS PostgreSQL 实例、同一个 `DARPA` 数据库。只读查询得到 PostgreSQL 16.10、数据库约 15 GB、迁移版本 `20261018_0058`。当时数据库同时存在来自 test 公网地址及开发机公网地址的连接。新版所需迁移号已经存在；没有待执行迁移号的证据，不能把旧 release 内较早的 Alembic 文件列表当成数据库当前版本。
 
@@ -56,11 +69,13 @@ test 和开发机 `.env` 指向同一个 RDS PostgreSQL 实例、同一个 `DARP
 | result backend | 74 | 76 |
 | cache | 75 | 77 |
 
-test 的运行进程环境明确覆盖为 73 / 74 / 75；开发机运行进程没有覆盖所查 Redis 字段，`.env` 早于本次运行进程启动。75 的用途重叠，不能按完全隔离环境管理。不同 key 前缀仍可能区分具体数据；本次没有证明已发生键覆盖。
+test 的运行进程环境明确覆盖为 73 / 74 / 75；开发机运行进程没有覆盖所查 Redis 字段，`.env` 早于本次运行进程启动。75 的用途重叠，后续按本人要求调整 test 编号。不同 key 前缀仍可能区分具体数据；本次没有证明已发生键覆盖。
 
 Redis 7.0.0 可连接、支持 `XAUTOCLAIM`，AOF 已开启、最近写入和 RDB 状态为 `ok`。test broker 73 的只读扫描没有发现 List 积压或 Taskiq Stream，`unacked=0`、`unacked_index=0`。没有暂停生产者或向 Celery 广播检查命令，因此这些结果不等于已满足正式排空条件。
 
-建议独立测试环境使用独立数据库、无重叠 Redis 编号及独立 Elasticsearch 索引，并以明确快照准备业务文件。若继续共享数据库，需要把开发机和 test 的知识处理、恢复任务、数据库变更、文件访问作为同一维护范围；仅更换 Redis 编号不能隔离数据库待办。
+实例实测 `CONFIG GET databases` 返回 `256`，尝试选择 5000、5001、5002 均返回 `DB index is out of range`。阿里云文档说明此产品固定支持 DB0–DB255，数量不能调整。因此本人提出的三个四位编号无法用于当前实例，配置尚未更改，需要在 0–255 内另选编号。选择逻辑库只改变探测连接的状态，本次没有向目标库写入数据。[官方说明](https://help.aliyun.com/en/redis/support/what-is-the-size-of-each-database-on-an-apsaradb-for-redis-instance-and-how-can-i-choose-databases)
+
+Redis 编号生效时需要同时处理 `.env` 与 systemd 引用的 `production.env`；后者目前覆盖前三项编号。切换仍需确认旧任务排空，并让同一部署的 API、worker、scheduler 使用相同配置。
 
 ## 知识文件与服务配置
 
@@ -68,9 +83,31 @@ Redis 7.0.0 可连接、支持 `XAUTOCLAIM`，AOF 已开启、最近写入和 RD
 
 新版 `app/core/settings.py` 默认知识目录为 `<release>/data/knowledge`，本地对象子目录为 `objects`，由 `app/core/resources.py` 传给存储实现。test 的 `.env`、`production.env` 和运行进程没有覆盖知识目录；当前 `<release>/data/knowledge/objects` 不存在，50 条样本在该默认位置均不存在。发布时必须明确设置 `KNOWLEDGE_ROOT_PATH` 与 `KNOWLEDGE_LOCAL_STORAGE_SUBDIR`，或将文件迁至与新版一致的持久目录，并复核数据库资源能被读取。保留旧 release 本身不能让新 release 自动找到这些文件。
 
+这些文件仍然保存在 test，数据库的 `physical_path` 为对象相对路径。读取时，程序将配置的存储根目录与对象相对路径组合；只要根目录指向已有对象，就可以继续读取，不需要重新解析或重新导入材料。针对当前文件位置，可明确配置以下两个值；这是配置说明，本次未写入远端：
+
+```dotenv
+KNOWLEDGE_ROOT_PATH=/root/.darpa-deploy/releases/darpa-backend/319b7f70f2a8-20261013T011829Z/data_base
+KNOWLEDGE_LOCAL_STORAGE_SUBDIR=knowledge_objects
+```
+
+上面的根目录仍依赖旧 release，保留这份数据是后续版本清理的前提。若发布时改用独立持久目录，配置与文件位置应同批调整。
+
 test 未设置 `KNOWLEDGE_ELASTICSEARCH_ENDPOINT`、用户名和密码；开发机配置了 Elasticsearch。test 到该 Elasticsearch 根入口可达并返回 401，仅证明网络和鉴权入口响应。新版索引实现缺少 endpoint 时明确返回 `index.configuration_required` / 503，因此知识库检索和索引需要提前补齐 endpoint、凭据、索引及允许访问的来源配置，并按测试环境边界验证。
 
 既有 `.env` 已有模型、搜索、OSS 等凭据项；本次仅核查是否配置，未打印或复制凭据，未执行模型付费请求、OCR、上传、Agent 对话或索引写入。这些能力的真实业务验收仍待部署流程完成。
+
+### 开发机已配置而 test 缺少的项目
+
+后续比较读取两端 `.env`、test 的 `production.env` 及运行进程覆盖值，按配置读取器的大小写不敏感规则比较，只输出配置项名称、是否非空与必要的非敏感设置。开发机有 13 个非空配置项在 test 缺失：
+
+| 用途 | 配置项 | 部署意义 |
+| --- | --- | --- |
+| Elasticsearch | `KNOWLEDGE_ELASTICSEARCH_ENDPOINT`、`KNOWLEDGE_ELASTICSEARCH_USERNAME`、`KNOWLEDGE_ELASTICSEARCH_PASSWORD`、`KNOWLEDGE_TRUSTED_VECTOR_STORE_ORIGINS` | 知识库索引、检索及允许访问的服务来源需要补齐 |
+| PaddleOCR | `KNOWLEDGE_PADDLEOCR_VL_ENDPOINT`、`KNOWLEDGE_PADDLE_OCR_API_KEY` | 使用现有 PaddleOCR 解析后端时需要；代码也接受密钥项别名 `KNOWLEDGE_PADDLEOCR_API_KEY` |
+| Langfuse | `LANGFUSE_ENABLED`、`LANGFUSE_BASE_URL`、`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、`LANGFUSE_ENVIRONMENT`、`LANGFUSE_SAMPLE_RATE` | 执行轨迹观测；test 当前使用默认关闭状态。启用时地址须为 test 可达的服务，环境标识使用 `test`；开发机的值为本机 `127.0.0.1:2222` 和 `development` |
+| 知识模型备用密钥 | `KNOWLEDGE_MODEL_API_KEY` | 在对应模型专用密钥为空时作为备用；当前默认模型从 `DASHSCOPE_API_KEY` 取得密钥，test 已有后者，缺少此备用项不能单独判为模型不可用 |
+
+开发机的 `APP_PORT=7006` 来自运行进程，test 当前由 systemd 命令行指定 6006，这是服务端口差异。`TASKIQ_WORKER_CONCURRENCY` 和 `TASKIQ_MAINTENANCE_CONCURRENCY` 在两端都未显式配置，新版默认分别为 5、2。知识文件目录的两个配置也不是“开发机已配置而 test 漏配”的项目，而是 test 现有文件布局需要显式指定的设置。
 
 数据库业务状态快照为：文档 13,926 条 completed、1 条 failed；附件 3 条 available。由于两台机器共用数据库，这些状态不能单独归因于 test。
 
@@ -92,7 +129,7 @@ Nginx 配置语法检查通过；443 没有本机监听，现有 DARPA 通过公
 
 ## 准备顺序
 
-1. 核清可疑 Nginx 配置，并确定开发与测试的数据库、Redis、对象文件和 Elasticsearch 边界。
+1. 保持已确认的 PostgreSQL 共用方式，在 Redis 支持范围内确定 test 的三个编号；核清可疑 Nginx 配置。
 2. 固定前后端版本，确认数据库及文件可恢复备份，在开发机完成制品与依赖准备。
 3. 准备新 release 的知识文件目录、Elasticsearch、模型与搜索配置、并发设置，以及 systemd / Docker 命令路径。
 4. 安排共享资源的维护窗口，暂停投递并确认 Celery 排空，切换统一 Taskiq 后端，再依次更新两个前端。
