@@ -8,8 +8,11 @@ keywords: [data placement, git policy, local state, cache, evidence, artifacts, 
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-10-19T00:47:27+08:00
+  at: 2026-10-19T15:07:46+08:00
 sources:
+  - id: template-and-personal-wiki-intent
+    resource: conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1
+    author: human:tang-shaokun
   - id: legacy-weekly-archive
     resource: conversation://codex/01a14fd6-b520-7453-8262-5c6738023d56
     author: human:tang-shaokun
@@ -95,6 +98,10 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 1. 运行 `git status --short --ignored` 确认新文件的分类。
 2. 检查 staged diff 中是否出现 `secret`、`token`、`password`、`api_key` 或私钥内容。
 3. 单个大文件和可重建二进制文件不应直接进入 Git；确有长期保存需求时单独评估 Git LFS 或对象存储。
+
+## 模板化目标（待定方案）
+
+2026 年 10 月 19 日，汤少坤提出将 LifeKernel 做成模板仓库，同时要求继续用 Git 保存自己的日常 Wiki 记录；随后进一步询问其他使用者如何同步模板的后续更新。仓库组织与升级方式仍在讨论。[本人意向与问题](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
 ## 决定与迁移历史
 
