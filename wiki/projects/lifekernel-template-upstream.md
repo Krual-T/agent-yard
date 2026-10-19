@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKit 公共上游与 LifeKernel 私人实例
-description: LifeKit 提供公共能力与阅读式复盘；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
+description: LifeKit 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
@@ -26,6 +26,12 @@ sources:
   - id: release-readiness-check
     resource: command://LifeKit/release-readiness/2026-10-20
     author: agent:jarvis
+  - id: public-release-approval
+    resource: conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4
+    author: human:tang-shaokun
+  - id: public-github-repository
+    resource: https://github.com/Krual-T/LifeKit
+    author: LifeKit contributors
 ---
 
 # LifeKit 公共上游与 LifeKernel 私人实例
@@ -70,18 +76,20 @@ sources:
 
 全量范围按上文的本人选择确定。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图与 Git 接入机制见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；其中旧版“通用状态机、必须飞书、统一封存”的复盘计划已由阅读式实现取代。Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
 
-公共候选位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整提交为 `6fcd506`。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。公共能力包括助手三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3、RustFS，以及本轮阅读式周期复盘与可选信源工具。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
+公共仓库为 [Krual-T/LifeKit](https://github.com/Krual-T/LifeKit)，本地位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整提交为 `6fcd506`。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。公共能力包括助手三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3、RustFS，以及本轮阅读式周期复盘与可选信源工具。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
 
 2026-10-20，本人决定为 LifeKit 补充标题整理插件的可选安装入口和配置说明，安装原作者 `znbsf/codex-task-title-organizer` 的版本，不提取本机修改版或新建 fork。根 README 据此说明原作者安装命令、Hook 启用、默认检查轮次、实例配置和命名偏好；默认不创建生效配置。本次只更新文档，本机已安装的修改版保持原状，其修改历史仍见[标题插件记录](codex-task-title-organizer.md)。[本人选择](conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4)
 
-私人已通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；`upstream` 现指向 `/home/Shaokun.Tang/Projects/LifeKit`。以后在私人仓库执行 `git fetch upstream`、`git merge upstream/main`，不再需要 `--allow-unrelated-histories`。公共仓库没有私人祖先，也未配置发布 remote。
+私人已通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；`upstream` 现指向 `/home/Shaokun.Tang/Projects/LifeKit`。以后在私人仓库执行 `git fetch upstream`、`git merge upstream/main`，不再需要 `--allow-unrelated-histories`。公共仓库没有私人祖先，`origin` 指向 `https://github.com/Krual-T/LifeKit.git`；本地公共 `main` 跟踪 `origin/main`。
 
 本轮复盘公共提交 `4986f8c` 已合入 LifeKit main，LifeKernel 经普通合并 `d6204d8` 接收并合入自己的 main。完整复盘与存储归档离线回归共 298 项通过；本机排除名单迁入 Skill，保持全部 44 条记录，原 S3 前缀和定时配置沿用。逐项提取方式、实际路径与验证边界见[复盘验收记录](../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)。
 
 2026-10-20，全公共仓库审阅未发现必须访问私人 LifeKernel、作者账号或机器的运行依赖；发现的旧周报目录扫描、宿主时区依赖及数字任务完成时间漏标已修复。公共修复提交 `41e3cc6`，私人普通合并接入提交 `23b882b`，73 项相关离线测试通过。具体影响、修法及未验证的外部能力见[公共耦合审阅](../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md#公共耦合审阅2026-10-20)。
 
-同日发布前检查覆盖截至 `ca22822` 的 10 个公共提交：仅有独立 T0 根，未包含私人 Wiki、飞书账号文件或实际 `.env`；按已知私人标识与常见凭据格式检索未发现私人资料或实际凭据，早期 README 中的 `Jarvis.ini.md` 只是改名示例。标题插件的实例配置原被忽略，已由公共提交 `745c909` 放行 `.codex/task-title-organizer.json`，其余本机状态和凭据仍被忽略。GitHub 只读查询确认当前登录账号为 `Krual-T`，`Krual-T/LifeKit` 返回 404；本轮未创建或上传仓库。发布目标与自有内容许可证仍待本人决定，已有第三方许可声明保持独立。[检查记录](command://LifeKit/release-readiness/2026-10-20)
+同日发布前检查覆盖截至 `ca22822` 的 10 个公共提交：仅有独立 T0 根，未包含私人 Wiki、飞书账号文件或实际 `.env`；按已知私人标识与常见凭据格式检索未发现私人资料或实际凭据，早期 README 中的 `Jarvis.ini.md` 只是改名示例。标题插件的实例配置原被忽略，已由公共提交 `745c909` 放行 `.codex/task-title-organizer.json`，其余本机状态和凭据仍被忽略。检查当时 GitHub 登录账号为 `Krual-T`，`Krual-T/LifeKit` 返回 404；预检查阶段没有创建或上传仓库。[检查记录](command://LifeKit/release-readiness/2026-10-20)
+
+随后本人回复“发布”，按已说明的公开仓库与 MIT 方案完成首次发布。公共提交 `ab10cc9` 增加 MIT `LICENSE`，将 README 换成真实仓库地址，明确原创内容、第三方材料和实例个人内容的许可边界。`main` 与已有 `t0` 标签已推送至 GitHub，远端引用与本地一致；匿名 GitHub API 返回 `visibility: public`、默认分支 `main` 和 MIT 许可。LifeKernel 在本地通过普通合并接收发布提交，私人历史、Wiki 和配置没有推送到公共仓库。[发布授权](conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4) · [公开仓库](https://github.com/Krual-T/LifeKit)
 
 名称调整覆盖公共 README、初始化模板、项目元数据、工具帮助和引用说明。S3 配置、RustFS 服务和 AnyDoc 缓存继续使用既有 `lifekernel` 路径；不为品牌改名搬迁运行文件或触碰另一任务的复盘存储迁移。共享 Wiki 导航标题改为通用的“Wiki”，实例名称与助手名称仍由各自维护。
 
-Jarvis 的实际加载、个人 Wiki、飞书、复盘、收藏、DSH 和实际宿主配置保留；本轮未重启 RustFS、注册自动化、发送消息或切换用户级工具。新实例初始化、后续普通合并、真实私人接入的 65 项 Wiki/检索回归，以及 PDF 和存储验收见[提取与接入记录](../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md#独立能力扩展与真实私人接入)。自有内容的公开许可、发布目标和首次发布仍未确定。
+Jarvis 的实际加载、个人 Wiki、飞书、复盘、收藏、DSH 和实际宿主配置保留；本轮未重启 RustFS、注册自动化、发送消息或切换用户级工具。新实例初始化、后续普通合并、真实私人接入的 65 项 Wiki/检索回归，以及 PDF 和存储验收见[提取与接入记录](../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md#独立能力扩展与真实私人接入)。
