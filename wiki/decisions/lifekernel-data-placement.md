@@ -54,7 +54,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 | `research/` 中的研究报告、分析与结论 | 归入 `wiki/research/<主题>/`，Wiki 保存完整正文和来源，不另存对象存储版正文 |
 | 研究原文快照、附件、实验数据等依据 | 由 Wiki 页面引用，目标为对象存储 `data/wiki/<主题>/`；活跃实验代码继续按代码维护 |
 | 旧周报仍有用的独有证据 | 归入 `data/legacy/weekly_log/<周>/`，只作历史回查，停止新增周报 raw |
-| `improvements/` 现存历史评估材料 | 按实际用途筛选；正式结论复用 Wiki，具体归并与剔除建议见范围分析，尚未实施删除 |
+| 旧 `improvements/` 历史评估材料 | 本地目录已按本人要求删除；信源观察归 Wiki，保留的评估依据归 `data/wiki/lifekernel-evolution/`，其余退出长期资料库；去向与恢复位置见[归档记录](../projects/lifekernel-evidence-storage.md#improvements-清理) |
 
 活跃生成器、Skill 和程序配置仍按代码维护，收藏程序统一位于 `scripts/favorites/`；用于解释研究或实验的脚本版本可以随资料保存冻结副本。运行进度和通知回执由所属模块保存到对象存储，凭据留在原凭据系统。本机日锁统一位于主工作区 `tmp/periodic-review/locks/`，供同机工作树共用，不提供多设备并发协调。
 
@@ -111,7 +111,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 收藏平台文件、发布 manifest、旧日期快照和索引视图：已合并上传对象存储，旧快照从当前 Git 树退出，历史提交与本机迁移备份仍可恢复。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。
 - `.codex/` 中未被显式列入上方清单的本机状态。
-- `improvements/evidence/` 中的原始实验材料、历史能力观察和渲染看板；正式决定进入对应 Prompt/Skill 历史或 Wiki，不把原始对话复制进 Git。
+- 历史评估的原始测量数据与冻结审计脚本保存于 S3 `data/wiki/lifekernel-evolution/`；有用分析和正式决定进入 Wiki 或所属 Prompt/Skill 历史。旧 `improvements/` 已删除，不把原始对话或可重建看板复制进 Git。
 - `tmp/` 中的历史个人总控简报、试验工作区、未批准草稿、验证截图和一次性外部源码副本；这些内容不应成为长期唯一副本。
 - Wiki 下由 `wiki-retrieval` 生成的 `.okf/` SQLite 索引、锁文件和临时文件。
 - `projects/lab/` 中的实验室项目资料与原始附件，以及 `projects/fayu/` 中用于只读分析的 Fayu 外部项目本地克隆；这些内容保留各自的资料或 Git 事实源，不作为 LifeKernel 仓库内容重复提交。

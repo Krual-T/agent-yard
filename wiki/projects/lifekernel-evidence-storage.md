@@ -27,11 +27,11 @@ MinIO、RustFS 这类产品统称“对象存储系统”，本次采用的接�
 
 本人随后明确纠正目标：正式日报等知识归 Wiki，证据与 `data/` 业务数据进入对象存储；最新说明将研究正文也归入 Wiki，将旧周报证据归入 `legacy`。此前“完整 research 进入对象存储”的范围已被替代。对 `improvements/`，最初提出先纳入、以后可能删除，后又要求按实际用途筛选，不能照搬全部现存目录。已确认的分工统一见[数据策略](../decisions/lifekernel-data-placement.md#已确认的迁移目标)。
 
-`backfills` 指旧日期的补采、补算和采集流程验证材料，既有有效历史证据，也有未完成的试验事务；`supplements` 指本人主动补充、自动采集未覆盖的会议记录、评审说明等材料。`improvements` 当前主要剩下旧改进追踪的历史评估证据，原流程与旧改进项已退役，见[退役记录](lifekernel-evolution-effectiveness.md)。具体目录、容量和消费者核查见[目录盘点](../research/lifekernel-object-storage/2026-10-19/调研资料/目录盘点.md)。
+`backfills` 指旧日期的补采、补算和采集流程验证材料，既有有效历史证据，也有未完成的试验事务；`supplements` 指本人主动补充、自动采集未覆盖的会议记录、评审说明等材料。`improvements` 原来保存旧改进追踪的历史评估证据，原流程与旧改进项已退役，见[退役记录](lifekernel-evolution-effectiveness.md)；本地目录已按本人最新要求删除，保留材料与恢复位置见下文。迁移前的目录、容量和消费者核查见[目录盘点](../research/lifekernel-object-storage/2026-10-19/调研资料/目录盘点.md)。
 
 本人提出按 `data/<topic>/xhs`、`data/daily_log/<year>/<month>/<day>/` 组织对象，随后明确：**收藏更新频率低，不需要日期路径；review 内容应归 Wiki。** Jarvis 此前保留收藏日期批次、将复盘正文再存入对象存储的建议已撤回。收藏目标为各平台稳定的数据文件，日期和覆盖范围留在元数据；首次迁移须合并已有增量，不能只取最近一批。正式日志、复盘及有用的本人补充统一由 Wiki 管理，保留陈述时间和会话来源。[本人纠正](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
-Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有效日证据归所属日期，研究分析与正式结论归 Wiki，必要原件与实验数据由 Wiki 引用；可重建收藏索引、视图、旧看板、预览图、完成后的提要及无独有信息的重复尝试退出长期资料库。正在使用的进度和临时稿只作为运行状态。本轮已改造 facts 与发布校验，个人复盘正文统一引用 Wiki。具体去留见[范围分析](../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)；未完成所有旧实验目录逐项筛选，不进行整目录删除。
+Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有效日证据归所属日期，研究分析与正式结论归 Wiki，必要原件与实验数据由 Wiki 引用；可重建收藏索引、视图、旧看板、预览图、完成后的提要及无独有信息的重复尝试退出长期资料库。正在使用的进度和临时稿只作为运行状态。本轮已改造 facts 与发布校验，个人复盘正文统一引用 Wiki。具体去留见[范围分析](../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)；`improvements/` 已完成筛选和删除，其余未筛选的回补与实验材料继续按项判断。
 
 ## 当前实施结果
 
@@ -75,8 +75,19 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 
 本人实质补充及时写入 Wiki draft `reflection.md`，取代本地 dialogue 交接；状态仍须本人明确收尾才进入成稿。brief 在证据归档后由 `ready` 上传 S3 并清本地 tmp，报告 completed 后删除远端 brief 当前版本。Wiki facts、analysis、reflection 进入 Git。收藏程序、测试与说明已迁至 `scripts/favorites/`，本地 `data/favorites/` 退出当前结构；新入口真实查询仍返回 708 条收藏，`PDF` 命中 6 条，9 项收藏测试通过。
 
-根目录余项仍按实际内容收尾：`feishu/` 的联系人与群组知识尚待迁入 Wiki，账号注册配置继续由采集使用；`improvements/` 剩旧评估证据，需先归档 Wiki 引用的独有材料再清理重复展示；`research/` 剩实验代码、结果、原始资料和导出物，正文已迁 Wiki，但资料尚未全部归档。这些余项未因本轮撤销本地日目录而自动完成。
+根目录余项仍按实际内容收尾：`feishu/` 的联系人与群组知识尚待迁入 Wiki，账号注册配置继续由采集使用；`research/` 剩实验代码、结果、原始资料和导出物，正文已迁 Wiki，但资料尚未全部归档。这些余项未因撤销本地日目录和删除 `improvements/` 而自动完成。
 
 日常用 `object_store.py read URI` 直接读原件，`daily_review.py plan/show` 从 S3 恢复状态与来源，`sync.mjs query/list/status` 在内存查询收藏。工具确需文件路径时临时下载，`get/restore/export` 只用于显式导出；存储不可用时明确报错，不使用旧副本冒充当前数据。
 
 存取命令、日常更新流程及清理边界集中在 [RustFS 使用与维护](../../scripts/rustfs/README.md)。根 `AGENTS.md` 的记忆地图保留常驻入口，周期复盘和收藏沿用各自已有流程；这些上下文不依赖本次对话或“最近”入口继续存在。
+
+## improvements 清理
+
+2026-10-19，本人明确表示“`improvements/` 可以删除了”。已删除主工作区该目录及 Git 中仅剩的忽略规则。删除前无进程占用；完整旧目录共 60 个文件、约 780 KiB 磁盘占用，已移入回收站 `~/.local/share/Trash/files/lifekernel-improvements-cleanup.OF0FIG/improvements/`，仍可恢复，不计作已释放的物理磁盘空间。[本人要求](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
+
+保留的内容按用途接入现有体系：
+
+- [日报新增信源影子观察](../research/lifekernel-periodic-review/source-expansion-observation-20261008.md)完整迁入 Wiki，原分析正文核对一致；明确 10-08 的验收状态属于历史，当前状态由周期复盘项目页维护。
+- 退役评估的审计脚本与聚合结果、写作基线与最终答复统计共 4 份、48,898 字节，上传至 `data/wiki/lifekernel-evolution/`，固定版本逐份读回与原文件一致。引用、统计口径和历史 Git 依赖统一见[演进评估](lifekernel-evolution-effectiveness.md)。
+
+旧看板、重复 HTML／预览图、中间统计、失效提案、旧追踪状态及无现用消费者的技术设计实验目录退出长期资料库，不整包上传对象存储。活动 Wiki 引用已改为新页面或固定版本 S3 URI；旧盘点、研究建议和 Git 历史路径保留其当时语义。

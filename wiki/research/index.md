@@ -9,6 +9,7 @@
 * [favorites](favorites/)
 * [industrial-agents](industrial-agents/)
 * [lifekernel-object-storage](lifekernel-object-storage/)
+* [lifekernel-periodic-review](lifekernel-periodic-review/)
 * [lifekernel-template-upstream](lifekernel-template-upstream/)
 * [system-prompts](system-prompts/)
 

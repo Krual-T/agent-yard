@@ -24,8 +24,11 @@ sources:
     resource: git:b601811:.agents/skills/evolve-life-kernel/scripts/improvement_tracker.py
     author: process:codex
   - id: audit-aggregates
-    resource: ../../improvements/evidence/evolve-skill-assessment-20261019/aggregates.json
+    resource: s3://lifekernel/data/wiki/lifekernel-evolution/evolve-skill-assessment-20261019/aggregates.json?versionId=f0dabdde-17c3-47a7-b445-839c42f69680
     author: process:codex
+  - id: evidence-cleanup-request
+    resource: conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485
+    author: human:tang-shaokun
 ---
 
 # LifeKernel 演进 Skill 效果评估与退役
@@ -95,4 +98,9 @@ Jarvis 最初建议保留这个 Skill，优先补全既有流程：
 
 上述建议与“先拿技术设计决策权项跑通真实复查”的设想仅保留为判断历史，已随退役决定终止。
 
-历史评估材料：[审计脚本](../../improvements/evidence/evolve-skill-assessment-20261019/audit.py)、[聚合结果](../../improvements/evidence/evolve-skill-assessment-20261019/aggregates.json)、[退役前看板渲染](../../improvements/evidence/evolve-skill-assessment-20261019/dashboard.html)。这些派生产物位于主工作区忽略的 evidence 目录；审计脚本依赖当时的追踪模块，重新运行需从 Git 恢复对应版本。本页保留目标、关键数值、口径和判断历史，不复制原始对话。
+2026-10-19，按本人删除 `improvements/` 的要求，仍支撑历史判断的依据转入 RustFS，固定版本读回与原文件逐字节一致：
+
+- [审计脚本](s3://lifekernel/data/wiki/lifekernel-evolution/evolve-skill-assessment-20261019/audit.py?versionId=86e43cd6-50fb-452f-9aa4-bda128a5d50e)与[聚合结果](s3://lifekernel/data/wiki/lifekernel-evolution/evolve-skill-assessment-20261019/aggregates.json?versionId=f0dabdde-17c3-47a7-b445-839c42f69680)：保存本页的评估数据和统计口径。评估输入固定于 `cb6a514d8636349d3c36214f74a65403760c3b18`；脚本依赖已退役的追踪模块及当时目录布局，复算须在独立历史 checkout 中恢复原路径，不能直接对当前仓库运行。追踪模块另可从 `b601811` 恢复。
+- [08-01—08-25 写作基线](s3://lifekernel/data/wiki/lifekernel-evolution/defensive-writing-history/metrics.json?versionId=89279ad9-96d4-4a0c-bbd3-6d686bb8543b)与[08-26—08-27 最终答复统计](s3://lifekernel/data/wiki/lifekernel-evolution/defensive-writing-2d-2026-08-26-27-final/metrics.json?versionId=0ba76155-97b5-4e27-b3c0-8cda8c9764db)：保留原始聚合数值，以及文件内的窗口、来源、阶段、匹配表达式和排除口径。前者阶段为 `all`，后者为 `final_answer`，不能直接把两份总量作同口径效果比较；v18 观察提前结束的限制继续成立。
+
+退役前看板、重复 HTML／预览图、中间统计、旧追踪状态及无现用消费者的技术设计实验目录退出长期资料库。目录清理与恢复位置见[归档记录](lifekernel-evidence-storage.md#improvements-清理)。本页继续保存目标、关键数值、口径和判断历史。
