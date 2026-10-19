@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: develop-pr-publication-20261019
+    resource: ../../research/darpa/pr-20261019/README.md
+    author: process:codex
   - id: pr-develop-branch-comparison-20261019
     resource: command://ssh/fayu-dev-tsk/2026-10-19-release-branch-comparison
     author: system:remote
@@ -38,6 +41,12 @@ sources:
 ---
 
 # DARPA 开发环境历史与提交映射
+
+## 2026-10-19 develop 新增改动 PR
+
+按本人要求，将 develop 中尚未进入 main 的内容分别创建为[前端 PR #12「【Feat】完善 Agent 调试台历史筛选与会话归属」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/12)和[后端 PR #33「【Opt】统一主助手显示名称并整理模块待办」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/33)。前端覆盖跨应用历史筛选、会话内容与归属保留、助手选择保存及配套测试；后端覆盖主助手显示名称统一为“专业版”，以及模块待办规则和知识库验收状态。
+
+复用开发机 `test-deploy-20261019` 嵌套工作树，两个 PR 分支分别整合当前 main，源码与原 develop 完全一致；发布提交为前端 `e6f37773`、后端 `e207d482`。两个来源分支已推送，云效读回均为 `TO_BE_MERGED`、`NO_CONFLICT`，目标均为 main。主目录 develop 保留原位置，前端原有 `.vscode/settings.json` 修改保留。本轮没有合并 PR 或重启业务服务，test 部署继续暂停。分支、完整验证结果和正文见[本次发布记录](../../research/darpa/pr-20261019/README.md)。
 
 ## 2026-10-17 前后端 PR
 
