@@ -30,7 +30,7 @@
 
 ## 来源
 
-- `tmp/legacy-weekly-reports/2026-W24/drafts/doc__Release_0614_优化_DeepAgent___AlgoRAG.md`
-- `tmp/legacy-weekly-reports/2026-W24/drafts/group_DATGS开发组.md`
-- `tmp/legacy-weekly-reports/2026-W22/drafts/group_开发群.md`
-- `tmp/legacy-weekly-reports/2026-W21/drafts/group_DATGS开发组.md`
+- `data/legacy/weekly_log/2026-W24/drafts/doc__Release_0614_优化_DeepAgent___AlgoRAG.md`
+- `data/legacy/weekly_log/2026-W24/drafts/group_DATGS开发组.md`
+- `data/legacy/weekly_log/2026-W22/drafts/group_开发群.md`
+- `data/legacy/weekly_log/2026-W21/drafts/group_DATGS开发组.md`

@@ -22,10 +22,10 @@ sources:
     resource: conversation://codex/01a14a30-791e-79a2-a1fe-14dcdb5e69a5
     author: human:tang-shaokun
   - id: published-pr-description-audit-20261017
-    resource: ../../../research/darpa/pr-20261017/published-description-audit.md
+    resource: ../../research/darpa/pr-20261017/published-description-audit.md
     author: process:codex
   - id: pr-preparation-20261017
-    resource: ../../../research/darpa/pr-20261017/README.md
+    resource: ../../research/darpa/pr-20261017/README.md
     author: process:codex
   - id: owner-git-history-normalization-20261015
     resource: conversation://codex/01a13e22-61de-7c20-93b6-b65b96d1c9de
@@ -43,25 +43,25 @@ sources:
 
 2026-10-19 为 test 部署预检时，通过开发机 `git ls-remote origin refs/heads/main` 和已存在的提交对象核对：前端 main 为 `f85000b7b49c439bb0bf4ad49f32ddafceea0b07`，提交说明为 `Merge #11 into main`；后端 main 为 `836867196a667810776ae2fa61fa1730d1a6a594`，提交说明为 `Merge #32 into main`，两条提交日期均为 2026-10-18。因此下文“待合并”仅描述当时发布记录；当前两个 main 已包含对应合入提交。test 的实际部署进展与运行状态集中见[测试环境部署准备](test-deployment-preflight.md)。[远程核查](command://ssh/fayu-dev-tsk/2026-10-19-deployment-preflight)
 
-同日追加核对分支关系：提交 PR 时，两个独立发布分支改名为 `user/tangshaokun/20261017_feat_darpa_platform`，开发主目录的 `develop` 保留。后续从 develop 挑选提交，以 `cherry-pick -x` 加入 PR；前端评测 UI、应用目录、知识工具展示的对应提交分别为 `b8c87acb → b7315793`、`7a820e6e → 5bf959ff`、`f9066402 → f9c72961`，后端应用目录与研究工具修复分别为 `e10dd55d → e83f5623`、`ba936aaf → f61ca9af`。提交号不同不能单独证明功能缺失，须结合最终文件内容判断。[PR 操作记录](../../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)
+同日追加核对分支关系：提交 PR 时，两个独立发布分支改名为 `user/tangshaokun/20261017_feat_darpa_platform`，开发主目录的 `develop` 保留。后续从 develop 挑选提交，以 `cherry-pick -x` 加入 PR；前端评测 UI、应用目录、知识工具展示的对应提交分别为 `b8c87acb → b7315793`、`7a820e6e → 5bf959ff`、`f9066402 → f9c72961`，后端应用目录与研究工具修复分别为 `e10dd55d → e83f5623`、`ba936aaf → f61ca9af`。提交号不同不能单独证明功能缺失，须结合最终文件内容判断。[PR 操作记录](../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)
 
 两套远程 main 与各自最终 PR 分支的文件内容完全一致。开发主目录的 develop 分别为前端 `f9066402`、后端 `ba936aaf`，仍有未纳入 PR 的内容：前端 15 个文件的差异包括调试台历史按应用／助手筛选、隐藏助手 URL 参数、会话范围处理及对应测试和说明；后端 5 个文件的差异为两个主助手显示名称调整成“专业版”，以及模块待办与开发说明。因此当前 develop 保留额外开发成果，main 保存这次 PR 选定的发布范围，不能直接按“develop 已落后”处理。核查没有移动分支、合并代码或重启开发服务。[Git 历史与文件差异核查](command://ssh/fayu-dev-tsk/2026-10-19-release-branch-comparison)
 
 2026-10-18 回顾 17 日几轮 PR 改写时，汤少坤明确将其理解为“在一起把这批工作的思路理清”。这补充了本人对协作过程的体验：讨论帮助组织这批工作的思路，不能仅凭多轮修改将其归为返工。本人没有逐轮评价效率，也未将本次经历推广为一般偏好。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
-2026-10-18，知识工具与研究者修复已按本人要求追加到原 PR：前端 #11 更新为 `f9c72961`，后端 #32 更新为 `f61ca9af`，并纳入应用目录与 `general` 改名依赖。两个来源分支均已推送，Codeup、本地文案与[同一篇飞书文档](https://lawftech.feishu.cn/docx/YXU8dkQ3KoWjbXxSYi3ctMQDnYg)核对一致；两个 PR 仍为待合并且无冲突。前端 104 项本地检查、7 项真实后端场景及类型、Lint 检查通过，后端推送门禁通过 48 项治理检查、849 项业务回归。统一文档已于 02:16 由 Jarvis bot 发给本人并读回确认。提交对应关系、范围与回执见[PR 发布记录](../../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)；本轮无需再次重启已运行对应实现的开发服务。
+2026-10-18，知识工具与研究者修复已按本人要求追加到原 PR：前端 #11 更新为 `f9c72961`，后端 #32 更新为 `f61ca9af`，并纳入应用目录与 `general` 改名依赖。两个来源分支均已推送，Codeup、本地文案与[同一篇飞书文档](https://lawftech.feishu.cn/docx/YXU8dkQ3KoWjbXxSYi3ctMQDnYg)核对一致；两个 PR 仍为待合并且无冲突。前端 104 项本地检查、7 项真实后端场景及类型、Lint 检查通过，后端推送门禁通过 48 项治理检查、849 项业务回归。统一文档已于 02:16 由 Jarvis bot 发给本人并读回确认。提交对应关系、范围与回执见[PR 发布记录](../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)；本轮无需再次重启已运行对应实现的开发服务。
 
-2026-10-18，汤少坤要求将已完成的评测管理界面加入这两个 PR 并更新文案。前端 #11 的原来源分支追加 `b7315793`（来自开发分支的 `b8c87acb`），评测相关文件与已部署版本一致；后端 #32 的配套接口已具备，代码仍为 `6d55497d`。两份文案补充结果查看、问题与证据、复核、逐题比较、题目编辑、执行指令，以及正式评分和历史保留规则。PR 分支的类型、Lint、7 项定向测试及差异检查通过。更新范围与最新正文保存在[PR 发布记录](../../../research/darpa/pr-20261017/README.md)；本轮保留原标题和分支，不合并至 `main`，不包含其他独立任务尚未加入 PR 的改动。
+2026-10-18，汤少坤要求将已完成的评测管理界面加入这两个 PR 并更新文案。前端 #11 的原来源分支追加 `b7315793`（来自开发分支的 `b8c87acb`），评测相关文件与已部署版本一致；后端 #32 的配套接口已具备，代码仍为 `6d55497d`。两份文案补充结果查看、问题与证据、复核、逐题比较、题目编辑、执行指令，以及正式评分和历史保留规则。PR 分支的类型、Lint、7 项定向测试及差异检查通过。更新范围与最新正文保存在[PR 发布记录](../../research/darpa/pr-20261017/README.md)；本轮保留原标题和分支，不合并至 `main`，不包含其他独立任务尚未加入 PR 的改动。
 
-10 月 17 日晚间，本人澄清本次审核关注“其他改动主题、功能、设计有没有体现在 PR 里”，不考虑迁移，并要求结合近期 DARPA 记忆。Jarvis 据此重新对照正文与固定代码，范围为前端 `4f8bd86c`、后端 `6d55497d`：判断一级主题基本齐全，前端漏写知识处理任务的失败重提、队列恢复和筛选操作；组件与工具展示扩展、调研方法分流及角色职责、评测题集与主持方式、业务判分原则四组设计需要补充。源码依据见[功能与设计覆盖复核](../../../research/darpa/pr-20261017/published-description-audit.md)。本人随后要求简化表述并确认修改，22:54 已更新两份云效正文：前端修改 5 条，后端修改 3 条并新增评分规则、评审与裁决 2 条；读回正文与本地文案一致，标题、分支、审阅人及待合并状态保持一致。用户引用的另一任务负责动态应用／助手目录、`test → general` 与二级菜单等，跟进快照显示已启动新版本并在验收，但不在上述固定 PR HEAD 中；以后实际纳入 PR 时再更新对应描述。本轮只修改 PR 描述与本地记录。
+10 月 17 日晚间，本人澄清本次审核关注“其他改动主题、功能、设计有没有体现在 PR 里”，不考虑迁移，并要求结合近期 DARPA 记忆。Jarvis 据此重新对照正文与固定代码，范围为前端 `4f8bd86c`、后端 `6d55497d`：判断一级主题基本齐全，前端漏写知识处理任务的失败重提、队列恢复和筛选操作；组件与工具展示扩展、调研方法分流及角色职责、评测题集与主持方式、业务判分原则四组设计需要补充。源码依据见[功能与设计覆盖复核](../../research/darpa/pr-20261017/published-description-audit.md)。本人随后要求简化表述并确认修改，22:54 已更新两份云效正文：前端修改 5 条，后端修改 3 条并新增评分规则、评审与裁决 2 条；读回正文与本地文案一致，标题、分支、审阅人及待合并状态保持一致。用户引用的另一任务负责动态应用／助手目录、`test → general` 与二级菜单等，跟进快照显示已启动新版本并在验收，但不在上述固定 PR HEAD 中；以后实际纳入 PR 时再更新对应描述。本轮只修改 PR 描述与本地记录。
 
-根据本人确认的文案，使用开发机的 `generate-pr` Skill 创建[前端 PR #11「【Feat】完善 DARPA 知识库、对标协作与评测交互」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)和[后端 PR #32「【Feat】扩展 Agent Harness 与应用体系，完善知识库并新增评测能力」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)。两个独立仓库的源分支均为 `user/tangshaokun/20261017_feat_darpa_platform`，目标均为 `main`，读回状态为待合并。本任务未执行合并。基线、完整文案、主题来源与接口依赖见[PR 发布记录](../../../research/darpa/pr-20261017/README.md)。
+根据本人确认的文案，使用开发机的 `generate-pr` Skill 创建[前端 PR #11「【Feat】完善 DARPA 知识库、对标协作与评测交互」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)和[后端 PR #32「【Feat】扩展 Agent Harness 与应用体系，完善知识库并新增评测能力」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)。两个独立仓库的源分支均为 `user/tangshaokun/20261017_feat_darpa_platform`，目标均为 `main`，读回状态为待合并。本任务未执行合并。基线、完整文案、主题来源与接口依赖见[PR 发布记录](../../research/darpa/pr-20261017/README.md)。
 
 发布使用 `fayu-dev-tsk` 的 `pr-knowledge-agent-eval-20261017` 嵌套工作树，前端 `4f8bd86c`、后端 `6d55497d`；两个版本均已包含在 `develop`。发布前补入[测试修复](testing-governance.md)和助手显示名称调整。前端 95 项本地测试与 5 项真实后端场景通过；后端正式 pre-push 中 48 项治理测试、1,748 项业务测试通过，1 项跳过、33 项 external 按规则排除。两个远程分支与发布版本一致，工作树干净；本任务未修改 DARPA 运行代码、构建或重启服务。
 
 本人此前已授权创建及飞书发送。最终完整文案、真实 PR 链接、分支、提交与验证结果分别于当日 19:17、19:18 由 Jarvis bot 发送本人飞书工作账号，并读回确认标题、全文和链接完整；回执见上述发布记录。当日 01:16 的初稿消息保留。
 
-同日本人要求复核遗漏，并按系统分层组织主题，让首次阅读者看清各层的重构、行为调整和新增能力。文案为后端 8 个主题：Agent 架构、Harness、Application、Sessions、知识库、评测、运行基础设施和工程验证；前端为共享会话界面、应用入口、知识库、评测、执行观察、服务运行和工程维护 7 个主题。主题先说明目的与直接效果，下面保留完整能力和操作规则，文件迁移归入所属模块。本人特别要求完整呈现异步子智能体配套的互相通信机制，以及用户中途插入消息的操作；文案展开投递、唤醒、等待、取消、完成通知，以及用户排队、引导、采用反馈、编辑撤回和恢复行为。远程后端基线已存在 Harness、Applications 和 Sessions，本次还包括业务上下文移交应用、应用配置与 Skill 接入、角色及工具组织变化。文案同时写明通用应用由 `chat` 调整为 `test`，以及顶层助手标识变化。代码依据、审阅范围和未提交实验的边界见[内容覆盖审阅](../../../research/darpa/pr-20261017/review.md)。
+同日本人要求复核遗漏，并按系统分层组织主题，让首次阅读者看清各层的重构、行为调整和新增能力。文案为后端 8 个主题：Agent 架构、Harness、Application、Sessions、知识库、评测、运行基础设施和工程验证；前端为共享会话界面、应用入口、知识库、评测、执行观察、服务运行和工程维护 7 个主题。主题先说明目的与直接效果，下面保留完整能力和操作规则，文件迁移归入所属模块。本人特别要求完整呈现异步子智能体配套的互相通信机制，以及用户中途插入消息的操作；文案展开投递、唤醒、等待、取消、完成通知，以及用户排队、引导、采用反馈、编辑撤回和恢复行为。远程后端基线已存在 Harness、Applications 和 Sessions，本次还包括业务上下文移交应用、应用配置与 Skill 接入、角色及工具组织变化。文案同时写明通用应用由 `chat` 调整为 `test`，以及顶层助手标识变化。代码依据、审阅范围和未提交实验的边界见[内容覆盖审阅](../../research/darpa/pr-20261017/review.md)。
 
 ## PR 表达方法（2026-10-18）
 
@@ -73,7 +73,7 @@ sources:
 
 ## 2026-10-15 Git 历史整理
 
-身份来源核查：后端 `tests/governance/test_git_hooks.py:26–34` 的临时仓库 fixture 明确执行 `git config user.name "Test User"` 和 `git config user.email "test@example.com"`；另有测试通过单次命令参数使用 `Test`。结合[10 月 14 日已确认的 Hook 环境隔离故障](../../../research/darpa/2026-10-14-testing-policy-audit.md#实际验证与边界)与本次整理前的 `.git/config`，判断测试继承真实仓库定位变量后误写了仓库身份配置，随后仓库配置持续覆盖全局常用身份。当前 `scripts/test_governance/quality_gate.py:149–157` 已在启动 pytest 前清除 Git 本地环境变量，并有真实嵌套仓库回归；身份配置残留在本次整理时清除。本次只读核对来源和现有修复，没有重新运行测试或修改测试代码。
+身份来源核查：后端 `tests/governance/test_git_hooks.py:26–34` 的临时仓库 fixture 明确执行 `git config user.name "Test User"` 和 `git config user.email "test@example.com"`；另有测试通过单次命令参数使用 `Test`。结合[10 月 14 日已确认的 Hook 环境隔离故障](../../research/darpa/2026-10-14-testing-policy-audit.md#实际验证与边界)与本次整理前的 `.git/config`，判断测试继承真实仓库定位变量后误写了仓库身份配置，随后仓库配置持续覆盖全局常用身份。当前 `scripts/test_governance/quality_gate.py:149–157` 已在启动 pytest 前清除 Git 本地环境变量，并有真实嵌套仓库回归；身份配置残留在本次整理时清除。本次只读核对来源和现有修复，没有重新运行测试或修改测试代码。
 
 汤少坤要求将开发机 DARPA 历史中的测试身份改为常用用户，将 `codex/` 分支前缀改为 `dev/`。在 `fayu-dev-tsk` 的 fullstack 和独立 backend 仓库完成：前端 10 条、后端 19 条分支更名；后端 36 个提交的作者或提交者由 `Test User`／`Test <test@example.com>` 统一为 `Shaokun.Tang <shaokun.tang@outlook.com>`，包括已有 stash 的两个内部提交；两个仓库各修正一条合并说明中的旧分支前缀。后端仓库的 `user.name`、`user.email` 已设置为上述常用身份。其他作者身份保持不变。
 

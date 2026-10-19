@@ -159,9 +159,9 @@ sources:
 
 同次检查发现 **V1/V2 标注存在实质差异**：178 张共享源图中 169 张掩膜不同，67 张改标超过整图 10%；累计像素差异 20.49%，前景面积占比由 30.01% 增至 49.99%。抽查四张大差异原图的解码 RGB 完全相同。固定这 178 张的 RGB、专家选择和同一次预测，仅替换标注，前景 IoU 从 V1 的 88.27% 变为 V2 的 59.11%。因此不能把此次低分全部解释为图像泛化下降；尚未确认两版标注标准及哪版符合目标，未改标注或启动重训。该 178 张诊断含训练、验证重叠，88.27% 不是独立测试成绩。
 
-全部评测与标注诊断已结束，远端 `/home/tsk/projects/cyanobacteria_mae/experiments/mae-v2-original-test-20261015/`，项目仍不是 Git 仓库。完整[结果、证据与复现入口](../../research/cyanobacteria-scene-augmentation/MAE_V2_ORIGINAL_TEST_20261015.md)。V2 test 已用于此次差异排查，后续据此改方案时应视为已打开的开发证据。
+全部评测与标注诊断已结束，远端 `/home/tsk/projects/cyanobacteria_mae/experiments/mae-v2-original-test-20261015/`，项目仍不是 Git 仓库。完整[结果、证据与复现入口](../research/cyanobacteria-scene-augmentation/MAE_V2_ORIGINAL_TEST_20261015.md)。V2 test 已用于此次差异排查，后续据此改方案时应视为已打开的开发证据。
 
-同日，汤少坤看过四张五联图后认为：最后一张人眼也难判断，第一张实际泛化表现很好，怀疑标注本身有问题，并要求保留原图、记录这个判断及补样本核实。这是本人的视觉判断，尚未确认标注错误或整个 V2 的泛化结论。[本人说明](conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d) 随后的 [10 张原图复核](../../research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md) 保留原 4 张、按固定规则新增 6 张，同时呈现标注范围歧义与强反光区域疑似模型误检；逐图视觉分析由 Jarvis 给出，原标注、权重与正式成绩未更改。
+同日，汤少坤看过四张五联图后认为：最后一张人眼也难判断，第一张实际泛化表现很好，怀疑标注本身有问题，并要求保留原图、记录这个判断及补样本核实。这是本人的视觉判断，尚未确认标注错误或整个 V2 的泛化结论。[本人说明](conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d) 随后的 [10 张原图复核](../research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md) 保留原 4 张、按固定规则新增 6 张，同时呈现标注范围歧义与强反光区域疑似模型误检；逐图视觉分析由 Jarvis 给出，原标注、权重与正式成绩未更改。
 
 2026-10-18 复盘时，被问及泛绿但无明显聚集边界的水面是否属于前景、后来老师或标注人员有无明确解释，本人回答：“没有，其实人类也很难判定这个事情。”截至此次回述，本人尚未得到该口径的明确解释，并认为这类情况人类也难以判定。这是本人的观察，不等于领域专家已裁定 V2 标注错误，也不证明单凭图像在原则上无法判断；原评测结果保持不变。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
@@ -192,23 +192,23 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 当前规划任务
 
-2026-10-09，汤少坤确认蓝藻项目的分割部分已基本完成，当前任务转为整理具体已做工作。分割阶段的工作清单、实验结果与适用范围见[分割工作整理](../../research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)。这一状态仅覆盖分割部分，不将分类、面积算法、系统集成或合作方验收自动标为完成。[本人确认](conversation://lifekernel/2026-10-09-cyanobacteria-segmentation-summary)
+2026-10-09，汤少坤确认蓝藻项目的分割部分已基本完成，当前任务转为整理具体已做工作。分割阶段的工作清单、实验结果与适用范围见[分割工作整理](../research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)。这一状态仅覆盖分割部分，不将分类、面积算法、系统集成或合作方验收自动标为完成。[本人确认](conversation://lifekernel/2026-10-09-cyanobacteria-segmentation-summary)
 
 下文保留此前的阶段规划与执行约束，后续行动以上述最新状态为准。
 
-2026-10-04，汤少坤要求围绕论文目标，从第一性原理分析现有问题并将调研用于解决问题，随后授权按建议执行：将三场景重构为低照度与噪声、弱藻水分离、镜面反光干扰，保持现有模型结构，构建完整增强数据后训练三专家与混合模型，再推进面向专家相对优势的路由。实现参数和执行入口统一见[成像机制增强与专家训练](../../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)，运行状态从[续接页](hhu-masters-research-planning.md)恢复。沿用下文已确认的V1、纯增强、完整epoch与三类IoU报告口径。[本次授权](conversation://lifekernel/2026-10-04-mechanism-augmentation-approved)
+2026-10-04，汤少坤要求围绕论文目标，从第一性原理分析现有问题并将调研用于解决问题，随后授权按建议执行：将三场景重构为低照度与噪声、弱藻水分离、镜面反光干扰，保持现有模型结构，构建完整增强数据后训练三专家与混合模型，再推进面向专家相对优势的路由。实现参数和执行入口统一见[成像机制增强与专家训练](../research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md)，运行状态从[续接页](hhu-masters-research-planning.md)恢复。沿用下文已确认的V1、纯增强、完整epoch与三类IoU报告口径。[本次授权](conversation://lifekernel/2026-10-04-mechanism-augmentation-approved)
 
 截至 2026 年 8 月 27 日，近期优先事项是向老师提交一份以两周为单位的项目实现计划表。老师要求计划逐项对应实施方案章节，汤少坤后续按本人统一负责 `3.2—3.5` 全部任务的口径编制；当前没有已确认的具体提交日期。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
 2026 年 10 月 2 日，汤少坤明确调整执行顺序：先从第一性原理出发，直接选定三个场景，构造各自完整的增强数据集，再分别训练专家；不要把小规模验证、样图逼真或单个专家先通过互补性门槛作为建立数据集与专家池的前置。先完成整套可运行产物，随后在真实验证集上评估和迭代。V1 E0 仍可作为初始化与比较基线，训练／验证／测试隔离及标签对齐继续保留。此次明确纠正取代此前“先验证一个专家再决定是否训练第二个”的推进顺序，不等于提前认定三个场景或专家必然有效。[本人要求](conversation://lifekernel/2026-10-02-three-scenes-full-dataset-priority)
 
-具体采用的三个场景、增强参数、数据量与训练执行记录见[三场景完整数据集与训练](../../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md)；跨对话运行状态从[学业与蓝藻项目续接页](hhu-masters-research-planning.md)恢复。V2、面积算法和系统集成仍属于项目责任，当前先推进专家数据集和训练。
+具体采用的三个场景、增强参数、数据量与训练执行记录见[三场景完整数据集与训练](../research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md)；跨对话运行状态从[学业与蓝藻项目续接页](hhu-masters-research-planning.md)恢复。V2、面积算法和系统集成仍属于项目责任，当前先推进专家数据集和训练。
 
 2026 年 10 月 2 日，汤少坤进一步明确主要实验基线应为用全部场景数据混合训练的通用模型。E0 的角色改称初始化模型与原始性能参照，不能替代全场景混合训练基线。评价场景专家及 MAE 的价值，需要比较混合训练单模型与分场景专家／实际路由；此前相对 E0 的结果仅作为历史参照。[本人纠正](conversation://lifekernel/2026-10-02-pooled-scene-baseline-correction)
 
 同日，汤少坤要求补训混合基线，并明确当前增强、专家训练与基线补训只使用 V1，V2 暂不使用。这一要求覆盖此前关于扩大到 V2 的历史建议。[本人要求](conversation://lifekernel/2026-10-02-pooled-training-v1-only)
 
-2026 年 10 月 3 日，汤少坤要求重训，随后明确以完整数据集轮次训练、不采用固定步数采样，并纠正训练集也应去掉原图。当前 train、validation、test 均只含 V1 三个场景的增强图；混合模型的每个集合为三个专家对应集合的并集。最终比较是混合通用模型对三个专家加实际路由的完整系统，单模型等步数不代表系统总计算量公平。此前保留原图的固定步数实验已停止；Jarvis 按最多 60 个完整 epoch、每轮验证、连续 12 轮未改善早停重新启动，具体执行见[纯增强轮次重训](../../research/cyanobacteria-scene-augmentation/EPOCH_RETRAIN_V1.md)。[本人明确纠正](conversation://lifekernel/2026-10-03-augmented-only-epoch-retraining)
+2026 年 10 月 3 日，汤少坤要求重训，随后明确以完整数据集轮次训练、不采用固定步数采样，并纠正训练集也应去掉原图。当前 train、validation、test 均只含 V1 三个场景的增强图；混合模型的每个集合为三个专家对应集合的并集。最终比较是混合通用模型对三个专家加实际路由的完整系统，单模型等步数不代表系统总计算量公平。此前保留原图的固定步数实验已停止；Jarvis 按最多 60 个完整 epoch、每轮验证、连续 12 轮未改善早停重新启动，具体执行见[纯增强轮次重训](../research/cyanobacteria-scene-augmentation/EPOCH_RETRAIN_V1.md)。[本人明确纠正](conversation://lifekernel/2026-10-03-augmented-only-epoch-retraining)
 
 2026 年 10 月 3 日，汤少坤要求以后的训练与评测报告同时报告背景和 mIoU。后续统一列出前景 IoU、背景 IoU、两类平均 mIoU，并标明验证／测试范围；mIoU=(前景 IoU+背景 IoU)/2，不与逐图平均 IoU 混称。此要求改变报告展示，不改变当前以前景 IoU 早停选模的规则。[本人要求](conversation://lifekernel/2026-10-03-background-miou-reporting)
 
@@ -230,7 +230,7 @@ MAE 的核心比较对象是固定最佳单专家 `best single`、逐图最优�
 
 ## 原MAE路由训练机制
 
-2026-10-06按本人提醒重新核对架构图第1页及实施方案3.3.4：原训练包括简单／困难样本划分、课程学习两阶段（先仅简单样本建立基础能力，再用全量样本低学习率边界精调），并采用收益感知损失。实施方案初始形式为winner标签的加权CE，权重`1 + beta * norm(Gain_Delta)`，其中Gain_Delta明确为winner与runner-up的分数差。原文未给出难度阈值、阶段轮次、beta或是否解冻编码器，不将这些未确定参数写成原要求。首轮冻结ResNet-18＋IoU软标签KL试运行未实现上述课程学习及收益加权机制；差异见[训练方案核对](../../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。随后按本人“go”恢复两阶段训练，具体实现与开发结果见[训练记录](../../research/cyanobacteria-scene-augmentation/ROUTER_CURRICULUM_20261006.md)。[架构图](file:///home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/MAE技术架构图.pdf)
+2026-10-06按本人提醒重新核对架构图第1页及实施方案3.3.4：原训练包括简单／困难样本划分、课程学习两阶段（先仅简单样本建立基础能力，再用全量样本低学习率边界精调），并采用收益感知损失。实施方案初始形式为winner标签的加权CE，权重`1 + beta * norm(Gain_Delta)`，其中Gain_Delta明确为winner与runner-up的分数差。原文未给出难度阈值、阶段轮次、beta或是否解冻编码器，不将这些未确定参数写成原要求。首轮冻结ResNet-18＋IoU软标签KL试运行未实现上述课程学习及收益加权机制；差异见[训练方案核对](../research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)。随后按本人“go”恢复两阶段训练，具体实现与开发结果见[训练记录](../research/cyanobacteria-scene-augmentation/ROUTER_CURRICULUM_20261006.md)。[架构图](file:///home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/MAE技术架构图.pdf)
 
 ## MAE 毕业论文核心叙事（历史）
 

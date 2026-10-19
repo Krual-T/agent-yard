@@ -21,7 +21,7 @@ sources:
     resource: conversation://codex/01a142c2-e9be-7cc3-908a-00684e8b63e2
     author: human:tang-shaokun
   - id: darpa-pr-preparation-20261017
-    resource: ../../research/darpa/pr-20261017/README.md
+    resource: ../research/darpa/pr-20261017/README.md
     author: process:codex
   - id: darpa-test-repair-20261017
     resource: conversation://codex/01a1475e-d495-7011-82f8-8910e70fd187
@@ -270,7 +270,7 @@ sources:
 
 **事前判断：** 当前请求支持完成前后端文案和本地分支准备。按用户指定的 `generate-pr` 第 7 步，“默认只生成 PR 标题和 Summary，不主动创建 PR”，因此在交付可审阅的文案后，确认是否执行云效创建。建议按前后端各一份 PR、正文分主题审阅；现有 worktree 已多次整合共享开发分支，不能直接把每个工作树当作独立主题的发布范围。
 
-**主要依据：** 已重新获取两个远程 `main`；它们均为待提版本的祖先，差异分别为 102、171 条历史提交，157、768 个文件。主要业务 worktree 的提交已经进入 `develop`。两份固定版本工作树和[主题化文案](../../research/darpa/pr-20261017/README.md)已完成，云效仓库检查通过，当前没有打开的 PR。
+**主要依据：** 已重新获取两个远程 `main`；它们均为待提版本的祖先，差异分别为 102、171 条历史提交，157、768 个文件。主要业务 worktree 的提交已经进入 `develop`。两份固定版本工作树和[主题化文案](../research/darpa/pr-20261017/README.md)已完成，云效仓库检查通过，当前没有打开的 PR。
 
 **不确定性与改判条件：** 本次未执行累计推送门禁，后续发布仍须遵循项目测试规定。用户如果明确希望多个独立主题 PR，需要重新组织具有明确依赖关系的提交范围并验证；如果只需要文案，则到当前成果结束。测试失败、远程更新或发现新的业务提交时，应先解决对应问题，再创建 PR。用户批准创建只改变发布授权，不代表代码已经通过尚未运行的验证。
 

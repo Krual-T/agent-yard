@@ -10,7 +10,7 @@
 ## 文档
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
-* [Codex 对话标题插件：Stop 兜底与 SQLite 状态](codex-task-title-organizer.md) - 本机标题插件 0.5.5 已支持续跑改名成功后 Stop 放行，并将补做提示改为链接当前安装版本的标题技能
+* [Codex 对话标题插件：Stop 兜底与 SQLite 状态](codex-task-title-organizer.md) - 本机标题插件 0.5.6 已修复真实 Hook 工具名漏匹配，原生隔离验证确认改名成功后 Stop 放行；活动旧会话加载尚待实际确认
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 汤少坤学校侧蓝藻项目的范围、职责、验收期限及其与毕业论文创新点的关系
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 开发主机、工作树、构建入口与各技术主题的当前导航
@@ -21,7 +21,7 @@
 * [Fayu 工作计划](fayu-work-plans.md) - 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
-* [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - 先试用 RustFS；正式日志与复盘归 Wiki，收藏按平台无日期层，证据与研究资料按用途筛选，尚未迁移
+* [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - 研究正文已迁入 Wiki、旧周报证据已移入 legacy；两篇文稿待收尾，RustFS 接入待实施
 * [LifeKernel 演进 Skill 效果评估与退役](lifekernel-evolution-effectiveness.md) - 保存量化流程的效果核查、本人未感受到收益的反馈与 2026-10-19 退役决定
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界

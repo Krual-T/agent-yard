@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：Stop 兜底与 SQLite 状态
-description: 本机标题插件 0.5.5 已支持续跑改名成功后 Stop 放行，并将补做提示改为链接当前安装版本的标题技能
+description: 本机标题插件 0.5.6 已修复真实 Hook 工具名漏匹配，原生隔离验证确认改名成功后 Stop 放行；活动旧会话加载尚待实际确认
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -47,6 +47,12 @@ sources:
   - id: resumed-turn-fix-and-skill-prompt-approval
     resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
     author: human:tang-shaokun
+  - id: native-hook-name-diagnosis
+    resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
+    author: agent:jarvis
+  - id: native-title-hook-probe
+    resource: command://codex-task-title-organizer/native-hook-name-probe/2026-10-19
+    author: agent:jarvis
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
@@ -170,6 +176,8 @@ sources:
 
 用已安装 0.5.3 的函数，在内存中重放上述十二份实际回执，并按数据库中可核对的顺序还原相应回合前缀：八份 `codex_tui` 回执被工具名检查拒收；两份续跑回执被回合检查拒收；党课与 MinIO 最后一次回执成功确认。仅在内存中将 `codex_tui` 事件改为已支持的工具名，或为续跑补齐当前回合，均可确认。实验没有修改已安装脚本、真实回执或插件数据库。
 
+上述回放使用了实际工具返回值，但 Hook 事件的 `tool_name` 是按对话可见名称构造的，没有采集宿主实际传入的名称；因此它能验证脚本内的分支，不能证明真实 `PostToolUse` 已匹配。这项验证缺口在下方 0.5.6 原生实验中得到确认并补齐。
+
 诊断建议是在 Hook 匹配器和脚本白名单中同时支持实际的 `codex_tui` 标题工具，并正确识别中断续跑的活动回合，同时保留拒收旧回合延迟回执的保护。默认 2/4/10 节奏和 SQLite 存储无需因这两个缺口调整。诊断阶段尚未实施修复；当时的测试只覆盖 `codex_app` 工具名，未覆盖没有新用户输入的续跑确认。随后本人仅批准第一项，实施如下。
 
 ## 2026-10-19 已修复 codex_tui 回执漏记
@@ -216,6 +224,22 @@ sources:
 新增续跑回归先在 0.5.4 上复现 8 个失败组合。最终 48 项测试全部通过，覆盖 App/TUI、普通与补做续跑、交错回执、同轮成功与失败顺序、成功后被用户输入打断、最终状态清理、旧状态兼容和隐私边界。安装缓存与合入源码逐文件一致；独立 app-server 的 `hooks/list` 确认三个 Hook 均启用、受信任、指向 0.5.5 且无加载错误，`skills/list` 识别到新版 Skill。命令及匹配器未变，不需要新增信任配置。
 
 当前会话仍未提供改名工具，因此未做真实改名调用验收；没有重启活动 Codex，当前进行中的对话是否热加载尚未确认。Fayu 安装未变更。回退可恢复并安装 `68fef19` / 0.5.4，保留数据库及其完成标记；旧版会忽略新增暂存字段，并重新带回续跑回执漏记问题。
+
+## 2026-10-19 实际 Hook 工具名漏匹配（0.5.6）
+
+本人再次提供 DARPA 对话截图，追问为何仍提醒执行。只读核对目标对话 `01a1530a-e55d-7c30-851d-4392e34547d9`：已有 7 次成功改名、4 次 Stop 补做。截图对应回合在北京时间 16:01:25 返回当前对话 ID 与目标标题，16:01:53 又被要求补做，16:02:08 再次成功。插件自有数据库却没有任何标题工具完成观测或结果，`title_write_confirmed` 仍为假。这次成功调用已发生，0.5.5 的新提示也已生效，原因不是缺工具或旧版本未加载。[反馈与排查](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
+
+本机已安装的 Codex CLI `0.162.1` 通过独立 app-server、临时会话、本地模拟 Responses 服务和动态标题工具实测：
+
+- 代码模式调用名为 `codex_app__set_thread_title`，`PostToolUse.tool_name` 实际为 `codex_appset_thread_title`，没有中间两个下划线。直接动态工具调用和代码模式内层调用均如此。
+- `tool_response` 是包含 `threadId` 与 `title` 的 JSON 字符串，现有回执解析器可以处理；遗漏发生在 matcher 与脚本工具名白名单。
+- 原生对照均将检查点临时设为 `1`，只使用临时插件数据目录。0.5.5 收到一次成功改名后仍补做：Stop 执行两次，最终状态未确认。0.5.6 同样收到一次成功回执后，Stop 只执行一次并写入 `done = 1, state_json = NULL`，没有补做。实验没有调用远端模型、修改真实对话标题或补写真实插件状态。[原生验证](command://codex-task-title-organizer/native-hook-name-probe/2026-10-19)
+
+本机工作树提交 `a109ff2` 并快进合入市场仓库 `main`，通过原生插件 CLI 安装 `0.5.6+local.20261019`。仅在 matcher 和白名单增加 `codex_appset_thread_title`、`codex_tuiset_thread_title`，保留原有 App/TUI 与 MCP 名称；没有扩大成任意后缀匹配。成功回执校验、2/4/10 节奏、schema 7 和本人要求的技能链接话术保持原规则。
+
+新增回归先在旧版复现四个失败组合，修改后 49 项测试通过，覆盖实际工具名、JSON 字符串回执、首次与最终确认，以及下一回合不再补做。缓存文件与合入源码一致。审查匹配器后，通过原生 `config/batchWrite` 仅更新该 `PostToolUse` 的精确信任记录；独立 app-server 确认三个 Hook 均启用、受信任、无加载错误，标题 Skill 指向 0.5.6。
+
+没有重启活动 Codex，也没有向 DARPA 对话发送消息；原生验证使用独立临时会话，不等于该活动对话已热加载。历史漏记的回执不会自动回填，旧对话需要新版观察到下一次真实成功调用后才能确认。Fayu 安装未改。回退可恢复并安装 `d0918d4` / 0.5.5，重新审查旧匹配器；无需删除 SQLite，但会重新带回本次漏匹配。
 
 ## 维护与退出
 

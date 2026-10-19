@@ -9,7 +9,7 @@ sources:
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
   - id: taskiq-peer-integration
-    resource: ../../../research/darpa/2026-10-12-taskiq-peer-integration.md
+    resource: ../../research/darpa/2026-10-12-taskiq-peer-integration.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
     author: process:codex
@@ -31,7 +31,7 @@ DARPA 整包 CLI 登记文档任务后退出；任务复用 `task_pending_ops`�
 
 2026-10-14 的真实故障验证确认十并发领取、worker 终止后恢复、ES 禁写暂停和解除后恢复；同时发现运行取消被结果覆盖、四次索引超时后仍 processing 两个缺口，随后修复并用原复现验证。正文、摘要和后处理拒绝取消文档的迟到提交，超时最终写失败记录；不能继续把这两项当作尚未修复。
 
-全面接管的完整非 external 回归 1,468 项及治理 44 项通过，另有真实附件并发、满并发停止清理与恢复验证；正式切换检查覆盖进程、队列与 HTTP，没有新增正式业务文档和附件验收。全部阶段与剩余边界见[Taskiq 实施记录](../../../research/darpa/2026-10-12-taskiq-peer-integration.md)。
+全面接管的完整非 external 回归 1,468 项及治理 44 项通过，另有真实附件并发、满并发停止清理与恢复验证；正式切换检查覆盖进程、队列与 HTTP，没有新增正式业务文档和附件验收。全部阶段与剩余边界见[Taskiq 实施记录](../../research/darpa/2026-10-12-taskiq-peer-integration.md)。
 
 ## 早期 Celery 问题的去向
 

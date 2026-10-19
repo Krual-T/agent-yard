@@ -2,7 +2,14 @@
 
 ## 目录
 
+* [codex-hooks](codex-hooks/)
+* [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
+* [darpa](darpa/)
+* [embodied-feedback-agent](embodied-feedback-agent/)
+* [industrial-agents](industrial-agents/)
+* [lifekernel-object-storage](lifekernel-object-storage/)
 * [lifekernel-template-upstream](lifekernel-template-upstream/)
+* [system-prompts](system-prompts/)
 
 ## 文档
 

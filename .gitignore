@@ -92,6 +92,8 @@ Thumbs.db
 
 # Periodic-report evidence: keep only lightweight daily provenance metadata.
 # Raw content, derived drafts, aggregate inputs, and automation logs stay local.
+data/legacy/weekly_log/
+data/wiki/
 feishu/logs/**/visual.html
 feishu/logs/evidence/*
 !feishu/logs/evidence/daily/

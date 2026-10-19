@@ -31,6 +31,6 @@ DATGS / DeepAgent / AlgoRAG 相关工作的核心需求与验收节点。高频�
 ## 来源
 
 - `feishu/logs/weeks/2026/2026-W24/facts.md`
-- `tmp/legacy-weekly-reports/2026-W24/drafts/p2p_陈泽.md`
-- `tmp/legacy-weekly-reports/2026-W23/2026-W23/drafts/p2p_陈泽.md`
-- `tmp/legacy-weekly-reports/*/drafts/group_DATGS开发组.md`
+- `data/legacy/weekly_log/2026-W24/drafts/p2p_陈泽.md`
+- `data/legacy/weekly_log/2026-W23/2026-W23/drafts/p2p_陈泽.md`
+- `data/legacy/weekly_log/*/drafts/group_DATGS开发组.md`

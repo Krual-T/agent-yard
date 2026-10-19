@@ -15,7 +15,7 @@ An array alone cannot establish provenance or target/background separation.
 
 These are engineering hypotheses, not camera-calibrated simulations or exact
 paper reproductions. See EVIDENCE_REVIEW_20261004.md and the actual-image review
-in results-epoch-20261004/visual-review.md. Darkening borrows the approximate
+in wiki/research/cyanobacteria-scene-augmentation/results-epoch-20261004/visual-review.md. Darkening borrows the approximate
 inverse-ISP/exposure/shot-read-noise mechanism discussed for MAET. Appearance
 transfer uses bounded real-reference color/low-frequency statistics, not FDA
 phase/amplitude replacement. Glare uses non-periodic oriented random spots,
