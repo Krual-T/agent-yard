@@ -19,10 +19,15 @@ The canonical specification is maintained in the
 
 ```bash
 uv tool install --editable /path/to/okf-retrieval
-wiki-retrieval query "AssistantDefinition Bundle" --wiki-root /path/to/wiki
-wiki-retrieval get concepts/assistant-definition-and-bundle.md --level l2 \
+wiki-retrieval query "reading plan" --wiki-root /path/to/wiki
+wiki-retrieval get notes/reading-plan.md --level l2 \
   --wiki-root /path/to/wiki
 ```
+
+The commands above are for a standalone installation; replace the example paths
+with your own. For a LifeKernel instance, follow the repository
+[initialization instructions](../../README.md#初始化) to install into that
+instance's virtual environment instead of replacing a user-level command.
 
 The command and distribution are named `wiki-retrieval`; the source directory,
 Python module `okf_retrieval`, and existing configuration name are unchanged.

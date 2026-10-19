@@ -1,4 +1,6 @@
-# User-provided font binaries stay local; the skill and layout are versioned.
+# Only the two unmodified OFL fonts are redistributable bundled defaults.
 *.ttc
 *.ttf
 *.otf
+!SourceHanSerifSC-Regular.otf
+!SourceHanSansSC-Regular.otf

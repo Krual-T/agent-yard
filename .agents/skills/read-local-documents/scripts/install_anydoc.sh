@@ -36,7 +36,7 @@ npm install \
   --prefix "$INSTALL_DIR" \
   --no-save \
   --no-package-lock \
-  "@firecrawl/anydoc@$ANYDOC_VERSION"
+  "@firecrawl/anydoc@$ANYDOC_VERSION" >&2
 
 if [[ ! -x "$ANYDOC_BIN" ]]; then
   printf 'read-local-documents: AnyDoc installation completed without an executable\n' >&2

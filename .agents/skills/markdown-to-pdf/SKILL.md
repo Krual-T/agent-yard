@@ -18,18 +18,22 @@ description: 将 Markdown 汇报或中文正式文稿导出为 PDF，采用标�
 
 ## 导出
 
-优先使用用户提供并保存在 `assets/fonts/` 的 `simsun.ttc`、`SimHei.ttf`、`Times New Roman.ttf`，直接加载，无需系统安装。字体二进制只保存在本地，不进入 Git；迁移技能时需一起复制此目录。先用 `fc-scan` 核对实际字体 family，不能只写字体名然后让系统静默替换。缺字体时先查已有本地资源；原字体确实不可用时说明缺项，等待用户给出可读取的字体路径。
+优先使用用户提供并保存在 `assets/fonts/` 的 `simsun.ttc`、`SimHei.ttf`、`Times New Roman.ttf`，直接加载，无需系统安装。这三份个人字体只保存在本地，不进入 Git；迁移实例时需另行携带。公共随附的两份思源字体与许可证由 Git 管理。先用 `fc-scan` 核对实际字体 family，不能只写字体名然后让系统静默替换。缺字体时先查已有本地资源；原字体确实不可用时说明缺项，等待用户给出可读取的字体路径。
 
 可复用本技能的脚本（Python 的 `markdown_it`、Node 的 Playwright、Chrome 和 fontconfig 必须可用）：
 
 ```bash
-python3 scripts/export_pdf.py /absolute/path/report.md \
-  --output /absolute/path/export/report.pdf
+pdf_skill="$PWD/.agents/skills/markdown-to-pdf"
+python3 "$pdf_skill/scripts/export_pdf.py" /absolute/path/report.md \
+  --output /absolute/path/export/report.pdf \
+  --song-font SimSun --song-file "$pdf_skill/assets/fonts/simsun.ttc" \
+  --hei-font SimHei --hei-file "$pdf_skill/assets/fonts/SimHei.ttf" \
+  --latin-font 'Times New Roman' --latin-file "$pdf_skill/assets/fonts/Times New Roman.ttf"
 ```
 
-脚本按 **Markdown 所在目录** 解析图片，输出同目录同名 HTML，等待字体与图片加载后打印。默认使用技能内的 SimSun、SimHei 和 Times New Roman 文件；其他路径通过 `--song-file`、`--hei-file`、`--latin-file` 指定。可用 `--css` 加载文稿专用的补充样式。
+以上命令在实例仓库根目录执行，显式保留本人的 SimSun、SimHei 和 Times New Roman 选择。共享脚本未传字体参数时使用随附的思源字体，因此本实例导出须保留这三个参数，不能裸用公共默认值。脚本按 **Markdown 所在目录** 解析图片，输出同目录同名 HTML，等待字体与图片加载后打印；字体选择也覆盖独立页脚。其他路径通过相同文件参数指定；可用 `--css` 加载文稿专用的补充样式。
 
-本次用户已明确 **必须使用原版宋体、黑体**，不接受思源字体替代。缺少原字体时继续完成源文件和样式，等待可读取的字体路径后再导出，不将替代字体版交付为完成品。脚本保留 `--song-font` / `--hei-font` 以支持未来用户明确改变字体要求；不能自行启用替代。
+本次用户已明确 **必须使用原版宋体、黑体**，不接受思源字体替代。缺少原字体时继续完成源文件和样式，等待可读取的字体路径后再导出，不将替代字体版交付为完成品。脚本保留 `--song-font` / `--hei-font` / `--latin-font` 以支持未来用户明确改变字体要求；不能自行启用替代。
 
 使用宿主现有的 Playwright runtime；非默认环境通过 `--playwright-module` 指定其 `index.mjs`，通过 `--chrome` 指定浏览器。不要为转换文稿擅自安装依赖或下载来历不明的字体。可复用资产见 [print.css](assets/print.css)。
 

@@ -69,6 +69,6 @@ node data/favorites/sync.mjs query 'PDF'
 
 ## 运维与恢复边界
 
-`systemctl --user status lifekernel-rustfs.service` 查看进程；重启前核对本机同步/采集任务，避免打断上传。`verify_local.py` 会重启本实例并验证历史版本、immutable 写入和失败下载，只能在无相关任务运行时执行。验证对象使用独立随机前缀，结束时清理其自身版本。
+`systemctl --user status lifekernel-rustfs.service` 查看进程。`verify_local.py` 默认只验证历史版本、immutable 写入和失败下载，不操作 systemd；可用 `--config <配置路径>` 选择 S3 服务。需要验证本机重启后的持久性时，先确认没有同步、采集或上传任务，再显式传入 `--restart-local-service`；脚本会核对当前用户的固定服务、loopback endpoint、监听地址和凭据文件，拒绝对外部 S3 配置触发本机重启。验证对象使用独立随机前缀，结束时清理其自身版本。
 
 暂停服务可执行 `systemctl --user disable --now lifekernel-rustfs.service`，数据和凭据保留。Git 保存正式正文与轻元数据，RustFS 保存原件；独立设备备份尚未落实，同盘副本不能应对硬盘损坏。
