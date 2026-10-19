@@ -1,12 +1,21 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署准备
-description: 2026-10-19 部署准备：确认共用 PostgreSQL，Redis 支持 0–255，开发机与 test 配置差异及知识文件目录
+description: 2026-10-19 三组服务配置已写入，Langfuse 使用 test 环境；ES 白名单待处理，Redis 候选为 80–82
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T14:19:54+08:00
+  at: 2026-10-19T14:54:12+08:00
 sources:
+  - id: shared-service-configuration-authorization
+    resource: conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115
+    author: human:tang-shaokun
+  - id: shared-service-configuration
+    resource: command://ssh/darpa-test/2026-10-19-shared-service-configuration
+    author: system:remote
+  - id: redis-number-inspection
+    resource: command://ssh/darpa-test/2026-10-19-redis-number-inspection
+    author: system:remote
   - id: existing-service-reachability
     resource: command://ssh/darpa-test/2026-10-19-existing-service-reachability
     author: system:remote
@@ -34,9 +43,9 @@ sources:
 
 2026-10-19 13:35–13:44，北京时间。汤少坤准备部署 DARPA test，要求登录检查条件和提前准备事项。本次完成 SSH、运行服务、资源、数据库、Redis、文件和配置的只读核查；未发布代码、安装依赖、修改数据库或配置、暂停任务、重启服务。数据库检查使用 `default_transaction_read_only=on`。以下是当时快照，发布前应重新查询变化项。[会话](conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115)
 
-同日后续，汤少坤确认开发机与 test 共用 PostgreSQL 是正常设计，并提出将 Redis 编号调整为 5000 / 5001 / 5002，同时询问四位编号是否支持。后续只读核对已取得实例限制和两端完整配置项差异，见下文；远端配置仍保持原状。
+同日后续，汤少坤确认开发机与 test 共用 PostgreSQL 是正常设计，并提出将 Redis 编号调整为 5000 / 5001 / 5002；实例限制核查后，编号仍待讨论。随后本人确认复用开发机 Langfuse、环境标识采用 `test`，并授权将 Elasticsearch、PaddleOCR、Langfuse 三组配置同步到 test。本轮已完成配置文件写入和读取验证，未部署新版或重启服务；Redis 配置保持原状。
 
-Jarvis 判断：机器已有运行基础，准备制品可以推进；继续按已确认设计共用 PostgreSQL，切换新版前处理 Redis 编号、知识库配置与文件目录、后台进程管理，并核清可疑 Nginx 规则。
+Jarvis 判断：机器已有运行基础，三组服务配置已准备；Elasticsearch 仍受云端 IP 白名单限制。切换新版前需要确定 Redis 编号、衔接知识文件目录和后台进程管理，并核清可疑 Nginx 规则。PostgreSQL 按已确认设计继续共用。
 
 ## 已核实的运行基础
 
@@ -80,6 +89,8 @@ Redis 7.0.0 可连接、支持 `XAUTOCLAIM`，AOF 已开启、最近写入和 RD
 
 Redis 编号生效时需要同时处理 `.env` 与 systemd 引用的 `production.env`；后者目前覆盖前三项编号。切换仍需确认旧任务排空，并让同一部署的 API、worker、scheduler 使用相同配置。
 
+后续只读查询确认连接端口为 `6379`。`INFO keyspace`、`CLIENT LIST` 和候选库 `DBSIZE` 显示：50、52 已有数据，80、81、82 均为空且当时无客户端连接；开发机已知配置为 75 / 76 / 77。Jarvis 建议 test 使用 broker 80、result backend 81、cache 82，连接端口继续使用 6379。此为待讨论的编号建议，未更改 Redis 配置；本次快照不构成团队已预留这些编号的证明。
+
 ## 知识文件与服务配置
 
 当前 release 的 `data_base/knowledge_objects` 保存约 8.7 GiB 文件。数据库中有 56,381 条未标记删除的资源记录；按创建时间抽查最新 50 条，在该目录下均存在且文件大小与数据库一致。该抽查不代表完整校验全部文件。
@@ -97,24 +108,24 @@ KNOWLEDGE_LOCAL_STORAGE_SUBDIR=knowledge_objects
 
 上面的根目录仍依赖旧 release，保留这份数据是后续版本清理的前提。若发布时改用独立持久目录，配置与文件位置应同批调整。
 
-test 未设置 `KNOWLEDGE_ELASTICSEARCH_ENDPOINT`、用户名和密码；开发机配置了 Elasticsearch。test 到该 Elasticsearch 根入口可达并返回 401，仅证明网络和鉴权入口响应。新版索引实现缺少 endpoint 时明确返回 `index.configuration_required` / 503，因此知识库检索和索引需要提前补齐 endpoint、凭据、索引及允许访问的来源配置，并按测试环境边界验证。
+Elasticsearch 地址、用户名、密码和允许访问的来源已按开发机配置写入 test。携带相同凭据请求根入口和配置索引的 `_count` 均返回 HTTP 403，错误为 `ip_not_in_whitelist`、原因 `ip restricted`。ECS 元数据确认 test 的公网 EIP 为 `123.56.234.128`，云端白名单需要允许该地址。此项尚未处理，不能宣称 test 已能查询 Elasticsearch。开发机和 test 的阿里云 CLI 尚未配置管理身份；本会话浏览器发现结果为空，没有可用的云控制台登录入口，因此未修改白名单。后续应在该实例现有白名单中追加 test IP、保留原条目，再从 test 重验带凭据查询。
 
-既有 `.env` 已有模型、搜索、OSS 等凭据项；本次仅核查是否配置，未打印或复制凭据，未执行模型付费请求、OCR、上传、Agent 对话或索引写入。这些能力的真实业务验收仍待部署流程完成。
+既有模型、搜索、OSS 等配置保持原状。本轮只同步本人授权的三组服务设置；凭据经 SSH 传递，不进入工具输出、Wiki 或 Git。未执行模型付费请求、OCR 解析、业务上传、Agent 对话、轨迹写入或索引写入，真实业务验收仍待部署流程完成。
 
-### 开发机已配置而 test 缺少的项目
+### 三组配置写入与验证
 
-后续比较读取两端 `.env`、test 的 `production.env` 及运行进程覆盖值，按配置读取器的大小写不敏感规则比较，只输出配置项名称、是否非空与必要的非敏感设置。开发机有 13 个非空配置项在 test 缺失：
+预检发现开发机有 13 个非空配置项在 test 缺少；本人授权后，前三组共 12 项已经写入当前 release 的 `.env`，模型备用密钥未增加。逐项读回确认与开发机一致，仅将 Langfuse 地址改为内网地址、环境名改为 `test`，并使用新旧后端均接受的 PaddleOCR 密钥字段名。
 
 | 用途 | 配置项 | 部署意义 |
 | --- | --- | --- |
-| Elasticsearch | `KNOWLEDGE_ELASTICSEARCH_ENDPOINT`、`KNOWLEDGE_ELASTICSEARCH_USERNAME`、`KNOWLEDGE_ELASTICSEARCH_PASSWORD`、`KNOWLEDGE_TRUSTED_VECTOR_STORE_ORIGINS` | 知识库索引、检索及允许访问的服务来源需要补齐 |
-| PaddleOCR | `KNOWLEDGE_PADDLEOCR_VL_ENDPOINT`、`KNOWLEDGE_PADDLE_OCR_API_KEY` | 使用现有 PaddleOCR 解析后端时需要；代码也接受密钥项别名 `KNOWLEDGE_PADDLEOCR_API_KEY` |
-| Langfuse | `LANGFUSE_ENABLED`、`LANGFUSE_BASE_URL`、`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、`LANGFUSE_ENVIRONMENT`、`LANGFUSE_SAMPLE_RATE` | 执行轨迹观测；test 当前使用默认关闭状态。启用时地址须为 test 可达的服务，环境标识使用 `test`；开发机的值为本机 `127.0.0.1:2222` 和 `development` |
+| Elasticsearch | `KNOWLEDGE_ELASTICSEARCH_ENDPOINT`、`KNOWLEDGE_ELASTICSEARCH_USERNAME`、`KNOWLEDGE_ELASTICSEARCH_PASSWORD`、`KNOWLEDGE_TRUSTED_VECTOR_STORE_ORIGINS` | 已写入；请求被云端 IP 白名单拦截 |
+| PaddleOCR | `KNOWLEDGE_PADDLEOCR_VL_ENDPOINT`、`KNOWLEDGE_PADDLEOCR_API_KEY` | 已写入；密钥来自开发机的 `KNOWLEDGE_PADDLE_OCR_API_KEY`。旧版拒绝该新名称，使用兼容名称后应用加载通过。服务健康接口 HTTP 200，未触发解析 |
+| Langfuse | `LANGFUSE_ENABLED`、`LANGFUSE_BASE_URL`、`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、`LANGFUSE_ENVIRONMENT`、`LANGFUSE_SAMPLE_RATE` | 已设置启用、内网地址 `http://172.31.254.224:2222`、环境 `test`；项目双 Key 和采样率沿用开发机。带凭据查询项目返回 HTTP 200，项目为 DARPA |
 | 知识模型备用密钥 | `KNOWLEDGE_MODEL_API_KEY` | 在对应模型专用密钥为空时作为备用；当前默认模型从 `DASHSCOPE_API_KEY` 取得密钥，test 已有后者，缺少此备用项不能单独判为模型不可用 |
 
-2026-10-19 14:19，进一步核对已有服务：开发机的 Elasticsearch 配置指向阿里云托管服务，PaddleOCR 指向已有 AutoDL 服务，因此 test 可以通过补齐连接配置接入。test 对 PaddleOCR 根入口的 HEAD 请求返回 HTTP 405，证明服务入口有响应；这不替代使用正确凭据执行解析的业务验收。
+当前配置路径为 `/root/.darpa-deploy/releases/darpa-backend/319b7f70f2a8-20261013T011829Z/.env`，保持 `root:root`、权限 `0600`。原文件备份为 `/root/.darpa-deploy/shared-services-20261019-ueHaYn/.env.before`，目录权限 `0700`、备份权限 `0600`。原有字段读回一致；systemd 引用的 `production.env` 未修改，其中没有这三组配置的覆盖值。加载该文件的环境变量后，再由旧版 `load_settings` 读取 `.env`，验证通过。
 
-test 经内网请求开发机 `http://172.31.254.224:2222/api/public/health`，返回 HTTP 200、`status=OK`、`version=4.59.0`。因此启用 test 轨迹采集可以连接现有 Langfuse，在 DARPA 后端设置可达地址、对应项目双 Key 和 `LANGFUSE_ENVIRONMENT=test`；是否新部署独立实例取决于环境安排。本次未配置接入或写入测试轨迹。
+本人已确认复用开发机现有 Langfuse，采用 `test` 环境。内网健康入口返回 HTTP 200、`status=OK`、`version=4.59.0`，配置后的项目认证也已通过。本轮处于发布准备阶段，未重启 API、worker 或 beat；上述设置在后续部署启动时生效，当前运行进程不能视为已经启用采集。
 
 开发机 Langfuse 主目录 `/home/tsk/projects/langfuse` 为 `main@e249156f9`，Web 当前运行自建镜像 `langfuse/local-web:4.59.0-reasoning-1`，Worker 运行官方 `4.59.0`。Thinking 展示修复、构建说明和七天保留策略集中见[Langfuse 部署记录](../../infrastructure/fayu-langfuse-performance.md)。复用现有实例可沿用这些改动；独立部署需要配齐 Web、Worker、PostgreSQL、ClickHouse、Redis 和对象存储，并带上自建 Web 镜像、保留策略脚本及配置。
 
@@ -140,10 +151,10 @@ Nginx 配置语法检查通过；443 没有本机监听，现有 DARPA 通过公
 
 ## 准备顺序
 
-1. 保持已确认的 PostgreSQL 共用方式，在 Redis 支持范围内确定 test 的三个编号；核清可疑 Nginx 配置。
+1. 保持已确认的 PostgreSQL 共用方式，处理 Elasticsearch 对 test 公网 IP 的白名单，在 Redis 支持范围内确定三个编号；核清可疑 Nginx 配置。
 2. 固定前后端版本，确认数据库及文件可恢复备份，在开发机完成制品与依赖准备。
 3. 准备新 release 的知识文件目录、Elasticsearch、模型与搜索配置、并发设置，以及 systemd / Docker 命令路径。
 4. 安排共享资源的维护窗口，暂停投递并确认 Celery 排空，切换统一 Taskiq 后端，再依次更新两个前端。
 5. 验证登录、知识库检索、附件解析、Agent 对话与沙箱、后台任务完成及失败恢复；同时核对同机其他业务未受影响。
 
-这份记录提供部署准备依据，不表示已执行发布或获得后续环境变更授权。
+本轮已按本人授权完成三组配置文件写入，后续发布、Redis 修改和服务重启尚未执行。

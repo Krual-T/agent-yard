@@ -56,7 +56,7 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 
 <!-- memory-recent:start -->
 - [LifeKernel 原始证据存储选型](wiki/projects/lifekernel-evidence-storage.md) — 本人要求原文留在自控设备；SeaweedFS 与 RustFS 纳入首轮验证，日批次与旧周报优先归档，独立备份尚待落实
-- [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 部署准备：确认共用 PostgreSQL，Redis 支持 0–255，开发机与 test 配置差异及知识文件目录
+- [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 三组服务配置已写入，Langfuse 使用 test 环境；ES 白名单待处理，Redis 候选为 80–82
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 - [Fayu 工作计划](wiki/projects/fayu-work-plans.md) — 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
