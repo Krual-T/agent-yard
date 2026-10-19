@@ -5,4 +5,4 @@
 * [设备与访问](devices-and-access.md) - 汤少坤的个人设备、服务器访问身份与 Tailscale 节点映射
 * [Langfuse 部署、DARPA 轨迹观察与数据保留](fayu-langfuse-performance.md) - Langfuse 开发与生产部署、DARPA 轨迹接入、七天保留，以及开发机 DeepSeek Thinking 展示修复
 * [Fayu 开发机磁盘容量排查与清理](fayu-storage-capacity.md) - 2026-10-18 累计清理 73 个工作树，根盘可用空间由 2.2 GiB 恢复至 34.4 GiB；共享代理配置已迁回主工作区
-* [ThinkPad KDE 桌面迁移与美化](thinkpad-kde-desktop.md) - KWallet 已接管默认凭据服务；2026-10-20 在 Plasma 5.27 配置 WhiteSur 浅色 macOS 风格桌面，保留外观备份与恢复入口
+* [ThinkPad KDE 桌面迁移与美化](thinkpad-kde-desktop.md) - KWallet 已接管默认凭据服务；Plasma 5.27 已配置 WhiteSur 浅色桌面，后续按社区现成方案研究 Dock、输入法与 macOS 交互

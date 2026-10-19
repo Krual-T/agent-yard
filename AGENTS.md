@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [ThinkPad KDE 桌面迁移与美化](wiki/infrastructure/thinkpad-kde-desktop.md) — KWallet 已接管默认凭据服务；Plasma 5.27 已配置 WhiteSur 浅色桌面，后续按社区现成方案研究 Dock、输入法与 macOS 交互
 - [LifeKit 公共上游与 LifeKernel 私人实例](wiki/projects/lifekernel-template-upstream.md) — LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 - [2026 年近半年 Linux 中文输入法社区选择与趋势](wiki/research/linux-input-method-trends/调研报告.md) — 以近期实际使用讨论区分 Fcitx5 拼音、Rime 与 IBus 路线，并核对语音插件和微信引擎社区移植的新进展；不推算市场份额
-- [ThinkPad KDE 桌面迁移与美化](wiki/infrastructure/thinkpad-kde-desktop.md) — KWallet 已接管默认凭据服务；2026-10-20 在 Plasma 5.27 配置 WhiteSur 浅色 macOS 风格桌面，保留外观备份与恢复入口
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

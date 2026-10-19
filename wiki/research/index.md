@@ -9,6 +9,7 @@
 * [embodied-feedback-agent](embodied-feedback-agent/)
 * [favorites](favorites/)
 * [industrial-agents](industrial-agents/)
+* [kde-macos-customization](kde-macos-customization/)
 * [lifekernel-object-storage](lifekernel-object-storage/)
 * [lifekernel-periodic-review](lifekernel-periodic-review/)
 * [lifekernel-template-upstream](lifekernel-template-upstream/)

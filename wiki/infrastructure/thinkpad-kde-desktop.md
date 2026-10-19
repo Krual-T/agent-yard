@@ -1,12 +1,12 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: KWallet 已接管默认凭据服务；2026-10-20 在 Plasma 5.27 配置 WhiteSur 浅色 macOS 风格桌面，保留外观备份与恢复入口
+description: KWallet 已接管默认凭据服务；Plasma 5.27 已配置 WhiteSur 浅色桌面，后续按社区现成方案研究 Dock、输入法与 macOS 交互
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T00:37:00+08:00
+  at: 2026-10-20T00:50:32+08:00
 sources:
   - id: whitesur-install-verification
     resource: command://local/2026-10-20-kde-whitesur-install-and-verification
@@ -64,6 +64,8 @@ sources:
 安装结果：WhiteSur 窗口装饰与 Kvantum 控件、WhiteSur-alt 浅色 Plasma 面板、WhiteSur-light 图标、WhiteSur-cursors 鼠标、WhiteSur-Light GTK 主题与配套壁纸。KDE 资源采用上游 `WhiteSur-kde` 的 `2022-05-01` 标签；系统新增 Kvantum、sassc 及所需依赖共 5 个包，没有系统升级。顶部为 32 像素状态栏，底部为 KDE 原生面板；保留原系统托盘和有效固定应用，移除已不存在的 Discover 启动项，没有安装 Latte Dock。
 
 00:33 本人反馈 Dock 不够美观、底部留白太大。初版 64 像素高、固定 640 像素宽且始终显示，会占用全屏底部 72 像素工作区。随后将 Dock 调整为 56 像素高、居中浮动、自动隐藏，宽度在 320—760 像素内随内容调整；移除末尾的分隔与“显示桌面”按钮，`Meta+D` 快捷键保留。实际验证 `_NET_WORKAREA` 从 `(0,32,1920,976)` 恢复为 `(0,32,1920,1048)`，鼠标移至底边能唤出 Dock，截图确认窗口已铺到底部。调整前配置另存于本机 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-dock-adjust.CPOekH`；这是针对反馈的调整，尚未收到本人对新效果的评价。
+
+随后本人要求全方位参考 macOS，包括输入法皮肤、Dock、鼠标和 Alt+Tab，并明确“先思考别人怎么做、怎么对标，不要自己造轮子”。当前阶段转为调查社区案例与现成组件，暂不继续应用新配置。调研形成了 WhiteSur 配套 Latte 布局、Candlelight 输入法皮肤和 KDE 原生窗口交互的候选组合；兼容性依据、维护边界及建议顺序见[社区方案调研](../research/kde-macos-customization/调研报告.md)。这是待试用的建议，不表示 Latte、皮肤或手势工具已经安装。[本人要求](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
 
 运行验证确认 Plasma 服务正常、面板排列和壁纸配置生效、KWin 加载 WhiteSur 与左侧红黄绿按钮；临时 Dolphin 窗口实际加载 `libkvantum.so`，截图确认浅色控件和圆角显示正常，验证后已关闭该窗口。GTK 图标、鼠标、按钮位置及浅色偏好已对齐；已打开的应用可能需要重新打开，采用自绘界面、Qt 6、Snap 或 libadwaita 的应用未逐一验证，也未强制覆盖 libadwaita 样式。[本机安装验证](command://local/2026-10-20-kde-whitesur-install-and-verification)
 
