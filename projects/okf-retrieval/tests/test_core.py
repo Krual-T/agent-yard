@@ -5,6 +5,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 import yaml
@@ -222,16 +223,17 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(unknown["results"], [])
 
     def test_named_relationship_subject_must_match_the_candidate(self) -> None:
+        # Synthetic names keep relationship matching independent of any user's Wiki.
         self.write_page(
             "people/partner.md",
-            title="邓采方",
-            description="汤少坤的女朋友和长期伴侣",
-            aliases=["汤少坤的对象", "我的女朋友"],
-            body="# 邓采方\n\n邓采方是汤少坤的女朋友。",
+            title="示例乙",
+            description="示例甲的女朋友和长期伴侣",
+            aliases=["示例甲的对象", "我的女朋友"],
+            body="# 示例乙\n\n示例乙是示例甲的女朋友。",
         )
 
-        matching = core.query_index(self.wiki, "汤少坤的女朋友是谁")
-        unrelated = core.query_index(self.wiki, "刘洋的女朋友是谁")
+        matching = core.query_index(self.wiki, "示例甲的女朋友是谁")
+        unrelated = core.query_index(self.wiki, "示例丙的女朋友是谁")
 
         self.assertEqual(matching["results"][0]["path"], "people/partner.md")
         self.assertEqual(unrelated["results"], [])
@@ -281,7 +283,7 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual((second["changed"], second["removed"]), (1, 1))
         self.assertEqual(rebuilt["documents"], 1)
         self.assertEqual(config_changed["changed"], 1)
-        with sqlite3.connect(database) as connection:
+        with closing(sqlite3.connect(database)) as connection:
             self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
     def test_invalid_source_preserves_last_good_index(self) -> None:

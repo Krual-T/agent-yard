@@ -11,7 +11,7 @@ description: "使用 OKF Wiki 保存和检索长期、短期记忆，维护 AGEN
 
 保存的依据是以后是否需要回想。经历、感受、灵感和临时状态都可以记录，不要求有待办或成为长期结论。页面和目录按独立回看、检索与维护的需要组织，长短期记忆不需要分别放置或相互迁移。
 
-存储遵循标准 [OKF 0.2](references/okf-0.2.md)，编辑页面时按需查阅。目录、类型和正文结构按内容选择，普通记忆不必套用任务交接模板。项目权限和版本管理规则见根 `AGENTS.md` 与 [Wiki 数据放置与 Git 策略](../../../wiki/decisions/lifekernel-data-placement.md)。
+存储遵循标准 [OKF 0.2](references/okf-0.2.md)，编辑页面时按需查阅。目录、类型和正文结构按内容选择，普通记忆不必套用任务交接模板。项目权限和版本管理规则见实例根 `AGENTS.md`；新实例从 [AGENTS 初始化模板](../../../.codex/templates/AGENTS.ini.md) 建立这些规则。
 
 ## 查
 
@@ -21,10 +21,10 @@ description: "使用 OKF Wiki 保存和检索长期、短期记忆，维护 AGEN
 wiki-retrieval query "需要回想的主题" --wiki-root wiki --include-draft --limit 3 --format text
 ```
 
-根据上下文选择候选，读取问题所需的原文。以下命令可取得完整页面：
+根据上下文选择候选，读取问题所需的原文。以下命令中的路径换成实际查询命中的页面：
 
 ```bash
-wiki-retrieval get projects/lifekernel.md --wiki-root wiki --level l2 --format text
+wiki-retrieval get notes/example.md --wiki-root wiki --level l2 --format text
 ```
 
 工具做本地词法检索，查询时自动同步派生索引；`--include-draft` 让未整理完的记忆也能被找到，追查废弃记录时另加 `--include-deprecated`。示例中的结果数量可按问题调整；候选用于定位，结论回到原文及其状态、日期和来源。必要时调整关键词、沿 `wiki/index.md` 浏览或用 `rg` 补查。
@@ -48,13 +48,13 @@ wiki-retrieval get projects/lifekernel.md --wiki-root wiki --level l2 --format t
 以下命令在项目根运行，路径相对 `wiki/`。`add` 将页面加入或移到近期索引前部；`remove` 只移除入口，可一次传入多个路径。两者都会同步导航：
 
 ```bash
-wiki-index add projects/lifekernel.md
-wiki-index remove projects/lifekernel.md
+wiki-index add notes/example.md
+wiki-index remove notes/example.md
 ```
 
 实际使用且仍有近期复用价值时更新顺序，不再相关时移除。容量与固定规则沿用 AGENTS.md，`add` 超出容量时只淘汰最冷的非固定入口，不删除 Wiki 正文。索引会过时，不代表记忆失效；当前不设固定天数的自动过期。工具不替助手判断哪些记忆重要，也不编辑、移动或删除记忆正文。当前工具需要入口对应页面有单行 `title` 和 `description`，用于生成导航。
 
-已信任并加载项目 `.codex/config.toml` 中 Wiki Hook 的 Codex 宿主，会在当前会话工作树的 `apply_patch`、`Bash` 完成后检查实际文件并同步导航与检索。无变化时静默；实际同步后提供简短结果，生成导航时附路径，失败时给阶段和错误。[部署状态](../../../wiki/projects/lifekernel-wiki-retrieval-runtime.md)注明实际验收范围。
+已信任并加载项目 `.codex/config.toml` 中 Wiki Hook 的 Codex 宿主，会在当前会话工作树的 `apply_patch`、`Bash` 完成后检查实际文件并同步导航与检索。无变化时静默；实际同步后提供简短结果，生成导航时附路径，失败时给阶段和错误。首次安装与启用见[项目 README](../../../README.md#初始化)。实例是否已加载 Hook 需在当前宿主核实。
 
 未启用 Hook、通过其他工具或跨工作树写入、外部编辑，以及自动同步失败时，显式执行统一入口；在目标工作树根目录可以省略 `--project-root`：
 
@@ -68,6 +68,6 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 
 生成的 `index.md`、AGENTS 的 `memory-recent` 区域和 `wiki/.okf/` 派生索引由工具维护；失败时按错误修正，不能将尚未同步的索引当作最新结果。
 
-`wiki-index` 对应本 skill 的 `scripts/wiki_index.py`；未安装命令时可用 `uv run .agents/skills/using-wiki/scripts/wiki_index.py <操作>`。本机可将该可执行脚本链接到 PATH。`wiki-retrieval` 的安装入口见[工具说明](../../../projects/okf-retrieval/README.md)。
+`wiki-index` 对应本 skill 的 `scripts/wiki_index.py`；未安装命令时可用 `uv run --script .agents/skills/using-wiki/scripts/wiki_index.py <操作>`。在项目根初始化后，将实例 `.venv/bin` 加入当前进程 PATH，使用其中的命令链接。`wiki-retrieval` 的安装入口见[工具说明](../../../projects/okf-retrieval/README.md)。
 
 Hook 适配器为 `scripts/wiki_sync_hook.py`，只监听 `PostToolUse` 的 `apply_patch` 和 `Bash`，依据会话 cwd 与自身所属 Git 工作树限定范围，不解析命令关键词，也不检查工具是否成功退出。它依赖 PATH 中的 `python3`、`git`、`uv`、`wiki-retrieval`；使用离线 `uv run --script`，首次启用前需要准备已有脚本的 PyYAML 依赖缓存。Hook 总超时为 30 秒。通过 Codex `/hooks` 信任该项目的确切配置后才能自动运行；关闭时移除这一项配置，继续显式执行 `ensure`。不要为此关闭整个宿主的 Hook 信任机制。

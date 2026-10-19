@@ -36,6 +36,8 @@
 !.codex/agents/
 .codex/agents/*
 !.codex/agents/technical_design_reviewer.toml
+!.codex/templates/
+!.codex/templates/**
 !.codex/model-catalogs/
 !.codex/model-catalogs/**
 !.codex/model-instructions/
@@ -50,7 +52,14 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+*.egg-info/
+node_modules/
 .jspace/
+
+# Raw inputs and disposable output; personal Wiki text remains tracked.
+/data/raw/
+/data/cache/
+/tmp/
 
 # Local lab materials and external project checkouts. They live inside the
 # LifeKernel workspace for access, but keep their own source-of-truth boundary.

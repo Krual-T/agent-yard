@@ -5,7 +5,11 @@ description: Convert and read local Word, PowerPoint, Excel, OpenDocument, RTF, 
 
 # Read Local Documents
 
-Convert supported local documents to Markdown with the LifeKernel-pinned AnyDoc runtime, then inspect only the portions needed for the user's task. Keep source files local and unchanged.
+Convert supported local documents to Markdown with the project-pinned AnyDoc runtime, then inspect only the portions needed for the user's task. Keep source files local and unchanged.
+
+## Requirements
+
+Use Bash and GNU `realpath` (including `-e` and `-m`). The AnyDoc runtime requires Node.js 20 or newer. Its first installation also needs npm and access to the package registry; later conversions can use the cached runtime without downloading packages.
 
 ## Supported inputs
 
@@ -58,5 +62,5 @@ Use a fallback only when its result could change the answer:
 
 ## Scripts
 
-- `scripts/install_anydoc.sh`: install the pinned runtime into the private LifeKernel runtime directory.
+- `scripts/install_anydoc.sh`: install the pinned runtime into the local cache and print its executable path on stdout; installation logs go to stderr.
 - `scripts/convert_document.sh`: convert one local document to a new Markdown file and reject empty output.

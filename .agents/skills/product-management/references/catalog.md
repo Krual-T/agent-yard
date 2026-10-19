@@ -142,3 +142,36 @@
 ## 上游引用提示
 
 当前上游退出流程中的部分链接使用 `stakeholder-map`，实际子技能名为 `stakeholder-mapping`。遇到该引用时读取 `.library/skills/stakeholder-mapping/SKILL.md`；库内原文保留，未擅自改写上游内容。
+
+## 本地库的来源与恢复
+
+子技能来自 Dean Peters 的 [Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills)，固定提交为 [`cfcb697f14b8891d8b3ec43c16c3547df3e70e13`](https://github.com/deanpeters/Product-Manager-Skills/tree/cfcb697f14b8891d8b3ec43c16c3547df3e70e13)，该版本包含 77 个子技能。第三方副本不进入本仓库 Git，安装后位于 `references/.library/`。
+
+上游许可证是 [CC BY-NC-SA 4.0](https://github.com/deanpeters/Product-Manager-Skills/blob/cfcb697f14b8891d8b3ec43c16c3547df3e70e13/LICENSE)。恢复时保留 `LICENSE`、`README.md` 和原文署名；本仓库许可证不替代第三方材料的许可条款。
+
+准备 Bash、Git、tar 和 GitHub 网络访问后，在本仓库根目录执行：
+
+```bash
+(
+  set -euo pipefail
+  task_pm_library=.agents/skills/product-management/references/.library
+  if [ -e "$task_pm_library" ] || [ -L "$task_pm_library" ]; then
+    printf '%s\n' '目标库已存在，保留原内容；恢复前请先移走旧库。' >&2
+    exit 1
+  fi
+  task_pm_source=$(mktemp -d)
+  git -C "$task_pm_source" init --quiet
+  git -C "$task_pm_source" fetch --depth 1 \
+    https://github.com/deanpeters/Product-Manager-Skills.git \
+    cfcb697f14b8891d8b3ec43c16c3547df3e70e13
+  mkdir "$task_pm_source/library"
+  git -C "$task_pm_source" archive FETCH_HEAD skills docs scripts README.md LICENSE |
+    tar -x -C "$task_pm_source/library"
+  mv "$task_pm_source/library" "$task_pm_library"
+  printf '已恢复参考库；临时 Git 下载目录：%s\n' "$task_pm_source"
+)
+```
+
+命令先在临时目录下载和展开，成功后才放入隐藏目录；遇到现有库会停止，不覆盖本地修改。网络失败时按当前环境的代理方式重试。安装不运行上游脚本，也不修改系统技能目录或全局配置。
+
+升级时先在隔离目录检查上游改动，再更新固定提交和分类目录，验证入口链接及 77 项映射。保持 `.library` 的隐藏名称，并检查宿主只登记 `product-management` 一个入口；新增子技能时同步调整数量与目录。
