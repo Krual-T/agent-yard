@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKit 公共上游与 LifeKernel 私人实例
-description: LifeKit 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
+description: LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
@@ -76,7 +76,7 @@ sources:
 
 全量范围按上文的本人选择确定。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图与 Git 接入机制见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；其中旧版“通用状态机、必须飞书、统一封存”的复盘计划已由阅读式实现取代。Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
 
-公共仓库为 [Krual-T/LifeKit](https://github.com/Krual-T/LifeKit)，本地位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整提交为 `6fcd506`。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。公共能力包括助手三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3、RustFS，以及本轮阅读式周期复盘与可选信源工具。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
+公共仓库为 [Krual-T/LifeKit](https://github.com/Krual-T/LifeKit)，本地位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整提交为 `6fcd506`。根提交仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。公共能力包括助手三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3、RustFS，以及本轮阅读式周期复盘与可选信源工具。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
 
 2026-10-20，本人决定为 LifeKit 补充标题整理插件的可选安装入口和配置说明，安装原作者 `znbsf/codex-task-title-organizer` 的版本，不提取本机修改版或新建 fork。根 README 据此说明原作者安装命令、Hook 启用、默认检查轮次、实例配置和命名偏好；默认不创建生效配置。本次只更新文档，本机已安装的修改版保持原状，其修改历史仍见[标题插件记录](codex-task-title-organizer.md)。[本人选择](conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4)
 
@@ -88,7 +88,9 @@ sources:
 
 同日发布前检查覆盖截至 `ca22822` 的 10 个公共提交：仅有独立 T0 根，未包含私人 Wiki、飞书账号文件或实际 `.env`；按已知私人标识与常见凭据格式检索未发现私人资料或实际凭据，早期 README 中的 `Jarvis.ini.md` 只是改名示例。标题插件的实例配置原被忽略，已由公共提交 `745c909` 放行 `.codex/task-title-organizer.json`，其余本机状态和凭据仍被忽略。检查当时 GitHub 登录账号为 `Krual-T`，`Krual-T/LifeKit` 返回 404；预检查阶段没有创建或上传仓库。[检查记录](command://LifeKit/release-readiness/2026-10-20)
 
-随后本人回复“发布”，按已说明的公开仓库与 MIT 方案完成首次发布。公共提交 `ab10cc9` 增加 MIT `LICENSE`，将 README 换成真实仓库地址，明确原创内容、第三方材料和实例个人内容的许可边界。`main` 与已有 `t0` 标签已推送至 GitHub，远端引用与本地一致；匿名 GitHub API 返回 `visibility: public`、默认分支 `main` 和 MIT 许可。LifeKernel 在本地通过普通合并接收发布提交，私人历史、Wiki 和配置没有推送到公共仓库。[发布授权](conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4) · [公开仓库](https://github.com/Krual-T/LifeKit)
+随后本人回复“发布”，按已说明的公开仓库与 MIT 方案完成首次发布。公共提交 `ab10cc9` 增加 MIT `LICENSE`，将 README 换成真实仓库地址，明确原创内容、第三方材料和实例个人内容的许可边界。匿名 GitHub API 返回 `visibility: public`、默认分支 `main` 和 MIT 许可。[发布授权](conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4) · [公开仓库](https://github.com/Krual-T/LifeKit)
+
+本人随后要求将 `t0` 换成正式标签。首发采用带注释的 [`v0.1.0`](https://github.com/Krual-T/LifeKit/tree/v0.1.0)，指向包含全部首发功能、MIT 许可和版本说明的 `1e068c4`；原 `t0` 仅指向最初的提取基线，已从 GitHub 和本地移除，原提交历史保留。`main` 和 `v0.1.0` 已推送至 GitHub。LifeKernel 在本地通过普通合并接收发布更新，私人历史、Wiki 和配置没有推送到公共仓库。
 
 名称调整覆盖公共 README、初始化模板、项目元数据、工具帮助和引用说明。S3 配置、RustFS 服务和 AnyDoc 缓存继续使用既有 `lifekernel` 路径；不为品牌改名搬迁运行文件或触碰另一任务的复盘存储迁移。共享 Wiki 导航标题改为通用的“Wiki”，实例名称与助手名称仍由各自维护。
 
