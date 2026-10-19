@@ -57,7 +57,7 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 <!-- memory-recent:start -->
 - [LifeKernel 模板复用与上游更新](wiki/projects/lifekernel-template-upstream.md) — 已选择独立公共 T0 与私人实例普通 Git 合并的路线；正在设计提取边界，尚未生成或发布公共版本
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — 先试用 RustFS；正式日志与复盘归 Wiki，收藏按平台无日期层，证据与研究资料按用途筛选，尚未迁移
-- [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72、沙箱全局额度 5；前端尚未切换，发布因工作树用途核对而暂停
+- [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72；沙箱会话上限 10、创建并发 5、运行容器上限 25，前端发布仍暂停
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
