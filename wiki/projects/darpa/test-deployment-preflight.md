@@ -1,12 +1,18 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署准备
-description: 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72、沙箱全局额度 5；前端尚未切换，发布因工作树用途核对而暂停
+description: 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72；沙箱会话上限 10、创建并发 5、运行容器上限 25，前端发布仍暂停
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T15:35:48+08:00
+  at: 2026-10-19T15:59:53+08:00
 sources:
+  - id: sandbox-capacity-update
+    resource: command://ssh/darpa-test/2026-10-19-sandbox-limits-1558
+    author: system:remote
+  - id: sandbox-capacity-authorization
+    resource: conversation://codex/01a1530a-e55d-7c30-851d-4392e34547d9
+    author: human:tang-shaokun
   - id: deployment-cutover-and-pause
     resource: command://ssh/darpa-test/2026-10-19-release-20261019T0710Z
     author: system:remote
@@ -47,16 +53,18 @@ sources:
 
 # DARPA 测试环境部署准备
 
-## 当前发布状态：2026-10-19 15:35
+## 当前发布状态：2026-10-19 15:35，沙箱配置于 15:59 更新
 
-本人明确确认 test 暂无用户，授权备份并清空 Redis 70 / 71 / 72、拉取最新代码并重新部署前后端；随后要求沙箱全局额度改为 5。本次按远程 `main` 准备发布。本人再次询问新增工作树的用途后，后续部署操作暂停，以下为暂停时的实际状态。[会话](conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115)
+本人明确确认 test 暂无用户，授权备份并清空 Redis 70 / 71 / 72、拉取最新代码并重新部署前后端。本次按远程 `main` 准备发布。本人再次询问新增工作树的用途后，后续部署操作暂停，以下为暂停时的实际状态；沙箱容量已按之后的本人要求更新。[发布会话](conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115) [沙箱配置要求](conversation://codex/01a1530a-e55d-7c30-851d-4392e34547d9)
 
 - **新版后端已启动，完整业务验收尚未完成。** 运行目录 `/root/.darpa-deploy/releases/darpa-backend/836867196a66-20261019T0710Z`，源码 `836867196a667810776ae2fa61fa1730d1a6a594`。systemd 为 active、`NRestarts=0`，`app.sh status` 报全部就绪、8 个子进程，6006 的 `/openapi.json` 返回 200；认证健康、真实业务、Taskiq 消费与最终资源核验仍待执行。旧 Celery worker、beat 已停止并禁用，新 unit 通过 `app.sh run` 统一管理 API 与 Taskiq；原 unit 保留在本轮 audit 的 `units-before/`。
 - **Redis 已改用 broker 70、backend 71、cache 72，连接端口仍为 6379。** 暂停旧 API 和 beat 后，旧 DB73 的队列、active、reserved、scheduled、unacked 均为 0，cutover 工具返回 `drained=true`。随后备份并清空 DB70 的 14 个键、DB71 的 0 个键、DB72 的 17 个键；备份为 `/root/.darpa-deploy/audit/release-20261019T0710Z/redis-70-72-before.json`，权限受限，可用于恢复原数据。没有清理 73 / 74 / 75。
 - **两套前端仍运行旧版。** 新版源码为 `f85000b7b49c439bb0bf4ad49f32ddafceea0b07`，开发机已完成两套构建、运行依赖打包和传输。demo 已 prepare，BUILD_ID 为 `woKdTGNTgTKK_XklF9sku`；正式版制品 BUILD_ID 为 `vbhDcPtmRLfzhIAlwK9n6`，尚未 prepare。下一步原计划为验收后端、activate demo，再 prepare 和 activate 正式版；暂停期间未执行这些操作。
 - **ES 白名单已生效。** test 带凭据查询 `darpa_knowledge_chunks/_count` 返回 200、计数 634981。此前三组 Elasticsearch、PaddleOCR、Langfuse 设置已复制至新 release；Langfuse 继续复用开发机内网实例并采用环境 `test`。
 - **知识文件已迁入持久目录。** `/root/.darpa-deploy/shared/knowledge/objects` 与旧目录均为 56397 个文件、8948512516 字节；旧目录保留。新配置设置 `KNOWLEDGE_ROOT_PATH=/root/.darpa-deploy/shared/knowledge`、`KNOWLEDGE_LOCAL_STORAGE_SUBDIR=objects`，其他运行目录位于 `/root/.darpa-deploy/shared/runtime/`。数据库迁移号仍为 `20261018_0058`，与源码一致，本轮没有执行迁移。
-- **本轮并发配置：** `API_WORKERS=2`、`TASKIQ_WORKER_CONCURRENCY=2`、`TASKIQ_MAINTENANCE_CONCURRENCY=1`、`SANDBOX_POOL_SIZE=2`、`SANDBOX_GLOBAL_POOL_SIZE=5`。其中 pool_size 控制单进程同时创建 Docker 容器的数量，全局参数控制共享 Redis 中的沙箱会话额度；空闲但未释放的会话仍占额度。
+- **当前并发配置：** `API_WORKERS=2`、`TASKIQ_WORKER_CONCURRENCY=2`、`TASKIQ_MAINTENANCE_CONCURRENCY=1`、`SANDBOX_POOL_SIZE=5`、`SANDBOX_GLOBAL_POOL_SIZE=10`、`SANDBOX_DOCKER_CONTAINER_HARD_LIMIT=25`、`SANDBOX_DOCKER_CONTAINER_WARN_THRESHOLD=20`。其中 pool_size 控制单进程同时创建 Docker 容器的数量，全局参数控制共享 Redis 中的沙箱会话额度；空闲但未释放的会话仍占额度。容器预警阈值必须低于运行上限，因此配套将默认预警值 30 调整为 20。
+
+15:58:58 按本人要求更新上述 release 的 `.env`，通过 `systemctl restart darpa-backend.service` 生效。重启前确认 Agent 运行租约、沙箱会话租约均为 0，九个 Taskiq Stream 的条目数、pending、lag 均为 0；另一条任务在开发机整理 PR，test 发布仍暂停。原 `.env` 与 `production.env` 保存在 `/root/.darpa-deploy/audit/sandbox-limits-20261019-1uWyW9/`，配置保持 `root:root`、`0600`。程序配置加载验证通过，重启后主 PID 为 3027130、8 个子进程就绪、`NRestarts=0`；后端 6006 `/openapi.json`、前端 5000 `/login` 与 demo 51888 `/simulator` 均返回 200。本轮仅调整运行配置，后端源码仍为 `83686719`，未进行十会话负载压测。[操作核查](command://ssh/darpa-test/2026-10-19-sandbox-limits-1558)
 
 发布工作树在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/test-deploy-20261019/darpa_fullstack`，独立后端位于其下 `darpa_backend`，两个分支均为 `dev/test-deploy-20261019`。它用于固定远程 main 和独立构建，未修改受 Git 跟踪的源码，开发主工作区继续使用 develop。本轮操作脚本、构建日志及制品保存在忽略目录 `deploy/artifacts/release-20261019T0710Z/`；test 操作证据位于 `/root/.darpa-deploy/audit/release-20261019T0710Z/`。
 
