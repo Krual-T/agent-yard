@@ -4,7 +4,7 @@
 
   仅使用 `PostToolUse`，在 LifeKernel 工作树的 `apply_patch`、`Bash` 工具完成后检查实际 Wiki 状态，需要时直接同步导航、校验格式并更新检索索引。复用现有 `wiki-index`、`wiki-retrieval` 能力；已有 `add` / `remove` 的导航结果按实际内容复用。无需其他生命周期 Hook 或待同步标记。
 
-  已实现 `wiki-index ensure`、项目 Hook 和操作规则替换，覆盖并发修改、无变化不重写、有限重试及失败反馈。模型继续负责内容判断和本次 Git 提交归属；Hook 不执行 commit。脚本与真实检索 CLI 的隔离测试已通过；尚待宿主信任配置并完成真实工具事件验收，完成前使用显式 `ensure`。
+  已实现并合入 `main`：`wiki-index ensure`、项目 Hook 和操作规则替换；40 项测试通过，配置已由 Codex 确认为启用且受信任。覆盖并发修改、无变化不重写、有限重试及失败反馈；Hook 不执行 commit。本轮已打开的 App 会话未加载新 Hook，尚待重新加载会话后完成真实工具事件验收，因此暂不勾选完成，当前会话使用显式 `ensure`。
 
   背景：[Codex Hooks 调研](research/codex-hooks/2026-10-18/调研报告.md)；[本次讨论](conversation://codex/01a14e53-0ae2-7dd2-a1c7-f6150f53e4de)。
 

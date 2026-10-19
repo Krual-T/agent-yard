@@ -1,6 +1,6 @@
 # Wiki 索引同步 Hook：触发、反馈与规则迁移
 
-日期：2026-10-19，Asia/Shanghai。状态：已实现，脚本与检索集成测试通过；宿主信任及真实工具事件验收待完成。实际部署状态见 [Wiki 运行层记录](../../wiki/projects/lifekernel-wiki-retrieval-runtime.md)。
+日期：2026-10-19，Asia/Shanghai。状态：已实现并合入 `main`，40 项测试通过，主工作区配置已启用且受信任；现有 App 会话待重新加载后验收真实工具事件。实际部署状态见 [Wiki 运行层记录](../../wiki/projects/lifekernel-wiki-retrieval-runtime.md)。
 
 目标仓库：`Shaokun.Tang-ThinkPad:/home/Shaokun.Tang/Projects/LifeKernel`，`main`。实现核查基线为 `41878f9`；本次修订时主分支为 `1df35d1`，已有其他主题未提交内容保持原样。需求来源为[当前对话](conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d)：明确触发、模型反馈和手动规则；本人随后明确要求只使用 `PostToolUse`，移除其他生命周期触发。
 
@@ -12,7 +12,7 @@
 
 无变化时保持安静。同步实际处理了 Wiki 变化、产生导航文件或遇到失败时，提供短而具体的结果。Hook 不替模型暂存、提交或判断记忆的真实性。
 
-## 现有能力与必须修改的地方
+## 实施前基线与对应改动
 
 | 仓库事实 | 本次处理 |
 | --- | --- |
@@ -21,7 +21,7 @@
 | `wiki-index` 有规划前置条件、单文件原子替换和失败回退，但没有跨进程导航锁 | 为所有导航 CLI 写入口共用一把工作树内的锁；调整快照取得时点和并发检查，见后文 |
 | [`core.py`](../../projects/okf-retrieval/src/okf_retrieval/core.py) 的 `query_index` 会调用 `sync_index`；后者包含完整 OKF 校验、文件元数据比较、`.okf/build.lock` 和 SQLite 原子替换 | 直接复用。不在查询前额外加 `PreToolUse` Hook，不增加另一套检索新鲜度状态 |
 | 检索 `status` 的 fresh 主要描述被索引的概念页，不覆盖全部保留文件的 OKF 校验 | `ensure` 调用现有 `wiki-retrieval sync`，直接消费其 `fresh` 结果；不以 `status=true` 取代校验 |
-| 根 `AGENTS.md`、`using-wiki/SKILL.md`、Wiki 运行层说明都写有手动同步流程 | 在部署验收通过时一起替换，避免模型与 Hook 各执行一遍 |
+| 根 `AGENTS.md`、`using-wiki/SKILL.md`、Wiki 运行层说明都写有手动同步流程 | 已替换为自动与显式 `ensure` 两种条件流程；宿主事件验收完成前继续显式同步 |
 
 2026-10-19 在当时 84 篇概念页的工作区实测：`wiki-index check` 约 0.38 秒，检索 `status` 约 0.27 秒，已新鲜时 `wiki-retrieval sync` 约 0.53 秒。这是一次本机样本，不能视为延迟上限。工具后检查比每轮检查更频繁；实现后测完整 Hook 在真实编辑流程中的耗时。首版用两个已知工具名称限定调用范围，不引入 shell 命令语义分析器、文件监听器、内容哈希、持久化扫描快照或后台服务。
 
@@ -102,6 +102,8 @@
 - 无变化静默、实际同步结果、最近入口变化与错误反馈分别验证；不能只验证 JSON 形状。测实际工具调用延迟。
 - 模型先收到并处理编辑的 Hook 反馈，再提交本次正文与生成导航；单条 shell 命令或同一个 code mode 脚本内连续编辑并提交时，显式 ensure 未确认完成就不得继续暂存或提交。Hook 自身没有 Git 写操作。
 
-项目配置需要通过 Codex `/hooks` 信任后才能执行。新规则按已启用与未启用宿主分别说明，在真实事件验收完成前继续显式 `ensure`。回退时移除本项目新增的 Hook 配置，按未启用流程执行；正文、近期入口和既有检索工具继续使用。只产生派生索引和导航，无数据迁移及外部上传。
+2026-10-19 已完成：40 项 Using Wiki 测试、Skill 校验、主工作区真实同步及无变化 Hook 脚本计时（约 1.18 秒）。测试包含真实检索 CLI 和独立 Hook 进程，并发、错误恢复及返回协议；没有把合成事件当作真实 App 事件验收。项目配置已通过 Codex `/hooks` 信任，app-server 返回 `enabled=true`、`trustStatus=trusted`。
+
+本轮既有 App 会话的临时页探针未触发自动同步；探针已清理并恢复 `fresh=true`。需重新加载会话后继续验证上述真实事件、同步等待与上下文送达，当前会话显式 `ensure`。回退时移除本项目新增的 Hook 配置，按未启用流程执行；正文、近期入口和既有检索工具继续使用。只产生派生索引和导航，无数据迁移及外部上传。
 
 独立审阅：原方案已修正数据库发布后的失败语义、重复导航扫描及回退范围，并通过限定范围复审。2026-10-19 按本人要求改为单一 PostToolUse 入口；本次限定复审确认触发、反馈及规则迁移主线成立，并要求补齐同一个 code mode 脚本内连续编辑和提交的顺序约束，本文已补入规则及验收，修订后限定复审通过，无剩余修订项。同步核心沿用已审范围。实现的自动化测试位于 `using-wiki/tests/test_wiki_index.py` 与 `test_wiki_sync_hook.py`；设计审阅和脚本测试不代替真实 App Hook 验收。

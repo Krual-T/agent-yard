@@ -72,7 +72,9 @@ LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“�
 
 2026-10-19 实现统一入口 `wiki-index ensure`：同步导航、调用已有检索工具完成 OKF 校验与索引更新，最后检查输入稳定及导航一致，只在 `fresh=true` 时成功。无变化不重写导航或数据库；同工作树写入串行，并发输入变化最多补做一次。Hook 只保留一个 `PostToolUse`，普通编辑自动检查；内容和近期入口仍由模型判断，Git 提交仍由模型负责。详细用法与异常处理统一见 [Using Wiki 的索引维护](../../.agents/skills/using-wiki/SKILL.md#索引维护)。
 
-本机部署状态（2026-10-19）：代码、项目配置及命令入口已准备，脚本与真实检索 CLI 的隔离测试通过。当前仍待 Codex 信任项目 Hook 并验收真实工具事件；在此之前显式执行 `wiki-index ensure`，不能只凭配置存在就省略同步。其他宿主尚未部署。首次启用与回退步骤同样见 Using Wiki；不改变通用检索工具或 DATGS 的维护边界。
+本机部署状态（2026-10-19）：实现已合入 `main`，40 项 Using Wiki 测试和 Skill 校验通过。主工作区的 `wiki-index ensure` 返回 `ok=true`、`fresh=true`；完整 Hook 脚本无变化时实测约 1.18 秒。已通过 Codex `/hooks` 审阅并信任这一条项目配置，0.162.1 app-server 的 `hooks/list` 确认 `enabled=true`、`trustStatus=trusted`。
+
+本轮已经运行中的 Codex App 会话尚未加载新 Hook：增加临时测试页后未观察到自动导航更新，检索状态为不新鲜；临时页已删除并显式同步恢复。因此真实 App 的 `apply_patch`、Bash 非零退出、长命令完成及 code mode 反馈仍待重新加载会话后验收，当前会话继续显式执行 `ensure`。CLI 的用户 `!` shell 入口也没有触发同步，不能代替模型工具事件验收。其他宿主尚未部署。首次启用与回退步骤同样见 Using Wiki；不改变通用检索工具或 DATGS 的维护边界。
 
 `wiki-index` 的实现位于 `.agents/skills/using-wiki/scripts/wiki_index.py`，本机通过 PATH 中的同名链接调用。`sync` 合并原 `maintain/rebuild`；`add` 代替 `--touch`，`remove` 代替 `--drop`；删除 `--note`、对应日志写入和仅用于日志的 `--at`。已有 `wiki/log.md` 保留，容量淘汰沿用原机制，不新增 pin/unpin 操作。页面预检只检查生成 Markdown 导航所必需的 frontmatter mapping 与非空字符串 `type`；完整 OKF 语义由 `wiki-retrieval sync` 校验。
 
