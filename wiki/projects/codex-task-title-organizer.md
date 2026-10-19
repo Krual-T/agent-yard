@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：Stop 兜底与 SQLite 状态
-description: 本机标题插件的 SQLite 与 Stop 兜底机制、codex_tui 和中断续跑导致的重复确认，以及 Fayu 仍使用原版的范围
+description: 本机标题插件 0.5.4 已修复 codex_tui 回执漏记；保留 SQLite 与 Stop 机制，中断续跑回合识别仍待处理
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -38,6 +38,9 @@ sources:
   - id: recent-five-stop-audit
     resource: conversation://codex/01a15227-d4ca-7fd2-9e5d-a9fe0aafc819
     author: agent:jarvis
+  - id: tui-receipt-fix-approval
+    resource: conversation://codex/01a15227-d4ca-7fd2-9e5d-a9fe0aafc819
+    author: human:tang-shaokun
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
@@ -161,7 +164,19 @@ sources:
 
 用已安装 0.5.3 的函数，在内存中重放上述十二份实际回执，并按数据库中可核对的顺序还原相应回合前缀：八份 `codex_tui` 回执被工具名检查拒收；两份续跑回执被回合检查拒收；党课与 MinIO 最后一次回执成功确认。仅在内存中将 `codex_tui` 事件改为已支持的工具名，或为续跑补齐当前回合，均可确认。实验没有修改已安装脚本、真实回执或插件数据库。
 
-后续修复应在 Hook 匹配器和脚本白名单中同时支持实际的 `codex_tui` 标题工具，并正确识别中断续跑的活动回合，同时保留拒收旧回合延迟回执的保护。默认 2/4/10 节奏和 SQLite 存储无需因这两个缺口调整。本次完成排查，尚未实施或安装修复；此前的单元测试只覆盖 `codex_app` 及普通用户回合，不能视为这两条真实路径已验收。
+诊断建议是在 Hook 匹配器和脚本白名单中同时支持实际的 `codex_tui` 标题工具，并正确识别中断续跑的活动回合，同时保留拒收旧回合延迟回执的保护。默认 2/4/10 节奏和 SQLite 存储无需因这两个缺口调整。诊断阶段尚未实施修复；当时的测试只覆盖 `codex_app` 工具名，未覆盖没有新用户输入的续跑确认。随后本人仅批准第一项，实施如下。
+
+## 2026-10-19 已修复 codex_tui 回执漏记
+
+汤少坤明确表示“第一个可以修复”，并要求解释第二个问题。本次仅修复 `codex_tui` 回执识别；中断续跑的回合判定仍保留原状。[本人范围确认](conversation://codex/01a15227-d4ca-7fd2-9e5d-a9fe0aafc819)
+
+复用本机 `dev/title-stop-fallback` 工作树，提交 `68fef19` 并快进合入插件市场仓库 `main`。`hooks.json` 匹配器改为 `^(mcp__)?codex_(app|tui)__set_thread_title$`，脚本白名单同步支持两种工具及其 MCP 前缀形式。没有放宽当前对话、目标标题和成功回执校验；保留 schema 7、2/4/10 节奏和最终完成标记。
+
+先在旧版运行新增回归，复现八种 TUI 回执组合被拒收及两个工具名无法匹配。修改后 42 项测试全部通过，包含通过 `codex_tui` 补做成功后第 3～9 轮不再触发 Stop、第 10 轮仍需确认并正常清理过程状态，以及不匹配其他工具或相似后缀名称。
+
+通过原生插件 CLI 将本机安装升级为 `0.5.4+local.20261019`，缓存与已提交源码逐文件一致。审查修改后的精确匹配器与原命令后，只通过原生 `config/batchWrite` 更新该 `PostToolUse` Hook 的信任记录；独立 app-server 的 `hooks/list` 确认三个 Hook 均启用、受信任、无加载错误，路径均指向 0.5.4。未修改 Fayu 安装。没有重启活动 Codex，尚未实测正在进行的旧对话是否热加载，也未把单元测试当作新的真实 `codex_tui` 对话验收。
+
+回退可从 `fdcd09f` 恢复并安装 0.5.3，重新审查旧匹配器；两版使用相同 SQLite schema，回退无需删除已有状态，但会重新带回 `codex_tui` 漏记问题。
 
 ## 维护与退出
 
