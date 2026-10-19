@@ -1,7 +1,7 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: KWallet 已接管默认凭据服务；Plasma 5.27 已配置 WhiteSur 浅色桌面，后续按社区现成方案研究 Dock、输入法与 macOS 交互
+description: Plasma 5.27 已配置 WhiteSur、Candlelight 皮肤与自然滚动；本人要求快捷键冲突优先 Mac，Toshy、Latte 和手势安装等待系统认证
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
@@ -65,11 +65,30 @@ sources:
 
 00:33 本人反馈 Dock 不够美观、底部留白太大。初版 64 像素高、固定 640 像素宽且始终显示，会占用全屏底部 72 像素工作区。随后将 Dock 调整为 56 像素高、居中浮动、自动隐藏，宽度在 320—760 像素内随内容调整；移除末尾的分隔与“显示桌面”按钮，`Meta+D` 快捷键保留。实际验证 `_NET_WORKAREA` 从 `(0,32,1920,976)` 恢复为 `(0,32,1920,1048)`，鼠标移至底边能唤出 Dock，截图确认窗口已铺到底部。调整前配置另存于本机 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-dock-adjust.CPOekH`；这是针对反馈的调整，尚未收到本人对新效果的评价。
 
-随后本人要求全方位参考 macOS，包括输入法皮肤、Dock、鼠标和 Alt+Tab，并明确“先思考别人怎么做、怎么对标，不要自己造轮子”。当前阶段转为调查社区案例与现成组件，暂不继续应用新配置。调研形成了 WhiteSur 配套 Latte 布局、Candlelight 输入法皮肤和 KDE 原生窗口交互的候选组合；兼容性依据、维护边界及建议顺序见[社区方案调研](../research/kde-macos-customization/调研报告.md)。这是待试用的建议，不表示 Latte、皮肤或手势工具已经安装。[本人要求](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+随后本人要求全方位参考 macOS，包括输入法皮肤、Dock、鼠标和 Alt+Tab，并明确“先思考别人怎么做、怎么对标，不要自己造轮子”。调研形成了 WhiteSur 配套 Latte 布局、Candlelight 输入法皮肤和 KDE 原生窗口交互的组合；依据见[社区方案调研](../research/kde-macos-customization/调研报告.md)。本人随后明确授权“全部对标，快捷方式也对标；如果有冲突，采用 Mac 的”，并要求列出被修改的原快捷键。因此已从只读调研转入实施，当前状态见下节。[本人要求与授权](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
 
 运行验证确认 Plasma 服务正常、面板排列和壁纸配置生效、KWin 加载 WhiteSur 与左侧红黄绿按钮；临时 Dolphin 窗口实际加载 `libkvantum.so`，截图确认浅色控件和圆角显示正常，验证后已关闭该窗口。GTK 图标、鼠标、按钮位置及浅色偏好已对齐；已打开的应用可能需要重新打开，采用自绘界面、Qt 6、Snap 或 libadwaita 的应用未逐一验证，也未强制覆盖 libadwaita 样式。[本机安装验证](command://local/2026-10-20-kde-whitesur-install-and-verification)
 
 安装前外观与面板配置保存在本机 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-whitesur.518sWh`（目录权限 0700，不进入 Git）。需要回到安装前布局时，在当前 KDE 用户会话执行 `bash /home/Shaokun.Tang/.local/share/lifekernel/backups/kde-whitesur.518sWh/restore.sh`。恢复脚本会先保留替换前的配置，再恢复备份并重启桌面 shell；主题资源与依赖包保留。脚本已通过语法检查，未实际执行回退；具体说明见该目录 `README.md`。
+
+## 全面对标的执行状态
+
+2026-10-20 01:17 阶段记录：**系统管理员认证仍未完成；不能把下面待安装组件记为已生效。** 已用 `pkexec` 打开本机 PolicyKit 认证窗口，未索取或接收聊天密码。
+
+| 项目 | 已落实与验证 |
+| --- | --- |
+| 输入法外观 | 安装 Candlelight 原版 `macOS-light`、`macOS-dark`，Classic UI 切到浅色版，关闭系统强调色覆盖；已通过 Fcitx D-Bus 重载。Rime 方案、词库、Ghostty 配置未改。实际候选窗尚未截图验收。 |
+| 指针、字体、文件打开 | 显式使用 WhiteSur-cursors 24px；KDE 与 GTK 配置为 Inter 10，双击打开文件。Inter 包仍待安装，当前字体匹配回退 Noto Sans。 |
+| 窗口与桌面 | Magic Lamp 已实际加载，Squash 已卸载；Overview 左上热角已配置；虚拟桌面从 1 个增加为横排 3 个。Toshy 内置的 Application Switcher 1.7 已安装并由 KWin 加载。大图标切换器仍待 kwin-addons。 |
+| 触控板、鼠标 | ThinkPad Synaptics 已开启自然滚动、轻点点击和 clickfinger 双指右键，运行时 xinput 值核对通过；Logitech 与 MCHOSE 鼠标也已开启自然滚动，设置写入 KDE 原生配置。 |
+| 顶栏 | 日期格式改为月日＋星期，不显示秒；原顶栏和底部原生 Dock 继续运行。 |
+| 系统安装 | 模拟为 0 升级、44 新增、0 移除；包括 Latte、kwin-addons、Inter、Touchégg 2.0.18 和 Toshy 所需依赖。实际安装仍等待系统认证。 |
+| 键盘 | 采用成熟 Toshy 应用上下文映射，源码已下载到 `/tmp/kde-macos-full.Ar3tCv/toshy`，检出 `a07f6f6`；补充映射已准备，但 Toshy 尚未安装／启用，因此物理键位仍是原样。 |
+| Dock、手势 | WhiteSur 原作者 Latte 布局已替换为本机有效启动项，存于备份目录；Touchégg 用户配置已准备三指概览／切桌面、四指收拢／展开。尚未运行服务或替换原生 Dock。 |
+
+快捷键目标、原值和冲突处理见[快捷键变更清单](../research/kde-macos-customization/快捷键变更清单.md)。该清单区分待应用与已启用，后续完成系统认证后继续安装并验收。
+
+本轮完整备份与恢复脚本在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`，原备份不覆盖。`restore.sh` 会先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock 配置，软件资源保留；Bash 语法检查通过，未实际运行恢复。
 
 ## 主要发现与处理建议
 
