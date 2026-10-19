@@ -7,6 +7,9 @@ import argparse
 from datetime import date
 import json
 from pathlib import Path
+import tempfile
+
+from daily_storage import StorageError
 
 from report_common import (
     build_period_spec,
@@ -106,6 +109,8 @@ def main() -> int:
                 input_period,
                 spec.facts_output,
             )
+        except StorageError:
+            raise
         except Exception as exc:
             invalid.append({"path": relative, "error": str(exc)})
             continue
@@ -125,13 +130,16 @@ def main() -> int:
                 spec.facts_output,
             )
             baseline_status = "available"
+        except StorageError:
+            raise
         except Exception as exc:
             baseline_status = "invalid"
             baseline_error = str(exc)
 
     status = "ready" if not missing and not invalid else "incomplete"
-    run_id = now.strftime("%Y%m%dT%H%M%S%z")
-    aggregation_dir = project_root / "tmp/periodic-review/aggregation" / args.period / spec.period_id / run_id
+    aggregation_root = project_root / "tmp/periodic-review/aggregation" / args.period / spec.period_id
+    aggregation_root.mkdir(parents=True, exist_ok=True)
+    aggregation_dir = Path(tempfile.mkdtemp(prefix=now.strftime("%Y%m%dT%H%M%S%z-"), dir=aggregation_root))
     context = {
         "schema_version": 2,
         "kind": "period-inputs",
@@ -154,14 +162,6 @@ def main() -> int:
     }
     manifest_path = aggregation_dir / "inputs.json"
     write_json(manifest_path, context)
-    write_json(
-        aggregation_dir.parent / "latest.json",
-        {
-            "run_id": run_id,
-            "manifest": project_relative(manifest_path, project_root),
-            "status": status,
-        },
-    )
     context["manifest"] = project_relative(manifest_path, project_root)
     print(json.dumps(context, ensure_ascii=False, indent=2))
     return 0 if status == "ready" else 2

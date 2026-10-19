@@ -14,6 +14,8 @@ from pathlib import Path
 
 import yaml
 
+from daily_storage import day_lock, read_metadata
+
 from report_common import (
     archived_resource,
     archived_source_path,
@@ -22,12 +24,14 @@ from report_common import (
     day_output_paths,
     file_inventory,
     latest_completed_day,
+    load_evidence_manifest,
     now_local,
     parse_frontmatter,
     project_relative,
     relative_resource,
     relocated_evidence,
     resolve_stored_path,
+    select_latest,
     sha256_file,
     stat_archived_resources,
     unique_source_ids,
@@ -128,24 +132,25 @@ def stage_supplements(project: Path, day_root: Path, staging: Path, reused_manif
     origins.append(day_root)
     sources: dict[Path, Path | str] = {}
     for origin in dict.fromkeys(origins):
-        receipt_path = origin / "archive.json"
-        if receipt_path.is_file():
-            for record in json.loads(receipt_path.read_text()).get("supplements", []):
-                if not (project / record["key"]).resolve().is_relative_to((origin / "supplements").resolve()):
+        receipt = read_metadata(origin / "archive.json", required=False, local=False)
+        if receipt:
+            for record in receipt.get("supplements", []):
+                if not resolve_stored_path(project, record["key"]).resolve().is_relative_to((origin / "supplements").resolve()):
                     continue  # Historical receipts can repeat a run's own immutable supplements.
                 path = archived_source_path(project, record["uri"])
                 if path.suffix == ".md":
                     sources[path.relative_to((origin / "supplements").resolve())] = record["uri"]
         selected_manifest = reused_manifest if reused_manifest is not None and reused_manifest.parents[2] == origin else None
-        latest = origin / "latest.json"
-        if selected_manifest is None and latest.is_file():
-            selected_manifest = resolve_stored_path(project, json.loads(latest.read_text())["manifest"])
+        if selected_manifest is None:
+            latest = select_latest(project, origin)
+            if latest:
+                selected_manifest = resolve_stored_path(project, latest["manifest"])
         if selected_manifest is not None:
             selected_manifest = selected_manifest.resolve()
             if selected_manifest.parent.parent != (origin / "runs").resolve():
                 raise ValueError("supplement source run belongs to a different day")
             supplement_root = selected_manifest.parent / "supplements"
-            for source in json.loads(selected_manifest.read_text()).get("draft_sources", []):
+            for source in load_evidence_manifest(project, selected_manifest).get("draft_sources", []):
                 path = resolve_stored_path(project, source["path"]).resolve()
                 if path.is_relative_to(supplement_root) and path.suffix == ".md":
                     sources[path.relative_to(supplement_root)] = archived_resource(project, path) or path
@@ -172,13 +177,12 @@ def resumable_context(
     expected_account_key: str,
     expected_account: dict,
 ) -> dict[str, object] | None:
-    latest_path = day_root / "latest.json"
-    if not latest_path.is_file():
+    latest = select_latest(project_root, day_root)
+    if latest is None:
         return None
     try:
-        latest = json.loads(latest_path.read_text(encoding="utf-8"))
         manifest_path = resolve_stored_path(project_root, str(latest["manifest"]))
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = load_evidence_manifest(project_root, manifest_path)
     except (KeyError, OSError, ValueError):
         return None
     if manifest.get("status") not in {"complete", "partial"}:
@@ -209,7 +213,7 @@ def resumable_context(
                  if source["path"].startswith("s3://")}
     archived_manifest = archived_resource(project_root, manifest_path)
     if archived_manifest:
-        resources[archived_manifest] = manifest_path.stat().st_size
+        resources[archived_manifest] = None
     stat_archived_resources(project_root, resources)
     return {
         "phase": "sealed",
@@ -218,7 +222,7 @@ def resumable_context(
         "status": manifest["status"],
         "date": target.isoformat(),
         "period": manifest["period"],
-        "manifest": project_relative(manifest_path, project_root),
+        "manifest": archived_manifest or project_relative(manifest_path, project_root),
         "lark_profile": manifest.get("lark_profile", ""),
         "lark_account": manifest.get("lark_account"),
         "facts_output": manifest.get("facts_output"),
@@ -349,7 +353,7 @@ def main() -> int:
     parser.add_argument("--recollect", action="store_true", help="Start a new transaction instead of resuming")
     parser.add_argument("--exclude-thread", action="append", default=[])
     parser.add_argument("--dialogue-snapshot", type=Path, help="Reuse a bounded dialogue snapshot for manual backfill")
-    parser.add_argument("--reuse-feishu-manifest", type=Path,
+    parser.add_argument("--reuse-feishu-manifest",
                         help="Explicitly reuse an immutable, identity/window-matched historical Feishu snapshot")
     parser.add_argument(
         "--resume-only",
@@ -384,6 +388,7 @@ def main() -> int:
         legacy_day = project_root / "feishu/logs/evidence/daily" / f"{target:%Y/%m}" / target.isoformat()
         if report_root == project_root / "wiki/logs" and legacy_day != day_root:
             candidates += sorted(legacy_day.glob(".incomplete-*/work_context.json"))
+        candidates = sorted({path.resolve() for path in candidates})
         if len(candidates) > 1:
             raise RuntimeError("multiple incomplete transactions; resolve explicitly before resuming")
         if candidates:
@@ -410,7 +415,7 @@ def main() -> int:
         day_root, project_root, target, start, end, expected_account_key, expected_account
     )
     if existing:
-        saved = json.loads((project_root / existing["manifest"]).read_text())
+        saved = load_evidence_manifest(project_root, resolve_stored_path(project_root, existing["manifest"]))
         saved_sources = source_config(target, include_pending=(args.dialogue_snapshot is not None
                                                               or saved.get("manual_dialogue_snapshot", False)))
         if set(saved.get("source_status", {})) != {s["id"] for s in saved_sources} or any(
@@ -426,11 +431,11 @@ def main() -> int:
     os.environ["LIFEKERNEL_LARK_PROFILE"] = args.lark_profile
     reused = None
     if args.reuse_feishu_manifest:
-        reuse_path = args.reuse_feishu_manifest.resolve()
+        reuse_path = resolve_stored_path(project_root, args.reuse_feishu_manifest).resolve()
         official_runs = daily_evidence_dir(project_root / "wiki/logs", target) / "runs"
         if not any(reuse_path.is_relative_to(root.resolve()) for root in (day_root / "runs", official_runs)):
             raise RuntimeError("reuse must reference this day's immutable evidence run")
-        reused = json.loads(reuse_path.read_text())
+        reused = load_evidence_manifest(project_root, reuse_path)
         lark_account = reused.get("lark_account", {})
         if reused.get("period") != {"start": start.isoformat(), "end": end.isoformat()} or (
             lark_account.get("key") != expected_account_key or any(lark_account.get(k) != expected_account[k] for k in ("app_id", "open_id"))
@@ -453,7 +458,7 @@ def main() -> int:
 
     try:
         if reused is not None:
-            copy_reused_feishu(project_root, args.reuse_feishu_manifest.resolve(), reused, staging)
+            copy_reused_feishu(project_root, reuse_path, reused, staging)
         else:
             run_checked(
                 [
@@ -483,7 +488,7 @@ def main() -> int:
                 ]
             )
         supplemental_paths = stage_supplements(project_root, day_root, staging,
-                                               args.reuse_feishu_manifest.resolve() if reused is not None else None)
+                                               reuse_path if reused is not None else None)
     except Exception as exc:
         write_json(
             staging / "manifest.json",
@@ -527,7 +532,7 @@ def main() -> int:
                 "precision_limits": reused.get("precision_limits", []) if reused else [
                     "Drive filters are hour-aggregated; sub-hour boundaries may include adjacent activity."]}
         if reused:
-            work["reused_feishu_manifest"] = project_relative(args.reuse_feishu_manifest.resolve(), project_root)
+            work["reused_feishu_manifest"] = project_relative(reuse_path, project_root)
         write_json(work_path, work)
         print(json.dumps(work, ensure_ascii=False, indent=2))
         return 0
@@ -568,8 +573,6 @@ def main() -> int:
         "draft_sources": [],
     }
 
-    runs_dir.mkdir(parents=True, exist_ok=True)
-    staging.rename(final_run)
     manifest_path = final_run / "manifest.json"
     for source_id, draft_path in unique_source_ids([*draft_paths, *supplemental_paths]):
         final_draft = (
@@ -584,15 +587,15 @@ def main() -> int:
                 "resource": relative_resource(final_draft, facts_output),
             }
         )
-    write_json(manifest_path, manifest)
-    write_json(
-        day_root / "latest.json",
-        {
-            "run_id": run_id,
-            "manifest": project_relative(manifest_path, project_root),
-            "status": manifest["status"],
-        },
-    )
+    with day_lock(day_root):
+        runs_dir.mkdir(parents=True, exist_ok=True)
+        write_json(staging / "manifest.json", manifest)
+        staging.rename(final_run)
+        pointer = day_root / "latest.json"
+        temporary = pointer.with_name(".latest.json.tmp")
+        write_json(temporary, {"run_id": run_id, "manifest": project_relative(manifest_path, project_root),
+                               "status": manifest["status"]})
+        temporary.replace(pointer)
     print(
         json.dumps(
             {

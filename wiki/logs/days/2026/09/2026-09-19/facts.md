@@ -9,7 +9,7 @@ generated:
   at: 2026-09-20T08:08:13+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/19/runs/20260920T080720+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/manifest.json?versionId=75b28905-daa4-4991-b46e-bee0695cc99d
   - id: group-datgs
     resource: s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md
   - id: calendar
@@ -62,6 +62,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 来源仍处于未发布状态，本日报的 `complete` 只表示已启用来源采集完成，不代表全天生活、项目开发或代码平台已完整覆盖。[manifest](../../../../../../data/daily_log/2026/09/19/runs/20260920T080720+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 来源仍处于未发布状态，本日报的 `complete` 只表示已启用来源采集完成，不代表全天生活、项目开发或代码平台已完整覆盖。[manifest](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/manifest.json?versionId=75b28905-daa4-4991-b46e-bee0695cc99d)
 - 群聊中没有汤少坤本人发言；日历、任务、视频会议和妙记草稿均为空。它们只能说明这些已采渠道没有相应记录，不能据此判断本人当天没有工作、休息或其他活动。[开发组](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[日历](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/tasks.md)[会议](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/minutes.md)
-- 群聊图片未转为可核验的分数、耗时或画面内容；云文档筛选按小时聚合，精确窗口边缘可能包含相邻活动，但本次没有云文档记录。[开发组](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[manifest](../../../../../../data/daily_log/2026/09/19/runs/20260920T080720+0800/manifest.json)
+- 群聊图片未转为可核验的分数、耗时或画面内容；云文档筛选按小时聚合，精确窗口边缘可能包含相邻活动，但本次没有云文档记录。[开发组](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[manifest](s3://lifekernel/data/daily_log/2026/09/19/runs/20260920T080720%2B0800/manifest.json?versionId=75b28905-daa4-4991-b46e-bee0695cc99d)

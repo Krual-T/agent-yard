@@ -10,6 +10,8 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Iterable
 
+from daily_storage import stored_dates
+
 from report_common import (
     build_period_spec,
     day_output_paths,
@@ -18,6 +20,7 @@ from report_common import (
     latest_completed_week,
     latest_completed_day,
     latest_completed_year,
+    load_evidence_manifest,
     month_dates,
     now_local,
     normalize_now,
@@ -62,7 +65,9 @@ def is_complete_fact(path: Path, period: str) -> bool:
                 run_id = profile.get("evidence_run", "")
                 if not run_id or Path(str(run_id)).name != run_id:
                     return False
-                manifest = json.loads((day_root / "runs" / run_id / "manifest.json").read_text())
+                bundle = path.parents[4]
+                project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+                manifest = load_evidence_manifest(project, day_root / "runs" / run_id / "manifest.json")
                 if manifest.get("status") != "complete" or any(
                     not coverage_matches(manifest.get("source_status", {}).get(s["id"], {}), s, complete=True)
                     for s in required
@@ -165,7 +170,7 @@ def due_days(report_root: Path, current: date | datetime) -> dict[str, object]:
     end = latest_completed_day(current)
     # Existing output or evidence establishes the started range, even if no
     # complete fact survived. Do not backfill before initial activation.
-    started = []
+    started = stored_dates(daily_evidence_root(report_root))
     for root, pattern in ((report_root / "days", "*/*/*"), (daily_evidence_root(report_root), "*/*/*")):
         for path in root.glob(pattern):
             if not path.is_dir():

@@ -9,7 +9,7 @@ generated:
   at: "2026-10-10T17:16:29+08:00"
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/manifest.json?versionId=83d3d59f-fb84-4310-9857-41509d500ecc
   - id: project-dialogue-1
     resource: s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md
   - id: project-dialogue-2
@@ -88,4 +88,4 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-飞书日历、任务、妙记、视频会议未取得本日活动，DATGS 后端限定对话与 Git 成功为空。LifeKernel 两片材料已提取，第二片全部为内部子线程，转述授权不自动归为本人决定；实验、实现与审阅结论均保留助手声明，部分工具详情超出该片读取边界，未提升证据等级。封存时没有上一日稳定基线，保留压缩上下文和Drive小时粒度限制。本人此前回忆2—7日“好像都没开会”，空记录不等于完整生活记录。[证据清单](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/manifest.json) [本人回忆](reflection.md)
+飞书日历、任务、妙记、视频会议未取得本日活动，DATGS 后端限定对话与 Git 成功为空。LifeKernel 两片材料已提取，第二片全部为内部子线程，转述授权不自动归为本人决定；实验、实现与审阅结论均保留助手声明，部分工具详情超出该片读取边界，未提升证据等级。封存时没有上一日稳定基线，保留压缩上下文和Drive小时粒度限制。本人此前回忆2—7日“好像都没开会”，空记录不等于完整生活记录。[证据清单](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/manifest.json?versionId=83d3d59f-fb84-4310-9857-41509d500ecc) [本人回忆](reflection.md)

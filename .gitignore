@@ -79,6 +79,7 @@ wiki/.okf/
 
 # LifeKernel machine-local runtime and reversible experiment state.
 .lifekernel/
+/tmp/
 
 # Local credentials and machine-specific configuration.
 .env
@@ -100,21 +101,12 @@ Thumbs.db
 *.swp
 *~
 
-# Periodic-report evidence: keep only lightweight daily provenance metadata.
-# Raw content, derived drafts, aggregate inputs, and automation logs stay local.
+# Periodic evidence and runtime metadata live in S3; unfinished inputs use tmp/.
 data/legacy/weekly_log/
 data/wiki/
 feishu/logs/**/visual.html
 wiki/logs/**/visual.html
-data/daily_log/**
-!data/daily_log/**/
-!data/daily_log/*/*/*/latest.json
-!data/daily_log/*/*/*/archive.json
-!data/daily_log/*/*/*/review/manifest.json
-!data/daily_log/*/*/*/runs/*/manifest.json
+data/daily_log/
 feishu/logs/evidence/*
 !feishu/logs/evidence/daily/
 feishu/logs/evidence/daily/**
-!feishu/logs/evidence/daily/**/
-!feishu/logs/evidence/daily/**/latest.json
-!feishu/logs/evidence/daily/**/manifest.json

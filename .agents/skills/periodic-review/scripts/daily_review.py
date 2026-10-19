@@ -5,15 +5,18 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 from datetime import date
-import fcntl
 import json
 from pathlib import Path
 import subprocess
+from urllib.parse import parse_qs, urlsplit
+
+from daily_storage import (day_lock, delete_brief, metadata_key, read_bytes, read_metadata,
+                           save_bytes, save_metadata)
 
 from report_common import (DAILY_REVIEW_START_DATE, archived_resource, day_output_paths, day_window,
-                           daily_evidence_dir, now_local, project_relative, reflection_path,
+                           daily_evidence_dir, load_evidence_manifest, now_local, project_relative, reflection_path,
                            relative_resource, relocated_evidence, resolve_stored_path,
-                           stat_archived_resources, write_json)
+                           select_latest, stat_archived_resources)
 
 
 def review_dir(bundle: Path, target: date) -> Path:
@@ -22,22 +25,32 @@ def review_dir(bundle: Path, target: date) -> Path:
 
 def read_review(bundle: Path, target: date) -> dict | None:
     path = review_dir(bundle, target) / "manifest.json"
-    return json.loads(path.read_text()) if path.exists() else None
+    return read_metadata(path, required=False, local=False)
 
 
 @contextmanager
 def locked_review(bundle: Path, target: date):
     directory = review_dir(bundle, target)
-    directory.mkdir(parents=True, exist_ok=True)
-    with (directory / ".lock").open("a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+    with day_lock(directory.parent):
         yield directory
 
 
 def save_review(directory: Path, state: dict) -> None:
-    temporary = directory / ".manifest.json.tmp"
-    write_json(temporary, state)
-    temporary.replace(directory / "manifest.json")
+    save_metadata(directory / "manifest.json", state)
+
+
+def read_brief(directory: Path, state: dict) -> bytes:
+    version = parse_qs(urlsplit(state.get("brief", "")).query).get("versionId", [None])[0]
+    content = read_bytes(directory / "brief.md", local=False, version=version)
+    if not content or not content.strip():
+        raise ValueError("review brief is missing or empty")
+    return content
+
+
+def clear_brief_input(directory: Path, content: bytes) -> None:
+    path = directory / "brief.md"
+    if metadata_key(path) is not None and path.is_file() and path.read_bytes() == content:
+        path.unlink()
 
 
 def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> dict:
@@ -46,7 +59,7 @@ def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> 
     if (manifest.name != "manifest.json" or manifest.parent.parent != day_root / "runs"
             or manifest.parent.name in {".", ".."}):
         raise ValueError("review evidence must be a run in this report day")
-    evidence = json.loads(manifest.read_text())
+    evidence = load_evidence_manifest(project, manifest)
     start, end = day_window(target)
     expected = {"start": start.isoformat(), "end": end.isoformat()}
     run_id = evidence.get("run_id", "")
@@ -57,7 +70,7 @@ def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> 
             or evidence.get("status") not in {"complete", "partial"}):
         raise ValueError("review requires sealed evidence for the exact daily window")
     archived_manifest = archived_resource(project, manifest)
-    resources = {archived_manifest: manifest.stat().st_size} if archived_manifest else {}
+    resources = {archived_manifest: None} if archived_manifest else {}
     inventory = {item["path"]: item["size"] for item in evidence.get("files", [])}
     if not archived_manifest:
         for relative, size in inventory.items():
@@ -87,20 +100,29 @@ def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | N
     with locked_review(bundle, target) as directory:
         existing = read_review(bundle, target)
         if existing:
+            if existing.get("brief") and (directory / "brief.md").is_file():
+                clear_brief_input(directory, read_brief(directory, existing))
             return existing
         brief = directory / "brief.md"
-        if not brief.is_file() or not brief.read_text().strip():
+        content = read_bytes(brief, required=False)
+        if not content or not content.strip():
             raise ValueError("read all collected sources and write review/brief.md first")
-        latest = json.loads((directory.parent / "latest.json").read_text())
+        latest = select_latest(project, directory.parent)
+        if latest is None:
+            raise ValueError("no sealed evidence is available for this review")
         evidence_path = resolve_stored_path(project, latest["manifest"]).resolve()
         evidence = load_evidence(project, bundle, target, evidence_path)
+        if metadata_key(evidence_path) and not archived_resource(project, evidence_path):
+            raise ValueError("archive this evidence run before preparing a persistent review")
+        brief_uri = save_bytes(brief, content)
         state = {"schema_version": 1, "kind": "daily-review", "date": target.isoformat(),
                  "state": "awaiting_user", "period": evidence["period"],
-                 "evidence_run": evidence["run_id"], "evidence_manifest": project_relative(evidence_path, project),
+                 "evidence_run": evidence["run_id"], "evidence_manifest": metadata_key(evidence_path) or project_relative(evidence_path, project),
                  "coverage": evidence["status"], "prepared_at": now_local().isoformat(),
-                 "brief": project_relative(brief, project), "thread_id": thread_id,
+                 "brief": brief_uri if metadata_key(brief) else project_relative(brief, project), "thread_id": thread_id,
                  "notification": None}
         save_review(directory, state)
+        clear_brief_input(directory, content)
         return state
 
 
@@ -146,8 +168,7 @@ def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -
         if state.get("notification"):
             return {"already_sent": True, **state["notification"]}
         load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
-        if not (project / state["brief"]).is_file():
-            raise ValueError("review brief is missing")
+        read_brief(directory, state)
         account_key, account = periodic_report_account(project / "feishu/身份/accounts.yaml", None)
         command = ["lark-cli", "--profile", account["lark_profile"], "im", "+messages-send",
                    "--as", "bot", "--user-id", account["open_id"],
@@ -195,7 +216,11 @@ def compilation_context(project: Path, bundle: Path, target: date) -> dict:
     if not state:
         raise ValueError("no prepared review for this date")
     evidence = load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
-    result = {**evidence, "phase": state["state"], "review": state}
+    result = {**evidence, "phase": state["state"], "review": dict(state)}
+    if state["state"] == "awaiting_user":
+        result["review"]["brief_text"] = read_brief(review_dir(bundle, target), state).decode("utf-8")
+        if reflection_path(bundle, target).is_file():
+            result["review"]["reflection"] = project_relative(reflection_path(bundle, target), project)
     if state["state"] in {"ready_to_write", "completed"}:
         path = reflection_path(bundle, target)
         if not path.is_file():
@@ -217,7 +242,9 @@ def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
         if not waiting and state["coverage"] != "partial":
             raise ValueError("only a partial reflection needs evidence repair")
         original = load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
-        latest = json.loads((directory.parent / "latest.json").read_text())
+        latest = select_latest(project, directory.parent)
+        if latest is None:
+            raise ValueError("no sealed evidence is available for this review")
         manifest_path = resolve_stored_path(project, latest["manifest"]).resolve()
         evidence = load_evidence(project, bundle, target, manifest_path)
         if evidence["run_id"] == state["evidence_run"] or evidence["status"] != "complete":
@@ -229,11 +256,22 @@ def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
             raise ValueError("refreshed evidence must preserve existing sources")
         if not waiting and not reflection_path(bundle, target).is_file():
             raise ValueError("cannot repair without preserving the user's reflection")
+        if metadata_key(manifest_path) and not archived_resource(project, manifest_path):
+            raise ValueError("archive this evidence run before refreshing a persistent review")
+        content = None
+        if waiting:
+            content = read_bytes(directory / "brief.md")
+            if not content or not content.strip():
+                raise ValueError("write the updated review/brief.md before refreshing evidence")
+            brief_uri = save_bytes(directory / "brief.md", content)
+            state["brief"] = brief_uri if metadata_key(directory / "brief.md") else state["brief"]
         state.update(state="awaiting_user" if waiting else "ready_to_write",
                      evidence_run=evidence["run_id"], coverage="complete",
-                     evidence_manifest=project_relative(manifest_path, project), refreshed_at=now_local().isoformat())
+                     evidence_manifest=metadata_key(manifest_path) or project_relative(manifest_path, project), refreshed_at=now_local().isoformat())
         state.pop("published_at", None)
         save_review(directory, state)
+        if content is not None:
+            clear_brief_input(directory, content)
         return state
 
 
@@ -270,6 +308,10 @@ def mark_completed(bundle: Path, target: date) -> None:
             raise ValueError("cannot complete a report before the user closes the reflection")
         if state["state"] != "completed":
             state.update(state="completed", published_at=now_local().isoformat())
+            save_review(directory, state)
+        if state.get("brief"):
+            delete_brief(directory / "brief.md")
+            state.pop("brief")
             save_review(directory, state)
 
 

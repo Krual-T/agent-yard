@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 from project_dialogues import read_source, source_config
-from report_common import daily_evidence_dir, day_window, resolve_stored_path, write_json
+from report_common import daily_evidence_dir, day_window, select_latest, write_json
 
 
 def main():
@@ -44,8 +44,11 @@ def main():
     for offset in range((args.end - args.start).days + 1):
         target = args.start + timedelta(days=offset)
         day = target.isoformat()
-        latest = daily_evidence_dir(Path.cwd() / "wiki/logs", target) / "latest.json"
-        origin = str(resolve_stored_path(Path.cwd(), json.loads(latest.read_text())["manifest"]))
+        evidence_day = daily_evidence_dir(Path.cwd() / "wiki/logs", target)
+        latest = select_latest(Path.cwd(), evidence_day)
+        if latest is None:
+            raise ValueError(f"no sealed Feishu snapshot for {target}")
+        origin = latest["manifest"]
         command = [sys.executable, str(Path(__file__).with_name("collect_day.py")), "--date", day,
                    "--prepare", "--report-root", str(root / "bundle"), "--reuse-feishu-manifest", origin,
                    "--dialogue-snapshot", str(root / "snapshot"), "--run-id", f"codex-backfill-{day}"]

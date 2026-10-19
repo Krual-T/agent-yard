@@ -13,7 +13,7 @@ sources:
   - id: project-datgs
     resource: s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/project-dialogues/codex-datgs-backend/drafts/codex-datgs-backend-2026-09-04.md
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/manifest.json?versionId=0817b22f-bea0-4d84-b00a-feeba9d271ff
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/calendar.md
   - id: doc-ai4ss-background
@@ -174,9 +174,9 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且 `failures` 为空；这只表示已配置来源完成采集，不代表完整生活、实际工时、精力或其他未授权活动。项目对话与 Git 的提取覆盖见 [DATGS 项目提取](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/project-dialogues/codex-datgs-backend/drafts/codex-datgs-backend-2026-09-04.md)。[manifest](../../../../../../data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/manifest.json)
+- manifest 将本次采集标记为 `complete` 且 `failures` 为空；这只表示已配置来源完成采集，不代表完整生活、实际工时、精力或其他未授权活动。项目对话与 Git 的提取覆盖见 [DATGS 项目提取](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/project-dialogues/codex-datgs-backend/drafts/codex-datgs-backend-2026-09-04.md)。[manifest](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/manifest.json?versionId=0817b22f-bea0-4d84-b00a-feeba9d271ff)
 - 固定团队周报入口只取得标题，没有周期正文；Release 快照另有可读正文，但不能替代汤少坤个人周报。[周报入口](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/weekly_report.md)[Release](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/release.md)
 - 本窗口未采集到任务记录；妙记只有一条会议元数据和关键词，没有逐字稿；六条视频会议记录也主要是显示信息。因此不能从这些来源恢复完整会议决定或个人承诺。[任务](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/vc.md)
 - 多份云文档没有上一份可比快照，正文摘录只能说明采集时内容，不能把全部内容视为当天新增；其中《AI4SS_研究任务交互与页面字段》虽有汤少坤编辑记录，也无法精确定位本次改动。[研究任务字段](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E4%BB%BB%E5%8A%A1%E4%BA%A4%E4%BA%92%E4%B8%8E%E9%A1%B5%E9%9D%A2%E5%AD%97%E6%AE%B5_2026-08-26.md)
 - 群聊和私聊中仍有图片、无效富文本和未转写会议内容；本报告只使用可读文本，没有把图片暗示或 AI 纪要提升为独立验证事实。[群聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)[智能纪要](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/doc_%E6%99%BA%E8%83%BD%E7%BA%AA%E8%A6%81_%E7%A4%BE%E7%A7%91%E7%B1%BBAI%E4%BA%A7%E5%93%81%E6%96%B9%E6%A1%88%E5%8F%8A%E5%BC%80%E5%8F%91%E8%AE%A8%E8%AE%BA_2026%E5%B9%B49%E6%9C%884%E6%97%A5.md)
-- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；当天相关文档操作远离 08:05 边界，因此该限制不改变正文的主要时间归属，但仍保留为采集精度边界。[manifest](../../../../../../data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/manifest.json)
+- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；当天相关文档操作远离 08:05 边界，因此该限制不改变正文的主要时间归属，但仍保留为采集精度边界。[manifest](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/manifest.json?versionId=0817b22f-bea0-4d84-b00a-feeba9d271ff)

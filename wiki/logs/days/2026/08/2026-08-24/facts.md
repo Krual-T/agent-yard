@@ -9,7 +9,7 @@ generated:
   at: 2026-08-26T08:09:53+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/24/runs/20260826T080915+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/manifest.json?versionId=c586edcc-a309-43c5-b5d4-cd082b7e80b7
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/calendar.md
   - id: doc-release-0828
@@ -120,8 +120,8 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/24/runs/20260826T080915+0800/manifest.json)
-- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；《【Release/0828】》还缺少上一份可比快照，因此正文只能作为当前背景，不能证明当日状态变化。[manifest](../../../../../../data/daily_log/2026/08/24/runs/20260826T080915+0800/manifest.json)[Release 文档](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/doc__Release_0828_.md)
+- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/manifest.json?versionId=c586edcc-a309-43c5-b5d4-cd082b7e80b7)
+- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；《【Release/0828】》还缺少上一份可比快照，因此正文只能作为当前背景，不能证明当日状态变化。[manifest](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/manifest.json?versionId=c586edcc-a309-43c5-b5d4-cd082b7e80b7)[Release 文档](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/doc__Release_0828_.md)
 - 日历、视频会议和妙记可确认会议时段、参与者、时长与关键词，但没有会议正文，不能据此恢复讨论结论、负责人或承诺。[日历](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/calendar.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/minutes.md)
 - 群聊和私聊中存在未展开图片、无法解析的 rich text 或 text JSON；报告只使用周围文字能够独立支持的内容，不补写图片和失效消息的语义。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[与潘孝权私聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)[与蛋炒饭私聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)
 - 飞书任务为 0 条；这只能说明当前任务接口没有返回记录，不能据此认定当天没有任务、承诺或外部工作。[任务](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/tasks.md)

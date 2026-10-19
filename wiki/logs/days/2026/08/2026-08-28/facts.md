@@ -9,7 +9,7 @@ generated:
   at: 2026-08-29T08:10:05+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/28/runs/20260829T080606+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/manifest.json?versionId=e5232c5b-afff-43b1-84d8-a1fee8dda2f4
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/calendar.md
   - id: doc-datgs-assistant-agent-runtime
@@ -154,8 +154,8 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将采集标记为 `complete`，`failures` 为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/28/runs/20260829T080606+0800/manifest.json)
-- 固定团队周报入口只有标题，未获得正文；《Release/0828》虽有完整当前快照，但缺少上一份可比较版本，不能把全部勾选状态当成本窗口新增或变更。[周报入口](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/weekly_report.md)[Release 快照](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/release.md)[manifest](../../../../../../data/daily_log/2026/08/28/runs/20260829T080606+0800/manifest.json)
+- manifest 将采集标记为 `complete`，`failures` 为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/manifest.json?versionId=e5232c5b-afff-43b1-84d8-a1fee8dda2f4)
+- 固定团队周报入口只有标题，未获得正文；《Release/0828》虽有完整当前快照，但缺少上一份可比较版本，不能把全部勾选状态当成本窗口新增或变更。[周报入口](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/weekly_report.md)[Release 快照](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/release.md)[manifest](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/manifest.json?versionId=e5232c5b-afff-43b1-84d8-a1fee8dda2f4)
 - 本窗口有一条日历日程、四条视频会议列表记录，但没有妙记；15:57、16:46、22:26 的通话只能从聊天和显示信息恢复边界，不能推断完整讨论或决定。[日历](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/calendar.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/minutes.md)
 - 多张群聊与私聊图片没有转换为可独立核验文本；报告只使用周围文字支持的事实，未把截图中的诊断或效果提升为验证结论。[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[群聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- 上游 Drive 编辑与评论筛选按整点聚合，子小时边界可能包含相邻文档活动；本报告使用了 22:55 创建、22:59 编辑的重构文档，因此这些文档操作时间受该精度限制，聊天时间不受此限制。[manifest](../../../../../../data/daily_log/2026/08/28/runs/20260829T080606+0800/manifest.json)[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)
+- 上游 Drive 编辑与评论筛选按整点聚合，子小时边界可能包含相邻文档活动；本报告使用了 22:55 创建、22:59 编辑的重构文档，因此这些文档操作时间受该精度限制，聊天时间不受此限制。[manifest](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/manifest.json?versionId=e5232c5b-afff-43b1-84d8-a1fee8dda2f4)[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)

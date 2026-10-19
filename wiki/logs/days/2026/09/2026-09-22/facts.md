@@ -9,7 +9,7 @@ generated:
   at: 2026-09-23T08:09:46+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/22/runs/20260923T080753+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/manifest.json?versionId=74ffa744-8fa8-4e4a-992f-d75b1e8fbc10
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/calendar.md
   - id: group-datgs
@@ -99,6 +99,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍为 `pending-acceptance`，本日报的 `complete` 只表示当前启用来源采集完成，不代表代码差异、PR 合并、部署和全天生活均被完整观察。[manifest](../../../../../../data/daily_log/2026/09/22/runs/20260923T080753+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍为 `pending-acceptance`，本日报的 `complete` 只表示当前启用来源采集完成，不代表代码差异、PR 合并、部署和全天生活均被完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/manifest.json?versionId=74ffa744-8fa8-4e4a-992f-d75b1e8fbc10)
 - 日历和任务为空；会议列表只有一场未命名会议，妙记为空，因此无法恢复 17:17 通话内容。[日历](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/calendar.md) [任务](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/tasks.md) [会议](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/vc.md) [妙记](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/minutes.md)
-- 聊天图片未统一转写，群内 PR、模型行为和团队改动均主要来自参与者陈述；正式事实已排除聊天中出现的完整凭据。[manifest](../../../../../../data/daily_log/2026/09/22/runs/20260923T080753+0800/manifest.json)
+- 聊天图片未统一转写，群内 PR、模型行为和团队改动均主要来自参与者陈述；正式事实已排除聊天中出现的完整凭据。[manifest](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/manifest.json?versionId=74ffa744-8fa8-4e4a-992f-d75b1e8fbc10)

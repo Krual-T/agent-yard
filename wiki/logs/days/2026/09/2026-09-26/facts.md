@@ -9,7 +9,7 @@ generated:
   at: 2026-09-27T08:08:22+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/26/runs/20260927T080714+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/manifest.json?versionId=e8ca045c-e9ef-44c8-8b26-7dd5ccb9d936
   - id: doc-fayu
     resource: s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_Fayu_%E4%B8%9A%E5%8A%A1%E4%B8%8E%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84.md
   - id: doc-release
@@ -86,6 +86,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 当前未进入本次正式来源，`complete` 只表示启用来源采集完成，不代表代码、PR、部署或全天生活得到完整观察。[manifest](../../../../../../data/daily_log/2026/09/26/runs/20260927T080714+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 当前未进入本次正式来源，`complete` 只表示启用来源采集完成，不代表代码、PR、部署或全天生活得到完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/manifest.json?versionId=e8ca045c-e9ef-44c8-8b26-7dd5ccb9d936)
 - 本窗口没有任务、日历、视频会议或妙记记录；DATGS 开发组 08:47 的一条消息只有图片，当前 draft 没有可解释文本，因此没有从图片推断事实。[任务](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/tasks.md) [日历](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/calendar.md) [会议](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/vc.md) [妙记](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/minutes.md) [开发组](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- 云文档活动中的编辑筛选按小时聚合，“0920 ◖▙▟◗ 0924 🥮【中秋快乐版】”和“0925 中秋”都没有上一份可比快照；当前正文不能逐句归因为本窗口新增。[阶段总结](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_0920______0924___%E4%B8%AD%E7%A7%8B%E5%BF%AB%E4%B9%90%E7%89%88_.md) [会面文档](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_0925_%E4%B8%AD%E7%A7%8B.md) [manifest](../../../../../../data/daily_log/2026/09/26/runs/20260927T080714+0800/manifest.json)
+- 云文档活动中的编辑筛选按小时聚合，“0920 ◖▙▟◗ 0924 🥮【中秋快乐版】”和“0925 中秋”都没有上一份可比快照；当前正文不能逐句归因为本窗口新增。[阶段总结](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_0920______0924___%E4%B8%AD%E7%A7%8B%E5%BF%AB%E4%B9%90%E7%89%88_.md) [会面文档](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_0925_%E4%B8%AD%E7%A7%8B.md) [manifest](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/manifest.json?versionId=e8ca045c-e9ef-44c8-8b26-7dd5ccb9d936)

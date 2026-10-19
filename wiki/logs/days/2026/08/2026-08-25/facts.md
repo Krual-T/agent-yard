@@ -9,7 +9,7 @@ generated:
   at: 2026-08-26T08:16:38+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/25/runs/20260826T081610+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/manifest.json?versionId=335756e0-ab48-44cc-b95f-db1b13c97d10
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/calendar.md
   - id: group-datgs
@@ -130,7 +130,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/25/runs/20260826T081610+0800/manifest.json)
+- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/manifest.json?versionId=335756e0-ab48-44cc-b95f-db1b13c97d10)
 - 当日未采集到日历日程、妙记或云文档活动；唯一视频会议只有 21:04 和刘洋的显示信息，因此无法恢复 workflow 与 main agent 讨论的结论。[日历](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/calendar.md)[妙记](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/vc.md)
 - 群聊和私聊包含多张未在草稿中展开的测试图片，以及失效的 text/file JSON；报告只使用周围文字能够独立支持的测试状态、决定和问题，不补写图片内容。[群聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[与潘孝权私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)[与陈泽私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
-- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；本次没有返回云文档内容，因此该限制未改变具体项目判断。[manifest](../../../../../../data/daily_log/2026/08/25/runs/20260826T081610+0800/manifest.json)
+- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；本次没有返回云文档内容，因此该限制未改变具体项目判断。[manifest](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/manifest.json?versionId=335756e0-ab48-44cc-b95f-db1b13c97d10)

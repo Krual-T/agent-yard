@@ -9,7 +9,7 @@ generated:
   at: 2026-08-19T08:11:47+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/18/runs/20260819T080810+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/manifest.json?versionId=51de11a9-3365-4a35-9c79-1977a53660b5
   - id: p2p-liuyang
     resource: s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md
   - id: doc-writing
@@ -108,7 +108,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，失败与上下文缺口列表为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际投入或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/18/runs/20260819T080810+0800/manifest.json)
+- manifest 将状态和覆盖均标记为 `complete`，失败与上下文缺口列表为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际投入或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/manifest.json?versionId=51de11a9-3365-4a35-9c79-1977a53660b5)
 - 日历返回 0 条日程、飞书妙记返回 0 条；视频会议来源只能确认一场 16:04 左右的关联会议，详细内容和精确结束时间来自汤少坤主动保存的逐字稿整理补充。[calendar](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/calendar.md)[minutes](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/vc.md)[会议补充](s3://lifekernel/data/daily_log/2026/08/18/supplements/ai-writing-agent-planning-meeting.md?versionId=f24c2828-41f1-489f-bfe5-4d88f83c3ccd)
-- Drive 的编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；《撰写方案简述》《智能社会科学研究平台-产品需求分析报告-框架稿》和《箴研 · 数智皮书快反研报平台》均无上一份可比快照，因此当前正文摘录只能作为会议与产品背景，不能判定为汤少坤当天新增或编辑的内容。[manifest](../../../../../../data/daily_log/2026/08/18/runs/20260819T080810+0800/manifest.json)[方案文档](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[平台框架稿](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/doc_%E6%99%BA%E8%83%BD%E7%A4%BE%E4%BC%9A%E7%A7%91%E5%AD%A6%E7%A0%94%E7%A9%B6%E5%B9%B3%E5%8F%B0-%E4%BA%A7%E5%93%81%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A-%E6%A1%86%E6%9E%B6%E7%A8%BF.md)[箴研文档](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94___%E6%95%B0%E6%99%BA%E7%9A%AE%E4%B9%A6%E5%BF%AB%E5%8F%8D%E7%A0%94%E6%8A%A5%E5%B9%B3%E5%8F%B0.md)
+- Drive 的编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；《撰写方案简述》《智能社会科学研究平台-产品需求分析报告-框架稿》和《箴研 · 数智皮书快反研报平台》均无上一份可比快照，因此当前正文摘录只能作为会议与产品背景，不能判定为汤少坤当天新增或编辑的内容。[manifest](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/manifest.json?versionId=51de11a9-3365-4a35-9c79-1977a53660b5)[方案文档](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[平台框架稿](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/doc_%E6%99%BA%E8%83%BD%E7%A4%BE%E4%BC%9A%E7%A7%91%E5%AD%A6%E7%A0%94%E7%A9%B6%E5%B9%B3%E5%8F%B0-%E4%BA%A7%E5%93%81%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A-%E6%A1%86%E6%9E%B6%E7%A8%BF.md)[箴研文档](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94___%E6%95%B0%E6%99%BA%E7%9A%AE%E4%B9%A6%E5%BF%AB%E5%8F%8D%E7%A0%94%E6%8A%A5%E5%B9%B3%E5%8F%B0.md)
 - 群聊中仍有未解析的图片消息，不能据此补写更多行动；本报告只使用已下载、可辨认的流水线失败截图来描述合并阻塞。会议逐字稿的说话人标签与第三人称称呼存在冲突，因此只记录可靠的会议方向，不把冲突发言提升为个人责任事实。[群聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[会议补充](s3://lifekernel/data/daily_log/2026/08/18/supplements/ai-writing-agent-planning-meeting.md?versionId=f24c2828-41f1-489f-bfe5-4d88f83c3ccd)

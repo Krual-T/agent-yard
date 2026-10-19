@@ -9,7 +9,7 @@ generated:
   at: 2026-08-28T08:09:14+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/27/runs/20260828T080725+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/manifest.json?versionId=95d85355-8135-4235-a681-805fd24815b6
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/calendar.md
   - id: group-datgs
@@ -130,8 +130,8 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete`，`failures` 与 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/27/runs/20260828T080725+0800/manifest.json)
+- manifest 将本次采集标记为 `complete`，`failures` 与 `context_gaps` 均为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/manifest.json?versionId=95d85355-8135-4235-a681-805fd24815b6)
 - 本窗口没有日历日程、飞书任务、视频会议或妙记记录，因此日报主要依赖群聊和私聊恢复当天脉络；空记录不能被解释为没有会议、任务或其他活动。[日历](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/tasks.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/minutes.md)
 - 除刘洋私聊中一张已落盘、仅按参与者诊断材料边界使用的截图外，群聊与私聊中的其他截图没有转换为可独立核验的文本；报告只使用其周围文字能独立支持的事实。[群聊](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[开发群](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[私聊](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[截图](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/raw/images/img_v3_0214v_43559ac8-a149-4d37-9995-026662dcd00g.png)
-- 当日云文档检索没有产生 draft；上游 Drive 编辑与评论筛选按整点聚合、子小时边界可能包含相邻活动的精度限制仍存在，但本报告没有使用任何文档命中，因此该限制不改变当前事实归属。[manifest](../../../../../../data/daily_log/2026/08/27/runs/20260828T080725+0800/manifest.json)
+- 当日云文档检索没有产生 draft；上游 Drive 编辑与评论筛选按整点聚合、子小时边界可能包含相邻活动的精度限制仍存在，但本报告没有使用任何文档命中，因此该限制不改变当前事实归属。[manifest](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/manifest.json?versionId=95d85355-8135-4235-a681-805fd24815b6)
 - Qwen 新模型参数、王洪波老师的产品偏好和 Teamo 功能均来自参与者消息或截图；报告只保留其对团队讨论产生的可见影响，不把陈述本身提升为独立评测或产品验证结论。[群聊](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[开发群](s3://lifekernel/data/daily_log/2026/08/27/runs/20260828T080725%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)

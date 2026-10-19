@@ -9,7 +9,7 @@ generated:
   at: 2026-09-19T08:12:00+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/18/runs/20260919T080704+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/manifest.json?versionId=902551d6-0788-4f03-a796-b24adf7c5d7b
   - id: period-baseline
     resource: ../2026-09-17/facts.md
     title: 2026-09-17 当日事实记录
@@ -127,7 +127,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- sealed manifest 为 `complete`，采集没有失败；来源配置仍为 `pending-acceptance`，本次零个项目提取 job，只覆盖当前飞书采集合同，不代表完整生活、代码差异或部署状态已被独立验证。[manifest](../../../../../../data/daily_log/2026/09/18/runs/20260919T080704+0800/manifest.json)
-- 日历有 10:00 的 DATGS & RAG 同步会和 16:00 的审验结果复盘，但视频会议与妙记均为空，不能据此确认参会或恢复会议决定。[日历](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/calendar.md)[manifest](../../../../../../data/daily_log/2026/09/18/runs/20260919T080704+0800/manifest.json)
+- sealed manifest 为 `complete`，采集没有失败；来源配置仍为 `pending-acceptance`，本次零个项目提取 job，只覆盖当前飞书采集合同，不代表完整生活、代码差异或部署状态已被独立验证。[manifest](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/manifest.json?versionId=902551d6-0788-4f03-a796-b24adf7c5d7b)
+- 日历有 10:00 的 DATGS & RAG 同步会和 16:00 的审验结果复盘，但视频会议与妙记均为空，不能据此确认参会或恢复会议决定。[日历](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/calendar.md)[manifest](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/manifest.json?versionId=902551d6-0788-4f03-a796-b24adf7c5d7b)
 - 任务来源有一条“方案设计，前后端开发”，采集状态字段为“否”，原始草稿没有解释该字段含义，因此不据此判断完成或逾期。[任务](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/tasks.md)
-- 固定周报入口只取得标题，没有可用正文；聊天中的多张截图未解析，云文档除当日创建件外均缺少上一可比快照，不能完整还原 UI、错误画面和精确编辑差异。[manifest](../../../../../../data/daily_log/2026/09/18/runs/20260919T080704+0800/manifest.json)
+- 固定周报入口只取得标题，没有可用正文；聊天中的多张截图未解析，云文档除当日创建件外均缺少上一可比快照，不能完整还原 UI、错误画面和精确编辑差异。[manifest](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/manifest.json?versionId=902551d6-0788-4f03-a796-b24adf7c5d7b)

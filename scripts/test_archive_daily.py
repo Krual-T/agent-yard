@@ -4,97 +4,105 @@ from datetime import date
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import archive_daily
+from test_daily_storage import MemoryS3
 
 
 class ArchiveLifecycleTests(unittest.TestCase):
-    def fixture(self, root):
-        target = date(2026, 10, 17)
-        day = root / "data/daily_log/2026/10/17"
-        run = day / "runs/20261018T102430+0800"
-        run.mkdir(parents=True)
-        source = run / "draft.md"
-        source.write_bytes(b"evidence\n")
-        manifest = {"run_id": run.name, "date": target.isoformat(), "status": "complete",
-                    "draft_sources": [], "files": [{"path": "draft.md", "size": source.stat().st_size,
-                        "sha256": hashlib.sha256(source.read_bytes()).hexdigest()}]}
-        (run / "manifest.json").write_text(json.dumps(manifest))
-        (day / "latest.json").write_text(json.dumps({"run_id": run.name}))
-        return target, day, run, source
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.target = date(2026, 10, 17)
+        self.day = self.root / "tmp/periodic-review/daily_log/2026/10/17"
+        self.run = self.day / "runs/20261018T102430+0800"
+        self.run.mkdir(parents=True)
+        self.source = self.run / "draft.md"
+        self.source.write_bytes(b"evidence\n")
+        manifest = {"run_id": self.run.name, "date": self.target.isoformat(), "status": "complete",
+                    "completed_at": "2026-10-18T12:00:00+08:00",
+                    "draft_sources": [], "files": [{"path": "draft.md", "size": 9,
+                        "sha256": hashlib.sha256(self.source.read_bytes()).hexdigest()}]}
+        self.manifest_bytes = json.dumps(manifest).encode()
+        (self.run / "manifest.json").write_bytes(self.manifest_bytes)
+        (self.day / "latest.json").write_text(json.dumps({"run_id": self.run.name,
+            "manifest": "data/daily_log/2026/10/17/runs/" + self.run.name + "/manifest.json"}))
+        self.s3 = MemoryS3()
+        self.client = patch.object(archive_daily.storage, "storage_client", return_value=(self.s3, "test"))
+        self.client.start()
+        self.addCleanup(self.client.stop)
+        self.prefix = "data/daily_log/2026/10/17"
+
+    def archive(self):
+        return archive_daily.archive(self.root, self.root, self.target, Path("unused"))
 
     def test_s3_encoded_run_is_selected_once(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target, _, run, _ = self.fixture(root)
-            facts = root / "wiki/logs/days/2026/10/2026-10-17/facts.md"
-            facts.parent.mkdir(parents=True)
-            facts.write_text("---\ntype: Note\nx-lifekernel:\n  evidence_run: 20261018T102430+0800\n---\n"
-                             "[source](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/draft.md)\n")
-            self.assertEqual(archive_daily.selected_runs(root, target)[1], [run.name])
+        facts = self.root / "wiki/logs/days/2026/10/2026-10-17/facts.md"
+        facts.parent.mkdir(parents=True)
+        facts.write_text("---\ntype: Note\nx-lifekernel:\n  evidence_run: 20261018T102430+0800\n---\n"
+                         "[source](s3://test/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/draft.md)\n")
+        self.assertEqual(archive_daily.selected_runs(self.root, self.target)[1], [self.run.name])
 
-    def test_receipt_precedes_release_and_manifest_is_kept(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target, day, run, source = self.fixture(root)
-            def upload(s3, bucket, path, key, immutable):
-                self.assertTrue(source.exists())
-                self.assertFalse((day / "archive.json").exists())
-                return {"uri": "s3://lifekernel/" + key + "?versionId=v1"}
-            manifest_bytes = (run / "manifest.json").read_bytes()
-            def read(s3, bucket, key, output, version):
-                output.write(manifest_bytes)
-            remote = [{"Key": "data/daily_log/2026/10/17/runs/" + run.name + "/draft.md", "Size": source.stat().st_size}]
-            with patch.object(archive_daily.object_store, "client", return_value=(Mock(), "lifekernel")), \
-                 patch.object(archive_daily.object_store, "put", side_effect=upload), \
-                 patch.object(archive_daily.object_store, "read", side_effect=read), \
-                 patch.object(archive_daily.object_store, "objects", return_value=remote):
-                result = archive_daily.archive(root, root, target, Path("unused"))
-            self.assertEqual(result["released_local_files"], 1)
-            self.assertTrue((day / "archive.json").is_file())
-            self.assertTrue((run / "manifest.json").is_file())
-            self.assertFalse(source.exists())
+    def test_receipt_and_latest_precede_release_including_manifest(self):
+        result = self.archive()
+        self.assertEqual(result["released_local_files"], 3)
+        self.assertFalse(self.day.exists())
+        self.assertFalse((self.root / "data").exists())
+        self.assertEqual(self.s3.writes[-2:], [self.prefix + "/archive.json", self.prefix + "/latest.json"])
+        self.assertEqual(self.s3.versions[self.prefix + "/runs/" + self.run.name + "/manifest.json"][-1], self.manifest_bytes)
+        self.assertEqual(self.archive()["released_local_files"], 0)
+        self.assertFalse(self.day.exists())
 
-    def test_receipted_retry_releases_only_unchanged_inventory_files(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target, day, run, source = self.fixture(root)
-            prefix = run.relative_to(root).as_posix()
-            receipt = {"day": target.isoformat(), "bucket": "lifekernel", "supplements": [],
-                       "runs": [{"run_id": run.name, "prefix": prefix, "files": 2, "bytes": 100,
-                                 "manifest": "s3://lifekernel/" + prefix + "/manifest.json?versionId=v1"}]}
-            (day / "archive.json").write_text(json.dumps(receipt))
-            extra = run / "unpublished.txt"
-            extra.write_text("preserve this")
-            source.write_text("changed")
-            with patch.object(archive_daily.object_store, "client", return_value=(Mock(), "lifekernel")):
-                with self.assertRaisesRegex(ValueError, "local evidence changed"):
-                    archive_daily.archive(root, root, target, Path("unused"))
-            self.assertEqual(source.read_text(), "changed")
-            source.write_bytes(b"evidence\n")
-            def read(s3, bucket, key, output, version):
-                output.write((run / "manifest.json").read_bytes())
-            with patch.object(archive_daily.object_store, "client", return_value=(Mock(), "lifekernel")), \
-                 patch.object(archive_daily.object_store, "put") as upload, \
-                 patch.object(archive_daily.object_store, "read", side_effect=read), \
-                 patch.object(archive_daily.object_store, "objects", return_value=[{"Key": prefix + "/draft.md", "Size": 9}]):
-                result = archive_daily.archive(root, root, target, Path("unused"))
-            upload.assert_not_called()
-            self.assertEqual(result["released_local_files"], 1)
-            self.assertFalse(source.exists())
-            self.assertTrue(extra.is_file())
+    def test_receipted_retry_preserves_changed_and_unlisted_files(self):
+        extra = self.run / "unpublished.txt"
+        extra.write_text("preserve this")
+        with patch.object(archive_daily, "release_run", side_effect=OSError("interrupted")):
+            with self.assertRaisesRegex(OSError, "interrupted"):
+                self.archive()
+        self.source.write_text("changed")
+        with self.assertRaisesRegex(ValueError, "local evidence changed"):
+            self.archive()
+        self.assertEqual(self.source.read_text(), "changed")
+        self.assertTrue((self.run / "manifest.json").is_file())
+        self.source.write_bytes(b"evidence\n")
+        self.archive()
+        self.assertFalse(self.source.exists())
+        self.assertFalse((self.run / "manifest.json").exists())
+        self.assertEqual(extra.read_text(), "preserve this")
 
-    def test_upload_failure_preserves_staging_files(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target, day, _, source = self.fixture(root)
-            with patch.object(archive_daily.object_store, "client", return_value=(Mock(), "lifekernel")), \
-                 patch.object(archive_daily.object_store, "put", side_effect=RuntimeError("upload failed")):
-                with self.assertRaisesRegex(RuntimeError, "upload failed"):
-                    archive_daily.archive(root, root, target, Path("unused"))
-            self.assertTrue(source.is_file())
-            self.assertFalse((day / "archive.json").exists())
+    def test_upload_or_latest_failure_preserves_inputs(self):
+        self.s3.fail_key = self.prefix + "/runs/" + self.run.name + "/draft.md"
+        with self.assertRaisesRegex(OSError, "offline"):
+            self.archive()
+        self.assertTrue(self.source.is_file())
+        self.assertNotIn(self.prefix + "/archive.json", self.s3.versions)
+        self.s3.fail_key = self.prefix + "/latest.json"
+        with self.assertRaises(archive_daily.storage.StorageError):
+            self.archive()
+        self.assertTrue(self.source.is_file())
+        self.assertTrue((self.run / "manifest.json").is_file())
+        self.assertTrue((self.day / "latest.json").is_file())
+        self.s3.fail_key = None
+        self.archive()
+        self.assertFalse(self.day.exists())
+
+    def test_old_pending_run_is_archived_without_regressing_remote_latest(self):
+        self.archive()
+        original_run = self.run.name
+        older = self.day / "runs/older"
+        older.mkdir(parents=True)
+        (older / "draft.md").write_bytes(b"evidence\n")
+        manifest = json.loads(self.manifest_bytes)
+        manifest.update(run_id="older", completed_at="2026-10-18T10:00:00+08:00")
+        (older / "manifest.json").write_text(json.dumps(manifest))
+        (self.day / "latest.json").write_text(json.dumps({"run_id": "older",
+            "manifest": "data/daily_log/2026/10/17/runs/older/manifest.json"}))
+        self.archive()
+        self.assertEqual(json.loads(self.s3.versions[self.prefix + "/latest.json"][-1])["run_id"], original_run)
+        self.assertIn(self.prefix + "/runs/older/manifest.json", self.s3.versions)
+        self.assertFalse(self.day.exists())
 
 
 if __name__ == "__main__":

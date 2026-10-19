@@ -9,7 +9,7 @@ generated:
   at: 2026-08-24T08:09:50+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/23/runs/20260825T080756+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/manifest.json?versionId=a09e768f-2f5e-43a0-a417-815654576442
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/calendar.md
   - id: doc-0817-0821
@@ -85,7 +85,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/23/runs/20260825T080756+0800/manifest.json)
+- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/manifest.json?versionId=a09e768f-2f5e-43a0-a417-815654576442)
 - 日历、任务、妙记和视频会议均为 0 条，因此本日报不能从这些结构化来源恢复日程、个人任务承诺或会议结论。[日历](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/vc.md)
 - 汤少坤 16:25 的一条群消息已删除且内容解析失败，不能用于恢复他的判断、动作或承诺。[群聊 raw](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/raw/raw_group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.json)
-- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；本次周报文档还命中了窗口结束后的 08-24 11:10 编辑，当前正文也没有上一份可比快照，因此只保留窗口内的打开记录，不将正文内容用作当日项目进展。[manifest](../../../../../../data/daily_log/2026/08/23/runs/20260825T080756+0800/manifest.json)[周报文档](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/doc_0817___0821__.md)
+- Drive 编辑与评论筛选由上游服务按整点聚合，子小时边界可能包含相邻文档活动；本次周报文档还命中了窗口结束后的 08-24 11:10 编辑，当前正文也没有上一份可比快照，因此只保留窗口内的打开记录，不将正文内容用作当日项目进展。[manifest](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/manifest.json?versionId=a09e768f-2f5e-43a0-a417-815654576442)[周报文档](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/doc_0817___0821__.md)

@@ -9,7 +9,7 @@ generated:
   at: 2026-08-03T03:02:23+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db
     author: process:lark-daily-export
     last_modified_date: 2026-08-03
   - id: calendar
@@ -86,17 +86,17 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 已完成；本次日证据采集完成，四类结构化活动来源均返回零记录。[manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json)[calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md)[minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/vc.md)
+- 状态: 已完成；本次日证据采集完成，四类结构化活动来源均返回零记录。[manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db)[calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md)[minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/vc.md)
 - 结果或产出: 形成日历、妙记、任务和视频会议四份零记录草稿；没有从这些来源提取到可归入具体工作主题的当日活动。[calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md)[minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/vc.md)
 - 待跟进: 当日结构化来源没有形成新的明确待跟进事项；群聊事项见上述主题，上一日遗留事项见下节。[calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md)[minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/vc.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](../2026-08-01/facts.md)
 
 ## 遗留事项状态
 
-- **待确认 | DATGS & RAG 同步会**: 上一期要求补充会议议题、结论、行动项、负责人并核对时间字段；本期已读取来源没有能够确认进展的新证据。[period-baseline](../2026-08-01/facts.md)[manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | DATGS & RAG 同步会**: 上一期要求补充会议议题、结论、行动项、负责人并核对时间字段；本期已读取来源没有能够确认进展的新证据。[period-baseline](../2026-08-01/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - **待确认 | DATGS 后端模块调整与失败重试**: 上一期要求确认变更 #637 的评审、测试、目标分支和合并状态；本期群聊仅给出次日演示时段的不发版安排，不能据此判断该变更状态。[period-baseline](../2026-08-01/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | DATGS 管理员权限异常**: 上一期要求核对角色权限、用户管理入口、数据可见范围及修复回归结果；本期已读取来源没有能够确认进展的新证据。[period-baseline](../2026-08-01/facts.md)[manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | DATGS 管理员权限异常**: 上一期要求核对角色权限、用户管理入口、数据可见范围及修复回归结果；本期已读取来源没有能够确认进展的新证据。[period-baseline](../2026-08-01/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - **待确认 | 产品设计与用户行为分析资料流转**: 上一期要求明确三项资料的评审结论、产品决定、负责人和后续计划；本期出现的微信链接没有正文或用途说明，不能确认与该事项相关或发生状态变化。[period-baseline](../2026-08-01/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | 潘孝权独立账户迁移**: 上一期要求确认迁移范围、完成时间、旧账户处置和凭据管理；本期已读取来源没有能够确认进展的新证据。[period-baseline](../2026-08-01/facts.md)[manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | 潘孝权独立账户迁移**: 上一期要求确认迁移范围、完成时间、旧账户处置和凭据管理；本期已读取来源没有能够确认进展的新证据。[period-baseline](../2026-08-01/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
 ## 零散事实
 
@@ -104,13 +104,13 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete`，覆盖为 `complete`，失败和上下文缺口列表均为空。[manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json)
-- 本记录读取并使用了 manifest 指定的全部五份 draft source，以及上一日稳定 facts 基线。[manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json)[calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/vc.md)[period-baseline](../2026-08-01/facts.md)
+- manifest 将本次采集标记为 `complete`，覆盖为 `complete`，失败和上下文缺口列表均为空。[manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db)
+- 本记录读取并使用了 manifest 指定的全部五份 draft source，以及上一日稳定 facts 基线。[manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db)[calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/vc.md)[period-baseline](../2026-08-01/facts.md)
 - 群聊 draft 中的微信链接没有标题、正文或上下文，未访问链接目标，因此资料内容、分享目的和潜在行动不可见。[group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- manifest 的 draft source 包含 DATGS开发组群聊，但不含私聊或文档内容草稿；本记录只能覆盖这些已声明并实际读取的来源。[manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json)
+- manifest 的 draft source 包含 DATGS开发组群聊，但不含私聊或文档内容草稿；本记录只能覆盖这些已声明并实际读取的来源。[manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db)
 - 四类结构化来源的零记录只表示此次飞书证据覆盖范围内没有采集到对应活动，不代表飞书之外没有工作、生活活动、实际投入或其他沟通。[calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md)[minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/vc.md)
 
-- [manifest](../../../../../../data/daily_log/2026/08/02/runs/20260803T030042+0800/manifest.json): 2026-08-02 日证据 manifest；采集状态与覆盖均为 complete，失败和上下文缺口列表为空，并列出五份 draft source。
+- [manifest](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/manifest.json?versionId=0b703d22-1af9-4383-814c-b9fb331e44db): 2026-08-02 日证据 manifest；采集状态与覆盖均为 complete，失败和上下文缺口列表为空，并列出五份 draft source。
 - [calendar](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/calendar.md): 2026-08-02 日历日程草稿，记录日程总数为 0 条。
 - [group-datgs](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md): 2026-08-02 DATGS开发组群聊草稿，记录揭熔阳分享的一条微信链接，以及陈泽给出的 8 月 3 日演示与不发版时段。
 - [minutes](s3://lifekernel/data/daily_log/2026/08/02/runs/20260803T030042%2B0800/drafts/minutes.md): 2026-08-02 妙记草稿，记录妙记总数为 0 条。

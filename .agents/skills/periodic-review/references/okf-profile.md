@@ -1,6 +1,6 @@
 # LifeKernel OKF 输出契约
 
-`wiki/logs/` 是统一 `wiki/` OKF v0.2 bundle 中的周期报告目录。正式 facts、analysis 和本人 reflection 全文在此维护；原始证据归档到 RustFS 的 `data/daily_log/YYYY/MM/DD/`，不参与知识概念发现。本地保留清单、可变准备状态、归档回执和未上传材料。`data/...` 相对路径同时就是 `lifekernel` 桶中的对象 key；已归档来源在 `sources[].resource` 和正文使用同一个 S3 URI。
+`wiki/logs/` 是统一 `wiki/` OKF v0.2 bundle 中的周期报告目录。正式 facts、analysis 和本人 reflection 全文在此维护；原始证据、run manifest、latest、archive 与 review 状态归入 RustFS 的 `data/daily_log/YYYY/MM/DD/`，不参与知识概念发现、不进入 Git、不留常驻本地副本。上传前材料暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，核验成功后清理，失败保留现场。`data/...` 是 `lifekernel` 桶中的对象 key，不要求本地同名目录；已归档来源在 `sources[].resource` 和正文使用同一个 S3 URI。
 
 2026-10-19迁移早期报告时，来源元数据中仅精确到日期的 `last_modified: YYYY-MM-DD` 改名为附加字段 `last_modified_date`，原日期值与精度保留。OKF标准字段 `last_modified` 只保存原本就有的带时区时间戳；不能补造零点或用采集时间替代来源修改时间。报告正文和 sealed manifest 不作此字段转换。
 

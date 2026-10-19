@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
+import errno
 from pathlib import Path
 import subprocess
 
 from render_reports import render_report
-from report_common import RESERVED_DIRECTORIES, RESERVED_MARKDOWN, now_local, parse_frontmatter
+from report_common import (RESERVED_DIRECTORIES, RESERVED_MARKDOWN, load_json, now_local,
+                           parse_frontmatter, resolve_stored_path)
 from validate_bundle import validate_bundle
 
 
@@ -97,11 +99,40 @@ def update_log(bundle: Path, facts: Path, analysis: Path) -> None:
     log_path.write_text(text.rstrip() + "\n", encoding="utf-8")
 
 
+def checked_period_inputs(bundle: Path, facts: Path, analysis: Path, manifest: Path) -> Path:
+    """Bind cleanup to the exact prepared input used by this report transaction."""
+    project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+    profile = parse_frontmatter(facts)[0].get("x-lifekernel") or {}
+    period, period_id = profile.get("period"), str(profile.get("period_id", ""))
+    path = manifest.resolve()
+    root = project / "tmp/periodic-review/aggregation" / str(period) / period_id
+    if (period not in {"week", "month", "year"} or not period_id or Path(period_id).name != period_id
+            or path.name != "inputs.json" or path.parent.parent != root.resolve()):
+        raise ValueError("--inputs must identify this report's prepared aggregation run")
+    context = load_json(path)
+    if (context.get("kind") != "period-inputs" or context.get("status") != "ready"
+            or context.get("period") != period or context.get("period_id") != period_id
+            or resolve_stored_path(project, context["facts_output"]).resolve() != facts
+            or resolve_stored_path(project, context["analysis_output"]).resolve() != analysis):
+        raise ValueError("prepared inputs do not match these report outputs")
+    return path
+
+
+def clear_period_inputs(manifest: Path) -> None:
+    manifest.unlink()
+    try:
+        manifest.parent.rmdir()
+    except OSError as exc:
+        if exc.errno != errno.ENOTEMPTY:
+            raise
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Finalize one generated LifeKernel report period")
     parser.add_argument("--facts", required=True)
     parser.add_argument("--analysis", required=True)
     parser.add_argument("--bundle", default="wiki/logs")
+    parser.add_argument("--inputs", type=Path, help="exact aggregation inputs.json from the preparation runtime")
     args = parser.parse_args()
     bundle = Path(args.bundle).resolve()
     facts = Path(args.facts).resolve()
@@ -109,6 +140,7 @@ def main() -> int:
     for path in (facts, analysis):
         if not path.is_file() or bundle not in path.parents:
             raise SystemExit(f"output must be an existing file inside {bundle}: {path}")
+    inputs = checked_period_inputs(bundle, facts, analysis, args.inputs) if args.inputs else None
 
     errors, warnings = validate_bundle(bundle, (facts, analysis))
     if errors:
@@ -132,6 +164,8 @@ def main() -> int:
     if profile.get("period") == "day":
         from daily_review import mark_completed
         mark_completed(bundle, date.fromisoformat(profile["period_id"]))
+    if inputs is not None:
+        clear_period_inputs(inputs)
     print(f"finalized: {facts}")
     print(f"finalized: {analysis}")
     print(f"visualized: {visual}")

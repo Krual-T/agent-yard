@@ -1,7 +1,7 @@
 ---
 type: Project Note
-title: LifeKernel 模板复用与上游更新
-description: 核心、产品经理、PDF、S3 与 RustFS 已提取并建立真实 Git 上游；采集复盘和自动化等存储迁移完成后再接入
+title: LifeKit 公共上游与 LifeKernel 私人实例
+description: 公共版定名 LifeKit，与私人 LifeKernel 通过 Git 合并更新；独立能力已提取，复盘链路尚待提取
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
@@ -19,7 +19,7 @@ sources:
     author: agent:jarvis
 ---
 
-# LifeKernel 模板复用与上游更新
+# LifeKit 公共上游与 LifeKernel 私人实例
 
 ## 本人的目标与已确认选择
 
@@ -39,12 +39,16 @@ sources:
 
 ## 当前方案与真实状态
 
+2026-10-19，本人明确选择公共版名称 **LifeKit**；私人实例继续叫 **LifeKernel**。公共目录由提取阶段的 `LifeKernel-public-t0` 改为 `LifeKit`，私人 `upstream` 随之更新。仓库可以不同名，Git 上下游关系由提交祖先决定；名字和目录变化不重建历史。[命名选择](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
+
 公共维护可复用实现，私人保留同路径源码、自己的配置与 Wiki，通过 Git 合并更新，运行时各自使用本实例源码。三个初始化模板继续保留；模板更新后人工采纳，没有额外公共指令加载层或模板同步器。
 
 全量范围按上文的本人选择确定，不以现有 T0 的文件数量界定最终功能。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图、配置归属、初始化和 Git 接入机制统一见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
 
-公共候选位于 `/home/Shaokun.Tang/Projects/LifeKernel-public-t0`，main 为 `5b07b60bb09db03abbb101488ebea5680478ea72`，71 个跟踪文件。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。现已包含三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3 和 RustFS。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
+公共候选位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整已提交至公共 `6fcd506`；现有 71 个跟踪文件。根提交和标签 t0 仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。现已包含三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3 和 RustFS。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
 
-私人已通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；`upstream` 指向本机公共仓库。以后在私人仓库执行 `git fetch upstream`、`git merge upstream/main`，不再需要 `--allow-unrelated-histories`。公共仓库没有私人祖先，也未配置发布 remote。
+私人已通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；`upstream` 现指向 `/home/Shaokun.Tang/Projects/LifeKit`。以后在私人仓库执行 `git fetch upstream`、`git merge upstream/main`，不再需要 `--allow-unrelated-histories`。公共仓库没有私人祖先，也未配置发布 remote。
+
+名称调整覆盖公共 README、初始化模板、项目元数据、工具帮助和引用说明。S3 配置、RustFS 服务和 AnyDoc 缓存继续使用既有 `lifekernel` 路径；不为品牌改名搬迁运行文件或触碰另一任务的复盘存储迁移。共享 Wiki 导航标题改为通用的“Wiki”，实例名称与助手名称仍由各自维护。
 
 Jarvis 的实际加载、个人 Wiki、飞书、复盘、收藏、DSH 和实际宿主配置保留；本轮未重启 RustFS、注册自动化、发送消息或切换用户级工具。新实例初始化、后续普通合并、真实私人接入的 65 项 Wiki/检索回归，以及 PDF 和存储验收见[提取与接入记录](../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md#独立能力扩展与真实私人接入)。自有内容的公开许可、发布目标和首次发布仍未确定。

@@ -9,7 +9,7 @@ generated:
   at: 2026-09-25T08:09:45+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/24/runs/20260925T080738+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/manifest.json?versionId=acab435f-6975-42ed-9c13-fcddf786cac8
   - id: doc-darpa-e-r
     resource: s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE_%E5%85%AC%E5%91%8A_%E9%A2%84%E7%AE%97%E4%B8%8E%E6%8E%88%E4%BA%88%E8%AE%B0%E5%BD%95_E-R_%E5%9B%BE.md
   - id: doc-darpa
@@ -98,6 +98,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍未启用，本日报的 `complete` 只表示当前启用来源采集完成，不代表代码差异、PR 合并、部署和全天生活均被完整观察。[manifest](../../../../../../data/daily_log/2026/09/24/runs/20260925T080738+0800/manifest.json)
-- 云文档筛选精度按小时聚合，且数据关系文档没有上一份可比快照；文档正文只能证明采集时内容，不能逐句归因为本窗口新增。[manifest](../../../../../../data/daily_log/2026/09/24/runs/20260925T080738+0800/manifest.json) [数据文档](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE%E6%95%B0%E6%8D%AE%E5%85%A8%E6%99%AF_%E6%A0%B8%E5%BF%83%E5%AE%9E%E4%BD%93_%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%85%B3%E8%81%94%E5%85%B3%E7%B3%BB.md)
-- 部分聊天文本和图片无法解析；实现、推送、部署、压力实验及 PR 状态主要来自参与者陈述。原始聊天含账号、密码与动态密钥，正式报告已脱敏，但脱敏不等于凭据已经轮换或撤销。[manifest](../../../../../../data/daily_log/2026/09/24/runs/20260925T080738+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍未启用，本日报的 `complete` 只表示当前启用来源采集完成，不代表代码差异、PR 合并、部署和全天生活均被完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/manifest.json?versionId=acab435f-6975-42ed-9c13-fcddf786cac8)
+- 云文档筛选精度按小时聚合，且数据关系文档没有上一份可比快照；文档正文只能证明采集时内容，不能逐句归因为本窗口新增。[manifest](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/manifest.json?versionId=acab435f-6975-42ed-9c13-fcddf786cac8) [数据文档](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE%E6%95%B0%E6%8D%AE%E5%85%A8%E6%99%AF_%E6%A0%B8%E5%BF%83%E5%AE%9E%E4%BD%93_%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%85%B3%E8%81%94%E5%85%B3%E7%B3%BB.md)
+- 部分聊天文本和图片无法解析；实现、推送、部署、压力实验及 PR 状态主要来自参与者陈述。原始聊天含账号、密码与动态密钥，正式报告已脱敏，但脱敏不等于凭据已经轮换或撤销。[manifest](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/manifest.json?versionId=acab435f-6975-42ed-9c13-fcddf786cac8)

@@ -9,7 +9,7 @@ generated:
   at: 2026-09-03T08:11:19+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/02/runs/20260903T080814+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/manifest.json?versionId=2177637a-011a-46eb-bb8f-6ca965e4f09d
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/calendar.md
   - id: doc-ai4ss-mvp
@@ -124,7 +124,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/09/02/runs/20260903T080814+0800/manifest.json)
-- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动。因此 09-03 01:02 的 Release 编辑虽位于日报窗口内，具体编辑内容不能由操作时间和当前快照精确还原。[manifest](../../../../../../data/daily_log/2026/09/02/runs/20260903T080814+0800/manifest.json)[Release](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc__Release_0904_.md)
+- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/manifest.json?versionId=2177637a-011a-46eb-bb8f-6ca965e4f09d)
+- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动。因此 09-03 01:02 的 Release 编辑虽位于日报窗口内，具体编辑内容不能由操作时间和当前快照精确还原。[manifest](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/manifest.json?versionId=2177637a-011a-46eb-bb8f-6ca965e4f09d)[Release](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc__Release_0904_.md)
 - 四份云文档均缺少上一份可比快照；《撰写截图》和其他文档包含大量图片，草稿没有把图片内容转换为文字。报告只使用可读正文、操作记录和聊天中的明确表述，没有把图片细节、旧评论或当前全文冒充为当日新增。[AI4SS 方案](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc_20260828_AI4SS_MVP_%E6%96%B9%E6%A1%88.md)[Release](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc__Release_0904_.md)[审验调研](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc_%E5%AE%A1%E9%AA%8C-%E8%B0%83%E7%A0%94%E4%B8%8E%E6%B5%8B%E8%AF%95.md)[撰写截图](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%88%AA%E5%9B%BE.md)
 - 日历和视频会议列表各有一条同步会记录，但妙记为空，没有会议正文；任务列表只有“两个草稿”的标题与完成时间，没有交付内容。[日历](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/calendar.md)[视频会议](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/minutes.md)[任务](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/tasks.md)

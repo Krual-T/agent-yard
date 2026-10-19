@@ -9,7 +9,7 @@ generated:
   at: "2026-10-09T13:50:00+08:00"
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/10/02/runs/guided-review-20261009/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/10/02/runs/guided-review-20261009/manifest.json?versionId=d4f781ee-40c2-4628-84c5-f81b67625b82
   - id: codex-lifekernel
     resource: s3://lifekernel/data/daily_log/2026/10/02/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-02.md
   - id: calendar
@@ -63,6 +63,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 新证据复用当时飞书快照，纳入已登记的LifeKernel Codex来源；DATGS后端对话与已提交Git在该窗口成功为空。完整仅表示登记范围处理完成；压缩上下文及缺失的蓝藻父线程仍限制经历恢复。[证据清单](../../../../../../data/daily_log/2026/10/02/runs/guided-review-20261009/manifest.json)
+- 新证据复用当时飞书快照，纳入已登记的LifeKernel Codex来源；DATGS后端对话与已提交Git在该窗口成功为空。完整仅表示登记范围处理完成；压缩上下文及缺失的蓝藻父线程仍限制经历恢复。[证据清单](s3://lifekernel/data/daily_log/2026/10/02/runs/guided-review-20261009/manifest.json?versionId=d4f781ee-40c2-4628-84c5-f81b67625b82)
 - 日历有10:00的同步会安排；本人于10月8日回忆2—7日“好像都没开会”，故不列作实际参会。飞书未采到任务、视频会议、妙记或消息等其他当日活动，不据此推断生活空白。[日历](s3://lifekernel/data/daily_log/2026/10/02/runs/guided-review-20261009/drafts/calendar.md) [本人回述](reflection.md)
-- 团队周报只取得入口标题，无可用周期正文；Release为7月旧快照，不作本日新进展。Drive按小时聚合，边界活动可能涉及相邻窗口。[周报入口](s3://lifekernel/data/daily_log/2026/10/02/runs/guided-review-20261009/drafts/weekly_report.md) [证据清单](../../../../../../data/daily_log/2026/10/02/runs/guided-review-20261009/manifest.json)
+- 团队周报只取得入口标题，无可用周期正文；Release为7月旧快照，不作本日新进展。Drive按小时聚合，边界活动可能涉及相邻窗口。[周报入口](s3://lifekernel/data/daily_log/2026/10/02/runs/guided-review-20261009/drafts/weekly_report.md) [证据清单](s3://lifekernel/data/daily_log/2026/10/02/runs/guided-review-20261009/manifest.json?versionId=d4f781ee-40c2-4628-84c5-f81b67625b82)

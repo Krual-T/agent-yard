@@ -9,7 +9,7 @@ generated:
   at: 2026-09-24T08:08:09+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/23/runs/20260924T080629+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/manifest.json?versionId=af91c2a4-43d1-430a-bb62-ab53239f1242
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/calendar.md
   - id: doc-agentic-rag
@@ -108,6 +108,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍未启用，本日报的 `complete` 只表示当前启用来源采集完成，不代表代码差异、PR 合并、部署和全天生活均被完整观察。[manifest](../../../../../../data/daily_log/2026/09/23/runs/20260924T080629+0800/manifest.json)
-- 云文档筛选精度按小时聚合，且多份文档没有上一快照；正文只能证明采集时内容，不能逐句归因为本窗口新增。[manifest](../../../../../../data/daily_log/2026/09/23/runs/20260924T080629+0800/manifest.json) [Release 文档](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/doc__Release_0924_.md)
-- 多条聊天图片未转写或无效，PR、模型效果、价格、竞争态势和团队改动主要来自参与者陈述；正式事实没有把常规测试通过或测试数量作为成果。[manifest](../../../../../../data/daily_log/2026/09/23/runs/20260924T080629+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 的发布状态仍未启用，本日报的 `complete` 只表示当前启用来源采集完成，不代表代码差异、PR 合并、部署和全天生活均被完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/manifest.json?versionId=af91c2a4-43d1-430a-bb62-ab53239f1242)
+- 云文档筛选精度按小时聚合，且多份文档没有上一快照；正文只能证明采集时内容，不能逐句归因为本窗口新增。[manifest](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/manifest.json?versionId=af91c2a4-43d1-430a-bb62-ab53239f1242) [Release 文档](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/doc__Release_0924_.md)
+- 多条聊天图片未转写或无效，PR、模型效果、价格、竞争态势和团队改动主要来自参与者陈述；正式事实没有把常规测试通过或测试数量作为成果。[manifest](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/manifest.json?versionId=af91c2a4-43d1-430a-bb62-ab53239f1242)

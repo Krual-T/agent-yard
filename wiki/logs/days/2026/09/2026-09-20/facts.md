@@ -9,7 +9,7 @@ generated:
   at: 2026-09-21T08:08:13+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/20/runs/20260921T080650+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/manifest.json?versionId=8f405fec-6316-486c-bb66-d210a12efcc7
   - id: doc-v2-case-1
     resource: s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6_v2_case_1.md
   - id: doc-v2-prompt
@@ -113,6 +113,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 来源处于未发布状态，本日报的 `complete` 只表示已启用来源采集完成，不代表全天生活、代码改动、PR 状态或系统运行均被完整观察。[manifest](../../../../../../data/daily_log/2026/09/20/runs/20260921T080650+0800/manifest.json)
+- 采集合同下的飞书来源成功封存；项目对话与 DATGS Git 来源处于未发布状态，本日报的 `complete` 只表示已启用来源采集完成，不代表全天生活、代码改动、PR 状态或系统运行均被完整观察。[manifest](s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/manifest.json?versionId=8f405fec-6316-486c-bb66-d210a12efcc7)
 - 日历、任务、视频会议和妙记草稿均为空，只能说明这些已采渠道没有相应记录。[日历](s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/drafts/tasks.md)[会议](s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/drafts/minutes.md)
-- 云文档筛选按小时聚合，无法给打开行为精确到分钟；聊天图片未转写为可核验内容。群聊中的 PR、调试和部署说明属于参与者陈述，日报未访问代码平台、Git 或运行环境进行复核。[manifest](../../../../../../data/daily_log/2026/09/20/runs/20260921T080650+0800/manifest.json)
+- 云文档筛选按小时聚合，无法给打开行为精确到分钟；聊天图片未转写为可核验内容。群聊中的 PR、调试和部署说明属于参与者陈述，日报未访问代码平台、Git 或运行环境进行复核。[manifest](s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/manifest.json?versionId=8f405fec-6316-486c-bb66-d210a12efcc7)

@@ -9,7 +9,7 @@ generated:
   at: 2026-08-21T09:18:52+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/20/runs/20260821T080624+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/manifest.json?versionId=4ce249a7-5784-449f-88c4-4f924168f9e1
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/calendar.md
   - id: writing-plan
@@ -124,7 +124,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，失败和上下文缺口列表为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/20/runs/20260821T080624+0800/manifest.json)
+- manifest 将状态和覆盖均标记为 `complete`，失败和上下文缺口列表为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/manifest.json?versionId=4ce249a7-5784-449f-88c4-4f924168f9e1)
 - 日历和任务均返回 0 条；妙记只有标题、关键词和时长，没有逐字稿。两场视频会议缺少精确开始时间、参会人和结论，因此报告不能恢复当天会议的完整内容。[日历](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/vc.md)
-- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；三份云文档均无上一份可比快照，当前正文只能提供背景，不能判定为当天新增或修改。[manifest](../../../../../../data/daily_log/2026/08/20/runs/20260821T080624+0800/manifest.json)[方案文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[社会科学平台文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E6%99%BA%E8%83%BD%E7%A4%BE%E4%BC%9A%E7%A7%91%E5%AD%A6%E7%A0%94%E7%A9%B6%E5%B9%B3%E5%8F%B0-%E4%BA%A7%E5%93%81%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A-%E6%A1%86%E6%9E%B6%E7%A8%BF.md)[箴研文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94___%E6%95%B0%E6%99%BA%E7%9A%AE%E4%B9%A6%E5%BF%AB%E5%8F%8D%E7%A0%94%E6%8A%A5%E5%B9%B3%E5%8F%B0.md)
+- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；三份云文档均无上一份可比快照，当前正文只能提供背景，不能判定为当天新增或修改。[manifest](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/manifest.json?versionId=4ce249a7-5784-449f-88c4-4f924168f9e1)[方案文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[社会科学平台文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E6%99%BA%E8%83%BD%E7%A4%BE%E4%BC%9A%E7%A7%91%E5%AD%A6%E7%A0%94%E7%A9%B6%E5%B9%B3%E5%8F%B0-%E4%BA%A7%E5%93%81%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A-%E6%A1%86%E6%9E%B6%E7%A8%BF.md)[箴研文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94___%E6%95%B0%E6%99%BA%E7%9A%AE%E4%B9%A6%E5%BF%AB%E5%8F%8D%E7%A0%94%E6%8A%A5%E5%B9%B3%E5%8F%B0.md)
 - 群聊仍有多张未展开图片，刘洋私聊有两条无法解析的消息；本报告没有据此补写成果、故障或责任归属。两组私聊含测试环境访问凭据，事实层仅记录必要的环境关系，不复制敏感值。[群聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[私聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)[私聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)

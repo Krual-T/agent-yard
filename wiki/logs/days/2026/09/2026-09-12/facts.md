@@ -9,7 +9,7 @@ generated:
   at: 2026-09-14T15:25:22+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/manifest.json?versionId=54ba277f-734e-4af7-a769-4f63d3971f9e
   - id: group-datgs
     resource: s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md
   - id: calendar
@@ -47,5 +47,5 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR 的技术内容、合并和部署状态按发布说明记录。[manifest](../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/manifest.json)
-- 本窗口只有一条群聊消息和一条日历日程，没有私聊、任务、视频会议、妙记或云文档活动。可见记录较少只说明当前信源覆盖有限，不能据此判断当天没有其他活动。[manifest](../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR 的技术内容、合并和部署状态按发布说明记录。[manifest](s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/manifest.json?versionId=54ba277f-734e-4af7-a769-4f63d3971f9e)
+- 本窗口只有一条群聊消息和一条日历日程，没有私聊、任务、视频会议、妙记或云文档活动。可见记录较少只说明当前信源覆盖有限，不能据此判断当天没有其他活动。[manifest](s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/manifest.json?versionId=54ba277f-734e-4af7-a769-4f63d3971f9e)

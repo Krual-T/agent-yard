@@ -9,7 +9,7 @@ generated:
   at: 2026-09-09T08:11:15+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/08/runs/20260909T080756+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/manifest.json?versionId=81d31c82-da85-453b-a94f-ef12df285a72
   - id: p2p-chenze
     resource: s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md
   - id: p2p-panxiaoq
@@ -99,6 +99,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；来源配置尚未进入正式项目证据发布状态，因此本次 sealed run 只包含飞书，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR、代码修复、测试和运行状态只能按参与者陈述表述。[manifest](../../../../../../data/daily_log/2026/09/08/runs/20260909T080756+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；来源配置尚未进入正式项目证据发布状态，因此本次 sealed run 只包含飞书，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR、代码修复、测试和运行状态只能按参与者陈述表述。[manifest](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/manifest.json?versionId=81d31c82-da85-453b-a94f-ef12df285a72)
 - Drive 的编辑与打开记录采用小时级筛选，两个云文档都没有上一份可比快照；本日报没有把当前正文、当前更新时间或他人评论整体视为汤少坤当日新增内容。[字段文档](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E4%BB%BB%E5%8A%A1%E4%BA%A4%E4%BA%92%E4%B8%8E%E9%A1%B5%E9%9D%A2%E5%AD%97%E6%AE%B5_2026-08-26.md)[审验报告](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E5%8A%A9%E6%89%8B%E7%B3%BB%E7%BB%9F%E5%AE%A1%E9%AA%8C%E6%8A%A5%E5%91%8A.md)
 - 飞书任务和日历均未采集到条目；会议与妙记只提供元数据和关键词，没有可读正文，因此不能恢复会议中的个人发言、决定、负责人和期限。[任务](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/tasks.md)[日历](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/calendar.md)[会议](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/vc.md)[妙记](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/minutes.md)

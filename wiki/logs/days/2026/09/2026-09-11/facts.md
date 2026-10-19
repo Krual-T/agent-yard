@@ -9,7 +9,7 @@ generated:
   at: 2026-09-14T15:21:58+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/11/runs/20260914T151745+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/11/runs/20260914T151745%2B0800/manifest.json?versionId=9ca9f716-5ef5-41f1-a0af-43d4fd3d1edf
   - id: p2p-liuyang
     resource: s3://lifekernel/data/daily_log/2026/09/11/runs/20260914T151745%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md
   - id: p2p-chenze
@@ -82,6 +82,6 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR 内容、合入状态和测试执行均按参与者陈述记录。[manifest](../../../../../../data/daily_log/2026/09/11/runs/20260914T151745+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；正式 run 仍为飞书-only，没有 LifeKernel 对话、DATGS 对话或 DATGS Git。PR 内容、合入状态和测试执行均按参与者陈述记录。[manifest](s3://lifekernel/data/daily_log/2026/09/11/runs/20260914T151745%2B0800/manifest.json?versionId=9ca9f716-5ef5-41f1-a0af-43d4fd3d1edf)
 - 固定团队周报入口只有标题，没有可用正文，因此无法用它恢复本周个人工作总结。[周报入口](s3://lifekernel/data/daily_log/2026/09/11/runs/20260914T151745%2B0800/drafts/weekly_report.md)
-- 本窗口没有任务和妙记记录。部分群聊信息依赖不可读图片，正文只使用可见文字支持的事实。[manifest](../../../../../../data/daily_log/2026/09/11/runs/20260914T151745+0800/manifest.json)
+- 本窗口没有任务和妙记记录。部分群聊信息依赖不可读图片，正文只使用可见文字支持的事实。[manifest](s3://lifekernel/data/daily_log/2026/09/11/runs/20260914T151745%2B0800/manifest.json?versionId=9ca9f716-5ef5-41f1-a0af-43d4fd3d1edf)

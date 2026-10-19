@@ -9,7 +9,7 @@ generated:
   at: 2026-09-08T13:15:39+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/07/runs/20260908T131422+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/07/runs/20260908T131422%2B0800/manifest.json?versionId=596da24c-f6bf-4ddf-8f33-d3afa55dae56
   - id: group-datgs
     resource: s3://lifekernel/data/daily_log/2026/09/07/runs/20260908T131422%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md
   - id: p2p-chenze
@@ -97,7 +97,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete` 且无采集失败；本次正式 run 只包含飞书来源，没有项目对话或 DATGS Git 组件，因此 PR 内容和测试完成度只按参与者陈述记录。[manifest](../../../../../../data/daily_log/2026/09/07/runs/20260908T131422+0800/manifest.json)
+- manifest 将本次采集标记为 `complete` 且无采集失败；本次正式 run 只包含飞书来源，没有项目对话或 DATGS Git 组件，因此 PR 内容和测试完成度只按参与者陈述记录。[manifest](s3://lifekernel/data/daily_log/2026/09/07/runs/20260908T131422%2B0800/manifest.json?versionId=596da24c-f6bf-4ddf-8f33-d3afa55dae56)
 - Drive 的编辑搜索为小时级窗口命中，文档正文主要是当前快照；事实只使用窗口内可定位的评论、消息和创建/会议时间，没有把搜索结果中的当前文档更新时间当成精确编辑时刻。[技术设计](s3://lifekernel/data/daily_log/2026/09/07/runs/20260908T131422%2B0800/drafts/doc_DATGS_%E5%9B%BE%E5%83%8F%E7%90%86%E8%A7%A3%E8%83%BD%E5%8A%9B%E6%8A%80%E6%9C%AF%E8%AE%BE%E8%AE%A1_%E8%AF%84%E5%AE%A1%E7%A8%BF_.md)[AI4SS 字段](s3://lifekernel/data/daily_log/2026/09/07/runs/20260908T131422%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E4%BB%BB%E5%8A%A1%E4%BA%A4%E4%BA%92%E4%B8%8E%E9%A1%B5%E9%9D%A2%E5%AD%97%E6%AE%B5_2026-08-26.md)
 - 私聊证据中包含凭据类内容；正式 facts 未复制、引用或解释该值，证据文件继续只保留在 Git 忽略的本机证据层。[产品笔记](s3://lifekernel/data/daily_log/2026/09/07/runs/20260908T131422%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)
 

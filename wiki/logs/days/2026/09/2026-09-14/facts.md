@@ -9,7 +9,7 @@ generated:
   at: 2026-09-15T15:32:00+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/09/14/runs/20260915T152923+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/09/14/runs/20260915T152923%2B0800/manifest.json?versionId=57894a4b-cadc-4e99-852f-0a7e709217e3
   - id: tasks
     resource: s3://lifekernel/data/daily_log/2026/09/14/runs/20260915T152923%2B0800/drafts/tasks.md
   - id: group-datgs
@@ -112,5 +112,5 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次飞书采集标记为 `complete`、无采集失败；来源配置仍未正式发布项目证据，本 run 不含 LifeKernel 对话、DATGS 对话或 DATGS Git，因此 PR 的代码、合入和部署只能保留为群聊陈述。[manifest](../../../../../../data/daily_log/2026/09/14/runs/20260915T152923+0800/manifest.json)
-- 云文档过滤是小时级，边界附近可能混入相邻窗口活动；文档快照的正文与评论不等于该日编辑历史。群聊、私聊中的图片及妙记入口没有可读内容，不据此补写未见的论证或会议结论。[manifest](../../../../../../data/daily_log/2026/09/14/runs/20260915T152923+0800/manifest.json)[妙记](s3://lifekernel/data/daily_log/2026/09/14/runs/20260915T152923%2B0800/drafts/minutes.md)
+- manifest 将本次飞书采集标记为 `complete`、无采集失败；来源配置仍未正式发布项目证据，本 run 不含 LifeKernel 对话、DATGS 对话或 DATGS Git，因此 PR 的代码、合入和部署只能保留为群聊陈述。[manifest](s3://lifekernel/data/daily_log/2026/09/14/runs/20260915T152923%2B0800/manifest.json?versionId=57894a4b-cadc-4e99-852f-0a7e709217e3)
+- 云文档过滤是小时级，边界附近可能混入相邻窗口活动；文档快照的正文与评论不等于该日编辑历史。群聊、私聊中的图片及妙记入口没有可读内容，不据此补写未见的论证或会议结论。[manifest](s3://lifekernel/data/daily_log/2026/09/14/runs/20260915T152923%2B0800/manifest.json?versionId=57894a4b-cadc-4e99-852f-0a7e709217e3)[妙记](s3://lifekernel/data/daily_log/2026/09/14/runs/20260915T152923%2B0800/drafts/minutes.md)

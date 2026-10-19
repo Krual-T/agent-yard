@@ -9,7 +9,7 @@ generated:
   at: 2026-09-01T10:25:17+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/31/runs/20260901T102221+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/manifest.json?versionId=43218937-841b-4f34-8d92-6ca920264c99
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/calendar.md
   - id: doc-release-0904
@@ -139,8 +139,8 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/31/runs/20260901T102221+0800/manifest.json)
-- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；多份云文档没有上一份可比快照，正文只能作为采集时的状态陈述，不能据此精确判断哪些段落在本窗口新增。[manifest](../../../../../../data/daily_log/2026/08/31/runs/20260901T102221+0800/manifest.json)[意图识别文档](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E6%84%8F%E5%9B%BE%E8%AF%86%E5%88%AB%E9%98%B6%E6%AE%B5.md)[宏观调研文档](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E5%AE%8F%E8%A7%82%E8%B0%83%E7%A0%94%E9%98%B6%E6%AE%B5_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[规划链路文档](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E8%A7%84%E5%88%92%E9%93%BE%E8%B7%AF_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E5%8F%8C%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)
+- manifest 将本次采集标记为 `complete`，`failures` 和 `context_gaps` 均为空；这只表示已配置飞书来源完成采集，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/manifest.json?versionId=43218937-841b-4f34-8d92-6ca920264c99)
+- 上游 Drive 编辑和评论过滤按小时聚合，子小时边界可能包含相邻文档活动；多份云文档没有上一份可比快照，正文只能作为采集时的状态陈述，不能据此精确判断哪些段落在本窗口新增。[manifest](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/manifest.json?versionId=43218937-841b-4f34-8d92-6ca920264c99)[意图识别文档](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E6%84%8F%E5%9B%BE%E8%AF%86%E5%88%AB%E9%98%B6%E6%AE%B5.md)[宏观调研文档](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E5%AE%8F%E8%A7%82%E8%B0%83%E7%A0%94%E9%98%B6%E6%AE%B5_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[规划链路文档](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E8%A7%84%E5%88%92%E9%93%BE%E8%B7%AF_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E5%8F%8C%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)
 - 文档版本接口没有为主要 DOCX 返回可比版本，并对三份多维表格返回参数校验错误；采集器未把它列入 manifest 的 failure/context gap，但这些多维表格又没有正文快照，因此报告只记录其打开、创建或编辑动作，不推断内容。[版本原始记录](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/raw/raw_doc_versions.json)[周度总结文档](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E5%91%A8%E5%BA%A6%E4%B8%AA%E4%BA%BA%E5%B7%A5%E4%BD%9C%E6%80%BB%E7%BB%93.md)
 - 本窗口飞书任务列表和妙记均为空；空列表不能解释为当天没有任务或会议纪要，只能说明配置范围内没有记录。[任务](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/minutes.md)
 - 私聊和文档草稿包含多张图片及一份后端问题清单附件，正文提取未还原其中全部界面细节或附件内容；报告只使用了周边文字和可见评论，没有把图片内容提升为独立事实。[私聊](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[截图评审](s3://lifekernel/data/daily_log/2026/08/31/runs/20260901T102221%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%88%AA%E5%9B%BE.md)

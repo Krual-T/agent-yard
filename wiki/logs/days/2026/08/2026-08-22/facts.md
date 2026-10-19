@@ -9,7 +9,7 @@ generated:
   at: 2026-08-23T08:09:27+08:00
 sources:
   - id: manifest
-    resource: ../../../../../../data/daily_log/2026/08/22/runs/20260823T080741+0800/manifest.json
+    resource: s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/manifest.json?versionId=640b5f3b-784a-471e-9021-0baed1761d87
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/calendar.md
   - id: runtime-architecture
@@ -108,7 +108,7 @@ x-lifekernel:
 
 ## 数据覆盖与缺口
 
-- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](../../../../../../data/daily_log/2026/08/22/runs/20260823T080741+0800/manifest.json)
+- manifest 将状态和覆盖均标记为 `complete`，采集失败与上下文缺口为空；这只表示已配置飞书来源成功返回，不代表完整生活、实际工时、精力或飞书之外的活动。[manifest](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/manifest.json?versionId=640b5f3b-784a-471e-9021-0baed1761d87)
 - 日历、任务、妙记和视频会议均为 0 条；因此本日报不能从这些结构化来源恢复日程、个人任务承诺或会议结论。[日历](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/calendar.md)[任务](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/tasks.md)[妙记](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/minutes.md)[视频会议](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/vc.md)
 - 两份写作设计文档当日有创建记录，但采集只保留创建后的当前正文快照，不能精确区分创建瞬间内容与当天后续修改；其余打开的云文档没有上一份可比快照。[宏观调研文档](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E5%AE%8F%E8%A7%82%E8%B0%83%E7%A0%94%E9%98%B6%E6%AE%B5_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[规划链路文档](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E8%A7%84%E5%88%92%E9%93%BE%E8%B7%AF_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E5%8F%8C%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[运行时架构文档](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/doc_ProverbsHarness_%E6%9E%B6%E6%9E%84%E6%96%87%E6%A1%A3.md)
-- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；本窗口没有未解决评论或回复。[manifest](../../../../../../data/daily_log/2026/08/22/runs/20260823T080741+0800/manifest.json)
+- Drive 编辑与评论筛选由上游服务按整点聚合，08:05 边界附近可能包含相邻小时活动；本窗口没有未解决评论或回复。[manifest](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/manifest.json?versionId=640b5f3b-784a-471e-9021-0baed1761d87)

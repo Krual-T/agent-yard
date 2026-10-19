@@ -1,6 +1,6 @@
 ---
 name: periodic-review
-description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘：恢复经历、形成理解，按本人意图展开交流并沉淀报告。用于每晚23:30准备材料并飞书通知、开始或继续复盘、聊完后成稿，以及周期聚合、回补和质量改造；跨对话从日证据目录恢复待聊状态。"
+description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘：恢复经历、形成理解，按本人意图展开交流并沉淀报告。用于每晚23:30准备材料并飞书通知、开始或继续复盘、聊完后成稿，以及周期聚合、回补和质量改造；跨对话从 S3 状态和 Wiki 本人补充恢复待聊进度。"
 ---
 
 # 周期性复盘
@@ -15,7 +15,7 @@ description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘
 
 ## 不变量
 
-1. 正式报告与本人复盘全文归 `wiki/logs/`；日证据归档到 RustFS 的 `data/daily_log/YYYY/MM/DD/runs/<run_id>/`，sealed run 不可变且不参与 OKF 概念发现。本地保留清单、轻量 review 状态、归档回执和未上传材料；已归档原件按需从 S3 读取。
+1. 正式报告与本人复盘全文归 `wiki/logs/`；日证据归档到 RustFS 的 `data/daily_log/YYYY/MM/DD/runs/<run_id>/`，sealed run 不可变且不参与 OKF 概念发现。run manifest、latest、archive 和 review 状态保存在 S3，不进入 Git、不留常驻本地副本；采集暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，上传核验成功后清理。详细规则见[存储入口](../../../scripts/rustfs/README.md#本地工作材料与清理)。
 2. 每个周期使用独立目录，先写 `<period>/facts.md`，再写只链接该事实文件的 `<period>/analysis.md`；正文结构自由组织，最终在同目录生成 `<period>/visual.html`。
 3. 日事实读取当日 draft，必要时回查同一 run 的 raw；工作周和月事实读取日报事实；年事实读取月度事实。
 4. 禁止将下级 analysis 作为上级输入，避免总结观点继续被总结。
@@ -80,9 +80,11 @@ prepare 返回 `phase: prepared`、含 `extraction_jobs` 的 `work_context` JSON
 
 读取最终 sealed runtime 的 `run_id`、`manifest`、全部 `draft_sources`、可选 `baseline`、`facts_output` 和 `analysis_output`。新流程和旧日期 schema 2 分支的已封存 runtime 均返回 `phase: sealed`，并提供 `run_id`。日报正式 facts 的 `x-lifekernel.evidence_run` 必须原样写入 `runtime.run_id`，使欠账检查关联真正编译的 run；不得从 latest 指针推定或沿用历史 facts 的 run_id。证据不足时只回查同一 run 的 raw。周五采集还必须将团队周报入口和 Release 快照转换为 draft；缺失或内容不足写入覆盖缺口。
 
-每次 seal 成功后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，按正式 facts、review 和 latest 的实际引用归档 sealed run，保留独立的 `archive.json` 回执，并释放已核对的本地原件。随后用 `collect_day.py --date YYYY-MM-DD --resume-only` 重新取得编译 runtime；已准备的复盘使用 `daily_review.py show`。两者将成功归档的 draft 映射成 S3 URI，不能继续读取归档前 runtime 中已释放的本地路径。归档失败保留本地证据并报告，不把存储失败写成采集 partial，不改变复盘状态。旧 sealed manifest 内的路径由读取入口映射，禁止为了搬家改写 manifest。旧 prepared 的冻结路径与字节预算保留到正常 seal，尚未完成的分片不上传为 sealed 证据。
+每次 seal 成功后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，按正式 facts、review 和 latest 的实际引用归档 sealed run，将原 manifest、latest 和独立的 `archive.json` 回执持久化到 S3。核验回执及远端对象后，连本地 manifest 一并清理。随后用 `collect_day.py --date YYYY-MM-DD --resume-only` 重新取得编译 runtime；已准备的复盘使用 `daily_review.py show`。两者将成功归档的 draft 映射成 S3 URI，不能继续读取归档前 runtime 中已释放的本地路径。归档失败保留 tmp 现场并报告，不把存储失败写成采集 partial，不改变复盘状态。旧 sealed manifest 内的路径由读取入口映射，禁止为了搬家改写 manifest。旧 prepared 迁入 tmp 时保留一次性原路径链接，使冻结原文与字节预算有效，正常 seal 后清链接；尚未完成的分片不上传为 sealed 证据。
 
-读取 S3 来源使用 `uv run scripts/object_store.py read 's3://...'`，内容经 stdout 直接进入当前阅读上下文；不为日常回查恢复整个 run 或创建持久缓存。draft 内的 raw/records 相对链接，以该 draft 的 S3 路径为基址解析，保留同一 run 范围并只取实际需要的文件。`show` 和全库校验批量读取对象元数据，缺对象或存储故障时保留状态并报告。新采集把日根已有归档补充、所选历史 run 内的补充和本地新增稿冻结到新事务的 `supplements/`；显式 reused run 优先于 latest，同名本地新稿优先于归档。其他旧 run 不混入，旧归档保持原样。
+晚间准备按 `seal → archive → 取得 S3 runtime → 写 tmp brief → ready → notify` 执行。正式 `wiki/logs/` 的 `ready` 只接受已归档 run，上传提要、保存 S3 review 状态并清理 tmp 后才允许通知；它不代替 `archive_daily.py`。同机工作树共用主工作区 `tmp/periodic-review/locks/` 下的日锁，不提供多设备并发协调。
+
+读取 S3 来源使用 `uv run scripts/object_store.py read 's3://...'`，内容经 stdout 直接进入当前阅读上下文；不为日常回查恢复整个 run 或创建持久缓存。draft 内的 raw/records 相对链接，以该 draft 的 S3 路径为基址解析，保留同一 run 范围并只取实际需要的文件。`show` 和全库校验批量读取对象元数据，缺对象或存储故障时保留状态并报告。新采集把日根已有归档补充、所选历史 run 内的补充和 tmp 日根中的新增稿冻结到新事务的 `supplements/`；显式 reused run 优先于 latest，同名本地新稿优先于归档。其他旧 run 不混入，旧归档保持原样。
 
 `evidence_markdown` 对 `git_commit` 只在事件旁放原始 Git 记录相对链接（`../records/...json`），不重复嵌入完整 patch；原文留在 ignored 目录，主编译读取事件、必要时才沿链接回查。对话记录仍保留原有引用片段。
 
@@ -94,7 +96,7 @@ Git 只读各配置仓库采集时本地 `refs/heads/*`、`refs/remotes/*`、入
 
 Git 输入记录使用 `kind=git_commit`；事件 `evidence_level=observed_git_change` 仅支持被引用 diff 可见的变化，不证明测试通过、合入主线、部署或最初编写时刻。提交说明中的完成声明仍须区分于 diff 观察；Git 事件时间是 committer time。原始 patch、逐 commit 元数据、对话及中间事件保留在 ignored 证据/实验目录，不进入 Git；正式 facts 仍须检查敏感信息，不能照搬原始材料中的凭据。
 
-用户主动提供、且希望进入某日复盘的可读材料，保存到 `data/daily_log/YYYY/MM/DD/supplements/*.md`。该目录属于本机证据层、不进入 Git；日采集会把其中的 Markdown 文件追加到 `draft_sources`。补充材料必须保留来源、时间和可靠性边界，不得把 AI 纪要或参与者陈述改写成独立验证事实。
+用户主动提供、且希望进入某日复盘的可读原件，暂存到 `tmp/periodic-review/daily_log/YYYY/MM/DD/supplements/*.md`；日采集会把其中的 Markdown 文件追加到 `draft_sources`，成功归档后清理本地暂存。补充材料必须保留来源、时间和可靠性边界，不得把 AI 纪要或参与者陈述改写成独立验证事实。本人在复盘对话中的实质补充及时写入 Wiki draft `reflection.md`，按晚间流程保留真实会话与陈述时间，不另留本地 dialogue 作为交接依据。
 
 ## 工作周、月、年模式
 
@@ -105,6 +107,8 @@ uv run .agents/skills/periodic-review/scripts/prepare_period.py --period year
 ```
 
 也可用 `--target` 指定 `YYYY-WNN`、`YYYY-MM` 或 `YYYY`。`inputs` 缺失或无效时必须先回补，不得绕过。可选 `baseline` 缺失不阻止生成，但必须在覆盖说明中披露无法核对跨周期遗留事项。
+
+`prepare_period.py` 将本次聚合输入暂存到 `tmp/periodic-review/aggregation/<period>/<period_id>/<run_id>/inputs.json`。保留它返回的 `runtime.manifest`，finalize 时用 `--inputs` 原样传入；成功后只清理本次 inputs 和空目录，保留其他准备结果，不维护聚合 latest 指针。
 
 按主题聚合时使用稳定主题含义，而不是只按标题字面匹配。事实时间线允许去除完全重复的状态播报，但必须保留：
 
@@ -120,6 +124,13 @@ uv run .agents/skills/periodic-review/scripts/prepare_period.py --period year
 uv run .agents/skills/periodic-review/scripts/finalize_period.py \
   --facts <facts_output> --analysis <analysis_output>
 uv run .agents/skills/periodic-review/scripts/validate_bundle.py
+```
+
+上面的 finalize 命令适用于日报；周、月、年须传入本次 prepare 返回的 `runtime.manifest`：
+
+```bash
+uv run .agents/skills/periodic-review/scripts/finalize_period.py \
+  --facts <facts_output> --analysis <analysis_output> --inputs <runtime.manifest>
 ```
 
 `finalize_period.py` 会校验产物、重建索引、更新 `wiki/logs/log.md`，并将 analysis 确定性渲染为同一周期目录中的 `visual.html`。日报和周报各自拥有独立页面，不生成跨周期 HTML 总目录。HTML 是可重建的本机运行态，不进入 Git，不要手工维护。
@@ -141,18 +152,18 @@ Codex App 的定时任务本身已经是 Agent 运行。新日期日报按晚间
 每次运行先检查 `wiki/logs/`，再列出应补周期：
 
 ```bash
-git status --porcelain=v1 --untracked-files=all -- wiki/logs data/daily_log
+git status --porcelain=v1 --untracked-files=all -- wiki/logs
 uv run .agents/skills/periodic-review/scripts/list_due_periods.py --period <day|week|month|year>
 ```
 
-通常要求范围干净。唯一允许续跑的例外是：日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 证据事务。此时运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时还须匹配当前来源组件合同，才继续待处理来源 job 与 seal；旧 DATGS 对话-only prepared 缺少 Git 采集覆盖，必须以 `--recollect` 建立新事务，不能补标为 Git 已采。返回 `phase: sealed` 时使用其标准 runtime 和原覆盖边界编译，sealed 证据保持不可变；若需补入 Git，应新建采集事务而非改写旧 run。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或其他未提交状态必须保持现场并停止。
+通常要求报告正文范围干净；已有修改只有明确属于目标日已记录的本人补充或未完成成稿事务时才能恢复，不混入其他修改。tmp 采集事务和 S3 状态不属于 Git 提交范围。日报最早 target 已有与当前身份、日期和精确窗口匹配、尚未生成 facts/analysis 的 prepared 或 sealed 事务时，运行 `collect_day.py --date <target> --resume-only`；返回 `phase: prepared` 时还须匹配当前来源组件合同，才继续待处理来源 job 与 seal；旧 DATGS 对话-only prepared 缺少 Git 采集覆盖，必须以 `--recollect` 建立新事务，不能补标为 Git 已采。返回 `phase: sealed` 时按日模式完成归档、重新取得 S3 runtime，再用原覆盖边界编译；sealed 证据保持不可变，若需补入 Git，应新建采集事务。sealed 证据可以是 complete 或 partial。续跑不重新访问飞书；未知 phase、校验失败或归属不明的正文修改须保持现场并停止相关写作。
 
-新日期日报的准备、等待和成稿分阶段提交，按晚间入口执行。历史日报和周/月/年按时间升序逐个处理 `targets`，每个目标完成以下步骤：
+新日期日报的准备状态保存在 S3，本人补充与成稿按晚间入口进入 Wiki 和 Git，不为等待聊天创建元数据提交。历史日报和周/月/年按时间升序逐个处理 `targets`，每个目标完成以下步骤：
 
-1. 日模式运行 `collect_day.py --date <target> --prepare`，按日模式完成单日单来源提取与最终 seal；修复已发布 partial 时加 `--recollect`。其他模式运行 `prepare_period.py --period <period> --target <target>`。
+1. 日模式运行 `collect_day.py --date <target> --prepare`，按日模式完成单日单来源提取、最终 seal、归档并重新取得 S3 runtime；修复已发布 partial 时加 `--recollect`。其他模式运行 `prepare_period.py --period <period> --target <target>`。
 2. 完整读取命令返回的 runtime JSON、`references/okf-profile.md`、对应内容 profile 和 `references/prompts/<period>.md`，在当前 Agent 中生成产物。
-3. 运行 finalize 和全库校验。校验失败时停止，不处理后续目标。
-4. 按周期 prompt 只暂存本次 `wiki/logs/` 正文、生成导航和 `data/daily_log/` 轻元数据并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。
+3. 运行 finalize 和全库校验；周、月、年 finalize 传入 `--inputs <runtime.manifest>`，只清理本次 prepare 的 inputs 和空目录，保留其他准备结果。校验失败时停止，不处理后续目标。
+4. 按周期 prompt 只暂存本次 `wiki/logs/` 正文和生成导航并创建本地提交；提交后再次确认该范围干净，再处理下一个目标。run manifest、latest、archive、review 状态均由 S3 持久化，不加入 Git。
 
 日报补跑覆盖已启动序列中的缺失和 partial，不只从最新完整日报的次日开始。partial 可以如实发布为 draft，并在提交后继续处理后续日期；它仍是欠账，下一次运行必须重新列入 targets。已发布 partial 的修复应重新采集，`--resume-only` 仅用于尚未发布产物的证据事务；不得把旧 partial 证据重复编译当作恢复完整覆盖。
 
