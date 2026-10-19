@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKernel 模板复用与上游更新
-description: 接受人工采纳模板更新，当前先按功能与个人实例拆仓；公共 T0 已存在，真实私人主线尚未建立上游关系
+description: 全量范围已选定：核心、采集复盘、自动化、存储及 RustFS、产品经理与 PDF；收藏和 DSH 留私人，配置随能力，尚未接入上游
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
@@ -31,11 +31,15 @@ sources:
 
 本人最新明确“人工搬运没关系”，重点是“哪些是 LifeKernel 的功能”“怎么拆分为有关联的两个仓库”“本地怎么改才能解耦”。三个模板更新后可以人工采纳，自动同步指令不构成当前要求。[本人最新补充](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
+同轮进一步要求“不止首批”“全部一起考虑”，并要求解释两个原本无共同历史的 Git 仓库为什么能够合并。随后明确“dsh不需要迁移”，DSH 扩展、开发技能与部署配置留在私人实例。本人要求由 Jarvis 列出哪些需要、哪些不需要的建议，再由本人直接决定功能范围；这轮先完成范围讨论，原 v4 方案的先接入 T0、后决定其余功能的安排不再作为当前执行顺序。具体建议与回答记录见[事前判断](lifekernel-pre-question-judgments.md#2026-10-19--20--lifekernel-公共版的全量功能范围)。
+
+2026-10-19 20:12，本人选择功能表的“1 2 3 5 6 7 8”：在已提取核心之外，纳入来源采集、日周月年复盘、定时准备与通知样板、通用对象存储及证据归档恢复、RustFS 部署运维、产品经理 Skill、Markdown 转 PDF。收藏未选，和 DSH 一起留私人。本人允许字体内嵌；要求配置与所属 Skill 绑定，能不配置的就不配置，不增加 `.lifekernel` 这类全局目录；飞书等安装写入仓库初始化流程。这是公共版范围与设计约束的选择，尚未实际提取其余模块或执行首次合并。
+
 ## 当前方案与真实状态
 
 Jarvis 据此将方案聚焦到功能所有权和实例输入：公共维护可复用实现，私人保留同路径源码、自己的配置与 Wiki，通过 Git 合并更新，运行时各自使用本实例源码。此前围绕模板不能自动同步、因此需要额外公共指令层的建议撤回；三个初始化模板可以继续保留。这是本轮技术建议，不表示本人已批准全部实现细节。
 
-记忆、通用 Skills、采集、复盘通知、收藏、对象存储均属于可复用功能；尚未提取的模块因个人参数或外部依赖留在私人仓库，后续逐批泛化。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图、关键耦合与本地接入顺序统一见[双仓解耦方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
+全量范围按上文的本人选择确定，不以现有 T0 的文件数量界定最终功能。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图、配置归属、初始化和 Git 接入机制统一见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
 
 公共候选位于 `/home/Shaokun.Tang/Projects/LifeKernel-public-t0`，main 为 `41834b22ce0a2f9abd8c520aa74661afd11bba22`，51 个跟踪文件。根提交和标签 t0 为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。首批包含三份模板、记忆检索与 7 个通用 Skills；对应版本的独立审阅和运行验证见[提取验收](../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md)。
 
