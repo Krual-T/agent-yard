@@ -104,6 +104,8 @@ s3://lifekernel/data/daily_log/YYYY/MM/DD/
 
 旧 prepared 迁入 tmp 时，保留一次性原路径链接，使冻结原文、路径和字节预算仍可正常恢复；不得为了搬家改写已冻结计划或 sealed manifest。正常 seal 后清除迁移链接，再按上面的归档流程处理。不要直接操作 RustFS 内部卷来清理对象。
 
+`feishu/logs/` 当前只保留采集仍读取的 `evidence/excluded-threads.json`，以及指向 tmp 的旧 prepared 和 backfills 恢复链接；正式报告在 `wiki/logs/`。旧网页与已确认的副本已移入回收站，具体恢复位置见[实施记录](../../wiki/projects/lifekernel-evidence-storage.md#本地副本与后续使用)。不要直接整目录删除仍在使用的名单和恢复链接。
+
 ## 运维与恢复边界
 
 `systemctl --user status lifekernel-rustfs.service` 查看进程。`verify_local.py` 默认只验证历史版本、immutable 写入和失败下载，不操作 systemd；可用 `--config <配置路径>` 选择 S3 服务。需要验证本机重启后的持久性时，先确认没有同步、采集或上传任务，再显式传入 `--restart-local-service`；脚本会核对当前用户的固定服务、loopback endpoint、监听地址和凭据文件，拒绝对外部 S3 配置触发本机重启。验证对象使用独立随机前缀，结束时清理其自身版本。
