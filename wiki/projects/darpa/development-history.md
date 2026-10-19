@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA 开发环境历史与提交映射"
-description: "Git 身份修复、旧提交映射及初始部署的历史边界"
+description: "Git 身份修复、PR 提交映射、main 与 develop 的内容差异及初始部署历史"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: pr-develop-branch-comparison-20261019
+    resource: command://ssh/fayu-dev-tsk/2026-10-19-release-branch-comparison
+    author: system:remote
   - id: main-release-heads-20261019
     resource: command://ssh/fayu-dev-tsk/2026-10-19-deployment-preflight
     author: system:remote
@@ -38,7 +41,11 @@ sources:
 
 ## 2026-10-17 前后端 PR
 
-2026-10-19 为 test 部署预检时，通过开发机 `git ls-remote origin refs/heads/main` 和已存在的提交对象核对：前端 main 为 `f85000b7b49c439bb0bf4ad49f32ddafceea0b07`，提交说明为 `Merge #11 into main`；后端 main 为 `836867196a667810776ae2fa61fa1730d1a6a594`，提交说明为 `Merge #32 into main`，两条提交日期均为 2026-10-18。因此下文“待合并”仅描述当时发布记录；当前两个 main 已包含对应合入提交。test 仍运行较早版本，部署准备与运行状态集中见[测试环境部署准备](test-deployment-preflight.md)。[远程核查](command://ssh/fayu-dev-tsk/2026-10-19-deployment-preflight)
+2026-10-19 为 test 部署预检时，通过开发机 `git ls-remote origin refs/heads/main` 和已存在的提交对象核对：前端 main 为 `f85000b7b49c439bb0bf4ad49f32ddafceea0b07`，提交说明为 `Merge #11 into main`；后端 main 为 `836867196a667810776ae2fa61fa1730d1a6a594`，提交说明为 `Merge #32 into main`，两条提交日期均为 2026-10-18。因此下文“待合并”仅描述当时发布记录；当前两个 main 已包含对应合入提交。test 的实际部署进展与运行状态集中见[测试环境部署准备](test-deployment-preflight.md)。[远程核查](command://ssh/fayu-dev-tsk/2026-10-19-deployment-preflight)
+
+同日追加核对分支关系：提交 PR 时，两个独立发布分支改名为 `user/tangshaokun/20261017_feat_darpa_platform`，开发主目录的 `develop` 保留。后续从 develop 挑选提交，以 `cherry-pick -x` 加入 PR；前端评测 UI、应用目录、知识工具展示的对应提交分别为 `b8c87acb → b7315793`、`7a820e6e → 5bf959ff`、`f9066402 → f9c72961`，后端应用目录与研究工具修复分别为 `e10dd55d → e83f5623`、`ba936aaf → f61ca9af`。提交号不同不能单独证明功能缺失，须结合最终文件内容判断。[PR 操作记录](../../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)
+
+两套远程 main 与各自最终 PR 分支的文件内容完全一致。开发主目录的 develop 分别为前端 `f9066402`、后端 `ba936aaf`，仍有未纳入 PR 的内容：前端 15 个文件的差异包括调试台历史按应用／助手筛选、隐藏助手 URL 参数、会话范围处理及对应测试和说明；后端 5 个文件的差异为两个主助手显示名称调整成“专业版”，以及模块待办与开发说明。因此当前 develop 保留额外开发成果，main 保存这次 PR 选定的发布范围，不能直接按“develop 已落后”处理。核查没有移动分支、合并代码或重启开发服务。[Git 历史与文件差异核查](command://ssh/fayu-dev-tsk/2026-10-19-release-branch-comparison)
 
 2026-10-18 回顾 17 日几轮 PR 改写时，汤少坤明确将其理解为“在一起把这批工作的思路理清”。这补充了本人对协作过程的体验：讨论帮助组织这批工作的思路，不能仅凭多轮修改将其归为返工。本人没有逐轮评价效率，也未将本次经历推广为一般偏好。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
