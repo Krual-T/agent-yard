@@ -6,10 +6,10 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T00:03:26+08:00
+  at: 2026-10-20T00:07:10+08:00
 sources:
-  - id: owner-keep-current-plasma
-    resource: conversation://lifekernel/2026-10-20-kde-customization
+  - id: owner-desktop-customization
+    resource: conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73
     author: human:tang-shaokun
   - id: kwallet-migration-verification
     resource: command://local/2026-10-19-kwallet-migration-and-application-decryption
@@ -54,7 +54,9 @@ sources:
 
 ## 美化与升级选择
 
-2026-10-20，汤少坤了解 Plasma 6 的系统升级路线后表示“升级系统太复杂了，还是先用现在的版本吧”。当前决定是继续使用 Ubuntu 24.04.4 与 Plasma 5.27.12，暂缓系统升级，美化围绕现有版本选择兼容方案；具体主题待选。[本人选择](conversation://lifekernel/2026-10-20-kde-customization)
+2026-10-20，汤少坤了解 Plasma 6 的系统升级路线后表示“升级系统太复杂了，还是先用现在的版本吧”。当前决定是继续使用 Ubuntu 24.04.4 与 Plasma 5.27.12，暂缓系统升级，美化围绕现有版本选择兼容方案。[本人选择](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+
+随后在 KDE 桌面美化讨论中明确表示“整体我喜欢 mac 的风格”，桌面外观优先参考 macOS。具体主题与深浅色方案待选。[本人偏好](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
 
 ## 主要发现与处理建议
 
