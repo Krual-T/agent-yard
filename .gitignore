@@ -1,6 +1,7 @@
 # Machine-local agent installs. Track only LifeKernel-owned skills.
 .agents/*
 !.agents/.gitignore
+!.agents/development.md
 !.agents/skills/
 .agents/skills/*
 !.agents/skills/periodic-review/
