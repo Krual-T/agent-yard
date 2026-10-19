@@ -21,7 +21,7 @@
 * [Fayu 工作计划](fayu-work-plans.md) - 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
-* [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - RustFS 已在 ThinkPad 部署；研究、日报与个人复盘归 Wiki，收藏和有效日证据已接入对象存储
+* [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 * [LifeKernel 演进 Skill 效果评估与退役](lifekernel-evolution-effectiveness.md) - 保存量化流程的效果核查、本人未感受到收益的反馈与 2026-10-19 退役决定
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
@@ -30,5 +30,5 @@
 * [LifeKernel 模板复用与上游更新](lifekernel-template-upstream.md) - 全量范围已选定：核心、采集复盘、自动化、存储及 RustFS、产品经理与 PDF；收藏和 DSH 留私人，配置随能力，尚未接入上游
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
-* [私人收藏库与小红书增量续存](private-favorites-library.md) - 恢复三平台收藏的 RustFS 稳定路径、本地缓存、增量更新入口与覆盖限制
+* [私人收藏库与小红书增量续存](private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取

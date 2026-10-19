@@ -15,7 +15,7 @@ description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘
 
 ## 不变量
 
-1. 正式报告与本人复盘全文归 `wiki/logs/`；日证据在 `data/daily_log/YYYY/MM/DD/runs/<run_id>/`，sealed run 不可变且不参与 OKF 概念发现。轻量 review 状态与归档回执独立于 sealed manifest。
+1. 正式报告与本人复盘全文归 `wiki/logs/`；日证据归档到 RustFS 的 `data/daily_log/YYYY/MM/DD/runs/<run_id>/`，sealed run 不可变且不参与 OKF 概念发现。本地保留清单、轻量 review 状态、归档回执和未上传材料；已归档原件按需从 S3 读取。
 2. 每个周期使用独立目录，先写 `<period>/facts.md`，再写只链接该事实文件的 `<period>/analysis.md`；正文结构自由组织，最终在同目录生成 `<period>/visual.html`。
 3. 日事实读取当日 draft，必要时回查同一 run 的 raw；工作周和月事实读取日报事实；年事实读取月度事实。
 4. 禁止将下级 analysis 作为上级输入，避免总结观点继续被总结。
@@ -25,7 +25,7 @@ description: "陪伴并维护 LifeKernel 日、周、月、年的周期性复盘
 8. 若存在上一同周期稳定事实，将其作为可选期初基线。日事实只记录本日有新证据的遗留状态变化；已完成、已放弃及无变化事项保留在历史事实中，按需回查。周、月、年按各自 profile 核对跨周期遗留事项。
 9. 输出使用 `x-lifekernel.profile: periodic-review/v2`，完成后运行 finalize 和全库校验。
 10. 自动运行只有全库校验通过后才能创建本地 Git 提交；只提交本次报告事务，不 push 或改写历史。
-11. 正文引用统一使用 CommonMark 内联链接，例如 `[来源](path)`、`[事实](facts.md)`；禁止使用非 CommonMark 的脚注语法 `[^id]`。链接目标与 frontmatter 的 `sources[].resource` 使用同一相对路径。
+11. 正文引用统一使用 CommonMark 内联链接，例如 `[来源](s3://lifekernel/data/...)`、`[事实](facts.md)`；禁止使用非 CommonMark 的脚注语法 `[^id]`。链接目标与 frontmatter 的 `sources[].resource` 完全相同：已归档证据用 S3 URI，Wiki 正文及未归档材料用相对路径。
 12. 内容 profile 约束每个周期要回答的问题，不规定标题、顺序、栏目数量或逐项字段；不要为了满足模板保留空栏目或重复事实。
 13. 每个周期使用 `Asia/Shanghai` 下精确到秒的半开窗口 `[start, end)`。Scheduled 只负责在窗口闭合后触发，实际启动抖动和 Agent 对“今天、昨天、上周”的理解不得改变窗口。
 14. 2026-08-15 至 2026-10-01 日报标签沿用 `[D 08:05, D+1 08:05)`；2026-10-02 为 `[10-02 08:05, 10-02 23:30)` 过渡窗，此后为 `[D-1 23:30, D 23:30)`。周、月、年按既有日标签无缝拼接，具体范围由脚本计算，不按整24小时天数反推输入数量，也不额外补采边缘。
@@ -80,7 +80,9 @@ prepare 返回 `phase: prepared`、含 `extraction_jobs` 的 `work_context` JSON
 
 读取最终 sealed runtime 的 `run_id`、`manifest`、全部 `draft_sources`、可选 `baseline`、`facts_output` 和 `analysis_output`。新流程和旧日期 schema 2 分支的已封存 runtime 均返回 `phase: sealed`，并提供 `run_id`。日报正式 facts 的 `x-lifekernel.evidence_run` 必须原样写入 `runtime.run_id`，使欠账检查关联真正编译的 run；不得从 latest 指针推定或沿用历史 facts 的 run_id。证据不足时只回查同一 run 的 raw。周五采集还必须将团队周报入口和 Release 快照转换为 draft；缺失或内容不足写入覆盖缺口。
 
-每次 seal 成功后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，按正式 facts、review 和 latest 的实际引用归档 sealed run，保留独立的 `archive.json` 回执。归档失败保留本地证据并报告，不把存储失败写成采集 partial，不改变复盘状态。旧 sealed manifest 内的路径由读取入口映射，禁止为了搬家改写 manifest。旧 prepared 的冻结路径与字节预算保留到正常 seal，尚未完成的分片不上传为 sealed 证据。
+每次 seal 成功后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，按正式 facts、review 和 latest 的实际引用归档 sealed run，保留独立的 `archive.json` 回执，并释放已核对的本地原件。随后用 `collect_day.py --date YYYY-MM-DD --resume-only` 重新取得编译 runtime；已准备的复盘使用 `daily_review.py show`。两者将成功归档的 draft 映射成 S3 URI，不能继续读取归档前 runtime 中已释放的本地路径。归档失败保留本地证据并报告，不把存储失败写成采集 partial，不改变复盘状态。旧 sealed manifest 内的路径由读取入口映射，禁止为了搬家改写 manifest。旧 prepared 的冻结路径与字节预算保留到正常 seal，尚未完成的分片不上传为 sealed 证据。
+
+读取 S3 来源使用 `uv run scripts/object_store.py read 's3://...'`，内容经 stdout 直接进入当前阅读上下文；不为日常回查恢复整个 run 或创建持久缓存。draft 内的 raw/records 相对链接，以该 draft 的 S3 路径为基址解析，保留同一 run 范围并只取实际需要的文件。`show` 和全库校验批量读取对象元数据，缺对象或存储故障时保留状态并报告。新采集把日根已有归档补充、所选历史 run 内的补充和本地新增稿冻结到新事务的 `supplements/`；显式 reused run 优先于 latest，同名本地新稿优先于归档。其他旧 run 不混入，旧归档保持原样。
 
 `evidence_markdown` 对 `git_commit` 只在事件旁放原始 Git 记录相对链接（`../records/...json`），不重复嵌入完整 patch；原文留在 ignored 目录，主编译读取事件、必要时才沿链接回查。对话记录仍保留原有引用片段。
 

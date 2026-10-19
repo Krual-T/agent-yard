@@ -11,9 +11,9 @@ sources:
   - id: manifest
     resource: ../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/manifest.json
   - id: group
-    resource: ../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/drafts/group_开发群.md
+    resource: s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md
   - id: screenshot
-    resource: ../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/raw/images/img_v3_02164_55438890-d95f-428d-b7f2-294c67f8b4fg.png
+    resource: s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/raw/images/img_v3_02164_55438890-d95f-428d-b7f2-294c67f8b4fg.png
   - id: personal-reflection
     resource: reflection.md
 x-lifekernel:
@@ -34,11 +34,11 @@ x-lifekernel:
 
 ### 时间线
 
-- **10-03 12:52** | 飞书开发群 | 汤少坤分享一张Codex界面截图，添加菜单可见“附加 Weixin”。随后说“现在还能附带这个软件的里面的信息，我靠”，表达对界面所示能力的意外。[开发群消息](../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/drafts/group_开发群.md) [当时截图](../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/raw/images/img_v3_02164_55438890-d95f-428d-b7f2-294c67f8b4fg.png)
+- **10-03 12:52** | 飞书开发群 | 汤少坤分享一张Codex界面截图，添加菜单可见“附加 Weixin”。随后说“现在还能附带这个软件的里面的信息，我靠”，表达对界面所示能力的意外。[开发群消息](s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md) [当时截图](s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/raw/images/img_v3_02164_55438890-d95f-428d-b7f2-294c67f8b4fg.png)
 
 ### 当前状态
 
-这是本人留下的一次功能发现与分享。截图证明入口可见，未证明已成功附加微信信息、实际读取内容或形成新的工作流程；没有明确后续承诺。[开发群消息](../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/drafts/group_开发群.md) [当时截图](../../../../../../data/daily_log/2026/10/03/runs/guided-review-20261009/raw/images/img_v3_02164_55438890-d95f-428d-b7f2-294c67f8b4fg.png)
+这是本人留下的一次功能发现与分享。截图证明入口可见，未证明已成功附加微信信息、实际读取内容或形成新的工作流程；没有明确后续承诺。[开发群消息](s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md) [当时截图](s3://lifekernel/data/daily_log/2026/10/03/runs/guided-review-20261009/raw/images/img_v3_02164_55438890-d95f-428d-b7f2-294c67f8b4fg.png)
 
 本人于10月8日回忆2—7日“好像都没开会”，没有补充本日其他经过；10月9日选择结束2、3日并继续后几天。本轮未新增主观体验，不据此补写假期活动或工具使用结果。[本人回述与收尾](reflection.md)
 

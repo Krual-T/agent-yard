@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["boto3>=1.40,<2"]
 # ///
-"""LifeKernel's local S3 upload and recovery entry point. Credentials stay outside Git."""
+"""LifeKernel's S3 upload, direct read and export entry point. Credentials stay outside Git."""
 
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path, PurePosixPath
+import sys
 import tempfile
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 import boto3
 from botocore.config import Config
@@ -46,11 +47,36 @@ def key_path(value: str, bucket: str) -> tuple[str, str | None]:
         uri = urlsplit(value)
         if uri.netloc != bucket:
             raise ValueError(f"URI bucket must be {bucket}")
-        value = uri.path.lstrip("/")
+        value = unquote(uri.path.lstrip("/"))
         version = parse_qs(uri.query).get("versionId", [None])[0]
     if not value or value.startswith("/") or ".." in PurePosixPath(value).parts:
         raise ValueError("key must be a nonempty relative object path without '..'")
     return value, version
+
+
+def object_uri(bucket: str, key: str, version: str | None = None) -> str:
+    uri = f"s3://{bucket}/{quote(key, safe='/')}"
+    return uri + (f"?versionId={quote(version, safe='')}" if version else "")
+
+
+def read(s3, bucket: str, key: str, output, version: str | None = None) -> dict:
+    """Stream an object into the caller's output without creating a local copy."""
+    response = s3.get_object(Bucket=bucket, Key=key, **({"VersionId": version} if version else {}))
+    size = 0
+    try:
+        for chunk in response["Body"].iter_chunks(1024 * 1024):
+            output.write(chunk)
+            size += len(chunk)
+        if size != response["ContentLength"]:
+            raise IOError(f"incomplete read: {key}")
+    finally:
+        response["Body"].close()
+    return {"key": key, "bytes": size, "version_id": response.get("VersionId")}
+
+
+def stat(s3, bucket: str, key: str, version: str | None = None) -> dict:
+    response = s3.head_object(Bucket=bucket, Key=key, **({"VersionId": version} if version else {}))
+    return {"key": key, "bytes": response["ContentLength"], "version_id": response.get("VersionId")}
 
 
 def put(s3, bucket: str, source: Path, key: str, immutable: bool = False) -> dict:
@@ -75,13 +101,13 @@ def put(s3, bucket: str, source: Path, key: str, immutable: bool = False) -> dic
             finally:
                 existing["Body"].close()
             version = existing.get("VersionId")
-            uri = f"s3://{bucket}/{key}" + (f"?versionId={quote(version, safe='')}" if version else "")
+            uri = object_uri(bucket, key, version)
             return {"key": key, "version_id": version, "uri": uri, "unchanged": True}
     with source.open("rb") as stream:
         options = {"IfNoneMatch": "*"} if immutable else {}
         response = s3.put_object(Bucket=bucket, Key=key, Body=stream, **options)
     version = response.get("VersionId")
-    uri = f"s3://{bucket}/{key}" + (f"?versionId={quote(version, safe='')}" if version else "")
+    uri = object_uri(bucket, key, version)
     return {"key": key, "version_id": version, "bytes": source.stat().st_size, "uri": uri}
 
 
@@ -126,6 +152,10 @@ def main() -> None:
     download.add_argument("key")
     download.add_argument("destination", type=Path)
     download.add_argument("--version-id")
+    for name in ("read", "stat"):
+        command = commands.add_parser(name, help="read an object to stdout" if name == "read" else "inspect an object")
+        command.add_argument("key", **({"nargs": "+"} if name == "stat" else {}))
+        command.add_argument("--version-id")
     tree = commands.add_parser("upload-tree")
     tree.add_argument("source", type=Path)
     tree.add_argument("prefix")
@@ -152,6 +182,17 @@ def main() -> None:
     elif args.command == "get":
         key, version = key_path(args.key, bucket)
         result = get(s3, bucket, key, args.destination, args.version_id or version)
+    elif args.command in {"read", "stat"}:
+        if args.command == "read":
+            key, version = key_path(args.key, bucket)
+            read(s3, bucket, key, sys.stdout.buffer, args.version_id or version)
+            return
+        def inspect(value):
+            key, version = key_path(value, bucket)
+            return stat(s3, bucket, key, args.version_id or version)
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(inspect, args.key))
+        result = results[0] if len(results) == 1 else results
     else:
         prefix, _ = key_path(args.prefix, bucket)
         prefix = prefix.rstrip("/") + "/"

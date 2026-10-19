@@ -7,10 +7,12 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 from zoneinfo import ZoneInfo
 
 import yaml
@@ -172,6 +174,8 @@ def reflection_path(report_root: Path, target: date) -> Path:
 def resolve_stored_path(project: Path, value: str | Path) -> Path:
     """Relocate known archived paths without changing a sealed manifest's bytes."""
     raw = str(value)
+    if re.match(r"^[a-z][a-z0-9+.-]*://", raw, re.I):
+        raise ValueError("a resource URI is not a local evidence path")
     for prefix in ("feishu/logs/", "wiki/logs/", "data/daily_log/"):
         marker = "/" + prefix
         if raw.startswith(prefix):
@@ -194,6 +198,102 @@ def resolve_stored_path(project: Path, value: str | Path) -> Path:
     return project / value
 
 
+def _object_reference(resource: str) -> tuple[str, str, str | None]:
+    uri = urlsplit(resource)
+    key = unquote(uri.path.lstrip("/"))
+    query = parse_qs(uri.query, keep_blank_values=True)
+    if (uri.scheme != "s3" or not uri.netloc or not key or uri.fragment
+            or ".." in Path(key).parts or key.startswith("/")
+            or set(query) - {"versionId"} or len(query.get("versionId", [])) > 1):
+        raise ValueError(f"invalid evidence object URI: {resource}")
+    return uri.netloc, key, query.get("versionId", [None])[0]
+
+
+def archived_resource(project: Path, path: Path) -> str | None:
+    """Map only successfully archived inventory entries or supplements to S3."""
+    project = project.resolve()
+    path = resolve_stored_path(project, path).resolve()
+    root = project / "data/daily_log"
+    if not path.is_relative_to(root):
+        return None
+    parts = path.relative_to(root).parts
+    if len(parts) < 5:
+        return None
+    try:
+        day = date.fromisoformat("-".join(parts[:3]))
+    except ValueError:
+        return None
+    day_root = root.joinpath(*parts[:3])
+    receipt_path = day_root / "archive.json"
+    if not receipt_path.is_file():
+        return None
+    receipt = load_json(receipt_path)
+    if receipt.get("day") != day.isoformat():
+        raise ValueError(f"archive receipt date mismatch: {receipt_path}")
+    key = path.relative_to(project).as_posix()
+    if parts[3] == "supplements":
+        record = next((item for item in receipt.get("supplements", []) if item.get("key") == key), None)
+        resource = record.get("uri") if record else None
+    elif parts[3] == "runs" and len(parts) >= 6:
+        prefix = day_root.relative_to(project).as_posix() + "/runs/" + parts[4]
+        record = next((item for item in receipt.get("runs", [])
+                       if item.get("run_id") == parts[4] and item.get("prefix") == prefix), None)
+        if not record or not record.get("archived_at"):
+            return None
+        bucket, manifest_key, version = _object_reference(record["manifest"])
+        if bucket != receipt.get("bucket") or manifest_key != prefix + "/manifest.json" or not version:
+            raise ValueError(f"archive receipt manifest mismatch: {receipt_path}")
+        if parts[5:] == ("manifest.json",):
+            resource = record["manifest"]
+        else:
+            manifest = load_json(day_root / "runs" / parts[4] / "manifest.json")
+            if (manifest.get("run_id") != parts[4] or manifest.get("date") != day.isoformat()
+                    or manifest.get("status") not in {"complete", "partial"}):
+                raise ValueError(f"archive run does not match sealed evidence: {prefix}")
+            relative = "/".join(parts[5:])
+            if not any(item.get("path") == relative for item in manifest.get("files", [])):
+                return None
+            resource = f"s3://{bucket}/{quote(key, safe='/')}"
+    else:
+        return None
+    if not resource:
+        return None
+    bucket, saved_key, version = _object_reference(resource)
+    if bucket != receipt.get("bucket") or saved_key != key or (parts[3] == "supplements" and not version):
+        raise ValueError(f"archive receipt object mismatch: {receipt_path}")
+    return f"s3://{bucket}/{quote(key, safe='/')}" + (f"?versionId={quote(version, safe='')}" if version else "")
+
+
+def archived_source_path(project: Path, resource: str) -> Path:
+    """Validate an S3 reference against the local receipt and sealed inventory."""
+    reference = _object_reference(resource)
+    path = project.resolve() / reference[1]
+    expected = archived_resource(project, path)
+    if expected is None or _object_reference(expected) != reference:
+        raise ValueError(f"source is not a recorded archive object: {resource}")
+    return path
+
+
+def stat_archived_resources(project: Path, resources: dict[str, int | None]) -> None:
+    """Check referenced object metadata in one process, without downloading originals."""
+    if not resources:
+        return
+    uris = list(resources)
+    result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"), "stat", *uris],
+                            cwd=project, capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError(f"archived evidence unavailable: {result.stderr.strip() or 'object stat failed'}")
+    records = json.loads(result.stdout)
+    records = records if isinstance(records, list) else [records]
+    if len(records) != len(uris):
+        raise ValueError("object stat returned an incomplete response")
+    for uri, record in zip(uris, records):
+        _, key, version = _object_reference(uri)
+        if (record.get("key") != key or (version and record.get("version_id") != version)
+                or (resources[uri] is not None and record.get("bytes") != resources[uri])):
+            raise ValueError(f"archived evidence metadata mismatch: {uri}")
+
+
 def relocated_evidence(manifest: dict, project: Path, report: Path) -> dict:
     """Return a read context in the current layout, leaving the saved record intact."""
     target = date.fromisoformat(manifest["date"])
@@ -203,8 +303,9 @@ def relocated_evidence(manifest: dict, project: Path, report: Path) -> dict:
     result["draft_sources"] = []
     for source in manifest.get("draft_sources", []):
         path = resolve_stored_path(project, source["path"])
-        result["draft_sources"].append({**source, "path": project_relative(path, project),
-                                         "resource": relative_resource(path, facts)})
+        resource = archived_resource(project, path)
+        result["draft_sources"].append({**source, "path": resource or project_relative(path, project),
+                                         "resource": resource or relative_resource(path, facts)})
     if manifest.get("baseline"):
         baseline = dict(manifest["baseline"])
         if baseline.get("path"):

@@ -1,212 +1,100 @@
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { acquireLock, coverageFrom, loadLibrary, writeJsonl } from "./library.mjs";
+import { coverageFrom, validateLibrary } from "./library.mjs";
 
-const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== "--root")) {
-  throw new Error("用法：node data/favorites/build-index.mjs [--root <缓存目录>]");
-}
-const libraryRoot = args.length ? path.resolve(args[1]) : path.dirname(fileURLToPath(import.meta.url));
-const viewsRoot = path.join(libraryRoot, "views");
-const xiaohongshuView = path.join(
-  viewsRoot,
-  "platform-summaries",
-  "xiaohongshu-current.md",
-);
-
-const cacheLock = path.join(libraryRoot, ".sync.lock");
-acquireLock(cacheLock, libraryRoot);
-try {
-const state = loadLibrary(libraryRoot, { ignoreLock: true });
-const snapshotDate = state.manifest.batches.at(-1).snapshot_date;
-const { platformCoverage, sourceSnapshots } = coverageFrom(state.manifest);
-const xiaohongshuItems = state.files["xhs/items.jsonl"]
-  .sort((a, b) => b.snapshot_batch.localeCompare(a.snapshot_batch)
-    || (a.sequence ?? Infinity) - (b.sequence ?? Infinity));
-const douyinItems = state.files["douyin/items.jsonl"];
-const bilibiliWorks = state.files["bilibili/items.jsonl"];
-
-const normalized = [
-  ...xiaohongshuItems.map((item) => ({
-    id: `xiaohongshu:${item.note_id}`,
-    platform: "xiaohongshu",
-    snapshot_date: item.snapshot_date,
-    source_sequence: item.sequence ?? null,
-    platform_item_id: item.note_id,
-    title: item.title ?? null,
-    description: null,
-    author: item.author ?? null,
-    author_id: item.author_id ?? null,
-    content_type: item.content_type ?? null,
-    category: item.category ?? null,
-    availability: item.availability ?? null,
-    published_date: null,
-    favorited_date: null,
-    metrics: { likes: item.likes ?? null, ...(item.likes_display != null ? { likes_display: item.likes_display } : {}) },
-    collection: null,
-  })),
-  ...douyinItems.map((item) => ({
-    id: `douyin:${item.work_id}`,
-    platform: "douyin",
-    snapshot_date: item.snapshot_date,
-    source_sequence: item.sequence,
-    platform_item_id: item.work_id,
-    title: item.description || "（无描述）",
-    description: item.description || null,
-    author: item.author,
-    author_id: item.author_id,
-    content_type: item.content_type,
-    category: item.category,
-    availability: "available",
-    published_date: item.published_date,
-    favorited_date: null,
-    metrics: {
-      likes: item.likes,
-      collects: item.collects,
-      comments: item.comments,
-      shares: item.shares,
-    },
-    collection: null,
-  })),
-  ...bilibiliWorks.map((item) => ({
-    id: `bilibili:${item.bvid}`,
-    platform: "bilibili",
-    snapshot_date: item.snapshot_date,
-    source_sequence: item.sequence,
-    source_sequences: item.source_sequences,
-    platform_item_id: item.bvid,
-    title: item.title,
-    description: item.intro || null,
-    author: item.author || null,
-    author_id: item.author_id,
-    content_type: item.content_type,
-    category: item.category,
-    availability:
-      item.details_available === false
-        ? "unavailable"
-        : item.invalid
-          ? "invalid"
-          : "available",
-    published_date: item.published_date,
-    favorited_date: item.favorited_date,
-    metrics: {
-      plays: item.plays,
-      collects: item.collects,
-      danmaku: item.danmaku,
-    },
-    collection: item.collections,
-  })),
-];
-
-if (new Set(normalized.map((record) => record.id)).size !== normalized.length) {
-  throw new Error("统一索引中存在重复的平台项目 ID");
-}
-
-writeJsonl(path.join(libraryRoot, "index", "current.jsonl"), normalized);
-
-const availabilityCounts = normalized.reduce((counts, item) => {
-  const status = item.availability ?? "unknown";
-  counts[status] = (counts[status] ?? 0) + 1;
-  return counts;
-}, {});
-
-const manifest = {
-  library: "lifekernel-private-favorites",
-  snapshot_date: snapshotDate,
-  mode: "incremental-merge",
-  generated_at: new Date().toISOString(),
-  git_policy: "object-store-source-ignored-local-cache",
-  indexed_records: normalized.length,
-  availability: availabilityCounts,
-  availability_scope: "各条来源日期的记录状态；不是当前全量可用性核验，未提供状态记为 unknown",
-  merge_policy: "按日期升序、同平台 ID 新记录整条覆盖旧记录（包括 null）；未观察旧项保留，不推断删除或失效",
-  platform_coverage: platformCoverage,
-  source_snapshots: sourceSnapshots,
-  indexed_by_platform: {
-    xiaohongshu: xiaohongshuItems.length,
-    douyin: douyinItems.length,
-    bilibili: bilibiliWorks.length,
-  },
-};
-fs.writeFileSync(
-  path.join(libraryRoot, "index", "manifest.json"),
-  `${JSON.stringify(manifest, null, 2)}\n`,
-  "utf8",
-);
-
-function cell(value) {
-  return String(value ?? "未知").replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/\|/g, "&#124;").replace(/[\r\n]+/g, " ");
-}
-
-const overview = `# 三平台收藏库概览
-
-- 最新输入快照日期：${snapshotDate}（各条记录保留自身来源日期）
-- 统一索引：\`index/current.jsonl\`
-- 索引记录：${normalized.length} 条
-- 历史来源标记可用：${availabilityCounts.available ?? 0} 条
-- 历史来源标记失效：${availabilityCounts.invalid ?? 0} 条
-- 历史来源标记详情不可访问：${availabilityCounts.unavailable ?? 0} 条
-- 可用性未知：${availabilityCounts.unknown ?? 0} 条
-- 合并口径：新记录覆盖同 ID 旧记录，未观察旧项保留；不代表当前收藏全量或当前可用性核验
-- 存储边界：平台数据与采集清单以 RustFS 已发布对象版本为准；本地数据、索引与视图为缓存，不含 Cookie、token、封面或媒体地址
-
-## 平台覆盖
-
-| 平台 | 累计去重索引 | 最新来源日期 | 该次采集模式 | 该次精度限制 |
-| --- | ---: | --- | --- | --- |
-${Object.entries(manifest.indexed_by_platform).map(([platform, count]) => {
-  const coverage = platformCoverage[platform] ?? {};
-  return `| ${platform} | ${count} | ${cell(coverage.snapshot_date)} | ${cell(coverage.mode)} | ${cell(coverage.precision_limit)} |`;
-}).join("\n")}
-
-每次采集的页面显示数、观察数、新增数和边界 ID 见 \`index/manifest.json\` 的 \`source_snapshots\`；平台覆盖字段仅属于标注日期的那次采集，不是累计索引统计。
-
-## 使用方式
-
-1. 从 \`index/current.jsonl\` 按当前目标检索和跨平台聚合。
-2. 在 \`views/platform-summaries/\` 阅读平台概览与完整可读清单。
-3. 需要形成判断时，只少量读取高相关候选的正文或作品详情。
-4. 把真正要阅读、试验或决策的少量内容写入 \`queues/\`，不要再建立无限增长的待读列表。
-5. 经核实形成长期价值的结论，另行取得批准后再写入 Wiki；原始收藏不进入 Wiki。
-
-## 精度限制
-
-- 所有主题分类都基于标题或列表描述，只适合初筛。
-- 收藏不等于认可，平台热度不等于可信度。
-- 未重新观察的历史记录不能据此认定仍在收藏或仍可访问；未知字段保留 null。
-`;
-fs.mkdirSync(path.dirname(xiaohongshuView), { recursive: true });
-fs.writeFileSync(path.join(viewsRoot, "overview.md"), overview, "utf8");
-fs.writeFileSync(xiaohongshuView, `# 小红书收藏合并清单
-
-- 累计去重记录：${xiaohongshuItems.length}
-- 最新小红书来源日期：${platformCoverage.xiaohongshu?.snapshot_date ?? "未知"}
-- 按 note_id 新覆盖旧，未观察旧项保留；不是当前全量收藏或可用性核验。
-- 未知字段显示“未知”，分类仅用于列表初筛，不代表正文判断。
-
-| 来源日期 | 原序号 | 标题 | 作者 | 作者 ID | 类型 | 点赞数 | 笔记 ID | 分类 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-${xiaohongshuItems.map((item) => `| ${[
-  item.snapshot_date, item.sequence, item.title, item.author, item.author_id,
-  item.content_type, item.likes_display ?? item.likes, item.note_id, item.category,
-].map(cell).join(" | ")} |`).join("\n")}
-`, "utf8");
-
-process.stdout.write(
-  `${JSON.stringify({
-    snapshot_date: snapshotDate,
-    indexed_records: normalized.length,
-    availability: availabilityCounts,
-    platforms: {
+// Build a queryable view in memory. Reading never publishes an index or local cache.
+export function buildIndex(state) {
+  validateLibrary(state);
+  const { platformCoverage, sourceSnapshots } = coverageFrom(state.manifest);
+  const xiaohongshuItems = [...state.files["xhs/items.jsonl"]]
+    .sort((a, b) => b.snapshot_batch.localeCompare(a.snapshot_batch)
+      || (a.sequence ?? Infinity) - (b.sequence ?? Infinity));
+  const douyinItems = state.files["douyin/items.jsonl"];
+  const bilibiliWorks = state.files["bilibili/items.jsonl"];
+  const records = [
+    ...xiaohongshuItems.map((item) => ({
+      id: `xiaohongshu:${item.note_id}`,
+      platform: "xiaohongshu",
+      snapshot_date: item.snapshot_date,
+      source_sequence: item.sequence ?? null,
+      platform_item_id: item.note_id,
+      title: item.title ?? null,
+      description: null,
+      author: item.author ?? null,
+      author_id: item.author_id ?? null,
+      content_type: item.content_type ?? null,
+      category: item.category ?? null,
+      availability: item.availability ?? null,
+      published_date: null,
+      favorited_date: null,
+      metrics: { likes: item.likes ?? null, ...(item.likes_display != null ? { likes_display: item.likes_display } : {}) },
+      collection: null,
+    })),
+    ...douyinItems.map((item) => ({
+      id: `douyin:${item.work_id}`,
+      platform: "douyin",
+      snapshot_date: item.snapshot_date,
+      source_sequence: item.sequence,
+      platform_item_id: item.work_id,
+      title: item.description || "（无描述）",
+      description: item.description || null,
+      author: item.author,
+      author_id: item.author_id,
+      content_type: item.content_type,
+      category: item.category,
+      availability: "available",
+      published_date: item.published_date,
+      favorited_date: null,
+      metrics: { likes: item.likes, collects: item.collects, comments: item.comments, shares: item.shares },
+      collection: null,
+    })),
+    ...bilibiliWorks.map((item) => ({
+      id: `bilibili:${item.bvid}`,
+      platform: "bilibili",
+      snapshot_date: item.snapshot_date,
+      source_sequence: item.sequence,
+      source_sequences: item.source_sequences,
+      platform_item_id: item.bvid,
+      title: item.title,
+      description: item.intro || null,
+      author: item.author || null,
+      author_id: item.author_id,
+      content_type: item.content_type,
+      category: item.category,
+      availability: item.details_available === false ? "unavailable" : item.invalid ? "invalid" : "available",
+      published_date: item.published_date,
+      favorited_date: item.favorited_date,
+      metrics: { plays: item.plays, collects: item.collects, danmaku: item.danmaku },
+      collection: item.collections,
+    })),
+  ];
+  if (new Set(records.map((record) => record.id)).size !== records.length) {
+    throw new Error("统一索引中存在重复的平台项目 ID");
+  }
+  const availability = records.reduce((counts, item) => {
+    const status = item.availability ?? "unknown";
+    counts[status] = (counts[status] ?? 0) + 1;
+    return counts;
+  }, {});
+  return { records, manifest: {
+    library: "lifekernel-private-favorites",
+    snapshot_date: state.manifest.batches.at(-1).snapshot_date,
+    mode: "incremental-merge",
+    indexed_records: records.length,
+    availability,
+    availability_scope: "各条来源日期的记录状态；不是当前全量可用性核验，未提供状态记为 unknown",
+    merge_policy: "按日期升序、同平台 ID 新记录整条覆盖旧记录（包括 null）；未观察旧项保留，不推断删除或失效",
+    platform_coverage: platformCoverage,
+    source_snapshots: sourceSnapshots,
+    indexed_by_platform: {
       xiaohongshu: xiaohongshuItems.length,
       douyin: douyinItems.length,
       bilibili: bilibiliWorks.length,
     },
-  })}\n`,
-);
-} finally {
-  fs.unlinkSync(cacheLock);
+  } };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.stderr.write("收藏已改为直接查询 RustFS：node data/favorites/sync.mjs list | query <关键词> | status\n");
+  process.exitCode = 2;
 }

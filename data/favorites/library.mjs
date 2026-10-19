@@ -10,7 +10,7 @@ export const dataFiles = platforms.flatMap(({ directory, extras }) =>
   ["items", ...extras].map((name) => `${directory}/${name}.jsonl`));
 const batchPattern = /^\d{4}-\d{2}-\d{2}(?:--\d{3})?$/;
 
-export function acquireLock(file, root, recover = false) {
+export function acquireLock(file, input) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file)) {
     let active = true;
@@ -20,20 +20,23 @@ export function acquireLock(file, root, recover = false) {
       try { process.kill(lock.pid, 0); }
       catch (error) { if (error.code === "ESRCH") active = false; else throw error; }
     } catch (error) { throw new Error(`无法确认锁状态：${file} (${error.message})`); }
-    if (active) throw new Error(`另一收藏读写进程仍在运行：${file}`);
-    if (!recover) throw new Error("上次读写中断；先运行 sync.mjs pull 恢复已发布缓存");
-    fs.unlinkSync(file);
+    if (active) throw new Error(`另一收藏写入进程仍在运行：${file}`);
+    throw new Error(`上次收藏写入已中断；status 可查询已发布批次。确认原进程退出后移除锁文件再重试：${file}`);
   }
   const descriptor = fs.openSync(file, "wx", 0o600);
-  fs.writeFileSync(descriptor, JSON.stringify({ pid: process.pid, cache_root: root }));
+  fs.writeFileSync(descriptor, JSON.stringify({ pid: process.pid, input }));
   fs.closeSync(descriptor);
 }
 
-export function readJsonl(file) {
-  return fs.readFileSync(file, "utf8").split(/\r?\n/).filter((line) => line.trim()).map((line, index) => {
+export function parseJsonl(text, source) {
+  return text.toString().split(/\r?\n/).filter((line) => line.trim()).map((line, index) => {
     try { return JSON.parse(line); }
-    catch (error) { throw new Error(`${file}:${index + 1}: ${error.message}`); }
+    catch (error) { throw new Error(`${source}:${index + 1}: ${error.message}`); }
   });
+}
+
+export function readJsonl(file) {
+  return parseJsonl(fs.readFileSync(file), file);
 }
 
 export function writeJson(file, value) {
@@ -172,19 +175,32 @@ export function validateManifest(manifest, published = false) {
   }
 }
 
-export function loadLibrary(root, { ignoreLock = false } = {}) {
-  if (!ignoreLock && fs.existsSync(path.join(root, ".sync.lock"))) {
-    throw new Error("收藏缓存正在同步或上次同步中断；请等待完成，或用 sync.mjs pull 恢复");
+export function validateLibrary(state) {
+  const { manifest, files } = state;
+  validateManifest(manifest);
+  for (const [file, info] of Object.entries(manifest.files)) {
+    if (!Array.isArray(files[file]) || files[file].length !== info.records) {
+      throw new Error(`${file}: 数据与发布清单的记录数不符`);
+    }
   }
+  for (const platform of platforms) validateItems(files[`${platform.directory}/items.jsonl`], platform, platform.directory, true);
+  return state;
+}
+
+// This loader is used only for an explicitly supplied migration/export directory.
+export function loadLibrary(root) {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
   validateManifest(manifest);
   const files = {};
-  for (const [file, info] of Object.entries(manifest.files)) {
-    const rows = readJsonl(path.join(root, file));
-    if (rows.length !== info.records) throw new Error(`${file}: 缓存不完整，请运行 sync.mjs pull`);
-    files[file] = rows;
-  }
-  for (const platform of platforms) validateItems(files[`${platform.directory}/items.jsonl`], platform, platform.directory, true);
+  for (const file of Object.keys(manifest.files)) files[file] = readJsonl(path.join(root, file));
+  return validateLibrary({ manifest, files });
+}
+
+export function libraryFromObjects(manifest, read) {
+  validateManifest(manifest, true);
+  const files = {};
+  for (const [file, info] of Object.entries(manifest.files)) files[file] = parseJsonl(read(info.uri), info.uri);
+  validateLibrary({ manifest, files });
   return { manifest, files };
 }
 

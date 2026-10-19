@@ -11,9 +11,9 @@ sources:
   - id: manifest
     resource: ../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/manifest.json
   - id: project-dialogue-1
-    resource: ../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md
+    resource: s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md
   - id: project-dialogue-2
-    resource: ../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md
+    resource: s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md
   - id: personal-reflection
     resource: reflection.md
 x-lifekernel:
@@ -34,26 +34,26 @@ x-lifekernel:
 
 ### 时间线
 
-- **15:46**，汤少坤要求项目继续、回到主线。助手起初仍将跑通项目和发展两个论文模块绑定。[继续项目](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **18:40—18:41**，本人明确纠正：蓝藻项目是与水利部方面合作、需要向对方交付的工作，可以改变的是毕业论文方向。助手承认混同目标，改为按效果和交付需求推进模型库、路由及集成，不将两个论文模块作为项目继续的门槛。[本人纠正](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **18:47**，本人在讨论特征提取器后，批准先试 ResNet-18 加小头。[试运行选择](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **15:46**，汤少坤要求项目继续、回到主线。助手起初仍将跑通项目和发展两个论文模块绑定。[继续项目](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **18:40—18:41**，本人明确纠正：蓝藻项目是与水利部方面合作、需要向对方交付的工作，可以改变的是毕业论文方向。助手承认混同目标，改为按效果和交付需求推进模型库、路由及集成，不将两个论文模块作为项目继续的门槛。[本人纠正](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **18:47**，本人在讨论特征提取器后，批准先试 ResNet-18 加小头。[试运行选择](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
 
 ### 当前状态
 
-项目继续推进，论文方向可另行调整；这项区分不表示毕业选题已经定下。当天先尝试三位固定专家的选择，沿用已有数据和专家权重。[主线与实施选择](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+项目继续推进，论文方向可另行调整；这项区分不表示毕业选题已经定下。当天先尝试三位固定专家的选择，沿用已有数据和专家权重。[主线与实施选择](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
 
 ## 主题: 从简化训练回到原方案，再排查路由效果
 
 ### 时间线
 
-- **18:57**，助手报告冻结 ResNet-18、单阶段 KL 软监督的六日期开发交叉验证低于混合模型，已保存权重和选专家推理入口，最终测试尚未使用。[初次结果](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **20:58—21:09**，本人要求从第一性原理分析未达目标的原因。助手报告部分图上三专家都弱于混合模型、错误选择的损失较大，提出默认使用混合模型并预测切换收益；本人否定该方案，明确项目主线是选对已有专家、逼近理论上限。[目标纠偏](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **21:11—21:18**，本人指出训练被简化，要求回忆原方案。助手承认遗漏简单样本第一阶段、全量低学习率第二阶段及收益差加权监督，先前成绩只能代表简化配置。本人随后批准恢复课程和收益感知训练，混合模型保留为对照。[方案恢复](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **21:26—21:30**，助手报告恢复课程后的改善有限；本人提出 SigLIP 解冻适配或 DeepLab 编码器候选，并批准 SigLIP 2 部分解冻与 MiT-B3 对照，仍保持三位固定专家和两阶段训练。[特征适配选择](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **21:58—22:23**，助手报告两路结果仍不理想。本人要求继续查原因；助手重放后报告跨日期泛化落差，且发现第二阶段选模强制至少微调一轮、未保留微调前模型。修复后允许选择阶段一，并提出完整错选代价监督和场景表征预训练，本人批准推进。[诊断与修复](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- 审阅助手指出阶段切换同时改变样本、学习率、解冻和精度，不能单独归因于解冻；旧部署一致性检查只看单图 logits 容差，尚未覆盖完整路径的专家 Top-1 一致。提出补诊断与完整路径核对，未将这些建议写成已完成。[审阅限制](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
+- **18:57**，助手报告冻结 ResNet-18、单阶段 KL 软监督的六日期开发交叉验证低于混合模型，已保存权重和选专家推理入口，最终测试尚未使用。[初次结果](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **20:58—21:09**，本人要求从第一性原理分析未达目标的原因。助手报告部分图上三专家都弱于混合模型、错误选择的损失较大，提出默认使用混合模型并预测切换收益；本人否定该方案，明确项目主线是选对已有专家、逼近理论上限。[目标纠偏](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **21:11—21:18**，本人指出训练被简化，要求回忆原方案。助手承认遗漏简单样本第一阶段、全量低学习率第二阶段及收益差加权监督，先前成绩只能代表简化配置。本人随后批准恢复课程和收益感知训练，混合模型保留为对照。[方案恢复](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **21:26—21:30**，助手报告恢复课程后的改善有限；本人提出 SigLIP 解冻适配或 DeepLab 编码器候选，并批准 SigLIP 2 部分解冻与 MiT-B3 对照，仍保持三位固定专家和两阶段训练。[特征适配选择](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **21:58—22:23**，助手报告两路结果仍不理想。本人要求继续查原因；助手重放后报告跨日期泛化落差，且发现第二阶段选模强制至少微调一轮、未保留微调前模型。修复后允许选择阶段一，并提出完整错选代价监督和场景表征预训练，本人批准推进。[诊断与修复](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- 审阅助手指出阶段切换同时改变样本、学习率、解冻和精度，不能单独归因于解冻；旧部署一致性检查只看单图 logits 容差，尚未覆盖完整路径的专家 Top-1 一致。提出补诊断与完整路径核对，未将这些建议写成已完成。[审阅限制](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
 
-助手当时报告的开发成绩如下；均为其完成声明，本次复盘没有独立重跑，不能与最终测试混用。[开发结果](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+助手当时报告的开发成绩如下；均为其完成声明，本次复盘没有独立重跑，不能与最终测试混用。[开发结果](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
 
 | 方案 | 前景 IoU | 背景 IoU | mIoU |
 | --- | ---: | ---: | ---: |
@@ -67,20 +67,20 @@ x-lifekernel:
 
 ### 当前状态
 
-课程遗漏与选模缺陷分别得到识别并报告修复，开发成绩逐步变化但仍低于混合模型。跨日期泛化是材料支持的一部分解释，不能把全部差距归于特征、解冻或单一实现错误，也不能用简化配置否定原方案。[结果与边界](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [审查](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
+课程遗漏与选模缺陷分别得到识别并报告修复，开发成绩逐步变化但仍低于混合模型。跨日期泛化是材料支持的一部分解释，不能把全部差距归于特征、解冻或单一实现错误，也不能用简化配置否定原方案。[结果与边界](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [审查](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
 
 ## 主题: 判断是否学会选择，以及预训练中断
 
 ### 时间线
 
-- **22:23**，本人要求统计专家选择方差，判断路由是否真正学会选。助手随后安排条件置乱、对照和选择分布分析，强调切换率不能独立证明有效学习。[本人要求](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **22:48**，助手报告完整代价组对三位专家的选择次数为625、717、332，186张源图中168张在增强条件改变时换过专家；但保留条件频次和同源关联的1000次整组置乱平均前景 IoU 为76.56%，实际为76.25%，未检出可靠逐图匹配的额外收益。该参考分布不是性能置信区间，也不证明路由绝对没有学习能力。[选择分析](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- 晚间助手准备基于训练集821张原图、7389个增强视图的场景预训练，训练集内作日期拆分，后续只给路由加载编码器。实现过程中报告缓存预分配以降低内存峰值，审阅又发现全缓存有限值检查仍可能产生大临时张量；本地改为逐批检查，远端运行仍是旧检查方式。[预训练与内存问题](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
-- **22:41—22:48**，助手报告特征提取最后可见进度6408/7389，随后 SSH 握手超时、小文件传输挂起，第三组没有结果。内存压力和网络均为可能原因；未取得现场，不能确定 OOM、进程退出或缓存完成。记录保留恢复建议，未证明恢复已执行，也未重复启动。[阻塞](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [恢复边界](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
+- **22:23**，本人要求统计专家选择方差，判断路由是否真正学会选。助手随后安排条件置乱、对照和选择分布分析，强调切换率不能独立证明有效学习。[本人要求](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- **22:48**，助手报告完整代价组对三位专家的选择次数为625、717、332，186张源图中168张在增强条件改变时换过专家；但保留条件频次和同源关联的1000次整组置乱平均前景 IoU 为76.56%，实际为76.25%，未检出可靠逐图匹配的额外收益。该参考分布不是性能置信区间，也不证明路由绝对没有学习能力。[选择分析](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+- 晚间助手准备基于训练集821张原图、7389个增强视图的场景预训练，训练集内作日期拆分，后续只给路由加载编码器。实现过程中报告缓存预分配以降低内存峰值，审阅又发现全缓存有限值检查仍可能产生大临时张量；本地改为逐批检查，远端运行仍是旧检查方式。[预训练与内存问题](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
+- **22:41—22:48**，助手报告特征提取最后可见进度6408/7389，随后 SSH 握手超时、小文件传输挂起，第三组没有结果。内存压力和网络均为可能原因；未取得现场，不能确定 OOM、进程退出或缓存完成。记录保留恢复建议，未证明恢复已执行，也未重复启动。[阻塞](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [恢复边界](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
 
 ### 当前状态
 
-选择分散尚未转化为可靠的逐图匹配收益；场景预训练已报告启动，但当天可见记录停在连接异常。继续前需要确认旧进程、缓存和连接状态，不能将启动计为完成或直接重开任务。[选择结果](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [阻塞现场](../../../../../../data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
+选择分散尚未转化为可靠的逐图匹配收益；场景预训练已报告启动，但当天可见记录停在连接异常。继续前需要确认旧进程、缓存和连接状态，不能将启动计为完成或直接重开任务。[选择结果](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [阻塞现场](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
 
 ## 本人对协作经历的回述
 

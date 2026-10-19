@@ -49,6 +49,16 @@ class DailyReviewTests(unittest.TestCase):
     def prepare(self):
         return review.prepare_review(self.project, self.bundle, self.target)
 
+    def sources_for_run(self, run: Path):
+        # A real new collection snapshots its sources into its own immutable run.
+        run.mkdir(parents=True, exist_ok=True)
+        sources = []
+        for source in self.evidence["draft_sources"]:
+            destination = run / Path(source["path"]).name
+            destination.write_bytes(Path(source["path"]).read_bytes())
+            sources.append({**source, "path": str(destination)})
+        return sources
+
     def close(self):
         reflection = reflection_path(self.bundle, self.target)
         reflection.parent.mkdir(parents=True, exist_ok=True)
@@ -192,7 +202,8 @@ class DailyReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new, complete"):
             review.refresh_evidence(self.project, self.bundle, self.target)
         repaired = self.run.parent / "repaired/manifest.json"
-        write_json(repaired, {**self.evidence, "run_id": "repaired", "status": "complete"})
+        write_json(repaired, {**self.evidence, "run_id": "repaired", "status": "complete",
+                             "draft_sources": self.sources_for_run(repaired.parent)})
         write_json(self.directory.parent / "latest.json", {"manifest": str(repaired)})
         original = review.read_review(self.bundle, self.target)
         original["notification"] = {"message_id": "om_already_sent"}
@@ -211,9 +222,10 @@ class DailyReviewTests(unittest.TestCase):
         dialogue = self.directory / "dialogue.md"
         dialogue.write_text("本人补充尚未聊完")
         expanded = self.run.parent / "expanded/manifest.json"
-        added = {"id": "codex", "path": str(self.run / "draft.md")}
+        sources = self.sources_for_run(expanded.parent)
+        added = {"id": "codex", "path": str(expanded.parent / "draft.md")}
         write_json(expanded, {**self.evidence, "run_id": "expanded",
-                             "draft_sources": [*self.evidence["draft_sources"], added]})
+                             "draft_sources": [*sources, added]})
         write_json(self.directory.parent / "latest.json", {"manifest": str(expanded)})
         state = review.refresh_evidence(self.project, self.bundle, self.target)
         self.assertEqual(state["state"], "awaiting_user")
@@ -230,12 +242,13 @@ class DailyReviewTests(unittest.TestCase):
     def test_waiting_refresh_rejects_lost_sources_or_changed_identity(self):
         original = self.prepare()
         expanded = self.run.parent / "expanded/manifest.json"
+        sources = self.sources_for_run(expanded.parent)
         write_json(self.directory.parent / "latest.json", {"manifest": str(expanded)})
         for changes, error in [({"draft_sources": []}, "existing sources"),
                                ({"lark_profile": "different-account"}, "identity"),
                                ({"status": "partial"}, "new, complete")]:
             with self.subTest(changes=changes):
-                write_json(expanded, {**self.evidence, "run_id": "expanded", **changes})
+                write_json(expanded, {**self.evidence, "run_id": "expanded", "draft_sources": sources, **changes})
                 with self.assertRaisesRegex(ValueError, error):
                     review.refresh_evidence(self.project, self.bundle, self.target)
                 self.assertEqual(review.read_review(self.bundle, self.target), original)

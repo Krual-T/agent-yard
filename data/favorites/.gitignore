@@ -1,4 +1,4 @@
-# Object-store source files are local working caches. Code stays in Git; research belongs in Wiki.
+# Queries read RustFS in memory. Ignore explicit exports, staged inputs and old local copies.
 manifest.json
 xhs/
 douyin/
