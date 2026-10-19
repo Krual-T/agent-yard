@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKernel 对象存储与知识归档
-description: 先试用 RustFS；正式日志归 Wiki，证据、data、research 和现有 improvements 材料纳入对象存储，尚未迁移
+description: 先试用 RustFS；正式日志与复盘归 Wiki，收藏按平台无日期层，证据与研究资料按用途筛选，尚未迁移
 tags: [lifekernel, storage, evidence, s3, self-hosted]
 status: draft
 sources:
@@ -25,10 +25,12 @@ MinIO、RustFS 这类产品统称“对象存储系统”，本次采用的接�
 
 同日核实 SeaweedFS 的生产适用性：官方明确支持 `weed mini` 单机生产，EPFL 的 LCMD 项目也公开记录了该方式的生产使用；该案例的数据可重建，不能替代本项目的原文备份验证。当前正式版 4.48 仍有 S3 空目录列举兼容报告，另有丢失 master 状态后的恢复问题正在修复。生产用途成立，但尚未实测证明它在本场景比 RustFS 更可靠；后续若启用该备选，沿用相同恢复目标比较。来源与适用条件见[生产适用性](../../research/lifekernel-object-storage/2026-10-19/调研报告.md#seaweedfs-的生产适用性)。
 
-本人随后明确纠正目标：正式日报等知识归 Wiki；证据、`data/` 与完整 `research/` 资料进入对象存储，现存 `improvements/` 材料也先纳入，是否删除以后再定。此前把收藏快照、研究报告和正式日志标为“留在 Git”的树混淆了当前布局与迁移目标，不再作为目标范围使用。已确认的分工统一见[数据策略](../decisions/lifekernel-data-placement.md#已确认的迁移目标)；尚未实施物理迁移或删除。
+本人随后明确纠正目标：正式日报等知识归 Wiki；证据、`data/` 与完整 `research/` 资料进入对象存储。对 `improvements/`，最初提出先纳入、以后可能删除，最新要求进一步判断哪些材料有用、哪些应退出体系，不能直接照搬全部现存目录。已确认的分工统一见[数据策略](../decisions/lifekernel-data-placement.md#已确认的迁移目标)；尚未实施物理迁移或删除。
 
-`backfills` 指旧日期的补采、补算和采集流程验证材料，既有有效历史证据，也有未完成的试验事务；`supplements` 指本人主动补充、自动采集未覆盖的会议记录、评审说明等材料，采集时可将所用版本冻结进 run。`improvements` 当前主要剩下旧改进追踪的历史评估证据，原流程与旧改进项已退役；详情见[退役记录](lifekernel-evolution-effectiveness.md)。原文、被采用的提取稿及其来源清单仍需一同可恢复。具体目录、容量和消费者核查见[目录盘点](../../research/lifekernel-object-storage/2026-10-19/调研资料/目录盘点.md)。
+`backfills` 指旧日期的补采、补算和采集流程验证材料，既有有效历史证据，也有未完成的试验事务；`supplements` 指本人主动补充、自动采集未覆盖的会议记录、评审说明等材料。`improvements` 当前主要剩下旧改进追踪的历史评估证据，原流程与旧改进项已退役，见[退役记录](lifekernel-evolution-effectiveness.md)。具体目录、容量和消费者核查见[目录盘点](../../research/lifekernel-object-storage/2026-10-19/调研资料/目录盘点.md)。
 
-本人进一步提出按 `data/<topic>/xhs`、`data/daily_log/<year>/<month>/<day>/` 组织对象路径并询问是否更合适。Jarvis 当前建议采用“主题优先，再按来源或日期展开”，保留现有收藏批次、日报 run_id 和复盘收尾时间；收藏跨平台清单仍保持完整，日报日期取报告标签。该路径方案仍在讨论，尚未创建桶或迁移对象，具体树与约束见[路径组织建议](../../research/lifekernel-object-storage/2026-10-19/调研报告.md#对象路径组织建议)。
+本人提出按 `data/<topic>/xhs`、`data/daily_log/<year>/<month>/<day>/` 组织对象，随后明确：**收藏更新频率低，不需要日期路径；review 内容应归 Wiki。** Jarvis 此前保留收藏日期批次、将复盘正文再存入对象存储的建议已撤回。收藏目标为各平台稳定的数据文件，日期和覆盖范围留在元数据；首次迁移须合并已有增量，不能只取最近一批。正式日志、复盘及有用的本人补充统一由 Wiki 管理，保留陈述时间和会话来源。[本人纠正](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
+
+Jarvis 当前建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有效日证据归所属日期，有复现用途的评估资料归研究主题，正式结论归 Wiki；可重建收藏索引、视图、旧看板、预览图、完成后的提要及无独有信息的重复尝试退出长期资料库。正在使用的进度和临时稿只作为运行状态。部分 facts 与发布校验仍依赖 `review/reflection.md`，实施时同步改引用和读写入口。具体去留与目标树见[范围分析](../../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)；这是分析建议，未宣称所有旧文件已核对或已批准整目录删除。
 
 下一阶段样本建议为已收尾的 2026-10-17，run `20261018T102430+0800`。先在当前个人 ThinkPad 验证上传、空缓存取回、真实引用回查、失败恢复和独立备份恢复；独立个人备份设备尚未落实。同盘对象存储不能代替独立备份，验证完成前保留本地原件。

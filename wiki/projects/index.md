@@ -21,7 +21,7 @@
 * [Fayu 工作计划](fayu-work-plans.md) - 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
-* [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - 先试用 RustFS；正式日志归 Wiki，证据、data、research 和现有 improvements 材料纳入对象存储，尚未迁移
+* [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - 先试用 RustFS；正式日志与复盘归 Wiki，收藏按平台无日期层，证据与研究资料按用途筛选，尚未迁移
 * [LifeKernel 演进 Skill 效果评估与退役](lifekernel-evolution-effectiveness.md) - 保存量化流程的效果核查、本人未感受到收益的反馈与 2026-10-19 退役决定
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
