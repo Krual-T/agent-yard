@@ -109,7 +109,11 @@ sources:
 
 当日测试机实测 4 vCPU、总内存 7,494 MiB、可用 3,353 MiB，Swap 已用 430 MiB；Docker 当时仅有 Squid，约用 171 MiB，没有会话沙箱可用于观察任务负载。systemd 后端仍从 `319b7f70f2a8-20261013T011829Z` release 运行；其源码也保留五个创建并发的语义。此快照不能证明五个重任务能够稳定并行。[测试机核查](command://ssh/darpa-test/2026-10-19-sandbox-resource-inspection)
 
-Jarvis 的当前建议是保留 Docker，以实际命令执行量、内存峰值和 CPU 需求确定容量，并补充有界等待、超时与取消行为。Linux 容器共享内核，同镜像容器共享只读镜像层；镜像大小、单容器资源上限和运行时实际占用分别衡量。若研究移除 Docker 管理层，可评估 NsJail，但需承担文件系统、依赖、网络与会话生命周期管理；若目标是强化不可信代码隔离，可评估 gVisor，其运行时有额外资源开销。以上属于待讨论的技术判断，尚未确定替换方案。[Docker 容器原理](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/) [镜像层共享](https://docs.docker.com/engine/storage/drivers/) [NsJail](https://github.com/google/nsjail) [gVisor 性能说明](https://gvisor.dev/docs/architecture_guide/performance/)
+Jarvis 对自建运行时的判断：Docker 可以继续作为执行基础，以实际命令执行量、内存峰值和 CPU 需求确定容量，并补充有界等待、超时与取消行为。Linux 容器共享内核，同镜像容器共享只读镜像层；镜像大小、单容器资源上限和运行时实际占用分别衡量。若研究移除 Docker 管理层，可评估 NsJail，但需承担文件系统、依赖、网络与会话生命周期管理；若目标是强化不可信代码隔离，可评估 gVisor，其运行时有额外资源开销。[Docker 容器原理](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/) [镜像层共享](https://docs.docker.com/engine/storage/drivers/) [NsJail](https://github.com/google/nsjail) [gVisor 性能说明](https://gvisor.dev/docs/architecture_guide/performance/)
+
+同日，汤少坤继续询问企业级选择，并担心 Docker 资源压力。官方资料核查后的候选包括阿里云 Agent Sandbox、E2B、Daytona 和 OpenSandbox。阿里云 Agent Sandbox 支持按需执行、VPC 网络与状态休眠；深休眠释放 CPU 和内存，仅按存储计费，浅休眠仍收取内存费用。E2B 采用 Firecracker microVM，提供云托管、BYOC 与自建单节点 Embed；Embed 要求 Linux x86-64 和 KVM，完整 Private cloud 当时仍标为开发中，不能将这些交付方式视作相同产品。Daytona 提供独立执行节点、身份与会话管理，默认容器可以停止并保留文件，保留进程内存的暂停能力适用于 VM。OpenSandbox 提供自建 SDK、生命周期 API 和 Docker／Kubernetes 后端，Kubernetes 可接入 Fast Sandbox microVM；增加平台管理能力并不保证同机总内存下降。[阿里云计费](https://help.aliyun.com/zh/agent-sandbox/product-overview/billing-overview) [阿里云网络](https://help.aliyun.com/zh/agent-sandbox/network/) [E2B 企业部署](https://e2b.dev/enterprise) [Daytona 状态保存](https://www.daytona.io/docs/en/persistence/) [OpenSandbox 架构](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md)
+
+Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里云的部署，优先评估阿里云 Agent Sandbox，将执行资源与业务服务分开；若要求自建，评估独立执行节点上的 OpenSandbox，明确需要 microVM 时再比较 E2B Embed。关键收益来自独立算力、按需运行和释放空闲实例。上面的资源快照没有运行中的会话沙箱，无法证明当前内存压力由 Docker 引起；尚无 DARPA 同负载对比或替换决定。
 
 ### 应用入口与智能体选择（2026-10-17）
 
