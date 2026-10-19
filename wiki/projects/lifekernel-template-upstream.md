@@ -23,6 +23,9 @@ sources:
   - id: optional-title-plugin-choice
     resource: conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4
     author: human:tang-shaokun
+  - id: release-readiness-check
+    resource: command://LifeKit/release-readiness/2026-10-20
+    author: agent:jarvis
 ---
 
 # LifeKit 公共上游与 LifeKernel 私人实例
@@ -76,6 +79,8 @@ sources:
 本轮复盘公共提交 `4986f8c` 已合入 LifeKit main，LifeKernel 经普通合并 `d6204d8` 接收并合入自己的 main。完整复盘与存储归档离线回归共 298 项通过；本机排除名单迁入 Skill，保持全部 44 条记录，原 S3 前缀和定时配置沿用。逐项提取方式、实际路径与验证边界见[复盘验收记录](../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)。
 
 2026-10-20，全公共仓库审阅未发现必须访问私人 LifeKernel、作者账号或机器的运行依赖；发现的旧周报目录扫描、宿主时区依赖及数字任务完成时间漏标已修复。公共修复提交 `41e3cc6`，私人普通合并接入提交 `23b882b`，73 项相关离线测试通过。具体影响、修法及未验证的外部能力见[公共耦合审阅](../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md#公共耦合审阅2026-10-20)。
+
+同日发布前检查覆盖截至 `ca22822` 的 10 个公共提交：仅有独立 T0 根，未包含私人 Wiki、飞书账号文件或实际 `.env`；按已知私人标识与常见凭据格式检索未发现私人资料或实际凭据，早期 README 中的 `Jarvis.ini.md` 只是改名示例。标题插件的实例配置原被忽略，已由公共提交 `745c909` 放行 `.codex/task-title-organizer.json`，其余本机状态和凭据仍被忽略。GitHub 只读查询确认当前登录账号为 `Krual-T`，`Krual-T/LifeKit` 返回 404；本轮未创建或上传仓库。发布目标与自有内容许可证仍待本人决定，已有第三方许可声明保持独立。[检查记录](command://LifeKit/release-readiness/2026-10-20)
 
 名称调整覆盖公共 README、初始化模板、项目元数据、工具帮助和引用说明。S3 配置、RustFS 服务和 AnyDoc 缓存继续使用既有 `lifekernel` 路径；不为品牌改名搬迁运行文件或触碰另一任务的复盘存储迁移。共享 Wiki 导航标题改为通用的“Wiki”，实例名称与助手名称仍由各自维护。
 
