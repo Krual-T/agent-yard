@@ -22,4 +22,4 @@
 
   背景：[数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md)；[MinIO 官方仓库](https://github.com/minio/minio)；[本次讨论与本地待办要求](conversation://codex/01a14fec-38ae-7a52-b97c-f9382b450ae6)。
 
-  2026-10-19 已完成研究正文 126 篇（包含两篇带原有修改的蓝藻文稿）、正式报告及 16 篇个人复盘归 Wiki；5 批收藏合并为 708 条。有效日证据与 legacy 旧周报进入 RustFS，日报与收藏已改为直接读取对象，收藏索引在内存构建。尚余研究原件和人物知识的归并、历史实验材料筛选，以及独立设备备份，因此总待办继续保持未完成。[续存入口](wiki/projects/lifekernel-evidence-storage.md)
+  2026-10-19 已完成研究正文 126 篇（包含两篇带原有修改的蓝藻文稿）、正式报告及 16 篇个人复盘归 Wiki；5 批收藏合并为 708 条。有效日证据与 legacy 旧周报进入 RustFS，日报与收藏已改为直接读取对象，收藏索引在内存构建。已核对并清理归档原件及重复副本，历史副本进入回收站；本地 `data/` 约 25 MiB，保留轻量清单、状态和未归档材料。尚余研究原件和人物知识的归并、历史实验材料筛选，以及独立设备备份，因此总待办继续保持未完成。[续存入口](wiki/projects/lifekernel-evidence-storage.md)
