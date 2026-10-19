@@ -43,6 +43,8 @@ Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有
 
 RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service`，S3 与 Console 仅监听本机 9000/9001。桶 `lifekernel` 已启用版本控制；服务数据在 `~/.local/share/lifekernel/rustfs/`，凭据在 Git 外且权限 600。具体访问、命令与停用方式见[运行说明](../../scripts/rustfs/README.md)，技术契约见[实施方案](../research/lifekernel-object-storage/2026-10-19/实施方案.md)。
 
+实施提交 `a6f14af` 已合入 `main`，主工作区已完成 54,580 个本地证据文件的路径迁移，保留旧原件；收藏也已从 RustFS 拉取并恢复 708 条统一索引。主工作区全部日志校验无错误、无警告，10-17 的复盘读取为 `completed`、证据为 `complete`，23 份来源包含 Wiki 中的本人复盘。备用 systemd 报告服务已同步新写入范围并重新加载配置，没有启用备用定时器或触发报告通知。服务、凭据与业务数据均不依赖临时任务工作树。
+
 已验证版本覆盖后可读旧版、服务重启后数据保留、immutable 对象拒绝变更及失败下载不破坏原文件。2026-10-17 的 run `20261018T102430+0800` 从空缓存恢复成功：4,922 项原清单与 manifest 均存在，清单大小和既有校验值全部匹配，22 份 draft 可读，manifest 与迁移前原件逐字节一致。2026-08-17 的空缓存恢复也通过，12 份来源和 6,563 字节外置 supplement 与原件一致；本地 raw 缺失或大小不符会触发完整恢复，恢复后按原清单核验。收藏另外验证并发互斥、半途上传和发布响应丢失后的恢复。
 
 原始本机资料及 Git 历史保留恢复入口，旧收藏快照还保存在 `~/.local/share/lifekernel/migration-backups/20261019/favorites-snapshots/`。**独立备份设备尚未落实**，同盘服务和恢复副本不能应对整盘损坏；本轮未宣称完成异机灾备。后续待办是研究原件、人物知识及历史实验材料筛选和独立备份，不再把已完成的部署与核心迁移列为未开始。
