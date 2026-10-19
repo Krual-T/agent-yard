@@ -11,6 +11,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: thinkpad-kde-post-install-audit
+    resource: conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26
+    author: agent:jarvis
   - id: thinkpad-plasma-request
     resource: conversation://codex/01a14ff7-4b5e-71c2-a65e-3ce3bd6600a5
     author: human:tang-shaokun
@@ -177,10 +180,10 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 
 ## ThinkPad 桌面切换
 
-- 2026-10-19，汤少坤要求将这台电脑的桌面换成 KDE Plasma。目标核实为 `Shaokun.Tang-ThinkPad`，系统为 Ubuntu 24.04.4 LTS，当前运行 GNOME Wayland，通过 GDM 自动登录 `Shaokun.Tang`。[本人要求](conversation://codex/01a14ff7-4b5e-71c2-a65e-3ce3bd6600a5)
+- 2026-10-19，汤少坤要求将这台电脑的桌面换成 KDE Plasma。目标核实为 `Shaokun.Tang-ThinkPad`，系统为 Ubuntu 24.04.4 LTS，切换前运行 GNOME Wayland，通过 GDM 自动登录 `Shaokun.Tang`。[本人要求](conversation://codex/01a14ff7-4b5e-71c2-a65e-3ce3bd6600a5)
 - 当日软件源中的 Plasma 为 5.27.12。默认推荐依赖会尝试移除现有 `iptables-persistent`、`netfilter-persistent`；已改为使用 `--no-install-recommends --no-remove`，明确安装桌面、网络、音频、蓝牙、电源、显示设置、基础应用和 X11/Wayland 会话。最终模拟为新增 281 个包、零移除、零升级。[本机预检](command://local/2026-10-19-plasma-preflight)
-- 当前状态是**安装脚本已准备，尚未安装或切换**。本会话的 `NoNewPrivs=1` 阻止 `sudo` 提权，需要本人在普通 Ubuntu 终端运行 `bash /home/Shaokun.Tang/.local/state/kde-plasma-setup.xnICHY/install.sh`。脚本已通过 Bash 语法检查；成功后将下次登录设为 Plasma (X11)，保留 GDM 和 Ubuntu 桌面，不自动注销。安装输出写入同目录 `install.log`；后续应先检查该日志、实际包状态和登录会话，再更新完成状态。
-- 已准备同目录 `restore-ubuntu.sh`：恢复切换前的 AccountsService 登录偏好（`Session=ubuntu`、`SessionType` 与 `XSession` 为空），不卸载 Plasma。正式切换需先保存工作再注销；回退也可在登录页的会话菜单选择 Ubuntu。输入法、音频、显示和常用应用仍需进入新桌面后实际验证。
+- **已完成安装并进入 Plasma X11。** 本人随后确认已安装 KDE；当日实读 `/home/Shaokun.Tang/.local/state/kde-plasma-setup.xnICHY/install.log` 的 `PLASMA_SETUP_COMPLETE`、软件包和登录会话，确认 Plasma 5.27.12 正在运行。AccountsService 为 `Session=plasma`、`SessionType=x11`、`XSession=plasma`，继续使用 GDM 自动登录。原准备会话的提权限制不再表示安装待办。[安装后排查](conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26)
+- 同目录保留 `restore-ubuntu.sh`，可恢复切换前的 AccountsService 登录偏好（`Session=ubuntu`、`SessionType` 与 `XSession` 为空），不卸载 Plasma；也可在登录页选择 Ubuntu。桌面切换后的 HHU 登录、输入法、Chrome、钱包、Snap 主题和电源配置的当日证据与待修项，集中见 [ThinkPad KDE 桌面迁移排查](thinkpad-kde-desktop.md)。
 
 ## 本机浏览器自动化
 
