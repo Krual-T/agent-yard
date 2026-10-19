@@ -1,13 +1,16 @@
 ---
 type: Diagnostic Record
-title: ThinkPad KDE 桌面迁移排查
-description: 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
+title: ThinkPad KDE 桌面迁移与美化
+description: KWallet 已接管默认凭据服务；2026-10-20 在 Plasma 5.27 配置 WhiteSur 浅色 macOS 风格桌面，保留外观备份与恢复入口
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T00:07:10+08:00
+  at: 2026-10-20T00:30:00+08:00
 sources:
+  - id: whitesur-install-verification
+    resource: command://local/2026-10-20-kde-whitesur-install-and-verification
+    author: system:local
   - id: owner-desktop-customization
     resource: conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73
     author: human:tang-shaokun
@@ -46,7 +49,7 @@ sources:
     author: Canonical
 ---
 
-# ThinkPad KDE 桌面迁移排查
+# ThinkPad KDE 桌面迁移与美化
 
 2026-10-19，汤少坤要求检查新安装 KDE 后的 HHU 自动登录、输入法、Chrome 和其他可能受影响的配置，并补充了 KWallet 创建提示及 Snap 缺少主题的截图。检查对象为本机 `Shaokun.Tang-ThinkPad`；设备身份、安装完成状态与回退入口见[设备与访问](devices-and-access.md#thinkpad-桌面切换)。
 
@@ -56,7 +59,13 @@ sources:
 
 2026-10-20，汤少坤了解 Plasma 6 的系统升级路线后表示“升级系统太复杂了，还是先用现在的版本吧”。当前决定是继续使用 Ubuntu 24.04.4 与 Plasma 5.27.12，暂缓系统升级，美化围绕现有版本选择兼容方案。[本人选择](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
 
-随后在 KDE 桌面美化讨论中明确表示“整体我喜欢 mac 的风格”，桌面外观优先参考 macOS。具体主题与深浅色方案待选。[本人偏好](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+随后在 KDE 桌面美化讨论中明确表示“整体我喜欢 mac 的风格”，桌面外观优先参考 macOS。看过 WhiteSur 浅色方案后要求“开始安装”，已于当日完成配置。[本人偏好与安装授权](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+
+安装结果：WhiteSur 窗口装饰与 Kvantum 控件、WhiteSur-alt 浅色 Plasma 面板、WhiteSur-light 图标、WhiteSur-cursors 鼠标、WhiteSur-Light GTK 主题与配套壁纸。KDE 资源采用上游 `WhiteSur-kde` 的 `2022-05-01` 标签；系统新增 Kvantum、sassc 及所需依赖共 5 个包，没有系统升级。顶部为 32 像素状态栏，底部为 64 像素高、640 像素宽的居中浮动原生面板；保留原系统托盘和有效固定应用，移除已不存在的 Discover 启动项，没有安装 Latte Dock。
+
+运行验证确认 Plasma 服务正常、面板排列和壁纸配置生效、KWin 加载 WhiteSur 与左侧红黄绿按钮；临时 Dolphin 窗口实际加载 `libkvantum.so`，截图确认浅色控件和圆角显示正常，验证后已关闭该窗口。GTK 图标、鼠标、按钮位置及浅色偏好已对齐；已打开的应用可能需要重新打开，采用自绘界面、Qt 6、Snap 或 libadwaita 的应用未逐一验证，也未强制覆盖 libadwaita 样式。[本机安装验证](command://local/2026-10-20-kde-whitesur-install-and-verification)
+
+安装前外观与面板配置保存在本机 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-whitesur.518sWh`（目录权限 0700，不进入 Git）。需要回到安装前布局时，在当前 KDE 用户会话执行 `bash /home/Shaokun.Tang/.local/share/lifekernel/backups/kde-whitesur.518sWh/restore.sh`。恢复脚本会先保留替换前的配置，再恢复备份并重启桌面 shell；主题资源与依赖包保留。脚本已通过语法检查，未实际执行回退；具体说明见该目录 `README.md`。
 
 ## 主要发现与处理建议
 
