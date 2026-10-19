@@ -40,4 +40,4 @@
 - `feishu/logs/weeks/2026/2026-W22/facts.md`
 - `feishu/logs/weeks/2026/2026-W23/facts.md`
 - `feishu/logs/weeks/2026/2026-W24/facts.md`
-- `tmp/legacy-weekly-reports/2026-W24/drafts/doc__Release_0614_优化_DeepAgent___AlgoRAG.md`
+- `data/legacy/weekly_log/2026-W24/drafts/doc__Release_0614_优化_DeepAgent___AlgoRAG.md`

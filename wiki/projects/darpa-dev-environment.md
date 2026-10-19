@@ -7,7 +7,7 @@ generated:
   by: process:codex
 sources:
   - id: unified-startup-20261016
-    resource: ../../research/darpa/2026-10-16-unified-startup.md
+    resource: ../research/darpa/2026-10-16-unified-startup.md
     author: system:jarvis
   - id: owner-unified-startup-20261016
     resource: conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603
@@ -69,7 +69,7 @@ sources:
 
 汤少坤要求修复沙箱依赖、改用中文启动日志，并通过统一主进程管理 API 和 worker。fullstack `73962e1b`、backend `67ae6f33` 已合入开发机 `develop`，后端已经通过既有 service 入口重启。启动会检查 Docker 与镜像、准备健康的沙箱网络和代理，再启动服务并等待全部就绪。API、两类 worker 和调度器各有自己的 PID，由 `.tmp/app.pid` 中的主进程统一管理；任一服务意外退出会停止整组服务。正常停止使用 `SIGTERM`，默认等待 60 秒后清理剩余进程，`SIGKILL` 无法执行程序清理。
 
-共享 Squid、网络及 Docker 引擎始终保留。`app.sh stop` 按项目路径、用户和组件标签清理本项目沙箱；service 停止入口通过 `--keep-docker` 保留容器。终端提供中文阶段、图标、颜色、PID、耗时和错误原因，框架原文保存在完整日志。实际验证与使用命令见[统一启动实施记录](../../research/darpa/2026-10-16-unified-startup.md)。该记录包含真实进程、Docker、API 和 Taskiq 验证，以及 44 项治理、895 项相关测试和 4 项前端停止回归结果。
+共享 Squid、网络及 Docker 引擎始终保留。`app.sh stop` 按项目路径、用户和组件标签清理本项目沙箱；service 停止入口通过 `--keep-docker` 保留容器。终端提供中文阶段、图标、颜色、PID、耗时和错误原因，框架原文保存在完整日志。实际验证与使用命令见[统一启动实施记录](../research/darpa/2026-10-16-unified-startup.md)。该记录包含真实进程、Docker、API 和 Taskiq 验证，以及 44 项治理、895 项相关测试和 4 项前端停止回归结果。
 
 ## 分主题恢复
 

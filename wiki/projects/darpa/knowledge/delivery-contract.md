@@ -7,7 +7,7 @@ generated:
   by: process:codex
 sources:
   - id: delivery-contract
-    resource: ../../../../research/darpa/2026-09-30-delivery-spec.md
+    resource: ../../../research/darpa/2026-09-30-delivery-spec.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
     author: process:codex
@@ -15,7 +15,7 @@ sources:
 
 # DARPA 材料交付契约与身份映射
 
-此页维护 2026-09-30 确认、后续接入继续采用的身份与交付约定。[交付 README](../../../../research/darpa/delivery-contract-v1/template/README.md)是字段和校验入口，[后端接入说明](../../../../research/darpa/2026-09-30-delivery-spec.md)保存实现依据。实际材料已交付、接入器已实现并完成正式批次处理；早期“材料为空、未开发导入器”的状态已由[导入结果](import-status.md)替代。
+此页维护 2026-09-30 确认、后续接入继续采用的身份与交付约定。[交付 README](../../../../research/darpa/delivery-contract-v1/template/README.md)是字段和校验入口，[后端接入说明](../../../research/darpa/2026-09-30-delivery-spec.md)保存实现依据。实际材料已交付、接入器已实现并完成正式批次处理；早期“材料为空、未开发导入器”的状态已由[导入结果](import-status.md)替代。
 
 ## 身份、正文与关系
 
@@ -39,6 +39,6 @@ programs 为 program_nid/title/full_name/source_url；notices 为 notice_key/not
 
 ## 历史快照
 
-9 月 30 日六类预导出为 825 项目、4,908 公告／课题、2,275 对关系；18 项目受 19 行悬空源关系影响。该时点材料尚未准备，属于契约制定的起点，不能继续用其空表解释当前覆盖。[预导出证据](../../../../research/darpa/2026-09-30-six-type-export.md)
+9 月 30 日六类预导出为 825 项目、4,908 公告／课题、2,275 对关系；18 项目受 19 行悬空源关系影响。该时点材料尚未准备，属于契约制定的起点，不能继续用其空表解释当前覆盖。[预导出证据](../../../research/darpa/2026-09-30-six-type-export.md)
 
 后续正文补采、517 份 ZIP 归档和 13,922 份独立文档的口径见[导入验收](import-status.md)。完整增量采集与更新同步仍单独设计。

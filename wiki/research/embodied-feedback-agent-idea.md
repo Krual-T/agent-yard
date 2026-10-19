@@ -13,7 +13,7 @@ sources:
     resource: conversation://2026-10-08/embodied-feedback-agent
     author: human:tang-shaokun
   - id: experiment-proposal
-    resource: ../../research/embodied-feedback-agent/EXPERIMENT_PROPOSAL_20261008.md
+    resource: embodied-feedback-agent/EXPERIMENT_PROPOSAL_20261008.md
     author: agent:jarvis
 ---
 
@@ -33,6 +33,6 @@ sources:
 
 ## 相关资料
 
-已有[实验草案](../../research/embodied-feedback-agent/EXPERIMENT_PROPOSAL_20261008.md)，包含助手提出的基模、Habitat/PARTNR 环境、固定低层技能、思考与动作输出及训练建议。它尚未被本人采纳为最终方案；运行环境、兼容性、吞吐与训练效果未实测。至该轮讨论结束，只形成研究和文档，未安装环境、下载模型、启动训练或新建代码工程。
+已有[实验草案](embodied-feedback-agent/EXPERIMENT_PROPOSAL_20261008.md)，包含助手提出的基模、Habitat/PARTNR 环境、固定低层技能、思考与动作输出及训练建议。它尚未被本人采纳为最终方案；运行环境、兼容性、吞吐与训练效果未实测。至该轮讨论结束，只形成研究和文档，未安装环境、下载模型、启动训练或新建代码工程。
 
 以后重新聊起时，从本人的多路反馈构想和对简化方案的疑虑恢复，具体实现按当时问题再讨论。

@@ -24,11 +24,11 @@ sources:
 
 | 对照 | 结果与判断 | 详细依据 |
 | --- | --- | --- |
-| 早期 ResNet、SigLIP／MiT 与课程学习 | 原六折实验的日期内置乱未显示稳定逐图选择优势；拟合强、折外弱，不能仅凭随机或场景关联获得的增益宣称学会逐图收益 | [研究与实验目录](../../../../research/cyanobacteria-scene-augmentation/) |
-| 官方 SigLIP、新课程、pairwise 与 cost-sensitive CE | 两组训练和后评估完成；课程由 top2 差改看最大最小差，解决漏掉“前两名接近但第三名很差”的样本。pairwise 本已按三对错选代价加权，不能把瓶颈全归为缺少代价 | [课程对照](../../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md) |
-| 冻结／原 lr／低 lr | test 前景／背景／mIoU 分别 75.47249/84.58570/80.02909、75.35845/84.51539/79.93692、75.71949/84.76899/80.24424%。低 lr 比 pooled 前景高约 2.64 点，但比上一版仅高 0.0364 点，未形成明确突破 | [解冻诊断与 test 补评](../../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md) |
-| 像素收益监督 | 仅替换阶段二目标，12 轮均未超过公共起点，选回阶段一；test 前景 75.32296%，低于旧 low_lr 75.71949%，不替换旧模型 | [收益监督](../../../../research/cyanobacteria-scene-augmentation/ROUTER_UTILITY_20261007.md) |
-| 前景并列补背景监督 | 非并列保留原前景差，精确并列才用背景差。test 前景 75.73078%、背景84.78083%、mIoU80.25580%，仅比旧 low_lr 前景高 0.01129 点；只15图改变选择，基本持平 | [并列监督](../../../../research/cyanobacteria-scene-augmentation/ROUTER_TIES_20261007.md) |
+| 早期 ResNet、SigLIP／MiT 与课程学习 | 原六折实验的日期内置乱未显示稳定逐图选择优势；拟合强、折外弱，不能仅凭随机或场景关联获得的增益宣称学会逐图收益 | [研究与实验目录](../../../research/cyanobacteria-scene-augmentation/) |
+| 官方 SigLIP、新课程、pairwise 与 cost-sensitive CE | 两组训练和后评估完成；课程由 top2 差改看最大最小差，解决漏掉“前两名接近但第三名很差”的样本。pairwise 本已按三对错选代价加权，不能把瓶颈全归为缺少代价 | [课程对照](../../../research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md) |
+| 冻结／原 lr／低 lr | test 前景／背景／mIoU 分别 75.47249/84.58570/80.02909、75.35845/84.51539/79.93692、75.71949/84.76899/80.24424%。低 lr 比 pooled 前景高约 2.64 点，但比上一版仅高 0.0364 点，未形成明确突破 | [解冻诊断与 test 补评](../../../research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md) |
+| 像素收益监督 | 仅替换阶段二目标，12 轮均未超过公共起点，选回阶段一；test 前景 75.32296%，低于旧 low_lr 75.71949%，不替换旧模型 | [收益监督](../../../research/cyanobacteria-scene-augmentation/ROUTER_UTILITY_20261007.md) |
+| 前景并列补背景监督 | 非并列保留原前景差，精确并列才用背景差。test 前景 75.73078%、背景84.78083%、mIoU80.25580%，仅比旧 low_lr 前景高 0.01129 点；只15图改变选择，基本持平 | [并列监督](../../../research/cyanobacteria-scene-augmentation/ROUTER_TIES_20261007.md) |
 
 ## 目标差异与泛化问题
 
@@ -38,7 +38,7 @@ low_lr 距逐图同口径上限的 2.50356 点中，严格排名错选贡献 2.4
 
 距全局 oracle 的 5.24234 点中，1—10% 藻体覆盖的378图贡献2.69483点；暗光／低对比／反光分别贡献2.20837/1.97334/1.06063点。test 91.02% 按同名场景路由，但有前景图同名专家最佳仅55.48%，train为76.76%。支持场景关联泛化不足，尚未唯一分离专家训练内拟合与日期分布的原因。
 
-真实 RGB/GT/专家 mask 同时发现水面误报、水华漏检、有好专家却选错和所有专家都差。少量重推理像素不完全一致，旧矩阵仍是成绩依据，不称逐像素复现。[失败分析](../../../../research/cyanobacteria-scene-augmentation/ROUTER_FAILURE_ANALYSIS_20261007.md)
+真实 RGB/GT/专家 mask 同时发现水面误报、水华漏检、有好专家却选错和所有专家都差。少量重推理像素不完全一致，旧矩阵仍是成绩依据，不称逐像素复现。[失败分析](../../../research/cyanobacteria-scene-augmentation/ROUTER_FAILURE_ANALYSIS_20261007.md)
 
 ## 后续建议的状态
 

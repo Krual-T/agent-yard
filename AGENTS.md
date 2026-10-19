@@ -55,7 +55,7 @@ wiki-index ensure --project-root <目标工作树绝对路径>
 这里索引近期可能用到的 Wiki 记忆，通常是短期记忆，也可包含当前相关的长期记忆。只保留主题提示与路径，沿用容量 5、最多固定 2 个入口的维护方式；固定仅避免容量淘汰，明确不再相关时仍可移除。入口可过时或被淘汰，Wiki 正文继续保留；当前没有按固定天数自动过期的机制。
 
 <!-- memory-recent:start -->
-- [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — 先试用 RustFS；正式日志与复盘归 Wiki，收藏按平台无日期层，证据与研究资料按用途筛选，尚未迁移
+- [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — 研究正文已迁入 Wiki、旧周报证据已移入 legacy；两篇文稿待收尾，RustFS 接入待实施
 - [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72；沙箱会话上限 10、创建并发 5、运行容器上限 25，前端发布仍暂停
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 - [Fayu 工作计划](wiki/projects/fayu-work-plans.md) — 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
