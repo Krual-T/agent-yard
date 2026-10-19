@@ -41,6 +41,9 @@ sources:
   - id: tui-receipt-fix-approval
     resource: conversation://codex/01a15227-d4ca-7fd2-9e5d-a9fe0aafc819
     author: human:tang-shaokun
+  - id: resumed-turn-confirmation-proposal
+    resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
+    author: agent:jarvis
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
@@ -177,6 +180,16 @@ sources:
 通过原生插件 CLI 将本机安装升级为 `0.5.4+local.20261019`，缓存与已提交源码逐文件一致。审查修改后的精确匹配器与原命令后，只通过原生 `config/batchWrite` 更新该 `PostToolUse` Hook 的信任记录；独立 app-server 的 `hooks/list` 确认三个 Hook 均启用、受信任、无加载错误，路径均指向 0.5.4。未修改 Fayu 安装。没有重启活动 Codex，尚未实测正在进行的旧对话是否热加载，也未把单元测试当作新的真实 `codex_tui` 对话验收。
 
 回退可从 `fdcd09f` 恢复并安装 0.5.3，重新审查旧匹配器；两版使用相同 SQLite schema，回退无需删除已有状态，但会重新带回 `codex_tui` 漏记问题。
+
+## 2026-10-19 续跑回合确认方案（尚未实施）
+
+本人随后询问第二个问题准备如何解决。Jarvis 核对 `68fef19` 插件基线及可读的 Codex Hook 调用源码后，提出将用户输入计数与标题结果确认分开：`UserPromptSubmit` 继续维护 2/4/10 检查节奏；`PostToolUse` 校验当前对话、工具结果和目标标题后，按回合暂存最近一次写入的成功或失败；由 `Stop` 携带的实际 `turn_id` 选择本回合结果，再更新确认状态。正常回合与中断续跑统一使用这个确认时机。[方案讨论](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
+
+具体场景是 A 中断后续跑为 B：B 写入成功时先记下 B 的结果，`Stop(B)` 到来即确认并结束，不再要求重复写标题。A 的迟到回执只属于 A，不能替 B 完成最终检查。同一回合若先成功后失败，以最近一次结果为准；Stop 必须先处理本回合结果，再决定是否沿用之前已确认的标题、是否补做。只有真正缺少所需成功确认时才沿用一次 Stop 兜底。
+
+独立只读审阅支持这一机制，并裁决去掉普通回合的即时确认分支：最终 `done` 统一在 Stop 确认后落库，避免旧回合的迟到成功提前封存状态。暂存结果按匿名回合标识隔离，复用现有 64 条上限与 SQLite `state_json`、事务；保存每回合最近结果，避免其他回合迟到时覆盖当前结果。新用户回合清理上一阶段暂存记录；Stop 消费后清理相应记录。无需新增 Hook、表、依赖或保存标题正文。
+
+实施时须覆盖普通回合成功、中断续跑成功、旧回执迟到、同轮先成功后失败、真正失败的一次补做，以及第 10 次检查在 Stop 确认后写入完成标记。方案基于源码审阅，尚未修改插件或运行实现测试。若实施后需回退，恢复当前 `68fef19` / 0.5.4；新增过程状态的兼容读取需与实现一并验证，不能通过删除整个数据库回退。
 
 ## 维护与退出
 
