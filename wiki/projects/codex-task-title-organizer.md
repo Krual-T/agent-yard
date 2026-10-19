@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：Stop 兜底与 SQLite 状态
-description: 本机标题插件的 SQLite 状态、最后一次检查后的收尾、成功回执与生效边界，以及 Fayu 仍使用原版的范围
+description: 本机标题插件的 SQLite 与 Stop 兜底机制、codex_tui 和中断续跑导致的重复确认，以及 Fayu 仍使用原版的范围
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -35,6 +35,9 @@ sources:
   - id: owner-lab-dorm-title-comparison
     resource: conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf
     author: human:tang-shaokun
+  - id: recent-five-stop-audit
+    resource: conversation://codex/01a15227-d4ca-7fd2-9e5d-a9fe0aafc819
+    author: agent:jarvis
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
@@ -136,6 +139,29 @@ sources:
 只读检查已安装 App `26.1007.21434` 的 `/usr/lib/chatgpt/resources/app.asar`，在 `webview/assets/app-initial-ed5807835d97.js` 中确认：标题工具 schema 没有 `hostId`，标题处理函数 `FNi` 调用宿主解析函数 `YW` 时只传 `scope`、`threadId`；`YW` 已支持 `preferredHostId`，但未收到它时会跨已连接宿主查找，同一 ID 多处可读就抛出上述错误。因此这是此版本 App 标题工具未传递宿主造成的消歧缺口，重复改名或只调整标题插件规则不能消除它。[代码核验](command://codex-desktop/2026-10-18-title-host-routing)
 
 同一安装包的侧栏手动改名动作会使用条目的 `hostId`，或界面解析出的宿主，直接调用对应 manager 的 `setThreadTitle`，不经过上述跨宿主查找再写入的路径。可将手动改名作为临时办法；本次只验证实现，没有操作 UI，不记为实际改名成功。修复自动标题应让 App 标题动作沿用调用宿主，或暴露并传递明确的宿主参数；当前未修改 App、插件或连接配置。应保留本人为两地接续会话而配置的 DT-Home 入口，不把删除连接、拆分会话目录当作已验证修法。
+
+## 2026-10-19 最近五条对话的重复 Stop 排查
+
+本人反馈标题 Hook 一直要求修改标题。本次按 `list_threads` 返回顺序取排查对话之前的五条，包含仍在进行的 WPS 更新；不是最近五条已完成对话，也不是按创建时间重新排序。先用对话工具核对回合，再只读提取这五条记录中的标题工具回执与 `HookPrompt`，并查询插件自有 SQLite 状态。[本次排查](conversation://codex/01a15227-d4ca-7fd2-9e5d-a9fe0aafc819)
+
+| 对话 | 标题写入成功次数 | Stop 补做次数 | 结果 |
+| --- | --- | --- | --- |
+| [更新 WPS](conversation://codex/01a15226-27ca-72d0-a020-467352bc9bea) | 0 | 0 | 检查快照时仍在进行，不能据此验收完整链路 |
+| [🟨 写作｜LifeKernel｜撰写与核对｜党课心得：主题及500字篇幅](conversation://codex/01a1521a-55db-7e73-940d-67da16e5bad6) | 1 | 0 | `codex_app` 回执已确认，下一轮没有补做 |
+| [🟦 KDE｜LifeKernel｜迁移｜KWallet 接管密码与应用凭据](conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26) | 6 | 4 | 四个已完成回合都触发 Stop；成功写入后仍被催改 |
+| [🟫 Linux｜LifeKernel｜配置｜KDE 电源策略：插电合盖不休眠](conversation://codex/01a151cc-721c-76b1-9d07-f9a18eec6694) | 2 | 2 | 首次补做后写入成功，下一轮仍重复补做 |
+| [🟥 存储｜LifeKernel｜设计评估｜Wiki 与 MinIO：划分记忆和采集证据](conversation://codex/01a14fec-38ae-7a52-b97c-f9382b450ae6) | 3 | 2 | 续跑回合的两次成功回执未确认；下一用户回合成功恢复 |
+
+成功次数依据工具返回的当前 `threadId`、目标 `title` 与 `isError: false` 核实，包括重复写入同一标题，不等于标题实际发生变化的次数。三条对话合计出现八次 Stop 补做，其中包含首次尚未写标题时的正常兜底，不能把八次全部算作无必要的重复。
+
+已确认两处实现缺口：
+
+1. **漏识别 `codex_tui`。** 0.5.3 的 `hooks.json` 匹配器为 `^(mcp__)?codex_app__set_thread_title$`，脚本 `TITLE_TOOL_NAMES` 也仅接受 `codex_app` 的两个名称。KWallet 与电源设置的八次成功写入都来自 `codex_tui`；数据库中两条对话的 `title_write_confirmed` 仍为 `false`，完成观测数均为 0。Stop 从首个检查点起检查这个标记，因此下一轮继续补做；每回合最多一次的限制不能阻止跨回合重复。
+2. **把最近用户输入回合当作唯一有效活动回合。** MinIO 对话在中断后进入新的续跑回合，该回合有两次有效 `codex_app` 回执，但不在插件的 `seen_turns` 中。`_handle_title_tool_completion` 要求回执回合等于 `seen_turns[-1]`，因此将其拒收。下一次普通用户输入被记录后，同样格式的成功回执可以确认。检查时该对话已为 `title_write_confirmed: true`。这与曾出现的多宿主歧义不同：本次这些调用都有成功回执。
+
+用已安装 0.5.3 的函数，在内存中重放上述十二份实际回执，并按数据库中可核对的顺序还原相应回合前缀：八份 `codex_tui` 回执被工具名检查拒收；两份续跑回执被回合检查拒收；党课与 MinIO 最后一次回执成功确认。仅在内存中将 `codex_tui` 事件改为已支持的工具名，或为续跑补齐当前回合，均可确认。实验没有修改已安装脚本、真实回执或插件数据库。
+
+后续修复应在 Hook 匹配器和脚本白名单中同时支持实际的 `codex_tui` 标题工具，并正确识别中断续跑的活动回合，同时保留拒收旧回合延迟回执的保护。默认 2/4/10 节奏和 SQLite 存储无需因这两个缺口调整。本次完成排查，尚未实施或安装修复；此前的单元测试只覆盖 `codex_app` 及普通用户回合，不能视为这两条真实路径已验收。
 
 ## 维护与退出
 
