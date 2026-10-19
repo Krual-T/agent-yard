@@ -1,7 +1,7 @@
 ---
 type: Project Note
 title: LifeKernel 对象存储与知识归档
-description: RustFS 已在 ThinkPad 部署；研究、日报与个人复盘归 Wiki，收藏和有效日证据已接入对象存储
+description: RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 tags: [lifekernel, storage, evidence, s3, self-hosted]
 status: draft
 sources:
@@ -38,23 +38,23 @@ Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有
 - 原 `research/` 的 126 篇正文已进入 [Wiki 研究目录](../research/index.md)。两篇蓝藻稿的原有未提交修改先保存于 Git `c7a80f9`，再迁移：[路由审阅](../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)、[导师汇报](../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)。导师汇报导出入口已同步，实测仍可导出含 8 幅图的 PDF，Wiki 元数据不进入打印正文。收藏库原 `queues/pdf-parsing.md` 的研究分析另迁入 [Wiki](../research/favorites/pdf-parsing.md)。
 - 正式日、周、月、年报告共 200 篇归入 [wiki/logs](../logs/index.md)，16 篇已收尾的个人复盘全文归入对应日目录。状态机、聚合、自动化入口和引用同步改造；待聊日期不自动成稿。95 份原 sealed manifest 不改字节，读取时解析历史路径；冻结的旧 `.incomplete` 保持原位直到正常 seal。
 - 84 个日报日期实际引用的 84 个 sealed run 已按 `data/daily_log/YYYY/MM/DD/runs/<原 run_id>/` 上传，共 54,257 份 run 对象、921,778,406 字节，另保存所引用的外置 supplement。`archive.json` 记录成功归档，采集完整度仍由原 manifest 定义；未采用的旧批次保留本机恢复材料，不据 sealed 状态一律永久归档。
-- 5 批收藏合并为 708 条，平台稳定路径为 `data/favorites/{xhs,douyin,bilibili}/`；保留原日期、批次、覆盖口径及收藏夹、合集、订阅资料。新旧统一索引逐字节一致，已从 S3 空目录恢复并重建相同索引。版本清单最后发布，读取固定对象版本；实现与入口见[收藏库](private-favorites-library.md)。
-- legacy 旧周报 1,964 份证据及 1 份说明已上传 `data/legacy/weekly_log/`，本机原件保留。研究原件与实验配套数据仍由现有路径提供，后续按实际引用迁入 `data/wiki/`；本轮不把整棵实验目录上传。
+- 5 批收藏合并为 708 条，平台稳定路径为 `data/favorites/{xhs,douyin,bilibili}/`；保留原日期、批次、覆盖口径及收藏夹、合集、订阅资料。新旧统一索引逐字节一致；当前查询直接读取固定 manifest 与平台版本，在内存构建索引，实测仍为 708 条且不生成本地缓存。版本清单最后发布；实现与入口见[收藏库](private-favorites-library.md)。
+- legacy 旧周报 1,964 份证据及 1 份说明已上传 `data/legacy/weekly_log/`，Wiki 已按 S3 引用。研究原件与实验配套数据仍由现有路径提供，后续按实际引用迁入 `data/wiki/`；本轮不把整棵实验目录上传。
 
 RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service`，S3 与 Console 仅监听本机 9000/9001。桶 `lifekernel` 已启用版本控制；服务数据在 `~/.local/share/lifekernel/rustfs/`，凭据在 Git 外且权限 600。具体访问、命令与停用方式见[运行说明](../../scripts/rustfs/README.md)，技术契约见[实施方案](../research/lifekernel-object-storage/2026-10-19/实施方案.md)。
 
-实施提交 `a6f14af` 已合入 `main`，主工作区已完成 54,580 个本地证据文件的路径迁移，保留旧原件；收藏也已从 RustFS 拉取并恢复 708 条统一索引。主工作区全部日志校验无错误、无警告，10-17 的复盘读取为 `completed`、证据为 `complete`，23 份来源包含 Wiki 中的本人复盘。备用 systemd 报告服务已同步新写入范围并重新加载配置，没有启用备用定时器或触发报告通知。服务、凭据与业务数据均不依赖临时任务工作树。
+首次实施提交 `a6f14af` 已合入 `main`，完成正文和证据路径迁移、收藏发布及恢复验证；随后按本人要求改为直接读取对象。10-17 的复盘为 `completed`、证据为 `complete`，23 份来源包含 Wiki 中的本人复盘。备用 systemd 报告服务已同步新写入范围并重新加载配置，没有启用备用定时器或触发报告通知。服务、凭据与业务数据均不依赖临时任务工作树。
 
-已验证版本覆盖后可读旧版、服务重启后数据保留、immutable 对象拒绝变更及失败下载不破坏原文件。2026-10-17 的 run `20261018T102430+0800` 从空缓存恢复成功：4,922 项原清单与 manifest 均存在，清单大小和既有校验值全部匹配，22 份 draft 可读，manifest 与迁移前原件逐字节一致。2026-08-17 的空缓存恢复也通过，12 份来源和 6,563 字节外置 supplement 与原件一致；本地 raw 缺失或大小不符会触发完整恢复，恢复后按原清单核验。收藏另外验证并发互斥、半途上传和发布响应丢失后的恢复。
+首次部署已验证版本覆盖后可读旧版、服务重启后数据保留、immutable 对象拒绝变更及失败下载不破坏原文件，10-17 和 08-17 的完整导出也与原 sealed 清单一致。直读改造后，在没有本地原件的任务工作树中验证了这两日来源与原件读取：10-17 返回 23 份来源，08-17 返回 12 份并能读回外置补充的固定版本，未生成持久原件，轻元数据字节保持不变。收藏另外验证并发互斥、半途上传和发布响应丢失后的确认。
 
-原始本机资料及 Git 历史保留恢复入口，旧收藏快照还保存在 `~/.local/share/lifekernel/migration-backups/20261019/favorites-snapshots/`。**独立备份设备尚未落实**，同盘服务和恢复副本不能应对整盘损坏；本轮未宣称完成异机灾备。后续待办是研究原件、人物知识及历史实验材料筛选和独立备份，不再把已完成的部署与核心迁移列为未开始。
+**独立备份设备尚未落实**，同盘服务和恢复副本不能应对整盘损坏；本轮未宣称完成异机灾备。后续待办是研究原件、人物知识及历史实验材料筛选和独立备份，不再把已完成的部署与核心迁移列为未开始。
 
 ## 本地副本与后续使用
 
-2026-10-19，本人追问本地副本是否可以去掉、以后如何维护，以及 Jarvis 在新对话中是否知道使用 RustFS。[本轮问题](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
+2026-10-19，本人明确日常直接访问 RustFS，不需要缓存；Wiki 统一采用 `s3://lifekernel/<key>` 引用，不增加额外本机 HTTP 入口。该决定替代此前保留常驻工作缓存和本地收藏索引的建议。[本人说明](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
-当天实读主工作区：新日证据目录约 1.1 GiB，旧日证据目录约 1.5 GiB，legacy 旧周报约 805 MiB，收藏约 1.2 MiB。新目录 95 个 sealed run 中，84 个有归档回执，另 11 个旧批次未归档；旧目录另有 10 个未结束的 `.incomplete`。这些是当日盘点，不代替后续清理前核对；本轮没有删除这些资料。
+清理前实读主工作区：新日证据目录约 1.1 GiB，旧日证据目录约 1.5 GiB，legacy 旧周报约 805 MiB，收藏约 1.2 MiB。新目录 95 个 sealed run 中，84 个有归档回执，另 11 个旧批次未归档；旧目录另有 10 个未结束的 `.incomplete`。清理须核对具体归档，保留未上传批次和未完成事务。
 
-Jarvis 建议保留程序、轻元数据、活动状态和小型收藏索引，已归档的历史工作缓存按需取回、按实际使用回收，并减少已核对的重复迁移副本；单机试用阶段保留一份原始恢复材料。当前缺失恢复已接入个人复盘 `show` 和收藏 `pull`，普通 Wiki 附件链接、早期无 review 的日报及通用文件读取仍需显式 `get/restore`，因此不能把所有本地文件都视作可直接删除的缓存。
+日常用 `object_store.py read URI` 直接读原件，`daily_review.py show` 返回来源 URI，`sync.mjs query/list/status` 在内存查询收藏。本地保留程序、轻元数据、活动状态及未上传材料；工具确需文件路径时临时下载。归档成功后释放核验过的本地工作原件，存储不可用时明确报错，不使用旧副本冒充当前数据。`get/restore/export` 只用于显式导出。
 
 存取命令、日常更新流程及清理边界集中在 [RustFS 使用与维护](../../scripts/rustfs/README.md)。根 `AGENTS.md` 的记忆地图保留常驻入口，周期复盘和收藏沿用各自已有流程；这些上下文不依赖本次对话或“最近”入口继续存在。

@@ -50,7 +50,7 @@ uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-M
 4. Facts 保持原 `evidence_run`，必须引用 `personal-reflection` 的相对 resource；本人回述、体验与选择保留主体和陈述时间，保留原采集覆盖。Analysis 只引用 facts，从实际经历、本人理解和选择出发组织，不机械复制提要。对话结束不表示本人已审阅成稿，不能据此写 `verified.by: human`。
 5. 执行 `finalize_period.py --facts ... --analysis ...` 和 `validate_bundle.py`，校验通过后提交本次 facts、analysis、reflection、生成索引/日志及该日 review manifest。校验器会阻止未收尾、证据 run 不一致或未引用本人补充的新日期日报。finalize 成功将状态改为 `completed`。写作中断保留 `ready_to_write`，后续用原资料恢复，不要求重新聊。
 
-日证据封存后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，把被正式 facts、review 或 latest 引用的 sealed run 写入对象存储。`archive.json` 记录归档结果，独立于采集 complete/partial；归档失败保留本地材料并如实报告，不改变采集覆盖或本人收尾状态。`show` 遇到缺少本地证据时，会恢复对应 run 并按原 manifest 清单完整核对后再使用；恢复失败不发布半份缓存。
+日证据封存后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，把被正式 facts、review 或 latest 引用的 sealed run 写入对象存储。`archive.json` 记录归档结果，独立于采集 complete/partial；归档失败保留本地材料并如实报告，不改变采集覆盖或本人收尾状态。归档成功后原件从本地释放，`show` 按回执和原 manifest 返回 S3 draft 来源，并批量核验对象元数据。用 `uv run scripts/object_store.py read 's3://...'` 直接阅读；draft 内的相对 raw/records 引用以其 S3 路径为基址解析，只回查同一 run 的必要文件。缺对象或存储离线时停止本次读取，保留复盘状态；不恢复整 run 或写常驻缓存。本人 reflection 和期初基线仍从 Wiki 读取。
 
 周/月/年只消费已生成、覆盖符合合同的下级 facts；等待本人时不产生占位 facts 或 analysis，不能用占位内容解除上层阻塞。人类体验可以作为“本人表示”的事实进入上层，助手的假设不得沿周期升级成事实。
 

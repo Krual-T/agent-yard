@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the LifeKernel OKF bundle and its local provenance links."""
+"""Validate the LifeKernel OKF bundle and its local or archived provenance links."""
 
 from __future__ import annotations
 
@@ -13,9 +13,13 @@ from typing import Any, Iterable
 from report_common import (
     RESERVED_DIRECTORIES,
     RESERVED_MARKDOWN,
+    archived_source_path,
+    daily_evidence_dir,
     parse_frontmatter,
     parse_timestamp,
     period_window_for_id,
+    resolve_stored_path,
+    stat_archived_resources,
     WINDOW_CONTRACT_EFFECTIVE_AT,
 )
 
@@ -153,6 +157,8 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
     source_ids: set[str] = set()
     local_sources: list[Path] = []
     source_records: list[tuple[dict[str, Any], Path | str]] = []
+    archived_sources: list[Path] = []
+    project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
     sources = data.get("sources", [])
     if sources and not isinstance(sources, list):
         errors.append(f"sources must be a list: {path}")
@@ -177,6 +183,11 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                 errors.append(f"missing local source {source['resource']!r}: {path}")
         else:
             source_records.append((source, str(source["resource"])))
+            if str(source["resource"]).startswith("s3://"):
+                try:
+                    archived_sources.append(archived_source_path(project, str(source["resource"])))
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    errors.append(f"invalid archived source ({exc}): {path}")
 
     inline_links = INLINE_LINK_RE.findall(body)
     cited_resources = {
@@ -269,19 +280,37 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                     if len(sources) != 1 or len(local_sources) != 1 or local_sources[0] != expected_fact:
                         errors.append(f"analysis must cite only its matching facts concept: {path}")
                 elif concept_type == fact_type:
-                    if period == "day" and profile.get("evidence_run") is not None:
+                    if period == "day" and (profile.get("evidence_run") is not None or archived_sources):
                         try:
-                            run_id = str(profile["evidence_run"])
-                            if not run_id or Path(run_id).name != run_id:
-                                raise ValueError("invalid run id")
                             target = date.fromisoformat(str(profile["period_id"]))
-                            from report_common import daily_evidence_dir
-                            manifest_path = daily_evidence_dir(bundle, target) / "runs" / run_id / "manifest.json"
+                            day_root = daily_evidence_dir(bundle, target).resolve()
+                            if any(not source.is_relative_to(day_root) for source in archived_sources):
+                                raise ValueError("archived source belongs to a different day")
+                            referenced_runs = {source.relative_to(day_root).parts[1] for source in archived_sources
+                                               if source.relative_to(day_root).parts[0] == "runs"}
+                            run_id = str(profile.get("evidence_run") or next(iter(referenced_runs), ""))
+                            if not run_id or Path(run_id).name != run_id or run_id in {".", ".."}:
+                                raise ValueError("invalid run id")
+                            if referenced_runs - {run_id}:
+                                raise ValueError("archived source belongs to a different evidence run")
+                            manifest_path = day_root / "runs" / run_id / "manifest.json"
                             manifest = json.loads(manifest_path.read_text())
-                            if manifest.get("period") != {"start": profile["start"], "end": profile["end"]}:
+                            if archived_sources and (manifest.get("run_id") != run_id
+                                                     or manifest.get("date") != target.isoformat()):
+                                raise ValueError("archive does not match this daily evidence run")
+                            # YAML may decode historical unquoted dates/timestamps as objects;
+                            # compare their original windows, without imposing a newer boundary.
+                            evidence_period = manifest.get("period") or {}
+                            if (parse_timestamp(str(evidence_period["start"])),
+                                parse_timestamp(str(evidence_period["end"]))) != (period_start, period_end):
                                 raise ValueError("evidence window mismatch")
                             if manifest.get("status") != profile.get("coverage"):
                                 raise ValueError("evidence coverage mismatch")
+                            draft_paths = {resolve_stored_path(project, source["path"]).resolve()
+                                           for source in manifest.get("draft_sources", [])}
+                            if any(source.is_relative_to(day_root / "supplements") and source not in draft_paths
+                                   for source in archived_sources):
+                                raise ValueError("supplement is not a source of this evidence run")
                             from project_dialogues import source_config
                             # Sealed evidence retains its collection contract across rollout.
                             # The due-period scanner separately checks today's required coverage.
@@ -291,7 +320,7 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
                             if registered != required or not required.issubset(allowed):
                                 raise ValueError("missing required sources")
                         except (OSError, ValueError, KeyError, TypeError) as exc:
-                            errors.append(f"invalid daily evidence binding ({type(exc).__name__}): {path}")
+                            errors.append(f"invalid daily evidence binding ({exc}): {path}")
                     if legacy_import:
                         resources = [
                             str(source.get("resource", ""))
@@ -366,6 +395,7 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
 def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
+    archived_resources: dict[str, int | None] = {}
     paths = list(selected) if selected is not None else [
         path
         for path in sorted(bundle.rglob("*.md"))
@@ -377,6 +407,18 @@ def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tup
         concept_errors, concept_warnings = validate_concept(path, bundle)
         errors.extend(concept_errors)
         warnings.extend(concept_warnings)
+        if not concept_errors:
+            metadata, _ = parse_frontmatter(path)
+            for source in metadata.get("sources", []):
+                resource = str(source.get("resource", ""))
+                if resource.startswith("s3://"):
+                    archived_resources[resource] = None
+    if not errors and archived_resources:
+        project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+        try:
+            stat_archived_resources(project, archived_resources)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            errors.append(str(exc))
     return errors, warnings
 
 

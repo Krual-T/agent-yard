@@ -9,17 +9,19 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import fcntl
+import io
 import json
 from pathlib import Path
 import re
 import sys
+from urllib.parse import unquote
 
 import object_store
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / ".agents/skills/periodic-review/scripts"))
 from report_common import (daily_evidence_dir, day_output_paths, now_local, parse_frontmatter,
-                           resolve_stored_path, verify_sealed_inventory, write_json)
+                           resolve_stored_path, sha256_file, verify_sealed_inventory, write_json)
 
 
 def selected_runs(project, target):
@@ -38,7 +40,7 @@ def selected_runs(project, target):
             selected.add(value)
         # A few historical reports cite more than one run from their own day.
         day_pattern = rf"(?:{target:%Y/%m/%d}|{target:%Y/%m}/{target.isoformat()})/runs/([^/\s)#]+)"
-        selected.update(re.findall(day_pattern, facts.read_text()))
+        selected.update(unquote(value) for value in re.findall(day_pattern, facts.read_text()))
     for run in selected:
         if run in {".", ".."} or "/" in run or "\\" in run:
             raise ValueError(f"invalid referenced run id: {run}")
@@ -52,6 +54,43 @@ def source_run(source_root, target, run_id):
         if (candidate / "manifest.json").is_file():
             return candidate
     raise FileNotFoundError(f"referenced run has no local manifest: {run_id}")
+
+
+def release_run(s3, bucket, run_dir, receipt):
+    """Release only unchanged inventoried originals after confirming their archive."""
+    manifest_file = run_dir / "manifest.json"
+    manifest = json.loads(manifest_file.read_text())
+    candidates = []
+    for item in manifest["files"]:
+        path = run_dir / item["path"]
+        if path == manifest_file or not path.resolve().is_relative_to(run_dir.resolve()):
+            raise ValueError("invalid file in sealed inventory")
+        if not path.exists():
+            continue
+        if (path.is_symlink() or not path.is_file() or path.stat().st_size != item["size"]
+                or sha256_file(path) != item["sha256"]):
+            raise ValueError(f"local evidence changed; retained: {path}")
+        candidates.append((path, item))
+    if not candidates:
+        return 0
+    key, version = object_store.key_path(receipt["manifest"], bucket)
+    if key != receipt["prefix"] + "/manifest.json":
+        raise ValueError("archive manifest does not match its run prefix")
+    remote_manifest = io.BytesIO()
+    object_store.read(s3, bucket, key, remote_manifest, version)
+    if remote_manifest.getvalue() != manifest_file.read_bytes():
+        raise ValueError("archived manifest differs; local evidence retained")
+    remote = {item["Key"]: item["Size"] for item in object_store.objects(s3, bucket, receipt["prefix"] + "/")}
+    if any(remote.get(receipt["prefix"] + "/" + item["path"]) != item["size"] for _, item in candidates):
+        raise ValueError("archive is incomplete; local evidence retained")
+    for path, _ in candidates:
+        path.unlink()
+    parents = {parent for path, _ in candidates for parent in path.parents
+               if parent != run_dir and parent.is_relative_to(run_dir)}
+    for parent in sorted(parents, key=lambda path: len(path.parts), reverse=True):
+        if parent.is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+    return len(candidates)
 
 
 def archive(project, source_root, target, config):
@@ -68,8 +107,11 @@ def archive(project, source_root, target, config):
         if receipt["bucket"] != bucket or receipt["day"] != target.isoformat():
             raise ValueError("existing archive receipt belongs to another bucket or day")
         done = {item["run_id"]: item for item in receipt["runs"]}
+        released = 0
         for run_id in run_ids:
             if run_id in done:
+                if source_root == project:
+                    released += release_run(s3, bucket, day / "runs" / run_id, done[run_id])
                 continue
             run_dir = source_run(source_root, target, run_id)
             manifest_file = run_dir / "manifest.json"
@@ -106,9 +148,27 @@ def archive(project, source_root, target, config):
             temporary = receipt_path.with_suffix(".pending")
             write_json(temporary, receipt)
             temporary.replace(receipt_path)
+            if source_root == project:
+                released += release_run(s3, bucket, run_dir, item)
+        if source_root == project:
+            for item in receipt["supplements"]:
+                local = project / item["key"]
+                if not local.resolve().is_relative_to(day.resolve()):
+                    raise ValueError("supplement is outside its archive day")
+                if not local.exists():
+                    continue
+                key, version = object_store.key_path(item["uri"], bucket)
+                if key != item["key"] or local.is_symlink():
+                    raise ValueError("invalid supplement receipt")
+                remote = io.BytesIO()
+                object_store.read(s3, bucket, key, remote, version)
+                if local.read_bytes() != remote.getvalue():
+                    raise ValueError("supplement changed; local file retained")
+                local.unlink()
+                released += 1
         return {"day": target.isoformat(), "selected_runs": run_ids,
                 "archived_runs": len(done), "files": sum(i["files"] for i in done.values()),
-                "bytes": sum(i["bytes"] for i in done.values())}
+                "bytes": sum(i["bytes"] for i in done.values()), "released_local_files": released}
 
 
 def main():

@@ -9,12 +9,11 @@ import fcntl
 import json
 from pathlib import Path
 import subprocess
-import tempfile
 
-from report_common import (DAILY_REVIEW_START_DATE, day_output_paths, day_window,
+from report_common import (DAILY_REVIEW_START_DATE, archived_resource, day_output_paths, day_window,
                            daily_evidence_dir, now_local, project_relative, reflection_path,
                            relative_resource, relocated_evidence, resolve_stored_path,
-                           verify_sealed_inventory, write_json)
+                           stat_archived_resources, write_json)
 
 
 def review_dir(bundle: Path, target: date) -> Path:
@@ -47,42 +46,6 @@ def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> 
     if (manifest.name != "manifest.json" or manifest.parent.parent != day_root / "runs"
             or manifest.parent.name in {".", ".."}):
         raise ValueError("review evidence must be a run in this report day")
-    def restore_run() -> None:
-        if not manifest.is_relative_to(project.resolve() / "data/daily_log"):
-            raise ValueError("collected source files are missing on this host")
-        prefix = manifest.parent.relative_to(project.resolve()).as_posix()
-        day_root.mkdir(parents=True, exist_ok=True)
-        staging = Path(tempfile.mkdtemp(prefix=".restore-", dir=day_root))
-        result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"),
-                                 "restore", prefix, str(staging)],
-                                cwd=project, capture_output=True, text=True)
-        restored = staging / "manifest.json"
-        if result.returncode or not restored.is_file():
-            raise ValueError(f"evidence cache is incomplete and object restore failed for {prefix}")
-        restored_manifest = json.loads(restored.read_text())
-        start, end = day_window(target)
-        if (restored_manifest.get("run_id") != manifest.parent.name
-                or restored_manifest.get("date") != target.isoformat()
-                or restored_manifest.get("period") != {"start": start.isoformat(), "end": end.isoformat()}
-                or restored_manifest.get("status") not in {"complete", "partial"}):
-            raise ValueError("restored archive does not match the requested daily run")
-        verify_sealed_inventory(staging, restored_manifest)
-        if manifest.exists() and manifest.read_bytes() != restored.read_bytes():
-            raise ValueError("restored manifest differs from the pinned local sealed manifest")
-        backup = None
-        if manifest.parent.exists():
-            backup = Path(tempfile.mkdtemp(prefix=".before-restore-", dir=day_root))
-            backup.rmdir()
-            manifest.parent.rename(backup)
-        manifest.parent.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            staging.rename(manifest.parent)
-        except OSError:
-            if backup is not None and not manifest.parent.exists():
-                backup.rename(manifest.parent)
-            raise
-    if not manifest.is_file():
-        restore_run()
     evidence = json.loads(manifest.read_text())
     start, end = day_window(target)
     expected = {"start": start.isoformat(), "end": end.isoformat()}
@@ -93,28 +56,29 @@ def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> 
             or evidence.get("period") != expected
             or evidence.get("status") not in {"complete", "partial"}):
         raise ValueError("review requires sealed evidence for the exact daily window")
-    evidence = relocated_evidence(evidence, project, bundle)
-    source_paths = [(project / source["path"]).resolve() for source in evidence["draft_sources"]]
-    incomplete_inventory = any(
-        not (manifest.parent / item["path"]).is_file()
-        or (manifest.parent / item["path"]).stat().st_size != item["size"]
-        for item in evidence.get("files", [])
-    )
-    if incomplete_inventory or any(not path.is_file() and path.is_relative_to(manifest.parent) for path in source_paths):
-        restore_run()
-    for path in source_paths:
-        if path.is_file():
-            continue
-        supplements = day_root / "supplements"
-        if (not path.is_relative_to(supplements)
-                or not path.is_relative_to(project.resolve() / "data/daily_log")):
-            raise ValueError("collected source files are missing on this host")
-        key = path.relative_to(project.resolve()).as_posix()
-        result = subprocess.run(["uv", "run", str(project / "scripts/object_store.py"),
-                                 "get", key, str(path)], cwd=project, capture_output=True, text=True)
-        if result.returncode or not path.is_file():
-            raise ValueError(f"supplement cache is missing and object restore failed for {key}")
-    return evidence
+    archived_manifest = archived_resource(project, manifest)
+    resources = {archived_manifest: manifest.stat().st_size} if archived_manifest else {}
+    inventory = {item["path"]: item["size"] for item in evidence.get("files", [])}
+    if not archived_manifest:
+        for relative, size in inventory.items():
+            path = manifest.parent / relative
+            if (not path.resolve().is_relative_to(manifest.parent) or not path.is_file()
+                    or path.stat().st_size != size):
+                raise ValueError(f"unarchived sealed file is missing or incomplete: {relative}")
+    for source in evidence.get("draft_sources", []):
+        path = resolve_stored_path(project, source["path"]).resolve()
+        if not (path.is_relative_to(manifest.parent) or path.is_relative_to(day_root / "supplements")):
+            raise ValueError("collected source must belong to this run or this day's supplements")
+        resource = archived_resource(project, path)
+        if resource:
+            relative = path.relative_to(manifest.parent).as_posix() if path.is_relative_to(manifest.parent) else None
+            resources[resource] = inventory.get(relative)
+        elif archived_manifest and path.is_relative_to(manifest.parent):
+            raise ValueError(f"source is not in the archived run inventory: {path}")
+        elif not path.is_file():
+            raise ValueError(f"collected source is missing and has no archive receipt: {path}")
+    stat_archived_resources(project, resources)
+    return relocated_evidence(evidence, project, bundle)
 
 
 def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | None = None) -> dict:

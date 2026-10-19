@@ -1,8 +1,8 @@
 ---
 type: Note
 title: 私人收藏库与小红书增量续存
-description: 恢复三平台收藏的 RustFS 稳定路径、本地缓存、增量更新入口与覆盖限制
-tags: [favorites, xiaohongshu, local-library]
+description: 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
+tags: [favorites, xiaohongshu, object-storage]
 status: stable
 sources:
   - id: favorites-sync-authorization
@@ -17,6 +17,9 @@ sources:
   - id: favorites-stable-migration
     resource: command://local/2026-10-19-favorites-stable-migration
     author: process:codex
+  - id: favorites-direct-read-validation
+    resource: command://local/2026-10-19-favorites-direct-rustfs-read
+    author: process:codex
   - id: khazix-prompt-text-reprint
     resource: https://forum.trae.cn/t/topic/177580
   - id: research-starter-xhs
@@ -29,7 +32,9 @@ sources:
 
 ## 当前状态
 
-**2026-10-19 存储迁移**：5 批历史增量已归并为 `data/favorites/{xhs,douyin,bilibili}/items.jsonl` 并发布到 RustFS，累计仍为小红书 454 条、抖音 129 条、B 站 125 条，共 708 条。迁移前后统一索引逐字节一致，各条来源日期、全部采集覆盖说明、收藏夹、合集和订阅记录保持。已从 RustFS 恢复到空目录，重建索引与原索引逐字节一致；更新入口验证了并发互斥、部分上传失败、发布响应丢失后的确认与首次发布重试。旧日期快照退出当前 Git 树，原始副本保存在本机迁移备份及 Git 历史。
+**当前直接读取 RustFS，不保留持久本地缓存。** 查询先固定已发布清单版本，再在内存里读取其引用的数据版本。常用入口为 `node data/favorites/sync.mjs query '关键词'`、`list --platform xhs --limit 10` 和 `status`。更新成功后也不在本地留下合并后的全库；只有显式 `export <新目录>` 才导出文件。
+
+**2026-10-19 存储迁移与直读验证**：5 批历史增量已归并到 RustFS 的 `data/favorites/{xhs,douyin,bilibili}/items.jsonl`，累计仍为小红书 454 条、抖音 129 条、B 站 125 条，共 708 条。迁移前后索引一致，各条来源日期、全部采集覆盖说明、收藏夹、合集和订阅记录保持。已通过真实 RustFS 直接列举 708 条、查询 `PDF` 命中 6 条，读取未生成本地数据文件。旧日期快照已退出当前 Git 树；迁移副本的保留与清理见 [RustFS 维护说明](../../scripts/rustfs/README.md)。
 
 最近一次平台采集仍为 **2026-10-14**：登录浏览器实读收藏列表前 30 条，前 5 条未命中旧索引，第 6—30 条连续命中旧库首 25 条；保存 5 条新增。页面显示 584 篇，较上次增加 5；合并后小红书累计去重 454 条，三平台累计 708 条。最新段首条为“南大教授科研skill！太夯了！”（科研民工小王），ID 为 `6ac70b7100000000120363fe`；旧边界为 `6ac76526000000000a025323`。仅核对最新段，未全量检查历史遗漏、取消收藏或排序变化。批次元数据保存在稳定清单的 `batches` 中。
 
@@ -37,22 +42,21 @@ sources:
 
 2026-10-10：登录浏览器实读收藏列表前 50 条，前 39 条均未命中旧索引，第 40—50 条连续命中旧库首 11 条；保存 39 条新增。页面显示 579 篇；合并后小红书累计去重 449 条，三平台累计 703 条。最新段首条为“实测好用的10个prompt（合集）”（数字生命卡兹克），ID 为 `6ac76526000000000a025323`；旧边界为 `6a9ccb16000000001103b245`。页面显示总数较上次增加 42，但当次只确认 39 条新增，差额原因未核验；未全量检查历史遗漏、取消收藏或排序变化。原始列表元数据已归并到稳定平台文件，来源批次为 `2026-10-10`。
 
-汤少坤已留存小红书、抖音和 B 站收藏，2026-09-06 授权沿用原库补齐小红书增量，并修改一次性重建脚本。2026-09-08 迁入 `data/favorites/`，当时小型来源快照随私有 Git 保存；2026-10-19 改为稳定平台文件与 RustFS，Git 维护程序与说明，收藏衍生研究归 Wiki，已有 [PDF 解析核验](../research/favorites/pdf-parsing.md)已从旧队列目录迁入。查找已留存内容时先读本地统一索引；需要最新收藏或正文时再使用已登录浏览器。收藏库保存列表元数据，不保存全文、视频或原始附件。
+汤少坤已留存小红书、抖音和 B 站收藏，2026-09-06 授权沿用原库补齐小红书增量，并修改一次性重建脚本。2026-09-08 迁入 `data/favorites/`，当时小型来源快照随私有 Git 保存；2026-10-19 改为 RustFS 稳定对象键，后续按本人要求直接读取，不维护持久本地缓存。Git 维护程序与说明，收藏衍生研究归 Wiki，已有 [PDF 解析核验](../research/favorites/pdf-parsing.md)已从旧队列目录迁入。查找已留存内容时用直读查询入口；需要平台最新收藏或正文时再使用已登录浏览器。收藏库保存列表元数据，不保存全文、视频或原始附件。
 
 2026-09-06 实读小红书前 40 条，第 39、40 条分别命中 2026-08-24 旧索引的首两条；前 38 条均未命中旧索引，本次将其写入新的日期增量快照。其中 18 条对应 2026-08-28 已有摘要但未正式入索引的增量，另 20 条为其后的新增段。页面显示 536 篇；合并后小红书累计去重索引为 409 条，抖音 129 条，B 站 125 条，总计 663 条。
 
 同日第二次补录批次为 `2026-09-06--002`：实读最新三条，后两条命中上一批索引首两条，补入“给 Astra 两个链接，让它重写 AGENTS.md”（Alpha Mao），最新段首条 ID 为 `6a9ccb16000000001103b245`。页面显示 537 篇；小红书累计 410 条，三平台累计 664 条。第二批旧边界为 `6a9aa56b000000002802fb2e`。边界仅用于下次增量核对，不能据此认定旧记录全部仍在收藏。
 
-## 保存与重建
+## 查询与更新
 
 - `s3://lifekernel/data/favorites/manifest.json`：发布入口，包含每个平台文件的固定 S3 版本、各批完整采集说明及覆盖范围。
-- `data/favorites/{xhs,douyin,bilibili}/items.jsonl`：稳定对象键对应的本地工作缓存。抖音与 B 站的收藏夹、合集和订阅另存对应平台目录，时间与来源在元数据中。
-- `index/current.jsonl`：跨平台检索入口；`index/manifest.json` 保存合并统计与各次采集口径。
-- `views/platform-summaries/xiaohongshu-current.md`：小红书可读合并清单，最新来源日期在前。
-- `build-index.mjs`：读取完整稳定缓存，重建派生索引和视图，可离线运行。
-- `sync.mjs`：通过统一对象存储 CLI 拉取、归并和发布。数据文件先上传，最后用单一清单发布固定版本；清单提交前中断保持旧版，提交响应丢失后读回内容确认结果。索引生成与缓存替换持同一本地锁，避免读写交叉。
+- `data/favorites/{xhs,douyin,bilibili}/items.jsonl`：RustFS 中的平台稳定对象键。抖音、B 站的收藏夹、合集和订阅另存对应平台目录，时间与来源在元数据中。
+- `sync.mjs list/query`：直接读固定对象版本，在内存中归一化并返回 JSON；默认最多 20 条，可用 `--platform`、`--limit` 筛选。小红书按最新来源批次在前排列。
+- `sync.mjs status`：直接读取清单，返回平台累计数量、历史采集口径与最近边界。`build-index.mjs` 仅负责内存归一化，不生成持久索引。
+- `sync.mjs update`：在内存中合并采集输入，上传变化的数据文件，最后发布固定版本清单。发布响应丢失后直接读回确认；本机写锁阻止同时更新，查询通过固定清单版本保持一致。
 
-在项目根目录执行 `node data/favorites/sync.mjs pull` 取回并重建；缓存已有时用 `node data/favorites/build-index.mjs` 离线重建。未来增量先采集到旧边界，在临时目录写入 `manifest.json` 和本次平台条目，再执行 `node data/favorites/sync.mjs update <临时目录>`。更新先取回最新发布版本，按内容 ID 整条覆盖，包括 `null`；未观察旧项保留。同日第二批仍用 `YYYY-MM-DD--002`，但批次只放在元数据中，稳定对象键没有日期层。详细字段和失败恢复见 [收藏库说明](../../data/favorites/README.md)。
+在项目根目录执行 `node data/favorites/sync.mjs query '关键词'` 查询，`node data/favorites/sync.mjs status` 查看最近边界。未来增量先采集到旧边界，在明确的临时目录写入 `manifest.json` 和本次平台条目，再执行 `node data/favorites/sync.mjs update <临时目录>`。更新从 RustFS 读取已发布版本，按内容 ID 整条覆盖，包括 `null`；未观察旧项保留。同日第二批仍用 `YYYY-MM-DD--002`，批次只放元数据，稳定对象键没有日期层。输入在失败时保留，上传暂存自动清理。清单发布结果不确定时先用 `status` 检查批次。需要一次性导出时显式执行 `export <新目录>`，不用于日常查询。详细字段和失败恢复见 [收藏库说明](../../data/favorites/README.md)。
 
 ## 验证与限制
 
@@ -61,7 +65,7 @@ sources:
 - 旧小红书索引原先把列表记录统一标为可用；现在没有详情可用性证据的记录标为未知，标题、作者、点赞数等原字段保留。历史列表出现不等于当下详情可访问。
 - 2026-08-24 页面显示 498，但当时只保存 371 条有标题记录。本次补齐最新段，没有补齐历史覆盖缺口，也没有全量检查取消收藏、失效或排序变化。
 - 精确点赞数不可得时保存 `null`，可读显示值另存 `likes_display`。分类仅据标题初筛；标题可能截断，收藏或标题中的宣传不等于已核验结论。
-- 不保存 Cookie、token、签名参数、头像、封面和媒体地址。平台数据与采集清单保存在自建对象存储，本地副本是 Git 忽略的缓存；Wiki 保存恢复入口与覆盖状态，不镜像收藏清单。本机 RustFS 与本地缓存不是独立灾备，迁移原件在独立备份落实前保留。
+- 不保存 Cookie、token、签名参数、头像、封面和媒体地址。平台数据与采集清单保存在自建对象存储，默认读取与更新不保留全库本地副本；Wiki 保存查询入口与覆盖状态。RustFS 不可用时查询直接报错，不回退过期数据。单机 RustFS 不是独立灾备。
 
 ## 收藏追读入口
 
@@ -77,6 +81,6 @@ sources:
 
 ## 下一次继续
 
-增量入库已完成，无自动同步任务。下次按需从本地索引恢复边界、读取当前收藏再合并；若需要全文或研究结论，另选具体条目核验，不从标题直接推断。
+增量入库已完成，无自动同步任务。下次先通过 `status` 和 `list` 直接查看 RustFS 已保存的边界，再按需读取平台当前收藏并合并；若需要全文或研究结论，另选具体条目核验，不从标题直接推断。
 
 2026-10-14 浏览器操作经验：本人扫码确认后，后台页面仍显示旧登录提示；通过 Kimi WebBridge 的 `cdp` 调用 `Page.bringToFront`，工具实际启用 focus emulation 后，页面显示已登录并可读取收藏。遇到同类停滞，先恢复页面活动并检查，不立即刷新二维码或要求重复扫码；结束后调用 `Emulation.setFocusEmulationEnabled`，参数为 `{"enabled":false}`。

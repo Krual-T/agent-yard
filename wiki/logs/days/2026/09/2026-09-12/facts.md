@@ -11,9 +11,9 @@ sources:
   - id: manifest
     resource: ../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/manifest.json
   - id: group-datgs
-    resource: ../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/drafts/group_DATGS开发组.md
+    resource: s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md
   - id: calendar
-    resource: ../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/drafts/calendar.md
+    resource: s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/calendar.md
 x-lifekernel:
   period: day
   period_id: 2026-09-12
@@ -33,17 +33,17 @@ x-lifekernel:
 
 ### 时间线
 
-- **09-12 11:17** | DATGS 开发组 | 汤少坤发布后端改动：[修复管理员可见写作任务无法访问](../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/drafts/group_DATGS开发组.md)（PR #763）。发布说明称改动统一了写作任务列表、详情和操作接口的树形访问权限，支持管理员访问直属下级任务、超级管理员访问全部下级角色任务，并区分任务 owner 与实际操作 actor；同时修复管理员继续下级写作任务时的 Turn 准入校验。当前日报没有 DATGS Git 证据独立核对代码差异、合并或部署状态。
+- **09-12 11:17** | DATGS 开发组 | 汤少坤发布后端改动：[修复管理员可见写作任务无法访问](s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)（PR #763）。发布说明称改动统一了写作任务列表、详情和操作接口的树形访问权限，支持管理员访问直属下级任务、超级管理员访问全部下级角色任务，并区分任务 owner 与实际操作 actor；同时修复管理员继续下级写作任务时的 Turn 准入校验。当前日报没有 DATGS Git 证据独立核对代码差异、合并或部署状态。
 
 ### 当前状态
 
-- 状态: 管理员能够看见下级写作任务却无法继续访问或操作的问题已有修复 PR，权限层级、任务归属和代操作审计被纳入同一处理范围；实际环境效果尚待确认。[开发组](../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/drafts/group_DATGS开发组.md)
-- 结果或产出: 一份由汤少坤发布的写作任务跨角色访问修复 PR。[开发组](../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/drafts/group_DATGS开发组.md)
-- 待跟进: 在目标环境验证管理员和超级管理员的可见范围、继续任务、越权拒绝、任务归属与操作审计是否符合角色合同。[开发组](../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/drafts/group_DATGS开发组.md)
+- 状态: 管理员能够看见下级写作任务却无法继续访问或操作的问题已有修复 PR，权限层级、任务归属和代操作审计被纳入同一处理范围；实际环境效果尚待确认。[开发组](s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 结果或产出: 一份由汤少坤发布的写作任务跨角色访问修复 PR。[开发组](s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 待跟进: 在目标环境验证管理员和超级管理员的可见范围、继续任务、越权拒绝、任务归属与操作审计是否符合角色合同。[开发组](s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
 ## 零散事实
 
-- **09-12 16:00–16:30** | 飞书日历 | 日历记录“审验结果复盘”，但没有视频会议或妙记内容，无法恢复会议是否举行及其结论。[日历](../../../../../../data/daily_log/2026/09/12/runs/20260914T152431+0800/drafts/calendar.md)
+- **09-12 16:00–16:30** | 飞书日历 | 日历记录“审验结果复盘”，但没有视频会议或妙记内容，无法恢复会议是否举行及其结论。[日历](s3://lifekernel/data/daily_log/2026/09/12/runs/20260914T152431%2B0800/drafts/calendar.md)
 
 ## 数据覆盖与缺口
 

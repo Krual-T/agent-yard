@@ -12,13 +12,13 @@
 | LifeKernel 的定位 | [`LifeKernel`](wiki/projects/lifekernel.md) | 系统服务对象与长期定位 |
 | 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径按 skill 检索，按需补查目录或文本 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
-| 小红书、抖音、B 站的本地收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 已留存内容先查本地统一索引；平台稳定数据保存在 RustFS，本机 `data/favorites/` 通过同步入口恢复与更新 |
+| 小红书、抖音、B 站的收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 用 `node data/favorites/sync.mjs query` 直接查询 RustFS 中已发布的收藏；默认不保存本地副本或索引 |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 索引只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
 | 开始或继续晚间个人复盘、聊完后写日报 | [`周期复盘交互流程`](.agents/skills/periodic-review/references/evening-review.md) | 恢复待聊日期，本人收尾才成稿 |
 | 已发生的飞书活动、日期与周期进展 | [`wiki/logs/index.md`](wiki/logs/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
 | Git 数据与提交边界 | [数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md) | 密钥、token、raw 附件和运行环境不得进入 Git |
-| 原始证据、收藏的存取与本地副本清理 | [RustFS 使用与维护](scripts/rustfs/README.md) | 已归档内容在自建 RustFS；本地缺文件先按入口恢复，清单、运行状态和未上传资料需保留 |
+| 原始证据、收藏的存取与本地副本清理 | [RustFS 使用与维护](scripts/rustfs/README.md) | Wiki 原件按 `s3://` URI 用 `object_store.py read` 直读；默认无持久缓存，清单、运行状态和未上传资料保留 |
 | 开发位置、工作树、合入、服务更新与回收 | [开发协作规则](.agents/development.md) | 开始开发任务前读取正文，项目具体约定另读目标仓库 |
 | 可调用能力与维护流程 | [`.agents/skills/`](.agents/skills/) | 优先组合现有 skill，再判断是否需要扩展能力 |
 
@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量 5、最多固定 2 个。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；研究、日报与个人复盘归 Wiki，收藏和有效日证据已接入对象存储
+- [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 - [LifeKernel 模板复用与上游更新](wiki/projects/lifekernel-template-upstream.md) — 接受人工采纳模板更新，当前先按功能与个人实例拆仓；公共 T0 已存在，真实私人主线尚未建立上游关系
 - [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 PR #12、#33 已合并，test 前后端发布并通过登录、知识库、Agent 沙箱、SSE、Taskiq 与 Langfuse 验收
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口

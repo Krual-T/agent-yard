@@ -1,6 +1,6 @@
 # LifeKernel OKF 输出契约
 
-`wiki/logs/` 是统一 `wiki/` OKF v0.2 bundle 中的周期报告目录。正式 facts、analysis 和本人 reflection 全文在此维护；原始证据与可变准备状态位于 `data/daily_log/YYYY/MM/DD/`，不参与知识概念发现。`data/...` 相对路径同时就是 `lifekernel` 桶中的对象 key。
+`wiki/logs/` 是统一 `wiki/` OKF v0.2 bundle 中的周期报告目录。正式 facts、analysis 和本人 reflection 全文在此维护；原始证据归档到 RustFS 的 `data/daily_log/YYYY/MM/DD/`，不参与知识概念发现。本地保留清单、可变准备状态、归档回执和未上传材料。`data/...` 相对路径同时就是 `lifekernel` 桶中的对象 key；已归档来源在 `sources[].resource` 和正文使用同一个 S3 URI。
 
 2026-10-19迁移早期报告时，来源元数据中仅精确到日期的 `last_modified: YYYY-MM-DD` 改名为附加字段 `last_modified_date`，原日期值与精度保留。OKF标准字段 `last_modified` 只保存原本就有的带时区时间戳；不能补造零点或用采集时间替代来源修改时间。报告正文和 sealed manifest 不作此字段转换。
 
@@ -104,7 +104,7 @@ x-lifekernel:
 ## 数据覆盖与缺口
 ```
 
-重要事实必须用 CommonMark 内联链接指向对应 `sources[].resource`，链接目标与 frontmatter 使用同一个相对路径。引用基线时明确说明该状态来自上期；需要引用且本期无新证据的旧状态注明当前待确认，不得写成仍然有效的当前事实。日报的“遗留事项状态”是可选节，仅承载尚未在当日主题中说明的、有新证据的状态变化；省略无变化条目不表示事项已完成。周、月、年继续按各自 profile 核对跨周期遗留事项。禁止 `[^id]` 等脚注扩展语法。
+重要事实必须用 CommonMark 内联链接指向对应 `sources[].resource`。已归档证据使用 S3 URI，Wiki 正文与未归档材料使用相对路径，正文目标与 frontmatter 完全相同。校验器核对日、run、原清单和补充来源归属，并批量 stat 已引用对象；常规检查不下载原件。引用基线时明确说明该状态来自上期；需要引用且本期无新证据的旧状态注明当前待确认，不得写成仍然有效的当前事实。日报的“遗留事项状态”是可选节，仅承载尚未在当日主题中说明的、有新证据的状态变化；省略无变化条目不表示事项已完成。周、月、年继续按各自 profile 核对跨周期遗留事项。禁止 `[^id]` 等脚注扩展语法。
 
 正文提及 PR、文档、任务等已有标题的对象时，优先将标题作为 CommonMark 链接文本，直接表达事项内容；编号只在追溯或区分对象确有需要时放在标题后补充。Facts 的标题链接指向对应 `sources[].resource`，analysis 的标题链接指向同周期 `facts.md`。例如 `[修复管理员可见写作任务无法访问](facts.md)（PR #763）`，避免用 `PR #763` 单独充当事项名称。
 

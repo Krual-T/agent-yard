@@ -15,6 +15,8 @@ from pathlib import Path
 import yaml
 
 from report_common import (
+    archived_resource,
+    archived_source_path,
     daily_evidence_dir,
     day_window,
     day_output_paths,
@@ -26,6 +28,8 @@ from report_common import (
     relative_resource,
     relocated_evidence,
     resolve_stored_path,
+    sha256_file,
+    stat_archived_resources,
     unique_source_ids,
     write_json,
 )
@@ -118,6 +122,47 @@ def supplemental_drafts(day_root: Path) -> list[Path]:
     return sorted(path for path in supplements_dir.rglob("*.md") if path.is_file())
 
 
+def stage_supplements(project: Path, day_root: Path, staging: Path, reused_manifest: Path | None = None) -> list[Path]:
+    """Freeze local or previously archived user supplements into a new transaction."""
+    origins = [reused_manifest.parents[2]] if reused_manifest is not None else []
+    origins.append(day_root)
+    sources: dict[Path, Path | str] = {}
+    for origin in dict.fromkeys(origins):
+        receipt_path = origin / "archive.json"
+        if receipt_path.is_file():
+            for record in json.loads(receipt_path.read_text()).get("supplements", []):
+                if not (project / record["key"]).resolve().is_relative_to((origin / "supplements").resolve()):
+                    continue  # Historical receipts can repeat a run's own immutable supplements.
+                path = archived_source_path(project, record["uri"])
+                if path.suffix == ".md":
+                    sources[path.relative_to((origin / "supplements").resolve())] = record["uri"]
+        selected_manifest = reused_manifest if reused_manifest is not None and reused_manifest.parents[2] == origin else None
+        latest = origin / "latest.json"
+        if selected_manifest is None and latest.is_file():
+            selected_manifest = resolve_stored_path(project, json.loads(latest.read_text())["manifest"])
+        if selected_manifest is not None:
+            selected_manifest = selected_manifest.resolve()
+            if selected_manifest.parent.parent != (origin / "runs").resolve():
+                raise ValueError("supplement source run belongs to a different day")
+            supplement_root = selected_manifest.parent / "supplements"
+            for source in json.loads(selected_manifest.read_text()).get("draft_sources", []):
+                path = resolve_stored_path(project, source["path"]).resolve()
+                if path.is_relative_to(supplement_root) and path.suffix == ".md":
+                    sources[path.relative_to(supplement_root)] = archived_resource(project, path) or path
+        for path in supplemental_drafts(origin):
+            sources[path.relative_to(origin / "supplements")] = path
+    result = []
+    for relative, source in sorted(sources.items()):
+        destination = staging / "supplements" / relative
+        if isinstance(source, Path):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+        else:
+            run_checked(["uv", "run", str(project / "scripts/object_store.py"), "get", source, str(destination)])
+        result.append(destination)
+    return result
+
+
 def resumable_context(
     day_root: Path,
     project_root: Path,
@@ -160,6 +205,12 @@ def resumable_context(
     ):
         raise RuntimeError(f"resume evidence identity mismatch: {manifest_path}")
     manifest = relocated_evidence(manifest, project_root, facts_output.parents[4])
+    resources = {source["path"]: None for source in manifest.get("draft_sources", [])
+                 if source["path"].startswith("s3://")}
+    archived_manifest = archived_resource(project_root, manifest_path)
+    if archived_manifest:
+        resources[archived_manifest] = manifest_path.stat().st_size
+    stat_archived_resources(project_root, resources)
     return {
         "phase": "sealed",
         "run_id": manifest.get("run_id"),
@@ -187,6 +238,31 @@ def run_checked(command: list[str]) -> None:
     result = subprocess.run(command, check=False, stdout=sys.stderr, stderr=sys.stderr)
     if result.returncode:
         raise RuntimeError(f"command failed ({result.returncode}): {' '.join(command)}")
+
+
+def copy_reused_feishu(project: Path, manifest_path: Path, manifest: dict, staging: Path) -> None:
+    """Reuse only the original Feishu snapshot in the new collection transaction."""
+    if not archived_resource(project, manifest_path):
+        for name in ("raw", "drafts"):
+            origin = manifest_path.parent / name
+            if not origin.is_dir():
+                raise RuntimeError(f"reused snapshot missing {name}")
+            shutil.copytree(origin, staging / name, dirs_exist_ok=True)
+        return
+    records = [item for item in manifest.get("files", []) if Path(item["path"]).parts[0] in {"raw", "drafts"}]
+    if not all(any(Path(item["path"]).parts[0] == name for item in records) for name in ("raw", "drafts")):
+        raise RuntimeError("reused snapshot has no complete Feishu inventory")
+    for item in records:
+        relative = Path(item["path"])
+        if ".." in relative.parts or relative.is_absolute():
+            raise ValueError("invalid reused Feishu inventory path")
+        resource = archived_resource(project, manifest_path.parent / relative)
+        if not resource:
+            raise ValueError(f"reused Feishu object has no archive receipt: {relative}")
+        destination = staging / relative
+        run_checked(["uv", "run", str(project / "scripts/object_store.py"), "get", resource, str(destination)])
+        if destination.stat().st_size != item["size"] or sha256_file(destination) != item["sha256"]:
+            raise ValueError(f"reused Feishu object differs from sealed inventory: {relative}")
 
 
 def periodic_report_account(accounts_path: Path, profile: str | None = None) -> tuple[str, dict]:
@@ -375,15 +451,10 @@ def main() -> int:
     script_dir = Path(__file__).resolve().parent
     started_at = now.isoformat()
 
-    if reused is not None:
-        for name in ("raw", "drafts"):
-            origin = args.reuse_feishu_manifest.resolve().parent / name
-            if not origin.is_dir():
-                raise RuntimeError(f"reused snapshot missing {name}")
-            shutil.copytree(origin, staging / name, dirs_exist_ok=True)
-
     try:
-        if reused is None:
+        if reused is not None:
+            copy_reused_feishu(project_root, args.reuse_feishu_manifest.resolve(), reused, staging)
+        else:
             run_checked(
                 [
                     sys.executable, str(script_dir / "export_raw.py"),
@@ -411,6 +482,8 @@ def main() -> int:
                     "--raw-dir", str(raw_dir), "--output-dir", str(drafts_dir),
                 ]
             )
+        supplemental_paths = stage_supplements(project_root, day_root, staging,
+                                               args.reuse_feishu_manifest.resolve() if reused is not None else None)
     except Exception as exc:
         write_json(
             staging / "manifest.json",
@@ -442,10 +515,6 @@ def main() -> int:
         write_json(registry, {"thread_ids": sorted(excluded)})
         budget = {"max_input_bytes": args.project_input_bytes} if args.project_input_bytes is not None else {}
         jobs, source_status = prepare_sources(staging, target, period, sorted(excluded), args.dialogue_snapshot, **budget)
-        for supplement in supplemental_drafts(day_root):
-            dest = staging / "supplements" / supplement.relative_to(day_root / "supplements")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(supplement, dest)
         work_path = staging / "work_context.json"
         work = {"phase": "prepared", "date": target.isoformat(), "period": period, "run_id": run_id,
                 "staging": str(staging), "work_context": str(work_path), "project_root": str(project_root),
@@ -470,7 +539,6 @@ def main() -> int:
         target,
     )
     draft_paths = sorted(drafts_dir.glob("*.md"))
-    supplemental_paths = supplemental_drafts(day_root)
     failures = raw_failures(raw_dir)
     context_gaps = weekly_context_gaps(raw_dir)
     manifest = {

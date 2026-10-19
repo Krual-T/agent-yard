@@ -11,13 +11,13 @@ sources:
   - id: manifest
     resource: ../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/manifest.json
   - id: calendar
-    resource: ../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/calendar.md
+    resource: s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/calendar.md
   - id: minutes
-    resource: ../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/minutes.md
+    resource: s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/minutes.md
   - id: tasks
-    resource: ../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/tasks.md
+    resource: s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/tasks.md
   - id: vc
-    resource: ../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/vc.md
+    resource: s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/vc.md
   - id: period-baseline
     resource: ../2026-08-14/facts.md
     title: 2026-08-14 当日事实记录
@@ -39,9 +39,9 @@ x-lifekernel:
 
 ### 时间线
 
-- 本窗口的日历 draft 记录 0 条日程。[calendar](../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/calendar.md)
-- 本窗口的飞书任务 draft 记录 0 条任务。[tasks](../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/tasks.md)
-- 本窗口的视频会议 draft 记录 0 条会议，妙记 draft 记录 0 条妙记。[vc](../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/vc.md)[minutes](../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/drafts/minutes.md)
+- 本窗口的日历 draft 记录 0 条日程。[calendar](s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/calendar.md)
+- 本窗口的飞书任务 draft 记录 0 条任务。[tasks](s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/tasks.md)
+- 本窗口的视频会议 draft 记录 0 条会议，妙记 draft 记录 0 条妙记。[vc](s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/vc.md)[minutes](s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/minutes.md)
 - 完整采集事务没有报告接口失败或上下文缺口；本次只形成上述四份空 draft，没有可用于恢复个人行动、决定、产出或状态变化的飞书条目。[manifest](../../../../../../data/daily_log/2026/08/15/runs/20260818T000224+0800/manifest.json)
 
 ### 当前状态
