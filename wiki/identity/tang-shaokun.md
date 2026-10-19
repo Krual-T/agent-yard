@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-prompt-replacement-20261019
+    resource: conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d
+    author: human:tang-shaokun
   - id: owner-pr-retrospective-expression-20261018
     resource: conversation://lifekernel/2026-10-18-pr-retrospective-expression
     author: human:tang-shaokun
@@ -103,6 +106,7 @@ sources:
 
 ## 工作输出偏好
 
+- 2026 年 10 月 19 日本人要求，删除或替换 Prompt 中的规则时，要清理对应旧指令，避免在原地留下“无需重复运行”这类仅解释旧要求已失效的多余提示，并希望这一要求持续适用于后续修改。同次纠正中，本人明确反对每出现新要求就追加到 `AGENTS.md`，希望规则按领域放在专门位置，提出 Prompt 修改应归入写作 Skill，并要求考虑开发强制规则的集中管理。Prompt 改写的执行方法见[写作 Skill 的根因编辑](../../.agents/skills/write/ai-writing-rules/SKILL.md#根因编辑)。[本人要求](conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d)
 - 2026 年 10 月 18 日本人要求将 DARPA PR 中确认的表述方式复用于后续 PR 和复盘：面向未参与过程的读者，按职责与能力组织主题，主题下分点说明具体变化、完整配套机制，以及改动初衷和效果。同一能力的配套变化合并说明，独立职责分别表达；异步子智能体需保留互相通信机制，用户中途输入需保留相关操作，不能简化成只有功能名称或文件迁移。可复用写法与范例见[变化说明方法](../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)。[来源](conversation://lifekernel/2026-10-18-pr-retrospective-expression)
 
 - 2026 年 10 月 15 日本人认可使用新工作树隔离开发，希望采用开发用途的命名。在说明 `develop` 与 `develop/*` 分支冲突后，本人授权按建议修改：新任务分支默认使用 `dev/<任务名>`，两台机器的 Codex 配置及用户级规则统一维护，项目规则声明开发位置。[来源](conversation://codex/01a13e13-0701-7523-84d9-051033eea512)
