@@ -11,5 +11,5 @@
 * [DARPA 全域实体与字段来源](entity-model.md) - 业务实体、资料版本、预算及 Award 链路的建模依据与未决项
 * [DARPA 实践中的个人收获](learning-and-reflection.md) - 本周架构、并行开发、评测、观测、知识加工与表达收获，以及伴随实践的 Skill 建设
 * [DARPA 后台任务与 Taskiq 切换](task-queue.md) - 正式队列已切换、恢复语义和历史故障验证
-* [DARPA 测试环境部署准备](test-deployment-preflight.md) - 2026-10-19 三组服务配置已写入，Langfuse 使用 test 环境；ES 白名单待处理，Redis 候选为 80–82
+* [DARPA 测试环境部署准备](test-deployment-preflight.md) - 2026-10-19 test 已启动 main 新后端，Redis 使用 70–72、沙箱全局额度 5；前端尚未切换，发布因工作树用途核对而暂停
 * [DARPA 测试与提交门禁](testing-governance.md) - 变更影响选测、Git 环境隔离和开发规则入口
