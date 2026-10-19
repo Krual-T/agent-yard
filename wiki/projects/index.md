@@ -27,8 +27,8 @@
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel 技能地图与整理建议](lifekernel-skills-map.md) - 保留技能来源与职责盘点，记录官方 lark-suite 单入口的落地结果、更新边界与其他待整理建议
-* [LifeKernel 模板复用与上游更新](lifekernel-template-upstream.md) - 现有私有仓库保留 Wiki 历史并接收公共更新；已调研 Quartz、Copier 等做法，方案尚未确定
+* [LifeKernel 模板复用与上游更新](lifekernel-template-upstream.md) - 已选择独立公共 T0 与私人实例普通 Git 合并的路线；正在设计提取边界，尚未生成或发布公共版本
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
-* [LifeKernel](lifekernel.md) - LifeKernel 的长期定位、唯一服务对象与设计判断边界
+* [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 恢复三平台本地收藏库的位置、增量入库方法、最近边界和覆盖限制
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取

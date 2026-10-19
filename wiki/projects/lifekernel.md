@@ -1,15 +1,12 @@
 ---
 type: Project Profile
 title: LifeKernel
-description: LifeKernel 的长期定位、唯一服务对象与设计判断边界
+description: LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 tags: [project, lifekernel, personal]
 status: stable
 generated:
-  by: lifekernel-wiki/1
-  at: 2026-08-14T23:59:59+08:00
-verified:
-  by: human:tang-shaokun
-  at: 2026-08-14T23:59:59+08:00
+  by: agent:jarvis
+  at: 2026-10-19T15:44:45+08:00
 sources:
   - id: owner-positioning
     resource: conversation://lifekernel/2026-08-12-project-positioning
@@ -17,12 +14,17 @@ sources:
   - id: personal-task-organization-autonomy
     resource: conversation://lifekernel/2026-08-14-task-organization-autonomy
     author: human:tang-shaokun
+  - id: public-upstream-direction
+    resource: conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1
+    author: human:tang-shaokun
 ---
 
 # LifeKernel
 
-LifeKernel 是汤少坤用于管理自己的人生的个人系统，覆盖生活、工作、关系与长期目标，并逐步形成接近 Jarvis 的个人助手。它不是面向市场、团队或其他用户的产品，唯一服务对象是汤少坤。[来源](conversation://lifekernel/2026-08-12-project-positioning)
+LifeKernel 的私人实例是汤少坤用于管理自己的人生的个人系统，覆盖生活、工作、关系与长期目标，并逐步形成接近 Jarvis 的个人助手。个人记录、自动化和实例内的判断继续以服务本人为目标。[原始定位](conversation://lifekernel/2026-08-12-project-positioning)
 
-因此，LifeKernel 的能力、信息结构、自动化和呈现方式，应以是否帮助汤少坤理解自身处境、保持跨时间连续性、形成判断并推动行动为准，不以通用性、对外展示、团队汇报或他人的使用体验为设计目标。外部人物、团队和系统是人生环境与证据来源，不是 LifeKernel 的服务对象。[来源](conversation://lifekernel/2026-08-12-project-positioning)
+2026-10-19，本人明确希望提取可供他人复用的公共版本，同时保留自己的私人 Wiki 与全部 Git 历史，已选择公共上游与私人实例通过 Git 合并保持更新。原先“其他用户不属于设计目标”的约束现在限定于私人实例，不能用它否定已确认的公共能力提取；具体路线与进展统一见[公共上游主题页](lifekernel-template-upstream.md)。[本人要求](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
+
+私人实例的能力、信息结构、自动化和呈现方式，应以是否帮助汤少坤理解自身处境、保持跨时间连续性、形成判断并推动行动为准。外部人物、团队和系统是人生环境与证据来源，不因此成为本人实例的服务对象；公共能力则需要满足各使用者独立保存自身资料、按需配置与接收上游更新的目标。
 
 汤少坤授权 Jarvis 自主组织个人任务，包括调整分组、保留父任务以及按需要拆分子任务，不必为每次普通的任务结构调整重新确认。任务组织服务于推进和闭环，而不是形式整齐：当一部分工作具有独立进度、依赖、完成信号或需要单独跟踪时可以拆分；仍处于探索阶段或共享同一背景时优先保留为父任务中的工作流，避免产生大量失去上下文的碎片待办。拆分不得擅自改变任务目标、优先级、外部权限或对第三方的承诺。[来源](conversation://lifekernel/2026-08-14-task-organization-autonomy)
