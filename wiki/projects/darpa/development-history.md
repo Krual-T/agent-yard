@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: main-release-heads-20261019
+    resource: command://ssh/fayu-dev-tsk/2026-10-19-deployment-preflight
+    author: system:remote
   - id: owner-pr-collaboration-reflection-20261018
     resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
     author: human:tang-shaokun
@@ -34,6 +37,8 @@ sources:
 # DARPA 开发环境历史与提交映射
 
 ## 2026-10-17 前后端 PR
+
+2026-10-19 为 test 部署预检时，通过开发机 `git ls-remote origin refs/heads/main` 和已存在的提交对象核对：前端 main 为 `f85000b7b49c439bb0bf4ad49f32ddafceea0b07`，提交说明为 `Merge #11 into main`；后端 main 为 `836867196a667810776ae2fa61fa1730d1a6a594`，提交说明为 `Merge #32 into main`，两条提交日期均为 2026-10-18。因此下文“待合并”仅描述当时发布记录；当前两个 main 已包含对应合入提交。test 仍运行较早版本，部署准备与运行状态集中见[测试环境部署准备](test-deployment-preflight.md)。[远程核查](command://ssh/fayu-dev-tsk/2026-10-19-deployment-preflight)
 
 2026-10-18 回顾 17 日几轮 PR 改写时，汤少坤明确将其理解为“在一起把这批工作的思路理清”。这补充了本人对协作过程的体验：讨论帮助组织这批工作的思路，不能仅凭多轮修改将其归为返工。本人没有逐轮评价效率，也未将本次经历推广为一般偏好。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 

@@ -56,9 +56,9 @@ wiki-retrieval sync --wiki-root wiki
 这里索引近期可能用到的 Wiki 记忆，通常是短期记忆，也可包含当前相关的长期记忆。只保留主题提示与路径，沿用容量 5、最多固定 2 个入口的维护方式；固定仅避免容量淘汰，明确不再相关时仍可移除。入口可过时或被淘汰，Wiki 正文继续保留；当前没有按固定天数自动过期的机制。
 
 <!-- memory-recent:start -->
+- [DARPA 测试环境部署准备](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-19 只读预检：共享数据库与 Redis 编号重叠、Taskiq 切换、知识文件目录和 Elasticsearch 配置，以及可疑 Nginx 规则
 - [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
 - [Fayu 工作计划](wiki/projects/fayu-work-plans.md) — 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 - [DARPA 实践中的个人收获](wiki/projects/darpa/learning-and-reflection.md) — 本周架构、并行开发、评测、观测、知识加工与表达收获，以及伴随实践的 Skill 建设
-- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
