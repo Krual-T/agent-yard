@@ -2,13 +2,13 @@
 
 - [ ] **Wiki 更新后的索引同步 Hook**（2026-10-19 记录）
 
-  在本轮 Wiki 内容发生变化后，通过 `PostToolUse` 记录待同步状态，在 `Stop` 收尾时合并执行现有的 `wiki-index sync`、`wiki-index check` 和 `wiki-retrieval sync --wiki-root wiki`。已有 `add` / `remove` 完成导航同步时复用其结果，避免重复工作。
+  仅使用 `PostToolUse`，在 LifeKernel 工作树的 `apply_patch`、`Bash` 工具完成后检查实际 Wiki 状态，需要时直接同步导航、校验格式并更新检索索引。复用现有 `wiki-index`、`wiki-retrieval` 能力；已有 `add` / `remove` 的导航结果按实际内容复用。无需其他生命周期 Hook 或待同步标记。
 
-  实现时处理并发修改和重复触发；同步失败应给出具体错误，补做次数有界。验收覆盖正常更新、同轮多次修改、并发变化和同步失败。当前仅记录待办，尚未实施或启用 Hook。
+  实现时处理并发修改和重复触发；同步失败应给出具体错误并保留原工具结果，补做次数有界。模型继续负责内容判断和本次 Git 提交归属；Hook 不执行 commit。验收覆盖真实工具事件、普通与批量编辑、并发变化、失败恢复以及先同步后提交的顺序。尚未实施或启用 Hook。
 
   背景：[Codex Hooks 调研](research/codex-hooks/2026-10-18/调研报告.md)；[本次讨论](conversation://codex/01a14e53-0ae2-7dd2-a1c7-f6150f53e4de)。
 
-  2026-10-19 已形成[触发、模型反馈与规则迁移设计草案](research/codex-hooks/wiki-index-sync-design.md)。草案重新评估上述 `PostToolUse` 标记方案，提出按轮次边界检查实际文件；尚未实施或启用。
+  2026-10-19 已按本人要求将[触发、模型反馈与规则迁移设计草案](research/codex-hooks/wiki-index-sync-design.md)收敛为单一 `PostToolUse` 方案；尚未实施或启用。
 
 - [ ] **Wiki 记忆接入与每日采集证据对象存储**（2026-10-19 记录）
 
