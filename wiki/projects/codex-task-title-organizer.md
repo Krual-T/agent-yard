@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：Stop 兜底与 SQLite 状态
-description: 本机标题插件 0.5.6 已修复真实 Hook 工具名漏匹配，原生隔离验证确认改名成功后 Stop 放行；活动旧会话加载尚待实际确认
+description: 本机 0.5.7 已限定主智能体并刷新实际宿主；RustFS 与公共 T0 的真实成功回执均已入库，Stop 正常结束
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -53,9 +53,17 @@ sources:
   - id: native-title-hook-probe
     resource: command://codex-task-title-organizer/native-hook-name-probe/2026-10-19
     author: agent:jarvis
+  - id: live-title-hook-refresh
+    resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
+    author: agent:jarvis
+  - id: main-agent-only-approval
+    resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
+    author: human:tang-shaokun
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
+
+截至 2026-10-19 19:53，本机已安装 `0.5.7+local.20261019` 并刷新实际活动宿主，标题维护只对主智能体生效。此前在 0.5.6 上刷新实际宿主后，已观察到 RustFS 与公共 T0 的真实成功回执入库、Stop 正常结束。之前的升级只刷新了独立验证进程，活动线程的回执监听没有随之生效；详细证据与最新主智能体范围见文末两节。
 
 2026-10-10，汤少坤要求完整接入调研中的第一个项目 `znbsf/codex-task-title-organizer`，同时接入 Fayu 开发机。明确采用原版先用一段时间，从使用感受中判断需要哪些个性化，不先按 Jarvis 的设想简化或重写规则。本次没有约定试用结束日期，也没有创建定期维护任务。[本人要求](conversation://codex/01a1251f-54db-77f1-b81a-ad4e2f9d6a0b)
 
@@ -240,6 +248,37 @@ sources:
 新增回归先在旧版复现四个失败组合，修改后 49 项测试通过，覆盖实际工具名、JSON 字符串回执、首次与最终确认，以及下一回合不再补做。缓存文件与合入源码一致。审查匹配器后，通过原生 `config/batchWrite` 仅更新该 `PostToolUse` 的精确信任记录；独立 app-server 确认三个 Hook 均启用、受信任、无加载错误，标题 Skill 指向 0.5.6。
 
 没有重启活动 Codex，也没有向 DARPA 对话发送消息；原生验证使用独立临时会话，不等于该活动对话已热加载。历史漏记的回执不会自动回填，旧对话需要新版观察到下一次真实成功调用后才能确认。Fayu 安装未改。回退可恢复并安装 `d0918d4` / 0.5.5，重新审查旧匹配器；无需删除 SQLite，但会重新带回本次漏匹配。
+
+## 2026-10-19 活动宿主刷新与真实对话验收
+
+本人继续反馈 RustFS 与公共 T0 两条对话仍反复要求执行标题 Skill。只读检查确认两者已显示 0.5.6 的 Stop 提示，且日志存在成功的 `DynamicToolCall`：`namespace = codex_app`、`tool = set_thread_title`、`status = completed`、`success = true`，返回当前对话 ID 与提交标题。然而插件自有数据库没有对应成功记录，`title_write_confirmed = false`。[反馈与本轮排查](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
+
+例如，RustFS 在北京时间 19:15:22 成功改名，19:15:49 又收到 0.5.6 的补做提示，19:15:56 再次成功。公共 T0 在 17:02:37 成功后，17:03:17 也被补做。仅用“仍在运行旧插件”或“未调用改名工具”不能解释这些记录。此前独立 app-server 的测试和 `hooks/list` 没有覆盖活动线程的实际监听状态。
+
+本轮通过 `/home/Shaokun.Tang/.codex/app-server-control/app-server-control.sock` 接入本机实际运行的 app-server，`thread/loaded/list` 确认两条目标对话均由该进程承载。这个 Unix socket 使用 **WebSocket 握手与帧协议**，不能直接写入逐行 JSON；此前 proxy 初始化超时不能据此判定服务不可用。临时诊断程序仅用本机回环端口桥接 Unix socket，结束后关闭自己的连接。
+
+审阅本机 Codex 源码确认，`config/batchWrite` 的 `reloadUserConfig = true` 会遍历该进程已加载的线程，刷新运行配置并重建 Hook。此前信任配置的刷新请求发给了独立验证进程。本次改向实际活动宿主发送 `{"edits": [], "reloadUserConfig": true}`，返回 `status = ok`，配置版本保持不变；没有修改配置正文或重启 Codex。
+
+随后等待两条对话正常工作，通过真实工具回执、回合结束事件与插件数据库共同验收，时间均为北京时间：
+
+| 对话 | 刷新后成功调用 | 后续回合结束 | 插件状态 |
+| --- | --- | --- | --- |
+| RustFS：`01a152cf-812f-7530-a02c-e6d77ce2e485` | 19:41:42 | 19:41:47，成功后无补做提示 | `done = 1, state_json = NULL`，完成该对话标题维护 |
+| 公共 T0：`01a152f9-d962-7362-9c29-f3a212fa38a1` | 19:43:41 | 19:43:50，成功后无补做提示 | `prompt_count = 8, title_write_confirmed = true`，保留第 10 轮正常检查 |
+
+刷新不会回填历史漏记回执，因此两条对话在此次成功调用之前各补做了一次；关键变化是随后的真实成功终于被记录并由 Stop 接受。刷新前没有取得活动线程内部 Hook 快照，因此无法进一步区分旧 matcher 与旧信任快照各自的影响；本次已经确认实际宿主刷新使两条对话的成功监听与 Stop 放行恢复。
+
+此次运行配置修复没有新增插件代码、修改重试上限、关闭 Hook、手工写入完成状态或改动 Fayu 安装，也没有向目标对话发送消息。安装说明以 `fef3527` 合入市场仓库 `main`，补充升级后在承载目标任务的实际 app-server 刷新，并以真实工具成功回执和后续 Stop 验收。此阶段版本维持 0.5.6；随后按本人新增范围要求升级如下。
+
+## 2026-10-19 仅对主智能体生效（0.5.7）
+
+本人补充“要注意只对主智能体生效”。核对宿主源码与 Hook 输入 schema：线程式子智能体的普通 `UserPromptSubmit`、`PostToolUse` 事件带 `agent_id`、`agent_type`，结束事件使用 `SubagentStop`。插件原本未注册 `SubagentStop`，但会把子智能体的输入和回执当作普通任务处理。[本人要求](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
+
+0.5.7 在脚本入口按原生身份字段跳过子智能体事件，位置早于配置读取与 SQLite 打开：不计数、不发提醒、不记录回执、不修改已有状态。标题 Skill 同时明确只由主智能体运行，子智能体即使继承到检查点或 Stop 提醒也跳过。主智能体的 2/4/10 检查、成功放行和提示话术保留。
+
+新增两项回归先在旧实现复现默认角色、探索角色创建状态，以及已有子线程状态被更新的问题；修改后全部 51 项测试通过，Skill 校验通过。独立原生 app-server 的临时主会话调用模拟标题工具后，Stop 仅执行一次，临时数据库为 `done = 1, state_json = NULL`，确认主智能体未被误过滤。子智能体分支以原生字段的事件回放验证，没有为测试启动实际子智能体任务；前节两条真实对话验收发生于 0.5.6。
+
+提交 `949e26b` 已合入本机市场仓库 `main`，原生插件 CLI 安装 0.5.7，缓存与源码一致。三个 Hook 的命令及 matcher 未变，实际宿主返回它们均启用、受信任并指向 0.5.7；19:53 对同一活动宿主再次执行空编辑的配置热刷新，返回成功。Fayu 安装保持原状。回退可在本机恢复并安装 `fef3527` / 0.5.6，再刷新实际宿主；已有标题与 SQLite 完成标记保留，但会失去子智能体过滤。
 
 ## 维护与退出
 
