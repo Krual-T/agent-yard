@@ -1,5 +1,9 @@
 # research
 
+## 目录
+
+* [lifekernel-template-upstream](lifekernel-template-upstream/)
+
 ## 文档
 
 * [Agent Wiki Memory 研究脉络与 LifeKernel 定位](agent-wiki-memory.md) - 梳理 Wiki、主题文档和文件型知识结构作为长期 Agent 记忆的研究演进、证据边界与选题空间
