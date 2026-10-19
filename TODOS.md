@@ -8,6 +8,8 @@
 
   背景：[Codex Hooks 调研](research/codex-hooks/2026-10-18/调研报告.md)；[本次讨论](conversation://codex/01a14e53-0ae2-7dd2-a1c7-f6150f53e4de)。
 
+  2026-10-19 已形成[触发、模型反馈与规则迁移设计草案](research/codex-hooks/wiki-index-sync-design.md)。草案重新评估上述 `PostToolUse` 标记方案，提出按轮次边界检查实际文件；尚未实施或启用。
+
 - [ ] **Wiki 记忆接入与每日采集证据对象存储**（2026-10-19 记录）
 
   梳理 `feishu/`、`improvements/`、`data/` 与 Wiki 的分工。候选方向：正式事实、复盘和人物知识纳入 Wiki；每日采集原文、被引用的提取稿和必要附件封存到 S3 兼容对象存储；账号配置、轻量清单、复盘进度、通知回执与本地缓存继续由所属模块维护。逐项确定迁移范围，保持记忆正文只有一份。
