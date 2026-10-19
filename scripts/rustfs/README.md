@@ -51,7 +51,9 @@ node scripts/favorites/sync.mjs query 'PDF'
 
 `put` 返回版本 URI；`--immutable` 只接受新对象或与现存对象字节一致的重试。`read` 直接输出、不创建文件；`stat` 检查指定对象或版本的大小。只有用户需要本地文件，或 PDF/Office 工具必须接受文件路径时才使用 `get`，临时转换结束后清理该文件。`get` 下载成功后替换目标，失败保留原文件；`restore` 是显式导出整批对象的工具，不用于日常读取。完整 run 导出须额外按原 sealed manifest 核验。
 
-日证据日常只上传 facts、review 或 latest 实际引用的 sealed run，未完成 `.incomplete` 与没有消费者的重复实验不整包归档；本轮一次性迁移补存了 11 个旧 sealed run，范围见[实施记录](../../wiki/projects/lifekernel-evidence-storage.md#本地副本与后续使用)。正文及个人复盘在 `wiki/logs/`，原件和运行记录在 S3 的 `data/daily_log/`。收藏的版本发布、离线使用与故障恢复见[收藏说明](../favorites/README.md)。
+周期复盘按实例需要使用这些存取命令；来源已有可读入口时可直接引用，无需先归档。保留原件时，核实远端内容可回读后再按实例规则清理临时副本，上传命令成功不代表整个工作目录都可删除。存储失败需如实报告，不作为空来源或重采历史的依据。
+
+本实例已选择自动日报归档：只上传 facts、review 或 latest 实际引用的 sealed run，未完成 `.incomplete` 与没有消费者的重复实验不整包归档；此前一次性迁移补存了 11 个旧 sealed run，范围见[实施记录](../../wiki/projects/lifekernel-evidence-storage.md#本地副本与后续使用)。正文及个人复盘在 `wiki/logs/`，原件和运行记录在 S3 的 `data/daily_log/`。收藏的版本发布、离线使用与故障恢复见[收藏说明](../favorites/README.md)。
 
 ## 本地工作材料与清理
 
@@ -104,7 +106,7 @@ s3://lifekernel/data/daily_log/YYYY/MM/DD/
 
 旧 prepared 迁入 tmp 时，保留一次性原路径链接，使冻结原文、路径和字节预算仍可正常恢复；不得为了搬家改写已冻结计划或 sealed manifest。正常 seal 后清除迁移链接，再按上面的归档流程处理。不要直接操作 RustFS 内部卷来清理对象。
 
-`feishu/logs/` 当前只保留采集仍读取的 `evidence/excluded-threads.json`，以及指向 tmp 的旧 prepared 和 backfills 恢复链接；正式报告在 `wiki/logs/`。旧网页与已确认的副本已移入回收站，具体恢复位置见[实施记录](../../wiki/projects/lifekernel-evidence-storage.md#本地副本与后续使用)。不要直接整目录删除仍在使用的名单和恢复链接。
+Codex 排除名单现在由复盘 Skill 的 `sources/codex/excluded-threads.json` 维护。`feishu/logs/evidence/excluded-threads.json` 保留为迁移副本，`feishu/logs/` 还可能有指向 tmp 的旧 prepared 和 backfills 恢复链接；正式报告在 `wiki/logs/`。旧网页与已确认的副本已移入回收站，具体恢复位置见[实施记录](../../wiki/projects/lifekernel-evidence-storage.md#本地副本与后续使用)。不要直接整目录删除尚有用途的副本和恢复链接。
 
 ## 运维与恢复边界
 
