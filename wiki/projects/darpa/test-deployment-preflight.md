@@ -5,8 +5,11 @@ description: "2026-10-19 PR #12、#33 已合并，test 前后端发布并通过�
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T17:28:58+08:00
+  at: 2026-10-19T17:41:28+08:00
 sources:
+  - id: sandbox-command-diagnosis
+    resource: command://ssh/darpa-test/2026-10-19-session-169e115d-bash-diagnosis
+    author: system:remote
   - id: deployment-worktree-cleanup
     resource: command://ssh/fayu-dev-tsk/2026-10-19-test-deploy-worktree-cleanup
     author: system:remote
@@ -96,6 +99,14 @@ sources:
 17:28 已完成两层临时工作树回收，核对前后端 `git worktree list` 均仅剩开发主目录，`/home/tsk/projects/worktrees/darpa/test-deploy-20261019/` 已移除。回收前确认提交已包含于 main、工作树无未交付修改、没有进程或容器挂载占用。两边 `dev/test-deploy-20261019` 分支与提交继续保留；开发主目录仍为原 develop，前端已有 `.vscode/settings.json` 修改保持原样。
 
 上一后端 release `836867196a66-20261019T0710Z` 继续保留；切换前 systemd unit 保存在本次 audit 的 `darpa-backend.service.before`。两套前端旧文件及运行依赖分别保存在 `/root/.darpa-deploy/backups/darpa-frontend/release-20261019T0850Z/`、`/root/.darpa-deploy/backups/darpa-frontend-demo/release-20261019T0850Z/`。需要恢复时按既有部署流程切换整套文件和 unit；业务数据库与持久数据独立保留。预检发现的 Nginx 可疑规则与 HTTPS 入口仍为独立运维事项，本次沿用既有端口。
+
+## 部署后排查：单次 bash 命令失败
+
+2026-10-19 17:32–17:41，本人反馈会话 `169e115d-6cc0-4b72-b6b8-aa80a45d83fc` 疑似 Docker 异常。读取会话、子智能体历史、后端及 Docker 日志，并通过 PostgreSQL 只读连接恢复原始工具消息后，确认失败来自子智能体 `c6493ce3-0304-495d-b144-3834fc74d4ba` 的第一条 bash 命令。
+
+该命令成功列出了工作区与附件目录，随后执行 `ls -la /任务资料/工作区/调研/ 2>/dev/null`。当时工作区仅有 `artifacts` 和 `网页资料`，`调研` 尚未创建，因此最后一条 `ls` 返回退出码 `2`；错误文本被重定向隐藏，界面仅显示“执行失败”。子智能体之后两条 bash 命令均返回 `0`，包括创建 `调研` 目录；读取和写入工具也成功，主会话和子任务最终均为 `completed`。交付文件 `outputs/2026年10月19日今日要闻.md` 实际存在，大小为 5,975 字节。
+
+排查时 Docker 与后端服务均为 active、`NRestarts=0`，当前沙箱容器为 running、`OOMKilled=false`、无运行时错误。17:22 日志中的容器重建由应用报告的挂载配置变化触发；会话文件保留在宿主机持久目录。此次完成原因定位，未修改业务代码、运行配置或重启服务。会话摘要与诊断脚本保存在本次 release 的 audit 目录，原始 bash 输入和返回值可由该目录的 `inspect-checkpoint.py` 按子会话 ID 只读查询。
 
 ## 升级准备历史：15:35 暂停，15:59 更新沙箱容量
 
