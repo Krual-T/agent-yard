@@ -1,12 +1,15 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署
-description: "test 部署与验收；2026-10-20 已定位 AIQ 文档 ID 错误导致整轮终止，继续后完成，工具错误处理尚待修复"
+description: "test 部署与验收；2026-10-21 工具容错已合入 develop，37 个工具审计与回归通过，开发重启待确认占用，test 未发布"
 status: draft
 generated:
   by: agent:jarvis
   at: 2026-10-19T17:41:28+08:00
 sources:
+  - id: tool-error-feedback-policy-20261020
+    resource: conversation://codex/01a159aa-5843-7a00-8009-df655b234e10
+    author: human:tang-shaokun
   - id: aiq-document-read-diagnosis-20261020
     resource: conversation://codex/01a159aa-5843-7a00-8009-df655b234e10
     author: system:jarvis
@@ -84,7 +87,17 @@ sources:
 
 本人于 **19:13:28** 发送“继续”后，Agent 使用正确 ID 读取成功，第三份读取也成功，**19:14:07** 完成回答；恢复 trace 为 `5cba5f70d8e0e746e99ace7780aaa30d`。排查时最新会话状态为 `completed`，测试后端服务为 active、`NRestarts=0`。
 
-修复建议：在读取工具的边界将 `document.not_found` 等明确可修正的输入错误返回给模型，保留既有授权校验，并提示复用搜索结果中的完整文档 ID，使模型能在同轮纠正。开发机 `develop@48bf2aa3` 已设置该工具的 `handle_tool_error=True`，但当前路径仍直接抛出 `KnowledgeDomainError`；单独设置该属性不足以处理这个异常类型。本次完成只读排查，未修改业务代码、运行配置或重启服务。
+本人随后要求修复，并逐项检查全部工具：普通工具失败应反馈给模型，让 Agent 继续运行；已知错误主动捕获并给简短原因，未知错误记录 warning，模型只收到异常类型。错误反馈不应携带完整 traceback、长参数或重复输入。此要求同时适用于主助手、子助手和并行工具调用。[本人要求](conversation://codex/01a159aa-5843-7a00-8009-df655b234e10)
+
+2026-10-21，修复提交 `5ccefae2` 已在开发机 `fayu-dev-tsk` 完成。整合开发分支新增的停止后继续、取消清理和评测环境传递后，形成 `da59660a`，并快进合入后端主工作区 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`。主、子助手共用 LangChain 原生 `ToolErrorMiddleware`，普通异常返回带原调用 ID 的失败消息；保留授权校验、提问中断和主动取消，不自动重试写入操作。原有 `handle_tool_error=True` 只处理明确的 `ToolException`，共享中间件补齐 `KnowledgeDomainError` 等普通异常。LangChain 最低版本调整为 1.3.14，锁定的包版本没有变化。
+
+全部 37 个注册工具已逐项审计，表格保存在后端 `docs/experience/agent-tool-errors.md`。已知业务说明最多 160 字符，参数校验最多三项且不回显输入；未知异常只返回 Python 类型名，warning 保存完整诊断。失败 Bash 命令的输出正文最多 2000 字节、20 行；网页单页失败保留其他成功页，引用错误最多三处，来源账本失败不重复返回全部请求编号，非法 JSON 不再将参数和解析错误全文重复加入历史。
+
+修复提交通过完整提交门禁：48 项治理检查通过；业务回归 1875 项通过、36 项按既有条件跳过、38 项 external 未执行。另有两项使用真实模型、正式知识工具和隔离 PostgreSQL 的验证通过，主、子助手均在一次运行中先读缺失文档，再读取可用文档并完成回答。整合开发分支后的最终版本另通过 141 项回归，覆盖工具失败恢复、Bash 取消、会话继续、提问中断及评测环境传递。
+
+一次门禁在开发机高负载期间发生既有 Taskiq 测试等待数据库锁 45 秒超时；当时主机为 8 核、系统负载约 48，另有两个 DARPA 工作树运行测试。该项在代码和断言不变的情况下单独复验通过，随后完整门禁也通过；本次没有放宽时限或跳过失败项。
+
+开发服务更新尚未完成：任务列表、任务状态等待和单任务读取工具均未返回结果，无法确认同项目任务的占用情况，按[开发协作规则](../../../.agents/development.md)暂缓重启。合入前开发服务 PID 为 `2613017`、启动于 00:22:33，早于本次约 00:28 的合入；本任务未重启它，不能视为修复已经生效。任务工作树 `/home/tsk/projects/worktrees/darpa/agent-tool-errors/darpa_fullstack` 及嵌套后端工作树保留，分支均为 `dev/agent-tool-errors`。本次未推送，也未发布或重启 test；该测试实例上次核查版本为 `d37c5e1503e3-20261019T0850Z`。
 
 ## 当前发布状态：2026-10-19，前后端发布与验收完成
 
