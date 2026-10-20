@@ -2,7 +2,7 @@
 
 ## 文档
 
-* [DARPA Agent 角色、资源与平行对话](architecture.md) - Agent 角色边界、共享对话导航、知识库材料工作区、Prompt 资源及 persona 业务定位
+* [DARPA Agent 角色、资源与平行对话](architecture.md) - Agent 角色边界、共享对话导航、材料阅读器与双语摘要、Prompt 资源及 persona 业务定位
 * [DARPA 异步子智能体与消息投递](async-messaging.md) - 主子智能体异步协作、消息与 Turn 编辑，以及输入框停止/继续和取消收尾
 * [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库、应用上下文与引用链路的已确认边界
 * [DARPA 引用自动补全与审阅适配方案](citation-sources.md) - 保留 SQLite 与 index、desc 短标签，评估由中间件接管文件补全、错误反馈及交接校验
