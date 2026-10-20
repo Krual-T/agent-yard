@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [ThinkPad KDE 桌面迁移与美化](wiki/infrastructure/thinkpad-kde-desktop.md) — Plasma 5.27 已配置 WhiteSur、Candlelight 皮肤与自然滚动；本人要求快捷键冲突优先 Mac，Toshy、Latte 和手势安装等待系统认证
-- [微信输入法社区版：ThinkPad 安装与试用](wiki/research/linux-input-method-trends/微信输入法试用.md) — 2026-10-20 已在 ThinkPad 用户目录安装 WeType v0.1.8 并设为默认，保留雾凇；记录本机验证、批量候选异常、近期社区反馈及回退入口
+- [微信输入法社区版：ThinkPad 安装与试用](wiki/research/linux-input-method-trends/微信输入法试用.md) — 2026-10-20 本人试用后觉得不好用，已卸载 WeType v0.1.8 并恢复雾凇；保留验证与社区反馈，安装包、缓存和试用词库已移入回收站
 - [LifeKit 公共上游与 LifeKernel 私人实例](wiki/projects/lifekernel-template-upstream.md) — LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
