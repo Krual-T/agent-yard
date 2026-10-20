@@ -63,6 +63,7 @@
 * [DARPA 应用／助手二级选择与 general 改名](2026-10-17-application-model-selector-audit.md) - 研究记录：DARPA 应用／助手二级选择与 general 改名；适用日期与验证范围见正文
 * [DARPA 文件搜索失败与 Skill 状态文案重复](2026-10-20-ry-bug-diagnosis.md) - 2026-10-20 会话边界 Prompt 与 Skill 文案修复已合入远端 main；首次搜索目录初始化已修复并在开发环境生效，后端 PR #36 待审阅
 * [DARPA 工具展示公共字段设计推演](2026-10-20-tool-display-design-walkthrough.md) - 当前建议统一对象引用并复用既有展示链；包含 37 个工具的覆盖分析与完整协议候选推演
+* [DARPA 37 个工具的公开协议逐项对照](2026-10-20-tool-protocol-diff.md) - 以后端 738bf369 为基线，逐项列出当前公开 input/output、最小修改提案和示例，区分完整结果与聊天摘要
 * [Benchmarking 代码结构与接口设计](benchmarking-code-design-20261014.md) - 研究记录：Benchmarking 代码结构与接口设计；适用日期与验证范围见正文
 * [Benchmarking 主 Prompt、Skill 与应用上下文职责](benchmarking-instruction-responsibilities-20261014.md) - 研究记录：Benchmarking 主 Prompt、Skill 与应用上下文职责；适用日期与验证范围见正文
 * [Benchmarking 基本版：模块与工具改动方案](benchmarking-mvp-plan-20261014.md) - 研究记录：Benchmarking 基本版：模块与工具改动方案；适用日期与验证范围见正文
