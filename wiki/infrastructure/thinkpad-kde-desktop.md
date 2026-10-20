@@ -6,8 +6,11 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T11:39:53+08:00
+  at: 2026-10-20T12:03:25+08:00
 sources:
+  - id: unified-titlebar-validation
+    resource: command://local/2026-10-20-chrome-gtk-unified-titlebar-validation
+    author: system:local
   - id: ime-margin-and-chrome-grouping
     resource: command://local/2026-10-20-fcitx-margin-chrome-dock-grouping-validation
     author: system:local
@@ -116,11 +119,11 @@ sources:
 
 登录自启包括 Toshy 用户服务与启动项、`org.kde.latte-dock.desktop`、Touchégg 系统服务和系统提供的用户自启。当前运行状态已检查；完整注销再登录及长期稳定性尚未实测。本轮没有注销或重启整机。
 
-接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。自绘标题栏的 Chrome／Electron 应用需单独启用系统标题栏，才能使用 WhiteSur 红黄绿按钮；原生 Qt 标题栏已生效，Codex 的单独补丁见下节。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
+接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。原生 Qt 标题栏已使用 WhiteSur 红黄绿按钮；自绘界面需按应用处理，不能统一认为必须增加系统标题栏。Chrome 已在临时配置中验证 GTK 主题与一体化标题栏可同时保留左侧红黄绿；Codex 的补丁及分层问题见下节。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
 
 应用菜单搜索“恢复普通键位”可暂停 Toshy；入口的右键动作可重新启用 Mac 键位，下次登录也会自动启用。完整备份与恢复说明在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`：`.config/` 为原始备份，`supplemental/` 为实施途中单项备份，`final-config/` 为完成后的关键配置。`restore.sh` 先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock，停止并禁用本轮映射／Dock／手势自启，软件资源保留；Fcitx 只恢复本轮热键，不覆盖后续雾凇方案和输入列表。脚本已通过 Bash 语法检查，未实际执行。
 
-### Codex App 左侧红黄绿按钮：补丁已安装，待重启验收
+### Codex App 左侧红黄绿按钮：已显示，仍有额外标题行
 
 2026-10-20，本人要求续接误关的右侧侧聊，明确目标是让 Codex App 使用 Mac 风格的左上角三个窗口按钮，并回忆曾运行安装程序。本轮通过本机安装日志和应用包恢复进度，未恢复已关闭侧聊的正文。[本人说明](conversation://codex/01a1570a-03a2-7842-aafb-ed6229eab7e8)
 
@@ -132,9 +135,24 @@ sources:
 
 已确认补丁让 Linux 主窗口和独立窗口采用 `titleBarStyle: default`，由 KDE 绘制装饰；缩放及主题变化时的 `setTitleBarOverlay` 调用仅保留给 Windows。快捷唤醒窗口仍保持无边框。主脚本语法检查通过，窗口配置函数的 Linux 主窗口、独立窗口返回值均已核对。[安装与代码核验](command://local/2026-10-20-codex-native-titlebar-installed-check)
 
-检查时主进程 PID 为 `60908`，启动于 10 月 19 日 11:07:12，早于补丁安装；当前窗口仍请求无系统装饰，因此尚未加载修改。KWin 已使用 WhiteSur，左侧按钮配置为关闭、最小化、最大化。下一步是在其他 App 任务结束后**完整退出并重新打开应用**，再验收按钮外观、缩放和独立窗口；仅关闭聊天或重新打开窗口不足以重载主进程。本轮未重启 App，未将实际显示效果记为通过。
+最初检查的主进程 PID `60908` 早于补丁安装，尚未加载修改。后续本人的截图和新进程 PID `383094` 的窗口属性确认原生装饰已显示：窗口 `0x3800004` 的 `_NET_FRAME_EXTENTS` 为 `0,0,34,0`，上方多出约 34px 的 WhiteSur 标题栏，左侧为关闭、最小化、最大化。主窗口外观已验证；缩放及独立窗口尚未重新实测。本次续查没有代用户退出或重启 App。
+
+本人随后反馈标题栏与下方内容“有点割裂”，希望能放在一起，也提到 Chrome、飞书、WPS 和 VS Code 的一致性问题。当前补丁只让 KDE 绘制额外标题行，没有把应用内菜单、导航融入同一行，因此尚未实现这次提出的一体化效果。[本人反馈与截图](conversation://codex/01a1570a-03a2-7842-aafb-ed6229eab7e8)
 
 回退时先完全退出应用、确认仍为上述版本并保留当前修改，再以同目录原版备份恢复 `app.asar`。应用升级可能替换补丁；升级后应对新版本重新核对，不能用旧版备份覆盖新版应用包。这里只记录已有安装与回退入口，未重新安装或执行回退。
+
+### 标题栏与工具栏融合：Chrome 已完成隔离验证
+
+2026-10-20，针对上述割裂反馈，用本机 Chrome `155.0.8059.84-1` 和独立临时用户目录打开空白页，不加载个人资料。启用 Chrome 自绘框架（`browser.custom_chrome_frame=true`）并选择 GTK 主题（`extensions.theme.system_theme=1`），现有 WhiteSur-Light 和左侧按钮布局即可让红黄绿与标签页处于同一行。截图实际确认按钮与标签页融合；X11 属性显示窗口不请求 KDE 装饰。测试进程已关闭，用户实际 Chrome 配置未修改。[本机验证](command://local/2026-10-20-chrome-gtk-unified-titlebar-validation)
+
+当时的实际应用状态与后续范围：
+
+- **Chrome**：`~/.config/google-chrome/Profile 2/Preferences` 仍为 `custom_chrome_frame=false`、`system_theme=0`。应用已验证方案需要关闭“使用系统标题栏和边框”，并使用 GTK 主题。
+- **VS Code**：`~/.config/Code/User/settings.json` 明确设置 `window.titleBarStyle=custom`。因此标题栏没有使用 KWin 的 WhiteSur 装饰；改为 `native` 可交给系统绘制，但会增加独立标题行。`window.controlsStyle=native` 是另一项窗口按钮设置，不等于完整 KDE 标题栏；不能据名称承诺出现 WhiteSur 红黄绿。[官方标题栏说明](https://code.visualstudio.com/docs/setup/linux)、[按钮样式说明](https://code.visualstudio.com/updates/v1_99)
+- **Codex**：真正融合需要应用内部布局配合，不能由 KWin 自动把菜单和导航挪到标题行；本轮未再次修改应用包。
+- **飞书、WPS**：尚未核实当前 Linux 版本是否提供相应的一体化开关，不认定为不支持，也没有强制覆盖其窗口设置。
+
+macOS 本身允许工具栏位于标题栏下方，或与标题栏融合；独立两行并非平台的强制要求。[Apple 工具栏指南](https://developer.apple.com/design/human-interface-guidelines/toolbars)。后续应以减少额外标题行、保留可用窗口操作为目标，按各应用能力选择方案。
 
 ### 窗口边框、Dock 蓝光与截图流程细化
 
