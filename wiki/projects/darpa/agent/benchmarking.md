@@ -18,8 +18,14 @@ sources:
   - id: citation-audit-export-20261020
     resource: git://darpa_backend/a92ee597/app/core/document/
     author: process:codex
+  - id: citation-plan-backend-20261020
+    resource: git://darpa_backend/738bf369/app/
+    author: process:codex
   - id: citation-audit-frontend-20261020
     resource: git://darpa_fullstack/1c07a884/frontend/
+    author: process:codex
+  - id: citation-plan-frontend-20261020
+    resource: git://darpa_fullstack/a47915ac/frontend/
     author: process:codex
   - id: citation-reference-datgs-backend-20261020
     resource: git://datgs-backend/38ebda93/server/agent_runtime/
@@ -135,3 +141,62 @@ DATGS 的 `list_doc_chunks`（`document_tools.py:257`）只深读，不入账或
 对 DARPA 的建议是沿用现有 sandbox 账本，补入 DATGS 已实现的 `kb` 登记、回查和补全能力；通用与专用知识工具共用登记逻辑，以文档为来源身份，继续保留 DARPA 已有的 `source_url`、chunk 和 `line_ranges` 定位信息。来源 index 不因报告显示顺序而改写，显示编号由展示或导出层处理。论文身份合并等 DATGS 特有能力不属于本轮必要范围。已有 DARPA SQLite 的 `web` CHECK 仍需单独处理，直接复制 DATGS 的 `CREATE TABLE IF NOT EXISTS` 不会更新旧约束。
 
 源码之外，阅读了 DATGS 现有测试：`test_search_impl_ledger_contract.py` 覆盖已入账结果返回与写入失败行为，`test_search_ledger.py` 覆盖全局编号和回查，`test_citation_hydration.py` 覆盖三类来源补全，`test_citation_footnotes.py` 覆盖按类型生成脚注。此次未运行这些测试，未修改两个产品的代码，也未进行真实模型引用率实验；建议属于后续适配范围，尚未作为实施方案获批。
+
+### 统一知识库引用改动计划
+
+2026-10-20，汤少坤提出引用可能只需 `doc_id`，因为可以据此查询所属知识库，并建议取消共享 Prompt 对公开过程和最终答复使用 citation 的限制，要求提供改动计划。本节已按独立审阅修订并通过受影响章节的复核，尚未实施；审阅结论不代表运行验收。依据开发机 fullstack `develop@a47915ac`、后端 `develop@738bf369`；前端从初查 `b7fe175b` 到复核版本的变化不涉及引用处理，其他任务的未提交修改不属于本计划成果。
+
+`knowledge/persistence/models.py` 中 `KnowledgeDocumentModel.id` 是 `knowledges` 表的 UUID 主键，`knowledge_base_id` 是其非空外键。DARPA 可用现有字段名 `document_id` 唯一识别文档。知识工具已经取得授权范围内的文档及所属库，可以直接生成来源链接；无需在流式引用补全时逐条查询业务数据库。
+
+#### 1. 来源身份与账本
+
+扩展现有 `harness/search_ledger.py`，让 `citation_index` 支持 `web/kb`，增加 `kb_record` 和 `upsert_kb_records`。知识记录以 `document_id` 唯一去重，保存消息和文件所需的标题、文档级来源 URL；回查需要的摘要和业务文档类型承接工具已有结果，不为补齐这些可空元数据增加查询。引用数据不另存 `kb_id`，也不新增 `doc_id` 别名。模型继续只写 `<citation index="17" desc="直接支撑的事实与必要条件" />`，`document_id` 用于账本追溯和后续读取。
+
+复用现有 sandbox、事务、WAL 和编号分配。同一文档在搜索、深读、关联查询和主子智能体之间复用同一编号；批量登记提交后才返回编号。登记只接受现有知识服务完成授权后的结果，知识库范围、筛选与原文读取继续执行已有权限校验。
+
+已有 sandbox 首次使用时，在事务中更新原来只允许 `web` 的表约束，保留网页来源、原 index 和自增进度；迁移失败整体回退并返回账本错误。直接修改 `CREATE TABLE IF NOT EXISTS` 无法完成这项更新。
+
+#### 2. 五个知识工具接入
+
+共用登记逻辑放在现有 `harness/tools/knowledge_context.py`。知识域继续负责查询和授权，工具层负责将成功取得的来源登记到当前 sandbox。
+
+| 工具 | 返回 index 的位置 |
+| --- | --- |
+| `search_knowledge` | 每个命中项返回所属文档的 index |
+| `read_knowledge_document` | 成功读取结果顶层返回文档 index |
+| `search_darpa_knowledge` | 每个 `documents[]` 文档返回 index |
+| `read_darpa_knowledge_document` | 成功读取结果顶层返回文档 index |
+| `list_darpa_related` | 文档卡片及文档类型的 `subject` 返回 index |
+
+项目和公告卡片保持导航语义，需要引用内容时使用相应来源文档，不能将项目或公告 ID 当作引用编号。登记失败时工具调用失败，不返回未入账的成功结果。保留现有内容、分页、`source_url`、chunk 和 `line_ranges`；原有调用资源的短标识与引用 index 各自表达其用途。
+
+#### 3. 回查、消息与文件
+
+`get_search_results`、`citation_hydration.py`、`verify_citations` 共用扩展后的来源记录。补全按来源类型生成标题、URL 等真实元数据；消息无效标记丢弃、正式文件发现无效引用时报错的边界保持一致。引用回查使用当前 sandbox 已登记的来源，原文读取仍通过知识工具授权。
+
+工具注册不会自动开放给角色。将 `get_search_results` 加入 `general/default`、`benchmarking/default`、`persona/default` 及内置研究者、综合者、写作者、评审者的工具白名单；应用研究者和 benchmarking 写作者通过现有继承取得能力。为实际能交付文件的 general、benchmarking 主助手及内置写作者补入 `verify_citations`，研究者、综合者、评审者继续使用已有能力。正式文件写入或修改完成后，由交付该文件的角色调用校验补全，成功后才交付；失败时保留未完成状态并修正引用。工作区导出只转换 Markdown，不能替代这一步。
+
+前端 `frontend/lib/agent/citations.ts` 复用 `workspace-links.ts` 的 `isKnowledgeSourceLink`，接受合法知识库来源地址。聊天和 `frontend/components/agent-chat/workspace-panel.tsx` 的 Markdown 文件预览共用 `linkifyCitations`，让已补全文件显示可点击编号。新增编号引用打开文档；搜索结果已有 chunk 链接继续定位片段。
+
+`harness/presentation/tool_details.py` 对 `get_search_results` 按每条记录的 `source_type` 生成 `web` 或 `document` 来源类别与链接，修正按工具名把全部结果视为网页的现状。公开证据投影继续保存内容和定位，内部 index 不作为需要展示给用户的新字段。
+
+`core/document/citation_footnotes.py` 按知识库来源生成文档脚注，使用真实标题及已有文献信息，作者、日期缺失时不编造。DARPA 的 `program_page`、`notice_attachment` 等业务文档类型不能直接当作 GB/T 文献类型。来源 index 在账本和标签中保持稳定；PDF/DOCX 继续按每次引用的出现顺序生成连续脚注号，同一来源再次引用仍生成新的脚注号，不按来源 index 重排。
+
+#### 4. 引用指令
+
+在 `shared/zh/working_with_user.md` 的原位置重写引用规则：公开答复、过程中的事实说明和文件使用来源事实时，就近添加 citation；纯进度说明无需引用。index 来自成功工具结果、账本回查或上游已有引用，desc 表达该来源支持的内容及必要条件。
+
+研究者、综合者和写作者保留知识库 index 与已有 citation；尚未提供编号的旧材料继续保留真实来源链接和文件定位。按实际 Prompt 组合修改：已加载共享片段的角色复用其中的格式规则，角色自身说明材料传递、回查与文件校验职责。`persona/default` 和 `builtin/synthesizer` 没有加载该共享片段，在原有引用说明位置同步规则，不删除其唯一的格式说明，也不扩大整个共享片段的注入范围。
+
+benchmarking 知识上下文说明文档 index 的用途；`get_search_results` 工具说明同步网页和知识库的实际登记入口，并明确可以用返回的 index 生成 citation。更新 Prompt CHANGELOG，核对 general、persona 及内置角色的直接消费者。实际编辑 Prompt 前，须恢复并读取模块规则引用、但本次在指定仓库路径未找到的 `.agents/skills/fayu-team/design-agent-prompts/SKILL.md`。
+
+#### 5. 验证与实施顺序
+
+按账本及旧库处理、知识工具、引用消费者与前端、Prompt 的依赖顺序实现，合并前完成：
+
+- 使用真实 SQLite 验证网页与知识库共用编号、同文档重复登记、混合并发、旧库保号和写入失败行为。
+- 使用可丢弃知识数据验证授权范围、五个工具返回位置、关联后直接深读、主子智能体共享编号，以及实际角色能调用回查和文件校验工具。
+- 验证消息分片、历史消息、知识库链接、原有网页引用及混合来源的工具展示；文件经过校验补全后，验证 Markdown 预览和 PDF/DOCX 导出。同一来源重复引用保持 index 稳定、脚注号按出现顺序递增；检索结果中的片段链接与行号保持可用。
+- 固定问题和来源执行真实模型对照：关闭联网的知识库直接答复、多文档比较、关联资料深读、主子协作报告，以及开启联网的混合来源。检查关键事实的引用覆盖、编号可解析性和来源对相邻论断的支持，分别报告结果。
+
+确定性测试验证数据与调用行为；引用覆盖和依据是否充分通过真实模型任务评估。此计划阶段不执行产品修改、DDL 或服务更新。
