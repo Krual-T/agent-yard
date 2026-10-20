@@ -16,15 +16,17 @@ sources:
 
 日期：2026-10-17，北京时间。任务来源：汤少坤要求排查 `test` 改名、`/agent` 的 application/model 二级选择，以及当前选择是否切换页面。
 
-## 输入框仅显示版本名称（2026-10-20 核查）
+## 输入框显示应用与版本（2026-10-20）
 
-汤少坤提出输入框似乎只显示版本，没有显示“应用 · 版本”。在 `fayu-dev-tsk` 主工作区只读核查，确认 `/agent` 输入框的助手按钮只显示“专业版”。前端为 `/home/tsk/projects/darpa_fullstack` 的 `develop@1c07a884`，后端为其独立 `darpa_backend` 仓库的 `develop@a92ee597`。
+汤少坤确认将 `/agent` 输入框的助手按钮改为“应用 · 版本”，当前代码显示“通用 · 专业版”或“对标镜鉴 · 专业版”。`frontend/components/agent-chat/composer-controls.tsx:34` 直接使用已选应用与助手的中文名称，展开菜单的应用／助手层级、业务 ID 与已有会话锁定规则保持原样。
 
-- `frontend/components/agent-chat/composer-controls.tsx:34` 只渲染 `selectedAssistant?.name.zh`，没有拼接已经查到的 `selectedApplication.name.zh`。通用与对标镜鉴的顶层助手名称都为“专业版”，因此收起菜单后，仅凭该按钮无法区分应用。
-- 展开的二级菜单仍分别显示应用和助手；历史会话条目在 `frontend/components/agent-chat/agent-playground-sidebar.tsx:29` 拼接“应用 · 助手”，例如“通用 · 专业版”。
-- Git blame 显示按钮渲染逻辑来自 2026-10-17 的 `7a820e6e`。运行中前端 PID 为 `880569`，工作目录为上述仓库的 `frontend`，Build ID 为 `lIEB6wXpXIVNjoVeUUBU9`；通过端口 7000 读取当前提供的 JavaScript，确认按钮同样只使用助手名称。
+在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/composer-application-label/darpa_fullstack` 的 `dev/composer-application-label` 分支完成，提交 `b7fe175b` 已快进合入主工作区 `develop`。只修改按钮文字及现有真实集成测试的两处预期；后端源码为 `a92ee597`，本轮没有后端修改。
 
-本次确认范围为开发机源码及其实际提供的前端构建产物，没有执行浏览器交互、修改 DARPA 代码或重启服务。
+TypeScript、相关 ESLint 和差异检查通过。复用现有真实 FastAPI、独立 PostgreSQL、Redis、React/JSDOM 入口，10 个集成场景全部通过（Pytest 入口 1 项通过，125.58 秒），其中确认浏览另一个应用时保留当前选择、提交新助手后显示对应应用名称，以及草稿、附件和设置保留。没有执行浏览器视觉验收。
+
+前端构建与重启暂缓：同一开发实例的评测页面正在被另一个任务查看。主工作区保留原有 `.vscode/settings.json` 修改；任务工作树等待服务更新后回收。
+
+修改前的只读核查：`develop@1c07a884` 的按钮只渲染助手名称，两个应用因此都显示“专业版”；该逻辑来自 2026-10-17 的 `7a820e6e`。端口 7000 实际提供的前端 JavaScript 与源码一致。展开菜单可见应用，历史条目已有“应用 · 助手”名称。
 
 ## 已确认实现
 
