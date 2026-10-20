@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DARPA 对标镜鉴应用与查询契约](wiki/projects/darpa/agent/benchmarking.md) — 对标镜鉴的固定知识库与统一引用；引用链路已贯通并更新开发服务，真实样本仍有漏引和指标条件改写
 - [Codex 对话标题插件：图标偏好与运行维护](wiki/projects/codex-task-title-organizer.md) — 2026-10-20 确认七类自定义语义图标并迁移历史颜色标记；本机 0.5.8 只维护持久主会话，上游 PR #1 待审阅
 - [DARPA Agent 模型配置与思考展示](wiki/projects/darpa/agent/thinking-model.md) — 2026-10-20 开发机模型盘点：通用主助手使用 Flash，对标主助手使用 Pro high 思考模式，人物顾问与全部子助手使用 Pro 普通模式
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，4161 张全量复测完成，独立数据划分待重建
-- [DARPA 对标评测题集与真实运行](wiki/projects/darpa/agent/evaluation.md) — 两套共 24 题的参考答案、独立 Agent 评分、现有知识库运行方式与历史结果
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

@@ -1,11 +1,20 @@
 ---
 type: Note
 title: "DARPA 对标镜鉴应用与查询契约"
-description: "业务定位、本体语义、固定知识库、应用上下文与引用链路的已确认边界"
+description: "对标镜鉴的固定知识库与统一引用；引用链路已贯通并更新开发服务，真实样本仍有漏引和指标条件改写"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: citation-implementation-backend-20261020
+    resource: git://darpa_backend/96382bc5/app/
+    author: process:codex
+  - id: citation-implementation-frontend-20261020
+    resource: git://darpa_fullstack/7d925eef/frontend/
+    author: process:codex
+  - id: citation-evaluation-20261020
+    resource: git://darpa_backend/7cda6fd5/docs/experience/benchmarking-application.md
+    author: process:codex
   - id: owner-citation-optimization-20261020
     resource: conversation://codex/01a1582e-fb5d-7c01-971f-f1e5c80dda24
     author: human:tang-shaokun
@@ -51,7 +60,7 @@ sources:
 
 # DARPA 对标镜鉴应用与查询契约
 
-截至 2026-10-15，`benchmarking/default`、固定知识库与查询工具已实现并合入开发机 `develop`，早期“尚未注册／尚未实现”的记录已经被替代。查询运行通过部分真实验证；回答的证据归属、成熟度判断、非空关系展开和全库效果仍未验收。
+截至 2026-10-20，`benchmarking/default`、固定知识库、查询工具与网页／知识库统一引用已实现并合入开发机 `develop`，开发服务已更新。三个真实对照样本能够生成并解析引用；报告仍有漏引，部分指标条件被扩大。回答内容质量、非空关系的模型使用和全库效果仍未验收通过。
 
 ## 业务目标与本体边界
 
@@ -144,7 +153,7 @@ DATGS 的 `list_doc_chunks`（`document_tools.py:257`）只深读，不入账或
 
 ### 统一知识库引用改动计划
 
-2026-10-20，汤少坤提出引用可能只需 `doc_id`，因为可以据此查询所属知识库，并建议取消共享 Prompt 对公开过程和最终答复使用 citation 的限制，要求提供改动计划。本节已按独立审阅修订并通过受影响章节的复核，尚未实施；审阅结论不代表运行验收。依据开发机 fullstack `develop@a47915ac`、后端 `develop@738bf369`；前端从初查 `b7fe175b` 到复核版本的变化不涉及引用处理，其他任务的未提交修改不属于本计划成果。
+2026-10-20，汤少坤提出引用可能只需 `doc_id`，因为可以据此查询所属知识库，并建议取消共享 Prompt 对公开过程和最终答复使用 citation 的限制，要求提供改动计划。本节已按独立审阅修订并通过受影响章节的复核，随后本人明确授权“开始改”。方案依据开发机 fullstack `develop@a47915ac`、后端 `develop@738bf369`；实施从 fullstack `3ef9a72a`、后端 `2a5611f9` 创建任务工作树，实际结果见下方实施记录。
 
 `knowledge/persistence/models.py` 中 `KnowledgeDocumentModel.id` 是 `knowledges` 表的 UUID 主键，`knowledge_base_id` 是其非空外键。DARPA 可用现有字段名 `document_id` 唯一识别文档。知识工具已经取得授权范围内的文档及所属库，可以直接生成来源链接；无需在流式引用补全时逐条查询业务数据库。
 
@@ -188,7 +197,7 @@ DATGS 的 `list_doc_chunks`（`document_tools.py:257`）只深读，不入账或
 
 研究者、综合者和写作者保留知识库 index 与已有 citation；尚未提供编号的旧材料继续保留真实来源链接和文件定位。按实际 Prompt 组合修改：已加载共享片段的角色复用其中的格式规则，角色自身说明材料传递、回查与文件校验职责。`persona/default` 和 `builtin/synthesizer` 没有加载该共享片段，在原有引用说明位置同步规则，不删除其唯一的格式说明，也不扩大整个共享片段的注入范围。
 
-benchmarking 知识上下文说明文档 index 的用途；`get_search_results` 工具说明同步网页和知识库的实际登记入口，并明确可以用返回的 index 生成 citation。更新 Prompt CHANGELOG，核对 general、persona 及内置角色的直接消费者。实际编辑 Prompt 前，须恢复并读取模块规则引用、但本次在指定仓库路径未找到的 `.agents/skills/fayu-team/design-agent-prompts/SKILL.md`。
+各知识工具说明文档 index 的用途；`get_search_results` 工具说明同步网页和知识库的实际登记入口，并明确可以用返回的 index 生成 citation。benchmarking 知识上下文继续说明查询用途与资料关系，引用规则由共享片段和工具说明维护。更新 Prompt CHANGELOG，核对 general、persona 及内置角色的直接消费者。实际编辑 Prompt 前，已从开发机 DATGS 仓库找到并读取模块规则引用的 `.agents/skills/fayu-team/design-agent-prompts/SKILL.md`，DARPA 的目录与上级规则优先。
 
 #### 5. 验证与实施顺序
 
@@ -199,4 +208,30 @@ benchmarking 知识上下文说明文档 index 的用途；`get_search_results` 
 - 验证消息分片、历史消息、知识库链接、原有网页引用及混合来源的工具展示；文件经过校验补全后，验证 Markdown 预览和 PDF/DOCX 导出。同一来源重复引用保持 index 稳定、脚注号按出现顺序递增；检索结果中的片段链接与行号保持可用。
 - 固定问题和来源执行真实模型对照：关闭联网的知识库直接答复、多文档比较、关联资料深读、主子协作报告，以及开启联网的混合来源。检查关键事实的引用覆盖、编号可解析性和来源对相邻论断的支持，分别报告结果。
 
-确定性测试验证数据与调用行为；引用覆盖和依据是否充分通过真实模型任务评估。此计划阶段不执行产品修改、DDL 或服务更新。
+确定性测试验证数据与调用行为；引用覆盖和依据是否充分通过真实模型任务评估。
+
+### 统一知识库引用实施记录
+
+2026-10-20，在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/unified-knowledge-citations/darpa_fullstack` 及其独立后端工作树实施，两个仓库的任务分支均为 `dev/unified-knowledge-citations`。
+
+已实现同一 sandbox SQLite 的 `web/kb` 来源登记、旧库事务升级与保号。知识文档以 `document_id` 去重，不新增 `kb_id` 或 `doc_id` 别名；五个知识工具在授权和成功获取结果之后登记来源，事务提交后才返回 index。通用与 DARPA 查询、阅读和关联资料复用文档编号，主子智能体继续共享 sandbox，chunk 链接与阅读行号保留。
+
+引用回查、流式补全、历史工具投影与文件校验按真实来源类型处理。聊天、子智能体结果和 Markdown 文件预览共用编号链接转换，知识库来源跳转文档详情；DOCX/PDF 将知识来源标为 `[Z/OL]`、网页标为 `[EB/OL]`，脚注仍按每次出现次序递增。共享 Prompt 已允许公开事实答复和过程事实说明使用 citation，角色具备回查及相应文件校验能力；模型使用已登记来源编号。
+
+后端实现提交 `96382bc5` 通过 48 项治理检查、782 项业务测试；5 项 external 排除，4 项依赖警告。定向验证包含真实数据库权限、五工具、主子共享、旧库升级、混合并发、批次失败无残留、历史恢复、角色装配及实际 DOCX/PDF 导出。前端实现提交 `7d925eef`；整合最新开发分支后，四组会话与组合测试共 40 项、TypeScript 和变更文件 ESLint 通过。后端合并新增性能测试后另有 2 项通过。各轮存在重叠，不相加为独立覆盖数量。
+
+真实模型对照使用 `deepseek/deepseek-v4-pro-thinking` 与正式 Sessions，旧版为后端 `2a5611f9`，新版为 `3980beac`。三组同题样本均 completed：
+
+| 场景 | 旧版 | 新版 |
+| --- | --- | --- |
+| OPTIMA 直接答复 | 无可点击来源引用 | 2 个知识库 citation，均为同一文档 index 1 |
+| OPTIMA／HyDDENN 主子协作报告 | 无可点击来源引用 | 报告有 3 个知识库 citation；主子共用 index，写入后实际调用 `verify_citations` 并成功补全 3 处 |
+| 官网与知识库混合答复 | 无 citation | 2 个网页和 4 个知识库 citation；网页 index 6、文档 index 1，共用编号且无冲突 |
+
+新版全部引用的编号、文档身份、标题与 URL 均与 SQLite 一致。内容审阅仍发现：报告表格和最终交付摘要缺少相邻引用；OPTIMA FAQ Q2 只明确 `TOPS/W in the MAM` 的精度口径，模型将条件扩展到三个指标；HyDDENN 的 `better than` 被改写为 `≥`，联合指标被添加原文未定义的“合计”含义；混合答复的机构归属名称与保存的网页提炼不一致。引用存在及可解析不能证明相邻论断受到来源支持。
+
+语料只有四份已核实英文摘录、关键词索引和空项目／公告关系，不能推算整体引用率、内容正确率或全库效果。混合场景两版均要求搜索并阅读官网；`web_reader` 直接读取不分配 index，网页编号来自 `web_search`。非空关联的模型使用和浏览器点击没有单独验收。
+
+实现已合入 fullstack `develop@e625148c`、后端 `develop@3980beac`，验证说明提交为后端 `7cda6fd5`。开发服务经 `frontend-build.sh` 与 `run.sh` 更新；后端及全部服务就绪，前端 `7000/login`、后端 `7006/docs`、`7006/openapi.json` 均返回 200。未推送。
+
+完整脚本、输入、Prompt、公开事件、报告、SQLite 备份与门禁日志保存在开发机主后端 `.test-impact/unified-knowledge-citations-20261020/`。模型验证进程和独立容器已退出，证据不纳入 Git。前后端任务工作树与旧版对照工作树已回收，分支和提交保留；测试生成的只读目录残留已移入开发机回收站，可恢复。
