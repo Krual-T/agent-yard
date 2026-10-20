@@ -12,6 +12,9 @@ sources:
   - id: agent-model-catalog-20261020
     resource: git://darpa_backend/2a5611f9/app/core/model_configs/agent_models.yaml
     author: project:darpa
+  - id: diagram-model-change-20261013
+    resource: git://darpa_backend/291eaa63/app/modules/agent/harness/assistants/builtin/diagram_designer/definition.py
+    author: project:darpa
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
 ---
@@ -53,6 +56,12 @@ DeepSeek 的三个配置均直连 `https://api.deepseek.com`。普通 Pro 配置
 | 上下文整理 | 复用当前主助手或子助手的模型与模式 | `harness/orchestrator.py:676` |
 
 上述源码路径均相对于后端 `app/modules/agent/`。GLM 的 `low` 是当前发送参数；配置未显式声明其 thinking 开关，本次不据此推断供应商内部行为。标题生成直接调用模型，没有接入图片阅读所使用的备用模型封装。模型目录中还有 GPT、Qwen、其他 GLM 和 DashScope 配置，它们未被当前这 12 个角色的 `model_id` 选用。
+
+### 绘图模型历史与两个看图入口
+
+2026-10-20，汤少坤提出看图与绘图此前都使用 GLM 的记忆。重新核对 Git 历史确认：绘图角色原配置为 `llm_provider="zhipu"`、`llm_name="glm-5.3-flash"`；10 月 13 日的 `291eaa63` 在统一角色包和模型 ID 时，将其改为 `model_id="deepseek/deepseek-v4-pro"`。[变更依据](git://darpa_backend/291eaa63/app/modules/agent/harness/assistants/builtin/diagram_designer/definition.py)
+
+当前 `image_reader` 调用独立的 GLM-5.3-Flash，返回图片观察文字；`view_image` 把图片内容放入 `ToolMessage`，交给调用它的 Agent 自身模型。绘图角色配置了 `view_image`，未配置 `image_reader`，因此其图片自检沿用自身的 V4 Pro。绘图通过编写 `.drawio` XML 并调用 draw.io CLI 导出 PNG 完成。本次确认的是配置、工具链及历史变更，没有执行新的绘图或视觉能力验收。
 
 ## 思考回传与展示（2026-10-14）
 
