@@ -6,8 +6,14 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T09:52:15+08:00
+  at: 2026-10-20T10:20:21+08:00
 sources:
+  - id: codex-native-titlebar-recovery
+    resource: conversation://codex/01a1570a-03a2-7842-aafb-ed6229eab7e8
+    author: human:tang-shaokun
+  - id: codex-native-titlebar-installed-check
+    resource: command://local/2026-10-20-codex-native-titlebar-installed-check
+    author: system:local
   - id: touchpad-runtime-persistence
     resource: command://local/2026-10-20-thinkpad-touchpad-scroll-restore
     author: system:local
@@ -98,9 +104,25 @@ sources:
 
 登录自启包括 Toshy 用户服务与启动项、`org.kde.latte-dock.desktop`、Touchégg 系统服务和系统提供的用户自启。当前运行状态已检查；完整注销再登录及长期稳定性尚未实测。本轮没有注销或重启整机。
 
-接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。自绘标题栏的 Chrome／Electron 应用不会自动换成 WhiteSur 红黄绿按钮；原生 Qt 标题栏已生效。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
+接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。自绘标题栏的 Chrome／Electron 应用需单独启用系统标题栏，才能使用 WhiteSur 红黄绿按钮；原生 Qt 标题栏已生效，Codex 的单独补丁见下节。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
 
 应用菜单搜索“恢复普通键位”可暂停 Toshy；入口的右键动作可重新启用 Mac 键位，下次登录也会自动启用。完整备份与恢复说明在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`：`.config/` 为原始备份，`supplemental/` 为实施途中单项备份，`final-config/` 为完成后的关键配置。`restore.sh` 先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock，停止并禁用本轮映射／Dock／手势自启，软件资源保留；Fcitx 只恢复本轮热键，不覆盖后续雾凇方案和输入列表。脚本已通过 Bash 语法检查，未实际执行。
+
+### Codex App 左侧红黄绿按钮：补丁已安装，待重启验收
+
+2026-10-20，本人要求续接误关的右侧侧聊，明确目标是让 Codex App 使用 Mac 风格的左上角三个窗口按钮，并回忆曾运行安装程序。本轮通过本机安装日志和应用包恢复进度，未恢复已关闭侧聊的正文。[本人说明](conversation://codex/01a1570a-03a2-7842-aafb-ed6229eab7e8)
+
+系统日志确认 09:55:20 通过 `pkexec` 执行了 `/bin/sh /tmp/codex-native-titlebar.idytZv/install.sh`，应用包于 09:55:24 更新。该临时目录复查时已不存在，已安装补丁和原版备份仍在：
+
+- 当前应用版本：`26.1013.40934`，启动入口 `/usr/bin/chatgpt`，实际资源位于 `/usr/lib/chatgpt/resources/`。
+- 已修改文件：`/usr/lib/chatgpt/resources/app.asar` 内的 `.vite/build/main-CLu1A25j.js`。
+- 原版备份：`/usr/lib/chatgpt/resources/app.asar.before-native-titlebar-26.1013.40934`。
+
+已确认补丁让 Linux 主窗口和独立窗口采用 `titleBarStyle: default`，由 KDE 绘制装饰；缩放及主题变化时的 `setTitleBarOverlay` 调用仅保留给 Windows。快捷唤醒窗口仍保持无边框。主脚本语法检查通过，窗口配置函数的 Linux 主窗口、独立窗口返回值均已核对。[安装与代码核验](command://local/2026-10-20-codex-native-titlebar-installed-check)
+
+检查时主进程 PID 为 `60908`，启动于 10 月 19 日 11:07:12，早于补丁安装；当前窗口仍请求无系统装饰，因此尚未加载修改。KWin 已使用 WhiteSur，左侧按钮配置为关闭、最小化、最大化。下一步是在其他 App 任务结束后**完整退出并重新打开应用**，再验收按钮外观、缩放和独立窗口；仅关闭聊天或重新打开窗口不足以重载主进程。本轮未重启 App，未将实际显示效果记为通过。
+
+回退时先完全退出应用、确认仍为上述版本并保留当前修改，再以同目录原版备份恢复 `app.asar`。应用升级可能替换补丁；升级后应对新版本重新核对，不能用旧版备份覆盖新版应用包。这里只记录已有安装与回退入口，未重新安装或执行回退。
 
 ### 触控板滚动方向恢复
 
