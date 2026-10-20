@@ -6,8 +6,11 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T09:28:34+08:00
+  at: 2026-10-20T09:52:15+08:00
 sources:
+  - id: touchpad-runtime-persistence
+    resource: command://local/2026-10-20-thinkpad-touchpad-scroll-restore
+    author: system:local
   - id: macos-install-validation
     resource: command://local/2026-10-20-kde-macos-install-and-physical-shortcut-validation
     author: system:local
@@ -83,7 +86,7 @@ sources:
 | 输入法 | Candlelight 原版 `macOS-light`、`macOS-dark` 已安装，Classic UI 使用浅色版，关闭系统强调色覆盖。补回 Fcitx 的 `keyboard-us` 英文入口，与 `rime` 共存，修复只有中文引擎时中英文切换不完整的问题。Ctrl+Space 已在真实 Qt 文档中验证中文候选、“你好”上屏和切回英文；Rime 方案、词库、Ghostty 配置未改。 |
 | 指针、字体、文件打开 | WhiteSur-cursors 24px；KDE 与 GTK 使用 Inter 10，Inter 4.0 已安装，`fc-match` 返回真实字体；双击打开文件。 |
 | 窗口与桌面 | Magic Lamp 已加载，Squash 已关闭；Overview 左上热角；3 个横排虚拟桌面。Application Switcher 1.7 已启用，⌘Tab 使用 Big Icons、每应用一项，⌘反引号改走当前应用的备用缩略图切换器。真全屏和左右切桌面已实测。 |
-| 触控板、鼠标 | ThinkPad Synaptics 已开启自然滚动、轻点点击和 clickfinger 双指右键，运行时 xinput 值核对通过；Logitech 与 MCHOSE 鼠标也已开启自然滚动，设置写入 KDE 原生配置。 |
+| 触控板、鼠标 | ThinkPad Synaptics 的自然滚动、轻点点击和 clickfinger 双指按压右键已恢复，运行时 xinput 值核对通过；已补充设备重建时使用的原生 Xorg 规则，见下方“触控板滚动方向恢复”。Logitech 与 MCHOSE 鼠标沿用此前的自然滚动配置。 |
 | 顶栏 | 32px 顶栏依次为 Apple 图标的全屏 Application Dashboard、Global Menu、弹性空白、系统托盘、月日星期时钟；不显示秒。Dashboard 复用 Ubuntu 原版 plasmoid，不含自写 QML。 |
 | 系统安装 | 实际为 0 升级、44 新增、0 移除；Latte 0.10.9、kwin-addons 5.27.11、Inter 4.0、Touchégg 2.0.18 和 Toshy 依赖已安装，`dpkg --audit` 通过。Toshy 官方 uinput／输入设备规则已生效，无需把用户加入 input 组。 |
 | 键盘 | Toshy 上游 `a07f6f6`、xwaykeyz 1.27.0 已安装，配置和会话监测服务运行。左 Alt=⌘、左 Win=⌥、左 Ctrl=⌃；KWrite 复制粘贴和中英文切换已实测。终端上下文探针确认 ⌘C/V 发 Ctrl+Shift+C/V，物理 Ctrl+C 保持。 |
@@ -98,6 +101,16 @@ sources:
 接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。自绘标题栏的 Chrome／Electron 应用不会自动换成 WhiteSur 红黄绿按钮；原生 Qt 标题栏已生效。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
 
 应用菜单搜索“恢复普通键位”可暂停 Toshy；入口的右键动作可重新启用 Mac 键位，下次登录也会自动启用。完整备份与恢复说明在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`：`.config/` 为原始备份，`supplemental/` 为实施途中单项备份，`final-config/` 为完成后的关键配置。`restore.sh` 先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock，停止并禁用本轮映射／Dock／手势自启，软件资源保留；Fcitx 只恢复本轮热键，不覆盖后续雾凇方案和输入列表。脚本已通过 Bash 语法检查，未实际执行。
+
+### 触控板滚动方向恢复
+
+2026-10-20，用户反馈双指上下滚动与之前 Windows 的习惯相反。复查发现 `touchpadxlibinputrc` 保存的自然滚动、轻点点击和双指按压右键都已启用，但内置 `Synaptics TM3471-020` 的实际 XInput 值分别为 `0`、`0`、`1,0`，已退回驱动默认值。当前会话已恢复为 `1`、`1`、`0,1`，即内容随双指同向移动、轻点点击、按手指数判断右键；未调整 Touchégg 手势。[运行态核验](command://local/2026-10-20-thinkpad-touchpad-scroll-restore)
+
+KDE Plasma 5.27 的 X11 后端只管理枚举到的第一个触控板；本机 `Logitech USB Receiver` 也被识别为 TOUCHPAD，排在内置 Synaptics 前面。这解释了仅写 KDE 配置无法保证内置触控板恢复的问题。[KDE 上游实现](https://raw.githubusercontent.com/KDE/plasma-desktop/Plasma/5.27/kcms/touchpad/backends/x11/xlibbackend.cpp)
+
+用户完成系统认证后，已安装 `/etc/X11/xorg.conf.d/90-lifekernel-touchpad.conf`，使用 Xorg/libinput 原生 InputClass，按产品名只匹配内置触控板。目标文件 root:root、0644，与准备的规则一致；当前运行值核验通过。规则用于设备以后重新创建时恢复设置，没有为验证而注销、重启 Xorg 或强制重连；真实手指体验待用户确认。
+
+单项备份与说明位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-touchpad.U8PebI`。原完整回退脚本也已更新：先确认系统规则未被后续修改，再经管理员认证将其移入本次恢复备份，随后恢复旧桌面设置。脚本通过 Bash 语法检查，未执行回退。
 
 ## 主要发现与处理建议
 
