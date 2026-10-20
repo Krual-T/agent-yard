@@ -5,6 +5,9 @@ description: 保存实质讨论中的事前立场，并在原条目更新回答�
 tags: [lifekernel, jarvis, independent-judgment, discussion]
 status: stable
 sources:
+  - id: darpa-tool-reference-style-20261020
+    resource: conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511
+    author: process:codex
   - id: public-scope-selection-20261019
     resource: conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1
     author: process:codex
@@ -47,6 +50,18 @@ sources:
 ---
 
 # 提问前判断记录
+
+## 2026-10-20 · 15:00 · DARPA 工具展示与行内引用样式
+
+记录时间：2026-10-20 15:00（Asia/Shanghai）；会话来源：[DARPA 工具展示讨论](conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511)。本人反馈截图中的可点击名称高度不协调，并提出一起讨论全局待办中的工具任务。本条写于引用外观选择问题发出前。
+
+**暂定结论：** 建议把行内引用样式纳入“统一所有工具的展示样式与公开返回结构”。工具摘要内的名称采用接近正文的文字链接，共用所在行的字号、行高和文字基线，悬停或键盘聚焦时提供浅色背景；统一文件、Skill、资料和智能体引用的排版。对象名称负责打开对应内容，工具行负责展开本次结果。各工具共用动作、对象、状态的表达规则，提问与任务板继续保留适合交互内容的专用展示。
+
+**关键依据：** 实读开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack` 的 `develop@1c07a884`。根 `TODOS.md` 已明确纯展示名称 `label` 与可选内容获取参数分别表达、文件通过后端提供的 `file_id` 获取内容、会话标识取自上下文、分类与计数独立表达，以及无需历史兼容。共享 `frontend/components/agent-chat/tool-references.tsx` 的紧凑引用使用 `inline-block`、`align-bottom` 与文件引用的 `py-0.5`，是截图中排版差异的具体检查点；尚未通过浏览器尺寸测量确认每项样式的影响。`DefaultFileReference` 依据 `onOpen` 是否存在决定是否显示链接或按钮，当前判断没有要求实际内容引用；`tool-presenter.ts` 仍用中文名称与正则识别 Skill。上述事实支持一起调整展示数据与引用行为，不能仅凭截图认定该次工具读取失败的原因。
+
+**改判条件：** 若本人更重视明显的点击提示，可采用紧凑浅底标签，同时统一行高和基线。视觉选择属于个人使用体验；不会改变已确认的名称与内容引用分离、分类计数独立以及移除历史兼容的方向。像素尺寸和换行表现需要在实现时按实际组件验证。本轮只读 DARPA 代码与待办，尚未修改实现。
+
+**回答后：** 待用户回答。
 
 ## 2026-10-20 · 00:01 · Linux 输入法增强应优先复用哪部分豆包能力
 
