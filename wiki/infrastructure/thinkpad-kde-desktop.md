@@ -1,13 +1,22 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: Plasma 5.27 已启用 WhiteSur、Latte 与 Mac 键位；已细化窗口边框、关闭 Dock 边缘蓝光，截图支持松手保存或复制，附回退入口
+description: Plasma 5.27 的 Mac 风格配置、键位与回退入口；已修正输入法白边、Chrome Dock 合并，并记录窗口和截图细节
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T10:36:40+08:00
+  at: 2026-10-20T11:39:53+08:00
 sources:
+  - id: ime-margin-and-chrome-grouping
+    resource: command://local/2026-10-20-fcitx-margin-chrome-dock-grouping-validation
+    author: system:local
+  - id: apple-fonts
+    resource: https://developer.apple.com/fonts/
+    author: Apple
+  - id: apple-system-fonts
+    resource: https://developer.apple.com/fonts/system-fonts/
+    author: Apple
   - id: ui-and-screenshot-refinement
     resource: command://local/2026-10-20-kde-ui-borders-dock-and-screenshot-release-validation
     author: system:local
@@ -92,7 +101,7 @@ sources:
 
 | 项目 | 已落实与验证 |
 | --- | --- |
-| 输入法 | Candlelight 原版 `macOS-light`、`macOS-dark` 已安装，Classic UI 使用浅色版，关闭系统强调色覆盖。补回 Fcitx 的 `keyboard-us` 英文入口，与 `rime` 共存，修复只有中文引擎时中英文切换不完整的问题。Ctrl+Space 已在真实 Qt 文档中验证中文候选、“你好”上屏和切回英文；Rime 方案、词库、Ghostty 配置未改。 |
+| 输入法 | Candlelight 的 `macOS-light`、`macOS-dark` 已安装，Classic UI 使用浅色 SVG 版，关闭系统强调色覆盖；后续对齐候选文字与高亮左边距，消除首项白边，见下方记录。补回 Fcitx 的 `keyboard-us` 英文入口，与 `rime` 共存，修复只有中文引擎时中英文切换不完整的问题。Ctrl+Space 已在真实 Qt 文档中验证中文候选、“你好”上屏和切回英文；Rime 方案、词库、Ghostty 配置未改。 |
 | 指针、字体、文件打开 | WhiteSur-cursors 24px；KDE 与 GTK 使用 Inter 10，Inter 4.0 已安装，`fc-match` 返回真实字体；双击打开文件。 |
 | 窗口与桌面 | Magic Lamp 已加载，Squash 已关闭；Overview 左上热角；3 个横排虚拟桌面。Application Switcher 1.7 已启用，⌘Tab 使用 Big Icons、每应用一项，⌘反引号改走当前应用的备用缩略图切换器。真全屏和左右切桌面已实测。 |
 | 触控板、鼠标 | ThinkPad Synaptics 的自然滚动、轻点点击和 clickfinger 双指按压右键已恢复，运行时 xinput 值核对通过；已补充设备重建时使用的原生 Xorg 规则，见下方“触控板滚动方向恢复”。Logitech 与 MCHOSE 鼠标沿用此前的自然滚动配置。 |
@@ -139,6 +148,16 @@ sources:
 实测通过：原生区域截图 301×201；物理 Alt+Shift+4 松手保存 395×192，与实际鼠标起止坐标吻合；Ctrl+Alt+Shift+4 松手复制 302×201，未额外创建文件；Alt+Shift+5 打开工具，未保存截图。测试期间用户鼠标与模拟输入发生过干扰，最终按真实坐标核对，未把不一致的尝试计为成功。自己的预览窗口已关闭，测试生成的桌面文件已移到临时验证目录。[本机验证](command://local/2026-10-20-kde-ui-borders-dock-and-screenshot-release-validation)
 
 本轮备份、配置副本与效果图位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-ui-refine.uwSYto`。`restore.sh` 可撤销本轮六份配置，先保存恢复前状态；Dolphin 侧栏宽度另存于应用窗口布局，需用界面拖回。旧完整恢复脚本也已补充 Kvantum 与 Spectacle 偏好的撤销。两个脚本通过语法检查，未实际运行回退。
+
+### 输入法白边、Mac 字体与 Dock 应用合并
+
+2026-10-20，用户指出输入法首个候选左侧露白，询问 Mac 系统字体，并反馈同一应用在 Dock 中分开显示。[本人反馈](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+
+- **输入法**：Candlelight 的候选文字左边距为 20px，高亮左边距为 18px，首项因此露出约 2px 底色。将浅色、深色主题的 `[InputPanel/TextMargin] Left` 改为 18，保留原 SVG 素材。浅色主题在真实 KWrite / Rime 候选框中验证：首项白边消失，第二项高亮正常；深色只同步配置，未单独验收。上游提供的 PNG 版本在本机出现圆角拉伸，试用后恢复 SVG，未启用的 PNG 目录移到备份中。
+- **Dock**：按应用分组本来已启用，Chrome 的用户级 desktop 覆盖缺少窗口匹配字段。已在 `~/.local/share/applications/google-chrome.desktop` 主入口补上 `StartupWMClass=Google-chrome` 并重建 KDE 入口缓存；原 KWallet 启动参数保留。用独立临时 Chrome 资料目录打开两个窗口，已合到原固定图标并显示两个运行点，无需重启 Latte。未修改 Latte 分组开关；其他应用若有不同的窗口标识，不能据此次测试认定全部已解决。
+- **字体**：Mac 西文界面常用 SF Pro，简体中文字体包括苹方（PingFang SC），代码场景有 SF Mono。[Apple 字体说明](https://developer.apple.com/fonts/)、[系统字体列表](https://developer.apple.com/fonts/system-fonts/)。Linux 技术上能加载相应字体，Plasma 5.27 不是安装障碍；但 Apple 下载页附有使用范围限制，社区搬运包不能视为开放许可。当前 KDE / GTK 使用 Inter 10，中文回退为 Noto Sans CJK；Fcitx 保留 `CustomGM Mixed 14`，其中中文匹配 Maple Mono CN。本轮没有安装或替换字体。
+
+修正前配置、完成后配置和首项／第二项候选、Dock 对照图保存在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-ui-polish.wl4FoB`；`restore.sh` 可撤销两份皮肤边距和 Chrome 入口改动，先保留恢复前文件。脚本通过语法检查，未实际执行回退。`classicui.conf` 与 Latte 布局最终保持原内容，自己的 KWrite 和独立 Chrome 测试服务已停止。[本机验证](command://local/2026-10-20-fcitx-margin-chrome-dock-grouping-validation)
 
 ### 触控板滚动方向恢复
 
