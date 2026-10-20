@@ -320,7 +320,7 @@ index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话�
 
 当前会话、公开消息和交付物元数据已由 Sessions 保存到 PostgreSQL。`harness/persistence.py:RuntimePersistence` 及 `sessions/runtime_persistence.py:AgentSessionPersistence` 提供了运行时访问持久化的已有边界，由 `bootstrap.py` 注入。网页登记位于 `tools/search_impl.py`，知识库登记位于 `tools/knowledge_context.py`，目前都从后端进程读写 host workspace 的 SQLite 文件；不需要让 sandbox 内部脚本直接取得主库连接权限。
 
-建议将来源记录作为会话数据保存在现有 PostgreSQL，按 `(root_thread_id, index)` 唯一定位，主子智能体共用主会话编号。一张会话来源表可保存类型、文档 ID 或网页 URL、标题、摘要和已有作者日期等元数据，按同一会话内的文档 ID 或规范化网页 URL 去重。`KnowledgeDocumentModel` 已保存 `document_id` 对应的 `knowledge_base_id`，来源表无需重复增加独立的 `kb_id`。`desc` 继续保存在正文的引用标签内，不作为来源记录的单值字段。
+建议将来源记录作为会话数据保存在现有 PostgreSQL，按 `(root_thread_id, index)` 唯一定位，主子智能体共用主会话编号。一张会话来源表保存类型、文档 ID、来源链接、标题、摘要及记录时间，按同一会话内的文档 ID 或规范化网页 URL 去重。`KnowledgeDocumentModel` 已保存 `document_id` 对应的 `knowledge_base_id`，来源表无需重复增加独立的 `kb_id`。`desc` 继续保存在正文的引用标签内，不作为来源记录的单值字段。
 
 工具通过已有运行时持久化边界批量登记来源，提交成功后再向模型返回编号；编号分配与来源去重需要在事务内处理主子智能体的并发。前端查询、模型的 `get_search_results`、格式校验与文档导出读取同一来源表。前端沿用上一节的会话内存缓存，不需要感知后端保存方式。
 
@@ -328,7 +328,7 @@ index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话�
 
 #### 会话来源表建议
 
-2026-10-20，汤少坤继续询问 PostgreSQL 需要新增的具体表。建议新增 `agent_sessions_citation_source`，每行表示一个主会话登记的一份来源。以下为待实现结构，尚未执行 DDL。
+2026-10-20，汤少坤继续询问 PostgreSQL 需要新增的具体表，并倾向于直接精简附加字段，不使用通用 `metadata` 容纳。建议新增 `agent_sessions_citation_source`，每行表示一个主会话登记的一份来源，服务于来源定位、查询和展示。以下为待实现结构，尚未执行 DDL。
 
 | 字段 | PostgreSQL 类型 | 含义 |
 | --- | --- | --- |
@@ -339,10 +339,9 @@ index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话�
 | `url` | `text` | 来源链接；网页保存规范化 URL，知识库保存文档入口 |
 | `title` | `text` | 来源标题 |
 | `summary` | `text` | 已登记的来源摘要；前端响应只取需要的字段和有限长度预览 |
-| `document_type` | `varchar(50)`，可空 | 保留现有知识文档类型 |
-| `author`、`organization` | `text`，可空 | 保留现有网页作者、机构 |
-| `publication_date`、`citation_date` | `text`，可空 | 保留现有日期表达，不将不完整日期强制转换成时间点 |
 | `create_time`、`update_time` | `timestamp` | 沿用项目时间字段及 `NaiveDateTime` 处理方式 |
+
+来源查询返回上述核心信息，正文保留每次引用的 `desc`。实施时，文档导出需按来源标题、链接和对应引用说明生成脚注。当前 `citation_footnotes.py` 会消费已有作者、机构及日期属性，`search_ledger.py` 也会向模型返回部分附加字段，因此精简会减少新来源查询和导出中的这些信息；前端编号链接展示不依赖它们。本轮仅更新设计，尚未修改查询或导出代码。
 
 复合主键使用 `(root_thread_id, citation_index)`；ORM 可直接继承已有 `Base`，无需额外 UUID 主键。主会话外键在会话物理删除时级联清理来源；会话软删除沿用现有访问校验。`document_id` 保存原文档身份，不设外键，以保留文档删除后的历史来源记录。`desc` 位于正文，`kb_id` 可从文档关系查询。
 
