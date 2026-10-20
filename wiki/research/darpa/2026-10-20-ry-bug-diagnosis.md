@@ -1,7 +1,7 @@
 ---
 type: Investigation
 title: DARPA 文件搜索失败与 Skill 状态文案重复
-description: 2026-10-20 真实轨迹确认会话边界说明缺失、首次文件搜索缺少工作区初始化，以及后端浏览摘要与前端阅读动作重复拼接
+description: 2026-10-20 定位会话边界说明缺失和首次搜索缺少工作区初始化；Skill 阅读文案重复已修复并更新开发环境，测试机尚未发布
 status: stable
 generated:
   by: process:codex
@@ -24,11 +24,14 @@ sources:
   - id: source-inspection
     resource: command://ssh/fayu-dev-tsk/2026-10-20-ry-bug-source-inspection
     author: process:codex
+  - id: skill-read-label-fix
+    resource: command://ssh/fayu-dev-tsk/git/darpa_fullstack/e8a3b8d7
+    author: process:codex
 ---
 
 # DARPA 文件搜索失败与 Skill 状态文案重复
 
-2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。本次只读查询真实轨迹、源码与测试环境目录；尚未修改 DARPA 业务代码、Prompt 或运行服务。
+2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，按汤少坤要求修复了 Skill 阅读文案，已合入开发机 `develop` 并更新开发前端。会话边界 Prompt 与首次搜索目录初始化尚未修改；测试机尚未发布这次修复。
 
 ## 会话与版本
 
@@ -36,7 +39,7 @@ sources:
 - Thread：`425c948f-79b6-4aa7-9815-fbcf99819cdd`；首次请求为北京时间 2026-10-20 00:48:45。
 - 用户首条消息：“比较几个项目的研究目标、技术路线和验证方式”。
 - 测试环境后端仍运行 `/root/.darpa-deploy/releases/darpa-backend/d37c5e1503e3-20261019T0850Z`，发布源码为 `d37c5e1503e3f8619b336d84cfc9aabe7a605765`；前端发布源码为 `1249476d4076ea40b72f648699383b4f480b3f5b`，版本入口见[测试部署记录](../../projects/darpa/test-deployment-preflight.md)。
-- 开发机查阅位置为 `/home/tsk/projects/darpa_fullstack`，fullstack `develop@f9066402`，backend `develop@ba936aaf`。比较发布提交与开发分支，本文涉及的 `glob.py`、`sandbox_runtime.py`、`sandbox_paths.py`、`read.py`、`skill_access.py` 和前端 `tool-presenter.ts` 均无差异。
+- 初次定位时的开发机查阅位置为 `/home/tsk/projects/darpa_fullstack`，fullstack `develop@f9066402`，backend `develop@ba936aaf`。比较发布提交与当时的开发分支，本文涉及的 `glob.py`、`sandbox_runtime.py`、`sandbox_paths.py`、`read.py`、`skill_access.py` 和前端 `tool-presenter.ts` 均无差异。
 
 ## 问题一：环境边界与搜索失败
 
@@ -75,11 +78,20 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 
 真实 `read` 记录成功读取了 Skill 文件，例如 observation `b1423b1e1ae126f4` 读取“调研分析”的 `SKILL.md`，`101d6c044cde6b76` 读取“科技项目发现与对标分析”的 `reference/project-discovery.md`，两者均为 `success=true`。
 
-公开展示的生成路径如下：
+修复前的公开展示生成路径如下：
 
 1. 后端 `app/modules/agent/harness/presentation/skill_access.py:46` 的 `format_skill_browse_summary()` 返回完整短语 `浏览“科技项目发现与对标分析”技能`。
 2. 后端 `app/modules/agent/harness/tools/read.py:37` 的 `_read_input_to_public()` 将该短语放入公开 `file_path` 字段，替代内部 Skill 路径。
 3. 前端 `/home/tsk/projects/darpa_fullstack/frontend/components/agent-chat/tool-presenter.ts:85` 的 `fileParts()` 识别 Skill 摘要后，原样返回完整短语。
 4. 同文件 `FilePresenter.getSummary()`（139 行）仍调用通用动作包装；`ReadPresenter`（149 行）指定动词“阅读”，`action()`（122 行）在成功状态加上“已”，最终拼成 `已阅读 浏览“科技项目发现与对标分析”技能`。
 
-问题位于 Skill 完整动作摘要与文件对象展示之间的衔接：同一行被后端和前端分别添加了动作词。查询记录与源码足以说明该文案的生成原因；本次未执行界面修改或修复后的验收。
+问题位于 Skill 完整动作摘要与文件对象展示之间的衔接：同一行被后端和前端分别添加了动作词。
+
+### 修复与验证
+
+2026-10-20，提交 `e8a3b8d7` 在前端 `fileParts()` 的 Skill 分支去除开头的“浏览”，成功读取显示为 `已阅读 “科技项目发现与对标分析”技能`。改动只有一行；历史记录也通过同一展示逻辑修正，Skill 识别、分组及 Bash/Glob 的独立动作展示保持原有语义。
+
+- 现有工具展示与分组测试共 28 项通过，修改文件的 ESLint 检查通过；真实问题中的公开 Skill 名称经展示器生成，确认输出符合要求。
+- 已在 `fayu-dev-tsk` 创建任务分支 `dev/skill-read-label`，提交后快进合入 fullstack `develop`。开发前端已完成生产构建、TypeScript 检查及重新启动，运行源码为 `e8a3b8d7`；后端仍为 `ba936aaf`。
+- 开发机 `http://127.0.0.1:7000/login`、`http://127.0.0.1:7006/docs` 和 `/openapi.json` 均返回 HTTP 200，后端进程状态正常。
+- 本次未推送中央远程，也未发布测试机。Prompt 修改入口为后端 `app/modules/agent/harness/prompts/shared/zh/working_with_user.md` 的“所处环境”段；搜索目录初始化仍需单独修复。
