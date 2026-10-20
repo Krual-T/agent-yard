@@ -6,6 +6,18 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-proposed-model-routing-20261020
+    resource: conversation://codex/01a15884-9023-7c52-8b81-81ba768260cd
+    author: human:tang-shaokun
+  - id: deepseek-thinking-parameters-20261020
+    resource: https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/
+    author: organization:deepseek
+  - id: deepseek-vision-parameters-20261020
+    resource: https://api-docs.deepseek.com/zh-cn/guides/vision/
+    author: organization:deepseek
+  - id: glm-flash-reasoning-parameters-20261020
+    resource: https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md
+    author: organization:zai
   - id: agent-model-inventory-20261020
     resource: command://ssh/fayu-dev-tsk/2026-10-20-agent-model-inventory
     author: agent:jarvis
@@ -20,6 +32,24 @@ sources:
 ---
 
 # DARPA Agent 模型配置与思考展示
+
+## 拟调整配置（待审阅，2026-10-20）
+
+汤少坤要求：写作使用 DeepSeek V4 Pro 思考模式，绘图使用 GLM-5.3-Flash，其余 Agent 使用 DeepSeek Flash 思考模式；主智能体的 `image_reader` 改为 `view_image`，并提出思考强度改成 `max`。本轮要求先提供改后的配置表供审阅，尚未修改或部署 DARPA 配置。[本人要求](conversation://codex/01a15884-9023-7c52-8b81-81ba768260cd)
+
+Jarvis 将思考强度要求理解为全部主、子 Agent 统一 `max`，包括绘图；辅助模型调用单独列明。这是本轮呈交的具体方案，尚未收到用户对表格的后续反馈：
+
+| Agent 范围 | 拟用模型 | 思考强度 |
+| --- | --- | --- |
+| 通用、对标镜鉴、人物顾问三个主助手 | DeepSeek Flash，开启思考 | `max` |
+| 内置调研、综合分析、数据分析、审验四个子助手 | DeepSeek Flash，开启思考 | `max` |
+| 通用与对标镜鉴两个应用调研子助手 | DeepSeek Flash，开启思考 | `max` |
+| 内置写作及对标镜鉴写作两个子助手 | DeepSeek V4 Pro，开启思考 | `max` |
+| 绘图子助手 | GLM-5.3-Flash，开启思考 | `max` |
+
+看图工具调整对应当前实际配置：`general/default`、`benchmarking/default` 的 `image_reader` 替换为 `view_image`，由各自的 DeepSeek Flash 直接看图；`persona/default` 当前没有配置看图工具，本候选表未为其新增工具。子助手现有工具继续列明：数据分析和绘图使用 `view_image`，调研、综合分析、审验、写作及其应用子类使用 `image_reader`。辅助调用候选范围为：后者继续调用 GLM-5.3-Flash `low`，标题生成继续使用 GLM-5.3-Flash `low`，网页提取使用关闭思考的 DeepSeek Flash，上下文整理随 Agent 使用其模型及 `max`。
+
+[DeepSeek 思考文档](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)与 [GLM-5.3-Flash 官方模型说明](https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md)均列明支持 `reasoning_effort=max`。DeepSeek Flash 支持图片输入；[图像理解文档](https://api-docs.deepseek.com/zh-cn/guides/vision/)要求 Chat Completions 图片位于 `user` 消息，当前 `view_image` 将图片放入 `ToolMessage`，后续实施需要同时处理消息格式适配。本轮未进行真实 API 或图片调用验证。
 
 ## 当前模型盘点（2026-10-20）
 
