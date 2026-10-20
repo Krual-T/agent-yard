@@ -234,20 +234,29 @@ def compilation_context(project: Path, bundle: Path, target: date) -> dict:
 
 def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
     """Update a waiting review or repair a closed partial without losing dialogue."""
+    from project_dialogues import coverage_matches, source_config
+
     with locked_review(bundle, target) as directory:
         state = read_review(bundle, target)
         if not state or state["state"] not in {"awaiting_user", "ready_to_write", "completed"}:
             raise ValueError("evidence refresh requires a prepared reflection")
         waiting = state["state"] == "awaiting_user"
-        if not waiting and state["coverage"] != "partial":
-            raise ValueError("only a partial reflection needs evidence repair")
         original = load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
+        required = source_config(target)
+        if not waiting and state["coverage"] != "partial" and all(
+            coverage_matches(original.get("source_status", {}).get(source["id"], {}), source, complete=True)
+            for source in required
+        ):
+            raise ValueError("only a partial reflection needs evidence repair")
         latest = select_latest(project, directory.parent)
         if latest is None:
             raise ValueError("no sealed evidence is available for this review")
         manifest_path = resolve_stored_path(project, latest["manifest"]).resolve()
         evidence = load_evidence(project, bundle, target, manifest_path)
-        if evidence["run_id"] == state["evidence_run"] or evidence["status"] != "complete":
+        if evidence["run_id"] == state["evidence_run"] or evidence["status"] != "complete" or any(
+            not coverage_matches(evidence.get("source_status", {}).get(source["id"], {}), source, complete=True)
+            for source in required
+        ):
             raise ValueError("repair requires a new, complete sealed evidence run")
         if any(evidence.get(key) != original.get(key) for key in ("lark_profile", "lark_account")):
             raise ValueError("refreshed evidence must preserve the collection identity")
