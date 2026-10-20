@@ -1,7 +1,7 @@
 ---
 type: Investigation
 title: DARPA 文件搜索失败与 Skill 状态文案重复
-description: 2026-10-20 会话边界 Prompt 与 Skill 文案修复的三个 PR 已合入远端 main，开发环境已生效；首次搜索目录初始化仍待修复
+description: "2026-10-20 会话边界 Prompt 与 Skill 文案修复已合入远端 main；首次搜索目录初始化已修复并在开发环境生效，后端 PR #36 待审阅"
 status: stable
 generated:
   by: process:codex
@@ -45,18 +45,27 @@ sources:
   - id: owner-pr-merge-request
     resource: conversation://codex/01a15822-2efe-7820-9e11-e56bccff6c67
     author: human:tang-shaokun
+  - id: workspace-search-init-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/36
+    author: process:codex
+  - id: workspace-search-init-integration
+    resource: command://ssh/fayu-dev-tsk/git/darpa_backend/2a5611f9
+    author: process:codex
+  - id: workspace-search-init-delivery
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=50
+    author: process:codex
 ---
 
 # DARPA 文件搜索失败与 Skill 状态文案重复
 
-2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，修复了 Skill 阅读文案，并在独立工作树修改会话边界 Prompt。两项均已合入开发机 `develop`，开发服务已更新并通过健康检查；三个 PR 的链接与说明已私发本人飞书，随后按本人要求合入各自远端 `main`。首次搜索目录初始化仍未修改，本次合并未发布测试机。
+2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，修复了 Skill 阅读文案，并在独立工作树修改会话边界 Prompt。两项均已合入开发机 `develop`，开发服务已更新并通过健康检查；三个 PR 的链接与说明已私发本人飞书，随后按本人要求合入各自远端 `main`。首次搜索目录初始化也已修复并在开发环境生效，独立后端 PR #36 待审阅，链接与说明已私发本人飞书。本轮未发布测试机。
 
 ## 会话与版本
 
 - 应用：`benchmarking/default`；环境：`test`。
 - Thread：`425c948f-79b6-4aa7-9815-fbcf99819cdd`；首次请求为北京时间 2026-10-20 00:48:45。
 - 用户首条消息：“比较几个项目的研究目标、技术路线和验证方式”。
-- 测试环境后端仍运行 `/root/.darpa-deploy/releases/darpa-backend/d37c5e1503e3-20261019T0850Z`，发布源码为 `d37c5e1503e3f8619b336d84cfc9aabe7a605765`；前端发布源码为 `1249476d4076ea40b72f648699383b4f480b3f5b`，版本入口见[测试部署记录](../../projects/darpa/test-deployment-preflight.md)。
+- 初次定位时，测试环境后端运行 `/root/.darpa-deploy/releases/darpa-backend/d37c5e1503e3-20261019T0850Z`，发布源码为 `d37c5e1503e3f8619b336d84cfc9aabe7a605765`；前端发布源码为 `1249476d4076ea40b72f648699383b4f480b3f5b`，版本入口见[测试部署记录](../../projects/darpa/test-deployment-preflight.md)。
 - 初次定位时的开发机查阅位置为 `/home/tsk/projects/darpa_fullstack`，fullstack `develop@f9066402`，backend `develop@ba936aaf`。比较发布提交与当时的开发分支，本文涉及的 `glob.py`、`sandbox_runtime.py`、`sandbox_paths.py`、`read.py`、`skill_access.py` 和前端 `tool-presenter.ts` 均无差异。
 
 ## 问题一：环境边界与搜索失败
@@ -103,11 +112,21 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 | 00:49:27.140 | `/任务资料/工作区` | `Directory not found: /任务资料/工作区` | `e7ede7495b372784` |
 | 00:49:28.457 | `/任务资料` | `Directory not found: /任务资料` | `0673f2832f3b1b60` |
 
-三个参数通过现有路径解析都会指向该 Sandbox 的 `workspace` 目录。`glob.py:132` 构造路径，`glob.py:144` 直接调用 `host_base.is_dir()`；目录不存在就立即返回失败。`build_runtime_sandbox_paths()` 与 `SandboxPaths.__init__()` 只构造路径对象，没有创建目录。
+三个参数通过现有路径解析都会指向该 Sandbox 的 `workspace` 目录。`glob.py:132` 构造路径，`glob.py:144` 直接调用 `host_base.is_dir()`；目录不存在就立即返回失败。修复前，`build_runtime_sandbox_paths()` 与 `SandboxPaths.__init__()` 只构造路径对象，没有创建目录。
 
 工作区采用按需创建：`sandbox_pool.py` 在创建或恢复容器时调用 `ensure_layout()`，`write.py:120` 在写入文件时创建父目录。新 Thread 创建流程没有统一初始化标准目录，无附件时直接跳过附件绑定。本次开始阶段只有澄清与文件搜索，未触发这些目录创建入口，因此首次 `glob` 已经遇到缺失目录。排查时，测试环境 `/root/.darpa-deploy/shared/runtime/sandboxes/425c948f-79b6-4aa7-9815-fbcf99819cdd` 仍不存在。
 
 搜索失败发生在宿主机目录检查阶段，没有进入文件遍历。空目录的成功搜索应返回 `success=true, matches=[], total=0`；本次返回的是目录缺失错误。模型随后把失败解释成“工作区也没有相关文件”，这一说法也超过了工具结果能够证明的范围。
+
+### 首次搜索初始化修复与验证
+
+汤少坤确认开始修改后，在开发机独立工作树完成后端提交 `b869dfe6`。生产代码只修改 `app/modules/agent/harness/sandbox_runtime.py`：`build_runtime_sandbox_paths()` 构造路径对象后调用已有 `ensure_layout()`，创建当前会话的 `uploads`、`workspace` 和 `outputs` 标准目录，再返回路径对象。新会话直接调用 Glob/Grep 时，可以成功搜索空目录；重复初始化保留已有文件，用户指定的缺失子目录和真实权限错误继续返回失败。
+
+新增 17 项真实文件系统回归，覆盖两种工具、默认路径及标准目录别名、重复初始化保留文件、缺失子目录和目录权限。修改生产代码前，新增测试复现首次 Glob 失败；修复后全部通过。提交与推送门禁分别通过 717 项业务测试和 48 项治理检查，5 项 external 测试按项目规则排除。
+
+2026-10-20 16:18 创建[后端 PR #36](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/36)，目标为 `main`，来源分支为 `user/tangshaokun/20261020_fix_workspace_search_init`，状态为 `UNDER_REVIEW`。PR 只包含生产入口、回归测试和行为登记三个文件。
+
+开发分支在此期间新增 SSE 性能测试工具提交 `738bf369`，在任务工作树保留该提交后完成集成，最终版本的 17 项搜索回归再次通过。开发机主后端 `develop` 已快进至 `2a5611f9`，包含本次修复和该性能测试提交。缺陷复现、定向回归、提交门禁、推送门禁与集成回归日志保存在 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/workspace-search-init-delivery/`。
 
 ## 问题二：“已阅读 浏览”由前后端重复添加动作
 
@@ -149,6 +168,12 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 | 后端 #35 | `8e4ea59e16e7e171a43d6ad775d050fb952a5ca9` |
 | 后端 #34 | `c595d99eb8e3a3418da793972f07a99be3058592` |
 
-三个 PR 均返回 `MERGED`。本次合并没有部署测试机；开发机已运行这些修复，本次未重复构建或重启。首次搜索目录初始化问题仍待单独修复。
+三个 PR 均返回 `MERGED`。该次合并没有部署测试机；开发机当时已运行这些修复，因此未重复构建或重启。首次搜索目录初始化随后通过独立后端 PR #36 修复，实施与验证见上文。
 
 2026-10-20 14:34，通过 `work-report` 的 Jarvis bot 私发汤少坤本人，发送三个 PR 链接、改动说明、验证范围和未完成事项，并读取消息确认内容。消息 ID 为 `om_x100b6244f90370a0b093a5dcb273cfc`，见[飞书交付消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=49)。
+
+2026-10-20 16:25，首次搜索初始化修复合入后，等待另一项任务的前端构建结束，并确认没有运行中的 Agent、评测、待处理操作和 Taskiq 队列积压，通过 `./service/backend-start.sh` 更新开发后端。后端运行版本为 `develop@2a5611f9`，主 PID 为 `1308452`，API、业务 worker、维护 worker 和调度器全部就绪；前端 `/login`、后端 `/docs` 和 `/openapi.json` 均返回 HTTP 200。此时前端为其他任务更新后的 `develop@a47915ac`。共享 Squid 为 `healthy`，配置挂载仍指向主后端目录。
+
+2026-10-20 16:27，通过同一 Jarvis bot 向本人发送 PR #36 链接、修复范围、测试结果和开发环境状态，并读取消息确认内容。消息 ID 为 `om_x100b624613500ca4b0e9f6b0f5a2138`，见[首次搜索修复交付消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=50)。PR #36 尚未合入远端 `main`，本轮未推送 `develop`、未发布测试机。
+
+本轮 `workspace-search-init` 的后端及外层工作树已按内外顺序回收，任务目录也已移除。回收前确认没有未交付源码、运行进程或容器挂载占用；任务分支、提交和主目录中的验证日志均保留。

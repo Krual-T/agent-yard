@@ -2,6 +2,7 @@
 
 ## 目录
 
+* [langfuse-migration](langfuse-migration/)
 * [s01](s01/)
 
 ## 文档
