@@ -10,7 +10,7 @@
 ## 文档
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
-* [Codex 对话标题插件：Stop 兜底与 SQLite 状态](codex-task-title-organizer.md) - 本机 0.5.7 已限定主智能体并刷新实际宿主；RustFS 与公共 T0 的真实成功回执均已入库，Stop 正常结束
+* [Codex 对话标题插件：Stop 兜底与 SQLite 状态](codex-task-title-organizer.md) - 本机 0.5.8 补齐临时侧聊过滤，只维护持久主会话标题；54 项测试与原生临时会话验证通过，已刷新承载已确认侧聊的宿主
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 汤少坤学校侧蓝藻项目的范围、职责、验收期限及其与毕业论文创新点的关系
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 开发主机、工作树、构建入口与各技术主题的当前导航
