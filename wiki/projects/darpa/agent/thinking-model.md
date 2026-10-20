@@ -35,19 +35,19 @@ sources:
 
 ## 拟调整配置（待审阅，2026-10-20）
 
-汤少坤要求：写作使用 DeepSeek V4 Pro 思考模式，绘图使用 GLM-5.3-Flash，其余 Agent 使用 DeepSeek Flash 思考模式；主智能体的 `image_reader` 改为 `view_image`，并提出思考强度改成 `max`。本轮要求先提供改后的配置表供审阅，尚未修改或部署 DARPA 配置。[本人要求](conversation://codex/01a15884-9023-7c52-8b81-81ba768260cd)
+汤少坤要求：写作使用 DeepSeek V4 Pro 思考模式，其余业务角色除绘图外使用 DeepSeek Flash 思考模式，强度为 `max`；绘图使用 GLM-5.3-Flash。本人在审阅配置表时进一步要求调研、平行对话、综合分析、审验也使用 `view_image`，绘图强度采用 `low` 或 `medium`，标题生成改用关闭思考的 DeepSeek Flash。本轮要求先提供改后的配置表供审阅，尚未修改或部署 DARPA 配置。[本人要求](conversation://codex/01a15884-9023-7c52-8b81-81ba768260cd)
 
-Jarvis 将思考强度要求理解为全部主、子 Agent 统一 `max`，包括绘图；辅助模型调用单独列明。这是本轮呈交的具体方案，尚未收到用户对表格的后续反馈：
+Jarvis 从本人给出的绘图强度选项中选择 `low`：GLM-5.3-Flash 官方列明的档位为 `low`、`high`、`max`。本人本轮的“绘画标题”按上文讨论的会话标题生成理解。合并后的候选表为：
 
-| Agent 范围 | 拟用模型 | 思考强度 |
-| --- | --- | --- |
-| 通用、对标镜鉴、人物顾问三个主助手 | DeepSeek Flash，开启思考 | `max` |
-| 内置调研、综合分析、数据分析、审验四个子助手 | DeepSeek Flash，开启思考 | `max` |
-| 通用与对标镜鉴两个应用调研子助手 | DeepSeek Flash，开启思考 | `max` |
-| 内置写作及对标镜鉴写作两个子助手 | DeepSeek V4 Pro，开启思考 | `max` |
-| 绘图子助手 | GLM-5.3-Flash，开启思考 | `max` |
+| Agent 范围 | 拟用模型 | 思考强度 | 看图工具 |
+| --- | --- | --- | --- |
+| 通用、对标镜鉴、人物顾问三个主助手 | DeepSeek Flash，开启思考 | `max` | `view_image` |
+| 内置调研、综合分析、数据分析、审验四个子助手 | DeepSeek Flash，开启思考 | `max` | `view_image` |
+| 通用与对标镜鉴两个应用调研子助手 | DeepSeek Flash，开启思考 | `max` | `view_image` |
+| 内置写作及对标镜鉴写作两个子助手 | DeepSeek V4 Pro，开启思考 | `max` | `image_reader` |
+| 绘图子助手 | GLM-5.3-Flash，开启思考 | `low` | `view_image` |
 
-看图工具调整对应当前实际配置：`general/default`、`benchmarking/default` 的 `image_reader` 替换为 `view_image`，由各自的 DeepSeek Flash 直接看图；`persona/default` 当前没有配置看图工具，本候选表未为其新增工具。子助手现有工具继续列明：数据分析和绘图使用 `view_image`，调研、综合分析、审验、写作及其应用子类使用 `image_reader`。辅助调用候选范围为：后者继续调用 GLM-5.3-Flash `low`，标题生成继续使用 GLM-5.3-Flash `low`，网页提取使用关闭思考的 DeepSeek Flash，上下文整理随 Agent 使用其模型及 `max`。
+`view_image` 由所属 Agent 的模型直接看图。写作角色继续使用 `image_reader`，该工具调用 GLM-5.3-Flash `low`。会话标题生成与网页提取均使用关闭思考的 DeepSeek Flash。上下文整理沿用所属 Agent 的模型及强度，因此绘图为 GLM-5.3-Flash `low`，其余 Agent 为对应 DeepSeek 模型的 `max`。
 
 [DeepSeek 思考文档](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)与 [GLM-5.3-Flash 官方模型说明](https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md)均列明支持 `reasoning_effort=max`。DeepSeek Flash 支持图片输入；[图像理解文档](https://api-docs.deepseek.com/zh-cn/guides/vision/)要求 Chat Completions 图片位于 `user` 消息，当前 `view_image` 将图片放入 `ToolMessage`，后续实施需要同时处理消息格式适配。本轮未进行真实 API 或图片调用验证。
 
