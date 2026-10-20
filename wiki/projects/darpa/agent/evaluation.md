@@ -1,11 +1,14 @@
 ---
 type: Note
-title: "DARPA 对标评测题集与真实运行"
-description: "两套共 24 题的参考答案、独立 Agent 评分、现有知识库运行方式与历史结果"
+title: "DARPA Agent 评测与 Langfuse 平台"
+description: "2026-10-20 已迁移并部署：Langfuse 管理题集、实验与评分，DARPA 保留真实执行；24 道题与全部历史已核对"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: migration-validation-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-langfuse-evaluation-migration
+    author: process:codex
   - id: browser-observation-20261020
     resource: command://local/chrome/darpa-evaluation-20261020
     author: process:codex
@@ -67,13 +70,13 @@ sources:
     author: process:codex
 ---
 
-# DARPA 对标评测题集与真实运行
+# DARPA Agent 评测与 Langfuse 平台
 
 ## 本轮接续（2026-10-20）
 
-汤少坤表示准备开始优化 Agent 评测，并希望接续此前关于 DARPA 的讨论；随后明确要求先观察现有页面，由 Jarvis 实际截图、查看效果并提出想法。具体优化范围尚未明确。既有运行成绩是 2026-10-17 的历史结果，不能当作后续 Agent 版本的当前表现。此前确认的“概括各维度表现、看具体题目、分析不足”仍是本轮需求讨论的起点。
+汤少坤表示准备开始优化 Agent 评测，希望接续此前关于 DARPA 的讨论，要求 Jarvis 实际截图、查看现有页面并提出想法；随后讨论 Langfuse 的题集、标注和评估接口，并明确要求全面迁移。此前确认的“概括各维度表现、看具体题目、分析不足”是本轮需求讨论的起点。既有成绩来自 2026-10-17，不能当作后续 Agent 版本的当前表现。
 
-### 现有页面观察
+### 迁移前页面观察
 
 2026-10-20，Jarvis 在正常 Chrome 中登录并实际查看主场景与辅助诊断总览、逐题列表、S01 回答／参考资料／查找过程、评测记录、两次主场景比较及已发布试卷。截图保存在本会话可视化目录，未修改应用代码、题集或正式评分，也未发起新评测。
 
@@ -91,11 +94,28 @@ sources:
 
 ### Langfuse 平台取舍
 
-随后，汤少坤提出 Langfuse 已有数据集和标注能力，正在考虑迁移过去还是继续使用当前系统；尚未作出选择，也未授权迁移。Jarvis 对照官方文档、现有业务流程和开发机部署源码后，倾向复用现有自部署 Langfuse 管理题集、实验比较和人工标注，保留 DARPA 的多轮主持、真实应用执行及业务裁决逻辑，先以代表题验证完整流程。该建议将通用后台扩建的优先级下调，现有页面观察仍用于评估替代方案是否改善了核查体验。
+随后，汤少坤提出 Langfuse 已有数据集和标注能力，考虑迁移过去还是继续使用当前系统。在了解题集结构、现有不足解释和评估接口后，本人明确要求“开始全面迁移”。目标是由现有自部署 Langfuse 统一管理题集、实验、自动评分和人工标注，DARPA 保留多轮主持、真实应用执行和业务裁决规则。
 
-比较依据、保留现有系统的理由、试用范围与尚未验证的部分见[平台取舍报告](../../../research/darpa/benchmarking-eval/langfuse-migration/调研报告.md)。本轮还确认现有七天清理策略没有豁免实验轨迹，评分表也设置了七天 TTL；正式迁移须先处理评测记录的长期保留。未修改 Langfuse、DARPA 或清理策略。
+比较依据见[平台取舍报告](../../../research/darpa/benchmarking-eval/langfuse-migration/调研报告.md)。实施范围包括全部 3 个题集、25 个题目版本、6 个批次、55 次尝试和 35 份评审，包含 18 次未启动的取消和 2 次无效尝试；旧题库、题集和评审表保留为只读归档。
 
-本人随后询问题集结构、现有不足解释和 Langfuse 评估接口。追加核查确认：当前 DARPA 已保存并展示逐题评分理由、问题原句、证据、纠正事实与对建议的影响，跨题汇总仍主要是分类计数；Langfuse 内置 LLM-as-a-Judge 可生成评分和理由，已有稳定的评估器与规则管理 API。业务评分规则可迁成 Langfuse evaluator，评分执行无需预设保留在自建服务；需要主动调用工具取证的评审动作另行保留。具体字段与接口归入同一报告，本人仍未决定迁移。
+**2026-10-20 已完成正式迁移与部署。** 管理入口为 [DARPA Evaluation](http://182.92.185.42:2222/project/cmvggnla80004p92zy1wow2t2)，原 `/agent/evaluation` 现在提供该项目入口。题集、参考答案、实验答卷、评审理由和人工标注统一进入 Langfuse；DARPA 保留真实应用执行、多轮主持、可靠发布及正式裁决规则。
+
+北京时间 21:07 停止旧后端后重新导出一致快照，再应用 Alembic `20261020_0059`，完成正式导入和控制记录绑定。全部 3 个题集、25 个题目版本、6 个批次、55 次尝试、37 份收卷快照和 35 份评审逐字段核对通过，包含 18 次取消和 2 次无效尝试；绑定后的题目身份、版本及评审 head 也已读回确认。旧题库、题集和评审表保留为只读归档。
+
+正式项目已启用七个 evaluator，均为 active、version 1，分别对应主场景三个维度、路线建议三个维度及诊断 verdict；三条规则采样率为 1。正式定义与验证项目通过的定义相同，重复配置全部 unchanged。新完成的实验触发 `judge.*` 自动评分，历史导入使用独立环境保留原评分。人工在 Langfuse 填写 `annotation.*`，确认完整复核并通过 Skill 的 `finalize` 提交后成为正式 human 评审；后续修改标注不会直接改写已提交裁决。
+
+验证与部署证据如下：
+
+- 后端提交门禁为 **1423 passed、1 skipped、36 deselected**，governance 通过。唯一跳过项需要未配置的真实 PaddleOCR endpoint/API Key；36 项外部服务测试被门禁排除，本次涉及的 Langfuse 与模型验证另行完成。最终集成版本的真实 `start → collect → publish` 通过，重复请求保持同一 thread/turn，完整答卷可从 Langfuse 读回。
+- 验证项目完成网页真实试评、七项当前版本 Worker 自动评分、人工优先与跨天成绩更新。跨天 `NUMERIC → TEXT → NUMERIC` 保持同一 score ID；待核查时退出数值列表和原生聚合，恢复后只计一次。
+- 正式服务恢复后，管理员 HTTP 接口的 6 个批次统计、2 组比较与原快照一致；Langfuse 原生 6 个实验、55 个 root 的身份、题目版本、输入、参考资料和历史环境均核对通过。主场景仍为 2 题完成、4 题部分完成，诊断仍为 9 题通过、9 题未通过；这些仍是原运行成绩。
+- fullstack `develop@d26a9e44`、backend `develop@48bf2aa3` 已部署，后端包含 SSE 更新 `403b60e1`；前端生产构建、TypeScript 与 63 个页面生成通过，前端登录页、后端 `/docs`、`/openapi.json` 均返回 200。Langfuse Web 为 `main@b65998cf9`，健康接口返回 `OK / 4.59.0`。截至本轮交付未推送这些迁移提交。
+- 正式项目的轨迹和评分已排除七天清理，读回确认 `retentionDays=null`、待删除轨迹为 0；其他项目和 Validation 保持原保留规则。配置与存储范围详见 [Langfuse 部署记录](../../../infrastructure/fayu-langfuse-performance.md#2026-10-20-正式评测保留与-web-评审支持)。
+- 快照、旧环境配置、导入／绑定结果、evaluator 配置、部署与保留验证、门禁与真实验证日志归档在开发机 `/home/tsk/backups/darpa-evaluation-20261020/`，目录权限 700、文件权限 600。关键文件为 `official-source.json`、`official-deployment-verification.json` 和三个 `*-validation.tgz`。Langfuse 与 DARPA 任务工作树均已回收，分支和提交保留。
+
+新评测通过开发机 fullstack 中的 `.agents/skills/run-benchmarking-eval/SKILL.md` 准备、主持和收卷，使用 Langfuse 的完整 dataset 名称及固定版本。自动 judge 与正式 human／delegated_agent 评审分开展示；正式统计继续使用既有业务口径。
+
+现有逐题评审的理由、问题原句、证据、纠正事实和对建议的影响随完整评审迁移。跨题不足分析仍需继续优化。Langfuse 内置 LLM-as-a-Judge 承担根据已提供材料自动判分的执行；需要主动调用工具取证或读取交付文件的评审继续由外部独立 Agent 完成。
 
 ## 当前运行方式
 
@@ -113,9 +133,9 @@ sources:
 
 同日，汤少坤明确要求评测管理通过网址直接进入，页面拥有独立全屏布局，移除管理页面之外的评测按钮与入口；采用地址 `/agent/evaluation`。随后明确要求五表改名为 `agent_eval_cases`、`agent_eval_datasets`、`agent_eval_runs`、`agent_eval_run_items`、`agent_eval_reviews`。页面地址、独立布局和表名变更已获授权；实施与实际部署状态见实施记录。[本人要求](conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e)
 
-此前侧聊提出的通用 Agent 层边界继续作为设计输入：benchmarking 是当前首个被测应用，通用的数据、执行记录、版本与历史管理应与应用差异区分。五类对象按不同生命周期保留，各操作主体职责如下。完整通用平台与其他应用接入仍需单独设计，表名变更不代表这些能力已经实现。
+此前侧聊提出的通用 Agent 层边界继续作为设计输入：benchmarking 是当前首个被测应用，通用的数据、执行记录、版本与历史管理应与应用差异区分。首次实现采用五类持久对象；迁移后的数据归属见本页 Langfuse 平台记录。完整通用平台与其他应用接入仍需单独设计，表名变更不代表这些能力已经实现。
 
-题目、发布与评分通过页面或已授权的 Agent 操作，后端保存真实状态、版本和证据。独立 Agent 的正式复核记录为 `delegated_agent`，人工可以追加裁决且具有优先权。所有业务写入经过后端，鉴权仍统一使用启用的管理员账号，尚未分离人和 Agent 的权限角色。执行使用 `benchmarking/default`、关闭联网；主场景使用 `main-task-v1.0`，辅助诊断使用 `diagnostic-v1.0`，历史路线建议规则继续保留。
+迁移后，Langfuse 保存题目与参考版本、答卷和评审正文；DARPA 的两张运行控制表保留请求幂等身份、固定执行输入、已接受动作、收卷恢复记录及待发布评审。独立 Agent 的正式复核记录为 `delegated_agent`，人工可以追加裁决且具有优先权。DARPA 执行与正式裁决接口继续要求启用的管理员账号，尚未分离人和 Agent 的权限角色。执行使用 `benchmarking/default`、关闭联网；主场景使用 `main-task-v1.0`，辅助诊断使用 `diagnostic-v1.0`，历史路线建议规则继续保留。
 
 ## 评测体系梳理
 
@@ -150,7 +170,7 @@ Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/dar
 
 2026-10-18 回顾 17 日时，汤少坤进一步说明初步想法：先概括各个维度的表现，再看具体每道题的表现，并分析得到了什么不足；希望了解评测领域专家会希望得到什么信息。这确认了当前想获得的信息层次，尚未确定唯一使用者、研发优先或业务采用优先，也不是对新增界面改造的授权。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
-汤少坤查看可点击原型后要求“开始改”。生产界面已实现并合入开发机 `develop`：默认进入评测结果，分开呈现任务完成、事实问题与来源标注，按具体问题查看回答及评分依据；人工复核追加历史并刷新汇总，比较同时展示改善和退步。准备评测明确生成执行指令，题目维护使用普通字段。正式成绩与后端规则一致，模型自评仅留在历史中。
+汤少坤查看可点击原型后要求“开始改”。当日界面已实现并合入开发机 `develop`：默认进入评测结果，分开呈现任务完成、事实问题与来源标注，按具体问题查看回答及评分依据；人工复核追加历史并刷新汇总，比较同时展示改善和退步。准备评测明确生成执行指令，题目维护使用普通字段。正式成绩与后端规则一致，模型自评仅留在历史中。2026-10-20，该管理页已由 Langfuse 项目入口替代。
 
 原型设计、演示边界与交互检查见[原型说明](../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)。实现提交 `b8c87acb` 已通过 `a2065d01` 合入，类型、Lint、7 项定向测试、生产构建及 55 条真实逐题执行记录的统计核对通过。2026-10-17 23:52（北京时间）前端已更新，入口权限跳转、新页面资源及后端健康检查通过；部署版本与验收范围见[实施记录](../../../research/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md)。没有将原型演示成绩写入正式系统，尚未进行登录后全流程浏览器验收。
 
