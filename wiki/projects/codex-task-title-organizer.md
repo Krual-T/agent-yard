@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：Stop 兜底与 SQLite 状态
-description: 本机 0.5.8 已跳过子智能体和临时侧聊；范围过滤修复已提交插件上游 PR #1，28 项上游分支测试通过，等待审阅
+description: "本机 0.5.8 只维护持久主会话；上游 PR #1 已汇总工具兼容、成功确认、Stop 兜底与 SQLite 生命周期，54 项测试通过，等待审阅"
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -65,13 +65,16 @@ sources:
   - id: upstream-scope-fix-pr
     resource: https://github.com/znbsf/codex-task-title-organizer/pull/1
     author: agent:jarvis
+  - id: upstream-combined-pr-request
+    resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
+    author: human:tang-shaokun
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
 
 截至 2026-10-20 09:40，本机已安装 `0.5.8+local.20261020`，补齐临时侧聊过滤，只维护持久主会话标题。0.5.7 只识别了子智能体，侧聊没有相同身份字段，仍会触发提醒；本轮已刷新承载已确认侧聊的实际宿主，尚未观察该用户侧聊后续的完整交互。此前在 0.5.6 上刷新实际宿主后，已观察到 RustFS 与公共 T0 的真实成功回执入库、Stop 正常结束。相关修复、验证和生效边界见文末记录。
 
-同日按本人要求，将范围过滤修复整理为独立提交并向插件上游提交 [PR #1](https://github.com/znbsf/codex-task-title-organizer/pull/1)。上游分支的 28 项测试通过，PR 已开放审阅；本机安装继续使用上述 0.5.8。
+同日按本人要求，将本地通用修复汇总到插件上游的同一份 [PR #1](https://github.com/znbsf/codex-task-title-organizer/pull/1)，包含作用范围过滤、App/TUI 工具兼容、成功确认与 Stop 兜底、SQLite 状态生命周期和升级说明。当前共 2 个提交、10 个文件，54 项测试通过；GitHub CI 待维护者批准运行，PR 待审阅。本机安装继续使用上述 0.5.8。
 
 2026-10-10，汤少坤要求完整接入调研中的第一个项目 `znbsf/codex-task-title-organizer`，同时接入 Fayu 开发机。明确采用原版先用一段时间，从使用感受中判断需要哪些个性化，不先按 Jarvis 的设想简化或重写规则。本次没有约定试用结束日期，也没有创建定期维护任务。[本人要求](conversation://codex/01a1251f-54db-77f1-b81a-ad4e2f9d6a0b)
 
@@ -304,11 +307,19 @@ sources:
 
 ## 2026-10-20 向插件上游提交 PR
 
-本人提出“给官方提个 pr 怎么样”。本轮向插件维护者仓库 `znbsf/codex-task-title-organizer` 提交 [PR #1：Skip title maintenance in subagents and ephemeral chats](https://github.com/znbsf/codex-task-title-organizer/pull/1)，以最新 `main` 的 `50ee5fd` 为基线。来源是本人公开 fork `Krual-T/codex-task-title-organizer` 的 `dev/upstream-title-scope`，提交 `4d01fff`；GitHub 已确认目标为上游 `main`、状态 `OPEN`、非草稿，共 1 个提交和 4 个文件。[本人请求](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
+本人提出“给官方提个 pr 怎么样”，最初以 `4d01fff` 向插件维护者仓库提交范围过滤修复，包含 4 个文件，28 项测试通过。本人随后指出尚有其他改动，最终明确选择“合在 PR1……比较省心”。因此扩展原 PR，没有创建额外 PR，也没有改写已经发布的提交。[本人请求与范围选择](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
 
-PR 在原生身份字段表明子智能体、或 `transcript_path` 为空或缺失时，提前跳过 Hook，并补齐 Skill 与 README 中的执行范围。基于上游原有两类 Hook 和 JSON 状态实现，保留其版本号和状态格式。新增测试覆盖没有状态、旧版已经创建状态，以及元数据缺失时的跳过行为；全部 28 项测试、编译和 Skill 校验通过，原生临时会话实验确认不生成插件状态。
+当前 [PR #1：Verify title writes and recover missed checks in persistent main tasks](https://github.com/znbsf/codex-task-title-organizer/pull/1) 以维护者 `main` 的 `50ee5fd` 为基线，来源是本人公开 fork `Krual-T/codex-task-title-organizer` 的 `dev/upstream-title-scope`。追加提交 `e7a9d82` 后，GitHub 已确认共 2 个提交、10 个文件，状态 `OPEN`、非草稿。
 
-创建后 GitHub 的 [test 工作流](https://github.com/znbsf/codex-task-title-organizer/actions/runs/39355735282) 返回 `action_required`，页面明确显示等待维护者批准运行，尚无实际测试检查结果；上游审阅也仍待处理。后续处理评审可使用本机工作树 `/home/Shaokun.Tang/Projects/worktrees/codex-task-title-organizer/title-upstream-pr`，分支 `dev/upstream-title-scope`，已跟踪 `fork/dev/upstream-title-scope`；该工作树保留用于尚未合入的 PR，不替换本机运行的 0.5.8 安装。
+- **执行范围与工具兼容**：只处理持久主会话，跳过子智能体和临时侧聊；支持 App/TUI、MCP 和原生扁平工具名，并校验当前对话 ID、目标标题和无错误结果。
+- **成功确认与 Stop 恢复**：实际结束回合的成功回执直接放行，兼容无新用户输入的续跑；真正缺确认或写入失败时，每轮最多补做一次。保持默认 2/4/10 节奏，末次检查即使文字相同也需确认。
+- **状态与升级**：使用插件自己的 SQLite，懒导入旧 JSON 并保留回退快照；最终成功后仅留完成标记。安装说明补充 Hook 信任审查及承载实际任务的 app-server 配置刷新。
+
+公开补丁保留上游 `0.5.0+codex.20260902073352` 版本号，变更统一写入 `Unreleased`；提示采用英文并保留动态生成的直接 Skill 链接。没有发布本地版本标签、私人历史或本机路径。原 PR 的单个子智能体身份字段覆盖保留，并补充普通 Stop 事件过滤。
+
+完整分支在本机 Linux / Python 3.12.3 上通过全部 54 项测试、编译、Skill 校验及 `git diff --check`。隔离 app-server 的两条临时侧聊实验分别不调用、调用一次模拟标题工具，均不生成插件状态且只执行一次 Stop；持久主会话行为由单元测试覆盖。本轮没有更新本机安装、修改 Fayu 或重启活动 Codex。
+
+新提交的 [test 工作流](https://github.com/znbsf/codex-task-title-organizer/actions/runs/39358744066) 仍为 `action_required`，等待维护者批准运行，不能把本地通过表述成 GitHub CI 已通过。后续处理评审继续使用 `/home/Shaokun.Tang/Projects/worktrees/codex-task-title-organizer/title-upstream-pr`，分支 `dev/upstream-title-scope`，跟踪 `fork/dev/upstream-title-scope`。该工作树保留用于尚未合入的 PR；原计划拆分 PR 的 `title-upstream-series` 工作树没有改动或外发成果，已回收，分支保留。
 
 ## 维护与退出
 
