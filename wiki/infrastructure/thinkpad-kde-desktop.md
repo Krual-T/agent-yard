@@ -1,13 +1,19 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: Plasma 5.27 的 Mac 风格配置、键位与回退入口；SF Pro 和苹方已启用，含输入法白边、Chrome Dock 合并及窗口截图细节
+description: Plasma 5.27 的 Mac 风格配置与回退入口；SF Pro 和苹方已启用，中文候选框淡入淡出已关闭，本人确认打字更跟手
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T12:17:53+08:00
+  at: 2026-10-20T12:43:41+08:00
 sources:
+  - id: typing-latency-owner-feedback
+    resource: conversation://codex/01a1578c-e1cf-7000-b012-3665396e7c5f
+    author: human:tang-shaokun
+  - id: typing-latency-validation
+    resource: command://local/2026-10-20-fcitx-rime-latency-and-kwin-popup-ab-test
+    author: system:local
   - id: apple-font-installation
     resource: command://local/2026-10-20-apple-font-installation-and-runtime-validation
     author: system:local
@@ -193,6 +199,25 @@ macOS 本身允许工具栏位于标题栏下方，或与标题栏融合；独�
 - **生效与验证**：GTK 运行态默认字体返回 SF Pro Text 10；Pango 常规、粗体的中英文分别匹配 SF Pro Text 和苹方，未发现缺字；临时 Qt 原生窗口实际加载两套字体。已发送 KDE 原生字体刷新通知。Fcitx 单独重载配置后仍缓存旧字体，随后通过原生 D-Bus Restart 重启，进程映射确认加载 SF Pro Text Regular 和 PingFang.ttc。候选截图未完整捕获，未将最终外观记为已验收。其他已打开且缓存旧字体的应用需重新打开，未注销或重启桌面。[本机验证](command://local/2026-10-20-apple-font-installation-and-runtime-validation)
 
 字体位于 `~/.local/share/fonts/Apple-SF-Pro/` 和 `~/.local/share/fonts/Apple-PingFang/`。原配置、最终配置、官方包信息及回退脚本位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-apple-fonts.AJTw70`；`restore.sh` 先保留恢复前状态，再恢复 7 份配置和 2 个 GSettings 字体值，保留字体文件。脚本通过语法检查，未实际执行回退。
+
+### 中文候选框迟滞：关闭弹出窗口淡入淡出
+
+2026-10-20，本人反馈多个软件打字慢或卡，主要出现在中文拼音、候选词出现和选词时。排查确认 KWin 的弹出窗口淡入淡出明显增加了候选框的显示与消失时间。关闭该项后，本人实际输入并反馈“明显更跟手了”。已保存为长期配置。[本人反馈](conversation://codex/01a1578c-e1cf-7000-b012-3665396e7c5f)
+
+本机为 KWin 5.27.11 / X11、60 Hz 内屏、Intel 硬件合成、Fcitx5 5.1.7＋Rime／雾凇。候选窗口实测类型为 `_NET_WM_WINDOW_TYPE_POPUP_MENU`，没有跳过关闭动画的属性，符合已加载 `kwin4_effect_fadingpopups` 的匹配条件。本机该效果代码设置出现动画 150 ms、消失动画 600 ms。[Fcitx 窗口类型实现](https://raw.githubusercontent.com/fcitx/fcitx5/5.1.7/src/ui/classic/xcbinputwindow.cpp)
+
+测试复制当前方案、编译词典和皮肤，在私有 D-Bus 会话启动独立 Fcitx5，不读取或写入日常用户词库。1,116 次按键处理的中位数为 2.315 ms、P95 为 7.998 ms、最大为 22.367 ms，测试样本未复现明显的候选计算停顿；`nihao` 候选和“你好”上屏通过。随后在真实 X11/KWin 上使用相同皮肤与字体，交替启用／停用淡入淡出，各测 3 次，取中位数：
+
+| 显示阶段 | 开启淡入淡出 | 关闭后 |
+| --- | --- | --- |
+| 候选框显示到稳定状态 | 243.4 ms | 78.7 ms |
+| 候选框消失到接近背景 | 427.6 ms | 26.1 ms |
+
+显示测试按屏幕像素距最终状态的差异判断稳定，阈值为候选框信号的 3%，采样间隔约 10–20 ms。这是固定样本的候选框显示对照，不代表物理按键到屏幕的完整延迟。实时采样未发现持续大量换页；虽然 2 GiB swap 当时接近用满，不能单凭占用认定为本次主因。Toshy 普通字符走快速直通路径，未调整键位映射。
+
+已在 `~/.config/kwinrc` 的 `[Plugins]` 增加 `kwin4_effect_fadingpopupsEnabled=false`，并通过 D-Bus 即时卸载效果；配置和运行态均确认关闭。此项同时影响菜单和提示框的淡入淡出。模糊、神灯、切桌面等其他特效、字体、皮肤和词库保持原值；测试实例均已退出。[本机验证](command://local/2026-10-20-fcitx-rime-latency-and-kwin-popup-ab-test)
+
+修改前配置、测量摘要及 `restore.sh` 位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/typing-latency.ILBJgrnc/`。恢复脚本只删除本次新增配置键并重新加载该效果，不整份覆盖桌面配置；已通过 Bash 语法检查，未执行回退。也可在 KDE 系统设置的桌面特效中重新启用“弹出窗口淡入淡出”。
 
 ### 触控板滚动方向恢复
 
