@@ -1,13 +1,19 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: Langfuse 开发与生产部署、DARPA 轨迹接入、七天保留，以及开发机 DeepSeek Thinking 展示修复
+description: Langfuse 开发与生产部署、DARPA 轨迹和评测接入、分项目保留，以及 DeepSeek 评审与 Thinking 展示
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
   at: 2026-10-14T21:48:00+08:00
 sources:
+  - id: evaluation-migration-20261020
+    resource: conversation://codex/01a1582a-83dc-7783-bc07-fa26a73bc02a
+    author: human:tang-shaokun
+  - id: evaluation-retention-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-langfuse-evaluation-retention
+    author: process:codex
   - id: reasoning-display-authorization
     resource: conversation://codex/01a144fd-b1fa-70b3-aae3-a4dfa22b11b3
     author: human:tang-shaokun
@@ -49,6 +55,20 @@ sources:
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
 2026-10-14，汤少坤反馈自己或团队部署的 Langfuse 整个网站缓慢，明确部署在开发机，要求 Jarvis 查看。以下是当日北京时间约 21:38—21:46 的现场快照；版本、负载和数据量均须在后续操作前重新核对。
+
+## 2026-10-20 正式评测保留与 Web 评审支持
+
+汤少坤授权全面迁移 DARPA 评测后，已创建独立正式项目 `DARPA Evaluation`（`cmvggnla80004p92zy1wow2t2`）。提交 `37397404a` 已合入开发机 `main`：每日轨迹清理在选取候选前跳过该项目，`default.scores` 的七天 TTL 也增加该项目豁免。已实际应用并读回确认；配置要求保护项目存在且 `retentionDays=null`。其他项目继续原有七天规则，验证项目不在永久保留范围内。
+
+当前 `events_core/events_full` 无 TTL，media 无到期规则；events/exports 的七天 S3 生命周期保持原范围。实际读回确认正式项目未删除、没有待删除轨迹，写入模式为 `events_only`，overflow 关闭。迁移数据与验收进度见[评测项目记录](../projects/darpa/agent/evaluation.md#langfuse-平台取舍)。
+
+北京时间 20:02，开发机 Web 已更新为 `langfuse/local-web:4.59.0-evaluation-2`，镜像 revision 为 `b65998cf906d7b8517a71c2b655cac30a8244775`，镜像 ID 为 `sha256:3b49acd06e75878056aba5877611ff899809f0e672d867a9c980fac2a21c46f9`；该提交已合入 `main`。Worker 和存储继续运行原版本。健康接口返回 `OK / 4.59.0`，Web 容器无重启或 OOM。
+
+- Web 构建保留 AI SDK 所需的同步模块加载。模型预检把 JSON Schema 加入提示；DeepSeek 评估器使用已有 `providerOptions.response_format=json_object`，结果继续通过本地 Schema 校验。网页试评与 Worker 使用相同的模型输出字段 `scoreExplanation/score`，对外返回 `reasoning/score`。
+- v3 Scores 查询在筛选前取得最新记录，更新成待核查文本的评分不会继续以旧数字命中筛选。跨天更新保持同一评分 ID 和原始时间。
+- 已完成 shared 全包与本轮 Web 文件 ESLint、shared 编译、Worker 类型检查、三包 scoped Knip、Web 生产构建及 TypeScript 检查、87 个页面生成和 213 个客户端文件扫描。全仓库 lint／Knip 仍受未修改组件的本地工具及依赖缺失影响，未认定全仓库通过。原生 server suite 没有隔离数据库配置，实际回归使用独立 Validation 项目的公开 API。
+- 网页真实试评和七项 Worker 评分全部通过，均核对当前评估器版本、root 与理由；重复配置及只读复验保持相同资源和评分 ID。跨天真实 API 回归为 `1 passed in 33.04s`：`NUMERIC → TEXT` 后 v3 数值查询为空、原生 metrics 为 `count=0/avg=null`，恢复后同一 ID 的统计为 `count=1/avg=2`，并覆盖两题隔离、长正文和空答卷回读。
+- 构建容器限制为 10 GiB 内存、2.5 CPU，Node heap 为 6 GiB；构建结束后已移除容器。Langfuse 临时工作树已在合入、部署和验收后回收，构建与验证材料保存在 `/home/tsk/backups/darpa-evaluation-20261020/langfuse-validation.tgz`。本地构建与回退说明保存在 `web/LOCAL_BUILD.md`；回退镜像为保留的 `4.59.0-evaluation-1`，数据库和存储卷保持原样。
 
 ## 2026-10-17 DeepSeek Thinking 展示修复
 
