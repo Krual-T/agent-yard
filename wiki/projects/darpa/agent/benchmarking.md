@@ -322,7 +322,7 @@ index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话�
 
 2026-10-20，汤少坤在确认保留 `index + desc` 和取消字段补全后，提出正在考虑将来源存入数据库。此处按使用现有 PostgreSQL 主库理解。用户尚在考虑存储选择；本轮只有代码核查和建议，没有执行迁移或修改产品实现。
 
-当前会话、公开消息和交付物元数据已由 Sessions 保存到 PostgreSQL。`harness/persistence.py:RuntimePersistence` 及 `sessions/runtime_persistence.py:AgentSessionPersistence` 提供了运行时访问持久化的已有边界，由 `bootstrap.py` 注入。网页登记位于 `tools/search_impl.py`，知识库登记位于 `tools/knowledge_context.py`，目前都从后端进程读写 host workspace 的 SQLite 文件；不需要让 sandbox 内部脚本直接取得主库连接权限。
+当前会话、公开消息和交付物元数据已由 Sessions 保存到 PostgreSQL。`harness/persistence.py:RuntimePersistence` 及 `sessions/runtime_persistence.py:AgentSessionPersistence` 提供了运行时访问持久化的已有边界，由 `bootstrap.py` 注入。登记入口位于 `tools/search_impl.py`、`tools/knowledge_context.py` 和 `tools/persona_references.py`；人物资料中的公开 URL 沿用网页来源类型。目前均从后端进程读写 host workspace 的 SQLite 文件，不需要让 sandbox 内部脚本直接取得主库连接权限。
 
 建议将来源记录作为会话数据保存在现有 PostgreSQL，按 `(root_thread_id, index)` 唯一定位，主子智能体共用主会话编号。一张会话来源表保存类型、文档 ID、来源链接、标题、摘要及记录时间，按同一会话内的文档 ID 或规范化网页 URL 去重。`KnowledgeDocumentModel` 已保存 `document_id` 对应的 `knowledge_base_id`，来源表无需重复增加独立的 `kb_id`。`desc` 继续保存在正文的引用标签内，不作为来源记录的单值字段。
 
@@ -342,7 +342,7 @@ index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话�
 | `document_id` | `uuid`，可空 | 知识库文档 ID；网页来源为空 |
 | `url` | `text` | 来源链接；网页保存规范化 URL，知识库保存文档入口 |
 | `title` | `text` | 来源标题 |
-| `summary` | `text` | 已登记的来源摘要；前端响应只取需要的字段和有限长度预览 |
+| `summary` | `text` | 已登记的来源摘要，供模型回查和内容处理；不随前端来源池传输 |
 | `create_time`、`update_time` | `timestamp` | 沿用项目时间字段及 `NaiveDateTime` 处理方式 |
 
 来源查询返回上述核心信息，正文保留每次引用的 `desc`。实施时，文档导出需按来源标题、链接和对应引用说明生成脚注。当前 `citation_footnotes.py` 会消费已有作者、机构及日期属性，`search_ledger.py` 也会向模型返回部分附加字段，因此精简会减少新来源查询和导出中的这些信息；前端编号链接展示不依赖它们。本轮仅更新设计，尚未修改查询或导出代码。
@@ -351,4 +351,4 @@ index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话�
 
 同一主会话内，知识来源对 `document_id` 建立条件唯一索引（`source_type = 'kb'`），网页来源对规范化 `url` 建立条件唯一索引（`source_type = 'web'`）。检查约束要求 `citation_index > 0`、合法 `source_type`，以及知识来源有 `document_id`、网页来源没有 `document_id`。登记和查询均由后端将当前助手解析到主会话后执行。
 
-编号分配复用 `agent_session_thread_repository.get_thread(..., for_update=True)`：在一个短事务中锁定主会话记录，批量查找已有来源并复用编号，对新来源从当前最大编号加一分配，提交成功后返回。批次只读取一次最大编号，整个来源保留期内不单独物理删除来源记录或复用已登记编号；迁移保留原编号后可继续分配。锁只覆盖数据库登记，不覆盖搜索、原文读取或模型生成。此方案不需要新增计数器表或修改会话表字段；复合主键索引同时用于按会话及编号查询和寻找最大编号。
+编号分配复用 `agent_session_thread_repository.get_thread(..., for_update=True)`：在同一个短事务中锁定主会话记录，批量查找已有来源并复用编号，对新来源从当前最大编号加一分配，提交成功后返回。批次只读取一次最大编号，整个来源保留期内不单独物理删除来源记录或复用已登记编号。迁移须核对 SQLite 历史最高编号与现存最大编号；存在差额时停止切换，处理要求见[实现设计](citation-sources.md#改动位置与实施顺序)。锁只覆盖数据库登记，不覆盖搜索、原文读取或模型生成。此方案不需要新增计数器表或修改会话表字段；复合主键索引同时用于按会话及编号查询和寻找最大编号。
