@@ -1,4 +1,4 @@
-# Codex Linux 一体化窗口按钮
+# Linux 应用一体化窗口按钮
 
 `codex-unified-titlebar.mjs` 为本机 Codex `26.1013.40934` 的 Linux 主窗口与独立聊天窗口生成补丁包：关闭额外的系统标题行，在原有顶部区域添加左侧红黄绿按钮。它以已安装的 native-titlebar 补丁包为输入，不支持直接处理其他版本或未修改的官方包。
 
@@ -18,7 +18,7 @@ node scripts/desktop/codex-unified-titlebar.mjs SOURCE.asar NEW.asar
 
 `/home/Shaokun.Tang/.local/share/lifekernel/backups/codex-unified-titlebar.Py9dZb/`
 
-最终候选为 `app-v2.asar`。脚本先逐字节比较当前包与预期版本，检测到其他修改就停止；安装到同目录临时文件后原子替换，不重启现用 App。
+最终候选为 `app-v3.asar`，将本人指出不合适的绿色 `+` 改为悬停时显示的斜向展开图标。脚本先逐字节比较当前包与预期版本，检测到其他修改就停止；安装到同目录临时文件后原子替换，不重启现用 App。
 
 ```bash
 pkexec /bin/sh /home/Shaokun.Tang/.local/share/lifekernel/backups/codex-unified-titlebar.Py9dZb/install.sh
@@ -42,3 +42,17 @@ pkexec /bin/sh /home/Shaokun.Tang/.local/share/lifekernel/backups/codex-unified-
 - 已登录主界面、独立聊天窗口的布局，以及正式 App 完整重开后的效果尚待实际验收。当前有任务使用 Codex，不能为验收中断它们。
 
 隔离启动时同时指定 `CODEX_ELECTRON_USER_DATA_PATH` 与 `--user-data-dir`，避免 Chromium 早期单实例逻辑复用真实窗口；临时路径需足够短以满足 Unix socket 路径限制。二进制与 `resources/app.asar` 使用实际副本，其他资源可只读复用系统文件。
+
+## VS Code 一体化红黄绿
+
+`vscode-traffic-lights.mjs` 与 `vscode-traffic-lights.css` 针对本机 VS Code `1.133.0`。保留 `window.titleBarStyle=custom`，将 `window.controlsStyle` 设为 `custom`；通过追加 CSS，将应用现有的三个操作按钮移到左侧并绘成红黄绿，给菜单预留位置。按钮事件仍由 VS Code 处理，不新增 IPC 或扩展。
+
+```bash
+node scripts/desktop/vscode-traffic-lights.mjs /usr/share/code/resources/app OUTPUT_DIRECTORY
+```
+
+生成器要求原 CSS 与 VS Code 既有完整性清单一致；输出修改后的 CSS，并只更新 `product.json` 中该 CSS 原有的校验项。应用升级后须重新核对，不直接重复使用旧文件。
+
+本机原样式、原清单、私人设置备份与脚本位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/vscode-traffic-lights.wt8uFB/`，最终生成物在其 `final/` 子目录。`install.sh` 与 `restore.sh` 均经 `pkexec /bin/sh` 执行，先核对目标仍是预期版本。回退脚本恢复样式和清单；设置中重置 `window.controlsStyle` 即恢复默认按钮模式。不要整份覆盖之后可能已变更的用户设置。
+
+隔离窗口验证了浅色和深色主题、800px 窄窗口、最小化、最大化、还原和关闭。绿色图标按本人反馈改为斜向展开标记。正式安装后已使用本人原设置打开空窗口，确认红黄绿与菜单、搜索框处于同一行，且未增加 KDE 标题行。

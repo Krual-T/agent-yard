@@ -60,6 +60,10 @@ export function installPreload(electron, platform, argv, document) {
       #lifekernel-window-controls:hover span,
       #lifekernel-window-controls button:focus-visible span { color:#0009; }
       #lifekernel-window-controls button:active span { filter:brightness(.85); }
+      #lifekernel-window-controls button[data-window-action="maximize"] span::after {
+        content:""; width:8px; height:8px; background:currentColor;
+        mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1H6L1 6ZM9 9H4L9 4Z'/%3E%3C/svg%3E") center/contain no-repeat;
+      }
       [class*="_ApplicationMenuTopBar_"], [class*="_TitleBar_"] {
         padding-inline-start:84px !important;
       }
@@ -77,12 +81,13 @@ export function installPreload(electron, platform, argv, document) {
     for (const [action, label, color, symbol] of [
       ['close', '关闭窗口', '#ff5f57', '×'],
       ['minimize', '最小化窗口', '#febc2e', '−'],
-      ['maximize', '最大化或还原窗口', '#28c840', '+'],
+      ['maximize', '最大化或还原窗口', '#28c840', ''],
     ]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.title = label;
       button.setAttribute('aria-label', label);
+      button.setAttribute('data-window-action', action);
       const dot = document.createElement('span');
       dot.setAttribute('aria-hidden', 'true');
       dot.style.backgroundColor = color;

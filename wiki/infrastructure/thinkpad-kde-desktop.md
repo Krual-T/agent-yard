@@ -1,13 +1,16 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: Plasma 5.27 的 Mac 风格配置与回退入口；SF Pro 和苹方已启用，中文候选框淡入淡出已关闭，本人确认打字更跟手
+description: Plasma 5.27 的 Mac 风格配置与回退；字体和输入法已调整，Chrome、VS Code 红黄绿融合已验证，Codex 待重开验收
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T13:05:36+08:00
+  at: 2026-10-20T13:30:16+08:00
 sources:
+  - id: vscode-traffic-lights-installation
+    resource: command://local/2026-10-20-vscode-traffic-lights-installation
+    author: system:local
   - id: unified-titlebar-installation
     resource: command://local/2026-10-20-codex-unified-titlebar-installation
     author: system:local
@@ -157,7 +160,7 @@ sources:
 
 本人随后反馈标题栏与下方内容“有点割裂”，希望能放在一起，也提到 Chrome、飞书、WPS 和 VS Code 的一致性问题，并授权“一个一个处理吧，开始改”。此前补丁没有把应用内菜单、导航融入同一行，因此继续制作一体化补丁。[本人反馈与授权](conversation://codex/01a1570a-03a2-7842-aafb-ed6229eab7e8)
 
-13:04 左右通过 `pkexec` 安装了一体化候选 `app-v2.asar`：Linux 主窗口和独立窗口使用隐藏标题栏，在原顶部区域放置左侧红黄绿；只修改主脚本和 preload 两个文件，其余 21,200 个打包文件逐字节一致。关闭操作调用原窗口接口，保留应用关闭流程。源码、实现边界与命令见[补丁说明](../../scripts/desktop/README.md)。[本机安装与验证](command://local/2026-10-20-codex-unified-titlebar-installation)
+随后通过 `pkexec` 安装了一体化候选 `app-v2.asar`：Linux 主窗口和独立窗口使用隐藏标题栏，在原顶部区域放置左侧红黄绿；只修改主脚本和 preload 两个文件，其余 21,200 个打包文件逐字节一致。关闭操作调用原窗口接口，保留应用关闭流程。本人指出绿色的 `+` 不太对劲后，已改为悬停时显示的斜向展开图标，在隔离窗口确认渲染，再安装最终的 `app-v3.asar`。源码、实现边界与命令见[补丁说明](../../scripts/desktop/README.md)。[本机安装与验证](command://local/2026-10-20-codex-unified-titlebar-installation)
 
 独立副本已通过登录页显示、最小化、最大化、还原、关闭、拖动和 110% 缩放的实际操作验证。正式 App 仍由旧进程运行，其他活跃任务使用它，因此本轮没有重启；已登录主界面和独立聊天窗口的最终布局尚未验收，不能据隔离登录页测试标为全部完成。
 
@@ -171,10 +174,19 @@ sources:
 
 原配置备份为 `/home/Shaokun.Tang/.local/share/lifekernel/backups/chrome-unified-titlebar.g6wuJR/Preferences.before`，含私人配置，不进入 Git。若以后只调整标题栏，应改对应设置，不整份覆盖可能已更新的浏览器资料。
 
-其他应用继续按顺序处理：
+### VS Code：红黄绿已融合，正式窗口已验证
 
-- **VS Code**：`~/.config/Code/User/settings.json` 明确设置 `window.titleBarStyle=custom`。因此标题栏没有使用 KWin 的 WhiteSur 装饰；改为 `native` 可交给系统绘制，但会增加独立标题行。`window.controlsStyle=native` 是另一项窗口按钮设置，不等于完整 KDE 标题栏；不能据名称承诺出现 WhiteSur 红黄绿。[官方标题栏说明](https://code.visualstudio.com/docs/setup/linux)、[按钮样式说明](https://code.visualstudio.com/updates/v1_99)
-- **飞书、WPS**：尚未核实当前 Linux 版本是否提供相应的一体化开关，不认定为不支持，也没有强制覆盖其窗口设置。
+2026-10-20，本机 VS Code `1.133.0` 的隔离测试确认 `window.controlsStyle=native` 仍显示右侧黑色窗口符号，不跟随 WhiteSur 红黄绿。保留原 `window.titleBarStyle=custom`，在实际 `~/.config/Code/User/settings.json` 仅新增 `window.controlsStyle=custom`，并保留原换行格式。[官方按钮选项](https://code.visualstudio.com/updates/v1_99)
+
+样式补丁只在 `workbench.desktop.main.css` 末尾追加 Linux 标题栏 CSS，将现有按钮移到左侧并留出菜单位置，使用原有点击处理；同步维护 `product.json` 中该 CSS 既有校验项，其余清单内容未改。绿色图标与 Codex 一样，按本人反馈使用斜向展开标记。生成器与边界见[补丁说明](../../scripts/desktop/README.md#vs-code-一体化红黄绿)。
+
+浅色、深色和 800px 窄窗口已验证；最小化、最大化、还原、关闭均在隔离窗口触发成功。安装后已使用本人原设置打开正式空窗口，截图确认红黄绿、菜单和搜索框同排；X11 没有额外 KDE 标题行。[本机安装与验证](command://local/2026-10-20-vscode-traffic-lights-installation)
+
+原样式、清单、私人设置及 `install.sh`、`restore.sh` 在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/vscode-traffic-lights.wt8uFB/`。回退脚本会先检查当前文件仍为此次修改，然后恢复样式和清单；设置中重置 `window.controlsStyle` 即恢复默认按钮模式。脚本已检查语法，未执行回退。应用升级会覆盖或改变资源，不能把旧包覆盖到新版。
+
+### 飞书、WPS：待处理
+
+初查飞书已安装的 `lark_settings` 未发现窗口装饰或按钮位置配置，应用主体使用本地库与资源包；WPS `12.1.2.29183` 的现有用户配置未发现相关选项，已查看的 `KWindowTitleBar` 皮肤项仅包含标题字体与颜色。尚未找到能够可靠实现左侧红黄绿融合的入口，未修改这两个应用，也未据这次有限检查认定它们完全不支持。
 
 macOS 本身允许工具栏位于标题栏下方，或与标题栏融合；独立两行并非平台的强制要求。[Apple 工具栏指南](https://developer.apple.com/design/human-interface-guidelines/toolbars)。后续应以减少额外标题行、保留可用窗口操作为目标，按各应用能力选择方案。
 
