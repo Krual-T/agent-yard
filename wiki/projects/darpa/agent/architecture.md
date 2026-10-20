@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-knowledge-reader-design-20261021
+    resource: conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293
+    author: human:tang-shaokun
+  - id: knowledge-reader-inventory-20261021
+    resource: command://ssh/fayu-dev-tsk/2026-10-21-knowledge-reader-readonly-inventory
+    author: agent:jarvis
   - id: owner-knowledge-workspace-20261020
     resource: conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293
     author: human:tang-shaokun
@@ -132,6 +138,35 @@ sources:
 工作区直接展示原件与下载入口，复用知识库的鉴权资源预览；支持 PDF、图片及文本，其他格式显示下载提示。原件标题行和来源卡片复用 `DocumentTags`，通过现有文档接口读取材料类型并共享 SWR 缓存，历史来源也可显示当前材料标签。卡片的来源摘要通过文件名悬停或键盘聚焦显示，使用接口提供的摘要文本。工作区代码按需加载，只请求文档信息、资源清单和原件内容。[实现依据](git://darpa_fullstack/92e5fb24/frontend/components/agent-chat/knowledge-source-preview.tsx)
 
 首次工作区入口提交为 `7b2850fb`。本轮原件预览与来源卡片调整提交 `92e5fb24` 已合入开发机 `develop`，通过统一 service 入口构建并重启 7000 前端，运行源码为 `92e5fb24`，Build ID 为 `hpFh_hhRnmD5b7fC_1eYY`。45 项相关回归、TypeScript、相关 ESLint 和生产构建通过；前端登录、后端文档与 OpenAPI 入口均返回 200。后端源码为 `48bf2aa3`，本轮没有修改或重启后端，也没有进行真实浏览器交互验收。[实施与验收会话](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+
+#### 面向用户的文件阅读器（2026-10-21，设计阶段）
+
+截至本次讨论，汤少坤已选定无边框来源列表，要求去掉每条材料右侧的打开工作区图标，保留整行点击和紧跟文件名的材料标签。来源列表的摘要继续在悬停时显示。阅读器中，原件上方需要可切换中英文的摘要，默认中文；一份原件仍对应一个工作区标签。
+
+本人进一步明确：原知识库界面只供内部使用，展示效果是“凑合用的”；AI 对话的文件阅读页面向用户，需要重新设计布局、排版和交互，不能以复用为由直接沿用旧界面。文件读取、鉴权和已生成摘要可以复用。[本人确认](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+
+开发机只读盘点共 13,922 份未删除材料，统计同时排除了已删除知识库；本次结果均属于 `darpa` 类型知识库。这是 2026-10-21 开发环境快照，不代表其他环境。
+
+| 原件格式 | 数量 | Jarvis 建议的阅读方式 |
+| --- | ---: | --- |
+| PDF | 4,938 | 保留原件分页，重新设计工具栏、缩放、查找和阅读背景 |
+| Markdown | 4,712 | 复用 Markdown 渲染能力，重做标题、正文、表格和引用排版 |
+| Word | 2,126（DOCX 1,615；DOC 511） | 生成分页预览，保留原件下载 |
+| TXT | 858 | 清晰的文本排版，保留换行 |
+| 演示文稿 | 687（PPTX 644；PPT 43） | 按幻灯片比例展示，提供页码与缩略图导航 |
+| 表格 | 594（XLSX 567；XLS 27） | 按工作表切换的只读表格，保留行列标题 |
+| RTF | 6 | 转换为分页预览 |
+| IFM | 1 | 特殊格式暂不支持在线预览，提供原件下载 |
+
+唯一 IFM 文件名为 `ae5b791e80e467eb8a48f360ca0a15e1_official_attachments(zip)_DARPAForm601.ifm`，当前 `parse_status=failed`；没有核实其具体格式实现，不能据扩展名推定解析方案。
+
+同日源码核查：前端 `develop@2cabe1a2` 的知识来源与普通工作区 PDF 都通过 iframe 使用浏览器内置阅读器。普通工作区已有 Mammoth DOCX 转 HTML 和 Markdown 渲染能力，知识来源预览没有接入；后台知识详情能显示摘要，但会分页读取全部 chunks，且包含内部检索说明，不适合原样迁入用户阅读器。后端核查版本为 `develop@8a383d38`。
+
+只读统计中，`metadata.summary_zh.status=completed` 的摘要分段共 13,921 条。现有中文摘要可复用；原摘要的生成提示没有强制英文，因此不能把“原摘要”直接重命名为 English。正式提供固定中英文切换前，需要明确英文摘要的语言标记与缺失时的生成方式。
+
+Jarvis 当前建议以“文件名与标签—可折叠摘要—简洁阅读工具栏—原件主体”组织阅读器，并统一知识来源与普通工作区的展示底座。PDF 使用 [PDF.js 的渲染层](https://mozilla.github.io/pdf.js/getting_started/) 配合自定义界面，保留文字选择、链接、分页和搜索；Word、演示文稿与 RTF 可通过 [LibreOffice PDF 导出](https://help.libreoffice.org/latest/en-US/text/shared/guide/pdf_params.html) 接入同一阅读器，复杂排版与字体须用真实材料验收。表格可使用 [SheetJS 的工作表读取能力](https://docs.sheetjs.com/docs/api/utilities/html/) 提供数据阅读；社区版不保证原样式及图表保真，不能宣称无损还原。
+
+本次完成文件盘点与交互设计预览，预览演示默认中文、语言切换、摘要展开收起、原件标签复用与工作区放大。原件首页明确标为版式示意；未接入真实 PDF 翻页与下载。DOM 交互检查通过，未做浏览器视觉验收。本轮没有修改 DARPA 业务代码、部署或重启服务；上述建议尚未实施。
 
 ### Sandbox 容量与技术选择（2026-10-19）
 
