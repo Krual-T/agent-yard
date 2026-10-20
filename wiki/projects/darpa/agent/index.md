@@ -3,7 +3,7 @@
 ## 文档
 
 * [DARPA Agent 角色、资源与平行对话](architecture.md) - Agent 角色边界、共享对话导航、知识库材料工作区、Prompt 资源及 persona 业务定位
-* [DARPA 异步子智能体与消息投递](async-messaging.md) - 主子智能体异步协作、XML 消息身份与截断通知、待处理输入和 Turn 编辑规则
+* [DARPA 异步子智能体与消息投递](async-messaging.md) - 主子智能体异步协作、消息与 Turn 编辑，以及输入框停止/继续和取消收尾
 * [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库、应用上下文与引用链路的已确认边界
 * [DARPA 会话引用来源实现设计](citation-sources.md) - PostgreSQL 来源与短标签的设计记录；传输部分待按 HTTP 调研结论修订，原 SSE 方案保留供查阅
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录

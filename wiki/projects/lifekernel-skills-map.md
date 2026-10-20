@@ -1,7 +1,7 @@
 ---
 type: Capability Map
 title: LifeKernel 技能地图与整理建议
-description: 保留技能来源与职责盘点，记录官方 lark-suite 单入口的落地结果、更新边界与其他待整理建议
+description: 技能来源与职责盘点，官方 lark-suite 与 Langfuse skill 的安装、更新和恢复方式，以及待整理建议
 tags: [lifekernel, skills, organization]
 status: stable
 generated:
@@ -37,6 +37,11 @@ sources:
     resource: https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go
   - id: suite-installation-check
     resource: command://codex/lifekernel-lark-suite/2026-10-19
+    author: agent:jarvis
+  - id: langfuse-skill-upstream
+    resource: https://github.com/langfuse/skills/tree/127253d0e26dfa77fb6d732d1b70c36625581eb4/skills/langfuse
+  - id: langfuse-skill-installation-check
+    resource: command://codex/lifekernel-langfuse-skill/2026-10-21
     author: agent:jarvis
 ---
 
@@ -85,9 +90,27 @@ sources:
 | 工程协作 | [write-technical-design](../../.agents/skills/write-technical-design/SKILL.md) | 在需求已明确后编写、完善和审核技术设计 |
 | 工程协作 | [orchestrate-subagents](../../.agents/skills/orchestrate-subagents/SKILL.md) | 判断委派价值并组织子智能体的分工、监督和整合 |
 | 工程协作 | [develop-dsh-plugins](../../.agents/skills/develop-dsh-plugins/SKILL.md) | DSH/Cordis 持久插件的开发、构建、安装与回退 |
+| AI 工程（项目安装） | [langfuse](../../.agents/skills/langfuse/SKILL.md) | 官方 Langfuse 文档、追踪、Prompt 管理、数据集与评测指南 |
 | 飞书操作（全局安装） | `lark-suite`，见下文安装位置 | 官方飞书统一入口，按需读取业务指南；仓库内不再维护 hub |
 
 产品需求与技术实现已有阶段边界：产品入口处理做什么与为何做，技术设计入口处理已明确需求如何实现。个人复盘、记忆存储和助手改进也各有独立成果与流程。仅因同属一个大类而合并，会使总入口描述更宽、选择多一步；目前看不到对应收益。
+
+## Langfuse：官方 skill 的项目安装
+
+2026-10-21，按汤少坤要求，将官方 `langfuse/skills` 仓库的 `skills/langfuse` 安装到本机 `/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/langfuse/`。安装版本为上游提交 `127253d0e26dfa77fb6d732d1b70c36625581eb4`，包含一个 `SKILL.md` 和 13 份参考指南，保留官方原文。第三方安装目录按既有 Git 策略忽略；来源、版本与恢复方式由本页保存。[上游版本](https://github.com/langfuse/skills/tree/127253d0e26dfa77fb6d732d1b70c36625581eb4/skills/langfuse)
+
+安装使用 Codex 内置 `skill-installer`，明确指定项目目录。恢复同一版本时，在目标目录不存在的情况下运行：
+
+```bash
+python3 /home/Shaokun.Tang/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py \
+  --repo langfuse/skills --path skills/langfuse \
+  --ref 127253d0e26dfa77fb6d732d1b70c36625581eb4 --method download \
+  --dest /home/Shaokun.Tang/Projects/LifeKernel/.agents/skills
+```
+
+后续按需更新上游版本；更新前保留旧安装目录，验证失败时恢复。联网遵循 `proxy-network-commands`，本次直连超时后经本机代理完成下载。
+
+验收确认 YAML 格式有效、13 份入口引用全部存在；独立 Codex app-server 的 `skills/list(forceReload: true)` 在 LifeKernel 下发现且启用唯一的 `langfuse`，作用域为 `repo`，加载错误为零。本次没有配置 API 凭据或调用 Langfuse 业务接口；既有部署与项目访问入口见 [Langfuse 部署记录](../infrastructure/fayu-langfuse-performance.md)。[本机验证](command://codex/lifekernel-langfuse-skill/2026-10-21)
 
 ## 优先整理的具体问题
 
