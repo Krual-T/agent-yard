@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: citation-lookup-performance-backend-20261020
+    resource: git://darpa_backend/3d6c60ec/app/modules/agent/
+    author: process:codex
+  - id: citation-lookup-performance-sample-20261020
+    resource: ssh://tsk@fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/unified-knowledge-citations-20261020/citation-eval/candidate/mixed/workspace/artifacts/search_records.sqlite3
+    author: process:codex
   - id: citation-prompt-history-datgs-20260831
     resource: git://datgs-backend/49702cc8/server/agent_runtime/prompts/write/zh/sub_agent/research_specialist.md
     author: process:codex
@@ -291,3 +297,19 @@ DATGS 的 `list_doc_chunks`（`document_tools.py:257`）只深读，不入账或
 建议复用会话访问校验和 `thread.resolve_sandbox_id()`，由后端根据前端提供的 thread 与一组 index 读取该 sandbox 的来源，返回标题、链接、已有摘要及文档身份。前端批量查询当前内容里的编号并复用结果，聊天、历史消息和文件预览使用同一方式。模型输出可简化为 `<citation index="17" />`；这需要调整现有解析器对 `desc` 的必填要求和前端对已补全 URL 的依赖，当前版本尚不支持。DOCX/PDF 导出也需在服务端查询同一账本，再生成脚注；来源编号校验由系统完成，模型不再为补齐来源字段专门调用工具。
 
 index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话的全局编号。现有知识库编号按 `document_id` 去重，账本保存来源元数据和摘要，不保存每次引用的精确证据片段；仅凭 index 能找到文档，不能确定这句话引用了其中哪一段。需要段落定位时仍须携带已有 chunk 或行号信息。此为可行性判断及候选方向，本轮未修改产品代码或 Prompt。
+
+### 按编号查询的性能与前端缓存
+
+2026-10-20，继续评估上述候选方向的查询成本、前端存储和更新方式。核查版本为前端 `e625148c`、后端 `3d6c60ec`。本轮只读检查代码并测量已有评估样本，未修改产品实现或 Prompt。
+
+调用正式 `get_ledger_records` 读取混合样本 workspace 的全部 10 条来源，包含 4 条知识库和 6 条网页记录。在同一 Python 进程和事件循环内顺序调用 201 次，首次调用为 6.78 ms，其余 200 次中位数为 1.46 ms、P95 为 1.85 ms。计时包含异步线程调度、建立及关闭 SQLite 连接、按编号查询和构造返回对象；不包含 HTTP、会话授权、JSON 序列化、浏览器处理或并发写入。来源查询 API 尚未实现，不能据此宣称端到端延迟或并发容量。
+
+当前批量读取在一个连接内逐个编号查询，每个有效编号通常执行两条按主键检索的 SQL，没有读取时迁移或全表扫描。流式引用补全目前在每个完整 citation 出现时查询一次，消息结束后再对全文编号去重查询；文件校验另行查询。候选方案的成本应按不同来源数与实际批次数评估，并计入新增 HTTP 往返，不能将现有方案视为零查询成本。
+
+样本全部记录的 UTF-8 JSON 为 256,849 字节，其中两个网页 `summary` 分别长达 29,979 和 218,421 字符。只保留 `index`、`source_type`、`document_id`（存在时）、`url`、`title`、`updated_at` 后为 2,157 字节；再附每条最多 300 字符的摘要预览为 3,854 字节。接口应明确返回展示字段，浮层如需摘要则返回有长度限制的预览，详细内容按用户打开来源的动作读取。浏览器对象内存不能直接等同 JSON 字节数。
+
+建议前端在当前主会话页面保存一份按编号索引的 React 内存状态，逻辑键为 `(rootThreadId, index)`，聊天、子智能体和文件预览共用；长期来源仍保存在 sandbox SQLite。完整引用编号首次出现时登记需求，约 150 ms 内合并尚未加载的不同编号，同一编号正在请求时复用该请求。正文可先显示编号，来源就绪后补上链接和浮层；请求失败保留可重试状态，不随着每次文本更新反复请求。加载历史或打开文件时批量查询缺少的编号，同一来源在正文出现多次仍只保存一份。
+
+编号身份稳定，但 `_upsert_kb` 等写入会更新已有记录的标题和摘要，因此不能无限沿用首次查询结果。`useAgentChat` 已处理 `stream_end` 并更新 `workspaceVersion`，也已有会话切换时的取消和代次检查。候选实现可在主助手一轮运行结束时批量刷新当前会话已加载的来源，重连取得快照后同样刷新；返回结果按编号替换。切换会话时释放旧缓存并取消请求，刷新页面后按所展示的内容重建。此策略允许运行中短暂显示已有元数据，不承诺每次工具写入后立即刷新。无需为此增加浏览器持久化数据库或来源专用推送事件。
+
+按此范围，前端新增的职责集中在共享查询、去重和状态显示；系统改动仍涉及解析、公开消息、文件预览及导出，需要共同验证。后端可以按现有 workspace 路径直接读取账本，无需为查引用启动 sandbox 容器。当前容器回收保留 host workspace，workspace 缓存清理任务已禁用；历史查询仍依赖来源账本保留。性能测量支持批量查询的数据库成本较低，完整方案尚待实施与端到端验证。
