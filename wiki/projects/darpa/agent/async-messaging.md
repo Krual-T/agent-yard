@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA 异步子智能体与消息投递"
-description: "主子智能体异步协作、XML 消息身份与截断通知、待处理输入和 Turn 编辑规则"
+description: "主子智能体异步协作、消息与 Turn 编辑，以及输入框停止/继续和取消收尾"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: composer-continuation-validation-20261021
+    resource: command://ssh/fayu-dev-tsk/2026-10-21-chat-stop-continue
+    author: system:jarvis
   - id: owner-composer-button-clarification-20261020
     resource: conversation://codex/01a159a4-2167-7551-9c31-f197905f05fe
     author: human:tang-shaokun
@@ -47,6 +50,26 @@ sources:
 
 # DARPA 异步子智能体与消息投递
 
+## 停止、继续与取消收尾（2026-10-20—21）
+
+2026-10-20，本人澄清当时“去掉按钮”针对运行中并列显示两个按钮，要求将操作合并到同一按钮，由当前状态决定图标与动作，并保留停止后的“继续”入口。本轮提供的参考样式为圆形按钮中的三角形图标，随后授权修复并测试各种取消情况。[本人澄清与授权](conversation://codex/01a159a4-2167-7551-9c31-f197905f05fe)
+
+历史排查确认，增加重试入口的 `2862654b` 和移除入口的 `a1d50595` 都已进入 develop。修复基于当前实现补回继续能力，保留后续队列和子智能体面板改动；原重试接口仍用于整轮重跑。
+
+输入框的同一个按钮按状态显示：有草稿时为发送箭头，执行中且草稿为空时为停止方块，取消完成且草稿为空时为继续三角形。停止请求处理中禁用操作；继续请求的等待状态按会话隔离，切换会话后仍可发送消息。等待用户回答的问题卡片也提供停止入口。
+
+继续仅接受已取消的最新轮次及其当前 revision，并等待停止收尾完成。原输入已进入 checkpoint 时，保留旧轮次及其输出，按已保存上下文开始后续轮次；输入尚未进入 checkpoint 时，保留原问题、附件和来源重新执行原轮次。
+
+取消收尾同时修复了三处实际问题：等待回答时通过 LangGraph 的结束操作清除待执行步骤；取消 Bash 时等待本次命令的进程组退出，同一沙箱中的其他命令继续运行；停止生成时将已输出正文与思考保存到持久历史，缓存清理后仍能读取。
+
+直接验证通过 9 项输入框组件检查、13 项真实后端界面联测，以及提问取消、Docker 命令隔离和缓存清理后历史保留各 2 项回归。8 项真实模型检查覆盖立即停止、连续继续、生成中途停止、工具执行取消、排队输入撤销、旧历史保留、主子任务取消和继续。前端类型检查与定向 Lint 通过。[实现与验证](command://ssh/fayu-dev-tsk/2026-10-21-chat-stop-continue)
+
+后端提交门禁通过 48 项治理检查、794 项业务回归，另有 38 项跳过、10 项 external 排除。整合最新评测环境修改后，7 项环境身份与取消历史回归通过，8 项真实模型取消检查再次通过。前端实现提交为 `c479f599`、`eb1d6684`，后端实现提交为 `cdb5908e`；已分别合入开发机两个仓库的 `develop`，集成版本为前端 `ef6647fe`、后端 `a63a6aea`。
+
+2026-10-21 00:23（北京时间）完成正式前端构建与两端开发服务更新。前端 PID 为 `2614424`，后端 supervisor PID 为 `2613017`，API 与任务 worker 均已就绪。7000 登录页和 7006 文档入口返回 200，OpenAPI 已注册 `POST /api/agent/threads/{thread_id}/turns/{turn_id}/continue`。更新前后均没有执行中的业务轮次、排队消息或 Taskiq 积压，4 个等待回答的会话保持暂停。任务查询工具未返回结果；实际进程、业务状态、锁与主工作区检查确认当时其他相关测试使用独立实例。
+
+任务工作树 `chat-stop-continue` 的前后端目录与登记均已回收，分支和提交保留。最终验证日志、模型检查结果和服务更新后的空闲检查保存在开发机 `/home/tsk/projects/darpa_fullstack/service/.run/chat-stop-continue-validation/`。本轮更新范围为开发环境，没有推送中央远程或发布 test。
+
 ## 15 日改造动机（2026-10-18 回述）
 
 本人在补 15 日复盘时说明，早就想加入异步子智能体，但 DATGS 已有很多用户，改动成本高。DARPA 的相关能力从 DATGS 迁移而来，这次在新系统里进行了自己的尝试。动机同时包括现实体验问题与未来能力准备：据本人转述，DATGS 很多用户觉得模型响应慢、执行时间长；本人判断，等待几乎都卡在子智能体同步执行上。同时，希望异步协作为以后模拟能力提供底层支持。[本人回述](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
@@ -86,8 +109,6 @@ XML 是模型收到的 `HumanMessage.content`，没有改变消息角色、优�
 实现提交 `941a43bd` 与验证记录提交 `a15011b9` 已快进合入开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop`。最终提交门禁治理 44 项、受影响回归 531 项通过，5 项 external 排除。重启前核对相关任务、主工作区、运行进程、锁、业务轮次与消息、Taskiq 队列，均无运行占用；3 个等待输入的会话未占用执行资源。2026-10-16 12:21（北京时间）通过 `service/backend-start.sh` 完成后端重启，API 和 Taskiq 就绪，新 supervisor PID 为 `571809`；前端版本为 `d146b74c`。登录页、API 文档及 OpenAPI 入口均返回 200。未推送中央远程。
 
 ## 异步运行与界面记录
-
-2026-10-20，本人澄清当时“去掉按钮”针对运行中并列显示两个按钮，要求将操作合并到同一按钮，由当前状态决定图标与动作，并保留停止后的“继续”入口。本轮提供的参考样式为圆形按钮中的三角形图标。[本人澄清](conversation://codex/01a159a4-2167-7551-9c31-f197905f05fe)
 
 2026-10-15，本人要求调研 Codex 主子智能体交互、同步等待和 LangChain／LangGraph 的异步支持，明确目标系统为 DARPA，随后授权实施并合入开发机 develop。确认操作为 `spawn_agent`、`send_message`、`wait_agent`、`cancel_agent`、`list_agents`；主子智能体共用 `immediate`／`after_current`，闲置时收信启动新一轮。每轮结束释放执行资源，保留 Thread、checkpoint 和成果。实现复用现有运行协调器，使用持久收件箱和会话级持续事件流；任务分支按本人要求改为 `dev/async-agent-messaging`。基础功能于当天合入开发机前后端 `develop`，14:43 按本人要求完成 `0051` 结构迁移、正式前端构建和两端重启；登录页与 API 入口通过检查，新接口已注册，沿用已有 Taskiq。初次部署依据见[异步子智能体调研与实施记录](../../../research/darpa/2026-10-15-async-subagents-research.md)；后续交互及事故修复见下文。进程意外退出后的自动续跑不在此次范围内。
 
