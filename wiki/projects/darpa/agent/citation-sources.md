@@ -1,8 +1,8 @@
 ---
 type: Note
 title: "DARPA 会话引用来源实现设计"
-description: "PostgreSQL 来源表、SSE 来源池、短引用渲染、只读校验与文档导出的实现安排"
-status: stable
+description: "PostgreSQL 来源与短标签的设计记录；传输部分待按 HTTP 调研结论修订，原 SSE 方案保留供查阅"
+status: draft
 generated:
   by: process:codex
 sources:
@@ -16,7 +16,9 @@ sources:
 
 # DARPA 会话引用来源实现设计
 
-2026-10-20，设计状态：已通过独立审阅，待实施。目标仓库位于 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，后端是其中的独立仓库 `darpa_backend`。核查基线为 fullstack `develop@152bd6c5`、backend `develop@48bf2aa3`；前端主工作区已有 `.vscode/settings.json` 修改，本设计不涉及该文件。本文仅规定实现行为，产品代码与数据库尚未修改；真实迁移盘点和功能测试尚未执行。
+2026-10-20，当前状态：传输部分待修订。用户进一步询问 SSE 是否必要并要求调研；[调研结论](../../../research/agent-citation-delivery/调研报告.md)建议使用普通 HTTP 全量初始化和缺失编号批量查询。下文保留此前通过独立审阅的 SSE 候选方案，暂不作为当前实施定稿；存储、短标签、校验、导出和历史迁移要求仍供后续设计复用。
+
+目标仓库位于 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，后端是其中的独立仓库 `darpa_backend`。本篇原方案的核查基线为 fullstack `develop@152bd6c5`、backend `develop@48bf2aa3`；前端主工作区已有 `.vscode/settings.json` 修改，本设计不涉及该文件。产品代码与数据库尚未按本文修改，真实迁移盘点和功能测试尚未执行。
 
 正文保留 `<citation index="17" desc="引用内容的简要说明" />`。PostgreSQL 保存主会话共用的来源记录，前端通过当前会话的 SSE 连接取得来源池，聊天、子助手结果与 Markdown 文件预览共同使用。前端识别标签后直接按编号查表；文件校验只报告问题，DOCX/PDF 导出按来源表生成脚注。
 

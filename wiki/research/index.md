@@ -2,6 +2,7 @@
 
 ## 目录
 
+* [agent-citation-delivery](agent-citation-delivery/)
 * [codex-hooks](codex-hooks/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [darpa](darpa/)
