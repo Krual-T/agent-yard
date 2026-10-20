@@ -1,13 +1,19 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: Plasma 5.27 的 Mac 风格配置、键位与回退入口；已修正输入法白边、Chrome Dock 合并，并记录窗口和截图细节
+description: Plasma 5.27 的 Mac 风格配置、键位与回退入口；SF Pro 和苹方已启用，含输入法白边、Chrome Dock 合并及窗口截图细节
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T12:03:25+08:00
+  at: 2026-10-20T12:17:53+08:00
 sources:
+  - id: apple-font-installation
+    resource: command://local/2026-10-20-apple-font-installation-and-runtime-validation
+    author: system:local
+  - id: apple-pingfang-catalog
+    resource: https://mesu.apple.com/assets/macos/com_apple_MobileAsset_Font7/com_apple_MobileAsset_Font7.xml
+    author: Apple
   - id: unified-titlebar-validation
     resource: command://local/2026-10-20-chrome-gtk-unified-titlebar-validation
     author: system:local
@@ -105,7 +111,7 @@ sources:
 | 项目 | 已落实与验证 |
 | --- | --- |
 | 输入法 | Candlelight 的 `macOS-light`、`macOS-dark` 已安装，Classic UI 使用浅色 SVG 版，关闭系统强调色覆盖；后续对齐候选文字与高亮左边距，消除首项白边，见下方记录。补回 Fcitx 的 `keyboard-us` 英文入口，与 `rime` 共存，修复只有中文引擎时中英文切换不完整的问题。Ctrl+Space 已在真实 Qt 文档中验证中文候选、“你好”上屏和切回英文；Rime 方案、词库、Ghostty 配置未改。 |
-| 指针、字体、文件打开 | WhiteSur-cursors 24px；KDE 与 GTK 使用 Inter 10，Inter 4.0 已安装，`fc-match` 返回真实字体；双击打开文件。 |
+| 指针、字体、文件打开 | WhiteSur-cursors 24px；KDE 与 GTK 起初使用 Inter 10，用户随后要求安装并启用苹果字体，现为 SF Pro Text 10＋苹方 SC 中文回退，详见下方安装记录；双击打开文件。 |
 | 窗口与桌面 | Magic Lamp 已加载，Squash 已关闭；Overview 左上热角；3 个横排虚拟桌面。Application Switcher 1.7 已启用，⌘Tab 使用 Big Icons、每应用一项，⌘反引号改走当前应用的备用缩略图切换器。真全屏和左右切桌面已实测。 |
 | 触控板、鼠标 | ThinkPad Synaptics 的自然滚动、轻点点击和 clickfinger 双指按压右键已恢复，运行时 xinput 值核对通过；已补充设备重建时使用的原生 Xorg 规则，见下方“触控板滚动方向恢复”。Logitech 与 MCHOSE 鼠标沿用此前的自然滚动配置。 |
 | 顶栏 | 32px 顶栏依次为 Apple 图标的全屏 Application Dashboard、Global Menu、弹性空白、系统托盘、月日星期时钟；不显示秒。Dashboard 复用 Ubuntu 原版 plasmoid，不含自写 QML。 |
@@ -173,9 +179,20 @@ macOS 本身允许工具栏位于标题栏下方，或与标题栏融合；独�
 
 - **输入法**：Candlelight 的候选文字左边距为 20px，高亮左边距为 18px，首项因此露出约 2px 底色。将浅色、深色主题的 `[InputPanel/TextMargin] Left` 改为 18，保留原 SVG 素材。浅色主题在真实 KWrite / Rime 候选框中验证：首项白边消失，第二项高亮正常；深色只同步配置，未单独验收。上游提供的 PNG 版本在本机出现圆角拉伸，试用后恢复 SVG，未启用的 PNG 目录移到备份中。
 - **Dock**：按应用分组本来已启用，Chrome 的用户级 desktop 覆盖缺少窗口匹配字段。已在 `~/.local/share/applications/google-chrome.desktop` 主入口补上 `StartupWMClass=Google-chrome` 并重建 KDE 入口缓存；原 KWallet 启动参数保留。用独立临时 Chrome 资料目录打开两个窗口，已合到原固定图标并显示两个运行点，无需重启 Latte。未修改 Latte 分组开关；其他应用若有不同的窗口标识，不能据此次测试认定全部已解决。
-- **字体**：Mac 西文界面常用 SF Pro，简体中文字体包括苹方（PingFang SC），代码场景有 SF Mono。[Apple 字体说明](https://developer.apple.com/fonts/)、[系统字体列表](https://developer.apple.com/fonts/system-fonts/)。Linux 技术上能加载相应字体，Plasma 5.27 不是安装障碍；但 Apple 下载页附有使用范围限制，社区搬运包不能视为开放许可。当前 KDE / GTK 使用 Inter 10，中文回退为 Noto Sans CJK；Fcitx 保留 `CustomGM Mixed 14`，其中中文匹配 Maple Mono CN。本轮没有安装或替换字体。
+- **字体**：Mac 西文界面常用 SF Pro，简体中文字体包括苹方（PingFang SC），代码场景有 SF Mono。[Apple 字体说明](https://developer.apple.com/fonts/)、[系统字体列表](https://developer.apple.com/fonts/system-fonts/)。Linux 技术上能加载相应字体，Plasma 5.27 不是安装障碍；但 Apple 下载页附有使用范围限制，社区搬运包不能视为开放许可。该阶段暂时保留 Inter＋Noto Sans CJK，以及 Fcitx 的 `CustomGM Mixed 14`；用户随后明确要求安装并启用 SF Pro 与苹方，已完成下方切换。
 
 修正前配置、完成后配置和首项／第二项候选、Dock 对照图保存在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-ui-polish.wl4FoB`；`restore.sh` 可撤销两份皮肤边距和 Chrome 入口改动，先保留恢复前文件。脚本通过语法检查，未实际执行回退。`classicui.conf` 与 Latte 布局最终保持原内容，自己的 KWrite 和独立 Chrome 测试服务已停止。[本机验证](command://local/2026-10-20-fcitx-margin-chrome-dock-grouping-validation)
+
+### SF Pro 与苹方已安装启用
+
+2026-10-20，用户表示用于非商业使用，并明确要求“帮我安装这两个字体并启用”。已在本机用户目录安装，无需管理员权限或系统升级；非商业用途不等同于已确认符合 Apple 全部许可条件。[本人授权](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+
+- **来源**：SF Pro 取自 [Apple 官方 DMG](https://devimages-cdn.apple.com/design/resources/download/SF-Pro.dmg)，包版本 `27.0.1789118100`；安装 Text 系列 18 个字体文件及常规、斜体两个可变字体。苹方由 [Apple Font7 官方目录](https://mesu.apple.com/assets/macos/com_apple_MobileAsset_Font7/com_apple_MobileAsset_Font7.xml) 定位 Build `10M7626` 并从 Apple CDN 下载原始 `PingFang.ttc`，含 SC／TC／HK／MO 各 6 个字重。未执行社区安装脚本。
+- **系统界面**：KDE 的通用文字、菜单、工具栏、任务栏和标题使用 `SF Pro Text 10`，小字号为 9pt；GTK 2／3／4、GSettings 和 X11 XSettings 同步。Fontconfig 无衬线默认 SF Pro Text，中文明确回退到 PingFang SC。
+- **输入法与终端**：Fcitx 候选和菜单为 `SF Pro Text 14`＋苹方中文，Candlelight 皮肤及修正后的候选边距保留。原 `CustomGM Mixed`、`monospace` 别名设为强优先级，继续使用 Google Sans Code＋Maple Mono CN，Ghostty 配置未改。
+- **生效与验证**：GTK 运行态默认字体返回 SF Pro Text 10；Pango 常规、粗体的中英文分别匹配 SF Pro Text 和苹方，未发现缺字；临时 Qt 原生窗口实际加载两套字体。已发送 KDE 原生字体刷新通知。Fcitx 单独重载配置后仍缓存旧字体，随后通过原生 D-Bus Restart 重启，进程映射确认加载 SF Pro Text Regular 和 PingFang.ttc。候选截图未完整捕获，未将最终外观记为已验收。其他已打开且缓存旧字体的应用需重新打开，未注销或重启桌面。[本机验证](command://local/2026-10-20-apple-font-installation-and-runtime-validation)
+
+字体位于 `~/.local/share/fonts/Apple-SF-Pro/` 和 `~/.local/share/fonts/Apple-PingFang/`。原配置、最终配置、官方包信息及回退脚本位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-apple-fonts.AJTw70`；`restore.sh` 先保留恢复前状态，再恢复 7 份配置和 2 个 GSettings 字体值，保留字体文件。脚本通过语法检查，未实际执行回退。
 
 ### 触控板滚动方向恢复
 
