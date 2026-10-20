@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA Agent 评测与 Langfuse 平台"
-description: "2026-10-20 已迁移并部署：Langfuse 管理题集、实验与评分，DARPA 保留真实执行；24 道题与全部历史已核对"
+description: "DARPA 同一项目管理观测、题集与评测；全过程使用 eval，开发和 test 七天到期；24 道题及历史结果保留"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: unified-project-eval-environment-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-darpa-eval-environment
+    author: process:codex
   - id: execution-flow-inspection-20261020
     resource: command://ssh/fayu-dev-tsk/2026-10-20-evaluation-execution-flow
     author: process:codex
@@ -104,19 +107,19 @@ sources:
 
 比较依据见[平台取舍报告](../../../research/darpa/benchmarking-eval/langfuse-migration/调研报告.md)。实施范围包括全部 3 个题集、25 个题目版本、6 个批次、55 次尝试和 35 份评审，包含 18 次未启动的取消和 2 次无效尝试；旧题库、题集和评审表保留为只读归档。
 
-**2026-10-20 已完成正式迁移与部署。** 管理入口为 [DARPA Evaluation](http://182.92.185.42:2222/project/cmvggnla80004p92zy1wow2t2)，原 `/agent/evaluation` 现在提供该项目入口。题集、参考答案、实验答卷、评审理由和人工标注统一进入 Langfuse；DARPA 保留真实应用执行、多轮主持、可靠发布及正式裁决规则。
+首次迁移于 2026-10-20 完成，使用独立 `DARPA Evaluation` 项目。汤少坤随后明确要求所有内容进入现有 DARPA 项目，评测全过程使用 `eval` 环境；单项目调整的状态见下节。题集、参考答案、实验答卷、评审理由和人工标注由 Langfuse 管理；DARPA 保留真实应用执行、多轮主持、可靠发布及正式裁决规则。
 
 北京时间 21:07 停止旧后端后重新导出一致快照，再应用 Alembic `20261020_0059`，完成正式导入和控制记录绑定。全部 3 个题集、25 个题目版本、6 个批次、55 次尝试、37 份收卷快照和 35 份评审逐字段核对通过，包含 18 次取消和 2 次无效尝试；绑定后的题目身份、版本及评审 head 也已读回确认。旧题库、题集和评审表保留为只读归档。
 
-正式项目已启用七个 evaluator，均为 active、version 1，分别对应主场景三个维度、路线建议三个维度及诊断 verdict；三条规则采样率为 1。正式定义与验证项目通过的定义相同，重复配置全部 unchanged。新完成的实验触发 `judge.*` 自动评分，历史导入使用独立环境保留原评分。人工在 Langfuse 填写 `annotation.*`，确认完整复核并通过 Skill 的 `finalize` 提交后成为正式 human 评审；后续修改标注不会直接改写已提交裁决。
+已配置七个 evaluator，均为 active、version 1，分别对应主场景三个维度、路线建议三个维度及诊断 verdict；三条规则采样率为 1。新完成的实验触发 `judge.*` 自动评分，历史导入保留原评分。人工在 Langfuse 填写 `annotation.*`，确认完整复核并通过 Skill 的 `finalize` 提交后成为正式 human 评审；后续修改标注不会直接改写已提交裁决。
 
-验证与部署证据如下：
+首次迁移的验证与部署证据如下；后续单项目调整另行验收：
 
 - 后端提交门禁为 **1423 passed、1 skipped、36 deselected**，governance 通过。唯一跳过项需要未配置的真实 PaddleOCR endpoint/API Key；36 项外部服务测试被门禁排除，本次涉及的 Langfuse 与模型验证另行完成。最终集成版本的真实 `start → collect → publish` 通过，重复请求保持同一 thread/turn，完整答卷可从 Langfuse 读回。
 - 验证项目完成网页真实试评、七项当前版本 Worker 自动评分、人工优先与跨天成绩更新。跨天 `NUMERIC → TEXT → NUMERIC` 保持同一 score ID；待核查时退出数值列表和原生聚合，恢复后只计一次。
 - 正式服务恢复后，管理员 HTTP 接口的 6 个批次统计、2 组比较与原快照一致；Langfuse 原生 6 个实验、55 个 root 的身份、题目版本、输入、参考资料和历史环境均核对通过。主场景仍为 2 题完成、4 题部分完成，诊断仍为 9 题通过、9 题未通过；这些仍是原运行成绩。
 - fullstack `develop@d26a9e44`、backend `develop@48bf2aa3` 已部署，后端包含 SSE 更新 `403b60e1`；前端生产构建、TypeScript 与 63 个页面生成通过，前端登录页、后端 `/docs`、`/openapi.json` 均返回 200。Langfuse Web 为 `main@b65998cf9`，健康接口返回 `OK / 4.59.0`。截至本轮交付未推送这些迁移提交。
-- 正式项目的轨迹和评分已排除七天清理，读回确认 `retentionDays=null`、待删除轨迹为 0；其他现存项目保持原保留规则。配置与存储范围详见 [Langfuse 部署记录](../../../infrastructure/fayu-langfuse-performance.md#2026-10-20-正式评测保留与-web-评审支持)。
+- 当时通过项目豁免保留评测；当前已改为按环境选择完整 trace，规则与存储范围见 [Langfuse 部署记录](../../../infrastructure/fayu-langfuse-performance.md#2026-10-20-按环境保留)。
 - 快照、旧环境配置、导入／绑定结果、evaluator 配置、部署与保留验证、门禁与真实验证日志归档在开发机 `/home/tsk/backups/darpa-evaluation-20261020/`，目录权限 700、文件权限 600。关键文件为 `official-source.json`、`official-deployment-verification.json` 和三个 `*-validation.tgz`。Langfuse 与 DARPA 任务工作树均已回收，分支和提交保留。
 
 同日北京时间 22:11，按汤少坤明确要求，通过 Langfuse 的 `projects.delete` 删除验证项目 `DARPA Evaluation Validation`（`cmvggpymc000ap92zrozl40py`）。重新登录后项目列表只保留 `DARPA Evaluation`、`DARPA`、`datgs-backend`；验证项目原 API Key 返回 401，正式评测项目接口返回 200。在线测试数据由平台后台清理，历史验证日志继续保留在上述归档中；该归档不提供原验证项目的完整恢复。删除结果保存为同一备份目录下的 `validation-project-removal.json`，退役的 `.env.evaluation-test` 移至 `validation.env.retired`，权限为 600。
@@ -125,9 +128,29 @@ sources:
 
 现有逐题评审的理由、问题原句、证据、纠正事实和对建议的影响随完整评审迁移。跨题不足分析仍需继续优化。Langfuse 内置 LLM-as-a-Judge 承担根据已提供材料自动判分的执行；需要主动调用工具取证或读取交付文件的评审继续由外部独立 Agent 完成。
 
-## 实际调用与轨迹归属（2026-10-20 核对）
+## 统一 DARPA 项目与 eval 环境
 
-汤少坤询问普通轨迹与评测轨迹怎样区分，以及谁通过什么 API 执行做题和评分。本轮核对开发机后端 `48bf2aa3` 的评测服务、客户端、Langfuse 发布与 Harness 回调，并读取部署的 `/openapi.json`。下述内容描述当前实现。
+汤少坤明确要求“只用一个 DARPA 就能完成”，评测时使用 eval 环境，日期自动过期只包含开发和 test。用户确认的是单项目组织与按环境保留，不要求创建其他评测或验证项目。
+
+2026-10-21 凌晨，正式后端已切换到现有 [DARPA 项目](http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7)，`/agent/evaluation` 返回同一入口。普通观测、题集、实验、评分与人工标注统一放在这里；在 Observations 筛选 `Environment = eval` 查看评测，在数据集内查看对应实验和成绩。
+
+题集、题目版本、实验、评分、评估器及规则保留原身份。迁移范围为 3 个题集、25 个题目版本、55 份历史答卷、179 条评分、234 个原件，以及七个 evaluator、三条规则、七个 assignment、五个标注配置和一个模型连接。已证实属于历史评测的 39 个会话对应 43 条 trace、2003 个 observations，环境已改为 eval；逐字段核对正文不变。无法从现有数据找回的旧原始追踪不重建，已收卷的快照继续保留。
+
+- 正式 HTTP 的 6 个批次统计、3 组历史比较与切换前一致。主场景仍是 2 题完成、4 题部分完成，诊断仍是 9 题通过、9 题未通过；这些都是原有运行成绩。
+- 后端提交门禁为 1371 passed、36 skipped、37 deselected；另有 4 项真实模型与 Langfuse 验证通过，覆盖 eval/test 并发隔离、主子 Agent、工具、追问恢复、固定续答、收卷与评分。新增五项真实数据库场景已包含在门禁通过数中。
+- 同一 DARPA 项目内的新 eval 答卷已触发全部七项当前版本 Worker 自动评分，类别、理由、评分对象和环境核对通过。历史答卷带 `historical=true`，不会被新规则重新评分。
+- 实施工作树为 Fayu 的 `dev/eval-environment`；后端已合入 `develop@8a383d38`，fullstack 已合入 `develop@af7365fa`。本轮未修改前端源码；运行前端仍使用已构建的 `92e5fb24`。后端通过既有 `service/backend-start.sh` 更新，进程与 HTTP 入口健康。
+- 备份、切换日志、逐字段验证与真实评分证据保存在 `/home/tsk/backups/darpa-evaluation-consolidation-20261020/`，目录权限 700、文件权限 600。包含完整 Langfuse PostgreSQL dump、源资源与原件、原连接配置、历史运行分类前快照和 HTTP 前后核对。
+
+旧 `DARPA Evaluation`（`cmvggnla80004p92zy1wow2t2`）已通过官方接口删除：旧 Key 返回 401，目标 Key 返回 200，源项目 PostgreSQL 行及活跃业务记录均已清除。目标 234 个原件再次逐字节核对后，已清除旧项目遗留的 55 个 OTLP 原件；源事件前缀为空。恢复材料保留在上述备份目录，未做完整恢复演练。
+
+本轮 17 条验收 trace、78 个评分原件及 10 个临时题集已清理；最终仅保留原有 3 个题集，包含归档的 S01 历史题集。清理先处理原件，再等待官方 trace 删除确认，随后核对题目、实验和媒体关联为空。项目列表保留 DARPA 与独立业务的 datgs-backend；没有新建验证项目。
+
+七天清理仅处理 `development/test` 的完整过期 trace；eval 的原始步骤、收卷和评分一并保留。存储策略与例外范围统一见[按环境保留](../../../infrastructure/fayu-langfuse-performance.md#2026-10-20-按环境保留)。
+
+## 实际调用与轨迹归属
+
+汤少坤询问普通轨迹与评测轨迹怎样区分，以及谁通过什么 API 执行做题和评分。调用职责与接口在单项目调整中保持原有分工。
 
 外部 Codex 按 `run-benchmarking-eval` Skill 主持评测，调用薄客户端 `scripts/evaluation.py`。真正答题的是 DARPA 后端运行的 `benchmarking/default`，使用固定批次配置与实际知识库；主持方读取公开问题、可披露事实和预算，答题方不接触私有参考答案。创建批次只保存准备结果；逐题启动、回应追问、推进固定后续输入和收卷由主持方显式调用，CLI 的 `run` 也是读取执行索引。
 
@@ -142,11 +165,11 @@ sources:
 | 自动评分 | Langfuse 规则触发 Worker | 当前模型为 `darpa-deepseek / deepseek-v4-pro`；根据已发布的输入、输出、参考答案和规则写入 `judge.*` |
 | 提交完整复核 | 独立评审 Agent 或经确认的人工：`POST /items/{id}/reviews` | 校验参考、规则和评审内容，再通过 Langfuse `POST /api/public/scores` 保存评审；CLI `finalize` 也调用此接口 |
 
-自动评分规则要求 `isExperimentItemRootSpan=true`、`environment=darpa-evaluation`、`metadata.status=completed` 和匹配的 `rubric_version`。历史导入使用 `darpa-evaluation-history`，保留原有评审。`judge.*` 与普通 `model.*` 为建议分；DARPA 的正式汇总使用完整有效的 `human` 或 `delegated_agent` 评审，人工优先。
+自动评分规则要求 `isExperimentItemRootSpan=true`、`environment=eval`、`metadata.historical=false`、`metadata.status=completed` 和匹配的 `rubric_version`。历史导入同样使用 eval，以 `historical=true` 保留原评审和重复发布身份。`judge.*` 与普通 `model.*` 为建议分；DARPA 的正式汇总使用完整有效的 `human` 或 `delegated_agent` 评审，人工优先。
 
-**详细过程与收卷记录通过两条通道保存。** 普通对话和评测做题都调用相同的 Harness，模型与工具追踪使用全局 LangChain 回调。当前开发机配置指向 `DARPA`，`environment=development`，回调设置 `assistant_id`、`langfuse_session_id=thread_id` 等字段，尚未统一附加评测运行身份。识别其中的评测会话，需要从 `agent_eval_run_items.thread_id` 关联 Langfuse `sessionId`；子会话继续沿快照中的会话关系查找。`assistant:benchmarking/default` 只能识别应用。
+普通对话和评测做题调用同一个 Harness，继续共用 DARPA 的 Langfuse client。普通请求沿用部署配置的 development/test；评测服务在内部指定 `trace_environment=eval`，与接受执行的原事务一起保存至 `Thread.runtime_config`。主、子 Agent、模型、工具、后续追问与恢复执行继承同一环境，不增加公开请求字段，也不向模型暴露这项身份配置。
 
-收卷后，评测服务另外向 `DARPA Evaluation` 发布一个实验 root，保存题目输入、固定会话快照、参考答案、`run_id`、题目与实验关联；该记录使用上面的评测环境字段。由此，两个项目的归属不能直接等同于普通使用与评测使用。当前长期保留规则保护的是正式项目内发布的答卷和评分；做题期间写入 `DARPA` 的原始模型与工具追踪记录仍受七天清理规则约束，已经收卷保存的会话快照继续保留。本轮只核对和说明现状，尚未调整追踪身份或保留机制。
+收卷后，评测服务向同一 DARPA 发布一个 eval 实验 root，保存公开输入、固定会话快照、参考答案、`run_id` 和题目／实验关联。答题执行与收卷使用不同 trace；通过 `agent_eval_run_items.thread_id → sessionId` 定位真实做题过程。sessionId 只保证出现在根 observation 上，查看完整主子调用时先取得 traceId，再读取该 trace 的全部步骤。`assistant:benchmarking/default` 用于识别应用，评测身份使用 environment。
 
 ## 当前运行方式
 

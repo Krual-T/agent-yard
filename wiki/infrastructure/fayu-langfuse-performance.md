@@ -1,13 +1,16 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: Langfuse 开发与生产部署、DARPA 轨迹和评测接入、分项目保留，以及 DeepSeek 评审与 Thinking 展示
+description: Langfuse 部署与 DARPA 观测；开发机仅 development/test 七天到期，eval 保留，以及 DeepSeek 评审与 Thinking 展示
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
   at: 2026-10-14T21:48:00+08:00
 sources:
+  - id: eval-environment-retention-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-darpa-eval-environment
+    author: process:codex
   - id: public-access-diagnosis-20261020
     resource: command://ssh/fayu-dev-tsk/2026-10-20-langfuse-public-access
     author: process:codex
@@ -68,11 +71,22 @@ sources:
 - 故障范围为公网 TCP 2222 的可达性。云安全组或来源限制是待核查方向；开发机阿里云 CLI 未配置管理身份，当前 SSH 用户也不能免密读取宿主机防火墙规则，因此尚未确认具体拦截规则。没有修改网络配置或重启服务。
 - 经本机 SSH 转发到开发机 `127.0.0.1:2222` 后，健康接口和网页均返回 200。可在浏览器所在电脑运行 `ssh -N -L 127.0.0.1:12222:127.0.0.1:2222 fayu-dev-tsk`，再访问 `http://127.0.0.1:12222/`；该电脑需已有对应 SSH 别名。排查用的临时转发已关闭，未验证经转发登录后的完整操作。
 
-## 2026-10-20 正式评测保留与 Web 评审支持
+## 2026-10-20 按环境保留
 
-汤少坤授权全面迁移 DARPA 评测后，已创建独立正式项目 `DARPA Evaluation`（`cmvggnla80004p92zy1wow2t2`）。提交 `37397404a` 已合入开发机 `main`：每日轨迹清理在选取候选前跳过该项目，`default.scores` 的七天 TTL 也增加该项目豁免。已实际应用并读回确认；配置要求保护项目存在且 `retentionDays=null`。其他现存项目继续原有七天规则。
+汤少坤要求 DARPA 普通观测和评测统一使用现有 `DARPA` 项目，评测使用 `eval` 环境，按日期自动过期只包含开发与 test。开发机保留策略已应用：每日北京时间 03:20 的既有 cron 读取 `LF_RETENTION_ENVIRONMENTS=development,test`。2026-10-21 凌晨，单项目切换与旧项目删除已完成，现存评测原始轨迹也已改为 eval；数据核对和运行证据见[评测记录](../projects/darpa/agent/evaluation.md#统一-darpa-项目与-eval-环境)。其他部署本轮未更新。
 
-当前 `events_core/events_full` 无 TTL，media 无到期规则；events/exports 的七天 S3 生命周期保持原范围。实际读回确认正式项目未删除、没有待删除轨迹，写入模式为 `events_only`，overflow 关闭。迁移数据与验收进度见[评测项目记录](../projects/darpa/agent/evaluation.md#langfuse-平台取舍)。
+- 只有完整 trace 的全部 observations 和关联 scores 都属于 `development/test`，且所有活动时间都早于七天，才调用官方 `traceDeletionProcessor`。近期子步骤、近期评分或其他环境保护整条 trace；无 trace 的独立 scores 保留。
+- 已移除 `scores`、旧 `traces/observations` 和 `blob_storage_file_log` 的全局 TTL；`events_core/events_full` 保持无 TTL。项目原生整项目到期必须关闭，避免绕过按环境选择。
+- 已取消桶 `langfuse` 中 `events/exports` 的统一到期规则。OTLP 原件可能由多条 trace 共用；清理前跨项目检查 full/core 的全部活引用，只有全部属于本批合格 trace 且 S3 对象早于七天，才删除原件。共享 eval、近期对象、未知路径与本批外引用保留；S3 失败会在删除业务记录前中止，引用继续支持重试。
+- 原件清理后由官方 Worker 关联删除业务记录、评分、文件索引与无引用媒体。导出文件没有新的自动到期策略；不扫描并清除无法证明归属的孤儿对象。
+- 18 张 ClickHouse system 日志表继续保留七天；staging 的 48 小时 TTL、Docker 和 ClickHouse 文件日志的 `100 MiB × 3` 轮转保持原设置。cron、显式 `--apply` 与迁移共用 `.retention/run.lock`。
+- 16 项检查通过，包括真实 ClickHouse 查询、真实 S3 的旧对象删除、共享与近期对象保留、404/403 行为及文件锁；真实 S3 临时桶已删除。原有适配器模拟测试不冒充真实服务验证。应用策略后的只读预览候选为零，未执行正式业务 trace 删除。
+
+实现与操作入口为开发机 `/home/tsk/projects/langfuse/scripts/retention/README.md`。部署保留策略的提交为 `2490a9b4d`，包含最终合并核对脚本的主分支为 `main@3b32c53ed`。Web 与 Worker 镜像本轮未更换。官方删除原件与业务记录存在并行步骤；本轮已知的验收原件先通过现成清理入口删除，再删除业务引用，避免失败重试失去查找依据。日常自动策略不扫描孤儿对象。
+
+## 2026-10-20 Web 评审支持与首次迁移
+
+首次迁移使用独立 `DARPA Evaluation` 项目，并通过 `37397404a` 配置项目保留。随后本人明确要求统一到 DARPA 并使用 eval；当前保留规则以上节为准，迁移数据与验收状态见[评测项目记录](../projects/darpa/agent/evaluation.md#langfuse-平台取舍)。当前写入模式为 `events_only`，overflow 关闭。
 
 北京时间 20:02，开发机 Web 已更新为 `langfuse/local-web:4.59.0-evaluation-2`，镜像 revision 为 `b65998cf906d7b8517a71c2b655cac30a8244775`，镜像 ID 为 `sha256:3b49acd06e75878056aba5877611ff899809f0e672d867a9c980fac2a21c46f9`；该提交已合入 `main`。Worker 和存储继续运行原版本。健康接口返回 `OK / 4.59.0`，Web 容器无重启或 OOM。
 
