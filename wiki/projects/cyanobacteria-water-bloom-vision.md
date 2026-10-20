@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: unified-classification-segmentation-idea-20261020
+    resource: conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4
+    author: human:tang-shaokun
   - id: color-clustering-segmentation-idea-20261020
     resource: conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4
     author: human:tang-shaokun
@@ -232,6 +235,10 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 ## 后续分割想法：颜色自动聚类
 
 2026-10-20，汤少坤提出一个留待以后尝试的蓝藻分割想法：“我觉得通过颜色自动聚类可以比较完美的找出蓝藻区域。”同日补充处理顺序：**先分割出水体区域，再仅在水体区域内进行颜色自动聚类，识别蓝藻区域。** 本次要求先记录，后续再开展。预期效果属于本人的研究设想，尚待实验验证。[本人想法与补充](conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4)
+
+## 后续研究想法：统一分类与分割框架
+
+2026-10-20，汤少坤补充一个留待以后探索的方向：**看看能否用一个统一框架完成蓝藻分类与分割。** 本人记得遥感领域有相关工作，作为后续文献查找线索保留；具体论文、框架及其对本项目的适用性尚未核实。[本人想法](conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4)
 
 ## MAE 命名
 
