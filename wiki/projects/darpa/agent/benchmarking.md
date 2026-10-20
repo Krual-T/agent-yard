@@ -325,3 +325,27 @@ index 在 sandbox 内有效，主子智能体共享该范围，不是跨会话�
 工具通过已有运行时持久化边界批量登记来源，提交成功后再向模型返回编号；编号分配与来源去重需要在事务内处理主子智能体的并发。前端查询、模型的 `get_search_results`、格式校验与文档导出读取同一来源表。前端沿用上一节的会话内存缓存，不需要感知后端保存方式。
 
 采用 PostgreSQL 的依据是来源与会话的持久化、访问授权和备份管理可以统一，历史展示与导出也不再需要定位 sandbox 文件。当前 SQLite 的小样本查询成本已经较低，不能将迁移解释为已证实的性能优化；PostgreSQL 将增加网络往返和主库负载，需要按批次读写，并在实现后验证实际延迟。迁移历史来源时须保留原会话编号，防止已有消息和文件的引用失效；目标是维护一份正式来源数据，不长期并行维护两份可写记录。
+
+#### 会话来源表建议
+
+2026-10-20，汤少坤继续询问 PostgreSQL 需要新增的具体表。建议新增 `agent_sessions_citation_source`，每行表示一个主会话登记的一份来源。以下为待实现结构，尚未执行 DDL。
+
+| 字段 | PostgreSQL 类型 | 含义 |
+| --- | --- | --- |
+| `root_thread_id` | `varchar(36)` | 主会话 ID，关联现有 `agent_sessions_thread.id` |
+| `citation_index` | `integer` | 会话内的正整数编号，对应标签中的 `index` |
+| `source_type` | `varchar(8)` | `web` 或 `kb` |
+| `document_id` | `uuid`，可空 | 知识库文档 ID；网页来源为空 |
+| `url` | `text` | 来源链接；网页保存规范化 URL，知识库保存文档入口 |
+| `title` | `text` | 来源标题 |
+| `summary` | `text` | 已登记的来源摘要；前端响应只取需要的字段和有限长度预览 |
+| `document_type` | `varchar(50)`，可空 | 保留现有知识文档类型 |
+| `author`、`organization` | `text`，可空 | 保留现有网页作者、机构 |
+| `publication_date`、`citation_date` | `text`，可空 | 保留现有日期表达，不将不完整日期强制转换成时间点 |
+| `create_time`、`update_time` | `timestamp` | 沿用项目时间字段及 `NaiveDateTime` 处理方式 |
+
+复合主键使用 `(root_thread_id, citation_index)`；ORM 可直接继承已有 `Base`，无需额外 UUID 主键。主会话外键在会话物理删除时级联清理来源；会话软删除沿用现有访问校验。`document_id` 保存原文档身份，不设外键，以保留文档删除后的历史来源记录。`desc` 位于正文，`kb_id` 可从文档关系查询。
+
+同一主会话内，知识来源对 `document_id` 建立条件唯一索引（`source_type = 'kb'`），网页来源对规范化 `url` 建立条件唯一索引（`source_type = 'web'`）。检查约束要求 `citation_index > 0`、合法 `source_type`，以及知识来源有 `document_id`、网页来源没有 `document_id`。登记和查询均由后端将当前助手解析到主会话后执行。
+
+编号分配复用 `agent_session_thread_repository.get_thread(..., for_update=True)`：在一个短事务中锁定主会话记录，批量查找已有来源并复用编号，对新来源从当前最大编号加一分配，提交成功后返回。批次只读取一次最大编号，整个来源保留期内不单独物理删除来源记录或复用已登记编号；迁移保留原编号后可继续分配。锁只覆盖数据库登记，不覆盖搜索、原文读取或模型生成。此方案不需要新增计数器表或修改会话表字段；复合主键索引同时用于按会话及编号查询和寻找最大编号。
