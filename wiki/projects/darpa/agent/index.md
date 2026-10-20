@@ -10,4 +10,4 @@
 * [DARPA 对标评测题集与真实运行](evaluation.md) - 两套共 24 题的参考答案、独立 Agent 评分、现有知识库运行方式与历史结果
 * [DARPA 平行对话：愿景、人物包与开发现状](persona.md) - 一个顾问 Agent 加可插拔人物包；2026-10-20 已有 Winchell 与共用对话能力，人物范围和回答质量仍待验收
 * [DARPA 调研与写作协作](research-and-writing.md) - 调研角色继承、通用与 DARPA 知识工具、模块待办及内容质量状态
-* [DARPA DeepSeek 思考模型与展示](thinking-model.md) - 思考字段回传、持久化与前端默认丢弃的独立边界
+* [DARPA Agent 模型配置与思考展示](thinking-model.md) - 2026-10-20 开发机模型盘点：通用主助手使用 Flash，对标主助手使用 Pro high 思考模式，人物顾问与全部子助手使用 Pro 普通模式

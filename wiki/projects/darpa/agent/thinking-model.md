@@ -1,16 +1,60 @@
 ---
 type: Note
-title: "DARPA DeepSeek 思考模型与展示"
-description: "思考字段回传、持久化与前端默认丢弃的独立边界"
+title: "DARPA Agent 模型配置与思考展示"
+description: "2026-10-20 开发机模型盘点：通用主助手使用 Flash，对标主助手使用 Pro high 思考模式，人物顾问与全部子助手使用 Pro 普通模式"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: agent-model-inventory-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-agent-model-inventory
+    author: agent:jarvis
+  - id: agent-model-catalog-20261020
+    resource: git://darpa_backend/2a5611f9/app/core/model_configs/agent_models.yaml
+    author: project:darpa
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
 ---
 
-# DARPA DeepSeek 思考模型与展示
+# DARPA Agent 模型配置与思考展示
+
+## 当前模型盘点（2026-10-20）
+
+本次核查开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop@2a5611f9`，覆盖角色定义、继承关系、模型目录和实际调用入口。后端工作区干净；运行管理进程使用该目录，启动日期为 10 月 20 日，本次相关模型配置和角色定义的最近提交为 10 月 18 日的 `ba936aaf`。本次没有发起新的模型请求，也未检查测试服务器部署。[核查来源](command://ssh/fayu-dev-tsk/2026-10-20-agent-model-inventory)
+
+| 角色 | Assistant ID | 模型配置键 | 思考模式 |
+| --- | --- | --- | --- |
+| 通用主助手，界面名称“专业版” | `general/default` | `deepseek/deepseek-flash` | 关闭 |
+| 对标镜鉴主助手，界面名称“专业版” | `benchmarking/default` | `deepseek/deepseek-v4-pro-thinking` | 开启，`high` |
+| 平行对话人物顾问 | `persona/default` | `deepseek/deepseek-v4-pro` | 关闭 |
+| 内置资料调研专家 | `builtin/researcher` | `deepseek/deepseek-v4-pro` | 关闭 |
+| 内置综合分析专家 | `builtin/synthesizer` | `deepseek/deepseek-v4-pro` | 关闭 |
+| 内置数据分析专家 | `builtin/data_analyst` | `deepseek/deepseek-v4-pro` | 关闭 |
+| 内置写作专家 | `builtin/writer` | `deepseek/deepseek-v4-pro` | 关闭 |
+| 内置审验专家 | `builtin/reviewer` | `deepseek/deepseek-v4-pro` | 关闭 |
+| 内置绘图专家 | `builtin/diagram_designer` | `deepseek/deepseek-v4-pro` | 关闭 |
+| 通用应用调研子助手 | `general/researcher` | 继承内置调研角色的 Pro 配置 | 关闭 |
+| 对标镜鉴调研子助手 | `benchmarking/researcher` | 继承内置调研角色的 Pro 配置 | 关闭 |
+| 对标镜鉴写作子助手 | `benchmarking/writer` | 继承内置写作角色的 Pro 配置 | 关闭 |
+
+共 3 个主助手和 9 个子助手定义：1 个使用 Flash 普通模式，1 个使用 Pro high 思考模式，10 个使用 Pro 普通模式。应用专属子助手通过 Python 类继承取得内置角色的固定 `model_id`；当前均未设置 `model_id="inherit"`，因此对标主助手开启思考不会使其子助手一起开启。
+
+DeepSeek 的三个配置均直连 `https://api.deepseek.com`。普通 Pro 配置发送 `model=deepseek-v4-pro`、`thinking.type=disabled`；思考配置发送同一模型名，附带 `thinking.type=enabled` 和 `reasoning_effort=high`。`deepseek-v4-pro-thinking` 是项目配置键。Flash 发送的模型名为 `deepseek-flash`，本次没有核查供应商对该名称的具体版本映射。依据为模型目录及 `harness/model_factory/llm.py`、`deepseek.py`。
+
+主助手可委派范围：通用使用应用调研角色及其余五个内置角色；对标镜鉴使用应用调研、应用写作和内置综合分析；人物顾问使用内置调研角色。人物选择沿用同一个 `persona/default` 模型定义。
+
+### 辅助模型调用
+
+| 用途 | 当前模型与模式 | 源码入口 |
+| --- | --- | --- |
+| 会话标题生成 | `zhipu/glm-5.3-flash`，`reasoning_effort=low` | `sessions/thread_title.py:24` |
+| 图片阅读 | `zhipu/glm-5.3-flash`，`reasoning_effort=low`；调用封装接入配置的 `deepseek/deepseek-flash` 备用模型 | `harness/tools/image_reader.py:24` |
+| 网页文本按目标提取 | `deepseek/deepseek-flash`，关闭思考 | `harness/tools/web_reader.py:40` |
+| 上下文整理 | 复用当前主助手或子助手的模型与模式 | `harness/orchestrator.py:676` |
+
+上述源码路径均相对于后端 `app/modules/agent/`。GLM 的 `low` 是当前发送参数；配置未显式声明其 thinking 开关，本次不据此推断供应商内部行为。标题生成直接调用模型，没有接入图片阅读所使用的备用模型封装。模型目录中还有 GPT、Qwen、其他 GLM 和 DashScope 配置，它们未被当前这 12 个角色的 `model_id` 选用。
+
+## 思考回传与展示（2026-10-14）
 
 截至 2026-10-14，对标镜鉴 `benchmarking/default` 已切换为 `deepseek/deepseek-v4-pro-thinking` 并部署；前端按本人要求默认不接收和展示思考内容，后端仍保存并向模型回传。
 
