@@ -1,7 +1,7 @@
 ---
 type: Investigation
 title: DARPA 文件搜索失败与 Skill 状态文案重复
-description: 2026-10-20 会话边界 Prompt 与 Skill 文案修复已创建三个 PR，开发环境已生效并私发飞书；首次搜索目录初始化仍待修复
+description: 2026-10-20 会话边界 Prompt 与 Skill 文案修复的三个 PR 已合入远端 main，开发环境已生效；首次搜索目录初始化仍待修复
 status: stable
 generated:
   by: process:codex
@@ -42,11 +42,14 @@ sources:
   - id: feishu-pr-delivery
     resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=49
     author: process:codex
+  - id: owner-pr-merge-request
+    resource: conversation://codex/01a15822-2efe-7820-9e11-e56bccff6c67
+    author: human:tang-shaokun
 ---
 
 # DARPA 文件搜索失败与 Skill 状态文案重复
 
-2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，修复了 Skill 阅读文案，并在独立工作树修改会话边界 Prompt。两项均已合入开发机 `develop`，开发服务已更新并通过健康检查；三个 PR 的链接与说明已私发本人飞书。首次搜索目录初始化仍未修改，测试机尚未发布这次修复。
+2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，修复了 Skill 阅读文案，并在独立工作树修改会话边界 Prompt。两项均已合入开发机 `develop`，开发服务已更新并通过健康检查；三个 PR 的链接与说明已私发本人飞书，随后按本人要求合入各自远端 `main`。首次搜索目录初始化仍未修改，本次合并未发布测试机。
 
 ## 会话与版本
 
@@ -128,7 +131,7 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 - 现有前端工具展示与分组测试共 28 项通过，覆盖命名与未命名 Skill，以及阅读、写入、修改、Bash、Glob 和 Grep 的动作与分组；修改文件的 ESLint 检查通过。
 - 后端提交与最终推送门禁均通过，711 项业务测试通过、5 项 external 测试按规则排除，行为追溯及测试治理检查通过。最终推送成功，日志保存在开发机主后端 `.test-impact/skill-label-pr-push-keepalive.log`。
 - 前端完成 TypeScript 检查与 Next.js 生产构建。前后端修复提交均已合入各自的 `develop`。
-- [前端 PR #13](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13) 与[后端 PR #35](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/35) 已创建并互相引用，分支均为 `user/tangshaokun/20261020_fix_skill_action_label`，需要配套发布。会话边界采用独立后端 PR #34。
+- [前端 PR #13](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13) 与[后端 PR #35](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/35) 已合入各自远端 `main` 并互相引用，来源分支均为 `user/tangshaokun/20261020_fix_skill_action_label`，需要配套发布。会话边界采用独立后端 PR #34。
 
 ## 交付与开发环境
 
@@ -138,6 +141,14 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 
 任务目录 `/home/tsk/projects/worktrees/darpa/pr-skill-action-label/` 与 `/home/tsk/projects/worktrees/darpa/session-context-boundary/` 的嵌套工作树均已回收。回收前确认提交已进入开发分支、没有未交付内容或进程和容器占用；任务分支、提交及必要验证日志均保留。回收后两个仓库的工作树列表均只剩开发机主工作区。
 
-三个 PR 均以远端 `main` 为目标，交付时状态为 `TO_BE_MERGED`，没有合并冲突。远端 `main` 尚未合入，测试机没有发布；首次搜索目录初始化问题仍待单独修复。
+2026-10-20 15:10–15:11，按汤少坤要求，将三个 PR 合入各自远端 `main`。合并前 Codeup 冲突与合并条件检查均通过；后端 #34 使用快进合并，#35 和前端 #13 保留合并提交。合并结果如下：
+
+| PR | 合并提交 |
+| --- | --- |
+| 前端 #13 | `ab435d12833a16524a8546c98361499cf8eb5308` |
+| 后端 #35 | `8e4ea59e16e7e171a43d6ad775d050fb952a5ca9` |
+| 后端 #34 | `c595d99eb8e3a3418da793972f07a99be3058592` |
+
+三个 PR 均返回 `MERGED`。本次合并没有部署测试机；开发机已运行这些修复，本次未重复构建或重启。首次搜索目录初始化问题仍待单独修复。
 
 2026-10-20 14:34，通过 `work-report` 的 Jarvis bot 私发汤少坤本人，发送三个 PR 链接、改动说明、验证范围和未完成事项，并读取消息确认内容。消息 ID 为 `om_x100b6244f90370a0b093a5dcb273cfc`，见[飞书交付消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=49)。
