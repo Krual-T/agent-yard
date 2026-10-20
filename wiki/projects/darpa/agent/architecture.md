@@ -1,11 +1,17 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Harness 与应用角色边界、核心对话与应用界面复用、Prompt 资源及 persona 业务定位"
+description: "Agent 角色边界、共享对话导航、知识库材料工作区、Prompt 资源及 persona 业务定位"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-knowledge-workspace-20261020
+    resource: conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293
+    author: human:tang-shaokun
+  - id: knowledge-workspace-implementation-20261020
+    resource: git://darpa_fullstack/7b2850fb/frontend/components/agent-chat/workspace-panel.tsx
+    author: agent:jarvis
   - id: owner-conversation-navigation-20261020
     resource: conversation://codex/01a1577f-37d1-7003-b583-6a1552b248a1
     author: human:tang-shaokun
@@ -113,6 +119,14 @@ sources:
 三个入口共用 `MessageList`，由它从当前 `ChatTurn[]` 派生每条公开用户消息的导航条目。`ConversationNavigation` 通过 portal 挂在所属 `ConversationViewport`，提供刻度、提问及公开回复预览、当前位置和键盘定位。`useConversationScroll` 负责跳转并暂停自动跟随，历史加载沿用已有分页与位置恢复。每个对话独立维护阅读状态，业务页面无需增加应用分支；子智能体列表保留原有布局。存在更早历史时直接显示导航，使每页三轮的首次加载也能使用历史入口。
 
 前端实现提交 `7c0f2d37`、验证文档提交 `1c07a884` 已合入开发机 `develop`，并通过统一 service 入口构建、启动 7000 前端，运行源码为 `1c07a884`。后端源码为 `44cff99b`；前端登录、后端文档与 OpenAPI 入口均返回 200。48 项相关回归、TypeScript、ESLint 和生产构建通过；正常浏览器已连通开发入口，但停留在登录页，导航交互尚未验收。设计与验证范围见仓库 `frontend/components/agent-chat/conversation-navigation.md`。[实现依据](git://darpa_fullstack/7c0f2d37/frontend/components/agent-chat/conversation-navigation.tsx)
+
+### 知识库来源工作区（2026-10-20）
+
+汤少坤要求点击 AI 对话中的知识库结果后，在右侧工作区标签中打开内容。[本人要求](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+
+正文引用和工具结果中的知识库材料链接共用工作区入口。每份材料按知识库与文档 ID 复用标签；链接携带片段 ID 时直接显示命中片段与上下文。材料、文件和子智能体共用标签栏，支持切换、关闭、放大与收起；切换会话时清理工作区选择。通用 Agent、对标应用和平行对话共用此能力，子智能体对话继承相同入口。详情复用知识库的 `DocumentDetailContent`，保留原件、正文、分段、材料信息和处理日志，布局根据面板宽度调整；详情代码按需加载。[实现依据](git://darpa_fullstack/7b2850fb/frontend/components/agent-chat/workspace-panel.tsx)
+
+前端实现提交 `7b2850fb` 已合入开发机 `develop`，并通过统一 service 入口构建、重启 7000 前端，运行源码为 `152bd6c5`，Build ID 为 `34I4uf_db5MKKl3lFVv4b`。45 项相关回归、TypeScript、相关 ESLint 和生产构建通过；前端登录、后端文档与 OpenAPI 入口均返回 200。后端源码为 `48bf2aa3`，本轮没有修改或重启后端，也没有进行真实浏览器交互验收。[实施与验收会话](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
 
 ### Sandbox 容量与技术选择（2026-10-19）
 
