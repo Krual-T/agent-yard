@@ -6,6 +6,15 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: citation-table-diagnosis-backend-20261020
+    resource: git://darpa_backend/3980beac/app/modules/agent/
+    author: process:codex
+  - id: citation-table-diagnosis-frontend-20261020
+    resource: git://darpa_fullstack/e625148c/frontend/
+    author: process:codex
+  - id: citation-report-evidence-20261020
+    resource: ssh://tsk@fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/unified-knowledge-citations-20261020/citation-eval/candidate/report/
+    author: process:codex
   - id: citation-implementation-backend-20261020
     resource: git://darpa_backend/96382bc5/app/
     author: process:codex
@@ -235,3 +244,19 @@ DATGS 的 `list_doc_chunks`（`document_tools.py:257`）只深读，不入账或
 实现已合入 fullstack `develop@e625148c`、后端 `develop@3980beac`，验证说明提交为后端 `7cda6fd5`。开发服务经 `frontend-build.sh` 与 `run.sh` 更新；后端及全部服务就绪，前端 `7000/login`、后端 `7006/docs`、`7006/openapi.json` 均返回 200。未推送。
 
 完整脚本、输入、Prompt、公开事件、报告、SQLite 备份与门禁日志保存在开发机主后端 `.test-impact/unified-knowledge-citations-20261020/`。模型验证进程和独立容器已退出，证据不纳入 Git。前后端任务工作树与旧版对照工作树已回收，分支和提交保留；测试生成的只读目录残留已移入开发机回收站，可恢复。
+
+### 表格引用与指标表述诊断
+
+2026-10-20，继续检查上述报告样本，判断表格引用是否被处理链路删除，以及 Prompt 是否需要优化。本轮只读检查产品代码和已有证据，未修改产品 Prompt，也未增加模型调用。
+
+**现有证据支持生成内容的引用覆盖不足。** 报告 Markdown 第 9–15 行的表格没有 citation；全部 3 个标签位于表格后第 19、20、25 行。公开历史记录只有一次 `write` 和一次成功的 `verify_citations`，没有 `edit`；校验补全 3 处。`write` 原样写入正文，文件校验使用 `invalid_policy="error"`，遇到已识别的无效引用时返回原文和错误，成功后才写回，没有表格专属删除逻辑。前端 `WorkspaceMarkdown` 的引用转换只处理展示字符串，不保存文件；实际组件最小探针确认表格单元格中的合法知识库和网页 citation 均生成链接。
+
+消息展示确实会清理无效 citation：后端公开事件补全采用 `drop`，前端也会清理缺失 URL、非法编号或地址的标签。这些条件与是否位于表格无关，不能解释本次正式文件成功校验后表格内完全没有标签。原始 `write` 正文未包含在公开工具历史中；本次评估关闭 Langfuse，原始 checkpoint 随临时目录清理。因此，文件处理逻辑和保存结果支持上述判断，但没有当次原始写入参数可供逐字对照。
+
+**指标含义在两个阶段发生变化。** 研究者交回材料已将 HyDDENN 的 `better than` 写为 `≥10/≥10/≥100`，并为 `combined latency and projected power` 添加“合计”含义，主助手随后沿用。研究者对 OPTIMA 仍保留 `TOPS/W` 的精度限定，但省略 `in the MAM`；主助手在表格中进一步省略 `TOPS/W`，把 8-bit 条件放进统一的“指标条件”单元格，使条件看起来适用于全部三项指标。原文的 HD 向量维度本来就是 `≥500`，无需改动。
+
+研究者交回文件只有文字来源编号、摘录和行号，没有 citation。`orchestrator.py` 从 Agent 状态中的最后一条 AI 消息读取正文，`subagent_result.py` 直接写入交回文件，不经过公开展示的 citation 清理。本次实际只调用研究者，主助手也已阅读两份原文；不能将问题归因于写作者角色或主助手没有看到原文。
+
+**Prompt 存在可具体化的要求，尚无证据证明存在引用禁令冲突。** 当次主助手预装配快照包含共享规则的“就近引用、保留必要条件”和主助手的“条件靠近结论、摘要保留判断边界”。研究者规则按运行版本的继承关系核对，要求保留程度、范围、真实 index、摘录和定位。比较分析 Skill 已明确保留数值限定词和联合指标含义，但公开读取记录无法证明本次实际读到对应 reference，研究者没有读取 Skill 的工具调用。保存的 Prompt 属于 `production_bundle_preflight`，不等于完整原始模型请求，也不含子助手完整 Prompt 快照。
+
+建议在共享引用规则原位置明确摘要、表格和交接材料的适用范围，引用放在对应事实所在的单元格或行内。指标改写规则继续集中于现有比较分析 Skill，具体说明压缩后仍需保留每项指标的对象、数值边界及条件，组合方式未定义时保留原词；同时核对执行比较任务的角色是否实际读取该段。此为待验证建议，尚未实施；后续同条件模型对照应分别核对表格事实引用覆盖和原文语义，不能只统计 citation 数量或以 `verify_citations` 成功代替内容判断。
