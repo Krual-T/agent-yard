@@ -1,13 +1,22 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: Plasma 5.27 的 Mac 风格配置与回退；字体和输入法已调整，Chrome、VS Code 红黄绿融合已验证，Codex 待重开验收
+description: Plasma 5.27 的 Mac 风格配置与回退；圆角应用切换器、中文苹果菜单已启用，Chrome 与 VS Code 红黄绿已验证，Codex 待重开验收
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T13:30:16+08:00
+  at: 2026-10-20T13:43:00+08:00
 sources:
+  - id: switcher-and-apple-menu-validation
+    resource: command://local/2026-10-20-kde-switcher-and-apple-menu-validation
+    author: system:local
+  - id: medium-rounded-light
+    resource: https://store.kde.org/p/1304239
+    author: adhe
+  - id: kpple-menu
+    resource: https://github.com/kppleos/org.kpple.kppleMenu
+    author: Kpple
   - id: vscode-traffic-lights-installation
     resource: command://local/2026-10-20-vscode-traffic-lights-installation
     author: system:local
@@ -127,12 +136,12 @@ sources:
 | --- | --- |
 | 输入法 | Candlelight 的 `macOS-light`、`macOS-dark` 已安装，Classic UI 使用浅色 SVG 版，关闭系统强调色覆盖；后续对齐候选文字与高亮左边距，消除首项白边，见下方记录。补回 Fcitx 的 `keyboard-us` 英文入口，与 `rime` 共存，修复只有中文引擎时中英文切换不完整的问题。Ctrl+Space 已在真实 Qt 文档中验证中文候选、“你好”上屏和切回英文；Rime 方案、词库、Ghostty 配置未改。 |
 | 指针、字体、文件打开 | WhiteSur-cursors 24px；KDE 与 GTK 起初使用 Inter 10，用户随后要求安装并启用苹果字体，现为 SF Pro Text 10＋苹方 SC 中文回退，详见下方安装记录；双击打开文件。 |
-| 窗口与桌面 | Magic Lamp 已加载，Squash 已关闭；Overview 左上热角；3 个横排虚拟桌面。Application Switcher 1.7 已启用，⌘Tab 使用 Big Icons、每应用一项，⌘反引号改走当前应用的备用缩略图切换器。真全屏和左右切桌面已实测。 |
+| 窗口与桌面 | Magic Lamp 已加载，Squash 已关闭；Overview 左上热角；3 个横排虚拟桌面。Application Switcher 1.7 已启用，⌘Tab 使用 MediumRoundedLight 圆角横排图标、每应用一项，⌘反引号走当前应用的备用缩略图切换器。真全屏和左右切桌面已实测。 |
 | 触控板、鼠标 | ThinkPad Synaptics 的自然滚动、轻点点击和 clickfinger 双指按压右键已恢复，运行时 xinput 值核对通过；已补充设备重建时使用的原生 Xorg 规则，见下方“触控板滚动方向恢复”。Logitech 与 MCHOSE 鼠标沿用此前的自然滚动配置。 |
-| 顶栏 | 32px 顶栏依次为 Apple 图标的全屏 Application Dashboard、Global Menu、弹性空白、系统托盘、月日星期时钟；不显示秒。Dashboard 复用 Ubuntu 原版 plasmoid，不含自写 QML。 |
+| 顶栏 | 32px 顶栏依次为 Apple 图标的 Kpple Menu、Global Menu、弹性空白、系统托盘、月日星期时钟；不显示秒。苹果图标展开中文系统菜单；原 Application Dashboard 已移至 Dock，继续复用 Ubuntu 原版组件。 |
 | 系统安装 | 实际为 0 升级、44 新增、0 移除；Latte 0.10.9、kwin-addons 5.27.11、Inter 4.0、Touchégg 2.0.18 和 Toshy 依赖已安装，`dpkg --audit` 通过。Toshy 官方 uinput／输入设备规则已生效，无需把用户加入 input 组。 |
 | 键盘 | Toshy 上游 `a07f6f6`、xwaykeyz 1.27.0 已安装，配置和会话监测服务运行。左 Alt=⌘、左 Win=⌥、左 Ctrl=⌃；KWrite 复制粘贴和中英文切换已实测。终端上下文探针确认 ⌘C/V 发 Ctrl+Shift+C/V，物理 Ctrl+C 保持。 |
-| Dock | Latte 已接替原生底部面板，采用 WhiteSur 作者布局：48px 图标、1.5 倍悬停放大、3px 底边距、圆角半透明背景、点状运行标记、自动隐藏。固定 Dolphin、Chrome、ChatGPT、Ghostty、系统设置。最大化工作区为 `(0,32,1920,1048)`，底部留白已消除；清理了 27 项新加的冲突快捷键。 |
+| Dock | Latte 已接替原生底部面板，采用 WhiteSur 作者布局：48px 图标、1.5 倍悬停放大、3px 底边距、圆角半透明背景、点状运行标记、自动隐藏。最左新增全屏应用列表入口，其后为应用图标。最大化工作区为 `(0,32,1920,1048)`，底部留白已消除；清理了 27 项新加的冲突快捷键。 |
 | 手势 | Touchégg 系统服务与用户客户端已运行，配置解析和连接通过。三指上／下滑为概览／当前应用窗口，左右滑切桌面；四指展开显示桌面、收拢打开应用列表。浏览器双指捏合映射缩放。实际手指操作和跟手程度未代用户验收。 |
 | 截图 | ⇧⌘3 全屏、⇧⌘4 区域、⇧⌘4 后 Space 选窗口；加 Control 改为复制图片。6 种保存／复制组合已验证，默认保存到桌面。后续改为区域框选松手完成，恢复原生通知，⇧⌘5 只打开工具；区域保存／复制与工具入口再次实测，见下方细化记录。复用 Toshy 的截图模块，既有命令覆盖修复继续保留。 |
 
@@ -143,6 +152,18 @@ sources:
 接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。原生 Qt 标题栏已使用 WhiteSur 红黄绿按钮；自绘界面需按应用处理，不能统一认为必须增加系统标题栏。Chrome 一体化红黄绿已在实际资料目录生效，本人确认重开后仍在；Codex 融合补丁已安装，等待正式 App 完整重开后验收，见下节。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
 
 应用菜单搜索“恢复普通键位”可暂停 Toshy；入口的右键动作可重新启用 Mac 键位，下次登录也会自动启用。完整备份与恢复说明在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`：`.config/` 为原始备份，`supplemental/` 为实施途中单项备份，`final-config/` 为完成后的关键配置。`restore.sh` 先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock，停止并禁用本轮映射／Dock／手势自启，软件资源保留；Fcitx 只恢复本轮热键，不覆盖后续雾凇方案和输入列表。脚本已通过 Bash 语法检查，未实际执行。
+
+### 应用切换器与苹果菜单细化
+
+2026-10-20，本人反馈 Alt+Tab 界面难看，要求同时修改左上角菜单。此前 Big Icons 只实现了横排图标和应用分组，苹果图标仍打开全屏应用列表，不能称为视觉和菜单用途都已对齐 Mac。[本人反馈与授权](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+
+现采用适配 Plasma 5 的社区 [MediumRoundedLight](https://store.kde.org/p/1304239)：圆角横排图标面板、灰色无描边选中块，保留每应用一项与原快捷键。没有安装同作者当前仅用 Plasma 6 API 的 Aqua Medium Icons。上游选中图形做了小幅样式调整；另配置应用名后缀提取和普通字重，后两项尚未单独完成运行画面验收，不把已有短标题截图作为证明。
+
+顶栏改用 [Kpple Menu 1.3](https://github.com/kppleos/org.kpple.kppleMenu)，本机中文化后显示“关于本机、系统设置、强制退出、睡眠、重新启动、关机、锁定屏幕、退出登录”。重启、关机和退出登录接入 KDE 确认窗口；强制退出打开系统监视器。本机没有可用的软件商店，因此隐藏其入口。全屏 Application Dashboard 移到 Dock 第一个位置，Alt+F1 的归属迁到 Latte，四指收拢的实际操作不变。
+
+物理 Alt+Tab 经 Toshy 后的新面板和灰色选择块已截图确认；鼠标点击苹果图标可展开中文菜单；Latte 应用列表入口和对应快捷动作均已打开实测。工作区仍为 `(0,32,1920,1048)`。菜单内部命令和 D-Bus 接口已核对，未逐项点击；新切换器反向切换、注销再登录尚未单独验收。[本机验证](command://local/2026-10-20-kde-switcher-and-apple-menu-validation)
+
+本轮原配置、上游原版、最终配置和截图保存在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-mac-switch-menu.DkzEuo/`。`README.md` 提供按组件回退说明，避免用整份旧配置覆盖其他聊天的后续调整。当前效果更接近 Mac，仍是 KDE 组件，并非原生 macOS 界面。
 
 ### Codex App：一体化补丁已安装，正式窗口待重开验收
 
