@@ -1,13 +1,16 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: Plasma 5.27 已启用 WhiteSur、Latte 自动隐藏放大 Dock、Toshy Mac 键位与 Touchégg；输入法和截图已实测，附快捷键清单与回退入口
+description: Plasma 5.27 已启用 WhiteSur、Latte 与 Mac 键位；已细化窗口边框、关闭 Dock 边缘蓝光，截图支持松手保存或复制，附回退入口
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T10:20:21+08:00
+  at: 2026-10-20T10:36:40+08:00
 sources:
+  - id: ui-and-screenshot-refinement
+    resource: command://local/2026-10-20-kde-ui-borders-dock-and-screenshot-release-validation
+    author: system:local
   - id: codex-native-titlebar-recovery
     resource: conversation://codex/01a1570a-03a2-7842-aafb-ed6229eab7e8
     author: human:tang-shaokun
@@ -98,7 +101,7 @@ sources:
 | 键盘 | Toshy 上游 `a07f6f6`、xwaykeyz 1.27.0 已安装，配置和会话监测服务运行。左 Alt=⌘、左 Win=⌥、左 Ctrl=⌃；KWrite 复制粘贴和中英文切换已实测。终端上下文探针确认 ⌘C/V 发 Ctrl+Shift+C/V，物理 Ctrl+C 保持。 |
 | Dock | Latte 已接替原生底部面板，采用 WhiteSur 作者布局：48px 图标、1.5 倍悬停放大、3px 底边距、圆角半透明背景、点状运行标记、自动隐藏。固定 Dolphin、Chrome、ChatGPT、Ghostty、系统设置。最大化工作区为 `(0,32,1920,1048)`，底部留白已消除；清理了 27 项新加的冲突快捷键。 |
 | 手势 | Touchégg 系统服务与用户客户端已运行，配置解析和连接通过。三指上／下滑为概览／当前应用窗口，左右滑切桌面；四指展开显示桌面、收拢打开应用列表。浏览器双指捏合映射缩放。实际手指操作和跟手程度未代用户验收。 |
-| 截图 | ⇧⌘3 全屏、⇧⌘4 区域、⇧⌘4 后 Space 选窗口；加 Control 改为复制图片。6 种保存／复制组合已验证，默认保存到桌面。复用 Toshy 的截图模块，并小幅修复区域分支忽略已有命令覆盖的问题；原版和最终版均留存。 |
+| 截图 | ⇧⌘3 全屏、⇧⌘4 区域、⇧⌘4 后 Space 选窗口；加 Control 改为复制图片。6 种保存／复制组合已验证，默认保存到桌面。后续改为区域框选松手完成，恢复原生通知，⇧⌘5 只打开工具；区域保存／复制与工具入口再次实测，见下方细化记录。复用 Toshy 的截图模块，既有命令覆盖修复继续保留。 |
 
 原快捷键、新按键、实际改写配置和验证边界见[快捷键变更清单](../research/kde-macos-customization/快捷键变更清单.md)。常用配置入口为：Dock 右键 → 编辑停靠栏；系统设置 → 窗口管理 → 任务切换器／桌面特效；Fcitx 配置 → 附加组件 → 经典用户界面。
 
@@ -123,6 +126,19 @@ sources:
 检查时主进程 PID 为 `60908`，启动于 10 月 19 日 11:07:12，早于补丁安装；当前窗口仍请求无系统装饰，因此尚未加载修改。KWin 已使用 WhiteSur，左侧按钮配置为关闭、最小化、最大化。下一步是在其他 App 任务结束后**完整退出并重新打开应用**，再验收按钮外观、缩放和独立窗口；仅关闭聊天或重新打开窗口不足以重载主进程。本轮未重启 App，未将实际显示效果记为通过。
 
 回退时先完全退出应用、确认仍为上述版本并保留当前修改，再以同目录原版备份恢复 `app.asar`。应用升级可能替换补丁；升级后应对新版本重新核对，不能用旧版备份覆盖新版应用包。这里只记录已有安装与回退入口，未重新安装或执行回退。
+
+### 窗口边框、Dock 蓝光与截图流程细化
+
+2026-10-20，用户反馈系统设置与文件管理器内部控件、布局粗糙，要求兼顾内容边框细节；Dock 唤出前出现蓝色闪光，偶尔闪烁；截图主要是框选、保存和复制流程不顺手。继续在现有 WhiteSur、Kvantum、Latte 和 Spectacle 上调整，没有安装新工具或升级系统。[本人反馈](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
+
+- **窗口内部**：关闭整窗与文件区透明，避免后方文字穿透；修正主题中一个无效的非活动背景色。布局间距由 2px 调至 6px，边距由 4px 调至 8px；按钮和菜单减少图标，工具栏只显示图标。Dolphin 隐藏底部状态栏，侧栏经原生分隔线缩至约 195px，图标保持 22px。
+- **边框**：使用 Kvantum 的 `remove_extra_frames` 并关闭 `GenericFrame`，去掉文件／列表区多余的凹陷框；输入框、按钮、焦点轮廓以及 WhiteSur 的窗口圆角与阴影保留。重新打开的 Dolphin 和系统设置已查看真实效果。应用自己的布局和自绘界面不会因此变成 Finder 或 macOS 设置，不能承诺 1:1。[Kvantum 配置说明](https://raw.githubusercontent.com/tsujan/Kvantum/master/Kvantum/doc/Theme-Config)
+- **Dock**：关闭并卸载 KWin `screenedge` 视觉特效，保留 Latte 的边缘触发和自动隐藏。运行态确认特效已卸载，鼠标移至底边仍能唤出 Dock，工作区仍是 `(0,32,1920,1048)`。其他偶发闪烁未复现，不据此宣称全部消除。
+- **截图**：启用松手完成、选区放大镜、不记忆上次选区；后台截图命令移除 `-n`，恢复原生通知。⇧⌘5 改用 `spectacle -g -l`，只打开工具；保存与加 Control 复制继续走独立目的地。手动保存／复制后关闭工具的选项位于 `[GuiConfig]`。[Spectacle 23.08.5 配置定义](https://raw.githubusercontent.com/KDE/spectacle/v23.08.5/src/Gui/SettingsDialog/spectacle.kcfg)
+
+实测通过：原生区域截图 301×201；物理 Alt+Shift+4 松手保存 395×192，与实际鼠标起止坐标吻合；Ctrl+Alt+Shift+4 松手复制 302×201，未额外创建文件；Alt+Shift+5 打开工具，未保存截图。测试期间用户鼠标与模拟输入发生过干扰，最终按真实坐标核对，未把不一致的尝试计为成功。自己的预览窗口已关闭，测试生成的桌面文件已移到临时验证目录。[本机验证](command://local/2026-10-20-kde-ui-borders-dock-and-screenshot-release-validation)
+
+本轮备份、配置副本与效果图位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-ui-refine.uwSYto`。`restore.sh` 可撤销本轮六份配置，先保存恢复前状态；Dolphin 侧栏宽度另存于应用窗口布局，需用界面拖回。旧完整恢复脚本也已补充 Kvantum 与 Spectacle 偏好的撤销。两个脚本通过语法检查，未实际运行回退。
 
 ### 触控板滚动方向恢复
 
