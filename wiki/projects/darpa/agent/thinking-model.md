@@ -1,7 +1,7 @@
 ---
 type: Note
 title: "DARPA Agent 模型配置与思考展示"
-description: "2026-10-20 开发机模型盘点：通用主助手使用 Flash，对标主助手使用 Pro high 思考模式，人物顾问与全部子助手使用 Pro 普通模式"
+description: "2026-10-20 Flash max、写作 Pro max、绘图 GLM low 与 view_image 调整已提交 PR #37；尚未合并部署"
 status: stable
 generated:
   by: process:codex
@@ -15,6 +15,15 @@ sources:
   - id: deepseek-vision-parameters-20261020
     resource: https://api-docs.deepseek.com/zh-cn/guides/vision/
     author: organization:deepseek
+  - id: deepseek-multimodal-tool-messages-20261020
+    resource: https://api-docs.deepseek.com/api/create-chat-completion/
+    author: organization:deepseek
+  - id: agent-model-routing-implementation-20261020
+    resource: git://darpa_backend/9d01f7ae
+    author: project:darpa
+  - id: agent-model-routing-pr-37
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/37
+    author: project:darpa
   - id: glm-flash-reasoning-parameters-20261020
     resource: https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md
     author: organization:zai
@@ -33,13 +42,13 @@ sources:
 
 # DARPA Agent 模型配置与思考展示
 
-## 拟调整配置（待审阅，2026-10-20）
+## 已确认的实施配置（2026-10-20）
 
-汤少坤要求：写作使用 DeepSeek V4 Pro 思考模式，其余业务角色除绘图外使用 DeepSeek Flash 思考模式，强度为 `max`；绘图使用 GLM-5.3-Flash。本人在审阅配置表时进一步要求调研、平行对话、综合分析、审验也使用 `view_image`，绘图强度采用 `low` 或 `medium`，标题生成改用关闭思考的 DeepSeek Flash。本轮要求先提供改后的配置表供审阅，尚未修改或部署 DARPA 配置。[本人要求](conversation://codex/01a15884-9023-7c52-8b81-81ba768260cd)
+汤少坤要求：写作使用 DeepSeek V4 Pro 思考模式，其余业务角色除绘图外使用 DeepSeek Flash 思考模式，强度为 `max`；绘图使用 GLM-5.3-Flash。本人在审阅配置表时进一步要求调研、平行对话、综合分析、审验也使用 `view_image`，绘图强度采用 `low` 或 `medium`，标题生成改用关闭思考的 DeepSeek Flash。随后明确授权开始修改、提交 PR，并将链接发送到本人飞书。[本人要求](conversation://codex/01a15884-9023-7c52-8b81-81ba768260cd)
 
-Jarvis 从本人给出的绘图强度选项中选择 `low`：GLM-5.3-Flash 官方列明的档位为 `low`、`high`、`max`。本人本轮的“绘画标题”按上文讨论的会话标题生成理解。合并后的候选表为：
+Jarvis 从本人给出的绘图强度选项中选择 `low`：GLM-5.3-Flash 官方列明的档位为 `low`、`high`、`max`。本人本轮的“绘画标题”按上文讨论的会话标题生成理解。实施配置如下：
 
-| Agent 范围 | 拟用模型 | 思考强度 | 看图工具 |
+| Agent 范围 | 模型 | 思考强度 | 看图工具 |
 | --- | --- | --- | --- |
 | 通用、对标镜鉴、人物顾问三个主助手 | DeepSeek Flash，开启思考 | `max` | `view_image` |
 | 内置调研、综合分析、数据分析、审验四个子助手 | DeepSeek Flash，开启思考 | `max` | `view_image` |
@@ -49,9 +58,17 @@ Jarvis 从本人给出的绘图强度选项中选择 `low`：GLM-5.3-Flash 官�
 
 `view_image` 由所属 Agent 的模型直接看图。写作角色继续使用 `image_reader`，该工具调用 GLM-5.3-Flash `low`。会话标题生成与网页提取均使用关闭思考的 DeepSeek Flash。上下文整理沿用所属 Agent 的模型及强度，因此绘图为 GLM-5.3-Flash `low`，其余 Agent 为对应 DeepSeek 模型的 `max`。
 
-[DeepSeek 思考文档](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)与 [GLM-5.3-Flash 官方模型说明](https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md)均列明支持 `reasoning_effort=max`。DeepSeek Flash 支持图片输入；[图像理解文档](https://api-docs.deepseek.com/zh-cn/guides/vision/)要求 Chat Completions 图片位于 `user` 消息，当前 `view_image` 将图片放入 `ToolMessage`，后续实施需要同时处理消息格式适配。本轮未进行真实 API 或图片调用验证。
+[DeepSeek 思考文档](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)与 [GLM-5.3-Flash 官方模型说明](https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md)均列明支持 `reasoning_effort=max`。实际请求显式发送思考开关与强度；GLM 配置使用已有的 `ReasoningChatOpenAI` 保留供应商返回的思考。
 
-## 当前模型盘点（2026-10-20）
+DeepSeek Flash 支持 `view_image` 工具消息中的图片。[Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/)明确列出多模态 tool content。当前锁定的 `langchain-deepseek 1.1.1` 会把工具内容块序列化为普通 JSON 字符串；本次在请求编码时恢复含 `image_url` 的内容块数组，保留调用 ID、文字、图片顺序和原始历史消息。真实 API 已验证直接传递工具图片及 checkpoint 续接。
+
+实现位于开发机工作树 `/home/tsk/projects/worktrees/darpa/agent-model-thinking/darpa_fullstack/darpa_backend` 的 `dev/agent-model-thinking`，提交为 `9d01f7ae`，基于中央 `main@8e4ea59e`。分支已推送，[PR #37](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/37) 指向 `main`，无合并冲突，平台状态为待合入（`TO_BE_MERGED`），供本人审阅；尚未合入或部署，开发机运行版本仍以实际进程为准。PR 链接与配置说明已发送到本人飞书。
+
+提交与推送门禁均通过，每轮包含 48 项治理测试与 669 项业务回归。真实供应商测试另有 7 项通过：Flash / Pro 的流式与非流式两轮工具计算、Flash / GLM 的双图识别与 checkpoint 续接、Flash 非思考结构化标题生成。供应商可以省略某次调用的思考文本，测试比较实际接收到的思考与 checkpoint 保存内容，且检查工具结果、图片内容与用量。
+
+测试失败报告曾将模型配置中的 API Key 输出到本会话工具日志；已调整测试数据输出方式，凭据未进入代码或 PR。已提醒本人轮换相关凭据，尚未确认轮换完成。
+
+## 调整前的模型盘点（2026-10-20）
 
 本次核查开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop@2a5611f9`，覆盖角色定义、继承关系、模型目录和实际调用入口。后端工作区干净；运行管理进程使用该目录，启动日期为 10 月 20 日，本次相关模型配置和角色定义的最近提交为 10 月 18 日的 `ba936aaf`。本次没有发起新的模型请求，也未检查测试服务器部署。[核查来源](command://ssh/fayu-dev-tsk/2026-10-20-agent-model-inventory)
 
