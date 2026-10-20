@@ -8,6 +8,12 @@ generated:
   by: system:jarvis
   at: 2026-10-14T21:48:00+08:00
 sources:
+  - id: fayu-identity-request-20261021
+    resource: conversation://codex/01a15a1a-f1a2-77b0-9cad-63069ed238b3
+    author: human:tang-shaokun
+  - id: fayu-identity-verification-20261021
+    resource: command://ssh/fayu-dev-tsk/2026-10-21-langfuse-identity
+    author: process:codex
   - id: eval-environment-retention-20261020
     resource: command://ssh/fayu-dev-tsk/2026-10-20-darpa-eval-environment
     author: process:codex
@@ -61,6 +67,17 @@ sources:
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
 2026-10-14，汤少坤反馈自己或团队部署的 Langfuse 整个网站缓慢，明确部署在开发机，要求 Jarvis 查看。以下是当日北京时间约 21:38—21:46 的现场快照；版本、负载和数据量均须在后续操作前重新核对。
+
+## 2026-10-21 开发机组织与管理员邮箱
+
+汤少坤明确要求将组织 ID 改为 `org-fayu`，登录邮箱改为 `admin@fayu.tech`。已在 `fayu-dev-tsk:/home/tsk/projects/langfuse` 的现有实例完成修改。
+
+- 组织 ID 为 `org-fayu`，名称为 `Fayu 开发部`；管理员邮箱为 `admin@fayu.tech`，显示名为 `Fayu Admin`，权限保持 `OWNER`。原用户 ID 和密码保留，使用新邮箱与原密码重新登录。
+- PostgreSQL 单事务更新原组织 ID、用户邮箱和两条审计记录的组织引用；项目、成员和项目授权通过现有外键级联更新。`DARPA`、`datgs-backend` 的项目 ID、API Key 和业务数据保留。现场没有组织级角色记录、第三方登录绑定、待处理审计事件或 ClickHouse 审计记录，无需调整数据库约束。
+- 部署 `.env` 的 `LANGFUSE_INIT_ORG_ID/ORG_NAME/USER_EMAIL/USER_NAME` 已同步；团队观测工具 `.agents/skills/fayu-team/observe-darpa-agents/.env` 的 `LANGFUSE_UI_EMAIL` 同步为新邮箱。初始化会按 ID／邮箱创建缺失对象，后续不得恢复旧初始化值。变更前两份配置备份位于 `/home/tsk/backups/langfuse-identity-20261021.HCTOcw`，权限为 `600`，不进入 Git。
+- 已通过官方内部函数刷新该组织及项目的 API 认证缓存，并使用原镜像重建 Web；Worker 保持运行。启动后的首次健康请求超时，初始化结束后健康接口返回 `OK / 4.59.0`。新邮箱登录、两个项目页面及现有 `datgs-backend` API Key 请求均返回 HTTP 200；重启后确认只有一个组织和一个管理员，旧组织没有重新生成。
+
+本次范围为开发机 Langfuse，其他部署保持原配置。旧组织链接中的 `org-datgs` 需要改为 `org-fayu`；项目链接继续使用原项目 ID。
 
 ## 2026-10-20 公网访问排查
 
