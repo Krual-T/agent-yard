@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 汤少坤学校侧蓝藻项目的范围、职责、验收期限及其与毕业论文创新点的关系
+description: 蓝藻项目范围与交付状态；2026-10-20 分类 MAE 续接、现有资产与起步顺序建议
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -10,6 +10,12 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: classification-mae-resumption-20261020
+    resource: conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3
+    author: human:tang-shaokun
+  - id: classification-mae-readonly-check-20261020
+    resource: command://ssh/hhu-lab-3090-tsk/2026-10-20-classification-mae-readonly-check
+    author: lifekernel-agent
   - id: mae-v2-annotation-ambiguity-reflection-20261018
     resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
     author: human:tang-shaokun
@@ -191,6 +197,12 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 - 毕业论文要求两个大模块或主要创新点；第二个模块目前没有已确认方案。毕业约束的权威记录见 [`汤少坤`](../identity/tang-shaokun.md)。
 
 ## 当前规划任务
+
+**2026-10-20，本人准备继续蓝藻分类的 MAE 开发，当前先恢复进度、讨论从哪里开始及先后顺序。** 本轮没有要求立即训练或实现新方案。[本人要求](conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3)
+
+同日只读连接 `hhu-lab-3090-tsk`，确认实际主机为 `R740`，项目仍位于 `/home/tsk/projects/cyanobacteria_mae` 且不是 Git 仓库。重新统计五类数据仍为 4161 张，各类数量与上方 10 月 12 日盘点一致；部署元数据、旧成绩及三场景增强与最终路由脚本仍在。当前 `src`、`scripts`、`notebooks`、`backups` 和分类资产目录的检查仍未发现分类训练源码；项目包的训练入口仍只包含分割。此结论限于已检查目录，不代表其他机器和原训练环境没有源码。本轮未修改远端文件、启动训练或运行模型推理。[只读核查](command://ssh/hhu-lab-3090-tsk/2026-10-20-classification-mae-readonly-check)
+
+Jarvis 的起步建议是：先有限范围补查旧分类源码与逐图名单，同时整理当前数据来源；恢复失败时建立结构明确的新分类基线，避免被旧模型复现无限阻塞。随后冻结按采集日期／批次隔离的数据划分，跑通五分类与蓝藻存在性输出，再构建完整三场景数据、训练三个分类专家及混合通用模型、建立逐图专家表现矩阵并适配分类 MAE，最后统一评测和导出。三个场景暂以已有低照度、弱对比、反光机制为候选，增强与裁剪需保持形态标签有效；混合模型继续只作比较基线。分类监督需从分割 IoU 改为分类错误与损失对应的选择目标。以上为本轮建议，尚未形成用户批准的具体训练协议；正式编码前还需建立远端源码版本管理与任务工作树。
 
 2026-10-09，汤少坤确认蓝藻项目的分割部分已基本完成，当前任务转为整理具体已做工作。分割阶段的工作清单、实验结果与适用范围见[分割工作整理](../research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)。这一状态仅覆盖分割部分，不将分类、面积算法、系统集成或合作方验收自动标为完成。[本人确认](conversation://lifekernel/2026-10-09-cyanobacteria-segmentation-summary)
 
