@@ -12,6 +12,9 @@ sources:
   - id: knowledge-workspace-implementation-20261020
     resource: git://darpa_fullstack/7b2850fb/frontend/components/agent-chat/workspace-panel.tsx
     author: agent:jarvis
+  - id: knowledge-original-preview-20261020
+    resource: git://darpa_fullstack/92e5fb24/frontend/components/agent-chat/knowledge-source-preview.tsx
+    author: agent:jarvis
   - id: owner-conversation-navigation-20261020
     resource: conversation://codex/01a1577f-37d1-7003-b583-6a1552b248a1
     author: human:tang-shaokun
@@ -122,11 +125,13 @@ sources:
 
 ### 知识库来源工作区（2026-10-20）
 
-汤少坤要求点击 AI 对话中的知识库结果后，在右侧工作区标签中打开内容。[本人要求](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+汤少坤要求点击 AI 对话中的知识库结果后，在右侧工作区标签中打开原件，一份原件对应一个标签页。“公告附件”等材料标签紧跟文件名，对话来源卡片也显示相同标签；来源摘要在悬停时显示。[本人要求](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
 
-正文引用和工具结果中的知识库材料链接共用工作区入口。每份材料按知识库与文档 ID 复用标签；链接携带片段 ID 时直接显示命中片段与上下文。材料、文件和子智能体共用标签栏，支持切换、关闭、放大与收起；切换会话时清理工作区选择。通用 Agent、对标应用和平行对话共用此能力，子智能体对话继承相同入口。详情复用知识库的 `DocumentDetailContent`，保留原件、正文、分段、材料信息和处理日志，布局根据面板宽度调整；详情代码按需加载。[实现依据](git://darpa_fullstack/7b2850fb/frontend/components/agent-chat/workspace-panel.tsx)
+正文引用和工具结果中的知识库材料链接共用工作区入口。每份材料按知识库与文档 ID 复用标签，标签名读取原件文件名；再次点击同一材料保留已有原件预览及阅读位置。材料、文件和子智能体共用标签栏，支持切换、关闭、放大与收起；切换会话时清理工作区选择。通用 Agent、对标应用和平行对话共用此能力，子智能体对话继承相同入口。[实现依据](git://darpa_fullstack/92e5fb24/frontend/components/agent-chat/workspace-panel.tsx)
 
-前端实现提交 `7b2850fb` 已合入开发机 `develop`，并通过统一 service 入口构建、重启 7000 前端，运行源码为 `152bd6c5`，Build ID 为 `34I4uf_db5MKKl3lFVv4b`。45 项相关回归、TypeScript、相关 ESLint 和生产构建通过；前端登录、后端文档与 OpenAPI 入口均返回 200。后端源码为 `48bf2aa3`，本轮没有修改或重启后端，也没有进行真实浏览器交互验收。[实施与验收会话](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+工作区直接展示原件与下载入口，复用知识库的鉴权资源预览；支持 PDF、图片及文本，其他格式显示下载提示。原件标题行和来源卡片复用 `DocumentTags`，通过现有文档接口读取材料类型并共享 SWR 缓存，历史来源也可显示当前材料标签。卡片的来源摘要通过文件名悬停或键盘聚焦显示，使用接口提供的摘要文本。工作区代码按需加载，只请求文档信息、资源清单和原件内容。[实现依据](git://darpa_fullstack/92e5fb24/frontend/components/agent-chat/knowledge-source-preview.tsx)
+
+首次工作区入口提交为 `7b2850fb`。本轮原件预览与来源卡片调整提交 `92e5fb24` 已合入开发机 `develop`，通过统一 service 入口构建并重启 7000 前端，运行源码为 `92e5fb24`，Build ID 为 `hpFh_hhRnmD5b7fC_1eYY`。45 项相关回归、TypeScript、相关 ESLint 和生产构建通过；前端登录、后端文档与 OpenAPI 入口均返回 200。后端源码为 `48bf2aa3`，本轮没有修改或重启后端，也没有进行真实浏览器交互验收。[实施与验收会话](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
 
 ### Sandbox 容量与技术选择（2026-10-19）
 
