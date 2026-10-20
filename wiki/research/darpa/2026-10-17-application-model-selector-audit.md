@@ -7,11 +7,24 @@ sources:
   - id: original-research-record
     resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-17-application-model-selector-audit.md"
     author: project:lifekernel
+  - id: composer-label-audit-20261020
+    resource: "command://ssh/fayu-dev-tsk/2026-10-20-composer-assistant-label-audit"
+    author: Jarvis
 ---
 
 # DARPA 应用／助手二级选择与 general 改名
 
 日期：2026-10-17，北京时间。任务来源：汤少坤要求排查 `test` 改名、`/agent` 的 application/model 二级选择，以及当前选择是否切换页面。
+
+## 输入框仅显示版本名称（2026-10-20 核查）
+
+汤少坤提出输入框似乎只显示版本，没有显示“应用 · 版本”。在 `fayu-dev-tsk` 主工作区只读核查，确认 `/agent` 输入框的助手按钮只显示“专业版”。前端为 `/home/tsk/projects/darpa_fullstack` 的 `develop@1c07a884`，后端为其独立 `darpa_backend` 仓库的 `develop@a92ee597`。
+
+- `frontend/components/agent-chat/composer-controls.tsx:34` 只渲染 `selectedAssistant?.name.zh`，没有拼接已经查到的 `selectedApplication.name.zh`。通用与对标镜鉴的顶层助手名称都为“专业版”，因此收起菜单后，仅凭该按钮无法区分应用。
+- 展开的二级菜单仍分别显示应用和助手；历史会话条目在 `frontend/components/agent-chat/agent-playground-sidebar.tsx:29` 拼接“应用 · 助手”，例如“通用 · 专业版”。
+- Git blame 显示按钮渲染逻辑来自 2026-10-17 的 `7a820e6e`。运行中前端 PID 为 `880569`，工作目录为上述仓库的 `frontend`，Build ID 为 `lIEB6wXpXIVNjoVeUUBU9`；通过端口 7000 读取当前提供的 JavaScript，确认按钮同样只使用助手名称。
+
+本次确认范围为开发机源码及其实际提供的前端构建产物，没有执行浏览器交互、修改 DARPA 代码或重启服务。
 
 ## 已确认实现
 
