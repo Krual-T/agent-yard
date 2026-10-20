@@ -1,12 +1,15 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署
-description: "test 部署与验收；2026-10-21 工具容错已合入 develop，开发后端已重启并验收，独立 PR 正在验证，test 未发布"
+description: "test 部署与验收；2026-10-21 工具容错开发后端已重启，PR #39 已发工作飞书，test 未发布"
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-19T17:41:28+08:00
+  at: 2026-10-21T02:03:07+08:00
 sources:
+  - id: tool-error-pr-39
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/39
+    author: system:codeup
   - id: tool-error-feedback-policy-20261020
     resource: conversation://codex/01a159aa-5843-7a00-8009-df655b234e10
     author: human:tang-shaokun
@@ -99,7 +102,15 @@ sources:
 
 2026-10-21，本人要求重启开发服务、创建 PR，并通过飞书接收 PR。任务状态工具恢复可用后，核对同项目活跃工作、开发主工作区、运行进程、业务状态和队列：没有运行中的 Agent 回合、评测或文档解析任务，九个 Taskiq 队列的 pending、lag 均为零。通过主工作区 `./service/backend-start.sh` 完成重启；新后端管理进程 PID 为 `2672955`，启动于 **00:46:48**，运行后端版本 `da59660a`，fullstack 版本 `ef6647fe`。10 个子进程就绪，后端 `/docs`、`/openapi.json` 和前端 `/login` 均返回 200。
 
-PR 以远端 `main` 的 `0a01dadf` 为基线，在原任务工作树中创建 `dev/agent-tool-errors-pr`，只选入修复提交，形成 `d0b7939a`；`git range-diff` 确认其补丁与开发分支上的 `5ccefae2` 一致。独立 PR 共 35 个文件，当前正在执行推送前门禁，尚未创建或发送 PR。任务工作树 `/home/tsk/projects/worktrees/darpa/agent-tool-errors/darpa_fullstack` 及嵌套后端工作树保留，等待交付后回收。本次未发布或重启 test；该测试实例上次核查版本为 `d37c5e1503e3-20261019T0850Z`。
+PR 以远端 `main` 的 `0a01dadf` 为基线，源分支为 `dev/agent-tool-errors-pr`。产品修复提交为 `d0b7939a`，`git range-diff` 确认其补丁与开发分支上的 `5ccefae2` 一致；另以 `61c5ff2b` 为恢复测试显式配置独立运行环境，并使用主、子助手均已授权的网页阅读工具验证业务错误返回。最终分支共 35 个文件，通过 48 项治理检查、1885 项业务回归，1 项按既有条件跳过，40 项 external 测试按门禁规则排除。两项真实模型验证在前述开发修复版本完成。
+
+**01:51:17** 创建 [后端 PR #39：工具失败反馈模型并保持 Agent 继续执行](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/39)，目标为 `main`，本轮未合并。**01:54:32** 已通过 `work-report` 应用机器人发送到汤少坤本人的工作飞书，返回 `ok=true`，消息 ID 为 `om_x100b624ee34574bccf56b2c33830db8`。
+
+测试配置修正以 `e9e3d90a` 同步到开发任务分支，通过 48 项治理检查和 11 项恢复测试。整合最新 develop 中的回合继续执行改动 `6295c954` 后，最终版本 `132701f8` 再次通过 11 项恢复测试，2 项 external 按规则排除，并已快进合入主工作区 develop。本次同步只增加测试修改，无需再次重启业务服务；PR 分支仍为 `61c5ff2b`。
+
+PR 回执、门禁日志和诊断证据保存在开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/agent-tool-errors-delivery-20261021/`，目录权限为 `0700`。回收前确认工作树无未交付修改、没有进程或容器挂载占用；两层任务工作树及 `/home/tsk/projects/worktrees/darpa/agent-tool-errors/` 已移除，分支和提交保留。Git 清理遇到测试只读目录后，剩余文件整体移入证据目录下的 `backend-remnants/`，可继续取回；主工作区已有 `.vscode/settings.json` 修改保持原样。
+
+本次未发布或重启 test；该测试实例上次核查版本为 `d37c5e1503e3-20261019T0850Z`。
 
 ## 当前发布状态：2026-10-19，前后端发布与验收完成
 
