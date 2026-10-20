@@ -48,7 +48,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [DARPA Agent 评测与 Langfuse 平台](wiki/projects/darpa/agent/evaluation.md) — DARPA 同一项目管理观测、题集与评测；全过程使用 eval，开发和 test 七天到期；24 道题及历史结果保留
 - [Langfuse 部署、DARPA 轨迹观察与数据保留](wiki/infrastructure/fayu-langfuse-performance.md) — Langfuse 部署与 DARPA 观测；开发机仅 development/test 七天到期，eval 保留，以及 DeepSeek 评审与 Thinking 展示
+- [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — test 部署与验收；2026-10-21 工具容错已合入 develop，37 个工具审计与回归通过，开发重启待确认占用，test 未发布
 - [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、共享对话导航、知识库材料工作区、Prompt 资源及 persona 业务定位
-- [DARPA 异步子智能体与消息投递](wiki/projects/darpa/agent/async-messaging.md) — 主子智能体异步协作、消息与 Turn 编辑，以及输入框停止/继续和取消收尾
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
