@@ -1,7 +1,7 @@
 ---
 type: Investigation
 title: DARPA 文件搜索失败与 Skill 状态文案重复
-description: 2026-10-20 定位会话边界与首次搜索初始化问题；Skill 摘要由后端输出名称、前端添加动作，不保留旧文案兼容，已更新开发环境
+description: 2026-10-20 修复独立会话边界 Prompt 与 Skill 重复动作文案，分别推进 PR；首次搜索目录初始化仍待修复
 status: stable
 generated:
   by: process:codex
@@ -30,11 +30,17 @@ sources:
   - id: frontend-skill-label-fix
     resource: command://ssh/fayu-dev-tsk/git/darpa_fullstack/060fa9b1
     author: process:codex
+  - id: session-context-prompt-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/34
+    author: process:codex
+  - id: frontend-skill-label-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13
+    author: process:codex
 ---
 
 # DARPA 文件搜索失败与 Skill 状态文案重复
 
-2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，按汤少坤要求修复了 Skill 阅读文案，已合入开发机 `develop` 并更新开发前后端。会话边界 Prompt 与首次搜索目录初始化尚未修改；测试机尚未发布这次修复。
+2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，修复了 Skill 阅读文案，并在独立工作树修改会话边界 Prompt。两项均已合入开发机 `develop`；Skill 文案已更新开发服务，Prompt 正等待服务更新。首次搜索目录初始化仍未修改，测试机尚未发布这次修复。
 
 ## 会话与版本
 
@@ -52,6 +58,8 @@ sources:
 
 实际 Prompt 只在“所处环境”中说明“你与用户不共享内部工作区”；环境消息仅给出时间与 `/任务资料/工作区`。其中没有明确说明顶层会话之间的文件隔离、其他会话历史不可读取，也没有提供检索其他会话历史的工具。角色 Prompt 的“结合用户消息、历史上下文和已有材料理解需求”没有限定历史范围。
 
+本人随后提供仍显示“沿用此前讨论的项目”的截图，并询问是否由 Skill 导致。补查当前源码：“科技项目发现与对标分析”和“调研分析”Skill 只要求按信息缺口澄清，没有此选项模板；`ask_user_question` 接收模型生成的选项，只要求每题 2–4 项，没有要求提供第三项“沿用”。源码支持将主要缺口定位在环境边界与“历史上下文”的范围说明；追加截图尚未取得对应 Trace，不能据此断言该次生成实际读取了哪些 Skill。
+
 源码中，`AgentSessionThread.resolve_sandbox_id()` 默认返回当前 Thread ID；会话文件按该标识定位。模型可以使用当前会话已注入的消息。这里缺少的是对其他独立会话文件和历史的访问能力，不能扩大为完全没有当前会话历史。
 
 对应入口均在开发机后端 `/home/tsk/projects/darpa_fullstack/darpa_backend/`：
@@ -60,6 +68,21 @@ sources:
 - `app/modules/agent/harness/runtime_context/context_factory.py:206`：环境消息只渲染时间与工作目录。
 - `app/modules/agent/applications/benchmarking/assistants/main/prompts/zh.md:25`：理解需求与澄清。
 - `app/modules/agent/sessions/repositories/agent_session_thread_repository.py:37`：顶层会话的 Sandbox 标识。
+
+### 会话边界 Prompt 修复与验证
+
+汤少坤确认修改方案，并要求使用独立工作树，与 Skill 文案 PR 同时推进。后端提交 `c595d99e` 在上述两个 Prompt 的原有语义位置修改：
+
+- 共享环境说明以独立会话为边界，工作区互相隔离，可以使用当前会话提供的消息、文件和工具结果，无法直接访问其他独立会话的历史和工作区。
+- 对标助手从当前实际可见的材料理解需求，需要选择已有项目时列出实际出现的项目名称，缺少信息时询问项目名称或技术方向。
+
+共享规则由 general、benchmarking 和内置研究、写作、数据分析角色使用；边界针对其他独立的用户会话，同一任务内已经提供的历史和共享工作区继续可用。Skill 正文没有重复增加这条规则。
+
+提交与推送门禁分别通过 88 项相关测试和 48 项治理检查。五次真实模型调用使用正式 Prompt、Skill 清单及工具定义：原始模糊请求识别到没有项目名称；已有 FRANC、OPTIMA 时按名称检索；提到其他会话时明确工作区不互通。进一步要求先选择项目时，无项目信息的输入得到“提供名称或技术方向”的澄清，已有候选的输入准确得到 FRANC、OPTIMA、IP2 三个选项，均未出现没有依据的“沿用此前项目”。
+
+这些采样只观察首次非 Skill 工具调用或澄清选项，没有执行完整检索、用户选择后的恢复或跨会话文件访问，不能保证所有模型输出。证据保存在开发机任务工作树 `.test-impact/session-context-eval/`，项目记录为后端 `docs/experience/benchmarking-application.md`。
+
+独立 [Prompt PR #34](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/34) 以 `main` 为目标，只包含两个 Prompt、Changelog 和实施记录。开发分支合入提交为 `a92ee597`。
 
 ### 三次搜索均因工作区目录尚不存在而失败
 
@@ -101,4 +124,5 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 - 前后端均在 `fayu-dev-tsk` 的任务分支 `dev/skill-read-label` 完成提交，并快进合入各自的 `develop`。开发前端完成生产构建和 TypeScript 检查，前后端通过统一入口重新启动；运行源码分别为 `060fa9b1` 与 `44cff99b`。
 - 开发机 `http://127.0.0.1:7000/login`、`http://127.0.0.1:7006/docs` 和 `/openapi.json` 均返回 HTTP 200，后端进程状态正常。
 - 门禁执行期间，共享 `sandbox-squid-proxy` 的配置挂载指向任务工作树；回收时确认配置内容一致，已通过主工作区 Compose 重新创建代理，挂载恢复为主工作区路径，健康状态为 `healthy`。后续工作树回收仍需检查共享容器的挂载来源。
-- 本次未推送中央远程，也未发布测试机。Prompt 修改入口为后端 `app/modules/agent/harness/prompts/shared/zh/working_with_user.md` 的“所处环境”段；搜索目录初始化仍需单独修复。
+- 前端分支已推送并创建 [Skill 文案 PR #13](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13)。后端独立工作树的推送门禁已通过 711 项测试，但推送进程随后以 141 退出，远端分支没有创建；已加 SSH 保活设置重新推送，仍在执行门禁。
+- Skill 文案采用前后端配套 PR；会话边界采用独立后端 PR。测试机尚未发布，首次搜索目录初始化仍需单独修复。
