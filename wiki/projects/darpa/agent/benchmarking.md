@@ -6,6 +6,15 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: citation-prompt-history-datgs-20260831
+    resource: git://datgs-backend/49702cc8/server/agent_runtime/prompts/write/zh/sub_agent/research_specialist.md
+    author: process:codex
+  - id: citation-prompt-expression-reference-20261020
+    resource: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+    author: organization:anthropic
+  - id: citation-html-cite-semantics-20261020
+    resource: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-cite-element
+    author: organization:whatwg
   - id: citation-table-diagnosis-backend-20261020
     resource: git://darpa_backend/3980beac/app/modules/agent/
     author: process:codex
@@ -259,4 +268,16 @@ DATGS 的 `list_doc_chunks`（`document_tools.py:257`）只深读，不入账或
 
 **Prompt 存在可具体化的要求，尚无证据证明存在引用禁令冲突。** 当次主助手预装配快照包含共享规则的“就近引用、保留必要条件”和主助手的“条件靠近结论、摘要保留判断边界”。研究者规则按运行版本的继承关系核对，要求保留程度、范围、真实 index、摘录和定位。比较分析 Skill 已明确保留数值限定词和联合指标含义，但公开读取记录无法证明本次实际读到对应 reference，研究者没有读取 Skill 的工具调用。保存的 Prompt 属于 `production_bundle_preflight`，不等于完整原始模型请求，也不含子助手完整 Prompt 快照。
 
-建议在共享引用规则原位置明确摘要、表格和交接材料的适用范围，引用放在对应事实所在的单元格或行内。指标改写规则继续集中于现有比较分析 Skill，具体说明压缩后仍需保留每项指标的对象、数值边界及条件，组合方式未定义时保留原词；同时核对执行比较任务的角色是否实际读取该段。此为待验证建议，尚未实施；后续同条件模型对照应分别核对表格事实引用覆盖和原文语义，不能只统计 citation 数量或以 `verify_citations` 成功代替内容判断。
+后续模型对照应分别核对表格事实引用覆盖和原文语义，不能只统计 citation 数量或以 `verify_citations` 成功代替内容判断。指标改写规则继续集中于现有比较分析 Skill，并核对执行角色是否实际读取相关内容。引用指令的重写方向由本人随后明确，见下节；产品 Prompt 尚未修改。
+
+### 引用指令的表达与格式
+
+2026-10-20，汤少坤指出已实现的共享引用指令表达过于机械，要求使用自然语言，并明确希望先交代动机：让用户知道信息有出处；再说明 Agent 应怎样引用、系统会怎样展示。本人要求参考 DATGS，并询问 `citation`、`cite` 及更适合 Agent 的格式。此要求不能仅以缩短原有条款或继续枚举输出场景代替。
+
+在 DATGS 历史提交 `49702cc8`（2026-08-31）的 `prompts/write/zh/sub_agent/research_specialist.md:53` 找到对应原文：“为了让用户清楚了解信息来源，并让系统正确解析和渲染引用，实际调用检索工具并获得可引用来源后，必须使用搜索结果提供的 `<citation ... />` 格式。事实性陈述应在同句或紧随其后放置对应标签”。当前后端 `38ebda93` 的对应规则已使用 `index`、`desc` 简写，这段动机说明已不在当前对应位置。
+
+格式核查结论：DATGS 与 DARPA 的后端补全、前端解析和文档导出均使用自闭合的 `<citation index="17" desc="引用内容的简要说明" />`。两者后端都要求 `index` 为正整数且存在 `desc`。DARPA 明确把 `<cite>` 识别为错误标签：聊天展示清理它，正式文件校验返回 `malformed_citation`。`cite` 当前不能作为别名使用。`desc` 在 DATGS 通用聊天中用于引用浮层，在 DARPA 的文档脚注生成中也有实际用途，省略它需要另行调整代码和产品行为。
+
+显示形式以实际实现为准：DATGS 前端 `1b082a95` 的通用聊天及 Markdown 预览通过来源标题链接和浮层展示 citation；DARPA 前端 `e625148c` 的聊天及 Markdown 预览将其转换为可点击的 `[编号]`，未加上标样式。DARPA 的 DOCX/PDF 导出另将引用转换为脚注。现有引用指令应写“可点击的来源引用”；若产品要求统一上标，需要同步修改展示，不能只在 Prompt 中宣称已有此行为。
+
+建议保留 `citation`，通过动机、一个完整句子中的引用示例和简短字段说明表达规则。尚无同条件模型实验支持 `cite` 比 `citation` 更容易遵守。WHATWG 的 `<cite>` 表示作品标题；Anthropic 官方 Prompt 指南建议说明动机、使用清晰一致的标签名并提供相关示例，这些建议不构成特定标签名在 DARPA 所用模型上更优的证据。Markdown 脚注等形式可以作为协议候选，但当前链路并不将其作为来源账本引用解析。本轮仅核查和讨论，未修改产品代码或 Prompt。
