@@ -1,0 +1,74 @@
+/* LifeKernel: VS Code 1.133.0, Linux, window.controlsStyle=custom. */
+.monaco-workbench.linux .part.titlebar:has(.window-icon) .window-controls-container {
+  position: absolute;
+  inset: 0 auto auto 8px;
+  width: 66px !important;
+  height: 100%;
+  gap: 2px;
+  align-items: center;
+  background: transparent !important;
+}
+.monaco-workbench.linux .part.titlebar:has(.window-icon) .titlebar-left {
+  padding-left: 80px;
+}
+.monaco-workbench.linux .part.titlebar:has(.window-icon) .window-appicon {
+  display: none;
+}
+.monaco-workbench.linux .part.titlebar .window-controls-container > .window-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px !important;
+  height: 100%;
+  background: transparent !important;
+}
+.monaco-workbench.linux .part.titlebar .window-icon::before {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #0002;
+  border-radius: 50%;
+  color: transparent;
+  font: 600 12px/1 sans-serif;
+}
+.monaco-workbench.linux .part.titlebar .window-controls-container:hover .window-icon::before {
+  color: #0009;
+}
+.monaco-workbench.linux .part.titlebar .window-icon:active::before {
+  filter: brightness(.85);
+}
+.monaco-workbench.linux .part.titlebar .window-icon.window-close {
+  order: -1;
+}
+.monaco-workbench.linux .part.titlebar .window-icon.window-close::before {
+  content: "×";
+  background: #ff5f57;
+}
+.monaco-workbench.linux .part.titlebar .window-icon.window-minimize::before {
+  content: "−";
+  background: #febc2e;
+}
+.monaco-workbench.linux .part.titlebar .window-icon.window-max-restore::before {
+  content: "";
+  background: #28c840;
+}
+.monaco-workbench.linux .part.titlebar .window-icon.window-max-restore {
+  position: relative;
+}
+.monaco-workbench.linux .part.titlebar .window-icon.window-max-restore::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  background: #0009;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1H6L1 6ZM9 9H4L9 4Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  opacity: 0;
+}
+.monaco-workbench.linux .part.titlebar .window-controls-container:hover .window-max-restore::after {
+  opacity: 1;
+}

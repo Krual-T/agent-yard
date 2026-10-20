@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：Stop 兜底与 SQLite 状态
-description: 本机 0.5.7 已限定主智能体并刷新实际宿主；RustFS 与公共 T0 的真实成功回执均已入库，Stop 正常结束
+description: "本机 0.5.8 只维护持久主会话；上游 PR #1 已汇总工具兼容、成功确认、Stop 兜底与 SQLite 生命周期，54 项测试通过，等待审阅"
 tags: [codex, plugin, titles, workflow]
 status: stable
 sources:
@@ -59,11 +59,22 @@ sources:
   - id: main-agent-only-approval
     resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
     author: human:tang-shaokun
+  - id: side-chat-filter-fix
+    resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
+    author: agent:jarvis
+  - id: upstream-scope-fix-pr
+    resource: https://github.com/znbsf/codex-task-title-organizer/pull/1
+    author: agent:jarvis
+  - id: upstream-combined-pr-request
+    resource: conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe
+    author: human:tang-shaokun
 ---
 
 # Codex 对话标题插件：Stop 兜底与 SQLite 状态
 
-截至 2026-10-19 19:53，本机已安装 `0.5.7+local.20261019` 并刷新实际活动宿主，标题维护只对主智能体生效。此前在 0.5.6 上刷新实际宿主后，已观察到 RustFS 与公共 T0 的真实成功回执入库、Stop 正常结束。之前的升级只刷新了独立验证进程，活动线程的回执监听没有随之生效；详细证据与最新主智能体范围见文末两节。
+截至 2026-10-20 09:40，本机已安装 `0.5.8+local.20261020`，补齐临时侧聊过滤，只维护持久主会话标题。0.5.7 只识别了子智能体，侧聊没有相同身份字段，仍会触发提醒；本轮已刷新承载已确认侧聊的实际宿主，尚未观察该用户侧聊后续的完整交互。此前在 0.5.6 上刷新实际宿主后，已观察到 RustFS 与公共 T0 的真实成功回执入库、Stop 正常结束。相关修复、验证和生效边界见文末记录。
+
+同日按本人要求，将本地通用修复汇总到插件上游的同一份 [PR #1](https://github.com/znbsf/codex-task-title-organizer/pull/1)，包含作用范围过滤、App/TUI 工具兼容、成功确认与 Stop 兜底、SQLite 状态生命周期和升级说明。当前共 2 个提交、10 个文件，54 项测试通过；GitHub CI 待维护者批准运行，PR 待审阅。本机安装继续使用上述 0.5.8。
 
 2026-10-10，汤少坤要求完整接入调研中的第一个项目 `znbsf/codex-task-title-organizer`，同时接入 Fayu 开发机。明确采用原版先用一段时间，从使用感受中判断需要哪些个性化，不先按 Jarvis 的设想简化或重写规则。本次没有约定试用结束日期，也没有创建定期维护任务。[本人要求](conversation://codex/01a1251f-54db-77f1-b81a-ad4e2f9d6a0b)
 
@@ -279,6 +290,36 @@ sources:
 新增两项回归先在旧实现复现默认角色、探索角色创建状态，以及已有子线程状态被更新的问题；修改后全部 51 项测试通过，Skill 校验通过。独立原生 app-server 的临时主会话调用模拟标题工具后，Stop 仅执行一次，临时数据库为 `done = 1, state_json = NULL`，确认主智能体未被误过滤。子智能体分支以原生字段的事件回放验证，没有为测试启动实际子智能体任务；前节两条真实对话验收发生于 0.5.6。
 
 提交 `949e26b` 已合入本机市场仓库 `main`，原生插件 CLI 安装 0.5.7，缓存与源码一致。三个 Hook 的命令及 matcher 未变，实际宿主返回它们均启用、受信任并指向 0.5.7；19:53 对同一活动宿主再次执行空编辑的配置热刷新，返回成功。Fayu 安装保持原状。回退可在本机恢复并安装 `fef3527` / 0.5.6，再刷新实际宿主；已有标题与 SQLite 完成标记保留，但会失去子智能体过滤。
+
+## 2026-10-20 补齐侧边临时聊天过滤（0.5.8）
+
+本人反馈“这 hook 好像还是会在侧边聊天触发”，继续沿用“只对主智能体生效”的要求。桌面 App 创建侧边聊天时使用 `ephemeral: true` 的临时分支，不带线程式子智能体的 `agent_id`、`agent_type`；它结束时仍触发普通 `Stop`。0.5.7 仅过滤子智能体身份，因此遗漏侧聊。上一节原生探针使用的也是临时会话，只证明当时没有被子智能体分支过滤，未覆盖持久主会话与侧聊之间的区别。[本人反馈与排查](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
+
+实际活动宿主的原生只读 API 确认会话 `01a15493-f086-7b80-83ee-67df43807248` 为 `ephemeral = true, path = null`。插件自有数据库却已为其记录 `prompt_count = 2`、`fired_thresholds = [2]`、未确认标题和 Stop 补做标记。宿主 Hook schema 与本地原生实验共同确认：临时会话的 `transcript_path` 为 `null`，持久会话有记录路径。没有读取临时会话正文；原生 API 明确不支持读取它的持久回合历史。
+
+本机任务分支提交 `7530f00` 已快进合入插件市场仓库 `main`，并通过原生插件 CLI 安装为 `0.5.8+local.20261020`。脚本在打开配置或数据库之前跳过 `transcript_path` 为 `null` 或缺失的事件，保留原有子智能体过滤。三类事件均不计数、不记回执、不发提醒；旧版已经创建的侧聊状态也不会再更新或导致补做。只判断宿主元数据，不读取或保存路径及聊天内容。Skill 同时要求侧聊跳过继承的标题维护提醒；持久主会话的成功放行、2/4/10 节奏和技能链接话术保留。
+
+新增回归在旧版复现后，全部 54 项测试通过，Skill 格式校验通过。在隔离 app-server 中使用本地模拟模型和真实临时会话，将检查点临时设为 1：0.5.7 不调用标题工具时仍续跑补做，模型请求与 Stop 均为 2 次；0.5.8 同场景只请求 1 次、Stop 只执行 1 次且不创建插件数据库。另一路模拟成功标题回执的原生实验确认 `PostToolUse` 也被跳过。主会话检查与成功回执行为由现有单元测试覆盖。这些实验没有唤醒用户侧聊、修改真实标题或写入真实插件状态。
+
+安装缓存与合入源码逐文件一致。北京时间 09:40，确认目标侧聊仍在 Unix daemon 的 `thread/loaded/list` 后，对该实际宿主执行 `config/batchWrite` 的空编辑刷新，返回 `status = ok`；三个 Hook 均启用、受信任，定义指向 0.5.8。Hook 命令与 matcher 未变，不需要新信任记录。另一个承载当前主对话的 stdio app-server 未确认刷新；没有重启活动 Codex，也不把独立原生验证或此次刷新表述成所有进程及用户侧聊的完整验收。Fayu 安装未改。
+
+回退可恢复并安装 `949e26b` / 0.5.7，再刷新实际宿主；无需删除 SQLite，但会重新带回临时侧聊触发问题。
+
+## 2026-10-20 向插件上游提交 PR
+
+本人提出“给官方提个 pr 怎么样”，最初以 `4d01fff` 向插件维护者仓库提交范围过滤修复，包含 4 个文件，28 项测试通过。本人随后指出尚有其他改动，最终明确选择“合在 PR1……比较省心”。因此扩展原 PR，没有创建额外 PR，也没有改写已经发布的提交。[本人请求与范围选择](conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe)
+
+当前 [PR #1：Verify title writes and recover missed checks in persistent main tasks](https://github.com/znbsf/codex-task-title-organizer/pull/1) 以维护者 `main` 的 `50ee5fd` 为基线，来源是本人公开 fork `Krual-T/codex-task-title-organizer` 的 `dev/upstream-title-scope`。追加提交 `e7a9d82` 后，GitHub 已确认共 2 个提交、10 个文件，状态 `OPEN`、非草稿。
+
+- **执行范围与工具兼容**：只处理持久主会话，跳过子智能体和临时侧聊；支持 App/TUI、MCP 和原生扁平工具名，并校验当前对话 ID、目标标题和无错误结果。
+- **成功确认与 Stop 恢复**：实际结束回合的成功回执直接放行，兼容无新用户输入的续跑；真正缺确认或写入失败时，每轮最多补做一次。保持默认 2/4/10 节奏，末次检查即使文字相同也需确认。
+- **状态与升级**：使用插件自己的 SQLite，懒导入旧 JSON 并保留回退快照；最终成功后仅留完成标记。安装说明补充 Hook 信任审查及承载实际任务的 app-server 配置刷新。
+
+公开补丁保留上游 `0.5.0+codex.20260902073352` 版本号，变更统一写入 `Unreleased`；提示采用英文并保留动态生成的直接 Skill 链接。没有发布本地版本标签、私人历史或本机路径。原 PR 的单个子智能体身份字段覆盖保留，并补充普通 Stop 事件过滤。
+
+完整分支在本机 Linux / Python 3.12.3 上通过全部 54 项测试、编译、Skill 校验及 `git diff --check`。隔离 app-server 的两条临时侧聊实验分别不调用、调用一次模拟标题工具，均不生成插件状态且只执行一次 Stop；持久主会话行为由单元测试覆盖。本轮没有更新本机安装、修改 Fayu 或重启活动 Codex。
+
+新提交的 [test 工作流](https://github.com/znbsf/codex-task-title-organizer/actions/runs/39358744066) 仍为 `action_required`，等待维护者批准运行，不能把本地通过表述成 GitHub CI 已通过。后续处理评审继续使用 `/home/Shaokun.Tang/Projects/worktrees/codex-task-title-organizer/title-upstream-pr`，分支 `dev/upstream-title-scope`，跟踪 `fork/dev/upstream-title-scope`。该工作树保留用于尚未合入的 PR；原计划拆分 PR 的 `title-upstream-series` 工作树没有改动或外发成果，已回收，分支保留。
 
 ## 维护与退出
 

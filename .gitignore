@@ -33,6 +33,7 @@
 # Ignore any future machine-local Codex state unless it is explicitly allowed.
 .codex/*
 !.codex/config.toml
+!.codex/task-title-organizer.json
 !.codex/agents/
 .codex/agents/*
 !.codex/agents/technical_design_reviewer.toml

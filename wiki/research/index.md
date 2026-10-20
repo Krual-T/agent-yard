@@ -9,9 +9,11 @@
 * [embodied-feedback-agent](embodied-feedback-agent/)
 * [favorites](favorites/)
 * [industrial-agents](industrial-agents/)
+* [kde-macos-customization](kde-macos-customization/)
 * [lifekernel-object-storage](lifekernel-object-storage/)
 * [lifekernel-periodic-review](lifekernel-periodic-review/)
 * [lifekernel-template-upstream](lifekernel-template-upstream/)
+* [linux-input-method-trends](linux-input-method-trends/)
 * [system-prompts](system-prompts/)
 
 ## 文档

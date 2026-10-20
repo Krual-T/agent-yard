@@ -7,11 +7,26 @@ sources:
   - id: original-research-record
     resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-17-application-model-selector-audit.md"
     author: project:lifekernel
+  - id: composer-label-audit-20261020
+    resource: "command://ssh/fayu-dev-tsk/2026-10-20-composer-assistant-label-audit"
+    author: Jarvis
 ---
 
 # DARPA 应用／助手二级选择与 general 改名
 
 日期：2026-10-17，北京时间。任务来源：汤少坤要求排查 `test` 改名、`/agent` 的 application/model 二级选择，以及当前选择是否切换页面。
+
+## 输入框显示应用与版本（2026-10-20）
+
+汤少坤确认将 `/agent` 输入框的助手按钮改为“应用 · 版本”，当前代码显示“通用 · 专业版”或“对标镜鉴 · 专业版”。`frontend/components/agent-chat/composer-controls.tsx:34` 直接使用已选应用与助手的中文名称，展开菜单的应用／助手层级、业务 ID 与已有会话锁定规则保持原样。
+
+在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/composer-application-label/darpa_fullstack` 的 `dev/composer-application-label` 分支完成，提交 `b7fe175b` 已快进合入主工作区 `develop`。只修改按钮文字及现有真实集成测试的两处预期；后端源码为 `a92ee597`，本轮没有后端修改。
+
+TypeScript、相关 ESLint 和差异检查通过。复用现有真实 FastAPI、独立 PostgreSQL、Redis、React/JSDOM 入口，10 个集成场景全部通过（Pytest 入口 1 项通过，125.58 秒），其中确认浏览另一个应用时保留当前选择、提交新助手后显示对应应用名称，以及草稿、附件和设置保留。没有执行浏览器视觉验收。
+
+前端构建与重启暂缓：同一开发实例的评测页面正在被另一个任务查看。主工作区保留原有 `.vscode/settings.json` 修改；任务工作树等待服务更新后回收。
+
+修改前的只读核查：`develop@1c07a884` 的按钮只渲染助手名称，两个应用因此都显示“专业版”；该逻辑来自 2026-10-17 的 `7a820e6e`。端口 7000 实际提供的前端 JavaScript 与源码一致。展开菜单可见应用，历史条目已有“应用 · 助手”名称。
 
 ## 已确认实现
 

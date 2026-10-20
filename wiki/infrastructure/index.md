@@ -5,4 +5,4 @@
 * [设备与访问](devices-and-access.md) - 汤少坤的个人设备、服务器访问身份与 Tailscale 节点映射
 * [Langfuse 部署、DARPA 轨迹观察与数据保留](fayu-langfuse-performance.md) - Langfuse 开发与生产部署、DARPA 轨迹接入、七天保留，以及开发机 DeepSeek Thinking 展示修复
 * [Fayu 开发机磁盘容量排查与清理](fayu-storage-capacity.md) - 2026-10-18 累计清理 73 个工作树，根盘可用空间由 2.2 GiB 恢复至 34.4 GiB；共享代理配置已迁回主工作区
-* [ThinkPad KDE 桌面迁移排查](thinkpad-kde-desktop.md) - 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
+* [ThinkPad KDE 桌面迁移与美化](thinkpad-kde-desktop.md) - Plasma 5.27 的 Mac 风格配置与回退；圆角应用切换器、中文苹果菜单已启用，Chrome 与 VS Code 红黄绿已验证，Codex 待重开验收

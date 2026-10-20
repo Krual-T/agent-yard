@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 汤少坤学校侧蓝藻项目的范围、职责、验收期限及其与毕业论文创新点的关系
+description: 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，旧权重加载与单图推理通过，数据划分待重建
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -10,6 +10,15 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: color-clustering-segmentation-idea-20261020
+    resource: conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4
+    author: human:tang-shaokun
+  - id: classification-mae-resumption-20261020
+    resource: conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3
+    author: human:tang-shaokun
+  - id: classification-mae-readonly-check-20261020
+    resource: command://ssh/hhu-lab-3090-tsk/2026-10-20-classification-mae-readonly-check
+    author: lifekernel-agent
   - id: mae-v2-annotation-ambiguity-reflection-20261018
     resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
     author: human:tang-shaokun
@@ -192,6 +201,12 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 当前规划任务
 
+**2026-10-20，本人继续推进蓝藻分类 MAE，已要求把六步计划记入本地待办并开始第一步。** 同一会话中，本人提供 `train_cls_convnextv2_crop.ipynb`；已确认其中模型定义和配置与旧分类权重兼容，并完成严格加载及单图推理。[本人要求](conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3)
+
+实际开发主机仍为 `hhu-lab-3090-tsk` / `R740`，项目 `/home/tsk/projects/cyanobacteria_mae` 仍不是 Git 仓库。分类源码已由本人附件恢复，数据清单已建立；来源未知样本和历史划分仍待处理。最新核验结果、notebook 日志与旧成绩的数据差异、逐图来源信息和归档入口统一见[分类源码恢复与数据盘点](cyanobacteria/classification-recovery.md)。本轮没有修改远端源码、原始数据或权重，没有启动训练。
+
+六步顺序已进入[本地待办](../../TODOS.md)：恢复分类基础，固定划分并跑通单模型，构建完整三场景数据，训练三个分类专家与混合基线，适配分类 MAE，最后统一测试与导出。当前只启动第一步；三个场景暂以已有低照度、弱对比、反光机制为候选，具体增强和训练协议尚未冻结。混合模型只作比较基线；正式编码前建立远端源码版本管理与任务工作树。
+
 2026-10-09，汤少坤确认蓝藻项目的分割部分已基本完成，当前任务转为整理具体已做工作。分割阶段的工作清单、实验结果与适用范围见[分割工作整理](../research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)。这一状态仅覆盖分割部分，不将分类、面积算法、系统集成或合作方验收自动标为完成。[本人确认](conversation://lifekernel/2026-10-09-cyanobacteria-segmentation-summary)
 
 下文保留此前的阶段规划与执行约束，后续行动以上述最新状态为准。
@@ -213,6 +228,10 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 2026 年 10 月 3 日，汤少坤要求以后的训练与评测报告同时报告背景和 mIoU。后续统一列出前景 IoU、背景 IoU、两类平均 mIoU，并标明验证／测试范围；mIoU=(前景 IoU+背景 IoU)/2，不与逐图平均 IoU 混称。此要求改变报告展示，不改变当前以前景 IoU 早停选模的规则。[本人要求](conversation://lifekernel/2026-10-03-background-miou-reporting)
 
 2026 年 10 月 7 日，汤少坤明确要求后续不再报告选择方差，只提供对判断和行动最有用的信息与数据对比；随后指出应关注理论上限，质疑将直接场景路由放在主要对比位置。后续主报告优先呈现实际路由、混合通用基线、三专家理论上限，在整体及三个场景上报告三类 IoU、相对混合模型的差值、距上限的差距，并标明验证／测试范围。固定单专家结果用于判断路由是否带来选择收益；直接场景路由仅作必要时解释性能监督价值的辅助对照。详细诊断仅在解释问题或决定下一步确有必要时展开，不例行罗列方差或置乱统计。[本人要求](conversation://lifekernel/2026-10-07-cyanobacteria-actionable-reporting)
+
+## 后续分割想法：颜色自动聚类
+
+2026-10-20，汤少坤提出一个留待以后尝试的蓝藻分割想法：“我觉得通过颜色自动聚类可以比较完美的找出蓝藻区域。”本次要求先记录，后续再开展。预期效果属于本人的研究设想，尚待实验验证。[本人想法](conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4)
 
 ## MAE 命名
 

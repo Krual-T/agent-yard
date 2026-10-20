@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-conversation-navigation-20261020
+    resource: conversation://codex/01a1577f-37d1-7003-b583-6a1552b248a1
+    author: human:tang-shaokun
+  - id: conversation-navigation-implementation-20261020
+    resource: git://darpa_fullstack/7c0f2d37/frontend/components/agent-chat/conversation-navigation.tsx
+    author: agent:jarvis
   - id: sandbox-capacity-source-inspection-20261019
     resource: command://ssh/fayu-dev-tsk/2026-10-19-sandbox-capacity-inspection
     author: agent:jarvis
@@ -82,6 +88,7 @@ sources:
 | `AgentChatPage` 与 `useAgentChat` | 共用会话、流式事件、文件及智能体导航；页面允许应用覆盖欢迎区、建议问题、消息列表和输入框 |
 | 应用配置与输入区域 | `/agent` 从后端目录取得应用、助手名称与能力；`applications.ts` 保留专用页面配置。`ConversationInput` 连接共享草稿逻辑与提问卡片，`ChatComposer` 通过 children 组合智能体、联网和知识库控件 |
 | 工作区交互 | `useChatWorkspace` 共用文件打开、子智能体选择、标签切换与切换会话后的状态清理；页面分别决定布局 |
+| 消息导航与滚动 | `MessageList` 统一装配导航，`ConversationViewport` 提供所属容器，`useConversationScroll` 管理定位、历史阅读位置和自动跟随；每个对话实例独立维护阅读状态 |
 | `ToolPresenter` 与 26 个工具类 | 解释每种工具公开输入、输出和业务结果；通过 `getOutcome/getSummary/getDetails/getHover/getAction/getPlacement/getGroupContribution` 生成结构化展示与组贡献 |
 | 工具注册表与 React View | 注册 `{ presenter, View }`；组件负责布局、样式与交互，应用可覆盖 View，语义和公开边界共用 |
 | 智能体引用 | 按真实 ID 显示后端公开类型名称、稳定实例后缀、任务简述和当前状态，点击选择对应工作区 |
@@ -93,11 +100,19 @@ sources:
 
 2026-10-16，本人要求单工具在执行中也说明具体对象，并确认“正在等待〈资料调研专家 A〉完成工作”的文案。文件显示公开文件名，知识资料显示授权后取得的标题，搜索显示公开主题，命令显示业务用途；失败和停止保留对象，批量部分成功只用成功资料作为代表。此摘要由 `ToolPresenter` 共用，独立工具行、展开内容和并发轮播保持相同语义。标题通过现有 Cell 更新并保留到历史，使用现有数据库结构。字段、示例与实施状态见[单工具具体对象记录](../../../research/darpa/2026-10-16-tool-group-summary-design.md#单工具的具体对象2026-10-16)。[本人确认](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
 
-后端实时和历史返回紧凑摘要，展开后才通过授权详情接口分页读取，每页 20 条；内部 prompt、协作通信正文及原始日志不进入普通客户端。文件保留既有公开路径和预览能力。网页图标只从已授权来源站点读取固定 `favicon.ico`，限制公共 IP、大小、超时及并发，缓存后提供；失败显示通用网站图标。前端按最近 20 轮分段挂载，历史网络请求尚未改成分页。
+后端实时和历史返回紧凑摘要，展开后才通过授权详情接口分页读取，每页 20 条；内部 prompt、协作通信正文及原始日志不进入普通客户端。文件保留既有公开路径和预览能力。网页图标只从已授权来源站点读取固定 `favicon.ico`，限制公共 IP、大小、超时及并发，缓存后提供；失败显示通用网站图标。2026-10-20 核查时，主会话历史已使用每页三轮的分页读取；未提供分页回调的消息列表按最近 20 轮分段挂载。
 
 首次工具展示改造完成时，开发环境运行前端 `d146b74c`、后端 `560f5b93`，两个 HTTP 入口正常；后续工作区和启动修复版本见相应记录。前端 16 项行为测试、TypeScript、相关 ESLint 和生产构建通过；后端门禁 governance 44 passed、业务 557 passed／5 deselected。真实页面已验证：回复中上滑暂停、仅手动滑到底部就恢复并持续跟随到结束；圆形按钮省略号 hover 变箭头；连续工具折叠、同类型双智能体分别跳转、文件预览、稿件检查摘要，以及历史来源 20+16 分页。当次开发机外网站点 DNS 解析超时，真实网页图标验收确认的是通用图标回退；沙箱命令调用也返回不可用，文件读写与稿件检查正常。这两项环境现象不视为全功能通过。图片用途分类仍缺少可靠字段，保留公开图片引用。
 
 2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../../../research/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
+
+### 共享消息导航（2026-10-20）
+
+汤少坤要求把截图中的对话导航做成底座能力，通用 Agent、对标应用和平行对话共同生效，并明确这是开发架构的要求。[本人要求](conversation://codex/01a1577f-37d1-7003-b583-6a1552b248a1)
+
+三个入口共用 `MessageList`，由它从当前 `ChatTurn[]` 派生每条公开用户消息的导航条目。`ConversationNavigation` 通过 portal 挂在所属 `ConversationViewport`，提供刻度、提问及公开回复预览、当前位置和键盘定位。`useConversationScroll` 负责跳转并暂停自动跟随，历史加载沿用已有分页与位置恢复。每个对话独立维护阅读状态，业务页面无需增加应用分支；子智能体列表保留原有布局。存在更早历史时直接显示导航，使每页三轮的首次加载也能使用历史入口。
+
+前端实现提交 `7c0f2d37`、验证文档提交 `1c07a884` 已合入开发机 `develop`，并通过统一 service 入口构建、启动 7000 前端，运行源码为 `1c07a884`。后端源码为 `44cff99b`；前端登录、后端文档与 OpenAPI 入口均返回 200。48 项相关回归、TypeScript、ESLint 和生产构建通过；正常浏览器已连通开发入口，但停留在登录页，导航交互尚未验收。设计与验证范围见仓库 `frontend/components/agent-chat/conversation-navigation.md`。[实现依据](git://darpa_fullstack/7c0f2d37/frontend/components/agent-chat/conversation-navigation.tsx)
 
 ### Sandbox 容量与技术选择（2026-10-19）
 
@@ -195,9 +210,7 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 
 ## 平行对话
 
-2026-10-14 按本人要求回查与刘洋的聊天，恢复 `persona` 的业务背景：刘洋在 10 月 8 日说明正式名称为“平行对话”，用户从组织结构图中选择人物，站在 DARPA 局长或办公室负责人的角度回答问题。同日分享的《顾问 agent 与可插拔 soul 方案》提出共用一个顾问 Agent，人物的身份、判断方式、表达习惯和已知观点由各自 soul 提供，references 按需查阅，并结合联网核实当前事实。本人随后确认文档定位：用户选择 DARPA 人物作为咨询顾问，围绕自己的问题交流；应用结合公开资料、判断框架与表达习惯回答，按需查阅资料、联网或调研；已知事实和观点需要依据，新情境判断属于人物视角推演。该描述已写入 `persona/AGENTS.md`。
-
-本人在 10 月 9 日的方案反馈中明确：人物资源放在 `app/modules/agent/harness/personas/`；使用 `PersonaManager`；按需增加子 Agent 与 Skill，并保留使用 `knowledge_scope` 的能力；通过 `assistant_id`、`persona_id` 筛选会话。后续说明须采用这些反馈，不能直接沿用 10 月 8 日旧方案中的能力限制。10 月 13 日刘洋又提出整理其他主任及关键项目经理的材料，当时本人表示仍在处理对标镜鉴，尚未查看人物材料和确定编写标准；不能据此认为这些人物包均已完成。
+`persona` 是用户选择 DARPA 人物作为咨询顾问的“平行对话”应用，沿用共用 Harness 和前端对话能力。业务愿景、本人已确认的范围、人物包职责和最新开发准备统一见[平行对话](persona.md)；该页同时保留 10 月 8—14 日的业务确认背景与 2026-10-20 的源码核对结果。
 
 ## 通用主 Prompt 与文件交付
 

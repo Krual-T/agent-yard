@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [豆包输入法 Linux 适配可行性](wiki/research/doubao-linux-input/调研报告.md) — 官方安装包静态检查发现 Windows 按键、候选和上屏 RPC 接口；优先验证原版服务桥接，同时评估原生拼音与豆包语音组合
-- [ThinkPad KDE 桌面迁移排查](wiki/infrastructure/thinkpad-kde-desktop.md) — 2026-10-19 KDE 排查与凭据迁移：KWallet 已接管默认服务，保留 GNOME 原库及回退入口
-- [LifeKit 公共上游与 LifeKernel 私人实例](wiki/projects/lifekernel-template-upstream.md) — LifeKit 提供公共能力与阅读式复盘；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
+- [ThinkPad KDE 桌面迁移与美化](wiki/infrastructure/thinkpad-kde-desktop.md) — Plasma 5.27 的 Mac 风格配置与回退；圆角应用切换器、中文苹果菜单已启用，Chrome 与 VS Code 红黄绿已验证，Codex 待重开验收
+- [微信输入法社区版：ThinkPad 安装与试用](wiki/research/linux-input-method-trends/微信输入法试用.md) — 2026-10-20 本人试用后觉得不好用，已卸载 WeType v0.1.8 并恢复雾凇；保留验证与社区反馈，安装包、缓存和试用词库已移入回收站
+- [LifeKit 公共上游与 LifeKernel 私人实例](wiki/projects/lifekernel-template-upstream.md) — LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 - [LifeKernel 对象存储与知识归档](wiki/projects/lifekernel-evidence-storage.md) — RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

@@ -2,7 +2,7 @@
 
 LifeKit 提供可组合的个人助手模板、记忆工具与 Skills。把个人记忆保存在自己的 Git 仓库中，通过公共上游持续更新功能；助手的名字、人格和日常记录由每个实例自己维护。
 
-这是沿独立 T0 历史维护的本地公共候选，功能按需使用：
+公共仓库为 [Krual-T/LifeKit](https://github.com/Krual-T/LifeKit)，首个公开版本为 [`v0.1.0`](https://github.com/Krual-T/LifeKit/tree/v0.1.0)。公共历史独立维护，功能按需使用：
 
 | 能力 | 入口 |
 | --- | --- |
@@ -14,8 +14,9 @@ LifeKit 提供可组合的个人助手模板、记忆工具与 Skills。把个�
 | Markdown 转 PDF | [Markdown 转 PDF](.agents/skills/markdown-to-pdf/SKILL.md) |
 | 按可选信源进行日、周、月、年复盘 | [周期复盘与初始化](.agents/skills/periodic-review/README.md) |
 | S3 上传、直读、显式导出与可选 RustFS 自建 | [存储使用与初始化](scripts/rustfs/README.md) |
+| Codex 任务标题自动整理（可选插件） | [原作者插件的安装与配置](#codex-任务标题整理可选) |
 
-收藏和 DSH 不属于公共版。公开发布前仍需确定自有内容的许可证和发布仓库；随附第三方内容按各自的版权声明处理，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+LifeKit 提供的原创代码与文档采用 [MIT 许可证](LICENSE)。第三方内容保留各自许可，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。实例新增的 Wiki、个人记录和配置由实例维护者自行决定是否公开及如何授权。收藏和 DSH 不属于公共版。
 
 周期复盘按实例登记的阅读方式使用材料。飞书、Codex 对话、Git 的读取脚本可以按需选用；本地笔记或在线文档也可以直接阅读。复盘要求和通知规则由使用者决定，定时调用样板在 Skill 内；原件归档使用下方的通用存储工具。
 
@@ -34,10 +35,10 @@ LifeKit 提供可组合的个人助手模板、记忆工具与 Skills。把个�
 
 ## 建立自己的仓库
 
-从公共仓库 **clone**，保留共同历史。准备一个空的私有远程仓库，然后执行下列命令；将两个占位地址换成实际地址：
+从公共仓库 **clone**，保留共同历史。准备一个空的私有远程仓库，然后执行下列命令；将 `<YOUR_PRIVATE_REPOSITORY_URL>` 换成自己的私有仓库地址：
 
 ```bash
-git clone <PUBLIC_REPOSITORY_URL> MyLifeKit
+git clone https://github.com/Krual-T/LifeKit.git MyLifeKit
 cd MyLifeKit
 git remote rename origin upstream
 git remote add origin <YOUR_PRIVATE_REPOSITORY_URL>
@@ -99,6 +100,32 @@ git push -u origin main
 
 路径以当前实例为准，不设置统一的 LifeKit 根目录变量，也不新增仓库级配置中心。Skill 的必要来源和时间选择放在自己的目录内；公共只跟踪另名初始化样板。重复初始化应保留已经存在的实际配置。
 
+### Codex 任务标题整理（可选）
+
+[Codex Task Title Organizer](https://github.com/znbsf/codex-task-title-organizer) 由原作者 `znbsf` 独立维护，提供标题整理 Skill 和触发检查的 Hook。LifeKit 只提供安装入口，插件代码、版本和运行状态由 Codex 插件系统管理，与 Wiki、复盘和存储能力独立。
+
+宿主需要 Python 3，以及支持插件 Hook 和当前任务改名工具的 Codex。首次安装按[原作者说明](https://github.com/znbsf/codex-task-title-organizer/blob/main/INSTALL.md)执行：
+
+```bash
+codex plugin marketplace add znbsf/codex-task-title-organizer --ref main
+codex plugin add codex-task-title-organizer@codex-task-title-organizer
+```
+
+已有安装时，先用 `codex plugin marketplace list` 和 `codex plugin list` 确认来源，按原作者说明处理。安装后刷新或重启 Codex，开启新任务，在 `/hooks` 中审阅并信任该插件的 `UserPromptSubmit` 和 `PostToolUse` 命令，再确认自动检查生效。只复制 Skill 文件不能启用 Hook。
+
+默认无需配置：插件在观察到第 2、4、10 次用户输入时提示检查标题，第 4、10 次根据任务变化决定是否更新。侧栏分组默认关闭。需要调整检查时机时，在自己的实例根目录创建 `.codex/task-title-organizer.json`：
+
+```json
+{
+  "enabled": true,
+  "checkpoints": [2, 4, 10]
+}
+```
+
+将 `checkpoints` 改成需要的轮次；每个值为 1–50 的整数，互不重复，最多 8 个。设置 `"enabled": false` 可关闭本项目的自动检查。实际配置由实例维护，可以进入私人 Git；LifeKit 不预置这个生效文件。
+
+命名偏好可以写在实例 `AGENTS.md` 中，例如要求使用项目名和中文工作类型；默认使用颜色块标记。跨项目的检查时机可由 `CODEX_TASK_TITLE_CHECKPOINTS` 环境变量设置，项目文件优先。完整配置优先级和可选侧栏分组见[原作者配置说明](https://github.com/znbsf/codex-task-title-organizer/blob/main/plugins/codex-task-title-organizer/skills/organize-codex-task-titles/references/configuration.md)。
+
 ### 产品经理与 PDF
 
 - 产品经理参考库按[固定版本恢复步骤](.agents/skills/product-management/references/catalog.md#本地库的来源与恢复)安装到该 Skill 的 `references/.library/`。这个隐藏目录不进入 Git，也不作为一组顶层 Skills 注册；库的许可与本仓库自有内容分开。
@@ -144,13 +171,13 @@ wiki-index ensure --project-root .
 
 依赖文件变化时按该版本说明更新本实例环境。工具和 Skills 随合并更新；`AGENTS.md`、`Assistant.ini.md` 和 `.codex/config.toml` 只在初始化时从模板复制，后续指令或配置更新需对照模板差异人工采纳。需要迁移个人文件的版本应明确给出步骤。自己修改公共代码后仍可能出现 Git 冲突，需按实际含义解决。
 
-若曾按旧版 T0 的根 `templates/` 初始化，本次合并后须将原 `docs/instance-rules.md` 中的规则合入个人 `AGENTS.md`，可对照 `.codex/templates/AGENTS.ini.md` 逐段采纳；同时将个人 AGENTS、人格文件中对旧规则文件的引用改为根 `AGENTS.md` 内的规则。保留个人入口、近期 marker、人格与额外约定。本版已移除 `docs/`，不能继续依赖旧路径，也不要重新运行初始化覆盖已有文件。
+若曾按提取阶段的根 `templates/` 初始化，本次合并后须将原 `docs/instance-rules.md` 中的规则合入个人 `AGENTS.md`，可对照 `.codex/templates/AGENTS.ini.md` 逐段采纳；同时将个人 AGENTS、人格文件中对旧规则文件的引用改为根 `AGENTS.md` 内的规则。保留个人入口、近期 marker、人格与额外约定。本版已移除 `docs/`，不能继续依赖旧路径，也不要重新运行初始化覆盖已有文件。
 
 ## 现有私人实例首次接入
 
 已有私人历史的仓库，可以保留历史并一次性合并独立的公共版本。先在隔离工作树验证；公共候选和私人实例应始终使用不同目录与远程。
 
-1. 确认公共版本从不含私人祖先的独立根提交 T0 演进；不要把旧私人仓库的可见性直接改为公开。
+1. 确认公共版本从不含私人祖先的独立根提交演进；不要把旧私人仓库的可见性直接改为公开。
 2. 记录私人起点 P0，保留一个明确的本地分支作为恢复引用。完成本任务修改的提交，保留其他任务的工作区。
 3. 在干净的接入工作树添加公共 `upstream`，获取并选择经过审阅的公共提交。第一次执行 `git merge --no-commit --no-ff --allow-unrelated-histories <PUBLIC_COMMIT>`。后续版本有共同祖先，不再需要这个选项。
 4. 逐文件解决共享路径的 add/add 冲突：公共工具采用已验收版本；私人 Wiki、人格、实际 AGENTS、启用配置和未提取模块保留。对照 `.codex/templates/AGENTS.ini.md` 将所需规则合入个人 AGENTS，保留个人入口、近期 marker 与个性化约定；后续规则变化继续按模板差异采纳。忽略规则合并双方真实数据边界。不要用 `-s ours` 或整树覆盖假装完成接入。
@@ -162,7 +189,7 @@ wiki-index ensure --project-root .
 首次接入完成后，个人日常提交和公共更新可以交替存在：
 
 ```text
-公共：          T0 ───── T1 ───── T2
+公共：          C0 ───── C1 ───── C2
                 ╲       ╲        ╲
 私人：P0 ─────── M0 ─ P1 ─ M1 ─ P2 ─ M2
 ```

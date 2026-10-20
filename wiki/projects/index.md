@@ -10,8 +10,8 @@
 ## 文档
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
-* [Codex 对话标题插件：Stop 兜底与 SQLite 状态](codex-task-title-organizer.md) - 本机 0.5.7 已限定主智能体并刷新实际宿主；RustFS 与公共 T0 的真实成功回执均已入库，Stop 正常结束
-* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 汤少坤学校侧蓝藻项目的范围、职责、验收期限及其与毕业论文创新点的关系
+* [Codex 对话标题插件：Stop 兜底与 SQLite 状态](codex-task-title-organizer.md) - 本机 0.5.8 只维护持久主会话；上游 PR #1 已汇总工具兼容、成功确认、Stop 兜底与 SQLite 生命周期，54 项测试通过，等待审阅
+* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，旧权重加载与单图推理通过，数据划分待重建
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 开发主机、工作树、构建入口与各技术主题的当前导航
 * [Fayu 业务与系统架构整理](fayu-business-architecture.md) - 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界
@@ -27,7 +27,7 @@
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel 技能地图与整理建议](lifekernel-skills-map.md) - 保留技能来源与职责盘点，记录官方 lark-suite 单入口的落地结果、更新边界与其他待整理建议
-* [LifeKit 公共上游与 LifeKernel 私人实例](lifekernel-template-upstream.md) - LifeKit 提供公共能力与阅读式复盘；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
+* [LifeKit 公共上游与 LifeKernel 私人实例](lifekernel-template-upstream.md) - LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
