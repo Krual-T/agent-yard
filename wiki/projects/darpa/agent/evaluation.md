@@ -6,6 +6,18 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: langfuse-usage-audit-20261021
+    resource: command://ssh/fayu-dev-tsk/2026-10-21-evaluation-usage-audit
+    author: process:codex
+  - id: langfuse-browser-audit-20261021
+    resource: command://local/chrome/darpa-evaluation-20261021
+    author: process:codex
+  - id: langfuse-evaluation-docs
+    resource: https://langfuse.com/docs/evaluation/overview
+    author: organization:langfuse
+  - id: langfuse-score-analytics-docs
+    resource: https://langfuse.com/docs/evaluation/scores/score-analytics
+    author: organization:langfuse
   - id: unified-project-eval-environment-20261020
     resource: command://ssh/fayu-dev-tsk/2026-10-20-darpa-eval-environment
     author: process:codex
@@ -81,6 +93,45 @@ sources:
 
 # DARPA Agent 评测与 Langfuse 平台
 
+## 使用核查（2026-10-21）
+
+汤少坤继续询问 eval 的来源、启动评测的主体、额外题集、Codex 与 DeepSeek 的职责、分数写入位置和原生图表利用情况，并表示目前评测界面不好看。Jarvis 阅读 Langfuse Skill、相关官方文档，核对开发机 fullstack `develop@ef6647fe`、backend `develop@da59660a`，通过 Langfuse CLI 读取线上数据，并在真实 Chrome 中查看题集、实验、实验比较、Scores 和 Analytics。本轮仅核查，没有启动评测、修改评分、删除业务数据或停用 evaluator。
+
+### 已证实的调用与结果
+
+- `eval` 是评测服务主动传入的观测环境标签，实际仍运行同一 DARPA 服务；它不进入模型输入。新评测、追问恢复、子 Agent、收卷和评分沿用该标签，支持筛选和保留策略。具体接口见下方“实际调用与轨迹归属”。
+- 外部 Codex 主持启动与追问，独立 Codex 复核后显式提交；后端没有自动启动 Codex 的实现。`host_model`、`review_model` 记录运行条件。CLI 的 `prepare` 只准备，`run` 只读索引，逐题 `start` 才开始做题。
+- Codex 提交 `POST /api/agent/benchmark-evaluation/items/{id}/reviews` 后，后端向 Langfuse `POST /api/public/scores` 发布。完整评审为 TEXT score `delegated.review`：`stringValue` 表示裁决，`metadata.review` 保存逐项理由、问题原句、证据位置、模型与独立性。`delegated.verdict`、`delegated.task_completion`、`delegated.factuality`、`delegated.traceability` 等分项供原生统计；诊断题另有 `delegated.required_coverage`、`delegated.critical_errors`。评分关联收卷实验根 observation，来源显示为 `API`。仅在聊天里给结论不会自动写入，需提交并确认 `publication.status=published`。
+- 线上读取到 34 份 `delegated.review`。抽查 S06：score ID `5d7399e1-9dc6-48dd-b303-54894b0789e6`，评审模型记录为 `gpt-6-astra`，裁决 partial，包含 WEAR 功耗范围、L2M 与硬件 RFI 关系等具体问题及原文核查依据。[对应收卷 observation](http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/traces/c2fef7bf160249aab379aa1209c1e2f4?observation=b379aa1209c1e2f4)。
+
+### DeepSeek 自动裁判与正式评审
+
+七个 `judge.*` evaluator 和三条规则仍启用，模型为 `darpa-deepseek / deepseek-v4-pro`，对新完成的 eval 实验自动给建议分。该路径与 Codex 正式复核并存；被测 DARPA Agent 本身使用的 DeepSeek 模型又是另一职责。Langfuse 支持外部 API/SDK 评分，迁移并不要求额外配置内置 LLM 裁判。
+
+`configure_langfuse_evaluators.py` 的现有验收证明 Worker 能执行、评分能关联并返回有效类别；固定反证样例检查“材料实测 1.5 倍、答案声称实现 10 倍”应得 factuality=0。当前这份证据没有代表性人工／独立 Codex 标签对照、一致率或逐类别误判结果，不能据此认定自动裁判已完成准确率校准。Langfuse Skill 的 `setting-up-evals.md` 明确要求不默认采用 LLM-as-a-judge，采用时先以真实样例校准。
+
+Jarvis 的建议是先停用额外 `judge.*` 自动规则，以 Codex 完整复核及已确认的人工裁决形成正式成绩；只有证明自动裁判有必要、完成校准后再启用。此项为本轮建议，尚未实施。
+
+### 题集与测试残留
+
+原生 Datasets 列表仍有三套：主场景 6 题／3 次实验、辅助诊断 18 题／2 次实验、S01 真实执行验证 1 题／1 次实验。S01 的 `metadata.darpa.dataset.status=archived`，没有删除；该自定义归档字段不会自动让 Langfuse 原生列表隐藏它。
+
+本轮还发现一个独立的测试残留：实验 `fafa07a3-dec3-4187-abd4-04670d009c67:1` 标记 `runtime_manifest.test=true`，包含 observation `a675338ee5b66ed5`／trace `acd1cf3acdf6486ca675338ee5b66ed5`，关联的临时 dataset `cmvgtqnvv0045qa2zigmf15in` 已不在题集列表。该对象还关联七条 `human.*` 测试分数。全项目实际读到 7 个实验、186 条 eval scores，比原迁移验收的 6 个实验、179 条评分多出此测试对象。因此，上轮“验收数据已清理”的结论不完整；本轮保留现场，后续应清理确认属于测试的对象，避免污染全项目统计。该测试残留与保留历史的 S01 题集是两个对象。
+
+### 页面与原生分析能力
+
+数据已经接入原生实验统计。主场景实验列表可显示三次实验、分项均值和趋势，并支持[逐题比较](http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/experiments/results?baseline=70fa1501-fbc0-4e87-a22c-21710f8bba68%3A1&c=10add42c-d8c8-472b-a82a-6c6f278c216b%3A1)；最新历史批次仍为完成 2 题、部分完成 4 题，事实质量均值 1/2、引用质量均值 0.5/2。这些是 2026-10-17 的成绩，均值不换算准确率。
+
+当前影响阅读和解释的问题：
+
+- 题集名包含完整 UUID，实验名为 UUID 加 attempt；题目标题、题面、参考和交付内容大量嵌在 JSON 中。抽查 S06 的 root output 是约 33.6 万字符的完整执行快照。事实保留完整，但默认阅读路径很长。
+- 实验列表默认显示 15/17 列，关键成绩在横向滚动区；独立维度 score 的 comment 为空，详细理由藏在 `delegated.review.metadata.review`，分数不能直接解释具体不足。
+- Scores 初始时间范围为最近一天，隐藏了 10 月 17 日的成绩。改为 30 天后，[Analytics](http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/scores/analytics?dateRange=30d&score1=delegated.verdict-CATEGORICAL-API)能读到 34 份 delegated verdict 的类别分布；本次同页趋势图仍显示无数据，原因未定位。这 34 份跨题集、跨历史批次，不能当成最新正式通过率。
+- 自定义 dashboard 列表为空。实验成本显示 `not recorded`；收卷 root 没有 model usage/cost，真实执行 trace 与收卷 trace 分开。原生延迟已有记录，不能把缺失成本解读为零成本。
+- `human` 优先于 `delegated_agent` 的正式裁决仍在 DARPA 汇总逻辑内；Langfuse 图表分别统计 `human.*`、`delegated.*`、`judge.*`，不会自动执行业务优先级。`delegated.review` 为 TEXT，官方 Analytics 不支持对文本聚合；应使用独立类别／数值分项，并按题集、批次及规则版本限定比较范围。
+
+建议先整理题集与实验名称、默认列和时间范围，把题目、最终答卷、分项理由放到可直接阅读的位置；再完善同题逐项比较、正式成绩口径、成本关联及跨题不足归纳。采用 Langfuse 原生题集、OTLP 实验与 Scores API 的方向符合平台能力，当前问题集中在额外裁判缺少校准证据、测试数据清理和面向人的呈现。本轮尚未修改这些实现。
+
 ## 本轮接续（2026-10-20）
 
 汤少坤表示准备开始优化 Agent 评测，希望接续此前关于 DARPA 的讨论，要求 Jarvis 实际截图、查看现有页面并提出想法；随后讨论 Langfuse 的题集、标注和评估接口，并明确要求全面迁移。此前确认的“概括各维度表现、看具体题目、分析不足”是本轮需求讨论的起点。既有成绩来自 2026-10-17，不能当作后续 Agent 版本的当前表现。
@@ -152,7 +203,7 @@ sources:
 
 汤少坤询问普通轨迹与评测轨迹怎样区分，以及谁通过什么 API 执行做题和评分。调用职责与接口在单项目调整中保持原有分工。
 
-外部 Codex 按 `run-benchmarking-eval` Skill 主持评测，调用薄客户端 `scripts/evaluation.py`。真正答题的是 DARPA 后端运行的 `benchmarking/default`，使用固定批次配置与实际知识库；主持方读取公开问题、可披露事实和预算，答题方不接触私有参考答案。创建批次只保存准备结果；逐题启动、回应追问、推进固定后续输入和收卷由主持方显式调用，CLI 的 `run` 也是读取执行索引。
+外部 Codex 按 `run-benchmarking-eval` Skill 主持评测，调用薄客户端 `.agents/skills/run-benchmarking-eval/scripts/evaluation.py`，该路径相对于开发机 fullstack 根目录。真正答题的是 DARPA 后端运行的 `benchmarking/default`，使用固定批次配置与实际知识库；主持方读取公开问题、可披露事实和预算，答题方不接触私有参考答案。创建批次只保存准备结果；逐题启动、回应追问、推进固定后续输入和收卷由主持方显式调用，CLI 的 `run` 也是读取执行索引。
 
 下表中的相对路径统一以 `/api/agent/benchmark-evaluation` 为前缀，要求启用的管理员身份：
 
