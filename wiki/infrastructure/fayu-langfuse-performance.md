@@ -8,6 +8,9 @@ generated:
   by: system:jarvis
   at: 2026-10-14T21:48:00+08:00
 sources:
+  - id: public-access-diagnosis-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-langfuse-public-access
+    author: process:codex
   - id: evaluation-migration-20261020
     resource: conversation://codex/01a1582a-83dc-7783-bc07-fa26a73bc02a
     author: human:tang-shaokun
@@ -55,6 +58,15 @@ sources:
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
 2026-10-14，汤少坤反馈自己或团队部署的 Langfuse 整个网站缓慢，明确部署在开发机，要求 Jarvis 查看。以下是当日北京时间约 21:38—21:46 的现场快照；版本、负载和数据量均须在后续操作前重新核对。
+
+## 2026-10-20 公网访问排查
+
+汤少坤询问 DARPA test 是否复用开发机 Langfuse，并反馈无法打开 `http://182.92.185.42:2222/`。只读检查确认当前 test 服务的工作目录仍为已发布的 `d37c5e1503e3-20261019T0850Z`，其中 Langfuse 配置保持启用、开发机内网地址及 `test` 环境；配置和采集验收的权威记录见 [DARPA 测试环境部署](../projects/darpa/test-deployment-preflight.md#当前发布状态2026-10-19前后端发布与验收完成)。
+
+- 开发机 `127.0.0.1:2222` 的健康接口返回 HTTP 200、`OK / 4.59.0`，登录页返回 200；Docker 将 Web 端口发布到 `0.0.0.0:2222` 和 IPv6。
+- DARPA test 访问开发机内网 `172.31.254.224:2222` 返回同样的健康结果，约 0.087 秒。LifeKernel 主机与 DARPA test 访问公网 `182.92.185.42:2222` 均连接超时，LifeKernel 经代理重试返回 502。
+- 故障范围为公网 TCP 2222 的可达性。云安全组或来源限制是待核查方向；开发机阿里云 CLI 未配置管理身份，当前 SSH 用户也不能免密读取宿主机防火墙规则，因此尚未确认具体拦截规则。没有修改网络配置或重启服务。
+- 经本机 SSH 转发到开发机 `127.0.0.1:2222` 后，健康接口和网页均返回 200。可在浏览器所在电脑运行 `ssh -N -L 127.0.0.1:12222:127.0.0.1:2222 fayu-dev-tsk`，再访问 `http://127.0.0.1:12222/`；该电脑需已有对应 SSH 别名。排查用的临时转发已关闭，未验证经转发登录后的完整操作。
 
 ## 2026-10-20 正式评测保留与 Web 评审支持
 
