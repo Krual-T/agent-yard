@@ -4,7 +4,7 @@
 
 * [DARPA Agent 角色、资源与平行对话](architecture.md) - Harness 与应用角色边界、核心对话与应用界面复用、Prompt 资源及 persona 业务定位
 * [DARPA 异步子智能体与消息投递](async-messaging.md) - 主子智能体异步协作、XML 消息身份与截断通知、待处理输入和 Turn 编辑规则
-* [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库和应用上下文的已确认边界
+* [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库、应用上下文与引用链路的已确认边界
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录
 * [DARPA 对话容量与上下文整理](context-memory.md) - 256K 对话预算、容量展示、整理事件与摘要输入缺口
 * [DARPA 对标评测题集与真实运行](evaluation.md) - 两套共 24 题的参考答案、独立 Agent 评分、现有知识库运行方式与历史结果
