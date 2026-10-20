@@ -16,6 +16,9 @@ sources:
   - id: agent-collapse-focus-20261020
     resource: "git://darpa_fullstack/78195e76"
     author: Jarvis
+  - id: agent-interaction-pr-20261020
+    resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/15"
+    author: Jarvis
 ---
 
 # DARPA 应用／助手二级选择与 general 改名
@@ -52,6 +55,8 @@ TypeScript、相关 ESLint 和差异检查通过。复用现有真实 FastAPI、
 正式构建生成 63 个静态页面，前端已更新为 `develop@3ef9a72a`，Build ID 为 `DSyZUUR7OEPeOZKNV6VDk`，PID 为 `1336216`。登录入口和后端文档入口返回 200，实际提供的 JavaScript 包含新的基线布局，样式文件可正常读取。后端为 `2a5611f9`，本轮没有修改或重启后端。临时工作树已回收，分支与提交保留；主工作区原有 `.vscode/settings.json` 修改保留。浏览器里的视觉效果和实际帧率尚未验收。
 
 本人随后反馈收起工具并移开鼠标后，箭头和文字加深仍然存在；源码确认共用样式的 `:focus-within` 会匹配鼠标点击后保留的焦点。`78195e76` 统一改用可见焦点条件，并按[执行段要求](../../projects/darpa/agent/architecture.md#执行段与后续交互2026-10-16)修正整轮收起后的工具范围。提交已合入开发机 `develop` 并完成正式构建、前端重启，Build ID 为 `YGk04WFq3juvKzHVVFmpi`，PID 为 `1462293`。23 项相关回归、TypeScript、ESLint 通过，前后端 HTTP 入口均返回 200。后端进程仍为 `1308452`，本轮未重启；验收时后端源码为 `c84d8b68`。尚未进行浏览器视觉验收。
+
+2026-10-20 20:06 按本人要求创建 [fullstack PR #15：修复 Agent 应用选择与工具折叠交互](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/15)，从 `user/tangshaokun/20261020_fix_agent_interaction` 提交到 `main`，创建时状态为 `UNDER_REVIEW`。PR 以 `origin/main@ab435d12` 为基线，包含应用与版本标签、悬停与排版反馈、整轮折叠及焦点修复三项修改，对应提交为 `ae5f41d4`、`679bb945`、`5e425e8c`。独立 PR 分支的 23 项回归、TypeScript、相关 ESLint 与正式构建均通过，生成 63 个静态页面；助手菜单沿用上述真实集成验证结果，浏览器视觉效果与实际帧率尚未验收。
 
 ## 已确认实现
 
