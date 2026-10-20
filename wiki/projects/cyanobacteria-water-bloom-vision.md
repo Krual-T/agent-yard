@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: color-clustering-segmentation-idea-20261020
+    resource: conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4
+    author: human:tang-shaokun
   - id: classification-mae-resumption-20261020
     resource: conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3
     author: human:tang-shaokun
@@ -225,6 +228,10 @@ Jarvis 的起步建议是：先有限范围补查旧分类源码与逐图名单�
 2026 年 10 月 3 日，汤少坤要求以后的训练与评测报告同时报告背景和 mIoU。后续统一列出前景 IoU、背景 IoU、两类平均 mIoU，并标明验证／测试范围；mIoU=(前景 IoU+背景 IoU)/2，不与逐图平均 IoU 混称。此要求改变报告展示，不改变当前以前景 IoU 早停选模的规则。[本人要求](conversation://lifekernel/2026-10-03-background-miou-reporting)
 
 2026 年 10 月 7 日，汤少坤明确要求后续不再报告选择方差，只提供对判断和行动最有用的信息与数据对比；随后指出应关注理论上限，质疑将直接场景路由放在主要对比位置。后续主报告优先呈现实际路由、混合通用基线、三专家理论上限，在整体及三个场景上报告三类 IoU、相对混合模型的差值、距上限的差距，并标明验证／测试范围。固定单专家结果用于判断路由是否带来选择收益；直接场景路由仅作必要时解释性能监督价值的辅助对照。详细诊断仅在解释问题或决定下一步确有必要时展开，不例行罗列方差或置乱统计。[本人要求](conversation://lifekernel/2026-10-07-cyanobacteria-actionable-reporting)
+
+## 后续分割想法：颜色自动聚类
+
+2026-10-20，汤少坤提出一个留待以后尝试的蓝藻分割想法：“我觉得通过颜色自动聚类可以比较完美的找出蓝藻区域。”本次要求先记录，后续再开展。预期效果属于本人的研究设想，尚待实验验证。[本人想法](conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4)
 
 ## MAE 命名
 
