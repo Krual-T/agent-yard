@@ -1,7 +1,7 @@
 ---
 type: Note
 title: "DARPA 对标镜鉴应用与查询契约"
-description: "对标镜鉴的固定知识库与统一引用；引用链路已贯通并更新开发服务，真实样本仍有漏引和指标条件改写"
+description: "业务定位、本体语义、固定知识库、应用上下文与引用链路的已确认边界"
 status: stable
 generated:
   by: process:codex
