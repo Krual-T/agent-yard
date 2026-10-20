@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: execution-flow-inspection-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-evaluation-execution-flow
+    author: process:codex
   - id: validation-project-removal-20261020
     resource: command://ssh/fayu-dev-tsk/2026-10-20-langfuse-validation-project-removal
     author: process:codex
@@ -121,6 +124,29 @@ sources:
 新评测通过开发机 fullstack 中的 `.agents/skills/run-benchmarking-eval/SKILL.md` 准备、主持和收卷，使用 Langfuse 的完整 dataset 名称及固定版本。自动 judge 与正式 human／delegated_agent 评审分开展示；正式统计继续使用既有业务口径。
 
 现有逐题评审的理由、问题原句、证据、纠正事实和对建议的影响随完整评审迁移。跨题不足分析仍需继续优化。Langfuse 内置 LLM-as-a-Judge 承担根据已提供材料自动判分的执行；需要主动调用工具取证或读取交付文件的评审继续由外部独立 Agent 完成。
+
+## 实际调用与轨迹归属（2026-10-20 核对）
+
+汤少坤询问普通轨迹与评测轨迹怎样区分，以及谁通过什么 API 执行做题和评分。本轮核对开发机后端 `48bf2aa3` 的评测服务、客户端、Langfuse 发布与 Harness 回调，并读取部署的 `/openapi.json`。下述内容描述当前实现。
+
+外部 Codex 按 `run-benchmarking-eval` Skill 主持评测，调用薄客户端 `scripts/evaluation.py`。真正答题的是 DARPA 后端运行的 `benchmarking/default`，使用固定批次配置与实际知识库；主持方读取公开问题、可披露事实和预算，答题方不接触私有参考答案。创建批次只保存准备结果；逐题启动、回应追问、推进固定后续输入和收卷由主持方显式调用，CLI 的 `run` 也是读取执行索引。
+
+下表中的相对路径统一以 `/api/agent/benchmark-evaluation` 为前缀，要求启用的管理员身份：
+
+| 动作 | 调用方与 API | 服务端行为 |
+| --- | --- | --- |
+| 准备批次 | Codex：`POST /runs` | 从 Langfuse 读取指定题集版本，保存执行身份与配置 |
+| 开始做题 | Codex：`POST /items/{id}/start` | 内部调用 `AgentSessionService.create_turn`，运行真实 `benchmarking/default` |
+| 查看进度与续答 | Codex：`GET /items/{id}/state`、`POST /items/{id}/answer`、`POST /items/{id}/advance` | 读取会话；按题目允许的事实应答，或提交固定后续输入 |
+| 收卷 | Codex：`POST /items/{id}/collect` | 保存固定会话快照，并调用 Langfuse `POST /api/public/otel/v1/traces` 发布实验答卷；`POST /items/{id}/publish` 用于恢复发布 |
+| 自动评分 | Langfuse 规则触发 Worker | 当前模型为 `darpa-deepseek / deepseek-v4-pro`；根据已发布的输入、输出、参考答案和规则写入 `judge.*` |
+| 提交完整复核 | 独立评审 Agent 或经确认的人工：`POST /items/{id}/reviews` | 校验参考、规则和评审内容，再通过 Langfuse `POST /api/public/scores` 保存评审；CLI `finalize` 也调用此接口 |
+
+自动评分规则要求 `isExperimentItemRootSpan=true`、`environment=darpa-evaluation`、`metadata.status=completed` 和匹配的 `rubric_version`。历史导入使用 `darpa-evaluation-history`，保留原有评审。`judge.*` 与普通 `model.*` 为建议分；DARPA 的正式汇总使用完整有效的 `human` 或 `delegated_agent` 评审，人工优先。
+
+**详细过程与收卷记录通过两条通道保存。** 普通对话和评测做题都调用相同的 Harness，模型与工具追踪使用全局 LangChain 回调。当前开发机配置指向 `DARPA`，`environment=development`，回调设置 `assistant_id`、`langfuse_session_id=thread_id` 等字段，尚未统一附加评测运行身份。识别其中的评测会话，需要从 `agent_eval_run_items.thread_id` 关联 Langfuse `sessionId`；子会话继续沿快照中的会话关系查找。`assistant:benchmarking/default` 只能识别应用。
+
+收卷后，评测服务另外向 `DARPA Evaluation` 发布一个实验 root，保存题目输入、固定会话快照、参考答案、`run_id`、题目与实验关联；该记录使用上面的评测环境字段。由此，两个项目的归属不能直接等同于普通使用与评测使用。当前长期保留规则保护的是正式项目内发布的答卷和评分；做题期间写入 `DARPA` 的原始模型与工具追踪记录仍受七天清理规则约束，已经收卷保存的会话快照继续保留。本轮只核对和说明现状，尚未调整追踪身份或保留机制。
 
 ## 当前运行方式
 
