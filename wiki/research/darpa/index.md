@@ -3,6 +3,7 @@
 ## 目录
 
 * [2026-10-20-agent-sse-performance](2026-10-20-agent-sse-performance/)
+* [2026-10-20-free-threading](2026-10-20-free-threading/)
 * [benchmarking-eval](benchmarking-eval/)
 * [pr-20261017](pr-20261017/)
 * [pr-20261019](pr-20261019/)
