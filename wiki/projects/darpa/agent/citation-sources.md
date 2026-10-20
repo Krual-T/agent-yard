@@ -1,16 +1,16 @@
 ---
 type: Note
-title: "DARPA 引用补全与审阅适配方案"
-description: "保留 sandbox SQLite 与 DATGS 式引用补全，复用已完成的知识库适配，完善材料交接、审阅和 Prompt"
+title: "DARPA 引用自动补全与审阅适配方案"
+description: "保留 SQLite 与 index、desc 短标签，评估由中间件接管文件补全、错误反馈及交接校验"
 status: draft
 generated:
   by: process:codex
 sources:
   - resource: conversation://codex/01a1582e-fb5d-7c01-971f-f1e5c80dda24
     author: human:tang-shaokun
-  - resource: git://darpa_backend/8a383d38/app/modules/agent/
+  - resource: git://darpa_backend/da59660a/app/modules/agent/
     author: process:codex
-  - resource: git://darpa_fullstack/af7365fa/frontend/
+  - resource: git://darpa_fullstack/ef6647fe/frontend/
     author: process:codex
   - resource: git://datgs-backend/38ebda93/server/agent_runtime/
     author: process:codex
@@ -18,11 +18,32 @@ sources:
     author: process:codex
 ---
 
-# DARPA 引用补全与审阅适配方案
+# DARPA 引用自动补全与审阅适配方案
 
-2026-10-21。用户要求沿用 DATGS 的引用补全，并明确继续使用现有 SQLite。模型填写 `index + desc`，系统从来源记录补齐标题、链接和文档身份；审阅者读取补全后的材料，再核对来源内容。本轮交付实施方案，产品代码与数据库尚未修改。
+2026-10-21。用户明确继续使用现有 SQLite，模型填写 `index + desc`，系统补齐来源信息。本轮进一步提出：列出没有引用校验工具的角色，评估由中间件自动补全、出错时提醒模型，从模型工具表移除 `verify_citations`。结论是可行，推荐按本文接管文件交接与结束前校验；这是源码评估及建议方案，尚未实施，也未运行模型实验。
 
-核查位置为开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，独立后端为 `darpa_backend/develop@8a383d38`。fullstack 在初查后从 `develop@2cabe1a2` 前进到 `af7365fa`，差异只有评测环境设计文档，引用相关前端未变。后端工作区干净；fullstack 的 `.vscode/settings.json` 有无关修改。DATGS 对照版本为后端 `38ebda93`、前端 `1b082a95`。以下实现判断来自源码；[上一轮实施及模型样本](benchmarking.md#统一知识库引用实施记录)属于历史验证。
+核查位置为开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，fullstack 为 `develop@ef6647fe`，独立后端为 `darpa_backend/develop@da59660a`。DATGS 后端对照版本为 `38ebda93`。方案文档在本机 LifeKernel 的任务工作树维护并合入 `main`。以下实现判断来自源码；[上一轮实施及模型样本](benchmarking.md#统一知识库引用实施记录)属于历史验证。
+
+## 工具权限与 DATGS 对照
+
+核查到的 12 个角色中，以下 3 个没有 `verify_citations`：
+
+| 角色 | assistant_id | 当前模型 | 文件能力 |
+| --- | --- | --- | --- |
+| 人物顾问 | `persona/default` | `deepseek/deepseek-v4-pro` | 有 read 和来源回查，没有 write、edit、bash |
+| 数据分析专家 | `builtin/data_analyst` | `deepseek/deepseek-v4-pro` | 有 write、edit、bash，会写 Markdown 分析报告 |
+| 结构图设计专家 | `builtin/diagram_designer` | `deepseek/deepseek-v4-pro` | 有 write、edit、bash，主要输出 drawio 和 PNG |
+
+其余 9 个有工具：`general/default`、`benchmarking/default`、内置 researcher/writer/reviewer/synthesizer、`general/researcher`、`benchmarking/researcher`、`benchmarking/writer`。通用主助手使用 `deepseek/deepseek-flash`，对标主助手使用 `deepseek/deepseek-v4-pro-thinking`，四个内置专业角色使用 `deepseek/deepseek-v4-pro`。可见差异来自角色工具配置；相同模型也用于拥有校验工具的角色。
+
+DATGS 的实际实现：
+
+- `server/agent_runtime/middleware/write_workflow.py:208` 在登记的写作子角色准备结束时，调用 `validate_stage_artifact`。它依赖固定阶段产物路径，未覆盖主助手、research_specialist、data_analyst 或任意工作区文件。
+- 这一步只校验，不写回补全内容。`server/write/stage_service.py:464` 的阶段提交路径再次校验，通过后先发布 `pending_writes`，随后提交阶段数据库记录。
+- 校验失败时，把文件路径、错误原因及问题片段放进隐藏消息，`jump_to="model"` 让同一助手修正。上限是 3 次校验失败，通常等于首次执行后最多再修复 2 次。
+- `awrap_tool_call` 只做能力和路径检查，不做写后补全，也不追踪 bash 输出。`verify_citations` 仍向写作子角色开放；DATGS 尚未完全移除这个工具。
+
+因此复用的是补全函数、具体错误反馈和有限次修正的机制。DARPA 需要补上适合自由文件工作流的处理范围及写回时机，不能直接复制固定写作阶段。
 
 ## 已有能力与本轮范围
 
@@ -32,13 +53,13 @@ sources:
 | 知识工具 | 通用搜索、阅读和三个 DARPA 工具共用 `knowledge_context.py:add_document_citations`，成功登记后返回 index | 复用；通用与 benchmarking 不再另建引用路径 |
 | 来源身份 | 网页按规范化 URL、知识文档按 `document_id` 去重，主子助手共用 sandbox | 保持；无需另存 `kb_id` 或新增 `doc_id` 别名 |
 | 消息补全 | `CitationHydrationStream` 与 `EventProjector` 补全公开内容，最终公开消息供历史恢复 | 保持 |
-| 文件补全 | `verify_citations` 查当前 SQLite，成功后原子写回，引用无效时保留原文并返回错误位置 | 保持；明确作者交接和接收材料时的调用时机 |
+| 文件补全 | `verify_citations` 查当前 SQLite，成功后原子写回，引用无效时保留原文并返回错误位置 | 提取为内部文件处理函数，由中间件调用；完成自动覆盖后取消模型工具注册 |
 | 展示与导出 | 聊天、子助手与 Markdown 预览使用 `linkifyCitations`；DOCX/PDF 读取完整标签生成脚注 | 复用现有消费者 |
-| 材料交接 | `orchestrator.py:_archive_subagent_result` 从最后一条模型消息取原文，`subagent_result.py` 原样保存 | 由接收材料的主助手复用文件补全工具处理短标签 |
+| 材料交接 | `orchestrator.py:_archive_subagent_result` 从最后一条模型消息取原文，`subagent_result.py` 原样保存 | 结束前中间件先校验并补全最终消息，归档读取更新后的同一条消息 |
 | 对标送审 | `BenchmarkingAssistant.subagents` 只声明 researcher、synthesizer、writer，无法委派 reviewer | 直接加入现有 `BuiltinReviewerSubAgent` |
 | 审阅 | reviewer 可回查账本和读取材料，但当前数字复算指令以 `desc` 为依据 | 改为以原文摘录、数据及其定位核实数字和条件 |
 
-本轮修改一处角色声明、现有 Prompt 和相应验证。对标应用复用现有 reviewer，不新增角色子类，也不扩大 reviewer 的工具权限。SQLite 的现有附加字段继续兼容已有导出；前端直接使用完整标签中的来源信息，引用展示无需另外读取来源池。
+建议增加一个主子助手共用的引用中间件，接入 `orchestrator.py:_build_middlewares`，复用现有补全核心、文件路径授权、原子写回和 sandbox 刷新逻辑。仅登记待处理文件路径与修正次数，并随现有 Agent checkpoint 保存；不新增数据库表、来源池版本或文件指纹。对标应用继续按上一轮方案接入已有 reviewer。SQLite 的现有附加字段继续兼容导出，前端继续消费完整标签。
 
 ## 模型输出与补全结果
 
@@ -65,7 +86,7 @@ flowchart LR
     T --> L["现有 SQLite"]
     M --> C["公开消息补全"]
     M --> F["写入或交回 Markdown"]
-    F --> V["verify_citations"]
+    F --> V["交接或结束前：中间件校验并补全"]
     L --> C
     L --> V
     C --> UI["聊天与历史展示"]
@@ -73,19 +94,27 @@ flowchart LR
     V --> E["Markdown 预览和文档导出"]
 ```
 
-## 文件交接与审阅
+## 自动处理流程
 
-1. **作者交接文件。** 研究者、综合者或写作者写完含 citation 的 Markdown 后，调用现有 `verify_citations(file_path)`。成功后交回该文件及必要的原文摘录和定位。数据分析等没有该工具的角色将文件交给接收主助手补全，保持现有权限。校验只补齐来源信息；来源是否支持正文，仍由作者阅读证据判断。
-2. **通用与对标主助手接收材料。** 系统生成的 `子任务/<thread>/<turn>-r<revision>.md` 可能只有短标签。general、benchmarking 主助手使用该文件中的引用事实前，复用 `verify_citations` 补全，并重新读取补全后的内容。文件仅有摘要和产物链接时，读取所链接的成果文件即可。自动保存子任务原文的机制保持原样。
-3. **审阅读取当前文件。** 需要审阅时，主助手委派现有 reviewer，并提供正文路径和相关证据材料路径。作者已校验成功且随后未修改的文件直接进入审阅；缺少成功校验记录的含引用文件，由审阅者调用同一工具处理。依据当前调用结果和交接信息判断，无需新增版本字段、哈希或校验状态表。
-4. **审阅内容。** 对照正文、来源身份、原文摘录和定位，核实数值、比较符号、指标定义及条件适用范围。`desc` 是模型的引用说明；它与正文一致，只能证明两处表达一致。`get_search_results` 恢复来源详情和已登记摘要，不能替代原文。
-5. **处理材料缺口。** reviewer 当前没有网页或知识库原文读取工具。已有摘录不足时，指出具体文档和待核实内容，由主助手或研究者使用已有授权工具补充。保留现有角色分工，审阅者不自行引入新来源。
+1. **记录文件。** `write/edit` 成功后，中间件记录本助手改过的 `.md/.markdown` 可写路径，不立即改写正文。路径来自工具真实结果，并复用 sandbox 授权；只记录当前助手的写入，不扫描其他助手和历史目录。文件列表随 checkpoint 保存，停止后继续仍有依据。
+2. **在交接前处理。** 调用 `spawn_agent`、`send_message` 前先处理待补全文件，保证送审或通知接收方时文件已有完整来源；调用 `bash` 前也处理，覆盖通过命令把 Markdown 导出成 DOCX/PDF 的现有用法。成功后继续原调用，失败则返回与该调用配对的错误 ToolMessage，本次下游工具不执行。无需识别任意命令里的路径。
+3. **在结束前兜底。** `aafter_agent` 处理剩余待补全文件，并校验最终 AI 消息。成功后，以相同消息 ID 更新正文并保留其它字段；随后原有子任务归档读取这条消息，保存完整引用。校验失败时以隐藏系统反馈回到同一模型修正。主助手和子助手均安装，不再受角色是否有 verify 工具影响。
+4. **保留既有处理核心。** 调用 `hydrate_citations_for_workspace(..., invalid_policy="error")`，按现有 SQLite 生成来源属性。每份文件全部引用有效才原子替换；内容未变则不写。文件处理结果逐项保留，某份失败不回滚其它已成功补全的文件，也不报告整体成功。成功项退出待处理列表；后续 write/edit 再次修改时重新加入。
+5. **控制修正。** 反馈包含文件、位置、错误码和短片段，例如“报告第 23 行的 index=17 未登记，请核对工具返回的编号”。首次失败后最多再给 2 次修正机会，且服从剩余模型调用预算；不能在预算耗尽、工具已被禁用时继续空转。达到上限则保留文件并让本次运行明确失败，由已有失败通知告知主助手或用户。
 
-persona 主助手也没有 `verify_citations`。它读取研究者已经校验的成果文件；短标签缺少来源详情时，可用已有 `get_search_results` 恢复详情。需要补全文件时交回研究者处理，persona 的聊天回复继续由公开消息链路自动补全。
+这里的文件范围是按现有工具约定写作的 Markdown。`bash.py` 和数据分析 Prompt 已要求正文通过 `write/edit` 编辑，bash 用于执行脚本及命令；脚本生成的图表和数据无需 citation 补全。**任意脚本另行生成或改写 Markdown、外部上传或历史文件，不会因为安装这个中间件就自动纳入。** 需要交付这类正文时，应先通过正式文本写入流程形成当前成果；若未来有明确支持的 Markdown 生成器，再在该生成器成功返回时登记产物路径。本轮不为此增加全 sandbox 扫描或文件系统监听。
 
-每个文件保持一个写作负责人。作者完成交接后，接收方再调用会写回的补全工具；审阅期间作者暂停修改同一文件。正文或引用经过返修后，由修改者重新校验，再交付。该顺序使用现有角色协作，不增加文件锁或新状态。
+把待处理文件在 bash 前统一处理，会让中间草稿的引用错误提前暴露，即使命令与导出无关。这是为覆盖当前自由命令式导出所选的简单边界。它不要求模型主动调用校验工具，也不修改每次局部编辑后的正文；若补全后继续修改含标签的原句，仍按现有 edit 约定先读取当前内容。
 
-文件补全发现非法格式、缺失编号或账本读取失败时，原文件保持不变，调用者按返回位置处理；来源无法恢复时标明证据缺口，不编造编号。公开消息继续采用已有的无效标签清理规则，因此屏幕上的消息不能替代文件校验结果。保存下来的摘录与定位也必须随交接保留。
+每份文件保持一个写作负责人，送审后暂停并行修改同一文件；中间件不提供并发编辑事务。文件校验失败时该文件原文不变，不删除坏标签来制造成功。流式公开消息仍可能在结束前展示，不能保证用户完全看不到修正前文字；现有公开投影丢弃坏标签的行为也不能代替严格校验。
+
+## 审阅职责与能力边界
+
+主助手送审时提供正文和已有证据材料路径，接收者直接读取补全后的文件。reviewer 对照来源原文或摘录、数据和定位，核实数值、比较符号及适用条件。`desc` 是模型的引用说明，不能充当独立证据。reviewer 当前没有原文检索工具，材料不足时由主助手或研究者补充。
+
+persona 的研究材料通过研究者完成上述自动交接，人物顾问本身只需使用已有 read 和 `get_search_results`；无需扩大文件写权限。结构图和 PNG 不插入 XML 标签，其 Markdown 说明及最终答复走共同链路。
+
+中间件能检查格式、编号是否登记并补齐来源身份；不能找出所有漏引事实，也不能证明来源支持正文。引用覆盖率与事实准确性仍由 Prompt、阅读原文和审阅共同负责。DATGS 校验工具还有来源身份基线保存逻辑，DARPA 当前没有对应职责，本方案不额外复制该对象。
 
 ## Prompt 改动
 
@@ -95,7 +124,7 @@ persona 主助手也没有 `verify_citations`。它读取研究者已经校验�
 >
 > `index` 使用工具或上游材料给出的来源编号，`desc` 用正文的语言简短说明引用了什么。你只需填写这两个属性，系统会补齐来源信息，并显示为可点击的引用。没有编号的材料保留真实链接或文件定位。
 >
-> 含引用的 Markdown 文件写好或改完后，有 `verify_citations` 的作者先补齐来源，再交接；没有这个工具，就交给主助手处理。通用与对标主助手送审或交付前，确认当前文件已补全成功，并重新读取文件。工具会检查格式和来源是否存在，引用是否准确仍需对照原文。
+> 交接或完成答复前，系统会自动检查引用；如果格式或编号有问题，会告诉你具体位置，修改后继续即可。引用是否准确，仍要对照原文。
 
 其余修改留在现有职责位置：
 
@@ -103,31 +132,35 @@ persona 主助手也没有 `verify_citations`。它读取研究者已经校验�
 | --- | --- |
 | `applications/benchmarking/assistants/main/definition.py` | 导入现有 `BuiltinReviewerSubAgent` 并加入 `subagents`，让对标主助手能够委派审阅；角色本身及其权限保持不变 |
 | `harness/assistants/builtin/researcher/prompts/zh.md` 的“材料与引用” | 引用随事实和数据交接，保留原文摘录、阅读行号和必要条件。正文中的引用说明不代替证据材料 |
-| `applications/general/assistants/main/prompts/zh.md`、`applications/benchmarking/assistants/main/prompts/zh.md` | 在接收子任务材料的语义位置说明：使用含短标签的交回文件前补全；送审时提供正文和已有证据文件。只增加这项主助手责任 |
-| `harness/assistants/builtin/reviewer/prompts/zh.md` | 将数字复算依据改为原文和原始数据；根据上游校验结果处理文件，避免对未修改文件重复补全；证据不足时报告缺口 |
-| `harness/assistants/builtin/synthesizer/prompts/zh.md` | 原有引用段按同样的自然表达重写，保留综合报告交回前的文件补全责任 |
-| `applications/persona/assistants/main/prompts/zh.md` | 原有引用段说明动机和系统补全，继续使用人物资料工具提供的编号；读取研究者已校验文件，缺少详情时回查账本，需要文件补全时交回研究者 |
+| `applications/general/assistants/main/prompts/zh.md`、`applications/benchmarking/assistants/main/prompts/zh.md` | 送审时提供正文和已有证据文件，取消手动校验要求 |
+| `harness/assistants/builtin/reviewer/prompts/zh.md` | 将数字复算依据改为原文和原始数据；取消手动校验要求，证据不足时报告缺口 |
+| `harness/assistants/builtin/synthesizer/prompts/zh.md` | 原有引用段按同样的自然表达重写，取消手动校验要求 |
+| `applications/persona/assistants/main/prompts/zh.md` | 原有引用段说明动机和系统补全，继续使用人物资料工具提供的编号，缺少来源详情时使用已有回查能力 |
 | `harness/prompts/CHANGELOG.md` 与 `docs/experience/benchmarking-application.md` | 记录规则变化及真实模型验证结果 |
 
-persona、synthesizer、reviewer 没有加载完整的 `WORKING_WITH_USER_PROMPT`，在各自现有位置修改相关语义；不为共用几句话向它们注入整套用户协作规则。写作者、研究者和数据分析角色已经继承共享引用规则，其中数据分析角色没有文件补全工具，因此共享段落保留能力条件。
+persona、synthesizer、reviewer 没有加载完整的 `WORKING_WITH_USER_PROMPT`，在各自现有位置修改相关语义；不为共用几句话注入整套用户协作规则。写作者、研究者和数据分析角色已继承共享引用规则。自动链路覆盖后，从角色定义与工具注册移除 `verify_citations`，保留内部处理函数及 `get_search_results`。
 
 数值比较与指标条件继续由现有“科技项目分析” Skill 和角色核验要求负责。验证时检查执行角色是否实际读取适用的比较方法；不把全部领域规则复制进引用 Prompt。
 
 ## 验证与实施顺序
 
-先接入对标审阅角色并修改上述 Prompt，核对实际装配出的角色文本、模板变量与工具权限，再运行真实任务验证：
+先复用文件处理函数并实现自动链路，验证交接和失败行为；通过后移除模型工具依赖、修改 Prompt 并接入对标 reviewer。需要以下有明确目的的验证：
 
 | 场景 | 要证明的结果 |
 | --- | --- |
-| 角色装配与委派 | benchmarking 能委派现有 reviewer；数据分析和 persona 不被要求调用未授权的文件补全工具 |
+| 角色装配与委派 | 所有主子角色安装中间件；数据分析报告和 persona 最终回复无需 verify 工具；benchmarking 能委派现有 reviewer |
 | 通用知识库与 DARPA 搜索、直接阅读、非空关联资料 | 相同 `document_id` 复用已登记 index，直接阅读和关联查询也能引用 |
 | 网页与知识库混合回答 | 模型填写短标签；公开内容、历史消息仍有正确标题和链接 |
-| 研究者交回文件，再由主助手送审 | 作者文件或自动交回文件经过现有工具补全；审阅者实际读取到完整来源字段和相关证据材料 |
+| 研究者交回文件，再由主助手送审 | 正文和自动交回文件已有完整属性；审阅者读取到来源身份和证据材料；校验未通过时不发送下游调用 |
+| 导出及连续编辑 | bash 导出前正文已补全；多次局部编辑不被每次自动改写；补全后再编辑可按当前原文准确匹配 |
+| 停止后继续及并行助手 | 当前助手的待处理路径能从 checkpoint 恢复，不扫描或改写其它助手正在编辑的文件 |
 | OPTIMA／HyDDENN 比较表 | 表格关键数据有对应来源；保留 `better than` 含义，保留 `TOPS/W in the MAM` 的条件范围，联合指标不增加原文没有的定义 |
 | 引用编号有效但原文不支持正文 | 审阅指出证据与论断的具体差异，不把 `verify_citations` 成功当成事实成立 |
-| 无效编号及返修 | 文件校验报错且不改原文；修正后重新校验，交付使用修正后的文件 |
+| 无效编号、错误格式及返修 | 具体错误回到同一模型；失败文件原文保留；修正后重新检查；超过次数或预算耗尽时明确失败，不把不完整材料标成完成 |
 | 已有 Markdown 与 DOCX/PDF 消费者 | 混合引用、表格内引用和重复来源可以预览、导出；保持现有来源编号与脚注编号语义 |
 
-重点比较修改前后相同任务的引用覆盖与原文保真程度，并保存实际 Prompt、工具调用、补全前后文件和 SQLite 来源记录。已有组件测试按受影响消费者选择，不重复执行与本轮改动无关的全库测试。产品回归的依据和结果写入已有经验文档；本设计不预先声明通过。
+正常成功路径不增加模型调用，成本是扫描本助手待交接的文件、读取本地 SQLite 和必要时写回。当前每份文件将来源编号去重后用同一 SQLite 连接查询，内部仍按编号执行 SELECT，不能称为一条批量 SQL；目前没有性能测量，不给毫秒承诺。实现时测补全耗时、文件数、重复编号量、错误修正轮数及模型额外调用，只有出现真实瓶颈再优化查询。
 
-独立审阅：初审针对 LifeKernel `24e5266`，结论为“需修改”；已按仓库事实补入对标 reviewer 声明，并明确没有文件补全工具的角色如何交接。原审阅者对保存为 `ce2fccb` 的修订稿复核通过，无剩余必须修改项。此结论仅针对设计，产品测试与真实模型验证尚未执行。
+真实任务继续比较引用覆盖与原文保真，保留 Prompt、工具调用、补全前后文件和来源记录；不能用格式通过率代替引用质量。产品验证尚未执行。
+
+设计历史：上一轮 `24e5266`、`ce2fccb` 的人工调用工具方案已完成独立审阅；本轮改为自动中间件的建议不能继承其通过结论。当前中间件评估等待独立审阅。
