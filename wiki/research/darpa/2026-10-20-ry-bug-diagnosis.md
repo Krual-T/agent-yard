@@ -1,7 +1,7 @@
 ---
 type: Investigation
 title: DARPA 文件搜索失败与 Skill 状态文案重复
-description: 2026-10-20 修复独立会话边界 Prompt 与 Skill 重复动作文案，分别推进 PR；首次搜索目录初始化仍待修复
+description: 2026-10-20 会话边界 Prompt 与 Skill 文案修复已创建三个 PR，开发环境已生效并私发飞书；首次搜索目录初始化仍待修复
 status: stable
 generated:
   by: process:codex
@@ -36,11 +36,17 @@ sources:
   - id: frontend-skill-label-pr
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13
     author: process:codex
+  - id: backend-skill-label-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/35
+    author: process:codex
+  - id: feishu-pr-delivery
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=49
+    author: process:codex
 ---
 
 # DARPA 文件搜索失败与 Skill 状态文案重复
 
-2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，修复了 Skill 阅读文案，并在独立工作树修改会话边界 Prompt。两项均已合入开发机 `develop`；Skill 文案已更新开发服务，Prompt 正等待服务更新。首次搜索目录初始化仍未修改，测试机尚未发布这次修复。
+2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，修复了 Skill 阅读文案，并在独立工作树修改会话边界 Prompt。两项均已合入开发机 `develop`，开发服务已更新并通过健康检查；三个 PR 的链接与说明已私发本人飞书。首次搜索目录初始化仍未修改，测试机尚未发布这次修复。
 
 ## 会话与版本
 
@@ -80,7 +86,7 @@ sources:
 
 提交与推送门禁分别通过 88 项相关测试和 48 项治理检查。五次真实模型调用使用正式 Prompt、Skill 清单及工具定义：原始模糊请求识别到没有项目名称；已有 FRANC、OPTIMA 时按名称检索；提到其他会话时明确工作区不互通。进一步要求先选择项目时，无项目信息的输入得到“提供名称或技术方向”的澄清，已有候选的输入准确得到 FRANC、OPTIMA、IP2 三个选项，均未出现没有依据的“沿用此前项目”。
 
-这些采样只观察首次非 Skill 工具调用或澄清选项，没有执行完整检索、用户选择后的恢复或跨会话文件访问，不能保证所有模型输出。证据保存在开发机任务工作树 `.test-impact/session-context-eval/`，项目记录为后端 `docs/experience/benchmarking-application.md`。
+这些采样只观察首次非 Skill 工具调用或澄清选项，没有执行完整检索、用户选择后的恢复或跨会话文件访问，不能保证所有模型输出。证据已保存至开发机主后端 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/session-context-delivery/`，包含探针、五个案例及模型和门禁日志；项目记录为后端 `docs/experience/benchmarking-application.md`。
 
 独立 [Prompt PR #34](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/34) 以 `main` 为目标，只包含两个 Prompt、Changelog 和实施记录。开发分支合入提交为 `a92ee597`。
 
@@ -120,9 +126,18 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 前端提交 `060fa9b1` 直接使用后端提供的技能名称，按工具添加动作词。阅读显示为 `已阅读 “科技项目发现与对标分析”技能`；Bash、Glob、Grep 的 Skill 访问由前端添加“浏览”。前端的字符串裁剪和旧格式识别均已移除，Skill 摘要继续归入准备操作。
 
 - 现有前端工具展示与分组测试共 28 项通过，覆盖命名与未命名 Skill，以及阅读、写入、修改、Bash、Glob 和 Grep 的动作与分组；修改文件的 ESLint 检查通过。
-- 后端提交门禁通过，711 项业务测试通过、5 项 external 测试未执行，行为追溯及测试治理检查通过。业务回归耗时约 24 分 32 秒，日志保存在开发机后端 `.test-impact/skill-label-backend-44cff99b.log`。
-- 前后端均在 `fayu-dev-tsk` 的任务分支 `dev/skill-read-label` 完成提交，并快进合入各自的 `develop`。开发前端完成生产构建和 TypeScript 检查，前后端通过统一入口重新启动；运行源码分别为 `060fa9b1` 与 `44cff99b`。
-- 开发机 `http://127.0.0.1:7000/login`、`http://127.0.0.1:7006/docs` 和 `/openapi.json` 均返回 HTTP 200，后端进程状态正常。
-- 门禁执行期间，共享 `sandbox-squid-proxy` 的配置挂载指向任务工作树；回收时确认配置内容一致，已通过主工作区 Compose 重新创建代理，挂载恢复为主工作区路径，健康状态为 `healthy`。后续工作树回收仍需检查共享容器的挂载来源。
-- 前端分支已推送并创建 [Skill 文案 PR #13](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13)。后端独立工作树的推送门禁已通过 711 项测试，但推送进程随后以 141 退出，远端分支没有创建；已加 SSH 保活设置重新推送，仍在执行门禁。
-- Skill 文案采用前后端配套 PR；会话边界采用独立后端 PR。测试机尚未发布，首次搜索目录初始化仍需单独修复。
+- 后端提交与最终推送门禁均通过，711 项业务测试通过、5 项 external 测试按规则排除，行为追溯及测试治理检查通过。最终推送成功，日志保存在开发机主后端 `.test-impact/skill-label-pr-push-keepalive.log`。
+- 前端完成 TypeScript 检查与 Next.js 生产构建。前后端修复提交均已合入各自的 `develop`。
+- [前端 PR #13](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13) 与[后端 PR #35](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/35) 已创建并互相引用，分支均为 `user/tangshaokun/20261020_fix_skill_action_label`，需要配套发布。会话边界采用独立后端 PR #34。
+
+## 交付与开发环境
+
+2026-10-20 14:28，开发机前端为 `develop@1c07a884`，后端为 `develop@a92ee597`，包含上述三项修复提交。后端通过 `./service/backend-start.sh` 更新，API、业务 worker、维护 worker 和调度器均已就绪；`app.sh status` 显示就绪，子进程 10 个。前端 `/login`（7000）、后端 `/docs` 和 `/openapi.json`（7006）均返回 HTTP 200。
+
+共享 `sandbox-squid-proxy` 为 `healthy`，配置挂载使用主目录 `/home/tsk/projects/darpa_fullstack/darpa_backend/docker/sandbox/squid.conf`。业务测试在独立工作树运行，避免占用主服务目录的 `.tmp/app.pid`；工作树回收检查包括共享容器的挂载来源。
+
+任务目录 `/home/tsk/projects/worktrees/darpa/pr-skill-action-label/` 与 `/home/tsk/projects/worktrees/darpa/session-context-boundary/` 的嵌套工作树均已回收。回收前确认提交已进入开发分支、没有未交付内容或进程和容器占用；任务分支、提交及必要验证日志均保留。回收后两个仓库的工作树列表均只剩开发机主工作区。
+
+三个 PR 均以远端 `main` 为目标，交付时状态为 `TO_BE_MERGED`，没有合并冲突。远端 `main` 尚未合入，测试机没有发布；首次搜索目录初始化问题仍待单独修复。
+
+2026-10-20 14:34，通过 `work-report` 的 Jarvis bot 私发汤少坤本人，发送三个 PR 链接、改动说明、验证范围和未完成事项，并读取消息确认内容。消息 ID 为 `om_x100b6244f90370a0b093a5dcb273cfc`，见[飞书交付消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=49)。
