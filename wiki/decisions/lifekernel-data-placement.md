@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-10-19T15:07:46+08:00
 sources:
+  - id: workspace-closeout-20261020
+    resource: conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4
+    author: process:codex
   - id: owner-development-rules-location-20261019
     resource: conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204
     author: human:tang-shaokun
@@ -170,3 +173,13 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 本人进一步授权两篇有未提交修改的蓝藻稿一并迁移，并要求开始 RustFS 部署、日报／复盘归并与收藏迁移。原稿修改先形成 `c7a80f9` 本地提交，再随完整正文迁入 Wiki；正式报告 200 篇与 16 篇已收尾个人复盘进入 `wiki/logs/`。95 份 sealed manifest 保持字节不变，活动状态、通知回执和待聊语义不变。[本人授权](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
 RustFS 单机服务只监听本机，桶启用版本控制。84 个被事实、复盘或 latest 引用的日 run、外置补充材料、legacy 旧周报与合并后的收藏已上传；已归档原件按 S3 URI 直读。该阶段曾保留本地轻元数据、状态与未上传材料，后续运行约定已调整为清单和状态也进入 S3，仅在 tmp 暂存未成功上传的材料，具体迁移与验证见[实施记录](../projects/lifekernel-evidence-storage.md#本地副本与后续使用)。收藏来源从当前 Git 树退出，通过固定版本清单读取、内存查询；原队列中唯一的 PDF 解析分析全文移入 Wiki，代码继续按原所有权维护。具体数量与后续范围见[实施结果](../projects/lifekernel-evidence-storage.md#当前实施结果)。
+
+### 2026 年 10 月 20 日：工作区收尾与未完成重组保全
+
+本人要求处理工作区积压。复盘证据修复 `9a91a3d` 通过现有 13 项生命周期测试后合入 `main`；已合入且没有未交付内容的旧工作树按占用与忽略文件检查结果回收，保留 Git 分支和提交。[本次处理](conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4)
+
+旧 `wiki-curation` 工作树有 61 个变更条目，属于未完成的目录重组，并包含指向尚不存在页面的引用。本轮没有将旧重组覆盖到当前 Wiki；完整现场保存为 stash 对象 `a61567dac81671713d7612cf7dfdb32133a8f1ac`，另由分支 `dev/wiki-curation-wip-20261020` 保持可达，已逐文件核对保存内容。5 份忽略的辅助文件保存在本机 `~/.local/share/lifekernel/backups/workspace-closeout-20261020.DzDXlX/wiki-curation-helpers.tar.gz`。原工作树已回收，恢复时使用 stash apply，不能只 cherry-pick 该引用。
+
+`darpa-review-sources` 留存的约 326 MiB Git 采集验证快照及其检查脚本移入本机回收站；验证结论已在[复盘改造记录](../projects/lifekernel-periodic-review-v2.md)保存，这批试验快照未作为正式日报原件，不另整包归档到 S3。无现有消费者引用的 `tmp/diagrams/` 一并移入回收站。仍被研究报告或生成脚本引用的材料、临时 Git 副本、配置及在用内容保留。
+
+本机恢复步骤与准确位置见[工作区收尾恢复说明](/home/Shaokun.Tang/.local/share/lifekernel/backups/workspace-closeout-20261020.DzDXlX/README.md)。回收站材料尚可恢复，未清空；正式日报和 S3 原件未改动。
