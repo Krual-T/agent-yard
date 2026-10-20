@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: 蓝藻分类源码恢复与数据盘点
-description: 2026-10-20 找回多视图 ConvNeXtV2 实现并验证旧权重；4161 张图中 3547 张可恢复日期，614 张来源待查
+description: 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
 status: stable
 sources:
   - id: user-request-and-notebook
@@ -19,13 +19,19 @@ sources:
   - id: audit-code
     resource: s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/audit_classification.py?versionId=051464cf-c6ef-432a-80cb-00e51bfb1c3d
     author: lifekernel-agent
+  - id: full-retest
+    resource: s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/summary.json?versionId=70427bcc-7fec-447f-a64e-94b5213d8b8d
+    author: lifekernel-agent
+  - id: full-retest-predictions
+    resource: s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/predictions.jsonl?versionId=bdca3ea2-bf8a-4286-8cf0-989e94502237
+    author: lifekernel-agent
 ---
 
 # 蓝藻分类源码恢复与数据盘点
 
 2026-10-20，汤少坤要求把分类 MAE 六步计划记录到本地待办，并开始第一步。检查时 LifeKernel 的 `TODOS.md` 已有两条未勾选事项；新增六步后，将源码恢复与数据盘点标为进行中。随后本人提供 `train_cls_convnextv2_crop.ipynb`，询问是否为原分类训练文件。[本次会话](conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3)
 
-本轮实际连接 `hhu-lab-3090-tsk`，主机名 `R740`，项目为 `/home/tsk/projects/cyanobacteria_mae`，仍不是 Git 仓库。没有修改远端源码、原始图片或权重，没有启动训练。核验过程从 notebook 中提取已检查的模型、预处理及数据扫描定义，在内存中加载旧权重并运行一张图片。
+本轮实际连接 `hhu-lab-3090-tsk`，主机名 `R740`，项目为 `/home/tsk/projects/cyanobacteria_mae`，仍不是 Git 仓库。没有修改远端源码、原始图片或权重，没有启动训练。首次核验从 notebook 中提取已检查的模型、预处理及数据扫描定义，在内存中加载旧权重并运行一张图片；随后按本人“实际运行一下看效果”的要求完成当前全部图片的复测，结果见下文。
 
 ## 源码与旧权重匹配
 
@@ -42,7 +48,7 @@ sources:
 | 训练目标 | 带类别权重和 label smoothing 的五分类 CE，加权重为 0.05 的存在性 BCE |
 | 推理验证 | CPU 单张真实图片，输入 `[1,3,1024,1024]`，输出 `[1,6]`；六维概率均有限，前五维和约为 1 |
 
-本次只验证了一张图片的完整 PyTorch 推理通路，没有形成新准确率，没有验证 ONNX 数值一致性。[核验结果](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/summary.json?versionId=c70c65ab-1493-43f1-ab00-23f5e1acc355)
+首次核验只验证了一张图片的完整 PyTorch 推理通路，当时没有形成新准确率。后续全量复测同样使用 PyTorch；ONNX 数值一致性仍未验证。[首次核验结果](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/summary.json?versionId=c70c65ab-1493-43f1-ab00-23f5e1acc355)
 
 ## 三份数据记录尚未对应
 
@@ -63,7 +69,7 @@ notebook 自带输出记录的训练集为 3149 张、验证集为 784 张，总
 
 ## 当前图片与可用来源信息
 
-读取了全部 4161 张图的文件信息、图像头及 EXIF，生成逐图清单。图像头读取错误为 0；本轮没有对全部图片做完整解码。
+首次盘点读取了全部 4161 张图的文件信息、图像头及 EXIF，生成逐图清单，图像头读取错误为 0。后续全量复测完成全部图片的解码、预处理与推理，没有跳过图片，也未开启截断图片容错。
 
 - 3140 张可从 DJI 文件名提取拍摄日期。
 - 407 张重命名图片可从 EXIF `DateTimeOriginal`／`DateTimeDigitized` 恢复日期；相机为 M3TD、M30T 或 M4TD。没有把普通 EXIF 编辑时间当作拍摄时间。
@@ -82,6 +88,31 @@ notebook 自带输出记录的训练集为 3149 张、验证集为 784 张，总
 不同类别之间存在 103 组同名文件，多为 `preview*.jpg`。同名不代表内容重复；后续清单以“类别目录／文件名”标识图片，不能只用 basename 合并。没有计算图片哈希或指纹。[逐图清单](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/inventory.jsonl?versionId=8b531bb7-e2d0-4ea6-94be-420094ee9eeb)
 
 补查范围覆盖远端 `/home/tsk/projects`、`/home/tsk/tmp`、`/data1/tsk` 的源码候选，以及本机 `projects/lab`、Documents、Downloads。相邻水葫芦项目中的两个蓝藻压缩包只读取目录，没有整包解压：`蓝藻.zip` 无当前图片 basename 命中，`无人机蓝藻图像2025.zip` 命中 16 个 DJI 文件名。命中只代表候选关系，未做图像内容比对；它们没有补齐上述 614 张图片的来源。旧分类源码最终由本人提供的 notebook 恢复。
+
+## 2026-10-20 当前全部图片复测
+
+汤少坤要求实际运行模型看效果后，在 R740 的 GPU 0（RTX 3090）上加载同一份 epoch 50 `best.pt`，复用 notebook 的模型定义与验证预处理，完整推理当前 4161 张图片。388 项参数再次严格加载成功；五分类取 logits 的最大值，独立存在性头以 sigmoid 概率 `0.5` 为阈值，没有应用元数据中的覆盖或人工复核规则。使用 batch 4、4 个读图进程和 FP16 autocast，推理循环含读图与预处理耗时 534.13 秒，平均 7.79 张／秒。
+
+**按现有标签计分，五分类准确率为 78.83%（3280／4161），Macro-F1 为 78.85%；独立有无蓝藻判断准确率为 96.59%（4019／4161）。** 所有图片均成功推理，输出数值有限。它们是当前数据全量复测成绩；旧训练名单未知，不能作为独立测试结果，也不能把与历史 846 张验证成绩的差异解释成模型提升。[实测汇总](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/summary.json?versionId=70427bcc-7fec-447f-a64e-94b5213d8b8d)
+
+| 数据标签 | 图片数 | 精确率 | 召回率 | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| 颗粒状 | 1376 | 82.78% | 74.06% | 78.17% |
+| 带状 | 1234 | 78.92% | 65.24% | 71.43% |
+| 片状 | 393 | 49.46% | 93.64% | 64.73% |
+| 片状堆积 | 92 | 84.21% | 86.96% | 85.56% |
+| 无蓝藻水华 | 1066 | 94.12% | 94.56% | 94.34% |
+
+五分类共有 881 张与现有标签不一致。最多的混淆是带状→片状 265 张、颗粒状→带状 200 张、带状→颗粒状 158 张、颗粒状→片状 98 张。预测为片状的 744 张中，只有 368 张标注为片状，表现为片状召回较高、精确率较低。独立存在性头把 30 张无蓝藻图判为有蓝藻，把 112 张有蓝藻图判为无蓝藻。
+
+可恢复日期的 3547 张准确率为 77.87%，日期未知的 614 张为 84.36%；两组都没有独立于旧训练的保证，且类别分布不同，不用于比较来源优劣。日期未知组没有片状标签，原始汇总中的该组 Macro-F1 仍按固定五类计算，不能直接与五类齐全组比较。
+
+已生成[混淆矩阵](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/confusion_matrix.png?versionId=725c5107-98f5-4c39-adcd-8b5df7b6d45b)与[十张原图预测对照](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/prediction_examples.png?versionId=cd6d05c0-9c75-4eb7-8b6c-017bfdb13ae7)。选图规则在推理前固定：每类取正确样本中置信度居中的一张，以及错误样本中置信度最高的一张。它们用于观察错误，不是随机抽样；置信度未经校准，数据标签未重新审定。Jarvis 看图后的判断是：部分形态边界样例值得人工复核；这不构成标签错误的确认，原标签与成绩保持原样。
+
+远端结果目录为 `/home/tsk/projects/cyanobacteria_mae/experiments/cls-legacy-full-20261020-9jxj8ado/`。可复查材料已归档 RustFS 并回读核验：
+
+- [逐图概率与预测](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/predictions.jsonl?versionId=bdca3ea2-bf8a-4286-8cf0-989e94502237)、[运行配置](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/manifest.json?versionId=a901dedb-8bad-4ba7-9ed2-80bed482994e)、[运行日志](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/run.log?versionId=8e936dfd-821e-4e0d-a2ad-4ffa40c6bcaa)。
+- [复测脚本](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/run_evaluation.py?versionId=77e3061c-c40f-4a53-994d-1a34d6b497dd)、[图表脚本](s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/full-retest/render_results.py?versionId=4ea4d73b-ff5d-4118-8a87-24756563c9a4)。脚本只提取 notebook 中经过检查的必要定义，未调用训练入口。
 
 ## 下一步的具体起点
 

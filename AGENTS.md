@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，旧权重加载与单图推理通过，数据划分待重建
+- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，4161 张全量复测完成，独立数据划分待重建
 - [DARPA 对标评测题集与真实运行](wiki/projects/darpa/agent/evaluation.md) — 两套共 24 题的参考答案、独立 Agent 评分、现有知识库运行方式与历史结果
 - [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 一个顾问 Agent 加可插拔人物包；2026-10-20 已有 Winchell 与共用对话能力，人物范围和回答质量仍待验收
 - [ThinkPad KDE 桌面迁移与美化](wiki/infrastructure/thinkpad-kde-desktop.md) — Plasma 5.27 的 Mac 风格配置与回退；圆角应用切换器、中文苹果菜单已启用，Chrome 与 VS Code 红黄绿已验证，Codex 待重开验收
