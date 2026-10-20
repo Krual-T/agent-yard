@@ -1,13 +1,16 @@
 ---
 type: Diagnostic Record
 title: ThinkPad KDE 桌面迁移与美化
-description: Plasma 5.27 已配置 WhiteSur、Candlelight 皮肤与自然滚动；本人要求快捷键冲突优先 Mac，Toshy、Latte 和手势安装等待系统认证
+description: Plasma 5.27 已启用 WhiteSur、Latte 自动隐藏放大 Dock、Toshy Mac 键位与 Touchégg；输入法和截图已实测，附快捷键清单与回退入口
 tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T00:50:32+08:00
+  at: 2026-10-20T09:28:34+08:00
 sources:
+  - id: macos-install-validation
+    resource: command://local/2026-10-20-kde-macos-install-and-physical-shortcut-validation
+    author: system:local
   - id: whitesur-install-verification
     resource: command://local/2026-10-20-kde-whitesur-install-and-verification
     author: system:local
@@ -61,7 +64,7 @@ sources:
 
 随后在 KDE 桌面美化讨论中明确表示“整体我喜欢 mac 的风格”，桌面外观优先参考 macOS。看过 WhiteSur 浅色方案后要求“开始安装”，已于当日完成配置。[本人偏好与安装授权](conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73)
 
-安装结果：WhiteSur 窗口装饰与 Kvantum 控件、WhiteSur-alt 浅色 Plasma 面板、WhiteSur-light 图标、WhiteSur-cursors 鼠标、WhiteSur-Light GTK 主题与配套壁纸。KDE 资源采用上游 `WhiteSur-kde` 的 `2022-05-01` 标签；系统新增 Kvantum、sassc 及所需依赖共 5 个包，没有系统升级。顶部为 32 像素状态栏，底部为 KDE 原生面板；保留原系统托盘和有效固定应用，移除已不存在的 Discover 启动项，没有安装 Latte Dock。
+初次安装结果：WhiteSur 窗口装饰与 Kvantum 控件、WhiteSur-alt 浅色 Plasma 面板、WhiteSur-light 图标、WhiteSur-cursors 鼠标、WhiteSur-Light GTK 主题与配套壁纸。KDE 资源采用上游 `WhiteSur-kde` 的 `2022-05-01` 标签；当时新增 Kvantum、sassc 及所需依赖共 5 个包，没有系统升级。顶部为 32 像素状态栏，底部先使用 KDE 原生面板；保留系统托盘和有效固定应用，移除已不存在的 Discover 启动项。后续全面对标时已用 Latte 接替底部面板，见下节。
 
 00:33 本人反馈 Dock 不够美观、底部留白太大。初版 64 像素高、固定 640 像素宽且始终显示，会占用全屏底部 72 像素工作区。随后将 Dock 调整为 56 像素高、居中浮动、自动隐藏，宽度在 320—760 像素内随内容调整；移除末尾的分隔与“显示桌面”按钮，`Meta+D` 快捷键保留。实际验证 `_NET_WORKAREA` 从 `(0,32,1920,976)` 恢复为 `(0,32,1920,1048)`，鼠标移至底边能唤出 Dock，截图确认窗口已铺到底部。调整前配置另存于本机 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-dock-adjust.CPOekH`；这是针对反馈的调整，尚未收到本人对新效果的评价。
 
@@ -73,22 +76,28 @@ sources:
 
 ## 全面对标的执行状态
 
-2026-10-20 01:17 阶段记录：**系统管理员认证仍未完成；不能把下面待安装组件记为已生效。** 已用 `pkexec` 打开本机 PolicyKit 认证窗口，未索取或接收聊天密码。
+2026-10-20，用户完成桌面的系统管理员认证后，**安装和主要交互配置已完成**。此前 01:17 的等待状态已结束。系统保持 Ubuntu 24.04.4、Plasma 5.27.12 / X11；KWin 包版本为 5.27.11，没有升级系统。
 
 | 项目 | 已落实与验证 |
 | --- | --- |
-| 输入法外观 | 安装 Candlelight 原版 `macOS-light`、`macOS-dark`，Classic UI 切到浅色版，关闭系统强调色覆盖；已通过 Fcitx D-Bus 重载。Rime 方案、词库、Ghostty 配置未改。实际候选窗尚未截图验收。 |
-| 指针、字体、文件打开 | 显式使用 WhiteSur-cursors 24px；KDE 与 GTK 配置为 Inter 10，双击打开文件。Inter 包仍待安装，当前字体匹配回退 Noto Sans。 |
-| 窗口与桌面 | Magic Lamp 已实际加载，Squash 已卸载；Overview 左上热角已配置；虚拟桌面从 1 个增加为横排 3 个。Toshy 内置的 Application Switcher 1.7 已安装并由 KWin 加载。大图标切换器仍待 kwin-addons。 |
+| 输入法 | Candlelight 原版 `macOS-light`、`macOS-dark` 已安装，Classic UI 使用浅色版，关闭系统强调色覆盖。补回 Fcitx 的 `keyboard-us` 英文入口，与 `rime` 共存，修复只有中文引擎时中英文切换不完整的问题。Ctrl+Space 已在真实 Qt 文档中验证中文候选、“你好”上屏和切回英文；Rime 方案、词库、Ghostty 配置未改。 |
+| 指针、字体、文件打开 | WhiteSur-cursors 24px；KDE 与 GTK 使用 Inter 10，Inter 4.0 已安装，`fc-match` 返回真实字体；双击打开文件。 |
+| 窗口与桌面 | Magic Lamp 已加载，Squash 已关闭；Overview 左上热角；3 个横排虚拟桌面。Application Switcher 1.7 已启用，⌘Tab 使用 Big Icons、每应用一项，⌘反引号改走当前应用的备用缩略图切换器。真全屏和左右切桌面已实测。 |
 | 触控板、鼠标 | ThinkPad Synaptics 已开启自然滚动、轻点点击和 clickfinger 双指右键，运行时 xinput 值核对通过；Logitech 与 MCHOSE 鼠标也已开启自然滚动，设置写入 KDE 原生配置。 |
-| 顶栏 | 日期格式改为月日＋星期，不显示秒；原顶栏和底部原生 Dock 继续运行。 |
-| 系统安装 | 模拟为 0 升级、44 新增、0 移除；包括 Latte、kwin-addons、Inter、Touchégg 2.0.18 和 Toshy 所需依赖。实际安装仍等待系统认证。 |
-| 键盘 | 采用成熟 Toshy 应用上下文映射，源码已下载到 `/tmp/kde-macos-full.Ar3tCv/toshy`，检出 `a07f6f6`；补充映射已准备，但 Toshy 尚未安装／启用，因此物理键位仍是原样。 |
-| Dock、手势 | WhiteSur 原作者 Latte 布局已替换为本机有效启动项，存于备份目录；Touchégg 用户配置已准备三指概览／切桌面、四指收拢／展开。尚未运行服务或替换原生 Dock。 |
+| 顶栏 | 32px 顶栏依次为 Apple 图标的全屏 Application Dashboard、Global Menu、弹性空白、系统托盘、月日星期时钟；不显示秒。Dashboard 复用 Ubuntu 原版 plasmoid，不含自写 QML。 |
+| 系统安装 | 实际为 0 升级、44 新增、0 移除；Latte 0.10.9、kwin-addons 5.27.11、Inter 4.0、Touchégg 2.0.18 和 Toshy 依赖已安装，`dpkg --audit` 通过。Toshy 官方 uinput／输入设备规则已生效，无需把用户加入 input 组。 |
+| 键盘 | Toshy 上游 `a07f6f6`、xwaykeyz 1.27.0 已安装，配置和会话监测服务运行。左 Alt=⌘、左 Win=⌥、左 Ctrl=⌃；KWrite 复制粘贴和中英文切换已实测。终端上下文探针确认 ⌘C/V 发 Ctrl+Shift+C/V，物理 Ctrl+C 保持。 |
+| Dock | Latte 已接替原生底部面板，采用 WhiteSur 作者布局：48px 图标、1.5 倍悬停放大、3px 底边距、圆角半透明背景、点状运行标记、自动隐藏。固定 Dolphin、Chrome、ChatGPT、Ghostty、系统设置。最大化工作区为 `(0,32,1920,1048)`，底部留白已消除；清理了 27 项新加的冲突快捷键。 |
+| 手势 | Touchégg 系统服务与用户客户端已运行，配置解析和连接通过。三指上／下滑为概览／当前应用窗口，左右滑切桌面；四指展开显示桌面、收拢打开应用列表。浏览器双指捏合映射缩放。实际手指操作和跟手程度未代用户验收。 |
+| 截图 | ⇧⌘3 全屏、⇧⌘4 区域、⇧⌘4 后 Space 选窗口；加 Control 改为复制图片。6 种保存／复制组合已验证，默认保存到桌面。复用 Toshy 的截图模块，并小幅修复区域分支忽略已有命令覆盖的问题；原版和最终版均留存。 |
 
-快捷键目标、原值和冲突处理见[快捷键变更清单](../research/kde-macos-customization/快捷键变更清单.md)。该清单区分待应用与已启用，后续完成系统认证后继续安装并验收。
+原快捷键、新按键、实际改写配置和验证边界见[快捷键变更清单](../research/kde-macos-customization/快捷键变更清单.md)。常用配置入口为：Dock 右键 → 编辑停靠栏；系统设置 → 窗口管理 → 任务切换器／桌面特效；Fcitx 配置 → 附加组件 → 经典用户界面。
 
-本轮完整备份与恢复脚本在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`，原备份不覆盖。`restore.sh` 会先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock 配置，软件资源保留；Bash 语法检查通过，未实际运行恢复。
+登录自启包括 Toshy 用户服务与启动项、`org.kde.latte-dock.desktop`、Touchégg 系统服务和系统提供的用户自启。当前运行状态已检查；完整注销再登录及长期稳定性尚未实测。本轮没有注销或重启整机。
+
+接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。自绘标题栏的 Chrome／Electron 应用不会自动换成 WhiteSur 红黄绿按钮；原生 Qt 标题栏已生效。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
+
+应用菜单搜索“恢复普通键位”可暂停 Toshy；入口的右键动作可重新启用 Mac 键位，下次登录也会自动启用。完整备份与恢复说明在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`：`.config/` 为原始备份，`supplemental/` 为实施途中单项备份，`final-config/` 为完成后的关键配置。`restore.sh` 先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock，停止并禁用本轮映射／Dock／手势自启，软件资源保留；Fcitx 只恢复本轮热键，不覆盖后续雾凇方案和输入列表。脚本已通过 Bash 语法检查，未实际执行。
 
 ## 主要发现与处理建议
 
@@ -96,7 +105,7 @@ sources:
 | --- | --- | --- |
 | 合盖与闲置休眠 | 原 GNOME 的插电、用电池闲置动作均为 `nothing`，`logind.conf` 的合盖动作也为 `ignore`。KDE PowerDevil 接管后，初次检查发现插电合盖及闲置 15 分钟均会挂起；日志确认 09:38、09:39、09:42 合盖后实际睡眠，最后一次于 10:09 恢复。 | 10:16 已关闭插电合盖挂起与空闲自动挂起，并完成配置重载与运行态核验；电池策略保持原值。当前规则、验证边界及回退见下方“插电常驻策略”。 |
 | Chrome / ChatGPT 钱包 | 初次检查时应用按 KDE 环境请求尚未创建的 KWallet，原凭据仍在 GNOME Keyring。本人已创建有密码保护的 `kdewallet`，13 条旧凭据与 Chrome / Chromium 原生密钥位置已迁入，默认 Secret Service 已由 KWallet 接管。 | Chrome / ChatGPT 的持久启动入口已固定为 `kwallet5`；Chrome 保存密码与 Cookie 解密通过，并已启动原 Profile 2。ChatGPT 当前进程保持运行，重启后登录状态仍待验收。详见下方“凭据迁移结果”。 |
-| Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 已备份并为残留 Flatpak 启动项设置 `Hidden=true`，保留原生入口及 Rime 词库、方案。当前英文状态属于输入法切换状态，不能单独认定中文输入失败；实际中文候选与提交仍需应用内验收。 |
+| Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 已备份并为残留 Flatpak 启动项设置 `Hidden=true`，保留原生入口及 Rime 词库、方案。2026-10-20 已在 Qt 临时文档中验收中文候选和提交，详见上方全面对标状态；其他应用未据此逐一认定通过。 |
 | Snap 主题提示 | Snapd 查询显示 GTK `Breeze`、鼠标 `breeze_cursors`、声音 `freedesktop` 均为 `installed`；图标 `breeze`、`breeze-dark` 为 `available`，尚未安装。09:18 的补装尝试返回 `access denied`，09:33 切换深色图标后再次提示缺失。 | 补装 `icon-theme-breeze`，随后检查 Firefox 等 Snap 的 `icon-themes` 内容连接及主题 API；该包已通过 Snapd 商店查询确认存在、使用 strict confinement。主要影响 Snap 外观。 |
 | HHU 自动登录 | `hhu-login.timer` 已启用，启动约 2 分钟后及每约 10 分钟检查；NetworkManager dispatcher 在目标无线连接建立时触发同一服务。09:35 左右只读网关检查到登录成功页；10:09:48 唤醒后，既有服务实际重新提交认证并记录 `Login successful!`、退出码 0。 | 功能验证通过，保留现有 timer + dispatcher。`hhu-login.service` 是 oneshot，执行后 `inactive` 正常；停用的 `hhu-monitor.service` 不表示当前触发链失效。本轮未人为断网、注销校园网或重跑登录。 |
 | HHU 文件权限 | `/etc/hhu-login/config.sh` 包含认证变量，权限为 `0644`，其他本机账号可读；`/etc/hhu-login` 及登录脚本归普通用户所有，root 服务执行该可写脚本。检查只确认变量名与权限，未读取凭据值。 | 把目录、脚本及配置的所有权收归 root，配置限制为 `0600`；目录权限要同时收紧，避免只修改文件后仍可被目录所有者替换。保留 dispatcher 可提取目标 SSID 的运行方式并验证服务成功。属于既有权限问题，无法归因为本次 KDE 安装。 |
@@ -192,4 +201,4 @@ SSH agent 仍是 `/run/user/1000/gnupg/S.gpg-agent.ssh`；被停止的 GNOME dae
 
 09:36 通过临时用户服务 `kde-audit-chrome-20261019.service`，使用原 Profile 2 与 `--password-store=gnome-libsecret` 打开 Chrome；X11 确认 `about:blank - Google Chrome` 窗口。启动了既有 Kimi WebBridge daemon，扩展曾成功连接；10:10 Chrome 已退出，连接随之消失。未据此把网页加载、账号登录和真实中文输入标成已通过。
 
-后续已完成插电电源策略、KWallet 凭据迁移及应用入口对齐、失效 Flatpak 输入法启动项禁用。剩余明确修复项为 Snap 图标主题和 HHU 文件权限；它们不影响已经完成的钱包迁移。root 文件权限修复需记录原所有权与权限，收紧目录和配置后验证既有 timer / dispatcher 仍可认证。还需实际验收中文候选与提交、ChatGPT 下次重启、自动登录后的钱包解锁，以及真正卸载 GNOME 前的替代登录管理器。
+后续已完成插电电源策略、KWallet 凭据迁移及应用入口对齐、失效 Flatpak 输入法启动项禁用；2026-10-20 又完成上方 Mac 风格配置和 Qt 中文输入验收。剩余明确修复项为 Snap 图标主题和 HHU 文件权限；它们不影响已经完成的钱包迁移。root 文件权限修复需记录原所有权与权限，收紧目录和配置后验证既有 timer / dispatcher 仍可认证。还需验收 ChatGPT 下次重启、自动登录后的钱包解锁，以及真正卸载 GNOME 前的替代登录管理器。
