@@ -1,7 +1,7 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署
-description: "test 部署与验收；2026-10-21 工具容错已合入 develop，37 个工具审计与回归通过，开发重启待确认占用，test 未发布"
+description: "test 部署与验收；2026-10-21 工具容错已合入 develop，开发后端已重启并验收，独立 PR 正在验证，test 未发布"
 status: draft
 generated:
   by: agent:jarvis
@@ -97,7 +97,9 @@ sources:
 
 一次门禁在开发机高负载期间发生既有 Taskiq 测试等待数据库锁 45 秒超时；当时主机为 8 核、系统负载约 48，另有两个 DARPA 工作树运行测试。该项在代码和断言不变的情况下单独复验通过，随后完整门禁也通过；本次没有放宽时限或跳过失败项。
 
-开发服务更新尚未完成：任务列表、任务状态等待和单任务读取工具均未返回结果，无法确认同项目任务的占用情况，按[开发协作规则](../../../.agents/development.md)暂缓重启。合入前开发服务 PID 为 `2613017`、启动于 00:22:33，早于本次约 00:28 的合入；本任务未重启它，不能视为修复已经生效。任务工作树 `/home/tsk/projects/worktrees/darpa/agent-tool-errors/darpa_fullstack` 及嵌套后端工作树保留，分支均为 `dev/agent-tool-errors`。本次未推送，也未发布或重启 test；该测试实例上次核查版本为 `d37c5e1503e3-20261019T0850Z`。
+2026-10-21，本人要求重启开发服务、创建 PR，并通过飞书接收 PR。任务状态工具恢复可用后，核对同项目活跃工作、开发主工作区、运行进程、业务状态和队列：没有运行中的 Agent 回合、评测或文档解析任务，九个 Taskiq 队列的 pending、lag 均为零。通过主工作区 `./service/backend-start.sh` 完成重启；新后端管理进程 PID 为 `2672955`，启动于 **00:46:48**，运行后端版本 `da59660a`，fullstack 版本 `ef6647fe`。10 个子进程就绪，后端 `/docs`、`/openapi.json` 和前端 `/login` 均返回 200。
+
+PR 以远端 `main` 的 `0a01dadf` 为基线，在原任务工作树中创建 `dev/agent-tool-errors-pr`，只选入修复提交，形成 `d0b7939a`；`git range-diff` 确认其补丁与开发分支上的 `5ccefae2` 一致。独立 PR 共 35 个文件，当前正在执行推送前门禁，尚未创建或发送 PR。任务工作树 `/home/tsk/projects/worktrees/darpa/agent-tool-errors/darpa_fullstack` 及嵌套后端工作树保留，等待交付后回收。本次未发布或重启 test；该测试实例上次核查版本为 `d37c5e1503e3-20261019T0850Z`。
 
 ## 当前发布状态：2026-10-19，前后端发布与验收完成
 
