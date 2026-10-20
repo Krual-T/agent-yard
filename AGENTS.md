@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [Codex 对话标题插件：图标偏好与运行维护](wiki/projects/codex-task-title-organizer.md) — 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
 - [Langfuse 部署、DARPA 轨迹观察与数据保留](wiki/infrastructure/fayu-langfuse-performance.md) — Langfuse 开发与生产部署、DARPA 轨迹和评测接入、分项目保留，以及 DeepSeek 评审与 Thinking 展示
 - [DARPA Agent 评测与 Langfuse 平台](wiki/projects/darpa/agent/evaluation.md) — 2026-10-20 已迁移并部署：Langfuse 管理题集、实验与评分，DARPA 保留真实执行；24 道题与全部历史已核对
 - [DARPA Agent 模型配置与思考展示](wiki/projects/darpa/agent/thinking-model.md) — 2026-10-20 Flash max、写作 Pro max、绘图 GLM low 与 view_image 调整已提交 PR #37；尚未合并部署
-- [Codex 对话标题插件：图标偏好与运行维护](wiki/projects/codex-task-title-organizer.md) — 2026-10-20 确认七类自定义语义图标并迁移历史颜色标记；本机 0.5.8 只维护持久主会话，上游 PR #1 待审阅
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
