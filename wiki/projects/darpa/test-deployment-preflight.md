@@ -1,12 +1,18 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署
-description: "2026-10-19 PR #12、#33 已合并，test 前后端发布并通过登录、知识库、Agent 沙箱、SSE、Taskiq 与 Langfuse 验收"
+description: "test 部署与验收；2026-10-20 已定位 AIQ 文档 ID 错误导致整轮终止，继续后完成，工具错误处理尚待修复"
 status: draft
 generated:
   by: agent:jarvis
   at: 2026-10-19T17:41:28+08:00
 sources:
+  - id: aiq-document-read-diagnosis-20261020
+    resource: conversation://codex/01a159aa-5843-7a00-8009-df655b234e10
+    author: system:jarvis
+  - id: aiq-failed-trace-20261020
+    resource: http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/traces/7e71267174a7878ea674eb88853e91e8
+    author: system:langfuse
   - id: sandbox-command-diagnosis
     resource: command://ssh/darpa-test/2026-10-19-session-169e115d-bash-diagnosis
     author: system:remote
@@ -67,6 +73,18 @@ sources:
 ---
 
 # DARPA 测试环境部署
+
+## 2026-10-20：AIQ 文档读取失败
+
+本人要求排查会话 `b208176b-dc94-49bc-9c2c-92cf123863a1`。通过测试实例的会话历史、systemd 日志、Langfuse 轨迹及运行源码核对，失败发生在北京时间 **19:07:42**，回合 `0cbe14f1-a432-44bd-bbe9-a6de3dd95588`、业务 Run `b2869347-c8d0-4d41-b067-2c1fb412cadb`。
+
+模型调用 `read_darpa_knowledge_document` 时，两次传入 `63801af8-1aa0-47c2-6e9a-97c4a34d4240`。AIQ Amendment 04 的正确文档 ID 为 `63801af8-1aa0-47c2-ae74-0d1ebd609ddc`，前一轮已经使用它读取成功。错误 ID 格式符合 UUID，但知识库查询返回 `document.not_found`，报错原文为 `Document not found or not accessible.`。
+
+运行版本 `d37c5e1503e3` 中，`applications/benchmarking/tools/read_darpa_knowledge_document.py:30` 直接调用文档服务；`knowledge/access/agent_scope_repository.py:93` 抛出的 `KnowledgeDomainError` 继续向上传播。工具节点默认只将 `ToolInvocationError` 转为模型可见的错误结果，因此这次异常终止了整轮执行。两次错误读取分别对应 observation `e01cb85728b88d26`、`cef7f5705114f10a`；第三次使用正常 Amendment 01 文档 ID 的并行读取被取消，节点为 `140541b885516626`，取消标记与同刻数据库连接收尾日志中的 `CancelledError` 一致。
+
+本人于 **19:13:28** 发送“继续”后，Agent 使用正确 ID 读取成功，第三份读取也成功，**19:14:07** 完成回答；恢复 trace 为 `5cba5f70d8e0e746e99ace7780aaa30d`。排查时最新会话状态为 `completed`，测试后端服务为 active、`NRestarts=0`。
+
+修复建议：在读取工具的边界将 `document.not_found` 等明确可修正的输入错误返回给模型，保留既有授权校验，并提示复用搜索结果中的完整文档 ID，使模型能在同轮纠正。开发机 `develop@48bf2aa3` 已设置该工具的 `handle_tool_error=True`，但当前路径仍直接抛出 `KnowledgeDomainError`；单独设置该属性不足以处理这个异常类型。本次完成只读排查，未修改业务代码、运行配置或重启服务。
 
 ## 当前发布状态：2026-10-19，前后端发布与验收完成
 

@@ -11,5 +11,5 @@
 * [DARPA 全域实体与字段来源](entity-model.md) - 业务实体、资料版本、预算及 Award 链路的建模依据与未决项
 * [DARPA 实践中的个人收获](learning-and-reflection.md) - 本周架构、并行开发、评测、观测、知识加工与表达收获，以及伴随实践的 Skill 建设
 * [DARPA 后台任务与 Taskiq 切换](task-queue.md) - 正式队列已切换、恢复语义和历史故障验证
-* [DARPA 测试环境部署](test-deployment-preflight.md) - 2026-10-19 PR #12、#33 已合并，test 前后端发布并通过登录、知识库、Agent 沙箱、SSE、Taskiq 与 Langfuse 验收
+* [DARPA 测试环境部署](test-deployment-preflight.md) - test 部署与验收；2026-10-20 已定位 AIQ 文档 ID 错误导致整轮终止，继续后完成，工具错误处理尚待修复
 * [DARPA 测试与提交门禁](testing-governance.md) - 变更影响选测、Git 环境隔离和开发规则入口
