@@ -70,7 +70,7 @@ sources:
 
 ## 2026-10-20 正式评测保留与 Web 评审支持
 
-汤少坤授权全面迁移 DARPA 评测后，已创建独立正式项目 `DARPA Evaluation`（`cmvggnla80004p92zy1wow2t2`）。提交 `37397404a` 已合入开发机 `main`：每日轨迹清理在选取候选前跳过该项目，`default.scores` 的七天 TTL 也增加该项目豁免。已实际应用并读回确认；配置要求保护项目存在且 `retentionDays=null`。其他项目继续原有七天规则，验证项目不在永久保留范围内。
+汤少坤授权全面迁移 DARPA 评测后，已创建独立正式项目 `DARPA Evaluation`（`cmvggnla80004p92zy1wow2t2`）。提交 `37397404a` 已合入开发机 `main`：每日轨迹清理在选取候选前跳过该项目，`default.scores` 的七天 TTL 也增加该项目豁免。已实际应用并读回确认；配置要求保护项目存在且 `retentionDays=null`。其他现存项目继续原有七天规则。
 
 当前 `events_core/events_full` 无 TTL，media 无到期规则；events/exports 的七天 S3 生命周期保持原范围。实际读回确认正式项目未删除、没有待删除轨迹，写入模式为 `events_only`，overflow 关闭。迁移数据与验收进度见[评测项目记录](../projects/darpa/agent/evaluation.md#langfuse-平台取舍)。
 

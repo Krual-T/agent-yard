@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: validation-project-removal-20261020
+    resource: command://ssh/fayu-dev-tsk/2026-10-20-langfuse-validation-project-removal
+    author: process:codex
   - id: migration-validation-20261020
     resource: command://ssh/fayu-dev-tsk/2026-10-20-langfuse-evaluation-migration
     author: process:codex
@@ -110,8 +113,10 @@ sources:
 - 验证项目完成网页真实试评、七项当前版本 Worker 自动评分、人工优先与跨天成绩更新。跨天 `NUMERIC → TEXT → NUMERIC` 保持同一 score ID；待核查时退出数值列表和原生聚合，恢复后只计一次。
 - 正式服务恢复后，管理员 HTTP 接口的 6 个批次统计、2 组比较与原快照一致；Langfuse 原生 6 个实验、55 个 root 的身份、题目版本、输入、参考资料和历史环境均核对通过。主场景仍为 2 题完成、4 题部分完成，诊断仍为 9 题通过、9 题未通过；这些仍是原运行成绩。
 - fullstack `develop@d26a9e44`、backend `develop@48bf2aa3` 已部署，后端包含 SSE 更新 `403b60e1`；前端生产构建、TypeScript 与 63 个页面生成通过，前端登录页、后端 `/docs`、`/openapi.json` 均返回 200。Langfuse Web 为 `main@b65998cf9`，健康接口返回 `OK / 4.59.0`。截至本轮交付未推送这些迁移提交。
-- 正式项目的轨迹和评分已排除七天清理，读回确认 `retentionDays=null`、待删除轨迹为 0；其他项目和 Validation 保持原保留规则。配置与存储范围详见 [Langfuse 部署记录](../../../infrastructure/fayu-langfuse-performance.md#2026-10-20-正式评测保留与-web-评审支持)。
+- 正式项目的轨迹和评分已排除七天清理，读回确认 `retentionDays=null`、待删除轨迹为 0；其他现存项目保持原保留规则。配置与存储范围详见 [Langfuse 部署记录](../../../infrastructure/fayu-langfuse-performance.md#2026-10-20-正式评测保留与-web-评审支持)。
 - 快照、旧环境配置、导入／绑定结果、evaluator 配置、部署与保留验证、门禁与真实验证日志归档在开发机 `/home/tsk/backups/darpa-evaluation-20261020/`，目录权限 700、文件权限 600。关键文件为 `official-source.json`、`official-deployment-verification.json` 和三个 `*-validation.tgz`。Langfuse 与 DARPA 任务工作树均已回收，分支和提交保留。
+
+同日北京时间 22:11，按汤少坤明确要求，通过 Langfuse 的 `projects.delete` 删除验证项目 `DARPA Evaluation Validation`（`cmvggpymc000ap92zrozl40py`）。重新登录后项目列表只保留 `DARPA Evaluation`、`DARPA`、`datgs-backend`；验证项目原 API Key 返回 401，正式评测项目接口返回 200。在线测试数据由平台后台清理，历史验证日志继续保留在上述归档中；该归档不提供原验证项目的完整恢复。删除结果保存为同一备份目录下的 `validation-project-removal.json`，退役的 `.env.evaluation-test` 移至 `validation.env.retired`，权限为 600。
 
 新评测通过开发机 fullstack 中的 `.agents/skills/run-benchmarking-eval/SKILL.md` 准备、主持和收卷，使用 Langfuse 的完整 dataset 名称及固定版本。自动 judge 与正式 human／delegated_agent 评审分开展示；正式统计继续使用既有业务口径。
 
