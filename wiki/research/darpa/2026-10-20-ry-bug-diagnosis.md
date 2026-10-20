@@ -1,7 +1,7 @@
 ---
 type: Investigation
 title: DARPA 文件搜索失败与 Skill 状态文案重复
-description: 2026-10-20 定位会话边界说明缺失和首次搜索缺少工作区初始化；Skill 阅读文案重复已修复并更新开发环境，测试机尚未发布
+description: 2026-10-20 定位会话边界与首次搜索初始化问题；Skill 摘要由后端输出名称、前端添加动作，不保留旧文案兼容，已更新开发环境
 status: stable
 generated:
   by: process:codex
@@ -24,14 +24,17 @@ sources:
   - id: source-inspection
     resource: command://ssh/fayu-dev-tsk/2026-10-20-ry-bug-source-inspection
     author: process:codex
-  - id: skill-read-label-fix
-    resource: command://ssh/fayu-dev-tsk/git/darpa_fullstack/e8a3b8d7
+  - id: backend-skill-label-fix
+    resource: command://ssh/fayu-dev-tsk/git/darpa_backend/44cff99b
+    author: process:codex
+  - id: frontend-skill-label-fix
+    resource: command://ssh/fayu-dev-tsk/git/darpa_fullstack/060fa9b1
     author: process:codex
 ---
 
 # DARPA 文件搜索失败与 Skill 状态文案重复
 
-2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，按汤少坤要求修复了 Skill 阅读文案，已合入开发机 `develop` 并更新开发前端。会话边界 Prompt 与首次搜索目录初始化尚未修改；测试机尚未发布这次修复。
+2026 年 10 月 20 日，汤少坤要求定位揭熔阳在「ARPA & TW & US」群反馈的两个问题，并指出 Agent 缺少对独立会话文件与历史隔离的认识。根据真实轨迹、源码与测试环境目录完成定位后，按汤少坤要求修复了 Skill 阅读文案，已合入开发机 `develop` 并更新开发前后端。会话边界 Prompt 与首次搜索目录初始化尚未修改；测试机尚未发布这次修复。
 
 ## 会话与版本
 
@@ -89,9 +92,13 @@ Trace `f145b9328add69c79cb7805fd8c375d1` 中三次 `glob` 均使用合法的 `pa
 
 ### 修复与验证
 
-2026-10-20，提交 `e8a3b8d7` 在前端 `fileParts()` 的 Skill 分支去除开头的“浏览”，成功读取显示为 `已阅读 “科技项目发现与对标分析”技能`。改动只有一行；历史记录也通过同一展示逻辑修正，Skill 识别、分组及 Bash/Glob 的独立动作展示保持原有语义。
+2026-10-20，汤少坤明确当前无人使用，不需要为本次文案修改保留旧会话格式兼容。后端提交 `44cff99b` 修改 `format_skill_browse_summary()`，只返回 `“技能名称”技能` 或 `技能`，并同步公开字段筛选与相关工具的缺省文案。
 
-- 现有工具展示与分组测试共 28 项通过，修改文件的 ESLint 检查通过；真实问题中的公开 Skill 名称经展示器生成，确认输出符合要求。
-- 已在 `fayu-dev-tsk` 创建任务分支 `dev/skill-read-label`，提交后快进合入 fullstack `develop`。开发前端已完成生产构建、TypeScript 检查及重新启动，运行源码为 `e8a3b8d7`；后端仍为 `ba936aaf`。
+前端提交 `060fa9b1` 直接使用后端提供的技能名称，按工具添加动作词。阅读显示为 `已阅读 “科技项目发现与对标分析”技能`；Bash、Glob、Grep 的 Skill 访问由前端添加“浏览”。前端的字符串裁剪和旧格式识别均已移除，Skill 摘要继续归入准备操作。
+
+- 现有前端工具展示与分组测试共 28 项通过，覆盖命名与未命名 Skill，以及阅读、写入、修改、Bash、Glob 和 Grep 的动作与分组；修改文件的 ESLint 检查通过。
+- 后端提交门禁通过，711 项业务测试通过、5 项 external 测试未执行，行为追溯及测试治理检查通过。业务回归耗时约 24 分 32 秒，日志保存在开发机后端 `.test-impact/skill-label-backend-44cff99b.log`。
+- 前后端均在 `fayu-dev-tsk` 的任务分支 `dev/skill-read-label` 完成提交，并快进合入各自的 `develop`。开发前端完成生产构建和 TypeScript 检查，前后端通过统一入口重新启动；运行源码分别为 `060fa9b1` 与 `44cff99b`。
 - 开发机 `http://127.0.0.1:7000/login`、`http://127.0.0.1:7006/docs` 和 `/openapi.json` 均返回 HTTP 200，后端进程状态正常。
+- 门禁执行期间，共享 `sandbox-squid-proxy` 的配置挂载指向任务工作树；回收时确认配置内容一致，已通过主工作区 Compose 重新创建代理，挂载恢复为主工作区路径，健康状态为 `healthy`。后续工作树回收仍需检查共享容器的挂载来源。
 - 本次未推送中央远程，也未发布测试机。Prompt 修改入口为后端 `app/modules/agent/harness/prompts/shared/zh/working_with_user.md` 的“所处环境”段；搜索目录初始化仍需单独修复。

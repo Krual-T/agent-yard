@@ -60,7 +60,7 @@
 * [DARPA 工具组摘要与新增工具适配](2026-10-16-tool-group-summary-design.md) - 研究记录：DARPA 工具组摘要与新增工具适配；适用日期与验证范围见正文
 * [DARPA 统一启动、停止与沙箱依赖](2026-10-16-unified-startup.md) - 研究记录：DARPA 统一启动、停止与沙箱依赖；适用日期与验证范围见正文
 * [DARPA 应用／助手二级选择与 general 改名](2026-10-17-application-model-selector-audit.md) - 研究记录：DARPA 应用／助手二级选择与 general 改名；适用日期与验证范围见正文
-* [DARPA 文件搜索失败与 Skill 状态文案重复](2026-10-20-ry-bug-diagnosis.md) - 2026-10-20 定位会话边界说明缺失和首次搜索缺少工作区初始化；Skill 阅读文案重复已修复并更新开发环境，测试机尚未发布
+* [DARPA 文件搜索失败与 Skill 状态文案重复](2026-10-20-ry-bug-diagnosis.md) - 2026-10-20 定位会话边界与首次搜索初始化问题；Skill 摘要由后端输出名称、前端添加动作，不保留旧文案兼容，已更新开发环境
 * [Benchmarking 代码结构与接口设计](benchmarking-code-design-20261014.md) - 研究记录：Benchmarking 代码结构与接口设计；适用日期与验证范围见正文
 * [Benchmarking 主 Prompt、Skill 与应用上下文职责](benchmarking-instruction-responsibilities-20261014.md) - 研究记录：Benchmarking 主 Prompt、Skill 与应用上下文职责；适用日期与验证范围见正文
 * [Benchmarking 基本版：模块与工具改动方案](benchmarking-mvp-plan-20261014.md) - 研究记录：Benchmarking 基本版：模块与工具改动方案；适用日期与验证范围见正文
