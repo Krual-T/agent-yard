@@ -42,6 +42,9 @@ sources:
   - id: owner-wait-agent-details-20261021
     resource: conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa
     author: human:tang-shaokun
+  - id: owner-benchmarking-welcome-style-20261021
+    resource: conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa
+    author: human:tang-shaokun
   - id: wait-agent-details-implementation-20261021
     resource: git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx
     author: agent:jarvis
@@ -166,6 +169,8 @@ sources:
 汤少坤选定 benchmarking 图标候选 A「双六边形相连」（iconfont 36539973），用于对标镜鉴入口、对话页头和欢迎区；simulator 入口沿用其他卡片的绿色，从卡片继承颜色。子智能体选定 A「简洁肩线」：概览标题、概览入口和工作区标签使用双人图标（19877120），委派操作、单个成员和子会话标题使用单人图标（4266192），采用统一中性色。[本人选择与颜色要求](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
+
+同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式。欢迎页新方案仍在预览评审，尚未实施。[本人对改动范围的纠正](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)
 
 同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
