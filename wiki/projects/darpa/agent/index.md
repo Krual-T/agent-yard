@@ -9,7 +9,7 @@
 * [DARPA 引用自动补全与审阅适配方案](citation-sources.md) - write/edit 自动检查 Markdown 引用，按行列和原文片段反馈给调用作者；继续使用 SQLite，bash 保留手动校验
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录
 * [DARPA 对话容量与上下文整理](context-memory.md) - 256K 对话预算、容量展示、整理事件与摘要输入缺口
-* [DARPA Agent 评测与 Langfuse 平台](evaluation.md) - DARPA 同一项目管理观测、题集与评测；全过程使用 eval，开发和 test 七天到期；24 道题及历史结果保留
+* [DARPA Agent 评测与 Langfuse 平台](evaluation.md) - DARPA 单项目评测；保留两套 24 题与 Codex 复核，清除额外裁判和测试残留，按概览、逐题结果、复核依据阅读
 * [DARPA 平行对话：愿景、人物包与开发现状](persona.md) - 一个顾问 Agent 加可插拔人物包；2026-10-20 已有 Winchell 与共用对话能力，人物范围和回答质量仍待验收
 * [DARPA 调研与写作协作](research-and-writing.md) - 调研角色继承、通用与 DARPA 知识工具、模块待办及内容质量状态
 * [DARPA Agent 模型配置与思考展示](thinking-model.md) - 2026-10-20 Flash max、写作 Pro max、绘图 GLM low 与 view_image 调整已提交 PR #37；尚未合并部署
