@@ -12,6 +12,8 @@ sources:
     author: human:tang-shaokun
   - resource: git://darpa_backend/132701f8/app/modules/agent/
     author: process:codex
+  - resource: git://darpa_backend/2435dafa/app/modules/agent/
+    author: process:codex
   - resource: git://darpa_fullstack/ef6647fe/frontend/
     author: process:codex
   - resource: git://darpa_fullstack/5419b281/frontend/
@@ -28,7 +30,7 @@ sources:
 
 2026-10-21。已实施 write/edit 对 `.md/.markdown` 的引用自动检查，继续使用现有 SQLite；模型填写 `index + desc`，系统补齐来源信息。格式或编号错误随原工具结果返回具体行列和附近原文，方便调用作者使用 edit 修正。引用检查失败仍保存本次正文修改，工具行分别显示保存结果与引用状态；write/edit 没有额外的草稿文件或草稿状态。bash、大文件和历史材料继续使用 `verify_citations`。真实模型已完成自动补全、受控返修和原文审阅验证，最终回复漏引与审阅多报仍存在。
 
-开发位置为 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，实施工作树位于 `worktrees/darpa/citation-auto-check/darpa_fullstack`，前后端分支均为 `dev/citation-auto-check`。本次后端起点为 `49092423`，前端起点为 `67f7beeb`。最初方案核查后端为 `132701f8`，DATGS 对照版本为 `38ebda93`。以下保留方案依据，实际验证见文末；[上一轮实施及模型样本](benchmarking.md#统一知识库引用实施记录)属于历史验证。
+开发位置为 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，实施时使用 `worktrees/darpa/citation-auto-check/darpa_fullstack`，前后端分支均为 `dev/citation-auto-check`。两仓库成果已合入 develop，开发服务已更新，临时工作树已回收，任务分支及提交保留。本次后端起点为 `49092423`，前端起点为 `67f7beeb`。最初方案核查后端为 `132701f8`，DATGS 对照版本为 `38ebda93`。以下保留方案依据，实际验证见文末；[上一轮实施及模型样本](benchmarking.md#统一知识库引用实施记录)属于历史验证。
 
 ## 工具权限与 DATGS 对照
 
@@ -218,6 +220,10 @@ persona、synthesizer、reviewer 没有加载完整的 `WORKING_WITH_USER_PROMPT
 
 后端定向测试通过 124 项，另外一项表格回归通过。覆盖真实 SQLite、Redis 和 Sandbox、作者 ToolMessage、公开摘要、账本缺失与损坏、锁等待、体积边界、手动大文件校验、独占调用及 reviewer 装配。前端整合最新 develop 后，聊天引用、工具摘要与工具分组三组共 57 项通过，四个变更文件 ESLint 通过。
 
+后端实现提交 `2435dafa` 的门禁通过 48 项治理检查、865 项业务检查；整合并行角色改动后的最终合并提交 `20a23a1a` 通过 48 项治理检查、765 项业务检查，已合入 develop。两轮检查存在重叠，不相加；各有 35 项跳过、12 项 external 排除及 4 项既有依赖弃用警告。跳过的评测平台用例需要显式配置专用 Langfuse 测试项目；本次真实模型验证使用独立资源，未写入正式评测平台。前端实现提交为 `5419b281`，与最新开发分支整合为 `d4f896dc` 后已合入 develop。
+
+开发服务已通过既有 `./service/frontend-build.sh && ./service/run.sh` 完成生产构建和前后端更新，构建包含 TypeScript 检查。验收时运行 fullstack `4d3908d4`、后端 `20a23a1a`，均包含本次实现；fullstack 同时包含并行任务后续合入的改动。前端 `http://127.0.0.1:7000/login`、后端 `http://127.0.0.1:7006/docs` 和 `/openapi.json` 均返回 HTTP 200，后端主进程及 10 个子进程正常。
+
 真实模型通过正式 Sessions、工具与 Prompt，在独立 PostgreSQL、Redis、Elasticsearch 中完成三轮。主模型为 `deepseek/deepseek-v4-pro-thinking`，审阅模型为 `deepseek/deepseek-v4-pro`：
 
 | 场景 | 结果 | 耗时 |
@@ -230,10 +236,10 @@ persona、synthesizer、reviewer 没有加载完整的 `WORKING_WITH_USER_PROMPT
 
 返修输入明确要求使用 edit，不能由此推算模型自行选择工具的概率。Eval 使用 `pool_size=0`，宿主文件读写成功；容器刷新由真实集成测试覆盖。本次三轮不代表全库召回、所有角色或多次运行成功率，也未针对样例继续增加 Prompt 条款。
 
-表格问题已用真实产物复现：来源标题 `About DARPA | DARPA` 中的竖线使五列表格变为六列；desc 中的竖线也会影响原始 Markdown。统一补全函数将属性内的竖线编码为 `&#124;`，真实 Markdown 解析和前端 GFM 解析保留列数，DOCX/PDF 共享预处理能恢复原字符并放入表外脚注；后续 edit、verify 不会重复编码。前端也兼容历史完整标签的裸竖线标题；包含该实体的 URL 最终正确渲染为 `%7C`。该次导出验证覆盖共享预处理，没有重新生成完整 DOCX/PDF 二进制。
+表格问题已用真实产物复现：来源标题 `About DARPA | DARPA` 中的竖线使五列表格变为六列；desc 中的竖线也会影响原始 Markdown。统一补全函数将属性内的竖线编码为 `&#124;`，真实 Markdown 解析和前端 GFM 解析保留列数，DOCX/PDF 共享预处理能恢复原字符并放入表外脚注；后续 edit、verify 不会重复编码。前端也兼容历史完整标签的裸竖线标题；包含该实体的 URL 最终正确渲染为 `%7C`。竖线专项覆盖 Markdown/GFM 解析和导出共享预处理，未单独生成 DOCX/PDF 二进制；提交门禁已运行既有真实混合来源 DOCX/PDF 导出回归。
 
 正式补全函数的本地 SQLite 测量每组执行三次：10 个来源／10 个标签中位 2.08 ms；100 个来源／200 个标签中位 10.86 ms；100 个来源／2000 个标签中位 73.27 ms。测量不包含模型、文件保存和容器刷新。
 
-完整模型输入、Prompt、消息、文件、来源账本、表格与导出证据和性能结果保存在开发机主后端 `.test-impact/citation-auto-check-20261021/`。详细结果见其中 `citation-auto-eval/findings.md`，正式项目记录见 `docs/experience/benchmarking-application.md`。
+完整模型输入、Prompt、消息、文件、来源账本、表格与导出证据、性能结果、测试报告和服务更新日志保存在开发机主后端 `.test-impact/citation-auto-check-20261021/`。详细结果见其中 `citation-auto-eval/findings.md`，正式项目记录见 `docs/experience/benchmarking-application.md`。远程前后端临时工作树及 Git 登记均已移除，测试临时目录随工作树清理；任务分支、提交和归档材料保留。
 
 设计历史：人工调用工具方案见 `24e5266`、`ce2fccb`；此前自动接管方案经 `92080b7` 修订后复核通过，结论记录于 `161cee6`。2026-10-21 用户将本次范围收窄为 write/edit 的 Markdown 检查，bash 暂缓自动处理，并要求错误包含具体行号与原文片段。独立审阅 `725319d` 确认主流程可采用，要求补齐最终文本大小检查、公开投影状态并修正 DATGS 反馈事实和成本说明；修订后经原审阅者定向复核通过。
