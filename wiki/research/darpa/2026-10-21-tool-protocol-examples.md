@@ -937,8 +937,12 @@ Skill 分支：
 
 后续展示修复已合入开发机 `develop`。前端 [PR #21「统一工具对象展示与内容入口」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/21) 使用分支 `user/tangshaokun/20261021_refactor_tool_object_refs`，目标为 `main`，提交 `3045faf4`。PR 范围保留 main 已有界面，52 项工具展示、分组及消息列表测试、TypeScript 和相关 ESLint 通过；开发分支整合后的 58 项相关检查及 TypeScript 通过。
 
+后端 [PR #43「统一工具公开对象与内容定位」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/43) 使用同名分支，目标为 `main`，提交 `d5d80b6c`。提交与推送门禁均为 **821 passed、10 deselected**，治理检查通过；排除项不计为通过。验证覆盖真实存储、授权详情、引用投影、Skill 冷启动和服务启停。两端 PR 创建时均为待审阅状态，远端分支与本地验证提交一致。
+
 2026-10-21 后续前端已通过统一 service 入口重新构建并启动，部署源码为 `b010ca25`，Build ID 为 `L02VS8JtxMMi8Sqrd91-e`，`7000/login` 返回 200。该版本包含技能与文件操作单行展示及阅读摘要修复。
 
 Skill 启动修复提交 `ae0f3b8e`，提交门禁业务检查 **794 passed、35 skipped、12 deselected**；整合最新 draw.io 与图片输入代码后，资源生命周期及图片消息的 6 项检查通过。跳过及外部排除项不计为通过。后端开发分支 `d22ffd6d` 已通过统一 service 入口重启，API、业务 worker、维护 worker 与调度器均就绪，`7006/docs` 和 `7006/openapi.json` 返回 200。技能分类从首次运行开始使用已加载的注册表。
+
+前后端 PR 临时工作树均已回收，远端分支、本地分支和提交保留；开发机主工作区继续运行已部署的修复版本。
 
 尚未进行浏览器交互或视觉验收。行内引用的字号、行高、基线与纵向 padding 已完成代码调整，实际视觉效果仍需在正常浏览器中查看。
