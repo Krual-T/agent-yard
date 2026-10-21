@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [DARPA 引用自动补全与审阅适配方案](wiki/projects/darpa/agent/citation-sources.md) — write/edit 自动检查 Markdown 引用，按行列和原文片段反馈给调用作者；继续使用 SQLite，bash 保留手动校验
+- [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — test 部署与验收；2026-10-21 工具容错开发后端已重启，PR #39 已发工作飞书，test 未发布
 - [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、共享对话导航、材料阅读器与双语摘要、Prompt 资源及 persona 业务定位
 - [DARPA 异步子智能体与消息投递](wiki/projects/darpa/agent/async-messaging.md) — 主子智能体异步协作、原轮次 checkpoint 继续、工具与提问恢复，以及消息和历史编辑
-- [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — test 部署与验收；2026-10-21 工具容错开发后端已重启，PR #39 已发工作飞书，test 未发布
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
