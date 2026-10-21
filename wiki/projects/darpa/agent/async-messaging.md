@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: original-turn-continuation-backend-pr-20261021
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/40
+    author: system:jarvis
+  - id: original-turn-continuation-frontend-pr-20261021
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/16
+    author: system:jarvis
   - id: original-turn-continuation-validation-20261021
     resource: command://ssh/fayu-dev-tsk/2026-10-21-continue-original-turn
     author: system:jarvis
@@ -81,6 +87,10 @@ LangGraph 的 checkpoint 与 pending writes 支持保留已完成步骤，动态
 2026-10-21 02:03（北京时间）完成正式前端构建、两端服务更新与验收。前端 PID 为 `2929286`，后端 supervisor PID 为 `2928079`，API 和 worker 就绪。7000 登录页、7006 文档与 OpenAPI 返回 200，继续接口已注册；更新前后没有运行中的业务轮次、排队消息或 Taskiq 积压，4 个等待回答的会话保持暂停。本轮仅更新 Fayu 开发环境。
 
 前后端 `dev/continue-original-turn` 分支及提交保留；任务工作树 `/home/tsk/projects/worktrees/darpa/continue-original-turn/darpa_fullstack` 的内外目录与登记均已回收。验证日志、选测范围、实验结果和服务检查保存在开发机 `/home/tsk/projects/darpa_fullstack/service/.run/continue-original-turn-validation/`，其中 `validation.md` 说明通过范围和未计入的探索性实验。
+
+同日按本人授权创建[后端 PR #40](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/40)和[前端 PR #16](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/16)，目标均为 `main`，已互相引用且没有合并冲突，尚待审阅合入。两个仓库分别使用 `dev/continue-original-turn-pr` 分支，后端提交 `54697797`、前端提交 `bea50b79`，只包含本次停止与原轮次继续功能及对应验证。
+
+基于 `main` 的 PR 版本通过 7 组真实 checkpoint 恢复、3 组输入衔接、13 项前后端交互，以及前端类型检查、定向 ESLint、25 项协议与组件检查。后端提交和推送门禁分别通过 48 项治理、845 项业务回归，3 项按既有条件跳过、12 项 external 排除。PR 版本的日志、文案与平台回执保存在上述验证目录的 `pr/`，入口为 `pr/validation.md`。PR 工作树 `/home/tsk/projects/worktrees/darpa/continue-original-turn-pr/darpa_fullstack` 及嵌套后端保留供审阅；本次 PR 交付未更新部署环境。
 
 ## 15 日改造动机（2026-10-18 回述）
 
