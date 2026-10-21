@@ -2,17 +2,21 @@
 type: Research Record
 title: DARPA 改后全部工具协议与展示示例
 description: 37 个工具的改后公开输入、完整结果与 render 示例，包含 Skill、部分失败、等待和专用交互
-status: draft
+status: stable
 sources:
   - resource: conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511
     author: human:tang-shaokun
   - resource: command://ssh/fayu-dev-tsk/2026-10-21-tool-examples-49092423
     author: process:codex
+  - resource: git://darpa_backend/16d820d2/app/modules/agent/harness/presentation/tool_details.py
+    author: process:codex
+  - resource: git://darpa_fullstack/054c31e7/frontend/components/agent-chat/tool-presentation.ts
+    author: process:codex
 ---
 
 # DARPA 改后全部工具协议与展示示例
 
-2026-10-21。本文按[当前设计计划](2026-10-20-tool-display-design-walkthrough.md#当前建议与适用边界)给出全部 37 个工具的目标示例。工具清单核对自开发机后端 `develop@49092423`：34 个 Harness 工具、3 个 benchmarking 工具。以下是设计提案中的示意数据，尚未修改 DARPA 实现。
+2026-10-21。本文按[当前设计计划](2026-10-20-tool-display-design-walkthrough.md#当前建议与适用边界)给出全部 37 个工具的公开协议示例：34 个 Harness 工具、3 个 benchmarking 工具。前后端实现已按本人授权合入开发机 `develop`，完成构建和服务更新；版本及验证范围见文末。以下 ID 和名称是便于阅读的示意数据。
 
 ## 怎么阅读
 
@@ -98,12 +102,15 @@ Skill 分支：
   "output": {
     "success": true,
     "files": [{"label": "调研报告", "category": "file", "key": "file:f2", "content": {"type": "file", "file_id": "f2"}, "delivery": true}],
-    "success_count": 1
+    "success_count": 1,
+    "citation_check": {"status": "通过"}
   }
 }
 ```
 
 **render 示例：**已写入《调研报告》，并显示交付卡片。运行中尚未创建的文件只有名称；成功终态用本次确认的身份补全原输入目标，并在结果中提供内容入口。普通工作区写入省略 `delivery`。
+
+此例为 Markdown 文件，沿用现有自动引用检查的 `citation_check.status`，取值为“通过”“未通过”“未完成”。文件保存成功与引用检查状态分别表达；公开结果只给检查状态，作者用于修正的行号、原文片段和错误明细留在内部工具结果中。其他文件类型省略 `citation_check`。前端沿用最新主线的展示要求，工具行仅显示文件操作和名称。
 
 ### 3. edit
 
@@ -117,12 +124,13 @@ Skill 分支：
   "output": {
     "success": true,
     "files": [{"label": "调研笔记", "category": "file", "key": "file:f1", "content": {"type": "file", "file_id": "f1"}}],
-    "success_count": 1
+    "success_count": 1,
+    "citation_check": {"status": "通过"}
   }
 }
 ```
 
-**render 示例：**已修改《调研笔记》。多次成功修改同一规范 `key` 时，摘要按一个对象合并；替换正文继续隐藏。
+**render 示例：**已修改《调研笔记》。多次成功修改同一规范 `key` 时，摘要按一个对象合并；替换正文继续隐藏。Markdown 修改的引用检查状态保留在结果中，工具行只显示文件操作和名称。
 
 ### 4. glob
 
@@ -869,7 +877,7 @@ Skill 分支：
 | 智能体列表、等待 | `agents` | 保持既有摘要规则 | `kind:"agents"` |
 | 提问、任务板 | 原专用结构 | 保持专用结构 | 沿用专用交互 |
 
-`detail_available` 由已保存的实际详情生成。`detail_kind` 沿用现有类别，并为 Wiki 问题补充 `issues`；实施时同步更新后端 `ToolDetailsResponse`、前端 `ToolDetailsPage` 和问题条目展示。以第 1 项为例，聊天实际收到的 `ToolExecutionPayload` 为：
+`detail_available` 由已保存的实际详情生成。`detail_kind` 沿用现有类别，并为 Wiki 问题补充 `issues`；后端 `ToolDetailsResponse`、前端 `ToolDetailsPage` 和问题条目展示已同步更新。以第 1 项为例，聊天实际收到的 `ToolExecutionPayload` 为：
 
 ```json
 {
@@ -913,4 +921,14 @@ Skill 分支：
 
 代码核对重点包括后端 `harness/tools/__init__.py` 的注册清单、三个 benchmarking 工具、`presentation/tool_details.py` 的字段与摘要规则、`spawn_agent.py` 的输出投影、`sessions/repositories/agent_message_repository.py` 的消息回执，以及 Wiki 页面与问题的原业务返回。源码位于 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`。
 
-本页 45 段 JSON 已通过解析检查，37 个工具的覆盖及字段语义已完成独立文档审阅。真实 catalog 打开、完整存储与 SSE/历史/详情字段传递、部分失败、去重、站点图标及行高效果仍需在实施后验收。
+保留 `EventProjector` 与 `ToolProjector` 命名：它们负责把内部事件和工具结果转换成公开数据；前端注册的 View 负责 render。Cell 继续承担已有执行状态。
+
+本页 45 段 JSON 已通过解析检查，37 个工具的覆盖及字段语义已完成独立文档审阅。独立代码审阅无阻断意见，前后端最终整合保留了主线的引用自动检查、上标引用、简洁文件操作文案和图表展示。
+
+- 后端最终合并门禁为 **891 passed、35 skipped、12 deselected**。跳过项缺少专用 Langfuse 测试配置，外部测试按门禁规则排除；两者均不计为通过。验证覆盖真实 Workspace catalog、PostgreSQL 持久化与授权详情、SQLite 引用账本、会话恢复、SSE 和服务启停；新引用结构经过存储、摘要及历史读取仍保留业务字段。
+- 前端 TypeScript、相关 ESLint、引用与交付卡片、分组与分页、消息和等待状态等回归通过。整合最新文件操作文案后，38 项展示与分组回归通过；整合最新图表展示后，20 项 Markdown、工作区与工具组件回归通过。最终生产构建成功。
+- 本轮开发服务更新使用前端 `054c31e7`、后端 `16d820d2`，前端 Build ID 为 `VFoMtctPJ4pD7QulsZiTY`。通过统一 service 入口更新两端，API、业务 worker、维护 worker 与调度器就绪；`7000/login`、`7006/docs` 和 `7006/openapi.json` 均返回 200。
+
+两个临时工作树已回收，两库的 `codex/tool-object-refs` 分支及提交均保留。
+
+尚未进行浏览器交互或视觉验收。行内引用的字号、行高、基线与纵向 padding 已完成代码调整，实际视觉效果仍需在正常浏览器中查看。
