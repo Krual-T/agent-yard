@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-image-zoom-and-captions-20261021
+    resource: conversation://lifekernel/2026-10-21-darpa-figures-and-captions
+    author: human:tang-shaokun
   - id: benchmarking-chart-role-inspection-20261021
     resource: command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08
     author: agent:jarvis
@@ -203,6 +206,17 @@ sources:
 工作区直接展示原件与下载入口，复用知识库的鉴权资源预览；支持 PDF、图片及文本，其他格式显示下载提示。原件标题行和来源卡片复用 `DocumentTags`，通过现有文档接口读取材料类型并共享 SWR 缓存，历史来源也可显示当前材料标签。卡片的来源摘要通过文件名悬停或键盘聚焦显示，使用接口提供的摘要文本。工作区代码按需加载，只请求文档信息、资源清单和原件内容。[实现依据](git://darpa_fullstack/92e5fb24/frontend/components/agent-chat/knowledge-source-preview.tsx)
 
 首次工作区入口提交为 `7b2850fb`。本轮原件预览与来源卡片调整提交 `92e5fb24` 已合入开发机 `develop`，通过统一 service 入口构建并重启 7000 前端，运行源码为 `92e5fb24`，Build ID 为 `hpFh_hhRnmD5b7fC_1eYY`。45 项相关回归、TypeScript、相关 ESLint 和生产构建通过；前端登录、后端文档与 OpenAPI 入口均返回 200。后端源码为 `48bf2aa3`，本轮没有修改或重启后端，也没有进行真实浏览器交互验收。[实施与验收会话](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+
+#### 图片放大待办与题注讨论（2026-10-21）
+
+汤少坤提供截图，确认模型已能用 Markdown 图片语法在对话区直接展示交付区图片。同一轮反馈中，对话区内嵌图片和右侧工作区图片均缺少放大能力，图中的文字与数值不便阅读。本人要求先记录问题，继续讨论表格与题注。[本人反馈与安排](conversation://lifekernel/2026-10-21-darpa-figures-and-captions)
+
+- [ ] 对话区内嵌图片支持放大查看。
+- [ ] 右侧工作区图片支持放大查看。
+
+本轮暂停图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
+
+表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。上述输出规则尚未实施。
 
 #### 面向用户的文件阅读器（2026-10-21）
 
