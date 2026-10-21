@@ -4,6 +4,7 @@
 
 * [DARPA Agent 角色、资源与平行对话](architecture.md) - Agent 角色边界、共享对话导航、材料阅读器与双语摘要、Prompt 资源及 persona 业务定位
 * [DARPA 异步子智能体与消息投递](async-messaging.md) - 主子智能体异步协作、原轮次 checkpoint 继续、工具与提问恢复，以及消息和历史编辑
+* [DARPA benchmarking 试用前对话筛选](benchmarking-conversation-review.md) - 2026-10-21 只读核查 63 条主对话；建议留下 10 条、内部保留 40 条、软删除候选 13 条，尚未执行
 * [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库、应用上下文与引用链路的已确认边界
 * [DARPA 引用自动补全与审阅适配方案](citation-sources.md) - 保留 SQLite 与 index、desc 短标签，评估由中间件接管文件补全、错误反馈及交接校验
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录

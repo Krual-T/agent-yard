@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DARPA benchmarking 试用前对话筛选](wiki/projects/darpa/agent/benchmarking-conversation-review.md) — 2026-10-21 只读核查 63 条主对话；建议留下 10 条、内部保留 40 条、软删除候选 13 条，尚未执行
 - [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、共享对话导航、材料阅读器与双语摘要、Prompt 资源及 persona 业务定位
 - [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — test 部署与验收；2026-10-21 工具容错开发后端已重启，PR #39 已发工作飞书，test 未发布
 - [DARPA 异步子智能体与消息投递](wiki/projects/darpa/agent/async-messaging.md) — 主子智能体异步协作、原轮次 checkpoint 继续、工具与提问恢复，以及消息和历史编辑
-- [DARPA Agent 评测与 Langfuse 平台](wiki/projects/darpa/agent/evaluation.md) — DARPA 同一项目管理观测、题集与评测；全过程使用 eval，开发和 test 七天到期；24 道题及历史结果保留
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
