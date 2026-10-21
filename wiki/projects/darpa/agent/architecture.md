@@ -222,7 +222,7 @@ sources:
 
 本轮暂停图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
 
-表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。上述输出规则尚未实施。
+表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。同日进一步提出统一绝对路径，并要求模型 Prompt 增加 few-shot；具体地址约定、场景示例和渲染接入前提见[图表输出规范草稿](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。上述输出规则尚未接入正式 Prompt 或实施。
 
 #### 面向用户的文件阅读器（2026-10-21）
 
