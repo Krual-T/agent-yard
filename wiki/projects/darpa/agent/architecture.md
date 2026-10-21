@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-subagent-expert-icons-20261021
+    resource: conversation://codex/01a15eb3-fc9c-71c2-af1d-5bede8ce7b6a
+    author: human:tang-shaokun
   - id: owner-ui-polish-20261021
     resource: conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007
     author: human:tang-shaokun
@@ -230,7 +233,9 @@ sources:
 
 ### 对标与子智能体界面（2026-10-21）
 
-汤少坤选定 benchmarking 图标候选 A「双六边形相连」（iconfont 36539973），用于对标镜鉴入口、对话页头和欢迎区；simulator 入口沿用其他卡片的绿色，从卡片继承颜色。子智能体选定 A「简洁肩线」：概览标题、概览入口和工作区标签使用双人图标（19877120），委派操作、单个成员和子会话标题使用单人图标（4266192），采用统一中性色。[本人选择与颜色要求](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
+汤少坤选定 benchmarking 图标候选 A「双六边形相连」（iconfont 36539973），用于对标镜鉴入口、对话页头和欢迎区；simulator 入口沿用其他卡片的绿色，从卡片继承颜色。[本人选择与颜色要求](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
+
+同日后续本人直接提供 iconfont「专家.svg」（单人、带领带）与「专家 (1).svg」（双人、带领带），要求替换子智能体概览及对话工具调用中的对应图标。概览标题、概览入口、工作区标签和成员查询工具使用双人图标；单个成员、子会话标题、委派操作及等待详情使用单人图标。两者共用 `frontend/components/icons/agent-icons.tsx`，沿用统一中性色与调用处尺寸，保留附件的原始图形路径和 `0 0 1024 1024` 画布。[本人提供附件与替换要求](conversation://codex/01a15eb3-fc9c-71c2-af1d-5bede8ce7b6a)
 
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
 
@@ -240,7 +245,7 @@ sources:
 
 同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；失败和部分完成保留真实状态，详情随工具组折叠，摘要显示未完成数量，待用户回复的交互继续可见。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)，[折叠修复与验证](../../../research/darpa/2026-10-21-agent-tool-errors.md)
 
-同日本人批准等待详情的可视化方案并要求实施：等待摘要显示子智能体人数，名称集中在展开后的紧凑无边框列表中；每行使用已有 A 单人图标，右侧显示当前状态，完成状态沿用主题绿色。任务说明通过悬停或键盘聚焦查看，名称继续按真实 ID 跳转。详情根据公开输入中的目标 ID 与会话当前目录生成，历史等待记录也显示当前状态。前端实现 `83d46837` 已合入开发机 `develop`。[本人批准的预览与实施要求](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx)
+同日本人批准等待详情的可视化方案并要求实施：等待摘要显示子智能体人数，名称集中在展开后的紧凑无边框列表中；每行使用共享单人图标，右侧显示当前状态，完成状态沿用主题绿色。任务说明通过悬停或键盘聚焦查看，名称继续按真实 ID 跳转。详情根据公开输入中的目标 ID 与会话当前目录生成，历史等待记录也显示当前状态。前端实现 `83d46837` 已合入开发机 `develop`。[本人批准的预览与实施要求](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx)
 
 同日按本人要求创建前端 [PR #19「统一对标镜鉴与子智能体界面展示」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19)，涵盖本节的图标、欢迎区、建议、智能体引用、等待展示，以及工具失败折叠与状态组件统一。来源分支为 `user/tangshaokun/20261021_opt_benchmarking_ui`，目标为 `main`，当前没有合并冲突，保持待审阅。最新提交、验证、开发服务状态及短 ID 建议统一见[排查与修复记录](../../../research/darpa/2026-10-21-agent-tool-errors.md)。开发与 PR 临时工作树已回收，分支和提交保留。
 
