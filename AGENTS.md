@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DeepSeek 推理压缩回传：DARPA 凭据实测与成本分析](wiki/research/darpa/2026-10-21-reasoning-compression/调研报告.md) — 2026-10-21：Flash 与 Pro 接受压缩 reasoning_content；结构化压缩使主模型输入减少 59.7%，本次总费用增加 99.2%，暂不建议 DARPA 默认逐步压缩
 - [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、37 个工具展示、材料阅读器及八项 UI 优化；后续修复继续使用 agent-ui-polish 工作树
 - [2026-10-21 Codex 使用变化：并发增加的表现与原因](wiki/research/codex-usage/2026-10-21/调研报告.md) — 对比最近7天与此前30、60天的两机Codex记录，结合本人复盘分析任务分派、完成提醒、工作树与验收负担的变化
 - [DARPA 前后端 PR 冲突、依赖与提交流程核查](wiki/research/darpa/2026-10-21-pr-merge-audit.md) — 2026-10-21：以固定 develop 验收提交作为 main 发布目标；开发入口与 generate-pr 已加入依赖顺序、累计合并和文件一致性检查
-- [DARPA PR 补齐 develop 与分支规范化](wiki/research/darpa/2026-10-21-pr-develop-integration.md) — 前端 f2325479、后端 e4e89838 已进入开发机 develop，模型配置已生效；3 条 PR 关闭改名推送，验证与工作树回收完成
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

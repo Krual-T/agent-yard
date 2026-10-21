@@ -4,6 +4,7 @@
 
 * [2026-10-20-agent-sse-performance](2026-10-20-agent-sse-performance/)
 * [2026-10-20-free-threading](2026-10-20-free-threading/)
+* [2026-10-21-reasoning-compression](2026-10-21-reasoning-compression/)
 * [benchmarking-eval](benchmarking-eval/)
 * [pr-20261017](pr-20261017/)
 * [pr-20261019](pr-20261019/)
