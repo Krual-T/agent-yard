@@ -237,6 +237,8 @@ sources:
 
 同日后续本人直接提供 iconfont「专家.svg」（单人、带领带）与「专家 (1).svg」（双人、带领带），要求替换子智能体概览及对话工具调用中的对应图标。概览标题、概览入口、工作区标签和成员查询工具使用双人图标；单个成员、子会话标题、委派操作及等待详情使用单人图标。两者共用 `frontend/components/icons/agent-icons.tsx`，沿用统一中性色与调用处尺寸，保留附件的原始图形路径和 `0 0 1024 1024` 画布。[本人提供附件与替换要求](conversation://codex/01a15eb3-fc9c-71c2-af1d-5bede8ce7b6a)
 
+替换提交 `3da0ed6a` 已合入开发机 `develop`，两个图形路径与原始附件逐字一致，TypeScript、变更文件 ESLint 和生产构建通过；前端已通过统一入口重启，7000 端口就绪。本次没有进行浏览器视觉验收。[共享图标实现](git://darpa_fullstack/3da0ed6a/frontend/components/icons/agent-icons.tsx)
+
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
 
 同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式，并批准实施。本人进一步要求去掉图标的圆形背景；欢迎图标使用 36px 独立绿色图形，无背景、圆角及内边距，与标题同行居中，说明文字单独排列。三条建议继续纵向展示，采用 12px 圆角、56px 最小行高、10px 行间距及绿色悬停、焦点样式。样式通过应用标记限定在 benchmarking，输入区继续使用原有 footer，说明及建议文案保持原文。前端样式提交 `c9c30db0` 已合入开发机 `develop`，通过类型检查、Lint、19 项相关回归与生产构建，7000 前端及新版样式资源返回 200；未进行浏览器视觉验收。本次没有修改或重启后端。[本人要求与实施授权](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/c9c30db0/frontend/components/agent-chat/agent-chat-page.tsx)
