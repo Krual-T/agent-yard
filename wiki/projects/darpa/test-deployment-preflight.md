@@ -1,12 +1,24 @@
 ---
 type: Deployment Assessment
 title: DARPA 测试环境部署
-description: "test 部署与验收；2026-10-21 工具容错开发后端已重启，PR #39 已发工作飞书，test 未发布"
-status: draft
+description: "2026-10-21 后端 #46、前端 #23 已合入 main 并部署 test；记录运行版本、必要验收、配置和恢复位置"
+status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-21T02:03:07+08:00
+  at: 2026-10-21T23:56:45+08:00
 sources:
+  - id: merge-and-test-deploy-authorization-20261021
+    resource: conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007
+    author: human:tang-shaokun
+  - id: backend-pr46
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/46
+    author: system:codeup
+  - id: frontend-pr23
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/23
+    author: system:codeup
+  - id: release-20261021-acceptance
+    resource: command://ssh/darpa-test/2026-10-21-release-20261021T1533Z
+    author: system:remote
   - id: frontend-port-agent-comparison-20261021
     resource: conversation://codex/01a15c5c-a491-77c3-8c3a-51b83c5fdb22
     author: agent:jarvis
@@ -83,7 +95,48 @@ sources:
 
 # DARPA 测试环境部署
 
-## 2026-10-21：5000 与 51888 的 Agent 入口核查
+## 当前发布状态：2026-10-21，前后端 main 已部署 test
+
+本人授权合并前后端 PR 并部署 test。本轮先合并后端 #46、再合并前端 #23，均使用保留父历史的普通 merge，来源分支保留。合并后重新读取远端 main，分别与已验收 develop 做两端点文件比较，全部受跟踪文件一致。合并提交及对应开发版本见[工具审查与 PR 记录](../../research/darpa/2026-10-21-tool-return-completeness-audit.md#本批-develop-到-main-的-pr)。
+
+发布批次为 `release-20261021T1533Z`，目标为 `darpa-test`（`root@123.56.234.128`）。北京时间约 23:53 完成最后验收，三个公网入口均返回 200。
+
+| 服务 | 实际 main 版本 | 运行位置与构建标识 | 入口 |
+| --- | --- | --- | --- |
+| 后端 | `005bb5546e0283a114b3c0aef0737ea67c2ddd23` | `/root/.darpa-deploy/releases/darpa-backend/005bb5546e02-20261021T1533Z`；`darpa-backend.service` | [OpenAPI](http://123.56.234.128:6006/openapi.json) |
+| 常规前端 | `84042136233790969f98e7fe3f708cae111a7ea0` | `/root/darpa_frontend`；PM2 `darpa-frontend`；BUILD_ID `HoDYkszkdtyFHRhA6JBV2` | [登录入口](http://123.56.234.128:5000/login) |
+| 演示前端 | `84042136233790969f98e7fe3f708cae111a7ea0` | `/root/darpa_frontend_demo`；PM2 `darpa-frontend-demo`；BUILD_ID `PzQFGaqwA1KT9F9e4JyHc` | [演示入口](http://123.56.234.128:51888/simulator) |
+
+### 构建、配置与切换
+
+- 两套前端在开发机独立目录构建并打包，test 接收制品和运行依赖。切换顺序为后端、演示前端、常规前端；各服务分别更新。
+- 后端创建独立 release 和虚拟环境，按已检查一致的 `uv.lock` 安装 190 个生产包。复制原 `.env`、`production.env` 和 RSA `key`，私有配置保持 0600；沿用 Redis 70／71／72、原沙箱容量及并发配置。dev 与 test 共用数据库，schema 已为 `20261020_0059`，本轮未运行迁移。
+- 评测配置位于 `/root/.darpa-deploy/shared/evaluation.env`，权限 0600。Langfuse 服务地址为 test 可达的 `http://172.31.254.224:2222`，UI 地址为 `http://182.92.185.42:2222`，复用现有 DARPA 项目。Wiki 不保存凭据。
+- 安装 `libreoffice-writer`、`libreoffice-impress` 及其依赖，共新增 118 个包，无升级或移除；LibreOffice 版本为 7.1.8.1。systemd 保留原启动参数及 Docker／Pandoc PATH，TMPDIR 指向本 release 的 `.tmp`。
+- 切换前确认 active turns、pending jobs、处理中附件和文档均为空，Agent owner 为 0，九个 Taskiq 队列 pending／lag 均为 0。完成后后端管理 PID 为 3263280，8 个子进程就绪，systemd active/running，`NRestarts=0`。
+
+### 本批实际验收
+
+- 后端认证健康为 `healthy`，数据库连接正常；readiness 的 database、redis、broker、storage、dispatcher 全部 ready。应用目录、会话列表、公开反演和新闻接口返回 200。
+- 主知识库抽查三个文件，下载长度与记录一致；关键词搜索命中三条，`degradations=[]`。
+- demo 的 83 条公开反演记录及详情九问通过；平行对话、对标、预测、技术溯源、预算页面和指定图片通过。常规前端匿名技术溯源 API 保持 401。
+- 常规前端 14 个、demo 15 个页面 JS／CSS 资源全部返回 200。两套前端的认证 health、applications、threads、benchmark-evaluation/platform、benchmark-evaluation/datasets 接口，以及 PDF.js CMap 资源均返回 200。
+- 实际生成 DOCX，使用生产 `LibreOfficePdfConverter` 转为一页 PDF，正文提取正确。
+- 发布前后快照显示，其他 PM2 服务的 PID、重启数、状态及其他端口监听进程均未变化。最终可用内存约 2.5 GiB，根分区余量约 26 GiB。
+
+本批未新建模型对话，未执行全量回归、浏览器视觉验收或负载压测。开发阶段的必要测试结果及中止测试的边界保留在工具审查记录中。
+
+### 恢复位置与保留工作树
+
+test 审计目录为 `/root/.darpa-deploy/audit/release-20261021T1533Z/`，包含原／新 systemd unit、`runtime-before.json`、`runtime-after.json`、`preflight.json`、Office 安装日志、验收与切换脚本，以及实际转换的 DOCX／PDF。后端准备脚本和源码包位于 `/root/.darpa-deploy/incoming/release-20261021T1533Z/`。
+
+旧后端 `/root/.darpa-deploy/releases/darpa-backend/d37c5e1503e3-20261019T0850Z` 保留。两套前端备份分别位于 `/root/.darpa-deploy/backups/darpa-frontend/release-20261021T1533Z/`、`/root/.darpa-deploy/backups/darpa-frontend-demo/release-20261021T1533Z/`。本轮没有删除旧 release、备份、业务数据或 Redis 数据。
+
+开发机制品、清单、构建日志和部署脚本保存在 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/agent-ui-polish/darpa_fullstack/deploy/artifacts/release-20261021T1533Z/`。原前端及嵌套后端 `dev/agent-ui-polish` 工作树继续保留，后续反馈仍在该工作树修复、合入 develop 并更新服务。开发主工作区原有 `.vscode/settings.json` 修改保持原样。
+
+以下为历次发布与排查记录，运行版本以本节为准。
+
+## 核查历史：2026-10-21 10:54，5000 与 51888 的 Agent 入口
 
 北京时间 10:54，只读核查 test 的 PM2、构建标识、发布清单、代理配置和后端进程。5000 的常规前端与 51888 的 demo 前端仍对应下文 10 月 19 日发布的同一 fullstack 提交 `1249476d4076ea40b72f648699383b4f480b3f5b`，各自 BUILD_ID 与发布清单一致；两端 Agent API 均代理至 `http://127.0.0.1:6006/api`，后端仍运行 `d37c5e1503e3-20261019T0850Z`。[核查会话](conversation://codex/01a15c5c-a491-77c3-8c3a-51b83c5fdb22)
 
@@ -123,9 +176,9 @@ PR 以远端 `main` 的 `0a01dadf` 为基线，源分支为 `dev/agent-tool-erro
 
 PR 回执、门禁日志和诊断证据保存在开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/agent-tool-errors-delivery-20261021/`，目录权限为 `0700`。回收前确认工作树无未交付修改、没有进程或容器挂载占用；两层任务工作树及 `/home/tsk/projects/worktrees/darpa/agent-tool-errors/` 已移除，分支和提交保留。Git 清理遇到测试只读目录后，剩余文件整体移入证据目录下的 `backend-remnants/`，可继续取回；主工作区已有 `.vscode/settings.json` 修改保持原样。
 
-本次未发布或重启 test；该测试实例上次核查版本为 `d37c5e1503e3-20261019T0850Z`。
+该次工具容错修复未发布或重启 test，当时运行版本为 `d37c5e1503e3-20261019T0850Z`；10 月 21 日晚已随最新 main 发布，见本页当前发布状态。
 
-## 当前发布状态：2026-10-19，前后端发布与验收完成
+## 发布历史：2026-10-19，前后端发布与验收完成
 
 按本人要求合并前端 #12、后端 #33，复用开发机已有工作树发布合并后的 main。本轮没有新建工作树。两个 PR 的合并版本与上一轮已验证源码完全一致，正式版与 demo 均重新构建；[PR 版本及验证记录](../../research/darpa/pr-20261019/README.md)保存合并详情。
 

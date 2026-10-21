@@ -36,6 +36,9 @@ sources:
   - id: frontend-pr23
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/23
     author: process:codex
+  - id: test-release-20261021
+    resource: ../../projects/darpa/test-deployment-preflight.md
+    author: process:codex
   - id: readonly-verification
     resource: command://ssh/fayu-dev-tsk/2026-10-21-tool-return-completeness-audit
     author: process:codex
@@ -278,15 +281,17 @@ flowchart LR
 
 ### 本批 develop 到 main 的 PR
 
-本人要求将最新 develop 改动一起对比远端 main 并提 PR，已创建以下两项，尚未合入 main：
+本人要求将最新 develop 改动一起对比远端 main 并提 PR，随后授权合并与部署 test。以下两项已于 2026-10-21 合入 main：
 
 | 仓库与 PR | 远端 main 起点 | develop 验证版本与来源提交 | 完整差异 |
 | --- | --- | --- | --- |
 | [后端 #46](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/46) | `bc602154083957d8d2a9c2ab2d3f3aa4b3a186e4` | `d062dcdf868ad42c2cc72fdbcdfbba767dcb3437` | 28 文件，新增 371 行、删除 159 行；资料正文、工作区路径、排除主智能体。 |
 | [前端 #23](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/23) | `569e3f4ad82b83eba244fbb8c01850897595a4a5` | `777dc2c5d033e9958835a8e24dfbcffb526ab93c` | 34 文件，新增 1185 行、删除 188 行；八项 UI、正文入口、引用上标、专家图标、完整工作区路径和 PR 协作规则。 |
 
-后端来源分支为 `user/tangshaokun/20261021_fix_agent_material_navigation`，前端为 `user/tangshaokun/20261021_opt_agent_workspace`。沿用已在 develop 验证的任务整合历史，使用保留父历史的普通 merge；先合入并部署后端，再合入并部署前端。
+后端来源分支为 `user/tangshaokun/20261021_fix_agent_material_navigation`，前端为 `user/tangshaokun/20261021_opt_agent_workspace`。沿用已在 develop 验证的任务整合历史，先合并后端、再合并前端，均使用保留父历史的普通 merge；两个来源分支保留。
 
-两个仓库的模拟合并均无冲突，结果与各自验证版 develop 的全部受跟踪文件一致：后端结果 tree 为 `d58f552321b62f94d880dae4039139aaa5ee3c48`，前端为 `fec3794251725690e7e947f8106ae538bcb5da3b`。这是合并前的预测文件一致；实际合并后仍需读取 main 比较。远端 main、来源提交或合并方式变化后，需要重新核对。原 `dev/agent-ui-polish` 分支和嵌套工作树继续保留。
+实际合并后的后端 main 为 `005bb5546e0283a114b3c0aef0737ea67c2ddd23`，前端 main 为 `84042136233790969f98e7fe3f708cae111a7ea0`。合并后分别 fetch 远端 main，并与上表对应的验收版 develop 执行两端点文件比较，差异均为空；已确认实际 main 的全部受跟踪文件与各自验收版本一致。
+
+两项 main 已部署 test，后端、常规前端及 demo 的必要验收通过；运行版本、配置、验证范围和恢复位置见[测试环境部署记录](../../projects/darpa/test-deployment-preflight.md#当前发布状态2026-10-21前后端-main-已部署-test)。原 `dev/agent-ui-polish` 分支和嵌套工作树继续保留。
 
 相关记录：[37 个工具的改后公开协议示例](2026-10-21-tool-protocol-examples.md)、[PR 组合与合入审查](2026-10-21-pr-merge-audit.md)。
