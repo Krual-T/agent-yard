@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-blueteam-entry-order-20261021
+    resource: conversation://codex/01a15c5c-a491-77c3-8c3a-51b83c5fdb22
+    author: human:tang-shaokun
+  - id: blueteam-entry-order-implementation-20261021
+    resource: git://darpa_fullstack/005b6209/frontend/app/(demo)/simulator/blueteam/page.tsx
+    author: agent:jarvis
   - id: owner-benchmarking-subagent-icons-20261021
     resource: conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d
     author: human:tang-shaokun
@@ -211,6 +217,12 @@ Jarvis 对自建运行时的判断：Docker 可以继续作为执行基础，以
 同日，汤少坤继续询问企业级选择，并担心 Docker 资源压力。官方资料核查后的候选包括阿里云 Agent Sandbox、E2B、Daytona 和 OpenSandbox。阿里云 Agent Sandbox 支持按需执行、VPC 网络与状态休眠；深休眠释放 CPU 和内存，仅按存储计费，浅休眠仍收取内存费用。E2B 采用 Firecracker microVM，提供云托管、BYOC 与自建单节点 Embed；Embed 要求 Linux x86-64 和 KVM，完整 Private cloud 当时仍标为开发中，不能将这些交付方式视作相同产品。Daytona 提供独立执行节点、身份与会话管理，默认容器可以停止并保留文件，保留进程内存的暂停能力适用于 VM。OpenSandbox 提供自建 SDK、生命周期 API 和 Docker／Kubernetes 后端，Kubernetes 可接入 Fast Sandbox microVM；增加平台管理能力并不保证同机总内存下降。[阿里云计费](https://help.aliyun.com/zh/agent-sandbox/product-overview/billing-overview) [阿里云网络](https://help.aliyun.com/zh/agent-sandbox/network/) [E2B 企业部署](https://e2b.dev/enterprise) [Daytona 状态保存](https://www.daytona.io/docs/en/persistence/) [OpenSandbox 架构](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/index.md)
 
 Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里云的部署，优先评估阿里云 Agent Sandbox，将执行资源与业务服务分开；若要求自建，评估独立执行节点上的 OpenSandbox，明确需要 microVM 时再比较 E2B Embed。关键收益来自独立算力、按需运行和释放空闲实例。上面的资源快照没有运行中的会话沙箱，无法证明当前内存压力由 Docker 引起；尚无 DARPA 同负载对比或替换决定。
+
+### 蓝队入口顺序与全域问答（2026-10-21）
+
+汤少坤要求在开发机交换“全域问答”和“对标镜鉴”的位置；全域问答继续显示，入口置灰且不可点击，仍允许通过原地址直接进入。模拟器首页配置与蓝队页面均调整为“动态观察、对标镜鉴、项目全景、全域问答”，全域问答复用现有 `disabled` 展示，保留 `/simulator/blueteam/qa` 页面和原有登录要求。[本人要求](conversation://codex/01a15c5c-a491-77c3-8c3a-51b83c5fdb22)
+
+前端提交 `005b6209` 已合入开发机 `develop`，通过统一 service 入口构建并启动 7000 前端，BUILD_ID 为 `dgJyoTzyGNrEdaI1tiXcv`。TypeScript、两处页面 ESLint、生产构建与前后端健康入口检查通过；运行构建的两个客户端文件均包含新顺序与全域问答的禁用配置，原问答页面继续生成。后端源码为 `132701f8`，本轮没有修改或重启后端；未进行浏览器视觉复验。任务工作树已回收，分支与提交保留。[实现依据](git://darpa_fullstack/005b6209/frontend/app/(demo)/simulator/blueteam/page.tsx)
 
 ### 应用入口与智能体选择（2026-10-17）
 
