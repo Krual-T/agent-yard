@@ -5,6 +5,9 @@ description: 本周架构、并行开发、评测、观测、知识加工与表�
 tags: [fayu, darpa, learning, personal-reflection, skills]
 status: stable
 sources:
+  - id: change-summary-audience-20261021
+    resource: conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9
+    author: human:tang-shaokun
   - id: owner-weekly-learning-20261018
     resource: conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab
     author: human:tang-shaokun
@@ -39,3 +42,7 @@ sources:
 ### 同轮补充：借助领域专家视角思考问题
 
 本人补充，本周还学到一种 Prompt 话术：“要解决问题的时候思考这个问题所在的领域的行业大牛会怎么做。”这里保留本人对新学到的方法的表述：遇到问题时，借助相关领域经验丰富者的视角思考如何处理。本次没有提供具体效果对照，不将这句话的使用视为获得了真实专家意见或答案可靠性的保证。[本人补充](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
+
+## 2026-10-21 补充：团队变更说明的读者与重点
+
+汤少坤以 DARPA 后端 PR #44、#45 的说明为例，明确这类文字面向不了解背景的同事，以及不爱阅读详细 PR 的领导。本人要求用加粗突出重点，或采用更简洁的表述，并考虑去除 AI 腔和人类可读性。此偏好适用于面向团队的 PR 变更说明与工作同步；通用写法继续由[变化与效果的写法](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)维护。[本人要求](conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9)
