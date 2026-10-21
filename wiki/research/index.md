@@ -4,6 +4,7 @@
 
 * [agent-citation-delivery](agent-citation-delivery/)
 * [codex-hooks](codex-hooks/)
+* [codex-usage](codex-usage/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [darpa](darpa/)
 * [doubao-linux-input](doubao-linux-input/)

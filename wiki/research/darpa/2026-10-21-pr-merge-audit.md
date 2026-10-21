@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: "DARPA 前后端 PR 冲突、依赖与提交流程核查"
-description: "2026-10-21 17:21 复核：开发机整合已处理关键冲突，远端前端 PR 的 120 种顺序仍全部冲突；3 个旧 PR 已关闭但未进入 main"
+description: "2026-10-21：以固定 develop 验收提交作为 main 发布目标；开发入口与 generate-pr 已加入依赖顺序、累计合并和文件一致性检查"
 status: stable
 generated:
   by: process:codex
@@ -11,6 +11,8 @@ sources:
   - resource: command://ssh/fayu-dev-tsk/2026-10-21-pr-merge-audit
     author: process:codex
   - resource: command://ssh/fayu-dev-tsk/2026-10-21-pr-readiness-review
+    author: process:codex
+  - resource: command://ssh/fayu-dev-tsk/2026-10-21-pr-release-workflow
     author: process:codex
   - resource: conversation://codex/01a15d6e-1c0f-73c2-83fc-146806fdaa73
     author: process:codex
@@ -30,7 +32,17 @@ sources:
 
 后续交付以某个固定、已验收的 develop 提交为比较对象：同一批 PR 按约定顺序合入 main 后，两个版本的受 Git 跟踪文件差异应为空。提交号及合并历史可以不同。若 develop 继续下一批开发，应继续与该批验收提交比较。前后端是独立仓库，需要分别满足这一条件，并核对跨仓库接口配套。只证明单个 PR 无冲突或只列出已有 PR，不足以证明该发布目标完成。
 
-针对这一目标，Jarvis 建议保留任务分支在合入 develop 前完成的整合历史：后续任务分支吸收前置成果并处理冲突，同一分支先进入 develop 验证，再按依赖顺序通过 PR 进入 main；发布前比较累计合并结果与 develop 验收版本，检查遗漏改动。这是流程建议，尚未修改项目协作规则或 PR Skill。
+针对这一目标，项目流程保留任务分支在合入 develop 前完成的整合历史：后续任务分支吸收前置成果并处理冲突，同一分支先进入 develop 验证，再按依赖顺序通过 PR 进入 main；发布前比较累计合并结果与 develop 验收版本，检查遗漏改动。
+
+## 流程规则已实施
+
+2026-10-21，汤少坤确认将流程写入已有 Skill，并要求“开始改”。规则已在开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack` 修改、验证并合入 `develop`：
+
+- 项目 `AGENTS.md` 保存开发阶段的原则：在任务分支整合目标更新，保留冲突解决和已共享的提交历史；固定每批 develop 验收版本，回收工作树时保留任务分支。
+- `.agents/skills/fayu-team/generate-pr/SKILL.md` 接入 `references/develop-to-main.md`。详细流程包含完整范围核对、来源与目标提交记录、实际合并方式、依赖顺序、累计合并、最终端点文件比较及结果失效条件。前后端分别验证，记录跨仓库接口和部署顺序。
+- Skill 保留显式调用策略。合并前报告预测文件一致，实际合并后读取远端 main 再比较，才报告实际文件一致。个人 `pr.env` 保持忽略。
+
+原有 Skill 公共文件此前未纳入 Git，本次先以 `055cdd75` 原样保存，再以 `d4974953` 提交流程修改。Skill 结构校验、UI 配置与引用检查、加载脚本语法和 Git 空白检查通过；目标 develop 包含本次提交，任务工作树已回收。此次更新未推送中央远端，未修改或重新审计既有 PR，也未重启服务。下文 15:30 与 17:21 的结果是对应时刻的历史快照。
 
 ## 17:21 复核：尚不能只按顺序合并
 
@@ -139,7 +151,7 @@ PR 内容由目标分支和来源分支共同决定。把某个功能从 develop
 
 develop 中还有 Langfuse 评测、引用检查及图表导出等其他改动。解决冲突时应参考相关代码的组合方式，不能仅凭“develop 已验证”就用其整个文件集合替换当前 PR 范围。
 
-后续提 PR 应先明确发布范围：发布 develop 的全部已验收成果时，可以每个仓库维护一个覆盖完整集成结果的发布 PR，并保留来源历史；仅发布部分功能时，继续使用功能 PR，但需要明确前置 PR，并在包含这些前置内容的版本上做组合合并和相关回归。该建议尚未写入开发规则或 PR Skill。
+发布范围需要明确：发布 develop 的全部已验收成果时，可以每个仓库维护一个覆盖完整集成结果的发布 PR，并保留来源历史；仅发布部分功能时，使用功能 PR，明确前置 PR，并在包含这些前置内容的版本上做组合合并和相关回归。当前执行规则见上文“流程规则已实施”。
 
 本次执行平台读取、Git fetch、`git merge-tree --write-tree --name-only` 以及不更新分支引用的临时 `git commit-tree`，模拟常规三方合并。7 项单独合并、9 组两两合并、30 种累计顺序均已检查。没有执行 squash 或 rebase 合并模拟，没有解决产品代码冲突，没有推送、更新 PR、合入 main/develop 或重启服务；两个开发分支在检查前后保持表中的提交。临时合并对象没有分支引用，可由 Git 常规垃圾回收处理。
 

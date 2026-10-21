@@ -69,7 +69,7 @@
 * [DARPA 图表与文件输出规范及实现](2026-10-21-figure-table-format-prompt.md) - 绝对任务地址、HTML 图表题注、六组 few-shot、行内加粗链接与 PDF/DOCX 导出验证
 * [DARPA PR 补齐 develop 与分支规范化](2026-10-21-pr-develop-integration.md) - 前端 f2325479、后端 e4e89838 已进入开发机 develop，模型配置已生效；3 条 PR 关闭改名推送，验证与工作树回收完成
 * [DARPA 本批 PR 顺序交付与 develop 一致性验证](2026-10-21-pr-main-sequence.md) - 固定前端 f2325479、后端 e4e89838；保留 6 条前端与 5 条后端 PR 的整合历史，按普通 merge 验证最终文件一致
-* [DARPA 前后端 PR 冲突、依赖与提交流程核查](2026-10-21-pr-merge-audit.md) - 2026-10-21 17:21 复核：开发机整合已处理关键冲突，远端前端 PR 的 120 种顺序仍全部冲突；3 个旧 PR 已关闭但未进入 main
+* [DARPA 前后端 PR 冲突、依赖与提交流程核查](2026-10-21-pr-merge-audit.md) - 2026-10-21：以固定 develop 验收提交作为 main 发布目标；开发入口与 generate-pr 已加入依赖顺序、累计合并和文件一致性检查
 * [DARPA 改后全部工具协议与展示示例](2026-10-21-tool-protocol-examples.md) - 37 个工具的改后公开输入、完整结果与 render 示例，包含 Skill、部分失败、等待和专用交互
 * [Benchmarking 代码结构与接口设计](benchmarking-code-design-20261014.md) - 研究记录：Benchmarking 代码结构与接口设计；适用日期与验证范围见正文
 * [Benchmarking 主 Prompt、Skill 与应用上下文职责](benchmarking-instruction-responsibilities-20261014.md) - 研究记录：Benchmarking 主 Prompt、Skill 与应用上下文职责；适用日期与验证范围见正文
