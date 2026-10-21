@@ -163,7 +163,7 @@ sources:
 
 开发机补装的 PDF 表格依赖为 CTAN `mdwtools` 中的 `footnote.sty`，安装在 `/home/tsk/texmf/tex/latex/mdwtools/`。其他部署环境需要提供该包或 `footnotehyper.sty`。
 
-图片放大仍按本人安排暂缓，待办和已有草稿状态见 [Agent 架构记录](../../projects/darpa/agent/architecture.md#图片放大待办与题注讨论2026-10-21)。
+对话与工作区图片放大已在八项 UI 优化中实现，交互、验证及保留的工作树见 [Agent 架构记录](../../projects/darpa/agent/architecture.md#图片放大与题注2026-10-21)。
 
 ## 2026-10-21 PR 交付
 

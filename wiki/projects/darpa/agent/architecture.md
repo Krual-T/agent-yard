@@ -1,11 +1,23 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Agent 角色边界、37 个工具的公开引用与展示、共享对话导航、材料阅读器及 Prompt 资源"
+description: "Agent 角色边界、37 个工具展示、材料阅读器及八项 UI 优化；后续修复继续使用 agent-ui-polish 工作树"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-ui-polish-20261021
+    resource: conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007
+    author: human:tang-shaokun
+  - id: ui-polish-frontend-20261021
+    resource: git://darpa_fullstack/06f9b201/frontend/components/agent-chat/workspace-panel.tsx
+    author: agent:jarvis
+  - id: preview-loading-layout-20261021
+    resource: git://darpa_fullstack/0cea261e/frontend/components/document-reader/pdf-reader.tsx
+    author: agent:jarvis
+  - id: subagent-list-boundary-20261021
+    resource: git://darpa_backend/034c401b/app/modules/agent/harness/tools/list_agents.py
+    author: agent:jarvis
   - id: owner-ui-preview-20261021
     resource: conversation://lifekernel/2026-10-21-darpa-ui-preview
     author: human:tang-shaokun
@@ -197,18 +209,24 @@ sources:
 
 智能体实例来自现有 agents 与历史委派关联，不依赖工具行挂载；当前状态只读 agents，旧子时间线不覆盖新一轮状态。工具调用结束与智能体任务结束分别表达，等待超时不显示为任务成功，停止处理中与确认停止区分。
 
-### 对话与工作区 UI 优化需求（2026-10-21，先看示例）
+### 对话与工作区八项 UI 优化（2026-10-21）
 
-汤少坤提供 7 张截图，提出以下优化方向，并要求先给可视化示例。当前记录的是本人要求；示例方案尚未确认，应用代码未因本次预览而修改。[本人反馈](conversation://lifekernel/2026-10-21-darpa-ui-preview)
+汤少坤看过可视化示例并补充交互要求后，授权直接修改、合入 `develop` 并重启开发服务，要求逐项核对以下八项。[本人要求与实施授权](conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007)
 
-1. 网页搜索结果向公告附件的展示样式对齐，消除两种资源行的割裂感。
-2. 公告归属文字与附件处于同一个 hover 区域，悬停时作为整体响应。
-3. 改善正文引用上标的 hover 浮层。
-4. 智能体状态列表排除主智能体，截图中的“专业版”不应列入；子智能体尝试同一行排列。本人怀疑混入主智能体是后端问题，原因尚未核查。
-5. 生成预览时增加适度动效，加载文字放在预览区中间。
-6. 工作区标签支持右键关闭其他、关闭左侧、关闭右侧及拖动排序等常见操作。
+1. 网页搜索与知识库搜索共用默认无灰底、无边框的扁平资源行；网页来源域名单独展示。
+2. 项目、公告归属与文件标题位于同一个 hover 区域。文件标题继续提供摘要，归属文字不触发摘要浮层。
+3. 正文引用上标采用紧凑来源浮层，显示标题、来源与查看入口，鼠标可移入并点击。
+4. 后端 `list_agents` 工具只返回子智能体，历史工具结果的公开投影同样排除主智能体“专业版”；前端横向排列，空间不足时换行。已通过真实数据库和正式工具调用确认问题及修复，内部调度目录继续包含主智能体。
+5. 文件与知识资料预览、PDF 和表格阅读器共用居中的加载文案和动效，并尊重系统减少动态效果的设置。
+6. 文件、知识资料和子智能体标签支持跨类型拖动排序。右键菜单仅包含关闭当前、关闭其他、关闭左侧、关闭右侧和关闭全部，操作按屏幕上的实际顺序生效。
+7. 工作区图片按实际文件版本获取，正文刷新及无关目录变化不会重复获取图片；题注加粗并居中。
+8. 对话及工作区图片均可点击放大；hover 时整图压暗，中央出现“放大查看”，点击整图或中央入口均可打开大图。弹层支持原始尺寸、适应窗口和 Escape 关闭。
 
-图片闪烁、题注加粗与两处图片点击放大的要求集中在[图片放大待办与题注讨论](#图片放大待办与题注讨论2026-10-21)。
+前端提交 `06f9b201`、`0cea261e` 与后端提交 `034c401b` 已分别合入开发机两个仓库的 `develop`。前端类型检查、相关 ESLint、图片弹层与标签行为回归、真实前后端集成及正式构建通过；图片回归覆盖版本变化、重复渲染和旧图片资源释放。后端提交检查为 892 项通过、35 项跳过、17 项未选择，覆盖 root-only、主子智能体调用、多级子智能体和实时／历史投影。未进行浏览器交互或视觉验收。
+
+2026-10-21 19:26，经统一 `service/frontend-build.sh && service/run.sh` 完成构建与重启。前端运行 `0cea261e`，Build ID 为 `f33vcdVNEQTXKw6iZvB5d`；后端运行 `034c401b`，API、业务 worker、维护 worker 和调度器均已就绪。开发机本机 `http://127.0.0.1:7000/login`、`7006/docs` 和 `7006/openapi.json` 均返回 200。本次更新前检查确认业务会话、后台待办、处理中的附件及文档为空，九个 Taskiq 队列均无 pending 或 lag；主工作区原有 `.vscode/settings.json` 修改保留。
+
+按本人本次要求，保留 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/agent-ui-polish/darpa_fullstack` 及其嵌套 `darpa_backend` 工作树，两者分支均为 `dev/agent-ui-polish`。后续反馈继续在原工作树修复，验证后合入各自的 `develop` 并更新服务。本次保留要求限定于此任务。
 
 ### 对标与子智能体界面（2026-10-21）
 
@@ -264,16 +282,16 @@ sources:
 
 首次工作区入口提交为 `7b2850fb`。本轮原件预览与来源卡片调整提交 `92e5fb24` 已合入开发机 `develop`，通过统一 service 入口构建并重启 7000 前端，运行源码为 `92e5fb24`，Build ID 为 `hpFh_hhRnmD5b7fC_1eYY`。45 项相关回归、TypeScript、相关 ESLint 和生产构建通过；前端登录、后端文档与 OpenAPI 入口均返回 200。后端源码为 `48bf2aa3`，本轮没有修改或重启后端，也没有进行真实浏览器交互验收。[实施与验收会话](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
 
-#### 图片放大待办与题注讨论（2026-10-21）
+#### 图片放大与题注（2026-10-21）
 
 汤少坤提供截图，确认模型已能用 Markdown 图片语法在对话区直接展示交付区图片。同一轮反馈中，对话区内嵌图片和右侧工作区图片均缺少放大能力，图中的文字与数值不便阅读。本人要求先记录问题，继续讨论表格与题注。[本人反馈与安排](conversation://lifekernel/2026-10-21-darpa-figures-and-captions)
 
-- [ ] 对话区内嵌图片支持放大查看。
-- [ ] 右侧工作区图片支持放大查看。
+- [x] 对话区内嵌图片支持放大查看。
+- [x] 右侧工作区图片支持放大查看。
 
-同日后续 UI 反馈中，本人明确要求对话区和工作区的图片都能通过点击放大；题注加粗。本人观察到工作区图片持续闪烁，怀疑重复获取；该现象需要结合实际请求和渲染核查，当前未确认原因。本次先提供可视化示例。[本人进一步反馈](conversation://lifekernel/2026-10-21-darpa-ui-preview)
+同日八项 UI 优化已实现共享 `ZoomableImage`，覆盖对话 Markdown、工作区 Markdown 和原件图片，入口使用整图压暗与中央“放大查看”。题注居中加粗。工作区图片请求依赖稳定的文件解析器和实际文件版本，正文及回调变化不再重新获取 blob；目录变化会核对元数据，图片版本改变时才重新请求并释放旧 object URL。真实 FastAPI、JWT、PostgreSQL、Redis 及 PNG 文件回归确认：连续五次更换回调和正文仍保持一次图片请求；无关目录版本增加不重新请求；图片 mtime 变化后仅增加一次请求。[本人进一步反馈与实施授权](conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007)，[实现与继续修复的工作树](#对话与工作区八项-ui-优化2026-10-21)
 
-此前讨论暂停了图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
+此前暂停的独立草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`，包含 `frontend/components/document-reader/image-reader.tsx` 及阅读器调整。该草稿尚未验证、提交或合入，本轮没有接管其内容；八项 UI 优化使用上面的 `agent-ui-polish` 工作树。
 
 图表、题注与文件展示已实施：对话和任务 Markdown 共用 `/任务资料/…` 绝对地址，公网图片使用完整 HTTP(S) URL；带题注图片使用 `figure/img/figcaption`，表格使用 `table/caption`。行内反引号中的完整网页链接和已确认的任务文件链接显示为加粗的可点击名称，其余内容加粗，独立代码块保持代码展示。用户通过已有下载按钮选择 PDF/DOCX，系统转换并嵌入图片。实现、验证范围及开发服务版本见[图表与文件输出规范](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。
 
