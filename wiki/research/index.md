@@ -7,6 +7,7 @@
 * [codex-usage](codex-usage/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [darpa](darpa/)
+* [deerflow](deerflow/)
 * [doubao-linux-input](doubao-linux-input/)
 * [embodied-feedback-agent](embodied-feedback-agent/)
 * [favorites](favorites/)
