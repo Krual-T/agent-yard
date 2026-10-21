@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [dsh-context 0.74.0 实现逻辑与上下文还原边界](wiki/research/dsh-context/2026-10-21/调研报告.md) — 从 DSH 日志投影追到上下文面板，说明 token 估算、压缩重放、按需读取及两处已复现的还原问题
 - [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、37 个工具展示、材料阅读器及八项 UI 优化；后续修复继续使用 agent-ui-polish 工作树
 - [DARPA PR 43 前后 37 个工具返回信息完整性审查](wiki/research/darpa/2026-10-21-tool-return-completeness-audit.md) — 逐项对照模型结果与前端公开协议；项目和公告均缺正文入口，suggested_path 按用户要求无需展示，另核实 KB ID 与评测证据范围
 - [DeepSeek 推理压缩回传：DARPA 凭据实测与成本分析](wiki/research/darpa/2026-10-21-reasoning-compression/调研报告.md) — 2026-10-21：128 张工单的长工具链实测完成，原文与压缩分别调用主模型 257/258 次，均全部正确；压缩使累计主模型输入减少 13.0%，总费用增加 16.5%，后半程逐步收回部分前期成本
-- [2026-10-21 Codex 使用变化：并发增加的表现与原因](wiki/research/codex-usage/2026-10-21/调研报告.md) — 对比最近7天与此前30、60天的两机Codex记录，结合本人复盘分析任务分派、完成提醒、工作树与验收负担的变化
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
