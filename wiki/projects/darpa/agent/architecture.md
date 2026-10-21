@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-benchmarking-visual-experts-20261021
+    resource: conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54
+    author: human:tang-shaokun
+  - id: benchmarking-visual-experts-implementation-20261021
+    resource: git://darpa_backend/7429a68c/app/modules/agent/applications/benchmarking/assistants/main/definition.py
+    author: agent:jarvis
   - id: owner-image-zoom-and-captions-20261021
     resource: conversation://lifekernel/2026-10-21-darpa-figures-and-captions
     author: human:tang-shaokun
@@ -373,13 +379,17 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 
 模块已有 `app/modules/agent/AGENTS.md`、Harness、Applications 及各应用的开发说明。本人要求先讨论并确认业务场景再修改，不能只凭当前代码猜业务意图；所有 AGENTS.md 以中文为主体，保留必要英文术语、标识符、路径和命令。
 
-### Benchmarking 绘图委派配置（2026-10-21）
+### Benchmarking 数据分析与绘图专家（2026-10-21）
 
-本人提供“DARPA项目数据可视化测试”会话，询问为什么绘图任务交给写作专家。只读核查开发机后端 `develop@49092423`：`BenchmarkingAssistant.subagents` 只包含 `benchmarking/researcher`、`builtin/synthesizer`、`benchmarking/writer`；内置 `builtin/diagram_designer` 与 `builtin/data_analyst` 均已存在，通用应用已引用，对标应用未引用。`spawn_agent` 只能解析当前助手允许的子角色，独立执行也校验同一角色树。[配置与调用核查](command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08)
+汤少坤明确要求将“数据分析专家”和“绘图专家”开放给 benchmarking。`BenchmarkingAssistant.subagents` 已直接引用 `BuiltinDataAnalystSubAgent` 与 `BuiltinDiagramDesignerSubAgent`，复用内置 Prompt、工具和 Skill。后端提交 `7429a68c` 已合入开发机 `develop`，通过既有 service 入口重启；本次启动主进程为 `182869`，后端文档和 OpenAPI 入口均返回 200。验收时 fullstack 源码为 `f8663403`；并行任务完成前端构建后，7000 登录入口也返回 200。[本人要求](conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54)，[实现](git://darpa_backend/7429a68c/app/modules/agent/applications/benchmarking/assistants/main/definition.py)
+
+角色验证覆盖父级按名称选择、两个子角色的独立装配、各自 Skill 与命令／文件／图片工具，以及共享 Skill 资源。提交门禁为 48 项治理检查和 731 项关联检查通过，35 项跳过、12 项外部服务测试排除；本次没有发送真实模型请求。开发服务更新前确认没有执行中的会话、排队消息、待处理业务操作或 Taskiq 积压。
+
+此次需求来自“DARPA项目数据可视化测试”会话。排查时的后端版本 `49092423` 只为 benchmarking 配置了 `benchmarking/researcher`、`builtin/synthesizer`、`benchmarking/writer`；两个视觉相关的内置角色已存在，通用应用已引用。`spawn_agent` 只能解析当前助手允许的子角色，独立执行也校验同一角色树。[配置与调用核查](command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08)
 
 该会话实际创建子会话 `7d9b4f0c-4078-5be7-ae3d-5c9cf9fcdf6d`，保存的角色与运行角色均为 `benchmarking/writer`，公开委派记录显示“写作专家”，任务为“绘制DARPA项目数据图表”。主助手未配置 `bash`，写作专家具有该工具，子会话通过 Python/matplotlib 生成项目周期、资助金额、技术领域时间分布三张图。主子会话随后均完成。[原会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=3043ca08-61ce-4152-92c8-12dad0503cae)
 
-现有“数据分析专家”加载 `data-viz`，负责统计分析与数据图表，适合本次任务；“绘图专家”加载 `diagram-design`，负责 draw.io 架构、流程、关系等非统计结构图。本次完成配置与历史调用排查，尚未修改应用能力或重启服务。
+“数据分析专家”加载 `data-viz`，负责统计分析与数据图表，适合上述测试任务；“绘图专家”加载 `diagram-design`，负责 draw.io 架构、流程、关系等非统计结构图。
 
 ## 平行对话
 
