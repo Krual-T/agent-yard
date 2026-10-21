@@ -409,6 +409,15 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 
 “数据分析专家”加载 `data-viz`，负责统计分析与数据图表，适合上述测试任务；“绘图专家”加载 `diagram-design`，负责 draw.io 架构、流程、关系等非统计结构图。
 
+#### 绘图子智能体错误排查（2026-10-21）
+
+“低功耗边缘AI技术选型报告”会话 `ec9b309c-915b-4364-a9bd-bb7237d9774c` 已实际调用两个新增专家。绘图子会话为 `7a78afbf-afb1-5a11-a795-3ac1f97b6ddf`，角色 `builtin/diagram_designer`，任务“绘制四方向技术路线关系图”；数据分析子会话为 `50aa871c-aa5f-5064-bf4f-4c0cc79ad814`。本轮通过公开 Cell、原始 checkpoint、后端日志、源码与只读镜像检查排查，未修改运行代码或重启服务。[用户指定会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=ec9b309c-915b-4364-a9bd-bb7237d9774c)，[排查会话](conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54)
+
+- **图片输入导致模型上下文超限。** `view_image` 返回含 `image_url` 的 `ToolMessage`；当前 `DeepSeekChatModel` 继承的 `langchain_deepseek.ChatDeepSeek._get_request_payload` 对工具消息列表执行 `json.dumps`，将图片 Base64 作为文本发送。使用该子会话两条真实图片消息进行本地请求转换，得到长度分别为 781,796、781,476 字符的字符串，均包含 Base64；验证未发送模型请求。日志中首次看图前后输入由 31,233 增至 569,483 token；第二次看图后 API 返回 400：消息 1,116,222 加预留输出 384,000，共 1,500,222 token，超过 1,048,576 上限。随后两次继续运行仍因保留相同图片历史超限。因此该专家此前声称的“视觉检查通过”不能作为实际视觉验收依据。相关入口为 `harness/tools/view_image.py`、`harness/model_factory/deepseek.py` 及环境中的 `langchain_deepseek/chat_models.py:359`。
+- **两次命令失败发生在共享沙箱重建期间。** 原始工具结果为 `Cannot get available container`、`error_code=sandbox_in_use`、`retryable=true`。主子会话共享同一 Sandbox ID；各角色使用各自的 `skill_store_root`，`sandbox_pool.py` 在挂载集合变化时重建容器。日志记录了挂载变化、容器重建以及 `creating=1` 时的获取失败；后续重试校验通过，结果为 0 错误、0 警告。
+- **draw.io 导出环境可用。** 真实调用与当前镜像均确认 `/usr/bin/drawio`、`/usr/bin/xvfb-run` 存在。子会话两次成功导出 PNG；期间 DBus 连接错误没有阻止导出。交付区保留 `技术路线关系图.drawio`（11,836 字节）及 PNG（586,016 字节，2000×1883），PNG 文件头及尺寸读取正常。
+- **前端没有 `.drawio` 在线预览。** `frontend/components/document-reader/document-reader.tsx` 的 `readerFormat` 没有 `.drawio` 分支，`WorkspaceFileReader` 对此显示“此格式暂不支持在线预览，请下载原件查看”；后端 workspace 的预览转换只处理 Office 文件。PNG 使用现有图片阅读器。源码核查时 fullstack 为 `054c31e7`，后端为 `d992e161`；未进行浏览器视觉检查。
+
 ## 平行对话
 
 `persona` 是用户选择 DARPA 人物作为咨询顾问的“平行对话”应用，沿用共用 Harness 和前端对话能力。业务愿景、本人已确认的范围、人物包职责和最新开发准备统一见[平行对话](persona.md)；该页同时保留 10 月 8—14 日的业务确认背景与 2026-10-20 的源码核对结果。
