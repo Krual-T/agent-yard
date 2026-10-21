@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: "DARPA 前后端 PR 冲突、依赖与提交流程核查"
-description: "2026-10-21 快照：7 个待合并 PR 各自无冲突，组合存在 3 组冲突；main 分支重组、跨仓库依赖与处理建议"
+description: "2026-10-21 17:21 复核：开发机整合已处理关键冲突，远端前端 PR 的 120 种顺序仍全部冲突；3 个旧 PR 已关闭但未进入 main"
 status: stable
 generated:
   by: process:codex
@@ -9,6 +9,10 @@ sources:
   - resource: conversation://codex/01a15d58-4d5d-77c0-b8f8-5a9d04c92539
     author: human:tang-shaokun
   - resource: command://ssh/fayu-dev-tsk/2026-10-21-pr-merge-audit
+    author: process:codex
+  - resource: command://ssh/fayu-dev-tsk/2026-10-21-pr-readiness-review
+    author: process:codex
+  - resource: conversation://codex/01a15d6e-1c0f-73c2-83fc-146806fdaa73
     author: process:codex
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19
     author: system:codeup
@@ -18,9 +22,46 @@ sources:
 
 # DARPA 前后端 PR 冲突、依赖与提交流程核查
 
-2026-10-21，汤少坤说明自己采用多个任务分支开发、合入 develop、再由 Jarvis 提 PR 的流程，担心 PR 存在冲突和依赖，要求检查能否全部合并，并用动态分支图解释。本次检查开始于北京时间 15:30；结论绑定以下提交，后续更新分支时需要重新计算。
+2026-10-21，汤少坤说明自己采用多个任务分支开发、合入 develop、再由 Jarvis 提 PR 的流程，担心 PR 存在冲突和依赖，要求检查能否全部合并，并用动态分支图解释。随后要求独立检查另一智能体的冲突处理，确认是否已经可以只按顺序合并 PR。以下时间均为北京时间，结论绑定所列提交。
 
-**这批 PR 无法全部直接自动合并。** 当前有前端 4 个、后端 3 个待合并 PR，每个单独与当前 main 比较均无冲突；组合后存在 3 组冲突，共涉及 5 个文件。前端全部 24 种顺序、后端全部 6 种顺序都无法自动完成。更换顺序无法消除冲突。
+## 17:21 复核：尚不能只按顺序合并
+
+**开发机的关键冲突组合已经保留，但远端 PR 仍未形成可以全部自动合并的集合。** 前端当前开放 #17、#18、#19、#20、#21，全部 120 种顺序均在途中遇到文本冲突。后端当前开放 #41、#42，两种顺序均无文本冲突。平台仍只检查单项 PR 相对当前 main 的冲突，没有证明组合成立。
+
+两仓库的远端 main 与 15:30 相同。前端 develop 已到 `f232547966616507091df65304d94601e2e0067a`，包含全部 5 个开放 PR 的来源提交；后端 develop 为 `d22ffd6d8b857870c0cd99d714d56bb48ffc47af`，另一智能体正在 `dev/pr-develop-integration` 继续整合，已提交位置为 `1c421041`，最新 develop 的更新仍处于待提交状态。
+
+| 当前开放 PR | 来源 HEAD | 组合检查 |
+| --- | --- | --- |
+| 前端 #17 | `aee80fd7954dfd0f681ab1f7b5a5b643ec1fc435` | 与 #19 冲突 |
+| 前端 #18 | `d08750a830c9c8520d89a4462d267fe2e98218a7` | 与 #19、#20、#21 冲突 |
+| 前端 #19 | `2c079d4ffd2862559b81934aee04e4b0ed3df53b` | 与 #17、#18、#21 冲突 |
+| [前端 #20](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/20) | `8bdb4baa19a5f6543defca89413d7584b53f1e4c` | 与 #18 冲突 |
+| [前端 #21](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/21) | `3045faf40e51c5d29117e14ac30ace1491c35ca8` | 与 #18、#19 冲突 |
+| 后端 #41 | `af0bd777c159e5b0f257603c64da23f200c85a2f` | 与 #42 无文本冲突 |
+| [后端 #42](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/42) | `9fce43a1ea524881e9d7cee0415b6bb9be009599` | 与 #41 无文本冲突 |
+
+此前的前端 #16、后端 #39、#40 均为 `CLOSED`，并未合入 main。另一会话中，汤少坤明确要求关闭命名不合规范的 PR，重命名来源分支并推送；对应的新远端分支已经存在，HEAD 与旧分支一致，当前开放清单尚无替代 PR：
+
+- 前端原 #16、后端原 #40：`user/tangshaokun/20261021_fix_continue_original_turn`。
+- 后端原 #39：`user/tangshaokun/20261021_fix_agent_tool_errors`。
+
+本轮独立读取整合代码，确认以下组合保留：
+
+- 后端 `spawn_agent` 同时使用 `AgentControlError` 与按原轮次、修订及工具调用生成的 `uuid5`；`orchestrator.py` 同时保留 `ToolErrorMiddleware`、`ToolCallRequest`、`AIMessage` 和 `ToolMessage`。#39、#40 的历史整合提交相对第一父提交没有代码差异，正确组合此前已在开发版中。
+- 前端蓝队页同时保留入口顺序、问答禁用状态和 `BenchmarkingIcon`；工具详情同时保留文档标签、知识归属和 `AgentReferenceList`；工作区同时保留知识材料阅读与 Agent 页签。
+- 读取整合工作树已有联测日志，13 个交互场景通过、0 失败。该结果属于开发整合版本，本轮没有重新运行业务测试，也不能把它当作远端多个独立 PR 的组合验证。
+
+示例顺序 `#17 → #18 → #19` 会在 #19 出现三个文件冲突；`#21 → #20 → #17 → #18` 会在 #18 出现九个文件冲突。新增冲突包括 #18 与 #20 的 `workspace-markdown.tsx`、`citations.ts`，以及 #18/#19 与 #21 的工具展示、资料打开和测试文件。完整集合的 120 种排列均已通过 `merge-tree` 与无引用临时 merge commit 逐步验证。
+
+发布依赖除首次检查已列出的关系外，还包括前端 #20 配套后端 #42，以及前端 #21 配套后端结构化工具对象协议。检查时 #21 的后端 PR 仍在准备。#20 正文还保留一项问答恢复集成 503：测试 fixture 缺少 main 绘图角色使用的智谱凭据；开发整合版本的联测通过并不消除这一 PR 基线差异。
+
+达到“只按顺序合并”的剩余条件：为关闭的三个 PR 恢复规范的提交入口，补齐工具对象协议的后端 PR；将已确认的冲突处理提交到对应远端来源分支，让后续分支包含所需前置 PR；按最终来源 HEAD 在 main 上逐步合并，并验证组合。只继续完善 develop 不会改变当前 PR 之间的冲突。
+
+本轮只执行审查和无引用合并模拟，没有修改 DARPA 产品代码、远端分支或 PR，没有合入 main/develop，也没有重启服务。另提供当前状态的交互图，支持切换开发机整合与远端 main、任选 PR 顺序模拟；在 736px 和 320px 验证 18 个状态及冲突详情，未使用截图。
+
+## 15:30 首次核查
+
+当时有前端 4 个、后端 3 个待合并 PR，每个单独与当时 main 比较均无冲突；组合后存在 3 组冲突，共涉及 5 个文件。前端全部 24 种顺序、后端全部 6 种顺序都无法自动完成。更换顺序无法消除冲突。下文保留该次检查的提交和来源，用于理解后续变化。
 
 ## 范围与版本
 
