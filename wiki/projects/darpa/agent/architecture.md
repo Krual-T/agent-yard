@@ -238,9 +238,9 @@ sources:
 
 本轮暂停图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
 
-表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。同日进一步提出统一绝对路径，要求模型 Prompt 增加 few-shot，并明确告知模型：用户可通过已有下载按钮将 Markdown 下载为 PDF/DOCX 等格式，系统自动嵌入图片；模型负责生成规范的 Markdown，无需执行格式转换。具体地址约定、场景示例和渲染接入前提见[图表输出规范草稿](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。上述输出规则尚未接入正式 Prompt 或实施。
+图表、题注与文件展示已实施：对话和任务 Markdown 共用 `/任务资料/…` 绝对地址，公网图片使用完整 HTTP(S) URL；带题注图片使用 `figure/img/figcaption`，表格使用 `table/caption`。行内反引号中的完整网页链接和已确认的任务文件链接显示为加粗的可点击名称，其余内容加粗，独立代码块保持代码展示。用户通过已有下载按钮选择 PDF/DOCX，系统转换并嵌入图片。实现、验证范围及开发服务版本见[图表与文件输出规范](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。
 
-本人要求排查规则冲突与冗余后，审阅后端 `develop@7429a68c`，确认现行共享 Prompt、writer、数据分析与绘图角色、相关 Skill 仍要求相对路径，数据分析角色还要求 Markdown 表格；`write` 工具说明要求把返回的相对路径直接用于文件链接。草稿重组为系统能力、5 条输出规则和 5 组 few-shot，并列明共享正文的归属及旧条款替换位置。完整审阅保存在上述草稿页，本轮未改动 DARPA 运行配置。
+本人要求排查规则冲突与冗余并授权修改后，输出规范集中为一份共享 Prompt，包含系统能力、5 条规则和 6 组 few-shot；应用角色、专业角色、Skill 和工具说明中的重复或冲突格式要求已整理。实际角色加载、真实模型格式输出、真实会话文件点击，以及包含中文空格地址、图表题注与来源脚注的 PDF/DOCX 导出均已验证；完整记录集中在上述规范页。
 
 #### 面向用户的文件阅读器（2026-10-21）
 

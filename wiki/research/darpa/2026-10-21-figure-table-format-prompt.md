@@ -1,11 +1,17 @@
 ---
 type: Note
-title: "DARPA 图表输出规范：绝对路径与 few-shot 草稿"
-description: "现行 Prompt、Skill 和工具说明的格式冲突审阅；重组为系统能力、5 条输出规则和 5 组 few-shot，尚未接入正式 Prompt"
-status: draft
+title: "DARPA 图表与文件输出规范及实现"
+description: "绝对任务地址、HTML 图表题注、六组 few-shot、行内加粗链接与 PDF/DOCX 导出验证"
+status: stable
 generated:
   by: process:codex
 sources:
+  - id: implemented-output-format-20261021
+    resource: git://darpa_backend/558f6c78/app/modules/agent/harness/prompts/shared/zh/output_format.md
+    author: agent:jarvis
+  - id: implemented-inline-markdown-20261021
+    resource: git://darpa_fullstack/de4168c6/frontend/components/ui/markdown.tsx
+    author: agent:jarvis
   - id: owner-absolute-paths-and-examples-20261021
     resource: conversation://codex/01a15cc6-7af1-7953-a3a5-081ee00838c5
     author: human:tang-shaokun
@@ -14,15 +20,17 @@ sources:
     author: agent:jarvis
 ---
 
-# DARPA 图表输出规范草稿
+# DARPA 图表与文件输出规范
 
 2026-10-21，汤少坤提出对话和任务 Markdown 统一使用 `/任务资料/…` 绝对路径，公网图片采用完整 HTTP(S) URL，并要求 Prompt 提供 few-shot。这里的绝对路径属于任务资料，宿主机磁盘路径不进入展示内容。[本轮讨论](conversation://codex/01a15cc6-7af1-7953-a3a5-081ee00838c5)
 
-本人说明界面已有下载按钮，用户可将 Markdown 下载为 PDF、DOCX 等格式，图片会自动嵌入。模型负责生成 Markdown、组织正文和图表、填写正确资源地址；用户通过按钮选择格式，系统处理转换、图片嵌入和导出排版。本轮未独立复验按钮实现或导出效果。[本人说明](conversation://codex/01a15cc6-7af1-7953-a3a5-081ee00838c5)
+本人说明界面已有下载按钮，用户可将 Markdown 下载为 PDF、DOCX 等格式，图片会自动嵌入。模型负责生成 Markdown、组织正文和图表、填写正确资源地址；用户通过按钮选择格式，系统处理转换、图片嵌入和导出排版。本轮已通过真实 Pandoc、XeLaTeX 验证 Word、PDF 中的图片、表格、题注及来源脚注。[本人说明与实施授权](conversation://codex/01a15cc6-7af1-7953-a3a5-081ee00838c5)
 
-本人随后要求排查规则冲突与冗余，并重新组织 Prompt。本轮对照开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` 的 `develop@7429a68c`，只读检查图表规范的直接消费者；未审计全部业务指令，也未修改 DARPA 正式配置。下方为整理后的草稿，尚未进行模型效果验证。示例数据为说明输出规范而设。
+本人随后要求排查规则冲突与冗余，重新组织 Prompt，并明确要求“开始改”。初始审阅基于开发机后端 `develop@7429a68c`；实施使用 Fayu 的 `figure-table-output` 任务工作树。共享 Prompt、前端展示及下载转换已完成验证，前后端实现提交分别为 `de4168c6`、`558f6c78`。示例资源只用于说明输出格式。
 
-## 审阅结果与重组位置
+本人进一步明确行内反引号的展示方式：完整的 `[名称](HTTP(S) 地址)` 和任务文件链接均可显示为加粗的可点击链接，其余行内内容显示为加粗文字。对话和 Markdown 预览共用规则，源文件不改写，独立代码块保持代码展示。任务文件需要在当前会话目录中唯一存在；无法确认时仅加粗原文。真实会话 `953dbe7d-edd8-4e53-8a22-ed3e0ef3f7f2` 中两个 `.drawio` 链接的原文确实被反引号包裹，已验证新组件可以打开对应文件。
+
+## 实施前审阅与重组位置
 
 直接追加原稿会与现行路径和表格规则冲突。应将图表与文件展示维护为一份共享正文，并在接入时删除各处被替代的条款。工具读写参数、产物保存目录和对用户展示的资源地址各自有明确用途；输出统一绝对路径不要求把脚本保存操作改写成同一种形式。
 
@@ -36,14 +44,14 @@ sources:
 | P1：`harness/assistants/builtin/diagram_designer/prompts/zh.md:23`、`:47` 与 `harness/skills/diagram-design/zh/SKILL.md:66` | Prompt 与 Skill 都要求用工作区相对路径组成图片引用 | 同一规则多处维护，且与新规范相反；图片展示归共享正文，角色和 Skill 保留 `.drawio`、PNG 生成及交接要求 |
 | P1：`harness/skills/data-viz/zh/SKILL.md:166` | 文档图片相对文档，回复图片相对工作区 | 即使主 Prompt 已改，读取 Skill 后仍会获得相反指令；删除这条平台展示约定，保留绘图方法与成图检查 |
 | P1：`harness/tools/write.py:66–68`、`:130` | 工具说明要求原样使用返回的 `file_path` 作为链接，而返回值为工作区相对路径 | 原样复用与绝对地址冲突；工具说明只说明文件参数、保存位置及返回值语义，展示规范负责把已知相对地址按工作目录转换 |
-| P1：本页原稿的地址、图表、导出段及示例 | 19 条规则多次重复路径和导出职责；对话与文件分别展开相同 figure；导出段保留多项纠错性禁令 | 合并为系统能力、5 条输出规则和 5 组示例；删除角色重定义及基础 HTML 教程，保留会改变输出选择的条件 |
+| P1：本页原稿的地址、图表、导出段及示例 | 19 条规则多次重复路径和导出职责；对话与文件分别展开相同 figure；导出段保留多项纠错性禁令 | 合并为系统能力、5 条输出规则和 6 组示例；删除角色重定义及基础 HTML 教程，保留会改变输出选择的条件 |
 
-建议按以下职责组织。复用已有 `prompt_paths` 加载方式即可，不增加配置层或动态路由。
+实现按以下职责组织，复用已有 `prompt_paths` 加载方式。
 
 | 位置 | 保留内容 | 本次组织方式 |
 | --- | --- | --- |
 | 应用与专业角色 Prompt | 服务对象、研究责任、写作职责、统计边界、交接成果 | 角色定义留在原位置；共享输出段不再声明“你是 DARPA 任务助手” |
-| 共享图表与文件展示正文 | 系统显示与下载能力、地址、图表结构、展示选择、few-shot | 从 `working_with_user.md` 的信息输出段提取相应内容，集中到一份 `harness/prompts/shared/zh/output_format.md`；下方草稿是该正文的候选内容 |
+| 共享图表与文件展示正文 | 系统显示与下载能力、地址、图表结构、展示选择、few-shot | 从 `working_with_user.md` 的信息输出段提取相应内容，集中到一份 `harness/prompts/shared/zh/output_format.md`；下方保留该正文的实施快照 |
 | `working_with_user.md` | 进展、公开沟通、引用规则和内部信息边界 | 保留各自有效要求；文件路径和图表语法由共享展示正文统一维护 |
 | 专业 Skill | 研究、写作、图表设计及验证方法 | 移除重复的平台展示格式；保留产物内容和专业质量要求 |
 | 工具说明 | 调用参数、保存目录、返回值及能力边界 | 删除“返回路径直接作为链接”这类展示指令；不改变工具实际返回值 |
@@ -51,9 +59,11 @@ sources:
 
 独立共享正文有明确消费者依据：主助手、writer 和 data_analyst 当前已引用 `WORKING_WITH_USER_PROMPT`，diagram_designer 的 `prompt_paths` 只有自身 Prompt。统一输出格式需要这些角色复用同一内容；独立正文允许绘图角色直接加载格式规则。已有规则从原位置删除，避免同时加载两份近义要求。其他生成任务 Markdown 的角色应按实际产物范围引用，不能仅凭属于 Agent 就自动注入。
 
-五组示例分别演示本地图片在对话与子目录文档中共用地址、网络图片、含竖线表格、仅文件链接、按钮下载。无题注图片的标准 Markdown 写法放在规则中；不再单独展开重复示例。
+六组示例分别演示本地图片共用地址、网络图片、含竖线表格、仅文件链接、按钮下载，以及缺少图意材料时只引用图片。最后一组来自真实模型验证：只提供图片路径时，写作者会补写图的内容；加入具体示例后，原场景与更换路径、编号的场景均输出中性题注和图片引用。
 
-## 建议加入模型的 Prompt
+## 实施时的 Prompt 快照
+
+运行正文唯一维护于后端 `app/modules/agent/harness/prompts/shared/zh/output_format.md`；下文为本次实现的阅读快照。
 
 ```text
 【适用范围与系统能力】
@@ -63,10 +73,10 @@ sources:
 
 【输出规则】
 1. 地址：任务文件统一使用 /任务资料/… 绝对路径；工具返回相对路径时，根据已知工作目录转换。公网图片使用完整 HTTP(S) 图片资源 URL。对话和 Markdown 文件共用这套规则，引用实际存在的资源。img 的 src 仅填写地址本身。
-2. 展示：按用户明确的展示要求选择形式。需要看图或图片有助于解释当前结论时，直接在相关文字附近展示；仅交付文件时使用 [名称](地址)。正式分析图和需要正文编号引用的图片附题注；无须题注的辅助图片使用 ![说明](地址)。
-3. 图表：正文使用 Markdown；带题注图片使用 figure、img、figcaption，图题位于图下；表格使用 table、caption、thead、tbody，caption 是首个子元素。图片填写描述内容的 alt。图和表在同一回复或文档中分别从 1 连续编号，题注写作“图 N：标题”“表 N：标题”；编辑现有文档时保持编号与正文引用一致。
+2. 展示：按用户明确的展示要求选择形式。需要看图或图片有助于解释当前结论时，直接在相关文字附近展示；仅交付文件时使用 [名称](地址)，链接直接写入正文，不包在反引号中。正式分析图和需要正文编号引用的图片附题注；无须题注的辅助图片使用 ![说明](地址)。
+3. 图表：正文使用 Markdown；带题注图片使用 figure、img、figcaption，图题位于图下；表格使用 table、caption、thead、tbody，caption 是首个子元素。图片的 alt、题注和图意说明依据已读取的图片或已提供的内容；缺少图意依据时仅引用图片。图和表在同一回复或文档中分别从 1 连续编号，题注写作“图 N：标题”“表 N：标题”；编辑现有文档时保持编号与正文引用一致。
 4. HTML 内容：单元格中的 | 和 || 原样保留；代码、强调、链接分别使用 code、strong、a 等 HTML 标签。
-5. 输出方式：展示图表时直接输出相应结构；用户要求源码或格式示例时使用代码块。图片尺寸、居中、题注字体和间距由界面统一设置，图表标签保留内容与语义属性。
+5. 输出方式：展示图表时直接输出相应结构；用户要求源码或格式示例时使用代码块。图片尺寸、居中、题注字体和间距由系统统一设置，图表标签保留内容与语义属性。
 
 【Few-shot】
 以下资源只属于对应示例，实际任务使用已确认的资源。
@@ -117,18 +127,36 @@ sources:
 [查看周期分析报告](/任务资料/交付区/报告/周期分析.md)
 
 打开报告后，可通过下载按钮选择 PDF 或 Word（DOCX），系统会自动将图片嵌入下载文件。
+
+示例 6：只有图片路径时引用图片
+输入：主助手已确认 /任务资料/交付区/结构图.png 存在，只提供了文件路径，未提供图片内容。请写一段报告正文，把这张图作为第一张图展示并附题注。
+输出：
+结构图见图 1。
+
+<figure>
+  <img src="/任务资料/交付区/结构图.png" alt="结构图">
+  <figcaption>图 1：结构图</figcaption>
+</figure>
 ```
 
-## 适用范围与接入前提
+## 实现、验证及适用范围
 
-本轮已完成文本审阅与直接依赖对照，静态核对五组示例及原有无题注图片场景，确认统一路径、展示选择、题注、竖线和按钮职责均有表达位置。这属于文本检查，不能证明模型执行效果；正式启用前还需检查最终装配内容和实际图表渲染。
+`OUTPUT_FORMAT_PROMPT` 被通用、对标主角色和六个内置专业角色显式加载，应用专属研究与写作角色继承父定义。人物主角色保持独立。数据分析和绘图 Skill 的版本分别为 `4.0.0`、`6.0.0`，各处重复路径要求已删除或改写；工具返回结构保持原样。
 
-项目规则引用的 `design-agent-prompts/SKILL.md` 在指定项目路径、开发机常用 Skill 目录中未找到。本轮只修改 LifeKernel 审阅草稿；后续修改 DARPA 正式 Prompt 前应恢复或明确该项目指引入口。
+项目所需的 Prompt 设计 Skill 已在开发机 `/home/tsk/projects/datgs-backend/.agents/skills/fayu-team/design-agent-prompts/SKILL.md` 找到并读取。代码与 Prompt 均在 Fayu 开发机任务工作树实施。
 
-该规范中的“通用”指 DARPA 对话与任务 Markdown 共用规则。`/任务资料/…` 依赖 DARPA 的资源解析；本人说明，用户通过下载按钮选择 PDF/DOCX 时，系统会自动嵌入图片，因此模型无需为这两类导出切换路径规范。直接下载原始 Markdown 并在其他阅读器打开，不等同于通过按钮转换格式，不据此声称外部阅读器也认识任务资料路径。
+前端经过 HTML 清理后渲染 figure、figcaption、caption，并同时支持公式和表内来源链接。原始 Markdown、对话消息不改写。导出使用 Markdown 解析器定位 HTML 图表并交给 Pandoc 转换，再通过 Pandoc JSON 语法树与标准 URL 解析定位已授权资源。中文、空格和 URL 编码的绝对图片路径均通过真实 PDF/DOCX 嵌图验证。
 
-本轮此前源码检查确认，对话和任务 Markdown 复用 `WorkspaceMarkdown`，现有 Markdown 图片已能解析任务资料路径；公网 HTTP(S) 图片由浏览器直接访问，尚未统一经过后端代理。知识库原件与解析正文有其他渲染路径，不能把这份规范的适用范围自动扩展过去。
+前端最终整合版本通过 50 项相关检查、TypeScript 与 ESLint；另使用真实会话目录和实际组件，验证两个 `.drawio` 链接在对话、Markdown 预览中的点击，以及缺失文件与独立代码块的处理。没有进行浏览器视觉验收。
 
-完整 HTML 图表仍需前端配套：对话和任务 Markdown 当前没有开启 `allowHtml`，直接输出原始 HTML 会显示为文本；已有 `allowHtml` 分支的默认过滤还会剥除 `figure`、`figcaption`、`caption`，同时影响公式处理。正式启用本 Prompt 前需明确支持这些标签、统一样式并保留原有正文能力。上述源码检查与渲染小试验已在本轮前文完成，本次仅起草规范，没有修改实现。[讨论与检查来源](conversation://codex/01a15cc6-7af1-7953-a3a5-081ee00838c5)
+后端提交门禁通过 governance 48 项、业务 845 项；35 项跳过，12 项外部测试排除，均不计为通过。与工具公开引用主线整合后，导出、Prompt 装配和真实文件身份的 50 项组合检查通过。
+
+2026-10-21，前后端均已合入开发机 `develop` 并生效：前端 `054c31e7`，Build ID 为 `VFoMtctPJ4pD7QulsZiTY`；后端运行 `d992e161`。生产构建及通过既有 service 入口重启完成，前端登录、后端 docs 和 OpenAPI 入口均返回 200。前端包含同日其他任务已合入的工具公开引用改动。模型评测输出保存在开发机主后端 `.test-impact/figure-table-output/`，不进入 Git。
+
+模型验证使用 DeepSeek Flash、Pro、Pro Thinking 及实际角色 Prompt，检查图表格式、文件地址、源码示例、下载按钮说明和缺少图意材料的处理。此验证不代表完整调研任务的事实质量。
+
+该规范中的“通用”指 DARPA 对话与任务 Markdown 共用规则。`/任务资料/…` 依赖 DARPA 的资源解析，PDF/DOCX 下载会嵌入图片；外部 Markdown 阅读器未必认识此任务路径。公网 HTTP(S) 图片由浏览器访问，任务图片通过已有鉴权接口读取。知识库原件与解析正文有自己的展示入口。
+
+开发机补装的 PDF 表格依赖为 CTAN `mdwtools` 中的 `footnote.sty`，安装在 `/home/tsk/texmf/tex/latex/mdwtools/`。其他部署环境需要提供该包或 `footnotehyper.sty`。
 
 图片放大仍按本人安排暂缓，待办和已有草稿状态见 [Agent 架构记录](../../projects/darpa/agent/architecture.md#图片放大待办与题注讨论2026-10-21)。
