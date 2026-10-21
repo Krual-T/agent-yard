@@ -48,6 +48,9 @@ sources:
   - id: owner-benchmarking-welcome-style-20261021
     resource: conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa
     author: human:tang-shaokun
+  - id: benchmarking-welcome-style-implementation-20261021
+    resource: git://darpa_fullstack/f8663403/frontend/components/agent-chat/message-list.tsx
+    author: agent:jarvis
   - id: wait-agent-details-implementation-20261021
     resource: git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx
     author: agent:jarvis
@@ -173,7 +176,7 @@ sources:
 
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
 
-同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式。欢迎页新方案仍在预览评审，尚未实施。[本人对改动范围的纠正](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)
+同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式，并批准实施。欢迎标题与图标同行居中，说明文字单独排列；三条建议继续纵向展示，采用 12px 圆角、56px 最小行高、10px 行间距及绿色悬停、焦点样式。样式通过应用标记限定在 benchmarking，输入区继续使用原有 footer，标题、说明及建议文案保持原文。前端提交 `f8663403` 已合入开发机 `develop`，通过类型检查、Lint、19 项相关回归与生产构建，7000 前端及新版样式资源返回 200；未进行浏览器视觉验收。本次没有修改或重启后端。[本人要求与实施授权](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/f8663403/frontend/components/agent-chat/message-list.tsx)
 
 同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
