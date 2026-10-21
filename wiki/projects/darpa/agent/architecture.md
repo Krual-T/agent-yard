@@ -18,6 +18,9 @@ sources:
   - id: blueteam-entry-order-implementation-20261021
     resource: git://darpa_fullstack/005b6209/frontend/app/(demo)/simulator/blueteam/page.tsx
     author: agent:jarvis
+  - id: blueteam-entry-order-pr-20261021
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/17
+    author: agent:jarvis
   - id: owner-benchmarking-subagent-icons-20261021
     resource: conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d
     author: human:tang-shaokun
@@ -242,6 +245,8 @@ Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里
 汤少坤要求在开发机交换“全域问答”和“对标镜鉴”的位置；全域问答继续显示，入口置灰且不可点击，仍允许通过原地址直接进入。模拟器首页配置与蓝队页面均调整为“动态观察、对标镜鉴、项目全景、全域问答”，全域问答复用现有 `disabled` 展示，保留 `/simulator/blueteam/qa` 页面和原有登录要求。[本人要求](conversation://codex/01a15c5c-a491-77c3-8c3a-51b83c5fdb22)
 
 前端提交 `005b6209` 已合入开发机 `develop`，通过统一 service 入口构建并启动 7000 前端，BUILD_ID 为 `dgJyoTzyGNrEdaI1tiXcv`。TypeScript、两处页面 ESLint、生产构建与前后端健康入口检查通过；运行构建的两个客户端文件均包含新顺序与全域问答的禁用配置，原问答页面继续生成。后端源码为 `132701f8`，本轮没有修改或重启后端；未进行浏览器视觉复验。任务工作树已回收，分支与提交保留。[实现依据](git://darpa_fullstack/005b6209/frontend/app/(demo)/simulator/blueteam/page.tsx)
+
+同日按本人要求创建 [PR #17：调整蓝队入口顺序并禁用全域问答入口](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/17)，目标为 `main`。来源分支 `user/tangshaokun/20261021_opt_blueteam_entries` 基于 `origin/main@5b1b2e67`，提交 `aee80fd7` 仅修改两处入口配置；PR 分支 TypeScript、两个页面 ESLint 与差异空白检查通过。云效确认没有合并冲突，当前为待合并状态；PR 工作树保留供审阅。
 
 ### 应用入口与智能体选择（2026-10-17）
 
