@@ -18,6 +18,9 @@ sources:
   - id: preview-loading-layout-20261021
     resource: git://darpa_fullstack/0cea261e/frontend/components/document-reader/pdf-reader.tsx
     author: agent:jarvis
+  - id: citation-no-background-20261021
+    resource: git://darpa_fullstack/5ed48e17/frontend/components/agent-chat/workspace-markdown.tsx
+    author: agent:jarvis
   - id: subagent-list-boundary-20261021
     resource: git://darpa_backend/034c401b/app/modules/agent/harness/tools/list_agents.py
     author: agent:jarvis
@@ -218,7 +221,7 @@ sources:
 
 1. 网页搜索与知识库搜索共用默认无灰底、无边框的扁平资源行；网页来源域名单独展示。
 2. 项目、公告归属与文件标题位于同一个 hover 区域。文件标题继续提供摘要，归属文字不触发摘要浮层。
-3. 正文引用上标采用紧凑来源浮层，显示标题、来源与查看入口，鼠标可移入并点击。
+3. 正文引用上标默认及 hover 均无底色，采用紧凑来源浮层，显示标题、来源与查看入口，鼠标可移入并点击。
 4. 后端 `list_agents` 工具只返回子智能体，历史工具结果的公开投影同样排除主智能体“专业版”；前端横向排列，空间不足时换行。已通过真实数据库和正式工具调用确认问题及修复，内部调度目录继续包含主智能体。
 5. 文件与知识资料预览、PDF 和表格阅读器共用居中的加载文案和动效，并尊重系统减少动态效果的设置。
 6. 文件、知识资料和子智能体标签支持跨类型拖动排序。右键菜单仅包含关闭当前、关闭其他、关闭左侧、关闭右侧和关闭全部，操作按屏幕上的实际顺序生效。
@@ -227,7 +230,7 @@ sources:
 
 前端提交 `06f9b201`、`0cea261e` 与后端提交 `034c401b` 已分别合入开发机两个仓库的 `develop`。前端类型检查、相关 ESLint、图片弹层与标签行为回归、真实前后端集成及正式构建通过；图片回归覆盖版本变化、重复渲染和旧图片资源释放。后端提交检查为 892 项通过、35 项跳过、17 项未选择，覆盖 root-only、主子智能体调用、多级子智能体和实时／历史投影。未进行浏览器交互或视觉验收。
 
-2026-10-21 19:26，经统一 `service/frontend-build.sh && service/run.sh` 完成构建与重启。前端运行 `0cea261e`，Build ID 为 `f33vcdVNEQTXKw6iZvB5d`；后端运行 `034c401b`，API、业务 worker、维护 worker 和调度器均已就绪。开发机本机 `http://127.0.0.1:7000/login`、`7006/docs` 和 `7006/openapi.json` 均返回 200。本次更新前检查确认业务会话、后台待办、处理中的附件及文档为空，九个 Taskiq 队列均无 pending 或 lag；主工作区原有 `.vscode/settings.json` 修改保留。
+八项优化于 2026-10-21 19:26 首次部署，随后继续完成项目／公告正文入口和引用上标去底色，并整合 develop 的工作区路径与专家图标改动。最新运行版本、验证限制及前后端配套 PR 统一见[工具返回完整性审查的交付记录](../../../research/darpa/2026-10-21-tool-return-completeness-audit.md#实际验证与交付状态)。
 
 按本人本次要求，保留 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/agent-ui-polish/darpa_fullstack` 及其嵌套 `darpa_backend` 工作树，两者分支均为 `dev/agent-ui-polish`。后续反馈继续在原工作树修复，验证后合入各自的 `develop` 并更新服务。本次保留要求限定于此任务。
 
@@ -271,7 +274,7 @@ sources:
 
 实现保留 `EventProjector` 和 `ToolProjector` 命名，前端 View 负责 render。全部协议、边界示例、最终提交与验证状态集中维护在[37 个工具公开协议示例](../../../research/darpa/2026-10-21-tool-protocol-examples.md)。
 
-同日按本人后续要求，完成 PR #43 前后全部 37 个工具的返回信息核对，并区分模型原始结果与前端公开结果。项目／公告正文入口、KB ID 的用途和模型可见性、suggested_path 的展示取舍，以及评测证据范围统一见[工具返回完整性审查](../../../research/darpa/2026-10-21-tool-return-completeness-audit.md)。该记录也保留后续扁平来源行修复的待合入状态。
+同日按本人后续要求，完成 PR #43 前后全部 37 个工具的返回信息核对，并区分模型原始结果与前端公开结果。项目／公告正文入口、KB ID 的用途和模型可见性、suggested_path 的展示取舍，以及评测证据范围统一见[工具返回完整性审查](../../../research/darpa/2026-10-21-tool-return-completeness-audit.md)。后续正文入口与扁平来源行修复已合入 develop 并更新服务，查询继续使用业务 ID；配套 PR 与验证范围在该记录维护。
 
 ### 共享消息导航（2026-10-20）
 

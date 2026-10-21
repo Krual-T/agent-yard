@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: DARPA PR 43 前后 37 个工具返回信息完整性审查
-description: 逐项对照模型结果与前端公开协议；项目和公告均缺正文入口，suggested_path 按用户要求无需展示，另核实 KB ID 与评测证据范围
+description: 核对 37 个工具并补充项目公告正文入口；业务 ID 查询保持原流程，benchmarking 的 KB ID 只在顶层返回，记录验证与部署范围
 status: stable
 generated:
   by: process:codex
@@ -24,6 +24,18 @@ sources:
   - id: current
     resource: git://darpa_backend/034c401b
     author: process:codex
+  - id: backend-fix
+    resource: git://darpa_backend/d062dcdf868ad42c2cc72fdbcdfbba767dcb3437
+    author: process:codex
+  - id: frontend-integration
+    resource: git://darpa_fullstack/777dc2c5d033e9958835a8e24dfbcffb526ab93c
+    author: process:codex
+  - id: backend-pr46
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/46
+    author: process:codex
+  - id: frontend-pr23
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/23
+    author: process:codex
   - id: readonly-verification
     resource: command://ssh/fayu-dev-tsk/2026-10-21-tool-return-completeness-audit
     author: process:codex
@@ -35,22 +47,22 @@ sources:
 
 ## 结论
 
-1. **项目和公告都没有生成正文内容入口。** 两者都有类型和身份，缺的是对象上的 `content`。这是后端已有的关联缺口，在 #43 前就存在。用户指定记录的五条公告中，四条已有可用知识库正文，仍未生成入口；另一条只有附件，不能把任意附件当成公告正文。
+1. **项目和公告的正文入口缺口早于 #43。** 修复前两者都有类型和身份，缺的是对象上的 `content`。本轮为授权范围内存在正文的项目、公告补充 `document_id` 和公开 `content`。用户指定记录的五条公告中，四条已有可用知识库正文；另一条只有附件，保留无正文入口状态，并继续支持按公告业务 ID 查询附件。
 2. **`suggested_path` 确实在 #43 的公开筛选中被移除，但模型仍收到它。** 最初按字段保全和原设计要求将其判为遗漏；用户明确前端不需要后，结论调整为：记录这项协议缩减，无需为前端恢复。当前前端源码也没有消费该字段的代码。
-3. **前端的对象型 `content` 不会额外发给模型。** 其中 KB ID 用于定位知识库原件。benchmarking 已绑定唯一知识库，模型结果无需逐项返回 KB ID；项目、公告也可以统一以文档 ID 供模型操作，业务 ID 留在后端。实施时需要同步调整关系查询入参，并处理没有正文文档的公告。
+3. **前端的对象型 `content` 不会额外发给模型。** 其中 KB ID 用于定位知识库原件。benchmarking 已绑定唯一知识库，模型结果只在顶层返回一次 KB ID。按本人最终确认，搜索筛选继续使用 `program_nids/notice_ids`，关联查询继续使用 `entity_type/entity_id`；阅读工具使用文档 UUID。业务身份与正文入口分别保留。
 4. **其余工具未发现需要补回的同类新增公开字段遗漏。** 文件、网页、知识文档主要完成等价字段迁移，Wiki 新增了公开业务回执。检索只展示文档、隐藏内部正文、四项聊天预览等有各自明确的展示边界。
 5. **评测接口的额外检索证据覆盖有限。** 当前注册工具中，主要由三个 DARPA 工具提供；通用知识库和 Wiki 没有同等覆盖。这是已有边界，不是本轮工具引用重构删掉了全部原始结果。
 
 ## 比较基线与检查口径
 
-通过开发机官方 `yx pr view 6040224 43 --json` 及远端 Git ref 核对：本次检查时，PR #43 状态为 `TO_BE_MERGED`，目标为 `main@0a01dadf`，来源最新为 `40a221e4`。PR 尚未合入 main；开发机 develop 已包含相关实现。
+通过开发机官方 `yx pr view 6040224 43 --json` 及远端 Git ref 核对：最初审查时，PR #43 状态为 `TO_BE_MERGED`，目标为 `main@0a01dadf`，来源最新为 `40a221e4`。当时 PR 尚未合入 main，开发机 develop 已包含相关实现；本轮修复准备发布时，#43 已进入 main。
 
 | 比较对象 | 版本 | 用途 |
 | --- | --- | --- |
 | 重构前 | `0a01dadf` | 用户所问的 PR 前基线 |
 | 最初工具对象重构 | `d5d80b6c`，父提交为 `0a01dadf` | 区分重构自身造成的变化 |
 | #43 最新来源 | `40a221e4` | 包含引用处理、评测等组合改动的实际 PR |
-| 本次检查的运行实现 | `034c401b` | 已包含后续排除主智能体的修复 |
+| 最初审查时的运行实现 | `034c401b` | 已包含后续排除主智能体的修复 |
 
 核对覆盖工具注册、实际生产者、各工具 projector、公共字段筛选、存储序列化、聊天摘要、授权详情和评测快照。下表列出业务返回信息及其迁移，不逐字复制内部异常、原始正文或全部供应商字段。旧版原始结果与旧版公开结果分别说明，避免把“前端没收到”理解为“模型没收到”。
 
@@ -99,7 +111,7 @@ flowchart LR
 | 15 | `read_knowledge_document` | 模型：知识文档正文、文档／KB 身份、行数和续读位置。公开：文档入口、摘要、行数与分页。 | 授权后补齐目标标题，入口迁入 `content`，行数分页保留；模型仍有正文与引用 index。无同等的额外评测 evidence。 |
 | 16 | `search_darpa_knowledge` | 模型：`documents/programs/notices`、命中片段、摘要及归属。旧公开结果曾同时列这三类。 | 公开仅统计、展示去重文档，项目和公告作为文档归属，符合已确认的展示要求。模型结果和 DARPA evidence 保留三类信息，不能将公开计数减少判为资料丢失。 |
 | 17 | `read_darpa_knowledge_document` | 模型：正文、文档身份、来源、行数及续读位置。公开：文档入口与行数；evidence 保存阅读正文。 | 入口迁入 `content`，模型正文和续读信息保留，新增引用 index。本工具从会话取得唯一 KB，调用参数只需文档 ID。 |
-| 18 | `list_darpa_related` | 模型：主体、分组、分页总量、关联项目／公告／文档、摘要、直接关系及经公告关联路径。旧公开结果展平为 sources。 | 主体转为输入对象，公开来源继续展平并增加 `truncated`；分组及关联路径保留在模型结果和 evidence。**项目、公告对象自身均未生成正文入口，是已有缺口。** |
+| 18 | `list_darpa_related` | 模型：主体、分组、分页总量、关联项目／公告／文档、摘要、直接关系及经公告关联路径。旧公开结果展平为 sources。 | 主体转为输入对象，公开来源继续展平并增加 `truncated`；分组及关联路径保留在模型结果和 evidence。项目、公告正文入口的已有缺口由本轮授权正文关联补充。 |
 | 19 | `persona_search_reference` | 模型：人物参考材料命中及来源。公开：`path:null/matches/sources/count`。 | 原信息保留；网页来源按 web 分类，入口改用对象。 |
 | 20 | `persona_read_reference` | 模型：人物参考文件正文、阅读位置及网页来源。公开：参考文件名称、成功数和来源列表，不公开内部正文。 | `path` 迁入 `reference`，新增公开 `next_offset`；引用网页保留。人物包内部文件没有 Workspace file_id，不能伪造工作区入口。 |
 
@@ -134,7 +146,7 @@ flowchart LR
 
 ## 项目、公告正文入口的根因与真实记录
 
-用户指定会话为 `8b6161c1-5d6f-4d0b-819f-c6f30ba1688c`，目标 cell 为 `95098e11-2a5c-5afd-a127-13c8cba2bd04`。工具为 `list_darpa_related`，主体是 `program:3290`（Assured Autonomy）。完整公开结果有六项，`truncated:false`：一份文档有知识库 content，五条公告均没有 content。
+用户指定会话为 `8b6161c1-5d6f-4d0b-819f-c6f30ba1688c`，目标 cell 为 `95098e11-2a5c-5afd-a127-13c8cba2bd04`。工具为 `list_darpa_related`，主体是 `program:3290`（Assured Autonomy）。该历史结果有六项，`truncated:false`：一份文档有知识库 content，五条公告均没有 content。以下根因与示例描述修复前的实现和已保存记录。
 
 代码链路：
 
@@ -158,7 +170,7 @@ flowchart LR
 }
 ```
 
-重构前的公开结果保留 `type/id/title/direct/summary/source_kind/source_index`，但没有 `source_url`。当前公开结果节选如下，摘要仍在完整 sources 中：
+重构前的公开结果保留 `type/id/title/direct/summary/source_kind/source_index`，但没有 `source_url`。该历史记录的公开结果节选如下，摘要仍在完整 sources 中：
 
 ```json
 {
@@ -189,7 +201,7 @@ flowchart LR
 
 用同一批真实 metadata 调用生产 `_entity_card()` 和 `entity_reference()`：program、notice 仍只得到实体身份与标题，没有正文入口；同一正文按 document 类型生成时，能得到完整知识库 content。由此确认断点在实体与正文的关联生成、以及后续引用转换，现有 metadata 已足以修复这五份正文的入口，无需为此重建向量索引。`list_darpa_related` 本身直接读取数据库关系，不经过向量搜索；向量命中经过 `describe_documents()` 时也会遇到同一个实体卡片缺口。
 
-建议由后端按线程授权范围关联 `program_page/notice_page`，为有确切正文的项目和公告提供内容定位；没有正文时保留无入口状态。正文、附件和原站地址应表达各自真实含义。前端样式统一不会自动补出这些关联。
+后端现按线程授权范围关联 `program_page/notice_page`，为有确切正文的项目和公告提供内容定位；没有正文时保留无入口状态。正文选择独立于摘要来源，继续限制为已授权、已启用、解析完成且未删除的知识文档。
 
 ## KB ID 是否属于无效输出，模型能否看见
 
@@ -203,7 +215,7 @@ flowchart LR
 }
 ```
 
-这段是已有正文可使用的定位格式示例，**当前公告对象尚未返回它**。KB ID 与文档 ID 一起供前端打开原件；读取权限仍由服务端检查，ID 本身不是授权凭据。
+这段是本轮为有授权正文的公告补充的定位格式。KB ID 与文档 ID 一起供前端打开原件；读取权限仍由服务端检查，ID 本身不是授权凭据。
 
 `ToolManager` 包装工具时返回原业务结果；`EventProjector` 另行调用 projector 生成公开 Cell。因此这套包含 KB ID 的前端 content 对象不会被再次加入模型工具消息。阅读工具原始结果中也可能存在名为 `content` 的字符串正文，这是另一个含义，模型可以读到。
 
@@ -212,19 +224,22 @@ flowchart LR
 | 前端 `content.knowledge_base_id` | 不因公开投影而额外发送给模型 | 前端定位原件需要，保留。 |
 | 通用 `search_knowledge` 原始命中里的 KB／文档 ID、来源 URL | 原始结果返回模型；配置 handles 时还添加短身份 | 跨库读取需要库身份；完整 ID、短身份和重复地址之间存在可精简空间，不能直接删掉所有库身份。 |
 | 通用 `read_knowledge_document` 的库身份 | 模型调用需传入 knowledge_base_id，后端也支持解析短身份 | 有实际调用用途。 |
-| DARPA 搜索／关联结果中的知识来源 URL | 返回模型，URL 内含 KB ID | 会话已确定唯一 KB；后续 DARPA 阅读只需文档 UUID，重复 KB 地址并非每次调用必需。 |
+| DARPA 搜索／阅读／关联结果中的 KB ID | 模型可见，结果顶层返回一次 | 本轮移除条目和片段中的重复知识来源 URL；公开投影从顶层取得 KB ID，生成前端所需的内容定位。 |
 
 当前通用工具的短身份恢复依赖 checkpoint 消息中的“UUID＋handle”配对：`AgentKnowledgeHandles.from_checkpoint_messages()` 会据此重建映射。因此不能只从原始结果删掉 UUID；需要同时处理恢复依赖，或者调整是否保留短身份。DARPA 工具没有同样的短身份调用契约，文档参数仍要求 UUID。
 
-可以分别精简模型结果与完善前端定位，二者并不冲突。本轮没有做 token 节省测量，也没有修改模型工具返回协议。
+本轮没有做 token 节省测量。通用跨库工具的身份与来源字段保持既有行为。
 
-### 本人后续提出的 benchmarking 字段精简
+### 本人确认的 benchmarking 字段与调用流程
 
-汤少坤进一步提出：benchmarking 都使用同一个知识库，KB ID 无需逐项返回，必要时只在顶层提供一次；项目与公告能否只返回文档 ID，不再提供业务 ID。此处按模型工具返回讨论，前端引用仍需取得足够的原件定位信息。
+汤少坤确认 benchmarking 的 KB ID 只在结果顶层提供一次，并在核对查询流程后要求继续使用原业务 ID 调用方式。前端引用仍包含打开原件所需的 KB ID 和文档 ID。
 
-判断：固定单库的 KB ID 可从模型结果中省略，前端若需要统一上下文则在顶层提供一次。项目、公告的业务 ID 可以保留为后端内部字段，模型拿到 `type/title/document_id/summary` 等实际使用的信息即可。当前 `search_darpa_knowledge` 仍接受 `program_nids/notice_ids`，`list_darpa_related` 仍按 `entity_type/entity_id` 查询；实施时应让工具接收文档 ID，由后端在授权范围内读取 metadata、解析业务关系。现有接口依赖解释了为什么不能只删返回字段，不构成必须长期向模型暴露业务 ID 的理由。
+- `search_darpa_knowledge` 保留 `program_nids/notice_ids` 筛选；搜索结果中的项目、公告保留业务 `id`，文档保留关联的业务 ID 列表。
+- `list_darpa_related` 直接接受 `entity_type/entity_id`，返回原有分组、分页、`direct` 和 `via_notice_ids`。模型可以把搜索返回的业务 ID 直接用于关联查询。
+- `read_darpa_knowledge_document` 继续接受文档 UUID。项目、公告新增的可空 `document_id` 指向授权正文，供阅读和公开引用使用。
+- 公开引用保留 `program:业务ID`／`notice:业务ID` 的稳定 `key`；存在正文时补充 `content`。评测证据保留业务身份、正文文档 ID 与顶层 KB ID。
 
-真实数据中还有只存在附件、没有正文文档的公告。它没有可代替业务身份的正文文档 ID，需要明确内容入口，不能选择任意附件充当正文。上述接口精简尚未实施。
+真实记录中的公告 `sam:038cf3096667fd15e72f759e1c7b049d` 没有 `notice_page`。用当前代码按其业务 ID 只读查询，正文入口为空，四份授权附件仍全部返回；另外五份项目／公告正文都通过原件授权查询。模型关联结果中的 KB ID 只出现一次，六项公开来源中五项有内容入口。
 
 ## suggested_path 的变化及用户取舍
 
@@ -250,6 +265,28 @@ flowchart LR
 - 三个 DARPA 工具共六条已返回结果有 evidence；另一条读取调用已取消、output 为 null，没有可保存的阅读正文。
 - suggested_path 复核使用真实校验器与 projector，未创建文件，也未调用模型。所有 37 工具完成代码路径对照，未声称全部逐一执行真实业务调用。
 
-本轮没有修改后端生产代码，也未合入或重启服务。此前八项 UI 优化已部署；随后公告／项目扁平行修复 `1f59643b` 保留在原 `dev/agent-ui-polish` 工作树，相关 34 项测试、类型与 lint 检查已通过，尚未合入 develop。继续修复与服务版本的权威入口见[Agent 架构记录](../../projects/darpa/agent/architecture.md#对话与工作区八项-ui-优化2026-10-21)。
+后端修复 `d062dcdf` 已合入 develop：补充授权正文入口，保留业务 ID 查询流程，并将 benchmarking 的 KB ID 集中在顶层。前端来源行修复 `1f59643b`、引用上标去底色 `5ed48e17` 与最新 develop 整合为 `777dc2c5`，已合入主工作区。八项 UI 的交互范围及保留原工作树的要求见[Agent 架构记录](../../projects/darpa/agent/architecture.md#对话与工作区八项-ui-优化2026-10-21)。
+
+最终验证范围：
+
+- 前端四组相关回归共 70 项通过，TypeScript、相关 ESLint 和生产构建通过；未进行本批浏览器视觉验收。
+- 后端 governance 48 项通过；真实 PostgreSQL 工具投影测试 3 项通过，包含 `ToolNode → EventProjector → Cell/evidence` 的业务身份与正文入口验证。
+- 自动选测扩展至 959 项后，按本人要求中止。停止时 377 passed、35 skipped、17 deselected，未出现业务断言失败；35 项跳过原因是缺少 Langfuse 评测配置。随后缩小的容器检查因主机负载中止，清理阶段超时，未取得完整汇总。两次均不计为整批测试通过；提交与推送仅当次跳过 Hook 重跑，仓库 `.githooks` 配置保持原样。
+- 当前代码对真实会话的只读核验通过：五份项目／公告正文可授权读取；无正文公告按业务 ID 返回四份附件；KB ID 在模型关联结果中只出现一次；六个公开来源中五个具有 `content`。将授权文档范围限制为一份附件后，相关项目、公告的 `document_id` 均为空，没有返回范围外正文。
+
+2026-10-21 已通过统一 service 入口完成构建与重启，运行前端 `777dc2c5`、后端 `d062dcdf`，Build ID 为 `x81eSCiRFwnfITvdv-SoO`。后端 API、worker 与调度器就绪，`7000/login`、`7006/docs`、`7006/openapi.json` 均返回 200。重启前确认业务 active turns、pending jobs、处理中文档与附件均为空，Redis owner 为 0，九个 Taskiq 队列 pending／lag 均为 0。主工作区原有 `.vscode/settings.json` 修改保持原样。历史已存工具结果不会自动补充正文入口，新工具调用生效。
+
+### 本批 develop 到 main 的 PR
+
+本人要求将最新 develop 改动一起对比远端 main 并提 PR，已创建以下两项，尚未合入 main：
+
+| 仓库与 PR | 远端 main 起点 | develop 验证版本与来源提交 | 完整差异 |
+| --- | --- | --- | --- |
+| [后端 #46](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/46) | `bc602154083957d8d2a9c2ab2d3f3aa4b3a186e4` | `d062dcdf868ad42c2cc72fdbcdfbba767dcb3437` | 28 文件，新增 371 行、删除 159 行；资料正文、工作区路径、排除主智能体。 |
+| [前端 #23](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/23) | `569e3f4ad82b83eba244fbb8c01850897595a4a5` | `777dc2c5d033e9958835a8e24dfbcffb526ab93c` | 34 文件，新增 1185 行、删除 188 行；八项 UI、正文入口、引用上标、专家图标、完整工作区路径和 PR 协作规则。 |
+
+后端来源分支为 `user/tangshaokun/20261021_fix_agent_material_navigation`，前端为 `user/tangshaokun/20261021_opt_agent_workspace`。沿用已在 develop 验证的任务整合历史，使用保留父历史的普通 merge；先合入并部署后端，再合入并部署前端。
+
+两个仓库的模拟合并均无冲突，结果与各自验证版 develop 的全部受跟踪文件一致：后端结果 tree 为 `d58f552321b62f94d880dae4039139aaa5ee3c48`，前端为 `fec3794251725690e7e947f8106ae538bcb5da3b`。这是合并前的预测文件一致；实际合并后仍需读取 main 比较。远端 main、来源提交或合并方式变化后，需要重新核对。原 `dev/agent-ui-polish` 分支和嵌套工作树继续保留。
 
 相关记录：[37 个工具的改后公开协议示例](2026-10-21-tool-protocol-examples.md)、[PR 组合与合入审查](2026-10-21-pr-merge-audit.md)。
