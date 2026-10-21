@@ -6,6 +6,15 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-document-reader-pr-20261021
+    resource: conversation://codex/01a15ca3-e11e-7811-bb73-854d1874f48b
+    author: human:tang-shaokun
+  - id: document-reader-frontend-pr-20261021
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/18
+    author: agent:jarvis
+  - id: document-reader-backend-pr-20261021
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/41
+    author: agent:jarvis
   - id: develop-pr-publication-20261019
     resource: ../../research/darpa/pr-20261019/README.md
     author: process:codex
@@ -41,6 +50,14 @@ sources:
 ---
 
 # DARPA 开发环境历史与提交映射
+
+## 2026-10-21 文件阅读 PR
+
+本人要求将[文件阅读器与知识来源展示](agent/architecture.md#面向用户的文件阅读器2026-10-21)提交 PR。已创建[前端 PR #18「【Feat】在工作区阅读原件并展示双语摘要与文档归属」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/18)和[后端 PR #41「【Feat】提供原件预览与双语摘要并统一文档结果计数」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/41)，均以 `main` 为目标，来源分支为 `user/tangshaokun/20261021_feat_document_reader`，描述已互相链接。前端提交为 `d08750a8`，基线为 `5b1b2e67`，包括独立文件标签、连续 PDF 阅读、默认适合宽度、Ctrl＋滚轮缩放、按实际溢出显示摘要展开按钮，以及文件标签和项目／公告归属。后端提交为 `af0bd777`，基线为 `0a01dadf`，提供 Office 转 PDF、完整文件读取、中英文摘要接口和去重 documents 的展示计数与分页。
+
+PR 工作树位于开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/document-reader-pr/darpa_fullstack`，后端为其中独立嵌套工作树。前端 PR 分支的 TypeScript、定向 ESLint 和 29 项回归通过，ESLint 有基线既存的 5 项未使用类型导入警告；生产构建记录来自已集成的开发版本，浏览器手势和视觉效果尚未验收。后端同一提交两次完整推送检查均为 48 项治理检查、914 项业务测试通过，3 项跳过、13 项 external 按规则未选择；检查完成后 SSH 推送两次以 141 退出。本人明确授权在确认同一提交测试通过后跳过本次重复 push 门禁，随后 HTTPS 推送成功，仓库门禁配置保持原样。两个 PR 尚未合并，远程 PR 工作树保留供审阅。
+
+同日用户反馈运行中的会话资料一直显示加载，随后确认同时打开两个浏览器对话标签，刷新后恢复。对指定会话 `953dbe7d-edd8-4e53-8a22-ed3e0ef3f7f2` 进行了授权只读请求：会话仍在运行时，14 份资料的详情接口直连后端约 0.08 秒、经前端代理约 0.27 秒返回 200；后续文档信息、摘要和资源清单均返回 200，保持 SSE 连接时详情也能读取。当前没有可连接的浏览器会话，未取得故障发生时的浏览器请求记录，具体根因尚未确定；两个标签页和刷新恢复均不能单独证明连接耗尽。此次排查没有停止或重启后端，也没有据此修改运行代码。[本人反馈与排查](conversation://codex/01a15ca3-e11e-7811-bb73-854d1874f48b)
 
 ## 2026-10-19 develop 新增改动合并
 

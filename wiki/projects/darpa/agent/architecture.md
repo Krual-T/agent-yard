@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Agent 角色边界、共享对话导航、材料阅读器与双语摘要、Prompt 资源及 persona 业务定位"
+description: "Agent 角色边界、37 个工具的公开引用与展示、共享对话导航、材料阅读器及 Prompt 资源"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-tool-object-references-20261021
+    resource: conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511
+    author: human:tang-shaokun
   - id: owner-benchmarking-visual-experts-20261021
     resource: conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54
     author: human:tang-shaokun
@@ -176,7 +179,7 @@ sources:
 | 应用配置与输入区域 | `/agent` 从后端目录取得应用、助手名称与能力；`applications.ts` 保留专用页面配置。`ConversationInput` 连接共享草稿逻辑与提问卡片，`ChatComposer` 通过 children 组合智能体、联网和知识库控件 |
 | 工作区交互 | `useChatWorkspace` 共用文件打开、子智能体选择、标签切换与切换会话后的状态清理；页面分别决定布局 |
 | 消息导航与滚动 | `MessageList` 统一装配导航，`ConversationViewport` 提供所属容器，`useConversationScroll` 管理定位、历史阅读位置和自动跟随；每个对话实例独立维护阅读状态 |
-| `ToolPresenter` 与 26 个工具类 | 解释每种工具公开输入、输出和业务结果；通过 `getOutcome/getSummary/getDetails/getHover/getAction/getPlacement/getGroupContribution` 生成结构化展示与组贡献 |
+| `ToolPresenter` 与 37 个工具注册 | 根据后端明确的对象引用与业务结果，通过 `getOutcome/getSummary/getDetails/getHover/getAction/getPlacement/getGroupContribution` 生成展示与组贡献；已有 Presenter 可以复用 |
 | 工具注册表与 React View | 注册 `{ presenter, View }`；组件负责布局、样式与交互，应用可覆盖 View，语义和公开边界共用 |
 | 智能体引用 | 按真实 ID 显示后端公开类型名称、稳定实例后缀、任务简述和当前状态，点击选择对应工作区 |
 | 子智能体概览／子智能体卡片 | 右上角所有实例的概览／其中单个实例摘要；与引用共用派生目录 |
@@ -205,11 +208,21 @@ sources:
 
 2026-10-16，本人要求单工具在执行中也说明具体对象，并确认“正在等待〈资料调研专家 A〉完成工作”的文案。文件显示公开文件名，知识资料显示授权后取得的标题，搜索显示公开主题，命令显示业务用途；失败和停止保留对象，批量部分成功只用成功资料作为代表。此摘要由 `ToolPresenter` 共用，独立工具行、展开内容和并发轮播保持相同语义。标题通过现有 Cell 更新并保留到历史，使用现有数据库结构。字段、示例与实施状态见[单工具具体对象记录](../../../research/darpa/2026-10-16-tool-group-summary-design.md#单工具的具体对象2026-10-16)。[本人确认](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
 
-后端实时和历史返回紧凑摘要，资料等完整结果在展开后通过授权详情接口分页读取，每页 20 条；内部 prompt、协作通信正文及原始日志不进入普通客户端。文件保留既有公开路径和预览能力。网页图标只从已授权来源站点读取固定 `favicon.ico`，限制公共 IP、大小、超时及并发，缓存后提供；失败显示通用网站图标。2026-10-20 核查时，主会话历史已使用每页三轮的分页读取；未提供分页回调的消息列表按最近 20 轮分段挂载。
+后端实时和历史返回紧凑摘要，资料等完整结果在展开后通过授权详情接口分页读取，每页 20 条；内部 prompt、协作通信正文及原始日志不进入普通客户端。工具文件引用使用后端确认的 Workspace catalog `file_id`，正文文件链接继续由已有正文链接功能处理。网页图标从引用的 `content.url` 取得已授权来源站点，读取固定 `favicon.ico`，限制公共 IP、大小、超时及并发，缓存后提供；失败显示通用网站图标。2026-10-20 核查时，主会话历史已使用每页三轮的分页读取；未提供分页回调的消息列表按最近 20 轮分段挂载。
 
 首次工具展示改造完成时，开发环境运行前端 `d146b74c`、后端 `560f5b93`，两个 HTTP 入口正常；后续工作区和启动修复版本见相应记录。前端 16 项行为测试、TypeScript、相关 ESLint 和生产构建通过；后端门禁 governance 44 passed、业务 557 passed／5 deselected。真实页面已验证：回复中上滑暂停、仅手动滑到底部就恢复并持续跟随到结束；圆形按钮省略号 hover 变箭头；连续工具折叠、同类型双智能体分别跳转、文件预览、稿件检查摘要，以及历史来源 20+16 分页。当次开发机外网站点 DNS 解析超时，真实网页图标验收确认的是通用图标回退；沙箱命令调用也返回不可用，文件读写与稿件检查正常。这两项环境现象不视为全功能通过。图片用途分类仍缺少可靠字段，保留公开图片引用。
 
 2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../../../research/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
+
+### 工具公开引用与展示（2026-10-21）
+
+汤少坤明确要求后端封装业务逻辑，前端使用文字和明确的业务属性，尤其不应靠特殊匹配识别 Skill；随后授权实施全部工具展示改造，并提出投影 Cell 是否应改称 `render_cell` 的问题。[本人要求与实施授权](conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511)
+
+后端通过 `EventProjector`、各工具 `ToolProjector` 及公开筛选链提供共同引用：`label`、`category`、可选 `key`、可选 `content`。内容定位支持 Workspace 文件、网页及知识资料；Skill 分类来自当前角色的挂载与注册配置，不提供内容入口，也不计为业务资料阅读。仅成功 write/edit 交付文件提供 `delivery:true`。各工具仍保留明确的业务字段，Cell 执行状态及智能体任务状态继续由现有位置表达。
+
+前端覆盖 34 个 Harness 工具和 3 个 benchmarking 工具，复用 `{ presenter, View }` 注册与专用交互。完整公开结果保存到既有存储，聊天预览最多四项，详情按需分页，并增加 Wiki 问题详情。引用继承字号、行高和基线，移除纵向 padding；文件按 `file_id` 打开，知识资料按明确 ID 打开。Wiki 阅读使用实际返回片段数，排队消息显示已提交，等待超时明确显示超时。
+
+实现保留 `EventProjector` 和 `ToolProjector` 命名，前端 View 负责 render。全部协议、边界示例、最终提交与验证状态集中维护在[37 个工具公开协议示例](../../../research/darpa/2026-10-21-tool-protocol-examples.md)。
 
 ### 共享消息导航（2026-10-20）
 
@@ -238,9 +251,9 @@ sources:
 
 本轮暂停图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
 
-表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。同日进一步提出统一绝对路径，要求模型 Prompt 增加 few-shot，并明确告知模型：用户可通过已有下载按钮将 Markdown 下载为 PDF/DOCX 等格式，系统自动嵌入图片；模型负责生成规范的 Markdown，无需执行格式转换。具体地址约定、场景示例和渲染接入前提见[图表输出规范草稿](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。上述输出规则尚未接入正式 Prompt 或实施。
+图表、题注与文件展示已实施：对话和任务 Markdown 共用 `/任务资料/…` 绝对地址，公网图片使用完整 HTTP(S) URL；带题注图片使用 `figure/img/figcaption`，表格使用 `table/caption`。行内反引号中的完整网页链接和已确认的任务文件链接显示为加粗的可点击名称，其余内容加粗，独立代码块保持代码展示。用户通过已有下载按钮选择 PDF/DOCX，系统转换并嵌入图片。实现、验证范围及开发服务版本见[图表与文件输出规范](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。
 
-本人要求排查规则冲突与冗余后，审阅后端 `develop@7429a68c`，确认现行共享 Prompt、writer、数据分析与绘图角色、相关 Skill 仍要求相对路径，数据分析角色还要求 Markdown 表格；`write` 工具说明要求把返回的相对路径直接用于文件链接。草稿重组为系统能力、5 条输出规则和 5 组 few-shot，并列明共享正文的归属及旧条款替换位置。完整审阅保存在上述草稿页，本轮未改动 DARPA 运行配置。
+本人要求排查规则冲突与冗余并授权修改后，输出规范集中为一份共享 Prompt，包含系统能力、5 条规则和 6 组 few-shot；应用角色、专业角色、Skill 和工具说明中的重复或冲突格式要求已整理。实际角色加载、真实模型格式输出、真实会话文件点击，以及包含中文空格地址、图表题注与来源脚注的 PDF/DOCX 导出均已验证；完整记录集中在上述规范页。
 
 #### 面向用户的文件阅读器（2026-10-21）
 
@@ -408,6 +421,15 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 该会话实际创建子会话 `7d9b4f0c-4078-5be7-ae3d-5c9cf9fcdf6d`，保存的角色与运行角色均为 `benchmarking/writer`，公开委派记录显示“写作专家”，任务为“绘制DARPA项目数据图表”。主助手未配置 `bash`，写作专家具有该工具，子会话通过 Python/matplotlib 生成项目周期、资助金额、技术领域时间分布三张图。主子会话随后均完成。[原会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=3043ca08-61ce-4152-92c8-12dad0503cae)
 
 “数据分析专家”加载 `data-viz`，负责统计分析与数据图表，适合上述测试任务；“绘图专家”加载 `diagram-design`，负责 draw.io 架构、流程、关系等非统计结构图。
+
+#### 绘图子智能体错误排查（2026-10-21）
+
+“低功耗边缘AI技术选型报告”会话 `ec9b309c-915b-4364-a9bd-bb7237d9774c` 已实际调用两个新增专家。绘图子会话为 `7a78afbf-afb1-5a11-a795-3ac1f97b6ddf`，角色 `builtin/diagram_designer`，任务“绘制四方向技术路线关系图”；数据分析子会话为 `50aa871c-aa5f-5064-bf4f-4c0cc79ad814`。本轮通过公开 Cell、原始 checkpoint、后端日志、源码与只读镜像检查排查，未修改运行代码或重启服务。[用户指定会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=ec9b309c-915b-4364-a9bd-bb7237d9774c)，[排查会话](conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54)
+
+- **图片输入导致模型上下文超限。** `view_image` 返回含 `image_url` 的 `ToolMessage`；当前 `DeepSeekChatModel` 继承的 `langchain_deepseek.ChatDeepSeek._get_request_payload` 对工具消息列表执行 `json.dumps`，将图片 Base64 作为文本发送。使用该子会话两条真实图片消息进行本地请求转换，得到长度分别为 781,796、781,476 字符的字符串，均包含 Base64；验证未发送模型请求。日志中首次看图前后输入由 31,233 增至 569,483 token；第二次看图后 API 返回 400：消息 1,116,222 加预留输出 384,000，共 1,500,222 token，超过 1,048,576 上限。随后两次继续运行仍因保留相同图片历史超限。因此该专家此前声称的“视觉检查通过”不能作为实际视觉验收依据。相关入口为 `harness/tools/view_image.py`、`harness/model_factory/deepseek.py` 及环境中的 `langchain_deepseek/chat_models.py:359`。
+- **两次命令失败发生在共享沙箱重建期间。** 原始工具结果为 `Cannot get available container`、`error_code=sandbox_in_use`、`retryable=true`。主子会话共享同一 Sandbox ID；各角色使用各自的 `skill_store_root`，`sandbox_pool.py` 在挂载集合变化时重建容器。日志记录了挂载变化、容器重建以及 `creating=1` 时的获取失败；后续重试校验通过，结果为 0 错误、0 警告。
+- **draw.io 导出环境可用。** 真实调用与当前镜像均确认 `/usr/bin/drawio`、`/usr/bin/xvfb-run` 存在。子会话两次成功导出 PNG；期间 DBus 连接错误没有阻止导出。交付区保留 `技术路线关系图.drawio`（11,836 字节）及 PNG（586,016 字节，2000×1883），PNG 文件头及尺寸读取正常。
+- **前端没有 `.drawio` 在线预览。** `frontend/components/document-reader/document-reader.tsx` 的 `readerFormat` 没有 `.drawio` 分支，`WorkspaceFileReader` 对此显示“此格式暂不支持在线预览，请下载原件查看”；后端 workspace 的预览转换只处理 Office 文件。PNG 使用现有图片阅读器。源码核查时 fullstack 为 `054c31e7`，后端为 `d992e161`；未进行浏览器视觉检查。
 
 ## 平行对话
 

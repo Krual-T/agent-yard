@@ -66,7 +66,7 @@
 * [DARPA 工具展示公共字段设计推演](2026-10-20-tool-display-design-walkthrough.md) - 后端提供明确业务属性，前端按工具注册展示并复用组件；包含 37 个工具的覆盖分析与协议推演
 * [DARPA 37 个工具的公开协议逐项对照](2026-10-20-tool-protocol-diff.md) - 以后端 738bf369 为基线，逐项列出当前公开 input/output、最小修改提案和示例，区分完整结果与聊天摘要
 * [DARPA 等待工具错误、折叠与智能体状态展示排查](2026-10-21-agent-tool-errors.md) - 2026-10-21 三次 UUID 误写和绘图专家上下文超限的证据，前端共享展示修复及短 ID 建议
-* [DARPA 图表输出规范：绝对路径与 few-shot 草稿](2026-10-21-figure-table-format-prompt.md) - 现行 Prompt、Skill 和工具说明的格式冲突审阅；重组为系统能力、5 条输出规则和 5 组 few-shot，尚未接入正式 Prompt
+* [DARPA 图表与文件输出规范及实现](2026-10-21-figure-table-format-prompt.md) - 绝对任务地址、HTML 图表题注、六组 few-shot、行内加粗链接与 PDF/DOCX 导出验证
 * [DARPA 改后全部工具协议与展示示例](2026-10-21-tool-protocol-examples.md) - 37 个工具的改后公开输入、完整结果与 render 示例，包含 Skill、部分失败、等待和专用交互
 * [Benchmarking 代码结构与接口设计](benchmarking-code-design-20261014.md) - 研究记录：Benchmarking 代码结构与接口设计；适用日期与验证范围见正文
 * [Benchmarking 主 Prompt、Skill 与应用上下文职责](benchmarking-instruction-responsibilities-20261014.md) - 研究记录：Benchmarking 主 Prompt、Skill 与应用上下文职责；适用日期与验证范围见正文
