@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DARPA 前后端 PR 冲突、依赖与提交流程核查](wiki/research/darpa/2026-10-21-pr-merge-audit.md) — 2026-10-21 快照：7 个待合并 PR 各自无冲突，组合存在 3 组冲突；main 分支重组、跨仓库依赖与处理建议
 - [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、37 个工具的公开引用与展示、共享对话导航、材料阅读器及 Prompt 资源
 - [DARPA 引用自动补全与审阅](wiki/projects/darpa/agent/citation-sources.md) — write/edit 自动检查 Markdown 引用，按行列和原文片段反馈给调用作者；继续使用 SQLite，bash 保留手动校验
 - [DARPA Agent 评测与 Langfuse 平台](wiki/projects/darpa/agent/evaluation.md) — DARPA 单项目评测；保留两套 24 题与 Codex 复核，清除额外裁判和测试残留，按概览、逐题结果、复核依据阅读
-- [DARPA benchmarking 试用前对话清理](wiki/projects/darpa/agent/benchmarking-conversation-review.md) — 2026-10-21 按本人要求软删除全部 63 条主对话，剩余 0 条；评测快照保留，eval 当前使用 admin
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
