@@ -65,7 +65,7 @@
 * [DARPA 文件搜索失败与 Skill 状态文案重复](2026-10-20-ry-bug-diagnosis.md) - 2026-10-20 会话边界 Prompt 与 Skill 文案修复已合入远端 main；首次搜索目录初始化已修复并在开发环境生效，后端 PR #36 待审阅
 * [DARPA 工具展示公共字段设计推演](2026-10-20-tool-display-design-walkthrough.md) - 后端提供明确业务属性，前端按工具注册展示并复用组件；包含 37 个工具的覆盖分析与协议推演
 * [DARPA 37 个工具的公开协议逐项对照](2026-10-20-tool-protocol-diff.md) - 以后端 738bf369 为基线，逐项列出当前公开 input/output、最小修改提案和示例，区分完整结果与聊天摘要
-* [DARPA 图表输出规范：绝对路径与 few-shot 草稿](2026-10-21-figure-table-format-prompt.md) - 对话和任务 Markdown 共用绝对路径，包含图表题注、文件链接与用户通过下载按钮导出 PDF/DOCX 的 few-shot；尚未接入正式 Prompt
+* [DARPA 图表输出规范：绝对路径与 few-shot 草稿](2026-10-21-figure-table-format-prompt.md) - 现行 Prompt、Skill 和工具说明的格式冲突审阅；重组为系统能力、5 条输出规则和 5 组 few-shot，尚未接入正式 Prompt
 * [DARPA 改后全部工具协议与展示示例](2026-10-21-tool-protocol-examples.md) - 37 个工具的改后公开输入、完整结果与 render 示例，包含 Skill、部分失败、等待和专用交互
 * [Benchmarking 代码结构与接口设计](benchmarking-code-design-20261014.md) - 研究记录：Benchmarking 代码结构与接口设计；适用日期与验证范围见正文
 * [Benchmarking 主 Prompt、Skill 与应用上下文职责](benchmarking-instruction-responsibilities-20261014.md) - 研究记录：Benchmarking 主 Prompt、Skill 与应用上下文职责；适用日期与验证范围见正文
