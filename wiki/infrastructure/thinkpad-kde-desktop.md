@@ -6,8 +6,14 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-20T13:43:00+08:00
+  at: 2026-10-21T09:39:22+08:00
 sources:
+  - id: hhu-trigger-recovery-approval
+    resource: conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb
+    author: human:tang-shaokun
+  - id: hhu-trigger-recovery-installation
+    resource: command://local/2026-10-21-hhu-login-installation-and-runtime-verification
+    author: system:local
   - id: hhu-trigger-recovery-candidate
     resource: conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb
     author: agent:jarvis
@@ -113,7 +119,7 @@ sources:
 
 2026-10-19，汤少坤要求检查新安装 KDE 后的 HHU 自动登录、输入法、Chrome 和其他可能受影响的配置，并补充了 KWallet 创建提示及 Snap 缺少主题的截图。检查对象为本机 `Shaokun.Tang-ThinkPad`；设备身份、安装完成状态与回退入口见[设备与访问](devices-and-access.md#thinkpad-桌面切换)。
 
-本页记录当日 09:32—10:12 的初次检查与后续修复，运行状态需要重新查询。桌面已成功切换，校园网认证和输入法主体正常；10:16 已调整插电合盖与闲置休眠策略。本人随后明确要求“密码我也想迁移到 kde”，已完成凭据迁移、默认密码服务切换与应用配置，并禁用失效的 Flatpak 输入法启动项。Snap 图标主题和 HHU 文件权限仍待修复，ChatGPT 重启及下次系统登录尚待验收。
+本页记录当日 09:32—10:12 的初次检查与后续修复，运行状态需要重新查询。桌面已成功切换，校园网认证和输入法主体正常；10:16 已调整插电合盖与闲置休眠策略。本人随后明确要求“密码我也想迁移到 kde”，已完成凭据迁移、默认密码服务切换与应用配置，并禁用失效的 Flatpak 输入法启动项。2026-10-21 已修复 HHU 文件权限并安装触发与失败恢复改进；Snap 图标主题仍待修复，ChatGPT 重启及下次系统登录尚待验收。
 
 ## 美化与升级选择
 
@@ -285,19 +291,21 @@ KDE Plasma 5.27 的 X11 后端只管理枚举到的第一个触控板；本机 `
 | Chrome / ChatGPT 钱包 | 初次检查时应用按 KDE 环境请求尚未创建的 KWallet，原凭据仍在 GNOME Keyring。本人已创建有密码保护的 `kdewallet`，13 条旧凭据与 Chrome / Chromium 原生密钥位置已迁入，默认 Secret Service 已由 KWallet 接管。 | Chrome / ChatGPT 的持久启动入口已固定为 `kwallet5`；Chrome 保存密码与 Cookie 解密通过，并已启动原 Profile 2。ChatGPT 当前进程保持运行，重启后登录状态仍待验收。详见下方“凭据迁移结果”。 |
 | Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 已备份并为残留 Flatpak 启动项设置 `Hidden=true`，保留原生入口及 Rime 词库、方案。2026-10-20 已在 Qt 临时文档中验收中文候选和提交，详见上方全面对标状态；其他应用未据此逐一认定通过。 |
 | Snap 主题提示 | Snapd 查询显示 GTK `Breeze`、鼠标 `breeze_cursors`、声音 `freedesktop` 均为 `installed`；图标 `breeze`、`breeze-dark` 为 `available`，尚未安装。09:18 的补装尝试返回 `access denied`，09:33 切换深色图标后再次提示缺失。 | 补装 `icon-theme-breeze`，随后检查 Firefox 等 Snap 的 `icon-themes` 内容连接及主题 API；该包已通过 Snapd 商店查询确认存在、使用 strict confinement。主要影响 Snap 外观。 |
-| HHU 自动登录 | 2026-10-19，timer 与连接建立事件可用，10:09:48 唤醒后实际认证成功。2026-10-21 复查仍运行每约 10 分钟的 timer，dispatcher 仅处理固定接口的 `up`；09:11 连接后约 2 秒认证成功。 | 连接触发并非一直失效；认证中途过期与首次失败的恢复覆盖不足。已准备事件补充、30 秒兜底及有限重试的候选，尚未安装，详见下节。`hhu-login.service` 为 oneshot，执行后 `inactive` 正常；旧 monitor 继续停用。 |
-| HHU 文件权限 | 2026-10-21 复查：认证配置仍为 `0644`，登录目录及脚本仍归普通用户所有，root 服务会执行该脚本。 | 候选安装器将目录、脚本及配置收归 root，配置限制为 `0600`、目录为 `0700`，并保留原权限用于恢复。系统权限尚未修改；这是既有问题，未归因为 KDE 安装。 |
+| HHU 自动登录 | 2026-10-19 唤醒后、2026-10-21 09:11 连接后均曾实际认证成功。本人确认主要问题是使用中突然没网但 Wi-Fi 仍连接。 | 2026-10-21 09:37 已安装事件补充、30 秒兜底及有限重试；真实 timer 连续运行和模拟受限事件触发已验证，详见下节。`hhu-login.service` 为 oneshot，执行后 `inactive` 正常；旧 monitor 继续停用。 |
+| HHU 文件权限 | 原认证配置为 `0644`，登录目录及脚本归普通用户所有，root 服务执行该脚本。 | 2026-10-21 已把目录、脚本及配置收归 root，配置限制为 `0600`、目录为 `0700`；实机权限核验通过，原权限保留在本次备份中。 |
 | ChatGPT 自启动 | 原菜单入口带有本人要求的 `CODEX_CLI_PATH`，自启动入口曾缺少该覆盖。 | 两个入口现均保留 `/home/Shaokun.Tang/.local/bin/codex` 的 CLI 覆盖并使用 `--password-store=kwallet5`；当前进程未重启，实际后端可执行路径和版本仍需重启后验收。 |
 
 钱包选择机制见 [Chromium 官方文档](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md)。Snap 弹窗的检测和安装行为见 [Canonical 主题监测代码](https://github.com/canonical/snapd-desktop-integration/blob/main/src/sdi-theme-monitor.c)。
 
-### HHU 触发与失败恢复候选
+### HHU 触发与失败恢复
 
-2026-10-21，本人反馈这台电脑的 HHU 自动登录触发不够好。检查确认原服务总超时仅 10 秒，而 SSID 查询、门户查询与登录请求各自最多使用 5 秒；SSID 查询默认可能触发扫描。当前证据能说明配置存在等待较长、恢复事件不足和时间预算不匹配的问题，尚不能判定本人遇到的具体一次故障原因。[本轮排查](conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb)
+2026-10-21，本人反馈这台电脑的 HHU 自动登录触发不够好，随后确认症状为“使用中突然没网，Wi-Fi 仍连着”，并明确要求开始修改。检查确认原服务总超时仅 10 秒，而 SSID 查询、门户查询与登录请求各自最多使用 5 秒；SSID 查询默认可能触发扫描。证据支持修复等待较长、恢复事件不足和时间预算不匹配的问题，尚不能判定本人此前某一次故障一定由校园认证失效导致。[本人说明与安装授权](conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb)
 
-候选保留已有校园认证协议，复用 dispatcher、service、timer：连接建立、IPv4 租约更新、连接重新应用及 `PORTAL`／`LIMITED` 状态变化均可触发；每次检查结束约 30—31 秒后兜底；最多 3 次尝试，间隔 2、5 秒。仅在目标 SSID 且门户要求认证时提交，明确拒绝后暂停提交 5 分钟，已在线时只探测。实现、安装与恢复入口见 [HHU 脚本说明](../../scripts/hhu-login/README.md)。
+09:37 已安装代码版本 `0ac7b00`，保留已有校园认证协议，复用 dispatcher、service、timer：连接建立、IPv4 租约更新、连接重新应用及 `PORTAL`／`LIMITED` 状态变化均可触发；每次检查结束约 30—31 秒后兜底；最多 3 次尝试，间隔 2、5 秒。仅在目标 SSID 且门户要求认证时提交，明确拒绝后暂停提交 5 分钟，已在线时只探测。实现、安装与恢复入口见 [HHU 脚本说明](../../scripts/hhu-login/README.md)。
 
-10 项隔离测试、Bash 语法和 systemd 配置检查通过；候选在真实校园 Wi-Fi 的只读检查确认门户已认证。没有主动断网、注销校园认证、挂起电脑或安装系统文件，真实重新认证与长期恢复效果尚待安装后验收。`sudo -n` 当前需要密码；系统变更待本人确认和管理员认证。安装器会备份四个原文件、权限及 timer 状态，保留当前凭据内容，并提供恢复入口；安装与恢复尚未实机执行。
+10 项隔离测试、Bash 语法和 systemd 配置检查通过。本人完成管理员认证后，四个系统文件与仓库版本逐字节比对一致，目录与配置权限核验通过。日志确认 09:37:05、09:37:35、09:38:06、09:38:37 自动检查，间隔 30—31 秒；09:38:44 给已安装 dispatcher 传入模拟 `LIMITED` 事件，service 随即成功执行，timer 随后继续运行。门户只读检查显示已认证，直连 HTTPS 返回 200，NetworkManager 保持原进程，Wi-Fi 显示 `connected:full`。[实机安装与验证](command://local/2026-10-21-hhu-login-installation-and-runtime-verification)
+
+没有为验证而主动断网、注销校园认证或挂起电脑，真实重新认证与长期恢复效果仍待自然故障场景检验。原四个文件、权限及 timer 状态已备份到 `/var/backups/hhu-login.kCfYfXFU/`，目录权限为 `0700`；当前凭据内容未改，也未复制进备份。恢复入口见脚本说明，尚未实际回退。
 
 ## GNOME 卸载与配置接续方案
 
@@ -387,4 +395,4 @@ SSH agent 仍是 `/run/user/1000/gnupg/S.gpg-agent.ssh`；被停止的 GNOME dae
 
 09:36 通过临时用户服务 `kde-audit-chrome-20261019.service`，使用原 Profile 2 与 `--password-store=gnome-libsecret` 打开 Chrome；X11 确认 `about:blank - Google Chrome` 窗口。启动了既有 Kimi WebBridge daemon，扩展曾成功连接；10:10 Chrome 已退出，连接随之消失。未据此把网页加载、账号登录和真实中文输入标成已通过。
 
-后续已完成插电电源策略、KWallet 凭据迁移及应用入口对齐、失效 Flatpak 输入法启动项禁用；2026-10-20 又完成上方 Mac 风格配置和 Qt 中文输入验收。剩余明确修复项为 Snap 图标主题和 HHU 文件权限；它们不影响已经完成的钱包迁移。root 文件权限修复需记录原所有权与权限，收紧目录和配置后验证既有 timer / dispatcher 仍可认证。还需验收 ChatGPT 下次重启、自动登录后的钱包解锁，以及真正卸载 GNOME 前的替代登录管理器。
+后续已完成插电电源策略、KWallet 凭据迁移及应用入口对齐、失效 Flatpak 输入法启动项禁用；2026-10-20 又完成上方 Mac 风格配置和 Qt 中文输入验收。2026-10-21 已修复 HHU 文件权限，并安装触发与失败恢复改进；真实认证失效后的恢复仍需观察。Snap 图标主题仍待修复；还需验收 ChatGPT 下次重启、自动登录后的钱包解锁，以及真正卸载 GNOME 前的替代登录管理器。

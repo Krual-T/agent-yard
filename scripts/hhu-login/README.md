@@ -1,6 +1,6 @@
 # ThinkPad HHU 自动登录
 
-本目录维护 `Shaokun.Tang-ThinkPad` 上现有校园网登录脚本的候选改进。**2026-10-21 已完成隔离测试与真实网络只读检查，尚未安装到系统。** 账号、密码、运营商和目标 SSID 继续从本机 `/etc/hhu-login/config.sh` 读取；此配置不进入 Git。
+本目录维护 `Shaokun.Tang-ThinkPad` 上的校园网自动登录。**2026-10-21 09:37 已按本人授权安装并启用，代码版本为 `0ac7b00`。** 本人确认主要症状为“使用中突然没网，Wi-Fi 仍连着”。账号、密码、运营商和目标 SSID 继续从本机 `/etc/hhu-login/config.sh` 读取；此配置不进入 Git。
 
 ## 已确认的问题
 
@@ -10,7 +10,7 @@
 
 ## 改动后的行为
 
-| 场景 | 候选行为 |
+| 场景 | 当前行为 |
 | --- | --- |
 | 连接建立、IPv4 租约更新、连接重新应用 | dispatcher 非阻塞启动同一个 service |
 | NetworkManager 报告 `PORTAL` 或 `LIMITED` | 触发检查；全局事件没有接口名和连接名也可处理 |
@@ -34,28 +34,30 @@
 ```bash
 python3 -B -m unittest discover -s scripts/hhu-login -p 'test_*.py' -v
 for script in hhu-login.sh 99-hhu-login manage.sh; do bash -n "scripts/hhu-login/$script"; done
-systemd-analyze verify scripts/hhu-login/hhu-login.service scripts/hhu-login/hhu-login.timer
-bash scripts/hhu-login/hhu-login.sh --check
+sudo systemd-analyze verify scripts/hhu-login/hhu-login.service scripts/hhu-login/hhu-login.timer
+sudo bash scripts/hhu-login/hhu-login.sh --check
 ```
 
-10 项隔离测试通过，覆盖在线不重复认证、非目标网络、短暂失败后恢复、连续失败的次数上限、真实成功状态确认、切网竞态、拒绝后的冷却、并发锁与 dispatcher 事件。只读检查已在当前校园 Wi-Fi 上确认门户处于已认证状态；`--check` 不提交认证、不改运行状态，需认证时退出码为 10。收紧系统配置权限后，该命令需 root 读取配置。
+10 项隔离测试通过，覆盖在线不重复认证、非目标网络、短暂失败后恢复、连续失败的次数上限、真实成功状态确认、切网竞态、拒绝后的冷却、并发锁与 dispatcher 事件。安装后只读检查已在当前校园 Wi-Fi 上确认门户处于已认证状态；`--check` 不提交认证、不改运行状态，需认证时退出码为 10。系统配置权限已收紧，该命令需 root 读取配置。
+
+安装后四个文件与仓库实现逐字节一致；service 运行成功，timer 已启用，日志确认 09:37:05、09:37:35、09:38:06、09:38:37 自动检查，间隔 30—31 秒。09:38:44 向已安装 dispatcher 传入模拟 `LIMITED` 事件，service 随即成功运行，之后 timer 于 09:39:14 继续运行。NetworkManager 进程保持原 PID 1074；校园 Wi-Fi 显示 `connected:full`，直连 HTTPS 检查返回 200。
 
 尚未人为断开真实 Wi-Fi、退出校园网、挂起电脑或测试真实重新认证；不能把模拟通过等同于现场恢复验收。
 
 ## 安装与恢复
 
-安装需要用户确认和系统管理员认证。先查看活跃任务和 HHU 服务状态，确认安装不会打断正在运行的认证；使用已合入主工作区的脚本：
+本次安装授权与管理员认证已完成。以后重新安装时，先查看活跃任务和 HHU 服务状态，确认操作不会打断正在运行的认证；使用已合入主工作区的脚本：
 
 ```bash
 sudo bash /home/Shaokun.Tang/Projects/LifeKernel/scripts/hhu-login/manage.sh install
 ```
 
-安装器针对当前已核实的 timer 软链接布局：`/etc/systemd/system/hhu-login.timer` → `/etc/hhu-login/systemd/hhu-login.timer`。替换四个文件，并把登录目录、脚本和配置权限收归 root；配置为 `0600`，目录为 `0700`。安装器暂时停止 HHU timer/service，随后重载 systemd 并启用候选，不重启 NetworkManager 或断开 Wi-Fi。
+安装器针对当前已核实的 timer 软链接布局：`/etc/systemd/system/hhu-login.timer` → `/etc/hhu-login/systemd/hhu-login.timer`。替换四个文件，并把登录目录、脚本和配置权限收归 root；配置为 `0600`，目录为 `0700`。安装器暂时停止 HHU timer/service，随后重载 systemd 并启用更新，不重启 NetworkManager 或断开 Wi-Fi。
 
-原脚本、dispatcher、service、timer，以及原权限和 timer 启用状态会保存在 root 专用 `/var/backups/hhu-login.XXXXXXXX/`；不复制账号密码配置的内容。安装器会打印准确备份路径和恢复命令。恢复原文件与权限时保留当前凭据内容；若四个目标文件已被后续修改，恢复入口停止并要求核对，避免覆盖新改动。安装中途报错会尝试恢复原配置。
+本次原脚本、dispatcher、service、timer，以及原权限和 timer 启用状态已保存在 root 专用 `/var/backups/hhu-login.kCfYfXFU/`（`0700`）；没有复制账号密码配置的内容。恢复原文件与权限时保留当前凭据内容；若四个目标文件已被后续修改，恢复入口停止并要求核对，避免覆盖新改动。安装中途报错会尝试恢复原配置。
 
 ```bash
-sudo bash /var/backups/hhu-login.XXXXXXXX/manage.sh restore /var/backups/hhu-login.XXXXXXXX
+sudo bash /var/backups/hhu-login.kCfYfXFU/manage.sh restore /var/backups/hhu-login.kCfYfXFU
 ```
 
-`XXXXXXXX` 替换为安装器返回的实际目录名。恢复后备份保留。安装与恢复入口已检查语法，尚未在真实系统执行；正式安装后仍需检查 service 退出状态、timer 下一次运行时间和后续真实恢复表现。
+安装已实机执行并验证，恢复入口通过语法检查但尚未实际回退。恢复后备份保留。后续仍需观察真实认证失效时的恢复表现；本次没有为测试而中断现用网络。
