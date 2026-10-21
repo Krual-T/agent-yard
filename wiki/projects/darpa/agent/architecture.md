@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-ui-preview-20261021
+    resource: conversation://lifekernel/2026-10-21-darpa-ui-preview
+    author: human:tang-shaokun
   - id: owner-tool-object-references-20261021
     resource: conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511
     author: human:tang-shaokun
@@ -194,6 +197,19 @@ sources:
 
 智能体实例来自现有 agents 与历史委派关联，不依赖工具行挂载；当前状态只读 agents，旧子时间线不覆盖新一轮状态。工具调用结束与智能体任务结束分别表达，等待超时不显示为任务成功，停止处理中与确认停止区分。
 
+### 对话与工作区 UI 优化需求（2026-10-21，先看示例）
+
+汤少坤提供 7 张截图，提出以下优化方向，并要求先给可视化示例。当前记录的是本人要求；示例方案尚未确认，应用代码未因本次预览而修改。[本人反馈](conversation://lifekernel/2026-10-21-darpa-ui-preview)
+
+1. 网页搜索结果向公告附件的展示样式对齐，消除两种资源行的割裂感。
+2. 公告归属文字与附件处于同一个 hover 区域，悬停时作为整体响应。
+3. 改善正文引用上标的 hover 浮层。
+4. 智能体状态列表排除主智能体，截图中的“专业版”不应列入；子智能体尝试同一行排列。本人怀疑混入主智能体是后端问题，原因尚未核查。
+5. 生成预览时增加适度动效，加载文字放在预览区中间。
+6. 工作区标签支持右键关闭其他、关闭左侧、关闭右侧及拖动排序等常见操作。
+
+图片闪烁、题注加粗与两处图片点击放大的要求集中在[图片放大待办与题注讨论](#图片放大待办与题注讨论2026-10-21)。
+
 ### 对标与子智能体界面（2026-10-21）
 
 汤少坤选定 benchmarking 图标候选 A「双六边形相连」（iconfont 36539973），用于对标镜鉴入口、对话页头和欢迎区；simulator 入口沿用其他卡片的绿色，从卡片继承颜色。子智能体选定 A「简洁肩线」：概览标题、概览入口和工作区标签使用双人图标（19877120），委派操作、单个成员和子会话标题使用单人图标（4266192），采用统一中性色。[本人选择与颜色要求](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
@@ -255,7 +271,9 @@ sources:
 - [ ] 对话区内嵌图片支持放大查看。
 - [ ] 右侧工作区图片支持放大查看。
 
-本轮暂停图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
+同日后续 UI 反馈中，本人明确要求对话区和工作区的图片都能通过点击放大；题注加粗。本人观察到工作区图片持续闪烁，怀疑重复获取；该现象需要结合实际请求和渲染核查，当前未确认原因。本次先提供可视化示例。[本人进一步反馈](conversation://lifekernel/2026-10-21-darpa-ui-preview)
+
+此前讨论暂停了图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
 
 图表、题注与文件展示已实施：对话和任务 Markdown 共用 `/任务资料/…` 绝对地址，公网图片使用完整 HTTP(S) URL；带题注图片使用 `figure/img/figcaption`，表格使用 `table/caption`。行内反引号中的完整网页链接和已确认的任务文件链接显示为加粗的可点击名称，其余内容加粗，独立代码块保持代码展示。用户通过已有下载按钮选择 PDF/DOCX，系统转换并嵌入图片。实现、验证范围及开发服务版本见[图表与文件输出规范](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。
 
