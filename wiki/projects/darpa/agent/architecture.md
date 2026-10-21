@@ -195,11 +195,11 @@ sources:
 
 同日后续本人确认欢迎页标题改为「对标镜鉴」，与 simulator 入口名称一致，并采纳 28px 字号、36px 行高，沿用原有字重。标题样式通过应用标记限定在 benchmarking；下方说明、三条建议及布局沿用现有版本。文案提交 `4d3908d4` 与字号提交 `41201a1e` 已合入开发机 `develop`。[本人确认](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[文案实现](git://darpa_fullstack/4d3908d4/frontend/lib/agent/applications.ts)，[字号实现](git://darpa_fullstack/41201a1e/frontend/components/agent-chat/message-list.tsx)
 
-同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
+同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；失败和部分完成保留真实状态，详情随工具组折叠，摘要显示未完成数量，待用户回复的交互继续可见。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)，[折叠修复与验证](../../../research/darpa/2026-10-21-agent-tool-errors.md)
 
 同日本人批准等待详情的可视化方案并要求实施：等待摘要显示子智能体人数，名称集中在展开后的紧凑无边框列表中；每行使用已有 A 单人图标，右侧显示当前状态，完成状态沿用主题绿色。任务说明通过悬停或键盘聚焦查看，名称继续按真实 ID 跳转。详情根据公开输入中的目标 ID 与会话当前目录生成，历史等待记录也显示当前状态。前端实现 `83d46837` 已合入开发机 `develop`。[本人批准的预览与实施要求](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx)
 
-同日按本人要求创建前端 [PR #19「统一对标镜鉴与子智能体界面展示」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19)，涵盖本节的图标、欢迎区、建议、智能体引用和等待展示调整。来源分支为 `user/tangshaokun/20261021_opt_benchmarking_ui`，目标为 `main`，提交为 `8152a72a`。PR 分支通过 TypeScript、变更文件 ESLint、59 项相关回归及差异格式检查；Codeup 确认没有合并冲突，状态为待合并。尚未进行浏览器视觉验收。开发机 PR 工作树保留于 `/home/tsk/projects/worktrees/darpa/benchmarking-ui-pr/darpa_fullstack`，供后续审阅。
+同日按本人要求创建前端 [PR #19「统一对标镜鉴与子智能体界面展示」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19)，涵盖本节的图标、欢迎区、建议、智能体引用、等待展示，以及工具失败折叠与状态组件统一。来源分支为 `user/tangshaokun/20261021_opt_benchmarking_ui`，目标为 `main`，当前没有合并冲突，保持待审阅。最新提交、验证、开发服务状态及短 ID 建议统一见[排查与修复记录](../../../research/darpa/2026-10-21-agent-tool-errors.md)。开发与 PR 临时工作树已回收，分支和提交保留。
 
 ### 工具执行过程与资料展示
 
