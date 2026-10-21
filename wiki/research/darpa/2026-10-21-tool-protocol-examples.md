@@ -29,7 +29,7 @@ sources:
 | `category` | `file/document/web/image/skill/issue/item` 中的明确分类 |
 | `key` | 可选的规范对象身份，用于去重；不以名称代替身份 |
 | `content` | 可选内容定位：`file + file_id`、`web + url`、`knowledge + knowledge_base_id + document_id`；知识片段可带 `chunk_id` |
-| `delivery:true` | 确认属于交付物时提供，供交付卡片消费 |
+| `delivery:true` | 创建或修改交付物成功时提供，供交付卡片消费；阅读已有交付物不提供 |
 
 无 `content` 的对象显示为文字。工具详情的展开入口与对象内容入口分别处理。智能体继续使用原生 `agent_id`；消息投递的字符串字段 `delivery` 与对象的交付物标记各有原有语义。
 
@@ -92,7 +92,7 @@ Skill 分支：
 {
   "tool_name": "write",
   "input": {
-    "targets_preview": [{"label": "调研报告", "category": "file"}],
+    "targets_preview": [{"label": "调研报告", "category": "file", "key": "file:f2", "content": {"type": "file", "file_id": "f2"}}],
     "target_count": 1
   },
   "output": {
@@ -103,7 +103,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已写入《调研报告》，并显示交付卡片。输入时尚未创建文件；成功结果才提供可打开的身份。普通写入省略 `delivery`。
+**render 示例：**已写入《调研报告》，并显示交付卡片。运行中尚未创建的文件只有名称；成功终态用本次确认的身份补全原输入目标，并在结果中提供内容入口。普通工作区写入省略 `delivery`。
 
 ### 3. edit
 
@@ -709,13 +709,14 @@ Skill 分支：
       "content": {"type": "knowledge", "knowledge_base_id": "k1", "document_id": "d1"},
       "source_index": 0
     }],
-    "count": 1, "total_chunks": 3, "match_count": 1, "selected_chunks": 1,
+    "count": 1, "success_count": 1, "total_chunks": 3, "match_count": 1,
+    "selected_chunks": 1, "returned_chunks": 1,
     "reached_limit": false, "next_result_offset": null, "next_content_offset": null
   }
 }
 ```
 
-**render 示例：**已读取《项目说明》中的 1 个片段。文档共有 3 个片段，这次实际选中了 1 个；不表示阅读了全文。原始 `chunks[].content` 继续由执行端使用，公开工具结果提供范围信息。
+**render 示例：**已读取《项目说明》中的 1 个片段。文档共有 3 个片段；`selected_chunks` 表示业务选中总数，`returned_chunks` 表示经过分页与字符限制后本次返回的片段数，`success_count` 表示本次是否实际返回片段。两个 `next_*` 位置提示还有内容可继续读取。原始 `chunks[].content` 继续由执行端使用。
 
 ### 31. wiki_write_page
 
@@ -798,7 +799,7 @@ Skill 分支：
 {
   "tool_name": "wiki_flag_issue",
   "input": {
-    "targets_preview": [{"label": "概念甲", "category": "document", "key": "wiki:k1:p1"}],
+    "targets_preview": [{"label": "concept/alpha", "category": "document"}],
     "target_count": 1
   },
   "output": {
@@ -809,7 +810,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已为《概念甲》记录资料过期问题，状态为待处理。`label` 使用问题类型的可读名称，公开说明最多 300 字。问题的 `pending` 与工具执行完成分别表达。
+**render 示例：**已为《concept/alpha》记录资料过期问题，状态为待处理。当前业务结果没有页面标题与身份，页面目标按真实 slug 显示。问题的 `label` 使用类型的可读名称，公开说明最多 300 字；`pending` 与工具执行完成分别表达。
 
 ### 36. wiki_read_issue
 
@@ -817,7 +818,7 @@ Skill 分支：
 {
   "tool_name": "wiki_read_issue",
   "input": {
-    "targets_preview": [{"label": "概念甲", "category": "document", "key": "wiki:k1:p1"}],
+    "targets_preview": [{"label": "concept/alpha", "category": "document"}],
     "target_count": 1
   },
   "output": {
@@ -831,7 +832,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已查询《概念甲》的问题，本次返回 1 条待处理问题。按单个问题查询时，输入目标使用该问题的引用，输出仍为 `items`。`next_cursor` 是业务查询的续查游标，与聊天详情的分页位置分别使用。
+**render 示例：**已查询《concept/alpha》的问题，本次返回 1 条待处理问题。按页面查询时只使用本次已知的 slug；按单个问题查询时，输入目标使用该问题的引用，输出仍为 `items`。`next_cursor` 是业务查询的续查游标，与聊天详情的分页位置分别使用。
 
 ### 37. wiki_update_issue
 
