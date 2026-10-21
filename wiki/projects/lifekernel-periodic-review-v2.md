@@ -8,6 +8,18 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: review-value-feedback-20261021
+    resource: conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9
+    author: human:tang-shaokun
+  - id: codex-usage-comparison-20261021
+    resource: ../research/codex-usage/2026-10-21/调研报告.md
+    author: agent:jarvis
+  - id: parallel-work-day-analysis-20261016
+    resource: ../logs/days/2026/10/2026-10-16/analysis.md
+    author: process:lifekernel-report
+  - id: personal-weekly-review-20261018
+    resource: ../life/2026-10-18-weekly-review.md
+    author: process:codex
   - id: historical-review-backfill-paused-20261020
     resource: conversation://codex/01a154c5-9d52-7850-9701-a54ab038238c
     author: human:tang-shaokun
@@ -105,6 +117,20 @@ sources:
 ## 当前目标
 
 周期复盘用于帮助汤少坤理解并收束已经发生的一天，而不是生成工作汇报或固定模板。事实层负责保真，阅读层负责恢复真正有分量的经历、关系与自然延续；周、月、年是否继续投入，由真实阅读价值决定。
+
+## 2026-10-21 阅读价值反馈与评估
+
+汤少坤先要求比较最近 7 天与此前 30、60 天的 Codex 使用方式，希望理解自己感觉到的并发能力增长。阅读[使用变化分析](../research/codex-usage/2026-10-21/调研报告.md)后，本人说：“我感觉这样才是有用的复盘”，并要求评估现有复盘的问题。此反馈确认了本次分析对本人的价值，不表示本人已核准每项因果解释，也不等于要求所有复盘量化。[本人反馈](conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9)
+
+以下是 Jarvis 对现行规则、10 月 14／16／17 日日分析和 18 日个人周复盘的抽样评估，尚未经本人确认；它不构成已采纳的流程改造决定。
+
+- **已有分析值得保留，主要不足是新增理解不稳定。** [16 日日分析](../logs/days/2026/10/2026-10-16/analysis.md)已解释“完成提醒决定何时介入，重要性决定先看哪项”；[18 日周复盘](../life/2026-10-18-weekly-review.md)也连接了学习、疲劳、作息与生活，不能把旧产物概括为纯流水账。但前者主要整理了本人已经说出的工作方式，本次额外建立历史对照、检验增长并比较其他解释，才进一步回答了本人尚不理解的变化。
+- **跨期分析已有要求，实际追踪仍不够。** [周规则](../../.agents/skills/periodic-review/references/week-report.md)要求因果链，[月规则](../../.agents/skills/periodic-review/references/month-report.md)要求趋势与反复问题；现有 baseline 的明确用法偏重事项状态。并发这条线已有具体线索，抽样材料却没有继续验证变化幅度和可能机制，跨期分析最终由本人主动发问触发。需要改善选题与持续回看，单加“加强分析”不能解决。
+- **体验标准与交流负担仍有偏差。** [晚间流程](../../.agents/skills/periodic-review/references/evening-review.md)的体验验收关注认出主线、纠正遗漏和理解候选话题理由；这些是必要基础，却不足以判断本人是否获得了新认识。10 月 9／10 日的既有反馈还表明，本人曾承担过多的话题筛选和衔接。助手应先利用资料形成可纠正的解释，再围绕确实改变判断的缺口交流。
+- **材料适合回答的问题有限。** [登记来源](../../.agents/skills/periodic-review/Registry.md)中的 DARPA 只有 Git，没有该项目 Codex 对话；默认对话提取也以用户消息与最终回复为主。它们能恢复产物和决定，却不足以独立重建完整并发行为。本次专门分析的取材范围与自动复盘不同，不能只靠修改写法期待相同结果，也不能据此自行扩展长期来源授权。
+- **自动流程的完整性要求会阻碍及时理解。** [实例约定](../../.agents/skills/periodic-review/AGENTS.md)中的自动周／月流程依赖完整下级报告；10 月 18 日已有 W40 起受覆盖阻塞的记录。资料保真有价值，但报告未齐不代表重要问题无法分析。手动阅读式复盘已允许直接取材，这项改进应保留；10 月 20 日暂停补旧日报的决定继续有效。
+
+建议在恢复必要经历后，优先处理当时真正值得理解的变化：连接此前状态，提出有证据的解释和仍然未知之处，之后有新证据时继续修正。对并发主题，后续关注点可以是完成质量、验收负担和疲劳是否随之变化；本次统计尚不能证明效率同比提升。日常回忆、感受和共同生活仍有独立价值，不强求每次得出因果结论或行动项。本轮只记录评估，未修改 Skill、自动化或来源配置。
 
 ## 已确认决定
 
