@@ -60,6 +60,9 @@ sources:
   - id: benchmarking-welcome-title-implementation-20261021
     resource: git://darpa_fullstack/4d3908d4/frontend/lib/agent/applications.ts
     author: agent:jarvis
+  - id: benchmarking-welcome-heading-implementation-20261021
+    resource: git://darpa_fullstack/41201a1e/frontend/components/agent-chat/message-list.tsx
+    author: agent:jarvis
   - id: wait-agent-details-implementation-20261021
     resource: git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx
     author: agent:jarvis
@@ -187,7 +190,7 @@ sources:
 
 同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式，并批准实施。本人进一步要求去掉图标的圆形背景；欢迎图标使用 36px 独立绿色图形，无背景、圆角及内边距，与标题同行居中，说明文字单独排列。三条建议继续纵向展示，采用 12px 圆角、56px 最小行高、10px 行间距及绿色悬停、焦点样式。样式通过应用标记限定在 benchmarking，输入区继续使用原有 footer，说明及建议文案保持原文。前端样式提交 `c9c30db0` 已合入开发机 `develop`，通过类型检查、Lint、19 项相关回归与生产构建，7000 前端及新版样式资源返回 200；未进行浏览器视觉验收。本次没有修改或重启后端。[本人要求与实施授权](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/c9c30db0/frontend/components/agent-chat/agent-chat-page.tsx)
 
-同日后续本人确认欢迎页标题改为「对标镜鉴」，与 simulator 入口名称一致；下方说明、三条建议及布局沿用现有版本。前端提交 `4d3908d4` 已合入开发机 `develop`。[本人确认](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/4d3908d4/frontend/lib/agent/applications.ts)
+同日后续本人确认欢迎页标题改为「对标镜鉴」，与 simulator 入口名称一致，并采纳 28px 字号、36px 行高，沿用原有字重。标题样式通过应用标记限定在 benchmarking；下方说明、三条建议及布局沿用现有版本。文案提交 `4d3908d4` 与字号提交 `41201a1e` 已合入开发机 `develop`。[本人确认](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[文案实现](git://darpa_fullstack/4d3908d4/frontend/lib/agent/applications.ts)，[字号实现](git://darpa_fullstack/41201a1e/frontend/components/agent-chat/message-list.tsx)
 
 同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
