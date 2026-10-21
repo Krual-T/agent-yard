@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: knowledge-document-results-20261021
+    resource: git://darpa_backend/d592421a/app/modules/agent/harness/presentation/tool_details.py
+    author: agent:jarvis
+  - id: knowledge-document-affiliations-20261021
+    resource: git://darpa_fullstack/d2c328c5/frontend/components/agent-chat/knowledge-source-affiliations.tsx
+    author: agent:jarvis
   - id: owner-benchmarking-subagent-icons-20261021
     resource: conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d
     author: human:tang-shaokun
@@ -163,7 +169,15 @@ sources:
 
 汤少坤选定无边框来源列表：整行点击，材料标签紧跟文件名，列表摘要在悬停或键盘聚焦时显示，每条材料不再显示单独的打开图标。每份原件使用右侧独立标签，重复打开复用已有标签；切换时保留阅读状态，关闭时释放文件与请求。阅读器默认适合可用宽度，保持原件比例。同日本人进一步要求原件上下连续滚动，逐页点击翻阅不便。
 
-同日后续讨论，汤少坤明确检索结果只展示 `documents`，数量也只统计文档；项目与公告用于说明文档归属，并倾向于悬停归属名称时不显示摘要。对于归属缺失，Jarvis 建议只显示已有项目或公告，两者都缺失时省略整行；项目可以根据已有公告关联取得，无法确认的关系不补造。文件摘要保留在文件名的悬停区域，归属名称不触发摘要。本次仅确认展示方向并讨论缺失规则，产品代码尚未调整。[本人要求与讨论](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+同日后续讨论，汤少坤确认检索结果只展示和统计去重后的 `documents`。项目与公告作为文件归属显示，悬停归属名称不显示摘要；已有项目或公告分别展示，两者都缺失时省略整行。项目可以根据已有公告关联取得；记录仅保留内部 ID、对应项目或公告已不存在时，也省略该项。文件名继续提供摘要悬停。本人已授权按此实施。[本人要求与实施授权](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+
+列表与原件阅读器共用 `KnowledgeSourceAffiliations`，从现有知识库资料关系接口读取名称，按知识库共享 SWR 缓存。归属区域使用普通文字，位于文件摘要触发区域之外。[前端实现](git://darpa_fullstack/d2c328c5/frontend/components/agent-chat/knowledge-source-affiliations.tsx)
+
+`search_knowledge` 与旧名称 `search_darpa_knowledge` 的公开结果只使用文档，去重后统一生成数量、来源下标、四项预览与详情分页；旧历史中的项目和公告来源也在读取时过滤。模型原始检索结果和 evidence 保持原有内容。真实开发数据中最近 100 条旧检索记录均通过文档计数检查，例如原先的 21 项会显示为 9 份文档；检查使用只读事务，没有改写历史数据。[后端实现](git://darpa_backend/d592421a/app/modules/agent/harness/presentation/tool_details.py)
+
+相关前端回归 32 项、TypeScript、ESLint 与生产构建通过，最终缺失归属处理另行复验了受影响的四项组件检查。后端提交门禁业务测试 808 项通过、35 项跳过、12 项未选择，覆盖真实 ASGI、JWT、PostgreSQL、Redis 的详情分页、历史和权限行为。未进行浏览器交互或视觉验收。
+
+前端提交 `f76ac7bc`、`d2c328c5` 与后端 `d592421a` 已合入开发机各自的 `develop`，通过统一 service 入口更新开发服务。验收时前端运行整合版本 `986c23d5`，Build ID 为 `vqzEq0dkvI863W4IVSu95`；后端运行版本为 `d592421a`。前端 `7000/login`、后端 `7006/docs` 和 OpenAPI 均返回 200，API 与后台 worker 已就绪。
 
 本人明确原知识库界面只供内部使用，展示效果是“凑合用的”；AI 对话文件阅读页面向用户，需要重新设计布局、排版和交互。文件读取、鉴权、已生成摘要及底层渲染能力可以复用。原件上方显示摘要，默认中文，支持 English 切换及展开收起。[本人确认与实施授权](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
 
