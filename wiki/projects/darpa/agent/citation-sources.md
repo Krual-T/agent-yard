@@ -6,6 +6,8 @@ status: draft
 generated:
   by: process:codex
 sources:
+  - resource: git://darpa_fullstack/ffa36c22/frontend/components/agent-chat/tool-presenter.ts
+    author: process:codex
   - resource: conversation://codex/01a15d2c-2c43-7803-801c-baefa0cd19ec
     author: human:tang-shaokun
   - resource: git://darpa_fullstack/e344c84c/frontend/components/agent-chat/workspace-markdown.tsx
@@ -32,7 +34,9 @@ sources:
 
 # DARPA 引用自动补全与审阅
 
-2026-10-21。已实施 write/edit 对 `.md/.markdown` 的引用自动检查，继续使用现有 SQLite；模型填写 `index + desc`，系统补齐来源信息。格式或编号错误随原工具结果返回具体行列和附近原文，方便调用作者使用 edit 修正。引用检查失败仍保存本次正文修改，工具行分别显示保存结果与引用状态；write/edit 没有额外的草稿文件或草稿状态。bash、大文件和历史材料继续使用 `verify_citations`。真实模型已完成自动补全、受控返修和原文审阅验证，最终回复漏引与审阅多报仍存在。
+2026-10-21。已实施 write/edit 对 `.md/.markdown` 的引用自动检查，继续使用现有 SQLite；模型填写 `index + desc`，系统补齐来源信息。格式或编号错误随原工具结果返回具体行列和附近原文，方便调用作者使用 edit 修正。引用检查失败仍保存本次正文修改，文件工具行显示文件操作与保存结果；write/edit 没有额外的草稿文件或草稿状态。bash、大文件和历史材料继续使用 `verify_citations`。真实模型已完成自动补全、受控返修和原文审阅验证，最终回复漏引与审阅多报仍存在。
+
+同日，用户要求去掉文件工具行中的“· 引用通过”。前端提交 `ffa36c22` 移除 write/edit 工具摘要中的引用检查状态后缀；引用补全及给调用作者的错误反馈继续由工具处理。
 
 开发位置为 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，实施时使用 `worktrees/darpa/citation-auto-check/darpa_fullstack`，前后端分支均为 `dev/citation-auto-check`。两仓库成果已合入 develop，开发服务已更新，临时工作树已回收，任务分支及提交保留。本次后端起点为 `49092423`，前端起点为 `67f7beeb`。最初方案核查后端为 `132701f8`，DATGS 对照版本为 `38ebda93`。以下保留方案依据，实际验证见文末；[上一轮实施及模型样本](benchmarking.md#统一知识库引用实施记录)属于历史验证。
 
@@ -135,7 +139,7 @@ flowchart LR
 1. **取得待写正文。** write 使用本次 `content`；edit 完成匹配和替换检查后得到 `new_text`。路径授权、命名及输入限制沿用原工具。
 2. **检查 Markdown 引用。** 仅对 `.md/.markdown` 调用 `hydrate_citations_for_workspace(..., invalid_policy="error")`。全部引用有效时，选择补全后的文本；引用有误或账本读取失败时，选择原始待写文本并保存检查结果。空文件和没有引用的正文照常处理。
 3. **保存一次。** 选定补全结果或原始正文后，沿用现有 UTF-8 大小上限再次检查最终文本；超过 1 MiB，返回文件过大错误，本次不保存。符合上限时，沿既有文件写入路径保存一次，再执行原有 sandbox 刷新。实际文件保存失败继续返回写入错误，不能声称修改已保存。刷新沿用现有行为，不将其日志结果包装成新增的可靠性保证。
-4. **结果交回原调用者。** 原工具的顶层 `success` 表示文件保存结果，新增的引用检查结果分别说明是否通过、错误类型及定位。工具结果自动回到执行本次 write/edit 的助手，主助手或子助手均如此；详细片段只保留在模型工具结果中。扩展现有 `FILE_MUTATION_PROJECTOR`，在公开投影中显式保留“通过／未通过／未完成”简短状态，原文片段及错误位置不透传。作者继续 read/edit 或补查来源，下一次 write/edit 再检查。
+4. **结果交回原调用者。** 原工具的顶层 `success` 表示文件保存结果，引用检查结果分别说明是否通过、错误类型及定位。工具结果自动回到执行本次 write/edit 的助手，主助手或子助手均如此；详细片段只保留在模型工具结果中。`FILE_MUTATION_PROJECTOR` 的公开投影保留“通过／未通过／未完成”状态字段，前端文件工具摘要只展示文件操作与保存结果，原文片段及错误位置不透传。作者继续 read/edit 或补查来源，下一次 write/edit 再检查。
 
 引用补全会改变保存文本中的标签属性。工具结果应说明是否已补全；继续编辑包含引用的原句时，沿用 edit 的约定，先 read 当前文件再做精确替换。编辑成功后保留的是本次修改，不会因引用检查失败恢复为编辑前的文件，也不会产生另一份“草稿”。
 
