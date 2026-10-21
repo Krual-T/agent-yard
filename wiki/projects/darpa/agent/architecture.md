@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-reader-controls-20261021
+    resource: conversation://codex/01a15ca3-e11e-7811-bb73-854d1874f48b
+    author: human:tang-shaokun
+  - id: reader-controls-implementation-20261021
+    resource: git://darpa_fullstack/6c7aa85c/frontend/components/agent-chat/knowledge-source-preview.tsx
+    author: agent:jarvis
   - id: knowledge-document-results-20261021
     resource: git://darpa_backend/d592421a/app/modules/agent/harness/presentation/tool_details.py
     author: agent:jarvis
@@ -214,7 +220,11 @@ sources:
 
 连续阅读按每页真实尺寸保留位置，仅在接近可视区域时挂载画布。页码随滚动更新，页码输入、正文搜索与原件内链接滚动到目标页；缩放或调整宽度时保留当前页及页内相对位置。[实现依据](git://darpa_fullstack/f70c451e/frontend/components/document-reader/pdf-reader.tsx)
 
+本人补充要求 PDF 阅读区域中的 Ctrl＋滚轮缩放文档。该区域使用原生非 passive 的 wheel 监听取消浏览器缩放，按动画帧合并滚轮变化，并与工具栏共用 50%～300% 缩放范围；普通滚轮继续上下阅读，监听随阅读器卸载清理。Word、PPT 等转换为 PDF 的预览也复用此阅读器。[本人要求](conversation://codex/01a15ca3-e11e-7811-bb73-854d1874f48b) [实现依据](git://darpa_fullstack/6c7aa85c/frontend/components/document-reader/pdf-reader.tsx)
+
 中文摘要复用 `metadata.summary_zh` 中已完成的内容。2026-10-21 盘点得到此类摘要分段 13,921 条，这个数字统计分段，不代表文档数量。English 首次点击时调用现有摘要模型，结果按摘要分段 ID 和正文版本缓存；摘要被修改或重新解析后，旧翻译不再返回，过期生成结果保存时返回 409。轻量摘要接口返回完整中英文快照，不修改原正文或检索索引，权限沿用现有知识库入口。
+
+本人确认摘要展开按钮放在内容底部居中，文案使用“展开／收起”并配上下箭头；收起时底部文字渐隐并轻微模糊，提示还有内容。只有实际排版超过三行时才显示按钮和渐隐，完整显示的摘要没有这些控件；`ResizeObserver` 在容器宽度、文本或语言变化后重新判断。展开后清除渐隐，保留原有最高 35vh 的摘要阅读区域。[本人确认](conversation://codex/01a15ca3-e11e-7811-bb73-854d1874f48b) [实现依据](git://darpa_fullstack/6c7aa85c/frontend/components/agent-chat/knowledge-source-preview.tsx)
 
 工作区预览使用完整文件接口，不受原 48 KiB 文本预览上限影响；Markdown 下载仍保留附带资源的 ZIP 行为。Office 转换使用每次请求独立的临时目录和进程组，HTTP 断连时停止转换并清理文件。
 
@@ -223,6 +233,8 @@ sources:
 TypeScript、相关 ESLint、前端生产构建、来源点击与表格分页测试通过；后端提交门禁为治理 48 项通过、业务 889 项通过／38 项跳过／14 项未选择。验证覆盖真实 Word/PPT 转换、超时和 HTTP 断连清理、长文本与图片完整性、权限和摘要版本。另行调用真实模型的两份测试样本保留了编号、日期、金额和限制条件，并保持引用指令为材料内容；这仅证明本次样本。按项目要求没有进行浏览器视觉验收。
 
 连续滚动提交 `f70c451e` 已合入开发机前端 `develop`，通过统一入口完成前端构建与重启。TypeScript、相关 ESLint 与生产构建通过；本次没有进行浏览器交互或视觉验收。
+
+摘要控制与 Ctrl＋滚轮缩放提交 `6c7aa85c` 已合入前端 `develop`，通过统一入口完成开发前端构建与启动，Build ID 为 `biw7qHG-6utMWJaqIBBpS`。TypeScript、相关 ESLint、六项已有来源工作区与表格回归、生产构建通过，生成样式包含三行高度和渐隐规则。前端 `7000/login`、后端 `7006/docs` 与 OpenAPI 均返回 200；后端当时运行 `49092423`，本次没有修改或重启后端。浏览器实际手势、文字溢出交互和视觉效果尚未验收。
 
 ### Sandbox 容量与技术选择（2026-10-19）
 
