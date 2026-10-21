@@ -1,16 +1,20 @@
 ---
 type: Note
-title: "DARPA 引用自动补全与审阅适配方案"
+title: "DARPA 引用自动补全与审阅"
 description: "write/edit 自动检查 Markdown 引用，按行列和原文片段反馈给调用作者；继续使用 SQLite，bash 保留手动校验"
 status: draft
 generated:
   by: process:codex
 sources:
+  - resource: conversation://codex/01a15ca3-0ea6-7c61-bce2-da91d0b09013
+    author: human:tang-shaokun
   - resource: conversation://codex/01a1582e-fb5d-7c01-971f-f1e5c80dda24
     author: human:tang-shaokun
   - resource: git://darpa_backend/132701f8/app/modules/agent/
     author: process:codex
   - resource: git://darpa_fullstack/ef6647fe/frontend/
+    author: process:codex
+  - resource: git://darpa_fullstack/5419b281/frontend/
     author: process:codex
   - resource: git://datgs-backend/38ebda93/server/agent_runtime/
     author: process:codex
@@ -20,15 +24,15 @@ sources:
     author: process:codex
 ---
 
-# DARPA 引用自动补全与审阅适配方案
+# DARPA 引用自动补全与审阅
 
-2026-10-21。用户明确继续使用现有 SQLite，模型填写 `index + desc`，系统补齐来源信息。当前自动处理范围已收窄为 write/edit 写入或编辑 `.md/.markdown`；bash 继续使用现有 `verify_citations`。错误反馈参考 DATGS write，提供具体行列和附近的原文片段，方便原作者使用 edit 修正。引用检查失败仍保存本次正文修改，并分别反馈文件保存结果与引用检查结果；write/edit 没有额外的草稿文件或草稿状态。产品代码未实施，也未运行模型实验。
+2026-10-21。已实施 write/edit 对 `.md/.markdown` 的引用自动检查，继续使用现有 SQLite；模型填写 `index + desc`，系统补齐来源信息。格式或编号错误随原工具结果返回具体行列和附近原文，方便调用作者使用 edit 修正。引用检查失败仍保存本次正文修改，工具行分别显示保存结果与引用状态；write/edit 没有额外的草稿文件或草稿状态。bash、大文件和历史材料继续使用 `verify_citations`。真实模型已完成自动补全、受控返修和原文审阅验证，最终回复漏引与审阅多报仍存在。
 
-核查位置为开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，本轮核查独立后端 `darpa_backend/develop@132701f8`；前端展示与导出判断沿用此前 `ef6647fe` 的核查。本轮 fullstack 工作区为 `develop@b17c5bc2`，未重新验证前端。DATGS 后端对照版本为 `38ebda93`。方案文档在本机 LifeKernel 的任务工作树维护并合入 `main`。以下实现判断来自源码；[上一轮实施及模型样本](benchmarking.md#统一知识库引用实施记录)属于历史验证。
+开发位置为 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack`，实施工作树位于 `worktrees/darpa/citation-auto-check/darpa_fullstack`，前后端分支均为 `dev/citation-auto-check`。本次后端起点为 `49092423`，前端起点为 `67f7beeb`。最初方案核查后端为 `132701f8`，DATGS 对照版本为 `38ebda93`。以下保留方案依据，实际验证见文末；[上一轮实施及模型样本](benchmarking.md#统一知识库引用实施记录)属于历史验证。
 
 ## 工具权限与 DATGS 对照
 
-核查到的 12 个角色中，以下 3 个没有 `verify_citations`：
+核查到的 12 个角色中，以下 3 个没有 `verify_citations`；本次保持工具权限，拥有 write/edit 的角色自动获得 Markdown 引用处理：
 
 | 角色 | assistant_id | 当前模型 | 文件能力 |
 | --- | --- | --- | --- |
@@ -72,7 +76,7 @@ DATGS 用 `tool_call_id` 作为 `completion_key` 返回已有提交凭据，避�
 
 ## 已有能力与本轮范围
 
-| 环节 | 当前实现 | 本轮处理 |
+| 环节 | 实施前状态 | 本次实现 |
 | --- | --- | --- |
 | 来源保存 | `harness/search_ledger.py` 的 `artifacts/search_records.sqlite3`，已有 `citation_index`、`web_record`、`kb_record` | 继续使用当前表结构与编号 |
 | 知识工具 | 通用搜索、阅读和三个 DARPA 工具共用 `knowledge_context.py:add_document_citations`，成功登记后返回 index | 复用；通用与 benchmarking 不再另建引用路径 |
@@ -161,7 +165,7 @@ persona 的研究材料通过研究者完成上述自动交接，人物顾问本
 
 ## Prompt 改动
 
-共享引用规则在 `harness/prompts/shared/zh/working_with_user.md` 原位置重写。建议正文：
+共享引用规则在 `harness/prompts/shared/zh/working_with_user.md` 原位置重写，保留以下动机与表达：
 
 > 为了让用户知道信息从哪里来，也方便核对，引用网页或知识库中的事实、数据时，在对应文字旁标注 `<citation index="17" desc="引用内容的简要说明" />`。表格中的关键数据也要能看出对应来源，可以标在相关单元格或同一行。
 >
@@ -187,9 +191,9 @@ persona、synthesizer、reviewer 没有加载完整的 `WORKING_WITH_USER_PROMPT
 
 数值比较与指标条件继续由现有“科技项目分析” Skill 和角色核验要求负责。验证时检查执行角色是否实际读取适用的比较方法；不把全部领域规则复制进引用 Prompt。
 
-## 验证与实施顺序
+## 验证范围
 
-先复用文件处理函数并实现常规自动链路及独占调用，验证交接和失败行为，再修改相应 Prompt 并接入对标 reviewer。完整移除工具作为覆盖其它正式入口后的工作，不纳入本阶段。需要以下有明确目的的验证：
+本次复用文件处理函数和独占调用机制，修改相应 Prompt 并接入对标 reviewer。以下是设计时确定的验证范围，实际执行和证明边界见下一节：
 
 | 场景 | 要证明的结果 |
 | --- | --- |
@@ -208,8 +212,28 @@ persona、synthesizer、reviewer 没有加载完整的 `WORKING_WITH_USER_PROMPT
 | 补全后的正文超过 1 MiB | 最终文本大小检查在写入前返回错误，原文件保持原样，新文件不被创建 |
 | 已有 Markdown 与 DOCX/PDF 消费者 | 混合引用、表格内引用和重复来源可以预览、导出；保持现有来源编号与脚注编号语义 |
 
-补全动作本身不调用模型，使用已有待写字符串查询本地 SQLite，选择最终文本后保存一次；工具批次拆分、精确编辑重读及错误修正可能增加调用。当前每份文件将来源编号去重后用同一 SQLite 连接查询，内部仍按编号执行 SELECT，不能称为一条批量 SQL；目前没有性能测量，不给毫秒承诺。实现时测补全耗时、文件数、重复编号量、错误修正轮数及模型额外调用，只有出现真实瓶颈再优化查询。
+补全动作本身不调用模型，使用已有待写字符串查询本地 SQLite，选择最终文本后保存一次；独占工具调用、精确编辑重读及错误修正可能增加轮次。当前每份文件将来源编号去重后用同一 SQLite 连接查询，内部仍按编号执行 SELECT。
 
-真实任务继续比较引用覆盖与原文保真，保留 Prompt、工具调用、补全前后文件和来源记录；不能用格式通过率代替引用质量。产品验证尚未执行。
+## 2026-10-21 实施验证
 
-设计历史：人工调用工具方案见 `24e5266`、`ce2fccb`；此前自动接管方案经 `92080b7` 修订后复核通过，结论记录于 `161cee6`。2026-10-21 用户将本次范围收窄为 write/edit 的 Markdown 检查，bash 暂缓自动处理，并要求错误包含具体行号与原文片段。独立审阅 `725319d` 确认主流程可采用，要求补齐最终文本大小检查、公开投影状态并修正 DATGS 反馈事实和成本说明；修订后经原审阅者定向复核通过，无剩余阻断项。通过范围仅为本次 write/edit 设计，产品代码及模型验证仍未执行。
+后端定向测试通过 124 项，另外一项表格回归通过。覆盖真实 SQLite、Redis 和 Sandbox、作者 ToolMessage、公开摘要、账本缺失与损坏、锁等待、体积边界、手动大文件校验、独占调用及 reviewer 装配。前端整合最新 develop 后，聊天引用、工具摘要与工具分组三组共 57 项通过，四个变更文件 ESLint 通过。
+
+真实模型通过正式 Sessions、工具与 Prompt，在独立 PostgreSQL、Redis、Elasticsearch 中完成三轮。主模型为 `deepseek/deepseek-v4-pro-thinking`，审阅模型为 `deepseek/deepseek-v4-pro`：
+
+| 场景 | 结果 | 耗时 |
+| --- | --- | --- |
+| 网页与知识库混合表格 | 一次 write，文件中的 11 个引用全部补全 | 109.78 秒 |
+| 受控错误编号 | 返回第 5 行第 32 列及第 3–7 行原文；作者一次 edit 修复并通过 | 17.72 秒 |
+| 原文审阅 | 实际读取正文及 OPTIMA 原文，识别将目标写成成果、温度与精度条件扩大、desc 失实 | 43.39 秒 |
+
+混合表格的最终聊天回复又给出了事实表格，但 raw final 和公开 final 都没有 citation，说明本次漏引发生在模型生成环节。reviewer 将未提到面积效率判为问题，受控句只陈述吞吐量和能效，没有穷尽所有指标的主张；结尾又称 desc 本身无误，与前文冲突。主助手转述保留了该多报。这些结果证明自动处理和受控返修可用，引用覆盖与审阅准确性尚未全面通过。
+
+返修输入明确要求使用 edit，不能由此推算模型自行选择工具的概率。Eval 使用 `pool_size=0`，宿主文件读写成功；容器刷新由真实集成测试覆盖。本次三轮不代表全库召回、所有角色或多次运行成功率，也未针对样例继续增加 Prompt 条款。
+
+表格问题已用真实产物复现：来源标题 `About DARPA | DARPA` 中的竖线使五列表格变为六列；desc 中的竖线也会影响原始 Markdown。统一补全函数将属性内的竖线编码为 `&#124;`，真实 Markdown 解析和前端 GFM 解析保留列数，DOCX/PDF 共享预处理能恢复原字符并放入表外脚注；后续 edit、verify 不会重复编码。前端也兼容历史完整标签的裸竖线标题；包含该实体的 URL 最终正确渲染为 `%7C`。该次导出验证覆盖共享预处理，没有重新生成完整 DOCX/PDF 二进制。
+
+正式补全函数的本地 SQLite 测量每组执行三次：10 个来源／10 个标签中位 2.08 ms；100 个来源／200 个标签中位 10.86 ms；100 个来源／2000 个标签中位 73.27 ms。测量不包含模型、文件保存和容器刷新。
+
+完整模型输入、Prompt、消息、文件、来源账本、表格与导出证据和性能结果保存在开发机主后端 `.test-impact/citation-auto-check-20261021/`。详细结果见其中 `citation-auto-eval/findings.md`，正式项目记录见 `docs/experience/benchmarking-application.md`。
+
+设计历史：人工调用工具方案见 `24e5266`、`ce2fccb`；此前自动接管方案经 `92080b7` 修订后复核通过，结论记录于 `161cee6`。2026-10-21 用户将本次范围收窄为 write/edit 的 Markdown 检查，bash 暂缓自动处理，并要求错误包含具体行号与原文片段。独立审阅 `725319d` 确认主流程可采用，要求补齐最终文本大小检查、公开投影状态并修正 DATGS 反馈事实和成本说明；修订后经原审阅者定向复核通过。
