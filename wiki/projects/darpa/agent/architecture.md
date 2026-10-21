@@ -57,6 +57,12 @@ sources:
   - id: benchmarking-welcome-style-implementation-20261021
     resource: git://darpa_fullstack/c9c30db0/frontend/components/agent-chat/agent-chat-page.tsx
     author: agent:jarvis
+  - id: benchmarking-welcome-title-implementation-20261021
+    resource: git://darpa_fullstack/4d3908d4/frontend/lib/agent/applications.ts
+    author: agent:jarvis
+  - id: benchmarking-welcome-heading-implementation-20261021
+    resource: git://darpa_fullstack/41201a1e/frontend/components/agent-chat/message-list.tsx
+    author: agent:jarvis
   - id: wait-agent-details-implementation-20261021
     resource: git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx
     author: agent:jarvis
@@ -182,7 +188,9 @@ sources:
 
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
 
-同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式，并批准实施。本人进一步要求去掉图标的圆形背景；欢迎图标使用 36px 独立绿色图形，无背景、圆角及内边距，与标题同行居中，说明文字单独排列。三条建议继续纵向展示，采用 12px 圆角、56px 最小行高、10px 行间距及绿色悬停、焦点样式。样式通过应用标记限定在 benchmarking，输入区继续使用原有 footer，标题、说明及建议文案保持原文。前端最终提交 `c9c30db0` 已合入开发机 `develop`，通过类型检查、Lint、19 项相关回归与生产构建，7000 前端及新版样式资源返回 200；未进行浏览器视觉验收。本次没有修改或重启后端。[本人要求与实施授权](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/c9c30db0/frontend/components/agent-chat/agent-chat-page.tsx)
+同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式，并批准实施。本人进一步要求去掉图标的圆形背景；欢迎图标使用 36px 独立绿色图形，无背景、圆角及内边距，与标题同行居中，说明文字单独排列。三条建议继续纵向展示，采用 12px 圆角、56px 最小行高、10px 行间距及绿色悬停、焦点样式。样式通过应用标记限定在 benchmarking，输入区继续使用原有 footer，说明及建议文案保持原文。前端样式提交 `c9c30db0` 已合入开发机 `develop`，通过类型检查、Lint、19 项相关回归与生产构建，7000 前端及新版样式资源返回 200；未进行浏览器视觉验收。本次没有修改或重启后端。[本人要求与实施授权](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/c9c30db0/frontend/components/agent-chat/agent-chat-page.tsx)
+
+同日后续本人确认欢迎页标题改为「对标镜鉴」，与 simulator 入口名称一致，并采纳 28px 字号、36px 行高，沿用原有字重。标题样式通过应用标记限定在 benchmarking；下方说明、三条建议及布局沿用现有版本。文案提交 `4d3908d4` 与字号提交 `41201a1e` 已合入开发机 `develop`。[本人确认](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[文案实现](git://darpa_fullstack/4d3908d4/frontend/lib/agent/applications.ts)，[字号实现](git://darpa_fullstack/41201a1e/frontend/components/agent-chat/message-list.tsx)
 
 同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
@@ -225,7 +233,9 @@ sources:
 
 本轮暂停图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
 
-表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。同日进一步提出统一绝对路径，要求模型 Prompt 增加 few-shot，并明确告知模型由系统转换 Markdown 为 PDF/DOCX、自动嵌入图片；具体地址约定、场景示例和渲染接入前提见[图表输出规范草稿](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。上述输出规则尚未接入正式 Prompt 或实施。
+表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。同日进一步提出统一绝对路径，要求模型 Prompt 增加 few-shot，并明确告知模型：用户可通过已有下载按钮将 Markdown 下载为 PDF/DOCX 等格式，系统自动嵌入图片；模型负责生成规范的 Markdown，无需执行格式转换。具体地址约定、场景示例和渲染接入前提见[图表输出规范草稿](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。上述输出规则尚未接入正式 Prompt 或实施。
+
+本人要求排查规则冲突与冗余后，审阅后端 `develop@7429a68c`，确认现行共享 Prompt、writer、数据分析与绘图角色、相关 Skill 仍要求相对路径，数据分析角色还要求 Markdown 表格；`write` 工具说明要求把返回的相对路径直接用于文件链接。草稿重组为系统能力、5 条输出规则和 5 组 few-shot，并列明共享正文的归属及旧条款替换位置。完整审阅保存在上述草稿页，本轮未改动 DARPA 运行配置。
 
 #### 面向用户的文件阅读器（2026-10-21）
 
