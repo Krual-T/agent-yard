@@ -1,7 +1,7 @@
 ---
 type: Note
 title: "DARPA Agent 模型配置与思考展示"
-description: "2026-10-20 Flash max、写作 Pro max、绘图 GLM low 与 view_image 调整已提交 PR #37；尚未合并部署"
+description: "Flash max、写作 Pro max、绘图 GLM low 与 view_image 调整已由 PR #37 合入 main；部署状态需按实例核实"
 status: stable
 generated:
   by: process:codex
@@ -62,7 +62,7 @@ Jarvis 从本人给出的绘图强度选项中选择 `low`：GLM-5.3-Flash 官�
 
 DeepSeek Flash 支持 `view_image` 工具消息中的图片。[Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/)明确列出多模态 tool content。当前锁定的 `langchain-deepseek 1.1.1` 会把工具内容块序列化为普通 JSON 字符串；本次在请求编码时恢复含 `image_url` 的内容块数组，保留调用 ID、文字、图片顺序和原始历史消息。真实 API 已验证直接传递工具图片及 checkpoint 续接。
 
-实现位于开发机工作树 `/home/tsk/projects/worktrees/darpa/agent-model-thinking/darpa_fullstack/darpa_backend` 的 `dev/agent-model-thinking`，提交为 `9d01f7ae`，基于中央 `main@8e4ea59e`。分支已推送，[PR #37](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/37) 指向 `main`，无合并冲突，平台状态为待合入（`TO_BE_MERGED`），供本人审阅；尚未合入或部署，开发机运行版本仍以实际进程为准。PR 链接与配置说明已发送到本人飞书。
+实现位于开发机工作树 `/home/tsk/projects/worktrees/darpa/agent-model-thinking/darpa_fullstack/darpa_backend` 的 `dev/agent-model-thinking`，提交为 `9d01f7ae`，基于中央 `main@8e4ea59e`。[PR #37](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/37) 已合入 `main`，合并提交为 `0e957890`；2026-10-21 的[PR 核查](../../../research/darpa/2026-10-21-pr-merge-audit.md)确认当前远程主线包含这一结果。PR 链接与配置说明已发送到本人飞书；各实例的部署与运行版本仍需实际查询。
 
 提交与推送门禁均通过，每轮包含 48 项治理测试与 669 项业务回归。真实供应商测试另有 7 项通过：Flash / Pro 的流式与非流式两轮工具计算、Flash / GLM 的双图识别与 checkpoint 续接、Flash 非思考结构化标题生成。供应商可以省略某次调用的思考文本，测试比较实际接收到的思考与 checkpoint 保存内容，且检查工具结果、图片内容与用量。
 
