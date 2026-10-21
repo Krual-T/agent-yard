@@ -8,6 +8,9 @@ generated:
   by: agent:jarvis
   at: 2026-10-20T13:43:00+08:00
 sources:
+  - id: hhu-trigger-recovery-candidate
+    resource: conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb
+    author: agent:jarvis
   - id: switcher-and-apple-menu-validation
     resource: command://local/2026-10-20-kde-switcher-and-apple-menu-validation
     author: system:local
@@ -282,11 +285,19 @@ KDE Plasma 5.27 的 X11 后端只管理枚举到的第一个触控板；本机 `
 | Chrome / ChatGPT 钱包 | 初次检查时应用按 KDE 环境请求尚未创建的 KWallet，原凭据仍在 GNOME Keyring。本人已创建有密码保护的 `kdewallet`，13 条旧凭据与 Chrome / Chromium 原生密钥位置已迁入，默认 Secret Service 已由 KWallet 接管。 | Chrome / ChatGPT 的持久启动入口已固定为 `kwallet5`；Chrome 保存密码与 Cookie 解密通过，并已启动原 Profile 2。ChatGPT 当前进程保持运行，重启后登录状态仍待验收。详见下方“凭据迁移结果”。 |
 | Fcitx 5 / Rime | 原生 Fcitx 5、Rime 已加载，Qt 5/6、GTK 2/3/4 模块及图形会话变量齐全。用户启动目录另有 `org.fcitx.Fcitx5.desktop`，调用已卸载的 Flatpak `org.fcitx.Fcitx5`，每次登录报 `not installed`；实际工作的入口是 `fcitx5.desktop`。 | 已备份并为残留 Flatpak 启动项设置 `Hidden=true`，保留原生入口及 Rime 词库、方案。2026-10-20 已在 Qt 临时文档中验收中文候选和提交，详见上方全面对标状态；其他应用未据此逐一认定通过。 |
 | Snap 主题提示 | Snapd 查询显示 GTK `Breeze`、鼠标 `breeze_cursors`、声音 `freedesktop` 均为 `installed`；图标 `breeze`、`breeze-dark` 为 `available`，尚未安装。09:18 的补装尝试返回 `access denied`，09:33 切换深色图标后再次提示缺失。 | 补装 `icon-theme-breeze`，随后检查 Firefox 等 Snap 的 `icon-themes` 内容连接及主题 API；该包已通过 Snapd 商店查询确认存在、使用 strict confinement。主要影响 Snap 外观。 |
-| HHU 自动登录 | `hhu-login.timer` 已启用，启动约 2 分钟后及每约 10 分钟检查；NetworkManager dispatcher 在目标无线连接建立时触发同一服务。09:35 左右只读网关检查到登录成功页；10:09:48 唤醒后，既有服务实际重新提交认证并记录 `Login successful!`、退出码 0。 | 功能验证通过，保留现有 timer + dispatcher。`hhu-login.service` 是 oneshot，执行后 `inactive` 正常；停用的 `hhu-monitor.service` 不表示当前触发链失效。本轮未人为断网、注销校园网或重跑登录。 |
-| HHU 文件权限 | `/etc/hhu-login/config.sh` 包含认证变量，权限为 `0644`，其他本机账号可读；`/etc/hhu-login` 及登录脚本归普通用户所有，root 服务执行该可写脚本。检查只确认变量名与权限，未读取凭据值。 | 把目录、脚本及配置的所有权收归 root，配置限制为 `0600`；目录权限要同时收紧，避免只修改文件后仍可被目录所有者替换。保留 dispatcher 可提取目标 SSID 的运行方式并验证服务成功。属于既有权限问题，无法归因为本次 KDE 安装。 |
+| HHU 自动登录 | 2026-10-19，timer 与连接建立事件可用，10:09:48 唤醒后实际认证成功。2026-10-21 复查仍运行每约 10 分钟的 timer，dispatcher 仅处理固定接口的 `up`；09:11 连接后约 2 秒认证成功。 | 连接触发并非一直失效；认证中途过期与首次失败的恢复覆盖不足。已准备事件补充、30 秒兜底及有限重试的候选，尚未安装，详见下节。`hhu-login.service` 为 oneshot，执行后 `inactive` 正常；旧 monitor 继续停用。 |
+| HHU 文件权限 | 2026-10-21 复查：认证配置仍为 `0644`，登录目录及脚本仍归普通用户所有，root 服务会执行该脚本。 | 候选安装器将目录、脚本及配置收归 root，配置限制为 `0600`、目录为 `0700`，并保留原权限用于恢复。系统权限尚未修改；这是既有问题，未归因为 KDE 安装。 |
 | ChatGPT 自启动 | 原菜单入口带有本人要求的 `CODEX_CLI_PATH`，自启动入口曾缺少该覆盖。 | 两个入口现均保留 `/home/Shaokun.Tang/.local/bin/codex` 的 CLI 覆盖并使用 `--password-store=kwallet5`；当前进程未重启，实际后端可执行路径和版本仍需重启后验收。 |
 
 钱包选择机制见 [Chromium 官方文档](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md)。Snap 弹窗的检测和安装行为见 [Canonical 主题监测代码](https://github.com/canonical/snapd-desktop-integration/blob/main/src/sdi-theme-monitor.c)。
+
+### HHU 触发与失败恢复候选
+
+2026-10-21，本人反馈这台电脑的 HHU 自动登录触发不够好。检查确认原服务总超时仅 10 秒，而 SSID 查询、门户查询与登录请求各自最多使用 5 秒；SSID 查询默认可能触发扫描。当前证据能说明配置存在等待较长、恢复事件不足和时间预算不匹配的问题，尚不能判定本人遇到的具体一次故障原因。[本轮排查](conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb)
+
+候选保留已有校园认证协议，复用 dispatcher、service、timer：连接建立、IPv4 租约更新、连接重新应用及 `PORTAL`／`LIMITED` 状态变化均可触发；每次检查结束约 30—31 秒后兜底；最多 3 次尝试，间隔 2、5 秒。仅在目标 SSID 且门户要求认证时提交，明确拒绝后暂停提交 5 分钟，已在线时只探测。实现、安装与恢复入口见 [HHU 脚本说明](../../scripts/hhu-login/README.md)。
+
+10 项隔离测试、Bash 语法和 systemd 配置检查通过；候选在真实校园 Wi-Fi 的只读检查确认门户已认证。没有主动断网、注销校园认证、挂起电脑或安装系统文件，真实重新认证与长期恢复效果尚待安装后验收。`sudo -n` 当前需要密码；系统变更待本人确认和管理员认证。安装器会备份四个原文件、权限及 timer 状态，保留当前凭据内容，并提供恢复入口；安装与恢复尚未实机执行。
 
 ## GNOME 卸载与配置接续方案
 

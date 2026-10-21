@@ -1,0 +1,17 @@
+#!/bin/bash
+# Dispatch only; the service checks the actual SSID without a Wi-Fi scan.
+set -u
+case "${2:-}" in
+    up|dhcp4-change|reapply) ;;
+    connectivity-change)
+        case "${CONNECTIVITY_STATE:-}" in
+            PORTAL|LIMITED) ;;
+            *) exit 0 ;;
+        esac
+        ;;
+    *) exit 0 ;;
+esac
+
+# connectivity-change has an empty interface and no CONNECTION_ID.
+# Let systemd keep ownership of the job after this dispatcher exits.
+exec systemctl --no-block start hhu-login.service

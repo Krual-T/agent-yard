@@ -1,0 +1,14 @@
+[Unit]
+Description=Hohai University portal login and recovery
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/etc/hhu-login/hhu-login.sh
+TimeoutStartSec=90s
+RuntimeDirectory=hhu-login
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+UMask=0077
