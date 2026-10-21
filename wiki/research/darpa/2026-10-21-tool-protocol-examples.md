@@ -37,6 +37,10 @@ sources:
 
 无 `content` 的对象显示为文字。工具详情的展开入口与对象内容入口分别处理。智能体继续使用原生 `agent_id`；消息投递的字符串字段 `delivery` 与对象的交付物标记各有原有语义。
 
+展示保持已有样式。技能读取、普通文件操作和文件搜索使用单行展示；文件名称保留内容入口，技能名称使用文字。阅读行数及分页位置留在业务字段中，不追加到工具摘要。其他样式调整须先与本人讨论。
+
+本人明确允许自行删除试用期旧会话，要求本次不编写历史兼容转换。旧记录中只有 `input.file_path` 的空白阅读摘要属于历史格式问题，不修改会话数据。新会话的 Skill 名称与分类由启动时完成的 `SkillManager.validate_all()` 保证；coordinator 创建 projector 时必须能读取已加载的 Skill 注册表。
+
 ## 文件、命令与图片
 
 ### 1. read
@@ -58,7 +62,7 @@ sources:
 }
 ```
 
-**render 示例：**已阅读《调研笔记》；详情说明本次读取 20 行，还有内容可继续读取。名称打开文件，正文不进入工具公开结果。
+**render 示例：**已阅读《调研笔记》。单行展示，点击名称打开文件。
 
 Skill 分支：
 
@@ -73,7 +77,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已阅读“资料研究”技能。名称为文字，按明确分类参与准备过程展示，不计入业务资料阅读数量。
+**render 示例：**已阅读“资料研究”技能。单行文字，没有展开入口；按明确分类参与准备过程展示，不计入业务资料阅读数量。
 
 失败分支：
 
@@ -142,7 +146,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已查找调研资料，找到 2 个文件。这里的数量只表示本次搜索结果，搜索表达式和原始路径列表继续隐藏。
+**render 示例：**已查找「调研资料」相关文件 · 找到 2 项。这里的数量只表示本次搜索结果，搜索表达式和原始路径列表继续隐藏。
 
 Skill 分支：
 
@@ -166,7 +170,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已查找预算相关内容，在 2 个文件中匹配 5 次。计数含义由后端明示的 `output_mode` 确定：`count` 为匹配次数，`content` 为命中行数，`files_with_matches` 为文件数。截断时只描述实际返回范围。
+**render 示例：**已搜索「预算」相关内容 · 找到 5 项。摘要保持原有数量文案；计数含义由后端 `output_mode` 确定，截断时显示“至少”。
 
 Skill 分支：
 
@@ -393,7 +397,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已阅读《项目说明》；本次读取 40 行，可继续读取。点击名称打开知识资料，前端直接使用知识库和文档 ID。
+**render 示例：**已阅读《项目说明》。点击名称打开知识资料，前端直接使用知识库和文档 ID。
 
 ### 16. search_darpa_knowledge
 
@@ -463,7 +467,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已查看“项目甲”的 2 个关联条目，仍有更多结果。这里是关联对象查询，可同时返回文档、公告或项目；前端按 `type/category` 展示，不把两个条目统称为两份文档。`truncated` 来自各组实际的 `has_more`。
+**render 示例：**已搜索相关资料 · 找到 2 项相关结果。详情按 `type/category` 展示关联对象，`truncated` 来自各组实际的 `has_more`。
 
 ### 19. persona_search_reference
 
@@ -507,7 +511,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**已阅读《人物工作方法》，包含 1 条公开出处，还有内容可继续读取。`reference` 是本次读到的人物资料，`sources` 是其中引用的出处。人物包文件不在会话 Workspace 中，所以没有 `file_id`；网页出处可以打开。`matches:0` 是原共用投影的保留值，不用于判断阅读成败。
+**render 示例：**已阅读《人物工作方法》。`reference` 是本次读到的人物资料，`sources` 是其中引用的出处。人物包文件不在会话 Workspace 中，所以没有 `file_id`；网页出处可以打开。`matches:0` 是原共用投影的保留值，不用于判断阅读成败。
 
 ## 智能体协作
 
@@ -553,7 +557,7 @@ Skill 分支：
 }
 ```
 
-**render 示例：**本次等待已超时，研究员仍在执行。`reason` 也可为 `completed` 或 `message`；正常等待结束沿用现有仅在展开过程查看的规则。超时不等于任务失败或完成。
+**render 示例：**等待结束 · 1 个子智能体。`reason` 也可为 `completed` 或 `message`；正常等待结束沿用现有仅在展开过程查看的规则，展开后读取智能体的实时状态。到达等待时限不等于任务失败或完成。
 
 ### 24. cancel_agent
 
@@ -877,7 +881,7 @@ Skill 分支：
 | 智能体列表、等待 | `agents` | 保持既有摘要规则 | `kind:"agents"` |
 | 提问、任务板 | 原专用结构 | 保持专用结构 | 沿用专用交互 |
 
-`detail_available` 由已保存的实际详情生成。`detail_kind` 沿用现有类别，并为 Wiki 问题补充 `issues`；后端 `ToolDetailsResponse`、前端 `ToolDetailsPage` 和问题条目展示已同步更新。以第 1 项为例，聊天实际收到的 `ToolExecutionPayload` 为：
+`detail_available` 由已保存的实际详情生成。前端保持文件类结果单行展示，即使接口提供 `kind:"files"` 详情也不增加展开入口；技能始终单行展示。`detail_kind` 沿用现有类别，并为 Wiki 问题补充 `issues`；后端 `ToolDetailsResponse`、前端 `ToolDetailsPage` 和问题条目展示已同步更新。以第 1 项为例，聊天实际收到的 `ToolExecutionPayload` 为：
 
 ```json
 {
@@ -930,5 +934,7 @@ Skill 分支：
 - 本轮开发服务更新使用前端 `054c31e7`、后端 `16d820d2`，前端 Build ID 为 `VFoMtctPJ4pD7QulsZiTY`。通过统一 service 入口更新两端，API、业务 worker、维护 worker 与调度器就绪；`7000/login`、`7006/docs` 和 `7006/openapi.json` 均返回 200。
 
 两个临时工作树已回收，两库的 `codex/tool-object-refs` 分支及提交均保留。
+
+后续展示修复已合入开发机 `develop`。前端 [PR #21「统一工具对象展示与内容入口」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/21) 使用分支 `user/tangshaokun/20261021_refactor_tool_object_refs`，目标为 `main`，提交 `3045faf4`。PR 范围保留 main 已有界面，52 项工具展示、分组及消息列表测试、TypeScript 和相关 ESLint 通过；开发分支整合后的 58 项相关检查及 TypeScript 通过。
 
 尚未进行浏览器交互或视觉验收。行内引用的字号、行高、基线与纵向 padding 已完成代码调整，实际视觉效果仍需在正常浏览器中查看。

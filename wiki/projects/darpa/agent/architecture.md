@@ -220,7 +220,7 @@ sources:
 
 后端通过 `EventProjector`、各工具 `ToolProjector` 及公开筛选链提供共同引用：`label`、`category`、可选 `key`、可选 `content`。内容定位支持 Workspace 文件、网页及知识资料；Skill 分类来自当前角色的挂载与注册配置，不提供内容入口，也不计为业务资料阅读。仅成功 write/edit 交付文件提供 `delivery:true`。各工具仍保留明确的业务字段，Cell 执行状态及智能体任务状态继续由现有位置表达。
 
-前端覆盖 34 个 Harness 工具和 3 个 benchmarking 工具，复用 `{ presenter, View }` 注册与专用交互。完整公开结果保存到既有存储，聊天预览最多四项，详情按需分页，并增加 Wiki 问题详情。引用继承字号、行高和基线，移除纵向 padding；文件按 `file_id` 打开，知识资料按明确 ID 打开。Wiki 阅读使用实际返回片段数，排队消息显示已提交，等待超时明确显示超时。
+前端覆盖 34 个 Harness 工具和 3 个 benchmarking 工具，复用 `{ presenter, View }` 注册与专用交互。完整公开结果保存到既有存储，聊天预览最多四项，资料详情按需分页，并增加 Wiki 问题详情。引用继承字号、行高和基线，移除纵向 padding；文件按 `file_id` 打开，知识资料按明确 ID 打开。Wiki 阅读使用实际返回片段数，排队消息显示已提交，等待展示遵循前述等待记录规则。本人要求保持已有样式，技能及文件操作使用单行展示，阅读行数不显示；其他样式调整先讨论。
 
 实现保留 `EventProjector` 和 `ToolProjector` 命名，前端 View 负责 render。全部协议、边界示例、最终提交与验证状态集中维护在[37 个工具公开协议示例](../../../research/darpa/2026-10-21-tool-protocol-examples.md)。
 
