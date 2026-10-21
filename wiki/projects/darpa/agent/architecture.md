@@ -264,6 +264,8 @@ sources:
 
 实现保留 `EventProjector` 和 `ToolProjector` 命名，前端 View 负责 render。全部协议、边界示例、最终提交与验证状态集中维护在[37 个工具公开协议示例](../../../research/darpa/2026-10-21-tool-protocol-examples.md)。
 
+同日按本人后续要求，完成 PR #43 前后全部 37 个工具的返回信息核对，并区分模型原始结果与前端公开结果。项目／公告正文入口、KB ID 的用途和模型可见性、suggested_path 的展示取舍，以及评测证据范围统一见[工具返回完整性审查](../../../research/darpa/2026-10-21-tool-return-completeness-audit.md)。该记录也保留后续扁平来源行修复的待合入状态。
+
 ### 共享消息导航（2026-10-20）
 
 汤少坤要求把截图中的对话导航做成底座能力，通用 Agent、对标应用和平行对话共同生效，并明确这是开发架构的要求。[本人要求](conversation://codex/01a1577f-37d1-7003-b583-6a1552b248a1)

@@ -72,6 +72,7 @@
 * [DARPA 本批 PR 顺序交付与 develop 一致性验证](2026-10-21-pr-main-sequence.md) - 固定前端 f2325479、后端 e4e89838；保留 6 条前端与 5 条后端 PR 的整合历史，按普通 merge 验证最终文件一致
 * [DARPA 前后端 PR 冲突、依赖与提交流程核查](2026-10-21-pr-merge-audit.md) - 2026-10-21：以固定 develop 验收提交作为 main 发布目标；开发入口与 generate-pr 已加入依赖顺序、累计合并和文件一致性检查
 * [DARPA 改后全部工具协议与展示示例](2026-10-21-tool-protocol-examples.md) - 37 个工具的改后公开输入、完整结果与 render 示例，包含 Skill、部分失败、等待和专用交互
+* [DARPA PR 43 前后 37 个工具返回信息完整性审查](2026-10-21-tool-return-completeness-audit.md) - 逐项对照模型结果与前端公开协议；项目和公告均缺正文入口，suggested_path 按用户要求无需展示，另核实 KB ID 与评测证据范围
 * [Benchmarking 代码结构与接口设计](benchmarking-code-design-20261014.md) - 研究记录：Benchmarking 代码结构与接口设计；适用日期与验证范围见正文
 * [Benchmarking 主 Prompt、Skill 与应用上下文职责](benchmarking-instruction-responsibilities-20261014.md) - 研究记录：Benchmarking 主 Prompt、Skill 与应用上下文职责；适用日期与验证范围见正文
 * [Benchmarking 基本版：模块与工具改动方案](benchmarking-mvp-plan-20261014.md) - 研究记录：Benchmarking 基本版：模块与工具改动方案；适用日期与验证范围见正文
