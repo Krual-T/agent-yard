@@ -33,6 +33,12 @@ sources:
   - id: agent-reference-wait-display-20261021
     resource: git://darpa_fullstack/4973aa81/frontend/components/agent-chat/tool-presenter.ts
     author: agent:jarvis
+  - id: owner-wait-agent-details-20261021
+    resource: conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa
+    author: human:tang-shaokun
+  - id: wait-agent-details-implementation-20261021
+    resource: git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx
+    author: agent:jarvis
   - id: knowledge-reader-continuous-scroll-20261021
     resource: git://darpa_fullstack/f70c451e/frontend/components/document-reader/pdf-reader.tsx
     author: agent:jarvis
@@ -155,13 +161,15 @@ sources:
 
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
 
-同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；行内不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
+同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
+
+同日本人批准等待详情的可视化方案并要求实施：等待摘要显示子智能体人数，名称集中在展开后的紧凑无边框列表中；每行使用已有 A 单人图标，右侧显示当前状态，完成状态沿用主题绿色。任务说明通过悬停或键盘聚焦查看，名称继续按真实 ID 跳转。详情根据公开输入中的目标 ID 与会话当前目录生成，历史等待记录也显示当前状态。前端实现 `83d46837` 已合入开发机 `develop`。[本人批准的预览与实施要求](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx)
 
 ### 工具执行过程与资料展示
 
 2026-10-16，本人要求单工具在执行中也说明具体对象，并确认“正在等待〈资料调研专家 A〉完成工作”的文案。文件显示公开文件名，知识资料显示授权后取得的标题，搜索显示公开主题，命令显示业务用途；失败和停止保留对象，批量部分成功只用成功资料作为代表。此摘要由 `ToolPresenter` 共用，独立工具行、展开内容和并发轮播保持相同语义。标题通过现有 Cell 更新并保留到历史，使用现有数据库结构。字段、示例与实施状态见[单工具具体对象记录](../../../research/darpa/2026-10-16-tool-group-summary-design.md#单工具的具体对象2026-10-16)。[本人确认](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
 
-后端实时和历史返回紧凑摘要，展开后才通过授权详情接口分页读取，每页 20 条；内部 prompt、协作通信正文及原始日志不进入普通客户端。文件保留既有公开路径和预览能力。网页图标只从已授权来源站点读取固定 `favicon.ico`，限制公共 IP、大小、超时及并发，缓存后提供；失败显示通用网站图标。2026-10-20 核查时，主会话历史已使用每页三轮的分页读取；未提供分页回调的消息列表按最近 20 轮分段挂载。
+后端实时和历史返回紧凑摘要，资料等完整结果在展开后通过授权详情接口分页读取，每页 20 条；内部 prompt、协作通信正文及原始日志不进入普通客户端。文件保留既有公开路径和预览能力。网页图标只从已授权来源站点读取固定 `favicon.ico`，限制公共 IP、大小、超时及并发，缓存后提供；失败显示通用网站图标。2026-10-20 核查时，主会话历史已使用每页三轮的分页读取；未提供分页回调的消息列表按最近 20 轮分段挂载。
 
 首次工具展示改造完成时，开发环境运行前端 `d146b74c`、后端 `560f5b93`，两个 HTTP 入口正常；后续工作区和启动修复版本见相应记录。前端 16 项行为测试、TypeScript、相关 ESLint 和生产构建通过；后端门禁 governance 44 passed、业务 557 passed／5 deselected。真实页面已验证：回复中上滑暂停、仅手动滑到底部就恢复并持续跟随到结束；圆形按钮省略号 hover 变箭头；连续工具折叠、同类型双智能体分别跳转、文件预览、稿件检查摘要，以及历史来源 20+16 分页。当次开发机外网站点 DNS 解析超时，真实网页图标验收确认的是通用图标回退；沙箱命令调用也返回不可用，文件读写与稿件检查正常。这两项环境现象不视为全功能通过。图片用途分类仍缺少可靠字段，保留公开图片引用。
 

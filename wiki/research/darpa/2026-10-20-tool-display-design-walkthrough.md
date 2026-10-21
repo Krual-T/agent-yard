@@ -38,6 +38,24 @@ sources:
 
 2026-10-20 必要性复核已回到源码核对：`ToolOutcome`、`ToolGroupContribution`、等待及停止 Presenter 已存在；公开 output 已支持完整保存、有限摘要和详情分页。这些现有归属足以承担动作、结果和存储职责。下方完整协议保留为此前的可行性推演记录，当前实施建议以本节为准。此前独立复审确认的是候选结构自洽，本次独立必要性复核支持本节的较小改动范围。本轮尚未修改 DARPA 实现或进行真实运行验证。
 
+## 业界做法对照（2026-10-21）
+
+本轮查证回应“工具集合 A 映射到展示模式集合 B 是否属于好的设计模式”。结论是：工具级适配与可复用展示组件有明确官方实践；这些资料不足以支持“所有工具的业务结果都应属于一个预先穷举、封闭的 B 集合”。B 更适合表示可组合、可扩展的展示能力，工具保留各自明确的业务 schema。
+
+| 官方资料 | 实际做法 | 对本方案的启示 |
+| --- | --- | --- |
+| [Vercel AI SDK：Generative User Interfaces](https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces) | 工具返回业务数据，客户端按工具类型及调用状态选择 React 组件；天气与股票工具分别向 Weather、Stock 组件传递各自结果 | 工具结果与 UI 通过适配关联，不要求先统一全部业务输出 |
+| [assistant-ui：Tool UI](https://www.assistant-ui.com/docs/tools/tool-ui)、[工具总览](https://www.assistant-ui.com/docs/tools) | toolkit 按工具登记 render，已有后端工具可只注册展示；没有专用 UI 时使用 ToolFallback | 复用组件、工具注册与默认展示可以并存；复杂工具可以保留专用交互 |
+| [MCP 工具协议（2025-11-25）](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) | content 提供文本、图片、资源链接等通用内容类型，structuredContent 和各工具的 outputSchema 承载业务结果；协议不规定特定用户交互模型 | 共享资源原语与独立业务 schema 可以分开设计；MCP 本身不是统一工具界面的规范 |
+| [A2UI：Catalogs](https://a2ui.org/concepts/catalogs/)、[Renderers](https://a2ui.org/reference/renderers/) | Agent 生成匹配组件目录的 UI 描述，客户端映射到实际组件；目录可扩展，也可对应应用已有设计系统 | “展示集合 B”可以成为独立协议，但此时还需要校验、渲染和交互生命周期；目录并非永久封闭 |
+
+以下是结合 DARPA 现状作出的工程判断，不是上述项目对 DARPA 的直接建议：
+
+- 共享对象引用、状态组件、列表和文件卡片有实际消费者，值得复用。一个工具可以组合多个展示组件，多个工具也可以复用同一组件；新增工具仍可能需要适配。
+- 文件数、命中行数和替换次数不能为了统一而丢失区别。Cell 执行状态已有归属，不应在 display 中再复制一套；工具特有交互也不应依赖通用组件不断增加专属开关。
+- 当前没有让 Agent 动态编排整块界面的需求，因此无需引入 A2UI，或自行建设布局语言与解释器。后端驱动 UI 本身有合理应用场景，这里需要控制的是当前投入范围。
+- 本项目继续采用本页“当前建议与适用边界”：统一真实对象引用，保留各工具业务结果，复用 Presenter、状态、分组和详情链，补已确认的数据缺口。此次查证补充设计依据，不构成实施授权，也不代表 37 个工具的候选字段已经获得行业背书。
+
 ## 实际覆盖范围
 
 后端当前有 34 个 Harness 工具与 3 个 benchmarking 应用工具，共 37 个注册工具。每个角色运行时选择其中的子集。前端目前有 26 个当前工具的专用注册，另有 4 个历史名称。`get_search_results` 与 10 个 `wiki_*` 工具采用通用展示；Wiki 的许多语义字段在当前公开筛选中丢失。
