@@ -6,6 +6,10 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: frontend-figure-table-pr-20261021
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/20
+  - id: backend-figure-table-pr-20261021
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/42
   - id: implemented-output-format-20261021
     resource: git://darpa_backend/558f6c78/app/modules/agent/harness/prompts/shared/zh/output_format.md
     author: agent:jarvis
@@ -160,3 +164,18 @@ sources:
 开发机补装的 PDF 表格依赖为 CTAN `mdwtools` 中的 `footnote.sty`，安装在 `/home/tsk/texmf/tex/latex/mdwtools/`。其他部署环境需要提供该包或 `footnotehyper.sty`。
 
 图片放大仍按本人安排暂缓，待办和已有草稿状态见 [Agent 架构记录](../../projects/darpa/agent/architecture.md#图片放大待办与题注讨论2026-10-21)。
+
+## 2026-10-21 PR 交付
+
+按本人“提个 PR”的要求，前后端分别从 `origin/main` 创建 `user/tangshaokun/20261021_feat_figure_table_output` 审阅分支，目标均为 `main`。前端基线为 `5b1b2e67`，后端基线为 `0a01dadf`；PR 保留 `main` 的文件读取接口和角色模型配置。
+
+- [前端 PR #20：统一图表题注与 Markdown 行内链接展示](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/20)，提交 `8bdb4baa`。
+- [后端 PR #42：统一图表输出 Prompt 与 PDF/DOCX 导出](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/42)，提交 `9fce43a1`。
+
+两个 PR 已互相链接，读取确认状态为 `TO_BE_MERGED`，尚未合并。适配 `main` 时，将消息列表中的引用转换统一交给 `WorkspaceMarkdown`，实际 `MessageList` 组件回归验证了 HTML 表格内的来源链接。
+
+PR 前端通过 113 项检查、TypeScript 和变更文件 ESLint。真实后端会话集成的 10 个内部场景有 9 个通过；问答恢复返回 503。现有 fixture 只加载 DeepSeek 凭据，`main` 的绘图角色使用 `zhipu/glm-5.3-flash`；使用相同配置直接创建该模型也报告缺少凭据。这一未通过项已写入前后端 PR。
+
+PR 后端提交及最终推送门禁均通过 governance 48 项、业务 742 项，10 项外部测试按规则排除。首次推送时，8 核开发机的 I/O 等待达到 81%–84%，FAQ 导入、服务启动和沙箱健康检查出现超时或未就绪；负载降低后，三项定向复验及完整推送门禁均通过，代码和测试阈值未改动。此前开发分支的模型效果验证不计作本 PR 的 `main` 角色模型实测。
+
+PR 信息、推送日志、定向复验及前端集成日志保存在开发机主后端 `.test-impact/figure-table-output-pr/`，不进入 Git。两个 PR 工作树已回收，分支和提交保留。
