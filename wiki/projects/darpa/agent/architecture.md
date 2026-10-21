@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-benchmarking-subagent-icons-20261021
+    resource: conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d
+    author: human:tang-shaokun
   - id: knowledge-reader-continuous-scroll-20261021
     resource: git://darpa_fullstack/f70c451e/frontend/components/document-reader/pdf-reader.tsx
     author: agent:jarvis
@@ -121,6 +124,14 @@ sources:
 | 会话展示层 | 助手说明与后续工具构成执行段；每个 turn/revision 完整结束时自动收起本轮过程一次，保留用户消息与最后完整执行段；连续工具超过 3 个单独折叠，进行中摘要循环轮换 |
 
 智能体实例来自现有 agents 与历史委派关联，不依赖工具行挂载；当前状态只读 agents，旧子时间线不覆盖新一轮状态。工具调用结束与智能体任务结束分别表达，等待超时不显示为任务成功，停止处理中与确认停止区分。
+
+### 对标与子智能体图标（2026-10-21）
+
+汤少坤选定 benchmarking 图标候选 A「双六边形相连」（iconfont 36539973），用于对标镜鉴入口、对话页头和欢迎区；simulator 入口沿用其他卡片的绿色，从卡片继承颜色。子智能体选定 A「简洁肩线」：概览标题、概览入口和工作区标签使用双人图标（19877120），委派操作、单个成员和子会话标题使用单人图标（4266192），采用统一中性色。[本人选择与颜色要求](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
+
+本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
+
+### 工具执行过程与资料展示
 
 2026-10-16，本人要求单工具在执行中也说明具体对象，并确认“正在等待〈资料调研专家 A〉完成工作”的文案。文件显示公开文件名，知识资料显示授权后取得的标题，搜索显示公开主题，命令显示业务用途；失败和停止保留对象，批量部分成功只用成功资料作为代表。此摘要由 `ToolPresenter` 共用，独立工具行、展开内容和并发轮播保持相同语义。标题通过现有 Cell 更新并保留到历史，使用现有数据库结构。字段、示例与实施状态见[单工具具体对象记录](../../../research/darpa/2026-10-16-tool-group-summary-design.md#单工具的具体对象2026-10-16)。[本人确认](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
 
