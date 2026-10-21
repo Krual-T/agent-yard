@@ -12,6 +12,12 @@ sources:
   - id: owner-benchmarking-visual-experts-20261021
     resource: conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54
     author: human:tang-shaokun
+  - id: deepseek-vision-guide-20261021
+    resource: https://api-docs.deepseek.com/zh-cn/guides/vision/
+    author: organization:deepseek
+  - id: image-input-live-reproduction-20261021
+    resource: command://ssh/fayu-dev-tsk/2026-10-21-darpa-image-api-repro
+    author: agent:jarvis
   - id: benchmarking-visual-experts-implementation-20261021
     resource: git://darpa_backend/7429a68c/app/modules/agent/applications/benchmarking/assistants/main/definition.py
     author: agent:jarvis
@@ -424,12 +430,18 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 
 #### 绘图子智能体错误排查（2026-10-21）
 
-“低功耗边缘AI技术选型报告”会话 `ec9b309c-915b-4364-a9bd-bb7237d9774c` 已实际调用两个新增专家。绘图子会话为 `7a78afbf-afb1-5a11-a795-3ac1f97b6ddf`，角色 `builtin/diagram_designer`，任务“绘制四方向技术路线关系图”；数据分析子会话为 `50aa871c-aa5f-5064-bf4f-4c0cc79ad814`。本轮通过公开 Cell、原始 checkpoint、后端日志、源码与只读镜像检查排查，未修改运行代码或重启服务。[用户指定会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=ec9b309c-915b-4364-a9bd-bb7237d9774c)，[排查会话](conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54)
+“低功耗边缘AI技术选型报告”会话 `ec9b309c-915b-4364-a9bd-bb7237d9774c` 已实际调用两个新增专家。绘图子会话为 `7a78afbf-afb1-5a11-a795-3ac1f97b6ddf`，角色 `builtin/diagram_designer`，任务“绘制四方向技术路线关系图”；数据分析子会话为 `50aa871c-aa5f-5064-bf4f-4c0cc79ad814`。排查使用公开 Cell、原始 checkpoint、后端日志、源码、真实模型 API 与 Docker 导出；本人随后明确要求复现图片 token 问题并支持 draw.io 在线预览。[用户指定会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=ec9b309c-915b-4364-a9bd-bb7237d9774c)，[排查与实现会话](conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54)
 
-- **图片输入导致模型上下文超限。** `view_image` 返回含 `image_url` 的 `ToolMessage`；当前 `DeepSeekChatModel` 继承的 `langchain_deepseek.ChatDeepSeek._get_request_payload` 对工具消息列表执行 `json.dumps`，将图片 Base64 作为文本发送。使用该子会话两条真实图片消息进行本地请求转换，得到长度分别为 781,796、781,476 字符的字符串，均包含 Base64；验证未发送模型请求。日志中首次看图前后输入由 31,233 增至 569,483 token；第二次看图后 API 返回 400：消息 1,116,222 加预留输出 384,000，共 1,500,222 token，超过 1,048,576 上限。随后两次继续运行仍因保留相同图片历史超限。因此该专家此前声称的“视觉检查通过”不能作为实际视觉验收依据。相关入口为 `harness/tools/view_image.py`、`harness/model_factory/deepseek.py` 及环境中的 `langchain_deepseek/chat_models.py:359`。
+- **图片传输格式导致 token 膨胀。** `view_image` 正确返回含 `image_url` 的 `ToolMessage`；安装的 `langchain_deepseek.ChatDeepSeek._get_request_payload` 对工具消息列表执行 `json.dumps`，将图片 Base64 作为普通文本发送。两条真实图片消息分别变为 781,796、781,476 字符的字符串。日志中首次看图前后输入由 31,233 增至 569,483 token；第二次看图后 API 返回 400：消息 1,116,222 加预留输出 384,000，共 1,500,222 token，超过 1,048,576 上限。后续继续运行因保留相同历史而重复超限。修复在 `DeepSeekChatModel` 请求转换中保留工具图片内容数组，并继续回传助手思考内容。
+- **官方 Base64 内联方式有效。** 图片应放在 `image_url` 内容块数组中，48 MiB 限制约束整个 HTTP 请求体；模型 token 按识别后的文本和图片计算。使用同一张真实 PNG、同一句“读取图片，只回答标题”，关闭 thinking，输出上限 128，在同一个 Flash 模型上测得：字符串形式输入 **538,233 token**，正确图片数组输入 **1,039 token**，约相差 **518 倍**；只有正确格式读出“低功耗边缘 AI 技术路线关系图”。修复后的项目模型类通过真实 `ainvoke` 得到相同的 1,039 token 和正确标题。[官方图片指南](https://api-docs.deepseek.com/zh-cn/guides/vision/)，[真实请求对照](command://ssh/fayu-dev-tsk/2026-10-21-darpa-image-api-repro)
+- **Pro 的视觉能力另有限制。** 当次真实测试中，Pro 接收正确 tool 图片数组仅计 88 个输入 token，并反馈 `[Unsupported Image]`；改成 user 图片数组仍无法读取。Flash 的 tool 和 user 图片数组均正确识别。此次传输修复未修改专家的角色模型，实验时两个专家仍使用 `deepseek/deepseek-v4-pro`；不能据此声称 Pro 视觉检查已恢复。原专家在字符串形式输入后声称的“视觉检查通过”缺少有效视觉依据。
 - **两次命令失败发生在共享沙箱重建期间。** 原始工具结果为 `Cannot get available container`、`error_code=sandbox_in_use`、`retryable=true`。主子会话共享同一 Sandbox ID；各角色使用各自的 `skill_store_root`，`sandbox_pool.py` 在挂载集合变化时重建容器。日志记录了挂载变化、容器重建以及 `creating=1` 时的获取失败；后续重试校验通过，结果为 0 错误、0 警告。
 - **draw.io 导出环境可用。** 真实调用与当前镜像均确认 `/usr/bin/drawio`、`/usr/bin/xvfb-run` 存在。子会话两次成功导出 PNG；期间 DBus 连接错误没有阻止导出。交付区保留 `技术路线关系图.drawio`（11,836 字节）及 PNG（586,016 字节，2000×1883），PNG 文件头及尺寸读取正常。
-- **前端没有 `.drawio` 在线预览。** `frontend/components/document-reader/document-reader.tsx` 的 `readerFormat` 没有 `.drawio` 分支，`WorkspaceFileReader` 对此显示“此格式暂不支持在线预览，请下载原件查看”；后端 workspace 的预览转换只处理 Office 文件。PNG 使用现有图片阅读器。源码核查时 fullstack 为 `054c31e7`，后端为 `d992e161`；未进行浏览器视觉检查。
+- **draw.io 预览复用 Docker 渲染。** `WorkspaceFileReader` 将 `.drawio` 交给 workspace 预览接口，按返回的 PDF MIME 复用 `DocumentReader` 的缩放和翻页。后端使用同一 `agent-harness/sandbox:latest` 镜像中的 draw.io 30.2.6 和字体，在独立短命容器中执行多页 PDF 导出；文件和容器在成功、超时、取消后清理。容器使用 `init=True` 与业务沙箱相同的 256 MiB 共享内存，真实原件成功生成 1 页 PDF，解析得到正确中文标题。预览与下载分别返回 PDF 和 draw.io 原件。前端提交 `5527ddd2`、后端提交 `25c35eb2` 均已合入开发机 `develop`。[前端实现](git://darpa_fullstack/5527ddd2/frontend/components/agent-chat/workspace-file-reader.tsx)，[后端实现](git://darpa_backend/25c35eb2/app/modules/agent/sessions/workspace/drawio_preview.py)
+
+验证覆盖图片请求格式、纯文本工具兼容、真实 Docker 多页中文导出、损坏文件、超时与取消清理。后端提交门禁通过 48 项治理检查；关联业务首轮 798 项通过、35 项跳过，唯一失败的 Squid 启动检查单独复测通过，完整门禁重跑为 751 项通过、83 项跳过、12 项外部服务测试排除。跳过和排除不计为通过。前端 TypeScript、ESLint 与生产构建通过；未进行浏览器视觉检查或逐像素比较。
+
+2026-10-21 16:54（Asia/Shanghai）开发服务验收：前端构建为 `b010ca25`，主工作区后续 `f2325479` 仅增加工具展示说明，运行代码一致；后端运行 `25c35eb2`，主进程 `908725`。前端 7000 `/login`、后端 7006 `/docs` 和 `/openapi.json` 均返回 200。使用原会话所有者的真实鉴权，分别通过 7000 代理和 7006 直连读取原件：预览均返回 200、`application/pdf`、1 页、127,876 字节，中文标题正确；下载均返回 11,836 字节 draw.io 原件。重启前确认执行中会话、排队消息、执行租约、业务操作和 Taskiq 积压均为零；4 条等待用户回答的旧记录没有执行占用。
 
 ## 平行对话
 
