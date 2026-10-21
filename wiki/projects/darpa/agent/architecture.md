@@ -6,6 +6,15 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-benchmarking-visual-experts-20261021
+    resource: conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54
+    author: human:tang-shaokun
+  - id: benchmarking-visual-experts-implementation-20261021
+    resource: git://darpa_backend/7429a68c/app/modules/agent/applications/benchmarking/assistants/main/definition.py
+    author: agent:jarvis
+  - id: owner-image-zoom-and-captions-20261021
+    resource: conversation://lifekernel/2026-10-21-darpa-figures-and-captions
+    author: human:tang-shaokun
   - id: benchmarking-chart-role-inspection-20261021
     resource: command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08
     author: agent:jarvis
@@ -42,6 +51,12 @@ sources:
   - id: owner-wait-agent-details-20261021
     resource: conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa
     author: human:tang-shaokun
+  - id: owner-benchmarking-welcome-style-20261021
+    resource: conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa
+    author: human:tang-shaokun
+  - id: benchmarking-welcome-style-implementation-20261021
+    resource: git://darpa_fullstack/c9c30db0/frontend/components/agent-chat/agent-chat-page.tsx
+    author: agent:jarvis
   - id: wait-agent-details-implementation-20261021
     resource: git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx
     author: agent:jarvis
@@ -167,6 +182,8 @@ sources:
 
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
 
+同日欢迎页样式评审中，本人明确要求保留现有页面布局和输入区的纵向位置，建议问题沿用现有文案，只微调样式，并批准实施。本人进一步要求去掉图标的圆形背景；欢迎图标使用 36px 独立绿色图形，无背景、圆角及内边距，与标题同行居中，说明文字单独排列。三条建议继续纵向展示，采用 12px 圆角、56px 最小行高、10px 行间距及绿色悬停、焦点样式。样式通过应用标记限定在 benchmarking，输入区继续使用原有 footer，标题、说明及建议文案保持原文。前端最终提交 `c9c30db0` 已合入开发机 `develop`，通过类型检查、Lint、19 项相关回归与生产构建，7000 前端及新版样式资源返回 200；未进行浏览器视觉验收。本次没有修改或重启后端。[本人要求与实施授权](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/c9c30db0/frontend/components/agent-chat/agent-chat-page.tsx)
+
 同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
 同日本人批准等待详情的可视化方案并要求实施：等待摘要显示子智能体人数，名称集中在展开后的紧凑无边框列表中；每行使用已有 A 单人图标，右侧显示当前状态，完成状态沿用主题绿色。任务说明通过悬停或键盘聚焦查看，名称继续按真实 ID 跳转。详情根据公开输入中的目标 ID 与会话当前目录生成，历史等待记录也显示当前状态。前端实现 `83d46837` 已合入开发机 `develop`。[本人批准的预览与实施要求](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx)
@@ -198,6 +215,17 @@ sources:
 工作区直接展示原件与下载入口，复用知识库的鉴权资源预览；支持 PDF、图片及文本，其他格式显示下载提示。原件标题行和来源卡片复用 `DocumentTags`，通过现有文档接口读取材料类型并共享 SWR 缓存，历史来源也可显示当前材料标签。卡片的来源摘要通过文件名悬停或键盘聚焦显示，使用接口提供的摘要文本。工作区代码按需加载，只请求文档信息、资源清单和原件内容。[实现依据](git://darpa_fullstack/92e5fb24/frontend/components/agent-chat/knowledge-source-preview.tsx)
 
 首次工作区入口提交为 `7b2850fb`。本轮原件预览与来源卡片调整提交 `92e5fb24` 已合入开发机 `develop`，通过统一 service 入口构建并重启 7000 前端，运行源码为 `92e5fb24`，Build ID 为 `hpFh_hhRnmD5b7fC_1eYY`。45 项相关回归、TypeScript、相关 ESLint 和生产构建通过；前端登录、后端文档与 OpenAPI 入口均返回 200。后端源码为 `48bf2aa3`，本轮没有修改或重启后端，也没有进行真实浏览器交互验收。[实施与验收会话](conversation://codex/01a159a0-1182-7f53-85e8-3dff78413293)
+
+#### 图片放大待办与题注讨论（2026-10-21）
+
+汤少坤提供截图，确认模型已能用 Markdown 图片语法在对话区直接展示交付区图片。同一轮反馈中，对话区内嵌图片和右侧工作区图片均缺少放大能力，图中的文字与数值不便阅读。本人要求先记录问题，继续讨论表格与题注。[本人反馈与安排](conversation://lifekernel/2026-10-21-darpa-figures-and-captions)
+
+- [ ] 对话区内嵌图片支持放大查看。
+- [ ] 右侧工作区图片支持放大查看。
+
+本轮暂停图片缩放实现。已有未验证草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`：新增 `frontend/components/document-reader/image-reader.tsx` 与对应测试脚本，并调整 `document-reader.tsx` 的图片分支。草稿尚未验证、提交、合入或上线；它仅覆盖原件阅读器，对话区内嵌图片尚未修改。继续处理时先核对工作树当前内容。
+
+表格与题注仍在讨论：用户提出使用 `figure/figcaption` 与 `table/caption`，并希望图片复用现有文件链接中的工作区地址，通过后端读取。同日进一步提出统一绝对路径，要求模型 Prompt 增加 few-shot，并明确告知模型由系统转换 Markdown 为 PDF/DOCX、自动嵌入图片；具体地址约定、场景示例和渲染接入前提见[图表输出规范草稿](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。上述输出规则尚未接入正式 Prompt 或实施。
 
 #### 面向用户的文件阅读器（2026-10-21）
 
@@ -354,13 +382,17 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 
 模块已有 `app/modules/agent/AGENTS.md`、Harness、Applications 及各应用的开发说明。本人要求先讨论并确认业务场景再修改，不能只凭当前代码猜业务意图；所有 AGENTS.md 以中文为主体，保留必要英文术语、标识符、路径和命令。
 
-### Benchmarking 绘图委派配置（2026-10-21）
+### Benchmarking 数据分析与绘图专家（2026-10-21）
 
-本人提供“DARPA项目数据可视化测试”会话，询问为什么绘图任务交给写作专家。只读核查开发机后端 `develop@49092423`：`BenchmarkingAssistant.subagents` 只包含 `benchmarking/researcher`、`builtin/synthesizer`、`benchmarking/writer`；内置 `builtin/diagram_designer` 与 `builtin/data_analyst` 均已存在，通用应用已引用，对标应用未引用。`spawn_agent` 只能解析当前助手允许的子角色，独立执行也校验同一角色树。[配置与调用核查](command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08)
+汤少坤明确要求将“数据分析专家”和“绘图专家”开放给 benchmarking。`BenchmarkingAssistant.subagents` 已直接引用 `BuiltinDataAnalystSubAgent` 与 `BuiltinDiagramDesignerSubAgent`，复用内置 Prompt、工具和 Skill。后端提交 `7429a68c` 已合入开发机 `develop`，通过既有 service 入口重启；本次启动主进程为 `182869`，后端文档和 OpenAPI 入口均返回 200。验收时 fullstack 源码为 `f8663403`；并行任务完成前端构建后，7000 登录入口也返回 200。[本人要求](conversation://codex/01a15cc1-1844-7922-933c-d0be4c954e54)，[实现](git://darpa_backend/7429a68c/app/modules/agent/applications/benchmarking/assistants/main/definition.py)
+
+角色验证覆盖父级按名称选择、两个子角色的独立装配、各自 Skill 与命令／文件／图片工具，以及共享 Skill 资源。提交门禁为 48 项治理检查和 731 项关联检查通过，35 项跳过、12 项外部服务测试排除；本次没有发送真实模型请求。开发服务更新前确认没有执行中的会话、排队消息、待处理业务操作或 Taskiq 积压。
+
+此次需求来自“DARPA项目数据可视化测试”会话。排查时的后端版本 `49092423` 只为 benchmarking 配置了 `benchmarking/researcher`、`builtin/synthesizer`、`benchmarking/writer`；两个视觉相关的内置角色已存在，通用应用已引用。`spawn_agent` 只能解析当前助手允许的子角色，独立执行也校验同一角色树。[配置与调用核查](command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08)
 
 该会话实际创建子会话 `7d9b4f0c-4078-5be7-ae3d-5c9cf9fcdf6d`，保存的角色与运行角色均为 `benchmarking/writer`，公开委派记录显示“写作专家”，任务为“绘制DARPA项目数据图表”。主助手未配置 `bash`，写作专家具有该工具，子会话通过 Python/matplotlib 生成项目周期、资助金额、技术领域时间分布三张图。主子会话随后均完成。[原会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=3043ca08-61ce-4152-92c8-12dad0503cae)
 
-现有“数据分析专家”加载 `data-viz`，负责统计分析与数据图表，适合本次任务；“绘图专家”加载 `diagram-design`，负责 draw.io 架构、流程、关系等非统计结构图。本次完成配置与历史调用排查，尚未修改应用能力或重启服务。
+“数据分析专家”加载 `data-viz`，负责统计分析与数据图表，适合上述测试任务；“绘图专家”加载 `diagram-design`，负责 draw.io 架构、流程、关系等非统计结构图。
 
 ## 平行对话
 
