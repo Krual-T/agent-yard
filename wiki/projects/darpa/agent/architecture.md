@@ -6,6 +6,12 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: benchmarking-chart-role-inspection-20261021
+    resource: command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08
+    author: agent:jarvis
+  - id: benchmarking-chart-test-20261021
+    resource: http://localhost:7000/simulator/blueteam/benchmarking?thread=3043ca08-61ce-4152-92c8-12dad0503cae
+    author: human:tang-shaokun
   - id: owner-reader-controls-20261021
     resource: conversation://codex/01a15ca3-e11e-7811-bb73-854d1874f48b
     author: human:tang-shaokun
@@ -347,6 +353,14 @@ Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里
 Harness 提供 Agent 定义基础能力和六个内置子智能体，Applications 定义业务主智能体及专属子智能体，也可复用内置角色。整份 Prompt 可继承复用，共享片段通过静态 Jinja include 展开；后续已采用 `prompt_paths` 有序路径声明。该结构已完成渲染、安装包资源和相关回归验证。
 
 模块已有 `app/modules/agent/AGENTS.md`、Harness、Applications 及各应用的开发说明。本人要求先讨论并确认业务场景再修改，不能只凭当前代码猜业务意图；所有 AGENTS.md 以中文为主体，保留必要英文术语、标识符、路径和命令。
+
+### Benchmarking 绘图委派配置（2026-10-21）
+
+本人提供“DARPA项目数据可视化测试”会话，询问为什么绘图任务交给写作专家。只读核查开发机后端 `develop@49092423`：`BenchmarkingAssistant.subagents` 只包含 `benchmarking/researcher`、`builtin/synthesizer`、`benchmarking/writer`；内置 `builtin/diagram_designer` 与 `builtin/data_analyst` 均已存在，通用应用已引用，对标应用未引用。`spawn_agent` 只能解析当前助手允许的子角色，独立执行也校验同一角色树。[配置与调用核查](command://ssh/fayu-dev-tsk/2026-10-21-benchmarking-chart-role-3043ca08)
+
+该会话实际创建子会话 `7d9b4f0c-4078-5be7-ae3d-5c9cf9fcdf6d`，保存的角色与运行角色均为 `benchmarking/writer`，公开委派记录显示“写作专家”，任务为“绘制DARPA项目数据图表”。主助手未配置 `bash`，写作专家具有该工具，子会话通过 Python/matplotlib 生成项目周期、资助金额、技术领域时间分布三张图。主子会话随后均完成。[原会话](http://localhost:7000/simulator/blueteam/benchmarking?thread=3043ca08-61ce-4152-92c8-12dad0503cae)
+
+现有“数据分析专家”加载 `data-viz`，负责统计分析与数据图表，适合本次任务；“绘图专家”加载 `diagram-design`，负责 draw.io 架构、流程、关系等非统计结构图。本次完成配置与历史调用排查，尚未修改应用能力或重启服务。
 
 ## 平行对话
 
