@@ -12,4 +12,4 @@
 * [DARPA Agent 评测与 Langfuse 平台](evaluation.md) - DARPA 单项目评测；保留两套 24 题与 Codex 复核，清除额外裁判和测试残留，按概览、逐题结果、复核依据阅读
 * [DARPA 平行对话：愿景、人物包与开发现状](persona.md) - 一个顾问 Agent 加可插拔人物包；2026-10-20 已有 Winchell 与共用对话能力，人物范围和回答质量仍待验收
 * [DARPA 调研与写作协作](research-and-writing.md) - 调研角色继承、通用与 DARPA 知识工具、模块待办及内容质量状态
-* [DARPA Agent 模型配置与思考展示](thinking-model.md) - Flash max、写作 Pro max、绘图 GLM low 与 view_image 调整已由 PR #37 合入 main；部署状态需按实例核实
+* [DARPA Agent 模型配置与思考展示](thinking-model.md) - 模型调整已由 PR #37 合入 main；10 月 21 日核实开发机 develop 未包含改动，开发实例仍使用旧配置
