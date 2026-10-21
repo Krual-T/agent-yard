@@ -67,6 +67,7 @@
 * [DARPA 37 个工具的公开协议逐项对照](2026-10-20-tool-protocol-diff.md) - 以后端 738bf369 为基线，逐项列出当前公开 input/output、最小修改提案和示例，区分完整结果与聊天摘要
 * [DARPA 等待工具错误、折叠与智能体状态展示排查](2026-10-21-agent-tool-errors.md) - 2026-10-21 三次 UUID 误写和绘图专家上下文超限的证据，前端共享展示修复及短 ID 建议
 * [DARPA 图表与文件输出规范及实现](2026-10-21-figure-table-format-prompt.md) - 绝对任务地址、HTML 图表题注、六组 few-shot、行内加粗链接与 PDF/DOCX 导出验证
+* [DARPA PR 补齐 develop 与分支规范化](2026-10-21-pr-develop-integration.md) - 前端 f2325479、后端 e4e89838 已进入开发机 develop，模型配置已生效；3 条 PR 关闭改名推送，验证与工作树回收完成
 * [DARPA 前后端 PR 冲突、依赖与提交流程核查](2026-10-21-pr-merge-audit.md) - 2026-10-21 17:21 复核：开发机整合已处理关键冲突，远端前端 PR 的 120 种顺序仍全部冲突；3 个旧 PR 已关闭但未进入 main
 * [DARPA 改后全部工具协议与展示示例](2026-10-21-tool-protocol-examples.md) - 37 个工具的改后公开输入、完整结果与 render 示例，包含 Skill、部分失败、等待和专用交互
 * [Benchmarking 代码结构与接口设计](benchmarking-code-design-20261014.md) - 研究记录：Benchmarking 代码结构与接口设计；适用日期与验证范围见正文
