@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、37 个工具的公开引用与展示、共享对话导航、材料阅读器及 Prompt 资源
 - [DARPA PR 补齐 develop 与分支规范化](wiki/research/darpa/2026-10-21-pr-develop-integration.md) — 前端 f2325479、后端 e4e89838 已进入开发机 develop，模型配置已生效；3 条 PR 关闭改名推送，验证与工作树回收完成
 - [DARPA Agent 模型配置与思考展示](wiki/projects/darpa/agent/thinking-model.md) — 模型调整已补入开发机 develop 并完成后端更新；写作用 Pro max，绘图用 GLM low，其余业务角色用 Flash max
 - [DARPA 前后端 PR 冲突、依赖与提交流程核查](wiki/research/darpa/2026-10-21-pr-merge-audit.md) — 2026-10-21 17:21 复核：开发机整合已处理关键冲突，远端前端 PR 的 120 种顺序仍全部冲突；3 个旧 PR 已关闭但未进入 main
-- [DARPA Agent 角色、资源与平行对话](wiki/projects/darpa/agent/architecture.md) — Agent 角色边界、37 个工具的公开引用与展示、共享对话导航、材料阅读器及 Prompt 资源
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
