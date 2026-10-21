@@ -8,6 +8,15 @@ generated:
   by: agent:jarvis
   at: 2026-10-21T09:39:22+08:00
 sources:
+  - id: hhu-robustness-review
+    resource: conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb
+    author: agent:jarvis
+  - id: hhu-current-auth-interface
+    resource: http://10.96.0.155:8080/eportal/interface/index_files/js/AuthInterFace.js
+    author: 河海大学校园网登录页面
+  - id: hhu-current-login-client
+    resource: http://10.96.0.155:8080/eportal/interface/index_files/pc/login_bch.js
+    author: 河海大学校园网登录页面
   - id: hhu-trigger-recovery-approval
     resource: conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb
     author: human:tang-shaokun
@@ -306,6 +315,12 @@ KDE Plasma 5.27 的 X11 后端只管理枚举到的第一个触控板；本机 `
 10 项隔离测试、Bash 语法和 systemd 配置检查通过。本人完成管理员认证后，四个系统文件与仓库版本逐字节比对一致，目录与配置权限核验通过。日志确认 09:37:05、09:37:35、09:38:06、09:38:37 自动检查，间隔 30—31 秒；09:38:44 给已安装 dispatcher 传入模拟 `LIMITED` 事件，service 随即成功执行，timer 随后继续运行。门户只读检查显示已认证，直连 HTTPS 返回 200，NetworkManager 保持原进程，Wi-Fi 显示 `connected:full`。[实机安装与验证](command://local/2026-10-21-hhu-login-installation-and-runtime-verification)
 
 没有为验证而主动断网、注销校园认证或挂起电脑，真实重新认证与长期恢复效果仍待自然故障场景检验。原四个文件、权限及 timer 状态已备份到 `/var/backups/hhu-login.kCfYfXFU/`，目录权限为 `0700`；当前凭据内容未改，也未复制进备份。恢复入口见脚本说明，尚未实际回退。
+
+2026-10-21 安装后的健壮性复核：09:37—09:51 的正常检查均成功，证明调度与已在线路径可运行，不能据此证明真实掉认证的恢复。现有代码只凭门户成功页 URL 判断认证有效，没有检验外网连通性；`result=fail` 统一冷却 5 分钟且冷却期间退出 0，缺少失败原因和当前状态的区分。下一步优先建议把认证状态、直连外网状态和需人工处理的拒绝分别呈现，再完善按原因重试；这些建议尚未实现。
+
+复用现有隔离夹具的补测结果：登录响应丢失但会话已建立时，脚本会先复查，只有 1 次登录提交并成功退出；登录返回成功但成功页延迟更新的模拟中，共提交了 2 次登录，说明“等待状态生效”与“重新认证”应分开；人为构造的临时拒绝响应也进入 5 分钟冷却，下一轮退出 0。后两项为模拟验证，没有据此认定校园网当天实际返回过延迟或临时拒绝。
+
+实读校方页面 JavaScript 确认已有 `getOnlineUserInfo`、`keepalive` 等接口。只读调用前者返回 `result=success`、`isSuccessService=true`，返回会话标识与当前会话匹配；该接口可作为下一步认证核验的候选，仍需验证离线和错误响应的语义。登录客户端实际处理验证码、首次改密和运营商信息等分支，现有脚本未区分这些需要人工处理的情况。成功页仅在 `keepaliveInterval>0` 时定时保活，而本次会话查询该字段为 `null`，尚无依据把掉线归因于缺少心跳。没有保存或展示会话标识、账号、余额等接口数据，也没有调用保活、退出或重新登录接口。
 
 ## GNOME 卸载与配置接续方案
 
