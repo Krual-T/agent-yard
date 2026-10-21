@@ -6,6 +6,10 @@ status: draft
 generated:
   by: process:codex
 sources:
+  - resource: conversation://codex/01a15d2c-2c43-7803-801c-baefa0cd19ec
+    author: human:tang-shaokun
+  - resource: git://darpa_fullstack/e344c84c/frontend/components/agent-chat/workspace-markdown.tsx
+    author: process:codex
   - resource: conversation://codex/01a15ca3-0ea6-7c61-bce2-da91d0b09013
     author: human:tang-shaokun
   - resource: conversation://codex/01a1582e-fb5d-7c01-971f-f1e5c80dda24
@@ -109,7 +113,7 @@ DATGS 用 `tool_call_id` 作为 `completion_key` 返回已有提交凭据，避�
 
 DATGS 的知识库标签使用 `kb_id + doc_id`；DARPA 已有唯一的 `document_id` 和文档入口，沿用 DARPA 当前字段即可。来源字段由 SQLite 决定，模型无需手填。保留原文摘录、chunk 和阅读行号的既有交接方式；文档编号只能定位来源文档，不能自动定位一句话的证据。
 
-聊天及 Markdown 预览当前显示可点击的 `[编号]`，DOCX/PDF 另行转换为脚注。Prompt 使用“可点击的来源引用”描述实际展示。
+2026-10-21，本人要求引用使用上角标。聊天、子智能体结果及 Markdown 预览通过共用的 `WorkspaceAnchor` 将 `[编号]` 显示为可点击的上角标，网页与知识库来源均适用。DOCX/PDF 转换为脚注。Prompt 使用“可点击的来源引用”描述实际展示。
 
 ```mermaid
 flowchart LR
