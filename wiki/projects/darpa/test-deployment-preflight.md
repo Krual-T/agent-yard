@@ -7,6 +7,9 @@ generated:
   by: agent:jarvis
   at: 2026-10-21T02:03:07+08:00
 sources:
+  - id: frontend-port-agent-comparison-20261021
+    resource: conversation://codex/01a15c5c-a491-77c3-8c3a-51b83c5fdb22
+    author: agent:jarvis
   - id: tool-error-pr-39
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/39
     author: system:codeup
@@ -79,6 +82,16 @@ sources:
 ---
 
 # DARPA 测试环境部署
+
+## 2026-10-21：5000 与 51888 的 Agent 入口核查
+
+北京时间 10:54，只读核查 test 的 PM2、构建标识、发布清单、代理配置和后端进程。5000 的常规前端与 51888 的 demo 前端仍对应下文 10 月 19 日发布的同一 fullstack 提交 `1249476d4076ea40b72f648699383b4f480b3f5b`，各自 BUILD_ID 与发布清单一致；两端 Agent API 均代理至 `http://127.0.0.1:6006/api`，后端仍运行 `d37c5e1503e3-20261019T0850Z`。[核查会话](conversation://codex/01a15c5c-a491-77c3-8c3a-51b83c5fdb22)
+
+同一发布提交中的平行对话均使用 `PERSONA_CHAT`、`persona/default` 和具体 `persona_id`；对标镜鉴均使用 `BENCHMARKING_CHAT`、`benchmarking/default`。两个入口共用对话组件、API 和后端助手，未发现按 demo 模式替换 Agent、模型、Prompt 或工具的分支。平行对话默认联网开启，对标默认关闭，这项应用差异在两个端口相同。
+
+端口之间的区别由 `NEXT_PUBLIC_APP_MODE=demo` 控制：51888 允许匿名进入 `/simulator` 展示页面，将业务区之外的页面导航引回 `/simulator`，并固定浅色主题；5000 进入业务页面需要登录，主题默认跟随系统。实测匿名访问平行对话、对标页面，5000 返回 307 到登录页，51888 返回 200；两端 `/api/agent/applications` 均返回 401。Agent 客户端统一携带登录 Cookie 中的 token，接口返回 401 时转到登录页，因此 demo 的页面免登录不包含实际 Agent 对话。
+
+本次未新建模型对话，也未验收回答质量。10 月 20—21 日开发分支新增功能不能视为已经进入这两个测试入口；是否发布以对应运行版本为准。
 
 ## 2026-10-20：AIQ 文档读取失败
 
