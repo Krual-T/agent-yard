@@ -16,6 +16,8 @@ sources:
 
 “改后”全部是提案，尚未修改 DARPA 实现、数据库或服务。名称、数字、网址和 ID 均为源码推导的示意数据，没有运行业务测试。取舍依据见[设计推演的当前建议](2026-10-20-tool-display-design-walkthrough.md#当前建议与适用边界)。
 
+只看当前改后协议时，使用 [2026-10-21 全部工具示例](2026-10-21-tool-protocol-examples.md)。该页按后端 `49092423` 核对工具清单与近期行为，采用当前 DARPA 检索仅统计文档的规则，并逐项给出 render 示例；本页保留 `738bf369` 的基线对照。
+
 ## 阅读约定
 
 保留现有 `ToolExecutionPayload`：
@@ -540,9 +542,9 @@ O = { agent_id: "a1", state: "pending" };
 ### 22. `send_message`：保持原样
 
 ```js
-// 现在 = 改后，输出为已有回执字段片段
+// 现在 = 改后，after_current 的队列回执
 I = { agent_id: "a1", delivery: "after_current" };
-O = { agent_id: "a1", message_id: "m1", delivery: "after_current" };
+O = { message_id: "m1", delivery: "after_current", state: "queued", turn_id: null, revision: null };
 ```
 
 回执表示消息已进入既有队列，不表示对方已阅读或完成工作。消息正文继续隐藏。消息次数和接收智能体数量不混用。
