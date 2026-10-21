@@ -15,6 +15,9 @@ sources:
   - id: owner-benchmarking-subagent-icons-20261021
     resource: conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d
     author: human:tang-shaokun
+  - id: agent-reference-wait-display-20261021
+    resource: git://darpa_fullstack/4973aa81/frontend/components/agent-chat/tool-presenter.ts
+    author: agent:jarvis
   - id: knowledge-reader-continuous-scroll-20261021
     resource: git://darpa_fullstack/f70c451e/frontend/components/document-reader/pdf-reader.tsx
     author: agent:jarvis
@@ -127,15 +130,17 @@ sources:
 | 智能体引用 | 按真实 ID 显示后端公开类型名称、稳定实例后缀、任务简述和当前状态，点击选择对应工作区 |
 | 子智能体概览／子智能体卡片 | 右上角所有实例的概览／其中单个实例摘要；与引用共用派生目录 |
 | 子智能体工作区 | 显示选中子会话的公开过程与结果，移除内部协作原文区域 |
-| 会话展示层 | 助手说明与后续工具构成执行段；每个 turn/revision 完整结束时自动收起本轮过程一次，保留用户消息与最后完整执行段；连续工具超过 3 个单独折叠，进行中摘要循环轮换 |
+| 会话展示层 | 助手说明与后续工具构成执行段；每个 turn/revision 完整结束时自动收起本轮过程一次，按展示规则保留用户消息与最后执行段；连续工具超过 3 个单独折叠，进行中摘要循环轮换 |
 
 智能体实例来自现有 agents 与历史委派关联，不依赖工具行挂载；当前状态只读 agents，旧子时间线不覆盖新一轮状态。工具调用结束与智能体任务结束分别表达，等待超时不显示为任务成功，停止处理中与确认停止区分。
 
-### 对标与子智能体图标（2026-10-21）
+### 对标与子智能体界面（2026-10-21）
 
 汤少坤选定 benchmarking 图标候选 A「双六边形相连」（iconfont 36539973），用于对标镜鉴入口、对话页头和欢迎区；simulator 入口沿用其他卡片的绿色，从卡片继承颜色。子智能体选定 A「简洁肩线」：概览标题、概览入口和工作区标签使用双人图标（19877120），委派操作、单个成员和子会话标题使用单人图标（4266192），采用统一中性色。[本人选择与颜色要求](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
 本人指出 benchmarking 第二条建议会诱导模型假定此前讨论过项目，要求询问有哪些类型的项目；按此要求改为自包含的提问：“DARPA 有哪些类型的项目，各自关注什么问题？”
+
+同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；行内不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；执行中、失败、部分完成和停止保留原有状态展示。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)
 
 ### 工具执行过程与资料展示
 
