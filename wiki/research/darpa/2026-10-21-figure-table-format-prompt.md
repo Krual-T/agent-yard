@@ -6,6 +6,10 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: workspace-download-backend-post-review-20261022
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/53
+  - id: workspace-download-frontend-post-review-20261022
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/31
   - id: workspace-download-backend-release-20261022
     resource: git://darpa_backend/63ffe396393b0585579815b0fa1a7ff85ca097f7
     author: agent:jarvis
@@ -72,9 +76,11 @@ MD 不保留系统引用已由本人明确确认。导出时清理系统引用�
 
 本人要求 Word 的图题、表题居中、加粗、小五；三线表顶底各 1.5 磅，表头下线 0.75 磅。转换器在 DOCX 正文中直接设置题注段落和文字格式，清除缩进及继承的斜体，使用 9 磅字号；表格和单元格同时设置三条边线并清除其余横线、竖线。真实 Pandoc 转换覆盖多行表格、图题、表题和引用组合；实际用户文件再次下载后确认 Word 图题属性正确。
 
-本人最终要求撤销整批 develop 的误合并，随后从独立任务分支直接合入 main。前后端误合并已通过反向提交撤销，Git 历史保留。本任务从误合并前基线承接下载功能及排版修正，经 develop 验收后合并最新 main，文件内容与已测试的独立发布版本一致。远端 `main` 最终为前端 `092546cb`、后端 `63ffe396`，发布分支均为 `user/tangshaokun/20261022_feat_workspace_download_release`；本次有效差异仅包含下载与题注功能、Word 排版、部署说明及分支前缀规则。develop 继续保留其他并行任务成果。
+本人最终要求撤销整批 develop 的误合并，随后从独立任务分支直接合入 main。前后端误合并已通过反向提交撤销，Git 历史保留。本任务从误合并前基线承接下载功能及排版修正，经 develop 验收后合并最新 main，文件内容与已测试的独立发布版本一致。本次独立发布提交为前端 `092546cb`、后端 `63ffe396`，发布分支均为 `user/tangshaokun/20261022_feat_workspace_download_release`；本次有效差异仅包含下载与题注功能、Word 排版、部署说明及分支前缀规则。develop 继续保留其他并行任务成果。
 
-此前创建的[后端 PR #48](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48)被整批误合并自动标记为 `MERGED`，平台拒绝关闭请求；撤销代码后仍保留这一历史状态。本任务没有创建前端 PR，最终按本人授权直接合入 main。
+此前创建的[后端 PR #48](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48)被整批误合并自动标记为 `MERGED`，平台拒绝关闭请求；撤销代码后仍保留这一历史状态。本次独立发布直接推送 main，未新建 PR。
+
+2026-10-22，汤少坤确认补充事后审阅 PR：[前端 #31](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/31)、[后端 #53](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/53)均已创建。来源复用上述发布分支；专用目标分支 `user/tangshaokun/20261022_workspace_download_review_base` 分别固定在前端 `0b32ecdb`、后端 `fe54f7e7`，展示前端 5 个文件、后端 21 个文件的完整差异。创建后核对两个 PR 均为 `TO_BE_MERGED`、`NO_CONFLICT`，保持开放供审阅，审阅完成后关闭即可。本次仅补充审阅记录，main 与运行服务均未修改，已有发布验证继续作为证据。
 
 验证日志和导出文件已保存到开发机主后端 `.test-impact/workspace-download/20261022-implementation/` 与 `20261022-release/`；前者包含 `live-download-after-layout.log`，后者包含 `export-release.log`。原实施及独立发布的两套任务工作树均已回收，Git 分支与提交保留。运行配置和日志不进入 Git。
 
