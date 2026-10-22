@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [DARPA 图表与文件输出规范及实现](wiki/research/darpa/2026-10-21-figure-table-format-prompt.md) — 工作区五种下载组合、OSS 图片复用、HTML 图表题注检查及共享输出 Prompt
-- [Git worktree 最佳实践与当前开发流程诊断](wiki/research/git-worktree/2026-10-22/调研报告.md) — 对照 Git、Codex 官方说明及 Superpowers、Worktrunk skill，分析任务隔离、分支发布、运行环境和回收的改进方向
+- [Git worktree 最佳实践与当前开发流程诊断](wiki/research/git-worktree/2026-10-22/调研报告.md) — 对照官方文档与相关 skill，分析 worktree、Docker 依赖复用、独立 PR 冲突处理及 develop 与 main 的验收一致性
 - [DARPA 对话容量与上下文整理](wiki/projects/darpa/agent/context-memory.md) — ContextCompactMiddleware 实现与验收：用户原文 20,000 tokens、连续摘要、来源保真与失败保护；附容量和事件规则
 - [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — Jarvis 负责产品与交付；R1–R6 覆盖第一人称、分批研究、应用边界与资料读取，全部 24 位正式局长完成充分调研的 soul 后结项
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
