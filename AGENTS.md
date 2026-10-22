@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DARPA 开发流程改造方案：依赖复用与独立 PR](wiki/research/git-worktree/2026-10-22/开发流程改造方案.md) — 独立主题 PR 方法论与 Docker 验证入口已实施；前后端依赖跨 worktree 复用，本地 develop 已集成，远端 main 尚未发布
 - [DARPA 图表与文件输出规范及实现](wiki/research/darpa/2026-10-21-figure-table-format-prompt.md) — 工作区五种下载组合、OSS 图片复用、题注与三线表格式、字体依赖及 main 发布记录
 - [DARPA 开发机前后端联调环境](wiki/projects/darpa-dev-environment.md) — 开发主机、工作树、构建入口与各技术主题的当前导航
 - [DARPA 并发 PR 范围整理与回退后重提](wiki/projects/darpa/2026-10-22-pr-scope-recovery.md) — 后端49与前端28的整批合并已撤销，47与27保留，下载已独立补回；性能、摘要、测试清理与人物按主题处理
-- [DARPA 对标会话执行失败：步数预算与检查点快照类型](wiki/projects/darpa/2026-10-22-benchmarking-execution-failure.md) — 后端 #47 与前端 #27 的检查点和执行恢复修复保留在 main；#48 随 #49 整批合并撤销，后续主题独立重提
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
