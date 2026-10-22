@@ -73,13 +73,15 @@ sources:
 
 | 执行对话 | 负责范围 | 当前状态 |
 | --- | --- | --- |
-| [后端核查与咨询验收](conversation://codex/01a161f9-b828-7960-8a4e-321523d8bfaa) | persona 应用、共用 Prompt、当前模型与真实验证入口；后续接收 R1 的实现和验收 | 只读接手核查执行中 |
+| [后端开发与咨询验收](conversation://codex/01a161f9-b828-7960-8a4e-321523d8bfaa) | persona 应用、共用 Prompt、当前模型与真实验证入口；验证 R1 并修复实际失败 | 核查已完成，开发与真实模型验收已派发；任务分支 `dev/persona-validation` |
 | [历任局长与人格研究](conversation://codex/01a161ff-e1f0-74f3-b6ae-1e42b4588080) | 正式及代理局长名单、样本选择依据、一手材料与研究文档 | 研究执行中；任务分支 `dev/persona-director-research` |
 | [样本人格开发](conversation://codex/01a16201-1753-7270-9fbd-0492fda856c9) | 三个样本人物包、编写说明与实际开发经验；不修改共用 Prompt | 开发已派发；任务分支 `dev/persona-sample-packages` |
 
 Jarvis 的样本选择为 Stephen Winchell、George H. Heilmeier、Regina E. Dugan：复用现有包，并研究公开决策方法与表达资料能否支持不同的人物判断。选择仍由实际来源质量检验，不能只依靠名气或既有印象。其他局长的批量开发要等样本真实验收和经验整理完成后派发，遵循 R2。
 
 DARPA 编辑、验证和提交均在 `fayu-dev-tsk`；本批任务先保留各自工作树与提交，由 Jarvis 协调审阅、合入 `develop`、开发服务更新和工作树回收。主工作区中的 `.vscode/settings.json` 既有修改保留。当前没有授权发布到 `main` 或外部测试环境；完成开发验收后依据届时发布要求处理。
+
+2026-10-22 后端核查确认：`develop@d062dcdf` 的 Persona 主助手实际使用 `deepseek/deepseek-flash-thinking`，30 次模型调用预算；旧 Pro 质量记录不能替代当前模型验收。现有 Prompt 已有第一人称、资料归属和私人活动约束。`scripts/smoke_persona.py` 的建表时机晚于 lifespan 中的会话查询，默认模型与当前应用也不一致；本批开发修复这些入口问题，并以真实答复决定是否修改 Prompt。现有评测平台限定 benchmarking，因此 Persona 复用隔离 Session Service 冒烟入口。前端人物列表已经按目录 API 动态生成，可承接多个根人物；三位样本仍需完成实际加载和对话验收。上述是源码核查与开发安排，尚未宣称真实模型验收通过。
 
 ## 开发起点恢复（2026-10-20）
 
