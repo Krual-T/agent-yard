@@ -1,7 +1,7 @@
 ---
 type: Incident Diagnosis
 title: DARPA 对标会话执行失败：步数预算与检查点快照类型
-description: "已修复图片快照恢复、模型每 Run 500 次与图 10000 步、失败原因持久化及原轮次继续执行；2018 项后端回归通过，已合入 develop 并更新开发服务，test 未发布"
+description: "已创建后端 PR #47、前端 PR #27；修复图片快照、模型每 Run 500 次与图 10000 步、失败提示及继续执行，复用既有完整验收，开发服务已重启，test 未发布"
 status: stable
 generated:
   by: agent:jarvis
@@ -114,11 +114,11 @@ sources:
 
 后端主 PID 为 4092102，前端 PID 为 4094205；`7000/login`、`7006/docs` 与 `7006/openapi.json` 均正常，OpenAPI 包含 `status_message`。开发环境读取到图上限 10,000、模型默认预算 500；这些运行状态仅代表本次验收时点。服务更新日志为主 fullstack 的 `service/.run/checkpoint-budget-service-update.log`。
 
-本次未推送、合入 main 或发布 test，未修改 test 的业务数据与 env，原失败业务会话尚未恢复执行。test 后续发布需同时包含前后端修复并执行新迁移，相关预算覆盖值无需调整。
+修复已推送并创建前后端 PR，尚未合入 main 或发布 test，未修改 test 的业务数据与 env，原失败业务会话尚未恢复执行。test 后续发布需同时包含前后端修复并执行新迁移，相关预算覆盖值无需调整。
 
-## PR 准备与推送门禁
+## PR 交付与推送门禁
 
-2026-10-22 本人要求提交 PR。前后端发布分支均为 `user/tangshaokun/20261022_fix_checkpoint_budget_recovery`，工作树位于开发机 `/home/tsk/projects/worktrees/darpa/checkpoint-budget-recovery-pr/darpa_fullstack`，后端仍为独立嵌套工作树。两份中文 PR 文案已完成，尚未推送或创建 PR。
+2026-10-22 本人要求提交 PR。前后端发布分支均为 `user/tangshaokun/20261022_fix_checkpoint_budget_recovery`，发布工作树使用开发机 `/home/tsk/projects/worktrees/darpa/checkpoint-budget-recovery-pr/darpa_fullstack`，后端为独立嵌套工作树。已推送并创建[后端 PR #47](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/47) 与[前端 PR #27](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/27)，目标均为 `main`，文案互相链接。发布顺序为后端及迁移 `20261022_0060`、前端。
 
 | 仓库 | 来源提交 | main 起点 | 合并模拟 |
 | --- | --- | --- | --- |
@@ -129,4 +129,12 @@ sources:
 
 随后正式 pre-push 在知识库集成测试阶段再次中断；现场确认开发机根文件系统没有可用空间，测试环境初始化和日志写入均受到影响。这两轮发布门禁均未计为通过，前述开发阶段的 2,018 项回归结果继续对应同一源提交。
 
-已确认本任务测试进程退出，清理约 549 MiB 可重新生成的临时测试数据；源码、分支、提交与验证日志保留。测试容器退出后可用空间恢复到约 5 GB。共享 uv 缓存正在使用，未强制回收；旧 Docker 构建缓存仅完成只读核对。清理后，FAQ 导入与索引的七项真实 PostgreSQL、Elasticsearch 集成测试通过，发布阶段的完整 pre-push 仍未完成。发布材料、两轮中断日志和恢复复验日志另存于开发机主后端 `.test-impact/checkpoint-budget-recovery-pr/`。当前等待本人决定是否允许本次复用已有完整验证结果、跳过重复推送门禁后创建 PR；这项例外尚未获得授权。
+已确认本任务测试进程退出，清理约 549 MiB 可重新生成的临时测试数据；源码、分支、提交与验证日志保留。测试容器退出后可用空间恢复到约 5 GB。共享 uv 缓存正在使用，未强制回收；旧 Docker 构建缓存仅完成只读核对。清理后，FAQ 导入与索引的七项真实 PostgreSQL、Elasticsearch 集成测试通过。发布材料、两轮中断日志和恢复复验日志保存在开发机主后端 `.test-impact/checkpoint-budget-recovery-pr/`。
+
+20:57 本人要求重试时，开发机可用空间为 18 GB，原发布工作树已被清理；重新检出保留的来源分支，使用 Python 3.12 重试正常推送门禁。期间本人明确要求不执行没有必要的测试，授权自行判断跳过门禁，并要求重启开发服务。根据同一来源提交已有的完整后端回归和前端验收，停止重复测试，仅本次后端推送通过命令级 `core.hooksPath=/dev/null` 跳过重复门禁，持久配置仍为 `.githooks`；前端正常推送。
+
+最新复跑中止时为 219 passed、1 failed、45 deselected。失败项 `test_agent_wait_outlives_redis_socket_timeout` 在 Redis 新连接握手时达到该测试设置的 1 秒 socket timeout；调用经过 `agent_control.wait_agent → redis_store.agent_cursors → Redis.on_connect_check_health`，上述路径和测试均未由本 PR 修改。该轮未计为通过，已有 2,018 项完整回归继续对应同一来源提交；失败与复用理由已写入后端 PR，日志保存为主后端 `.test-impact/checkpoint-budget-recovery-pr/push-backend-stopped-20261022.log`。
+
+同一时间，资料加载性能任务通过统一入口完成共享开发实例的前端构建与前后端重启。本任务核实该次运行包含本次修复，未重复重启：前端源码 `21ce9dba124e21f06cc34ea3262ef841c95c94c7`，后端源码 `c3ad4809166db4eabdefd980ad6b7d5e3489b9b7`；后端主 PID 为 1176443，前端 PID 为 1177645。`7000/login`、`7006/docs` 返回 200，OpenAPI 存在 `status_message`。这些状态仅代表本次交付核验时点，服务更新日志为主后端 `.test-impact/data-loading-performance-20261022/service-update.log`。
+
+交付前读回两份 PR 的来源、目标和状态，并重新读取远端 main 与来源分支，提交均与上表一致。确认测试进程及容器没有使用发布工作树后，先后回收后端与 fullstack 发布工作树，保留本地和远端分支、提交、PR 文案及全部验证日志；材料统一保存在主后端 `.test-impact/checkpoint-budget-recovery-pr/`。
