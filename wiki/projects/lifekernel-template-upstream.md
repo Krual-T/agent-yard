@@ -32,6 +32,9 @@ sources:
   - id: public-github-repository
     resource: https://github.com/Krual-T/LifeKit
     author: LifeKit contributors
+  - id: private-first-workflow-20261022
+    resource: conversation://codex/01a1622f-c36d-7ed3-aa16-18acddeb2053
+    author: human:tang-shaokun
 ---
 
 # LifeKit 公共上游与 LifeKernel 私人实例
@@ -72,7 +75,9 @@ sources:
 
 2026-10-19，本人明确选择公共版名称 **LifeKit**；私人实例继续叫 **LifeKernel**。公共目录由提取阶段的 `LifeKernel-public-t0` 改为 `LifeKit`，私人 `upstream` 随之更新。仓库可以不同名，Git 上下游关系由提交祖先决定；名字和目录变化不重建历史。[命名选择](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-公共维护可复用实现，私人保留同路径源码、自己的配置与 Wiki，通过 Git 合并更新，运行时各自使用本实例源码。三个初始化模板继续保留；模板更新后人工采纳，没有额外公共指令加载层或模板同步器。
+2026-10-22，本人明确日常通常在私人侧实践，无法把日常开发改到 Kit。默认流程据此为：在 LifeKernel 开发和实际使用，待改动成熟后提取可复用部分到 LifeKit，验证公共版本，再由私人实例接收公共更新。LifeKit 承接通用能力的整理、验收与发布；公共提取所需的任务工作树不改变日常实践位置。[本人流程澄清](conversation://codex/01a1622f-c36d-7ed3-aa16-18acddeb2053)
+
+私人到公共按功能单独制作补丁，分支从 LifeKit 的公共历史建立，不把 LifeKernel 的私人分支或整段历史合入公共仓库。公共到私人仍使用普通 Git 合并；私人保留同路径源码、自己的配置与 Wiki，运行时使用本实例源码。三个初始化模板继续保留，模板更新后人工采纳，没有额外公共指令加载层或模板同步器。提取与本地提交不代表获得公开发布授权。
 
 全量范围按上文的本人选择确定。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图与 Git 接入机制见[全量拆分方案](../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；其中旧版“通用状态机、必须飞书、统一封存”的复盘计划已由阅读式实现取代。Git 数据边界继续遵守[数据策略](../decisions/lifekernel-data-placement.md)。
 
