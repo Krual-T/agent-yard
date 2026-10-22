@@ -1,11 +1,17 @@
 ---
 type: Note
 title: "DARPA 图表与文件输出规范及实现"
-description: "工作区五种下载组合、OSS 图片复用、HTML 图表题注检查及共享输出 Prompt"
+description: "工作区五种下载组合、OSS 图片复用、题注与三线表格式、字体依赖及 main 发布记录"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: workspace-download-backend-release-20261022
+    resource: git://darpa_backend/63ffe396393b0585579815b0fa1a7ff85ca097f7
+    author: agent:jarvis
+  - id: workspace-download-frontend-release-20261022
+    resource: git://darpa_fullstack/092546cbab464f10866ed8eed4573c47ee8883fd
+    author: agent:jarvis
   - id: workspace-download-implementation-20261022
     resource: git://darpa_backend/07b71c5cede364dbbd93a41e6aeb714b98c45a2b
     author: agent:jarvis
@@ -48,15 +54,29 @@ sources:
 
 MD 不保留系统引用已由本人明确确认。导出时清理系统引用标记及其来源信息，正文、图片、表格、题注和图片地址继续保留。
 
-2026-10-22，前后端均已合入 Fayu 开发机 `develop`：前端验收版本为 `dd172e3d`，包含下载菜单提交 `b8dab174`；后端为 `07b71c5c`。通过既有 `service/` 入口完成生产构建及前后端重启，前端 Build ID 为 `NVzE1wBDQsI4FIxH-swBe`，数据库版本为 `20261022_0060`。登录页、后端 docs 与 OpenAPI 均返回 200，运行接口已公开 MD、DOCX、PDF 下载及引用选项。PR 发布仍在执行推送门禁，尚未创建。
+2026-10-22，功能及排版修正已合入 Fayu 开发机 `develop`，本次验收提交为前端 `106ccc81`、后端 `89b0d2e4`。下载菜单此前已完成生产构建并在开发实例运行；本次通过 `service/backend-start.sh` 更新后端，数据库版本为 `20261022_0060`。实际文件的 PDF、DOCX 下载均返回 200，Word 图题的居中、加粗及 9 磅属性已核对。
 
-后端提交门禁通过 48 项治理检查、998 项业务测试；35 项跳过、21 项 external 排除，不计入通过数。推送前发现测试环境缺少已声明的可选存储依赖，按现有锁文件补齐 MinIO、Boto3 及必要依赖后，MinIO/S3/KS3 三项真实存储检查通过。前后端以普通 merge 合入当前 `main` 的模拟结果，均与各自固定的 develop 验收版本文件一致。
+原功能提交门禁通过 48 项治理检查、998 项业务测试；35 项跳过、21 项 external 排除，不计入通过数。MinIO/S3/KS3 三项真实存储检查通过。本人随后授权跳过不必要的全量门禁；最终独立发布版本仅复验文档转换的 10 项真实用例，全部通过，并通过开发实例的真实文件下载验收。本轮没有安装 AnyDoc。
 
 实施期间本人进一步询问 OSS 图片是否按 `sandbox_id` 保留、能否使用 SQLite 记录，以及多次下载时如何去重，随后授权完成实施、合入开发分支并创建 PR。
 
-图片复用已在任务工作树实现：OSS key 为 `agent/workspace/{sandbox_id}/images/{sha256}`；每个 sandbox 的宿主根目录使用 `image_exports.sqlite3` 记录成功上传的地址、大小和时间，数据库不进入文件列表或容器挂载。内容 SHA-256 基于实际上传字节计算，用于省去重复上传；现有 `file_id` 标识文件路径，无法识别同一路径的内容修改。SQLite 写事务协调并发下载，同内容改名或复制会复用对象，内容变化生成新地址并保留旧图片。上传成功但 SQLite 提交失败时，重试会查找并复用确定地址上的已有对象。
+图片复用使用 OSS key `agent/workspace/{sandbox_id}/images/{sha256}`；每个 sandbox 的宿主根目录使用 `image_exports.sqlite3` 记录成功上传的地址、大小和时间，数据库不进入文件列表或容器挂载。内容 SHA-256 基于实际上传字节计算，用于省去重复上传；现有 `file_id` 标识文件路径，无法识别同一路径的内容修改。SQLite 写事务协调并发下载，同内容改名或复制会复用对象，内容变化生成新地址并保留旧图片。上传成功但 SQLite 提交失败时，重试会查找并复用确定地址上的已有对象。
 
 四项真实 OSS/SQLite 检查通过，覆盖六个并发请求、重复下载、改名与复制、内容变化、sandbox 隔离、SQLite 提交失败后的恢复、公开图片读取及 Markdown 下载。Word/PDF 通过真实 Pandoc/XeLaTeX 检查嵌图、题注和有无引用的组合；前端 TypeScript、变更文件 ESLint 和九项聊天组合检查通过。真实模型检查了代表性图表输出和题注修正，尚未验证完整调研 Agent 闭环。下方保留 2026-10-21 的历史实现及验证记录。
+
+## 字体、Word 排版与发布结果（2026-10-22）
+
+本人反馈 PDF 导出失败，并建议用软链接复用 Docker 字体。实际失败原因是宿主导出进程缺少 SimSun 和 SVG 转换工具 `rsvg-convert`。字体原件位于主后端 `docker/sandbox/fonts`；已将 `/home/tsk/.local/share/fonts/darpa-sandbox` 软链接到该目录并刷新 fontconfig，继续使用默认 SimSun。宋体、黑体、楷体、仿宋和 Times New Roman 均能解析，TeX 的 Latin Modern、xeCJK、unicode-math、booktabs 和 footnote 依赖可用。
+
+宿主已有 librsvg 动态库，工具包按同版本 `2.50.7-3.0.1.al8` 解包到 `/home/tsk/.local/share/darpa/export-tools`，通过 `/home/tsk/.local/bin/rsvg-convert` 软链接调用。字体没有复制，`.env` 没有修改。部署说明已写入后端 README；其他环境需要按说明提供相应字体及工具。真实失败文件已成功导出为一页 PDF，包含中文、题注和 13 个 SVG 矢量绘图路径。
+
+本人要求 Word 的图题、表题居中、加粗、小五；三线表顶底各 1.5 磅，表头下线 0.75 磅。转换器在 DOCX 正文中直接设置题注段落和文字格式，清除缩进及继承的斜体，使用 9 磅字号；表格和单元格同时设置三条边线并清除其余横线、竖线。真实 Pandoc 转换覆盖多行表格、图题、表题和引用组合；实际用户文件再次下载后确认 Word 图题属性正确。
+
+本人最终要求撤销整批 develop 的误合并，随后从独立任务分支直接合入 main。前后端误合并已通过反向提交撤销，Git 历史保留。本任务从误合并前基线承接下载功能及排版修正，经 develop 验收后合并最新 main，文件内容与已测试的独立发布版本一致。远端 `main` 最终为前端 `092546cb`、后端 `63ffe396`，发布分支均为 `user/tangshaokun/20261022_feat_workspace_download_release`；本次有效差异仅包含下载与题注功能、Word 排版、部署说明及分支前缀规则。develop 继续保留其他并行任务成果。
+
+此前创建的[后端 PR #48](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48)被整批误合并自动标记为 `MERGED`，平台拒绝关闭请求；撤销代码后仍保留这一历史状态。本任务没有创建前端 PR，最终按本人授权直接合入 main。
+
+验证日志和导出文件已保存到开发机主后端 `.test-impact/workspace-download/20261022-implementation/` 与 `20261022-release/`；前者包含 `live-download-after-layout.log`，后者包含 `export-release.log`。原实施及独立发布的两套任务工作树均已回收，Git 分支与提交保留。运行配置和日志不进入 Git。
 
 ## 2026-10-21 已实现规范
 
