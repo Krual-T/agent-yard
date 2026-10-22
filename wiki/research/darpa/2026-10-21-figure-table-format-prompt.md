@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA 图表与文件输出规范及实现"
-description: "绝对任务地址、HTML 图表题注、六组 few-shot、行内加粗链接与 PDF/DOCX 导出验证"
+description: "工作区五种下载组合、OSS 图片复用、HTML 图表题注检查及共享输出 Prompt"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: workspace-download-implementation-20261022
+    resource: git://darpa_backend/07b71c5cede364dbbd93a41e6aeb714b98c45a2b
+    author: agent:jarvis
   - id: owner-workspace-download-20261022
     resource: conversation://codex/01a16204-3d21-7ab2-a7ca-897a35459f3e
     author: human:tang-shaokun
@@ -45,9 +48,15 @@ sources:
 
 MD 不保留系统引用已由本人明确确认。导出时清理系统引用标记及其来源信息，正文、图片、表格、题注和图片地址继续保留。
 
-当前在开发机 `dev/workspace-download` 工作树实施。下载菜单已提交为前端 `b8dab174`，并整合最新 `develop`；后端的 MD 引用清理、OSS 图片上传、题注检查和 Prompt 修改已通过定向验证，统一提交门禁仍在执行，尚未合入开发主线或更新服务。
+2026-10-22，前后端均已合入 Fayu 开发机 `develop`：前端验收版本为 `dd172e3d`，包含下载菜单提交 `b8dab174`；后端为 `07b71c5c`。通过既有 `service/` 入口完成生产构建及前后端重启，前端 Build ID 为 `NVzE1wBDQsI4FIxH-swBe`，数据库版本为 `20261022_0060`。登录页、后端 docs 与 OpenAPI 均返回 200，运行接口已公开 MD、DOCX、PDF 下载及引用选项。PR 发布仍在执行推送门禁，尚未创建。
 
-实施期间本人进一步询问 OSS 图片是否按 `sandbox_id` 保留、能否使用 SQLite 记录，以及多次下载时如何去重。当前实现按 `sandbox_id` 隔离，但每次下载新建上传目录；此部分合入暂缓。Jarvis 的技术判断是以 SQLite 记录上传结果、以图片内容 SHA-256 识别复用对象，OSS key 按 `sandbox_id` 和内容组织；现有 `file_id` 只标识路径，无法识别同一路径的内容修改。该去重设计尚未实施。下方保留 2026-10-21 的历史实现及验证记录。
+后端提交门禁通过 48 项治理检查、998 项业务测试；35 项跳过、21 项 external 排除，不计入通过数。推送前发现测试环境缺少已声明的可选存储依赖，按现有锁文件补齐 MinIO、Boto3 及必要依赖后，MinIO/S3/KS3 三项真实存储检查通过。前后端以普通 merge 合入当前 `main` 的模拟结果，均与各自固定的 develop 验收版本文件一致。
+
+实施期间本人进一步询问 OSS 图片是否按 `sandbox_id` 保留、能否使用 SQLite 记录，以及多次下载时如何去重，随后授权完成实施、合入开发分支并创建 PR。
+
+图片复用已在任务工作树实现：OSS key 为 `agent/workspace/{sandbox_id}/images/{sha256}`；每个 sandbox 的宿主根目录使用 `image_exports.sqlite3` 记录成功上传的地址、大小和时间，数据库不进入文件列表或容器挂载。内容 SHA-256 基于实际上传字节计算，用于省去重复上传；现有 `file_id` 标识文件路径，无法识别同一路径的内容修改。SQLite 写事务协调并发下载，同内容改名或复制会复用对象，内容变化生成新地址并保留旧图片。上传成功但 SQLite 提交失败时，重试会查找并复用确定地址上的已有对象。
+
+四项真实 OSS/SQLite 检查通过，覆盖六个并发请求、重复下载、改名与复制、内容变化、sandbox 隔离、SQLite 提交失败后的恢复、公开图片读取及 Markdown 下载。Word/PDF 通过真实 Pandoc/XeLaTeX 检查嵌图、题注和有无引用的组合；前端 TypeScript、变更文件 ESLint 和九项聊天组合检查通过。真实模型检查了代表性图表输出和题注修正，尚未验证完整调研 Agent 闭环。下方保留 2026-10-21 的历史实现及验证记录。
 
 ## 2026-10-21 已实现规范
 

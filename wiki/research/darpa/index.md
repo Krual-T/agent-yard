@@ -69,7 +69,7 @@
 * [DARPA 工具展示公共字段设计推演](2026-10-20-tool-display-design-walkthrough.md) - 后端提供明确业务属性，前端按工具注册展示并复用组件；包含 37 个工具的覆盖分析与协议推演
 * [DARPA 37 个工具的公开协议逐项对照](2026-10-20-tool-protocol-diff.md) - 以后端 738bf369 为基线，逐项列出当前公开 input/output、最小修改提案和示例，区分完整结果与聊天摘要
 * [DARPA 等待工具错误、折叠与智能体状态展示排查](2026-10-21-agent-tool-errors.md) - 2026-10-21 三次 UUID 误写和绘图专家上下文超限的证据，前端共享展示修复及短 ID 建议
-* [DARPA 图表与文件输出规范及实现](2026-10-21-figure-table-format-prompt.md) - 绝对任务地址、HTML 图表题注、六组 few-shot、行内加粗链接与 PDF/DOCX 导出验证
+* [DARPA 图表与文件输出规范及实现](2026-10-21-figure-table-format-prompt.md) - 工作区五种下载组合、OSS 图片复用、HTML 图表题注检查及共享输出 Prompt
 * [DARPA PR 补齐 develop 与分支规范化](2026-10-21-pr-develop-integration.md) - 前端 f2325479、后端 e4e89838 已进入开发机 develop，模型配置已生效；3 条 PR 关闭改名推送，验证与工作树回收完成
 * [DARPA 本批 PR 顺序交付与 develop 一致性验证](2026-10-21-pr-main-sequence.md) - 固定前端 f2325479、后端 e4e89838；保留 6 条前端与 5 条后端 PR 的整合历史，按普通 merge 验证最终文件一致
 * [DARPA 前后端 PR 冲突、依赖与提交流程核查](2026-10-21-pr-merge-audit.md) - 2026-10-21：以固定 develop 验收提交作为 main 发布目标；开发入口与 generate-pr 已加入依赖顺序、累计合并和文件一致性检查
