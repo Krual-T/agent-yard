@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DARPA 并发 PR 范围整理与回退后重提](wiki/projects/darpa/2026-10-22-pr-scope-recovery.md) — 后端49与前端28的整批合并已撤销，保留47与27；按主题恢复下载、性能、摘要、测试清理与人物开发
+- [DARPA 并发 PR 范围整理与回退后重提](wiki/projects/darpa/2026-10-22-pr-scope-recovery.md) — 后端49与前端28的整批合并已撤销，47与27保留，下载已独立补回；性能、摘要、测试清理与人物按主题处理
 - [DARPA 对标会话执行失败：步数预算与检查点快照类型](wiki/projects/darpa/2026-10-22-benchmarking-execution-failure.md) — 后端 #47 与前端 #27 的检查点和执行恢复修复保留在 main；#48 随 #49 整批合并撤销，后续主题独立重提
 - [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — Jarvis 负责产品与交付；R1–R6 覆盖第一人称、分批研究、应用边界与资料读取，全部 24 位正式局长完成充分调研的 soul 后结项
 - [DARPA 图表与文件输出规范及实现](wiki/research/darpa/2026-10-21-figure-table-format-prompt.md) — 工作区五种下载组合、OSS 图片复用、HTML 图表题注检查及共享输出 Prompt
