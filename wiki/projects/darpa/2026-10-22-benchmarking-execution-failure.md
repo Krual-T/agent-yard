@@ -115,3 +115,18 @@ sources:
 后端主 PID 为 4092102，前端 PID 为 4094205；`7000/login`、`7006/docs` 与 `7006/openapi.json` 均正常，OpenAPI 包含 `status_message`。开发环境读取到图上限 10,000、模型默认预算 500；这些运行状态仅代表本次验收时点。服务更新日志为主 fullstack 的 `service/.run/checkpoint-budget-service-update.log`。
 
 本次未推送、合入 main 或发布 test，未修改 test 的业务数据与 env，原失败业务会话尚未恢复执行。test 后续发布需同时包含前后端修复并执行新迁移，相关预算覆盖值无需调整。
+
+## PR 准备与推送门禁
+
+2026-10-22 本人要求提交 PR。前后端发布分支均为 `user/tangshaokun/20261022_fix_checkpoint_budget_recovery`，工作树位于开发机 `/home/tsk/projects/worktrees/darpa/checkpoint-budget-recovery-pr/darpa_fullstack`，后端仍为独立嵌套工作树。两份中文 PR 文案已完成，尚未推送或创建 PR。
+
+| 仓库 | 来源提交 | main 起点 | 合并模拟 |
+| --- | --- | --- | --- |
+| 前端 fullstack | `2931d3eb4f8afe2c388a77b3803fecbd318d47be` | `9257791f5a89cc4351a26cec4d839449a21f1bc3` | 保留原修复提交，差异为 7 个文件；普通 merge 后的 `frontend/`、`service/` 与已验收开发版 `9707470b` 一致。 |
+| 后端 | `23e3a133cca24c215b86be153db23a1d4f061e7d` | `005bb5546e0283a114b3c0aef0737ea67c2ddd23` | 普通 merge 后全部受跟踪文件与已验收提交 `23e3a133` 一致。 |
+
+发布阶段未修改源码。新工作树首次由 uv 选择 Python 3.13，与开发验收使用的 Python 3.12 不一致；繁忙开发机上的三个 Taskiq 测试在 worker 完成启动前达到断言期限，该轮门禁已中止。统一到 Python 3.12 并限制数值库测试线程后，同一文件的六项真实进程测试全部通过。
+
+随后正式 pre-push 在知识库集成测试阶段再次中断；现场确认开发机根文件系统没有可用空间，测试环境初始化和日志写入均受到影响。这两轮发布门禁均未计为通过，前述开发阶段的 2,018 项回归结果继续对应同一源提交。
+
+已确认本任务测试进程退出，清理约 549 MiB 可重新生成的临时测试数据；源码、分支、提交与验证日志保留。测试容器退出后可用空间恢复到约 5 GB。共享 uv 缓存正在使用，未强制回收；旧 Docker 构建缓存仅完成只读核对。发布材料和两轮中断日志另存于开发机主后端 `.test-impact/checkpoint-budget-recovery-pr/`。当前等待本人决定是否允许本次复用已有完整验证结果、跳过重复推送门禁后创建 PR；这项例外尚未获得授权。
