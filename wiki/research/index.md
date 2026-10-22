@@ -3,6 +3,7 @@
 ## 目录
 
 * [agent-citation-delivery](agent-citation-delivery/)
+* [ai4ss](ai4ss/)
 * [codex-hooks](codex-hooks/)
 * [codex-usage](codex-usage/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
