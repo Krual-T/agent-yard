@@ -52,7 +52,9 @@ sources:
 
 汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、提交和合入开发分支；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
 
-10 月 22 日本人明确：当前并发开发，每个主题通过 `user/tangshaokun/*` 分支直接向最终目标分支 F 提 PR；A 先合入 F 后，B 的冲突由 B 同步最新 F 并解决。F 是讨论中的目标通称，DARPA 现有 PR 的实际目标为 `main`。新主题从最新 F 创建，develop 用于组合验收；不因组合验收而要求每个任务继承全部 develop 成果。完整流程和现场 PR #48、#49 核对见[开发流程方案](../research/git-worktree/2026-10-22/开发流程改造方案.md)与[调研](../research/git-worktree/2026-10-22/调研报告.md)。基线选择与发布流程的规则同步由该主题继续处理；分支前缀已按下述本人要求更新。
+10 月 22 日本人明确：当前并发开发，每个主题通过 `user/tangshaokun/*` 分支直接向最终目标分支 F 提 PR；A 先合入 F 后，B 的冲突由 B 同步最新 F 并解决。F 是讨论中的目标通称，DARPA 现有 PR 的实际目标为 `main`。新主题从最新远端 F 创建，本地 develop 或与远端同名的 F 用于验收；本地与远端须按实际提交核对，PR 来源保持个人主题分支。本地组合冲突的修复须进入实际来源后重新验证。完整方法与本轮实施记录见[开发流程方案](../research/git-worktree/2026-10-22/开发流程改造方案.md)，公开资料依据见[调研](../research/git-worktree/2026-10-22/调研报告.md)。
+
+本轮已更新 LifeKernel 开发规则、Fayu 部署副本、DARPA 两份项目规则和现有 `generate-pr` Skill。主题提交 fullstack `ef047b82`、backend `d1ca3969` 分别通过文档提交集成到 develop 的 `4f644fef`、`6a3bd7e1`；检查通过且规则内容与主题来源一致。依赖镜像和容器入口待实施，当前依赖准备与运行服务保持原有方式。
 
 自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
 
