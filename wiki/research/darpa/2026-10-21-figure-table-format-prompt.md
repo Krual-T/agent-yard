@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-workspace-download-20261022
+    resource: conversation://codex/01a16204-3d21-7ab2-a7ca-897a35459f3e
+    author: human:tang-shaokun
   - id: frontend-figure-table-pr-20261021
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/20
   - id: backend-figure-table-pr-20261021
@@ -25,6 +28,22 @@ sources:
 ---
 
 # DARPA 图表与文件输出规范
+
+## 工作区下载与写入检查要求（2026-10-22）
+
+汤少坤要求调整工作区 Markdown 的下载方式，并要求先提供可交互的下载按钮预览。[本人要求](conversation://codex/01a16204-3d21-7ab2-a7ca-897a35459f3e)
+
+- 下载支持 MD、DOCX、PDF，每种格式均可选择有引用或无引用，共六种组合。
+- DOCX、PDF 的正文引用使用上角标，图片自动嵌入文档。
+- MD 下载时将图片上传 OSS，把下载内容里的图片地址替换为 OSS 地址，直接交付一个 `.md` 文件；本人明确不需要把 Markdown 与图片一起打包下载。
+- `write`、`edit` 在现有引用检查与自动补全基础上，增加图片和表格题注的存在性检查。
+- Prompt 必须要求使用现有图表格式：图片使用 `figure`、`img`、`figcaption`，图题位于图下；表格使用 `table`、`caption`、`thead`、`tbody`，表题位于表上。格式定义继续由现有共享输出 Prompt 维护。
+
+预览采用“下载格式＋引用选项”两组选择，并随格式展示图片处理方式。Jarvis 对“无引用”的暂定解释是移除正文来源标记及文末参考文献，保留正文、图片、表格和题注；这项解释尚未得到本人进一步确认。预览中的默认格式、菜单布局和示例内容属于界面建议。
+
+当前阶段为交互预览，尚未修改 DARPA 的下载、`write`、`edit` 或 Prompt 实现。下方保留 2026-10-21 已实现版本的范围和验证记录，不能将本节新要求计为已交付功能。
+
+## 2026-10-21 已实现规范
 
 2026-10-21，汤少坤提出对话和任务 Markdown 统一使用 `/任务资料/…` 绝对路径，公网图片采用完整 HTTP(S) URL，并要求 Prompt 提供 few-shot。这里的绝对路径属于任务资料，宿主机磁盘路径不进入展示内容。[本轮讨论](conversation://codex/01a15cc6-7af1-7953-a3a5-081ee00838c5)
 
