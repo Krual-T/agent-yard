@@ -30,6 +30,9 @@ sources:
   - id: persona-initial-validation
     resource: git://darpa_fullstack/1c07a884/dev_docs/102-平行对话模块/07-实施与验证记录.md
     author: project:darpa
+  - id: persona-summary-final-gate-20261022
+    resource: git://darpa_fullstack/1b609931348299559bcb5f870a1d47f1a7861803/dev_docs/102-平行对话模块/validation/summary-memory-20261022-说明.md
+    author: process:codex
   - id: persona-current-implementation
     resource: git://darpa_backend/a92ee597/app/modules/agent/applications/persona/AGENTS.md
     author: project:darpa
@@ -71,7 +74,7 @@ sources:
 - **要求的行为：** Jarvis 负责研究哪些材料能够支持人物模拟，并组织收集、分析与开发。每个人物包需要表达其观察问题的角度、目标与价值取舍、判断依据、决策习惯和表达方式，支持对新问题作出人物视角的咨询。
 - **研究与验收判断（Jarvis）：** 优先从讲话、访谈、著作、项目选择及终止等真实决策中提取依据；将本人明确观点、公开行为支持的归纳和当前问题的模拟判断保持各自归属。相同咨询问题交给不同人物时，检验其关注信息、追问、取舍理由与建议是否有材料支持的差异；保留反例、观点变化与资料缺口。公开材料可以支撑可检验的模拟，不能证明已复现本人真实内心或私人经历。
 - **验收条件：** 每项重要人格归纳能回到具体证据与情境；人物包能够指导模型询问缺失信息、解释判断理由并处理相互冲突的目标；连续对话保持该人物的判断方式；不能只改姓名、语气或附上履历后宣称完成人格开发。
-- **当前状态：** 三份样本已形成有来源、情境、反例及资料缺口的人物判断说明。独立资料审阅认为 Winchell、Heilmeier 的核心画像已有充分依据；Dugan 仍缺早期经历如何形成视角，以及可归属本人的具体取舍过程，正在专项补证。资料审阅与真实咨询分别判定，尚未完成全部人物验收。
+- **当前状态：** 三份样本已形成有来源、情境、反例及资料缺口的人物判断说明；Dugan 已补入地雷现场经历、HTV-2 初步证据与未知异常的限定判断，并通过独立重审。全部人物的逐人进度见 R6；资料审阅与真实咨询分别判定。
 
 ### R4 · Harness 与 Persona 的职责边界
 
@@ -98,7 +101,7 @@ sources:
 - **要求的行为：** 本轮按已梳理的 24 位正式局长逐人完成充分调研的 soul 与必要参考资料。每个人物的核心画像须具体、清楚，有可核验的公开证据。
 - **执行判断（Jarvis）：** 画像说明关键经历与专业训练如何影响视角、关注哪些信息、怎样处理相互冲突的目标、取舍依据及改判条件，并保存支持这些判断的具体情境、出处与反例。区分本人陈述、行为支持的归纳与当前模拟；资料不足的核心画像继续研究，不能用通用管理话语或无依据推断填充。
 - **最终验收条件：** 24 位全部完成研究、画像编写与逐人审阅，具备对应资料且符合 R1–R5。人数齐全、文件可加载或只完成样本，均不足以宣布项目完成；核心画像仍缺证据的人物继续保持未完成状态。
-- **当前状态：** 已确认并作为项目结项条件。Winchell、Heilmeier 通过核心画像资料审阅，仍待行为组合验收；Dugan 核心证据继续补充。其余 21 位由三组编写与研究，全部交付尚未完成。
+- **当前状态：** 已确认并作为项目结项条件。2026-10-22 中断恢复后，24 位全部通过核心画像资料审阅；最后完成的 Duncan 以本人论文、任内预算行动、提名答问及任后经历反思支撑具体视角，原文已由独立审阅者核对。早期七位、现代六位和四份既有人物包也已独立核对核心原文；Jarvis 完整阅读 Colladay、Fields、Reis、Denman、Lynn 的人物包，定点核对口述、NASA 工程摘要、GAO 成本报告及 Arsenal Ship 项目总结。Coleman 的 C2 按原文表达为衔接创新与生产的经验及能力；Johnson 采用可核对的 J1—J3 同期文书和 J5 机构史。应用迁移和所有人物的真实对话组合验收尚未完成，整体保持进行中；开发机容量耗尽导致的门禁失败保留原始记录，不计为通过，正在清理已结束测试的可丢弃产物。逐人结果保存在开发文档 `10-全体局长画像审阅与验收.md`。
 
 ### 样本验收方法（Jarvis 制定，执行中）
 
@@ -124,9 +127,9 @@ sources:
 | [后端开发与咨询验收](conversation://codex/01a161f9-b828-7960-8a4e-321523d8bfaa) | Persona 装配、共用引用规则复用、人物资源与工具的应用归属、验证入口 | 已提交 `6d964d85`、`5bc04609` 和证据 `c75b9828`；继续按 R4/R5 迁移资源及依赖，三个样本已整合到任务工作树；分支 `dev/persona-validation` |
 | [历任局长与人格研究](conversation://codex/01a161ff-e1f0-74f3-b6ae-1e42b4588080) | 正式及代理局长名单、原文获取、共享研究文档 | 名单、21 位 brief 及八位口述补读 `95fe9c95`、`d7304ad3`、`6cae188f` 已合入 develop；接续补 Duncan 1987–1988 决策与经历；分支 `dev/persona-director-research` |
 | [样本经验与近期六位](conversation://codex/01a16201-1753-7270-9fbd-0492fda856c9) | 三份样本与 05/09 方法；接续 Fernandez、Tether、Prabhakar、Walker、Coleman、Tompkins 完整画像 | 样本包 `768deff8`，依赖整合 `e2adf597`，两人真实证据与09为 `eeb9f9be`；接续 `dev/persona-directors-modern` 深研六人，原样本树保留 |
-| [早期七位局长完整画像](conversation://codex/01a16285-e7bd-72b2-9203-93ea958ae17a) | Johnson、Betts、Ruina、Sproull、Herzfeld、Rechtin、Lukasik 的研究与 soul | 已派发独立持久对话；任务分支 `dev/persona-directors-early`，仅拥有这七个人物及早期交付文档 |
-| [中期八位局长完整画像](conversation://codex/01a16286-b6b7-77f0-b2d6-767c94783025) | Fossum、Cooper、Duncan、Colladay、Fields、Reis、Denman、Lynn 的研究与 soul | 已派发独立持久对话；任务分支 `dev/persona-directors-middle`，仅拥有这八个人物及中期交付文档 |
-| [摘要前保留用户条件](conversation://codex/01a16240-a9f0-76b3-807f-e88d5d24ee41) | 共享摘要输入裁剪、占位文字识别及必要回归 | 修复 `bd722b71` 已提交，真实模型保留用户条件；知识检索 fixture 修正 `9babbc48` 通过正常提交门禁，摘要与测试修正的累计门禁正在执行，未合入 |
+| [早期七位局长完整画像](conversation://codex/01a16285-e7bd-72b2-9203-93ea958ae17a) | Johnson、Betts、Ruina、Sproull、Herzfeld、Rechtin、Lukasik 的研究与 soul | 七包已写入，真实加载器、应用上下文及14份资料读取通过隔离检查；正式迁移装配待组合验收；分支 `dev/persona-directors-early` |
+| [中期八位局长完整画像](conversation://codex/01a16286-b6b7-77f0-b2d6-767c94783025) | Fossum、Cooper、Duncan、Colladay、Fields、Reis、Denman、Lynn 的研究与 soul | Fossum 为 `4c9d519e`，Cooper、Colladay、Fields 为 `57012c32`；其余继续研究与编写；分支 `dev/persona-directors-middle` |
+| [摘要前保留用户条件](conversation://codex/01a16240-a9f0-76b3-807f-e88d5d24ee41) | 共享摘要输入裁剪、占位文字识别及必要回归 | 修复 `bd722b71` 与测试前提 `9babbc48` 的正常累计门禁通过：48项治理、834通过、35跳过、17排除；证据 `1b609931` 已合 fullstack develop，后端已进入负责人整合树 |
 
 Jarvis 的样本选择为 Stephen Winchell、George H. Heilmeier、Regina E. Dugan：复用现有包，并研究公开决策方法与表达资料能否支持不同的人物判断。选择仍由实际来源质量检验，不能只依靠名气或既有印象。三份样本完成资料开发和首轮真实问答后，`09-三位样本人格包开发经验.md` 已保存可复用方法、具体失败及验证边界。Jarvis 据此接续其余 21 位的并行深研与画像编写，共用行为问题由工程任务继续修复，最终按 R6 逐人验收。开发进展与最终准入分别记录，样本的未通过项保持未完成。
 
