@@ -65,7 +65,7 @@ sources:
 - **要求的行为：** 梳理历任 DARPA 局长及任期，说明正式任职与代理任职的范围；选取若干人物完成资料研究、人物包开发与真实对话验收；根据实际开发和验收经验形成可复用方法，再并行开发其他人物。
 - **验收条件：** 人物清单有可核验来源；样本选择有依据；样本人格包可以在现有应用使用，并通过 R1、R3 对应验收；交付方法包含资料选择、人格归纳、证据归属和质量验证；其余人物分工明确、开发互不覆盖，并逐人保留完成与未通过项。
 - **当前范围：** 本轮重点覆盖历任局长。办公室负责人延续此前背景，未被本条要求列为当前开发重点；不因同处组织图而合并各任局长的人格。
-- **当前状态：** 24 位正式局长及代理经历研究已提交；Winchell、Heilmeier、Dugan 三份人物包已完成资源开发、加载验证和首轮真实咨询，09 开发经验已记录具体表现与失败，共用行为仍待组合复验。其余 21 位资料准备及八位口述补读已合入，Duncan 任内原始答问已交给中期人物组。三组继续并行深研与编写；全部人物最终验收仍按 R6。
+- **当前状态：** 24 位正式局长及代理经历研究已提交，24 份完整人物包均通过核心画像资料审阅。Winchell、Heilmeier、Dugan 的首轮真实咨询与失败已进入 09 开发经验。三组研究成果已进入负责人整合树；全部人物的最终组合验收仍按 R6。
 
 ### R3 · 能支持视角、思考与判断模拟的数字孪生人格
 
@@ -126,14 +126,16 @@ sources:
 | --- | --- | --- |
 | [后端开发与咨询验收](conversation://codex/01a161f9-b828-7960-8a4e-321523d8bfaa) | Persona 装配、共用引用规则复用、人物资源与工具的应用归属、验证入口 | 已提交 `6d964d85`、`5bc04609` 和证据 `c75b9828`；继续按 R4/R5 迁移资源及依赖，三个样本已整合到任务工作树；分支 `dev/persona-validation` |
 | [历任局长与人格研究](conversation://codex/01a161ff-e1f0-74f3-b6ae-1e42b4588080) | 正式及代理局长名单、原文获取、共享研究文档 | 名单、21 位 brief 及八位口述补读 `95fe9c95`、`d7304ad3`、`6cae188f` 已合入 develop；接续补 Duncan 1987–1988 决策与经历；分支 `dev/persona-director-research` |
-| [样本经验与近期六位](conversation://codex/01a16201-1753-7270-9fbd-0492fda856c9) | 三份样本与 05/09 方法；接续 Fernandez、Tether、Prabhakar、Walker、Coleman、Tompkins 完整画像 | 样本包 `768deff8`，依赖整合 `e2adf597`，两人真实证据与09为 `eeb9f9be`；接续 `dev/persona-directors-modern` 深研六人，原样本树保留 |
+| [样本经验与近期六位](conversation://codex/01a16201-1753-7270-9fbd-0492fda856c9) | 三份样本与 05/09 方法；Fernandez、Tether、Prabhakar、Walker、Coleman、Tompkins 完整画像 | 后端 `58fa59fa`、`641192ef`，文档 `f01e637e` 已合负责人树；六人资料独立审阅通过，待组合真实验收；分支 `dev/persona-directors-modern` |
 | [早期七位局长完整画像](conversation://codex/01a16285-e7bd-72b2-9203-93ea958ae17a) | Johnson、Betts、Ruina、Sproull、Herzfeld、Rechtin、Lukasik 的研究与 soul | 七包已写入，真实加载器、应用上下文及14份资料读取通过隔离检查；正式迁移装配待组合验收；分支 `dev/persona-directors-early` |
-| [中期八位局长完整画像](conversation://codex/01a16286-b6b7-77f0-b2d6-767c94783025) | Fossum、Cooper、Duncan、Colladay、Fields、Reis、Denman、Lynn 的研究与 soul | Fossum 为 `4c9d519e`，Cooper、Colladay、Fields 为 `57012c32`；其余继续研究与编写；分支 `dev/persona-directors-middle` |
+| [中期八位局长完整画像](conversation://codex/01a16286-b6b7-77f0-b2d6-767c94783025) | Fossum、Cooper、Duncan、Colladay、Fields、Reis、Denman、Lynn 的研究与 soul | 后端 `4c9d519e`、`57012c32`、`a0c44c0b` 与文档 `df3446b0` 已合负责人树，八人资料审阅通过；最终门禁 48 项治理、677 通过、35 跳过、7 排除；分支 `dev/persona-directors-middle` |
 | [摘要前保留用户条件](conversation://codex/01a16240-a9f0-76b3-807f-e88d5d24ee41) | 共享摘要输入裁剪、占位文字识别及必要回归 | 修复 `bd722b71` 与测试前提 `9babbc48` 的正常累计门禁通过：48项治理、834通过、35跳过、17排除；证据 `1b609931` 已合 fullstack develop，后端已进入负责人整合树 |
 
 Jarvis 的样本选择为 Stephen Winchell、George H. Heilmeier、Regina E. Dugan：复用现有包，并研究公开决策方法与表达资料能否支持不同的人物判断。选择仍由实际来源质量检验，不能只依靠名气或既有印象。三份样本完成资料开发和首轮真实问答后，`09-三位样本人格包开发经验.md` 已保存可复用方法、具体失败及验证边界。Jarvis 据此接续其余 21 位的并行深研与画像编写，共用行为问题由工程任务继续修复，最终按 R6 逐人验收。开发进展与最终准入分别记录，样本的未通过项保持未完成。
 
 DARPA 编辑、验证和提交均在 `fayu-dev-tsk`；本批任务先保留各自工作树与提交，由 Jarvis 协调审阅、合入 `develop`、开发服务更新和工作树回收。主工作区中的 `.vscode/settings.json` 既有修改保留。当前没有授权发布到 `main` 或外部测试环境；完成开发验收后依据届时发布要求处理。
+
+中断恢复后的整合状态：Johnson 证据范围修订为 `b3a49ec9`，正常门禁 704 通过、35 跳过、7 排除。开发机可用容量已恢复约 5 GB，容量耗尽时的失败日志保留。主线 `8cfa3f2f` 已采用 `ContextCompactMiddleware`，用户原文独立保留 20000 tokens；负责人正在普通 merge 中整合该机制并适配真实 Session Service 验收入口。此前摘要实现的通过记录只证明对应历史版本；最终组合版本仍须使用产品 Flash 和默认委派配置重新验证。迁移任务第五轮在知识 Wiki 测试的 ASGI lifespan 启动遇到 5 秒超时，本轮不计通过，正在定点诊断。
 
 2026-10-22 后端核查确认：`develop@d062dcdf` 的 Persona 主助手实际使用 `deepseek/deepseek-flash-thinking`，30 次模型调用预算；旧 Pro 质量记录不能替代当前模型验收。现有 Prompt 已有第一人称、资料归属和私人活动约束。`scripts/smoke_persona.py` 的建表时机晚于 lifespan 中的会话查询，默认模型与当前应用也不一致；本批开发修复这些入口问题，并以真实答复决定是否修改 Prompt。现有评测平台限定 benchmarking，因此 Persona 复用隔离 Session Service 冒烟入口。前端人物列表已经按目录 API 动态生成，可承接多个根人物；三位样本仍需完成实际加载和对话验收。上述是源码核查与开发安排，尚未宣称真实模型验收通过。
 
