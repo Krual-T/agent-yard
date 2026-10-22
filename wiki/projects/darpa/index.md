@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [DARPA 对标会话执行失败：步数预算与检查点快照类型](2026-10-22-benchmarking-execution-failure.md) - 后端 PR #47 已合入 main，PR #48 包含该修复且普通合并无冲突；配套前端 PR #27，修复图片快照、独立执行预算、失败提示及继续执行
+* [DARPA 对标会话执行失败：步数预算与检查点快照类型](2026-10-22-benchmarking-execution-failure.md) - 后端 PR #47、#48 已合入 main，未发现检查点、独立执行预算及失败后继续执行的语义冲突；配套前端 #27，保留 #48 摘要输出额度耗尽的已知限制
 * [DARPA 开发环境历史与提交映射](development-history.md) - Git 身份修复、PR 提交映射、main 与 develop 的内容差异及初始部署历史
 * [DARPA 全域实体与字段来源](entity-model.md) - 业务实体、资料版本、预算及 Award 链路的建模依据与未决项
 * [DARPA 实践中的个人收获](learning-and-reflection.md) - 本周架构、并行开发、评测、观测、知识加工与表达收获，以及伴随实践的 Skill 建设

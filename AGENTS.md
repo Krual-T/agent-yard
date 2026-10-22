@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DARPA 对标会话执行失败：步数预算与检查点快照类型](wiki/projects/darpa/2026-10-22-benchmarking-execution-failure.md) — 后端 PR #47 已合入 main，PR #48 包含该修复且普通合并无冲突；配套前端 PR #27，修复图片快照、独立执行预算、失败提示及继续执行
+- [DARPA 对标会话执行失败：步数预算与检查点快照类型](wiki/projects/darpa/2026-10-22-benchmarking-execution-failure.md) — 后端 PR #47、#48 已合入 main，未发现检查点、独立执行预算及失败后继续执行的语义冲突；配套前端 #27，保留 #48 摘要输出额度耗尽的已知限制
 - [DARPA 图表与文件输出规范及实现](wiki/research/darpa/2026-10-21-figure-table-format-prompt.md) — 工作区五种下载组合、OSS 图片复用、HTML 图表题注检查及共享输出 Prompt
 - [Git worktree 最佳实践与当前开发流程诊断](wiki/research/git-worktree/2026-10-22/调研报告.md) — 对照官方文档与相关 skill，分析 worktree、Docker 依赖复用、独立 PR 冲突处理及 develop 与 main 的验收一致性
 - [DARPA 对话容量与上下文整理](wiki/projects/darpa/agent/context-memory.md) — ContextCompactMiddleware 实现与验收：用户原文 20,000 tokens、连续摘要、来源保真与失败保护；附容量和事件规则
