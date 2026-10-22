@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — Jarvis 负责产品与交付；R1–R3 规定第一人称、历任局长分批开发和有证据的人格，R4–R5 明确 Harness 与 Persona 分工及资料 list/read
+- [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — Jarvis 负责产品与交付；R1–R6 覆盖第一人称、分批研究、应用边界与资料读取，全部 24 位正式局长完成充分调研的 soul 后结项
 - [AI4SS 开发接手：现状、原型与首周重点](wiki/research/ai4ss/2026-10-22-handover/调研报告.md) — 用 10 月 22 日新版 UI、飞书交接与实时 PR 状态梳理 AI4SS；先确认运行基线，再打通资源、任务、成果复用
 - [DARPA 图表与文件输出规范及实现](wiki/research/darpa/2026-10-21-figure-table-format-prompt.md) — 绝对任务地址、HTML 图表题注、六组 few-shot、行内加粗链接与 PDF/DOCX 导出验证
 - [DARPA 近期改动迁移到 DATGS 的评估](wiki/research/darpa/2026-10-22-datgs-migration/调研报告.md) — 核对两边最新主线，建议优先迁移工具错误恢复、写入时引用检查、原件直达和通用聊天暂停续接；记录异步协作与评测依赖

@@ -10,6 +10,6 @@
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录
 * [DARPA 对话容量与上下文整理](context-memory.md) - 256K 对话预算、容量展示、整理事件与摘要输入缺口
 * [DARPA Agent 评测与 Langfuse 平台](evaluation.md) - DARPA 单项目评测；保留两套 24 题与 Codex 复核，清除额外裁判和测试残留，按概览、逐题结果、复核依据阅读
-* [DARPA 平行对话：愿景、人物包与开发现状](persona.md) - Jarvis 负责产品与交付；R1–R3 规定第一人称、历任局长分批开发和有证据的人格，R4–R5 明确 Harness 与 Persona 分工及资料 list/read
+* [DARPA 平行对话：愿景、人物包与开发现状](persona.md) - Jarvis 负责产品与交付；R1–R6 覆盖第一人称、分批研究、应用边界与资料读取，全部 24 位正式局长完成充分调研的 soul 后结项
 * [DARPA 调研与写作协作](research-and-writing.md) - 调研角色继承、通用与 DARPA 知识工具、模块待办及内容质量状态
 * [DARPA Agent 模型配置与思考展示](thinking-model.md) - 模型调整已补入开发机 develop 并完成后端更新；写作用 Pro max，绘图用 GLM low，其余业务角色用 Flash max
