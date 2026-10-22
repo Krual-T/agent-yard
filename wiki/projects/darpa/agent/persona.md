@@ -21,6 +21,9 @@ sources:
   - id: persona-final-reviews-20261022
     resource: git://darpa_fullstack/7dbcbb24/dev_docs/102-平行对话模块/validation/2026-10-22-persona-history-review.md
     author: agent:jarvis
+  - id: persona-task-merge-preparation-20261022
+    resource: git://darpa_fullstack/09dcbc09/dev_docs/102-平行对话模块/07-实施与验证记录.md
+    author: agent:jarvis
   - id: prior-business-confirmation
     resource: git://lifekernel/6fb911e/wiki/projects/darpa/agent/architecture.md
     author: process:codex
@@ -138,14 +141,14 @@ Jarvis 的样本选择为 Stephen Winchell、George H. Heilmeier、Regina E. Dug
 
 ### 组合验收与合并准备（2026-10-22）
 
-- 负责人运行目录为 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/persona-sample-packages/darpa_fullstack`。本人最新要求从任务开发 worktree 准备合并，来源分支采用 `user/tangshaokun/*`；两仓已改为 `user/tangshaokun/persona-director-souls`，工作树目录保持原位。fullstack 的研究与公开证据提交为 `7dbcbb24`，组合开发端点为 `d1c9ddd6`；backend 已提交 `6dfa9518`，随后普通 merge `5803136f` 的提交门禁正在执行。当前相对恢复后的 `origin/main` 整理单主题差异与共享摘要依赖，未推送或创建 PR。[本人要求](conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b)
+- 本人最新要求从任务开发 worktree 准备合并，来源分支采用 `user/tangshaokun/*`。合并准备位于 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/persona-director-souls-release/darpa_fullstack`，后端为其中独立的 `darpa_backend/`；两仓分支均为 `user/tangshaokun/20261022_feat_persona_directors`，创建基线分别为 fullstack `origin/main@092546cb` 和 backend `origin/main@63ffe396`。fullstack 的人物研究与验收文档已按主题重放，合并位置与范围提交为 `09dcbc09`；后端将共享摘要依赖和人物改动分别整理。原组合目录 `persona-sample-packages/darpa_fullstack` 及其后端保留验收证据，两仓原分支已改为 `user/tangshaokun/persona-director-souls`。当前仅准备本地可审阅成果，未推送或创建 PR。[本人要求](conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b)
 - 源码与独立 wheel 安装分别验证 24 份完整 soul、41 份资料、43 页读取、143 次来源登记及引用补全。此项证明资源与装配，不能替代逐人回答质量。
 - Sessions 已修复公开终态后收尾锁仍占用造成的 `thread_busy` 窗口，旧 run owner 保留至队列检查结束；真实 PostgreSQL/Redis 定向回归 7 项通过。smoke 入口在原超时内等待 quiescence；随后暴露并修正的 `status` 作用域错误保留日志，最新 Winchell 完整运行已实际走过修正入口。
 - Winchell 新完整运行 `stephen-winchell-final-v2.json` 共 12 轮 completed，其中 recall 有两次 completed 摘要。16k 摘要输出额度解决了本次 8k 输出耗尽的复现，但当前结果只覆盖 12000 tokens 测试阈值，不冒充生产 230400 阈值的长会话验收。预算、期限、人物和用户约束保持；原因断言过强、摘要后裸编号引用及篇幅偏长仍需处理。
 - Dugan 开放研究委派曾在 300 秒内未完成；有界委派两轮均完成主子交接，主助手读取子交付后形成自己的判断。首轮误称官网缺日期；新共用规则后未再如此断言，但将官方报道中的定性装置成果压低为“实验结果资料不足”，独立审阅未判为质量全部通过。原页实际日期为 2017-09-11，量化性能及多年寿命限制与定性成果分别判断。
 - 全 24 位 history 已结束并逐人审阅，共 11 位本题通过、3 位仅篇幅失败、10 位有实质未通过项。Johnson、Betts、Ruina、Fernandez、Tether 属于各自旧冻结版本，其余 19 位使用 d27ca61e / MERGE_HEAD 8cfa3f2f 加 58 项暂存组合；不混称同一版本全部通过。细节见 fullstack 的 `validation/2026-10-22-persona-history-review.md`。
 - Persona 归属段仅将范围从“soul 中”扩为“soul 和参考资料中”。v3 四轮中研究归纳标记保留；Fossum 缺引用，Cooper 有缺项断言与篇幅问题，Winchell history 有错误 citation 标签，correction 的旧数字本人发言归属未证。已有共用规则覆盖的失败不继续叠加重复条款，原失败全部保留。
-- `6dfa9518` 的正常提交门禁通过：48 项治理、1002 passed、35 skipped、17 deselected。同进程真实启动和默认研究子智能体能力回归亦通过。整合上游专用 Flash 摘要组合后，首次门禁因隔离环境缺少 `minio`、`tos` 在 collection 阶段停止；补齐项目声明的依赖后，正常门禁重新执行，不能沿用前一组合的通过结论。
+- `6dfa9518` 的正常提交门禁通过：48 项治理、1002 passed、35 skipped、17 deselected。同进程真实启动和默认研究子智能体能力回归亦通过。整合上游专用 Flash 摘要组合后，首次门禁因隔离环境缺少 `minio`、`tos` 在 collection 阶段停止；补齐依赖后的门禁为 1675 passed、2 failed、35 skipped、49 deselected。两项失败来自摘要事件测试仍只传旧标记；实际摘要调用带 `user_visible=false`，投影器使用该字段隐藏事件。测试输入已按实际调用更新，正常门禁重新执行；合并准备树也将独立验证。
 - 新摘要组合的 Winchell 四轮咨询中，前三轮 completed；第四轮首次摘要保留 20 万美元、6 个月、巡检队、每天 1 次误报及不上传原始音频，随后读取资料时第二次整理失败，返回 `Context has no removable history within its budget`。本轮测试阈值为 12000、生产阈值为 230400，连续对话未通过，生产原因与影响尚待明确。运行前后源码比较一致，证据为 sample backend `.test-impact/persona-final-combined-v4/`，审阅为 fullstack `validation/2026-10-22-persona-combined-v4-review.md`；不能与旧 32 轮证据混报。
 - 所有执行对话使用 `gpt-6.1-sol / max`；正式应用主模型保持 `deepseek/deepseek-flash-thinking`、30 次调用预算及默认研究子智能体能力。详细交接保存到文档，主对话仅回传必要结论和阻塞，避免冗长交接经队列回送干扰阅读。
 
