@@ -1,7 +1,7 @@
 ---
 type: Incident Diagnosis
 title: DARPA 对标会话执行失败：步数预算与检查点快照类型
-description: "已创建后端 PR #47、前端 PR #27；修复图片快照、模型每 Run 500 次与图 10000 步、失败提示及继续执行，复用既有完整验收，开发服务已重启，test 未发布"
+description: "后端 PR #47 已合入 main，PR #48 包含该修复且普通合并无冲突；配套前端 PR #27，修复图片快照、独立执行预算、失败提示及继续执行"
 status: stable
 generated:
   by: agent:jarvis
@@ -114,7 +114,7 @@ sources:
 
 后端主 PID 为 4092102，前端 PID 为 4094205；`7000/login`、`7006/docs` 与 `7006/openapi.json` 均正常，OpenAPI 包含 `status_message`。开发环境读取到图上限 10,000、模型默认预算 500；这些运行状态仅代表本次验收时点。服务更新日志为主 fullstack 的 `service/.run/checkpoint-budget-service-update.log`。
 
-修复已推送并创建前后端 PR，尚未合入 main 或发布 test，未修改 test 的业务数据与 env，原失败业务会话尚未恢复执行。test 后续发布需同时包含前后端修复并执行新迁移，相关预算覆盖值无需调整。
+修复已推送并创建前后端 PR，后端 PR #47 已合入 main。创建 PR 时尚未发布 test，未修改 test 的业务数据与 env，原失败业务会话尚未恢复执行；本次合并兼容性复查未重新查询部署或原业务会话状态。test 发布需同时包含前后端修复并执行新迁移，相关预算覆盖值无需调整。
 
 ## PR 交付与推送门禁
 
@@ -138,3 +138,5 @@ sources:
 同一时间，资料加载性能任务通过统一入口完成共享开发实例的前端构建与前后端重启。本任务核实该次运行包含本次修复，未重复重启：前端源码 `21ce9dba124e21f06cc34ea3262ef841c95c94c7`，后端源码 `c3ad4809166db4eabdefd980ad6b7d5e3489b9b7`；后端主 PID 为 1176443，前端 PID 为 1177645。`7000/login`、`7006/docs` 返回 200，OpenAPI 存在 `status_message`。这些状态仅代表本次交付核验时点，服务更新日志为主后端 `.test-impact/data-loading-performance-20261022/service-update.log`。
 
 交付前读回两份 PR 的来源、目标和状态，并重新读取远端 main 与来源分支，提交均与上表一致。确认测试进程及容器没有使用发布工作树后，先后回收后端与 fullstack 发布工作树，保留本地和远端分支、提交、PR 文案及全部验证日志；材料统一保存在主后端 `.test-impact/checkpoint-budget-recovery-pr/`。
+
+2026-10-22 本人询问[后端 PR #48](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48) 是否与本次修复冲突。实时读取确认 #47 已于 21:39 合入 main，合并提交为 `882c9763ff144c9a78653866c5daa1983828073e`；#48 来源为 `07b71c5cede364dbbd93a41e6aeb714b98c45a2b`，包含 #47 的 `23e3a133`，并累计上下文整理及工作区下载改动。以该 main 和 #48 来源执行普通 merge 模拟成功，结果 tree 为 `596a768ca22b60a1dcdb6f1731d7e711f3517768`，全部文件与 #48 来源一致。检查点、图上限、模型调用预算和失败恢复路径均保留；#48 可在当前 main 上继续合并，本次未执行合并或部署。
