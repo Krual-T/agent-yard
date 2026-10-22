@@ -1,7 +1,7 @@
 ---
 type: Incident Diagnosis
 title: DARPA 对标会话执行失败：步数预算与检查点快照类型
-description: "2026-10-22 会话 91c1373f 在图执行第 500 步终止；大图片触发检查点快照类型丢失，主助手与绘图助手状态读取均失败；三份交付文件保留"
+description: "已修复图片快照恢复、模型每 Run 500 次与图 10000 步、失败原因持久化及原轮次继续执行；2018 项后端回归通过，已合入 develop 并更新开发服务，test 未发布"
 status: stable
 generated:
   by: agent:jarvis
@@ -17,6 +17,9 @@ sources:
   - id: graph-limit
     resource: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT
     author: organization:langchain
+  - id: repair-development
+    resource: command://ssh/fayu-dev-tsk/darpa/checkpoint-budget-recovery/2026-10-22
+    author: agent:jarvis
 ---
 
 # DARPA 对标会话执行失败
@@ -47,7 +50,7 @@ sources:
 
 数据库中最新主检查点的 `metadata.step` 确认为 500，checkpoint ID 为 `1f1cd6c3-2bd7-6a2a-81f4-7802075ee486`。日志、检查点与配置三者一致。任务在报告和图形修订阶段被执行上限终止。
 
-修正方向是明确模型调用预算和图执行上限各自的含义，确保提醒及最终回答在图执行上限之前有实际可用的步骤。
+2026-10-22 确定将两种预算独立配置：默认模型调用预算为 500 次，图执行上限为 10,000 步。计数范围见下方修复约定。
 
 ## 根因二：大图片处理丢失 DeltaChannel 快照类型
 
@@ -67,7 +70,7 @@ sources:
 
 内存验证仅将已读取的异常基底恢复为 `_DeltaSnapshot`，再使用原生 DeltaChannel 重放真实增量；没有修改数据库。它验证了快照类型丢失是本次状态恢复错误的直接原因，尚不等于已完成整轮继续执行验证。
 
-修正方向是保持 `_DeltaSnapshot` 的类型，并对这两条已受影响的检查点进行有范围的数据修复。现有状态读取仍失败，因此当前直接继续执行的恢复路径受到影响。
+修复在保存时保留 `_DeltaSnapshot` 类型，并在读取已知异常包装时还原快照。读取兼容覆盖当前状态、检查点历史和 PostgreSQL 增量历史入口，直接复用原检查点。
 
 ## 产物与排查边界
 
@@ -83,4 +86,32 @@ sources:
 
 日志还存在 Langfuse 媒体上传的 DNS 错误；当前已核实的两个终止原因如上，媒体上传问题未展开独立诊断。
 
-本次仅完成排查，未修改 DARPA 代码、业务数据或运行配置，未重启服务或恢复该任务。后续代码修复按开发约定在 `fayu-dev-tsk` 的任务工作树进行。
+诊断阶段仅做只读查询。随后在 `fayu-dev-tsk` 的任务工作树实现修复；test 尚未发布本次代码，原业务会话尚未点击继续执行。
+
+## 修复实现与计数约定
+
+开发使用 `/home/tsk/projects/worktrees/darpa/checkpoint-budget-recovery/darpa_fullstack`，前后端分别使用 `dev/checkpoint-budget-recovery` 分支。后端修复提交为 `23e3a133`，前端修复提交为 `2931d3eb`，均已合入开发机主工作区的 `develop`。
+
+| 项目 | 确定的行为 |
+| --- | --- |
+| 模型调用预算 | 每个 Agent 的单次 Run 默认 500 次模型节点入口；已有角色 `max_iterations` 覆盖继续有效，persona 保持原有 30 次。摘要模型和 SDK 内部重试不计入此计数。 |
+| 图执行上限 | 单次图执行默认 10,000 步，继续支持 `AGENT_RECURSION_LIMIT` 覆盖。 |
+| 计数生命周期 | 创建 Run 时创建独立中间件；继续执行和回答中断创建新 Run，模型调用重新计数。 |
+| 超额处理 | 第 501 次默认模型调用在发出请求前失败；图上限、模型上限、超时和其他异常均进入明确的 failed 终态。 |
+| 失败原因 | `agent_sessions_public_turn.status_message` 持久化公开原因，状态接口、历史与 SSE 同步返回；迁移为 `20261022_0060`。 |
+| 前端恢复 | failed 与 cancelled 复用原「继续执行」按钮和 `/continue` 接口；原 Turn、revision、输入与已完成 checkpoint 保留，开始继续后清除上一段失败原因。 |
+| 配置位置 | 模型默认预算为代码常量；图上限有 env 覆盖入口。test 环境文件及 systemd 直接环境均未设置相关覆盖值，无需修改 test env。 |
+
+现有期限、版本、权限与并发保护继续生效；继续执行保持现有任务树恢复规则，子任务可按原流程重新分配。
+
+## 开发验证与交付
+
+后端提交门禁通过：2,018 passed、36 skipped、45 external deselected；治理自测 48 项通过，行为关联与测试规则检查通过。覆盖真实 PostgreSQL 的大图片快照、已知异常历史快照、后续增量恢复、失败原因持久化，以及图上限后从原进度继续。门禁日志保存在开发机主后端 `.test-impact/checkpoint-budget-recovery/checkpoint-budget-commit.log`。
+
+前端真实 HTTP 的 14 个会话交互场景通过；整合最新 develop 后，35 项聊天组件测试与 `tsc --noEmit --incremental false` 通过。正式前端构建通过。
+
+2026-10-22 在确认开发实例没有正在运行的 Agent、附件解析、知识库待办与队列消息后，执行开发数据库迁移 `20261022_0060`，通过 `./service/frontend-build.sh && ./service/run.sh` 更新开发服务。后端运行源码为 `23e3a133`，前端构建源码为 `9707470b`；核验时前端 develop 为 `fe928a23`，新增提交仅修改文档，`frontend/` 与 `service/` 没有差异。原有 `.vscode/settings.json` 未提交修改保留。
+
+后端主 PID 为 4092102，前端 PID 为 4094205；`7000/login`、`7006/docs` 与 `7006/openapi.json` 均正常，OpenAPI 包含 `status_message`。开发环境读取到图上限 10,000、模型默认预算 500；这些运行状态仅代表本次验收时点。服务更新日志为主 fullstack 的 `service/.run/checkpoint-budget-service-update.log`。
+
+本次未推送、合入 main 或发布 test，未修改 test 的业务数据与 env，原失败业务会话尚未恢复执行。test 后续发布需同时包含前后端修复并执行新迁移，相关预算覆盖值无需调整。
