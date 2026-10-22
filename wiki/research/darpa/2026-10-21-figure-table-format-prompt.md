@@ -80,7 +80,9 @@ MD 不保留系统引用已由本人明确确认。导出时清理系统引用�
 
 此前创建的[后端 PR #48](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48)被整批误合并自动标记为 `MERGED`，平台拒绝关闭请求；撤销代码后仍保留这一历史状态。本次独立发布直接推送 main，未新建 PR。
 
-2026-10-22，汤少坤确认补充事后审阅 PR：[前端 #31](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/31)、[后端 #53](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/53)均已创建。来源复用上述发布分支；专用目标分支 `user/tangshaokun/20261022_workspace_download_review_base` 分别固定在前端 `0b32ecdb`、后端 `fe54f7e7`，展示前端 5 个文件、后端 21 个文件的完整差异。创建后核对两个 PR 均为 `TO_BE_MERGED`、`NO_CONFLICT`，保持开放供审阅，审阅完成后关闭即可。本次仅补充审阅记录，main 与运行服务均未修改，已有发布验证继续作为证据。
+2026-10-22，汤少坤确认补充事后审阅 PR：[前端 #31](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/31)、[后端 #53](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/53)均已创建。来源复用上述发布分支；专用目标分支 `user/tangshaokun/20261022_workspace_download_review_base` 的初始基线分别为前端 `0b32ecdb`、后端 `fe54f7e7`，展示前端 5 个文件、后端 21 个文件的完整差异。
+
+2026-10-23 核查时，两个事后审阅 PR 均已按本人要求快进合并到上述专用目标分支，平台状态均为 `MERGED`，合并版本分别为前端 `092546cb`、后端 `63ffe396`。PR 标题和功能描述按本人提供的示例更新；合并后仍保留原发布差异，main 与运行服务均未修改，已有发布验证继续作为证据。
 
 验证日志和导出文件已保存到开发机主后端 `.test-impact/workspace-download/20261022-implementation/` 与 `20261022-release/`；前者包含 `live-download-after-layout.log`，后者包含 `export-release.log`。原实施及独立发布的两套任务工作树均已回收，Git 分支与提交保留。运行配置和日志不进入 Git。
 
