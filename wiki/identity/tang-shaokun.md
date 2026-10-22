@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-agent-delegation-model-20261022
+    resource: conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b
+    author: human:tang-shaokun
   - id: owner-worktree-governance-concern-20261019
     resource: conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204
     author: human:tang-shaokun
@@ -107,6 +110,8 @@ sources:
 
 同日回顾 16 日同时推进五六个对话的经历时，本人补充：先分配任务，完成后会收到提醒，优先处理已完成的任务；几个任务同时完成时，再按自己判断的重要性决定先处理哪个。这是本人当时安排介入与处理顺序的方式，不据此推断从不查看进度、实际效率提高或没有压力，也不视为新增自动化或外部操作的授权。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
+2026 年 10 月 22 日本人要求 Jarvis 像实际负责人一样分配任务、跟进结果；持久 Codex 对话和子智能体都可使用，由 Jarvis 根据任务判断。本人看重真实对话能够长时间持续执行，并未禁止子智能体；委派直接说明任务、范围与交付要求，无需反复强调执行者是否为子智能体。启动真实 Codex 对话和子智能体统一采用 `gpt-6.1-sol`、推理强度 `max`。[本人纠正与模型要求](conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b)
+
 ## 工作输出偏好
 
 - 2026 年 10 月 19 日本人要求，删除或替换 Prompt 中的规则时，要清理对应旧指令，避免在原地留下“无需重复运行”这类仅解释旧要求已失效的多余提示，并希望这一要求持续适用于后续修改。同次纠正中，本人明确反对每出现新要求就追加到 `AGENTS.md`，希望规则按领域放在专门位置，提出 Prompt 修改应归入写作 Skill，并要求考虑开发强制规则的集中管理。Prompt 改写的执行方法见[写作 Skill 的根因编辑](../../.agents/skills/write/ai-writing-rules/SKILL.md#根因编辑)。[本人要求](conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d)
@@ -117,7 +122,7 @@ sources:
 - 同日本人反馈，DARPA 等项目经常被写入本地仓库，希望改正在本地副本开发、没有在开发机开发的行为。DARPA 的开发机与仓库路径见[开发环境记录](../projects/darpa-dev-environment.md)；其他项目的开发位置应按各自约定判断。[来源](conversation://codex/01a13e13-0701-7523-84d9-051033eea512)
 - 同日本人进一步要求完善工作树规则：开发任务完成必要验证和提交后，默认主动合入已确认的开发分支，合入属于任务完成条件，无需本人反复提醒；本人或项目明确要求暂不合并、仅提交供审阅或走审阅流程时按该要求交付。DARPA 的具体目标与执行记录见[开发环境记录](../projects/darpa-dev-environment.md)。[来源](conversation://lifekernel/2026-10-15-worktree-integration-policy)
 - 同日本人补充要求主动重启，并先判断是否有其他任务：合入影响运行的改动后，检查相关任务及目标实例状态，确认不会打断其他工作时主动重启受影响的开发服务；有冲突时暂缓并主动复查。DARPA 的执行入口见[开发环境记录](../projects/darpa-dev-environment.md)。[来源](conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1)
-- 2026 年 10 月 15 日本人要求子智能体使用便宜的模型，明确优先 Luna；后续委派默认采用可用的 Luna。此处记录模型选择偏好，不将“Luna 最便宜”作为经过核验、永久有效的价格事实。[来源](conversation://lifekernel/2026-10-15-darpa-summary-audit)
+- 智能体委派及当前模型要求见[与 AI 助手的协作方式](#与-ai-助手的协作方式)。2026 年 10 月 15 日曾要求子智能体优先 Luna，10 月 22 日已明确改为真实 Codex 对话与子智能体统一使用 `gpt-6.1-sol`、`max`；旧要求保留为历史。[早期来源](conversation://lifekernel/2026-10-15-darpa-summary-audit)
 - 公司周报引用代码 PR 时，不裸写编号；统一写成 `PR：真实标题`，并将真实标题链接到对应 PR 页面。[来源](conversation://lifekernel/2026-08-30-company-weekly-pr-link-format)
 - 公司个人周报的本周工作先按项目或业务分组，如 DARPA、贵州、DATGS／RAG，再在组内按具体事项分别陈述；保留独立工作的内容，不把分组写成几句宽泛概括。每项优先写清动作、量化结果或核心进展，以及解决的困难或采用的优化。下周计划从当前目标和已完成位置推导，写下一步实际要修改、补充或实现的内容，不使用“完成验收”“形成闭环”等抽象结果代替具体工作。[事项与计划要求](conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style) [2026-10-18 分组要求](conversation://codex/01a14de3-df2f-74e1-9b35-53428f7cbe2d)
 - 2026 年 9 月 6 日确认：说“发给我”“发我一份”等但未指定渠道时，先询问“通过飞书发给你吗？”，确认后再发送；明确指定飞书或其他渠道时，不重复询问渠道。这是交付确认偏好，不是自动发送所有产物的常驻授权。[来源](conversation://lifekernel/2026-09-06-delivery-channel-confirmation)
