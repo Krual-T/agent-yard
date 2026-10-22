@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-parallel-pr-policy-20261022
+    resource: conversation://lifekernel/2026-10-22-worktree-practices
+    author: human:tang-shaokun
   - id: owner-worktree-lifecycle-20261019
     resource: conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204
     author: human:tang-shaokun
@@ -42,13 +45,15 @@ sources:
 
 # DARPA 开发机前后端联调环境
 
-## 开发位置与工作树约定（2026-10-19）
+## 开发位置与工作树约定（2026-10-22）
 
 汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、提交和合入开发分支；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
 
-新任务默认从目标仓库的 `develop` 创建 `dev/<任务名>` 分支。自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
+10 月 22 日本人明确：当前并发开发，每个主题通过 `user/tangshaokun/*` 分支直接向最终目标分支 F 提 PR；A 先合入 F 后，B 的冲突由 B 同步最新 F 并解决。F 是讨论中的目标通称，DARPA 现有 PR 的实际目标为 `main`。新主题从最新 F 创建，develop 用于组合验收；不因组合验收而要求每个任务继承全部 develop 成果。完整流程和现场 PR #48、#49 核对见[开发流程方案](../research/git-worktree/2026-10-22/开发流程改造方案.md)与[调研](../research/git-worktree/2026-10-22/调研报告.md)。本轮未修改已部署规则、Skill 或运行环境，现有文件中从 develop 派生的旧要求仍待同步。
 
-开发协作规则统一维护在 LifeKernel 的 [`.agents/development.md`](../../.agents/development.md)。本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 读取主工作区中的该文件；开发机 `/home/tsk/.codex/AGENTS.md` 读取 `/home/tsk/.codex/lifekernel/development.md` 部署副本。开发机副本随规则修改同步，不单独维护；两台机器的分支前缀继续为 `dev/`。fullstack 与后端的项目 `AGENTS.md` 保留项目具体入口。
+自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
+
+开发协作规则统一维护在 LifeKernel 的 [`.agents/development.md`](../../.agents/development.md)。本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 读取主工作区中的该文件；开发机 `/home/tsk/.codex/AGENTS.md` 读取 `/home/tsk/.codex/lifekernel/development.md` 部署副本。开发机副本随规则修改同步，不单独维护；10 月 19 日部署时默认分支前缀为 `dev/`。fullstack 与后端的项目 `AGENTS.md` 保留项目具体入口。用户当前明确要求优先于这些旧默认值。
 
 2026 年 10 月 19 日本人明确：开发任务统一使用工作树，完成后主动合入 `develop` 并清理工作树，并指定规则放在 LifeKernel。必要的开发服务更新与工作树回收均纳入完成条件，回收时保留 Git 分支与提交；未交付内容和运行占用按规则处理。[本人要求](conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204)
 
