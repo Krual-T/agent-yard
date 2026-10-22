@@ -135,7 +135,9 @@ Jarvis 的样本选择为 Stephen Winchell、George H. Heilmeier、Regina E. Dug
 
 DARPA 编辑、验证和提交均在 `fayu-dev-tsk`；本批任务先保留各自工作树与提交，由 Jarvis 协调审阅、合入 `develop`、开发服务更新和工作树回收。主工作区中的 `.vscode/settings.json` 既有修改保留。当前没有授权发布到 `main` 或外部测试环境；完成开发验收后依据届时发布要求处理。
 
-中断恢复后的整合状态：Johnson 证据范围修订为 `b3a49ec9`，正常门禁 704 通过、35 跳过、7 排除。开发机可用容量已恢复约 5 GB，容量耗尽时的失败日志保留。主线 `8cfa3f2f` 已采用 `ContextCompactMiddleware`，用户原文独立保留 20000 tokens；负责人正在普通 merge 中整合该机制并适配真实 Session Service 验收入口。此前摘要实现的通过记录只证明对应历史版本；最终组合版本仍须使用产品 Flash 和默认委派配置重新验证。迁移任务第五轮在知识 Wiki 测试的 ASGI lifespan 启动遇到 5 秒超时，本轮不计通过，正在定点诊断。
+中断恢复后的整合状态：Johnson 证据范围修订为 `b3a49ec9`，正常门禁 704 通过、35 跳过、7 排除。负责人已在后端 `d27ca61e` 的普通 merge 中整合主线 `8cfa3f2f`、新 `ContextCompactMiddleware` 与 Persona 应用迁移；55 项改动已暂存，应用和 Harness 边界通过独立源码审阅。三份样本及 Dugan 新增资料均为内容相同的迁移，其余 21 份应用人物包未改。源码与独立 wheel 安装分别实际加载全部 24 份完整 soul、41 份参考资料，43 页读取与 143 次来源登记及引用补全通过。最终正常门禁待开发机其他回归释放资源后执行，原失败和中断日志保留。
+
+2026-10-22 19:29 的真实 Flash 验收中，三次连续摘要更新含 checkpoint 恢复均保留预算变更、人物第一人称及用户提议尚未确认的归属；这是聚焦整理机制的验证。完整 Session Service 的 Winchell 前三轮咨询完成并正确区分历史、研究归纳和当前建议，第四轮摘要在 8192 tokens 输出额度内只产生推理，返回 `finish_reason=length`，会话失败且保留原 checkpoint。该项明确未通过。负责人将共享摘要单次输出额度调整为 16384 tokens，保持产品模型、推理设置、30 次调用预算、超时和 20000 tokens 用户原文额度，正在同一场景复验；完整问答证据保存在 sample 后端 `.test-impact/persona-final-samples/`。
 
 2026-10-22 后端核查确认：`develop@d062dcdf` 的 Persona 主助手实际使用 `deepseek/deepseek-flash-thinking`，30 次模型调用预算；旧 Pro 质量记录不能替代当前模型验收。现有 Prompt 已有第一人称、资料归属和私人活动约束。`scripts/smoke_persona.py` 的建表时机晚于 lifespan 中的会话查询，默认模型与当前应用也不一致；本批开发修复这些入口问题，并以真实答复决定是否修改 Prompt。现有评测平台限定 benchmarking，因此 Persona 复用隔离 Session Service 冒烟入口。前端人物列表已经按目录 API 动态生成，可承接多个根人物；三位样本仍需完成实际加载和对话验收。上述是源码核查与开发安排，尚未宣称真实模型验收通过。
 
