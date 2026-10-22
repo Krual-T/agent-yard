@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DARPA 近期改动迁移到 DATGS 的评估](wiki/research/darpa/2026-10-22-datgs-migration/调研报告.md) — 核对两边最新主线，建议优先迁移工具错误恢复、写入时引用检查、原件直达和通用聊天暂停续接；记录异步协作与评测依赖
 - [DARPA 对标会话执行失败：步数预算与检查点快照类型](wiki/projects/darpa/2026-10-22-benchmarking-execution-failure.md) — 2026-10-22 会话 91c1373f 在图执行第 500 步终止；大图片触发检查点快照类型丢失，主助手与绘图助手状态读取均失败；三份交付文件保留
 - [Agent 任务工作台](wiki/projects/agent-task-workbench.md) — 将想法澄清、任务分发、Codex 执行观察与结果验收连成流程；首版已确定由新工作台启动和管理自己的 Codex 任务
 - [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-21 后端 #46、前端 #23 已合入 main 并部署 test；记录运行版本、必要验收、配置和恢复位置
-- [DARPA PR 43 前后 37 个工具返回信息完整性审查](wiki/research/darpa/2026-10-21-tool-return-completeness-audit.md) — 核对 37 个工具并补充项目公告正文入口；业务 ID 查询保持原流程，benchmarking 的 KB ID 只在顶层返回，记录验证与部署范围
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
