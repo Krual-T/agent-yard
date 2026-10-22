@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [DARPA 图表与文件输出规范及实现](wiki/research/darpa/2026-10-21-figure-table-format-prompt.md) — 工作区五种下载组合、OSS 图片复用、题注与三线表格式、字体依赖及 main 发布记录
-- [DARPA 对标会话执行失败：步数预算与检查点快照类型](wiki/projects/darpa/2026-10-22-benchmarking-execution-failure.md) — 后端 PR #47、#48 已合入 main，未发现检查点、独立执行预算及失败后继续执行的语义冲突；配套前端 #27，保留 #48 摘要输出额度耗尽的已知限制
+- [DARPA 并发 PR 范围整理与回退后重提](wiki/projects/darpa/2026-10-22-pr-scope-recovery.md) — 后端49与前端28的整批合并已撤销，保留47与27；按主题恢复下载、性能、摘要、测试清理与人物开发
+- [DARPA 对标会话执行失败：步数预算与检查点快照类型](wiki/projects/darpa/2026-10-22-benchmarking-execution-failure.md) — 后端 #47 与前端 #27 的检查点和执行恢复修复保留在 main；#48 随 #49 整批合并撤销，后续主题独立重提
 - [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — Jarvis 负责产品与交付；R1–R6 覆盖第一人称、分批研究、应用边界与资料读取，全部 24 位正式局长完成充分调研的 soul 后结项
-- [Git worktree 最佳实践与当前开发流程诊断](wiki/research/git-worktree/2026-10-22/调研报告.md) — 对照官方文档与相关 skill，分析 worktree、Docker 依赖复用、独立 PR 冲突处理及 develop 与 main 的验收一致性
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
