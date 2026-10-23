@@ -6,8 +6,11 @@ tags: [darpa, lifekernel, git, worktree, docker, development]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T10:24:44+08:00
+  at: 2026-10-23T14:26:33+08:00
 sources:
+  - id: cleanup
+    resource: command://lifekernel/2026-10-23-worktree-cleanup
+    author: agent:jarvis
   - id: inventory
     resource: command://ssh/fayu-dev-tsk/2026-10-23-worktree-inventory
     author: agent:jarvis
@@ -25,25 +28,27 @@ sources:
 
 # Worktree 回收盘点与开发规则执行链路
 
-2026-10-23 现场结论：优先回收性能优化主题和两个旧 LifeKernel 工作树；摘要压缩与路径规范主题先整理遗留材料；人物开发和图片缩放现场保留。本次仅盘点，未删除这些已有工作树，未推送、创建或合并 PR，未重启服务。
+2026-10-23 14:26，按用户要求完成快速清理：已回收 LifeKernel 的 `hhu-login-triggers` 和 `pr-scope-audit` 两个工作树，分支及提交保留。性能优化工作树已被新的 PDF 任务复用，前后端都有未提交修改，后端测试正在运行，因此保留。摘要压缩与路径规范主题仍需整理遗留材料；人物开发与图片缩放现场继续保留。
 
-当前机制已在开发机本地 develop 落地，但远端 main 仍有旧分支规则且缺少 Docker 验证入口。新 agent 从 origin/main 开分支后，尚不能直接获得完整的新机制。实现细节和上一轮验证结果见[开发流程改造方案](开发流程改造方案.md)，本页保存本次回收判断与实际生效范围。
+本次用普通 `git worktree remove` 删除两个已交付、干净且没有占用的工作树，随后确认目录和 Git 登记均已移除，两个来源分支仍在。删除的 Git 外内容仅为可重建的 `wiki/.okf` 索引；源码可从保留分支重新检出。没有推送、创建或合并 PR，没有重启服务。
+
+10:24 的机制核查显示：开发机本地 develop 已有新机制，远端 main 仍有旧分支规则且缺少 Docker 验证入口。新 agent 从 origin/main 开分支后，尚不能直接获得完整的新机制。14:26 的清理没有重新核查发布状态。实现细节和上一轮验证结果见[开发流程改造方案](开发流程改造方案.md)，本页保存回收结果与机制核查快照。
 
 ## 盘点范围与判断依据
 
-DARPA 开发机为 `fayu-dev-tsk`，fullstack 与 backend 是两个独立 Git 仓库。登记的临时工作树共 24 个：fullstack 13 个、backend 11 个；按嵌套目录合计 14 个主题目录。主工作区不计入临时数量。LifeKernel 另有两个旧临时工作树，本次文档工作树不计入旧工作树清单。
+DARPA 开发机为 `fayu-dev-tsk`，fullstack 与 backend 是两个独立 Git 仓库。10:24 登记的临时工作树共 24 个：fullstack 13 个、backend 11 个；按嵌套目录合计 14 个主题目录，14:26 清理复查时数量未变。主工作区不计入临时数量。LifeKernel 当时列出的两个旧工作树现已回收；新出现的 `agents-web-chat`、`harness-token-budgets` 属于正在推进的任务，保留。
 
-逐项核对 Git 登记、分支和 HEAD、未提交内容、与 develop / origin/main 的提交关系，以及忽略文件和配置链接。可见进程 cwd 与运行容器挂载未显示这些旧临时目录被占用，但这是瞬时观察；人物交付对话仍活跃，因此没有据此认定其工作树可删。
+10:24 逐项核对 Git 登记、分支和 HEAD、未提交内容、与 develop / origin/main 的提交关系，以及忽略文件和配置链接。14:26 对三个优先候选复查内容、进程和容器占用，并查看活跃任务：两个 LifeKernel 候选仍符合回收条件，性能优化目录已有 PDF 工作进程与新修改。人物任务仍活跃，其工作树保留。
 
 “HEAD 已是主线祖先”只证明提交进入过历史。DARPA 曾撤销整批功能，因此它不证明当前主线仍保留该功能；未跟踪证据、未提交修改、嵌套仓库和活跃任务要分别判断。目录大小含嵌套目录或共享链接，部分扫描超时，本页不把它们相加成可释放空间。
 
 ## 回收清单
 
-下表 DARPA 的主题名对应开发机绝对路径 `/home/tsk/projects/worktrees/darpa/<主题名>/darpa_fullstack`；后端位于其 `darpa_backend` 子目录。
+下表 DARPA 的主题名对应开发机绝对路径 `/home/tsk/projects/worktrees/darpa/<主题名>/darpa_fullstack`；后端位于其 `darpa_backend` 子目录。性能优化条目已更新至 14:26，其余条目保留 10:24 的详细盘点快照。
 
 | 主题 | 本次判断 | 现场依据与处理条件 |
 | --- | --- | --- |
-| data-loading-performance-isolated | 优先回收候选，包含两个登记 | fullstack `0b8ff178`、backend `4228b0c8` 均干净且已进入远端 main；#30、#52 已合并，任务已收尾。外层只有嵌套后端，后端没有待保留的忽略文件。执行时复查占用，先后端后外层，保留主题分支 |
+| data-loading-performance-isolated | 保留，PDF 任务正在复用 | 14:26 fullstack HEAD 为 `03acd79a`，backend HEAD 为 `8a9b3641`；前端 PDF 阅读器、依赖锁文件及集成测试已有修改和未跟踪文件，后端有已暂存的 PDF 线性化实现与测试，测试进程正在占用目录 |
 | context-compact-pr | 整理材料后回收，只有后端登记 | backend `41ae2c1e` 干净且已进入远端 main，#50 已交付；仍有 `.test-impact`、日志、运行目录及 `data/knowledge`。先确定要保留的真实验证材料，再处理可重建 `.venv` 等产物 |
 | workspace-canonical-paths | 整理残留后回收，只有外层登记 | fullstack `68b64a63` 干净且已入两条分支；`frontend/node_modules` 是指向主工作区的链接。嵌套 backend 已不在登记中，却仍有 `.git`、文档和 `.test-impact` 等残留，需先核对保留材料，不能当成完整、干净的嵌套工作树直接删除 |
 | persona-director-souls-clean | 保留，活跃交付现场 | 外层 `c47c1b12` 尚有未入 main 的提交；后端盘点时有 124 条暂存/工作区状态记录 |
@@ -58,12 +63,12 @@ DARPA 开发机为 `fayu-dev-tsk`，fullstack 与 backend 是两个独立 Git �
 | persona-director-research | 人物任务结束后可回收 | 单仓库、干净、已入 main、无忽略文件；暂与仍活跃的人物任务一起保留，收尾时确认不再引用此目录 |
 | workspace-image-zoom | 保留，未提交功能 | HEAD 虽已在主线历史中，但 `document-reader.tsx` 有修改，`image-reader.tsx`、`test-image-reader.mjs` 未跟踪 |
 
-LifeKernel 的两个旧工作树均干净，HEAD 已进入本地 main，忽略项仅为可重建的 `wiki/.okf`：
+LifeKernel 的两个旧工作树在删除前均干净，HEAD 已进入本地 main，忽略项仅为可重建的 `wiki/.okf`：
 
 | 绝对路径 | HEAD | 判断 |
 | --- | --- | --- |
-| `/home/Shaokun.Tang/.codex/worktrees/hhu-login-triggers/LifeKernel` | `4217438f` | 优先回收候选；保留 `dev/hhu-login-triggers` 分支 |
-| `/home/Shaokun.Tang/Projects/worktrees/lifekernel/pr-scope-audit` | `6a3e652d` | 优先回收候选；保留 `user/tangshaokun/20261022_pr_scope_audit` 分支 |
+| `/home/Shaokun.Tang/.codex/worktrees/hhu-login-triggers/LifeKernel` | `4217438f` | 14:26 已回收；`dev/hhu-login-triggers` 分支保留 |
+| `/home/Shaokun.Tang/Projects/worktrees/lifekernel/pr-scope-audit` | `6a3e652d` | 14:26 已回收；`user/tangshaokun/20261022_pr_scope_audit` 分支保留 |
 
 旧 `dev/*` 分支作为已有历史保留，不因新命名约定批量改名。实际执行回收时重新检查内容与占用；使用普通 `git worktree remove`，不使用强制删除。嵌套登记先内后外，未登记残留单独核实。分支与提交保留，Git 外证据需要先保存，不能假定删掉目录后也能从 Git 恢复。
 
