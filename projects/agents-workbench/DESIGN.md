@@ -70,9 +70,11 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 文件面板复用当前会话或项目的 cwd。Node 直接按需读取目录与普通文件，Codex 断线不影响查看；原生 `fs/readFile` 在本机版本整文件返回且元数据没有 size，本批选择有界本机读取。路径经 realpath 限制在 cwd，目录列表过滤 `.git` 和越界符号链接，最多返回 2,000 项。文本最多 512 KiB，按 UTF-8 边界截断；PNG/JPEG/GIF/WebP 最大 10 MiB，以数据 URL 或同源图片响应提供。SVG 按文本查看。
 
-变更列表使用受 cwd 限制的 Git porcelain 状态。diff 比较 HEAD 与磁盘总变化，包含已暂存；未跟踪文件与无 HEAD 仓库按新增比较。磁盘中已移出索引的文件先确认 HEAD 是否有同路径基线，覆盖暂存重命名后重建原路径、移出索引后被忽略等状态。Git 使用独立参数、literal pathspec、禁用外部 diff/textconv 和可选锁；diff 输出上限 512 KiB，截断或二进制时不提供不完整行数统计。
+变更列表使用受 cwd 限制的 Git porcelain 状态。diff 比较 HEAD 与磁盘总变化，包含已暂存；未跟踪文件与无 HEAD 仓库按新增比较。磁盘中已移出索引的文件先确认 HEAD 是否有同路径基线，覆盖暂存重命名后重建原路径、移出索引后被忽略等状态。原文件被目录替换时只生成该文件的删除补丁；重命名旧路径重新存在时排除旧路径的补丁，目标可能显示为新增文件。Git 使用独立参数、literal pathspec、禁用外部 diff/textconv 和可选锁，固定保留空上下文前缀；diff 输出上限 512 KiB，截断或二进制时不提供不完整行数统计。`sourceAvailable` 表明当前路径可安全跳到普通源码；缺失、最终路径为符号链接或二进制时为 false。
 
 界面沿用 Codex 的左预览、右目录结构。目录展开偏好按 cwd 保存在浏览器，关闭、切项目和重复读取取消旧请求；迟到回执不能覆盖当前目录或文件。代码和 diff 每页最多 1,000 行，Markdown 支持预览与源码、本地文件和相对图片；远程图片显示链接。流式 Markdown 保留已有本地图片节点，移除 srcset 等替代图片源。回合或文件修改完成时刷新变更，显式刷新同步目录和当前预览。
+
+统一补丁先完整解析 hunk 的新旧范围，再配对增删块并按显示行分页，元数据与无末尾换行标记不分配源码行号。自动布局在稳定的内容宽度至少 800px 且同时含增删时分栏；也可显式选择统一或分栏。分栏使用两个原生横向滚动容器，以 CSS subgrid 共享行高，换行默认关闭。预留纵向滚动条槽，避免换行高度与自动布局相互触发；布局、换行、切页签和重开按可见源码行及视口偏移恢复。新侧行号通过规范化后的当前文件路径跳源码，目标超出截断范围时解释缺失行。旧侧与不可用源码保持只读。
 
 文件页签按 threadId+cwd 保存临时、保留、当前和最近关闭状态，同路径规范化复用；每个页签保存 source/diff 下独立的行号、分页、Markdown 和二维滚动位置。只挂载当前文件正文，切换后按需重读；页签元数据及最近文件暂存页面内存，刷新不恢复。关闭回退邻近页签，最近关闭最多 20 项，最近文件最多 10 项；关闭范围、重开与保留通过文件菜单和命令面板操作。
 
@@ -112,7 +114,7 @@ status 明确返回 `imageInputSupported:true`；页面在旧 Node 进程尚未�
 | `GET /api/workspace/search?cwd=...&query=...` | `{cwd, files:[{path,name,score,indices}]}`；query 去首尾空白后最多 256 字符，拒绝控制字符，最多检查原生前 50 项，非空查询需要 Codex 在线 |
 | `GET /api/workspace/file?cwd=...&path=...` | `{cwd, path, size, kind, text?, language?, dataUrl?, truncated}`；kind 为 text/image/binary；`raw=1` 仅提供光栅图片字节，其他文件返回 415 |
 | `GET /api/workspace/changes?cwd=...` | `{cwd, git, root?, entries: [{path, previousPath?, status, staged, unstaged}], truncated?}`；status 为 Git 原始 XY，两条相同路径在界面合并展示 |
-| `GET /api/workspace/diff?cwd=...&path=...` | `{path, text, binary?, truncated, additions?, deletions?}`；HEAD 到工作区总差异，上限或二进制不返回行数统计 |
+| `GET /api/workspace/diff?cwd=...&path=...` | `{path, text, binary?, truncated, sourceAvailable, additions?, deletions?}`；HEAD 到工作区总差异，上限或二进制不返回行数统计 |
 | `GET /api/threads?cwd=...&cursor=...&search=...&archived=1&sort=created_at` | `{threads, nextCursor, error?}`；默认未归档、updated_at 倒序、每页 50 条；cwd 精确目录过滤，search 原生子串搜索，limit 为 1–100；在线只补入本进程尚未索引的新会话，离线首屏返回登记缓存 |
 | `GET /api/sidebar` | `{pinnedThreads, error?}`；只读校准最新标题和归档状态，失败保留已知信息 |
 | `POST /api/threads/:id/name` | `{name}` → `{thread}`，写入原生名称，1–200 字符单行文字 |

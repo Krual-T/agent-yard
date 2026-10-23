@@ -202,7 +202,7 @@ function runGit(cwd, args, { limit = STATUS_LIMIT, allowFailure = false, input }
   const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0' };
   for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete env[name];
   return new Promise((resolveResult, reject) => {
-    const child = execFile('git', ['--no-pager', '--literal-pathspecs', '-c', 'core.quotepath=false', '-c', 'core.fsmonitor=false', ...args],
+    const child = execFile('git', ['--no-pager', '--literal-pathspecs', '-c', 'core.quotepath=false', '-c', 'core.fsmonitor=false', '-c', 'diff.suppressBlankEmpty=false', ...args],
       { cwd, shell: false, env, timeout: 15_000, maxBuffer: limit, encoding: 'buffer' }, (error, stdout, stderr) => {
         const truncated = error?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER';
         if (error && !truncated && !allowFailure) {
@@ -281,50 +281,62 @@ function changeCounts(text) {
 export async function readWorkspaceDiff(cwd, path) {
   const context = await workspace(cwd);
   const target = await targetInWorkspace(context, path, { allowMissing: true });
-  if (target.exists && !(await stat(target.canonical)).isFile()) throw problem('只能查看普通文件的变更。', 400);
+  const info = target.exists ? await stat(target.canonical) : null;
+  const sourceFile = info?.isFile() ?? false;
+  const sourceAvailable = sourceFile && !(await lstat(target.absolute)).isSymbolicLink();
   const repo = await repository(context);
   if (!repo) throw problem('当前工作目录不属于 Git 仓库。', 400);
   const { entries } = await changes(context, repo);
   const entry = entries.find(entry => entry.path === target.path);
+  if (info && !sourceFile && !(info.isDirectory() && entry?.status.includes('D'))) {
+    throw problem('只能查看普通文件的变更。', 400);
+  }
   if (!target.exists && !entry) throw problem('文件不存在。', 404);
   const head = await runGit(repo.root, ['rev-parse', '--verify', '--quiet', 'HEAD'], { allowFailure: true });
   const repoPath = portable(relative(repo.root, target.absolute));
   let indexed = false;
-  if (head.code === 0 && target.exists) {
+  if (head.code === 0 && sourceFile) {
     const index = await runGit(repo.root, ['ls-files', '--cached', '-z', '--', repoPath]);
     indexed = index.stdout.toString('utf8').split('\0').includes(repoPath);
   }
   let result;
   if (head.code !== 0 || (target.exists && !indexed)) {
-    if (!target.exists) return { path: target.path, text: '', additions: 0, deletions: 0, truncated: false, binary: false };
-    let input;
+    if (!target.exists) return { path: target.path, text: '', additions: 0, deletions: 0, truncated: false, binary: false, sourceAvailable: false };
+    let input, baselineMode;
     // A file outside the index can still have a HEAD version, even when ignored
     // or recreated at a staged rename's original path.
     if (head.code === 0) {
       const tree = await runGit(repo.root, ['ls-tree', '--full-tree', '-z', 'HEAD', '--', repoPath]);
-      const blobId = tree.stdout.toString('utf8').match(/^\d+ blob ([0-9a-f]+)\t/)?.[1];
-      if (blobId) {
-        const baseline = await runGit(repo.root, ['cat-file', 'blob', blobId], { limit: DIFF_LIMIT });
-        if (baseline.truncated) return { path: target.path, text: '', truncated: true };
+      const blob = tree.stdout.toString('utf8').match(/^(\d+) blob ([0-9a-f]+)\t/);
+      if (blob) {
+        baselineMode = blob[1];
+        const baseline = await runGit(repo.root, ['cat-file', 'blob', blob[2]], { limit: DIFF_LIMIT });
+        if (baseline.truncated) return { path: target.path, text: '', truncated: true, sourceAvailable };
         input = baseline.stdout;
       }
     }
+    if (!sourceFile && head.code === 0 && !input) throw problem('只能查看普通文件的变更。', 400);
+    // A deleted file may now name a directory; exclude its descendant patches.
     result = await runGit(context.root, ['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--no-color', '--',
-      input ? '-' : '/dev/null', target.path === '-' ? './-' : target.path],
+      input ? '-' : '/dev/null', sourceFile ? (target.path === '-' ? './-' : target.path) : '/dev/null'],
     { limit: DIFF_LIMIT, allowFailure: true, input });
     if (![0, 1, 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'].includes(result.code)) {
       throw problem(`读取 Git 变更失败：${result.stderr.trim() || result.code}`, 502);
     }
     if (input) {
-      result.text = decodeOutput(result.stdout, result.truncated)
-        .replace(/^diff --git a\/- b\//m, () => `diff --git a/${target.path} b/`)
+      const text = decodeOutput(result.stdout, result.truncated);
+      result.text = (sourceFile
+        ? text.replace(/^diff --git a\/- b\//m, () => `diff --git a/${target.path} b/`)
+        : text.replace(/^diff --git a\/- b\/-$/m, () => `diff --git a/${target.path} b/${target.path}`)
+          .replace(/^deleted file mode \d+$/m, () => `deleted file mode ${baselineMode}`))
         .replace(/^--- a\/-$/m, () => `--- a/${target.path}`);
     }
   } else {
     const paths = [repoPath];
     if (entry?.previousPath) {
       const previous = await targetInWorkspace(context, entry.previousPath, { allowMissing: true });
-      paths.push(portable(relative(repo.root, previous.absolute)));
+      // A reused rename source is a separate file, with separate source coordinates.
+      if (!previous.exists) paths.push(portable(relative(repo.root, previous.absolute)));
     }
     result = await runGit(repo.root, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--find-renames', 'HEAD', '--', ...paths],
       { limit: DIFF_LIMIT });
@@ -332,5 +344,5 @@ export async function readWorkspaceDiff(cwd, path) {
   const text = result.text ?? decodeOutput(result.stdout, result.truncated);
   const binary = /(?:^|\n)Binary files /.test(text) || text.includes('\0');
   const counts = result.truncated || binary ? {} : changeCounts(text);
-  return { path: target.path, text, binary, truncated: result.truncated, ...counts };
+  return { path: target.path, text, binary, truncated: result.truncated, sourceAvailable: sourceAvailable && !binary, ...counts };
 }

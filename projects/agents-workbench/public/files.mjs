@@ -1,3 +1,5 @@
+import { parseDiff, splitDiffRows } from './diff.mjs';
+
 const PAGE_LINES = 1000;
 
 function node(tag, className, text) {
@@ -65,11 +67,15 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   const currentKey = () => `${context().threadId || ''}\0${currentCwd()}`;
   const query = path => new URLSearchParams({ cwd: scope, path });
   const open = () => !$('files-pane').hidden;
-  const view = (tab = active, mode = tab?.mode) => tab && (tab.views[mode] ||= { line: null, lineStart: 0, scrollTop: 0, scrollLeft: 0, markdown: true });
+  const view = (tab = active, mode = tab?.mode) => tab && (tab.views[mode] ||= { line: null, lineStart: 0, scrollTop: 0, scrollLeft: 0, markdown: true, layout: 'auto', wrap: false });
 
   function saveActiveView() {
     if (!active || loaded?.tab !== active || loaded.mode !== active.mode) return;
     Object.assign(view(), { lineStart, scrollTop: $('file-scroll').scrollTop, scrollLeft: $('file-scroll').scrollLeft, markdown: loaded.markdown });
+    if (loaded.mode === 'diff') {
+      view().diffPosition = captureDiffPosition();
+      saveSplitScroll();
+    }
   }
 
   function rememberFile(path) {
@@ -189,6 +195,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
 
   function resetPreview() {
     $('file-title').textContent = '文件'; $('file-title').title = '';
+    $('file-diff-options').hidden = true; $('file-wrap').hidden = true;
     $('file-state').textContent = '选择文件查看内容或差异。';
     $('file-content').replaceChildren();
     for (const id of ['file-retry', 'file-truncation', 'file-pages', 'file-markdown', 'file-source', 'file-diff', 'copy-file-path']) $(id).hidden = true;
@@ -277,31 +284,137 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     if (preview && active) loadActive();
   }
 
-  function renderLines({ focusLine = false } = {}) {
+  function renderLines({ focusLine = false, diffPosition } = {}) {
+    if (loaded?.mode === 'diff') { renderDiff({ position: diffPosition }); return; }
     const end = Math.min(lines.length, lineStart + PAGE_LINES);
     const fragment = document.createDocumentFragment();
     for (let index = lineStart; index < end; index++) {
       const text = lines[index];
-      const row = node('div', `source-line${loaded?.mode === 'diff' ? text.startsWith('+') && !text.startsWith('+++') ? ' diff-add' : text.startsWith('-') && !text.startsWith('---') ? ' diff-remove' : text.startsWith('@@') ? ' diff-hunk' : '' : ''}`);
+      const row = node('div', 'source-line');
       row.dataset.line = String(index + 1);
       row.classList.toggle('highlight-line', loaded?.mode !== 'diff' && view()?.line === index + 1);
       const number = node('span', 'source-line-number', String(index + 1)); number.setAttribute('aria-hidden', 'true');
       row.append(number, node('span', 'source-line-text', text || ' ')); fragment.append(row);
     }
-    $('file-content').className = 'file-code'; $('file-content').replaceChildren(fragment);
+    $('file-content').className = `file-code${view()?.wrap ? ' file-wrap' : ''}`; $('file-content').replaceChildren(fragment);
     $('file-pages').hidden = lines.length <= PAGE_LINES;
     $('file-line-range').textContent = `${lineStart + 1}–${end} / ${lines.length} 行`;
     $('file-prev').disabled = lineStart === 0; $('file-next').disabled = end === lines.length;
     if (focusLine && view()?.line) $('file-content').querySelector('.highlight-line')?.scrollIntoView({ block: 'center' });
   }
 
-  function displayFile({ focusLine = false } = {}) {
+  function effectiveDiffLayout() {
+    const preference = view()?.layout || 'auto';
+    return preference === 'auto' ? $('file-scroll').clientWidth >= 800 && loaded?.diff?.additions > 0 && loaded?.diff?.deletions > 0 ? 'split' : 'unified' : preference;
+  }
+
+  function diffNumber(line, current) {
+    const linked = current && line && loaded?.result.sourceAvailable === true;
+    const element = node(linked ? 'button' : 'span', `diff-line-number${current ? ' diff-new-number' : ''}`, line ? String(line) : '');
+    if (linked) {
+      element.type = 'button'; element.title = `打开当前文件第 ${line} 行`;
+      element.setAttribute('aria-label', element.title);
+      const path = active.path;
+      element.addEventListener('click', () => openFile(path, { line, preview: false }));
+    } else element.setAttribute('aria-hidden', 'true');
+    return element;
+  }
+
+  function diffCell(row, side) {
+    const element = node('div', `diff-cell${row ? row.type === 'add' ? ' diff-add' : row.type === 'delete' ? ' diff-remove' : '' : ' diff-empty'}`);
+    const number = row?.[side === 'old' ? 'oldLine' : 'newLine'];
+    if (number) element.dataset[side === 'old' ? 'oldLine' : 'newLine'] = String(number);
+    element.append(diffNumber(number, side === 'new'), node('span', 'diff-line-text', row?.text || ' '));
+    return element;
+  }
+
+  function saveSplitScroll() {
+    const columns = [...$('file-content').querySelectorAll('.diff-column')];
+    if (loaded?.diffLayout === 'split' && columns.length) view().columnScroll = columns.map(column => column.scrollLeft);
+  }
+
+  function diffCoordinates(row) {
+    return { oldLine: row.oldLine ?? row.left?.oldLine, newLine: row.newLine ?? row.right?.newLine };
+  }
+
+  function captureDiffPosition() {
+    if (!loaded?.displayRows) return null;
+    const top = $('file-scroll').getBoundingClientRect().top;
+    const element = [...$('file-content').querySelectorAll('[data-diff-index]')].find(row => row.getBoundingClientRect().bottom > top);
+    if (!element) return null;
+    const index = Number(element.dataset.diffIndex), row = loaded.displayRows[index];
+    return { ...diffCoordinates(row), type: row.type, text: row.text,
+      occurrence: loaded.displayRows.slice(0, index).filter(item => item.type === row.type && item.text === row.text).length,
+      offset: element.getBoundingClientRect().top - top };
+  }
+
+  function renderDiff({ position } = {}) {
+    saveSplitScroll();
+    const layout = effectiveDiffLayout(); loaded.diffLayout = layout;
+    const rows = layout === 'split' ? splitDiffRows(loaded.diff.rows) : loaded.diff.rows;
+    let targetIndex = -1, occurrence = 0;
+    if (position) targetIndex = rows.findIndex(row => {
+      const coordinates = diffCoordinates(row);
+      if (position.newLine) return coordinates.newLine === position.newLine;
+      if (position.oldLine) return coordinates.oldLine === position.oldLine;
+      return row.type === position.type && row.text === position.text && occurrence++ === position.occurrence;
+    });
+    if (targetIndex >= 0) lineStart = Math.floor(targetIndex / PAGE_LINES) * PAGE_LINES;
+    lineStart = Math.min(Math.max(0, lineStart), Math.max(0, Math.floor((rows.length - 1) / PAGE_LINES) * PAGE_LINES));
+    const end = Math.min(rows.length, lineStart + PAGE_LINES), fragment = document.createDocumentFragment();
+    const columns = layout === 'split' ? ['旧版本', '当前版本'].map((label, index) => {
+      const column = node('div', 'diff-column'); column.tabIndex = 0;
+      column.setAttribute('aria-label', label); column.style.gridRow = `1 / span ${Math.max(1, end - lineStart)}`;
+      if (index === 0) column.classList.add('diff-column-old');
+      fragment.append(column); return column;
+    }) : null;
+    for (let index = lineStart; index < end; index++) {
+      const row = rows[index];
+      if (['meta', 'hunk', 'note'].includes(row.type)) {
+        const section = node('div', `diff-section diff-${row.type}`, row.text || ' '); section.dataset.diffIndex = String(index);
+        if (columns) {
+          columns[0].append(section);
+          const continuation = node('div', `diff-section diff-${row.type}`, ' '); continuation.setAttribute('aria-hidden', 'true'); columns[1].append(continuation);
+        } else fragment.append(section);
+      } else if (layout === 'split') {
+        const left = diffCell(row.left, 'old'); left.dataset.diffIndex = String(index);
+        columns[0].append(left); columns[1].append(diffCell(row.right, 'new'));
+      } else {
+        const element = node('div', `diff-line${row.type === 'add' ? ' diff-add' : row.type === 'delete' ? ' diff-remove' : ''}`);
+        element.dataset.diffIndex = String(index);
+        if (row.oldLine) element.dataset.oldLine = String(row.oldLine);
+        if (row.newLine) element.dataset.newLine = String(row.newLine);
+        element.append(diffNumber(row.oldLine, false), diffNumber(row.newLine, true), node('span', 'diff-line-text', row.text || ' '));
+        fragment.append(element);
+      }
+    }
+    $('file-content').className = `file-diff file-diff-${layout}${view()?.wrap ? ' file-wrap' : ''}`;
+    $('file-content').replaceChildren(fragment);
+    loaded.displayRows = rows;
+    columns?.forEach((column, index) => { column.scrollLeft = view().columnScroll?.[index] || 0; });
+    $('file-pages').hidden = rows.length <= PAGE_LINES;
+    $('file-line-range').textContent = rows.length ? `${lineStart + 1}–${end} / ${rows.length} 行` : '';
+    $('file-prev').disabled = lineStart === 0; $('file-next').disabled = end === rows.length;
+    if (targetIndex >= 0) {
+      const target = $('file-content').querySelector(`[data-diff-index="${targetIndex}"]`);
+      if (target) $('file-scroll').scrollTop += target.getBoundingClientRect().top - $('file-scroll').getBoundingClientRect().top - position.offset;
+    }
+  }
+
+  function displayFile({ focusLine = false, diffPosition } = {}) {
     if (!loaded) return;
+    if (loaded.mode === 'diff') saveSplitScroll();
     $('file-state').textContent = '';
     $('file-content').className = '';
     $('file-pages').hidden = true;
     const { result, mode } = loaded;
     const markdown = mode === 'source' && /\.(md|markdown)$/i.test(result.path || active.path);
+    const text = !result.binary && (!result.kind || result.kind === 'text');
+    $('file-diff-options').hidden = mode !== 'diff' || !text;
+    $('file-diff-layout').value = view().layout || 'auto';
+    $('file-diff-counts').textContent = !result.truncated && Number.isInteger(result.additions) && Number.isInteger(result.deletions) ? `+${result.additions} −${result.deletions}` : '';
+    $('file-wrap').hidden = !text || markdown && loaded.markdown;
+    $('file-wrap').setAttribute('aria-pressed', String(Boolean(view().wrap)));
     $('file-markdown').hidden = !markdown;
     $('file-markdown').textContent = loaded.markdown ? '查看源码' : '预览 Markdown';
     $('file-content').replaceChildren();
@@ -315,9 +428,11 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     } else if (result.kind === 'binary' || result.binary) $('file-state').textContent = '此文件包含二进制内容，暂不提供文本预览。';
     else if (markdown && loaded.markdown) {
       $('file-content').className = 'message-content file-markdown-preview'; renderMarkdown($('file-content'), result.text || '', { cwd: scope, path: active.path });
-    } else renderLines({ focusLine });
+    } else renderLines({ focusLine, diffPosition });
     $('file-truncation').hidden = !result.truncated;
-    $('file-truncation').textContent = '内容较大，预览已截断。完整内容保留在项目文件中。';
+    $('file-truncation').textContent = mode === 'source' && result.truncated && view()?.line > lines.length
+      ? `请求的第 ${view().line} 行超出当前预览，内容仅加载到第 ${lines.length} 行。完整内容保留在项目文件中。`
+      : '内容较大，预览已截断。完整内容保留在项目文件中。';
     if (mode === 'diff' && !result.text && !result.binary && !result.truncated) $('file-state').textContent = '此文件相对 HEAD 没有变更。';
   }
 
@@ -347,12 +462,13 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       } else tab.path = resolvedPath;
       if (resolvedPath !== path) session.recent = session.recent.filter(item => item !== path);
       rememberFile(resolvedPath); renderTabs();
-      loaded = { result, mode, markdown: tabView.markdown && !tabView.line, tab: active };
+      loaded = { result, mode, markdown: tabView.markdown && !tabView.line, tab: active,
+        ...(mode === 'diff' ? { diff: parseDiff(result.text || '') } : {}) };
       $('file-title').textContent = resolvedPath.split('/').at(-1); $('file-title').title = resolvedPath;
       lines = (result.text || '').split('\n');
       lineStart = Math.min(Math.max(0, tabView.lineStart), Math.floor((lines.length - 1) / PAGE_LINES) * PAGE_LINES);
-      displayFile({ focusLine });
-      if (!focusLine) {
+      displayFile({ focusLine, diffPosition: mode === 'diff' ? tabView.diffPosition : undefined });
+      if (!focusLine && !(mode === 'diff' && tabView.diffPosition)) {
         $('file-scroll').scrollTop = tabView.scrollTop;
         $('file-scroll').scrollLeft = tabView.scrollLeft;
       }
@@ -496,6 +612,22 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     if (loaded.markdown) view().line = null;
     displayFile(); $('file-scroll').scrollTop = 0;
   });
+  $('file-diff-layout').addEventListener('change', () => {
+    if (loaded?.mode !== 'diff') return;
+    const position = captureDiffPosition();
+    const layout = $('file-diff-layout').value;
+    view().layout = ['unified', 'split'].includes(layout) ? layout : 'auto';
+    renderDiff({ position });
+  });
+  $('file-wrap').addEventListener('click', () => {
+    if (!loaded) return;
+    const position = loaded.mode === 'diff' ? captureDiffPosition() : null;
+    view().wrap = !view().wrap; displayFile({ diffPosition: position });
+  });
+  const resizeObserver = new ResizeObserver(() => {
+    if (loaded?.mode === 'diff' && view()?.layout === 'auto' && loaded.diffLayout !== effectiveDiffLayout()) renderDiff({ position: captureDiffPosition() });
+  });
+  resizeObserver.observe($('file-scroll'));
   $('file-prev').addEventListener('click', () => { view().line = null; lineStart = Math.max(0, lineStart - PAGE_LINES); renderLines(); $('file-scroll').scrollTop = 0; });
   $('file-next').addEventListener('click', () => { view().line = null; lineStart += PAGE_LINES; renderLines(); $('file-scroll').scrollTop = 0; });
   $('file-tab-menu').addEventListener('click', () => { if (menuOpen) closeTabMenu(); else showTabMenu(); });

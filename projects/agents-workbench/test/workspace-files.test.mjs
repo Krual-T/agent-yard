@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rename, rm, symlink, truncate, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rename, rm, symlink, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -111,14 +111,19 @@ test('Git changes and diffs cover staged, unstaged, untracked, renamed and delet
   assert.doesNotMatch(mixed.text, /^\+staged$/m);
   assert.equal(mixed.additions, 1);
   assert.equal(mixed.deletions, 1);
+  assert.equal(mixed.sourceAvailable, true);
   const renamed = await readWorkspaceDiff(root, 'new name 中文.txt');
   assert.match(renamed.text, /rename from old name 中文.txt/);
   assert.match(renamed.text, /rename to new name 中文.txt/);
-  assert.match((await readWorkspaceDiff(root, 'deleted.txt')).text, /-delete content/);
+  assert.equal(renamed.sourceAvailable, true);
+  const deleted = await readWorkspaceDiff(root, 'deleted.txt');
+  assert.match(deleted.text, /-delete content/);
+  assert.equal(deleted.sourceAvailable, false);
   const untracked = await readWorkspaceDiff(root, 'literal[1] 中文.txt');
   assert.match(untracked.text, /\+new line/);
   assert.doesNotMatch(untracked.text, /other line/);
   assert.doesNotMatch(untracked.text, new RegExp(root));
+  assert.equal(untracked.sourceAvailable, true);
 });
 
 test('Git reads are limited to a project inside a parent repository', async t => {
@@ -150,8 +155,18 @@ test('new repositories without HEAD include staged and untracked content', async
   await write('staged.txt', 'working\n');
   await write('untracked.txt', 'untracked\n');
   assert.equal((await listWorkspaceChanges(root)).entries.length, 2);
-  assert.match((await readWorkspaceDiff(root, 'staged.txt')).text, /\+working/);
-  assert.match((await readWorkspaceDiff(root, 'untracked.txt')).text, /\+untracked/);
+  const staged = await readWorkspaceDiff(root, 'staged.txt');
+  assert.match(staged.text, /\+working/);
+  assert.equal(staged.sourceAvailable, true);
+  const untracked = await readWorkspaceDiff(root, 'untracked.txt');
+  assert.match(untracked.text, /\+untracked/);
+  assert.equal(untracked.sourceAvailable, true);
+  await write('removed.txt', 'temporary\n');
+  await run('add', 'removed.txt');
+  await rm(join(root, 'removed.txt'));
+  assert.deepEqual(await readWorkspaceDiff(root, 'removed.txt'), {
+    path: 'removed.txt', text: '', additions: 0, deletions: 0, truncated: false, binary: false, sourceAvailable: false,
+  });
 });
 
 test('renames across the project boundary expose only the selected project changes', async t => {
@@ -245,7 +260,115 @@ test('an absolute path through the selected cwd symlink keeps the same project s
   assert.equal((await readWorkspaceFile(alias, path)).path, 'file.txt');
   assert.equal((await listWorkspaceDirectory(alias)).cwd, project);
   assert.deepEqual((await listWorkspaceChanges(alias)).entries.map(entry => entry.path), ['file.txt']);
-  assert.match((await readWorkspaceDiff(alias, path)).text, /\+after/);
+  const diff = await readWorkspaceDiff(alias, path);
+  assert.match(diff.text, /\+after/);
+  assert.equal(diff.sourceAvailable, true);
+});
+
+test('source navigation excludes symlink payloads and binary patches while allowing ordinary files inside a directory alias', async t => {
+  const { root, write, run } = await fixture(t, { git: true });
+  await write('before.txt', 'original target\n');
+  await write('after.txt', 'different target\nsecond line\n');
+  await write('binary.dat', Buffer.from([0, 1, 2]));
+  await symlink('before.txt', join(root, 'link'));
+  await run('add', '.');
+  await run('commit', '--quiet', '-m', 'base');
+  await rm(join(root, 'link'));
+  await symlink('after.txt', join(root, 'link'));
+  const link = await readWorkspaceDiff(root, 'link');
+  assert.match(link.text, /\+after.txt/);
+  assert.equal(link.binary, false);
+  assert.equal(link.sourceAvailable, false);
+  assert.equal((await readWorkspaceFile(root, 'link')).text, 'different target\nsecond line\n');
+  await write('binary.dat', Buffer.from([0, 3, 4]));
+  const binary = await readWorkspaceDiff(root, 'binary.dat');
+  assert.equal(binary.binary, true);
+  assert.equal(binary.sourceAvailable, false);
+  await symlink(root, join(root, 'alias'));
+  assert.equal((await readWorkspaceDiff(root, 'alias/after.txt')).sourceAvailable, true);
+});
+
+test('a deleted file replaced by a directory returns only its own deletion, including its original mode', async t => {
+  const { root, write, run } = await fixture(t, { git: true });
+  await write('docs', 'previous documentation\n');
+  await chmod(join(root, 'docs'), 0o755);
+  await run('add', '.');
+  await run('commit', '--quiet', '-m', 'base');
+  await rm(join(root, 'docs'));
+  await mkdir(join(root, 'docs'));
+  await write('docs/index.md', 'new child documentation\n');
+  await run('add', '--all');
+  const result = await readWorkspaceDiff(root, 'docs');
+  assert.equal(result.path, 'docs');
+  assert.equal(result.sourceAvailable, false);
+  assert.match(result.text, /^diff --git a\/docs b\/docs$/m);
+  assert.match(result.text, /deleted file mode 100755/);
+  assert.match(result.text, /-previous documentation/);
+  assert.doesNotMatch(result.text, /index.md|new child documentation/);
+  assert.equal(result.text.match(/^diff --git /gm).length, 1);
+  assert.equal(result.additions, 0);
+  assert.equal(result.deletions, 1);
+  const child = await readWorkspaceDiff(root, 'docs/index.md');
+  assert.equal(child.sourceAvailable, true);
+  assert.match(child.text, /\+new child documentation/);
+});
+
+test('a reused rename source cannot add another file patch to the destination', async t => {
+  for (const kind of ['untracked file', 'staged file', 'staged directory']) {
+    await t.test(kind, async t => {
+      const { root, write, run } = await fixture(t, { git: true });
+      await write('old', 'original destination content\n');
+      await run('add', '.');
+      await run('commit', '--quiet', '-m', 'base');
+      await run('mv', 'old', 'new');
+      if (kind === 'staged directory') {
+        await mkdir(join(root, 'old'));
+        await write('old/index.md', 'unrelated child content\n');
+        await run('add', 'old/index.md');
+      } else {
+        await write('old', 'unrelated recreated content\n');
+        if (kind === 'staged file') await run('add', 'old');
+      }
+      const result = await readWorkspaceDiff(root, 'new');
+      assert.equal(result.path, 'new');
+      assert.equal(result.sourceAvailable, true);
+      assert.equal(result.text.match(/^diff --git /gm).length, 1);
+      assert.match(result.text, /\+original destination content/);
+      assert.doesNotMatch(result.text, /unrelated|old\/index.md/);
+      assert.equal(result.additions, 1);
+      assert.equal(result.deletions, 0);
+    });
+  }
+});
+
+test('tracked and unindexed diffs keep blank context prefixes regardless of repository configuration', async t => {
+  const { root, write, run } = await fixture(t, { git: true });
+  for (const path of ['tracked.txt', 'unindexed.txt']) await write(path, 'first\n\nthird\nfourth\n');
+  await run('add', '.');
+  await run('commit', '--quiet', '-m', 'base');
+  await run('config', 'diff.suppressBlankEmpty', 'true');
+  await run('rm', '--cached', 'unindexed.txt');
+  for (const path of ['tracked.txt', 'unindexed.txt']) {
+    await write(path, 'changed first\n\nthird\nchanged fourth\n');
+    const result = await readWorkspaceDiff(root, path);
+    assert.equal(result.text.split('\n').includes(' '), true, path);
+    assert.equal(result.additions, 2);
+    assert.equal(result.deletions, 2);
+    assert.equal(result.sourceAvailable, true);
+  }
+  assert.equal((await run('config', '--get', 'diff.suppressBlankEmpty')).stdout.trim(), 'true');
+});
+
+test('a bounded baseline still reports source availability when no patch text fits', async t => {
+  const { root, write, run } = await fixture(t, { git: true });
+  await write('large.txt', 'baseline\n'.repeat(70_000));
+  await run('add', '.');
+  await run('commit', '--quiet', '-m', 'base');
+  await run('rm', '--cached', 'large.txt');
+  await write('large.txt', 'small current source\n');
+  assert.deepEqual(await readWorkspaceDiff(root, 'large.txt'), {
+    path: 'large.txt', text: '', truncated: true, sourceAvailable: true,
+  });
 });
 
 test('deleted file diffs remain readable when a parent directory becomes a regular file', async t => {
@@ -265,10 +388,13 @@ test('non-repositories are readable, and large or binary Git diffs remain bounde
   assert.deepEqual(await listWorkspaceChanges(root), { cwd: root, git: false, entries: [] });
   await run('init', '--quiet');
   await write('binary.dat', Buffer.from([0, 1, 2]));
-  assert.equal((await readWorkspaceDiff(root, 'binary.dat')).binary, true);
+  const binary = await readWorkspaceDiff(root, 'binary.dat');
+  assert.equal(binary.binary, true);
+  assert.equal(binary.sourceAvailable, false);
   await write('large.txt', 'line\n'.repeat(200_000));
   const result = await readWorkspaceDiff(root, 'large.txt');
   assert.equal(result.truncated, true);
   assert.ok(Buffer.byteLength(result.text) <= 512 * 1024);
   assert.equal(result.additions, undefined);
+  assert.equal(result.sourceAvailable, true);
 });

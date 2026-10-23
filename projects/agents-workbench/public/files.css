@@ -25,7 +25,7 @@
 .file-viewer-header strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; font-size:12px }
 .file-viewer-header button { border-radius:4px; padding:4px 7px; color:var(--muted) }
 .file-viewer-header button[aria-pressed="true"],.file-viewer-header button:hover { color:var(--text); background:var(--hover) }
-.file-scroll { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain }
+.file-scroll { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain; scrollbar-gutter:stable }
 .file-state { padding:28px 18px; color:var(--muted); font-size:12px; line-height:1.8; overflow-wrap:anywhere }
 .file-state:empty { display:none }
 #file-retry { margin:0 18px 18px }
@@ -33,6 +33,34 @@
 .source-line { display:flex; white-space:pre; min-height:22px; min-width:100%; padding-right:22px }
 .source-line-number { position:sticky; left:0; width:55px; flex:0 0 55px; padding:0 12px 0 5px; text-align:right; user-select:none; color:var(--faint); background:var(--surface) }
 .source-line-text { padding-left:7px }
+.file-code.file-wrap { width:100% }
+.file-wrap .source-line { white-space:pre-wrap }
+.file-wrap .source-line-text { min-width:0; overflow-wrap:anywhere }
+.file-diff-options { display:inline-flex; align-items:center; gap:7px }
+.file-diff-counts { color:var(--muted); font-size:10px; white-space:nowrap }
+#file-diff-layout { border:0; border-radius:4px; padding:4px; background:var(--surface-muted); color:var(--text); font:inherit; max-width:80px }
+.file-diff { min-width:100%; width:max-content; padding:10px 0; font:12px/1.8 "SFMono-Regular",Consolas,"Liberation Mono",monospace }
+.diff-line { display:flex; min-height:22px; white-space:pre; padding-right:12px }
+.diff-line-number { flex:0 0 43px; width:43px; align-self:flex-start; min-height:22px; padding:0 8px 0 3px; text-align:right; user-select:none; color:var(--faint); background:var(--surface); font:inherit; border:0 }
+.diff-line>.diff-line-number { position:sticky; left:0 }
+.diff-line>.diff-new-number { left:43px }
+button.diff-new-number { cursor:pointer; color:var(--muted) }
+button.diff-new-number:hover,button.diff-new-number:focus-visible { background:var(--hover); color:var(--text); outline:1px solid var(--faint); outline-offset:-2px }
+.diff-line-text { padding:0 10px 0 6px; white-space:pre }
+.diff-section { padding:2px 12px; white-space:pre; color:var(--muted); min-height:22px }
+.diff-meta,.diff-note { color:var(--faint); font-size:11px }
+.diff-hunk { border-block:1px solid var(--line); margin-block:4px }
+.file-diff-split { width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+.diff-column { display:grid; grid-template-rows:subgrid; grid-template-columns:max-content; min-width:0; overflow-x:auto; overflow-y:hidden; align-content:start }
+.diff-column-old { border-right:1px solid var(--line) }
+.diff-column:focus-visible { outline:1px solid var(--faint); outline-offset:-1px }
+.diff-cell { display:flex; min-height:22px }
+.diff-cell>.diff-line-number { position:sticky; left:0 }
+.diff-empty { background:var(--surface-muted) }
+.file-diff.file-wrap { width:100% }
+.file-diff.file-wrap .diff-column { grid-template-columns:minmax(0,1fr) }
+.file-diff.file-wrap .diff-line-text,.file-diff.file-wrap .diff-section { white-space:pre-wrap; overflow-wrap:anywhere; min-width:0 }
+.file-diff.file-wrap .diff-line,.file-diff.file-wrap .diff-cell { min-width:0 }
 .diff-add { background:color-mix(in srgb,var(--green) 12%,transparent) }
 .diff-remove { background:color-mix(in srgb,#d05151 12%,transparent) }
 .diff-hunk { color:var(--muted); background:var(--surface-muted) }
