@@ -421,7 +421,10 @@ test('sending, steering, or interrupting discovered history resumes only the req
     const result = await h.api(`/api/threads/history-${action}/${action}`, { method: 'POST', body });
     assert.equal(result.status, 200, JSON.stringify(result.value));
   }
-  assert.deepEqual(h.fake.calls('thread/resume').map(call => call.params), actions.map(([action]) => ({ threadId: `history-${action}`, excludeTurns: true })));
+  assert.deepEqual(h.fake.calls('thread/resume').map(({ params: { config, ...params } }) => {
+    assert.deepEqual(Object.keys(config), ['mcp_servers.codex_app'], 'resume overrides only the host tools connection');
+    return params;
+  }), actions.map(([action]) => ({ threadId: `history-${action}`, excludeTurns: true })));
   const started = h.fake.calls('turn/start')[0].params;
   assert.deepEqual(started.input, [{ type: 'text', text: actions[0][1].text, text_elements: [] }]);
   assert.equal(started.clientUserMessageId, 'history-client-id');
@@ -698,24 +701,14 @@ test('initialization and restart snapshots use summary turns and bounded item pa
   const initialized = h.fake.calls('initialize')[0];
   assert.equal(initialized.params.capabilities.experimentalApi, true);
   assert.ok(h.fake.messages.findIndex(message => message.method === 'initialized') < h.fake.messages.findIndex(message => message.method === 'model/list'));
-  assert.deepEqual((await h.api('/api/status')).value.models, [{ id: 'fixture-model', displayName: 'Fixture model', isDefault: true }]);
+  assert.deepEqual((await h.api('/api/status')).value.models, [{ id: 'fixture-model', displayName: 'Fixture model', isDefault: true,
+    supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low' }, { reasoningEffort: 'high', description: 'High' }] }]);
   const owned = await h.create({ model: 'fixture-model' });
-  const { dynamicTools, ...configuration } = h.fake.calls('thread/start')[0].params;
-  assert.deepEqual(configuration, { cwd: owned.cwd, sandbox: 'workspace-write', approvalPolicy: 'on-request', model: 'fixture-model' });
-  assert.equal(dynamicTools.length, 1);
-  assert.equal(dynamicTools[0].type, 'namespace');
-  assert.equal(dynamicTools[0].name, 'codex_app');
-  assert.equal(dynamicTools[0].tools.length, 1);
-  const titleTool = dynamicTools[0].tools[0];
-  assert.equal(titleTool.type, 'function');
-  assert.equal(titleTool.name, 'set_thread_title');
-  assert.equal(titleTool.deferLoading, false);
-  assert.deepEqual(titleTool.inputSchema.required, ['title']);
-  assert.equal(titleTool.inputSchema.additionalProperties, false);
-  assert.equal(titleTool.inputSchema.properties.title.type, 'string');
-  assert.equal(titleTool.inputSchema.properties.title.minLength, 1);
-  assert.equal(titleTool.inputSchema.properties.title.maxLength, 200);
-  assert.equal(titleTool.inputSchema.properties.threadId.type, 'string');
+  const { config, ...configuration } = h.fake.calls('thread/start')[0].params;
+  assert.deepEqual(configuration, { cwd: owned.cwd, model: 'fixture-model' }, 'project permission defaults are inherited');
+  assert.deepEqual(Object.keys(config), ['mcp_servers.codex_app']);
+  assert.equal(config['mcp_servers.codex_app'].env.CODEX_APP_TOOLS_PIPE_PATH, join(h.dataDir, 'app-tools.sock'));
+  assert.equal(config['mcp_servers.codex_app'].enabled, true);
   const turn = id => fixtureTurn(id, [agentItem(`item-${id}`, id)]);
   h.fake.threads.get(owned.id).turns = [turn('t1'), turn('t2'), turn('t3')];
   h.fake.handlers.set('thread/turns/list', params => params.cursor === 'older'

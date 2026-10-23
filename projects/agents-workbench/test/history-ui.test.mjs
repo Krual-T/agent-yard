@@ -65,7 +65,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   const context = {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
-    historyTimer: null, backgroundReading: false, defaultModel: '',
+    historyTimer: null, backgroundReading: false, newSession: null, sessionController: null,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
@@ -76,6 +76,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     PAGE_SIZE: 20, ITEM_PAGE_STEP: 40, captureAnchor: () => null, restoreAnchor() {},
     baseName: path => path?.split('/').pop() || path,
     updateControls: () => context.syncHistoryRefresh(),
+    loadSessionConfig() {}, sessionReady: () => true, sessionOverrides: () => ({}),
     updateStatus: next => { context.status = { ...context.status, ...next }; context.syncHistoryRefresh(); },
     menu() {}, resizePrompt() {}, render: () => context.syncHistoryRefresh(), scheduleRender: () => context.syncHistoryRefresh(), applyEvent() {}, resync() {},
     updateDirectoryControls() {}, directoryError: message => { $('directory-error').textContent = message; },

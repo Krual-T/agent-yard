@@ -1,0 +1,387 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { createThreadState, activeTurn, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
+
+const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
+function block(start, end) {
+  const first = source.indexOf(start);
+  const last = source.indexOf(end, first);
+  assert.ok(first >= 0 && last > first, `application function boundaries: ${start}`);
+  return source.slice(first, last);
+}
+const uiCode = [
+  block('function draftId(', 'function baseName('),
+  block('function updateStatus(', 'function captureAnchor('),
+  block('async function selectThread(', 'function updateDirectoryControls('),
+  block('function openNew()', 'function addRequestText('),
+  block('async function resync()', 'function connectEvents()'),
+  block('function connectEvents()', 'function resizePrompt()'),
+].join('\n');
+const config = (model = 'configured', reasoningEffort = 'xhigh') => ({ model, reasoningEffort, sandboxMode: 'danger-full-access', approvalPolicy: 'never' });
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const models = [
+  { id: 'catalog-default', displayName: 'Catalog default', isDefault: true, defaultReasoningEffort: 'medium', supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'medium' }] },
+  { id: 'configured', displayName: 'Configured model', defaultReasoningEffort: 'medium', supportedReasoningEfforts: [{ reasoningEffort: 'medium' }, { reasoningEffort: 'high' }, { reasoningEffort: 'xhigh' }] },
+];
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+class Element {
+  constructor(tag = 'div') {
+    this.tag = tag;
+    this.children = [];
+    this.value = '';
+    this.textContent = '';
+    this.open = false;
+    this.hidden = false;
+    this.disabled = false;
+    this.attributes = new Map();
+    this.classList = { toggle() {} };
+  }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = [...children]; }
+  setAttribute(name, value) { this.attributes.set(name, value); }
+  focus() {}
+  close() { this.open = false; }
+  showModal() { this.open = true; }
+}
+
+function harness() {
+  const elements = new Map(), storage = new Map(), calls = [], notices = [];
+  const windowListeners = new Map();
+  const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+  const context = {
+    defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
+    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false,
+    status: { connected: true, models, defaults: config('catalog-default', 'medium') },
+    streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
+    loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
+    drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
+    $, activeTurn, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
+    crypto: { randomUUID: () => 'message-id' }, document: { title: '' },
+    window: { addEventListener: (name, callback) => windowListeners.set(name, callback) },
+    EventSource: class { constructor() { context.events = this; } close() { this.closed = true; } },
+    storageGet: key => storage.get(key) ?? null, storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
+    node: (tag, className, text) => { const result = new Element(tag); result.className = className; result.textContent = text; return result; },
+    baseName: path => path?.split('/').at(-1) || path,
+    syncHistoryRefresh() {}, stopHistoryRefresh() {}, menu() {}, renderThreads() {}, resizePrompt() {}, ensureThreadLists() {},
+    render: () => context.updateControls(), scheduleRender: () => context.updateControls(),
+    readCurrent: async () => {}, refreshThreads: async () => {}, refreshProjects: async () => {}, queueListRefresh() {}, rebuildThreads() {},
+    showNotice: message => notices.push(message),
+    api: async (path, options) => { calls.push({ path, ...options }); return context.respond(path, options); },
+    respond: async path => {
+      if (path.startsWith('/api/session?')) return config();
+      if (path === '/api/threads') return { thread: { id: 'created', cwd: '/A' } };
+      return { turn: { id: 'turn', status: 'inProgress' } };
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext(uiCode, context);
+  return { context, $, calls, notices, storage, windowListeners,
+    edit: text => { $('prompt').value = text; context.saveDraft(); context.updateControls(); },
+    send: () => context.send({ preventDefault() {} }),
+    save: () => context.saveNewSettings({ preventDefault() {} }),
+    settingsEvent: (threadId, settings, seq) => context.events.onmessage({ data: JSON.stringify({ method: 'thread/settings/updated', params: { threadId, settings }, seq }) }),
+  };
+}
+
+test('new conversations use the exact directory model and effort while unchanged settings inherit on create', async () => {
+  const h = harness();
+  await h.context.selectProject('/A');
+  assert.equal(new URL(h.calls[0].path, 'http://workbench').searchParams.get('cwd'), '/A');
+  h.context.openNew();
+  assert.equal(h.$('new-model').value, 'configured');
+  assert.equal(h.$('new-effort').value, 'xhigh');
+  assert.equal(h.$('new-permissions').textContent, '完全访问 · 无需审批');
+  assert.equal(h.$('model-name').textContent, 'Configured model · 超高');
+  h.edit('first message');
+  await h.send();
+  const creation = h.calls.find(call => call.path === '/api/threads');
+  assert.deepEqual({ ...creation.body }, { cwd: '/A' });
+  assert.equal(h.calls.at(-1).path, '/api/threads/created/turns');
+});
+
+test('model selection exposes its reasoning choices and explicit selections are fixed to the first send directory', async () => {
+  const creation = deferred();
+  const h = harness();
+  await h.context.selectProject('/A');
+  h.context.openNew();
+  h.$('new-model').value = 'catalog-default';
+  h.context.changeNewModel();
+  assert.deepEqual(h.$('new-effort').children.map(option => option.value), ['low', 'medium']);
+  assert.equal(h.$('new-effort').value, 'medium');
+  h.$('new-effort').value = 'low';
+  h.save();
+  h.context.respond = async path => path === '/api/threads' ? creation.promise
+    : path.startsWith('/api/session?') ? config('configured', 'high') : {};
+  h.edit('A message');
+  const pending = h.send();
+  await h.context.selectProject('/B');
+  h.edit('B draft');
+  creation.resolve({ thread: { id: 'created-A', cwd: '/A' } });
+  await pending;
+  const body = h.calls.find(call => call.path === '/api/threads').body;
+  assert.deepEqual({ ...body }, { cwd: '/A', model: 'catalog-default', effort: 'low' });
+  assert.equal(h.context.selectedProject, '/B');
+  assert.equal(h.context.newSession.model, 'configured');
+  assert.equal(h.context.newSession.effort, 'high');
+  assert.equal(h.$('prompt').value, 'B draft');
+  assert.equal(h.calls.at(-1).path, '/api/threads/created-A/turns');
+});
+
+test('a slow directory config cannot replace a later selection and config loading blocks a first send', async () => {
+  const a = deferred(), b = deferred();
+  const h = harness();
+  h.context.respond = path => new URL(path, 'http://workbench').searchParams.get('cwd') === '/A' ? a.promise : b.promise;
+  const first = h.context.selectProject('/A');
+  const firstCall = h.calls[0];
+  h.edit('A draft');
+  await h.send();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.$('send').disabled, true);
+  const second = h.context.selectProject('/B');
+  assert.equal(firstCall.signal.aborted, true);
+  b.resolve(config('catalog-default', 'low'));
+  await second;
+  a.resolve(config('configured', 'xhigh'));
+  await first;
+  assert.equal(h.context.newSession.cwd, '/B');
+  assert.equal(h.context.newSession.model, 'catalog-default');
+  assert.equal(h.context.newSession.effort, 'low');
+  assert.equal(h.$('session-permissions').textContent, '完全访问 · 无需审批');
+});
+
+test('config errors remain visible and prevent sending until an explicit retry succeeds', async () => {
+  const h = harness();
+  h.context.respond = async () => { throw new Error('配置不可用'); };
+  await h.context.selectProject('/A');
+  h.edit('retained draft');
+  assert.equal(h.$('session-config-error').hidden, false);
+  assert.match(h.$('session-error-text').textContent, /配置不可用/);
+  assert.equal(h.$('send').disabled, true);
+  await h.send();
+  assert.equal(h.calls.length, 1);
+  h.context.updateControls();
+  assert.equal(h.$('session-config-error').hidden, false);
+  h.context.respond = async () => config();
+  await h.context.loadSessionConfig();
+  assert.equal(h.$('session-config-error').hidden, true);
+  assert.equal(h.$('send').disabled, false);
+  assert.equal(h.$('prompt').value, 'retained draft');
+});
+
+test('opening old history cancels config reads and its model, effort, and permissions stay independent', async () => {
+  const configRead = deferred();
+  const h = harness();
+  h.context.respond = () => configRead.promise;
+  const pending = h.context.selectProject('/A');
+  await h.context.selectThread('old');
+  assert.equal(h.calls[0].signal.aborted, true);
+  h.context.state.thread = { id: 'old', model: 'old-model', reasoningEffort: 'low', sandboxMode: 'read-only', approvalPolicy: 'on-request' };
+  configRead.resolve(config());
+  await pending;
+  h.context.updateControls();
+  assert.equal(h.$('model-name').textContent, 'old-model · 低');
+  assert.equal(h.$('session-permissions').textContent, '只读 · 按需审批');
+  h.context.openNew();
+  assert.equal(h.$('new-dialog').open, false);
+  h.context.state.thread = { id: 'old' };
+  h.context.updateControls();
+  assert.equal(h.$('model-name').textContent, '');
+  assert.equal(h.$('session-permissions').textContent, '');
+  h.edit('continue old');
+  h.context.respond = async () => ({});
+  await h.send();
+  assert.equal(h.calls.at(-1).path, '/api/threads/old/turns');
+  assert.deepEqual(Object.keys(h.calls.at(-1).body).sort(), ['clientUserMessageId', 'text']);
+});
+
+test('configured values outside the catalog are retained and cancelling settings does not change them', async () => {
+  const h = harness();
+  h.context.respond = async () => config('private-model', 'custom-effort');
+  await h.context.selectProject('/A');
+  h.context.openNew();
+  assert.equal(h.$('new-model').value, 'private-model');
+  assert.ok(h.$('new-model').children.some(option => option.value === 'private-model'));
+  assert.equal(h.$('new-effort').value, 'custom-effort');
+  h.$('new-model').value = 'catalog-default';
+  h.context.changeNewModel();
+  h.$('new-dialog').close();
+  h.context.openNew();
+  assert.equal(h.$('new-model').value, 'private-model');
+  assert.equal(h.$('new-effort').value, 'custom-effort');
+  assert.deepEqual({ ...h.context.sessionOverrides() }, {});
+});
+
+test('SSE reconnection reloads directory configuration while repeated status and resync preserve current choices', async () => {
+  const reconnectRead = deferred();
+  const h = harness();
+  let configReads = 0;
+  h.context.respond = async path => path.startsWith('/api/session?')
+    ? ++configReads === 1 ? config() : reconnectRead.promise
+    : { connected: true, models, defaults: config('catalog-default', 'medium') };
+  await h.context.selectProject('/A');
+  h.edit('draft across reconnect');
+  h.context.openNew();
+  h.$('new-model').value = 'catalog-default';
+  h.context.changeNewModel();
+  h.$('new-effort').value = 'low';
+  h.save();
+  const original = h.context.newSession;
+  h.context.updateStatus({ connected: true });
+  await h.context.resync();
+  assert.equal(h.context.newSession, original);
+  assert.equal(original.model, 'catalog-default');
+  assert.equal(original.effort, 'low');
+  assert.equal(configReads, 1);
+  h.context.openNew();
+  h.context.connectEvents();
+  h.context.events.onerror();
+  assert.equal(h.context.newSession, null);
+  assert.equal(h.calls[0].signal.aborted, true);
+  assert.equal(h.$('send').disabled, true);
+  assert.equal(h.$('new-model').disabled, true);
+  assert.equal(h.$('prompt').value, 'draft across reconnect');
+  h.context.events.onopen();
+  const pending = h.context.newSession;
+  h.context.updateStatus({ connected: true });
+  await h.context.resync();
+  assert.equal(h.context.newSession, pending);
+  assert.equal(configReads, 2);
+  assert.equal(h.$('send').disabled, true);
+  reconnectRead.resolve(config('configured', 'high'));
+  await tick();
+  assert.equal(h.context.newSession.effort, 'high');
+  assert.equal(h.$('new-effort').value, 'high');
+  assert.equal(h.$('prompt').value, 'draft across reconnect');
+  assert.equal(h.$('send').disabled, false);
+  h.windowListeners.get('pagehide')();
+  assert.equal(h.context.newSession, null);
+  assert.equal(h.context.events.closed, true);
+  h.context.connectEvents();
+  h.context.events.onopen();
+  await tick();
+  assert.equal(configReads, 3);
+  assert.equal(h.context.newSession.effort, 'high');
+  assert.equal(h.$('prompt').value, 'draft across reconnect');
+});
+
+test('Codex disconnect invalidates an in-flight config and reconnect reads the directory selected while offline', async () => {
+  const previous = deferred();
+  const h = harness();
+  h.context.respond = () => previous.promise;
+  const pending = h.context.selectProject('/A');
+  h.edit('A draft');
+  h.context.updateStatus({ connected: false });
+  assert.equal(h.calls[0].signal.aborted, true);
+  assert.equal(h.context.newSession, null);
+  await h.context.selectProject('/B');
+  h.edit('B draft');
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.context.newSession, null);
+  h.context.respond = async () => config('catalog-default', 'low');
+  h.context.updateStatus({ connected: true });
+  await tick();
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench').searchParams.get('cwd'), '/B');
+  previous.resolve(config('configured', 'xhigh'));
+  await pending;
+  assert.equal(h.context.newSession.cwd, '/B');
+  assert.equal(h.context.newSession.model, 'catalog-default');
+  assert.equal(h.context.newSession.effort, 'low');
+  assert.equal(h.$('prompt').value, 'B draft');
+  assert.equal(h.storage.get('agents:draft:project:/A'), 'A draft');
+});
+
+for (const operation of ['send', 'steer', 'interrupt']) {
+  test(`${operation} applies returned runtime settings only to the original conversation, including across selection changes`, async () => {
+    for (const switchSelection of [false, true]) {
+      const receipt = deferred();
+      const h = harness();
+      let historyReads = 0;
+      h.context.readCurrent = async () => { historyReads++; };
+      await h.context.selectThread('old');
+      const target = h.context.state;
+      target.thread = { id: 'old', name: 'Old conversation' };
+      const thread = target.thread;
+      if (operation !== 'send') {
+        target.order.push('running');
+        target.turns.set('running', { id: 'running', status: 'inProgress' });
+      }
+      h.edit('continue old');
+      h.context.respond = () => receipt.promise;
+      const pending = operation === 'interrupt' ? h.context.interrupt() : h.send();
+      assert.equal(h.calls[0].path, `/api/threads/old/${operation === 'send' ? 'turns' : operation}`);
+      let later;
+      if (switchSelection) {
+        await h.context.selectThread('later');
+        later = h.context.state;
+        later.thread = { id: 'later', ...config('other-model', 'medium') };
+      }
+      const settings = { ...config('resumed-model', 'low'), sandboxMode: 'read-only', approvalPolicy: 'on-request' };
+      receipt.resolve({ settings });
+      await pending;
+      assert.equal(target.thread, thread);
+      assert.equal(thread.id, 'old');
+      assert.equal(thread.name, 'Old conversation');
+      assert.equal(thread.model, 'resumed-model');
+      assert.equal(thread.reasoningEffort, 'low');
+      assert.equal(thread.sandboxMode, 'read-only');
+      assert.equal(thread.approvalPolicy, 'on-request');
+      assert.equal(historyReads, switchSelection ? 2 : 1);
+      if (switchSelection) {
+        assert.equal(h.context.state, later);
+        assert.equal(later.thread.model, 'other-model');
+        assert.equal(h.$('model-name').textContent, 'other-model · 中');
+        assert.equal(h.$('session-permissions').textContent, '完全访问 · 无需审批');
+      } else {
+        assert.equal(h.$('model-name').textContent, 'resumed-model · 低');
+        assert.equal(h.$('session-permissions').textContent, '只读 · 按需审批');
+      }
+    }
+  });
+}
+
+test('settings notifications update the selected conversation controls and explicit null clears the effort display', async () => {
+  const h = harness();
+  await h.context.selectThread('old');
+  h.context.state.thread = { id: 'old', ...config('initial', 'high'), effort: 'xhigh' };
+  h.context.connectEvents();
+  h.context.updateControls();
+  h.settingsEvent('other', { model: 'foreign', reasoningEffort: 'low' }, 1);
+  assert.equal(h.$('model-name').textContent, 'initial · 高');
+  h.settingsEvent('old', { model: 'shared-model', reasoningEffort: 'low', approvalPolicy: 'on-request', sandboxMode: 'read-only' }, 2);
+  assert.equal(h.$('model-name').textContent, 'shared-model · 低');
+  assert.equal(h.$('session-permissions').textContent, '只读 · 按需审批');
+  h.settingsEvent('old', { reasoningEffort: null, approvalPolicy: null, sandboxMode: null }, 3);
+  assert.equal(h.$('model-name').textContent, 'shared-model');
+  assert.equal(h.$('session-permissions').textContent, '');
+  assert.equal(h.calls.length, 0);
+});
+
+test('settings buffered during a conversation read replay after the snapshot in order and stay isolated by thread', async () => {
+  const snapshot = deferred();
+  const h = harness();
+  await h.context.selectThread('old');
+  h.context.state.thread = { id: 'old', ...config('initial', 'medium') };
+  h.context.connectEvents();
+  h.context.respond = () => snapshot.promise;
+  vm.runInContext(block('async function readCurrent(', 'async function loadEarlier('), h.context);
+  const pending = h.context.readCurrent();
+  h.settingsEvent('old', { model: 'before-snapshot', reasoningEffort: 'low' }, 9);
+  h.settingsEvent('other', { model: 'foreign' }, 11);
+  h.settingsEvent('old', { model: 'after-snapshot', reasoningEffort: 'xhigh' }, 12);
+  h.settingsEvent('old', { reasoningEffort: null }, 13);
+  assert.equal(h.context.bufferedEvents.length, 3);
+  assert.equal(h.context.state.thread.model, 'initial');
+  snapshot.resolve({ thread: { id: 'old', ...config('snapshot-model', 'high') }, turns: [], eventCursor: 10 });
+  await pending;
+  assert.equal(h.context.state.thread.model, 'after-snapshot');
+  assert.equal(h.context.state.thread.reasoningEffort, null);
+  assert.equal(h.$('model-name').textContent, 'after-snapshot');
+  assert.equal(h.context.bufferedEvents.length, 0);
+  assert.equal(h.calls.length, 1);
+});

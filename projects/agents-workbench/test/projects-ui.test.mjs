@@ -55,7 +55,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   const notices = [];
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   const context = {
-    defaultCwd: '/home/tester', defaultModel: 'model', state: existing ? createThreadState(existing) : null,
+    defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null,
     selectedId: existing, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
@@ -66,6 +66,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
     createThreadState, activeTurn,
+    loadSessionConfig() {}, sessionReady: () => true, sessionOverrides: () => ({ model: 'model' }),
     updateControls() {}, updateStatus() {}, refreshThreads: async () => {}, ensureThreadLists() {}, stopHistoryRefresh() {}, renderThreads() {}, menu() {}, resizePrompt() {}, render() {},
     scheduleRender() {}, queueListRefresh() {}, showNotice: message => notices.push(message), applyEvent() {},
     crypto: { randomUUID: () => 'client-message-id' }, encodeURIComponent, URLSearchParams, AbortController,

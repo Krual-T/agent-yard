@@ -1276,6 +1276,23 @@ dialog::backdrop {
   background:#f6f6f6;
   color:#888
 }
+.session-config-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  color: #a43b32;
+  font-size: 12px;
+}
+.session-config-error .text-button { flex-shrink: 0; }
+.session-permissions {
+  margin: 5px 4px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.session-permissions:empty { display: none; }
 @media(max-width:700px) {
   .directory-dialog { padding:20px }
   .directory-toolbar { gap:12px }

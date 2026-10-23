@@ -2,6 +2,30 @@ import { EventEmitter } from 'node:events';
 import { createConnection } from 'node:net';
 import WebSocket from 'ws';
 
+// config/read contains credentials and provider/MCP environment. Only these
+// session settings may leave the connection layer.
+export function sessionSettings(config, models = []) {
+  return {
+    model: config.model || models.find(model => model.isDefault)?.id || null,
+    modelProvider: config.model_provider || null,
+    reasoningEffort: config.model_reasoning_effort ?? null,
+    approvalPolicy: config.approval_policy ?? null,
+    sandboxMode: config.sandbox_mode ?? null,
+    serviceTier: config.service_tier ?? null,
+  };
+}
+
+export function threadSettings(result) {
+  const sandboxTypes = { dangerFullAccess: 'danger-full-access', workspaceWrite: 'workspace-write',
+    readOnly: 'read-only', externalSandbox: 'external-sandbox' };
+  const settings = {};
+  for (const key of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'serviceTier']) {
+    if (Object.hasOwn(result, key)) settings[key] = result[key];
+  }
+  if (result.sandbox?.type) settings.sandboxMode = sandboxTypes[result.sandbox.type] || result.sandbox.type;
+  return settings;
+}
+
 export class RpcError extends Error {
   constructor(message, { code, status = 502, uncertain = false } = {}) {
     super(message);
@@ -13,10 +37,11 @@ export class RpcError extends Error {
 
 /** One independent client of an existing daemon; never owns its lifecycle. */
 export class CodexConnection extends EventEmitter {
-  constructor(socketPath, { timeout = 30_000 } = {}) {
+  constructor(socketPath, { timeout = 30_000, cwd } = {}) {
     super();
     this.socketPath = socketPath;
     this.timeout = timeout;
+    this.cwd = cwd;
     this.pending = new Map();
     this.nextId = 0;
     this.eventCursor = 0;
@@ -60,10 +85,21 @@ export class CodexConnection extends EventEmitter {
       });
       this.server = initialized;
       socket.send(JSON.stringify({ method: 'initialized', params: {} }));
-      const models = await this.request('model/list', {});
-      this.models = (models.data || []).map(({ id, model, displayName, isDefault }) => ({
-        id: model || id, displayName: displayName || model || id, isDefault,
+      const [models, account, requirements] = await Promise.all([
+        this.request('model/list', {}),
+        this.request('account/read', { refreshToken: false }),
+        this.request('configRequirements/read', {}),
+      ]);
+      this.models = (models.data || []).map(({ id, model, displayName, isDefault, defaultReasoningEffort, supportedReasoningEfforts = [] }) => ({
+        id: model || id, displayName: displayName || model || id, isDefault, defaultReasoningEffort, supportedReasoningEfforts,
       }));
+      this.account = { signedIn: account.account != null, requiresOpenaiAuth: account.requiresOpenaiAuth === true };
+      const required = requirements.requirements;
+      this.requirements = required ? {
+        allowedApprovalPolicies: required.allowedApprovalPolicies ?? null,
+        allowedSandboxModes: required.allowedSandboxModes ?? null,
+      } : null;
+      this.defaults = await this.session(this.cwd);
       this.connected = true;
       this.lastError = null;
       this.emit('status');
@@ -73,6 +109,11 @@ export class CodexConnection extends EventEmitter {
       this.rejectPending(this.lastError);
       throw new RpcError(this.lastError);
     }
+  }
+
+  async session(cwd) {
+    const { config } = await this.request('config/read', { includeLayers: false, ...(cwd ? { cwd } : {}) });
+    return sessionSettings(config, this.models);
   }
 
   receive(data) {

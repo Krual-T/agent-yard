@@ -229,6 +229,17 @@ export function applyEvent(state, event) {
     state.revision++;
     return true;
   }
+  if (method === 'thread/settings/updated') {
+    if (threadId !== state.id || !params.settings) return false;
+    let changed = false;
+    for (const field of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'sandboxMode', 'serviceTier']) {
+      if (!Object.hasOwn(params.settings, field)) continue;
+      (state.thread ||= { id: state.id })[field] = params.settings[field];
+      changed = true;
+    }
+    if (changed) state.revision++;
+    return changed;
+  }
   if (method === 'turn/started' || method === 'turn/completed') {
     if (!params.turn?.id) return false;
     const existing = state.turns.get(params.turn.id);
