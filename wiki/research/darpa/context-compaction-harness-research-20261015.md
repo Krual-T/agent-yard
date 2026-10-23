@@ -11,6 +11,8 @@ sources:
 
 # 上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA
 
+2026-10-23 的输出额度、最新源码及 DARPA 80% 选择见[Agent Harness 的输出上限与压缩预算](../harness-token-budgets/2026-10-23/调研报告.md)。下文保留 2026-10-15 的调研范围与当时需求。
+
 调研日期：2026-10-15。用途：决定 DARPA 的整理预算、触发阈值和面向普通用户的提示。用户明确“GLM”指智谱 Z Code。本文保留五家的研究依据，并同步用户确定的 DARPA 容量显示规则；运行版本与验证结果见开发环境记录。
 
 DARPA 核查位置为 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack` 及其独立后端仓库 `darpa_backend`，均为 `develop`。研究记录保存在本机 LifeKernel 的 `main`。Pi 源码固定到 `b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6`，DSH 固定到 `571902028a75c64c1d767f4ae5fd099485f0ddf0`；Claude Code、Z Code、Codex 的产品行为以当日打开的官方文档为依据。不同发布版本和模型可以使用不同策略。

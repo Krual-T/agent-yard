@@ -15,6 +15,7 @@
 * [embodied-feedback-agent](embodied-feedback-agent/)
 * [favorites](favorites/)
 * [git-worktree](git-worktree/)
+* [harness-token-budgets](harness-token-budgets/)
 * [industrial-agents](industrial-agents/)
 * [kde-macos-customization](kde-macos-customization/)
 * [lifekernel-object-storage](lifekernel-object-storage/)
