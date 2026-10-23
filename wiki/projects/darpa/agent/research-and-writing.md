@@ -1,7 +1,7 @@
 ---
 type: Note
 title: "DARPA 调研与写作协作"
-description: "2026-10-23 远程 main 能力盘点：六类子智能体、六项 Skill 与报告写作入口；本人拟仅保留 researcher，本轮只定位功能"
+description: "2026-10-23 对标能力精简：主助手清空 Skill，子智能体仅保留 BenchmarkingResearcherSubAgent；记录精简前的 main 能力盘点"
 status: stable
 generated:
   by: process:codex
@@ -84,15 +84,23 @@ sources:
 
 # DARPA 调研与写作协作
 
-## 本期范围与 main 能力盘点（2026-10-23）
+## 本期精简决定（2026-10-23）
 
-汤少坤要求按远程 `main` 盘点 benchmarking，计划减少子智能体，仅保留调研 researcher，去掉写作相关 Skill。随后明确说明：领导决定暂时不上这么多功能，本轮重点是定位能力，不开展评测。以上是本人的当前范围说明；下面的具体调整建议尚未实施。[本轮会话](conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060)
+汤少坤说明领导决定暂时收缩功能，本期不开展模型评测；盘点后明确要求主助手的 Skill 全部移除，子智能体只保留 `BenchmarkingResearcherSubAgent`。[本轮会话](conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060)
+
+后端以远程 `origin/main@49e8b632` 为基线，在 `user/tangshaokun/benchmarking-research-only` 任务工作树调整：主助手 `skill_allowlist = ()`，`subagents = (BenchmarkingResearcherSubAgent,)`。研究者继续继承 `research`、`document-reading-contract` 及原有工具；基础委派使用共享指引。主 Prompt 同步由主助手承担成果核对，证据缺口交给研究者补充。角色包与共享资源继续保留，未声明的子角色无法通过该应用启动。[实现现场](command://ssh/fayu-dev-tsk/2026-10-23-benchmarking-research-only)
+
+配置装配检查已通过，提交门禁仍在执行；本期尚未合入 main 或更新共享服务。
+
+## 精简前的 main 能力盘点（2026-10-23）
+
+盘点阶段按远程 `main` 定位子智能体、Skill 与写作入口，以下为当时的配置快照和处理建议。
 
 本轮在 `fayu-dev-tsk` 抓取两仓 `origin/main`，初始后端基线为 `2b8507a9c936d9e351fb9eaa99b03949d87c4cb0`，前端及文档基线为 `2c5ccb104d463f8b18171ea30fda348071588538`。在 `/home/tsk/projects/worktrees/darpa/benchmarking-capability-audit/darpa_fullstack` 建立嵌套的两仓工作树，分支均为 `user/tangshaokun/benchmarking-capability-audit`，按该基线只读盘点。
 
-收尾时重新抓取，后端 `origin/main` 为 `49e8b632a035ccf11d247cc7c6183d309119c418`，前端及文档为 `be5aee7b1fa499d4e03d3e1410593a1abc38e85f`；新增差异仅涉及开发协作规则及开发用 Skill，本页涉及的业务源码相同。核对无未提交内容、保留材料、进程或容器占用后，已按先后端、后 fullstack 的顺序回收两个盘点工作树，分支和初始基线提交保留。本轮没有修改业务源码、配置和共享服务，未运行模型或评测。以下描述适用于收尾时的远程 main。
+盘点收尾时重新抓取，后端 `origin/main` 为 `49e8b632a035ccf11d247cc7c6183d309119c418`，前端及文档为 `be5aee7b1fa499d4e03d3e1410593a1abc38e85f`；新增差异仅涉及开发协作规则及开发用 Skill，本页涉及的业务源码相同。核对无未提交内容、保留材料、进程或容器占用后，已按先后端、后 fullstack 的顺序回收两个盘点工作树，分支和初始基线提交保留。盘点阶段没有修改业务源码、配置和共享服务，未运行模型或评测。以下描述适用于盘点收尾时的远程 main。
 
-### 当前子智能体
+### 盘点时的子智能体
 
 主助手为 `benchmarking/default`。六类子智能体集中声明在后端 `app/modules/agent/applications/benchmarking/assistants/main/definition.py:48`；均为主助手直接委派的角色，配置没有规定必须逐个执行。
 
@@ -109,7 +117,7 @@ sources:
 
 综合、数据分析、绘图和审阅的内置角色也被 `general` 使用；通用 writer 同样有其他应用消费者。本期范围适合通过 benchmarking 的能力声明调整，共享角色与通用工具按各应用原有用途保留。
 
-### 当前 Skill
+### 盘点时的 Skill
 
 整棵角色树涉及六项 Skill，主助手只直接加载其中三项。写作内容集中在领域 Skill 和角色 Prompt 中，当前没有独立的 `writing` Skill。
 
@@ -149,7 +157,7 @@ sources:
 
 `harness/assistants/manager.py:183` 在独立子任务启动与恢复时检查主助手当前允许的角色树。移除某类角色后，旧子任务再次执行会遇到角色不在允许范围的错误；已有历史消息的读取属于另外的流程。实施时需要核对本应用是否有需要继续执行的旧子任务，本轮没有查询或修改业务会话。
 
-Jarvis 的建议范围为：保留主助手的对标问答、项目发现、比较分析和引用表达；保留 researcher 的检索、阅读、核验及调研材料整理；暂停独立报告写作、独立综合成稿、统计图表、结构图和专门审阅角色。当前完成的是能力与位置盘点。
+盘点阶段的建议范围为：保留主助手的对标问答、项目发现、比较分析和引用表达；保留 researcher 的检索、阅读、核验及调研材料整理；暂停独立报告写作、独立综合成稿、统计图表、结构图和专门审阅角色。随后本人确认的实施范围见本页“本期精简决定”。
 
 ## 2026-10-18 的实现与发布
 

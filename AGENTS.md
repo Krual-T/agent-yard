@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DARPA 调研与写作协作](wiki/projects/darpa/agent/research-and-writing.md) — 2026-10-23 远程 main 能力盘点：六类子智能体、六项 Skill 与报告写作入口；本人拟仅保留 researcher，本轮只定位功能
+- [DARPA 调研与写作协作](wiki/projects/darpa/agent/research-and-writing.md) — 2026-10-23 对标能力精简：主助手清空 Skill，子智能体仅保留 BenchmarkingResearcherSubAgent；记录精简前的 main 能力盘点
 - [Worktree 回收盘点与开发规则执行链路](wiki/research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md) — 盘点 DARPA、DATGS、RAG 与 LifeKernel 工作树，记录回收与恢复入口，核实 AGENTS、Skill、Hook 和 Docker 开发规则的执行链路
 - [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 八位人物、组织图与历任归档已合入 main，两仓任务工作树已回收并保留验收材料；人物咨询仍未全员通过，本次未更新共享服务
 - [DARPA 并发开发冲突核查：规则版本、共享集成与 PR 入口](wiki/research/git-worktree/2026-10-22/2026-10-23-concurrent-development-audit.md) — 10 月 23 日已退出后端 cherry-pick，保留未提交文件和暂存区；确认测试容器仅在本地 develop，main 仍使用宿主 uv
