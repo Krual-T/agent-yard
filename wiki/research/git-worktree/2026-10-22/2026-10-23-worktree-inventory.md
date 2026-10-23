@@ -6,7 +6,7 @@ tags: [darpa, lifekernel, git, worktree, docker, development]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T15:26:41+08:00
+  at: 2026-10-23T15:37:29+08:00
 sources:
   - id: persona-content-audit
     resource: command://ssh/fayu-dev-tsk/2026-10-23-persona-content-comparison-and-cleanup
@@ -36,7 +36,7 @@ sources:
 
 截至 2026-10-23 15:26，本轮逐文件核对旧人物工作树后，又回收六个主题目录、十二个 worktree。加上此前两轮，本任务累计回收二十一个 Git 工作树登记：DARPA 十九个，LifeKernel 两个。原主题分支与提交均保留，尚未提交的旧现场另有恢复快照。
 
-当前 DARPA 剩四个主题目录、七个临时 worktree，LifeKernel 仍有一个工作台工作树。DARPA 包括用户指定保留的 PDF 与图片缩放任务、继续被使用的 clean 主题，以及并发任务刚创建的 `model-token-config`。LifeKernel 的模型预算研究工作树 `harness-token-budgets` 已由对应任务自行交付并回收。
+15:26 的 DARPA 清理后快照剩四个主题目录、七个临时 worktree，包括用户指定保留的 PDF 与图片缩放任务、继续被使用的 clean 主题，以及并发任务刚创建的 `model-token-config`。收尾时 LifeKernel 的其他任务登记为 `agents-projects` 与 `model-token-config` 两个工作树；旧 `agents-web-chat` 和模型预算研究工作树 `harness-token-budgets` 已由对应任务自行处理，不在最后的登记中。
 
 最新远端 main 已包含人物文档 PR #32 与后端 PR #54，合并提交分别为 fullstack `a537feae`、backend `5b0bd6d6`；原交付来源 `8583b834`、`d38a49ee` 均在 main 历史中。此前的性能 PR #30/#52 和摘要 PR #50 也已合并。剩余目录按未提交内容、运行占用、仍需保留的证据及来源差异分别处理。
 
@@ -85,7 +85,7 @@ LifeKernel 的两个旧工作树在删除前均干净，HEAD 已进入本地 mai
 | `/home/Shaokun.Tang/.codex/worktrees/hhu-login-triggers/LifeKernel` | `4217438f` | 14:26 已回收；`dev/hhu-login-triggers` 分支保留 |
 | `/home/Shaokun.Tang/Projects/worktrees/lifekernel/pr-scope-audit` | `6a3e652d` | 14:26 已回收；`user/tangshaokun/20261022_pr_scope_audit` 分支保留 |
 
-LifeKernel 仍保留活跃主题 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/agents-web-chat`，其中有 `.gitignore` 修改和未跟踪的工作台代码。`/home/Shaokun.Tang/Projects/worktrees/lifekernel/harness-token-budgets` 在第二轮收尾期间由对应任务完成交付并回收；14:55 核对其成果已进入本地 main，提交及来源分支保留于 `a4c7ebfb`，目录和 Git 工作树登记均已移除。
+LifeKernel 在第二轮盘点时保留 `agents-web-chat`；第三轮收尾登记已变为 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/agents-projects` 与 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/model-token-config`，由对应活跃任务管理，本次未清理。`harness-token-budgets` 在第二轮收尾期间完成交付并回收；14:55 核对其成果已进入本地 main，提交及来源分支保留于 `a4c7ebfb`，目录和 Git 工作树登记均已移除。
 
 开发机归档目录保存已回收的十一项 DARPA 主题材料。前两轮沿用各主题的 `darpa_backend/` 等子目录；本轮六个人物主题按 `fullstack/`、`backend/` 分仓保存。原报告、日志、运行材料、配置与未跟踪文件通过同一文件系统移动保存，没有进入 Git；`.test-impact` 内可能包含原路径引用，重放时按保留分支恢复源码并使用对应归档材料。
 
