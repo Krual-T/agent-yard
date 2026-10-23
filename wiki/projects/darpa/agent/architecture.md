@@ -303,7 +303,7 @@ sources:
 
 同日八项 UI 优化已实现共享 `ZoomableImage`，覆盖对话 Markdown、工作区 Markdown 和原件图片，入口使用整图压暗与中央“放大查看”。题注居中加粗。工作区图片请求依赖稳定的文件解析器和实际文件版本，正文及回调变化不再重新获取 blob；目录变化会核对元数据，图片版本改变时才重新请求并释放旧 object URL。真实 FastAPI、JWT、PostgreSQL、Redis 及 PNG 文件回归确认：连续五次更换回调和正文仍保持一次图片请求；无关目录版本增加不重新请求；图片 mtime 变化后仅增加一次请求。[本人进一步反馈与实施授权](conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007)，[实现与继续修复的工作树](#对话与工作区八项-ui-优化2026-10-21)
 
-此前暂停的独立草稿保留在开发机 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支 `dev/workspace-image-zoom`，包含 `frontend/components/document-reader/image-reader.tsx` 及阅读器调整。该草稿尚未验证、提交或合入，本轮没有接管其内容；八项 UI 优化使用上面的 `agent-ui-polish` 工作树。
+2026-10-23，本人确认不再需要独立草稿中的阅读区内连续缩放功能，`workspace-image-zoom` 工作树已回收；草稿保存为可恢复快照。main 继续使用共享 `ZoomableImage`。创建时间、实现差异、本人决定及恢复入口统一见[工作树核查与回收记录](../../../research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md#workspace-image-zoom-核查2026-10-23)。
 
 图表、题注与文件展示已实施：对话和任务 Markdown 共用 `/任务资料/…` 绝对地址，公网图片使用完整 HTTP(S) URL；带题注图片使用 `figure/img/figcaption`，表格使用 `table/caption`。行内反引号中的完整网页链接和已确认的任务文件链接显示为加粗的可点击名称，其余内容加粗，独立代码块保持代码展示。用户通过已有下载按钮选择 PDF/DOCX，系统转换并嵌入图片。实现、验证范围及开发服务版本见[图表与文件输出规范](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。
 

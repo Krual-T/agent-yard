@@ -162,3 +162,9 @@ sources:
 PR 交付时没有更新开发服务。主后端 `develop` 保留未完成的 cherry-pick，以及容器文档依赖和共享评测脚本挂载的集成现场；这些容器修改没有进入上述 PR。主 fullstack 的软件源说明也保留未提交修改。两仓任务工作树及主题分支保留，供 PR 审阅与后续修订。
 
 同日用户告知已经合并，随后读取平台状态和最新远端代码确认：前端 #33 与后端 #55 均为 `MERGED`，合并提交分别为 `07a56ee0111fed4ec3a8fd5d6ec06d5b67721561`、`e2ff9904c0735b16964cfc14b852df7ffc4c87dd`。核对时 fullstack `main` 为 `2c5ccb104d463f8b18171ea30fda348071588538`，backend `main` 为 `2b8507a9c936d9e351fb9eaa99b03949d87c4cb0`；均包含本次来源提交。实际代码保留首个 64 KiB Range 请求、按需读取、ETag/If-Range 保护，工作区与知识库预览已接入按源版本缓存的选择性线性化。本轮仅作只读核对，没有重新运行测试或部署；具体环境是否生效仍取决于其运行的前后端版本。
+
+随后按用户要求清理本任务分支。核对两仓的任务分支与旧备份分支均为远端 `main` 的祖先，目标工作树没有未提交源码、业务 `.env`、进程或容器占用后，移除了 `data-loading-performance-isolated/darpa_fullstack` 及其嵌套后端工作树，并删除空的任务目录。共回收约 2.9 GiB 的工作树源码、依赖、构建产物与测试临时文件；测试生成的只读目录恢复所有者写权限后完成删除，没有使用强制工作树删除。
+
+两仓的 `user/tangshaokun/data-loading-performance` 和 `user/tangshaokun/data-loading-performance-backup-20261022` 均已删除本地及远端引用，共四个本地分支、四个远端分支。远端删除绑定已核对的原提交，防止覆盖并发更新；删除后远端查询、本地引用和工作树登记均确认无本任务残留。各提交继续由 `main` 历史保留，可按上述提交号恢复。
+
+工作树中的实验脚本、报告、日志与 PR 描述补充归档到 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/pdf-linearization-20261023/worktree-artifacts/`，约 796 KiB；此前主工作区中的实验原件和验证材料继续保留。主工作区的未完成 cherry-pick、容器兼容修改及其他任务现场保持原样。本轮没有运行测试、构建或重启服务。

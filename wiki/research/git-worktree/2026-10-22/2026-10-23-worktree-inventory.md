@@ -6,8 +6,17 @@ tags: [darpa, datgs, ragservice, lifekernel, git, worktree, docker, development]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T17:56:45+08:00
+  at: 2026-10-23T21:20:36+08:00
 sources:
+  - id: workspace-image-zoom-retirement
+    resource: conversation://lifekernel/2026-10-23-workspace-image-zoom-retired
+    author: human:tang-shaokun
+  - id: workspace-image-zoom-cleanup
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-workspace-image-zoom-cleanup
+    author: agent:jarvis
+  - id: workspace-image-zoom-audit
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-workspace-image-zoom-audit
+    author: agent:jarvis
   - id: development-disk-audit
     resource: command://ssh/fayu-dev-tsk/2026-10-23-datgs-worktree-cleanup
     author: agent:jarvis
@@ -82,7 +91,7 @@ DARPA 历史上存在整批功能撤销与重新整理独立提交，因此回�
 | persona-directors-middle | 已回收前后端两个 worktree | 本主题 24 份人物文件与 main 相同；Git 外测试材料已归档，来源分支与提交保留 |
 | persona-directors-modern | 已回收前后端两个 worktree | 本主题 24 份人物文件与 main 相同；Git 外测试材料已归档，来源分支与提交保留 |
 | persona-director-research | 已回收一个 worktree | 干净、已进入 main；主题目录外层的 `duncan-raw.9TaMsK` 研究原件也已归档，主题目录已移除 |
-| workspace-image-zoom | 保留，未提交功能 | HEAD 虽已在主线历史中，但 `document-reader.tsx` 有修改，`image-reader.tsx`、`test-image-reader.mjs` 未跟踪 |
+| workspace-image-zoom | 21:20 已按本人要求回收 | 本人确认不再需要阅读区内连续缩放；三份草稿保存于快照 `e68ffa7b`，原分支保留，创建时间、main 差异与恢复入口见下方专项核查 |
 | model-token-config | 保留，并发任务新建 | 后端分支 `user/tangshaokun/model-token-config` 正在修改模型配置、输入输出预算、中间件与测试；外层 fullstack 是配套工作树 |
 
 LifeKernel 的两个旧工作树在删除前均干净，HEAD 已进入本地 main，忽略项仅为可重建的 `wiki/.okf`：
@@ -97,6 +106,26 @@ LifeKernel 在第二轮盘点时保留 `agents-web-chat`；第三轮收尾登记
 开发机归档目录保存已回收的十一项 DARPA 主题材料。前两轮沿用各主题的 `darpa_backend/` 等子目录；本轮六个人物主题按 `fullstack/`、`backend/` 分仓保存。原报告、日志、运行材料、配置与未跟踪文件通过同一文件系统移动保存，没有进入 Git；`.test-impact` 内可能包含原路径引用，重放时按保留分支恢复源码并使用对应归档材料。
 
 17:34 按本次后续清理授权，已删除十个归档主题中的 `pytest-of-tsk` 临时测试目录，约 2.98 GiB。17:56 又按用户明确要求删除包含五份旧异步任务仓库的 `async-copies/repositories.tar.gz`，约 0.91 GiB，并回收空目录；五份副本的原目录也已确认不存在。归档剩余约 147 MiB，保留报告、patch、人物原件及诊断日志。副本来源、删除范围与最新磁盘结果见[开发机清理记录](2026-10-23-development-disk-audit.md)。
+
+## workspace-image-zoom 核查（2026-10-23）
+
+该工作树已于 **2026-10-23 21:20（北京时间）** 按本人要求回收。本人确认不再需要草稿中的阅读区内连续缩放功能。[本人决定](conversation://lifekernel/2026-10-23-workspace-image-zoom-retired)
+
+原工作树位于 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/workspace-image-zoom/darpa_fullstack`，分支为 `dev/workspace-image-zoom`。分支 reflog 与目录创建时间共同确认：它于 **2026-10-21 12:55:39（北京时间）** 从当时的 `develop` 创建，HEAD 为 `d4f896dc`；三份草稿文件的最后修改时间均为当日 **13:00:02**。原分支没有新增提交，全部已提交历史均已包含在远端 main 中；回收前，功能修改保存在工作目录。
+
+2026-10-23 20:49，通过 `git ls-remote` 确认远端 main 为 `2c5ccb10`，与本机 `origin/main` 一致。源码比较结果如下：
+
+| 内容 | 工作树草稿 | 最新远端 main |
+| --- | --- | --- |
+| 图片查看交互 | `ImageReader` 在原件阅读区内提供加减按钮、25%～400% 缩放、恢复适合宽度及 `Ctrl + 滚轮` 缩放 | `ZoomableImage` 点击图片后打开大弹窗，提供适应窗口与原始尺寸切换、滚动查看和 Escape 关闭 |
+| 接入范围 | `DocumentReader` 的原件图片分支 | 原件图片、工作区 Markdown 图片和对话 Markdown 图片 |
+| 交付状态 | 核查时 `document-reader.tsx` 未提交，`image-reader.tsx` 与 `test-image-reader.mjs` 未跟踪；回收时三份文件均已保存快照 | 实现提交 `06f9b201`，经 PR #23 的 `84042136` 于 2026-10-21 23:31:59 合入 main，当前仍保留 |
+
+main 已覆盖图片放大查看需求；草稿的阅读区内连续缩放交互未包含在 main 中，文件内容也不相同。上述判断来自 Git 记录和源码比较。[核查来源](command://ssh/fayu-dev-tsk/2026-10-23-workspace-image-zoom-audit)
+
+同次以未提交草稿、原 HEAD 和最新 `origin/main` 执行 `git merge-file --object-id -p`，确认 `document-reader.tsx` 存在两处文本冲突：组件导入区域，以及原件图片使用 `ImageReader` 还是 `ZoomableImage` 的分支。另两份新增文件在 main 中没有同名文件。该检查只输出合并结果，未执行功能整合。
+
+回收前未发现进程或容器挂载占用，忽略内容仅为可重新安装的 `frontend/node_modules`。三份草稿以 `git stash create` 保存为快照 `e68ffa7bb6a45b2cccc39990bdf6c16ccf4c8d53`，备份分支为 `user/tangshaokun/archive-20261023-workspace-image-zoom`。核对快照内容后，普通切换至备份分支，再从工作树外执行 `git worktree remove`，并移除空主题目录。原分支 `dev/workspace-image-zoom` 继续指向 `d4f896dc`；备份分支可重新检出恢复全部草稿。目录与 Git 登记均已移除，DARPA fullstack 此时仅登记主工作区。[回收核验](command://ssh/fayu-dev-tsk/2026-10-23-workspace-image-zoom-cleanup)
 
 ## 未提交现场的恢复与实际差异
 

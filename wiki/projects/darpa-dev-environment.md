@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA 开发机前后端联调环境"
-description: "开发主机、工作树、构建入口与各技术主题的当前导航"
+description: "DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-independent-development-20261023
+    resource: conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351
+    author: human:tang-shaokun
   - id: owner-branch-prefix-20261022
     resource: conversation://codex/01a16204-3d21-7ab2-a7ca-897a35459f3e
     author: human:tang-shaokun
@@ -48,19 +51,21 @@ sources:
 
 # DARPA 开发机前后端联调环境
 
-## 开发位置与工作树约定（2026-10-22）
+## 开发位置与工作树约定（2026-10-23）
 
-汤少坤反馈 DARPA 开发经常误写本地副本，随后授权修改。DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、提交和合入开发分支；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
+DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、提交和准备 PR；主工作区为 `/home/tsk/projects/darpa_fullstack`，后端是其下 `darpa_backend` 的独立 Git 仓库。本地副本仅供查阅，开发机不可达时报告阻塞；本人当前明确指定其他环境时按其指令执行。
 
-10 月 22 日本人明确：当前并发开发，每个主题通过 `user/tangshaokun/*` 分支直接向最终目标分支 F 提 PR；A 先合入 F 后，B 的冲突由 B 同步最新 F 并解决。F 是讨论中的目标通称，DARPA 现有 PR 的实际目标为 `main`。新主题从最新远端 F 创建，本地 develop 或与远端同名的 F 用于验收；本地与远端须按实际提交核对，PR 来源保持个人主题分支。本地组合冲突的修复须进入实际来源后重新验证。完整方法与本轮实施记录见[开发流程方案](../research/git-worktree/2026-10-22/开发流程改造方案.md)，公开资料依据见[调研](../research/git-worktree/2026-10-22/调研报告.md)。
+10 月 23 日本人要求：先抓取最新远端最终目标分支 F，再从更新后的远端跟踪引用建立个人主题分支及 worktree，开发、环境准备、测试、提交、PR 和后续修订都在同一来源完成。DARPA 的 F 为 `main`，创建基线为 `origin/main`，分支前缀为 `user/tangshaokun/`。各主题直接向 F 提 PR，默认交付到 PR；develop 集成、组合验收及共享服务更新仅按明确要求执行。主题只通过普通 merge 同步新 F，冲突与兼容修改进入实际来源，并验证受影响部分。PR 合并与部署分别遵循已有明确授权。
 
-本轮已更新 LifeKernel 开发规则、Fayu 部署副本、DARPA 两份项目规则和现有 `generate-pr` Skill。主题提交 fullstack `ef047b82`、backend `d1ca3969` 分别通过文档提交集成到 develop 的 `4f644fef`、`6a3bd7e1`；检查通过且规则内容与主题来源一致。依赖镜像和容器入口待实施，当前依赖准备与运行服务保持原有方式。
+测试按任务来源准备环境，直接测试与 Git Hooks 使用该来源对应的配置和依赖。10 月 23 日核查发现，main 与 develop 的 Hook 入口不同，PDF 任务集成后进入容器，暴露 Pandoc 缺失和挂载问题；提交、cherry-pick、推送还会各自触发门禁。证据与具体影响见[并发开发核查](../research/git-worktree/2026-10-22/2026-10-23-concurrent-development-audit.md)。本次流程调整不修改测试代码、镜像或 Hook 的重复执行机制。
+
+本次规则修改在 `user/tangshaokun/independent-development` 独立来源交付：[fullstack PR #35](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/35)，提交 `c45906b4`，基线 `2c5ccb10`；[backend PR #58](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/58)，提交 `392af0e4`，基线 `2b8507a9`。文档差异、Skill 结构与界面配置检查通过，后端提交和推送门禁按纯文档范围通过。创建时两个 PR 均待审查，尚未合入 main，项目内规则随 PR 合入后进入后续工作树；共享 develop 和运行服务未在本任务中更新。
 
 自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
 
-开发协作规则统一维护在 LifeKernel 的 [`.agents/development.md`](../../.agents/development.md)。本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 读取主工作区中的该文件；开发机 `/home/tsk/.codex/AGENTS.md` 读取 `/home/tsk/.codex/lifekernel/development.md` 部署副本。开发机副本随规则修改同步，不单独维护。10 月 22 日本人明确将新任务分支前缀改为 `user/tangshaokun/*`；LifeKernel 正文、开发机部署副本及 DARPA 前后端的项目 `AGENTS.md` 均已更新，正文与部署副本内容一致。项目规则继续保留各自开发入口。
+开发协作规则统一维护在 LifeKernel 的 [`.agents/development.md`](../../.agents/development.md)。本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 读取主工作区中的该文件；开发机 `/home/tsk/.codex/AGENTS.md` 读取 `/home/tsk/.codex/lifekernel/development.md` 部署副本。开发机副本随规则修改同步，不单独维护。Codex 分支前缀由本机 `/home/Shaokun.Tang/.codex/config.toml` 和开发机 `/home/tsk/.codex/config.toml` 的 `[desktop].git-branch-prefix` 配置，10 月 23 日均由 `dev/` 改为 `user/tangshaokun/`，创建时仍核对实际名称。
 
-2026 年 10 月 19 日本人明确：开发任务统一使用工作树，完成后主动合入 `develop` 并清理工作树，并指定规则放在 LifeKernel。必要的开发服务更新与工作树回收均纳入完成条件，回收时保留 Git 分支与提交；未交付内容和运行占用按规则处理。[本人要求](conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204)
+10 月 22 日的规则修改曾仅集成到 develop：fullstack 来源 `ef047b82`、集成 `4f644fef`；backend 来源 `d1ca3969`、集成 `6a3bd7e1`。10 月 23 日核查时，远端 main 的项目入口仍包含旧约定。此前 10 月 19 日要求的默认主动合入 develop、更新服务收尾已由本节的新流程替代；已交付且不再使用的工作树仍主动回收，保留分支与提交。历史方案见[开发流程方案](../research/git-worktree/2026-10-22/开发流程改造方案.md)，资料依据见[调研](../research/git-worktree/2026-10-22/调研报告.md)。
 
 10 月 19 日实读现有启动入口：后端 `app.sh` 使用所在目录的 `.venv/bin/python`；前端使用所在目录的 `node_modules`；端口配置分别读取后端 `.env` 和前端 `.env.local`。新工作树不会自动继承这些未跟踪目录与文件。现有依赖准备入口为后端 `uv sync --locked`、前端 `pnpm install --frozen-lockfile`，同一用户的包管理器缓存可以复用。服务脚本沿用配置中的数据库、Redis 等依赖，不自动创建隔离实例；开发验证使用项目允许的可丢弃资源。本轮未修改依赖环境、业务数据或运行服务。
 
@@ -70,7 +75,7 @@ sources:
 
 ## 构建与启动固定入口
 
-2026-10-15，本人要求合入后主动重启，并先判断是否有其他任务。两台用户级规则与 DARPA 项目规则已要求：对影响运行的改动，检查同项目活跃任务、目标实例业务任务、测试、构建或发布进程、现有锁及共享主工作区的未交付运行代码；可能打断其他工作或状态不明时暂缓并主动复查，无关或独立实例的任务不阻塞。检查在会停止服务的构建前完成；重启后核对进程、健康入口、必要业务行为及实际运行版本。纯说明文档无需重启。[本人要求](conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1)
+当前只有明确要求组合验收、部署或更新服务时才使用下述共享实例入口。执行前确认两仓版本、集成范围和目标实例，并检查同项目活跃任务、业务任务、测试、构建或发布进程、现有锁及共享主工作区的未交付运行代码；可能打断其他工作或状态不明时暂缓并主动复查。检查在会停止服务的构建前完成；重启后核对进程、健康入口、必要业务行为及实际运行版本。纯说明文档无需重启。占用检查来自[10 月 15 日本人要求](conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1)，执行条件以当前[开发协作规则](../../.agents/development.md)为准。
 
 在开发机 fullstack 主工作区按 `service/README.md` 执行：仅后端受影响用 `./service/backend-start.sh`；仅前端受影响用 `./service/frontend-build.sh && ./service/frontend-start.sh`；两端均受影响用 `./service/frontend-build.sh && ./service/run.sh`。前端构建会先停止脚本管理的正式前端，构建失败时后续启动停止执行。缺省前端 7000、后端 7006，同机 DATGS 的 6006 不属于 DARPA。日志、PID 与锁在受忽略的 `service/.run/`。
 

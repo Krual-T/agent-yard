@@ -1,12 +1,21 @@
 ---
 type: Audit
 title: DARPA 并发开发冲突核查：规则版本、共享集成与 PR 入口
-description: 2026-10-23 傍晚核查三个开发对话，确认 main 与 develop 的规则和 Hook 不同、PDF 集成停留在共享工作区及 PR 入口执行问题
+description: 10 月 23 日已退出后端 cherry-pick，保留未提交文件和暂存区；确认测试容器仅在本地 develop，main 仍使用宿主 uv
 tags: [darpa, git, worktree, collaboration, testing, pr]
 status: stable
 generated:
   by: agent:jarvis
 sources:
+  - id: cherry-pick-quit
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-cherry-pick-quit
+    author: agent:jarvis
+  - id: repository-audit-request
+    resource: conversation://codex/01a168b2-e43a-7e42-ac19-ee5d65a76453
+    author: human:tang-shaokun
+  - id: repository-audit
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-repository-state-audit
+    author: agent:jarvis
   - id: request
     resource: conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351
     author: human:tang-shaokun
@@ -27,9 +36,79 @@ sources:
 
 # DARPA 并发开发冲突核查
 
-核查时间为 2026-10-23 傍晚，覆盖三个活跃开发对话、开发机 Git 工作树、远端分支、规则文件、Hook 和已有测试日志。以下状态是当时快照；发布与运行状态继续变化时应重新读取。
+本页保存 2026-10-23 的核查与处理：20:51 按用户要求退出 cherry-pick；后续章节保留 20:25 后的主仓库复核和傍晚三个开发对话的协作记录。发布与运行状态继续变化时应重新读取。
 
-本轮共同阻塞集中在共享 `develop`：PDF 集成未完成，测试环境修复持续占用主工作区，token 配置因此等待集成，人物任务也报告共享工作区有未交付运行修改。同时，远端 `main` 仍携带旧开发规则和宿主测试 Hook；新规则与容器入口只存在于本地验收分支。不同阶段读到的规则、运行的测试入口实际不同。
+## 20:51：退出 cherry-pick 并确认测试容器的分支归属
+
+用户明确要求先取消 cherry-pick，再解释容器问题，并指出 main 尚未采用这套测试容器。操作前确认 backend 的 `CHERRY_PICK_HEAD` 仍为 `de38db32`，受跟踪文件和暂存区与恢复快照一致；随后执行 `git cherry-pick --quit`。
+
+操作后 `CHERRY_PICK_HEAD` 已不存在，HEAD 仍为 `ab766f46`；工作目录与快照 `a54e4f5e` 完全一致，暂存区与快照第二父提交完全一致。后端 11 个未提交文件继续保留，没有恢复文件、创建产品提交、构建或重启服务。退出操作后，文件归属整理仍待处理。
+
+重新抓取两仓 main，fullstack 仍为 `2c5ccb10`，backend 仍为 `2b8507a9`。main 没有后端 `Dockerfile.test`、`scripts/test.sh`、`docs/container-validation.md`，也没有前端 `service/Dockerfile.frontend`、`service/test.sh`。
+
+backend main 的 pre-commit 直接调用宿主 `uv run python scripts/test_governance/quality_gate.py commit --staged`；本地 develop 的 pre-commit 调用 `scripts/test.sh`，由该脚本在 Docker 中执行同一个检查程序。容器入口分别由 backend `a78365d9`、fullstack `c44cd7b6` 集成到本地 develop；原始环境主题及验证范围见[开发流程改造方案](开发流程改造方案.md)。
+
+因此，PDF 来源分支继承 main 的宿主测试方式，向 develop 集成时触发另一套容器入口，暴露文档工具、字体和目录挂载等问题。当前未提交的“容器修复”属于这项尚未发布到 main 的环境改造，需由该独立主题继续验证和交付。
+
+## 20:25 后复核：主仓库现场与恢复方案
+
+用户反馈开发机 DARPA 仓库不干净，要求检查处理方法。实读 `fayu-dev-tsk` 上的两个主仓库、四个已登记主题目录、Git 操作状态、相关对话和 Docker 挂载，并抓取最新远端 main。
+
+### 已发布版本与主工作区
+
+| 仓库 | 主工作区与 HEAD | 最新 origin/main | 已确认进入 main 的 PR |
+| --- | --- | --- | --- |
+| fullstack | `/home/tsk/projects/darpa_fullstack`，develop `36a7134e` | `2c5ccb10` | PDF #33、人物 #34 |
+| backend | `/home/tsk/projects/darpa_fullstack/darpa_backend`，develop `ab766f46` | `2b8507a9` | PDF #55、token #56、人物 #57 |
+
+合入状态来自最新 Git 提交历史。20:25 后核查时，后端存在 `CHERRY_PICK_HEAD=de38db32`，冲突条目已经清空，提交阶段尚未结束；20:51 已按上节退出操作。源码的发布与共享开发实例的更新已经分离；本次没有执行构建或重启，运行版本未重新确认。
+
+### 未提交文件的归属
+
+前端有 2 个未提交文件，后端有 11 个；主仓库普通 `git status` 未报告其他未跟踪文件。
+
+| 范围 | 文件 | 核查结论 |
+| --- | --- | --- |
+| backend，PDF，5 个文件 | `app/core/document/preview.py`、`app/modules/agent/sessions/workspace/service.py`、`app/modules/knowledge/router.py`、`tests/integration/test_pdf_linearization.py`、`tests/behaviors/workspace_delivery.toml` | 前四个文件与最新 main 内容完全一致；行为目录的差异仅为 markdown-export 条目的排列位置。功能已由 PR #55 交付 |
+| backend，容器环境，6 个文件 | `.dockerignore`、`Dockerfile.test`、`scripts/test.sh`、`docs/container-validation.md`、`tests/governance/test_selective_gate_cli.py`、`tests/system/test_container_validation.py` | 增加文档工具与字体、修正软件源、挂载共享 Skill，并调整真实容器测试；属于尚未完成验证的环境修复 |
+| fullstack，容器说明，1 个文件 | `service/README.md` | 配套更新软件源说明 |
+| fullstack，编辑器设置，1 个文件 | `.vscode/settings.json` | 增加后端 Python 环境识别配置；作为独立设置修改保留 |
+
+直接执行 `cherry-pick --continue` 会把已暂存的 `scripts/test.sh`、部分容器说明与 PDF 功能一起提交，继续混合两个主题。容器环境此前的失败记录仍需由环境主题处理，本次未重跑业务测试。
+
+### 已建立的恢复快照
+
+两个仓库均创建了本地分支 `user/tangshaokun/archive-20261023-repository-state`：
+
+| 仓库 | 快照提交 | 原 HEAD |
+| --- | --- | --- |
+| fullstack | `4492e822` | `36a7134e` |
+| backend | `a54e4f5e` | `ab766f46` |
+
+快照通过 `git stash create` 生成，再由上述分支保留；没有执行 stash push、检出、回退或清理。逐仓核对当前受跟踪文件与快照完全相同，当前暂存区与快照的第二父提交完全相同。第一父提交保存原 HEAD，第二父提交保存原暂存区。可从归档分支创建独立工作树恢复源码现场；后端待完成操作的来源为 `de38db32`，本段另行记录该操作状态。
+
+这些是恢复快照，未作为通过验证的产品提交交付。被忽略的配置、依赖、数据及日志仍保存在原位置，没有进入快照。
+
+### 建议的恢复顺序
+
+1. 保留上述恢复分支与当前配置。将七个容器相关未提交文件连同原有容器入口整理到独立环境主题；开发规则另按已有主题整理。编辑器设置独立处理。
+2. 在隔离的整合工作树准备主工作区的验收版本。业务文件采用最新 main 已发布结果，按普通合并保留历史，逐项保留所需的开发规则和容器入口，再完成与改动相称的验证。
+3. 候选准备完成后，集中处理共享 develop 保留的 PDF 文件修改和验收分支更新；按照既有规则确认业务任务、进程及服务锁，再执行必要的构建、重启和健康检查。
+4. 业务主题工作树按已交付内容、未提交成果和实际占用分别回收；保留分支和提交。
+
+第二步有实际必要：`git merge-tree --write-tree --name-only develop origin/main` 在 fullstack 报告 3 个冲突文件，在 backend 报告 11 个。前端集中于人物文档；后端包括人物 Prompt 与画像、token 配置说明、摘要、工作区导出及相关测试。模拟合并未改变工作目录、暂存区或分支。旧 develop 含有历史集成及重复提交，直接 pull 仍会进入这些冲突。
+
+最新 main 的 fullstack AGENTS 仍写默认从 develop 开始任务，后端 pre-commit 仍通过宿主 uv 执行；develop 保存独立 PR 规则与容器 Hook。当前业务 PR 的合并没有发布这些流程和环境改造，因此恢复版本需要明确保留它们的主题来源。
+
+### 现有工作树的处理边界
+
+PDF、token 与人物三个主题的前后端工作树普通 Git 状态均干净。图片缩放工作树仍有 `document-reader.tsx` 修改，以及未跟踪的 `image-reader.tsx`、`test-image-reader.mjs`。`sandbox-squid-proxy` 仍挂载人物工作树中的 `docker/sandbox/squid.conf`。这些未交付内容及运行挂载需要继续保留。
+
+本次完成现场归属核查、最新远端抓取、模拟合并与恢复快照。共享源码、暂存区和未完成 cherry-pick 保持原样，没有删除工作树或业务数据，也没有合并、推送、构建或重启服务。
+
+## 傍晚协作核查的背景
+
+傍晚共同阻塞集中在共享 `develop`：PDF 集成未完成，测试环境修复持续占用主工作区，token 配置因此等待集成，人物任务也报告共享工作区有未交付运行修改。同时，远端 `main` 仍携带旧开发规则和宿主测试 Hook；新规则与容器入口只存在于本地验收分支。不同阶段读到的规则、运行的测试入口实际不同。以下版本与对话状态均对应傍晚核查时刻。
 
 ## 涉及对话与版本
 
