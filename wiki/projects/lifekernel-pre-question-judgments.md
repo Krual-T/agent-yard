@@ -5,6 +5,9 @@ description: 保存实质讨论中的事前立场，并在原条目更新回答�
 tags: [lifekernel, jarvis, independent-judgment, discussion]
 status: stable
 sources:
+  - id: darpa-container-and-branch-reset-20261023
+    resource: conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351
+    author: process:codex
   - id: day-18-review-resume-20261022
     resource: conversation://codex/01a162c7-3921-7433-80f2-3a790bf0ed1c
     author: process:codex
@@ -59,6 +62,18 @@ sources:
 ---
 
 # 提问前判断记录
+
+## 2026-10-23 · 21:37 · DARPA 分支清理与开发测试容器
+
+记录时间：2026-10-23 21:37（Asia/Shanghai）；会话来源：[DARPA 开发协作讨论](conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351)。写于确认 main 与 test 含义的问题发出前。
+
+**暂定结论：** 支持从最新远端 main 重建干净基线，退役现有 develop 的默认集成用途，并按新流程重新整理容器实现；旧 Docker 主题保留可恢复材料，按已验证用途选择复用内容。保留远端 main 作为最终 PR 目标 F；若建立 test，仅作为 main 已合入版本的验收发布位置。删除其他分支前须保留未合并的规则 PR、尚需保留的成果及恢复快照。开发与测试共用可复现的依赖镜像，每个任务有独立运行实例和测试资源；部署使用固定版本镜像及独立业务数据。开发 Skill 的说明与评测 CLI 的程序依赖分开管理，应用运行所需 Skill 继续作为产品资源随版本交付。
+
+**关键依据：** 本轮读取远端，两仓默认分支均为 main，develop 存在，test 不存在；fullstack 远端 main 为 `2c5ccb10`，backend 为 `2b8507a9`，本地 main 分别仍为 `17ad132f`、`9b3d162c`。规则 PR #35/#58 的来源尚未进入这些远端 main。旧容器主题与未提交修复的范围已在本会话核实，现有容器采用依赖镜像及工作树源码挂载；共享 Skill 挂载的直接消费者是后端测试调用的评测 CLI。当前主工作区仍有未提交内容与归档分支，直接删除所有其他分支会移除其恢复入口。Docker 官方文档支持[共用构建阶段](https://docs.docker.com/build/building/multi-stage/)和[按项目隔离运行实例](https://docs.docker.com/compose/how-tos/project-name/)。
+
+**改判条件：** 用户说的“main 改为 test”尚不明确：可能只改本地分支后新增远端 test，也可能要替换远端主干。前者可保持现有 F，后者涉及团队默认分支、PR 目标和发布规则的迁移，需要独立判断。若用户希望多个并行任务共用同一个可写容器，需要重新处理依赖、端口和数据冲突；当前建议默认每个任务拥有自己的实例。若其他未合入成果明确全部放弃，保留恢复快照后可以扩大分支清理范围。以上为方案讨论，未授权或执行分支删除、远端改名、推送与服务更新。
+
+**回答后：** 待用户回答。
 
 ## 2026-10-22 · 16:50 · 回看 18 日延后部署与交付把握
 
