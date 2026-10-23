@@ -154,6 +154,29 @@ test('offline directory navigation shows only folders and directory links, with 
   assert.equal(h.fake.messages.length, 0, 'directory navigation does not call Codex');
 });
 
+test('workspace file HTTP endpoints remain available offline and return bounded image content', async t => {
+  const h = await fixture(t, { offline: true });
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1kAAAAASUVORK5CYII=', 'base64');
+  await writeFile(join(h.workspace, 'readme.md'), '# Local file');
+  await writeFile(join(h.workspace, 'pixel.png'), image);
+  const tree = await h.api('/api/workspace/tree');
+  assert.equal(tree.status, 200);
+  assert.deepEqual(tree.value.entries.map(entry => entry.name), ['pixel.png', 'readme.md']);
+  assert.equal((await h.api('/api/workspace/changes')).value.git, false);
+  const content = await h.api('/api/workspace/file?path=readme.md');
+  assert.equal(content.value.text, '# Local file');
+  assert.equal(content.headers.get('cache-control'), 'no-store');
+  const raw = await fetch(h.base + '/api/workspace/file?path=pixel.png&raw=1');
+  assert.equal(raw.status, 200);
+  assert.equal(raw.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await raw.arrayBuffer()), image);
+  assert.equal((await h.api('/api/workspace/file?path=readme.md&raw=1')).status, 415);
+  assert.equal((await h.api('/api/workspace/file?path=../outside')).status, 403);
+  assert.equal((await h.api('/api/workspace/file?path=missing')).status, 404);
+  assert.equal((await h.api('/api/workspace/diff?path=readme.md')).status, 400);
+  assert.equal(h.fake.messages.length, 0);
+});
+
 test('offline project registration canonicalizes aliases, publishes committed projects, and is idempotent', async t => {
   const h = await fixture(t, { offline: true });
   const projectPath = join(h.root, '项目 A');

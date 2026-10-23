@@ -64,6 +64,14 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 会话列表为默认目录、每个项目及全局“其他对话”分别读取首屏、维护游标和请求代次，使低频项目也能直接显示自己的历史。翻页与首屏刷新均按 ID 合并并保留已加载旧页；首屏刷新保留已向前翻过的分页边界，旧响应不能覆盖新一代列表。游标只用于其原有目录过滤，`nextCursor=null` 表示该次查询已到末页。新增项目立即读取该目录历史；保存在浏览器中的旧历史选择可以直接只读恢复，即使不在当前首屏。
 
+## 文件与变更查看
+
+文件面板复用当前会话或项目的 cwd。Node 直接按需读取目录与普通文件，Codex 断线不影响查看；原生 `fs/readFile` 在本机版本整文件返回且元数据没有 size，本批选择有界本机读取。路径经 realpath 限制在 cwd，目录列表过滤 `.git` 和越界符号链接，最多返回 2,000 项。文本最多 512 KiB，按 UTF-8 边界截断；PNG/JPEG/GIF/WebP 最大 10 MiB，以数据 URL 或同源图片响应提供。SVG 按文本查看。
+
+变更列表使用受 cwd 限制的 Git porcelain 状态。diff 比较 HEAD 与磁盘总变化，包含已暂存；未跟踪文件与无 HEAD 仓库按新增比较。磁盘中已移出索引的文件先确认 HEAD 是否有同路径基线，覆盖暂存重命名后重建原路径、移出索引后被忽略等状态。Git 使用独立参数、literal pathspec、禁用外部 diff/textconv 和可选锁；diff 输出上限 512 KiB，截断或二进制时不提供不完整行数统计。
+
+界面沿用 Codex 的左预览、右目录结构。目录展开偏好按 cwd 保存在浏览器，关闭、切项目和重复读取取消旧请求；迟到回执不能覆盖当前目录或文件。代码和 diff 每页最多 1,000 行，Markdown 支持预览与源码、本地文件和相对图片；远程图片显示链接。流式 Markdown 保留已有本地图片节点，移除 srcset 等替代图片源。回合或文件修改完成时刷新变更，显式刷新同步目录和当前预览。
+
 ## 浏览器接口
 
 所有错误返回 `{error: {message, code?, uncertain?}}`。`uncertain: true` 表示操作可能已被接收，需要读快照核对。
@@ -76,6 +84,10 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 | `GET /api/projects` | `{projects: [{path, name}]}`，按添加顺序返回已持久化项目 |
 | `POST /api/projects` | `{path}` → `{project: {path, name}}`；已存在绝对目录，canonical 去重，新条目 201、已有条目 200；保存失败不添加 |
 | `GET /api/directories?path=...&showHidden=1` | `{path, parent, entries: [{name, path}]}`；path 缺省为默认目录，返回 canonical 当前目录、上级（根目录为 null）及按名称排序的子目录；隐藏目录默认不显示 |
+| `GET /api/workspace/tree?cwd=...&path=...` | `{cwd, path, entries: [{name, path, type}], truncated}`；cwd 缺省为默认目录，path 为 cwd 相对路径或 cwd 内绝对路径 |
+| `GET /api/workspace/file?cwd=...&path=...` | `{cwd, path, size, kind, text?, language?, dataUrl?, truncated}`；kind 为 text/image/binary；`raw=1` 仅提供光栅图片字节，其他文件返回 415 |
+| `GET /api/workspace/changes?cwd=...` | `{cwd, git, root?, entries: [{path, previousPath?, status, staged, unstaged}], truncated?}`；status 为 Git 原始 XY，两条相同路径在界面合并展示 |
+| `GET /api/workspace/diff?cwd=...&path=...` | `{path, text, binary?, truncated, additions?, deletions?}`；HEAD 到工作区总差异，上限或二进制不返回行数统计 |
 | `GET /api/threads?cwd=...&cursor=...&search=...&archived=1&sort=created_at` | `{threads, nextCursor, error?}`；默认未归档、updated_at 倒序、每页 50 条；cwd 精确目录过滤，search 原生子串搜索，limit 为 1–100；在线只补入本进程尚未索引的新会话，离线首屏返回登记缓存 |
 | `GET /api/sidebar` | `{pinnedThreads, error?}`；只读校准最新标题和归档状态，失败保留已知信息 |
 | `POST /api/threads/:id/name` | `{name}` → `{thread}`，写入原生名称，1–200 字符单行文字 |

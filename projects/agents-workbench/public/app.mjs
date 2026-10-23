@@ -1,6 +1,7 @@
 import { marked } from '/vendor/marked.js';
 import DOMPurify from '/vendor/purify.js';
 import { createNavigation } from './navigation.mjs';
+import { createFileBrowser, localFileReference } from './files.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -45,6 +46,7 @@ const requestNodes = new Map();
 const drafts = new Map();
 const threadLists = new Map();
 let navigation = null;
+let fileBrowser = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -94,16 +96,26 @@ async function api(path, { body, signal } = {}) {
   }
 }
 
-function markdown(element, text) {
-  element.innerHTML = DOMPurify.sanitize(marked.parse(text, { gfm: true, breaks: false }), {
+function markdown(element, text, fileContext) {
+  const fragment = DOMPurify.sanitize(marked.parse(text, {
+    gfm: true, breaks: false,
+    walkTokens(token) {
+      if (token.type !== 'link' && token.type !== 'image') return;
+      const reference = localFileReference(token.href);
+      if (reference) token.href = reference.path + (reference.line ? `#L${reference.line}` : '');
+    },
+  }), {
+    RETURN_DOM_FRAGMENT: true,
     USE_PROFILES: { html: true },
-    FORBID_TAGS: ['style', 'form', 'input', 'button', 'video', 'audio', 'iframe', 'img'],
-    FORBID_ATTR: ['style'],
+    FORBID_TAGS: ['style', 'form', 'input', 'button', 'video', 'audio', 'iframe', 'source'],
+    FORBID_ATTR: ['style', 'srcset', 'sizes'],
   });
-  for (const link of element.querySelectorAll('a')) {
+  for (const link of fragment.querySelectorAll('a')) {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
   }
+  fileBrowser?.decorateMarkdown(fragment, element, fileContext);
+  element.replaceChildren(fragment);
 }
 
 function renderThreads() {
@@ -235,6 +247,7 @@ function updateControls() {
     for (const button of requestNode.querySelectorAll('button')) button.disabled = !ready || requestNode.dataset.busy === 'true';
   }
   syncHistoryRefresh();
+  fileBrowser?.syncContext();
 }
 
 function sessionReady() {
@@ -371,7 +384,9 @@ function renderActivityContent(view, item, turnId) {
   if (item.type === 'fileChange') {
     for (const change of item.changes || []) {
       const file = node('div', 'file-change');
-      file.append(node('strong', '', change.path));
+      const button = node('button', 'file-change-path', change.path); button.type = 'button';
+      button.addEventListener('click', () => fileBrowser.openFile(change.path, { mode: 'diff' }));
+      file.append(button);
       if (change.diff) {
         file.append(node('pre', 'tool-output', change.diff.slice(-OUTPUT_LIMIT)));
         if (change.diff.length > OUTPUT_LIMIT) file.append(node('p', 'tool-meta', '仅显示差异末尾 20,000 字符'));
@@ -386,7 +401,10 @@ function renderActivityContent(view, item, turnId) {
   if (!text && item.type === 'functionCallOutput') text = jsonText(item.output);
   if (!text && item.type === 'webSearch') text = jsonText(item.action || item.query);
   if (!text && item.type === 'collabAgentToolCall') text = [item.prompt, jsonText(item.agentsStates)].filter(Boolean).join('\n\n');
-  if (!text && item.type === 'imageView') text = item.path;
+  if (!text && item.type === 'imageView' && item.path) {
+    const button = node('button', 'file-change-path', `查看图片 ${baseName(item.path)}`); button.type = 'button';
+    button.addEventListener('click', () => fileBrowser.openFile(item.path)); content.append(button);
+  }
   if (!text && item.review) text = item.review;
   if (text) content.append(node('pre', 'tool-output', text.slice(-OUTPUT_LIMIT)));
   if (outputTruncated(item) || text.length > OUTPUT_LIMIT) {
@@ -1148,6 +1166,7 @@ function connectEvents() {
     if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); return; }
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
     if (navigation?.handleEvent(message)) return;
+    fileBrowser?.handleEvent(message);
     if (message.method === 'workbench/storageError') { showNotice(message.params?.message || '会话列表保存失败，请检查本地存储。'); return; }
     if (['turn/started', 'turn/completed', 'thread/name/updated'].includes(message.method)) queueListRefresh();
     if (!state || eventThreadId(message) !== state.id) return;
@@ -1252,6 +1271,10 @@ navigation = createNavigation({
   context: () => ({ status, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls }),
   refreshThreads: () => { for (const list of threadLists.values()) list.version++; threadLists.clear(); return ensureThreadLists(); },
   reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
+});
+fileBrowser = createFileBrowser({
+  $, api, renderMarkdown: markdown, showNotice,
+  context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId }),
 });
 connectEvents();
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);

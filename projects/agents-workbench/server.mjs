@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { CodexConnection, RpcError, threadSettings } from './lib/codex.mjs';
 import { appToolCatalog, createHostToolHandler, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
 import { createAppTools } from './lib/app-tools.mjs';
+import { listWorkspaceDirectory, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff } from './lib/workspace-files.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -673,6 +674,20 @@ export async function createWorkbench({
         return json(200, status());
       }
       if (path === '/api/projects' && method === 'GET') return json(200, { projects: [...projects.values()] });
+      if (path.startsWith('/api/workspace/') && method === 'GET') {
+        const cwd = url.searchParams.get('cwd') || workspace;
+        const filePath = url.searchParams.get('path') || '';
+        if (path === '/api/workspace/tree') return json(200, await listWorkspaceDirectory(cwd, filePath));
+        if (path === '/api/workspace/changes') return json(200, await listWorkspaceChanges(cwd));
+        if (path === '/api/workspace/diff') return json(200, await readWorkspaceDiff(cwd, filePath));
+        if (path === '/api/workspace/file') {
+          const file = await readWorkspaceFile(cwd, filePath);
+          if (url.searchParams.get('raw') !== '1') return json(200, file);
+          if (file.kind !== 'image') throw error('此文件无法作为图片预览。', 415);
+          const [, mime, data] = file.dataUrl.match(/^data:(image\/(?:png|jpeg|gif|webp));base64,(.*)$/s);
+          response.writeHead(200, { 'Content-Type': mime }); response.end(Buffer.from(data, 'base64')); return;
+        }
+      }
       if (path === '/api/projects' && method === 'POST') {
         const body = await readJson(request);
         const canonical = await directoryPath(body?.path);

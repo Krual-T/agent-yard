@@ -1,0 +1,68 @@
+.files-pane { width:clamp(500px,52vw,1000px); flex:0 1 clamp(500px,52vw,1000px); display:flex; flex-direction:column; border-left:1px solid var(--line); background:var(--surface); min-width:0; color:var(--text) }
+.files-header { height:59px; display:flex; align-items:center; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line); flex-shrink:0 }
+.files-header h2 { font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0 }
+.files-header .icon-button { width:28px; height:28px; font-size:18px }
+.files-body { display:flex; min-height:0; flex:1 }
+.file-viewer { min-width:0; flex:1; display:flex; flex-direction:column }
+.file-viewer-header { min-height:45px; display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding:8px 12px; border-bottom:1px solid var(--line); font-size:11px }
+.file-viewer-header strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; font-size:12px }
+.file-viewer-header button { border-radius:4px; padding:4px 7px; color:var(--muted) }
+.file-viewer-header button[aria-pressed="true"],.file-viewer-header button:hover { color:var(--text); background:var(--hover) }
+.file-scroll { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain }
+.file-state { padding:28px 18px; color:var(--muted); font-size:12px; line-height:1.8; overflow-wrap:anywhere }
+.file-state:empty { display:none }
+#file-retry { margin:0 18px 18px }
+.file-code { min-width:100%; width:max-content; padding:10px 0; font:12px/1.8 "SFMono-Regular",Consolas,"Liberation Mono",monospace }
+.source-line { display:flex; white-space:pre; min-height:22px; min-width:100%; padding-right:22px }
+.source-line-number { position:sticky; left:0; width:55px; flex:0 0 55px; padding:0 12px 0 5px; text-align:right; user-select:none; color:var(--faint); background:var(--surface) }
+.source-line-text { padding-left:7px }
+.diff-add { background:color-mix(in srgb,var(--green) 12%,transparent) }
+.diff-remove { background:color-mix(in srgb,#d05151 12%,transparent) }
+.diff-hunk { color:var(--muted); background:var(--surface-muted) }
+.highlight-line { background:color-mix(in srgb,#daa520 20%,transparent) }
+.file-truncation { margin:0; padding:10px 12px; background:var(--surface-muted); border-top:1px solid var(--line); color:var(--muted); font-size:11px; line-height:1.7 }
+.file-pages { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-top:1px solid var(--line); font-size:10px; flex-shrink:0 }
+.file-pages button { color:var(--muted) }
+.file-image { display:block; max-width:100%; max-height:calc(100dvh - 160px); object-fit:contain; margin:auto; padding:20px }
+.file-markdown-preview { padding:24px; font-size:14px; overflow-wrap:anywhere }
+.file-markdown-preview h1 { font-size:24px }
+.file-markdown-preview h2 { font-size:20px }
+.file-tree { width:220px; flex:0 0 220px; max-width:45%; min-width:160px; padding:10px 8px 20px; border-left:1px solid var(--line); overflow:auto; background:var(--surface); font-size:11px }
+.tree-hidden .file-tree { display:none }
+.file-tree-section>summary { font-size:11px; font-weight:500; color:var(--muted); padding:10px 6px; user-select:none; cursor:pointer }
+.file-tree-section summary:hover { color:var(--text) }
+#changed-count { font-weight:400; margin-left:5px; color:var(--faint) }
+.file-entry { width:100%; display:flex; align-items:center; gap:6px; text-align:left; padding:6px; border-radius:5px; color:var(--text); font-size:11px; min-height:28px; min-width:0 }
+.file-entry:hover,.file-entry:focus-visible { background:var(--hover) }
+.file-symbol { width:12px; flex:0 0 12px; color:var(--faint); text-align:center; font-size:10px }
+.changed-file-entry .file-symbol { color:var(--amber) }
+.file-entry-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.file-entry-parent { font-size:9px; color:var(--faint); margin-left:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.file-directory>summary { padding:6px 4px; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; user-select:none; border-radius:4px }
+.file-directory>summary:hover { background:var(--hover) }
+.file-directory-children { padding-left:10px; border-left:1px solid var(--line); margin-left:8px }
+.file-tree-state { padding:8px 6px; color:var(--muted); font-size:10px; line-height:1.7; overflow-wrap:anywhere }
+.files-backdrop { display:none }
+.message-local-image { display:block; max-width:100%; max-height:480px; object-fit:contain; border-radius:8px; margin:12px 0 }
+.image-unavailable { display:inline-block; padding:12px; border:1px solid var(--line); border-radius:6px; font-size:12px }
+.file-change-path { color:var(--green); padding:0; text-align:left; overflow-wrap:anywhere }
+.file-change-path:hover { text-decoration:underline }
+.topbar #toggle-files { font-size:17px }
+.files-open .main { min-width:320px }
+@media(max-width:1200px) {
+  .files-pane { position:fixed; inset:0 0 0 auto; width:min(800px,calc(100vw - 40px)); z-index:35 }
+  .files-backdrop { display:block; position:fixed; inset:0; z-index:34; background:#0005; cursor:default }
+}
+@media(max-width:700px) {
+  .files-pane { width:100%; inset:0; z-index:45 }
+  .files-header { height:57px; padding:10px 12px }
+  .file-tree { width:100%; flex-basis:100%; max-width:100%; border-left:0; min-width:0; padding:10px 15px; font-size:13px }
+  .files-pane:not(.tree-hidden) .file-viewer { display:none }
+  .file-entry { min-height:38px; font-size:12px }
+  .file-directory>summary { padding:10px 5px }
+  .file-tree-section>summary { font-size:12px }
+  .file-viewer-header { min-height:48px }
+  .file-markdown-preview { padding:20px }
+  .file-code { font-size:12px }
+  .topbar #toggle-files { width:26px }
+}
