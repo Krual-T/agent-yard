@@ -217,7 +217,7 @@ function updateControls() {
   const active = state && activeTurn(state);
   const ready = status.connected && streamConnected && !loading && !busy;
   const configured = Boolean(selectedId) || sessionReady();
-  $('send').disabled = !ready || !configured || Boolean(attachments?.pending()) || (!$('prompt').value.trim() && !attachments?.hasImages());
+  $('send').disabled = !ready || !configured || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported) || (!$('prompt').value.trim() && !attachments?.hasImages());
   $('send').classList.toggle('steer', Boolean(active));
   $('send').setAttribute('aria-label', active ? '补充当前任务要求' : '发送消息');
   $('send-icon').textContent = active ? '↳' : '↑';
@@ -984,6 +984,7 @@ async function send(event) {
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
   if (attachments?.pending() || (!text && !imageSnapshot?.items.length)) return;
+  if (imageSnapshot?.items.length && !status.imageInputSupported) { showNotice('更新工作台服务后可发送图片，草稿已保留。'); return; }
   if (!imageSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
   const submission = sessionActions?.submission() || {};
   saveDraft();
@@ -1346,7 +1347,7 @@ sessionActions = createSessionActions({
 });
 attachments = createAttachments({
   $, showNotice, onChange: updateControls,
-  context: () => ({ key: draftId(), cwd: state?.thread?.cwd || selectedProject || defaultCwd, busy, loading }),
+  context: () => ({ key: draftId(), cwd: state?.thread?.cwd || selectedProject || defaultCwd, busy, loading, supported: status.imageInputSupported === true }),
   openLocal: path => fileBrowser?.openFile(path),
 });
 connectEvents();

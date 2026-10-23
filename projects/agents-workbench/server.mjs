@@ -234,7 +234,7 @@ export async function createWorkbench({
   }
 
   function status() {
-    return { connected: connection.connected, server: connection.server, workspace,
+    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError };
   }

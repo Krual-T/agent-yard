@@ -25,7 +25,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
   let scope, cwd, pickerScope, previewId, dragDepth = 0;
   const currentKey = () => String(context().key || '');
   const itemsFor = key => drafts.get(key) || [];
-  const editable = () => !context().loading;
+  const editable = () => !context().loading && context().supported !== false;
 
   function rowsFor(key) {
     let bytes = 0;
@@ -65,6 +65,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
 
   function syncControls() {
     $('attach-images').disabled = !editable();
+    $('attach-images').title = context().supported === false ? '更新工作台服务后可添加图片' : '添加图片，也可粘贴或拖入';
     $('image-input').disabled = !editable();
     for (const button of $('composer-attachments').querySelectorAll('.attachment-remove')) button.disabled = !editable();
   }
@@ -246,6 +247,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
   $('image-input').addEventListener('change', () => {
     const target = pickerScope ?? currentKey(); pickerScope = undefined;
     const files = [...($('image-input').files || [])]; $('image-input').value = '';
+    if (context().supported === false) { showNotice?.('更新工作台服务后可添加图片。'); return; }
     addFiles(files, target);
   });
   $('prompt').addEventListener('paste', event => {
@@ -257,7 +259,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
       const prompt = $('prompt'); prompt.setRangeText(text, prompt.selectionStart, prompt.selectionEnd, 'end');
       prompt.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    if (!editable()) { showNotice?.('正在同步对话，请稍后添加图片。'); return; }
+    if (!editable()) { showNotice?.(context().supported === false ? '更新工作台服务后可添加图片。' : '正在同步对话，请稍后添加图片。'); return; }
     addFiles(files, currentKey());
   });
   const draggingFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
@@ -279,7 +281,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
     const files = [...(event.dataTransfer?.files || [])];
     if (!files.length) return;
     event.preventDefault(); dragDepth = 0; $('composer').classList.remove('is-dragging-images');
-    if (!editable()) { showNotice?.('正在同步对话，请稍后添加图片。'); return; }
+    if (!editable()) { showNotice?.(context().supported === false ? '更新工作台服务后可添加图片。' : '正在同步对话，请稍后添加图片。'); return; }
     addFiles(files, currentKey());
   });
   $('attachment-preview-close').addEventListener('click', closePreview);

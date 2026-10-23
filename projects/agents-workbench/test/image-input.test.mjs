@@ -11,6 +11,13 @@ import { commandItem, createFakeCodex, fixtureThread, fixtureTurn, itemEntry, NO
 const MiB = 1024 * 1024;
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
 
+test('status advertises native image input support to newly loaded pages', async t => {
+  const f = await fixture(t);
+  const result = await f.api('/api/status');
+  assert.equal(result.status, 200);
+  assert.equal(result.value.imageInputSupported, true);
+});
+
 // Header fixtures exercise the workbench's byte limits and MIME checks;
 // image decoding belongs to Codex rather than the HTTP adapter.
 function image(mime, size = 32) {
