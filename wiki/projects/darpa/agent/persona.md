@@ -234,9 +234,9 @@ Jarvis 的样本选择为 Stephen Winchell、George H. Heilmeier、Regina E. Dug
 - 新摘要组合的 Winchell 四轮咨询中，前三轮 completed；第四轮首次摘要保留 20 万美元、6 个月、巡检队、每天 1 次误报及不上传原始音频，随后读取资料时第二次整理失败，返回 `Context has no removable history within its budget`。本轮测试阈值为 12000、生产阈值为 230400，连续对话未通过，生产原因与影响尚待明确。运行前后源码比较一致，证据为 sample backend `.test-impact/persona-final-combined-v4/`，审阅为 fullstack `validation/2026-10-22-persona-combined-v4-review.md`；不能与旧 32 轮证据混报。
 - 所有执行对话使用 `gpt-6.1-sol / max`；正式应用主模型保持 `deepseek/deepseek-flash-thinking`、30 次调用预算及默认研究子智能体能力。详细交接保存到文档，主对话仅回传必要结论和阻塞，避免冗长交接经队列回送干扰阅读。
 
-公开问答证据和独立审阅已保存到 fullstack `dev_docs/102-平行对话模块/validation/`，10 份 JSON 只含公开问题、答复、状态、工具名和版本等，不含隐藏推理、凭据或完整原始附件。完整轨迹仍保存在负责人后端 `.test-impact/persona-final-samples/`、各 history 目录及 `persona-attribution-scope-v3/`；工作树回收前继续确认需要保留的原始证据。
+公开问答证据和独立审阅已保存到 fullstack `dev_docs/102-平行对话模块/validation/`，10 份 JSON 只含公开问题、答复、状态、工具名和版本等，不含隐藏推理、凭据或完整原始附件。完整轨迹原位于负责人后端 `.test-impact/persona-final-samples/`、各 history 目录及 `persona-attribution-scope-v3/`，工作树回收后按下面的归档位置保留。
 
-DARPA 编辑、验证和提交均在 `fayu-dev-tsk`。两份 clean 来源工作树继续用于 PR 修订；原组合目录 `persona-sample-packages/darpa_fullstack`、早期准备树 `persona-director-souls-release` 与独立验证树 `persona-director-souls-main` 保留验收现场和原始证据，暂不回收。开发机原有 SSE `redis_container_id` 元数据及 fullstack `.vscode/settings.json` 修改保持原样。独立 PDF 验证服务保持运行。本轮已重启开发机后端，尚未合入远端 `main` 或部署外部测试环境。
+DARPA 编辑、验证和提交均在 `fayu-dev-tsk`。人物 PR #32/#54 已合入远端 main；clean 工作树随后继续用于八位人物清单与研究方法文档。2026-10-23，原组合 `persona-sample-packages`、早期准备 `persona-director-souls-release`、独立验证 `persona-director-souls-main`，以及 `persona-validation`、`persona-directors-early`、`persona-context-memory` 六个旧主题已回收。原源码分支与未提交现场快照保留；验收原件、日志、运行材料及未跟踪文件归档于开发机 `/home/tsk/projects/darpa_fullstack/service/.run/worktree-archive-20261023/<主题>/backend/` 或 `fullstack/`，上文历史路径的原件按此映射查找。[回收与恢复记录](../../../research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md#未提交现场的恢复与实际差异)保存逐项内容核对及备份分支。此次回收未改变开发机运行版本；clean 后端仍被代理容器挂载，独立 PDF 任务继续保留。外部测试环境部署未在本轮执行。
 
 ### 早期修复与验收经过（历史）
 

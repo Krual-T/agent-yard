@@ -6,8 +6,11 @@ tags: [darpa, lifekernel, git, worktree, docker, development]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T14:55:05+08:00
+  at: 2026-10-23T15:37:29+08:00
 sources:
+  - id: persona-content-audit
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-persona-content-comparison-and-cleanup
+    author: agent:jarvis
   - id: remaining-cleanup
     resource: command://ssh/fayu-dev-tsk/2026-10-23-remaining-worktree-cleanup
     author: agent:jarvis
@@ -31,44 +34,49 @@ sources:
 
 # Worktree 回收盘点与开发规则执行链路
 
-截至 2026-10-23 14:55，本任务已完成两轮清理：LifeKernel 回收两个旧工作树，DARPA 回收五个主题目录中的七个 worktree。合计移除九个 Git 工作树登记，分支与提交均保留。DARPA 还剩九个主题目录、十七个临时 worktree；LifeKernel 另有一个正在开发的主题工作树。收尾期间，模型预算研究任务自行交付并回收了 `harness-token-budgets` 工作树。
+截至 2026-10-23 15:26，本轮逐文件核对旧人物工作树后，又回收六个主题目录、十二个 worktree。加上此前两轮，本任务累计回收二十一个 Git 工作树登记：DARPA 十九个，LifeKernel 两个。原主题分支与提交均保留，尚未提交的旧现场另有恢复快照。
 
-最新远端 main 已包含人物文档 PR #32 与后端 PR #54，合并提交分别为 fullstack `a537feae`、backend `5b0bd6d6`；两份 clean 来源提交均在 main 历史中。此前的性能 PR #30/#52 和摘要 PR #50 也已合并。剩余目录按未提交内容、运行占用、仍需保留的证据及来源差异分别处理。
+15:26 的 DARPA 清理后快照剩四个主题目录、七个临时 worktree，包括用户指定保留的 PDF 与图片缩放任务、继续被使用的 clean 主题，以及并发任务刚创建的 `model-token-config`。收尾时 LifeKernel 的其他任务登记为 `agents-projects` 与 `model-token-config` 两个工作树；旧 `agents-web-chat` 和模型预算研究工作树 `harness-token-budgets` 已由对应任务自行处理，不在最后的登记中。
+
+最新远端 main 已包含人物文档 PR #32 与后端 PR #54，合并提交分别为 fullstack `a537feae`、backend `5b0bd6d6`；原交付来源 `8583b834`、`d38a49ee` 均在 main 历史中。此前的性能 PR #30/#52 和摘要 PR #50 也已合并。剩余目录按未提交内容、运行占用、仍需保留的证据及来源差异分别处理。
 
 实际使用普通 `git worktree remove`，没有强制删除，也没有推送、创建或合并 PR、重启服务。Git 外的测试报告、日志、研究原件和未登记后端残留已移到开发机 `/home/tsk/projects/darpa_fullstack/service/.run/worktree-archive-20261023/`，按原主题保存，根目录权限为 `700`。可重建的依赖、构建缓存随工作树回收；本地 Wiki 派生索引也可重建。源码可从保留分支重新检出。
 
-开发机清理阶段开始与结束的文件系统可用空间分别为 4,041,314,304 和 6,667,157,504 字节，结束时约 6.2 GiB、使用率 98%。同期还有其他开发任务，不把空间差额全部归因于本轮删除。
+第二轮清理阶段开始与结束的文件系统可用空间分别为 4,041,314,304 和 6,667,157,504 字节。第三轮结束时可用 9,637,494,784 字节，约 9.0 GiB、使用率 97%。这些是文件系统快照，同期其他开发任务也在使用磁盘。
 
 开发规则与容器入口的实现和验证见[开发流程改造方案](开发流程改造方案.md)；本页后半部分保存机制说明及其发布范围。
 
 ## 盘点范围与判断依据
 
-DARPA 开发机为 `fayu-dev-tsk`，fullstack 与 backend 是两个独立 Git 仓库。清理前临时工作树共 24 个：fullstack 13 个、backend 11 个，分布在 14 个主题目录。清理后分别为 9 个、8 个，分布在 9 个主题目录。主工作区与本轮用于更新记录的临时文档工作树不计入临时数量。
+DARPA 开发机为 `fayu-dev-tsk`，fullstack 与 backend 是两个独立 Git 仓库。最初临时工作树共 24 个：fullstack 13 个、backend 11 个，分布在 14 个主题目录。三轮回收 19 个，并发任务新建 2 个；当前 fullstack 4 个、backend 3 个，分布在 4 个主题目录。主工作区与本轮用于更新记录的临时文档工作树不计入临时数量。
 
-两轮均检查 Git 登记、分支和 HEAD、未提交及忽略内容、进程与容器挂载，并查看活跃任务。第二轮重新抓取两仓库远端 main，检查剩余全部登记与主题目录中的 `.git`。中期和近期人物主题共 48 份交付文件与 main 逐文件比较一致；早期主题 28 份文件中 25 份相同，Roy Johnson 的 3 份文件不同，继续保留早期来源。
+各轮均检查 Git 登记、分支和 HEAD、未提交及忽略内容、进程与容器挂载，并查看活跃任务。第二轮确认中期和近期人物主题共 48 份交付文件与 main 一致；第三轮重新抓取两仓库远端 main，逐项比较暂存区、工作目录与已交付内容，并追踪实际差异的修订来源。
+
+`git status` 的修改状态相对于各工作树自己的 HEAD。成果从整理后的 clean 分支进入 main 后，旧工作树的 HEAD、暂存区和文件不会自动随之更新。第三轮确认大多数暂存修改已包含在 main；其余内容包括已被后续修订替代的旧版本和明确没有纳入人物 PR 的测试调整。具体依据见下节。
 
 DARPA 历史上存在整批功能撤销与重新整理独立提交，因此回收同时核对实际内容与交付记录。未跟踪证据、未提交修改、嵌套仓库和活跃任务分别判断；目录容量可能含嵌套目录或共享链接，不直接相加估算可释放空间。
 
 ## 回收清单
 
-下表 DARPA 的主题名对应开发机绝对路径 `/home/tsk/projects/worktrees/darpa/<主题名>/darpa_fullstack`；后端位于其 `darpa_backend` 子目录。以下为第二轮盘点和清理后的状态。
+下表 DARPA 的主题名对应开发机绝对路径 `/home/tsk/projects/worktrees/darpa/<主题名>/darpa_fullstack`；后端位于其 `darpa_backend` 子目录。以下为第三轮盘点和清理后的状态。
 
 | 主题 | 本次判断 | 现场依据与处理条件 |
 | --- | --- | --- |
-| data-loading-performance-isolated | 保留，PDF 任务正在复用 | 前端已产生新提交 `7c2ad8c5`；后端盘点时有 PDF 线性化实现及测试的暂存内容，测试进程正在占用目录 |
+| data-loading-performance-isolated | 保留，PDF 任务正在复用 | 前后端已产生新提交 `7c2ad8c5`、`de38db32`，PDF 任务仍在开发和验证 |
 | context-compact-pr | 已回收一个后端 worktree | `41ae2c1e` 已进入 main；报告、运行材料、日志和 `data/knowledge` 已归档。删除已退出的 `drawio-preview-faee171564034b7aaa5d01a900106070` 测试容器，移除外层配置链接与空目录 |
 | workspace-canonical-paths | 已回收一个外层 worktree 及后端残留 | 外层 `68b64a63`、原后端分支 `ecb11566` 均在 main 历史中；未登记的后端目录整体归档，其 `.git` 保存为 `archived-git-pointer.txt`，避免旧指针指向已被其他工作树使用的 Git 登记。主工作区的 node_modules 保持原样 |
-| persona-director-souls-clean | 保留，容器挂载 | 两端干净，来源 `8583b834`、`d38a49ee` 已合入 main；`sandbox-squid-proxy` 正在挂载其中后端的 `docker/sandbox/squid.conf`，本轮没有重启或迁移该服务 |
-| persona-director-souls-main | 保留，未提交内容 | 外层两份文档修改；后端有 123 条状态记录，并且任务记录明确要求保存该验证现场 |
-| persona-director-souls-release | 保留，未提交内容 | 后端有 19 条暂存状态记录，任务记录要求保存原始验收现场 |
-| persona-validation | 保留，验证与归属现场 | 外层有文档修改和未跟踪 ownership 记录；后端有 41 条暂存状态记录与真实测试材料 |
-| persona-sample-packages | 保留，组合验收证据 | 后端 `.test-impact` 保存未通过的真实连续对话及摘要证据；人物任务记录明确要求保留该现场 |
-| persona-context-memory | 保留，独立修复尚需核对 | 后端的历史修复与测试提交 `bd722b71`、`9babbc48` 不在 main 历史中；知识库测试文件也与 main 不同，涉及 fixture 和额外断言，保留来源待确认这些旧改动的去向 |
-| persona-directors-early | 保留，三份来源材料有差异 | 28 份主题文件中 25 份与 main 相同；Roy Johnson 的 soul 和两份 references 在旧树中还含 J4／NRO 预算重排材料，main 没有这部分，保留来源待业务判断 |
+| persona-director-souls-clean | 保留，新文档及容器挂载 | 原来源已合入 main；本轮期间又新增 `fd0a5fa7`，更新八位人物清单和研究方法的三份文档，尚未进入所核对的 main。`sandbox-squid-proxy` 仍挂载其中后端 `docker/sandbox/squid.conf` |
+| persona-director-souls-main | 已回收两个 worktree | 后端 123 个改动路径中 121 个与 main 完全相同，另两个是旧会话读取逻辑和旧冒烟入口；前端文档保留的是旧交付状态。两仓未提交现场均保存快照 |
+| persona-director-souls-release | 已回收两个 worktree | 后端 19 个改动路径中 15 个与 main 完全相同；其余为旧应用导入、旧验证输出、旧说明。暂存内容保存快照，原验收资料归档 |
+| persona-validation | 已回收两个 worktree | 后端 41 个改动路径中 32 个与 main 完全相同；另外八个为旧实现或资料，一个为未纳入人物 PR 的知识库测试初始化调整。两仓未提交内容及未跟踪 ownership 文档均保存 |
+| persona-sample-packages | 已回收两个 worktree | 本主题后端 137 个路径中 133 个与 main 相同，其余为旧冒烟入口、测试说明及两份未纳入人物 PR 的知识库测试调整；源码提交保留，真实连续对话与摘要失败证据归档 |
+| persona-context-memory | 已回收两个 worktree | 旧摘要实现已由 main 中的 `ContextCompactMiddleware` 替代；知识库 fixture 调整保留在 `9babbc48`。新文档任务曾调用此树的编辑工具，待该任务结束后才归档工具与证据并回收 |
+| persona-directors-early | 已回收两个 worktree | 28 份人物文件中 25 份与 main 相同；Roy Johnson 三份差异来自后续 `b3a49ec9` 的证据范围修订，修订后的三份文件与 main 完全一致。旧来源提交保留，原始测试资料归档 |
 | persona-directors-middle | 已回收前后端两个 worktree | 本主题 24 份人物文件与 main 相同；Git 外测试材料已归档，来源分支与提交保留 |
 | persona-directors-modern | 已回收前后端两个 worktree | 本主题 24 份人物文件与 main 相同；Git 外测试材料已归档，来源分支与提交保留 |
 | persona-director-research | 已回收一个 worktree | 干净、已进入 main；主题目录外层的 `duncan-raw.9TaMsK` 研究原件也已归档，主题目录已移除 |
 | workspace-image-zoom | 保留，未提交功能 | HEAD 虽已在主线历史中，但 `document-reader.tsx` 有修改，`image-reader.tsx`、`test-image-reader.mjs` 未跟踪 |
+| model-token-config | 保留，并发任务新建 | 后端分支 `user/tangshaokun/model-token-config` 正在修改模型配置、输入输出预算、中间件与测试；外层 fullstack 是配套工作树 |
 
 LifeKernel 的两个旧工作树在删除前均干净，HEAD 已进入本地 main，忽略项仅为可重建的 `wiki/.okf`：
 
@@ -77,9 +85,29 @@ LifeKernel 的两个旧工作树在删除前均干净，HEAD 已进入本地 mai
 | `/home/Shaokun.Tang/.codex/worktrees/hhu-login-triggers/LifeKernel` | `4217438f` | 14:26 已回收；`dev/hhu-login-triggers` 分支保留 |
 | `/home/Shaokun.Tang/Projects/worktrees/lifekernel/pr-scope-audit` | `6a3e652d` | 14:26 已回收；`user/tangshaokun/20261022_pr_scope_audit` 分支保留 |
 
-LifeKernel 仍保留活跃主题 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/agents-web-chat`，其中有 `.gitignore` 修改和未跟踪的工作台代码。`/home/Shaokun.Tang/Projects/worktrees/lifekernel/harness-token-budgets` 在本轮收尾期间由对应任务完成交付并回收；14:55 核对其成果已进入本地 main，提交及来源分支保留于 `a4c7ebfb`，目录和 Git 工作树登记均已移除。
+LifeKernel 在第二轮盘点时保留 `agents-web-chat`；第三轮收尾登记已变为 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/agents-projects` 与 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/model-token-config`，由对应活跃任务管理，本次未清理。`harness-token-budgets` 在第二轮收尾期间完成交付并回收；14:55 核对其成果已进入本地 main，提交及来源分支保留于 `a4c7ebfb`，目录和 Git 工作树登记均已移除。
 
-开发机归档目录下保留 `context-compact-pr`、`workspace-canonical-paths`、`persona-directors-middle`、`persona-directors-modern`、`persona-director-research` 五个主题子目录。资料通过同一文件系统移动保存，没有进入 Git；`.test-impact` 内可能包含原路径引用，重放时按保留分支恢复源码并使用对应归档材料。
+开发机归档目录保存已回收的十一项 DARPA 主题材料。前两轮沿用各主题的 `darpa_backend/` 等子目录；本轮六个人物主题按 `fullstack/`、`backend/` 分仓保存。原报告、日志、运行材料、配置与未跟踪文件通过同一文件系统移动保存，没有进入 Git；`.test-impact` 内可能包含原路径引用，重放时按保留分支恢复源码并使用对应归档材料。
+
+## 未提交现场的恢复与实际差异
+
+本轮五份有未提交内容的工作树使用 `git stash create` 生成快照，并建立下面的本地备份分支。该操作先保留完整工作内容与原暂存区；随后核对快照内容与当前文件一致，暂存已有文件并普通切换到同内容快照，再使用普通 `git worktree remove` 回收。原来源分支的提交没有变化，工作文件没有恢复成旧版本。备份仅用于恢复现场，没有作为产品提交交付到 main。
+
+下表分支统一加前缀 `user/tangshaokun/archive-20261023-`：
+
+| 仓库 | 分支后缀 | 工作内容快照 |
+| --- | --- | --- |
+| fullstack | persona-director-souls-main | `66e85a74` |
+| backend | persona-director-souls-main | `44177990` |
+| backend | persona-director-souls-release | `c69e1f2a` |
+| fullstack | persona-validation | `56dd4726` |
+| backend | persona-validation | `3d9525d3` |
+
+使用对应备份分支重新创建 worktree 即可恢复受跟踪文件；快照的第二父提交保存原暂存区，第一父提交保存原 HEAD。有快照的归档目录还有 `original-branch.txt`、`original-head.txt`、`original-status.txt`、`staged.patch`、`unstaged.patch` 与 `snapshot.txt`；仅有已提交内容的工作树由原主题分支恢复。`persona-validation/fullstack/untracked/` 保存未跟踪的 ownership 文档。
+
+两份没有纳入人物 PR 的知识库测试调整是 `tests/integration/knowledge/access/test_knowledge_agent_scope_postgres.py` 中的 `ApplicationDeployment.capture()` 初始化与断言，以及 `tests/integration/knowledge/retrieval/test_agent_search_reading_postgres.py` 中的 DARPA fixture、flush 与业务结果断言。main 的人物交付记录明确说明保留范围仅为应用迁移所需导入，相关 main 基线选测已通过。旧测试调整由 sample/context 原分支和 validation 快照保存，可单独复用。
+
+其余差异都有明确的后续版本：main 已包含性能优化后的批量会话读取、提前返回的启动验证、应用级 Persona 导入、新摘要实现、Dugan 补充经历及更完整的归属规则。旧文档中的“门禁执行中”“待发布”属于当时进度；main 中已有最终来源与验证记录。Roy Johnson 的 J4／NRO 内容由 `b3a49ec9` 主动修订，当前三份文件与该修订相同。
 
 旧 `dev/*` 分支作为已有历史保留，不因新命名约定批量改名。实际执行回收时重新检查内容与占用；使用普通 `git worktree remove`，不使用强制删除。嵌套登记先内后外，未登记残留单独核实。分支与提交保留，Git 外证据需要先保存，不能假定删掉目录后也能从 Git 恢复。
 
