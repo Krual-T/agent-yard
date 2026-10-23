@@ -1026,6 +1026,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
   const { thread } = await api('/api/threads', { body: { ...(cwd ? { cwd } : {}), ...settings } });
   const shouldSelect = selectionVersion === sourceVersion;
   const terminalCarry = !sourceId ? terminalPanel?.carry(sourceDraft, thread.id) : null;
+  if (!sourceId) fileBrowser?.carry(sourceDraft, thread.id, { move: shouldSelect, cwd: thread.cwd || cwd });
   let movedDraft = false;
   if (carryDraft) {
     if (shouldSelect) saveDraft();

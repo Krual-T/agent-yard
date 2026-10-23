@@ -88,7 +88,12 @@ class Element {
     const top = viewport.top + index * 24 - scroll.scrollTop;
     return { ...viewport, top, bottom: top + 24, height: 24 };
   }
-  focus() { this.focused = true; }
+  focus() {
+    this.focused = true;
+    let root = this;
+    while (root.parentElement) root = root.parentElement;
+    if (root.ownerDocument) root.ownerDocument.activeElement = this;
+  }
   scrollIntoView() { this.scrolledIntoView = true; }
   get isConnected() { return Boolean(this.parentElement); }
 }
@@ -138,6 +143,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     querySelector: selector => body.querySelector(selector),
     ...eventTarget(documentListeners),
   };
+  body.ownerDocument = document;
   const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [],
     respond: async path => {
       const url = new URL(path, 'http://workbench.test');
@@ -150,7 +156,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
   };
   const sandbox = {
     document, window: eventTarget(windowListeners),
-    innerWidth: viewportWidth, innerHeight: 900, URL, URLSearchParams, AbortController, setTimeout, clearTimeout, parseDiff, splitDiffRows,
+    innerWidth: viewportWidth, innerHeight: 900, URL, URLSearchParams, AbortController, setTimeout, clearTimeout, structuredClone, parseDiff, splitDiffRows,
     ResizeObserver: class {
       constructor(callback) { this.callback = callback; this.targets = new Set(); observers.push(this); }
       observe(element) { this.targets.add(element); }
@@ -457,6 +463,239 @@ test('tabs, closed files and the last ten recent files are scoped by thread and 
   assert.deepEqual(Array.from(h.browser.recentFiles(), entry => entry.path), Array.from({ length: 10 }, (_, index) => `file-${11 - index}.txt`));
   h.current.cwd = '/workspace'; h.browser.syncContext(); await tick();
   assert.deepEqual(h.paths(), ['a.txt']); assert.deepEqual(Array.from(h.browser.recentFiles(), entry => entry.path), ['a.txt']);
+});
+
+test('reload restores fixed tab order and selection, reads fresh active content and leaves the composer focused', async () => {
+  const h = harness(), fallback = h.respond;
+  h.respond = async path => path.includes('/diff?')
+    ? { path: 'guide.md', kind: 'text', text: replacementPatch('guide.md', { removed: ['private old file line'], added: ['private new file line'] }) }
+    : fallback(path);
+  await h.browser.openFile('guide.md', { preview: false });
+  await h.$('file-markdown').fire('click');
+  h.$('file-scroll').scrollTop = 321; h.$('file-scroll').scrollLeft = 17;
+  await h.$('file-diff').fire('click'); h.$('file-scroll').scrollTop = 89;
+  await h.browser.openFile('kept.txt'); await h.tab('kept.txt').fire('dblclick');
+  await h.browser.openFile('preview.txt');
+  await h.tab('guide.md').fire('click');
+  const record = [...h.storage.values()].find(value => value.includes('activePath'));
+  assert.ok(record);
+  assert.equal(/private|views|scroll|diffPosition|columnScroll|markdown/.test(record), false);
+  assert.deepEqual(Object.keys(JSON.parse(record)).sort(), ['activePath', 'paneOpen', 'tabs', 'version']);
+
+  const reloaded = harness({ storage: h.storage }), composer = new Element('textarea');
+  reloaded.document.body.append(composer); composer.focus();
+  const reloadFallback = reloaded.respond;
+  reloaded.respond = async path => path.includes('/file?') ? { path: 'guide.md', kind: 'text', text: 'fresh file contents' } : reloadFallback(path);
+  reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['guide.md', 'kept.txt']);
+  assert.ok(reloaded.tabs().every(tab => !tab.classList.contains('file-tab-preview')));
+  assert.equal(reloaded.$('file-title').textContent, 'guide.md');
+  assert.equal(reloaded.$('file-source').getAttribute('aria-pressed'), 'true');
+  assert.equal(reloaded.$('file-content').textContent, 'fresh file contents');
+  assert.ok(reloaded.$('file-content').classList.contains('file-markdown-preview'));
+  assert.equal(reloaded.$('file-scroll').scrollTop, 0); assert.equal(reloaded.$('file-scroll').scrollLeft, 0);
+  assert.equal(reloaded.reads().length, 1);
+  assert.equal(new URL(reloaded.reads()[0].path, 'http://test').searchParams.get('path'), 'guide.md');
+  assert.equal(reloaded.document.activeElement, composer);
+  assert.equal(reloaded.$('files-pane').hidden, false);
+});
+
+test('restored explicit line navigation reveals that line without persisting the last scroll position', async () => {
+  const h = harness();
+  const content = Array.from({ length: 2205 }, (_, index) => `line ${index + 1}`).join('\n');
+  const withContent = target => {
+    const fallback = target.respond;
+    target.respond = async path => path.includes('/file?') ? { path: 'guide.md', kind: 'text', text: content } : fallback(path);
+  };
+  withContent(h); await h.browser.openFile('guide.md', { line: 2002, preview: false });
+  h.$('file-scroll').scrollTop = 456; h.browser.toggle(false);
+  const reloaded = harness({ storage: h.storage }); withContent(reloaded);
+  reloaded.browser.syncContext();
+  assert.equal(reloaded.reads().length, 0);
+  reloaded.browser.toggle(true); await tick();
+  assert.equal(reloaded.$('file-content').querySelector('.highlight-line').dataset.line, '2002');
+  assert.equal(reloaded.$('file-content').querySelector('.highlight-line').scrolledIntoView, true);
+  assert.equal(reloaded.$('file-line-range').textContent, '2001–2205 / 2205 行');
+  assert.notEqual(reloaded.$('file-scroll').scrollTop, 456);
+});
+
+test('phone restoration shows the active file first and can return to the file tree', async () => {
+  const h = harness(); await h.browser.openFile('phone.txt', { preview: false });
+  const reloaded = harness({ storage: h.storage, viewportWidth: 390 });
+  reloaded.browser.syncContext(); await tick();
+  assert.equal(reloaded.$('files-pane').hidden, false);
+  assert.equal(reloaded.$('files-pane').classList.contains('tree-hidden'), true);
+  assert.equal(reloaded.$('file-title').textContent, 'phone.txt');
+  await reloaded.$('toggle-file-tree').fire('click');
+  assert.equal(reloaded.$('files-pane').classList.contains('tree-hidden'), false);
+  assert.equal(reloaded.$('toggle-file-tree').getAttribute('aria-expanded'), 'true');
+});
+
+test('saved pane visibility follows the thread and cwd while unseen scopes keep the current visibility', async () => {
+  const h = harness();
+  await h.browser.openFile('a.txt', { preview: false }); h.browser.toggle(false);
+  h.current.threadId = 'thread-b'; h.browser.syncContext();
+  assert.equal(h.$('files-pane').hidden, true);
+  await h.browser.openFile('b.txt', { preview: false });
+  h.current.threadId = 'thread-a'; h.current.cwd = '/other'; h.browser.syncContext();
+  assert.equal(h.$('files-pane').hidden, false);
+  await h.browser.openFile('other.txt', { preview: false });
+
+  const reloaded = harness({ storage: h.storage }); reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['a.txt']); assert.equal(reloaded.$('files-pane').hidden, true);
+  assert.equal(reloaded.calls.length, 0);
+  reloaded.current.threadId = 'thread-b'; reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['b.txt']); assert.equal(reloaded.$('files-pane').hidden, false);
+  reloaded.current.threadId = 'thread-a'; reloaded.current.cwd = '/other'; reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['other.txt']); assert.equal(reloaded.$('files-pane').hidden, false);
+  const reads = reloaded.reads().length;
+  reloaded.current.cwd = '/workspace'; reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['a.txt']); assert.equal(reloaded.$('files-pane').hidden, true);
+  assert.equal(reloaded.reads().length, reads);
+});
+
+test('closing and reopening fixed files updates reload state immediately', async () => {
+  const h = harness();
+  for (const path of ['a.txt', 'b.txt', 'c.txt']) await h.browser.openFile(path, { preview: false });
+  await h.tab('a.txt').fire('click'); h.browser.closeRight();
+  const afterClose = harness({ storage: h.storage }); afterClose.browser.syncContext(); await tick();
+  assert.deepEqual(afterClose.paths(), ['a.txt']);
+  await h.browser.reopenClosed(); h.browser.closeOthers();
+  const afterReopen = harness({ storage: h.storage }); afterReopen.browser.syncContext(); await tick();
+  assert.deepEqual(afterReopen.paths(), ['c.txt']);
+  h.browser.closeActive();
+  const empty = harness({ storage: h.storage }); empty.browser.syncContext(); await tick();
+  assert.deepEqual(empty.paths(), []); assert.equal(empty.browser.canReopen(), false); assert.equal(empty.reads().length, 0);
+});
+
+test('an active preview is excluded from reload even when fixed files remain open', async () => {
+  const h = harness(); await h.browser.openFile('kept.txt', { preview: false }); await h.browser.openFile('temporary.txt');
+  const reloaded = harness({ storage: h.storage }); reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['kept.txt']); assert.equal(reloaded.$('file-title').textContent, 'kept.txt');
+  const previewOnly = harness(); await previewOnly.browser.openFile('temporary.txt');
+  const empty = harness({ storage: previewOnly.storage }); empty.browser.syncContext(); await tick();
+  assert.deepEqual(empty.paths(), []); assert.equal(empty.reads().length, 0);
+});
+
+test('canonical file aliases merge before their saved tabs are restored again', async () => {
+  const h = harness(), fallback = h.respond;
+  h.respond = async path => path.includes('/file?') ? { path: 'real.txt', kind: 'text', text: 'canonical contents' } : fallback(path);
+  await h.browser.openFile('real.txt', { preview: false }); await h.browser.openFile('alias.txt', { preview: false });
+  assert.deepEqual(h.paths(), ['real.txt']);
+  const reloaded = harness({ storage: h.storage }); reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['real.txt']); assert.equal(reloaded.reads().length, 1);
+  assert.equal(new URL(reloaded.reads()[0].path, 'http://test').searchParams.get('path'), 'real.txt');
+  await reloaded.browser.openFile('/workspace/./real.txt', { preview: false });
+  assert.deepEqual(reloaded.paths(), ['real.txt']);
+});
+
+test('invalid tab records and unavailable storage keep ordinary in-memory file use working', async t => {
+  const seed = harness(); await seed.browser.openFile('old.txt', { preview: false });
+  const [key, value] = [...seed.storage.entries()].find(([key]) => key.startsWith('agents:file-tabs:'));
+  for (const saved of ['{invalid json', JSON.stringify({ ...JSON.parse(value), version: 999 })]) {
+    await t.test(saved.startsWith('{invalid') ? 'corrupt JSON' : 'unsupported version', async () => {
+      const storage = new Map([[key, saved]]), h = harness({ storage }); h.browser.syncContext();
+      assert.deepEqual(h.paths(), []); assert.equal(h.reads().length, 0);
+      await h.browser.openFile('new.txt', { preview: false });
+      const reloaded = harness({ storage }); reloaded.browser.syncContext(); await tick();
+      assert.deepEqual(reloaded.paths(), ['new.txt']);
+    });
+  }
+  await t.test('disabled storage', async () => {
+    const unavailable = { get() { throw new Error('blocked'); }, set() { throw new Error('full'); }, delete() { throw new Error('blocked'); } };
+    const h = harness({ storage: unavailable });
+    await h.browser.openFile('memory.txt', { preview: false }); h.$('file-scroll').scrollTop = 42;
+    h.current.threadId = 'thread-b'; h.browser.syncContext(); await h.browser.openFile('other.txt');
+    h.current.threadId = 'thread-a'; h.browser.syncContext(); await tick();
+    assert.deepEqual(h.paths(), ['memory.txt']); assert.equal(h.$('file-scroll').scrollTop, 42);
+  });
+});
+
+test('a restored file that no longer exists remains selected and can be retried', async () => {
+  const h = harness(); await h.browser.openFile('missing.txt', { preview: false });
+  const reloaded = harness({ storage: h.storage }), fallback = reloaded.respond;
+  reloaded.respond = async path => { if (path.includes('/file?')) throw new Error('文件已不存在'); return fallback(path); };
+  reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['missing.txt']); assert.equal(reloaded.$('file-retry').hidden, false);
+  assert.equal(reloaded.$('file-state').textContent, '文件已不存在');
+  const later = harness({ storage: h.storage }); later.browser.syncContext(); await tick();
+  assert.deepEqual(later.paths(), ['missing.txt']);
+  reloaded.respond = fallback; await reloaded.$('file-retry').fire('click');
+  assert.equal(reloaded.$('file-retry').hidden, true);
+  assert.equal(reloaded.$('file-content').textContent.includes('content missing.txt'), true);
+});
+
+test('a passive restored read and old page lifecycle events do not overwrite a newer tab record', async () => {
+  const h = harness();
+  await h.browser.openFile('a.txt', { preview: false }); await h.browser.openFile('b.txt', { preview: false }); await h.tab('a.txt').fire('click');
+  const old = harness({ storage: h.storage }), pending = deferred(), fallback = old.respond;
+  old.respond = path => path.includes('/file?') ? pending.promise : fallback(path);
+  old.browser.syncContext(); await tick();
+  const newer = harness({ storage: h.storage }); newer.browser.syncContext(); await tick(); newer.browser.closeActive(); await tick();
+  const saved = [...h.storage.entries()];
+  pending.resolve({ path: 'a.txt', kind: 'text', text: 'old read completion' }); await tick();
+  old.windowEvent('pagehide'); old.windowEvent('beforeunload'); old.documentEvent('visibilitychange');
+  assert.deepEqual([...h.storage.entries()], saved);
+  const latest = harness({ storage: h.storage }); latest.browser.syncContext(); await tick();
+  assert.deepEqual(latest.paths(), ['b.txt']);
+});
+
+test('the project draft moves fixed and preview tabs into its first thread while reload keeps only fixed tabs', async () => {
+  const h = harness(); h.current.threadId = null;
+  await h.browser.openFile('a.txt', { preview: false }); await h.$('file-diff').fire('click'); h.$('file-scroll').scrollTop = 73;
+  await h.browser.openFile('b.txt', { preview: false }); await h.browser.openFile('preview.txt'); await h.tab('a.txt').fire('click');
+  const calls = h.calls.length;
+  h.browser.carry('project:/workspace', 'created-thread', { move: true, cwd: '/workspace' });
+  assert.equal(h.calls.length, calls); assert.deepEqual(h.paths(), []); assert.equal(h.$('files-pane').hidden, true);
+  h.current.threadId = 'created-thread'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), ['a.txt', 'b.txt', 'preview.txt']);
+  assert.equal(h.$('file-title').textContent, 'a.txt'); assert.equal(h.$('file-diff').getAttribute('aria-pressed'), 'true');
+  assert.equal(h.$('file-scroll').scrollTop, 73);
+  const reloaded = harness({ storage: h.storage }); reloaded.current.threadId = 'created-thread'; reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['a.txt', 'b.txt']); assert.equal(reloaded.$('file-source').getAttribute('aria-pressed'), 'true');
+  reloaded.current.threadId = null; reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), []); assert.equal(reloaded.$('files-pane').hidden, true);
+});
+
+test('draft copying after a selection change preserves the source and existing target tabs and views', async () => {
+  const h = harness(); h.current.threadId = null;
+  await h.browser.openFile('shared.txt', { preview: false }); h.$('file-scroll').scrollTop = 201;
+  await h.browser.openFile('draft-only.txt', { preview: false });
+  h.current.threadId = 'target'; h.browser.syncContext();
+  await h.browser.openFile('shared.txt', { preview: false }); h.$('file-scroll').scrollTop = 51;
+  await h.browser.openFile('target-only.txt', { preview: false }); h.$('file-scroll').scrollTop = 92; h.browser.toggle(false);
+  h.current.threadId = 'elsewhere'; h.browser.syncContext(); await h.browser.openFile('unrelated.txt', { preview: false });
+  const calls = h.calls.length;
+  h.browser.carry('project:/workspace', 'target', { cwd: '/workspace' });
+  assert.deepEqual(h.paths(), ['unrelated.txt']); assert.equal(h.calls.length, calls);
+  h.current.threadId = 'target'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), ['shared.txt', 'target-only.txt', 'draft-only.txt']); assert.equal(h.$('files-pane').hidden, true);
+  h.browser.toggle(true); await tick();
+  assert.equal(h.$('file-title').textContent, 'target-only.txt'); assert.equal(h.$('file-scroll').scrollTop, 92);
+  await h.tab('shared.txt').fire('click'); assert.equal(h.$('file-scroll').scrollTop, 51);
+  await h.tab('draft-only.txt').fire('click'); h.$('file-scroll').scrollTop = 400;
+  h.current.threadId = null; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), ['shared.txt', 'draft-only.txt']); assert.equal(h.$('file-scroll').scrollTop, 0);
+  await h.tab('shared.txt').fire('click'); assert.equal(h.$('file-scroll').scrollTop, 201);
+  const reloaded = harness({ storage: h.storage }); reloaded.current.threadId = null; reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['shared.txt', 'draft-only.txt']);
+});
+
+test('draft migration uses the new canonical cwd and preserves absolute paths outside it', async () => {
+  const h = harness(); h.current.threadId = null; h.current.cwd = '/alias/workspace';
+  await h.browser.openFile('/real/workspace/src/a.txt', { preview: false });
+  await h.browser.openFile('src/./a.txt', { preview: false });
+  await h.browser.openFile('/outside/notes.txt', { preview: false });
+  h.browser.carry('project:/alias/workspace', 'canonical-thread', { move: true, cwd: '/real/workspace' });
+  h.current.threadId = 'canonical-thread'; h.current.cwd = '/real/workspace'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), ['src/a.txt', '/outside/notes.txt']);
+  assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.get('cwd'), '/real/workspace');
+  assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.get('path'), '/outside/notes.txt');
+  const reloaded = harness({ storage: h.storage }); reloaded.current.threadId = 'canonical-thread'; reloaded.current.cwd = '/real/workspace';
+  reloaded.browser.syncContext(); await tick();
+  assert.deepEqual(reloaded.paths(), ['src/a.txt', '/outside/notes.txt']);
+  reloaded.current.threadId = null; reloaded.current.cwd = '/alias/workspace'; reloaded.browser.syncContext();
+  assert.deepEqual(reloaded.paths(), []); assert.equal(reloaded.$('files-pane').hidden, true);
 });
 
 test('late file responses cannot overwrite another tab, thread, directory, or a closed pane', async t => {

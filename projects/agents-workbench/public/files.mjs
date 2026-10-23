@@ -70,10 +70,57 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   const directoryRequests = new WeakMap();
 
   const currentCwd = () => context().cwd || '';
-  const currentKey = () => `${context().threadId || ''}\0${currentCwd()}`;
+  const keyFor = (threadId, cwd) => `${threadId || ''}\0${cwd}`;
+  const currentKey = () => keyFor(context().threadId, currentCwd());
+  const storageKey = key => `agents:file-tabs:${encodeURIComponent(key)}`;
   const query = path => new URLSearchParams({ cwd: scope, path });
   const open = () => !$('files-pane').hidden;
   const view = (tab = active, mode = tab?.mode) => tab && (tab.views[mode] ||= { line: null, lineStart: 0, scrollTop: 0, scrollLeft: 0, markdown: true, layout: 'auto', wrap: false });
+
+  function getSession(key, cwd) {
+    if (sessions.has(key)) return sessions.get(key);
+    const result = { tabs: [], activeId: null, closed: [], recent: [] };
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey(key)) || 'null');
+      if (saved?.version === 1 && Array.isArray(saved.tabs) && typeof saved.paneOpen === 'boolean') {
+        const paths = new Set();
+        for (const entry of saved.tabs) {
+          if (typeof entry?.path !== 'string' || !entry.path || entry.path.includes('\0')) continue;
+          const path = normalizeFilePath(entry.path, cwd);
+          if (paths.has(path)) continue;
+          const tab = { id: `file-tab-${++nextTabId}`, path, mode: 'source', preview: false, views: {} };
+          if (Number.isSafeInteger(entry.line) && entry.line > 0) Object.assign(view(tab), {
+            line: entry.line, lineStart: Math.floor((entry.line - 1) / PAGE_LINES) * PAGE_LINES, markdown: false, revealLine: true,
+          });
+          result.tabs.push(tab); paths.add(path);
+        }
+        const activePath = typeof saved.activePath === 'string' ? normalizeFilePath(saved.activePath, cwd) : null;
+        result.activeId = (result.tabs.find(tab => tab.path === activePath) || result.tabs[0])?.id || null;
+        result.paneOpen = saved.paneOpen;
+      }
+    } catch { /* File tabs remain available in memory when storage cannot be read. */ }
+    sessions.set(key, result);
+    return result;
+  }
+
+  function persistSession(target = session, key = scopeKey) {
+    if (!target || !key) return;
+    const fixed = target.tabs.filter(tab => !tab.preview);
+    const selected = fixed.find(tab => tab.id === target.activeId) || fixed[0];
+    const tabs = fixed.map(tab => {
+      const line = tab.views.source?.line;
+      return { path: tab.path, ...(Number.isSafeInteger(line) && line > 0 ? { line } : {}) };
+    });
+    try {
+      localStorage.setItem(storageKey(key), JSON.stringify({ version: 1, tabs, activePath: selected?.path || null,
+        paneOpen: target.paneOpen ?? (target === session && open()) }));
+    } catch { /* Keep the current tabs when storage is disabled or full. */ }
+  }
+
+  function setPaneOpen(value) {
+    $('files-pane').hidden = !value; $('files-backdrop').hidden = !value;
+    document.body.classList.toggle('files-open', value); $('toggle-files').setAttribute('aria-expanded', String(value));
+  }
 
   function saveActiveView() {
     if (!active || loaded?.tab !== active || loaded.mode !== active.mode) return;
@@ -99,7 +146,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
         close.addEventListener('click', event => { event.stopPropagation(); closeTabs([tab]); });
         element.append(name, close);
         element.addEventListener('click', () => activateTab(tab));
-        element.addEventListener('dblclick', () => { tab.preview = false; renderTabs(); });
+        element.addEventListener('dblclick', () => { tab.preview = false; renderTabs(); persistSession(); });
         element.addEventListener('contextmenu', event => { event.preventDefault(); activateTab(tab); showTabMenu(event.clientX, event.clientY); });
         tabElements.set(tab.id, element);
       }
@@ -182,30 +229,30 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     const key = currentKey();
     if (key === scopeKey) return;
     saveActiveView(); closeTabMenu(); cancel(); scope = cwd; scopeKey = key; loaded = null; lines = [];
-    if (!sessions.has(key)) sessions.set(key, { tabs: [], activeId: null, closed: [], recent: [] });
-    session = sessions.get(key); active = session.tabs.find(tab => tab.id === session.activeId) || null;
-    if (innerWidth <= 700) showTree(true);
+    session = getSession(key, cwd); active = session.tabs.find(tab => tab.id === session.activeId) || null;
+    if (typeof session.paneOpen === 'boolean') setPaneOpen(Boolean(scope) && session.paneOpen);
+    if (innerWidth <= 700) showTree(!active);
     try { expanded = new Set(JSON.parse(localStorage.getItem(`agents:file-tree:${scope}`) || '[]')); } catch { expanded = new Set(); }
     $('files-root').textContent = scope.split('/').filter(Boolean).at(-1) || scope || '文件';
     $('files-root').title = scope;
     resetPreview(); renderTabs();
     $('all-file-tree').replaceChildren(); $('changed-file-list').replaceChildren();
     $('changed-files').hidden = true;
+    applyTreeWidth();
     if (shouldRefresh && open() && scope) refresh();
   }
 
   function toggle(value = !open(), { preview = true } = {}) {
     if (!value) {
       saveActiveView(); closeTabMenu(); cancel(); loaded = null; lines = [];
-      $('file-content').replaceChildren(); $('files-pane').hidden = true; $('files-backdrop').hidden = true;
-      document.body.classList.remove('files-open'); $('toggle-files').setAttribute('aria-expanded', 'false');
+      $('file-content').replaceChildren(); setPaneOpen(false);
+      if (session) { session.paneOpen = false; persistSession(); }
       $('toggle-files').focus(); return;
     }
     const wasOpen = open();
     const previousKey = scopeKey;
     syncContext({ refresh: false }); if (!scope) return;
-    $('files-pane').hidden = false; $('files-backdrop').hidden = false;
-    document.body.classList.add('files-open'); $('toggle-files').setAttribute('aria-expanded', 'true');
+    setPaneOpen(true); session.paneOpen = true; persistSession();
     if (!wasOpen || previousKey !== scopeKey) {
       refresh({ preview });
       if (innerWidth <= 700 && !active) showTree(true);
@@ -501,6 +548,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     if (!active || !open()) return;
     if (save) saveActiveView();
     const tab = active, mode = tab.mode, tabView = view();
+    focusLine ||= mode === 'source' && Boolean(tabView.revealLine);
     const path = tab.path, key = scopeKey;
     previewController?.abort();
     const controller = new AbortController(); previewController = controller;
@@ -525,12 +573,14 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       } else tab.path = resolvedPath;
       if (resolvedPath !== path) session.recent = session.recent.filter(item => item !== path);
       rememberFile(resolvedPath); renderTabs();
+      if (existing || resolvedPath !== path) persistSession();
       loaded = { result, mode, markdown: tabView.markdown && !tabView.line, tab: active,
         ...(mode === 'diff' ? { diff: parseDiff(result.text || '') } : {}) };
       $('file-title').textContent = resolvedPath.split('/').at(-1); $('file-title').title = resolvedPath;
       lines = (result.text || '').split('\n');
       lineStart = Math.min(Math.max(0, tabView.lineStart), Math.floor((lines.length - 1) / PAGE_LINES) * PAGE_LINES);
       displayFile({ focusLine, diffPosition: mode === 'diff' ? tabView.diffPosition : undefined });
+      delete tabView.revealLine;
       if (!focusLine && !(mode === 'diff' && tabView.diffPosition)) {
         $('file-scroll').scrollTop = tabView.scrollTop;
         $('file-scroll').scrollLeft = tabView.scrollLeft;
@@ -548,7 +598,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     closeTabMenu();
     if (active === tab && (loaded?.tab === tab || previewController && !previewController.signal.aborted)) return;
     saveActiveView(); active = tab; session.activeId = tab.id;
-    rememberFile(tab.path); renderTabs();
+    rememberFile(tab.path); renderTabs(); persistSession();
     if (innerWidth <= 700) showTree(false);
     return loadActive();
   }
@@ -578,7 +628,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       tabView.scrollTop = 0; tabView.scrollLeft = 0;
       if (tabView.line) tabView.markdown = false;
     }
-    rememberFile(path); renderTabs();
+    rememberFile(path); renderTabs(); persistSession();
     if (sameView && line === undefined && !keepScroll) return;
     return loadActive({ focusLine: Boolean(tabView.line && line !== undefined), save: false });
   }
@@ -600,13 +650,13 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       if (active) { rememberFile(active.path); loadActive(); }
       else resetPreview();
     }
-    renderTabs();
+    renderTabs(); persistSession();
   }
 
   function closeActive() { if (active) closeTabs([active]); }
   function closeOthers() { if (active) closeTabs(session.tabs.filter(tab => tab !== active)); }
   function closeRight() { if (active) closeTabs(session.tabs.slice(session.tabs.indexOf(active) + 1)); }
-  function pinActive() { if (active) { active.preview = false; renderTabs(); } }
+  function pinActive() { if (active) { active.preview = false; renderTabs(); persistSession(); } }
 
   async function reopenClosed() {
     toggle(true, { preview: false });
@@ -614,8 +664,45 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     if (!closed) return;
     let tab = session.tabs.find(item => item.path === closed.path);
     if (!tab) { tab = { ...closed, id: `file-tab-${++nextTabId}`, preview: false }; session.tabs.push(tab); }
-    tab.preview = false;
+    tab.preview = false; persistSession();
     return activateTab(tab);
+  }
+
+  function carry(sourceKey, threadId, { move = false, cwd } = {}) {
+    if (!sourceKey?.startsWith('project:') || !threadId) return;
+    const sourceCwd = sourceKey.slice('project:'.length), targetCwd = cwd || sourceCwd;
+    if (!sourceCwd || !targetCwd) return;
+    const sourceScope = keyFor(null, sourceCwd), targetScope = keyFor(threadId, targetCwd);
+    const source = getSession(sourceScope, sourceCwd), target = getSession(targetScope, targetCwd);
+    if (source === target || !source.tabs.length) return;
+    if (source === session) saveActiveView();
+    const carried = new Map();
+    let hasPreview = target.tabs.some(tab => tab.preview);
+    for (const tab of source.tabs) {
+      const path = normalizeFilePath(tab.path, targetCwd);
+      const existing = target.tabs.find(item => item.path === path);
+      if (existing) { carried.set(tab.id, existing); continue; }
+      if (tab.preview && hasPreview) continue;
+      const copy = { ...tab, id: `file-tab-${++nextTabId}`, path, views: structuredClone(tab.views) };
+      target.tabs.push(copy); carried.set(tab.id, copy); hasPreview ||= copy.preview;
+    }
+    target.activeId ||= carried.get(source.activeId)?.id || target.tabs[0]?.id || null;
+    target.paneOpen ??= source.paneOpen ?? (source === session && open());
+    target.recent = [...new Set([...target.recent, ...source.recent.map(path => normalizeFilePath(path, targetCwd))])].slice(0, 10);
+    persistSession(target, targetScope);
+    if (move) {
+      source.tabs = []; source.activeId = null; source.closed = []; source.recent = []; source.paneOpen = false;
+      persistSession(source, sourceScope);
+      if (source === session) {
+        cancel(); active = null; loaded = null; lines = []; resetPreview(); renderTabs(); setPaneOpen(false);
+      }
+    }
+    if (target === session) {
+      active = target.tabs.find(tab => tab.id === target.activeId) || null;
+      if (innerWidth <= 700) showTree(!active);
+      renderTabs();
+      if (open() && active && loaded?.tab !== active) loadActive();
+    }
   }
 
   function recentFiles() {
@@ -790,7 +877,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   });
 
   return {
-    syncContext, openFile, decorateMarkdown, toggle, recentFiles, reopenClosed,
+    syncContext, openFile, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
     closeActive, closeOthers, closeRight, pinActive,
     toggleTree() { const wasOpen = open(); toggle(true, { preview: false }); showTree(!wasOpen || $('files-pane').classList.contains('tree-hidden')); },
     hasActiveTab: () => Boolean(active), canReopen: () => Boolean(session?.closed.length),
