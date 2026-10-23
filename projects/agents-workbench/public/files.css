@@ -4,6 +4,23 @@
 .files-header .icon-button { width:28px; height:28px; font-size:18px }
 .files-body { display:flex; min-height:0; flex:1 }
 .file-viewer { min-width:0; flex:1; display:flex; flex-direction:column }
+.file-tabs-bar { display:flex; align-items:stretch; min-height:37px; flex-shrink:0; border-bottom:1px solid var(--line); background:var(--surface-muted); min-width:0 }
+.file-tabs { display:flex; align-items:stretch; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin; overscroll-behavior:contain }
+.file-tab { display:flex; align-items:center; gap:12px; min-width:100px; max-width:230px; flex:0 0 auto; padding:0 7px 0 12px; border-right:1px solid var(--line); color:var(--muted); font-size:11px; cursor:pointer; user-select:none; position:relative }
+.file-tab:hover { background:var(--hover); color:var(--text) }
+.file-tab.active { background:var(--surface); color:var(--text) }
+.file-tab.active::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:var(--surface) }
+.file-tab:focus-visible { outline:1px solid var(--faint); outline-offset:-3px }
+.file-tab-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 }
+.file-tab-preview .file-tab-name { font-style:italic }
+.file-tab-close { display:grid; place-items:center; width:20px; height:20px; padding:0; border-radius:4px; font-size:16px; color:var(--muted); opacity:0 }
+.file-tab:hover .file-tab-close,.file-tab:focus-within .file-tab-close,.file-tab.active .file-tab-close { opacity:1 }
+.file-tab-close:hover { background:var(--hover); color:var(--text) }
+#file-tab-menu { width:30px; align-self:center; height:28px; flex-shrink:0; margin:0 3px; font-size:17px }
+.file-tab-actions { position:fixed; inset:auto; margin:0; width:208px; padding:5px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); box-shadow:0 8px 28px #0003; z-index:80 }
+.file-tab-actions button { display:block; width:100%; padding:8px 10px; border-radius:5px; text-align:left; font-size:12px }
+.file-tab-actions button:hover,.file-tab-actions button:focus-visible { background:var(--hover); outline:none }
+.file-tab-actions button:disabled { opacity:.4; cursor:default; background:transparent }
 .file-viewer-header { min-height:45px; display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding:8px 12px; border-bottom:1px solid var(--line); font-size:11px }
 .file-viewer-header strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; font-size:12px }
 .file-viewer-header button { border-radius:4px; padding:4px 7px; color:var(--muted) }
@@ -62,6 +79,8 @@
   .file-directory>summary { padding:10px 5px }
   .file-tree-section>summary { font-size:12px }
   .file-viewer-header { min-height:48px }
+  .file-tab { min-height:40px; max-width:210px; font-size:12px }
+  .file-tab-close { width:26px; height:26px; opacity:1 }
   .file-markdown-preview { padding:20px }
   .file-code { font-size:12px }
   .topbar #toggle-files { width:26px }

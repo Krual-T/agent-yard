@@ -8,6 +8,7 @@ const TEXT_LIMIT = 512 * 1024;
 const IMAGE_LIMIT = 10 * 1024 * 1024;
 const DIFF_LIMIT = 512 * 1024;
 const STATUS_LIMIT = 2 * 1024 * 1024;
+const SEARCH_LIMIT = 50;
 const imageTypes = new Map([
   ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'],
   ['.gif', 'image/gif'], ['.webp', 'image/webp'],
@@ -123,6 +124,39 @@ export async function listWorkspaceDirectory(cwd, path = '') {
   entries.sort((a, b) => (a.type === b.type ? 0 : a.type === 'directory' ? -1 : 1)
     || a.name.localeCompare(b.name, 'en'));
   return { cwd: context.root, path: target.path, entries, truncated };
+}
+
+export async function searchWorkspaceFiles(cwd, query, search) {
+  if (typeof query !== 'string' || /[\u0000-\u001f\u007f-\u009f]/.test(query)) {
+    throw problem('搜索文字不能包含控制字符。', 400);
+  }
+  query = query.trim();
+  if (query.length > 256) throw problem('搜索文字不能超过 256 个字符。', 400);
+  const context = await workspace(cwd);
+  if (!query) return { cwd: context.root, files: [] };
+  const result = await search({ query, roots: [context.root] });
+  if (!Array.isArray(result?.files)) throw problem('Codex 文件搜索返回格式无效。', 502);
+  const excluded = path => portable(path).split('/').some(part => part === '.git' || part === 'node_modules');
+  const matches = await Promise.all(result.files.slice(0, SEARCH_LIMIT).map(async file => {
+    if (file?.root !== context.root || file.match_type !== 'file' || typeof file.path !== 'string' || excluded(file.path)) return null;
+    try {
+      const target = await targetInWorkspace(context, file.path);
+      if (excluded(target.path) || excluded(relative(context.root, target.canonical)) || !(await stat(target.canonical)).isFile()) return null;
+      return { path: target.path, name: basename(target.path), score: file.score, indices: file.indices ?? null };
+    } catch (cause) {
+      const error = fileProblem(cause);
+      if ([400, 403, 404].includes(error.status)) return null;
+      throw error;
+    }
+  }));
+  const seen = new Set();
+  const files = [];
+  for (const match of matches) {
+    if (!match || seen.has(match.path)) continue;
+    seen.add(match.path);
+    files.push(match);
+  }
+  return { cwd: context.root, files };
 }
 
 async function readBounded(handle, limit) {

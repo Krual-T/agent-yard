@@ -34,6 +34,8 @@ Linux 机器已有 Codex 实例监听 Unix socket；首次接入及真实工具�
 
 侧栏复用项目与会话对象，加入置顶、折叠、排序、宽度和收起偏好；搜索为 modal，菜单放入所在 modal 内，确保可点击。设置使用左导航、右内容区，外观及快捷键存 localStorage，草稿继续存当前标签页 sessionStorage。会话选择同步 URL 的 thread 参数，项目草稿移除该参数。
 
+命令面板复用现有导航与会话操作函数，命令数组按当前状态计算可用性，执行前再次核对。Navigation 统一路由 Ctrl/⌘+K、Shift+P 和 P，其他编辑弹窗期间不抢焦点。面板默认展示最近 7 段对话和分组操作；命令按名称、说明和关键词匹配，至少两个字符时补充原生名称/preview 搜索结果。文件模式空查询展示最近 10 个文件，输入后延迟 150ms 搜索。请求与 threadId、cwd、模式、查询和代次绑定，成功、错误及收尾都丢弃旧响应；组合输入期间不查询或执行，Esc 不穿透关闭底层文件面板。
+
 ## App 启动配置与宿主工具
 
 2026-10-23，本人要求按 Codex App 的方式启动。核实本机 App 包后，工作台直接复用随 App 安装的 `codex-app-tools/server.mjs`，由它完成标准 MCP 与 App 原生工具协议之间的适配。Node 提供私有 Unix pipe，处理官方的 tools/list、tools/call 和 tools/cancel；4 字节 LE 长度帧、8 MiB 消息上限及调用元数据遵循本机官方组件。工作台不复制该组件源码，不修改全局 Codex 配置；新建及首次续接时通过请求级 config 注入 `mcp_servers.codex_app`，其他 MCP 服务继续沿用现有配置。
@@ -72,6 +74,10 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 界面沿用 Codex 的左预览、右目录结构。目录展开偏好按 cwd 保存在浏览器，关闭、切项目和重复读取取消旧请求；迟到回执不能覆盖当前目录或文件。代码和 diff 每页最多 1,000 行，Markdown 支持预览与源码、本地文件和相对图片；远程图片显示链接。流式 Markdown 保留已有本地图片节点，移除 srcset 等替代图片源。回合或文件修改完成时刷新变更，显式刷新同步目录和当前预览。
 
+文件页签按 threadId+cwd 保存临时、保留、当前和最近关闭状态，同路径规范化复用；每个页签保存 source/diff 下独立的行号、分页、Markdown 和二维滚动位置。只挂载当前文件正文，切换后按需重读；页签元数据及最近文件暂存页面内存，刷新不恢复。关闭回退邻近页签，最近关闭最多 20 项，最近文件最多 10 项；关闭范围、重开与保留通过文件菜单和命令面板操作。
+
+文件快开使用原生 `fuzzyFileSearch`，roots 仅包含 canonical cwd。每个 HTTP 请求使用独立 UUID cancellationToken，客户端断开只取消该请求；空查询离线返回空列表，不发原生请求。最多检查原生前 50 项，保序去重，并过滤目录、失效文件、`.git`、`node_modules`、越界和指向这些目录的符号链接；过滤后不补扫，因此结果可能少于 50 项。打开文件继续经过现有读取边界，历史读取失败时仍使用已知原目录搜索。
+
 ## 计划、原生队列与分叉
 
 模式从 `collaborationMode/list` 发现。显式切换用 `turn/start.collaborationMode`，保留当前模型和推理强度；冷历史模型可空，续接返回的真实设置优先。未知模式时省略覆盖。浏览器仅接收 `collaborationMode: 'plan' | 'default'`，不接收模式开发者指令。计划使用 `item/plan/delta` 合并，完整 item 覆盖增量；执行计划切默认模式，发送原版的完整计划指令。
@@ -103,6 +109,7 @@ status 明确返回 `imageInputSupported:true`；页面在旧 Node 进程尚未�
 | `POST /api/projects` | `{path}` → `{project: {path, name}}`；已存在绝对目录，canonical 去重，新条目 201、已有条目 200；保存失败不添加 |
 | `GET /api/directories?path=...&showHidden=1` | `{path, parent, entries: [{name, path}]}`；path 缺省为默认目录，返回 canonical 当前目录、上级（根目录为 null）及按名称排序的子目录；隐藏目录默认不显示 |
 | `GET /api/workspace/tree?cwd=...&path=...` | `{cwd, path, entries: [{name, path, type}], truncated}`；cwd 缺省为默认目录，path 为 cwd 相对路径或 cwd 内绝对路径 |
+| `GET /api/workspace/search?cwd=...&query=...` | `{cwd, files:[{path,name,score,indices}]}`；query 去首尾空白后最多 256 字符，拒绝控制字符，最多检查原生前 50 项，非空查询需要 Codex 在线 |
 | `GET /api/workspace/file?cwd=...&path=...` | `{cwd, path, size, kind, text?, language?, dataUrl?, truncated}`；kind 为 text/image/binary；`raw=1` 仅提供光栅图片字节，其他文件返回 415 |
 | `GET /api/workspace/changes?cwd=...` | `{cwd, git, root?, entries: [{path, previousPath?, status, staged, unstaged}], truncated?}`；status 为 Git 原始 XY，两条相同路径在界面合并展示 |
 | `GET /api/workspace/diff?cwd=...&path=...` | `{path, text, binary?, truncated, additions?, deletions?}`；HEAD 到工作区总差异，上限或二进制不返回行数统计 |

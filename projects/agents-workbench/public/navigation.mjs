@@ -35,7 +35,7 @@ function readPreferences() {
   try { return JSON.parse(localStorage.getItem('agents:preferences') || '{}') || {}; } catch { return {}; }
 }
 
-export function createNavigation({ $, api, context, selectThread, selectProject, refreshThreads, updateThread, showNotice, reconnect, forkThread }) {
+export function createNavigation({ $, api, context, selectThread, selectProject, refreshThreads, updateThread, showNotice, reconnect, forkThread, openCommands }) {
   let preferences = readPreferences();
   let pinnedThreads = [];
   let searchController;
@@ -74,7 +74,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     $('thread-sort').value = $('default-sort').value = sortKey();
     $('open-menu').title = `打开侧栏（${mod}+B）`;
     $('toggle-sidebar').title = `收起侧栏（${mod}+B）`;
-    for (const button of [$('search-threads'), $('new-thread'), $('open-settings')]) {
+    for (const button of [$('open-commands'), $('new-thread'), $('open-settings')]) {
       const shortcut = button.querySelector('kbd');
       shortcut.textContent = shortcut.textContent.replace('Ctrl', mod);
     }
@@ -474,21 +474,26 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     if (!(event.metaKey || event.ctrlKey)) return;
     const key = event.key.toLowerCase();
     if (document.querySelector('dialog[open]')) {
-      if (['k', ',', 'n', 'b'].includes(key) || event.shiftKey && key === 'p' || event.altKey && key === 'r') event.preventDefault();
+      if ($('command-dialog')?.open && (key === 'k' || key === 'p')) { event.preventDefault(); openCommands?.(key === 'p' && !event.shiftKey ? 'files' : 'root'); return; }
+      if (['k', 'p', ',', 'n', 'b'].includes(key) || event.altKey && key === 'r') event.preventDefault();
       return;
     }
-    if (key === 'k' || event.shiftKey && key === 'p') { event.preventDefault(); openSearch(); }
+    if (key === 'k' || event.shiftKey && key === 'p') { event.preventDefault(); openCommands?.('root'); }
+    else if (key === 'p') { event.preventDefault(); openCommands?.('files'); }
     else if (key === ',') { event.preventDefault(); if (!$('settings-dialog').open) openSettings(); }
     else if (key === 'n') { event.preventDefault(); selectProject(context().selectedProject || context().defaultCwd); }
     else if (key === 'b') { event.preventDefault(); if (innerWidth > 700) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); }
     else if (key === 'r' && event.altKey) { const current = context(); if (current.state?.thread) { event.preventDefault(); openRename(current.state.thread); } }
   });
-  const shortcuts = [['新对话', `${mod} N`], ['搜索对话', `${mod} K`], ['显示或隐藏侧栏', `${mod} B`], ['重命名当前对话', `${mod} Alt R`], ['设置', `${mod} ,`], ['输入框换行', 'Shift Enter'], ['关闭弹窗或菜单', 'Esc']];
+  const shortcuts = [['命令面板', `${mod} K / ${mod} Shift P`], ['查找文件', `${mod} P`], ['新对话', `${mod} N`], ['显示或隐藏侧栏', `${mod} B`], ['重命名当前对话', `${mod} Alt R`], ['设置', `${mod} ,`], ['输入框换行', 'Shift Enter'], ['关闭弹窗或菜单', 'Esc']];
   $('shortcut-list').replaceChildren(...shortcuts.map(([label, key]) => { const element = node('div', 'shortcut-row'); element.append(node('span', '', label), node('kbd', '', key)); return element; }));
   applyPreferences();
 
   return {
-    renderThreads, refreshSidebar, sortKey, closeMenu,
+    renderThreads, refreshSidebar, sortKey, closeMenu, openSearch, openSettings, openRename, openArchive, copyLink, togglePin,
+    chooseThread: choose,
+    isPinned: thread => Boolean(thread.pinned || pinnedThreads.some(item => item.id === thread.id)),
+    toggleSidebar() { if (innerWidth > 700) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); },
     expandSidebar() { collapseSidebar(false); },
     sendHint() { return preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n') ? `${mod} + Enter 发送，Enter 换行` : 'Enter 发送，Shift + Enter 换行'; },
     shouldSend(event) { const modified = preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n'); return event.key === 'Enter' && !event.shiftKey && !event.altKey && (modified ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey); },

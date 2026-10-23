@@ -7,6 +7,19 @@ function node(tag, className, text) {
   return element;
 }
 
+function normalizeFilePath(path, cwd = '') {
+  const absolute = path.startsWith('/');
+  const parts = [];
+  for (const part of path.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..' && parts.length && parts.at(-1) !== '..') parts.pop();
+    else if (part !== '..' || !absolute) parts.push(part);
+  }
+  const normalized = `${absolute ? '/' : ''}${parts.join('/')}`;
+  const root = cwd ? normalizeFilePath(cwd).replace(/\/+$/, '') : null;
+  return absolute && root !== null && normalized.startsWith(`${root}/`) ? normalized.slice(root.length + 1) : normalized || '.';
+}
+
 export function localFileReference(href) {
   if (!href || href.startsWith('#') || /^(?:https?:|mailto:|tel:|data:|codex:|app:|javascript:)/i.test(href)) return null;
   let path = href;
@@ -28,6 +41,9 @@ export function localFileReference(href) {
 
 export function createFileBrowser({ $, api, context, renderMarkdown, showNotice }) {
   let scope = '';
+  let scopeKey = '';
+  let session;
+  let nextTabId = 0;
   let scopeVersion = 0;
   let previewVersion = 0;
   let previewController;
@@ -39,12 +55,88 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   let lineStart = 0;
   let expanded = new Set();
   let refreshTimer;
+  let menuOpen = false;
+  const sessions = new Map();
+  const tabElements = new Map();
   const directoryControllers = new Set();
   const directoryRequests = new WeakMap();
 
   const currentCwd = () => context().cwd || '';
+  const currentKey = () => `${context().threadId || ''}\0${currentCwd()}`;
   const query = path => new URLSearchParams({ cwd: scope, path });
   const open = () => !$('files-pane').hidden;
+  const view = (tab = active, mode = tab?.mode) => tab && (tab.views[mode] ||= { line: null, lineStart: 0, scrollTop: 0, scrollLeft: 0, markdown: true });
+
+  function saveActiveView() {
+    if (!active || loaded?.tab !== active || loaded.mode !== active.mode) return;
+    Object.assign(view(), { lineStart, scrollTop: $('file-scroll').scrollTop, scrollLeft: $('file-scroll').scrollLeft, markdown: loaded.markdown });
+  }
+
+  function rememberFile(path) {
+    session.recent = [path, ...session.recent.filter(item => item !== path)].slice(0, 10);
+  }
+
+  function renderTabs() {
+    const tabs = session?.tabs || [];
+    const elements = tabs.map(tab => {
+      let element = tabElements.get(tab.id);
+      if (!element) {
+        element = node('div', 'file-tab');
+        const name = node('span', 'file-tab-name');
+        const close = node('button', 'file-tab-close', '×'); close.type = 'button'; close.title = '关闭文件'; close.tabIndex = -1;
+        close.addEventListener('click', event => { event.stopPropagation(); closeTabs([tab]); });
+        element.append(name, close);
+        element.addEventListener('click', () => activateTab(tab));
+        element.addEventListener('dblclick', () => { tab.preview = false; renderTabs(); });
+        element.addEventListener('contextmenu', event => { event.preventDefault(); activateTab(tab); showTabMenu(event.clientX, event.clientY); });
+        tabElements.set(tab.id, element);
+      }
+      element.className = `file-tab${tab.preview ? ' file-tab-preview' : ''}${tab === active ? ' active' : ''}`;
+      element.id = tab.id; element.title = tab.path; element.dataset.tabId = tab.id;
+      element.setAttribute('role', 'tab'); element.setAttribute('aria-selected', String(tab === active));
+      element.setAttribute('aria-controls', 'file-scroll'); element.tabIndex = tab === active ? 0 : -1;
+      element.querySelector('.file-tab-name').textContent = tab.path.split('/').at(-1);
+      element.querySelector('.file-tab-close').setAttribute('aria-label', `关闭 ${tab.path}`);
+      return element;
+    });
+    const current = [...$('file-tabs').children];
+    if (current.length !== elements.length || current.some((element, index) => element !== elements[index])) $('file-tabs').replaceChildren(...elements);
+    for (const id of tabElements.keys()) if (!tabs.some(tab => tab.id === id)) tabElements.delete(id);
+    $('file-scroll').setAttribute('role', 'tabpanel');
+    if (active) $('file-scroll').setAttribute('aria-labelledby', active.id);
+    else $('file-scroll').removeAttribute('aria-labelledby');
+  }
+
+  function closeTabMenu() {
+    if (!menuOpen) return;
+    menuOpen = false;
+    try { $('file-tab-actions').hidePopover?.(); } catch { /* The menu can already be closed. */ }
+    $('file-tab-actions').hidden = true;
+  }
+
+  function showTabMenu(x, y) {
+    closeTabMenu();
+    const actions = [
+      ['保留文件', pinActive, !active?.preview],
+      ['关闭文件', closeActive, !active],
+      ['关闭其他文件', closeOthers, !active || session.tabs.length < 2],
+      ['关闭右侧文件', closeRight, !active || session.tabs.at(-1) === active],
+      ['重新打开关闭的文件', reopenClosed, !session?.closed.length],
+    ];
+    const menu = $('file-tab-actions');
+    menu.replaceChildren(...actions.map(([label, action, disabled]) => {
+      const button = node('button', '', label); button.type = 'button'; button.disabled = disabled;
+      button.setAttribute('role', 'menuitem');
+      button.addEventListener('click', () => { closeTabMenu(); action(); });
+      return button;
+    }));
+    const rect = $('file-tab-menu').getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(x ?? rect.right - 208, innerWidth - 216))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y ?? rect.bottom + 4, innerHeight - 196))}px`;
+    menu.hidden = false; menuOpen = true;
+    try { menu.showPopover?.(); } catch { /* Older browsers use the positioned menu. */ }
+    menu.querySelector('button:not(:disabled)')?.focus();
+  }
 
   function cancel() {
     previewController?.abort(); changesController?.abort();
@@ -53,32 +145,37 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     scopeVersion++; previewVersion++; changesVersion++;
   }
 
-  function syncContext() {
+  function syncContext({ refresh: shouldRefresh = true } = {}) {
     const cwd = currentCwd();
     $('toggle-files').disabled = !cwd;
-    if (cwd === scope) return;
-    cancel(); scope = cwd; active = null; loaded = null;
+    const key = currentKey();
+    if (key === scopeKey) return;
+    saveActiveView(); closeTabMenu(); cancel(); scope = cwd; scopeKey = key; loaded = null; lines = [];
+    if (!sessions.has(key)) sessions.set(key, { tabs: [], activeId: null, closed: [], recent: [] });
+    session = sessions.get(key); active = session.tabs.find(tab => tab.id === session.activeId) || null;
     if (innerWidth <= 700) showTree(true);
     try { expanded = new Set(JSON.parse(localStorage.getItem(`agents:file-tree:${scope}`) || '[]')); } catch { expanded = new Set(); }
     $('files-root').textContent = scope.split('/').filter(Boolean).at(-1) || scope || '文件';
     $('files-root').title = scope;
-    resetPreview();
+    resetPreview(); renderTabs();
     $('all-file-tree').replaceChildren(); $('changed-file-list').replaceChildren();
     $('changed-files').hidden = true;
-    if (open() && scope) refresh();
+    if (shouldRefresh && open() && scope) refresh();
   }
 
   function toggle(value = !open(), { preview = true } = {}) {
     if (!value) {
-      cancel(); $('files-pane').hidden = true; $('files-backdrop').hidden = true;
+      saveActiveView(); closeTabMenu(); cancel(); loaded = null; lines = [];
+      $('file-content').replaceChildren(); $('files-pane').hidden = true; $('files-backdrop').hidden = true;
       document.body.classList.remove('files-open'); $('toggle-files').setAttribute('aria-expanded', 'false');
       $('toggle-files').focus(); return;
     }
     const wasOpen = open();
-    syncContext(); if (!scope) return;
+    const previousKey = scopeKey;
+    syncContext({ refresh: false }); if (!scope) return;
     $('files-pane').hidden = false; $('files-backdrop').hidden = false;
     document.body.classList.add('files-open'); $('toggle-files').setAttribute('aria-expanded', 'true');
-    if (!wasOpen) {
+    if (!wasOpen || previousKey !== scopeKey) {
       refresh({ preview });
       if (innerWidth <= 700 && !active) showTree(true);
       $('close-files').focus();
@@ -112,6 +209,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       if (entry.staged) button.title += ' · 含已暂存变更';
     }
     button.addEventListener('click', () => openFile(entry.path, { mode }));
+    button.addEventListener('dblclick', () => openFile(entry.path, { mode, preview: false }));
     return button;
   }
 
@@ -176,17 +274,17 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     for (const controller of directoryControllers) controller.abort();
     directoryControllers.clear();
     loadDirectory('', $('all-file-tree')); refreshChanges();
-    if (preview && active) openFile(active.path, { ...active, keepScroll: true });
+    if (preview && active) loadActive();
   }
 
-  function renderLines() {
+  function renderLines({ focusLine = false } = {}) {
     const end = Math.min(lines.length, lineStart + PAGE_LINES);
     const fragment = document.createDocumentFragment();
     for (let index = lineStart; index < end; index++) {
       const text = lines[index];
       const row = node('div', `source-line${loaded?.mode === 'diff' ? text.startsWith('+') && !text.startsWith('+++') ? ' diff-add' : text.startsWith('-') && !text.startsWith('---') ? ' diff-remove' : text.startsWith('@@') ? ' diff-hunk' : '' : ''}`);
       row.dataset.line = String(index + 1);
-      row.classList.toggle('highlight-line', loaded?.mode !== 'diff' && active?.line === index + 1);
+      row.classList.toggle('highlight-line', loaded?.mode !== 'diff' && view()?.line === index + 1);
       const number = node('span', 'source-line-number', String(index + 1)); number.setAttribute('aria-hidden', 'true');
       row.append(number, node('span', 'source-line-text', text || ' ')); fragment.append(row);
     }
@@ -194,16 +292,16 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     $('file-pages').hidden = lines.length <= PAGE_LINES;
     $('file-line-range').textContent = `${lineStart + 1}–${end} / ${lines.length} 行`;
     $('file-prev').disabled = lineStart === 0; $('file-next').disabled = end === lines.length;
-    if (active?.line) $('file-content').querySelector('.highlight-line')?.scrollIntoView({ block: 'center' });
+    if (focusLine && view()?.line) $('file-content').querySelector('.highlight-line')?.scrollIntoView({ block: 'center' });
   }
 
-  function displayFile() {
+  function displayFile({ focusLine = false } = {}) {
     if (!loaded) return;
     $('file-state').textContent = '';
     $('file-content').className = '';
     $('file-pages').hidden = true;
     const { result, mode } = loaded;
-    const markdown = mode === 'source' && /\.(md|markdown)$/i.test(result.path || active.path) && !active.line;
+    const markdown = mode === 'source' && /\.(md|markdown)$/i.test(result.path || active.path);
     $('file-markdown').hidden = !markdown;
     $('file-markdown').textContent = loaded.markdown ? '查看源码' : '预览 Markdown';
     $('file-content').replaceChildren();
@@ -217,39 +315,133 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     } else if (result.kind === 'binary' || result.binary) $('file-state').textContent = '此文件包含二进制内容，暂不提供文本预览。';
     else if (markdown && loaded.markdown) {
       $('file-content').className = 'message-content file-markdown-preview'; renderMarkdown($('file-content'), result.text || '', { cwd: scope, path: active.path });
-    } else renderLines();
+    } else renderLines({ focusLine });
     $('file-truncation').hidden = !result.truncated;
     $('file-truncation').textContent = '内容较大，预览已截断。完整内容保留在项目文件中。';
     if (mode === 'diff' && !result.text && !result.binary && !result.truncated) $('file-state').textContent = '此文件相对 HEAD 没有变更。';
   }
 
-  async function openFile(path, { mode = 'source', line = null, keepScroll = false } = {}) {
-    toggle(true, { preview: false });
-    if (!scope) return;
-    if (innerWidth <= 700) showTree(false);
+  async function loadActive({ focusLine = false, save = true } = {}) {
+    if (!active || !open()) return;
+    if (save) saveActiveView();
+    const tab = active, mode = tab.mode, tabView = view();
+    const path = tab.path, key = scopeKey;
     previewController?.abort();
     const controller = new AbortController(); previewController = controller;
     const version = ++previewVersion, rootVersion = scopeVersion;
-    const scrollTop = keepScroll ? $('file-scroll').scrollTop : 0;
-    active = { path, mode, line };
+    const isCurrent = () => !controller.signal.aborted && version === previewVersion && rootVersion === scopeVersion
+      && key === currentKey() && active === tab && tab.mode === mode && session.tabs.includes(tab) && open();
+    loaded = null; lines = [];
     resetPreview(); $('file-state').textContent = mode === 'diff' ? '正在读取差异…' : '正在读取文件…';
     $('file-title').textContent = path.split('/').at(-1); $('file-title').title = path;
     for (const id of ['file-source', 'file-diff', 'copy-file-path']) $(id).hidden = false;
     $('file-source').setAttribute('aria-pressed', String(mode === 'source')); $('file-diff').setAttribute('aria-pressed', String(mode === 'diff'));
     try {
       const result = await api(`/api/workspace/${mode === 'diff' ? 'diff' : 'file'}?${query(path)}`, { signal: controller.signal });
-      if (controller.signal.aborted || version !== previewVersion || rootVersion !== scopeVersion) return;
-      loaded = { result, mode, markdown: !line };
-      active.path = result.path || path;
-      $('file-title').title = active.path;
+      if (!isCurrent()) return;
+      const resolvedPath = normalizeFilePath(result.path || path, scope);
+      const existing = session.tabs.find(item => item !== tab && item.path === resolvedPath);
+      if (existing) {
+        existing.mode = mode; existing.views[mode] = tabView; existing.preview &&= tab.preview;
+        session.tabs.splice(session.tabs.indexOf(tab), 1); active = existing; session.activeId = existing.id;
+      } else tab.path = resolvedPath;
+      if (resolvedPath !== path) session.recent = session.recent.filter(item => item !== path);
+      rememberFile(resolvedPath); renderTabs();
+      loaded = { result, mode, markdown: tabView.markdown && !tabView.line, tab: active };
+      $('file-title').textContent = resolvedPath.split('/').at(-1); $('file-title').title = resolvedPath;
       lines = (result.text || '').split('\n');
-      lineStart = Math.max(0, Math.floor((Math.min(line || 1, lines.length) - 1) / PAGE_LINES) * PAGE_LINES);
-      displayFile();
-      if (!line) $('file-scroll').scrollTop = scrollTop;
+      lineStart = Math.min(Math.max(0, tabView.lineStart), Math.floor((lines.length - 1) / PAGE_LINES) * PAGE_LINES);
+      displayFile({ focusLine });
+      if (!focusLine) {
+        $('file-scroll').scrollTop = tabView.scrollTop;
+        $('file-scroll').scrollLeft = tabView.scrollLeft;
+      }
     } catch (error) {
-      if (controller.signal.aborted || version !== previewVersion || rootVersion !== scopeVersion) return;
+      if (!isCurrent()) return;
       loaded = null; $('file-state').textContent = error.message; $('file-retry').hidden = false;
+    } finally {
+      if (previewController === controller) previewController = null;
     }
+  }
+
+  async function activateTab(tab) {
+    if (!session?.tabs.includes(tab)) return;
+    closeTabMenu();
+    if (active === tab && (loaded?.tab === tab || previewController && !previewController.signal.aborted)) return;
+    saveActiveView(); active = tab; session.activeId = tab.id;
+    rememberFile(tab.path); renderTabs();
+    if (innerWidth <= 700) showTree(false);
+    return loadActive();
+  }
+
+  async function openFile(path, { mode = 'source', line, keepScroll = false, preview = true } = {}) {
+    if (typeof path !== 'string' || !path) return;
+    toggle(true, { preview: false });
+    if (!scope) return;
+    if (innerWidth <= 700) showTree(false);
+    path = normalizeFilePath(path, scope);
+    mode = mode === 'diff' ? 'diff' : 'source';
+    saveActiveView();
+    let tab = session.tabs.find(item => item.path === path);
+    if (!tab) {
+      tab = { id: `file-tab-${++nextTabId}`, path, mode, preview, views: {} };
+      const temporary = preview ? session.tabs.findIndex(item => item.preview) : -1;
+      if (temporary >= 0) session.tabs.splice(temporary, 1, tab);
+      else session.tabs.push(tab);
+    }
+    if (!preview) tab.preview = false;
+    const sameView = active === tab && tab.mode === mode && (loaded?.tab === tab || previewController && !previewController.signal.aborted);
+    active = tab; tab.mode = mode; session.activeId = tab.id;
+    const tabView = view();
+    if (line !== undefined) {
+      tabView.line = Number.isInteger(line) && line > 0 ? line : null;
+      tabView.lineStart = tabView.line ? Math.floor((tabView.line - 1) / PAGE_LINES) * PAGE_LINES : 0;
+      tabView.scrollTop = 0; tabView.scrollLeft = 0;
+      if (tabView.line) tabView.markdown = false;
+    }
+    rememberFile(path); renderTabs();
+    if (sameView && line === undefined && !keepScroll) return;
+    return loadActive({ focusLine: Boolean(tabView.line && line !== undefined), save: false });
+  }
+
+  function closeTabs(tabs) {
+    if (!session || !tabs.length) return;
+    closeTabMenu(); saveActiveView();
+    const index = session.tabs.indexOf(active), closingActive = tabs.includes(active);
+    for (const tab of tabs) {
+      if (!session.tabs.includes(tab)) continue;
+      session.closed.push({ ...tab, views: Object.fromEntries(Object.entries(tab.views).map(([mode, state]) => [mode, { ...state }])) });
+    }
+    session.closed = session.closed.slice(-20);
+    session.tabs = session.tabs.filter(tab => !tabs.includes(tab));
+    if (closingActive) {
+      previewController?.abort(); previewVersion++; loaded = null; lines = [];
+      active = session.tabs[Math.min(index, session.tabs.length - 1)] || null;
+      session.activeId = active?.id || null;
+      if (active) { rememberFile(active.path); loadActive(); }
+      else resetPreview();
+    }
+    renderTabs();
+  }
+
+  function closeActive() { if (active) closeTabs([active]); }
+  function closeOthers() { if (active) closeTabs(session.tabs.filter(tab => tab !== active)); }
+  function closeRight() { if (active) closeTabs(session.tabs.slice(session.tabs.indexOf(active) + 1)); }
+  function pinActive() { if (active) { active.preview = false; renderTabs(); } }
+
+  async function reopenClosed() {
+    toggle(true, { preview: false });
+    const closed = session?.closed.pop();
+    if (!closed) return;
+    let tab = session.tabs.find(item => item.path === closed.path);
+    if (!tab) { tab = { ...closed, id: `file-tab-${++nextTabId}`, preview: false }; session.tabs.push(tab); }
+    tab.preview = false;
+    return activateTab(tab);
+  }
+
+  function recentFiles() {
+    syncContext();
+    return (session?.recent || []).map(path => ({ path, name: path.split('/').at(-1) }));
   }
 
   function decorateMarkdown(fragment, existingElement, fileContext) {
@@ -295,32 +487,69 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   $('toggle-file-tree').addEventListener('click', () => showTree($('files-pane').classList.contains('tree-hidden')));
   $('refresh-files').addEventListener('click', refresh);
   $('changes-retry').addEventListener('click', refreshChanges);
-  $('file-retry').addEventListener('click', () => active && openFile(active.path, active));
+  $('file-retry').addEventListener('click', () => loadActive());
   $('file-source').addEventListener('click', () => active && openFile(active.path, { mode: 'source' }));
   $('file-diff').addEventListener('click', () => active && openFile(active.path, { mode: 'diff' }));
-  $('file-markdown').addEventListener('click', () => { if (loaded) { loaded.markdown = !loaded.markdown; displayFile(); } });
-  $('file-prev').addEventListener('click', () => { lineStart = Math.max(0, lineStart - PAGE_LINES); renderLines(); $('file-scroll').scrollTop = 0; });
-  $('file-next').addEventListener('click', () => { lineStart += PAGE_LINES; renderLines(); $('file-scroll').scrollTop = 0; });
+  $('file-markdown').addEventListener('click', () => {
+    if (!loaded) return;
+    loaded.markdown = !loaded.markdown; view().markdown = loaded.markdown;
+    if (loaded.markdown) view().line = null;
+    displayFile(); $('file-scroll').scrollTop = 0;
+  });
+  $('file-prev').addEventListener('click', () => { view().line = null; lineStart = Math.max(0, lineStart - PAGE_LINES); renderLines(); $('file-scroll').scrollTop = 0; });
+  $('file-next').addEventListener('click', () => { view().line = null; lineStart += PAGE_LINES; renderLines(); $('file-scroll').scrollTop = 0; });
+  $('file-tab-menu').addEventListener('click', () => { if (menuOpen) closeTabMenu(); else showTabMenu(); });
+  $('file-tabs').addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || !event.target.closest('[role="tab"]')) return;
+    const index = session.tabs.findIndex(tab => tab.id === event.target.closest('[role="tab"]').dataset.tabId);
+    let tab;
+    if (event.key === 'Enter' || event.key === ' ') tab = session.tabs[index];
+    else if (event.key === 'ArrowLeft') tab = session.tabs[(index + session.tabs.length - 1) % session.tabs.length];
+    else if (event.key === 'ArrowRight') tab = session.tabs[(index + 1) % session.tabs.length];
+    else if (event.key === 'Home') tab = session.tabs[0];
+    else if (event.key === 'End') tab = session.tabs.at(-1);
+    else if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault(); closeTabs([session.tabs[index]]); $(active?.id)?.focus(); return;
+    }
+    if (tab) { event.preventDefault(); activateTab(tab); $(tab.id)?.focus(); }
+  });
+  $('file-tab-actions').addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing) return;
+    const buttons = [...$('file-tab-actions').querySelectorAll('button:not(:disabled)')];
+    const index = buttons.indexOf(event.target);
+    let button;
+    if (event.key === 'ArrowDown') button = buttons[(index + 1) % buttons.length];
+    else if (event.key === 'ArrowUp') button = buttons[(index + buttons.length - 1) % buttons.length];
+    else if (event.key === 'Home') button = buttons[0];
+    else if (event.key === 'End') button = buttons.at(-1);
+    if (button) { event.preventDefault(); button.focus(); }
+  });
   $('copy-file-path').addEventListener('click', async () => {
     if (!active) return;
     try { await navigator.clipboard.writeText(active.path.startsWith('/') ? active.path : `${scope}/${active.path}`); showNotice('已复制文件路径。'); }
     catch { showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。'); }
   });
   document.addEventListener('click', event => {
+    if (menuOpen && !$('file-tab-actions').contains(event.target) && !$('file-tab-menu').contains(event.target)) closeTabMenu();
     const anchor = event.target.closest('a[data-local-file]');
     if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault(); openFile(anchor.dataset.localFile, { line: Number(anchor.dataset.fileLine) || null });
   });
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && open() && !document.querySelector('dialog[open]')) { event.preventDefault(); toggle(false); }
+    if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeTabMenu(); $('file-tab-menu').focus(); return; }
+    if (event.key === 'Escape' && open()) { event.preventDefault(); toggle(false); return; }
   });
 
   return {
-    syncContext, openFile, decorateMarkdown,
+    syncContext, openFile, decorateMarkdown, toggle, recentFiles, reopenClosed,
+    closeActive, closeOthers, closeRight, pinActive,
+    toggleTree() { const wasOpen = open(); toggle(true, { preview: false }); showTree(!wasOpen || $('files-pane').classList.contains('tree-hidden')); },
+    hasActiveTab: () => Boolean(active), canReopen: () => Boolean(session?.closed.length),
     handleEvent(message) {
       if (!open() || message.params?.threadId !== context().threadId) return;
       if (message.method === 'turn/completed' || message.method === 'item/completed' && message.params?.item?.type === 'fileChange') {
-        clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { refreshChanges(); if (active?.mode === 'diff') openFile(active.path, { ...active, keepScroll: true }); }, 200);
+        clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { refreshChanges(); if (active?.mode === 'diff') loadActive(); }, 200);
       }
     },
   };

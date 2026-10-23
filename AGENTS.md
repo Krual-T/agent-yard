@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-24 test 已部署最新 main：前端 f7f211ef、后端 2c2317f8；记录运行版本、验收和恢复位置
-- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 以本机 Codex App 为基准持续交付；会话整理、文件预览、计划、队列、分叉与图片已验收，继续命令面板和文件快速打开
+- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 以本机 Codex App 为基准持续交付；命令面板、文件快开与多页签已验收，继续结构化行号和分栏 diff
 - [DARPA 调研与写作协作](wiki/projects/darpa/agent/research-and-writing.md) — 2026-10-23 对标能力精简已合入 main 并部署：主助手清空 Skill，子智能体仅保留 BenchmarkingResearcherSubAgent；保留精简前能力盘点
 - [Worktree 回收盘点与开发规则执行链路](wiki/research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md) — 盘点 DARPA、DATGS、RAG 与 LifeKernel 工作树，记录回收与恢复入口，核实 AGENTS、Skill、Hook 和 Docker 开发规则的执行链路
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->

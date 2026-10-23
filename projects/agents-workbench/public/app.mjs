@@ -4,6 +4,7 @@ import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
 import { createAttachments } from './attachments.mjs';
+import { createCommandMenu } from './command-menu.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -52,6 +53,7 @@ let navigation = null;
 let fileBrowser = null;
 let sessionActions = null;
 let attachments = null;
+let commandMenu = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -256,6 +258,7 @@ function updateControls() {
   fileBrowser?.syncContext();
   sessionActions?.syncContext();
   attachments?.syncContext();
+  commandMenu?.syncContext();
 }
 
 function sessionReady() {
@@ -1328,6 +1331,7 @@ function updateThreadMetadata(thread) {
 navigation = createNavigation({
   $, api, showNotice, selectThread, selectProject, updateThread: updateThreadMetadata,
   forkThread: thread => sessionActions?.fork(thread),
+  openCommands: mode => commandMenu?.open(mode),
   context: () => ({ status, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls }),
   refreshThreads: () => { for (const list of threadLists.values()) list.version++; threadLists.clear(); return ensureThreadLists(); },
   reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
@@ -1349,6 +1353,43 @@ attachments = createAttachments({
   $, showNotice, onChange: updateControls,
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || selectedProject || defaultCwd, busy, loading, supported: status.imageInputSupported === true }),
   openLocal: path => fileBrowser?.openFile(path),
+});
+commandMenu = createCommandMenu({
+  $, api, showNotice,
+  context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threads }),
+  recentFiles: () => fileBrowser?.recentFiles() || [],
+  openThread: thread => navigation.chooseThread(thread),
+  openFile: path => fileBrowser.openFile(path),
+  commands: () => {
+    const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+    const thread = state?.thread || threads.find(thread => thread.id === selectedId);
+    const ready = !busy && !loading && status.connected && streamConnected;
+    const editable = Boolean(thread && !thread.archived && ready);
+    return [
+      { id: 'new', title: '新对话', group: '快捷操作', keywords: ['new chat', 'new task'], shortcut: `${mod} N`, enabled: !busy, run: () => selectProject(selectedProject || defaultCwd) },
+      { id: 'folder', title: '打开文件夹', description: '添加项目', group: '快捷操作', keywords: ['open folder', 'project', '添加项目'], run: openDirectoryPicker },
+      { id: 'find-file', title: '查找文件', group: '快捷操作', keywords: ['file', 'open file', 'search'], shortcut: `${mod} P`, run: () => commandMenu.open('files') },
+      { id: 'find-chat', title: '搜索对话', group: '快捷操作', keywords: ['search chats', 'history', '历史'], run: () => navigation.openSearch() },
+      { id: 'rename', title: '重命名对话', group: '对话', keywords: ['rename chat', '改名'], shortcut: `${mod} Alt R`, enabled: editable, run: () => navigation.openRename(thread) },
+      { id: 'pin', title: thread && navigation.isPinned(thread) ? '取消置顶对话' : '置顶对话', group: '对话', keywords: ['pin chat', 'unpin'], enabled: editable, run: () => navigation.togglePin(thread) },
+      { id: 'copy-link', title: '复制对话链接', group: '对话', keywords: ['copy link'], enabled: Boolean(thread), run: () => navigation.copyLink(thread) },
+      { id: 'fork', title: '分叉对话', group: '对话', keywords: ['fork', 'branch'], enabled: editable, run: () => sessionActions.fork(thread) },
+      { id: 'archive', title: '归档对话', group: '对话', keywords: ['archive chat'], enabled: editable, run: () => navigation.openArchive(thread) },
+      { id: 'stop', title: '停止当前任务', group: '对话', keywords: ['stop', 'interrupt'], enabled: Boolean(ready && state && activeTurn(state)), run: interrupt },
+      { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
+      { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
+      { id: 'files', title: '显示或隐藏文件与变更', group: '面板', keywords: ['files', 'changes', 'diff', '变更文件'], run: () => fileBrowser.toggle() },
+      { id: 'file-tree', title: '显示或隐藏文件树', group: '面板', keywords: ['file tree'], run: () => fileBrowser.toggleTree() },
+      { id: 'close-file', title: '关闭当前文件', group: '面板', keywords: ['close tab'], enabled: Boolean(fileBrowser.hasActiveTab?.()), run: () => fileBrowser.closeActive() },
+      { id: 'reopen-file', title: '重新打开关闭的文件', group: '面板', keywords: ['reopen closed tab'], enabled: Boolean(fileBrowser.canReopen?.()), run: () => fileBrowser.reopenClosed() },
+      ...[...new Map([{ path: defaultCwd, name: '默认目录' }, ...projects].filter(project => project.path).map(project => [project.path, project])).values()].map(project => ({ id: `project:${project.path}`, title: `切换到 ${project.name}`, description: project.path, group: '项目', keywords: ['project', project.name], run: () => selectProject(project.path) })),
+      { id: 'settings', title: '打开设置', group: '配置', keywords: ['settings', 'preferences'], shortcut: `${mod} ,`, run: () => navigation.openSettings() },
+      { id: 'appearance', title: '外观设置', group: '配置', keywords: ['appearance', 'theme', '主题', '字号'], run: () => navigation.openSettings('appearance') },
+      { id: 'shortcuts', title: '键盘快捷键', group: '配置', keywords: ['keyboard shortcuts'], run: () => navigation.openSettings('shortcuts') },
+      { id: 'connection', title: '连接设置', group: '配置', keywords: ['connection', 'status'], run: () => navigation.openSettings('connection') },
+      { id: 'reconnect', title: '重新连接 Codex', group: '应用', keywords: ['reconnect'], run: () => $('reconnect').click() },
+    ];
+  },
 });
 connectEvents();
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);
