@@ -791,6 +791,9 @@ test('initialization and restart snapshots use summary turns and bounded item pa
 test('new unmaterialized threads return empty history without swallowing other RPC errors', async t => {
   const h = await fixture(t);
   const owned = await h.create();
+  const stream = await h.events();
+  h.fake.send({ id: 'unmaterialized-approval', method: 'item/commandExecution/requestApproval', params: { threadId: owned.id, itemId: 'approval' } });
+  const pending = await stream.waitFor(event => event.method === 'workbench/request');
   let message = `thread ${owned.id} is not materialized yet`;
   h.fake.handlers.set('thread/turns/list', (_, { message: request, send }) => {
     send({ id: request.id, error: { code: -32600, message } });
@@ -800,6 +803,8 @@ test('new unmaterialized threads return empty history without swallowing other R
   assert.equal(empty.status, 200);
   assert.deepEqual(empty.value.turns, []);
   assert.equal(empty.value.nextCursor, null);
+  assert.deepEqual(empty.value.requests, [pending.params], 'empty persisted history does not discard live requests');
+  assert.equal(empty.value.requestsRevision, pending.requestsRevision);
   assert.equal(h.fake.calls('thread/items/list').length, 0);
   message = 'a distinct invalid request from the fixture';
   const broken = await h.api(`/api/threads/${owned.id}`);
@@ -834,6 +839,149 @@ test('snapshot cursor excludes trailing deltas and completion sent in the same s
   assert.equal(snapshot.value.turns[0].items[0].text, 'prefixtail', 'item history may be newer than the turn-page cursor');
   assert.equal(item.params.item.text, 'prefixtail');
   assert.equal(completed.params.turn.items[0].text, 'prefixtail');
+});
+
+test('pending status snapshots expose supported request summaries and follow full request events', async t => {
+  const h = await fixture(t);
+  const first = await h.create();
+  const second = await h.create();
+  const stream = await h.events();
+  assert.deepEqual((await h.api('/api/status')).value.pendingRequests, { revision: 0, requests: [] });
+  const inputs = [
+    { id: 'wire-command', method: 'item/commandExecution/requestApproval', params: { threadId: first.id, command: 'private command' } },
+    { id: 'wire-file', method: 'item/fileChange/requestApproval', params: { threadId: first.id, reason: 'private change reason' } },
+    { id: 'wire-question', method: 'item/tool/requestUserInput', params: { threadId: second.id, questions: [{ id: 'private-question', question: 'private question text' }] } },
+    { id: 'wire-unknown', method: 'item/unknown/requestApproval', params: { threadId: first.id, secret: 'private unsupported body' } },
+  ];
+  h.fake.send({ id: 'unobserved', method: inputs[0].method, params: { threadId: 'unobserved-history', command: 'other client' } });
+  for (const input of inputs) h.fake.send(input);
+  const complete = await stream.waitFor(event => event.method === 'workbench/request' && event.params.params.secret);
+  const full = stream.events.filter(event => event.method === 'workbench/request');
+  assert.deepEqual(full.map(event => event.requestsRevision), [1, 2, 3, 4]);
+  const expected = { revision: 4, requests: full.slice(0, 3).map((event, index) => ({
+    id: event.params.id, threadId: inputs[index].params.threadId, kind: index === 2 ? 'question' : 'approval',
+  })) };
+  const status = (await h.api('/api/status')).value;
+  assert.deepEqual(status.pendingRequests, expected);
+  assert.doesNotMatch(JSON.stringify(status.pendingRequests), /private|wire-|command|reason|questions|params/);
+  const snapshotEvent = await stream.waitFor(event => event.method === 'workbench/status' && event.params.pendingRequests?.revision === 4);
+  assert.deepEqual(snapshotEvent.params.pendingRequests, expected);
+  assert.ok(stream.events.indexOf(complete) < stream.events.indexOf(snapshotEvent), 'the full request precedes its summary snapshot');
+  const freshStream = await h.events();
+  assert.deepEqual((await freshStream.waitFor(event => event.method === 'workbench/status')).params.pendingRequests, expected,
+    'an SSE reconnect receives the current global pending baseline');
+  const threadSnapshot = (await h.api(`/api/threads/${first.id}`)).value;
+  assert.deepEqual(threadSnapshot.requests, [full[0].params, full[1].params, full[3].params]);
+  assert.equal(threadSnapshot.requestsRevision, 4);
+  assert.equal((await h.api(`/api/requests/${full[0].params.id}`, { method: 'POST', body: { result: { decision: 'invalid' } } })).status, 400);
+  assert.equal((await h.api(`/api/requests/${full[3].params.id}`, { method: 'POST', body: { result: { decision: 'accept' } } })).status, 422);
+  assert.deepEqual((await h.api('/api/status')).value.pendingRequests, expected, 'rejected answers do not mutate the request revision');
+  assert.equal((await h.api(`/api/requests/${full[0].params.id}`, { method: 'POST', body: { result: { decision: 'accept' } } })).status, 200);
+  const local = await stream.waitFor(event => event.method === 'serverRequest/resolved' && event.params.requestId === full[0].params.id);
+  assert.equal(local.requestsRevision, 5);
+  assert.equal(local.seq, complete.seq, 'a local answer does not advance the upstream event cursor');
+  assert.equal((await freshStream.waitFor(event => event.method === 'serverRequest/resolved')).requestsRevision, 5);
+  const localStatus = await stream.waitFor(event => event.method === 'workbench/status' && event.params.pendingRequests?.revision === 5);
+  assert.ok(stream.events.indexOf(local) < stream.events.indexOf(localStatus));
+  assert.deepEqual(localStatus.params.pendingRequests.requests, expected.requests.slice(1));
+  h.fake.send({ method: 'serverRequest/resolved', params: { threadId: second.id, requestId: inputs[2].id } });
+  const external = await stream.waitFor(event => event.method === 'serverRequest/resolved' && event.params.requestId === full[2].params.id);
+  assert.equal(external.requestsRevision, 6);
+  const externalStatus = await stream.waitFor(event => event.method === 'workbench/status' && event.params.pendingRequests?.revision === 6);
+  assert.deepEqual(externalStatus.params.pendingRequests.requests, [expected.requests[1]]);
+  assert.equal(h.fake.calls('thread/resume').length, 0, 'status snapshots do not subscribe to history or resume threads');
+});
+
+test('pending revisions are sampled with full requests after turn history hydration', async t => {
+  const h = await fixture(t);
+  const owned = await h.create();
+  const stream = await h.events();
+  h.fake.threads.get(owned.id).turns = [fixtureTurn('history-turn')];
+  h.fake.handlers.set('thread/items/list', (params, { send }) => {
+    send({ id: 'during-history-read', method: 'item/fileChange/requestApproval', params: { threadId: owned.id, itemId: 'approval' } });
+    return h.fake.defaultResult('thread/items/list', params);
+  });
+  const snapshot = (await h.api(`/api/threads/${owned.id}`)).value;
+  const pending = await stream.waitFor(event => event.method === 'workbench/request');
+  assert.ok(snapshot.eventCursor < pending.seq, 'the turn page cursor predates the newly observed approval');
+  assert.deepEqual(snapshot.requests, [pending.params]);
+  assert.equal(snapshot.requestsRevision, pending.requestsRevision);
+  assert.equal(snapshot.requestsRevision, 1);
+});
+
+test('competing pages and an external resolution cannot resolve a sending request twice', async t => {
+  const h = await fixture(t);
+  const owned = await h.create();
+  const stream = await h.events();
+  const upstreamId = 'answer-in-flight';
+  h.fake.send({ id: upstreamId, method: 'item/commandExecution/requestApproval', params: { threadId: owned.id } });
+  const pending = await stream.waitFor(event => event.method === 'workbench/request');
+  const originalRespond = h.app.connection.respond.bind(h.app.connection);
+  let release;
+  const callback = new Promise(resolve => { release = resolve; });
+  h.app.connection.respond = async (...args) => { await originalRespond(...args); await callback; };
+  const path = `/api/requests/${pending.params.id}`;
+  const answer = h.api(path, { method: 'POST', body: { result: { decision: 'accept' } } });
+  try {
+    await h.fake.waitFor(message => !message.method && message.id === upstreamId);
+    assert.equal((await h.api(path, { method: 'POST', body: { result: { decision: 'decline' } } })).status, 409);
+    h.fake.send({ method: 'serverRequest/resolved', params: { threadId: owned.id, requestId: upstreamId } });
+    const external = await stream.waitFor(event => event.method === 'serverRequest/resolved');
+    assert.equal(external.requestsRevision, 2);
+    release();
+    assert.equal((await answer).status, 200);
+    assert.deepEqual((await h.api('/api/status')).value.pendingRequests, { revision: 2, requests: [] });
+    assert.equal(stream.events.filter(event => event.method === 'serverRequest/resolved').length, 1);
+    assert.equal(h.fake.messages.filter(message => !message.method && message.id === upstreamId).length, 1);
+  } finally {
+    release();
+    await answer.catch(() => {});
+    h.app.connection.respond = originalRespond;
+  }
+});
+
+test('an uncertain answer retains the same pending identity without publishing a resolution', async t => {
+  const h = await fixture(t);
+  const owned = await h.create();
+  const stream = await h.events();
+  h.fake.send({ id: 'uncertain-answer', method: 'item/fileChange/requestApproval', params: { threadId: owned.id } });
+  const pending = await stream.waitFor(event => event.method === 'workbench/request');
+  const before = (await h.api('/api/status')).value.pendingRequests;
+  h.app.connection.respond = async () => { throw Object.assign(new Error('Fixture send result is unknown'), { status: 502, uncertain: true }); };
+  const answer = await h.api(`/api/requests/${pending.params.id}`, { method: 'POST', body: { result: { decision: 'accept' } } });
+  assert.equal(answer.status, 502);
+  assert.equal(answer.value.error.uncertain, true);
+  assert.deepEqual((await h.api('/api/status')).value.pendingRequests, before);
+  const snapshot = (await h.api(`/api/threads/${owned.id}`)).value;
+  assert.deepEqual(snapshot.requests, [pending.params]);
+  assert.equal(snapshot.requestsRevision, 1);
+  assert.equal(stream.events.some(event => event.method === 'serverRequest/resolved'), false);
+  assert.equal(h.fake.messages.some(message => !message.method && message.id === 'uncertain-answer'), false);
+});
+
+test('disconnect status clears pending before publication and reconnect replaces request identities', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const owned = await h.create();
+  const stream = await h.events();
+  const input = { id: 'reused-after-disconnect', method: 'item/tool/requestUserInput', params: { threadId: owned.id, questions: [] } };
+  h.fake.send(input);
+  const old = await stream.waitFor(event => event.method === 'workbench/request');
+  h.fake.disconnect();
+  const offline = await stream.waitFor(event => event.method === 'workbench/status' && event.params.connected === false);
+  assert.deepEqual(offline.params.pendingRequests, { revision: 2, requests: [] });
+  assert.deepEqual((await h.api('/api/status')).value.pendingRequests, offline.params.pendingRequests);
+  const freshStream = await h.events();
+  assert.deepEqual((await freshStream.waitFor(event => event.method === 'workbench/status')).params.pendingRequests, offline.params.pendingRequests);
+  await h.app.connection.connect();
+  h.fake.send(input);
+  const current = await stream.waitFor(event => event.method === 'workbench/request' && event.requestsRevision > old.requestsRevision);
+  assert.equal(current.requestsRevision, 3);
+  assert.notEqual(current.params.id, old.params.id);
+  const snapshot = (await h.api(`/api/threads/${owned.id}`)).value;
+  assert.deepEqual(snapshot.requests, [current.params]);
+  assert.equal(snapshot.requestsRevision, 3);
+  assert.equal((await h.api(`/api/requests/${old.params.id}`, { method: 'POST', body: { result: { answers: {} } } })).status, 409);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
 });
 
 test('structured questions and approvals validate answers and resolve once', async t => {

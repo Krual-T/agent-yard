@@ -144,6 +144,8 @@ export async function createWorkbench({
 
   const clients = new Set();
   const requests = new Map();
+  // Local answers change pending state without advancing the upstream event cursor.
+  let requestsRevision = 0;
   const resumed = new Map();
   const settings = new Map();
   const operations = new Map();
@@ -238,11 +240,19 @@ export async function createWorkbench({
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
-      requirements: connection.requirements, error: lastStoreError || connection.lastError };
+      requirements: connection.requirements, error: lastStoreError || connection.lastError,
+      pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
+        id: request.id, threadId: request.params.threadId, kind: request.method === 'item/tool/requestUserInput' ? 'question' : 'approval',
+      })) } };
   }
 
-  function publish(method, params, seq = connection.eventCursor) {
-    const frame = `data: ${JSON.stringify({ method, params, seq })}\n\n`;
+  function requestSnapshot(threadId) {
+    return { requestsRevision, requests: [...requests.values()].filter(request => request.params.threadId === threadId).map(publicRequest) };
+  }
+
+  function publish(method, params, seq = connection.eventCursor, requestRevision) {
+    const frame = `data: ${JSON.stringify({ method, params, seq,
+      ...(requestRevision === undefined ? {} : { requestsRevision: requestRevision }) })}\n\n`;
     const bytes = Buffer.byteLength(frame);
     for (const client of clients) {
       // A stalled page recovers from a fresh snapshot instead of growing a queue.
@@ -252,16 +262,19 @@ export async function createWorkbench({
   }
 
   connection.on('status', () => {
+    if (!connection.connected) {
+      requests.clear();
+      requestsRevision++;
+      resumed.clear();
+      settings.clear();
+      operations.clear();
+      confirmedArchives.clear();
+    }
     publish('workbench/status', status());
     if (connection.connected) {
       clearTimeout(reconnectTimer);
       publish('workbench/resync', {});
     } else {
-      requests.clear();
-      resumed.clear();
-      settings.clear();
-      operations.clear();
-      confirmedArchives.clear();
       if (!closing && !reconnectTimer) {
         reconnectTimer = setTimeout(() => {
           reconnectTimer = undefined;
@@ -299,14 +312,18 @@ export async function createWorkbench({
       }
       const request = { id: randomUUID(), upstreamId: message.id, method, params };
       requests.set(request.id, request);
-      publish('workbench/request', publicRequest(request), seq);
+      requestsRevision++;
+      publish('workbench/request', publicRequest(request), seq, requestsRevision);
+      publish('workbench/status', status());
       return;
     }
     if (method === 'serverRequest/resolved') {
       const pending = [...requests.values()].find(value => value.upstreamId === params.requestId);
       if (pending) {
         requests.delete(pending.id);
-        publish(method, { ...params, requestId: pending.id }, seq);
+        requestsRevision++;
+        publish(method, { ...params, requestId: pending.id }, seq, requestsRevision);
+        publish('workbench/status', status());
       }
       return;
     }
@@ -697,14 +714,14 @@ export async function createWorkbench({
       // A live empty thread has no persisted rollout before its first user input.
       if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
       return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
-        eventCursor: connection.eventCursor, requests: [], liveUpdates };
+        eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates };
     }
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
       const items = await itemPage(id, turn.id);
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
     }));
     return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
-      eventCursor: page.eventCursor, requests: [...requests.values()].filter(r => r.params.threadId === id).map(publicRequest), liveUpdates };
+      eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates };
   }
 
   async function listThreads(cwd, cursor, limit = 50, { search = '', archived = false, sort = 'updated_at' } = {}) {
@@ -1153,8 +1170,13 @@ export async function createWorkbench({
         await exclusive('request:' + requestId, async () => {
           if (requests.get(requestId) !== pending) throw error('连接或请求已变化，请刷新会话后处理当前请求。', 409);
           await connection.respond(pending.upstreamId, validateAnswer(pending, body.result));
-          requests.delete(requestId);
-          publish('serverRequest/resolved', { threadId: pending.params.threadId, requestId });
+          // An external resolution or disconnect may arrive before the send callback.
+          if (requests.get(requestId) === pending) {
+            requests.delete(requestId);
+            requestsRevision++;
+            publish('serverRequest/resolved', { threadId: pending.params.threadId, requestId }, connection.eventCursor, requestsRevision);
+            publish('workbench/status', status());
+          }
         });
         return json(200, {});
       }

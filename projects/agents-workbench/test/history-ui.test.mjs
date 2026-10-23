@@ -16,12 +16,14 @@ function block(start, end) {
 const uiCode = [
   block('function draftId(', 'function baseName('),
   block('function renderThreads()', 'function updateStatus('),
+  block('async function refreshStatus()', 'function updateControls()'),
   block('function stopHistoryRefresh(', 'async function selectThread('),
   block('async function selectThread(', 'function updateDirectoryControls('),
   block('async function addProject(', 'async function loadEarlier('),
   block('async function loadEarlier()', 'function openNew()'),
   block('async function createThread(', 'function addRequestText('),
   block('function connectEvents()', 'function resizePrompt()'),
+  block('async function answerRequest(', 'async function implementPlan('),
   block("document.addEventListener('visibilitychange'", "window.addEventListener('keydown'"),
 ].join('\n');
 
@@ -66,7 +68,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   const context = {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
-    historyTimer: null, backgroundReading: false, newSession: null, sessionController: null,
+    historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
@@ -109,6 +111,88 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   return { context, $, calls, notices, storage, timers, edit, entries, event, scheduled, runTimer, documentListeners, windowListeners,
     send: () => vm.runInContext('send({ preventDefault() {} })', context) };
 }
+
+test('a late conversation snapshot from a previous notification stream cannot restore old request cards', async () => {
+  const h = harness();
+  h.context.state = createThreadState('history'); h.context.selectedId = 'history';
+  h.context.state.thread = { id: 'history', name: 'Current' };
+  let generation = 1;
+  h.context.notifications = { generation: () => generation };
+  const previous = deferred();
+  h.context.respond = () => previous.promise;
+  const read = h.context.readCurrent();
+  generation++;
+  h.context.state.requestsRevision = 0;
+  previous.resolve({ thread: { id: 'history', name: 'Stale' }, requestsRevision: 99,
+    requests: [{ id: 'stale', params: { threadId: 'history' } }], turns: [] });
+  await read;
+  assert.equal(h.context.state.thread.name, 'Current');
+  assert.equal(h.context.state.requests.size, 0);
+  assert.equal(h.context.state.requestsRevision, 0);
+});
+
+test('late status responses cannot replace a new notification stream or its pending baseline', async () => {
+  const h = harness();
+  let generation = 1;
+  const received = [];
+  h.context.notifications = { generation: () => generation, updateStatus: (...args) => received.push(args) };
+  const previous = deferred();
+  h.context.respond = () => previous.promise;
+  const read = h.context.refreshStatus();
+  generation++;
+  previous.resolve({ connected: false, pendingRequests: { revision: 99, requests: [] } });
+  await read;
+  assert.equal(h.context.status.connected, true);
+  assert.equal(received.length, 0);
+  const next = { connected: true, pendingRequests: { revision: 0, requests: [] } };
+  h.context.respond = async () => next;
+  await h.context.refreshStatus();
+  assert.equal(received.length, 1);
+  assert.equal(received[0][0], next);
+  assert.equal(received[0][1].source, 'http');
+  assert.equal(received[0][1].generation, 2);
+});
+
+test('conflicting answers reconcile authority without assuming that another page has finished', async () => {
+  for (const stillPending of [true, false]) {
+    const h = harness();
+    const request = { id: 'approval', params: { threadId: 'history' } };
+    h.context.state = createThreadState('history'); h.context.selectedId = 'history';
+    h.context.state.requests.set(request.id, request);
+    const form = new Element('form'), error = new Element('p');
+    const pending = stillPending ? [request] : [];
+    h.context.respond = async path => {
+      if (path === '/api/requests/approval') throw Object.assign(new Error('Request is busy or has changed'), { status: 409 });
+      if (path === '/api/status') return { connected: true, pendingRequests: { revision: 2, requests: pending } };
+      if (path === '/api/threads/history') return { thread: { id: 'history' }, turns: [], requests: pending, requestsRevision: 2 };
+      throw new Error(`Unexpected request: ${path}`);
+    };
+    await h.context.answerRequest(request, { decision: 'accept' }, form, error);
+    assert.equal(h.context.state.requests.has(request.id), stillPending);
+    assert.match(error.textContent, /busy or has changed/);
+    assert.equal(h.calls.filter(call => call.body).length, 1);
+    assert.equal(h.calls.filter(call => !call.body).length, 2);
+  }
+});
+
+test('unknown answer results remain blocked while authority is checked and are never replayed', async () => {
+  const h = harness();
+  const request = { id: 'question', params: { threadId: 'history' } };
+  h.context.state = createThreadState('history'); h.context.selectedId = 'history';
+  h.context.state.requests.set(request.id, request);
+  const form = new Element('form'), error = new Element('p');
+  h.context.respond = async path => {
+    if (path === '/api/requests/question') throw Object.assign(new Error('Connection interrupted'), { uncertain: true });
+    if (path === '/api/status') return { connected: true, pendingRequests: { revision: 1, requests: [request] } };
+    return { thread: { id: 'history' }, turns: [], requests: [request], requestsRevision: 1 };
+  };
+  await h.context.answerRequest(request, { answers: {} }, form, error);
+  assert.equal(form.dataset.uncertain, 'true');
+  assert.match(error.textContent, /回答结果待确认/);
+  assert.equal(h.context.state.requests.size, 1);
+  await h.context.answerRequest(request, { answers: {} }, form, error);
+  assert.equal(h.calls.filter(call => call.body).length, 1);
+});
 
 test('queueing on an external active history preserves polling until a real resume establishes live updates', async () => {
   const h = harness();

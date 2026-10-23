@@ -53,6 +53,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   const media = matchMedia('(prefers-color-scheme: dark)');
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const sortKey = () => preferences.sort === 'created_at' ? 'created_at' : 'updated_at';
+  const notificationPreferences = () => ({ approval: preferences.notifications?.approval !== false, question: preferences.notifications?.question !== false });
   const sorted = entries => [...entries].sort((a, b) => (b[sortKey() === 'created_at' ? 'createdAt' : 'updatedAt'] || 0) - (a[sortKey() === 'created_at' ? 'createdAt' : 'updatedAt'] || 0) || a.id.localeCompare(b.id));
 
   function savePreferences() {
@@ -78,6 +79,18 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       const shortcut = button.querySelector('kbd');
       shortcut.textContent = shortcut.textContent.replace('Ctrl', mod);
     }
+    renderNotificationSettings();
+    context().notifications?.contextChanged();
+  }
+
+  function renderNotificationSettings() {
+    const choices = notificationPreferences();
+    for (const kind of ['approval', 'question']) $('notify-' + kind).setAttribute('aria-checked', String(choices[kind]));
+    const current = context().notifications?.permissionState();
+    const permission = current?.permission;
+    $('notification-permission').textContent = current?.reason || '正在检查通知状态…';
+    $('enable-notifications').hidden = Boolean(current && (!current.supported || ['granted', 'denied'].includes(permission)));
+    $('enable-notifications').disabled = !current?.supported || current.available !== true || current.requesting;
   }
 
   function markRead(thread) {
@@ -97,8 +110,9 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     markRead(thread);
     closeMenu();
     $('search-dialog').close();
+    $('settings-dialog').close();
     updateThread(thread);
-    selectThread(thread.id);
+    return selectThread(thread.id);
   }
 
   function row(thread, { search = false } = {}) {
@@ -129,17 +143,30 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       } else choose(thread);
     });
     const state = node('span', 'thread-status');
-    const running = thread.status?.type === 'active';
+    const pending = context().notifications?.pendingFor(thread.id) || [];
+    const flags = thread.status?.activeFlags || [];
+    const attention = pending.some(request => request.kind === 'question') ? 'question'
+      : pending.some(request => request.kind === 'approval') ? 'approval'
+        : flags.includes('waitingOnApproval') ? 'approval' : flags.includes('waitingOnUserInput') ? 'question' : null;
+    const waiting = Boolean(attention);
+    const running = thread.status?.type === 'active' && attention !== 'question';
     state.classList.toggle('active', running);
-    state.classList.toggle('has-unread', unread(thread));
-    state.title = running ? '正在执行' : unread(thread) ? '未读' : '';
-    if (thread.pinned && !running && !unread(thread)) state.append(icon('pin'));
+    state.classList.toggle('has-unread', !waiting && unread(thread));
+    state.title = running ? '正在执行' : !waiting && unread(thread) ? '未读' : '';
+    state.hidden = waiting && !running;
+    if (thread.pinned && !waiting && !running && !unread(thread)) state.append(icon('pin'));
     const more = node('button', 'thread-more', '⋯');
     more.type = 'button';
     more.setAttribute('aria-label', `${thread.name || '新对话'}的操作`);
     more.setAttribute('aria-haspopup', 'menu');
     more.addEventListener('click', event => { event.stopPropagation(); openMenu(thread, more); });
-    container.append(button, state, more);
+    container.append(button);
+    if (attention === 'approval' || attention === 'question' && thread.id !== context().selectedId) {
+      const badge = node('span', `thread-attention ${attention}`, attention === 'approval' ? '等待批准' : '需要用户输入');
+      badge.title = badge.textContent;
+      container.append(badge);
+    }
+    container.append(state, more);
     if (search && thread.archived) {
       const restore = node('button', 'button restore-thread', '恢复');
       restore.type = 'button';
@@ -152,6 +179,12 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   function renderThreads() {
     const current = context();
     const all = current.threads.filter(thread => !thread.archived);
+    const known = new Set(current.threads.map(thread => thread.id));
+    for (const request of current.notifications?.pendingFor() || []) {
+      if (known.has(request.threadId)) continue;
+      known.add(request.threadId);
+      all.push({ id: request.threadId, name: '待处理对话', status: { type: 'active' } });
+    }
     const pinnedIds = new Set(pinnedThreads.filter(thread => !thread.archived).map(thread => thread.id));
     const fragment = document.createDocumentFragment();
     if (pinnedIds.size) {
@@ -383,7 +416,8 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       if (button.dataset.settingsTab === tab) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
     for (const page of document.querySelectorAll('[data-settings-page]')) page.hidden = page.dataset.settingsPage !== tab;
-    $('settings-page-title').textContent = ({ general: '通用', appearance: '外观', shortcuts: '快捷键', connection: '连接' })[tab];
+    $('settings-page-title').textContent = ({ general: '通用', appearance: '外观', notifications: '通知', shortcuts: '快捷键', connection: '连接' })[tab];
+    if (tab === 'notifications') renderNotificationSettings();
     if (tab === 'connection') {
       const current = context().status;
       const pairs = [['状态', current.connected ? '已连接' : '未连接'], ['默认目录', current.workspace || '—'], ['Codex 版本', current.server?.version || current.server?.userAgent || '—'], ['默认模型', current.defaults?.model || '继承目录配置']];
@@ -422,6 +456,11 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   $('theme').addEventListener('change', () => { preferences.theme = $('theme').value; savePreferences(); applyPreferences(); });
   $('conversation-size').addEventListener('change', () => { preferences.fontSize = Number($('conversation-size').value); savePreferences(); applyPreferences(); });
   $('send-shortcut').addEventListener('change', () => { preferences.sendShortcut = $('send-shortcut').value; savePreferences(); applyPreferences(); context().updateControls(); });
+  for (const kind of ['approval', 'question']) $('notify-' + kind).addEventListener('click', () => {
+    preferences.notifications = { ...notificationPreferences(), [kind]: !notificationPreferences()[kind] };
+    savePreferences(); renderNotificationSettings(); context().notifications?.contextChanged();
+  });
+  $('enable-notifications').addEventListener('click', () => context().notifications?.requestPermission());
   $('thread-sort').addEventListener('change', () => setSort($('thread-sort').value));
   $('default-sort').addEventListener('change', () => setSort($('default-sort').value));
   $('settings-reconnect').addEventListener('click', async () => { $('settings-reconnect').disabled = true; try { await reconnect(); settingsTab('connection'); } finally { $('settings-reconnect').disabled = false; } });
@@ -491,6 +530,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
 
   return {
     renderThreads, refreshSidebar, sortKey, closeMenu, openSearch, openSettings, openRename, openArchive, copyLink, togglePin,
+    notificationPreferences, renderNotificationSettings,
     chooseThread: choose,
     isPinned: thread => Boolean(thread.pinned || pinnedThreads.some(item => item.id === thread.id)),
     toggleSidebar() { if (innerWidth > 700) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); },

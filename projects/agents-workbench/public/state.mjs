@@ -83,7 +83,7 @@ class TextBuffer {
 }
 
 export function createThreadState(id) {
-  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, turnPagesLoaded: false, revision: 0, settingsRevision: 0 };
+  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), requestsRevision: null, nextCursor: null, turnPagesLoaded: false, revision: 0, settingsRevision: 0 };
 }
 
 function turnFor(state, id) {
@@ -165,7 +165,11 @@ export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
   if (prepend || !state.turnPagesLoaded || !previous.length) state.nextCursor = snapshot.nextCursor ?? null;
   state.turnPagesLoaded = true;
   if (!prepend && Array.isArray(snapshot.requests)) {
-    state.requests = new Map(snapshot.requests.map(request => [String(request.id), request]));
+    const versioned = typeof snapshot.requestsRevision === 'number';
+    if (!versioned || typeof state.requestsRevision !== 'number' || snapshot.requestsRevision >= state.requestsRevision) {
+      state.requests = new Map(snapshot.requests.map(request => [String(request.id), request]));
+      state.requestsRevision = versioned ? snapshot.requestsRevision : null;
+    }
   }
   state.revision++;
   return state;
@@ -196,7 +200,8 @@ export function mergeItemsPage(state, turnId, page, { prepend = false } = {}) {
 export function replayAfterSnapshot(state, events, eventCursor) {
   for (const event of events) {
     const terminal = event.method === 'item/completed' || event.method === 'turn/completed';
-    if (!terminal && typeof eventCursor === 'number' && typeof event.seq === 'number' && event.seq <= eventCursor) continue;
+    const versionedRequest = (event.method === 'workbench/request' || event.method === 'serverRequest/resolved') && typeof event.requestsRevision === 'number';
+    if (!terminal && !versionedRequest && typeof eventCursor === 'number' && typeof event.seq === 'number' && event.seq <= eventCursor) continue;
     applyEvent(state, event);
   }
   return state;
@@ -211,6 +216,10 @@ export function applyEvent(state, event) {
   const { method, params = {} } = event;
   const threadId = eventThreadId(event);
   if (threadId && threadId !== state.id) return false;
+  if ((method === 'workbench/request' || method === 'serverRequest/resolved') && typeof event.requestsRevision === 'number') {
+    if (typeof state.requestsRevision === 'number' && event.requestsRevision <= state.requestsRevision) return false;
+    state.requestsRevision = event.requestsRevision;
+  }
   if (method === 'workbench/request') {
     state.requests.set(String(params.id), params);
     state.revision++;

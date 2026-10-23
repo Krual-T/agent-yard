@@ -10,6 +10,7 @@
   --line:#e8e8e8;
   --strong:#252525;
   --on-strong:#fff;
+  --blue:#386fab;
   --sidebar-width:275px;
   --message-size:15px;
   background:var(--surface);
@@ -29,7 +30,8 @@
   --strong:#f0f0f0;
   --on-strong:#202020;
   --green:#77cbb2;
-  --amber:#d3b77b
+  --amber:#d3b77b;
+  --blue:#8ab4e8
 }
 body,.main { background:var(--surface); color:var(--text) }
 .sidebar { width:clamp(240px,var(--sidebar-width),calc(100vw - 320px)); flex-basis:clamp(240px,var(--sidebar-width),calc(100vw - 320px)); padding:20px 10px 12px; background:var(--surface-muted); border-color:var(--line); position:relative }
@@ -74,8 +76,13 @@ body,.main { background:var(--surface); color:var(--text) }
 .thread-row:hover .thread-more,.thread-row:focus-within .thread-more { opacity:1 }
 .thread-status { width:12px; height:12px; display:flex; align-items:center; justify-content:center; color:var(--faint); flex-shrink:0 }
 .thread-status.active::before,.thread-status.has-unread::before { content:""; display:block; width:6px; height:6px; background:var(--green); border-radius:50% }
-.thread-status.active::before { box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 12%,transparent) }
+.thread-status.active::before { width:10px; height:10px; border:1.5px solid var(--muted); border-right-color:transparent; background:transparent; animation:thread-spin 1s linear infinite }
+@keyframes thread-spin { to { transform:rotate(360deg) } }
+@media (prefers-reduced-motion:reduce) { .thread-status.active::before { animation:none } }
 .thread-status .nav-icon { width:12px; height:12px }
+.thread-attention { flex-shrink:0; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:999px; padding:3px 7px; font-size:10px; line-height:1.4 }
+.thread-attention.approval { color:var(--green); background:color-mix(in srgb,var(--green) 20%,transparent) }
+.thread-attention.question { color:var(--blue); background:color-mix(in srgb,var(--blue) 15%,transparent) }
 .thread-row:hover .thread-status:not(.active):not(.has-unread) { opacity:0 }
 .pinned-group .thread-entry { padding-left:10px }
 .section-label { padding:5px 10px 7px; color:var(--muted); font-size:11px; font-weight:500 }
@@ -149,6 +156,12 @@ kbd { font-family:inherit; color:var(--muted); font-size:11px }
 .setting-row>div { min-width:0 }
 .setting-row p { margin-top:6px; font-size:11px; color:var(--muted); line-height:1.6 }
 .setting-row select { max-width:175px; min-height:32px; border:1px solid var(--line); border-radius:6px; background:var(--surface); padding:5px 7px; font-size:12px }
+.setting-switch { width:34px; height:20px; padding:2px; border-radius:12px; background:var(--line); flex-shrink:0; position:relative }
+.setting-switch::after { content:""; position:absolute; inset:-12px -5px }
+.setting-switch::before { content:""; display:block; width:16px; height:16px; border-radius:50%; background:var(--surface); box-shadow:0 1px 3px #0002; transform:translateX(0) }
+.setting-switch[aria-checked="true"] { background:var(--strong) }
+.setting-switch[aria-checked="true"]::before { background:var(--on-strong); transform:translateX(14px) }
+.notification-access .button { flex-shrink:0; white-space:nowrap }
 .settings-note { color:var(--muted); font-size:11px; line-height:1.9; margin-top:21px }
 .shortcut-row { display:flex; justify-content:space-between; gap:20px; padding:16px 0; border-bottom:1px solid var(--line); font-size:12px }
 .shortcut-row kbd { white-space:nowrap }
@@ -191,6 +204,7 @@ kbd { font-family:inherit; color:var(--muted); font-size:11px }
   .settings-header { margin-bottom:7px }
   .setting-row { gap:10px; align-items:flex-start; flex-direction:column; padding:17px 0 }
   .setting-row select { max-width:100%; width:100%; min-height:36px }
+  .setting-row:has(.setting-switch) { flex-direction:row; align-items:center }
   .search-dialog { margin-top:25px; max-height:calc(100dvh - 50px) }
   .search-results { max-height:calc(100dvh - 245px) }
   .search-input-row input { font-size:16px }

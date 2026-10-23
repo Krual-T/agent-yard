@@ -85,3 +85,68 @@ test('collaboration mode settings stay attributed to their thread through snapsh
   assert.equal(state.thread.collaborationMode, 'default');
   assert.equal(Object.hasOwn(state.thread, 'developer_instructions'), false);
 });
+
+const request = (id, threadId = 'thread') => ({ id, method: 'item/commandExecution/requestApproval', params: { threadId } });
+const requested = (value, requestsRevision, seq) => ({ method: 'workbench/request', params: value, requestsRevision, seq });
+const resolved = (id, requestsRevision, seq, threadId = 'thread') => ({ method: 'serverRequest/resolved', params: { threadId, requestId: id }, requestsRevision, seq });
+
+test('a later local resolution sharing the snapshot event cursor removes its approval', () => {
+  const state = createThreadState('thread');
+  mergeSnapshot(state, { turns: [], requests: [request('approval')], requestsRevision: 3, eventCursor: 9 });
+  replayAfterSnapshot(state, [resolved('approval', 4, 9)], 9);
+  assert.equal(state.requests.size, 0);
+  assert.equal(state.requestsRevision, 4);
+  assert.equal(applyEvent(state, requested(request('approval'), 3, 10)), false);
+  assert.equal(state.requests.size, 0, 'a delayed original request cannot resurrect a resolved approval');
+});
+
+test('request replay follows its own revision when the turn cursor is newer', () => {
+  const state = createThreadState('thread');
+  mergeSnapshot(state, { thread: { id: 'thread', model: 'snapshot' }, turns: [], requests: [], requestsRevision: 2, eventCursor: 20 });
+  replayAfterSnapshot(state, [requested(request('approval'), 3, 19), update('thread', { model: 'stale' }, 19)], 20);
+  assert.deepEqual([...state.requests.keys()], ['approval']);
+  assert.equal(state.thread.model, 'snapshot', 'ordinary thread events still use the turn snapshot cursor');
+  replayAfterSnapshot(state, [resolved('approval', 4, 19)], 20);
+  assert.equal(state.requests.size, 0);
+  assert.equal(state.requestsRevision, 4);
+});
+
+test('a delayed request snapshot cannot restore a resolved request or remove a newer one', () => {
+  const state = createThreadState('thread');
+  const stale = { turns: [], requests: [request('old')], requestsRevision: 2 };
+  mergeSnapshot(state, stale);
+  applyEvent(state, resolved('old', 3));
+  applyEvent(state, requested(request('new'), 4));
+  mergeSnapshot(state, stale);
+  assert.deepEqual([...state.requests.keys()], ['new']);
+  assert.equal(state.requestsRevision, 4);
+  mergeSnapshot(state, { turns: [], requests: [], requestsRevision: 9 }, { prepend: true });
+  assert.deepEqual([...state.requests.keys()], ['new'], 'an older history page does not reconcile current requests');
+  assert.equal(state.requestsRevision, 4);
+  mergeSnapshot(state, { turns: [], requests: [{ ...request('new'), params: { threadId: 'thread', command: 'current details' } }], requestsRevision: 4 });
+  assert.equal(state.requests.get('new').params.command, 'current details', 'an equally current snapshot may restore request details');
+});
+
+test('foreign request versions and duplicate resolutions do not advance the thread request state', () => {
+  const state = createThreadState('thread');
+  mergeSnapshot(state, { turns: [], requests: [request('approval')], requestsRevision: 2 });
+  assert.equal(applyEvent(state, requested(request('foreign', 'other'), 100)), false);
+  assert.equal(applyEvent(state, resolved('approval', 101, undefined, 'other')), false);
+  assert.equal(state.requestsRevision, 2);
+  assert.equal(applyEvent(state, resolved('approval', 3)), true);
+  const revision = state.revision;
+  assert.equal(applyEvent(state, resolved('approval', 3)), false);
+  assert.equal(state.revision, revision);
+  assert.equal(state.requestsRevision, 3);
+});
+
+test('unversioned request snapshots and replay retain the legacy event cursor behavior', () => {
+  const state = createThreadState('thread');
+  mergeSnapshot(state, { turns: [], requests: [request('existing')] });
+  replayAfterSnapshot(state, [resolved('existing', undefined, 10), requested(request('stale'), undefined, 9), requested(request('fresh'), undefined, 11)], 10);
+  assert.deepEqual([...state.requests.keys()], ['existing', 'fresh']);
+  applyEvent(state, resolved('existing'));
+  assert.deepEqual([...state.requests.keys()], ['fresh']);
+  mergeSnapshot(state, { turns: [], requests: [] });
+  assert.equal(state.requests.size, 0);
+});

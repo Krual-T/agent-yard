@@ -57,7 +57,7 @@ function harness() {
   $('file-reference-picker').hidden = true;
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
-    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
+    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null, notifications: null,
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
@@ -102,6 +102,45 @@ function fileDraft(h, items) {
     select(nextItems) { selected = { scope: h.context.draftId(), items: nextItems }; h.context.updateControls(); },
   };
 }
+
+test('a resync requested while a previous pass is waiting runs after that pass settles', async () => {
+  const h = harness();
+  const first = deferred();
+  let reads = 0;
+  h.context.readCurrent = async () => { if (++reads === 1) await first.promise; };
+  h.context.respond = async () => ({ connected: true });
+  const initial = h.context.resync();
+  await tick();
+  await h.context.resync();
+  await h.context.resync();
+  assert.equal(reads, 1);
+  first.resolve();
+  await initial;
+  assert.equal(reads, 2);
+  assert.equal(h.context.resyncPending, false);
+  assert.equal(h.context.resyncAgain, false);
+});
+
+test('authoritative disconnection clears cards, stale status cannot reconnect controls, and a new stream accepts a fresh server revision', () => {
+  const h = harness();
+  h.context.state = createThreadState('old'); h.context.selectedId = 'old';
+  h.context.state.requests.set('old-request', { id: 'old-request' });
+  h.context.state.requestsRevision = 9;
+  h.context.updateStatus({ connected: false, pendingRequests: { revision: 10, requests: [] } });
+  assert.equal(h.context.state.requests.size, 0);
+  assert.equal(h.context.state.requestsRevision, 10);
+  h.context.updateStatus({ connected: true, pendingRequests: { revision: 9, requests: [{ id: 'old-request' }] } });
+  assert.equal(h.context.status.connected, false);
+  assert.equal(h.context.status.pendingRequests.revision, 10);
+  h.context.connectEvents();
+  h.context.events.onopen();
+  assert.equal(h.context.state.requestsRevision, null);
+  h.context.events.onmessage({ data: JSON.stringify({ method: 'workbench/status', params: {
+    connected: true, pendingRequests: { revision: 0, requests: [] },
+  } }) });
+  assert.equal(h.context.status.connected, true);
+  assert.equal(h.context.status.pendingRequests.revision, 0);
+});
 
 test('new conversations use the exact directory model and effort while unchanged settings inherit on create', async () => {
   const h = harness();
