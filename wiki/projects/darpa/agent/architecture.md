@@ -1,11 +1,20 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Agent 角色边界、37 个工具展示、材料阅读器及八项 UI 优化；后续修复继续使用 agent-ui-polish 工作树"
+description: "Agent 角色边界、工具展示与材料阅读器；2026-10-23 附件上传无反馈排查：前端未挂载 Toaster，实际请求响应待确认"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-attachment-upload-symptom-20261023
+    resource: conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060
+    author: human:tang-shaokun
+  - id: attachment-toast-provider-inspection-20261023
+    resource: git://darpa_fullstack/be5aee7b1fa499d4e03d3e1410593a1abc38e85f/frontend/app/providers.tsx
+    author: process:codex
+  - id: attachment-upload-diagnosis-20261023
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis
+    author: process:codex
   - id: owner-subagent-expert-icons-20261021
     resource: conversation://codex/01a15eb3-fc9c-71c2-af1d-5bede8ce7b6a
     author: human:tang-shaokun
@@ -214,6 +223,14 @@ sources:
 | 会话展示层 | 助手说明与后续工具构成执行段；每个 turn/revision 完整结束时自动收起本轮过程一次，按展示规则保留用户消息与最后执行段；连续工具超过 3 个单独折叠，进行中摘要循环轮换 |
 
 智能体实例来自现有 agents 与历史委派关联，不依赖工具行挂载；当前状态只读 agents，旧子时间线不覆盖新一轮状态。工具调用结束与智能体任务结束分别表达，等待超时不显示为任务成功，停止处理中与确认停止区分。
+
+### 附件上传无反馈排查（2026-10-23）
+
+汤少坤反馈选择附件后没有任何反应，文件后缀“应该是 `.md`”，要求由子智能体排查。[本轮会话](conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060)
+
+子智能体核对远程 main 及运行环境，确认 `frontend/hooks/use-agent-chat.ts` 在上传失败时调用 `toast.error()`；`frontend/components/ui/sonner.tsx` 定义了 `Toaster`，全站却没有挂载该组件。因此上传失败的提示不可见，最小修复点是 `frontend/app/providers.tsx` 的全局 Provider。普通 UTF-8 Markdown 已通过后端内容校验，前后端 multipart 字段也一致。[排查记录](command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis)
+
+本次具体失败原因仍待确认：现有允许读取的日志没有这次请求，尚缺浏览器是否发出 `POST /api/agent/attachments`、状态码及响应体。本轮只诊断，未修改前端或服务。
 
 ### 对话与工作区八项 UI 优化（2026-10-21）
 
