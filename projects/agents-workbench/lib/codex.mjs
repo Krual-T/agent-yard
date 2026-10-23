@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { createConnection } from 'node:net';
 import WebSocket from 'ws';
 
 export class RpcError extends Error {
@@ -35,7 +36,9 @@ export class CodexConnection extends EventEmitter {
   }
 
   async open() {
-    const socket = new WebSocket(`ws+unix://${this.socketPath}:/`, { handshakeTimeout: 8_000 });
+    const socket = new WebSocket('ws://localhost/', {
+      createConnection: () => createConnection({ path: this.socketPath }), handshakeTimeout: 8_000,
+    });
     this.socket = socket;
     socket.on('message', data => this.receive(data));
     socket.on('error', error => { this.lastError = error.message; });

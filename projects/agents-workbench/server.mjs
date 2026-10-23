@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve, isAbsolute, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { CodexConnection, RpcError } from './lib/codex.mjs';
+import { hostTools, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -177,6 +178,23 @@ export async function createWorkbench({
     const threadId = params.threadId || params.thread?.id;
     if (!threadId || (!threads.has(threadId) && !opened.has(threadId))) return;
     if (message.id != null) {
+      if (method === 'item/tool/call' && params.namespace === 'codex_app' && params.tool === 'set_thread_title') {
+        const socket = connection.socket;
+        (async () => {
+          let result;
+          try {
+            const renamed = await setThreadTitle(connection, threadId, params.arguments);
+            result = { success: true, contentItems: [{ type: 'inputText', text: JSON.stringify(renamed) }] };
+          } catch (cause) {
+            result = { success: false, contentItems: [{ type: 'inputText', text: JSON.stringify({
+              error: cause.message, uncertain: cause.uncertain === true,
+            }) }] };
+          }
+          // Server request IDs belong to the connection that delivered them.
+          if (socket === connection.socket && connection.connected) await connection.respond(message.id, result);
+        })().catch(() => {});
+        return;
+      }
       const request = { id: randomUUID(), upstreamId: message.id, method, params };
       requests.set(request.id, request);
       publish('workbench/request', publicRequest(request), seq);
@@ -193,6 +211,11 @@ export async function createWorkbench({
     if (method === 'turn/started' || method === 'turn/completed') {
       const thread = threads.get(threadId) || discovered.get(threadId);
       if (thread) thread.updatedAt = Math.floor(Date.now() / 1000);
+      if (threads.has(threadId)) save().catch(() => {});
+    }
+    if (method === 'thread/name/updated') {
+      const thread = threads.get(threadId) || discovered.get(threadId);
+      if (thread) thread.name = params.threadName?.trim() || '新对话';
       if (threads.has(threadId)) save().catch(() => {});
     }
     const visible = params.item ? { ...params, item: limitedItem(params.item) } : { ...params };
@@ -399,6 +422,7 @@ export async function createWorkbench({
         const canonical = await directoryPath(body.cwd || workspace);
         if (body.model && !connection.models.some(model => model.id === body.model)) throw error('当前实例未列出该模型。');
         const result = await connection.request('thread/start', { cwd: canonical, sandbox: 'workspace-write', approvalPolicy: 'on-request',
+          dynamicTools: hostTools,
           ...(body.model ? { model: body.model } : {}) }, { mutating: true });
         const thread = threadMetadata(result.thread);
         threads.set(thread.id, thread);
@@ -438,6 +462,7 @@ export async function createWorkbench({
             if (action === 'turns') {
               if (body.clientUserMessageId != null && (typeof body.clientUserMessageId !== 'string' || body.clientUserMessageId.length > 128)) throw error('消息标识无效。');
               const result = await connection.request('turn/start', { threadId: id, input: input(body.text),
+                additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
                 ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
               const metadata = threads.get(id) || discovered.get(id);
               if (metadata.name === '新对话') metadata.name = body.text.trim().replace(/\s+/g, ' ').slice(0, 48);

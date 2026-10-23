@@ -83,6 +83,20 @@ export async function createFakeCodex(root) {
         }
         return { thread: { ...thread, turns: [] } };
       }
+      case 'thread/name/set': {
+        const thread = threads.get(params.threadId);
+        if (!thread) {
+          const error = new Error('Thread not found');
+          error.code = -32600;
+          throw error;
+        }
+        thread.name = params.name;
+        for (const socket of webSockets.clients) {
+          if (socket.readyState === WebSocket.OPEN) send({ method: 'thread/name/updated',
+            params: { threadId: thread.id, threadName: thread.name } }, socket);
+        }
+        return {};
+      }
       case 'thread/turns/list': return {
         data: [...(threads.get(params.threadId)?.turns || [])].reverse().map(turn => params.itemsView === 'summary'
           ? { ...turn, items: [], itemsView: 'summary' } : turn),

@@ -105,6 +105,11 @@ function rawHttp(base, path, { method = 'GET', headers = {}, body } = {}) {
   });
 }
 
+function titleCall(id, threadId, args, overrides = {}) {
+  return { id, method: 'item/tool/call', params: { threadId, turnId: 'title-turn', callId: id,
+    namespace: 'codex_app', tool: 'set_thread_title', arguments: args, ...overrides } };
+}
+
 test('the default workspace is the home directory and AGENTS_WORKSPACE overrides it', async t => {
   const previous = process.env.AGENTS_WORKSPACE;
   try {
@@ -379,6 +384,7 @@ test('saved history IDs are validated by read and every read-only route avoids r
   assert.ok(h.fake.calls('thread/read').some(call => call.params.threadId === history.id && call.params.includeTurns === false));
   assert.equal(h.fake.calls('thread/resume').length, 0);
   assert.equal(h.fake.calls('turn/start').length, 0);
+  assert.equal(h.fake.calls('thread/name/set').length, 0);
   assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before);
   const invalidThreads = [
     fixtureThread('source-only-child', h.workspace, { source: { subAgent: 'review' } }),
@@ -416,6 +422,19 @@ test('sending, steering, or interrupting discovered history resumes only the req
     assert.equal(result.status, 200, JSON.stringify(result.value));
   }
   assert.deepEqual(h.fake.calls('thread/resume').map(call => call.params), actions.map(([action]) => ({ threadId: `history-${action}`, excludeTurns: true })));
+  const started = h.fake.calls('turn/start')[0].params;
+  assert.deepEqual(started.input, [{ type: 'text', text: actions[0][1].text, text_elements: [] }]);
+  assert.equal(started.clientUserMessageId, 'history-client-id');
+  assert.deepEqual(Object.keys(started).sort(), ['additionalContext', 'clientUserMessageId', 'input', 'threadId']);
+  const context = started.additionalContext['agents-workbench-host'];
+  assert.equal(context.kind, 'application');
+  assert.ok(context.value.includes(h.fake.socketPath));
+  assert.ok(context.value.includes("'--thread-id' 'history-turns'"));
+  assert.match(context.value, /scripts\/set-thread-title\.mjs/);
+  assert.match(context.value, /codex_app.*set_thread_title/);
+  assert.ok(h.fake.calls('turn/steer').every(call => !Object.hasOwn(call.params, 'additionalContext')));
+  assert.ok(h.fake.calls('turn/interrupt').every(call => !Object.hasOwn(call.params, 'additionalContext')));
+  assert.equal(h.fake.calls('thread/name/set').length, 0, 'host context does not rename a thread by itself');
   assert.equal((await h.api('/api/threads/history-turns/steer', { method: 'POST', body: { text: 'one more instruction', turnId: 'existing-turn' } })).status, 200);
   assert.equal(h.fake.calls('thread/resume').length, actions.length, 'a confirmed resume is reused for this connection');
   assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before, 'acting on history does not register it as a workbench-created thread');
@@ -520,12 +539,158 @@ test('unknown and subagent threads are rejected while unopened history events re
   assert.equal(h.fake.calls('turn/start').length + h.fake.calls('turn/steer').length + h.fake.calls('turn/interrupt').length, 0);
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: privateThread.id, turnId: 't', itemId: 'unopened', delta: 'private fixture text' } });
   h.fake.send({ id: 'private-question', method: 'item/tool/requestUserInput', params: { threadId: privateThread.id, questions: [] } });
+  h.fake.send(titleCall('private-title', privateThread.id, { title: 'Must remain unopened' }));
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: owned.id, itemId: 'visible', delta: 'visible fixture text' } });
   await stream.waitFor(event => event.params.itemId === 'visible');
   assert.equal(stream.events.some(event => JSON.stringify(event).includes('private fixture text')), false);
   assert.equal(stream.events.some(event => event.method === 'workbench/request' && event.params.params.threadId === privateThread.id), false);
   assert.equal((await h.api('/api/requests/private-question', { method: 'POST', body: { result: { answers: {} } } })).status, 409);
+  assert.equal(h.fake.calls('thread/name/set').length, 0);
+  assert.equal(h.fake.messages.some(message => !message.method && message.id === 'private-title'), false);
   assert.ok(h.fake.calls('thread/list').length > 0, 'history metadata is discovered without opening its body');
+});
+
+test('the host title tool changes the Codex name, broadcasts it, and persists it across restart', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const owned = await h.create();
+  const stream = await h.events();
+  const title = '🛠️ AGENTS · 验证真实标题';
+  h.fake.send(titleCall('rename-owned', owned.id, { title: `  ${title}  `, threadId: owned.id }));
+  const reply = await h.fake.waitFor(message => !message.method && message.id === 'rename-owned');
+  assert.deepEqual(reply.result, { success: true, contentItems: [{ type: 'inputText', text: JSON.stringify({ threadId: owned.id, title }) }] });
+  assert.deepEqual(h.fake.calls('thread/name/set').map(call => call.params), [{ threadId: owned.id, name: title }]);
+  assert.equal(h.fake.threads.get(owned.id).name, title);
+  await stream.waitFor(event => event.method === 'thread/name/updated' && event.params.threadName === title);
+  assert.equal(stream.events.some(event => event.method === 'workbench/request'), false, 'automatic host operations never open an approval card');
+  assert.deepEqual((await h.api(`/api/threads/${owned.id}`)).value.requests, []);
+  await h.restart(); // Shutdown drains the atomic registry write triggered by the name event.
+  const stored = JSON.parse(await readFile(join(h.dataDir, 'threads.json'), 'utf8'));
+  assert.equal(stored.find(thread => thread.id === owned.id).name, title);
+  const restored = await h.events();
+  h.fake.disconnect();
+  await restored.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  assert.equal((await h.api('/api/threads')).value.threads.find(thread => thread.id === owned.id).name, title,
+    'the persisted name is available even when Codex cannot refresh metadata');
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('host title validation rejects invalid arguments and cross-thread targets before sending an RPC', async t => {
+  const h = await fixture(t);
+  const owned = await h.create();
+  const other = await h.create();
+  const stream = await h.events();
+  const invalid = [null, [], 'title', {}, { title: 42 }, { title: '' }, { title: '  ' },
+    { title: 'a\nb' }, { title: 'a\tb' }, { title: 'a\0b' }, { title: 'x'.repeat(201) },
+    { title: 'valid', extra: true }, { title: 'valid', threadId: other.id }];
+  for (const [index, args] of invalid.entries()) {
+    const id = `invalid-title-${index}`;
+    h.fake.send(titleCall(id, owned.id, args));
+    const reply = await h.fake.waitFor(message => !message.method && message.id === id);
+    assert.equal(reply.result.success, false, id);
+    assert.equal(reply.result.contentItems.length, 1);
+    assert.equal(reply.result.contentItems[0].type, 'inputText');
+    const failure = JSON.parse(reply.result.contentItems[0].text);
+    assert.equal(typeof failure.error, 'string');
+    assert.equal(failure.uncertain, false);
+  }
+  assert.equal(h.fake.calls('thread/name/set').length, 0);
+  assert.equal(h.fake.threads.get(owned.id).name, null);
+  assert.equal(h.fake.threads.get(other.id).name, null);
+  assert.equal(stream.events.some(event => event.method === 'workbench/request'), false);
+  for (const [id, overrides] of [['foreign-namespace', { namespace: 'another_host' }], ['another-tool', { tool: 'another_tool' }]]) {
+    h.fake.send(titleCall(id, owned.id, { title: 'not a host title call' }, overrides));
+    const request = (await stream.waitFor(event => event.method === 'workbench/request' && event.params.params.callId === id)).params;
+    assert.equal(request.method, 'item/tool/call', 'unrecognized tools keep the existing request path');
+    assert.equal(request.params.callId, id);
+  }
+  assert.equal((await h.api(`/api/threads/${owned.id}`)).value.requests.length, 2);
+  assert.equal(h.fake.calls('thread/name/set').length, 0);
+});
+
+test('an opened historical thread can use the host title tool without resuming or local registration', async t => {
+  const h = await fixture(t);
+  const history = fixtureThread('history-with-title-tool', h.workspace, { source: 'cli', name: 'Before' });
+  h.fake.threads.set(history.id, history);
+  assert.equal((await h.api(`/api/threads/${history.id}`)).status, 200);
+  const stream = await h.events();
+  h.fake.send(titleCall('rename-history', history.id, { title: 'After' }));
+  const reply = await h.fake.waitFor(message => !message.method && message.id === 'rename-history');
+  assert.equal(reply.result.success, true);
+  await stream.waitFor(event => event.method === 'thread/name/updated' && event.params.threadName === 'After');
+  assert.equal((await h.api(`/api/threads/${history.id}`)).value.thread.name, 'After');
+  assert.equal(h.fake.threads.get(history.id).name, 'After');
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+  assert.equal((await readdir(h.dataDir)).includes('threads.json'), false);
+  assert.equal(stream.events.some(event => event.method === 'workbench/request'), false);
+});
+
+for (const failure of ['rejection', 'timeout']) {
+  test(`a host title ${failure} reports failure without claiming that the rename succeeded`, async t => {
+    const h = await fixture(t, { rpcTimeout: 150 });
+    const owned = await h.create();
+    h.fake.handlers.set('thread/name/set', params => {
+      if (failure === 'timeout') {
+        h.fake.defaultResult('thread/name/set', params); // The name was written, but its acknowledgment was lost.
+        return NO_REPLY;
+      }
+      const error = new Error('Fixture name storage unavailable');
+      error.code = -32010;
+      throw error;
+    });
+    h.fake.send(titleCall(`rename-${failure}`, owned.id, { title: 'Requested name' }));
+    const reply = await h.fake.waitFor(message => !message.method && message.id === `rename-${failure}`);
+    assert.equal(reply.result.success, false);
+    const result = JSON.parse(reply.result.contentItems[0].text);
+    assert.equal(result.uncertain, failure === 'timeout');
+    if (failure === 'rejection') assert.equal(result.error, 'Fixture name storage unavailable');
+    else assert.match(result.error, /待确认/);
+    assert.equal(h.fake.threads.get(owned.id).name, failure === 'timeout' ? 'Requested name' : null);
+    assert.equal(h.fake.calls('thread/name/set').length, 1, 'rename operations are not retried automatically');
+    assert.deepEqual((await h.api(`/api/threads/${owned.id}`)).value.requests, []);
+  });
+}
+
+test('a late host-tool failure from a closed connection cannot answer a reused request ID', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const owned = await h.create();
+  const stream = await h.events();
+  let releaseFailure;
+  const gate = new Promise(resolve => { releaseFailure = resolve; });
+  t.after(() => releaseFailure());
+  let failureReady;
+  const failed = new Promise(resolve => { failureReady = resolve; });
+  const request = h.app.connection.request.bind(h.app.connection);
+  let firstRename = true;
+  let delayed;
+  h.app.connection.request = (...args) => {
+    const pending = request(...args);
+    if (args[0] !== 'thread/name/set' || !firstRename) return pending;
+    firstRename = false;
+    delayed = pending.catch(async cause => {
+      failureReady();
+      await gate; // Hold the old operation's completion until another connection uses the same upstream ID.
+      throw cause;
+    });
+    return delayed;
+  };
+  h.fake.handlers.set('thread/name/set', params => params.name === 'Old connection' ? NO_REPLY : h.fake.defaultResult('thread/name/set', params));
+  h.fake.send(titleCall('reused-title-id', owned.id, { title: 'Old connection' }));
+  await h.fake.waitForCall('thread/name/set');
+  h.fake.disconnect();
+  await failed;
+  await stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  assert.equal((await h.api('/api/connect', { method: 'POST', body: {} })).status, 200);
+  h.fake.send(titleCall('reused-title-id', owned.id, { title: 'New connection' }));
+  const reply = await h.fake.waitFor(message => !message.method && message.id === 'reused-title-id');
+  assert.equal(reply.result.success, true);
+  assert.deepEqual(JSON.parse(reply.result.contentItems[0].text), { threadId: owned.id, title: 'New connection' });
+  releaseFailure();
+  await assert.rejects(delayed);
+  await h.api('/api/status'); // Let the old tool handler finish before checking for an unwanted second answer.
+  assert.equal(h.fake.messages.filter(message => !message.method && message.id === 'reused-title-id').length, 1);
+  assert.equal(h.fake.calls('thread/name/set').length, 2, 'the old operation is not replayed during reconnect');
+  assert.equal(h.fake.threads.get(owned.id).name, 'New connection');
+  assert.equal(stream.events.some(event => event.method === 'workbench/request'), false);
 });
 
 test('initialization and restart snapshots use summary turns and bounded item pages', async t => {
@@ -535,7 +700,22 @@ test('initialization and restart snapshots use summary turns and bounded item pa
   assert.ok(h.fake.messages.findIndex(message => message.method === 'initialized') < h.fake.messages.findIndex(message => message.method === 'model/list'));
   assert.deepEqual((await h.api('/api/status')).value.models, [{ id: 'fixture-model', displayName: 'Fixture model', isDefault: true }]);
   const owned = await h.create({ model: 'fixture-model' });
-  assert.deepEqual(h.fake.calls('thread/start')[0].params, { cwd: owned.cwd, sandbox: 'workspace-write', approvalPolicy: 'on-request', model: 'fixture-model' });
+  const { dynamicTools, ...configuration } = h.fake.calls('thread/start')[0].params;
+  assert.deepEqual(configuration, { cwd: owned.cwd, sandbox: 'workspace-write', approvalPolicy: 'on-request', model: 'fixture-model' });
+  assert.equal(dynamicTools.length, 1);
+  assert.equal(dynamicTools[0].type, 'namespace');
+  assert.equal(dynamicTools[0].name, 'codex_app');
+  assert.equal(dynamicTools[0].tools.length, 1);
+  const titleTool = dynamicTools[0].tools[0];
+  assert.equal(titleTool.type, 'function');
+  assert.equal(titleTool.name, 'set_thread_title');
+  assert.equal(titleTool.deferLoading, false);
+  assert.deepEqual(titleTool.inputSchema.required, ['title']);
+  assert.equal(titleTool.inputSchema.additionalProperties, false);
+  assert.equal(titleTool.inputSchema.properties.title.type, 'string');
+  assert.equal(titleTool.inputSchema.properties.title.minLength, 1);
+  assert.equal(titleTool.inputSchema.properties.title.maxLength, 200);
+  assert.equal(titleTool.inputSchema.properties.threadId.type, 'string');
   const turn = id => fixtureTurn(id, [agentItem(`item-${id}`, id)]);
   h.fake.threads.get(owned.id).turns = [turn('t1'), turn('t2'), turn('t3')];
   h.fake.handlers.set('thread/turns/list', params => params.cursor === 'older'
