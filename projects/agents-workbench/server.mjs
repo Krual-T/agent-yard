@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir, rename, realpath, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, realpath, stat, readdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join, resolve, isAbsolute, sep } from 'node:path';
+import { basename, dirname, join, resolve, isAbsolute, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { CodexConnection, RpcError } from './lib/codex.mjs';
@@ -25,6 +25,19 @@ function threadMetadata(thread) {
     createdAt: thread.createdAt || Math.floor(Date.now() / 1000), updatedAt: thread.updatedAt || Math.floor(Date.now() / 1000) };
 }
 function publicRequest({ id, method, params }) { return { id, method, params }; }
+
+async function directoryPath(path) {
+  if (typeof path !== 'string' || !isAbsolute(path)) throw error('请指定已存在的绝对目录。');
+  try {
+    const canonical = await realpath(path);
+    if (!(await stat(canonical)).isDirectory()) throw error('所选路径必须是文件夹。');
+    return canonical;
+  } catch (cause) {
+    if (cause.code === 'ENOENT' || cause.code === 'ENOTDIR') throw error('目录不存在。', 404);
+    if (cause.code === 'EACCES' || cause.code === 'EPERM') throw error('没有访问该目录的权限。', 403);
+    throw cause;
+  }
+}
 
 async function readJson(request) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || '')) {
@@ -61,15 +74,22 @@ export async function createWorkbench({
 } = {}) {
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   const registryPath = join(dataDir, 'threads.json');
-  workspace ||= join(dataDir, 'workspace');
-  await mkdir(workspace, { recursive: true });
-  workspace = await realpath(workspace);
+  const projectsPath = join(dataDir, 'projects.json');
+  workspace = await directoryPath(workspace || homedir());
   const connection = new CodexConnection(socketPath, { timeout: rpcTimeout });
   const threads = new Map();
+  const projects = new Map();
   try {
     const stored = JSON.parse(await readFile(registryPath, 'utf8'));
     if (!Array.isArray(stored) || stored.some(t => !t?.id || !t?.cwd)) throw error('会话登记文件格式无效。');
     for (const thread of stored) threads.set(thread.id, thread);
+  } catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
+  try {
+    const stored = JSON.parse(await readFile(projectsPath, 'utf8'));
+    if (!Array.isArray(stored) || stored.some(project => typeof project?.path !== 'string' || !isAbsolute(project.path) || typeof project?.name !== 'string')) {
+      throw error('项目登记文件格式无效。');
+    }
+    for (const project of stored) projects.set(project.path, project);
   } catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
 
   const clients = new Set();
@@ -90,6 +110,23 @@ export async function createWorkbench({
     });
     writes = task;
     task.catch(cause => { lastStoreError = cause.message; publish('workbench/storageError', { message: '会话列表保存失败：' + cause.message }); });
+    return task;
+  }
+
+  function addProject(path) {
+    const task = writes.catch(() => {}).then(async () => {
+      const existing = projects.get(path);
+      if (existing) return { project: existing, created: false };
+      const project = { path, name: basename(path) || path };
+      try {
+        await writeFile(projectsPath + '.tmp', JSON.stringify([...projects.values(), project], null, 2) + '\n', { mode: 0o600 });
+        await rename(projectsPath + '.tmp', projectsPath);
+      } catch (cause) { throw error('项目列表保存失败：' + cause.message, 500); }
+      projects.set(path, project);
+      publish('workbench/projects', { projects: [...projects.values()] });
+      return { project, created: true };
+    });
+    writes = task;
     return task;
   }
 
@@ -263,14 +300,37 @@ export async function createWorkbench({
         await connection.connect();
         return json(200, status());
       }
+      if (path === '/api/projects' && method === 'GET') return json(200, { projects: [...projects.values()] });
+      if (path === '/api/projects' && method === 'POST') {
+        const body = await readJson(request);
+        const canonical = await directoryPath(body?.path);
+        const result = await addProject(canonical);
+        return json(result.created ? 201 : 200, { project: result.project });
+      }
+      if (path === '/api/directories' && method === 'GET') {
+        const canonical = await directoryPath(url.searchParams.get('path') || workspace);
+        const showHidden = url.searchParams.get('showHidden') === '1';
+        const entries = await readdir(canonical, { withFileTypes: true }).catch(cause => {
+          if (cause.code === 'EACCES' || cause.code === 'EPERM') throw error('没有读取该目录的权限。', 403);
+          if (cause.code === 'ENOENT' || cause.code === 'ENOTDIR') throw error('目录不存在。', 404);
+          throw cause;
+        });
+        const directories = await Promise.all(entries.filter(entry => showHidden || !entry.name.startsWith('.')).map(async entry => {
+          const path = join(canonical, entry.name);
+          if (entry.isDirectory() || (entry.isSymbolicLink() && await stat(path).then(info => info.isDirectory(), () => false))) {
+            return { name: entry.name, path };
+          }
+          return null;
+        }));
+        const parent = dirname(canonical);
+        return json(200, { path: canonical, parent: parent === canonical ? null : parent,
+          entries: directories.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true })) });
+      }
       if (path === '/api/threads' && method === 'GET') return json(200, { threads: [...threads.values()].sort((a, b) => b.updatedAt - a.updatedAt) });
       if (path === '/api/threads' && method === 'POST') {
         ready();
         const body = await readJson(request);
-        const cwd = body.cwd || workspace;
-        if (typeof cwd !== 'string' || !isAbsolute(cwd)) throw error('请指定已存在的绝对工作目录。');
-        const canonical = await realpath(cwd).catch(() => { throw error('工作目录不存在。'); });
-        if (!(await stat(canonical)).isDirectory()) throw error('工作目录必须是文件夹。');
+        const canonical = await directoryPath(body.cwd || workspace);
         if (body.model && !connection.models.some(model => model.id === body.model)) throw error('当前实例未列出该模型。');
         const result = await connection.request('thread/start', { cwd: canonical, sandbox: 'workspace-write', approvalPolicy: 'on-request',
           ...(body.model ? { model: body.model } : {}) }, { mutating: true });

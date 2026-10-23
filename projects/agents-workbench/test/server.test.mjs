@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { get, request as httpRequest } from 'node:http';
 import { EventEmitter } from 'node:events';
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { createWorkbench } from '../server.mjs';
 import { agentItem, commandItem, createFakeCodex, fixtureTurn, itemEntry, NO_REPLY } from './fake-codex.mjs';
 
@@ -45,17 +45,21 @@ async function eventsAt(base) {
   };
 }
 
-async function fixture(t, options = {}) {
+async function fixture(t, { offline = false, ...options } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'agents-backend-'));
   const fake = await createFakeCodex(root);
   const dataDir = join(root, 'data');
+  const workspace = join(root, 'workspace');
+  await mkdir(workspace);
   const streams = new Set();
   let app;
   let base;
   async function start() {
-    app = await createWorkbench({ socketPath: fake.socketPath, dataDir, reconnectDelay: 10, ...options });
+    app = await createWorkbench({ socketPath: offline ? join(root, 'not-running.sock') : fake.socketPath,
+      dataDir, workspace, reconnectDelay: offline ? 60_000 : 10, ...options });
     base = await app.listen(0);
-    await app.connection.connect();
+    if (offline) await app.connection.connect().catch(() => {});
+    else await app.connection.connect();
   }
   t.after(async () => {
     for (const stream of streams) stream.close();
@@ -65,7 +69,7 @@ async function fixture(t, options = {}) {
   });
   await start();
   return {
-    root, dataDir, fake,
+    root, dataDir, workspace, fake,
     get app() { return app; },
     get base() { return base; },
     async restart() {
@@ -100,6 +104,178 @@ function rawHttp(base, path, { method = 'GET', headers = {}, body } = {}) {
     request.end(body);
   });
 }
+
+test('the default workspace is the home directory and AGENTS_WORKSPACE overrides it', async t => {
+  const previous = process.env.AGENTS_WORKSPACE;
+  try {
+    delete process.env.AGENTS_WORKSPACE;
+    const defaults = await fixture(t, { offline: true, workspace: undefined });
+    assert.equal((await defaults.api('/api/status')).value.workspace, await realpath(homedir()));
+    const override = join(defaults.root, 'environment-workspace');
+    await mkdir(override);
+    process.env.AGENTS_WORKSPACE = override;
+    const configured = await fixture(t, { offline: true, workspace: undefined });
+    assert.equal((await configured.api('/api/status')).value.workspace, await realpath(override));
+    assert.equal(defaults.fake.messages.length + configured.fake.messages.length, 0);
+  } finally {
+    if (previous === undefined) delete process.env.AGENTS_WORKSPACE;
+    else process.env.AGENTS_WORKSPACE = previous;
+  }
+});
+
+test('offline directory navigation shows only folders and directory links, with hidden folders opt-in', async t => {
+  const h = await fixture(t, { offline: true });
+  const alpha = join(h.workspace, 'alpha');
+  const file = join(h.workspace, 'readme.txt');
+  await Promise.all(['alpha', 'zeta', '.hidden'].map(name => mkdir(join(h.workspace, name))));
+  await writeFile(file, 'File contents must never be returned by the directory browser.');
+  await Promise.all([
+    symlink(alpha, join(h.workspace, 'alpha-link'), 'dir'),
+    symlink(file, join(h.workspace, 'file-link')),
+    symlink(join(h.workspace, 'missing'), join(h.workspace, 'broken-link')),
+  ]);
+  const listing = await h.api('/api/directories');
+  assert.equal(listing.status, 200);
+  assert.deepEqual(listing.value, { path: await realpath(h.workspace), parent: dirname(h.workspace),
+    entries: ['alpha', 'alpha-link', 'zeta'].map(name => ({ name, path: join(h.workspace, name) })) });
+  const hidden = await h.api('/api/directories?showHidden=1');
+  assert.deepEqual(hidden.value.entries.map(entry => entry.name), ['.hidden', 'alpha', 'alpha-link', 'zeta']);
+  const linked = await h.api('/api/directories?path=' + encodeURIComponent(join(h.workspace, 'alpha-link')));
+  assert.deepEqual(linked.value, { path: alpha, parent: h.workspace, entries: [] });
+  const root = await h.api('/api/directories?path=%2F');
+  assert.equal(root.status, 200);
+  assert.equal(root.value.parent, null);
+  assert.equal(h.fake.messages.length, 0, 'directory navigation does not call Codex');
+});
+
+test('offline project registration canonicalizes aliases, publishes committed projects, and is idempotent', async t => {
+  const h = await fixture(t, { offline: true });
+  const projectPath = join(h.root, '项目 A');
+  const alias = join(h.root, 'shortcut');
+  await mkdir(projectPath);
+  await symlink(projectPath, alias, 'dir');
+  assert.equal((await h.api('/api/status')).value.connected, false);
+  assert.deepEqual((await h.api('/api/projects')).value, { projects: [] });
+  const stream = await h.events();
+  const created = await h.api('/api/projects', { method: 'POST', body: { path: alias + '/.' } });
+  const project = { path: await realpath(projectPath), name: '项目 A' };
+  assert.equal(created.status, 201);
+  assert.deepEqual(created.value, { project });
+  const event = await stream.waitFor(event => event.method === 'workbench/projects' && event.params.projects.some(value => value.path === project.path));
+  assert.deepEqual(event.params.projects, [project]);
+  assert.deepEqual(JSON.parse(await readFile(join(h.dataDir, 'projects.json'), 'utf8')), event.params.projects);
+  const retries = await Promise.all([projectPath, alias].map(path => h.api('/api/projects', { method: 'POST', body: { path } })));
+  assert.ok(retries.every(result => result.status === 200));
+  assert.ok(retries.every(result => JSON.stringify(result.value) === JSON.stringify({ project })));
+  assert.deepEqual((await h.api('/api/projects')).value.projects, [project]);
+  await h.restart();
+  assert.deepEqual((await h.api('/api/projects')).value.projects, [project]);
+  assert.equal((await h.api('/api/projects', { method: 'POST', body: { path: alias } })).status, 200);
+  assert.equal(h.fake.messages.length, 0, 'offline project registration never opens a model session');
+});
+
+test('project and directory APIs reject invalid paths without reaching Codex', async t => {
+  const h = await fixture(t, { offline: true });
+  const file = join(h.root, 'ordinary-file');
+  await writeFile(file, 'fixture');
+  for (const [path, status] of [['relative/path', 400], [file, 400], [join(h.root, 'missing'), 404], [join(file, 'child'), 404]]) {
+    const project = await h.api('/api/projects', { method: 'POST', body: { path } });
+    assert.equal(project.status, status, `project: ${path}`);
+    assert.equal(typeof project.value.error.message, 'string');
+    assert.equal((await h.api('/api/directories?path=' + encodeURIComponent(path))).status, status, `directory: ${path}`);
+  }
+  for (const body of [{}, { path: null }, { path: 42 }, { path: '' }, null]) {
+    assert.equal((await h.api('/api/projects', { method: 'POST', body })).status, 400);
+  }
+  assert.equal((await h.api('/api/projects', { method: 'POST', rawBody: '{}' , headers: { 'Content-Type': 'text/plain' } })).status, 415);
+  assert.deepEqual((await h.api('/api/projects')).value.projects, []);
+  assert.equal(h.fake.messages.length, 0);
+});
+
+test('concurrent project additions and thread saves survive restart without losing metadata', async t => {
+  const h = await fixture(t);
+  const paths = Array.from({ length: 8 }, (_, index) => join(h.workspace, `project-${index}`));
+  await Promise.all(paths.map(path => mkdir(path)));
+  const alias = join(h.root, 'first-project-link');
+  await symlink(paths[0], alias, 'dir');
+  const additions = [...paths, alias, paths[0]].map(path => h.api('/api/projects', { method: 'POST', body: { path } }));
+  const creations = [h.create(), h.create({ cwd: paths[0] }), h.create({ cwd: paths[1] })];
+  await Promise.all([...additions, ...creations]);
+  const results = await Promise.all(additions);
+  assert.deepEqual(results.filter(result => result.value.project?.path === paths[0]).map(result => result.status).sort(), [200, 200, 201]);
+  assert.equal(results.filter(result => result.status === 201).length, paths.length);
+  const before = (await h.api('/api/projects')).value.projects;
+  assert.equal(before.length, paths.length);
+  assert.deepEqual(new Set(before.map(project => project.path)), new Set(paths));
+  const threads = await Promise.all(creations);
+  await h.restart();
+  assert.deepEqual((await h.api('/api/projects')).value.projects, before, 'persisted addition order is stable');
+  assert.deepEqual(JSON.parse(await readFile(join(h.dataDir, 'projects.json'), 'utf8')), before);
+  const restored = (await h.api('/api/threads')).value.threads;
+  assert.deepEqual(new Map(restored.map(thread => [thread.id, thread.cwd])), new Map(threads.map(thread => [thread.id, thread.cwd])));
+  assert.equal((await stat(join(h.dataDir, 'projects.json'))).mode & 0o777, 0o600);
+  assert.equal((await readdir(h.dataDir)).some(name => name.endsWith('.tmp')), false);
+  assert.equal(h.fake.calls('thread/start').length, threads.length);
+});
+
+test('project persistence failure leaves memory unchanged and a retry can commit', async t => {
+  const h = await fixture(t, { offline: true });
+  const projectPath = join(h.root, 'retry-project');
+  const registryPath = join(h.dataDir, 'projects.json');
+  await mkdir(projectPath);
+  await mkdir(registryPath); // An occupied destination makes the atomic replacement fail on every user account.
+  const stream = await h.events();
+  const failed = await h.api('/api/projects', { method: 'POST', body: { path: projectPath } });
+  assert.equal(failed.status, 500);
+  assert.equal(typeof failed.value.error.message, 'string');
+  assert.deepEqual((await h.api('/api/projects')).value.projects, []);
+  await rm(registryPath, { recursive: true });
+  const retried = await h.api('/api/projects', { method: 'POST', body: { path: projectPath } });
+  assert.equal(retried.status, 201);
+  const event = await stream.waitFor(event => event.method === 'workbench/projects');
+  assert.deepEqual(event.params.projects, [retried.value.project]);
+  assert.equal(stream.events.filter(event => event.method === 'workbench/projects').length, 1);
+  await h.restart();
+  assert.deepEqual((await h.api('/api/projects')).value.projects, [retried.value.project]);
+  assert.equal((await h.api('/api/projects', { method: 'POST', body: { path: projectPath } })).status, 200);
+});
+
+test('adding projects preserves old thread records and new threads use the selected canonical cwd', async t => {
+  const h = await fixture(t);
+  const legacyPath = join(h.root, 'legacy-workspace');
+  const alias = join(h.root, 'legacy-link');
+  await mkdir(legacyPath);
+  await symlink(legacyPath, alias, 'dir');
+  const old = await h.create({ cwd: legacyPath });
+  const original = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  await h.restart();
+  assert.deepEqual((await h.api('/api/projects')).value.projects, []);
+  assert.equal((await h.api(`/api/threads/${old.id}`)).status, 200);
+  assert.equal((await h.api('/api/projects', { method: 'POST', body: { path: alias } })).status, 201);
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), original, 'adding a project does not migrate or rewrite old thread records');
+  const selected = await h.create({ cwd: alias });
+  assert.equal(selected.cwd, legacyPath);
+  assert.equal(h.fake.calls('thread/start').at(-1).params.cwd, legacyPath);
+  assert.equal((await h.api(`/api/threads/${selected.id}/turns`, { method: 'POST', body: { text: 'project scoped input' } })).status, 200);
+  assert.equal(h.fake.calls('turn/start').at(-1).params.threadId, selected.id);
+  const defaults = await h.create();
+  assert.equal(defaults.cwd, h.workspace);
+  assert.equal((await h.api('/api/threads')).value.threads.find(thread => thread.id === old.id).cwd, legacyPath);
+});
+
+test('a temporarily missing project remains registered and new threads report its missing directory', async t => {
+  const h = await fixture(t);
+  const projectPath = join(h.root, 'temporarily-missing');
+  await mkdir(projectPath);
+  const added = await h.api('/api/projects', { method: 'POST', body: { path: projectPath } });
+  assert.equal(added.status, 201);
+  await rm(projectPath, { recursive: true });
+  const count = h.fake.calls('thread/start').length;
+  assert.equal((await h.api('/api/threads', { method: 'POST', body: { cwd: projectPath } })).status, 404);
+  assert.equal(h.fake.calls('thread/start').length, count);
+  await h.restart();
+  assert.deepEqual((await h.api('/api/projects')).value.projects, [added.value.project]);
+});
 
 test('only registered threads can be read, operated on, or published to browsers', async t => {
   const h = await fixture(t);

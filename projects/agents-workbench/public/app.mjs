@@ -1,6 +1,6 @@
 import { marked } from '/vendor/marked.js';
 import DOMPurify from '/vendor/purify.js';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, OUTPUT_LIMIT } from './state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
 const MAX_TURNS = 24;
@@ -10,8 +10,12 @@ const ITEM_PAGE_STEP = 40;
 let status = { connected: false, workspace: '', models: [] };
 let streamConnected = false;
 let threads = [];
+let projects = [];
+let projectsVersion = 0;
 let state = null;
 let selectedId = null;
+let selectedProject = '';
+let selectionVersion = 0;
 let viewStart = 0;
 let latestWindow = true;
 let pinned = true;
@@ -27,6 +31,11 @@ let listTimer = null;
 let resyncPending = false;
 let defaultModel = '';
 let defaultCwd = '';
+let directoryPath = '';
+let directoryParent = null;
+let directoryController;
+let directoryLoading = false;
+let addingProject = false;
 const turnNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
@@ -40,13 +49,15 @@ function node(tag, className, text) {
 
 function storageGet(key) { try { return sessionStorage.getItem(key); } catch { return null; } }
 function storageSet(key, value) { try { value ? sessionStorage.setItem(key, value) : sessionStorage.removeItem(key); } catch {} }
-function draftKey(id = selectedId) { return `agents:draft:${id || 'new'}`; }
+function draftId(id = selectedId, project = selectedProject) { return id || `project:${project || defaultCwd}`; }
+function draftKey(id = selectedId, project = selectedProject) { return `agents:draft:${draftId(id, project)}`; }
 function saveDraft() {
-  drafts.set(selectedId || 'new', $('prompt').value);
+  if (!selectedId && !selectedProject) return;
+  drafts.set(draftId(), $('prompt').value);
   storageSet(draftKey(), $('prompt').value);
 }
 function restoreDraft() {
-  $('prompt').value = drafts.get(selectedId || 'new') ?? storageGet(draftKey()) ?? '';
+  $('prompt').value = drafts.get(draftId()) ?? storageGet(draftKey()) ?? '';
   resizePrompt();
 }
 function baseName(path = '') { return path.replace(/\/$/, '').split('/').pop() || path; }
@@ -90,18 +101,50 @@ function markdown(element, text) {
 
 function renderThreads() {
   const fragment = document.createDocumentFragment();
-  for (const thread of threads) {
-    const button = node('button', `thread-entry${thread.id === selectedId ? ' selected' : ''}`);
-    button.type = 'button';
-    button.dataset.threadId = thread.id;
-    if (thread.id === selectedId) button.setAttribute('aria-current', 'page');
-    button.title = `${thread.name || '新对话'}\n${thread.cwd || ''}`;
-    button.append(node('strong', '', thread.name || '新对话'), node('small', '', baseName(thread.cwd)));
-    button.addEventListener('click', () => selectThread(thread.id));
-    fragment.append(button);
+  for (const group of groupThreads(threads, projects, defaultCwd)) {
+    const section = node('section', 'project-group');
+    const header = node('div', 'project-header');
+    if (group.path) {
+      const button = node('button', `project-entry${!selectedId && selectedProject === group.path ? ' selected' : ''}`);
+      button.type = 'button';
+      button.dataset.projectPath = group.path;
+      button.title = group.path;
+      button.append(node('span', 'folder-icon', group.isDefault ? '⌂' : '▱'), node('strong', '', group.name));
+      if (!selectedId && selectedProject === group.path) button.setAttribute('aria-current', 'page');
+      button.addEventListener('click', () => selectProject(group.path));
+      const create = node('button', 'icon-button project-new', '+');
+      create.type = 'button';
+      create.title = `在${group.name}中新建对话`;
+      create.setAttribute('aria-label', create.title);
+      create.addEventListener('click', () => selectProject(group.path));
+      header.append(button, create);
+    } else header.append(node('span', 'other-heading', group.name));
+    section.append(header);
+    for (const thread of group.threads) {
+      const button = node('button', `thread-entry${thread.id === selectedId ? ' selected' : ''}`);
+      button.type = 'button';
+      button.dataset.threadId = thread.id;
+      if (thread.id === selectedId) button.setAttribute('aria-current', 'page');
+      button.title = `${thread.name || '新对话'}\n${thread.cwd || ''}`;
+      button.append(node('strong', '', thread.name || '新对话'));
+      if (!group.path) button.append(node('small', '', baseName(thread.cwd)));
+      button.addEventListener('click', () => selectThread(thread.id));
+      section.append(button);
+    }
+    if (!group.threads.length && group.path === selectedProject) section.append(node('p', 'project-empty', '发送消息，开始第一段对话。'));
+    fragment.append(section);
   }
-  if (!threads.length) fragment.append(node('p', 'sidebar-empty', '你的对话会显示在这里。'));
   $('thread-list').replaceChildren(fragment);
+}
+
+async function refreshProjects() {
+  const version = ++projectsVersion;
+  try {
+    const result = await api('/api/projects');
+    if (version !== projectsVersion) return;
+    projects = result.projects || [];
+    renderThreads();
+  } catch (error) { if (version === projectsVersion) showNotice(`项目列表读取失败：${error.message}`); }
 }
 
 async function refreshThreads() {
@@ -123,6 +166,7 @@ function updateStatus(next) {
   $('connection-label').textContent = status.connected && streamConnected ? 'Codex 已连接' : status.connected ? '事件连接中' : 'Codex 未连接';
   $('connection-error').hidden = !status.error;
   $('connection-error').textContent = typeof status.error === 'string' ? status.error : status.error?.message || '';
+  renderThreads();
   updateControls();
 }
 
@@ -143,15 +187,16 @@ function updateControls() {
   $('composer-hint').textContent = active ? '运行中，可补充要求 · Enter 发送' : 'Enter 发送，Shift + Enter 换行';
   $('send-status').textContent = busy ? '正在提交…' : loading ? '正在同步…' : '';
   $('new-thread').disabled = busy;
-  $('context').disabled = busy;
-  $('create-thread').disabled = !status.connected || !streamConnected || busy;
+  $('context').disabled = busy || Boolean(selectedId);
+  $('create-thread').disabled = busy;
   const title = state?.thread?.name || threads.find(thread => thread.id === selectedId)?.name || (selectedId ? '新对话' : '新对话');
   $('thread-title').textContent = title;
   document.title = `${title} · AGENTS`;
-  const cwd = state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || defaultCwd;
+  const cwd = state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd;
   $('thread-cwd').textContent = cwd || '';
   $('context-name').textContent = baseName(cwd) || '工作目录';
-  $('context').title = selectedId ? `工作目录：${cwd}\n点击新建另一段对话` : '设置新对话的工作目录和模型';
+  $('context').title = selectedId ? `工作目录：${cwd}` : '设置这段新对话的模型';
+  $('welcome-project').textContent = cwd ? `在 ${cwd} 中开始一段对话` : '描述目标，把执行交给 Codex。';
   const model = state?.thread?.model || defaultModel;
   $('model-name').textContent = status.models?.find(candidate => candidate.id === model)?.displayName || model || '';
   $('model-name').hidden = !model;
@@ -425,9 +470,13 @@ function menu(open) {
 async function selectThread(id) {
   if (selectedId === id) { menu(false); return; }
   saveDraft();
+  selectionVersion++;
   loadController?.abort();
   selectedId = id;
+  const cwd = threads.find(thread => thread.id === id)?.cwd;
+  if (cwd) selectedProject = cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd;
   storageSet('agents:selected', id);
+  storageSet('agents:selection', JSON.stringify({ type: 'thread', id }));
   state = createThreadState(id);
   viewStart = 0;
   latestWindow = true;
@@ -440,6 +489,133 @@ async function selectThread(id) {
   menu(false);
   renderThreads();
   await readCurrent({ resetWindow: true });
+}
+
+function selectProject(path) {
+  if (!path) return;
+  if (!selectedId && selectedProject === path) { menu(false); return; }
+  saveDraft();
+  selectionVersion++;
+  loadController?.abort();
+  state = null;
+  selectedId = null;
+  selectedProject = path;
+  loading = false;
+  bufferedEvents = [];
+  viewStart = 0;
+  latestWindow = true;
+  pinned = true;
+  turnNodes.clear();
+  requestNodes.clear();
+  $('conversation').replaceChildren();
+  $('requests').replaceChildren();
+  storageSet('agents:selected', '');
+  storageSet('agents:selection', JSON.stringify({ type: 'project', path }));
+  restoreDraft();
+  menu(false);
+  renderThreads();
+  render();
+  $('prompt').focus();
+}
+
+async function restoreSelection() {
+  let saved;
+  try { saved = JSON.parse(storageGet('agents:selection') || 'null'); } catch {}
+  if (!saved) {
+    const id = storageGet('agents:selected');
+    if (id) saved = { type: 'thread', id };
+  }
+  if (saved?.type === 'thread' && threads.some(thread => thread.id === saved.id)) return selectThread(saved.id);
+  if (saved?.type === 'project' && (saved.path === defaultCwd || projects.some(project => project.path === saved.path))) return selectProject(saved.path);
+  selectProject(defaultCwd);
+}
+
+function updateDirectoryControls() {
+  $('directory-up').disabled = directoryLoading || addingProject || !directoryParent;
+  $('directory-add').disabled = directoryLoading || addingProject || !$('directory-path').value.trim();
+  $('directory-add').textContent = addingProject ? '正在添加…' : '添加此目录';
+  $('directory-go').disabled = addingProject;
+  $('directory-home').disabled = addingProject;
+  $('directory-path').disabled = addingProject;
+  $('directory-hidden').disabled = addingProject;
+  for (const button of $('directory-list').querySelectorAll('button')) button.disabled = directoryLoading || addingProject;
+}
+
+function directoryError(message) {
+  $('directory-error').textContent = message || '';
+  $('directory-error').hidden = !message;
+}
+
+async function browseDirectory(path = defaultCwd) {
+  if (addingProject) return;
+  directoryController?.abort();
+  const controller = new AbortController();
+  directoryController = controller;
+  directoryLoading = true;
+  $('directory-path').value = path;
+  directoryError('');
+  $('directory-state').textContent = '正在读取目录…';
+  updateDirectoryControls();
+  try {
+    const query = new URLSearchParams({ path, ...($('directory-hidden').checked ? { showHidden: '1' } : {}) });
+    const result = await api(`/api/directories?${query}`, { signal: controller.signal });
+    if (controller.signal.aborted || !$('directory-dialog').open) return;
+    directoryPath = result.path;
+    directoryParent = result.parent;
+    if ($('directory-path').value === path) $('directory-path').value = result.path;
+    const fragment = document.createDocumentFragment();
+    for (const entry of result.entries || []) {
+      const button = node('button', 'directory-entry');
+      button.type = 'button';
+      button.title = entry.path;
+      button.append(node('span', 'folder-icon', '▱'), node('span', '', entry.name), node('span', 'directory-arrow', '›'));
+      button.addEventListener('click', () => browseDirectory(entry.path));
+      fragment.append(button);
+    }
+    if (!result.entries?.length) fragment.append(node('p', 'directory-empty', '这个目录下没有可显示的子目录。'));
+    $('directory-list').replaceChildren(fragment);
+    $('directory-state').textContent = `${result.entries?.length || 0} 个子目录`;
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    directoryError(`目录读取失败：${error.message}`);
+    $('directory-state').textContent = '';
+  } finally {
+    if (directoryController === controller) { directoryLoading = false; updateDirectoryControls(); }
+  }
+}
+
+function openDirectoryPicker() {
+  if (addingProject) return;
+  directoryPath = '';
+  directoryParent = null;
+  $('directory-path').value = defaultCwd;
+  $('directory-hidden').checked = false;
+  $('directory-list').replaceChildren();
+  directoryError('');
+  $('directory-dialog').showModal();
+  browseDirectory(defaultCwd);
+}
+
+async function addProject() {
+  if (addingProject || directoryLoading) return;
+  const path = $('directory-path').value.trim();
+  if (!path.startsWith('/')) { directoryError('请输入已有目录的绝对路径。'); return; }
+  const version = selectionVersion;
+  addingProject = true;
+  directoryError('');
+  updateDirectoryControls();
+  try {
+    const { project } = await api('/api/projects', { body: { path } });
+    projectsVersion++;
+    if (!projects.some(existing => existing.path === project.path)) projects.push(project);
+    renderThreads();
+    if ($('directory-dialog').open) {
+      $('directory-dialog').close();
+      if (selectionVersion === version) selectProject(project.path);
+    }
+  } catch (error) {
+    directoryError(error.uncertain ? `添加结果待确认：${error.message}。可以重新添加同一目录。` : `添加失败：${error.message}`);
+  } finally { addingProject = false; updateDirectoryControls(); }
 }
 
 async function readCurrent({ resetWindow = false } = {}) {
@@ -519,7 +695,7 @@ async function loadEarlierItems(turnId, view) {
 }
 
 function openNew() {
-  $('new-cwd').value = defaultCwd || status.workspace || '';
+  $('new-cwd').value = selectedProject || defaultCwd;
   const select = $('new-model');
   select.replaceChildren();
   for (const model of status.models || []) {
@@ -533,17 +709,19 @@ function openNew() {
   $('new-dialog').showModal();
 }
 
-async function createThread(cwd = defaultCwd, model = defaultModel, { carryDraft = false } = {}) {
-  const sourceState = state;
+async function createThread(cwd = selectedProject || defaultCwd, model = defaultModel, { carryDraft = false } = {}) {
+  const sourceVersion = selectionVersion;
   const sourceId = selectedId;
+  const sourceProject = selectedProject;
+  const sourceDraft = draftId(sourceId, sourceProject);
   const { thread } = await api('/api/threads', { body: { ...(cwd ? { cwd } : {}), ...(model ? { model } : {}) } });
-  defaultCwd = cwd || thread.cwd;
   defaultModel = model;
+  const shouldSelect = selectionVersion === sourceVersion;
   let movedDraft = false;
   if (carryDraft) {
-    if (state === sourceState) saveDraft();
+    if (shouldSelect) saveDraft();
     if (!drafts.has(thread.id) && storageGet(draftKey(thread.id)) === null) {
-      const draft = drafts.get(sourceId || 'new') ?? storageGet(draftKey(sourceId)) ?? '';
+      const draft = drafts.get(sourceDraft) ?? storageGet(draftKey(sourceId, sourceProject)) ?? '';
       drafts.set(thread.id, draft);
       storageSet(draftKey(thread.id), draft);
       movedDraft = true;
@@ -551,10 +729,11 @@ async function createThread(cwd = defaultCwd, model = defaultModel, { carryDraft
   }
   // Selection and its draft restore happen synchronously before the history
   // read. Keep subsequent edits attached to that thread across the await.
-  const selection = state === sourceState ? selectThread(thread.id) : null;
-  if (movedDraft) {
-    drafts.delete(sourceId || 'new');
-    storageSet(draftKey(sourceId), '');
+  if (shouldSelect) selectedProject = sourceProject;
+  const selection = shouldSelect ? selectThread(thread.id) : null;
+  if (movedDraft && shouldSelect) {
+    drafts.delete(sourceDraft);
+    storageSet(draftKey(sourceId, sourceProject), '');
   }
   await selection;
   await refreshThreads();
@@ -571,9 +750,11 @@ async function send(event) {
   updateControls();
   let target = state;
   const originalDraft = $('prompt').value;
+  const sourceDraft = draftId();
+  const sourceDraftKey = draftKey();
   try {
     if (!target) {
-      const thread = await createThread(defaultCwd, defaultModel, { carryDraft: true });
+      const thread = await createThread(selectedProject || defaultCwd, defaultModel, { carryDraft: true });
       target = state?.id === thread.id ? state : createThreadState(thread.id);
     }
     const turn = activeTurn(target);
@@ -583,6 +764,9 @@ async function send(event) {
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
     if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
     if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
+    if (drafts.get(sourceDraft) === originalDraft) drafts.set(sourceDraft, '');
+    if (storageGet(sourceDraftKey) === originalDraft) storageSet(sourceDraftKey, '');
+    if (draftId() === sourceDraft && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
     if (state === target) {
       if ($('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
       latestWindow = true;
@@ -743,7 +927,7 @@ async function showFullOutput(turnId, itemId) {
 async function resync() {
   if (resyncPending) return;
   resyncPending = true;
-  try { await Promise.allSettled([refreshStatus(), refreshThreads(), readCurrent()]); }
+  try { await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), readCurrent()]); }
   finally { resyncPending = false; }
 }
 
@@ -756,6 +940,7 @@ function connectEvents() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); return; }
     if (message.method === 'workbench/resync') { resync(); return; }
+    if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); return; }
     if (message.method === 'workbench/storageError') { showNotice(message.params?.message || '会话列表保存失败，请检查本地存储。'); return; }
     if (['turn/started', 'turn/completed', 'thread/name/updated'].includes(message.method)) queueListRefresh();
     if (!state || eventThreadId(message) !== state.id) return;
@@ -781,21 +966,29 @@ $('prompt').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !composing && event.keyCode !== 229) { event.preventDefault(); $('composer').requestSubmit(); }
 });
 $('stop').addEventListener('click', interrupt);
-$('new-thread').addEventListener('click', openNew);
+$('new-thread').addEventListener('click', () => selectProject(selectedProject || defaultCwd));
 $('context').addEventListener('click', openNew);
 $('close-new').addEventListener('click', () => $('new-dialog').close());
 $('cancel-new').addEventListener('click', () => $('new-dialog').close());
-$('new-form').addEventListener('submit', async event => {
+$('new-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (busy || !status.connected || !streamConnected) return;
-  const cwd = $('new-cwd').value.trim();
-  if (!cwd.startsWith('/')) { $('new-error').hidden = false; $('new-error').textContent = '请输入工作目录的绝对路径。'; return; }
-  busy = true; updateControls();
-  try { await createThread(cwd, $('new-model').value); $('new-dialog').close(); $('prompt').focus(); }
-  catch (error) { $('new-error').hidden = false; $('new-error').textContent = error.message; }
-  finally { busy = false; updateControls(); }
+  if (busy) return;
+  defaultModel = $('new-model').value;
+  $('new-dialog').close();
+  updateControls();
+  $('prompt').focus();
 });
-$('refresh-threads').addEventListener('click', refreshThreads);
+$('add-project').addEventListener('click', openDirectoryPicker);
+$('directory-form').addEventListener('submit', event => { event.preventDefault(); browseDirectory($('directory-path').value.trim()); });
+$('directory-path').addEventListener('input', updateDirectoryControls);
+$('directory-home').addEventListener('click', () => browseDirectory(defaultCwd));
+$('directory-up').addEventListener('click', () => { if (directoryParent) browseDirectory(directoryParent); });
+$('directory-hidden').addEventListener('change', () => browseDirectory(directoryPath || defaultCwd));
+$('directory-add').addEventListener('click', addProject);
+$('directory-close').addEventListener('click', () => $('directory-dialog').close());
+$('directory-cancel').addEventListener('click', () => $('directory-dialog').close());
+$('directory-dialog').addEventListener('close', () => directoryController?.abort());
+$('refresh-threads').addEventListener('click', () => Promise.allSettled([refreshThreads(), refreshProjects()]));
 $('reconnect').addEventListener('click', async () => {
   $('reconnect').disabled = true;
   try { updateStatus(await api('/api/connect', { body: {} })); await resync(); }
@@ -825,9 +1018,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { sc
 window.addEventListener('keydown', event => { if (event.key === 'Escape') menu(false); });
 window.addEventListener('pageshow', event => { if (event.persisted) { connectEvents(); resync(); } });
 
-restoreDraft();
 connectEvents();
-await Promise.allSettled([refreshStatus(), refreshThreads()]);
-const restoreId = storageGet('agents:selected');
-if (restoreId && threads.some(thread => thread.id === restoreId)) await selectThread(restoreId);
+await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects()]);
+const oldDraft = storageGet('agents:draft:new');
+if (oldDraft && !storageGet(draftKey(null, defaultCwd))) {
+  storageSet(draftKey(null, defaultCwd), oldDraft);
+  storageSet('agents:draft:new', '');
+}
+await restoreSelection();
 render();
