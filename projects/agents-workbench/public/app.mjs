@@ -6,6 +6,7 @@ import { createSessionActions } from './session-actions.mjs';
 import { createAttachments } from './attachments.mjs';
 import { createFileReferences } from './file-references.mjs';
 import { createCommandMenu } from './command-menu.mjs';
+import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -440,16 +441,21 @@ function renderActivityContent(view, item, turnId) {
 function makeItemView(item, turnId) {
   if (item.type === 'userMessage') {
     const element = node('article', 'message user');
+    const content = node('div', 'message-user-content');
+    const actions = createMessageActions({ role: 'user', showNotice });
     element.dataset.itemId = item.id;
     element.setAttribute('aria-label', '你的消息');
-    return { element, type: item.type, content: element, revision: -1 };
+    element.append(content, actions.element);
+    return { element, type: item.type, content, actions, revision: -1 };
   }
   if (item.type === 'agentMessage' || item.type === 'plan') {
     const element = node('article', 'message agent');
     const content = node('div', 'message-content');
     element.dataset.itemId = item.id;
     element.append(node('div', 'message-label', item.type === 'plan' ? '计划' : 'Codex'), content);
-    return { element, type: item.type, content, revision: -1 };
+    const actions = item.type === 'agentMessage' ? createMessageActions({ role: 'assistant', showNotice }) : null;
+    if (actions) element.append(actions.element);
+    return { element, type: item.type, content, actions, revision: -1 };
   }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
@@ -494,6 +500,7 @@ function renderTurn(turn, view) {
     }
     if (view.element.children[position] !== itemView.element) view.element.insertBefore(itemView.element, view.element.children[position] || view.result);
     position++;
+    itemView.actions?.update(messageCopyText(item, turn.status));
     if (itemView.revision === item.revision) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);

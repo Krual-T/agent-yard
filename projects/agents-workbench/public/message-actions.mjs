@@ -1,0 +1,70 @@
+import { parseFileReferenceMessage } from './file-references.mjs';
+import { itemText } from './state.mjs';
+
+export function messageCopyText(item, turnStatus) {
+  if (item.type === 'userMessage') {
+    const original = (item.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n');
+    const text = parseFileReferenceMessage(original)?.text ?? original;
+    return text.trim() ? text : null;
+  }
+  if (item.type !== 'agentMessage' || !item._complete && !['completed', 'interrupted', 'failed'].includes(turnStatus)) return null;
+  const text = itemText(item).trim();
+  return text || null;
+}
+
+const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
+const COPIED_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+
+export function createMessageActions({ role, showNotice }) {
+  const element = document.createElement('div');
+  element.className = 'message-actions';
+  element.hidden = true;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'message-copy';
+  const status = document.createElement('span');
+  status.className = 'sr-only';
+  status.setAttribute('role', 'status');
+  element.append(button, status);
+  let text = null, timer;
+  const copyLabel = role === 'user' ? '复制消息' : '复制回答';
+
+  function feedback(copied) {
+    button.innerHTML = copied ? COPIED_ICON : COPY_ICON;
+    button.setAttribute('aria-label', copied ? '已复制' : copyLabel);
+    button.title = copied ? '已复制' : copyLabel;
+    element.classList.toggle('is-copied', copied);
+    status.textContent = copied ? '消息已复制' : '';
+  }
+  feedback(false);
+
+  button.addEventListener('click', async () => {
+    if (!text || button.disabled) return;
+    const copiedText = text;
+    clearTimeout(timer);
+    feedback(false);
+    button.disabled = true;
+    try {
+      await navigator.clipboard.writeText(copiedText);
+      if (text !== copiedText) return;
+      clearTimeout(timer);
+      feedback(true);
+      timer = setTimeout(() => feedback(false), role === 'user' ? 1500 : 2000);
+    } catch {
+      if (text === copiedText) showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  return {
+    element,
+    update(value) {
+      if (text === value) return;
+      text = value;
+      clearTimeout(timer);
+      feedback(false);
+      element.hidden = text === null;
+    },
+  };
+}
