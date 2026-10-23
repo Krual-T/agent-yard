@@ -1,13 +1,16 @@
 ---
 type: Audit
 title: Worktree 回收盘点与开发规则执行链路
-description: 盘点 DARPA 与 LifeKernel 临时工作树，区分回收候选和活跃现场，核实 AGENTS、Skill、Git Hook、Docker 脚本的职责与 main 发布缺口
-tags: [darpa, lifekernel, git, worktree, docker, development]
+description: 盘点 DARPA、DATGS、RAG 与 LifeKernel 工作树，记录回收与恢复入口，核实 AGENTS、Skill、Hook 和 Docker 开发规则的执行链路
+tags: [darpa, datgs, ragservice, lifekernel, git, worktree, docker, development]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T15:37:29+08:00
+  at: 2026-10-23T16:15:49+08:00
 sources:
+  - id: development-disk-audit
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-datgs-worktree-cleanup
+    author: agent:jarvis
   - id: persona-content-audit
     resource: command://ssh/fayu-dev-tsk/2026-10-23-persona-content-comparison-and-cleanup
     author: agent:jarvis
@@ -33,6 +36,10 @@ sources:
 ---
 
 # Worktree 回收盘点与开发规则执行链路
+
+16:15 补充完成开发机 DATGS、RAG 与磁盘盘点：又回收六棵实际工作树，另清除三条失效登记。DATGS 当前只保留主开发仓库和南网长期环境，RAG 仅保留主工作区；DARPA 四个活跃主题继续保留。开发机可用约 10.0 GiB，使用率 97%。完整容量、交付依据、恢复快照及权限范围见[开发机磁盘与 DATGS 回收记录](2026-10-23-development-disk-audit.md)。本会话累计回收二十七棵实际工作树，另清除三条失效登记。
+
+以下为 15:26 完成的前三轮回收记录及规则执行链路。
 
 截至 2026-10-23 15:26，本轮逐文件核对旧人物工作树后，又回收六个主题目录、十二个 worktree。加上此前两轮，本任务累计回收二十一个 Git 工作树登记：DARPA 十九个，LifeKernel 两个。原主题分支与提交均保留，尚未提交的旧现场另有恢复快照。
 
