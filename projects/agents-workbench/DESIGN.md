@@ -4,7 +4,7 @@
 
 ## 接入与运行
 
-当前 Linux 机器已有 Codex `0.162.1` 实例监听 Unix socket（PATH 中 CLI 为 `0.163.0`）。Node 服务直接通过 WebSocket 连接该 socket，初始化独立客户端，复用运行进程、登录及执行能力。连接按顺序完成 initialize / initialized，再读取 model/list、account/read、configRequirements/read 和默认目录的 config/read，全部成功才宣布已连接。接口按运行版本生成的 schema 核对。工作台启动、停止、断线和重连均只管理自己的连接。源码暂随 LifeKernel 维护于 `projects/agents-workbench/`；本地最终分支为 `main`。
+Linux 机器已有 Codex 实例监听 Unix socket；首次接入及真实工具验收使用 `0.162.1`，交付时实例已更新为 `0.163.0`，完整初始化、目录配置与历史读取验收通过。Node 服务直接通过 WebSocket 连接该 socket，初始化独立客户端，复用运行进程、登录及执行能力。连接按顺序完成 initialize / initialized，再读取 model/list、account/read、configRequirements/read 和默认目录的 config/read，全部成功才宣布已连接。接口按运行版本生成的 schema 核对。工作台启动、停止、断线和重连均只管理自己的连接。源码暂随 LifeKernel 维护于 `projects/agents-workbench/`；本地最终分支为 `main`。
 
 浏览器通过同源 HTTP 发出操作，通过 SSE 接收事件。Node 只监听 `127.0.0.1`，验证 Host 和 Origin；写请求限定 JSON，避免其他网页操作本地执行服务。浏览器不持有 Codex 的认证资料，也没有任意 RPC 转发入口。
 
