@@ -72,6 +72,15 @@ projects/okf-retrieval/**/*.py[cod]
 projects/okf-retrieval/.venv/
 projects/okf-retrieval/.pytest_cache/
 
+# Editable AGENTS prototype source; screenshots stay under tmp/.
+!projects/agents-workbench-prototype/
+projects/agents-workbench-prototype/*
+!projects/agents-workbench-prototype/README.md
+!projects/agents-workbench-prototype/index.html
+!projects/agents-workbench-prototype/styles.css
+!projects/agents-workbench-prototype/app.js
+!projects/agents-workbench-prototype/serve.mjs
+
 # Module-owned build artifacts. DSH profiles reference this directory directly.
 dsh-extensions/.artifacts/
 
