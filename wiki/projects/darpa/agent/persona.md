@@ -84,6 +84,9 @@ sources:
   - id: persona-eight-consultation-v8-20261023
     resource: git://darpa_backend/c97c60276ea100455f3c7f56c45918074fae38da/app/modules/agent/applications/persona/assistants/main/prompts/zh.md
     author: agent:jarvis
+  - id: persona-eight-final-review-20261023
+    resource: git://darpa_fullstack/686ffe3da311f51d925ed9ab2244b372937ad359/dev_docs/102-平行对话模块/validation/2026-10-23-persona-eight-review.md
+    author: agent:jarvis
   - id: persona-eight-execution-20261023
     resource: conversation://codex/01a167b4-ba98-7ce0-83c6-6fe806430e2a
     author: agent:jarvis
@@ -97,7 +100,7 @@ sources:
 
 组织入口复用 `parent_id` 表达 Winchell → McQuade → 六位主任，`office` 用于展示。23 位其余历任人物的 85 个文件已完整移动到 Persona 的 `archive/historical-directors/`，当前注册恰好八人。旧人物会话保留可读，前端增加跨人物历史入口；不可用人物关闭继续交互。后端提交 `2d8bbf63`；前端组织图与历史入口分别为 `30f45be5`、`37e80989`。
 
-后端正式来源为 `c97c60276ea100455f3c7f56c45918074fae38da`，包含咨询条件、资料归属 Prompt 与引用补全前的公开答复导出。正常 pre-push 为 68 项治理通过、1056 passed、35 skipped、21 deselected，1176.65 秒、退出码 0。另有三项真实 PostgreSQL/Redis 归档历史验证，确认旧消息可读、拒绝新建和追加且没有写入或队列副作用。中文路径门禁已改用 Git 的 NUL 分隔路径，保留中文资料文件名。前端十二项真实 DOM/组合测试、类型检查与相关 ESLint 通过，任务树的正式生产构建退出码为 0，生成 63 个静态页面；构建日志为 fullstack `.test-impact/persona-eight-frontend-build.log`。
+后端已推送来源为 `5d2a3d8d842c49cd1efa12b3962804900cc00f6e`，运行源码版本为 `c97c60276ea100455f3c7f56c45918074fae38da`，包含咨询条件、资料归属 Prompt 与引用补全前的公开答复导出；最终提交仅在现有 `app/modules/agent/TODOS.md` 追加共享工具正文容量待办。运行源码的正常 pre-push 为 68 项治理通过、1056 passed、35 skipped、21 deselected，1176.65 秒、退出码 0；随后待办提交正常门禁未选择业务回归。另有三项真实 PostgreSQL/Redis 归档历史验证，确认旧消息可读、拒绝新建和追加且没有写入或队列副作用。中文路径门禁已改用 Git 的 NUL 分隔路径，保留中文资料文件名。前端十二项真实 DOM/组合测试、类型检查与相关 ESLint 通过，任务树的正式生产构建退出码为 0，生成 63 个静态页面；构建日志为 fullstack `.test-impact/persona-eight-frontend-build.log`。
 
 后端 `c97c6027` 的 v8 wheel 已重新隔离构建并独立安装，验证结果为 `PASS`：283 个 app 模块全部来自新安装目录，八人的 32 个资源与源码和 wheel 一致；16 份资料完整读取 17 页，登记 56 条来源，十二个角色 Prompt 可渲染，12 份 Prompt 资源与当前源码相等。证据位于后端 `.test-impact/persona-eight-20261023/v8-wheel/wheel-verification.json`。原 v2 安装包、报告及旧 build 继续保留，未覆盖。
 
@@ -105,9 +108,9 @@ sources:
 
 旧失败保留其版本范围：旧八人基线 65 轮均完成、无摘要且各人有实质失败；v2 三人的 25 轮中 7 轮通过；v3–v5 完成的 19 轮中 3 轮通过，v6 为 9/17。v7 仅复算篇幅，六个完成答复中四个达限。
 
-Winchell v2 的 9000 tokens 测试实际完成两次摘要，回顾仍收紧音频上传条件；v5 同阈值只完成一次摘要，后一次在摘要模型调用前因没有可移除历史失败，答复未完成。预算诊断确认固定上下文和必须保留的完整工具调用对会超过该测试阈值。生产触发阈值 230400、用户原文额度 20000 保持原配置；有条件的 13000 tokens 测试需按当前版本重新校准并报告实际事件，正式长上下文质量尚未验收通过。
+Winchell v2 的 9000 tokens 测试实际完成两次摘要，回顾仍收紧音频上传条件；v5 同阈值只完成一次摘要，后一次在摘要模型调用前因没有可移除历史失败，答复未完成。预算诊断确认固定上下文和必须保留的完整工具调用对会超过该测试阈值。v8 无模型请求的本地装配重建固定输入为 5424 tokens，包含预留假设的局部估算为 12312；完整多工具配对保留量与实际触发计数缺少记录，13000 tokens 实验本次未执行。生产触发阈值 230400、用户原文额度 20000 保持原配置；正式长上下文及摘要后的约束恢复尚未验收通过。共享工具长正文与摘要保留量问题已记入现有 Agent 待办，未实现共享修复。
 
-两仓已从指定 clean 分支普通推送，并分别创建直接面向 main 的[后端 PR #57](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/57)与[前端/文档 PR #34](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/34)，当前均为 `UNDER_REVIEW`。后续修订继续更新这两个 PR，尚未合入远端 main。前端/文档已推送来源为 `91b9b6bd57da582f418f891434f00885d1ee40bc`；两仓分支均为 `user/tangshaokun/20261022_feat_persona_directors_clean`。
+两仓已从指定 clean 分支普通推送，并分别创建直接面向 main 的[后端 PR #57](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/57)与[前端/文档 PR #34](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/34)，2026-10-23 最后核对均为 `TO_BE_MERGED`、`NO_CONFLICT`。两份 PR 说明已更新为最终来源和实际验收结果；后续修订继续更新这两个 PR，尚未合入远端 main。前端/文档已推送来源为 `686ffe3da311f51d925ed9ab2244b372937ad359`；两仓分支均为 `user/tangshaokun/20261022_feat_persona_directors_clean`，任务工作树均干净。
 
 本批未集成 develop 或更新共享服务。PDF、token 任务已结束，主工作区仍保留 PDF 的未交付运行修改及其他主题现场；其中后端 `tests/governance/test_selective_gate_cli.py` 与本批有文件重叠。保留这些内容，待可独立集成后再更新服务。现有 clean 工作树仍用于复验与交付，保留其测试材料及容器挂载。
 
@@ -203,7 +206,7 @@ Winchell v2 的 9000 tokens 测试实际完成两次摘要，回顾仍收紧音�
 - **本人原话：** “先不要从develop起pr，直接从任务开发分支 改成user/tangshaokun/* 的worktree准备合并”；“你得确保你的分支 只包含你的改动 不包含其他的分支的 保持干净”。
 - **要求的行为：** 在开发机使用独立任务 worktree 和 `user/tangshaokun/*` 来源分支，从最新远端 main 整理平行对话成果；相对 main 的新增提交和文件差异只含本任务及其必要兼容改动。共享依赖进入 main 后同步，独立验证组合与最终来源分别保存。
 - **验收条件：** 核对前后端各自的基线、新增提交和完整差异；其他未发布主题保持独立。2026-10-23 本人明确授权在指定 clean 分支修正本轮阻塞测试、提交 PR 并更新重启开发机服务，必要兼容修复保留具体依据与验证，继续正常执行门禁。
-- **当前状态（2026-10-23）：** 两仓在指定 clean worktree 的 `user/tangshaokun/20261022_feat_persona_directors_clean` 分支完成正常提交和普通推送，以该分支为来源向 main 提后端 PR #57、前端/文档 PR #34。旧 PR #54、#32 已合入 main。当前后端来源 `c97c6027`，前端/文档已推送来源 `91b9b6bd`；八人及历史入口、咨询 Prompt、门禁修复均属于本主题。普通 merge 候选与相应来源文件内容一致，没有吸收 develop。当前代码没有集成或生效到共享服务，具体阻塞见本页开头。
+- **当前状态（2026-10-23）：** 两仓在指定 clean worktree 的 `user/tangshaokun/20261022_feat_persona_directors_clean` 分支完成正常提交和普通推送，以该分支为来源向 main 提后端 PR #57、前端/文档 PR #34。旧 PR #54、#32 已合入 main。当前后端来源 `5d2a3d8d`，运行源码与 `c97c6027` 相同；前端/文档已推送来源 `686ffe3d`。八人及历史入口、咨询 Prompt、门禁修复和容量待办均属于本主题。普通 merge 候选与相应来源文件内容一致，没有吸收 develop。两份 PR 当前均为待合并、无冲突；当前代码没有集成或生效到共享服务，具体阻塞见本页开头。
 
 ### R8 · 组织图入口、层级注册与历任归档
 
@@ -222,7 +225,7 @@ Winchell v2 的 9000 tokens 测试实际完成两次摘要，回顾仍收紧音�
 - **要求的行为：** 当前以原图八位为交付目标；各办公室项目经理整理为后续候选，原图未显示姓名的折叠部分保留待补。恢复已有方法，向本人解释资料怎样支持人物视角与判断，并将其作为八位研究与验收的工作依据。
 - **已整理的项目文档：** `05-soul编写说明.md` 集中整理身份与职责、经历形成的视角、目标与取舍、信息与证据标准、决策与改判、人员与组织、表达互动、张力与变化八个研究维度，以及搜集、证据条目、soul 提炼与真实咨询验收方法；`09-三位样本人格包开发经验.md` 保留历史样本与真实失败，指向当前范围；`10-组织图人物清单.md` 登记八位当前目标、18 位具名项目经理、各办公室折叠人数及资料边界。完整方法和候选姓名以这三份项目文档为权威入口，本页保存需求与状态。
 - **方法状态：** 既有方法已从样本研究和真实咨询中形成，本轮补充为可分配给人物研究任务的统一提纲。方法要求每项核心归纳保留具体情境、本人言行、责任与原文定位、适用条件、反例和改判信息，再提炼成可执行的关注、追问和选择。研究方法已整理不表示八位画像或真实模型质量已经通过。
-- **交付状态：** 早期方法和名单文档 `fd0a5fa7` 已随旧 PR #32 发布。本批已完成七位新增画像、Winchell 修订、组织图、历任归档与历史入口；09/10 正在汇总逐人研究、资料缺口和未通过的真实咨询，新批次验收记录为 `validation/2026-10-23-persona-eight-review.md`。当前执行版本、工程验证和共享服务阻塞见本页开头。
+- **交付状态：** 早期方法和名单文档 `fd0a5fa7` 已随旧 PR #32 发布。本批已完成七位新增画像、Winchell 修订、组织图、历任归档与历史入口；09/10 已汇总逐人研究、资料缺口、完整 v8 真实咨询结果及摘要预算的未验边界，最终文档来源为 `686ffe3d`，新批次验收记录为 `validation/2026-10-23-persona-eight-review.md`。当前执行版本、工程验证和共享服务阻塞见本页开头。
 
 ### 样本验收方法（Jarvis 制定，执行中）
 
