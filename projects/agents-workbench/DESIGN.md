@@ -4,7 +4,7 @@
 
 ## 接入与运行
 
-当前 Linux 机器已有 Codex `0.162.1` 实例监听 Unix socket（PATH 中 CLI 为 `0.163.0`）。Node 服务直接通过 WebSocket 连接该 socket，初始化独立客户端，复用运行进程、登录及执行能力。探针已验证 initialize 和 model/list，接口按运行版本生成的 schema 核对。工作台启动、停止、断线和重连均只管理自己的连接。源码暂随 LifeKernel 维护于 `projects/agents-workbench/`；本地最终分支为 `main`。
+当前 Linux 机器已有 Codex `0.162.1` 实例监听 Unix socket（PATH 中 CLI 为 `0.163.0`）。Node 服务直接通过 WebSocket 连接该 socket，初始化独立客户端，复用运行进程、登录及执行能力。连接按顺序完成 initialize / initialized，再读取 model/list、account/read、configRequirements/read 和默认目录的 config/read，全部成功才宣布已连接。接口按运行版本生成的 schema 核对。工作台启动、停止、断线和重连均只管理自己的连接。源码暂随 LifeKernel 维护于 `projects/agents-workbench/`；本地最终分支为 `main`。
 
 浏览器通过同源 HTTP 发出操作，通过 SSE 接收事件。Node 只监听 `127.0.0.1`，验证 Host 和 Origin；写请求限定 JSON，避免其他网页操作本地执行服务。浏览器不持有 Codex 的认证资料，也没有任意 RPC 转发入口。
 
@@ -14,7 +14,7 @@
 
 2026-10-23，本人指出工作台缺少 Codex 原有历史。工作台通过当前实例的 `thread/list` 读取未归档的交互式会话，按 cwd 归入项目，支持继续加载更早会话。列表采用 `updated_at` 倒序、每页 50 条、`modelProviders: []` 和 `useStateDbOnly: true`，不扫描或复制 rollout 文件。标题优先使用 `name`，为空时取单行截断的 `preview`。默认覆盖 CLI、VS Code/Codex App、App Server、exec 和 unknown 主会话，子 Agent 会话由协议来源过滤及父会话检查排除。项目目录暂时不存在时仍可按登记路径读取历史。
 
-`.local/threads.json` 继续原子保存工作台新建会话的 ID、标题、工作目录及时间，保障未产生首条消息的会话也能显示；远端历史元数据按需留在内存。列表将远端页与相应的本地登记项按 ID 合并，Codex 返回的最新标题和状态优先；翻页结果去重。Codex 离线时首屏仍返回本地登记项并明确提示历史暂不可用，远端翻页返回连接错误。消息原件仍由 Codex 保存，`.local/` 被 Git 忽略。测试和验收显式指定可丢弃工作目录。首次对话目录由 `AGENTS_WORKSPACE` 指定，缺省为运行服务用户的主目录。新线程采用 `workspace-write` 和 `on-request`，用户输入与审批经结构化请求处理。
+`.local/threads.json` 继续原子保存工作台新建会话的 ID、标题、工作目录及时间，保障未产生首条消息的会话也能显示；远端历史元数据按需留在内存。列表将远端页与相应的本地登记项按 ID 合并，Codex 返回的最新标题和状态优先；翻页结果去重。Codex 离线时首屏仍返回本地登记项并明确提示历史暂不可用，远端翻页返回连接错误。消息原件仍由 Codex 保存，`.local/` 被 Git 忽略。测试和验收显式指定可丢弃工作目录。首次对话目录由 `AGENTS_WORKSPACE` 指定，缺省为运行服务用户的主目录。新线程继承该目录的实际模型、推理强度、权限和审批策略，用户输入与审批经结构化请求处理。
 
 创建会话先保留其 ID，持久化成功后才向浏览器确认。所有登记表变更串行写入，使用原子替换保住文件完整性；并发创建会话不会覆盖先前更新。后续请求的 ID 来自本地登记或已发现的历史；刷新时保存的历史选择可以通过 `thread/read` 校验主会话身份并重新发现。未知或子 Agent 会话拒绝操作。事件与提问仅转发工作台新建或用户实际打开的会话，未打开的历史不订阅正文。
 
@@ -24,15 +24,21 @@
 
 同一会话同时最多提交一个操作；互斥只持续至 RPC 回执，随后允许停止和追加当前回合。发言成功表示请求已接收，最终结果由 `turn/completed` 决定。发言与追加均携带 clientUserMessageId，便于超时后核对。HTTP 或连接超时后显示“发送结果待确认”，刷新快照后再决定是否重发；不自动重放执行请求。发送失败保留草稿，回执未明确时也保留草稿供核对。
 
-## 宿主标题工具
+## App 启动配置与宿主工具
 
-工作台负责提供宿主能力。新会话的 `thread/start.dynamicTools` 注册 `codex_app.set_thread_title`，用 `item/tool/call` 接收调用，在 Node 中执行现有 `thread/name/set` 并返回结构化成功或失败。标题为 1–200 字符的单行文字，目标固定为调用所在会话；可选 threadId 仅允许等于当前 ID。请求只由工作台已创建或用户已打开的会话进入，动态标题工具自动执行，不进入审批卡。失败结果保留超时的 uncertain 信息；断线后不重放调用，旧连接的结果不会回到新连接。
+2026-10-23，本人要求按 Codex App 的方式启动。核实本机 App 包后，工作台直接复用随 App 安装的 `codex-app-tools/server.mjs`，由它完成标准 MCP 与 App 原生工具协议之间的适配。Node 提供私有 Unix pipe，处理官方的 tools/list、tools/call 和 tools/cancel；4 字节 LE 长度帧、8 MiB 消息上限及调用元数据遵循本机官方组件。工作台不复制该组件源码，不修改全局 Codex 配置；新建及首次续接时通过请求级 config 注入 `mcp_servers.codex_app`，其他 MCP 服务继续沿用现有配置。
 
-运行版 0.162.1 的 schema 与官方 App Server 文档确认，新线程的动态工具由 Codex 保存并在恢复时继续提供。它的 `thread/resume` 和 `thread/settings/update` 均没有追加动态工具的字段。已有会话继续使用原 ID、历史、cwd、模型和权限；工作台在开始新回合时通过 `additionalContext` 的 application 条目说明本地 `scripts/set-thread-title.mjs` 命令。Agent 在缺少直接标题工具时用现有命令执行工具调用它，通过同一 Unix socket 执行 `thread/name/set`。命令复用 `CodexConnection` 和同一参数验证，只有 RPC 成功才输出成功 JSON；调用失败返回非零退出码及真实错误。默认 sandbox 会拒绝 socket 连接，允许单次审批的会话可通过现有命令审批卡重试；用户拒绝、策略禁止或执行失败时报告实际失败，保留原有权限和审批策略。运行中补充要求不追加这一宿主上下文。
+工具地址固定在运行数据目录的 `app-tools.sock`，父目录限同 UID 私有访问，socket 为 0600。启动时拒绝接管活跃监听者，仅清理本用户的失效 socket。官方适配器在断线后会在下一次调用重新连接同一地址，因此工作台重启不要求关闭或重建已加载会话。关闭工作台只关闭自身 HTTP、pipe 和 Codex 客户端连接；在途调用取消，不重放工具写操作。
 
-两条入口共用标题操作，浏览器继续消费原有 `thread/name/updated`，服务端同时更新内存元数据和本台会话登记。登记保存失败沿用现有存储错误提示；Codex 已保存的名称仍是权威结果。用户在其他客户端改名也走相同事件路径。此实现复用现有连接与事件，没有新增依赖或全局 Codex 配置。
+本轮工具目录包含 `list_projects`、`list_threads`、`read_thread` 和 `set_thread_title`，都复用已有项目、会话发现和历史读取实现。read_thread 只读主会话，返回分页边界，默认省略命令输出，不将该对话加入浏览器事件订阅。标题限定调用会话、1–200 字符单行文字；只有 thread/name/set 回执成功才返回成功，超时结果保留 uncertain 信息。浏览器继续消费 thread/name/updated，并更新本台登记。工具目录只列出已经实现的能力；桌面浏览器面板、自动化、桌面通知及多宿主任务管理需要相应产品能力后再接入。
 
-2026-10-23，真实新会话已完成动态标题调用，返回 success=true，读取名称与目标相同。一个没有动态工具的自建既有会话在批准其单条改名命令后退出码为 0，工作台收到标题通知，HTTP 读回及重建连接后读取均为同一名称，原有三轮历史保留。协议夹具另验证参数限制、失败、超时、连接更换和登记恢复。自定义 socket 路径通过原始路径连接，避免 URL 编码改变含空格的文件路径。
+运行版实测表明：thread/resume 对已加载会话保留原 MCP 配置，即使请求给出覆盖值也不会替换。工作台在续接后读取该会话的 MCP 工具状态；工具已存在则直接使用，未存在则继续提供已验证的本地标题命令，保留原 ID、历史和执行配置。此前创建的动态标题工具仍通过 item/tool/call 处理。工作台不卸载、重启或停止其他客户端的会话来追加工具。历史只读打开仍不 resume；真正续接时才尝试添加工具配置。
+
+目录切换时，浏览器从 `/api/session?cwd=...` 读取生效设置。服务端仅返回 model、modelProvider、reasoningEffort、approvalPolicy、sandboxMode 和 serviceTier，不返回凭据、MCP 环境变量、provider headers 或完整 config。目录配置读取未完成或失败时保留草稿并阻止首发，旧响应按请求身份丢弃；用户改选模型或强度时才发送覆盖值。模型目录同时保留官方 defaultReasoningEffort；切换到不支持原强度的模型时采用该模型默认。
+
+thread/start 和 thread/resume 的有效配置回执用于展示已创建会话的真实设置；发送、追加和停止的成功回执携带 settings，前端只合入原目标会话，切换选区不串写。前端仅在成功应用设置通知时递增 settingsRevision；操作开始时捕获该值，回执到达时若已有较新设置通知，保留通知中的设置，其余回合及草稿处理照常执行。只读 thread/read 中的当前模型与推理强度（含 null）覆盖旧回执；读取期间收到的较新 thread/settings/updated 通知优先。该通知仅投影上述六字段，浏览器按原会话合并，不转发整份原始设置。历史分页完成时再合入当前已知设置，使分页游标前的配置通知也反映在快照内。历史缺少的设置保持未知，不套当前目录默认。Codex 或 SSE 断线、页面离开时使新会话配置失效并取消旧读取；重连后重读当前草稿目录，保留草稿。重复连接通知保留当前选择和进行中的配置读取。
+
+真实探针已验证官方适配器连接、工具发现和模型直接调用改名，并从 Codex 读回相同标题；固定地址下同一官方适配器跨宿主重启的重新调用由真实 stdio 测试覆盖。全部实验使用独立临时目录及自建对话，完成后归档。Unix WebSocket 使用原始路径连接，保留含空格路径支持。
 
 ## 项目入口
 
@@ -54,23 +60,26 @@
 
 | 路径 | 输入与结果 |
 | --- | --- |
-| `GET /api/status` | `{connected, server, workspace, models, error}`；模型含 `id`、`displayName`、`isDefault` |
+| `GET /api/status` | `{connected, server, workspace, models, defaults, account, requirements, error}`；模型含 `id`、`displayName`、`isDefault`、`defaultReasoningEffort`、`supportedReasoningEfforts`，account 只含登录存在性和是否需要 OpenAI 登录，requirements 只含可用审批策略与沙箱模式 |
+| `GET /api/session?cwd=...` | 当前目录有效的 `{model, modelProvider, reasoningEffort, approvalPolicy, sandboxMode, serviceTier}`，只读、不创建或恢复会话 |
 | `POST /api/connect` | 重连已有实例，返回 status；不控制 Codex 生命周期 |
 | `GET /api/projects` | `{projects: [{path, name}]}`，按添加顺序返回已持久化项目 |
 | `POST /api/projects` | `{path}` → `{project: {path, name}}`；已存在绝对目录，canonical 去重，新条目 201、已有条目 200；保存失败不添加 |
 | `GET /api/directories?path=...&showHidden=1` | `{path, parent, entries: [{name, path}]}`；path 缺省为默认目录，返回 canonical 当前目录、上级（根目录为 null）及按名称排序的子目录；隐藏目录默认不显示 |
 | `GET /api/threads?cwd=...&cursor=...` | `{threads: [{id, name, cwd, createdAt, updatedAt, status?}], nextCursor, error?}`，远端每页 50 条，按更新时间倒序；cwd 为可选的精确目录过滤，cursor 为远端游标；首屏合并相应本地登记项，离线返回本地项及 error 提示 |
-| `POST /api/threads` | `{cwd?, model?}` → `{thread}`，线程结构遵循 Codex 协议 |
+| `POST /api/threads` | `{cwd?, model?, effort?}` → `{thread}`；省略字段继承目录默认，选择的推理强度须属于该模型支持列表；返回线程附有效配置回执字段 |
 | `GET /api/threads/:id?cursor=...` | 只读获取最近 20 个 turn 及每回合最新 60 项；返回 `{thread, turns, nextCursor, requests, eventCursor, liveUpdates}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
 | `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 60 项或更早页，items 正序 |
 | `GET /api/threads/:id/items/:itemId/output?turnId=...` | `{text}`，按需读取 Codex 保存的该项聚合输出 |
-| `POST /api/threads/:id/turns` | `{text, clientUserMessageId}` → `{turn}`；用户项等待协议回执或事件后呈现 |
-| `POST /api/threads/:id/steer` | `{text, turnId, clientUserMessageId}` → `{turnId}`；追加当前回合，回执后清空草稿 |
-| `POST /api/threads/:id/interrupt` | `{turnId}` → `{}`；结束状态等待完成事件 |
+| `POST /api/threads/:id/turns` | `{text, clientUserMessageId}` → `{turn, settings}`；用户项等待协议回执或事件后呈现 |
+| `POST /api/threads/:id/steer` | `{text, turnId, clientUserMessageId}` → `{turnId, settings}`；追加当前回合，回执后清空草稿 |
+| `POST /api/threads/:id/interrupt` | `{turnId}` → `{settings}`；结束状态等待完成事件 |
 | `POST /api/requests/:id` | `{result}` → `{}`；id 为待处理服务器请求 ID，结果按实际请求类型验证 |
 | `GET /api/events` | EventSource 默认 message 包含 `{method, params, seq}`；连接及重连时发送 `workbench/status`、`workbench/resync`，让浏览器重新读状态与当前历史 |
 
 通知采用原始协议事件名称：`turn/started`、`item/started`、`item/agentMessage/delta`、`item/commandExecution/outputDelta`、`item/completed`、`turn/completed` 等。服务器请求以 `workbench/request` 携带 `{id, method, params}`，id 是工作台分配的当前连接请求 UUID，Node 内部映射至上游请求 ID；`serverRequest/resolved` 使用同一本地 UUID 移除提问。真正发送回答前再核对映射仍是当前对象，连接失效的旧回答返回 409。支持 commandExecution/fileChange 的 accept/decline 与 tool/requestUserInput 的 answers。未支持的请求明确报错，不默认接受。
+
+`thread/settings/updated` 的浏览器载荷为 `{threadId, settings}`，settings 是上述会话设置白名单，原始 effort 和 sandboxPolicy 分别转为 reasoningEffort 和 sandboxMode，显式 null 保留。
 
 ## 渲染与恢复
 

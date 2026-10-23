@@ -31,7 +31,8 @@ let listTimer = null;
 let historyTimer = null;
 let backgroundReading = false;
 let resyncPending = false;
-let defaultModel = '';
+let newSession = null;
+let sessionController;
 let defaultCwd = '';
 let directoryPath = '';
 let directoryParent = null;
@@ -220,8 +221,12 @@ function queueListRefresh() {
 function updateStatus(next) {
   status = { ...status, ...next };
   if (!defaultCwd) defaultCwd = status.workspace || '';
+  if (!status.connected || !streamConnected) {
+    sessionController?.abort();
+    newSession = null;
+    if ($('new-dialog').open) renderNewSettings();
+  } else if (!selectedId && selectedProject && !newSession) loadSessionConfig();
   ensureThreadLists();
-  if (!defaultModel) defaultModel = status.models?.find(model => model.isDefault)?.id || status.models?.[0]?.id || '';
   $('connection-dot').classList.toggle('online', Boolean(status.connected && streamConnected));
   $('connection-label').textContent = status.connected && streamConnected ? 'Codex 已连接' : status.connected ? '事件连接中' : 'Codex 未连接';
   $('connection-error').hidden = !status.error;
@@ -238,17 +243,18 @@ async function refreshStatus() {
 function updateControls() {
   const active = state && activeTurn(state);
   const ready = status.connected && streamConnected && !loading && !busy;
-  $('send').disabled = !ready || !$('prompt').value.trim();
+  const configured = Boolean(selectedId) || sessionReady();
+  $('send').disabled = !ready || !configured || !$('prompt').value.trim();
   $('send').classList.toggle('steer', Boolean(active));
   $('send').setAttribute('aria-label', active ? '补充当前任务要求' : '发送消息');
   $('send-icon').textContent = active ? '↳' : '↑';
   $('stop').hidden = !active;
   $('stop').disabled = !ready;
   $('composer-hint').textContent = active ? '运行中，可补充要求 · Enter 发送' : 'Enter 发送，Shift + Enter 换行';
-  $('send-status').textContent = busy ? '正在提交…' : loading ? '正在同步…' : '';
+  $('send-status').textContent = busy ? '正在提交…' : loading ? '正在同步…' : !selectedId && newSession?.loading ? '正在读取配置…' : '';
   $('new-thread').disabled = busy;
   $('context').disabled = busy || Boolean(selectedId);
-  $('create-thread').disabled = busy;
+  $('create-thread').disabled = busy || !sessionReady();
   const title = state?.thread?.name || threads.find(thread => thread.id === selectedId)?.name || (selectedId ? '新对话' : '新对话');
   $('thread-title').textContent = title;
   document.title = `${title} · AGENTS`;
@@ -257,9 +263,15 @@ function updateControls() {
   $('context-name').textContent = baseName(cwd) || '工作目录';
   $('context').title = selectedId ? `工作目录：${cwd}` : '设置这段新对话的模型';
   $('welcome-project').textContent = cwd ? `在 ${cwd} 中开始一段对话` : '描述目标，把执行交给 Codex。';
-  const model = state?.thread?.model || defaultModel;
-  $('model-name').textContent = status.models?.find(candidate => candidate.id === model)?.displayName || model || '';
-  $('model-name').hidden = !model;
+  const model = selectedId ? state?.thread?.model : newSession?.model;
+  const effort = selectedId ? state?.thread?.reasoningEffort : newSession?.effort;
+  $('model-name').textContent = [status.models?.find(candidate => candidate.id === model)?.displayName || model, effort ? effortLabel(effort) : ''].filter(Boolean).join(' · ');
+  $('model-name').title = $('model-name').textContent;
+  $('model-name').hidden = !model && !effort;
+  $('session-permissions').textContent = permissionText(selectedId ? state?.thread : newSession?.config);
+  $('session-config-error').hidden = Boolean(selectedId) || !newSession?.error;
+  $('session-error-text').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。请重试后发送。` : '';
+  $('session-retry').disabled = busy;
   const waiting = state?.thread?.status?.activeFlags?.some(flag => flag === 'waitingOnApproval' || flag === 'waitingOnUserInput');
   $('turn-state').textContent = loading ? '同步中' : state?.requests.size || waiting ? '等待你处理' : active ? '正在执行' : '';
   $('turn-state').classList.toggle('running', Boolean(active && !state?.requests.size));
@@ -267,6 +279,55 @@ function updateControls() {
     for (const button of requestNode.querySelectorAll('button')) button.disabled = !ready || requestNode.dataset.busy === 'true';
   }
   syncHistoryRefresh();
+}
+
+function sessionReady() {
+  return !selectedId && newSession?.cwd === (selectedProject || defaultCwd) && Boolean(newSession.config) && !newSession.loading && !newSession.error;
+}
+
+function effortLabel(effort) {
+  return ({ none: '无推理', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '超高' })[effort] || effort;
+}
+
+function permissionText(config) {
+  if (!config || !config.sandboxMode && !config.approvalPolicy) return '';
+  const sandbox = ({ 'danger-full-access': '完全访问', 'workspace-write': '工作区写入', 'read-only': '只读', 'external-sandbox': '外部沙箱' })[config.sandboxMode] || config.sandboxMode;
+  const approval = ({ never: '无需审批', 'on-request': '按需审批', untrusted: '不受信任操作需审批', 'on-failure': '失败后请求审批' })[config.approvalPolicy];
+  return [sandbox, approval || '审批继承配置'].filter(Boolean).join(' · ');
+}
+
+function sessionOverrides() {
+  if (!sessionReady()) throw new Error('目录配置尚未就绪');
+  return {
+    ...(newSession.model && newSession.model !== newSession.config.model ? { model: newSession.model } : {}),
+    ...(newSession.effort && newSession.effort !== newSession.config.reasoningEffort ? { effort: newSession.effort } : {}),
+  };
+}
+
+async function loadSessionConfig(cwd = selectedProject || defaultCwd) {
+  sessionController?.abort();
+  if (!status.connected || !streamConnected) { newSession = null; updateControls(); return; }
+  const controller = new AbortController();
+  sessionController = controller;
+  const target = { cwd, config: null, model: '', effort: '', loading: true, error: '' };
+  newSession = target;
+  updateControls();
+  try {
+    const config = await api(`/api/session?${new URLSearchParams({ cwd })}`, { signal: controller.signal });
+    if (controller.signal.aborted || newSession !== target || selectedId) return;
+    target.config = config;
+    target.model = config.model || '';
+    target.effort = config.reasoningEffort || '';
+  } catch (error) {
+    if (controller.signal.aborted || newSession !== target) return;
+    target.error = error.message;
+  } finally {
+    if (newSession === target && !controller.signal.aborted) {
+      target.loading = false;
+      updateControls();
+      if ($('new-dialog').open) renderNewSettings();
+    }
+  }
 }
 
 function captureAnchor() {
@@ -549,6 +610,9 @@ function syncHistoryRefresh() {
 
 async function selectThread(id) {
   if (selectedId === id) { menu(false); return; }
+  sessionController?.abort();
+  newSession = null;
+  $('new-dialog').close();
   stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
@@ -574,7 +638,8 @@ async function selectThread(id) {
 
 function selectProject(path) {
   if (!path) return;
-  if (!selectedId && selectedProject === path) { menu(false); return; }
+  if (!selectedId && selectedProject === path) { menu(false); return newSession?.cwd === path ? undefined : loadSessionConfig(path); }
+  $('new-dialog').close();
   stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
@@ -598,6 +663,7 @@ function selectProject(path) {
   renderThreads();
   render();
   $('prompt').focus();
+  return loadSessionConfig(path);
 }
 
 async function restoreSelection() {
@@ -609,7 +675,7 @@ async function restoreSelection() {
   }
   if (saved?.type === 'thread' && saved.id) return selectThread(saved.id);
   if (saved?.type === 'project' && (saved.path === defaultCwd || projects.some(project => project.path === saved.path))) return selectProject(saved.path);
-  selectProject(defaultCwd);
+  return selectProject(defaultCwd);
 }
 
 function updateDirectoryControls() {
@@ -717,7 +783,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (state !== target || controller.signal.aborted) return;
     const turns = snapshot.turns || snapshot.thread?.turns || [];
     if (target.order.length && turns.length && !turns.some(turn => target.turns.has(turn.id))) {
-      Object.assign(target, createThreadState(target.id));
+      Object.assign(target, createThreadState(target.id), { settingsRevision: target.settingsRevision });
       turnNodes.clear();
       requestNodes.clear();
       $('conversation').replaceChildren();
@@ -806,27 +872,74 @@ async function loadEarlierItems(turnId, view) {
 }
 
 function openNew() {
+  if (selectedId || busy) return;
+  renderNewSettings();
+  $('new-dialog').showModal();
+}
+
+function renderEffortOptions(model, preferred = '') {
+  const select = $('new-effort');
+  const metadata = status.models?.find(candidate => candidate.id === model);
+  const efforts = [...(metadata?.supportedReasoningEfforts || [])];
+  if (preferred && !efforts.some(entry => entry.reasoningEffort === preferred)) efforts.push({ reasoningEffort: preferred });
+  if (!newSession?.config?.reasoningEffort || !efforts.length) efforts.unshift({ reasoningEffort: '', description: '沿用目录配置或模型默认值' });
+  select.replaceChildren();
+  for (const entry of efforts) {
+    const option = node('option', '', entry.reasoningEffort ? effortLabel(entry.reasoningEffort) : '模型默认');
+    option.value = entry.reasoningEffort;
+    option.title = entry.description || '';
+    select.append(option);
+  }
+  select.value = preferred;
+}
+
+function renderNewSettings() {
   $('new-cwd').value = selectedProject || defaultCwd;
   const select = $('new-model');
+  const models = [...(status.models || [])];
+  if (newSession?.model && !models.some(model => model.id === newSession.model)) models.unshift({ id: newSession.model, displayName: newSession.model });
   select.replaceChildren();
-  for (const model of status.models || []) {
+  for (const model of models) {
     const option = node('option', '', model.displayName || model.id);
     option.value = model.id;
     select.append(option);
   }
-  if (!select.options.length) { const option = node('option', '', '默认模型'); option.value = ''; select.append(option); }
-  select.value = defaultModel;
-  $('new-error').hidden = true;
-  $('new-dialog').showModal();
+  if (!newSession?.model) { const option = node('option', '', '默认模型'); option.value = ''; select.append(option); }
+  select.value = newSession?.model || '';
+  renderEffortOptions(select.value, newSession?.effort || '');
+  select.disabled = busy || !sessionReady();
+  $('new-effort').disabled = busy || !sessionReady();
+  $('new-state').textContent = newSession?.loading ? '正在读取目录配置…' : '';
+  $('new-permissions').textContent = permissionText(newSession?.config);
+  $('new-error').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。关闭后重试。` : '';
+  $('new-error').hidden = !newSession?.error;
 }
 
-async function createThread(cwd = selectedProject || defaultCwd, model = defaultModel, { carryDraft = false } = {}) {
+function changeNewModel() {
+  const model = $('new-model').value;
+  const metadata = status.models?.find(candidate => candidate.id === model);
+  const configuredEffort = newSession?.config?.reasoningEffort || '';
+  const effort = metadata?.supportedReasoningEfforts?.some(entry => entry.reasoningEffort === configuredEffort)
+    ? configuredEffort : metadata?.defaultReasoningEffort || metadata?.supportedReasoningEfforts?.[0]?.reasoningEffort || configuredEffort;
+  renderEffortOptions(model, effort);
+}
+
+function saveNewSettings(event) {
+  event.preventDefault();
+  if (busy || !sessionReady() || $('new-cwd').value !== newSession.cwd) return;
+  newSession.model = $('new-model').value;
+  newSession.effort = $('new-effort').value;
+  $('new-dialog').close();
+  updateControls();
+  $('prompt').focus();
+}
+
+async function createThread(cwd = selectedProject || defaultCwd, settings = sessionOverrides(), { carryDraft = false } = {}) {
   const sourceVersion = selectionVersion;
   const sourceId = selectedId;
   const sourceProject = selectedProject;
   const sourceDraft = draftId(sourceId, sourceProject);
-  const { thread } = await api('/api/threads', { body: { ...(cwd ? { cwd } : {}), ...(model ? { model } : {}) } });
-  defaultModel = model;
+  const { thread } = await api('/api/threads', { body: { ...(cwd ? { cwd } : {}), ...settings } });
   const shouldSelect = selectionVersion === sourceVersion;
   let movedDraft = false;
   if (carryDraft) {
@@ -854,6 +967,7 @@ async function createThread(cwd = selectedProject || defaultCwd, model = default
 async function send(event) {
   event.preventDefault();
   if (busy || loading || !status.connected || !streamConnected || composing) return;
+  if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   if (!text) return;
   saveDraft();
@@ -866,14 +980,16 @@ async function send(event) {
   const sourceDraftKey = draftKey();
   try {
     if (!target) {
-      const thread = await createThread(selectedProject || defaultCwd, defaultModel, { carryDraft: true });
+      const thread = await createThread(selectedProject || defaultCwd, sessionOverrides(), { carryDraft: true });
       target = state?.id === thread.id ? state : createThreadState(thread.id);
     }
     const turn = activeTurn(target);
     const path = `/api/threads/${encodeURIComponent(target.id)}/${turn ? 'steer' : 'turns'}`;
     const clientUserMessageId = crypto.randomUUID();
+    const settingsRevision = target.settingsRevision;
     const result = await api(path, { body: turn ? { text, turnId: turn.id, clientUserMessageId } : { text, clientUserMessageId } });
     target.liveUpdates = true;
+    if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
     if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
     if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
@@ -903,7 +1019,12 @@ async function interrupt() {
   stopHistoryRefresh(true);
   busy = true;
   updateControls();
-  try { await api(`/api/threads/${encodeURIComponent(target.id)}/interrupt`, { body: { turnId: turn.id } }); target.liveUpdates = true; }
+  try {
+    const settingsRevision = target.settingsRevision;
+    const result = await api(`/api/threads/${encodeURIComponent(target.id)}/interrupt`, { body: { turnId: turn.id } });
+    target.liveUpdates = true;
+    if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
+  }
   catch (error) {
     showNotice(error.uncertain ? `停止结果待确认：${error.message}。正在同步。` : `停止失败：${error.message}`);
     if (error.uncertain) await readCurrent();
@@ -1066,7 +1187,13 @@ function connectEvents() {
       if (message.method === 'turn/completed' && [...(state.turns.get(message.params.turn.id)?.items.values() || [])].some(item => item._recovering && !item._complete)) readCurrent();
     }
   };
-  window.addEventListener('pagehide', () => { streamConnected = false; stopHistoryRefresh(true); events.close(); }, { once: true });
+  window.addEventListener('pagehide', () => {
+    streamConnected = false;
+    sessionController?.abort();
+    newSession = null;
+    stopHistoryRefresh(true);
+    events.close();
+  }, { once: true });
 }
 
 function resizePrompt() {
@@ -1086,14 +1213,9 @@ $('new-thread').addEventListener('click', () => selectProject(selectedProject ||
 $('context').addEventListener('click', openNew);
 $('close-new').addEventListener('click', () => $('new-dialog').close());
 $('cancel-new').addEventListener('click', () => $('new-dialog').close());
-$('new-form').addEventListener('submit', event => {
-  event.preventDefault();
-  if (busy) return;
-  defaultModel = $('new-model').value;
-  $('new-dialog').close();
-  updateControls();
-  $('prompt').focus();
-});
+$('new-model').addEventListener('change', changeNewModel);
+$('new-form').addEventListener('submit', saveNewSettings);
+$('session-retry').addEventListener('click', () => { if (!selectedId && !busy) loadSessionConfig(); });
 $('add-project').addEventListener('click', openDirectoryPicker);
 $('directory-form').addEventListener('submit', event => { event.preventDefault(); browseDirectory($('directory-path').value.trim()); });
 $('directory-path').addEventListener('input', updateDirectoryControls);

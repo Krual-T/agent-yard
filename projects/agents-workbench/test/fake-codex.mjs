@@ -54,13 +54,21 @@ export async function createFakeCodex(root) {
   function defaultResult(method, params) {
     switch (method) {
       case 'initialize': return { userAgent: 'disposable-codex-fixture' };
-      case 'model/list': return { data: [{ id: 'fixture-id', model: 'fixture-model', displayName: 'Fixture model', isDefault: true }] };
+      case 'model/list': return { data: [{ id: 'fixture-id', model: 'fixture-model', displayName: 'Fixture model', isDefault: true,
+        supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low' }, { reasoningEffort: 'high', description: 'High' }] }] };
+      case 'account/read': return { account: null, requiresOpenaiAuth: false };
+      case 'configRequirements/read': return { requirements: null };
+      case 'config/read': return { config: { model: 'fixture-model', model_provider: 'fixture', model_reasoning_effort: 'high',
+        approval_policy: 'never', sandbox_mode: 'danger-full-access', service_tier: null }, origins: {}, layers: null };
+      case 'mcpServerStatus/list': return { data: [], nextCursor: null };
       case 'thread/start': {
         const id = `fixture-thread-${++nextThread}`;
         const thread = fixtureThread(id, params.cwd, { model: params.model || 'fixture-model',
+          reasoningEffort: params.config?.model_reasoning_effort || 'high',
           createdAt: 1_700_000_000 + nextThread, updatedAt: 1_700_000_000 + nextThread });
         threads.set(thread.id, thread);
-        return { thread };
+        return { thread, model: thread.model, modelProvider: 'fixture', reasoningEffort: thread.reasoningEffort,
+          approvalPolicy: 'never', sandbox: { type: 'dangerFullAccess' }, serviceTier: null };
       }
       case 'thread/list': {
         const candidates = [...threads.values()].filter(thread => {

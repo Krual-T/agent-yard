@@ -4,8 +4,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { basename, dirname, join, resolve, isAbsolute, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { CodexConnection, RpcError } from './lib/codex.mjs';
-import { hostTools, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
+import { CodexConnection, RpcError, threadSettings } from './lib/codex.mjs';
+import { appToolCatalog, createHostToolHandler, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
+import { createAppTools } from './lib/app-tools.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -79,12 +80,13 @@ export async function createWorkbench({
   workspace = process.env.AGENTS_WORKSPACE,
   rpcTimeout = 30_000,
   reconnectDelay = 2_000,
+  appToolsAdapterPath = process.env.AGENTS_APP_TOOLS_ADAPTER,
 } = {}) {
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   const registryPath = join(dataDir, 'threads.json');
   const projectsPath = join(dataDir, 'projects.json');
   workspace = await directoryPath(workspace || homedir());
-  const connection = new CodexConnection(socketPath, { timeout: rpcTimeout });
+  const connection = new CodexConnection(socketPath, { timeout: rpcTimeout, cwd: workspace });
   const threads = new Map();
   const discovered = new Map();
   const opened = new Set();
@@ -105,6 +107,7 @@ export async function createWorkbench({
   const clients = new Set();
   const requests = new Map();
   const resumed = new Map();
+  const settings = new Map();
   const operations = new Set();
   let writes = Promise.resolve();
   let reconnectTimer;
@@ -143,7 +146,8 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace,
-      models: connection.models, error: lastStoreError || connection.lastError };
+      models: connection.models, defaults: connection.defaults, account: connection.account,
+      requirements: connection.requirements, error: lastStoreError || connection.lastError };
   }
 
   function publish(method, params, seq = connection.eventCursor) {
@@ -163,6 +167,7 @@ export async function createWorkbench({
     } else {
       requests.clear();
       resumed.clear();
+      settings.clear();
       if (!closing && !reconnectTimer) {
         reconnectTimer = setTimeout(() => {
           reconnectTimer = undefined;
@@ -218,6 +223,14 @@ export async function createWorkbench({
       if (thread) thread.name = params.threadName?.trim() || '新对话';
       if (threads.has(threadId)) save().catch(() => {});
     }
+    if (method === 'thread/settings/updated') {
+      const updated = params.threadSettings;
+      const current = threadSettings({ ...updated, reasoningEffort: updated.effort ?? null,
+        serviceTier: updated.serviceTier ?? null, sandbox: updated.sandboxPolicy });
+      settings.set(threadId, current);
+      publish(method, { threadId, settings: current }, seq);
+      return;
+    }
     const visible = params.item ? { ...params, item: limitedItem(params.item) } : { ...params };
     if (params.turn) visible.turn = limitedTurn(params.turn);
     publish(method, visible, seq);
@@ -232,6 +245,7 @@ export async function createWorkbench({
 
   async function readThread(id) {
     ready();
+    const previousSettings = settings.get(id);
     let result;
     try {
       result = await connection.request('thread/read', { threadId: id, includeTurns: false });
@@ -243,7 +257,12 @@ export async function createWorkbench({
     }
     if (result.thread?.id !== id || !mainThread(result.thread)) throw error('未找到可用的交互式主会话。', 404);
     remember(result.thread);
-    return result.thread;
+    // Read values supersede old start/resume receipts. A live settings event
+    // received during this read is newer than its in-flight snapshot.
+    if (previousSettings && settings.get(id) === previousSettings) {
+      settings.set(id, { ...previousSettings, ...threadSettings(result.thread) });
+    }
+    return { ...result.thread, ...settings.get(id) };
   }
 
   async function knownThread(id) {
@@ -260,8 +279,16 @@ export async function createWorkbench({
     opened.add(id);
     if (!resumed.has(id)) {
       const entry = { liveUpdates: false };
-      entry.promise = connection.request('thread/resume', { threadId: id, excludeTurns: true }).then(result => {
+      const previousSettings = settings.get(id);
+      entry.promise = connection.request('thread/resume', { threadId: id, excludeTurns: true, config: appTools.config }).then(async result => {
+        if (settings.get(id) === previousSettings) settings.set(id, threadSettings(result));
         entry.liveUpdates = true;
+        // Loaded threads keep their existing MCP config. Discover what is actually
+        // available rather than claiming an override was applied.
+        const status = await connection.request('mcpServerStatus/list', {
+          threadId: id, serverName: 'codex_app', detail: 'toolsAndAuthOnly',
+        });
+        entry.appTools = status.data?.some(server => server.name === 'codex_app' && server.tools?.set_thread_title) === true;
         return result;
       }).catch(cause => {
         if (resumed.get(id) === entry) resumed.delete(id);
@@ -284,30 +311,30 @@ export async function createWorkbench({
     return [{ type: 'text', text, text_elements: [] }];
   }
 
-  async function snapshot(id, cursor) {
+  async function snapshot(id, cursor, limit = 20, observe = true) {
     const thread = await readThread(id);
-    opened.add(id);
+    if (observe) opened.add(id);
     const liveUpdates = resumed.get(id)?.liveUpdates === true;
     let page;
     try {
       page = await connection.requestWithCursor('thread/turns/list', {
-        threadId: id, limit: 20, sortDirection: 'desc', itemsView: 'summary', ...(cursor ? { cursor } : {}),
+        threadId: id, limit, sortDirection: 'desc', itemsView: 'summary', ...(cursor ? { cursor } : {}),
       });
     } catch (cause) {
       // A live empty thread has no persisted rollout before its first user input.
       if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
-      return { thread: { ...thread, turns: [] }, turns: [], nextCursor: null,
+      return { thread: { ...thread, ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
         eventCursor: connection.eventCursor, requests: [], liveUpdates };
     }
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
       const items = await itemPage(id, turn.id);
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
     }));
-    return { thread: { ...thread, turns: [] }, turns, nextCursor: page.result.nextCursor,
+    return { thread: { ...thread, ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
       eventCursor: page.eventCursor, requests: [...requests.values()].filter(r => r.params.threadId === id).map(publicRequest), liveUpdates };
   }
 
-  async function listThreads(cwd, cursor) {
+  async function listThreads(cwd, cursor, limit = 50) {
     if (cwd != null && !isAbsolute(cwd)) throw error('历史目录必须是绝对路径。');
     const local = cursor ? [] : [...threads.values()].filter(thread => cwd == null || thread.cwd === cwd);
     const offline = () => ({ threads: local.sort((a, b) => b.updatedAt - a.updatedAt), nextCursor: null,
@@ -318,7 +345,7 @@ export async function createWorkbench({
     }
     let page;
     try {
-      page = await connection.request('thread/list', { limit: 50, sortKey: 'updated_at', sortDirection: 'desc',
+      page = await connection.request('thread/list', { limit, sortKey: 'updated_at', sortDirection: 'desc',
         modelProviders: [], sourceKinds: interactiveSources, useStateDbOnly: true, archived: false,
         ...(cwd != null ? { cwd } : {}), ...(cursor ? { cursor } : {}) });
     } catch (cause) {
@@ -357,6 +384,23 @@ export async function createWorkbench({
     return result;
   }
 
+  const appTools = await createAppTools({
+    tools: appToolCatalog, adapterPath: appToolsAdapterPath, socketPath: join(dataDir, 'app-tools.sock'),
+    callTool: createHostToolHandler({ connection, knownThread,
+      listProjects: async () => ({ defaultDirectory: workspace, projects: [...projects.values()] }),
+      listThreads: ({ limit, cursor }) => listThreads(null, cursor, limit),
+      readThread: async ({ threadId, cursor, turnLimit = 10, includeOutputs = false, maxOutputCharsPerItem = 2000 }) => {
+        const result = await snapshot(threadId, cursor, turnLimit, false);
+        return { ...result, turns: result.turns.map(turn => ({ ...turn, items: turn.items.map(item => {
+          if (item.type !== 'commandExecution') return item;
+          const { aggregatedOutput, ...metadata } = item;
+          return includeOutputs ? { ...metadata, aggregatedOutput: maxOutputCharsPerItem > 0 ? (aggregatedOutput || '').slice(-maxOutputCharsPerItem) : '',
+            outputTruncated: item.outputTruncated === true || (aggregatedOutput || '').length > maxOutputCharsPerItem } : metadata;
+        }) })) };
+      },
+    }),
+  });
+
   const server = createServer(async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'no-store');
@@ -373,6 +417,11 @@ export async function createWorkbench({
       const path = decodeURIComponent(url.pathname);
       const method = request.method;
       if (path === '/api/status' && method === 'GET') return json(200, status());
+      if (path === '/api/session' && method === 'GET') {
+        ready();
+        const canonical = await directoryPath(url.searchParams.get('cwd') || workspace);
+        return json(200, await connection.session(canonical));
+      }
       if (path === '/api/events' && method === 'GET') {
         response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
         response.write('retry: 2000\n\n');
@@ -421,15 +470,23 @@ export async function createWorkbench({
         const body = await readJson(request);
         const canonical = await directoryPath(body.cwd || workspace);
         if (body.model && !connection.models.some(model => model.id === body.model)) throw error('当前实例未列出该模型。');
-        const result = await connection.request('thread/start', { cwd: canonical, sandbox: 'workspace-write', approvalPolicy: 'on-request',
-          dynamicTools: hostTools,
+        if (body.effort != null) {
+          const modelId = body.model || (await connection.session(canonical)).model;
+          const efforts = connection.models.find(model => model.id === modelId)?.supportedReasoningEfforts || [];
+          if (typeof body.effort !== 'string' || !efforts.some(effort => effort.reasoningEffort === body.effort)) {
+            throw error('该模型未列出此推理强度。');
+          }
+        }
+        const result = await connection.request('thread/start', { cwd: canonical,
+          config: { ...appTools.config, ...(body.effort != null ? { model_reasoning_effort: body.effort } : {}) },
           ...(body.model ? { model: body.model } : {}) }, { mutating: true });
+        settings.set(result.thread.id, threadSettings(result));
         const thread = threadMetadata(result.thread);
         threads.set(thread.id, thread);
-        resumed.set(thread.id, { promise: Promise.resolve(result), liveUpdates: true });
+        resumed.set(thread.id, { promise: Promise.resolve(result), liveUpdates: true, appTools: true });
         try { await save(); } catch { throw new RpcError('会话已创建，但登记保存失败，请修复存储后重试。', { uncertain: true }); }
         publish('workbench/threads', { threads: [...threads.values()] });
-        return json(201, { thread: result.thread });
+        return json(201, { thread: { ...result.thread, ...settings.get(thread.id) } });
       }
       const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
       if (match) {
@@ -462,7 +519,9 @@ export async function createWorkbench({
             if (action === 'turns') {
               if (body.clientUserMessageId != null && (typeof body.clientUserMessageId !== 'string' || body.clientUserMessageId.length > 128)) throw error('消息标识无效。');
               const result = await connection.request('turn/start', { threadId: id, input: input(body.text),
-                additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
+                ...(resumed.get(id)?.appTools ? {} : {
+                  additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
+                }),
                 ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
               const metadata = threads.get(id) || discovered.get(id);
               if (metadata.name === '新对话') metadata.name = body.text.trim().replace(/\s+/g, ' ').slice(0, 48);
@@ -476,7 +535,7 @@ export async function createWorkbench({
               expectedTurnId: body.turnId, ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
             return connection.request('turn/interrupt', { threadId: id, turnId: body.turnId }, { mutating: true });
           });
-          return json(200, result);
+          return json(200, { ...result, settings: settings.get(id) || {} });
         }
       }
       const answerMatch = /^\/api\/requests\/([^/]+)$/.exec(path);
@@ -523,6 +582,7 @@ export async function createWorkbench({
       closing = true;
       clearTimeout(reconnectTimer);
       connection.close();
+      await appTools.close();
       for (const client of clients) client.end();
       await writes.catch(() => {});
       server.closeIdleConnections();

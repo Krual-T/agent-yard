@@ -81,7 +81,7 @@ class TextBuffer {
 }
 
 export function createThreadState(id) {
-  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, turnPagesLoaded: false, revision: 0 };
+  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, turnPagesLoaded: false, revision: 0, settingsRevision: 0 };
 }
 
 function turnFor(state, id) {
@@ -228,6 +228,17 @@ export function applyEvent(state, event) {
     if (state.thread) state.thread.status = params.status;
     state.revision++;
     return true;
+  }
+  if (method === 'thread/settings/updated') {
+    if (threadId !== state.id || !params.settings) return false;
+    let changed = false;
+    for (const field of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'sandboxMode', 'serviceTier']) {
+      if (!Object.hasOwn(params.settings, field)) continue;
+      (state.thread ||= { id: state.id })[field] = params.settings[field];
+      changed = true;
+    }
+    if (changed) { state.revision++; state.settingsRevision++; }
+    return changed;
   }
   if (method === 'turn/started' || method === 'turn/completed') {
     if (!params.turn?.id) return false;
