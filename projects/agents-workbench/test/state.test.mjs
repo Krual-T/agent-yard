@@ -17,6 +17,7 @@ test('settings notifications merge only the six runtime fields into the existing
   assert.equal(state.turns, turns);
   assert.equal(state.requests, requests);
   assert.equal(state.revision, 1);
+  assert.equal(state.settingsRevision, 1);
 });
 
 test('settings notifications preserve explicit nulls and retain fields absent from a partial update', () => {
@@ -26,6 +27,7 @@ test('settings notifications preserve explicit nulls and retain fields absent fr
   assert.deepEqual(state.thread, { id: 'thread', model: 'current', modelProvider: 'provider', reasoningEffort: null, approvalPolicy: 'never', sandboxMode: 'workspace-write', serviceTier: null });
   applyEvent(state, update('thread', { model: null, modelProvider: null, approvalPolicy: null, sandboxMode: null }));
   assert.deepEqual(state.thread, { id: 'thread', model: null, modelProvider: null, reasoningEffort: null, approvalPolicy: null, sandboxMode: null, serviceTier: null });
+  assert.equal(state.settingsRevision, 2);
 });
 
 test('settings notifications reject another thread, missing attribution, and unknown-only fields', () => {
@@ -36,9 +38,11 @@ test('settings notifications reject another thread, missing attribution, and unk
   assert.equal(applyEvent(state, update('thread', { cwd: '/injected' })), false);
   assert.deepEqual(state.thread, { id: 'thread', model: 'current' });
   assert.equal(state.revision, 0);
+  assert.equal(state.settingsRevision, 0);
   const pending = createThreadState('thread');
   assert.equal(applyEvent(pending, update('thread', { model: 'early' })), true);
   assert.deepEqual(pending.thread, { id: 'thread', model: 'early' });
+  assert.equal(pending.settingsRevision, 1);
 });
 
 test('snapshot replay keeps authoritative settings through the cursor and applies later notifications in order', () => {
@@ -52,4 +56,5 @@ test('snapshot replay keeps authoritative settings through the cursor and applie
     update('thread', { reasoningEffort: null, serviceTier: null }, 23),
   ], 20);
   assert.deepEqual(state.thread, { id: 'thread', model: 'snapshot-model', reasoningEffort: null, serviceTier: null });
+  assert.equal(state.settingsRevision, 2);
 });

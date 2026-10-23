@@ -81,7 +81,7 @@ class TextBuffer {
 }
 
 export function createThreadState(id) {
-  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, turnPagesLoaded: false, revision: 0 };
+  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, turnPagesLoaded: false, revision: 0, settingsRevision: 0 };
 }
 
 function turnFor(state, id) {
@@ -237,7 +237,7 @@ export function applyEvent(state, event) {
       (state.thread ||= { id: state.id })[field] = params.settings[field];
       changed = true;
     }
-    if (changed) state.revision++;
+    if (changed) { state.revision++; state.settingsRevision++; }
     return changed;
   }
   if (method === 'turn/started' || method === 'turn/completed') {

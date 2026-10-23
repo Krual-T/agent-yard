@@ -343,6 +343,46 @@ for (const operation of ['send', 'steer', 'interrupt']) {
       }
     }
   });
+
+  test(`${operation} keeps newer settings notifications over a late HTTP receipt while ordinary events allow its settings`, async () => {
+    for (const newerSettings of [true, false]) {
+      const receipt = deferred();
+      const h = harness();
+      await h.context.selectThread('old');
+      const target = h.context.state;
+      target.thread = { id: 'old', ...config('initial-model', 'high') };
+      if (operation !== 'send') {
+        target.order.push('running');
+        target.turns.set('running', { id: 'running', status: 'inProgress' });
+      }
+      h.context.connectEvents();
+      h.edit('continue old');
+      h.context.respond = () => receipt.promise;
+      const pending = operation === 'interrupt' ? h.context.interrupt() : h.send();
+      const notified = { ...config('notified-model', 'xhigh'), sandboxMode: 'workspace-write', serviceTier: null };
+      if (newerSettings) h.settingsEvent('old', notified, 1);
+      h.settingsEvent('other', { model: 'foreign-model' }, 2);
+      h.context.events.onmessage({ data: JSON.stringify({ method: 'thread/name/updated', params: { threadId: 'old', name: 'Renamed' }, seq: 3 }) });
+      assert.ok(target.revision > 0);
+      assert.equal(target.settingsRevision, newerSettings ? 1 : 0);
+      h.edit('follow-up draft');
+      const older = { ...config('receipt-model', 'medium'), sandboxMode: 'read-only', approvalPolicy: 'on-request', serviceTier: 'fast' };
+      receipt.resolve({ settings: older, ...(operation === 'send' ? { turn: { id: 'received-turn', status: 'inProgress', items: [] } } : {}) });
+      await pending;
+      const expected = newerSettings ? notified : older;
+      assert.equal(target.thread.model, expected.model);
+      assert.equal(target.thread.reasoningEffort, expected.reasoningEffort);
+      assert.equal(target.thread.sandboxMode, expected.sandboxMode);
+      assert.equal(target.thread.approvalPolicy, expected.approvalPolicy);
+      assert.equal(target.thread.serviceTier, expected.serviceTier);
+      assert.equal(target.thread.name, 'Renamed');
+      assert.equal(target.settingsRevision, newerSettings ? 1 : 0);
+      assert.equal(target.liveUpdates, true);
+      assert.equal(h.$('model-name').textContent, newerSettings ? 'notified-model · 超高' : 'receipt-model · 中');
+      assert.equal(h.$('prompt').value, 'follow-up draft');
+      if (operation === 'send') assert.equal(target.turns.get('received-turn').status, 'inProgress');
+    }
+  });
 }
 
 test('settings notifications update the selected conversation controls and explicit null clears the effort display', async () => {

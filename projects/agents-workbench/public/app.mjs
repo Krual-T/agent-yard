@@ -783,7 +783,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (state !== target || controller.signal.aborted) return;
     const turns = snapshot.turns || snapshot.thread?.turns || [];
     if (target.order.length && turns.length && !turns.some(turn => target.turns.has(turn.id))) {
-      Object.assign(target, createThreadState(target.id));
+      Object.assign(target, createThreadState(target.id), { settingsRevision: target.settingsRevision });
       turnNodes.clear();
       requestNodes.clear();
       $('conversation').replaceChildren();
@@ -986,9 +986,10 @@ async function send(event) {
     const turn = activeTurn(target);
     const path = `/api/threads/${encodeURIComponent(target.id)}/${turn ? 'steer' : 'turns'}`;
     const clientUserMessageId = crypto.randomUUID();
+    const settingsRevision = target.settingsRevision;
     const result = await api(path, { body: turn ? { text, turnId: turn.id, clientUserMessageId } : { text, clientUserMessageId } });
     target.liveUpdates = true;
-    if (result.settings) Object.assign(target.thread ||= { id: target.id }, result.settings);
+    if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
     if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
     if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
@@ -1019,9 +1020,10 @@ async function interrupt() {
   busy = true;
   updateControls();
   try {
+    const settingsRevision = target.settingsRevision;
     const result = await api(`/api/threads/${encodeURIComponent(target.id)}/interrupt`, { body: { turnId: turn.id } });
     target.liveUpdates = true;
-    if (result.settings) Object.assign(target.thread ||= { id: target.id }, result.settings);
+    if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
   }
   catch (error) {
     showNotice(error.uncertain ? `停止结果待确认：${error.message}。正在同步。` : `停止失败：${error.message}`);
