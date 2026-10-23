@@ -1,11 +1,20 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Agent 角色边界、工具展示与材料阅读器；2026-10-23 附件上传无反馈排查：前端未挂载 Toaster，实际请求响应待确认"
+description: "Agent 角色边界、工具展示与材料阅读器；2026-10-23 Toaster 修复已合并部署，普通 Markdown 经前端代理上传解析成功，先前 400 尚未复现"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: attachment-main-deployment-20261023
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-benchmarking-main-deployment
+    author: process:codex
+  - id: attachment-live-markdown-upload-20261023
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-attachment-live-markdown-upload
+    author: process:codex
+  - id: attachment-toast-fix-pr-20261023
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/36
+    author: process:codex
   - id: owner-attachment-upload-symptom-20261023
     resource: conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060
     author: human:tang-shaokun
@@ -228,9 +237,15 @@ sources:
 
 汤少坤反馈选择附件后没有任何反应，文件后缀“应该是 `.md`”，要求由子智能体排查。[本轮会话](conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060)
 
-子智能体核对远程 main 及运行环境，确认 `frontend/hooks/use-agent-chat.ts` 在上传失败时调用 `toast.error()`；`frontend/components/ui/sonner.tsx` 定义了 `Toaster`，全站却没有挂载该组件。因此上传失败的提示不可见，最小修复点是 `frontend/app/providers.tsx` 的全局 Provider。普通 UTF-8 Markdown 已通过后端内容校验，前后端 multipart 字段也一致。[排查记录](command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis)
+子智能体确认 `frontend/hooks/use-agent-chat.ts` 在上传失败时调用 `toast.error()`，当时全局 Provider 缺少 `Toaster` 导致错误提示不可见。已在 `frontend/app/providers.tsx` 挂载现有组件，提交 `577ed612`，通过 `yx` 创建 [前端 PR #36](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/36)。ESLint、完整 TypeScript 检查及真实 Providers 渲染通过。同日按本人要求以 `no-fast-forward` 合入 `main`，合并提交 `f7f211ef`，并与后端能力精简一起更新开发服务。
 
-本次具体失败原因仍待确认：现有允许读取的日志没有这次请求，尚缺浏览器是否发出 `POST /api/agent/attachments`、状态码及响应体。本轮只诊断，未修改前端或服务。
+经本人授权读取运行进程持有的日志，确认 22:20:08 和 22:20:16 两次 `POST /api/agent/attachments` 返回 HTTP 400，均非本轮子智能体的诊断请求；该阶段附件表没有当日新增记录。日志没有保存 400 响应正文，具体拒绝原因仍待对应请求的 `detail` 确认。
+
+本人随后授权构造 Markdown 并使用指定账号实际上传。通过正式前端 `login()`、`uploadAttachments()` 和 `waitForAttachments()` 调用运行中的 `http://127.0.0.1:7000`，上传 `附件上传验证.md`，内容为 169 字节 UTF-8 中文、English 和普通 Markdown。请求经过真实 Next 前端代理返回 HTTP 200，附件 `att_902c372cd468400a80d6c8ba526603c4` 从 `queued`、`parsing` 转为 `available`，错误为空。本次没有经过浏览器文件选择界面，也没有创建对话；普通 Markdown 的上传与后台解析成功，先前两次 400 的具体条件尚未确认。[实际上传](command://ssh/fayu-dev-tsk/2026-10-23-attachment-live-markdown-upload)
+
+正式前端请求经过真实 HTTP multipart 解析，文件字段、文件名和 boundary 正确，错误响应可由前端异常对象保留。后端实际限制为单文件 10 MiB、每批 3 个；排查时前端日志没有代理超限记录。[排查记录](command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis)
+
+23:47 完成当前部署：前端 `main@f7f211ef`、后端 `main@2c2317f8`，均与抓取后的 `origin/main` 一致。通过 `./service/frontend-build.sh && ./service/run.sh` 构建并启动，前端 PID 为 `1399597`，后端管理 PID 为 `1398553`。登录页、后端 docs 与 OpenAPI 均返回 200，鉴权健康检查返回 `healthy`、数据库 `connected`；对标页面返回 200，并包含 `Notifications alt+T` 通知容器。部署后再次上传 169 字节 Markdown，附件 `att_988a9bf79d84452c9237eadfc112ca18` 返回 200 并解析为 `available`，错误为空。本次未重复完整代码回归，也未操作浏览器文件选择界面。[部署验收](command://ssh/fayu-dev-tsk/2026-10-23-benchmarking-main-deployment)
 
 ### 对话与工作区八项 UI 优化（2026-10-21）
 

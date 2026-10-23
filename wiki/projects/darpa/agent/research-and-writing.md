@@ -1,11 +1,20 @@
 ---
 type: Note
 title: "DARPA 调研与写作协作"
-description: "2026-10-23 对标能力精简：主助手清空 Skill，子智能体仅保留 BenchmarkingResearcherSubAgent；记录精简前的 main 能力盘点"
+description: "2026-10-23 对标能力精简已合入 main 并部署：主助手清空 Skill，子智能体仅保留 BenchmarkingResearcherSubAgent；保留精简前能力盘点"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-benchmarking-merge-and-deploy-20261023
+    resource: conversation://codex/01a16964-319c-7402-b51c-0e637ef45208
+    author: human:tang-shaokun
+  - id: benchmarking-main-deployment-20261023
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-benchmarking-main-deployment
+    author: process:codex
+  - id: benchmarking-research-only-pr-20261023
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/59
+    author: process:codex
   - id: owner-benchmarking-scope-20261023
     resource: conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060
     author: human:tang-shaokun
@@ -90,7 +99,9 @@ sources:
 
 后端以远程 `origin/main@49e8b632` 为基线，在 `user/tangshaokun/benchmarking-research-only` 任务工作树调整：主助手 `skill_allowlist = ()`，`subagents = (BenchmarkingResearcherSubAgent,)`。研究者继续继承 `research`、`document-reading-contract` 及原有工具；基础委派使用共享指引。主 Prompt 同步由主助手承担成果核对，证据缺口交给研究者补充。角色包与共享资源继续保留，未声明的子角色无法通过该应用启动。[实现现场](command://ssh/fayu-dev-tsk/2026-10-23-benchmarking-research-only)
 
-配置装配检查已通过，提交门禁仍在执行；本期尚未合入 main 或更新共享服务。
+实现提交 `d9d54a82` 已推送，并通过 `yx` 创建面向 `main@49e8b632` 的 [后端 PR #59](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/59)。提交门禁通过 68 项治理检查和 965 项代码回归，35 项跳过、21 项排除；本人明确要求跳过相同提交的重复推送回归，随后按该授权完成推送。本期未开展模型评测。
+
+同日按本人要求，通过 `yx` 以 `no-fast-forward` 合并后端 #59 与前端 #36，并将开发机两个主工作区快进到远端最新 `main`。后端合并提交为 `2c2317f8`，前端为 `f7f211ef`；重新构建正式前端并重启前后端，主助手清空 Skill、仅保留研究者的定义已进入当前部署。服务健康与部署后附件验证见[附件上传记录](architecture.md#附件上传无反馈排查2026-10-23)。两个任务工作树均已回收，分支和提交保留；后端残留目录已移入回收站，可恢复。主工作区原有编辑器配置修改保持原样。
 
 ## 精简前的 main 能力盘点（2026-10-23）
 
