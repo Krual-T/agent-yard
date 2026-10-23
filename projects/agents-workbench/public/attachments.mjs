@@ -1,3 +1,5 @@
+import { parseFileReferenceMessage } from './file-references.mjs';
+
 const MAX_IMAGES = 8;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
@@ -214,9 +216,21 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
 
   function renderMessage(element, item) {
     const content = item.content || [];
-    const text = content.filter(part => part.type === 'text').map(part => part.text).join('\n');
+    const originalText = content.filter(part => part.type === 'text').map(part => part.text).join('\n');
+    const fileContext = parseFileReferenceMessage(originalText);
+    const text = fileContext?.text ?? originalText;
     const images = content.filter(part => part.type === 'image' || part.type === 'localImage');
     element.replaceChildren();
+    if (fileContext) {
+      const references = node('div', 'message-file-references'); references.setAttribute('role', 'list'); references.setAttribute('aria-label', '引用文件');
+      for (const file of fileContext.files) {
+        const entry = node('span'); entry.setAttribute('role', 'listitem'); entry.style.minWidth = '0'; entry.style.maxWidth = '100%';
+        const button = node('button', 'message-file-reference', file.name); button.type = 'button'; button.title = file.path;
+        button.setAttribute('aria-label', `打开引用文件 ${file.name}`);
+        button.addEventListener('click', () => openLocal?.(file.path)); entry.append(button); references.append(entry);
+      }
+      element.append(references);
+    }
     if (images.length) {
       const gallery = node('div', 'message-images');
       images.forEach((part, index) => {
@@ -237,7 +251,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
       });
       element.append(gallery);
     }
-    if (text || !images.length) element.append(node('div', 'message-user-text', text));
+    if (text || !images.length && !fileContext) element.append(node('div', 'message-user-text', text));
   }
 
   $('attach-images').addEventListener('click', () => {

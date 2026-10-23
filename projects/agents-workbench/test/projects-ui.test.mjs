@@ -54,8 +54,9 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   const calls = [];
   const notices = [];
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+  $('file-reference-picker').hidden = true;
   const context = {
-    defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, commandMenu: null,
+    defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null,
     selectedId: existing, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],

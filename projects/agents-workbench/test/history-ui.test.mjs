@@ -62,13 +62,14 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   const pendingTimers = new Map(), documentListeners = new Map(), windowListeners = new Map();
   let timerId = 0;
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+  $('file-reference-picker').hidden = true;
   const context = {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
-    threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, commandMenu: null,
+    threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null,
     directoryLoading: false, addingProject: false,
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },

@@ -4,6 +4,7 @@ import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
 import { createAttachments } from './attachments.mjs';
+import { createFileReferences } from './file-references.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
@@ -53,6 +54,7 @@ let navigation = null;
 let fileBrowser = null;
 let sessionActions = null;
 let attachments = null;
+let fileReferences = null;
 let commandMenu = null;
 
 function node(tag, className, text) {
@@ -219,7 +221,9 @@ function updateControls() {
   const active = state && activeTurn(state);
   const ready = status.connected && streamConnected && !loading && !busy;
   const configured = Boolean(selectedId) || sessionReady();
-  $('send').disabled = !ready || !configured || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported) || (!$('prompt').value.trim() && !attachments?.hasImages());
+  $('send').disabled = !ready || !configured || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
+    || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true)
+    || (!$('prompt').value.trim() && !attachments?.hasImages() && !fileReferences?.hasFiles());
   $('send').classList.toggle('steer', Boolean(active));
   $('send').setAttribute('aria-label', active ? '补充当前任务要求' : '发送消息');
   $('send-icon').textContent = active ? '↳' : '↑';
@@ -258,6 +262,7 @@ function updateControls() {
   fileBrowser?.syncContext();
   sessionActions?.syncContext();
   attachments?.syncContext();
+  fileReferences?.syncContext();
   commandMenu?.syncContext();
 }
 
@@ -966,6 +971,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
       movedDraft = true;
     }
     attachments?.carry(sourceDraft, thread.id, { move: shouldSelect });
+    fileReferences?.carry(sourceDraft, thread.id, { move: shouldSelect });
   }
   // Selection and its draft restore happen synchronously before the history
   // read. Keep subsequent edits attached to that thread across the await.
@@ -982,13 +988,16 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
 
 async function send(event) {
   event.preventDefault();
+  if (!$('file-reference-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
-  if (attachments?.pending() || (!text && !imageSnapshot?.items.length)) return;
+  const fileSnapshot = fileReferences?.snapshot();
+  if (attachments?.pending() || (!text && !imageSnapshot?.items.length && !fileSnapshot?.items.length)) return;
   if (imageSnapshot?.items.length && !status.imageInputSupported) { showNotice('更新工作台服务后可发送图片，草稿已保留。'); return; }
-  if (!imageSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
+  if (fileSnapshot?.items.length && status.fileReferenceInputSupported !== true) { showNotice('更新工作台服务后可发送文件引用，草稿已保留。'); return; }
+  if (!imageSnapshot?.items.length && !fileSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
   const submission = sessionActions?.submission() || {};
   saveDraft();
   stopHistoryRefresh(true);
@@ -1008,9 +1017,11 @@ async function send(event) {
     const clientUserMessageId = crypto.randomUUID();
     const settingsRevision = target.settingsRevision;
     const imageInput = imageSnapshot?.items.length ? { images: imageSnapshot.items.map(item => item.dataUrl) } : {};
-    const result = await api(path, { body: { text, clientUserMessageId, ...imageInput,
+    const fileInput = fileSnapshot?.items.length ? { files: fileSnapshot.items.map(item => item.path) } : {};
+    const result = await api(path, { body: { text, clientUserMessageId, ...imageInput, ...fileInput,
       ...(turn && !submission.queued ? { turnId: turn.id } : {}), ...(!turn && submission.mode ? { mode: submission.mode } : {}) } });
     if (imageSnapshot) attachments?.clear(imageSnapshot);
+    if (fileSnapshot) fileReferences?.clear(fileSnapshot);
     if (!turn || !submission.queued) target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
@@ -1256,6 +1267,7 @@ $('prompt').addEventListener('input', () => { saveDraft(); resizePrompt(); updat
 $('prompt').addEventListener('compositionstart', () => { composing = true; });
 $('prompt').addEventListener('compositionend', () => { composing = false; });
 $('prompt').addEventListener('keydown', event => {
+  if (fileReferences?.handleKeydown(event)) return;
   if (navigation.shouldSend(event) && !event.isComposing && !composing && event.keyCode !== 229) { event.preventDefault(); $('composer').requestSubmit(); }
 });
 $('stop').addEventListener('click', interrupt);
@@ -1354,6 +1366,13 @@ attachments = createAttachments({
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || selectedProject || defaultCwd, busy, loading, supported: status.imageInputSupported === true }),
   openLocal: path => fileBrowser?.openFile(path),
 });
+fileReferences = createFileReferences({
+  $, api,
+  onChange: () => { saveDraft(); resizePrompt(); updateControls(); },
+  context: () => ({ key: draftId(), cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
+    loading, supported: status.fileReferenceInputSupported === true }),
+  openLocal: path => fileBrowser?.openFile(path),
+});
 commandMenu = createCommandMenu({
   $, api, showNotice,
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threads }),
@@ -1369,6 +1388,7 @@ commandMenu = createCommandMenu({
       { id: 'new', title: '新对话', group: '快捷操作', keywords: ['new chat', 'new task'], shortcut: `${mod} N`, enabled: !busy, run: () => selectProject(selectedProject || defaultCwd) },
       { id: 'folder', title: '打开文件夹', description: '添加项目', group: '快捷操作', keywords: ['open folder', 'project', '添加项目'], run: openDirectoryPicker },
       { id: 'find-file', title: '查找文件', group: '快捷操作', keywords: ['file', 'open file', 'search'], shortcut: `${mod} P`, run: () => commandMenu.open('files') },
+      { id: 'reference-file', title: '引用项目文件', description: '随消息发送文件上下文', group: '快捷操作', keywords: ['file context', 'attach file', 'mention', '@'], enabled: !loading && status.fileReferenceInputSupported === true, run: () => $('attach-files').click() },
       { id: 'find-chat', title: '搜索对话', group: '快捷操作', keywords: ['search chats', 'history', '历史'], run: () => navigation.openSearch() },
       { id: 'rename', title: '重命名对话', group: '对话', keywords: ['rename chat', '改名'], shortcut: `${mod} Alt R`, enabled: editable, run: () => navigation.openRename(thread) },
       { id: 'pin', title: thread && navigation.isPinned(thread) ? '取消置顶对话' : '置顶对话', group: '对话', keywords: ['pin chat', 'unpin'], enabled: editable, run: () => navigation.togglePin(thread) },

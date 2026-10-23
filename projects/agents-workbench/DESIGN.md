@@ -102,13 +102,23 @@ status 明确返回 `imageInputSupported:true`；页面在旧 Node 进程尚未�
 
 历史中的 data URL 可预览下载，本地路径交给已有 cwd 文件边界处理，fileId 或远程 URL 显示附件标记。图片仅允许同源、data 和 blob 来源。队列与 item 读取（含完整工具输出扫描）每个原生请求最多 5 项，继续使用上游游标；8 条合法大图已能超过 WebSocket 默认的 100 MiB 单帧上限。SSE 待写预算为 45 MiB，容纳大图的连续项通知；慢连接超过预算时断开，随后读取快照恢复。
 
+## 文件引用
+
+引用选择复用现有文件搜索，不读取正文或新增搜索接口。输入区 `@` 按钮打开搜索，正文中光标前从行首或空白开始的 `@query` 提供相同选择；邮箱不触发。组合输入结束后再搜索，键盘选取优先于发送；关闭、切目录或会话会取消请求，代次和草稿身份隔离迟到结果。当前选择显示在正文上方，原版原位富文本节点、目录及行范围尚待补齐。
+
+浏览器以草稿 key 在 sessionStorage 保存文件 ID、名称和绝对路径。新会话 carry 沿用引用 ID，成功只清理发送快照；失败保留，发送中新添项和移除后重新添加的项继续保留。图片仍按原有内存策略保存。status 只有明确 `fileReferenceInputSupported:true` 才启用文件引用与携文件发送，兼容旧运行后端。
+
+三个发送入口接受可选 `files:string[]`，最多 32 项、每条路径最多 4,096 字符且不含控制字符。在会话互斥内读取实际线程 cwd，复用工作区真实路径与普通文件校验，去重后按本机原版 addedFiles 生成 `# Files mentioned by the user:`、逐文件标题、附文指令和 `## My request:` 文本。空正文也保留请求标题。最终文字沿用 64,000 字符上限，图片输入另附；输入验证完成后才续接或写原生会话。
+
+普通发送、排队和立即补充共用同一文本转换；队列存储完整原生输入，继续发送原样保留。历史仅在完整匹配已核实的普通文件模板时展示文件条目和正文，其他文本完整保留。队列编辑仅呈现请求正文，保存时保留原始文件前缀；编辑正文不重读附件文件。
+
 ## 浏览器接口
 
 所有错误返回 `{error: {message, code?, uncertain?}}`。`uncertain: true` 表示操作可能已被接收，需要读快照核对。
 
 | 路径 | 输入与结果 |
 | --- | --- |
-| `GET /api/status` | `{connected, server, workspace, models, defaults, account, requirements, error}`；模型含 `id`、`displayName`、`isDefault`、`defaultReasoningEffort`、`supportedReasoningEfforts`，account 只含登录存在性和是否需要 OpenAI 登录，requirements 只含可用审批策略与沙箱模式 |
+| `GET /api/status` | `{connected, server, workspace, imageInputSupported, fileReferenceInputSupported, models, defaults, account, requirements, error}`；模型含 `id`、`displayName`、`isDefault`、`defaultReasoningEffort`、`supportedReasoningEfforts`，account 只含登录存在性和是否需要 OpenAI 登录，requirements 只含可用审批策略与沙箱模式 |
 | `GET /api/session?cwd=...` | 当前目录有效的 `{model, modelProvider, reasoningEffort, approvalPolicy, sandboxMode, serviceTier}`，只读、不创建或恢复会话 |
 | `POST /api/connect` | 重连已有实例，返回 status；不控制 Codex 生命周期 |
 | `GET /api/projects` | `{projects: [{path, name}]}`，按添加顺序返回已持久化项目 |
@@ -129,11 +139,11 @@ status 明确返回 `imageInputSupported:true`；页面在旧 Node 进程尚未�
 | `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 5 项或更早页，items 正序 |
 | `GET /api/threads/:id/items/:itemId/output?turnId=...` | `{text}`，按需读取 Codex 保存的该项聚合输出 |
 | `GET /api/collaboration-modes` | `{modes:[{name,mode,model,reasoningEffort}]}`，不暴露模式指令 |
-| `POST /api/threads/:id/turns` | `{text?, images?, clientUserMessageId, mode?}` → `{turn, settings}`；用户项等待协议回执或事件后呈现 |
-| `POST /api/threads/:id/steer` | `{text?, images?, turnId, clientUserMessageId}` → `{turnId, settings}`；追加当前回合，回执后清空已发送草稿 |
+| `POST /api/threads/:id/turns` | `{text?, images?, files?, clientUserMessageId, mode?}` → `{turn, settings}`；用户项等待协议回执或事件后呈现 |
+| `POST /api/threads/:id/steer` | `{text?, images?, files?, turnId, clientUserMessageId}` → `{turnId, settings}`；追加当前回合，回执后清空已发送草稿 |
 | `POST /api/threads/:id/interrupt` | `{turnId}` → `{settings}`；结束状态等待完成事件 |
 | `GET /api/threads/:id/queue?cursor&limit` | `{data:[{id,input,clientUserMessageId,text,editable}],nextCursor}`，每页最多 5 项，不续接 |
-| `POST /api/threads/:id/queue` | `{text?,images?,clientUserMessageId}` → `{queuedSubmission}` |
+| `POST /api/threads/:id/queue` | `{text?,images?,files?,clientUserMessageId}` → `{queuedSubmission}` |
 | `PATCH /api/threads/:id/queue/:queueId` | `{text}` → `{queuedSubmission}`，保留非文本输入 |
 | `DELETE /api/threads/:id/queue/:queueId` | `{deleted}` |
 | `POST /api/threads/:id/queue/reorder` | `{queuedSubmissionIds}` → `{}`，需要完整顺序 |

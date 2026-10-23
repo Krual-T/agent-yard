@@ -54,10 +54,11 @@ function harness() {
   const elements = new Map(), storage = new Map(), calls = [], notices = [];
   const windowListeners = new Map();
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+  $('file-reference-picker').hidden = true;
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
-    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, commandMenu: null,
-    status: { connected: true, imageInputSupported: true, models, defaults: config('catalog-default', 'medium') },
+    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null,
+    status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
@@ -86,6 +87,19 @@ function harness() {
     send: () => context.send({ preventDefault() {} }),
     save: () => context.saveNewSettings({ preventDefault() {} }),
     settingsEvent: (threadId, settings, seq) => context.events.onmessage({ data: JSON.stringify({ method: 'thread/settings/updated', params: { threadId, settings }, seq }) }),
+  };
+}
+
+function fileDraft(h, items) {
+  let selected = { scope: h.context.draftId(), items };
+  const cleared = [], carried = [];
+  h.context.fileReferences = {
+    snapshot: () => selected, hasFiles: () => selected.items.length > 0, syncContext() {},
+    clear: sent => cleared.push(sent),
+    carry: (source, target, options) => carried.push({ source, target, move: options.move }),
+  };
+  return { cleared, carried, get selected() { return selected; },
+    select(nextItems) { selected = { scope: h.context.draftId(), items: nextItems }; h.context.updateControls(); },
   };
 }
 
@@ -504,4 +518,90 @@ test('an older workbench backend never receives image drafts while ordinary text
   assert.equal(h.calls.length, 1);
   assert.equal(h.calls[0].body.text, 'describe this image');
   assert.equal(h.calls[0].body.images, undefined);
+});
+
+test('a file-only first send carries its draft into the new thread and submits only file paths', async () => {
+  const h = harness(); await h.context.selectProject('/A');
+  const draft = fileDraft(h, [{ id: 'file-one', path: '/A/one.txt', name: 'one.txt' }]);
+  const sent = draft.selected; h.context.updateControls();
+  assert.equal(h.$('send').disabled, false);
+  await h.send();
+  const submission = h.calls.find(call => call.path === '/api/threads/created/turns');
+  assert.equal(submission.body.text, ''); assert.deepEqual(Array.from(submission.body.files), ['/A/one.txt']);
+  assert.equal(submission.body.images, undefined);
+  assert.deepEqual(draft.carried, [{ source: 'project:/A', target: 'created', move: true }]);
+  assert.deepEqual(draft.cleared, [sent]);
+});
+
+test('mixed files and images remain attached when a command-like prompt is queued', async () => {
+  const h = harness(), clearedImages = []; await h.context.selectThread('mixed');
+  h.context.state.order.push('running'); h.context.state.turns.set('running', { id: 'running', status: 'inProgress' });
+  const image = { scope: 'mixed', items: [{ id: 'image-one', dataUrl: 'data:image/png;base64,image' }] };
+  h.context.attachments = { snapshot: () => image, hasImages: () => true, pending: () => false,
+    syncContext() {}, clear: sent => clearedImages.push(sent) };
+  const draft = fileDraft(h, [{ id: 'file-one', path: '/A/one.txt', name: 'one.txt' }]);
+  h.context.sessionActions = { syncContext() {}, handleCommand() { assert.fail('attached content must be submitted with its prompt'); },
+    submission: () => ({ queued: true }), afterSubmission() {} };
+  h.edit('/review the attached files'); await h.send();
+  const submission = h.calls.at(-1);
+  assert.equal(submission.path, '/api/threads/mixed/queue'); assert.equal(submission.body.text, '/review the attached files');
+  assert.deepEqual(Array.from(submission.body.files), ['/A/one.txt']); assert.deepEqual(Array.from(submission.body.images), [image.items[0].dataUrl]);
+  assert.deepEqual(draft.cleared, [draft.selected]); assert.deepEqual(clearedImages, [image]);
+});
+
+test('a slow first file send carries the original project without changing the later project draft', async () => {
+  const h = harness(), creation = deferred(); await h.context.selectProject('/A');
+  const draft = fileDraft(h, [{ id: 'file-a', path: '/A/a.txt', name: 'a.txt' }]);
+  const sent = draft.selected, fallback = h.context.respond;
+  h.context.respond = (path, options) => path === '/api/threads' ? creation.promise : fallback(path, options);
+  const pending = h.send();
+  await h.context.selectProject('/B'); draft.select([{ id: 'file-b', path: '/B/b.txt', name: 'b.txt' }]); h.edit('Keep B draft');
+  const later = draft.selected;
+  creation.resolve({ thread: { id: 'created-A', cwd: '/A' } }); await pending;
+  assert.deepEqual(draft.carried, [{ source: 'project:/A', target: 'created-A', move: false }]);
+  assert.equal(h.calls.at(-1).path, '/api/threads/created-A/turns'); assert.deepEqual(Array.from(h.calls.at(-1).body.files), ['/A/a.txt']);
+  assert.deepEqual(draft.cleared, [sent]); assert.equal(h.context.fileReferences.snapshot(), later);
+  assert.equal(h.context.selectedProject, '/B'); assert.equal(h.$('prompt').value, 'Keep B draft');
+});
+
+test('a late file receipt clears the captured snapshot after another file is added during send', async () => {
+  const h = harness(), receipt = deferred(); await h.context.selectThread('files');
+  const first = { id: 'first', path: '/A/first.txt', name: 'first.txt' };
+  const draft = fileDraft(h, [first]), sent = draft.selected;
+  h.context.respond = () => receipt.promise; const pending = h.send();
+  draft.select([first, { id: 'later', path: '/A/later.txt', name: 'later.txt' }]); h.edit('Next request');
+  const later = draft.selected;
+  receipt.resolve({ turn: { id: 'sent-turn', status: 'inProgress', items: [] } }); await pending;
+  assert.deepEqual(Array.from(h.calls[0].body.files), ['/A/first.txt']); assert.deepEqual(draft.cleared, [sent]);
+  assert.equal(h.context.fileReferences.snapshot(), later); assert.equal(h.$('prompt').value, 'Next request');
+});
+
+test('rejected and uncertain file sends retain their captured file snapshot and text', async t => {
+  for (const uncertain of [false, true]) await t.test(uncertain ? 'uncertain' : 'rejected', async () => {
+    const h = harness(); await h.context.selectThread('files');
+    const draft = fileDraft(h, [{ id: 'one', path: '/A/one.txt', name: 'one.txt' }]), sent = draft.selected;
+    h.context.respond = async () => { throw Object.assign(new Error('file send failed'), { uncertain }); };
+    h.edit('Keep this request'); await h.send();
+    assert.equal(h.calls.length, 1); assert.deepEqual(draft.cleared, []); assert.equal(h.context.fileReferences.snapshot(), sent);
+    assert.equal(h.$('prompt').value, 'Keep this request'); assert.match(h.notices.at(-1), /草稿已保留/);
+  });
+});
+
+test('missing file support keeps references in the draft while removing them allows ordinary text', async () => {
+  const h = harness(); await h.context.selectThread('files'); delete h.context.status.fileReferenceInputSupported;
+  const draft = fileDraft(h, [{ id: 'one', path: '/A/one.txt', name: 'one.txt' }]);
+  h.edit('Keep this request'); assert.equal(h.$('send').disabled, true); await h.send();
+  assert.equal(h.calls.length, 0); assert.deepEqual(draft.cleared, []); assert.equal(draft.selected.items.length, 1);
+  assert.match(h.notices.at(-1), /更新工作台服务/);
+  draft.select([]); assert.equal(h.$('send').disabled, false); await h.send();
+  assert.equal(h.calls.length, 1); assert.equal(h.calls[0].body.text, 'Keep this request'); assert.equal(h.calls[0].body.files, undefined);
+});
+
+test('an open file picker blocks submission until it is closed', async () => {
+  const h = harness(); await h.context.selectThread('files'); h.edit('Ready to send');
+  assert.equal(h.$('file-reference-picker').hidden, true);
+  h.$('file-reference-picker').hidden = false; await h.send();
+  assert.equal(h.calls.length, 0); assert.equal(h.$('prompt').value, 'Ready to send');
+  h.$('file-reference-picker').hidden = true; await h.send();
+  assert.equal(h.calls.length, 1); assert.equal(h.calls[0].body.text, 'Ready to send');
 });

@@ -1,3 +1,5 @@
+import { parseFileReferenceMessage } from './file-references.mjs';
+
 function node(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -112,9 +114,10 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     $('queue-more').textContent = queueLoading ? '正在读取…' : '加载更多待发送消息';
     $('queue-list').replaceChildren(...queue.map((item, index) => {
       const row = node('li', 'queued-message'); row.dataset.queueId = item.id;
-      const text = node('span', 'queued-message-text', item.text || inputText(item.input) || '附件消息');
-      const attachments = (item.input || []).filter(input => input.type !== 'text').length;
-      text.title = (item.text || inputText(item.input)) + (attachments ? `\n附带 ${attachments} 项上下文` : '');
+      const original = item.text || inputText(item.input), fileContext = parseFileReferenceMessage(original);
+      const text = node('span', 'queued-message-text', (fileContext?.text ?? original) || fileContext?.files.map(file => file.name).join('、') || '附件消息');
+      const attachments = (item.input || []).filter(input => input.type !== 'text').length + (fileContext?.files.length || 0);
+      text.title = (fileContext?.text ?? original) + (fileContext ? `\n${fileContext.files.map(file => file.path).join('\n')}` : '') + (attachments ? `\n附带 ${attachments} 项上下文` : '');
       const actions = node('span', 'queue-actions');
       const blocked = uncertainItems.has(item.id);
       if (blocked) { row.classList.add('queue-uncertain'); text.title = `操作结果待核对\n${text.title}`; row.append(node('small', 'queue-attachments', '待核对')); }
@@ -189,15 +192,20 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   }
 
   function openEdit(item) {
-    editTarget = { threadId: context().threadId, item };
+    const original = item.text || inputText(item.input), fileContext = parseFileReferenceMessage(original);
+    editTarget = { threadId: context().threadId, item, prefix: fileContext ? original.slice(0, -fileContext.text.length - 1) : null };
     editUncertain = false; $('save-queue-edit').disabled = false;
-    $('queue-edit-input').value = item.text || inputText(item.input); $('queue-edit-error').hidden = true;
+    $('queue-edit-input').value = fileContext?.text ?? original; $('queue-edit-input').required = !fileContext;
+    $('queue-edit-files').hidden = !fileContext;
+    $('queue-edit-files').textContent = fileContext ? `引用文件：${fileContext.files.map(file => file.name).join('、')}` : '';
+    $('queue-edit-error').hidden = true;
     $('queue-edit-dialog').showModal(); $('queue-edit-input').focus();
   }
 
   async function edit(event) {
     event.preventDefault(); if (editBusy || editUncertain || !editTarget) return;
-    const text = $('queue-edit-input').value.trim(); if (!text) return;
+    const request = $('queue-edit-input').value.trim(); if (!request && editTarget.prefix === null) return;
+    const text = editTarget.prefix === null ? request : `${editTarget.prefix}${request}\n`;
     editBusy = true; $('save-queue-edit').disabled = true;
     const target = editTarget;
     try {

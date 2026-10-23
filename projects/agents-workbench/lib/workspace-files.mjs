@@ -159,6 +159,31 @@ export async function searchWorkspaceFiles(cwd, query, search) {
   return { cwd: context.root, files };
 }
 
+export async function resolveWorkspaceFileReferences(cwd, paths = []) {
+  if (!Array.isArray(paths)) throw problem('文件引用格式无效。', 400);
+  if (paths.length > 32) throw problem('每条消息最多引用 32 个文件。', 413);
+  if (paths.some(path => typeof path !== 'string' || !path || path.length > 4096 || /[\u0000-\u001f\u007f-\u009f]/.test(path))) {
+    throw problem('文件引用路径无效。', 400);
+  }
+  if (!paths.length) return [];
+  const context = await workspace(cwd);
+  const references = [];
+  const seen = new Set();
+  for (const path of paths) {
+    try {
+      const target = await targetInWorkspace(context, path);
+      if (!(await stat(target.canonical)).isFile()) throw problem('只能引用普通文件。', 400);
+      if (seen.has(target.path)) continue;
+      seen.add(target.path);
+      references.push({ label: basename(target.path), path: target.absolute });
+    } catch (cause) {
+      if (cause.code === 'ENAMETOOLONG') throw problem('文件引用路径过长。', 400);
+      throw fileProblem(cause);
+    }
+  }
+  return references;
+}
+
 async function readBounded(handle, limit) {
   const buffer = Buffer.alloc(limit + 1);
   let length = 0;

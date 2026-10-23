@@ -30,10 +30,38 @@ button.message-image-reference:hover { background:var(--hover); color:var(--text
 #attachment-preview-image { display:block; max-width:100%; max-height:calc(100dvh - 155px); margin:auto; object-fit:contain; border-radius:4px }
 #attachment-download { display:inline-block; margin-top:12px; color:var(--text); font-size:12px; text-decoration:underline; text-underline-offset:3px }
 #attach-images:focus-visible,.attachment-image-button:focus-visible,.attachment-remove:focus-visible,.message-image-button:focus-visible,.message-image-reference:focus-visible { outline:2px solid var(--text); outline-offset:2px }
+.composer-with-files { position:relative }
+#attach-files { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; flex-shrink:0; color:var(--muted); border-radius:7px; font-size:17px }
+#attach-files:hover { background:var(--hover); color:var(--text) }
+#attach-files:disabled { opacity:.35; cursor:default }
+.composer-file-references,.message-file-references { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 9px }
+.composer-file-references[hidden] { display:none }
+.composer-file-reference { display:flex; align-items:center; min-width:0; max-width:100%; gap:3px; padding:2px 3px 2px 8px; border:1px solid var(--line); border-radius:7px; background:var(--surface-muted) }
+.file-reference-open,.message-file-reference { display:block; min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--text); font-size:12px; text-align:left }
+.file-reference-open { padding:4px 2px }
+.file-reference-open:hover { text-decoration:underline; text-underline-offset:3px }
+.file-reference-remove { flex:0 0 22px; width:22px; height:22px; border-radius:4px; color:var(--muted); font-size:15px }
+.file-reference-remove:hover { background:var(--hover); color:var(--text) }
+.message-file-reference { padding:5px 9px; border:1px solid var(--line); border-radius:6px; background:var(--surface) }
+.message-file-reference:hover { background:var(--hover) }
+.file-reference-picker { position:absolute; bottom:calc(100% + 8px); left:0; right:0; z-index:20; padding:8px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:0 10px 35px #0002; max-height:min(420px,55dvh); overflow:auto; text-align:left }
+.file-reference-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:1px 5px 5px; font-size:12px; color:var(--muted) }
+#file-reference-query { width:100%; margin-bottom:6px; padding:9px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--text); font-size:13px; outline:none }
+#file-reference-query:focus { border-color:var(--muted) }
+.file-reference-results { max-height:260px; overflow:auto; overscroll-behavior:contain }
+.file-reference-result { display:flex; align-items:center; justify-content:space-between; width:100%; min-width:0; gap:12px; padding:9px 8px; border-radius:6px; text-align:left }
+.file-reference-result[aria-selected="true"],.file-reference-result:hover { background:var(--hover) }
+.file-reference-name { flex:0 1 auto; min-width:0; max-width:65%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--text); font-size:12px }
+.file-reference-path { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:right; color:var(--muted); font-size:11px }
+.file-reference-state,.file-reference-error { margin:7px 5px; color:var(--muted); font-size:11px; line-height:1.5; overflow-wrap:anywhere }
+.file-reference-error { color:var(--amber) }
+#attach-files:focus-visible,.file-reference-open:focus-visible,.file-reference-remove:focus-visible,.message-file-reference:focus-visible { outline:2px solid var(--text); outline-offset:2px }
 @media(max-width:700px) {
   #composer-attachments { gap:8px; padding:8px 9px 3px }
   .composer-attachment { flex-basis:64px }
   .attachment-image-button { width:64px; height:64px }
   .message-image-button { width:112px; height:96px }
   #attachment-preview { padding:12px }
+  .file-reference-result { min-height:40px }
+  .file-reference-picker { max-height:50dvh }
 }

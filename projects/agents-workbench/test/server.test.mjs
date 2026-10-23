@@ -1278,6 +1278,57 @@ test('new empty threads remain visible until indexed, and a successful first tur
   assert.deepEqual((await h.api('/api/threads')).value.threads, [], 'a first-turn receipt also ends the temporary empty-thread fallback');
 });
 
+test('temporary titles survive empty native reads and lists after first text or file input', async t => {
+  for (const [kind, body, name] of [
+    ['text', { text: 'First user message' }, 'First user message'],
+    ['file', { files: ['source.txt'] }, '文件对话'],
+  ]) {
+    await t.test(kind, async t => {
+      const h = await fixture(t);
+      if (kind === 'file') await writeFile(join(h.workspace, 'source.txt'), 'Referenced file');
+      const thread = await h.create();
+      assert.equal((await h.api(`/api/threads/${thread.id}/turns`, { method: 'POST', body })).status, 200);
+      const native = h.fake.threads.get(thread.id);
+      assert.equal(native.name, null);
+      assert.equal(native.preview, '');
+      assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.name, name);
+      assert.equal((await h.api('/api/threads')).value.threads.find(value => value.id === thread.id).name, name);
+      native.name = ' \t ';
+      native.preview = '\n \t ';
+      assert.equal((await h.api('/api/threads')).value.threads.find(value => value.id === thread.id).name, name);
+      assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.name, name);
+    });
+  }
+});
+
+test('temporary titles yield to native previews and explicit names', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  assert.equal((await h.api(`/api/threads/${thread.id}/turns`, {
+    method: 'POST', body: { text: 'Temporary first message' },
+  })).status, 200);
+  const native = h.fake.threads.get(thread.id);
+  native.preview = '\n Native\t preview \n';
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.name, 'Native preview');
+  native.name = ' Native name ';
+  assert.equal((await h.api('/api/threads')).value.threads.find(value => value.id === thread.id).name, 'Native name');
+  native.name = '新对话';
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.name, '新对话');
+});
+
+test('empty native title events replace temporary titles across empty reads and lists', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  assert.equal((await h.api(`/api/threads/${thread.id}/turns`, {
+    method: 'POST', body: { text: 'Temporary first message' },
+  })).status, 200);
+  const stream = await h.events();
+  h.fake.send({ method: 'thread/name/updated', params: { threadId: thread.id, threadName: ' \t ' } });
+  await stream.waitFor(event => event.method === 'workbench/thread-updated' && event.params.thread.name === '新对话');
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.name, '新对话');
+  assert.equal((await h.api('/api/threads')).value.threads.find(value => value.id === thread.id).name, '新对话');
+});
+
 test('sidebar refresh calibrates native renames, archives, and restores that happened while the workbench was closed', async t => {
   const h = await fixture(t);
   const thread = fixtureThread('offline-pinned-change', h.workspace, { name: 'Old pinned title' });
