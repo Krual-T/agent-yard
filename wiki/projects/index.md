@@ -14,7 +14,7 @@
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，4161 张全量复测完成，独立数据划分待重建
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
-* [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - 开发主机、工作树、构建入口与各技术主题的当前导航
+* [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [Fayu 业务与系统架构整理](fayu-business-architecture.md) - 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界
 * [Fayu 开发机 Codex CLI 慢启动诊断](fayu-codex-cli-startup.md) - 恢复 fayu-dev-tsk 上 Codex CLI 首次启动卡在 model loading 的根因、复测结果和待批准维护动作
 * [法雨团队采用 OKR 的成本收益判断](fayu-okr-assessment.md) - 本人关注 OKR 的维护责任、当前团队管理成本与尚待判断的收益
