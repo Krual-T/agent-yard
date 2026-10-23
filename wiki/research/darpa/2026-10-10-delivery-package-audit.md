@@ -7,6 +7,9 @@ sources:
   - id: original-research-record
     resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-10-delivery-package-audit.md"
     author: project:lifekernel
+  - id: local-archive-cleanup
+    resource: conversation://codex/01a16375-6c58-7563-ac44-f7b5e501c994
+    author: human:tang-shaokun
 ---
 
 # 范浩良 DARPA 交付包检查
@@ -186,7 +189,7 @@ tmux socket 为后端 `.test-impact/darpa-readiness-20261010/import.tmux`，启�
 
 开发机：`fayu-dev-tsk`。
 
-- 原压缩包：`/home/tsk/downloads/darpa-20261010/DARPA实际数据交付_2026-10-09.7z`，3,267,913,026 字节。
+- 原压缩包原位于 `/home/tsk/downloads/darpa-20261010/DARPA实际数据交付_2026-10-09.7z`，3,267,913,026 字节。2026-10-23 17:15，按汤少坤“压缩包是可以删除的”的明确授权删除本机副本；解压目录、接收材料和检查证据保留，清理后核实解压目录仍存在。未新建该压缩包的恢复副本，详细结果见[开发机清理记录](../git-worktree/2026-10-22/2026-10-23-development-disk-audit.md)。
 - 解压目录：`/home/tsk/projects/darpa_fullstack/darpa_backend/data/knowledge/deliveries/2026-10-09-fanhaoliang/DARPA实际数据交付_2026-10-09/`。
 - 本次报告和检查证据：上述交付批次父目录的 `inspection-20261010/`。
 - 检查工作目录：后端 `.test-impact/darpa-delivery-audit-20261010/`，其中 `contract-view/` 仅用于按原约定校验，原件通过硬链接复用。
