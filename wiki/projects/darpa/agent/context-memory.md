@@ -91,7 +91,7 @@ DARPA容量百分比使用正常请求实际输入量除以230400，最高显示
 
 DATGS按本人要求直接从工作分支向远程develop提审，没有合入正在重构的本地develop。南网保持独立目标分支。三个PR读回的来源和目标正确，平台状态均为 `MERGED`、`NO_CONFLICT`。本任务执行了推送及PR创建、更新，未执行远端合并操作。
 
-DARPA任务工作树为 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/context-compact-pr/darpa_fullstack/darpa_backend`。本人要求摘要分支在Git历史上独立，因此从远端 `main@63ffe396393b0585579815b0fa1a7ff85ca097f7` 重新创建同名任务分支，只迁入摘要成果，形成一个提交 `41ae2c1e`。相对main的18个文件全部属于上下文整理及配套资源、文档和测试。已通过带明确旧提交校验的推送更新原PR !50。
+DARPA任务使用过工作树 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/context-compact-pr/darpa_fullstack/darpa_backend`，已于 2026-10-23 清理回收，分支和提交保留。测试报告及 Git 外运行材料现位于开发机 `/home/tsk/projects/darpa_fullstack/service/.run/worktree-archive-20261023/context-compact-pr/darpa_backend/`。本人要求摘要分支在Git历史上独立，因此从远端 `main@63ffe396393b0585579815b0fa1a7ff85ca097f7` 重新创建同名任务分支，只迁入摘要成果，形成一个提交 `41ae2c1e`。相对main的18个文件全部属于上下文整理及配套资源、文档和测试。已通过带明确旧提交校验的推送更新原PR !50。
 
 来源提交的直接父提交就是上述main基线。平台随后将!50合入main，实际合并提交为 `e65253552a423b0619f62fdd6ba848cf276df63d`，两个父提交分别为 `63ffe396` 与 `41ae2c1e`；全部受跟踪文件与摘要来源提交比较一致。旧分支 `5c1c4704` 保存在本地 `user/tangshaokun/20261022_context_compact_backup`，原任务分支额外的整合提交保留在备份中。开发机develop已包含同样的摘要实现，新提交中的摘要实现、装配和测试与既有版本逐文件比较一致；本次Git历史整理未改变共享develop的文件内容，也不以整个develop作为PR来源或文件一致性标准。
 
