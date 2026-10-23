@@ -6,8 +6,11 @@ tags: [darpa, datgs, ragservice, lifekernel, git, worktree, docker, development]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T21:20:36+08:00
+  at: 2026-10-23T22:40:02+08:00
 sources:
+  - id: local-branch-cleanup-20261023
+    resource: conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351
+    author: human:tang-shaokun
   - id: workspace-image-zoom-retirement
     resource: conversation://lifekernel/2026-10-23-workspace-image-zoom-retired
     author: human:tang-shaokun
@@ -45,6 +48,23 @@ sources:
 ---
 
 # Worktree 回收盘点与开发规则执行链路
+
+## 本地历史分支清理（2026-10-23 22:40）
+
+按本人“清理一下”的明确授权，在 Fayu 开发机清理 DARPA 两仓本地历史分支。当前工作树占用的分支保留；已进入本地 main 历史的分支删除旧名称，未进入 main 的分支先创建本地归档标签，再删除旧名称。
+
+| 仓库 | 清理前本地分支 | 删除 | 其中创建归档标签 | 清理后保留 |
+| --- | ---: | ---: | ---: | --- |
+| fullstack | 127 | 126 | 12 | `main` |
+| backend | 119 | 117 | 21 | `main`、`user/tangshaokun/benchmarking-research-only` |
+
+共删除 243 个历史分支，其中 210 个的提交已进入 main 历史，33 个转换为本地标签 `archive/20261023/<原分支名>`，包含两仓 develop、旧 Docker 测试主题及 8 个恢复快照。删除前核对每个分支的原提交和工作树占用，归档标签核对成功后执行删除；完成后核对 33 个标签仍指向各自原提交，保留分支均存在。两仓 main 仍为 fullstack `be5aee7b`、backend `49e8b632`，当前源码、暂存区、工作树和运行服务未因分支清理改变。fullstack 的 `.vscode/settings.json` 本地修改保留，backend 主工作区干净。远端分支、远端标签和 PR 未修改。
+
+清单及执行脚本保存在开发机 `/home/tsk/projects/darpa_fullstack/service/.run/branch-cleanup-20261023.uQty8a/`，其中 `manifest.json` 记录全部原分支名、完整提交、归档标签和保留工作树；`cleanup.sh` 保存本次准确目标。需要找回已归档分支时，在对应仓库执行 `git branch <原分支名> archive/20261023/<原分支名>`。已进入 main 历史的分支可按清单中的原提交重建。归档标签仅保存在开发机本地。
+
+下文旧工作树回收记录中的分支名是当时名称；恢复已清理分支时使用本节的标签或清单。benchmarking 新任务工作树保留在 `/home/tsk/projects/worktrees/darpa/benchmarking-research-only/darpa_fullstack/darpa_backend`。
+
+## 此前的工作树回收记录
 
 16:15 补充完成开发机 DATGS、RAG 与磁盘盘点：又回收六棵实际工作树，另清除三条失效登记。DATGS 当前只保留主开发仓库和南网长期环境，RAG 仅保留主工作区；DARPA 四个活跃主题继续保留。开发机可用约 10.0 GiB，使用率 97%。完整容量、交付依据、恢复快照及权限范围见[开发机磁盘与 DATGS 回收记录](2026-10-23-development-disk-audit.md)。本会话累计回收二十七棵实际工作树，另清除三条失效登记。
 
