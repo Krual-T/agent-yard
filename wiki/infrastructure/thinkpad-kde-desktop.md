@@ -6,8 +6,14 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-21T09:39:22+08:00
+  at: 2026-10-24T00:16:20+08:00
 sources:
+  - id: toshy-session-recovery-diagnosis
+    resource: command://local/2026-10-24-toshy-session-monitor-failed-recovery-diagnosis
+    author: system:local
+  - id: keyboard-regression-owner-feedback
+    resource: conversation://codex/01a16987-2e99-7f31-81a8-fb974158fa20
+    author: human:tang-shaokun
   - id: hhu-robustness-review
     resource: conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb
     author: agent:jarvis
@@ -158,18 +164,30 @@ sources:
 | 触控板、鼠标 | ThinkPad Synaptics 的自然滚动、轻点点击和 clickfinger 双指按压右键已恢复，运行时 xinput 值核对通过；已补充设备重建时使用的原生 Xorg 规则，见下方“触控板滚动方向恢复”。Logitech 与 MCHOSE 鼠标沿用此前的自然滚动配置。 |
 | 顶栏 | 32px 顶栏依次为 Apple 图标的 Kpple Menu、Global Menu、弹性空白、系统托盘、月日星期时钟；不显示秒。苹果图标展开中文系统菜单；原 Application Dashboard 已移至 Dock，继续复用 Ubuntu 原版组件。 |
 | 系统安装 | 实际为 0 升级、44 新增、0 移除；Latte 0.10.9、kwin-addons 5.27.11、Inter 4.0、Touchégg 2.0.18 和 Toshy 依赖已安装，`dpkg --audit` 通过。Toshy 官方 uinput／输入设备规则已生效，无需把用户加入 input 组。 |
-| 键盘 | Toshy 上游 `a07f6f6`、xwaykeyz 1.27.0 已安装，配置和会话监测服务运行。左 Alt=⌘、左 Win=⌥、左 Ctrl=⌃；KWrite 复制粘贴和中英文切换已实测。终端上下文探针确认 ⌘C/V 发 Ctrl+Shift+C/V，物理 Ctrl+C 保持。 |
+| 键盘 | Toshy 上游 `a07f6f6`、xwaykeyz 1.27.0 已安装。Mac 映射为左 Alt=⌘、左 Win=⌥、左 Ctrl=⌃；安装时通过 KWrite 复制粘贴、中英文切换和终端上下文探针验收。2026-10-24 复查时改键服务已停止，原因和当前状态见下方“键位恢复为 Linux 原生”。 |
 | Dock | Latte 已接替原生底部面板，采用 WhiteSur 作者布局：48px 图标、1.5 倍悬停放大、3px 底边距、圆角半透明背景、点状运行标记、自动隐藏。最左新增全屏应用列表入口，其后为应用图标。最大化工作区为 `(0,32,1920,1048)`，底部留白已消除；清理了 27 项新加的冲突快捷键。 |
 | 手势 | Touchégg 系统服务与用户客户端已运行，配置解析和连接通过。三指上／下滑为概览／当前应用窗口，左右滑切桌面；四指展开显示桌面、收拢打开应用列表。浏览器双指捏合映射缩放。实际手指操作和跟手程度未代用户验收。 |
 | 截图 | ⇧⌘3 全屏、⇧⌘4 区域、⇧⌘4 后 Space 选窗口；加 Control 改为复制图片。6 种保存／复制组合已验证，默认保存到桌面。后续改为区域框选松手完成，恢复原生通知，⇧⌘5 只打开工具；区域保存／复制与工具入口再次实测，见下方细化记录。复用 Toshy 的截图模块，既有命令覆盖修复继续保留。 |
 
 原快捷键、新按键、实际改写配置和验证边界见[快捷键变更清单](../research/kde-macos-customization/快捷键变更清单.md)。常用配置入口为：Dock 右键 → 编辑停靠栏；系统设置 → 窗口管理 → 任务切换器／桌面特效；Fcitx 配置 → 附加组件 → 经典用户界面。
 
-登录自启包括 Toshy 用户服务与启动项、`org.kde.latte-dock.desktop`、Touchégg 系统服务和系统提供的用户自启。当前运行状态已检查；完整注销再登录及长期稳定性尚未实测。本轮没有注销或重启整机。
+登录自启包括 Toshy 用户服务与启动项、`org.kde.latte-dock.desktop`、Touchégg 系统服务和系统提供的用户自启。安装当日运行状态已检查；完整注销再登录及长期稳定性当时尚未实测。本轮没有注销或重启整机。
 
 接近 Mac 不等于改变 Linux 应用机制：⌘H 仅近似最小化当前窗口，部分 ⌘Q 只关闭窗口；⌥⌘D 为呼出 Dock，不是切自动隐藏开关。全屏不会独占 Space；Quick Look、Finder 分栏和无窗口应用驻留未复制。原生 Qt 标题栏已使用 WhiteSur 红黄绿按钮；自绘界面需按应用处理，不能统一认为必须增加系统标题栏。Chrome 一体化红黄绿已在实际资料目录生效，本人确认重开后仍在；Codex 融合补丁已安装，等待正式 App 完整重开后验收，见下节。GTK 全局菜单辅助模块在剪贴板测试程序中出现加载警告，未据此宣称所有 GTK 应用的全局菜单都正常。
 
 应用菜单搜索“恢复普通键位”可暂停 Toshy；入口的右键动作可重新启用 Mac 键位，下次登录也会自动启用。完整备份与恢复说明在 `/home/Shaokun.Tang/.local/share/lifekernel/backups/kde-macos-full.IlU5hL`：`.config/` 为原始备份，`supplemental/` 为实施途中单项备份，`final-config/` 为完成后的关键配置。`restore.sh` 先保存恢复前状态，再回到本轮开始时的 WhiteSur＋原生 Dock，停止并禁用本轮映射／Dock／手势自启，软件资源保留；Fcitx 只恢复本轮热键，不覆盖后续雾凇方案和输入列表。脚本已通过 Bash 语法检查，未实际执行。
+
+### 键位恢复为 Linux 原生
+
+2026-10-24，本人反馈近期按键像是恢复为原生键位，并提到此前按 Ctrl+Space 切输入法时，先按 Ctrl 会弹出其他界面。实查本机 `toshy-config.service` 为 `failed`、`Result=timeout`，没有运行中的 xwaykeyz；Mac 映射配置和登录自启仍保留。此次只排查，未重新启用映射或修改桌面配置。[本人反馈](conversation://codex/01a16987-2e99-7f31-81a8-fb974158fa20)
+
+日志与当前会话监测脚本给出了以下因果链：
+
+- 10 月 23 日 11:55:14，会话监测器记录 `Stopping config service because no valid session found (login screen?)`，随后主动停止改键服务。这条记录说明当时未识别到有效会话，未进一步确认其触发条件。
+- 11:55:55，systemd 开始停止服务；11:57:25 停止超时并强制结束，服务落入 `failed` 状态。
+- 已安装的 `scripts/tshysvc-sessmon` 在桌面会话恢复活跃时，仅对 `CFG_SERVICE_STATUS == inactive` 执行恢复，遗漏 `failed`，因此服务一直没有重新启动。systemd 的 `Restart=always` 也不会撤销一次主动停止操作，符合[官方说明](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Restart=)。
+
+Ctrl 弹菜单另有一处已确认的配置冲突：`kwinrc` 的 `[ModifierOnlyShortcuts] Meta` 当前指向 `org.kde.lattedock,/Latte,org.kde.LatteDock,activateLauncherMenu`；Toshy 在普通 GUI 中将左 Ctrl 映射为左 Meta。单键菜单入口已启用，与安装时禁用 Meta 单键的约定不一致。这个组合可能解释本人所述误弹菜单，具体按键时序尚未复现。Fcitx 的输入法触发仍是 `Control+space`。后续恢复 Mac 键位时，应同时处理会话监测对失败状态的遗漏与单键菜单冲突；本次未实施修复。[本机日志、服务与配置排查](command://local/2026-10-24-toshy-session-monitor-failed-recovery-diagnosis)
 
 ### 应用切换器与苹果菜单细化
 
