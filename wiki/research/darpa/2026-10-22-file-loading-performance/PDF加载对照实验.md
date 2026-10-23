@@ -1,7 +1,7 @@
 ---
 type: Performance Experiment
 title: DARPA PDF 加载对照：原生、现有适配与线性化
-description: 三份真实 PDF 的 72 轮浏览器对照；保留版本保护，按文件选择线性化，并记录更新异常后的销毁问题
+description: 三份真实 PDF 的 72 轮对照与开发记录；使用 qpdf 按版本生成线性化预览，保留原件并修复取消任务
 status: stable
 generated:
   by: agent:jarvis
@@ -22,11 +22,18 @@ sources:
     resource: https://qpdf.readthedocs.io/en/stable/cli.html#option-linearize
   - id: pikepdf
     resource: https://pikepdf.readthedocs.io/en/stable/api/main.html
+  - id: implementation-validation
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/pdf-linearization-20261023/
+    author: agent:jarvis
+  - id: frontend-implementation
+    resource: git://darpa_fullstack/7c2ad8c51cae133eb15a5622afbc87dbe40bd404
+  - id: backend-implementation
+    resource: git://darpa_backend/de38db3236b62977202a69c3d2fa560249eaca50
 ---
 
 # PDF 加载对照实验
 
-2026-10-23，汤少坤要求实际比较现有适配与 PDF.js 原生 URL 加载，并加入线性化。实验完成三份真实 PDF、四种组合、两种网络条件、每组三轮，共 72 轮稳定版本读取，另测阅读途中替换文件。项目运行代码、开发服务和原始资料均未修改。
+2026-10-23，汤少坤要求实际比较现有适配与 PDF.js 原生 URL 加载，并加入线性化。实验完成三份真实 PDF、四种组合、两种网络条件、每组三轮，共 72 轮稳定版本读取，另测阅读途中替换文件。对照实验使用沙箱副本；同日用户授权开发后的实现与交付状态见文末。
 
 建议保留现有适配的版本保护和直接 Range 请求，修复更新异常后的任务销毁问题；为预算书这类已有收益证据的文档生成并按版本复用线性化预览副本。小公告没有获得收益，已线性化的幻灯片重新处理后首页更慢。两种加载方式都复用 PDF.js，原生加载在本次对照中没有性能优势。
 
@@ -123,4 +130,18 @@ sources:
 
 复跑时恢复实验边界中固定的源码工作树与依赖版本，在归档目录重建 `runtime/`，按 `package-lock.json` 还原浏览器依赖，准备 pikepdf 10.17.0，使用 `prepare.py` 生成副本，再启动 `server.py` 并运行 `compare.mjs` 与 `summarize.mjs`。版本替换可以通过 `compare.mjs --mutation-only` 单独运行；该模式保留既有性能记录。正常浏览器用例不包含截图操作。
 
-本轮交付为实验结果和建议，尚未给产品增加线性化处理或替换加载方式。此前资料读取性能问题的背景与代码交付见[原调研报告](调研报告.md)。
+此前资料读取性能问题的背景与代码交付见[原调研报告](调研报告.md)。
+
+## 产品实现与验证（2026-10-23）
+
+用户随后明确授权开发。实现复用现有 pikepdf 内的 qpdf，在共享预览模块增加线性化处理，接入工作区和知识库的原生 PDF，以及 Office、draw.io 转换后的 PDF。原件下载保持原始字节；知识库阅读 PDF 统一使用预览接口。
+
+处理结果复用既有源版本缓存，每个进程最多 32 项、64 MiB；同时缓存跳过结果，并合并同版本的并发生成。进程重启或缓存淘汰后会重新处理。qpdf 使用 `linearize=True, deterministic_id=True`，使不同 API worker 为同一输入生成一致的字节；强 ETag 继续根据实际预览正文生成。独立进程间隔超过一秒的回归已证明默认输出会变化，确定性选项可消除这一差异。库的公开对象接口已满足需求，依赖版本范围保持原样。
+
+首个 64 KiB 范围即可读完、超过 64 MiB 缓存预算、已线性化、单页、加密或带签名标记的 PDF 直接使用原件。其他文件生成后，按线性化参数估算首页和末尾交叉引用表需要的读取块；合计不能减少读取块时继续使用原件。三份实际样本中，预算书生成 3,033,744 字节的预览，公告与幻灯片均跳过；全部页面文字、尺寸和目录经 PyMuPDF 检查一致，原件字节不变。这次样本检查未重新执行 72 轮浏览器测速。
+
+取消问题通过 pnpm 的标准依赖补丁修复，PDF.js 仍为 `6.3.289`。worker 终止后继续请求缺失数据时，直接返回已终止的读取结果；文档初始化链路统一处理取消异常。前端与集成测试使用同一份 `build/pdf.worker.mjs`。正式 FastAPI、JWT、独立 PostgreSQL/Redis 和真实预算书的三种场景均通过：稳定读取、首块后更新、首页后更新再跳末页；版本更新会报错，随后 `task.destroy()` 在 3 秒内完成。
+
+直接预览回归共 19 项通过，覆盖页面内容、原件保留、跳过策略、缓存复用、并发、版本变化、跨进程字节一致性、304/206/If-Range、知识库权限及 Office 生命周期。前端类型检查、相关 ESLint、生产构建和容器补丁依赖安装通过。开发机 `develop` 的容器验收入口增加了补丁文件与 pnpm 配置的复制。
+
+前端已集成 `develop`：来源提交 `7c2ad8c5`，集成提交 `30391fe9`；容器组合兼容提交为 `1b0982b2`。后端来源提交 `de38db32` 的正常提交门禁通过：921 项通过、35 项跳过，21 项外部测试排除；两条摘要事件回归使用生产路径提供的 `user_visible=False` 标记。`develop` 的组合提交门禁正在执行，开发服务尚未更新。关键开发与验证材料保存在来源中的实现验证目录，原始文件和日志不进入 Git。
