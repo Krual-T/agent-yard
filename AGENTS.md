@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-24 test 已部署最新 main：前端 f7f211ef、后端 2c2317f8；记录运行版本、验收和恢复位置
+- [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 2026-10-24 前端临时仅开放局长，七人保留头像展示与只读历史；记录人物包、工程交付及咨询验收边界
+- [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-24 test 双前端已部署 ddc38db5，仅开放局长对话并补齐八人头像；后端保持 2c2317f8
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 以本机 Codex App 为基准持续交付；命令面板、多页签、真实行号与分栏差异已验收，继续补齐阅读操作
 - [DARPA 调研与写作协作](wiki/projects/darpa/agent/research-and-writing.md) — 2026-10-23 对标能力精简已合入 main 并部署：主助手清空 Skill，子智能体仅保留 BenchmarkingResearcherSubAgent；保留精简前能力盘点
-- [Worktree 回收盘点与开发规则执行链路](wiki/research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md) — 盘点 DARPA、DATGS、RAG 与 LifeKernel 工作树，记录回收与恢复入口，核实 AGENTS、Skill、Hook 和 Docker 开发规则的执行链路
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
