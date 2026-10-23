@@ -89,7 +89,7 @@ sources:
 - **要求的行为：** 从共享 Harness 和 Persona 应用两个范围判断能力归属。引用规则复用共用实现，人物开发重点是模拟人物的 Prompt 与必要资料；人物资源按 Persona 应用职责组织和加载。
 - **执行分工（Jarvis）：** Harness 继续负责通用引用登记与展示、工具执行、摘要、会话和子任务能力。Persona 负责人物选择与绑定、人物资源加载、角色模拟 Prompt、人物资料工具。各人物的视角、判断、取舍、改判条件及表达习惯进入各自 soul 和参考资料。已有应用扩展入口优先复用。
 - **验收条件：** Persona 不重复维护通用引用格式规则；资源加载与角色模拟属于应用，其他应用不依赖人物数据；必要的共享修复按其真实消费者验证。人物质量仍以 R1、R3 的真实咨询验收为准。
-- **当前状态：** 工作树已将人物包、Manager 与专属工具迁至 `applications/persona/`，组合公共协作 Prompt，并移除 Harness 对人物异常的专用处理。独立审阅确认应用归属、安装包资源和工具错误恢复符合要求。共用 Prompt 维护实际读取范围、观测与原因解释及相邻引用要求，Persona 保留人物与归属规则；真实运行仍有未遵循项。原组合正常门禁已通过，当前 clean 候选的源码与独立安装资源验证也通过；主干摘要事件测试失败使 clean 完整门禁和后端提交尚未完成，具体范围见下方合并准备。
+- **当前状态：** 工作树已将人物包、Manager 与专属工具迁至 `applications/persona/`，组合公共协作 Prompt，并移除 Harness 对人物异常的专用处理。独立审阅确认应用归属、安装包资源和工具错误恢复符合要求。共用 Prompt 维护实际读取范围、观测与原因解释及相邻引用要求，Persona 保留人物与归属规则；真实运行仍有未遵循项。原组合正常门禁已通过，当前 clean 候选的源码与独立安装资源验证也通过；摘要事件测试已按本人授权在 clean 分支补齐生产可见性标记，正常提交门禁正在运行，具体范围见下方合并准备。
 
 ### R5 · 人物资料的 list/read 与应用上下文
 
@@ -114,8 +114,8 @@ sources:
 - **确认日期与来源：** 2026-10-22，本人于产品负责人会话要求。
 - **本人原话：** “先不要从develop起pr，直接从任务开发分支 改成user/tangshaokun/* 的worktree准备合并”；“你得确保你的分支 只包含你的改动 不包含其他的分支的 保持干净”。
 - **要求的行为：** 在开发机使用独立任务 worktree 和 `user/tangshaokun/*` 来源分支，从最新远端 main 整理平行对话成果；相对 main 的新增提交和文件差异只含本任务及其必要兼容改动。共享依赖进入 main 后同步，独立验证组合与最终来源分别保存。
-- **验收条件：** 核对前后端各自的基线、新增提交和完整差异；其他未发布主题保持独立。需要修正主干测试时保留独立修复与证据，不能为通过门禁混入人物主题，也不能绕过门禁。
-- **当前状态（2026-10-23）：** 两仓已从各自最新 origin/main 创建 clean 分支。fullstack 的 26 项新增提交只修改平行对话文档；后端 123 项人物改动已暂存，已排除共享测试及知识库夹具修复，当前无未暂存运行代码。后端完整门禁与提交因主干测试问题尚未完成，当前仅为可审阅候选，未推送或创建 PR。
+- **验收条件：** 核对前后端各自的基线、新增提交和完整差异；其他未发布主题保持独立。2026-10-23 本人明确授权在指定 clean 分支修正本轮阻塞测试、提交 PR 并更新重启开发机服务，必要兼容修复保留具体依据与验证，继续正常执行门禁。
+- **当前状态（2026-10-23）：** 两仓已从各自最新 origin/main 创建 clean 分支。fullstack 的 26 项新增提交只修改平行对话文档；后端 123 项人物改动及获准的摘要事件测试共 124 项已暂存，当前无未暂存运行代码。正常提交门禁正在运行，SSE 基准单项本轮复验为 1 passed，目前没有修改该脚本。PR 和开发服务更新继续推进。
 
 ### 样本验收方法（Jarvis 制定，执行中）
 
@@ -149,6 +149,7 @@ Jarvis 的样本选择为 Stephen Winchell、George H. Heilmeier、Regina E. Dug
 
 ### 组合验收与合并准备（2026-10-22）
 
+- 2026-10-23，本人要求“帮我改好 在 `user/tangshaokun/20261022_feat_persona_directors_clean` 分支改好就行 然后提个pr 更新重启开发机上的服务”。本轮直接在指定分支为摘要增量、完整消息两种测试输入补齐 `user_visible=False`，与生产摘要调用一致；正常提交门禁正在运行。SSE 基准单项诊断为 1 passed。先前等待共享测试修复进入 main 的安排已由本次授权更新。重启前已初步确认业务对话、资料处理与 Taskiq 队列均空闲，临执行前继续复查。[本人要求](conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b)
 - 当前合并准备位于 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/persona-director-souls-clean/darpa_fullstack`，后端为其中独立的 `darpa_backend/`；两仓分支均为 `user/tangshaokun/20261022_feat_persona_directors_clean`。创建基线分别为 fullstack `origin/main@03acd79a75d1ffc926d99fcad757b2ec6634ca4e` 和 backend `origin/main@8a9b3641219662e6b340ab7257d84f32f9072c6b`。fullstack `c47c1b12` 包含 25 项人物文档重放及本轮状态更新；后端从 `a1c422e1` 相对第二父的差异迁入 123 项人物改动，保留在暂存区。共享摘要已通过 `e6525355` 进入 main，无需重放旧依赖提交。原组合目录 `persona-sample-packages/darpa_fullstack` 以及 `persona-director-souls-release`、`persona-director-souls-main` 保留各自验证现场。当前仅准备本地可审阅成果，未推送或创建 PR。[本人要求](conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b)
 - 2026-10-23，clean 候选的源码与新构建 wheel 独立安装分别通过 24 份完整 soul、41 份资料、43 页读取、143 次来源登记及引用补全。报告为 clean backend `.test-impact/persona-clean-resources.json`、`.test-impact/persona-clean-wheel-resources.json`，均核对实际加载路径。此项证明资源与装配，不能替代逐人回答质量。
 - Sessions 已修复公开终态后收尾锁仍占用造成的 `thread_busy` 窗口，旧 run owner 保留至队列检查结束；真实 PostgreSQL/Redis 定向回归 7 项通过。smoke 入口在原超时内等待 quiescence；随后暴露并修正的 `status` 作用域错误保留日志，最新 Winchell 完整运行已实际走过修正入口。
