@@ -8,6 +8,15 @@
 .message-copy:hover { background:var(--hover); color:var(--text) }
 .message-copy:focus-visible { outline:2px solid var(--text); outline-offset:2px }
 .message-actions.is-copied .message-copy { color:var(--text) }
+.message-actions.is-copied .message-copy:disabled { opacity:1; cursor:default }
+.message-code { overflow:hidden; border:1px solid var(--line); border-radius:9px; background:var(--surface-muted); margin:15px 0; min-width:0 }
+.message-code-header,.message-plan-header { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.message-code-header { min-height:36px; padding:3px 8px 3px 16px; color:var(--muted); font-size:11px; line-height:1.5 }
+.message-code-language { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.message-code-header .message-actions,.message-plan-header .message-actions { margin:0; flex-shrink:0; opacity:1; pointer-events:auto }
+.message-code>pre { margin:0; border:0; border-radius:0; padding-top:8px }
+.message-plan-header { margin-bottom:9px }
+.message-plan-header .message-label { margin:0 }
 @media(hover:none) {
   .message-actions { opacity:1; pointer-events:auto }
 }

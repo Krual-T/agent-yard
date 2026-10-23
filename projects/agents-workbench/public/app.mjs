@@ -109,15 +109,44 @@ async function api(path, { body, signal, method } = {}) {
   }
 }
 
-function markdown(element, text, fileContext) {
-  const fragment = DOMPurify.sanitize(marked.parse(text, {
+function codeFenceOpen(raw) {
+  const opening = /^ {0,3}(`{3,}|~{3,})([^\n]*)(?:\n|$)/.exec(raw);
+  if (!opening || opening[1][0] === '`' && opening[2].includes('`')) return false;
+  // Match marked's terminator: indentation and trailing tabs remain significant.
+  const closing = new RegExp('(?:^|\\n) {0,3}' + opening[1] + '[~`]* *(?=\\n|$)');
+  return !closing.test(raw.slice(opening[0].length));
+}
+
+function markdown(element, text, fileContext, codeContext) {
+  const options = {
     gfm: true, breaks: false,
     walkTokens(token) {
       if (token.type !== 'link' && token.type !== 'image') return;
       const reference = localFileReference(token.href);
       if (reference) token.href = reference.path + (reference.line ? `#L${reference.line}` : '');
     },
-  }), {
+  };
+  const tokens = marked.lexer(text, options);
+  marked.walkTokens(tokens, options.walkTokens);
+  const codeBlocks = [];
+  let codeAttribute = 'data-message-code';
+  if (codeContext) {
+    // Reserve a marker absent from the source, including user-supplied HTML.
+    const source = text.toLowerCase();
+    while (source.includes(codeAttribute)) codeAttribute += '-';
+    let last = tokens.at(-1);
+    while (last?.type === 'blockquote' || last?.type === 'list') {
+      last = last.type === 'blockquote' ? last.tokens.at(-1) : last.items.at(-1)?.tokens.at(-1);
+    }
+    const openToken = codeContext.streaming && last?.type === 'code' && codeFenceOpen(last.raw) ? last : null;
+    options.renderer = new marked.Renderer();
+    const renderCode = options.renderer.code;
+    options.renderer.code = function (token) {
+      const index = codeBlocks.push({ token, copyable: token !== openToken }) - 1;
+      return renderCode.call(this, token).replace('<pre>', `<pre ${codeAttribute}="${index}">`);
+    };
+  }
+  const fragment = DOMPurify.sanitize(marked.parser(tokens, options), {
     RETURN_DOM_FRAGMENT: true,
     USE_PROFILES: { html: true },
     FORBID_TAGS: ['style', 'form', 'input', 'button', 'video', 'audio', 'iframe', 'source'],
@@ -128,6 +157,23 @@ function markdown(element, text, fileContext) {
     link.rel = 'noopener noreferrer';
   }
   fileBrowser?.decorateMarkdown(fragment, element, fileContext);
+  if (codeContext) {
+    for (const [index, { token, copyable }] of codeBlocks.entries()) {
+      const actions = codeContext.actions[index] ||= createMessageActions({ role: 'code', showNotice });
+      actions.update(copyable ? token.text : null);
+    }
+    for (const pre of fragment.querySelectorAll(`pre[${codeAttribute}]`)) {
+      const index = Number(pre.getAttribute(codeAttribute));
+      const { token } = codeBlocks[index];
+      pre.removeAttribute(codeAttribute);
+      const block = node('div', 'message-code');
+      const header = node('div', 'message-code-header');
+      header.append(node('span', 'message-code-language', token.lang?.split(/\s+/)[0] || ''), codeContext.actions[index].element);
+      pre.replaceWith(block);
+      block.append(header, pre);
+    }
+    for (const actions of codeContext.actions.splice(codeBlocks.length)) actions.update(null);
+  }
   element.replaceChildren(fragment);
 }
 
@@ -455,10 +501,14 @@ function makeItemView(item, turnId) {
     const element = node('article', 'message agent');
     const content = node('div', 'message-content');
     element.dataset.itemId = item.id;
-    element.append(node('div', 'message-label', item.type === 'plan' ? '计划' : 'Codex'), content);
-    const actions = item.type === 'agentMessage' ? createMessageActions({ role: 'assistant', showNotice }) : null;
-    if (actions) element.append(actions.element);
-    return { element, type: item.type, content, actions, revision: -1 };
+    const label = node('div', 'message-label', item.type === 'plan' ? '计划' : 'Codex');
+    const actions = createMessageActions({ role: item.type === 'plan' ? 'plan' : 'assistant', showNotice });
+    if (item.type === 'plan') {
+      const header = node('div', 'message-plan-header');
+      header.append(label, actions.element);
+      element.append(header, content);
+    } else element.append(label, content, actions.element);
+    return { element, type: item.type, content, actions, codeActions: [], revision: -1 };
   }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
@@ -504,14 +554,17 @@ function renderTurn(turn, view) {
     if (view.element.children[position] !== itemView.element) view.element.insertBefore(itemView.element, view.element.children[position] || view.result);
     position++;
     itemView.actions?.update(messageCopyText(item, turn.status));
-    if (itemView.revision === item.revision) continue;
+    if (itemView.revision === item.revision && (!itemView.codeActions || itemView.turnStatus === turn.status)) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);
       else itemView.content.textContent = itemText(item);
     }
     else if (item.type === 'agentMessage' || item.type === 'plan') {
-      markdown(itemView.content, itemText(item));
-      if (item.type === 'plan' && (item._complete || turn.status === 'completed')) {
+      markdown(itemView.content, itemText(item), undefined, {
+        actions: itemView.codeActions,
+        streaming: !item._complete && !['completed', 'interrupted', 'failed'].includes(turn.status),
+      });
+      if (item.type === 'plan' && messageCopyText(item, turn.status) !== null) {
         const planKey = `${state.id}:${turn.id}:${item.id}`;
         const button = node('button', 'implement-plan', '实现此计划'); button.type = 'button';
         button.dataset.planKey = planKey;
@@ -531,6 +584,7 @@ function renderTurn(turn, view) {
       }
     }
     itemView.revision = item.revision;
+    itemView.turnStatus = turn.status;
   }
   view.result.textContent = turn.status === 'interrupted' ? '已停止，可以继续发消息。' : turn.status === 'failed' ? `执行失败${turn.error?.message ? `：${turn.error.message}` : ''}` : turn.error?.message || '';
   view.result.classList.toggle('error', turn.status === 'failed' || Boolean(turn.error));

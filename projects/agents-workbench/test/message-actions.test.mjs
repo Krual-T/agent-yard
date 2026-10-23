@@ -26,7 +26,16 @@ test('assistant copy is the completed item Markdown, independent of other messag
     assert.equal(messageCopyText({ type: 'agentMessage', text: '尚未完成' }, status), null);
   }
   assert.equal(messageCopyText({ type: 'agentMessage', text: ' \n', _complete: true }, 'completed'), null);
-  assert.equal(messageCopyText({ type: 'plan', text: '计划', _complete: true }, 'completed'), null);
+});
+
+test('plan copy requires a completed nonblank plan and preserves all Markdown whitespace', () => {
+  const text = ' \n# 计划\n\n1. 完成任务\n\n ';
+  assert.equal(messageCopyText({ type: 'plan', text, _complete: true }, 'inProgress'), text);
+  assert.equal(messageCopyText({ type: 'plan', text }, 'completed'), text);
+  for (const status of ['inProgress', 'interrupted', 'failed']) {
+    assert.equal(messageCopyText({ type: 'plan', text }, status), null);
+  }
+  assert.equal(messageCopyText({ type: 'plan', text: ' \n ', _complete: true }, 'completed'), null);
 });
 
 test('turn completion makes the latest streamed text available without an item revision change', () => {
@@ -101,6 +110,34 @@ for (const [role, duration] of [['user', 1500], ['assistant', 2000]]) {
   });
 }
 
+for (const [role, label, copiedStatus] of [['code', '复制代码', '代码已复制'], ['plan', '复制计划', '计划已复制']]) {
+  test(`${role} preserves its payload and prevents repeated writes until the 2 second feedback expires`, async t => {
+    let finish;
+    const writes = [];
+    const h = harness(t, role, value => { writes.push(value); return new Promise(resolve => { finish = resolve; }); });
+    const value = role === 'code' ? '' : ' \n# 计划\n\n ';
+    h.update(value);
+    assert.equal(h.element.hidden, false);
+    assert.equal(h.button.attributes.get('aria-label'), label);
+    const copying = h.click();
+    await h.click();
+    assert.deepEqual(writes, [value]);
+    assert.equal(h.copied(), false);
+    h.update(value);
+    finish(); await copying;
+    assert.equal(h.status.textContent, copiedStatus);
+    assert.equal(h.button.disabled, true);
+    await h.click();
+    assert.deepEqual(writes, [value]);
+    t.mock.timers.tick(1999);
+    assert.equal(h.copied(), true);
+    t.mock.timers.tick(1);
+    assert.equal(h.copied(), false);
+    assert.equal(h.button.disabled, false);
+    assert.equal(h.button.attributes.get('aria-label'), label);
+  });
+}
+
 test('clipboard failure leaves a retryable action and a later attempt copies the current text', async t => {
   const writes = [];
   let fail = true;
@@ -132,5 +169,38 @@ test('a clipboard acknowledgement for replaced content does not claim the new co
   h.update('新内容'); finish(); await copying;
   assert.equal(h.copied(), false);
   assert.equal(h.button.disabled, false);
+  assert.equal(h.notices.length, 0);
+});
+
+test('an old A→B→A clipboard acknowledgement cannot finish or re-enable a newer write', async t => {
+  const pending = [];
+  const h = harness(t, 'code', () => new Promise((resolve, reject) => pending.push({ resolve, reject })));
+  h.update('A'); const first = h.click();
+  h.update('B');
+  h.update('A'); const latest = h.click();
+  pending[0].resolve(); await first;
+  assert.equal(h.copied(), false);
+  assert.equal(h.button.disabled, true);
+  pending[1].reject(new Error('denied')); await latest;
+  assert.equal(h.copied(), false);
+  assert.equal(h.button.disabled, false);
+  assert.equal(h.notices.length, 1);
+  const retry = h.click();
+  pending[2].resolve(); await retry;
+  assert.equal(h.copied(), true);
+});
+
+test('obsolete clipboard failures and disconnected message views produce no notice', async t => {
+  const pending = [];
+  const h = harness(t, 'plan', () => new Promise((resolve, reject) => pending.push({ resolve, reject })));
+  h.update('旧计划'); const old = h.click();
+  h.update(null);
+  pending[0].reject(new Error('denied')); await old;
+  assert.equal(h.notices.length, 0);
+  assert.equal(h.element.hidden, true);
+  h.update('新计划'); const current = h.click();
+  h.element.isConnected = false;
+  pending[1].resolve(); await current;
+  assert.equal(h.copied(), false);
   assert.equal(h.notices.length, 0);
 });

@@ -1,0 +1,257 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { marked } from 'marked';
+import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
+import { createThreadState, applyEvent, itemText, isRunning } from '../public/state.mjs';
+
+const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
+function block(start, end) {
+  const first = source.indexOf(start), last = source.indexOf(end, first);
+  assert.ok(first >= 0 && last > first, `application function boundaries: ${start}`);
+  return source.slice(first, last);
+}
+const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
+  + block('function makeItemView(', 'function render()');
+
+class Element {
+  constructor(tag = 'div') {
+    this.tag = tag;
+    this.children = [];
+    this.attributes = new Map();
+    this.listeners = new Map();
+    this.dataset = {};
+    this.className = '';
+    this.classList = {
+      contains: name => this.className.split(' ').includes(name),
+      toggle: (name, on) => {
+        const names = new Set(this.className.split(' ').filter(Boolean));
+        on ? names.add(name) : names.delete(name);
+        this.className = [...names].join(' ');
+      },
+    };
+  }
+  append(...children) {
+    for (const child of children) {
+      if (child.tag === 'fragment') { this.append(...[...child.children]); continue; }
+      child.remove(); child.parentElement = this; this.children.push(child);
+    }
+  }
+  remove() {
+    if (this.parentElement) this.parentElement.children.splice(this.parentElement.children.indexOf(this), 1);
+    this.parentElement = null;
+  }
+  replaceChildren(...children) { for (const child of [...this.children]) child.remove(); this.append(...children); }
+  replaceWith(other) {
+    const parent = this.parentElement, index = parent.children.indexOf(this);
+    this.remove(); other.remove(); other.parentElement = parent; parent.children.splice(index, 0, other);
+  }
+  insertBefore(child, before) {
+    child.remove(); child.parentElement = this;
+    const index = this.children.indexOf(before); this.children.splice(index < 0 ? this.children.length : index, 0, child);
+  }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  removeAttribute(name) { this.attributes.delete(name); }
+  addEventListener(name, callback) { this.listeners.set(name, callback); }
+  querySelectorAll(selector) {
+    const match = element => {
+      if (selector.startsWith('.')) return element.classList.contains(selector.slice(1));
+      const [_, tag, attribute] = /^(\w+)(?:\[([^\]]+)\])?$/.exec(selector);
+      return element.tag === tag && (!attribute || element.attributes.has(attribute));
+    };
+    return this.children.flatMap(child => [...(match(child) ? [child] : []), ...child.querySelectorAll(selector)]);
+  }
+}
+
+function harness(t) {
+  const document = { createElement: tag => new Element(tag) };
+  const originals = ['document', 'navigator'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  const writes = [], notices = [], decorations = [];
+  let writeText = async () => {};
+  Object.defineProperty(globalThis, 'document', { value: document, configurable: true });
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { clipboard: { writeText: text => { writes.push(text); return writeText(text); } } }, configurable: true,
+  });
+  t.after(() => {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const context = {
+    marked, document, createMessageActions, messageCopyText, itemText, isRunning,
+    showNotice: text => notices.push(text),
+    fileBrowser: { decorateMarkdown: (...args) => decorations.push(args) },
+    node: (tag, className = '', text) => {
+      const element = new Element(tag); element.className = className; element.textContent = text; return element;
+    },
+    // A small DOM stand-in exercises the actual marked tokens and UI state.
+    // DOMPurify, link/image rendering, and browser layout are checked separately in Chromium.
+    DOMPurify: { sanitize(html) {
+      const fragment = new Element('fragment');
+      for (const match of html.matchAll(/<pre\b([^>]*)><code(?:\s[^>]*)?>([\s\S]*?)<\/code><\/pre>/g)) {
+        const pre = new Element('pre'), code = new Element('code');
+        for (const attr of match[1].matchAll(/([\w:-]+)="([^"]*)"/g)) pre.setAttribute(attr[1], attr[2]);
+        code.textContent = match[2]; pre.append(code); fragment.append(pre);
+      }
+      return fragment;
+    } },
+    state: createThreadState('thread'), attachments: null, uncertainPlans: new Set(), MAX_ITEMS: 60,
+  };
+  vm.createContext(context); vm.runInContext(uiCode, context);
+  const render = (text, { streaming = false, actions = [], file = false } = {}) => {
+    const element = new Element();
+    context.markdown(element, text, file ? { cwd: '/project', path: 'README.md' } : undefined, file ? undefined : { streaming, actions });
+    return { element, actions };
+  };
+  const event = (method, params) => applyEvent(context.state, { method, params: { threadId: 'thread', turnId: 'turn', ...params } });
+  const turnView = () => {
+    const element = new Element(), itemHistory = new Element('button'), result = new Element();
+    element.append(itemHistory, result);
+    return { element, result, itemHistory, itemLatestButton: new Element('button'), itemLatest: true, itemStart: 0, items: new Map(), revision: -1 };
+  };
+  return { context, render, event, turnView, writes, notices, decorations,
+    writer: fn => { writeText = fn; }, click: actions => actions.element.children[0].listeners.get('click')(),
+    copied: actions => actions.element.classList.contains('is-copied'),
+  };
+}
+
+test('code copying uses marked token text, preserving Unicode, body whitespace, and closed empty blocks', async t => {
+  const h = harness(t);
+  const { actions, element } = h.render('```text\n  你好👋\t  \n\n```\n\n```\n```\n\n    indented\n\nInline `x()`');
+  assert.equal(actions.length, 3);
+  assert.equal(element.querySelectorAll('.message-code').length, 3);
+  for (const actionsForBlock of actions) await h.click(actionsForBlock);
+  assert.deepEqual(h.writes, ['  你好👋\t  \n', '', 'indented']);
+  assert.equal(element.querySelectorAll('.message-code-language')[0].textContent, 'text');
+  assert.equal(h.render('Inline `x()`').actions.length, 0);
+});
+
+test('only the final open fence is unavailable while streaming, including nested lists and blockquotes', t => {
+  const h = harness(t);
+  const { actions } = h.render('```js\nclosed()\n```\n\n- nested\n\n  ```js\n  stillOpen()', { streaming: true });
+  assert.equal(actions.length, 2);
+  assert.equal(actions[0].element.hidden, false);
+  assert.equal(actions[1].element.hidden, true);
+  const quoted = h.render('> ```js\n> stillOpen()', { streaming: true });
+  assert.equal(quoted.actions[0].element.hidden, true);
+  const earlier = h.render('- ```js\n  openButEarlier()\n\nOutside paragraph', { streaming: true });
+  assert.equal(earlier.actions[0].element.hidden, false);
+  const finished = h.render('```js\nfinalWithoutClosingFence()', { streaming: false });
+  assert.equal(finished.actions[0].element.hidden, false);
+});
+
+test('fence completion follows the real marked parser, retaining four-space and tab-indented fence lines as code', t => {
+  const h = harness(t);
+  for (const [raw, expected] of [
+    ['```js\nx()\n```', false], ['```\n```', false], ['~~~js\nx()\n~~~~  ', false],
+    ['````js\n```\n', true], ['```js\n~~~\n', true], ['```js\n```extra\n', true],
+    ['```bad`info\ntext', false], ['  ```js\nx()\n\t```\t', true],
+    ['```txt\nx\n    ```\n', true], ['```txt\nx\n    ```\n```\n', false],
+    ['```txt\nx\n\t```\n', true], ['```txt\nx\n\t```\n```\n', false],
+    ['```txt\nx\n```\t\n', true], ['```txt\nx\n```\t\n```\n', false],
+    ['~~~js\nx()\n~~~~ \t', true], ['```js\nx()\n```~~~\n', false],
+  ]) assert.equal(h.context.codeFenceOpen(raw), expected, raw);
+  for (const body of ['    ```', '\t```', '```\t']) {
+    const open = '```txt\nx\n' + body + '\n', closed = open + '```\n';
+    assert.equal(marked.lexer(open)[0].text, 'x\n' + body);
+    assert.equal(marked.lexer(closed)[0].text, 'x\n' + body);
+    const { actions } = h.render(open, { streaming: true });
+    assert.equal(actions[0].element.hidden, true, open);
+    h.render(closed, { streaming: true, actions });
+    assert.equal(actions[0].element.hidden, false, closed);
+  }
+});
+
+test('streamed prose updates preserve an unchanged block clipboard request and its success feedback', async t => {
+  const h = harness(t);
+  let finish;
+  h.writer(() => new Promise(resolve => { finish = resolve; }));
+  const original = '```js\nunchanged()\n```\n\nProse';
+  const { actions } = h.render(original, { streaming: true });
+  const first = actions[0], button = first.element.children[0];
+  const copying = h.click(first);
+  h.render(original + ' continues', { streaming: true, actions });
+  assert.equal(actions[0], first);
+  assert.equal(button.disabled, true);
+  await h.click(first); assert.deepEqual(h.writes, ['unchanged()']);
+  finish(); await copying;
+  h.render(original + ' continues again', { streaming: true, actions });
+  assert.equal(h.copied(first), true);
+  assert.equal(button.disabled, true);
+  t.mock.timers.tick(2000);
+  assert.equal(h.copied(first), false);
+  assert.equal(button.disabled, false);
+});
+
+test('turn completion without an item revision exposes plan copying, its open code, and implementation', async t => {
+  const h = harness(t), view = h.turnView();
+  const plan = ' \n# 计划\n\n```js\n  执行()  \n\n';
+  h.event('item/started', { item: { id: 'plan', type: 'plan', text: '' } });
+  h.event('item/plan/delta', { itemId: 'plan', delta: plan });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  const itemView = view.items.get('plan'), revision = turn.items.get('plan').revision;
+  assert.equal(itemView.actions.element.hidden, true);
+  assert.equal(itemView.codeActions[0].element.hidden, true);
+  assert.equal(itemView.content.querySelectorAll('.implement-plan').length, 0);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } });
+  assert.equal(turn.items.get('plan').revision, revision);
+  h.context.renderTurn(turn, view);
+  assert.equal(itemView.actions.element.hidden, false);
+  assert.equal(itemView.element.children[0].className, 'message-plan-header');
+  assert.equal(itemView.codeActions[0].element.hidden, false);
+  assert.equal(itemView.content.querySelectorAll('.implement-plan').length, 1);
+  await h.click(itemView.actions);
+  await h.click(itemView.codeActions[0]);
+  assert.deepEqual(h.writes, [plan, '  执行()  \n']);
+});
+
+test('completed, interrupted, and failed turns expose an unfinished assistant code fence without new item content', t => {
+  const h = harness(t);
+  for (const status of ['completed', 'interrupted', 'failed']) {
+    h.context.state = createThreadState('thread');
+    const view = h.turnView();
+    h.event('item/started', { item: { id: 'answer', type: 'agentMessage', text: '```js\npartial()' } });
+    const turn = h.context.state.turns.get('turn');
+    h.context.renderTurn(turn, view);
+    const itemView = view.items.get('answer');
+    assert.equal(itemView.codeActions[0].element.hidden, true);
+    assert.equal(itemView.actions.element.hidden, true);
+    h.event('turn/completed', { turn: { id: 'turn', status, items: [] } });
+    h.context.renderTurn(turn, view);
+    assert.equal(itemView.codeActions[0].element.hidden, false, status);
+    assert.equal(itemView.actions.element.hidden, false, status);
+  }
+});
+
+test('a completed whitespace-only plan has neither copy nor implementation actions', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'plan', type: 'plan', text: '' } });
+  h.event('item/completed', { item: { id: 'plan', type: 'plan', text: ' \n\t' } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  const itemView = view.items.get('plan');
+  assert.equal(itemView.actions.element.hidden, true);
+  assert.equal(itemView.content.querySelectorAll('.implement-plan').length, 0);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(itemView.actions.element.hidden, true);
+  assert.equal(itemView.content.querySelectorAll('.implement-plan').length, 0);
+});
+
+test('file Markdown stays undecorated and raw HTML cannot impersonate a generated code marker', async t => {
+  const h = harness(t);
+  const file = h.render('```js\nfile()\n```', { file: true });
+  assert.equal(file.element.querySelectorAll('.message-code').length, 0);
+  assert.equal(file.element.querySelectorAll('pre').length, 1);
+  assert.equal(h.decorations[0][2].path, 'README.md');
+  const message = h.render('<pre data-message-code="0"><code>raw HTML</code></pre>\n\n```text\nactual code\n```');
+  assert.equal(message.actions.length, 1);
+  assert.equal(message.element.querySelectorAll('.message-code').length, 1);
+  await h.click(message.actions[0]);
+  assert.deepEqual(h.writes, ['actual code']);
+});
