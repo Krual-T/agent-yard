@@ -1,5 +1,25 @@
 export const OUTPUT_LIMIT = 20_000;
 
+export function groupThreads(threads, projects, workspace) {
+  const groups = [];
+  const byPath = new Map();
+  if (workspace) {
+    const home = { path: workspace, name: '默认目录', isDefault: true, threads: [] };
+    groups.push(home);
+    byPath.set(workspace, home);
+  }
+  for (const project of projects) {
+    if (byPath.has(project.path)) continue;
+    const group = { ...project, threads: [] };
+    groups.push(group);
+    byPath.set(project.path, group);
+  }
+  const other = { path: null, name: '其他对话', threads: [] };
+  for (const thread of threads) (byPath.get(thread.cwd) || other).threads.push(thread);
+  if (other.threads.length) groups.push(other);
+  return groups;
+}
+
 // Stream chunks stay separate until a view reads them. Tool output is bounded
 // here as well as in the DOM, so a busy command cannot grow the browser heap.
 class TextBuffer {
