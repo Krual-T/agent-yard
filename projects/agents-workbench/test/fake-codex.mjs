@@ -24,6 +24,15 @@ export function commandItem(id, aggregatedOutput, cwd) {
     processId: null, source: 'agent', status: 'completed', commandActions: [], aggregatedOutput, exitCode: 0, durationMs: 1 };
 }
 
+export function fixtureThread(id, cwd, overrides = {}) {
+  return { id, sessionId: id, forkedFromId: null, parentThreadId: null, preview: '', ephemeral: false,
+    section: null, sectionEnteredAt: null, projectId: null, historyMode: 'paginated', modelProvider: 'fixture',
+    model: 'fixture-model', reasoningEffort: null, name: null, cwd,
+    createdAt: 1_700_000_000, updatedAt: 1_700_000_000, recencyAt: null,
+    status: { type: 'idle' }, path: null, cliVersion: 'fixture', originator: null, source: 'appServer',
+    threadSource: null, agentNickname: null, agentRole: null, gitInfo: null, turns: [], ...overrides };
+}
+
 /** A disposable protocol peer; it never opens a real Codex socket or session. */
 export async function createFakeCodex(root) {
   const server = createServer();
@@ -48,17 +57,32 @@ export async function createFakeCodex(root) {
       case 'model/list': return { data: [{ id: 'fixture-id', model: 'fixture-model', displayName: 'Fixture model', isDefault: true }] };
       case 'thread/start': {
         const id = `fixture-thread-${++nextThread}`;
-        const thread = { id, sessionId: id, forkedFromId: null, parentThreadId: null, preview: '', ephemeral: false,
-          section: null, sectionEnteredAt: null, projectId: null, historyMode: 'paginated', modelProvider: 'fixture',
-          model: params.model || 'fixture-model', reasoningEffort: null, name: null, cwd: params.cwd,
-          createdAt: 1_700_000_000 + nextThread, updatedAt: 1_700_000_000 + nextThread, recencyAt: null,
-          status: { type: 'idle' }, path: null, cliVersion: 'fixture', originator: null, source: 'appServer',
-          threadSource: null, agentNickname: null, agentRole: null, gitInfo: null, turns: [] };
+        const thread = fixtureThread(id, params.cwd, { model: params.model || 'fixture-model',
+          createdAt: 1_700_000_000 + nextThread, updatedAt: 1_700_000_000 + nextThread });
         threads.set(thread.id, thread);
         return { thread };
       }
-      case 'thread/resume': return { thread: { ...threads.get(params.threadId), turns: [] } };
-      case 'thread/read': return { thread: { ...threads.get(params.threadId), turns: [] } };
+      case 'thread/list': {
+        const candidates = [...threads.values()].filter(thread => {
+          const cwdMatches = !params.cwd || (Array.isArray(params.cwd) ? params.cwd.includes(thread.cwd) : thread.cwd === params.cwd);
+          const source = typeof thread.source === 'string' ? thread.source : 'subAgent';
+          return cwdMatches && (!params.sourceKinds?.length || params.sourceKinds.includes(source));
+        }).sort((a, b) => b.updatedAt - a.updatedAt);
+        const offset = Number(params.cursor || 0);
+        const end = offset + (params.limit || 50);
+        return { data: candidates.slice(offset, end).map(thread => ({ ...thread, turns: [] })),
+          nextCursor: end < candidates.length ? String(end) : null, backwardsCursor: null };
+      }
+      case 'thread/resume':
+      case 'thread/read': {
+        const thread = threads.get(params.threadId);
+        if (!thread) {
+          const error = new Error('Thread not found');
+          error.code = -32600;
+          throw error;
+        }
+        return { thread: { ...thread, turns: [] } };
+      }
       case 'thread/turns/list': return {
         data: [...(threads.get(params.threadId)?.turns || [])].reverse().map(turn => params.itemsView === 'summary'
           ? { ...turn, items: [], itemsView: 'summary' } : turn),
@@ -97,7 +121,7 @@ export async function createFakeCodex(root) {
           : defaultResult(message.method, message.params || {});
         if (result !== NO_REPLY && socket.readyState === WebSocket.OPEN) send({ id: message.id, result }, socket);
       }).catch(error => {
-        if (socket.readyState === WebSocket.OPEN) send({ id: message.id, error: { code: -32603, message: error.message } }, socket);
+        if (socket.readyState === WebSocket.OPEN) send({ id: message.id, error: { code: error.code ?? -32603, message: error.message } }, socket);
       });
     });
   });

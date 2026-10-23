@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFi
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createWorkbench } from '../server.mjs';
-import { agentItem, commandItem, createFakeCodex, fixtureTurn, itemEntry, NO_REPLY } from './fake-codex.mjs';
+import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn, itemEntry, NO_REPLY } from './fake-codex.mjs';
 
 async function eventsAt(base) {
   const events = [];
@@ -277,31 +277,255 @@ test('a temporarily missing project remains registered and new threads report it
   assert.deepEqual((await h.api('/api/projects')).value.projects, [added.value.project]);
 });
 
-test('only registered threads can be read, operated on, or published to browsers', async t => {
+test('Codex history uses bounded metadata pages, exact cwd filtering, and opaque cursors', async t => {
   const h = await fixture(t);
-  h.fake.threads.set('private-thread', { id: 'private-thread', cwd: '/private-fixture', turns: [] });
+  const sources = ['cli', 'vscode', 'exec', 'appServer', 'unknown'];
+  for (let index = 0; index < 55; index++) {
+    const thread = fixtureThread(`history-${index}`, h.workspace, { source: sources[index % sources.length],
+      name: `Historical thread ${index}`, updatedAt: 1_800_000_000 + index, modelProvider: index % 2 ? 'provider-a' : 'provider-b' });
+    h.fake.threads.set(thread.id, thread);
+  }
+  const missingCwd = join(h.root, 'project-directory-no-longer-present');
+  h.fake.threads.set('missing-cwd-history', fixtureThread('missing-cwd-history', missingCwd));
+  const first = await h.api('/api/threads?cwd=' + encodeURIComponent(h.workspace));
+  assert.equal(first.status, 200);
+  assert.equal(first.value.threads.length, 50);
+  assert.equal(first.value.threads[0].id, 'history-54');
+  assert.ok(first.value.threads.every(thread => thread.cwd === h.workspace && !Object.hasOwn(thread, 'turns')));
+  assert.ok(first.value.nextCursor);
+  const second = await h.api('/api/threads?cwd=' + encodeURIComponent(h.workspace) + '&cursor=' + encodeURIComponent(first.value.nextCursor));
+  assert.equal(second.status, 200);
+  assert.equal(second.value.threads.length, 5);
+  assert.equal(second.value.nextCursor, null);
+  assert.equal(new Set([...first.value.threads, ...second.value.threads].map(thread => thread.id)).size, 55);
+  const expected = { cwd: h.workspace, limit: 50, sortKey: 'updated_at', sortDirection: 'desc',
+    modelProviders: [], useStateDbOnly: true, sourceKinds: sources };
+  const [initialCall, nextCall] = h.fake.calls('thread/list');
+  for (const [key, value] of Object.entries(expected)) assert.deepEqual(initialCall.params[key], value, key);
+  assert.equal(nextCall.params.cursor, first.value.nextCursor);
+  assert.equal(h.fake.calls('thread/read').length + h.fake.calls('thread/resume').length, 0, 'listing metadata does not open or resume history');
+  const absent = await h.api('/api/threads?cwd=' + encodeURIComponent(missingCwd));
+  assert.equal(absent.status, 200);
+  assert.deepEqual(absent.value.threads.map(thread => thread.id), ['missing-cwd-history']);
+  const count = h.fake.calls('thread/list').length;
+  assert.equal((await h.api('/api/threads?cwd=relative-path')).status, 400);
+  assert.equal(h.fake.calls('thread/list').length, count);
+  assert.equal((await readdir(h.dataDir)).includes('threads.json'), false, 'remote metadata is not persisted as local registration');
+});
+
+test('the first history page merges local IDs with fresh upstream metadata and later pages stay separate', async t => {
+  const h = await fixture(t);
+  const local = await h.create();
+  const notYetIndexed = await h.create();
+  const before = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  const updated = { ...h.fake.threads.get(local.id), name: 'Codex renamed this thread', updatedAt: 1_900_000_002,
+    status: { type: 'active', activeFlags: [] } };
+  const history = fixtureThread('upstream-history', h.workspace, { source: 'vscode', name: 'Original Codex history', updatedAt: 1_900_000_003 });
+  const older = fixtureThread('older-history', h.workspace, { source: 'cli', updatedAt: 1_600_000_000 });
+  const child = fixtureThread('excluded-parented-thread', h.workspace, { source: 'cli', parentThreadId: history.id, updatedAt: 2_000_000_000 });
+  h.fake.handlers.set('thread/list', params => params.cursor
+    ? { data: [older], nextCursor: null, backwardsCursor: null }
+    : { data: [updated, history, child], nextCursor: 'older-thread-page', backwardsCursor: null });
+  const first = await h.api('/api/threads');
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.value.threads.map(thread => thread.id), [history.id, local.id, notYetIndexed.id]);
+  const merged = first.value.threads.find(thread => thread.id === local.id);
+  assert.equal(merged.name, updated.name);
+  assert.deepEqual(merged.status, updated.status);
+  const second = await h.api('/api/threads?cursor=' + first.value.nextCursor);
+  assert.deepEqual(second.value.threads.map(thread => thread.id), [older.id], 'local fallback IDs are added only to the first page');
+  assert.equal(second.value.nextCursor, null);
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before, 'remote titles and IDs do not rewrite the local registry');
+});
+
+test('online history errors propagate while offline first pages fall back and offline pagination returns 503', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const local = await h.create();
+  const original = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  const remote = fixtureThread('remote-unavailable-later', h.workspace);
+  h.fake.threads.set(remote.id, remote);
+  assert.equal((await h.api('/api/threads')).value.threads.length, 2);
+  h.fake.handlers.set('thread/list', () => { const error = new Error('Fixture history database unavailable'); error.code = -32010; throw error; });
+  const failed = await h.api('/api/threads');
+  assert.equal(failed.status, 502);
+  assert.equal(failed.value.error.code, -32010);
+  const stream = await h.events();
+  h.fake.disconnect();
+  await stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  const offline = await h.api('/api/threads?cwd=' + encodeURIComponent(h.workspace));
+  assert.equal(offline.status, 200);
+  assert.ok(offline.value.error);
+  assert.deepEqual(offline.value.threads.map(thread => thread.id), [local.id]);
+  const other = await h.api('/api/threads?cwd=' + encodeURIComponent(join(h.root, 'different-project')));
+  assert.deepEqual(other.value.threads, []);
+  assert.equal((await h.api('/api/threads?cursor=older-remote-page')).status, 503);
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), original);
+});
+
+test('saved history IDs are validated by read and every read-only route avoids resume', async t => {
+  const h = await fixture(t);
+  await h.create();
+  const before = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  const command = commandItem('saved-tool', 'Codex-saved output', h.workspace);
+  const turn = fixtureTurn('saved-turn', [command]);
+  const history = fixtureThread('saved-history-selection', h.workspace, { source: 'vscode', model: 'original-model', reasoningEffort: 'high', turns: [turn] });
+  h.fake.threads.set(history.id, history);
+  const snapshot = await h.api(`/api/threads/${history.id}`);
+  assert.equal(snapshot.status, 200);
+  assert.equal(snapshot.value.thread.id, history.id);
+  assert.equal(snapshot.value.turns[0].items[0].id, command.id);
+  assert.equal((await h.api(`/api/threads/${history.id}/items?turnId=${turn.id}`)).status, 200);
+  assert.equal((await h.api(`/api/threads/${history.id}/items/${command.id}/output?turnId=${turn.id}`)).value.text, command.aggregatedOutput);
+  assert.ok(h.fake.calls('thread/read').some(call => call.params.threadId === history.id && call.params.includeTurns === false));
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+  assert.equal(h.fake.calls('turn/start').length, 0);
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before);
+  const invalidThreads = [
+    fixtureThread('source-only-child', h.workspace, { source: { subAgent: 'review' } }),
+    fixtureThread('parent-only-child', h.workspace, { source: 'cli', parentThreadId: 'parent' }),
+  ];
+  for (const invalid of invalidThreads) {
+    h.fake.threads.set(invalid.id, invalid);
+    assert.equal((await h.api(`/api/threads/${invalid.id}`)).status, 404);
+    assert.equal((await h.api(`/api/threads/${invalid.id}/turns`, { method: 'POST', body: { text: 'do not execute' } })).status, 404);
+  }
+  h.fake.handlers.set('thread/read', params => params.threadId === 'mismatched-id'
+    ? { thread: fixtureThread('a-different-id', h.workspace) } : h.fake.defaultResult('thread/read', params));
+  assert.equal((await h.api('/api/threads/mismatched-id')).status, 404);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('sending, steering, or interrupting discovered history resumes only the requested thread configuration', async t => {
+  const h = await fixture(t);
+  await h.create();
+  const before = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  const actions = [
+    ['turns', { text: 'continue this history', clientUserMessageId: 'history-client-id' }],
+    ['steer', { text: 'append to running history', turnId: 'existing-turn' }],
+    ['interrupt', { turnId: 'existing-turn' }],
+  ];
+  for (const [action] of actions) {
+    const history = fixtureThread(`history-${action}`, h.workspace, { source: 'cli', model: 'history-model', reasoningEffort: 'high',
+      turns: [fixtureTurn('existing-turn', [], 'inProgress')] });
+    h.fake.threads.set(history.id, history);
+  }
+  await h.api('/api/threads');
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+  for (const [action, body] of actions) {
+    const result = await h.api(`/api/threads/history-${action}/${action}`, { method: 'POST', body });
+    assert.equal(result.status, 200, JSON.stringify(result.value));
+  }
+  assert.deepEqual(h.fake.calls('thread/resume').map(call => call.params), actions.map(([action]) => ({ threadId: `history-${action}`, excludeTurns: true })));
+  assert.equal((await h.api('/api/threads/history-turns/steer', { method: 'POST', body: { text: 'one more instruction', turnId: 'existing-turn' } })).status, 200);
+  assert.equal(h.fake.calls('thread/resume').length, actions.length, 'a confirmed resume is reused for this connection');
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before, 'acting on history does not register it as a workbench-created thread');
+});
+
+test('opening history enables its body and requests without subscribing to other listed history', async t => {
+  const h = await fixture(t);
+  const local = await h.create();
+  const before = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  const selected = fixtureThread('selected-history', h.workspace);
+  const unselected = fixtureThread('unselected-history', h.workspace);
+  h.fake.threads.set(selected.id, selected);
+  h.fake.threads.set(unselected.id, unselected);
+  await h.api('/api/threads');
+  const stream = await h.events();
+  const question = (id, threadId) => ({ id, method: 'item/tool/requestUserInput', params: {
+    threadId, turnId: 'active-turn', itemId: id, questions: [], isBlocking: true, autoResolutionMs: null,
+  } });
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: selected.id, turnId: 'active-turn', itemId: 'before-open', delta: 'not opened yet' } });
+  h.fake.send(question('question-before-open', selected.id));
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: local.id, turnId: 'local-turn', itemId: 'barrier', delta: 'barrier' } });
+  await stream.waitFor(event => event.params.itemId === 'barrier');
+  assert.equal(stream.events.some(event => event.params.itemId === 'before-open' || event.params.params?.itemId === 'question-before-open'), false);
+  assert.equal((await h.api(`/api/threads/${selected.id}`)).status, 200);
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: selected.id, turnId: 'active-turn', itemId: 'after-open', delta: 'selected body now visible' } });
+  h.fake.send(question('selected-question', selected.id));
+  h.fake.send(question('unselected-question', unselected.id));
+  h.fake.send({ method: 'turn/completed', params: { threadId: selected.id, turn: fixtureTurn('active-turn') } });
+  await stream.waitFor(event => event.params.itemId === 'after-open');
+  const request = (await stream.waitFor(event => event.method === 'workbench/request' && event.params.params.itemId === 'selected-question')).params;
+  await stream.waitFor(event => event.method === 'turn/completed' && event.params.threadId === selected.id);
+  const snapshot = await h.api(`/api/threads/${selected.id}`);
+  assert.deepEqual(snapshot.value.requests, [request]);
+  assert.equal(stream.events.some(event => event.params.params?.itemId === 'unselected-question'), false);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before, 'history completion events do not change local registration');
+});
+
+test('reconnecting re-reads saved history and resumes again only on the next explicit action', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const history = fixtureThread('history-across-connections', h.workspace, { source: 'exec', name: 'Before reconnect',
+    turns: [fixtureTurn('running-turn', [], 'inProgress')] });
+  h.fake.threads.set(history.id, history);
+  const initial = await h.api(`/api/threads/${history.id}`);
+  assert.equal(initial.status, 200);
+  assert.equal(initial.value.liveUpdates, false);
+  let releaseResume;
+  h.fake.handlers.set('thread/resume', params => new Promise(resolve => {
+    releaseResume = () => resolve(h.fake.defaultResult('thread/resume', params));
+  }));
+  const initialAction = h.api(`/api/threads/${history.id}/steer`, { method: 'POST', body: { text: 'initial instruction', turnId: 'running-turn' } });
+  await h.fake.waitForCall('thread/resume');
+  const whileResuming = await h.api(`/api/threads/${history.id}`);
+  assert.equal(whileResuming.value.liveUpdates, false, 'a pending resume is not a confirmed live subscription');
+  releaseResume();
+  assert.equal((await initialAction).status, 200);
+  h.fake.handlers.delete('thread/resume');
+  assert.equal(h.fake.calls('thread/resume').length, 1);
+  assert.equal((await h.api(`/api/threads/${history.id}`)).value.liveUpdates, true);
+  const stream = await h.events();
+  h.fake.disconnect();
+  await stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  history.name = 'After reconnect';
+  assert.equal((await h.api('/api/connect', { method: 'POST', body: {} })).status, 200);
+  const refreshed = await h.api(`/api/threads/${history.id}`);
+  assert.equal(refreshed.status, 200);
+  assert.equal(refreshed.value.thread.name, 'After reconnect');
+  assert.equal(refreshed.value.liveUpdates, false);
+  assert.equal(h.fake.calls('thread/resume').length, 1, 'refreshing after reconnect remains read-only');
+  assert.equal(h.fake.calls('turn/steer').length, 1, 'the earlier action was not replayed');
+  assert.equal((await h.api(`/api/threads/${history.id}/interrupt`, { method: 'POST', body: { turnId: 'running-turn' } })).status, 200);
+  assert.equal(h.fake.calls('thread/resume').length, 2);
+  await h.restart();
+  assert.equal((await h.api(`/api/threads/${history.id}`)).status, 200, 'a saved selection is rediscovered after restarting the workbench');
+  const stored = (await readdir(h.dataDir)).includes('threads.json')
+    ? JSON.parse(await readFile(join(h.dataDir, 'threads.json'), 'utf8')) : [];
+  assert.deepEqual(stored, []);
+});
+
+test('unknown and subagent threads are rejected while unopened history events remain private', async t => {
+  const h = await fixture(t);
+  const privateThread = fixtureThread('unopened-history', h.workspace);
+  const child = fixtureThread('child-thread', h.workspace, { source: { subAgent: 'review' }, parentThreadId: 'parent-thread' });
+  h.fake.threads.set(child.id, child);
   assert.deepEqual((await h.api('/api/threads')).value.threads, []);
+  h.fake.threads.set(privateThread.id, privateThread);
+  await h.api('/api/threads'); // Discovery in the list does not subscribe to historical message bodies.
   const owned = await h.create();
   const stream = await h.events();
   await stream.waitFor(event => event.method === 'workbench/resync');
-  const count = h.fake.messages.length;
   for (const [path, method, body] of [
-    ['/api/threads/private-thread', 'GET'],
-    ['/api/threads/private-thread/items?turnId=t', 'GET'],
-    ['/api/threads/private-thread/items/item/output?turnId=t', 'GET'],
-    ['/api/threads/private-thread/turns', 'POST', { text: 'do not execute' }],
-    ['/api/threads/private-thread/steer', 'POST', { text: 'do not execute', turnId: 't' }],
-    ['/api/threads/private-thread/interrupt', 'POST', { turnId: 't' }],
+    ['/api/threads/child-thread', 'GET'],
+    ['/api/threads/child-thread/items?turnId=t', 'GET'],
+    ['/api/threads/child-thread/items/item/output?turnId=t', 'GET'],
+    ['/api/threads/child-thread/turns', 'POST', { text: 'do not execute' }],
+    ['/api/threads/child-thread/steer', 'POST', { text: 'do not execute', turnId: 't' }],
+    ['/api/threads/child-thread/interrupt', 'POST', { turnId: 't' }],
   ]) assert.equal((await h.api(path, { method, body })).status, 404, path);
-  assert.equal(h.fake.messages.length, count, 'unauthorized requests must stop before RPC');
-  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: 'private-thread', delta: 'private fixture text' } });
-  h.fake.send({ id: 'private-question', method: 'item/tool/requestUserInput', params: { threadId: 'private-thread', questions: [] } });
+  const missing = await h.api('/api/threads/not-found');
+  assert.equal(missing.status, 404);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+  assert.equal(h.fake.calls('turn/start').length + h.fake.calls('turn/steer').length + h.fake.calls('turn/interrupt').length, 0);
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: privateThread.id, turnId: 't', itemId: 'unopened', delta: 'private fixture text' } });
+  h.fake.send({ id: 'private-question', method: 'item/tool/requestUserInput', params: { threadId: privateThread.id, questions: [] } });
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: owned.id, itemId: 'visible', delta: 'visible fixture text' } });
   await stream.waitFor(event => event.params.itemId === 'visible');
   assert.equal(stream.events.some(event => JSON.stringify(event).includes('private fixture text')), false);
-  assert.equal(stream.events.some(event => event.method === 'workbench/request' && event.params.params.threadId === 'private-thread'), false);
+  assert.equal(stream.events.some(event => event.method === 'workbench/request' && event.params.params.threadId === privateThread.id), false);
   assert.equal((await h.api('/api/requests/private-question', { method: 'POST', body: { result: { answers: {} } } })).status, 409);
-  assert.equal(h.fake.calls('thread/list').length, 0, 'other Codex sessions are never enumerated');
+  assert.ok(h.fake.calls('thread/list').length > 0, 'history metadata is discovered without opening its body');
 });
 
 test('initialization and restart snapshots use summary turns and bounded item pages', async t => {
@@ -325,7 +549,7 @@ test('initialization and restart snapshots use summary turns and bounded item pa
   assert.equal(first.value.nextCursor, 'older');
   assert.deepEqual(second.value.turns.map(turn => turn.id), ['t1']);
   assert.deepEqual(first.value.thread.turns, []);
-  assert.deepEqual(h.fake.calls('thread/resume').map(call => call.params), [{ threadId: owned.id, excludeTurns: true }]);
+  assert.equal(h.fake.calls('thread/resume').length, 0, 'reading history never resumes execution');
   assert.ok(h.fake.calls('thread/read').every(call => call.params.includeTurns === false));
   assert.deepEqual(h.fake.calls('thread/turns/list').map(call => call.params), [
     { threadId: owned.id, limit: 20, sortDirection: 'desc', itemsView: 'summary' },
@@ -577,7 +801,7 @@ test('concurrent registry changes persist complete metadata and survive restart'
     const metadata = stored.find(value => value.id === thread.id);
     assert.equal(metadata.name, titles[index]);
     assert.equal(metadata.cwd, thread.cwd);
-    assert.deepEqual(Object.keys(metadata).sort(), ['createdAt', 'cwd', 'id', 'name', 'updatedAt']);
+    assert.equal(Object.hasOwn(metadata, 'turns'), false, 'the registry stores metadata without conversation contents');
   }
   assert.equal((await stat(join(h.dataDir, 'threads.json'))).mode & 0o777, 0o600);
   assert.equal((await readdir(h.dataDir)).includes('threads.json.tmp'), false);

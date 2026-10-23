@@ -9,6 +9,7 @@ import { CodexConnection, RpcError } from './lib/codex.mjs';
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
 const OUTPUT_LIMIT = 20_000;
+const interactiveSources = ['cli', 'vscode', 'exec', 'appServer', 'unknown'];
 const supportedRequests = new Set([
   'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/tool/requestUserInput',
 ]);
@@ -21,8 +22,14 @@ function limitedItem(item) {
 }
 function limitedTurn(turn) { return { ...turn, items: (turn.items || []).map(limitedItem) }; }
 function threadMetadata(thread) {
-  return { id: thread.id, name: thread.name || '新对话', cwd: thread.cwd,
-    createdAt: thread.createdAt || Math.floor(Date.now() / 1000), updatedAt: thread.updatedAt || Math.floor(Date.now() / 1000) };
+  const preview = typeof thread.preview === 'string' ? thread.preview.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+  return { id: thread.id, name: thread.name?.trim() || preview || '新对话', cwd: thread.cwd,
+    createdAt: thread.createdAt ?? Math.floor(Date.now() / 1000), updatedAt: thread.updatedAt ?? Math.floor(Date.now() / 1000),
+    ...(thread.status ? { status: thread.status } : {}) };
+}
+function mainThread(thread) {
+  return Boolean(thread?.id && !thread.parentThreadId &&
+    (interactiveSources.includes(thread.source) || typeof thread.source?.custom === 'string'));
 }
 function publicRequest({ id, method, params }) { return { id, method, params }; }
 
@@ -78,6 +85,8 @@ export async function createWorkbench({
   workspace = await directoryPath(workspace || homedir());
   const connection = new CodexConnection(socketPath, { timeout: rpcTimeout });
   const threads = new Map();
+  const discovered = new Map();
+  const opened = new Set();
   const projects = new Map();
   try {
     const stored = JSON.parse(await readFile(registryPath, 'utf8'));
@@ -165,7 +174,7 @@ export async function createWorkbench({
   connection.on('message', message => {
     const { method, params = {}, seq } = message;
     const threadId = params.threadId || params.thread?.id;
-    if (!threadId || !threads.has(threadId)) return;
+    if (!threadId || (!threads.has(threadId) && !opened.has(threadId))) return;
     if (message.id != null) {
       const request = { id: randomUUID(), upstreamId: message.id, method, params };
       requests.set(request.id, request);
@@ -181,19 +190,40 @@ export async function createWorkbench({
       return;
     }
     if (method === 'turn/started' || method === 'turn/completed') {
-      const thread = threads.get(threadId);
-      thread.updatedAt = Math.floor(Date.now() / 1000);
-      save().catch(() => {});
+      const thread = threads.get(threadId) || discovered.get(threadId);
+      if (thread) thread.updatedAt = Math.floor(Date.now() / 1000);
+      if (threads.has(threadId)) save().catch(() => {});
     }
     const visible = params.item ? { ...params, item: limitedItem(params.item) } : { ...params };
     if (params.turn) visible.turn = limitedTurn(params.turn);
     publish(method, visible, seq);
   });
 
-  function ownThread(id) {
-    const thread = threads.get(id);
-    if (!thread) throw error('工作台中没有这条会话。', 404);
-    return thread;
+  function remember(thread) {
+    const metadata = threadMetadata(thread);
+    discovered.set(thread.id, metadata);
+    if (threads.has(thread.id)) threads.set(thread.id, metadata);
+    return metadata;
+  }
+
+  async function readThread(id) {
+    ready();
+    let result;
+    try {
+      result = await connection.request('thread/read', { threadId: id, includeTurns: false });
+    } catch (cause) {
+      if (cause.code === -32600 && /not found|no such|does not exist|unknown thread|invalid.*(?:thread|id)/i.test(cause.message)) {
+        throw error('未找到可用的主会话。', 404);
+      }
+      throw cause;
+    }
+    if (result.thread?.id !== id || !mainThread(result.thread)) throw error('未找到可用的交互式主会话。', 404);
+    remember(result.thread);
+    return result.thread;
+  }
+
+  async function knownThread(id) {
+    return threads.get(id) || discovered.get(id) || threadMetadata(await readThread(id));
   }
 
   function ready() {
@@ -201,14 +231,21 @@ export async function createWorkbench({
   }
 
   async function resume(id) {
-    ownThread(id);
+    await knownThread(id);
     ready();
+    opened.add(id);
     if (!resumed.has(id)) {
-      const promise = connection.request('thread/resume', { threadId: id, excludeTurns: true });
-      resumed.set(id, promise);
-      promise.catch(() => resumed.delete(id));
+      const entry = { liveUpdates: false };
+      entry.promise = connection.request('thread/resume', { threadId: id, excludeTurns: true }).then(result => {
+        entry.liveUpdates = true;
+        return result;
+      }).catch(cause => {
+        if (resumed.get(id) === entry) resumed.delete(id);
+        throw cause;
+      });
+      resumed.set(id, entry);
     }
-    return resumed.get(id);
+    return resumed.get(id).promise;
   }
 
   async function exclusive(id, action) {
@@ -224,8 +261,9 @@ export async function createWorkbench({
   }
 
   async function snapshot(id, cursor) {
-    await resume(id);
-    const { thread } = await connection.request('thread/read', { threadId: id, includeTurns: false });
+    const thread = await readThread(id);
+    opened.add(id);
+    const liveUpdates = resumed.get(id)?.liveUpdates === true;
     let page;
     try {
       page = await connection.requestWithCursor('thread/turns/list', {
@@ -235,14 +273,41 @@ export async function createWorkbench({
       // A live empty thread has no persisted rollout before its first user input.
       if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
       return { thread: { ...thread, turns: [] }, turns: [], nextCursor: null,
-        eventCursor: connection.eventCursor, requests: [] };
+        eventCursor: connection.eventCursor, requests: [], liveUpdates };
     }
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
       const items = await itemPage(id, turn.id);
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
     }));
     return { thread: { ...thread, turns: [] }, turns, nextCursor: page.result.nextCursor,
-      eventCursor: page.eventCursor, requests: [...requests.values()].filter(r => r.params.threadId === id).map(publicRequest) };
+      eventCursor: page.eventCursor, requests: [...requests.values()].filter(r => r.params.threadId === id).map(publicRequest), liveUpdates };
+  }
+
+  async function listThreads(cwd, cursor) {
+    if (cwd != null && !isAbsolute(cwd)) throw error('历史目录必须是绝对路径。');
+    const local = cursor ? [] : [...threads.values()].filter(thread => cwd == null || thread.cwd === cwd);
+    const offline = () => ({ threads: local.sort((a, b) => b.updatedAt - a.updatedAt), nextCursor: null,
+      error: '尚未连接运行中的 Codex，暂时只能显示工作台登记的会话。' });
+    if (!connection.connected) {
+      if (!cursor) return offline();
+      ready();
+    }
+    let page;
+    try {
+      page = await connection.request('thread/list', { limit: 50, sortKey: 'updated_at', sortDirection: 'desc',
+        modelProviders: [], sourceKinds: interactiveSources, useStateDbOnly: true, archived: false,
+        ...(cwd != null ? { cwd } : {}), ...(cursor ? { cursor } : {}) });
+    } catch (cause) {
+      if (!connection.connected && !cursor) return offline();
+      if (!connection.connected) ready();
+      throw cause;
+    }
+    const merged = new Map(local.map(thread => [thread.id, thread]));
+    for (const thread of page.data) {
+      if (!mainThread(thread) || (cwd != null && thread.cwd !== cwd)) continue;
+      merged.set(thread.id, remember(thread));
+    }
+    return { threads: [...merged.values()].sort((a, b) => b.updatedAt - a.updatedAt), nextCursor: page.nextCursor };
   }
 
   async function itemPage(id, turnId, cursor) {
@@ -326,7 +391,7 @@ export async function createWorkbench({
         return json(200, { path: canonical, parent: parent === canonical ? null : parent,
           entries: directories.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true })) });
       }
-      if (path === '/api/threads' && method === 'GET') return json(200, { threads: [...threads.values()].sort((a, b) => b.updatedAt - a.updatedAt) });
+      if (path === '/api/threads' && method === 'GET') return json(200, await listThreads(url.searchParams.get('cwd'), url.searchParams.get('cursor')));
       if (path === '/api/threads' && method === 'POST') {
         ready();
         const body = await readJson(request);
@@ -336,7 +401,7 @@ export async function createWorkbench({
           ...(body.model ? { model: body.model } : {}) }, { mutating: true });
         const thread = threadMetadata(result.thread);
         threads.set(thread.id, thread);
-        resumed.set(thread.id, Promise.resolve(result));
+        resumed.set(thread.id, { promise: Promise.resolve(result), liveUpdates: true });
         try { await save(); } catch { throw new RpcError('会话已创建，但登记保存失败，请修复存储后重试。', { uncertain: true }); }
         publish('workbench/threads', { threads: [...threads.values()] });
         return json(201, { thread: result.thread });
@@ -344,18 +409,18 @@ export async function createWorkbench({
       const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
       if (match) {
         const [, id, action, itemId] = match;
-        ownThread(id);
         if (!action && method === 'GET') return json(200, await snapshot(id, url.searchParams.get('cursor')));
+        await knownThread(id);
         if (action === 'items' && method === 'GET') {
           const turnId = url.searchParams.get('turnId');
           if (!turnId) throw error('缺少回合 ID。');
-          await resume(id);
+          ready();
           return json(200, await itemPage(id, turnId, url.searchParams.get('cursor')));
         }
         if (itemId && method === 'GET') {
           const turnId = url.searchParams.get('turnId');
           if (!turnId) throw error('缺少回合 ID。');
-          await resume(id);
+          ready();
           let cursor;
           do {
             const page = await connection.request('thread/items/list', { threadId: id, turnId, limit: 100, ...(cursor ? { cursor } : {}) });
@@ -373,11 +438,11 @@ export async function createWorkbench({
               if (body.clientUserMessageId != null && (typeof body.clientUserMessageId !== 'string' || body.clientUserMessageId.length > 128)) throw error('消息标识无效。');
               const result = await connection.request('turn/start', { threadId: id, input: input(body.text),
                 ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
-              const metadata = threads.get(id);
+              const metadata = threads.get(id) || discovered.get(id);
               if (metadata.name === '新对话') metadata.name = body.text.trim().replace(/\s+/g, ' ').slice(0, 48);
               metadata.updatedAt = Math.floor(Date.now() / 1000);
-              save().catch(() => {});
-              publish('workbench/threads', { threads: [...threads.values()] });
+              if (threads.has(id)) save().catch(() => {});
+              publish('workbench/threads', { threads: [metadata] });
               return { turn: limitedTurn(result.turn) };
             }
             if (typeof body.turnId !== 'string' || !body.turnId) throw error('缺少正在执行的回合 ID。');
