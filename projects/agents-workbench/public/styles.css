@@ -1150,6 +1150,22 @@ dialog::backdrop {
   margin:7px 10px 5px 35px;
   color:#a0a0a0
 }
+.thread-list-state {
+  font-size:10px;
+  line-height:1.8;
+  margin:7px 10px 5px 35px;
+  color:#999;
+  overflow-wrap:anywhere
+}
+.thread-list-error {
+  color:#a66b49
+}
+.thread-list-more.text-button {
+  display:block;
+  margin:4px 10px 7px 35px;
+  font-size:10px;
+  padding:5px 0
+}
 .other-heading {
   padding:11px 10px 8px;
   color:#999;

@@ -801,7 +801,7 @@ test('concurrent registry changes persist complete metadata and survive restart'
     const metadata = stored.find(value => value.id === thread.id);
     assert.equal(metadata.name, titles[index]);
     assert.equal(metadata.cwd, thread.cwd);
-    assert.equal(Object.hasOwn(metadata, 'turns'), false, 'the registry stores metadata without conversation contents');
+    assert.deepEqual(Object.keys(metadata).sort(), ['createdAt', 'cwd', 'id', 'name', 'updatedAt']);
   }
   assert.equal((await stat(join(h.dataDir, 'threads.json'))).mode & 0o777, 0o600);
   assert.equal((await readdir(h.dataDir)).includes('threads.json.tmp'), false);

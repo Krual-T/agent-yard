@@ -1,0 +1,751 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, groupThreads, mergeThreadMetadata, activeTurn } from '../public/state.mjs';
+
+const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
+function block(start, end) {
+  const first = source.indexOf(start);
+  const last = source.indexOf(end, first);
+  assert.ok(first >= 0 && last > first, `application function boundaries: ${start}`);
+  return source.slice(first, last);
+}
+// Exercise the actual list rendering and asynchronous selection functions.
+// Controlled HTTP responses cover paging races without a browser dependency.
+const uiCode = [
+  block('function draftId(', 'function baseName('),
+  block('function renderThreads()', 'function updateStatus('),
+  block('function stopHistoryRefresh(', 'async function selectThread('),
+  block('async function selectThread(', 'function updateDirectoryControls('),
+  block('async function addProject(', 'async function loadEarlier('),
+  block('async function loadEarlier()', 'function openNew()'),
+  block('async function createThread(', 'function addRequestText('),
+  block('function connectEvents()', 'function resizePrompt()'),
+  block("document.addEventListener('visibilitychange'", "window.addEventListener('keydown'"),
+].join('\n');
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const requestScope = path => new URL(path, 'http://workbench.local').searchParams.get('cwd') || '';
+
+class Element {
+  constructor(tag = 'div') {
+    this.tag = tag;
+    this.children = [];
+    this.value = '';
+    this.textContent = '';
+    this.checked = false;
+    this.open = false;
+    this.disabled = false;
+    this.dataset = {};
+    this.attributes = new Map();
+    this.listeners = new Map();
+  }
+  append(...children) { this.children.push(...children.flatMap(child => child.tag === 'fragment' ? child.children : [child])); }
+  replaceChildren(...children) { this.children = []; this.append(...children); }
+  addEventListener(name, callback) { this.listeners.set(name, callback); }
+  setAttribute(name, value) { this.attributes.set(name, value); }
+  querySelectorAll(tag) { return this.children.flatMap(child => [...(child.tag === tag ? [child] : []), ...child.querySelectorAll(tag)]); }
+  focus() {}
+  close() { this.open = false; }
+}
+
+function harness({ project = '/projects/A', stored = {} } = {}) {
+  const elements = new Map();
+  const storage = new Map(Object.entries(stored));
+  const calls = [], notices = [], timers = [];
+  const pendingTimers = new Map(), documentListeners = new Map(), windowListeners = new Map();
+  let timerId = 0;
+  const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
+  const context = {
+    defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
+    status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
+    historyTimer: null, backgroundReading: false, defaultModel: '',
+    latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
+    projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
+    threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
+    directoryLoading: false, addingProject: false,
+    $, storageGet: key => storage.get(key) ?? null,
+    storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
+    createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, groupThreads, mergeThreadMetadata, activeTurn,
+    PAGE_SIZE: 20, ITEM_PAGE_STEP: 40, captureAnchor: () => null, restoreAnchor() {},
+    baseName: path => path?.split('/').pop() || path,
+    updateControls: () => context.syncHistoryRefresh(),
+    updateStatus: next => { context.status = { ...context.status, ...next }; context.syncHistoryRefresh(); },
+    menu() {}, resizePrompt() {}, render: () => context.syncHistoryRefresh(), scheduleRender: () => context.syncHistoryRefresh(), applyEvent() {}, resync() {},
+    updateDirectoryControls() {}, directoryError: message => { $('directory-error').textContent = message; },
+    showNotice: message => notices.push(message),
+    encodeURIComponent, URLSearchParams, AbortController, crypto: { randomUUID: () => 'client-message-id' },
+    setTimeout: (callback, delay) => {
+      const id = ++timerId;
+      const run = () => { if (!pendingTimers.has(id)) return; pendingTimers.delete(id); return callback(); };
+      run.delay = delay;
+      pendingTimers.set(id, run);
+      timers.push(run);
+      return id;
+    },
+    clearTimeout: id => pendingTimers.delete(id),
+    document: { hidden: false, createDocumentFragment: () => new Element('fragment'), addEventListener: (name, callback) => documentListeners.set(name, callback) },
+    window: { addEventListener: (name, callback) => windowListeners.set(name, callback) },
+    EventSource: class { constructor() { context.events = this; } close() {} },
+    node: (tag, className, text) => { const element = new Element(tag); element.className = className; element.textContent = text; return element; },
+    api: async (path, options) => { calls.push({ path, ...options }); return context.respond(path, options); },
+    respond: async () => ({ threads: [], nextCursor: null }),
+  };
+  vm.createContext(context);
+  vm.runInContext(uiCode, context);
+  const edit = text => { $('prompt').value = text; context.saveDraft(); };
+  const rows = () => $('thread-list').querySelectorAll('button').filter(element => element.dataset.threadId);
+  const event = (method, params) => context.events.onmessage({ data: JSON.stringify({ method, params }) });
+  const scheduled = delay => [...pendingTimers.values()].filter(timer => timer.delay === delay);
+  const runTimer = delay => { const timer = scheduled(delay)[0]; assert.ok(timer, `scheduled timer at ${delay}ms`); return timer(); };
+  return { context, $, calls, notices, storage, timers, edit, rows, event, scheduled, runTimer, documentListeners, windowListeners,
+    send: () => vm.runInContext('send({ preventDefault() {} })', context) };
+}
+
+test('thread metadata merges duplicate IDs by newest timestamp and keeps list entries small', () => {
+  const merged = mergeThreadMetadata(
+    [{ id: 'a', name: 'current', cwd: '/A', updatedAt: 20, turns: [{ id: 'large-history' }] }],
+    [{ id: 'a', name: 'stale', cwd: '/A', updatedAt: 5 }, { id: 'b', preview: 'older preview', cwd: '/B', updatedAt: 10 }],
+  );
+  assert.deepEqual(merged.map(thread => thread.id), ['a', 'b']);
+  assert.equal(merged[0].name, 'current');
+  assert.equal(merged[1].name, 'older preview');
+  assert.equal(Object.hasOwn(merged[0], 'turns'), false);
+});
+
+test('default and every project fetch their own latest history even when the global page only has a hot project', async () => {
+  const h = harness();
+  h.context.respond = async path => {
+    const cwd = requestScope(path);
+    return { threads: cwd === '/projects/B' ? [{ id: 'cold-B', name: 'B history', cwd, updatedAt: 2 }]
+      : cwd === '/home/tester' ? [{ id: 'home', name: 'Home history', cwd, updatedAt: 3 }]
+        : [{ id: 'hot-A', name: cwd ? 'A latest' : 'A old title', cwd: '/projects/A', updatedAt: cwd ? 10 : 9 }], nextCursor: null };
+  };
+  await h.context.refreshThreads();
+  assert.deepEqual(h.calls.map(call => requestScope(call.path)).sort(), ['', '/home/tester', '/projects/A', '/projects/B']);
+  assert.deepEqual(h.rows().map(row => row.dataset.threadId).sort(), ['cold-B', 'home', 'hot-A']);
+  assert.equal(h.context.threads.find(thread => thread.id === 'hot-A').name, 'A latest');
+  assert.equal(h.rows().find(row => row.dataset.threadId === 'cold-B').children[0].textContent, 'B history');
+});
+
+test('project paging stays scoped, merges duplicates, and leaves another project selection and draft intact', async () => {
+  const h = harness({ project: '/projects/B' });
+  h.edit('B draft');
+  h.context.respond = async path => new URL(path, 'http://workbench.local').searchParams.has('cursor')
+    ? { threads: [{ id: 'a', name: 'stale a', cwd: '/projects/A', updatedAt: 5 }, { id: 'older-a', cwd: '/projects/A', updatedAt: 3 }], nextCursor: null }
+    : { threads: [{ id: 'a', name: 'current a', cwd: '/projects/A', updatedAt: 10 }], nextCursor: 'A cursor / next' };
+  await h.context.loadThreadList('/projects/A');
+  await h.context.loadThreadList('/projects/A', { more: true });
+  const last = new URL(h.calls.at(-1).path, 'http://workbench.local');
+  assert.equal(last.searchParams.get('cwd'), '/projects/A');
+  assert.equal(last.searchParams.get('cursor'), 'A cursor / next');
+  assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['a', 'older-a']);
+  assert.equal(h.context.threads[0].name, 'current a');
+  assert.equal(h.context.selectedProject, '/projects/B');
+  assert.equal(h.$('prompt').value, 'B draft');
+});
+
+test('global paging remains reachable when its first page contains only registered project conversations', async () => {
+  const h = harness();
+  h.context.respond = async path => path.includes('cursor=')
+    ? { threads: [{ id: 'other', name: 'Older outside project', cwd: '/outside', updatedAt: 1 }], nextCursor: null }
+    : { threads: [{ id: 'a', cwd: '/projects/A', updatedAt: 10 }], nextCursor: 'global-next' };
+  await h.context.loadThreadList('');
+  const other = h.$('thread-list').children.find(section => section.children[0].children.some(child => child.className === 'other-heading'));
+  assert.ok(other);
+  const more = other.children.find(child => child.className === 'text-button thread-list-more');
+  assert.equal(more.textContent, '加载更早对话');
+  await more.listeners.get('click')();
+  assert.equal(requestScope(h.calls.at(-1).path), '');
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'other'));
+});
+
+test('a new first-page refresh invalidates an older pending page and retains the loaded boundary', async () => {
+  const oldPage = deferred();
+  const h = harness();
+  let firstPages = 0;
+  h.context.respond = async path => path.includes('cursor=') ? oldPage.promise : (++firstPages === 1
+    ? { threads: [{ id: 'a', cwd: '/projects/A', updatedAt: 10 }], nextCursor: 'old-next' }
+    : { threads: [{ id: 'fresh', cwd: '/projects/A', updatedAt: 20 }], nextCursor: 'fresh-next' });
+  await h.context.loadThreadList('/projects/A');
+  const old = h.context.loadThreadList('/projects/A', { more: true });
+  await h.context.loadThreadList('/projects/A');
+  oldPage.resolve({ threads: [{ id: 'obsolete', cwd: '/projects/A', updatedAt: 1 }], nextCursor: 'obsolete-next' });
+  await old;
+  assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['fresh', 'a']);
+  assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'old-next');
+  assert.equal(h.context.threadLists.get('/projects/A').loading, false);
+});
+
+test('only the latest concurrent history refresh commits its result', async () => {
+  const first = deferred(), latest = deferred();
+  const h = harness();
+  h.context.respond = () => h.calls.length === 1 ? first.promise : latest.promise;
+  const old = h.context.loadThreadList('/projects/A');
+  const next = h.context.loadThreadList('/projects/A');
+  latest.resolve({ threads: [{ id: 'new', cwd: '/projects/A', updatedAt: 20 }], nextCursor: 'new-next' });
+  await next;
+  first.resolve({ threads: [{ id: 'old', cwd: '/projects/A', updatedAt: 1 }], nextCursor: 'old-next' });
+  await old;
+  assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['new']);
+  assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'new-next');
+});
+
+test('a result for a project removed during loading cannot repopulate the new sidebar', async () => {
+  const oldProject = deferred();
+  const h = harness();
+  h.context.respond = path => requestScope(path) === '/projects/A' ? oldProject.promise : Promise.resolve({ threads: [] });
+  const pending = h.context.loadThreadList('/projects/A');
+  h.context.projects = [{ path: '/projects/B', name: 'B' }];
+  await h.context.ensureThreadLists();
+  oldProject.resolve({ threads: [{ id: 'removed-a', cwd: '/projects/A', updatedAt: 20 }] });
+  await pending;
+  assert.ok(!h.context.threads.some(thread => thread.id === 'removed-a'));
+  assert.equal(h.context.threadLists.has('/projects/A'), false);
+});
+
+test('adding a project immediately reads that exact directory history and displays its old conversations', async () => {
+  const h = harness();
+  h.$('directory-dialog').open = true;
+  h.$('directory-path').value = '/alias/project';
+  h.context.respond = async (path, options) => options?.body ? { project: { path: '/real/project', name: 'project' } }
+    : { threads: requestScope(path) === '/real/project' ? [{ id: 'old-project-chat', name: 'Existing work', cwd: '/real/project', updatedAt: 5 }] : [], nextCursor: null };
+  await h.context.addProject();
+  await tick();
+  assert.ok(h.calls.some(call => !call.body && requestScope(call.path) === '/real/project'));
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'old-project-chat'));
+  assert.equal(h.context.selectedProject, '/real/project');
+});
+
+test('a global thread notification immediately invalidates stale reads before the queued refresh', async () => {
+  const previous = deferred();
+  const h = harness();
+  h.context.respond = () => previous.promise;
+  const pending = h.context.loadThreadList('/projects/A');
+  h.context.connectEvents();
+  h.event('workbench/threads', {});
+  previous.resolve({ threads: [{ id: 'stale', cwd: '/projects/A', updatedAt: 1 }], nextCursor: 'stale-next' });
+  await pending;
+  assert.equal(h.context.threads.length, 0);
+  h.context.respond = async path => ({ threads: requestScope(path) === '/projects/A' ? [{ id: 'latest', cwd: '/projects/A', updatedAt: 10 }] : [], nextCursor: null });
+  h.timers.shift()();
+  await tick();
+  assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['latest']);
+});
+
+test('a saved history ID outside all first pages is read directly and its metadata and draft are restored', async () => {
+  const h = harness({ project: '', stored: {
+    'agents:selection': JSON.stringify({ type: 'thread', id: 'hidden-history' }),
+    'agents:draft:hidden-history': 'saved historical draft',
+  } });
+  h.context.respond = async path => path === '/api/threads/hidden-history'
+    ? { thread: { id: 'hidden-history', name: 'Older B history', cwd: '/projects/B', updatedAt: 1 }, turns: [] }
+    : { threads: [], nextCursor: null };
+  await h.context.refreshThreads();
+  await h.context.restoreSelection();
+  assert.equal(h.context.selectedId, 'hidden-history');
+  assert.equal(h.context.selectedProject, '/projects/B');
+  assert.equal(h.$('prompt').value, 'saved historical draft');
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'hidden-history'));
+  assert.ok(h.calls.every(call => call.body === undefined));
+  await h.context.refreshThreads();
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'hidden-history'));
+});
+
+test('a rejected saved history ID returns to the default draft with its error visible', async () => {
+  const h = harness({ project: '', stored: {
+    'agents:selection': JSON.stringify({ type: 'thread', id: 'removed-history' }),
+    'agents:draft:project:/home/tester': 'default draft',
+  } });
+  h.context.respond = async () => { const error = new Error('会话不存在'); error.status = 404; throw error; };
+  await h.context.restoreSelection();
+  assert.equal(h.context.selectedId, null);
+  assert.equal(h.context.selectedProject, '/home/tester');
+  assert.equal(h.$('prompt').value, 'default draft');
+  assert.ok(h.notices.some(message => message.includes('会话不存在')));
+});
+
+test('a delayed history restore cannot change a later project selection or overwrite its draft', async () => {
+  const history = deferred();
+  const h = harness({ project: '', stored: { 'agents:selection': JSON.stringify({ type: 'thread', id: 'old-history' }) } });
+  h.context.respond = () => history.promise;
+  const pending = h.context.restoreSelection();
+  h.context.selectProject('/projects/B');
+  h.edit('later B draft');
+  history.resolve({ thread: { id: 'old-history', name: 'Old A', cwd: '/projects/A', updatedAt: 1 }, turns: [] });
+  await pending;
+  assert.equal(h.context.selectedId, null);
+  assert.equal(h.context.selectedProject, '/projects/B');
+  assert.equal(h.$('prompt').value, 'later B draft');
+  assert.ok(!h.context.threads.some(thread => thread.id === 'old-history'));
+});
+
+test('offline first pages show local conversations and the historical-list error with a retry', async () => {
+  const h = harness();
+  h.context.respond = async () => ({ threads: [{ id: 'local', name: 'Local empty chat', cwd: '/projects/A', updatedAt: 10 }], nextCursor: null, error: { message: 'Codex 未连接' } });
+  await h.context.loadThreadList('/projects/A');
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'local'));
+  const states = h.$('thread-list').querySelectorAll('p');
+  assert.ok(states.some(element => element.textContent.includes('历史暂不可用：Codex 未连接')));
+  const retry = h.$('thread-list').querySelectorAll('button').find(element => element.textContent === '重试读取历史');
+  assert.ok(retry);
+  h.context.respond = async () => ({ threads: [{ id: 'remote', cwd: '/projects/A', updatedAt: 20 }], nextCursor: 'older-remote' });
+  await retry.listeners.get('click')();
+  assert.equal(h.context.threadLists.get('/projects/A').error, '');
+  assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'older-remote');
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'remote'));
+});
+
+test('offline paging retains the loaded history and cursor so retry continues from the same page', async () => {
+  const h = harness();
+  h.context.respond = async () => ({ threads: [{ id: 'a', cwd: '/projects/A', updatedAt: 20 }], nextCursor: 'next' });
+  await h.context.loadThreadList('/projects/A');
+  h.context.respond = async () => { throw new Error('Codex 未连接'); };
+  await h.context.loadThreadList('/projects/A', { more: true });
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'a'));
+  assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'next');
+  const retry = h.$('thread-list').querySelectorAll('button').find(element => element.textContent === '重试读取历史');
+  h.context.respond = async () => ({ threads: [{ id: 'older', cwd: '/projects/A', updatedAt: 1 }], nextCursor: null });
+  await retry.listeners.get('click')();
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'next');
+  assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['a', 'older']);
+  assert.equal(h.context.threadLists.get('/projects/A').error, '');
+});
+
+test('refreshing the first page preserves loaded conversations and the next unread sidebar page', async () => {
+  const h = harness();
+  let firstPages = 0;
+  h.context.respond = async path => {
+    const cursor = new URL(path, 'http://workbench.local').searchParams.get('cursor');
+    if (cursor === 'even-older') return { threads: [{ id: 'oldest', cwd: '/projects/A', updatedAt: 0 }], nextCursor: null };
+    if (cursor === 'older') return { threads: [{ id: 'older', cwd: '/projects/A', updatedAt: 1 }], nextCursor: 'even-older' };
+    return { threads: [{ id: 'a', name: ++firstPages === 1 ? 'Original title' : 'Updated title', cwd: '/projects/A', updatedAt: firstPages * 10 }], nextCursor: 'older' };
+  };
+  await h.context.loadThreadList('/projects/A');
+  await h.context.loadThreadList('/projects/A', { more: true });
+  await h.context.loadThreadList('/projects/A');
+  assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['a', 'older']);
+  assert.equal(h.context.threads[0].name, 'Updated title');
+  assert.ok(h.rows().some(row => row.dataset.threadId === 'older'));
+  assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'even-older');
+  await h.context.loadThreadList('/projects/A', { more: true });
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'even-older');
+  assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['a', 'older', 'oldest']);
+  assert.equal(h.context.threadLists.get('/projects/A').nextCursor, null);
+  await h.context.loadThreadList('/projects/A');
+  assert.equal(h.context.threadLists.get('/projects/A').nextCursor, null);
+});
+
+function historySnapshot({ liveUpdates = false, type = 'active', name = 'History', turns = [], nextCursor = null } = {}) {
+  return { thread: { id: 'history', name, cwd: '/projects/A', updatedAt: 1, status: { type } }, turns, liveUpdates, nextCursor };
+}
+
+test('an active history without live updates uses one 2500ms timer and stops when it becomes idle', async () => {
+  const h = harness();
+  h.context.respond = async () => historySnapshot();
+  await h.context.selectThread('history');
+  h.edit('draft while watching');
+  assert.equal(h.scheduled(2500).length, 1);
+  h.context.syncHistoryRefresh();
+  h.context.syncHistoryRefresh();
+  assert.equal(h.scheduled(2500).length, 1);
+  await h.runTimer(2500);
+  assert.equal(h.calls.length, 2);
+  assert.equal(h.scheduled(2500).length, 1);
+  assert.equal(h.$('prompt').value, 'draft while watching');
+  h.context.respond = async () => historySnapshot({ type: 'idle' });
+  await h.runTimer(2500);
+  assert.equal(h.scheduled(2500).length, 0);
+  assert.ok(h.calls.every(call => call.body === undefined));
+});
+
+test('live or idle histories and snapshots without explicit liveUpdates=false never start a polling timer', async () => {
+  const olderServer = historySnapshot();
+  delete olderServer.liveUpdates;
+  for (const snapshot of [historySnapshot({ liveUpdates: true }), historySnapshot({ type: 'idle' }), olderServer]) {
+    const h = harness();
+    h.context.respond = async () => snapshot;
+    await h.context.selectThread('history');
+    assert.equal(h.scheduled(2500).length, 0);
+  }
+});
+
+test('history timers pause for busy operations and paging without starting overlapping reads', async () => {
+  const h = harness();
+  h.context.respond = async () => historySnapshot();
+  await h.context.selectThread('history');
+  h.context.busy = true;
+  await h.runTimer(2500);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.scheduled(2500).length, 0);
+  h.context.busy = false;
+  h.context.updateControls();
+  h.context.pageBusy = true;
+  await h.runTimer(2500);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.scheduled(2500).length, 0);
+  h.context.pageBusy = false;
+  h.context.updateControls();
+  await h.runTimer(2500);
+  assert.equal(h.calls.length, 2);
+});
+
+test('visibility, disconnect, and page-hide handlers cancel the active history timer', async () => {
+  const h = harness();
+  h.context.respond = async () => historySnapshot();
+  await h.context.selectThread('history');
+  h.context.document.hidden = true;
+  h.documentListeners.get('visibilitychange')();
+  assert.equal(h.scheduled(2500).length, 0);
+  h.context.document.hidden = false;
+  h.documentListeners.get('visibilitychange')();
+  assert.equal(h.scheduled(2500).length, 1);
+  h.context.connectEvents();
+  h.context.events.onerror();
+  assert.equal(h.scheduled(2500).length, 0);
+  h.context.events.onopen();
+  assert.equal(h.scheduled(2500).length, 1);
+  h.event('workbench/status', { connected: false });
+  assert.equal(h.scheduled(2500).length, 0);
+  h.event('workbench/status', { connected: true });
+  assert.equal(h.scheduled(2500).length, 1);
+  h.windowListeners.get('pagehide')();
+  assert.equal(h.scheduled(2500).length, 0);
+});
+
+test('background history refresh leaves foreground loading and drafts alone and cannot reenter', async () => {
+  const next = deferred();
+  const h = harness();
+  h.context.respond = async () => historySnapshot();
+  await h.context.selectThread('history');
+  h.context.respond = () => next.promise;
+  const pending = h.runTimer(2500);
+  assert.equal(h.context.loading, false);
+  assert.equal(h.context.backgroundReading, true);
+  h.edit('typing during the refresh');
+  h.context.syncHistoryRefresh();
+  await h.context.readCurrent({ background: true });
+  assert.equal(h.calls.length, 2);
+  assert.equal(h.scheduled(2500).length, 0);
+  next.resolve(historySnapshot({ liveUpdates: true }));
+  await pending;
+  assert.equal(h.context.backgroundReading, false);
+  assert.equal(h.context.loading, false);
+  assert.equal(h.$('prompt').value, 'typing during the refresh');
+  assert.equal(h.scheduled(2500).length, 0);
+});
+
+test('sending to history aborts a pending background snapshot before resume and ignores its late response', async () => {
+  const previous = deferred();
+  const h = harness();
+  const turns = [{ id: 'running-turn', status: 'inProgress', items: [] }];
+  h.context.respond = async () => historySnapshot({ turns });
+  await h.context.selectThread('history');
+  h.edit('new instruction');
+  h.context.respond = (path, options) => options?.body ? Promise.resolve({ turnId: 'running-turn' }) : previous.promise;
+  const pending = h.runTimer(2500);
+  const backgroundCall = h.calls.at(-1);
+  await h.send();
+  assert.equal(backgroundCall.signal.aborted, true);
+  assert.equal(h.calls.at(-1).path, '/api/threads/history/steer');
+  assert.equal(h.calls.at(-1).body.text, 'new instruction');
+  previous.resolve(historySnapshot({ name: 'stale title' }));
+  await pending;
+  assert.equal(h.context.state.thread.name, 'History');
+  assert.equal(h.context.state.liveUpdates, true);
+  assert.equal(h.$('prompt').value, '');
+  assert.equal(h.scheduled(2500).length, 0);
+});
+
+test('stopping history aborts a pending background snapshot and relies on live updates afterward', async () => {
+  const previous = deferred();
+  const h = harness();
+  const turns = [{ id: 'running-turn', status: 'inProgress', items: [] }];
+  h.context.respond = async () => historySnapshot({ turns });
+  await h.context.selectThread('history');
+  h.context.respond = (path, options) => options?.body ? Promise.resolve({}) : previous.promise;
+  const pending = h.runTimer(2500);
+  const backgroundCall = h.calls.at(-1);
+  await h.context.interrupt();
+  assert.equal(backgroundCall.signal.aborted, true);
+  assert.equal(h.calls.at(-1).path, '/api/threads/history/interrupt');
+  previous.resolve(historySnapshot({ name: 'stale title' }));
+  await pending;
+  assert.equal(h.context.state.liveUpdates, true);
+  assert.equal(h.context.state.thread.name, 'History');
+  assert.equal(h.scheduled(2500).length, 0);
+});
+
+test('switching away during a background refresh keeps the new selection and rejects the old snapshot', async () => {
+  const previous = deferred();
+  const h = harness();
+  h.context.respond = async () => historySnapshot();
+  await h.context.selectThread('history');
+  h.context.respond = () => previous.promise;
+  const pending = h.runTimer(2500);
+  const backgroundCall = h.calls.at(-1);
+  h.context.selectProject('/projects/B');
+  h.edit('new B draft');
+  assert.equal(backgroundCall.signal.aborted, true);
+  previous.resolve(historySnapshot({ name: 'stale title' }));
+  await pending;
+  assert.equal(h.context.state, null);
+  assert.equal(h.context.selectedProject, '/projects/B');
+  assert.equal(h.$('prompt').value, 'new B draft');
+  assert.equal(h.scheduled(2500).length, 0);
+});
+
+test('turn paging continues at the next unread boundary after two pages and a background refresh', async () => {
+  const h = harness();
+  const turn = id => ({ id, status: 'completed', items: [] });
+  let snapshots = 0;
+  h.context.respond = async path => {
+    const cursor = new URL(path, 'http://workbench.local').searchParams.get('cursor');
+    if (cursor === 'turn-A') return historySnapshot({ turns: [turn('t2'), turn('t3')], nextCursor: 'turn-B' });
+    if (cursor === 'turn-B') return historySnapshot({ turns: [turn('t0'), turn('t1')], nextCursor: null });
+    return historySnapshot({ turns: (++snapshots === 1 ? ['t4', 't5'] : ['t4', 't5', 't6']).map(turn), nextCursor: snapshots === 1 ? 'turn-A' : 'poll-first-page' });
+  };
+  await h.context.selectThread('history');
+  await h.context.loadEarlier();
+  assert.equal(h.context.state.nextCursor, 'turn-B');
+  await h.runTimer(2500);
+  assert.equal(h.context.state.nextCursor, 'turn-B');
+  await h.context.loadEarlier();
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'turn-B');
+  assert.deepEqual(Array.from(h.context.state.order), ['t0', 't1', 't2', 't3', 't4', 't5', 't6']);
+  assert.equal(h.context.state.nextCursor, null);
+  await h.runTimer(2500);
+  assert.equal(h.context.state.nextCursor, null);
+  assert.deepEqual(Array.from(h.context.state.order), ['t0', 't1', 't2', 't3', 't4', 't5', 't6']);
+});
+
+test('item paging continues at the next unread boundary after two pages and a background refresh', async () => {
+  const h = harness();
+  const item = id => ({ id, type: 'agentMessage', text: id });
+  let snapshots = 0;
+  h.context.respond = async path => {
+    if (path.includes('/items?')) {
+      const cursor = new URL(path, 'http://workbench.local').searchParams.get('cursor');
+      if (cursor === 'item-A') return { items: ['i2', 'i3'].map(item), nextCursor: 'item-B' };
+      assert.equal(cursor, 'item-B');
+      return { items: ['i0', 'i1'].map(item), nextCursor: null };
+    }
+    snapshots++;
+    return historySnapshot({ turns: [{ id: 'wide', status: 'inProgress', itemsView: 'summary', itemsNextCursor: snapshots === 1 ? 'item-A' : 'poll-first-items', items: (snapshots === 1 ? ['i4', 'i5'] : ['i4', 'i5', 'i6']).map(item) }] });
+  };
+  await h.context.selectThread('history');
+  const view = { itemStart: 0, itemLatest: true, itemPageBusy: false, revision: 0 };
+  h.context.turnNodes.set('wide', view);
+  await h.context.loadEarlierItems('wide', view);
+  const turn = h.context.state.turns.get('wide');
+  assert.equal(turn.itemNextCursor, 'item-B');
+  await h.runTimer(2500);
+  assert.equal(turn.itemNextCursor, 'item-B');
+  await h.context.loadEarlierItems('wide', view);
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'item-B');
+  assert.deepEqual(Array.from(turn.order), ['i0', 'i1', 'i2', 'i3', 'i4', 'i5', 'i6']);
+  assert.equal(turn.itemNextCursor, null);
+  await h.runTimer(2500);
+  assert.equal(turn.itemNextCursor, null);
+  assert.deepEqual(Array.from(turn.order), ['i0', 'i1', 'i2', 'i3', 'i4', 'i5', 'i6']);
+});
+
+test('an initially empty history accepts the first nonempty snapshot boundary', async () => {
+  const h = harness();
+  const turn = id => ({ id, status: 'completed', items: [] });
+  h.context.respond = async () => historySnapshot();
+  await h.context.selectThread('history');
+  const target = h.context.state;
+  h.context.respond = async path => path.includes('cursor=')
+    ? historySnapshot({ turns: [turn('earlier')], nextCursor: null })
+    : historySnapshot({ turns: [turn('latest')], nextCursor: 'first-older-page' });
+  await h.runTimer(2500);
+  assert.equal(h.context.state, target);
+  assert.equal(target.nextCursor, 'first-older-page');
+  await h.context.loadEarlier();
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'first-older-page');
+  assert.deepEqual(Array.from(target.order), ['earlier', 'latest']);
+});
+
+test('a disjoint latest turn page rebuilds the history window and resumes paging from its boundary', async () => {
+  const h = harness();
+  const turn = id => ({ id, status: 'completed', items: [{ id: `${id}-item`, type: 'agentMessage', text: id }] });
+  h.context.respond = async path => path.includes('cursor=')
+    ? historySnapshot({ turns: [turn('old-page')], nextCursor: 'old-boundary' })
+    : historySnapshot({ turns: [turn('old-latest')], nextCursor: 'old-page' });
+  await h.context.selectThread('history');
+  await h.context.loadEarlier();
+  const target = h.context.state;
+  h.context.turnNodes.set('old-page', { itemStart: 3, itemLatest: false });
+  h.context.requestNodes.set('old-request', {});
+  h.$('conversation').append(new Element());
+  h.$('requests').append(new Element());
+  h.context.viewStart = 7;
+  h.context.latestWindow = false;
+  h.context.pinned = false;
+  const latestIds = Array.from({ length: 20 }, (_, index) => `latest-${index}`);
+  h.context.respond = async path => path.includes('cursor=')
+    ? historySnapshot({ turns: [turn('new-earlier')], nextCursor: 'new-next' })
+    : historySnapshot({ turns: latestIds.map(turn), nextCursor: 'new-boundary' });
+  await h.runTimer(2500);
+  assert.equal(h.context.state, target);
+  assert.deepEqual(Array.from(target.order), latestIds);
+  assert.equal(target.turns.has('old-page'), false);
+  assert.equal(target.turns.has('old-latest'), false);
+  assert.equal(target.nextCursor, 'new-boundary');
+  assert.equal(h.context.turnNodes.size, 0);
+  assert.equal(h.context.requestNodes.size, 0);
+  assert.equal(h.$('conversation').children.length, 0);
+  assert.equal(h.$('requests').children.length, 0);
+  assert.equal(h.context.viewStart, 0);
+  assert.equal(h.context.latestWindow, true);
+  assert.equal(h.context.pinned, true);
+  await h.context.loadEarlier();
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'new-boundary');
+  assert.deepEqual(Array.from(target.order), ['new-earlier', ...latestIds]);
+  assert.equal(target.nextCursor, 'new-next');
+});
+
+test('an initially empty turn accepts a later authoritative item boundary', async () => {
+  const h = harness();
+  const item = id => ({ id, type: 'agentMessage', text: id });
+  h.context.respond = async () => historySnapshot({ turns: [{ id: 'wide', status: 'inProgress', items: [], itemsNextCursor: null }] });
+  await h.context.selectThread('history');
+  h.context.respond = async path => path.includes('/items?')
+    ? { items: [item('earlier')], nextCursor: null }
+    : historySnapshot({ turns: [{ id: 'wide', status: 'inProgress', items: [item('latest')], itemsNextCursor: 'new-items' }] });
+  await h.runTimer(2500);
+  const turn = h.context.state.turns.get('wide');
+  assert.equal(turn.itemNextCursor, 'new-items');
+  const view = { itemStart: 0, itemLatest: true, itemPageBusy: false, revision: 0 };
+  h.context.turnNodes.set('wide', view);
+  await h.context.loadEarlierItems('wide', view);
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'new-items');
+  assert.deepEqual(Array.from(turn.order), ['earlier', 'latest']);
+});
+
+test('a disjoint authoritative item page rebuilds only that turn and its item window', async () => {
+  const h = harness();
+  const item = id => ({ id, type: 'agentMessage', text: id });
+  const snapshot = (ids, cursor) => historySnapshot({ turns: [
+    { id: 'sibling', status: 'completed', items: [item('sibling-item')] },
+    { id: 'wide', status: 'inProgress', itemsView: 'summary', items: ids.map(item), itemsNextCursor: cursor },
+  ], nextCursor: 'thread-boundary' });
+  h.context.respond = async path => path.includes('/items?')
+    ? { items: [item('old-earlier')], nextCursor: 'old-item-boundary' }
+    : snapshot(['old-latest'], 'old-items');
+  await h.context.selectThread('history');
+  const view = { itemStart: 0, itemLatest: true, itemPageBusy: false, revision: 0 };
+  const siblingView = { itemStart: 2, itemLatest: false, itemPageBusy: false, revision: 5 };
+  h.context.turnNodes.set('wide', view);
+  h.context.turnNodes.set('sibling', siblingView);
+  await h.context.loadEarlierItems('wide', view);
+  view.itemStart = 4;
+  view.itemLatest = false;
+  const target = h.context.state;
+  const turn = target.turns.get('wide'), previousItems = turn.items;
+  const sibling = target.turns.get('sibling'), siblingItems = sibling.items;
+  h.context.viewStart = 1;
+  h.context.latestWindow = false;
+  h.context.pinned = false;
+  const latestIds = Array.from({ length: 60 }, (_, index) => `latest-item-${index}`);
+  h.context.respond = async path => path.includes('/items?')
+    ? { items: [item('new-earlier')], nextCursor: 'new-next' }
+    : snapshot(latestIds, 'new-item-boundary');
+  await h.runTimer(2500);
+  assert.equal(h.context.state, target);
+  assert.equal(target.turns.get('wide'), turn);
+  assert.notEqual(turn.items, previousItems);
+  assert.deepEqual(Array.from(turn.order), latestIds);
+  assert.equal(turn.itemNextCursor, 'new-item-boundary');
+  assert.equal(view.itemStart, 0);
+  assert.equal(view.itemLatest, true);
+  assert.equal(view.revision, -1);
+  assert.equal(target.turns.get('sibling'), sibling);
+  assert.equal(sibling.items, siblingItems);
+  assert.equal(h.context.turnNodes.get('sibling'), siblingView);
+  assert.deepEqual(siblingView, { itemStart: 2, itemLatest: false, itemPageBusy: false, revision: 5 });
+  assert.equal(target.nextCursor, 'thread-boundary');
+  assert.equal(h.context.viewStart, 1);
+  assert.equal(h.context.latestWindow, false);
+  assert.equal(h.context.pinned, false);
+  view.itemStart = 0;
+  await h.context.loadEarlierItems('wide', view);
+  assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'new-item-boundary');
+  assert.deepEqual(Array.from(turn.order), ['new-earlier', ...latestIds]);
+  assert.equal(turn.itemNextCursor, 'new-next');
+});
+
+test('partial turn events, snapshots without item cursors, and prepended pages retain existing item history', () => {
+  const state = createThreadState('history');
+  const item = id => ({ id, type: 'agentMessage', text: id });
+  mergeSnapshot(state, { turns: [{ id: 'wide', status: 'inProgress', items: [item('old')], itemsNextCursor: 'old-boundary' }] });
+  const turn = state.turns.get('wide'), items = turn.items;
+  for (const method of ['turn/started', 'turn/completed']) {
+    applyEvent(state, { method, params: { threadId: 'history', turn: { id: 'wide', status: method === 'turn/completed' ? 'completed' : 'inProgress', items: [item(method)], itemsNextCursor: 'partial-boundary' } } });
+  }
+  mergeSnapshot(state, { turns: [{ id: 'wide', status: 'completed', items: [item('partial-snapshot')] }] });
+  mergeSnapshot(state, { turns: [{ id: 'wide', status: 'completed', items: [item('older-page')], itemsNextCursor: 'prepend-boundary' }] }, { prepend: true });
+  assert.equal(turn.items, items);
+  assert.deepEqual(turn.order, ['old', 'turn/started', 'turn/completed', 'partial-snapshot']);
+  assert.equal(turn.itemNextCursor, 'old-boundary');
+});
+
+test('turn paging cancels an in-flight background read and blocks another refresh until the page completes', async () => {
+  const previous = deferred(), page = deferred();
+  const h = harness();
+  const turn = id => ({ id, status: 'completed', items: [] });
+  h.context.respond = async () => historySnapshot({ turns: [turn('t4'), turn('t5')], nextCursor: 'turn-A' });
+  await h.context.selectThread('history');
+  h.context.respond = path => path.includes('cursor=') ? page.promise : previous.promise;
+  const background = h.runTimer(2500);
+  const backgroundCall = h.calls.at(-1);
+  const foreground = h.context.loadEarlier();
+  assert.equal(backgroundCall.signal.aborted, true);
+  assert.equal(h.context.pageBusy, true);
+  await h.context.readCurrent({ background: true });
+  assert.equal(h.calls.length, 3);
+  previous.resolve(historySnapshot({ turns: [turn('stale')], nextCursor: 'stale' }));
+  await background;
+  assert.equal(h.context.pageBusy, true);
+  assert.equal(h.scheduled(2500).length, 0);
+  page.resolve(historySnapshot({ turns: [turn('t2'), turn('t3')], nextCursor: 'turn-B' }));
+  await foreground;
+  assert.deepEqual(Array.from(h.context.state.order), ['t2', 't3', 't4', 't5']);
+  assert.equal(h.context.state.nextCursor, 'turn-B');
+  assert.equal(h.scheduled(2500).length, 1);
+});
+
+test('item paging cancels an in-flight background read and blocks another refresh until the page completes', async () => {
+  const previous = deferred(), page = deferred();
+  const h = harness();
+  const item = id => ({ id, type: 'agentMessage', text: id });
+  h.context.respond = async () => historySnapshot({ turns: [{ id: 'wide', status: 'inProgress', itemsView: 'summary', itemsNextCursor: 'item-A', items: ['i4', 'i5'].map(item) }] });
+  await h.context.selectThread('history');
+  const view = { itemStart: 0, itemLatest: true, itemPageBusy: false, revision: 0 };
+  h.context.turnNodes.set('wide', view);
+  h.context.respond = path => path.includes('/items?') ? page.promise : previous.promise;
+  const background = h.runTimer(2500);
+  const backgroundCall = h.calls.at(-1);
+  const foreground = h.context.loadEarlierItems('wide', view);
+  assert.equal(backgroundCall.signal.aborted, true);
+  assert.equal(view.itemPageBusy, true);
+  await h.context.readCurrent({ background: true });
+  assert.equal(h.calls.length, 3);
+  previous.resolve(historySnapshot({ turns: [{ id: 'wide', status: 'inProgress', itemsNextCursor: 'stale', items: [item('stale')] }] }));
+  await background;
+  assert.equal(view.itemPageBusy, true);
+  assert.equal(h.scheduled(2500).length, 0);
+  page.resolve({ items: ['i2', 'i3'].map(item), nextCursor: 'item-B' });
+  await foreground;
+  const turn = h.context.state.turns.get('wide');
+  assert.deepEqual(Array.from(turn.order), ['i2', 'i3', 'i4', 'i5']);
+  assert.equal(turn.itemNextCursor, 'item-B');
+  assert.equal(h.scheduled(2500).length, 1);
+});

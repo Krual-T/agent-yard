@@ -10,11 +10,17 @@
 
 首版默认连接 `$CODEX_HOME/app-server-control/app-server-control.sock`，CODEX_HOME 未设置时使用 `~/.codex`。环境变量 `AGENTS_CODEX_SOCKET` 可指定已有 socket。连接失败时展示原因和重连入口，不启动或重启 Codex。前端采用原生 ES modules，后端仅引入 Unix WebSocket 所需的 `ws`；Markdown 使用 `marked` 和 `dompurify`，浏览器资源同源提供。
 
-## 会话与事件所有权
+## 会话发现与事件范围
 
-服务只列出、读取和控制工作台创建的会话。`.local/threads.json` 原子保存会话 ID、标题、工作目录、创建时间和更新时间，消息原件仍由 Codex 保存；该目录被 Git 忽略。测试和验收显式指定可丢弃工作目录。首次对话目录由 `AGENTS_WORKSPACE` 指定，缺省为运行服务用户的主目录。新线程采用 `workspace-write` 和 `on-request`，用户输入与审批经结构化请求处理。
+2026-10-23，本人指出工作台缺少 Codex 原有历史。工作台通过当前实例的 `thread/list` 读取未归档的交互式会话，按 cwd 归入项目，支持继续加载更早会话。列表采用 `updated_at` 倒序、每页 50 条、`modelProviders: []` 和 `useStateDbOnly: true`，不扫描或复制 rollout 文件。标题优先使用 `name`，为空时取单行截断的 `preview`。默认覆盖 CLI、VS Code/Codex App、App Server、exec 和 unknown 主会话，子 Agent 会话由协议来源过滤及父会话检查排除。项目目录暂时不存在时仍可按登记路径读取历史。
 
-创建会话先保留其 ID，持久化成功后才向浏览器确认。所有登记表变更串行写入，使用原子替换保住文件完整性；并发创建会话不会覆盖先前更新。后续请求先校验该 ID 在登记表内。全局通知根据 `threadId` 过滤后发布；服务器请求只转发已登记会话的请求。不会扫描或导入当前 App 的其他会话。
+`.local/threads.json` 继续原子保存工作台新建会话的 ID、标题、工作目录及时间，保障未产生首条消息的会话也能显示；远端历史元数据按需留在内存。列表将远端页与相应的本地登记项按 ID 合并，Codex 返回的最新标题和状态优先；翻页结果去重。Codex 离线时首屏仍返回本地登记项并明确提示历史暂不可用，远端翻页返回连接错误。消息原件仍由 Codex 保存，`.local/` 被 Git 忽略。测试和验收显式指定可丢弃工作目录。首次对话目录由 `AGENTS_WORKSPACE` 指定，缺省为运行服务用户的主目录。新线程采用 `workspace-write` 和 `on-request`，用户输入与审批经结构化请求处理。
+
+创建会话先保留其 ID，持久化成功后才向浏览器确认。所有登记表变更串行写入，使用原子替换保住文件完整性；并发创建会话不会覆盖先前更新。后续请求的 ID 来自本地登记或已发现的历史；刷新时保存的历史选择可以通过 `thread/read` 校验主会话身份并重新发现。未知或子 Agent 会话拒绝操作。事件与提问仅转发工作台新建或用户实际打开的会话，未打开的历史不订阅正文。
+
+打开历史直接调用 `thread/read`、`thread/turns/list` 和 `thread/items/list`，不调用 `thread/resume`，不改变其工作目录、模型及执行状态。只在用户发送、补充或停止时沿用 `thread/resume` 接上执行；历史会话沿用自身配置。真实运行版已验证直接读取一条正在执行的既有会话及其分页消息，整个探针没有发送消息或恢复执行。
+
+只读打开不会自动订阅原客户端事件，运行版协议也没有独立订阅接口。快照的 `liveUpdates` 标志由当前连接已完成的 start/resume 状态派生。仅对当前、可见、连接正常、仍 active 且 `liveUpdates=false` 的历史，用一个 2.5 秒自续计时器后台重读快照；上一轮结束后再安排下一轮。复用已有取消、代次及快照合并，后台读取保持发送与停止可操作。首次快照初始化回合与项的分页边界，显式向前翻页推进边界，连续刷新保留已加载范围的游标与顺序。页面隐藏期间积累的记录超过一页、最新页与缓存完全无重叠时，重建对应的浏览器分页缓存并回到最新窗口，以新游标继续向前读取。前台翻页、发送与停止先取消在途后台读取，翻页期间不启动后台读。切换、隐藏、离线、回合结束或接上实时事件后停止；未打开的历史不刷新正文。
 
 同一会话同时最多提交一个操作；互斥只持续至 RPC 回执，随后允许停止和追加当前回合。发言成功表示请求已接收，最终结果由 `turn/completed` 决定。发言与追加均携带 clientUserMessageId，便于超时后核对。HTTP 或连接超时后显示“发送结果待确认”，刷新快照后再决定是否重发；不自动重放执行请求。发送失败保留草稿，回执未明确时也保留草稿供核对。
 
@@ -30,6 +36,8 @@
 
 项目保存沿用会话写入队列，串行提交完整列表并原子替换；只有持久化成功后才更新项目内存状态，因此并发添加不会丢失条目，写入失败可直接重试。浏览器仅提交最新一代项目列表读取结果；添加成功及项目广播使此前的读取失效，避免旧列表覆盖新增项目。当前实现只维护已存在目录的项目注册与选择；LifeKernel 通过项目接口添加，应用源码保持通用。
 
+会话列表为默认目录、每个项目及全局“其他对话”分别读取首屏、维护游标和请求代次，使低频项目也能直接显示自己的历史。翻页与首屏刷新均按 ID 合并并保留已加载旧页；首屏刷新保留已向前翻过的分页边界，旧响应不能覆盖新一代列表。游标只用于其原有目录过滤，`nextCursor=null` 表示该次查询已到末页。新增项目立即读取该目录历史；保存在浏览器中的旧历史选择可以直接只读恢复，即使不在当前首屏。
+
 ## 浏览器接口
 
 所有错误返回 `{error: {message, code?, uncertain?}}`。`uncertain: true` 表示操作可能已被接收，需要读快照核对。
@@ -41,9 +49,9 @@
 | `GET /api/projects` | `{projects: [{path, name}]}`，按添加顺序返回已持久化项目 |
 | `POST /api/projects` | `{path}` → `{project: {path, name}}`；已存在绝对目录，canonical 去重，新条目 201、已有条目 200；保存失败不添加 |
 | `GET /api/directories?path=...&showHidden=1` | `{path, parent, entries: [{name, path}]}`；path 缺省为默认目录，返回 canonical 当前目录、上级（根目录为 null）及按名称排序的子目录；隐藏目录默认不显示 |
-| `GET /api/threads` | `{threads: [{id, name, cwd, createdAt, updatedAt}]}`，按更新时间倒序 |
+| `GET /api/threads?cwd=...&cursor=...` | `{threads: [{id, name, cwd, createdAt, updatedAt, status?}], nextCursor, error?}`，远端每页 50 条，按更新时间倒序；cwd 为可选的精确目录过滤，cursor 为远端游标；首屏合并相应本地登记项，离线返回本地项及 error 提示 |
 | `POST /api/threads` | `{cwd?, model?}` → `{thread}`，线程结构遵循 Codex 协议 |
-| `GET /api/threads/:id?cursor=...` | 恢复并读取最近 20 个 turn 及每回合最新 60 项；返回 `{thread, turns, nextCursor, requests, eventCursor}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
+| `GET /api/threads/:id?cursor=...` | 只读获取最近 20 个 turn 及每回合最新 60 项；返回 `{thread, turns, nextCursor, requests, eventCursor, liveUpdates}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
 | `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 60 项或更早页，items 正序 |
 | `GET /api/threads/:id/items/:itemId/output?turnId=...` | `{text}`，按需读取 Codex 保存的该项聚合输出 |
 | `POST /api/threads/:id/turns` | `{text, clientUserMessageId}` → `{turn}`；用户项等待协议回执或事件后呈现 |
@@ -69,3 +77,4 @@ SSE 断开或 Codex 连接丢失后暂停发送，重连读取最新快照，执
 3. 用协议夹具验证末尾 delta 紧接完成、断线后未重放、非工作台事件过滤、待回答和审批往返、历史分页、输出截断与完整读取。
 4. 浏览器验证中文输入法、键盘、桌面/手机、刷新恢复、滚动锚点、固定长历史与密集输出；记录实际 DOM 数量和响应时间，不以静态分析代替性能结论。
 5. 项目夹具验证主目录默认值、可覆盖目录、目录浏览、符号链接去重、离线添加、并发持久化、重启恢复、新会话 cwd 及旧会话可访问；前端验证跨项目草稿隔离、项目分组与首次发送期间切项目的竞态。
+6. 历史夹具验证项目过滤、分页与 ID 去重、首屏本地空会话保留、离线提示、历史选择刷新恢复、子 Agent 排除，以及读取历史不 resume、不发送；真实实例仅做列表、历史和分页读取，核实其结果与工作台返回一致。

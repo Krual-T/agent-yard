@@ -1,5 +1,23 @@
 export const OUTPUT_LIMIT = 20_000;
 
+export function mergeThreadMetadata(...lists) {
+  const byId = new Map();
+  for (const thread of lists.flat()) {
+    if (!thread?.id) continue;
+    const previous = byId.get(thread.id);
+    if (previous && (thread.updatedAt ?? previous.updatedAt) < previous.updatedAt) continue;
+    byId.set(thread.id, {
+      id: thread.id,
+      name: thread.name || thread.preview?.slice(0, 120) || previous?.name || '新对话',
+      cwd: thread.cwd ?? previous?.cwd ?? '',
+      createdAt: thread.createdAt ?? previous?.createdAt ?? 0,
+      updatedAt: thread.updatedAt ?? previous?.updatedAt ?? 0,
+      status: thread.status ?? previous?.status,
+    });
+  }
+  return [...byId.values()].sort((left, right) => right.updatedAt - left.updatedAt);
+}
+
 export function groupThreads(threads, projects, workspace) {
   const groups = [];
   const byPath = new Map();
@@ -63,7 +81,7 @@ class TextBuffer {
 }
 
 export function createThreadState(id) {
-  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, revision: 0 };
+  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, turnPagesLoaded: false, revision: 0 };
 }
 
 function turnFor(state, id) {
@@ -105,14 +123,20 @@ function mergeItem(turn, incoming, complete = false) {
   turn.revision++;
 }
 
-function mergeTurn(state, incoming, complete = false) {
+function mergeTurn(state, incoming, complete = false, latestSnapshot = false) {
   const turn = turnFor(state, incoming.id);
   if (!turn) return;
-  const { items, ...metadata } = incoming;
+  const { items, itemsNextCursor, ...metadata } = incoming;
   Object.assign(turn, metadata);
   if (Object.hasOwn(incoming, 'itemsNextCursor')) {
-    turn.itemNextCursor = incoming.itemsNextCursor;
-    turn.itemPagesLoaded = true;
+    if (latestSnapshot && turn.order.length && items?.length && !items.some(item => turn.items.has(item.id))) {
+      turn.items = new Map();
+      turn.order = [];
+    }
+    if (!turn.itemPagesLoaded || latestSnapshot && !turn.order.length) {
+      turn.itemNextCursor = itemsNextCursor ?? null;
+      turn.itemPagesLoaded = true;
+    }
   }
   for (const item of items || []) mergeItem(turn, item, complete);
   turn.revision++;
@@ -120,11 +144,12 @@ function mergeTurn(state, incoming, complete = false) {
 
 export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
   state.thread = snapshot.thread || state.thread;
+  if (typeof snapshot.liveUpdates === 'boolean') state.liveUpdates = snapshot.liveUpdates;
   const turns = snapshot.turns || snapshot.thread?.turns || [];
   const previous = [...state.order];
   for (const turn of turns) {
     if (!prepend || !state.turns.has(turn.id)) {
-      mergeTurn(state, turn, !isRunning(turn.status));
+      mergeTurn(state, turn, !isRunning(turn.status), !prepend);
       if (isRunning(turn.status)) {
         for (const item of state.turns.get(turn.id).items.values()) item._recovering = true;
       }
@@ -135,7 +160,8 @@ export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
   state.order = prepend
     ? [...incoming, ...previous.filter(id => !seen.has(id))]
     : [...previous.filter(id => !seen.has(id)), ...incoming];
-  state.nextCursor = snapshot.nextCursor ?? null;
+  if (prepend || !state.turnPagesLoaded || !previous.length) state.nextCursor = snapshot.nextCursor ?? null;
+  state.turnPagesLoaded = true;
   if (!prepend && Array.isArray(snapshot.requests)) {
     state.requests = new Map(snapshot.requests.map(request => [String(request.id), request]));
   }

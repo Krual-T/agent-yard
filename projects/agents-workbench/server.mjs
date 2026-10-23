@@ -111,7 +111,8 @@ export async function createWorkbench({
   let lastStoreError = null;
 
   function save() {
-    const body = JSON.stringify([...threads.values()], null, 2) + '\n';
+    const metadata = [...threads.values()].map(({ id, name, cwd, createdAt, updatedAt }) => ({ id, name, cwd, createdAt, updatedAt }));
+    const body = JSON.stringify(metadata, null, 2) + '\n';
     const task = writes.catch(() => {}).then(async () => {
       await writeFile(registryPath + '.tmp', body, { mode: 0o600 });
       await rename(registryPath + '.tmp', registryPath);

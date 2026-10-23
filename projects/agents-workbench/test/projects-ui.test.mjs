@@ -15,7 +15,7 @@ function block(start, end) {
 // This verifies selection and draft races without claiming browser rendering.
 const uiCode = [
   block('function draftId(', 'function baseName('),
-  block('async function refreshProjects()', 'async function refreshThreads()'),
+  block('async function refreshProjects()', 'function threadScopes()'),
   block('async function selectThread(', 'async function readCurrent('),
   block('async function createThread(', 'async function interrupt('),
   block('function connectEvents()', 'function resizePrompt()'),
@@ -66,7 +66,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
     createThreadState, activeTurn,
-    updateControls() {}, updateStatus() {}, refreshThreads: async () => {}, renderThreads() {}, menu() {}, resizePrompt() {}, render() {},
+    updateControls() {}, updateStatus() {}, refreshThreads: async () => {}, ensureThreadLists() {}, stopHistoryRefresh() {}, renderThreads() {}, menu() {}, resizePrompt() {}, render() {},
     scheduleRender() {}, queueListRefresh() {}, showNotice: message => notices.push(message), applyEvent() {},
     crypto: { randomUUID: () => 'client-message-id' }, encodeURIComponent, URLSearchParams, AbortController,
     document: { createDocumentFragment: () => new Element('fragment') },

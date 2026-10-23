@@ -1,6 +1,6 @@
 import { marked } from '/vendor/marked.js';
 import DOMPurify from '/vendor/purify.js';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, OUTPUT_LIMIT } from './state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
 const MAX_TURNS = 24;
@@ -28,6 +28,8 @@ let bufferedEvents = [];
 let renderTimer = null;
 let frame = null;
 let listTimer = null;
+let historyTimer = null;
+let backgroundReading = false;
 let resyncPending = false;
 let defaultModel = '';
 let defaultCwd = '';
@@ -39,6 +41,7 @@ let addingProject = false;
 const turnNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
+const threadLists = new Map();
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -77,6 +80,7 @@ async function api(path, { body, signal } = {}) {
     if (!response.ok) {
       const error = new Error(result.error?.message || `请求失败（${response.status}）`);
       Object.assign(error, result.error);
+      error.status = response.status;
       error.fromServer = true;
       throw error;
     }
@@ -101,7 +105,10 @@ function markdown(element, text) {
 
 function renderThreads() {
   const fragment = document.createDocumentFragment();
-  for (const group of groupThreads(threads, projects, defaultCwd)) {
+  const groups = groupThreads(threads, projects, defaultCwd);
+  const globalList = threadLists.get('');
+  if (!groups.some(group => !group.path) && (globalList?.loading || globalList?.nextCursor || globalList?.error)) groups.push({ path: null, name: '其他对话', threads: [] });
+  for (const group of groups) {
     const section = node('section', 'project-group');
     const header = node('div', 'project-header');
     if (group.path) {
@@ -131,7 +138,17 @@ function renderThreads() {
       button.addEventListener('click', () => selectThread(thread.id));
       section.append(button);
     }
-    if (!group.threads.length && group.path === selectedProject) section.append(node('p', 'project-empty', '发送消息，开始第一段对话。'));
+    const list = threadLists.get(group.path || '');
+    if (list?.loading) section.append(node('p', 'thread-list-state', '正在读取历史…'));
+    else if (list?.error) section.append(node('p', 'thread-list-state thread-list-error', `历史暂不可用：${list.error}`));
+    else if (!group.threads.length && group.path === selectedProject) section.append(node('p', 'project-empty', '发送消息，开始第一段对话。'));
+    if (list?.nextCursor || list?.error) {
+      const more = node('button', 'text-button thread-list-more', list.error ? '重试读取历史' : '加载更早对话');
+      more.type = 'button';
+      more.disabled = list.loading;
+      more.addEventListener('click', () => loadThreadList(group.path || '', { more: Boolean(list.nextCursor) }));
+      section.append(more);
+    }
     fragment.append(section);
   }
   $('thread-list').replaceChildren(fragment);
@@ -144,23 +161,66 @@ async function refreshProjects() {
     if (version !== projectsVersion) return;
     projects = result.projects || [];
     renderThreads();
+    ensureThreadLists();
   } catch (error) { if (version === projectsVersion) showNotice(`项目列表读取失败：${error.message}`); }
 }
 
-async function refreshThreads() {
+function threadScopes() { return [...new Set(['', ...(defaultCwd ? [defaultCwd] : []), ...projects.map(project => project.path)])]; }
+
+function rebuildThreads() {
+  threads = mergeThreadMetadata(...[...threadLists.values()].map(list => list.threads), state?.thread ? [state.thread] : []);
+  renderThreads();
+}
+
+async function loadThreadList(cwd = '', { more = false } = {}) {
+  if (!threadScopes().includes(cwd)) return;
+  let list = threadLists.get(cwd);
+  if (!list) { list = { threads: [], nextCursor: null, loaded: false, loading: false, error: '', version: 0 }; threadLists.set(cwd, list); }
+  if (more && (list.loading || !list.nextCursor)) return;
+  const cursor = more ? list.nextCursor : null;
+  const version = ++list.version;
+  list.loading = true;
+  list.error = '';
+  renderThreads();
   try {
-    threads = (await api('/api/threads')).threads || [];
-    renderThreads();
-  } catch (error) { showNotice(`会话列表读取失败：${error.message}`); }
+    const query = new URLSearchParams({ ...(cwd ? { cwd } : {}), ...(cursor ? { cursor } : {}) });
+    const result = await api(`/api/threads${query.size ? `?${query}` : ''}`);
+    if (threadLists.get(cwd) !== list || list.version !== version) return;
+    list.threads = mergeThreadMetadata(list.threads, result.threads || []);
+    list.error = typeof result.error === 'string' ? result.error : result.error?.message || '';
+    if (!list.error) {
+      if (more || !list.loaded) list.nextCursor = result.nextCursor || null;
+      list.loaded = true;
+    }
+    rebuildThreads();
+  } catch (error) {
+    if (threadLists.get(cwd) !== list || list.version !== version) return;
+    list.error = error.message;
+  } finally {
+    if (threadLists.get(cwd) === list && list.version === version) { list.loading = false; renderThreads(); }
+  }
+}
+
+function ensureThreadLists() {
+  const scopes = threadScopes();
+  for (const cwd of threadLists.keys()) if (!scopes.includes(cwd)) threadLists.delete(cwd);
+  return Promise.allSettled(scopes.filter(cwd => !threadLists.has(cwd)).map(cwd => loadThreadList(cwd)));
+}
+
+async function refreshThreads() {
+  await Promise.allSettled(threadScopes().map(cwd => loadThreadList(cwd)));
 }
 
 function queueListRefresh() {
+  for (const list of threadLists.values()) { list.version++; list.loading = true; }
+  renderThreads();
   if (!listTimer) listTimer = setTimeout(() => { listTimer = null; refreshThreads(); }, 450);
 }
 
 function updateStatus(next) {
   status = { ...status, ...next };
   if (!defaultCwd) defaultCwd = status.workspace || '';
+  ensureThreadLists();
   if (!defaultModel) defaultModel = status.models?.find(model => model.isDefault)?.id || status.models?.[0]?.id || '';
   $('connection-dot').classList.toggle('online', Boolean(status.connected && streamConnected));
   $('connection-label').textContent = status.connected && streamConnected ? 'Codex 已连接' : status.connected ? '事件连接中' : 'Codex 未连接';
@@ -206,6 +266,7 @@ function updateControls() {
   for (const requestNode of requestNodes.values()) {
     for (const button of requestNode.querySelectorAll('button')) button.disabled = !ready || requestNode.dataset.busy === 'true';
   }
+  syncHistoryRefresh();
 }
 
 function captureAnchor() {
@@ -467,8 +528,28 @@ function menu(open) {
   $('open-menu').setAttribute('aria-expanded', String(open));
 }
 
+function stopHistoryRefresh(abortRead = false) {
+  if (historyTimer !== null) clearTimeout(historyTimer);
+  historyTimer = null;
+  if (abortRead && backgroundReading) { loadController?.abort(); backgroundReading = false; }
+}
+
+function syncHistoryRefresh() {
+  const eligible = () => status.connected && streamConnected && !document.hidden && state?.liveUpdates === false && state?.thread?.status?.type === 'active';
+  if (!eligible()) { stopHistoryRefresh(true); return; }
+  if (historyTimer !== null || loading || backgroundReading || busy || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy)) return;
+  const target = state;
+  historyTimer = setTimeout(async () => {
+    historyTimer = null;
+    if (state !== target || !eligible()) return;
+    await readCurrent({ background: true });
+    syncHistoryRefresh();
+  }, 2500);
+}
+
 async function selectThread(id) {
   if (selectedId === id) { menu(false); return; }
+  stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
   loadController?.abort();
@@ -494,6 +575,7 @@ async function selectThread(id) {
 function selectProject(path) {
   if (!path) return;
   if (!selectedId && selectedProject === path) { menu(false); return; }
+  stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
   loadController?.abort();
@@ -525,7 +607,7 @@ async function restoreSelection() {
     const id = storageGet('agents:selected');
     if (id) saved = { type: 'thread', id };
   }
-  if (saved?.type === 'thread' && threads.some(thread => thread.id === saved.id)) return selectThread(saved.id);
+  if (saved?.type === 'thread' && saved.id) return selectThread(saved.id);
   if (saved?.type === 'project' && (saved.path === defaultCwd || projects.some(project => project.path === saved.path))) return selectProject(saved.path);
   selectProject(defaultCwd);
 }
@@ -609,6 +691,7 @@ async function addProject() {
     projectsVersion++;
     if (!projects.some(existing => existing.path === project.path)) projects.push(project);
     renderThreads();
+    ensureThreadLists();
     if ($('directory-dialog').open) {
       $('directory-dialog').close();
       if (selectionVersion === version) selectProject(project.path);
@@ -618,28 +701,54 @@ async function addProject() {
   } finally { addingProject = false; updateDirectoryControls(); }
 }
 
-async function readCurrent({ resetWindow = false } = {}) {
+async function readCurrent({ resetWindow = false, background = false } = {}) {
   if (!selectedId) return;
+  if (background && (loading || backgroundReading || busy || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy))) return;
   const target = state;
   loadController?.abort();
   const controller = new AbortController();
   loadController = controller;
-  loading = true;
+  backgroundReading = background;
+  if (!background) loading = true;
   bufferedEvents = [];
   updateControls();
   try {
     const snapshot = await api(`/api/threads/${encodeURIComponent(target.id)}`, { signal: controller.signal });
     if (state !== target || controller.signal.aborted) return;
+    const turns = snapshot.turns || snapshot.thread?.turns || [];
+    if (target.order.length && turns.length && !turns.some(turn => target.turns.has(turn.id))) {
+      Object.assign(target, createThreadState(target.id));
+      turnNodes.clear();
+      requestNodes.clear();
+      $('conversation').replaceChildren();
+      $('requests').replaceChildren();
+      viewStart = 0;
+      latestWindow = true;
+      pinned = true;
+    }
+    const itemWindows = [...turnNodes].map(([id, view]) => ({ id, view, items: target.turns.get(id)?.items }));
     mergeSnapshot(target, snapshot);
+    for (const { id, view, items } of itemWindows) {
+      if (items && target.turns.get(id)?.items !== items) {
+        view.itemStart = 0;
+        view.itemLatest = true;
+        view.revision = -1;
+      }
+    }
+    const cwd = target.thread?.cwd;
+    if (cwd) selectedProject = cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd;
+    rebuildThreads();
     replayAfterSnapshot(target, bufferedEvents, snapshot.eventCursor);
     if (resetWindow) { latestWindow = true; pinned = true; }
   } catch (error) {
     if (controller.signal.aborted || state !== target) return;
     for (const event of bufferedEvents) applyEvent(target, event);
     showNotice(`对话同步失败：${error.message}。可点击重连后再试。`);
+    if (resetWindow && [403, 404].includes(error.status)) selectProject(defaultCwd);
   } finally {
     if (state === target && loadController === controller) {
       loading = false;
+      backgroundReading = false;
       bufferedEvents = [];
       scheduleRender(true);
     }
@@ -648,6 +757,7 @@ async function readCurrent({ resetWindow = false } = {}) {
 
 async function loadEarlier() {
   if (!state || pageBusy || loading) return;
+  stopHistoryRefresh(true);
   const target = state;
   const anchor = captureAnchor();
   pageBusy = true;
@@ -673,6 +783,7 @@ async function loadEarlier() {
 
 async function loadEarlierItems(turnId, view) {
   if (view.itemPageBusy || loading || !state) return;
+  stopHistoryRefresh(true);
   const target = state;
   const turn = target.turns.get(turnId);
   view.itemPageBusy = true;
@@ -746,6 +857,7 @@ async function send(event) {
   const text = $('prompt').value.trim();
   if (!text) return;
   saveDraft();
+  stopHistoryRefresh(true);
   busy = true;
   updateControls();
   let target = state;
@@ -761,6 +873,7 @@ async function send(event) {
     const path = `/api/threads/${encodeURIComponent(target.id)}/${turn ? 'steer' : 'turns'}`;
     const clientUserMessageId = crypto.randomUUID();
     const result = await api(path, { body: turn ? { text, turnId: turn.id, clientUserMessageId } : { text, clientUserMessageId } });
+    target.liveUpdates = true;
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
     if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
     if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
@@ -784,11 +897,13 @@ async function send(event) {
 }
 
 async function interrupt() {
-  const turn = state && activeTurn(state);
+  const target = state;
+  const turn = target && activeTurn(target);
   if (!turn || busy || loading || !status.connected || !streamConnected) return;
+  stopHistoryRefresh(true);
   busy = true;
   updateControls();
-  try { await api(`/api/threads/${encodeURIComponent(state.id)}/interrupt`, { body: { turnId: turn.id } }); }
+  try { await api(`/api/threads/${encodeURIComponent(target.id)}/interrupt`, { body: { turnId: turn.id } }); target.liveUpdates = true; }
   catch (error) {
     showNotice(error.uncertain ? `停止结果待确认：${error.message}。正在同步。` : `停止失败：${error.message}`);
     if (error.uncertain) await readCurrent();
@@ -940,7 +1055,8 @@ function connectEvents() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); return; }
     if (message.method === 'workbench/resync') { resync(); return; }
-    if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); return; }
+    if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); return; }
+    if (message.method === 'workbench/threads') { queueListRefresh(); return; }
     if (message.method === 'workbench/storageError') { showNotice(message.params?.message || '会话列表保存失败，请检查本地存储。'); return; }
     if (['turn/started', 'turn/completed', 'thread/name/updated'].includes(message.method)) queueListRefresh();
     if (!state || eventThreadId(message) !== state.id) return;
@@ -950,7 +1066,7 @@ function connectEvents() {
       if (message.method === 'turn/completed' && [...(state.turns.get(message.params.turn.id)?.items.values() || [])].some(item => item._recovering && !item._complete)) readCurrent();
     }
   };
-  window.addEventListener('pagehide', () => events.close(), { once: true });
+  window.addEventListener('pagehide', () => { streamConnected = false; stopHistoryRefresh(true); events.close(); }, { once: true });
 }
 
 function resizePrompt() {
@@ -988,7 +1104,7 @@ $('directory-add').addEventListener('click', addProject);
 $('directory-close').addEventListener('click', () => $('directory-dialog').close());
 $('directory-cancel').addEventListener('click', () => $('directory-dialog').close());
 $('directory-dialog').addEventListener('close', () => directoryController?.abort());
-$('refresh-threads').addEventListener('click', () => Promise.allSettled([refreshThreads(), refreshProjects()]));
+$('refresh-threads').addEventListener('click', () => Promise.allSettled([refreshThreads(), refreshProjects(), readCurrent()]));
 $('reconnect').addEventListener('click', async () => {
   $('reconnect').disabled = true;
   try { updateStatus(await api('/api/connect', { body: {} })); await resync(); }
@@ -1014,7 +1130,7 @@ $('conversation-scroll').addEventListener('scroll', () => {
   else if (state && viewStart + MAX_TURNS >= state.order.length) latestWindow = true;
   $('jump-bottom').hidden = pinned && latestWindow;
 }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { scheduleRender(true); resync(); } });
+document.addEventListener('visibilitychange', () => { syncHistoryRefresh(); if (!document.hidden) { scheduleRender(true); resync(); } });
 window.addEventListener('keydown', event => { if (event.key === 'Escape') menu(false); });
 window.addEventListener('pageshow', event => { if (event.persisted) { connectEvents(); resync(); } });
 
