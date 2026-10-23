@@ -1814,3 +1814,440 @@ test('an old read cannot undo a newer title or pinned overlay, and metadata writ
   assert.equal(fresh.value.thread.pinned, true);
   assert.equal(h.fake.calls('thread/archive').length + h.fake.calls('turn/start').length + h.fake.calls('thread/resume').length, 0);
 });
+
+async function completionFixture(t, options) {
+  const h = await fixture(t, options);
+  const thread = await h.create();
+  const stream = await h.events();
+  h.fake.handlers.set('thread/goal/get', () => ({ goal: null }));
+  h.fake.handlers.set('thread/list', params => {
+    if (!params.ancestorThreadId) return h.fake.defaultResult('thread/list', params);
+    const children = [...h.fake.threads.values()].filter(child => {
+      let parent = child.parentThreadId || child.source?.subAgent?.thread_spawn?.parent_thread_id;
+      const visited = new Set();
+      while (parent && !visited.has(parent)) {
+        if (parent === params.ancestorThreadId) return h.fake.archived.has(child.id) === (params.archived === true);
+        visited.add(parent);
+        const ancestor = h.fake.threads.get(parent);
+        parent = ancestor?.parentThreadId || ancestor?.source?.subAgent?.thread_spawn?.parent_thread_id;
+      }
+      return false;
+    });
+    const offset = Number(params.cursor || 0);
+    const end = offset + params.limit;
+    return { data: children.slice(offset, end), nextCursor: end < children.length ? String(end) : null };
+  });
+  let serial = 0;
+  return Object.assign(h, {
+    thread, stream,
+    start(id = 'completion-turn', threadId = thread.id) {
+      const native = h.fake.threads.get(threadId);
+      const turn = fixtureTurn(id, [], 'inProgress');
+      native.turns.push(turn);
+      native.status = { type: 'active', activeFlags: [] };
+      h.fake.send({ method: 'turn/started', params: { threadId, turn } });
+      return turn;
+    },
+    finish(turn, { status = 'completed', text = 'Finished.', threadId = thread.id } = {}) {
+      Object.assign(turn, { status, items: [agentItem(turn.id + '-answer', text)] });
+      h.fake.threads.get(threadId).status = { type: 'idle' };
+      h.fake.send({ method: 'turn/completed', params: { threadId, turn } });
+    },
+    async barrier() {
+      const value = ++serial;
+      h.fake.send({ method: 'completion-fixture/barrier', params: { threadId: thread.id, value } });
+      await stream.waitFor(event => event.method === 'completion-fixture/barrier' && event.params.value === value);
+    },
+    completions() { return stream.events.filter(event => event.method === 'workbench/turn-completed'); },
+    async quiet() {
+      // A short bounded quiet window verifies the absence of an asynchronous SSE result.
+      await new Promise(resolve => setTimeout(resolve, 40));
+      await this.barrier();
+      assert.deepEqual(this.completions(), []);
+    },
+  });
+}
+
+test('completion notifications expose a capability and emit one fresh minimal terminal event', async t => {
+  const h = await completionFixture(t);
+  assert.equal((await h.api('/api/status')).value.completionNotificationsSupported, true);
+  assert.equal((await h.stream.waitFor(event => event.method === 'workbench/status')).params.completionNotificationsSupported, true);
+  const turn = h.start();
+  h.finish(turn);
+  const completed = await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
+  assert.deepEqual(completed.params, { threadId: h.thread.id, turnId: turn.id, status: 'completed' });
+  assert.deepEqual(h.fake.calls('thread/turns/list').at(-1).params,
+    { threadId: h.thread.id, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded' });
+  assert.ok(h.fake.calls('thread/list').some(call => call.params.ancestorThreadId === h.thread.id &&
+    call.params.sourceKinds[0] === 'subAgentThreadSpawn' && call.params.useStateDbOnly === true));
+  h.fake.send({ method: 'turn/completed', params: { threadId: h.thread.id, turn } });
+  await h.barrier();
+  assert.equal(h.completions().length, 1);
+  const fresh = await h.events();
+  await fresh.waitFor(event => event.method === 'workbench/status');
+  assert.equal(fresh.events.some(event => event.method === 'workbench/turn-completed'), false, 'SSE reconnect does not replay history');
+  assert.equal(Object.hasOwn((await h.api('/api/status')).value, 'completedTurns'), false);
+});
+
+test('completion notifications require an observed running turn and reject historical or superseded finishes', async t => {
+  for (const scenario of ['historical', 'superseded', 'latest-running', 'latest-mismatch', 'already-finished-snapshot']) {
+    await t.test(scenario, async t => {
+      const h = await completionFixture(t);
+      let turn;
+      if (scenario === 'historical' || scenario === 'already-finished-snapshot') {
+        turn = fixtureTurn('historical');
+        h.fake.threads.get(h.thread.id).turns.push(turn);
+        if (scenario === 'already-finished-snapshot') assert.equal((await h.api(`/api/threads/${h.thread.id}`)).status, 200);
+      } else turn = h.start();
+      if (scenario === 'superseded') h.start('newer-turn');
+      if (scenario === 'latest-mismatch') h.fake.threads.get(h.thread.id).turns.push(fixtureTurn('newer-persisted-turn'));
+      if (scenario === 'latest-running') {
+        h.fake.send({ method: 'turn/completed', params: { threadId: h.thread.id, turn: fixtureTurn(turn.id) } });
+      } else h.finish(turn);
+      await h.quiet();
+    });
+  }
+});
+
+test('completion notifications can observe the latest running turn in a current snapshot', async t => {
+  const h = await completionFixture(t);
+  const turn = fixtureTurn('snapshot-running', [], 'inProgress');
+  h.fake.threads.get(h.thread.id).turns.push(turn);
+  h.fake.threads.get(h.thread.id).status = { type: 'active', activeFlags: [] };
+  assert.equal((await h.api(`/api/threads/${h.thread.id}`)).status, 200);
+  h.finish(turn);
+  assert.equal((await h.stream.waitFor(event => event.method === 'workbench/turn-completed')).params.turnId, turn.id);
+});
+
+test('completion notifications confirm queue and goal state, with interrupted and failed semantics', async t => {
+  const scenarios = [
+    ['queued', { queued: true }], ['unknown-queue', { queue: {} }], ['queue-failure', { queueError: true }],
+    ['active-goal', { goal: { status: 'active' } }], ['unknown-goal', { goalResponse: {} }],
+    ['goal-failure', { goalError: true }], ['unknown-goal-status', { goal: { status: 'new-status' } }],
+    ['failed-with-queue', { status: 'failed', queued: true }],
+    ['failed-ignores-active-goal', { status: 'failed', goal: { status: 'active' }, notify: true }],
+    ['interrupted-ignores-queue-and-goal', { status: 'interrupted', queued: true, goal: { status: 'active' }, notify: true }],
+    ['paused-goal', { goal: { status: 'paused' }, notify: true }],
+  ];
+  for (const [name, scenario] of scenarios) await t.test(name, async t => {
+    const h = await completionFixture(t);
+    if (scenario.queued) h.fake.queues.set(h.thread.id, [{ id: 'queued', input: [{ type: 'text', text: 'next', text_elements: [] }] }]);
+    if (scenario.queue) h.fake.handlers.set('thread/queue/list', () => scenario.queue);
+    if (scenario.queueError) h.fake.handlers.set('thread/queue/list', () => { throw new Error('queue unavailable'); });
+    if (scenario.goal || scenario.goalResponse) h.fake.handlers.set('thread/goal/get', () => scenario.goalResponse || { goal: { threadId: h.thread.id, ...scenario.goal } });
+    if (scenario.goalError) h.fake.handlers.set('thread/goal/get', () => { throw new Error('goal unavailable'); });
+    const turn = h.start();
+    h.finish(turn, { status: scenario.status });
+    if (scenario.notify) assert.equal((await h.stream.waitFor(event => event.method === 'workbench/turn-completed')).params.status, scenario.status || 'completed');
+    else await h.quiet();
+  });
+});
+
+test('completion notifications read every descendant page and retain unpersisted active descendants', async t => {
+  for (const scenario of ['paged-active', 'unpersisted-active', 'source-parent-active', 'idle-descendants', 'descendant-request']) {
+    await t.test(scenario, async t => {
+      const h = await completionFixture(t);
+      const child = fixtureThread('child', h.workspace, { parentThreadId: h.thread.id,
+        source: { subAgent: { thread_spawn: { parent_thread_id: h.thread.id, depth: 1 } } }, status: { type: 'active', activeFlags: [] } });
+      if (scenario === 'source-parent-active') child.parentThreadId = null;
+      if (scenario === 'idle-descendants' || scenario === 'descendant-request') child.status = { type: 'idle' };
+      const turn = h.start();
+      if (scenario === 'paged-active') {
+        h.fake.handlers.set('thread/list', params => !params.ancestorThreadId ? h.fake.defaultResult('thread/list', params)
+          : !params.cursor ? { data: [fixtureThread('idle-child', h.workspace, { parentThreadId: h.thread.id })], nextCursor: 'last' }
+            : { data: [child], nextCursor: null });
+      } else if (scenario === 'unpersisted-active') h.fake.send({ method: 'thread/started', params: { thread: child } });
+      else h.fake.threads.set(child.id, child);
+      if (scenario === 'descendant-request') {
+        h.fake.send({ method: 'thread/started', params: { thread: child } });
+        h.fake.send({ id: 'child-question', method: 'item/tool/requestUserInput', params: { threadId: child.id, questions: [] } });
+      }
+      h.finish(turn);
+      if (scenario === 'idle-descendants') await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
+      else await h.quiet();
+      assert.equal(h.stream.events.some(event => event.params.threadId === child.id || event.params.thread?.id === child.id), false,
+        'unopened child events and request bodies remain private');
+      if (scenario === 'paged-active') assert.ok(h.fake.calls('thread/list').some(call => call.params.cursor === 'last'));
+    });
+  }
+});
+
+test('completion notifications accept unloaded roots and historical descendants without erasing observed activity', async t => {
+  for (const scenario of ['root-unloaded', 'root-unload-tail', 'child-unloaded', 'archived-child-unloaded',
+    'child-unload-tail', 'observed-active-child-unloaded', 'observed-running-child-unloaded', 'unknown-child-status']) {
+    await t.test(scenario, async t => {
+      const h = await completionFixture(t);
+      const turn = h.start();
+      let release;
+      if (scenario.endsWith('tail')) {
+        const gate = new Promise(resolve => { release = resolve; });
+        t.after(() => release());
+        h.fake.handlers.set('thread/goal/get', async () => { await gate; return { goal: null }; });
+      }
+      const child = fixtureThread('unloaded-child', h.workspace, { parentThreadId: h.thread.id,
+        source: { subAgent: { thread_spawn: { parent_thread_id: h.thread.id, depth: 1 } } }, status: { type: 'notLoaded' } });
+      if (!scenario.startsWith('root-')) {
+        if (scenario === 'unknown-child-status') child.status = { type: 'future-status' };
+        if (scenario === 'child-unload-tail') child.status = { type: 'idle' };
+        h.fake.threads.set(child.id, child);
+        if (scenario === 'archived-child-unloaded') h.fake.archived.add(child.id);
+        if (scenario.startsWith('observed-')) {
+          h.fake.send({ method: 'thread/started', params: { thread: { ...child, status: { type: 'active', activeFlags: [] } } } });
+          if (scenario === 'observed-running-child-unloaded') {
+            h.fake.send({ method: 'turn/started', params: { threadId: child.id, turn: fixtureTurn('running-child-turn', [], 'inProgress') } });
+          }
+          h.fake.send({ method: 'thread/status/changed', params: { threadId: child.id, status: { type: 'notLoaded' } } });
+        }
+        if (scenario === 'child-unload-tail') h.fake.send({ method: 'thread/started', params: { thread: child } });
+      }
+      h.finish(turn);
+      if (scenario === 'root-unloaded') h.fake.threads.get(h.thread.id).status = { type: 'notLoaded' };
+      if (release) {
+        await h.fake.waitForCall('thread/goal/get');
+        const threadId = scenario === 'root-unload-tail' ? h.thread.id : child.id;
+        h.fake.threads.get(threadId).status = { type: 'notLoaded' };
+        h.fake.send({ method: 'thread/status/changed', params: { threadId, status: { type: 'notLoaded' } } });
+        await h.barrier();
+        release();
+      }
+      if (scenario.startsWith('observed-') || scenario === 'unknown-child-status') await h.quiet();
+      else await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
+    });
+  }
+});
+
+test('completion notifications cancel an in-flight check when work changes and do not retry the same finish', async t => {
+  for (const change of ['next-turn', 'queue', 'goal', 'request', 'active', 'active-thread-start', 'child', 'operation', 'disconnect']) {
+    await t.test(change, async t => {
+      const h = await completionFixture(t, { reconnectDelay: 60_000 });
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      t.after(() => release());
+      h.fake.handlers.set('thread/goal/get', async () => { await gate; return { goal: null }; });
+      const turn = h.start();
+      h.finish(turn);
+      await h.fake.waitForCall('thread/goal/get');
+      let operation;
+      if (change === 'next-turn') h.start('next-turn');
+      if (change === 'queue') h.fake.send({ method: 'thread/queue/changed', params: { threadId: h.thread.id } });
+      if (change === 'goal') h.fake.send({ method: 'thread/goal/cleared', params: { threadId: h.thread.id } });
+      if (change === 'request') h.fake.send({ id: 'pending-approval', method: 'item/commandExecution/requestApproval', params: { threadId: h.thread.id } });
+      if (change === 'active') h.fake.send({ method: 'thread/status/changed', params: { threadId: h.thread.id, status: { type: 'active', activeFlags: [] } } });
+      if (change === 'active-thread-start') h.fake.send({ method: 'thread/started', params: { thread: {
+        ...h.fake.threads.get(h.thread.id), status: { type: 'active', activeFlags: [] },
+      } } });
+      if (change === 'child') h.fake.send({ method: 'thread/started', params: { thread: fixtureThread('late-child', h.workspace,
+        { parentThreadId: h.thread.id, source: { subAgent: { thread_spawn: { parent_thread_id: h.thread.id, depth: 1 } } } }) } });
+      if (change === 'operation') {
+        operation = h.api(`/api/threads/${h.thread.id}/name`, { method: 'POST', body: { name: 'A new title' } });
+        assert.equal((await operation).status, 200);
+      }
+      if (change === 'disconnect') {
+        h.fake.disconnect();
+        await h.stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+      } else await h.barrier();
+      release();
+      if (change === 'disconnect') {
+        await h.app.connection.connect();
+        await h.stream.waitFor(event => event.method === 'workbench/resync');
+      }
+      h.fake.send({ method: 'turn/completed', params: { threadId: h.thread.id, turn } });
+      await h.quiet();
+    });
+  }
+});
+
+test('completion notifications use the full last agent message and exact Codex quiet markers', async t => {
+  const scenarios = [
+    ['skip', ':: SKIP_COMPLETION ::', 'completed', false],
+    ['padded-skip', '<![CDATA[ :: SKIP_COMPLETION :: ]]>', 'completed', false],
+    ['failed-skip', ':: SKIP_COMPLETION ::', 'failed', true],
+    ['interrupted-skip', ':: SKIP_COMPLETION ::', 'interrupted', true],
+    ['embedded-skip', 'Keep :: SKIP_COMPLETION :: as documentation.', 'completed', true],
+    ['lowercase-skip', ':: skip_completion ::', 'completed', true],
+    ['ordinary-dont-notify', 'DONT_NOTIFY', 'completed', true],
+    ['heartbeat-dont-notify', 'Result\n<heartbeat><decision>dont_notify</decision></heartbeat>', 'completed', false],
+    ['failed-dont-notify', '<heartbeat><decision>DONT_NOTIFY</decision></heartbeat>', 'failed', false],
+    ['last-heartbeat-wins', '<heartbeat><decision>DONT_NOTIFY</decision></heartbeat>\n<heartbeat><decision>NOTIFY</decision></heartbeat>', 'completed', true],
+    ['heartbeat-message-skip', 'Visible\n<heartbeat><decision>NOTIFY</decision><message>:: SKIP_COMPLETION ::</message></heartbeat>', 'completed', false],
+  ];
+  for (const [name, text, status, notify] of scenarios) await t.test(name, async t => {
+    const h = await completionFixture(t);
+    const turn = h.start();
+    h.finish(turn, { text, status });
+    if (notify) await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
+    else await h.quiet();
+    assert.ok(h.fake.calls('thread/items/list').length > 0, 'the final full text is read from the native item API');
+  });
+});
+
+test('completion notifications skip unsupported, archived, active, and unknown thread contexts', async t => {
+  const contexts = [
+    { source: 'unknown' }, { source: 'cli' }, { source: { custom: 'automation' } },
+    { threadSource: 'aeon' }, { threadSource: 'realtime_voice' }, { threadSource: 'chatgpt_hidden' }, { threadSource: 'dreaming' },
+    { originator: 'chatgpt_cca' }, { originator: 'chatgpt_cca_local_dev' }, { extra: { hidden: true } }, { ephemeral: true },
+    { status: { type: 'active', activeFlags: [] } }, { status: { type: 'systemError' } }, { status: { type: 'future-status' } },
+    { status: null }, { archived: true },
+  ];
+  for (const [index, context] of contexts.entries()) await t.test(String(index), async t => {
+    const h = await completionFixture(t);
+    const turn = h.start();
+    h.finish(turn);
+    Object.assign(h.fake.threads.get(h.thread.id), context);
+    if (context.archived) {
+      h.fake.archived.add(h.thread.id);
+      h.fake.send({ method: 'thread/archived', params: { threadId: h.thread.id } });
+    }
+    await h.quiet();
+  });
+});
+
+test('completion notifications wait until final verification to check an earlier turn-start receipt', async t => {
+  const h = await completionFixture(t);
+  let releaseReceipt;
+  let releaseCheck;
+  const receiptGate = new Promise(resolve => { releaseReceipt = resolve; });
+  const checkGate = new Promise(resolve => { releaseCheck = resolve; });
+  t.after(() => { releaseReceipt(); releaseCheck(); });
+  h.fake.handlers.set('turn/start', async params => {
+    const result = h.fake.defaultResult('turn/start', params);
+    h.fake.send({ method: 'turn/started', params: { threadId: h.thread.id, turn: result.turn } });
+    h.finish(result.turn);
+    await receiptGate;
+    return result;
+  });
+  h.fake.handlers.set('thread/goal/get', async () => { await checkGate; return { goal: null }; });
+  const response = h.api(`/api/threads/${h.thread.id}/turns`, { method: 'POST', body: { text: 'A quick reply' } });
+  await h.fake.waitForCall('thread/goal/get');
+  assert.deepEqual(h.completions(), []);
+  releaseReceipt();
+  assert.equal((await response).status, 200);
+  releaseCheck();
+  await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
+});
+
+test('late turn-start receipts preserve newer native thread status in events and cached GET results', async t => {
+  for (const operation of ['turns', 'queue/start']) {
+    for (const state of ['completed', 'failed', 'interrupted', 'newer-turn', 'native-status']) {
+      await t.test(`${operation}: ${state}`, async t => {
+        const h = await completionFixture(t, { reconnectDelay: 60_000 });
+        let release;
+        const gate = new Promise(resolve => { release = resolve; });
+        t.after(() => release());
+        const rpc = operation === 'turns' ? 'turn/start' : 'thread/queue/start';
+        if (operation === 'queue/start') h.fake.queues.set(h.thread.id, [{ id: 'queued-input',
+          input: [{ type: 'text', text: 'A queued quick reply', text_elements: [] }], clientUserMessageId: 'queued-client' }]);
+        let turn;
+        h.fake.handlers.set(rpc, async params => {
+          const result = h.fake.defaultResult(rpc, params);
+          turn = result.turn;
+          const receipt = structuredClone(result);
+          if (operation === 'turns') h.fake.send({ method: 'turn/started', params: { threadId: h.thread.id, turn } });
+          h.finish(turn, { status: ['completed', 'failed', 'interrupted'].includes(state) ? state : 'completed' });
+          await gate;
+          return receipt;
+        });
+        const response = h.api(`/api/threads/${h.thread.id}/${operation}`, { method: 'POST',
+          body: operation === 'turns' ? { text: 'A quick reply' } : { queuedSubmissionId: 'queued-input' } });
+        const terminal = await h.stream.waitFor(event => event.method === 'turn/completed');
+        // Let the completion check finish its native reads while the old mutation receipt is held.
+        await h.fake.waitForCall('thread/items/list');
+        let expected = { type: 'idle' };
+        if (state === 'newer-turn') h.start('newer-native-turn');
+        if (state === 'newer-turn' || state === 'native-status') {
+          expected = { type: 'active', activeFlags: ['waitingOnApproval'] };
+          h.fake.threads.get(h.thread.id).status = expected;
+          h.fake.send({ method: 'thread/status/changed', params: { threadId: h.thread.id, status: expected } });
+          await h.stream.waitFor(event => event.method === 'thread/status/changed');
+        }
+        release();
+        assert.equal((await response).status, 200);
+        const receiptEvent = await h.stream.waitFor(event => event.seq >= terminal.seq &&
+          event.method === (operation === 'turns' ? 'workbench/threads' : 'workbench/thread-updated'));
+        const receiptThread = receiptEvent.params.thread || receiptEvent.params.threads.find(thread => thread.id === h.thread.id);
+        h.fake.disconnect();
+        await h.stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+        const cached = await h.api('/api/threads');
+        assert.equal(cached.status, 200);
+        assert.deepEqual({ receipt: receiptThread.status, cachedGet: cached.value.threads.find(thread => thread.id === h.thread.id).status },
+          { receipt: expected, cachedGet: expected }, 'both the HTTP receipt event and cached GET retain the newer native status');
+      });
+    }
+  }
+});
+
+test('completion notifications skip unresolved local operations and pending root requests without later replay', async t => {
+  for (const scenario of ['operation', 'request']) await t.test(scenario, async t => {
+    const h = await completionFixture(t);
+    const turn = h.start();
+    let release;
+    let action;
+    if (scenario === 'operation') {
+      const gate = new Promise(resolve => { release = resolve; });
+      t.after(() => release());
+      h.fake.handlers.set('thread/name/set', async params => { await gate; return h.fake.defaultResult('thread/name/set', params); });
+      action = h.api(`/api/threads/${h.thread.id}/name`, { method: 'POST', body: { name: 'Unconfirmed' } });
+      await h.fake.waitForCall('thread/name/set');
+    } else h.fake.send({ id: 'root-pending', method: 'item/tool/requestUserInput', params: { threadId: h.thread.id, questions: [] } });
+    h.finish(turn);
+    await h.fake.waitForCall('thread/items/list');
+    await h.quiet();
+    if (scenario === 'operation') { release(); assert.equal((await action).status, 200); }
+    else h.fake.send({ method: 'serverRequest/resolved', params: { threadId: h.thread.id, requestId: 'root-pending' } });
+    h.fake.send({ method: 'turn/completed', params: { threadId: h.thread.id, turn } });
+    await h.quiet();
+  });
+});
+
+test('completion notifications do not revive a turn from an older in-progress snapshot', async t => {
+  const h = await completionFixture(t);
+  const turn = fixtureTurn('old-running-snapshot', [], 'inProgress');
+  h.fake.threads.get(h.thread.id).turns.push(turn);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  h.fake.handlers.set('thread/turns/list', async params => {
+    if (params.itemsView !== 'summary') return h.fake.defaultResult('thread/turns/list', params);
+    const stale = structuredClone(turn);
+    await gate;
+    return { data: [stale], nextCursor: null };
+  });
+  const response = h.api(`/api/threads/${h.thread.id}`);
+  await h.fake.waitForCall('thread/turns/list');
+  h.finish(turn);
+  await h.barrier();
+  release();
+  assert.equal((await response).status, 200);
+  h.fake.send({ method: 'turn/completed', params: { threadId: h.thread.id, turn } });
+  await h.quiet();
+});
+
+test('completion notifications page backward to the last full agent message, regardless of phase', async t => {
+  const h = await completionFixture(t);
+  const turn = h.start();
+  h.fake.handlers.set('thread/items/list', params => !params.cursor
+    ? { data: [itemEntry(turn.id, commandItem('last-command', 'output', h.workspace))], nextCursor: 'older-items' }
+    : { data: [itemEntry(turn.id, { ...agentItem('quiet-commentary', ':: SKIP_COMPLETION ::'), phase: 'commentary' }),
+      itemEntry(turn.id, agentItem('earlier-answer', 'Earlier visible answer'))], nextCursor: null });
+  h.finish(turn, { text: 'An incomplete event body is not the final item record' });
+  await h.quiet();
+  assert.ok(h.fake.calls('thread/items/list').some(call => call.params.cursor === 'older-items'));
+});
+
+test('completion notifications skip failed or unknown descendant, turn, and item reads', async t => {
+  const scenarios = ['descendant-failure', 'descendant-next-unknown', 'descendant-cycle', 'unknown-turn', 'unknown-items', 'failed-items'];
+  for (const scenario of scenarios) await t.test(scenario, async t => {
+    const h = await completionFixture(t);
+    if (scenario.startsWith('descendant-')) h.fake.handlers.set('thread/list', params => {
+      if (!params.ancestorThreadId) return h.fake.defaultResult('thread/list', params);
+      if (scenario === 'descendant-failure') throw new Error('descendants unavailable');
+      return { data: [], ...(scenario === 'descendant-cycle' ? { nextCursor: 'same-page' } : {}) };
+    });
+    if (scenario === 'unknown-turn') h.fake.handlers.set('thread/turns/list', () => ({ data: null }));
+    if (scenario === 'unknown-items') h.fake.handlers.set('thread/items/list', () => ({ data: [] }));
+    if (scenario === 'failed-items') h.fake.handlers.set('thread/items/list', () => { throw new Error('items unavailable'); });
+    h.finish(h.start());
+    await h.quiet();
+    if (scenario === 'descendant-cycle') assert.equal(h.fake.calls('thread/list').filter(call => call.params.ancestorThreadId).length, 2);
+  });
+});

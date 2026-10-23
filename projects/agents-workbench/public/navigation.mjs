@@ -53,7 +53,11 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   const media = matchMedia('(prefers-color-scheme: dark)');
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const sortKey = () => preferences.sort === 'created_at' ? 'created_at' : 'updated_at';
-  const notificationPreferences = () => ({ approval: preferences.notifications?.approval !== false, question: preferences.notifications?.question !== false });
+  const notificationPreferences = () => ({
+    approval: preferences.notifications?.approval !== false,
+    question: preferences.notifications?.question !== false,
+    completion: ['off', 'always'].includes(preferences.notifications?.completion) ? preferences.notifications.completion : 'unfocused',
+  });
   const sorted = entries => [...entries].sort((a, b) => (b[sortKey() === 'created_at' ? 'createdAt' : 'updatedAt'] || 0) - (a[sortKey() === 'created_at' ? 'createdAt' : 'updatedAt'] || 0) || a.id.localeCompare(b.id));
 
   function savePreferences() {
@@ -88,9 +92,14 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     for (const kind of ['approval', 'question']) $('notify-' + kind).setAttribute('aria-checked', String(choices[kind]));
     const current = context().notifications?.permissionState();
     const permission = current?.permission;
+    $('notify-completion').value = choices.completion;
+    $('notify-completion').disabled = context().status.completionNotificationsSupported !== true;
+    $('notify-completion-description').textContent = current?.available == null ? '正在读取通知状态…'
+      : context().status.completionNotificationsSupported !== true ? '当前连接暂不支持回合结束提醒。'
+        : context().status.connected === false ? '连接 Codex 后可接收回合结束提醒。' : '设置 Codex 完成后何时提醒你。';
     $('notification-permission').textContent = current?.reason || '正在检查通知状态…';
     $('enable-notifications').hidden = Boolean(current && (!current.supported || ['granted', 'denied'].includes(permission)));
-    $('enable-notifications').disabled = !current?.supported || current.available !== true || current.requesting;
+    $('enable-notifications').disabled = !current?.supported || current.available !== true && current.completionAvailable !== true || current.requesting;
   }
 
   function markRead(thread) {
@@ -458,6 +467,10 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   $('send-shortcut').addEventListener('change', () => { preferences.sendShortcut = $('send-shortcut').value; savePreferences(); applyPreferences(); context().updateControls(); });
   for (const kind of ['approval', 'question']) $('notify-' + kind).addEventListener('click', () => {
     preferences.notifications = { ...notificationPreferences(), [kind]: !notificationPreferences()[kind] };
+    savePreferences(); renderNotificationSettings(); context().notifications?.contextChanged();
+  });
+  $('notify-completion').addEventListener('change', () => {
+    preferences.notifications = { ...notificationPreferences(), completion: $('notify-completion').value };
     savePreferences(); renderNotificationSettings(); context().notifications?.contextChanged();
   });
   $('enable-notifications').addEventListener('click', () => context().notifications?.requestPermission());

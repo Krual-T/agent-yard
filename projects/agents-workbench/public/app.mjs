@@ -1325,13 +1325,14 @@ function connectEvents() {
     loadController?.abort();
     bufferedEvents = [];
     if (state) { state.requests.clear(); state.requestsRevision = null; scheduleRender(true); }
-    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined });
+    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined });
   };
   events.onerror = () => { streamConnected = false; notifications?.streamClosed(); updateStatus(status); };
   events.onmessage = event => {
     let message;
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); notifications?.updateStatus(message.params, { source: 'sse' }); return; }
+    notifications?.handleEvent(message);
     if (message.method === 'workbench/resync') { resync(); return; }
     if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); return; }
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
@@ -1456,12 +1457,17 @@ navigation = createNavigation({
   reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
 });
 notifications = createNotifications({
-  context: () => ({
-    visibleThreadId: document.visibilityState === 'visible' && document.hasFocus() && !document.querySelector('dialog[open]')
-      && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null,
-    preferences: navigation.notificationPreferences(),
-    threadName: id => (state?.id === id ? state.thread?.name : null) || threads.find(thread => thread.id === id)?.name || '新对话',
-  }),
+  context: () => {
+    const windowFocused = document.visibilityState === 'visible' && document.hasFocus();
+    return {
+      activeThreadId: selectedId,
+      windowFocused,
+      visibleThreadId: windowFocused && !document.querySelector('dialog[open]')
+        && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null,
+      preferences: navigation.notificationPreferences(),
+      threadName: id => (state?.id === id ? state.thread?.name : null) || threads.find(thread => thread.id === id)?.name || '新对话',
+    };
+  },
   onChange: () => { navigation?.renderThreads(); navigation?.renderNotificationSettings(); },
   openThread: async id => {
     const thread = threads.find(thread => thread.id === id) || { id };

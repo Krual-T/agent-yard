@@ -10,6 +10,10 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const request = (id = 'request-1', threadId = 'thread-1', kind = 'approval') => ({ id, threadId, kind });
 const requestLock = id => `agents:notifications:request:${id}`;
 const visibleLock = id => `agents:notifications:visible:${id}`;
+const completionLock = (threadId = 'thread-1', turnId = 'turn-1') => `agents:notifications:completion:${JSON.stringify([threadId, turnId])}`;
+const completed = (threadId = 'thread-1', turnId = 'turn-1', status = 'completed') => ({
+  method: 'workbench/turn-completed', params: { threadId, turnId, status },
+});
 function deferred() {
   let resolve, reject;
   const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
@@ -72,7 +76,9 @@ function harness(t) {
     const result = {
       id: `page-${pages.length + 1}`, permission: options.permission || 'granted', permissionCalls: 0,
       notifications: [], attempts: 0, changes: 0, focused: 0, opened: [], storageCalls: 0,
-      context: { visibleThreadId: null, preferences: { approval: true, question: true }, threadName: id => `会话 ${id}` },
+      completionSupported: options.completionSupported !== false,
+      context: { visibleThreadId: null, activeThreadId: null, windowFocused: false,
+        preferences: { approval: true, question: true, completion: 'unfocused' }, threadName: id => `会话 ${id}` },
     };
     const listeners = new Map();
     class NativeNotification {
@@ -142,9 +148,12 @@ function harness(t) {
       openThread: async threadId => { result.opened.push(threadId); await result.openBehavior?.(threadId); },
     });
     result.event = name => { for (const callback of listeners.get(name) || []) callback(); };
-    result.sse = (revision, requests = [], connected = true) => result.api.updateStatus({ connected, pendingRequests: { revision, requests } }, { source: 'sse' });
-    result.http = (revision, requests = [], connected = true, generation = result.api.generation()) => result.api.updateStatus({ connected, pendingRequests: { revision, requests } }, { source: 'http', generation });
+    result.sse = (revision, requests = [], connected = true) => result.api.updateStatus({ connected,
+      completionNotificationsSupported: result.completionSupported, pendingRequests: { revision, requests } }, { source: 'sse' });
+    result.http = (revision, requests = [], connected = true, generation = result.api.generation()) => result.api.updateStatus({ connected,
+      completionNotificationsSupported: result.completionSupported, pendingRequests: { revision, requests } }, { source: 'http', generation });
     result.begin = (requests = [], revision = 0) => { result.api.streamOpen(); result.sse(revision, requests); };
+    result.complete = (threadId, turnId, status) => result.api.handleEvent(completed(threadId, turnId, status));
     result.pending = (threadId = 'thread-1') => plain(result.api.pendingFor(threadId));
     pages.push(result);
     return result;
@@ -612,7 +621,7 @@ test('an old backend without a pending summary cannot appear notification-ready 
   assert.equal(state.supported, true);
   assert.equal(state.permission, 'granted');
   assert.equal(state.available, false);
-  assert.match(state.reason, /当前连接暂不支持待处理通知/);
+  assert.match(state.reason, /当前连接暂不支持系统通知/);
   assert.deepEqual(page.pending(), []);
   await page.api.requestPermission();
   assert.equal(page.permissionCalls, 0);
@@ -753,4 +762,520 @@ test('a synchronous visible-lock failure is contained and retains the side-bar s
   assert.equal(page.api.permissionState().supported, false);
   assert.deepEqual(page.pending(), [request()]);
   assert.equal(page.attempts, 0);
+});
+
+test('completion capability is separate from pending requests, browser permission and transport readiness', async t => {
+  const h = harness(t), legacy = h.page({ completionSupported: false }), page = h.page();
+  assert.equal(page.api.permissionState().completionAvailable, null);
+  legacy.begin(); page.begin();
+  assert.equal(legacy.api.permissionState().available, true);
+  assert.equal(legacy.api.permissionState().completionAvailable, false);
+  assert.equal(page.api.permissionState().completionAvailable, true);
+  legacy.complete();
+  await tick();
+  assert.equal(legacy.attempts, 0);
+  page.complete();
+  await tick();
+  page.completionSupported = false; page.sse(1);
+  assert.equal(page.api.permissionState().available, true);
+  assert.equal(page.api.permissionState().completionAvailable, false);
+  assert.equal(page.notifications[0].closed, true);
+  page.completionSupported = true; page.sse(2);
+  page.api.streamClosed();
+  assert.equal(page.api.permissionState().completionAvailable, false);
+  assert.match(page.api.permissionState().reason, /恢复通知连接/);
+  page.api.streamOpen();
+  assert.equal(page.api.permissionState().completionAvailable, null);
+});
+
+test('only a valid fresh derived SSE event can create a completion reminder', async t => {
+  const h = harness(t), page = h.page();
+  page.complete();
+  page.begin();
+  page.http(1);
+  page.api.updateStatus({ connected: true, completionNotificationsSupported: true,
+    pendingRequests: { revision: 2, requests: [] }, completedTurns: [completed().params] }, { source: 'sse' });
+  page.api.handleEvent({ method: 'turn/completed', params: { threadId: 'thread-1', turn: { id: 'turn-1', status: 'completed' } } });
+  for (const params of [null, {}, { threadId: 'thread-1', turnId: 'turn-1', status: 'inProgress' },
+    { threadId: '', turnId: 'turn-1', status: 'completed' }, { threadId: 'thread-1', turnId: 1, status: 'failed' }]) {
+    page.api.handleEvent({ method: 'workbench/turn-completed', params });
+  }
+  await tick();
+  assert.equal(page.attempts, 0);
+  page.complete();
+  await tick();
+  assert.equal(page.notifications.length, 1);
+});
+
+test('pages deliver one reminder per terminal turn and keep its lease after dismissal', async t => {
+  const h = harness(t), first = h.page(), second = h.page();
+  first.begin(); second.begin();
+  first.complete(); second.complete();
+  await tick();
+  assert.equal(h.notifications().length, 1);
+  assert.equal(h.locks.count(completionLock()), 1);
+  h.notifications()[0].close();
+  first.complete(); second.complete();
+  first.api.contextChanged(); second.api.contextChanged();
+  await tick();
+  assert.equal(h.notifications().length, 1);
+  assert.equal(h.locks.count(completionLock()), 1);
+});
+
+test('all terminal outcomes use the conversation title and a fixed private-content-free body', async t => {
+  const h = harness(t), page = h.page();
+  page.context.threadName = id => id === 'unnamed' ? ' ' : '研究进展';
+  page.begin();
+  for (const status of ['completed', 'failed', 'interrupted']) {
+    page.api.handleEvent({ ...completed(status, 'turn-1', status),
+      params: { ...completed(status, 'turn-1', status).params, command: 'private command',
+        reason: 'private reason', lastAgentMessage: 'private response', question: 'private question', files: ['private file'] } });
+  }
+  page.complete('unnamed');
+  await tick();
+  assert.deepEqual(page.notifications.map(notification => [notification.title, notification.options.body]), [
+    ['研究进展', 'Codex 已结束本轮回复。'], ['研究进展', 'Codex 已结束本轮回复。'],
+    ['研究进展', 'Codex 已结束本轮回复。'], ['本轮已结束', 'Codex 已结束本轮回复。'],
+  ]);
+  assert.equal(page.storageCalls, 0);
+  assert.deepEqual(h.broadcasts, []);
+});
+
+test('completion defaults to unfocused and its off setting leaves approvals and questions enabled', async t => {
+  const h = harness(t), focused = h.page(), disabled = h.page();
+  delete focused.context.preferences.completion;
+  focused.context.windowFocused = true;
+  focused.context.activeThreadId = 'other-thread';
+  focused.begin();
+  await tick();
+  focused.complete();
+  await tick();
+  assert.equal(focused.attempts, 0);
+  focused.context.windowFocused = false; focused.api.contextChanged();
+  disabled.context.preferences.completion = 'off'; disabled.begin();
+  disabled.complete('disabled-thread');
+  disabled.sse(1, [request(), request('question', 'thread-2', 'question')]);
+  await tick();
+  assert.deepEqual(disabled.notifications.map(notification => notification.title), ['需要审批', '需要你回答']);
+});
+
+test('a focused window showing another conversation or settings suppresses completion in every page', async t => {
+  const h = harness(t), background = h.page(), foreground = h.page();
+  foreground.context.windowFocused = true;
+  foreground.context.activeThreadId = 'other-thread';
+  foreground.context.visibleThreadId = null;
+  background.begin(); foreground.begin();
+  await tick();
+  background.complete(); foreground.complete();
+  await tick();
+  assert.equal(h.notifications().length, 0);
+  assert.equal(h.locks.count(completionLock()), 1);
+  foreground.context.windowFocused = false; foreground.api.contextChanged();
+  background.complete(); foreground.complete();
+  await tick();
+  assert.equal(h.notifications().length, 0, 'losing focus does not replay the suppressed terminal');
+  background.complete('thread-1', 'turn-2'); foreground.complete('thread-1', 'turn-2');
+  await tick();
+  assert.equal(h.notifications().length, 1);
+});
+
+test('a focused page retains its attention lease while its own SSE connection is recovering', async t => {
+  const h = harness(t), background = h.page(), foreground = h.page();
+  foreground.context.windowFocused = true;
+  foreground.context.activeThreadId = 'other-thread';
+  background.begin(); foreground.begin();
+  await tick();
+  foreground.api.streamClosed();
+  background.complete();
+  await tick();
+  assert.equal(h.notifications().length, 0);
+});
+
+test('always reminders survive unchanged renders and dialog visibility changes in the focused conversation', async t => {
+  const h = harness(t), page = h.page();
+  page.context.preferences.completion = 'always';
+  page.context.windowFocused = true;
+  page.context.activeThreadId = 'thread-1'; page.context.visibleThreadId = 'thread-1';
+  page.begin();
+  await tick();
+  page.complete();
+  await tick();
+  const notification = page.notifications[0], calls = h.locks.calls.length, broadcasts = h.broadcasts.length;
+  for (let i = 0; i < 5; i++) page.api.contextChanged();
+  page.context.visibleThreadId = null; page.api.contextChanged();
+  page.context.visibleThreadId = 'thread-1'; page.api.contextChanged();
+  await tick();
+  assert.equal(notification.closed, false);
+  assert.equal(h.broadcasts.filter(item => item.payload.type === 'attention').length, 1);
+  assert.equal(h.locks.calls.length, calls + 1, 'only the pending-request visible lease is reacquired after the dialog');
+  assert.equal(h.broadcasts.length, broadcasts + 1);
+});
+
+test('navigating back to a conversation closes its always reminder even when the window is unfocused', async t => {
+  const h = harness(t), page = h.page();
+  page.context.preferences.completion = 'always'; page.context.activeThreadId = 'thread-1';
+  page.begin();
+  await tick();
+  page.complete();
+  await tick();
+  const notification = page.notifications[0];
+  page.context.activeThreadId = 'other-thread'; page.api.contextChanged();
+  assert.equal(notification.closed, false);
+  page.context.activeThreadId = 'thread-1'; page.api.contextChanged();
+  assert.equal(notification.closed, true);
+  page.complete();
+  await tick();
+  assert.equal(page.notifications.length, 1);
+});
+
+test('refocusing closes only reminders for the active conversation, including always reminders', async t => {
+  const h = harness(t), page = h.page();
+  page.context.preferences.completion = 'always'; page.context.activeThreadId = 'thread-1';
+  page.begin();
+  await tick();
+  page.complete(); page.complete('other-thread');
+  await tick();
+  page.context.windowFocused = true; page.api.contextChanged();
+  assert.equal(page.notifications[0].closed, true);
+  assert.equal(page.notifications[1].closed, false);
+});
+
+test('navigation and refocus in another page withdraw an existing completion reminder', async t => {
+  for (const focus of [false, true]) {
+    const h = harness(t), background = h.page(), foreground = h.page();
+    background.context.preferences.completion = 'always';
+    foreground.context.preferences.completion = 'always';
+    if (focus) foreground.context.activeThreadId = 'thread-1';
+    background.begin(); foreground.begin();
+    await tick();
+    background.complete(); foreground.complete();
+    await tick();
+    const notification = h.notifications()[0];
+    foreground.context.activeThreadId = 'thread-1';
+    foreground.context.windowFocused = focus;
+    foreground.api.contextChanged();
+    await tick();
+    assert.equal(notification.closed, true);
+  }
+});
+
+test('an earlier delayed attention broadcast cannot withdraw a newer always reminder', async t => {
+  const h = harness(t), background = h.page(), foreground = h.page();
+  background.context.preferences.completion = 'always'; foreground.context.preferences.completion = 'always';
+  background.begin(); foreground.begin();
+  const broadcast = h.pauseNextBroadcast();
+  foreground.context.activeThreadId = 'thread-1'; foreground.context.windowFocused = true;
+  foreground.api.contextChanged();
+  await tick();
+  background.complete(); foreground.complete();
+  await tick();
+  const notification = h.notifications()[0];
+  broadcast.resolve();
+  await tick();
+  assert.equal(notification.closed, false);
+  foreground.context.windowFocused = false; foreground.api.contextChanged();
+  foreground.context.windowFocused = true; foreground.api.contextChanged();
+  await tick();
+  assert.equal(notification.closed, true, 'a later refocus has a distinct native lease');
+});
+
+test('an older attention broadcast arriving during the initial query cannot swallow an always reminder', async t => {
+  const h = harness(t), background = h.page(), foreground = h.page();
+  background.context.preferences.completion = 'always';
+  background.begin(); foreground.begin();
+  const broadcast = h.pauseNextBroadcast();
+  foreground.context.activeThreadId = 'thread-1'; foreground.context.windowFocused = true;
+  foreground.api.contextChanged();
+  await tick();
+  const query = h.locks.pauseNextQuery();
+  background.complete();
+  await tick();
+  assert.equal(h.locks.count(completionLock()), 1);
+  broadcast.resolve();
+  await tick();
+  assert.equal(background.attempts, 0, 'the initial delivery query is still pending');
+  query.resolve();
+  await tick();
+  assert.equal(background.notifications.length, 1);
+  assert.equal(background.notifications[0].closed, false);
+});
+
+test('an attention query from an old stream cannot withdraw a new stream completion', async t => {
+  const h = harness(t), background = h.page(), foreground = h.page();
+  background.context.preferences.completion = 'always'; foreground.context.preferences.completion = 'always';
+  background.begin(); foreground.begin();
+  background.complete();
+  await tick();
+  const query = h.locks.pauseNextQuery();
+  foreground.context.activeThreadId = 'thread-1'; foreground.context.windowFocused = true;
+  foreground.api.contextChanged();
+  await tick();
+  background.api.streamClosed(); background.begin();
+  background.complete('thread-1', 'turn-2');
+  await tick();
+  assert.equal(background.notifications.length, 2);
+  query.resolve();
+  await tick();
+  assert.equal(background.notifications[1].closed, false);
+});
+
+test('starting a newer turn cancels a pending completion query and ignores the older derived terminal', async t => {
+  const h = harness(t), page = h.page(), query = h.locks.pauseNextQuery();
+  page.begin(); page.complete();
+  await tick();
+  page.api.handleEvent({ method: 'turn/started', params: { threadId: 'thread-1', turn: { id: 'turn-2' } } });
+  page.complete();
+  query.resolve();
+  await tick();
+  assert.equal(page.attempts, 0);
+  assert.equal(h.locks.count(completionLock()), 0);
+  page.complete('thread-1', 'turn-2');
+  await tick();
+  assert.equal(page.notifications.length, 1);
+});
+
+test('snapshot-observed running turns can complete after a previous started-observed terminal without new started events', async t => {
+  const h = harness(t), page = h.page();
+  page.begin();
+  page.api.handleEvent({ method: 'turn/started', params: { threadId: 'thread-1', turn: { id: 'turn-1' } } });
+  page.complete();
+  await tick();
+  assert.equal(page.notifications.length, 1);
+  // The bridge can observe a running turn through a read-only thread snapshot.
+  // That HTTP response does not dispatch a turn/started to this controller.
+  for (const [index, turnId] of ['turn-2', 'turn-3'].entries()) {
+    page.api.handleEvent({ method: 'turn/completed', params: { threadId: 'thread-1', turn: { id: turnId, status: 'completed' } } });
+    await tick();
+    assert.equal(page.notifications.length, index + 1, 'the raw terminal does not create a reminder');
+    page.complete('thread-1', turnId);
+    await tick();
+    assert.equal(page.notifications.length, index + 2, 'the fresh verified terminal creates a new reminder');
+    page.complete('thread-1', turnId);
+    await tick();
+    assert.equal(page.notifications.length, index + 2, 'the current terminal remains deduplicated');
+    assert.equal(h.locks.count(completionLock('thread-1', turnId)), 1);
+  }
+  assert.equal(page.notifications.length, 3);
+  assert.equal(page.notifications[0].closed, true);
+  assert.equal(page.notifications[1].closed, true);
+  assert.equal(page.notifications[2].closed, false);
+  assert.equal(h.locks.count(completionLock()), 0);
+  assert.equal(h.locks.count(completionLock('thread-1', 'turn-2')), 0);
+});
+
+test('raw pending requests, active status and archived or closed metadata revoke before the next status summary', async t => {
+  const events = [
+    { method: 'workbench/request', params: { id: 'new-request', method: 'item/tool/requestUserInput',
+      params: { threadId: 'thread-1', questions: ['private question'] } } },
+    { method: 'thread/status/changed', params: { threadId: 'thread-1', status: { type: 'active', activeFlags: [] } } },
+    { method: 'thread/archived', params: { threadId: 'thread-1' } },
+    { method: 'thread/closed', params: { threadId: 'thread-1' } },
+  ];
+  for (const event of events) {
+    for (const waiting of [false, true]) {
+      const h = harness(t), page = h.page(), query = waiting ? h.locks.pauseNextQuery() : null;
+      page.begin(); page.complete();
+      await tick();
+      page.api.handleEvent(event);
+      query?.resolve();
+      await tick();
+      assert.equal(page.notifications.filter(notification => !notification.closed).length, 0);
+      assert.deepEqual(page.pending(), [], 'raw events never fabricate the authoritative pending summary');
+      page.complete();
+      await tick();
+      assert.equal(page.notifications.length, waiting ? 0 : 1);
+      assert.equal(page.storageCalls, 0);
+    }
+  }
+});
+
+test('idle tail frames, unrelated metadata and activity in another conversation retain the current reminder', async t => {
+  const h = harness(t), page = h.page();
+  page.begin(); page.complete();
+  await tick();
+  for (const event of [
+    { method: 'thread/status/changed', params: { threadId: 'thread-1', status: { type: 'idle' } } },
+    { method: 'thread/unarchived', params: { threadId: 'thread-1' } },
+    { method: 'thread/name/updated', params: { threadId: 'thread-1', threadName: '新标题' } },
+    { method: 'thread/status/changed', params: { threadId: 'other-thread', status: { type: 'active', activeFlags: [] } } },
+    { method: 'workbench/request', params: { id: 'other-request', params: { threadId: 'other-thread' } } },
+  ]) page.api.handleEvent(event);
+  await tick();
+  assert.equal(page.notifications[0].closed, false);
+});
+
+test('queue and goal changes revoke visible and asynchronous completion candidates without replay', async t => {
+  for (const method of ['thread/queue/changed', 'thread/goal/updated', 'thread/goal/cleared']) {
+    for (const waiting of [false, true]) {
+      const h = harness(t), page = h.page(), query = waiting ? h.locks.pauseNextQuery() : null;
+      page.begin(); page.complete();
+      await tick();
+      page.api.handleEvent({ method, params: { threadId: 'thread-1' } });
+      query?.resolve();
+      await tick();
+      assert.equal(page.notifications.filter(notification => !notification.closed).length, 0);
+      page.complete();
+      await tick();
+      assert.equal(page.notifications.length, waiting ? 0 : 1);
+    }
+  }
+});
+
+test('new pending requests revoke completion candidates from either HTTP or SSE without clearing badges', async t => {
+  for (const source of ['http', 'sse']) {
+    for (const waiting of [false, true]) {
+      const h = harness(t), page = h.page(), query = waiting ? h.locks.pauseNextQuery() : null;
+      page.context.preferences.approval = false;
+      page.begin(); page.complete();
+      await tick();
+      page[source](1, [request()]);
+      query?.resolve();
+      await tick();
+      assert.equal(page.notifications.filter(notification => !notification.closed).length, 0);
+      assert.deepEqual(page.pending(), [request()]);
+      page[source](2);
+      page.complete();
+      await tick();
+      assert.equal(page.notifications.length, waiting ? 0 : 1);
+    }
+  }
+});
+
+test('a completion arriving after a known pending request is suppressed without affecting that request', async t => {
+  const h = harness(t), page = h.page();
+  page.begin([request()]);
+  page.complete();
+  await tick();
+  assert.equal(page.attempts, 0);
+  assert.deepEqual(page.pending(), [request()]);
+  page.sse(1); page.complete();
+  await tick();
+  assert.equal(page.attempts, 0);
+});
+
+test('a newer terminal survives an older cancelled query finishing later', async t => {
+  const h = harness(t), page = h.page(), query = h.locks.pauseNextQuery();
+  page.begin(); page.complete();
+  await tick();
+  page.api.handleEvent({ method: 'turn/started', params: { threadId: 'thread-1', turn: { id: 'turn-2' } } });
+  page.complete('thread-1', 'turn-2');
+  await tick();
+  query.resolve();
+  await tick();
+  assert.equal(page.notifications.length, 1);
+  assert.equal(page.notifications[0].closed, false);
+  assert.equal(h.locks.count(completionLock('thread-1', 'turn-2')), 1);
+});
+
+test('rejected retired queries and native error callbacks cannot disable notifications in a new stream', async t => {
+  for (const kind of ['completion', 'pending']) {
+    const h = harness(t), page = h.page(), query = h.locks.pauseNextQuery();
+    page.begin();
+    if (kind === 'completion') page.complete();
+    else page.sse(1, [request()]);
+    await tick();
+    page.api.streamClosed(); page.begin();
+    page.complete('thread-1', 'turn-2');
+    await tick();
+    query.reject(new Error('retired query failed'));
+    await tick();
+    assert.equal(page.api.permissionState().supported, true);
+    assert.equal(page.notifications[0].closed, false);
+  }
+  const h = harness(t), page = h.page();
+  page.begin(); page.complete();
+  await tick();
+  const retired = page.notifications[0];
+  page.api.streamClosed(); page.begin(); page.complete('thread-1', 'turn-2');
+  await tick();
+  retired.error();
+  assert.equal(page.api.permissionState().supported, true);
+  assert.equal(page.notifications[1].closed, false);
+});
+
+test('stream errors, bridge disconnects and pagehide cancel deferred completions and never replay status history', async t => {
+  for (const disconnect of ['stream', 'bridge', 'pagehide']) {
+    const h = harness(t), page = h.page(), query = h.locks.pauseNextQuery();
+    page.begin(); page.complete();
+    await tick();
+    if (disconnect === 'stream') page.api.streamClosed();
+    else if (disconnect === 'bridge') page.sse(1, [], false);
+    else page.event('pagehide');
+    query.resolve();
+    await tick();
+    assert.equal(page.attempts, 0);
+    assert.equal(h.locks.count(completionLock()), 0);
+    page.complete();
+    if (disconnect === 'pagehide') page.event('pageshow');
+    page.api.streamOpen(); page.http(2); page.sse(2);
+    await tick();
+    assert.equal(page.attempts, 0);
+    page.complete('thread-1', 'turn-2');
+    await tick();
+    assert.equal(page.notifications.length, 1);
+  }
+});
+
+test('completion permission is explicit and granting it never replays earlier terminals', async t => {
+  const h = harness(t), page = h.page({ permission: 'default' });
+  page.begin(); page.complete();
+  await tick();
+  assert.equal(page.permissionCalls, 0);
+  await page.api.requestPermission();
+  page.complete();
+  await tick();
+  assert.equal(page.permissionCalls, 1);
+  assert.equal(page.attempts, 0);
+  page.complete('thread-1', 'turn-2');
+  await tick();
+  assert.equal(page.notifications.length, 1);
+});
+
+test('completion preference and permission changes cancel candidates without rescheduling them', async t => {
+  for (const change of ['off', 'permission']) {
+    const h = harness(t), page = h.page(), query = h.locks.pauseNextQuery();
+    page.begin(); page.complete();
+    await tick();
+    if (change === 'off') page.context.preferences.completion = 'off';
+    else page.permission = 'denied';
+    page.api.contextChanged();
+    page.context.preferences.completion = 'always'; page.permission = 'granted'; page.api.contextChanged();
+    query.resolve();
+    await tick();
+    assert.equal(page.attempts, 0);
+    page.complete();
+    await tick();
+    assert.equal(page.attempts, 0);
+  }
+});
+
+test('completion click focuses and awaits the original conversation; revoked notifications cannot navigate', async t => {
+  const h = harness(t), page = h.page(), opened = deferred();
+  page.openBehavior = () => opened.promise;
+  page.begin(); page.complete();
+  await tick();
+  const notification = page.notifications[0], click = notification.click();
+  assert.equal(page.focused, 1);
+  assert.deepEqual(page.opened, ['thread-1']);
+  assert.equal(notification.closed, true);
+  opened.resolve(); await click;
+  page.complete('thread-1', 'turn-2');
+  await tick();
+  page.api.handleEvent({ method: 'turn/started', params: { threadId: 'thread-1', turn: { id: 'turn-3' } } });
+  await page.notifications[1].click();
+  assert.equal(page.opened.length, 1);
+  assert.equal(page.storageCalls, 0);
+});
+
+test('mobile completion construction failure releases its claims and keeps an honest fallback', async t => {
+  const h = harness(t), page = h.page({ constructError: new TypeError('Illegal constructor') });
+  page.begin(); page.complete();
+  await tick();
+  assert.equal(page.attempts, 1);
+  assert.equal(page.api.permissionState().supported, false);
+  assert.equal(page.api.permissionState().completionAvailable, true);
+  assert.equal(h.locks.held.size, 0);
+  page.complete('thread-1', 'turn-2');
+  await tick();
+  assert.equal(page.attempts, 1);
 });

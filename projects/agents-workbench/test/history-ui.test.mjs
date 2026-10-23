@@ -75,7 +75,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     directoryLoading: false, addingProject: false,
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
-    createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, groupThreads, mergeThreadMetadata, activeTurn,
+    createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, groupThreads, mergeThreadMetadata, activeTurn, eventThreadId,
     PAGE_SIZE: 20, ITEM_PAGE_STEP: 40, captureAnchor: () => null, restoreAnchor() {},
     baseName: path => path?.split('/').pop() || path,
     updateControls: () => context.syncHistoryRefresh(),
@@ -111,6 +111,22 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   return { context, $, calls, notices, storage, timers, edit, entries, event, scheduled, runTimer, documentListeners, windowListeners,
     send: () => vm.runInContext('send({ preventDefault() {} })', context) };
 }
+
+test('background completion and new activity reach notifications before conversation filtering', () => {
+  const h = harness();
+  h.context.state = createThreadState('selected'); h.context.selectedId = 'selected';
+  const received = [], applied = [];
+  h.context.notifications = { handleEvent: message => received.push(message) };
+  h.context.applyEvent = (_state, message) => { applied.push(message); return true; };
+  h.context.connectEvents();
+  h.event('workbench/turn-completed', { threadId: 'background', turnId: 'done', status: 'completed' });
+  h.event('turn/started', { threadId: 'background', turn: { id: 'next', status: 'inProgress' } });
+  h.event('turn/started', { threadId: 'selected', turn: { id: 'current', status: 'inProgress' } });
+  assert.deepEqual(received.map(message => message.method), ['workbench/turn-completed', 'turn/started', 'turn/started']);
+  assert.deepEqual(received.map(message => message.params.threadId), ['background', 'background', 'selected']);
+  assert.deepEqual(applied.map(message => message.params.threadId), ['selected']);
+  assert.equal(h.context.state.id, 'selected');
+});
 
 test('a late conversation snapshot from a previous notification stream cannot restore old request cards', async () => {
   const h = harness();

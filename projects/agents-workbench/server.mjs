@@ -46,6 +46,25 @@ function mainThread(thread) {
   return Boolean(thread?.id && !thread.parentThreadId &&
     (interactiveSources.includes(thread.source) || typeof thread.source?.custom === 'string'));
 }
+function parentThreadId(thread) {
+  return thread?.parentThreadId || thread?.source?.subAgent?.thread_spawn?.parent_thread_id || null;
+}
+function completionQuiet(text, status) {
+  if (text == null) return false;
+  const trimmed = text.trim();
+  const heartbeat = [...trimmed.matchAll(/<heartbeat>[\s\S]*?<\/heartbeat>/gi)].at(-1)?.[0];
+  let visible = trimmed.replace(/```(?:xml)?\s*<heartbeat>[\s\S]*?<\/heartbeat>\s*```/gi, '')
+    .replace(/<heartbeat>[\s\S]*?<\/heartbeat>/gi, '').trim();
+  const decision = heartbeat?.match(/<decision>\s*(NOTIFY|DONT_NOTIFY)\s*<\/decision>/i)?.[1]?.toUpperCase();
+  if (heartbeat && visible !== trimmed && decision) {
+    if (decision === 'DONT_NOTIFY') return true;
+    const message = heartbeat.match(/<message>\s*([\s\S]*?)\s*<\/message>/i)?.[1]?.trim() || '';
+    const unwrapped = message.match(/^<!\[CDATA\[([\s\S]*)\]\]>$/)?.[1]?.trim() ?? message;
+    visible = unwrapped || visible;
+  } else visible = text;
+  const unwrapped = visible.match(/^<!\[CDATA\[ ([\s\S]*) \]\]>$/)?.[1] ?? visible;
+  return status === 'completed' && /^::\s*SKIP_COMPLETION\s*::$/.test(unwrapped.trim());
+}
 function publicRequest({ id, method, params }) { return { id, method, params }; }
 
 async function directoryPath(path) {
@@ -149,6 +168,11 @@ export async function createWorkbench({
   const resumed = new Map();
   const settings = new Map();
   const operations = new Map();
+  // These observations belong to one live connection; finished history is never replayed.
+  const completionCandidates = new Map();
+  const completionChildren = new Map();
+  const completionRequests = new Map();
+  const completionActivity = new Map();
   let writes = Promise.resolve();
   let reconnectTimer;
   let closing = false;
@@ -239,6 +263,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true,
+      completionNotificationsSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -261,6 +286,185 @@ export async function createWorkbench({
     }
   }
 
+  function completionDescendant(id, rootId, members = new Set()) {
+    const visited = new Set();
+    while (id && !visited.has(id)) {
+      if (id === rootId || members.has(id)) return true;
+      visited.add(id);
+      id = completionChildren.get(id)?.parentId;
+    }
+    return false;
+  }
+
+  function completionInactive(status) {
+    return status === 'idle' || status === 'notLoaded';
+  }
+
+  function invalidateCompletion(id) {
+    completionActivity.set(id, (completionActivity.get(id) || 0) + 1);
+    const known = threads.has(id) || opened.has(id) || completionChildren.has(id);
+    for (const [rootId, candidate] of completionCandidates) {
+      if (completionDescendant(id, rootId, candidate.members) || (!known && candidate.checking)) candidate.version++;
+    }
+  }
+
+  function observeRunningTurn(id, turnId) {
+    if (typeof turnId !== 'string' || !turnId) return;
+    const previous = completionCandidates.get(id);
+    if (previous?.socket === connection.socket && previous.turnId === turnId) return;
+    completionCandidates.set(id, { turnId, socket: connection.socket, version: 0, terminal: false, checking: false, members: new Set() });
+  }
+
+  function observeCompletionEvent(message, threadId, observed) {
+    const { method, params = {} } = message;
+    if (method === 'serverRequest/resolved') {
+      const pendingThread = completionRequests.get(params.requestId);
+      completionRequests.delete(params.requestId);
+      if (pendingThread) invalidateCompletion(pendingThread);
+      return;
+    }
+    if (!threadId) return;
+    const parentId = parentThreadId(params.thread);
+    if (parentId) {
+      const previous = completionChildren.get(threadId);
+      const nativeStatus = params.thread.status?.type;
+      const status = nativeStatus === 'notLoaded' && previous?.status === 'active' ? 'active' : nativeStatus;
+      if (previous?.parentId !== parentId || previous?.status !== status) {
+        if (previous?.parentId && previous.parentId !== parentId) invalidateCompletion(threadId);
+        completionChildren.set(threadId, { ...previous, parentId, status });
+        invalidateCompletion(threadId);
+      }
+    }
+    if (method === 'thread/started' && observed && !parentId) invalidateCompletion(threadId);
+    if (message.id != null) {
+      completionRequests.set(message.id, threadId);
+      invalidateCompletion(threadId);
+      return;
+    }
+    const child = completionChildren.get(threadId);
+    if (method === 'turn/started' || method === 'turn/completed') {
+      const turn = params.turn;
+      if (child) {
+        const status = method === 'turn/started' ? 'active' : 'idle';
+        if (child.status !== status || child.turnId !== turn?.id) invalidateCompletion(threadId);
+        Object.assign(child, { status, turnId: turn?.id });
+      }
+      if (!observed) {
+        if (!child) invalidateCompletion(threadId);
+        return;
+      }
+      if (method === 'turn/started') {
+        invalidateCompletion(threadId);
+        observeRunningTurn(threadId, turn?.id);
+        return;
+      }
+      const candidate = completionCandidates.get(threadId);
+      if (!candidate || candidate.socket !== connection.socket || candidate.turnId !== turn?.id) {
+        invalidateCompletion(threadId);
+        return;
+      }
+      if (candidate.terminal) return;
+      candidate.terminal = true;
+      invalidateCompletion(threadId);
+      if (!['completed', 'failed', 'interrupted'].includes(turn.status)) return;
+      candidate.checking = true;
+      const version = candidate.version;
+      // Let this event's metadata update finish before sampling the native read version.
+      Promise.resolve().then(() => {
+        if (candidate.version === version) return verifyCompletion(threadId, candidate, turn.status);
+      }).catch(() => {}).finally(() => { candidate.checking = false; });
+      return;
+    }
+    if (method === 'thread/status/changed') {
+      const status = params.status?.type;
+      if (child) {
+        // Unloading does not clear previously observed active work.
+        const nextStatus = status === 'notLoaded' && child.status === 'active' ? 'active' : status;
+        if (child.status !== nextStatus && !(completionInactive(child.status) && completionInactive(nextStatus))) invalidateCompletion(threadId);
+        child.status = nextStatus;
+      } else if (!completionInactive(status)) invalidateCompletion(threadId);
+      return;
+    }
+    if (method.startsWith('thread/queue/') || method.startsWith('thread/goal/') ||
+        method === 'thread/archived' || method === 'thread/unarchived' || method === 'thread/closed' || method.startsWith('item/')) {
+      invalidateCompletion(threadId);
+    }
+  }
+
+  async function verifyCompletion(id, candidate, terminalStatus) {
+    const version = candidate.version;
+    const current = () => connection.connected && candidate.socket === connection.socket && !closing &&
+      completionCandidates.get(id) === candidate && candidate.version === version;
+    const descendants = async () => {
+      // Archived descendants are included so the check covers the complete tree.
+      for (const archived of [false, true]) {
+        const cursors = new Set();
+        let cursor;
+        do {
+          const page = await connection.request('thread/list', { ancestorThreadId: id, sourceKinds: ['subAgentThreadSpawn'],
+            useStateDbOnly: true, archived, limit: 100, sortKey: 'updated_at', sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
+          if (!current() || !Array.isArray(page.data) || !Object.hasOwn(page, 'nextCursor') ||
+              (page.nextCursor !== null && (typeof page.nextCursor !== 'string' || !page.nextCursor || cursors.has(page.nextCursor)))) return false;
+          for (const thread of page.data) {
+            if (typeof thread?.id !== 'string' || !thread.id || !parentThreadId(thread) || !completionInactive(thread.status?.type)) return false;
+            candidate.members.add(thread.id);
+            if (!completionChildren.has(thread.id)) completionChildren.set(thread.id, { parentId: parentThreadId(thread) });
+          }
+          cursor = page.nextCursor;
+          if (cursor) cursors.add(cursor);
+        } while (cursor);
+      }
+      return true;
+    };
+    const [thread, turns, queue, goal, descendantsIdle] = await Promise.all([
+      readCurrentThread(id, { raw: true }),
+      connection.request('thread/turns/list', { threadId: id, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded' }),
+      terminalStatus === 'interrupted' ? null : connection.request('thread/queue/list', { threadId: id, limit: 1 }),
+      terminalStatus === 'completed' ? connection.request('thread/goal/get', { threadId: id }) : null,
+      descendants(),
+    ]);
+    if (!current() || thread.id !== id || thread.source !== 'appServer' || parentThreadId(thread) || thread.ephemeral !== false ||
+        thread.threadSource != null || ['chatgpt_cca', 'chatgpt_cca_local_dev'].includes(thread.originator) ||
+        (thread.extra != null && (typeof thread.extra !== 'object' || Array.isArray(thread.extra) || Object.keys(thread.extra).length)) ||
+        thread.archived !== false || !completionInactive(thread.status?.type) || !descendantsIdle) return;
+    if (!Array.isArray(turns.data) || turns.data[0]?.id !== candidate.turnId || turns.data[0].status !== terminalStatus) return;
+    if (terminalStatus !== 'interrupted' && (!Array.isArray(queue?.data) || queue.data.length || queue.nextCursor !== null)) return;
+    if (terminalStatus === 'completed' && (!goal || !Object.hasOwn(goal, 'goal') ||
+        (goal.goal !== null && (goal.goal?.threadId !== id ||
+          !['paused', 'blocked', 'usageLimited', 'budgetLimited', 'complete'].includes(goal.goal?.status))))) return;
+    for (const [childId, child] of completionChildren) {
+      if (completionDescendant(childId, id, candidate.members)) {
+        candidate.members.add(childId);
+        if (child.status !== undefined && !completionInactive(child.status)) return;
+      }
+    }
+    let lastAgentMessage = null;
+    let cursor;
+    const cursors = new Set();
+    do {
+      const page = await connection.request('thread/items/list', { threadId: id, turnId: candidate.turnId,
+        limit: CONTENT_PAGE_LIMIT, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
+      if (!current() || !Array.isArray(page.data) || !Object.hasOwn(page, 'nextCursor') ||
+          (page.nextCursor !== null && (typeof page.nextCursor !== 'string' || !page.nextCursor || cursors.has(page.nextCursor)))) return;
+      for (const entry of page.data) {
+        if (entry?.turnId !== candidate.turnId || typeof entry.item?.type !== 'string') return;
+        if (entry.item.type === 'agentMessage') {
+          if (typeof entry.item.text !== 'string') return;
+          lastAgentMessage = entry.item.text;
+          break;
+        }
+      }
+      if (lastAgentMessage !== null) break;
+      cursor = page.nextCursor;
+      if (cursor) cursors.add(cursor);
+    } while (cursor);
+    const inTree = threadId => completionDescendant(threadId, id, candidate.members);
+    if (!current() || [...operations.values()].some(operation => inTree(operation.threadId)) ||
+        [...requests.values()].some(request => inTree(request.params.threadId)) ||
+        [...completionRequests.values()].some(inTree) || completionQuiet(lastAgentMessage, terminalStatus)) return;
+    publish('workbench/turn-completed', { threadId: id, turnId: candidate.turnId, status: terminalStatus });
+  }
+
   connection.on('status', () => {
     if (!connection.connected) {
       requests.clear();
@@ -269,6 +473,10 @@ export async function createWorkbench({
       settings.clear();
       operations.clear();
       confirmedArchives.clear();
+      completionCandidates.clear();
+      completionChildren.clear();
+      completionRequests.clear();
+      completionActivity.clear();
     }
     publish('workbench/status', status());
     if (connection.connected) {
@@ -291,6 +499,8 @@ export async function createWorkbench({
     if (method === 'process/outputDelta' || method === 'process/exited') return;
     const threadId = params.threadId || params.thread?.id;
     const observed = threads.has(threadId) || opened.has(threadId);
+    // Keep only child relationships and pending IDs before applying the content privacy boundary.
+    observeCompletionEvent(message, threadId, observed);
     if (!threadId || (!observed && !(message.id == null && metadataEvents.has(method) && discovered.has(threadId)))) return;
     if (message.id != null) {
       if (method === 'item/tool/call' && params.namespace === 'codex_app' && params.tool === 'set_thread_title') {
@@ -306,7 +516,10 @@ export async function createWorkbench({
             }) }] };
           }
           // Server request IDs belong to the connection that delivered them.
-          if (socket === connection.socket && connection.connected) await connection.respond(message.id, result);
+          if (socket === connection.socket && connection.connected) {
+            await connection.respond(message.id, result);
+            completionRequests.delete(message.id);
+          }
         })().catch(() => {});
         return;
       }
@@ -369,9 +582,11 @@ export async function createWorkbench({
 
   function cachedThread(id) { return threads.get(id) || discovered.get(id) || pinnedThreads.get(id); }
 
-  function updateMetadata(id, patch, broadcast = true) {
+  function updateMetadata(id, patch, broadcast = true, version = metadataVersion) {
     const previous = cachedThread(id);
     if (!previous) return null;
+    const changes = metadataVersions.get(id) || {};
+    patch = Object.fromEntries(Object.entries(patch).filter(([key]) => (changes[key] || 0) <= version));
     const metadata = { ...previous, ...patch, pinned: pinnedThreads.has(id) };
     metadataVersion += 1;
     metadataVersions.set(id, { ...metadataVersions.get(id), ...Object.fromEntries(Object.keys(patch).map(key => [key, metadataVersion])) });
@@ -421,7 +636,7 @@ export async function createWorkbench({
     return raw ? result.thread : { ...result.thread, ...metadata, ...settings.get(id) };
   }
 
-  async function readCurrentThread(id, { forceArchiveCheck = false } = {}) {
+  async function readCurrentThread(id, { forceArchiveCheck = false, raw = false } = {}) {
     const version = metadataVersion;
     const native = await readThread(id, { raw: true });
     if (forceArchiveCheck || !confirmedArchives.has(id)) {
@@ -458,6 +673,9 @@ export async function createWorkbench({
         }
       }
     }
+    // Completion checks need the runtime status from the read itself while
+    // sidebar metadata can continue advancing during the read.
+    if (raw) return { ...native, archived: cachedThread(id).archived };
     return { ...native, ...cachedThread(id), ...settings.get(id) };
   }
 
@@ -516,7 +734,9 @@ export async function createWorkbench({
 
   async function exclusive(id, action) {
     if (operations.has(id)) throw error('该会话正在提交操作，请等待回执。', 409);
-    const operation = {};
+    const threadId = id.startsWith('request:') ? requests.get(id.slice('request:'.length))?.params.threadId : id;
+    const operation = { threadId };
+    if (threadId) invalidateCompletion(threadId);
     operations.set(id, operation);
     try { return await action(); } finally { if (operations.get(id) === operation) operations.delete(id); }
   }
@@ -702,6 +922,8 @@ export async function createWorkbench({
   }
 
   async function snapshot(id, cursor, limit = 20, observe = true) {
+    const socket = connection.socket;
+    const activity = completionActivity.get(id) || 0;
     const thread = await readCurrentThread(id);
     if (observe) opened.add(id);
     const liveUpdates = resumed.get(id)?.liveUpdates === true;
@@ -716,6 +938,8 @@ export async function createWorkbench({
       return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
         eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates };
     }
+    if (!cursor && observe && socket === connection.socket && connection.connected && activity === (completionActivity.get(id) || 0) &&
+        page.result.data[0]?.status === 'inProgress') observeRunningTurn(id, page.result.data[0].id);
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
       const items = await itemPage(id, turn.id);
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
@@ -1080,9 +1304,10 @@ export async function createWorkbench({
               const params = { threadId: id, ...(operation === 'reorder' ? { queuedSubmissionIds: body.queuedSubmissionIds }
                 : operation === 'start' ? (body.queuedSubmissionId ? { queuedSubmissionId: body.queuedSubmissionId } : {})
                   : { queuedSubmissionId: queueId }) };
+              const version = metadataVersion;
               const result = await connection.request('thread/queue/' + operation, params, { mutating: true });
               if (operation === 'start') {
-                updateMetadata(id, { updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } });
+                updateMetadata(id, { updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, true, version);
                 if (threads.has(id)) save().catch(() => {});
                 return { turn: limitedTurn(result.turn) };
               }
@@ -1136,6 +1361,7 @@ export async function createWorkbench({
                 if (Object.hasOwn(current || {}, 'reasoningEffort')) collaborationMode.settings.reasoning_effort = current.reasoningEffort;
               }
               const previousSettings = settings.get(id);
+              const version = metadataVersion;
               const result = await connection.request('turn/start', { threadId: id, input: content,
                 ...(collaborationMode ? { collaborationMode } : {}),
                 ...(resumed.get(id)?.appTools ? {} : {
@@ -1149,7 +1375,7 @@ export async function createWorkbench({
               const previous = cachedThread(id);
               const metadata = updateMetadata(id, { ...(previous.name === '新对话'
                 ? { name: body.text?.trim().replace(/\s+/g, ' ').slice(0, 48) || (body.files?.length ? '文件对话' : '图片对话') } : {}),
-                updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false);
+                updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false, version);
               if (threads.has(id)) save().catch(() => {});
               publish('workbench/threads', { threads: [metadata] });
               return { turn: limitedTurn(result.turn) };
@@ -1173,6 +1399,7 @@ export async function createWorkbench({
           // An external resolution or disconnect may arrive before the send callback.
           if (requests.get(requestId) === pending) {
             requests.delete(requestId);
+            completionRequests.delete(pending.upstreamId);
             requestsRevision++;
             publish('serverRequest/resolved', { threadId: pending.params.threadId, requestId }, connection.eventCursor, requestsRevision);
             publish('workbench/status', status());

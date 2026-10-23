@@ -123,6 +123,7 @@ test('a resync requested while a previous pass is waiting runs after that pass s
 
 test('authoritative disconnection clears cards, stale status cannot reconnect controls, and a new stream accepts a fresh server revision', () => {
   const h = harness();
+  h.context.status.completionNotificationsSupported = true;
   h.context.state = createThreadState('old'); h.context.selectedId = 'old';
   h.context.state.requests.set('old-request', { id: 'old-request' });
   h.context.state.requestsRevision = 9;
@@ -135,11 +136,13 @@ test('authoritative disconnection clears cards, stale status cannot reconnect co
   h.context.connectEvents();
   h.context.events.onopen();
   assert.equal(h.context.state.requestsRevision, null);
+  assert.equal(h.context.status.completionNotificationsSupported, undefined);
   h.context.events.onmessage({ data: JSON.stringify({ method: 'workbench/status', params: {
     connected: true, pendingRequests: { revision: 0, requests: [] },
   } }) });
   assert.equal(h.context.status.connected, true);
   assert.equal(h.context.status.pendingRequests.revision, 0);
+  assert.equal(h.context.status.completionNotificationsSupported, undefined);
 });
 
 test('new conversations use the exact directory model and effort while unchanged settings inherit on create', async () => {
