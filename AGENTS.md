@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 按现任组织图设计人物入口，历任局长包移至扫描范围外归档；当前先交付层级注册与组织图的可视化设计，16 人完整名单尚未核实
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 自行管理 Codex 任务的 Web 工作台；性能优先、不捆绑浏览器内核，当前先拆解 Codex App 并复刻基本对话体验，任务 dashboard 后置
 - [DARPA 资料与文件读取性能：盘点、修复与验证](wiki/research/darpa/2026-10-22-file-loading-performance/调研报告.md) — 修复资料卡片读放大、文件重复传输、转换重复计算与历史全量扫描；记录真实文件及协议验证和开发环境交付状态
-- [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — Jarvis 负责产品与交付；R1–R6 覆盖第一人称、分批研究、应用边界与资料读取，全部 24 位正式局长完成充分调研的 soul 后结项
 - [Worktree 回收盘点与开发规则执行链路](wiki/research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md) — 盘点 DARPA 与 LifeKernel 临时工作树，区分回收候选和活跃现场，核实 AGENTS、Skill、Git Hook、Docker 脚本的职责与 main 发布缺口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
