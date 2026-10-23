@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: context-worktree-cleanup-20261023
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-datgs-worktree-cleanup
+    author: agent:jarvis
   - id: context-compact-implementation-20261022
     resource: conversation://codex/01a162b3-6ca8-7990-93e7-782eec5044b8
     author: process:codex
@@ -111,11 +114,11 @@ DATGS提审基线为 `98fbb3aec0585d1d2da82ea8a868b28e7037d77d`，南网提审�
 
 最早独立中间件 `3c6d62db` 和验收说明 `8cfa3f2f` 曾使用真实 `deepseek/deepseek-v4-pro` 验证三轮摘要、内存checkpoint恢复与失败保护，并完成48项治理、929项关联回归；该初始版本曾重启开发后端。以上记录不替代最终版本验证。
 
-日志、真实请求、摘要、回答和事件位于开发机各任务工作树受忽略的 `.test-impact/context-compact-*`；原始版本证据另在主后端 `.test-impact/context-compact-20261022/`。DATGS基线证据另在 `/home/tsk/projects/datgs-backend/.test-impact/context-compact-rule-baseline/`。
+日志、真实请求、摘要、回答和事件原存于各任务工作树受忽略的 `.test-impact/context-compact-*`。2026-10-23 回收后，DARPA 证据位于 `/home/tsk/projects/darpa_fullstack/service/.run/worktree-archive-20261023/context-compact-pr/`，DATGS 与南网证据位于 `/home/tsk/projects/datgs-backend/.test-impact/worktree-archive-20261023/` 的相应主题子目录。原始版本证据另在主后端 `.test-impact/context-compact-20261022/`；DATGS 基线证据仍在 `/home/tsk/projects/datgs-backend/.test-impact/context-compact-rule-baseline/`。
 
 **开发服务状态**：摘要实现此前已进入开发机后端develop，本次仅重建独立PR历史；没有操作其他任务正在修改的共享develop。最终版本尚未由本任务重启，服务占用情况尚未确认。DATGS和南网按PR审阅方式交付，没有更新相应服务。
 
-三个交付工作树保留供审阅和后续处理；DARPA还需满足服务更新与回收条件。最早 `dev/context-compact` 的任务工作树已回收，分支和提交保留。
+2026-10-23 已核对三个交付来源进入各自远端目标并回收工作树，分支与证据保留。DATGS 的旧摘要工作树另保存了未提交现场快照，恢复入口见[开发机回收记录](../../../research/git-worktree/2026-10-22/2026-10-23-development-disk-audit.md)。最早 `dev/context-compact` 的任务工作树也已回收，分支和提交保留。
 
 ## 2026-10-15至18日交互与问题依据
 
@@ -129,5 +132,5 @@ DATGS提审基线为 `98fbb3aec0585d1d2da82ea8a868b28e7037d77d`，南网提审�
 
 - DARPA开发机：`tsk@fayu-dev-tsk`，主后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`。遵循fullstack、后端及目标模块的 `AGENTS.md`，服务入口为fullstack的 `service/`。
 - DARPA中间件：`app/modules/agent/harness/middleware/context_compact.py`，主、子装配：`orchestrator.py`。说明为 `docs/experience/context-compaction.md`，真实模型评估入口为 `scripts/evaluate_context_compact.py`。
-- DATGS任务工作树：`/home/tsk/projects/worktrees/datgs/context-compact-pr`；南网任务工作树：`/home/tsk/projects/worktrees/datgs/nanwang-context-compact`。
-- 原摘要修复工作树 `/home/tsk/projects/worktrees/darpa/persona-context-memory/darpa_fullstack/darpa_backend` 未由本任务修改或回收；人物资料开发仍见[平行对话开发现状](persona.md)。
+- DATGS 与南网原任务工作树已回收；继续修改时分别从最新远端 `develop`、`nanwang/develop` 创建主题工作树，原来源分支见上方交付表。
+- 原摘要修复工作树 `persona-context-memory` 已在 2026-10-23 回收，分支与证据保留，见[工作树总盘点](../../../research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md)。人物资料开发仍见[平行对话开发现状](persona.md)。

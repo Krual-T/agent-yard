@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-12T11:48:47+08:00
 sources:
+  - id: governance-worktree-cleanup
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-datgs-worktree-cleanup
+    author: agent:jarvis
   - id: datgs-test-governance-decision
     resource: conversation://lifekernel/2026-09-12-datgs-test-governance
     author: human:tang-shaokun
@@ -15,6 +18,8 @@ sources:
 ---
 
 # DATGS 自动化测试与团队门禁治理
+
+2026-10-23 已核实下文测试治理成果经整理提交进入 PR #765，并回收旧 `datgs-backend-test-governance` 工作树；原分支和忽略的依赖锁文件保留，当前主仓重构现场保持原样。交付映射与恢复位置见[开发机工作树回收记录](../../research/git-worktree/2026-10-22/2026-10-23-development-disk-audit.md)。以下保留治理决策与实现过程。
 
 ## 已确认目标
 
