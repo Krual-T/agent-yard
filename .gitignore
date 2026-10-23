@@ -81,6 +81,13 @@ projects/agents-workbench-prototype/*
 !projects/agents-workbench-prototype/app.js
 !projects/agents-workbench-prototype/serve.mjs
 
+# Real Web conversation client; local thread metadata and test output stay private.
+!projects/agents-workbench/
+!projects/agents-workbench/**
+projects/agents-workbench/node_modules/
+projects/agents-workbench/.local/
+projects/agents-workbench/test-results/
+
 # Module-owned build artifacts. DSH profiles reference this directory directly.
 dsh-extensions/.artifacts/
 

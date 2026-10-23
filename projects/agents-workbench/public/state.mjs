@@ -1,0 +1,261 @@
+export const OUTPUT_LIMIT = 20_000;
+
+// Stream chunks stay separate until a view reads them. Tool output is bounded
+// here as well as in the DOM, so a busy command cannot grow the browser heap.
+class TextBuffer {
+  constructor(text = '', limit = Infinity) {
+    this.limit = limit;
+    this.parts = [];
+    this.head = 0;
+    this.length = 0;
+    this.truncated = false;
+    this.append(text);
+  }
+  append(text) {
+    if (!text) return;
+    text = String(text);
+    this.parts.push(text);
+    this.length += text.length;
+    while (this.length > this.limit) {
+      const excess = this.length - this.limit;
+      const first = this.parts[this.head];
+      if (first.length <= excess) {
+        this.length -= first.length;
+        this.head++;
+      } else {
+        this.parts[this.head] = first.slice(excess);
+        this.length -= excess;
+      }
+      this.truncated = true;
+    }
+    if (this.head > 128) {
+      this.parts = this.parts.slice(this.head);
+      this.head = 0;
+    }
+  }
+  read() {
+    if (this.parts.length - this.head > 1 || this.head) {
+      this.parts = [this.parts.slice(this.head).join('')];
+      this.head = 0;
+    }
+    return this.parts[0] || '';
+  }
+}
+
+export function createThreadState(id) {
+  return { id, thread: null, turns: new Map(), order: [], requests: new Map(), nextCursor: null, revision: 0 };
+}
+
+function turnFor(state, id) {
+  if (!id) return null;
+  let turn = state.turns.get(id);
+  if (!turn) {
+    turn = { id, status: 'inProgress', items: new Map(), order: [], revision: 0 };
+    state.turns.set(id, turn);
+    state.order.push(id);
+  }
+  return turn;
+}
+
+function itemFor(turn, id, type = 'agentMessage') {
+  if (!id) return null;
+  let item = turn.items.get(id);
+  if (!item) {
+    item = { id, type, revision: 0, _complete: false };
+    turn.items.set(id, item);
+    turn.order.push(id);
+  }
+  return item;
+}
+
+function mergeItem(turn, incoming, complete = false) {
+  const item = itemFor(turn, incoming.id, incoming.type);
+  if (!item) return;
+  if (item._complete && !complete) return;
+  const { aggregatedOutput, output, ...metadata } = incoming;
+  Object.assign(item, metadata);
+  if (typeof incoming.text === 'string') item._text = new TextBuffer(incoming.text);
+  if (typeof incoming.aggregatedOutput === 'string') item._output = new TextBuffer(incoming.aggregatedOutput, OUTPUT_LIMIT);
+  if (typeof incoming.output === 'string') item._output = new TextBuffer(incoming.output, OUTPUT_LIMIT);
+  if (Array.isArray(incoming.output)) {
+    item._output = new TextBuffer(incoming.output.map(part => part.type === 'input_text' ? part.text : part.type === 'input_image' ? '[图片结果]' : part.type === 'input_audio' ? '[音频结果]' : '[加密结果]').join('\n'), OUTPUT_LIMIT);
+  }
+  item._complete ||= complete;
+  item.revision++;
+  turn.revision++;
+}
+
+function mergeTurn(state, incoming, complete = false) {
+  const turn = turnFor(state, incoming.id);
+  if (!turn) return;
+  const { items, ...metadata } = incoming;
+  Object.assign(turn, metadata);
+  if (Object.hasOwn(incoming, 'itemsNextCursor')) {
+    turn.itemNextCursor = incoming.itemsNextCursor;
+    turn.itemPagesLoaded = true;
+  }
+  for (const item of items || []) mergeItem(turn, item, complete);
+  turn.revision++;
+}
+
+export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
+  state.thread = snapshot.thread || state.thread;
+  const turns = snapshot.turns || snapshot.thread?.turns || [];
+  const previous = [...state.order];
+  for (const turn of turns) {
+    if (!prepend || !state.turns.has(turn.id)) {
+      mergeTurn(state, turn, !isRunning(turn.status));
+      if (isRunning(turn.status)) {
+        for (const item of state.turns.get(turn.id).items.values()) item._recovering = true;
+      }
+    }
+  }
+  const incoming = turns.map(turn => turn.id);
+  const seen = new Set(incoming);
+  state.order = prepend
+    ? [...incoming, ...previous.filter(id => !seen.has(id))]
+    : [...previous.filter(id => !seen.has(id)), ...incoming];
+  state.nextCursor = snapshot.nextCursor ?? null;
+  if (!prepend && Array.isArray(snapshot.requests)) {
+    state.requests = new Map(snapshot.requests.map(request => [String(request.id), request]));
+  }
+  state.revision++;
+  return state;
+}
+
+export function mergeItemsPage(state, turnId, page, { prepend = false } = {}) {
+  const turn = state.turns.get(turnId);
+  if (!turn) return;
+  const previous = [...turn.order];
+  const ids = [];
+  for (const entry of page.items || []) {
+    if (entry.turnId && entry.turnId !== turnId) continue;
+    const item = entry.item || entry;
+    ids.push(item.id);
+    if (!turn.items.has(item.id)) {
+      mergeItem(turn, item, !isRunning(turn.status) || Boolean(entry.completedAtMs));
+      if (isRunning(turn.status)) turn.items.get(item.id)._recovering = true;
+    }
+  }
+  const seen = new Set(ids);
+  turn.order = prepend ? [...ids, ...previous.filter(id => !seen.has(id))] : [...previous.filter(id => !seen.has(id)), ...ids];
+  turn.itemNextCursor = page.nextCursor ?? null;
+  turn.itemPagesLoaded = true;
+  turn.revision++;
+  state.revision++;
+}
+
+export function replayAfterSnapshot(state, events, eventCursor) {
+  for (const event of events) {
+    const terminal = event.method === 'item/completed' || event.method === 'turn/completed';
+    if (!terminal && typeof eventCursor === 'number' && typeof event.seq === 'number' && event.seq <= eventCursor) continue;
+    applyEvent(state, event);
+  }
+  return state;
+}
+
+export function eventThreadId(event) {
+  const params = event.params || {};
+  return params.threadId || params.thread?.id || params.params?.threadId;
+}
+
+export function applyEvent(state, event) {
+  const { method, params = {} } = event;
+  const threadId = eventThreadId(event);
+  if (threadId && threadId !== state.id) return false;
+  if (method === 'workbench/request') {
+    state.requests.set(String(params.id), params);
+    state.revision++;
+    return true;
+  }
+  if (method === 'serverRequest/resolved') {
+    state.requests.delete(String(params.requestId ?? params.id));
+    state.revision++;
+    return true;
+  }
+  if (method === 'thread/name/updated') {
+    if (state.thread) state.thread.name = params.threadName ?? params.name;
+    state.revision++;
+    return true;
+  }
+  if (method === 'thread/status/changed') {
+    if (state.thread) state.thread.status = params.status;
+    state.revision++;
+    return true;
+  }
+  if (method === 'turn/started' || method === 'turn/completed') {
+    if (!params.turn?.id) return false;
+    const existing = state.turns.get(params.turn.id);
+    if (method === 'turn/started' && existing && !isRunning(existing.status)) return false;
+    mergeTurn(state, params.turn, method === 'turn/completed');
+    state.revision++;
+    return true;
+  }
+  if (method === 'error' && params.turnId) {
+    const turn = turnFor(state, params.turnId);
+    turn.error = params.error || { message: '执行发生错误' };
+    turn.revision++;
+    state.revision++;
+    return true;
+  }
+  if (method === 'item/started' || method === 'item/completed') {
+    const turn = turnFor(state, params.turnId);
+    if (!turn || !params.item?.id) return false;
+    if (method === 'item/started' && turn.items.get(params.item.id)?._recovering) return false;
+    mergeItem(turn, params.item, method === 'item/completed');
+    state.revision++;
+    return true;
+  }
+  const isOutput = method === 'item/commandExecution/outputDelta' || method === 'item/fileChange/outputDelta';
+  const isText = method === 'item/agentMessage/delta';
+  const isReasoning = method === 'item/reasoning/summaryTextDelta' || method === 'item/reasoning/textDelta';
+  if (isOutput || isText || isReasoning) {
+    const turn = turnFor(state, params.turnId);
+    if (!turn || !params.itemId) return false;
+    const item = itemFor(turn, params.itemId, isOutput ? 'commandExecution' : isReasoning ? 'reasoning' : 'agentMessage');
+    // Final item snapshots supersede the deltas that preceded them.
+    if (item._complete || item._recovering) return false;
+    const field = isOutput ? '_output' : '_text';
+    item[field] ||= new TextBuffer('', isOutput ? OUTPUT_LIMIT : Infinity);
+    item[field].append(params.delta);
+    item.revision++;
+    turn.revision++;
+    state.revision++;
+    return true;
+  }
+  return false;
+}
+
+export function isRunning(status) {
+  return status === 'inProgress' || status === 'in_progress';
+}
+
+export function activeTurn(state) {
+  for (let index = state.order.length - 1; index >= 0; index--) {
+    const turn = state.turns.get(state.order[index]);
+    if (isRunning(turn.status)) return turn;
+  }
+  return null;
+}
+
+export function itemText(item) {
+  if (item._text) return item._text.read();
+  if (typeof item.text === 'string') return item.text;
+  if (item.type === 'userMessage') {
+    return (item.content || []).map(part => part.type === 'text' ? part.text : part.type === 'image' ? '[图片]' : part.type === 'localImage' ? `[图片：${part.path}]` : '').join('\n');
+  }
+  if (item.type === 'reasoning') return [...(item.summary || []), ...(item.content || [])].map(part => typeof part === 'string' ? part : part.text || '').join('\n\n');
+  return '';
+}
+
+export function itemOutput(item) {
+  return item._output?.read() || '';
+}
+
+export function outputTruncated(item) {
+  return Boolean(item._output?.truncated || item.outputTruncated);
+}
+
+export function visibleTurnIds(state, start, limit = 24) {
+  return state.order.slice(Math.max(0, start), Math.max(0, start) + limit);
+}

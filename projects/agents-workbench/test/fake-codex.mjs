@@ -1,0 +1,142 @@
+import { EventEmitter } from 'node:events';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { join } from 'node:path';
+import { WebSocket, WebSocketServer } from 'ws';
+
+export const NO_REPLY = Symbol('intentionally missing RPC response');
+
+export function agentItem(id, text) {
+  return { id, type: 'agentMessage', text, phase: null, memoryCitation: null, delivery: null, questions: null };
+}
+
+export function fixtureTurn(id, items = [], status = 'completed') {
+  return { id, rootTurnId: id, items, itemsView: 'full', status, error: null,
+    startedAt: null, completedAt: null, durationMs: null };
+}
+
+export function itemEntry(turnId, item) {
+  return { turnId, item, startedAtMs: null, completedAtMs: null };
+}
+
+export function commandItem(id, aggregatedOutput, cwd) {
+  return { id, type: 'commandExecution', pluginId: null, scriptPath: null, command: 'fixture-command', cwd,
+    processId: null, source: 'agent', status: 'completed', commandActions: [], aggregatedOutput, exitCode: 0, durationMs: 1 };
+}
+
+/** A disposable protocol peer; it never opens a real Codex socket or session. */
+export async function createFakeCodex(root) {
+  const server = createServer();
+  const webSockets = new WebSocketServer({ server });
+  const emitter = new EventEmitter();
+  const messages = [];
+  const handlers = new Map();
+  const threads = new Map();
+  const socketPath = join(root, 'codex.sock');
+  let nextThread = 0;
+  let nextTurn = 0;
+  let client;
+
+  function send(message, socket = client) {
+    if (socket?.readyState !== WebSocket.OPEN) throw new Error('Fixture client is disconnected');
+    socket.send(JSON.stringify(message));
+  }
+
+  function defaultResult(method, params) {
+    switch (method) {
+      case 'initialize': return { userAgent: 'disposable-codex-fixture' };
+      case 'model/list': return { data: [{ id: 'fixture-id', model: 'fixture-model', displayName: 'Fixture model', isDefault: true }] };
+      case 'thread/start': {
+        const id = `fixture-thread-${++nextThread}`;
+        const thread = { id, sessionId: id, forkedFromId: null, parentThreadId: null, preview: '', ephemeral: false,
+          section: null, sectionEnteredAt: null, projectId: null, historyMode: 'paginated', modelProvider: 'fixture',
+          model: params.model || 'fixture-model', reasoningEffort: null, name: null, cwd: params.cwd,
+          createdAt: 1_700_000_000 + nextThread, updatedAt: 1_700_000_000 + nextThread, recencyAt: null,
+          status: { type: 'idle' }, path: null, cliVersion: 'fixture', originator: null, source: 'appServer',
+          threadSource: null, agentNickname: null, agentRole: null, gitInfo: null, turns: [] };
+        threads.set(thread.id, thread);
+        return { thread };
+      }
+      case 'thread/resume': return { thread: { ...threads.get(params.threadId), turns: [] } };
+      case 'thread/read': return { thread: { ...threads.get(params.threadId), turns: [] } };
+      case 'thread/turns/list': return {
+        data: [...(threads.get(params.threadId)?.turns || [])].reverse().map(turn => params.itemsView === 'summary'
+          ? { ...turn, items: [], itemsView: 'summary' } : turn),
+        nextCursor: null, backwardsCursor: null,
+      };
+      case 'thread/items/list': {
+        const turn = threads.get(params.threadId)?.turns.find(turn => turn.id === params.turnId);
+        const items = [...(turn?.items || [])];
+        if (params.sortDirection === 'desc') items.reverse();
+        return { data: items.map(item => itemEntry(params.turnId, item)), nextCursor: null, backwardsCursor: null };
+      }
+      case 'turn/start': {
+        const turn = fixtureTurn(`fixture-turn-${++nextTurn}`, [
+          { id: `fixture-input-${nextTurn}`, type: 'userMessage', clientId: params.clientUserMessageId || null, content: params.input },
+        ], 'inProgress');
+        threads.get(params.threadId).turns.push(turn);
+        return { turn };
+      }
+      case 'turn/steer': return { turnId: params.expectedTurnId };
+      case 'turn/interrupt': return {};
+      default: throw new Error(`Unexpected fixture RPC: ${method}`);
+    }
+  }
+
+  webSockets.on('connection', socket => {
+    client = socket;
+    socket.on('message', data => {
+      const message = JSON.parse(String(data));
+      messages.push(message);
+      emitter.emit('message');
+      if (!message.method || message.id == null) return;
+      Promise.resolve().then(async () => {
+        const handler = handlers.get(message.method);
+        const result = handler
+          ? await handler(message.params || {}, { message, socket, send: value => send(value, socket) })
+          : defaultResult(message.method, message.params || {});
+        if (result !== NO_REPLY && socket.readyState === WebSocket.OPEN) send({ id: message.id, result }, socket);
+      }).catch(error => {
+        if (socket.readyState === WebSocket.OPEN) send({ id: message.id, error: { code: -32603, message: error.message } }, socket);
+      });
+    });
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(socketPath, resolve);
+  });
+
+  function waitFor(predicate, timeout = 3_000) {
+    const found = messages.find(predicate);
+    if (found) return Promise.resolve(found);
+    return new Promise((resolve, reject) => {
+      const cleanup = () => { clearTimeout(timer); emitter.off('message', check); };
+      const check = () => {
+        const value = messages.find(predicate);
+        if (value) { cleanup(); resolve(value); }
+      };
+      const timer = setTimeout(() => { cleanup(); reject(new Error('Timed out waiting for fixture protocol message')); }, timeout);
+      emitter.on('message', check);
+    });
+  }
+
+  return {
+    socketPath, messages, handlers, threads, send, defaultResult,
+    calls(method) { return messages.filter(message => message.method === method && message.id != null); },
+    waitFor,
+    async waitForCall(method, count = 1) {
+      let value;
+      await waitFor(() => { value = messages.filter(message => message.method === method && message.id != null)[count - 1]; return Boolean(value); });
+      return value;
+    },
+    disconnect() { client?.terminate(); },
+    async close() {
+      const closed = once(webSockets, 'close');
+      for (const socket of webSockets.clients) socket.terminate();
+      webSockets.close();
+      await closed;
+      await new Promise(resolve => server.close(resolve));
+    },
+  };
+}

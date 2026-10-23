@@ -1,0 +1,55 @@
+# AGENTS Web 对话版
+
+读者：实现和维护工作台的开发者。需求来自当前对话与 [产品记录](../../wiki/projects/agent-task-workbench.md)。本次先交付可用的真实对话；已有三页交互原型提供视觉参考。
+
+## 接入与运行
+
+当前 Linux 机器已有 Codex `0.162.1` 实例监听 Unix socket（PATH 中 CLI 为 `0.163.0`）。Node 服务直接通过 WebSocket 连接该 socket，初始化独立客户端，复用运行进程、登录及执行能力。探针已验证 initialize 和 model/list，接口按运行版本生成的 schema 核对。工作台启动、停止、断线和重连均只管理自己的连接。源码暂随 LifeKernel 维护于 `projects/agents-workbench/`；本地最终分支为 `main`。
+
+浏览器通过同源 HTTP 发出操作，通过 SSE 接收事件。Node 只监听 `127.0.0.1`，验证 Host 和 Origin；写请求限定 JSON，避免其他网页操作本地执行服务。浏览器不持有 Codex 的认证资料，也没有任意 RPC 转发入口。
+
+首版默认连接 `$CODEX_HOME/app-server-control/app-server-control.sock`，CODEX_HOME 未设置时使用 `~/.codex`。环境变量 `AGENTS_CODEX_SOCKET` 可指定已有 socket。连接失败时展示原因和重连入口，不启动或重启 Codex。前端采用原生 ES modules，后端仅引入 Unix WebSocket 所需的 `ws`；Markdown 使用 `marked` 和 `dompurify`，浏览器资源同源提供。
+
+## 会话与事件所有权
+
+服务只列出、读取和控制工作台创建的会话。`.local/threads.json` 原子保存会话 ID、标题、工作目录、创建时间和更新时间，消息原件仍由 Codex 保存；该目录被 Git 忽略。测试和验收使用可丢弃目录。首次对话目录由 `AGENTS_WORKSPACE` 指定，缺省为工作台自己的 `.local/workspace`；输入框可在新会话时指定真实存在的绝对目录。新线程采用 `workspace-write` 和 `on-request`，用户输入与审批经结构化请求处理。
+
+创建会话先保留其 ID，持久化成功后才向浏览器确认。所有登记表变更串行写入，使用原子替换保住文件完整性；并发创建会话不会覆盖先前更新。后续请求先校验该 ID 在登记表内。全局通知根据 `threadId` 过滤后发布；服务器请求只转发已登记会话的请求。不会扫描或导入当前 App 的其他会话。
+
+同一会话同时最多提交一个操作；互斥只持续至 RPC 回执，随后允许停止和追加当前回合。发言成功表示请求已接收，最终结果由 `turn/completed` 决定。发言与追加均携带 clientUserMessageId，便于超时后核对。HTTP 或连接超时后显示“发送结果待确认”，刷新快照后再决定是否重发；不自动重放执行请求。发送失败保留草稿，回执未明确时也保留草稿供核对。
+
+## 浏览器接口
+
+所有错误返回 `{error: {message, code?, uncertain?}}`。`uncertain: true` 表示操作可能已被接收，需要读快照核对。
+
+| 路径 | 输入与结果 |
+| --- | --- |
+| `GET /api/status` | `{connected, server, workspace, models, error}`；模型含 `id`、`displayName`、`isDefault` |
+| `POST /api/connect` | 重连已有实例，返回 status；不控制 Codex 生命周期 |
+| `GET /api/threads` | `{threads: [{id, name, cwd, createdAt, updatedAt}]}`，按更新时间倒序 |
+| `POST /api/threads` | `{cwd?, model?}` → `{thread}`，线程结构遵循 Codex 协议 |
+| `GET /api/threads/:id?cursor=...` | 恢复并读取最近 20 个 turn 及每回合最新 60 项；返回 `{thread, turns, nextCursor, requests, eventCursor}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
+| `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 60 项或更早页，items 正序 |
+| `GET /api/threads/:id/items/:itemId/output?turnId=...` | `{text}`，按需读取 Codex 保存的该项聚合输出 |
+| `POST /api/threads/:id/turns` | `{text, clientUserMessageId}` → `{turn}`；用户项等待协议回执或事件后呈现 |
+| `POST /api/threads/:id/steer` | `{text, turnId, clientUserMessageId}` → `{turnId}`；追加当前回合，回执后清空草稿 |
+| `POST /api/threads/:id/interrupt` | `{turnId}` → `{}`；结束状态等待完成事件 |
+| `POST /api/requests/:id` | `{result}` → `{}`；id 为待处理服务器请求 ID，结果按实际请求类型验证 |
+| `GET /api/events` | EventSource 默认 message 包含 `{method, params, seq}`；连接及重连时发送 `workbench/status`、`workbench/resync`，让浏览器重新读状态与当前历史 |
+
+通知采用原始协议事件名称：`turn/started`、`item/started`、`item/agentMessage/delta`、`item/commandExecution/outputDelta`、`item/completed`、`turn/completed` 等。服务器请求以 `workbench/request` 携带 `{id, method, params}`，id 是工作台分配的当前连接请求 UUID，Node 内部映射至上游请求 ID；`serverRequest/resolved` 使用同一本地 UUID 移除提问。真正发送回答前再核对映射仍是当前对象，连接失效的旧回答返回 409。支持 commandExecution/fileChange 的 accept/decline 与 tool/requestUserInput 的 answers。未支持的请求明确报错，不默认接受。
+
+## 渲染与恢复
+
+浏览器按 thread / turn / item 的稳定 ID 合并事件与快照，使用恢复代次丢弃旧会话或旧连接返回的结果。加载期间缓存事件；本地递增 seq 在 RPC 响应分发时记录为 eventCursor，帮助区分恢复期间的事件。它表达本地接收顺序，不代表 Codex 内容修订号。快照已有的活动 item 在恢复后暂停追加 delta，等待完整 item/completed 定稿；后续新 item 正常流式显示，缓存的完整完成事件照常应用。这样避免重叠增量重复追加。
+
+SSE 断开或 Codex 连接丢失后暂停发送，重连读取最新快照，执行请求不自动重放。结构化请求由 Node 保留，页面刷新可恢复；Node 与 Codex 换连接后清除旧请求，只处理实际收到的新请求。若回合仍等待审批或输入、请求内容却缺失，界面显示“等待状态已恢复，请求内容暂不可用”，保留停止入口。请求是否重新投递由真实验证确认，不承诺自动恢复全部待处理请求。
+
+流式正文按帧合批，只更新变化的消息；完成事件先刷新缓存增量，再应用最终 item / turn。工具输出的页面展示最多末尾 20,000 字符，标明截断；按需详情读取 Codex 保存的聚合结果。历史先用 turns/list 的 summary 视图读取 20 个回合，再分页读取每回合最新 60 项，避免单个长回合全量加载。页面同时限制回合和 item 挂载数量，较早内容按需加载。向上阅读时保留滚动位置，底部附近跟随输出，并提供回到底部按钮。切换会话清理旧渲染及订阅，后台页面不依赖 animation frame 完成状态。
+
+## 验证
+
+1. 连接已有 Unix socket，核实 initialize、model/list 及前后 Codex PID；探针不产生模型回合。
+2. 在可丢弃工作目录新建线程，发起真实文本及只读工具回合；停止一轮后继续，并恢复历史。
+3. 用协议夹具验证末尾 delta 紧接完成、断线后未重放、非工作台事件过滤、待回答和审批往返、历史分页、输出截断与完整读取。
+4. 浏览器验证中文输入法、键盘、桌面/手机、刷新恢复、滚动锚点、固定长历史与密集输出；记录实际 DOM 数量和响应时间，不以静态分析代替性能结论。

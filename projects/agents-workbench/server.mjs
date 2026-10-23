@@ -1,0 +1,391 @@
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir, rename, realpath, stat } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join, resolve, isAbsolute, sep } from 'node:path';
+import { homedir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { CodexConnection, RpcError } from './lib/codex.mjs';
+
+const appRoot = dirname(fileURLToPath(import.meta.url));
+const PUBLIC = join(appRoot, 'public');
+const OUTPUT_LIMIT = 20_000;
+const supportedRequests = new Set([
+  'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/tool/requestUserInput',
+]);
+
+function error(message, status = 400) { return new RpcError(message, { status }); }
+function limitedItem(item) {
+  if (item?.type !== 'commandExecution' || typeof item.aggregatedOutput !== 'string') return item;
+  const text = item.aggregatedOutput;
+  return { ...item, aggregatedOutput: text.slice(-OUTPUT_LIMIT), outputTruncated: text.length > OUTPUT_LIMIT };
+}
+function limitedTurn(turn) { return { ...turn, items: (turn.items || []).map(limitedItem) }; }
+function threadMetadata(thread) {
+  return { id: thread.id, name: thread.name || '新对话', cwd: thread.cwd,
+    createdAt: thread.createdAt || Math.floor(Date.now() / 1000), updatedAt: thread.updatedAt || Math.floor(Date.now() / 1000) };
+}
+function publicRequest({ id, method, params }) { return { id, method, params }; }
+
+async function readJson(request) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || '')) {
+    request.resume();
+    throw error('请使用 JSON 请求。', 415);
+  }
+  return new Promise((resolveBody, reject) => {
+    const chunks = [];
+    let length = 0;
+    let rejected = false;
+    request.on('data', chunk => {
+      if (rejected) return;
+      length += chunk.length;
+      if (length > 256 * 1024) { rejected = true; reject(error('输入超过 256 KiB，请缩短后发送。', 413)); return; }
+      chunks.push(chunk);
+    });
+    request.on('end', () => {
+      if (rejected) return;
+      try { resolveBody(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
+      catch { reject(error('JSON 格式无效。')); }
+    });
+    request.on('error', reject);
+    request.on('aborted', () => reject(error('请求在传输中断开。')));
+  });
+}
+
+/** Creates an HTTP client for the daemon. No child execution process is started. */
+export async function createWorkbench({
+  socketPath = process.env.AGENTS_CODEX_SOCKET || join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'app-server-control', 'app-server-control.sock'),
+  dataDir = process.env.AGENTS_DATA_DIR || join(appRoot, '.local'),
+  workspace = process.env.AGENTS_WORKSPACE,
+  rpcTimeout = 30_000,
+  reconnectDelay = 2_000,
+} = {}) {
+  await mkdir(dataDir, { recursive: true, mode: 0o700 });
+  const registryPath = join(dataDir, 'threads.json');
+  workspace ||= join(dataDir, 'workspace');
+  await mkdir(workspace, { recursive: true });
+  workspace = await realpath(workspace);
+  const connection = new CodexConnection(socketPath, { timeout: rpcTimeout });
+  const threads = new Map();
+  try {
+    const stored = JSON.parse(await readFile(registryPath, 'utf8'));
+    if (!Array.isArray(stored) || stored.some(t => !t?.id || !t?.cwd)) throw error('会话登记文件格式无效。');
+    for (const thread of stored) threads.set(thread.id, thread);
+  } catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
+
+  const clients = new Set();
+  const requests = new Map();
+  const resumed = new Map();
+  const operations = new Set();
+  let writes = Promise.resolve();
+  let reconnectTimer;
+  let closing = false;
+  let lastStoreError = null;
+
+  function save() {
+    const body = JSON.stringify([...threads.values()], null, 2) + '\n';
+    const task = writes.catch(() => {}).then(async () => {
+      await writeFile(registryPath + '.tmp', body, { mode: 0o600 });
+      await rename(registryPath + '.tmp', registryPath);
+      lastStoreError = null;
+    });
+    writes = task;
+    task.catch(cause => { lastStoreError = cause.message; publish('workbench/storageError', { message: '会话列表保存失败：' + cause.message }); });
+    return task;
+  }
+
+  function status() {
+    return { connected: connection.connected, server: connection.server, workspace,
+      models: connection.models, error: lastStoreError || connection.lastError };
+  }
+
+  function publish(method, params, seq = connection.eventCursor) {
+    const frame = `data: ${JSON.stringify({ method, params, seq })}\n\n`;
+    for (const client of clients) {
+      // A stalled page recovers from a fresh snapshot instead of growing a queue.
+      if (client.writableLength > 1024 * 1024) { client.end(); clients.delete(client); }
+      else client.write(frame);
+    }
+  }
+
+  connection.on('status', () => {
+    publish('workbench/status', status());
+    if (connection.connected) {
+      clearTimeout(reconnectTimer);
+      publish('workbench/resync', {});
+    } else {
+      requests.clear();
+      resumed.clear();
+      if (!closing && !reconnectTimer) {
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = undefined;
+          connection.connect().catch(() => {});
+        }, reconnectDelay);
+        reconnectTimer.unref();
+      }
+    }
+  });
+
+  connection.on('message', message => {
+    const { method, params = {}, seq } = message;
+    const threadId = params.threadId || params.thread?.id;
+    if (!threadId || !threads.has(threadId)) return;
+    if (message.id != null) {
+      const request = { id: randomUUID(), upstreamId: message.id, method, params };
+      requests.set(request.id, request);
+      publish('workbench/request', publicRequest(request), seq);
+      return;
+    }
+    if (method === 'serverRequest/resolved') {
+      const pending = [...requests.values()].find(value => value.upstreamId === params.requestId);
+      if (pending) {
+        requests.delete(pending.id);
+        publish(method, { ...params, requestId: pending.id }, seq);
+      }
+      return;
+    }
+    if (method === 'turn/started' || method === 'turn/completed') {
+      const thread = threads.get(threadId);
+      thread.updatedAt = Math.floor(Date.now() / 1000);
+      save().catch(() => {});
+    }
+    const visible = params.item ? { ...params, item: limitedItem(params.item) } : { ...params };
+    if (params.turn) visible.turn = limitedTurn(params.turn);
+    publish(method, visible, seq);
+  });
+
+  function ownThread(id) {
+    const thread = threads.get(id);
+    if (!thread) throw error('工作台中没有这条会话。', 404);
+    return thread;
+  }
+
+  function ready() {
+    if (!connection.connected) throw error('尚未连接运行中的 Codex，请稍后重试或重新连接。', 503);
+  }
+
+  async function resume(id) {
+    ownThread(id);
+    ready();
+    if (!resumed.has(id)) {
+      const promise = connection.request('thread/resume', { threadId: id, excludeTurns: true });
+      resumed.set(id, promise);
+      promise.catch(() => resumed.delete(id));
+    }
+    return resumed.get(id);
+  }
+
+  async function exclusive(id, action) {
+    if (operations.has(id)) throw error('该会话正在提交操作，请等待回执。', 409);
+    operations.add(id);
+    try { return await action(); } finally { operations.delete(id); }
+  }
+
+  function input(text) {
+    if (typeof text !== 'string' || !text.trim()) throw error('请输入消息。');
+    if (text.length > 64_000) throw error('消息超过 64,000 字符，请缩短后发送。', 413);
+    return [{ type: 'text', text, text_elements: [] }];
+  }
+
+  async function snapshot(id, cursor) {
+    await resume(id);
+    const { thread } = await connection.request('thread/read', { threadId: id, includeTurns: false });
+    let page;
+    try {
+      page = await connection.requestWithCursor('thread/turns/list', {
+        threadId: id, limit: 20, sortDirection: 'desc', itemsView: 'summary', ...(cursor ? { cursor } : {}),
+      });
+    } catch (cause) {
+      // A live empty thread has no persisted rollout before its first user input.
+      if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
+      return { thread: { ...thread, turns: [] }, turns: [], nextCursor: null,
+        eventCursor: connection.eventCursor, requests: [] };
+    }
+    const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
+      const items = await itemPage(id, turn.id);
+      return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
+    }));
+    return { thread: { ...thread, turns: [] }, turns, nextCursor: page.result.nextCursor,
+      eventCursor: page.eventCursor, requests: [...requests.values()].filter(r => r.params.threadId === id).map(publicRequest) };
+  }
+
+  async function itemPage(id, turnId, cursor) {
+    const page = await connection.request('thread/items/list', { threadId: id, turnId,
+      limit: 60, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
+    return { items: [...page.data].reverse().map(entry => ({ ...entry, item: limitedItem(entry.item) })), nextCursor: page.nextCursor };
+  }
+
+  function validateAnswer(request, result) {
+    if (!supportedRequests.has(request.method)) throw error('工作台暂不支持回答这类请求，请在原客户端处理。', 422);
+    if (request.method === 'item/tool/requestUserInput') {
+      const answers = result?.answers;
+      if (!answers || typeof answers !== 'object' || Array.isArray(answers)) throw error('回答格式无效。');
+      for (const question of request.params.questions || []) {
+        const selected = answers[question.id]?.answers;
+        if (!Array.isArray(selected) || !selected.length || selected.some(value => typeof value !== 'string')) {
+          throw error(`请回答：${question.question}`);
+        }
+      }
+    } else if (!['accept', 'decline'].includes(result?.decision)) {
+      throw error('请选择允许或拒绝。');
+    }
+    return result;
+  }
+
+  const server = createServer(async (request, response) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    const json = (code, value) => { response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); response.end(JSON.stringify(value)); };
+    try {
+      const port = server.address()?.port;
+      const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+      if (!hosts.includes(request.headers.host)) throw error('Host 不受支持。', 403);
+      const origin = request.headers.origin;
+      if (origin && !hosts.map(h => 'http://' + h).includes(origin)) throw error('请求来源不受支持。', 403);
+      if (request.headers['sec-fetch-site'] === 'cross-site') throw error('请求来源不受支持。', 403);
+      const url = new URL(request.url, 'http://' + request.headers.host);
+      const path = decodeURIComponent(url.pathname);
+      const method = request.method;
+      if (path === '/api/status' && method === 'GET') return json(200, status());
+      if (path === '/api/events' && method === 'GET') {
+        response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
+        response.write('retry: 2000\n\n');
+        clients.add(response);
+        response.write(`data: ${JSON.stringify({ method: 'workbench/status', params: status(), seq: connection.eventCursor })}\n\n`);
+        response.write(`data: ${JSON.stringify({ method: 'workbench/resync', params: {}, seq: connection.eventCursor })}\n\n`);
+        const heartbeat = setInterval(() => response.write(': keepalive\n\n'), 20_000);
+        heartbeat.unref();
+        response.on('close', () => { clearInterval(heartbeat); clients.delete(response); });
+        return;
+      }
+      if (path === '/api/connect' && method === 'POST') {
+        await readJson(request);
+        await connection.connect();
+        return json(200, status());
+      }
+      if (path === '/api/threads' && method === 'GET') return json(200, { threads: [...threads.values()].sort((a, b) => b.updatedAt - a.updatedAt) });
+      if (path === '/api/threads' && method === 'POST') {
+        ready();
+        const body = await readJson(request);
+        const cwd = body.cwd || workspace;
+        if (typeof cwd !== 'string' || !isAbsolute(cwd)) throw error('请指定已存在的绝对工作目录。');
+        const canonical = await realpath(cwd).catch(() => { throw error('工作目录不存在。'); });
+        if (!(await stat(canonical)).isDirectory()) throw error('工作目录必须是文件夹。');
+        if (body.model && !connection.models.some(model => model.id === body.model)) throw error('当前实例未列出该模型。');
+        const result = await connection.request('thread/start', { cwd: canonical, sandbox: 'workspace-write', approvalPolicy: 'on-request',
+          ...(body.model ? { model: body.model } : {}) }, { mutating: true });
+        const thread = threadMetadata(result.thread);
+        threads.set(thread.id, thread);
+        resumed.set(thread.id, Promise.resolve(result));
+        try { await save(); } catch { throw new RpcError('会话已创建，但登记保存失败，请修复存储后重试。', { uncertain: true }); }
+        publish('workbench/threads', { threads: [...threads.values()] });
+        return json(201, { thread: result.thread });
+      }
+      const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
+      if (match) {
+        const [, id, action, itemId] = match;
+        ownThread(id);
+        if (!action && method === 'GET') return json(200, await snapshot(id, url.searchParams.get('cursor')));
+        if (action === 'items' && method === 'GET') {
+          const turnId = url.searchParams.get('turnId');
+          if (!turnId) throw error('缺少回合 ID。');
+          await resume(id);
+          return json(200, await itemPage(id, turnId, url.searchParams.get('cursor')));
+        }
+        if (itemId && method === 'GET') {
+          const turnId = url.searchParams.get('turnId');
+          if (!turnId) throw error('缺少回合 ID。');
+          await resume(id);
+          let cursor;
+          do {
+            const page = await connection.request('thread/items/list', { threadId: id, turnId, limit: 100, ...(cursor ? { cursor } : {}) });
+            const item = page.data.find(entry => entry.item.id === itemId)?.item;
+            if (item) return json(200, { text: item.aggregatedOutput || '' });
+            cursor = page.nextCursor;
+          } while (cursor);
+          throw error('未找到该工具输出。', 404);
+        }
+        if (method === 'POST' && ['turns', 'steer', 'interrupt'].includes(action)) {
+          const body = await readJson(request);
+          const result = await exclusive(id, async () => {
+            await resume(id);
+            if (action === 'turns') {
+              if (body.clientUserMessageId != null && (typeof body.clientUserMessageId !== 'string' || body.clientUserMessageId.length > 128)) throw error('消息标识无效。');
+              const result = await connection.request('turn/start', { threadId: id, input: input(body.text),
+                ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+              const metadata = threads.get(id);
+              if (metadata.name === '新对话') metadata.name = body.text.trim().replace(/\s+/g, ' ').slice(0, 48);
+              metadata.updatedAt = Math.floor(Date.now() / 1000);
+              save().catch(() => {});
+              publish('workbench/threads', { threads: [...threads.values()] });
+              return { turn: limitedTurn(result.turn) };
+            }
+            if (typeof body.turnId !== 'string' || !body.turnId) throw error('缺少正在执行的回合 ID。');
+            if (action === 'steer') return connection.request('turn/steer', { threadId: id, input: input(body.text),
+              expectedTurnId: body.turnId, ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+            return connection.request('turn/interrupt', { threadId: id, turnId: body.turnId }, { mutating: true });
+          });
+          return json(200, result);
+        }
+      }
+      const answerMatch = /^\/api\/requests\/([^/]+)$/.exec(path);
+      if (answerMatch && method === 'POST') {
+        const requestId = answerMatch[1];
+        const pending = requests.get(requestId);
+        if (!pending) throw error('该请求已解决或连接已变化，请刷新会话。', 409);
+        const body = await readJson(request);
+        await exclusive('request:' + requestId, async () => {
+          if (requests.get(requestId) !== pending) throw error('连接或请求已变化，请刷新会话后处理当前请求。', 409);
+          await connection.respond(pending.upstreamId, validateAnswer(pending, body.result));
+          requests.delete(requestId);
+          publish('serverRequest/resolved', { threadId: pending.params.threadId, requestId });
+        });
+        return json(200, {});
+      }
+      if (path.startsWith('/api/')) throw error('没有这个接口。', 404);
+      if (method !== 'GET' && method !== 'HEAD') throw error('该操作不受支持。', 405);
+      const vendors = { '/vendor/marked.js': join(appRoot, 'node_modules/marked/lib/marked.esm.js'),
+        '/vendor/purify.js': join(appRoot, 'node_modules/dompurify/dist/purify.es.mjs') };
+      const target = vendors[path] || resolve(PUBLIC, '.' + (path === '/' ? '/index.html' : path));
+      if (!vendors[path] && !target.startsWith(PUBLIC + sep)) throw error('未找到该文件。', 404);
+      const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml' };
+      const ext = target.slice(target.lastIndexOf('.'));
+      if (!types[ext]) throw error('未找到该文件。', 404);
+      const content = await readFile(target).catch(() => { throw error('未找到该文件。', 404); });
+      response.writeHead(200, { 'Content-Type': types[ext] + '; charset=utf-8' });
+      response.end(method === 'HEAD' ? undefined : content);
+    } catch (cause) {
+      if (response.headersSent) { response.end(); return; }
+      const code = cause.status || 500;
+      json(code, { error: { message: cause.message || '请求失败。', code: cause.code, uncertain: Boolean(cause.uncertain) } });
+    }
+  });
+
+  return {
+    server, connection,
+    async listen(port = 8765) {
+      await new Promise((resolveListen, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolveListen); });
+      connection.connect().catch(() => {});
+      return `http://127.0.0.1:${server.address().port}`;
+    },
+    async close() {
+      closing = true;
+      clearTimeout(reconnectTimer);
+      connection.close();
+      for (const client of clients) client.end();
+      await writes.catch(() => {});
+      server.closeIdleConnections();
+      await new Promise(resolveClose => server.close(resolveClose));
+    },
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const workbench = await createWorkbench();
+  const port = Number(process.env.PORT || 8765);
+  console.log(`AGENTS 工作台：${await workbench.listen(port)}`);
+  console.log('直接连接现有 Codex；退出仅关闭工作台。');
+  const stop = () => workbench.close().then(() => process.exit(0));
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+}
