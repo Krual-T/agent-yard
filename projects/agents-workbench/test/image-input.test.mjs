@@ -64,18 +64,25 @@ async function fixture(t, options = {}) {
       const updates = new EventEmitter();
       const request = get(base + '/api/events');
       const response = await new Promise((resolve, reject) => { request.once('response', resolve); request.once('error', reject); });
-      let buffer = '';
+      let fragments = [];
       response.setEncoding('utf8');
       response.on('error', () => {});
+      const receiveFrame = () => {
+        const frame = fragments.join('');
+        fragments = [];
+        const line = frame.split('\n').find(line => line.startsWith('data: '));
+        if (line) { events.push(JSON.parse(line.slice(6))); updates.emit('update'); }
+      };
       response.on('data', data => {
-        buffer += data;
-        let end;
-        while ((end = buffer.indexOf('\n\n')) >= 0) {
-          const frame = buffer.slice(0, end);
-          buffer = buffer.slice(end + 2);
-          const line = frame.split('\n').find(line => line.startsWith('data: '));
-          if (line) { events.push(JSON.parse(line.slice(6))); updates.emit('update'); }
+        // Scan each chunk once; large image frames are joined only when complete.
+        let start = 0, end;
+        if (fragments.at(-1)?.endsWith('\n') && data.startsWith('\n')) {
+          receiveFrame(); start = 1;
         }
+        while ((end = data.indexOf('\n\n', start)) >= 0) {
+          fragments.push(data.slice(start, end)); receiveFrame(); start = end + 2;
+        }
+        if (start < data.length) fragments.push(data.slice(start));
       });
       const stream = { events, response, close() { response.destroy(); request.destroy(); },
         waitFor(predicate) {
