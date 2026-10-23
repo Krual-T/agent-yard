@@ -4,7 +4,7 @@ title: 汤少坤
 description: LifeKernel 所有者的规范身份、成长与教育经历、生日习惯及带时间边界的当前角色
 tags: [identity, owner, personal, education, birthday, work]
 aliases: [Krual, Shaokun.Tang]
-keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, 三年制专硕, 毕业论文, 发明专利, Fayu, 发给我, 飞书, 交付渠道, 确认偏好]
+keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, 三年制专硕, 毕业论文, 发明专利, Fayu, 发给我, 飞书, 交付渠道, 确认偏好, 对话风格, 设靶反驳]
 status: stable
 generated:
   by: lifekernel-wiki/1
@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-dialogue-no-invented-rebuttal-20261023
+    resource: conversation://lifekernel/2026-10-23-dialogue-no-invented-rebuttal
+    author: human:tang-shaokun
   - id: owner-agent-delegation-model-20261022
     resource: conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b
     author: human:tang-shaokun
@@ -105,6 +108,8 @@ sources:
 - 在学校的研究方向大致是蓝藻相关的计算机视觉；“大致”表示方向范围，不能扩写为已经确定的具体课题。[来源](conversation://lifekernel/2026-08-14-technical-profile)
 
 ## 与 AI 助手的协作方式
+
+2026 年 10 月 23 日本人反馈，不喜欢 Jarvis 在对话中“凭空设靶再反驳”，觉得这种交流方式“过于客观”，希望调整后续对话。具体偏好是围绕本人实际表达的意思回应和给出判断，避免自行假设一个本人未提出的主张，再加以反驳或纠正。[本人反馈](conversation://lifekernel/2026-10-23-dialogue-no-invented-rebuttal)
 
 2026 年 10 月 18 日回顾 14 日经历时，汤少坤说明自己已经习惯与 Codex 深度协作，将其视为助手，需要它帮助执行自己的决策、拓展思维、探明盲区。这是本人对已形成的工作方式和助手作用的陈述；不据此推断本人缺少独立开发能力，也不扩展外部操作的授权范围。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 
