@@ -1,12 +1,15 @@
 ---
 type: Audit
 title: DARPA 并发开发冲突核查：规则版本、共享集成与 PR 入口
-description: 10 月 23 日复核 DARPA 主仓库的 13 个未提交文件及未完成集成；五个业务 PR 已进入 main，已保存现场快照并明确恢复顺序
+description: 10 月 23 日已退出后端 cherry-pick，保留未提交文件和暂存区；确认测试容器仅在本地 develop，main 仍使用宿主 uv
 tags: [darpa, git, worktree, collaboration, testing, pr]
 status: stable
 generated:
   by: agent:jarvis
 sources:
+  - id: cherry-pick-quit
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-cherry-pick-quit
+    author: agent:jarvis
   - id: repository-audit-request
     resource: conversation://codex/01a168b2-e43a-7e42-ac19-ee5d65a76453
     author: human:tang-shaokun
@@ -33,7 +36,19 @@ sources:
 
 # DARPA 并发开发冲突核查
 
-本页保存 2026-10-23 的两次核查：20:25 后的主仓库复核见下一节；后续章节保留傍晚三个开发对话的协作冲突记录。发布与运行状态继续变化时应重新读取。
+本页保存 2026-10-23 的核查与处理：20:51 按用户要求退出 cherry-pick；后续章节保留 20:25 后的主仓库复核和傍晚三个开发对话的协作记录。发布与运行状态继续变化时应重新读取。
+
+## 20:51：退出 cherry-pick 并确认测试容器的分支归属
+
+用户明确要求先取消 cherry-pick，再解释容器问题，并指出 main 尚未采用这套测试容器。操作前确认 backend 的 `CHERRY_PICK_HEAD` 仍为 `de38db32`，受跟踪文件和暂存区与恢复快照一致；随后执行 `git cherry-pick --quit`。
+
+操作后 `CHERRY_PICK_HEAD` 已不存在，HEAD 仍为 `ab766f46`；工作目录与快照 `a54e4f5e` 完全一致，暂存区与快照第二父提交完全一致。后端 11 个未提交文件继续保留，没有恢复文件、创建产品提交、构建或重启服务。退出操作后，文件归属整理仍待处理。
+
+重新抓取两仓 main，fullstack 仍为 `2c5ccb10`，backend 仍为 `2b8507a9`。main 没有后端 `Dockerfile.test`、`scripts/test.sh`、`docs/container-validation.md`，也没有前端 `service/Dockerfile.frontend`、`service/test.sh`。
+
+backend main 的 pre-commit 直接调用宿主 `uv run python scripts/test_governance/quality_gate.py commit --staged`；本地 develop 的 pre-commit 调用 `scripts/test.sh`，由该脚本在 Docker 中执行同一个检查程序。容器入口分别由 backend `a78365d9`、fullstack `c44cd7b6` 集成到本地 develop；原始环境主题及验证范围见[开发流程改造方案](开发流程改造方案.md)。
+
+因此，PDF 来源分支继承 main 的宿主测试方式，向 develop 集成时触发另一套容器入口，暴露文档工具、字体和目录挂载等问题。当前未提交的“容器修复”属于这项尚未发布到 main 的环境改造，需由该独立主题继续验证和交付。
 
 ## 20:25 后复核：主仓库现场与恢复方案
 
@@ -46,7 +61,7 @@ sources:
 | fullstack | `/home/tsk/projects/darpa_fullstack`，develop `36a7134e` | `2c5ccb10` | PDF #33、人物 #34 |
 | backend | `/home/tsk/projects/darpa_fullstack/darpa_backend`，develop `ab766f46` | `2b8507a9` | PDF #55、token #56、人物 #57 |
 
-合入状态来自最新 Git 提交历史。后端仍有 `CHERRY_PICK_HEAD=de38db32`，冲突条目已经清空，提交阶段尚未结束。源码的发布与共享开发实例的更新已经分离；本次没有执行构建或重启，运行版本未重新确认。
+合入状态来自最新 Git 提交历史。20:25 后核查时，后端存在 `CHERRY_PICK_HEAD=de38db32`，冲突条目已经清空，提交阶段尚未结束；20:51 已按上节退出操作。源码的发布与共享开发实例的更新已经分离；本次没有执行构建或重启，运行版本未重新确认。
 
 ### 未提交文件的归属
 
@@ -78,7 +93,7 @@ sources:
 
 1. 保留上述恢复分支与当前配置。将七个容器相关未提交文件连同原有容器入口整理到独立环境主题；开发规则另按已有主题整理。编辑器设置独立处理。
 2. 在隔离的整合工作树准备主工作区的验收版本。业务文件采用最新 main 已发布结果，按普通合并保留历史，逐项保留所需的开发规则和容器入口，再完成与改动相称的验证。
-3. 候选准备完成后，集中处理共享 develop 的未完成 PDF 操作和验收分支更新；按照既有规则确认业务任务、进程及服务锁，再执行必要的构建、重启和健康检查。
+3. 候选准备完成后，集中处理共享 develop 保留的 PDF 文件修改和验收分支更新；按照既有规则确认业务任务、进程及服务锁，再执行必要的构建、重启和健康检查。
 4. 业务主题工作树按已交付内容、未提交成果和实际占用分别回收；保留分支和提交。
 
 第二步有实际必要：`git merge-tree --write-tree --name-only develop origin/main` 在 fullstack 报告 3 个冲突文件，在 backend 报告 11 个。前端集中于人物文档；后端包括人物 Prompt 与画像、token 配置说明、摘要、工作区导出及相关测试。模拟合并未改变工作目录、暂存区或分支。旧 develop 含有历史集成及重复提交，直接 pull 仍会进入这些冲突。
