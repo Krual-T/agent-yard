@@ -59,7 +59,13 @@ DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、�
 
 测试按任务来源准备环境，直接测试与 Git Hooks 使用该来源对应的配置和依赖。10 月 23 日核查发现，main 与 develop 的 Hook 入口不同，PDF 任务集成后进入容器，暴露 Pandoc 缺失和挂载问题；提交、cherry-pick、推送还会各自触发门禁。证据与具体影响见[并发开发核查](../research/git-worktree/2026-10-22/2026-10-23-concurrent-development-audit.md)。本次流程调整不修改测试代码、镜像或 Hook 的重复执行机制。
 
-本次规则修改在 `user/tangshaokun/independent-development` 独立来源交付：[fullstack PR #35](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/35)，提交 `c45906b4`，基线 `2c5ccb10`；[backend PR #58](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/58)，提交 `392af0e4`，基线 `2b8507a9`。文档差异、Skill 结构与界面配置检查通过，后端提交和推送门禁按纯文档范围通过。创建时两个 PR 均待审查，尚未合入 main，项目内规则随 PR 合入后进入后续工作树；共享 develop 和运行服务未在本任务中更新。
+本次规则修改在 `user/tangshaokun/independent-development` 独立来源交付：[fullstack PR #35](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/35)，提交 `c45906b4`，基线 `2c5ccb10`；[backend PR #58](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/58)，提交 `392af0e4`，基线 `2b8507a9`。文档差异、Skill 结构与界面配置检查通过，后端提交和推送门禁按纯文档范围通过。10 月 23 日 22:01 按本人明确授权通过普通 merge 合入远端 main，合并提交分别为 `be5aee7b`、`49e8b632`，平台状态均为 `MERGED`；这两个 PR 只包含规则和 Skill 文档。项目内的新规则已进入 main，后续工作树从最新 main 获取。
+
+10 月 23 日晚本人进一步说明：希望在各任务提交 PR 后，在本地模拟合并多个 PR 并一起测试，将本地作为组合验收环境。这里的本地按既有 DARPA 开发位置使用开发机工作区，尚未要求改在个人电脑开发。组合可以包含尚未进入 main 的主题；具体 test 分支的发布与容器安排尚未实施。本人本轮先要求合并上述两个规则 PR，并从最新 main 重启前后端。讨论中的判断调整见[提问前判断记录](lifekernel-pre-question-judgments.md#2026-10-23--2137--darpa-分支清理与开发测试容器)。
+
+10 月 23 日 22:10 完成 main 运行验收：两仓共享主工作区均切换到 `main`，fullstack 为 `be5aee7b`，backend 为 `49e8b632`，与抓取后的 `origin/main` 一致。先通过 `service/run.sh stop` 正常停止，再切换版本，执行 `service/frontend-build.sh` 和 `service/run.sh`。前端正式构建、TypeScript 检查与 63 个静态页面生成通过；API、业务 worker、维护 worker 和 scheduler 全部就绪。后端主 PID 为 `1119077`，前端 PID 为 `1120339`；开发机内 `7000/login`、`7006/docs`、`7006/openapi.json` 均返回 HTTP 200。重启前后只读检查均无运行中的 Agent Turn、附件解析与知识库待办，各 Taskiq Stream 的 lag/pending 均为 0；数据库 revision 保持 `20261022_0060`。本次验证覆盖构建、启动与上述运行入口，未运行完整业务回归。
+
+develop 已退出常驻运行，其中的旧 Docker 测试改造未带入当前 main。10 月 23 日 22:40 按本人后续授权清理本地历史分支，develop 等未合入分支及已有恢复快照已转换为本地归档标签；恢复入口见[分支清理记录](../research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md#本地历史分支清理2026-10-23-2240)。原 `.vscode/settings.json` 本地修改保留，后端工作区干净。依赖锁文件、服务脚本与数据库迁移相对原运行工作区没有变化，继续使用原有宿主依赖、配置与数据。历史访问入口 `http://100.92.227.64:15016/login` 本轮连接失败，当前 DT-Home 上未发现该端口的转发监听；公网 `182.92.185.42:7000` 直连也超时。用户侧可沿用其 VS Code / SSH 的 7000 端口转发，本次未新建或修改访问转发。
 
 自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
 
