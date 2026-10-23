@@ -7,6 +7,7 @@ import { createAttachments } from './attachments.mjs';
 import { createFileReferences } from './file-references.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
+import { createTerminalPanel } from './terminal.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -57,6 +58,7 @@ let sessionActions = null;
 let attachments = null;
 let fileReferences = null;
 let commandMenu = null;
+let terminalPanel = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -265,6 +267,7 @@ function updateControls() {
   attachments?.syncContext();
   fileReferences?.syncContext();
   commandMenu?.syncContext();
+  terminalPanel?.syncContext();
 }
 
 function sessionReady() {
@@ -968,6 +971,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
   const sourceDraft = draftId(sourceId, sourceProject);
   const { thread } = await api('/api/threads', { body: { ...(cwd ? { cwd } : {}), ...settings } });
   const shouldSelect = selectionVersion === sourceVersion;
+  const terminalCarry = !sourceId ? terminalPanel?.carry(sourceDraft, thread.id) : null;
   let movedDraft = false;
   if (carryDraft) {
     if (shouldSelect) saveDraft();
@@ -989,6 +993,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
     storageSet(draftKey(sourceId, sourceProject), '');
   }
   await selection;
+  await terminalCarry;
   await refreshThreads();
   return thread;
 }
@@ -1228,7 +1233,7 @@ async function showFullOutput(turnId, itemId) {
 async function resync() {
   if (resyncPending) return;
   resyncPending = true;
-  try { await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), readCurrent(), navigation?.refreshSidebar(), sessionActions?.refreshQueue()]); }
+  try { await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), readCurrent(), navigation?.refreshSidebar(), sessionActions?.refreshQueue(), terminalPanel?.resync()]); }
   finally { resyncPending = false; }
 }
 
@@ -1246,6 +1251,7 @@ function connectEvents() {
     if (navigation?.handleEvent(message)) return;
     fileBrowser?.handleEvent(message);
     sessionActions?.handleEvent(message);
+    terminalPanel?.handleEvent(message);
     if (message.method === 'workbench/storageError') { showNotice(message.params?.message || '会话列表保存失败，请检查本地存储。'); return; }
     if (['turn/started', 'turn/completed', 'thread/name/updated'].includes(message.method)) queueListRefresh();
     if (!state || eventThreadId(message) !== state.id) return;
@@ -1322,7 +1328,14 @@ $('conversation-scroll').addEventListener('scroll', () => {
   $('jump-bottom').hidden = pinned && latestWindow;
 }, { passive: true });
 document.addEventListener('visibilitychange', () => { syncHistoryRefresh(); if (!document.hidden) { scheduleRender(true); resync(); } });
-window.addEventListener('keydown', event => { if (event.key === 'Escape') menu(false); });
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape') menu(false);
+  if (!event.defaultPrevented && !event.isComposing && event.keyCode !== 229 && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+    && (event.code === 'Backquote' || event.key === '`') && !document.querySelector('dialog[open]')) {
+    event.preventDefault();
+    terminalPanel?.toggle();
+  }
+});
 window.addEventListener('pageshow', event => { if (event.persisted) { connectEvents(); resync(); } });
 
 function updateThreadMetadata(thread) {
@@ -1380,6 +1393,12 @@ fileReferences = createFileReferences({
     loading, supported: status.fileReferenceInputSupported === true }),
   openLocal: path => fileBrowser?.openFile(path),
 });
+terminalPanel = createTerminalPanel({
+  $, api, showNotice,
+  context: () => ({ threadId: selectedId,
+    cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
+    loading, connected: status.connected && streamConnected, supported: status.terminalSupported === true }),
+});
 commandMenu = createCommandMenu({
   $, api, showNotice,
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threads }),
@@ -1406,6 +1425,8 @@ commandMenu = createCommandMenu({
       { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
       { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
       { id: 'files', title: '显示或隐藏文件与变更', group: '面板', keywords: ['files', 'changes', 'diff', '变更文件'], run: () => fileBrowser.toggle() },
+      { id: 'terminal', title: '显示或隐藏终端', group: '面板', keywords: ['terminal', 'shell', '终端'], shortcut: 'Ctrl `', enabled: status.terminalSupported === true, run: () => terminalPanel.toggle() },
+      { id: 'new-terminal', title: '新建终端', description: '在当前会话的工作目录中打开', group: '面板', keywords: ['new terminal', 'shell'], enabled: !loading && status.connected && streamConnected && status.terminalSupported === true, run: () => terminalPanel.newTerminal() },
       { id: 'file-tree', title: '显示或隐藏文件树', group: '面板', keywords: ['file tree'], run: () => fileBrowser.toggleTree() },
       { id: 'close-file', title: '关闭当前文件', group: '面板', keywords: ['close tab'], enabled: Boolean(fileBrowser.hasActiveTab?.()), run: () => fileBrowser.closeActive() },
       { id: 'reopen-file', title: '重新打开关闭的文件', group: '面板', keywords: ['reopen closed tab'], enabled: Boolean(fileBrowser.canReopen?.()), run: () => fileBrowser.reopenClosed() },

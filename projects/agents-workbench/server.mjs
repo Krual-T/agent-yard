@@ -8,6 +8,7 @@ import { CodexConnection, RpcError, threadSettings } from './lib/codex.mjs';
 import { appToolCatalog, createHostToolHandler, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
 import { createAppTools } from './lib/app-tools.mjs';
 import { listWorkspaceDirectory, searchWorkspaceFiles, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff, resolveWorkspaceFileReferences } from './lib/workspace-files.mjs';
+import { TerminalManager, terminalSize } from './lib/terminals.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -150,6 +151,7 @@ export async function createWorkbench({
   let reconnectTimer;
   let closing = false;
   let lastStoreError = null;
+  const terminals = new TerminalManager(connection, { onUpdate: params => publish('workbench/terminal-updated', params) });
 
   function save() {
     const metadata = [...threads.values()].map(({ id, name, cwd, createdAt, updatedAt, archived }) => ({ id, name, cwd, createdAt, updatedAt, archived }));
@@ -234,7 +236,7 @@ export async function createWorkbench({
   }
 
   function status() {
-    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true,
+    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError };
   }
@@ -272,6 +274,8 @@ export async function createWorkbench({
 
   connection.on('message', message => {
     const { method, params = {}, seq } = message;
+    // TerminalManager consumes registered handles; process output never enters the thread SSE stream.
+    if (method === 'process/outputDelta' || method === 'process/exited') return;
     const threadId = params.threadId || params.thread?.id;
     const observed = threads.has(threadId) || opened.has(threadId);
     if (!threadId || (!observed && !(message.id == null && metadataEvents.has(method) && discovered.has(threadId)))) return;
@@ -446,6 +450,24 @@ export async function createWorkbench({
 
   function ready() {
     if (!connection.connected) throw error('尚未连接运行中的 Codex，请稍后重试或重新连接。', 503);
+  }
+
+  async function terminalScope({ threadId, cwd }, creating = false) {
+    if (threadId != null) {
+      if (typeof threadId !== 'string' || !threadId.trim() || threadId.length > 256) throw error('终端会话标识无效。');
+      const thread = creating || connection.connected ? await readThread(threadId, { raw: true }) : cachedThread(threadId);
+      if (!thread) throw error('尚未取得该会话的目录，请连接 Codex 后重试。', 503);
+      return { threadId, cwd: await directoryPath(thread.cwd) };
+    }
+    const canonical = await directoryPath(cwd || workspace);
+    const knownCwds = new Set([workspace, ...projects.keys(),
+      ...[...threads.values(), ...discovered.values(), ...pinnedThreads.values()].map(thread => thread.cwd)]);
+    if (!knownCwds.has(canonical)) {
+      const aliases = await Promise.all([...knownCwds].filter(path => typeof path === 'string' && isAbsolute(path))
+        .map(path => realpath(path).catch(() => null)));
+      if (!aliases.includes(canonical)) throw error('请先选择已登记的项目或已有会话目录再打开终端。', 403);
+    }
+    return { threadId: null, cwd: canonical };
   }
 
   async function resume(id) {
@@ -806,6 +828,45 @@ export async function createWorkbench({
         await connection.connect();
         return json(200, status());
       }
+      if (path === '/api/terminals' && method === 'GET') {
+        const scope = await terminalScope({ threadId: url.searchParams.get('threadId'), cwd: url.searchParams.get('cwd') });
+        return json(200, { scope, terminals: terminals.list(scope) });
+      }
+      if (path === '/api/terminals' && method === 'POST') {
+        const body = actionBody(await readJson(request), ['threadId', 'cwd', 'cols', 'rows']);
+        const size = terminalSize(body);
+        ready();
+        const scope = await terminalScope(body, true);
+        return json(201, { terminal: await terminals.create({ ...scope, ...size }) });
+      }
+      const terminalMatch = /^\/api\/terminals\/([^/]+)(?:\/(write|resize))?$/.exec(path);
+      if (terminalMatch) {
+        const [, id, action] = terminalMatch;
+        if (!action && method === 'GET') {
+          const after = url.searchParams.get('after') ?? '0';
+          if (!/^\d+$/.test(after)) throw error('终端输出游标无效。');
+          return json(200, terminals.snapshot(id, Number(after)));
+        }
+        if (!action && method === 'DELETE') return json(200, await terminals.close(id));
+        if (!action && method === 'PATCH') {
+          terminals.get(id);
+          const body = actionBody(await readJson(request), ['threadId']);
+          if (typeof body.threadId !== 'string' || !body.threadId.trim()) throw error('请选择关联的会话。');
+          ready();
+          const scope = await terminalScope(body, true);
+          return json(200, { terminal: terminals.bind(id, scope) });
+        }
+        if (method === 'POST' && action === 'write') {
+          const body = actionBody(await readJson(request), ['data']);
+          await terminals.write(id, body.data);
+          return json(200, {});
+        }
+        if (method === 'POST' && action === 'resize') {
+          const body = actionBody(await readJson(request), ['cols', 'rows']);
+          await terminals.resize(id, body);
+          return json(200, {});
+        }
+      }
       if (path === '/api/projects' && method === 'GET') return json(200, { projects: [...projects.values()] });
       if (path.startsWith('/api/workspace/') && method === 'GET') {
         const cwd = url.searchParams.get('cwd') || workspace;
@@ -1100,7 +1161,10 @@ export async function createWorkbench({
       if (path.startsWith('/api/')) throw error('没有这个接口。', 404);
       if (method !== 'GET' && method !== 'HEAD') throw error('该操作不受支持。', 405);
       const vendors = { '/vendor/marked.js': join(appRoot, 'node_modules/marked/lib/marked.esm.js'),
-        '/vendor/purify.js': join(appRoot, 'node_modules/dompurify/dist/purify.es.mjs') };
+        '/vendor/purify.js': join(appRoot, 'node_modules/dompurify/dist/purify.es.mjs'),
+        '/vendor/xterm.mjs': join(appRoot, 'node_modules/@xterm/xterm/lib/xterm.mjs'),
+        '/vendor/xterm.css': join(appRoot, 'node_modules/@xterm/xterm/css/xterm.css'),
+        '/vendor/addon-fit.mjs': join(appRoot, 'node_modules/@xterm/addon-fit/lib/addon-fit.mjs') };
       const target = vendors[path] || resolve(PUBLIC, '.' + (path === '/' ? '/index.html' : path));
       if (!vendors[path] && !target.startsWith(PUBLIC + sep)) throw error('未找到该文件。', 404);
       const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml' };
@@ -1113,6 +1177,7 @@ export async function createWorkbench({
       if (response.headersSent) { response.end(); return; }
       const code = cause.status || 500;
       json(code, { error: { message: cause.message || '请求失败。', code: cause.code, uncertain: Boolean(cause.uncertain),
+        ...(cause.terminalId ? { terminalId: cause.terminalId } : {}),
         ...(cause.delivered === true ? { delivered: true } : {}) } });
     }
   });
@@ -1127,6 +1192,7 @@ export async function createWorkbench({
     async close() {
       closing = true;
       clearTimeout(reconnectTimer);
+      terminals.dispose();
       connection.close();
       await appTools.close();
       for (const client of clients) client.end();

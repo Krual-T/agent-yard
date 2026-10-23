@@ -112,15 +112,32 @@ status 明确返回 `imageInputSupported:true`；页面在旧 Node 进程尚未�
 
 普通发送、排队和立即补充共用同一文本转换；队列存储完整原生输入，继续发送原样保留。历史仅在完整匹配已核实的普通文件模板时展示文件条目和正文，其他文本完整保留。队列编辑仅呈现请求正文，保存时保留原始文件前缀；编辑正文不重读附件文件。
 
+## 内置终端
+
+复用当前 Codex 客户端连接的 `process/spawn`、`process/writeStdin`、`process/resizePty` 和 `process/kill`，不创建模型回合。进程句柄在发送 spawn 前登记，输出与退出通知只由登记句柄消费。服务端选择登录 Shell，固定启用 PTY、`TERM=xterm-256color`，不接受浏览器提供命令或环境变量。已有会话使用原生只读查询取得的实际 cwd；项目草稿仅允许默认目录、已登记项目或已知历史目录，统一解析真实路径。
+
+终端由 Node 内存持有，按 threadId 与 canonical cwd 隔离。草稿首次创建会话后，通过 PATCH 将已有终端关联到同目录的新会话，保留原进程与渲染器。隐藏面板、切换会话和浏览器刷新不会关闭进程；显式关闭才调用 kill 并移除记录，自然退出保留输出。客户端连接断开后标记 disconnected；原生协议清理该连接所属进程，工作台保留已收到的输出，不恢复命令。
+
+每个终端保留最近 2 MiB 原始字节，分片使用独立单调序号；HTTP 返回同一次同步快照的元数据、分片与游标。SSE 只发送合并后的变化通知，浏览器串行拉取并去重。读取中收到通知会在完成后补读；游标已被裁剪时 reset 并回放现存尾部。xterm 与 fit 插件首次打开才动态加载，输出用 Uint8Array 写入，保留跨分片的 UTF-8 解码。输入与尺寸更新在同一终端内有序，失败和结果未知均不自动重放。
+
+前端按会话保存终端页签、选择与渲染器，底部面板可调高度，手机为输入框保留空间。终端内控制键交给 Shell，统一命令面板与终端开关快捷键保留全局行为。旧 Node 缺少 `terminalSupported:true` 时禁用入口。
+
 ## 浏览器接口
 
 所有错误返回 `{error: {message, code?, uncertain?}}`。`uncertain: true` 表示操作可能已被接收，需要读快照核对。
 
 | 路径 | 输入与结果 |
 | --- | --- |
-| `GET /api/status` | `{connected, server, workspace, imageInputSupported, fileReferenceInputSupported, models, defaults, account, requirements, error}`；模型含 `id`、`displayName`、`isDefault`、`defaultReasoningEffort`、`supportedReasoningEfforts`，account 只含登录存在性和是否需要 OpenAI 登录，requirements 只含可用审批策略与沙箱模式 |
+| `GET /api/status` | `{connected, server, workspace, imageInputSupported, fileReferenceInputSupported, terminalSupported, models, defaults, account, requirements, error}`；模型含 `id`、`displayName`、`isDefault`、`defaultReasoningEffort`、`supportedReasoningEfforts`，account 只含登录存在性和是否需要 OpenAI 登录，requirements 只含可用审批策略与沙箱模式 |
 | `GET /api/session?cwd=...` | 当前目录有效的 `{model, modelProvider, reasoningEffort, approvalPolicy, sandboxMode, serviceTier}`，只读、不创建或恢复会话 |
 | `POST /api/connect` | 重连已有实例，返回 status；不控制 Codex 生命周期 |
+| `GET /api/terminals?threadId=...&cwd=...` | `{scope:{threadId,cwd},terminals}`，返回 canonical 归属及该会话或项目草稿的工作台终端；元数据含 id、threadId、cwd、shell、status、cols、rows、lastSeq 及可选 exitCode/error |
+| `POST /api/terminals` | `{threadId?,cwd?,cols,rows}` → `201 {terminal}`；新建固定登录 Shell，失败响应可带 terminalId 供核对 |
+| `GET /api/terminals/:id?after=N` | `{terminal,chunks:[{seq,dataBase64}],oldestSeq,lastSeq,truncated}`；after 为最后已消费序号，缺省 0，truncated 时回放保留尾部 |
+| `POST /api/terminals/:id/write` | `{data}` → `{}`，UTF-8 输入；错误或结果未知不重放 |
+| `POST /api/terminals/:id/resize` | `{cols,rows}` → `{}`，更新 PTY 尺寸 |
+| `PATCH /api/terminals/:id` | `{threadId}` → `{terminal}`，仅将草稿终端关联到同 cwd 会话，同会话幂等 |
+| `DELETE /api/terminals/:id` | `{closed:true}`，结束并移除该登记终端；自然退出后也可显式移除 |
 | `GET /api/projects` | `{projects: [{path, name}]}`，按添加顺序返回已持久化项目 |
 | `POST /api/projects` | `{path}` → `{project: {path, name}}`；已存在绝对目录，canonical 去重，新条目 201、已有条目 200；保存失败不添加 |
 | `GET /api/directories?path=...&showHidden=1` | `{path, parent, entries: [{name, path}]}`；path 缺省为默认目录，返回 canonical 当前目录、上级（根目录为 null）及按名称排序的子目录；隐藏目录默认不显示 |
