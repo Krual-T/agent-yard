@@ -1,11 +1,20 @@
 ---
 type: Note
 title: "DARPA 调研与写作协作"
-description: "调研角色继承、通用与 DARPA 知识工具、模块待办及内容质量状态"
+description: "2026-10-23 远程 main 能力盘点：六类子智能体、六项 Skill 与报告写作入口；本人拟仅保留 researcher，本轮只定位功能"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: owner-benchmarking-scope-20261023
+    resource: conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060
+    author: human:tang-shaokun
+  - id: benchmarking-main-capabilities-20261023
+    resource: git://darpa_backend/49e8b632a035ccf11d247cc7c6183d309119c418/app/modules/agent/applications/benchmarking/assistants/main/definition.py
+    author: project:darpa
+  - id: benchmarking-main-ui-20261023
+    resource: git://darpa_fullstack/be5aee7b1fa499d4e03d3e1410593a1abc38e85f/frontend/lib/agent/applications.ts
+    author: project:darpa
   - id: owner-research-skill-copy-20261018
     resource: conversation://codex/01a14dcb-b6f8-7f20-84a3-3b3ebb19c73d
     author: human:tang-shaokun
@@ -74,6 +83,75 @@ sources:
 ---
 
 # DARPA 调研与写作协作
+
+## 本期范围与 main 能力盘点（2026-10-23）
+
+汤少坤要求按远程 `main` 盘点 benchmarking，计划减少子智能体，仅保留调研 researcher，去掉写作相关 Skill。随后明确说明：领导决定暂时不上这么多功能，本轮重点是定位能力，不开展评测。以上是本人的当前范围说明；下面的具体调整建议尚未实施。[本轮会话](conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060)
+
+本轮在 `fayu-dev-tsk` 抓取两仓 `origin/main`，初始后端基线为 `2b8507a9c936d9e351fb9eaa99b03949d87c4cb0`，前端及文档基线为 `2c5ccb104d463f8b18171ea30fda348071588538`。在 `/home/tsk/projects/worktrees/darpa/benchmarking-capability-audit/darpa_fullstack` 建立嵌套的两仓工作树，分支均为 `user/tangshaokun/benchmarking-capability-audit`，按该基线只读盘点。
+
+收尾时重新抓取，后端 `origin/main` 为 `49e8b632a035ccf11d247cc7c6183d309119c418`，前端及文档为 `be5aee7b1fa499d4e03d3e1410593a1abc38e85f`；新增差异仅涉及开发协作规则及开发用 Skill，本页涉及的业务源码相同。核对无未提交内容、保留材料、进程或容器占用后，已按先后端、后 fullstack 的顺序回收两个盘点工作树，分支和初始基线提交保留。本轮没有修改业务源码、配置和共享服务，未运行模型或评测。以下描述适用于收尾时的远程 main。
+
+### 当前子智能体
+
+主助手为 `benchmarking/default`。六类子智能体集中声明在后端 `app/modules/agent/applications/benchmarking/assistants/main/definition.py:48`；均为主助手直接委派的角色，配置没有规定必须逐个执行。
+
+| 子智能体 | 当前职责 | 根据本期范围建议 |
+| --- | --- | --- |
+| `benchmarking/researcher` | 检索知识库、查询项目与公告关联、阅读原文、核实事实和指标、整理数据与方向分析 | 保留 |
+| `builtin/synthesizer` | 综合多个方向的材料，交叉核对并生成调研报告 | 从 benchmarking 的委派列表移除，主助手负责回答所需的综合判断 |
+| `benchmarking/writer` | 根据已有材料撰写或修改完整正文，加载领域报告要求 | 从 benchmarking 的委派列表及应用注册入口移除 |
+| `builtin/data_analyst` | 数据处理、统计分析、生成数据图表 | 从 benchmarking 的委派列表移除 |
+| `builtin/diagram_designer` | 根据节点和关系生成 `.drawio` 与 PNG 结构图 | 从 benchmarking 的委派列表移除 |
+| `builtin/reviewer` | 检查正文结构、逻辑、事实、引用、图表和表达 | 从 benchmarking 的委派列表移除 |
+
+主助手自己已经具备三个 DARPA 知识工具、来源查询与引用检查、文件读取与写入、必要澄清以及子任务管理。研究者继承通用研究角色，追加相同的三个 DARPA 工具，并保留 `bash`、文件工具、引用工具和联网工具。联网搜索默认关闭，启用条件由 `use_search` 控制。主助手和研究者都能完成资料获取，现有 Prompt 已将整体安排、跨方向综合和最终交付交给主助手。
+
+综合、数据分析、绘图和审阅的内置角色也被 `general` 使用；通用 writer 同样有其他应用消费者。本期范围适合通过 benchmarking 的能力声明调整，共享角色与通用工具按各应用原有用途保留。
+
+### 当前 Skill
+
+整棵角色树涉及六项 Skill，主助手只直接加载其中三项。写作内容集中在领域 Skill 和角色 Prompt 中，当前没有独立的 `writing` Skill。
+
+| Skill | 当前加载角色 | 内容及处理建议 |
+| --- | --- | --- |
+| `research` | 主助手、researcher、synthesizer | 通用事实查证与系统调研，保留研究方法；其中仍有完整调研报告的交付说明 |
+| `document-reading-contract` | researcher | 文档定位、精读和证据提取，保留 |
+| `technology-project-analysis` | 主助手、writer | 同时包含项目发现、比较分析和报告交付；保留前两项，移除正式报告的路由与写作要求 |
+| `orchestrate-subagents` | 主助手 | 多方向依赖、并发、文件归属和核对方法；按简化协作范围建议移除，基础委派由共享 Prompt 提供 |
+| `data-viz` | data_analyst | 数据图表方法；随对应角色退出 benchmarking 的能力树 |
+| `diagram-design` | diagram_designer | 结构图制作方法；随对应角色退出 benchmarking 的能力树 |
+
+### 写作与交付的具体位置
+
+以下后端路径均位于 `app/modules/agent/`：
+
+| 位置 | 当前内容 | 需要处理的范围 |
+| --- | --- | --- |
+| `applications/benchmarking/assistants/main/definition.py:47` | 三项主助手 Skill、六类子智能体和工具列表 | 缩减本应用的委派范围，调整 Skill 选择 |
+| `applications/benchmarking/assistants/__init__.py:2` 与 `assistants/subagent/writer/` | 注册并导出应用 writer | 处理应用专属 writer 的注册和资源 |
+| `applications/benchmarking/assistants/main/prompts/zh.md:33` | 将正文交给审验专家 | 更新为主助手承担保留范围内的核对责任 |
+| `applications/benchmarking/skills/technology-project-analysis/zh/SKILL.md:23` | 调研答复、调研报告和专题分析报告的交付路由；第 39 行要求按写作职责组织正文 | 改为本期研究与分析范围 |
+| 同 Skill 的 `reference/research-report.md`、`reference/analysis-report.md` | 两类完整报告的写作要求 | 从本期领域 Skill 的有效资源与引用中移除；`project-discovery.md`、`comparative-analysis.md` 保留 |
+| `harness/skills/research/zh/SKILL.md:15` 与 `references/systematic-research.md:52` | 系统调研最终形成 `调研报告.md` | 属于共享研究方法；应用需要明确自身交付范围，避免把移除 writer 视为完整报告入口已全部关闭 |
+| `harness/assistants/builtin/researcher/prompts/zh.md:3`、`:63`、`:113` | 为后续综合、写作交回材料；最终交付归主助手 | 研究者仍可交回事实、判断、引用和中间文件；共享角色文案应按应用使用范围处理 |
+| `harness/prompts/shared/zh/working_with_user.md:23` 与 `output_format.md:73` | 用户要求正式正文时交付完整内容；包含报告导出示例 | 属于多个应用共用的指引，功能范围应在 benchmarking 内说明 |
+
+`technology-project-analysis/skill.yaml` 维护领域 Skill 版本；应用 `AGENTS.md` 和共享 Prompt 变更记录也是后续配置调整的直接维护位置。
+
+### 前端与执行范围
+
+前端 `frontend/lib/agent/applications.ts:19` 的 benchmarking 入口提供“寻找相关项目”“了解项目类型”“梳理可借鉴研究思路”三项建议。页面复用 `AgentChatPage`，本轮查到的入口文案没有单独的写作功能按钮。
+
+文件预览和下载属于共享工作区功能：`frontend/components/agent-chat/workspace-panel.tsx:315` 提供 Markdown、Word、PDF 下载，后端对应 `app/modules/agent/sessions/workspace/api.py:176`。移除写作角色后，这些文件功能继续存在；主助手的 `write`、`edit` 与研究者的文件和代码工具也继续可用。本期调整需要分别表达专业报告、图表制作的产品范围，以及研究过程的材料保存需求。
+
+“保留 researcher 一种角色”与“同时只执行一个 researcher”有两个不同配置含义。`subagents` 控制角色类型；`spawn_agent` 可以多次启动同一类型。共享 `SubagentLimitMiddleware` 按单次模型回复限制启动次数，默认值为 5；它没有表达整棵会话树最多只能有一个活动研究者。本轮先按角色类型盘点，未增加实例数量限制。
+
+`harness/assistants/manager.py:183` 在独立子任务启动与恢复时检查主助手当前允许的角色树。移除某类角色后，旧子任务再次执行会遇到角色不在允许范围的错误；已有历史消息的读取属于另外的流程。实施时需要核对本应用是否有需要继续执行的旧子任务，本轮没有查询或修改业务会话。
+
+Jarvis 的建议范围为：保留主助手的对标问答、项目发现、比较分析和引用表达；保留 researcher 的检索、阅读、核验及调研材料整理；暂停独立报告写作、独立综合成稿、统计图表、结构图和专门审阅角色。当前完成的是能力与位置盘点。
+
+## 2026-10-18 的实现与发布
 
 2026-10-18，汤少坤要求修复 benchmarking 研究者的工具缺失，并完成 Agent 模块 `TODOS.md` 全部事项、同步前端。当前实现采用应用研究者继承内置角色，通用与 DARPA 工具分别命名，Python 能力声明直接引用工具对象和角色定义类。此前“通用工具暂缓”已被本次明确要求替代。后端 `ba936aaf`、前端 `f9066402` 已验证并合入开发机各自的 `develop`，开发服务已更新且入口正常。随后按本人要求加入原有前后端 PR，并以 `f61ca9af`、`f9c72961` 推送中央远程；两个 PR 均待合并。Codeup、本地文案和统一飞书文档已同步，完整发布与发送结果见[PR 发布记录](../../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb) [实施验证](command://ssh/fayu-dev-tsk/2026-10-18-agent-knowledge-tools-implementation)
 
