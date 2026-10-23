@@ -10,6 +10,6 @@
 * [DARPA 提问与回答交互](clarification-ui.md) - 题内手写、选项与补充并存、提交恢复及界面部署记录
 * [DARPA 对话容量与上下文整理](context-memory.md) - 三分支交付：连续摘要、20,000 tokens用户原文、384000动态输出预算、双语Markdown与通用事件可见性
 * [DARPA Agent 评测与 Langfuse 平台](evaluation.md) - DARPA 单项目评测；保留两套 24 题与 Codex 复核，清除额外裁判和测试残留，按概览、逐题结果、复核依据阅读
-* [DARPA 平行对话：愿景、人物包与开发现状](persona.md) - 首批暂定组织图中的 8 位人物，18 位项目经理列为后续候选；人物研究与 soul 编写方法已整理，历任局长包待移出注册扫描目录归档
+* [DARPA 平行对话：愿景、人物包与开发现状](persona.md) - 八位组织图人物的画像、层级与历任归档已实现，独立安装包和工程门禁通过；真实咨询与摘要后的条件保持仍未通过，尚未集成更新服务
 * [DARPA 调研与写作协作](research-and-writing.md) - 调研角色继承、通用与 DARPA 知识工具、模块待办及内容质量状态
 * [DARPA Agent 模型配置与思考展示](thinking-model.md) - 模型调整已补入开发机 develop 并完成后端更新；写作用 Pro max，绘图用 GLM low，其余业务角色用 Flash max

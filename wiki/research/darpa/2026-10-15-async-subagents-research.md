@@ -261,7 +261,9 @@ Redis 事件游标可续传；超出保留范围时，获取 PostgreSQL 当前�
 
 ## 6. 实施记录
 
-当前开发主机为 `fayu-dev-tsk`，后端工作区为 `/home/tsk/projects/darpa-async-merge.JRE7Xp/backend`，前端工作区为 `/home/tsk/projects/worktrees/darpa/async-agent-messaging/darpa_fullstack`，任务分支均为 `dev/async-agent-messaging`。本机 `/home/Shaokun.Tang/Projects/darpa-async-agents.Cpqeli` 保留此前查阅副本。后端首阶段提交 `48c096a`、首次整合提交 `0c5a5a3`；前端首阶段提交 `bb2fff9`。后端已纳入 `3358511` 的研究、综合与写作角色、业务 Skill 和上下文更新；本轮继续整合开发机的容量显示和整理事件功能。
+2026-10-15 实施时，开发主机为 `fayu-dev-tsk`，后端工作区为 `/home/tsk/projects/darpa-async-merge.JRE7Xp/backend`，前端工作区为 `/home/tsk/projects/worktrees/darpa/async-agent-messaging/darpa_fullstack`，任务分支均为 `dev/async-agent-messaging`。当时本机 `/home/Shaokun.Tang/Projects/darpa-async-agents.Cpqeli` 保留此前查阅副本。后端首阶段提交 `48c096a`、首次整合提交 `0c5a5a3`；前端首阶段提交 `bb2fff9`。后端已纳入 `3358511` 的研究、综合与写作角色、业务 Skill 和上下文更新；本轮继续整合开发机的容量显示和整理事件功能。
+
+2026-10-23 回收更新：开发机上的 `darpa-async-merge.JRE7Xp` 等五份旧临时仓库及其压缩归档已按用户要求删除，具体对象与保留范围见[清理记录](../git-worktree/2026-10-22/2026-10-23-development-disk-audit.md)。上述路径保留为历史实施信息。
 
 最终已合入开发机前后端正式工作区的 `develop`：后端 `dc523b9476db698e0e452931b5a263b569cb48d9`，前端 `406ceda673267a4464f94e9e0ae8c7c2f809de0b`。
 

@@ -6,7 +6,7 @@ tags: [darpa, datgs, ragservice, lifekernel, git, worktree, docker, development]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T16:15:49+08:00
+  at: 2026-10-23T17:56:45+08:00
 sources:
   - id: development-disk-audit
     resource: command://ssh/fayu-dev-tsk/2026-10-23-datgs-worktree-cleanup
@@ -95,6 +95,8 @@ LifeKernel 的两个旧工作树在删除前均干净，HEAD 已进入本地 mai
 LifeKernel 在第二轮盘点时保留 `agents-web-chat`；第三轮收尾登记已变为 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/agents-projects` 与 `/home/Shaokun.Tang/Projects/worktrees/lifekernel/model-token-config`，由对应活跃任务管理，本次未清理。`harness-token-budgets` 在第二轮收尾期间完成交付并回收；14:55 核对其成果已进入本地 main，提交及来源分支保留于 `a4c7ebfb`，目录和 Git 工作树登记均已移除。
 
 开发机归档目录保存已回收的十一项 DARPA 主题材料。前两轮沿用各主题的 `darpa_backend/` 等子目录；本轮六个人物主题按 `fullstack/`、`backend/` 分仓保存。原报告、日志、运行材料、配置与未跟踪文件通过同一文件系统移动保存，没有进入 Git；`.test-impact` 内可能包含原路径引用，重放时按保留分支恢复源码并使用对应归档材料。
+
+17:34 按本次后续清理授权，已删除十个归档主题中的 `pytest-of-tsk` 临时测试目录，约 2.98 GiB。17:56 又按用户明确要求删除包含五份旧异步任务仓库的 `async-copies/repositories.tar.gz`，约 0.91 GiB，并回收空目录；五份副本的原目录也已确认不存在。归档剩余约 147 MiB，保留报告、patch、人物原件及诊断日志。副本来源、删除范围与最新磁盘结果见[开发机清理记录](2026-10-23-development-disk-audit.md)。
 
 ## 未提交现场的恢复与实际差异
 

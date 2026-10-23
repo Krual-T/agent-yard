@@ -1,12 +1,12 @@
 ---
 type: Audit
 title: Fayu 开发机磁盘占用与 DATGS 工作树回收
-description: 记录开发机容量与工作树回收，并核实旧工具、前端构建缓存、重复测试原件及历史日志的清理候选
+description: 记录开发机工作树回收及约 11.86 GiB 文件清理，说明旧异步任务仓库副本的来源与删除、系统日志权限及剩余 147 MiB 归档材料
 tags: [development, datgs, darpa, ragservice, worktree, disk, docker]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T16:54:05+08:00
+  at: 2026-10-23T17:56:45+08:00
 sources:
   - id: request
     resource: conversation://codex/01a16375-6c58-7563-ac44-f7b5e501c994
@@ -23,6 +23,12 @@ sources:
   - id: deletion-candidates
     resource: command://ssh/fayu-dev-tsk/2026-10-23-disk-deletion-candidates
     author: agent:jarvis
+  - id: disk-cleanup
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-approved-disk-cleanup
+    author: agent:jarvis
+  - id: async-copy-deletion
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-remove-async-copy-archive
+    author: agent:jarvis
 ---
 
 # Fayu 开发机磁盘占用与 DATGS 工作树回收
@@ -33,7 +39,13 @@ sources:
 
 ## 磁盘实测
 
-16:54:05 继续只读检查时，已用空间为 295,130,144,768 字节，可用 8,447,553,536 字节，约 **7.9 GiB**，使用率 **98%**。本次追加盘点没有删除开发机文件，期间仍有并发任务写入。
+**17:56:45 追加删除五份旧仓库的压缩包后：可用 18,449,047,552 字节，约 17.2 GiB；使用率 94%。** 本次删除对象的分配块累计 12,738,846,720 字节，约 **11.86 GiB**，包括工具旧版、构建缓存、重复 PPT、交付压缩包、归档中的 pytest 临时目录和五份旧异步任务仓库的压缩包。当前已用空间为 285,128,650,752 字节。
+
+17:34:42 前两批清理完成时可用约 17.4 GiB，删除对象累计约 10.95 GiB；17:56 追加删除的仓库压缩包占约 0.91 GiB。并发任务仍在写入，最新可用空间不等于此前可用空间加本次删除量。
+
+17:15:30 第一批删除前可用 7,506,104,320 字节，约 7.0 GiB、使用率 98%；17:15:31 第一批结束为 16,033,447,936 字节，约 14.9 GiB、使用率 95%。其余任务持续写入和回收，文件系统快照差值不全部归因于本次操作。
+
+16:54:05 只读盘点时，可用约 7.9 GiB、使用率 98%。用户随后授权执行清理，并明确允许删除交付压缩包。
 
 此前 16:15:49 的根文件系统为 `/dev/vda3`，ext4：
 
@@ -50,7 +62,7 @@ sources:
 
 ### 目录占用
 
-以下使用 `du -x -B1`，不跟随符号链接。项目总量来自清理期间的一次扫描，具体子目录存在包含关系；共享 uv 缓存和虚拟环境可能使用硬链接，分开扫描的结果也不能相加。项目目录曾观察到五个约 0.1–0.3 GiB 的 `darpa-async-*` 临时目录，随后复查时已由其他操作移除，没有算成本任务清理成果。
+以下是 15:43–16:15 的目录快照，后续删除情况见“追加清理”。使用 `du -x -B1`，不跟随符号链接；具体子目录存在包含关系，共享 uv 缓存和虚拟环境也可能使用硬链接，分开扫描的结果不能相加。项目目录曾观察到五个约 0.1–0.3 GiB 的 `darpa-async-*` 临时目录，随后复查时已由其他操作移除，没有算成本任务清理成果。
 
 | 目录 | 约占用 | 解释与本次处理 |
 | --- | ---: | --- |
@@ -96,15 +108,15 @@ Docker data root 为 `/var/lib/docker`，存储驱动 `overlay2`。完整 `docke
 
 当前 `tsk` 没有免密 sudo 权限，`/root`、其他用户家目录及 Docker 宿主机目录不能直接读取。Docker 卷与写入层已通过 API 得到总量，Docker JSON 日志和其他账号目录仍没有完整容量；本页不是全盘逐字节对账。`tsk` 可见的已删除但仍打开文件中，主要为一个约 33 MiB 的旧 VS Code 可执行文件，没有发现该账号持有的巨量已删除文件。
 
-后续完整归账需要管理员只读统计上述受限目录。实际回收优先判断旧日志、下载材料、过期工具版本和证据归档的保留需求；继续保留可复用的依赖下载缓存。工作树归档的 4.0 GiB 可在确认外部保存位置与恢复方式后迁出开发机。
+后续完整归账需要管理员只读统计上述受限目录。可复用的依赖下载缓存继续保留。工作树归档经本次删除 pytest 临时目录和旧仓库压缩包后剩余约 147 MiB，具体材料见后文。
 
-## 追加核实：可删除候选
+## 追加清理：约 11.86 GiB
 
-16:42–16:56，按用户“分析还有哪些可以删除”的请求继续只读检查。以下为候选清单，本轮尚未执行删除；容量为预计值，执行前仍需重查运行占用。共享 uv／pnpm 下载缓存继续保留。
+16:42–16:56 完成候选核实；用户随后要求清理，并明确“压缩包是可以删除的”。17:15–17:34 执行两批删除，清理前重新检查可见进程、打开文件、容器挂载及准确目标，清理后确认目标已移除、应保留对象仍存在。共享 uv／pnpm 下载缓存、运行中的工具版本、正式前端构建和活跃工作树均保留。
 
-### 优先处理：约 4.5 GiB
+### 已删除工具旧版与构建缓存：约 4.5 GiB
 
-| 对象 | 预计释放 | 已核实依据与删除范围 |
+| 对象 | 删除前占用 | 已核实依据与删除范围 |
 | --- | ---: | --- |
 | 四个闲置 VS Code Server 版本 | 2.60 GiB | 1.133.0、1.141.1、1.141.2、1.142.0；可见进程和打开文件均指向 1.143.0／1.143.1。只回收下表四个版本目录，保留全局扩展与用户数据 |
 | Codex 0.145.0 升级残留 | 0.34 GiB | `/home/tsk/.codex/cli-upgrade-20260905-tMhIeA/npm-stale-codex-0.145.0/`；当前 CLI 来自 `.npm-global`，App Server 来自独立的 0.156.0 releases。未发现旧包的进程、打开文件或已查用户启动入口引用；父目录中的 `config.toml` 备份保留 |
@@ -112,7 +124,7 @@ Docker data root 为 `/var/lib/docker`，存储驱动 `overlay2`。完整 `docke
 
 VS Code 目录均位于 `/home/tsk/.vscode-server/cli/servers/`：
 
-| 版本 | 可回收的目录名 |
+| 版本 | 已回收的目录名 |
 | --- | --- |
 | 1.133.0 | `Stable-a5b500951314efd502d07465bd138dfbd714a960` |
 | 1.141.1 | `Stable-7baac39ec3ca969dab74ac12c097f6a486e46593` |
@@ -121,31 +133,70 @@ VS Code 目录均位于 `/home/tsk/.vscode-server/cli/servers/`：
 
 运行中保留 `Stable-2d0b7506a36c1d6db9a466440131a8e01eab2289`（1.143.0）和 `Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7`（1.143.1）。删除旧版后，未来若用相应旧版客户端连接，该版服务端可能重新下载。
 
-### 已确认重复的测试原件：约 0.41 GiB
+### 已删除重复测试原件：约 0.41 GiB
 
 后端 `.test-impact/diagnosis-20261013-ppt/` 有两组 PPT 原件副本。逐文件 `cmp` 确认以下七份与同组 `production/source.pptx` 完全相同，均只有一个硬链接；未发现可见进程打开它们：
 
 - `75b282da-dc6d-406f-bd59-cb8d02e23983/`：`direct`、`memory4g`、`trace`、`file256m` 下各有一份 85,264,918 字节的 `source.pptx`。
 - `09834d33-5c32-450e-8fed-ab4ba3c78065/`：`direct`、`memory4g`、`trace` 下各有一份 32,021,613 字节的 `source.pptx`。
 
-这七份合计约 0.41 GiB，可保留每组 `production/source.pptx` 后去重。各实验的 JSONL、系统调用日志与转换结果仍是独立证据，继续保留；以后复现时从保留原件恢复相应实验路径。完整来源见[PPT 排障记录](../../darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)。加上上一组，已明确到对象的优先候选约 **4.9 GiB**。
+这七份合计约 0.41 GiB，已删除；每组 `production/source.pptx` 保留并在清理后确认存在。各实验的 JSONL、系统调用日志与转换结果继续保留；以后复现时从保留原件恢复相应实验路径。完整来源见[PPT 排障记录](../../darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)。
 
-### 需要保留策略或外部存档的对象
+### 已删除交付压缩包：约 3.04 GiB
+
+按用户明确授权删除 `/home/tsk/downloads/darpa-20261010/DARPA实际数据交付_2026-10-09.7z`，原文件为 3,267,913,026 字节；删除前核对路径、类型、文件大小与占用，删除后确认不存在。已解压的交付目录仍在，详见[交付包保存位置](../../darpa/2026-10-10-delivery-package-audit.md#保存位置)。未新建该压缩包的恢复副本。
+
+以上第一批删除六个目录、八个文件，分配块合计 8,567,373,824 字节，约 **7.98 GiB**。工具可按版本重新安装，构建缓存可以重新生成；PPT 可从保留原件恢复。
+
+### 归档中的 pytest 临时目录：已删除约 2.98 GiB
+
+归档的 `.test-impact/tmp/` 总计约 3.01 GiB，其中还混有诊断日志、wheel 和安装验证副本。实际只删除以下十个主题内的 `.test-impact/tmp/pytest-of-tsk/`，合计 3,194,626,048 字节，约 **2.98 GiB**：
+
+- `context-compact-pr/darpa_backend`、`workspace-canonical-paths/darpa_backend`、`persona-directors-middle/darpa_backend`、`persona-directors-modern/darpa_backend`。
+- `persona-director-souls-main/backend`、`persona-validation/backend`、`persona-director-souls-release/backend`、`persona-sample-packages/backend`、`persona-directors-early/backend`、`persona-context-memory/backend`。
+
+这些路径下只有 `pytest-N` 测试运行目录及 `pytest-current` 链接，包含测试临时 Git 仓库、fixture 和生成的资源包。例如 `test_large_resource_package_pr0/.../数据.bin` 是 33 MiB 的测试输入；正式测试入口 `scripts/test.sh` 将 `TMPDIR` 指向 `.test-impact/tmp`。
+
+部分应用 bundle 测试把临时目录设为 `0555`，首次普通删除留下约 52.8 MiB 的只读残留。确认全部残留目录仍属于 `tsk` 后，只给上述十个路径内部的目录补充属主写权限，再完成删除；未修改文件权限、外部目录或系统权限。十个目录全部移除，周边日志、报告、人物研究原件、patch 与 wheel 保留。pytest 临时目录可通过重新运行相应测试生成；当时保留的仓库压缩包已按后续授权删除，见下一节。
+
+### 五份旧异步任务仓库副本：已删除约 0.91 GiB
+
+用户明确要求删除五份仓库副本。17:56 删除 `/home/tsk/projects/darpa_fullstack/service/.run/worktree-archive-20261023/async-copies/repositories.tar.gz`，逻辑大小为 976,837,724 字节，分配块为 **976,846,848 字节，约 0.91 GiB**；随后移除空的 `async-copies/` 目录，未新建恢复副本。
+
+压缩包内为 `darpa-async-merge.JRE7Xp`、`darpa-async-validation.02fIbo`、`darpa-async-agents.EUcZ2I`、`darpa-async-final.MqS1Bx`、`darpa-async-check.jBmhc6` 五份旧临时仓库。[10 月 15 日异步子代理实施记录](../../darpa/2026-10-15-async-subagents-research.md#6-实施记录)明确记录使用其中的 `darpa-async-merge.JRE7Xp/backend`，任务分支为 `dev/async-agent-messaging`。压缩包中的 Git HEAD reflog 共读到五条 clone 来源记录，其中一条明确来自 `/home/tsk/projects/darpa_fullstack/darpa_backend`。这批副本与旧异步开发、整合和验证任务有关；源码、Git 对象及验证环境一起进入了归档。
+
+删除前已确认文件为 `tsk` 所有的普通文件、只有一个硬链接，路径未经过符号链接，可见打开文件检查无引用，文件本身不是挂载点。删除后确认压缩包及上述五个 `/home/tsk/projects/darpa-async-*` 原目录均不存在，DARPA 正式后端 Git 工作区仍有效。本轮没有删除正式仓库或分支。
+
+此前流式盘点显示，压缩包中的常规文件解压后合计约 1.76 GiB：`.test-impact` 约 0.96 GiB（含 `validation-venv`），Git 对象等约 284 MiB，源码及其他约 414 MiB，另有数据、pyc 和少量日志。包内源码现场和验证材料随整包删除。
+
+### 工作树归档剩余材料：约 147 MiB
+
+`/home/tsk/projects/darpa_fullstack/service/.run/worktree-archive-20261023/` 从 4,325,482,496 字节降为 **154,005,504 字节，约 147 MiB**。剩余内容如下：
+
+| 材料 | 占用与具体内容 | 当前处理 |
+| --- | --- | --- |
+| 人物研究原件 | Duncan 提名／听证会 PDF 与文本、`strategic-computing-1983.pdf`、NASA 历史材料、Ruina／Fields／Walker 等人物来源，分散于 early、middle、modern 和 director-research 主题 | 保留 |
+| 未提交现场与源码恢复材料 | `staged.patch`、`unstaged.patch`、`snapshot.txt`、原分支／HEAD／状态记录，及 ownership 未跟踪文档 | 保留；对应恢复分支仍在 |
+| 测试与排障证据 | pytest 报告、JSON／JSONL、连续对话与摘要失败证据、启动和安装诊断日志、少量数据与旧 wheel／安装验证副本 | 保留 |
+
+### 系统日志：已查保留设置，尚未删除
 
 | 对象 | 已测占用 | 判断 |
 | --- | ---: | --- |
 | `/var/log/messages-*` | 2.93 GiB | 已轮转日志；其中 `messages-20261018` 约 1.69 GiB、`messages-20261011` 约 1.01 GiB。文件为 root 所有、权限 600；由管理员按故障追溯保留期限删除或压缩。当前 `messages` 保留 |
 | `/var/log/journal/` 中含 `@` 的历史 journal 文件 | 3.84 GiB | 按文件分配块统计，另有约 0.16 GiB 活跃文件。建议由管理员通过 journal 原生 vacuum 按保留时长或容量处理；3.84 GiB 是历史文件总量，实际释放取决于保留范围 |
-| DARPA 交付压缩包 | 3.04 GiB | `/home/tsk/downloads/darpa-20261010/DARPA实际数据交付_2026-10-09.7z` 是原始交付包；已有解压和导入记录，尚未核实外部存档可恢复性。确认外部保存后才能删除本机包 |
-| 工作树回收归档 | 4.03 GiB | `service/.run/worktree-archive-20261023/`；含独有证据和 `async-copies/repositories.tar.gz`（约 0.91 GiB），需要先完成外部存档与恢复核验 |
 
-历史系统日志合计约 **6.77 GiB**，不代表建议全部清空。当前账号无免密 sudo，未改变日志保留配置或执行清理。
+已轮转的系统日志合计约 **6.77 GiB**。`/etc/logrotate.conf` 实际设置为 `weekly`、`rotate 8`，`compress` 未开启；`/etc/logrotate.d/syslog` 沿用该设置，轮转后通知 rsyslog。现有八份 messages 轮转文件符合配置，建议优先压缩已关闭的历史文件，保留诊断时间范围。
+
+journald 没有显式 `SystemMaxUse`／`MaxRetentionSec` 设置。可读取的 26 份 journal 文件覆盖 **2026-10-21 04:39:32 至 2026-10-23 17:27:08**；其余系统文件只能读取元数据，全部历史文件的最后修改日期均为 10 月 21–23 日。当前建议保留这些近期记录；如后续确需限制容量，由管理员用 journal 原生 vacuum 处理历史文件。8,323 条日志来自 `datgs-nanwang-api.service`、优先级为 info；统计范围限于当前账号可读的最近一万条。
+
+权限检查为：`tsk` 不在管理员／systemd-journal 组，`sudo -n -l` 返回需要密码；messages 为 root 所有、权限 600，journal 文件为 root 所有、权限 640，目录没有 `tsk` 写权限。系统日志与现有保留配置尚未修改。
 
 Langfuse 的 `4.59.0-evaluation-1` 在当前 `web/LOCAL_BUILD.md` 中明确作为回滚镜像，继续保留；运行中为 `4.59.0-evaluation-2`。更旧的 `4.59.0-reasoning-1` 没有容器引用，可作为后续镜像整理候选，独占层约 0.34 GiB；其标称总大小包含共享层，不应全计入释放量。按需 sandbox 镜像与共享构建缓存暂不列入优先清理。
 
 ### 测试目录的容量口径
 
-单独扫描后端 `.test-impact/` 约为 6.85 GiB；与此前项目合并扫描中的 2.7 GiB 不同，主要受扫描顺序和跨目录硬链接去重影响。`darpa-readiness-20261010/` 单独显示约 4.36 GiB，其中单链接文件约 0.13 GiB；[交付审计记录](../../darpa/2026-10-10-delivery-package-audit.md)明确说明大批原件与正式交付目录共用硬链接，删除测试路径不会释放仍被交付目录引用的原件。
+删除 PPT 副本之前，单独扫描后端 `.test-impact/` 约为 6.85 GiB；与此前项目合并扫描中的 2.7 GiB 不同，主要受扫描顺序和跨目录硬链接去重影响。`darpa-readiness-20261010/` 单独显示约 4.36 GiB，其中单链接文件约 0.13 GiB；[交付审计记录](../../darpa/2026-10-10-delivery-package-audit.md)明确说明大批原件与正式交付目录共用硬链接，删除测试路径不会释放仍被交付目录引用的原件。
 
 `data-loading-performance-20261022`、当天新增 PDF 对比与线性化材料关联仍在进行的任务；其他 JSONL、测试报告与排障结果也有 Wiki 引用。除上面已逐文件核实的 PPT 副本外，未把整个 `.test-impact/` 认定为可删缓存。
 

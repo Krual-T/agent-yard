@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 复用运行中的 Codex 提供 Web 对话；项目、原有历史、分页与标题工具已接入，浏览器实测和任务调度待推进
+- [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 八位组织图人物的画像、层级与历任归档已实现，独立安装包和工程门禁通过；真实咨询与摘要后的条件保持仍未通过，尚未集成更新服务
 - [Worktree 回收盘点与开发规则执行链路](wiki/research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md) — 盘点 DARPA、DATGS、RAG 与 LifeKernel 工作树，记录回收与恢复入口，核实 AGENTS、Skill、Hook 和 Docker 开发规则的执行链路
-- [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 首批暂定组织图中的 8 位人物，18 位项目经理列为后续候选；人物研究与 soul 编写方法已整理，历任局长包待移出注册扫描目录归档
 - [DARPA 资料与文件读取性能：盘点、修复与验证](wiki/research/darpa/2026-10-22-file-loading-performance/调研报告.md) — 修复资料卡片读放大、文件重复传输、转换重复计算与历史全量扫描；记录真实文件及协议验证和开发环境交付状态
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
