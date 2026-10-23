@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Agent 角色边界、工具展示与材料阅读器；2026-10-23 附件上传无反馈排查：前端未挂载 Toaster，实际请求响应待确认"
+description: "Agent 角色边界、工具展示与材料阅读器；2026-10-23 Toaster 修复已提 PR，日志确认附件请求返回 400，具体拒绝原因待响应正文确认"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: attachment-toast-fix-pr-20261023
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/36
+    author: process:codex
   - id: owner-attachment-upload-symptom-20261023
     resource: conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060
     author: human:tang-shaokun
@@ -228,9 +231,11 @@ sources:
 
 汤少坤反馈选择附件后没有任何反应，文件后缀“应该是 `.md`”，要求由子智能体排查。[本轮会话](conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060)
 
-子智能体核对远程 main 及运行环境，确认 `frontend/hooks/use-agent-chat.ts` 在上传失败时调用 `toast.error()`；`frontend/components/ui/sonner.tsx` 定义了 `Toaster`，全站却没有挂载该组件。因此上传失败的提示不可见，最小修复点是 `frontend/app/providers.tsx` 的全局 Provider。普通 UTF-8 Markdown 已通过后端内容校验，前后端 multipart 字段也一致。[排查记录](command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis)
+子智能体确认 `frontend/hooks/use-agent-chat.ts` 在上传失败时调用 `toast.error()`，全局 Provider 缺少 `Toaster` 导致错误提示不可见。已在 `frontend/app/providers.tsx` 挂载现有组件，提交 `577ed612`，通过 `yx` 创建 [前端 PR #36](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/36)，目标为 `main@be5aee7b`。ESLint、完整 TypeScript 检查及真实 Providers 渲染通过；尚未合并或更新共享服务。
 
-本次具体失败原因仍待确认：现有允许读取的日志没有这次请求，尚缺浏览器是否发出 `POST /api/agent/attachments`、状态码及响应体。本轮只诊断，未修改前端或服务。
+经本人授权读取运行进程持有的日志，确认 22:20:08 和 22:20:16 两次 `POST /api/agent/attachments` 返回 HTTP 400，均非本轮子智能体的诊断请求；附件表没有本轮新增记录。日志没有保存 400 响应正文，具体拒绝原因仍待对应请求的 `detail` 确认，当前也没有可连接的浏览器。
+
+普通 UTF-8 Markdown 已通过后端内容校验；正式前端请求函数经过真实 HTTP multipart 解析，文件字段、文件名和 boundary 正确，错误响应可由前端异常对象保留。后端实际限制为单文件 10 MiB、每批 3 个；当前前端日志没有代理超限记录。上述证据与 PR #36 的提示修复均已确认，本次上传被拒绝的具体条件尚未确认。[排查记录](command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis)
 
 ### 对话与工作区八项 UI 优化（2026-10-21）
 
