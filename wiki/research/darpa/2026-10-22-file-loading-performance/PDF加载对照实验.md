@@ -157,6 +157,8 @@ sources:
 | [fullstack #33](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/33) | `7c2ad8c51cae133eb15a5622afbc87dbe40bd404` | `a537feaed7ac9a2b34b6e3f0ebcb7268309fa762` | `0dbb3304f71403f9cfbce5fefac266cf450cc845` |
 | [backend #55](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/55) | `de38db3236b62977202a69c3d2fa560249eaca50` | `5b0bd6d653b894c9b089f869e7998d149fac635a` | `836530acd4f84361e53263edc91210357dd8e42a` |
 
-创建后读回两项 PR，目标均为 `main`，状态均为 `TO_BE_MERGED`，平台冲突检查为 `NO_CONFLICT`；远端来源提交与上表一致。本会话没有调用合并。`merge-tree --write-tree` 只证明普通合并没有文本冲突，当前合并结果未重新运行测试；既有源分支结果的证明范围保持原样。前后端需要配套合入。
+创建后读回两项 PR，目标均为 `main`，当时状态均为 `TO_BE_MERGED`，平台冲突检查为 `NO_CONFLICT`；远端来源提交与上表一致。本会话没有调用合并。`merge-tree --write-tree` 只证明普通合并没有文本冲突，合并结果未重新运行测试；既有源分支结果的证明范围保持原样。
 
-开发服务尚未更新。主后端 `develop` 保留未完成的 cherry-pick，以及容器文档依赖和共享评测脚本挂载的集成现场；这些容器修改没有进入上述 PR。主 fullstack 的软件源说明也保留未提交修改。两仓任务工作树及主题分支保留，供 PR 审阅与后续修订。
+PR 交付时没有更新开发服务。主后端 `develop` 保留未完成的 cherry-pick，以及容器文档依赖和共享评测脚本挂载的集成现场；这些容器修改没有进入上述 PR。主 fullstack 的软件源说明也保留未提交修改。两仓任务工作树及主题分支保留，供 PR 审阅与后续修订。
+
+同日用户告知已经合并，随后读取平台状态和最新远端代码确认：前端 #33 与后端 #55 均为 `MERGED`，合并提交分别为 `07a56ee0111fed4ec3a8fd5d6ec06d5b67721561`、`e2ff9904c0735b16964cfc14b852df7ffc4c87dd`。核对时 fullstack `main` 为 `2c5ccb104d463f8b18171ea30fda348071588538`，backend `main` 为 `2b8507a9c936d9e351fb9eaa99b03949d87c4cb0`；均包含本次来源提交。实际代码保留首个 64 KiB Range 请求、按需读取、ETag/If-Range 保护，工作区与知识库预览已接入按源版本缓存的选择性线性化。本轮仅作只读核对，没有重新运行测试或部署；具体环境是否生效仍取决于其运行的前后端版本。
