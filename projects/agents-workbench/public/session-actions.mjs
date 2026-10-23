@@ -138,7 +138,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     const version = ++queueVersion, rootVersion = generation;
     queueLoading = true; queueLoaded = true;
     try {
-      const query = new URLSearchParams({ limit: '100' }); if (more) query.set('cursor', queueCursor);
+      const query = new URLSearchParams({ limit: '5' }); if (more) query.set('cursor', queueCursor);
       const result = await api(`${endpoint(id)}?${query}`, { signal: controller.signal });
       if (controller.signal.aborted || version !== queueVersion || rootVersion !== generation) return;
       queue = more ? [...new Map([...queue, ...(result.data || [])].map(item => [item.id, item])).values()] : result.data || [];

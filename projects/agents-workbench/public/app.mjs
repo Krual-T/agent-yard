@@ -3,6 +3,7 @@ import DOMPurify from '/vendor/purify.js';
 import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
+import { createAttachments } from './attachments.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -50,6 +51,7 @@ const uncertainPlans = new Set();
 let navigation = null;
 let fileBrowser = null;
 let sessionActions = null;
+let attachments = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -215,7 +217,7 @@ function updateControls() {
   const active = state && activeTurn(state);
   const ready = status.connected && streamConnected && !loading && !busy;
   const configured = Boolean(selectedId) || sessionReady();
-  $('send').disabled = !ready || !configured || !$('prompt').value.trim();
+  $('send').disabled = !ready || !configured || Boolean(attachments?.pending()) || (!$('prompt').value.trim() && !attachments?.hasImages());
   $('send').classList.toggle('steer', Boolean(active));
   $('send').setAttribute('aria-label', active ? '补充当前任务要求' : '发送消息');
   $('send-icon').textContent = active ? '↳' : '↑';
@@ -253,6 +255,7 @@ function updateControls() {
   syncHistoryRefresh();
   fileBrowser?.syncContext();
   sessionActions?.syncContext();
+  attachments?.syncContext();
 }
 
 function sessionReady() {
@@ -484,7 +487,10 @@ function renderTurn(turn, view) {
     if (view.element.children[position] !== itemView.element) view.element.insertBefore(itemView.element, view.element.children[position] || view.result);
     position++;
     if (itemView.revision === item.revision) continue;
-    if (item.type === 'userMessage') itemView.content.textContent = itemText(item);
+    if (item.type === 'userMessage') {
+      if (attachments) attachments.renderMessage(itemView.content, item);
+      else itemView.content.textContent = itemText(item);
+    }
     else if (item.type === 'agentMessage' || item.type === 'plan') {
       markdown(itemView.content, itemText(item));
       if (item.type === 'plan' && (item._complete || turn.status === 'completed')) {
@@ -956,6 +962,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
       storageSet(draftKey(thread.id), draft);
       movedDraft = true;
     }
+    attachments?.carry(sourceDraft, thread.id, { move: shouldSelect });
   }
   // Selection and its draft restore happen synchronously before the history
   // read. Keep subsequent edits attached to that thread across the await.
@@ -975,8 +982,9 @@ async function send(event) {
   if (busy || loading || !status.connected || !streamConnected || composing) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
-  if (!text) return;
-  if (sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
+  const imageSnapshot = attachments?.snapshot();
+  if (attachments?.pending() || (!text && !imageSnapshot?.items.length)) return;
+  if (!imageSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
   const submission = sessionActions?.submission() || {};
   saveDraft();
   stopHistoryRefresh(true);
@@ -995,7 +1003,10 @@ async function send(event) {
     const path = `/api/threads/${encodeURIComponent(target.id)}/${turn ? submission.queued ? 'queue' : 'steer' : 'turns'}`;
     const clientUserMessageId = crypto.randomUUID();
     const settingsRevision = target.settingsRevision;
-    const result = await api(path, { body: turn ? submission.queued ? { text, clientUserMessageId } : { text, turnId: turn.id, clientUserMessageId } : { text, clientUserMessageId, ...(submission.mode ? { mode: submission.mode } : {}) } });
+    const imageInput = imageSnapshot?.items.length ? { images: imageSnapshot.items.map(item => item.dataUrl) } : {};
+    const result = await api(path, { body: { text, clientUserMessageId, ...imageInput,
+      ...(turn && !submission.queued ? { turnId: turn.id } : {}), ...(!turn && submission.mode ? { mode: submission.mode } : {}) } });
+    if (imageSnapshot) attachments?.clear(imageSnapshot);
     if (!turn || !submission.queued) target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
@@ -1332,6 +1343,11 @@ sessionActions = createSessionActions({
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
   applyTurn: (id, result) => { if (state?.id === id) { applyEvent(state, { method: 'turn/started', params: { threadId: id, turn: result.turn } }); scheduleRender(true); } queueListRefresh(); },
+});
+attachments = createAttachments({
+  $, showNotice, onChange: updateControls,
+  context: () => ({ key: draftId(), cwd: state?.thread?.cwd || selectedProject || defaultCwd, busy, loading }),
+  openLocal: path => fileBrowser?.openFile(path),
 });
 connectEvents();
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);

@@ -1,0 +1,300 @@
+const MAX_IMAGES = 8;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
+const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function dataImage(value) {
+  if (typeof value !== 'string') return null;
+  const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(value);
+  return match && match[2].length % 4 !== 1 ? { type: match[1].toLowerCase(), url: value } : null;
+}
+
+function imageName(type, index) {
+  return `图片 ${index + 1}.${type === 'image/jpeg' ? 'jpg' : type.split('/')[1]}`;
+}
+
+export function createAttachments({ $, context, onChange, showNotice, openLocal }) {
+  const drafts = new Map();
+  let scope, cwd, pickerScope, previewId, dragDepth = 0;
+  const currentKey = () => String(context().key || '');
+  const itemsFor = key => drafts.get(key) || [];
+  const editable = () => !context().loading;
+
+  function rowsFor(key) {
+    let bytes = 0;
+    return itemsFor(key).map((item, index) => {
+      let error = item.error;
+      if (!IMAGE_TYPES.has(item.type)) error = '仅支持 PNG、JPEG、GIF、WebP 图片';
+      else if (item.size > MAX_IMAGE_BYTES) error = '图片超过 5 MiB，请移除后重新选择';
+      else if (index >= MAX_IMAGES) error = '最多附带 8 张图片，请移除多余图片';
+      else if (bytes + item.size > MAX_TOTAL_BYTES) error = '图片合计超过 10 MiB，请移除部分图片';
+      else bytes += item.size;
+      return { item, error };
+    });
+  }
+
+  function resetPreview() {
+    previewId = null;
+    $('attachment-preview-image').removeAttribute('src');
+    $('attachment-download').removeAttribute('href');
+    $('attachment-download').removeAttribute('download');
+  }
+
+  function closePreview() {
+    if ($('attachment-preview').open) $('attachment-preview').close();
+    resetPreview();
+  }
+
+  function openPreview(source, name, id) {
+    previewId = id;
+    $('attachment-preview-title').textContent = name;
+    $('attachment-preview-image').alt = name;
+    $('attachment-preview-image').src = source;
+    $('attachment-download').href = source;
+    $('attachment-download').download = name;
+    $('attachment-download').textContent = '下载图片';
+    if (!$('attachment-preview').open) $('attachment-preview').showModal();
+  }
+
+  function syncControls() {
+    $('attach-images').disabled = !editable();
+    $('image-input').disabled = !editable();
+    for (const button of $('composer-attachments').querySelectorAll('.attachment-remove')) button.disabled = !editable();
+  }
+
+  function render() {
+    const rows = rowsFor(currentKey());
+    $('composer-attachments').hidden = !rows.length;
+    $('composer-attachments').replaceChildren(...rows.map(({ item, error }) => {
+      const entry = node('div', 'composer-attachment');
+      entry.setAttribute('role', 'listitem');
+      entry.dataset.attachmentId = item.id;
+      entry.dataset.attachmentName = item.name;
+      entry.dataset.attachmentState = error ? 'error' : item.status;
+      const preview = node('button', 'attachment-image-button');
+      preview.type = 'button'; preview.title = error || item.name;
+      preview.setAttribute('aria-label', `查看图片 ${item.name}`);
+      preview.disabled = Boolean(error) || item.status !== 'ready';
+      if (!error && item.previewUrl) {
+        const image = node('img', 'attachment-thumbnail');
+        image.src = item.previewUrl; image.alt = item.name; image.decoding = 'async';
+        preview.append(image);
+      }
+      if (error || item.status !== 'ready') {
+        const status = node('span', 'attachment-status', error || '正在读取…');
+        status.setAttribute('role', 'status'); preview.append(status);
+      }
+      preview.addEventListener('click', () => openPreview(item.previewUrl, item.name, item.id));
+      const remove = node('button', 'attachment-remove', '×');
+      remove.type = 'button'; remove.disabled = !editable();
+      remove.title = `移除图片 ${item.name}`; remove.setAttribute('aria-label', remove.title);
+      const targetKey = currentKey();
+      remove.addEventListener('click', () => removeItem(targetKey, item));
+      const caption = node('span', 'attachment-name', item.name); caption.title = item.name;
+      entry.append(preview, remove, caption); return entry;
+    }));
+    syncControls();
+  }
+
+  function changed() { render(); onChange?.(); }
+
+  function revoke(item) {
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    item.previewUrl = null;
+  }
+
+  function disposeUnused(item) {
+    if ([...drafts.values()].some(items => items.some(candidate => candidate.id === item.id))) return;
+    item.disposed = true;
+    item.reader?.abort();
+    if (item.image) { item.image.onload = null; item.image.onerror = null; item.image.removeAttribute('src'); }
+    item.reader = null; item.image = null; item.file = null; item.dataUrl = null;
+    revoke(item);
+    if (previewId === item.id) closePreview();
+  }
+
+  function read(item) {
+    if (item.status !== 'new') return;
+    item.status = 'loading';
+    let readDone = false, imageDone = false;
+    const failed = () => {
+      if (item.disposed || item.status !== 'loading') return;
+      item.status = 'error'; item.error = '图片无法读取，请移除后重新选择';
+      item.dataUrl = null; item.reader?.abort(); revoke(item); changed();
+    };
+    const finish = () => {
+      if (item.disposed || item.status !== 'loading' || !readDone || !imageDone) return;
+      item.status = 'ready'; item.reader = null; item.image = null; changed();
+    };
+    try {
+      item.previewUrl = URL.createObjectURL(item.file);
+      const image = new Image(); item.image = image;
+      image.onload = () => {
+        if (!image.naturalWidth || !image.naturalHeight) { failed(); return; }
+        imageDone = true; finish();
+      };
+      image.onerror = failed;
+      const reader = new FileReader(); item.reader = reader;
+      reader.onload = () => {
+        if (item.disposed || item.status !== 'loading') return;
+        if (!dataImage(reader.result)) { failed(); return; }
+        item.dataUrl = reader.result; readDone = true; finish();
+      };
+      reader.onerror = failed; reader.onabort = failed;
+      image.src = item.previewUrl;
+      reader.readAsDataURL(item.file);
+    } catch { failed(); }
+  }
+
+  function startEligible(key) {
+    for (const { item, error } of rowsFor(key)) if (!error) read(item);
+  }
+
+  function removeItem(key, item) {
+    if (!editable() || key !== currentKey()) return;
+    const remaining = itemsFor(key).filter(candidate => candidate.id !== item.id);
+    if (remaining.length) drafts.set(key, remaining); else drafts.delete(key);
+    disposeUnused(item); startEligible(key); changed();
+  }
+
+  function addFiles(files, key) {
+    const entries = [...files].map(file => ({
+      id: crypto.randomUUID(), file, name: file.name || '粘贴的图片', type: file.type.toLowerCase(), size: file.size,
+      status: 'new', dataUrl: null, previewUrl: null, error: '', disposed: false,
+    }));
+    if (!entries.length) return;
+    drafts.set(key, [...itemsFor(key), ...entries]);
+    startEligible(key); changed();
+    if (currentKey() === key) $('prompt').focus();
+  }
+
+  function syncContext() {
+    const current = context(), key = currentKey();
+    const changed = scope !== key;
+    if (changed || cwd !== current.cwd) {
+      closePreview(); dragDepth = 0; $('composer').classList.remove('is-dragging-images');
+    }
+    scope = key; cwd = current.cwd;
+    if (changed) render(); else syncControls();
+  }
+
+  function snapshot() {
+    const key = currentKey();
+    return { scope: key, items: rowsFor(key).filter(({ item, error }) => !error && item.status === 'ready').map(({ item }) => ({
+      id: item.id, dataUrl: item.dataUrl, name: item.name, type: item.type, size: item.size,
+    })) };
+  }
+
+  function carry(sourceKey, targetKey, { move = false } = {}) {
+    if (sourceKey === targetKey || !itemsFor(sourceKey).length) return;
+    drafts.set(targetKey, [...new Map([...itemsFor(targetKey), ...itemsFor(sourceKey)].map(item => [item.id, item])).values()]);
+    if (move) drafts.delete(sourceKey);
+    startEligible(targetKey); changed();
+  }
+
+  function clear(sent) {
+    const ids = new Set((sent?.items || []).map(item => item.id));
+    const removed = new Set();
+    for (const [key, items] of drafts) {
+      const remaining = items.filter(item => { if (!ids.has(item.id)) return true; removed.add(item); return false; });
+      if (remaining.length) drafts.set(key, remaining); else drafts.delete(key);
+    }
+    for (const item of removed) disposeUnused(item);
+    for (const key of drafts.keys()) startEligible(key);
+    if (removed.size) changed();
+  }
+
+  function renderMessage(element, item) {
+    const content = item.content || [];
+    const text = content.filter(part => part.type === 'text').map(part => part.text).join('\n');
+    const images = content.filter(part => part.type === 'image' || part.type === 'localImage');
+    element.replaceChildren();
+    if (images.length) {
+      const gallery = node('div', 'message-images');
+      images.forEach((part, index) => {
+        const source = part.type === 'image' ? dataImage(part.url) : null;
+        if (source) {
+          const name = imageName(source.type, index);
+          const button = node('button', 'message-image-button'); button.type = 'button'; button.title = '预览图片';
+          button.setAttribute('aria-label', `查看图片 ${name}`);
+          const image = node('img', 'message-attachment-image'); image.src = source.url; image.alt = name; image.loading = 'lazy'; image.decoding = 'async';
+          image.addEventListener('error', () => { button.classList.add('message-image-error'); button.replaceChildren(node('span', '', '图片无法显示')); });
+          button.append(image); button.addEventListener('click', () => openPreview(source.url, name, `message:${item.id}:${index}`));
+          gallery.append(button);
+        } else if (part.type === 'localImage' && typeof part.path === 'string' && part.path) {
+          const button = node('button', 'message-image-reference', `图片：${part.path.split('/').at(-1) || part.path}`);
+          button.type = 'button'; button.title = part.path;
+          button.addEventListener('click', () => openLocal?.(part.path)); gallery.append(button);
+        } else gallery.append(node('span', 'message-image-reference', '图片附件'));
+      });
+      element.append(gallery);
+    }
+    if (text || !images.length) element.append(node('div', 'message-user-text', text));
+  }
+
+  $('attach-images').addEventListener('click', () => {
+    if (!editable()) return;
+    pickerScope = currentKey(); $('image-input').click();
+  });
+  $('image-input').addEventListener('change', () => {
+    const target = pickerScope ?? currentKey(); pickerScope = undefined;
+    const files = [...($('image-input').files || [])]; $('image-input').value = '';
+    addFiles(files, target);
+  });
+  $('prompt').addEventListener('paste', event => {
+    const files = [...(event.clipboardData?.files || [])].filter(file => file.type.startsWith('image/'));
+    if (!files.length) return;
+    event.preventDefault();
+    const text = event.clipboardData.getData('text/plain');
+    if (text) {
+      const prompt = $('prompt'); prompt.setRangeText(text, prompt.selectionStart, prompt.selectionEnd, 'end');
+      prompt.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (!editable()) { showNotice?.('正在同步对话，请稍后添加图片。'); return; }
+    addFiles(files, currentKey());
+  });
+  const draggingFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
+  $('composer').addEventListener('dragenter', event => {
+    if (!draggingFiles(event)) return;
+    event.preventDefault(); dragDepth++;
+    if (editable()) $('composer').classList.add('is-dragging-images');
+  });
+  $('composer').addEventListener('dragover', event => {
+    if (!draggingFiles(event)) return;
+    event.preventDefault(); event.dataTransfer.dropEffect = editable() ? 'copy' : 'none';
+  });
+  $('composer').addEventListener('dragleave', event => {
+    if (!draggingFiles(event)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) $('composer').classList.remove('is-dragging-images');
+  });
+  $('composer').addEventListener('drop', event => {
+    const files = [...(event.dataTransfer?.files || [])];
+    if (!files.length) return;
+    event.preventDefault(); dragDepth = 0; $('composer').classList.remove('is-dragging-images');
+    if (!editable()) { showNotice?.('正在同步对话，请稍后添加图片。'); return; }
+    addFiles(files, currentKey());
+  });
+  $('attachment-preview-close').addEventListener('click', closePreview);
+  $('attachment-preview').addEventListener('close', resetPreview);
+  $('attachment-preview-image').addEventListener('error', () => {
+    if ($('attachment-preview').open && $('attachment-preview-image').getAttribute('src')) $('attachment-preview-title').textContent = '图片无法显示，可下载后查看';
+  });
+  window.addEventListener('beforeunload', event => {
+    if (![...drafts.values()].some(items => items.length)) return;
+    event.preventDefault(); event.returnValue = '';
+  });
+
+  return {
+    syncContext, snapshot, carry, clear, renderMessage,
+    pending: () => rowsFor(currentKey()).some(({ item, error }) => Boolean(error) || item.status !== 'ready'),
+    hasImages: () => itemsFor(currentKey()).length > 0,
+  };
+}

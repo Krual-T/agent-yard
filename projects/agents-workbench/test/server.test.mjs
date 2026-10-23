@@ -753,7 +753,7 @@ test('initialization and restart snapshots use summary turns and bounded item pa
     { threadId: owned.id, limit: 20, sortDirection: 'desc', itemsView: 'summary', cursor: 'older' },
   ]);
   assert.deepEqual(h.fake.calls('thread/items/list').map(call => call.params), ['t2', 't3', 't1'].map(turnId => ({
-    threadId: owned.id, turnId, limit: 60, sortDirection: 'desc',
+    threadId: owned.id, turnId, limit: 5, sortDirection: 'desc',
   })));
 });
 
@@ -1019,7 +1019,7 @@ test('tool previews are capped while paged details retrieve Codex-saved output o
   const preview = snapshot.value.turns[0].items[0];
   assert.equal(preview.aggregatedOutput, output.slice(-20_000));
   assert.equal(preview.outputTruncated, true);
-  assert.deepEqual(h.fake.calls('thread/items/list').map(call => call.params), [{ threadId: owned.id, turnId: turn.id, limit: 60, sortDirection: 'desc' }]);
+  assert.deepEqual(h.fake.calls('thread/items/list').map(call => call.params), [{ threadId: owned.id, turnId: turn.id, limit: 5, sortDirection: 'desc' }]);
   h.fake.send({ method: 'item/completed', params: { threadId: owned.id, turnId: turn.id, item: command, completedAtMs: 1_700_000_000_001 } });
   h.fake.send({ method: 'turn/completed', params: { threadId: owned.id, turn } });
   const itemEvent = await stream.waitFor(event => event.method === 'item/completed');
@@ -1043,29 +1043,31 @@ test('tool previews are capped while paged details retrieve Codex-saved output o
   assert.equal(complete.value.text, output);
   assert.equal((await h.api(`/api/threads/${owned.id}/items/${command.id}/output`)).status, 400);
   assert.equal((await h.api(`/api/threads/${owned.id}/items/missing/output?turnId=${turn.id}`)).status, 404);
-  assert.ok(h.fake.calls('thread/items/list').every(call => call.params.threadId === owned.id && call.params.turnId === turn.id));
+  assert.ok(h.fake.calls('thread/items/list').every(call => call.params.threadId === owned.id && call.params.turnId === turn.id && call.params.limit === 5));
 });
 
-test('a long turn loads its newest sixty items and exposes older pages in chronological order', async t => {
+test('a long turn loads its newest five items and exposes older pages in chronological order', async t => {
   const h = await fixture(t);
   const owned = await h.create();
   const items = Array.from({ length: 121 }, (_, index) => agentItem(`item-${index}`, `message ${index}`));
   const turn = fixtureTurn('long-turn', items);
   h.fake.threads.get(owned.id).turns = [turn];
-  h.fake.handlers.set('thread/items/list', params => ({
-    data: (params.cursor === 'older-items' ? items.slice(1, 61) : items.slice(61)).map(item => itemEntry(turn.id, item)).reverse(),
-    nextCursor: params.cursor === 'older-items' ? 'oldest-item' : 'older-items', backwardsCursor: null,
-  }));
+  h.fake.handlers.set('thread/items/list', params => {
+    const offset = Number(params.cursor?.slice('items:'.length) || 0);
+    const end = offset + params.limit;
+    return { data: items.toReversed().slice(offset, end).map(item => itemEntry(turn.id, item)),
+      nextCursor: end < items.length ? `items:${end}` : null, backwardsCursor: null };
+  });
   const snapshot = await h.api(`/api/threads/${owned.id}`);
-  assert.equal(snapshot.value.turns[0].items.length, 60);
-  assert.deepEqual(snapshot.value.turns[0].items.map(item => item.id), items.slice(61).map(item => item.id));
-  assert.equal(snapshot.value.turns[0].itemsNextCursor, 'older-items');
+  assert.equal(snapshot.value.turns[0].items.length, 5);
+  assert.deepEqual(snapshot.value.turns[0].items.map(item => item.id), items.slice(-5).map(item => item.id));
+  assert.equal(snapshot.value.turns[0].itemsNextCursor, 'items:5');
   assert.equal(h.fake.calls('thread/items/list').length, 1, 'earlier item pages stay unloaded until requested');
-  const earlier = await h.api(`/api/threads/${owned.id}/items?turnId=${turn.id}&cursor=older-items`);
+  const earlier = await h.api(`/api/threads/${owned.id}/items?turnId=${turn.id}&cursor=items:5`);
   assert.equal(earlier.status, 200);
-  assert.deepEqual(earlier.value.items.map(entry => entry.item.id), items.slice(1, 61).map(item => item.id));
-  assert.equal(earlier.value.nextCursor, 'oldest-item');
-  assert.deepEqual(h.fake.calls('thread/items/list')[1].params, { threadId: owned.id, turnId: turn.id, limit: 60, sortDirection: 'desc', cursor: 'older-items' });
+  assert.deepEqual(earlier.value.items.map(entry => entry.item.id), items.slice(-10, -5).map(item => item.id));
+  assert.equal(earlier.value.nextCursor, 'items:10');
+  assert.deepEqual(h.fake.calls('thread/items/list')[1].params, { threadId: owned.id, turnId: turn.id, limit: 5, sortDirection: 'desc', cursor: 'items:5' });
 });
 
 test('native search paginates matching titles and previews, preserves sorting, and filters local fallbacks', async t => {

@@ -56,7 +56,7 @@ function harness() {
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
-    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null,
+    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null,
     status: { connected: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
@@ -424,4 +424,62 @@ test('settings buffered during a conversation read replay after the snapshot in 
   assert.equal(h.$('model-name').textContent, 'after-snapshot');
   assert.equal(h.context.bufferedEvents.length, 0);
   assert.equal(h.calls.length, 1);
+});
+
+test('image-only drafts use the selected send path and clear after its receipt', async () => {
+  for (const kind of ['turns', 'queue', 'steer']) {
+    const h = harness(), cleared = [];
+    await h.context.selectThread('images');
+    if (kind !== 'turns') {
+      h.context.state.order.push('running');
+      h.context.state.turns.set('running', { id: 'running', status: 'inProgress' });
+    }
+    const sent = { scope: 'images', items: [{ id: 'one', dataUrl: 'data:image/png;base64,image' }] };
+    h.context.attachments = { snapshot: () => sent, hasImages: () => true, pending: () => false,
+      syncContext() {}, clear: snapshot => cleared.push(snapshot) };
+    h.context.sessionActions = { syncContext() {}, handleCommand: () => false,
+      submission: () => ({ queued: kind === 'queue' }), afterSubmission() {} };
+    h.context.updateControls();
+    assert.equal(h.$('send').disabled, false);
+    await h.send();
+    assert.equal(h.calls.at(-1).path, `/api/threads/images/${kind}`);
+    assert.deepEqual(Array.from(h.calls.at(-1).body.images), [sent.items[0].dataUrl]);
+    assert.equal(h.calls.at(-1).body.text, '');
+    assert.deepEqual(cleared, [sent]);
+  }
+});
+
+test('a late image send receipt clears its captured snapshot and preserves the newly selected draft', async () => {
+  const h = harness(), receipt = deferred(), cleared = [];
+  await h.context.selectThread('images');
+  let selected = { scope: 'images', items: [{ id: 'one', dataUrl: 'data:image/png;base64,first' }] };
+  h.context.attachments = { snapshot: () => selected, hasImages: () => true, pending: () => false,
+    syncContext() {}, clear: snapshot => cleared.push(snapshot) };
+  h.context.respond = () => receipt.promise;
+  const sent = selected, pending = h.send();
+  await h.context.selectThread('other');
+  selected = { scope: 'other', items: [{ id: 'two', dataUrl: 'data:image/png;base64,second' }] };
+  h.edit('next picture');
+  receipt.resolve({ turn: { id: 'sent-turn', status: 'inProgress', items: [] } });
+  await pending;
+  assert.deepEqual(cleared, [sent]);
+  assert.equal(h.context.selectedId, 'other');
+  assert.equal(h.$('prompt').value, 'next picture');
+  assert.equal(h.context.attachments.snapshot(), selected);
+});
+
+test('unreadable images block sends and rejected or unknown receipts preserve their snapshot', async () => {
+  for (const outcome of ['pending', 'rejected', 'unknown']) {
+    const h = harness(), cleared = [];
+    await h.context.selectThread('images');
+    const sent = { scope: 'images', items: [{ id: 'one', dataUrl: 'data:image/png;base64,image' }] };
+    h.context.attachments = { snapshot: () => sent, hasImages: () => true, pending: () => outcome === 'pending',
+      syncContext() {}, clear: snapshot => cleared.push(snapshot) };
+    h.context.respond = async () => { throw Object.assign(new Error('Rejected image'), { uncertain: outcome === 'unknown' }); };
+    h.edit('keep this draft');
+    await h.send();
+    assert.equal(h.calls.length, outcome === 'pending' ? 0 : 1);
+    assert.deepEqual(cleared, []);
+    assert.equal(h.$('prompt').value, 'keep this draft');
+  }
 });

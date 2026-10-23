@@ -12,6 +12,15 @@ import { listWorkspaceDirectory, readWorkspaceFile, listWorkspaceChanges, readWo
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
 const OUTPUT_LIMIT = 20_000;
+const JSON_LIMIT = 256 * 1024;
+const IMAGE_JSON_LIMIT = 15 * 1024 * 1024;
+const IMAGE_COUNT_LIMIT = 8;
+const IMAGE_SIZE_LIMIT = 5 * 1024 * 1024;
+const IMAGE_TOTAL_LIMIT = 10 * 1024 * 1024;
+// Five maximum-sized image inputs fit below the native WebSocket payload limit.
+const CONTENT_PAGE_LIMIT = 5;
+// An input can appear in item/started, item/completed and turn/completed together.
+const SSE_PENDING_LIMIT = 3 * IMAGE_JSON_LIMIT;
 const interactiveSources = ['cli', 'vscode', 'exec', 'appServer', 'unknown'];
 const supportedRequests = new Set([
   'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/tool/requestUserInput',
@@ -51,7 +60,7 @@ async function directoryPath(path) {
   }
 }
 
-async function readJson(request) {
+async function readJson(request, limit = JSON_LIMIT) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || '')) {
     request.resume();
     throw error('请使用 JSON 请求。', 415);
@@ -63,7 +72,11 @@ async function readJson(request) {
     request.on('data', chunk => {
       if (rejected) return;
       length += chunk.length;
-      if (length > 256 * 1024) { rejected = true; reject(error('输入超过 256 KiB，请缩短后发送。', 413)); return; }
+      if (length > limit) {
+        rejected = true;
+        reject(error(`输入超过 ${limit === JSON_LIMIT ? '256 KiB' : '15 MiB'}，请缩短后发送。`, 413));
+        return;
+      }
       chunks.push(chunk);
     });
     request.on('end', () => {
@@ -228,9 +241,10 @@ export async function createWorkbench({
 
   function publish(method, params, seq = connection.eventCursor) {
     const frame = `data: ${JSON.stringify({ method, params, seq })}\n\n`;
+    const bytes = Buffer.byteLength(frame);
     for (const client of clients) {
       // A stalled page recovers from a fresh snapshot instead of growing a queue.
-      if (client.writableLength > 1024 * 1024) { client.end(); clients.delete(client); }
+      if (client.writableLength + bytes > SSE_PENDING_LIMIT) { client.destroy(); clients.delete(client); }
       else client.write(frame);
     }
   }
@@ -524,10 +538,35 @@ export async function createWorkbench({
     });
   }
 
-  function input(text) {
-    if (typeof text !== 'string' || !text.trim()) throw error('请输入消息。');
+  function input(text = '', images = []) {
+    if (typeof text !== 'string') throw error('消息格式无效。');
     if (text.length > 64_000) throw error('消息超过 64,000 字符，请缩短后发送。', 413);
-    return [{ type: 'text', text, text_elements: [] }];
+    if (!Array.isArray(images)) throw error('图片格式无效。');
+    if (images.length > IMAGE_COUNT_LIMIT) throw error('每条消息最多添加 8 张图片。', 413);
+    if (!text.trim() && !images.length) throw error('请输入消息或添加图片。');
+    let total = 0;
+    const content = text.trim() ? [{ type: 'text', text, text_elements: [] }] : [];
+    for (const url of images) {
+      const format = typeof url === 'string' && /^data:(image\/(?:png|jpeg|gif|webp));base64,/.exec(url);
+      if (!format) throw error('仅支持 PNG、JPEG、GIF 或 WebP 图片。');
+      const encoded = url.slice(format[0].length);
+      if (encoded.length > Math.ceil(IMAGE_SIZE_LIMIT / 3) * 4) throw error('单张图片不能超过 5 MiB。', 413);
+      const bytes = Buffer.from(encoded, 'base64');
+      if (!bytes.length || bytes.toString('base64') !== encoded) throw error('图片的 Base64 编码无效。');
+      if (bytes.length > IMAGE_SIZE_LIMIT) throw error('单张图片不能超过 5 MiB。', 413);
+      total += bytes.length;
+      if (total > IMAGE_TOTAL_LIMIT) throw error('每条消息的图片总大小不能超过 10 MiB。', 413);
+      const signature = bytes.subarray(0, 12).toString('hex');
+      const valid = {
+        'image/png': signature.startsWith('89504e470d0a1a0a'),
+        'image/jpeg': signature.startsWith('ffd8ff'),
+        'image/gif': signature.startsWith('474946383761') || signature.startsWith('474946383961'),
+        'image/webp': signature.startsWith('52494646') && signature.slice(16, 24) === '57454250',
+      }[format[1]];
+      if (!valid) throw error('图片内容与格式不匹配。');
+      content.push({ type: 'image', url });
+    }
+    return content;
   }
 
   function actionBody(body, fields) {
@@ -578,8 +617,8 @@ export async function createWorkbench({
       editable: textItems.length <= 1 && textItems.every(item => !item.text_elements?.length) };
   }
 
-  async function queuePage(id, cursor, limit = 100) {
-    const page = await connection.request('thread/queue/list', { threadId: id, limit, ...(cursor ? { cursor } : {}) });
+  async function queuePage(id, cursor, limit = CONTENT_PAGE_LIMIT) {
+    const page = await connection.request('thread/queue/list', { threadId: id, limit: Math.min(limit, CONTENT_PAGE_LIMIT), ...(cursor ? { cursor } : {}) });
     return { data: page.data.map(queuedSubmission), nextCursor: page.nextCursor ?? null };
   }
 
@@ -683,7 +722,7 @@ export async function createWorkbench({
 
   async function itemPage(id, turnId, cursor) {
     const page = await connection.request('thread/items/list', { threadId: id, turnId,
-      limit: 60, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
+      limit: CONTENT_PAGE_LIMIT, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
     return { items: [...page.data].reverse().map(entry => ({ ...entry, item: limitedItem(entry.item) })), nextCursor: page.nextCursor };
   }
 
@@ -724,7 +763,7 @@ export async function createWorkbench({
   const server = createServer(async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'no-store');
-    response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     const json = (code, value) => { response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); response.end(JSON.stringify(value)); };
     try {
       const port = server.address()?.port;
@@ -869,18 +908,18 @@ export async function createWorkbench({
           await readCurrentThread(id);
           const limit = url.searchParams.get('limit');
           if (limit != null && (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 100)) throw error('每页数量必须在 1–100 之间。');
-          return json(200, await queuePage(id, url.searchParams.get('cursor'), limit == null ? 100 : Number(limit)));
+          return json(200, await queuePage(id, url.searchParams.get('cursor'), limit == null ? CONTENT_PAGE_LIMIT : Number(limit)));
         }
         const operation = !queueId && method === 'POST' ? 'add' : queueId === 'reorder' && method === 'POST' ? 'reorder'
           : queueId === 'start' && method === 'POST' ? 'start' : queueAction === 'steer' && method === 'POST' ? 'steer'
           : queueId && !queueAction && method === 'PATCH' ? 'update' : queueId && !queueAction && method === 'DELETE' ? 'delete' : null;
         if (operation) {
-          const body = operation === 'delete' ? {} : await readJson(request);
-          const fields = { add: ['text', 'clientUserMessageId'], update: ['text'], delete: [],
+          const body = operation === 'delete' ? {} : await readJson(request, operation === 'add' ? IMAGE_JSON_LIMIT : JSON_LIMIT);
+          const fields = { add: ['text', 'images', 'clientUserMessageId'], update: ['text'], delete: [],
             reorder: ['queuedSubmissionIds'], start: ['queuedSubmissionId'], steer: ['turnId'] };
           actionBody(body, fields[operation]);
           let content;
-          if (operation === 'add' || operation === 'update') content = input(body.text);
+          if (operation === 'add' || operation === 'update') content = input(body.text, operation === 'add' ? body.images : undefined);
           if (operation === 'add') messageId(body.clientUserMessageId, true);
           if (operation === 'start' && body.queuedSubmissionId != null) messageId(body.queuedSubmissionId, true);
           if (operation === 'steer') messageId(body.turnId, true);
@@ -956,7 +995,7 @@ export async function createWorkbench({
           ready();
           let cursor;
           do {
-            const page = await connection.request('thread/items/list', { threadId: id, turnId, limit: 100, ...(cursor ? { cursor } : {}) });
+            const page = await connection.request('thread/items/list', { threadId: id, turnId, limit: CONTENT_PAGE_LIMIT, ...(cursor ? { cursor } : {}) });
             const item = page.data.find(entry => entry.item.id === itemId)?.item;
             if (item) return json(200, { text: item.aggregatedOutput || '' });
             cursor = page.nextCursor;
@@ -964,9 +1003,10 @@ export async function createWorkbench({
           throw error('未找到该工具输出。', 404);
         }
         if (method === 'POST' && ['turns', 'steer', 'interrupt'].includes(action)) {
-          const body = actionBody(await readJson(request), action === 'turns' ? ['text', 'clientUserMessageId', 'mode']
-            : action === 'steer' ? ['text', 'clientUserMessageId', 'turnId'] : ['turnId']);
-          const content = action === 'interrupt' ? null : input(body.text);
+          const body = actionBody(await readJson(request, action === 'interrupt' ? JSON_LIMIT : IMAGE_JSON_LIMIT),
+            action === 'turns' ? ['text', 'images', 'clientUserMessageId', 'mode']
+              : action === 'steer' ? ['text', 'images', 'clientUserMessageId', 'turnId'] : ['turnId']);
+          const content = action === 'interrupt' ? null : input(body.text, body.images);
           messageId(body.clientUserMessageId);
           if (body.mode != null && body.mode !== 'plan' && body.mode !== 'default') throw error('对话模式无效。');
           if (action !== 'turns') messageId(body.turnId, true);
@@ -994,7 +1034,7 @@ export async function createWorkbench({
               unindexedThreads.delete(id);
               const previous = cachedThread(id);
               const metadata = updateMetadata(id, { ...(previous.name === '新对话'
-                ? { name: body.text.trim().replace(/\s+/g, ' ').slice(0, 48) } : {}),
+                ? { name: body.text?.trim().replace(/\s+/g, ' ').slice(0, 48) || '图片对话' } : {}),
                 updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false);
               if (threads.has(id)) save().catch(() => {});
               publish('workbench/threads', { threads: [metadata] });

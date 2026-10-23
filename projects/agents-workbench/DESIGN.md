@@ -80,6 +80,14 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 普通完成后由 Codex 消费下一条，用户停止则暂停；显式 queue/start 恢复。冷会话若尚未加载，queue/start 的冲突直接提示，不为启动选中项而先 resume 消费队头。分叉固定传 `excludeTurns:true, deferGoalContinuation:true`，可选 `lastTurnId` 包含所选完整回合；保留原配置，新会话登记后不自动发送。
 
+## 图片附件
+
+浏览器将选图、粘贴和拖入的 PNG/JPEG/GIF/WebP 按草稿所属项目或会话保存于内存。FileReader 与图片解码均完成后才允许发送；失败、数量或体积超限的卡片保留移除入口。缩略图使用 object URL，移除最后一个草稿引用后释放；切换会话关闭预览，迟到读取仍写回原草稿。图片草稿不进入 localStorage、sessionStorage 或工作台文件，刷新前使用 beforeunload 提示。
+
+普通发送、queue/add 与 steer 接受可选 `images: string[]`，只允许规范 Base64 data URL。服务端校验格式、文件头和体积，再生成原生 `{type:'image',url}` 输入；纯图片可以省略文字。每条最多 8 张、单张 5 MiB、合计 10 MiB，三个写入口的 JSON 上限为 15 MiB，其他入口保持 256 KiB。校验先于续接或写操作。发送快照按附件 ID 清理，保留发送中新增项；失败或未知回执保留原附件。
+
+历史中的 data URL 可预览下载，本地路径交给已有 cwd 文件边界处理，fileId 或远程 URL 显示附件标记。图片仅允许同源、data 和 blob 来源。队列与 item 读取（含完整工具输出扫描）每个原生请求最多 5 项，继续使用上游游标；8 条合法大图已能超过 WebSocket 默认的 100 MiB 单帧上限。SSE 待写预算为 45 MiB，容纳大图的连续项通知；慢连接超过预算时断开，随后读取快照恢复。
+
 ## 浏览器接口
 
 所有错误返回 `{error: {message, code?, uncertain?}}`。`uncertain: true` 表示操作可能已被接收，需要读快照核对。
@@ -102,15 +110,15 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 | `POST /api/threads/:id/archive` | `{archived: boolean}` → `{thread}`，活动会话归档返回 409 |
 | `POST /api/threads/:id/pin` | `{pinned: boolean}` → `{thread}`，保存工作台置顶偏好 |
 | `POST /api/threads` | `{cwd?, model?, effort?}` → `{thread}`；省略字段继承目录默认，选择的推理强度须属于该模型支持列表；返回线程附有效配置回执字段 |
-| `GET /api/threads/:id?cursor=...` | 只读获取最近 20 个 turn 及每回合最新 60 项；返回 `{thread, turns, nextCursor, requests, eventCursor, liveUpdates}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
-| `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 60 项或更早页，items 正序 |
+| `GET /api/threads/:id?cursor=...` | 只读获取最近 20 个 turn 及每回合最新 5 项；返回 `{thread, turns, nextCursor, requests, eventCursor, liveUpdates}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
+| `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 5 项或更早页，items 正序 |
 | `GET /api/threads/:id/items/:itemId/output?turnId=...` | `{text}`，按需读取 Codex 保存的该项聚合输出 |
 | `GET /api/collaboration-modes` | `{modes:[{name,mode,model,reasoningEffort}]}`，不暴露模式指令 |
-| `POST /api/threads/:id/turns` | `{text, clientUserMessageId, mode?}` → `{turn, settings}`；用户项等待协议回执或事件后呈现 |
-| `POST /api/threads/:id/steer` | `{text, turnId, clientUserMessageId}` → `{turnId, settings}`；追加当前回合，回执后清空草稿 |
+| `POST /api/threads/:id/turns` | `{text?, images?, clientUserMessageId, mode?}` → `{turn, settings}`；用户项等待协议回执或事件后呈现 |
+| `POST /api/threads/:id/steer` | `{text?, images?, turnId, clientUserMessageId}` → `{turnId, settings}`；追加当前回合，回执后清空已发送草稿 |
 | `POST /api/threads/:id/interrupt` | `{turnId}` → `{settings}`；结束状态等待完成事件 |
-| `GET /api/threads/:id/queue?cursor&limit` | `{data:[{id,input,clientUserMessageId,text,editable}],nextCursor}`，不续接 |
-| `POST /api/threads/:id/queue` | `{text,clientUserMessageId}` → `{queuedSubmission}` |
+| `GET /api/threads/:id/queue?cursor&limit` | `{data:[{id,input,clientUserMessageId,text,editable}],nextCursor}`，每页最多 5 项，不续接 |
+| `POST /api/threads/:id/queue` | `{text?,images?,clientUserMessageId}` → `{queuedSubmission}` |
 | `PATCH /api/threads/:id/queue/:queueId` | `{text}` → `{queuedSubmission}`，保留非文本输入 |
 | `DELETE /api/threads/:id/queue/:queueId` | `{deleted}` |
 | `POST /api/threads/:id/queue/reorder` | `{queuedSubmissionIds}` → `{}`，需要完整顺序 |
@@ -130,7 +138,7 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 SSE 断开或 Codex 连接丢失后暂停发送，重连读取最新快照，执行请求不自动重放。结构化请求由 Node 保留，页面刷新可恢复；Node 与 Codex 换连接后清除旧请求，只处理实际收到的新请求。若回合仍等待审批或输入、请求内容却缺失，界面显示“等待状态已恢复，请求内容暂不可用”，保留停止入口。请求是否重新投递由真实验证确认，不承诺自动恢复全部待处理请求。
 
-流式正文按帧合批，只更新变化的消息；完成事件先刷新缓存增量，再应用最终 item / turn。工具输出的页面展示最多末尾 20,000 字符，标明截断；按需详情读取 Codex 保存的聚合结果。历史先用 turns/list 的 summary 视图读取 20 个回合，再分页读取每回合最新 60 项，避免单个长回合全量加载。页面同时限制回合和 item 挂载数量，较早内容按需加载。向上阅读时保留滚动位置，底部附近跟随输出，并提供回到底部按钮。切换会话清理旧渲染及订阅，后台页面不依赖 animation frame 完成状态。
+流式正文按帧合批，只更新变化的消息；完成事件先刷新缓存增量，再应用最终 item / turn。工具输出的页面展示最多末尾 20,000 字符，标明截断；按需详情读取 Codex 保存的聚合结果。历史先用 turns/list 的 summary 视图读取 20 个回合，再分页读取每回合最新 5 项，避免单个长回合全量加载及大图片超帧。页面同时限制回合和 item 挂载数量，较早内容按需加载。向上阅读时保留滚动位置，底部附近跟随输出，并提供回到底部按钮。切换会话清理旧渲染及订阅，后台页面不依赖 animation frame 完成状态。
 
 ## 验证
 
