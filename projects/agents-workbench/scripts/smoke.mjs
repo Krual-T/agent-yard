@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -7,7 +7,9 @@ import { createWorkbench } from '../server.mjs';
 
 // Runs only new, disposable conversations. Requires an already-running Codex.
 const directory = await mkdtemp(join(tmpdir(), 'agents-chat-smoke-'));
-let app = await createWorkbench({ dataDir: directory });
+const workspace = join(directory, 'workspace');
+await mkdir(workspace);
+let app = await createWorkbench({ dataDir: directory, workspace });
 let base = await app.listen(0);
 const methods = new Set();
 app.connection.on('message', message => methods.add(message.method));
@@ -92,7 +94,7 @@ try {
   });
   assert.equal((await continued).status, 'completed');
   await app.close();
-  app = await createWorkbench({ dataDir: directory });
+  app = await createWorkbench({ dataDir: directory, workspace });
   base = await app.listen(0);
   await app.connection.connect();
   const recovered = await api(`/api/threads/${thread.id}`);
