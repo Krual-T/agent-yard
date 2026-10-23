@@ -825,7 +825,13 @@ export async function createWorkbench({
         }
         if (path === '/api/workspace/tree') return json(200, await listWorkspaceDirectory(cwd, filePath));
         if (path === '/api/workspace/changes') return json(200, await listWorkspaceChanges(cwd));
-        if (path === '/api/workspace/diff') return json(200, await readWorkspaceDiff(cwd, filePath));
+        if (path === '/api/workspace/diff') {
+          const whitespace = url.searchParams.getAll('ignoreWhitespace');
+          if (whitespace.length > 1 || (whitespace.length === 1 && !['0', '1'].includes(whitespace[0]))) {
+            throw error('空白变更筛选无效。');
+          }
+          return json(200, await readWorkspaceDiff(cwd, filePath, { ignoreWhitespace: whitespace[0] === '1' }));
+        }
         if (path === '/api/workspace/file') {
           const file = await readWorkspaceFile(cwd, filePath);
           if (url.searchParams.get('raw') !== '1') return json(200, file);

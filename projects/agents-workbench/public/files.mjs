@@ -58,6 +58,12 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   let expanded = new Set();
   let refreshTimer;
   let menuOpen = false;
+  let optionsOpen = false;
+  let ignoreWhitespace = false;
+  let treeWidth = 250;
+  let treeDrag;
+  try { const stored = Number(localStorage.getItem('agents:file-tree-width')); if (Number.isFinite(stored) && stored > 0) treeWidth = stored; } catch { /* Width remains adjustable without storage. */ }
+  try { ignoreWhitespace = localStorage.getItem('agents:hide-diff-whitespace') === 'true'; } catch { /* Use the default without storage. */ }
   const sessions = new Map();
   const tabElements = new Map();
   const directoryControllers = new Set();
@@ -114,10 +120,28 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   }
 
   function closeTabMenu() {
+    closeOptionsMenu();
     if (!menuOpen) return;
     menuOpen = false;
     try { $('file-tab-actions').hidePopover?.(); } catch { /* The menu can already be closed. */ }
     $('file-tab-actions').hidden = true;
+  }
+
+  function closeOptionsMenu() {
+    if (!optionsOpen) return;
+    optionsOpen = false;
+    try { $('file-options-menu').hidePopover?.(); } catch { /* The menu can already be closed. */ }
+    $('file-options-menu').hidden = true; $('file-options').setAttribute('aria-expanded', 'false');
+  }
+
+  function showOptionsMenu() {
+    closeTabMenu();
+    const menu = $('file-options-menu'), rect = $('file-options').getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(rect.right - 208, innerWidth - 216))}px`;
+    menu.style.top = `${Math.max(8, Math.min(rect.bottom + 4, innerHeight - 70))}px`;
+    menu.hidden = false; optionsOpen = true; $('file-options').setAttribute('aria-expanded', 'true');
+    try { menu.showPopover?.(); } catch { /* Older browsers use the positioned menu. */ }
+    (menu.querySelector('button:not(:disabled)') || menu).focus();
   }
 
   function showTabMenu(x, y) {
@@ -145,6 +169,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   }
 
   function cancel() {
+    finishTreeResize(true);
     previewController?.abort(); changesController?.abort();
     for (const controller of directoryControllers) controller.abort();
     directoryControllers.clear(); clearTimeout(refreshTimer);
@@ -186,16 +211,47 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       if (innerWidth <= 700 && !active) showTree(true);
       $('close-files').focus();
     }
+    applyTreeWidth();
   }
 
   function showTree(value) {
+    if (!value) finishTreeResize(true);
     $('files-pane').classList.toggle('tree-hidden', !value);
     $('toggle-file-tree').setAttribute('aria-expanded', String(value));
+    applyTreeWidth();
+  }
+
+  function treeLimits() {
+    return { min: 200, max: Math.max(200, Math.floor($('files-body').clientWidth * .6)) };
+  }
+
+  function applyTreeWidth() {
+    const { min, max } = treeLimits(), width = Math.max(min, Math.min(max, treeWidth));
+    $('files-pane').style.setProperty('--file-tree-width', `${width}px`);
+    const handle = $('file-tree-resize');
+    handle.hidden = innerWidth <= 700 || $('files-pane').classList.contains('tree-hidden');
+    handle.setAttribute('aria-valuemin', String(min)); handle.setAttribute('aria-valuemax', String(max));
+    handle.setAttribute('aria-valuenow', String(width));
+    return width;
+  }
+
+  function persistTreeWidth() {
+    try { localStorage.setItem('agents:file-tree-width', String(treeWidth)); } catch { /* The current layout still works. */ }
+  }
+
+  function finishTreeResize(save) {
+    if (!treeDrag) return;
+    const drag = treeDrag; treeDrag = null;
+    if (save) persistTreeWidth(); else treeWidth = drag.preference;
+    document.body.classList.remove('resizing-files');
+    try { $('file-tree-resize').releasePointerCapture(drag.pointerId); } catch { /* Capture may already have ended. */ }
+    applyTreeWidth();
   }
 
   function resetPreview() {
     $('file-title').textContent = '文件'; $('file-title').title = '';
     $('file-diff-options').hidden = true; $('file-wrap').hidden = true;
+    $('file-options').hidden = true; closeOptionsMenu();
     $('file-state').textContent = '选择文件查看内容或差异。';
     $('file-content').replaceChildren();
     for (const id of ['file-retry', 'file-truncation', 'file-pages', 'file-markdown', 'file-source', 'file-diff', 'copy-file-path']) $(id).hidden = true;
@@ -411,6 +467,10 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     const markdown = mode === 'source' && /\.(md|markdown)$/i.test(result.path || active.path);
     const text = !result.binary && (!result.kind || result.kind === 'text');
     $('file-diff-options').hidden = mode !== 'diff' || !text;
+    $('file-options').hidden = mode !== 'diff' || !text;
+    $('file-ignore-whitespace').disabled = typeof result.ignoreWhitespace !== 'boolean';
+    $('file-ignore-whitespace').setAttribute('aria-checked', String(result.ignoreWhitespace === true));
+    $('file-ignore-whitespace').title = typeof result.ignoreWhitespace === 'boolean' ? '' : '更新工作台服务后可隐藏空白变化';
     $('file-diff-layout').value = view().layout || 'auto';
     $('file-diff-counts').textContent = !result.truncated && Number.isInteger(result.additions) && Number.isInteger(result.deletions) ? `+${result.additions} −${result.deletions}` : '';
     $('file-wrap').hidden = !text || markdown && loaded.markdown;
@@ -433,7 +493,8 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     $('file-truncation').textContent = mode === 'source' && result.truncated && view()?.line > lines.length
       ? `请求的第 ${view().line} 行超出当前预览，内容仅加载到第 ${lines.length} 行。完整内容保留在项目文件中。`
       : '内容较大，预览已截断。完整内容保留在项目文件中。';
-    if (mode === 'diff' && !result.text && !result.binary && !result.truncated) $('file-state').textContent = '此文件相对 HEAD 没有变更。';
+    if (mode === 'diff' && !result.text && !result.binary && !result.truncated) $('file-state').textContent = result.ignoreWhitespace
+      ? '隐藏空白变化后没有可显示的变更。' : '此文件相对 HEAD 没有变更。';
   }
 
   async function loadActive({ focusLine = false, save = true } = {}) {
@@ -452,7 +513,9 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     for (const id of ['file-source', 'file-diff', 'copy-file-path']) $(id).hidden = false;
     $('file-source').setAttribute('aria-pressed', String(mode === 'source')); $('file-diff').setAttribute('aria-pressed', String(mode === 'diff'));
     try {
-      const result = await api(`/api/workspace/${mode === 'diff' ? 'diff' : 'file'}?${query(path)}`, { signal: controller.signal });
+      const parameters = query(path);
+      if (mode === 'diff' && ignoreWhitespace) parameters.set('ignoreWhitespace', '1');
+      const result = await api(`/api/workspace/${mode === 'diff' ? 'diff' : 'file'}?${parameters}`, { signal: controller.signal });
       if (!isCurrent()) return;
       const resolvedPath = normalizeFilePath(result.path || path, scope);
       const existing = session.tabs.find(item => item !== tab && item.path === resolvedPath);
@@ -624,10 +687,54 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     const position = loaded.mode === 'diff' ? captureDiffPosition() : null;
     view().wrap = !view().wrap; displayFile({ diffPosition: position });
   });
+  $('file-options').addEventListener('click', () => optionsOpen ? closeOptionsMenu() : showOptionsMenu());
+  $('file-options-menu').addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'Tab') { closeOptionsMenu(); return; }
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault(); $('file-options-menu').querySelector('button:not(:disabled)')?.focus();
+    }
+  });
+  $('file-ignore-whitespace').addEventListener('click', () => {
+    if ($('file-ignore-whitespace').disabled) return;
+    ignoreWhitespace = !ignoreWhitespace;
+    try { localStorage.setItem('agents:hide-diff-whitespace', String(ignoreWhitespace)); } catch { /* Keep the current preference in memory. */ }
+    closeOptionsMenu(); loadActive();
+  });
+  function resizeTreeFromPointer(event) {
+    if (!treeDrag || event.pointerId !== treeDrag.pointerId) return;
+    const requested = treeDrag.width + treeDrag.x - event.clientX;
+    if (requested < 100) { finishTreeResize(true); showTree(false); return; }
+    const { min, max } = treeLimits();
+    treeWidth = Math.max(min, Math.min(max, requested)); applyTreeWidth();
+  }
+  $('file-tree-resize').addEventListener('pointerdown', event => {
+    if (event.button !== 0 || innerWidth <= 700 || $('files-pane').classList.contains('tree-hidden')) return;
+    event.preventDefault(); finishTreeResize(false);
+    treeDrag = { pointerId: event.pointerId, x: event.clientX, width: applyTreeWidth(), preference: treeWidth };
+    $('file-tree-resize').setPointerCapture(event.pointerId); $('file-tree-resize').focus();
+    document.body.classList.add('resizing-files');
+  });
+  $('file-tree-resize').addEventListener('pointermove', resizeTreeFromPointer);
+  $('file-tree-resize').addEventListener('pointerup', event => { if (event.pointerId === treeDrag?.pointerId) { resizeTreeFromPointer(event); finishTreeResize(true); } });
+  $('file-tree-resize').addEventListener('pointercancel', event => { if (event.pointerId === treeDrag?.pointerId) finishTreeResize(true); });
+  $('file-tree-resize').addEventListener('lostpointercapture', event => { if (event.pointerId === treeDrag?.pointerId) finishTreeResize(true); });
+  $('file-tree-resize').addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'Escape' && treeDrag) { event.preventDefault(); finishTreeResize(false); return; }
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || innerWidth <= 700) return;
+    event.preventDefault(); finishTreeResize(false);
+    const { min, max } = treeLimits();
+    treeWidth = event.key === 'Home' ? min : event.key === 'End' ? max : Math.max(min, Math.min(max, applyTreeWidth() + (event.key === 'ArrowLeft' ? 15 : -15)));
+    applyTreeWidth(); persistTreeWidth();
+  });
   const resizeObserver = new ResizeObserver(() => {
-    if (loaded?.mode === 'diff' && view()?.layout === 'auto' && loaded.diffLayout !== effectiveDiffLayout()) renderDiff({ position: captureDiffPosition() });
+    if (innerWidth <= 700) finishTreeResize(true);
+    applyTreeWidth();
+    if ($('file-scroll').clientWidth > 0 && loaded?.mode === 'diff' && view()?.layout === 'auto' && loaded.diffLayout !== effectiveDiffLayout()) renderDiff({ position: captureDiffPosition() });
   });
   resizeObserver.observe($('file-scroll'));
+  resizeObserver.observe($('files-body'));
   $('file-prev').addEventListener('click', () => { view().line = null; lineStart = Math.max(0, lineStart - PAGE_LINES); renderLines(); $('file-scroll').scrollTop = 0; });
   $('file-next').addEventListener('click', () => { view().line = null; lineStart += PAGE_LINES; renderLines(); $('file-scroll').scrollTop = 0; });
   $('file-tab-menu').addEventListener('click', () => { if (menuOpen) closeTabMenu(); else showTabMenu(); });
@@ -662,6 +769,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     catch { showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。'); }
   });
   document.addEventListener('click', event => {
+    if (optionsOpen && !$('file-options-menu').contains(event.target) && !$('file-options').contains(event.target)) closeOptionsMenu();
     if (menuOpen && !$('file-tab-actions').contains(event.target) && !$('file-tab-menu').contains(event.target)) closeTabMenu();
     const anchor = event.target.closest('a[data-local-file]');
     if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -670,7 +778,15 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   window.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeTabMenu(); $('file-tab-menu').focus(); return; }
+    if (event.key === 'Escape' && optionsOpen) { event.preventDefault(); closeOptionsMenu(); $('file-options').focus(); return; }
     if (event.key === 'Escape' && open()) { event.preventDefault(); toggle(false); return; }
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== 'agents:hide-diff-whitespace' && event.key !== null) return;
+    const next = event.key === null ? false : event.newValue === 'true';
+    if (next === ignoreWhitespace) return;
+    ignoreWhitespace = next; closeOptionsMenu();
+    if (open() && active?.mode === 'diff') loadActive();
   });
 
   return {

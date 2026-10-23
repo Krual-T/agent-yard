@@ -21,6 +21,9 @@
 .file-tab-actions button { display:block; width:100%; padding:8px 10px; border-radius:5px; text-align:left; font-size:12px }
 .file-tab-actions button:hover,.file-tab-actions button:focus-visible { background:var(--hover); outline:none }
 .file-tab-actions button:disabled { opacity:.4; cursor:default; background:transparent }
+.file-options-menu button::before { content:""; display:inline-block; width:18px }
+.file-options-menu button[aria-checked="true"]::before { content:"✓" }
+#file-options { font-size:16px; line-height:1; padding:3px 7px }
 .file-viewer-header { min-height:45px; display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding:8px 12px; border-bottom:1px solid var(--line); font-size:11px }
 .file-viewer-header strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; font-size:12px }
 .file-viewer-header button { border-radius:4px; padding:4px 7px; color:var(--muted) }
@@ -72,8 +75,13 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
 .file-markdown-preview { padding:24px; font-size:14px; overflow-wrap:anywhere }
 .file-markdown-preview h1 { font-size:24px }
 .file-markdown-preview h2 { font-size:20px }
-.file-tree { width:220px; flex:0 0 220px; max-width:45%; min-width:160px; padding:10px 8px 20px; border-left:1px solid var(--line); overflow:auto; background:var(--surface); font-size:11px }
+.file-tree { width:var(--file-tree-width,250px); flex:0 0 var(--file-tree-width,250px); max-width:60%; min-width:200px; padding:10px 8px 20px; border-left:1px solid var(--line); overflow:auto; background:var(--surface); font-size:11px }
+.file-tree-resize { flex:0 0 5px; cursor:col-resize; touch-action:none; position:relative; outline:none }
+.file-tree-resize:hover,.file-tree-resize:focus-visible { background:var(--hover) }
+.resizing-files { cursor:col-resize; user-select:none }
+.resizing-files .file-tree-resize { background:var(--line) }
 .tree-hidden .file-tree { display:none }
+.tree-hidden .file-tree-resize { display:none }
 .file-tree-section>summary { font-size:11px; font-weight:500; color:var(--muted); padding:10px 6px; user-select:none; cursor:pointer }
 .file-tree-section summary:hover { color:var(--text) }
 #changed-count { font-weight:400; margin-left:5px; color:var(--faint) }
@@ -102,6 +110,7 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
   .files-pane { width:100%; inset:0; z-index:45 }
   .files-header { height:57px; padding:10px 12px }
   .file-tree { width:100%; flex-basis:100%; max-width:100%; border-left:0; min-width:0; padding:10px 15px; font-size:13px }
+  .file-tree-resize { display:none }
   .files-pane:not(.tree-hidden) .file-viewer { display:none }
   .file-entry { min-height:38px; font-size:12px }
   .file-directory>summary { padding:10px 5px }

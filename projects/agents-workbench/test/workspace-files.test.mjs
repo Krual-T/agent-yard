@@ -165,8 +165,9 @@ test('new repositories without HEAD include staged and untracked content', async
   await run('add', 'removed.txt');
   await rm(join(root, 'removed.txt'));
   assert.deepEqual(await readWorkspaceDiff(root, 'removed.txt'), {
-    path: 'removed.txt', text: '', additions: 0, deletions: 0, truncated: false, binary: false, sourceAvailable: false,
+    path: 'removed.txt', text: '', additions: 0, deletions: 0, truncated: false, binary: false, sourceAvailable: false, ignoreWhitespace: false,
   });
+  assert.equal((await readWorkspaceDiff(root, 'removed.txt', { ignoreWhitespace: true })).ignoreWhitespace, true);
 });
 
 test('renames across the project boundary expose only the selected project changes', async t => {
@@ -197,6 +198,90 @@ test('line counts include changes that begin with diff header characters', async
   const result = await readWorkspaceDiff(root, 'signs.txt');
   assert.equal(result.additions, 1);
   assert.equal(result.deletions, 1);
+});
+
+test('whitespace filtering ignores spaces, tabs, CRLF and final newlines in HEAD and unindexed diffs', async t => {
+  const { root, write, run } = await fixture(t, { git: true });
+  const baseline = 'alpha beta\nreturn value;\nend\n';
+  for (const path of ['tracked.txt', 'unindexed.txt']) await write(path, baseline);
+  await run('add', '.');
+  await run('commit', '--quiet', '-m', 'base');
+  await run('rm', '--cached', 'unindexed.txt');
+  const variants = [
+    ['spaces', ' alpha  beta \nreturn value ;\nend  \n'],
+    ['tabs', 'alpha\tbeta\n\treturn\tvalue;\nend\t\n'],
+    ['CRLF', 'alpha beta\r\nreturn value;\r\nend\r\n'],
+    ['final newline', 'alpha beta\nreturn value;\nend'],
+  ];
+  for (const path of ['tracked.txt', 'unindexed.txt']) {
+    for (const [name, content] of variants) {
+      await write(path, content);
+      const complete = await readWorkspaceDiff(root, path);
+      assert.equal(complete.ignoreWhitespace, false);
+      assert.notEqual(complete.text, '', `${path}: ${name}`);
+      assert.deepEqual(await readWorkspaceDiff(root, path, { ignoreWhitespace: true }), {
+        path, text: '', binary: false, truncated: false, sourceAvailable: true, ignoreWhitespace: true, additions: 0, deletions: 0,
+      }, `${path}: ${name}`);
+    }
+  }
+});
+
+test('whitespace filtering retains blank lines, NBSP, content changes and Git source coordinates', async t => {
+  const { root, write, run } = await fixture(t, { git: true });
+  const baseline = 'alpha beta\nreturn value;\nend\n';
+  await write('meaningful.txt', baseline);
+  const lines = ['alpha beta', ...Array.from({ length: 8 }, (_, index) => `keep ${index + 2}`), 'before 10', 'keep 11', 'keep 12'];
+  await write('mixed.txt', lines.join('\n') + '\n');
+  await run('add', '.');
+  await run('commit', '--quiet', '-m', 'base');
+  for (const [name, content, additions, deletions] of [
+    ['blank line', 'alpha beta\n\nreturn value;\nend\n', 1, 0],
+    ['NBSP', 'alpha\u00a0beta\nreturn value;\nend\n', 1, 1],
+    ['content', 'alpha beta\nreturn changed;\nend\n', 1, 1],
+  ]) {
+    await write('meaningful.txt', content);
+    const result = await readWorkspaceDiff(root, 'meaningful.txt', { ignoreWhitespace: true });
+    assert.notEqual(result.text, '', name);
+    assert.equal(result.additions, additions, name);
+    assert.equal(result.deletions, deletions, name);
+  }
+  await write('mixed.txt', ['inserted', 'alpha\tbeta', ...lines.slice(1, 9), 'after 10', ...lines.slice(10)].join('\n') + '\n');
+  const complete = await readWorkspaceDiff(root, 'mixed.txt');
+  assert.equal(complete.additions, 3);
+  assert.equal(complete.deletions, 2);
+  const result = await readWorkspaceDiff(root, 'mixed.txt', { ignoreWhitespace: true });
+  assert.match(result.text, /^@@ -1,3 \+1,4 @@/m);
+  assert.match(result.text, /^@@ -7,6 \+8,6 @@/m);
+  assert.match(result.text, /-before 10\n\+after 10/);
+  assert.doesNotMatch(result.text, /^[-+]alpha/m);
+  assert.equal(result.additions, 2);
+  assert.equal(result.deletions, 1);
+});
+
+test('whitespace filtering preserves additions without a baseline and a recreated rename source uses HEAD', async t => {
+  const { root, write, run } = await fixture(t, { git: true });
+  await write('staged.txt', ' \t\nnew content\n\n');
+  await run('add', 'staged.txt');
+  await write('untracked.txt', ' \t\nnew content\n\n');
+  for (const path of ['staged.txt', 'untracked.txt']) {
+    const result = await readWorkspaceDiff(root, path, { ignoreWhitespace: true });
+    assert.equal(result.ignoreWhitespace, true);
+    assert.equal(result.additions, 3);
+    assert.equal(result.deletions, 0);
+    assert.equal(result.sourceAvailable, true);
+  }
+  await write('old.txt', 'original value\n');
+  await run('add', 'old.txt');
+  await run('commit', '--quiet', '-m', 'base');
+  await run('mv', 'old.txt', 'new.txt');
+  await write('old.txt', 'original\tvalue');
+  const recreated = await readWorkspaceDiff(root, 'old.txt', { ignoreWhitespace: true });
+  assert.equal(recreated.text, '');
+  assert.equal(recreated.ignoreWhitespace, true);
+  assert.equal(recreated.sourceAvailable, true);
+  const untracked = await readWorkspaceDiff(root, 'untracked.txt', { ignoreWhitespace: true });
+  assert.equal(untracked.additions, 3);
+  assert.equal(untracked.deletions, 0);
 });
 
 test('total diffs compare a file removed from the index with its HEAD content', async t => {
@@ -308,6 +393,10 @@ test('a deleted file replaced by a directory returns only its own deletion, incl
   assert.equal(result.text.match(/^diff --git /gm).length, 1);
   assert.equal(result.additions, 0);
   assert.equal(result.deletions, 1);
+  const filtered = await readWorkspaceDiff(root, 'docs', { ignoreWhitespace: true });
+  assert.equal(filtered.text, result.text);
+  assert.equal(filtered.ignoreWhitespace, true);
+  assert.equal(filtered.sourceAvailable, false);
   const child = await readWorkspaceDiff(root, 'docs/index.md');
   assert.equal(child.sourceAvailable, true);
   assert.match(child.text, /\+new child documentation/);
@@ -367,7 +456,10 @@ test('a bounded baseline still reports source availability when no patch text fi
   await run('rm', '--cached', 'large.txt');
   await write('large.txt', 'small current source\n');
   assert.deepEqual(await readWorkspaceDiff(root, 'large.txt'), {
-    path: 'large.txt', text: '', truncated: true, sourceAvailable: true,
+    path: 'large.txt', text: '', truncated: true, sourceAvailable: true, ignoreWhitespace: false,
+  });
+  assert.deepEqual(await readWorkspaceDiff(root, 'large.txt', { ignoreWhitespace: true }), {
+    path: 'large.txt', text: '', truncated: true, sourceAvailable: true, ignoreWhitespace: true,
   });
 });
 
@@ -397,4 +489,13 @@ test('non-repositories are readable, and large or binary Git diffs remain bounde
   assert.ok(Buffer.byteLength(result.text) <= 512 * 1024);
   assert.equal(result.additions, undefined);
   assert.equal(result.sourceAvailable, true);
+  for (const path of ['binary.dat', 'large.txt']) {
+    const filtered = await readWorkspaceDiff(root, path, { ignoreWhitespace: true });
+    assert.equal(filtered.ignoreWhitespace, true);
+    assert.equal(filtered.binary, path === 'binary.dat');
+    assert.equal(filtered.truncated, path === 'large.txt');
+    assert.equal(filtered.sourceAvailable, path === 'large.txt');
+    assert.equal(filtered.additions, undefined);
+    assert.ok(Buffer.byteLength(filtered.text) <= 512 * 1024);
+  }
 });

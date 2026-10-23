@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { test } from 'node:test';
 import { get, request as httpRequest } from 'node:http';
 import { EventEmitter } from 'node:events';
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 import { createWorkbench } from '../server.mjs';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn, itemEntry, NO_REPLY } from './fake-codex.mjs';
 
@@ -174,6 +176,35 @@ test('workspace file HTTP endpoints remain available offline and return bounded 
   assert.equal((await h.api('/api/workspace/file?path=../outside')).status, 403);
   assert.equal((await h.api('/api/workspace/file?path=missing')).status, 404);
   assert.equal((await h.api('/api/workspace/diff?path=readme.md')).status, 400);
+  assert.equal(h.fake.messages.length, 0);
+});
+
+test('workspace diff accepts a single whitespace filter and rejects invalid or repeated values offline', async t => {
+  const h = await fixture(t, { offline: true });
+  const run = (...args) => promisify(execFile)('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args], { cwd: h.workspace });
+  await run('init', '--quiet');
+  await writeFile(join(h.workspace, 'file.txt'), 'original value\n');
+  await run('add', '.');
+  await run('commit', '--quiet', '-m', 'base');
+  await writeFile(join(h.workspace, 'file.txt'), 'original\tvalue');
+  const endpoint = '/api/workspace/diff?cwd=' + encodeURIComponent(h.workspace) + '&path=file.txt';
+  for (const query of ['', '&ignoreWhitespace=0']) {
+    const result = await h.api(endpoint + query);
+    assert.equal(result.status, 200);
+    assert.equal(result.value.ignoreWhitespace, false);
+    assert.notEqual(result.value.text, '');
+  }
+  const filtered = await h.api(endpoint + '&ignoreWhitespace=1');
+  assert.equal(filtered.status, 200);
+  assert.equal(filtered.value.ignoreWhitespace, true);
+  assert.equal(filtered.value.text, '');
+  assert.equal(filtered.value.additions, 0);
+  assert.equal(filtered.value.deletions, 0);
+  for (const query of ['=', '=true', '=false', '=2', '=%20', '=1&ignoreWhitespace=1', '=0&ignoreWhitespace=1']) {
+    const result = await h.api(endpoint + '&ignoreWhitespace' + query);
+    assert.equal(result.status, 400, query);
+    assert.equal(result.value.error.uncertain, false);
+  }
   assert.equal(h.fake.messages.length, 0);
 });
 

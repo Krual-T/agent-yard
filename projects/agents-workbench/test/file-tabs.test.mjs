@@ -18,9 +18,12 @@ function deferred() {
 // The DOM substitute only supplies the elements and events used by the file pane.
 class Element {
   constructor(tag = 'div') {
-    this.tag = tag; this.children = []; this.parentElement = null; this.dataset = {}; this.style = {};
+    this.tag = tag; this.children = []; this.parentElement = null; this.dataset = {};
+    this.style = { setProperty(name, value) { this[name] = String(value); }, getPropertyValue(name) { return this[name] || ''; },
+      removeProperty(name) { const previous = this[name] || ''; delete this[name]; return previous; } };
     this.attributes = new Map(); this.listeners = new Map(); this.className = ''; this.hidden = false;
     this.scrollTop = 0; this.scrollLeft = 0; this.clientWidth = 900; this.clientHeight = 480; this.value = ''; this.disabled = false;
+    this.capturedPointers = new Set();
     this.classList = {
       contains: value => this.className.split(' ').includes(value),
       add: value => { if (!this.classList.contains(value)) this.className += ` ${value}`; },
@@ -60,11 +63,17 @@ class Element {
   closest(selector) { return this.matches(selector) ? this : this.parentElement?.closest(selector) || null; }
   contains(element) { return this === element || this.children.some(child => child.contains(element)); }
   addEventListener(name, handler) { if (!this.listeners.has(name)) this.listeners.set(name, []); this.listeners.get(name).push(handler); }
+  removeEventListener(name, handler) { this.listeners.set(name, (this.listeners.get(name) || []).filter(listener => listener !== handler)); }
+  setPointerCapture(pointerId) { this.capturedPointers.add(pointerId); }
+  releasePointerCapture(pointerId) { this.capturedPointers.delete(pointerId); }
+  hasPointerCapture(pointerId) { return this.capturedPointers.has(pointerId); }
   fire(name, options = {}) {
     const event = { target: this, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...options };
     return Promise.all((this.listeners.get(name) || []).map(handler => handler(event)));
   }
   getBoundingClientRect() {
+    if (this.id === 'files-body') return { left: 0, top: 90, right: this.clientWidth, bottom: 90 + this.clientHeight,
+      width: this.clientWidth, height: this.clientHeight };
     let scroll = this;
     while (scroll && scroll.id !== 'file-scroll') scroll = scroll.parentElement;
     if (!scroll) return { left: 0, top: 0, right: 900, bottom: 90, width: 900, height: 90 };
@@ -84,18 +93,41 @@ class Element {
   get isConnected() { return Boolean(this.parentElement); }
 }
 
-function harness() {
+function eventTarget(listeners) {
+  const handlers = new Map();
+  return {
+    addEventListener(name, handler) {
+      if (!handlers.has(name)) handlers.set(name, new Set());
+      handlers.get(name).add(handler);
+      listeners.set(name, event => { for (const listener of [...handlers.get(name)]) listener(event); });
+    },
+    removeEventListener(name, handler) {
+      handlers.get(name)?.delete(handler);
+      if (!handlers.get(name)?.size) listeners.delete(name);
+    },
+  };
+}
+
+function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } = {}) {
   const elements = new Map(), calls = [], documentListeners = new Map(), windowListeners = new Map(), observers = [];
   const body = new Element('body');
   const ids = ['files-pane', 'files-backdrop', 'toggle-files', 'close-files', 'files-root', 'refresh-files', 'toggle-file-tree',
+    'files-body', 'file-tree', 'file-tree-resize',
     'file-title', 'file-source', 'file-diff', 'copy-file-path', 'file-markdown', 'file-scroll', 'file-state', 'file-retry',
-    'file-diff-options', 'file-diff-layout', 'file-diff-counts', 'file-wrap',
+    'file-diff-options', 'file-diff-layout', 'file-diff-counts', 'file-wrap', 'file-options', 'file-options-menu', 'file-ignore-whitespace',
     'file-content', 'file-truncation', 'file-pages', 'file-prev', 'file-next', 'file-line-range', 'changes-state', 'changes-retry',
     'changed-files', 'changed-count', 'changed-file-list', 'all-file-tree', 'file-tabs', 'file-tab-menu', 'file-tab-actions'];
-  for (const id of ids) { const element = new Element(id === 'file-diff-layout' ? 'select' : 'div'); element.id = id; elements.set(id, element); }
+  for (const id of ids) {
+    const element = new Element(id === 'file-diff-layout' ? 'select' : ['file-options', 'file-ignore-whitespace'].includes(id) ? 'button' : 'div');
+    element.id = id; elements.set(id, element);
+  }
   const $ = id => elements.get(id) || body.querySelectorAll('[role="tab"]').find(element => element.id === id);
-  body.append($('toggle-files'), $('files-pane'), $('files-backdrop'), $('file-tab-actions'));
-  $('files-pane').append(...ids.filter(id => !['files-pane', 'files-backdrop', 'toggle-files', 'file-tab-actions', 'file-content'].includes(id)).map($));
+  body.append($('toggle-files'), $('files-pane'), $('files-backdrop'), $('file-tab-actions'), $('file-options-menu'));
+  $('files-pane').append(...ids.filter(id => !['files-pane', 'files-backdrop', 'toggle-files', 'file-tab-actions', 'file-content', 'file-options-menu', 'file-ignore-whitespace'].includes(id)).map($));
+  $('file-options-menu').append($('file-ignore-whitespace')); $('file-options-menu').hidden = true;
+  $('files-body').append($('file-tree'), $('file-tree-resize'), $('file-scroll'));
+  $('file-tree').append($('files-root'), $('changes-state'), $('changes-retry'), $('changed-files'), $('changed-count'), $('changed-file-list'), $('all-file-tree'));
+  $('files-body').clientWidth = bodyWidth;
   $('file-scroll').append($('file-content'));
   $('file-diff-options').append($('file-diff-layout'), $('file-diff-counts'));
   $('file-diff-layout').value = 'auto';
@@ -104,27 +136,29 @@ function harness() {
   const document = {
     body, createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment'),
     querySelector: selector => body.querySelector(selector),
-    addEventListener: (name, handler) => documentListeners.set(name, handler),
+    ...eventTarget(documentListeners),
   };
-  const h = { $, current, calls, document, documentListeners, windowListeners, rendered: [],
+  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [],
     respond: async path => {
       const url = new URL(path, 'http://workbench.test');
       if (url.pathname.endsWith('/tree')) return { entries: [{ path: 'a.txt', name: 'a.txt' }, { path: 'b.txt', name: 'b.txt' }] };
       if (url.pathname.endsWith('/changes')) return { git: true, entries: [] };
-      if (url.pathname.endsWith('/diff')) return { path: url.searchParams.get('path'), kind: 'text', text: replacementPatch(url.searchParams.get('path')) };
+      if (url.pathname.endsWith('/diff')) return { path: url.searchParams.get('path'), kind: 'text', text: replacementPatch(url.searchParams.get('path')),
+        ignoreWhitespace: url.searchParams.get('ignoreWhitespace') === '1' };
       return { path: url.searchParams.get('path'), kind: 'text', text: `content ${url.searchParams.get('path')}` };
     },
   };
   const sandbox = {
-    document, window: { addEventListener: (name, handler) => windowListeners.set(name, handler) },
-    innerWidth: 1400, innerHeight: 900, URL, URLSearchParams, AbortController, setTimeout, clearTimeout, parseDiff, splitDiffRows,
+    document, window: eventTarget(windowListeners),
+    innerWidth: viewportWidth, innerHeight: 900, URL, URLSearchParams, AbortController, setTimeout, clearTimeout, parseDiff, splitDiffRows,
     ResizeObserver: class {
       constructor(callback) { this.callback = callback; this.targets = new Set(); observers.push(this); }
       observe(element) { this.targets.add(element); }
       unobserve(element) { this.targets.delete(element); }
       disconnect() { this.targets.clear(); }
     },
-    localStorage: { getItem: () => null, setItem() {} }, navigator: { clipboard: { writeText: async () => {} } },
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: key => storage.delete(key) }, navigator: { clipboard: { writeText: async () => {} } },
   };
   vm.createContext(sandbox); vm.runInContext(`${source}\nglobalThis.createFileBrowser = createFileBrowser;`, sandbox);
   h.browser = sandbox.createFileBrowser({ $, context: () => current,
@@ -143,7 +177,33 @@ function harness() {
     }
     await tick();
   };
+  h.viewport = async (width, nextBodyWidth = width) => {
+    sandbox.innerWidth = width; $('files-body').clientWidth = nextBodyWidth;
+    for (const observer of observers) if (observer.targets.has($('files-body'))) {
+      observer.callback([{ target: $('files-body'), contentRect: { width: nextBodyWidth } }], observer);
+    }
+    windowListeners.get('resize')?.({ target: sandbox.window }); await tick();
+  };
+  h.windowEvent = (name, options = {}) => {
+    const event = { target: sandbox.window, preventDefault() { this.defaultPrevented = true; }, ...options };
+    windowListeners.get(name)?.(event); return event;
+  };
+  h.documentEvent = (name, options = {}) => {
+    const event = { target: document, preventDefault() { this.defaultPrevented = true; }, ...options };
+    documentListeners.get(name)?.(event); return event;
+  };
+  h.treeWidth = () => Number($('file-tree-resize').getAttribute('aria-valuenow'));
+  const pointerPositions = new Map();
+  h.treePointer = (name, options = {}) => {
+    const pointerId = options.pointerId ?? 7;
+    const clientX = options.clientX ?? (name === 'pointerdown' ? 600 : pointerPositions.get(pointerId) ?? 600);
+    pointerPositions.set(pointerId, clientX);
+    return $('file-tree-resize').fire(name, { pointerId, button: 0, ...options, clientX });
+  };
   h.layout = async value => { $('file-diff-layout').value = value; await $('file-diff-layout').fire('change'); };
+  h.toggleWhitespace = async () => {
+    await $('file-options').fire('click'); await $('file-ignore-whitespace').fire('click'); await tick();
+  };
   h.diffColumns = () => $('file-content').querySelectorAll('.diff-column');
   h.coordinate = (side, line) => $('file-content').querySelector(`[data-${side}-line="${line}"]`);
   h.alignCoordinate = (side, line, offset = 0) => {
@@ -170,6 +230,140 @@ test('the file-tree command opens the initial tree and toggles only after the pa
   h.browser.toggle(false);
   h.browser.toggleTree();
   assert.equal(h.$('files-pane').classList.contains('tree-hidden'), false);
+});
+
+test('dragging the tree saves its constrained width only on release and restores it after reload', async () => {
+  const h = harness(); h.browser.toggleTree(); await tick();
+  const handle = h.$('file-tree-resize'), calls = h.calls.length;
+  assert.equal(handle.hidden, false); assert.equal(h.treeWidth(), 250);
+  assert.equal(h.$('files-pane').style.getPropertyValue('--file-tree-width'), '250px');
+  assert.equal(handle.getAttribute('aria-valuemin'), '200'); assert.equal(handle.getAttribute('aria-valuemax'), '540');
+  await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: 550 });
+  assert.equal(h.treeWidth(), 300); assert.equal(handle.hasPointerCapture(7), true);
+  assert.equal(h.document.body.classList.contains('resizing-files'), true);
+  assert.equal(h.storage.get('agents:file-tree-width'), undefined);
+  await h.treePointer('pointermove', { pointerId: 99, clientX: 0 });
+  await h.treePointer('pointerup', { pointerId: 99 });
+  assert.equal(h.treeWidth(), 300); assert.equal(handle.hasPointerCapture(7), true);
+  await h.treePointer('pointerup', { clientX: 540 });
+  assert.equal(h.treeWidth(), 310); assert.equal(h.storage.get('agents:file-tree-width'), '310'); assert.equal(handle.hasPointerCapture(7), false);
+  assert.equal(h.document.body.classList.contains('resizing-files'), false);
+  const reloaded = harness({ storage: h.storage }); reloaded.browser.toggleTree();
+  assert.equal(reloaded.treeWidth(), 310);
+  await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: 710 });
+  assert.equal(h.treeWidth(), 200); await h.treePointer('pointerup');
+  await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: -1600 });
+  assert.equal(h.treeWidth(), 540); await h.treePointer('pointerup');
+  assert.equal(h.storage.get('agents:file-tree-width'), '540');
+  await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: 900 });
+  assert.equal(h.treeWidth(), 240);
+  await h.treePointer('pointermove', { clientX: 1100 });
+  assert.equal(h.$('files-pane').classList.contains('tree-hidden'), true);
+  assert.equal(h.treeWidth(), 240); assert.equal(h.storage.get('agents:file-tree-width'), '240');
+  assert.equal(handle.hasPointerCapture(7), false); assert.equal(h.document.body.classList.contains('resizing-files'), false);
+  h.browser.toggleTree(); assert.equal(h.treeWidth(), 240);
+  assert.equal(h.calls.length, calls);
+});
+
+test('tree keyboard resizing uses 15px steps and bounded Home or End without touching HTTP', async () => {
+  const h = harness({ bodyWidth: 901 }); h.browser.toggleTree(); await tick();
+  const handle = h.$('file-tree-resize'), calls = h.calls.length;
+  await handle.fire('keydown', { key: 'ArrowLeft' }); assert.equal(h.treeWidth(), 265);
+  await handle.fire('keydown', { key: 'ArrowRight' }); assert.equal(h.treeWidth(), 250);
+  await handle.fire('keydown', { key: 'Home' }); assert.equal(h.treeWidth(), 200);
+  await handle.fire('keydown', { key: 'ArrowRight' }); assert.equal(h.treeWidth(), 200);
+  await handle.fire('keydown', { key: 'End' }); assert.equal(h.treeWidth(), 540);
+  await handle.fire('keydown', { key: 'ArrowLeft' }); assert.equal(h.treeWidth(), 540);
+  await handle.fire('keydown', { key: 'Home', isComposing: true }); assert.equal(h.treeWidth(), 540);
+  assert.equal(h.storage.get('agents:file-tree-width'), '540'); assert.equal(h.calls.length, calls);
+});
+
+test('narrow windows clamp the displayed tree width while retaining the saved preference', async () => {
+  const storage = new Map([['agents:file-tree-width', '480']]);
+  const h = harness({ storage }); h.browser.toggleTree();
+  assert.equal(h.treeWidth(), 480);
+  await h.viewport(900, 600);
+  assert.equal(h.treeWidth(), 360); assert.equal(h.$('files-pane').style.getPropertyValue('--file-tree-width'), '360px');
+  assert.equal(storage.get('agents:file-tree-width'), '480');
+  await h.viewport(1400, 1000); assert.equal(h.treeWidth(), 480);
+  await h.viewport(900, 200); assert.equal(h.treeWidth(), 200);
+  assert.equal(h.$('file-tree-resize').getAttribute('aria-valuemax'), '200');
+  const reloaded = harness({ storage, bodyWidth: 400 }); reloaded.browser.toggleTree();
+  assert.equal(reloaded.treeWidth(), 240);
+  await reloaded.viewport(1400, 1000); assert.equal(reloaded.treeWidth(), 480);
+  assert.equal(storage.get('agents:file-tree-width'), '480');
+});
+
+test('phone layouts and hidden trees do not offer the resize handle', async () => {
+  const h = harness(); h.browser.toggleTree();
+  await h.viewport(390); assert.equal(h.$('file-tree-resize').hidden, true);
+  await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: 300 });
+  assert.equal(h.document.body.classList.contains('resizing-files'), false);
+  assert.equal(h.$('file-tree-resize').hasPointerCapture(7), false);
+  await h.viewport(1400, 900); assert.equal(h.$('file-tree-resize').hidden, false);
+  h.browser.toggleTree(); assert.equal(h.$('file-tree-resize').hidden, true);
+  await h.treePointer('pointerdown'); assert.equal(h.$('file-tree-resize').hasPointerCapture(7), false);
+  h.browser.toggleTree(); assert.equal(h.$('file-tree-resize').hidden, false);
+});
+
+test('entering phone layout during a tree drag saves its width and ignores late pointer events after returning', async () => {
+  const h = harness({ storage: new Map([['agents:file-tree-width', '320']]) }); h.browser.toggleTree();
+  const handle = h.$('file-tree-resize');
+  await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: 500 });
+  assert.equal(h.treeWidth(), 420); assert.equal(handle.hasPointerCapture(7), true);
+  assert.equal(h.document.body.classList.contains('resizing-files'), true);
+  await h.viewport(700);
+  assert.equal(handle.hidden, true); assert.equal(handle.hasPointerCapture(7), false);
+  assert.equal(h.document.body.classList.contains('resizing-files'), false);
+  assert.equal(h.storage.get('agents:file-tree-width'), '420');
+  await h.viewport(1400, 900);
+  assert.equal(handle.hidden, false); assert.equal(h.treeWidth(), 420);
+  await h.treePointer('pointermove', { clientX: 0 }); await h.treePointer('pointerup');
+  assert.equal(h.treeWidth(), 420); assert.equal(h.storage.get('agents:file-tree-width'), '420');
+  assert.equal(handle.hasPointerCapture(7), false); assert.equal(h.document.body.classList.contains('resizing-files'), false);
+});
+
+test('ending a tree drag releases capture while Escape restores its prior preference', async t => {
+  for (const cancellation of ['Escape', 'pointercancel', 'lostpointercapture', 'hidden tree', 'closed pane', 'changed directory']) {
+    await t.test(cancellation, async () => {
+      const h = harness({ storage: new Map([['agents:file-tree-width', '320']]) }); h.browser.toggleTree();
+      const handle = h.$('file-tree-resize');
+      await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: 500 });
+      assert.equal(h.treeWidth(), 420);
+      if (cancellation === 'Escape') await handle.fire('keydown', { key: 'Escape' });
+      if (cancellation === 'pointercancel') await h.treePointer('pointercancel');
+      if (cancellation === 'lostpointercapture') { handle.releasePointerCapture(7); await h.treePointer('lostpointercapture'); }
+      if (cancellation === 'hidden tree') h.browser.toggleTree();
+      if (cancellation === 'closed pane') h.browser.toggle(false);
+      if (cancellation === 'changed directory') { h.current.cwd = '/other'; h.browser.syncContext(); }
+      const width = cancellation === 'Escape' ? 320 : 420;
+      assert.equal(h.treeWidth(), width); assert.equal(h.storage.get('agents:file-tree-width'), String(width));
+      assert.equal(handle.hasPointerCapture(7), false); assert.equal(h.document.body.classList.contains('resizing-files'), false);
+      if (cancellation === 'Escape') assert.equal(h.$('files-pane').hidden, false);
+      await h.treePointer('pointermove', { clientX: 400 }); await h.treePointer('pointerup');
+      assert.equal(h.treeWidth(), width); assert.equal(h.storage.get('agents:file-tree-width'), String(width));
+      if (h.$('files-pane').hidden) h.browser.toggle(true);
+      if (h.$('files-pane').classList.contains('tree-hidden')) h.browser.toggleTree();
+      await h.treePointer('pointerdown', { pointerId: 8 });
+      await h.treePointer('pointermove', { pointerId: 8, clientX: 570 }); await h.treePointer('pointerup', { pointerId: 8 });
+      assert.equal(h.treeWidth(), width + 30); assert.equal(h.storage.get('agents:file-tree-width'), String(width + 30));
+      assert.equal(handle.hasPointerCapture(8), false); assert.equal(h.document.body.classList.contains('resizing-files'), false);
+    });
+  }
+});
+
+test('starting another tree drag ignores delayed events from the released pointer', async () => {
+  const h = harness({ storage: new Map([['agents:file-tree-width', '320']]) }); h.browser.toggleTree();
+  const handle = h.$('file-tree-resize');
+  await h.treePointer('pointerdown'); await h.treePointer('pointermove', { clientX: 500 });
+  await h.treePointer('pointerdown', { pointerId: 8 });
+  assert.equal(h.treeWidth(), 320); assert.equal(handle.hasPointerCapture(7), false); assert.equal(handle.hasPointerCapture(8), true);
+  await h.treePointer('pointermove', { clientX: 0 }); await h.treePointer('pointerup');
+  await h.treePointer('lostpointercapture');
+  assert.equal(handle.hasPointerCapture(8), true); assert.equal(h.document.body.classList.contains('resizing-files'), true);
+  await h.treePointer('pointermove', { pointerId: 8, clientX: 580 }); await h.treePointer('pointerup', { pointerId: 8 });
+  assert.equal(h.treeWidth(), 340); assert.equal(h.storage.get('agents:file-tree-width'), '340');
+  assert.equal(handle.hasPointerCapture(8), false); assert.equal(h.document.body.classList.contains('resizing-files'), false);
 });
 
 test('single selection reuses one preview, double-click keeps it, and normalized paths reuse fixed tabs', async () => {
@@ -511,6 +705,9 @@ test('automatic layout keeps the same reading line when the pane shrinks to phon
   assert.equal(h.$('file-diff-layout').value, 'auto');
   assert.ok(h.$('file-content').classList.contains('file-diff-split'));
   const top = h.alignCoordinate('new', 797, -9), calls = h.calls.length;
+  await h.resize(0);
+  assert.ok(h.$('file-content').classList.contains('file-diff-split'));
+  assert.equal(h.coordinate('new', 797).getBoundingClientRect().top, top);
   await h.resize(390);
   assert.ok(h.$('file-content').classList.contains('file-diff-unified'));
   assert.equal(h.coordinate('new', 797).getBoundingClientRect().top, top);
@@ -554,6 +751,137 @@ test('inactive and reopened tabs restore a source anchor after automatic layout 
   assert.ok(h.$('file-content').classList.contains('file-diff-split'));
   assert.equal(h.coordinate('new', 797).getBoundingClientRect().top, top);
   assert.equal(h.$('file-wrap').getAttribute('aria-pressed'), 'true');
+});
+
+test('the whitespace option reads its backend state and Escape or Tab closes only its menu', async () => {
+  const h = harness();
+  await h.browser.openFile('a.txt'); assert.equal(h.$('file-options').hidden, true);
+  await h.$('file-diff').fire('click');
+  assert.equal(h.$('file-options').hidden, false); assert.equal(h.$('file-ignore-whitespace').disabled, false);
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'false');
+  await h.$('file-options').fire('click');
+  assert.equal(h.$('file-options-menu').hidden, false); assert.equal(h.$('file-options').getAttribute('aria-expanded'), 'true');
+  h.key({ key: 'Escape' });
+  assert.equal(h.$('file-options-menu').hidden, true); assert.equal(h.$('files-pane').hidden, false);
+  assert.equal(h.$('file-options').focused, true);
+  await h.$('file-options').fire('click'); await h.$('file-options-menu').fire('keydown', { key: 'Tab' });
+  assert.equal(h.$('file-options-menu').hidden, true); assert.equal(h.$('files-pane').hidden, false);
+  await h.toggleWhitespace();
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'true');
+  assert.equal(h.storage.get('agents:hide-diff-whitespace'), 'true');
+  assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.get('ignoreWhitespace'), '1');
+  assert.equal(h.$('file-options-menu').hidden, true);
+});
+
+test('the global whitespace preference applies to every diff and survives a page reload', async () => {
+  const storage = new Map([['agents:hide-diff-whitespace', 'true']]);
+  const h = harness({ storage });
+  await h.browser.openFile('a.txt', { mode: 'diff', preview: false });
+  assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.get('ignoreWhitespace'), '1');
+  await h.browser.openFile('b.txt', { preview: false });
+  assert.equal(h.$('file-options').hidden, true);
+  assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.has('ignoreWhitespace'), false);
+  await h.$('file-diff').fire('click');
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'true');
+  await h.toggleWhitespace();
+  assert.equal(storage.get('agents:hide-diff-whitespace'), 'false');
+  await h.tab('a.txt').fire('click');
+  assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.has('ignoreWhitespace'), false);
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'false');
+  const reloaded = harness({ storage }); await reloaded.browser.openFile('a.txt', { mode: 'diff' });
+  assert.equal(reloaded.$('file-ignore-whitespace').getAttribute('aria-checked'), 'false');
+  assert.equal(new URL(reloaded.reads().at(-1).path, 'http://test').searchParams.has('ignoreWhitespace'), false);
+});
+
+test('a newer storage preference keeps its results when an older whitespace read completes late', async () => {
+  const h = harness(); await h.browser.openFile('a.txt', { mode: 'diff' });
+  const pending = deferred(), fallback = h.respond;
+  h.respond = path => {
+    const url = new URL(path, 'http://test');
+    if (url.pathname.endsWith('/diff')) return url.searchParams.get('ignoreWhitespace') === '1' ? pending.promise
+      : { path: 'a.txt', kind: 'text', text: replacementPatch('a.txt', { added: ['current unfiltered result'] }), ignoreWhitespace: false };
+    return fallback(path);
+  };
+  await h.toggleWhitespace(); const old = h.reads().at(-1);
+  h.storage.set('agents:hide-diff-whitespace', 'false');
+  h.windowEvent('storage', { key: 'agents:hide-diff-whitespace', newValue: 'false' }); await tick();
+  assert.equal(old.signal.aborted, true);
+  assert.ok(h.$('file-content').textContent.includes('current unfiltered result'));
+  pending.resolve({ path: 'a.txt', kind: 'text', text: replacementPatch('a.txt', { added: ['late filtered result'] }), ignoreWhitespace: true });
+  await tick();
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'false');
+  assert.ok(h.$('file-content').textContent.includes('current unfiltered result'));
+  assert.equal(h.$('file-content').textContent.includes('late filtered result'), false);
+  assert.equal(h.storage.get('agents:hide-diff-whitespace'), 'false');
+});
+
+test('a failed whitespace reload keeps the chosen preference for an explicit retry', async () => {
+  const h = harness(); await h.browser.openFile('a.txt', { mode: 'diff' });
+  const fallback = h.respond; let failed = false;
+  h.respond = async path => {
+    if (!failed && path.includes('ignoreWhitespace=1')) { failed = true; throw new Error('差异暂不可读'); }
+    return fallback(path);
+  };
+  await h.toggleWhitespace();
+  assert.equal(h.storage.get('agents:hide-diff-whitespace'), 'true');
+  assert.equal(h.$('file-retry').hidden, false); assert.ok(h.$('file-state').textContent.includes('差异暂不可读'));
+  await h.$('file-retry').fire('click');
+  assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.get('ignoreWhitespace'), '1');
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'true');
+  assert.equal(h.$('file-retry').hidden, true); assert.equal(h.$('file-state').textContent, '');
+});
+
+test('a whitespace response cannot replace a different tab selected while the read was pending', async () => {
+  const h = harness(); await h.browser.openFile('a.txt', { mode: 'diff', preview: false });
+  const pending = deferred(), fallback = h.respond;
+  h.respond = path => {
+    const url = new URL(path, 'http://test');
+    return url.pathname.endsWith('/diff') && url.searchParams.get('path') === 'a.txt' && url.searchParams.has('ignoreWhitespace')
+      ? pending.promise : fallback(path);
+  };
+  await h.toggleWhitespace(); const old = h.reads().at(-1);
+  await h.browser.openFile('b.txt', { mode: 'diff', preview: false });
+  assert.equal(old.signal.aborted, true); assert.equal(h.$('file-title').title, 'b.txt');
+  pending.resolve({ path: 'a.txt', kind: 'text', text: replacementPatch('a.txt', { added: ['late a result'] }), ignoreWhitespace: true }); await tick();
+  assert.equal(h.$('file-title').title, 'b.txt'); assert.equal(h.$('file-content').textContent.includes('late a result'), false);
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'true');
+  assert.equal(h.storage.get('agents:hide-diff-whitespace'), 'true');
+});
+
+test('an older backend with no whitespace support leaves the option disabled', async () => {
+  const h = harness(), fallback = h.respond;
+  h.respond = async path => {
+    const result = await fallback(path);
+    if (path.includes('/diff?')) delete result.ignoreWhitespace;
+    return result;
+  };
+  await h.browser.openFile('a.txt', { mode: 'diff' }); await h.$('file-options').fire('click');
+  assert.equal(h.$('file-ignore-whitespace').disabled, true);
+  const calls = h.calls.length; await h.$('file-ignore-whitespace').fire('click'); await tick();
+  assert.equal(h.calls.length, calls); assert.equal(h.storage.get('agents:hide-diff-whitespace'), undefined);
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'false');
+});
+
+test('whitespace reloads preserve a source anchor even when the patch shrinks to different pages', async () => {
+  const h = harness(), fallback = h.respond;
+  const full = replacementPatch('replacement.txt', { removed: Array.from({ length: 1200 }, (_, index) => `old ${index + 1}`),
+    added: Array.from({ length: 1200 }, (_, index) => `new ${index + 1}`) });
+  const reduced = replacementPatch('replacement.txt', { oldStart: 600, newStart: 600,
+    removed: Array.from({ length: 601 }, (_, index) => `old ${index + 600}`), added: Array.from({ length: 601 }, (_, index) => `new ${index + 600}`) });
+  h.respond = path => {
+    const url = new URL(path, 'http://test');
+    if (!url.pathname.endsWith('/diff')) return fallback(path);
+    const ignoreWhitespace = url.searchParams.get('ignoreWhitespace') === '1';
+    return { path: 'replacement.txt', kind: 'text', text: ignoreWhitespace ? reduced : full, ignoreWhitespace };
+  };
+  await h.resize(799); await h.browser.openFile('replacement.txt', { mode: 'diff' });
+  await h.$('file-next').fire('click'); await h.$('file-next').fire('click');
+  assert.equal(h.$('file-line-range').textContent, '2001–2404 / 2404 行');
+  const top = h.alignCoordinate('new', 797, -7);
+  await h.toggleWhitespace();
+  assert.equal(h.$('file-line-range').textContent, '1–1000 / 1206 行');
+  assert.equal(h.coordinate('new', 797).getBoundingClientRect().top, top);
+  assert.equal(h.$('file-ignore-whitespace').getAttribute('aria-checked'), 'true');
 });
 
 test('a jump beyond a truncated source preview explains the missing line without inventing a highlight', async () => {

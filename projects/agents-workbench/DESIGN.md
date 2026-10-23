@@ -76,6 +76,10 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 统一补丁先完整解析 hunk 的新旧范围，再配对增删块并按显示行分页，元数据与无末尾换行标记不分配源码行号。自动布局在稳定的内容宽度至少 800px 且同时含增删时分栏；也可显式选择统一或分栏。分栏使用两个原生横向滚动容器，以 CSS subgrid 共享行高，换行默认关闭。预留纵向滚动条槽，避免换行高度与自动布局相互触发；布局、换行、切页签和重开按可见源码行及视口偏移恢复。新侧行号通过规范化后的当前文件路径跳源码，目标超出截断范围时解释缺失行。旧侧与不可用源码保持只读。
 
+隐藏空白默认关闭，按本机 Codex 的后端语义在 HEAD 和 no-index 两种 diff 中加入 `--ignore-all-space`，返回过滤后的补丁和统计，纯空白文件成功返回空补丁。参数只接受 `ignoreWhitespace=0/1` 或缺省，重复值与其他值返回 400。响应回显布尔偏好，旧后端没有该字段时禁用选项。浏览器在 `agents:hide-diff-whitespace` 全局保存偏好，跨标签页变更重新读取当前差异；读取继续经过取消、代次和源码锚点恢复。
+
+文件树左侧拖柄沿用指针捕获，宽度夹在 200px 与父容器六成之间，默认 250px；拖动目标小于 100px 时折叠并保留最近宽度。pointerup 使用最终坐标，pointercancel 与捕获丢失结束拖动并保留宽度，迟到的旧 pointerId 不结束新拖动。Web 还提供方向键、Home/End 和 Esc；宽度保存在 `agents:file-tree-width`。窗口尺寸变化只夹显示宽度，保留原偏好；进入手机宽度时结束拖动并隐藏拖柄，预览不可见时跳过自动 diff 重排。
+
 文件页签按 threadId+cwd 保存临时、保留、当前和最近关闭状态，同路径规范化复用；每个页签保存 source/diff 下独立的行号、分页、Markdown 和二维滚动位置。只挂载当前文件正文，切换后按需重读；页签元数据及最近文件暂存页面内存，刷新不恢复。关闭回退邻近页签，最近关闭最多 20 项，最近文件最多 10 项；关闭范围、重开与保留通过文件菜单和命令面板操作。
 
 文件快开使用原生 `fuzzyFileSearch`，roots 仅包含 canonical cwd。每个 HTTP 请求使用独立 UUID cancellationToken，客户端断开只取消该请求；空查询离线返回空列表，不发原生请求。最多检查原生前 50 项，保序去重，并过滤目录、失效文件、`.git`、`node_modules`、越界和指向这些目录的符号链接；过滤后不补扫，因此结果可能少于 50 项。打开文件继续经过现有读取边界，历史读取失败时仍使用已知原目录搜索。
@@ -114,7 +118,7 @@ status 明确返回 `imageInputSupported:true`；页面在旧 Node 进程尚未�
 | `GET /api/workspace/search?cwd=...&query=...` | `{cwd, files:[{path,name,score,indices}]}`；query 去首尾空白后最多 256 字符，拒绝控制字符，最多检查原生前 50 项，非空查询需要 Codex 在线 |
 | `GET /api/workspace/file?cwd=...&path=...` | `{cwd, path, size, kind, text?, language?, dataUrl?, truncated}`；kind 为 text/image/binary；`raw=1` 仅提供光栅图片字节，其他文件返回 415 |
 | `GET /api/workspace/changes?cwd=...` | `{cwd, git, root?, entries: [{path, previousPath?, status, staged, unstaged}], truncated?}`；status 为 Git 原始 XY，两条相同路径在界面合并展示 |
-| `GET /api/workspace/diff?cwd=...&path=...` | `{path, text, binary?, truncated, sourceAvailable, additions?, deletions?}`；HEAD 到工作区总差异，上限或二进制不返回行数统计 |
+| `GET /api/workspace/diff?cwd=...&path=...&ignoreWhitespace=1` | `{path, text, binary?, truncated, sourceAvailable, ignoreWhitespace, additions?, deletions?}`；空白筛选缺省关闭，HEAD 到工作区总差异，上限或二进制不返回行数统计 |
 | `GET /api/threads?cwd=...&cursor=...&search=...&archived=1&sort=created_at` | `{threads, nextCursor, error?}`；默认未归档、updated_at 倒序、每页 50 条；cwd 精确目录过滤，search 原生子串搜索，limit 为 1–100；在线只补入本进程尚未索引的新会话，离线首屏返回登记缓存 |
 | `GET /api/sidebar` | `{pinnedThreads, error?}`；只读校准最新标题和归档状态，失败保留已知信息 |
 | `POST /api/threads/:id/name` | `{name}` → `{thread}`，写入原生名称，1–200 字符单行文字 |

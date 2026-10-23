@@ -278,7 +278,7 @@ function changeCounts(text) {
   return { additions, deletions };
 }
 
-export async function readWorkspaceDiff(cwd, path) {
+export async function readWorkspaceDiff(cwd, path, { ignoreWhitespace = false } = {}) {
   const context = await workspace(cwd);
   const target = await targetInWorkspace(context, path, { allowMissing: true });
   const info = target.exists ? await stat(target.canonical) : null;
@@ -300,8 +300,9 @@ export async function readWorkspaceDiff(cwd, path) {
     indexed = index.stdout.toString('utf8').split('\0').includes(repoPath);
   }
   let result;
+  const whitespaceOptions = ignoreWhitespace ? ['--ignore-all-space'] : [];
   if (head.code !== 0 || (target.exists && !indexed)) {
-    if (!target.exists) return { path: target.path, text: '', additions: 0, deletions: 0, truncated: false, binary: false, sourceAvailable: false };
+    if (!target.exists) return { path: target.path, text: '', additions: 0, deletions: 0, truncated: false, binary: false, sourceAvailable: false, ignoreWhitespace };
     let input, baselineMode;
     // A file outside the index can still have a HEAD version, even when ignored
     // or recreated at a staged rename's original path.
@@ -311,13 +312,13 @@ export async function readWorkspaceDiff(cwd, path) {
       if (blob) {
         baselineMode = blob[1];
         const baseline = await runGit(repo.root, ['cat-file', 'blob', blob[2]], { limit: DIFF_LIMIT });
-        if (baseline.truncated) return { path: target.path, text: '', truncated: true, sourceAvailable };
+        if (baseline.truncated) return { path: target.path, text: '', truncated: true, sourceAvailable, ignoreWhitespace };
         input = baseline.stdout;
       }
     }
     if (!sourceFile && head.code === 0 && !input) throw problem('只能查看普通文件的变更。', 400);
     // A deleted file may now name a directory; exclude its descendant patches.
-    result = await runGit(context.root, ['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--no-color', '--',
+    result = await runGit(context.root, ['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--no-color', ...whitespaceOptions, '--',
       input ? '-' : '/dev/null', sourceFile ? (target.path === '-' ? './-' : target.path) : '/dev/null'],
     { limit: DIFF_LIMIT, allowFailure: true, input });
     if (![0, 1, 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'].includes(result.code)) {
@@ -338,11 +339,11 @@ export async function readWorkspaceDiff(cwd, path) {
       // A reused rename source is a separate file, with separate source coordinates.
       if (!previous.exists) paths.push(portable(relative(repo.root, previous.absolute)));
     }
-    result = await runGit(repo.root, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--find-renames', 'HEAD', '--', ...paths],
+    result = await runGit(repo.root, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', ...whitespaceOptions, '--find-renames', 'HEAD', '--', ...paths],
       { limit: DIFF_LIMIT });
   }
   const text = result.text ?? decodeOutput(result.stdout, result.truncated);
   const binary = /(?:^|\n)Binary files /.test(text) || text.includes('\0');
   const counts = result.truncated || binary ? {} : changeCounts(text);
-  return { path: target.path, text, binary, truncated: result.truncated, sourceAvailable: sourceAvailable && !binary, ...counts };
+  return { path: target.path, text, binary, truncated: result.truncated, sourceAvailable: sourceAvailable && !binary, ignoreWhitespace, ...counts };
 }
