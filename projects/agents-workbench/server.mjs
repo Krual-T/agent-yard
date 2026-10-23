@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { CodexConnection, RpcError, threadSettings } from './lib/codex.mjs';
 import { appToolCatalog, createHostToolHandler, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
 import { createAppTools } from './lib/app-tools.mjs';
-import { listWorkspaceDirectory, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff } from './lib/workspace-files.mjs';
+import { listWorkspaceDirectory, searchWorkspaceFiles, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff } from './lib/workspace-files.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -234,7 +234,7 @@ export async function createWorkbench({
   }
 
   function status() {
-    return { connected: connection.connected, server: connection.server, workspace,
+    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError };
   }
@@ -802,6 +802,27 @@ export async function createWorkbench({
       if (path.startsWith('/api/workspace/') && method === 'GET') {
         const cwd = url.searchParams.get('cwd') || workspace;
         const filePath = url.searchParams.get('path') || '';
+        if (path === '/api/workspace/search') {
+          const cancellationToken = randomUUID();
+          let pending = false;
+          const cancel = () => {
+            if (pending && !response.writableEnded) {
+              connection.request('fuzzyFileSearch', { query: '', roots: [], cancellationToken }).catch(() => {});
+            }
+          };
+          response.once('close', cancel);
+          try {
+            const result = await searchWorkspaceFiles(cwd, url.searchParams.get('query') || '', async params => {
+              if (response.destroyed) return { files: [] };
+              ready();
+              pending = true;
+              try { return await connection.request('fuzzyFileSearch', { ...params, cancellationToken }); }
+              finally { pending = false; }
+            });
+            if (!response.destroyed) json(200, result);
+            return;
+          } finally { response.off('close', cancel); }
+        }
         if (path === '/api/workspace/tree') return json(200, await listWorkspaceDirectory(cwd, filePath));
         if (path === '/api/workspace/changes') return json(200, await listWorkspaceChanges(cwd));
         if (path === '/api/workspace/diff') return json(200, await readWorkspaceDiff(cwd, filePath));

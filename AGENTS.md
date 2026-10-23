@@ -48,7 +48,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 2026-10-24 前端临时仅开放局长，七人保留头像展示与只读历史；记录人物包、工程交付及咨询验收边界
 - [DARPA 测试环境部署](wiki/projects/darpa/test-deployment-preflight.md) — 2026-10-24 test 双前端已部署 ddc38db5，仅开放局长对话并补齐八人头像；后端保持 2c2317f8
-- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 以本机 Codex App 为基准持续交付；会话整理、文件预览、计划、队列、分叉与图片已验收，继续命令面板和文件快速打开
+- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 以本机 Codex App 为基准持续交付；命令面板、文件快开与多页签已验收，继续结构化行号和分栏 diff
 - [DARPA 调研与写作协作](wiki/projects/darpa/agent/research-and-writing.md) — 2026-10-23 对标能力精简已合入 main 并部署：主助手清空 Skill，子智能体仅保留 BenchmarkingResearcherSubAgent；保留精简前能力盘点
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

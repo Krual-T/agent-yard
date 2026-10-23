@@ -56,8 +56,8 @@ function harness() {
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
-    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null,
-    status: { connected: true, models, defaults: config('catalog-default', 'medium') },
+    state: null, newSession: null, sessionController: null, resyncPending: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, commandMenu: null,
+    status: { connected: true, imageInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
@@ -482,4 +482,26 @@ test('unreadable images block sends and rejected or unknown receipts preserve th
     assert.deepEqual(cleared, []);
     assert.equal(h.$('prompt').value, 'keep this draft');
   }
+});
+
+test('an older workbench backend never receives image drafts while ordinary text remains usable', async () => {
+  const h = harness();
+  await h.context.selectThread('images');
+  delete h.context.status.imageInputSupported;
+  let sent = { scope: 'images', items: [{ id: 'one', dataUrl: 'data:image/png;base64,image' }] };
+  h.context.attachments = { snapshot: () => sent, hasImages: () => sent.items.length > 0, pending: () => false,
+    syncContext() {}, clear() {} };
+  h.edit('describe this image');
+  assert.equal(h.$('send').disabled, true);
+  await h.send();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.$('prompt').value, 'describe this image');
+  assert.match(h.notices.at(-1), /更新工作台服务/);
+  sent = { scope: 'images', items: [] };
+  h.context.updateControls();
+  assert.equal(h.$('send').disabled, false);
+  await h.send();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].body.text, 'describe this image');
+  assert.equal(h.calls[0].body.images, undefined);
 });
