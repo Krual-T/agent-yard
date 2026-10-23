@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, groupThreads, mergeThreadMetadata, activeTurn } from '../public/state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, groupThreads, mergeThreadMetadata, activeTurn } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -68,7 +68,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
-    threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null,
+    threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null,
     directoryLoading: false, addingProject: false,
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
@@ -108,6 +108,25 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   return { context, $, calls, notices, storage, timers, edit, entries, event, scheduled, runTimer, documentListeners, windowListeners,
     send: () => vm.runInContext('send({ preventDefault() {} })', context) };
 }
+
+test('queueing on an external active history preserves polling until a real resume establishes live updates', async () => {
+  const h = harness();
+  h.context.state = createThreadState('external'); h.context.selectedId = 'external';
+  mergeSnapshot(h.context.state, { thread: { id: 'external', cwd: '/projects/A', status: { type: 'active' } },
+    turns: [{ id: 'active', status: 'inProgress', items: [] }], liveUpdates: false });
+  let queued = true;
+  h.context.sessionActions = { handleCommand: () => false, submission: () => ({ queued }), afterSubmission() {} };
+  h.context.respond = async () => ({ queuedSubmission: { id: 'queued' } });
+  h.edit('Wait until the current task is done'); await h.send();
+  assert.equal(h.calls.at(-1).path, '/api/threads/external/queue');
+  assert.equal(h.context.state.liveUpdates, false);
+  assert.equal(h.scheduled(2500).length, 1);
+  queued = false;
+  h.edit('Apply this correction immediately'); await h.send();
+  assert.equal(h.calls.at(-1).path, '/api/threads/external/steer');
+  assert.equal(h.context.state.liveUpdates, true);
+  assert.equal(h.scheduled(2500).length, 0);
+});
 
 test('thread metadata merges duplicate IDs by newest timestamp and keeps list entries small', () => {
   const merged = mergeThreadMetadata(
@@ -434,6 +453,39 @@ test('background history refresh leaves foreground loading and drafts alone and 
   assert.equal(h.context.loading, false);
   assert.equal(h.$('prompt').value, 'typing during the refresh');
   assert.equal(h.scheduled(2500).length, 0);
+});
+
+test('background snapshots replay newer settings and completed turns without restoring stale running state', async () => {
+  const next = deferred();
+  const h = harness();
+  Object.assign(h.context, { applyEvent, eventThreadId });
+  const snapshot = historySnapshot({ turns: [{ id: 'running-turn', status: 'inProgress', items: [] }] });
+  Object.assign(snapshot.thread, { model: 'snapshot-model', collaborationMode: 'default' });
+  snapshot.eventCursor = 10;
+  h.context.respond = async () => structuredClone(snapshot);
+  await h.context.selectThread('history');
+  h.context.connectEvents();
+  h.context.respond = () => next.promise;
+  const pending = h.runTimer(2500);
+  h.edit('draft during background recovery');
+  h.context.events.onmessage({ data: JSON.stringify({
+    method: 'thread/settings/updated', seq: 11,
+    params: { threadId: 'history', settings: { model: 'notified-model', collaborationMode: 'plan' } },
+  }) });
+  h.context.events.onmessage({ data: JSON.stringify({
+    method: 'turn/completed', seq: 12,
+    params: { threadId: 'history', turn: { id: 'running-turn', status: 'completed', items: [] } },
+  }) });
+  next.resolve(snapshot);
+  await pending;
+  assert.equal(h.context.state.thread.model, 'notified-model');
+  assert.equal(h.context.state.thread.collaborationMode, 'plan');
+  assert.equal(h.context.state.turns.get('running-turn').status, 'completed');
+  assert.equal(activeTurn(h.context.state), null);
+  assert.equal(h.context.backgroundReading, false);
+  assert.equal(h.context.loading, false);
+  assert.equal(h.context.bufferedEvents.length, 0);
+  assert.equal(h.$('prompt').value, 'draft during background recovery');
 });
 
 test('sending to history aborts a pending background snapshot before resume and ignores its late response', async () => {

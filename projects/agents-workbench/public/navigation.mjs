@@ -35,7 +35,7 @@ function readPreferences() {
   try { return JSON.parse(localStorage.getItem('agents:preferences') || '{}') || {}; } catch { return {}; }
 }
 
-export function createNavigation({ $, api, context, selectThread, selectProject, refreshThreads, updateThread, showNotice, reconnect }) {
+export function createNavigation({ $, api, context, selectThread, selectProject, refreshThreads, updateThread, showNotice, reconnect, forkThread }) {
   let preferences = readPreferences();
   let pinnedThreads = [];
   let searchController;
@@ -241,6 +241,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
         renderThreads();
       });
       add('复制对话链接', 'link', () => copyLink(thread));
+      if (forkThread) add('分叉对话', 'compose', () => forkThread(thread));
       menu.append(node('hr'));
       add('归档对话', 'archive', () => openArchive(thread));
     }

@@ -234,7 +234,7 @@ export function applyEvent(state, event) {
   if (method === 'thread/settings/updated') {
     if (threadId !== state.id || !params.settings) return false;
     let changed = false;
-    for (const field of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'sandboxMode', 'serviceTier']) {
+    for (const field of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'sandboxMode', 'serviceTier', 'collaborationMode']) {
       if (!Object.hasOwn(params.settings, field)) continue;
       (state.thread ||= { id: state.id })[field] = params.settings[field];
       changed = true;
@@ -267,11 +267,12 @@ export function applyEvent(state, event) {
   }
   const isOutput = method === 'item/commandExecution/outputDelta' || method === 'item/fileChange/outputDelta';
   const isText = method === 'item/agentMessage/delta';
+  const isPlan = method === 'item/plan/delta';
   const isReasoning = method === 'item/reasoning/summaryTextDelta' || method === 'item/reasoning/textDelta';
-  if (isOutput || isText || isReasoning) {
+  if (isOutput || isText || isReasoning || isPlan) {
     const turn = turnFor(state, params.turnId);
     if (!turn || !params.itemId) return false;
-    const item = itemFor(turn, params.itemId, isOutput ? 'commandExecution' : isReasoning ? 'reasoning' : 'agentMessage');
+    const item = itemFor(turn, params.itemId, isOutput ? 'commandExecution' : isReasoning ? 'reasoning' : isPlan ? 'plan' : 'agentMessage');
     // Final item snapshots supersede the deltas that preceded them.
     if (item._complete || item._recovering) return false;
     const field = isOutput ? '_output' : '_text';

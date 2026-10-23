@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
+import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText } from '../public/state.mjs';
 
 const update = (threadId, settings, seq) => ({ method: 'thread/settings/updated', params: { threadId, settings }, seq });
 
@@ -57,4 +57,31 @@ test('snapshot replay keeps authoritative settings through the cursor and applie
   ], 20);
   assert.deepEqual(state.thread, { id: 'thread', model: 'snapshot-model', reasoningEffort: null, serviceTier: null });
   assert.equal(state.settingsRevision, 2);
+});
+
+test('plan text streams in order, final snapshots replace deltas, and completed plans reject late deltas', () => {
+  const state = createThreadState('thread');
+  const delta = (text, threadId = 'thread') => ({ method: 'item/plan/delta', params: { threadId, turnId: 'turn', itemId: 'plan', delta: text } });
+  assert.equal(applyEvent(state, delta('1. Inspect\n')), true);
+  assert.equal(applyEvent(state, delta('2. Implement')), true);
+  const turn = state.turns.get('turn'), item = turn.items.get('plan');
+  assert.equal(item.type, 'plan');
+  assert.equal(itemText(item), '1. Inspect\n2. Implement');
+  assert.equal(applyEvent(state, delta('foreign', 'other')), false);
+  applyEvent(state, { method: 'item/completed', params: { threadId: 'thread', turnId: 'turn', item: { id: 'plan', type: 'plan', text: '# Final plan\n1. Build\n2. Verify' } } });
+  assert.equal(itemText(turn.items.get('plan')), '# Final plan\n1. Build\n2. Verify');
+  const revision = state.revision;
+  assert.equal(applyEvent(state, delta('late text')), false);
+  assert.equal(state.revision, revision);
+  assert.equal(itemText(turn.items.get('plan')), '# Final plan\n1. Build\n2. Verify');
+});
+
+test('collaboration mode settings stay attributed to their thread through snapshot replay', () => {
+  const state = createThreadState('thread');
+  mergeSnapshot(state, { thread: { id: 'thread', collaborationMode: 'plan' }, turns: [], eventCursor: 10 });
+  replayAfterSnapshot(state, [update('thread', { collaborationMode: 'default' }, 9), update('other', { collaborationMode: 'default' }, 11)], 10);
+  assert.equal(state.thread.collaborationMode, 'plan');
+  assert.equal(applyEvent(state, update('thread', { collaborationMode: 'default', developer_instructions: 'private' })), true);
+  assert.equal(state.thread.collaborationMode, 'default');
+  assert.equal(Object.hasOwn(state.thread, 'developer_instructions'), false);
 });

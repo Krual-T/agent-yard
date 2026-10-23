@@ -22,6 +22,8 @@ export function threadSettings(result) {
   for (const key of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'serviceTier']) {
     if (Object.hasOwn(result, key)) settings[key] = result[key];
   }
+  const mode = typeof result.collaborationMode === 'string' ? result.collaborationMode : result.collaborationMode?.mode;
+  if (mode === 'plan' || mode === 'default') settings.collaborationMode = mode;
   if (result.sandbox?.type) settings.sandboxMode = sandboxTypes[result.sandbox.type] || result.sandbox.type;
   return settings;
 }

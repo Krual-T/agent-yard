@@ -42,14 +42,35 @@ export async function createFakeCodex(root) {
   const handlers = new Map();
   const threads = new Map();
   const archived = new Set();
+  const queues = new Map();
+  const loaded = new Set();
+  const pausedQueues = new Set();
+  const threadModes = new Map();
   const socketPath = join(root, 'codex.sock');
   let nextThread = 0;
   let nextTurn = 0;
+  let nextQueued = 0;
   let client;
 
   function send(message, socket = client) {
     if (socket?.readyState !== WebSocket.OPEN) throw new Error('Fixture client is disconnected');
     socket.send(JSON.stringify(message));
+  }
+
+  function invalid(message) { throw Object.assign(new Error(message), { code: -32600 }); }
+  function queueFor(id) {
+    const thread = threads.get(id);
+    if (!thread) invalid('Thread not found');
+    if (archived.has(id)) invalid('Cannot queue input for an archived thread');
+    if (thread.ephemeral) invalid('Ephemeral threads do not support queued messages');
+    if (!queues.has(id)) queues.set(id, []);
+    return queues.get(id);
+  }
+  function queueChanged(threadId) { send({ method: 'thread/queue/changed', params: { threadId } }); }
+  function settingsFor(thread) {
+    return { model: thread.model, modelProvider: thread.modelProvider, reasoningEffort: thread.reasoningEffort,
+      approvalPolicy: 'never', sandbox: { type: 'dangerFullAccess' }, serviceTier: null,
+      ...(threadModes.has(thread.id) ? { collaborationMode: threadModes.get(thread.id) } : {}) };
   }
 
   function defaultResult(method, params) {
@@ -62,14 +83,37 @@ export async function createFakeCodex(root) {
       case 'config/read': return { config: { model: 'fixture-model', model_provider: 'fixture', model_reasoning_effort: 'high',
         approval_policy: 'never', sandbox_mode: 'danger-full-access', service_tier: null }, origins: {}, layers: null };
       case 'mcpServerStatus/list': return { data: [], nextCursor: null };
+      case 'collaborationMode/list': return { data: [
+        { name: 'Default', mode: 'default', model: null, reasoning_effort: null },
+        { name: 'Plan', mode: 'plan', model: null, reasoning_effort: null },
+      ] };
       case 'thread/start': {
         const id = `fixture-thread-${++nextThread}`;
         const thread = fixtureThread(id, params.cwd, { model: params.model || 'fixture-model',
           reasoningEffort: params.config?.model_reasoning_effort || 'high',
           createdAt: 1_700_000_000 + nextThread, updatedAt: 1_700_000_000 + nextThread });
         threads.set(thread.id, thread);
+        loaded.add(thread.id);
         return { thread, model: thread.model, modelProvider: 'fixture', reasoningEffort: thread.reasoningEffort,
           approvalPolicy: 'never', sandbox: { type: 'dangerFullAccess' }, serviceTier: null };
+      }
+      case 'thread/fork': {
+        const source = threads.get(params.threadId);
+        if (!source) invalid('Thread not found');
+        let turns = source.turns;
+        if (params.lastTurnId) {
+          const index = turns.findIndex(turn => turn.id === params.lastTurnId);
+          if (index < 0) invalid('last turn not found');
+          if (turns[index].status === 'inProgress') invalid('last turn cannot be in progress');
+          turns = turns.slice(0, index + 1);
+        }
+        const id = `fixture-thread-${++nextThread}`;
+        const thread = { ...structuredClone(source), id, sessionId: id, forkedFromId: source.id, status: { type: 'idle' },
+          turns: structuredClone(turns) };
+        threads.set(id, thread);
+        loaded.add(id);
+        if (threadModes.has(source.id)) threadModes.set(id, structuredClone(threadModes.get(source.id)));
+        return { thread: { ...thread, turns: [] }, ...settingsFor(thread) };
       }
       case 'thread/list': {
         const candidates = [...threads.values()].filter(thread => {
@@ -100,7 +144,8 @@ export async function createFakeCodex(root) {
           error.code = -32600;
           throw error;
         }
-        return { thread: { ...thread, turns: [] } };
+        if (method === 'thread/resume') loaded.add(thread.id);
+        return { thread: { ...thread, turns: [] }, ...(method === 'thread/resume' ? settingsFor(thread) : {}) };
       }
       case 'thread/name/set': {
         const thread = threads.get(params.threadId);
@@ -151,6 +196,8 @@ export async function createFakeCodex(root) {
         const thread = threads.get(params.threadId);
         thread.turns.push(turn);
         thread.status = { type: 'active', activeFlags: [] };
+        if (params.collaborationMode) threadModes.set(thread.id, structuredClone(params.collaborationMode));
+        pausedQueues.delete(thread.id);
         return { turn };
       }
       case 'turn/steer': return { turnId: params.expectedTurnId };
@@ -160,8 +207,62 @@ export async function createFakeCodex(root) {
           thread.status = { type: 'idle' };
           const turn = thread.turns.find(turn => turn.id === params.turnId);
           if (turn) turn.status = 'interrupted';
+          pausedQueues.add(thread.id);
         }
         return {};
+      }
+      case 'thread/queue/list': {
+        const items = queueFor(params.threadId);
+        const offset = Number(params.cursor || 0);
+        const end = offset + (params.limit || 25);
+        return { data: structuredClone(items.slice(offset, end)), nextCursor: end < items.length ? String(end) : null };
+      }
+      case 'thread/queue/add': {
+        const items = queueFor(params.threadId);
+        if (items.length >= 100) invalid('queue is full');
+        const item = { id: `fixture-queued-${++nextQueued}`, input: structuredClone(params.input), clientUserMessageId: params.clientUserMessageId };
+        items.push(item);
+        queueChanged(params.threadId);
+        if (loaded.has(params.threadId) && threads.get(params.threadId).status.type !== 'active' && !pausedQueues.has(params.threadId)) {
+          defaultResult('thread/queue/start', { threadId: params.threadId });
+        }
+        return { queuedSubmission: structuredClone(item) };
+      }
+      case 'thread/queue/update': {
+        const item = queueFor(params.threadId).find(item => item.id === params.queuedSubmissionId);
+        if (!item) invalid('queued submission not found: ' + params.queuedSubmissionId);
+        item.input = structuredClone(params.input);
+        queueChanged(params.threadId);
+        return { queuedSubmission: structuredClone(item) };
+      }
+      case 'thread/queue/delete': {
+        const items = queueFor(params.threadId);
+        const index = items.findIndex(item => item.id === params.queuedSubmissionId);
+        if (index < 0) return { deleted: false };
+        items.splice(index, 1);
+        queueChanged(params.threadId);
+        return { deleted: true };
+      }
+      case 'thread/queue/reorder': {
+        const items = queueFor(params.threadId);
+        if (params.queuedSubmissionIds.length !== items.length || new Set(params.queuedSubmissionIds).size !== items.length ||
+            params.queuedSubmissionIds.some(id => !items.some(item => item.id === id))) invalid('reorder must include all queued submissions exactly once');
+        queues.set(params.threadId, params.queuedSubmissionIds.map(id => items.find(item => item.id === id)));
+        queueChanged(params.threadId);
+        return {};
+      }
+      case 'thread/queue/start': {
+        const items = queueFor(params.threadId);
+        if (!loaded.has(params.threadId)) invalid('resume the thread before starting a queued message');
+        if (threads.get(params.threadId).status.type === 'active') invalid('thread already has an active or pending turn');
+        const index = params.queuedSubmissionId ? items.findIndex(item => item.id === params.queuedSubmissionId) : 0;
+        const item = items[index];
+        if (!item) invalid(params.queuedSubmissionId ? 'queued submission not found: ' + params.queuedSubmissionId : 'queue is empty');
+        const result = defaultResult('turn/start', { threadId: params.threadId, input: item.input, clientUserMessageId: item.clientUserMessageId });
+        items.splice(index, 1);
+        queueChanged(params.threadId);
+        send({ method: 'turn/started', params: { threadId: params.threadId, turn: result.turn } });
+        return result;
       }
       default: throw new Error(`Unexpected fixture RPC: ${method}`);
     }
@@ -206,7 +307,7 @@ export async function createFakeCodex(root) {
   }
 
   return {
-    socketPath, messages, handlers, threads, archived, send, defaultResult,
+    socketPath, messages, handlers, threads, archived, queues, loaded, threadModes, send, defaultResult,
     calls(method) { return messages.filter(message => message.method === method && message.id != null); },
     waitFor,
     async waitForCall(method, count = 1) {

@@ -2,6 +2,7 @@ import { marked } from '/vendor/marked.js';
 import DOMPurify from '/vendor/purify.js';
 import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
+import { createSessionActions } from './session-actions.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -45,8 +46,10 @@ const turnNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
 const threadLists = new Map();
+const uncertainPlans = new Set();
 let navigation = null;
 let fileBrowser = null;
+let sessionActions = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -71,12 +74,13 @@ function restoreDraft() {
 function baseName(path = '') { return path.replace(/\/$/, '').split('/').pop() || path; }
 function showNotice(message) { $('notice-text').textContent = message; $('notice').hidden = !message; }
 
-async function api(path, { body, signal } = {}) {
-  const write = body !== undefined;
+async function api(path, { body, signal, method } = {}) {
+  method ||= body !== undefined ? 'POST' : 'GET';
+  const write = method !== 'GET';
   const timeout = AbortSignal.timeout(60_000);
   try {
     const response = await fetch(path, {
-      method: write ? 'POST' : 'GET',
+      method,
       headers: write ? { 'Content-Type': 'application/json' } : {},
       body: write ? JSON.stringify(body) : undefined,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -248,6 +252,7 @@ function updateControls() {
   }
   syncHistoryRefresh();
   fileBrowser?.syncContext();
+  sessionActions?.syncContext();
 }
 
 function sessionReady() {
@@ -428,11 +433,11 @@ function makeItemView(item, turnId) {
     element.setAttribute('aria-label', '你的消息');
     return { element, type: item.type, content: element, revision: -1 };
   }
-  if (item.type === 'agentMessage') {
+  if (item.type === 'agentMessage' || item.type === 'plan') {
     const element = node('article', 'message agent');
     const content = node('div', 'message-content');
     element.dataset.itemId = item.id;
-    element.append(node('div', 'message-label', 'Codex'), content);
+    element.append(node('div', 'message-label', item.type === 'plan' ? '计划' : 'Codex'), content);
     return { element, type: item.type, content, revision: -1 };
   }
   const element = node('details', 'activity');
@@ -480,7 +485,17 @@ function renderTurn(turn, view) {
     position++;
     if (itemView.revision === item.revision) continue;
     if (item.type === 'userMessage') itemView.content.textContent = itemText(item);
-    else if (item.type === 'agentMessage') markdown(itemView.content, itemText(item));
+    else if (item.type === 'agentMessage' || item.type === 'plan') {
+      markdown(itemView.content, itemText(item));
+      if (item.type === 'plan' && (item._complete || turn.status === 'completed')) {
+        const planKey = `${state.id}:${turn.id}:${item.id}`;
+        const button = node('button', 'implement-plan', '实现此计划'); button.type = 'button';
+        button.dataset.planKey = planKey;
+        button.dataset.blocked = String(uncertainPlans.has(planKey));
+        if (uncertainPlans.has(planKey)) button.textContent = '执行结果待核对';
+        button.addEventListener('click', () => implementPlan(itemText(item), planKey)); itemView.content.append(button);
+      }
+    }
     else {
       itemView.title.textContent = activityTitle(item);
       itemView.title.title = activityTitle(item);
@@ -495,6 +510,7 @@ function renderTurn(turn, view) {
   }
   view.result.textContent = turn.status === 'interrupted' ? '已停止，可以继续发消息。' : turn.status === 'failed' ? `执行失败${turn.error?.message ? `：${turn.error.message}` : ''}` : turn.error?.message || '';
   view.result.classList.toggle('error', turn.status === 'failed' || Boolean(turn.error));
+  if (view.actions) view.actions.hidden = isRunning(turn.status);
   view.revision = turn.revision;
 }
 
@@ -518,8 +534,11 @@ function render() {
       itemHistory.type = 'button';
       const itemLatestButton = node('button', 'text-button item-history', '查看本轮最新活动 ↓');
       itemLatestButton.type = 'button';
-      element.append(itemHistory, itemLatestButton, result);
-      view = { element, result, itemHistory, itemLatestButton, itemLatest: true, itemStart: 0, itemPageBusy: false, items: new Map(), revision: -1 };
+      const actions = node('div', 'turn-actions');
+      const fork = node('button', 'turn-fork', '从这里分叉'); fork.type = 'button';
+      fork.addEventListener('click', () => sessionActions?.fork(state?.thread, id)); actions.append(fork);
+      element.append(itemHistory, itemLatestButton, result, actions);
+      view = { element, result, actions, itemHistory, itemLatestButton, itemLatest: true, itemStart: 0, itemPageBusy: false, items: new Map(), revision: -1 };
       itemHistory.addEventListener('click', () => loadEarlierItems(id, view));
       itemLatestButton.addEventListener('click', () => { view.itemLatest = true; view.revision = -1; render(); });
       turnNodes.set(id, view);
@@ -957,6 +976,8 @@ async function send(event) {
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   if (!text) return;
+  if (sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
+  const submission = sessionActions?.submission() || {};
   saveDraft();
   stopHistoryRefresh(true);
   busy = true;
@@ -971,11 +992,11 @@ async function send(event) {
       target = state?.id === thread.id ? state : createThreadState(thread.id);
     }
     const turn = activeTurn(target);
-    const path = `/api/threads/${encodeURIComponent(target.id)}/${turn ? 'steer' : 'turns'}`;
+    const path = `/api/threads/${encodeURIComponent(target.id)}/${turn ? submission.queued ? 'queue' : 'steer' : 'turns'}`;
     const clientUserMessageId = crypto.randomUUID();
     const settingsRevision = target.settingsRevision;
-    const result = await api(path, { body: turn ? { text, turnId: turn.id, clientUserMessageId } : { text, clientUserMessageId } });
-    target.liveUpdates = true;
+    const result = await api(path, { body: turn ? submission.queued ? { text, clientUserMessageId } : { text, turnId: turn.id, clientUserMessageId } : { text, clientUserMessageId, ...(submission.mode ? { mode: submission.mode } : {}) } });
+    if (!turn || !submission.queued) target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
     if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
@@ -991,6 +1012,7 @@ async function send(event) {
       scheduleRender(true);
     }
     queueListRefresh();
+    sessionActions?.afterSubmission(target.id);
   } catch (error) {
     if (error.uncertain) {
       showNotice(`发送结果待确认：${error.message}。草稿已保留，正在同步对话，请核对后再发送。`);
@@ -1134,6 +1156,29 @@ async function answerRequest(request, result, form, errorElement) {
   } finally { form.dataset.busy = 'false'; updateControls(); }
 }
 
+async function implementPlan(text, planKey) {
+  if (!state || activeTurn(state) || busy || loading || !status.connected || !streamConnected || uncertainPlans.has(planKey)) return;
+  const target = state, settingsRevision = target.settingsRevision;
+  busy = true; updateControls();
+  try {
+    const result = await api(`/api/threads/${encodeURIComponent(target.id)}/turns`, { body: { text: `PLEASE IMPLEMENT THIS PLAN:\n${text}`, mode: 'default', clientUserMessageId: crypto.randomUUID() } });
+    target.liveUpdates = true;
+    if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
+    if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
+    if (state === target) { sessionActions?.setMode('default'); scheduleRender(true); }
+    queueListRefresh();
+  } catch (error) {
+    if (error.uncertain) {
+      uncertainPlans.add(planKey);
+      for (const button of document.querySelectorAll('.implement-plan')) if (button.dataset.planKey === planKey) {
+        button.dataset.blocked = 'true'; button.textContent = '执行结果待核对';
+      }
+    }
+    showNotice(error.uncertain ? `执行结果待确认，请先核对记录：${error.message}` : `计划未开始执行：${error.message}`);
+    if (error.uncertain && state === target) await readCurrent();
+  } finally { busy = false; updateControls(); }
+}
+
 async function showFullOutput(turnId, itemId) {
   const id = selectedId;
   $('full-output').textContent = '';
@@ -1150,7 +1195,7 @@ async function showFullOutput(turnId, itemId) {
 async function resync() {
   if (resyncPending) return;
   resyncPending = true;
-  try { await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), readCurrent(), navigation?.refreshSidebar()]); }
+  try { await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), readCurrent(), navigation?.refreshSidebar(), sessionActions?.refreshQueue()]); }
   finally { resyncPending = false; }
 }
 
@@ -1167,10 +1212,11 @@ function connectEvents() {
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
     if (navigation?.handleEvent(message)) return;
     fileBrowser?.handleEvent(message);
+    sessionActions?.handleEvent(message);
     if (message.method === 'workbench/storageError') { showNotice(message.params?.message || '会话列表保存失败，请检查本地存储。'); return; }
     if (['turn/started', 'turn/completed', 'thread/name/updated'].includes(message.method)) queueListRefresh();
     if (!state || eventThreadId(message) !== state.id) return;
-    if (loading) { bufferedEvents.push(message); return; }
+    if (loading || backgroundReading) { bufferedEvents.push(message); return; }
     if (applyEvent(state, message)) {
       scheduleRender(['turn/completed', 'item/completed', 'workbench/request', 'serverRequest/resolved'].includes(message.method));
       if (message.method === 'turn/completed' && [...(state.turns.get(message.params.turn.id)?.items.values() || [])].some(item => item._recovering && !item._complete)) readCurrent();
@@ -1253,6 +1299,7 @@ function updateThreadMetadata(thread) {
     if (thread.archived) { list.version++; list.loading = false; }
   }
   threads = mergeThreadMetadata(threads.filter(item => item.id !== thread.id), [thread]);
+  if (thread.archived) queueListRefresh();
   if (state?.id === thread.id) {
     state.thread = { ...state.thread, ...thread };
     if (thread.archived) {
@@ -1268,6 +1315,7 @@ function updateThreadMetadata(thread) {
 
 navigation = createNavigation({
   $, api, showNotice, selectThread, selectProject, updateThread: updateThreadMetadata,
+  forkThread: thread => sessionActions?.fork(thread),
   context: () => ({ status, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls }),
   refreshThreads: () => { for (const list of threadLists.values()) list.version++; threadLists.clear(); return ensureThreadLists(); },
   reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
@@ -1275,6 +1323,15 @@ navigation = createNavigation({
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
   context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId }),
+});
+sessionActions = createSessionActions({
+  $, api, showNotice,
+  context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || selectedProject || defaultCwd, turnId: state && activeTurn(state)?.id,
+    collaborationMode: state?.thread?.collaborationMode, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
+    busy, loading, selectionVersion, connected: status.connected && streamConnected,
+    sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行' }),
+  onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
+  applyTurn: (id, result) => { if (state?.id === id) { applyEvent(state, { method: 'turn/started', params: { threadId: id, turn: result.turn } }); scheduleRender(true); } queueListRefresh(); },
 });
 connectEvents();
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);

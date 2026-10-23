@@ -72,6 +72,14 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 界面沿用 Codex 的左预览、右目录结构。目录展开偏好按 cwd 保存在浏览器，关闭、切项目和重复读取取消旧请求；迟到回执不能覆盖当前目录或文件。代码和 diff 每页最多 1,000 行，Markdown 支持预览与源码、本地文件和相对图片；远程图片显示链接。流式 Markdown 保留已有本地图片节点，移除 srcset 等替代图片源。回合或文件修改完成时刷新变更，显式刷新同步目录和当前预览。
 
+## 计划、原生队列与分叉
+
+模式从 `collaborationMode/list` 发现。显式切换用 `turn/start.collaborationMode`，保留当前模型和推理强度；冷历史模型可空，续接返回的真实设置优先。未知模式时省略覆盖。浏览器仅接收 `collaborationMode: 'plan' | 'default'`，不接收模式开发者指令。计划使用 `item/plan/delta` 合并，完整 item 覆盖增量；执行计划切默认模式，发送原版的完整计划指令。
+
+队列直接使用 `thread/queue/*`，读取不 resume，事件仅转发已打开或自建会话。写操作与发送、归档共用会话互斥；编辑保留非文本输入，含多个文本片段或富文本标记时拒绝纯文本覆盖。运行中 Steer 先发送完整输入，成功后核对再删除；后阶段失败返回 `delivered:true, uncertain:true`。写结果未知不重放，浏览器按会话保留待核对状态。原生 update/delete 没有版本条件，最后读取后的跨客户端写入窗口沿用原生语义。queue/add 与 queue/start 不保证订阅事件，不能因此关闭外部活动历史的快照轮询。
+
+普通完成后由 Codex 消费下一条，用户停止则暂停；显式 queue/start 恢复。冷会话若尚未加载，queue/start 的冲突直接提示，不为启动选中项而先 resume 消费队头。分叉固定传 `excludeTurns:true, deferGoalContinuation:true`，可选 `lastTurnId` 包含所选完整回合；保留原配置，新会话登记后不自动发送。
+
 ## 浏览器接口
 
 所有错误返回 `{error: {message, code?, uncertain?}}`。`uncertain: true` 表示操作可能已被接收，需要读快照核对。
@@ -97,9 +105,18 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 | `GET /api/threads/:id?cursor=...` | 只读获取最近 20 个 turn 及每回合最新 60 项；返回 `{thread, turns, nextCursor, requests, eventCursor, liveUpdates}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
 | `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 60 项或更早页，items 正序 |
 | `GET /api/threads/:id/items/:itemId/output?turnId=...` | `{text}`，按需读取 Codex 保存的该项聚合输出 |
-| `POST /api/threads/:id/turns` | `{text, clientUserMessageId}` → `{turn, settings}`；用户项等待协议回执或事件后呈现 |
+| `GET /api/collaboration-modes` | `{modes:[{name,mode,model,reasoningEffort}]}`，不暴露模式指令 |
+| `POST /api/threads/:id/turns` | `{text, clientUserMessageId, mode?}` → `{turn, settings}`；用户项等待协议回执或事件后呈现 |
 | `POST /api/threads/:id/steer` | `{text, turnId, clientUserMessageId}` → `{turnId, settings}`；追加当前回合，回执后清空草稿 |
 | `POST /api/threads/:id/interrupt` | `{turnId}` → `{settings}`；结束状态等待完成事件 |
+| `GET /api/threads/:id/queue?cursor&limit` | `{data:[{id,input,clientUserMessageId,text,editable}],nextCursor}`，不续接 |
+| `POST /api/threads/:id/queue` | `{text,clientUserMessageId}` → `{queuedSubmission}` |
+| `PATCH /api/threads/:id/queue/:queueId` | `{text}` → `{queuedSubmission}`，保留非文本输入 |
+| `DELETE /api/threads/:id/queue/:queueId` | `{deleted}` |
+| `POST /api/threads/:id/queue/reorder` | `{queuedSubmissionIds}` → `{}`，需要完整顺序 |
+| `POST /api/threads/:id/queue/start` | `{queuedSubmissionId?}` → `{turn}` |
+| `POST /api/threads/:id/queue/:queueId/steer` | `{turnId}` → `{turnId,delivered:true,deleted:true}`；二阶段失败标记已送达与结果不确定 |
+| `POST /api/threads/:id/fork` | `{lastTurnId?}` → `201 {thread}`，原项目分叉 |
 | `POST /api/requests/:id` | `{result}` → `{}`；id 为待处理服务器请求 ID，结果按实际请求类型验证 |
 | `GET /api/events` | EventSource 默认 message 包含 `{method, params, seq}`；连接及重连时发送 `workbench/status`、`workbench/resync`，让浏览器重新读状态与当前历史 |
 
@@ -109,7 +126,7 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 
 ## 渲染与恢复
 
-浏览器按 thread / turn / item 的稳定 ID 合并事件与快照，使用恢复代次丢弃旧会话或旧连接返回的结果。加载期间缓存事件；本地递增 seq 在 RPC 响应分发时记录为 eventCursor，帮助区分恢复期间的事件。它表达本地接收顺序，不代表 Codex 内容修订号。快照已有的活动 item 在恢复后暂停追加 delta，等待完整 item/completed 定稿；后续新 item 正常流式显示，缓存的完整完成事件照常应用。这样避免重叠增量重复追加。
+浏览器按 thread / turn / item 的稳定 ID 合并事件与快照，使用恢复代次丢弃旧会话或旧连接返回的结果。前台及后台读取期间均缓存事件；本地递增 seq 在 RPC 响应分发时记录为 eventCursor，帮助区分恢复期间的事件。它表达本地接收顺序，不代表 Codex 内容修订号。快照已有的活动 item 在恢复后暂停追加 delta，等待完整 item/completed 定稿；后续新 item 正常流式显示，缓存的完整完成事件照常应用。这样避免重叠增量重复追加。
 
 SSE 断开或 Codex 连接丢失后暂停发送，重连读取最新快照，执行请求不自动重放。结构化请求由 Node 保留，页面刷新可恢复；Node 与 Codex 换连接后清除旧请求，只处理实际收到的新请求。若回合仍等待审批或输入、请求内容却缺失，界面显示“等待状态已恢复，请求内容暂不可用”，保留停止入口。请求是否重新投递由真实验证确认，不承诺自动恢复全部待处理请求。
 

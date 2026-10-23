@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/navigation.css">
   <link rel="stylesheet" href="/files.css">
+  <link rel="stylesheet" href="/session-actions.css">
   <script type="module" src="/app.mjs"></script>
 </head>
 <body>
@@ -43,11 +44,12 @@
       </section>
       <div class="composer-area">
         <button type="button" id="jump-bottom" class="jump-bottom" aria-label="回到对话底部" hidden>↓ <span>回到底部</span></button>
+        <section id="queue-panel" class="queue-panel" aria-label="待发送消息" hidden><div class="queue-heading"><strong>待发送 <span id="queue-count">0</span></strong><span id="queue-hint">本轮结束后依次发送</span></div><ol id="queue-list" class="queue-list"></ol><p id="queue-error" class="queue-error" role="status" hidden></p><button type="button" id="queue-retry" class="text-button" hidden>重新核对队列</button><button type="button" id="queue-more" class="text-button" hidden>加载更多待发送消息</button></section>
         <div id="requests" class="requests" aria-label="需要你处理"></div>
         <div id="session-config-error" class="session-config-error" role="alert" hidden><span id="session-error-text"></span><button type="button" id="session-retry" class="text-button">重试</button></div>
         <form id="composer" class="composer">
           <label for="prompt" class="sr-only">描述任务或补充要求</label><textarea id="prompt" rows="2" placeholder="描述一个任务，或补充当前对话的要求…" maxlength="64000"></textarea>
-          <div class="composer-bottom"><button type="button" id="context" class="context-button" title="新会话设置"><span aria-hidden="true">⌘</span><span id="context-name">工作目录</span><span id="model-name"></span></button><div class="composer-actions"><button type="button" id="stop" class="stop-button" hidden><span aria-hidden="true">■</span> 停止</button><button type="submit" id="send" class="send-button" aria-label="发送消息"><span id="send-icon" aria-hidden="true">↑</span></button></div></div>
+          <div class="composer-bottom"><div class="composer-session-options"><button type="button" id="context" class="context-button" title="新会话设置"><span aria-hidden="true">⌘</span><span id="context-name">工作目录</span><span id="model-name"></span></button><label for="collaboration-mode" class="sr-only">对话模式</label><select id="collaboration-mode" aria-label="对话模式" disabled><option value="default">默认</option><option value="plan">计划</option></select><button type="button" id="mode-retry" class="text-button" hidden>重试模式</button><label for="submission-kind" class="sr-only">运行中发送方式</label><select id="submission-kind" aria-label="运行中发送方式" hidden><option value="queue">排队</option><option value="steer">立即补充</option></select></div><div class="composer-actions"><button type="button" id="stop" class="stop-button" hidden><span aria-hidden="true">■</span> 停止</button><button type="submit" id="send" class="send-button" aria-label="发送消息"><span id="send-icon" aria-hidden="true">↑</span></button></div></div>
         </form>
         <div class="composer-caption"><span id="composer-hint">Enter 发送，Shift + Enter 换行</span><span id="send-status" role="status"></span></div>
         <p id="session-permissions" class="session-permissions"></p>
@@ -73,6 +75,8 @@
     <div class="dialog-actions"><button type="button" id="directory-cancel" class="button">取消</button><button type="button" id="directory-add" class="button dark">添加此目录</button></div>
   </dialog>
   <dialog id="output-dialog" class="output-dialog" aria-labelledby="output-title"><div class="dialog-heading"><h2 id="output-title">完整输出</h2><button type="button" class="icon-button" id="close-output" aria-label="关闭完整输出">×</button></div><p id="output-state" role="status"></p><pre id="full-output" tabindex="0"></pre></dialog>
+  <dialog id="queue-edit-dialog" aria-labelledby="queue-edit-title"><form id="queue-edit-form"><div class="dialog-heading"><h2 id="queue-edit-title">编辑待发送消息</h2><button type="button" id="close-queue-edit" class="icon-button" aria-label="关闭编辑">×</button></div><label for="queue-edit-input" class="sr-only">消息内容</label><textarea id="queue-edit-input" class="queue-edit-input" maxlength="64000" required></textarea><p class="field-hint">已有附件会保留。</p><p id="queue-edit-error" class="inline-error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-queue-edit" class="button">取消</button><button type="submit" id="save-queue-edit" class="button dark">保存</button></div></form></dialog>
+  <dialog id="fork-dialog" aria-labelledby="fork-title"><div class="dialog-heading"><h2 id="fork-title">分叉对话</h2><button type="button" id="close-fork" class="icon-button" aria-label="关闭分叉">×</button></div><p id="fork-description" class="fork-description"></p><p id="fork-error" class="inline-error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-fork" class="button">取消</button><button type="button" id="confirm-fork" class="button dark">创建分叉</button></div></dialog>
   <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
     <div class="dialog-heading"><h2 id="search-title">搜索对话</h2><button type="button" class="icon-button" id="close-search" aria-label="关闭搜索">×</button></div>
     <div class="search-input-row"><span class="nav-icon" data-icon="search" aria-hidden="true"></span><label class="sr-only" for="thread-search">搜索对话标题和内容预览</label><input id="thread-search" type="search" autocomplete="off" placeholder="搜索对话标题和内容预览…"><kbd>Esc</kbd></div>
