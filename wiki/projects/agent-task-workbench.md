@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 自行管理 Codex 任务的 Web 工作台；性能优先、不捆绑浏览器内核，当前先拆解 Codex App 并复刻基本对话体验，任务 dashboard 后置
+description: 复用运行中的 Codex 实例提供 Web 对话；流式、工具、停止与历史恢复已接入，浏览器实测和任务调度待推进
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -20,6 +20,12 @@ sources:
   - id: codex-noninteractive
     resource: https://learn.chatgpt.com/docs/non-interactive-mode
     author: OpenAI
+  - id: owner-reuse-running-codex
+    resource: conversation://codex/01a16762-54eb-7061-a809-c109a3523f83
+    author: human:tang-shaokun
+  - id: web-chat-implementation
+    resource: ../../projects/agents-workbench/README.md
+    author: agent:jarvis
 ---
 
 # AGENTS Web 工作台
@@ -28,11 +34,23 @@ sources:
 
 2026-10-23，本人进一步将产品描述为自己做一个 Codex App，也就是 AGENTS 工作台；布局参考 Codex App，先看 UI 原型。本人明确重视性能，不希望软件捆绑一个浏览器内核，倾向用 Web 实现。Web 仍依赖用户已有浏览器渲染；这个选择避免为本软件额外打包浏览器内核，不能直接证明正式软件的内存占用或并发性能。
 
-已完成三个可交互的前端原型视图及浏览器检查。Codex 接入、持久化和真实任务调度尚未实现。
+已完成三个可交互的前端原型视图及浏览器检查。2026-10-23，真实 Web 对话客户端已实现，复用已有 Codex 进程，提供自身会话登记与历史恢复；任务队列、多 worker 调度及 dashboard 仍待实施。
 
 2026-10-23，本人在看过原型后明确调整推进顺序：使用 `reverse-engineer-anything` 分析 Codex App 的界面交互、数据处理和渲染逻辑，**优先复刻基本对话体验，再考虑任务 dashboard 的设计**。已有三页原型保留为产品构想；当前实现重点转到可日常使用的对话客户端。拆解证据和实施建议见[Codex 对话体验拆解](../research/agents-workbench/2026-10-23-codex-chat.md)。
 
 下文的首页排序、首版人数和机器范围、调度及验收规则是 Jarvis 的建议，尚未逐项确认。2026-10-23 的三台示例 worker 用于展示执行中、空闲和等待回答，不代表已决定首版部署数量。
+
+## 当前可用的对话客户端
+
+2026-10-23，本人提出直接复用运行中的 CLI，并授权开始推进。核实该 Codex `0.162.1` 进程已有 Unix WebSocket 控制入口后，工作台以独立客户端接入，复用其登录和执行能力。PATH 中 CLI 为 `0.163.0`，接口按实际运行版核对。启动、停止和重连工作台只管理自身连接，现有 Codex 进程继续运行。
+
+正式源码暂随 LifeKernel 维护于 [`projects/agents-workbench/`](../../projects/agents-workbench/README.md)，本地交付目标为 `main`。本机页面入口为 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)，服务只监听回环地址。运行目录、启动命令、接口和恢复边界见源码 README 与 [技术设计](../../projects/agents-workbench/DESIGN.md)。
+
+已实现新建与切换会话、模型及工作目录选择、流式文本、工具展开、停止、运行中补充要求、结构化提问和单次审批、分页历史、刷新与断线恢复。工作台只列出、读取和操作自己创建的会话；登记元数据在固定源码目录的 `.local/`，消息原件由 Codex 保存。
+
+实际验收已覆盖真实模型回复、执行 `pwd`、中断 `sleep 20`、继续新回合，以及关闭工作台连接后恢复三轮历史。25 项自动回归通过，覆盖协议边界、会话隔离、分页、输出截断、审批跨连接竞态和流式恢复；独立设计复审通过。审批与结构化提问已通过协议夹具验证，真实等待状态在换连接后的请求重投尚未验证，界面对请求缺失提供明确提示和停止入口。
+
+本版 Browser 没有可连接的浏览器，页面视觉、中文输入法、手机布局、滚动锚点和浏览器性能仍待实测。前端已限制可见回合、可见活动项和工具输出长度；状态夹具覆盖 2,000 轮及 50,000 条输出事件，浏览器中的响应时间和内存需要另行测量。下一步先补齐这些日常使用验证，再扩展任务调度。
 
 ## 当前 UI 原型
 
@@ -44,7 +62,7 @@ sources:
 
 浏览器检查已覆盖草稿入队、匹配空闲 worker、回答后继续、停止与重新排队、提交示例产物和验收通过、搜索与视图切换。检查了 1280 px 桌面布局和 390 px 手机布局；手机导航及详情可打开，页面无水平溢出，检查时浏览器未报告错误。该结果仅说明原型交互可用，尚未测量真实日志流、历史任务规模或 Codex 并发负载。
 
-原型截图可由源码重新生成，当前位于 `tmp/agents-workbench-prototype/`，不进入 Git。下一步可以基于原型调整界面，并对固定 Codex 版本验证执行接入。
+原型截图可由源码重新生成，当前位于 `tmp/agents-workbench-prototype/`，不进入 Git。原型保留为后续任务分发与 Agent 观察界面的参考，真实对话在上面的正式客户端中推进。
 
 ## 产品目标
 
@@ -104,7 +122,7 @@ flowchart TD
 
 ## 当前实施顺序
 
-本人已确认先做基本对话。Jarvis 建议以单用户、一个可丢弃项目、一台执行机器启动验证，先完成新建和切换会话、发送输入、流式回复、工具消息、停止与继续、需要用户输入时的回答、历史恢复。界面运行在用户已有浏览器，执行进程运行在可访问项目的机器上；具体功能边界与验证次序见拆解报告。
+本人已确认先做基本对话。当前已在一台机器以可丢弃项目完成真实往返，后续继续验证浏览器中的输入、恢复及等待交互。界面运行在用户已有浏览器，执行进程运行在可访问项目的机器上；具体功能边界与验证次序见拆解报告。
 
 对话阶段应同时验证长历史、连续输出、向上阅读时的滚动位置和多次切换后的内存。完成真实 Codex 往返与这些交互后，再扩展生产者消费者任务队列、多个 worker、集中验收及任务 dashboard。
 
@@ -112,13 +130,10 @@ flowchart TD
 
 ## Codex 接入核实
 
-2026-10-22 已阅读官方文档并检查 `codex app-server` 入口，当时 CLI 为 `0.162.1`。2026-10-23 再查，本机 PATH 中 CLI 为 `0.163.0`，已生成其默认协议 schema，确认基本对话需要的请求和通知。尚未启动工作台的真实 worker、发送模型任务或验证协议往返。
-
-- **完整交互候选：** App Server 提供会话管理、事件流、用户输入与审批交互，适合本工作台需要执行中补充信息的场景。官方仍标注 app-server 命令及 WebSocket 传输为实验性并不支持生产工作负载，应先验证固定版本下所需行为。首个本机验证可以采用默认 stdio 传输；部署方式另行设计。[官方 App Server 文档](https://learn.chatgpt.com/docs/app-server)
-- **自动化任务候选：** Codex SDK 可在服务端启动、继续和恢复本地 Codex 会话；`codex exec --json` 可输出事件流，适合先验证简单任务的启动、过程接收和产物返回。不能将它们的基本任务能力直接等同于已验证全部审批和执行中交互。[Codex SDK](https://learn.chatgpt.com/docs/codex-sdk) · [非交互模式](https://learn.chatgpt.com/docs/non-interactive-mode)
+2026-10-22 已阅读官方文档并检查 `codex app-server` 入口。2026-10-23 的实现直接复用现有进程的 App Server 协议，连接 `~/.codex/app-server-control/app-server-control.sock`；该路径是指向实际运行 socket 的稳定符号链接。接入按运行版 `0.162.1` 生成的 schema 和真实往返验证，部署与其他版本仍需按各自环境核实。[官方 App Server 文档](https://learn.chatgpt.com/docs/app-server)
 
 2026-10-23 再次核对官方说明：Codex App、CLI 和 IDE 扩展共享底层 Codex harness；`codex app-server` 提供面向自有应用的会话、事件及审批接口。因此工作台可以复用执行系统，自己维护 UI、任务队列与验收流程。[Codex 平台官方说明](https://developers.openai.com/blog/codex-as-a-platform)
 
 同日本人指出本机 Linux 已安装 Codex App，已按实际包核实：桌面入口名为 ChatGPT，`/usr/lib/chatgpt/resources/app.asar` 的产品名为 Codex，版本 `26.1013.40934`、build `20770`。当前拆解以这份本地包为主，覆盖核心输入、流式状态、消息渲染与历史滚动路径，属于静态代码分析；真实客户端的交互与性能验证放入下一阶段。
 
-下一项技术验证围绕一个可丢弃项目跑通 Web 对话：新建会话、发送、接收文本与工具事件、停止、继续和恢复历史。应用包拆解用于理解交互，实际接入以固定 CLI 的公开协议和往返验证为依据。第一版由工作台管理自己创建的 Codex 会话；目前原型源码随 LifeKernel 维护，正式软件仓库和部署环境尚未选择。
+应用包拆解用于理解交互，实际接入以运行版本的公开协议和往返验证为依据。首版仍由工作台管理自己创建的会话，执行进程直接复用已有实例；以后是否拆出独立软件仓库及采用何种远程部署方式尚未决定。

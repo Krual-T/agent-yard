@@ -10,7 +10,7 @@
 ## 文档
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
-* [AGENTS Web 工作台](agent-task-workbench.md) - 自行管理 Codex 任务的 Web 工作台；性能优先、不捆绑浏览器内核，当前先拆解 Codex App 并复刻基本对话体验，任务 dashboard 后置
+* [AGENTS Web 工作台](agent-task-workbench.md) - 复用运行中的 Codex 实例提供 Web 对话；流式、工具、停止与历史恢复已接入，浏览器实测和任务调度待推进
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，4161 张全量复测完成，独立数据划分待重建
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
