@@ -6,8 +6,14 @@ tags: [development, datgs, darpa, ragservice, worktree, disk, docker]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-23T17:56:45+08:00
+  at: 2026-10-23T21:32:43+08:00
 sources:
+  - id: empty-directory-cleanup-request
+    resource: conversation://codex/01a168ef-32c0-7e21-b240-e39a178c99db
+    author: human:tang-shaokun
+  - id: empty-directory-cleanup
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-darpa-empty-directory-cleanup
+    author: agent:jarvis
   - id: request
     resource: conversation://codex/01a16375-6c58-7563-ac44-f7b5e501c994
     author: human:tang-shaokun
@@ -85,7 +91,9 @@ sources:
 | `/var/log` | 至少 8.3 GiB | 可读取目录的下限；journal 约 4.0 GiB，另有较大的 messages 历史文件 |
 | `/usr` | 14.3 GiB | 系统软件与工具，未处理 |
 
-DARPA 目录下另外几十个旧主题目录大多只剩 4 KiB 空目录；三个有残留结构的目录仅有空目录或指向主工作区规则的符号链接。它们没有工作树登记，占用很小，本轮未为目录数量进行批量删除。
+**21:32 已按本人要求清理 DARPA 的全部 48 个历史主题残留目录。** 清理前，45 个主题目录直接为空；`benchmarking-research-specialist`、`knowledge-tools-todos`、`sse-http-loop-ablation` 各有一个 `darpa_fullstack` 空目录或仅含规则链接的目录。前两个主题中共保留三个符号链接，目标为主工作区的 `.agents` 与 `AGENTS.md`；全部目录内没有普通文件，也没有 Git 工作树登记，未发现可见进程或容器挂载占用。[本人授权](conversation://codex/01a168ef-32c0-7e21-b240-e39a178c99db)
+
+逐一核对并删除三个链接后，使用 `rmdir` 删除三个子目录与 48 个主题目录。`/home/tsk/projects/worktrees/darpa/` 父目录保留且已确认为空，占用从 208 KiB 降为 4 KiB。主工作区的规则文件仍存在；前后端均只登记各自的主工作区，HEAD 分别为 `36a7134e`、`ab766f46`，均与清理前一致。这批残留目录在下午的容量盘点中因占用很小而保留，本次已完成回收。[清理核验](command://ssh/fayu-dev-tsk/2026-10-23-darpa-empty-directory-cleanup)
 
 ### Docker 占用
 
