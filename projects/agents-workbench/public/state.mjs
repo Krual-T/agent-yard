@@ -13,6 +13,8 @@ export function mergeThreadMetadata(...lists) {
       createdAt: thread.createdAt ?? previous?.createdAt ?? 0,
       updatedAt: thread.updatedAt ?? previous?.updatedAt ?? 0,
       status: thread.status ?? previous?.status,
+      archived: thread.archived ?? previous?.archived ?? false,
+      pinned: thread.pinned ?? previous?.pinned ?? false,
     });
   }
   return [...byId.values()].sort((left, right) => right.updatedAt - left.updatedAt);

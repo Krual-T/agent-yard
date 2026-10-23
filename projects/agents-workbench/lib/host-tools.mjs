@@ -40,7 +40,8 @@ export const appToolCatalog = [
 ];
 
 /** Routes only advertised, implemented host operations. Caller IDs come from MCP metadata. */
-export function createHostToolHandler({ connection, knownThread, listProjects, listThreads, readThread }) {
+export function createHostToolHandler({ connection, knownThread, listProjects, listThreads, readThread,
+  setTitle = (threadId, args) => setThreadTitle(connection, threadId, args) }) {
   return async (params, { signal } = {}) => {
     signal?.throwIfAborted();
     try {
@@ -66,7 +67,7 @@ export function createHostToolHandler({ connection, knownThread, listProjects, l
       signal?.throwIfAborted();
       let result;
       switch (params.tool) {
-        case 'set_thread_title': result = await setThreadTitle(connection, params.threadId, args); break;
+        case 'set_thread_title': result = await setTitle(params.threadId, args); break;
         case 'list_projects': result = await listProjects(); break;
         case 'list_threads': result = await listThreads(args); break;
         case 'read_thread': result = await readThread(args); break;

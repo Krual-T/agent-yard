@@ -1,6 +1,6 @@
 # AGENTS Web 对话版
 
-读者：实现和维护工作台的开发者。需求来自当前对话与 [产品记录](../../wiki/projects/agent-task-workbench.md)。本次先交付可用的真实对话；已有三页交互原型提供视觉参考。
+读者：实现和维护工作台的开发者。需求来自当前对话与 [产品记录](../../wiki/projects/agent-task-workbench.md)。以本机 Codex App 为页面和功能基准，按 [PARITY.md](PARITY.md) 持续交付完整使用流程。
 
 ## 接入与运行
 
@@ -14,7 +14,7 @@ Linux 机器已有 Codex 实例监听 Unix socket；首次接入及真实工具�
 
 2026-10-23，本人指出工作台缺少 Codex 原有历史。工作台通过当前实例的 `thread/list` 读取未归档的交互式会话，按 cwd 归入项目，支持继续加载更早会话。列表采用 `updated_at` 倒序、每页 50 条、`modelProviders: []` 和 `useStateDbOnly: true`，不扫描或复制 rollout 文件。标题优先使用 `name`，为空时取单行截断的 `preview`。默认覆盖 CLI、VS Code/Codex App、App Server、exec 和 unknown 主会话，子 Agent 会话由协议来源过滤及父会话检查排除。项目目录暂时不存在时仍可按登记路径读取历史。
 
-`.local/threads.json` 继续原子保存工作台新建会话的 ID、标题、工作目录及时间，保障未产生首条消息的会话也能显示；远端历史元数据按需留在内存。列表将远端页与相应的本地登记项按 ID 合并，Codex 返回的最新标题和状态优先；翻页结果去重。Codex 离线时首屏仍返回本地登记项并明确提示历史暂不可用，远端翻页返回连接错误。消息原件仍由 Codex 保存，`.local/` 被 Git 忽略。测试和验收显式指定可丢弃工作目录。首次对话目录由 `AGENTS_WORKSPACE` 指定，缺省为运行服务用户的主目录。新线程继承该目录的实际模型、推理强度、权限和审批策略，用户输入与审批经结构化请求处理。
+`.local/threads.json` 原子保存工作台新建会话的 ID、标题、工作目录、时间与归档状态；远端历史元数据按需留在内存。在线列表以原生页为准，仅补入本进程新建且尚未索引的空会话，上游命中或首发成功后移出补入集合。重启后的旧登记仅用于离线回退，避免在其他客户端归档的会话重新出现；代价是重启后仍未发送的空会话可能不在在线列表中。翻页按 ID 去重。Codex 离线时首屏返回本地登记项和错误提示，远端翻页返回连接错误。消息原件仍由 Codex 保存，`.local/` 被 Git 忽略。测试和验收使用可丢弃工作目录。首次对话目录由 `AGENTS_WORKSPACE` 指定，缺省为服务用户主目录；新线程继承该目录的实际配置。
 
 创建会话先保留其 ID，持久化成功后才向浏览器确认。所有登记表变更串行写入，使用原子替换保住文件完整性；并发创建会话不会覆盖先前更新。后续请求的 ID 来自本地登记或已发现的历史；刷新时保存的历史选择可以通过 `thread/read` 校验主会话身份并重新发现。未知或子 Agent 会话拒绝操作。事件与提问仅转发工作台新建或用户实际打开的会话，未打开的历史不订阅正文。
 
@@ -23,6 +23,16 @@ Linux 机器已有 Codex 实例监听 Unix socket；首次接入及真实工具�
 只读打开不会自动订阅原客户端事件，运行版协议也没有独立订阅接口。快照的 `liveUpdates` 标志由当前连接已完成的 start/resume 状态派生。仅对当前、可见、连接正常、仍 active 且 `liveUpdates=false` 的历史，用一个 2.5 秒自续计时器后台重读快照；上一轮结束后再安排下一轮。复用已有取消、代次及快照合并，后台读取保持发送与停止可操作。首次快照初始化回合与项的分页边界，显式向前翻页推进边界，连续刷新保留已加载范围的游标与顺序。页面隐藏期间积累的记录超过一页、最新页与缓存完全无重叠时，重建对应的浏览器分页缓存并回到最新窗口，以新游标继续向前读取。前台翻页、发送与停止先取消在途后台读取，翻页期间不启动后台读。切换、隐藏、离线、回合结束或接上实时事件后停止；未打开的历史不刷新正文。
 
 同一会话同时最多提交一个操作；互斥只持续至 RPC 回执，随后允许停止和追加当前回合。发言成功表示请求已接收，最终结果由 `turn/completed` 决定。发言与追加均携带 clientUserMessageId，便于超时后核对。HTTP 或连接超时后显示“发送结果待确认”，刷新快照后再决定是否重发；不自动重放执行请求。发送失败保留草稿，回执未明确时也保留草稿供核对。
+
+## 会话整理与导航
+
+搜索直接使用本机 `thread/list.searchTerm`，覆盖原生名称和 preview；筛选、排序变化清空游标。改名与归档恢复分别调用 `thread/name/set`、`thread/archive`、`thread/unarchive`，与发送共享同会话互斥。归档会关闭根会话及其子任务；当前对活动或等待处理的根会话返回 409，用户先停止再归档。归档通知清理 resumed/settings，恢复后首次显式执行重新续接。
+
+本机 0.163.0 没有原生置顶字段。置顶单独保存在 `sidebar.json`，与其他登记复用串行原子写入队列，不把历史置顶加入正文订阅范围。GET sidebar 逐项只读获取原生标题，以当前标题和 cwd 查询归档列表；有标题正常分页到目标或末页，无标题最多读取同目录 10 页，未确认时保留原值并返回 error。跨客户端的改名与归档事件更新已发现会话；正文与审批继续仅对创建或打开过的会话转发。
+
+元数据按字段记录更新次序，列表、只读快照和侧栏校准保留在途期间收到的新变更。上游已成功而本地保存失败返回 uncertain，供界面提示核对。浏览器把搜索请求与当前代次绑定，取消和迟到回执不影响新的搜索；恢复完成后仅在搜索和会话选择仍相同时打开。改名、归档提交期间阻止弹窗取消，避免旧回执关闭新弹窗。
+
+侧栏复用项目与会话对象，加入置顶、折叠、排序、宽度和收起偏好；搜索为 modal，菜单放入所在 modal 内，确保可点击。设置使用左导航、右内容区，外观及快捷键存 localStorage，草稿继续存当前标签页 sessionStorage。会话选择同步 URL 的 thread 参数，项目草稿移除该参数。
 
 ## App 启动配置与宿主工具
 
@@ -66,7 +76,11 @@ thread/start 和 thread/resume 的有效配置回执用于展示已创建会话�
 | `GET /api/projects` | `{projects: [{path, name}]}`，按添加顺序返回已持久化项目 |
 | `POST /api/projects` | `{path}` → `{project: {path, name}}`；已存在绝对目录，canonical 去重，新条目 201、已有条目 200；保存失败不添加 |
 | `GET /api/directories?path=...&showHidden=1` | `{path, parent, entries: [{name, path}]}`；path 缺省为默认目录，返回 canonical 当前目录、上级（根目录为 null）及按名称排序的子目录；隐藏目录默认不显示 |
-| `GET /api/threads?cwd=...&cursor=...` | `{threads: [{id, name, cwd, createdAt, updatedAt, status?}], nextCursor, error?}`，远端每页 50 条，按更新时间倒序；cwd 为可选的精确目录过滤，cursor 为远端游标；首屏合并相应本地登记项，离线返回本地项及 error 提示 |
+| `GET /api/threads?cwd=...&cursor=...&search=...&archived=1&sort=created_at` | `{threads, nextCursor, error?}`；默认未归档、updated_at 倒序、每页 50 条；cwd 精确目录过滤，search 原生子串搜索，limit 为 1–100；在线只补入本进程尚未索引的新会话，离线首屏返回登记缓存 |
+| `GET /api/sidebar` | `{pinnedThreads, error?}`；只读校准最新标题和归档状态，失败保留已知信息 |
+| `POST /api/threads/:id/name` | `{name}` → `{thread}`，写入原生名称，1–200 字符单行文字 |
+| `POST /api/threads/:id/archive` | `{archived: boolean}` → `{thread}`，活动会话归档返回 409 |
+| `POST /api/threads/:id/pin` | `{pinned: boolean}` → `{thread}`，保存工作台置顶偏好 |
 | `POST /api/threads` | `{cwd?, model?, effort?}` → `{thread}`；省略字段继承目录默认，选择的推理强度须属于该模型支持列表；返回线程附有效配置回执字段 |
 | `GET /api/threads/:id?cursor=...` | 只读获取最近 20 个 turn 及每回合最新 60 项；返回 `{thread, turns, nextCursor, requests, eventCursor, liveUpdates}`，turns/items 正序，turn.itemsNextCursor 指向更早项 |
 | `GET /api/threads/:id/items?turnId=...&cursor=...` | `{items: ThreadItemEntry[], nextCursor}`，读取该回合最新 60 项或更早页，items 正序 |

@@ -3,26 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f5f5f5">
   <title>AGENTS 工作台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23252525'/%3E%3Cpath d='M8 23 16 8l8 15M11 18h10' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/navigation.css">
   <script type="module" src="/app.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#prompt">跳到输入框</a>
   <div class="shell">
     <aside class="sidebar" id="sidebar" aria-label="项目和会话导航">
-      <div class="brand"><span class="brand-symbol" aria-hidden="true">A</span><strong>AGENTS</strong><button type="button" class="icon-button mobile-only" id="close-menu" aria-label="收起导航">×</button></div>
-      <button type="button" class="new-thread" id="new-thread"><span aria-hidden="true">＋</span> 新对话</button>
-      <div class="sidebar-heading"><span>项目</span><div class="sidebar-tools"><button type="button" class="icon-button" id="refresh-threads" aria-label="刷新项目和会话">↻</button><button type="button" class="icon-button" id="add-project" aria-label="添加项目" title="添加项目">＋</button></div></div>
+      <div class="brand"><span class="brand-symbol" aria-hidden="true">A</span><strong>AGENTS</strong><button type="button" class="icon-button" id="toggle-sidebar" aria-label="收起侧栏" title="收起侧栏（Ctrl+B）"></button><button type="button" class="icon-button mobile-only" id="close-menu" aria-label="收起导航">×</button></div>
+      <div class="sidebar-actions">
+        <button type="button" class="nav-action" id="new-thread"><span class="nav-icon" data-icon="compose" aria-hidden="true"></span><span>新对话</span><kbd>Ctrl N</kbd></button>
+        <button type="button" class="nav-action" id="search-threads"><span class="nav-icon" data-icon="search" aria-hidden="true"></span><span>搜索对话</span><kbd>Ctrl K</kbd></button>
+        <button type="button" class="nav-action" id="archived-threads"><span class="nav-icon" data-icon="archive" aria-hidden="true"></span><span>已归档</span></button>
+      </div>
+      <div class="sidebar-heading"><span>对话</span><div class="sidebar-tools"><label class="sr-only" for="thread-sort">会话排序</label><select id="thread-sort" title="会话排序"><option value="updated_at">最近更新</option><option value="created_at">最近创建</option></select><button type="button" class="icon-button" id="refresh-threads" aria-label="刷新项目和会话">↻</button><button type="button" class="icon-button" id="add-project" aria-label="添加项目" title="添加项目">＋</button></div></div>
       <nav id="thread-list" class="thread-list" aria-label="项目和会话"></nav>
+      <button type="button" class="nav-action settings-entry" id="open-settings"><span class="nav-icon" data-icon="settings" aria-hidden="true"></span><span>设置</span><kbd>Ctrl ,</kbd></button>
       <div class="sidebar-footer"><span class="connection-dot" id="connection-dot"></span><span id="connection-label">正在连接</span><button type="button" class="text-button" id="reconnect">重连</button></div>
+      <div id="sidebar-resize" class="sidebar-resize" role="separator" aria-label="调整侧栏宽度" aria-orientation="vertical" aria-valuemin="240" aria-valuemax="520" aria-valuenow="275" tabindex="0"></div>
     </aside>
     <button type="button" id="nav-backdrop" class="nav-backdrop" aria-label="关闭导航" hidden></button>
     <main class="main">
-      <header class="topbar"><button type="button" class="icon-button mobile-only" id="open-menu" aria-label="打开会话导航">☰</button><div class="thread-heading"><h1 id="thread-title">新对话</h1><span id="thread-cwd" title="工作目录"></span></div><span id="turn-state" class="turn-state" role="status"></span></header>
+      <header class="topbar"><button type="button" class="icon-button" id="open-menu" aria-label="打开会话导航">☰</button><div class="thread-heading"><h1 id="thread-title">新对话</h1><span id="thread-cwd" title="工作目录"></span></div><span id="turn-state" class="turn-state" role="status"></span><button type="button" id="thread-menu" class="icon-button" aria-label="当前对话操作" aria-haspopup="menu" hidden>⋯</button></header>
       <div id="notice" class="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-dismiss" aria-label="关闭提示">×</button></div>
       <div id="connection-error" class="connection-error" hidden></div>
       <section id="conversation-scroll" class="conversation-scroll" aria-label="对话记录" tabindex="0">
@@ -57,5 +64,37 @@
     <div class="dialog-actions"><button type="button" id="directory-cancel" class="button">取消</button><button type="button" id="directory-add" class="button dark">添加此目录</button></div>
   </dialog>
   <dialog id="output-dialog" class="output-dialog" aria-labelledby="output-title"><div class="dialog-heading"><h2 id="output-title">完整输出</h2><button type="button" class="icon-button" id="close-output" aria-label="关闭完整输出">×</button></div><p id="output-state" role="status"></p><pre id="full-output" tabindex="0"></pre></dialog>
+  <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
+    <div class="dialog-heading"><h2 id="search-title">搜索对话</h2><button type="button" class="icon-button" id="close-search" aria-label="关闭搜索">×</button></div>
+    <div class="search-input-row"><span class="nav-icon" data-icon="search" aria-hidden="true"></span><label class="sr-only" for="thread-search">搜索对话标题和内容预览</label><input id="thread-search" type="search" autocomplete="off" placeholder="搜索对话标题和内容预览…"><kbd>Esc</kbd></div>
+    <div class="search-toolbar"><span id="search-summary" role="status"></span><label><input type="checkbox" id="search-archived"> 搜索已归档</label></div>
+    <div id="search-results" class="search-results" aria-label="对话搜索结果"></div>
+    <p id="search-error" class="inline-error" role="alert" hidden></p>
+    <button type="button" id="search-retry" class="search-more text-button" hidden>重试读取</button>
+    <button type="button" id="search-more" class="search-more text-button" hidden>加载更多</button>
+  </dialog>
+  <dialog id="rename-dialog" aria-labelledby="rename-title"><form id="rename-form">
+    <div class="dialog-heading"><h2 id="rename-title">重命名对话</h2><button type="button" id="close-rename" class="icon-button" aria-label="关闭重命名">×</button></div>
+    <label class="field">对话名称<input id="rename-input" type="text" maxlength="200" required autocomplete="off"></label>
+    <p id="rename-error" class="inline-error" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" id="cancel-rename" class="button">取消</button><button id="save-rename" type="submit" class="button dark">保存</button></div>
+  </form></dialog>
+  <dialog id="archive-dialog" aria-labelledby="archive-title">
+    <div class="dialog-heading"><h2 id="archive-title">归档对话</h2><button type="button" id="close-archive" class="icon-button" aria-label="关闭归档确认">×</button></div>
+    <p id="archive-description" class="archive-description"></p><p id="archive-error" class="inline-error" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" id="cancel-archive" class="button">取消</button><button type="button" id="confirm-archive" class="button dark">归档</button></div>
+  </dialog>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-shell">
+      <nav class="settings-nav" aria-label="设置分类"><h2 id="settings-title">设置</h2><button type="button" data-settings-tab="general" aria-current="page">通用</button><button type="button" data-settings-tab="appearance">外观</button><button type="button" data-settings-tab="shortcuts">快捷键</button><button type="button" data-settings-tab="connection">连接</button><button type="button" id="settings-back" class="settings-back">← 返回工作台</button></nav>
+      <div class="settings-content"><div class="settings-header"><h3 id="settings-page-title">通用</h3><button type="button" id="close-settings" class="icon-button" aria-label="关闭设置">×</button></div>
+        <section data-settings-page="general"><div class="setting-row"><div><label for="send-shortcut">发送消息</label><p>选择发送消息的快捷键。</p></div><select id="send-shortcut"><option value="enter">Enter</option><option value="smart">多行时 Ctrl / ⌘ + Enter</option><option value="mod-enter">Ctrl / ⌘ + Enter</option></select></div><div class="setting-row"><div><label for="default-sort">对话排序</label><p>应用于项目和最近对话。</p></div><select id="default-sort"><option value="updated_at">最近更新</option><option value="created_at">最近创建</option></select></div><div class="setting-row"><div><span>已归档的对话</span><p>查看、搜索并恢复原有对话。</p></div><button type="button" id="manage-archives" class="button">管理</button></div></section>
+        <section data-settings-page="appearance" hidden><div class="setting-row"><div><label for="theme">主题</label><p>跟随系统，或选择浅色、深色。</p></div><select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div><div class="setting-row"><div><label for="conversation-size">对话字号</label><p>调整消息的阅读大小。</p></div><select id="conversation-size"><option value="14">小</option><option value="15">默认</option><option value="17">大</option></select></div><p class="settings-note">外观和快捷键保存在当前浏览器。置顶保存在工作台，改名和归档同步到 Codex。</p></section>
+        <section data-settings-page="shortcuts" hidden><div id="shortcut-list" class="shortcut-list"></div></section>
+        <section data-settings-page="connection" hidden><dl id="settings-connection" class="connection-details"></dl><button type="button" id="settings-reconnect" class="button">重新连接 Codex</button><p class="settings-note">工作台复用本机运行中的 Codex。重新连接保留已有对话。</p></section>
+      </div>
+    </div>
+  </dialog>
+  <div id="conversation-menu" class="conversation-menu" role="menu" aria-label="对话操作" popover="manual" hidden></div>
 </body>
 </html>

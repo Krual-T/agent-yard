@@ -11,7 +11,7 @@ function block(start, end) {
   assert.ok(first >= 0 && last > first, `application function boundaries: ${start}`);
   return source.slice(first, last);
 }
-// Exercise the actual list rendering and asynchronous selection functions.
+// Exercise the actual list state and asynchronous selection functions.
 // Controlled HTTP responses cover paging races without a browser dependency.
 const uiCode = [
   block('function draftId(', 'function baseName('),
@@ -68,7 +68,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
-    threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
+    threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null,
     directoryLoading: false, addingProject: false,
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
@@ -101,11 +101,11 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   vm.createContext(context);
   vm.runInContext(uiCode, context);
   const edit = text => { $('prompt').value = text; context.saveDraft(); };
-  const rows = () => $('thread-list').querySelectorAll('button').filter(element => element.dataset.threadId);
+  const entries = () => context.threads;
   const event = (method, params) => context.events.onmessage({ data: JSON.stringify({ method, params }) });
   const scheduled = delay => [...pendingTimers.values()].filter(timer => timer.delay === delay);
   const runTimer = delay => { const timer = scheduled(delay)[0]; assert.ok(timer, `scheduled timer at ${delay}ms`); return timer(); };
-  return { context, $, calls, notices, storage, timers, edit, rows, event, scheduled, runTimer, documentListeners, windowListeners,
+  return { context, $, calls, notices, storage, timers, edit, entries, event, scheduled, runTimer, documentListeners, windowListeners,
     send: () => vm.runInContext('send({ preventDefault() {} })', context) };
 }
 
@@ -130,9 +130,9 @@ test('default and every project fetch their own latest history even when the glo
   };
   await h.context.refreshThreads();
   assert.deepEqual(h.calls.map(call => requestScope(call.path)).sort(), ['', '/home/tester', '/projects/A', '/projects/B']);
-  assert.deepEqual(h.rows().map(row => row.dataset.threadId).sort(), ['cold-B', 'home', 'hot-A']);
+  assert.deepEqual(h.entries().map(thread => thread.id).sort(), ['cold-B', 'home', 'hot-A']);
   assert.equal(h.context.threads.find(thread => thread.id === 'hot-A').name, 'A latest');
-  assert.equal(h.rows().find(row => row.dataset.threadId === 'cold-B').children[0].textContent, 'B history');
+  assert.equal(h.entries().find(thread => thread.id === 'cold-B').name, 'B history');
 });
 
 test('project paging stays scoped, merges duplicates, and leaves another project selection and draft intact', async () => {
@@ -152,19 +152,16 @@ test('project paging stays scoped, merges duplicates, and leaves another project
   assert.equal(h.$('prompt').value, 'B draft');
 });
 
-test('global paging remains reachable when its first page contains only registered project conversations', async () => {
+test('global paging keeps its cursor when its first page contains only registered project conversations', async () => {
   const h = harness();
   h.context.respond = async path => path.includes('cursor=')
     ? { threads: [{ id: 'other', name: 'Older outside project', cwd: '/outside', updatedAt: 1 }], nextCursor: null }
     : { threads: [{ id: 'a', cwd: '/projects/A', updatedAt: 10 }], nextCursor: 'global-next' };
   await h.context.loadThreadList('');
-  const other = h.$('thread-list').children.find(section => section.children[0].children.some(child => child.className === 'other-heading'));
-  assert.ok(other);
-  const more = other.children.find(child => child.className === 'text-button thread-list-more');
-  assert.equal(more.textContent, '加载更早对话');
-  await more.listeners.get('click')();
+  assert.equal(h.context.threadLists.get('').nextCursor, 'global-next');
+  await h.context.loadThreadList('', { more: true });
   assert.equal(requestScope(h.calls.at(-1).path), '');
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'other'));
+  assert.ok(h.entries().some(thread => thread.id === 'other'));
 });
 
 test('a new first-page refresh invalidates an older pending page and retains the loaded boundary', async () => {
@@ -220,7 +217,7 @@ test('adding a project immediately reads that exact directory history and displa
   await h.context.addProject();
   await tick();
   assert.ok(h.calls.some(call => !call.body && requestScope(call.path) === '/real/project'));
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'old-project-chat'));
+  assert.ok(h.entries().some(thread => thread.id === 'old-project-chat'));
   assert.equal(h.context.selectedProject, '/real/project');
 });
 
@@ -253,10 +250,10 @@ test('a saved history ID outside all first pages is read directly and its metada
   assert.equal(h.context.selectedId, 'hidden-history');
   assert.equal(h.context.selectedProject, '/projects/B');
   assert.equal(h.$('prompt').value, 'saved historical draft');
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'hidden-history'));
+  assert.ok(h.entries().some(thread => thread.id === 'hidden-history'));
   assert.ok(h.calls.every(call => call.body === undefined));
   await h.context.refreshThreads();
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'hidden-history'));
+  assert.ok(h.entries().some(thread => thread.id === 'hidden-history'));
 });
 
 test('a rejected saved history ID returns to the default draft with its error visible', async () => {
@@ -287,20 +284,17 @@ test('a delayed history restore cannot change a later project selection or overw
   assert.ok(!h.context.threads.some(thread => thread.id === 'old-history'));
 });
 
-test('offline first pages show local conversations and the historical-list error with a retry', async () => {
+test('offline first pages retain local conversations and an error that can be retried', async () => {
   const h = harness();
   h.context.respond = async () => ({ threads: [{ id: 'local', name: 'Local empty chat', cwd: '/projects/A', updatedAt: 10 }], nextCursor: null, error: { message: 'Codex 未连接' } });
   await h.context.loadThreadList('/projects/A');
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'local'));
-  const states = h.$('thread-list').querySelectorAll('p');
-  assert.ok(states.some(element => element.textContent.includes('历史暂不可用：Codex 未连接')));
-  const retry = h.$('thread-list').querySelectorAll('button').find(element => element.textContent === '重试读取历史');
-  assert.ok(retry);
+  assert.ok(h.entries().some(thread => thread.id === 'local'));
+  assert.equal(h.context.threadLists.get('/projects/A').error, 'Codex 未连接');
   h.context.respond = async () => ({ threads: [{ id: 'remote', cwd: '/projects/A', updatedAt: 20 }], nextCursor: 'older-remote' });
-  await retry.listeners.get('click')();
+  await h.context.loadThreadList('/projects/A');
   assert.equal(h.context.threadLists.get('/projects/A').error, '');
   assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'older-remote');
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'remote'));
+  assert.ok(h.entries().some(thread => thread.id === 'remote'));
 });
 
 test('offline paging retains the loaded history and cursor so retry continues from the same page', async () => {
@@ -309,11 +303,11 @@ test('offline paging retains the loaded history and cursor so retry continues fr
   await h.context.loadThreadList('/projects/A');
   h.context.respond = async () => { throw new Error('Codex 未连接'); };
   await h.context.loadThreadList('/projects/A', { more: true });
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'a'));
+  assert.ok(h.entries().some(thread => thread.id === 'a'));
   assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'next');
-  const retry = h.$('thread-list').querySelectorAll('button').find(element => element.textContent === '重试读取历史');
+  assert.equal(h.context.threadLists.get('/projects/A').error, 'Codex 未连接');
   h.context.respond = async () => ({ threads: [{ id: 'older', cwd: '/projects/A', updatedAt: 1 }], nextCursor: null });
-  await retry.listeners.get('click')();
+  await h.context.loadThreadList('/projects/A', { more: true });
   assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'next');
   assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['a', 'older']);
   assert.equal(h.context.threadLists.get('/projects/A').error, '');
@@ -333,7 +327,7 @@ test('refreshing the first page preserves loaded conversations and the next unre
   await h.context.loadThreadList('/projects/A');
   assert.deepEqual(Array.from(h.context.threads, thread => thread.id), ['a', 'older']);
   assert.equal(h.context.threads[0].name, 'Updated title');
-  assert.ok(h.rows().some(row => row.dataset.threadId === 'older'));
+  assert.ok(h.entries().some(thread => thread.id === 'older'));
   assert.equal(h.context.threadLists.get('/projects/A').nextCursor, 'even-older');
   await h.context.loadThreadList('/projects/A', { more: true });
   assert.equal(new URL(h.calls.at(-1).path, 'http://workbench.local').searchParams.get('cursor'), 'even-older');

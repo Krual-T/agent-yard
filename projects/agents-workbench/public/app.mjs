@@ -1,5 +1,6 @@
 import { marked } from '/vendor/marked.js';
 import DOMPurify from '/vendor/purify.js';
+import { createNavigation } from './navigation.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -43,6 +44,7 @@ const turnNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
 const threadLists = new Map();
+let navigation = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -105,54 +107,7 @@ function markdown(element, text) {
 }
 
 function renderThreads() {
-  const fragment = document.createDocumentFragment();
-  const groups = groupThreads(threads, projects, defaultCwd);
-  const globalList = threadLists.get('');
-  if (!groups.some(group => !group.path) && (globalList?.loading || globalList?.nextCursor || globalList?.error)) groups.push({ path: null, name: '其他对话', threads: [] });
-  for (const group of groups) {
-    const section = node('section', 'project-group');
-    const header = node('div', 'project-header');
-    if (group.path) {
-      const button = node('button', `project-entry${!selectedId && selectedProject === group.path ? ' selected' : ''}`);
-      button.type = 'button';
-      button.dataset.projectPath = group.path;
-      button.title = group.path;
-      button.append(node('span', 'folder-icon', group.isDefault ? '⌂' : '▱'), node('strong', '', group.name));
-      if (!selectedId && selectedProject === group.path) button.setAttribute('aria-current', 'page');
-      button.addEventListener('click', () => selectProject(group.path));
-      const create = node('button', 'icon-button project-new', '+');
-      create.type = 'button';
-      create.title = `在${group.name}中新建对话`;
-      create.setAttribute('aria-label', create.title);
-      create.addEventListener('click', () => selectProject(group.path));
-      header.append(button, create);
-    } else header.append(node('span', 'other-heading', group.name));
-    section.append(header);
-    for (const thread of group.threads) {
-      const button = node('button', `thread-entry${thread.id === selectedId ? ' selected' : ''}`);
-      button.type = 'button';
-      button.dataset.threadId = thread.id;
-      if (thread.id === selectedId) button.setAttribute('aria-current', 'page');
-      button.title = `${thread.name || '新对话'}\n${thread.cwd || ''}`;
-      button.append(node('strong', '', thread.name || '新对话'));
-      if (!group.path) button.append(node('small', '', baseName(thread.cwd)));
-      button.addEventListener('click', () => selectThread(thread.id));
-      section.append(button);
-    }
-    const list = threadLists.get(group.path || '');
-    if (list?.loading) section.append(node('p', 'thread-list-state', '正在读取历史…'));
-    else if (list?.error) section.append(node('p', 'thread-list-state thread-list-error', `历史暂不可用：${list.error}`));
-    else if (!group.threads.length && group.path === selectedProject) section.append(node('p', 'project-empty', '发送消息，开始第一段对话。'));
-    if (list?.nextCursor || list?.error) {
-      const more = node('button', 'text-button thread-list-more', list.error ? '重试读取历史' : '加载更早对话');
-      more.type = 'button';
-      more.disabled = list.loading;
-      more.addEventListener('click', () => loadThreadList(group.path || '', { more: Boolean(list.nextCursor) }));
-      section.append(more);
-    }
-    fragment.append(section);
-  }
-  $('thread-list').replaceChildren(fragment);
+  navigation?.renderThreads();
 }
 
 async function refreshProjects() {
@@ -184,7 +139,7 @@ async function loadThreadList(cwd = '', { more = false } = {}) {
   list.error = '';
   renderThreads();
   try {
-    const query = new URLSearchParams({ ...(cwd ? { cwd } : {}), ...(cursor ? { cursor } : {}) });
+    const query = new URLSearchParams({ ...(cwd ? { cwd } : {}), ...(cursor ? { cursor } : {}), ...(navigation ? { sort: navigation.sortKey() } : {}) });
     const result = await api(`/api/threads${query.size ? `?${query}` : ''}`);
     if (threadLists.get(cwd) !== list || list.version !== version) return;
     list.threads = mergeThreadMetadata(list.threads, result.threads || []);
@@ -250,7 +205,8 @@ function updateControls() {
   $('send-icon').textContent = active ? '↳' : '↑';
   $('stop').hidden = !active;
   $('stop').disabled = !ready;
-  $('composer-hint').textContent = active ? '运行中，可补充要求 · Enter 发送' : 'Enter 发送，Shift + Enter 换行';
+  const sendHint = navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行';
+  $('composer-hint').textContent = active ? `运行中，可补充要求 · ${sendHint}` : sendHint;
   $('send-status').textContent = busy ? '正在提交…' : loading ? '正在同步…' : !selectedId && newSession?.loading ? '正在读取配置…' : '';
   $('new-thread').disabled = busy;
   $('context').disabled = busy || Boolean(selectedId);
@@ -622,6 +578,9 @@ async function selectThread(id) {
   if (cwd) selectedProject = cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd;
   storageSet('agents:selected', id);
   storageSet('agents:selection', JSON.stringify({ type: 'thread', id }));
+  if (window.history && window.location) {
+    const url = new URL(window.location.href); url.searchParams.set('thread', id); window.history.replaceState(null, '', url);
+  }
   state = createThreadState(id);
   viewStart = 0;
   latestWindow = true;
@@ -658,6 +617,9 @@ function selectProject(path) {
   $('requests').replaceChildren();
   storageSet('agents:selected', '');
   storageSet('agents:selection', JSON.stringify({ type: 'project', path }));
+  if (window.history && window.location) {
+    const url = new URL(window.location.href); url.searchParams.delete('thread'); window.history.replaceState(null, '', url);
+  }
   restoreDraft();
   menu(false);
   renderThreads();
@@ -781,6 +743,13 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
   try {
     const snapshot = await api(`/api/threads/${encodeURIComponent(target.id)}`, { signal: controller.signal });
     if (state !== target || controller.signal.aborted) return;
+    if (snapshot.thread?.archived) {
+      const cwd = snapshot.thread.cwd;
+      selectProject(cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd);
+      showNotice('这段对话已归档，可从侧栏“已归档”恢复后继续。');
+      queueListRefresh();
+      return;
+    }
     const turns = snapshot.turns || snapshot.thread?.turns || [];
     if (target.order.length && turns.length && !turns.some(turn => target.turns.has(turn.id))) {
       Object.assign(target, createThreadState(target.id), { settingsRevision: target.settingsRevision });
@@ -1163,7 +1132,7 @@ async function showFullOutput(turnId, itemId) {
 async function resync() {
   if (resyncPending) return;
   resyncPending = true;
-  try { await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), readCurrent()]); }
+  try { await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), readCurrent(), navigation?.refreshSidebar()]); }
   finally { resyncPending = false; }
 }
 
@@ -1178,6 +1147,7 @@ function connectEvents() {
     if (message.method === 'workbench/resync') { resync(); return; }
     if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); return; }
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
+    if (navigation?.handleEvent(message)) return;
     if (message.method === 'workbench/storageError') { showNotice(message.params?.message || '会话列表保存失败，请检查本地存储。'); return; }
     if (['turn/started', 'turn/completed', 'thread/name/updated'].includes(message.method)) queueListRefresh();
     if (!state || eventThreadId(message) !== state.id) return;
@@ -1206,7 +1176,7 @@ $('prompt').addEventListener('input', () => { saveDraft(); resizePrompt(); updat
 $('prompt').addEventListener('compositionstart', () => { composing = true; });
 $('prompt').addEventListener('compositionend', () => { composing = false; });
 $('prompt').addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !composing && event.keyCode !== 229) { event.preventDefault(); $('composer').requestSubmit(); }
+  if (navigation.shouldSend(event) && !event.isComposing && !composing && event.keyCode !== 229) { event.preventDefault(); $('composer').requestSubmit(); }
 });
 $('stop').addEventListener('click', interrupt);
 $('new-thread').addEventListener('click', () => selectProject(selectedProject || defaultCwd));
@@ -1234,7 +1204,7 @@ $('reconnect').addEventListener('click', async () => {
   finally { $('reconnect').disabled = false; }
 });
 $('notice-dismiss').addEventListener('click', () => showNotice(''));
-$('open-menu').addEventListener('click', () => menu(true));
+$('open-menu').addEventListener('click', () => { navigation.expandSidebar(); menu(!document.body.classList.contains('menu-open')); });
 $('close-menu').addEventListener('click', () => menu(false));
 $('nav-backdrop').addEventListener('click', () => menu(false));
 $('load-earlier').addEventListener('click', loadEarlier);
@@ -1256,12 +1226,40 @@ document.addEventListener('visibilitychange', () => { syncHistoryRefresh(); if (
 window.addEventListener('keydown', event => { if (event.key === 'Escape') menu(false); });
 window.addEventListener('pageshow', event => { if (event.persisted) { connectEvents(); resync(); } });
 
+function updateThreadMetadata(thread) {
+  if (!thread?.id) return;
+  const previous = threads.find(item => item.id === thread.id);
+  for (const list of threadLists.values()) {
+    list.threads = thread.archived ? list.threads.filter(item => item.id !== thread.id) : list.threads.map(item => item.id === thread.id ? { ...item, ...thread } : item);
+    if (thread.archived) { list.version++; list.loading = false; }
+  }
+  threads = mergeThreadMetadata(threads.filter(item => item.id !== thread.id), [thread]);
+  if (state?.id === thread.id) {
+    state.thread = { ...state.thread, ...thread };
+    if (thread.archived) {
+      selectProject(selectedProject || defaultCwd);
+      showNotice('这段对话已归档，可从侧栏“已归档”恢复后继续。');
+      return;
+    }
+    updateControls();
+  }
+  renderThreads();
+  if (thread.archived === false && previous?.archived) queueListRefresh();
+}
+
+navigation = createNavigation({
+  $, api, showNotice, selectThread, selectProject, updateThread: updateThreadMetadata,
+  context: () => ({ status, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls }),
+  refreshThreads: () => { for (const list of threadLists.values()) list.version++; threadLists.clear(); return ensureThreadLists(); },
+  reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
+});
 connectEvents();
-await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects()]);
+await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);
 const oldDraft = storageGet('agents:draft:new');
 if (oldDraft && !storageGet(draftKey(null, defaultCwd))) {
   storageSet(draftKey(null, defaultCwd), oldDraft);
   storageSet('agents:draft:new', '');
 }
-await restoreSelection();
+const linkedThread = new URL(location.href).searchParams.get('thread');
+if (linkedThread) await selectThread(linkedThread); else await restoreSelection();
 render();

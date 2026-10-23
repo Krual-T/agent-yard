@@ -72,10 +72,11 @@ async function fixture(t, { offline = false, ...options } = {}) {
     root, dataDir, workspace, fake,
     get app() { return app; },
     get base() { return base; },
-    async restart() {
+    async restart(beforeStart = () => {}) {
       for (const stream of streams) stream.close();
       streams.clear();
       await app.close();
+      await beforeStart();
       await start();
     },
     async events() { const stream = await eventsAt(base); streams.add(stream); return stream; },
@@ -974,7 +975,7 @@ test('concurrent registry changes persist complete metadata and survive restart'
     const metadata = stored.find(value => value.id === thread.id);
     assert.equal(metadata.name, titles[index]);
     assert.equal(metadata.cwd, thread.cwd);
-    assert.deepEqual(Object.keys(metadata).sort(), ['createdAt', 'cwd', 'id', 'name', 'updatedAt']);
+    assert.deepEqual(Object.keys(metadata).sort(), ['archived', 'createdAt', 'cwd', 'id', 'name', 'updatedAt']);
   }
   assert.equal((await stat(join(h.dataDir, 'threads.json'))).mode & 0o777, 0o600);
   assert.equal((await readdir(h.dataDir)).includes('threads.json.tmp'), false);
@@ -1042,4 +1043,519 @@ test('a long turn loads its newest sixty items and exposes older pages in chrono
   assert.deepEqual(earlier.value.items.map(entry => entry.item.id), items.slice(1, 61).map(item => item.id));
   assert.equal(earlier.value.nextCursor, 'oldest-item');
   assert.deepEqual(h.fake.calls('thread/items/list')[1].params, { threadId: owned.id, turnId: turn.id, limit: 60, sortDirection: 'desc', cursor: 'older-items' });
+});
+
+test('native search paginates matching titles and previews, preserves sorting, and filters local fallbacks', async t => {
+  const h = await fixture(t);
+  await h.create(); // An unmatching registered thread must not pollute native search results.
+  for (let index = 0; index < 5; index++) {
+    const thread = fixtureThread(`matching-${index}`, h.workspace, { name: index === 4 ? 'Different public name' : `Needle ${index}`,
+      preview: index === 4 ? 'Preview containing Needle' : '', createdAt: 2_000 + index, updatedAt: 3_000 - index });
+    h.fake.threads.set(thread.id, thread);
+  }
+  h.fake.threads.set('wrong-case', fixtureThread('wrong-case', h.workspace, { name: 'needle lower case' }));
+  h.fake.threads.set('archived-match', fixtureThread('archived-match', h.workspace, { name: 'Needle archived' }));
+  h.fake.archived.add('archived-match');
+  const query = '?search=Needle&sort=created_at&limit=2&cwd=' + encodeURIComponent(h.workspace);
+  const found = [];
+  let cursor;
+  do {
+    const result = await h.api('/api/threads' + query + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    assert.equal(result.status, 200);
+    found.push(...result.value.threads);
+    cursor = result.value.nextCursor;
+  } while (cursor);
+  assert.deepEqual(found.map(thread => thread.id), ['matching-4', 'matching-3', 'matching-2', 'matching-1', 'matching-0']);
+  assert.equal(found[0].name, 'Different public name', 'native preview matches survive the public metadata projection');
+  assert.equal(h.fake.calls('thread/list').length, 3);
+  for (const call of h.fake.calls('thread/list')) {
+    assert.equal(call.params.searchTerm, 'Needle');
+    assert.equal(call.params.sortKey, 'created_at');
+    assert.equal(call.params.archived, false);
+    assert.equal(call.params.limit, 2);
+  }
+  const archived = await h.api('/api/threads?archived=1&search=Needle');
+  assert.deepEqual(archived.value.threads.map(thread => thread.id), ['archived-match']);
+  assert.equal(archived.value.threads[0].archived, true);
+  const before = h.fake.calls('thread/list').length;
+  for (const query of ['?sort=other', '?archived=true', '?limit=0', '?limit=101', '?limit=1.5', '?search=line%0Abreak', '?search=' + 'x'.repeat(201)]) {
+    assert.equal((await h.api('/api/threads' + query)).status, 400, query);
+  }
+  assert.equal(h.fake.calls('thread/list').length, before);
+  assert.equal(h.fake.calls('thread/read').length + h.fake.calls('thread/resume').length, 0);
+});
+
+test('HTTP renames update Codex, pinned metadata, and exact events even without a native notification', async t => {
+  const h = await fixture(t);
+  const history = fixtureThread('rename-history', h.workspace, { name: 'Before' });
+  h.fake.threads.set(history.id, history);
+  assert.equal((await h.api(`/api/threads/${history.id}/pin`, { method: 'POST', body: { pinned: true } })).status, 200);
+  const stream = await h.events();
+  h.fake.handlers.set('thread/name/set', params => { history.name = params.name; return {}; });
+  const renamed = await h.api(`/api/threads/${history.id}/name`, { method: 'POST', body: { name: '  After  ' } });
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.value.thread.name, 'After');
+  assert.equal(renamed.value.thread.pinned, true);
+  assert.equal(renamed.value.thread.archived, false);
+  assert.deepEqual(h.fake.calls('thread/name/set')[0].params, { threadId: history.id, name: 'After' });
+  const event = await stream.waitFor(event => event.method === 'workbench/thread-updated' && event.params.thread.name === 'After');
+  assert.deepEqual(event.params, renamed.value);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].name, 'After');
+  await h.restart();
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].name, 'After');
+  assert.equal((await readdir(h.dataDir)).includes('threads.json'), false, 'pinning history does not grant local body subscriptions');
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('archive and restore retain registered and pinned metadata across restart without resuming history', async t => {
+  const h = await fixture(t);
+  const local = await h.create();
+  const history = fixtureThread('archivable-history', h.workspace, { name: 'History' });
+  h.fake.threads.set(history.id, history);
+  await h.api(`/api/threads/${history.id}/pin`, { method: 'POST', body: { pinned: true } });
+  const stream = await h.events();
+  for (const thread of [local, history]) {
+    const result = await h.api(`/api/threads/${thread.id}/archive`, { method: 'POST', body: { archived: true } });
+    assert.equal(result.status, 200, JSON.stringify(result.value));
+    assert.equal(result.value.thread.archived, true);
+    await stream.waitFor(event => event.method === 'workbench/thread-updated' && event.params.thread.id === thread.id && event.params.thread.archived);
+  }
+  assert.deepEqual((await h.api('/api/threads')).value.threads, []);
+  assert.equal((await h.api('/api/threads?archived=1')).value.threads.length, 2);
+  await h.restart();
+  assert.deepEqual((await h.api('/api/threads')).value.threads, []);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].archived, true);
+  assert.equal((await h.api('/api/threads?archived=1&search=unmatched')).value.threads.length, 0);
+  assert.equal((await h.api(`/api/threads/${local.id}/turns`, { method: 'POST', body: { text: 'Do not silently restore' } })).status, 409);
+  const restored = await h.api(`/api/threads/${local.id}/archive`, { method: 'POST', body: { archived: false } });
+  assert.equal(restored.status, 200);
+  assert.equal(restored.value.thread.archived, false);
+  assert.deepEqual((await h.api('/api/threads')).value.threads.map(thread => thread.id), [local.id]);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length + h.fake.calls('turn/interrupt').length, 0);
+  const snapshot = await h.api(`/api/threads/${local.id}`);
+  assert.equal(snapshot.value.thread.archived, false);
+  assert.equal(snapshot.value.liveUpdates, false);
+  assert.equal((await h.api(`/api/threads/${local.id}/turns`, { method: 'POST', body: { text: 'Explicitly continue restored history' } })).status, 200);
+  assert.equal(h.fake.calls('thread/resume').length, 1, 'restore invalidates the old subscription receipt');
+});
+
+test('native online history omits registrations archived by another client while the workbench was closed', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const thread = await h.create();
+  assert.equal(JSON.parse(await readFile(join(h.dataDir, 'threads.json'), 'utf8'))[0].archived, false);
+  await h.restart(() => h.fake.archived.add(thread.id));
+  assert.deepEqual((await h.api('/api/threads')).value.threads, [], 'stale registered metadata cannot override the native active list');
+  const archived = await h.api('/api/threads?archived=1');
+  assert.deepEqual(archived.value.threads.map(thread => thread.id), [thread.id]);
+  const stream = await h.events();
+  h.fake.disconnect();
+  await stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  const offline = await h.api('/api/threads?archived=1');
+  assert.deepEqual(offline.value.threads.map(thread => thread.id), [thread.id], 'the latest in-memory metadata remains available offline');
+  assert.ok(offline.value.error);
+  assert.equal(h.fake.calls('thread/archive').length + h.fake.calls('thread/resume').length, 0);
+});
+
+for (const firstAction of ['snapshot', 'send']) {
+  test(`a non-pinned saved selection archived offline is confirmed before its first ${firstAction}`, async t => {
+    const h = await fixture(t);
+    const thread = await h.create();
+    h.fake.threads.get(thread.id).name = 'Last selected native conversation';
+    await h.restart(() => h.fake.archived.add(thread.id));
+    assert.deepEqual((await h.api('/api/threads')).value.threads, []);
+    if (firstAction === 'snapshot') {
+      const selected = await h.api(`/api/threads/${thread.id}`);
+      assert.equal(selected.status, 200);
+      assert.equal(selected.value.thread.archived, true);
+      const calls = h.fake.calls('thread/list').length;
+      assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.archived, true);
+      assert.equal(h.fake.calls('thread/list').length, calls, 'background snapshots reuse the confirmed state');
+    }
+    const send = await h.api(`/api/threads/${thread.id}/turns`, { method: 'POST', body: { text: 'Do not resume archived history' } });
+    assert.equal(send.status, 409);
+    assert.match(send.value.error.message, /已归档/);
+    assert.equal(JSON.parse(await readFile(join(h.dataDir, 'threads.json'), 'utf8'))[0].archived, true);
+    const lookup = h.fake.calls('thread/list').at(-1).params;
+    assert.equal(lookup.archived, true);
+    assert.equal(lookup.cwd, h.workspace);
+    assert.equal(lookup.searchTerm, 'Last selected native conversation');
+    assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+  });
+}
+
+test('snapshots reuse current-connection list and archive events, then recheck after reconnect', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const thread = await h.create();
+  await h.restart();
+  await h.api('/api/threads');
+  const calls = h.fake.calls('thread/list').length;
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.archived, false);
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.archived, false);
+  assert.equal(h.fake.calls('thread/list').length, calls, 'native list membership already confirms the archive state');
+  const stream = await h.events();
+  h.fake.archived.add(thread.id);
+  h.fake.send({ method: 'thread/archived', params: { threadId: thread.id } });
+  await stream.waitFor(event => event.method === 'workbench/thread-updated' && event.params.thread.archived);
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.archived, true);
+  assert.equal(h.fake.calls('thread/list').length, calls, 'a newer native archive event also confirms the state');
+  h.fake.disconnect();
+  await stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  h.fake.archived.delete(thread.id);
+  assert.equal((await h.api('/api/connect', { method: 'POST', body: {} })).status, 200);
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.thread.archived, false);
+  assert.equal(h.fake.calls('thread/list').length, calls + 1, 'disconnect invalidates the earlier confirmation');
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
+test('new empty threads remain visible until indexed, and a successful first turn ends that fallback', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  h.fake.handlers.set('thread/list', () => ({ data: [], nextCursor: null }));
+  assert.deepEqual((await h.api('/api/threads')).value.threads.map(thread => thread.id), [thread.id]);
+  h.fake.handlers.delete('thread/list');
+  assert.deepEqual((await h.api('/api/threads')).value.threads.map(thread => thread.id), [thread.id]);
+  h.fake.handlers.set('thread/list', () => ({ data: [], nextCursor: null }));
+  assert.deepEqual((await h.api('/api/threads')).value.threads, [], 'a confirmed native ID no longer falls back from the local registry');
+  const unsent = await h.create();
+  assert.deepEqual((await h.api('/api/threads')).value.threads.map(thread => thread.id), [unsent.id]);
+  assert.equal((await h.api(`/api/threads/${unsent.id}/turns`, { method: 'POST', body: { text: 'First confirmed user input' } })).status, 200);
+  assert.deepEqual((await h.api('/api/threads')).value.threads, [], 'a first-turn receipt also ends the temporary empty-thread fallback');
+});
+
+test('sidebar refresh calibrates native renames, archives, and restores that happened while the workbench was closed', async t => {
+  const h = await fixture(t);
+  const thread = fixtureThread('offline-pinned-change', h.workspace, { name: 'Old pinned title' });
+  h.fake.threads.set(thread.id, thread);
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  await h.restart(() => { thread.name = 'New native title'; h.fake.archived.add(thread.id); });
+  const stream = await h.events();
+  const result = await h.api('/api/sidebar');
+  assert.equal(result.status, 200);
+  assert.equal(result.value.error, undefined);
+  assert.equal(result.value.pinnedThreads[0].name, thread.name);
+  assert.equal(result.value.pinnedThreads[0].archived, true);
+  const query = h.fake.calls('thread/list').at(-1).params;
+  assert.equal(query.searchTerm, thread.name, 'the archived lookup uses this read\'s native title instead of the saved title');
+  assert.equal(query.cwd, h.workspace);
+  assert.equal(query.archived, true);
+  const event = await stream.waitFor(event => event.method === 'workbench/sidebar' && event.params.pinnedThreads[0]?.archived);
+  assert.equal(event.params.pinnedThreads[0].name, thread.name);
+  const stored = JSON.parse(await readFile(join(h.dataDir, 'sidebar.json'), 'utf8')).pinnedThreads[0];
+  assert.equal(stored.archived, true);
+  assert.equal(stored.name, thread.name);
+  assert.deepEqual((await h.api('/api/threads')).value.threads, []);
+  await h.restart(() => h.fake.archived.delete(thread.id));
+  const restored = await h.api('/api/sidebar');
+  assert.equal(restored.value.pinnedThreads[0].archived, false);
+  assert.equal(restored.value.pinnedThreads[0].name, thread.name);
+  assert.equal(h.fake.calls('thread/name/set').length + h.fake.calls('thread/archive').length + h.fake.calls('thread/unarchive').length + h.fake.calls('thread/resume').length, 0);
+  assert.equal((await readdir(h.dataDir)).includes('threads.json'), false, 'calibration keeps history outside the body subscription registry');
+});
+
+for (const firstRead of ['list', 'snapshot', 'archived-list']) {
+  test(`sidebar persists native changes even when ${firstRead} refreshed the pinned memory first`, async t => {
+    const h = await fixture(t);
+    const thread = fixtureThread('pin-memory-before-disk', h.workspace, { name: 'Old disk title' });
+    h.fake.threads.set(thread.id, thread);
+    await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+    await h.restart(() => {
+      thread.name = 'Fresh native title';
+      if (firstRead === 'archived-list') h.fake.archived.add(thread.id);
+    });
+    const path = firstRead === 'snapshot' ? `/api/threads/${thread.id}` : '/api/threads' + (firstRead === 'archived-list' ? '?archived=1' : '');
+    const first = await h.api(path);
+    assert.equal(first.status, 200);
+    assert.equal((first.value.thread || first.value.threads[0]).name, thread.name);
+    const sidebar = await h.api('/api/sidebar');
+    assert.equal(sidebar.value.error, undefined);
+    assert.equal(sidebar.value.pinnedThreads[0].name, thread.name);
+    const stored = JSON.parse(await readFile(join(h.dataDir, 'sidebar.json'), 'utf8')).pinnedThreads[0];
+    assert.equal(stored.name, thread.name, 'the already-fresh in-memory metadata still needs its first successful disk write');
+    assert.equal(stored.archived, firstRead === 'archived-list');
+    assert.equal(h.fake.calls('thread/resume').length, 0);
+  });
+}
+
+test('sidebar calibration retries its disk write after a storage failure and skips unchanged writes', async t => {
+  const h = await fixture(t);
+  const thread = fixtureThread('retry-pinned-metadata', h.workspace, { name: 'Saved title' });
+  h.fake.threads.set(thread.id, thread);
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  thread.name = 'Renamed while offline';
+  await mkdir(join(h.dataDir, 'sidebar.json.tmp'));
+  assert.ok((await h.api('/api/sidebar')).value.error);
+  assert.equal(JSON.parse(await readFile(join(h.dataDir, 'sidebar.json'), 'utf8')).pinnedThreads[0].name, 'Saved title');
+  await rm(join(h.dataDir, 'sidebar.json.tmp'), { recursive: true });
+  assert.equal((await h.api('/api/sidebar')).value.error, undefined);
+  assert.equal(JSON.parse(await readFile(join(h.dataDir, 'sidebar.json'), 'utf8')).pinnedThreads[0].name, thread.name);
+  await mkdir(join(h.dataDir, 'sidebar.json.tmp'));
+  assert.equal((await h.api('/api/sidebar')).value.error, undefined, 'unchanged persisted fields need no additional disk write');
+});
+
+test('archive calibration invalidates a live receipt even when the native archive notification was missed', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.liveUpdates, true);
+  h.fake.archived.add(thread.id);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].archived, true);
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.liveUpdates, false);
+  h.fake.archived.delete(thread.id);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].archived, false);
+  assert.equal((await h.api(`/api/threads/${thread.id}`)).value.liveUpdates, false);
+  assert.equal((await h.api(`/api/threads/${thread.id}/turns`, { method: 'POST', body: { text: 'Explicitly continue after calibration' } })).status, 200);
+  assert.equal(h.fake.calls('thread/resume').length, 1);
+});
+
+test('sidebar calibration follows all named result pages to the pinned ID without discovering other histories', async t => {
+  const h = await fixture(t);
+  const thread = fixtureThread('later-pinned-result', h.workspace, { name: 'Shared native title', updatedAt: 1 });
+  h.fake.threads.set(thread.id, thread);
+  h.fake.archived.add(thread.id);
+  for (let index = 0; index < 100; index++) {
+    const other = fixtureThread(`other-archived-${index}`, h.workspace, { name: thread.name, updatedAt: 10 + index });
+    h.fake.threads.set(other.id, other);
+    h.fake.archived.add(other.id);
+  }
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  const result = await h.api('/api/sidebar');
+  assert.equal(result.value.error, undefined);
+  assert.equal(result.value.pinnedThreads[0].archived, true);
+  const calls = h.fake.calls('thread/list');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].params.searchTerm, thread.name);
+  assert.equal(calls[0].params.limit, 100);
+  assert.equal(calls[1].params.cursor, '100');
+  const stream = await h.events();
+  h.fake.send({ method: 'thread/name/updated', params: { threadId: 'other-archived-0', threadName: 'PRIVATE_UNDISCOVERED_TITLE' } });
+  h.fake.send({ method: 'thread/name/updated', params: { threadId: thread.id, threadName: 'Known pin barrier' } });
+  await stream.waitFor(event => event.method === 'thread/name/updated' && event.params.threadId === thread.id);
+  assert.equal(stream.events.some(event => JSON.stringify(event).includes('PRIVATE_UNDISCOVERED_TITLE')), false);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
+test('failed sidebar calibration preserves the known archive state and returns an error for the page to show', async t => {
+  const h = await fixture(t);
+  const thread = fixtureThread('failed-pinned-sync', h.workspace, { name: 'Pinned history' });
+  h.fake.threads.set(thread.id, thread);
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  h.fake.archived.add(thread.id);
+  h.fake.handlers.set('thread/list', () => { throw new Error('Fixture pin archive lookup unavailable'); });
+  const result = await h.api('/api/sidebar');
+  assert.equal(result.status, 200);
+  assert.match(result.value.error, /Fixture pin archive lookup unavailable/);
+  assert.equal(result.value.pinnedThreads[0].archived, false);
+  h.fake.handlers.delete('thread/list');
+  const retried = await h.api('/api/sidebar');
+  assert.equal(retried.value.error, undefined);
+  assert.equal(retried.value.pinnedThreads[0].archived, true);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/interrupt').length, 0);
+});
+
+test('a newer pin archive or title event supersedes an in-flight sidebar calibration', async t => {
+  const h = await fixture(t);
+  const thread = fixtureThread('racing-pinned-sync', h.workspace, { name: 'Before' });
+  h.fake.threads.set(thread.id, thread);
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  const stream = await h.events();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  h.fake.handlers.set('thread/list', async () => { await gate; return { data: [], nextCursor: null }; });
+  const pending = h.api('/api/sidebar');
+  await h.fake.waitForCall('thread/list');
+  thread.name = 'New event title';
+  h.fake.archived.add(thread.id);
+  h.fake.send({ method: 'thread/name/updated', params: { threadId: thread.id, threadName: thread.name } });
+  h.fake.send({ method: 'thread/archived', params: { threadId: thread.id } });
+  await stream.waitFor(event => event.method === 'workbench/sidebar' && event.params.pinnedThreads[0]?.archived);
+  release();
+  const result = await pending;
+  assert.equal(result.value.pinnedThreads[0].name, thread.name);
+  assert.equal(result.value.pinnedThreads[0].archived, true);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
+test('archive rejects running and waiting sessions and never interrupts a task implicitly', async t => {
+  const h = await fixture(t);
+  const local = await h.create();
+  const stored = h.fake.threads.get(local.id);
+  for (const activeFlags of [[], ['waitingOnApproval'], ['waitingOnUserInput']]) {
+    stored.status = { type: 'active', activeFlags };
+    const result = await h.api(`/api/threads/${local.id}/archive`, { method: 'POST', body: { archived: true } });
+    assert.equal(result.status, 409);
+    assert.match(result.value.error.message, /先停止/);
+  }
+  stored.status = { type: 'idle' };
+  const stream = await h.events();
+  h.fake.send({ id: 'pending-before-archive', method: 'item/tool/requestUserInput', params: { threadId: local.id, questions: [] } });
+  await stream.waitFor(event => event.method === 'workbench/request');
+  assert.equal((await h.api(`/api/threads/${local.id}/archive`, { method: 'POST', body: { archived: true } })).status, 409);
+  assert.equal(h.fake.calls('thread/archive').length + h.fake.calls('thread/resume').length + h.fake.calls('turn/interrupt').length, 0);
+});
+
+test('a title event during the archive preflight cannot mask a fresh active status', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  h.fake.handlers.set('thread/read', (params, { send }) => {
+    send({ method: 'thread/name/updated', params: { threadId: thread.id, threadName: 'Concurrent title' } });
+    return { thread: { ...h.fake.threads.get(params.threadId), status: { type: 'active', activeFlags: [] } } };
+  });
+  const result = await h.api(`/api/threads/${thread.id}/archive`, { method: 'POST', body: { archived: true } });
+  assert.equal(result.status, 409);
+  assert.equal(h.fake.calls('thread/archive').length, 0);
+});
+
+test('discovered title and archive events synchronize metadata while unopened bodies and unknown metadata stay private', async t => {
+  const h = await fixture(t);
+  const history = fixtureThread('discovered-metadata', h.workspace, { name: 'Before' });
+  h.fake.threads.set(history.id, history);
+  await h.api('/api/threads');
+  await h.api(`/api/threads/${history.id}/pin`, { method: 'POST', body: { pinned: true } });
+  const stream = await h.events();
+  history.name = 'External title';
+  h.fake.send({ method: 'thread/name/updated', params: { threadId: history.id, threadName: history.name, privateExtra: 'PRIVATE_METADATA' } });
+  await stream.waitFor(event => event.method === 'workbench/thread-updated' && event.params.thread.name === history.name);
+  h.fake.archived.add(history.id);
+  h.fake.send({ method: 'thread/archived', params: { threadId: history.id, privateExtra: 'PRIVATE_METADATA' } });
+  await stream.waitFor(event => event.method === 'workbench/thread-updated' && event.params.thread.archived);
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: history.id, delta: 'PRIVATE_BODY' } });
+  h.fake.send({ id: 'private-metadata-request', method: 'item/tool/requestUserInput', params: { threadId: history.id, questions: [] } });
+  h.fake.send({ method: 'thread/name/updated', params: { threadId: 'unknown-thread', threadName: 'PRIVATE_UNKNOWN' } });
+  h.fake.archived.delete(history.id);
+  h.fake.send({ method: 'thread/unarchived', params: { threadId: history.id } });
+  await stream.waitFor(event => event.method === 'thread/unarchived');
+  assert.equal(stream.events.some(event => /PRIVATE_|private-metadata-request/.test(JSON.stringify(event))), false);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].name, history.name);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].archived, false);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/turns/list').length, 0);
+});
+
+test('concurrent pins persist atomically, and failed sidebar writes never publish a successful preference', async t => {
+  const h = await fixture(t);
+  const first = await h.create();
+  const second = await h.create();
+  const path = join(h.dataDir, 'sidebar.json');
+  await mkdir(path);
+  const stream = await h.events();
+  const failed = await h.api(`/api/threads/${first.id}/pin`, { method: 'POST', body: { pinned: true } });
+  assert.equal(failed.status, 500);
+  assert.equal(failed.value.error.uncertain, true);
+  assert.deepEqual((await h.api('/api/sidebar')).value, { pinnedThreads: [] });
+  assert.equal(stream.events.some(event => event.method === 'workbench/sidebar'), false);
+  await rm(path, { recursive: true });
+  const results = await Promise.all([first, second].map(thread => h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } })));
+  assert.ok(results.every(result => result.status === 200));
+  await h.restart();
+  const pins = (await h.api('/api/sidebar')).value.pinnedThreads;
+  assert.deepEqual(new Set(pins.map(thread => thread.id)), new Set([first.id, second.id]));
+  assert.ok(pins.every(thread => thread.pinned));
+  assert.equal((await stat(path)).mode & 0o777, 0o600);
+  const unpinned = await h.api(`/api/threads/${first.id}/pin`, { method: 'POST', body: { pinned: false } });
+  assert.equal(unpinned.value.thread.pinned, false);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedThreads.map(thread => thread.id), [second.id]);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
+test('metadata APIs validate values, main-thread scope, and request origins before writing', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  h.fake.threads.set('child-metadata', fixtureThread('child-metadata', h.workspace, { source: 'subAgent' }));
+  for (const [action, body] of [
+    ['name', {}], ['name', { name: '' }], ['name', { name: 'line\nbreak' }], ['name', { name: 'x'.repeat(201) }],
+    ['name', { name: 'valid', extra: true }], ['archive', { archived: 'true' }], ['archive', null],
+    ['pin', { pinned: 1 }], ['pin', []],
+  ]) assert.equal((await h.api(`/api/threads/${thread.id}/${action}`, { method: 'POST', body })).status, 400, action);
+  for (const [action, body] of [['name', { name: 'New' }], ['archive', { archived: true }], ['pin', { pinned: true }]]) {
+    assert.equal((await h.api(`/api/threads/child-metadata/${action}`, { method: 'POST', body })).status, 404);
+    assert.equal((await h.api(`/api/threads/${thread.id}/${action}`, { method: 'POST', body,
+      headers: { Origin: 'https://foreign.example' } })).status, 403);
+  }
+  assert.equal(h.fake.calls('thread/name/set').length + h.fake.calls('thread/archive').length + h.fake.calls('thread/resume').length, 0);
+});
+
+for (const operation of ['name', 'archive']) {
+  for (const failure of ['rejection', 'timeout']) {
+    test(`HTTP ${operation} ${failure} returns an honest receipt without retrying`, async t => {
+      const h = await fixture(t, { rpcTimeout: 100 });
+      const thread = await h.create();
+      const method = operation === 'name' ? 'thread/name/set' : 'thread/archive';
+      h.fake.handlers.set(method, params => {
+        if (failure === 'timeout') {
+          h.fake.defaultResult(method, params);
+          return NO_REPLY;
+        }
+        const cause = new Error('Fixture mutation rejected');
+        cause.code = -32010;
+        throw cause;
+      });
+      const result = await h.api(`/api/threads/${thread.id}/${operation}`, { method: 'POST',
+        body: operation === 'name' ? { name: 'Attempted title' } : { archived: true } });
+      assert.equal(result.status, failure === 'timeout' ? 504 : 502);
+      assert.equal(result.value.error.uncertain, failure === 'timeout');
+      assert.equal(Object.hasOwn(result.value, 'thread'), false);
+      assert.equal(h.fake.calls(method).length, 1);
+      assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/interrupt').length, 0);
+    });
+  }
+}
+
+test('native success followed by a registry failure reports uncertain while retaining the actual archive state', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  const path = join(h.dataDir, 'threads.json');
+  await rm(path);
+  await mkdir(path);
+  const result = await h.api(`/api/threads/${thread.id}/archive`, { method: 'POST', body: { archived: true } });
+  assert.equal(result.status, 500);
+  assert.equal(result.value.error.uncertain, true);
+  assert.ok(h.fake.archived.has(thread.id));
+  assert.deepEqual((await h.api('/api/threads')).value.threads, []);
+  assert.equal(h.fake.calls('thread/archive').length, 1);
+});
+
+test('an old list cannot reintroduce a thread archived while the page was in flight', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  const old = { ...h.fake.threads.get(thread.id) };
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  h.fake.handlers.set('thread/list', async () => { await gate; return { data: [old], nextCursor: null }; });
+  const pending = h.api('/api/threads');
+  await h.fake.waitForCall('thread/list');
+  assert.equal((await h.api(`/api/threads/${thread.id}/archive`, { method: 'POST', body: { archived: true } })).status, 200);
+  release();
+  assert.deepEqual((await pending).value.threads, []);
+  h.fake.handlers.delete('thread/list');
+  assert.deepEqual((await h.api('/api/threads')).value.threads, []);
+});
+
+test('an old read cannot undo a newer title or pinned overlay, and metadata writes share the turn lock', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  const old = { ...h.fake.threads.get(thread.id), turns: [] };
+  let releaseRead;
+  const readGate = new Promise(resolve => { releaseRead = resolve; });
+  t.after(() => releaseRead());
+  h.fake.handlers.set('thread/read', async () => { await readGate; return { thread: old }; });
+  const snapshot = h.api(`/api/threads/${thread.id}`);
+  await h.fake.waitForCall('thread/read');
+  let releaseRename;
+  const renameGate = new Promise(resolve => { releaseRename = resolve; });
+  t.after(() => releaseRename());
+  h.fake.handlers.set('thread/name/set', async params => { await renameGate; return h.fake.defaultResult('thread/name/set', params); });
+  const renamed = h.api(`/api/threads/${thread.id}/name`, { method: 'POST', body: { name: 'Latest title' } });
+  await h.fake.waitForCall('thread/name/set');
+  for (const [action, body] of [['pin', { pinned: true }], ['archive', { archived: true }], ['turns', { text: 'Do not race' }]]) {
+    assert.equal((await h.api(`/api/threads/${thread.id}/${action}`, { method: 'POST', body })).status, 409);
+  }
+  releaseRename();
+  assert.equal((await renamed).status, 200);
+  assert.equal((await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } })).status, 200);
+  releaseRead();
+  const fresh = await snapshot;
+  assert.equal(fresh.value.thread.name, 'Latest title');
+  assert.equal(fresh.value.thread.pinned, true);
+  assert.equal(h.fake.calls('thread/archive').length + h.fake.calls('turn/start').length + h.fake.calls('thread/resume').length, 0);
 });

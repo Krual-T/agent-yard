@@ -41,6 +41,7 @@ export async function createFakeCodex(root) {
   const messages = [];
   const handlers = new Map();
   const threads = new Map();
+  const archived = new Set();
   const socketPath = join(root, 'codex.sock');
   let nextThread = 0;
   let nextTurn = 0;
@@ -74,8 +75,13 @@ export async function createFakeCodex(root) {
         const candidates = [...threads.values()].filter(thread => {
           const cwdMatches = !params.cwd || (Array.isArray(params.cwd) ? params.cwd.includes(thread.cwd) : thread.cwd === params.cwd);
           const source = typeof thread.source === 'string' ? thread.source : 'subAgent';
-          return cwdMatches && (!params.sourceKinds?.length || params.sourceKinds.includes(source));
-        }).sort((a, b) => b.updatedAt - a.updatedAt);
+          const searchMatches = !params.searchTerm || [thread.name, thread.preview].some(value => value?.includes(params.searchTerm));
+          return cwdMatches && searchMatches && archived.has(thread.id) === (params.archived === true) &&
+            (!params.sourceKinds?.length || params.sourceKinds.includes(source));
+        }).sort((a, b) => {
+          const key = params.sortKey === 'created_at' ? 'createdAt' : 'updatedAt';
+          return (b[key] - a[key]) * (params.sortDirection === 'asc' ? -1 : 1);
+        });
         const offset = Number(params.cursor || 0);
         const end = offset + (params.limit || 50);
         return { data: candidates.slice(offset, end).map(thread => ({ ...thread, turns: [] })),
@@ -86,6 +92,11 @@ export async function createFakeCodex(root) {
         const thread = threads.get(params.threadId);
         if (!thread) {
           const error = new Error('Thread not found');
+          error.code = -32600;
+          throw error;
+        }
+        if (method === 'thread/resume' && archived.has(thread.id)) {
+          const error = new Error('Cannot resume an archived thread');
           error.code = -32600;
           throw error;
         }
@@ -105,6 +116,23 @@ export async function createFakeCodex(root) {
         }
         return {};
       }
+      case 'thread/archive':
+      case 'thread/unarchive': {
+        const thread = threads.get(params.threadId);
+        if (!thread) {
+          const error = new Error('Thread not found');
+          error.code = -32600;
+          throw error;
+        }
+        const archive = method === 'thread/archive';
+        if (archive) archived.add(thread.id);
+        else archived.delete(thread.id);
+        for (const socket of webSockets.clients) {
+          if (socket.readyState === WebSocket.OPEN) send({ method: archive ? 'thread/archived' : 'thread/unarchived',
+            params: { threadId: thread.id } }, socket);
+        }
+        return archive ? {} : { thread: { ...thread, turns: [] } };
+      }
       case 'thread/turns/list': return {
         data: [...(threads.get(params.threadId)?.turns || [])].reverse().map(turn => params.itemsView === 'summary'
           ? { ...turn, items: [], itemsView: 'summary' } : turn),
@@ -120,11 +148,21 @@ export async function createFakeCodex(root) {
         const turn = fixtureTurn(`fixture-turn-${++nextTurn}`, [
           { id: `fixture-input-${nextTurn}`, type: 'userMessage', clientId: params.clientUserMessageId || null, content: params.input },
         ], 'inProgress');
-        threads.get(params.threadId).turns.push(turn);
+        const thread = threads.get(params.threadId);
+        thread.turns.push(turn);
+        thread.status = { type: 'active', activeFlags: [] };
         return { turn };
       }
       case 'turn/steer': return { turnId: params.expectedTurnId };
-      case 'turn/interrupt': return {};
+      case 'turn/interrupt': {
+        const thread = threads.get(params.threadId);
+        if (thread) {
+          thread.status = { type: 'idle' };
+          const turn = thread.turns.find(turn => turn.id === params.turnId);
+          if (turn) turn.status = 'interrupted';
+        }
+        return {};
+      }
       default: throw new Error(`Unexpected fixture RPC: ${method}`);
     }
   }
@@ -168,7 +206,7 @@ export async function createFakeCodex(root) {
   }
 
   return {
-    socketPath, messages, handlers, threads, send, defaultResult,
+    socketPath, messages, handlers, threads, archived, send, defaultResult,
     calls(method) { return messages.filter(message => message.method === method && message.id != null); },
     waitFor,
     async waitForCall(method, count = 1) {

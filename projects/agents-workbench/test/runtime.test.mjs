@@ -458,3 +458,20 @@ test('external settings supersede cached receipts and live settings during a sna
   assert.equal(reset.value.thread.reasoningEffort, null);
   assert.equal(reset.value.thread.serviceTier, null);
 });
+
+test('official host renames share pinned metadata and archived threads disappear from tool history', async t => {
+  const h = await fixture(t);
+  const thread = await h.create();
+  const adapter = await h.adapter();
+  const stream = await h.events();
+  assert.equal((await h.api(`/api/threads/${thread.id}/pin`, { pinned: true })).status, 200);
+  const title = '🛠️ App 工具同步标题';
+  assert.deepEqual(toolValue(await adapter.tool(thread.id, 'set_thread_title', { title })), { threadId: thread.id, title });
+  const event = await stream.waitFor(message => message.method === 'workbench/thread-updated' && message.params.thread.name === title);
+  assert.equal(event.params.thread.pinned, true);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].name, title);
+  assert.equal((await h.api(`/api/threads/${thread.id}/archive`, { archived: true })).status, 200);
+  assert.deepEqual(toolValue(await adapter.tool(thread.id, 'list_threads', {})).threads, []);
+  assert.equal((await h.api('/api/sidebar')).value.pinnedThreads[0].archived, true);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length + h.fake.calls('turn/interrupt').length, 0);
+});

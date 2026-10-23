@@ -15,6 +15,7 @@ const interactiveSources = ['cli', 'vscode', 'exec', 'appServer', 'unknown'];
 const supportedRequests = new Set([
   'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/tool/requestUserInput',
 ]);
+const metadataEvents = new Set(['thread/name/updated', 'thread/archived', 'thread/unarchived']);
 
 function error(message, status = 400) { return new RpcError(message, { status }); }
 function limitedItem(item) {
@@ -27,6 +28,7 @@ function threadMetadata(thread) {
   const preview = typeof thread.preview === 'string' ? thread.preview.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
   return { id: thread.id, name: thread.name?.trim() || preview || '新对话', cwd: thread.cwd,
     createdAt: thread.createdAt ?? Math.floor(Date.now() / 1000), updatedAt: thread.updatedAt ?? Math.floor(Date.now() / 1000),
+    archived: thread.archived === true,
     ...(thread.status ? { status: thread.status } : {}) };
 }
 function mainThread(thread) {
@@ -85,16 +87,37 @@ export async function createWorkbench({
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   const registryPath = join(dataDir, 'threads.json');
   const projectsPath = join(dataDir, 'projects.json');
+  const sidebarPath = join(dataDir, 'sidebar.json');
   workspace = await directoryPath(workspace || homedir());
   const connection = new CodexConnection(socketPath, { timeout: rpcTimeout, cwd: workspace });
   const threads = new Map();
   const discovered = new Map();
   const opened = new Set();
   const projects = new Map();
+  const pinnedThreads = new Map();
+  const storedPinnedThreads = new Map();
+  const confirmedArchives = new Set();
+  const unindexedThreads = new Set();
+  const metadataVersions = new Map();
+  let metadataVersion = 0;
   try {
     const stored = JSON.parse(await readFile(registryPath, 'utf8'));
     if (!Array.isArray(stored) || stored.some(t => !t?.id || !t?.cwd)) throw error('会话登记文件格式无效。');
-    for (const thread of stored) threads.set(thread.id, thread);
+    for (const thread of stored) threads.set(thread.id, { ...threadMetadata(thread), pinned: false });
+  } catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
+  try {
+    const stored = JSON.parse(await readFile(sidebarPath, 'utf8'));
+    if (!Array.isArray(stored?.pinnedThreads) || stored.pinnedThreads.some(thread =>
+      typeof thread?.id !== 'string' || !thread.id || typeof thread.cwd !== 'string' || !isAbsolute(thread.cwd))) {
+      throw error('侧栏偏好文件格式无效。');
+    }
+    for (const thread of stored.pinnedThreads) {
+      storedPinnedThreads.set(thread.id, thread);
+      const metadata = { ...(threads.get(thread.id) || threadMetadata(thread)), pinned: true };
+      pinnedThreads.set(thread.id, metadata);
+      discovered.set(thread.id, metadata);
+      if (threads.has(thread.id)) threads.set(thread.id, metadata);
+    }
   } catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
   try {
     const stored = JSON.parse(await readFile(projectsPath, 'utf8'));
@@ -108,14 +131,14 @@ export async function createWorkbench({
   const requests = new Map();
   const resumed = new Map();
   const settings = new Map();
-  const operations = new Set();
+  const operations = new Map();
   let writes = Promise.resolve();
   let reconnectTimer;
   let closing = false;
   let lastStoreError = null;
 
   function save() {
-    const metadata = [...threads.values()].map(({ id, name, cwd, createdAt, updatedAt }) => ({ id, name, cwd, createdAt, updatedAt }));
+    const metadata = [...threads.values()].map(({ id, name, cwd, createdAt, updatedAt, archived }) => ({ id, name, cwd, createdAt, updatedAt, archived }));
     const body = JSON.stringify(metadata, null, 2) + '\n';
     const task = writes.catch(() => {}).then(async () => {
       await writeFile(registryPath + '.tmp', body, { mode: 0o600 });
@@ -125,6 +148,58 @@ export async function createWorkbench({
     writes = task;
     task.catch(cause => { lastStoreError = cause.message; publish('workbench/storageError', { message: '会话列表保存失败：' + cause.message }); });
     return task;
+  }
+
+  function sidebar() {
+    return { pinnedThreads: [...pinnedThreads.values()].map(thread => ({ ...thread, pinned: true })) };
+  }
+
+  async function refreshSidebar() {
+    if (!pinnedThreads.size) return sidebar();
+    if (!connection.connected) return { ...sidebar(), error: '尚未连接 Codex，置顶列表显示上次保存的信息。' };
+    const errors = new Set();
+    for (const id of [...pinnedThreads.keys()]) {
+      try {
+        await readCurrentThread(id, { forceArchiveCheck: true });
+        if (!pinnedThreads.has(id)) continue;
+        const previous = storedPinnedThreads.get(id);
+        const latest = cachedThread(id);
+        if (['name', 'cwd', 'createdAt', 'updatedAt', 'archived'].some(key => latest[key] !== previous?.[key])) {
+          if (threads.has(id)) await save();
+          await saveSidebar();
+          publish('workbench/thread-updated', { thread: cachedThread(id) });
+          publish('workbench/sidebar', sidebar());
+        }
+      } catch (cause) {
+        errors.add('置顶会话信息暂未完成同步：' + cause.message);
+      }
+    }
+    return { ...sidebar(), ...(errors.size ? { error: [...errors].join(' ') } : {}) };
+  }
+
+  async function writeSidebar(pins) {
+    const metadata = [...pins.values()].map(({ id, name, cwd, createdAt, updatedAt, archived }) =>
+      ({ id, name, cwd, createdAt, updatedAt, archived }));
+    await writeFile(sidebarPath + '.tmp', JSON.stringify({ pinnedThreads: metadata }, null, 2) + '\n', { mode: 0o600 });
+    await rename(sidebarPath + '.tmp', sidebarPath);
+    storedPinnedThreads.clear();
+    for (const thread of metadata) storedPinnedThreads.set(thread.id, thread);
+  }
+
+  function saveSidebar() {
+    const task = writes.catch(() => {}).then(async () => { await writeSidebar(pinnedThreads); lastStoreError = null; });
+    writes = task;
+    task.catch(cause => { lastStoreError = cause.message; publish('workbench/storageError', { message: '侧栏偏好保存失败：' + cause.message }); });
+    return task;
+  }
+
+  async function saveMetadata(id) {
+    try {
+      if (threads.has(id)) await save();
+      if (pinnedThreads.has(id)) await saveSidebar();
+    } catch {
+      throw new RpcError('变更已写入 Codex，但工作台登记保存失败，请重新读取后核对。', { status: 500, uncertain: true });
+    }
   }
 
   function addProject(path) {
@@ -168,6 +243,8 @@ export async function createWorkbench({
       requests.clear();
       resumed.clear();
       settings.clear();
+      operations.clear();
+      confirmedArchives.clear();
       if (!closing && !reconnectTimer) {
         reconnectTimer = setTimeout(() => {
           reconnectTimer = undefined;
@@ -181,14 +258,15 @@ export async function createWorkbench({
   connection.on('message', message => {
     const { method, params = {}, seq } = message;
     const threadId = params.threadId || params.thread?.id;
-    if (!threadId || (!threads.has(threadId) && !opened.has(threadId))) return;
+    const observed = threads.has(threadId) || opened.has(threadId);
+    if (!threadId || (!observed && !(message.id == null && metadataEvents.has(method) && discovered.has(threadId)))) return;
     if (message.id != null) {
       if (method === 'item/tool/call' && params.namespace === 'codex_app' && params.tool === 'set_thread_title') {
         const socket = connection.socket;
         (async () => {
           let result;
           try {
-            const renamed = await setThreadTitle(connection, threadId, params.arguments);
+            const renamed = await renameTitle(threadId, params.arguments);
             result = { success: true, contentItems: [{ type: 'inputText', text: JSON.stringify(renamed) }] };
           } catch (cause) {
             result = { success: false, contentItems: [{ type: 'inputText', text: JSON.stringify({
@@ -214,14 +292,31 @@ export async function createWorkbench({
       return;
     }
     if (method === 'turn/started' || method === 'turn/completed') {
-      const thread = threads.get(threadId) || discovered.get(threadId);
-      if (thread) thread.updatedAt = Math.floor(Date.now() / 1000);
+      updateMetadata(threadId, { updatedAt: Math.floor(Date.now() / 1000),
+        status: { type: method === 'turn/started' ? 'active' : 'idle', ...(method === 'turn/started' ? { activeFlags: [] } : {}) } }, false);
       if (threads.has(threadId)) save().catch(() => {});
     }
-    if (method === 'thread/name/updated') {
-      const thread = threads.get(threadId) || discovered.get(threadId);
-      if (thread) thread.name = params.threadName?.trim() || '新对话';
-      if (threads.has(threadId)) save().catch(() => {});
+    if (metadataEvents.has(method)) {
+      if (method !== 'thread/name/updated') {
+        resumed.delete(threadId);
+        settings.delete(threadId);
+      }
+      const thread = updateMetadata(threadId, method === 'thread/name/updated'
+        ? { name: params.threadName?.trim() || '新对话' } : { archived: method === 'thread/archived' }, false);
+      if (thread) {
+        saveMetadata(threadId).catch(() => {});
+        publish('workbench/thread-updated', { thread }, seq);
+        if (pinnedThreads.has(threadId)) publish('workbench/sidebar', sidebar(), seq);
+      }
+      publish(method, { threadId, ...(method === 'thread/name/updated' ? { threadName: thread?.name } : {}) }, seq);
+      return;
+    }
+    if (method === 'thread/closed') {
+      resumed.delete(threadId);
+      settings.delete(threadId);
+    }
+    if (method === 'thread/status/changed') {
+      updateMetadata(threadId, { status: params.status }, false);
     }
     if (method === 'thread/settings/updated') {
       const updated = params.threadSettings;
@@ -236,16 +331,40 @@ export async function createWorkbench({
     publish(method, visible, seq);
   });
 
-  function remember(thread) {
-    const metadata = threadMetadata(thread);
-    discovered.set(thread.id, metadata);
-    if (threads.has(thread.id)) threads.set(thread.id, metadata);
+  function cachedThread(id) { return threads.get(id) || discovered.get(id) || pinnedThreads.get(id); }
+
+  function updateMetadata(id, patch, broadcast = true) {
+    const previous = cachedThread(id);
+    if (!previous) return null;
+    const metadata = { ...previous, ...patch, pinned: pinnedThreads.has(id) };
+    metadataVersion += 1;
+    metadataVersions.set(id, { ...metadataVersions.get(id), ...Object.fromEntries(Object.keys(patch).map(key => [key, metadataVersion])) });
+    discovered.set(id, metadata);
+    if (threads.has(id)) threads.set(id, metadata);
+    if (pinnedThreads.has(id)) pinnedThreads.set(id, metadata);
+    if (Object.hasOwn(patch, 'archived')) confirmedArchives.add(id);
+    if (broadcast) publish('workbench/thread-updated', { thread: metadata });
     return metadata;
   }
 
-  async function readThread(id) {
+  function remember(thread, { archived, version = metadataVersion } = {}) {
+    const previous = cachedThread(thread.id);
+    const metadata = { ...threadMetadata(thread), archived: archived ?? previous?.archived ?? thread.archived === true,
+      pinned: pinnedThreads.has(thread.id) };
+    for (const [key, changedAt] of Object.entries(metadataVersions.get(thread.id) || {})) {
+      if (previous && changedAt > version) metadata[key] = previous[key];
+    }
+    discovered.set(thread.id, metadata);
+    if (threads.has(thread.id)) threads.set(thread.id, metadata);
+    if (pinnedThreads.has(thread.id)) pinnedThreads.set(thread.id, metadata);
+    if (archived !== undefined) confirmedArchives.add(thread.id);
+    return metadata;
+  }
+
+  async function readThread(id, { raw = false } = {}) {
     ready();
     const previousSettings = settings.get(id);
+    const version = metadataVersion;
     let result;
     try {
       result = await connection.request('thread/read', { threadId: id, includeTurns: false });
@@ -256,17 +375,57 @@ export async function createWorkbench({
       throw cause;
     }
     if (result.thread?.id !== id || !mainThread(result.thread)) throw error('未找到可用的交互式主会话。', 404);
-    remember(result.thread);
+    const metadata = remember(result.thread, { version });
     // Read values supersede old start/resume receipts. A live settings event
     // received during this read is newer than its in-flight snapshot.
     if (previousSettings && settings.get(id) === previousSettings) {
       settings.set(id, { ...previousSettings, ...threadSettings(result.thread) });
     }
-    return { ...result.thread, ...settings.get(id) };
+    return raw ? result.thread : { ...result.thread, ...metadata, ...settings.get(id) };
+  }
+
+  async function readCurrentThread(id, { forceArchiveCheck = false } = {}) {
+    const version = metadataVersion;
+    const native = await readThread(id, { raw: true });
+    if (forceArchiveCheck || !confirmedArchives.has(id)) {
+      const searchTerm = native.name || native.preview || '';
+      let cursor;
+      let found;
+      let pages = 0;
+      do {
+        const page = await connection.request('thread/list', { limit: 100, sortKey: 'updated_at', sortDirection: 'desc',
+          modelProviders: [], sourceKinds: interactiveSources, useStateDbOnly: true, archived: true, cwd: native.cwd,
+          ...(searchTerm ? { searchTerm } : {}), ...(cursor ? { cursor } : {}) });
+        found = page.data.find(thread => thread.id === id && mainThread(thread));
+        cursor = page.nextCursor;
+        pages += 1;
+        if (found || !cursor) break;
+        if (!searchTerm && pages >= 10) throw error('无标题的会话归档结果较多，尚未完成核对，请稍后刷新。');
+      } while (cursor);
+      const changes = metadataVersions.get(id) || {};
+      if ((changes.archived || 0) <= version) {
+        if ((changes.name || 0) > version) throw error('会话信息已更新，请刷新后重新打开。', 409);
+        const archived = Boolean(found);
+        const changed = cachedThread(id).archived !== archived;
+        if (found) remember(found, { archived: true, version });
+        if (changed) {
+          resumed.delete(id);
+          settings.delete(id);
+          updateMetadata(id, { archived }, false);
+        }
+        confirmedArchives.add(id);
+        if (changed) {
+          await saveMetadata(id);
+          publish('workbench/thread-updated', { thread: cachedThread(id) });
+          if (pinnedThreads.has(id)) publish('workbench/sidebar', sidebar());
+        }
+      }
+    }
+    return { ...native, ...cachedThread(id), ...settings.get(id) };
   }
 
   async function knownThread(id) {
-    return threads.get(id) || discovered.get(id) || threadMetadata(await readThread(id));
+    return cachedThread(id) || threadMetadata(await readThread(id));
   }
 
   function ready() {
@@ -274,8 +433,9 @@ export async function createWorkbench({
   }
 
   async function resume(id) {
-    await knownThread(id);
     ready();
+    if (!confirmedArchives.has(id)) await readCurrentThread(id);
+    if (cachedThread(id)?.archived) throw error('该会话已归档，请先恢复会话。', 409);
     opened.add(id);
     if (!resumed.has(id)) {
       const entry = { liveUpdates: false };
@@ -301,8 +461,66 @@ export async function createWorkbench({
 
   async function exclusive(id, action) {
     if (operations.has(id)) throw error('该会话正在提交操作，请等待回执。', 409);
-    operations.add(id);
-    try { return await action(); } finally { operations.delete(id); }
+    const operation = {};
+    operations.set(id, operation);
+    try { return await action(); } finally { if (operations.get(id) === operation) operations.delete(id); }
+  }
+
+  async function renameTitle(id, args) {
+    return exclusive(id, async () => {
+      const previous = await knownThread(id);
+      ready();
+      const result = await setThreadTitle(connection, id, args);
+      const current = cachedThread(id);
+      // A newer external title event can arrive before the write receipt.
+      if (current.name === previous.name || current.name === result.title) updateMetadata(id, { name: result.title });
+      await saveMetadata(id);
+      if (pinnedThreads.has(id)) publish('workbench/sidebar', sidebar());
+      return result;
+    });
+  }
+
+  async function archiveThread(id, archived) {
+    return exclusive(id, async () => {
+      const current = await readThread(id);
+      if (archived && (current.status?.type === 'active' ||
+          [...requests.values()].some(request => request.params.threadId === id))) {
+        throw error('该会话仍在运行或等待处理，请先停止当前任务，再归档。', 409);
+      }
+      const version = metadataVersion;
+      const result = await connection.request(archived ? 'thread/archive' : 'thread/unarchive', { threadId: id }, { mutating: true });
+      resumed.delete(id);
+      settings.delete(id);
+      if (result.thread?.id === id && mainThread(result.thread)) remember(result.thread, { version });
+      const thread = updateMetadata(id, { archived });
+      await saveMetadata(id);
+      if (pinnedThreads.has(id)) publish('workbench/sidebar', sidebar());
+      return thread;
+    });
+  }
+
+  async function pinThread(id, pinned) {
+    return exclusive(id, async () => {
+      await knownThread(id);
+      const task = writes.catch(() => {}).then(async () => {
+        const pins = new Map(pinnedThreads);
+        if (pinned) pins.set(id, cachedThread(id));
+        else pins.delete(id);
+        try { await writeSidebar(pins); }
+        catch (cause) {
+          lastStoreError = cause.message;
+          throw new RpcError('侧栏偏好保存失败，请重新读取后核对。', { status: 500, uncertain: true });
+        }
+        pinnedThreads.clear();
+        for (const [threadId, metadata] of pins) pinnedThreads.set(threadId, cachedThread(threadId) || metadata);
+        lastStoreError = null;
+        const thread = updateMetadata(id, { pinned });
+        publish('workbench/sidebar', sidebar());
+        return thread;
+      });
+      writes = task;
+      return task;
+    });
   }
 
   function input(text) {
@@ -312,7 +530,7 @@ export async function createWorkbench({
   }
 
   async function snapshot(id, cursor, limit = 20, observe = true) {
-    const thread = await readThread(id);
+    const thread = await readCurrentThread(id);
     if (observe) opened.add(id);
     const liveUpdates = resumed.get(id)?.liveUpdates === true;
     let page;
@@ -323,42 +541,58 @@ export async function createWorkbench({
     } catch (cause) {
       // A live empty thread has no persisted rollout before its first user input.
       if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
-      return { thread: { ...thread, ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
+      return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
         eventCursor: connection.eventCursor, requests: [], liveUpdates };
     }
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
       const items = await itemPage(id, turn.id);
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
     }));
-    return { thread: { ...thread, ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
+    return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
       eventCursor: page.eventCursor, requests: [...requests.values()].filter(r => r.params.threadId === id).map(publicRequest), liveUpdates };
   }
 
-  async function listThreads(cwd, cursor, limit = 50) {
+  async function listThreads(cwd, cursor, limit = 50, { search = '', archived = false, sort = 'updated_at' } = {}) {
     if (cwd != null && !isAbsolute(cwd)) throw error('历史目录必须是绝对路径。');
-    const local = cursor ? [] : [...threads.values()].filter(thread => cwd == null || thread.cwd === cwd);
-    const offline = () => ({ threads: local.sort((a, b) => b.updatedAt - a.updatedAt), nextCursor: null,
+    if (typeof search !== 'string' || search.length > 200 || /[\x00-\x1f\x7f]/.test(search)) throw error('搜索词必须是不超过 200 字符的单行文字。');
+    search = search.trim();
+    if (!['updated_at', 'created_at'].includes(sort)) throw error('排序方式无效。');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw error('每页数量必须在 1–100 之间。');
+    const inScope = thread => (cwd == null || thread.cwd === cwd) && thread.archived === archived;
+    const matches = thread => inScope(thread) && (!search || thread.name.includes(search));
+    const compare = (a, b) => b[sort === 'created_at' ? 'createdAt' : 'updatedAt'] - a[sort === 'created_at' ? 'createdAt' : 'updatedAt'];
+    const local = cursor ? [] : [...threads.values()].filter(matches);
+    const offline = () => ({ threads: local.sort(compare), nextCursor: null,
       error: '尚未连接运行中的 Codex，暂时只能显示工作台登记的会话。' });
     if (!connection.connected) {
       if (!cursor) return offline();
       ready();
     }
     let page;
+    const version = metadataVersion;
     try {
-      page = await connection.request('thread/list', { limit, sortKey: 'updated_at', sortDirection: 'desc',
-        modelProviders: [], sourceKinds: interactiveSources, useStateDbOnly: true, archived: false,
+      page = await connection.request('thread/list', { limit, sortKey: sort, sortDirection: 'desc',
+        modelProviders: [], sourceKinds: interactiveSources, useStateDbOnly: true, archived,
+        ...(search ? { searchTerm: search } : {}),
         ...(cwd != null ? { cwd } : {}), ...(cursor ? { cursor } : {}) });
     } catch (cause) {
       if (!connection.connected && !cursor) return offline();
       if (!connection.connected) ready();
       throw cause;
     }
-    const merged = new Map(local.map(thread => [thread.id, thread]));
+    // Only fresh empty sessions need the local fallback while Codex indexes them.
+    // Older registrations may have been archived by another client while offline.
+    const merged = new Map(local.filter(thread => unindexedThreads.has(thread.id))
+      .map(thread => cachedThread(thread.id)).filter(matches).map(thread => [thread.id, thread]));
     for (const thread of page.data) {
       if (!mainThread(thread) || (cwd != null && thread.cwd !== cwd)) continue;
-      merged.set(thread.id, remember(thread));
+      unindexedThreads.delete(thread.id);
+      const metadata = remember(thread, { archived, version });
+      // Codex also searches extracted titles/previews that the public name may omit.
+      if (inScope(metadata)) merged.set(thread.id, metadata);
+      else merged.delete(thread.id);
     }
-    return { threads: [...merged.values()].sort((a, b) => b.updatedAt - a.updatedAt), nextCursor: page.nextCursor };
+    return { threads: [...merged.values()].sort(compare), nextCursor: page.nextCursor };
   }
 
   async function itemPage(id, turnId, cursor) {
@@ -386,7 +620,7 @@ export async function createWorkbench({
 
   const appTools = await createAppTools({
     tools: appToolCatalog, adapterPath: appToolsAdapterPath, socketPath: join(dataDir, 'app-tools.sock'),
-    callTool: createHostToolHandler({ connection, knownThread,
+    callTool: createHostToolHandler({ connection, knownThread, setTitle: renameTitle,
       listProjects: async () => ({ defaultDirectory: workspace, projects: [...projects.values()] }),
       listThreads: ({ limit, cursor }) => listThreads(null, cursor, limit),
       readThread: async ({ threadId, cursor, turnLimit = 10, includeOutputs = false, maxOutputCharsPerItem = 2000 }) => {
@@ -464,7 +698,16 @@ export async function createWorkbench({
         return json(200, { path: canonical, parent: parent === canonical ? null : parent,
           entries: directories.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true })) });
       }
-      if (path === '/api/threads' && method === 'GET') return json(200, await listThreads(url.searchParams.get('cwd'), url.searchParams.get('cursor')));
+      if (path === '/api/sidebar' && method === 'GET') return json(200, await refreshSidebar());
+      if (path === '/api/threads' && method === 'GET') {
+        const archived = url.searchParams.get('archived');
+        if (archived != null && !['0', '1'].includes(archived)) throw error('归档筛选无效。');
+        const limit = url.searchParams.get('limit');
+        if (limit != null && !/^\d+$/.test(limit)) throw error('每页数量无效。');
+        return json(200, await listThreads(url.searchParams.get('cwd'), url.searchParams.get('cursor'), limit == null ? 50 : Number(limit), {
+          search: url.searchParams.get('search') || '', archived: archived === '1', sort: url.searchParams.get('sort') || 'updated_at',
+        }));
+      }
       if (path === '/api/threads' && method === 'POST') {
         ready();
         const body = await readJson(request);
@@ -481,12 +724,26 @@ export async function createWorkbench({
           config: { ...appTools.config, ...(body.effort != null ? { model_reasoning_effort: body.effort } : {}) },
           ...(body.model ? { model: body.model } : {}) }, { mutating: true });
         settings.set(result.thread.id, threadSettings(result));
-        const thread = threadMetadata(result.thread);
+        const thread = remember(result.thread, { archived: false });
         threads.set(thread.id, thread);
+        unindexedThreads.add(thread.id);
         resumed.set(thread.id, { promise: Promise.resolve(result), liveUpdates: true, appTools: true });
         try { await save(); } catch { throw new RpcError('会话已创建，但登记保存失败，请修复存储后重试。', { uncertain: true }); }
-        publish('workbench/threads', { threads: [...threads.values()] });
-        return json(201, { thread: { ...result.thread, ...settings.get(thread.id) } });
+        publish('workbench/threads', { threads: [...threads.values()].filter(thread => !thread.archived) });
+        return json(201, { thread: { ...result.thread, ...thread, ...settings.get(thread.id) } });
+      }
+      const metadataMatch = /^\/api\/threads\/([^/]+)\/(name|archive|pin)$/.exec(path);
+      if (metadataMatch && method === 'POST') {
+        const [, id, action] = metadataMatch;
+        const body = await readJson(request);
+        const key = { name: 'name', archive: 'archived', pin: 'pinned' }[action];
+        if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(field => field !== key) ||
+            typeof body[key] !== (action === 'name' ? 'string' : 'boolean')) throw error('会话操作参数无效。');
+        if (action === 'name') {
+          await renameTitle(id, { title: body.name });
+          return json(200, { thread: cachedThread(id) });
+        }
+        return json(200, { thread: action === 'archive' ? await archiveThread(id, body.archived) : await pinThread(id, body.pinned) });
       }
       const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
       if (match) {
@@ -523,9 +780,11 @@ export async function createWorkbench({
                   additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
                 }),
                 ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
-              const metadata = threads.get(id) || discovered.get(id);
-              if (metadata.name === '新对话') metadata.name = body.text.trim().replace(/\s+/g, ' ').slice(0, 48);
-              metadata.updatedAt = Math.floor(Date.now() / 1000);
+              unindexedThreads.delete(id);
+              const previous = cachedThread(id);
+              const metadata = updateMetadata(id, { ...(previous.name === '新对话'
+                ? { name: body.text.trim().replace(/\s+/g, ' ').slice(0, 48) } : {}),
+                updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false);
               if (threads.has(id)) save().catch(() => {});
               publish('workbench/threads', { threads: [metadata] });
               return { turn: limitedTurn(result.turn) };
