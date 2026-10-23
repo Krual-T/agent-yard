@@ -2,7 +2,7 @@
 
 ## 文档
 
-* [DARPA Agent 角色、资源与平行对话](architecture.md) - Agent 角色边界、工具展示与材料阅读器；2026-10-23 Toaster 修复已提 PR，日志确认附件请求返回 400，具体拒绝原因待响应正文确认
+* [DARPA Agent 角色、资源与平行对话](architecture.md) - Agent 角色边界、工具展示与材料阅读器；2026-10-23 普通 Markdown 经真实前端代理上传解析成功，先前 400 原因待确认，Toaster 修复已提 PR
 * [DARPA 异步子智能体与消息投递](async-messaging.md) - 主子智能体异步协作、原轮次 checkpoint 继续、工具与提问恢复，以及消息和历史编辑
 * [DARPA benchmarking 试用前对话清理](benchmarking-conversation-review.md) - 2026-10-21 按本人要求软删除全部 63 条主对话，剩余 0 条；评测快照保留，eval 当前使用 admin
 * [DARPA 对标镜鉴应用与查询契约](benchmarking.md) - 业务定位、本体语义、固定知识库、应用上下文与引用链路的已确认边界

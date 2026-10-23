@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "DARPA Agent 角色、资源与平行对话"
-description: "Agent 角色边界、工具展示与材料阅读器；2026-10-23 Toaster 修复已提 PR，日志确认附件请求返回 400，具体拒绝原因待响应正文确认"
+description: "Agent 角色边界、工具展示与材料阅读器；2026-10-23 普通 Markdown 经真实前端代理上传解析成功，先前 400 原因待确认，Toaster 修复已提 PR"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: attachment-live-markdown-upload-20261023
+    resource: command://ssh/fayu-dev-tsk/2026-10-23-attachment-live-markdown-upload
+    author: process:codex
   - id: attachment-toast-fix-pr-20261023
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/36
     author: process:codex
@@ -233,9 +236,11 @@ sources:
 
 子智能体确认 `frontend/hooks/use-agent-chat.ts` 在上传失败时调用 `toast.error()`，全局 Provider 缺少 `Toaster` 导致错误提示不可见。已在 `frontend/app/providers.tsx` 挂载现有组件，提交 `577ed612`，通过 `yx` 创建 [前端 PR #36](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/36)，目标为 `main@be5aee7b`。ESLint、完整 TypeScript 检查及真实 Providers 渲染通过；尚未合并或更新共享服务。
 
-经本人授权读取运行进程持有的日志，确认 22:20:08 和 22:20:16 两次 `POST /api/agent/attachments` 返回 HTTP 400，均非本轮子智能体的诊断请求；附件表没有本轮新增记录。日志没有保存 400 响应正文，具体拒绝原因仍待对应请求的 `detail` 确认，当前也没有可连接的浏览器。
+经本人授权读取运行进程持有的日志，确认 22:20:08 和 22:20:16 两次 `POST /api/agent/attachments` 返回 HTTP 400，均非本轮子智能体的诊断请求；该阶段附件表没有当日新增记录。日志没有保存 400 响应正文，具体拒绝原因仍待对应请求的 `detail` 确认。
 
-普通 UTF-8 Markdown 已通过后端内容校验；正式前端请求函数经过真实 HTTP multipart 解析，文件字段、文件名和 boundary 正确，错误响应可由前端异常对象保留。后端实际限制为单文件 10 MiB、每批 3 个；当前前端日志没有代理超限记录。上述证据与 PR #36 的提示修复均已确认，本次上传被拒绝的具体条件尚未确认。[排查记录](command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis)
+本人随后授权构造 Markdown 并使用指定账号实际上传。通过正式前端 `login()`、`uploadAttachments()` 和 `waitForAttachments()` 调用运行中的 `http://127.0.0.1:7000`，上传 `附件上传验证.md`，内容为 169 字节 UTF-8 中文、English 和普通 Markdown。请求经过真实 Next 前端代理返回 HTTP 200，附件 `att_902c372cd468400a80d6c8ba526603c4` 从 `queued`、`parsing` 转为 `available`，错误为空。本次没有经过浏览器文件选择界面，也没有创建对话；普通 Markdown 的上传与后台解析成功，先前两次 400 的具体条件尚未确认。[实际上传](command://ssh/fayu-dev-tsk/2026-10-23-attachment-live-markdown-upload)
+
+正式前端请求经过真实 HTTP multipart 解析，文件字段、文件名和 boundary 正确，错误响应可由前端异常对象保留。后端实际限制为单文件 10 MiB、每批 3 个；排查时前端日志没有代理超限记录。[排查记录](command://ssh/fayu-dev-tsk/2026-10-23-attachment-upload-diagnosis)
 
 ### 对话与工作区八项 UI 优化（2026-10-21）
 
