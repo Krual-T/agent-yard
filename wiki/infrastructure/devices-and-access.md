@@ -140,6 +140,9 @@ sources:
   - id: codex-backend-executable-process-recheck
     resource: command://process-inspection/2026-10-18-codex-cli-override-and-processes
     author: system:local
+  - id: xiaoxin-local-ssh-config
+    resource: command://ssh-config/2026-10-23-XiaoXin
+    author: system:local
 ---
 
 # 设备与访问
@@ -168,6 +171,7 @@ sources:
 | 稳定对象 | 系统主机名 | 系统 | SSH 访问 | 已确认关系与用途 |
 | --- | --- | --- | --- | --- |
 | 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。 |
+| 汤少坤的 Windows 设备 | 尚未通过 SSH 核验 | Windows | `XiaoXin`、`Krual-XiaoXinPro-14-AHP9` → `Krual@100.72.215.86` | 2026-10-23 核对本机 SSH 配置，目标 IP 对应上表已登记的个人 Windows 节点；使用独立身份文件、`IdentitiesOnly yes` 和严格主机密钥校验。本次未连接验证。[配置来源](command://ssh-config/2026-10-23-XiaoXin) |
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
