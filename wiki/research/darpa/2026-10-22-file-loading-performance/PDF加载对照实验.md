@@ -29,6 +29,10 @@ sources:
     resource: git://darpa_fullstack/7c2ad8c51cae133eb15a5622afbc87dbe40bd404
   - id: backend-implementation
     resource: git://darpa_backend/de38db3236b62977202a69c3d2fa560249eaca50
+  - id: frontend-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/33
+  - id: backend-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/55
 ---
 
 # PDF 加载对照实验
@@ -144,4 +148,15 @@ sources:
 
 直接预览回归共 19 项通过，覆盖页面内容、原件保留、跳过策略、缓存复用、并发、版本变化、跨进程字节一致性、304/206/If-Range、知识库权限及 Office 生命周期。前端类型检查、相关 ESLint、生产构建和容器补丁依赖安装通过。开发机 `develop` 的容器验收入口增加了补丁文件与 pnpm 配置的复制。
 
-前端已集成 `develop`：来源提交 `7c2ad8c5`，集成提交 `30391fe9`；容器组合兼容提交为 `1b0982b2`。后端来源提交 `de38db32` 的正常提交门禁通过：921 项通过、35 项跳过，21 项外部测试排除；两条摘要事件回归使用生产路径提供的 `user_visible=False` 标记。`develop` 的组合提交门禁正在执行，开发服务尚未更新。关键开发与验证材料保存在来源中的实现验证目录，原始文件和日志不进入 Git。
+前端已集成 `develop`：来源提交 `7c2ad8c5`，集成提交 `30391fe9`；容器组合兼容提交为 `1b0982b2`。后端来源提交 `de38db32` 的正常提交门禁通过：921 项通过、35 项跳过，21 项外部测试排除；两条摘要事件回归使用生产路径提供的 `user_visible=False` 标记。关键开发与验证材料保存在来源中的实现验证目录，原始文件和日志不进入 Git。
+
+2026-10-23 18:03—18:06，用户要求停止测试，直接从工作树向 `main` 提 PR。此后没有运行测试、构建或重启服务；推送使用单次 `core.hooksPath=/dev/null` 跳过测试 Hook，没有修改持久 Git 配置。两仓均从现有 `user/tangshaokun/data-loading-performance` 工作树直接推送，未把 `develop` 合入来源。相对创建时最新远端 `main`，各只有一个本次主题提交。
+
+| 仓库与 PR | 来源提交 | 创建时远端 main | 普通合并检查返回的 tree |
+| --- | --- | --- | --- |
+| [fullstack #33](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/33) | `7c2ad8c51cae133eb15a5622afbc87dbe40bd404` | `a537feaed7ac9a2b34b6e3f0ebcb7268309fa762` | `0dbb3304f71403f9cfbce5fefac266cf450cc845` |
+| [backend #55](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/55) | `de38db3236b62977202a69c3d2fa560249eaca50` | `5b0bd6d653b894c9b089f869e7998d149fac635a` | `836530acd4f84361e53263edc91210357dd8e42a` |
+
+创建后读回两项 PR，目标均为 `main`，状态均为 `TO_BE_MERGED`，平台冲突检查为 `NO_CONFLICT`；远端来源提交与上表一致。本会话没有调用合并。`merge-tree --write-tree` 只证明普通合并没有文本冲突，当前合并结果未重新运行测试；既有源分支结果的证明范围保持原样。前后端需要配套合入。
+
+开发服务尚未更新。主后端 `develop` 保留未完成的 cherry-pick，以及容器文档依赖和共享评测脚本挂载的集成现场；这些容器修改没有进入上述 PR。主 fullstack 的软件源说明也保留未提交修改。两仓任务工作树及主题分支保留，供 PR 审阅与后续修订。
