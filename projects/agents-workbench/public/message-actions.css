@@ -20,6 +20,6 @@
 @media(hover:none) {
   .message-actions { opacity:1; pointer-events:auto }
 }
-@media(max-width:700px) {
+@media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .message-user-content { padding:10px 14px }
 }

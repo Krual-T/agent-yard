@@ -6,6 +6,7 @@ import { parseDiff, splitDiffRows } from '../public/diff.mjs';
 
 const source = (await readFile(new URL('../public/files.mjs', import.meta.url), 'utf8'))
   .replace(/^import\s*\{[^}]+\}\s*from\s*['"]\.\/diff\.mjs['"];?\s*/m, '')
+  .replace(/^import\s*\{[^}]+\}\s*from\s*['"]\.\/viewport\.mjs['"];?\s*/m, '')
   .replaceAll('export function ', 'function ');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function deferred() {
@@ -157,6 +158,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
   const sandbox = {
     document, window: eventTarget(windowListeners),
     innerWidth: viewportWidth, innerHeight: 900, URL, URLSearchParams, AbortController, setTimeout, clearTimeout, structuredClone, parseDiff, splitDiffRows,
+    isMobileLayout: () => sandbox.innerWidth <= 700,
     ResizeObserver: class {
       constructor(callback) { this.callback = callback; this.targets = new Set(); observers.push(this); }
       observe(element) { this.targets.add(element); }

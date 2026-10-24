@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "AGENTS 工作台",
+  "short_name": "AGENTS",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/agents-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/agents-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

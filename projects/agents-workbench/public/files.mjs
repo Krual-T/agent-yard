@@ -1,4 +1,5 @@
 import { parseDiff, splitDiffRows } from './diff.mjs';
+import { isMobileLayout } from './viewport.mjs';
 
 const PAGE_LINES = 1000;
 
@@ -231,7 +232,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     saveActiveView(); closeTabMenu(); cancel(); scope = cwd; scopeKey = key; loaded = null; lines = [];
     session = getSession(key, cwd); active = session.tabs.find(tab => tab.id === session.activeId) || null;
     if (typeof session.paneOpen === 'boolean') setPaneOpen(Boolean(scope) && session.paneOpen);
-    if (innerWidth <= 700) showTree(!active);
+    if (isMobileLayout()) showTree(!active);
     try { expanded = new Set(JSON.parse(localStorage.getItem(`agents:file-tree:${scope}`) || '[]')); } catch { expanded = new Set(); }
     $('files-root').textContent = scope.split('/').filter(Boolean).at(-1) || scope || '文件';
     $('files-root').title = scope;
@@ -255,7 +256,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     setPaneOpen(true); session.paneOpen = true; persistSession();
     if (!wasOpen || previousKey !== scopeKey) {
       refresh({ preview });
-      if (innerWidth <= 700 && !active) showTree(true);
+      if (isMobileLayout() && !active) showTree(true);
       $('close-files').focus();
     }
     applyTreeWidth();
@@ -276,7 +277,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     const { min, max } = treeLimits(), width = Math.max(min, Math.min(max, treeWidth));
     $('files-pane').style.setProperty('--file-tree-width', `${width}px`);
     const handle = $('file-tree-resize');
-    handle.hidden = innerWidth <= 700 || $('files-pane').classList.contains('tree-hidden');
+    handle.hidden = isMobileLayout() || $('files-pane').classList.contains('tree-hidden');
     handle.setAttribute('aria-valuemin', String(min)); handle.setAttribute('aria-valuemax', String(max));
     handle.setAttribute('aria-valuenow', String(width));
     return width;
@@ -599,7 +600,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     if (active === tab && (loaded?.tab === tab || previewController && !previewController.signal.aborted)) return;
     saveActiveView(); active = tab; session.activeId = tab.id;
     rememberFile(tab.path); renderTabs(); persistSession();
-    if (innerWidth <= 700) showTree(false);
+    if (isMobileLayout()) showTree(false);
     return loadActive();
   }
 
@@ -607,7 +608,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     if (typeof path !== 'string' || !path) return;
     toggle(true, { preview: false });
     if (!scope) return;
-    if (innerWidth <= 700) showTree(false);
+    if (isMobileLayout()) showTree(false);
     path = normalizeFilePath(path, scope);
     mode = mode === 'diff' ? 'diff' : 'source';
     saveActiveView();
@@ -699,7 +700,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     }
     if (target === session) {
       active = target.tabs.find(tab => tab.id === target.activeId) || null;
-      if (innerWidth <= 700) showTree(!active);
+      if (isMobileLayout()) showTree(!active);
       renderTabs();
       if (open() && active && loaded?.tab !== active) loadActive();
     }
@@ -796,7 +797,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     treeWidth = Math.max(min, Math.min(max, requested)); applyTreeWidth();
   }
   $('file-tree-resize').addEventListener('pointerdown', event => {
-    if (event.button !== 0 || innerWidth <= 700 || $('files-pane').classList.contains('tree-hidden')) return;
+    if (event.button !== 0 || isMobileLayout() || $('files-pane').classList.contains('tree-hidden')) return;
     event.preventDefault(); finishTreeResize(false);
     treeDrag = { pointerId: event.pointerId, x: event.clientX, width: applyTreeWidth(), preference: treeWidth };
     $('file-tree-resize').setPointerCapture(event.pointerId); $('file-tree-resize').focus();
@@ -809,14 +810,14 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   $('file-tree-resize').addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing) return;
     if (event.key === 'Escape' && treeDrag) { event.preventDefault(); finishTreeResize(false); return; }
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || innerWidth <= 700) return;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || isMobileLayout()) return;
     event.preventDefault(); finishTreeResize(false);
     const { min, max } = treeLimits();
     treeWidth = event.key === 'Home' ? min : event.key === 'End' ? max : Math.max(min, Math.min(max, applyTreeWidth() + (event.key === 'ArrowLeft' ? 15 : -15)));
     applyTreeWidth(); persistTreeWidth();
   });
   const resizeObserver = new ResizeObserver(() => {
-    if (innerWidth <= 700) finishTreeResize(true);
+    if (isMobileLayout()) finishTreeResize(true);
     applyTreeWidth();
     if ($('file-scroll').clientWidth > 0 && loaded?.mode === 'diff' && view()?.layout === 'auto' && loaded.diffLayout !== effectiveDiffLayout()) renderDiff({ position: captureDiffPosition() });
   });

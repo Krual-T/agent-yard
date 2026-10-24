@@ -1,6 +1,7 @@
 import { groupThreads, mergeReadStateMetadata } from './state.mjs';
 import { isReadState } from './read-state.mjs';
 import { createActivitySnapshot, reconcileActivitySnapshot, clearReadActivity, expandActivitySnapshot, selectActivitySections } from './activity-view.mjs';
+import { isMobileLayout, usesTouchInput } from './viewport.mjs';
 
 const paths = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
@@ -45,6 +46,7 @@ function readPreferences() {
 export function createNavigation({ $, api, context, selectThread, selectProject, refreshThreads, updateThread, showNotice, reconnect, forkThread, openCommands }) {
   let preferences = readPreferences();
   let pinnedThreads = [];
+  let pinnedProjects = [];
   let searchController;
   let searchTimer;
   let searchVersion = 0;
@@ -63,6 +65,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   let renameBusy = false;
   let archiveBusy = false;
   let pinBusy = new Set();
+  const projectPinBusy = new Set();
   const media = matchMedia('(prefers-color-scheme: dark)');
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const sortKey = () => preferences.sort === 'created_at' ? 'created_at' : 'updated_at';
@@ -81,6 +84,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   function applyPreferences() {
     const theme = ['light', 'dark'].includes(preferences.theme) ? preferences.theme : 'system';
     document.documentElement.dataset.theme = theme === 'system' ? media.matches ? 'dark' : 'light' : theme;
+    document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === 'dark' ? '#212121' : '#ffffff';
     document.documentElement.style.setProperty('--message-size', `${[14, 15, 17].includes(Number(preferences.fontSize)) ? preferences.fontSize : 15}px`);
     const sidebarWidth = Math.max(240, Math.min(520, Number(preferences.sidebarWidth) || 275));
     document.documentElement.style.setProperty('--sidebar-width', `${sidebarWidth}px`);
@@ -196,7 +200,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
 
   function activityVisible() {
     return !document.hidden && !document.querySelector('dialog[open]')
-      && (innerWidth <= 700 ? document.body.classList.contains('menu-open') : !document.body.classList.contains('sidebar-collapsed'));
+      && (isMobileLayout() ? document.body.classList.contains('menu-open') : !document.body.classList.contains('sidebar-collapsed'));
   }
 
   function restartActivityScan() {
@@ -353,6 +357,55 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     menu.querySelector('button')?.focus();
   }
 
+  function renderProjectGroup(group, current) {
+    const section = node('section', `project-group${pinnedProjects.includes(group.path) ? ' pinned-project' : ''}`);
+    const header = node('div', 'project-header');
+    const collapsed = (preferences.collapsedProjects || []).includes(group.path || '');
+    const expand = node('button', `project-expand${collapsed ? '' : ' expanded'}`);
+    expand.type = 'button';
+    expand.setAttribute('aria-label', `${collapsed ? '展开' : '折叠'}${group.name}`);
+    expand.setAttribute('aria-expanded', String(!collapsed));
+    expand.append(icon('chevron'));
+    expand.addEventListener('click', () => {
+      const paths = new Set(preferences.collapsedProjects || []);
+      paths.has(group.path || '') ? paths.delete(group.path || '') : paths.add(group.path || '');
+      preferences.collapsedProjects = [...paths]; savePreferences(); renderThreads();
+    });
+    header.append(expand);
+    if (group.path) {
+      const selected = !current.managementOpen && !current.selectedId && current.selectedProject === group.path;
+      const button = node('button', `project-entry${selected ? ' selected' : ''}`);
+      button.type = 'button'; button.dataset.projectPath = group.path; button.title = group.path;
+      button.append(icon('folder'), node('strong', '', group.name));
+      if (selected) button.setAttribute('aria-current', 'page');
+      button.addEventListener('click', () => { closeMenu(); selectProject(group.path); });
+      const create = node('button', 'icon-button project-new', '+');
+      create.type = 'button'; create.title = `在${group.name}中新建对话`; create.setAttribute('aria-label', create.title);
+      create.addEventListener('click', () => { closeMenu(); selectProject(group.path); });
+      const more = node('button', 'thread-more project-more', '⋯');
+      more.type = 'button'; more.title = `${group.name}的项目选项`;
+      more.setAttribute('aria-label', more.title); more.setAttribute('aria-haspopup', 'menu');
+      more.addEventListener('click', () => openProjectMenu(group, more));
+      header.addEventListener('contextmenu', event => { event.preventDefault(); openProjectMenu(group, more); });
+      header.append(button, create, more);
+    } else header.append(node('span', 'other-heading', '最近对话'));
+    section.append(header);
+    if (!collapsed) {
+      for (const thread of group.threads) section.append(row(thread));
+      const list = current.threadLists.get(group.path || '');
+      if (list?.loading) section.append(node('p', 'thread-list-state', '正在读取历史…'));
+      else if (list?.error) section.append(node('p', 'thread-list-state thread-list-error', `历史暂不可用：${list.error}`));
+      else if (!group.threads.length && group.path === current.selectedProject) section.append(node('p', 'project-empty', '还没有对话'));
+      if (list?.nextCursor || list?.error) {
+        const more = node('button', 'text-button thread-list-more', list.error ? '重试读取历史' : '加载更多');
+        more.type = 'button'; more.disabled = list.loading;
+        more.addEventListener('click', () => current.loadThreadList(group.path || '', { more: Boolean(list.nextCursor) }));
+        section.append(more);
+      }
+    }
+    return section;
+  }
+
   function renderThreads() {
     if (activitySnapshot) { renderActivity(); return; }
     renderActivityHeader();
@@ -365,59 +418,23 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       all.push({ id: request.threadId, name: '待处理对话', status: { type: 'active' } });
     }
     const pinnedIds = new Set(pinnedThreads.filter(thread => !thread.archived).map(thread => thread.id));
-    const fragment = document.createDocumentFragment();
-    if (pinnedIds.size) {
-      const section = node('section', 'project-group pinned-group');
-      section.append(node('h2', 'section-label', '置顶'));
-      for (const thread of pinnedThreads.filter(thread => !thread.archived)) section.append(row({ ...mergeReadStateMetadata(thread, all.find(candidate => candidate.id === thread.id)), pinned: true }));
-      fragment.append(section);
-    }
-    const groups = groupThreads(sorted(all.filter(thread => !pinnedIds.has(thread.id))), current.projects, current.defaultCwd);
+    const groups = groupThreads(sorted(all.filter(thread => !pinnedIds.has(thread.id))), current.projects);
+    const pinnedGroups = pinnedProjects.map(path => groups.find(group => group.path === path)).filter(Boolean);
     const global = current.threadLists.get('');
     if (!groups.some(group => !group.path) && (global?.loading || global?.nextCursor || global?.error)) groups.push({ path: null, name: '其他对话', threads: [] });
-    for (const group of groups) {
-      const section = node('section', 'project-group');
-      const header = node('div', 'project-header');
-      const collapsed = (preferences.collapsedProjects || []).includes(group.path || '');
-      const expand = node('button', `project-expand${collapsed ? '' : ' expanded'}`);
-      expand.type = 'button';
-      expand.setAttribute('aria-label', `${collapsed ? '展开' : '折叠'}${group.name}`);
-      expand.setAttribute('aria-expanded', String(!collapsed));
-      expand.append(icon('chevron'));
-      expand.addEventListener('click', () => {
-        const paths = new Set(preferences.collapsedProjects || []);
-        paths.has(group.path || '') ? paths.delete(group.path || '') : paths.add(group.path || '');
-        preferences.collapsedProjects = [...paths]; savePreferences(); renderThreads();
-      });
-      header.append(expand);
-      if (group.path) {
-        const selected = !current.managementOpen && !current.selectedId && current.selectedProject === group.path;
-        const button = node('button', `project-entry${selected ? ' selected' : ''}`);
-        button.type = 'button'; button.dataset.projectPath = group.path; button.title = group.path;
-        button.append(icon(group.isDefault ? 'home' : 'folder'), node('strong', '', group.name));
-        if (selected) button.setAttribute('aria-current', 'page');
-        button.addEventListener('click', () => { closeMenu(); selectProject(group.path); });
-        const create = node('button', 'icon-button project-new', '+');
-        create.type = 'button'; create.title = `在${group.name}中新建对话`; create.setAttribute('aria-label', create.title);
-        create.addEventListener('click', () => { closeMenu(); selectProject(group.path); });
-        header.append(button, create);
-      } else header.append(node('span', 'other-heading', '最近对话'));
-      section.append(header);
-      if (!collapsed) {
-        for (const thread of group.threads) section.append(row(thread));
-        const list = current.threadLists.get(group.path || '');
-        if (list?.loading) section.append(node('p', 'thread-list-state', '正在读取历史…'));
-        else if (list?.error) section.append(node('p', 'thread-list-state thread-list-error', `历史暂不可用：${list.error}`));
-        else if (!group.threads.length && group.path === current.selectedProject) section.append(node('p', 'project-empty', '还没有对话'));
-        if (list?.nextCursor || list?.error) {
-          const more = node('button', 'text-button thread-list-more', list.error ? '重试读取历史' : '加载更多');
-          more.type = 'button'; more.disabled = list.loading;
-          more.addEventListener('click', () => current.loadThreadList(group.path || '', { more: Boolean(list.nextCursor) }));
-          section.append(more);
-        }
+    const fragment = document.createDocumentFragment();
+    if (pinnedIds.size || pinnedGroups.length) {
+      const section = node('section', 'pinned-section');
+      section.append(node('h2', 'section-label', '置顶'));
+      if (pinnedIds.size) {
+        const conversations = node('div', 'project-group pinned-group');
+        for (const thread of pinnedThreads.filter(thread => !thread.archived)) conversations.append(row({ ...mergeReadStateMetadata(thread, all.find(candidate => candidate.id === thread.id)), pinned: true }));
+        section.append(conversations);
       }
+      for (const group of pinnedGroups) section.append(renderProjectGroup(group, current));
       fragment.append(section);
     }
+    for (const group of groups.filter(group => !pinnedProjects.includes(group.path))) fragment.append(renderProjectGroup(group, current));
     const scrollTop = $('thread-list').scrollTop;
     $('thread-list').replaceChildren(fragment);
     $('thread-list').scrollTop = scrollTop;
@@ -458,6 +475,23 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       menu.append(node('hr'));
       add('归档对话', 'archive', () => openArchive(thread));
     }
+    showMenu(menu, anchor);
+  }
+
+  function openProjectMenu(project, anchor) {
+    closeActivityOptions(); closeMenu(); menuAnchor = anchor;
+    const menu = $('conversation-menu');
+    document.body.append(menu);
+    const button = node('button', 'conversation-menu-item');
+    button.type = 'button'; button.setAttribute('role', 'menuitem');
+    button.disabled = projectPinBusy.has(project.path);
+    button.append(icon('pin'), node('span', '', pinnedProjects.includes(project.path) ? '取消置顶项目' : '置顶项目'));
+    button.addEventListener('click', () => { closeMenu(); toggleProjectPin(project); });
+    menu.replaceChildren(button);
+    showMenu(menu, anchor);
+  }
+
+  function showMenu(menu, anchor) {
     menu.hidden = false;
     menu.showPopover();
     const bounds = anchor.getBoundingClientRect();
@@ -502,6 +536,17 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       await refreshSidebar();
     } catch (error) { showNotice(`置顶设置失败：${error.message}`); }
     finally { pinBusy.delete(thread.id); }
+  }
+
+  async function toggleProjectPin(project) {
+    if (projectPinBusy.has(project.path)) return;
+    projectPinBusy.add(project.path);
+    const pinned = !pinnedProjects.includes(project.path);
+    try {
+      await api('/api/projects/pin', { body: { path: project.path, pinned } });
+      await refreshSidebar();
+    } catch (error) { showNotice(`项目置顶设置失败：${error.message}`); }
+    finally { projectPinBusy.delete(project.path); }
   }
 
   function openArchive(thread) {
@@ -554,6 +599,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       pinnedThreads = (result.pinnedThreads || []).map(thread => mergeReadStateMetadata(
         mergeReadStateMetadata(mergeReadStateMetadata(pinnedThreads.find(item => item.id === thread.id),
           context().threads.find(item => item.id === thread.id)), updates.get(thread.id)), thread));
+      pinnedProjects = result.pinnedProjects || [];
       renderThreads();
       if (result.error) showNotice(`置顶状态暂未同步：${typeof result.error === 'string' ? result.error : result.error.message}`);
     } finally { if (sidebarUpdates === updates) sidebarUpdates = null; }
@@ -740,7 +786,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     else if (key === 'p') { event.preventDefault(); openCommands?.('files'); }
     else if (key === ',') { event.preventDefault(); if (!$('settings-dialog').open) openSettings(); }
     else if (key === 'n') { event.preventDefault(); closeActivityOptions(); selectProject(context().selectedProject || context().defaultCwd); }
-    else if (key === 'b') { event.preventDefault(); if (innerWidth > 700) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); }
+    else if (key === 'b') { event.preventDefault(); if (!isMobileLayout()) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); }
     else if (key === 'r' && event.altKey) { const current = context(); if (current.state?.thread) { event.preventDefault(); openRename(current.state.thread); } }
   });
   const shortcuts = [['命令面板', `${mod} K / ${mod} Shift P`], ['查找文件', `${mod} P`], ['新对话', `${mod} N`], ['显示或隐藏侧栏', `${mod} B`], ['显示或隐藏终端', 'Ctrl `'], ['上一条或下一条用户消息', 'Alt ↑ / Alt ↓'], ['重命名当前对话', `${mod} Alt R`], ['设置', `${mod} ,`], ['输入框换行', 'Shift Enter'], ['关闭弹窗或菜单', 'Esc']];
@@ -757,10 +803,10 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     updateReadState(thread) { metadata(thread); },
     chooseThread: choose,
     isPinned: thread => Boolean(thread.pinned || pinnedThreads.some(item => item.id === thread.id)),
-    toggleSidebar() { if (innerWidth > 700) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); },
+    toggleSidebar() { if (!isMobileLayout()) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); },
     expandSidebar() { collapseSidebar(false); },
-    sendHint() { return preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n') ? `${mod} + Enter 发送，Enter 换行` : 'Enter 发送，Shift + Enter 换行'; },
-    shouldSend(event) { const modified = preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n'); return event.key === 'Enter' && !event.shiftKey && !event.altKey && (modified ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey); },
+    sendHint() { return usesTouchInput() ? '换行继续输入，点 ↑ 发送' : preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n') ? `${mod} + Enter 发送，Enter 换行` : 'Enter 发送，Shift + Enter 换行'; },
+    shouldSend(event) { const modified = usesTouchInput() || preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n'); return event.key === 'Enter' && !event.shiftKey && !event.altKey && (modified ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey); },
     handleEvent(message) {
       if (message.method === 'workbench/thread-updated') { metadata(message.params?.thread); return true; }
       if (message.method === 'thread/status/changed' && message.params?.threadId) {
@@ -770,6 +816,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       if (message.method === 'workbench/sidebar') {
         sidebarVersion++; sidebarUpdates = null;
         pinnedThreads = (message.params?.pinnedThreads || []).map(thread => mergeReadStateMetadata(pinnedThreads.find(item => item.id === thread.id), thread));
+        pinnedProjects = message.params?.pinnedProjects || [];
         renderThreads(); return true;
       }
       return false;

@@ -31,6 +31,7 @@ function harness() {
     },
   };
   const c = { activitySnapshot: {}, activityScan: null, activityDayTimer: null, pinnedThreads: [], preferences: {}, innerWidth: 1440,
+    isMobileLayout: () => c.innerWidth <= 700,
     context: () => current, Date,
     document: { hidden: false, querySelector: () => null, body: { classList: { contains: name => classes.has(name) } } },
     setTimeout: (fn, delay) => { const id = ++timerId; timers.set(id, { fn, delay }); return id; },

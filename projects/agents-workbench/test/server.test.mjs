@@ -300,6 +300,78 @@ test('project persistence failure leaves memory unchanged and a retry can commit
   assert.equal((await h.api('/api/projects', { method: 'POST', body: { path: projectPath } })).status, 200);
 });
 
+test('offline project pins publish only committed preferences, retain order, and survive restart', async t => {
+  const h = await fixture(t, { offline: true });
+  const paths = ['A', 'B'].map(name => join(h.workspace, name));
+  await Promise.all(paths.map(path => mkdir(path)));
+  for (const path of paths) assert.equal((await h.api('/api/projects', { method: 'POST', body: { path } })).status, 201);
+  const alias = join(h.root, 'project-B-alias');
+  await symlink(paths[1], alias, 'dir');
+  const before = await readFile(join(h.dataDir, 'projects.json'), 'utf8');
+  const stream = await h.events();
+  const first = await h.api('/api/projects/pin', { method: 'POST', body: { path: alias, pinned: true } });
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.value.pinnedProjects, [paths[1]]);
+  const event = await stream.waitFor(event => event.method === 'workbench/sidebar');
+  assert.deepEqual(event.params.pinnedProjects, [paths[1]]);
+  assert.deepEqual(JSON.parse(await readFile(join(h.dataDir, 'sidebar.json'), 'utf8')), event.params);
+  await h.api('/api/projects/pin', { method: 'POST', body: { path: paths[0], pinned: true } });
+  await h.api('/api/projects/pin', { method: 'POST', body: { path: paths[1], pinned: true } });
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [paths[1], paths[0]], 'repeated pinning retains the original insertion order');
+  assert.equal(await readFile(join(h.dataDir, 'projects.json'), 'utf8'), before);
+  assert.equal(h.fake.messages.length, 0, 'project pins work without opening a Codex session');
+  await h.restart();
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [paths[1], paths[0]]);
+  await rm(paths[1], { recursive: true });
+  assert.equal((await h.api('/api/projects/pin', { method: 'POST', body: { path: paths[1], pinned: false } })).status, 200, 'a missing directory can still be unpinned');
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [paths[0]]);
+  assert.equal((await stat(join(h.dataDir, 'sidebar.json'))).mode & 0o777, 0o600);
+});
+
+test('project pin failures retain the saved state and concurrent thread pins preserve both preferences', async t => {
+  const h = await fixture(t);
+  const projectPath = join(h.workspace, 'pinned-project');
+  await mkdir(projectPath);
+  await h.api('/api/projects', { method: 'POST', body: { path: projectPath } });
+  const thread = await h.create();
+  const sidebarPath = join(h.dataDir, 'sidebar.json');
+  await mkdir(sidebarPath);
+  const stream = await h.events();
+  const failed = await h.api('/api/projects/pin', { method: 'POST', body: { path: projectPath, pinned: true } });
+  assert.equal(failed.status, 500);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, []);
+  assert.equal(stream.events.some(event => event.method === 'workbench/sidebar'), false);
+  await rm(sidebarPath, { recursive: true });
+  const results = await Promise.all([
+    h.api('/api/projects/pin', { method: 'POST', body: { path: projectPath, pinned: true } }),
+    h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } }),
+  ]);
+  assert.ok(results.every(result => result.status === 200));
+  await mkdir(sidebarPath + '.tmp');
+  const failedUnpin = await h.api('/api/projects/pin', { method: 'POST', body: { path: projectPath, pinned: false } });
+  assert.equal(failedUnpin.status, 500);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [projectPath]);
+  assert.deepEqual(JSON.parse(await readFile(sidebarPath, 'utf8')).pinnedProjects, [projectPath]);
+  await rm(sidebarPath + '.tmp', { recursive: true });
+  await h.restart();
+  const sidebar = (await h.api('/api/sidebar')).value;
+  assert.deepEqual(sidebar.pinnedProjects, [projectPath]);
+  assert.deepEqual(sidebar.pinnedThreads.map(value => value.id), [thread.id]);
+  assert.deepEqual(JSON.parse(await readFile(sidebarPath, 'utf8')).pinnedProjects, [projectPath]);
+  assert.equal((await readdir(h.dataDir)).some(name => name.endsWith('.tmp')), false);
+});
+
+test('project pins validate input and require an explicitly registered project', async t => {
+  const h = await fixture(t, { offline: true });
+  for (const body of [null, {}, { path: h.workspace }, { path: h.workspace, pinned: 'true' }, { path: 'relative', pinned: true }]) {
+    assert.equal((await h.api('/api/projects/pin', { method: 'POST', body })).status, 400);
+  }
+  assert.equal((await h.api('/api/projects/pin', { method: 'POST', body: { path: h.workspace, pinned: true } })).status, 404);
+  await h.restart(async () => { await writeFile(join(h.dataDir, 'sidebar.json'), JSON.stringify({ pinnedThreads: [] })); });
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [], 'old sidebar preferences remain readable');
+  assert.equal(h.fake.messages.length, 0);
+});
+
 test('adding projects preserves old thread records and new threads use the selected canonical cwd', async t => {
   const h = await fixture(t);
   const legacyPath = join(h.root, 'legacy-workspace');
@@ -720,11 +792,14 @@ test('host title validation rejects invalid arguments and cross-thread targets b
   assert.equal(stream.events.some(event => event.method === 'workbench/request'), false);
   for (const [id, overrides] of [['foreign-namespace', { namespace: 'another_host' }], ['another-tool', { tool: 'another_tool' }]]) {
     h.fake.send(titleCall(id, owned.id, { title: 'not a host title call' }, overrides));
-    const request = (await stream.waitFor(event => event.method === 'workbench/request' && event.params.params.callId === id)).params;
-    assert.equal(request.method, 'item/tool/call', 'unrecognized tools keep the existing request path');
-    assert.equal(request.params.callId, id);
   }
-  assert.equal((await h.api(`/api/threads/${owned.id}`)).value.requests.length, 2);
+  h.fake.send({ method:'thread/status/changed', params:{ threadId:owned.id, status:{type:'active',activeFlags:[]} } });
+  await stream.waitFor(event => event.method === 'thread/status/changed');
+  assert.equal(stream.events.some(event => event.method === 'workbench/request'), false, 'host tools do not create human approval cards');
+  assert.equal((await h.api(`/api/threads/${owned.id}`)).value.requests.length, 0);
+  assert.deepEqual((await h.api('/api/status')).value.pendingRequests, {revision:0,requests:[]});
+  assert.equal(h.fake.messages.some(message => !message.method && ['foreign-namespace','another-tool'].includes(message.id)), false,
+    'the observer does not execute or answer another host tool');
   assert.equal(h.fake.calls('thread/name/set').length, 0);
 });
 
@@ -1223,6 +1298,19 @@ test('local HTTP boundary rejects foreign origins, malformed writes, and private
   assert.equal(head.body, '');
   assert.equal((await rawHttp(h.base, '/vendor/marked.js')).status, 200);
   assert.equal((await rawHttp(h.base, '/vendor/purify.js')).status, 200);
+  const manifestResponse = await fetch(h.base + '/manifest.webmanifest');
+  assert.equal(manifestResponse.headers.get('content-type'), 'application/manifest+json; charset=utf-8');
+  const manifest = await manifestResponse.json();
+  assert.equal(manifest.display, 'standalone');
+  for (const path of [...manifest.icons.map(icon => icon.src), '/icons/apple-touch-icon.png', '/icons/favicon-32.png']) {
+    const response = await fetch(h.base + path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('content-type'), 'image/png', path);
+    assert.ok((await response.arrayBuffer()).byteLength > 100, path);
+  }
+  const iconHead = await fetch(h.base + '/icons/apple-touch-icon.png', { method: 'HEAD' });
+  assert.equal(iconHead.status, 200);
+  assert.equal(await iconHead.text(), '');
   assert.equal((await rawHttp(h.base, '/', { method: 'POST' })).status, 405);
 });
 
@@ -1799,7 +1887,7 @@ test('concurrent pins persist atomically, and failed sidebar writes never publis
   const failed = await h.api(`/api/threads/${first.id}/pin`, { method: 'POST', body: { pinned: true } });
   assert.equal(failed.status, 500);
   assert.equal(failed.value.error.uncertain, true);
-  assert.deepEqual((await h.api('/api/sidebar')).value, { pinnedThreads: [] });
+  assert.deepEqual((await h.api('/api/sidebar')).value, { pinnedThreads: [], pinnedProjects: [] });
   assert.equal(stream.events.some(event => event.method === 'workbench/sidebar'), false);
   await rm(path, { recursive: true });
   const results = await Promise.all([first, second].map(thread => h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } })));

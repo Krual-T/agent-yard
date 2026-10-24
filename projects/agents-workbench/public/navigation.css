@@ -84,6 +84,7 @@ body,.main { background:var(--surface); color:var(--text) }
 .thread-more { width:24px; height:26px; padding:0; border-radius:4px; font-size:18px; opacity:0; flex-shrink:0; color:var(--muted) }
 .thread-more:hover { background:var(--selected); color:var(--text) }
 .thread-row:hover .thread-more,.thread-row:focus-within .thread-more { opacity:1 }
+.project-header:hover .project-more,.project-header:focus-within .project-more { opacity:1 }
 .thread-status { width:12px; height:12px; display:flex; align-items:center; justify-content:center; color:var(--faint); flex-shrink:0 }
 .thread-status.active::before,.thread-status.has-unread::before { content:""; display:block; width:6px; height:6px; background:var(--green); border-radius:50% }
 .thread-status.active::before { width:10px; height:10px; border:1.5px solid var(--muted); border-right-color:transparent; background:transparent; animation:thread-spin 1s linear infinite }
@@ -191,7 +192,7 @@ kbd { font-family:inherit; color:var(--muted); font-size:11px }
   .thread-more,.project-new.icon-button { opacity:1 }
   .thread-more { width:30px; height:32px }
 }
-@media(max-width:700px) {
+@media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .sidebar { position:fixed; width:min(310px,85vw); padding-top:21px; flex-basis:auto }
   .sidebar-collapsed .sidebar { display:flex }
   .brand #toggle-sidebar,.sidebar-resize { display:none }

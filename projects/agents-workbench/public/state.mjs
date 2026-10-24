@@ -44,14 +44,9 @@ export function mergeThreadMetadata(...lists) {
   return [...byId.values()].sort((left, right) => right.updatedAt - left.updatedAt);
 }
 
-export function groupThreads(threads, projects, workspace) {
+export function groupThreads(threads, projects) {
   const groups = [];
   const byPath = new Map();
-  if (workspace) {
-    const home = { path: workspace, name: '默认目录', isDefault: true, threads: [] };
-    groups.push(home);
-    byPath.set(workspace, home);
-  }
   for (const project of projects) {
     if (byPath.has(project.path)) continue;
     const group = { ...project, threads: [] };
@@ -139,6 +134,12 @@ function mergeItem(turn, incoming, complete = false) {
   const { aggregatedOutput, output, ...metadata } = incoming;
   Object.assign(item, metadata);
   if (typeof incoming.text === 'string') item._text = new TextBuffer(incoming.text);
+  if (item.type === 'reasoning') {
+    for (const [field, buffer] of [['summary', '_reasoningSummary'], ['content', '_reasoningContent']]) {
+      if (Array.isArray(incoming[field])) item[buffer] = incoming[field].map(part => new TextBuffer(typeof part === 'string' ? part : part.text || ''));
+    }
+    delete item._text;
+  }
   if (typeof incoming.aggregatedOutput === 'string') item._output = new TextBuffer(incoming.aggregatedOutput, OUTPUT_LIMIT);
   if (typeof incoming.output === 'string') item._output = new TextBuffer(incoming.output, OUTPUT_LIMIT);
   if (Array.isArray(incoming.output)) {
@@ -191,7 +192,7 @@ export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
   if (!prepend && Array.isArray(snapshot.requests)) {
     const versioned = typeof snapshot.requestsRevision === 'number';
     if (!versioned || typeof state.requestsRevision !== 'number' || snapshot.requestsRevision >= state.requestsRevision) {
-      state.requests = new Map(snapshot.requests.map(request => [String(request.id), request]));
+      state.requests = new Map(snapshot.requests.filter(request => request.method !== 'item/tool/call').map(request => [String(request.id), request]));
       state.requestsRevision = versioned ? snapshot.requestsRevision : null;
     }
   }
@@ -246,6 +247,8 @@ export function applyEvent(state, event) {
     state.requestsRevision = event.requestsRevision;
   }
   if (method === 'workbench/request') {
+    // Host tool execution does not ask the person reading the conversation for input.
+    if (params.method === 'item/tool/call') return false;
     state.requests.set(String(params.id), params);
     state.revision++;
     return true;
@@ -312,14 +315,24 @@ export function applyEvent(state, event) {
   const isPlan = method === 'item/plan/delta';
   const isReasoning = method === 'item/reasoning/summaryTextDelta' || method === 'item/reasoning/textDelta';
   if (isOutput || isText || isReasoning || isPlan) {
+    const reasoningIndex = (method === 'item/reasoning/summaryTextDelta' ? params.summaryIndex : params.contentIndex) ?? 0;
+    if (isReasoning && (!Number.isSafeInteger(reasoningIndex) || reasoningIndex < 0)) return false;
     const turn = turnFor(state, params.turnId);
     if (!turn || !params.itemId) return false;
     const item = itemFor(turn, params.itemId, isOutput ? 'commandExecution' : isReasoning ? 'reasoning' : isPlan ? 'plan' : 'agentMessage');
     // Final item snapshots supersede the deltas that preceded them.
     if (item._complete || item._recovering) return false;
-    const field = isOutput ? '_output' : '_text';
-    item[field] ||= new TextBuffer('', isOutput ? OUTPUT_LIMIT : Infinity);
-    item[field].append(params.delta);
+    if (isReasoning) {
+      const summary = method === 'item/reasoning/summaryTextDelta';
+      const field = summary ? '_reasoningSummary' : '_reasoningContent';
+      item[field] ||= [];
+      item[field][reasoningIndex] ||= new TextBuffer();
+      item[field][reasoningIndex].append(params.delta);
+    } else {
+      const field = isOutput ? '_output' : '_text';
+      item[field] ||= new TextBuffer('', isOutput ? OUTPUT_LIMIT : Infinity);
+      item[field].append(params.delta);
+    }
     item.revision++;
     turn.revision++;
     state.revision++;
@@ -341,13 +354,17 @@ export function activeTurn(state) {
 }
 
 export function itemText(item) {
+  if (item.type === 'reasoning') return reasoningSummary(item).join('\n\n');
   if (item._text) return item._text.read();
   if (typeof item.text === 'string') return item.text;
   if (item.type === 'userMessage') {
     return (item.content || []).map(part => part.type === 'text' ? part.text : part.type === 'image' ? '[图片]' : part.type === 'localImage' ? `[图片：${part.path}]` : '').join('\n');
   }
-  if (item.type === 'reasoning') return [...(item.summary || []), ...(item.content || [])].map(part => typeof part === 'string' ? part : part.text || '').join('\n\n');
   return '';
+}
+
+export function reasoningSummary(item) {
+  return Array.from(item._reasoningSummary || item.summary || [], part => part instanceof TextBuffer ? part.read() : typeof part === 'string' ? part : part?.text || '');
 }
 
 export function itemOutput(item) {

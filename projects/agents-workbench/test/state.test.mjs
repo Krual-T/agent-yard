@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText, mergeThreadMetadata, mergeReadStateMetadata } from '../public/state.mjs';
+import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText, reasoningSummary, mergeThreadMetadata, mergeReadStateMetadata } from '../public/state.mjs';
 
 const update = (threadId, settings, seq) => ({ method: 'thread/settings/updated', params: { threadId, settings }, seq });
 
@@ -114,6 +114,51 @@ test('plan text streams in order, final snapshots replace deltas, and completed 
   assert.equal(itemText(turn.items.get('plan')), '# Final plan\n1. Build\n2. Verify');
 });
 
+test('completed reasoning snapshots replace streamed text and reject late deltas', () => {
+  const state = createThreadState('thread');
+  const event = (method, params) => applyEvent(state, { method, params: { threadId: 'thread', turnId: 'turn', ...params } });
+  event('item/started', { item: { id: 'reasoning', type: 'reasoning', summary: [], content: [] } });
+  event('item/reasoning/summaryTextDelta', { itemId: 'reasoning', summaryIndex: 0, delta: 'An unfinished thought' });
+  event('item/completed', { item: { id: 'reasoning', type: 'reasoning', summary: ['The authoritative completed thought'], content: [] } });
+  const item = state.turns.get('turn').items.get('reasoning');
+  assert.equal(itemText(item), 'The authoritative completed thought');
+  const revision = state.revision;
+  assert.equal(event('item/reasoning/summaryTextDelta', { itemId: 'reasoning', summaryIndex: 0, delta: 'late thought' }), false);
+  assert.equal(state.revision, revision); assert.equal(itemText(item), 'The authoritative completed thought');
+});
+
+test('reasoning summaries preserve indexed parts and never include raw reasoning content', () => {
+  const state = createThreadState('thread');
+  const event = (method, params) => applyEvent(state, { method, params: { threadId: 'thread', turnId: 'turn', itemId: 'reasoning', ...params } });
+  event('item/reasoning/summaryTextDelta', { summaryIndex: 1, delta: 'Second ' });
+  event('item/reasoning/textDelta', { contentIndex: 0, delta: 'PRIVATE RAW CONTENT' });
+  event('item/reasoning/summaryTextDelta', { summaryIndex: 0, delta: '**Checking**\n\nFirst summary' });
+  event('item/reasoning/summaryTextDelta', { summaryIndex: 1, delta: 'summary' });
+  const item = state.turns.get('turn').items.get('reasoning');
+  assert.deepEqual(reasoningSummary(item), ['**Checking**\n\nFirst summary', 'Second summary']);
+  assert.equal(itemText(item), '**Checking**\n\nFirst summary\n\nSecond summary');
+  assert.equal(event('item/reasoning/summaryPartAdded', { summaryIndex: 2 }), false);
+  assert.equal(event('item/reasoning/summaryTextDelta', { threadId: 'other', summaryIndex: 0, delta: 'foreign' }), false);
+
+  const restored = createThreadState('history');
+  mergeSnapshot(restored, { turns: [{ id: 'saved', status: 'completed', items: [
+    { id: 'with-summary', type: 'reasoning', summary: ['Visible summary'], content: ['PRIVATE RAW CONTENT'] },
+    { id: 'raw-only', type: 'reasoning', summary: [], content: ['PRIVATE RAW CONTENT'] },
+  ] }] });
+  assert.equal(itemText(restored.turns.get('saved').items.get('with-summary')), 'Visible summary');
+  assert.equal(itemText(restored.turns.get('saved').items.get('raw-only')), '');
+});
+
+test('reasoning rejects invalid segment indexes before creating any turn or item', () => {
+  const state = createThreadState('thread');
+  for (const [method, field] of [['item/reasoning/summaryTextDelta', 'summaryIndex'], ['item/reasoning/textDelta', 'contentIndex']]) {
+    for (const index of [-1, 1.5, '0', Number.MAX_SAFE_INTEGER + 1, NaN, Infinity]) {
+      assert.equal(applyEvent(state, { method, params: { threadId: 'thread', turnId: 'turn', itemId: 'reasoning', [field]: index, delta: 'invalid' } }), false);
+    }
+  }
+  assert.equal(state.turns.size, 0); assert.equal(state.revision, 0);
+});
+
 test('collaboration mode settings stay attributed to their thread through snapshot replay', () => {
   const state = createThreadState('thread');
   mergeSnapshot(state, { thread: { id: 'thread', collaborationMode: 'plan' }, turns: [], eventCursor: 10 });
@@ -127,6 +172,22 @@ test('collaboration mode settings stay attributed to their thread through snapsh
 const request = (id, threadId = 'thread') => ({ id, method: 'item/commandExecution/requestApproval', params: { threadId } });
 const requested = (value, requestsRevision, seq) => ({ method: 'workbench/request', params: value, requestsRevision, seq });
 const resolved = (id, requestsRevision, seq, threadId = 'thread') => ({ method: 'serverRequest/resolved', params: { threadId, requestId: id }, requestsRevision, seq });
+
+test('host tool calls from an older backend do not become human requests or revive older approvals', () => {
+  const state = createThreadState('thread');
+  const hostTool = { id:'host-tool',method:'item/tool/call',params:{threadId:'thread',namespace:'codex_app',tool:'read_thread'} };
+  mergeSnapshot(state, {turns:[],requests:[hostTool,request('approval')],requestsRevision:2});
+  assert.deepEqual([...state.requests.keys()], ['approval']);
+  assert.equal(applyEvent(state, requested({...hostTool,id:'next-tool'},3)), false);
+  assert.equal(state.requestsRevision, 3, 'ignored tool events still advance request ordering');
+  mergeSnapshot(state, {turns:[],requests:[hostTool],requestsRevision:2});
+  assert.deepEqual([...state.requests.keys()], ['approval'], 'older snapshots cannot remove the real pending approval');
+  applyEvent(state, resolved('approval',4));
+  mergeSnapshot(state, {turns:[],requests:[hostTool,request('approval')],requestsRevision:2});
+  assert.equal(state.requests.size, 0);
+  applyEvent(state, requested({id:'question',method:'item/tool/requestUserInput',params:{threadId:'thread',questions:[]}},5));
+  assert.deepEqual([...state.requests.keys()], ['question']);
+});
 
 test('a later local resolution sharing the snapshot event cursor removes its approval', () => {
   const state = createThreadState('thread');

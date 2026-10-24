@@ -106,7 +106,7 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
   .files-pane { position:fixed; inset:0 0 0 auto; width:min(800px,calc(100vw - 40px)); z-index:35 }
   .files-backdrop { display:block; position:fixed; inset:0; z-index:34; background:#0005; cursor:default }
 }
-@media(max-width:700px) {
+@media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .files-pane { width:100%; inset:0; z-index:45 }
   .files-header { height:57px; padding:10px 12px }
   .file-tree { width:100%; flex-basis:100%; max-width:100%; border-left:0; min-width:0; padding:10px 15px; font-size:13px }

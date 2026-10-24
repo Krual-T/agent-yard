@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
-import { createThreadState, applyEvent, itemText, isRunning } from '../public/state.mjs';
+import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -13,7 +13,7 @@ function block(start, end) {
   return source.slice(first, last);
 }
 const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
-  + block('function makeItemView(', 'function render()');
+  + block('function reasoningText(', 'function render()');
 
 class Element {
   constructor(tag = 'div') {
@@ -68,7 +68,7 @@ class Element {
 function harness(t) {
   const document = { createElement: tag => new Element(tag) };
   const originals = ['document', 'navigator'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
-  const writes = [], notices = [], decorations = [];
+  const writes = [], notices = [], decorations = [], html = [];
   let writeText = async () => {};
   Object.defineProperty(globalThis, 'document', { value: document, configurable: true });
   Object.defineProperty(globalThis, 'navigator', {
@@ -82,7 +82,7 @@ function harness(t) {
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
-    marked, document, createMessageActions, messageCopyText, itemText, isRunning,
+    marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args) },
     node: (tag, className = '', text) => {
@@ -91,6 +91,7 @@ function harness(t) {
     // A small DOM stand-in exercises the actual marked tokens and UI state.
     // DOMPurify, link/image rendering, and browser layout are checked separately in Chromium.
     DOMPurify: { sanitize(html) {
+      renderedHTML.push(html);
       const fragment = new Element('fragment');
       for (const match of html.matchAll(/<pre\b([^>]*)><code(?:\s[^>]*)?>([\s\S]*?)<\/code><\/pre>/g)) {
         const pre = new Element('pre'), code = new Element('code');
@@ -101,6 +102,7 @@ function harness(t) {
     } },
     state: createThreadState('thread'), attachments: null, uncertainPlans: new Set(), MAX_ITEMS: 60,
   };
+  const renderedHTML = html;
   vm.createContext(context); vm.runInContext(uiCode, context);
   const render = (text, { streaming = false, actions = [], file = false } = {}) => {
     const element = new Element();
@@ -109,11 +111,12 @@ function harness(t) {
   };
   const event = (method, params) => applyEvent(context.state, { method, params: { threadId: 'thread', turnId: 'turn', ...params } });
   const turnView = () => {
-    const element = new Element(), itemHistory = new Element('button'), result = new Element();
+    const element = new Element(), itemHistory = new Element('div'), result = new Element();
     element.append(itemHistory, result);
-    return { element, result, itemHistory, itemLatestButton: new Element('button'), itemLatest: true, itemStart: 0, items: new Map(), revision: -1 };
+    return { element, result, itemHistory, itemHistorySpinner: new Element('span'), itemHistoryNote: new Element('span'), itemHistoryRetry: new Element('button'),
+      itemLatestButton: new Element('button'), itemLatest: true, itemStart: 0, items: new Map(), revision: -1 };
   };
-  return { context, render, event, turnView, writes, notices, decorations,
+  return { context, render, event, turnView, writes, notices, decorations, html,
     writer: fn => { writeText = fn; }, click: actions => actions.element.children[0].listeners.get('click')(),
     copied: actions => actions.element.classList.contains('is-copied'),
   };
@@ -226,6 +229,48 @@ test('completed, interrupted, and failed turns expose an unfinished assistant co
     assert.equal(itemView.codeActions[0].element.hidden, false, status);
     assert.equal(itemView.actions.element.hidden, false, status);
   }
+});
+
+test('reasoning streams its summary body, then collapses the authoritative completed body without exposing raw content', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'reasoning', type: 'reasoning', summary: [], content: [] } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  const reasoning = view.items.get('reasoning');
+  assert.equal(reasoning.title.textContent, '思考中'); assert.equal(reasoning.header.disabled, true); assert.equal(reasoning.content.hidden, true);
+  h.event('item/reasoning/summaryTextDelta', { itemId: 'reasoning', summaryIndex: 0, delta: '**Checking' });
+  h.context.renderTurn(turn, view); assert.equal(reasoning.content.hidden, true);
+  reasoning.content.scrollHeight = 500;
+  h.event('item/reasoning/summaryTextDelta', { itemId: 'reasoning', summaryIndex: 0, delta: '**\n\nVisible **summary** body' });
+  h.event('item/reasoning/textDelta', { itemId: 'reasoning', contentIndex: 0, delta: 'PRIVATE RAW CONTENT' });
+  h.context.renderTurn(turn, view);
+  assert.equal(reasoning.content.hidden, false); assert.equal(reasoning.content.scrollTop, 500);
+  assert.match(h.html.at(-1), /Visible <strong>summary<\/strong> body/); assert.doesNotMatch(h.html.at(-1), /Checking|PRIVATE/);
+  h.event('item/completed', { item: { id: 'reasoning', type: 'reasoning', summary: ['Final title', 'Authoritative final body'], content: ['PRIVATE RAW CONTENT'] } });
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', text: '' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(reasoning.title.textContent, '已思考'); assert.equal(reasoning.header.getAttribute('aria-expanded'), 'false'); assert.equal(reasoning.content.hidden, true);
+  const completed = h.html.filter(markup => markup.trim()).at(-1);
+  assert.match(completed, /Authoritative final body/); assert.doesNotMatch(completed, /Final title|Visible|PRIVATE/);
+  reasoning.header.listeners.get('click')(); assert.equal(reasoning.content.hidden, false);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(reasoning.header.getAttribute('aria-expanded'), 'true', 'a later turn status render preserves a user expansion');
+});
+
+test('historical reasoning hides raw-only entries and has no disclosure for a summary title without a body', t => {
+  const h = harness(t), view = h.turnView();
+  mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'completed', items: [
+    { id: 'raw', type: 'reasoning', summary: [], content: ['PRIVATE RAW CONTENT'] },
+    { id: 'title', type: 'reasoning', summary: ['**A title only**'], content: [] },
+    { id: 'heading', type: 'reasoning', summary: ['### A title\n\nVisible body'], content: [] },
+  ] }] });
+  h.context.renderTurn(h.context.state.turns.get('turn'), view);
+  assert.equal(view.items.get('raw').element.hidden, true);
+  assert.equal(view.items.get('title').header.disabled, true); assert.equal(view.items.get('title').header.getAttribute('aria-expanded'), null);
+  const heading = view.items.get('heading');
+  assert.equal(heading.header.getAttribute('aria-expanded'), 'false'); assert.equal(heading.title.textContent, '已思考');
+  heading.header.listeners.get('click')(); assert.equal(heading.content.hidden, false);
+  assert.match(h.html.at(-1), /Visible body/); assert.doesNotMatch(h.html.at(-1), /A title/);
 });
 
 test('a completed whitespace-only plan has neither copy nor implementation actions', t => {

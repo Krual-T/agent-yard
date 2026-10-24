@@ -23,7 +23,7 @@ function deferred() {
 function harness() {
   const elements = new Map();
   const c = {
-    pinnedThreads: [], searchThreads: [], searchUpdates: null, sidebarUpdates: null, sidebarVersion: 0,
+    pinnedThreads: [], pinnedProjects: [], searchThreads: [], searchUpdates: null, sidebarUpdates: null, sidebarVersion: 0,
     searchController: null, searchVersion: 0, searchCursor: null, searchBusy: false, searchTimer: null,
     threads: [], generation: 1, mergeReadStateMetadata, URLSearchParams, AbortController, clearTimeout() {},
     $: id => { if (!elements.has(id)) elements.set(id, { open: true, value: '', checked: false }); return elements.get(id); },
@@ -58,10 +58,11 @@ for (const kind of ['search', 'sidebar']) {
 test('a new sidebar broadcast invalidates an older HTTP membership snapshot', async () => {
   const c = harness(), response = deferred(); c.respond = () => response.promise;
   const loading = c.refreshSidebar();
-  c.handleEvent({ method: 'workbench/sidebar', params: { pinnedThreads: [{ ...fresh, pinned: true }] } });
-  response.resolve({ pinnedThreads: [] }); await loading;
+  c.handleEvent({ method: 'workbench/sidebar', params: { pinnedThreads: [{ ...fresh, pinned: true }], pinnedProjects: ['/project'] } });
+  response.resolve({ pinnedThreads: [], pinnedProjects: [] }); await loading;
   assert.equal(c.pinnedThreads.length, 1);
   assert.equal(c.pinnedThreads[0].id, fresh.id);
+  assert.deepEqual(c.pinnedProjects, ['/project']);
 });
 
 test('overlapping sidebar reads accept only the latest response and retain its metadata capture', async () => {

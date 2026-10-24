@@ -147,6 +147,7 @@ export async function createWorkbench({
   const opened = new Set();
   const projects = new Map();
   const pinnedThreads = new Map();
+  const pinnedProjects = new Set();
   const storedPinnedThreads = new Map();
   const confirmedArchives = new Set();
   const unindexedThreads = new Set();
@@ -160,7 +161,9 @@ export async function createWorkbench({
   try {
     const stored = JSON.parse(await readFile(sidebarPath, 'utf8'));
     if (!Array.isArray(stored?.pinnedThreads) || stored.pinnedThreads.some(thread =>
-      typeof thread?.id !== 'string' || !thread.id || typeof thread.cwd !== 'string' || !isAbsolute(thread.cwd))) {
+      typeof thread?.id !== 'string' || !thread.id || typeof thread.cwd !== 'string' || !isAbsolute(thread.cwd))
+      || stored.pinnedProjects !== undefined && (!Array.isArray(stored.pinnedProjects)
+        || stored.pinnedProjects.some(path => typeof path !== 'string' || !isAbsolute(path)))) {
       throw error('侧栏偏好文件格式无效。');
     }
     for (const thread of stored.pinnedThreads) {
@@ -170,6 +173,7 @@ export async function createWorkbench({
       discovered.set(thread.id, metadata);
       if (threads.has(thread.id)) threads.set(thread.id, metadata);
     }
+    for (const path of stored.pinnedProjects || []) pinnedProjects.add(path);
   } catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
   try {
     const stored = JSON.parse(await readFile(projectsPath, 'utf8'));
@@ -213,7 +217,7 @@ export async function createWorkbench({
   }
 
   function sidebar() {
-    return { pinnedThreads: [...pinnedThreads.values()].map(thread => ({ ...thread, pinned: true })) };
+    return { pinnedThreads: [...pinnedThreads.values()].map(thread => ({ ...thread, pinned: true })), pinnedProjects: [...pinnedProjects] };
   }
 
   async function refreshSidebar() {
@@ -239,10 +243,10 @@ export async function createWorkbench({
     return { ...sidebar(), ...(errors.size ? { error: [...errors].join(' ') } : {}) };
   }
 
-  async function writeSidebar(pins) {
+  async function writeSidebar(pins, projectPins = pinnedProjects) {
     const metadata = [...pins.values()].map(({ id, name, cwd, createdAt, updatedAt, archived }) =>
       ({ id, name, cwd, createdAt, updatedAt, archived }));
-    await writeFile(sidebarPath + '.tmp', JSON.stringify({ pinnedThreads: metadata }, null, 2) + '\n', { mode: 0o600 });
+    await writeFile(sidebarPath + '.tmp', JSON.stringify({ pinnedThreads: metadata, pinnedProjects: [...projectPins] }, null, 2) + '\n', { mode: 0o600 });
     await rename(sidebarPath + '.tmp', sidebarPath);
     storedPinnedThreads.clear();
     for (const thread of metadata) storedPinnedThreads.set(thread.id, thread);
@@ -276,6 +280,28 @@ export async function createWorkbench({
       projects.set(path, project);
       publish('workbench/projects', { projects: [...projects.values()] });
       return { project, created: true };
+    });
+    writes = task;
+    return task;
+  }
+
+  function pinProject(path, pinned) {
+    const task = writes.catch(() => {}).then(async () => {
+      if (!projects.has(path)) throw error('请先添加该项目。', 404);
+      if (pinnedProjects.has(path) === pinned) return sidebar();
+      const pins = new Set(pinnedProjects);
+      if (pinned) pins.add(path);
+      else pins.delete(path);
+      try { await writeSidebar(pinnedThreads, pins); }
+      catch (cause) {
+        lastStoreError = cause.message;
+        throw error('项目置顶保存失败：' + cause.message, 500);
+      }
+      pinnedProjects.clear();
+      for (const path of pins) pinnedProjects.add(path);
+      lastStoreError = null;
+      publish('workbench/sidebar', sidebar());
+      return sidebar();
     });
     writes = task;
     return task;
@@ -558,6 +584,8 @@ export async function createWorkbench({
         })().catch(() => {});
         return;
       }
+      // Other host tools belong to their executing client, rather than the approval UI.
+      if (method === 'item/tool/call') return;
       const request = { id: randomUUID(), upstreamId: message.id, method, params };
       requests.set(request.id, request);
       requestsRevision++;
@@ -1684,6 +1712,12 @@ export async function createWorkbench({
         const result = await addProject(canonical);
         return json(result.created ? 201 : 200, { project: result.project });
       }
+      if (path === '/api/projects/pin' && method === 'POST') {
+        const body = await readJson(request);
+        if (typeof body?.pinned !== 'boolean') throw error('项目置顶设置无效。');
+        const canonical = projects.has(body.path) ? body.path : await directoryPath(body.path);
+        return json(200, await pinProject(canonical, body.pinned));
+      }
       if (path === '/api/directories' && method === 'GET') {
         const canonical = await directoryPath(url.searchParams.get('path') || workspace);
         const showHidden = url.searchParams.get('showHidden') === '1';
@@ -1970,11 +2004,12 @@ export async function createWorkbench({
         '/vendor/addon-fit.mjs': join(appRoot, 'node_modules/@xterm/addon-fit/lib/addon-fit.mjs') };
       const target = vendors[path] || resolve(PUBLIC, '.' + (path === '/' ? '/index.html' : path));
       if (!vendors[path] && !target.startsWith(PUBLIC + sep)) throw error('未找到该文件。', 404);
-      const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml' };
+      const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml',
+        '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
       const ext = target.slice(target.lastIndexOf('.'));
       if (!types[ext]) throw error('未找到该文件。', 404);
       const content = await readFile(target).catch(() => { throw error('未找到该文件。', 404); });
-      response.writeHead(200, { 'Content-Type': types[ext] + '; charset=utf-8' });
+      response.writeHead(200, { 'Content-Type': types[ext] + (ext === '.png' ? '' : '; charset=utf-8') });
       response.end(method === 'HEAD' ? undefined : content);
     } catch (cause) {
       if (response.headersSent) { response.end(); return; }

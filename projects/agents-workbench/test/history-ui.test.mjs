@@ -28,7 +28,7 @@ const uiCode = [
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function implementPlan('),
   block('function updateThreadMetadata(', 'navigation = createNavigation('),
-  block("$('conversation-scroll').addEventListener('scroll'", "document.addEventListener('visibilitychange'"),
+  block("$('retry-history').addEventListener('click'", "document.addEventListener('visibilitychange'"),
   block("document.addEventListener('visibilitychange'", "window.addEventListener('keydown'"),
 ].join('\n');
 
@@ -49,6 +49,10 @@ class Element {
     this.checked = false;
     this.open = false;
     this.disabled = false;
+    this.scrollTop = 0;
+    this.scrollHeight = 2000;
+    this.clientHeight = 500;
+    this.rect = { top: 0, bottom: 500 };
     this.dataset = {};
     this.attributes = new Map();
     this.listeners = new Map();
@@ -59,6 +63,7 @@ class Element {
   setAttribute(name, value) { this.attributes.set(name, value); }
   removeAttribute(name) { this.attributes.delete(name); }
   querySelectorAll(tag) { return this.children.flatMap(child => [...(child.tag === tag ? [child] : []), ...child.querySelectorAll(tag)]); }
+  getBoundingClientRect() { return this.rect; }
   focus() {}
   close() { this.open = false; }
 }
@@ -67,8 +72,8 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   const elements = new Map();
   const storage = new Map(Object.entries(stored));
   const calls = [], notices = [], timers = [];
-  const pendingTimers = new Map(), documentListeners = new Map(), windowListeners = new Map();
-  let timerId = 0;
+  const pendingTimers = new Map(), frames = new Map(), documentListeners = new Map(), windowListeners = new Map();
+  let timerId = 0, frameId = 0;
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   $('file-reference-picker').hidden = true;
   const context = {
@@ -78,10 +83,12 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, pluginsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null,
+    historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
     directoryLoading: false, addingProject: false,
     $, storageGet: key => storage.get(key) ?? null,
+    isMobileLayout: () => context.innerWidth <= 700,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
     createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, activeTurn, eventThreadId, isRunning,
     PAGE_SIZE: 20, ITEM_PAGE_STEP: 40, MAX_TURNS: 24, captureAnchor: () => null, restoreAnchor() {},
@@ -102,6 +109,8 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
       return id;
     },
     clearTimeout: id => pendingTimers.delete(id),
+    requestAnimationFrame: callback => { const id = ++frameId; frames.set(id, callback); return id; },
+    cancelAnimationFrame: id => frames.delete(id),
     queueMicrotask,
     document: { hidden: false, visibilityState: 'visible', hasFocus: () => true, querySelector: () => null,
       body: { classList: { contains: () => false } }, createDocumentFragment: () => new Element('fragment'), addEventListener: (name, callback) => documentListeners.set(name, callback) },
@@ -118,7 +127,8 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   const event = (method, params) => context.events.onmessage({ data: JSON.stringify({ method, params }) });
   const scheduled = delay => [...pendingTimers.values()].filter(timer => timer.delay === delay);
   const runTimer = delay => { const timer = scheduled(delay)[0]; assert.ok(timer, `scheduled timer at ${delay}ms`); return timer(); };
-  return { context, $, calls, notices, storage, timers, edit, entries, event, scheduled, runTimer, documentListeners, windowListeners,
+  const runFrame = () => { const next = frames.entries().next().value; assert.ok(next, 'scheduled animation frame'); frames.delete(next[0]); return next[1](); };
+  return { context, $, calls, notices, storage, timers, frames, edit, entries, event, scheduled, runTimer, runFrame, documentListeners, windowListeners,
     send: () => vm.runInContext('send({ preventDefault() {} })', context) };
 }
 
@@ -726,6 +736,208 @@ test('a native background status received during serialized HTTP replaces the ol
 function historySnapshot({ liveUpdates = false, type = 'active', name = 'History', turns = [], nextCursor = null } = {}) {
   return { thread: { id: 'history', name, cwd: '/projects/A', updatedAt: 1, status: { type } }, turns, liveUpdates, nextCursor };
 }
+
+const historyTurn = id => ({ id, status: 'completed', items: [{ id: `${id}-item`, type: 'agentMessage', text: id }] });
+async function automaticHistoryHarness() {
+  const h = harness();
+  h.context.respond = async () => historySnapshot({ turns: [historyTurn('latest')], nextCursor: 'older-1' });
+  await h.context.selectThread('history');
+  Object.assign(h.$('conversation-scroll'), { scrollTop: 64, scrollHeight: 2000, clientHeight: 500 });
+  h.context.historyScrollTop = 64;
+  return h;
+}
+
+test('upward scrolling loads at 64px and wheel, key, and touch cannot overlap the active page', async () => {
+  const h = await automaticHistoryHarness(), page = deferred();
+  const scroll = h.$('conversation-scroll');
+  h.context.respond = () => page.promise;
+  h.context.historyScrollTop = 100;
+  scroll.scrollTop = 65; scroll.listeners.get('scroll')();
+  assert.equal(h.calls.length, 1);
+  scroll.scrollTop = 64; scroll.listeners.get('scroll')();
+  assert.equal(h.calls.length, 2);
+  scroll.scrollTop = 63; scroll.listeners.get('scroll')();
+  scroll.listeners.get('wheel')({ deltaY: -10, deltaX: 0 });
+  scroll.listeners.get('keydown')({ key: 'PageUp' });
+  scroll.listeners.get('touchstart')({ touches: [{ clientY: 100 }] });
+  scroll.listeners.get('touchmove')({ touches: [{ clientY: 120 }] });
+  assert.equal(h.calls.length, 2, 'all inputs share a single history request');
+  page.resolve(historySnapshot({ turns: [historyTurn('earlier')], nextCursor: null }));
+  await tick();
+  assert.deepEqual(Array.from(h.context.state.order), ['earlier', 'latest']);
+  assert.equal(h.context.pageBusy, false);
+});
+
+test('wheel exclusions, editable key targets, and the touch threshold preserve local interactions', async () => {
+  const h = await automaticHistoryHarness(), scroll = h.$('conversation-scroll');
+  const wheel = scroll.listeners.get('wheel'), keydown = scroll.listeners.get('keydown');
+  for (const event of [{ defaultPrevented: true }, { ctrlKey: true }, { shiftKey: true }, { metaKey: true }, { deltaX: 20 },
+    { target: { closest: () => ({}) } }]) wheel({ deltaY: -10, deltaX: 0, ...event });
+  keydown({ key: 'Home', target: { closest: () => ({}) } });
+  keydown({ key: 'ArrowUp', ctrlKey: true });
+  scroll.listeners.get('touchstart')({ touches: [{ clientY: 100 }] });
+  scroll.listeners.get('touchmove')({ touches: [{ clientY: 107 }] });
+  assert.equal(h.calls.length, 1);
+  h.context.respond = async () => historySnapshot({ turns: [historyTurn('earlier')], nextCursor: null });
+  scroll.listeners.get('touchmove')({ touches: [{ clientY: 108 }] });
+  await tick();
+  assert.equal(h.calls.length, 2);
+});
+
+for (const key of ['ArrowUp', 'PageUp', 'Home']) test(`${key} can load older history while already at the top`, async () => {
+  const h = await automaticHistoryHarness(), scroll = h.$('conversation-scroll');
+  scroll.scrollTop = 0; h.context.historyScrollTop = 0;
+  h.context.respond = async () => historySnapshot({ turns: [historyTurn('earlier')], nextCursor: null });
+  scroll.listeners.get('keydown')({ key });
+  await tick();
+  assert.equal(h.calls.length, 2);
+});
+
+test('visible partial-turn activity loads before older turns and subsequent local item pages need no request', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  mergeSnapshot(c.state, { turns: [{ id: 'wide', status: 'completed', itemsView: 'summary',
+    items: [{ id: 'i99', type: 'agentMessage', text: 'last' }] }] });
+  const boundary = new Element(); boundary.rect = { top: 64, bottom: 64 };
+  const view = { itemStart: 0, itemLatest: true, itemPageBusy: false, itemHistory: boundary, revision: 0 };
+  c.turnNodes.set('wide', view);
+  const anchors = [], anchor = { id: 'wide', itemId: 'i99', offset: 12 };
+  c.captureAnchor = () => anchor; c.restoreAnchor = value => anchors.push(value);
+  c.respond = async path => {
+    assert.match(path, /\/items\?turnId=wide$/);
+    return { items: Array.from({ length: 100 }, (_, i) => ({ id: `i${i}`, type: 'agentMessage', text: `${i}` })), nextCursor: null };
+  };
+  assert.equal(await c.autoLoadHistory('desc'), true);
+  assert.equal(h.calls.length, 2);
+  assert.equal(view.itemStart, 59); assert.equal(view.itemLatest, false);
+  assert.equal(c.state.nextCursor, 'older-1', 'turn boundary remains untouched');
+  assert.equal(await c.autoLoadHistory('desc'), true);
+  assert.equal(view.itemStart, 19);
+  assert.equal(await c.autoLoadHistory('desc'), true);
+  assert.equal(view.itemStart, 0);
+  assert.equal(h.calls.length, 2, 'already loaded activity only moves the local item window');
+  assert.deepEqual(anchors, [anchor, anchor, anchor]);
+});
+
+test('failed history pauses automatic input until the visible retry succeeds once', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  c.respond = async () => { throw new Error('temporary failure'); };
+  assert.equal(await c.autoLoadHistory('desc'), true);
+  assert.match(c.historyErrors.desc, /temporary failure/);
+  assert.equal(await c.autoLoadHistory('desc'), false);
+  h.$('conversation-scroll').listeners.get('wheel')({ deltaY: -10, deltaX: 0 });
+  await tick(); assert.equal(h.calls.length, 2);
+  c.respond = async () => historySnapshot({ turns: [historyTurn('recovered')], nextCursor: null });
+  h.$('retry-history').listeners.get('click')();
+  await tick();
+  assert.equal(h.calls.length, 3);
+  assert.equal(c.historyErrors.desc, '');
+  assert.equal(await c.autoLoadHistory('desc'), false);
+});
+
+test('a repeated turn cursor is rejected without merging and automatic pagination stays paused', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  c.respond = async () => historySnapshot({ turns: [historyTurn('duplicate-boundary')], nextCursor: 'older-1' });
+  await c.autoLoadHistory('desc');
+  assert.match(c.historyErrors.desc, /游标没有前进/);
+  assert.equal(c.state.turns.has('duplicate-boundary'), false);
+  assert.equal(c.state.nextCursor, 'older-1');
+  assert.equal(await c.autoLoadHistory('desc'), false);
+  assert.equal(h.calls.length, 2);
+});
+
+test('a repeated item cursor retains activity and waits for an explicit retry', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  mergeSnapshot(c.state, { turns: [{ id: 'wide', status: 'completed', itemsNextCursor: 'items-1',
+    items: [{ id: 'latest-item', type: 'agentMessage', text: 'latest' }] }] });
+  const view = { itemStart: 0, itemLatest: true, itemPageBusy: false, itemHistory: new Element(), revision: 0 };
+  c.turnNodes.set('wide', view);
+  c.respond = async () => ({ items: [{ id: 'bad', type: 'agentMessage', text: 'bad' }], nextCursor: 'items-1' });
+  await c.autoLoadHistory('desc');
+  assert.match(view.itemError, /游标没有前进/);
+  assert.equal(c.state.turns.get('wide').items.has('bad'), false);
+  assert.equal(await c.autoLoadHistory('desc'), false);
+  c.respond = async () => ({ items: [{ id: 'earlier-item', type: 'agentMessage', text: 'earlier' }], nextCursor: null });
+  await c.loadEarlierItems('wide', view);
+  assert.equal(view.itemError, '');
+  assert.deepEqual(Array.from(c.state.turns.get('wide').order), ['earlier-item', 'latest-item']);
+});
+
+test('a short first viewport fills until its scroll range exceeds 64px without overlapping render frames', async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll');
+  Object.assign(scroll, { scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
+  c.render = () => { scroll.scrollHeight = 500 + (c.state.order.length - 1) * 40; c.scheduleHistoryAutofill(); };
+  c.respond = async path => {
+    const cursor = new URL(path, 'http://workbench.local').searchParams.get('cursor');
+    const number = Number(cursor.split('-')[1]);
+    return historySnapshot({ turns: [historyTurn(`older-${number}`)], nextCursor: `older-${number + 1}` });
+  };
+  c.scheduleHistoryAutofill(); c.scheduleHistoryAutofill();
+  assert.equal(h.frames.size, 1);
+  await h.runFrame(); assert.equal(scroll.scrollHeight, 540); assert.equal(h.frames.size, 1);
+  await h.runFrame(); assert.equal(scroll.scrollHeight, 580);
+  await h.runFrame();
+  assert.equal(h.calls.length, 3); assert.equal(h.frames.size, 0);
+  assert.equal(c.historyAutoBlocked, false);
+});
+
+test('short-view autofill stops on no height progress and a user gesture can resume the advanced boundary', async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll');
+  Object.assign(scroll, { scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
+  c.render = () => c.scheduleHistoryAutofill();
+  c.respond = async () => historySnapshot({ turns: [], nextCursor: 'older-2' });
+  c.scheduleHistoryAutofill();
+  await h.runFrame();
+  assert.equal(c.historyAutoBlocked, true); assert.equal(h.frames.size, 0);
+  c.scheduleHistoryAutofill(); assert.equal(h.frames.size, 0); assert.equal(h.calls.length, 2);
+  c.respond = async path => {
+    assert.match(path, /cursor=older-2$/);
+    scroll.scrollHeight = 700;
+    return historySnapshot({ turns: [historyTurn('more')], nextCursor: null });
+  };
+  scroll.listeners.get('wheel')({ deltaY: -10, deltaX: 0 });
+  await tick();
+  assert.equal(h.calls.length, 3); assert.equal(c.historyAutoBlocked, false);
+});
+
+test('cancelling an in-flight short-view fill invalidates its frame and ignores its late page', async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll'), page = deferred();
+  Object.assign(scroll, { scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
+  c.respond = () => page.promise;
+  c.scheduleHistoryAutofill();
+  const filling = h.runFrame(), call = h.calls.at(-1);
+  c.cancelHistoryNavigation();
+  assert.equal(call.signal.aborted, true); assert.equal(c.historyAutoFrame, null);
+  page.resolve(historySnapshot({ turns: [historyTurn('late')], nextCursor: null }));
+  await filling;
+  assert.equal(c.state.turns.has('late'), false);
+  assert.equal(c.historyAutoBlocked, false); assert.equal(h.frames.size, 0);
+});
+
+test('local turn windows preserve the captured anchor in either direction without requesting history', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  mergeSnapshot(c.state, { turns: Array.from({ length: 60 }, (_, i) => historyTurn(`local-${i}`)), nextCursor: null });
+  c.latestWindow = false; c.viewStart = 40;
+  const restored = [], anchor = { id: 'local-40', offset: 8 };
+  c.captureAnchor = () => anchor; c.restoreAnchor = value => restored.push(value);
+  await c.loadEarlier(); assert.equal(c.viewStart, 20);
+  await c.loadNewer(); assert.equal(c.viewStart, 37);
+  assert.deepEqual(restored, [anchor, anchor]);
+  assert.equal(h.calls.length, 1);
+});
+
+test('restoring a message anchor does not treat the compensated scroll as another paging gesture', async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll');
+  vm.runInContext(block('function restoreAnchor(', 'function conversationState()'), c);
+  c.turnNodes.set('latest', { items: new Map([['latest-item', { element: { isConnected: true,
+    getBoundingClientRect: () => ({ top: 264 }) } }]]) });
+  let automaticCalls = 0;
+  c.autoLoadHistory = () => { automaticCalls++; };
+  c.restoreAnchor({ id: 'latest', itemId: 'latest-item', offset: 0 });
+  assert.equal(scroll.scrollTop, 328);
+  assert.equal(c.historyScrollTop, 328);
+  scroll.listeners.get('scroll')();
+  assert.equal(automaticCalls, 0);
+});
 
 test('an active history without live updates uses one 2500ms timer and stops when it becomes idle', async () => {
   const h = harness();

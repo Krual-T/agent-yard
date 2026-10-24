@@ -107,7 +107,7 @@
 .plugins-skill-text .plugins-capability-description { margin-top:0 }
 .plugins-skill-toggle:disabled { opacity:.5; cursor:default }
 .plugins-skill-errors { margin:0 }
-@media(max-width:700px) {
+@media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .plugins-topbar { gap:3px; height:54px; padding:0 14px }
   .plugins-menu { display:inline-grid }
   .plugins-content { padding:22px 20px 55px }

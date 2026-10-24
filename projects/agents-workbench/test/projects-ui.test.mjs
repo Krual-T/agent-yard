@@ -65,6 +65,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, pageBusy: false,
+    historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [{ id: 'A1', cwd: '/projects/A' }, { id: 'B1', cwd: '/projects/B' }, { id: 'old', cwd: '/old/path' }],
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
@@ -91,17 +92,21 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   return { context, $, storage, calls, notices, edit, send };
 }
 
-test('project groups use exact cwd, keep old conversations, and deduplicate the default directory', () => {
+test('project groups use registered directories, retain their names, and keep old conversations', () => {
   const threads = [
     { id: 'home', cwd: '/home/tester' }, { id: 'a', cwd: '/projects/A' },
     { id: 'child', cwd: '/projects/A/nested' }, { id: 'old', cwd: '/old' },
   ];
   const projects = [{ path: '/home/tester', name: 'tester' }, { path: '/projects/A', name: 'A' }, { path: '/projects/A', name: 'duplicate' }];
-  const groups = groupThreads(threads, projects, '/home/tester');
+  const groups = groupThreads(threads, projects);
   assert.deepEqual(groups.map(group => group.path), ['/home/tester', '/projects/A', null]);
+  assert.equal(groups[0].name, 'tester', 'an explicitly added default cwd remains a normal named project');
   assert.deepEqual(groups.map(group => group.threads.map(thread => thread.id)), [['home'], ['a'], ['child', 'old']]);
-  const moved = groupThreads(threads, [...projects, { path: '/old', name: 'old' }], '/home/tester');
+  const moved = groupThreads(threads, [...projects, { path: '/old', name: 'old' }]);
   assert.deepEqual(moved.find(group => group.path === '/old').threads.map(thread => thread.id), ['old']);
+  const withoutHome = groupThreads(threads, projects.filter(project => project.path !== '/home/tester'));
+  assert.deepEqual(withoutHome.map(group => group.path), ['/projects/A', null]);
+  assert.deepEqual(withoutHome.at(-1).threads.map(thread => thread.id), ['home', 'child', 'old']);
 });
 
 test('project drafts and existing conversation drafts remain independent across switches', async () => {

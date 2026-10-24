@@ -13,9 +13,11 @@ import { createReadState } from './read-state.mjs';
 import { createSkillsPage } from './skills.mjs';
 import { createPluginsPage } from './plugins.mjs';
 import { createMessageNavigation } from './message-navigation.mjs';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
+import { followVisualViewport, isMobileLayout } from './viewport.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
+followVisualViewport();
 const MAX_TURNS = 24;
 const PAGE_SIZE = 20;
 const MAX_ITEMS = 60;
@@ -79,6 +81,12 @@ let historyView = null;
 let historyController = null;
 let historyVersion = 0;
 let historyEvents = [];
+let historyDirection = null;
+let historyErrors = { desc: '', asc: '' };
+let historyAutoFrame = null;
+let historyAutoBlocked = false;
+let historyScrollTop = 0;
+let historyTouchY = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -105,7 +113,7 @@ function showNotice(message) { $('notice-text').textContent = message; $('notice
 
 function visibleThreadId() {
   return !managementViewOpen() && document.visibilityState === 'visible' && document.hasFocus() && !document.querySelector('dialog[open]')
-    && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null;
+    && !(isMobileLayout() && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null;
 }
 
 function managementViewOpen() { return Boolean(skillsPage?.isOpen() || pluginsPage?.isOpen()); }
@@ -524,6 +532,7 @@ function restoreAnchor(anchor) {
   const turn = anchor && turnNodes.get(anchor.id);
   const element = anchor?.itemId ? turn?.items.get(anchor.itemId)?.element : turn?.element;
   if (element?.isConnected) $('conversation-scroll').scrollTop += element.getBoundingClientRect().top - $('conversation-scroll').getBoundingClientRect().top - anchor.offset;
+  historyScrollTop = $('conversation-scroll').scrollTop;
 }
 
 function conversationState() { return historyView || state; }
@@ -547,6 +556,12 @@ function cancelHistoryNavigation(clear = false) {
   historyController = null;
   historyEvents = [];
   pageBusy = false;
+  historyDirection = null;
+  historyErrors = { desc: '', asc: '' };
+  historyAutoBlocked = false;
+  if (historyAutoFrame != null) cancelAnimationFrame(historyAutoFrame);
+  historyAutoFrame = null;
+  historyScrollTop = $('conversation-scroll').scrollTop;
   $('conversation-scroll').removeAttribute('aria-busy');
   if (clear) historyView = null;
 }
@@ -655,12 +670,15 @@ async function loadHistoryPage(direction) {
   const controller = new AbortController();
   historyController = controller;
   pageBusy = true;
+  historyDirection = direction;
+  historyErrors[direction] = '';
   render();
   try {
     if (cursor && (direction === 'desc' ? viewStart === 0 : viewStart + MAX_TURNS >= target.order.length)) {
       const query = new URLSearchParams({ cursor, direction });
       const snapshot = await api(`/api/threads/${encodeURIComponent(target.id)}/navigation-window?${query}`, { signal: controller.signal });
       if (state !== owner || historyView !== target || version !== historyVersion || controller.signal.aborted || generation !== notifications?.generation()) return;
+      if (snapshot.nextCursor === cursor) throw new Error('历史游标没有前进，请重试。');
       const oldLength = target.order.length;
       mergeSnapshot(target, snapshot, { prepend: direction === 'desc' });
       replayHistorySnapshot(target, snapshot, historyEvents);
@@ -674,15 +692,15 @@ async function loadHistoryPage(direction) {
     viewStart = direction === 'desc' ? Math.max(0, viewStart - PAGE_SIZE)
       : Math.min(Math.max(0, target.order.length - MAX_TURNS), viewStart + PAGE_SIZE);
     render();
-    if (direction === 'desc') restoreAnchor(anchor);
-    else $('conversation-scroll').scrollTop = 0;
+    restoreAnchor(anchor);
   } catch (error) {
-    if (!controller.signal.aborted && historyView === target && version === historyVersion) showNotice(`记录加载失败：${error.message}`);
+    if (!controller.signal.aborted && historyView === target && version === historyVersion) historyErrors[direction] = `记录加载失败：${error.message}`;
   } finally {
     if (historyController === controller) {
       historyController = null;
       historyEvents = [];
       pageBusy = false;
+      historyDirection = null;
       if (state === owner && historyView === target) render();
     }
   }
@@ -691,6 +709,7 @@ async function loadHistoryPage(direction) {
 function scrollBottom() {
   const scroll = $('conversation-scroll');
   scroll.scrollTop = scroll.scrollHeight;
+  historyScrollTop = scroll.scrollTop;
   pinned = true;
   $('jump-bottom').hidden = true;
 }
@@ -791,7 +810,60 @@ function renderActivityContent(view, item, turnId) {
   if (!content.children.length) content.append(node('p', 'tool-meta', item._complete ? '活动已完成' : '等待结果…'));
 }
 
+function reasoningText(item) {
+  const summary = reasoningSummary(item).filter(part => part.trim());
+  if (summary.length > 1 && !summary[0].startsWith('**')) return [`**${summary[0]}**`, ...summary.slice(1)].join('\n\n');
+  return summary.join('\n\n');
+}
+
+function reasoningBody(text, running) {
+  text = text.trimStart();
+  if (text.startsWith('**')) {
+    const title = /^\*\*([^\n]*?)\*\*\s*/.exec(text);
+    if (title) return text.slice(title[0].length);
+    if (running) return '';
+  }
+  if (!running) {
+    const first = marked.lexer(text).find(token => token.type !== 'space');
+    if (first && (first.type === 'heading' && first.depth <= 3
+      || first.type === 'paragraph' && first.tokens?.length === 1 && first.tokens[0].type === 'strong')) return text.slice(first.raw.length).trimStart();
+  }
+  return text;
+}
+
+function renderReasoning(view, item, running) {
+  const text = reasoningText(item), body = reasoningBody(text, running);
+  if (running && !view.wasRunning) view.startedAt = Date.now();
+  if (!running && view.wasRunning) {
+    view.elapsed = Date.now() - view.startedAt;
+    view.expanded = false;
+  }
+  view.wasRunning = running;
+  view.element.hidden = !running && !text.trim();
+  view.element.classList.toggle('is-running', running);
+  view.title.textContent = running ? '思考中' : view.elapsed >= 1000 ? `已思考 ${Math.round(view.elapsed / 1000)} 秒` : '已思考';
+  view.header.disabled = running || !body.trim();
+  if (running || !body.trim()) view.header.removeAttribute('aria-expanded');
+  else view.header.setAttribute('aria-expanded', String(view.expanded));
+  view.content.hidden = running ? !body.trim() : !view.expanded;
+  markdown(view.content, body);
+  if (running && !view.content.hidden) view.content.scrollTop = view.content.scrollHeight;
+}
+
 function makeItemView(item, turnId) {
+  if (item.type === 'reasoning') {
+    const element = node('div', 'reasoning'); element.dataset.itemId = item.id;
+    const header = node('button', 'reasoning-header'); header.type = 'button';
+    const title = node('span', 'reasoning-title'), content = node('div', 'reasoning-content message-content');
+    header.append(title); element.append(header, content);
+    const view = { element, header, title, content, type: item.type, revision: -1, expanded: false, wasRunning: false };
+    header.addEventListener('click', () => {
+      if (header.disabled) return;
+      view.expanded = !view.expanded; header.setAttribute('aria-expanded', String(view.expanded));
+      content.hidden = !view.expanded;
+    });
+    return view;
+  }
   if (item.type === 'userMessage') {
     const element = node('article', 'message user');
     const content = node('div', 'message-user-content');
@@ -835,6 +907,7 @@ function makeItemView(item, turnId) {
 
 function renderTurn(turn, view) {
   if (view.revision === turn.revision) return;
+  const reasoningCurrent = isRunning(turn.status) ? turn.order.findLast(id => !['userMessage', 'hookPrompt', 'steeringUserMessage', 'steered'].includes(turn.items.get(id)?.type)) : null;
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
   const itemIds = turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS);
   const visible = new Set(itemIds);
@@ -843,8 +916,11 @@ function renderTurn(turn, view) {
   }
   const partial = turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
   view.itemHistory.hidden = !(view.itemStart > 0 || turn.itemNextCursor || partial);
-  view.itemHistory.textContent = view.itemPageBusy ? '正在加载本轮记录…' : `加载本轮更早活动${turn.order.length > MAX_ITEMS ? `（当前 ${itemIds.length} 项）` : ''}`;
-  view.itemHistory.disabled = view.itemPageBusy;
+  view.itemHistorySpinner.hidden = !view.itemPageBusy;
+  view.itemHistoryNote.textContent = view.itemPageBusy ? '正在加载更早活动…' : view.itemError || '';
+  view.itemHistoryNote.classList.toggle('sr-only', view.itemPageBusy);
+  view.itemHistoryRetry.hidden = !view.itemError;
+  view.itemHistoryRetry.disabled = view.itemPageBusy;
   view.itemLatestButton.hidden = !turn.itemTailGap && view.itemStart + MAX_ITEMS >= turn.order.length;
   view.itemLatestButton.textContent = turn.itemTailGap ? '查看最新记录 ↓' : '查看本轮最新活动 ↓';
   let position = 1;
@@ -859,11 +935,13 @@ function renderTurn(turn, view) {
     if (view.element.children[position] !== itemView.element) view.element.insertBefore(itemView.element, view.element.children[position] || view.result);
     position++;
     itemView.actions?.update(messageCopyText(item, turn.status));
-    if (itemView.revision === item.revision && (!itemView.codeActions || itemView.turnStatus === turn.status)) continue;
+    if (itemView.revision === item.revision && (!itemView.codeActions || itemView.turnStatus === turn.status)
+      && (item.type !== 'reasoning' || itemView.wasRunning === (item.id === reasoningCurrent))) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);
       else itemView.content.textContent = itemText(item);
     }
+    else if (item.type === 'reasoning') renderReasoning(itemView, item, item.id === reasoningCurrent);
     else if (item.type === 'agentMessage' || item.type === 'plan') {
       markdown(itemView.content, itemText(item), undefined, {
         actions: itemView.codeActions,
@@ -914,16 +992,20 @@ function render() {
       const element = node('section', 'turn');
       element.dataset.turnId = id;
       const result = node('div', 'turn-result');
-      const itemHistory = node('button', 'text-button item-history');
-      itemHistory.type = 'button';
+      const itemHistory = node('div', 'item-history');
+      const itemHistorySpinner = node('span', 'history-spinner'); itemHistorySpinner.setAttribute('aria-hidden', 'true');
+      const itemHistoryNote = node('span'); itemHistoryNote.setAttribute('role', 'status');
+      const itemHistoryRetry = node('button', 'text-button', '重试'); itemHistoryRetry.type = 'button';
+      itemHistory.append(itemHistorySpinner, itemHistoryNote, itemHistoryRetry);
       const itemLatestButton = node('button', 'text-button item-history', '查看本轮最新活动 ↓');
       itemLatestButton.type = 'button';
       const actions = node('div', 'turn-actions');
       const fork = node('button', 'turn-fork', '从这里分叉'); fork.type = 'button';
       fork.addEventListener('click', () => sessionActions?.fork(state?.thread, id)); actions.append(fork);
       element.append(itemHistory, itemLatestButton, result, actions);
-      view = { element, result, actions, itemHistory, itemLatestButton, itemLatest: true, itemStart: 0, itemPageBusy: false, items: new Map(), revision: -1 };
-      itemHistory.addEventListener('click', () => loadEarlierItems(id, view));
+      view = { element, result, actions, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
+        itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1 };
+      itemHistoryRetry.addEventListener('click', () => { historyAutoBlocked = false; loadEarlierItems(id, view); });
       itemLatestButton.addEventListener('click', () => {
         if (conversationState()?.turns.get(id)?.itemTailGap) { showLatest(); return; }
         view.itemLatest = true; view.revision = -1; render();
@@ -936,20 +1018,26 @@ function render() {
     position++;
   }
   $('welcome').hidden = Boolean(selectedId && (loading || ids.length));
-  $('history-controls').hidden = !display || !(viewStart > 0 || display.nextCursor);
-  $('load-earlier').disabled = pageBusy || loading;
-  $('load-earlier').textContent = pageBusy ? '正在加载…' : '加载更早记录';
-  $('history-note').textContent = display && (historyView || display.order.length > MAX_TURNS || display.nextCursor) ? `当前显示 ${ids.length} 轮对话` : '';
+  const earlierBusy = pageBusy && historyDirection === 'desc', newerBusy = pageBusy && historyDirection === 'asc';
+  $('history-controls').hidden = !display || !(earlierBusy || historyErrors.desc);
+  $('history-loading').hidden = !earlierBusy;
+  $('history-note').textContent = earlierBusy ? '正在加载更早记录…' : historyErrors.desc;
+  $('history-note').classList.toggle('sr-only', earlierBusy);
+  $('retry-history').hidden = !historyErrors.desc;
+  $('retry-history').disabled = pageBusy || loading;
   $('history-end').hidden = !display || !historyView && viewStart + MAX_TURNS >= display.order.length;
-  $('load-newer').hidden = !historyView || !(historyView.newerCursor || viewStart + MAX_TURNS < display.order.length);
-  $('load-newer').disabled = pageBusy || loading || Boolean(historyController);
-  $('load-newer').textContent = pageBusy ? '正在加载…' : '加载更新记录';
+  $('history-newer-loading').hidden = !newerBusy;
+  $('history-newer-note').textContent = newerBusy ? '正在加载更新记录…' : historyErrors.asc;
+  $('history-newer-note').classList.toggle('sr-only', newerBusy);
+  $('retry-newer-history').hidden = !historyErrors.asc;
+  $('retry-newer-history').disabled = pageBusy || loading;
   $('jump-bottom').hidden = !historyView && pinned && latestWindow;
   renderRequests();
   updateControls();
   if (follow) scrollBottom(); else restoreAnchor(anchor);
   commitReadState();
   messageNavigation?.update();
+  scheduleHistoryAutofill();
 }
 
 function flushRender() {
@@ -1263,22 +1351,78 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
   }
 }
 
+async function autoLoadHistory(direction) {
+  if (!state || !status.connected || !streamConnected || loading || pageBusy || historyController || managementViewOpen()
+    || document.hidden || document.querySelector('dialog[open]') || [...turnNodes.values()].some(view => view.itemPageBusy)) return false;
+  const scroll = $('conversation-scroll'), display = conversationState();
+  if (direction === 'desc') {
+    const top = scroll.getBoundingClientRect().top;
+    for (const [id, view] of turnNodes) {
+      const turn = display.turns.get(id);
+      const partial = turn?.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
+      if (!turn || !(view.itemStart > 0 || turn.itemNextCursor || partial)) continue;
+      const boundary = view.itemHistory?.getBoundingClientRect();
+      if (!boundary || boundary.top < top - 64 || boundary.top > top + 64) continue;
+      if (view.itemError) return false;
+      await loadEarlierItems(id, view);
+      return true;
+    }
+    if (scroll.scrollTop > 64 || historyErrors.desc || !(viewStart > 0 || display.nextCursor)) return false;
+    await loadEarlier();
+  } else {
+    if (scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 64 || historyErrors.asc
+      || !(viewStart + MAX_TURNS < display.order.length || historyView?.newerCursor)) return false;
+    await loadNewer();
+  }
+  return true;
+}
+
+function scheduleHistoryAutofill() {
+  if (historyAutoFrame != null || historyAutoBlocked || !state) return;
+  const frame = requestAnimationFrame(async () => {
+    if (historyAutoFrame !== frame) return;
+    const scroll = $('conversation-scroll');
+    if (historyAutoBlocked || scroll.clientHeight <= 0 || scroll.scrollHeight - scroll.clientHeight > 64) { historyAutoFrame = null; return; }
+    const height = scroll.scrollHeight, owner = state, version = historyVersion;
+    const loaded = await autoLoadHistory('desc');
+    if (historyAutoFrame !== frame) return;
+    historyAutoFrame = null;
+    if (!loaded || state !== owner || version !== historyVersion) return;
+    if (scroll.scrollHeight <= height) historyAutoBlocked = true;
+    else scheduleHistoryAutofill();
+  });
+  historyAutoFrame = frame;
+}
+
+async function loadNewer() {
+  if (historyView) return loadHistoryPage('asc');
+  if (!state || pageBusy || loading || historyController) return;
+  const anchor = captureAnchor();
+  pinned = false; latestWindow = false;
+  viewStart = Math.min(Math.max(0, state.order.length - MAX_TURNS), viewStart + PAGE_SIZE);
+  render(); restoreAnchor(anchor);
+}
+
 async function loadEarlier() {
   if (historyView) return loadHistoryPage('desc');
-  if (!state || pageBusy || loading) return;
+  if (!state || pageBusy || loading || historyController) return;
   stopHistoryRefresh(true);
   const target = state;
   const version = historyVersion;
   const generation = notifications?.generation();
   const anchor = captureAnchor();
+  const controller = new AbortController();
+  historyController = controller;
+  historyDirection = 'desc'; historyErrors.desc = '';
   pageBusy = true;
-  updateControls();
-  $('load-earlier').disabled = true;
-  $('load-earlier').textContent = '正在加载…';
+  pinned = false; latestWindow = false;
+  render();
   try {
     if (viewStart === 0 && state.nextCursor) {
-      const snapshot = await api(`/api/threads/${encodeURIComponent(target.id)}?cursor=${encodeURIComponent(target.nextCursor)}`);
-      if (state !== target || version !== historyVersion || generation !== notifications?.generation()) return;
+      const cursor = target.nextCursor;
+      const snapshot = await api(`/api/threads/${encodeURIComponent(target.id)}?cursor=${encodeURIComponent(cursor)}`, { signal: controller.signal });
+      if (state !== target || version !== historyVersion || controller.signal.aborted || generation !== notifications?.generation()) return;
+      if (snapshot.nextCursor === cursor) throw new Error('历史游标没有前进，请重试。');
       const oldFirst = state.order[0];
       mergeSnapshot(state, snapshot, { prepend: true });
       viewStart = oldFirst ? state.order.indexOf(oldFirst) : state.order.length;
@@ -1289,20 +1433,27 @@ async function loadEarlier() {
     render();
     restoreAnchor(anchor);
   } catch (error) {
-    if (state === target && version === historyVersion) showNotice(`更早记录加载失败：${error.message}`);
+    if (!controller.signal.aborted && state === target && version === historyVersion) historyErrors.desc = `更早记录加载失败：${error.message}`;
   } finally {
-    if (state === target && version === historyVersion) { pageBusy = false; render(); }
+    if (historyController === controller) {
+      historyController = null; historyEvents = []; pageBusy = false; historyDirection = null;
+      if (state === target && version === historyVersion) render();
+    }
   }
 }
 
 async function loadEarlierItems(turnId, view) {
-  if (view.itemPageBusy || loading || !state) return;
+  if (view.itemPageBusy || loading || pageBusy || historyController || !state) return;
   stopHistoryRefresh(true);
   const owner = state;
   const target = conversationState();
   const generation = notifications?.generation();
   const version = historyVersion;
   const turn = target.turns.get(turnId);
+  const anchor = captureAnchor();
+  const controller = new AbortController(); historyController = controller;
+  pinned = false; latestWindow = false;
+  view.itemError = '';
   view.itemPageBusy = true;
   view.revision = -1;
   render();
@@ -1311,19 +1462,21 @@ async function loadEarlierItems(turnId, view) {
     if (partial || view.itemStart === 0 && turn.itemNextCursor) {
       const first = turn.order[view.itemStart];
       const cursor = turn.itemNextCursor ? `&cursor=${encodeURIComponent(turn.itemNextCursor)}` : '';
-      const page = await api(`/api/threads/${encodeURIComponent(target.id)}/items?turnId=${encodeURIComponent(turnId)}${cursor}`);
-      if (state !== owner || conversationState() !== target || version !== historyVersion || generation !== notifications?.generation() || turnNodes.get(turnId) !== view) return;
+      const page = await api(`/api/threads/${encodeURIComponent(target.id)}/items?turnId=${encodeURIComponent(turnId)}${cursor}`, { signal: controller.signal });
+      if (state !== owner || conversationState() !== target || version !== historyVersion || controller.signal.aborted || generation !== notifications?.generation() || turnNodes.get(turnId) !== view) return;
+      if (turn.itemNextCursor && page.nextCursor === turn.itemNextCursor) throw new Error('活动游标没有前进，请重试。');
       mergeItemsPage(target, turnId, page, { prepend: Boolean(cursor) });
       view.itemStart = first ? Math.max(0, turn.order.indexOf(first)) : turn.order.length;
     }
     view.itemLatest = false;
     view.itemStart = Math.max(0, view.itemStart - ITEM_PAGE_STEP);
   } catch (error) {
-    if (state === owner && conversationState() === target && version === historyVersion) showNotice(`本轮记录加载失败：${error.message}`);
+    if (!controller.signal.aborted && state === owner && conversationState() === target && version === historyVersion) view.itemError = `本轮记录加载失败：${error.message}`;
   } finally {
     view.itemPageBusy = false;
     view.revision = -1;
-    if (state === owner && conversationState() === target && version === historyVersion) render();
+    if (historyController === controller) { historyController = null; historyEvents = []; }
+    if (state === owner && conversationState() === target && version === historyVersion) { render(); restoreAnchor(anchor); }
   }
 }
 
@@ -1776,14 +1929,16 @@ $('notice-dismiss').addEventListener('click', () => showNotice(''));
 $('open-menu').addEventListener('click', () => { navigation.expandSidebar(); menu(!document.body.classList.contains('menu-open')); });
 $('close-menu').addEventListener('click', () => menu(false));
 $('nav-backdrop').addEventListener('click', () => menu(false));
-$('load-earlier').addEventListener('click', loadEarlier);
-$('load-newer').addEventListener('click', () => loadHistoryPage('asc'));
+$('retry-history').addEventListener('click', () => { historyAutoBlocked = false; loadEarlier(); });
+$('retry-newer-history').addEventListener('click', loadNewer);
 $('show-latest').addEventListener('click', showLatest);
 $('jump-bottom').addEventListener('click', showLatest);
 $('close-output').addEventListener('click', () => { $('output-dialog').close(); $('full-output').textContent = ''; });
 $('output-dialog').addEventListener('close', () => { $('full-output').textContent = ''; });
 $('conversation-scroll').addEventListener('scroll', () => {
   const scroll = $('conversation-scroll');
+  const direction = scroll.scrollTop < historyScrollTop ? 'desc' : scroll.scrollTop > historyScrollTop ? 'asc' : null;
+  historyScrollTop = scroll.scrollTop;
   pinned = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 72;
   if (!pinned) {
     latestWindow = false;
@@ -1795,7 +1950,33 @@ $('conversation-scroll').addEventListener('scroll', () => {
   }
   $('jump-bottom').hidden = !historyView && pinned && latestWindow;
   commitReadState();
+  if (direction) { historyAutoBlocked = false; autoLoadHistory(direction); }
 }, { passive: true });
+$('conversation-scroll').addEventListener('wheel', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || !event.deltaY
+    || Math.abs(event.deltaX) >= Math.abs(event.deltaY) || event.target?.closest?.('.reasoning-content')) return;
+  historyAutoBlocked = false;
+  autoLoadHistory(event.deltaY < 0 ? 'desc' : 'asc');
+}, { passive: true });
+$('conversation-scroll').addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
+    || event.target?.closest?.('input, textarea, [contenteditable="true"], .reasoning-content')) return;
+  const direction = ['ArrowUp', 'PageUp', 'Home'].includes(event.key) ? 'desc'
+    : ['ArrowDown', 'PageDown', 'End', ' '].includes(event.key) ? 'asc' : null;
+  if (direction) { historyAutoBlocked = false; autoLoadHistory(direction); }
+});
+$('conversation-scroll').addEventListener('touchstart', event => { historyTouchY = event.touches[0]?.clientY ?? null; }, { passive: true });
+$('conversation-scroll').addEventListener('touchmove', event => {
+  if (event.defaultPrevented || event.target?.closest?.('.reasoning-content')) return;
+  const y = event.touches[0]?.clientY;
+  if (historyTouchY == null || y == null || Math.abs(y - historyTouchY) < 8) return;
+  const direction = y > historyTouchY ? 'desc' : 'asc'; historyTouchY = y;
+  historyAutoBlocked = false; autoLoadHistory(direction);
+}, { passive: true });
+if (typeof ResizeObserver === 'function') {
+  const historyResize = new ResizeObserver(scheduleHistoryAutofill);
+  historyResize.observe($('conversation-scroll')); historyResize.observe($('conversation-scroll').firstElementChild);
+}
 document.addEventListener('visibilitychange', () => { syncHistoryRefresh(); if (!document.hidden) { scheduleRender(true); resync(); } });
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape') menu(false);
@@ -1889,7 +2070,7 @@ messageNavigation = createMessageNavigation({
   getContext: () => ({ threadId: selectedId, generation: notifications.generation(),
     connected: status.connected && streamConnected && status.messageNavigationSupported === true,
     enabled: Boolean(state) && !loading && !managementViewOpen() && !document.hidden && !document.querySelector('dialog[open]')
-      && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))),
+      && !(isMobileLayout() && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))),
     turns: navigationTurns(),
     order: historyView ? [...historyView.order.filter(id => !state.turns.has(id)), ...state.order] : state?.order || [],
     historyComplete: Boolean(state?.turnPagesLoaded && !state.nextCursor),
@@ -1966,7 +2147,7 @@ commandMenu = createCommandMenu({
       { id: 'file-tree', title: '显示或隐藏文件树', group: '面板', keywords: ['file tree'], run: () => conversationAction(() => fileBrowser.toggleTree()) },
       { id: 'close-file', title: '关闭当前文件', group: '面板', keywords: ['close tab'], enabled: Boolean(fileBrowser.hasActiveTab?.()), run: () => fileBrowser.closeActive() },
       { id: 'reopen-file', title: '重新打开关闭的文件', group: '面板', keywords: ['reopen closed tab'], enabled: Boolean(fileBrowser.canReopen?.()), run: () => fileBrowser.reopenClosed() },
-      ...[...new Map([{ path: defaultCwd, name: '默认目录' }, ...projects].filter(project => project.path).map(project => [project.path, project])).values()].map(project => ({ id: `project:${project.path}`, title: `切换到 ${project.name}`, description: project.path, group: '项目', keywords: ['project', project.name], run: () => selectProject(project.path) })),
+      ...projects.map(project => ({ id: `project:${project.path}`, title: `切换到 ${project.name}`, description: project.path, group: '项目', keywords: ['project', project.name], run: () => selectProject(project.path) })),
       { id: 'settings', title: '打开设置', group: '配置', keywords: ['settings', 'preferences'], shortcut: `${mod} ,`, run: () => navigation.openSettings() },
       { id: 'appearance', title: '外观设置', group: '配置', keywords: ['appearance', 'theme', '主题', '字号'], run: () => navigation.openSettings('appearance') },
       { id: 'shortcuts', title: '键盘快捷键', group: '配置', keywords: ['keyboard shortcuts'], run: () => navigation.openSettings('shortcuts') },

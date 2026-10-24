@@ -331,6 +331,19 @@ h1,h2,h3,p {
   gap:12px;
   padding:0 0 23px
 }
+.history-spinner {
+  display:inline-block;
+  flex-shrink:0;
+  width:14px;
+  height:14px;
+  border:1.5px solid var(--line);
+  border-top-color:var(--muted);
+  border-radius:50%;
+  animation:history-spin .75s linear infinite
+}
+@keyframes history-spin { to { transform:rotate(360deg); } }
+.history-end .history-spinner { vertical-align:middle; margin-right:8px; }
+.item-history:not(button) { display:flex; align-items:center; gap:8px; }
 .welcome {
   flex:1;
   display:flex;
@@ -489,6 +502,35 @@ h1,h2,h3,p {
 .message-content input {
   pointer-events:none
 }
+.reasoning {
+  margin:10px 0 14px;
+  color:var(--muted);
+  font-size:13px
+}
+.reasoning-header {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 0;
+  color:inherit;
+  font-size:13px;
+  line-height:20px
+}
+.reasoning-header:disabled { cursor:default; opacity:1; }
+.reasoning-header[aria-expanded]::after { content:"›"; font-size:16px; }
+.reasoning-header[aria-expanded="true"]::after { transform:rotate(90deg); }
+.reasoning-content {
+  padding-top:8px;
+  font-size:13px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+  max-height:140px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin
+}
+.reasoning-content>:first-child { margin-top:0; }
+.reasoning-content>:last-child { margin-bottom:0; }
 .activity {
   margin:9px 0;
   color:#777;
@@ -944,7 +986,7 @@ dialog::backdrop {
     padding-right:27px
   }
 }
-@media(max-width:700px) {
+@media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .shell {
     min-height:300px
   }
@@ -1079,6 +1121,7 @@ dialog::backdrop {
     scroll-behavior:auto!important;
     transition:none!important
   }
+  .history-spinner { animation:none; }
 }
 .item-history {
   display:block;
@@ -1300,7 +1343,7 @@ dialog::backdrop {
   line-height: 1.5;
 }
 .session-permissions:empty { display: none; }
-@media(max-width:700px) {
+@media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .directory-dialog { padding:20px }
   .directory-toolbar { gap:12px }
   .directory-toolbar label { font-size:10px }
