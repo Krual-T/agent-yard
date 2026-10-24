@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createWorkbench } from '../server.mjs';
 import { stopTaskDescendants } from '../lib/task-stop.mjs';
 import { createThreadState, mergeSnapshot, applyEvent, replayAfterSnapshot } from '../public/state.mjs';
@@ -15,6 +16,7 @@ async function fixture(t, timeout = 1000) {
   const root = await mkdtemp(join(tmpdir(), 'agents-task-stop-')), workspace = join(root, 'workspace');
   await mkdir(workspace);
   const fake = await createFakeCodex(root), goals = new Map();
+  fake.handlers.set('initialize', () => ({ userAgent: 'disposable-codex-fixture', codexHome: root }));
   fake.handlers.set('thread/goal/get', params => ({ goal: goals.get(params.threadId) || null }));
   fake.handlers.set('thread/goal/set', params => {
     const value = { ...goals.get(params.threadId), status: params.status, updatedAt: 3 };
@@ -38,8 +40,97 @@ async function fixture(t, timeout = 1000) {
       status: { type: status === 'inProgress' ? 'active' : 'idle' }, turns: [fixtureTurn('turn-' + id, [], status)] });
     fake.threads.set(id, value); return value;
   };
-  return { app, fake, goals, thread, child, api, stop: (data = { turnId: 'root-turn' }) => api('/api/threads/root/stop', data) };
+  return { root, app, fake, goals, thread, child, api, stop: (data = { turnId: 'root-turn' }) => api('/api/threads/root/stop', data) };
 }
+
+async function replRecord(h, sessionId = 'root', turnId = 'root-turn') {
+  const directory = join(h.root, 'node_repl', 'active_execs'); await mkdir(directory, { recursive: true });
+  const path = join(directory, `${sessionId}-${turnId}.json`);
+  // The fixture's own PID is never its descendant: cleanup only removes this stale record.
+  await writeFile(path, JSON.stringify({ version: 1, execId: 'fixture', sessionId, turnId,
+    nodeReplPid: process.pid, kernelPid: process.pid, startedAtMs: 0 }));
+  return path;
+}
+async function exists(path) {
+  try { await stat(path); return true; }
+  catch (cause) { if (cause.code === 'ENOENT') return false; throw cause; }
+}
+async function removed(path) {
+  for (let index = 0; index < 100; index++) { if (!await exists(path)) return; await delay(10); }
+  assert.fail('matching execution record was not removed');
+}
+
+test('user Stop begins REPL cleanup while the native interrupt is still waiting for its receipt', async t => {
+  const h = await fixture(t), path = await replRecord(h); let release, settled = false;
+  h.fake.handlers.set('turn/interrupt', params => new Promise(resolve => {
+    release = () => resolve(h.fake.defaultResult('turn/interrupt', params));
+  }));
+  const request = h.stop().then(result => { settled = true; return result; });
+  try {
+    await h.fake.waitForCall('turn/interrupt'); await removed(path);
+    assert.equal(settled, false);
+  } finally { release?.(); }
+  assert.equal((await request).status, 200);
+});
+
+test('user Stop cleans both attempted turns on one native redirect and preserves other turns', async t => {
+  const h = await fixture(t), before = await replRecord(h), actual = await replRecord(h, 'root', 'actual'), other = await replRecord(h, 'root', 'another');
+  h.thread.turns[0].id = 'actual';
+  h.fake.handlers.set('turn/interrupt', params => {
+    if (params.turnId === 'root-turn') throw Object.assign(new Error('expected active turn id `root-turn` but found `actual`'), { code: -32600 });
+    return h.fake.defaultResult('turn/interrupt', params);
+  });
+  assert.equal((await h.stop()).status, 200);
+  await Promise.all([removed(before), removed(actual)]); assert.equal(await exists(other), true);
+});
+
+test('a failed native user Stop still cleans its matching REPL execution', async t => {
+  const h = await fixture(t), path = await replRecord(h);
+  h.fake.handlers.set('turn/interrupt', () => { throw Object.assign(new Error('interrupt denied'), { code: -32603 }); });
+  assert.equal((await h.stop()).status, 502); await removed(path);
+  assert.equal(h.fake.calls('turn/interrupt').length, 1);
+});
+
+test('precise interrupt starts REPL cleanup after the native response and completes it before returning', async t => {
+  const h = await fixture(t), path = await replRecord(h); let release;
+  h.goals.set('root', goal());
+  h.fake.handlers.set('turn/interrupt', params => new Promise(resolve => {
+    release = () => resolve(h.fake.defaultResult('turn/interrupt', params));
+  }));
+  const request = h.api('/api/threads/root/interrupt', { turnId: 'root-turn' });
+  try { await h.fake.waitForCall('turn/interrupt'); assert.equal(await exists(path), true); await tick(); }
+  finally { release?.(); }
+  assert.equal((await request).status, 200); assert.equal(await exists(path), false);
+  assert.equal(h.goals.get('root').status, 'active'); assert.equal(h.fake.calls('thread/goal/set').length, 0);
+});
+
+for (const rejection of ['no active turn to interrupt', 'expected active turn id `root-turn` but found `actual`']) {
+  test(`precise interrupt preserves executions after ${rejection}`, async t => {
+    const h = await fixture(t), path = await replRecord(h);
+    h.fake.handlers.set('turn/interrupt', () => { throw Object.assign(new Error(rejection), { code: -32600 }); });
+    assert.equal((await h.api('/api/threads/root/interrupt', { turnId: 'root-turn' })).status, 502);
+    assert.equal(await exists(path), true); assert.equal(h.fake.calls('turn/interrupt').length, 1);
+  });
+}
+
+test('known and discovered descendants wait for their exact REPL cleanup while preserving unrelated executions', async t => {
+  const h = await fixture(t); h.child('child'); h.child('grandchild', 'child'); h.child('other', 'another-root');
+  const child = await replRecord(h, 'child', 'turn-child'), grandchild = await replRecord(h, 'grandchild', 'turn-grandchild'), other = await replRecord(h, 'other', 'turn-other');
+  await stopTaskDescendants(h.app.connection, 'root', [{ id: 'child', status: { type: 'active' } }]);
+  assert.equal(await exists(child), false); assert.equal(await exists(grandchild), false); assert.equal(await exists(other), true);
+  assert.equal(h.fake.calls('turn/interrupt').length, 2);
+});
+
+test('a connection replacement during a descendant turn read prevents both its interrupt and host cleanup', async t => {
+  const h = await fixture(t), path = await replRecord(h, 'child', 'turn-child'), writes = [], warnings = [];
+  const socket = {}, connection = { socket, connected: true, server: { codexHome: h.root }, request: async method => {
+    if (method === 'thread/list') return { data: [{ id: 'child', parentThreadId: 'root', status: { type: 'active' } }], nextCursor: null };
+    if (method === 'thread/turns/list') { connection.socket = {}; return { data: [{ id: 'turn-child', status: 'inProgress' }] }; }
+    writes.push(method); return {};
+  } };
+  await assert.rejects(stopTaskDescendants(connection, 'root', [], (_, cause) => warnings.push(cause.message)), /连接已变化/);
+  assert.deepEqual(writes, []); assert.equal(warnings.length, 1); assert.equal(await exists(path), true);
+});
 
 test('user Stop pauses the goal before the root turn, cleans all active descendants and preserves the queue', async t => {
   const h = await fixture(t); h.goals.set('root', goal());

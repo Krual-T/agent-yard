@@ -16,7 +16,7 @@ import { normalizeSelectedText, parseFileReferenceMessage, serializeFileReferenc
 import { canResumeTurn, isRunning } from './public/state.mjs';
 import { queuedDraft } from './public/queued-draft.mjs';
 import { messageEditInput } from './public/message-edit-input.mjs';
-import { activeTurnMismatch, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
+import { activeTurnMismatch, interruptTaskTurn, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
 import { readTaskGoal, readGoalObjective, describeGoalObjective, mutateTaskGoal, validateGoalAction } from './lib/task-goal.mjs';
 import { createPastedText, readPastedText, resolvePastedTexts } from './lib/pasted-text.mjs';
 import { createQueueRemovals } from './lib/queue-removals.mjs';
@@ -2627,7 +2627,7 @@ export async function createWorkbench({
               try { return await stopTask(connection, id, body.turnId); }
               finally { cleanStoppedDescendants(id, socket); }
             }
-            return connection.request('turn/interrupt', { threadId: id, turnId: body.turnId }, { mutating: true });
+            return interruptTaskTurn(connection, id, body.turnId);
           });
           return json(200, { ...result, settings: settings.get(id) || {} });
         }
