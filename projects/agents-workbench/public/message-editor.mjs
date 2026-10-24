@@ -4,7 +4,7 @@ const KEY = 'agents:message-edits';
 const validId = value => typeof value === 'string' && Boolean(value.trim()) && value.length <= 128 && !/[\x00-\x1f\x7f]/.test(value);
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
 
-export function createMessageEditor({ $, api, context, onChange, onHistoryChanged, showNotice, storage }) {
+export function createMessageEditor({ $, api, context, shouldSend, onChange, onHistoryChanged, showNotice, storage }) {
   const entries = new Map(), forms = new WeakMap();
   const store = () => storage ?? globalThis.sessionStorage;
   function persist() {
@@ -21,8 +21,13 @@ export function createMessageEditor({ $, api, context, onChange, onHistoryChange
   } catch { /* Invalid saved state does not create an operation. */ }
   const current = entry => entries.get(entry.threadId) === entry;
   function revealEditor() {
-    const entry = entries.get(context().threadId), form = entry && forms.get(entry)?.element;
-    if (form?.isConnected) form.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    const entry = entries.get(context().threadId), view = entry && forms.get(entry);
+    // A short viewport may fit the action row but not the entire editor.
+    if (view?.element.isConnected) {
+      const form = view.element, scroll = form.closest?.('.conversation-scroll, .message-edit-recovery');
+      const target = scroll && form.offsetHeight <= scroll.clientHeight ? form : view.actions;
+      target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
   }
   function scheduleReveal() { if (globalThis.requestAnimationFrame) requestAnimationFrame(revealEditor); else revealEditor(); }
   globalThis.window?.addEventListener('resize', scheduleReveal);
@@ -51,11 +56,14 @@ export function createMessageEditor({ $, api, context, onChange, onHistoryChange
     const actions = element('div', 'message-edit-actions');
     const cancel = element('button', 'button', '取消'), check = element('button', 'button', '核对结果'), send = element('button', 'button dark', '发送');
     cancel.type = check.type = 'button'; send.type = 'submit'; actions.append(cancel, check, send); form.append(textarea, error, actions);
-    textarea.addEventListener('input', () => { if (entry.phase === 'editing') { entry.text = textarea.value; entry.error = ''; changed(entry); } });
+    textarea.addEventListener('input', () => { if (entry.phase === 'editing') { entry.text = textarea.value; entry.error = ''; changed(entry); scheduleReveal(); } });
+    let composing = false;
+    textarea.addEventListener('compositionstart', () => { composing = true; });
+    textarea.addEventListener('compositionend', () => { composing = false; });
     textarea.addEventListener('keydown', event => {
-      if (event.isComposing || event.keyCode === 229) return;
+      if (event.defaultPrevented || composing || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape' && entry.phase === 'editing') { event.preventDefault(); finish(entry); }
-      if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); submit(entry); }
+      if (shouldSend(event, textarea.value)) { event.preventDefault(); submit(entry); }
     });
     cancel.addEventListener('click', async () => {
       if (entry.phase === 'editing') { finish(entry); return; }
@@ -71,7 +79,7 @@ export function createMessageEditor({ $, api, context, onChange, onHistoryChange
     });
     check.addEventListener('click', () => reconcile(entry));
     form.addEventListener('submit', event => { event.preventDefault(); return submit(entry); });
-    const view = { element: form, textarea, error, cancel, check, send }; forms.set(entry, view); return view;
+    const view = { element: form, textarea, error, actions, cancel, check, send }; forms.set(entry, view); return view;
   }
   function renderForm(entry) {
     if (!current(entry)) return;

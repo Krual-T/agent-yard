@@ -2435,6 +2435,7 @@ submissions = createSubmissions({
 });
 messageEditor = createMessageEditor({
   $, api, showNotice,
+  shouldSend: (event, text) => navigation.shouldSend(event, text),
   context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
     supported: status.messageEditingSupported === true, busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
     generation: notifications?.generation(), submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId)) }),

@@ -95,6 +95,8 @@ test('touch keyboards insert newlines while an explicit modified Enter can send'
     assert.equal(Boolean(shortcuts.shouldSend(enter)), false);
     assert.equal(Boolean(shortcuts.shouldSend({ ...enter, metaKey: true })), true);
     assert.equal(Boolean(shortcuts.shouldSend({ ...enter, metaKey: true, shiftKey: true })), false);
+    assert.equal(Boolean(shortcuts.shouldSend(enter, 'editing\nmore text')), false);
+    assert.equal(Boolean(shortcuts.shouldSend({ ...enter, ctrlKey: true }, 'editing')), true);
   }
   assert.match(shortcuts.sendHint(), /点 ↑ 发送/);
   c.touch = false;
@@ -104,4 +106,12 @@ test('touch keyboards insert newlines while an explicit modified Enter can send'
   c.text = '第一行\n第二行';
   assert.equal(Boolean(shortcuts.shouldSend(enter)), false);
   assert.equal(Boolean(shortcuts.shouldSend({ ...enter, ctrlKey: true })), true);
+  assert.equal(Boolean(shortcuts.shouldSend(enter, 'single line edit')), true, 'smart mode reads the edited text independently of the composer');
+  c.text = 'single line draft';
+  assert.equal(Boolean(shortcuts.shouldSend(enter, 'two line\nedit')), false);
+  assert.equal(Boolean(shortcuts.shouldSend({ ...enter, metaKey: true }, 'two line\nedit')), true);
+  c.preferences.sendShortcut = 'mod-enter';
+  assert.equal(Boolean(shortcuts.shouldSend(enter, 'single line edit')), false);
+  assert.equal(Boolean(shortcuts.shouldSend({ ...enter, ctrlKey: true }, 'single line edit')), true);
+  assert.equal(Boolean(shortcuts.shouldSend({ ...enter, metaKey: true, altKey: true }, 'single line edit')), false);
 });
