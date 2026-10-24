@@ -33,12 +33,15 @@ def version(kind, number=1, stamp=STAMP):
 
 
 class PrRecordsTests(unittest.TestCase):
-    def read(self, rows=None, versions=None, diff=None, fail_diff=False):
+    def read(self, rows=None, versions=None, diff=None, fail_diff=False, compare=None):
         calls = []
         def fake(command, **kwargs):
             calls.append(command)
             operation = command[2]
-            if operation == "list":
+            if command[1] == "api":
+                value = compare if compare is not None else {"diffs": [{"newPath": "x", "diff":
+                    "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+new"}], "messages": []}
+            elif operation == "list":
                 page = int(command[command.index("--page") + 1])
                 value = (rows or [[row()]])[page - 1]
             elif operation == "view":
@@ -73,6 +76,21 @@ class PrRecordsTests(unittest.TestCase):
         diff = next(c for c in calls if c[2] == "diff")
         self.assertEqual(diff[diff.index("--to") + 1], "merge_source-1")
         self.assertLess(pr_records._time(record["timestamp"]), pr_records._time(END))
+        compare = next(c for c in calls if c[1] == "api")
+        self.assertIn("to=existing-revision-merge_source-1", compare)
+
+    def test_divergent_branches_use_merge_base_comparison(self):
+        result, calls = self.read()
+        self.assertTrue(result["scope"]["complete"])
+        compare = next(c for c in calls if c[1] == "api")
+        self.assertIn("straight=false", compare)
+        self.assertIn("from=existing-revision-merge_target-1", compare)
+        self.assertFalse(any("--patch" in c for c in calls))
+
+    def test_unexpected_patch_paths_are_partial(self):
+        result, _ = self.read(compare={"diffs": [{"newPath": "target-only", "diff": "@@ -1 +0,0 @@\n-old"}]})
+        self.assertFalse(result["scope"]["complete"])
+        self.assertEqual(result["records"][0]["git"]["extra_text_paths"], ["target-only"])
 
     def test_partial_when_file_or_patch_lines_are_missing(self):
         for diff in ({"files": [{"path": "x", "additions": 2}], "patches": []},

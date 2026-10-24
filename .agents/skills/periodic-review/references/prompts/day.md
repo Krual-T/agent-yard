@@ -2,7 +2,7 @@
 
 Read SKILL.md, the instance AGENTS.md and Registry.md, references/instance-automation.md, references/day-report.md and references/okf-profile.md. For new days prepare materials, notify and wait for the user's explicit closure before formal writing. Resume prepared work at its recorded position; sealed evidence retains its original binding and coverage.
 
-Daily sources are registered Feishu records, the owner's conversations and relevant PRs read through the local yx CLI. Read each PR's complete target-to-source text diff at the last version before the window end once. Reuse unchanged versions and existing explanations for synchronization PRs; read new differences after updates. Preserve authors, source/target versions and observation times. Read whole-repository commit history only for an explicitly requested investigation.
+Daily sources are registered Feishu records, the owner's conversations and relevant PRs read through the local yx CLI. Read each PR's complete merge-base-to-source text diff at the last version before the window end once. Reuse unchanged versions and existing explanations for synchronization PRs; read new differences after updates. Preserve authors, source/target versions and observation times. Read whole-repository commit history only for an explicitly requested investigation.
 
 The parent may extract directly. Continuous fragments bound context, not require a child-agent lifecycle. Read the original or diff once while maintaining evidence-linked events and topic notes; compilation consumes those results and revisits only specific doubts. After archiving, verify S3 path mapping and metadata. Follow the instance's 30-minute preparation limit and preserve unread ranges honestly; incomplete reads cannot be accepted as complete.
 
