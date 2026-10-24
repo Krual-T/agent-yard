@@ -17,7 +17,7 @@ import { canResumeTurn, isRunning } from './public/state.mjs';
 import { queuedDraft } from './public/queued-draft.mjs';
 import { messageEditInput } from './public/message-edit-input.mjs';
 import { activeTurnMismatch, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
-import { readTaskGoal, setTaskGoalStatus, validateGoalAction } from './lib/task-goal.mjs';
+import { readTaskGoal, readGoalObjective, mutateTaskGoal, validateGoalAction } from './lib/task-goal.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -122,6 +122,7 @@ async function readJson(request, limit = JSON_LIMIT) {
 /** Creates an HTTP client for the daemon. No child execution process is started. */
 export async function createWorkbench({
   socketPath = process.env.AGENTS_CODEX_SOCKET || join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'app-server-control', 'app-server-control.sock'),
+  codexHome = basename(dirname(socketPath)) === 'app-server-control' ? dirname(dirname(socketPath)) : process.env.CODEX_HOME || join(homedir(), '.codex'),
   dataDir = process.env.AGENTS_DATA_DIR || join(appRoot, '.local'),
   workspace = process.env.AGENTS_WORKSPACE,
   rpcTimeout = 30_000,
@@ -323,7 +324,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -2309,13 +2310,24 @@ export async function createWorkbench({
       const goalMatch = /^\/api\/threads\/([^/]+)\/goal$/.exec(path);
       if (goalMatch) {
         const id = goalMatch[1];
-        if (method === 'GET') { await readThread(id); return json(200, await readTaskGoal(connection, id)); }
+        if (method === 'GET') {
+          await readThread(id);
+          const result = await readTaskGoal(connection, id);
+          return json(200, url.searchParams.get('objective') === '1' ? { ...result, objectiveText: await readGoalObjective(result.goal, codexHome) } : result);
+        }
         if (method === 'POST') {
-          const body = actionBody(await readJson(request), ['status', 'expectedGoal']);
+          const body = actionBody(await readJson(request), ['action', 'objective', 'status', 'expectedGoal', 'mode']);
           validateGoalAction(body);
           const result = await exclusive(id, async () => {
             await writableThread(id);
-            return setTaskGoalStatus(connection, id, body, () => resume(id));
+            return mutateTaskGoal(connection, id, body, { prepare: async () => {
+              await resume(id);
+              if (body.mode === 'default') {
+                const collaborationMode = await turnMode(id, 'default', cachedThread(id));
+                await connection.request('thread/settings/update', { threadId: id, collaborationMode }, { mutating: true });
+                settings.set(id, { ...settings.get(id), collaborationMode: 'default' });
+              }
+            }, codexHome });
           });
           return json(200, result);
         }

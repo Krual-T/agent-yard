@@ -106,7 +106,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
 
   function persistSession(target = session, key = scopeKey) {
     if (!target || !key) return;
-    const fixed = target.tabs.filter(tab => !tab.preview);
+    const fixed = target.tabs.filter(tab => !tab.preview && tab.kind !== 'goal');
     const selected = fixed.find(tab => tab.id === target.activeId) || fixed[0];
     const tabs = fixed.map(tab => {
       const line = tab.views.source?.line;
@@ -133,6 +133,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   }
 
   function rememberFile(path) {
+    if (!path) return;
     session.recent = [path, ...session.recent.filter(item => item !== path)].slice(0, 10);
   }
 
@@ -152,17 +153,20 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
         tabElements.set(tab.id, element);
       }
       element.className = `file-tab${tab.preview ? ' file-tab-preview' : ''}${tab === active ? ' active' : ''}`;
-      element.id = tab.id; element.title = tab.path; element.dataset.tabId = tab.id;
+      const label = tab.kind === 'goal' ? '目标' : tab.path;
+      element.id = tab.id; element.title = label; element.dataset.tabId = tab.id;
       element.setAttribute('role', 'tab'); element.setAttribute('aria-selected', String(tab === active));
-      element.setAttribute('aria-controls', 'file-scroll'); element.tabIndex = tab === active ? 0 : -1;
-      element.querySelector('.file-tab-name').textContent = tab.path.split('/').at(-1);
-      element.querySelector('.file-tab-close').setAttribute('aria-label', `关闭 ${tab.path}`);
+      element.setAttribute('aria-controls', tab.kind === 'goal' ? 'goal-editor' : 'file-scroll'); element.tabIndex = tab === active ? 0 : -1;
+      element.querySelector('.file-tab-name').textContent = tab.kind === 'goal' ? '◎ 目标' : tab.path.split('/').at(-1);
+      element.querySelector('.file-tab-close').setAttribute('aria-label', `关闭 ${label}`);
       return element;
     });
     const current = [...$('file-tabs').children];
     if (current.length !== elements.length || current.some((element, index) => element !== elements[index])) $('file-tabs').replaceChildren(...elements);
     for (const id of tabElements.keys()) if (!tabs.some(tab => tab.id === id)) tabElements.delete(id);
     $('file-scroll').setAttribute('role', 'tabpanel');
+    $('goal-editor')?.setAttribute('role', 'tabpanel');
+    if (active?.kind === 'goal') $('goal-editor')?.setAttribute('aria-labelledby', active.id);
     if (active) $('file-scroll').setAttribute('aria-labelledby', active.id);
     else $('file-scroll').removeAttribute('aria-labelledby');
   }
@@ -297,6 +301,9 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   }
 
   function resetPreview() {
+    if ($('goal-editor')) $('goal-editor').hidden = true;
+    if ($('file-viewer-header')) $('file-viewer-header').hidden = false;
+    $('file-scroll').hidden = false;
     $('file-title').textContent = '文件'; $('file-title').title = '';
     $('file-diff-options').hidden = true; $('file-wrap').hidden = true;
     $('file-options').hidden = true; closeOptionsMenu();
@@ -548,6 +555,12 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   async function loadActive({ focusLine = false, save = true } = {}) {
     if (!active || !open()) return;
     if (save) saveActiveView();
+    if (active.kind === 'goal') {
+      previewController?.abort(); previewVersion++; loaded = null; lines = [];
+      resetPreview();
+      $('file-viewer-header').hidden = true; $('file-scroll').hidden = true; $('goal-editor').hidden = false;
+      return;
+    }
     const tab = active, mode = tab.mode, tabView = view();
     focusLine ||= mode === 'source' && Boolean(tabView.revealLine);
     const path = tab.path, key = scopeKey;
@@ -634,13 +647,27 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     return loadActive({ focusLine: Boolean(tabView.line && line !== undefined), save: false });
   }
 
-  function closeTabs(tabs) {
+  function openGoal() {
+    toggle(true, { preview: false });
+    if (!session || !scope) return;
+    let tab = session.tabs.find(item => item.kind === 'goal');
+    if (!tab) { tab = { id: `file-tab-${++nextTabId}`, kind: 'goal', mode: 'goal', preview: false, views: {} }; session.tabs.push(tab); }
+    showTree(false); activateTab(tab);
+    $('goal-editor-text').focus({ preventScroll: true });
+  }
+
+  function closeGoal() {
+    const tab = session?.tabs.find(item => item.kind === 'goal');
+    if (tab) { closeTabs([tab], { remember: false }); if (!session.tabs.length) toggle(false); }
+  }
+
+  function closeTabs(tabs, { remember = true } = {}) {
     if (!session || !tabs.length) return;
     closeTabMenu(); saveActiveView();
     const index = session.tabs.indexOf(active), closingActive = tabs.includes(active);
     for (const tab of tabs) {
       if (!session.tabs.includes(tab)) continue;
-      session.closed.push({ ...tab, views: Object.fromEntries(Object.entries(tab.views).map(([mode, state]) => [mode, { ...state }])) });
+      if (remember && tab.kind !== 'goal') session.closed.push({ ...tab, views: Object.fromEntries(Object.entries(tab.views).map(([mode, state]) => [mode, { ...state }])) });
     }
     session.closed = session.closed.slice(-20);
     session.tabs = session.tabs.filter(tab => !tabs.includes(tab));
@@ -852,7 +879,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     if (button) { event.preventDefault(); button.focus(); }
   });
   $('copy-file-path').addEventListener('click', async () => {
-    if (!active) return;
+    if (!active || active.kind === 'goal') return;
     try { await navigator.clipboard.writeText(active.path.startsWith('/') ? active.path : `${scope}/${active.path}`); showNotice('已复制文件路径。'); }
     catch { showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。'); }
   });
@@ -878,7 +905,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   });
 
   return {
-    syncContext, openFile, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
+    syncContext, openFile, openGoal, closeGoal, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
     closeMenus() { closeTabMenu(); closeOptionsMenu(); },
     closeActive, closeOthers, closeRight, pinActive,
     toggleTree() { const wasOpen = open(); toggle(true, { preview: false }); showTree(!wasOpen || $('files-pane').classList.contains('tree-hidden')); },

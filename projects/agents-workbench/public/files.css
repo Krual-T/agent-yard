@@ -108,7 +108,8 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
 }
 @media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .files-pane { width:100%; inset:0; z-index:45 }
-  .files-header { height:57px; padding:10px 12px }
+  .files-header { height:65px; padding:10px 12px }
+  .files-header .icon-button { width:44px; height:44px; flex:none }
   .file-tree { width:100%; flex-basis:100%; max-width:100%; border-left:0; min-width:0; padding:10px 15px; font-size:13px }
   .file-tree-resize { display:none }
   .files-pane:not(.tree-hidden) .file-viewer { display:none }

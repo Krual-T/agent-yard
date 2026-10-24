@@ -1664,6 +1664,26 @@ async function send(event) {
   const imageSnapshot = attachments?.snapshot();
   const fileSnapshot = fileReferences?.snapshot();
   const editing = queueEditor?.submission(selectedId);
+  const goalDraft = goalControl?.submission(text);
+  if (goalDraft) {
+    if (status.goalManagementSupported !== true) { showNotice('更新工作台服务后可设置目标，草稿已保留。'); return; }
+    if (imageSnapshot?.items.length || fileSnapshot?.items.length || editing) { showNotice('目标暂支持文字，请保留或移除附件、结束队列编辑后再设置。'); return; }
+    if (!goalDraft.objective) {
+      goalControl.setMode(true);
+      if (text === '/goal') { $('prompt').value = ''; saveDraft(); resizePrompt(); }
+      updateControls(); $('prompt').focus({ preventScroll: true }); return;
+    }
+    const originalDraft = $('prompt').value, source = draftId(), sourceKey = draftKey(), version = selectionVersion;
+    const goal = state?.goal || null;
+    if (!await goalControl.confirmReplacement(goalDraft.objective) || version !== selectionVersion) return;
+    saveDraft(); busy = true; updateControls();
+    try {
+      const id = selectedId || (await createThread(selectedProject || defaultCwd, sessionOverrides(), { carryDraft: true })).id;
+      await goalControl.setObjective(id, goalDraft.objective, goal, { key: source, storageKey: sourceKey, text: originalDraft });
+    } catch (error) { if (version === selectionVersion) showNotice(`设置目标失败：${error.message}。草稿已保留。`); }
+    finally { busy = false; updateControls(); }
+    return;
+  }
   if (attachments?.pending() || (!text && !imageSnapshot?.items.length && !fileSnapshot?.items.length && !editing?.retainedCount)) return;
   if (imageSnapshot?.items.length && !status.imageInputSupported) { showNotice('更新工作台服务后可发送图片，草稿已保留。'); return; }
   if (fileSnapshot?.items.length && status.fileReferenceInputSupported !== true) { showNotice('更新工作台服务后可发送文件引用，草稿已保留。'); return; }
@@ -2412,9 +2432,20 @@ queueEditor = createQueueEditor({
 });
 goalControl = createGoalControl({
   $, api, onChange: updateControls,
+  pane: { openGoal: () => fileBrowser?.openGoal(), closeGoal: () => fileBrowser?.closeGoal() },
+  onEnterMode: () => { if (sessionActions?.submission().mode === 'plan') sessionActions.setMode('default'); },
   context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
     supported: status.goalControlSupported === true, loading, archived: state?.thread?.archived,
+    managementSupported: status.goalManagementSupported === true, draftKey: draftId(), promptText: $('prompt').value,
+    hasAttachments: attachments?.hasImages() || attachments?.pending() || fileReferences?.hasFiles() || queueEditor?.submission(selectedId),
     busy: busy || Boolean(pendingInterrupt() || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId) || messageEditor?.pending(selectedId)) }),
+  onAccepted: (id, composer) => {
+    for (const key of new Set([id, composer.key])) if (drafts.get(key) === composer.text) drafts.set(key, '');
+    for (const key of new Set([draftKey(id), composer.storageKey])) if (storageGet(key) === composer.text) storageSet(key, '');
+    if ([id, composer.key].includes(draftId()) && $('prompt').value === composer.text) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
+    if (selectedId === id) sessionActions?.setMode('default');
+    queueListRefresh();
+  },
   apply: (id, result) => {
     for (const target of [state, historyView]) if (target?.id === id) {
       applyEvent(target, { method: 'thread/goal/updated', seq: result.goalEventCursor, params: { threadId: id, goal: result.goal } });
@@ -2452,6 +2483,8 @@ commandMenu = createCommandMenu({
       { id: 'fork', title: '分叉对话', group: '对话', keywords: ['fork', 'branch'], enabled: editable, run: () => sessionActions.fork(thread) },
       { id: 'archive', title: '归档对话', group: '对话', keywords: ['archive chat'], enabled: editable, run: () => navigation.openArchive(thread) },
       { id: 'stop', title: '停止当前任务', group: '对话', keywords: ['stop', 'interrupt'], shortcut: 'Esc Esc', enabled: Boolean(ready && state && (activeTurn(state) || status.taskStopSupported === true && state.goal?.status === 'active') && !pendingInterrupt() && goalControl?.pending(selectedId)?.phase !== 'sending'), run: interrupt },
+      { id: 'goal', title: '设置目标', description: '空闲时持续执行，直到目标达成', group: '对话', keywords: ['goal', '/goal', '目标'], enabled: Boolean(ready && status.goalManagementSupported === true && !state?.thread?.archived && !goalControl?.pending(selectedId)), run: () => conversationAction(() => { goalControl.setMode(true); $('prompt').focus({ preventScroll: true }); }) },
+      { id: 'edit-goal', title: '编辑目标', group: '对话', keywords: ['edit goal', '目标'], enabled: Boolean(ready && state?.goal && state.goal.status !== 'complete' && status.goalManagementSupported === true && !goalControl?.pending(selectedId)), run: () => conversationAction(() => goalControl.openEditor()) },
       { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
       { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
       { id: 'skills', title: '技能', description: '查看和管理已安装技能', group: '导航', keywords: ['skills', 'installed', '已安装'], enabled: status.skillsSupported === true, run: () => skillsPage.open() },
