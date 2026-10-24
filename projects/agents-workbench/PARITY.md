@@ -25,13 +25,13 @@
 
 ## 当前运行状态
 
-2026-10-25，第四十九批补齐输入框应用候选，1,443项全量测试、289项相关检查及桌面、390×844、320×380 Chromium实操通过。新增`/api/apps`与`appsSupported`需要更新Node；更新结果另记于本节。范围见[输入框应用选择](#输入框应用选择)。
+2026-10-25，第四十九批补齐输入框应用候选，从已验收并合入main的`345b7ebb`更新正式Node为PID224839。更新前通过任务工具、原生loaded列表、连接、子进程及待处理请求确认无占用，复用既有restart.lock；原环境、固定数据目录和三个登记文件保持原样，daemon PID109775及桌面app-server PID2998继续运行。HTTPS状态与应用接口均200，appsSupported为true，当前已安装应用为空；本机及HTTPS共18个静态资源响应200，与main文件逐字节相等。1,443项全量测试、289项相关检查及桌面、390×844、320×380 Chromium实操通过，范围与证据见[输入框应用选择](#输入框应用选择)。
 
 2026-10-25，第四十八批补齐输入框技能选择、五分钟缓存与变更刷新、技能引用的撤销恢复和手机短屏候选。静态前端随main更新，刷新取得；正式Node PID183410继续运行。当前完整验收见[输入框技能选择](#输入框技能选择)。
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
 
-正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,426项全量测试及桌面、390×844、320×380 Chromium实操通过，见[输入框技能选择](#输入框技能选择)。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,443项全量测试及桌面、390×844、320×380 Chromium实操通过，见[输入框应用选择](#输入框应用选择)。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -340,6 +340,8 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 技能与应用独立读取、五分钟缓存及失效；一方失败仍可选另一方，重试强制刷新。应用按连接代次共享，技能按cwd和连接代次隔离。第二来源后到时保留已有候选DOM与高亮路径。最终1,443项全量测试、289项相关检查通过；浏览器覆盖混合发送、失败保留及重试、Queue/Steer、目标选入、草稿刷新和项目隔离、禁用与空列表通知、两来源部分失败、文件选择互斥及Esc。桌面、390×844和运行中的320×380布局已查看，候选和输入框均可点击，关闭按钮44×44，无横向溢出，页面error日志为空；见[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round49-app-input-zx5B4d/browser-checks.md)。
 
 当前引用仍为Markdown文字，原版富文本appMention节点、远端logo及已知应用图标覆盖尚未迁移；Web沿用现有匹配评分，并按方法支持情况选择新旧协议。Safari/WebKit真机、真实触屏、主屏幕及软键盘仍待验收。没有调用真实模型、修改真实应用配置或提交目标。
+
+本批后端已由main的`345b7ebb`更新正式Node，运行PID224839，appsSupported与真实空应用列表验证正常；更新记录见[service-update.json](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round49-app-input-zx5B4d/service-update.json)，本机及HTTPS的18个资源逐字节核对见[service-static.json](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round49-app-input-zx5B4d/service-static.json)。
 
 ## 已安装插件
 
