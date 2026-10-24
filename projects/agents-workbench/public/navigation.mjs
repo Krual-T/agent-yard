@@ -833,7 +833,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     toggleSidebar() { if (!isMobileLayout()) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); },
     expandSidebar() { collapseSidebar(false); },
     sendHint() { return usesTouchInput() ? '换行继续输入，点 ↑ 发送' : preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n') ? `${mod} + Enter 发送，Enter 换行` : 'Enter 发送，Shift + Enter 换行'; },
-    shouldSend(event, text = $('prompt').value) { const modified = usesTouchInput() || preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && text.includes('\n'); return event.key === 'Enter' && !event.shiftKey && !event.altKey && (modified ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey); },
+    shouldSend(event, text = $('prompt').value) { const modified = usesTouchInput() || preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && text.includes('\n'); return event.key === 'Enter' && !event.shiftKey && !event.altKey && (event.ctrlKey || event.metaKey || !modified); },
     handleEvent(message) {
       if (message.method === 'workbench/thread-updated') { metadata(message.params?.thread); return true; }
       if (message.method === 'thread/status/changed' && message.params?.threadId) {

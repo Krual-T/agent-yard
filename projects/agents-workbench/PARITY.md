@@ -25,7 +25,7 @@
 
 ## 当前运行状态
 
-第四十五批只更新静态前端，刷新取得消息编辑发送规则和手机短屏布局修复；网页 Node 继续使用 PID127363，后台与桌面进程保持运行。正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一 Tailscale 网络。验收范围见[消息编辑发送规则与短屏布局](#消息编辑发送规则与短屏布局)，此前的导航焦点修复继续有效。
+第四十六批只更新静态前端，刷新取得Ctrl/⌘+Enter和触屏发送判断修复；网页Node继续使用PID127363，后台与桌面进程保持运行。正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络。验收范围见[发送快捷键与触屏判断](#发送快捷键与触屏判断)，此前的短屏编辑和导航焦点修复继续有效。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -552,6 +552,18 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 1,402项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/full-tests-release.log)通过。Chromium 实操覆盖偏好即时切换、智能模式正文隔离、换行/取消/发送及刷新恢复；390×844、320×380和320×300下编辑正文与44px按钮均可见。最终用直接坐标点击发送，DOM与[RPC审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/browser-audit-final.json)确认7次回退、7次编辑启动，主草稿保留；另1次Stop用于复现短屏。错误日志为空，最终截图已查看。
 
 [浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/browser-checks.md)保留首次坐标未发现遮挡、只定位按钮导致正文裁切、导航因排序变化选错会话及最终修正。隔离服务、临时根和验收页已清理，视口已恢复；没有调用真实模型或修改真实会话。本批仅更新静态前端，无需重启正式 Node。Safari真机、VoiceOver、主屏幕安装和实际软键盘仍待验收。
+
+## 发送快捷键与触屏判断
+
+第四十六批修复默认“Enter发送”时Ctrl/⌘+Enter被忽略的问题。主输入框和消息编辑器共用的策略现在在三种发送偏好下都接受明确的Ctrl/⌘+Enter，Shift、Alt和组合输入边界保留。触屏判断沿用原版：非Windows粗指针设备Enter换行，Windows沿用发送偏好；响应式尺寸规则保持原样。
+
+原版app-initial的nUu包含Mod-Enter处理器，rUu判断触屏，aVu处理默认模式中的富文本代码块退出。普通ASAR原样抽取与[REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/keyboard-evidence.json)分别记录。Evidence `ev_3b61030b3dd80d49d84867a7e1d376fe86fec0dce9ff3145b13e25de59079dce`覆盖3个片段、4,304 AST节点、0解析失败和0 findings；graph coverage partial、semantic graph unknown，依赖未完整包含。另用实际原样按键回调及rUu做受控隔离实验，8组普通文本偏好/指针组合各提交一次，7组平台/指针输入符合原版判断。[契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/app-contract.md)区分静态分析、隔离函数执行及其环境限制；没有运行原版App或原生键盘分发。
+
+最终1,403项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/full-tests-final.log)通过。Chromium实操覆盖默认偏好下两种输入框的Ctrl/Meta提交、Shift/Alt边界、多行正文和独立草稿；390×844及最终320×380无横向溢出，编辑正文和44px按钮可见。最终错误日志为空，[RPC审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/browser-audit.json)确认2次普通发送、4次编辑回退及启动，没有停止、Steer、排队或重复提交。
+
+[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/browser-checks.md)保留首次读页超时后复用同一页面的恢复过程。隔离服务、目录及验收页已回收，视口已恢复。本批未调用真实模型或修改真实用户会话；静态前端随main更新，正式Node保持运行。Safari、Windows触屏硬件、真实触屏、VoiceOver、主屏幕及软键盘仍待验收，本批无新截图。
+
+含Steer回合的编辑门禁保持原样；已保留不同呈现分支及其回调绑定的[调查记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/steer-investigation.md)，后续从当前原版页面的呈现分支和完整输入对应继续。
 
 ## 队列拖动排序
 
