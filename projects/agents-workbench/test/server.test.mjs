@@ -2985,3 +2985,259 @@ test('skills never sends an old page mutation after its JSON upload crosses a co
     request.destroy();
   }
 });
+
+function installPlugins(h) {
+  const plugin = { id: 'sample@fixture-market', name: 'sample', enabled: true, installed: true, installedAt: 100,
+    source: { type: 'local', path: h.workspace }, availability: 'AVAILABLE', disabledReason: null,
+    authPolicy: 'ON_USE', installPolicy: 'AVAILABLE', installPolicySource: null, remotePluginId: null,
+    shareContext: null, version: null, localVersion: '1.0', keywords: ['documents'],
+    interface: { displayName: 'Sample', shortDescription: 'Create a document', developerName: 'Fixture',
+      capabilities: [], screenshots: [], screenshotUrls: [] } };
+  const marketplace = { name: 'fixture-market', path: join(h.root, 'marketplace.json'), plugins: [plugin], interface: null };
+  const inventory = { marketplaces: [marketplace], marketplaceLoadErrors: [], featuredPluginIds: [] };
+  const detail = { summary: plugin, marketplaceName: marketplace.name, marketplacePath: marketplace.path,
+    description: 'A **real** plugin description.', skills: [], apps: [], appTemplates: [], mcpServers: [],
+    hooks: [], scheduledTasks: null, onboardingSkill: null, shareUrl: null };
+  const configFile = join(h.root, 'config.toml');
+  const userLayer = { name: { type: 'user', file: configFile }, version: 'version-1', config: { privateKey: 'config-private-canary' } };
+  const config = { config: { secret: 'config-private-canary' }, layers: [userLayer], origins: {} };
+  h.fake.handlers.set('plugin/list', () => inventory);
+  h.fake.handlers.set('plugin/read', () => ({ plugin: detail }));
+  h.fake.handlers.set('config/read', () => config);
+  h.fake.handlers.set('config/batchWrite', ({ edits }) => {
+    plugin.enabled = edits[0].value;
+    userLayer.version = 'version-2';
+    return { status: 'ok', version: userLayer.version, filePath: configFile, overriddenMetadata: { effectiveValue: 'config-private-canary' } };
+  });
+  h.fake.handlers.set('skills/list', ({ cwds }) => ({ data: cwds.map(cwd => ({ cwd, skills: [], errors: [] })) }));
+  const selector = () => ({ id: plugin.id, marketplaceName: marketplace.name, marketplacePath: marketplace.path });
+  const query = () => new URLSearchParams({ cwd: h.workspace, ...selector(), marketplacePath: marketplace.path || '' });
+  const body = enabled => ({ cwds: [h.workspace], selector: selector(), enabled });
+  return { plugin, marketplace, inventory, detail, config, userLayer, configFile, selector, query, body };
+}
+
+test('plugins read all registered roots, canonicalize aliases, and retain partial directory errors', async t => {
+  const h = await fixture(t), native = installPlugins(h);
+  const project = join(h.root, 'second-project'), alias = join(h.root, 'project-alias');
+  await mkdir(project); await symlink(project, alias);
+  await h.api('/api/projects', { method: 'POST', body: { path: project } });
+  const listed = await h.api('/api/plugins');
+  assert.equal(listed.status, 200);
+  assert.equal(listed.value.plugins[0].selector.id, native.plugin.id);
+  assert.deepEqual(h.fake.calls('plugin/list')[0].params, { cwds: [h.workspace, project], forceRefetch: false });
+  const query = new URLSearchParams();
+  for (const cwd of [alias, project, join(h.root, 'missing')]) query.append('cwd', cwd);
+  const partial = await h.api('/api/plugins?' + query);
+  assert.equal(partial.status, 200);
+  assert.deepEqual(h.fake.calls('plugin/list')[1].params, { cwds: [project], forceRefetch: false });
+  assert.deepEqual(partial.value.scopeErrors, [{ cwd: join(h.root, 'missing'), message: '目录不存在。' }]);
+  assert.equal((await h.api('/api/plugins?cwd=' + encodeURIComponent(join(h.root, 'missing')))).status, 200);
+  assert.deepEqual(h.fake.calls('plugin/list')[2].params, { cwds: [], forceRefetch: false });
+  assert.equal(h.fake.calls('plugin/installed').length, 0);
+  assert.equal((await h.api('/api/status')).value.pluginsSupported, true);
+});
+
+test('plugins exclude uninstalled and hidden entries and use fresh exact selectors for details and icons', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  n.plugin.extra = 'plugin-private-canary';
+  n.marketplace.plugins.push({ ...n.plugin, id: 'not-installed@fixture-market', name: 'not-installed', installed: false });
+  n.inventory.marketplaces.push({ name: 'openai-bundled', path: join(h.root, 'bundled.json'), plugins: [
+    { ...n.plugin, id: 'codex-app-tools@openai-bundled', name: 'codex-app-tools' },
+  ] });
+  const listed = await h.api('/api/plugins');
+  assert.equal(listed.status, 200);
+  assert.equal(listed.value.plugins.length, 1);
+  assert.equal(JSON.stringify(listed.value).includes('plugin-private-canary'), false);
+  const queries = [
+    new URLSearchParams({ ...n.selector(), id: 'not-installed@fixture-market' }),
+    new URLSearchParams({ id: 'codex-app-tools@openai-bundled', marketplaceName: 'openai-bundled', marketplacePath: join(h.root, 'bundled.json') }),
+    new URLSearchParams({ ...n.selector(), marketplacePath: join(h.root, 'other.json') }),
+  ];
+  for (const query of queries) assert.equal((await h.api('/api/plugins/detail?' + query)).status, 404);
+  assert.equal(h.fake.calls('plugin/read').length, 0);
+  const icon = join(h.workspace, 'logo.png'), image = Buffer.from('89504e470d0a1a0a00000000', 'hex');
+  await writeFile(icon, image); n.plugin.interface.logo = icon;
+  const response = await fetch(h.base + '/api/plugins/icon?' + n.query());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), image);
+  n.marketplace.plugins = [];
+  assert.equal((await h.api('/api/plugins/detail?' + n.query())).status, 404);
+  assert.equal((await h.api('/api/plugins/icon?' + n.query())).status, 404);
+  assert.equal(h.fake.calls('plugin/read').length, 0, 'a former list is never a grant to read a removed plugin');
+});
+
+test('plugin detail exposes actual metadata without connector state, prompts, config, or arbitrary paths', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  n.detail.skills = [{ name: 'sample:write', description: 'Write documents', enabled: false,
+    path: '/private/raw-skill-canary', dependencies: { secret: 'private-canary' }, interface: { displayName: 'Write' } }];
+  n.detail.apps = [{ id: 'app-example', name: 'Example App', description: 'App description', category: 'files',
+    installUrl: 'https://private-canary.invalid', connected: true }];
+  n.detail.mcpServers = ['example-mcp'];
+  n.detail.hooks = [{ key: 'hook1', eventName: 'sessionStart', command: 'private-canary' }];
+  n.detail.scheduledTasks = [{ key: 'task1', name: 'Daily', prompt: 'private-canary', schedule: { type: 'daily', time: '09:00' } }];
+  n.detail.appTemplates = [{ name: 'private-canary' }];
+  const result = await h.api('/api/plugins/detail?' + n.query());
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.skills[0].enabled, false);
+  assert.deepEqual(result.value.apps[0], { id: 'app-example', name: 'Example App', description: 'App description', category: 'files' });
+  assert.deepEqual(result.value.mcpServers, ['example-mcp']);
+  assert.deepEqual(result.value.hooks, [{ key: 'hook1', eventName: 'sessionStart' }]);
+  assert.deepEqual(result.value.scheduledTasks, [{ key: 'task1', name: 'Daily', schedule: { type: 'daily', time: '09:00' } }]);
+  assert.equal(/private-canary|raw-skill-canary|connected/.test(JSON.stringify(result.value)), false);
+  assert.deepEqual(h.fake.calls('plugin/read')[0].params, { pluginName: 'sample', marketplacePath: n.marketplace.path });
+  n.detail.summary = { ...n.plugin, name: 'another' };
+  assert.equal((await h.api('/api/plugins/detail?' + n.query())).status, 409);
+});
+
+test('remote plugin details use marketplace names while local configuration writes remain unavailable', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  n.plugin.source = { type: 'remote' }; n.marketplace.path = null; n.detail.marketplacePath = null;
+  const result = await h.api('/api/plugins/detail?' + n.query());
+  assert.equal(result.status, 200);
+  assert.equal(result.value.plugin.capabilities.canEnable, false);
+  assert.equal(result.value.plugin.capabilities.enableDisabledReason, 'remote_service_required');
+  assert.deepEqual(h.fake.calls('plugin/read')[0].params, { pluginName: 'sample', remoteMarketplaceName: 'fixture-market' });
+  assert.equal((await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) })).status, 409);
+  assert.equal(h.fake.calls('config/batchWrite').length, 0);
+});
+
+for (const source of ['local', 'git', 'npm']) test(`ordinary ${source} plugin enable writes one versioned key, reloads skills, and verifies effective state`, async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  if (source === 'git') n.plugin.source = { type: 'git', url: 'https://example.invalid/repo', path: 'sample', refName: null, sha: null };
+  if (source === 'npm') n.plugin.source = { type: 'npm', package: '@example/sample', version: null, registry: null };
+  n.config.layers.unshift({ ...n.userLayer, version: 'older-user-version' });
+  n.config.layers.push({ name: { type: 'project', dotCodexFolder: h.workspace }, version: 'project-version', config: {} });
+  const stream = await h.events();
+  const result = await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.deepEqual(result.value, { status: 'ok', effectiveEnabled: false, skillsReloaded: true });
+  assert.deepEqual(h.fake.calls('config/batchWrite').map(call => call.params), [{
+    edits: [{ keyPath: 'plugins.sample@fixture-market.enabled', value: false, mergeStrategy: 'upsert' }],
+    filePath: n.configFile, expectedVersion: 'version-1', reloadUserConfig: true,
+  }]);
+  assert.deepEqual(h.fake.calls('skills/list').at(-1).params, { cwds: [h.workspace], forceReload: true });
+  await stream.waitFor(event => event.method === 'workbench/plugins/changed');
+  await stream.waitFor(event => event.method === 'skills/changed');
+  for (const method of ['workbench/plugins/changed', 'skills/changed']) assert.deepEqual(stream.events.find(event => event.method === method).params, {});
+  assert.equal(h.fake.calls('plugin/list').length, 2);
+  assert.equal(JSON.stringify(result.value).includes('config-private-canary'), false);
+});
+
+test('plugin write preserves overrides and actual enabled state without compensating writes', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  h.fake.handlers.set('config/batchWrite', () => ({ status: 'okOverridden', version: 'version-2', filePath: n.configFile,
+    overriddenMetadata: { effectiveValue: { secret: 'private-canary' } } }));
+  const result = await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.value, { status: 'okOverridden', effectiveEnabled: true, skillsReloaded: true });
+  assert.equal(h.fake.calls('config/batchWrite').length, 1);
+  assert.equal(JSON.stringify(result.value).includes('private-canary'), false);
+});
+
+test('plugin state can be confirmed when skill refresh fails, and its broadcast follows the refresh attempt', async t => {
+  const h = await fixture(t), n = installPlugins(h), stream = await h.events();
+  let release;
+  h.fake.handlers.set('skills/list', () => new Promise(resolve => { release = resolve; }));
+  const pending = h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) });
+  await h.fake.waitForCall('skills/list');
+  assert.equal(stream.events.some(event => event.method === 'skills/changed'), false);
+  release({ data: [] });
+  const result = await pending;
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.value, { status: 'ok', effectiveEnabled: false, skillsReloaded: false });
+  await stream.waitFor(event => event.method === 'skills/changed');
+  assert.equal(h.fake.calls('config/batchWrite').length, 1);
+});
+
+test('plugin input rejects configuration injection and malformed selectors before native calls', async t => {
+  const h = await fixture(t), n = installPlugins(h), before = h.fake.messages.length;
+  for (const suffix of ['cwd=relative', 'forceRefetch=1', 'id=sample', 'cwd=%00']) assert.equal((await h.api('/api/plugins?' + suffix)).status, 400);
+  for (const suffix of ['', 'id=a&id=b', 'id=a&marketplaceName=b', 'id=a&marketplaceName=b&marketplacePath=relative', 'file=/private']) {
+    assert.equal((await h.api('/api/plugins/detail?' + suffix)).status, 400);
+  }
+  for (const body of [null, [], { ...n.body(false), enabled: 'false' }, { ...n.body(false), cwds: '/path' },
+    { ...n.body(false), filePath: n.configFile }, { ...n.body(false), selector: { ...n.selector(), keyPath: 'private' } },
+    { ...n.body(false), selector: { ...n.selector(), marketplacePath: undefined } }, { ...n.body(false), cwds: ['relative'] }]) {
+    assert.equal((await h.api('/api/plugins/enabled', { method: 'POST', body })).status, 400);
+  }
+  assert.equal(h.fake.messages.length, before);
+  const offline = await fixture(t, { offline: true });
+  assert.equal((await offline.api('/api/plugins')).status, 503);
+  assert.equal((await offline.api('/api/status')).value.pluginsSupported, true);
+});
+
+for (const blocked of ['admin', 'browser']) test(`plugin ${blocked} management is blocked before configuration reads or writes`, async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  if (blocked === 'admin') n.plugin.availability = 'DISABLED_BY_ADMIN';
+  else {
+    n.plugin.name = 'browser'; n.plugin.id = 'browser@openai-bundled';
+    n.marketplace.name = 'openai-bundled'; n.detail.marketplaceName = n.marketplace.name;
+  }
+  const before = h.fake.calls('config/read').length;
+  const result = await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) });
+  assert.equal(result.status, 409);
+  assert.equal(result.value.error.uncertain, false);
+  assert.equal(h.fake.calls('config/read').length, before);
+  assert.equal(h.fake.calls('config/batchWrite').length, 0);
+});
+
+test('missing user config versions prevent plugin writes and errors never expose raw configuration', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  for (const layers of [null, [], [{ ...n.userLayer, version: '' }], [{ ...n.userLayer, name: { type: 'user', file: 'relative' } }]]) {
+    n.config.layers = layers;
+    const result = await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) });
+    assert.equal(result.status, 409);
+    assert.equal(result.value.error.code, 'PLUGIN_CONFIG_UNAVAILABLE');
+    assert.equal(result.value.error.uncertain, false);
+    assert.equal(JSON.stringify(result.value).includes('config-private-canary'), false);
+  }
+  assert.equal(h.fake.calls('config/batchWrite').length, 0);
+});
+
+for (const failure of ['rejected', 'timeout', 'malformed-receipt', 'readback']) test(`plugin ${failure} results never repeat a write and invalidate both pages`, async t => {
+  const h = await fixture(t, { rpcTimeout: 250 }), n = installPlugins(h), stream = await h.events();
+  if (failure === 'rejected') h.fake.handlers.set('config/batchWrite', () => { throw Object.assign(new Error('config-private-canary'), { code: -32000 }); });
+  if (failure === 'timeout') h.fake.handlers.set('config/batchWrite', () => NO_REPLY);
+  if (failure === 'malformed-receipt') h.fake.handlers.set('config/batchWrite', () => ({ status: 'ok', filePath: n.configFile, private: 'config-private-canary' }));
+  if (failure === 'readback') {
+    const normal = h.fake.handlers.get('config/batchWrite');
+    h.fake.handlers.set('config/batchWrite', params => { const reply = normal(params); n.marketplace.plugins = []; return reply; });
+  }
+  const result = await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) });
+  assert.equal(result.status, failure === 'timeout' ? 504 : 502);
+  assert.equal(result.value.error.uncertain, failure !== 'rejected');
+  assert.equal(result.value.error.code, failure === 'rejected' ? 'PLUGIN_CONFIG_WRITE_REJECTED' : 'PLUGIN_RESULT_UNCONFIRMED');
+  assert.equal(JSON.stringify(result.value).includes('config-private-canary'), false);
+  assert.equal(h.fake.calls('config/batchWrite').length, 1);
+  await stream.waitFor(event => event.method === 'workbench/plugins/changed');
+  await stream.waitFor(event => event.method === 'skills/changed');
+});
+
+test('plugin writes cannot cross a connection change during body upload', async t => {
+  const h = await fixture(t), n = installPlugins(h), body = JSON.stringify(n.body(false));
+  let arrived;
+  const started = new Promise(resolve => { arrived = resolve; });
+  const onRequest = request => { if (request.url === '/api/plugins/enabled') arrived(); };
+  h.app.server.on('request', onRequest);
+  const request = httpRequest(h.base + '/api/plugins/enabled', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } });
+  const result = new Promise((resolve, reject) => {
+    request.once('error', reject);
+    request.once('response', response => {
+      const chunks = []; response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({ status: response.statusCode, value: JSON.parse(Buffer.concat(chunks).toString('utf8')) }));
+    });
+  });
+  result.catch(() => {});
+  try {
+    request.write(body.slice(0, 10)); await started;
+    h.fake.disconnect(); await h.fake.waitForCall('initialize', 2); await h.app.connection.connect();
+    request.end(body.slice(10));
+    const response = await result;
+    assert.equal(response.status, 409);
+    assert.equal(response.value.error.code, 'PLUGINS_STALE');
+    assert.equal(response.value.error.uncertain, false);
+    assert.equal(h.fake.calls('plugin/list').length + h.fake.calls('config/batchWrite').length, 0);
+  } finally { h.app.server.off('request', onRequest); request.destroy(); }
+});

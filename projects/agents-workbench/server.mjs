@@ -10,6 +10,7 @@ import { createAppTools } from './lib/app-tools.mjs';
 import { listWorkspaceDirectory, searchWorkspaceFiles, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff, resolveWorkspaceFileReferences } from './lib/workspace-files.mjs';
 import { TerminalManager, terminalSize } from './lib/terminals.mjs';
 import { projectSkillsEntry, readSkillDocument, readSkillIcon, skillError } from './lib/skills.mjs';
+import { projectPluginInventory, selectInstalledPlugin, projectPluginDetail, pluginWritePreflight, pluginWriteReceipt, readPluginIcon } from './lib/plugins.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -168,6 +169,7 @@ export async function createWorkbench({
   // Local answers change pending state without advancing the upstream event cursor.
   let requestsRevision = 0;
   let skillsRevision = 0;
+  let pluginsRevision = 0;
   const resumed = new Map();
   const settings = new Map();
   const operations = new Map();
@@ -266,7 +268,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -292,6 +294,12 @@ export async function createWorkbench({
   function invalidateSkills(seq = connection.eventCursor) {
     skillsRevision++;
     publish('skills/changed', {}, seq);
+  }
+
+  function invalidatePlugins() {
+    pluginsRevision++;
+    publish('workbench/plugins/changed', {});
+    invalidateSkills();
   }
 
   function completionDescendant(id, rootId, members = new Set()) {
@@ -798,6 +806,101 @@ export async function createWorkbench({
     return skill;
   }
 
+  function pluginInput(message = '插件操作参数无效。') {
+    return new RpcError(message, { status: 400, code: 'PLUGIN_INPUT_INVALID' });
+  }
+
+  function pluginQuery(url, fields) {
+    const params = url.searchParams;
+    if ([...params.keys()].some(key => !fields.includes(key) || key !== 'cwd' && params.getAll(key).length > 1)) throw pluginInput();
+    return params;
+  }
+
+  function pluginSelector(value) {
+    let selector;
+    try { selector = actionBody(value, ['id', 'marketplaceName', 'marketplacePath']); }
+    catch { throw pluginInput(); }
+    if (['id', 'marketplaceName'].some(key => typeof selector[key] !== 'string' || !selector[key] || selector[key].includes('\0'))
+      || selector.marketplacePath !== null && (typeof selector.marketplacePath !== 'string'
+        || !isAbsolute(selector.marketplacePath) || selector.marketplacePath.includes('\0'))) throw pluginInput();
+    return selector;
+  }
+
+  function pluginsCurrent(observation, mutating = false) {
+    if (!connection.connected || observation.socket !== connection.socket || !mutating && observation.revision !== pluginsRevision) {
+      throw new RpcError(mutating ? '插件设置结果待确认，请刷新插件列表核对。' : '插件列表已变化，请刷新后重试。',
+        { status: 409, code: 'PLUGINS_STALE', uncertain: mutating });
+    }
+  }
+
+  async function loadPlugins(cwds, { socket = connection.socket } = {}) {
+    const requested = cwds === undefined ? [workspace, ...projects.keys()] : cwds;
+    if (!Array.isArray(requested) || requested.some(cwd => typeof cwd !== 'string' || !isAbsolute(cwd) || cwd.includes('\0'))) throw pluginInput('插件目录必须是绝对路径。');
+    ready();
+    const observation = { socket, revision: pluginsRevision };
+    pluginsCurrent(observation);
+    const roots = new Set(), scopeErrors = [];
+    for (const cwd of new Set(requested.map(cwd => resolve(cwd)))) {
+      try { roots.add(await directoryPath(cwd)); }
+      catch (cause) { scopeErrors.push({ cwd, message: cause.status ? cause.message : '无法读取所选插件目录。' }); }
+    }
+    pluginsCurrent(observation);
+    let native;
+    try { native = await connection.request('plugin/list', { cwds: [...roots], forceRefetch: false }); }
+    catch (cause) { throw new RpcError('插件列表读取失败，请重试。', { status: cause.status || 502, code: 'PLUGIN_LIST_FAILED' }); }
+    pluginsCurrent(observation);
+    return { observation, cwds: [...roots], native, inventory: { ...projectPluginInventory(native), scopeErrors } };
+  }
+
+  async function setPluginEnabled(body, socket) {
+    const selector = pluginSelector(body.selector);
+    if (typeof body.enabled !== 'boolean' || body.cwds !== undefined && !Array.isArray(body.cwds)) throw pluginInput();
+    const snapshot = await loadPlugins(body.cwds, { socket });
+    const selected = selectInstalledPlugin(snapshot.native, selector);
+    if (!selected.row.capabilities.canEnable) throw new RpcError('这个插件需要在 Codex App 中管理启停。',
+      { status: 409, code: 'PLUGIN_ENABLE_UNSUPPORTED' });
+    // Native key paths use dot-separated segments; the plugin id must remain one segment.
+    if (/[.\[\]"'\s]/u.test(selected.plugin.id)) throw new RpcError('这个插件的标识暂不支持在工作台中修改。',
+      { status: 409, code: 'PLUGIN_ENABLE_UNSUPPORTED' });
+    let config;
+    try { config = await connection.request('config/read', { includeLayers: true, cwd: null }); }
+    catch { throw new RpcError('插件配置读取失败，请刷新后重试。', { status: 502, code: 'PLUGIN_CONFIG_UNAVAILABLE' }); }
+    const preflight = pluginWritePreflight(config);
+    pluginsCurrent(snapshot.observation);
+    try {
+      let raw;
+      try {
+        raw = await connection.request('config/batchWrite', {
+          edits: [{ keyPath: `plugins.${selected.plugin.id}.enabled`, value: body.enabled, mergeStrategy: 'upsert' }],
+          ...preflight, reloadUserConfig: true,
+        }, { mutating: true });
+      } catch (cause) {
+        const rejected = typeof cause.code === 'number' && !cause.uncertain;
+        throw new RpcError(rejected ? '插件配置写入被拒绝，请刷新状态后再操作。' : '插件设置结果待确认，请刷新状态核对。',
+          { status: cause.status === 504 ? 504 : 502,
+            code: rejected ? 'PLUGIN_CONFIG_WRITE_REJECTED' : 'PLUGIN_RESULT_UNCONFIRMED', uncertain: !rejected });
+      }
+      let receipt;
+      try { receipt = pluginWriteReceipt(raw); }
+      catch { throw new RpcError('插件设置结果待确认，请刷新状态核对。', { status: 502, code: 'PLUGIN_RESULT_UNCONFIRMED', uncertain: true }); }
+      pluginsCurrent(snapshot.observation, true);
+      let skillsReloaded = true;
+      try {
+        const result = await connection.request('skills/list', { cwds: snapshot.cwds, forceReload: true });
+        if (!Array.isArray(result?.data) || snapshot.cwds.some(cwd => !result.data.some(entry => entry.cwd === cwd))) throw new Error();
+        for (const entry of result.data) projectSkillsEntry(entry);
+      } catch { skillsReloaded = false; }
+      pluginsCurrent(snapshot.observation, true);
+      try {
+        const current = await loadPlugins(snapshot.cwds, { socket });
+        const observed = selectInstalledPlugin(current.native, selector);
+        pluginsCurrent(current.observation);
+        return { status: receipt.status, effectiveEnabled: observed.row.enabled, skillsReloaded };
+      } catch { throw new RpcError('插件设置已提交，当前状态待确认，请刷新状态核对。',
+        { status: 502, code: 'PLUGIN_RESULT_UNCONFIRMED', uncertain: true }); }
+    } finally { invalidatePlugins(); }
+  }
+
   async function terminalScope({ threadId, cwd }, creating = false) {
     if (threadId != null) {
       if (typeof threadId !== 'string' || !threadId.trim() || threadId.length > 256) throw error('终端会话标识无效。');
@@ -1161,6 +1264,41 @@ export async function createWorkbench({
       const path = decodeURIComponent(url.pathname);
       const method = request.method;
       if (path === '/api/status' && method === 'GET') return json(200, status());
+      if (path === '/api/plugins' && method === 'GET') {
+        const params = pluginQuery(url, ['cwd']);
+        const snapshot = await loadPlugins(params.has('cwd') ? params.getAll('cwd') : undefined);
+        return json(200, snapshot.inventory);
+      }
+      if ((path === '/api/plugins/detail' || path === '/api/plugins/icon') && method === 'GET') {
+        const icon = path.endsWith('/icon');
+        const params = pluginQuery(url, ['cwd', 'id', 'marketplaceName', 'marketplacePath', ...(icon ? ['variant'] : [])]);
+        const selector = pluginSelector({ id: params.get('id'), marketplaceName: params.get('marketplaceName'),
+          marketplacePath: params.has('marketplacePath') ? params.get('marketplacePath') || null : undefined });
+        const variant = params.get('variant') ?? 'logo';
+        if (icon && !['logo', 'dark', 'composer'].includes(variant)) throw pluginInput();
+        const snapshot = await loadPlugins(params.has('cwd') ? params.getAll('cwd') : undefined);
+        const selected = selectInstalledPlugin(snapshot.native, selector);
+        if (icon) {
+          const result = await readPluginIcon(selected, variant);
+          pluginsCurrent(snapshot.observation);
+          response.writeHead(200, { 'Content-Type': result.mime }); response.end(result.content); return;
+        }
+        let result;
+        try { result = await connection.request('plugin/read', { pluginName: selected.plugin.name,
+          ...(selected.marketplace.path === null ? { remoteMarketplaceName: selected.marketplace.name } : { marketplacePath: selected.marketplace.path }) }); }
+        catch (cause) { throw new RpcError('插件详情读取失败，请重试。', { status: cause.status || 502, code: 'PLUGIN_DETAIL_FAILED' }); }
+        pluginsCurrent(snapshot.observation);
+        return json(200, projectPluginDetail(result?.plugin, selected));
+      }
+      if (path === '/api/plugins/enabled' && method === 'POST') {
+        pluginQuery(url, []);
+        const socket = connection.socket;
+        const value = await readJson(request);
+        let body;
+        try { body = actionBody(value, ['cwds', 'selector', 'enabled']); }
+        catch { throw pluginInput(); }
+        return json(200, await setPluginEnabled(body, socket));
+      }
       if (path === '/api/skills' && method === 'GET') {
         const params = skillQuery(url, ['cwd', 'forceReload'], true);
         const forceReload = params.get('forceReload') ?? '0';

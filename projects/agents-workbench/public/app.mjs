@@ -11,6 +11,7 @@ import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
 import { createSkillsPage } from './skills.mjs';
+import { createPluginsPage } from './plugins.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -69,6 +70,7 @@ let readViewToken = null;
 let readProof = null;
 let readStateGeneration = null;
 let skillsPage = null;
+let pluginsPage = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -94,8 +96,15 @@ function baseName(path = '') { return path.replace(/\/$/, '').split('/').pop() |
 function showNotice(message) { $('notice-text').textContent = message; $('notice').hidden = !message; }
 
 function visibleThreadId() {
-  return !skillsPage?.isOpen() && document.visibilityState === 'visible' && document.hasFocus() && !document.querySelector('dialog[open]')
+  return !managementViewOpen() && document.visibilityState === 'visible' && document.hasFocus() && !document.querySelector('dialog[open]')
     && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null;
+}
+
+function managementViewOpen() { return Boolean(skillsPage?.isOpen() || pluginsPage?.isOpen()); }
+
+function closeManagementViews() {
+  skillsPage?.close({ focus: false });
+  pluginsPage?.close({ focus: false });
 }
 
 function syncReadStateContext() {
@@ -119,16 +128,19 @@ function commitReadState() {
       && (!state.order.length || Boolean(latest?.itemLatest && !latest.itemPageBusy)) });
 }
 
-function skillsVisibilityChanged(open) {
+function managementVisibilityChanged(kind, opening) {
+  if (opening) (kind === 'skills' ? pluginsPage : skillsPage)?.close({ focus: false });
+  const view = pluginsPage?.isOpen() ? 'plugins' : skillsPage?.isOpen() ? 'skills' : null;
+  const open = Boolean(view);
   $('conversation-main').hidden = open;
   $('conversation-main').inert = open;
   for (const id of ['files-pane', 'files-backdrop']) $(id).inert = open;
-  document.body.classList.toggle('skills-open', open);
-  $('skip-link').href = open ? '#skills-search' : '#prompt';
-  $('skip-link').textContent = open ? '跳到技能搜索' : '跳到输入框';
+  document.body.classList.toggle('management-open', open);
+  $('skip-link').href = view ? `#${view}-search` : '#prompt';
+  $('skip-link').textContent = view === 'plugins' ? '跳到插件搜索' : view === 'skills' ? '跳到技能搜索' : '跳到输入框';
   if (window.history && window.location) {
     const url = new URL(window.location.href);
-    if (open) url.searchParams.set('view', 'skills'); else url.searchParams.delete('view');
+    if (view) url.searchParams.set('view', view); else url.searchParams.delete('view');
     window.history.replaceState(null, '', url);
   }
   navigation?.closeMenu();
@@ -136,7 +148,7 @@ function skillsVisibilityChanged(open) {
   fileBrowser?.closeMenus();
   menu(false);
   // Selection may change in this same action; reconcile after it has settled.
-  queueMicrotask(() => { renderThreads(); updateControls(); if (!open) commitReadState(); });
+  queueMicrotask(() => { renderThreads(); updateControls(); if (!managementViewOpen()) commitReadState(); });
 }
 
 function trySkill(skill, prompt) {
@@ -149,7 +161,7 @@ function trySkill(skill, prompt) {
 }
 
 function conversationAction(action) {
-  skillsPage?.close({ focus: false });
+  closeManagementViews();
   return action();
 }
 
@@ -276,6 +288,7 @@ async function refreshProjects() {
     if (version !== projectsVersion) return;
     projects = result.projects || [];
     skillsPage?.syncContext();
+    pluginsPage?.syncContext();
     renderThreads();
     ensureThreadLists();
   } catch (error) { if (version === projectsVersion) showNotice(`项目列表读取失败：${error.message}`); }
@@ -396,7 +409,7 @@ function updateControls() {
   $('create-thread').disabled = busy || !sessionReady();
   const title = state?.thread?.name || threads.find(thread => thread.id === selectedId)?.name || (selectedId ? '新对话' : '新对话');
   $('thread-title').textContent = title;
-  document.title = skillsPage?.isOpen() ? '技能 · AGENTS' : `${title} · AGENTS`;
+  document.title = pluginsPage?.isOpen() ? '插件 · AGENTS' : skillsPage?.isOpen() ? '技能 · AGENTS' : `${title} · AGENTS`;
   const cwd = state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd;
   $('thread-cwd').textContent = cwd || '';
   $('context-name').textContent = baseName(cwd) || '工作目录';
@@ -427,6 +440,7 @@ function updateControls() {
   notifications?.contextChanged();
   syncReadStateContext();
   skillsPage?.syncContext();
+  pluginsPage?.syncContext();
 }
 
 function sessionReady() {
@@ -781,7 +795,7 @@ function stopHistoryRefresh(abortRead = false) {
 }
 
 function syncHistoryRefresh() {
-  const eligible = () => !skillsPage?.isOpen() && status.connected && streamConnected && !document.hidden && state?.liveUpdates === false && state?.thread?.status?.type === 'active';
+  const eligible = () => !managementViewOpen() && status.connected && streamConnected && !document.hidden && state?.liveUpdates === false && state?.thread?.status?.type === 'active';
   if (!eligible()) { stopHistoryRefresh(true); return; }
   if (historyTimer !== null || loading || backgroundReading || busy || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy)) return;
   const target = state;
@@ -794,7 +808,7 @@ function syncHistoryRefresh() {
 }
 
 async function selectThread(id, { preserveView = false } = {}) {
-  if (!preserveView) skillsPage?.close({ focus: false });
+  if (!preserveView) closeManagementViews();
   if (selectedId === id) {
     selectionVersion++;
     readViewToken = readStateController?.beginView({ threadId: id, readState: state?.thread?.readState });
@@ -836,7 +850,7 @@ async function selectThread(id, { preserveView = false } = {}) {
 
 function selectProject(path, { preserveView = false } = {}) {
   if (!path) return;
-  if (!preserveView) skillsPage?.close({ focus: false });
+  if (!preserveView) closeManagementViews();
   if (!selectedId && selectedProject === path) { menu(false); return newSession?.cwd === path ? undefined : loadSessionConfig(path); }
   $('new-dialog').close();
   stopHistoryRefresh(true);
@@ -992,7 +1006,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (snapshot.thread?.archived) {
       const cwd = snapshot.thread.cwd;
       selectProject(cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd,
-        { preserveView: Boolean(skillsPage?.isOpen()) });
+        { preserveView: managementViewOpen() });
       showNotice('这段对话已归档，可从侧栏“已归档”恢复后继续。');
       queueListRefresh();
       return;
@@ -1027,7 +1041,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (controller.signal.aborted || state !== target || generation !== notifications?.generation()) return;
     for (const event of bufferedEvents) applyEvent(target, event);
     showNotice(`对话同步失败：${error.message}。可点击重连后再试。`);
-    if (resetWindow && [403, 404].includes(error.status)) selectProject(defaultCwd, { preserveView: Boolean(skillsPage?.isOpen()) });
+    if (resetWindow && [403, 404].includes(error.status)) selectProject(defaultCwd, { preserveView: managementViewOpen() });
   } finally {
     if (state === target && loadController === controller) {
       loading = false;
@@ -1424,6 +1438,7 @@ async function resync() {
   if (resyncPending) { resyncAgain = true; return; }
   resyncPending = true;
   skillsPage?.handleEvent({ method: 'workbench/resync' });
+  pluginsPage?.handleEvent({ method: 'workbench/resync' });
   try {
     do {
       resyncAgain = false;
@@ -1440,7 +1455,7 @@ function connectEvents() {
     loadController?.abort();
     bufferedEvents = [];
     if (state) { state.requests.clear(); state.requestsRevision = null; scheduleRender(true); }
-    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined, readStateSupported: undefined, skillsSupported: undefined });
+    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined, readStateSupported: undefined, skillsSupported: undefined, pluginsSupported: undefined });
   };
   events.onerror = () => { streamConnected = false; notifications?.streamClosed(); updateStatus(status); };
   events.onmessage = event => {
@@ -1448,7 +1463,8 @@ function connectEvents() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); notifications?.updateStatus(message.params, { source: 'sse' }); return; }
     notifications?.handleEvent(message);
-    if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); return; }
+    if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); pluginsPage?.handleEvent(message); return; }
+    if (message.method === 'workbench/plugins/changed') { pluginsPage?.handleEvent(message); return; }
     if (message.method === 'thread/readState/changed' && message.params?.threadId && Object.hasOwn(message.params, 'readState')) {
       const thread = { id: message.params.threadId, readState: message.params.readState,
         ...(typeof message.seq === 'number' ? { readStateEventCursor: message.seq } : {}) };
@@ -1457,7 +1473,7 @@ function connectEvents() {
         readStateEventCursor: thread.readStateEventCursor, source: 'native' });
     }
     if (message.method === 'workbench/resync') { resync(); return; }
-    if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); skillsPage?.syncContext(); return; }
+    if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); skillsPage?.syncContext(); pluginsPage?.syncContext(); return; }
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
     if (navigation?.handleEvent(message)) return;
     fileBrowser?.handleEvent(message);
@@ -1497,6 +1513,7 @@ $('prompt').addEventListener('keydown', event => {
 $('stop').addEventListener('click', interrupt);
 $('new-thread').addEventListener('click', () => selectProject(selectedProject || defaultCwd));
 $('open-skills').addEventListener('click', () => skillsPage?.open());
+$('open-plugins').addEventListener('click', () => pluginsPage?.open());
 $('context').addEventListener('click', openNew);
 $('close-new').addEventListener('click', () => $('new-dialog').close());
 $('cancel-new').addEventListener('click', () => $('new-dialog').close());
@@ -1570,7 +1587,7 @@ function updateThreadMetadata(thread) {
   if (state?.id === thread.id) {
     state.thread = mergeReadStateMetadata(state.thread, thread);
     if (thread.archived) {
-      selectProject(selectedProject || defaultCwd, { preserveView: Boolean(skillsPage?.isOpen()) });
+      selectProject(selectedProject || defaultCwd, { preserveView: managementViewOpen() });
       showNotice('这段对话已归档，可从侧栏“已归档”恢复后继续。');
       return;
     }
@@ -1585,7 +1602,7 @@ navigation = createNavigation({
   forkThread: thread => sessionActions?.fork(thread),
   openCommands: mode => commandMenu?.open(mode),
   context: () => ({ status, streamConnected, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls, notifications, readStateController,
-    skillsOpen: Boolean(skillsPage?.isOpen()) }),
+    managementOpen: managementViewOpen() }),
   refreshThreads: () => { for (const list of threadLists.values()) list.version++; threadLists.clear(); return ensureThreadLists(); },
   reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
 });
@@ -1620,11 +1637,17 @@ readStateController = createReadState({
 });
 navigation.renderNotificationSettings();
 skillsPage = createSkillsPage({
-  $, api, renderMarkdown: skillMarkdown, showNotice, onVisibilityChange: skillsVisibilityChanged, onTry: trySkill,
+  $, api, renderMarkdown: skillMarkdown, showNotice, onVisibilityChange: open => managementVisibilityChanged('skills', open), onTry: trySkill,
   context: () => ({ cwds: [...new Set([defaultCwd, ...projects.map(project => project.path)].filter(Boolean))],
     currentCwd: selectedProject || defaultCwd, connected: status.connected && streamConnected,
     supported: status.skillsSupported === true, generation: notifications.generation(),
     canTry: !busy && status.connected && streamConnected && Boolean(selectedProject || defaultCwd) }),
+});
+pluginsPage = createPluginsPage({
+  $, api, renderMarkdown: skillMarkdown, showNotice, onVisibilityChange: open => managementVisibilityChanged('plugins', open),
+  context: () => ({ cwds: [...new Set([defaultCwd, ...projects.map(project => project.path)].filter(Boolean))],
+    connected: status.connected && streamConnected, supported: status.pluginsSupported === true,
+    generation: notifications.generation() }),
 });
 const contextChanged = () => { notifications.contextChanged(); syncReadStateContext(); navigation.syncActivityContext(); };
 const notificationContextObserver = new MutationObserver(contextChanged);
@@ -1635,7 +1658,7 @@ document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
   context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId,
-    active: !skillsPage?.isOpen() }),
+    active: !managementViewOpen() }),
 });
 sessionActions = createSessionActions({
   $, api, showNotice,
@@ -1662,7 +1685,7 @@ terminalPanel = createTerminalPanel({
   $, api, showNotice,
   context: () => ({ threadId: selectedId,
     cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
-    loading, connected: !skillsPage?.isOpen() && status.connected && streamConnected, supported: status.terminalSupported === true }),
+    loading, connected: !managementViewOpen() && status.connected && streamConnected, supported: status.terminalSupported === true }),
 });
 commandMenu = createCommandMenu({
   $, api, showNotice,
@@ -1690,6 +1713,7 @@ commandMenu = createCommandMenu({
       { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
       { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
       { id: 'skills', title: '技能', description: '查看和管理已安装技能', group: '导航', keywords: ['skills', 'installed', '已安装'], enabled: status.skillsSupported === true, run: () => skillsPage.open() },
+      { id: 'plugins', title: '插件', description: '管理已安装插件和查看功能', group: '导航', keywords: ['plugins', 'installed', '已安装'], enabled: status.pluginsSupported === true, run: () => pluginsPage.open() },
       { id: 'files', title: '显示或隐藏文件与变更', group: '面板', keywords: ['files', 'changes', 'diff', '变更文件'], run: () => conversationAction(() => fileBrowser.toggle()) },
       { id: 'terminal', title: '显示或隐藏终端', group: '面板', keywords: ['terminal', 'shell', '终端'], shortcut: 'Ctrl `', enabled: status.terminalSupported === true, run: () => conversationAction(() => terminalPanel.toggle()) },
       { id: 'new-terminal', title: '新建终端', description: '在当前会话的工作目录中打开', group: '面板', keywords: ['new terminal', 'shell'], enabled: !loading && status.connected && streamConnected && status.terminalSupported === true, run: () => conversationAction(() => terminalPanel.newTerminal()) },
@@ -1705,8 +1729,10 @@ commandMenu = createCommandMenu({
     ];
   },
 });
-const restoreSkillsView = new URL(location.href).searchParams.get('view') === 'skills';
-if (restoreSkillsView) skillsPage.open();
+const restoreView = new URL(location.href).searchParams.get('view');
+const restoreManagementView = ['skills', 'plugins'].includes(restoreView);
+if (restoreView === 'skills') skillsPage.open();
+if (restoreView === 'plugins') pluginsPage.open();
 connectEvents();
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);
 const oldDraft = storageGet('agents:draft:new');
@@ -1715,5 +1741,5 @@ if (oldDraft && !storageGet(draftKey(null, defaultCwd))) {
   storageSet('agents:draft:new', '');
 }
 const linkedThread = new URL(location.href).searchParams.get('thread');
-if (linkedThread) await selectThread(linkedThread, { preserveView: restoreSkillsView }); else await restoreSelection({ preserveView: restoreSkillsView });
+if (linkedThread) await selectThread(linkedThread, { preserveView: restoreManagementView }); else await restoreSelection({ preserveView: restoreManagementView });
 render();

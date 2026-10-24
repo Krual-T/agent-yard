@@ -14,6 +14,7 @@ function block(start, end) {
 // Execute the actual asynchronous UI functions with controlled HTTP promises.
 // This verifies selection and draft races without claiming browser rendering.
 const uiCode = [
+  block('function managementViewOpen()', 'function syncReadStateContext()'),
   block('function draftId(', 'function baseName('),
   block('async function refreshProjects()', 'function threadScopes()'),
   block('async function selectThread(', 'async function readCurrent('),
@@ -58,7 +59,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   const context = {
     defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null, notifications: null,
     selectedId: existing, selectedProject: project, selectionVersion: 0,
-    readStateController: null, readViewToken: null, readProof: null, skillsPage: null,
+    readStateController: null, readViewToken: null, readProof: null, skillsPage: null, pluginsPage: null,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/message-actions.css">
   <link rel="stylesheet" href="/terminal.css">
   <link rel="stylesheet" href="/skills.css">
+  <link rel="stylesheet" href="/plugins.css">
   <script type="module" src="/app.mjs"></script>
 </head>
 <body>
@@ -29,6 +30,7 @@
         <button type="button" class="nav-action" id="search-threads"><span class="nav-icon" data-icon="search" aria-hidden="true"></span><span>搜索对话</span></button>
         <button type="button" class="nav-action" id="archived-threads"><span class="nav-icon" data-icon="archive" aria-hidden="true"></span><span>已归档</span></button>
         <button type="button" class="nav-action" id="open-skills" disabled><span class="nav-icon" data-icon="skills" aria-hidden="true"></span><span>技能</span></button>
+        <button type="button" class="nav-action" id="open-plugins" disabled><span class="nav-icon" data-icon="plugins" aria-hidden="true"></span><span>插件</span></button>
       </div>
       <div class="sidebar-heading"><span id="sidebar-list-title">对话</span><div class="sidebar-tools"><label class="sr-only" for="thread-sort">会话排序</label><select id="thread-sort" title="会话排序"><option value="updated_at">最近更新</option><option value="created_at">最近创建</option></select><button type="button" class="icon-button" id="toggle-activity" aria-label="查看活动" title="查看活动" aria-pressed="false"></button><button type="button" class="icon-button" id="clear-read-activity" aria-label="清除已读聊天" title="清除已读聊天" hidden></button><button type="button" class="icon-button" id="activity-options" aria-label="活动视图选项" title="活动视图选项" aria-haspopup="menu" aria-controls="activity-options-menu" aria-expanded="false" hidden>⋯</button><button type="button" class="icon-button" id="refresh-threads" aria-label="刷新项目和会话">↻</button><button type="button" class="icon-button" id="add-project" aria-label="添加项目" title="添加项目">＋</button></div></div>
       <nav id="thread-list" class="thread-list" aria-label="项目和会话"></nav>
@@ -78,6 +80,7 @@
       <section id="terminal-panel" class="terminal-panel" aria-label="终端" hidden></section>
     </main>
     <main id="skills-page" class="skills-page" aria-labelledby="skills-title" hidden inert></main>
+    <main id="plugins-page" class="plugins-page" aria-labelledby="plugins-title" hidden inert></main>
     <button type="button" id="files-backdrop" class="files-backdrop" aria-label="关闭文件面板" hidden></button>
     <aside id="files-pane" class="files-pane" aria-label="文件与变更" hidden>
       <header class="files-header"><h2 id="files-root">文件</h2><button type="button" id="refresh-files" class="icon-button" aria-label="刷新文件与变更" title="刷新">↻</button><button type="button" id="toggle-file-tree" class="icon-button" aria-label="显示或隐藏文件树" aria-expanded="true" title="显示或隐藏文件树">☷</button><button type="button" id="close-files" class="icon-button" aria-label="关闭文件面板">×</button></header>

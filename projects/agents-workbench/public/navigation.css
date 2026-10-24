@@ -34,7 +34,7 @@
   --blue:#8ab4e8
 }
 body,.main { background:var(--surface); color:var(--text) }
-.skills-open #files-pane,.skills-open #files-backdrop { display:none!important }
+.management-open #files-pane,.management-open #files-backdrop { display:none!important }
 .sidebar { width:clamp(240px,var(--sidebar-width),calc(100vw - 320px)); flex-basis:clamp(240px,var(--sidebar-width),calc(100vw - 320px)); padding:20px 10px 12px; background:var(--surface-muted); border-color:var(--line); position:relative }
 .brand { gap:9px; padding:0 8px 19px }
 .brand strong { font-size:15px; letter-spacing:.3px }

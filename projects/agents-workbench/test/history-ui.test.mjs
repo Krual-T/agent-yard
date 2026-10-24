@@ -73,7 +73,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
-    readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, innerWidth: 1440,
+    readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, pluginsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
@@ -139,10 +139,10 @@ function connectReadState(h) {
   return { writes, reconciled };
 }
 
-test('skills hide the previous transcript from native read-state visibility and pause history polling', async () => {
+for (const page of ['skills', 'plugins']) test(`${page} hide the previous transcript from native read-state visibility and pause history polling`, async () => {
   const h = harness();
-  let skillsOpen = true;
-  h.context.skillsPage = { isOpen: () => skillsOpen };
+  let open = true;
+  h.context[`${page}Page`] = { isOpen: () => open };
   h.context.selectedId = 'background';
   h.context.state = createThreadState('background');
   h.context.state.thread = { id: 'background', liveUpdates: false, status: { type: 'active' } };
@@ -157,7 +157,7 @@ test('skills hide the previous transcript from native read-state visibility and 
   assert.equal(writes.length, 0);
   h.context.syncHistoryRefresh();
   assert.equal(h.scheduled(2500).length, 0);
-  skillsOpen = false;
+  open = false;
   h.context.readStateController.contextChanged();
   await tick();
   assert.equal(h.context.visibleThreadId(), 'background');
@@ -185,10 +185,10 @@ test('Try now replaces the current project home draft while retaining the runnin
   assert.deepEqual(h.calls, [], 'prefill creates no native thread or turn');
 });
 
-test('restoring a conversation behind the skills route keeps that route visible without consuming unread', async () => {
+for (const page of ['skills', 'plugins']) test(`restoring a conversation behind the ${page} route keeps that route visible without consuming unread`, async () => {
   const h = harness();
   let open = true;
-  h.context.skillsPage = { isOpen: () => open, close: () => { open = false; } };
+  h.context[`${page}Page`] = { isOpen: () => open, close: () => { open = false; } };
   const { writes } = connectReadState(h);
   const readState = { revision: 'initial-skills-route', firstUnread: { type: 'threadStart' } };
   h.context.respond = async () => ({ thread: { id: 'saved', cwd: '/projects/A', readState }, readState,
@@ -205,10 +205,10 @@ test('restoring a conversation behind the skills route keeps that route visible 
   assert.equal(writes.length, 1);
 });
 
-test('an external archive updates the hidden conversation selection while keeping the skills page open', () => {
+for (const page of ['skills', 'plugins']) test(`an external archive updates the hidden conversation selection while keeping the ${page} page open`, () => {
   const h = harness();
   let open = true;
-  h.context.skillsPage = { isOpen: () => open, close: () => { open = false; } };
+  h.context[`${page}Page`] = { isOpen: () => open, close: () => { open = false; } };
   h.context.selectedId = 'archived';
   h.context.state = createThreadState('archived');
   h.context.state.thread = { id: 'archived', cwd: '/projects/A' };
@@ -237,6 +237,16 @@ test('skills invalidation reaches the independent page before thread filtering',
   h.event('skills/changed', {});
   assert.equal(received.length, 1);
   assert.equal(received[0].method, 'skills/changed');
+  assert.deepEqual(h.calls, []);
+});
+
+test('plugin and skill invalidation reach plugin management before thread filtering', () => {
+  const h = harness(), received = [];
+  h.context.pluginsPage = { isOpen: () => true, handleEvent: event => received.push(event) };
+  h.context.connectEvents();
+  h.event('workbench/plugins/changed', {});
+  h.event('skills/changed', {});
+  assert.deepEqual(received.map(event => event.method), ['workbench/plugins/changed', 'skills/changed']);
   assert.deepEqual(h.calls, []);
 });
 

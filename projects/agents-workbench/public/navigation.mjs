@@ -20,6 +20,7 @@ const paths = {
   clear: '<path d="m4 12 8-8 8 8-8 8H8ZM8 16l8-8M12 20h9"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
   skills: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/>',
+  plugins: '<path d="M14 3h-4v4H7a3 3 0 1 0-4 4v7h7a3 3 0 1 0 4 4h7v-7a3 3 0 1 0-4-4h-3Z"/>',
 };
 
 function icon(name) {
@@ -127,7 +128,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   function row(thread, { search = false } = {}) {
-    const selected = !context().skillsOpen && thread.id === context().selectedId;
+    const selected = !context().managementOpen && thread.id === context().selectedId;
     const container = node('div', `thread-row${selected ? ' selected' : ''}${unread(thread) ? ' unread' : ''}`);
     const button = node('button', 'thread-entry');
     button.type = 'button';
@@ -390,7 +391,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       });
       header.append(expand);
       if (group.path) {
-        const selected = !current.skillsOpen && !current.selectedId && current.selectedProject === group.path;
+        const selected = !current.managementOpen && !current.selectedId && current.selectedProject === group.path;
         const button = node('button', `project-entry${selected ? ' selected' : ''}`);
         button.type = 'button'; button.dataset.projectPath = group.path; button.title = group.path;
         button.append(icon(group.isDefault ? 'home' : 'folder'), node('strong', '', group.name));

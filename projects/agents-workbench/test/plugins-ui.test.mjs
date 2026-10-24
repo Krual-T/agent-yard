@@ -1,0 +1,298 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { skillDisplayName, skillDescription } from '../public/skills.mjs';
+import { pluginDisplayName, normalizePluginSearch, visiblePlugins, pluginDisabledReason, pluginSchedule } from '../public/plugins.mjs';
+
+const source = (await readFile(new URL('../public/plugins.mjs', import.meta.url), 'utf8')).replace(/^import .+;\n/, '').replaceAll('export function ', 'function ');
+const tick = () => new Promise(resolve => setImmediate(resolve));
+function deferred() { let resolve, reject; const promise = new Promise((done, fail) => { resolve = done; reject = fail; }); return { promise, resolve, reject }; }
+const plugin = (name = 'imagegen', fields = {}) => ({ key: `remote-${name}`, selector: { id: `${name}@local`, marketplaceName: 'local', marketplacePath: '/plugins/local' }, name, displayName: null, description: `Description of ${name}`, keywords: [], enabled: true, installedAt: null, version: '1.0.0', localVersion: null, sourceType: 'local', availability: 'AVAILABLE', disabledReason: null, marketplaceDisplayName: 'Local plugins', developerName: null, brandColor: null, icons: [], capabilities: { canEnable: true, enableDisabledReason: null }, ...fields });
+const inventory = (plugins = [plugin()], fields = {}) => ({ plugins, marketplaces: [{ name: 'local', path: '/plugins/local', displayName: 'Local plugins' }], marketplaceLoadErrors: [], scopeErrors: [], ...fields });
+const details = (item, fields = {}) => ({ plugin: item, description: `# ${item.name}\n\nPlugin introduction.`, skills: [], apps: [], mcpServers: [], hooks: [], scheduledTasks: null, ...fields });
+
+function harness({ data = inventory(), initial = {}, detailFields = {} } = {}) {
+  const calls = [], visibility = [], notices = [], rendered = [], documentListeners = new Map(), themeObservers = [], themeListeners = [];
+  const current = { cwds: ['/default', '/projects/A', '/projects/B'], connected: true, supported: true, generation: 1, ...initial };
+  const matches = (element, selector) => {
+    if (selector.startsWith('.')) return element.className.split(' ').includes(selector.slice(1));
+    if (selector.startsWith('#')) return element.id === selector.slice(1);
+    const attribute = selector.match(/^\[([^=\]^]+)(\^?=)?(?:"([^"]*)")?\]$/);
+    if (attribute) {
+      const name = attribute[1], value = name.startsWith('data-') ? element.dataset[name.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase())] : element.getAttribute(name);
+      return attribute[2] === '^=' ? value?.startsWith(attribute[3]) : attribute[2] ? value === attribute[3] : value !== undefined && value !== null;
+    }
+    return element.tagName.toLowerCase() === selector;
+  };
+  class Element {
+    constructor(tag = 'div') {
+      this.tagName = tag.toUpperCase(); this.children = []; this.parentElement = null; this.listeners = new Map(); this.attributes = new Map(); this.dataset = {}; this.className = ''; this._text = ''; this.hidden = false; this.disabled = false; this.value = ''; this.inert = false; this.scrollTop = 0;
+      this.classList = { contains: name => this.className.split(' ').includes(name), toggle: (name, force) => { const names = new Set(this.className.split(' ').filter(Boolean)), enabled = force ?? !names.has(name); if (enabled) names.add(name); else names.delete(name); this.className = [...names].join(' '); return enabled; } };
+    }
+    get textContent() { return this._text + this.children.map(child => child.textContent).join(''); }
+    set textContent(value) { this._text = String(value ?? ''); this.children.forEach(child => { child.parentElement = null; }); this.children = []; }
+    get isConnected() { return this === document.body || Boolean(this.parentElement?.isConnected); }
+    append(...children) { for (const child of children) { child.remove(); child.parentElement = this; this.children.push(child); } }
+    replaceChildren(...children) { this.children.forEach(child => { child.parentElement = null; }); this.children = []; this._text = ''; this.append(...children); }
+    remove() { if (this.parentElement) { this.parentElement.children = this.parentElement.children.filter(child => child !== this); this.parentElement = null; } }
+    setAttribute(name, value) { this.attributes.set(name, String(value)); }
+    getAttribute(name) { return this.attributes.get(name) ?? null; }
+    removeAttribute(name) { this.attributes.delete(name); }
+    addEventListener(name, listener) { if (!this.listeners.has(name)) this.listeners.set(name, []); this.listeners.get(name).push(listener); }
+    emit(name, props = {}) {
+      const event = { target: this, key: '', preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; }, ...props };
+      let target = this;
+      while (target) { for (const listener of target.listeners.get(name) || []) listener(event); if (event.stopped) break; target = target.parentElement; }
+      return event;
+    }
+    click() { if (!this.disabled) this.emit('click'); }
+    querySelectorAll(selector) { return this.children.flatMap(child => [...(matches(child, selector) ? [child] : []), ...child.querySelectorAll(selector)]); }
+    querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+    closest(selector) { return selector.split(',').some(part => matches(this, part)) ? this : this.parentElement?.closest(selector); }
+    focus() { document.activeElement = this; }
+    select() { this.selectionStart = 0; this.selectionEnd = this.value.length; }
+  }
+  const document = { body: new Element('body'), documentElement: new Element('html'), activeElement: null, createElement: tag => new Element(tag), addEventListener: (name, listener) => { if (!documentListeners.has(name)) documentListeners.set(name, []); documentListeners.get(name).push(listener); } };
+  document.documentElement.dataset.theme = 'light';
+  const themeMedia = { matches: false, addEventListener: (name, listener) => themeListeners.push(listener) };
+  const elements = new Map(['plugins-page', 'open-plugins', 'open-menu', 'prompt', 'other-control'].map(id => { const element = new Element(id === 'plugins-page' ? 'main' : id === 'prompt' ? 'textarea' : 'button'); element.id = id; document.body.append(element); return [id, element]; }));
+  const $ = id => elements.get(id) || document.body.querySelector(`#${id}`);
+  let server = structuredClone(data), respond;
+  const normal = async (path, options = {}) => {
+    const url = new URL(path, 'http://workbench.test');
+    if (url.pathname === '/api/plugins/enabled') {
+      const item = server.plugins.find(item => JSON.stringify(item.selector) === JSON.stringify(options.body.selector));
+      if (!item) throw Object.assign(new Error('Plugin not found'), { code: 'PLUGIN_NOT_FOUND' });
+      item.enabled = options.body.enabled;
+      return { status: 'ok', effectiveEnabled: item.enabled, skillsReloaded: true };
+    }
+    if (url.pathname === '/api/plugins/detail') {
+      const item = server.plugins.find(item => item.selector.id === url.searchParams.get('id') && item.selector.marketplaceName === url.searchParams.get('marketplaceName') && (item.selector.marketplacePath ?? '') === url.searchParams.get('marketplacePath'));
+      if (!item) throw new Error('Plugin not found');
+      return structuredClone(details(item, detailFields));
+    }
+    if (url.pathname === '/api/plugins') return structuredClone(server);
+    throw new Error(`Unexpected request: ${path}`);
+  };
+  respond = normal;
+  const sandbox = { document, URLSearchParams, AbortController, skillDisplayName, skillDescription, matchMedia: () => themeMedia, MutationObserver: class { constructor(callback) { themeObservers.push(callback); } observe() {} }, $, api: (path, options) => { calls.push({ path, ...options }); return respond(path, options); }, context: () => current, renderMarkdown: (element, raw) => { rendered.push(raw); element.textContent = `rendered:${raw}`; }, onVisibilityChange: value => visibility.push(value), showNotice: message => notices.push(message) };
+  vm.createContext(sandbox); vm.runInContext(source, sandbox);
+  const page = vm.runInContext('createPluginsPage({ $, api, context, renderMarkdown, onVisibilityChange, showNotice })', sandbox);
+  const flush = async () => { for (let i = 0; i < 6; i++) await tick(); };
+  const rows = () => $('plugins-results').querySelectorAll('.plugins-row');
+  const row = (key = 'remote-imagegen') => rows().find(row => row.dataset.pluginKey === key);
+  const openPlugin = async (key = 'remote-imagegen') => { assert.ok(row(key), `row ${key}`); row(key).querySelector('.plugins-row-open').click(); await flush(); };
+  const url = call => new URL(call.path, 'http://test');
+  return { page, current, $, document, calls, visibility, notices, rendered, normal, flush, rows, row, openPlugin, respond: callback => { respond = callback; }, setData: value => { server = structuredClone(value); }, getData: () => server,
+    readCalls: () => calls.filter(call => url(call).pathname === '/api/plugins'), detailCalls: () => calls.filter(call => url(call).pathname === '/api/plugins/detail'), writeCalls: () => calls.filter(call => call.path === '/api/plugins/enabled'),
+    documentEvent: (name, event) => { for (const listener of documentListeners.get(name) || []) listener(event); },
+    theme: value => { document.documentElement.dataset.theme = value; for (const observer of themeObservers) observer(); }, systemTheme: dark => { themeMedia.matches = dark; for (const listener of themeListeners) listener(); },
+  };
+}
+
+test('installed ordering, native search normalization and exact marketplace filtering use row identity', () => {
+  const first = plugin('first', { installedAt: 9, description: 'unsearchable magic', keywords: ['image-tools'] });
+  const sameName = plugin('first', { key: 'other-id', installedAt: 9, selector: { id: 'other', marketplaceName: 'remote', marketplacePath: null }, displayName: 'Another Name' });
+  const zero = plugin('zero'), recent = plugin('recent', { installedAt: 20 });
+  assert.deepEqual(visiblePlugins([zero, first, sameName, recent]).map(item => item.key), ['remote-recent', 'remote-first', 'other-id', 'remote-zero']);
+  assert.deepEqual(visiblePlugins([first, sameName], 'IMAGE__TOOLS').map(item => item.key), [first.key]);
+  assert.equal(visiblePlugins([first], 'unsearchable magic').length, 0);
+  assert.deepEqual(visiblePlugins([first, sameName], 'first', JSON.stringify(['remote', null])).map(item => item.key), ['other-id']);
+  assert.equal(normalizePluginSearch('  Héllo / WORLD__42  '), 'h llo world 42');
+  assert.equal(pluginDisplayName(plugin('openai-api')), 'OpenAI API');
+});
+
+test('page is lazy, supports offline routing, passes every root and preserves navigation focus', async () => {
+  const h = harness({ initial: { connected: false, supported: false, cwds: ['/default', '/projects/A', '/default', '/projects/B'] } });
+  assert.equal(h.calls.length, 0); assert.equal(h.$('plugins-page').hidden, true); assert.equal(h.$('plugins-page').inert, true);
+  await h.page.open(); assert.equal(h.$('plugins-page').hidden, false); assert.equal(h.$('plugins-page').inert, false); assert.match(h.$('plugins-status').textContent, /连接已断开/); assert.equal(h.calls.length, 0);
+  assert.equal(h.$('open-plugins').disabled, true); assert.equal(h.$('open-plugins').getAttribute('aria-current'), 'page');
+  h.current.connected = true; await h.page.syncContext(); assert.match(h.$('plugins-status').textContent, /不支持插件管理/); assert.equal(h.calls.length, 0);
+  h.current.supported = true; await h.page.syncContext(); assert.equal(h.readCalls().length, 1);
+  assert.deepEqual(new URL(h.readCalls()[0].path, 'http://test').searchParams.getAll('cwd'), ['/default', '/projects/A', '/projects/B']);
+  assert.equal(new URL(h.readCalls()[0].path, 'http://test').searchParams.has('forceRefetch'), false);
+  await h.page.open(); assert.equal(h.readCalls().length, 1);
+  h.$('other-control').focus(); h.page.close({ focus: false }); assert.equal(h.document.activeElement, h.$('other-control'));
+  assert.equal(h.$('open-plugins').getAttribute('aria-current'), null); assert.equal(h.$('plugins-page').inert, true);
+  await h.page.open(); h.$('plugins-back').click(); assert.equal(h.document.activeElement, h.$('prompt')); assert.deepEqual(h.visibility, [true, false, true, false]);
+});
+
+test('search and marketplace intersect and detail back retains filters, scroll and focus', async () => {
+  const other = plugin('image-other', { key: 'other', selector: { id: 'other', marketplaceName: 'remote', marketplacePath: null } });
+  const h = harness({ data: inventory([plugin(), other], { marketplaces: [{ name: 'local', path: '/plugins/local', displayName: 'Same label' }, { name: 'remote', path: null, displayName: 'Same label' }] }) });
+  await h.page.open(); h.$('plugins-search').value = 'image'; h.$('plugins-search').emit('input'); h.$('plugins-marketplace').value = JSON.stringify(['remote', null]); h.$('plugins-marketplace').emit('change');
+  assert.deepEqual(h.rows().map(row => row.dataset.pluginKey), ['other']);
+  h.$('plugins-page').scrollTop = 237; await h.openPlugin('other');
+  assert.equal(h.$('plugins-overview').inert, true); assert.equal(h.$('plugins-detail').hidden, false); assert.equal(h.$('plugins-page').getAttribute('aria-labelledby'), 'plugins-detail-title');
+  const url = new URL(h.detailCalls()[0].path, 'http://test'); assert.equal(url.searchParams.get('marketplacePath'), ''); assert.equal(url.searchParams.get('id'), 'other'); assert.equal(url.searchParams.get('marketplaceName'), 'remote');
+  assert.deepEqual(url.searchParams.getAll('cwd'), ['/default', '/projects/A', '/projects/B']);
+  h.$('plugins-detail-back').click(); assert.equal(h.$('plugins-page').scrollTop, 237); assert.equal(h.$('plugins-search').value, 'image'); assert.equal(h.$('plugins-marketplace').value, JSON.stringify(['remote', null])); assert.equal(h.document.activeElement, h.row('other').querySelector('.plugins-row-open'));
+  h.$('plugins-search').value = 'no-match'; h.$('plugins-search').emit('input'); assert.match(h.$('plugins-results').textContent, /没有找到匹配/);
+});
+
+test('detail shows only real nonempty capabilities, safe description and scheduled metadata without prompt', async () => {
+  const h = harness({ detailFields: { description: '<script>bad()</script>\n\n**Description**', skills: [{ name: 'openai-api', description: 'fallback', enabled: false, interface: { displayName: 'API Skill', shortDescription: 'API work' } }], apps: [{ id: 'app', name: 'Calendar', description: 'Events', category: 'productivity' }], mcpServers: ['calendar'], hooks: [{ key: 'hook-1', eventName: 'SessionStart', command: 'secret command' }], scheduledTasks: [{ key: 'daily', name: 'Review', prompt: 'secret prompt', schedule: { type: 'weekly', days: ['MO', 'FR'], time: '09:00' } }] } });
+  await h.page.open(); await h.openPlugin();
+  assert.deepEqual(h.rendered, ['<script>bad()</script>\n\n**Description**']);
+  assert.deepEqual(h.$('plugins-capabilities').children.map(section => section.dataset.pluginCapability), ['skills', 'apps', 'mcpServers', 'hooks', 'scheduledTasks']);
+  const text = h.$('plugins-capabilities').textContent; assert.match(text, /API Skill/); assert.match(text, /API work/); assert.match(text, /已停用/); assert.match(text, /Calendar/); assert.match(text, /周一、周五 09:00/); assert.doesNotMatch(text, /secret|已连接|已认证|试用|复制/);
+  assert.equal(h.$('plugins-capabilities').querySelectorAll('button').length, 0);
+  const empty = harness(); await empty.page.open(); await empty.openPlugin(); assert.equal(empty.$('plugins-capabilities').children.length, 0);
+  assert.equal(pluginSchedule({ type: 'hourly', intervalHours: 3, days: ['TU'] }), '周二，每 3 小时'); assert.equal(pluginSchedule({ type: 'daily', time: '08:00' }), '每天 08:00'); assert.equal(pluginSchedule({ type: 'weekdays', time: '10:00' }), '工作日 10:00');
+});
+
+test('server capability reasons disable actions while every plugin detail remains readable', async () => {
+  const reasons = ['admin', 'unavailable', 'host_sync_required', 'remote_service_required', 'unsupported_source', 'unsupported_identity', 'future_reason'];
+  const h = harness({ data: inventory(reasons.map(reason => plugin(reason, { disabledReason: reason === 'admin' ? 'Managed by policy' : null, capabilities: { canEnable: false, enableDisabledReason: reason } }))) });
+  await h.page.open();
+  for (const reason of reasons) { const item = h.row(`remote-${reason}`); assert.equal(item.querySelector('.plugins-toggle').disabled, true); await h.openPlugin(`remote-${reason}`); assert.equal(h.$('plugins-enabled').disabled, true); assert.notEqual(h.$('plugins-detail-source').textContent, undefined); h.$('plugins-detail-back').click(); }
+  assert.equal(h.writeCalls().length, 0); assert.equal(h.detailCalls().length, reasons.length);
+  assert.match(pluginDisabledReason(h.getData().plugins[0]), /Managed by policy/); assert.match(pluginDisabledReason(h.getData().plugins[2]), /桌面宿主同步/); assert.match(pluginDisabledReason(h.getData().plugins.at(-1)), /Codex App/);
+});
+
+test('row switches are siblings of detail buttons and use canonical keys with complete native selectors', async () => {
+  const item = plugin('name', { key: 'canonical', selector: { id: 'native-id', marketplaceName: 'market', marketplacePath: null }, sourceType: 'npm' });
+  const h = harness({ data: inventory([item]) }); await h.page.open();
+  const row = h.row('canonical'), open = row.querySelector('.plugins-row-open'), toggle = row.querySelector('.plugins-toggle'); assert.equal(open.parentElement, toggle.parentElement); assert.equal(open.querySelector('button'), null);
+  toggle.focus(); toggle.click(); await h.flush();
+  assert.equal(h.$('plugins-detail').hidden, true); assert.equal(h.detailCalls().length, 0); assert.equal(h.writeCalls().length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writeCalls()[0].body)), { cwds: ['/default', '/projects/A', '/projects/B'], selector: item.selector, enabled: false });
+  assert.equal(h.row('canonical').querySelector('.plugins-toggle').getAttribute('aria-checked'), 'false'); assert.equal(h.document.activeElement, h.row('canonical').querySelector('.plugins-toggle'));
+  assert.equal(h.readCalls().length, 2); assert.match(h.$('plugins-write-notices').textContent, /当前已停用/);
+});
+
+test('opening a detail adopts its freshly read effective state and capability without completing write reconciliation', async () => {
+  const h = harness(); await h.page.open();
+  h.getData().plugins[0].enabled = false;
+  h.getData().plugins[0].capabilities = { canEnable: false, enableDisabledReason: 'host_sync_required' };
+  await h.openPlugin();
+  assert.equal(h.$('plugins-enabled').getAttribute('aria-checked'), 'false'); assert.equal(h.$('plugins-enabled').disabled, true); assert.match(h.$('plugins-detail').textContent, /桌面宿主同步/);
+  h.$('plugins-detail-back').click(); assert.equal(h.row().querySelector('.plugins-toggle').getAttribute('aria-checked'), 'false'); assert.equal(h.row().querySelector('.plugins-toggle').disabled, true);
+  const locked = harness(); await locked.page.open(); await locked.openPlugin();
+  locked.respond((path, options) => path === '/api/plugins/enabled' ? Promise.reject(Object.assign(new Error('unknown result'), { uncertain: true })) : path.startsWith('/api/plugins?') ? Promise.reject(new Error('read unavailable')) : locked.normal(path, options));
+  locked.$('plugins-enabled').click(); await locked.flush(); assert.equal(locked.$('plugins-enabled').disabled, true);
+  locked.getData().plugins[0].enabled = false; locked.$('plugins-detail-back').click(); await locked.openPlugin();
+  assert.equal(locked.$('plugins-enabled').getAttribute('aria-checked'), 'false'); assert.equal(locked.$('plugins-enabled').disabled, true); assert.match(locked.$('plugins-write-notices').textContent, /尚未确认/);
+});
+
+test('success, overridden values, ineffective writes and failed skill reload show actual post-receipt state', async () => {
+  for (const receipt of [{ status: 'ok', effectiveEnabled: false, skillsReloaded: true }, { status: 'okOverridden', effectiveEnabled: false, skillsReloaded: true }, { status: 'ok', effectiveEnabled: true, skillsReloaded: true }, { status: 'okOverridden', effectiveEnabled: true, skillsReloaded: false }]) {
+    const h = harness(); await h.page.open(); await h.openPlugin();
+    h.respond((path, options) => { if (path === '/api/plugins/enabled') { h.getData().plugins[0].enabled = receipt.effectiveEnabled; return Promise.resolve(receipt); } return h.normal(path, options); });
+    h.$('plugins-enabled').click(); await h.flush();
+    assert.equal(h.writeCalls().length, 1); assert.equal(h.readCalls().length, 2); assert.equal(h.$('plugins-enabled').getAttribute('aria-checked'), String(receipt.effectiveEnabled)); assert.equal(h.$('plugins-enabled').disabled, false);
+    const text = h.$('plugins-write-notices').textContent;
+    if (receipt.status === 'okOverridden') assert.match(text, /受到其他配置覆盖/);
+    else if (receipt.effectiveEnabled) assert.match(text, /未生效/);
+    if (!receipt.skillsReloaded) assert.match(text, /插件状态已核对，技能刷新失败/);
+  }
+});
+
+test('a later external state refresh clears an old completed-write notice instead of reporting a stale current value', async () => {
+  const h = harness(); await h.page.open(); h.row().querySelector('.plugins-toggle').click(); await h.flush();
+  assert.match(h.$('plugins-write-notices').textContent, /当前已停用/);
+  h.getData().plugins[0].enabled = true; h.page.handleEvent({ method: 'workbench/plugins/changed' }); await h.flush();
+  assert.equal(h.row().querySelector('.plugins-toggle').getAttribute('aria-checked'), 'true'); assert.equal(h.$('plugins-write-notices').hidden, true);
+});
+
+test('every failed or invalid write only reconciles by reading, stays locked on read failure, and can be refreshed', async () => {
+  for (const failure of [Object.assign(new Error('timeout'), { uncertain: true }), Object.assign(new Error('stale'), { code: 'PLUGINS_STALE', uncertain: true }), Object.assign(new Error('configuration rejected'), { code: 'PLUGIN_CONFIG_WRITE_REJECTED', uncertain: false }), null]) {
+    const h = harness(); await h.page.open(); await h.openPlugin();
+    h.respond((path, options) => path === '/api/plugins/enabled' ? failure ? Promise.reject(failure) : Promise.resolve({ status: 'unknown', effectiveEnabled: false }) : path.startsWith('/api/plugins?') ? Promise.reject(new Error('read unavailable')) : h.normal(path, options));
+    h.$('plugins-enabled').click(); await h.flush();
+    assert.equal(h.writeCalls().length, 1); assert.equal(h.readCalls().length, 2); assert.equal(h.$('plugins-enabled').disabled, true); assert.match(h.$('plugins-write-notices').textContent, /刷新状态/); assert.match(h.$('plugins-status').textContent, /read unavailable/);
+    h.respond(h.normal); h.$('plugins-write-notices').querySelector('.plugins-reconcile').click(); await h.flush();
+    assert.equal(h.writeCalls().length, 1); assert.equal(h.readCalls().length, 3); assert.equal(h.$('plugins-enabled').disabled, false); assert.equal(h.$('plugins-write-notices').querySelector('.plugins-reconcile'), null);
+    if (failure?.uncertain === false) assert.match(h.$('plugins-write-notices').textContent, /configuration rejected/);
+  }
+});
+
+test('a list triggered by early SSE cannot clear uncertainty from a later HTTP receipt', async () => {
+  const h = harness(); await h.page.open(); await h.openPlugin();
+  const writing = deferred(), reading = deferred(), reconciliation = deferred(); let reads = 0;
+  h.respond((path, options) => path === '/api/plugins/enabled' ? writing.promise : path.startsWith('/api/plugins?') ? ++reads === 1 ? reading.promise : reconciliation.promise : h.normal(path, options));
+  h.$('plugins-enabled').click(); assert.equal(h.page.handleEvent({ method: 'workbench/plugins/changed', params: {} }), true);
+  writing.reject(Object.assign(new Error('lost receipt'), { uncertain: true })); await h.flush();
+  reading.resolve(structuredClone(h.getData())); await h.flush();
+  assert.equal(h.readCalls().length, 3); assert.equal(h.$('plugins-enabled').disabled, true); assert.match(h.$('plugins-write-notices').textContent, /尚未确认/); assert.equal(h.writeCalls().length, 1);
+  reconciliation.resolve(structuredClone(h.getData())); await h.flush(); assert.equal(h.$('plugins-enabled').disabled, false); assert.match(h.$('plugins-write-notices').textContent, /状态已刷新|未生效/);
+});
+
+test('notification bursts share one in-flight list and one trailing read without committing invalidated results', async () => {
+  const h = harness(), first = deferred(), trailing = deferred(); let reads = 0;
+  h.respond((path, options) => path.startsWith('/api/plugins?') ? ++reads === 1 ? first.promise : trailing.promise : h.normal(path, options));
+  const opening = h.page.open();
+  for (let index = 0; index < 12; index++) h.page.handleEvent({ method: index % 2 ? 'skills/changed' : 'workbench/plugins/changed', params: {} });
+  assert.equal(h.readCalls().length, 1); assert.equal(h.readCalls()[0].signal.aborted, false); assert.equal(h.page.handleEvent({ method: 'workbench/plugins-changed' }), false);
+  first.resolve(inventory([plugin('old')])); await h.flush(); assert.equal(h.readCalls().length, 2); assert.equal(h.rows().length, 0);
+  trailing.resolve(inventory([plugin('new')])); await opening; await h.flush(); assert.deepEqual(h.rows().map(row => row.dataset.pluginKey), ['remote-new']); assert.equal(h.readCalls().length, 2);
+});
+
+test('closing and reopening preserves a pending write, and late closed-page receipts only request fresh reads', async () => {
+  const h = harness(); await h.page.open(); await h.openPlugin(); const pending = deferred();
+  h.respond((path, options) => path === '/api/plugins/enabled' ? pending.promise : h.normal(path, options));
+  h.$('plugins-enabled').click(); h.$('plugins-enabled').click(); h.page.close({ focus: false }); await h.page.open(); await h.openPlugin();
+  assert.equal(h.$('plugins-enabled').disabled, true); assert.equal(h.writeCalls().length, 1); assert.equal(h.writeCalls()[0].signal, undefined);
+  h.page.close({ focus: false }); pending.resolve({ status: 'ok', effectiveEnabled: false, skillsReloaded: true }); await h.flush();
+  assert.equal(h.writeCalls().length, 1); assert.equal(h.notices.length, 1);
+  h.getData().plugins[0].enabled = false; await h.page.open(); await h.openPlugin(); assert.equal(h.$('plugins-enabled').disabled, false); assert.equal(h.$('plugins-enabled').getAttribute('aria-checked'), 'false'); assert.equal(h.writeCalls().length, 1);
+});
+
+test('generation and root changes cancel reads, isolate old results and keep writes single-shot', async () => {
+  const h = harness(), old = deferred(), fresh = deferred(); let reads = 0;
+  h.respond((path, options) => path.startsWith('/api/plugins?') ? ++reads === 1 ? old.promise : fresh.promise : h.normal(path, options));
+  const opening = h.page.open(); h.current.generation = 2; h.current.cwds = ['/new-root']; const syncing = h.page.syncContext();
+  assert.equal(h.readCalls()[0].signal.aborted, true); assert.deepEqual(new URL(h.readCalls()[1].path, 'http://test').searchParams.getAll('cwd'), ['/new-root']);
+  old.resolve(inventory([plugin('old')])); await opening; await h.flush(); assert.equal(h.rows().length, 0);
+  fresh.resolve(inventory([plugin('fresh')])); await syncing; assert.deepEqual(h.rows().map(row => row.dataset.pluginKey), ['remote-fresh']);
+  h.setData(inventory([plugin('fresh')])); h.respond(h.normal); await h.openPlugin('remote-fresh'); const writing = deferred(); h.respond((path, options) => path === '/api/plugins/enabled' ? writing.promise : h.normal(path, options));
+  h.$('plugins-enabled').click(); h.current.generation = 3; await h.page.syncContext(); await h.openPlugin('remote-fresh'); assert.equal(h.$('plugins-enabled').disabled, true);
+  writing.resolve({ status: 'ok', effectiveEnabled: false, skillsReloaded: true }); await h.flush(); assert.equal(h.writeCalls().length, 1); assert.equal(h.$('plugins-enabled').disabled, false);
+});
+
+test('detail requests coalesce invalidations and stale responses cannot populate a new selection', async () => {
+  const h = harness({ data: inventory([plugin(), plugin('other')]) }); await h.page.open();
+  const first = deferred(), trailing = deferred(); let reads = 0;
+  h.respond((path, options) => path.startsWith('/api/plugins/detail?') ? ++reads === 1 ? first.promise : trailing.promise : h.normal(path, options));
+  h.row().querySelector('.plugins-row-open').click();
+  for (let index = 0; index < 6; index++) h.page.handleEvent({ method: 'skills/changed' });
+  await h.flush(); assert.equal(h.detailCalls().length, 1); assert.equal(h.detailCalls()[0].signal.aborted, false);
+  first.resolve(details(plugin(), { description: 'stale description' })); await h.flush(); assert.equal(h.detailCalls().length, 2); assert.equal(h.$('plugins-description').textContent, '');
+  trailing.resolve(details(plugin(), { description: 'fresh description' })); await h.flush(); assert.equal(h.$('plugins-description').textContent, 'rendered:fresh description');
+  const delayed = deferred(); h.respond((path, options) => path.startsWith('/api/plugins/detail?') ? delayed.promise : h.normal(path, options)); h.$('plugins-detail-back').click(); h.row('remote-other').querySelector('.plugins-row-open').click(); h.$('plugins-detail-back').click();
+  h.respond(h.normal); await h.openPlugin(); delayed.resolve(details(plugin('other'), { description: 'wrong selection' })); await h.flush(); assert.equal(h.$('plugins-detail-title').textContent, 'Imagegen'); assert.doesNotMatch(h.$('plugins-description').textContent, /wrong selection/);
+});
+
+test('partial inventory errors, detail failures and empty inventory remain separate and recoverable', async () => {
+  const h = harness({ data: inventory([plugin()], { scopeErrors: [{ cwd: '/missing', message: 'Directory unavailable' }], marketplaceLoadErrors: [{ marketplacePath: '/broken', message: 'Marketplace unavailable' }] }) });
+  h.respond((path, options) => path.startsWith('/api/plugins/detail?') ? Promise.reject(new Error('detail unavailable')) : h.normal(path, options));
+  await h.page.open(); assert.equal(h.rows().length, 1); assert.match(h.$('plugins-scan-errors').textContent, /Directory unavailable/); assert.match(h.$('plugins-scan-errors').textContent, /Marketplace unavailable/); assert.equal(h.$('plugins-status').textContent, '');
+  await h.openPlugin(); assert.match(h.$('plugins-detail-status').textContent, /detail unavailable/); assert.equal(h.$('plugins-enabled').disabled, false);
+  h.respond(h.normal); h.$('plugins-detail-status').querySelector('.plugins-detail-retry').click(); await h.flush(); assert.equal(h.$('plugins-detail-status').textContent, ''); assert.notEqual(h.$('plugins-description').textContent, '');
+  h.setData(inventory([])); h.$('plugins-detail-back').click(); h.$('plugins-refresh').click(); await h.flush(); assert.match(h.$('plugins-results').textContent, /暂无已安装/);
+});
+
+test('icons only use local plugin endpoints and image errors restore a letter fallback', async () => {
+  const h = harness({ data: inventory([plugin('imagegen', { icons: ['dark'] })]) }); await h.page.open(); await h.openPlugin();
+  const images = h.$('plugins-page').querySelectorAll('img'); assert.ok(images.length >= 2);
+  for (const image of images) { const url = new URL(image.src, 'http://test'); assert.equal(url.pathname, '/api/plugins/icon'); assert.equal(url.searchParams.get('variant'), 'dark'); assert.equal(url.searchParams.get('id'), 'imagegen@local'); assert.deepEqual(url.searchParams.getAll('cwd'), ['/default', '/projects/A', '/projects/B']); }
+  const image = images[0], fallback = image.parentElement.querySelector('.plugins-icon-fallback'); image.emit('load'); assert.equal(fallback.hidden, true); image.emit('error'); assert.equal(fallback.hidden, false); assert.equal(image.parentElement, null);
+});
+
+test('theme changes update only local icon variants, retaining focus and stale-image fallback isolation', async () => {
+  const h = harness({ data: inventory([plugin('imagegen', { icons: ['logo', 'dark'] })]) }); await h.page.open();
+  const open = h.row().querySelector('.plugins-row-open'); open.focus(); const original = h.row().querySelector('img'); assert.match(original.src, /variant=logo/);
+  h.theme('dark'); const dark = h.row().querySelector('img'); assert.match(dark.src, /variant=dark/); assert.equal(h.document.activeElement, open); assert.equal(open.isConnected, true); assert.equal(original.parentElement, null);
+  const fallback = dark.parentElement.querySelector('.plugins-icon-fallback'); original.emit('load'); assert.equal(fallback.hidden, false); dark.emit('load'); assert.equal(fallback.hidden, true);
+  h.theme('light'); assert.match(h.row().querySelector('img').src, /variant=logo/); h.systemTheme(true); assert.match(h.row().querySelector('img').src, /variant=logo/);
+  h.theme('system'); assert.match(h.row().querySelector('img').src, /variant=dark/); h.systemTheme(false); assert.match(h.row().querySelector('img').src, /variant=logo/); assert.equal(h.document.activeElement, open);
+});
+
+test('keyboard search, detail escape and collapsed navigation retain their focus targets', async () => {
+  const h = harness(); await h.page.open(); let menuClicks = 0; h.$('open-menu').addEventListener('click', () => menuClicks++); h.$('plugins-page').querySelector('.plugins-menu').click(); assert.equal(menuClicks, 1);
+  const find = { target: h.$('plugins-title'), key: 'f', ctrlKey: true, preventDefault() { this.defaultPrevented = true; } }; h.documentEvent('keydown', find); assert.equal(find.defaultPrevented, true); assert.equal(h.document.activeElement, h.$('plugins-search'));
+  h.$('plugins-search').emit('keydown', { key: 'ArrowDown' }); assert.equal(h.document.activeElement, h.row().querySelector('.plugins-row-open'));
+  h.$('plugins-search').emit('keydown', { key: 'Enter' }); await h.flush(); assert.equal(h.$('plugins-detail').hidden, false);
+  const escape = { key: 'Escape', preventDefault() { this.defaultPrevented = true; } }; h.documentEvent('keydown', escape); assert.equal(h.$('plugins-detail').hidden, true); assert.equal(h.document.activeElement, h.row().querySelector('.plugins-row-open'));
+});
