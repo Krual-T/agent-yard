@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；思考摘要、自动历史、项目置顶和 iPhone 布局已验证，主屏幕安装待服务更新与真机确认
+description: 持续对齐 Codex App；思考、历史、项目置顶及发送待确认保护已交付，手机主屏幕安装待服务更新与真机确认
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -93,6 +93,8 @@ sources:
 第二十二批修正思考摘要的数据合并和折叠：运行时显示去标题的摘要正文，后续活动开始后折叠，完成可展开，长正文限制 140px 内滚动。对话靠近顶部自动补历史和长回合活动，短首屏自动补到可滚范围，保留阅读位置，失败才显示重试。侧栏移除自动默认项目并保留旧会话，项目整组置顶持久保存并跨页面同步。统一钴蓝折面 A 图标，补 Safari 主屏幕资源、安全区、软键盘可视高度、窄屏及横屏布局，触屏 Enter 换行；修复输入聚焦滚走页头和紧凑侧栏菜单不可达。
 
 同批核实手机上的“暂未支持的请求”为内部 `codex_app.read_thread` / `list_threads`，工作台误将宿主工具操作列为人工待办并显示等待；已修正服务端分类，前端也过滤旧服务事件和快照，真实审批与提问继续保留。990 项全量测试通过，内置 Chromium 实操覆盖思考、自动分页与重试、项目置顶刷新、320px 输入和 390×380 紧凑面板；验收未执行真实模型或修改真实会话，临时资源已清理。截图接口超时，本批无截图视觉签收，真机 Safari/WebKit、主屏幕安装和软键盘尚待确认；原版 800px 预取、动画和 resumeState 正文门禁仍有差距，见 [PARITY.md](../../projects/agents-workbench/PARITY.md#思考历史加载与-iphone)。本批未重启共享服务，新增项目置顶接口和 PNG/manifest 响应需要服务更新；前端过滤随 main 静态文件刷新生效。
+
+第二十三批补齐每段对话的发送待确认保护：超时、断连或回执不完整时保留草稿并暂停该对话的新发送，按原生用户消息或排队项的精确标识只读核对，确认前不自动重发。执行计划和队列立即发送共用限制，停止及其他对话可继续。刷新恢复待确认状态，旧消息确认后保留刷新后的新草稿与附件。1,019 项全量测试通过；内置 Chromium 覆盖桌面、多页核对、原生先确认及 390px 手机刷新，真实 Codex 只读探针九页精确匹配成功。未请求真实模型、未修改真实会话；本批未重启共享 Node，新分页接口和后端回执校验待服务更新，截图及真机 Safari 仍未验收。原版 inactive/压缩恢复、发送偏好、两种 Resume 和编辑继续补齐，证据及边界见 [发送结果待确认](../../projects/agents-workbench/PARITY.md#发送结果待确认)。
 
 2026-10-24，手机访问修复已合入 `main` 并重启工作台 Node，启动时的源码提交为 `3985edd0`；入口、端口约定及验证边界见 [README 的手机访问说明](../../projects/agents-workbench/README.md#手机访问tailscale-https)。本阶段优先对齐消息控制、编辑和“钢琴键”导航，必须用 `reverse-engineer-anything` 追踪原版并复用已有逻辑；Git、自动化和远程能力暂时不实现。范围与剩余差距集中记录在 [PARITY.md](../../projects/agents-workbench/PARITY.md)。
 

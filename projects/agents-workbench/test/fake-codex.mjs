@@ -184,6 +184,12 @@ export async function createFakeCodex(root) {
         nextCursor: null, backwardsCursor: null,
       };
       case 'thread/items/list': {
+        if (!params.turnId) {
+          const entries = (threads.get(params.threadId)?.turns || []).flatMap(turn => turn.items.map(item => itemEntry(turn.id, item)));
+          if (params.sortDirection === 'desc') entries.reverse();
+          const offset = Number(params.cursor || 0), end = offset + (params.limit || 25);
+          return { data: entries.slice(offset, end), nextCursor: end < entries.length ? String(end) : null, backwardsCursor: null };
+        }
         const turn = threads.get(params.threadId)?.turns.find(turn => turn.id === params.turnId);
         const items = [...(turn?.items || [])];
         if (params.sortDirection === 'desc') items.reverse();

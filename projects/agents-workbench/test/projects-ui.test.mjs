@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createThreadState, activeTurn, groupThreads } from '../public/state.mjs';
+import { createSubmissions } from '../public/submissions.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -64,7 +65,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, pluginsPage: null,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
-    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, pageBusy: false,
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, pageBusy: false,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [{ id: 'A1', cwd: '/projects/A' }, { id: 'B1', cwd: '/projects/B' }, { id: 'old', cwd: '/old/path' }],
@@ -87,6 +88,11 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   };
   vm.createContext(context);
   vm.runInContext(uiCode, context);
+  context.submissions = createSubmissions({ api: context.api, context: () => ({ threadId: context.selectedId,
+    connected: context.status.connected && context.streamConnected, generation: 1,
+    supported: context.status.submissionReconciliationSupported === true, loading: context.loading || context.busy }),
+    storage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
+    onChange: () => context.updateControls() });
   const edit = text => { $('prompt').value = text; context.saveDraft(); };
   const send = () => vm.runInContext('send({ preventDefault() {} })', context);
   return { context, $, storage, calls, notices, edit, send };

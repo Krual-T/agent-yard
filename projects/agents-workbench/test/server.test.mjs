@@ -1229,6 +1229,106 @@ test('a slow approval body cannot approve a reused wire ID after reconnect', asy
   }
 });
 
+test('submission reconciliation pages across turns with fixed reads and no message content', async t => {
+  const h = await fixture(t);
+  const history = fixtureThread('receipt-history', h.workspace, { turns: [
+    fixtureTurn('first', [{ type: 'userMessage', id: 'accepted-user', clientId: 'pending-message', content: [{ type: 'text', text: 'private-user-canary' }] }]),
+    fixtureTurn('later', Array.from({ length: 37 }, (_, index) => commandItem(`command-${index}`, 'private-output-canary', h.workspace))),
+  ] });
+  h.fake.threads.set(history.id, history);
+  const before = h.fake.messages.length;
+  let cursor, response, pages = 0;
+  do {
+    const query = new URLSearchParams({ clientUserMessageId: 'pending-message', ...(cursor ? { cursor } : {}) });
+    response = await h.api(`/api/threads/${history.id}/submission?${query}`);
+    assert.equal(response.status, 200);
+    assert.equal(JSON.stringify(response.value).includes('private-'), false);
+    cursor = response.value.nextCursor; pages++;
+  } while (cursor);
+  assert.equal(pages, 8);
+  assert.deepEqual(response.value, { clientUserMessageId: 'pending-message', status: 'accepted', match: { turnId: 'first', itemId: 'accepted-user' }, nextCursor: null });
+  assert.ok(h.fake.calls('thread/items/list').every(call => call.params.limit === 5 && !Object.hasOwn(call.params, 'turnId') && call.params.sortDirection === 'desc'));
+  assert.ok(h.fake.messages.slice(before).filter(message => message.method).every(message => ['thread/read', 'thread/items/list'].includes(message.method)));
+});
+
+test('submission reconciliation keeps unknown on absence and supports archived main threads', async t => {
+  const h = await fixture(t);
+  const history = fixtureThread('archived-receipt', h.workspace, { turns: [fixtureTurn('turn', [
+    { type: 'userMessage', id: 'other-user', clientId: 'different', content: [{ type: 'text', text: 'same text' }] },
+    { type: 'userMessage', id: 'unidentified-user', content: [{ type: 'text', text: 'same text' }] },
+  ])] });
+  h.fake.threads.set(history.id, history); h.fake.archived.add(history.id);
+  const path = `/api/threads/${history.id}/submission?clientUserMessageId=pending-message`;
+  assert.deepEqual((await h.api(path)).value, { clientUserMessageId: 'pending-message', status: 'unknown', nextCursor: null });
+  history.turns[0].items.push({ type: 'userMessage', id: 'matched', clientId: 'pending-message', content: [] });
+  assert.equal((await h.api(path)).value.status, 'accepted');
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/readState/update').length, 0);
+});
+
+test('submission reconciliation rejects invalid queries and non-main threads', async t => {
+  const h = await fixture(t);
+  const main = fixtureThread('main-receipt', h.workspace);
+  h.fake.threads.set(main.id, main);
+  for (const query of ['', '?clientUserMessageId=', '?clientUserMessageId=a&clientUserMessageId=b', '?clientUserMessageId=a&limit=100', '?clientUserMessageId=a&cursor=']) {
+    assert.equal((await h.api(`/api/threads/${main.id}/submission${query}`)).status, 400);
+  }
+  assert.equal(h.fake.calls('thread/items/list').length, 0);
+  h.fake.threads.set('child-receipt', fixtureThread('child-receipt', h.workspace, { parentThreadId: main.id, source: { subAgent: { threadSpawn: { parentThreadId: main.id } } } }));
+  assert.equal((await h.api('/api/threads/child-receipt/submission?clientUserMessageId=a')).status, 404);
+  assert.equal((await h.api('/api/threads/missing-receipt/submission?clientUserMessageId=a')).status, 404);
+});
+
+test('submission reconciliation handles unmaterialized histories and rejects stuck cursors', async t => {
+  const h = await fixture(t), owned = await h.create();
+  const path = `/api/threads/${owned.id}/submission?clientUserMessageId=pending-message`;
+  h.fake.handlers.set('thread/items/list', () => { throw Object.assign(new Error('thread not materialized yet'), { code: -32600 }); });
+  assert.deepEqual((await h.api(path)).value, { clientUserMessageId: 'pending-message', status: 'unknown', nextCursor: null });
+  h.fake.handlers.set('thread/items/list', () => ({ data: [], nextCursor: 'stuck' }));
+  assert.equal((await h.api(path + '&cursor=stuck')).status, 502);
+  assert.equal(h.fake.calls('turn/start').length + h.fake.calls('thread/resume').length, 0);
+});
+
+for (const route of ['turns', 'steer', 'queue']) test(`malformed ${route} acceptance remains uncertain without replay`, async t => {
+  const h = await fixture(t), owned = await h.create();
+  const method = { turns: 'turn/start', steer: 'turn/steer', queue: 'thread/queue/add' }[route];
+  h.fake.handlers.set(method, () => route === 'queue' ? { queuedSubmission: { id: 'q', clientUserMessageId: 'different', input: [{ type: 'text', text: 'same text' }] } } : {});
+  const result = await h.api(`/api/threads/${owned.id}/${route}`, { method: 'POST', body: { text: 'same text', clientUserMessageId: 'pending-message', ...(route === 'steer' ? { turnId: 'running' } : {}) } });
+  assert.equal(result.status, 502);
+  assert.equal(result.value.error.uncertain, true);
+  assert.equal(h.fake.calls(method).length, 1);
+});
+
+test('a steer receipt for a different turn remains uncertain without replay', async t => {
+  const h = await fixture(t), owned = await h.create();
+  h.fake.handlers.set('turn/steer', () => ({ turnId: 'another-turn' }));
+  const result = await h.api(`/api/threads/${owned.id}/steer`, { method: 'POST',
+    body: { text: 'supplement', turnId: 'expected-turn', clientUserMessageId: 'pending-message' } });
+  assert.equal(result.status, 502);
+  assert.equal(result.value.error.uncertain, true);
+  assert.equal(h.fake.calls('turn/steer').length, 1);
+});
+
+test('a native start accepted before local receipt processing fails remains uncertain', async t => {
+  const h = await fixture(t), owned = await h.create();
+  h.fake.handlers.set('turn/start', params => {
+    const result = h.fake.defaultResult('turn/start', params);
+    return { ...result, turn: { ...result.turn, items: {} } };
+  });
+  const result = await h.api(`/api/threads/${owned.id}/turns`, { method: 'POST', body: { text: 'accepted', clientUserMessageId: 'pending-message' } });
+  assert.equal(result.value.error.uncertain, true);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+  assert.equal((await h.api(`/api/threads/${owned.id}/submission?clientUserMessageId=pending-message`)).value.status, 'accepted');
+});
+
+test('submission reconciliation cannot confirm a read interrupted by native disconnection', async t => {
+  const h = await fixture(t), owned = await h.create();
+  h.fake.handlers.set('thread/items/list', (params, { socket }) => { socket.terminate(); return NO_REPLY; });
+  const result = await h.api(`/api/threads/${owned.id}/submission?clientUserMessageId=pending-message`);
+  assert.equal(result.status, 409);
+  assert.notEqual(result.value.status, 'accepted');
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+});
+
 for (const failure of ['timeout', 'disconnect']) {
   test(`mutating ${failure} is uncertain and reconnect never replays the turn`, async t => {
     const h = await fixture(t, { rpcTimeout: 150 });
@@ -1248,6 +1348,8 @@ for (const failure of ['timeout', 'disconnect']) {
     assert.equal(snapshot.status, 200);
     assert.equal(snapshot.value.turns.length, 1);
     assert.equal(snapshot.value.turns[0].items[0].content[0].text, 'accepted exactly once');
+    const confirmation = await h.api(`/api/threads/${owned.id}/submission?clientUserMessageId=message-1`);
+    assert.equal(confirmation.value.status, 'accepted');
     assert.equal(h.fake.calls('turn/start').length, 1);
     assert.equal(h.fake.calls('thread/start').length, 1);
     assert.equal(h.fake.calls('model/list').length, 2);

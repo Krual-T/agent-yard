@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, activeTurn, isRunning, itemText } from '../public/state.mjs';
 import { createReadState } from '../public/read-state.mjs';
+import { createSubmissions } from '../public/submissions.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -82,7 +83,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
     readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, pluginsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
-    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null,
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
@@ -122,6 +123,11 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   };
   vm.createContext(context);
   vm.runInContext(uiCode, context);
+  context.submissions = createSubmissions({ api: context.api, context: () => ({ threadId: context.selectedId,
+    connected: context.status.connected && context.streamConnected, generation: 1,
+    supported: context.status.submissionReconciliationSupported === true, loading: context.loading || context.busy }),
+    storage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
+    onChange: () => context.updateControls() });
   const edit = text => { $('prompt').value = text; context.saveDraft(); };
   const entries = () => context.threads;
   const event = (method, params) => context.events.onmessage({ data: JSON.stringify({ method, params }) });
@@ -465,7 +471,8 @@ test('queueing on an external active history preserves polling until a real resu
     turns: [{ id: 'active', status: 'inProgress', items: [] }], liveUpdates: false });
   let queued = true;
   h.context.sessionActions = { handleCommand: () => false, submission: () => ({ queued }), afterSubmission() {} };
-  h.context.respond = async () => ({ queuedSubmission: { id: 'queued' } });
+  h.context.respond = async (path, options) => path.endsWith('/steer') ? { turnId: options.body.turnId }
+    : { queuedSubmission: { id: 'queued', clientUserMessageId: options.body.clientUserMessageId, input: [{ type: 'text', text: options.body.text }] } };
   h.edit('Wait until the current task is done'); await h.send();
   assert.equal(h.calls.at(-1).path, '/api/threads/external/queue');
   assert.equal(h.context.state.liveUpdates, false);

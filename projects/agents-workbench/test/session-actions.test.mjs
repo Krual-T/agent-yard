@@ -301,6 +301,31 @@ test('unknown queue steer receipts retain the queued message and never replay th
   assert.equal((await h.api(path)).value.data[0].id, 'one');
 });
 
+test('a malformed queued steer receipt preserves the queued message for reconciliation', async t => {
+  const h = await fixture(t), thread = await h.create();
+  const active = await h.start(thread.id);
+  const path = seedQueue(h, thread.id, [queued('one', 'wait')]);
+  h.fake.handlers.set('turn/steer', () => ({ turnId: 'wrong-turn' }));
+  const result = await h.api(path + '/one/steer', { method: 'POST', body: { turnId: active.turn.id } });
+  assert.equal(result.value.error.uncertain, true);
+  assert.equal(h.fake.calls('thread/queue/delete').length, 0);
+  assert.equal(h.fake.calls('turn/steer').length, 1);
+  assert.equal((await h.api(path)).value.data[0].id, 'one');
+});
+
+test('a queue start accepted before receipt processing fails remains uncertain without replay', async t => {
+  const h = await fixture(t), thread = await h.create();
+  const path = seedQueue(h, thread.id, [queued('one', 'accepted')]);
+  h.fake.handlers.set('thread/queue/start', params => {
+    const result = h.fake.defaultResult('thread/queue/start', params);
+    return { ...result, turn: { ...result.turn, items: {} } };
+  });
+  const result = await h.api(path + '/start', { method: 'POST', body: { queuedSubmissionId: 'one' } });
+  assert.equal(result.value.error.uncertain, true);
+  assert.equal(h.fake.calls('thread/queue/start').length, 1);
+  assert.equal((await h.api(`/api/threads/${thread.id}/submission?clientUserMessageId=client-one`)).value.status, 'accepted');
+});
+
 test('a lost queue-add receipt remains uncertain and refresh reconciles the accepted native item without replay', async t => {
   const h = await fixture(t, { rpcTimeout: 40 });
   h.fake.threads.set('cold', fixtureThread('cold', h.workspace));

@@ -74,6 +74,7 @@
             <p id="file-reference-state" class="file-reference-state" role="status"></p><p id="file-reference-error" class="file-reference-error" role="status" hidden></p><button type="button" id="file-reference-retry" class="text-button" hidden>重试搜索</button>
           </section>
         <form id="composer" class="composer">
+          <div id="submission-pending" class="submission-pending" role="status" hidden><span id="submission-pending-message"></span><button type="button" id="check-submission" class="text-button">核对发送结果</button></div>
           <div id="composer-file-references" class="composer-file-references" role="list" aria-label="待发送文件引用" hidden></div>
           <div id="composer-attachments" class="composer-attachments" role="list" aria-label="待发送图片" hidden></div>
           <input id="image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>

@@ -46,9 +46,9 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       $('composer-hint').textContent = `${queued ? '本轮结束后发送' : '立即补充当前任务'} · ${current.sendHint}`;
     }
     for (const button of $('queue-list').querySelectorAll('button')) {
-      button.disabled = !ready() || queueWriting || button.dataset.blocked === 'true';
+      button.disabled = !ready() || queueWriting || button.dataset.blocked === 'true' || Boolean(current.submissionPending && button.dataset.submission === 'true');
     }
-    for (const button of document.querySelectorAll('.implement-plan')) button.disabled = !ready() || Boolean(current.turnId) || button.dataset.blocked === 'true';
+    for (const button of document.querySelectorAll('.implement-plan')) button.disabled = !ready() || Boolean(current.turnId) || Boolean(current.submissionPending) || button.dataset.blocked === 'true';
   }
 
   async function loadModes() {
@@ -121,11 +121,13 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       const actions = node('span', 'queue-actions');
       const blocked = uncertainItems.has(item.id);
       if (blocked) { row.classList.add('queue-uncertain'); text.title = `操作结果待核对\n${text.title}`; row.append(node('small', 'queue-attachments', '待核对')); }
+      const sendNow = queueButton(current.turnId ? '立即补充这条消息' : '立即发送这条消息', current.turnId ? '↳' : '▶', () => start(item), blocked);
+      sendNow.dataset.submission = 'true';
       actions.append(
         queueButton('编辑待发送消息', '✎', () => openEdit(item), item.editable === false || blocked),
         queueButton('上移待发送消息', '↑', () => reorder(index, -1), index === 0 || Boolean(queueCursor) || blocked),
         queueButton('下移待发送消息', '↓', () => reorder(index, 1), index === queue.length - 1 || Boolean(queueCursor) || blocked),
-        queueButton(current.turnId ? '立即补充这条消息' : '立即发送这条消息', current.turnId ? '↳' : '▶', () => start(item), blocked),
+        sendNow,
         queueButton('删除待发送消息', '×', () => remove(item)),
       );
       row.append(text); if (attachments) row.append(node('small', 'queue-attachments', `+${attachments}`));
@@ -184,6 +186,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
 
   function start(item) {
     const current = context();
+    if (current.submissionPending) return;
     return mutate(async () => {
       const result = await api(current.turnId ? `${endpoint(current.threadId)}/${encodeURIComponent(item.id)}/steer` : `${endpoint(current.threadId)}/start`,
         { body: current.turnId ? { turnId: current.turnId } : { queuedSubmissionId: item.id } });

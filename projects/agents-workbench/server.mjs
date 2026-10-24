@@ -309,7 +309,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -1108,6 +1108,44 @@ export async function createWorkbench({
     return value;
   }
 
+  function submissionReceipt(action, result, clientUserMessageId, expectedTurnId) {
+    const validId = value => typeof value === 'string' && Boolean(value.trim());
+    const queued = result?.queuedSubmission;
+    const valid = action === 'turns' ? validId(result?.turn?.id)
+      : action === 'steer' ? validId(result?.turnId) && result.turnId === expectedTurnId
+        : validId(queued?.id) && queued.clientUserMessageId === clientUserMessageId
+          && Array.isArray(queued.input) && queued.input.length > 0 && queued.input.every(item => item && typeof item.type === 'string');
+    if (!valid) throw new RpcError('发送回执不完整，请先核对发送结果。', { status: 502, code: 'SUBMISSION_UNCONFIRMED', uncertain: true });
+    return result;
+  }
+
+  async function submissionPage(id, clientUserMessageId, cursor) {
+    const socket = connection.socket;
+    await readThread(id);
+    const sameConnection = () => {
+      if (!connection.connected || connection.socket !== socket) throw error('连接已变化，请重新核对发送结果。', 409);
+    };
+    sameConnection();
+    let page;
+    try {
+      page = await connection.request('thread/items/list', { threadId: id, limit: CONTENT_PAGE_LIMIT, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
+    } catch (cause) {
+      sameConnection();
+      if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
+      page = { data: [], nextCursor: null };
+    }
+    sameConnection();
+    if (!Array.isArray(page?.data) || page.nextCursor !== null && (typeof page.nextCursor !== 'string' || !page.nextCursor || page.nextCursor === cursor)) {
+      throw error('发送记录读取不完整，请重新核对。', 502);
+    }
+    const entry = page.data.find(entry => entry?.item?.type === 'userMessage' && entry.item.clientId === clientUserMessageId);
+    if (entry) {
+      if (typeof entry.turnId !== 'string' || !entry.turnId || typeof entry.item.id !== 'string' || !entry.item.id) throw error('发送记录标识不完整，请重新核对。', 502);
+      return { clientUserMessageId, status: 'accepted', match: { turnId: entry.turnId, itemId: entry.item.id }, nextCursor: null };
+    }
+    return { clientUserMessageId, status: 'unknown', nextCursor: page.nextCursor };
+  }
+
   async function writableThread(id) {
     const thread = await readCurrentThread(id, { forceArchiveCheck: true });
     if (thread.archived) throw error('该会话已归档，请先恢复会话。', 409);
@@ -1852,7 +1890,9 @@ export async function createWorkbench({
                 content = await input(body.text, body.images, body.files, thread.cwd);
                 const result = await connection.request('thread/queue/add', { threadId: id, input: content,
                   clientUserMessageId: body.clientUserMessageId }, { mutating: true });
-                return { queuedSubmission: queuedSubmission(result.queuedSubmission) };
+                submissionReceipt('queue', result, body.clientUserMessageId);
+                try { return { queuedSubmission: queuedSubmission(result.queuedSubmission) }; }
+                catch { throw new RpcError('排队回执处理失败，请先核对发送结果。', { uncertain: true }); }
               }
               if (operation === 'update') {
                 const previous = await findQueuedSubmission(id, queueId);
@@ -1867,6 +1907,7 @@ export async function createWorkbench({
                 const previous = await findQueuedSubmission(id, queueId);
                 const result = await connection.request('turn/steer', { threadId: id, expectedTurnId: body.turnId,
                   input: previous.input, clientUserMessageId: previous.clientUserMessageId }, { mutating: true });
+                submissionReceipt('steer', result, previous.clientUserMessageId, body.turnId);
                 try {
                   let current;
                   try { current = await findQueuedSubmission(id, queueId); }
@@ -1889,9 +1930,12 @@ export async function createWorkbench({
               const version = metadataVersion;
               const result = await connection.request('thread/queue/' + operation, params, { mutating: true });
               if (operation === 'start') {
-                updateMetadata(id, { updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, true, version);
-                if (threads.has(id)) save().catch(() => {});
-                return { turn: limitedTurn(result.turn) };
+                submissionReceipt('turns', result);
+                try {
+                  updateMetadata(id, { updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, true, version);
+                  if (threads.has(id)) save().catch(() => {});
+                  return { turn: limitedTurn(result.turn) };
+                } catch { throw new RpcError('排队发送回执处理失败，请先核对发送结果。', { uncertain: true }); }
               }
               return result;
             } catch (cause) { throw queueError(cause); }
@@ -1904,6 +1948,15 @@ export async function createWorkbench({
         const [, id, action] = navigation;
         const params = navigationQuery(url, action === 'navigation');
         return json(200, action === 'navigation' ? await navigationIndex(id) : await navigationWindow(id, params));
+      }
+      const submission = /^\/api\/threads\/([^/]+)\/submission$/.exec(path);
+      if (submission && method === 'GET') {
+        const params = url.searchParams;
+        if ([...params.keys()].some(key => !['clientUserMessageId', 'cursor'].includes(key) || params.getAll(key).length !== 1)) throw error('发送核对参数无效。');
+        const clientUserMessageId = messageId(params.get('clientUserMessageId'), true);
+        const cursor = params.get('cursor');
+        if (params.has('cursor') && (!cursor || cursor.length > 8192 || /[\x00-\x1f\x7f]/.test(cursor))) throw error('发送记录游标无效。');
+        return json(200, await submissionPage(submission[1], clientUserMessageId, cursor));
       }
       const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
       if (match) {
@@ -1956,20 +2009,26 @@ export async function createWorkbench({
                   additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
                 }),
                 ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
-              if (collaborationMode && settings.get(id) === previousSettings) {
-                settings.set(id, { ...previousSettings, collaborationMode: collaborationMode.mode });
-              }
-              unindexedThreads.delete(id);
-              const previous = cachedThread(id);
-              const metadata = updateMetadata(id, { ...(previous.name === '新对话'
-                ? { name: body.text?.trim().replace(/\s+/g, ' ').slice(0, 48) || (body.files?.length ? '文件对话' : '图片对话') } : {}),
-                updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false, version);
-              if (threads.has(id)) save().catch(() => {});
-              publish('workbench/threads', { threads: [metadata] });
-              return { turn: limitedTurn(result.turn) };
+              submissionReceipt('turns', result);
+              try {
+                if (collaborationMode && settings.get(id) === previousSettings) {
+                  settings.set(id, { ...previousSettings, collaborationMode: collaborationMode.mode });
+                }
+                unindexedThreads.delete(id);
+                const previous = cachedThread(id);
+                const metadata = updateMetadata(id, { ...(previous.name === '新对话'
+                  ? { name: body.text?.trim().replace(/\s+/g, ' ').slice(0, 48) || (body.files?.length ? '文件对话' : '图片对话') } : {}),
+                  updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false, version);
+                if (threads.has(id)) save().catch(() => {});
+                publish('workbench/threads', { threads: [metadata] });
+                return { turn: limitedTurn(result.turn) };
+              } catch { throw new RpcError('发送回执处理失败，请先核对发送结果。', { uncertain: true }); }
             }
-            if (action === 'steer') return connection.request('turn/steer', { threadId: id, input: content,
-              expectedTurnId: body.turnId, ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+            if (action === 'steer') {
+              const result = await connection.request('turn/steer', { threadId: id, input: content,
+                expectedTurnId: body.turnId, ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+              return submissionReceipt('steer', result, body.clientUserMessageId, body.turnId);
+            }
             return connection.request('turn/interrupt', { threadId: id, turnId: body.turnId }, { mutating: true });
           });
           return json(200, { ...result, settings: settings.get(id) || {} });

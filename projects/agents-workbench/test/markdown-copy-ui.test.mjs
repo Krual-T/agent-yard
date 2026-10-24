@@ -100,7 +100,7 @@ function harness(t) {
       }
       return fragment;
     } },
-    state: createThreadState('thread'), attachments: null, uncertainPlans: new Set(), MAX_ITEMS: 60,
+    state: createThreadState('thread'), attachments: null, MAX_ITEMS: 60,
   };
   const renderedHTML = html;
   vm.createContext(context); vm.runInContext(uiCode, context);

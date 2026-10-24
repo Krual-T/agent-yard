@@ -13,6 +13,7 @@ import { createReadState } from './read-state.mjs';
 import { createSkillsPage } from './skills.mjs';
 import { createPluginsPage } from './plugins.mjs';
 import { createMessageNavigation } from './message-navigation.mjs';
+import { createSubmissions } from './submissions.mjs';
 import { followVisualViewport, isMobileLayout } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
@@ -59,7 +60,6 @@ const turnNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
 const threadLists = new Map();
-const uncertainPlans = new Set();
 let navigation = null;
 let fileBrowser = null;
 let sessionActions = null;
@@ -75,6 +75,7 @@ let readStateGeneration = null;
 let skillsPage = null;
 let pluginsPage = null;
 let messageNavigation = null;
+let submissions = null;
 // Keep the live tail authoritative while a separate, continuous history window
 // is displayed. A distant turn must never be prepended across an unread gap.
 let historyView = null;
@@ -412,10 +413,12 @@ async function refreshStatus() {
 }
 
 function updateControls() {
+  if (state) submissions?.observeState(state);
   const active = state && activeTurn(state);
+  const pendingSubmission = submissions?.pending(selectedId);
   const ready = status.connected && streamConnected && !loading && !busy;
   const configured = Boolean(selectedId) || sessionReady();
-  $('send').disabled = !ready || !configured || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
+  $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true)
     || (!$('prompt').value.trim() && !attachments?.hasImages() && !fileReferences?.hasFiles());
   $('send').classList.toggle('steer', Boolean(active));
@@ -426,6 +429,13 @@ function updateControls() {
   const sendHint = navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行';
   $('composer-hint').textContent = active ? `运行中，可补充要求 · ${sendHint}` : sendHint;
   $('send-status').textContent = busy ? '正在提交…' : loading ? '正在同步…' : !selectedId && newSession?.loading ? '正在读取配置…' : '';
+  const unknownSubmission = pendingSubmission?.phase === 'unknown';
+  $('submission-pending').hidden = !unknownSubmission;
+  $('submission-pending-message').textContent = pendingSubmission?.checking ? '正在核对发送结果…'
+    : pendingSubmission?.error || (pendingSubmission?.exhausted ? '尚未找到确认记录，可稍后再次核对。' : '上一条消息的发送结果待确认，草稿已保留。');
+  $('check-submission').disabled = !ready || Boolean(pendingSubmission?.checking) || status.submissionReconciliationSupported !== true;
+  $('check-submission').textContent = pendingSubmission?.exhausted ? '再次核对' : '核对发送结果';
+  $('check-submission').title = status.submissionReconciliationSupported === true ? '' : '更新工作台服务后可继续核对；已收到的对话记录仍会自动确认。';
   $('new-thread').disabled = busy;
   $('context').disabled = busy || Boolean(selectedId);
   $('create-thread').disabled = busy || !sessionReady();
@@ -464,6 +474,7 @@ function updateControls() {
   skillsPage?.syncContext();
   pluginsPage?.syncContext();
   messageNavigation?.update();
+  submissions?.syncContext();
 }
 
 function sessionReady() {
@@ -948,12 +959,8 @@ function renderTurn(turn, view) {
         streaming: !item._complete && !['completed', 'interrupted', 'failed'].includes(turn.status),
       });
       if (item.type === 'plan' && messageCopyText(item, turn.status) !== null) {
-        const planKey = `${state.id}:${turn.id}:${item.id}`;
         const button = node('button', 'implement-plan', '实现此计划'); button.type = 'button';
-        button.dataset.planKey = planKey;
-        button.dataset.blocked = String(uncertainPlans.has(planKey));
-        if (uncertainPlans.has(planKey)) button.textContent = '执行结果待核对';
-        button.addEventListener('click', () => implementPlan(itemText(item), planKey)); itemView.content.append(button);
+        button.addEventListener('click', () => implementPlan(itemText(item))); itemView.content.append(button);
       }
     }
     else {
@@ -1582,6 +1589,7 @@ async function send(event) {
   event.preventDefault();
   if (!$('file-reference-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
+  if (submissions?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
@@ -1599,42 +1607,54 @@ async function send(event) {
   const originalDraft = $('prompt').value;
   const sourceDraft = draftId();
   const sourceDraftKey = draftKey();
+  let pendingSubmission;
   try {
     if (!target) {
       const thread = await createThread(selectedProject || defaultCwd, sessionOverrides(), { carryDraft: true });
       target = state?.id === thread.id ? state : createThreadState(thread.id);
     }
     const turn = activeTurn(target);
-    const path = `/api/threads/${encodeURIComponent(target.id)}/${turn ? submission.queued ? 'queue' : 'steer' : 'turns'}`;
+    const route = turn ? submission.queued ? 'queue' : 'steer' : 'turns';
+    const path = `/api/threads/${encodeURIComponent(target.id)}/${route}`;
     const clientUserMessageId = crypto.randomUUID();
+    pendingSubmission = submissions.begin(target.id, { clientUserMessageId, route, ...(route === 'steer' ? { expectedTurnId: turn.id } : {}), accepted: () => {
+      if (imageSnapshot) attachments?.clear(imageSnapshot);
+      if (fileSnapshot) fileReferences?.clear(fileSnapshot);
+      if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
+      if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
+      if (drafts.get(sourceDraft) === originalDraft) drafts.set(sourceDraft, '');
+      if (storageGet(sourceDraftKey) === originalDraft) storageSet(sourceDraftKey, '');
+      if (draftId() === sourceDraft && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
+      if (state === target) {
+        if ($('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
+        showLatest(); showNotice(''); scheduleRender(true);
+      }
+    } });
     const settingsRevision = target.settingsRevision;
     const imageInput = imageSnapshot?.items.length ? { images: imageSnapshot.items.map(item => item.dataUrl) } : {};
     const fileInput = fileSnapshot?.items.length ? { files: fileSnapshot.items.map(item => item.path) } : {};
     const result = await api(path, { body: { text, clientUserMessageId, ...imageInput, ...fileInput,
       ...(turn && !submission.queued ? { turnId: turn.id } : {}), ...(!turn && submission.mode ? { mode: submission.mode } : {}) } });
-    if (imageSnapshot) attachments?.clear(imageSnapshot);
-    if (fileSnapshot) fileReferences?.clear(fileSnapshot);
+    submissions.receipt(pendingSubmission, result);
     if (!turn || !submission.queued) target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
-    if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
-    if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
-    if (drafts.get(sourceDraft) === originalDraft) drafts.set(sourceDraft, '');
-    if (storageGet(sourceDraftKey) === originalDraft) storageSet(sourceDraftKey, '');
-    if (draftId() === sourceDraft && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
     if (state === target) {
-      if ($('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
       showLatest();
-      showNotice('');
       scheduleRender(true);
     }
     queueListRefresh();
     sessionActions?.afterSubmission(target.id);
   } catch (error) {
+    if (pendingSubmission?.phase === 'accepted') return;
     if (error.uncertain) {
-      showNotice(`发送结果待确认：${error.message}。草稿已保留，正在同步对话，请核对后再发送。`);
+      if (pendingSubmission) submissions.unknown(pendingSubmission);
+      if (state === target) showNotice('发送结果待确认，草稿已保留。');
       if (state === target) await readCurrent();
-    } else showNotice(`发送失败：${error.message}。草稿已保留。`);
+    } else {
+      if (pendingSubmission) submissions.reject(pendingSubmission);
+      showNotice(`发送失败：${error.message}。草稿已保留。`);
+    }
   } finally { busy = false; updateControls(); }
 }
 
@@ -1775,24 +1795,23 @@ async function answerRequest(request, result, form, errorElement) {
   } finally { form.dataset.busy = 'false'; updateControls(); }
 }
 
-async function implementPlan(text, planKey) {
-  if (!state || activeTurn(state) || busy || loading || !status.connected || !streamConnected || uncertainPlans.has(planKey)) return;
+async function implementPlan(text) {
+  if (!state || activeTurn(state) || busy || loading || !status.connected || !streamConnected || submissions?.pending(state.id)) return;
   const target = state, settingsRevision = target.settingsRevision;
   busy = true; updateControls();
+  const pendingSubmission = submissions.begin(target.id, { clientUserMessageId: crypto.randomUUID(), route: 'turns' });
   try {
-    const result = await api(`/api/threads/${encodeURIComponent(target.id)}/turns`, { body: { text: `PLEASE IMPLEMENT THIS PLAN:\n${text}`, mode: 'default', clientUserMessageId: crypto.randomUUID() } });
+    const result = await api(`/api/threads/${encodeURIComponent(target.id)}/turns`, { body: { text: `PLEASE IMPLEMENT THIS PLAN:\n${text}`, mode: 'default', clientUserMessageId: pendingSubmission.clientUserMessageId } });
+    submissions.receipt(pendingSubmission, result);
     target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     if (result.turn) applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
     if (state === target) { sessionActions?.setMode('default'); scheduleRender(true); }
     queueListRefresh();
   } catch (error) {
-    if (error.uncertain) {
-      uncertainPlans.add(planKey);
-      for (const button of document.querySelectorAll('.implement-plan')) if (button.dataset.planKey === planKey) {
-        button.dataset.blocked = 'true'; button.textContent = '执行结果待核对';
-      }
-    }
+    if (pendingSubmission.phase === 'accepted') return;
+    if (error.uncertain) submissions.unknown(pendingSubmission);
+    else submissions.reject(pendingSubmission);
     showNotice(error.uncertain ? `执行结果待确认，请先核对记录：${error.message}` : `计划未开始执行：${error.message}`);
     if (error.uncertain && state === target) await readCurrent();
   } finally { busy = false; updateControls(); }
@@ -1845,6 +1864,7 @@ function connectEvents() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); notifications?.updateStatus(message.params, { source: 'sse' }); return; }
     notifications?.handleEvent(message);
+    submissions?.observeEvent(message);
     if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); pluginsPage?.handleEvent(message); return; }
     if (message.method === 'workbench/plugins/changed') { pluginsPage?.handleEvent(message); return; }
     if (message.method === 'thread/readState/changed' && message.params?.threadId && Object.hasOwn(message.params, 'readState')) {
@@ -1888,6 +1908,7 @@ function resizePrompt() {
 }
 
 $('composer').addEventListener('submit', send);
+$('check-submission').addEventListener('click', () => submissions?.reconcile(selectedId));
 $('prompt').addEventListener('input', () => { saveDraft(); resizePrompt(); updateControls(); });
 $('prompt').addEventListener('compositionstart', () => { composing = true; });
 $('prompt').addEventListener('compositionend', () => { composing = false; });
@@ -2038,6 +2059,16 @@ notifications = createNotifications({
     $('prompt').focus();
   },
 });
+submissions = createSubmissions({
+  api, onChange: updateControls,
+  context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, loading: loading || busy,
+    generation: notifications?.generation(), supported: status.submissionReconciliationSupported === true }),
+  onAccepted(entry) {
+    if (state?.id === entry.threadId && entry.wasUnknown) showNotice(entry.restored ? '已确认消息已提交，当前草稿已保留。' : '已确认消息已提交。');
+    sessionActions?.afterSubmission(entry.threadId);
+    queueListRefresh();
+  },
+});
 readStateController = createReadState({
   context: () => ({ generation: notifications.generation(), connected: status.connected && streamConnected && status.readStateSupported === true,
     visibleThreadId: visibleThreadId(), threadId: selectedId, readState: state?.thread?.readState,
@@ -2091,7 +2122,7 @@ sessionActions = createSessionActions({
   $, api, showNotice,
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || selectedProject || defaultCwd, turnId: state && activeTurn(state)?.id,
     collaborationMode: state?.thread?.collaborationMode, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
-    busy, loading, selectionVersion, connected: status.connected && streamConnected,
+    busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId)), connected: status.connected && streamConnected,
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
   applyTurn: (id, result) => { if (state?.id === id) { applyEvent(state, { method: 'turn/started', params: { threadId: id, turn: result.turn } }); scheduleRender(true); } queueListRefresh(); },

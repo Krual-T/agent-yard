@@ -29,6 +29,8 @@
 
 第二十二批新增思考摘要、自动历史加载、项目整组置顶、图标和 iPhone 布局修复；本次未重启共享 Node。静态前端随本地 `main` 更新，刷新可取得，包括过滤旧服务误发布的内部宿主工具待办；新增项目置顶接口与 PNG/manifest 响应需要服务更新后生效。主屏幕安装与真机 Safari 操作尚待确认。
 
+第二十三批新增每段对话的待确认提交保护、成功回执校验及只读核对接口；本次同样未重启共享 Node。前端可从已收到的原生用户消息确认结果，新分页核对接口及后端回执校验需要服务更新。旧服务缺少该能力时，核对按钮明确禁用，待确认状态继续保留。
+
 ## 当前顺序
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
@@ -47,7 +49,7 @@
 
 | 场景 | 原版对照与验收要求 | 当前状态 |
 | --- | --- | --- |
-| 普通发送 | 输入框、按钮、快捷键与中文输入法；发送回执、草稿和附件恢复；运行态切换 | 基础发送已实现；原版按 clientUserMessageId 核对结果未知的提交，工作台待补每会话防重与只读核对 |
+| 普通发送 | 输入框、按钮、快捷键与中文输入法；发送回执、草稿和附件恢复；运行态切换 | 第二十三批已补每会话防重、刷新恢复及按 clientUserMessageId 只读核对；完整运行态切换继续对齐 |
 | 中断 | 停止入口、键盘边界、请求在途及结束状态；中断后队列与草稿的保留 | 已接中断；原版完整操作待对齐 |
 | 继续 | 中断后继续任务与恢复暂停队列各自的入口、状态和执行语义 | 已核实：composer Resume 发起 input:[] 的新 turn/start，队列 Resume 启动首个排队项；当前仅有队列逐项手动继续 |
 | 引导 / Steer | 运行中补充要求的入口、按钮文案、发送时机、回执及历史呈现 | 已接 Steer；入口与反馈待对齐 |
@@ -306,6 +308,22 @@
 原版依据为本机 ASAR 的[思考与历史契约](/tmp/agents-reasoning-history-contract-HoO0gq/report.md)及[项目置顶追踪](/tmp/agents-project-pinning-XKVRSl/handoff.md)，本批为普通只读追踪，未新增 REA Evidence。工作台复用原版思考正文和折叠语义、64px 历史边界及整组置顶；原版的 800px canonical gap 预取、渐隐/展开动画和 resumeState 正文门禁尚未移植。手机适配参考 [Apple Web App 配置](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html)和 [WebKit 安全区说明](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。历史采用显式锚点补偿并禁用浏览器滚动锚定，避免双重位移，参照 [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-anchor)。
 
 990 项全量自动测试通过；首次全量中的十二项项目 UI 失败来自 VM 夹具缺少新历史状态，补齐夹具后通过，原始日志保留。内置 Chromium 实操通过思考运行/完成和长正文、项目置顶刷新恢复、四十六轮历史的锚点分页与失败单次重试、八十八项长回合多次越过挂载窗口、短首屏自动补页，以及 320×568 输入、390×380 侧栏/设置/文件和 1440×900 桌面暗色布局。原始观察和最终断言见 [浏览器记录](/tmp/agents-round22-mobile-3E0IJH/browser-checks.json)，全量结果见 [测试日志](/tmp/agents-round22-mobile-3E0IJH/full-tests-with-host-fix.log)。截图接口两次超时，本批无截图视觉签收；真实 Safari/WebKit、主屏幕安装、iPhone 软键盘及横屏触屏仍待真机确认。验收使用 fake Codex，未执行模型或修改真实会话，临时服务和数据已清理，浏览器视口已复原并关闭验收页。本次未更新共享 Node，运行边界见本页“当前运行状态”。
+
+## 发送结果待确认
+
+第二十三批处理回执丢失后的重复提交：普通发送、Steer、Queue 和执行计划共用每会话待确认状态。请求在途或结果未知时，暂停该对话的新发送、执行计划及队列立即发送；停止、其他对话和队列编辑删除继续可用。合法成功回执、同会话精确匹配的原生 `userMessage.clientId` 或排队项 `clientUserMessageId` 可以确认提交。空历史、回合完成和空队列均保留待确认。页面不自动重发写请求。
+
+sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期回合，不另存正文、图片或文件路径。刷新把在途请求恢复为待确认；确认后只清理原页面捕获的那份草稿和附件。刷新恢复的记录没有旧页面清理回调，当前草稿与附件继续保留。原生消息先于 HTTP 回执到达时立即确认，迟到的失败回执不会恢复旧限制。
+
+`GET /api/threads/:id/submission` 验证交互式主会话后，按每页五项只读遍历全会话原生记录，只返回消息标识、确认状态、匹配标识和游标。归档历史也可核对，连接变化使当前读取失效；未 materialize 的历史保持待确认。Queue 先核对排队项，未命中再查历史。每次最多六页，可手动继续；读到末尾或读取失败后，下次从最新记录重新查找。新接口不续接会话、不标记已读、不请求模型。
+
+后端校验新回合的 `turn.id`、Steer 的预期 `turnId` 及 Queue 的标识和输入回执。原生已接受后的本地回执处理失败也返回结果未知；排队项 Steer 回执不完整时保留排队项。原版依据为本机 App 的 `J3t/Y3t/Z3t/X3t` 提交与核对链路，详见[消息控制交接](/tmp/agents-message-control-next-HgFbcC/handoff.md)和[输入框回执契约](/tmp/agents-composer-receipt-contract-leS94J/report.md)，关联已有 REA Evidence `ev_93061887530ebd3cab4a19c9d0805816d84833c4ac6f4554971085063580be98`。本批复用既有拆解证据并补充只读片段追踪，未新增 REA Evidence。关联标识用于查找已接受记录，原生协议未承诺相同 ID 重试去重。
+
+1,019 项全量自动测试通过，覆盖三个发送入口、回执缺失及错回合、原生先确认、旧连接迟到、长历史续查、归档与只读边界、计划绕过和草稿归属。首次 UI 范围运行的十一项失败来自 VM 夹具未接提交跟踪器及不完整的成功回执，补齐后 149/149 通过；新增断连测试的预期改为接口实际的连接变化 409，十四项后端定向测试通过，原始日志保留。
+
+内置 Chromium 实操覆盖桌面待确认、队列/计划禁用、空记录保持限制、其他会话发送、九页历史核对、原生先确认，以及 390×844 下刷新恢复与新草稿保留。提示和输入框保持在视口内，无横向溢出。文件引用新增的人工流程遇到隔离夹具缺少 `fuzzyFileSearch`，本批附件归属由既有快照测试及刷新恢复测试覆盖，未标为浏览器通过。手机核对初次点击被文件面板覆盖，关闭后按两次有界读取确认成功。截图和真机 Safari/WebKit 未验收。
+
+真实 Codex 的隔离只读验证同时取得 unknown 和 accepted，九页精确匹配原生用户记录，未记录正文；审计方法仅包含初始化及只读查询。证据见[测试日志](/tmp/agents-round23-send-2lxh1p/full-tests.log)、[浏览器记录](/tmp/agents-round23-send-2lxh1p/browser-checks.json)和[真实只读探针](/tmp/agents-round23-send-2lxh1p/native-probe.json)。验收没有请求真实模型或修改真实会话；临时服务与数据已回收，浏览器视口复原、验收页关闭。inactive 后重新准备 start、压缩期间回队、发送方式偏好、两种 Resume 和消息编辑继续补齐。
 
 ## 后续页面顺序
 

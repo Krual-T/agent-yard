@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createThreadState, activeTurn, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
+import { createSubmissions } from '../public/submissions.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -20,6 +21,7 @@ const uiCode = [
   block('function openNew()', 'function addRequestText('),
   block('async function resync()', 'function connectEvents()'),
   block('function connectEvents()', 'function resizePrompt()'),
+  block('async function implementPlan(', 'async function showFullOutput('),
 ].join('\n');
 const config = (model = 'configured', reasoningEffort = 'xhigh') => ({ model, reasoningEffort, sandboxMode: 'danger-full-access', approvalPolicy: 'never' });
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -65,7 +67,7 @@ function harness() {
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
-    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null,
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
     $, activeTurn, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
@@ -81,14 +83,21 @@ function harness() {
     readCurrent: async () => {}, refreshThreads: async () => {}, refreshProjects: async () => {}, queueListRefresh() {}, rebuildThreads() {},
     showNotice: message => notices.push(message),
     api: async (path, options) => { calls.push({ path, ...options }); return context.respond(path, options); },
-    respond: async path => {
+    respond: async (path, options) => {
       if (path.startsWith('/api/session?')) return config();
       if (path === '/api/threads') return { thread: { id: 'created', cwd: '/A' } };
+      if (path.endsWith('/steer')) return { turnId: options.body.turnId };
+      if (path.endsWith('/queue')) return { queuedSubmission: { id: 'queued', clientUserMessageId: options.body.clientUserMessageId,
+        input: [{ type: 'text', text: options.body.text || '' }] } };
       return { turn: { id: 'turn', status: 'inProgress' } };
     },
   };
   vm.createContext(context);
   vm.runInContext(uiCode, context);
+  context.submissions = createSubmissions({ api: context.api, context: () => ({ threadId: context.selectedId, connected: context.status.connected && context.streamConnected,
+    generation: 1, supported: context.status.submissionReconciliationSupported === true, loading: context.loading || context.busy }),
+    storage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
+    onChange: () => context.updateControls() });
   return { context, $, calls, notices, storage, windowListeners,
     edit: text => { $('prompt').value = text; context.saveDraft(); context.updateControls(); },
     send: () => context.send({ preventDefault() {} }),
@@ -96,6 +105,74 @@ function harness() {
     settingsEvent: (threadId, settings, seq) => context.events.onmessage({ data: JSON.stringify({ method: 'thread/settings/updated', params: { threadId, settings }, seq }) }),
   };
 }
+
+test('uncertain composer sends block resubmission and plan execution until an exact native match', async () => {
+  const h = harness(); await h.context.selectThread('thread');
+  h.context.respond = async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); };
+  h.edit('original message'); await h.send();
+  const entry = h.context.submissions.pending('thread');
+  assert.equal(entry.phase, 'unknown');
+  assert.equal(h.$('send').disabled, true);
+  assert.equal(h.$('submission-pending').hidden, false);
+  const writes = h.calls.length;
+  h.edit('new draft'); await h.send(); await h.context.implementPlan('plan', 'plan-key');
+  assert.equal(h.calls.length, writes);
+  h.context.submissions.observeItems('thread', [{ type: 'userMessage', id: 'wrong', clientId: 'other' }]);
+  assert.equal(h.$('send').disabled, true);
+  h.context.submissions.observeItems('thread', [{ type: 'userMessage', id: 'accepted', clientId: entry.clientUserMessageId }]);
+  assert.equal(h.context.submissions.pending('thread'), undefined);
+  assert.equal(h.$('prompt').value, 'new draft');
+  assert.equal(h.$('send').disabled, false);
+});
+
+test('a native acceptance before HTTP failure preserves a newer draft and prevents a false unknown state', async () => {
+  const h = harness(); await h.context.selectThread('thread'); h.context.connectEvents();
+  const receipt = deferred(); h.context.respond = () => receipt.promise;
+  h.edit('original message'); const sending = h.send();
+  const entry = h.context.submissions.pending('thread');
+  h.context.events.onmessage({ data: JSON.stringify({ method: 'item/started', params: { threadId: 'thread', turnId: 'turn',
+    item: { type: 'userMessage', id: 'accepted', clientId: entry.clientUserMessageId, content: [{ type: 'text', text: 'original message' }] } }, seq: 1 }) });
+  h.edit('new draft'); receipt.reject(Object.assign(new Error('lost receipt'), { uncertain: true })); await sending;
+  assert.equal(h.context.submissions.pending('thread'), undefined);
+  assert.equal(h.$('prompt').value, 'new draft');
+  assert.equal(h.notices.some(notice => notice.includes('发送结果待确认')), false);
+});
+
+test('unknown submission allows stopping an observed active turn and sending in another thread', async () => {
+  const h = harness(); await h.context.selectThread('thread');
+  h.context.respond = async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); };
+  h.edit('original message'); await h.send();
+  h.context.applyEvent(h.context.state, { method: 'turn/started', params: { threadId: 'thread', turn: { id: 'active', status: 'inProgress', items: [] } } });
+  h.context.updateControls();
+  assert.equal(h.$('stop').disabled, false);
+  h.context.respond = async path => path.endsWith('/interrupt') ? {} : { turn: { id: 'other-turn', status: 'inProgress', items: [] } };
+  await h.context.interrupt();
+  assert.ok(h.context.submissions.pending('thread'));
+  await h.context.selectThread('other'); h.edit('other message'); await h.send();
+  assert.ok(h.calls.some(call => call.path === '/api/threads/other/turns'));
+  assert.ok(h.context.submissions.pending('thread'));
+});
+
+test('malformed composer success retains its draft and pending ID', async () => {
+  const h = harness(); await h.context.selectThread('thread'); h.context.respond = async () => ({});
+  h.edit('retain me'); await h.send();
+  assert.equal(h.$('prompt').value, 'retain me');
+  assert.equal(h.context.submissions.pending('thread').phase, 'unknown');
+  assert.equal(h.$('send').disabled, true);
+});
+
+test('implementing a plan shares the pending-send gate and preserves the composer draft', async () => {
+  const h = harness(); await h.context.selectThread('thread');
+  h.context.respond = async () => { throw Object.assign(new Error('lost plan receipt'), { uncertain: true }); };
+  h.edit('independent draft'); await h.context.implementPlan('the plan', 'plan-key');
+  const entry = h.context.submissions.pending('thread');
+  const calls = h.calls.length;
+  await h.send(); await h.context.implementPlan('another plan', 'another-key');
+  assert.equal(h.calls.length, calls);
+  h.context.submissions.observeItems('thread', [{ type: 'userMessage', id: 'plan-user', clientId: entry.clientUserMessageId }]);
+  assert.equal(h.$('prompt').value, 'independent draft');
+  assert.equal(h.$('send').disabled, false);
+});
 
 function fileDraft(h, items) {
   let selected = { scope: h.context.draftId(), items };
@@ -372,7 +449,7 @@ for (const operation of ['send', 'steer', 'interrupt']) {
       const thread = target.thread;
       if (operation !== 'send') {
         target.order.push('running');
-        target.turns.set('running', { id: 'running', status: 'inProgress' });
+        target.turns.set('running', { id: 'running', status: 'inProgress', items: new Map() });
       }
       h.edit('continue old');
       h.context.respond = () => receipt.promise;
@@ -385,7 +462,8 @@ for (const operation of ['send', 'steer', 'interrupt']) {
         later.thread = { id: 'later', ...config('other-model', 'medium') };
       }
       const settings = { ...config('resumed-model', 'low'), sandboxMode: 'read-only', approvalPolicy: 'on-request' };
-      receipt.resolve({ settings });
+      receipt.resolve({ settings, ...(operation === 'send' ? { turn: { id: 'received-turn', status: 'inProgress', items: [] } }
+        : operation === 'steer' ? { turnId: 'running' } : {}) });
       await pending;
       assert.equal(target.thread, thread);
       assert.equal(thread.id, 'old');
@@ -416,7 +494,7 @@ for (const operation of ['send', 'steer', 'interrupt']) {
       target.thread = { id: 'old', ...config('initial-model', 'high') };
       if (operation !== 'send') {
         target.order.push('running');
-        target.turns.set('running', { id: 'running', status: 'inProgress' });
+        target.turns.set('running', { id: 'running', status: 'inProgress', items: new Map() });
       }
       h.context.connectEvents();
       h.edit('continue old');
@@ -430,7 +508,8 @@ for (const operation of ['send', 'steer', 'interrupt']) {
       assert.equal(target.settingsRevision, newerSettings ? 1 : 0);
       h.edit('follow-up draft');
       const older = { ...config('receipt-model', 'medium'), sandboxMode: 'read-only', approvalPolicy: 'on-request', serviceTier: 'fast' };
-      receipt.resolve({ settings: older, ...(operation === 'send' ? { turn: { id: 'received-turn', status: 'inProgress', items: [] } } : {}) });
+      receipt.resolve({ settings: older, ...(operation === 'send' ? { turn: { id: 'received-turn', status: 'inProgress', items: [] } }
+        : operation === 'steer' ? { turnId: 'running' } : {}) });
       await pending;
       const expected = newerSettings ? notified : older;
       assert.equal(target.thread.model, expected.model);
@@ -495,7 +574,7 @@ test('image-only drafts use the selected send path and clear after its receipt',
     await h.context.selectThread('images');
     if (kind !== 'turns') {
       h.context.state.order.push('running');
-      h.context.state.turns.set('running', { id: 'running', status: 'inProgress' });
+      h.context.state.turns.set('running', { id: 'running', status: 'inProgress', items: new Map() });
     }
     const sent = { scope: 'images', items: [{ id: 'one', dataUrl: 'data:image/png;base64,image' }] };
     h.context.attachments = { snapshot: () => sent, hasImages: () => true, pending: () => false,
@@ -584,7 +663,7 @@ test('a file-only first send carries its draft into the new thread and submits o
 
 test('mixed files and images remain attached when a command-like prompt is queued', async () => {
   const h = harness(), clearedImages = []; await h.context.selectThread('mixed');
-  h.context.state.order.push('running'); h.context.state.turns.set('running', { id: 'running', status: 'inProgress' });
+  h.context.state.order.push('running'); h.context.state.turns.set('running', { id: 'running', status: 'inProgress', items: new Map() });
   const image = { scope: 'mixed', items: [{ id: 'image-one', dataUrl: 'data:image/png;base64,image' }] };
   h.context.attachments = { snapshot: () => image, hasImages: () => true, pending: () => false,
     syncContext() {}, clear: sent => clearedImages.push(sent) };
