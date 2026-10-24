@@ -25,7 +25,7 @@
 
 ## 当前运行状态
 
-2026-10-25，第四十二批将正式 managed daemon 从 `0.162.1` 同步到已安装 CLI 的 `0.163.0`，PID109775；网页自动重连，`readStatesAvailable=true`，原生已读状态和真实菜单操作验收通过。网页仍为第四十一批从 main 的 `f9fe7939` 启动的 Node PID102913，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表及八个模型正常，旧后台包保留。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收，详见[后台版本与原生已读状态](#后台版本与原生已读状态)。
+2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
 第四十一批更新网页前确认无网页连接、待处理请求、终端与同实例任务占用；沿用原环境及固定数据目录，`sidebarHistorySupported` 已启用。当时 daemon 为 PID57194，第四十二批已替换；网页与桌面进程保持运行。
 
@@ -73,7 +73,7 @@
 
 第四十一批将项目及对话的置顶、取消置顶接入60秒应用Undo/Redo，恢复原相邻位置、跨对话导航和独立草稿；未知回执通过侧栏只读核对恢复历史。1,379项全量测试通过，桌面及390×844、320×380 Chromium实操通过；项目/会话菜单、导航收起和顶部按钮扩大到44px。sidebarHistorySupported已随正式Node更新启用，见[项目与对话置顶的应用撤销](#项目与对话置顶的应用撤销)。
 
-第四十三批补齐 Stop 的 Node REPL 执行清理，沿用原版记录协议、进程归属确认和十秒取消预算。1,400 项全量测试及桌面、390×844、320×380 Chromium 实操通过；自建目标内核与子进程结束，宿主、无关执行、草稿和队列保留。当前正式 Node 尚未更新，详见 [Node REPL 执行清理](#node-repl-执行清理)。
+第四十三批补齐 Stop 的 Node REPL 执行清理，沿用原版记录协议、进程归属确认和十秒取消预算。1,400 项全量测试及桌面、390×844、320×380 Chromium 实操通过；自建目标内核与子进程结束，宿主、无关执行、草稿和队列保留。正式 Node 已更新，详见 [Node REPL 执行清理](#node-repl-执行清理)。
 
 ## 当前顺序
 
@@ -583,7 +583,9 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 1,400 项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round43-stop-suKkaQ/full-tests.log)通过，其中 39 项停止定向测试覆盖真实进程树、归属失配、精确回合、重定向、失败、取消和十秒预算。Chromium 页面在桌面、390×844、320×380 各点击一次 Stop；[原生 fake 审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round43-stop-suKkaQ/browser-audit.json)确认恰好三次中断，三个内核及子进程结束，REPL 宿主和第四组无关执行继续运行，四组队列保留。手机停止按钮实测 44×44，无横向溢出，跨会话草稿保持，页面错误日志为空。
 
-[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round43-stop-suKkaQ/browser-checks.md)保留首次离屏导航定位修订及截图重新获取的说明；最终手机截图已查看。隔离验证没有请求真实模型或清理真实用户进程。正式 Node 尚未更新，Safari 真机、主屏幕安装与真实软键盘仍待验收。
+[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round43-stop-suKkaQ/browser-checks.md)保留首次离屏导航定位修订及截图重新获取的说明；最终手机截图已查看。隔离服务、目录和自建进程已回收，浏览器恢复默认尺寸并关闭测试页。验证没有请求真实模型或清理真实用户进程。Safari 真机、主屏幕安装与真实软键盘仍待验收。
+
+正式网页已从 main 的 `f8376b97` 更新到 Node PID127363，使用既有 restart.lock。更新前 managed daemon 没有加载会话或子进程，网页没有待处理请求、子进程或后端连接；Tailscale 有一条本机 HTTPS 空闲连接，Node 后端无连接。原环境、三个登记文件、配置和置顶分别比较保持一致，HTTPS 首页200、八个模型及原生已读状态正常；daemon PID109775、桌面 PID2998 的进程生命周期保持。[更新结果](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round43-stop-suKkaQ/runtime-update.json)记录实际运行来源和检查范围。
 
 ## 目标状态与暂停继续
 
