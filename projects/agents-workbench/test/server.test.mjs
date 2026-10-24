@@ -2406,7 +2406,7 @@ test('completion notifications use the full last agent message and exact Codex q
     const turn = h.start();
     h.finish(turn, { text, status });
     if (notify) await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
-    else await h.quiet();
+    else { await h.fake.waitForCall('thread/items/list'); await h.quiet(); }
     assert.ok(h.fake.calls('thread/items/list').length > 0, 'the final full text is read from the native item API');
   });
 });
