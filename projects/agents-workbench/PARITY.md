@@ -67,6 +67,8 @@
 
 第四十批接通主输入框的文字Undo/Redo与应用历史：有文字先处理当前对话的文字历史，耗尽后处理应用动作；空白Undo有应用动作时直接执行，Redo仍先恢复文字。隔离搜索框及其他会话，发送失败和后来草稿保留文字历史。1,368项全量测试及桌面、390×844、320×380 Chromium实操通过，页面error日志为空；纯静态前端随main更新，无需重启Node。原版依据、Web适配和限制见[输入框文字与应用撤销](#输入框文字与应用撤销)。
 
+第四十一批将项目及对话的置顶、取消置顶接入60秒应用Undo/Redo，恢复原相邻位置、跨对话导航和独立草稿；未知回执通过侧栏只读核对恢复历史。1,379项全量测试通过，桌面及390×844、320×380 Chromium实操通过；项目/会话菜单、导航收起和顶部按钮扩大到44px。新能力依赖sidebarHistorySupported，需更新Node后启用，见[项目与对话置顶的应用撤销](#项目与对话置顶的应用撤销)。
+
 ## 当前顺序
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
@@ -468,6 +470,20 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 1,368项[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round40-Kd5BMy/full-tests-verified.log)通过；旧通知用例改为等待实际thread/items/list请求后再检查静默，已单独提交。覆盖文字分组、选区、中文组合事件、发送成功/失败及迟到回执、跨会话、程序基线和浏览器焦点边界。[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round40-Kd5BMy/browser-checks.md)覆盖文字与队列的Undo/Redo顺序、完整上下文、跨对话和搜索隔离；390×844及320×380无横向溢出，短屏输入框与44×44发送按钮同时完整显示。手机截图已查看，页面error日志为空。审计为6次队列删除、5次恢复添加、5次恢复排序，turn/start与turn/steer为零，仅操作fake Codex。
 
 本批仅修改前端，静态文件随main更新，原网页PID66851保持运行。验收页、视口、fixture进程和临时数据目录已回收，任务工作树保留以继续开发。Safari/WebKit真机、主屏幕和真实软键盘仍待验收；其他应用动作的Undo/Redo继续补齐。
+
+## 项目与对话置顶的应用撤销
+
+第四十一批复用原有置顶存储与应用操作历史。项目及对话置顶、取消置顶均支持Undo/Redo、命令面板和现有快捷键，每次确认后重新计时60秒。撤销取消置顶恢复此前相邻位置，原相邻项已移除时放到末尾；串行原子写保留其他对象的新置顶，并继续广播和持久保存。跨会话操作返回原导航位置，两个会话的草稿各自保留。
+
+原版来源为`app-initial-a68277f60b93.js`：项目h3的UTF-16位置10719056–10719506、对话YZ为7875037–7875676、生命周期yh为1622713–1623215、自定义section恢复RXi为5540513–5540754，均为end-exclusive；默认kwt=6e4。四个原样片段的REA分析完成，Evidence为`ev_13eda5de49b16447cdae941423479e23478ccc82bfe2483b12d52acc48105364`，完整结果见[原始证据](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round41-sidebar-QbvZfr/original-evidence.json)与[来源位置](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round41-sidebar-QbvZfr/source-spans.json)。仅做定点静态分析，未执行原版。
+
+原版项目Undo写回整个此前的项目置顶数组；Web保存相邻项来恢复位置，保留其他浏览器刚新增的置顶。对话沿用原版next-thread位置语义。工作台尚无自定义section对象，本批没有新增。置顶仍为工作台偏好，未写入原生App置顶配置。
+
+初次请求先登记pending，明确失败移除动作并保留旧Redo；成功的新动作清除旧Redo。回执丢失或不完整时显示“核对结果”，暂时禁用同一对象的菜单；核对只读取侧栏，不重新提交pin。明确写入成功但侧栏刷新失败时保留已确认历史。Codex离线时已有本地侧栏操作仍可用。前端历史仅存当前页面，刷新清空，置顶数据继续保留；旧服务缺少sidebarHistorySupported时保留普通置顶。
+
+1,379项[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round41-sidebar-QbvZfr/full-tests-final.log)通过，包含原位置、并发持久写、重启、离线、失败保留Redo、混合动作、跨会话和60秒重新计时。首次全量12项旧VM依赖失败已补齐后复验。[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round41-sidebar-QbvZfr/browser-checks.md)确认项目原顺序、跨会话草稿、文字及队列混合撤销顺序、未知结果只读恢复、跨页广播和刷新持久化。390×844及320×380无横向溢出，项目/对话菜单、导航收起与顶部按钮扩大到44px；两张手机截图已查看，页面error日志为空。最终全量后的改动仅为这些CSS，已按实际视口复验。
+
+第一组有20次pin HTTP（含直接断socket后浏览器的一次透明重试）、3次队列删除与3次恢复；第二组用502模拟未知结果，3次pin之外无原生写入，核对未重复提交。两组turn/start与turn/steer均为零，未请求真实模型或修改用户会话。验收页、视口、两个fixture进程及临时数据已回收；证据保存在任务工作树。Safari/WebKit真机、主屏幕安装和真实软键盘仍待验收。
 
 ## 活动回合切换后的补充
 

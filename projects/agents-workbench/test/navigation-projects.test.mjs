@@ -48,7 +48,7 @@ function harness() {
     $, context: () => current, node, icon: name => node('span', `icon-${name}`), groupThreads, mergeReadStateMetadata,
     row: thread => Object.assign(node('div', 'thread-row'), { threadId: thread.id }), sorted: values => values,
     document: { body: new Element('body'), createDocumentFragment: () => new Element('fragment') },
-    preferences: {}, activitySnapshot: null, pinnedThreads: [], pinnedProjects: [], projectPinBusy: new Set(),
+    preferences: {}, activitySnapshot: null, pinnedThreads: [], pinnedProjects: [], projectPinBusy: new Set(), pinHistory: { pending: () => false },
     sidebarVersion: 0, sidebarUpdates: null, menuAnchor: null, innerWidth: 390, innerHeight: 844,
     renderActivityHeader() {}, closeActivityOptions() {}, savePreferences() {}, selectProject: path => selections.push(path),
     showNotice: message => notices.push(message),

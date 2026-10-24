@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { groupThreads, mergeReadStateMetadata } from '../public/state.mjs';
 import { parseFileReferenceMessage } from '../public/file-references.mjs';
 import { createQueueReorder } from '../public/queue-reorder.mjs';
+import { createSidebarPinHistory } from '../public/sidebar-pin-history.mjs';
 
 const sources = await Promise.all(['navigation', 'session-actions'].map(async name =>
   (await readFile(new URL(`../public/${name}.mjs`, import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '').replace('export function ', 'function ')));
@@ -36,7 +37,7 @@ function harness(saved = new Map(), { actionHistory, queueUndoSupported = false 
   let actions, navigation, respond = path => path === '/api/collaboration-modes'
     ? { modes: [{ mode: 'default' }, { mode: 'plan' }] } : { data: [], nextCursor: null };
   current.updateControls = () => actions?.syncContext();
-  const context = { groupThreads, mergeReadStateMetadata, parseFileReferenceMessage, createQueueReorder, URLSearchParams, AbortController,
+  const context = { groupThreads, mergeReadStateMetadata, parseFileReferenceMessage, createQueueReorder, createSidebarPinHistory, URLSearchParams, AbortController,
     isMobileLayout: () => false, usesTouchInput: () => false, navigator: { platform: 'Linux' }, crypto: { randomUUID: () => 'remove-action' },
     localStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },

@@ -13,6 +13,8 @@ export function createActionHistory({ $, available, canCheck = available, naviga
   let toast, working, timer;
   const unconfirmed = entry => ['pending', 'unknown'].includes(entry.status);
   const stack = side => side === 'undo' ? undo : redo;
+  const ready = entry => entry?.available ? entry.available() : available();
+  const checkReady = entry => entry?.canCheck ? entry.canCheck() : canCheck(entry);
   function forget(entry) {
     for (const list of [undo, redo]) { const index = list.indexOf(entry); if (index >= 0) list.splice(index, 1); }
     if (toast === entry) toast = null;
@@ -25,7 +27,7 @@ export function createActionHistory({ $, available, canCheck = available, naviga
     }
   }
   const pendingNewAction = () => undo.some(entry => unconfirmed(entry) && !entry.committed);
-  const can = side => { prune(); return Boolean(!working && available() && (side !== 'redo' || !pendingNewAction())
+  const can = side => { prune(); return Boolean(!working && ready(stack(side).at(-1)) && (side !== 'redo' || !pendingNewAction())
     && !unconfirmed(stack(side).at(-1) || {}) && stack(side).length); };
   function render() {
     prune(); clearTimeout(timer);
@@ -33,15 +35,15 @@ export function createActionHistory({ $, available, canCheck = available, naviga
     if (entries.length) timer = setTimeout(() => { render(); onChange(); }, Math.max(1, Math.min(...entries.map(entry => entry.expiresAt)) - Date.now()));
     $('action-toast').hidden = !toast;
     const uncertain = toast?.status === 'unknown', pending = toast?.status === 'pending';
-    $('action-history-text').textContent = !toast ? '' : working === toast || pending ? '正在处理…' : uncertain ? '待发消息的操作结果待核对'
+    $('action-history-text').textContent = !toast ? '' : working === toast || pending ? '正在处理…' : uncertain ? toast.unknownLabel || '待发消息的操作结果待核对'
       : toast.error || (toast.side === 'undo' ? toast.undoLabel || '已删除待发消息' : toast.redoLabel || '待发消息已恢复');
     for (const side of ['undo', 'redo']) {
       const button = $('action-history-' + side);
       button.hidden = !toast || toast.side !== side || uncertain || pending;
-      button.disabled = Boolean(working) || !available();
+      button.disabled = Boolean(working) || !ready(toast);
     }
     $('action-history-check').hidden = !uncertain;
-    $('action-history-check').disabled = Boolean(working) || !canCheck(toast);
+    $('action-history-check').disabled = Boolean(working) || !checkReady(toast);
   }
   function announce() { render(); onChange(); }
   function apply(entry, result) {
@@ -70,11 +72,11 @@ export function createActionHistory({ $, available, canCheck = available, naviga
   }
   async function run(side, entry = stack(side).at(-1), { check = false } = {}) {
     prune();
-    if (!entry || working || !(check ? canCheck(entry) : available()) || ![...undo, ...redo].includes(entry)
+    if (!entry || working || !(check ? checkReady(entry) : ready(entry)) || ![...undo, ...redo].includes(entry)
       || !check && (entry.side !== side || unconfirmed(entry) || side === 'redo' && pendingNewAction())) return false;
     working = entry; toast = entry; announce();
     try {
-      if (!check && await navigate(entry.threadId) === false) return false;
+      if (!check && await (entry.navigate ? entry.navigate() : navigate(entry.threadId)) === false) return false;
       const result = await (check ? entry.check() : entry.transition(side, entry.revision));
       if (![...undo, ...redo].includes(entry)) return false;
       apply(entry, result);

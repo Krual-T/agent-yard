@@ -1,4 +1,5 @@
 import { groupThreads, mergeReadStateMetadata } from './state.mjs';
+import { createSidebarPinHistory } from './sidebar-pin-history.mjs';
 import { isReadState } from './read-state.mjs';
 import { createActivitySnapshot, reconcileActivitySnapshot, clearReadActivity, expandActivitySnapshot, selectActivitySections } from './activity-view.mjs';
 import { isMobileLayout, usesTouchInput } from './viewport.mjs';
@@ -43,7 +44,7 @@ function readPreferences() {
   try { return JSON.parse(localStorage.getItem('agents:preferences') || '{}') || {}; } catch { return {}; }
 }
 
-export function createNavigation({ $, api, context, selectThread, selectProject, refreshThreads, updateThread, showNotice, reconnect, forkThread, openCommands }) {
+export function createNavigation({ $, api, context, selectThread, selectProject, refreshThreads, updateThread, showNotice, reconnect, forkThread, openCommands, actionHistory }) {
   let preferences = readPreferences();
   let pinnedThreads = [];
   let pinnedProjects = [];
@@ -66,6 +67,23 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   let archiveBusy = false;
   let pinBusy = new Set();
   const projectPinBusy = new Set();
+  const pinHistory = createSidebarPinHistory({ api, history: () => actionHistory?.(),
+    snapshot: () => ({ pinnedThreads, pinnedProjects }), refresh: refreshSidebar,
+    available: () => context().status?.sidebarHistorySupported === true,
+    updateThread: metadata, showNotice,
+    captureNavigation: () => {
+      const { selectedId, selectedProject, defaultCwd } = context();
+      return async () => {
+        if (selectedId) {
+          if (context().selectedId !== selectedId || context().managementOpen) await selectThread(selectedId);
+          return context().selectedId === selectedId;
+        }
+        const path = selectedProject || defaultCwd;
+        if (context().selectedId || context().selectedProject !== path || context().managementOpen) await selectProject(path);
+        return !context().selectedId && context().selectedProject === path;
+      };
+    },
+  });
   const media = matchMedia('(prefers-color-scheme: dark)');
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const sortKey = () => preferences.sort === 'created_at' ? 'created_at' : 'updated_at';
@@ -467,7 +485,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     if (thread.archived) add('恢复对话', 'restore', () => restoreThread(thread));
     else {
       add('重命名', 'rename', () => openRename(thread));
-      add(thread.pinned || pinnedThreads.some(item => item.id === thread.id) ? '取消置顶' : '置顶', 'pin', () => togglePin(thread), pinBusy.has(thread.id));
+      add(thread.pinned || pinnedThreads.some(item => item.id === thread.id) ? '取消置顶' : '置顶', 'pin', () => togglePin(thread), pinBusy.has(thread.id) || pinHistory.pending('thread', thread.id));
       const receipt = thread.readState ? structuredClone(thread.readState) : null;
       const operation = unread(thread) ? 'read' : 'unread';
       const readState = context().readStateController;
@@ -488,7 +506,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     document.body.append(menu);
     const button = node('button', 'conversation-menu-item');
     button.type = 'button'; button.setAttribute('role', 'menuitem');
-    button.disabled = projectPinBusy.has(project.path);
+    button.disabled = projectPinBusy.has(project.path) || pinHistory.pending('project', project.path);
     button.append(icon('pin'), node('span', '', pinnedProjects.includes(project.path) ? '取消置顶项目' : '置顶项目'));
     button.addEventListener('click', () => { closeMenu(); toggleProjectPin(project); });
     menu.replaceChildren(button);
@@ -531,6 +549,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   async function togglePin(thread) {
+    if (context().status?.sidebarHistorySupported === true && actionHistory?.()) return pinHistory.toggle('thread', thread.id);
     if (pinBusy.has(thread.id)) return;
     pinBusy.add(thread.id);
     const pinned = !pinnedThreads.some(item => item.id === thread.id);
@@ -543,6 +562,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   async function toggleProjectPin(project) {
+    if (context().status?.sidebarHistorySupported === true && actionHistory?.()) return pinHistory.toggle('project', project.path);
     if (projectPinBusy.has(project.path)) return;
     projectPinBusy.add(project.path);
     const pinned = !pinnedProjects.includes(project.path);
@@ -606,6 +626,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       pinnedProjects = result.pinnedProjects || [];
       renderThreads();
       if (result.error) showNotice(`置顶状态暂未同步：${typeof result.error === 'string' ? result.error : result.error.message}`);
+      return { pinnedThreads, pinnedProjects };
     } finally { if (sidebarUpdates === updates) sidebarUpdates = null; }
   }
 
