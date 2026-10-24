@@ -15,5 +15,6 @@ export function queuedDraft(input) {
     else retained.push(item);
   }
   return { text: references?.text ?? original, files: references?.files || [], images, retained,
-    ...(references?.pastedTexts ? { pastedTexts: references.pastedTexts } : {}) };
+    ...(references?.pastedTexts ? { pastedTexts: references.pastedTexts } : {}),
+    ...(references?.selectedTexts ? { selectedTexts: references.selectedTexts } : {}) };
 }

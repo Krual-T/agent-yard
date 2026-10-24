@@ -136,8 +136,8 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       queueReorder.bind(row, handle); row.append(handle);
       const original = item.text || inputText(item.input), fileContext = parseFileReferenceMessage(original);
       const text = node('span', 'queued-message-text', (fileContext?.text ?? original) || fileContext?.files.map(file => file.name).join('、')
-        || fileContext?.pastedTexts?.map(file => file.preview || '粘贴文本').join('、') || '附件消息');
-      const attachments = (item.input || []).filter(input => input.type !== 'text').length + (fileContext?.files.length || 0) + (fileContext?.pastedTexts?.length || 0);
+        || fileContext?.pastedTexts?.map(file => file.preview || '粘贴文本').join('、') || (fileContext?.selectedTexts?.length ? '选中文字' : '附件消息'));
+      const attachments = (item.input || []).filter(input => input.type !== 'text').length + (fileContext?.files.length || 0) + (fileContext?.pastedTexts?.length || 0) + (fileContext?.selectedTexts?.length || 0);
       text.title = (fileContext?.text ?? original) + (fileContext ? `\n${[...fileContext.files, ...(fileContext.pastedTexts || [])].map(file => file.path).join('\n')}` : '') + (attachments ? `\n附带 ${attachments} 项上下文` : '');
       const actions = node('span', 'queue-actions');
       const blocked = uncertainItems.has(item.id);

@@ -6,6 +6,7 @@ const validId = value => typeof value === 'string' && Boolean(value.trim());
 export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft, onChange, showNotice, afterMutation, storage = () => sessionStorage }) {
   const edits = new Map();
   const portableDraft = draft => draft && ({ text: draft.text, files: draft.files, ...(draft.pastedTexts ? { pastedTexts: draft.pastedTexts } : {}),
+    ...(draft.selectedTexts ? { selectedTexts: draft.selectedTexts } : {}),
     images: { scope: draft.images.scope, items: [] }, imageCount: draft.images.items.length || draft.imageCount || 0 });
   function encode(entry) {
     if (!entry) return null;
@@ -17,7 +18,8 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
   function decode(value) {
     if (!validId(value?.id) || !validId(value.threadId) || typeof value.before?.text !== 'string'
       || !Array.isArray(value.before.files?.items) || !['taking', 'editing', 'restoring', 'unknown-take', 'unknown-restore', 'unknown-submit'].includes(value.phase)) return null;
-    return { ...value, before: { text: value.before.text, files: value.before.files, ...(value.before.pastedTexts ? { pastedTexts: value.before.pastedTexts } : {}), imageCount: value.before.imageCount || 0,
+    return { ...value, before: { text: value.before.text, files: value.before.files, ...(value.before.pastedTexts ? { pastedTexts: value.before.pastedTexts } : {}),
+      ...(value.before.selectedTexts ? { selectedTexts: value.before.selectedTexts } : {}), imageCount: value.before.imageCount || 0,
       images: { scope: value.threadId, items: [] } }, previous: decode(value.previous), needsCheck: true };
   }
   try {
@@ -32,7 +34,7 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
   function previous(entry) { if (entry.previous) edits.set(entry.threadId, entry.previous); else edits.delete(entry.threadId); }
   const isCurrent = entry => edits.get(entry.threadId) === entry;
   function sameDraft(entry, draft) {
-    const comparable = value => ({ text: value.text, images: value.images, files: value.files,
+    const comparable = value => ({ text: value.text, images: value.images, files: value.files, selectedTexts: value.selectedTexts,
       pastedTexts: value.pastedTexts && { scope: value.pastedTexts.scope, items: value.pastedTexts.items.map(({ id, attachmentId }) => ({ id, attachmentId })) } });
     return JSON.stringify(comparable(snapshotDraft(entry.threadId))) === JSON.stringify(comparable(draft));
   }
@@ -70,6 +72,7 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
     restoreDraft(entry.threadId, { text: draft.text,
       files: { scope: entry.threadId, items: draft.files.map(file => ({ ...file, id: crypto.randomUUID() })) },
       ...(draft.pastedTexts || entry.before.pastedTexts ? { pastedTexts: { scope: entry.threadId, items: (draft.pastedTexts || []).map(file => ({ ...file, id: crypto.randomUUID() })) } } : {}),
+      ...(draft.selectedTexts || entry.before.selectedTexts ? { selectedTexts: { scope: entry.threadId, items: (draft.selectedTexts || []).map(value => ({ ...value, id: crypto.randomUUID() })) } } : {}),
       images: { scope: entry.threadId, items: draft.images.map(image => ({ ...image, id: crypto.randomUUID() })) } }, { focus: !recovering });
     changed();
   }

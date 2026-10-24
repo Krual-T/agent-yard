@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { queuedDraft } from '../public/queued-draft.mjs';
+import { serializeFileReferenceMessage } from '../public/file-references.mjs';
 
 const source = (await readFile(new URL('../public/queue-editor.mjs', import.meta.url), 'utf8'))
   .replace(/^import .*;\n/gm, '').replace('export function ', 'function ');
@@ -67,6 +68,34 @@ test('take uses the main composer, Undo restores the complete earlier draft, and
   assert.deepEqual(plain(h.drafts.get('thread')), before);
   assert.equal(h.editor.submission('thread'), null);
   assert.equal(h.unload().prevented, undefined);
+});
+
+test('taking and undoing a queue preserves selected source and an earlier selection draft across refresh', async () => {
+  const selection = { text: '  exact\nsource\n', source: { kind: 'file', path: '/workspace/source.txt',
+    range: { start: { line: 1, character: 2 }, end: { line: 3, character: 0 } } } };
+  const before = { ...draft('before'), selectedTexts: { scope: 'thread', items: [{ id: 'before-selection', ...selection }] } };
+  const h = harness({ drafts: new Map([['thread', before]]) });
+  const queued = item('selected', [{ type: 'text', text: serializeFileReferenceMessage('', [], [], [selection]) }]);
+  h.respond(async (path, options) => ({ id: options.body.editId, status: 'editing', queuedSubmission: queued }));
+  await h.editor.take(queued);
+  assert.equal(h.drafts.get('thread').text, '');
+  assert.equal(h.drafts.get('thread').selectedTexts.items[0].text, selection.text);
+  const refreshed = harness({ storage: h.storage, drafts: h.drafts });
+  refreshed.respond(async path => ({ id: path.split('/').at(-1), status: 'editing', queuedSubmission: queued }));
+  refreshed.editor.syncContext(); await tick();
+  refreshed.respond(async path => ({ id: path.split('/').at(-2), status: 'restored' }));
+  await refreshed.editor.undo();
+  assert.deepEqual(plain(h.drafts.get('thread')), { ...before, imageCount: 0 });
+});
+
+test('a new selection while taking a queue is treated as a changed draft', async () => {
+  const h = harness(), result = deferred(); h.respond(() => result.promise);
+  const taking = h.editor.take(item());
+  h.drafts.get('thread').selectedTexts = { scope: 'thread', items: [{ id: 'later-selection' }] };
+  h.respond(async path => ({ id: path.split('/').at(-2), status: 'restored' }));
+  result.resolve({ id: 'edit-1', status: 'editing', queuedSubmission: item() }); await taking;
+  assert.equal(h.drafts.get('thread').selectedTexts.items[0].id, 'later-selection');
+  assert.equal(h.calls.filter(call => call.path.endsWith('/restore')).length, 1);
 });
 
 for (const change of ['draft', 'thread']) test(`a ${change} change during take restores the native queue without replacing new input`, async () => {

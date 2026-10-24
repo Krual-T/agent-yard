@@ -104,11 +104,12 @@ export async function readTaskGoal(connection, id) {
 
 export function validateGoalAction(body) {
   const expected = body?.expectedGoal;
-  const attachments = (body?.images?.length || 0) + (body?.files?.length || 0) + (body?.pastedTexts?.length || 0);
+  const attachments = (body?.images?.length || 0) + (body?.files?.length || 0) + (body?.pastedTexts?.length || 0) + (body?.selectedTexts?.length || 0);
   const contextValid = (body?.images === undefined || Array.isArray(body.images)) && (body?.files === undefined || Array.isArray(body.files))
     && (body?.pastedTexts === undefined || Array.isArray(body.pastedTexts))
+    && (body?.selectedTexts === undefined || Array.isArray(body.selectedTexts))
     && (body?.images?.length || body?.pastedTexts?.length ? typeof body.attachmentId === 'string' && uuid.test(body.attachmentId) : body?.attachmentId === undefined);
-  const noContext = body?.images === undefined && body?.files === undefined && body?.pastedTexts === undefined && body?.attachmentId === undefined;
+  const noContext = body?.images === undefined && body?.files === undefined && body?.pastedTexts === undefined && body?.selectedTexts === undefined && body?.attachmentId === undefined;
   const valid = body?.action === 'set' ? (expected === null || validExpected(expected))
     && contextValid && typeof body.objective === 'string' && Boolean(body.objective.trim() || attachments) && body.objective.length <= 64000 && body.status === undefined && (body.mode === undefined || body.mode === 'default')
     : body?.action === 'clear' ? noContext && validExpected(expected) && body.objective === undefined && body.status === undefined && body.mode === undefined

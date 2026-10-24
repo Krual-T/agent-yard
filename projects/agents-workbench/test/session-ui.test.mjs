@@ -65,7 +65,7 @@ function harness() {
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, pluginsPage: null, syncReadStateContext() {},
-    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, commandMenu: null, terminalPanel: null, notifications: null,
+    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null,
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
@@ -1122,6 +1122,36 @@ test('a late file receipt clears the captured snapshot after another file is add
   receipt.resolve({ turn: { id: 'sent-turn', status: 'inProgress', items: [] } }); await pending;
   assert.deepEqual(Array.from(h.calls[0].body.files), ['/A/first.txt']); assert.deepEqual(draft.cleared, [sent]);
   assert.equal(h.context.fileReferences.snapshot(), later); assert.equal(h.$('prompt').value, 'Next request');
+});
+
+for (const route of ['turns', 'queue', 'steer']) test(`${route} submits selected source and keeps later selections after a delayed receipt`, async () => {
+  const h = harness(), receipt = deferred(); await h.context.selectThread('selected'); h.context.status.selectedTextSupported = true;
+  if (route !== 'turns') {
+    h.context.state.order.push('running'); h.context.state.turns.set('running', { id: 'running', status: 'inProgress', items: new Map() });
+    h.context.sessionActions = { syncContext() {}, handleCommand() { assert.fail('selection context must stay attached'); },
+      submission: () => ({ queued: route === 'queue' }), afterSubmission() {} };
+  }
+  const first = { id: 'selected-one', text: 'original selected text' }, later = { id: 'selected-two', text: 'later text' };
+  let items = [first]; const cleared = [];
+  h.context.selectedTexts = { hasFiles: () => items.length > 0, snapshot: () => ({ scope: 'selected', items: [...items] }), syncContext() {},
+    clear(snapshot) { cleared.push(snapshot); const ids = new Set(snapshot.items.map(item => item.id)); items = items.filter(item => !ids.has(item.id)); } };
+  h.context.respond = () => receipt.promise; h.edit('');
+  const pending = h.send(); items.push(later); h.edit('next request');
+  receipt.resolve(route === 'queue' ? { queuedSubmission: { id: 'queued', clientUserMessageId: 'message-id', input: [{ type: 'text', text: 'accepted' }] } }
+    : route === 'steer' ? { turnId: 'running' } : { turn: { id: 'new-turn', status: 'inProgress', items: [] } });
+  await pending;
+  assert.equal(h.calls[0].path, `/api/threads/selected/${route}`);
+  assert.deepEqual(Array.from(h.calls[0].body.selectedTexts), [first]);
+  assert.deepEqual(items, [later]); assert.equal(cleared.length, 1); assert.equal(h.$('prompt').value, 'next request');
+});
+
+for (const failure of ['rejected', 'unknown', 'old-service']) test(`${failure} selected-text sends retain their draft`, async () => {
+  const h = harness(); await h.context.selectThread('selected'); h.context.status.selectedTextSupported = failure !== 'old-service';
+  const sent = { scope: 'selected', items: [{ id: 'one', text: 'source' }] }, cleared = [];
+  h.context.selectedTexts = { snapshot: () => sent, hasFiles: () => true, syncContext() {}, clear: value => cleared.push(value) };
+  h.context.respond = async () => { throw Object.assign(new Error('refused'), { uncertain: failure === 'unknown' }); };
+  h.edit('keep text'); await h.send();
+  assert.equal(h.calls.length, failure === 'old-service' ? 0 : 1); assert.deepEqual(cleared, []); assert.equal(h.$('prompt').value, 'keep text');
 });
 
 test('rejected and uncertain file sends retain their captured file snapshot and text', async t => {

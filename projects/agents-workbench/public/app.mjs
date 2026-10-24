@@ -6,6 +6,7 @@ import { createSessionActions } from './session-actions.mjs';
 import { createAttachments } from './attachments.mjs';
 import { createPastedTexts } from './pasted-text.mjs';
 import { createFileReferences, serializeFileReferenceMessage } from './file-references.mjs';
+import { createSelectedTexts } from './selected-text.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { createTerminalPanel } from './terminal.mjs';
@@ -74,6 +75,7 @@ let sessionActions = null;
 let attachments = null;
 let pastedTexts = null;
 let fileReferences = null;
+let selectedTexts = null;
 let commandMenu = null;
 let terminalPanel = null;
 let notifications = null;
@@ -431,7 +433,7 @@ function canResumeTask() {
 }
 
 function emptyComposer() {
-  return !$('prompt').value.trim() && !attachments?.hasImages() && !attachments?.pending() && !fileReferences?.hasFiles() && !pastedTexts?.hasFiles()
+  return !$('prompt').value.trim() && !attachments?.hasImages() && !attachments?.pending() && !fileReferences?.hasFiles() && !pastedTexts?.hasFiles() && !selectedTexts?.hasFiles()
     && !queueEditor?.submission(selectedId)?.retainedCount;
 }
 
@@ -451,6 +453,7 @@ function updateControls() {
   const resume = canResumeTask() && emptyComposer();
   $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true) || Boolean(pastedTexts?.pending() || pastedTexts?.hasFiles() && status.pastedTextSupported !== true)
+    || Boolean(selectedTexts?.hasFiles() && status.selectedTextSupported !== true)
     || (resume ? status.resumeSupported !== true : emptyComposer());
   $('send').classList.toggle('steer', Boolean(active));
   $('send').type = resume ? 'button' : 'submit';
@@ -512,6 +515,7 @@ function updateControls() {
   attachments?.syncContext();
   pastedTexts?.syncContext();
   fileReferences?.syncContext();
+  selectedTexts?.syncContext();
   queueEditor?.syncContext();
   commandMenu?.syncContext();
   terminalPanel?.syncContext();
@@ -1660,6 +1664,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
     attachments?.carry(sourceDraft, thread.id, { move: shouldSelect });
     pastedTexts?.carry(sourceDraft, thread.id, { move: shouldSelect });
     fileReferences?.carry(sourceDraft, thread.id, { move: shouldSelect });
+    selectedTexts?.carry(sourceDraft, thread.id, { move: shouldSelect });
   }
   // Selection and its draft restore happen synchronously before the history
   // read. Keep subsequent edits attached to that thread across the await.
@@ -1685,11 +1690,13 @@ async function send(event) {
   const imageSnapshot = attachments?.snapshot();
   const fileSnapshot = fileReferences?.snapshot();
   const pastedSnapshot = pastedTexts?.snapshot();
+  const selectedSnapshot = selectedTexts?.snapshot();
+  if (selectedSnapshot?.items.length && status.selectedTextSupported !== true) { showNotice('更新工作台服务后可发送选中文字，草稿已保留。'); return; }
   const editing = queueEditor?.submission(selectedId);
   const goalDraft = goalControl?.submission(text);
   if (goalDraft) {
     if (status.goalManagementSupported !== true) { showNotice('更新工作台服务后可设置目标，草稿已保留。'); return; }
-    const hasAttachments = Boolean(imageSnapshot?.items.length || fileSnapshot?.items.length || pastedSnapshot?.items.length);
+    const hasAttachments = Boolean(imageSnapshot?.items.length || fileSnapshot?.items.length || pastedSnapshot?.items.length || selectedSnapshot?.items.length);
     if (editing || attachments?.pending() || pastedTexts?.pending()) return;
     if (pastedSnapshot?.items.length && status.pastedTextSupported !== true) { showNotice('更新工作台服务后可发送粘贴文本，草稿已保留。'); return; }
     if (hasAttachments && status.goalContextSupported !== true) { showNotice('更新工作台服务后可为目标添加附件，草稿已保留。'); return; }
@@ -1704,25 +1711,27 @@ async function send(event) {
     saveDraft(); busy = true; updateControls();
     try {
       const id = selectedId || (await createThread(selectedProject || defaultCwd, sessionOverrides(), { carryDraft: true })).id;
-      const objective = serializeFileReferenceMessage(goalDraft.objective, fileSnapshot?.items).trim();
+      const objective = serializeFileReferenceMessage(goalDraft.objective, fileSnapshot?.items, [], selectedSnapshot?.items).trim();
       const input = hasAttachments ? { objective: goalDraft.objective,
         ...(imageSnapshot?.items.length ? { images: imageSnapshot.items.map(item => item.dataUrl) } : {}),
         ...(fileSnapshot?.items.length ? { files: fileSnapshot.items.map(item => item.path) } : {}) } : undefined;
       if (pastedSnapshot?.items.length) input.pastedTexts = pastedSnapshot.items.map(item => item.attachmentId);
+      if (selectedSnapshot?.items.length) input.selectedTexts = selectedSnapshot.items;
       await goalControl.setObjective(id, objective, goal, { key: source, storageKey: sourceKey, text: originalDraft,
         afterTurnId: state?.id === id ? state.order.at(-1) ?? null : null,
         ...(imageSnapshot?.items.length ? { images: { scope: imageSnapshot.scope, items: imageSnapshot.items.map(({ id }) => ({ id })) } } : {}),
         ...(fileSnapshot?.items.length ? { files: fileSnapshot } : {}),
+        ...(selectedSnapshot?.items.length ? { selectedTexts: { scope: selectedSnapshot.scope, items: selectedSnapshot.items.map(({ id }) => ({ id })) } } : {}),
         ...(pastedSnapshot?.items.length ? { pastedTexts: { scope: pastedSnapshot.scope, items: pastedSnapshot.items.map(({ id }) => ({ id })) } } : {}) }, input);
     } catch (error) { if (version === selectionVersion) showNotice(`设置目标失败：${error.message}。草稿已保留。`); }
     finally { busy = false; updateControls(); }
     return;
   }
-  if (attachments?.pending() || pastedTexts?.pending() || (!text && !imageSnapshot?.items.length && !fileSnapshot?.items.length && !pastedSnapshot?.items.length && !editing?.retainedCount)) return;
+  if (attachments?.pending() || pastedTexts?.pending() || (!text && !imageSnapshot?.items.length && !fileSnapshot?.items.length && !pastedSnapshot?.items.length && !selectedSnapshot?.items.length && !editing?.retainedCount)) return;
   if (pastedSnapshot?.items.length && status.pastedTextSupported !== true) { showNotice('更新工作台服务后可发送粘贴文本，草稿已保留。'); return; }
   if (imageSnapshot?.items.length && !status.imageInputSupported) { showNotice('更新工作台服务后可发送图片，草稿已保留。'); return; }
   if (fileSnapshot?.items.length && status.fileReferenceInputSupported !== true) { showNotice('更新工作台服务后可发送文件引用，草稿已保留。'); return; }
-  if (!editing && !imageSnapshot?.items.length && !fileSnapshot?.items.length && !pastedSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
+  if (!editing && !imageSnapshot?.items.length && !fileSnapshot?.items.length && !pastedSnapshot?.items.length && !selectedSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
   const submission = sessionActions?.submission() || {};
   saveDraft();
   stopHistoryRefresh(true);
@@ -1748,6 +1757,7 @@ async function send(event) {
       const clearSentDraft = () => {
         if (imageSnapshot) attachments?.clear(imageSnapshot);
         if (fileSnapshot) fileReferences?.clear(fileSnapshot);
+        if (selectedSnapshot) selectedTexts?.clear(selectedSnapshot);
         if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
         if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
         if (drafts.get(sourceDraft) === originalDraft) drafts.set(sourceDraft, '');
@@ -1766,6 +1776,7 @@ async function send(event) {
     const fileInput = fileSnapshot?.items.length ? { files: fileSnapshot.items.map(item => item.path) } : {};
     const result = await api(path, { body: { text, clientUserMessageId, ...imageInput, ...fileInput,
       ...(pastedSnapshot?.items.length ? { pastedTexts: pastedSnapshot.items.map(item => item.attachmentId) } : {}),
+      ...(selectedSnapshot?.items.length ? { selectedTexts: selectedSnapshot.items } : {}),
       ...(editing ? { editId: editing.editId } : {}),
       ...(route === 'steer' ? { turnId: turn.id } : {}), ...(!turn && submission.mode ? { mode: submission.mode } : {}) } });
     submissions.receipt(pendingSubmission, result);
@@ -2417,6 +2428,15 @@ for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, 
 document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
+  onAddSelectedText: value => {
+    const result = selectedTexts?.add(value);
+    if (result === 'added' || result === 'existing') {
+      if (isMobileLayout()) fileBrowser.toggle(false);
+      $('prompt').focus({ preventScroll: true });
+      showNotice(result === 'added' ? '选中文字已加入对话。' : '这处选中文字已在输入框中。');
+    } else showNotice(result === 'full' ? '最多添加 32 处选中文字，请先移除部分内容。'
+      : result === 'invalid' ? '请重新选择一段文件文字。' : '暂时无法加入选中文字，请等待对话同步并检查工作台连接。');
+  },
   onAddToChat: path => {
     const result = fileReferences?.addFile(path);
     if (result === 'added' || result === 'existing') {
@@ -2428,6 +2448,7 @@ fileBrowser = createFileBrowser({
   },
   context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId,
     canAddToChat: !loading && status.fileReferenceInputSupported === true,
+    canAddSelectedText: !loading && status.selectedTextSupported === true,
     active: !managementViewOpen() }),
 });
 sessionActions = createSessionActions({
@@ -2456,6 +2477,7 @@ attachments = createAttachments({
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || selectedProject || defaultCwd, busy, loading, supported: status.imageInputSupported === true }),
   openLocal: path => conversationAction(() => fileBrowser?.openFile(path)),
   openPastedText: file => pastedTexts?.openPreview(file),
+  openSelectedTexts: items => selectedTexts?.openPreview(items),
 });
 pastedTexts = createPastedTexts({ $, api, showNotice, onChange: () => { resizePrompt(); updateControls(); },
   context: () => ({ key: draftId(), loading, supported: status.pastedTextSupported === true }),
@@ -2467,6 +2489,9 @@ fileReferences = createFileReferences({
     loading, supported: status.fileReferenceInputSupported === true }),
   openLocal: path => conversationAction(() => fileBrowser?.openFile(path)),
 });
+selectedTexts = createSelectedTexts({ $, showNotice, onChange: () => { resizePrompt(); updateControls(); },
+  context: () => ({ key: draftId(), loading, supported: status.selectedTextSupported === true }),
+});
 queueEditor = createQueueEditor({
   $, api, onChange: updateControls, showNotice,
   afterMutation: id => sessionActions?.afterSubmission(id),
@@ -2474,12 +2499,13 @@ queueEditor = createQueueEditor({
     archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId) || messageEditor?.pending(selectedId)),
     supported: status.queueEditingSupported === true, canEdit: !attachments?.pending() && !pastedTexts?.pending() }),
   snapshotDraft: id => ({ text: selectedId === id ? $('prompt').value : drafts.get(id) ?? storageGet(draftKey(id)) ?? '',
-    images: attachments.snapshot(id), files: fileReferences.snapshot(id), pastedTexts: pastedTexts.snapshot(id) }),
+    images: attachments.snapshot(id), files: fileReferences.snapshot(id), pastedTexts: pastedTexts.snapshot(id), selectedTexts: selectedTexts.snapshot(id) }),
   restoreDraft: (id, draft, { focus } = {}) => {
     drafts.set(id, draft.text); storageSet(draftKey(id), draft.text);
     if (selectedId === id) $('prompt').value = draft.text;
     attachments.restore(draft.images); fileReferences.restore(draft.files);
     pastedTexts.restore(draft.pastedTexts);
+    selectedTexts.restore(draft.selectedTexts);
     if (selectedId === id) { resizePrompt(); if (focus) $('prompt').focus({ preventScroll: true }); }
   },
 });
@@ -2491,11 +2517,12 @@ goalControl = createGoalControl({
     supported: status.goalControlSupported === true, loading, archived: state?.thread?.archived,
     managementSupported: status.goalManagementSupported === true, draftKey: draftId(), promptText: $('prompt').value,
     contextSupported: status.goalContextSupported === true,
-    hasAttachments: attachments?.hasImages() || attachments?.pending() || fileReferences?.hasFiles() || pastedTexts?.hasFiles() || queueEditor?.submission(selectedId),
+    hasAttachments: attachments?.hasImages() || attachments?.pending() || fileReferences?.hasFiles() || pastedTexts?.hasFiles() || selectedTexts?.hasFiles() || queueEditor?.submission(selectedId),
     busy: busy || Boolean(pendingInterrupt() || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId) || messageEditor?.pending(selectedId)) }),
   onAccepted: (id, composer) => {
     if (composer.images) attachments?.clear(composer.images);
     if (composer.files) fileReferences?.clear(composer.files);
+    if (composer.selectedTexts) selectedTexts?.clear({ ...composer.selectedTexts, scope: id, sourceScope: composer.selectedTexts.scope });
     if (composer.pastedTexts) pastedTexts?.clear({ ...composer.pastedTexts, scope: id, sourceScope: composer.pastedTexts.scope });
     for (const key of new Set([id, composer.key])) if (drafts.get(key) === composer.text) drafts.set(key, '');
     for (const key of new Set([draftKey(id), composer.storageKey])) if (storageGet(key) === composer.text) storageSet(key, '');

@@ -18,6 +18,7 @@ function localMessages(turn) {
       const text = itemText(item), files = parseFileReferenceMessage(text);
       current = { itemId: item.id, prompt: clip(files?.text ?? text), response: '', attachments: [
         ...(files?.files || []).map(file => ({ type: 'file', name: file.name })),
+        ...(files?.selectedTexts || []).map(() => ({ type: 'text', name: '选中文字' })),
         ...(item.content || []).filter(part => part.type !== 'text').map(part => ({
           type: /image/i.test(part.type) ? 'image' : part.type,
           name: part.name || part.path?.split(/[\\/]/).at(-1) || (/image/i.test(part.type) ? '图片' : '附件'),

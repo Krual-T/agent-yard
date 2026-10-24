@@ -42,7 +42,7 @@ export function localFileReference(href) {
   return path && !path.includes('\0') ? { path, line } : null;
 }
 
-export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat }) {
+export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText }) {
   let scope = '';
   let scopeKey = '';
   let session;
@@ -61,6 +61,8 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   let menuOpen = false;
   let menuOrigin;
   let positionMenu;
+  let selectedSource;
+  let selectingSource = false;
   let optionsOpen = false;
   let ignoreWhitespace = false;
   let treeWidth = 250;
@@ -189,6 +191,66 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     $('file-options-menu').hidden = true; $('file-options').setAttribute('aria-expanded', 'false');
   }
 
+  function closeSelection() {
+    selectedSource = null;
+    const toolbar = $('file-selection-toolbar'); toolbar.hidden = true;
+    try { toolbar.hidePopover?.(); } catch { /* Already closed. */ }
+  }
+
+  function selectionPoint(container, offset) {
+    const content = $('file-content');
+    if (container === content) {
+      const row = content.children[offset] || content.children[content.children.length - 1];
+      if (!row?.dataset.line) return null;
+      const line = Number(row.dataset.line) - 1;
+      return { line, character: content.children[offset] ? 0 : lines[line].length };
+    }
+    const element = container.nodeType === 1 ? container : container.parentElement;
+    const row = element?.closest('.source-line');
+    if (!row || row.parentElement !== content) return null;
+    const line = Number(row.dataset.line) - 1, span = row.querySelector('.source-line-text');
+    let character = 0;
+    if (span.contains(container)) {
+      const prefix = document.createRange(); prefix.selectNodeContents(span); prefix.setEnd(container, offset);
+      character = Math.min(lines[line].length, prefix.toString().length);
+    } else if (container === row && offset >= 2) character = lines[line].length;
+    return { line, character };
+  }
+
+  function positionSelection() {
+    if (!selectedSource) return;
+    const toolbar = $('file-selection-toolbar'), rect = selectedSource.range.getBoundingClientRect();
+    const viewport = window.visualViewport, pane = $('file-scroll').getBoundingClientRect();
+    const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+    const width = viewport?.width ?? innerWidth, height = viewport?.height ?? innerHeight;
+    toolbar.hidden = rect.bottom < Math.max(top, pane.top) || rect.top > Math.min(top + height, pane.bottom);
+    if (toolbar.hidden) { try { toolbar.hidePopover?.(); } catch {} return; }
+    try { toolbar.showPopover?.(); } catch { /* A positioned fallback supports older browsers. */ }
+    const bounds = toolbar.getBoundingClientRect();
+    toolbar.style.left = `${Math.max(left + 8, Math.min(rect.left, left + width - bounds.width - 8))}px`;
+    toolbar.style.top = `${Math.max(top + 8, Math.min(rect.top - bounds.height - 6 < Math.max(top, pane.top)
+      ? rect.bottom + 6 : rect.top - bounds.height - 6, top + height - bounds.height - 8))}px`;
+  }
+
+  function captureSelection() {
+    if (selectingSource) return;
+    if (!open() || context().active === false || !context().canAddSelectedText || loaded?.mode !== 'source'
+      || !$('file-content').classList.contains('file-code') || document.querySelector('dialog[open]')) { closeSelection(); return; }
+    const selection = document.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+      if (document.activeElement !== $('file-add-selection')) closeSelection();
+      return;
+    }
+    const range = selection.getRangeAt(0), start = selectionPoint(range.startContainer, range.startOffset), end = selectionPoint(range.endContainer, range.endOffset);
+    if (!start || !end) { closeSelection(); return; }
+    const text = start.line === end.line ? lines[start.line].slice(start.character, end.character)
+      : [lines[start.line].slice(start.character), ...lines.slice(start.line + 1, end.line), lines[end.line].slice(0, end.character)].join('\n');
+    if (!text.trim() || text.length > 64000) { closeSelection(); return; }
+    const path = active.path.startsWith('/') ? active.path : `${(loaded.result.cwd || scope).replace(/\/+$/, '')}/${active.path}`;
+    selectedSource = { key: currentKey(), loaded, range: range.cloneRange(), value: { text, source: { kind: 'file', path, range: { start, end } } } };
+    positionSelection();
+  }
+
   function showOptionsMenu() {
     closeTabMenu();
     const menu = $('file-options-menu'), rect = $('file-options').getBoundingClientRect();
@@ -286,7 +348,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
 
   function toggle(value = !open(), { preview = true } = {}) {
     if (!value) {
-      saveActiveView(); closeTabMenu(); cancel(); loaded = null; lines = [];
+      saveActiveView(); closeTabMenu(); closeSelection(); cancel(); loaded = null; lines = [];
       $('file-content').replaceChildren(); setPaneOpen(false);
       if (session) { session.paneOpen = false; persistSession(); }
       $('toggle-files').focus(); return;
@@ -338,6 +400,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   }
 
   function resetPreview() {
+    closeSelection();
     if ($('goal-editor')) $('goal-editor').hidden = true;
     if ($('file-viewer-header')) $('file-viewer-header').hidden = false;
     $('file-scroll').hidden = false;
@@ -453,6 +516,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   }
 
   function renderLines({ focusLine = false, diffPosition } = {}) {
+    closeSelection();
     if (loaded?.mode === 'diff') { renderDiff({ position: diffPosition }); return; }
     const end = Math.min(lines.length, lineStart + PAGE_LINES);
     const fragment = document.createDocumentFragment();
@@ -907,8 +971,27 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   });
   resizeObserver.observe($('file-scroll'));
   resizeObserver.observe($('files-body'));
-  window.addEventListener('resize', () => positionMenu?.());
-  for (const event of ['resize', 'scroll']) window.visualViewport?.addEventListener(event, () => positionMenu?.());
+  window.addEventListener('resize', () => { positionMenu?.(); positionSelection(); });
+  for (const event of ['resize', 'scroll']) window.visualViewport?.addEventListener(event, () => { positionMenu?.(); positionSelection(); });
+  document.addEventListener('selectionchange', captureSelection);
+  $('file-content').addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.target.closest('.source-line')) return;
+    selectingSource = true; closeSelection();
+  });
+  document.addEventListener('pointerup', () => {
+    if (!selectingSource) return;
+    selectingSource = false; captureSelection();
+  });
+  document.addEventListener('pointercancel', () => {
+    if (selectingSource) { selectingSource = false; closeSelection(); }
+  });
+  $('file-scroll').addEventListener('scroll', positionSelection);
+  $('file-add-selection').addEventListener('pointerdown', event => event.preventDefault());
+  $('file-add-selection').addEventListener('click', () => {
+    const captured = selectedSource;
+    closeSelection();
+    if (captured && captured.key === currentKey() && captured.loaded === loaded && context().active !== false && context().canAddSelectedText) onAddSelectedText?.(captured.value);
+  });
   $('file-prev').addEventListener('click', () => { view().line = null; lineStart = Math.max(0, lineStart - PAGE_LINES); renderLines(); $('file-scroll').scrollTop = 0; });
   $('file-next').addEventListener('click', () => { view().line = null; lineStart += PAGE_LINES; renderLines(); $('file-scroll').scrollTop = 0; });
   $('file-tab-menu').addEventListener('click', () => { if (menuOpen && menuOrigin === $('file-tab-menu')) closeTabMenu(); else showTabMenu(); });
@@ -951,6 +1034,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   });
   window.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || context().active === false || document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape' && selectedSource) { event.preventDefault(); closeSelection(); $('file-scroll').focus(); return; }
     if (event.key === 'Escape' && menuOpen) { event.preventDefault(); const origin = menuOrigin; closeTabMenu(); (origin?.isConnected ? origin : $('file-tab-menu')).focus(); return; }
     if (event.key === 'Escape' && optionsOpen) { event.preventDefault(); closeOptionsMenu(); $('file-options').focus(); return; }
     if (event.key === 'Escape' && open()) { event.preventDefault(); toggle(false); return; }
@@ -965,7 +1049,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
 
   return {
     syncContext, openFile, openGoal, closeGoal, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
-    closeMenus() { closeTabMenu(); closeOptionsMenu(); },
+    closeMenus() { closeTabMenu(); closeOptionsMenu(); closeSelection(); },
     closeActive, closeOthers, closeRight, pinActive,
     toggleTree() { const wasOpen = open(); toggle(true, { preview: false }); showTree(!wasOpen || $('files-pane').classList.contains('tree-hidden')); },
     hasActiveTab: () => Boolean(active), canReopen: () => Boolean(session?.closed.length),
