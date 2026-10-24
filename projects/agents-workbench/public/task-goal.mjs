@@ -9,14 +9,14 @@ const expectedGoal = goal => goal ? { objective: goal.objective, createdAt: goal
 const fileBacked = objective => objective?.startsWith('Read the Codex goal objective file at ') && objective.endsWith(' before continuing.');
 
 export function createGoalControl({ $, api, context, apply, onChange, afterMutation, pane, onAccepted, onEnterMode, storage = globalThis.sessionStorage }) {
-  const entries = new Map(), errors = new Map(), editors = new Map(), modes = new Set();
+  const entries = new Map(), errors = new Map(), editors = new Map(), modes = new Set(), messages = new Map();
   let confirmation;
   try {
     const saved = JSON.parse(storage?.getItem(KEY) || '[]');
     if (Array.isArray(saved)) for (const entry of saved) {
       if (typeof entry?.threadId !== 'string' || !entry.threadId) continue;
       const expectedValid = entry.expectedGoal === null || typeof entry.expectedGoal?.objective === 'string' && Number.isFinite(entry.expectedGoal.createdAt);
-      if (expectedValid && (entry.action === 'set' && typeof entry.objective === 'string' && entry.objective.trim()
+      if (expectedValid && (entry.action === 'set' && typeof entry.objective === 'string' && (entry.objective.trim() || entry.attachmentId)
         || entry.action === 'clear' && entry.expectedGoal
         || !entry.action && nextGoalStatus(entry.expectedGoal?.status) === entry.status)) entries.set(entry.threadId, { ...entry, phase: 'unknown' });
     }
@@ -33,7 +33,7 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
   const ready = c => c.connected && c.managementSupported && !c.loading && !c.busy && !c.archived && !c.state?.goalReadError && !entries.has(c.threadId);
   function persist() {
     try {
-      storage?.setItem(KEY, JSON.stringify([...entries.values()].map(({ checking, phase, ...entry }) => entry)));
+      storage?.setItem(KEY, JSON.stringify([...entries.values()].map(({ checking, phase, input, ...entry }) => entry)));
       storage?.setItem(EDITORS, JSON.stringify([...editors].filter(([, editor]) => !editor.loading)));
       storage?.setItem(MODES, JSON.stringify([...modes]));
     } catch {}
@@ -79,10 +79,10 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
     if (draft) {
       $('submission-kind').hidden = true;
       $('send').type = 'submit';
-      $('send').disabled ||= !ready(c) || !draft.objective.trim() || Boolean(c.hasAttachments);
+      $('send').disabled ||= !ready(c) || !(draft.objective.trim() || c.hasAttachments) || Boolean(c.hasAttachments && !c.contextSupported);
       $('send').setAttribute('aria-label', '设置目标');
       $('send-icon').textContent = '↑';
-      $('composer-hint').textContent = c.hasAttachments ? '目标暂支持文字，图片和文件草稿已保留' : '空闲时持续执行，直到目标达成';
+      $('composer-hint').textContent = c.hasAttachments && !c.contextSupported ? '更新工作台服务后可为目标添加附件，草稿已保留' : '空闲时持续执行，直到目标达成';
     }
     if (confirmation && (confirmation.id !== c.threadId || confirmation.key !== modeKey()
       || JSON.stringify(confirmation.expectedGoal) !== JSON.stringify(expectedGoal(goal)))) closeConfirmation(false);
@@ -107,7 +107,7 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
         const full = receipt(id, await api(endpoint(id) + '?objective=1'));
         if (entries.get(id) !== entry) return;
         apply(id, full);
-        if (full.goal && full.objectiveText === entry.objective) accepted(entry, full);
+        if (full.goal && matches(entry, full)) accepted(entry, full);
       }
       entries.delete(id); errors.delete(id);
     } catch (error) { if (entries.get(id) === entry) errors.set(id, `目标核对失败：${error.message}`); }
@@ -120,7 +120,18 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
       draft: entry.objective, savedObjective: entry.objective, sourceObjective: result.goal.objective,
       createdAt: result.goal.createdAt, savedAtMs: Date.now(), error: '',
     });
-    if (entry.composer) { modes.delete(entry.composer.key); onAccepted?.(entry.threadId, entry.composer); }
+    if (entry.composer) {
+      const transcript = messages.get(entry.threadId) || [];
+      const text = `/goal ${result.goal.objective}`, updatedAt = result.goal.updatedAt;
+      if (!transcript.some(message => message.text === text && message.updatedAt === updatedAt)) {
+        transcript.push({ text, updatedAt, afterTurnId: entry.composer.afterTurnId ?? null }); messages.set(entry.threadId, transcript);
+      }
+      modes.delete(entry.composer.key); onAccepted?.(entry.threadId, entry.composer);
+    }
+  }
+  function matches(entry, result) {
+    return entry.attachmentId ? result.attachmentId === entry.attachmentId && result.contextObjective === entry.objective
+      : result.objectiveText === entry.objective;
   }
   async function mutate(entry) {
     const c = context();
@@ -128,9 +139,11 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
     entry.phase = 'sending'; entries.set(entry.threadId, entry); errors.delete(entry.threadId); changed();
     let success = false;
     try {
-      const body = { action: entry.action, expectedGoal: entry.expectedGoal, ...(entry.action === 'set' ? { objective: entry.objective } : {}), ...(entry.composer ? { mode: 'default' } : {}) };
+      const body = { action: entry.action, expectedGoal: entry.expectedGoal,
+        ...(entry.action === 'set' ? { objective: entry.input?.objective ?? entry.objective, ...entry.input,
+          ...(entry.attachmentId ? { attachmentId: entry.attachmentId } : {}) } : {}), ...(entry.composer ? { mode: 'default' } : {}) };
       const result = receipt(entry.threadId, await api(endpoint(entry.threadId), { body }));
-      if (entry.action === 'clear' ? result.goal !== null : result.goal?.status !== 'active' || result.objectiveText !== entry.objective) {
+      if (entry.action === 'clear' ? result.goal !== null : result.goal?.status !== 'active' || !matches(entry, result)) {
         throw Object.assign(new Error('目标操作结果待确认'), { uncertain: true });
       }
       apply(entry.threadId, result); accepted(entry, result); entries.delete(entry.threadId); success = true;
@@ -154,11 +167,11 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
     $('goal-replace-dialog').close?.();
     pending?.resolve(confirmed);
   }
-  async function confirmReplacement(objective) {
+  async function confirmReplacement(objective, hasAttachments = false) {
     const c = context(), goal = c.state?.goal;
-    if (!goal || goal.objective === objective) return true;
+    if (!goal || !hasAttachments && goal.objective === objective) return true;
     closeConfirmation(false);
-    $('goal-replace-preview').textContent = objective;
+    $('goal-replace-preview').textContent = objective || '使用附件设置新目标';
     return new Promise(resolve => {
       confirmation = { id: c.threadId, key: modeKey(), expectedGoal: expectedGoal(goal), resolve };
       $('goal-replace-dialog').showModal();
@@ -239,6 +252,8 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
   $('goal-toggle').addEventListener('click', change);
   $('check-goal').addEventListener('click', check);
   return { render, change, check, submission, setMode, confirmReplacement, openEditor, saveEditor,
-    setObjective: (threadId, objective, expected, composer) => mutate({ threadId, action: 'set', objective: objective.trim(), expectedGoal: expectedGoal(expected), ...(composer ? { composer } : {}) }),
+    setObjective: (threadId, objective, expected, composer, input) => mutate({ threadId, action: 'set', objective: objective.trim(), expectedGoal: expectedGoal(expected),
+      ...(composer ? { composer } : {}), ...(input ? { input, ...(input.images?.length ? { attachmentId: crypto.randomUUID() } : {}) } : {}) }),
+    messages: id => messages.get(id) || [],
     pending: id => entries.get(id) };
 }

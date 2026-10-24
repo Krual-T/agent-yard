@@ -9,6 +9,8 @@ import { createFakeCodex, fixtureThread, fixtureTurn, NO_REPLY } from './fake-co
 
 const goal = status => ({ threadId: 'root', objective: 'Keep working toward the saved goal.', status, createdAt: 1, updatedAt: 2, tokensUsed: 10, timeUsedSeconds: 5 });
 const expected = ({ objective, status, createdAt }) => ({ objective, status, createdAt });
+const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+const attachmentId = 'a0b1c2d3-1234-4234-8234-123456789abc';
 async function fixture(t, timeout = 1000) {
   const root = await mkdtemp(join(tmpdir(), 'agents-goal-status-')), workspace = join(root, 'workspace');
   await mkdir(workspace);
@@ -73,6 +75,53 @@ test('editing a paused goal activates its new objective while leaving the curren
   assert.equal(result.status, 200); assert.equal(h.goal.status, 'active'); assert.equal(h.goal.objective, 'New objective');
   assert.equal(h.fake.threads.get('root').turns[0].status, 'inProgress');
   assert.equal(h.fake.calls('turn/interrupt').length, 0); assert.equal(h.fake.calls('turn/start').length, 0);
+});
+
+test('image-only goals preserve bytes and positions in one native attachment directory and remain readable without starting a turn', async t => {
+  const h = await fixture(t); h.goal = null;
+  const result = await h.change({ action: 'set', objective: '', images: [png, png], attachmentId, expectedGoal: null, mode: 'default' });
+  assert.equal(result.status, 200); assert.equal(result.result.contextObjective, '');
+  assert.equal(result.result.attachmentId, attachmentId);
+  assert.equal(h.goal.objective, 'Referenced image files:\n' + [1, 2].map(position => `- [Image #${position}]: ${join(h.codexHome, 'attachments', attachmentId, `image-${position}.png`)}`).join('\n'));
+  for (const position of [1, 2]) assert.deepEqual(await readFile(join(h.codexHome, 'attachments', attachmentId, `image-${position}.png`)), Buffer.from(png.split(',')[1], 'base64'));
+  assert.equal((await h.api('/api/threads/root/goal?objective=1')).result.attachmentId, attachmentId);
+  assert.equal(h.fake.calls('turn/start').length, 0); assert.equal(h.fake.calls('thread/queue/start').length, 0);
+  assert.equal((await h.api('/api/status')).result.goalContextSupported, true);
+});
+
+test('file-only goals use the real thread workspace; image plus long file context shares its directory with the objective', async t => {
+  const h = await fixture(t), path = join(h.root, 'workspace', 'brief.md');
+  await writeFile(path, 'Do not inline this file body.'); h.goal = null;
+  const fileOnly = await h.change({ action: 'set', objective: '', files: [path], expectedGoal: null });
+  assert.equal(fileOnly.status, 200); assert.match(h.goal.objective, /## brief\.md:/);
+  assert.doesNotMatch(h.goal.objective, /Do not inline this file body/);
+  const result = await h.change({ action: 'set', objective: '😀'.repeat(4000), files: [path], images: [png], attachmentId, expectedGoal: expected(h.goal) });
+  assert.equal(result.status, 200); assert.match(h.goal.objective, /goal-objective\.md before continuing/);
+  assert.deepEqual(await readdir(join(h.codexHome, 'attachments', attachmentId)), ['goal-objective.md', 'image-1.png']);
+  assert.match(result.result.contextObjective, /brief\.md/); assert.equal(result.result.attachmentId, attachmentId);
+  assert.equal((await h.api('/api/threads/root/goal?objective=1')).result.objectiveText, result.result.objectiveText);
+  const outside = join(h.root, 'outside.md'); await writeFile(outside, 'private');
+  assert.equal((await h.change({ action: 'set', objective: '', files: [outside], expectedGoal: expected(h.goal) })).status, 403);
+});
+
+test('image goal validation, directory ownership and explicit failure preserve existing files; an unknown write keeps its images', async t => {
+  const h = await fixture(t, 50), body = { action: 'set', objective: '', images: [png], attachmentId, expectedGoal: expected(h.goal) };
+  for (const extra of [{ attachmentId: '../outside' }, { images: ['data:image/png;base64,aGVsbG8='] }, { files: 'wrong' }, { attachmentId: undefined }]) {
+    assert.equal((await h.change({ ...body, ...extra })).status, 400);
+  }
+  assert.equal(h.fake.calls('thread/goal/set').length, 0);
+  const directory = join(h.codexHome, 'attachments', attachmentId);
+  await mkdir(directory, { recursive: true }); await writeFile(join(directory, 'keep.txt'), 'keep');
+  assert.equal((await h.change(body)).status, 409); assert.equal(await readFile(join(directory, 'keep.txt'), 'utf8'), 'keep');
+  await rm(directory, { recursive: true });
+  h.fake.handlers.set('thread/goal/set', () => { throw Object.assign(new Error('Rejected'), { code: -32600 }); });
+  assert.equal((await h.change(body)).status, 502); assert.deepEqual(await readdir(join(h.codexHome, 'attachments')), []);
+  h.fake.handlers.set('thread/goal/set', params => { h.goal = { ...h.goal, objective: params.objective, status: 'active' }; return NO_REPLY; });
+  assert.equal((await h.change(body)).result.error.uncertain, true);
+  assert.deepEqual(await readFile(join(directory, 'image-1.png')), Buffer.from(png.split(',')[1], 'base64'));
+  const checked = await h.api('/api/threads/root/goal?objective=1');
+  assert.equal(checked.result.attachmentId, attachmentId); assert.equal(checked.result.contextObjective, '');
+  assert.equal((await h.change(body)).status, 200); assert.equal(h.fake.calls('thread/goal/set').length, 2);
 });
 
 test('clearing a goal keeps its current turn, never resumes it, and is idempotent after a lost receipt', async t => {
