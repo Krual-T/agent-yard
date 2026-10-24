@@ -3102,6 +3102,122 @@ test('remote plugin details use marketplace names while local configuration writ
   assert.equal(h.fake.calls('config/batchWrite').length, 0);
 });
 
+for (const name of ['sample:write', 'plain-write']) test(`plugin skill ${name} uses installed metadata for preview, icons, and one native write`, async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  const skill = await skillMetadata(h, name, { pluginId: n.plugin.id, enabled: false, shortDescription: 'Installed short',
+    interface: { displayName: 'Installed skill', defaultPrompt: 'Write a report in the current project.',
+      iconSmall: join(h.root, 'native-skills', name, 'icon.png'), privateExtra: 'interface-private-canary' },
+    privateExtra: 'metadata-private-canary', dependencies: { command: 'dependency-private-canary' } });
+  const markdown = '---\r\nname: installed-skill\r\n---\r\n# Installed skill\r\n\r\nUse the installed copy.\r\n';
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1kAAAAASUVORK5CYII=', 'base64');
+  await Promise.all([writeFile(skill.path, markdown), writeFile(skill.interface.iconSmall, image)]);
+  installSkills(h, [skill]);
+  n.detail.skills = [{ name, path: '/source-private-canary/skills/write/SKILL.md', enabled: true,
+    description: 'Source description', interface: { displayName: 'Source skill', defaultPrompt: 'source-private-canary' } }];
+  const result = await h.api('/api/plugins/detail?' + n.query());
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  const installed = result.value.skills[0].installedSkill;
+  assert.equal(result.value.skills[0].enabled, true, 'source metadata does not override installed state');
+  assert.equal(installed.enabled, false);
+  assert.equal(installed.cwd, h.workspace);
+  assert.equal(installed.name, name);
+  assert.equal(installed.path, skill.path);
+  assert.equal(installed.interface.defaultPrompt, skill.interface.defaultPrompt);
+  assert.deepEqual(installed.icons, ['small']);
+  assert.equal(/private-canary|iconSmall|dependencies/.test(JSON.stringify(result.value)), false);
+  const query = new URLSearchParams({ cwd: installed.cwd, path: installed.path });
+  const document = await h.api('/api/skills/detail?' + query);
+  assert.equal(document.status, 200);
+  assert.equal(document.value.markdown, markdown);
+  const icon = await fetch(h.base + '/api/skills/icon?' + query);
+  assert.equal(icon.status, 200);
+  assert.deepEqual(Buffer.from(await icon.arrayBuffer()), image);
+  assert.equal((await h.api('/api/skills/detail?' + new URLSearchParams({ cwd: h.workspace,
+    path: n.detail.skills[0].path }))).status, 404, 'source paths do not become a document grant');
+  const selector = name.includes(':') ? { name } : { path: installed.path };
+  const write = await h.api('/api/skills/enabled', { method: 'POST', body: { cwd: installed.cwd, ...selector, enabled: true } });
+  assert.equal(write.status, 200);
+  assert.equal(write.value.effectiveEnabled, true);
+  assert.equal((await h.api('/api/skills?' + new URLSearchParams({ cwd: h.workspace, forceReload: '1' }))).status, 200);
+  assert.equal(h.fake.calls('skills/list').at(-1).params.forceReload, true);
+  const fresh = await h.api('/api/plugins/detail?' + n.query());
+  assert.equal(fresh.status, 200);
+  assert.equal(fresh.value.skills[0].installedSkill.enabled, true);
+  assert.deepEqual(h.fake.calls('skills/config/write').map(call => call.params), [{ ...selector, enabled: true }]);
+  assert.equal(h.fake.calls('config/batchWrite').length + h.fake.calls('thread/start').length
+    + h.fake.calls('turn/start').length + h.fake.calls('thread/resume').length, 0);
+});
+
+test('plugin detail retains partial skill scan errors and isolates complete native skill failures', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  const skill = await skillMetadata(h, 'sample:write', { pluginId: n.plugin.id });
+  const native = installSkills(h, [skill]);
+  const project = join(h.root, 'other-project'), missing = join(h.root, 'removed-project');
+  await mkdir(project);
+  native.scopes.set(project, { skills: [], errors: [{ path: join(project, 'broken/SKILL.md'), message: 'Invalid frontmatter' }] });
+  n.detail.skills = [{ name: skill.name, description: 'Write', enabled: true, path: '/source/write/SKILL.md' }];
+  const query = n.query();
+  query.append('cwd', project); query.append('cwd', missing);
+  const partial = await h.api('/api/plugins/detail?' + query);
+  assert.equal(partial.status, 200);
+  assert.equal(partial.value.skills[0].installedSkill.path, skill.path);
+  assert.deepEqual(partial.value.skillsErrors.find(error => error.cwd === project),
+    { cwd: project, path: join(project, 'broken/SKILL.md'), message: 'Invalid frontmatter' });
+  assert.equal(partial.value.skillsErrors.some(error => error.cwd === missing && error.path === missing), true);
+  assert.deepEqual(h.fake.calls('skills/list').at(-1).params, { cwds: [h.workspace, project], forceReload: false });
+  h.fake.handlers.set('skills/list', () => { throw new Error('native-config-private-canary'); });
+  const unavailable = await h.api('/api/plugins/detail?' + query);
+  assert.equal(unavailable.status, 200);
+  assert.equal(unavailable.value.plugin.selector.id, n.plugin.id);
+  assert.equal(unavailable.value.skills[0].installedSkill, null);
+  assert.deepEqual(unavailable.value.skillsErrors.map(error => error.cwd), [h.workspace, project, missing]);
+  assert.equal(unavailable.value.skillsErrors.every(error => error.message === '技能列表读取失败，请刷新后重试。'), true);
+  assert.equal(JSON.stringify(unavailable.value).includes('private-canary'), false);
+  const onlyMissing = n.query(); onlyMissing.set('cwd', missing);
+  const noValidRoots = await h.api('/api/plugins/detail?' + onlyMissing);
+  assert.equal(noValidRoots.status, 200);
+  assert.equal(noValidRoots.value.skillsErrors[0].cwd, missing);
+  assert.equal(h.fake.calls('skills/list').length, 2, 'all missing roots do not fall back to the default workspace');
+});
+
+test('plugin skill joins reject a skill revision change during their native read', async t => {
+  const h = await fixture(t), n = installPlugins(h), stream = await h.events();
+  const skill = await skillMetadata(h, 'sample:write', { pluginId: n.plugin.id });
+  installSkills(h, [skill]);
+  n.detail.skills = [{ name: skill.name, description: 'Write', enabled: true }];
+  const handler = h.fake.handlers.get('skills/list');
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  h.fake.handlers.set('skills/list', async params => { await gate; return handler(params); });
+  const pending = h.api('/api/plugins/detail?' + n.query());
+  await h.fake.waitForCall('skills/list');
+  h.fake.send({ method: 'skills/changed', params: {} });
+  await stream.waitFor(event => event.method === 'skills/changed');
+  release();
+  const stale = await pending;
+  assert.equal(stale.status, 409);
+  assert.equal(stale.value.error.code, 'SKILLS_STALE');
+  assert.equal((await h.api('/api/plugins/detail?' + n.query())).status, 200);
+  assert.equal(h.fake.calls('skills/config/write').length + h.fake.calls('config/batchWrite').length, 0);
+});
+
+test('plugin detail cannot join skills from a new connection after its metadata read', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  h.fake.handlers.set('plugin/read', async () => { await gate; return { plugin: n.detail }; });
+  const pending = h.api('/api/plugins/detail?' + n.query());
+  await h.fake.waitForCall('plugin/read');
+  h.fake.disconnect();
+  await h.fake.waitForCall('initialize', 2); await h.app.connection.connect();
+  release();
+  const stale = await pending;
+  assert.notEqual(stale.status, 200);
+  assert.equal(h.fake.calls('skills/list').length, 0, 'old metadata never starts a join on the new socket');
+});
+
 for (const source of ['local', 'git', 'npm']) test(`ordinary ${source} plugin enable writes one versioned key, reloads skills, and verifies effective state`, async t => {
   const h = await fixture(t), n = installPlugins(h);
   if (source === 'git') n.plugin.source = { type: 'git', url: 'https://example.invalid/repo', path: 'sample', refName: null, sha: null };

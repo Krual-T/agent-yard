@@ -128,13 +128,122 @@ export function skillPreviewMarkdown(raw) {
 const writeKey = skill => skill.name.includes(':') ? `name:${skill.name}` : `path:${skill.path}`;
 const skillKey = skill => `${skill.name}\0${skill.path}`;
 
+export function createSkillIcon(skill, large = false) {
+  const element = node('span', `skills-icon${large ? ' skills-icon-large' : ''}`);
+  const fallback = node('span', 'skills-icon-fallback', Array.from(skillDisplayName(skill))[0] || 'S'); fallback.setAttribute('aria-hidden', 'true'); element.append(fallback);
+  const size = large && skill.icons?.includes('large') ? 'large' : skill.icons?.includes('small') ? 'small' : skill.icons?.includes('large') ? 'large' : null;
+  if (size) {
+    const img = node('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    img.addEventListener('load', () => { fallback.hidden = true; });
+    img.addEventListener('error', () => { img.remove(); fallback.hidden = false; });
+    img.src = `/api/skills/icon?${new URLSearchParams({ cwd: skill.cwd, path: skill.path, size })}`;
+    element.append(img);
+  }
+  return element;
+}
+
+export function createSkillDetail({ mount, prefix, api, renderMarkdown, onToggle, onTry, onRefresh, onClose }) {
+  let selected = null, view = {}, raw = null, version = 0, controller, promise, dirty = false, copying = false;
+  const dialog = node('dialog', 'skills-detail'); dialog.id = `${prefix}-detail`; dialog.setAttribute('aria-labelledby', `${prefix}-detail-title`);
+  const closeButton = button('icon-button skills-detail-close', '×', () => close()); closeButton.setAttribute('aria-label', '关闭技能详情');
+  const hero = node('div', 'skills-detail-hero'), identity = node('div', 'skills-detail-identity');
+  const title = node('h2'); title.id = `${prefix}-detail-title`;
+  const source = node('p', 'skills-detail-source'); identity.append(title, source);
+  const description = node('p', 'skills-detail-description');
+  const actions = node('div', 'skills-detail-actions');
+  const tryButton = button('button dark skills-try', '立即试用', () => { if (selected && !tryButton.disabled) onTry?.(selected, skillTryPrompt(selected)); }); tryButton.id = `${prefix}-try`;
+  const toggleLabel = node('div', 'skills-enable-label'); toggleLabel.append(node('span', '', '启用技能'));
+  const toggle = button('skills-toggle', '', () => { if (selected && !toggle.disabled) onToggle?.(selected); }); toggle.id = `${prefix}-enabled`; toggle.setAttribute('role', 'switch'); toggleLabel.append(toggle);
+  actions.append(tryButton, toggleLabel);
+  const writeStatus = node('div', 'skills-write-status'); writeStatus.setAttribute('role', 'status'); writeStatus.setAttribute('aria-live', 'polite');
+  const documentHeading = node('div', 'skills-document-heading'); documentHeading.append(node('h3', '', '使用说明'));
+  const copy = button('button skills-copy', '复制 Markdown', () => copyMarkdown()); copy.id = `${prefix}-copy`; documentHeading.append(copy);
+  const readStatus = node('div', 'skills-read-status'); readStatus.setAttribute('role', 'status');
+  const markdown = node('div', 'message-content skills-document'); markdown.id = `${prefix}-markdown`;
+  dialog.append(closeButton, hero, description, actions, writeStatus, documentHeading, readStatus, markdown); mount.append(dialog);
+
+  function invalidate() {
+    version++; dirty = true; raw = null; copying = false; copy.disabled = true; copy.textContent = '复制 Markdown'; markdown.replaceChildren();
+    if (selected) readStatus.replaceChildren(node('p', '', '正在更新技能说明…'));
+  }
+  function update(skill, nextView) {
+    if (!selected) return;
+    const previousView = view;
+    selected = skill; view = nextView;
+    title.textContent = skillDisplayName(skill); source.textContent = view.source || ''; description.textContent = skillDescription(skill);
+    toggle.setAttribute('aria-label', `启用 ${skillDisplayName(skill)}`); toggle.setAttribute('aria-checked', String(skill.enabled));
+    toggle.disabled = !view.canToggle; toggle.classList.toggle('skills-toggle-pending', Boolean(view.pending)); toggle.title = view.disabledReason || '';
+    tryButton.disabled = !view.canTry;
+    if (!dialog.open || previousView.pending !== view.pending || previousView.message !== view.message || previousView.reconciled !== view.reconciled || previousView.canRefresh !== view.canRefresh) {
+      writeStatus.replaceChildren();
+      if (view.pending) writeStatus.append(node('p', '', '正在更新技能状态…'));
+      else if (view.message) {
+        writeStatus.append(node('p', view.reconciled ? '' : 'skills-error', view.message));
+        if (view.canRefresh !== undefined) { const refresh = button('button skills-reconcile', '刷新状态', () => onRefresh?.()); refresh.disabled = !view.canRefresh; writeStatus.append(refresh); }
+      }
+      writeStatus.hidden = !writeStatus.children.length;
+    }
+    if (dirty && view.readable) read();
+  }
+  function open(skill, nextView) {
+    if (selected) close({ focus: false });
+    selected = skill; view = nextView; invalidate(); hero.replaceChildren(createSkillIcon(skill, true), identity); readStatus.replaceChildren();
+    update(skill, nextView); dialog.showModal();
+  }
+  function close({ focus = true } = {}) {
+    const skill = selected; selected = null; version++; controller?.abort(); controller = null; promise = null; dirty = false; raw = null; copying = false;
+    if (dialog.open) dialog.close();
+    if (skill) onClose?.(skill, { focus });
+  }
+  function read() {
+    if (!selected || !view.readable || !dirty) return;
+    if (promise) return promise;
+    const requestVersion = version, skill = selected, requestController = new AbortController();
+    controller = requestController; dirty = false; copy.disabled = true; readStatus.replaceChildren(node('p', '', '正在读取技能说明…'));
+    const operation = (async () => {
+      try {
+        const result = await api(`/api/skills/detail?${new URLSearchParams({ cwd: skill.cwd, path: skill.path })}`, { signal: requestController.signal });
+        if (controller !== requestController || requestVersion !== version || !selected || skillKey(selected) !== skillKey(skill) || selected.cwd !== skill.cwd || !view.readable) return;
+        if (typeof result?.markdown !== 'string') throw new Error('技能说明返回格式无效。');
+        raw = result.markdown;
+        const preview = skillPreviewMarkdown(raw);
+        if (preview) { renderMarkdown(markdown, preview); readStatus.replaceChildren(); }
+        else { markdown.replaceChildren(); readStatus.replaceChildren(node('p', '', '暂无使用说明。')); }
+        copy.disabled = false;
+      } catch (error) {
+        if (controller !== requestController || requestVersion !== version || requestController.signal.aborted) return;
+        const retry = button('button skills-read-retry', '重试读取', () => { dirty = true; return read(); });
+        readStatus.replaceChildren(node('p', 'skills-error', `技能说明读取失败：${error.message}`), retry);
+      } finally {
+        if (controller === requestController) { controller = null; promise = null; if (dirty && view.readable) return read(); }
+      }
+    })();
+    promise = operation; return operation;
+  }
+  async function copyMarkdown() {
+    if (raw === null || copy.disabled || copying) return;
+    const copyVersion = version, text = raw; copying = true; copy.disabled = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (copyVersion === version && selected) { copy.textContent = '已复制'; readStatus.replaceChildren(...(skillPreviewMarkdown(text) ? [] : [node('p', '', '暂无使用说明。')])); }
+    } catch {
+      if (copyVersion === version && selected) readStatus.replaceChildren(node('p', 'skills-error', '复制失败，请检查浏览器的剪贴板权限后重试。'));
+    } finally { if (copyVersion === version && selected) { copying = false; copy.disabled = raw === null; } }
+  }
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  dialog.addEventListener('close', () => { if (selected && !dialog.open) close({ focus: false }); });
+  dialog.addEventListener('click', event => { if (event.target === dialog) { const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close(); } });
+  document.addEventListener('keydown', event => { if (dialog.open && event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close(); } });
+  return { open, update, invalidate, close, isOpen: () => Boolean(selected) };
+}
+
 export function createSkillsPage({ $, api, context, renderMarkdown, onVisibilityChange, onTry, showNotice }) {
   const root = $('skills-page'), entry = $('open-skills');
   let visible = false, snapshot, scopeKey = '', epoch = 0;
   let data = [], skills = [], loaded = false, dirty = true, loading = false, listError = '', pageMessage = '';
-  let listVersion = 0, listInvalidation = 0, listController, listPromise, forceNextRead = false, detailVersion = 0, detailController;
+  let listVersion = 0, listInvalidation = 0, listController, listPromise, forceNextRead = false;
   let searchText = '', selectedSource = null, expanded = new Set(), cards = [];
-  let selected = null, detailTrigger = null, detailMarkdown = null, copying = false;
+  let selected = null, detailTrigger = null;
   const writes = new Map();
 
   const topbar = node('div', 'skills-topbar');
@@ -159,28 +268,15 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
   const sections = node('div', 'skills-sections'); sections.id = 'skills-results';
   content.append(heading, searchLabel, status, scanErrors, sections);
 
-  const dialog = node('dialog', 'skills-detail'); dialog.id = 'skills-detail'; dialog.setAttribute('aria-labelledby', 'skills-detail-title');
-  const detailClose = button('icon-button skills-detail-close', '×', () => closeDetail()); detailClose.setAttribute('aria-label', '关闭技能详情');
-  const hero = node('div', 'skills-detail-hero'), heroText = node('div', 'skills-detail-identity');
-  const detailTitle = node('h2'); detailTitle.id = 'skills-detail-title';
-  const detailSource = node('p', 'skills-detail-source'); heroText.append(detailTitle, detailSource);
-  const detailDescription = node('p', 'skills-detail-description');
-  const detailActions = node('div', 'skills-detail-actions');
-  const tryButton = button('button dark skills-try', '立即试用', () => {
-    if (!selected || tryButton.disabled) return;
-    const skill = selected, prompt = skillTryPrompt(skill);
-    close({ focus: false }); onTry(skill, prompt);
-  }); tryButton.id = 'skills-try';
-  const toggleLabel = node('div', 'skills-enable-label'); toggleLabel.append(node('span', '', '启用技能'));
-  const toggle = button('skills-toggle', '', () => changeEnabled()); toggle.id = 'skills-enabled'; toggle.setAttribute('role', 'switch'); toggleLabel.append(toggle);
-  detailActions.append(tryButton, toggleLabel);
-  const writeError = node('div', 'skills-write-status'); writeError.setAttribute('role', 'status'); writeError.setAttribute('aria-live', 'polite');
-  const documentHeading = node('div', 'skills-document-heading'); documentHeading.append(node('h3', '', '使用说明'));
-  const copy = button('button skills-copy', '复制 Markdown', () => copyMarkdown()); copy.id = 'skills-copy'; documentHeading.append(copy);
-  const readStatus = node('div', 'skills-read-status'); readStatus.setAttribute('role', 'status');
-  const markdown = node('div', 'message-content skills-document'); markdown.id = 'skills-markdown';
-  dialog.append(detailClose, hero, detailDescription, detailActions, writeError, documentHeading, readStatus, markdown);
-  root.replaceChildren(topbar, content, dialog); root.setAttribute('aria-labelledby', 'skills-title'); root.hidden = true; root.inert = true;
+  root.replaceChildren(topbar, content); root.setAttribute('aria-labelledby', 'skills-title'); root.hidden = true; root.inert = true;
+  const skillDetail = createSkillDetail({ mount: root, prefix: 'skills', api, renderMarkdown, onToggle: changeEnabled, onTry: (skill, prompt) => { close({ focus: false }); onTry(skill, prompt); }, onRefresh: () => refreshSkills(true), onClose: (skill, { focus }) => {
+    selected = null;
+    if (focus && visible) {
+      const target = detailTrigger?.isConnected ? detailTrigger : cards.find(card => `${card.dataset.skillName}\0${card.dataset.skillPath}` === skillKey(skill));
+      (target || title).focus();
+    }
+    detailTrigger = null;
+  } });
 
   function readContext() {
     const current = context();
@@ -188,11 +284,7 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
   }
   function readable() { return snapshot?.connected && snapshot?.supported !== false; }
   function cancelList() { listInvalidation++; listController?.abort(); listController = null; listPromise = null; loading = false; }
-  function cancelDetail() { detailVersion++; detailController?.abort(); detailController = null; }
-  function invalidateDetail() {
-    cancelDetail(); detailMarkdown = null; copying = false; copy.disabled = true; copy.textContent = '复制 Markdown'; markdown.replaceChildren();
-    if (selected) readStatus.replaceChildren(node('p', '', '正在更新技能说明…'));
-  }
+  function invalidateDetail() { skillDetail.invalidate(); }
   function refreshSkills(force = false) {
     listInvalidation++; dirty = true; forceNextRead ||= force; invalidateDetail();
     return load();
@@ -236,20 +328,6 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
     renderSections();
   }
 
-  function icon(skill, large = false) {
-    const element = node('span', `skills-icon${large ? ' skills-icon-large' : ''}`);
-    const fallback = node('span', 'skills-icon-fallback', Array.from(skillDisplayName(skill))[0] || 'S'); fallback.setAttribute('aria-hidden', 'true'); element.append(fallback);
-    const size = large && skill.icons?.includes('large') ? 'large' : skill.icons?.includes('small') ? 'small' : skill.icons?.includes('large') ? 'large' : null;
-    if (size) {
-      const img = node('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-      img.addEventListener('load', () => { fallback.hidden = true; });
-      img.addEventListener('error', () => { img.remove(); fallback.hidden = false; });
-      img.src = `/api/skills/icon?${new URLSearchParams({ cwd: skill.cwd, path: skill.path, size })}`;
-      element.append(img);
-    }
-    return element;
-  }
-
   function card(skill) {
     const element = button(`skills-card${skill.enabled ? '' : ' skills-card-disabled'}`, undefined, () => openDetail(skill, element));
     element.dataset.skillName = skill.name; element.dataset.skillPath = skill.path; element.dataset.skillCwd = skill.cwd;
@@ -257,7 +335,7 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
     const description = node('span', 'skills-card-description', skillDescription(skill)); description.title = skillDescription(skill);
     text.append(name, description);
     const state = node('span', skill.enabled ? 'skills-card-installed' : 'skills-disabled-badge', skill.enabled ? '✓' : '已停用'); state.setAttribute('aria-label', skill.enabled ? '已安装' : '已停用');
-    element.append(icon(skill), text, state);
+    element.append(createSkillIcon(skill), text, state);
     element.addEventListener('keydown', event => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault(); const index = cards.indexOf(element), next = index + (event.key === 'ArrowDown' ? 1 : -1);
@@ -347,7 +425,6 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
           loading = false; listController = null; listPromise = null;
           if (dirty && visible && readable()) return load();
           render(); updateDetail();
-          if (selected && detailMarkdown === null && !detailController && readable()) readDetail();
         }
       }
     })();
@@ -358,61 +435,25 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
   function updateDetail() {
     if (!selected) return;
     const state = writes.get(writeKey(selected));
-    detailTitle.textContent = skillDisplayName(selected); detailSource.textContent = skillSource(selected, snapshot.cwds); detailDescription.textContent = skillDescription(selected);
-    toggle.setAttribute('aria-label', `启用 ${skillDisplayName(selected)}`); toggle.setAttribute('aria-checked', String(selected.enabled));
-    toggle.disabled = !readable() || loading || Boolean(state?.pending || state?.uncertain);
-    toggle.classList.toggle('skills-toggle-pending', Boolean(state?.pending));
-    tryButton.disabled = !selected.enabled || !readable() || snapshot.canTry === false || Boolean(state?.pending || state?.uncertain);
-    writeError.replaceChildren();
-    if (state?.pending) writeError.append(node('p', '', '正在更新技能状态…'));
-    else if (state?.message) {
-      writeError.append(node('p', state.reconciled ? '' : 'skills-error', state.message));
-      if (!state.reconciled) {
-        const reconcile = button('button skills-reconcile', '刷新状态', () => refreshSkills(true)); reconcile.disabled = loading || !readable(); writeError.append(reconcile);
-      }
-    }
-    writeError.hidden = writeError.children.length === 0;
+    skillDetail.update(selected, detailView(selected, state));
+  }
+  function detailView(skill, state = writes.get(writeKey(skill))) {
+    return { source: skillSource(skill, snapshot.cwds), readable: readable() && !loading && !dirty,
+      canToggle: readable() && !loading && !state?.pending && !state?.uncertain,
+      canTry: skill.enabled && readable() && snapshot.canTry !== false && !state?.pending && !state?.uncertain,
+      pending: state?.pending, message: state?.message, reconciled: state?.reconciled,
+      ...(state?.message && !state.reconciled ? { canRefresh: !loading && readable() } : {}) };
   }
 
   function openDetail(skill, trigger) {
     if (!visible) return;
-    cancelDetail(); selected = skill; detailTrigger = trigger; detailMarkdown = null; copying = false;
-    hero.replaceChildren(icon(skill, true), heroText); markdown.replaceChildren(); readStatus.replaceChildren(); copy.disabled = true; copy.textContent = '复制 Markdown';
-    updateDetail(); dialog.showModal(); readDetail();
+    closeDetail({ focus: false }); selected = skill; detailTrigger = trigger; skillDetail.open(skill, detailView(skill));
   }
 
-  function closeDetail({ focus = true } = {}) {
-    const identity = selected && skillKey(selected);
-    cancelDetail(); selected = null; detailMarkdown = null; copying = false;
-    if (dialog.open) dialog.close();
-    if (focus && visible) {
-      const target = detailTrigger?.isConnected ? detailTrigger : cards.find(card => `${card.dataset.skillName}\0${card.dataset.skillPath}` === identity);
-      (target || title).focus();
-    }
-    detailTrigger = null;
-  }
-
-  async function readDetail() {
-    if (!selected || !readable()) return;
-    cancelDetail(); const version = detailVersion, requestEpoch = epoch, skill = selected;
-    const controller = new AbortController(); detailController = controller; copy.disabled = true; readStatus.replaceChildren(node('p', '', '正在读取技能说明…'));
-    try {
-      const result = await api(`/api/skills/detail?${new URLSearchParams({ cwd: skill.cwd, path: skill.path })}`, { signal: controller.signal });
-      if (version !== detailVersion || requestEpoch !== epoch || !selected || skillKey(selected) !== skillKey(skill)) return;
-      detailMarkdown = result.markdown;
-      const preview = skillPreviewMarkdown(detailMarkdown);
-      if (preview) { renderMarkdown(markdown, preview); readStatus.replaceChildren(); }
-      else { markdown.replaceChildren(); readStatus.replaceChildren(node('p', '', '暂无使用说明。')); }
-      copy.disabled = false;
-    } catch (error) {
-      if (version !== detailVersion || requestEpoch !== epoch || controller.signal.aborted) return;
-      const retry = button('button skills-read-retry', '重试读取', () => readDetail());
-      readStatus.replaceChildren(node('p', 'skills-error', `技能说明读取失败：${error.message}`), retry);
-    } finally { if (version === detailVersion) detailController = null; }
-  }
+  function closeDetail(options) { skillDetail.close(options); }
 
   async function changeEnabled() {
-    if (!selected || toggle.disabled) return;
+    if (!selected || !detailView(selected).canToggle) return;
     const skill = selected, id = writeKey(skill), requestEpoch = epoch;
     const state = { pending: true, uncertain: false, message: '', readAfter: Infinity }; writes.set(id, state); updateDetail();
     const selector = skill.name.includes(':') ? { name: skill.name } : { path: skill.path };
@@ -437,23 +478,6 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
       if (!visible) showNotice?.(state.message);
       await refreshSkills(true);
     } finally { if (visible) { render(); updateDetail(); } }
-  }
-
-  async function copyMarkdown() {
-    if (detailMarkdown === null || copy.disabled || copying) return;
-    const version = detailVersion, raw = detailMarkdown;
-    copying = true; copy.disabled = true;
-    try {
-      await navigator.clipboard.writeText(raw);
-      if (version === detailVersion && selected) {
-        copy.textContent = '已复制';
-        readStatus.replaceChildren(...(skillPreviewMarkdown(raw) ? [] : [node('p', '', '暂无使用说明。')]));
-      }
-    } catch {
-      if (version === detailVersion && selected) readStatus.replaceChildren(node('p', 'skills-error', '复制失败，请检查浏览器的剪贴板权限后重试。'));
-    } finally {
-      if (version === detailVersion && selected) { copying = false; copy.disabled = detailMarkdown === null; }
-    }
   }
 
   function open() {
@@ -487,11 +511,8 @@ export function createSkillsPage({ $, api, context, renderMarkdown, onVisibility
     if (event.key === 'Enter') cards[0].click();
     else cards[event.key === 'ArrowUp' ? cards.length - 1 : 0].focus();
   });
-  dialog.addEventListener('cancel', event => { event.preventDefault(); closeDetail(); });
-  dialog.addEventListener('close', () => { if (selected && !dialog.open) closeDetail({ focus: false }); });
-  dialog.addEventListener('click', event => { if (event.target === dialog) { const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDetail(); } });
   document.addEventListener('keydown', event => {
-    if (!visible || dialog.open || event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return;
+    if (!visible || skillDetail.isOpen() || event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return;
     if (event.target?.closest('input,textarea,[contenteditable="true"]')) return;
     event.preventDefault(); search.focus(); search.select();
   });

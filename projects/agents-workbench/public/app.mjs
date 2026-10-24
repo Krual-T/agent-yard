@@ -1644,10 +1644,11 @@ skillsPage = createSkillsPage({
     canTry: !busy && status.connected && streamConnected && Boolean(selectedProject || defaultCwd) }),
 });
 pluginsPage = createPluginsPage({
-  $, api, renderMarkdown: skillMarkdown, showNotice, onVisibilityChange: open => managementVisibilityChanged('plugins', open),
+  $, api, renderMarkdown: skillMarkdown, showNotice, onVisibilityChange: open => managementVisibilityChanged('plugins', open), onTry: trySkill,
   context: () => ({ cwds: [...new Set([defaultCwd, ...projects.map(project => project.path)].filter(Boolean))],
     connected: status.connected && streamConnected, supported: status.pluginsSupported === true,
-    generation: notifications.generation() }),
+    generation: notifications.generation(),
+    canTry: !busy && status.connected && streamConnected && Boolean(selectedProject || defaultCwd) }),
 });
 const contextChanged = () => { notifications.contextChanged(); syncReadStateContext(); navigation.syncActivityContext(); };
 const notificationContextObserver = new MutationObserver(contextChanged);

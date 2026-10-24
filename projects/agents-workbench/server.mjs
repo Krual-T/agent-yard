@@ -1288,7 +1288,18 @@ export async function createWorkbench({
           ...(selected.marketplace.path === null ? { remoteMarketplaceName: selected.marketplace.name } : { marketplacePath: selected.marketplace.path }) }); }
         catch (cause) { throw new RpcError('插件详情读取失败，请重试。', { status: cause.status || 502, code: 'PLUGIN_DETAIL_FAILED' }); }
         pluginsCurrent(snapshot.observation);
-        return json(200, projectPluginDetail(result?.plugin, selected));
+        const skillRoots = [...new Set([...snapshot.cwds, ...snapshot.inventory.scopeErrors.map(scope => scope.cwd)])];
+        let skills;
+        try { skills = await loadSkills(skillRoots, false, { partial: true, socket: snapshot.observation.socket }); }
+        catch (cause) {
+          pluginsCurrent(snapshot.observation);
+          if (cause.code === 'SKILLS_STALE') throw cause;
+          skills = { data: skillRoots.map(cwd => ({ cwd, skills: [],
+            errors: [{ path: cwd, message: '技能列表读取失败，请刷新后重试。' }] })) };
+        }
+        pluginsCurrent(snapshot.observation);
+        if (skills.observation) skillsCurrent(skills.observation);
+        return json(200, projectPluginDetail(result?.plugin, selected, skills.data));
       }
       if (path === '/api/plugins/enabled' && method === 'POST') {
         pluginQuery(url, []);

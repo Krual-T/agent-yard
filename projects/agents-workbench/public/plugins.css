@@ -70,6 +70,14 @@
 .plugins-capability-state { flex-shrink:0; color:var(--muted); font-size:11px; line-height:1.6 }
 .plugins-capability-description { margin-top:5px; color:var(--muted); font-size:12px; line-height:1.7 }
 .plugins-capability-meta { margin-top:5px; color:var(--faint); font-size:11px; line-height:1.7 }
+.plugins-skill-row { display:flex; align-items:center; gap:18px; padding:3px 0 }
+.plugins-skill-open { display:flex; align-items:center; gap:13px; min-width:0; flex:1; padding:13px 9px; margin-left:-9px; border-radius:8px; text-align:left }
+.plugins-skill-open:hover { background:var(--surface-muted) }
+.plugins-skill-open:disabled { cursor:default; opacity:.55 }
+.plugins-skill-text { display:grid; min-width:0; gap:3px }
+.plugins-skill-text .plugins-capability-description { margin-top:0 }
+.plugins-skill-toggle:disabled { opacity:.5; cursor:default }
+.plugins-skill-errors { margin:0 }
 @media(max-width:700px) {
   .plugins-topbar { gap:3px; height:54px; padding:0 14px }
   .plugins-menu { display:inline-grid }

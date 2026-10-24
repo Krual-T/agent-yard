@@ -162,6 +162,54 @@ function skillMetadata(skill) {
     interface: display === null ? null : { displayName: nullableText(display.displayName), shortDescription: nullableText(display.shortDescription), brandColor: nullableText(display.brandColor) } };
 }
 
+function installedSkillMetadata(skill, cwd) {
+  const metadata = skillMetadata(skill);
+  const icons = strings(skill.icons);
+  if (!['user', 'repo', 'system', 'admin'].includes(skill.scope)
+    || icons.some(icon => !['small', 'large'].includes(icon))) throw protocolError();
+  return { ...metadata, cwd, path: text(skill.path), scope: skill.scope, pluginId: nullableText(skill.pluginId),
+    interface: metadata.interface === null ? null : { ...metadata.interface, defaultPrompt: nullableText(skill.interface.defaultPrompt) }, icons };
+}
+
+function installedSkillData(data, pluginId) {
+  if (!Array.isArray(data)) throw protocolError();
+  const byPath = new Map(), errors = [];
+  for (const entry of data) {
+    if (!record(entry) || !Array.isArray(entry.skills) || !Array.isArray(entry.errors)) throw protocolError();
+    const cwd = text(entry.cwd);
+    for (const error of entry.errors) {
+      if (!record(error)) throw protocolError();
+      errors.push({ cwd, path: text(error.path), message: text(error.message) });
+    }
+    for (const skill of entry.skills) {
+      const projected = installedSkillMetadata(skill, cwd);
+      if (projected.pluginId && projected.pluginId !== pluginId) continue;
+      if (!byPath.has(projected.path)) byPath.set(projected.path, projected);
+    }
+  }
+  return { skills: [...byPath.values()], errors };
+}
+
+function comparableSkillName(name) {
+  return name.trim().toLowerCase().split(':').map(part => part.replace(/[\s_-]+/g, '')).join(':');
+}
+
+function matchingInstalledSkill(skill, pluginName, installed) {
+  const path = nullableText(skill.path);
+  const exactPath = path ? installed.find(candidate => candidate.path === path) : undefined;
+  if (exactPath) return exactPath;
+  let name = skill.name;
+  if (!path && !name.includes(':')) {
+    if (!pluginName.trim()) return null;
+    name = `${pluginName.trim()}:${name}`;
+  }
+  const exactNames = installed.filter(candidate => candidate.name === name);
+  if (exactNames.length) return exactNames.length === 1 ? exactNames[0] : null;
+  const comparable = comparableSkillName(name);
+  const matches = installed.filter(candidate => comparableSkillName(candidate.name) === comparable);
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function scheduleMetadata(schedule) {
   if (!record(schedule)) throw protocolError();
   const days = value => {
@@ -178,7 +226,7 @@ function scheduleMetadata(schedule) {
   throw protocolError();
 }
 
-export function projectPluginDetail(nativePlugin, selected) {
+export function projectPluginDetail(nativePlugin, selected, skillsData = []) {
   if (!record(nativePlugin) || !record(nativePlugin.summary)) throw protocolError();
   const name = identifier(nativePlugin.marketplaceName);
   const path = marketplacePath(nativePlugin.marketplacePath);
@@ -189,9 +237,12 @@ export function projectPluginDetail(nativePlugin, selected) {
   }
   for (const field of ['skills', 'apps', 'mcpServers', 'hooks']) if (!Array.isArray(nativePlugin[field])) throw protocolError();
   if (nativePlugin.scheduledTasks != null && !Array.isArray(nativePlugin.scheduledTasks)) throw protocolError();
+  const installed = installedSkillData(skillsData, selected.plugin.id);
   return {
     plugin: { ...row, key: selected.row.key }, description: nullableText(nativePlugin.description),
-    skills: nativePlugin.skills.map(skillMetadata),
+    skills: nativePlugin.skills.map(skill => ({ ...skillMetadata(skill),
+      installedSkill: matchingInstalledSkill(skill, row.name, installed.skills) })),
+    skillsErrors: installed.errors,
     apps: nativePlugin.apps.map(app => {
       if (!record(app)) throw protocolError();
       return { id: identifier(app.id), name: text(app.name), description: nullableText(app.description), category: nullableText(app.category) };

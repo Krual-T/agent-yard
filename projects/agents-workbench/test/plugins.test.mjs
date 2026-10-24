@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pluginWritePreflight, pluginWriteReceipt, projectPluginDetail, projectPluginInventory, readPluginIcon, selectInstalledPlugin } from '../lib/plugins.mjs';
+import { projectSkillsEntry } from '../lib/skills.mjs';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1kAAAAASUVORK5CYII=', 'base64');
 const marketPath = '/market/.agents/plugins/marketplace.json';
@@ -23,6 +24,16 @@ function listing(plugins = [summary()], overrides = {}) {
 function detail(plugin = summary(), overrides = {}) {
   return { summary: plugin, marketplaceName: 'market', marketplacePath: marketPath, description: 'Plugin description',
     skills: [], apps: [], mcpServers: [], hooks: [], scheduledTasks: null, ...overrides };
+}
+
+function listedSkill(overrides = {}) {
+  return { name: 'fixture:report', path: '/codex/plugins/cache/market/fixture/1/skills/report/SKILL.md',
+    description: 'Installed report skill', shortDescription: null, scope: 'user', pluginId: selector.id, enabled: true,
+    interface: null, icons: [], ...overrides };
+}
+
+function skillEntry(skills = [listedSkill()], overrides = {}) {
+  return { cwd: '/project', skills, errors: [], ...overrides };
 }
 
 async function fixture(t) {
@@ -179,7 +190,8 @@ test('detail retains only confirmed included metadata and keeps effective native
   assert.equal(selected.row.enabled, true);
   assert.equal(projected.description, native.description);
   assert.deepEqual(projected.skills, [{ name: 'fixture:included', description: 'Skill', shortDescription: 'Short', enabled: false,
-    interface: { displayName: 'Included', shortDescription: 'Short', brandColor: '#abc' } }]);
+    interface: { displayName: 'Included', shortDescription: 'Short', brandColor: '#abc' }, installedSkill: null }]);
+  assert.deepEqual(projected.skillsErrors, []);
   assert.deepEqual(projected.apps, [{ id: 'app-id', name: 'App', description: 'Application', category: 'productivity' }]);
   assert.deepEqual(projected.hooks, [{ key: 'after-tool', eventName: 'postToolUse' }]);
   assert.deepEqual(projected.mcpServers, ['server-name']);
@@ -187,6 +199,127 @@ test('detail retains only confirmed included metadata and keeps effective native
   assert.deepEqual(projected.scheduledTasks[3], { key: 'weekly', name: 'Weekly', schedule: { type: 'weekly', time: '11:00', days: ['SU'] } });
   assert.equal(/canary|connected|installUrl|appTemplates|onboardingSkill|shareUrl/.test(JSON.stringify(projected)), false);
   assert.equal(native.skills[0].path, '/private-canary/SKILL.md');
+});
+
+test('detail joins source skill paths to installed metadata without losing prompts, effective state, or projected icons', () => {
+  const selected = selectInstalledPlugin(listing(), selector);
+  const native = detail(undefined, { skills: [{ name: 'fixture:report', description: 'Source description', shortDescription: 'Source short',
+    path: '/source-canary/skills/report/SKILL.md', enabled: true,
+    interface: { displayName: 'Source name', defaultPrompt: 'source-prompt-canary' } }] });
+  const entry = projectSkillsEntry({ cwd: '/project', errors: [], skills: [{
+    name: 'fixture:report', path: '/codex/plugins/cache/market/fixture/1/skills/report/SKILL.md',
+    description: 'Installed description', shortDescription: 'Installed short', scope: 'system', pluginId: selector.id, enabled: false,
+    interface: { displayName: 'Installed name', shortDescription: 'Interface short', defaultPrompt: 'Build the report with this skill.\nKeep the current project.',
+      brandColor: '#123456', iconSmall: '/cache/icons/small.png', iconLarge: '/cache/icons/large.jpeg' },
+  }] });
+  const expected = { ...structuredClone(entry.skills[0]), cwd: entry.cwd };
+  entry.skills[0].dependencies = { command: 'command-canary' };
+  entry.skills[0].interface.iconSmall = '/private-icon-canary.png';
+  entry.skills[0].interface.private = 'interface-canary';
+  entry.private = 'entry-canary';
+  const before = structuredClone(entry);
+  const result = projectPluginDetail(native, selected, [entry]);
+  assert.deepEqual(result.skills[0].installedSkill, expected);
+  assert.equal(result.skills[0].enabled, true);
+  assert.equal(result.skills[0].installedSkill.enabled, false);
+  assert.deepEqual(result.skills[0].installedSkill.icons, ['small', 'large']);
+  assert.equal(Object.hasOwn(result.skills[0], 'path'), false);
+  assert.equal(/canary|dependencies|iconSmall/.test(JSON.stringify(result)), false);
+  assert.deepEqual(entry, before);
+  result.skills[0].installedSkill.icons.push('small');
+  result.skills[0].installedSkill.interface.defaultPrompt = 'Changed response';
+  assert.deepEqual(entry, before);
+});
+
+test('plugin skill matching follows exact path, full name, then one comparable name without guessing basenames', () => {
+  const selected = selectInstalledPlugin(listing(), selector);
+  const cases = [
+    {
+      declared: { name: 'fixture:report', path: '/cache/exact/SKILL.md' },
+      installed: [listedSkill({ name: 'fixture:renamed', path: '/cache/exact/SKILL.md' }), listedSkill()],
+      expected: '/cache/exact/SKILL.md',
+    },
+    {
+      declared: { name: 'fixture:Daily-Task', path: '/source/skills/daily/SKILL.md' },
+      installed: [listedSkill({ name: 'fixture:daily_task', path: '/cache/comparable/SKILL.md' }),
+        listedSkill({ name: 'fixture:Daily-Task', path: '/cache/exact-name/SKILL.md' })],
+      expected: '/cache/exact-name/SKILL.md',
+    },
+    {
+      declared: { name: 'report' }, installed: [listedSkill()], expected: listedSkill().path,
+    },
+    {
+      declared: { name: 'report', path: null }, installed: [listedSkill()], expected: listedSkill().path,
+    },
+    {
+      declared: { name: '  Fixture: Report-Builder  ', path: '/source/report/SKILL.md' },
+      installed: [listedSkill({ name: 'fixture:report_builder' })], expected: listedSkill().path,
+    },
+    {
+      declared: { name: 'report', path: '/source/report/SKILL.md' }, installed: [listedSkill()], expected: null,
+    },
+    {
+      declared: { name: 'fixture:unrelated', path: '/source/skills/report/SKILL.md' }, installed: [listedSkill()], expected: null,
+    },
+  ];
+  for (const { declared, installed, expected } of cases) {
+    const native = detail(undefined, { skills: [{ description: 'Declared skill', enabled: true, ...declared }] });
+    const result = projectPluginDetail(native, selected, [skillEntry(installed)]);
+    assert.equal(result.skills[0].installedSkill?.path ?? null, expected, JSON.stringify(declared));
+  }
+});
+
+test('plugin skill joins deduplicate the same installed path across roots and leave distinct-path name conflicts unmatched', () => {
+  const selected = selectInstalledPlugin(listing(), selector);
+  const declared = detail(undefined, { skills: [{ name: 'fixture:report', description: 'Report', enabled: true }] });
+  const duplicate = projectPluginDetail(declared, selected, [skillEntry(), skillEntry(undefined, { cwd: '/another-project' })]);
+  assert.equal(duplicate.skills[0].installedSkill.cwd, '/project');
+  assert.equal(duplicate.skills[0].installedSkill.path, listedSkill().path);
+  const exactNameConflict = projectPluginDetail(declared, selected, [skillEntry([
+    listedSkill(), listedSkill({ path: '/cache/another-installation/SKILL.md' }),
+  ])]);
+  assert.equal(exactNameConflict.skills[0].installedSkill, null);
+  const comparableNameConflict = projectPluginDetail(detail(undefined, { skills: [
+    { name: 'fixture:daily task', description: 'Daily', enabled: true },
+  ] }), selected, [skillEntry([
+    listedSkill({ name: 'fixture:daily-task', path: '/cache/daily-1/SKILL.md' }),
+    listedSkill({ name: 'fixture:daily_task', path: '/cache/daily-2/SKILL.md' }),
+  ])]);
+  assert.equal(comparableNameConflict.skills[0].installedSkill, null);
+});
+
+test('plugin skill joins exclude foreign owners before matching and allow unique historical metadata without an owner', () => {
+  const selected = selectInstalledPlugin(listing(), selector);
+  const native = detail(undefined, { skills: [{ name: 'fixture:report', description: 'Report', path: '/source/report/SKILL.md', enabled: true }] });
+  const foreign = listedSkill({ pluginId: 'fixture@another-market', path: '/source/report/SKILL.md' });
+  assert.equal(projectPluginDetail(native, selected, [skillEntry([foreign])]).skills[0].installedSkill, null);
+  const own = projectPluginDetail(native, selected, [skillEntry([foreign, listedSkill()])]).skills[0].installedSkill;
+  assert.equal(own.pluginId, selector.id);
+  assert.equal(own.path, listedSkill().path);
+  for (const pluginId of [null, '']) {
+    const result = projectPluginDetail(native, selected, [skillEntry([listedSkill({ pluginId })])]);
+    assert.equal(result.skills[0].installedSkill.pluginId, pluginId);
+    assert.equal(result.skills[0].installedSkill.name, 'fixture:report');
+  }
+  const conflicting = projectPluginDetail(native, selected, [skillEntry([
+    listedSkill({ pluginId: null }), listedSkill({ path: '/cache/second/SKILL.md' }),
+  ])]);
+  assert.equal(conflicting.skills[0].installedSkill, null);
+});
+
+test('detail preserves per-root skill scan errors while successful roots remain usable and unknown fields stay private', () => {
+  const selected = selectInstalledPlugin(listing(), selector);
+  const native = detail(undefined, { skills: [{ name: 'fixture:report', description: 'Report', enabled: true }] });
+  const result = projectPluginDetail(native, selected, [
+    skillEntry([], { cwd: '/missing-project', errors: [{ path: '/missing-project', message: 'Directory is unavailable', private: 'error-canary' }] }),
+    skillEntry(undefined, { errors: [{ path: '/project/.agents/skills/bad/SKILL.md', message: 'Invalid YAML\nTry again', raw: 'raw-canary' }] }),
+  ]);
+  assert.equal(result.skills[0].installedSkill.cwd, '/project');
+  assert.deepEqual(result.skillsErrors, [
+    { cwd: '/missing-project', path: '/missing-project', message: 'Directory is unavailable' },
+    { cwd: '/project', path: '/project/.agents/skills/bad/SKILL.md', message: 'Invalid YAML\nTry again' },
+  ]);
+  assert.equal(JSON.stringify(result).includes('canary'), false);
 });
 
 test('detail rejects identity changes and malformed included metadata instead of guessing state', () => {

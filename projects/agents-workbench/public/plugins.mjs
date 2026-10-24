@@ -1,4 +1,4 @@
-import { skillDisplayName, skillDescription } from './skills.mjs';
+import { skillDisplayName, skillDescription, createSkillDetail, createSkillIcon } from './skills.mjs';
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -24,6 +24,9 @@ export function normalizePluginSearch(value) {
 
 const marketplaceKey = selector => JSON.stringify([selector.marketplaceName ?? selector.name, selector.marketplacePath ?? selector.path ?? null]);
 const sameSelector = (left, right) => left?.id === right?.id && left?.marketplaceName === right?.marketplaceName && left?.marketplacePath === right?.marketplacePath;
+const pluginSkillSelector = skill => skill.name.includes(':') ? { name: skill.name } : { path: skill.path };
+const pluginSkillKey = (plugin, skill) => `${plugin.key}\0${skill.name.includes(':') ? `name:${skill.name}` : `path:${skill.path}`}`;
+const sameSkill = (left, right) => left?.name === right?.name && left?.path === right?.path && left?.cwd === right?.cwd;
 
 export function visiblePlugins(plugins, query = '', marketplace = '') {
   const search = normalizePluginSearch(query);
@@ -56,14 +59,15 @@ export function pluginSchedule(schedule) {
   return '';
 }
 
-export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilityChange, showNotice }) {
+export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilityChange, onTry, showNotice }) {
   const root = $('plugins-page'), entry = $('open-plugins');
   let visible = false, snapshot, scopeKey = '', epoch = 0;
   let inventory = { plugins: [], marketplaces: [], marketplaceLoadErrors: [], scopeErrors: [] };
   let loaded = false, dirty = true, loading = false, listError = '', listVersion = 0, listInvalidation = 0, listController, listPromise;
   let searchText = '', selectedMarketplace = '', selected = null, selectedMissing = false, listScroll = 0;
-  let detailData = null, detailError = '', detailDirty = false, detailLoading = false, detailInvalidation = 0, detailController, detailPromise;
-  const writes = new Map();
+  let detailData = null, detailError = '', detailDirty = false, detailLoading = false, detailInvalidation = 0, detailVersion = 0, detailController, detailPromise;
+  let activeSkill = null, skillTrigger = null, skillScroll = 0, skillRows = [];
+  const writes = new Map(), skillWrites = new Map();
   const iconPlugins = new WeakMap();
   const themeMedia = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
   let rows = [];
@@ -107,6 +111,16 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
   detail.append(detailBack, detailHero, detailActions, detailStatus, description, capabilities);
   content.append(status, writeNotices, overview, detail);
   root.replaceChildren(topbar, content); root.setAttribute('aria-labelledby', 'plugins-title'); root.hidden = true; root.inert = true;
+  const skillDetail = createSkillDetail({ mount: root, prefix: 'plugin-skill', api, renderMarkdown, onToggle: changeSkillEnabled,
+    onTry: (skill, prompt) => { close({ focus: false }); onTry?.(skill, prompt); }, onRefresh: refreshSkillState,
+    onClose: (skill, { focus }) => {
+      activeSkill = null;
+      if (focus && visible && selected) {
+        const target = skillTrigger?.isConnected ? skillTrigger : skillRows.find(item => sameSkill(item.skill, skill))?.open;
+        (target || detailTitle).focus({ preventScroll: true }); root.scrollTop = skillScroll;
+      }
+      skillTrigger = null;
+    } });
 
   function readContext() {
     const current = context();
@@ -124,8 +138,8 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
   }
   function cancelList() { listInvalidation++; listController?.abort(); listController = null; listPromise = null; loading = false; }
   function cancelDetail() { detailInvalidation++; detailController?.abort(); detailController = null; detailPromise = null; detailLoading = false; }
-  function invalidateDetail() { detailInvalidation++; detailDirty = Boolean(selected); detailData = null; detailError = ''; }
-  function markWritesChanged() { for (const state of writes.values()) if (state.pending || state.locked) { state.contextChanged = true; state.locked = true; } }
+  function invalidateDetail() { detailInvalidation++; detailDirty = Boolean(selected); detailData = null; detailError = ''; skillDetail.invalidate(); updateSkillDetail(); }
+  function markWritesChanged() { for (const state of [...writes.values(), ...skillWrites.values()]) if (state.pending || state.locked) { state.contextChanged = true; state.locked = true; } }
 
   function syncContext() {
     const current = readContext(), nextKey = JSON.stringify([current.generation, current.cwds]);
@@ -134,6 +148,7 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
     if (changed || connectionChanged) {
       epoch++; scopeKey = nextKey; cancelList(); cancelDetail(); dirty = true; markWritesChanged();
       if (changed) {
+        skillDetail.close({ focus: false });
         inventory = { plugins: [], marketplaces: [], marketplaceLoadErrors: [], scopeErrors: [] }; loaded = false; listError = '';
         selected = null; selectedMissing = false; detailData = null; detailError = ''; detailDirty = false;
       } else invalidateDetail();
@@ -143,7 +158,8 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
       entry.disabled = !readable();
       entry.title = !snapshot.connected ? '连接后管理插件' : snapshot.supported === false ? '当前 Codex 连接不支持插件管理' : '管理已安装的插件';
     }
-    render();
+    if (changed || connectionChanged) render();
+    else updateSkillDetail();
     if (visible && dirty && readable()) return load();
   }
 
@@ -254,7 +270,53 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
       if (state.locked && !state.pending) { const reconcile = button('button plugins-reconcile', '刷新状态', () => refreshPlugins()); reconcile.disabled = loading || !readable(); notice.append(reconcile); }
       children.push(notice);
     }
+    for (const state of skillWrites.values()) {
+      const notice = node('div', `plugins-write-status${state.locked || state.errorMessage || state.effectiveEnabled !== state.desired ? ' plugins-error' : ''}`);
+      notice.dataset.skillWriteKey = state.key; notice.append(node('p', '', skillWriteMessage(state)));
+      if (state.locked && !state.pending) { const reconcile = button('button plugins-skill-reconcile', '刷新状态', () => refreshSkillState()); reconcile.disabled = loading || detailLoading || !readable() || selected?.key !== state.pluginKey; notice.append(reconcile); }
+      children.push(notice);
+    }
     writeNotices.replaceChildren(...children); writeNotices.hidden = !children.length;
+  }
+
+  function skillWriteMessage(state) {
+    if (state.pending) return `正在更新 ${state.name} 的技能状态…`;
+    if (state.locked) return state.uncertain ? '更新结果尚未确认，请刷新技能状态后继续。' : `${state.errorMessage ? `${state.errorMessage} ` : ''}正在核对技能状态…`;
+    const current = `${state.name} 当前${state.effectiveEnabled ? '已启用' : '已停用'}。`;
+    if (state.errorMessage && !state.uncertain) return `${state.errorMessage} 状态已刷新，${current}`;
+    if (state.uncertain) return `状态已刷新，${current}`;
+    if (state.effectiveEnabled !== state.desired) return `技能启停设置未生效，${current}`;
+    return current;
+  }
+  function skillFresh() { return readable() && !loading && !detailLoading && !detailDirty && Boolean(detailData) && !selectedMissing; }
+  function skillUnavailable(skill) {
+    return selected?.availability != null && selected.availability !== 'AVAILABLE' || ['admin', 'unavailable'].includes(selected?.capabilities?.enableDisabledReason);
+  }
+  function skillView(skill) {
+    const state = selected && skillWrites.get(pluginSkillKey(selected, skill)), pluginState = selected && writes.get(selected.key);
+    const available = skillFresh() && !skillUnavailable(skill), blocked = Boolean(state?.pending || state?.locked || pluginState?.pending || pluginState?.locked);
+    return { source: selected ? `${pluginDisplayName(selected)} · 插件技能` : '插件技能', readable: available,
+      canToggle: available && !blocked, canTry: available && !blocked && selected.enabled && skill.enabled && snapshot.canTry !== false,
+      pending: state?.pending, message: state ? skillWriteMessage(state) : detailError ? `插件技能状态读取失败：${detailError}` : '', reconciled: state && !state.pending && !state.locked,
+      disabledReason: skillUnavailable(skill) ? '此技能由管理员限制或当前不可用。' : '',
+      ...(state?.locked && !state.pending || !state && detailError ? { canRefresh: readable() && !loading && !detailLoading } : {}) };
+  }
+  function updateSkillDetail() {
+    for (const item of skillRows) {
+      const view = skillView(item.skill);
+      item.open.disabled = !skillFresh() || skillUnavailable(item.skill);
+      item.toggle.disabled = !view.canToggle; item.toggle.setAttribute('aria-checked', String(item.skill.enabled)); item.toggle.classList.toggle('skills-toggle-pending', Boolean(view.pending));
+    }
+    if (activeSkill) skillDetail.update(activeSkill, skillView(activeSkill));
+  }
+  function openSkill(skill, trigger) {
+    if (!skillFresh() || skillUnavailable(skill)) return;
+    skillDetail.close({ focus: false }); activeSkill = skill; skillTrigger = trigger; skillScroll = root.scrollTop || 0;
+    skillDetail.open(skill, skillView(skill));
+  }
+  function refreshSkillState() {
+    invalidateDetail(); renderCapabilities(); renderDetail(); renderWrites();
+    if (visible && readable() && !loading) return readDetail();
   }
 
   function capabilitySection(name, kind, items, renderItem) {
@@ -265,15 +327,26 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
     return section;
   }
   function renderCapabilities() {
-    description.replaceChildren(); capabilities.replaceChildren();
+    description.replaceChildren(); capabilities.replaceChildren(); skillRows = [];
     if (!detailData) return;
     if (detailData.description?.trim()) {
       if (renderMarkdown) renderMarkdown(description, detailData.description); else description.textContent = detailData.description;
     }
     const sections = [
       capabilitySection('技能', 'skills', detailData.skills, (row, skill) => {
-        const line = node('div', 'plugins-capability-line'); line.append(node('span', 'plugins-capability-name', skillDisplayName(skill)), node('span', 'plugins-capability-state', skill.enabled ? '已启用' : '已停用')); row.append(line);
-        const text = skillDescription(skill); if (text) row.append(node('p', 'plugins-capability-description', text));
+        const installed = skill.installedSkill;
+        if (!installed) {
+          const line = node('div', 'plugins-capability-line'); line.append(node('span', 'plugins-capability-name', skillDisplayName(skill)), node('span', 'plugins-capability-state', skill.enabled ? '已启用' : '已停用')); row.append(line);
+          const text = skillDescription(skill); if (text) row.append(node('p', 'plugins-capability-description', text));
+          row.append(node('p', 'plugins-capability-meta', '正文未加载，刷新插件状态后重试。')); return;
+        }
+        row.classList.toggle('plugins-skill-row', true); row.dataset.skillName = installed.name; row.dataset.skillPath = installed.path;
+        const open = button('plugins-skill-open', '', () => openSkill(installed, open)); open.setAttribute('aria-label', `预览 ${skillDisplayName(installed)}`);
+        const text = node('span', 'plugins-skill-text'); text.append(node('span', 'plugins-capability-name', skillDisplayName(installed)));
+        const summary = skillDescription(installed); if (summary) text.append(node('span', 'plugins-capability-description', summary));
+        open.append(createSkillIcon(installed), text);
+        const skillToggle = button('skills-toggle plugins-skill-toggle', '', () => changeSkillEnabled(installed)); skillToggle.setAttribute('role', 'switch'); skillToggle.setAttribute('aria-label', `启用 ${skillDisplayName(installed)}`);
+        row.append(open, skillToggle); skillRows.push({ row, open, toggle: skillToggle, skill: installed });
       }),
       capabilitySection('应用', 'apps', detailData.apps, (row, app) => { row.append(node('span', 'plugins-capability-name', app.name)); if (app.description) row.append(node('p', 'plugins-capability-description', app.description)); if (app.category) row.append(node('p', 'plugins-capability-meta', app.category)); }),
       capabilitySection('MCP 服务器', 'mcpServers', detailData.mcpServers, (row, name) => row.append(node('span', 'plugins-capability-name', name))),
@@ -281,6 +354,13 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
       capabilitySection('定时任务', 'scheduledTasks', detailData.scheduledTasks, (row, task) => { row.append(node('span', 'plugins-capability-name', task.name)); const schedule = pluginSchedule(task.schedule); if (schedule) row.append(node('p', 'plugins-capability-description', schedule)); }),
     ].filter(Boolean);
     capabilities.append(...sections);
+    if (detailData.skillsErrors?.length) {
+      const errors = node('details', 'plugins-scan-errors plugins-skill-errors'); errors.append(node('summary', '', `${detailData.skillsErrors.length} 项技能未能读取`));
+      const list = node('ul');
+      for (const error of detailData.skillsErrors) { const item = node('li'); item.append(node('span', 'plugins-error-path', error.path || error.cwd), node('span', '', error.message)); list.append(item); }
+      errors.append(list); capabilities.append(errors);
+    }
+    updateSkillDetail();
   }
   function renderDetail() {
     overview.hidden = Boolean(selected); overview.inert = Boolean(selected); detail.hidden = !selected; detail.inert = !selected;
@@ -297,6 +377,7 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
       detailStatus.append(node('p', 'plugins-error', `插件详情加载失败：${detailError}`), retry);
     } else if (detailLoading || detailDirty) detailStatus.append(node('p', '', '正在读取插件详情…'));
     detailStatus.hidden = !detailStatus.children.length;
+    updateSkillDetail();
   }
   function render() {
     if (!snapshot) return;
@@ -335,7 +416,7 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
           if (replacement) {
             if (!sameSelector(replacement.selector, selected.selector)) { cancelDetail(); invalidateDetail(); }
             selected = replacement;
-          } else { cancelDetail(); detailData = null; detailDirty = false; renderCapabilities(); }
+          } else { cancelDetail(); skillDetail.invalidate(); detailData = null; detailDirty = false; renderCapabilities(); updateSkillDetail(); }
         }
       } catch (error) {
         if (listController !== controller || requestEpoch !== epoch || invalidation !== listInvalidation || controller.signal.aborted) return;
@@ -360,13 +441,14 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
   function openDetail(plugin) {
     if (!visible) return;
     if (selected?.key === plugin.key) { detailTitle.focus(); return; }
-    listScroll = root.scrollTop || 0; cancelDetail(); selected = plugin; selectedMissing = false; detailData = null; detailError = ''; detailDirty = true;
+    skillDetail.close({ focus: false }); listScroll = root.scrollTop || 0; cancelDetail(); selected = plugin; selectedMissing = false; detailData = null; detailError = ''; detailDirty = true;
     renderCapabilities(); renderDetail(); root.scrollTop = 0; detailTitle.focus();
     if (!loading) return readDetail();
   }
   function closeDetail({ focus = true } = {}) {
     if (!selected) return;
     const key = selected.key;
+    skillDetail.close({ focus: false });
     cancelDetail(); selected = null; selectedMissing = false; detailData = null; detailError = ''; detailDirty = false;
     renderCapabilities(); renderDetail(); root.scrollTop = listScroll;
     if (focus && visible) (rows.find(row => row.dataset.pluginKey === key)?.querySelector('.plugins-row-open') || title).focus();
@@ -375,28 +457,71 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
     if (!visible || !selected || selectedMissing || !readable() || loading) return;
     if (detailPromise) return detailPromise;
     detailDirty = false; detailLoading = true; detailError = '';
-    const plugin = selected, controller = new AbortController(), requestEpoch = epoch, invalidation = detailInvalidation;
+    const plugin = selected, controller = new AbortController(), requestEpoch = epoch, invalidation = detailInvalidation, version = ++detailVersion;
+    const reconciliation = [...skillWrites.values()].filter(state => state.pluginKey === plugin.key && sameSelector(state.selector, plugin.selector) && !state.pending && state.locked && state.readAfter <= version);
     detailController = controller; renderDetail();
     const operation = (async () => {
       try {
+        const forceConfirmed = new Set();
+        if (reconciliation.length) {
+          const result = await api(`/api/skills?${query(null, { forceReload: '1' })}`, { signal: controller.signal });
+          if (detailController !== controller || requestEpoch !== epoch || invalidation !== detailInvalidation || controller.signal.aborted) return;
+          if (!Array.isArray(result?.data)) throw new Error('技能刷新返回格式无效。');
+          for (const state of reconciliation) {
+            const entry = result.data.find(item => item.cwd === state.skill.cwd);
+            if (entry?.skills?.some(skill => pluginSkillKey(plugin, skill) === state.key && typeof skill.enabled === 'boolean')) forceConfirmed.add(state.key);
+          }
+        }
         const result = await api(`/api/plugins/detail?${query(plugin)}`, { signal: controller.signal });
         if (detailController !== controller || requestEpoch !== epoch || invalidation !== detailInvalidation || controller.signal.aborted || !selected || selected.key !== plugin.key || !sameSelector(selected.selector, plugin.selector)) return;
         if (!result?.plugin || result.plugin.key !== plugin.key || !sameSelector(result.plugin.selector, plugin.selector)) throw new Error('插件详情返回格式无效。');
         selected = result.plugin;
         inventory.plugins = inventory.plugins.map(item => item.key === plugin.key && sameSelector(item.selector, plugin.selector) ? result.plugin : item);
-        detailData = result; renderList(); renderCapabilities();
+        detailData = result;
+        for (const [key, state] of skillWrites) if (state.pluginKey === plugin.key && !state.pending && !state.locked && version > state.reconciledAt) skillWrites.delete(key);
+        for (const state of reconciliation) {
+          const confirmed = result.skills?.map(item => item.installedSkill).find(skill => skill && pluginSkillKey(plugin, skill) === state.key && skill.cwd === state.skill.cwd);
+          if (!state.pending && state.locked && forceConfirmed.has(state.key) && typeof confirmed?.enabled === 'boolean') { state.locked = false; state.effectiveEnabled = confirmed.enabled; state.reconciledAt = version; }
+        }
+        if (activeSkill) {
+          const replacement = result.skills?.map(item => item.installedSkill).find(skill => sameSkill(skill, activeSkill));
+          if (replacement) activeSkill = replacement; else skillDetail.close();
+        }
+        renderList(); renderCapabilities(); renderWrites();
       } catch (error) {
         if (detailController !== controller || requestEpoch !== epoch || invalidation !== detailInvalidation || controller.signal.aborted) return;
         detailError = error.message;
       } finally {
         if (detailController === controller && requestEpoch === epoch) {
-          detailController = null; detailPromise = null; detailLoading = false; renderDetail();
+          detailController = null; detailPromise = null; detailLoading = false; renderDetail(); renderWrites();
           if (detailDirty && visible && readable() && !loading) return readDetail();
         }
       }
     })();
     detailPromise = operation;
     return operation;
+  }
+
+  async function changeSkillEnabled(skill) {
+    if (!selected || !skillView(skill).canToggle) return;
+    const plugin = selected, requestEpoch = epoch, key = pluginSkillKey(plugin, skill);
+    const state = { key, pluginKey: plugin.key, selector: { ...plugin.selector }, skill: { ...skill }, name: skillDisplayName(skill), desired: !skill.enabled,
+      pending: true, locked: true, readAfter: Infinity, uncertain: false, errorMessage: '' };
+    skillWrites.set(key, state); updateSkillDetail(); renderWrites();
+    try {
+      const result = await api('/api/skills/enabled', { body: { cwd: skill.cwd, ...pluginSkillSelector(skill), enabled: state.desired } });
+      if (typeof result?.effectiveEnabled !== 'boolean') throw Object.assign(new Error('技能状态回执无效。'), { uncertain: true });
+      state.receipt = result;
+      if (requestEpoch !== epoch || state.contextChanged) { state.uncertain = true; state.errorMessage = '连接或项目范围已变化。'; }
+    } catch (error) {
+      state.uncertain = error.uncertain === true || requestEpoch !== epoch || state.contextChanged || error.code === 'SKILLS_STALE';
+      state.errorMessage = state.uncertain ? '更新结果尚未确认。' : `技能状态更新失败：${error.message}`;
+    } finally {
+      state.pending = false; state.readAfter = detailVersion + 1;
+      if (!visible) showNotice?.(skillWriteMessage(state));
+      if (selected?.key === plugin.key && sameSelector(selected.selector, plugin.selector)) await refreshSkillState();
+      if (visible) { updateSkillDetail(); renderWrites(); }
+    }
   }
 
   async function changeEnabled(plugin) {
@@ -447,6 +572,7 @@ export function createPluginsPage({ $, api, context, renderMarkdown, onVisibilit
   marketplace.addEventListener('change', () => { selectedMarketplace = marketplace.value; renderList(); });
   document.addEventListener('keydown', event => {
     if (!visible || event.defaultPrevented) return;
+    if (skillDetail.isOpen()) return;
     if (event.key === 'Escape' && selected) { event.preventDefault(); closeDetail(); return; }
     if (selected || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f' || event.target?.closest('input,textarea,[contenteditable="true"]')) return;
     event.preventDefault(); search.focus(); search.select();

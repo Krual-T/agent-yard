@@ -166,10 +166,10 @@ for (const page of ['skills', 'plugins']) test(`${page} hide the previous transc
   assert.equal(h.scheduled(2500).length, 1);
 });
 
-test('Try now replaces the current project home draft while retaining the running conversation draft', () => {
+for (const page of ['skills', 'plugins']) test(`${page} Try now replaces the current project home draft while retaining the running conversation draft`, () => {
   const h = harness({ project: '/projects/B', stored: { 'agents:draft:project:/projects/B': 'previous home text' } });
   let open = true;
-  h.context.skillsPage = { isOpen: () => open, close: () => { open = false; } };
+  h.context[`${page}Page`] = { isOpen: () => open, close: () => { open = false; } };
   h.context.selectedId = 'running';
   h.context.state = createThreadState('running');
   h.context.state.thread = { id: 'running', cwd: '/projects/B', status: { type: 'active' } };

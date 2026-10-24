@@ -289,6 +289,20 @@ test('skills invalidation clears the old detail and copy action until fresh Mark
   h.$('skills-copy').click(); await h.flush(); assert.deepEqual(h.copies, ['# Updated source\n\nUpdated instructions.\n']);
 });
 
+test('the shared detail coalesces repeated invalidations while discarding the old body and pending copy receipt', async () => {
+  const h = harness(); await h.page.open(); await h.openSkill();
+  const copying = deferred(), first = deferred(), trailing = deferred(); let copies = 0, bodies = 0;
+  h.clipboardRespond(() => { copies++; return copying.promise; }); h.$('skills-copy').click();
+  h.respond((path, options) => path.startsWith('/api/skills/detail?') ? ++bodies === 1 ? first.promise : trailing.promise : h.normal(path, options));
+  h.page.handleEvent({ method: 'skills/changed', params: {} }); await h.flush();
+  for (let index = 0; index < 8; index++) h.page.handleEvent({ method: 'skills/changed', params: {} }); await h.flush();
+  assert.equal(bodies, 1); assert.equal(h.$('skills-copy').disabled, true);
+  copying.resolve(); first.resolve({ markdown: '# Stale\n\nOutdated instructions.' }); await h.flush();
+  assert.equal(bodies, 2); assert.equal(h.$('skills-copy').textContent, '复制 Markdown'); assert.equal(h.$('skills-markdown').textContent, '');
+  trailing.resolve({ markdown: '# Fresh\n\nNew instructions.' }); await h.flush();
+  assert.equal(h.rendered.at(-1), 'New instructions.'); assert.equal(h.$('skills-copy').disabled, false); assert.equal(copies, 1);
+});
+
 test('scope and generation changes discard stale lists and details, and unscoped skills notifications re-read all roots', async () => {
   const h = harness(), first = deferred(); h.respond((path, options) => path.startsWith('/api/skills?') ? first.promise : h.normal(path, options));
   const opening = h.page.open();
