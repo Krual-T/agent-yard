@@ -1,13 +1,19 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 恢复 DATGS 测试 Skill、测试实现和提交前自动化门禁的目标与当前判断
+description: 2026-10-24 决定从业务用例设计测试、移除独立 behavior 登记；保存下周 DATGS Skill 改稿与门禁调整范围
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
-  by: lifekernel-continuity/1
-  at: 2026-09-12T11:48:47+08:00
+  by: process:codex
+  at: 2026-10-24T10:55:26+08:00
 sources:
+  - id: use-case-first-decision
+    resource: conversation://codex/01a169a9-dc19-7b21-a571-917e30311114
+    author: human:tang-shaokun
+  - id: current-skill-inspection
+    resource: command://ssh/fayu-dev-tsk/2026-10-24-datgs-test-skill-inspection
+    author: agent:jarvis
   - id: governance-worktree-cleanup
     resource: command://ssh/fayu-dev-tsk/2026-10-23-datgs-worktree-cleanup
     author: agent:jarvis
@@ -19,9 +25,137 @@ sources:
 
 # DATGS 自动化测试与团队门禁治理
 
+## 2026-10-24 当前方向与下周接续
+
+汤少坤明确决定：去掉独立的 behavior 登记机制，从功能源头建立业务用例，再据此设计测试；计划下周回到 DATGS 优化现有 Skill。此决定替代下文 9 月引入独立行为目录、marker 和代码锚点的后续维护方向。
+
+当前已整理替换草稿，尚未修改开发机的 Skill、业务测试或门禁。此次接续范围为 DATGS。关于行业实例与实际运行，直接复用[FastAPI 测试源码实例与一次实际运行](../../research/testing/2026-10-24-fastapi-code-examples.md)。
+
+用例在需求或方案阶段就应出现：谁在什么条件下执行什么动作，预期返回什么、状态怎样变化、失败时保留什么。测试 Skill 接着把这些例子分配到合适的测试入口、数据和断言。已有需求或设计就在原处补足；简单改动在任务说明中写清，不增加用例登记文件、专用 ID 或新的校验体系。
+
+### 现有 Skill 的具体删改
+
+| 位置 | 改稿内容 |
+| --- | --- |
+| 功能需求与技术方案的入口 | 下周核实 DATGS 实际使用的上游 Skill/AGENTS，在开始实现前提取或补足业务用例；测试 Skill 复用已有用例 |
+| `write-datgs-tests/SKILL.md` | 将“实现前明确用例”放到入口，删除 behavior TOML、marker、锚点登记指令；保留按实际调用链确认影响范围 |
+| `references/test-design.md` | 删除重复的行为追溯说明，补上用例到测试边界、fixture 和断言的完整实例；保留等价类、边界值、决策表和状态迁移等已有方法 |
+| `references/quality-gates.md` | 删除行为追溯职责与命令；Hook 已启用时，由提交、推送触发相应 profile，移除固定的手动预跑流程 |
+| 主入口与 references 中的示例 | 按当前 `app/` 结构核对路径、入口和命令；使用现有真实测试和固定版本的开源实例 |
+
+全测试强制 GWT docstring 是 9 月单独确认的 `DOC001` 约定，本次草稿仍沿用。是否精简该规则，后续结合测试可读性单独复审；它与移除 behavior 登记分别处理。
+
+### `SKILL.md` 替换草稿
+
+下面正文供同步退役追溯机制时替换现有入口；其中 references 路径相对于开发机的 Skill 目录。
+
+````markdown
+---
+name: write-datgs-tests
+description: 为 DATGS Python 后端新增功能、修复缺陷或评审变更时，从业务用例设计和编写 pytest 测试，并选择回归范围与本地门禁。
+---
+
+# DATGS 测试
+
+## 实现前先明确用例
+
+读取适用的 AGENTS、相关需求或设计、业务入口、最接近的测试及共享 fixture。先写清本次功能的具体例子：
+
+调用者与前置状态 → 操作及输入 → 预期结果、最终状态和副作用。
+
+按功能实际涉及的规则考虑正常路径、拒绝路径、输入边界、状态变化及失败恢复。结果由多项条件决定时，使用决策表选择有意义的组合。预期来自业务规则；影响实现的关键规则缺失时，先澄清该规则，同时继续独立部分。
+
+用例补在已有需求、方案或当前任务说明中。已有明确用例就直接复用。实现前说明每类用例准备通过哪个入口验证、复用什么测试数据、观察什么结果。
+
+沿实际调用链确认直接消费者、依赖注入装配，以及数据库、Redis、Celery、事件、文件或外部协议关系。共享合同变化时，把受影响的消费者纳入回归。
+
+## 按用例选择测试对象
+
+| 需要验证的内容 | 测试入口与依赖 |
+| --- | --- |
+| 纯计算、校验、业务决策或状态转换 | 直接调用承载规则的公开函数或 Service；使用可控制的输入 |
+| SQL 查询、持久化、事务、锁或缓存语义 | 调用实际 Service/Repository，使用对应真实测试基础设施，归入集成测试 |
+| HTTP 参数校验、认证授权、应用装配、响应和错误映射 | 通过正式 FastAPI 应用与共享客户端请求 |
+| 任务投递、事件、外部协议或跨进程流程 | 在涉及的真实边界验证生产者、消费者与失败结果；依赖选择遵守相应 reference |
+
+将复杂业务分支放在能验证它们的较小边界；API 测试补充请求、身份、装配和响应合同。按每层承担的职责分配用例。
+
+新 Service 在方案中写清公开入参、返回值、错误和状态变化，优先复用现有类型及依赖入口。需要替换不可控依赖时，使用清晰的注入边界，并在其真实实现上验证协议或持久化语义。抽象接口按业务和依赖需要引入。
+
+## 编写测试
+
+- 复用现有异步客户端、数据库隔离、身份和对象工厂；根据业务关系显式准备数据。
+- 每条测试围绕一个主要动作，名称写明决定结果的条件与预期结果；相同步骤和断言的输入组合可参数化。
+- 断言返回结果、最终状态及必要副作用；拒绝或失败路径按风险检查资源保持、事务回滚、敏感数据和任务投递。
+- 数据变更通过重新读取状态验证，选择能发现实际未生效操作的观察方式。
+- 遵守当前测试规则，包括 DOC001 的结构化 Given/When/Then 要求；具体政策只在对应 reference 维护。
+- Pytest 验证确定性的装配、权限、状态和协议；模型质量按 Agent Eval 流程验证。
+
+真实 Service 与 PostgreSQL 的现有例子：`tests/integration/research/test_access_service.py`。阅读它使用的身份 fixture 和用户工厂，再按本次用例复用。
+
+## 验证与报告
+
+缺陷修复先写最小回归测试，在修复前运行并确认失败原因对应缺陷，再修复并重跑。新功能可先把已明确用例写成测试，再逐条实现。
+
+开发中先运行与改动相关的目标测试。例如验证研究资源范围时：
+
+```bash
+uv run pytest tests/integration/research/test_access_service.py
+```
+
+根据合同和依赖变化追加消费者或集成回归。顺序、共享状态或并发问题，再补相应重复、乱序或并行验证。
+
+确认当前工作树的 Git Hook 状态。Hook 已启用时，提交和推送由 Hook 执行对应 profile；手动门禁用于未安装 Hook、排查失败或明确需要提前验证的场景，命令与范围见 quality-gates.md。
+
+交付时说明已验证用例、测试入口和依赖边界，报告实际命令、结果，以及未运行或仍待明确的部分。
+
+## 按需参考
+
+- 用例设计、分层、fixture 与完整实例：[references/test-design.md](references/test-design.md)
+- 身份、授权、归属和身份工厂：[references/authorization.md](references/authorization.md)
+- FastAPI、数据库、Redis、Celery、文件和 HTTP：[references/infrastructure.md](references/infrastructure.md)
+- 断言和测试替身：[references/assertion-policy.md](references/assertion-policy.md)
+- Agent Runtime、Prompt、工具和 Eval：[references/agent-testing.md](references/agent-testing.md)
+- 测试规则、baseline、Hook 和门禁：[references/quality-gates.md](references/quality-gates.md)
+
+按当前任务需要读取参考。
+````
+
+### 用现有 DATGS 代码落实一次
+
+开发机现有 `tests/integration/research/test_access_service.py` 已直接调用真实 `research_access_service.resolve_scope`，使用 PostgreSQL、角色 fixture 和 `user_factory`，可以作为这次迁移的起点：
+
+| 已有业务用例 | 现有测试 |
+| --- | --- |
+| 普通成员的范围仅包含本人 | `test_member_access_scope_contains_only_self` |
+| 管理员的范围包含本人和有效直属成员 | `test_administrator_access_scope_contains_active_direct_subordinates` |
+| 停用直属成员和无关成员被排除 | `test_administrator_access_scope_excludes_unrelated_and_disabled_users` |
+| 超管保留本人，并返回按角色查询有效所有者的范围条件 | `test_super_administrator_access_scope_uses_lower_role_query` |
+
+迁移时保留这四条用例的准备数据、调用和断言，移除其 behavior 装饰器及对应登记。第四条验证 Service 返回的查询范围条件；实际查询和 API 如何消费条件，由相应消费者用例验证。
+
+该文件标记为 `docker`，当前常规 push 的 integration-core 排除此类测试。下周验证此功能时，应通过明确的目标命令执行并记录结果，不能把登记引用当作门禁已运行证据。本轮只读核对代码，未执行 DATGS 业务测试。
+
+### 同步退役范围与门禁耗时
+
+| 消费者 | 实施时的处理 |
+| --- | --- |
+| `tests/behaviors/*.toml` | 将仍有效的业务例子落实到原需求/设计与测试，删除独立登记 |
+| 业务测试中的 `pytest.mark.behavior`、`pyproject.toml` 的 marker 注册 | 删除关联元数据，保留业务测试 |
+| `scripts/test_governance/change_impact.py` | 移除目录加载、marker/锚点校验及行为关联字段；有用的静态依赖分析保留，动态关系继续结合当前代码审阅 |
+| `scripts/test_governance/quality_gate.py` | 移除行为追溯步骤及对旧接口的调用，整理 validate 与 plan 的重复校验 |
+| `tests/governance/` | 调整追溯机制专用测试和报告合同，保留其他治理工具的有效测试 |
+| Skill references、适用 AGENTS、UI prompt、命令与文档消费者 | 在实施工作树中查找全部当前引用，同步更新有效入口；历史记录标清历史 |
+
+现有 `commit` 执行 governance + fast；`push` 执行 governance + fast + API + integration-core。Skill 的手动预跑与 Hook 形成额外重复路径，先通过改稿消除固定预跑要求。commit 与 push 之间的范围重叠，再结合阶段耗时、pytest `--durations` 和 fixture 启动开销判断如何调整；本轮没有完整门禁计时，不设节省比例。
+
+下周在开发机重新读取目标规则、核对最终目标分支后，从最新目标引用建立独立工作树。将 Skill、追溯消费者和相关治理测试作为一组改动验证；用一条真实功能走通“用例 → 测试边界与数据 → 断言 → 执行结果”，检查 Agent 是否能依照改稿完成。业务测试保留、相关治理检查通过后形成独立提交或 PR；需要回退时恢复该主题改动。
+
+## 2026-09 至 10-23 历史记录
+
 2026-10-23 已核实下文测试治理成果经整理提交进入 PR #765，并回收旧 `datgs-backend-test-governance` 工作树；原分支和忽略的依赖锁文件保留，当前主仓重构现场保持原样。交付映射与恢复位置见[开发机工作树回收记录](../../research/git-worktree/2026-10-22/2026-10-23-development-disk-audit.md)。以下保留治理决策与实现过程。
 
-## 已确认目标
+### 2026-09-12 已确认目标
 
 汤少坤在 2026-09-12 明确确认，DATGS 测试治理的目标不是继续堆积零散测试，而是形成以下闭环：
 
@@ -31,7 +165,7 @@ sources:
 4. `write-datgs-tests` Skill 提供清晰的分层测试编写指导，覆盖当前已有原则和本轮审阅补出的权限矩阵、用例设计、风险追踪、失败副作用、并发幂等、迁移、可靠性与门禁规则；
 5. 不通过断言 Prompt 自然语言句子验证 Agent 行为。Prompt 测试应转向结构化合同、能力装配、权限、阶段政策和实际运行行为。
 
-## 当前判断
+### 2026-09-12 实现状态
 
 截至 2026-09-12，DATGS 测试治理已在隔离 worktree `/home/tsk/projects/datgs-backend-test-governance`、分支 `codex/datgs-test-governance` 完成本地闭环实现，基线为 `origin/develop@0ace66b8`，分支领先 5 个提交：
 
@@ -47,7 +181,7 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 
 提交后的 `push --base origin/develop` 已通过：治理测试 39 项、fast 1262 项、API 166 项、integration-core 82 项；integration-core 另有 124 项按 profile 的 Docker/process/serial/external 规则排除。
 
-## 后续实施方向
+### 2026-09 后续实施方向
 
 1. 2026-09-13 已把 5 个治理提交以 `cherry-pick --no-commit` 展开到开发机日常目录 `/home/tsk/projects/datgs-backend`，全部改动仅作为未提交工作区内容供汤少坤 review。
 2. 开发机日常仓库已把本地 `core.hooksPath` 配置为 `.githooks`；其他开发者仍需通过仓库命令显式安装 Hook。
@@ -55,11 +189,11 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 4. 后续权限测试继续补认证缓存失效、横向/纵向越权、多租户隔离、资源状态和批量操作，不把 operation code 字段替身当作真实权限证明。
 5. 高风险纯逻辑再按风险引入分支覆盖和少量变异测试，不设置缺乏依据的全仓行覆盖率目标。
 
-## 尚待确定
+### 2026-09 远程 CI 范围决定
 
 - 汤少坤在 2026-09-12 明确决定，远程 CI、Codeup Required Check 和供应商流水线本轮暂不实施；仓库仅保留 `ci` profile 作为未来统一调用入口，不能把当前 Hook 描述成不可绕过的远端合并门禁。
 
-## 2026-09-13 人类可理解性复审
+### 2026-09-13 人类可理解性复审
 
 汤少坤指出当前 Skill、治理测试和 `*.case` 对人类开发者不够直观。复审确认：`*.case` 是只供审计器测试读取的 Python 源码样例，不会作为业务 Pytest 用例执行；治理测试会把它复制成临时 `.py` 文件，验证反模式能被命中、合法写法能被放行。当前目录没有说明文件，扩展名也未表达“Python 审计夹具”，需要补充人类入口、端到端需求示例和命名说明。
 
@@ -75,7 +209,7 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 
 汤少坤进一步指出，开发者本人不应被要求预先知道 DATGS 的全部模块和依赖；测试 Workflow 必须先完成变更影响分析。Skill 已增加首步“确定影响范围”，要求从业务入口沿调用链定位被修改行为、直接消费者、下游依赖、共享 schema/错误码/数据库/Redis/Celery/事件/文件和已有测试，并输出“变更行为 → 公开入口 → 受影响消费者 → 共享状态或协议 → 回归测试”。`test-design.md` 同步增加按合同变化选择回归范围的规则，不维护容易过期的人工模块清单。现有测试具备完整层级和若干良好跨层案例，但此前没有按每次变更生成影响映射，因此不能整体声称符合新 Workflow。
 
-## 2026-09-14 行为追溯与影响分析
+### 2026-09-14 行为追溯与影响分析
 
 开发目录已新增 `tests/behaviors/*.toml`、Pytest `behavior(id)` marker 和 `scripts/test_impact.py`。人工只维护权限、安全、跨模块公开合同、共享状态或协议、高代价回归等稳定业务事实，以及证明合同的测试 marker；Python import 关系和 `.test-impact/reports/current.md`、`current.json` 由脚本生成，报告不进入 Git。首批目录覆盖认证、研究权限、审验平台权限和写作任务，共 12 个行为、21 条测试证据，不代表全仓行为已经完成迁移。
 
@@ -91,7 +225,7 @@ Pytest 中已删除本轮识别到的 Prompt、Skill、工具说明和模型自�
 
 冲突已按远端功能优先解决：`test_diagram_capabilities.py` 保留绘图专家装配 `view_image` 的新合同并删除 Prompt 文案断言；`test_default_tool_contracts.py` 保留重构后的公开工具 schema 和运行分类测试。实际工作区重新通过完整本地 push profile：治理 53 项、fast 1282 项、API 166 项、integration-core 82 项；全仓审计仍为 0 error、9 advisory。`server/` 相对 `origin/develop` 没有未提交差异。隐藏风险仍有三项：远端新增的 Prompt 路由、图片 Markdown 和源文件/PNG 交付语义在删除字符串断言后尚无 Agent Eval 接替；新的 Sandbox 图片访问与多图限制属于高风险稳定行为，但首批 `tests/behaviors` 目录尚未登记；影响分析会因中央装配模块反向传播产生较宽的回归范围，单改绘图专家定义会扩张到 205 个生产文件和 134 个测试，属于保守误报而非漏测保证。Sandbox Dockerfile 的字体安装变化未执行真实镜像构建验证。rebase 前的完整工作区快照暂保留在 `stash@{0}` 作为回滚备份。
 
-## 2026-09-14 结构化测试合同门禁
+### 2026-09-14 结构化测试合同门禁
 
 汤少坤最终决定，结构化测试 docstring 不是只用于 `@pytest.mark.behavior(...)` 的重要合同测试，而是所有 Pytest 测试函数和方法的统一要求；缺失或结构错误按 `DOC001 error` 处理，不降级为 warning。合同格式要求有内容且顺序正确的 `Given:`、`When:`、`Then:`，`Boundary:` 仅在真实应用、数据库、缓存、文件、外部协议替身、Docker 或跨进程边界影响证明能力时可选填写。静态规则只验证结构，不假装判断自然语言质量。
 
