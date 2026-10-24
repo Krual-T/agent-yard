@@ -3731,3 +3731,45 @@ test('plugin writes cannot cross a connection change during body upload', async 
     assert.equal(h.fake.calls('plugin/list').length + h.fake.calls('config/batchWrite').length, 0);
   } finally { h.app.server.off('request', onRequest); request.destroy(); }
 });
+
+test('application discovery exposes only picker metadata and native forced refresh', async t => {
+  const h = await fixture(t);
+  h.fake.handlers.set('app/installed', () => ({ apps: [{ id: 'calendar', enabled: true, callable: true }] }));
+  h.fake.handlers.set('app/read', () => ({ apps: [{ id: 'calendar', name: 'Calendar', description: 'Events',
+    installUrl: 'https://private-canary.invalid/token', toolSummaries: [{ name: 'private-tool' }] }], missingAppIds: [] }));
+  assert.equal((await h.api('/api/status')).value.appsSupported, true);
+  const response = await h.api('/api/apps?forceRefetch=1');
+  assert.equal(response.status, 200); assert.equal(response.value.data[0].name, 'Calendar');
+  assert.equal(JSON.stringify(response.value).includes('private'), false);
+  assert.deepEqual(h.fake.calls('app/installed')[0].params, { forceRefresh: true });
+  assert.deepEqual(h.fake.calls('app/read')[0].params, { appIds: ['calendar'] });
+});
+
+test('application discovery rejects unknown or duplicate query values before native access', async t => {
+  const h = await fixture(t);
+  for (const query of ['?forceRefetch=true', '?forceRefetch=1&forceRefetch=0', '?id=calendar', '?cwd=/tmp']) {
+    assert.equal((await h.api('/api/apps' + query)).status, 400);
+  }
+  assert.equal(h.fake.calls('app/installed').length, 0);
+});
+
+test('application notifications invalidate an in-flight read without publishing raw metadata', async t => {
+  const h = await fixture(t), events = await h.events();
+  let reply;
+  h.fake.handlers.set('app/installed', () => new Promise(resolve => { reply = resolve; }));
+  const reading = h.api('/api/apps'); await h.fake.waitForCall('app/installed');
+  h.fake.send({ method: 'app/list/updated', params: { data: [{ id: 'private-canary', installUrl: 'secret' }] } });
+  const event = await events.waitFor(value => value.method === 'workbench/apps-changed');
+  assert.deepEqual(event.params, {});
+  reply({ apps: [] }); const response = await reading;
+  assert.equal(response.status, 409); assert.equal(response.value.error.code, 'APPS_STALE');
+  assert.equal(JSON.stringify(events.events).includes('private-canary'), false);
+  h.fake.handlers.set('app/installed', () => ({ apps: [] }));
+  assert.deepEqual((await h.api('/api/apps')).value, { data: [] });
+});
+
+test('application discovery stays unavailable while the native connection is offline', async t => {
+  const h = await fixture(t, { offline: true });
+  assert.equal((await h.api('/api/apps')).status, 503);
+  assert.equal(h.fake.calls('app/installed').length, 0);
+});

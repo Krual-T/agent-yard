@@ -83,6 +83,7 @@ export async function createFakeCodex(root) {
       case 'config/read': return { config: { model: 'fixture-model', model_provider: 'fixture', model_reasoning_effort: 'high',
         approval_policy: 'never', sandbox_mode: 'danger-full-access', service_tier: null }, origins: {}, layers: null };
       case 'mcpServerStatus/list': return { data: [], nextCursor: null };
+      case 'app/installed': return { apps: [] };
       case 'collaborationMode/list': return { data: [
         { name: 'Default', mode: 'default', model: null, reasoning_effort: null },
         { name: 'Plan', mode: 'plan', model: null, reasoning_effort: null },
