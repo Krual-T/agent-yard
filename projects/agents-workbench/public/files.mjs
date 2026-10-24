@@ -42,7 +42,7 @@ export function localFileReference(href) {
   return path && !path.includes('\0') ? { path, line } : null;
 }
 
-export function createFileBrowser({ $, api, context, renderMarkdown, showNotice }) {
+export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat }) {
   let scope = '';
   let scopeKey = '';
   let session;
@@ -59,6 +59,8 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   let expanded = new Set();
   let refreshTimer;
   let menuOpen = false;
+  let menuOrigin;
+  let positionMenu;
   let optionsOpen = false;
   let ignoreWhitespace = false;
   let treeWidth = 250;
@@ -175,6 +177,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     closeOptionsMenu();
     if (!menuOpen) return;
     menuOpen = false;
+    menuOrigin?.setAttribute('aria-expanded', 'false'); menuOrigin = null; positionMenu = null;
     try { $('file-tab-actions').hidePopover?.(); } catch { /* The menu can already be closed. */ }
     $('file-tab-actions').hidden = true;
   }
@@ -196,28 +199,62 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     (menu.querySelector('button:not(:disabled)') || menu).focus();
   }
 
-  function showTabMenu(x, y) {
+  function showActions(actions, { x, y, anchor = $('file-tab-menu'), label = '文件页签操作' } = {}) {
     closeTabMenu();
+    const menu = $('file-tab-actions');
+    menu.setAttribute('aria-label', label);
+    menu.replaceChildren(...actions.map(([label, action, disabled]) => {
+      const button = node('button', '', label); button.type = 'button'; button.disabled = disabled;
+      button.setAttribute('role', 'menuitem');
+      button.addEventListener('click', () => { const origin = menuOrigin; closeTabMenu(); origin?.focus({ preventScroll: true }); action(); });
+      return button;
+    }));
+    menu.hidden = false; menuOpen = true;
+    menuOrigin = anchor; anchor.setAttribute('aria-expanded', 'true');
+    try { menu.showPopover?.(); } catch { /* Older browsers use the positioned menu. */ }
+    positionMenu = () => {
+      const rect = anchor.getBoundingClientRect(), viewport = window.visualViewport;
+      const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+      const width = viewport?.width ?? innerWidth, height = viewport?.height ?? innerHeight;
+      menu.style.maxHeight = `${Math.max(44, height - 16)}px`;
+      menu.style.maxWidth = `${Math.max(44, width - 16)}px`;
+      const bounds = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(left + 8, Math.min(x ?? rect.right - bounds.width, left + width - bounds.width - 8))}px`;
+      menu.style.top = `${Math.max(top + 8, Math.min(y ?? rect.bottom + 4, top + height - bounds.height - 8))}px`;
+    };
+    positionMenu(); menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+  }
+
+  function addToChat(path, key) {
+    if (key === currentKey() && context().active !== false) onAddToChat?.(path);
+  }
+
+  function showTabMenu(x, y) {
+    const key = currentKey(), path = active?.path;
+    const reference = path?.startsWith('/') ? path : `${(loaded?.result.cwd || scope).replace(/\/+$/, '')}/${path}`;
     const actions = [
+      ...(active && active.kind !== 'goal' ? [['加入对话', () => addToChat(reference, key), !context().canAddToChat || !loaded || loaded.mode === 'diff' && loaded.result.sourceAvailable !== true]] : []),
       ['保留文件', pinActive, !active?.preview],
       ['关闭文件', closeActive, !active],
       ['关闭其他文件', closeOthers, !active || session.tabs.length < 2],
       ['关闭右侧文件', closeRight, !active || session.tabs.at(-1) === active],
       ['重新打开关闭的文件', reopenClosed, !session?.closed.length],
     ];
-    const menu = $('file-tab-actions');
-    menu.replaceChildren(...actions.map(([label, action, disabled]) => {
-      const button = node('button', '', label); button.type = 'button'; button.disabled = disabled;
-      button.setAttribute('role', 'menuitem');
-      button.addEventListener('click', () => { closeTabMenu(); action(); });
-      return button;
-    }));
-    const rect = $('file-tab-menu').getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(x ?? rect.right - 208, innerWidth - 216))}px`;
-    menu.style.top = `${Math.max(8, Math.min(y ?? rect.bottom + 4, innerHeight - 196))}px`;
-    menu.hidden = false; menuOpen = true;
-    try { menu.showPopover?.(); } catch { /* Older browsers use the positioned menu. */ }
-    menu.querySelector('button:not(:disabled)')?.focus();
+    showActions(actions, { x, y });
+  }
+
+  async function copyPath(path) {
+    try { await navigator.clipboard.writeText(path.startsWith('/') ? path : `${scope.replace(/\/+$/, '')}/${path}`); showNotice('已复制文件路径。'); }
+    catch { showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。'); }
+  }
+
+  function showFileMenu(entry, mode, anchor, position = {}) {
+    const key = currentKey(), path = entry.path;
+    showActions([
+      ['打开文件', () => { if (key === currentKey()) openFile(path, { mode }); }, false],
+      ['加入对话', () => addToChat(entry.referencePath, key), !context().canAddToChat],
+      ['复制路径', () => { if (key === currentKey()) copyPath(entry.referencePath); }, false],
+    ], { ...position, anchor, label: `${path} 的文件操作` });
   }
 
   function cancel() {
@@ -316,7 +353,10 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     try { localStorage.setItem(`agents:file-tree:${scope}`, JSON.stringify([...expanded])); } catch { /* Browsing works without storage. */ }
   }
 
-  function fileButton(entry, mode = 'source') {
+  function fileButton(entry, mode = 'source', cwd = scope) {
+    const key = currentKey();
+    const target = { ...entry, referencePath: entry.path.startsWith('/') ? entry.path : `${cwd.replace(/\/+$/, '')}/${entry.path}` };
+    const row = node('div', 'file-entry-row');
     const button = node('button', `file-entry${mode === 'diff' ? ' changed-file-entry' : ''}`);
     button.type = 'button'; button.title = entry.path; button.dataset.filePath = entry.path;
     const name = entry.path.split('/').at(-1) || entry.name;
@@ -328,7 +368,23 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     }
     button.addEventListener('click', () => openFile(entry.path, { mode }));
     button.addEventListener('dblclick', () => openFile(entry.path, { mode, preview: false }));
-    return button;
+    const more = node('button', 'file-entry-menu', '⋯'); more.type = 'button'; more.title = `${name} 的文件操作`;
+    more.setAttribute('aria-label', more.title); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-controls', 'file-tab-actions');
+    more.addEventListener('click', event => {
+      event.stopPropagation();
+      if (menuOpen && menuOrigin === more) { closeTabMenu(); return; }
+      if (key === currentKey()) showFileMenu(target, mode, more);
+    });
+    row.addEventListener('contextmenu', event => {
+      if (key !== currentKey()) return;
+      event.preventDefault(); showFileMenu(target, mode, more, { x: event.clientX, y: event.clientY });
+    });
+    button.addEventListener('keydown', event => {
+      if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+      event.preventDefault(); if (key === currentKey()) showFileMenu(target, mode, more);
+    });
+    row.append(button, more); return row;
   }
 
   async function loadDirectory(path, container) {
@@ -342,7 +398,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       if (controller.signal.aborted || version !== scopeVersion) return;
       container.replaceChildren();
       for (const entry of result.entries || []) {
-        if (entry.type !== 'directory') { container.append(fileButton(entry)); continue; }
+        if (entry.type !== 'directory') { container.append(fileButton(entry, 'source', result.cwd || scope)); continue; }
         const branch = node('details', 'file-directory');
         const summary = node('summary', '', entry.name); summary.title = entry.path;
         const children = node('div', 'file-directory-children');
@@ -376,7 +432,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
       const result = await api(`/api/workspace/changes?${new URLSearchParams({ cwd: scope })}`, { signal: controller.signal });
       if (controller.signal.aborted || version !== changesVersion || rootVersion !== scopeVersion) return;
       const entries = [...new Map((result.entries || []).map(entry => [entry.path, entry])).values()];
-      $('changed-file-list').replaceChildren(...entries.map(entry => fileButton(entry, 'diff')));
+      $('changed-file-list').replaceChildren(...entries.map(entry => fileButton(entry, 'diff', result.cwd || scope)));
       $('changed-files').hidden = !entries.length;
       $('changed-count').textContent = String(entries.length);
       $('changes-state').textContent = result.git ? entries.length ? '工作区变更 · 相对 HEAD，含已暂存' : '工作区没有变更' : '此目录未使用 Git';
@@ -389,6 +445,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
 
   function refresh({ preview = true } = {}) {
     if (!scope || !open()) return;
+    closeTabMenu();
     for (const controller of directoryControllers) controller.abort();
     directoryControllers.clear();
     loadDirectory('', $('all-file-tree')); refreshChanges();
@@ -850,9 +907,11 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   });
   resizeObserver.observe($('file-scroll'));
   resizeObserver.observe($('files-body'));
+  window.addEventListener('resize', () => positionMenu?.());
+  for (const event of ['resize', 'scroll']) window.visualViewport?.addEventListener(event, () => positionMenu?.());
   $('file-prev').addEventListener('click', () => { view().line = null; lineStart = Math.max(0, lineStart - PAGE_LINES); renderLines(); $('file-scroll').scrollTop = 0; });
   $('file-next').addEventListener('click', () => { view().line = null; lineStart += PAGE_LINES; renderLines(); $('file-scroll').scrollTop = 0; });
-  $('file-tab-menu').addEventListener('click', () => { if (menuOpen) closeTabMenu(); else showTabMenu(); });
+  $('file-tab-menu').addEventListener('click', () => { if (menuOpen && menuOrigin === $('file-tab-menu')) closeTabMenu(); else showTabMenu(); });
   $('file-tabs').addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || !event.target.closest('[role="tab"]')) return;
     const index = session.tabs.findIndex(tab => tab.id === event.target.closest('[role="tab"]').dataset.tabId);
@@ -869,6 +928,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   });
   $('file-tab-actions').addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'Tab') { const origin = menuOrigin; closeTabMenu(); origin?.focus(); return; }
     const buttons = [...$('file-tab-actions').querySelectorAll('button:not(:disabled)')];
     const index = buttons.indexOf(event.target);
     let button;
@@ -880,19 +940,18 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
   });
   $('copy-file-path').addEventListener('click', async () => {
     if (!active || active.kind === 'goal') return;
-    try { await navigator.clipboard.writeText(active.path.startsWith('/') ? active.path : `${scope}/${active.path}`); showNotice('已复制文件路径。'); }
-    catch { showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。'); }
+    await copyPath(active.path);
   });
   document.addEventListener('click', event => {
     if (optionsOpen && !$('file-options-menu').contains(event.target) && !$('file-options').contains(event.target)) closeOptionsMenu();
-    if (menuOpen && !$('file-tab-actions').contains(event.target) && !$('file-tab-menu').contains(event.target)) closeTabMenu();
+    if (menuOpen && !$('file-tab-actions').contains(event.target) && !menuOrigin?.contains(event.target)) closeTabMenu();
     const anchor = event.target.closest('a[data-local-file]');
     if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault(); openFile(anchor.dataset.localFile, { line: Number(anchor.dataset.fileLine) || null });
   });
   window.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || context().active === false || document.querySelector('dialog[open]')) return;
-    if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeTabMenu(); $('file-tab-menu').focus(); return; }
+    if (event.key === 'Escape' && menuOpen) { event.preventDefault(); const origin = menuOrigin; closeTabMenu(); (origin?.isConnected ? origin : $('file-tab-menu')).focus(); return; }
     if (event.key === 'Escape' && optionsOpen) { event.preventDefault(); closeOptionsMenu(); $('file-options').focus(); return; }
     if (event.key === 'Escape' && open()) { event.preventDefault(); toggle(false); return; }
   });

@@ -209,6 +209,18 @@ export function createFileReferences({ $, api, context, onChange, openLocal }) {
 
   function changed() { render(); onChange?.(); }
 
+  function addFile(value) {
+    if (!editable()) return 'unavailable';
+    const path = absolutePath(value, currentCwd());
+    if (!path || path === absolutePath(currentCwd())) return 'invalid';
+    const key = currentKey(), items = itemsFor(key);
+    if (items.some(item => item.path === path)) { closePicker(); return 'existing'; }
+    if (items.length >= MAX_FILES) return 'full';
+    save(key, [...items, { id: crypto.randomUUID(), path, name: path.split('/').at(-1) }]);
+    closePicker(); changed();
+    return 'added';
+  }
+
   function selectFile(row) {
     if (!row || row.disabled || composing || !pickerCurrent()) return;
     if (mode === 'mention' && mentionKey(currentMention()) !== mentionKey(mention)) { updateMention(); return; }
@@ -362,5 +374,5 @@ export function createFileReferences({ $, api, context, onChange, openLocal }) {
   });
   syncContext();
   return { syncContext, snapshot, restore(saved) { save(saved.scope, saved.items.map(item => ({ ...item }))); changed(); },
-    carry, clear, hasFiles: () => itemsFor(currentKey()).length > 0, handleKeydown };
+    carry, clear, addFile, hasFiles: () => itemsFor(currentKey()).length > 0, handleKeydown };
 }

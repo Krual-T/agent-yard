@@ -108,7 +108,7 @@
       <header class="files-header"><h2 id="files-root">文件</h2><button type="button" id="refresh-files" class="icon-button" aria-label="刷新文件与变更" title="刷新">↻</button><button type="button" id="toggle-file-tree" class="icon-button" aria-label="显示或隐藏文件树" aria-expanded="true" title="显示或隐藏文件树">☷</button><button type="button" id="close-files" class="icon-button" aria-label="关闭文件面板">×</button></header>
       <div id="files-body" class="files-body">
         <section class="file-viewer" aria-label="文件预览">
-          <div class="file-tabs-bar"><div id="file-tabs" class="file-tabs" role="tablist" aria-label="打开的文件"></div><button type="button" id="file-tab-menu" class="icon-button" aria-label="文件页签操作" title="文件页签操作">⋯</button></div>
+          <div class="file-tabs-bar"><div id="file-tabs" class="file-tabs" role="tablist" aria-label="打开的文件"></div><button type="button" id="file-tab-menu" class="icon-button" aria-label="文件页签操作" title="文件页签操作" aria-haspopup="menu" aria-controls="file-tab-actions" aria-expanded="false">⋯</button></div>
           <div id="file-viewer-header" class="file-viewer-header">
             <strong id="file-title">文件</strong><button type="button" id="file-source" aria-pressed="true" hidden>内容</button><button type="button" id="file-diff" aria-pressed="false" hidden>差异</button>
             <span id="file-diff-options" class="file-diff-options" hidden><span id="file-diff-counts" class="file-diff-counts"></span><label class="sr-only" for="file-diff-layout">差异布局</label><select id="file-diff-layout" aria-label="差异布局"><option value="unified">统一</option><option value="split">分栏</option><option value="auto" selected>自动</option></select></span>

@@ -139,14 +139,14 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
   $('file-diff-options').append($('file-diff-layout'), $('file-diff-counts'));
   $('file-diff-layout').value = 'auto';
   $('files-pane').hidden = true; $('file-tab-actions').hidden = true;
-  const current = { cwd: '/workspace', threadId: 'thread-a' };
+  const current = { cwd: '/workspace', threadId: 'thread-a', canAddToChat: true };
   const document = {
     body, createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment'),
     querySelector: selector => body.querySelector(selector),
     ...eventTarget(documentListeners),
   };
   body.ownerDocument = document;
-  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [],
+  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [],
     respond: async path => {
       const url = new URL(path, 'http://workbench.test');
       if (url.pathname.endsWith('/tree')) return { entries: [{ path: 'a.txt', name: 'a.txt' }, { path: 'b.txt', name: 'b.txt' }] };
@@ -173,6 +173,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
   h.browser = sandbox.createFileBrowser({ $, context: () => current,
     api: async (path, options) => { calls.push({ path, ...options }); return h.respond(path, options); },
     renderMarkdown: (element, text) => { h.rendered.push(text); element.textContent = text; }, showNotice() {},
+    onAddToChat: path => h.added.push(path),
   });
   h.tabs = () => $('file-tabs').children;
   h.paths = () => h.tabs().map(tab => tab.title);
@@ -389,7 +390,7 @@ test('single selection reuses one preview, double-click keeps it, and normalized
   assert.equal(h.reads().length, count);
   await h.browser.openFile('b.txt');
   assert.equal(h.tab('b.txt').classList.contains('file-tab-preview'), false);
-  await h.$('all-file-tree').children[0].fire('dblclick');
+  await h.$('all-file-tree').querySelector('.file-entry').fire('dblclick');
   assert.equal(h.tab('a.txt').classList.contains('file-tab-preview'), false);
   await h.browser.openFile('../outside.txt');
   assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.get('path'), '../outside.txt');
@@ -1193,4 +1194,67 @@ test('switching conversation restores its own goal tab and ignores an older file
   assert.deepEqual(h.paths(), []); assert.equal(h.$('goal-editor').hidden, true);
   h.current.threadId = 'thread-a'; h.browser.syncContext(); await tick();
   assert.deepEqual(h.paths(), ['slow.txt', '目标']); assert.equal(h.$('goal-editor').hidden, false);
+});
+
+test('file row menus add a canonical path without reading its contents or opening a preview', async () => {
+  const h = harness(), respond = h.respond;
+  h.current.cwd = '/alias';
+  h.respond = async path => path.includes('/tree?') ? { cwd: '/canonical', entries: [{ path: 'nested/a.txt', name: 'a.txt' }] } : respond(path);
+  h.browser.toggle(true); await tick();
+  const row = h.$('all-file-tree').children[0], more = row.querySelector('.file-entry-menu');
+  await more.fire('click');
+  assert.equal(h.$('file-tab-actions').getAttribute('aria-label'), 'nested/a.txt 的文件操作');
+  assert.equal(more.getAttribute('aria-expanded'), 'true');
+  const actions = h.$('file-tab-actions').children;
+  assert.deepEqual(actions.map(button => button.textContent), ['打开文件', '加入对话', '复制路径']);
+  await actions[1].fire('click');
+  assert.deepEqual(h.added, ['/canonical/nested/a.txt']); assert.equal(h.reads().length, 0); assert.deepEqual(h.paths(), []);
+  assert.equal(h.$('file-tab-actions').hidden, true); assert.equal(more.getAttribute('aria-expanded'), 'false');
+});
+
+test('right-click and keyboard menus keep the file row as their Escape and Tab return target', async () => {
+  const h = harness(); h.browser.toggle(true); await tick();
+  const row = h.$('all-file-tree').children[0], more = row.querySelector('.file-entry-menu');
+  await row.fire('contextmenu', { clientX: 1390, clientY: 895 });
+  assert.equal(h.$('file-tab-actions').hidden, false);
+  h.key({ key: 'Escape' }); assert.equal(h.$('file-tab-actions').hidden, true); assert.equal(more.focused, true);
+  for (const options of [{ key: 'ContextMenu' }, { key: 'F10', shiftKey: true }]) {
+    await row.querySelector('.file-entry').fire('keydown', options);
+    assert.equal(h.$('file-tab-actions').hidden, false);
+    await h.$('file-tab-actions').fire('keydown', { key: 'Tab' });
+    assert.equal(h.$('file-tab-actions').hidden, true); assert.equal(h.$('files-pane').hidden, false);
+  }
+  await more.fire('click'); await more.fire('click'); assert.equal(h.$('file-tab-actions').hidden, true);
+  await more.fire('click'); await h.$('file-tab-menu').fire('click');
+  assert.equal(h.$('file-tab-actions').getAttribute('aria-label'), '文件页签操作');
+  assert.equal(more.getAttribute('aria-expanded'), 'false');
+  await h.$('file-tab-menu').fire('click'); assert.equal(h.$('file-tab-actions').hidden, true);
+});
+
+test('a stale row or menu cannot add into another conversation and refresh dismisses a removed row', async () => {
+  const h = harness(); h.browser.toggle(true); await tick();
+  const row = h.$('all-file-tree').children[0];
+  await row.querySelector('.file-entry-menu').fire('click');
+  const add = h.$('file-tab-actions').children[1];
+  h.current.threadId = 'thread-b';
+  await add.fire('click'); assert.deepEqual(h.added, []);
+  h.browser.syncContext(); await tick();
+  await row.querySelector('.file-entry-menu').fire('click'); assert.equal(h.$('file-tab-actions').hidden, true);
+  const current = h.$('all-file-tree').children[0]; await current.querySelector('.file-entry-menu').fire('click');
+  await h.$('refresh-files').fire('click'); await tick(); assert.equal(h.$('file-tab-actions').hidden, true);
+});
+
+test('opened-file menus gate unavailable sources and keep goal tabs free of file actions', async () => {
+  const h = harness(); await h.browser.openFile('a.txt');
+  await h.$('file-tab-menu').fire('click'); await h.$('file-tab-actions').children[0].fire('click');
+  assert.deepEqual(h.added, ['/workspace/a.txt']);
+  h.current.canAddToChat = false;
+  await h.$('file-tab-menu').fire('click'); assert.equal(h.$('file-tab-actions').children[0].disabled, true);
+  h.current.canAddToChat = true;
+  const respond = h.respond;
+  h.respond = async path => path.includes('/diff?') ? { path: 'a.txt', text: '', sourceAvailable: false } : respond(path);
+  await h.browser.openFile('a.txt', { mode: 'diff' }); await h.$('file-tab-menu').fire('click');
+  assert.equal(h.$('file-tab-actions').children[0].disabled, true);
+  h.browser.openGoal(); await h.$('file-tab-menu').fire('click');
+  assert.equal(h.$('file-tab-actions').children.some(button => button.textContent === '加入对话'), false);
 });

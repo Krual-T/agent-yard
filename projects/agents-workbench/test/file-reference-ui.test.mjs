@@ -347,3 +347,41 @@ test('restoring an edited file draft preserves IDs, stays isolated and persists 
   assert.equal(h.refs.snapshot('thread-a').items[0].path, '/workspace/old.txt');
   assert.equal(harness({ storage: h.storage }).snapshot().items[0].path, '/workspace/old.txt');
 });
+
+test('a file-pane reference keeps text and selection, cancels pending searches and survives refresh', async () => {
+  const h = harness(); h.prompt('keep @slow and this', 10); await h.flush();
+  const search = h.requests[0], selection = h.$('prompt').selectionStart;
+  assert.equal(h.refs.addFile('src/../a.txt'), 'added');
+  assert.equal(h.$('prompt').value, 'keep @slow and this'); assert.equal(h.$('prompt').selectionStart, selection);
+  assert.equal(h.$('file-reference-picker').hidden, true); assert.equal(search.signal.aborted, true);
+  search.resolve({ cwd: '/workspace', files: [{ path: 'late.txt', name: 'late.txt' }] }); await tick();
+  assert.deepEqual(h.snapshot().items.map(file => file.path), ['/workspace/a.txt']);
+  assert.equal(harness({ storage: h.storage }).snapshot().items[0].path, '/workspace/a.txt');
+});
+
+test('pane and search additions share duplicate detection, capacity and sent-item cleanup', async () => {
+  const h = harness(); await h.add('a.txt');
+  const sent = h.refs.snapshot();
+  assert.equal(h.refs.addFile('/workspace/./a.txt'), 'existing');
+  assert.equal(h.changes, 1);
+  for (let index = 1; index < 32; index++) assert.equal(h.refs.addFile(`f${index}.txt`), 'added');
+  assert.equal(h.refs.addFile('/workspace/a.txt'), 'existing');
+  assert.equal(h.refs.addFile('full.txt'), 'full');
+  h.refs.clear(sent);
+  assert.equal(h.snapshot().items.length, 31); assert.equal(h.snapshot().items.some(file => file.name === 'a.txt'), false);
+  assert.equal(h.refs.addFile('full.txt'), 'added');
+});
+
+test('pane additions respect the current scope and disabled service without modifying other drafts', () => {
+  const h = harness(); assert.equal(h.refs.addFile('a.txt'), 'added');
+  h.current.key = 'thread-b'; h.refs.syncContext();
+  assert.equal(h.refs.addFile('b.txt'), 'added');
+  assert.equal(h.refs.snapshot('thread-a').items[0].name, 'a.txt');
+  for (const value of ['loading', 'supported']) {
+    h.current.loading = value === 'loading'; h.current.supported = value !== 'supported';
+    assert.equal(h.refs.addFile('c.txt'), 'unavailable'); assert.equal(h.snapshot().items.length, 1);
+  }
+  h.current.loading = false; h.current.supported = true;
+  for (const value of ['', '/workspace', '//bad/file', 'bad\nfile']) assert.equal(h.refs.addFile(value), 'invalid');
+  assert.equal(h.snapshot().items.length, 1);
+});

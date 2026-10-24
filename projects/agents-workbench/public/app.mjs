@@ -1789,7 +1789,7 @@ async function send(event) {
       if (state === target) await readCurrent();
     } else {
       if (pendingSubmission) submissions.reject(pendingSubmission);
-      showNotice(`发送失败：${error.message}。草稿已保留。`);
+      showNotice(`发送失败：${error.message}${/[。.!?！？]$/.test(error.message) ? '' : '。'}草稿已保留。`);
     }
   } finally { busy = false; updateControls(); }
 }
@@ -2417,7 +2417,17 @@ for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, 
 document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
+  onAddToChat: path => {
+    const result = fileReferences?.addFile(path);
+    if (result === 'added' || result === 'existing') {
+      if (isMobileLayout()) fileBrowser.toggle(false);
+      $('prompt').focus({ preventScroll: true });
+      showNotice(result === 'added' ? '文件已加入对话。' : '这个文件已在输入框中。');
+    } else showNotice(result === 'full' ? '最多引用 32 个文件，请先移除部分文件。'
+      : result === 'invalid' ? '这个文件路径暂时无法加入对话。' : '暂时无法加入文件，请等待对话同步并检查工作台连接。');
+  },
   context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId,
+    canAddToChat: !loading && status.fileReferenceInputSupported === true,
     active: !managementViewOpen() }),
 });
 sessionActions = createSessionActions({
