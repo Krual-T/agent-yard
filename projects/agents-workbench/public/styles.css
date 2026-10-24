@@ -288,6 +288,21 @@ h1,h2,h3,p {
   color:#8a794f;
   padding:0 4px
 }
+.action-toast {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+  padding:4px 24px;
+  border-bottom:1px solid var(--line);
+  font-size:12px;
+  line-height:1.5
+}
+.action-toast>span { flex:1; min-width:0; overflow-wrap:anywhere }
+.action-toast>button { min-width:44px; min-height:44px; padding:8px; flex-shrink:0; border-radius:8px }
+.action-toast>button:hover { background:var(--sidebar) }
+.action-toast>button:disabled { opacity:.45; cursor:default }
+@media (max-width:700px) { .action-toast { padding:0 8px; gap:2px } }
 .connection-error {
   background:#faf2ef;
   color:#9c4a37;

@@ -8,7 +8,7 @@ function node(tag, className, text) {
   return element;
 }
 
-export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode, onResumeQueue, onEditQueue }) {
+export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode, onResumeQueue, onEditQueue, actionHistory }) {
   let scope = '', connected = false, generation = 0, queueVersion = 0, observedTurnId;
   let queue = [], queueCursor = null, queueError = '', queueLoading = false, queueLoaded = false;
   let queueController, modesController, queueWriting = false, modesLoading = false, modesLoaded = false;
@@ -65,6 +65,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
         || button.dataset.reorder === 'true' && !reorderable();
     }
     for (const button of document.querySelectorAll('.implement-plan')) button.disabled = !ready() || Boolean(current.turnId) || Boolean(current.submissionPending) || button.dataset.blocked === 'true';
+    actionHistory?.sync();
   }
 
   async function loadModes() {
@@ -153,7 +154,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
         edit,
         up, down,
         sendNow,
-        queueButton('删除待发送消息', '×', () => remove(item)),
+        queueButton('删除待发送消息', '×', () => remove(item), blocked),
       );
       row.append(text); if (attachments) row.append(node('small', 'queue-attachments', `+${attachments}`));
       row.append(actions); return row;
@@ -212,7 +213,25 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
 
   function remove(item) {
     const id = context().threadId;
-    return mutate(() => api(`${endpoint(id)}/${encodeURIComponent(item.id)}`, { method: 'DELETE', body: {} }), item);
+    if (context().queueUndoSupported !== true || !actionHistory) {
+      return mutate(() => api(`${endpoint(id)}/${encodeURIComponent(item.id)}`, { method: 'DELETE', body: {} }), item);
+    }
+    const actionId = crypto.randomUUID(), path = `/api/threads/${encodeURIComponent(id)}/queue-removals/${actionId}`;
+    const action = { id: actionId, threadId: id,
+      check: () => api(path),
+      transition: (side, revision) => api(`${path}/${side}`, { body: { revision } }),
+      afterMutation: () => { if (id === context().threadId) return refreshQueue(); },
+    };
+    return mutate(async () => {
+      try {
+        const result = await api(`${endpoint(id)}/${encodeURIComponent(item.id)}/remove`,
+          { body: { actionId, clientUserMessageId: item.clientUserMessageId, input: item.input } });
+        actionHistory.add(action, result);
+      } catch (cause) {
+        if (cause.uncertain) actionHistory.add(action, { status: 'unknown' });
+        throw cause;
+      }
+    }, item);
   }
 
   function reorder(index, offset) {
@@ -284,7 +303,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   $('fork-dialog').addEventListener('cancel', event => { if (forkBusy) event.preventDefault(); });
   $('confirm-fork').addEventListener('click', confirmFork);
   return {
-    syncContext, fork, refreshQueue, setMode,
+    syncContext, fork, refreshQueue, setMode, pending: () => queueWriting,
     submission: () => ({ queued: Boolean(context().turnId && $('submission-kind').value !== 'steer'), mode: modesLoaded && modes.length ? mode : null }),
     handleCommand(text) { if (!['/plan', '/plan-mode'].includes(text) || !ready() || context().turnId || !modes.some(item => item.mode === 'plan')) return false; setMode(mode === 'plan' ? 'default' : 'plan'); return true; },
     afterSubmission(id) { if (id === context().threadId) refreshQueue(); },

@@ -793,7 +793,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     else if (key === 'b') { event.preventDefault(); if (!isMobileLayout()) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); }
     else if (key === 'r' && event.altKey) { const current = context(); if (current.state?.thread) { event.preventDefault(); openRename(current.state.thread); } }
   });
-  const shortcuts = [['命令面板', `${mod} K / ${mod} Shift P`], ['查找文件', `${mod} P`], ['新对话', `${mod} N`], ['显示或隐藏侧栏', `${mod} B`], ['显示或隐藏终端', 'Ctrl `'], ['上一条或下一条用户消息', 'Alt ↑ / Alt ↓'], ['重命名当前对话', `${mod} Alt R`], ['设置', `${mod} ,`], ['输入框换行', 'Shift Enter'], ['关闭弹窗或菜单', 'Esc']];
+  const shortcuts = [['命令面板', `${mod} K / ${mod} Shift P`], ['查找文件', `${mod} P`], ['新对话', `${mod} N`], ['显示或隐藏侧栏', `${mod} B`], ['显示或隐藏终端', 'Ctrl `'], ['撤销应用操作（输入框外）', `${mod} Z`], ['重做应用操作（输入框外）', `${mod} Shift Z${mod === 'Ctrl' ? ' / Ctrl Y' : ''}`], ['上一条或下一条用户消息', 'Alt ↑ / Alt ↓'], ['重命名当前对话', `${mod} Alt R`], ['设置', `${mod} ,`], ['输入框换行', 'Shift Enter'], ['关闭弹窗或菜单', 'Esc']];
   $('shortcut-list').replaceChildren(...shortcuts.map(([label, key]) => { const element = node('div', 'shortcut-row'); element.append(node('span', '', label), node('kbd', '', key)); return element; }));
   applyPreferences();
 

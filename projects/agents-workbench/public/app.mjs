@@ -3,6 +3,7 @@ import DOMPurify from '/vendor/purify.js';
 import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
+import { createActionHistory, actionHistoryShortcut } from './action-history.mjs';
 import { createAttachments } from './attachments.mjs';
 import { createPastedTexts } from './pasted-text.mjs';
 import { createFileReferences, serializeFileReferenceMessage } from './file-references.mjs';
@@ -72,6 +73,7 @@ let stopConfirmationTimer = null;
 let navigation = null;
 let fileBrowser = null;
 let sessionActions = null;
+let actionHistory = null;
 let attachments = null;
 let pastedTexts = null;
 let fileReferences = null;
@@ -2451,14 +2453,29 @@ fileBrowser = createFileBrowser({
     canAddSelectedText: !loading && status.selectedTextSupported === true,
     active: !managementViewOpen() }),
 });
+actionHistory = createActionHistory({ $, showNotice, onChange: () => commandMenu?.syncContext(),
+  available: () => status.queueUndoSupported === true && status.connected && streamConnected && !busy && !loading
+    && !sessionActions?.pending() && !pendingInterrupt() && !goalControl?.pending(selectedId)
+    && !submissions?.pending(selectedId) && !queueEditor?.pending(selectedId) && !messageEditor?.pending(selectedId),
+  navigate: async id => {
+    if (selectedId !== id || managementViewOpen()) await selectThread(id);
+    return selectedId === id && state?.id === id && !loading && !state.thread.archived;
+  },
+});
+window.addEventListener('keydown', event => {
+  if (document.querySelector('dialog[open]')) return;
+  const side = actionHistoryShortcut(event, /Mac|iPhone|iPad/.test(navigator.platform));
+  if (side && actionHistory.can(side)) { event.preventDefault(); actionHistory.run(side); }
+});
 sessionActions = createSessionActions({
-  $, api, showNotice,
+  $, api, showNotice, actionHistory,
   onResumeQueue: item => resumeTask(item),
   onEditQueue: item => queueEditor?.take(item),
   setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value),
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || selectedProject || defaultCwd, turnId: state && activeTurn(state)?.id,
     collaborationMode: state?.thread?.collaborationMode, latestTurnStatus: state?.turns.get(state.order.at(-1))?.status,
     resumeSupported: status.resumeSupported === true, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
+    queueUndoSupported: status.queueUndoSupported === true,
     stopConfirmationVisible: Boolean(stopConfirmation),
     queueEditingSupported: status.queueEditingSupported === true, editingQueue: Boolean(queueEditor?.submission(selectedId)), canEditQueue: !attachments?.pending() && !pastedTexts?.pending(),
     busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)), connected: status.connected && streamConnected,
@@ -2557,6 +2574,8 @@ commandMenu = createCommandMenu({
     const ready = !busy && !loading && status.connected && streamConnected;
     const editable = Boolean(thread && !thread.archived && ready);
     return [
+      { id: 'undo-action', title: '撤销上次操作', description: '恢复删除的待发消息', group: '应用', keywords: ['undo', '撤销删除'], shortcut: `${mod} Z`, enabled: actionHistory.can('undo'), run: () => actionHistory.run('undo') },
+      { id: 'redo-action', title: '重做上次操作', description: '重新删除已恢复的待发消息', group: '应用', keywords: ['redo', '重做删除'], shortcut: `${mod} Shift Z`, enabled: actionHistory.can('redo'), run: () => actionHistory.run('redo') },
       { id: 'new', title: '新对话', group: '快捷操作', keywords: ['new chat', 'new task'], shortcut: `${mod} N`, enabled: !busy, run: () => selectProject(selectedProject || defaultCwd) },
       { id: 'folder', title: '打开文件夹', description: '添加项目', group: '快捷操作', keywords: ['open folder', 'project', '添加项目'], run: openDirectoryPicker },
       { id: 'find-file', title: '查找文件', group: '快捷操作', keywords: ['file', 'open file', 'search'], shortcut: `${mod} P`, run: () => commandMenu.open('files') },
