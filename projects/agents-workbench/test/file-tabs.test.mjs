@@ -122,7 +122,8 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     'file-title', 'file-source', 'file-diff', 'copy-file-path', 'file-markdown', 'file-scroll', 'file-state', 'file-retry',
     'file-diff-options', 'file-diff-layout', 'file-diff-counts', 'file-wrap', 'file-options', 'file-options-menu', 'file-ignore-whitespace',
     'file-content', 'file-truncation', 'file-pages', 'file-prev', 'file-next', 'file-line-range', 'changes-state', 'changes-retry',
-    'changed-files', 'changed-count', 'changed-file-list', 'all-file-tree', 'file-tabs', 'file-tab-menu', 'file-tab-actions'];
+    'changed-files', 'changed-count', 'changed-file-list', 'all-file-tree', 'file-tabs', 'file-tab-menu', 'file-tab-actions',
+    'file-viewer-header', 'goal-editor', 'goal-editor-text'];
   for (const id of ids) {
     const element = new Element(id === 'file-diff-layout' ? 'select' : ['file-options', 'file-ignore-whitespace'].includes(id) ? 'button' : 'div');
     element.id = id; elements.set(id, element);
@@ -1152,4 +1153,44 @@ test('historical links still jump to their source line and Escape respects the a
   const reopenKey = h.key({ key: 'T', ctrlKey: true, shiftKey: true, target: h.$('file-scroll') });
   assert.equal(reopenKey.defaultPrevented, undefined);
   h.key({ key: 'Escape' }); assert.equal(h.$('files-pane').hidden, true);
+});
+
+test('the goal shares the side panel without sending a fake path to file APIs or disturbing file reading positions', async () => {
+  const h = harness(); await h.browser.openFile('a.txt', { preview: false });
+  h.$('file-scroll').scrollTop = 240;
+  const before = h.reads().length;
+  h.browser.openGoal(); await tick();
+  assert.deepEqual(h.paths(), ['a.txt', '目标']); assert.equal(h.$('goal-editor').hidden, false);
+  assert.equal(h.$('file-scroll').hidden, true); assert.equal(h.$('file-viewer-header').hidden, true);
+  assert.equal(h.reads().length, before); assert.equal(h.tab('目标').getAttribute('aria-controls'), 'goal-editor');
+  assert.deepEqual(Array.from(h.browser.recentFiles(), item => item.path), ['a.txt']);
+  await h.tab('a.txt').fire('click');
+  assert.equal(h.$('goal-editor').hidden, true); assert.equal(h.$('file-scroll').hidden, false);
+  assert.equal(h.$('file-scroll').scrollTop, 240);
+  const saved = JSON.parse([...h.storage].find(([key]) => key.startsWith('agents:file-tabs:'))[1]);
+  assert.deepEqual(saved.tabs, [{ path: 'a.txt' }]);
+  h.browser.openGoal(); h.browser.closeGoal(); await tick();
+  assert.deepEqual(h.paths(), ['a.txt']); assert.equal(h.$('goal-editor').hidden, true);
+});
+
+test('a narrow goal panel opens the editor, and clearing its last goal tab returns to the conversation', async () => {
+  const h = harness({ viewportWidth: 390, bodyWidth: 390 });
+  h.browser.openGoal(); await tick();
+  assert.equal(h.$('files-pane').hidden, false); assert.equal(h.$('files-pane').classList.contains('tree-hidden'), true);
+  assert.equal(h.$('goal-editor').hidden, false); assert.equal(h.$('goal-editor-text').focused, true);
+  h.browser.closeGoal(); assert.equal(h.$('files-pane').hidden, true);
+  assert.equal(h.browser.canReopen(), false);
+});
+
+test('switching conversation restores its own goal tab and ignores an older file read', async () => {
+  const h = harness(), response = deferred(), fallback = h.respond;
+  h.respond = path => path.includes('slow.txt') ? response.promise : fallback(path);
+  const opening = h.browser.openFile('slow.txt', { preview: false });
+  h.browser.openGoal(); await tick();
+  response.resolve({ path: 'slow.txt', kind: 'text', text: 'late file read' }); await opening;
+  assert.equal(h.$('goal-editor').hidden, false); assert.equal(h.$('file-content').textContent, '');
+  h.current.threadId = 'other'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), []); assert.equal(h.$('goal-editor').hidden, true);
+  h.current.threadId = 'thread-a'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), ['slow.txt', '目标']); assert.equal(h.$('goal-editor').hidden, false);
 });

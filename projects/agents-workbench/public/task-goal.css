@@ -12,7 +12,8 @@
   padding:0 8px
 }
 .goal-symbol { flex:none; width:17px; height:17px }
-.goal-summary { display:flex; flex:1; gap:7px; min-width:0; align-items:baseline }
+.goal-summary { display:flex; flex:1; gap:7px; min-width:0; align-items:baseline; text-align:left; padding:5px 0 }
+.goal-summary:hover { color:var(--text) }
 .goal-summary > span:first-child { flex:none; color:inherit }
 .goal-summary > span:last-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 .goal-usage { flex:none; font-size:11px; white-space:nowrap }
@@ -21,10 +22,27 @@
 .goal-toggle svg { display:block; width:16px; height:16px }
 .goal-feedback { display:flex; flex-wrap:wrap; align-items:center; gap:5px 12px; padding:4px 8px; font-size:12px; overflow-wrap:anywhere }
 .goal-feedback .text-button { flex:none; text-decoration:underline; text-underline-offset:3px }
+.goal-mode { flex:none; color:var(--muted); font-size:12px; border-radius:6px; padding:5px 7px }
+.goal-mode:hover,.goal-mode[aria-pressed="true"] { background:var(--hover); color:var(--text) }
+.goal-editor { display:flex; flex:1; min-height:0; flex-direction:column; background:var(--surface) }
+.goal-editor-toolbar { display:flex; align-items:center; gap:8px; min-height:48px; padding:8px 14px; border-bottom:1px solid var(--line) }
+.goal-editor-toolbar > span { flex:1; min-width:0; color:var(--muted); font-size:12px }
+.goal-editor-toolbar .button { padding:5px 12px; min-height:32px }
+.goal-editor-text { flex:1; min-height:0; width:100%; padding:18px 20px max(18px,env(safe-area-inset-bottom)); resize:none; outline-offset:-3px; border:0; border-radius:0; background:transparent; color:var(--text); font:inherit; font-size:16px; line-height:1.65; overflow:auto; overscroll-behavior:contain }
+.goal-editor-text:disabled { opacity:1; color:var(--muted) }
+.goal-editor-feedback { padding:0 16px; font-size:12px; color:var(--muted); overflow-wrap:anywhere }
+.goal-editor-feedback p { margin:10px 0 4px }
+.goal-editor-feedback .text-button { margin-bottom:8px; text-decoration:underline }
+.goal-replace-dialog { max-width:min(440px,calc(100vw - 24px)) }
+.goal-replace-dialog > p { color:var(--muted); line-height:1.6; font-size:14px }
+.goal-replace-preview { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--sidebar); border-radius:8px; padding:10px 12px }
 @media (max-width:600px), (pointer:coarse) {
   .goal-row { min-height:44px; padding-inline:3px; gap:6px }
   .goal-toggle { width:44px; height:44px }
   .goal-usage { display:none }
   .goal-summary { font-size:12px; gap:5px }
+  .goal-summary,.goal-mode { min-height:44px }
+  .goal-editor-toolbar .icon-button { min-width:44px; min-height:44px; flex:none }
+  .goal-editor-toolbar .button { min-height:44px }
   .goal-feedback .text-button { min-height:44px }
 }
