@@ -107,6 +107,16 @@ test('public HTTPS rejects other hosts, insecure origins, cross-site and spoofed
   assert.equal(h.fake.messages.length, baseline);
 });
 
+test('a dedicated HTTPS port permits only its configured host and origin', async t => {
+  const origin = publicOrigin + ':8765';
+  const host = publicHost + ':8765';
+  const h = await fixture(t, origin);
+  assert.equal((await http(h.base, '/api/status', { headers: { Host: host, Origin: origin } })).status, 200);
+  assert.equal((await http(h.base, '/api/status', { headers: { Host: host, Origin: publicOrigin } })).status, 403);
+  assert.equal((await http(h.base, '/api/status', { headers: { Host: publicHost, Origin: origin } })).status, 403);
+  assert.equal((await http(h.base, '/api/status')).status, 200);
+});
+
 test('AGENTS_PUBLIC_ORIGIN configures the same exact HTTPS origin', async t => {
   const previous = process.env.AGENTS_PUBLIC_ORIGIN;
   process.env.AGENTS_PUBLIC_ORIGIN = publicOrigin;
