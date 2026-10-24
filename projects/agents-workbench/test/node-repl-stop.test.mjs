@@ -23,7 +23,7 @@ async function fixture(t) {
 }
 async function alive(pid) {
   try { return !(await readFile(`/proc/${pid}/stat`, 'utf8')).split(') ')[1].startsWith('Z'); }
-  catch (cause) { if (cause.code === 'ENOENT') return false; throw cause; }
+  catch (cause) { if (cause.code === 'ENOENT' || cause.code === 'ESRCH') return false; throw cause; }
 }
 async function waitUntil(check) {
   for (let count = 0; count < 100; count++) { if (await check()) return; await delay(20); }
