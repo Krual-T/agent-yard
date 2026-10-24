@@ -1,5 +1,9 @@
 export const OUTPUT_LIMIT = 20_000;
 
+export function nextGoalStatus(status) {
+  return status === 'active' ? 'paused' : ['paused', 'blocked', 'usageLimited'].includes(status) ? 'active' : null;
+}
+
 // Read-state revisions are opaque. Only the response/event dispatch cursor can
 // order receipts, independently of the thread's last message timestamp.
 export function mergeReadStateMetadata(previous, incoming) {

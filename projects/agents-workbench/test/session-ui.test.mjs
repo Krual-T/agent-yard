@@ -21,7 +21,7 @@ const uiCode = [
   block('function openNew()', 'function addRequestText('),
   block('async function resync()', 'function connectEvents()'),
   block('function connectEvents()', 'function resizePrompt()'),
-  block('async function implementPlan(', 'async function showFullOutput('),
+  block('async function answerRequest(', 'async function showFullOutput('),
   block("window.addEventListener('keydown', event => {", "window.addEventListener('pageshow'"),
 ].join('\n');
 const config = (model = 'configured', reasoningEffort = 'xhigh') => ({ model, reasoningEffort, sandboxMode: 'danger-full-access', approvalPolicy: 'never' });
@@ -69,7 +69,7 @@ function harness() {
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
-    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null,
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     interruptions: new Map(), stopConfirmation: null, stopConfirmationTimer: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
@@ -335,6 +335,20 @@ test('a malformed task Stop receipt remains unknown without projecting an interr
   await h.context.interrupt();
   assert.equal(h.context.state.turns.get('running').status, 'inProgress');
   assert.equal(h.$('stop-pending').hidden, false); assert.equal(h.calls.length, 1);
+});
+
+test('a goal status write gates its composer and Escape while an unknown result still permits Stop', async () => {
+  const h = await runningComposer(); h.edit('independent draft');
+  const entry = { phase: 'sending' };
+  h.context.goalControl = { pending: id => id === h.context.state.id ? entry : null, render() {} };
+  h.context.updateControls(); await h.send();
+  await h.context.answerRequest({ id: 'approval' }, { decision: 'accept' }, { dataset: {} }, {});
+  h.windowListeners.get('keydown')(escapeEvent());
+  assert.equal(h.calls.length, 0); assert.equal(h.$('send').disabled, true); assert.equal(h.$('stop').disabled, true);
+  entry.phase = 'unknown'; h.context.updateControls();
+  await h.context.answerRequest({ id: 'approval' }, { decision: 'accept' }, { dataset: {} }, {});
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.$('stop').disabled, false); assert.equal(h.$('prompt').value, 'independent draft');
 });
 
 test('late unknown Stop never reads or shows errors over another conversation', async () => {

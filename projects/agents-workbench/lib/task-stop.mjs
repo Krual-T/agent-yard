@@ -1,6 +1,6 @@
 import { RpcError } from './codex.mjs';
+import { goalReceipt, readTaskGoal } from './task-goal.mjs';
 
-const goalStatuses = new Set(['active', 'paused', 'blocked', 'usageLimited', 'budgetLimited', 'complete']);
 const validId = value => typeof value === 'string' && Boolean(value.trim()) && value.length <= 128 && !/[\x00-\x1f\x7f]/.test(value);
 
 export function activeTurnMismatch(cause, expected) {
@@ -12,22 +12,6 @@ export function activeTurnMismatch(cause, expected) {
 
 function sameConnection(connection, socket) {
   if (!connection.connected || connection.socket !== socket) throw new RpcError('连接已变化，请核对停止结果。', { uncertain: true });
-}
-
-function goalReceipt(id, reply, mutating = false) {
-  const goal = reply.result?.goal;
-  if (!Object.hasOwn(reply.result || {}, 'goal') || goal !== null && (!goal || goal.threadId !== id || !goalStatuses.has(goal.status))) {
-    throw new RpcError('任务目标回执不完整，请重新核对。', { uncertain: mutating });
-  }
-  return { goal, goalEventCursor: reply.eventCursor };
-}
-
-export async function readTaskGoal(connection, id) {
-  try { return goalReceipt(id, await connection.requestWithCursor('thread/goal/get', { threadId: id })); }
-  catch (cause) {
-    if (cause instanceof RpcError && cause.code === -32601) return { goal: null, goalEventCursor: connection.eventCursor };
-    throw cause;
-  }
 }
 
 async function latestTurn(connection, id) {

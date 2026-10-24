@@ -16,7 +16,8 @@ import { parseFileReferenceMessage } from './public/file-references.mjs';
 import { canResumeTurn, isRunning } from './public/state.mjs';
 import { queuedDraft } from './public/queued-draft.mjs';
 import { messageEditInput } from './public/message-edit-input.mjs';
-import { activeTurnMismatch, readTaskGoal, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
+import { activeTurnMismatch, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
+import { readTaskGoal, setTaskGoalStatus, validateGoalAction } from './lib/task-goal.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -322,7 +323,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -2304,6 +2305,20 @@ export async function createWorkbench({
           return registered;
         });
         return json(201, result);
+      }
+      const goalMatch = /^\/api\/threads\/([^/]+)\/goal$/.exec(path);
+      if (goalMatch) {
+        const id = goalMatch[1];
+        if (method === 'GET') { await readThread(id); return json(200, await readTaskGoal(connection, id)); }
+        if (method === 'POST') {
+          const body = actionBody(await readJson(request), ['status', 'expectedGoal']);
+          validateGoalAction(body);
+          const result = await exclusive(id, async () => {
+            await writableThread(id);
+            return setTaskGoalStatus(connection, id, body, () => resume(id));
+          });
+          return json(200, result);
+        }
       }
       const continuationMatch = /^\/api\/threads\/([^/]+)\/resume$/.exec(path);
       if (continuationMatch && method === 'POST') {

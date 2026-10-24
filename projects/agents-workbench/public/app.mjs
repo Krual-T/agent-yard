@@ -16,6 +16,7 @@ import { createMessageNavigation } from './message-navigation.mjs';
 import { createSubmissions } from './submissions.mjs';
 import { createQueueEditor } from './queue-editor.mjs';
 import { createMessageEditor } from './message-editor.mjs';
+import { createGoalControl } from './task-goal.mjs';
 import { followVisualViewport, isMobileLayout } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
@@ -83,6 +84,7 @@ let messageNavigation = null;
 let submissions = null;
 let messageEditor = null;
 let queueEditor = null;
+let goalControl = null;
 // Keep the live tail authoritative while a separate, continuous history window
 // is displayed. A distant turn must never be prepended across an unread gap.
 let historyView = null;
@@ -421,7 +423,7 @@ async function refreshStatus() {
 
 function canResumeTask() {
   return Boolean(state && !activeTurn(state) && state.thread?.status?.type !== 'active'
-    && state.goal?.status !== 'active'
+    && state.goal?.status !== 'active' && !goalControl?.pending(selectedId)
     && !queueEditor?.submission(selectedId) && !state.thread?.archived && canResumeTurn(state.turns.get(state.order.at(-1))));
 }
 
@@ -434,12 +436,14 @@ function updateControls() {
   if (state) submissions?.observeState(state);
   const active = state && activeTurn(state);
   const stopping = pendingInterrupt();
+  const goalPending = goalControl?.pending(selectedId);
   const stoppable = Boolean(active || status.taskStopSupported === true && state?.goal?.status === 'active');
   if (stopConfirmation && (stopConfirmation.target !== state || stopConfirmation.turnId !== (active?.id ?? null) || !stoppable
-    || loading || busy || stopping || !status.connected || !streamConnected || managementViewOpen())) clearStopConfirmation();
+    || loading || busy || stopping || goalPending?.phase === 'sending' || !status.connected || !streamConnected || managementViewOpen())) clearStopConfirmation();
   const stopArmed = Boolean(stopConfirmation);
   const pendingSubmission = submissions?.pending(selectedId);
-  const ready = status.connected && streamConnected && !loading && !busy && !stopping;
+  const stopReady = status.connected && streamConnected && !loading && !busy && !stopping && goalPending?.phase !== 'sending';
+  const ready = stopReady && !goalPending;
   const configured = Boolean(selectedId) || sessionReady();
   const resume = canResumeTask() && emptyComposer();
   $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
@@ -452,7 +456,7 @@ function updateControls() {
   $('send').title = resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : '';
   $('send-icon').textContent = resume ? pendingSubmission?.phase === 'sending' ? '…' : '▶' : active ? '↳' : '↑';
   $('stop').hidden = !stoppable && !stopping;
-  $('stop').disabled = !ready;
+  $('stop').disabled = !stopReady;
   $('stop').setAttribute('aria-label', stopping?.phase === 'sending' ? '正在停止任务' : '停止当前任务');
   $('stop').setAttribute('aria-busy', String(stopping?.phase === 'sending'));
   $('stop').title = stopArmed ? '再按一次 Esc 停止当前任务' : '停止当前任务（连按两次 Esc）';
@@ -514,6 +518,7 @@ function updateControls() {
   messageNavigation?.update();
   submissions?.syncContext();
   messageEditor?.syncContext();
+  goalControl?.render();
 }
 
 function sessionReady() {
@@ -1653,7 +1658,7 @@ async function send(event) {
   event.preventDefault();
   if (!$('file-reference-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
-  if (interruptions.has(selectedId) || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
+  if (interruptions.has(selectedId) || goalControl?.pending(selectedId) || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
@@ -1759,7 +1764,7 @@ function handleStopEscape(event) {
     clearStopConfirmation(); updateControls(); return false;
   }
   const turn = state && activeTurn(state);
-  if ((!turn && !(status.taskStopSupported === true && state?.goal?.status === 'active')) || busy || loading || pendingInterrupt() || !status.connected || !streamConnected) return false;
+  if ((!turn && !(status.taskStopSupported === true && state?.goal?.status === 'active')) || busy || loading || goalControl?.pending(selectedId)?.phase === 'sending' || pendingInterrupt() || !status.connected || !streamConnected) return false;
   event.preventDefault(); event.stopImmediatePropagation();
   if (event.repeat) return true;
   if (stopConfirmation?.target === state && stopConfirmation.turnId === (turn?.id ?? null)) {
@@ -1803,7 +1808,7 @@ async function interrupt() {
   const target = state;
   const turn = target && activeTurn(target);
   const taskStop = status.taskStopSupported === true;
-  if ((!turn && !(taskStop && target?.goal?.status === 'active')) || busy || loading || pendingInterrupt(target.id) || !status.connected || !streamConnected) return;
+  if ((!turn && !(taskStop && target?.goal?.status === 'active')) || busy || loading || goalControl?.pending(target?.id)?.phase === 'sending' || pendingInterrupt(target.id) || !status.connected || !streamConnected) return;
   const pending = { turnId: turn?.id ?? null, taskStop, phase: 'sending' };
   interruptions.set(target.id, pending);
   clearStopConfirmation();
@@ -1860,7 +1865,7 @@ async function interrupt() {
 async function resumeTask(queuedItem) {
   const target = state;
   if (!target || busy || loading || !status.connected || !streamConnected || status.resumeSupported !== true
-    || activeTurn(target) || target.goal?.status === 'active' || interruptions.has(target.id) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id) || messageEditor?.pending(target.id)) return;
+    || activeTurn(target) || target.goal?.status === 'active' || goalControl?.pending(target.id) || interruptions.has(target.id) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id) || messageEditor?.pending(target.id)) return;
   if (!queuedItem && (!canResumeTask() || !emptyComposer())) return;
   const lastTurnId = target.order.at(-1);
   const mode = sessionActions?.submission().mode;
@@ -1994,7 +1999,7 @@ function renderRequests() {
 }
 
 async function answerRequest(request, result, form, errorElement) {
-  if (form.dataset.busy === 'true' || form.dataset.uncertain === 'true' || busy || interruptions.has(selectedId) || loading || !status.connected || !streamConnected) return;
+  if (form.dataset.busy === 'true' || form.dataset.uncertain === 'true' || busy || interruptions.has(selectedId) || goalControl?.pending(selectedId) || loading || !status.connected || !streamConnected) return;
   const target = state;
   form.dataset.busy = 'true';
   errorElement.textContent = '';
@@ -2012,7 +2017,7 @@ async function answerRequest(request, result, form, errorElement) {
 }
 
 async function implementPlan(text) {
-  if (!state || activeTurn(state) || busy || interruptions.has(state.id) || loading || !status.connected || !streamConnected || submissions?.pending(state.id) || messageEditor?.pending(state.id)) return;
+  if (!state || activeTurn(state) || busy || interruptions.has(state.id) || goalControl?.pending(state.id) || loading || !status.connected || !streamConnected || submissions?.pending(state.id) || messageEditor?.pending(state.id)) return;
   const target = state, settingsRevision = target.settingsRevision;
   busy = true; updateControls();
   const pendingSubmission = submissions.begin(target.id, { clientUserMessageId: crypto.randomUUID(), route: 'turns' });
@@ -2300,7 +2305,7 @@ submissions = createSubmissions({
 messageEditor = createMessageEditor({
   $, api, showNotice,
   context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
-    supported: status.messageEditingSupported === true, busy: busy || Boolean(pendingInterrupt()), loading,
+    supported: status.messageEditingSupported === true, busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
     generation: notifications?.generation(), submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId)) }),
   onChange: () => { updateControls(); scheduleRender(true); },
   onHistoryChanged: async id => {
@@ -2367,7 +2372,7 @@ sessionActions = createSessionActions({
     resumeSupported: status.resumeSupported === true, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
     stopConfirmationVisible: Boolean(stopConfirmation),
     queueEditingSupported: status.queueEditingSupported === true, editingQueue: Boolean(queueEditor?.submission(selectedId)), canEditQueue: !attachments?.pending(),
-    busy: busy || Boolean(pendingInterrupt()), loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)), connected: status.connected && streamConnected,
+    busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)), connected: status.connected && streamConnected,
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行', followUpQueueMode: navigation?.followUpQueueMode() || 'queue' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
   applyTurn: async (id, result) => {
@@ -2393,7 +2398,7 @@ fileReferences = createFileReferences({
 queueEditor = createQueueEditor({
   $, api, onChange: updateControls, showNotice,
   afterMutation: id => sessionActions?.afterSubmission(id),
-  context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy: busy || Boolean(pendingInterrupt()), loading,
+  context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
     archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId) || messageEditor?.pending(selectedId)),
     supported: status.queueEditingSupported === true, canEdit: !attachments?.pending() }),
   snapshotDraft: id => ({ text: selectedId === id ? $('prompt').value : drafts.get(id) ?? storageGet(draftKey(id)) ?? '',
@@ -2404,6 +2409,19 @@ queueEditor = createQueueEditor({
     attachments.restore(draft.images); fileReferences.restore(draft.files);
     if (selectedId === id) { resizePrompt(); if (focus) $('prompt').focus({ preventScroll: true }); }
   },
+});
+goalControl = createGoalControl({
+  $, api, onChange: updateControls,
+  context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
+    supported: status.goalControlSupported === true, loading, archived: state?.thread?.archived,
+    busy: busy || Boolean(pendingInterrupt() || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId) || messageEditor?.pending(selectedId)) }),
+  apply: (id, result) => {
+    for (const target of [state, historyView]) if (target?.id === id) {
+      applyEvent(target, { method: 'thread/goal/updated', seq: result.goalEventCursor, params: { threadId: id, goal: result.goal } });
+    }
+    scheduleRender(true);
+  },
+  afterMutation: id => { if (selectedId === id) readCurrent(); },
 });
 terminalPanel = createTerminalPanel({
   $, api, showNotice,
@@ -2433,7 +2451,7 @@ commandMenu = createCommandMenu({
       { id: 'copy-link', title: '复制对话链接', group: '对话', keywords: ['copy link'], enabled: Boolean(thread), run: () => navigation.copyLink(thread) },
       { id: 'fork', title: '分叉对话', group: '对话', keywords: ['fork', 'branch'], enabled: editable, run: () => sessionActions.fork(thread) },
       { id: 'archive', title: '归档对话', group: '对话', keywords: ['archive chat'], enabled: editable, run: () => navigation.openArchive(thread) },
-      { id: 'stop', title: '停止当前任务', group: '对话', keywords: ['stop', 'interrupt'], shortcut: 'Esc Esc', enabled: Boolean(ready && state && activeTurn(state) && !pendingInterrupt()), run: interrupt },
+      { id: 'stop', title: '停止当前任务', group: '对话', keywords: ['stop', 'interrupt'], shortcut: 'Esc Esc', enabled: Boolean(ready && state && (activeTurn(state) || status.taskStopSupported === true && state.goal?.status === 'active') && !pendingInterrupt() && goalControl?.pending(selectedId)?.phase !== 'sending'), run: interrupt },
       { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
       { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
       { id: 'skills', title: '技能', description: '查看和管理已安装技能', group: '导航', keywords: ['skills', 'installed', '已安装'], enabled: status.skillsSupported === true, run: () => skillsPage.open() },
