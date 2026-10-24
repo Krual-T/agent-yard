@@ -40,7 +40,7 @@ export function createMessageEditor({ $, api, context, shouldSend, onChange, onH
     onChange?.(entry.threadId);
   }
   function eligible(entry) {
-    const value = context(), last = latestEditableMessage(value.state);
+    const value = context(), last = latestEditableMessage(value.state, value.steeredSupported === true);
     return available() && value.threadId === entry.threadId && last?.turnId === entry.turnId && last?.itemId === entry.itemId;
   }
   function element(tag, className, text) {
@@ -108,7 +108,7 @@ export function createMessageEditor({ $, api, context, shouldSend, onChange, onH
       || result.turnId !== undefined && result.turnId !== entry.turnId || result.itemId !== undefined && result.itemId !== entry.itemId
       || result.status === 'accepted' && !validId(result.sentTurnId)) throw new Error('编辑回执不完整，请核对结果。');
     entry.historyReverted ||= result.historyReverted === true;
-    if (entry.historyReverted && !entry.historyRefreshed) {
+    if (entry.historyReverted && (!entry.historyRefreshed || result.status === 'accepted')) {
       entry.historyRefreshed = true; await onHistoryChanged?.(entry.threadId);
       if (!current(entry)) return;
     }
@@ -151,13 +151,13 @@ export function createMessageEditor({ $, api, context, shouldSend, onChange, onH
     finally { entry.checking = false; if (current(entry)) changed(entry); }
   }
   function updateItem(view, item, turnId, owner) {
-    const entry = entries.get(owner), value = context(), last = latestEditableMessage(value.state);
+    const entry = entries.get(owner), value = context(), last = latestEditableMessage(value.state, value.steeredSupported === true);
     if (!view.editButton) {
       const button = element('button', 'message-copy message-edit'); button.type = 'button'; button.innerHTML = EDIT_ICON;
       button.title = '编辑消息'; button.setAttribute('aria-label', '编辑消息');
       button.addEventListener('click', () => {
         if (entries.has(owner) || !available() || context().threadId !== owner) return;
-        const latest = latestEditableMessage(context().state), draft = messageEditInput(item.content);
+        const value = context(), latest = latestEditableMessage(value.state, value.steeredSupported === true), draft = messageEditInput(item.content);
         if (!draft || latest?.turnId !== turnId || latest?.itemId !== item.id) return;
         const entry = { threadId: owner, turnId, itemId: item.id, text: draft.text, allowEmpty: draft.allowEmpty, phase: 'editing' };
         entries.set(owner, entry); changed(entry);

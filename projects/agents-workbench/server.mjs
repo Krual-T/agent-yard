@@ -333,7 +333,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, steeredMessageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -1485,24 +1485,25 @@ export async function createWorkbench({
     } while (cursor);
     if (!found) throw error('原消息已变化，请刷新对话。', 409);
     cursor = undefined; cursors.clear();
-    let original = null;
+    let original = null, seenTarget = false, complete = false;
     do {
       const page = await connection.request('thread/items/list', { threadId: id, limit: CONTENT_PAGE_LIMIT, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
       submissionConnection(socket);
       if (!Array.isArray(page?.data)) throw error('消息历史读取不完整。', 502);
       for (const entry of page.data) {
-        if (original && entry.turnId !== body.turnId) return { thread, original, prefixTurnId };
-        if (entry.item?.type !== 'userMessage') continue;
-        if (original || entry.turnId !== body.turnId || entry.item.id !== body.itemId) {
-          throw error('当前仅可编辑最近一条独立发送的消息；含运行中补充的回合请使用 Codex App。', 409);
+        if (entry.turnId !== body.turnId) {
+          if (seenTarget) { complete = true; break; }
+          if (entry.item?.type === 'userMessage') throw error('已有更新的消息，请刷新对话后再编辑。', 409);
+          continue;
         }
-        original = entry.item;
+        seenTarget = true;
+        if (entry.item?.type !== 'contextCompaction') original = entry.item;
       }
-      cursor = page.nextCursor;
+      cursor = complete ? null : page.nextCursor;
       if (cursor && cursors.has(cursor)) throw error('消息历史游标没有前进。', 502);
       cursors.add(cursor);
     } while (cursor);
-    if (!original) throw error('未找到原消息，请刷新对话。', 409);
+    if (original?.type !== 'userMessage' || original.id !== body.itemId) throw error('只能编辑最近一轮的开头消息，请刷新对话。', 409);
     return { thread, original, prefixTurnId };
   }
 

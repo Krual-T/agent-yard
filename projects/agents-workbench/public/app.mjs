@@ -2437,7 +2437,8 @@ messageEditor = createMessageEditor({
   $, api, showNotice,
   shouldSend: (event, text) => navigation.shouldSend(event, text),
   context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
-    supported: status.messageEditingSupported === true, busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
+    supported: status.messageEditingSupported === true, steeredSupported: status.steeredMessageEditingSupported === true,
+    busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
     generation: notifications?.generation(), submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId)) }),
   onChange: () => { updateControls(); scheduleRender(true); },
   onHistoryChanged: async id => {
