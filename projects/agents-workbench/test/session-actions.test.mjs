@@ -979,6 +979,71 @@ async function removeQueueItem(h, threadId, item, actionId = 'remove-receipt') {
 
 const removalPath = id => `/api/threads/${id}/queue-removals/remove-receipt`;
 
+test('edit Undo/Redo restores exact native inputs and position using the restored queue ID, without replaying stale revisions', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('edit-history', 'editable', [{ type: 'skill', path: '/native/SKILL.md' }]);
+  const path = `/api/threads/${thread.id}/queue-edits/edit-receipt`;
+  seedQueue(h, thread.id, [queued('first', 'first'), original, queued('last', 'last')]);
+  const taken = await takeQueueEdit(h, thread.id, original); assert.equal(taken.value.revision, 1);
+  assert.ok(taken.value.expiresAt >= Date.now() + 1_799_000);
+  const restored = await h.api(path + '/restore', { method: 'POST', body: { revision: 1 } });
+  assert.equal(restored.value.revision, 2); assert.equal(restored.value.status, 'restored');
+  assert.deepEqual(h.fake.queues.get(thread.id)[1].input, original.input);
+  assert.equal('queuedSubmission' in restored.value, false);
+  await h.api(path + '/restore', { method: 'POST', body: { revision: 1 } });
+  const redone = await h.api(path + '/redo', { method: 'POST', body: { revision: 2 } });
+  assert.equal(redone.value.status, 'editing'); assert.equal(redone.value.revision, 3);
+  assert.equal(h.fake.calls('thread/queue/delete').at(-1).params.queuedSubmissionId, restored.value.queuedSubmissionId);
+  await h.api(path + '/redo', { method: 'POST', body: { revision: 2 } });
+  await h.api(path + '/restore', { method: 'POST', body: { revision: 1 } });
+  assert.equal(h.fake.calls('thread/queue/delete').length, 2); assert.equal(h.fake.calls('thread/queue/add').length, 1);
+  await h.api(path + '/restore', { method: 'POST', body: { revision: 3 } });
+  assert.deepEqual(h.fake.queues.get(thread.id)[1].input, original.input);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length + h.fake.calls('turn/steer').length, 0);
+});
+
+for (const change of ['sent', 'input', 'id']) test(`edit Redo preserves a restored item after external ${change} change`, async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('history', 'original');
+  const path = `/api/threads/${thread.id}/queue-edits/edit-receipt`;
+  seedQueue(h, thread.id, [original]); await takeQueueEdit(h, thread.id, original);
+  await h.api(path + '/restore', { method: 'POST', body: { revision: 1 } });
+  const items = h.fake.queues.get(thread.id);
+  if (change === 'sent') items.splice(0, 1);
+  else if (change === 'input') items[0].input[0].text = 'changed by another client';
+  else items[0].id = 'replacement';
+  const before = structuredClone(items), result = await h.api(path + '/redo', { method: 'POST', body: { revision: 2 } });
+  assert.equal(result.value.status, 'unavailable'); assert.deepEqual(items, before);
+  assert.equal(h.fake.calls('thread/queue/delete').length, 1);
+});
+
+test('edit actions receive 30 minutes per confirmation and active recovery remains after the action deadline', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('history-expiry', 'original');
+  const path = `/api/threads/${thread.id}/queue-edits/edit-receipt`;
+  seedQueue(h, thread.id, [original]); await takeQueueEdit(h, thread.id, original);
+  const clock = Date.now(); t.mock.method(Date, 'now', () => clock + 1_800_001);
+  const expired = await h.api(path + '/restore', { method: 'POST', body: { revision: 1 } });
+  assert.equal(expired.value.status, 'expired'); assert.equal(h.fake.calls('thread/queue/add').length, 0);
+  const direct = await h.api(path + '/restore', { method: 'POST', body: {} });
+  assert.equal(direct.value.status, 'restored'); assert.ok(direct.value.expiresAt > clock + 3_600_000);
+  t.mock.method(Date, 'now', () => clock + 3_600_002);
+  assert.equal((await h.api(path + '/redo', { method: 'POST', body: { revision: 2 } })).value.status, 'expired');
+  assert.equal(h.fake.calls('thread/queue/delete').length, 1);
+});
+
+test('unknown native edit Redo remains read-only and never assumes a missing queue item was removed successfully', async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h), original = queued('redo-unknown', 'original');
+  const path = `/api/threads/${thread.id}/queue-edits/edit-receipt`;
+  seedQueue(h, thread.id, [original]); await takeQueueEdit(h, thread.id, original);
+  await h.api(path + '/restore', { method: 'POST', body: { revision: 1 } });
+  h.fake.handlers.set('thread/queue/delete', params => { h.fake.defaultResult('thread/queue/delete', params); return NO_REPLY; });
+  const redo = await h.api(path + '/redo', { method: 'POST', body: { revision: 2 } });
+  assert.equal(redo.value.error.uncertain, true);
+  const before = h.fake.messages.length;
+  for (let index = 0; index < 2; index++) assert.equal((await h.api(path)).value.status, 'unknown');
+  assert.equal((await h.api(path + '/redo', { method: 'POST', body: { revision: 2 } })).value.status, 'unknown');
+  assert.equal(h.fake.calls('thread/queue/delete').length, 2);
+  assert.ok(h.fake.messages.slice(before).every(message => ['thread/read', 'thread/list'].includes(message.method)));
+});
+
 test('queue deletion Undo restores a paginated opaque input and position, and Redo removes the new native ID', async t => {
   const h = await fixture(t), thread = interruptedThread(h);
   const items = Array.from({ length: 9 }, (_, index) => queued('removal-' + index, 'body-' + index));

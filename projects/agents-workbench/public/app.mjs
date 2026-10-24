@@ -2454,9 +2454,11 @@ fileBrowser = createFileBrowser({
     active: !managementViewOpen() }),
 });
 actionHistory = createActionHistory({ $, showNotice, onChange: () => commandMenu?.syncContext(),
-  available: () => status.queueUndoSupported === true && status.connected && streamConnected && !busy && !loading
+  available: () => (status.queueUndoSupported === true || status.queueEditHistorySupported === true) && status.connected && streamConnected && !busy && !loading
     && !sessionActions?.pending() && !pendingInterrupt() && !goalControl?.pending(selectedId)
     && !submissions?.pending(selectedId) && !queueEditor?.pending(selectedId) && !messageEditor?.pending(selectedId),
+  canCheck: () => status.connected && streamConnected && !busy && !loading && !sessionActions?.pending()
+    && !pendingInterrupt() && !goalControl?.pending(selectedId) && !submissions?.pending(selectedId) && !messageEditor?.pending(selectedId),
   navigate: async id => {
     if (selectedId !== id || managementViewOpen()) await selectThread(id);
     return selectedId === id && state?.id === id && !loading && !state.thread.archived;
@@ -2510,11 +2512,11 @@ selectedTexts = createSelectedTexts({ $, showNotice, onChange: () => { resizePro
   context: () => ({ key: draftId(), loading, supported: status.selectedTextSupported === true }),
 });
 queueEditor = createQueueEditor({
-  $, api, onChange: updateControls, showNotice,
+  $, api, onChange: updateControls, showNotice, actionHistory,
   afterMutation: id => sessionActions?.afterSubmission(id),
   context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
     archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId) || messageEditor?.pending(selectedId)),
-    supported: status.queueEditingSupported === true, canEdit: !attachments?.pending() && !pastedTexts?.pending() }),
+    supported: status.queueEditingSupported === true, historySupported: status.queueEditHistorySupported === true, canEdit: !attachments?.pending() && !pastedTexts?.pending() }),
   snapshotDraft: id => ({ text: selectedId === id ? $('prompt').value : drafts.get(id) ?? storageGet(draftKey(id)) ?? '',
     images: attachments.snapshot(id), files: fileReferences.snapshot(id), pastedTexts: pastedTexts.snapshot(id), selectedTexts: selectedTexts.snapshot(id) }),
   restoreDraft: (id, draft, { focus } = {}) => {
@@ -2574,8 +2576,8 @@ commandMenu = createCommandMenu({
     const ready = !busy && !loading && status.connected && streamConnected;
     const editable = Boolean(thread && !thread.archived && ready);
     return [
-      { id: 'undo-action', title: '撤销上次操作', description: '恢复删除的待发消息', group: '应用', keywords: ['undo', '撤销删除'], shortcut: `${mod} Z`, enabled: actionHistory.can('undo'), run: () => actionHistory.run('undo') },
-      { id: 'redo-action', title: '重做上次操作', description: '重新删除已恢复的待发消息', group: '应用', keywords: ['redo', '重做删除'], shortcut: `${mod} Shift Z`, enabled: actionHistory.can('redo'), run: () => actionHistory.run('redo') },
+      { id: 'undo-action', title: '撤销上次操作', description: '撤销待发消息的删除或编辑', group: '应用', keywords: ['undo', '撤销删除', '撤销编辑'], shortcut: `${mod} Z`, enabled: actionHistory.can('undo'), run: () => actionHistory.run('undo') },
+      { id: 'redo-action', title: '重做上次操作', description: '重做待发消息的删除或编辑', group: '应用', keywords: ['redo', '重做删除', '重做编辑'], shortcut: `${mod} Shift Z`, enabled: actionHistory.can('redo'), run: () => actionHistory.run('redo') },
       { id: 'new', title: '新对话', group: '快捷操作', keywords: ['new chat', 'new task'], shortcut: `${mod} N`, enabled: !busy, run: () => selectProject(selectedProject || defaultCwd) },
       { id: 'folder', title: '打开文件夹', description: '添加项目', group: '快捷操作', keywords: ['open folder', 'project', '添加项目'], run: openDirectoryPicker },
       { id: 'find-file', title: '查找文件', group: '快捷操作', keywords: ['file', 'open file', 'search'], shortcut: `${mod} P`, run: () => commandMenu.open('files') },

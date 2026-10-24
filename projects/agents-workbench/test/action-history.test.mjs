@@ -6,9 +6,10 @@ const deferred = () => { let resolve, reject; const promise = new Promise((a, b)
 function harness(t) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
   const elements = new Map(), calls = [], notices = [];
-  let connected = true, selected = 'thread', response, navigation = async id => { selected = id; return true; };
+  let connected = true, blocked = false, selected = 'thread', response, navigation = async id => { selected = id; return true; };
   const $ = id => { if (!elements.has(id)) elements.set(id, { listeners: new Map(), addEventListener(type, fn) { this.listeners.set(type, fn); } }); return elements.get(id); };
-  const history = createActionHistory({ $, available: () => connected, navigate: id => navigation(id), showNotice: text => notices.push(text) });
+  const history = createActionHistory({ $, available: () => connected && !blocked, canCheck: () => connected,
+    navigate: id => navigation(id), showNotice: text => notices.push(text) });
   function add(id = 'remove-1', threadId = 'thread', status = 'removed') {
     let revision = 1;
     return history.add({ id, threadId,
@@ -17,6 +18,7 @@ function harness(t) {
     }, { id, status, revision: 1, expiresAt: Date.now() + 60_000 });
   }
   return { $, history, calls, notices, add, get selected() { return selected; }, set response(value) { response = value; },
+    set blocked(value) { blocked = value; history.sync(); },
     set connected(value) { connected = value; history.sync(); }, set navigate(fn) { navigation = fn; } };
 }
 
@@ -28,6 +30,15 @@ test('Undo and Redo use application order and navigate to the original chat', as
   await h.history.run('redo'); await h.history.run('redo');
   assert.deepEqual(h.calls.map(call => [call.id, call.side]), [['B', 'undo'], ['A', 'undo'], ['A', 'redo'], ['B', 'redo']]);
   assert.equal(h.history.can('redo'), false);
+});
+
+test('a pending editor can gate mutations while its action receipt remains available to read', async t => {
+  const h = harness(t); h.add('uncertain-edit', 'thread', 'unknown'); h.blocked = true;
+  assert.equal(h.history.can('undo'), false); assert.equal(h.$('action-history-check').disabled, false);
+  h.response = { status: 'removed', revision: 1, expiresAt: 61_000 };
+  await h.$('action-history-check').listeners.get('click')();
+  assert.deepEqual(h.calls, [{ id: 'uncertain-edit', check: true }]);
+  assert.equal(h.history.can('undo'), false); h.blocked = false; assert.equal(h.history.can('undo'), true);
 });
 
 test('double activation performs once and a new committed action invalidates Redo', async t => {
