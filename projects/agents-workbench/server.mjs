@@ -12,6 +12,7 @@ import { TerminalManager, terminalSize } from './lib/terminals.mjs';
 import { projectSkillsEntry, readSkillDocument, readSkillIcon, skillError } from './lib/skills.mjs';
 import { projectPluginInventory, projectPluginCatalog, selectInstalledPlugin, selectCatalogPlugin, projectPluginDetail,
   projectPluginCatalogDetail, pluginWritePreflight, pluginWriteReceipt, readPluginIcon } from './lib/plugins.mjs';
+import { parseFileReferenceMessage } from './public/file-references.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -281,7 +282,7 @@ export async function createWorkbench({
   }
 
   function status() {
-    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true,
+    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
       completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
@@ -1222,10 +1223,204 @@ export async function createWorkbench({
       readStatesAvailable: page.readStates !== null && typeof page.readStates === 'object' && !Array.isArray(page.readStates) };
   }
 
-  async function itemPage(id, turnId, cursor) {
+  async function itemPage(id, turnId, cursor, limit = CONTENT_PAGE_LIMIT, sortDirection = 'desc') {
     const page = await connection.request('thread/items/list', { threadId: id, turnId,
-      limit: CONTENT_PAGE_LIMIT, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
-    return { items: [...page.data].reverse().map(entry => ({ ...entry, item: limitedItem(entry.item) })), nextCursor: page.nextCursor };
+      limit, sortDirection, ...(cursor ? { cursor } : {}) });
+    if (page.nextCursor != null && page.nextCursor === cursor) throw navigationStale();
+    if (page.data.some(entry => entry.turnId !== turnId)) throw navigationStale();
+    const entries = sortDirection === 'desc' ? [...page.data].reverse() : page.data;
+    return { items: entries.map(entry => ({ ...entry, item: limitedItem(entry.item) })), nextCursor: page.nextCursor ?? null };
+  }
+
+  function navigationStale(message = '会话历史位置已变化，请刷新消息导航后重试。') {
+    return new RpcError(message, { status: 409, code: 'NAVIGATION_STALE' });
+  }
+
+  function navigationQuery(url, index = false) {
+    const params = url.searchParams;
+    const names = index ? [] : ['view', 'turnId', 'pageBackwardsCursor', 'descendingOffset', 'turnCursor', 'itemId', 'cursor', 'direction'];
+    if ([...params.keys()].some(key => !names.includes(key) || params.getAll(key).length !== 1)) throw error('消息导航参数无效。');
+    if (index) return {};
+    const cursor = key => {
+      const value = params.get(key);
+      if (value != null && (!value || value.length > 16_000 || /[\x00-\x1f\x7f]/.test(value))) throw error('历史游标无效。');
+      return value;
+    };
+    const result = Object.fromEntries([...params]);
+    if (params.has('cursor') || params.has('direction')) {
+      if (!cursor('cursor') || !['asc', 'desc'].includes(result.direction) || params.size !== 2) throw error('历史翻页参数无效。');
+      return result;
+    }
+    if (result.view != null && result.view !== 'preview') throw error('消息导航视图无效。');
+    messageId(result.turnId, true);
+    messageId(result.itemId);
+    if (params.has('turnCursor')) {
+      cursor('turnCursor');
+      if (params.has('pageBackwardsCursor') || params.has('descendingOffset')) throw error('历史定位参数重复。');
+    } else {
+      cursor('pageBackwardsCursor');
+      if (!/^(?:0|[1-9]\d?)$/.test(result.descendingOffset || '')) throw error('历史位置偏移无效。');
+      result.descendingOffset = Number(result.descendingOffset);
+    }
+    return result;
+  }
+
+  function navigationCurrent(socket) {
+    ready();
+    if (connection.socket !== socket) throw navigationStale('Codex 连接已更新，请刷新消息导航后重试。');
+  }
+
+  async function navigationTurns(id, cursor, limit, sortDirection) {
+    try {
+      const page = await connection.request('thread/turns/list', { threadId: id, itemsView: 'notLoaded',
+        limit, sortDirection, ...(cursor ? { cursor } : {}) });
+      if (page.nextCursor != null && page.nextCursor === cursor) throw navigationStale();
+      return page;
+    } catch (cause) {
+      if ((cause.code === -32600 || cause.code === -32602) && /cursor|turn.*(?:not found|no longer|invalid)/i.test(cause.message)) throw navigationStale();
+      throw cause;
+    }
+  }
+
+  async function navigationIndex(id) {
+    ready();
+    const socket = connection.socket;
+    await readCurrentThread(id);
+    const items = [];
+    const seen = new Set();
+    let cursor = null;
+    for (let count = 0; count < 10; count++) {
+      let page;
+      try { page = await navigationTurns(id, cursor, 100, 'desc'); }
+      catch (cause) {
+        if (count === 0 && cause.code === -32600 && cause.message.includes('not materialized yet')) {
+          navigationCurrent(socket);
+          return { items: [], complete: true, nextCursor: null };
+        }
+        throw cause;
+      }
+      items.push(...page.data.map((turn, descendingOffset) => ({ turnId: turn.id,
+        pageBackwardsCursor: page.backwardsCursor ?? null, descendingOffset })));
+      cursor = page.nextCursor ?? null;
+      navigationCurrent(socket);
+      if (cursor == null) return { items: items.reverse(), complete: true, nextCursor: null };
+      if (seen.has(cursor)) throw navigationStale();
+      seen.add(cursor);
+    }
+    return { items: items.reverse(), complete: false, nextCursor: cursor };
+  }
+
+  async function navigationAnchor(id, params) {
+    let cursor = params.turnCursor ?? params.pageBackwardsCursor ?? null;
+    if (params.turnCursor == null && params.descendingOffset > 0) {
+      const skipped = await navigationTurns(id, cursor, params.descendingOffset, 'desc');
+      cursor = skipped.nextCursor;
+      if (cursor == null) throw navigationStale();
+    }
+    const page = await navigationTurns(id, cursor, 1, 'desc');
+    if (page.data[0]?.id !== params.turnId) throw navigationStale();
+    const turnCursor = page.backwardsCursor ?? cursor;
+    if (turnCursor == null) throw navigationStale();
+    return turnCursor;
+  }
+
+  async function openingUserMessage(id, turnId) {
+    let cursor = null;
+    const seen = new Set();
+    do {
+      const page = await itemPage(id, turnId, cursor, 2, 'asc');
+      const first = page.items.find(({ item }) => item.type !== 'contextCompaction')?.item;
+      if (first) return first.type === 'userMessage' ? first : null;
+      cursor = page.nextCursor;
+      if (cursor != null && seen.has(cursor)) throw navigationStale();
+      seen.add(cursor);
+    } while (cursor != null);
+    return null;
+  }
+
+  async function navigationPreviewItems(id, turnId) {
+    const items = [], seen = new Set();
+    let cursor = null;
+    for (let count = 0; count < 6; count++) {
+      const page = await itemPage(id, turnId, cursor);
+      items.unshift(...page.items.map(entry => entry.item));
+      cursor = page.nextCursor;
+      if (cursor == null) break;
+      if (seen.has(cursor)) throw navigationStale();
+      seen.add(cursor);
+    }
+    return items;
+  }
+
+  function navigationPreview(items) {
+    const clip = value => {
+      const characters = Array.from(String(value || '').trim());
+      return characters.length > 240 ? characters.slice(0, 239).join('') + '…' : characters.join('');
+    };
+    const previews = [];
+    for (const item of items) {
+      if (item.type === 'userMessage') {
+        const text = (item.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n');
+        const files = parseFileReferenceMessage(text);
+        const attachments = [...(files?.files || []).map(file => ({ type: 'file', name: file.name })),
+          ...(item.content || []).filter(part => part.type === 'image' || part.type === 'localImage')
+            .map(() => ({ type: 'image', label: '图片' }))];
+        previews.push({ itemId: item.id, prompt: clip(files?.text ?? text),
+          response: '', ...(attachments.length ? { attachments } : {}) });
+      } else if (item.type === 'agentMessage' && previews.length) previews.at(-1).response = clip(item.text);
+    }
+    return previews;
+  }
+
+  async function navigationWindow(id, params) {
+    ready();
+    const socket = connection.socket;
+    // Replay from before the metadata read: a later receipt could hide events
+    // whose items were absent from an older in-flight history response.
+    const eventCursor = connection.eventCursor;
+    const { thread, ...receipt } = await readCurrentThread(id, { withReadState: true });
+    if (params.direction) {
+      const page = await navigationTurns(id, params.cursor, 20, params.direction);
+      const metadata = params.direction === 'desc' ? [...page.data].reverse() : page.data;
+      const turns = await navigationTurnItems(id, metadata);
+      navigationCurrent(socket);
+      return { turns, nextCursor: page.nextCursor ?? null, direction: params.direction, eventCursor, ...receipt };
+    }
+    const turnCursor = await navigationAnchor(id, params);
+    if (params.view === 'preview') {
+      const [items, opening] = await Promise.all([navigationPreviewItems(id, params.turnId), openingUserMessage(id, params.turnId)]);
+      if (opening && !items.some(item => item.id === opening.id)) items.unshift(opening);
+      navigationCurrent(socket);
+      return { turnCursor, previews: navigationPreview(items) };
+    }
+    const [older, newer] = await Promise.all([navigationTurns(id, turnCursor, 5, 'desc'), navigationTurns(id, turnCursor, 5, 'asc')]);
+    if (older.data[0]?.id !== params.turnId || newer.data[0]?.id !== params.turnId) throw navigationStale();
+    const turns = await navigationTurnItems(id, [...older.data].reverse().concat(newer.data.slice(1)));
+    const targetTurn = turns.find(turn => turn.id === params.turnId);
+    const itemId = params.itemId ?? (await openingUserMessage(id, params.turnId))?.id;
+    if (!itemId) throw navigationStale('未找到该回合的用户消息，请刷新消息导航后重试。');
+    const seen = new Set();
+    while (!targetTurn.items.some(item => item.id === itemId) && targetTurn.itemsNextCursor != null) {
+      const cursor = targetTurn.itemsNextCursor;
+      if (seen.has(cursor)) throw navigationStale();
+      seen.add(cursor);
+      const page = await itemPage(id, params.turnId, cursor);
+      const existing = new Set(targetTurn.items.map(item => item.id));
+      targetTurn.items.unshift(...page.items.map(entry => entry.item).filter(item => !existing.has(item.id)));
+      targetTurn.itemsNextCursor = page.nextCursor;
+      targetTurn.itemsView = page.nextCursor == null ? 'full' : 'summary';
+    }
+    if (!targetTurn.items.some(item => item.id === itemId && item.type === 'userMessage')) throw navigationStale('该用户消息已变化，请刷新消息导航后重试。');
+    navigationCurrent(socket);
+    return { turns, olderCursor: older.nextCursor ?? null, newerCursor: newer.nextCursor ?? null,
+      target: { turnId: params.turnId, itemId }, eventCursor, ...receipt };
+  }
+
+  async function navigationTurnItems(id, turns) {
+    return Promise.all(turns.map(async turn => {
+      const page = await itemPage(id, turn.id);
+      return { ...turn, items: page.items.map(entry => entry.item), itemsView: page.nextCursor == null ? 'full' : 'summary', itemsNextCursor: page.nextCursor };
+    }));
   }
 
   function validateAnswer(request, result) {
@@ -1669,6 +1864,12 @@ export async function createWorkbench({
           });
           return json(200, result);
         }
+      }
+      const navigation = /^\/api\/threads\/([^/]+)\/(navigation|navigation-window)$/.exec(path);
+      if (navigation && method === 'GET') {
+        const [, id, action] = navigation;
+        const params = navigationQuery(url, action === 'navigation');
+        return json(200, action === 'navigation' ? await navigationIndex(id) : await navigationWindow(id, params));
       }
       const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
       if (match) {

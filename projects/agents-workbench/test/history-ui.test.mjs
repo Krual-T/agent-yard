@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, activeTurn, isRunning } from '../public/state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, activeTurn, isRunning, itemText } from '../public/state.mjs';
 import { createReadState } from '../public/read-state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -17,6 +17,7 @@ function block(start, end) {
 const uiCode = [
   block('function visibleThreadId()', 'async function api('),
   block('function draftId(', 'function baseName('),
+  block('function conversationState()', 'function scrollBottom()'),
   block('function renderThreads()', 'function updateStatus('),
   block('async function refreshStatus()', 'function updateControls()'),
   block('function stopHistoryRefresh(', 'async function selectThread('),
@@ -56,6 +57,7 @@ class Element {
   replaceChildren(...children) { this.children = []; this.append(...children); }
   addEventListener(name, callback) { this.listeners.set(name, callback); }
   setAttribute(name, value) { this.attributes.set(name, value); }
+  removeAttribute(name) { this.attributes.delete(name); }
   querySelectorAll(tag) { return this.children.flatMap(child => [...(child.tag === tag ? [child] : []), ...child.querySelectorAll(tag)]); }
   focus() {}
   close() { this.open = false; }
@@ -75,6 +77,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
     readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, pluginsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
     directoryLoading: false, addingProject: false,
@@ -1159,4 +1162,253 @@ test('item paging cancels an in-flight background read and blocks another refres
   assert.deepEqual(Array.from(turn.order), ['i2', 'i3', 'i4', 'i5']);
   assert.equal(turn.itemNextCursor, 'item-B');
   assert.equal(h.scheduled(2500).length, 1);
+});
+
+const navigationTurn = number => ({ id: `t${number}`, status: 'completed', itemsView: 'summary',
+  itemsNextCursor: null, items: [{ id: `u${number}`, type: 'userMessage', content: [{ type: 'text', text: `request ${number}` }] }] });
+const navigationWindow = (first = 4, last = 12, target = 8) => ({
+  turns: Array.from({ length: last - first + 1 }, (_, offset) => navigationTurn(first + offset)),
+  olderCursor: 'older-4', newerCursor: 'newer-12', target: { turnId: `t${target}`, itemId: `u${target}` }, eventCursor: 10,
+});
+
+function navigationHarness() {
+  const h = harness();
+  const c = h.context;
+  c.state = createThreadState('history');
+  c.selectedId = 'history';
+  mergeSnapshot(c.state, historySnapshot({ turns: [navigationTurn(90), navigationTurn(91)], nextCursor: 'live-older' }));
+  // These tests exercise async window ownership and item placement. Actual DOM
+  // geometry and the 24/60 mounting limits are checked in the real browser.
+  c.render = () => {
+    const current = c.conversationState();
+    for (const id of current?.order || []) if (!c.turnNodes.has(id)) c.turnNodes.set(id,
+      { itemStart: 0, itemLatest: true, itemPageBusy: false, revision: 0 });
+  };
+  return h;
+}
+
+test('a distant message opens a separate continuous history window and leaves the live tail intact', async () => {
+  const h = navigationHarness();
+  h.context.respond = () => navigationWindow();
+  assert.equal(await h.context.revealMessage({ turnId: 't8', itemId: 'u8', pageBackwardsCursor: 'index-page', descendingOffset: 42 }), true);
+  assert.deepEqual(Array.from(h.context.state.order), ['t90', 't91']);
+  assert.equal(h.context.state.nextCursor, 'live-older');
+  assert.deepEqual(Array.from(h.context.historyView.order), Array.from({ length: 9 }, (_, offset) => `t${offset + 4}`));
+  assert.equal(h.context.historyView.nextCursor, 'older-4');
+  assert.equal(h.context.historyView.newerCursor, 'newer-12');
+  assert.equal(h.context.latestWindow, false);
+  const query = new URL(h.calls[0].path, 'http://workbench.local').searchParams;
+  assert.equal(query.get('pageBackwardsCursor'), 'index-page');
+  assert.equal(query.get('descendingOffset'), '42');
+  assert.equal(query.get('itemId'), 'u8');
+  assert.equal(h.context.turnNodes.get('t8').itemLatest, false);
+});
+
+test('a newer local navigation cancels a slow remote reveal before its response can move the view', async () => {
+  const h = navigationHarness(), pending = deferred();
+  h.context.respond = () => pending.promise;
+  const old = h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  const oldCall = h.calls[0];
+  assert.equal(await h.context.revealMessage({ turnId: 't91', itemId: 'u91' }), true);
+  assert.equal(oldCall.signal.aborted, true);
+  pending.resolve(navigationWindow());
+  assert.equal(await old, false);
+  assert.equal(h.context.historyView, null);
+  assert.equal(h.context.turnNodes.get('t91').itemLatest, false);
+  assert.equal(h.calls.length, 1);
+});
+
+test('changing project while revealing history preserves the newly selected draft', async () => {
+  const h = navigationHarness(), pending = deferred();
+  h.context.respond = () => pending.promise;
+  const old = h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  h.context.selectProject('/projects/B');
+  h.edit('B draft');
+  pending.resolve(navigationWindow());
+  assert.equal(await old, false);
+  assert.equal(h.context.historyView, null);
+  assert.equal(h.context.selectedId, null);
+  assert.equal(h.context.selectedProject, '/projects/B');
+  assert.equal(h.$('prompt').value, 'B draft');
+});
+
+test('history pages extend the correct window in both directions with independent boundaries', async () => {
+  const h = navigationHarness();
+  h.context.respond = path => {
+    const query = new URL(path, 'http://workbench.local').searchParams;
+    if (!query.has('direction')) return navigationWindow();
+    if (query.get('direction') === 'desc') {
+      assert.equal(query.get('cursor'), 'older-4');
+      return { turns: [0, 1, 2, 3].map(navigationTurn), direction: 'desc', nextCursor: null };
+    }
+    assert.equal(query.get('cursor'), 'newer-12');
+    return { turns: [13, 14, 15, 16].map(navigationTurn), direction: 'asc', nextCursor: 'newer-16' };
+  };
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  await h.context.loadEarlier();
+  assert.equal(h.context.historyView.nextCursor, null);
+  assert.equal(h.context.historyView.newerCursor, 'newer-12');
+  await h.context.loadHistoryPage('asc');
+  assert.deepEqual(Array.from(h.context.historyView.order), Array.from({ length: 17 }, (_, offset) => `t${offset}`));
+  assert.equal(h.context.historyView.nextCursor, null);
+  assert.equal(h.context.historyView.newerCursor, 'newer-16');
+  assert.deepEqual(Array.from(h.context.state.order), ['t90', 't91']);
+  assert.equal(h.context.state.nextCursor, 'live-older');
+});
+
+test('returning to latest cancels history pagination and ignores a late page', async () => {
+  const h = navigationHarness(), pending = deferred();
+  h.context.respond = () => navigationWindow();
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  const oldView = h.context.historyView;
+  h.context.respond = () => pending.promise;
+  const page = h.context.loadHistoryPage('desc');
+  h.context.showLatest();
+  pending.resolve({ turns: [navigationTurn(3)], nextCursor: 'late' });
+  await page;
+  assert.equal(h.context.historyView, null);
+  assert.equal(h.context.latestWindow, true);
+  assert.equal(h.context.pinned, true);
+  assert.equal(h.context.pageBusy, false);
+  assert.equal(oldView.turns.has('t3'), false);
+  assert.deepEqual(Array.from(h.context.state.order), ['t90', 't91']);
+});
+
+test('connection-generation changes reject an in-flight history reveal', async () => {
+  const h = navigationHarness(), pending = deferred();
+  let generation = 1;
+  h.context.notifications = { generation: () => generation };
+  h.context.respond = () => pending.promise;
+  const reveal = h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  generation = 2;
+  pending.resolve(navigationWindow());
+  assert.equal(await reveal, false);
+  assert.equal(h.context.historyView, null);
+});
+
+test('new live turns do not get appended across the history window gap', async () => {
+  const h = navigationHarness();
+  h.context.respond = () => navigationWindow();
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  h.context.applyEvent = applyEvent;
+  h.context.connectEvents();
+  h.event('turn/started', { threadId: 'history', turn: { ...navigationTurn(92), status: 'inProgress' } });
+  assert.deepEqual(Array.from(h.context.state.order), ['t90', 't91', 't92']);
+  assert.deepEqual(Array.from(h.context.historyView.order), Array.from({ length: 9 }, (_, offset) => `t${offset + 4}`));
+});
+
+test('a disjoint live refresh retains the currently displayed history and its item window', async () => {
+  const h = navigationHarness();
+  h.context.respond = () => navigationWindow();
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  const history = h.context.historyView;
+  const itemWindow = h.context.turnNodes.get('t8');
+  h.context.respond = () => historySnapshot({ turns: [navigationTurn(120)], nextCursor: 'new-live-boundary' });
+  await h.context.readCurrent();
+  assert.deepEqual(Array.from(h.context.state.order), ['t120']);
+  assert.equal(h.context.historyView, history);
+  assert.equal(h.context.turnNodes.get('t8'), itemWindow);
+  assert.equal(itemWindow.itemLatest, false);
+  assert.equal(h.context.latestWindow, false);
+  assert.equal(h.context.historyView.nextCursor, 'older-4');
+});
+
+test('a disjoint item tail in the same turn preserves the historical range and offers all known navigation targets', async () => {
+  const h = navigationHarness();
+  const window = navigationWindow();
+  const wide = window.turns.find(turn => turn.id === 't8');
+  wide.itemsNextCursor = 'historical-items';
+  wide.items.push(...Array.from({ length: 150 }, (_, index) => ({ id: `old-${index}`, type: 'agentMessage', text: `Old activity ${index}` })));
+  h.context.respond = () => window;
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  const historical = h.context.historyView.turns.get('t8');
+  const items = historical.items;
+  const itemWindow = h.context.turnNodes.get('t8');
+  h.context.respond = () => historySnapshot({ turns: [{ id: 't8', status: 'inProgress', itemsView: 'summary',
+    itemsNextCursor: 'live-items', items: [
+      { id: 'new-user', type: 'userMessage', content: [{ type: 'text', text: 'A later steer' }] },
+      ...Array.from({ length: 4 }, (_, index) => ({ id: `new-${index}`, type: 'agentMessage', text: 'New activity' })),
+    ] }], nextCursor: 'live-older' });
+  await h.context.readCurrent();
+  assert.equal(historical.items, items);
+  assert.equal(historical.items.size, 151);
+  assert.equal(historical.items.has('u8'), true);
+  assert.equal(historical.items.has('new-user'), false);
+  assert.equal(historical.itemNextCursor, 'historical-items');
+  assert.equal(historical.itemTailGap, true);
+  assert.equal(historical.status, 'inProgress');
+  assert.equal(h.context.turnNodes.get('t8'), itemWindow);
+  assert.equal(itemWindow.itemStart, 0);
+  assert.equal(itemWindow.itemLatest, false);
+  assert.equal(h.context.state.turns.get('t8').items.size, 5);
+  const projection = h.context.navigationTurns().get('t8');
+  assert.equal(projection.items.has('u8'), true);
+  assert.equal(projection.items.has('new-user'), true);
+  assert.deepEqual(Array.from(projection.order).slice(-5), ['new-user', 'new-0', 'new-1', 'new-2', 'new-3']);
+  assert.equal(historical.items, items, 'navigation projection leaves the continuous transcript unchanged');
+  h.context.applyEvent = applyEvent;
+  h.context.connectEvents();
+  h.event('item/started', { threadId: 'history', turnId: 't8', item: { id: 'new-stream', type: 'agentMessage', text: '' } });
+  assert.equal(historical.items.has('new-stream'), false);
+  assert.equal(h.context.state.turns.get('t8').items.has('new-stream'), true);
+});
+
+test('reconnecting a running historical turn holds its range while live events continue in the latest view', async () => {
+  const h = navigationHarness();
+  const window = navigationWindow();
+  window.turns.find(turn => turn.id === 't8').status = 'inProgress';
+  h.context.respond = () => window;
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  const historical = h.context.historyView.turns.get('t8');
+  h.context.applyEvent = applyEvent;
+  h.context.connectEvents();
+  h.context.events.onopen();
+  assert.equal(historical.itemTailGap, true);
+  h.event('item/started', { threadId: 'history', turnId: 't8', item: { id: 'after-reconnect', type: 'userMessage', content: [{ type: 'text', text: 'New input' }] } });
+  assert.deepEqual(Array.from(historical.order), ['u8']);
+  assert.equal(h.context.state.turns.get('t8').items.has('after-reconnect'), true);
+  assert.equal(h.context.navigationTurns().get('t8').items.has('after-reconnect'), true);
+  h.context.showLatest();
+  assert.equal(h.context.historyView, null);
+  assert.equal(h.context.conversationState().turns.get('t8').items.has('after-reconnect'), true);
+});
+
+for (const operation of ['older page', 'live refresh']) test(`${operation} does not replay deltas already received by an untouched historical turn`, async () => {
+  const h = navigationHarness();
+  const window = navigationWindow();
+  window.turns.find(turn => turn.id === 't8').status = 'inProgress';
+  h.context.respond = () => window;
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  h.context.applyEvent = applyEvent;
+  h.context.connectEvents();
+  const emit = (method, params, seq) => h.context.events.onmessage({ data: JSON.stringify({ method,
+    params: { threadId: 'history', turnId: 't8', ...params }, seq }) });
+  emit('item/started', { item: { id: 'streaming', type: 'agentMessage', text: '' } }, 19);
+  emit('item/agentMessage/delta', { itemId: 'streaming', delta: 'BEFORE ' }, 20);
+  const historical = h.context.historyView.turns.get('t8').items.get('streaming');
+  const pending = deferred();
+  h.context.respond = () => pending.promise;
+  const read = operation === 'older page' ? h.context.loadHistoryPage('desc') : h.context.readCurrent();
+  emit('item/agentMessage/delta', { itemId: 'streaming', delta: 'DURING' }, 21);
+  assert.equal(itemText(historical), 'BEFORE DURING');
+  pending.resolve(operation === 'older page' ? { turns: [navigationTurn(3)], nextCursor: null, eventCursor: 20 }
+    : { ...historySnapshot({ turns: [navigationTurn(90), navigationTurn(91)] }), eventCursor: 20 });
+  await read;
+  assert.equal(itemText(historical), 'BEFORE DURING');
+  assert.equal(itemText(h.context.state.turns.get('t8').items.get('streaming')), 'BEFORE DURING');
+});
+
+test('the bottom of an older history window cannot acknowledge the latest unread turn', async () => {
+  const h = navigationHarness();
+  h.context.respond = () => navigationWindow();
+  await h.context.revealMessage({ turnId: 't8', itemId: 'u8', turnCursor: 'anchor-8' });
+  const receipts = [];
+  h.context.readProof = { success: true, viewToken: 1 };
+  h.context.readStateController = { rendered: receipt => receipts.push(receipt) };
+  const scroll = h.$('conversation-scroll');
+  scroll.scrollHeight = 1000; scroll.clientHeight = 100; scroll.scrollTop = 900;
+  scroll.listeners.get('scroll')();
+  assert.equal(h.context.latestWindow, false);
+  assert.equal(h.$('jump-bottom').hidden, false);
+  assert.equal(receipts.at(-1).atLatest, false);
 });
