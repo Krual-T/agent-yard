@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；网页恢复原生已读状态，项目与对话置顶支持撤销，继续完善手机体验
+description: 持续对齐 Codex App；补齐停止任务的 Node REPL 执行清理，继续完善手机体验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -137,6 +137,8 @@ sources:
 第四十一批将项目与对话置顶接入60秒应用Undo/Redo，支持恢复原位置、跨会话返回与独立草稿；未知回执只读核对，无重复pin写入。1,379项全量测试及桌面、390×844、320×380 Chromium实操通过。手机项目/会话菜单、导航收起和顶部按钮扩大到44px，无横向溢出，两张截图已查看；两组隔离回合启动与立即补充均为零，临时资源已回收。已在无网页连接和业务占用时从main的f9fe7939更新Node，PID102913；原固定数据文件保持原样，HTTPS首页、Codex连接和新增能力验证正常，daemon及桌面app-server未重启。范围、原版差异与证据见[项目与对话置顶的应用撤销](../../projects/agents-workbench/PARITY.md#项目与对话置顶的应用撤销)。Safari真机、主屏幕与真实软键盘仍待验收。
 
 第四十二批修复正式后台版本不一致导致原生已读状态不可用的问题。只读原生探针和两个实际版本的 schema 确认差异后，在后台没有加载会话、子进程或网页占用时，将 managed daemon 从 `0.162.1` 同步并固定为已安装的 `0.163.0`，旧包保留。网页自动重连，原登记数据、置顶及配置保持原样，网页和桌面进程保持运行；HTTPS、八个模型和原生 receipt 正常。自建空会话完成真实读写、冲突及网页菜单验收，未调用模型或写入用户已有会话；测试会话已归档，临时工作目录和浏览器页已清理。当前后台 PID109775，启动和恢复入口见[README](../../projects/agents-workbench/README.md#启动)，完整证据及限制见[后台版本与原生已读状态](../../projects/agents-workbench/PARITY.md#后台版本与原生已读状态)。
+
+第四十三批沿用原版宿主协议补齐 Stop 的 Node REPL 执行清理：按对话与回合匹配记录，确认内核归属后清理内核及子进程，保留宿主；父请求不等清理，十秒超时取消。1,400 项全量测试及桌面、390×844、320×380 Chromium 实操通过，自建目标进程结束，无关执行、草稿和队列保留；页面错误日志为空，手机停止按钮为44×44。正式 Node 尚未更新，原版证据、验证范围和剩余真机验收见 [Node REPL 执行清理](../../projects/agents-workbench/PARITY.md#node-repl-执行清理)。
 
 下文的首页排序、首版人数和机器范围、调度及验收规则是 Jarvis 的建议，尚未逐项确认。2026-10-23 的三台示例 worker 用于展示执行中、空闲和等待回答，不代表已决定首版部署数量。
 
