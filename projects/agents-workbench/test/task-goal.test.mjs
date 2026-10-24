@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createWorkbench } from '../server.mjs';
 import { setTaskGoalStatus, readGoalObjective } from '../lib/task-goal.mjs';
+import { serializeFileReferenceMessage } from '../public/file-references.mjs';
 import { createFakeCodex, fixtureThread, fixtureTurn, NO_REPLY } from './fake-codex.mjs';
 
 const goal = status => ({ threadId: 'root', objective: 'Keep working toward the saved goal.', status, createdAt: 1, updatedAt: 2, tokensUsed: 10, timeUsedSeconds: 5 });
@@ -66,6 +67,16 @@ test('creating a goal on an empty thread uses the native goal setter and default
   assert.equal(h.fake.calls('thread/settings/update')[0].params.collaborationMode.mode, 'default');
   assert.equal(h.fake.calls('turn/start').length, 0); assert.equal(h.fake.calls('thread/queue/start').length, 0);
   assert.deepEqual(h.fake.queues.get('root'), queue);
+});
+
+test('a selection-only goal preserves its exact source snapshot through the native setter', async t => {
+  const h = await fixture(t); h.goal = null;
+  const selectedTexts = [{ text: '  selected\n\nsource\n', source: { kind: 'file', path: '/workspace/moved.txt',
+    range: { start: { line: 2, character: 1 }, end: { line: 5, character: 0 } } } }];
+  const response = await h.api('/api/threads/root/goal', { action: 'set', objective: '', expectedGoal: null, selectedTexts });
+  assert.equal(response.status, 200, JSON.stringify(response.result));
+  assert.equal(h.goal.objective, serializeFileReferenceMessage('', [], [], selectedTexts).trim());
+  assert.equal(h.fake.calls('turn/start').length, 0);
 });
 
 test('editing a paused goal activates its new objective while leaving the current turn untouched', async t => {

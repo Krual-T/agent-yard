@@ -135,3 +135,13 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
   .file-entry-menu { opacity:1; flex-basis:44px; width:44px; height:44px }
   .file-tab-actions button { min-height:44px }
 }
+.file-selection-toolbar { position: fixed; inset: auto; margin: 0; padding: 3px; z-index: 40; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: 0 6px 24px #0002; }
+.file-selection-toolbar button { min-height: 34px; padding: 5px 12px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.file-selection-toolbar button:hover { background: var(--hover); }
+#selected-text-preview { width: min(720px, calc(100vw - 24px)); max-height: min(80dvh, 800px); }
+#selected-text-preview-content { max-height: 60dvh; overflow: auto; }
+.selected-text-location { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.selected-text-snippet pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+@media (pointer: coarse), (max-width: 700px) {
+  .file-selection-toolbar button, #selected-text-preview-close { min-height: 44px; min-width: 44px; }
+}

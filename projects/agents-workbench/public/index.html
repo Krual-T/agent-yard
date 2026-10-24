@@ -85,6 +85,7 @@
           <div id="submission-pending" class="submission-pending" role="status" hidden><span id="submission-pending-message"></span><button type="button" id="check-submission" class="text-button">核对发送结果</button></div>
           <div id="stop-pending" class="submission-pending" role="status" hidden><span id="stop-pending-message"></span><button type="button" id="check-stop" class="text-button">核对停止结果</button></div>
           <div id="composer-file-references" class="composer-file-references" role="list" aria-label="待发送文件引用" hidden></div>
+          <div id="composer-selected-text" class="composer-file-references" aria-label="待发送选中文字" hidden></div>
           <div id="composer-pasted-texts" class="composer-pasted-texts" role="list" aria-label="待发送粘贴文本" hidden></div>
           <div id="composer-attachments" class="composer-attachments" role="list" aria-label="待发送图片" hidden></div>
           <input id="image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
@@ -143,6 +144,8 @@
   <dialog id="fork-dialog" aria-labelledby="fork-title"><div class="dialog-heading"><h2 id="fork-title">分叉对话</h2><button type="button" id="close-fork" class="icon-button" aria-label="关闭分叉">×</button></div><p id="fork-description" class="fork-description"></p><p id="fork-error" class="inline-error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel-fork" class="button">取消</button><button type="button" id="confirm-fork" class="button dark">创建分叉</button></div></dialog>
   <dialog id="attachment-preview" class="attachment-preview" aria-labelledby="attachment-preview-title"><div class="dialog-heading"><h2 id="attachment-preview-title">图片</h2><button type="button" id="attachment-preview-close" class="icon-button" aria-label="关闭图片预览">×</button></div><img id="attachment-preview-image" alt="图片预览"><div class="dialog-actions"><a id="attachment-download" class="button" download="image">下载图片</a></div></dialog>
   <dialog id="pasted-text-preview" aria-labelledby="pasted-text-preview-title"><div class="dialog-heading"><h2 id="pasted-text-preview-title">粘贴文本</h2><button type="button" id="pasted-text-preview-close" class="icon-button" aria-label="关闭粘贴文本预览">×</button></div><pre id="pasted-text-preview-content" tabindex="0"></pre></dialog>
+  <div id="file-selection-toolbar" class="file-selection-toolbar" role="toolbar" aria-label="选中文字操作" popover="manual" hidden><button type="button" id="file-add-selection">加入对话</button></div>
+  <dialog id="selected-text-preview" aria-labelledby="selected-text-preview-title"><div class="dialog-heading"><h2 id="selected-text-preview-title">选中文字</h2><button type="button" id="selected-text-preview-close" class="icon-button" aria-label="关闭选中文字预览">×</button></div><div id="selected-text-preview-content" tabindex="0"></div></dialog>
   <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
     <div class="dialog-heading"><h2 id="search-title">搜索对话</h2><button type="button" class="icon-button" id="close-search" aria-label="关闭搜索">×</button></div>
     <div class="search-input-row"><span class="nav-icon" data-icon="search" aria-hidden="true"></span><label class="sr-only" for="thread-search">搜索对话标题和内容预览</label><input id="thread-search" type="search" autocomplete="off" placeholder="搜索对话标题和内容预览…"><kbd>Esc</kbd></div>

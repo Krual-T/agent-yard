@@ -19,7 +19,7 @@ function deferred() {
 // The DOM substitute only supplies the elements and events used by the file pane.
 class Element {
   constructor(tag = 'div') {
-    this.tag = tag; this.children = []; this.parentElement = null; this.dataset = {};
+    this.tag = tag; this.nodeType = 1; this.children = []; this.parentElement = null; this.dataset = {};
     this.style = { setProperty(name, value) { this[name] = String(value); }, getPropertyValue(name) { return this[name] || ''; },
       removeProperty(name) { const previous = this[name] || ''; delete this[name]; return previous; } };
     this.attributes = new Map(); this.listeners = new Map(); this.className = ''; this.hidden = false;
@@ -123,7 +123,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     'file-diff-options', 'file-diff-layout', 'file-diff-counts', 'file-wrap', 'file-options', 'file-options-menu', 'file-ignore-whitespace',
     'file-content', 'file-truncation', 'file-pages', 'file-prev', 'file-next', 'file-line-range', 'changes-state', 'changes-retry',
     'changed-files', 'changed-count', 'changed-file-list', 'all-file-tree', 'file-tabs', 'file-tab-menu', 'file-tab-actions',
-    'file-viewer-header', 'goal-editor', 'goal-editor-text'];
+    'file-viewer-header', 'goal-editor', 'goal-editor-text', 'file-selection-toolbar', 'file-add-selection'];
   for (const id of ids) {
     const element = new Element(id === 'file-diff-layout' ? 'select' : ['file-options', 'file-ignore-whitespace'].includes(id) ? 'button' : 'div');
     element.id = id; elements.set(id, element);
@@ -139,14 +139,17 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
   $('file-diff-options').append($('file-diff-layout'), $('file-diff-counts'));
   $('file-diff-layout').value = 'auto';
   $('files-pane').hidden = true; $('file-tab-actions').hidden = true;
-  const current = { cwd: '/workspace', threadId: 'thread-a', canAddToChat: true };
+  const current = { cwd: '/workspace', threadId: 'thread-a', canAddToChat: true, canAddSelectedText: true };
   const document = {
     body, createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment'),
     querySelector: selector => body.querySelector(selector),
+    getSelection: () => document.selection,
+    createRange: () => ({ selectNodeContents() {}, setEnd(container, offset) { this.container = container; this.offset = offset; },
+      toString() { return this.container.textContent.slice(0, this.offset); } }),
     ...eventTarget(documentListeners),
   };
   body.ownerDocument = document;
-  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [],
+  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [], selectedTexts: [],
     respond: async path => {
       const url = new URL(path, 'http://workbench.test');
       if (url.pathname.endsWith('/tree')) return { entries: [{ path: 'a.txt', name: 'a.txt' }, { path: 'b.txt', name: 'b.txt' }] };
@@ -174,7 +177,21 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     api: async (path, options) => { calls.push({ path, ...options }); return h.respond(path, options); },
     renderMarkdown: (element, text) => { h.rendered.push(text); element.textContent = text; }, showNotice() {},
     onAddToChat: path => h.added.push(path),
+    onAddSelectedText: value => h.selectedTexts.push(JSON.parse(JSON.stringify(value))),
   });
+  h.selectSource = (start, end) => {
+    const textNode = line => {
+      const span = $('file-content').querySelector(`[data-line="${line + 1}"]`).querySelector('.source-line-text');
+      if (!span.children.length) { const text = new Element('text'); text.nodeType = 3; text.textContent = span.textContent; span.append(text); }
+      return span.children[0];
+    };
+    const range = { startContainer: textNode(start.line), startOffset: start.character,
+      endContainer: textNode(end.line), endOffset: end.character,
+      getBoundingClientRect() { return this.startContainer.parentElement.getBoundingClientRect(); },
+      cloneRange() { return { ...this }; } };
+    document.selection = { isCollapsed: false, rangeCount: 1, getRangeAt: () => range };
+    documentListeners.get('selectionchange')({ target: document });
+  };
   h.tabs = () => $('file-tabs').children;
   h.paths = () => h.tabs().map(tab => tab.title);
   h.tab = path => h.tabs().find(tab => tab.title === path);
@@ -1257,4 +1274,52 @@ test('opened-file menus gate unavailable sources and keep goal tabs free of file
   assert.equal(h.$('file-tab-actions').children[0].disabled, true);
   h.browser.openGoal(); await h.$('file-tab-menu').fire('click');
   assert.equal(h.$('file-tab-actions').children.some(button => button.textContent === '加入对话'), false);
+});
+
+test('source selection captures UTF-16 columns and original blank lines without line numbers or placeholders', async () => {
+  const h = harness(), respond = h.respond;
+  h.respond = path => path.includes('/file?') ? { path: 'a.txt', cwd: '/canonical', kind: 'text', text: 'alpha🙂beta\n  中文\n\nend\n' } : respond(path);
+  await h.browser.openFile('a.txt');
+  h.selectSource({ line: 0, character: 5 }, { line: 3, character: 3 });
+  assert.equal(h.$('file-selection-toolbar').hidden, false);
+  await h.$('file-add-selection').fire('click');
+  assert.deepEqual(h.selectedTexts[0], { text: '🙂beta\n  中文\n\nend', source: { kind: 'file', path: '/canonical/a.txt',
+    range: { start: { line: 0, character: 5 }, end: { line: 3, character: 3 } } } });
+  h.selectSource({ line: 1, character: 2 }, { line: 2, character: 1 });
+  await h.$('file-add-selection').fire('click');
+  assert.equal(h.selectedTexts[1].text, '中文\n');
+  assert.deepEqual(h.selectedTexts[1].source.range.end, { line: 2, character: 0 });
+});
+
+test('collapsed, refreshed, changed-file and cross-conversation selections cannot add stale source', async () => {
+  const h = harness(), start = { line: 0, character: 0 }, end = { line: 0, character: 4 };
+  await h.browser.openFile('a.txt'); h.selectSource(start, end);
+  h.document.selection = { isCollapsed: true };
+  h.documentEvent('selectionchange'); assert.equal(h.$('file-selection-toolbar').hidden, true);
+  h.selectSource(start, end); h.current.threadId = 'other';
+  await h.$('file-add-selection').fire('click'); assert.deepEqual(h.selectedTexts, []);
+  h.current.threadId = 'thread-a'; h.selectSource(start, end);
+  await h.browser.openFile('b.txt');
+  assert.equal(h.$('file-selection-toolbar').hidden, true);
+  await h.$('file-add-selection').fire('click'); assert.deepEqual(h.selectedTexts, []);
+  h.selectSource(start, end); await h.$('refresh-files').fire('click'); await tick();
+  assert.equal(h.$('file-selection-toolbar').hidden, true);
+  await h.$('file-add-selection').fire('click'); assert.deepEqual(h.selectedTexts, []);
+  h.current.canAddSelectedText = false; h.selectSource(start, end);
+  assert.equal(h.$('file-selection-toolbar').hidden, true);
+});
+
+test('selection toolbar waits for pointer release so a short drag cannot land on the floating action', async () => {
+  const h = harness(), start = { line: 0, character: 0 }, end = { line: 0, character: 4 };
+  await h.browser.openFile('a.txt');
+  const span = h.$('file-content').querySelector('.source-line-text');
+  await h.$('file-content').fire('pointerdown', { button: 0, target: span });
+  h.selectSource(start, end);
+  assert.equal(h.$('file-selection-toolbar').hidden, true);
+  h.documentEvent('pointerup');
+  assert.equal(h.$('file-selection-toolbar').hidden, false);
+  await h.$('file-content').fire('pointerdown', { button: 0, target: span });
+  h.selectSource(start, end); h.documentEvent('pointercancel');
+  assert.equal(h.$('file-selection-toolbar').hidden, true);
+  await h.$('file-add-selection').fire('click'); assert.deepEqual(h.selectedTexts, []);
 });

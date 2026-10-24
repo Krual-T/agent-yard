@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { createWorkbench } from '../server.mjs';
 import { resolveWorkspaceFileReferences } from '../lib/workspace-files.mjs';
 import { createFakeCodex, fixtureThread, fixtureTurn } from './fake-codex.mjs';
+import { parseFileReferenceMessage, serializeFileReferenceMessage } from '../public/file-references.mjs';
 
 const exec = promisify(execFile);
 const unicodePath = 'src/引用 [a](1).md';
@@ -80,6 +81,31 @@ test('status advertises file reference input support', async t => {
   const result = await h.api('/api/status');
   assert.equal(result.status, 200);
   assert.equal(result.value.fileReferenceInputSupported, true);
+  assert.equal(result.value.selectedTextSupported, true);
+});
+
+for (const endpoint of endpoints) test(`${endpoint.path} sends exact source selections, including a file moved after capture`, async t => {
+  const h = await fixture(t); h.cold('selection', h.workspace, endpoint.path === 'steer');
+  const selectedTexts = [{ text: '  captured\n\nlast\n', source: { kind: 'file', path: join(h.workspace, 'moved.txt'),
+    range: { start: { line: 0, character: 2 }, end: { line: 3, character: 0 } } } }];
+  for (const text of ['', '请求']) {
+    const result = await h.api(`/api/threads/selection/${endpoint.path}`, { method: 'POST', body: { text, selectedTexts,
+      clientUserMessageId: 'selection-client', ...endpoint.extra } });
+    assert.equal(result.status, 200, JSON.stringify(result.value));
+    const input = h.fake.calls(endpoint.method).at(-1).params.input;
+    assert.equal(input[0].text, serializeFileReferenceMessage(text, [], [], selectedTexts));
+    assert.equal(parseFileReferenceMessage(input[0].text).selectedTexts[0].text, selectedTexts[0].text);
+  }
+});
+
+test('malformed and oversized selections are rejected before native execution', async t => {
+  const h = await fixture(t); h.cold();
+  const valid = { text: 'text', source: { kind: 'file', path: '/workspace/a', range: { start: { line: 0, character: 0 }, end: { line: 0, character: 4 } } } };
+  for (const selectedTexts of [null, {}, [null], [{ ...valid, text: ' ' }], Array(33).fill(valid), [{ ...valid, text: 'x'.repeat(64001) }]]) {
+    const result = await h.api('/api/threads/cold/turns', { method: 'POST', body: { text: '', selectedTexts } });
+    assert.ok([400, 413].includes(result.status), JSON.stringify(result));
+    assertNoSubmission(h.fake);
+  }
 });
 
 for (const endpoint of endpoints) {

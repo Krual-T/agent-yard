@@ -22,7 +22,7 @@ function imageName(type, index) {
   return `图片 ${index + 1}.${type === 'image/jpeg' ? 'jpg' : type.split('/')[1]}`;
 }
 
-export function createAttachments({ $, context, onChange, showNotice, openLocal, openPastedText }) {
+export function createAttachments({ $, context, onChange, showNotice, openLocal, openPastedText, openSelectedTexts }) {
   const drafts = new Map();
   let scope, cwd, pickerScope, previewId, dragDepth = 0;
   const currentKey = () => String(context().key || '');
@@ -250,6 +250,12 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
         button.addEventListener('click', () => openPastedText?.(file)); entry.append(button); references.append(entry);
       }
       element.append(references);
+    }
+    if (fileContext?.selectedTexts?.length) {
+      const values = fileContext.selectedTexts, button = node('button', 'message-file-reference', `${values.length} 处选中文字`);
+      button.type = 'button'; button.setAttribute('aria-label', `查看 ${values.length} 处选中文字`);
+      button.title = values.map(value => value.text.slice(0, 160)).join('\n\n');
+      button.addEventListener('click', () => openSelectedTexts?.(values)); element.append(button);
     }
     if (images.length) {
       const gallery = node('div', 'message-images');
