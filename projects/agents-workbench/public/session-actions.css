@@ -14,6 +14,14 @@
 .queue-list { margin:0; padding:3px 6px 7px; list-style:none }
 .queued-message { display:flex; align-items:center; gap:7px; min-height:33px; padding:3px 5px; border-radius:6px; font-size:12px }
 .queued-message:hover { background:var(--hover) }
+.queue-list.is-dragging { user-select:none }
+.queue-list.is-dragging .queued-message { transition:transform 120ms ease }
+.queue-list.is-dragging .queued-message.is-dragging { position:relative; z-index:1; transition:none; background:var(--surface-muted); box-shadow:0 2px 8px #0002 }
+.queue-drag-handle { flex-shrink:0; cursor:grab; touch-action:none; opacity:0; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+.queued-message:hover .queue-drag-handle,.queued-message:focus-within .queue-drag-handle,.queued-message.is-dragging .queue-drag-handle { opacity:1 }
+.queue-drag-handle:active { cursor:grabbing }
+.queue-drag-handle:focus-visible { outline:2px solid var(--text); outline-offset:1px }
+.queue-drag-handle:disabled { cursor:default; touch-action:pan-y }
 .queued-message-text { min-width:0; flex:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
 .queue-attachments { color:var(--muted); font-size:10px }
 .queue-actions { display:flex; gap:1px; flex-shrink:0 }
@@ -37,8 +45,11 @@
   .composer-bottom { gap:4px }
   .composer-session-options .context-button { max-width:170px }
   .queue-action { width:27px; height:30px }
+  .queue-drag-handle { width:44px; height:44px; opacity:1 }
   .queue-heading { padding:9px 10px 3px }
   .queue-paused { margin:0 10px }
   .queue-resume { min-height:44px; min-width:60px }
   .queue-edit-status > button { min-height:44px }
 }
+@media(hover:none) { .queue-drag-handle { opacity:1 } }
+@media(prefers-reduced-motion:reduce) { .queue-list.is-dragging .queued-message { transition:none } }

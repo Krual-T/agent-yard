@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { groupThreads, mergeReadStateMetadata } from '../public/state.mjs';
 import { parseFileReferenceMessage } from '../public/file-references.mjs';
+import { createQueueReorder } from '../public/queue-reorder.mjs';
 
 const sources = await Promise.all(['navigation', 'session-actions'].map(async name =>
   (await readFile(new URL(`../public/${name}.mjs`, import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '').replace('export function ', 'function ')));
@@ -35,7 +36,7 @@ function harness(saved = new Map()) {
   let actions, navigation, respond = path => path === '/api/collaboration-modes'
     ? { modes: [{ mode: 'default' }, { mode: 'plan' }] } : { data: [], nextCursor: null };
   current.updateControls = () => actions?.syncContext();
-  const context = { groupThreads, mergeReadStateMetadata, parseFileReferenceMessage, URLSearchParams, AbortController,
+  const context = { groupThreads, mergeReadStateMetadata, parseFileReferenceMessage, createQueueReorder, URLSearchParams, AbortController,
     isMobileLayout: () => false, usesTouchInput: () => false, navigator: { platform: 'Linux' },
     localStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
@@ -141,4 +142,79 @@ test('a stopped native queue shows Resume, retains the first input and obeys pen
   assert.equal(h.$('queue-paused').hidden, true);
   h.current.threadId = h.current.selectedId = 'other'; h.actions.syncContext(); await tick();
   assert.equal(h.$('queue-paused').hidden, true, 'a different conversation does not inherit the stopped header');
+});
+
+test('handle keyboard movement submits exactly one complete queue order and retains rich input', async () => {
+  const h = harness(); await tick();
+  let items = ['one', 'two', 'three'].map(id => ({ id, input: [{ type: 'text', text: id }, { type: 'image', url: 'retained-' + id }] }));
+  const original = structuredClone(items);
+  h.respond((path, options) => {
+    if (path.endsWith('/reorder')) { items = options.body.queuedSubmissionIds.map(id => items.find(item => item.id === id)); return {}; }
+    return { data: items, nextCursor: null };
+  });
+  await h.actions.refreshQueue();
+  const handle = h.$('queue-list').children[0].children[0];
+  assert.equal(handle.disabled, false);
+  handle.listeners.get('keydown')({ key: 'ArrowDown', preventDefault() {} }); await tick(); await tick();
+  const writes = h.calls.filter(call => call.path.endsWith('/reorder'));
+  assert.equal(writes.length, 1); assert.equal(JSON.stringify(writes[0].options.body.queuedSubmissionIds), '["two","one","three"]');
+  assert.deepEqual(items.find(item => item.id === 'one'), original[0]);
+  assert.equal(h.$('queue-list').children[0].dataset.queueId, 'two');
+  assert.match(h.$('queue-reorder-status').textContent, /已更新/);
+});
+
+test('partial pages, unknown submissions, pending sends and read failures block the entire reorder group', async () => {
+  const h = harness(); await tick();
+  const items = ['one', 'two'].map(id => ({ id, input: [{ type: 'text', text: id }] }));
+  for (const state of ['partial', 'unknown', 'sending', 'pending', 'failed']) {
+    h.current.submissionPending = state === 'pending';
+    h.respond(() => {
+      if (state === 'failed') throw new Error('queue read unavailable');
+      return { data: items.map((item, index) => ({ ...item, ...(index === 1 && ['unknown', 'sending'].includes(state) ? { status: state === 'unknown' ? 'outcome-unknown' : 'sending' } : {}) })),
+        nextCursor: state === 'partial' ? 'more' : null };
+    });
+    await h.actions.refreshQueue();
+    const handle = h.$('queue-list').children[0].children[0];
+    assert.equal(handle.disabled, true, state);
+    handle.listeners.get('keydown')({ key: 'ArrowDown', preventDefault() {} });
+  }
+  assert.equal(h.calls.filter(call => call.path.endsWith('/reorder')).length, 0);
+});
+
+test('a failed or uncertain reorder reads native state back once and never repeats the write', async () => {
+  for (const uncertain of [false, true]) {
+    const h = harness(); await tick();
+    const items = ['one', 'two'].map(id => ({ id, input: [{ type: 'text', text: id }] }));
+    h.respond(path => {
+      if (path.endsWith('/reorder')) throw Object.assign(new Error('reorder unavailable'), { uncertain });
+      return { data: items, nextCursor: null };
+    });
+    await h.actions.refreshQueue();
+    const down = h.$('queue-list').find(element => element.attributes.get('aria-label') === '下移待发送消息');
+    await down.listeners.get('click')();
+    assert.equal(h.calls.filter(call => call.path.endsWith('/reorder')).length, 1);
+    assert.equal(h.$('queue-list').children[0].dataset.queueId, 'one');
+    assert.match(h.$('queue-error').textContent, uncertain ? /待核对/ : /reorder unavailable/);
+    assert.equal(h.$('queue-list').children[0].children[0].disabled, true);
+  }
+});
+
+test('reordering an expanded queue keeps all loaded pages and permits the next move', async () => {
+  const h = harness(); await tick();
+  let items = Array.from({ length: 10 }, (_, index) => ({ id: 'item-' + index, input: [{ type: 'text', text: String(index) }] }));
+  h.respond((path, options) => {
+    if (path.endsWith('/reorder')) { items = options.body.queuedSubmissionIds.map(id => items.find(item => item.id === id)); return {}; }
+    const cursor = new URL(path, 'http://fixture').searchParams.get('cursor');
+    return { data: items.slice(cursor ? 5 : 0, cursor ? 10 : 5), nextCursor: cursor ? null : 'page-two' };
+  });
+  await h.actions.refreshQueue();
+  assert.equal(h.$('queue-list').children.length, 5); assert.equal(h.$('queue-more').hidden, false);
+  await h.actions.refreshQueue({ more: true });
+  assert.equal(h.$('queue-list').children.length, 10); assert.equal(h.$('queue-more').hidden, true);
+  const down = h.$('queue-list').find(element => element.attributes.get('aria-label') === '下移待发送消息');
+  await down.listeners.get('click')();
+  assert.equal(h.$('queue-list').children.length, 10); assert.equal(h.$('queue-more').hidden, true);
+  assert.equal(h.$('queue-list').children[0].children[0].disabled, false);
+  assert.equal(h.calls.filter(call => call.path.endsWith('/reorder'))[0].options.body.queuedSubmissionIds.length, 10);
+  await h.actions.refreshQueue(); assert.equal(h.$('queue-list').children.length, 10);
 });

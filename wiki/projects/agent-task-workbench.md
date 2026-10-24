@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；最近独立消息的原位编辑已交付，复杂输入和手机真机体验继续补齐
+description: 持续对齐 Codex App；消息原位编辑和队列拖动已交付，继续完善手机与复杂上下文体验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -105,6 +105,8 @@ sources:
 第二十七批补齐活动回合 ID 变化后的单次 Steer 重定向，主输入框和排队项保留原消息标识、完整上下文及独立草稿；结果未知继续只读核对。隔离原生实验确认明确拒绝后的同标识补充只落一条用户消息。1,128 项全量测试及桌面、实际 390px/320px Chromium 流程通过，15 次 Steer 调用按次数和输入核实；REA 整包选中成员遇到内存上限，改用原样提取函数的定点 Evidence，并保留范围限制。原生与 fake 临时资源已回收，未请求真实模型或修改真实会话，共享 Node 未更新，Safari 真机仍待验收。来源、两次浏览器断言修订与剩余差距见 [活动回合切换后的补充](../../projects/agents-workbench/PARITY.md#活动回合切换后的补充)。
 
 第二十八批补齐最近独立用户消息的原位编辑：在原气泡修改、取消或带原附件重新发送，保留主输入框草稿；历史回退后清理旧回答与导航，失败和结果未知可刷新恢复并只读核对，明确拒绝后的重试只启动回合。原生隔离实验确认 revert 会中断活动回合，因此执行前保留原版空闲检查。1,157 项全量测试与桌面、实际 390px/320px Chromium 实操通过；修复了缩窄后按钮被固定输入区覆盖的问题。7 次回退、8 次启动逐项核对，额外启动为明确失败后的同标识重试。临时资源已回收，未请求真实模型或修改真实会话，共享 Node 未更新；富文本、含 Steer 的多输入回合、纯图片编辑及 Safari 真机等继续补齐。证据、范围与原始验收修订见 [已发消息原位编辑](../../projects/agents-workbench/PARITY.md#已发送消息的原位编辑)。
+
+第二十九批补齐队列把手拖动、边缘滚动、取消和键盘调整；手机把手为 44×44，排序及刷新后保留已展开的队列分页。1,175 项全量测试与桌面、390px、320px Chromium 实操通过；外部更新取消旧手势，失败保留草稿。HTTP 回执丢失时的相同排序请求重放已由最小 fetch 页面复现，完整顺序替换保持幂等；未添加额外执行或队列内容写入。原生并发窗口、截图和 Safari 真机边界见 [队列拖动记录](../../projects/agents-workbench/PARITY.md#队列拖动排序)。隔离资源已回收，共享 Node 保持运行。
 
 2026-10-24，手机访问修复已合入 `main` 并重启工作台 Node，启动时的源码提交为 `3985edd0`；入口、端口约定及验证边界见 [README 的手机访问说明](../../projects/agents-workbench/README.md#手机访问tailscale-https)。本阶段优先对齐消息控制、编辑和“钢琴键”导航，必须用 `reverse-engineer-anything` 追踪原版并复用已有逻辑；Git、自动化和远程能力暂时不实现。范围与剩余差距集中记录在 [PARITY.md](../../projects/agents-workbench/PARITY.md)。
 

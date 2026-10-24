@@ -65,6 +65,7 @@
         <button type="button" id="jump-bottom" class="jump-bottom" aria-label="回到对话底部" hidden>↓ <span>回到底部</span></button>
         <section id="queue-panel" class="queue-panel" aria-label="待发送消息" hidden><div id="queue-heading" class="queue-heading"><strong>待发送 <span id="queue-count">0</span></strong><span id="queue-hint">本轮结束后依次发送</span></div><div id="queue-paused" class="queue-paused" role="status" hidden><span><span aria-hidden="true">Ⅱ</span> 因你中断，队列已暂停</span><button type="button" id="resume-queue" class="queue-resume"><span aria-hidden="true">▶</span> 继续</button></div><ol id="queue-list" class="queue-list"></ol><p id="queue-error" class="queue-error" role="status" hidden></p><button type="button" id="queue-retry" class="text-button" hidden>重新核对队列</button><button type="button" id="queue-more" class="text-button" hidden>加载更多待发送消息</button></section>
         <div id="requests" class="requests" aria-label="需要你处理"></div>
+        <span id="queue-reorder-status" class="sr-only" role="status"></span>
         <div id="session-config-error" class="session-config-error" role="alert" hidden><span id="session-error-text"></span><button type="button" id="session-retry" class="text-button">重试</button></div>
         <div id="queue-edit-status" class="queue-edit-status" role="status" hidden><span id="queue-edit-message"></span><button type="button" id="undo-queue-edit">撤销编辑</button><button type="button" id="check-queue-edit" hidden>核对结果</button></div>
         <div class="composer-with-files">

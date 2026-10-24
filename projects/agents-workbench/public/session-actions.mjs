@@ -1,4 +1,5 @@
 import { parseFileReferenceMessage } from './file-references.mjs';
+import { createQueueReorder } from './queue-reorder.mjs';
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -21,6 +22,10 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   const key = () => context().threadId || `project:${context().cwd}`;
   const endpoint = id => `/api/threads/${encodeURIComponent(id)}/queue`;
   const ready = () => context().connected && !context().busy && !context().loading && !context().archived;
+  const reorderable = () => ready() && !queueWriting && !queueLoading && !queueCursor && !queueError && queue.length > 1
+    && !context().submissionPending && queue.every(item => !uncertainFor().has(item.id) && (!item.status || item.status === 'queued'));
+  const queueReorder = createQueueReorder({ list: $('queue-list'), scroller: $('queue-panel'), canReorder: reorderable,
+    onReorder: reorderTo, announce: text => { $('queue-reorder-status').textContent = text; } });
 
   function saveMode() { try { if (mode) sessionStorage.setItem(`agents:mode:${key()}`, mode); else sessionStorage.removeItem(`agents:mode:${key()}`); } catch {} }
 
@@ -30,6 +35,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
 
   function syncControls() {
     const current = context();
+    queueReorder.sync();
     $('collaboration-mode').value = mode || 'inherit';
     $('collaboration-mode').disabled = !ready() || Boolean(current.turnId) || modesLoading || !modesLoaded || !modes.length;
     $('collaboration-mode').title = current.turnId ? '本轮结束后可切换模式' : mode === 'plan' ? '先讨论并制定计划' : '直接处理任务';
@@ -54,7 +60,8 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     }
     for (const button of $('queue-list').querySelectorAll('button')) {
       button.disabled = !ready() || queueWriting || button.dataset.blocked === 'true' || Boolean(current.submissionPending && button.dataset.submission === 'true')
-        || button.dataset.edit === 'true' && (current.queueEditingSupported !== true || current.canEditQueue === false || Boolean(current.submissionPending));
+        || button.dataset.edit === 'true' && (current.queueEditingSupported !== true || current.canEditQueue === false || Boolean(current.submissionPending))
+        || button.dataset.reorder === 'true' && !reorderable();
     }
     for (const button of document.querySelectorAll('.implement-plan')) button.disabled = !ready() || Boolean(current.turnId) || Boolean(current.submissionPending) || button.dataset.blocked === 'true';
   }
@@ -109,6 +116,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   }
 
   function renderQueue() {
+    queueReorder.cancel();
     const current = context();
     const uncertainItems = uncertainFor(current.threadId);
     $('queue-panel').hidden = !queue.length && !queueError;
@@ -121,6 +129,10 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     $('queue-more').textContent = queueLoading ? '正在读取…' : '加载更多待发送消息';
     $('queue-list').replaceChildren(...queue.map((item, index) => {
       const row = node('li', 'queued-message'); row.dataset.queueId = item.id;
+      const handle = queueButton('拖动排序；方向键上下移动', '⠿', () => {});
+      handle.classList.add('queue-drag-handle'); handle.dataset.reorder = 'true';
+      handle.setAttribute('aria-label', `调整第 ${index + 1} 条待发送消息的顺序`);
+      queueReorder.bind(row, handle); row.append(handle);
       const original = item.text || inputText(item.input), fileContext = parseFileReferenceMessage(original);
       const text = node('span', 'queued-message-text', (fileContext?.text ?? original) || fileContext?.files.map(file => file.name).join('、') || '附件消息');
       const attachments = (item.input || []).filter(input => input.type !== 'text').length + (fileContext?.files.length || 0);
@@ -132,10 +144,12 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       sendNow.dataset.submission = 'true';
       const edit = queueButton('编辑待发送消息', '✎', () => mutate(() => onEditQueue?.(item)), item.editable === false || blocked);
       edit.dataset.edit = 'true';
+      const up = queueButton('上移待发送消息', '↑', () => reorder(index, -1), index === 0);
+      const down = queueButton('下移待发送消息', '↓', () => reorder(index, 1), index === queue.length - 1);
+      up.dataset.reorder = down.dataset.reorder = 'true';
       actions.append(
         edit,
-        queueButton('上移待发送消息', '↑', () => reorder(index, -1), index === 0 || Boolean(queueCursor) || blocked),
-        queueButton('下移待发送消息', '↓', () => reorder(index, 1), index === queue.length - 1 || Boolean(queueCursor) || blocked),
+        up, down,
         sendNow,
         queueButton('删除待发送消息', '×', () => remove(item)),
       );
@@ -151,12 +165,24 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     queueController?.abort(); const controller = new AbortController(); queueController = controller;
     const version = ++queueVersion, rootVersion = generation;
     queueLoading = true; queueLoaded = true;
+    queueReorder.cancel(); syncControls();
     try {
-      const query = new URLSearchParams({ limit: '5' }); if (more) query.set('cursor', queueCursor);
-      const result = await api(`${endpoint(id)}?${query}`, { signal: controller.signal });
-      if (controller.signal.aborted || version !== queueVersion || rootVersion !== generation) return;
-      queue = more ? [...new Map([...queue, ...(result.data || [])].map(item => [item.id, item])).values()] : result.data || [];
-      queueCursor = result.nextCursor || null; queueError = '';
+      // Keep the already expanded window after a native update or local move.
+      // The server bounds each page to five messages.
+      const pageBudget = more ? 1 : Math.max(1, Math.ceil(queue.length / 5));
+      const data = [], cursors = new Set(); let cursor = more ? queueCursor : null;
+      for (let page = 0; page < pageBudget; page++) {
+        const query = new URLSearchParams({ limit: '5' }); if (cursor) query.set('cursor', cursor);
+        const result = await api(`${endpoint(id)}?${query}`, { signal: controller.signal });
+        if (controller.signal.aborted || version !== queueVersion || rootVersion !== generation) return;
+        data.push(...(result.data || []));
+        const nextCursor = result.nextCursor || null;
+        if (nextCursor && (nextCursor === cursor || cursors.has(nextCursor))) throw new Error('队列游标没有前进，请重新核对。');
+        cursor = nextCursor; cursors.add(cursor);
+        if (!cursor) break;
+      }
+      queue = more ? [...new Map([...queue, ...data].map(item => [item.id, item])).values()] : data;
+      queueCursor = cursor; queueError = '';
       if (!queueCursor) for (const itemId of uncertainFor(id)) if (!queue.some(item => item.id === itemId)) uncertainFor(id).delete(itemId);
     } catch (error) {
       if (controller.signal.aborted || version !== queueVersion || rootVersion !== generation) return;
@@ -188,9 +214,25 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   }
 
   function reorder(index, offset) {
+    if (index < 0 || index + offset < 0 || index + offset >= queue.length) return;
     const ids = queue.map(item => item.id); [ids[index], ids[index + offset]] = [ids[index + offset], ids[index]];
+    return reorderTo(ids);
+  }
+
+  async function reorderTo(ids) {
+    if (!reorderable() || ids.length !== queue.length || new Set(ids).size !== queue.length
+      || ids.some(id => !queue.some(item => item.id === id)) || ids.every((id, index) => id === queue[index].id)) return false;
     const id = context().threadId;
-    return mutate(() => api(`${endpoint(id)}/reorder`, { body: { queuedSubmissionIds: ids } }));
+    const focused = document.activeElement, restoreFocus = focused?.classList.contains('queue-drag-handle');
+    const movedId = focused?.parentElement?.dataset.queueId;
+    queue = ids.map(id => queue.find(item => item.id === id));
+    const result = await mutate(() => api(`${endpoint(id)}/reorder`, { body: { queuedSubmissionIds: ids } }));
+    if (context().threadId === id) {
+      $('queue-reorder-status').textContent = result ? '已更新待发送消息的顺序。' : '移动未确认，请核对队列。';
+      if (restoreFocus && document.activeElement === document.body) [...$('queue-list').children]
+        .find(row => row.dataset.queueId === movedId)?.querySelector('.queue-drag-handle')?.focus({ preventScroll: true });
+    }
+    return result;
   }
 
   function start(item) {
