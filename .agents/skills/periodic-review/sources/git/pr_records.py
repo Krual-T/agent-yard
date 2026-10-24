@@ -19,22 +19,25 @@ def read_pr_records(source, start, end):
              "time_basis": "PR activity and patchset creation time", "complete": False,
              "status": "partial", "limitations": [
                  "Only PRs in the configured repository; unsubmitted local changes are excluded.",
-                 "One target-to-source patch at the last version before the window end, all authors.",
+                 "One merge-base-to-source patch at the last version before the window end, all authors.",
                  "PR metadata is observed at collection time; later states are not historical states.",
                  "Binary bodies are excluded; missing text patches are reported as partial."]}
     result = {"records": [], "failures": [], "context_gaps": [], "scope": scope}
     deadline = time.monotonic() + 150
 
-    def yx(*args):
+    def request(*args):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError("pr_collection_budget_exhausted")
-        call = subprocess.run(["yx", "pr", *args, "--org", org, "--json"],
+        call = subprocess.run(["yx", *args, "--json"],
                               capture_output=True, text=True, timeout=min(30, remaining))
         if call.returncode:
             # CLI errors can contain private request data. Keep a controlled code.
             raise RuntimeError("yx_request_failed")
         return json.loads(call.stdout)
+
+    def yx(*args):
+        return request("pr", *args, "--org", org)
 
     def fail(code, pr=None):
         result["failures"].append({"code": code, **({"pr": pr} if pr is not None else {})})
@@ -87,9 +90,18 @@ def read_pr_records(source, start, end):
                 continue
             detail = yx("view", repo, str(number))
             diff = yx("diff", repo, str(number), "--from", base["id"], "--to", head["id"],
-                      "--patch", "--limit", "100000")
-            files, patches = diff.get("files", []), diff.get("patches", [])
+                      "--limit", "100000")
+            # yx pr diff --patch currently uses straight=true, which also shows
+            # reversals of target-only changes when the branches diverge.
+            compare = request("api", "get",
+                f"/oapi/v1/codeup/organizations/{org}/repositories/{repo}/compares",
+                "--query", f"from={base['commitId']}", "--query", f"to={head['commitId']}",
+                "--query", "straight=false")
+            files = diff.get("files", [])
+            patches = [{"path": item.get("newPath") or item["oldPath"], "patch": item["diff"]}
+                       for item in compare.get("diffs", []) if item.get("diff")]
             paths = {p["path"] for p in patches}
+            extra = sorted(paths - {f["path"] for f in files})
             missing = [f["path"] for f in files if not f.get("binary") and f["path"] not in paths
                        and (f.get("additions", 0) or f.get("deletions", 0))]
             by_path = {p["path"]: p["patch"].splitlines() for p in patches}
@@ -102,7 +114,9 @@ def read_pr_records(source, start, end):
                 deleted = sum(line.startswith("-") for line in lines[body_start:])
                 if added != file.get("additions", 0) or deleted != file.get("deletions", 0):
                     missing.append(file["path"])
-            complete = not diff.get("truncated") and not diff.get("warning") and not missing
+            complete = ("diffs" in compare and not compare.get("messages")
+                        and not diff.get("truncated") and not diff.get("warning")
+                        and not missing and not extra)
             if not complete:
                 fail("incomplete_pr_text_patch", number)
             known_state = row["state"] if _time(row["updatedAt"]) < end else None
@@ -113,11 +127,12 @@ def read_pr_records(source, start, end):
                         "observed_at": observed, "observed_state": row["state"],
                         "state_at_window_end": known_state,
                         "base_patchset": base, "source_patchset": head,
+                        "comparison": "merge_base_to_source",
                         "patch_complete": complete, "binary_payloads_included": False,
-                        "files": files, "missing_text_paths": missing}
+                        "files": files, "missing_text_paths": missing, "extra_text_paths": extra}
             lines = [json.dumps(metadata, ensure_ascii=False), "",
                      "PR description (participant statement, observed at collection time):",
-                     detail.get("description") or "", "", "Final target-to-source text diff:"]
+                     detail.get("description") or "", "", "Final merge-base-to-source text diff:"]
             for patch in patches:
                 lines.extend(["", f"diff --git a/{patch['path']} b/{patch['path']}", patch["patch"]])
             result["records"].append({

@@ -14,10 +14,11 @@ git.collection_mode 为 pull_requests 时，由 pr_records.py 使用本机已登
 yx pr list --org ORG --repo REPO --order-by updated_at --sort desc --page 1 --per-page 100 --json
 yx pr view REPO PR --org ORG --json
 yx pr patchsets REPO PR --org ORG --json
-yx pr diff REPO PR --org ORG --from BASE_VERSION --to SOURCE_VERSION --patch --json
+yx pr diff REPO PR --org ORG --from BASE_VERSION --to SOURCE_VERSION --limit 100000 --json
+yx api get /oapi/v1/codeup/organizations/ORG/repositories/REPO/compares --query from=TARGET_COMMIT --query to=SOURCE_COMMIT --query straight=false --json
 ```
 
-选择 end 前最后一个 source patchset 及对应 target patchset，读取完整目标到来源的文本差异。列表、标题和 diffstat 用于定位，不能代替 diff。diff 默认摘要上限200文件；采集器显式提高文件列表上限，并检查 truncated、warning 与缺少的文本 patch，异常记 partial。二进制只记录文件变化提示。
+选择 end 前最后一个 source patchset 及对应 target patchset，读取合并基线到 PR 源版本的完整文本差异。当前 yx 的 pr diff --patch 使用两端直接比较，分支分歧时会带入目标分支已有内容的反向变化；采集器通过 yx api get 显式指定 straight=false。列表、标题和 diffstat 用于定位，不能代替 diff。diff 默认摘要上限200文件；采集器显式提高文件列表上限，核对缺失和额外 patch 路径、增删行数、truncated 与 warning，异常记 partial。二进制只记录文件变化提示。
 
 记录 PR 链接、作者、源/目标分支、实际观察时间和版本。只有窗口 end 前已知的状态可写作该日状态；后续观察到的合并另注明时间。PR 说明属于参与者陈述，源码变化、测试结果、合入与部署分别表述。
 
