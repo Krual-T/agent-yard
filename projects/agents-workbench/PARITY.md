@@ -25,7 +25,7 @@
 
 ## 当前运行状态
 
-第四十四批只更新静态前端，刷新取得手机导航焦点修复；网页 Node 继续使用 PID127363，后台与桌面进程保持运行。正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一 Tailscale 网络。验收范围见[手机导航焦点](#手机导航焦点)。
+第四十五批只更新静态前端，刷新取得消息编辑发送规则和手机短屏布局修复；网页 Node 继续使用 PID127363，后台与桌面进程保持运行。正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一 Tailscale 网络。验收范围见[消息编辑发送规则与短屏布局](#消息编辑发送规则与短屏布局)，此前的导航焦点修复继续有效。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -100,7 +100,7 @@
 | 继续 | 中断后继续任务与恢复暂停队列各自的入口、状态和执行语义 | 第二十五批补齐空输入 Resume 与暂停队列 Resume；第三十二批补已有目标的独立暂停/继续，见下文 |
 | 引导 / Steer | 运行中补充要求的入口、按钮文案、发送时机、回执及历史呈现 | 已保存发送方式，补齐明确结束后的重新准备及 active-ID 变化后的单次重定向；覆盖主输入框和排队项，见下文 |
 | 完成后发送 / Follow-up | 原生排队、行内立即补充及本轮结束时的投递行为 | 默认 Queue、全局发送偏好与压缩恢复已补；第二十五批补暂停头和首项 Resume |
-| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、最近独立用户消息原位编辑及队列拖动；删除与编辑均接入应用Undo/Redo，主输入框文字历史已衔接，其他动作的全局撤销继续补齐 |
+| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、最近独立用户消息原位编辑及队列拖动；第四十五批补发送快捷键偏好和短屏编辑布局。删除与编辑均接入应用Undo/Redo，主输入框文字历史已衔接，其他动作的全局撤销继续补齐 |
 | “钢琴键”用户消息导航 | 位置和样式、悬停预览、点击跳转、当前可见消息标记、指针和键盘交互；与长历史加载及滚动定位协同 | 第二十一批已验收，包含连续历史窗口、拖动与快捷键，见下文 |
 
 本机包内的 `queued-message-list-73c57013ab0d.js`、`thread-user-message-navigation-rail-437a40862d27.js` 及其 app 适配组件是当前对照来源。队列组件包含中断暂停、Resume、失败恢复、编辑与重排回调；`Submit without interrupting the model` 是排队项 Steer 的提示，运行中调用 turn/steer，空闲时启动该排队项。导航组件通过 `IntersectionObserver` 跟踪可见消息，位置索引、预览、连续历史窗口和键盘定位的链路已核实。原版依据为安装包静态代码及只读协议探针，工作台的实际验收按批次分别记录。
@@ -540,6 +540,18 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 1,157 项[全量测试](/tmp/agents-round28-message-edit-5fAkRx/full-tests-release.log)通过。Chromium 实操覆盖桌面取消、完整附件、旧回答移除、主草稿、HTTP 回执丢失、失败刷新/重试、跨会话迟到回执，以及实际 390px/320px。手机首次缩窄后发送按钮被固定输入区覆盖，已补挂载与视口变化后的滚动定位，并避免未变重绘移动表单；修复后首次点击和连续编辑通过。[浏览器记录](/tmp/agents-round28-message-edit-5fAkRx/browser-checks.md)保留发现、过渡帧读数及截图超时；[RPC 审计](/tmp/agents-round28-message-edit-5fAkRx/rpc-audit-final.json)核实 7 次回退、8 次启动，额外启动为同标识明确失败重试。临时服务、数据和页面已回收，未请求真实模型或修改真实会话，共享 Node 未更新。
 
 当前仅覆盖有 text 输入的最近独立用户消息；含 Steer 的多用户输入回合、富文本/批注、纯图片无 text 输入及旧历史格式继续使用原生编辑。原版完整权限/附加上下文准备、消息级全局 Undo/Redo 及 Safari/WebKit 真机、主屏幕和软键盘仍待对齐；本批没有截图视觉签收。队列拖动见下一节。
+
+## 消息编辑发送规则与短屏布局
+
+第四十五批复用主输入框的发送策略，编辑消息遵循 Enter、Ctrl/⌘+Enter 和智能多行偏好，编辑器打开后的设置变化立即生效；智能模式读取编辑正文。触屏 Enter 换行，中文组合输入和已消费的按键事件不会触发提交。独立主草稿保留，原有回退、附件、回执与失败恢复流程继续沿用。
+
+手机短屏编辑时，原先独立 composer 挤占对话高度，发送按钮实际被覆盖。现为活动编辑保留高度，整个表单放得下时滚入表单，放不下时定位操作行；输入后重新定位。沿用已有 flex 滚动区与 scrollIntoView，参考 [MDN 滚动定位](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView)。
+
+原版 `user-message-58a6f09045c4.js` 的 Ct 读取 composerEnterBehavior，传给编辑器并在 layout effect 更新 enterBehavior；app-initial 的 min、U3t 同时保留供后续核实多用户输入回合。普通 ASAR 原样提取与 REA 静态分析分别保留在[契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/app-contract.md)。[Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/original-evidence.json) 为 `ev_fc52b092abe89a5c7c4e0d632635397018da9e3e986dc6ae34e804a90590dc56`，3个片段、3,646 AST节点、0解析失败、0 findings；graph coverage partial、semantic graph unknown。外部依赖未完整包含，未执行原版或观察原版手机运行。Steer 编辑资格保持原限制。
+
+1,402项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/full-tests-release.log)通过。Chromium 实操覆盖偏好即时切换、智能模式正文隔离、换行/取消/发送及刷新恢复；390×844、320×380和320×300下编辑正文与44px按钮均可见。最终用直接坐标点击发送，DOM与[RPC审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/browser-audit-final.json)确认7次回退、7次编辑启动，主草稿保留；另1次Stop用于复现短屏。错误日志为空，最终截图已查看。
+
+[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round45-edit-enter-pnmX56/browser-checks.md)保留首次坐标未发现遮挡、只定位按钮导致正文裁切、导航因排序变化选错会话及最终修正。隔离服务、临时根和验收页已清理，视口已恢复；没有调用真实模型或修改真实会话。本批仅更新静态前端，无需重启正式 Node。Safari真机、VoiceOver、主屏幕安装和实际软键盘仍待验收。
 
 ## 队列拖动排序
 

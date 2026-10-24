@@ -26,9 +26,11 @@ function harness(t, storage = new Map()) {
   const article = new Element('article'); article.connected = true;
   const actions = new Element('div'); article.append(actions);
   const view = { element: article, actions: { element: actions, hasText: true } }, calls = [], notices = [], histories = [];
+  let sendRule = event => event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
   let respond = async (path, options) => ({ clientUserMessageId: options?.body?.clientUserMessageId || calls.find(call => call.options?.body)?.options.body.clientUserMessageId,
     status: 'accepted', sentTurnId: 'new-turn', historyReverted: true });
   const editor = createMessageEditor({ $: () => recovery, context: () => current,
+    shouldSend: (event, text) => sendRule(event, text),
     storage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     api: async (path, options) => { calls.push({ path, options }); return respond(path, options); },
     onHistoryChanged: id => { histories.push(id); }, showNotice: text => notices.push(text) });
@@ -37,7 +39,8 @@ function harness(t, storage = new Map()) {
   const form = () => article.children.find(item => item.tag === 'form') || recovery.children.find(item => item.tag === 'form');
   const edit = text => { const input = form().children[0]; input.value = text; input.fire('input'); };
   return { editor, current, article, view, calls, notices, histories, storage, recovery, sync, form, edit,
-    begin() { view.editButton.fire('click'); }, submit: () => form().fire('submit'), respond: fn => { respond = fn; } };
+    begin() { view.editButton.fire('click'); }, submit: () => form().fire('submit'), respond: fn => { respond = fn; },
+    sendRule: fn => { sendRule = fn; } };
 }
 
 test('editing is inline, cancellation preserves conversation content, and IME Enter never sends', t => {
@@ -50,6 +53,35 @@ test('editing is inline, cancellation preserves conversation content, and IME En
   h.form().children[0].fire('keydown', { key: 'Escape' });
   assert.equal(h.editor.pending('thread'), false); assert.equal(h.calls.length, 0);
   assert.equal(h.current.state.turns.get('turn').items.get('item').content[0].text, 'original');
+});
+
+test('editing uses the shared send rule with its own text and follows preference changes while open', async t => {
+  const h = harness(t), seen = [], prevented = [];
+  h.begin(); h.edit('first line\nsecond line');
+  h.sendRule((event, text) => { seen.push({ key: event.key, text }); return Boolean(event.ctrlKey || event.metaKey); });
+  h.form().children[0].fire('keydown', { key: 'Enter', preventDefault: () => prevented.push('newline') });
+  assert.equal(h.calls.length, 0); assert.deepEqual(prevented, []);
+  assert.deepEqual(seen, [{ key: 'Enter', text: 'first line\nsecond line' }]);
+  h.sendRule(event => event.key === 'Enter' && !event.shiftKey);
+  h.form().children[0].fire('keydown', { key: 'Enter', shiftKey: true, preventDefault: () => prevented.push('shift') });
+  assert.equal(h.calls.length, 0); assert.deepEqual(prevented, []);
+  h.form().children[0].fire('keydown', { key: 'Enter', preventDefault: () => prevented.push('send') });
+  await settle(); assert.equal(h.calls.length, 1); assert.deepEqual(prevented, ['send']);
+  assert.equal(h.calls[0].options.body.text, 'first line\nsecond line');
+});
+
+test('modified Enter cannot send during composition or after a nested handler consumed the key', async t => {
+  const h = harness(t); let checks = 0;
+  h.begin(); h.edit('中文编辑'); h.sendRule(() => { checks++; return true; });
+  const input = h.form().children[0], enter = { key: 'Enter', ctrlKey: true };
+  input.fire('compositionstart');
+  input.fire('keydown', enter); input.fire('keydown', { key: 'Escape' });
+  assert.equal(h.editor.pending('thread'), true);
+  input.fire('compositionend');
+  for (const detail of [{ isComposing: true }, { keyCode: 229 }, { defaultPrevented: true }]) input.fire('keydown', { ...enter, ...detail });
+  assert.equal(checks, 0); assert.equal(h.calls.length, 0);
+  input.fire('keydown', enter); await settle();
+  assert.equal(checks, 1); assert.equal(h.calls.length, 1);
 });
 
 test('receipt acceptance only closes its own editor and refreshes its own transcript', async t => {
