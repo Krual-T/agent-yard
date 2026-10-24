@@ -257,6 +257,86 @@ test('unknown Stop reads only its selected conversation, keeps a retryable check
   assert.equal(target.turns.get('running').status, 'interrupted');
 });
 
+test('task Stop pauses a goal, reflects native turns and preserves its independent draft', async () => {
+  const h = await runningComposer();
+  h.context.status.taskStopSupported = true;
+  h.context.state.goal = { threadId: h.context.state.id, status: 'active' };
+  h.edit('task draft');
+  h.context.respond = async () => ({ taskStop: true, interruptedTurnIds: ['running'], goal: { threadId: h.context.state.id, status: 'paused' }, goalEventCursor: 5, warnings: [] });
+  await h.context.interrupt();
+  assert.equal(h.calls[0].path, '/api/threads/running-chat/stop');
+  assert.equal(h.context.state.goal.status, 'paused'); assert.equal(h.context.state.turns.get('running').status, 'interrupted');
+  assert.equal(h.$('stop').hidden, true); assert.equal(h.$('prompt').value, 'task draft');
+});
+
+test('an active goal between turns retains Stop and its Escape confirmation without offering Resume', async () => {
+  const h = await stoppedComposer(); h.context.status.taskStopSupported = true;
+  h.context.state.goal = { threadId: 'thread', status: 'active' }; h.context.updateControls();
+  assert.equal(h.$('stop').hidden, false); assert.notEqual(h.$('send').attributes.get('aria-label'), '继续任务');
+  h.windowListeners.get('keydown')(escapeEvent()); assert.equal(h.$('stop-shortcut').hidden, false);
+  h.context.respond = async () => ({ taskStop: true, interruptedTurnIds: [], goal: { threadId: 'thread', status: 'paused' }, goalEventCursor: 1, warnings: [] });
+  await h.context.interrupt();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls[0].body)), {});
+  assert.equal(h.context.state.turns.get('stopped').status, 'interrupted'); assert.equal(h.$('stop').hidden, true);
+});
+
+test('unknown task Stop keeps its gate until the goal read succeeds and checking never repeats Stop', async () => {
+  const h = await runningComposer(); h.context.status.taskStopSupported = true;
+  h.context.state.goal = { threadId: h.context.state.id, status: 'active' }; h.context.state.goalKnown = true;
+  h.context.respond = async () => { throw Object.assign(new Error('lost task receipt'), { uncertain: true }); };
+  h.context.readCurrent = async () => {
+    h.context.state.goalReadError = 'goal read unavailable';
+    applyEvent(h.context.state, { method: 'turn/completed', params: { threadId: h.context.state.id, turn: { id: 'running', status: 'interrupted', items: [] } } });
+    h.context.updateControls(); return true;
+  };
+  h.edit('kept'); await h.context.interrupt();
+  assert.equal(h.context.interruptions.size, 1); assert.equal(h.$('stop-pending').hidden, false);
+  assert.match(h.$('stop-pending-message').textContent, /goal read unavailable/);
+  h.context.readCurrent = async () => {
+    applyEvent(h.context.state, { method: 'thread/goal/updated', seq: 4, params: { threadId: h.context.state.id, goal: { threadId: h.context.state.id, status: 'paused' } } });
+    h.context.updateControls(); return true;
+  };
+  await h.context.checkInterrupt();
+  assert.equal(h.context.interruptions.size, 0); assert.equal(h.$('stop-pending').hidden, true);
+  assert.equal(h.$('prompt').value, 'kept'); assert.equal(h.calls.length, 1);
+});
+
+test('partial task Stop leaves the active goal stoppable and surfaces its pause warning', async () => {
+  const h = await runningComposer(); h.context.status.taskStopSupported = true;
+  h.context.respond = async () => ({ taskStop: true, interruptedTurnIds: ['running'], goal: { threadId: h.context.state.id, status: 'active' },
+    goalEventCursor: 2, warnings: ['任务目标暂停未确认'] });
+  await h.context.interrupt();
+  assert.equal(h.$('stop').hidden, false); assert.equal(h.$('stop').disabled, false);
+  assert.match(h.notices.at(-1), /未全部确认/);
+});
+
+test('a stopped turn with an unreadable goal retains the check action and draft until a read confirms the goal', async () => {
+  const h = await runningComposer(); h.context.status.taskStopSupported = true;
+  h.context.state.goal = null; h.context.state.goalKnown = true;
+  h.edit('keep after partial stop');
+  h.context.respond = async () => ({ taskStop: true, interruptedTurnIds: ['running'], warnings: ['任务目标暂停未确认：read unavailable'] });
+  h.context.readCurrent = async () => { h.context.state.goalReadError = 'read unavailable'; h.context.updateControls(); return true; };
+  await h.context.interrupt();
+  assert.equal(h.context.state.turns.get('running').status, 'interrupted');
+  assert.equal(h.$('stop-pending').hidden, false); assert.equal(h.$('send').disabled, true);
+  assert.match(h.$('stop-pending-message').textContent, /read unavailable/);
+  h.context.readCurrent = async () => {
+    applyEvent(h.context.state, { method: 'thread/goal/updated', seq: 4, params: { threadId: h.context.state.id, goal: null } });
+    return true;
+  };
+  await h.context.checkInterrupt();
+  assert.equal(h.$('stop-pending').hidden, true); assert.equal(h.$('send').disabled, false);
+  assert.equal(h.$('prompt').value, 'keep after partial stop'); assert.equal(h.calls.length, 1);
+});
+
+test('a malformed task Stop receipt remains unknown without projecting an interruption', async () => {
+  const h = await runningComposer(); h.context.status.taskStopSupported = true;
+  h.context.respond = async () => ({});
+  await h.context.interrupt();
+  assert.equal(h.context.state.turns.get('running').status, 'inProgress');
+  assert.equal(h.$('stop-pending').hidden, false); assert.equal(h.calls.length, 1);
+});
+
 test('late unknown Stop never reads or shows errors over another conversation', async () => {
   const h = await runningComposer('old'), receipt = deferred();
   h.context.respond = () => receipt.promise;

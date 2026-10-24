@@ -145,7 +145,7 @@ export class CodexConnection extends EventEmitter {
     return this.requestWithCursor(method, params, options).then(reply => reply.result);
   }
 
-  requestWithCursor(method, params, { mutating = false } = {}) {
+  requestWithCursor(method, params, { mutating = false, timeoutMs = this.timeout } = {}) {
     if (this.socket?.readyState !== WebSocket.OPEN) {
       return Promise.reject(new RpcError('尚未连接现有 Codex。', { status: 503 }));
     }
@@ -156,7 +156,7 @@ export class CodexConnection extends EventEmitter {
         reject(new RpcError(mutating ? '请求结果待确认，请重新读取会话后核对，避免重复发送。' : 'Codex 响应超时，请重试读取。', {
           code: 'TIMEOUT', status: 504, uncertain: mutating,
         }));
-      }, this.timeout);
+      }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer, mutating });
       try {
         this.socket.send(JSON.stringify({ id, method, params }), error => {

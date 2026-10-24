@@ -421,6 +421,7 @@ async function refreshStatus() {
 
 function canResumeTask() {
   return Boolean(state && !activeTurn(state) && state.thread?.status?.type !== 'active'
+    && state.goal?.status !== 'active'
     && !queueEditor?.submission(selectedId) && !state.thread?.archived && canResumeTurn(state.turns.get(state.order.at(-1))));
 }
 
@@ -433,7 +434,8 @@ function updateControls() {
   if (state) submissions?.observeState(state);
   const active = state && activeTurn(state);
   const stopping = pendingInterrupt();
-  if (stopConfirmation && (stopConfirmation.target !== state || stopConfirmation.turnId !== active?.id
+  const stoppable = Boolean(active || status.taskStopSupported === true && state?.goal?.status === 'active');
+  if (stopConfirmation && (stopConfirmation.target !== state || stopConfirmation.turnId !== (active?.id ?? null) || !stoppable
     || loading || busy || stopping || !status.connected || !streamConnected || managementViewOpen())) clearStopConfirmation();
   const stopArmed = Boolean(stopConfirmation);
   const pendingSubmission = submissions?.pending(selectedId);
@@ -449,7 +451,7 @@ function updateControls() {
   $('send').setAttribute('aria-busy', String(resume && pendingSubmission?.phase === 'sending'));
   $('send').title = resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : '';
   $('send-icon').textContent = resume ? pendingSubmission?.phase === 'sending' ? '…' : '▶' : active ? '↳' : '↑';
-  $('stop').hidden = !active && !stopping;
+  $('stop').hidden = !stoppable && !stopping;
   $('stop').disabled = !ready;
   $('stop').setAttribute('aria-label', stopping?.phase === 'sending' ? '正在停止任务' : '停止当前任务');
   $('stop').setAttribute('aria-busy', String(stopping?.phase === 'sending'));
@@ -492,7 +494,7 @@ function updateControls() {
   $('session-error-text').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。请重试后发送。` : '';
   $('session-retry').disabled = busy;
   const waiting = state?.thread?.status?.activeFlags?.some(flag => flag === 'waitingOnApproval' || flag === 'waitingOnUserInput');
-  $('turn-state').textContent = stopping?.phase === 'sending' ? '正在停止' : loading ? '同步中' : state?.requests.size || waiting ? '等待你处理' : active ? '正在执行' : '';
+  $('turn-state').textContent = stopping?.phase === 'sending' ? '正在停止' : loading ? '同步中' : state?.requests.size || waiting ? '等待你处理' : active ? '正在执行' : state?.goal?.status === 'active' ? '目标运行中' : '';
   $('turn-state').classList.toggle('running', Boolean(active && !state?.requests.size));
   for (const requestNode of requestNodes.values()) {
     for (const button of requestNode.querySelectorAll('button')) button.disabled = !ready || requestNode.dataset.busy === 'true' || requestNode.dataset.uncertain === 'true';
@@ -1122,7 +1124,8 @@ function stopHistoryRefresh(abortRead = false) {
 }
 
 function syncHistoryRefresh() {
-  const eligible = () => !managementViewOpen() && status.connected && streamConnected && !document.hidden && state?.liveUpdates === false && state?.thread?.status?.type === 'active';
+  const eligible = () => !managementViewOpen() && status.connected && streamConnected && !document.hidden && state?.liveUpdates === false
+    && (state?.thread?.status?.type === 'active' || state?.goal?.status === 'active');
   if (!eligible()) { stopHistoryRefresh(true); return; }
   if (historyTimer !== null || loading || backgroundReading || busy || interruptions.has(selectedId) || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy)) return;
   const target = state;
@@ -1732,7 +1735,9 @@ async function send(event) {
 function pendingInterrupt(id = selectedId) {
   const pending = interruptions.get(id);
   const turn = state?.id === id && state.turns.get(pending?.turnId);
-  if (pending?.phase === 'unknown' && turn && !isRunning(turn.status)) {
+  const terminal = pending?.taskStop ? state?.id === id && state.goalKnown && !state.goalReadError
+    && state.goal?.status !== 'active' && !activeTurn(state) : turn && !isRunning(turn.status);
+  if (pending?.phase === 'unknown' && terminal) {
     interruptions.delete(id);
     return null;
   }
@@ -1754,15 +1759,15 @@ function handleStopEscape(event) {
     clearStopConfirmation(); updateControls(); return false;
   }
   const turn = state && activeTurn(state);
-  if (!turn || busy || loading || pendingInterrupt() || !status.connected || !streamConnected) return false;
+  if ((!turn && !(status.taskStopSupported === true && state?.goal?.status === 'active')) || busy || loading || pendingInterrupt() || !status.connected || !streamConnected) return false;
   event.preventDefault(); event.stopImmediatePropagation();
   if (event.repeat) return true;
-  if (stopConfirmation?.target === state && stopConfirmation.turnId === turn.id) {
+  if (stopConfirmation?.target === state && stopConfirmation.turnId === (turn?.id ?? null)) {
     interrupt();
     $('prompt').focus({ preventScroll: true });
   } else {
     clearStopConfirmation();
-    stopConfirmation = { target: state, turnId: turn.id };
+    stopConfirmation = { target: state, turnId: turn?.id ?? null };
     stopConfirmationTimer = setTimeout(() => { clearStopConfirmation(); updateControls(); }, 2000);
     updateControls();
   }
@@ -1782,9 +1787,14 @@ async function checkInterrupt() {
   pending.checking = true; updateControls();
   try {
     const success = await readCurrent();
+    if (success && state === target && pending.taskStop && (!target.goalKnown || target.goalReadError)) {
+      pending.error = `停止结果待确认：${target.goalReadError || '任务目标状态尚未读取'}。请再次核对。`;
+      return;
+    }
     if (success && state === target && (!interruptions.has(target.id) || interruptions.get(target.id) === pending)) {
       interruptions.delete(target.id);
-      showNotice(activeTurn(target)?.id === pending.turnId ? '任务仍在运行，可以再次停止。' : '');
+      showNotice(pending.taskStop ? activeTurn(target) || target.goal?.status === 'active' ? '任务仍在运行，可以再次停止。' : ''
+        : activeTurn(target)?.id === pending.turnId ? '任务仍在运行，可以再次停止。' : '');
     }
   } finally { pending.checking = false; updateControls(); }
 }
@@ -1792,25 +1802,49 @@ async function checkInterrupt() {
 async function interrupt() {
   const target = state;
   const turn = target && activeTurn(target);
-  if (!turn || busy || loading || pendingInterrupt(target.id) || !status.connected || !streamConnected) return;
-  const pending = { turnId: turn.id, phase: 'sending' };
+  const taskStop = status.taskStopSupported === true;
+  if ((!turn && !(taskStop && target?.goal?.status === 'active')) || busy || loading || pendingInterrupt(target.id) || !status.connected || !streamConnected) return;
+  const pending = { turnId: turn?.id ?? null, taskStop, phase: 'sending' };
   interruptions.set(target.id, pending);
   clearStopConfirmation();
   stopHistoryRefresh(true);
   updateControls();
   try {
     const settingsRevision = target.settingsRevision;
-    const result = await api(`/api/threads/${encodeURIComponent(target.id)}/interrupt`, { body: { turnId: turn.id } });
+    const result = await api(`/api/threads/${encodeURIComponent(target.id)}/${taskStop ? 'stop' : 'interrupt'}`, { body: { ...(turn ? { turnId: turn.id } : {}) } });
+    if (taskStop && (result.taskStop !== true || !Array.isArray(result.interruptedTurnIds) || result.interruptedTurnIds.some(id => typeof id !== 'string' || !id)
+      || !Array.isArray(result.warnings) || result.warnings.some(message => typeof message !== 'string'))) {
+      throw Object.assign(new Error('停止回执不完整'), { uncertain: true });
+    }
     target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
     // A receipt can precede the terminal event. Only the captured turn changes;
     // a newer turn or a completion that already arrived keeps its own status.
     for (const current of new Set([target, state?.id === target.id ? state : null,
-      state?.id === target.id ? historyView : null])) if (current) applyInterruptReceipt(current, turn.id);
+      state?.id === target.id ? historyView : null])) if (current) {
+      if (taskStop) {
+        const observed = result.observedTurn;
+        if (observed && !isRunning(observed.status) && isRunning(current.turns.get(observed.id)?.status)) {
+          applyEvent(current, { method: 'turn/completed', params: { threadId: target.id, turn: observed } });
+        }
+        if (Object.hasOwn(result, 'goal')) applyEvent(current, { method: 'thread/goal/updated', seq: result.goalEventCursor, params: { threadId: target.id, goal: result.goal } });
+        for (const id of result.interruptedTurnIds) applyInterruptReceipt(current, id);
+      } else applyInterruptReceipt(current, turn.id);
+    }
     interruptions.delete(target.id);
     if (state?.id === target.id) { state.liveUpdates = true; scheduleRender(true); }
     sessionActions?.afterSubmission(target.id);
     queueListRefresh();
+    if (taskStop && state?.id === target.id) {
+      if (result.warnings.length) showNotice(`停止未全部确认：${result.warnings.join('；')}`);
+      const refreshed = await readCurrent();
+      if (state === target && result.warnings.length && (!target.goalKnown || target.goalReadError
+        || !Object.hasOwn(result, 'goal') && !refreshed)) {
+        pending.phase = 'unknown';
+        pending.error = `停止结果待确认：${target.goalReadError || result.warnings.join('；')}。请核对任务状态。`;
+        interruptions.set(target.id, pending);
+      }
+    }
   }
   catch (error) {
     if (error.uncertain) {
@@ -1826,7 +1860,7 @@ async function interrupt() {
 async function resumeTask(queuedItem) {
   const target = state;
   if (!target || busy || loading || !status.connected || !streamConnected || status.resumeSupported !== true
-    || activeTurn(target) || interruptions.has(target.id) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id) || messageEditor?.pending(target.id)) return;
+    || activeTurn(target) || target.goal?.status === 'active' || interruptions.has(target.id) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id) || messageEditor?.pending(target.id)) return;
   if (!queuedItem && (!canResumeTask() || !emptyComposer())) return;
   const lastTurnId = target.order.at(-1);
   const mode = sessionActions?.submission().mode;

@@ -45,6 +45,8 @@
 
 第三十批补齐两次 Esc 停止、边界优先、每会话停止在途状态及未知结果只读核对；手机停止按钮为 44×44。成功回执精确更新目标回合，保留已完成状态、新回合、草稿与队列。1,184 项全量测试通过，桌面/390px/320px Chromium 覆盖停止与恢复；最后一项旧错误提示清理由回归测试覆盖。复用现有 interrupt 后端，静态前端随本地 main 更新，共享 Node 保持运行。耐久任务、任务目标与后代/REPL 停止链路继续补齐。
 
+第三十一批扩展本机用户 Stop：先尝试暂停活动目标，再中断父回合，并在后台清理后代；两回合间的活动目标也可停止。目标暂停失败仍停止回合，目标读取失败保留只读核对入口，草稿和队列继续保留。1,208 项全量测试及桌面/390px/320px Chromium 实操通过。新增 stop 接口、目标快照和后代清理需要 Node 更新；共享旧 Node 保持运行，新前端按能力字段继续使用原 interrupt。原宿主 Node REPL 清理和目标管理/恢复仍有差距，耐久远程宿主属于本阶段非目标。
+
 ## 当前顺序
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
@@ -64,7 +66,7 @@
 | 场景 | 原版对照与验收要求 | 当前状态 |
 | --- | --- | --- |
 | 普通发送 | 输入框、按钮、快捷键与中文输入法；发送回执、草稿和附件恢复；运行态切换 | 已补每会话防重、刷新恢复及按 clientUserMessageId 只读核对；第二十四批补明确 inactive 与压缩恢复 |
-| 中断 | 停止入口、键盘边界、请求在途及结束状态；中断后队列与草稿的保留 | 第三十批补齐两次 Esc、每会话在途、精确回合成功呈现及未知结果核对；耐久任务、目标与后代/REPL 停止链路待补 |
+| 中断 | 停止入口、键盘边界、请求在途及结束状态；中断后队列与草稿的保留 | 第三十批补键盘与恢复，第三十一批补活动目标暂停和后台后代清理；原宿主 Node REPL 清理仍有差距，详见下文 |
 | 继续 | 中断后继续任务与恢复暂停队列各自的入口、状态和执行语义 | 第二十五批补齐空输入 Resume 与暂停队列 Resume，覆盖最新回合、原生临时失败及首项快照核实，见下文 |
 | 引导 / Steer | 运行中补充要求的入口、按钮文案、发送时机、回执及历史呈现 | 已保存发送方式，补齐明确结束后的重新准备及 active-ID 变化后的单次重定向；覆盖主输入框和排队项，见下文 |
 | 完成后发送 / Follow-up | 原生排队、行内立即补充及本轮结束时的投递行为 | 默认 Queue、全局发送偏好与压缩恢复已补；第二十五批补暂停头和首项 Resume |
@@ -385,7 +387,7 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 第二十七批沿用原版 A9t / Dun：原生明确拒绝并给出当前活动回合 ID 后，使用原消息标识、正文、文件和图片重定向一次；主输入框和排队项共用此链路。原版支持两种 mismatch 文案，本机隔离原生验证确认实际错误码为 -32600。第二次 mismatch 作为明确失败保留草稿，第二次 no-active 或 compact 沿用既有恢复；超时、断连和不完整回执继续保留待确认。
 
-浏览器只接受关联原回合及精确 clientUserMessageId 的重定向回执，确认后保留发送期间的新草稿，并读取所选对话的现有快照。切走后保留当前会话。原队列项重定向前及确认删除前均核对完整输入和标识，其他客户端编辑或移除时停止后续写；结果未知时保留原项。Stop 沿用指定目标，重定向仅用于 Steer。
+浏览器只接受关联原回合及精确 clientUserMessageId 的重定向回执，确认后保留发送期间的新草稿，并读取所选对话的现有快照。切走后保留当前会话。原队列项重定向前及确认删除前均核对完整输入和标识，其他客户端编辑或移除时停止后续写；结果未知时保留原项。本批 Stop 沿用指定目标；第三十一批另为用户 Stop 补齐原版单次重定向，原 interrupt 接口继续保留指定目标语义。
 
 原版来源为本机 initial 成员的 A9t（UTF-16 2444830 起）、Dun（2707214–2710896）及 kun（2711009–2711184），[精确片段](/tmp/agents-round27-steer-e2SSyg/app-source-excerpts.json)与[契约](/tmp/agents-round27-steer-e2SSyg/app-contract.md)保留来源和适配。完整 ASAR 的选中成员分析耗尽 REA worker heap，[原始 Evidence](/tmp/agents-round27-steer-e2SSyg/rea-evidence.json)保留该限制；随后原样提取三个函数做 REA 定点分析，1 个文件、1,021 个 AST 节点、0 解析失败，[片段 Evidence](/tmp/agents-round27-steer-e2SSyg/rea-fragments.json)为 `ev_77f3e4132e96fd27b05a1ffb00dd6cd574bebe269f1ac7a4abc8752747684016`。片段分析与普通只读提取分别记录，跨成员调用和原版运行行为仍未验证。[原生隔离实验](/tmp/agents-round27-steer-e2SSyg/native-probe.json)使用独立目录及本地模拟 Responses provider，确认同一消息标识只出现一条原生用户消息；未请求真实模型或修改真实用户会话。
 
@@ -435,7 +437,23 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 [浏览器记录](/tmp/agents-round30-stop-xXNlcW/browser-checks.md)保留首次未知结果夹具仍返回 HTTP 200 的错误及第二组 502 修订。两组审计共六次指定目标 turn/interrupt，核对前后均无新增执行或队列修改 RPC，见 [第一组](/tmp/agents-round30-stop-xXNlcW/rpc-audit.json)与[第二组](/tmp/agents-round30-stop-xXNlcW/rpc-audit-second.json)。未请求真实模型或修改真实用户会话，隔离服务、数据及页面已回收，视口已复原。共享 Node 保持运行。
 
-原版 Pun/R9t 的耐久任务 thread/stop、活动目标暂停、后代与 REPL 清理属于更广停止链路，本批继续使用指定回合的 turn/interrupt，这些部分仍待补齐。截图此前超时，本批无截图视觉签收；Safari/WebKit 真机、主屏幕和真实软键盘仍待验收。
+第三十批继续使用指定回合的 turn/interrupt；下批扩展的活动目标暂停及后代清理见下一节。截图此前超时，本批无截图视觉签收；Safari/WebKit 真机、主屏幕和真实软键盘仍待验收。
+
+## 活动目标与后台子任务的停止
+
+第三十一批把用户 Stop 与精确回合 interrupt 分开。支持 taskStopSupported 的服务使用新 stop 接口：读取活动目标并尝试暂停，等待预算沿用原版 500ms；即使暂停失败也继续中断父回合，回执保留未确认说明。读取最新回合后，已经结束时清理后台终端并保留完成状态。原生明确 active-ID mismatch 最多重定向一次，未知结果不重发；原 interrupt 接口仍只操作指定回合。
+
+父请求成功或失败后，均在原连接后台清理后代。同根在途清理去重，先处理已知活动后代，再按 ancestorThreadId 翻页发现各层未归档及归档后代。已知后代中断后暂停活动目标，两回合之间则清理终端并暂停目标；新发现后代仅中断其当前回合，沿用原版链路。单个失败不拦其他后代，尝试写入后不因未知回执重复写，不续接子任务。
+
+目标快照和通知使用独立 cursor，避免回合分页覆盖新目标。两回合间目标 active 时仍显示 Stop、支持两次 Esc，隐藏 Resume。草稿、附件和队列保留。未知结果同时核对回合与目标；目标读取失败保留核对入口与提交限制。成功中断后目标仍未确认时也保留该入口；确认目标仍 active 后可明确再次停止，核对本身不重复写入。待确认记录仍只在当前页面内存。
+
+原版依据是 app-initial 的 interruptConversation / interruptConversationSelf、R9t / z9t 和 Pun。[原样提取说明](/tmp/agents-round31-task-stop-AXTe37/extraction.json)、[契约](/tmp/agents-round31-task-stop-AXTe37/app-contract.md)及 [REA Evidence](/tmp/agents-round31-task-stop-AXTe37/evidence.json)分别记录。Evidence 为 `ev_97688c90ea7333c0cde788c0f1b96d023532345badb2f559191617b7944b4a00`，三组片段、1,269 AST 节点、0 解析失败；manager 仅加惰性 class 外壳，方法正文不变。外部依赖、完整 App 和原版桌面 UI 未执行。
+
+[隔离原生实验](/tmp/agents-round31-task-stop-AXTe37/native-probe.json)使用独立 CODEX_HOME、工作目录及本机模拟 provider，确认目标暂停后回合仍 inProgress，中断后为 interrupted 且目标保持 paused，空闲后台终端清理成功。本机 thread/stop 返回 -32600 unknown variant。没有创建原生子 Agent；后代行为以 fake 协议与工作台实操覆盖，未请求真实模型或修改用户会话。
+
+1,208 项[最终全量测试](/tmp/agents-round31-task-stop-AXTe37/full-tests-final-review.log)通过。Chromium 覆盖桌面父/子/孙停止及无关回合保留、390px 两回合间目标与部分失败、320px 回执未知和目标读取失败后的只读恢复，草稿与队列保持、无横向溢出，Stop 实测 44×44。审查补出的“成功中断后目标读取失败丢失核对入口”先由测试复现，再修复并在第二组 320px 页面验收；最终已知子任务目标暂停补充由定向和全量覆盖，未再执行浏览器。
+
+[浏览器记录](/tmp/agents-round31-task-stop-AXTe37/browser-checks.md)保留工具视口操作修正、验证范围和回收结果。两组 RPC 审计合计五次目标暂停尝试、六次回合中断、一次后台终端清理；其中两次目标暂停明确拒绝，核对没有新增停止写入。隔离服务、目录与页面均已回收，视口已恢复，页面错误日志为空。共享 Node 未重启；新增后端行为需服务更新，旧服务继续原回合停止。原宿主 Node REPL 清理、更完整的目标管理/恢复仍待补齐；耐久远程宿主属于本阶段非目标。本批无截图视觉签收，Safari/WebKit 真机、主屏幕安装及真实软键盘仍待验收。
 
 ## 后续页面顺序
 

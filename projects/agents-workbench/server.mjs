@@ -16,6 +16,7 @@ import { parseFileReferenceMessage } from './public/file-references.mjs';
 import { canResumeTurn, isRunning } from './public/state.mjs';
 import { queuedDraft } from './public/queued-draft.mjs';
 import { messageEditInput } from './public/message-edit-input.mjs';
+import { activeTurnMismatch, readTaskGoal, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -206,6 +207,7 @@ export async function createWorkbench({
   // These observations belong to one live connection; finished history is never replayed.
   const completionCandidates = new Map();
   const completionChildren = new Map();
+  const descendantStops = new Map();
   const completionRequests = new Map();
   const completionActivity = new Map();
   let writes = Promise.resolve();
@@ -320,7 +322,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -366,6 +368,17 @@ export async function createWorkbench({
 
   function completionInactive(status) {
     return status === 'idle' || status === 'notLoaded';
+  }
+
+  function cleanStoppedDescendants(id, socket) {
+    if (closing || connection.socket !== socket || !connection.connected || descendantStops.has(id)) return;
+    const known = [...completionChildren].filter(([child]) => child !== id && completionDescendant(child, id))
+      .map(([child, entry]) => ({ id: child, status: { type: entry.status } }));
+    const warn = (childId, cause) => console.warn('停止子任务未确认', { threadId: id, childId, error: cause.message });
+    const task = Promise.resolve().then(() => {
+      if (!closing && connection.socket === socket && connection.connected) return stopTaskDescendants(connection, id, known, warn);
+    }).catch(cause => warn(null, cause)).finally(() => { if (descendantStops.get(id) === task) descendantStops.delete(id); });
+    descendantStops.set(id, task);
   }
 
   function invalidateCompletion(id) {
@@ -1591,9 +1604,8 @@ export async function createWorkbench({
         if (!(cause instanceof RpcError) || cause.uncertain || cause.code !== -32600) throw cause;
         // Codex App's A9t/Dun recover these two native mismatch messages once.
         // A transport failure or an incomplete receipt never permits replay.
-        const actual = cause.message.match(/expected active turn id `?[^`\s]+`? but found `?([^`\s]+)`?/)?.[1]
-          ?? cause.message.match(/ExpectedTurnMismatch\s*\{[^}]*actual:\s*"([^"]+)"/)?.[1];
-        if (!actual || actual === body.turnId || actual.length > 128 || /[\x00-\x1f\x7f]/.test(actual)) throw cause;
+        const actual = activeTurnMismatch(cause, body.turnId);
+        if (!actual) throw cause;
         submissionConnection(socket);
         if (queued) {
           const current = await findQueuedSubmission(id, queued.id);
@@ -1653,6 +1665,8 @@ export async function createWorkbench({
     const historyRevision = `${historyInstance}:${historyRevisions.get(id) || 0}`;
     const activity = completionActivity.get(id) || 0;
     const { thread, ...receipt } = await readCurrentThread(id, { withReadState: true });
+    const goalState = cursor ? {} : await readTaskGoal(connection, id).then(result => ({ ...result, goalReadError: '' }),
+      cause => ({ goalReadError: cause.message }));
     if (observe) opened.add(id);
     const liveUpdates = resumed.get(id)?.liveUpdates === true;
     let page;
@@ -1664,7 +1678,7 @@ export async function createWorkbench({
       // A live empty thread has no persisted rollout before its first user input.
       if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
       return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
-        ...receipt, eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
+        ...receipt, ...goalState, eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
     }
     if (!cursor && observe && socket === connection.socket && connection.connected && activity === (completionActivity.get(id) || 0) &&
         page.result.data[0]?.status === 'inProgress') observeRunningTurn(id, page.result.data[0].id);
@@ -1673,7 +1687,7 @@ export async function createWorkbench({
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
     }));
     return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
-      ...receipt, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
+      ...receipt, ...goalState, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
   }
 
   async function listThreads(cwd, cursor, limit = 50, { search = '', archived = false, sort = 'updated_at' } = {}) {
@@ -2451,7 +2465,7 @@ export async function createWorkbench({
         if (params.has('cursor') && (!cursor || cursor.length > 8192 || /[\x00-\x1f\x7f]/.test(cursor))) throw error('发送记录游标无效。');
         return json(200, await submissionPage(submission[1], clientUserMessageId, cursor, params.get('kind') === 'resume'));
       }
-      const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
+      const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|stop|items|items\/([^/]+)\/output))?$/.exec(path);
       if (match) {
         const [, id, action, itemId] = match;
         if (!action && method === 'GET') return json(200, await snapshot(id, url.searchParams.get('cursor')));
@@ -2475,20 +2489,25 @@ export async function createWorkbench({
           } while (cursor);
           throw error('未找到该工具输出。', 404);
         }
-        if (method === 'POST' && ['turns', 'steer', 'interrupt'].includes(action)) {
-          const body = actionBody(await readJson(request, action === 'interrupt' ? JSON_LIMIT : IMAGE_JSON_LIMIT),
+        if (method === 'POST' && ['turns', 'steer', 'interrupt', 'stop'].includes(action)) {
+          const body = actionBody(await readJson(request, ['interrupt', 'stop'].includes(action) ? JSON_LIMIT : IMAGE_JSON_LIMIT),
             action === 'turns' ? ['text', 'images', 'files', 'clientUserMessageId', 'mode', 'editId']
               : action === 'steer' ? ['text', 'images', 'files', 'clientUserMessageId', 'turnId'] : ['turnId']);
           messageId(body.clientUserMessageId);
           if (body.editId != null) { messageId(body.editId, true); messageId(body.clientUserMessageId, true); }
           if (body.mode != null && body.mode !== 'plan' && body.mode !== 'default') throw error('对话模式无效。');
-          if (action !== 'turns') messageId(body.turnId, true);
+          if (action !== 'turns') messageId(body.turnId, action !== 'stop');
           const result = await exclusive(id, async () => {
             const thread = await writableThread(id);
-            const content = action === 'interrupt' ? null : await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId));
+            const content = ['interrupt', 'stop'].includes(action) ? null : await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId));
             if (action === 'turns') return submitQueuedEdit(id, body, (retained, original) => startTurn(id, editedInput(content, retained, original), body, thread));
             await resume(id);
             if (action === 'steer') return steerInput(id, content, body);
+            if (action === 'stop') {
+              const socket = connection.socket;
+              try { return await stopTask(connection, id, body.turnId); }
+              finally { cleanStoppedDescendants(id, socket); }
+            }
             return connection.request('turn/interrupt', { threadId: id, turnId: body.turnId }, { mutating: true });
           });
           return json(200, { ...result, settings: settings.get(id) || {} });

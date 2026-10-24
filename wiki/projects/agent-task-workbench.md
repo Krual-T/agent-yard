@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；已补两次 Esc 停止及异常核对，继续完善手机与复杂上下文体验
+description: 持续对齐 Codex App；已补活动目标与后台子任务停止，继续完善手机与复杂上下文体验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -109,6 +109,8 @@ sources:
 第二十九批补齐队列把手拖动、边缘滚动、取消和键盘调整；手机把手为 44×44，排序及刷新后保留已展开的队列分页。1,175 项全量测试与桌面、390px、320px Chromium 实操通过；外部更新取消旧手势，失败保留草稿。HTTP 回执丢失时的相同排序请求重放已由最小 fetch 页面复现，完整顺序替换保持幂等；未添加额外执行或队列内容写入。原生并发窗口、截图和 Safari 真机边界见 [队列拖动记录](../../projects/agents-workbench/PARITY.md#队列拖动排序)。隔离资源已回收，共享 Node 保持运行。
 
 第三十批补齐两次 Esc 停止、终端与审批等键盘边界、每会话停止在途及异常后的只读核对；手机按钮为 44×44，停止保留草稿、附件和队列，迟到回执保留已完成状态及新回合。1,184 项全量测试通过，Chromium 覆盖桌面、390px/320px、跨会话和未知结果恢复；最后一项旧错误提示清理由回归测试覆盖。原版函数片段已通过 REA 定点分析，独立原生实验确认成功回执先于终止通知，旧 ID 不重定向新回合。证据、夹具修订与耐久任务/目标/后代/REPL 停止差距见 [停止当前任务](../../projects/agents-workbench/PARITY.md#停止当前任务)。隔离服务、数据和页面已回收，未请求真实模型或修改真实会话；共享 Node 保持运行，Safari 真机仍未验收。
+
+第三十一批扩展本机用户 Stop：先尝试暂停活动目标，再中断父回合，后台清理各层后代；已知子任务中断后暂停目标，新发现后代仅中断当前回合。两回合间活动目标仍可停止，部分失败和目标读取失败保留提示、草稿、队列及只读核对入口。1,208 项全量测试、独立原生实验及桌面/390px/320px Chromium 实操通过；最后的已知子任务目标暂停由定向和全量覆盖。两组审计确认核对未重复停止，临时资源已回收。共享 Node 保持运行，新后端能力需更新服务，旧服务继续原回合停止；原宿主 Node REPL 清理、目标管理/恢复和 Safari 真机仍有差距，耐久远程宿主属于本阶段非目标。证据及边界见 [活动目标与后台子任务的停止](../../projects/agents-workbench/PARITY.md#活动目标与后台子任务的停止)。
 
 2026-10-24，手机访问修复已合入 `main` 并重启工作台 Node，启动时的源码提交为 `3985edd0`；入口、端口约定及验证边界见 [README 的手机访问说明](../../projects/agents-workbench/README.md#手机访问tailscale-https)。本阶段优先对齐消息控制、编辑和“钢琴键”导航，必须用 `reverse-engineer-anything` 追踪原版并复用已有逻辑；Git、自动化和远程能力暂时不实现。范围与剩余差距集中记录在 [PARITY.md](../../projects/agents-workbench/PARITY.md)。
 

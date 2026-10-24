@@ -173,6 +173,8 @@ export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
   if (snapshot.historyRevision !== undefined) state.historyRevision = snapshot.historyRevision;
   if (snapshot.thread) state.thread = mergeReadStateMetadata(state.thread, snapshot.thread);
   if (typeof snapshot.liveUpdates === 'boolean') state.liveUpdates = snapshot.liveUpdates;
+  if (Object.hasOwn(snapshot, 'goalReadError')) state.goalReadError = snapshot.goalReadError;
+  if (Object.hasOwn(snapshot, 'goal')) mergeGoal(state, snapshot.goal, snapshot.goalEventCursor);
   const turns = snapshot.turns || snapshot.thread?.turns || [];
   const previous = [...state.order];
   for (const turn of turns) {
@@ -199,6 +201,15 @@ export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
   }
   state.revision++;
   return state;
+}
+
+function mergeGoal(state, goal, cursor) {
+  if (typeof state.goalEventCursor === 'number' && (typeof cursor !== 'number' || cursor < state.goalEventCursor)) return false;
+  state.goal = goal;
+  state.goalKnown = true;
+  state.goalReadError = '';
+  state.goalEventCursor = cursor;
+  return true;
 }
 
 export function mergeItemsPage(state, turnId, page, { prepend = false } = {}) {
@@ -228,7 +239,8 @@ export function replayAfterSnapshot(state, events, eventCursor) {
     const terminal = event.method === 'item/completed' || event.method === 'turn/completed';
     const versionedRequest = (event.method === 'workbench/request' || event.method === 'serverRequest/resolved') && typeof event.requestsRevision === 'number';
     const readReceipt = event.method === 'thread/readState/changed';
-    if (!terminal && !versionedRequest && !readReceipt && typeof eventCursor === 'number' && typeof event.seq === 'number' && event.seq <= eventCursor) continue;
+    const goalReceipt = event.method === 'thread/goal/updated' || event.method === 'thread/goal/cleared';
+    if (!terminal && !versionedRequest && !readReceipt && !goalReceipt && typeof eventCursor === 'number' && typeof event.seq === 'number' && event.seq <= eventCursor) continue;
     applyEvent(state, event);
   }
   return state;
@@ -266,6 +278,12 @@ export function applyEvent(state, event) {
   }
   if (method === 'thread/status/changed') {
     if (state.thread) state.thread.status = params.status;
+    state.revision++;
+    return true;
+  }
+  if (method === 'thread/goal/updated' || method === 'thread/goal/cleared') {
+    if (threadId !== state.id || method === 'thread/goal/updated' && !Object.hasOwn(params, 'goal')) return false;
+    if (!mergeGoal(state, method === 'thread/goal/cleared' ? null : params.goal, event.seq)) return false;
     state.revision++;
     return true;
   }

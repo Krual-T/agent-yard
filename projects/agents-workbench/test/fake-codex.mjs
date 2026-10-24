@@ -87,6 +87,8 @@ export async function createFakeCodex(root) {
         { name: 'Default', mode: 'default', model: null, reasoning_effort: null },
         { name: 'Plan', mode: 'plan', model: null, reasoning_effort: null },
       ] };
+      case 'thread/goal/get': return { goal: null };
+      case 'thread/backgroundTerminals/clean': return {};
       case 'thread/start': {
         const id = `fixture-thread-${++nextThread}`;
         const thread = fixtureThread(id, params.cwd, { model: params.model || 'fixture-model',
@@ -118,9 +120,16 @@ export async function createFakeCodex(root) {
       case 'thread/list': {
         const candidates = [...threads.values()].filter(thread => {
           const cwdMatches = !params.cwd || (Array.isArray(params.cwd) ? params.cwd.includes(thread.cwd) : thread.cwd === params.cwd);
-          const source = typeof thread.source === 'string' ? thread.source : 'subAgent';
+          const source = typeof thread.source === 'string' ? thread.source : thread.source?.subAgent?.thread_spawn ? 'subAgentThreadSpawn' : 'subAgent';
+          let ancestor = thread.parentThreadId || thread.source?.subAgent?.thread_spawn?.parent_thread_id;
+          const visited = new Set();
+          while (params.ancestorThreadId && ancestor && ancestor !== params.ancestorThreadId && !visited.has(ancestor)) {
+            visited.add(ancestor);
+            const parent = threads.get(ancestor);
+            ancestor = parent?.parentThreadId || parent?.source?.subAgent?.thread_spawn?.parent_thread_id;
+          }
           const searchMatches = !params.searchTerm || [thread.name, thread.preview].some(value => value?.includes(params.searchTerm));
-          return cwdMatches && searchMatches && archived.has(thread.id) === (params.archived === true) &&
+          return cwdMatches && searchMatches && (!params.ancestorThreadId || ancestor === params.ancestorThreadId) && archived.has(thread.id) === (params.archived === true) &&
             (!params.sourceKinds?.length || params.sourceKinds.includes(source));
         }).sort((a, b) => {
           const key = params.sortKey === 'created_at' ? 'createdAt' : 'updatedAt';
