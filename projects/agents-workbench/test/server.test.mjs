@@ -3010,11 +3010,152 @@ function installPlugins(h) {
     return { status: 'ok', version: userLayer.version, filePath: configFile, overriddenMetadata: { effectiveValue: 'config-private-canary' } };
   });
   h.fake.handlers.set('skills/list', ({ cwds }) => ({ data: cwds.map(cwd => ({ cwd, skills: [], errors: [] })) }));
-  const selector = () => ({ id: plugin.id, marketplaceName: marketplace.name, marketplacePath: marketplace.path });
+  const selector = () => ({ id: plugin.id, marketplaceName: marketplace.name, marketplacePath: marketplace.path ?? null });
   const query = () => new URLSearchParams({ cwd: h.workspace, ...selector(), marketplacePath: marketplace.path || '' });
   const body = enabled => ({ cwds: [h.workspace], selector: selector(), enabled });
   return { plugin, marketplace, inventory, detail, config, userLayer, configFile, selector, query, body };
 }
+
+test('plugin catalog reuses registered roots and preserves native order, installed selectors, and partial errors', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  n.plugin.remotePluginId = 'canonical-id';
+  n.plugin.interface.category = 'documents';
+  const alias = { ...n.plugin, id: 'catalog@curated', installed: false, enabled: false, source: { type: 'remote' },
+    interface: { displayName: 'Catalog copy' } };
+  const uninstalled = { ...n.plugin, id: 'new@curated', name: 'new', installed: false, remotePluginId: null,
+    source: { type: 'local', path: '/source-private-canary/plugin' }, interface: { category: 'files', logo: '/source-private-canary/logo.png' } };
+  n.inventory.marketplaces.unshift({ name: 'curated', plugins: [alias, uninstalled] });
+  n.inventory.marketplaces.push({ name: 'openai-bundled', path: join(h.root, 'bundled.json'), plugins: [
+    { ...n.plugin, id: 'codex-app-tools@openai-bundled', name: 'codex-app-tools', remotePluginId: null } ] });
+  n.inventory.marketplaceLoadErrors.push({ marketplacePath: join(h.root, 'broken.json'), message: 'Invalid marketplace' });
+  n.inventory.featuredPluginIds = ['canonical-id', 'native-unlisted-id'];
+  const project = join(h.root, 'other-project'), missing = join(h.root, 'missing-project');
+  await mkdir(project);
+  await h.api('/api/projects', { method: 'POST', body: { path: project } });
+  const result = await h.api('/api/plugins/catalog');
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.deepEqual(result.value.plugins.map(row => row.key), ['canonical-id', 'new@curated']);
+  assert.deepEqual(result.value.plugins[0].selector, n.selector());
+  assert.equal(result.value.plugins[0].installed, true);
+  assert.equal(result.value.plugins[0].category, 'documents');
+  assert.deepEqual(result.value.plugins[1].capabilities, { canEnable: false, enableDisabledReason: 'not_installed' });
+  assert.deepEqual(result.value.plugins[1].icons, []);
+  assert.deepEqual(result.value.featuredPluginIds, n.inventory.featuredPluginIds);
+  assert.deepEqual(result.value.marketplaceLoadErrors, n.inventory.marketplaceLoadErrors);
+  assert.equal(JSON.stringify(result.value).includes('private-canary'), false);
+  assert.deepEqual(h.fake.calls('plugin/list')[0].params, { cwds: [h.workspace, project], forceRefetch: false });
+  const partial = await h.api('/api/plugins/catalog?' + new URLSearchParams([['cwd', project], ['cwd', project], ['cwd', missing]]));
+  assert.equal(partial.status, 200);
+  assert.deepEqual(partial.value.scopeErrors, [{ cwd: missing, message: '目录不存在。' }]);
+  assert.deepEqual(h.fake.calls('plugin/list')[1].params, { cwds: [project], forceRefetch: false });
+  assert.equal((await h.api('/api/plugins/catalog?forceRefetch=1')).status, 400);
+  assert.equal(h.fake.calls('plugin/list').length, 2);
+  for (const method of ['plugin/installed', 'plugin/search', 'plugin/install', 'plugin/uninstall', 'skills/list', 'config/batchWrite']) {
+    assert.equal(h.fake.calls(method).length, 0);
+  }
+});
+
+test('plugin catalog detail returns metadata only and does not authorize old installed actions', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  const configReads = h.fake.calls('config/read').length;
+  n.plugin.installed = false;
+  n.plugin.interface.logo = join(h.workspace, 'logo-private-canary.png');
+  n.detail.skills = [{ name: 'sample:write', description: 'Write', enabled: true, path: '/source-private-canary/SKILL.md',
+    installedSkill: { path: '/grant-private-canary/SKILL.md' }, interface: { defaultPrompt: 'prompt-private-canary' } }];
+  n.detail.apps = [{ id: 'app', name: 'App', installUrl: 'https://auth-private-canary.invalid' }];
+  h.fake.handlers.set('skills/list', () => { throw new Error('unexpected-private-canary'); });
+  const result = await h.api('/api/plugins/catalog/detail?' + n.query());
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.plugin.installed, false);
+  assert.deepEqual(result.value.plugin.icons, []);
+  assert.deepEqual(result.value.skillsErrors, []);
+  assert.equal(result.value.skills[0].installedSkill, null);
+  assert.equal(JSON.stringify(result.value).includes('private-canary'), false);
+  assert.deepEqual(h.fake.calls('plugin/read')[0].params, { pluginName: 'sample', marketplacePath: n.marketplace.path });
+  assert.equal((await h.api('/api/plugins/detail?' + n.query())).status, 404);
+  assert.equal((await h.api('/api/plugins/icon?' + n.query())).status, 404);
+  assert.equal((await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) })).status, 404);
+  n.plugin.installed = true;
+  const current = await h.api('/api/plugins/catalog/detail?' + n.query());
+  assert.equal(current.status, 200);
+  assert.equal(current.value.plugin.installed, true, 'a change before the fresh inventory is visible as current metadata');
+  assert.equal(current.value.skills[0].installedSkill, null);
+  assert.equal((await h.api('/api/plugins/catalog/detail?' + n.query() + '&variant=logo')).status, 400);
+  for (const method of ['skills/list', 'skills/config/write', 'config/batchWrite']) assert.equal(h.fake.calls(method).length, 0, method);
+  assert.equal(h.fake.calls('config/read').length, configReads);
+});
+
+test('plugin catalog detail selects from a fresh full list and handles omitted remote marketplace paths', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  n.plugin.installed = false;
+  assert.equal((await h.api('/api/plugins/catalog')).status, 200);
+  n.marketplace.plugins = [];
+  assert.equal((await h.api('/api/plugins/catalog/detail?' + n.query())).status, 404);
+  assert.equal(h.fake.calls('plugin/read').length, 0);
+  n.marketplace.plugins = [n.plugin];
+  const wrong = n.query(); wrong.set('marketplacePath', join(h.root, 'unlisted.json'));
+  assert.equal((await h.api('/api/plugins/catalog/detail?' + wrong)).status, 404);
+  assert.equal(h.fake.calls('plugin/read').length, 0);
+  n.plugin.source = { type: 'remote' };
+  delete n.marketplace.path; delete n.detail.marketplacePath;
+  const remote = await h.api('/api/plugins/catalog/detail?' + n.query());
+  assert.equal(remote.status, 200, JSON.stringify(remote.value));
+  assert.equal(remote.value.plugin.selector.marketplacePath, null);
+  assert.deepEqual(h.fake.calls('plugin/read')[0].params, { pluginName: 'sample', remoteMarketplaceName: 'fixture-market' });
+  assert.equal(h.fake.calls('skills/list').length, 0);
+});
+
+test('plugin catalog rejects changed installation state and reports malformed policy without tightening old reads', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  n.plugin.installed = false;
+  h.fake.handlers.set('plugin/read', () => ({ plugin: { ...n.detail, summary: { ...n.plugin, installed: true } } }));
+  const changed = await h.api('/api/plugins/catalog/detail?' + n.query());
+  assert.equal(changed.status, 409);
+  assert.equal(changed.value.error.code, 'PLUGINS_STALE');
+  n.plugin.installed = true;
+  n.plugin.authPolicy = 'policy-private-canary';
+  const malformed = await h.api('/api/plugins/catalog');
+  assert.equal(malformed.status, 502);
+  assert.equal(malformed.value.error.code, 'PLUGINS_PROTOCOL_INVALID');
+  assert.equal(JSON.stringify(malformed.value).includes('private-canary'), false);
+  assert.equal((await h.api('/api/plugins')).status, 200);
+  delete n.plugin.authPolicy; delete n.plugin.installPolicy;
+  assert.equal((await h.api('/api/plugins/detail?' + n.query())).status, 200);
+});
+
+test('plugin catalog detail rejects a plugin revision change while metadata is in flight', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  h.fake.handlers.set('plugin/read', async () => { await gate; return { plugin: n.detail }; });
+  const pending = h.api('/api/plugins/catalog/detail?' + n.query());
+  await h.fake.waitForCall('plugin/read');
+  assert.equal((await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) })).status, 200);
+  const skillReads = h.fake.calls('skills/list').length;
+  release();
+  const stale = await pending;
+  assert.equal(stale.status, 409);
+  assert.equal(stale.value.error.code, 'PLUGINS_STALE');
+  assert.equal(h.fake.calls('skills/list').length, skillReads, 'catalog metadata never starts a skill join');
+});
+
+test('plugin catalog detail rejects a disconnected generation before returning metadata', async t => {
+  const h = await fixture(t), n = installPlugins(h);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  h.fake.handlers.set('plugin/read', async () => { await gate; return { plugin: n.detail }; });
+  const pending = h.api('/api/plugins/catalog/detail?' + n.query());
+  await h.fake.waitForCall('plugin/read');
+  h.fake.disconnect();
+  await h.fake.waitForCall('initialize', 2); await h.app.connection.connect();
+  release();
+  const stale = await pending;
+  assert.equal(stale.status, 409);
+  assert.equal(stale.value.error.code, 'PLUGINS_STALE');
+  assert.equal(h.fake.calls('skills/list').length, 0);
+});
 
 test('plugins read all registered roots, canonicalize aliases, and retain partial directory errors', async t => {
   const h = await fixture(t), native = installPlugins(h);
@@ -3098,6 +3239,9 @@ test('remote plugin details use marketplace names while local configuration writ
   assert.equal(result.value.plugin.capabilities.canEnable, false);
   assert.equal(result.value.plugin.capabilities.enableDisabledReason, 'remote_service_required');
   assert.deepEqual(h.fake.calls('plugin/read')[0].params, { pluginName: 'sample', remoteMarketplaceName: 'fixture-market' });
+  delete n.marketplace.path; delete n.detail.marketplacePath;
+  assert.equal((await h.api('/api/plugins/detail?' + n.query())).status, 200);
+  assert.deepEqual(h.fake.calls('plugin/read')[1].params, { pluginName: 'sample', remoteMarketplaceName: 'fixture-market' });
   assert.equal((await h.api('/api/plugins/enabled', { method: 'POST', body: n.body(false) })).status, 409);
   assert.equal(h.fake.calls('config/batchWrite').length, 0);
 });

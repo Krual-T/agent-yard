@@ -95,7 +95,17 @@ function pluginRow(plugin, marketplace) {
   };
 }
 
-function inventory(nativeResult) {
+function catalogRow(plugin, marketplace) {
+  const row = pluginRow(plugin, marketplace);
+  if (!['NOT_AVAILABLE', 'AVAILABLE', 'INSTALLED_BY_DEFAULT'].includes(plugin.installPolicy)
+    || !['ON_INSTALL', 'ON_USE'].includes(plugin.authPolicy)) throw protocolError();
+  return { ...row, installed: plugin.installed, installPolicy: plugin.installPolicy, authPolicy: plugin.authPolicy,
+    category: nullableText(plugin.interface?.category),
+    ...(!plugin.installed ? { icons: [], capabilities: { canEnable: false, enableDisabledReason: 'not_installed' } } : {}),
+  };
+}
+
+function inventory(nativeResult, catalog = false) {
   if (!record(nativeResult) || !Array.isArray(nativeResult.marketplaces)) throw protocolError();
   const errors = nativeResult.marketplaceLoadErrors ?? [];
   if (!Array.isArray(errors)) throw protocolError();
@@ -115,44 +125,66 @@ function inventory(nativeResult) {
     const marketKey = `${name}\0${path ?? ''}`;
     if (!seenMarkets.has(marketKey)) { seenMarkets.add(marketKey); marketplaces.push(projected); }
     for (const plugin of marketplace.plugins) {
-      const row = pluginRow(plugin, marketplace);
-      if (plugin.installed) entries.push({ marketplace, plugin, row });
+      const row = catalog ? catalogRow(plugin, marketplace) : pluginRow(plugin, marketplace);
+      if (catalog || plugin.installed) entries.push({ marketplace, plugin, row });
     }
   }
   return { marketplaces, entries, marketplaceLoadErrors };
 }
 
-export function projectPluginInventory(nativeResult) {
-  const snapshot = inventory(nativeResult);
+function uniquePlugins(snapshot) {
   const entries = new Map();
   for (const entry of snapshot.entries) {
     if (hidden(entry.plugin, entry.marketplace)) continue;
     const previous = entries.get(entry.row.key);
-    if (!previous || previous.plugin.interface == null && entry.plugin.interface != null) entries.set(entry.row.key, entry);
+    if (!previous || !previous.plugin.installed && entry.plugin.installed
+      || previous.plugin.installed === entry.plugin.installed && previous.plugin.interface == null && entry.plugin.interface != null) {
+      entries.set(entry.row.key, entry);
+    }
   }
-  const plugins = [...entries.values()].map(entry => entry.row).sort((left, right) => (right.installedAt ?? 0) - (left.installedAt ?? 0));
+  return [...entries.values()].map(entry => entry.row);
+}
+
+export function projectPluginInventory(nativeResult) {
+  const snapshot = inventory(nativeResult);
+  const plugins = uniquePlugins(snapshot).sort((left, right) => (right.installedAt ?? 0) - (left.installedAt ?? 0));
   return { plugins, marketplaces: snapshot.marketplaces, marketplaceLoadErrors: snapshot.marketplaceLoadErrors };
 }
 
-export function selectInstalledPlugin(nativeResult, selector) {
+export function projectPluginCatalog(nativeResult) {
+  const snapshot = inventory(nativeResult, true);
+  return { plugins: uniquePlugins(snapshot), marketplaces: snapshot.marketplaces, marketplaceLoadErrors: snapshot.marketplaceLoadErrors,
+    featuredPluginIds: nativeResult.featuredPluginIds === undefined ? [] : strings(nativeResult.featuredPluginIds) };
+}
+
+function selectPlugin(nativeResult, selector, catalog) {
   if (!record(selector) || Object.keys(selector).length !== 3 || !['id', 'marketplaceName', 'marketplacePath'].every(key => Object.hasOwn(selector, key))
     || typeof selector.id !== 'string' || !selector.id || selector.id.includes('\0')
     || typeof selector.marketplaceName !== 'string' || !selector.marketplaceName || selector.marketplaceName.includes('\0')
     || selector.marketplacePath !== null && !localPath(selector.marketplacePath)) {
     throw pluginError('插件操作参数无效。', 400, 'PLUGIN_INPUT_INVALID');
   }
-  const snapshot = inventory(nativeResult);
+  const snapshot = inventory(nativeResult, catalog);
+  const missing = catalog ? '没有找到这个插件，请刷新插件目录。' : '没有找到这个已安装插件，请刷新插件列表。';
   const matches = snapshot.entries.filter(entry => entry.plugin.id === selector.id
     && entry.marketplace.name === selector.marketplaceName && (entry.marketplace.path ?? null) === selector.marketplacePath);
   if (matches.some(entry => hidden(entry.plugin, entry.marketplace))) {
-    throw pluginError('没有找到这个已安装插件，请刷新插件列表。', 404, 'PLUGIN_NOT_FOUND');
+    throw pluginError(missing, 404, 'PLUGIN_NOT_FOUND');
   }
   if (matches.length > 1) throw protocolError();
   if (matches.length === 1) return matches[0];
   if (snapshot.marketplaceLoadErrors.some(error => error.marketplacePath === selector.marketplacePath)) {
     throw pluginError('这个插件来源暂时无法读取，请刷新后重试。', 502, 'PLUGIN_MARKETPLACE_UNAVAILABLE');
   }
-  throw pluginError('没有找到这个已安装插件，请刷新插件列表。', 404, 'PLUGIN_NOT_FOUND');
+  throw pluginError(missing, 404, 'PLUGIN_NOT_FOUND');
+}
+
+export function selectInstalledPlugin(nativeResult, selector) {
+  return selectPlugin(nativeResult, selector, false);
+}
+
+export function selectCatalogPlugin(nativeResult, selector) {
+  return selectPlugin(nativeResult, selector, true);
 }
 
 function skillMetadata(skill) {
@@ -226,23 +258,27 @@ function scheduleMetadata(schedule) {
   throw protocolError();
 }
 
-export function projectPluginDetail(nativePlugin, selected, skillsData = []) {
+function detailRow(nativePlugin, selected, catalog = false) {
   if (!record(nativePlugin) || !record(nativePlugin.summary)) throw protocolError();
   const name = identifier(nativePlugin.marketplaceName);
   const path = marketplacePath(nativePlugin.marketplacePath);
-  const row = pluginRow(nativePlugin.summary, selected.marketplace);
-  if (row.selector.id !== selected.plugin.id || row.name !== selected.plugin.name || !nativePlugin.summary.installed
+  const row = catalog ? catalogRow(nativePlugin.summary, selected.marketplace) : pluginRow(nativePlugin.summary, selected.marketplace);
+  if (row.selector.id !== selected.plugin.id || row.name !== selected.plugin.name
+    || (catalog ? row.key !== selected.row.key || nativePlugin.summary.installed !== selected.plugin.installed : !nativePlugin.summary.installed)
     || name !== selected.marketplace.name || path !== (selected.marketplace.path ?? null)) {
     throw pluginError('插件身份已变化，请刷新后重试。', 409, 'PLUGINS_STALE');
   }
+  return { ...row, key: selected.row.key };
+}
+
+function detailMetadata(nativePlugin, row, installed = null) {
   for (const field of ['skills', 'apps', 'mcpServers', 'hooks']) if (!Array.isArray(nativePlugin[field])) throw protocolError();
   if (nativePlugin.scheduledTasks != null && !Array.isArray(nativePlugin.scheduledTasks)) throw protocolError();
-  const installed = installedSkillData(skillsData, selected.plugin.id);
   return {
-    plugin: { ...row, key: selected.row.key }, description: nullableText(nativePlugin.description),
+    plugin: row, description: nullableText(nativePlugin.description),
     skills: nativePlugin.skills.map(skill => ({ ...skillMetadata(skill),
-      installedSkill: matchingInstalledSkill(skill, row.name, installed.skills) })),
-    skillsErrors: installed.errors,
+      installedSkill: installed === null ? null : matchingInstalledSkill(skill, row.name, installed.skills) })),
+    skillsErrors: installed?.errors ?? [],
     apps: nativePlugin.apps.map(app => {
       if (!record(app)) throw protocolError();
       return { id: identifier(app.id), name: text(app.name), description: nullableText(app.description), category: nullableText(app.category) };
@@ -257,6 +293,15 @@ export function projectPluginDetail(nativePlugin, selected, skillsData = []) {
       return { key: identifier(task.key), name: text(task.name), schedule: scheduleMetadata(task.schedule) };
     }),
   };
+}
+
+export function projectPluginDetail(nativePlugin, selected, skillsData = []) {
+  const row = detailRow(nativePlugin, selected);
+  return detailMetadata(nativePlugin, row, installedSkillData(skillsData, selected.plugin.id));
+}
+
+export function projectPluginCatalogDetail(nativePlugin, selected) {
+  return detailMetadata(nativePlugin, detailRow(nativePlugin, selected, true));
 }
 
 export function pluginWritePreflight(configReadResult) {
