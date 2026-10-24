@@ -1,25 +1,30 @@
-# Git 历史
+# PR 与 Git 证据
 
-可直接使用 Git 只读命令阅读 Registry 登记的仓库，也可以用本目录的 `git_records.py` 批量读取本周期提交和文本 diff。先确认需要的是哪个仓库、哪个时间范围，再决定是否运行工具。
+本实例的每日项目变化通过本机 yx CLI 按 PR 阅读，配置在 projects.json 的 git 组件中。精确范围仍是 Registry 登记的三个仓库；Git 未提交内容、其他项目和额外会话不在范围内。
 
-## 初始化与范围
+## PR 读取
 
-在 Skill 的 `Registry.md` 写入仓库绝对路径、可用主机和允许读取的范围。脚本需要 Python 3.10 或更高版本，以及支持 `--attr-source` 的 Git；不需要第三方 Python 包。
+git.collection_mode 为 pull_requests 时，由 pr_records.py 使用本机已登录的 yx，organization_id 和 repository_id 显式取配置；不依赖当前目录或 CLI 默认仓库。不读取或输出鉴权配置。
+
+按 updated_at 倒序分页列出全部状态，检查分页有前进且仓库匹配；筛选窗口内创建、更新、合并或有版本变化的 PR。updated_at 早于窗口 start 后停止。更新发生在 end 之后的旧 PR 仍需查询窗口前版本，避免漏掉当日活动。
+
+逐 PR 使用：
 
 ```bash
-python3 .agents/skills/periodic-review/sources/git/git_records.py \
-  --source-json '{"id":"project-a","project_root":"/path/to/project-a"}' \
-  --start 2026-09-01T00:00:00+08:00 --end 2026-09-08T00:00:00+08:00
+yx pr list --org ORG --repo REPO --order-by updated_at --sort desc --page 1 --per-page 100 --json
+yx pr view REPO PR --org ORG --json
+yx pr patchsets REPO PR --org ORG --json
+yx pr diff REPO PR --org ORG --from BASE_VERSION --to SOURCE_VERSION --patch --json
 ```
 
-`--source-json` 只承载这次调用参数，不要求把 Registry 写成 JSON。`project_root` 必须是准确的仓库根目录。可选 `git.timeout_seconds` 指定每条 Git 命令的超时秒数，默认 60。
+选择 end 前最后一个 source patchset 及对应 target patchset，读取完整目标到来源的文本差异。列表、标题和 diffstat 用于定位，不能代替 diff。diff 默认摘要上限200文件；采集器显式提高文件列表上限，并检查 truncated、warning 与缺少的文本 patch，异常记 partial。二进制只记录文件变化提示。
 
-时间含开始、不含结束，按 committer time 筛选。工具读取所有作者，在本地分支、远端跟踪分支和已登记工作树 HEAD 可达的提交中查找；不会执行 fetch、checkout 或仓库写入。它不读取工作区未提交内容、暂存区、stash、reflog、仅由标签可达的提交或不可达提交。若 Registry 只允许某个分支或作者，使用范围明确的 Git 命令直接阅读，不运行这个全仓库工具。
+记录 PR 链接、作者、源/目标分支、实际观察时间和版本。只有窗口 end 前已知的状态可写作该日状态；后续观察到的合并另注明时间。PR 说明属于参与者陈述，源码变化、测试结果、合入与部署分别表述。
 
-## 阅读结果
+同一仓库/PR/源与目标版本的差异读一次，跨日未变则引用已读理解，更新才读新增差异。同步 PR 登记关系并复用重复改动的解释。大 diff 按文件或连续 hunk 分段，保留已读位置与缺口；准备时限见实例流程。
 
-stdout 的 `records` 保留提交、作者、提交者、时间、父提交和文本 diff；不带二进制文件内容。合并提交只比较第一父提交，不能当作独立新增工作。每条记录保留可回查的提交 ID。
+## 历史 Git 工具
 
-`scope` 解释本次实际可见范围；`failures` 和 `context_gaps` 指出失败与缺口。浅克隆、缺失对象、旧 Git 不支持所需选项、diff 无法读取等情况会返回部分结果及退出码 1。保留能读到的内容，明确缺口，不把失败解释成“没有提交”。本地远端跟踪分支可能过时；工具不会为了扩大范围自行联网。
+git_records.py 保留用于用户明确要求的提交历史核查及既有证据恢复。它只读 Registry 登记仓库的本地 heads/remotes、HEAD 与登记 worktree HEAD 可达提交，按 committer time 筛选半开窗口，merge 比较第一父；不会 fetch、checkout 或读取未提交内容。此范围不等于 PR 或部署历史。
 
-可直接阅读 JSON，也可保存到 Skill `.env` 指定的临时目录。脚本不依赖本地模块，可在已授权主机通过 SSH stdin 运行。提交作者和提交数量不能单独证明本人贡献、投入时间或工作质量；复盘时结合对话、反馈和本人说明。
+历史 kind=git_commit 与新 kind=git_pull_request 都可由原证据入口回读。sealed run 保持原样；原始 patch、API 响应和元数据在 ignored 临时证据中采集，核验后归档 S3，不进入 Git。

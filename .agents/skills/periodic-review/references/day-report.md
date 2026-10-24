@@ -4,7 +4,7 @@
 
 以已授权来源的可见证据和本人实际复盘对话为基础，形成个人一天的编辑式复盘，恢复经历、变化、理解与选择。自2026-10-02起，每晚23:30先准备材料、飞书通知并等待本人聊天；本人收尾后才生成正式报告。材料提要只保存观察和待聊线索，成稿按真实经历与本人理解组织，不预写感受、原因或优先级。
 
-日报不等于完整人生记录，也不等于工作汇报。本人可以在复盘聊天或日常对话中补充体验、意义、代价和选择，不要求另填表；已授权的飞书主动记录也保留。没有采集到只表示覆盖有限，不能写成当天没有发生。自日报标签 `2026-08-30` 起，项目证据按来源配置覆盖本地 LifeKernel 对话、`fayu-dev-tsk` 的 DATGS backend 对话与 Git，以及 2026-10-18 获准接入的 DARPA 前后端 Git。DARPA Codex 会话与 LifeKernel Git 不在范围内。首轮七日启用与回补范围仍是 `2026-08-30` 至 `2026-09-05`；启用范围不代表历史报告已补入新增来源。
+日报不等于完整人生记录，也不等于工作汇报。本人可以在复盘聊天或日常对话中补充体验、意义、代价和选择，不要求另填表；已授权的飞书主动记录也保留。没有采集到只表示覆盖有限，不能写成当天没有发生。自日报标签 `2026-08-30` 起，项目证据按来源配置覆盖本地 LifeKernel 对话、`fayu-dev-tsk` 的 DATGS backend 对话与 PR，以及 2026-10-18 获准接入的 DARPA 前后端项目 PR。DARPA Codex 会话与 LifeKernel Git 不在范围内。首轮七日启用与回补范围仍是 `2026-08-30` 至 `2026-09-05`；启用范围不代表历史报告已补入新增来源。
 
 ## 日事实
 
@@ -12,19 +12,17 @@
 
 正式 facts 的 `x-lifekernel.evidence_run` 原样取最终 sealed runtime 的 `run_id`，将事实绑定到实际编译的证据事务。手动历史补写可在采集阶段用 `--reuse-feishu-manifest PATH` 复用严格同日 run、身份和窗口匹配的历史飞书快照，避免当前文档倒灌历史；不用于 partial 自动恢复，也不把被复用 manifest 的 run_id 当作当前 evidence_run。
 
-先按skill的prepare → 上下文预算规划的对话/Git分片提取 → 逐片accept/fail → 核对覆盖并seal，取得标准runtime。source-plan按体量和线程/消息、提交/文件/hunk边界拆分，超大记录用连续text_range保留原ID/time且不丢原文；不再固定每天2个/七日14个任务。默认每片必读96KiB UTF-8 bytes，另留Prompt/schema、核查、推理和输出空间，小宿主在prepare通过project-input-bytes下调。每job只读本片默认messages或Git scope摘要及全部可见diff，工具按record_id/call_id疑点回查；每片独立output/checkpoint，无事件也记录已读范围。某片失败使组件/来源/整日partial，成功证据保留，空成功来源才可直接accept。共享口径见[项目证据Prompt](prompts/project-dialogue-extraction.md)和[事件schema](project-dialogue-events.schema.json)。子Agentuser角色可能是内部派发/转述或继承消息，不能仅凭role写成本人决定，真人继承消息需直接来源支持。Git观察限可见文件/hunk，patch_complete不等于本job已读整commit。
+按 [实例流程](instance-automation.md) prepare、阅读并提取事件、accept、seal 和归档。日常项目材料按 PR 读取最终 diff，主任务可直接处理；分段只控制上下文。每份原文或差异读一次，同时维护带来源的主题笔记，归并和归档后只回查具体疑点。单次材料准备遵守30分钟时限，未读范围保留断点与真实覆盖。
 
-主编译按预算分批读取所有相关事件draft与可选baseline，不重新载入全量原文。evidence_markdown放可回查的相对记录/分片链接，Git不嵌patch，对话引用限1200字符，展示限幅不等于证据缺失。draft量大时逐批维护有引用的主题/时间线中间材料，保留主体、时间、反向纠正、冲突、强度与缺口，再组织个人主线；只遇疑点才回查同run指定record/range。
-
-按来源配置执行发布状态：`active` 时从 `enabled_from` 起自动纳入配置中的对话和 Git 组件，非 `active` 时仅使用飞书。DARPA 前后端为只含 Git 的独立来源。历史补写是否完成取决于各日报实际绑定的 manifest，不能从开关状态推断。旧 DATGS 对话-only prepared/快照须 recollect，不能补标成 Git 已采；sealed 证据保持原样，补入 Git 必须新建事务。原始 patch 和逐 commit 元数据仅留 ignored 证据目录；正式 facts 仍需敏感信息检查。
+sealed run 保持原始绑定和覆盖。已读笔记中的来源映射到最终 S3 run；历史提交证据仍可回读。来源身份、时期与缺口均按 manifest，不能从当前配置推定过去已经完整接入。
 
 - 以高召回为先，保留每个重要行动、独立产出、决定、状态变化、请求、承诺和期限。
 - 保留汤少坤主动留下的个人记录及其当时语义，使生活事件、感受、想法、选择和工作环境变化能够在分析中彼此联系。
 - 不把不同时间、不同责任人或不同结果压入同一条复合事实。
 - 区分汤少坤的行动、团队进展和他人陈述，不把团队结果自动归因给汤少坤。
 - 项目对话默认正文仅含真实用户消息和每轮明确标为 `phase: final` 的 assistant 消息，不是整个任务最后一句；commentary 和工具正文不默认读取，工具仅在疑点核查时按需读取。缺 phase 的旧 assistant 记录不得按位置或内容猜为 final，索引保留可回查定位并标明覆盖限制。保留决定、纠正、尝试、结果、阻塞和承诺；建议不等于决定，AI 完成声明本身仅为 `statement`。事件 time 必须原样匹配至少一条引用的非背景输入 timestamp；`observed_tool_result` 至少引用一条已实际读取且支持结论的 `tool_result`。背景只帮助解释，不独立生成当日事实。
-- Git 只读开发机各配置仓库采集时本地 heads/remotes、入口 HEAD 及全部已登记 worktree HEAD 可达的已提交历史，包含游离 HEAD；固定 OID 后按 committer time 筛选精确 `day_window`。同仓库跨分支与工作树按 OID 去重，保留全部作者，不默认都是汤少坤的工作。不 fetch、checkout、远端写入或采当前未提交内容；refs 仅表示采集时状态，不能倒推历史分支或发布。merge 第一父 diff 可能包含他人工作；binary 只提示变更，缺对象、shallow 或读取失败记为 partial。
-- Git 输入的 `kind=git_commit` 与事件 kind 是不同字段。`observed_git_change` 必须引用已读且支持结论的提交 diff，只证明其中可见变化，不证明测试通过、合入主线、部署或最初编写时刻；提交说明不是上述结果的独立验证。事件时间使用被引用提交记录的 committer timestamp，正文按实际作者、提交者及证据边界表述。
+- 项目 PR 使用登记仓库和本机 yx，读取窗口内相关 PR 的标题、说明、作者、分支、状态及 end 前最终版本的完整目标到来源 diff。跨日版本未变引用已读材料，更新才读新增差异；同步 PR 的相同变化复用解释。分页、截断和缺少文本 patch 记实际缺口。
+- 新输入为 kind=git_pull_request，历史 git_commit 仍可回读。observed_git_change 必须引用实际读到并支持结论的 diff，分段结论限定可见范围。PR 描述保留陈述性质，源码、合入与部署分别判断；观察时间晚于窗口的状态不回填到当天。事件 time 取原记录 timestamp，保持实际归因。
 - 常规测试通过是实现过程的默认卫生，不作为独立事实、结果、产出或成果，不报告测试数量、通过率或“全部通过”。测试记录可以保留在原始证据中供内部验收；只有失败、回归或环境异常会实质改变事项状态、否定完成声明或形成阻塞时，才记录异常及其影响。修复后的常规通过不再作为另一项成果重复报告。
 - 正文保留事件的证据强度、引用和 uncertainty/context_gaps，不把助手行动归给用户，不从调用次数、消息数量或记录间隔推断工时、优先级、动机或完成度。任意截断只限制结论，不能据此断言系统没有某项功能。
 - 区分个人 Note、明确承诺、普通信息流转和团队待办；一次性记录或转发材料不因缺少后续证据而自动变成未闭环承诺。

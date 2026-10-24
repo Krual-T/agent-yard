@@ -29,7 +29,7 @@
           },
           {
             "if": {"properties": {"evidence_level": {"const": "observed_git_change"}}},
-            "then": {"properties": {"record_ids": {"description": "Must cite git_commit with git.patch_complete=true supporting visible code changes, not testing or deployment; checked by seal_day.py."}}}
+            "then": {"properties": {"record_ids": {"description": "Must cite git_pull_request or historical git_commit with git.patch_complete=true supporting visible code changes, not testing or deployment; checked by seal_day.py."}}}
           }
         ]
       }
