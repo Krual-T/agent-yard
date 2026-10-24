@@ -1,8 +1,8 @@
-export function actionHistoryShortcut(event, mac = false) {
+export function actionHistoryShortcut(event, mac = false, composer = null) {
   if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat || event.altKey
     || (mac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey)) return null;
-  // Browser text editing and terminal shortcuts retain their own histories.
-  if (event.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), .xterm')) return null;
+  // Only the main composer can explicitly route its own text history here.
+  if (event.target !== composer && event.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), .xterm')) return null;
   const key = event.key?.toLowerCase();
   if (key === 'z') return event.shiftKey ? 'redo' : 'undo';
   return key === 'y' && !mac && !event.shiftKey ? 'redo' : null;

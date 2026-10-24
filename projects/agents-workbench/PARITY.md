@@ -65,6 +65,8 @@
 
 第三十九批将队列编辑接入30分钟应用Undo/Redo，保留显式撤销编辑的持续恢复能力；修复未知状态的顶部核对禁用和迟到Redo补偿后的失效提示。1,347项全量测试通过，重建桌面、390×844和320×380验收，紧凑视口下整个输入区可滚动。新增能力按queueEditHistorySupported启用，详见[编辑动作的应用撤销](#编辑动作的应用撤销)。
 
+第四十批接通主输入框的文字Undo/Redo与应用历史：有文字先处理当前对话的文字历史，耗尽后处理应用动作；空白Undo有应用动作时直接执行，Redo仍先恢复文字。隔离搜索框及其他会话，发送失败和后来草稿保留文字历史。1,368项全量测试及桌面、390×844、320×380 Chromium实操通过，页面error日志为空；纯静态前端随main更新，无需重启Node。原版依据、Web适配和限制见[输入框文字与应用撤销](#输入框文字与应用撤销)。
+
 ## 当前顺序
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
@@ -88,7 +90,7 @@
 | 继续 | 中断后继续任务与恢复暂停队列各自的入口、状态和执行语义 | 第二十五批补齐空输入 Resume 与暂停队列 Resume；第三十二批补已有目标的独立暂停/继续，见下文 |
 | 引导 / Steer | 运行中补充要求的入口、按钮文案、发送时机、回执及历史呈现 | 已保存发送方式，补齐明确结束后的重新准备及 active-ID 变化后的单次重定向；覆盖主输入框和排队项，见下文 |
 | 完成后发送 / Follow-up | 原生排队、行内立即补充及本轮结束时的投递行为 | 默认 Queue、全局发送偏好与压缩恢复已补；第二十五批补暂停头和首项 Resume |
-| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、最近独立用户消息原位编辑及队列拖动；删除与编辑均接入应用Undo/Redo，其他动作的全局撤销继续补齐 |
+| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、最近独立用户消息原位编辑及队列拖动；删除与编辑均接入应用Undo/Redo，主输入框文字历史已衔接，其他动作的全局撤销继续补齐 |
 | “钢琴键”用户消息导航 | 位置和样式、悬停预览、点击跳转、当前可见消息标记、指针和键盘交互；与长历史加载及滚动定位协同 | 第二十一批已验收，包含连续历史窗口、拖动与快捷键，见下文 |
 
 本机包内的 `queued-message-list-73c57013ab0d.js`、`thread-user-message-navigation-rail-437a40862d27.js` 及其 app 适配组件是当前对照来源。队列组件包含中断暂停、Resume、失败恢复、编辑与重排回调；`Submit without interrupting the model` 是排队项 Steer 的提示，运行中调用 turn/steer，空闲时启动该排队项。导航组件通过 `IntersectionObserver` 跟踪可见消息，位置索引、预览、连续历史窗口和键盘定位的链路已核实。原版依据为安装包静态代码及只读协议探针，工作台的实际验收按批次分别记录。
@@ -437,7 +439,7 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 1,332项[最终全量测试](/tmp/agents-round38-queue-undo-95YlTt/full-tests-final.log)通过，最后加强一项纯测试后33项[控制器回归](/tmp/agents-round38-queue-undo-95YlTt/controller-regressions-final.log)通过；去掉重复同步和未使用参数后，202项[相关回归](/tmp/agents-round38-queue-undo-95YlTt/final-sync-regressions.log)通过。[浏览器记录](/tmp/agents-round38-queue-undo-95YlTt/browser-checks.md)覆盖桌面Undo/Redo、Ctrl+Z/Ctrl+Y、命令面板、跨会话草稿、迟到HTTP回执、未知原生回执，以及390×844和320×380触控布局；页面错误为空。审计为9次delete、5次add及4次恢复排序，额外turn/start与turn/steer为零。仅使用fake原生服务，验收页面、视口、进程及临时工作目录已回收；原日志保留一次既有后代停止测试超时及成功复验。
 
-本批交付时共享Node未更新，缺少queueUndoSupported时继续普通删除；刷新页面清空前端操作历史，Node重启释放快照。编辑动作已由第三十九批接入；其他应用操作及原版空composer的文字历史落空回退继续补齐。本批无截图视觉签收，Safari/WebKit真机、主屏幕与软键盘仍待验收。
+本批交付时共享Node未更新，缺少queueUndoSupported时继续普通删除；刷新页面清空前端操作历史，Node重启释放快照。编辑动作已由第三十九批接入，输入框文字与应用历史衔接见第四十批，其他应用操作继续补齐。本批无截图视觉签收，Safari/WebKit真机、主屏幕与软键盘仍待验收。
 
 ## 编辑动作的应用撤销
 
@@ -451,7 +453,21 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 重启前已完成桌面取回/恢复、Ctrl+Y、跨会话Undo、命令面板、文字Ctrl+Z、显式Undo及手机交互；原临时日志已清理。重启后[重新验收记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round39-4y1564/browser-checks.md)确认HTTP迟到Redo补偿、两个会话草稿及失效按钮清理，390×844顶部只读核对和发送保护，以及320×380整块输入区滚动后输入框与44px发送按钮同时完整可见、root宽320。原先短屏composer可被压到24px，现保留输入区本体高度并滚动整个容器。审计为4次delete、3次add及3次reorder，核对未产生额外写入，turn/start与turn/steer为零。390px截图已查看，页面error日志为空；首次同名核对按钮选择器歧义已改为定位顶部按钮后复验。
 
-本批需要queueEditHistorySupported，旧服务保留既有显式编辑恢复。前端全局历史保存在页面内存，刷新清空；活动编辑的关联ID与非图片草稿继续沿用原刷新恢复链。原生条件写、其他应用动作、空输入框的全局撤销回退及Safari真机、主屏幕与真实软键盘继续对齐。
+本批需要queueEditHistorySupported，旧服务保留既有显式编辑恢复。前端全局历史保存在页面内存，刷新清空；活动编辑的关联ID与非图片草稿继续沿用原刷新恢复链。输入框的文字与应用撤销已在第四十批衔接；原生条件写、其他应用动作及Safari真机、主屏幕与真实软键盘继续对齐。
+
+## 输入框文字与应用撤销
+
+第四十批沿用原版composer与应用历史的路由顺序：有文字时先尝试编辑器Undo，耗尽后尝试应用Undo；空白时有应用动作就直接撤销。Redo先尝试文字历史，即使输入框为空，耗尽后才处理应用Redo。主输入框支持Ctrl/⌘+Z、Ctrl/⌘+Shift+Z及Windows/Linux的Ctrl+Y；命令面板和直接操作按钮继续处理应用动作。
+
+文字历史按draftId隔离，连续相邻同类输入500ms内合组，保留100组及对应选区、方向和滚动位置。粘贴、替换、剪切、换行分别成组，中文composition保留为一个动作。成功发送、队列取回/恢复和技能预填建立新基线；明确发送失败及迟到成功期间的新草稿保留本地历史。草稿仍按已有机制刷新恢复，文字Undo/Redo仅保存在当前页面内存。
+
+原版来源为`app-initial-a68277f60b93.js`：oVi/sVi/cVi路由UTF-16 5350089–5350384、vlo/ylo应用路由7112679–7112965、HYt焦点分类2070798–2071041，hasText的trim规则13136336–13136547，均为end-exclusive。REA 6.7.0对三个原样JS片段分析完成，Evidence ID为`ev_7179a00dc2144388491d097040225dc4a3ad1947684abefb433fc4179bec4e52`，完整结果及片段保存在[本批证据目录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round40-Kd5BMy/original-evidence.json)；hasText另存为txt，未纳入三个JS分析。此次为定点静态分析，未执行原版。
+
+工作台继续使用textarea，以纯文字历史适配原版编辑器路由。[MDN execCommand](https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand)与[ProseMirror history实现](https://github.com/ProseMirror/prosemirror-history/blob/master/src/history.ts)作为浏览器行为及编辑历史的参考。浏览器实测发现原生Undo可跨textarea，搜索框历史耗尽还会反向命中composer，因此主输入框自行保存历史并拦截来自其他焦点的原生history事件。不可取消事件由浏览器完成后重建基线。完整富文本、批注及原生编辑器其余历史语义仍有差异。
+
+1,368项[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round40-Kd5BMy/full-tests-verified.log)通过；旧通知用例改为等待实际thread/items/list请求后再检查静默，已单独提交。覆盖文字分组、选区、中文组合事件、发送成功/失败及迟到回执、跨会话、程序基线和浏览器焦点边界。[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round40-Kd5BMy/browser-checks.md)覆盖文字与队列的Undo/Redo顺序、完整上下文、跨对话和搜索隔离；390×844及320×380无横向溢出，短屏输入框与44×44发送按钮同时完整显示。手机截图已查看，页面error日志为空。审计为6次队列删除、5次恢复添加、5次恢复排序，turn/start与turn/steer为零，仅操作fake Codex。
+
+本批仅修改前端，静态文件随main更新，原网页PID66851保持运行。验收页、视口、fixture进程和临时数据目录已回收，任务工作树保留以继续开发。Safari/WebKit真机、主屏幕和真实软键盘仍待验收；其他应用动作的Undo/Redo继续补齐。
 
 ## 活动回合切换后的补充
 

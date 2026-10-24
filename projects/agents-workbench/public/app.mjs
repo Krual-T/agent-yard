@@ -4,6 +4,7 @@ import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
 import { createActionHistory, actionHistoryShortcut } from './action-history.mjs';
+import { createComposerHistory } from './composer-history.mjs';
 import { createAttachments } from './attachments.mjs';
 import { createPastedTexts } from './pasted-text.mjs';
 import { createFileReferences, serializeFileReferenceMessage } from './file-references.mjs';
@@ -74,6 +75,7 @@ let navigation = null;
 let fileBrowser = null;
 let sessionActions = null;
 let actionHistory = null;
+let composerHistory = null;
 let attachments = null;
 let pastedTexts = null;
 let fileReferences = null;
@@ -117,12 +119,14 @@ function storageSet(key, value) { try { value ? sessionStorage.setItem(key, valu
 function draftId(id = selectedId, project = selectedProject) { return id || `project:${project || defaultCwd}`; }
 function draftKey(id = selectedId, project = selectedProject) { return `agents:draft:${draftId(id, project)}`; }
 function saveDraft() {
+  composerHistory?.sync();
   if (!selectedId && !selectedProject) return;
   drafts.set(draftId(), $('prompt').value);
   storageSet(draftKey(), $('prompt').value);
 }
 function restoreDraft() {
   $('prompt').value = drafts.get(draftId()) ?? storageGet(draftKey()) ?? '';
+  composerHistory?.sync();
   resizePrompt();
 }
 function baseName(path = '') { return path.replace(/\/$/, '').split('/').pop() || path; }
@@ -190,6 +194,7 @@ function trySkill(skill, prompt) {
   if (!skill.enabled || typeof prompt !== 'string' || !cwd || busy || !status.connected || !streamConnected) return;
   selectProject(cwd);
   $('prompt').value = prompt;
+  composerHistory?.forget();
   saveDraft(); resizePrompt(); updateControls();
   $('prompt').focus();
 }
@@ -1674,6 +1679,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
   const selection = shouldSelect ? selectThread(thread.id) : null;
   if (movedDraft && shouldSelect) {
     drafts.delete(sourceDraft);
+    composerHistory?.forget(sourceDraft);
     storageSet(draftKey(sourceId, sourceProject), '');
   }
   await selection;
@@ -1760,9 +1766,9 @@ async function send(event) {
         if (imageSnapshot) attachments?.clear(imageSnapshot);
         if (fileSnapshot) fileReferences?.clear(fileSnapshot);
         if (selectedSnapshot) selectedTexts?.clear(selectedSnapshot);
-        if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
+        if (drafts.get(target.id) === originalDraft) { drafts.set(target.id, ''); composerHistory.forget(target.id); }
         if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
-        if (drafts.get(sourceDraft) === originalDraft) drafts.set(sourceDraft, '');
+        if (drafts.get(sourceDraft) === originalDraft) { drafts.set(sourceDraft, ''); composerHistory.forget(sourceDraft); }
         if (storageGet(sourceDraftKey) === originalDraft) storageSet(sourceDraftKey, '');
         if (draftId() === sourceDraft && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
         if (state === target && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
@@ -2202,14 +2208,18 @@ function resizePrompt() {
   $('prompt').style.height = `${Math.min(200, Math.max(47, $('prompt').scrollHeight))}px`;
 }
 
+composerHistory = createComposerHistory({ input: $('prompt'), scope: draftId, appHistory: () => actionHistory,
+  mac: /Mac|iPhone|iPad/.test(navigator.platform),
+  onChange: () => { saveDraft(); resizePrompt(); updateControls(); },
+});
 $('composer').addEventListener('submit', send);
 $('send').addEventListener('click', () => { if (canResumeTask() && emptyComposer()) resumeTask(); });
 $('check-submission').addEventListener('click', () => submissions?.reconcile(selectedId));
-$('prompt').addEventListener('input', () => { saveDraft(); resizePrompt(); updateControls(); });
 $('prompt').addEventListener('compositionstart', () => { composing = true; });
 $('prompt').addEventListener('compositionend', () => { composing = false; });
 $('prompt').addEventListener('keydown', event => {
   if (fileReferences?.handleKeydown(event)) return;
+  if (composerHistory.handleKeydown(event)) return;
   if (navigation.shouldSend(event) && !event.isComposing && !composing && event.keyCode !== 229) { event.preventDefault(); $('composer').requestSubmit(); }
 });
 $('stop').addEventListener('click', interrupt);
@@ -2522,6 +2532,7 @@ queueEditor = createQueueEditor({
   restoreDraft: (id, draft, { focus } = {}) => {
     drafts.set(id, draft.text); storageSet(draftKey(id), draft.text);
     if (selectedId === id) $('prompt').value = draft.text;
+    composerHistory.forget(id);
     attachments.restore(draft.images); fileReferences.restore(draft.files);
     pastedTexts.restore(draft.pastedTexts);
     selectedTexts.restore(draft.selectedTexts);
@@ -2543,7 +2554,7 @@ goalControl = createGoalControl({
     if (composer.files) fileReferences?.clear(composer.files);
     if (composer.selectedTexts) selectedTexts?.clear({ ...composer.selectedTexts, scope: id, sourceScope: composer.selectedTexts.scope });
     if (composer.pastedTexts) pastedTexts?.clear({ ...composer.pastedTexts, scope: id, sourceScope: composer.pastedTexts.scope });
-    for (const key of new Set([id, composer.key])) if (drafts.get(key) === composer.text) drafts.set(key, '');
+    for (const key of new Set([id, composer.key])) if (drafts.get(key) === composer.text) { drafts.set(key, ''); composerHistory.forget(key); }
     for (const key of new Set([draftKey(id), composer.storageKey])) if (storageGet(key) === composer.text) storageSet(key, '');
     if ([id, composer.key].includes(draftId()) && $('prompt').value === composer.text) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
     if (selectedId === id) sessionActions?.setMode('default');

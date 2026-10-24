@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createThreadState, activeTurn, groupThreads } from '../public/state.mjs';
 import { createSubmissions } from '../public/submissions.mjs';
+import { createComposerHistory } from '../public/composer-history.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -89,6 +90,8 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   };
   vm.createContext(context);
   vm.runInContext(uiCode, context);
+  context.composerHistory = createComposerHistory({ input: $('prompt'), scope: () => context.draftId(), appHistory: () => null,
+    onChange: () => context.saveDraft() });
   context.submissions = createSubmissions({ api: context.api, context: () => ({ threadId: context.selectedId,
     connected: context.status.connected && context.streamConnected, generation: 1,
     supported: context.status.submissionReconciliationSupported === true, loading: context.loading || context.busy }),
