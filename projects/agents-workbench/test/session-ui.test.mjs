@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createThreadState, activeTurn, canResumeTurn, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
+import { createThreadState, activeTurn, canResumeTurn, isRunning, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
 import { createSubmissions } from '../public/submissions.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -22,6 +22,7 @@ const uiCode = [
   block('async function resync()', 'function connectEvents()'),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function implementPlan(', 'async function showFullOutput('),
+  block("window.addEventListener('keydown', event => {", "window.addEventListener('pageshow'"),
 ].join('\n');
 const config = (model = 'configured', reasoningEffort = 'xhigh') => ({ model, reasoningEffort, sandboxMode: 'danger-full-access', approvalPolicy: 'never' });
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -57,7 +58,8 @@ class Element {
 
 function harness() {
   const elements = new Map(), storage = new Map(), calls = [], notices = [];
-  const windowListeners = new Map();
+  const windowListeners = new Map(), timers = new Map();
+  let timerId = 0;
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   $('file-reference-picker').hidden = true;
   const context = {
@@ -69,10 +71,14 @@ function harness() {
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
+    interruptions: new Map(), stopConfirmation: null, stopConfirmationTimer: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
-    $, activeTurn, canResumeTurn, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
+    $, activeTurn, canResumeTurn, isRunning, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
     isMobileLayout: () => false,
-    crypto: { randomUUID: () => 'message-id' }, document: { title: '' },
+    crypto: { randomUUID: () => 'message-id' }, document: { title: '', hidden: false, hasFocus: () => true, querySelector: () => null,
+      body: { classList: { contains: () => false } } },
+    setTimeout: (run, delay) => { const id = ++timerId; timers.set(id, { run, delay }); return id; },
+    clearTimeout: id => timers.delete(id),
     window: { addEventListener: (name, callback) => windowListeners.set(name, callback) },
     EventSource: class { constructor() { context.events = this; } close() { this.closed = true; } },
     storageGet: key => storage.get(key) ?? null, storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
@@ -98,7 +104,7 @@ function harness() {
     generation: 1, supported: context.status.submissionReconciliationSupported === true, loading: context.loading || context.busy }),
     storage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
     onChange: () => context.updateControls() });
-  return { context, $, calls, notices, storage, windowListeners,
+  return { context, $, calls, notices, storage, windowListeners, timers,
     edit: text => { $('prompt').value = text; context.saveDraft(); context.updateControls(); },
     send: () => context.send({ preventDefault() {} }),
     save: () => context.saveNewSettings({ preventDefault() {} }),
@@ -114,6 +120,196 @@ async function stoppedComposer() {
   h.context.updateControls();
   return h;
 }
+
+async function runningComposer(id = 'running-chat') {
+  const h = harness(); await h.context.selectThread(id);
+  h.context.state.thread = { id, cwd: '/A', status: { type: 'active', activeFlags: [] } };
+  applyEvent(h.context.state, { method: 'turn/started', params: { threadId: id, turn: { id: 'running', status: 'inProgress', items: [] } } });
+  h.context.updateControls();
+  return h;
+}
+
+function escapeEvent(overrides = {}) {
+  return { key: 'Escape', defaultPrevented: false, preventDefault() { this.defaultPrevented = true; },
+    stopImmediatePropagation() {}, ...overrides };
+}
+
+test('Escape requires two distinct presses within two seconds, expires, and button Stop skips confirmation', async () => {
+  const h = await runningComposer(), receipt = deferred();
+  h.context.respond = () => receipt.promise;
+  const keydown = h.windowListeners.get('keydown');
+  keydown(escapeEvent({ repeat: true }));
+  assert.equal(h.context.stopConfirmation, null);
+  keydown(escapeEvent());
+  assert.equal(h.$('stop-shortcut').hidden, false);
+  assert.equal(h.calls.length, 0);
+  keydown(escapeEvent({ repeat: true })); assert.equal(h.calls.length, 0);
+  const timeout = [...h.timers.values()].find(timer => timer.delay === 2000);
+  assert.ok(timeout); timeout.run();
+  assert.equal(h.$('stop-shortcut').hidden, true);
+  keydown(escapeEvent()); assert.equal(h.calls.length, 0);
+  keydown(escapeEvent());
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].body.turnId, 'running');
+  assert.equal(h.$('stop').disabled, true);
+  assert.equal(h.$('stop').attributes.get('aria-busy'), 'true');
+  assert.equal(h.$('send-status').textContent, '正在停止…');
+  await h.context.interrupt(); keydown(escapeEvent());
+  assert.equal(h.calls.length, 1);
+  receipt.resolve({}); await tick();
+  assert.equal(h.context.state.turns.get('running').status, 'interrupted');
+  assert.equal(h.$('stop').hidden, true);
+  const direct = await runningComposer(); direct.context.respond = async () => ({});
+  await direct.context.interrupt();
+  assert.equal(direct.calls.length, 1);
+  assert.equal(direct.context.stopConfirmation, null);
+});
+
+test('Escape leaves IME, modifiers, approval, menus, file mentions, terminal and message editing in control', async () => {
+  const h = await runningComposer();
+  const keydown = h.windowListeners.get('keydown');
+  for (const override of [{ isComposing: true }, { keyCode: 229 }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }, { defaultPrevented: true },
+    { target: { closest: () => ({}) } }]) {
+    keydown(escapeEvent(override)); assert.equal(h.context.stopConfirmation, null);
+  }
+  h.context.composing = true; keydown(escapeEvent()); h.context.composing = false;
+  h.context.document.hasFocus = () => false; keydown(escapeEvent()); h.context.document.hasFocus = () => true;
+  h.context.document.hidden = true; keydown(escapeEvent()); h.context.document.hidden = false;
+  h.$('requests').children.push(new Element()); keydown(escapeEvent()); h.$('requests').children = [];
+  h.$('file-reference-picker').hidden = false; keydown(escapeEvent()); h.$('file-reference-picker').hidden = true;
+  h.context.document.querySelector = () => ({}); keydown(escapeEvent()); h.context.document.querySelector = () => null;
+  assert.equal(h.context.stopConfirmation, null);
+  keydown(escapeEvent()); assert.ok(h.context.stopConfirmation);
+  h.windowListeners.get('blur')(); assert.equal(h.context.stopConfirmation, null);
+  keydown(escapeEvent()); await h.context.selectThread('other');
+  assert.equal(h.context.stopConfirmation, null);
+  assert.equal(h.calls.length, 0);
+});
+
+test('in-flight Stop belongs to its conversation, preserves drafts and permits another conversation to submit', async () => {
+  const h = await runningComposer('old'), receipt = deferred(), original = h.context.state;
+  h.edit('old draft'); h.context.respond = () => receipt.promise;
+  const stopping = h.context.interrupt();
+  assert.equal(h.$('send').disabled, true);
+  await h.send(); assert.equal(h.calls.length, 1);
+  await h.context.selectThread('other');
+  h.edit('other task');
+  h.context.respond = async () => ({ turn: { id: 'other-running', status: 'inProgress', items: [] } });
+  await h.send(); assert.equal(h.calls.at(-1).path, '/api/threads/other/turns');
+  h.edit('other new draft');
+  receipt.resolve({}); await stopping;
+  assert.equal(original.turns.get('running').status, 'interrupted');
+  assert.equal(h.context.state.turns.get('other-running').status, 'inProgress');
+  assert.equal(h.$('prompt').value, 'other new draft');
+  assert.equal(h.storage.get('agents:draft:old'), 'old draft');
+  assert.equal(h.$('stop').attributes.get('aria-busy'), 'false');
+});
+
+test('late Stop receipt preserves terminal completion and a newer active turn', async () => {
+  for (const completed of [true, false]) {
+    const h = await runningComposer(), receipt = deferred(), target = h.context.state;
+    h.context.respond = () => receipt.promise;
+    const stopping = h.context.interrupt();
+    if (completed) applyEvent(target, { method: 'turn/completed', params: { threadId: target.id, turn: { id: 'running', status: 'completed', items: [] } } });
+    applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: { id: 'new-turn', status: 'inProgress', items: [] } } });
+    receipt.resolve({}); await stopping;
+    assert.equal(target.turns.get('running').status, completed ? 'completed' : 'interrupted');
+    assert.equal(target.turns.get('new-turn').status, 'inProgress');
+    assert.equal(target.thread.status.type, 'active');
+    assert.equal(h.calls.length, 1);
+  }
+});
+
+test('returning to the same chat before its receipt updates the new view of the exact stopped turn', async () => {
+  const h = await runningComposer('old'), receipt = deferred();
+  h.context.respond = () => receipt.promise;
+  const stopping = h.context.interrupt();
+  await h.context.selectThread('other'); await h.context.selectThread('old');
+  const reopened = h.context.state;
+  reopened.thread = { id: 'old', status: { type: 'active' } };
+  applyEvent(reopened, { method: 'turn/started', params: { threadId: 'old', turn: { id: 'running', status: 'inProgress', items: [] } } });
+  h.context.updateControls(); assert.equal(h.$('stop').disabled, true);
+  receipt.resolve({}); await stopping;
+  assert.equal(reopened.turns.get('running').status, 'interrupted');
+  assert.equal(reopened.thread.status.type, 'idle');
+  assert.equal(h.$('stop').hidden, true);
+});
+
+test('unknown Stop reads only its selected conversation, keeps a retryable check after read failure and never repeats a write', async () => {
+  const h = await runningComposer(), target = h.context.state;
+  h.context.respond = async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); };
+  let reads = 0;
+  h.context.readCurrent = async () => { reads++; return false; };
+  h.edit('retained draft'); await h.context.interrupt();
+  assert.equal(reads, 1); assert.equal(h.calls.length, 1);
+  assert.equal(h.$('stop-pending').hidden, false);
+  assert.equal(h.$('stop').disabled, true);
+  assert.equal(h.$('prompt').value, 'retained draft');
+  h.context.readCurrent = async () => { reads++; return true; };
+  await h.context.checkInterrupt();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.$('stop-pending').hidden, true);
+  assert.equal(h.$('stop').disabled, false);
+  assert.equal(target.turns.get('running').status, 'inProgress');
+  assert.match(h.notices.at(-1), /仍在运行/);
+  h.context.respond = async () => ({}); await h.context.interrupt();
+  assert.equal(h.calls.length, 2);
+  assert.equal(target.turns.get('running').status, 'interrupted');
+});
+
+test('late unknown Stop never reads or shows errors over another conversation', async () => {
+  const h = await runningComposer('old'), receipt = deferred();
+  h.context.respond = () => receipt.promise;
+  const stopping = h.context.interrupt();
+  await h.context.selectThread('other');
+  let reads = 0; h.context.readCurrent = async () => { reads++; return true; };
+  h.edit('other draft');
+  receipt.reject(Object.assign(new Error('lost receipt'), { uncertain: true })); await stopping;
+  assert.equal(reads, 0); assert.equal(h.notices.length, 0);
+  assert.equal(h.$('stop-pending').hidden, true);
+  assert.equal(h.$('prompt').value, 'other draft');
+  assert.equal(h.context.interruptions.get('old').phase, 'unknown');
+});
+
+test('checking an unknown Stop clears an earlier read error even when rendering already resolved the interruption', async () => {
+  const h = await runningComposer();
+  h.context.respond = async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); };
+  h.context.readCurrent = async () => { h.context.showNotice('对话同步失败：暂时无法读取'); return false; };
+  h.edit('retained draft'); await h.context.interrupt();
+  assert.match(h.notices.at(-1), /同步失败/);
+  h.context.readCurrent = async () => {
+    applyEvent(h.context.state, { method: 'turn/completed', params: {
+      threadId: h.context.state.id, turn: { id: 'running', status: 'interrupted', items: [] },
+    } });
+    h.context.updateControls();
+    assert.equal(h.context.interruptions.size, 0);
+    return true;
+  };
+  await h.context.checkInterrupt();
+  assert.equal(h.notices.at(-1), '');
+  assert.equal(h.$('stop-pending').hidden, true);
+  assert.equal(h.$('stop').hidden, true);
+  assert.equal(h.$('prompt').value, 'retained draft');
+  assert.equal(h.calls.length, 1);
+});
+
+test('native terminal observation resolves unknown Stop and a definite rejection only refreshes its target', async () => {
+  const h = await runningComposer();
+  h.context.respond = async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); };
+  await h.context.interrupt();
+  applyEvent(h.context.state, { method: 'turn/completed', params: { threadId: h.context.state.id, turn: { id: 'running', status: 'completed', items: [] } } });
+  h.context.updateControls();
+  assert.equal(h.context.interruptions.size, 0);
+  assert.equal(h.$('stop-pending').hidden, true);
+  const rejected = await runningComposer(); let reads = 0;
+  rejected.context.respond = async () => { throw new Error('expected active turn id changed'); };
+  rejected.context.readCurrent = async () => { reads++; };
+  await rejected.context.interrupt();
+  assert.equal(reads, 1); assert.equal(rejected.calls.length, 1);
+  assert.equal(rejected.context.state.turns.get('running').status, 'inProgress');
+  assert.match(rejected.notices.at(-1), /停止失败/);
+  assert.equal(rejected.$('stop').disabled, false);
+});
 
 test('empty stopped composer shows native Resume while text or file drafts retain Send and empty Enter remains inert', async () => {
   const h = await stoppedComposer(), initial = h.calls.length;

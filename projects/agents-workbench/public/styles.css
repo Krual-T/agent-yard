@@ -729,19 +729,23 @@ h1,h2,h3,p {
   font-size:18px
 }
 .stop-button {
-  font-size:11px;
-  border:1px solid #ddd;
-  border-radius:7px;
-  padding:7px 9px;
-  white-space:nowrap;
-  color:#777
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  flex-shrink:0;
+  border:1px solid var(--line,#ddd);
+  border-radius:50%;
+  padding:0;
+  color:var(--text,#333)
 }
-.stop-button span {
-  font-size:9px
+.stop-button kbd {
+  font-family:inherit;
+  font-size:10px
 }
+.stop-button svg { display:block }
 .stop-button:hover {
-  background:#f7f7f7;
-  color:#333
+  background:var(--hover,#f7f7f7)
 }
 .composer-caption {
   display:flex;
@@ -1100,10 +1104,6 @@ dialog::backdrop {
   .jump-bottom {
     right:24px;
     top:-42px
-  }
-  .stop-button {
-    font-size:10px;
-    padding:6px 8px
   }
   .activity-name {
     max-width:68%

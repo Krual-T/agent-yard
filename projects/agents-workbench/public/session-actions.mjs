@@ -56,7 +56,8 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     if (current.turnId) {
       $('send').setAttribute('aria-label', queued ? '排队发送消息' : '立即补充当前任务');
       $('send-icon').textContent = queued ? '⇥' : '↳';
-      $('composer-hint').textContent = `${queued ? '本轮结束后发送' : '立即补充当前任务'} · ${current.sendHint}`;
+      $('composer-hint').textContent = current.stopConfirmationVisible ? '再按一次 Esc 停止当前任务'
+        : `${queued ? '本轮结束后发送' : '立即补充当前任务'} · ${current.sendHint}`;
     }
     for (const button of $('queue-list').querySelectorAll('button')) {
       button.disabled = !ready() || queueWriting || button.dataset.blocked === 'true' || Boolean(current.submissionPending && button.dataset.submission === 'true')

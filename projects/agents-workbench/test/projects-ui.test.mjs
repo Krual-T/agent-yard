@@ -67,6 +67,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, pageBusy: false,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0,
+    interruptions: new Map(), stopConfirmation: null, stopConfirmationTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [{ id: 'A1', cwd: '/projects/A' }, { id: 'B1', cwd: '/projects/B' }, { id: 'old', cwd: '/old/path' }],
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),

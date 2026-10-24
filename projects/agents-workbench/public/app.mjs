@@ -62,6 +62,9 @@ const turnNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
 const threadLists = new Map();
+const interruptions = new Map();
+let stopConfirmation = null;
+let stopConfirmationTimer = null;
 let navigation = null;
 let fileBrowser = null;
 let sessionActions = null;
@@ -429,8 +432,12 @@ function emptyComposer() {
 function updateControls() {
   if (state) submissions?.observeState(state);
   const active = state && activeTurn(state);
+  const stopping = pendingInterrupt();
+  if (stopConfirmation && (stopConfirmation.target !== state || stopConfirmation.turnId !== active?.id
+    || loading || busy || stopping || !status.connected || !streamConnected || managementViewOpen())) clearStopConfirmation();
+  const stopArmed = Boolean(stopConfirmation);
   const pendingSubmission = submissions?.pending(selectedId);
-  const ready = status.connected && streamConnected && !loading && !busy;
+  const ready = status.connected && streamConnected && !loading && !busy && !stopping;
   const configured = Boolean(selectedId) || sessionReady();
   const resume = canResumeTask() && emptyComposer();
   $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
@@ -442,11 +449,20 @@ function updateControls() {
   $('send').setAttribute('aria-busy', String(resume && pendingSubmission?.phase === 'sending'));
   $('send').title = resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : '';
   $('send-icon').textContent = resume ? pendingSubmission?.phase === 'sending' ? '…' : '▶' : active ? '↳' : '↑';
-  $('stop').hidden = !active;
+  $('stop').hidden = !active && !stopping;
   $('stop').disabled = !ready;
+  $('stop').setAttribute('aria-label', stopping?.phase === 'sending' ? '正在停止任务' : '停止当前任务');
+  $('stop').setAttribute('aria-busy', String(stopping?.phase === 'sending'));
+  $('stop').title = stopArmed ? '再按一次 Esc 停止当前任务' : '停止当前任务（连按两次 Esc）';
+  $('stop-icon').hidden = stopArmed || stopping?.phase === 'sending';
+  $('stop-shortcut').hidden = !stopArmed;
+  $('stop-spinner').hidden = stopping?.phase !== 'sending';
   const sendHint = navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行';
-  $('composer-hint').textContent = active ? `运行中，可补充要求 · ${sendHint}` : sendHint;
-  $('send-status').textContent = busy ? '正在提交…' : loading ? '正在同步…' : !selectedId && newSession?.loading ? '正在读取配置…' : '';
+  $('composer-hint').textContent = stopArmed ? '再按一次 Esc 停止当前任务' : active ? `运行中，可补充要求 · ${sendHint}` : sendHint;
+  $('send-status').textContent = stopping?.phase === 'sending' ? '正在停止…' : busy ? '正在提交…' : loading ? '正在同步…' : !selectedId && newSession?.loading ? '正在读取配置…' : '';
+  $('stop-pending').hidden = stopping?.phase !== 'unknown';
+  $('stop-pending-message').textContent = stopping?.checking ? '正在核对停止结果…' : stopping?.error || '';
+  $('check-stop').disabled = !status.connected || !streamConnected || loading || busy || Boolean(stopping?.checking);
   const unknownSubmission = pendingSubmission?.phase === 'unknown';
   $('submission-pending').hidden = !unknownSubmission;
   $('submission-pending-message').textContent = pendingSubmission?.checking ? '正在核对发送结果…'
@@ -476,7 +492,7 @@ function updateControls() {
   $('session-error-text').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。请重试后发送。` : '';
   $('session-retry').disabled = busy;
   const waiting = state?.thread?.status?.activeFlags?.some(flag => flag === 'waitingOnApproval' || flag === 'waitingOnUserInput');
-  $('turn-state').textContent = loading ? '同步中' : state?.requests.size || waiting ? '等待你处理' : active ? '正在执行' : '';
+  $('turn-state').textContent = stopping?.phase === 'sending' ? '正在停止' : loading ? '同步中' : state?.requests.size || waiting ? '等待你处理' : active ? '正在执行' : '';
   $('turn-state').classList.toggle('running', Boolean(active && !state?.requests.size));
   for (const requestNode of requestNodes.values()) {
     for (const button of requestNode.querySelectorAll('button')) button.disabled = !ready || requestNode.dataset.busy === 'true' || requestNode.dataset.uncertain === 'true';
@@ -1108,7 +1124,7 @@ function stopHistoryRefresh(abortRead = false) {
 function syncHistoryRefresh() {
   const eligible = () => !managementViewOpen() && status.connected && streamConnected && !document.hidden && state?.liveUpdates === false && state?.thread?.status?.type === 'active';
   if (!eligible()) { stopHistoryRefresh(true); return; }
-  if (historyTimer !== null || loading || backgroundReading || busy || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy)) return;
+  if (historyTimer !== null || loading || backgroundReading || busy || interruptions.has(selectedId) || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy)) return;
   const target = state;
   historyTimer = setTimeout(async () => {
     historyTimer = null;
@@ -1119,6 +1135,7 @@ function syncHistoryRefresh() {
 }
 
 async function selectThread(id, { preserveView = false } = {}) {
+  clearStopConfirmation();
   if (!preserveView) closeManagementViews();
   if (selectedId === id) {
     selectionVersion++;
@@ -1162,6 +1179,7 @@ async function selectThread(id, { preserveView = false } = {}) {
 
 function selectProject(path, { preserveView = false } = {}) {
   if (!path) return;
+  clearStopConfirmation();
   if (!preserveView) closeManagementViews();
   if (!selectedId && selectedProject === path) { menu(false); return newSession?.cwd === path ? undefined : loadSessionConfig(path); }
   $('new-dialog').close();
@@ -1385,6 +1403,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     }
     readProof = { viewToken, generation, success: true, readState: snapshot.readState, readStateEventCursor: snapshot.readStateEventCursor };
     if (resetWindow) { latestWindow = true; pinned = true; }
+    return true;
   } catch (error) {
     if (controller.signal.aborted || state !== target || generation !== notifications?.generation()) return;
     for (const event of bufferedEvents) applyEvent(target, event);
@@ -1631,7 +1650,7 @@ async function send(event) {
   event.preventDefault();
   if (!$('file-reference-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
-  if (submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
+  if (interruptions.has(selectedId) || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
@@ -1710,29 +1729,104 @@ async function send(event) {
   } finally { busy = false; updateControls(); }
 }
 
+function pendingInterrupt(id = selectedId) {
+  const pending = interruptions.get(id);
+  const turn = state?.id === id && state.turns.get(pending?.turnId);
+  if (pending?.phase === 'unknown' && turn && !isRunning(turn.status)) {
+    interruptions.delete(id);
+    return null;
+  }
+  return pending;
+}
+
+function clearStopConfirmation() {
+  if (stopConfirmationTimer !== null) clearTimeout(stopConfirmationTimer);
+  stopConfirmationTimer = null;
+  stopConfirmation = null;
+}
+
+function handleStopEscape(event) {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 || composing
+    || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !document.hasFocus() || document.hidden) return false;
+  if (managementViewOpen() || document.querySelector('dialog[open], [role="menu"]:not([hidden]), #files-pane:not([hidden]), .queue-list.is-dragging')
+    || !$('file-reference-picker').hidden || $('requests').children.length
+    || event.target?.closest?.('#terminal-panel, .message-edit-form, .queue-reorder-handle, [data-escape-boundary]')) {
+    clearStopConfirmation(); updateControls(); return false;
+  }
+  const turn = state && activeTurn(state);
+  if (!turn || busy || loading || pendingInterrupt() || !status.connected || !streamConnected) return false;
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (event.repeat) return true;
+  if (stopConfirmation?.target === state && stopConfirmation.turnId === turn.id) {
+    interrupt();
+    $('prompt').focus({ preventScroll: true });
+  } else {
+    clearStopConfirmation();
+    stopConfirmation = { target: state, turnId: turn.id };
+    stopConfirmationTimer = setTimeout(() => { clearStopConfirmation(); updateControls(); }, 2000);
+    updateControls();
+  }
+  return true;
+}
+
+function applyInterruptReceipt(target, turnId) {
+  const turn = target?.turns.get(turnId);
+  if (!turn || !isRunning(turn.status)) return;
+  turn.status = 'interrupted'; turn.revision++; target.revision++;
+  if (!activeTurn(target) && target.order.at(-1) === turnId && target.thread?.status?.type === 'active') target.thread.status = { type: 'idle' };
+}
+
+async function checkInterrupt() {
+  const target = state, pending = pendingInterrupt();
+  if (!target || pending?.phase !== 'unknown' || pending.checking || loading || busy || !status.connected || !streamConnected) return;
+  pending.checking = true; updateControls();
+  try {
+    const success = await readCurrent();
+    if (success && state === target && (!interruptions.has(target.id) || interruptions.get(target.id) === pending)) {
+      interruptions.delete(target.id);
+      showNotice(activeTurn(target)?.id === pending.turnId ? '任务仍在运行，可以再次停止。' : '');
+    }
+  } finally { pending.checking = false; updateControls(); }
+}
+
 async function interrupt() {
   const target = state;
   const turn = target && activeTurn(target);
-  if (!turn || busy || loading || !status.connected || !streamConnected) return;
+  if (!turn || busy || loading || pendingInterrupt(target.id) || !status.connected || !streamConnected) return;
+  const pending = { turnId: turn.id, phase: 'sending' };
+  interruptions.set(target.id, pending);
+  clearStopConfirmation();
   stopHistoryRefresh(true);
-  busy = true;
   updateControls();
   try {
     const settingsRevision = target.settingsRevision;
     const result = await api(`/api/threads/${encodeURIComponent(target.id)}/interrupt`, { body: { turnId: turn.id } });
     target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
+    // A receipt can precede the terminal event. Only the captured turn changes;
+    // a newer turn or a completion that already arrived keeps its own status.
+    for (const current of new Set([target, state?.id === target.id ? state : null,
+      state?.id === target.id ? historyView : null])) if (current) applyInterruptReceipt(current, turn.id);
+    interruptions.delete(target.id);
+    if (state?.id === target.id) { state.liveUpdates = true; scheduleRender(true); }
+    sessionActions?.afterSubmission(target.id);
+    queueListRefresh();
   }
   catch (error) {
-    showNotice(error.uncertain ? `停止结果待确认：${error.message}。正在同步。` : `停止失败：${error.message}`);
-    if (error.uncertain) await readCurrent();
-  } finally { busy = false; updateControls(); }
+    if (error.uncertain) {
+      pending.phase = 'unknown'; pending.error = `停止结果待确认：${error.message}。请核对任务状态。`;
+      if (state?.id === target.id) await checkInterrupt();
+    } else {
+      interruptions.delete(target.id);
+      if (state?.id === target.id) { showNotice(`停止失败：${error.message}`); await readCurrent(); }
+    }
+  } finally { updateControls(); }
 }
 
 async function resumeTask(queuedItem) {
   const target = state;
   if (!target || busy || loading || !status.connected || !streamConnected || status.resumeSupported !== true
-    || activeTurn(target) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id) || messageEditor?.pending(target.id)) return;
+    || activeTurn(target) || interruptions.has(target.id) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id) || messageEditor?.pending(target.id)) return;
   if (!queuedItem && (!canResumeTask() || !emptyComposer())) return;
   const lastTurnId = target.order.at(-1);
   const mode = sessionActions?.submission().mode;
@@ -1866,7 +1960,7 @@ function renderRequests() {
 }
 
 async function answerRequest(request, result, form, errorElement) {
-  if (form.dataset.busy === 'true' || form.dataset.uncertain === 'true' || busy || loading || !status.connected || !streamConnected) return;
+  if (form.dataset.busy === 'true' || form.dataset.uncertain === 'true' || busy || interruptions.has(selectedId) || loading || !status.connected || !streamConnected) return;
   const target = state;
   form.dataset.busy = 'true';
   errorElement.textContent = '';
@@ -1884,7 +1978,7 @@ async function answerRequest(request, result, form, errorElement) {
 }
 
 async function implementPlan(text) {
-  if (!state || activeTurn(state) || busy || loading || !status.connected || !streamConnected || submissions?.pending(state.id) || messageEditor?.pending(state.id)) return;
+  if (!state || activeTurn(state) || busy || interruptions.has(state.id) || loading || !status.connected || !streamConnected || submissions?.pending(state.id) || messageEditor?.pending(state.id)) return;
   const target = state, settingsRevision = target.settingsRevision;
   busy = true; updateControls();
   const pendingSubmission = submissions.begin(target.id, { clientUserMessageId: crypto.randomUUID(), route: 'turns' });
@@ -2010,6 +2104,7 @@ $('prompt').addEventListener('keydown', event => {
   if (navigation.shouldSend(event) && !event.isComposing && !composing && event.keyCode !== 229) { event.preventDefault(); $('composer').requestSubmit(); }
 });
 $('stop').addEventListener('click', interrupt);
+$('check-stop').addEventListener('click', checkInterrupt);
 $('new-thread').addEventListener('click', () => selectProject(selectedProject || defaultCwd));
 $('open-skills').addEventListener('click', () => skillsPage?.open());
 $('open-plugins').addEventListener('click', () => pluginsPage?.open({ mode: 'browse' }));
@@ -2091,15 +2186,19 @@ if (typeof ResizeObserver === 'function') {
   const historyResize = new ResizeObserver(scheduleHistoryAutofill);
   historyResize.observe($('conversation-scroll')); historyResize.observe($('conversation-scroll').firstElementChild);
 }
-document.addEventListener('visibilitychange', () => { syncHistoryRefresh(); if (!document.hidden) { scheduleRender(true); resync(); } });
+document.addEventListener('visibilitychange', () => { clearStopConfirmation(); updateControls(); if (!document.hidden) { scheduleRender(true); resync(); } });
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape') menu(false);
+  if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
+    menu(false); clearStopConfirmation(); updateControls(); event.preventDefault(); return;
+  }
+  if (handleStopEscape(event)) return;
   if (!event.defaultPrevented && !event.isComposing && event.keyCode !== 229 && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
     && (event.code === 'Backquote' || event.key === '`') && !document.querySelector('dialog[open]')) {
     event.preventDefault();
     conversationAction(() => terminalPanel?.toggle());
   }
 });
+window.addEventListener('blur', () => { clearStopConfirmation(); updateControls(); });
 window.addEventListener('pageshow', event => { if (event.persisted) { connectEvents(); resync(); } });
 
 function updateThreadMetadata(thread) {
@@ -2167,7 +2266,7 @@ submissions = createSubmissions({
 messageEditor = createMessageEditor({
   $, api, showNotice,
   context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
-    supported: status.messageEditingSupported === true, busy, loading,
+    supported: status.messageEditingSupported === true, busy: busy || Boolean(pendingInterrupt()), loading,
     generation: notifications?.generation(), submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId)) }),
   onChange: () => { updateControls(); scheduleRender(true); },
   onHistoryChanged: async id => {
@@ -2232,8 +2331,9 @@ sessionActions = createSessionActions({
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || selectedProject || defaultCwd, turnId: state && activeTurn(state)?.id,
     collaborationMode: state?.thread?.collaborationMode, latestTurnStatus: state?.turns.get(state.order.at(-1))?.status,
     resumeSupported: status.resumeSupported === true, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
+    stopConfirmationVisible: Boolean(stopConfirmation),
     queueEditingSupported: status.queueEditingSupported === true, editingQueue: Boolean(queueEditor?.submission(selectedId)), canEditQueue: !attachments?.pending(),
-    busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)), connected: status.connected && streamConnected,
+    busy: busy || Boolean(pendingInterrupt()), loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)), connected: status.connected && streamConnected,
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行', followUpQueueMode: navigation?.followUpQueueMode() || 'queue' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
   applyTurn: async (id, result) => {
@@ -2259,7 +2359,7 @@ fileReferences = createFileReferences({
 queueEditor = createQueueEditor({
   $, api, onChange: updateControls, showNotice,
   afterMutation: id => sessionActions?.afterSubmission(id),
-  context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy, loading,
+  context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy: busy || Boolean(pendingInterrupt()), loading,
     archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId) || messageEditor?.pending(selectedId)),
     supported: status.queueEditingSupported === true, canEdit: !attachments?.pending() }),
   snapshotDraft: id => ({ text: selectedId === id ? $('prompt').value : drafts.get(id) ?? storageGet(draftKey(id)) ?? '',
@@ -2299,7 +2399,7 @@ commandMenu = createCommandMenu({
       { id: 'copy-link', title: '复制对话链接', group: '对话', keywords: ['copy link'], enabled: Boolean(thread), run: () => navigation.copyLink(thread) },
       { id: 'fork', title: '分叉对话', group: '对话', keywords: ['fork', 'branch'], enabled: editable, run: () => sessionActions.fork(thread) },
       { id: 'archive', title: '归档对话', group: '对话', keywords: ['archive chat'], enabled: editable, run: () => navigation.openArchive(thread) },
-      { id: 'stop', title: '停止当前任务', group: '对话', keywords: ['stop', 'interrupt'], enabled: Boolean(ready && state && activeTurn(state)), run: interrupt },
+      { id: 'stop', title: '停止当前任务', group: '对话', keywords: ['stop', 'interrupt'], shortcut: 'Esc Esc', enabled: Boolean(ready && state && activeTurn(state) && !pendingInterrupt()), run: interrupt },
       { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
       { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
       { id: 'skills', title: '技能', description: '查看和管理已安装技能', group: '导航', keywords: ['skills', 'installed', '已安装'], enabled: status.skillsSupported === true, run: () => skillsPage.open() },
