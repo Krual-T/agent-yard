@@ -22,7 +22,7 @@ function imageName(type, index) {
   return `图片 ${index + 1}.${type === 'image/jpeg' ? 'jpg' : type.split('/')[1]}`;
 }
 
-export function createAttachments({ $, context, onChange, showNotice, openLocal }) {
+export function createAttachments({ $, context, onChange, showNotice, openLocal, openPastedText }) {
   const drafts = new Map();
   let scope, cwd, pickerScope, previewId, dragDepth = 0;
   const currentKey = () => String(context().key || '');
@@ -230,13 +230,24 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
     const text = fileContext?.text ?? originalText;
     const images = content.filter(part => part.type === 'image' || part.type === 'localImage');
     element.replaceChildren();
-    if (fileContext) {
+    if (fileContext?.files.length) {
       const references = node('div', 'message-file-references'); references.setAttribute('role', 'list'); references.setAttribute('aria-label', '引用文件');
       for (const file of fileContext.files) {
         const entry = node('span'); entry.setAttribute('role', 'listitem'); entry.style.minWidth = '0'; entry.style.maxWidth = '100%';
         const button = node('button', 'message-file-reference', file.name); button.type = 'button'; button.title = file.path;
         button.setAttribute('aria-label', `打开引用文件 ${file.name}`);
         button.addEventListener('click', () => openLocal?.(file.path)); entry.append(button); references.append(entry);
+      }
+      element.append(references);
+    }
+    if (fileContext?.pastedTexts?.length) {
+      const references = node('div', 'message-pasted-texts'); references.setAttribute('role', 'list'); references.setAttribute('aria-label', '粘贴文本');
+      for (const file of fileContext.pastedTexts) {
+        const entry = node('span'); entry.setAttribute('role', 'listitem'); entry.style.minWidth = '0'; entry.style.maxWidth = '100%';
+        const button = node('button', 'message-pasted-text'); button.type = 'button'; button.title = file.preview || '粘贴文本';
+        button.setAttribute('aria-label', `查看粘贴文本 ${file.preview || ''}`);
+        button.append(node('span', 'pasted-text-title', file.preview || '粘贴文本'), node('span', 'pasted-text-footer', '粘贴文本'));
+        button.addEventListener('click', () => openPastedText?.(file)); entry.append(button); references.append(entry);
       }
       element.append(references);
     }

@@ -135,9 +135,10 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       handle.setAttribute('aria-label', `调整第 ${index + 1} 条待发送消息的顺序`);
       queueReorder.bind(row, handle); row.append(handle);
       const original = item.text || inputText(item.input), fileContext = parseFileReferenceMessage(original);
-      const text = node('span', 'queued-message-text', (fileContext?.text ?? original) || fileContext?.files.map(file => file.name).join('、') || '附件消息');
-      const attachments = (item.input || []).filter(input => input.type !== 'text').length + (fileContext?.files.length || 0);
-      text.title = (fileContext?.text ?? original) + (fileContext ? `\n${fileContext.files.map(file => file.path).join('\n')}` : '') + (attachments ? `\n附带 ${attachments} 项上下文` : '');
+      const text = node('span', 'queued-message-text', (fileContext?.text ?? original) || fileContext?.files.map(file => file.name).join('、')
+        || fileContext?.pastedTexts?.map(file => file.preview || '粘贴文本').join('、') || '附件消息');
+      const attachments = (item.input || []).filter(input => input.type !== 'text').length + (fileContext?.files.length || 0) + (fileContext?.pastedTexts?.length || 0);
+      text.title = (fileContext?.text ?? original) + (fileContext ? `\n${[...fileContext.files, ...(fileContext.pastedTexts || [])].map(file => file.path).join('\n')}` : '') + (attachments ? `\n附带 ${attachments} 项上下文` : '');
       const actions = node('span', 'queue-actions');
       const blocked = uncertainItems.has(item.id);
       if (blocked) { row.classList.add('queue-uncertain'); text.title = `操作结果待核对\n${text.title}`; row.append(node('small', 'queue-attachments', '待核对')); }

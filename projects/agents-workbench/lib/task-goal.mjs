@@ -36,29 +36,39 @@ function withImageReferences(objective, images, codexHome, id) {
   return `${objective ? objective + '\n\n' : ''}Referenced image files:\n`
     + images.map((image, index) => `- [Image #${index + 1}]: ${join(codexHome, 'attachments', id, imageFilename(image, index))}`).join('\n');
 }
-
-export function describeGoalObjective(objectiveText, codexHome) {
-  const marker = 'Referenced image files:\n', boundary = objectiveText.lastIndexOf(marker);
-  const result = { objectiveText, contextObjective: objectiveText };
-  if (boundary < 0 || boundary > 0 && objectiveText.slice(boundary - 2, boundary) !== '\n\n') return result;
-  const lines = objectiveText.slice(boundary + marker.length).split('\n');
-  let attachmentId;
-  if (!lines.length || lines.length > 8) return result;
-  for (const [index, line] of lines.entries()) {
-    const start = `- [Image #${index + 1}]: `;
-    if (!line.startsWith(start)) return result;
-    const path = line.slice(start.length), id = basename(dirname(path));
-    if (!uuid.test(id) || attachmentId && attachmentId !== id
-      || !new RegExp(`^image-${index + 1}\\.(png|jpg|gif|webp)$`).test(basename(path))
-      || path !== join(codexHome, 'attachments', id, basename(path))) return result;
-    attachmentId = id;
-  }
-  return { objectiveText, contextObjective: objectiveText.slice(0, Math.max(0, boundary - 2)), attachmentId };
+function withPastedTextReferences(objective, pastedTexts, codexHome, id) {
+  if (!pastedTexts.length) return objective;
+  return `${objective ? objective + '\n\n' : ''}Referenced pasted text files:\n`
+    + pastedTexts.map((_, index) => `- pasted text file: ${join(codexHome, 'attachments', id, `pasted-text-${index + 1}.txt`)}. Read this file before continuing.`).join('\n');
 }
 
-async function materializeObjective(objective, codexHome, images = [], id = randomUUID()) {
+export function describeGoalObjective(objectiveText, codexHome) {
+  const result = { objectiveText, contextObjective: objectiveText };
+  let contextObjective = objectiveText, attachmentId;
+  for (const kind of ['image', 'pasted text']) {
+    const marker = `Referenced ${kind} files:\n`, boundary = contextObjective.lastIndexOf(marker);
+    if (boundary < 0) continue;
+    if (boundary > 0 && contextObjective.slice(boundary - 2, boundary) !== '\n\n') return result;
+    const lines = contextObjective.slice(boundary + marker.length).split('\n');
+    if (!lines.length || lines.length > (kind === 'image' ? 8 : 32)) return result;
+    for (const [index, line] of lines.entries()) {
+      const start = kind === 'image' ? `- [Image #${index + 1}]: ` : '- pasted text file: ';
+      const end = kind === 'image' ? '' : '. Read this file before continuing.';
+      if (!line.startsWith(start) || end && !line.endsWith(end)) return result;
+      const path = line.slice(start.length, end ? -end.length : undefined), id = basename(dirname(path));
+      const validName = kind === 'image' ? new RegExp(`^image-${index + 1}\\.(png|jpg|gif|webp)$`).test(basename(path))
+        : basename(path) === `pasted-text-${index + 1}.txt`;
+      if (!uuid.test(id) || attachmentId && attachmentId !== id || !validName || path !== join(codexHome, 'attachments', id, basename(path))) return result;
+      attachmentId = id;
+    }
+    contextObjective = contextObjective.slice(0, Math.max(0, boundary - 2));
+  }
+  return attachmentId ? { objectiveText, contextObjective, attachmentId } : result;
+}
+
+async function materializeObjective(objective, codexHome, images = [], id = randomUUID(), pastedTexts = []) {
   const long = Array.from(objective).length > 4000;
-  if (!long && !images.length) return { objective };
+  if (!long && !images.length && !pastedTexts.length) return { objective };
   const root = join(codexHome, 'attachments'), directory = join(root, id), path = join(directory, 'goal-objective.md');
   const reference = prefix + path + suffix;
   if (long && Array.from(reference).length > 4000) throw new RpcError('目标附件路径过长。', { status: 400 });
@@ -69,6 +79,7 @@ async function materializeObjective(objective, codexHome, images = [], id = rand
     throw cause;
   }
   try {
+    for (const [index, pasted] of pastedTexts.entries()) await writeFile(join(directory, `pasted-text-${index + 1}.txt`), pasted.text, { flag: 'wx', mode: 0o600 });
     for (const [index, image] of images.entries()) await writeFile(join(directory, imageFilename(image, index)), Buffer.from(image.url.slice(image.url.indexOf(',') + 1), 'base64'), { flag: 'wx', mode: 0o600 });
     if (long) await writeFile(path, objective, { flag: 'wx', mode: 0o600 });
   } catch (cause) { await rm(directory, { recursive: true, force: true }); throw cause; }
@@ -93,10 +104,11 @@ export async function readTaskGoal(connection, id) {
 
 export function validateGoalAction(body) {
   const expected = body?.expectedGoal;
-  const attachments = (body?.images?.length || 0) + (body?.files?.length || 0);
+  const attachments = (body?.images?.length || 0) + (body?.files?.length || 0) + (body?.pastedTexts?.length || 0);
   const contextValid = (body?.images === undefined || Array.isArray(body.images)) && (body?.files === undefined || Array.isArray(body.files))
-    && (body?.images?.length ? typeof body.attachmentId === 'string' && uuid.test(body.attachmentId) : body?.attachmentId === undefined);
-  const noContext = body?.images === undefined && body?.files === undefined && body?.attachmentId === undefined;
+    && (body?.pastedTexts === undefined || Array.isArray(body.pastedTexts))
+    && (body?.images?.length || body?.pastedTexts?.length ? typeof body.attachmentId === 'string' && uuid.test(body.attachmentId) : body?.attachmentId === undefined);
+  const noContext = body?.images === undefined && body?.files === undefined && body?.pastedTexts === undefined && body?.attachmentId === undefined;
   const valid = body?.action === 'set' ? (expected === null || validExpected(expected))
     && contextValid && typeof body.objective === 'string' && Boolean(body.objective.trim() || attachments) && body.objective.length <= 64000 && body.status === undefined && (body.mode === undefined || body.mode === 'default')
     : body?.action === 'clear' ? noContext && validExpected(expected) && body.objective === undefined && body.status === undefined && body.mode === undefined
@@ -105,12 +117,12 @@ export function validateGoalAction(body) {
   if (!valid) throw new RpcError('目标操作参数无效。', { status: 400 });
 }
 
-export async function mutateTaskGoal(connection, id, body, { prepare = async () => {}, codexHome, content } = {}) {
+export async function mutateTaskGoal(connection, id, body, { prepare = async () => {}, codexHome, content, pastedTexts = [] } = {}) {
   validateGoalAction(body);
   if (!body.action) return setTaskGoalStatus(connection, id, body, prepare);
   const socket = connection.socket, images = content?.filter(item => item.type === 'image') || [];
   const text = content ? content.filter(item => item.type === 'text').map(item => item.text).join('\n').trim() : body.objective?.trim();
-  const objective = body.action === 'set' ? withImageReferences(text, images, codexHome, body.attachmentId) : undefined;
+  const objective = body.action === 'set' ? withImageReferences(withPastedTextReferences(text, pastedTexts, codexHome, body.attachmentId), images, codexHome, body.attachmentId) : undefined;
   const connected = () => {
     if (!connection.connected || connection.socket !== socket) throw new RpcError('连接已变化，请重新核对目标状态。', { status: 409 });
   };
@@ -138,7 +150,7 @@ export async function mutateTaskGoal(connection, id, body, { prepare = async () 
     if (typeof reply.result?.cleared !== 'boolean') throw new RpcError('清除目标结果待确认，请核对目标状态。', { uncertain: true });
     return { goal: null, goalEventCursor: reply.eventCursor };
   }
-  const materialized = await materializeObjective(objective, codexHome, images, body.attachmentId);
+  const materialized = await materializeObjective(objective, codexHome, images, body.attachmentId, pastedTexts);
   let attempted = false;
   try {
     if (materialized.directory) {

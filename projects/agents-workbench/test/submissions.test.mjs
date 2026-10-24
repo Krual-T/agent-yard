@@ -5,6 +5,15 @@ import { createSubmissions, validSubmissionReceipt } from '../public/submissions
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 const accepted = clientUserMessageId => ({ clientUserMessageId, status: 'accepted', match: { turnId: 'turn', itemId: 'user' }, nextCursor: null });
 const unknown = nextCursor => ({ clientUserMessageId: 'message', status: 'unknown', nextCursor });
+
+test('an uncertain paste submission restores only the recorded attachment IDs for read-only acknowledgement after refresh', async () => {
+  const h = harness(), pastedTexts = { scope: 'thread', sourceScope: 'draft:/workspace', items: [{ id: 'submitted-paste' }] };
+  const entry = h.begin('turns', { pastedTexts }); h.tracker.unknown(entry);
+  const restored = harness(h.saved); restored.respond(() => accepted('message'));
+  await restored.tracker.reconcile('thread');
+  assert.deepEqual(restored.confirmations[0].pastedTexts, pastedTexts);
+  assert.equal(restored.calls.every(call => call.options.body === undefined), true);
+});
 function harness(saved = new Map()) {
   const current = { threadId: 'thread', connected: true, supported: true, generation: 1 };
   const calls = [], confirmations = [], changes = [];

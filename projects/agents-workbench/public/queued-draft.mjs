@@ -14,5 +14,6 @@ export function queuedDraft(input) {
       name: `图片 ${images.length + 1}.${match[1].toLowerCase() === 'image/jpeg' ? 'jpg' : match[1].split('/')[1]}` });
     else retained.push(item);
   }
-  return { text: references?.text ?? original, files: references?.files || [], images, retained };
+  return { text: references?.text ?? original, files: references?.files || [], images, retained,
+    ...(references?.pastedTexts ? { pastedTexts: references.pastedTexts } : {}) };
 }
