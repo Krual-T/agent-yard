@@ -16,6 +16,7 @@ function block(start, end) {
 const uiCode = [
   block('function managementViewOpen()', 'function syncReadStateContext()'),
   block('function draftId(', 'function baseName('),
+  block('function conversationState()', 'function scrollBottom()'),
   block('async function refreshProjects()', 'function threadScopes()'),
   block('async function selectThread(', 'async function readCurrent('),
   block('async function createThread(', 'async function interrupt('),
@@ -43,6 +44,7 @@ class Element {
   append(...children) { this.children.push(...children.flatMap(child => child.tag === 'fragment' ? child.children : [child])); }
   replaceChildren(...children) { this.children = []; this.append(...children); }
   addEventListener(name, callback) { this.listeners.set(name, callback); }
+  removeAttribute() {}
   querySelectorAll(tag) { return this.children.flatMap(child => [...(child.tag === tag ? [child] : []), ...child.querySelectorAll(tag)]); }
   focus() {}
   close() { this.open = false; }
@@ -62,6 +64,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, pluginsPage: null,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, pageBusy: false,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [{ id: 'A1', cwd: '/projects/A' }, { id: 'B1', cwd: '/projects/B' }, { id: 'old', cwd: '/old/path' }],
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),

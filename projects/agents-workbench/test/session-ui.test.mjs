@@ -14,6 +14,7 @@ function block(start, end) {
 const uiCode = [
   block('function managementViewOpen()', 'function syncReadStateContext()'),
   block('function draftId(', 'function baseName('),
+  block('function conversationState()', 'function scrollBottom()'),
   block('function updateStatus(', 'function captureAnchor('),
   block('async function selectThread(', 'function updateDirectoryControls('),
   block('function openNew()', 'function addRequestText('),
@@ -46,6 +47,7 @@ class Element {
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = [...children]; }
   setAttribute(name, value) { this.attributes.set(name, value); }
+  removeAttribute(name) { this.attributes.delete(name); }
   focus() {}
   close() { this.open = false; }
   showModal() { this.open = true; }
@@ -63,6 +65,7 @@ function harness() {
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
     $, activeTurn, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
     crypto: { randomUUID: () => 'message-id' }, document: { title: '' },

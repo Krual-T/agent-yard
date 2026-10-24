@@ -297,6 +297,13 @@ h1,h2,h3,p {
   flex-shrink:0;
   overflow-wrap:anywhere
 }
+.conversation-view {
+  position:relative;
+  display:flex;
+  flex:1;
+  min-width:0;
+  min-height:0
+}
 .conversation-scroll {
   flex:1;
   min-height:0;
