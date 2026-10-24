@@ -17,7 +17,7 @@
 .file-tab:hover .file-tab-close,.file-tab:focus-within .file-tab-close,.file-tab.active .file-tab-close { opacity:1 }
 .file-tab-close:hover { background:var(--hover); color:var(--text) }
 #file-tab-menu { width:30px; align-self:center; height:28px; flex-shrink:0; margin:0 3px; font-size:17px }
-.file-tab-actions { position:fixed; inset:auto; margin:0; width:208px; padding:5px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); box-shadow:0 8px 28px #0003; z-index:80 }
+.file-tab-actions { position:fixed; inset:auto; margin:0; width:208px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow-y:auto; padding:5px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); box-shadow:0 8px 28px #0003; z-index:80 }
 .file-tab-actions button { display:block; width:100%; padding:8px 10px; border-radius:5px; text-align:left; font-size:12px }
 .file-tab-actions button:hover,.file-tab-actions button:focus-visible { background:var(--hover); outline:none }
 .file-tab-actions button:disabled { opacity:.4; cursor:default; background:transparent }
@@ -85,8 +85,13 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
 .file-tree-section>summary { font-size:11px; font-weight:500; color:var(--muted); padding:10px 6px; user-select:none; cursor:pointer }
 .file-tree-section summary:hover { color:var(--text) }
 #changed-count { font-weight:400; margin-left:5px; color:var(--faint) }
-.file-entry { width:100%; display:flex; align-items:center; gap:6px; text-align:left; padding:6px; border-radius:5px; color:var(--text); font-size:11px; min-height:28px; min-width:0 }
+.file-entry-row { display:flex; align-items:center; border-radius:5px; min-width:0 }
+.file-entry-row:hover,.file-entry-row:focus-within { background:var(--hover) }
+.file-entry { flex:1; width:100%; display:flex; align-items:center; gap:6px; text-align:left; padding:6px; border-radius:5px; color:var(--text); font-size:11px; min-height:28px; min-width:0 }
 .file-entry:hover,.file-entry:focus-visible { background:var(--hover) }
+.file-entry-menu { flex:0 0 28px; width:28px; height:28px; border-radius:5px; color:var(--muted); font-size:17px; opacity:0 }
+.file-entry-row:hover .file-entry-menu,.file-entry-row:focus-within .file-entry-menu,.file-entry-menu[aria-expanded="true"] { opacity:1 }
+.file-entry-menu:hover,.file-entry-menu:focus-visible { background:var(--surface-muted); color:var(--text) }
 .file-symbol { width:12px; flex:0 0 12px; color:var(--faint); text-align:center; font-size:10px }
 .changed-file-entry .file-symbol { color:var(--amber) }
 .file-entry-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -114,6 +119,8 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
   .file-tree-resize { display:none }
   .files-pane:not(.tree-hidden) .file-viewer { display:none }
   .file-entry { min-height:38px; font-size:12px }
+  .file-entry-menu { flex-basis:44px; width:44px; height:44px; opacity:1 }
+  .file-tab-actions button { min-height:44px }
   .file-directory>summary { padding:10px 5px }
   .file-tree-section>summary { font-size:12px }
   .file-viewer-header { min-height:48px }
@@ -122,4 +129,9 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
   .file-markdown-preview { padding:20px }
   .file-code { font-size:12px }
   .topbar #toggle-files { width:26px }
+}
+
+@media (hover:none),(pointer:coarse) {
+  .file-entry-menu { opacity:1; flex-basis:44px; width:44px; height:44px }
+  .file-tab-actions button { min-height:44px }
 }
