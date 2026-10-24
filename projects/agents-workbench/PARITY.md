@@ -25,7 +25,9 @@
 
 ## 当前运行状态
 
-2026-10-25，第四十一批已从main的`f9fe7939`更新正式网页Node，PID102913，脱离当前终端运行。更新前确认无网页连接、待处理请求、终端与同实例任务占用；沿用原环境及固定数据目录，projects.json、threads.json、sidebar.json内容保持原样。HTTPS首页、Codex连接、八个模型及历史列表读取正常，sidebarHistorySupported已启用。daemon PID57194与桌面app-server PID2998保持原进程；未配置开机自启动。
+2026-10-25，第四十二批将正式 managed daemon 从 `0.162.1` 同步到已安装 CLI 的 `0.163.0`，PID109775；网页自动重连，`readStatesAvailable=true`，原生已读状态和真实菜单操作验收通过。网页仍为第四十一批从 main 的 `f9fe7939` 启动的 Node PID102913，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表及八个模型正常，旧后台包保留。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收，详见[后台版本与原生已读状态](#后台版本与原生已读状态)。
+
+第四十一批更新网页前确认无网页连接、待处理请求、终端与同实例任务占用；沿用原环境及固定数据目录，`sidebarHistorySupported` 已启用。当时 daemon 为 PID57194，第四十二批已替换；网页与桌面进程保持运行。
 
 2026-10-25，系统重启后网页 Node 与原控制 daemon 停止，Tailscale HTTPS `:8765` 转发仍在。已从固定目录的已提交源码 `d1f426c9` 恢复网页，并通过原生daemon start恢复控制入口；运行daemon为`0.162.1`、CLI为`0.163.0`，桌面App的原进程未重启。HTTPS首页、连接、模型、原项目与会话列表验证通过。手机入口及指定来源配置见[README](README.md#手机访问tailscale-https)，未新增开机自启动配置。下方各批次“旧服务尚未重启”保留为当时的交付状态；历史`/tmp`证据随重启清理，第三十九批已重建保留在任务工作树的忽略目录中。手机Safari真机、主屏幕与软键盘仍待验收。
 
@@ -272,6 +274,16 @@ REA 定点片段为7个 JS、14,530 bytes、4,472 AST nodes、0 parse failures�
 菜单捕获打开时看到的 revision 和操作，CAS 仅使用该 opaque revision，一次只提交一项更新。冲突或结果未知只读对账，保留原生错误，不自动重发。read-state receipt 使用独立 response dispatch cursor，与轮次分页 cursor 分开排序；旧 HTTP、旧视图和旧连接回执不会覆盖新状态。原生更新不续接会话、不占执行锁、不写入登记文件，也不影响完成提醒。
 
 709 项全量自动测试和 32 个独立 Chrome 场景通过，0 页面脚本错误。覆盖正文提交及遮挡、双页同步、手动未读、冲突和结果未知、旧连接与旧 HTTP、分页外搜索元数据、置顶广播及能力缺失；桌面、手机浅深主题截图已查看。完整浏览器复验一处手机关闭按钮定位修正后定点通过，原始记录保留。验收使用隔离 fake native，执行类 RPC 均为 0，62 组临时服务与目录已确认回收。共享服务尚未更新。
+
+## 后台版本与原生已读状态
+
+2026-10-25，第四十二批排查正式历史列表的 `readStatesAvailable=false`。managed daemon 实际运行 `0.162.1`，CLI 和桌面 app-server 为 `0.163.0`；分别从两个实际二进制导出 experimental schema，确认旧版缺少 `ThreadListResponse.readStates`、`ThreadReadResponse.readState` 和 `thread/readState/update`。短命 `0.163.0` stdio 进程只执行初始化和读取，返回真实 receipt 后正常退出。沿用第十五批的原生状态处理，本批更新运行包与恢复文档。
+
+更新前用任务工具核实同项目活跃任务，后台 `thread/loaded/list` 为空，后台和网页没有子进程、网页客户端或待处理请求，安装锁空闲。使用官方 `codex app-server daemon update --from-cli --yes` 固定本机已有的 `0.163.0` 包，旧 PID57194 替换为 PID109775。网页 PID102913 通过既有重连逻辑接回，桌面 PID2998 及启动时间保持原样。直接比较 `projects.json`、`threads.json`、`sidebar.json` 和 `config.toml` 内容，均保持原样；项目、置顶顺序、HTTPS 200、八个模型和原生列表 receipt 验收通过。[官方管理说明](https://learn.chatgpt.com/docs/developer-commands#manage-the-background-server-with-daemon)与[版本化协议说明](https://learn.chatgpt.com/docs/app-server#protocol)。
+
+自建空会话验证真实 HTTP 标未读、旧 revision 拒绝、标已读及原生读回，旧 revision 返回 `502 / -32600 / read state changed`，有效回执继续成功。正式网页只打开该会话，实操“标为未读”和“标为已读”，菜单随原生状态切换；原生读回确认最终已读。首轮探针在空会话尚未进入列表时没有取得 receipt，改用该会话的元数据读取后完成验收。没有启动回合或调用模型，用户已有会话的已读状态未写入；自建会话已归档，临时工作目录和浏览器页已清理。Safari 真机验收沿用原未完成状态。
+
+更新保留旧 release，可在确认无业务占用后用旧包的 `bin/codex app-server daemon update --from-cli --yes` 恢复；本次未执行回退。所选 CLI 包固定状态和旧包绝对路径、schema、探针、服务更新前后结果见[本批证据目录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round42-runtime-fZuuM0/)。
 
 ## 活动视图
 
