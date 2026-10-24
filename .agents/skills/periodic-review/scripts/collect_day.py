@@ -447,7 +447,7 @@ def main() -> int:
                 raise RuntimeError("prepared evidence identity/window mismatch")
             work_sources = source_config(target, include_pending=work.get("manual_dialogue_snapshot", False))
             if set(work["source_status"]) != {s["id"] for s in work_sources} or any(
-                not coverage_matches(work["source_status"].get(s["id"], {}), s) for s in work_sources
+                not coverage_matches(work["source_status"].get(s["id"], {}), s, current_contract=True) for s in work_sources
             ):
                 raise RuntimeError("prepared evidence source contract changed; use --recollect; old evidence is preserved")
             print(json.dumps(work, ensure_ascii=False, indent=2))

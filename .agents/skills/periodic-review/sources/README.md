@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 飞书活动、文档 | [飞书](feishu/README.md) | 指定类型和范围的读取、材料转 Markdown |
 | Codex 对话 | [Codex](codex/README.md) | 按项目、线程和时间读取本地会话 |
-| Git 历史 | [Git](git/README.md) | 读取本地提交和文本 diff |
+| PR 与 Git | [PR 与 Git](git/README.md) | 本实例按 PR 读取最终 diff；提交历史供专项核查 |
 | 本地笔记、在线文档、已有复盘 | [笔记与文档](notes/README.md) | 可以直接阅读，无须脚本 |
 
 ## 登记和增加来源

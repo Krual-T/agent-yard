@@ -7,9 +7,9 @@
 | 本人 Wiki 与复盘补充 | 已启用 | [本地笔记](sources/notes/README.md)，按 Using Wiki 读取原文 | 本仓库 `wiki/`；日补充位于 `wiki/logs/days/` |
 | 飞书工作活动 | 已启用 | [飞书阅读说明](sources/feishu/README.md)，官方 lark-suite 或可选读取脚本 | [账号表](../../../feishu/身份/accounts.yaml)的 `defaults.periodic_report`，当前 `work-report`；群与联系人范围沿用根 `feishu/` 实例配置 |
 | LifeKernel Codex 对话 | 已启用 | [Codex 阅读说明](sources/codex/README.md) | 项目配置中 `codex-lifekernel`；仅配置的项目与会话位置，不包含 LifeKernel Git |
-| DATGS 后端项目记录 | 已启用 | [Codex](sources/codex/README.md)与 [Git](sources/git/README.md) | 项目配置中 `codex-datgs-backend`，使用其指定开发机、仓库与会话目录 |
-| DARPA 前端 Git | 已启用 | [Git 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-frontend`；不读取 DARPA Codex 对话 |
-| DARPA 后端 Git | 已启用 | [Git 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-backend`；不读取 DARPA Codex 对话 |
+| DATGS 后端项目记录 | 已启用 | [Codex](sources/codex/README.md)与 [PR](sources/git/README.md) | 项目配置中 `codex-datgs-backend`，使用其指定开发机、仓库与会话目录 |
+| DARPA 前端 PR | 已启用 | [PR 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-frontend`；不读取 DARPA Codex 对话 |
+| DARPA 后端 PR | 已启用 | [PR 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-backend`；不读取 DARPA Codex 对话 |
 | 已归档日证据与既有复盘 | 已启用 | [对象存储直读](../../../scripts/rustfs/README.md)及 Wiki 原文 | 按既有 S3 引用读取；正式正文在 `wiki/logs/`，不为阅读恢复整批原件 |
 
 项目参数以 `sources/projects.json` 的具体条目为准，避免这里重复维护机器路径。自动流程的生效日期仍按该配置；后来新增来源不代表旧报告已经包含它，回看时核对实际来源和覆盖。

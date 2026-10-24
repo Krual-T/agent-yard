@@ -11,6 +11,7 @@ import re
 from report_common import write_json
 
 DEFAULT_MAX_INPUT_BYTES = 96 * 1024
+GIT_KINDS = {"git_commit", "git_pull_request"}
 IDENTITY_KEYS = ("record_id", "thread_id", "timestamp", "kind", "role", "actor", "background",
                  "parent_thread_id", "phase", "origin", "call_id", "git", "text_range")
 
@@ -55,7 +56,7 @@ def _messages(thread: str, records: list[dict], omitted: list[dict]) -> str:
 def _fragment(record: dict, start: int, end: int, git_headers=()) -> dict:
     value = {**record, "text": record["text"][start:end],
              "text_range": {"start": start, "end": end, "total": len(record["text"])}}
-    if record["kind"] == "git_commit":
+    if record["kind"] in GIT_KINDS:
         # Header indexes are built once per record, not rescanned for each
         # binary-search candidate. Only complete preceding headers are context.
         preceding = []
@@ -71,6 +72,8 @@ def _fragment(record: dict, start: int, end: int, git_headers=()) -> dict:
 
 
 def _scope_summary(scope: dict) -> dict:
+    if scope.get("collection_mode") == "pull_requests":
+        return scope
     return {**{key: value for key, value in scope.items() if key != "frozen_refs"},
             "time_basis": scope.get("time_basis", "committer_time"),
             "frozen_ref_count": len(scope.get("frozen_refs", [])),
@@ -110,13 +113,13 @@ def _render_job(root: Path, job_id: str, source: str, period: dict, component: s
             threads.setdefault(record["thread_id"], []).append((record, meta))
     if component == "dialogue":
         for record in originals:
-            if record["kind"] != "git_commit" and not default_message(record) and (single or not fragments or record["thread_id"] in threads):
+            if record["kind"] not in GIT_KINDS and not default_message(record) and (single or not fragments or record["thread_id"] in threads):
                 threads.setdefault(record["thread_id"], [])
     conversations, count = [], len(git_changes)
     for number, (thread, entries) in enumerate(threads.items(), 1):
         thread_folder = folder / "conversations" / f"thread-{number:04d}"
         index, messages = thread_folder / "index.json", thread_folder / "messages.md"
-        omitted = [r for r in originals if r["thread_id"] == thread and r["kind"] != "git_commit" and not default_message(r)]
+        omitted = [r for r in originals if r["thread_id"] == thread and r["kind"] not in GIT_KINDS and not default_message(r)]
         metadata = [meta for _, meta in entries] + [_meta(r, original_paths[r["record_id"]]) for r in omitted]
         files[index] = _json_text({"thread_id": thread, "records": metadata})
         files[messages] = _messages(thread, [r for r, _ in entries], omitted)
@@ -165,8 +168,8 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path,
         write_json(original_paths[record["record_id"]], record)
     if git_scope is not None:
         write_json(root / "git-scope.json", git_scope)
-    mandatory_records = [r for r in ordered if r["kind"] == "git_commit" or default_message(r)]
-    components = {"git" if r["kind"] == "git_commit" else "dialogue" for r in ordered}
+    mandatory_records = [r for r in ordered if r["kind"] in GIT_KINDS or default_message(r)]
+    components = {"git" if r["kind"] in GIT_KINDS else "dialogue" for r in ordered}
     component = "git" if components == {"git"} else "dialogue"
     base_id = f"{source}-{target.isoformat()}"
     whole = [_fragment(r, 0, len(r["text"])) for r in mandatory_records]
@@ -177,7 +180,7 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path,
         rendered.append(candidate)
     else:
         for component in ("dialogue", "git"):
-            rows = [r for r in mandatory_records if (r["kind"] == "git_commit") == (component == "git")]
+            rows = [r for r in mandatory_records if (r["kind"] in GIT_KINDS) == (component == "git")]
             if not rows and component not in components:
                 continue
             number, pending = 1, []
@@ -241,8 +244,8 @@ def make_source_jobs(records: list[dict], source: str, period: dict, root: Path,
         parts.append(part)
     plan = {"version": 1, "source_id": source, "period": period, "source_root": str(root),
             "budget": {"max_input_bytes": max_input_bytes, "unit": "UTF-8 bytes; conservative token upper bound, not exact tokens"},
-            "records": [{"record_id": r["record_id"], "component": "git" if r["kind"] == "git_commit" else "dialogue",
-                         "mandatory": r["kind"] == "git_commit" or default_message(r), "text_length": len(r["text"]),
+            "records": [{"record_id": r["record_id"], "component": "git" if r["kind"] in GIT_KINDS else "dialogue",
+                         "mandatory": r["kind"] in GIT_KINDS or default_message(r), "text_length": len(r["text"]),
                          "detail_path": str(original_paths[r["record_id"]])} for r in ordered], "parts": parts}
     write_json(root / "source-plan.json", plan)
     validate_source_plan(root, jobs)
@@ -322,8 +325,8 @@ def validate_source_plan(root: Path, jobs: list[dict]) -> dict | None:
         record_id = row["record_id"]
         if record_id in originals or record["record_id"] != record_id or len(record["text"]) != row["text_length"]:
             raise ValueError("source plan original record mismatch")
-        mandatory = record["kind"] == "git_commit" or default_message(record)
-        component = "git" if record["kind"] == "git_commit" else "dialogue"
+        mandatory = record["kind"] in GIT_KINDS or default_message(record)
+        component = "git" if record["kind"] in GIT_KINDS else "dialogue"
         if row["mandatory"] != mandatory or row["component"] != component:
             raise ValueError("source plan mandatory/component mismatch")
         originals[record_id] = record
@@ -367,7 +370,7 @@ def validate_source_plan(root: Path, jobs: list[dict]) -> dict | None:
             # messages. Compare the exact UTF-8 artifact, not normalized text.
             if owned_path(thread["messages_path"], root).read_bytes() != _messages(thread["thread_id"], selected_messages, omitted).encode("utf-8"):
                 raise ValueError("source plan default message body mismatch")
-        selected = [r for r in entries if r["kind"] == "git_commit" or default_message(r)]
+        selected = [r for r in entries if r["kind"] in GIT_KINDS or default_message(r)]
         indexed = {r["record_id"]: r for r in selected}
         if len(indexed) != len(selected) or len(part["ranges"]) != len(selected):
             raise ValueError("source plan duplicate/missing job range")
@@ -384,7 +387,7 @@ def validate_source_plan(root: Path, jobs: list[dict]) -> dict | None:
             if (detail.get("text_range") != interval or not 0 <= start <= end <= total or total != len(original["text"])
                     or detail["text"] != original["text"][start:end]
                     or any(detail.get(k) != original.get(k) for k in IDENTITY_KEYS if k != "text_range")
-                    or (original["kind"] == "git_commit") != (part["component"] == "git")):
+                    or (original["kind"] in GIT_KINDS) != (part["component"] == "git")):
                 raise ValueError("source plan text range/content mismatch")
             coverage[record_id].append((start, end))
     for record_id, intervals in coverage.items():

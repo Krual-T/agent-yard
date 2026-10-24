@@ -71,7 +71,7 @@ def seal(context: dict) -> dict:
         raise ValueError("prepared transaction identity mismatch")
     expected_sources = source_config(target, include_pending=context.get("manual_dialogue_snapshot", False))
     if set(context["source_status"]) != {s["id"] for s in expected_sources} or any(
-        not coverage_matches(context["source_status"].get(s["id"], {}), s) for s in expected_sources
+        not coverage_matches(context["source_status"].get(s["id"], {}), s, current_contract=True) for s in expected_sources
     ):
         raise ValueError("prepared sources no longer match contract")
     for source in expected_sources:

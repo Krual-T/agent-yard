@@ -10,7 +10,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from report_common import write_json
-from source_day import DEFAULT_MAX_INPUT_BYTES, make_source_jobs, job_records, record_text
+from source_day import DEFAULT_MAX_INPUT_BYTES, GIT_KINDS, make_source_jobs, job_records, record_text
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 SOURCES = SKILL_ROOT / "sources/projects.json"
@@ -23,12 +23,12 @@ def source_config(target: date, *, include_pending: bool = False) -> list[dict]:
     return config["sources"] if target >= date.fromisoformat(config["enabled_from"]) else []
 
 
-def _read_component(source: dict, period: dict, excluded: list[str], reader_name: str) -> dict:
+def _read_component(source: dict, period: dict, excluded: list[str], reader_name: str, *, local: bool = False) -> dict:
     reader = SKILL_ROOT / "sources" / reader_name
     args = ["--source-json", json.dumps(source), "--start", period["start"], "--end", period["end"]]
     for thread in excluded:
         args.extend(["--exclude-thread", thread])
-    if source["host"] == "local":
+    if source["host"] == "local" or local:
         command, stdin = [sys.executable, str(reader), *args], None
     else:
         command = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", source["host"],
@@ -59,11 +59,13 @@ def codex_enabled(source: dict) -> bool:
     return source.get("codex", {}).get("enabled", True) is not False
 
 
-def coverage_matches(status: dict, source: dict, *, complete: bool = False) -> bool:
+def coverage_matches(status: dict, source: dict, *, complete: bool = False, current_contract: bool = False) -> bool:
     if not status or (complete and status.get("status") != "complete"):
         return False
     if git_enabled(source):
         components = status.get("components", {})
+        if current_contract and components.get("git", {}).get("collection_mode", "commits") != source["git"].get("collection_mode", "commits"):
+            return False
         required = ("codex", "git") if codex_enabled(source) else ("git",)
         return all(name in components and (not complete or components[name].get("status") == "complete")
                    for name in required)
@@ -76,13 +78,18 @@ def read_source(source: dict, period: dict, excluded: list[str]) -> dict:
         if codex is None:
             raise ValueError("source has no enabled component")
         return codex
-    git = _read_component(source, period, [], "git/git_records.py")
+    pr_mode = source["git"].get("collection_mode") == "pull_requests"
+    if pr_mode:
+        git = _read_component(source, period, [], "git/pr_records.py", local=True)
+    else:
+        git = _read_component(source, period, [], "git/git_records.py")
     parts = {"codex": codex, "git": git} if codex is not None else {"git": git}
     return {"records": [record for part in parts.values() for record in part["records"]],
             "failures": [f"{name}: {v}" for name, part in parts.items() for v in part["failures"]],
             "context_gaps": [f"{name}: {v}" for name, part in parts.items() for v in part["context_gaps"]],
             "components": {name: {"status": "partial" if part["failures"] else "collected",
-                                   "failures": part["failures"], "record_count": len(part["records"])}
+                                   "failures": part["failures"], "record_count": len(part["records"]),
+                                   **({"collection_mode": "pull_requests"} if name == "git" and pr_mode else {})}
                            for name, part in parts.items()},
             "git_scope": git.get("scope", {})}
 
@@ -110,7 +117,7 @@ def slice_snapshot(value: dict, period: dict) -> dict:
     sliced = {**value, "records": records}
     if "components" in value:
         sliced["components"] = {name: {**status, "record_count": sum(
-            (r["kind"] == "git_commit") == (name == "git") for r in records)}
+            (r["kind"] in GIT_KINDS) == (name == "git") for r in records)}
             for name, status in value["components"].items()}
     return sliced
 
@@ -189,7 +196,7 @@ def validate_events(job: dict) -> dict:
         if event["evidence_level"] == "observed_tool_result" and not any(records[r]["kind"] == "tool_result" for r in refs):
             raise ValueError("tool observation lacks tool result")
         if event["evidence_level"] == "observed_git_change" and not any(
-            records[r]["kind"] == "git_commit" and records[r].get("git", {}).get("patch_complete") is True for r in refs
+            records[r]["kind"] in GIT_KINDS and records[r].get("git", {}).get("patch_complete") is True for r in refs
         ):
             raise ValueError("Git observation lacks complete patch evidence")
         # A child agent receives internal dispatches as role=user. That role
@@ -198,7 +205,7 @@ def validate_events(job: dict) -> dict:
             cited = [records[r] for r in refs]
             child_user = any(r["role"] == "user" and r.get("parent_thread_id") for r in cited)
             direct_user = any(r["role"] == "user" and not r.get("parent_thread_id") for r in cited)
-            if child_user and not direct_user and not any(r["kind"] == "git_commit" for r in cited):
+            if child_user and not direct_user and not any(r["kind"] in GIT_KINDS for r in cited):
                 raise ValueError("user attribution lacks direct user evidence; child dispatch is not a human decision")
     return data
 
@@ -219,10 +226,10 @@ def evidence_markdown(job: dict, result: dict, *, draft_dir: Path | None = None)
                 lines.append(f"可见原文范围：{json.dumps(record['text_range'], ensure_ascii=False)}；结论仅限本分片支持的内容。")
             # Frozen legacy batch samples embed records instead of paths.
             relative = os.path.relpath(record.get("detail_path", job["input_path"]), draft_dir)
-            if record["kind"] == "git_commit":
+            if record["kind"] in GIT_KINDS:
                 # The compiler consumes extracted events, not repeated full patches.
                 # A relative evidence link survives the atomic staging rename.
-                label = "Git 提交与差异分片记录" if record.get("text_range") else "Git 提交与完整差异原始记录"
+                label = "PR 差异原始记录" if record["kind"] == "git_pull_request" else "Git 提交与差异原始记录"
                 lines.append(f"[{label}]({relative})；只证明可见代码差异，不证明测试、推送或部署。")
             else:
                 # Never re-inject a giant user/final or tool response into the
