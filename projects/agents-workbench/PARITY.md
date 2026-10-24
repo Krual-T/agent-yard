@@ -25,6 +25,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第四十九批补齐输入框应用候选，1,443项全量测试、289项相关检查及桌面、390×844、320×380 Chromium实操通过。新增`/api/apps`与`appsSupported`需要更新Node；更新结果另记于本节。范围见[输入框应用选择](#输入框应用选择)。
+
 2026-10-25，第四十八批补齐输入框技能选择、五分钟缓存与变更刷新、技能引用的撤销恢复和手机短屏候选。静态前端随main更新，刷新取得；正式Node PID183410继续运行。当前完整验收见[输入框技能选择](#输入框技能选择)。
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
@@ -325,7 +327,19 @@ REA 定点片段为7个 JS、14,530 bytes、4,472 AST nodes、0 parse failures�
 
 手机短屏将候选限制在输入框上方，紧凑显示完整候选及44px关闭按钮；尺寸变化后等页面视口布局提交再定位。带空格的路径使用Markdown尖括号目标，技能页“立即试用”也共用此修复。最终1,426项全量测试通过，258项相关检查通过；桌面、390×844、320×380 Chromium实操覆盖选择、撤销重做、项目隔离、草稿恢复、失败重试、文件混合发送及运行中的Queue/Steer。页面error日志为空；[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round48-skill-input-PAFxpe/browser-checks.md)保留短屏遮挡、尺寸更新时序、夹具修订与RPC审计。
 
-Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示名及最后一个`/skills/`后的目录，路径查询可匹配完整路径；评分复用现有命令搜索。富文本技能节点、同一列表中的应用候选及原版宿主/模型可用性筛选继续补齐；当前按本机技能接口的enabled展示。Safari真机、真实触屏、主屏幕安装及实际软键盘仍待验收。本批只更新静态前端，现有正式Node保持运行。
+Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示名及最后一个`/skills/`后的目录，路径查询可匹配完整路径；评分复用现有命令搜索。富文本技能节点及原版宿主/模型可用性筛选继续补齐；当前按本机技能接口的enabled展示。同一列表中的应用候选由第四十九批补齐，见下节。Safari真机、真实触屏、主屏幕安装及实际软键盘仍待验收。第四十八批只更新静态前端，正式Node当时保持运行。
+
+## 输入框应用选择
+
+第四十九批将当前宿主的可用应用加入主输入框`$`列表，与目录技能分别展示。同名技能和应用各自保留，应用按id去重，仅显示`isAccessible && isEnabled`。应用名称按原版ASCII slug生成标签，例如`[$google-drive](app://drive-id)`；纯中文名称使用`$app`标签，候选仍显示原名称。选择接入已有文字Undo/Redo、普通发送、Queue、Steer、目标输入与草稿恢复。
+
+后端新增`GET /api/apps[?forceRefetch=1]`，优先原生`app/installed`与每100项的`app/read`，以runtime的enabled/callable确定可用性；缺少方法时回退每页1000项的`app/list`，旧链路失败从头重读一次。只返回候选所需元数据。应用变化只发布`workbench/apps-changed`失效事件，原始列表不广播；读取期间连接或版本变化返回明确重试。旧后台没有appsSupported时，前端保留技能选择。
+
+原版`kKu/NKu`确定混合与筛选，`F_r/M_r/K_r`确定宿主范围及五分钟缓存，`Cgr/Dgr`确定新旧读取契约；`Hdn/Rdn/hdn/Yen/iq`确定appMention及文字序列化。24个原样片段经REA静态分析，受控VM执行所列核心函数；完整原版App未运行。原始位置、Evidence、stub与差异见[本批契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round49-app-input-zx5B4d/app-contract.md)。真实只读app/installed返回空列表，已验证接口可用；浏览器用隔离fake native展示和提交应用引用。
+
+技能与应用独立读取、五分钟缓存及失效；一方失败仍可选另一方，重试强制刷新。应用按连接代次共享，技能按cwd和连接代次隔离。第二来源后到时保留已有候选DOM与高亮路径。最终1,443项全量测试、289项相关检查通过；浏览器覆盖混合发送、失败保留及重试、Queue/Steer、目标选入、草稿刷新和项目隔离、禁用与空列表通知、两来源部分失败、文件选择互斥及Esc。桌面、390×844和运行中的320×380布局已查看，候选和输入框均可点击，关闭按钮44×44，无横向溢出，页面error日志为空；见[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round49-app-input-zx5B4d/browser-checks.md)。
+
+当前引用仍为Markdown文字，原版富文本appMention节点、远端logo及已知应用图标覆盖尚未迁移；Web沿用现有匹配评分，并按方法支持情况选择新旧协议。Safari/WebKit真机、真实触屏、主屏幕及软键盘仍待验收。没有调用真实模型、修改真实应用配置或提交目标。
 
 ## 已安装插件
 

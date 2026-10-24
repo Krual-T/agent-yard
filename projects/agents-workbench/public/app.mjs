@@ -2198,7 +2198,7 @@ function connectEvents() {
     loadController?.abort();
     bufferedEvents = [];
     if (state) { state.requests.clear(); state.requestsRevision = null; scheduleRender(true); }
-    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined, readStateSupported: undefined, skillsSupported: undefined, pluginsSupported: undefined, messageNavigationSupported: undefined });
+    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined, readStateSupported: undefined, skillsSupported: undefined, appsSupported: undefined, pluginsSupported: undefined, messageNavigationSupported: undefined });
   };
   events.onerror = () => { streamConnected = false; cancelHistoryNavigation(); notifications?.streamClosed(); updateStatus(status); };
   events.onmessage = event => {
@@ -2208,6 +2208,7 @@ function connectEvents() {
     notifications?.handleEvent(message);
     submissions?.observeEvent(message);
     if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); pluginsPage?.handleEvent(message); skillMentions?.invalidate(); return; }
+    if (message.method === 'workbench/apps-changed') { skillMentions?.invalidate('apps'); return; }
     if (message.method === 'workbench/plugins/changed') { pluginsPage?.handleEvent(message); return; }
     if (message.method === 'thread/readState/changed' && message.params?.threadId && Object.hasOwn(message.params, 'readState')) {
       const thread = { id: message.params.threadId, readState: message.params.readState,
@@ -2576,7 +2577,7 @@ fileReferences = createFileReferences({
 });
 skillMentions = createSkillMentions({ $, api,
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
-    generation: notifications?.generation(), supported: status.skillsSupported === true, connected: status.connected && streamConnected, loading }),
+    generation: notifications?.generation(), supported: status.skillsSupported === true, appsSupported: status.appsSupported === true, connected: status.connected && streamConnected, loading }),
   onOpen: () => fileReferences?.close(),
   onChange: () => { saveDraft(); resizePrompt(); updateControls(); },
 });

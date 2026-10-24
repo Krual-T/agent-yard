@@ -20,6 +20,7 @@ import { activeTurnMismatch, interruptTaskTurn, stopTask, stopTaskDescendants } 
 import { readTaskGoal, readGoalObjective, describeGoalObjective, mutateTaskGoal, validateGoalAction } from './lib/task-goal.mjs';
 import { createPastedText, readPastedText, resolvePastedTexts } from './lib/pasted-text.mjs';
 import { createQueueRemovals } from './lib/queue-removals.mjs';
+import { readApps } from './lib/apps.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -201,6 +202,7 @@ export async function createWorkbench({
   // Local answers change pending state without advancing the upstream event cursor.
   let requestsRevision = 0;
   let skillsRevision = 0;
+  let appsRevision = 0;
   let pluginsRevision = 0;
   const resumed = new Map();
   const settings = new Map();
@@ -333,7 +335,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, steeredMessageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, appsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, steeredMessageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -587,6 +589,10 @@ export async function createWorkbench({
 
   connection.on('message', message => {
     const { method, params = {}, seq } = message;
+    if (method === 'app/list/updated') {
+      if (message.id == null) { appsRevision++; publish('workbench/apps-changed', {}, seq); }
+      return;
+    }
     if (method === 'skills/changed') {
       if (message.id == null) invalidateSkills(seq);
       return;
@@ -2044,6 +2050,18 @@ export async function createWorkbench({
       const path = decodeURIComponent(url.pathname);
       const method = request.method;
       if (path === '/api/status' && method === 'GET') return json(200, status());
+      if (path === '/api/apps' && method === 'GET') {
+        const params = url.searchParams;
+        if ([...params.keys()].some(key => key !== 'forceRefetch') || params.getAll('forceRefetch').length > 1
+          || !['0', '1'].includes(params.get('forceRefetch') ?? '0')) throw error('应用刷新参数无效。');
+        ready();
+        const socket = connection.socket, revision = appsRevision;
+        const data = await readApps((method, params) => connection.request(method, params), params.get('forceRefetch') === '1');
+        if (!connection.connected || socket !== connection.socket || revision !== appsRevision) {
+          throw new RpcError('应用列表已变化，请重试读取。', { status: 409, code: 'APPS_STALE' });
+        }
+        return json(200, { data });
+      }
       if (path === '/api/attachments/pasted-text' && method === 'POST') {
         const body = actionBody(await readJson(request, IMAGE_JSON_LIMIT), ['text']);
         return json(201, await createPastedText(codexHome, body.text));

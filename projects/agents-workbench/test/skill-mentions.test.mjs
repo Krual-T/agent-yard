@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { matchingCommands } from '../public/command-menu.mjs';
 import { actionHistoryShortcut } from '../public/action-history.mjs';
-import { skillMentionAt, mentionSkills } from '../public/skill-mentions.mjs';
+import { skillMentionAt, mentionSkills, mentionItems } from '../public/skill-mentions.mjs';
 import { skillReference } from '../public/skills.mjs';
 
 const sources = await Promise.all(['skills', 'composer-history', 'skill-mentions'].map(async name =>
@@ -232,4 +232,67 @@ test('viewport resizing positions suggestions after the shared shell has committ
   assert.equal(h.$('skill-mention-picker').style['--skill-picker-height'], '100px');
   h.resize(844); h.picker.close(); h.flushFrame(); h.flushFrame();
   assert.equal(h.$('skill-mention-picker').hidden, true);
+});
+
+const app = (id, overrides = {}) => ({ id, name: id, isAccessible: true, isEnabled: true, description: `Use ${id}`, ...overrides });
+
+test('skills and enabled callable apps share discovery while keeping distinct references', () => {
+  const items = mentionItems(data(skill('calendar')), [app('calendar'), app('disabled', { isEnabled: false }),
+    app('unlinked', { isAccessible: false }), app('calendar')]);
+  assert.equal(items.length, 2); assert.deepEqual(items.map(item => item.kind), ['skill', 'app']);
+  assert.equal(items[1].path, 'app://calendar');
+  assert.equal(mentionItems([], [app('id', { name: 'Google Calendar' })])[0].name, 'google-calendar');
+  assert.equal(mentionItems([], [app('id', { name: '飞书' })])[0].name, 'app');
+  assert.equal(mentionItems([], [app('id', { name: 'Google Calendar' })], 'gcal').length, 1);
+});
+
+test('an application can be selected while skills are still loading, then undone and redone', async () => {
+  const h = harness(); h.current.appsSupported = true; h.input('Use $cal', 8);
+  assert.equal(h.requests[1].path, '/api/apps');
+  await h.resolve([app('calendar-id', { name: 'Calendar' })], 1);
+  assert.equal(h.rows()[0].getAttribute('data-mention-kind'), 'app');
+  assert.equal(h.key('Enter').handled, true); assert.equal(h.$('prompt').value, 'Use [$calendar](app://calendar-id) ');
+  assert.equal(h.requests[0].signal.aborted, true); assert.equal(h.document.activeElement, h.$('prompt'));
+  h.key('z', { ctrlKey: true }); assert.equal(h.$('prompt').value, 'Use $cal');
+  h.key('z', { ctrlKey: true, shiftKey: true }); assert.equal(h.$('prompt').value, 'Use [$calendar](app://calendar-id) ');
+  await h.resolve(data(skill('late')), 0); assert.equal(h.$('skill-mention-picker').hidden, true);
+});
+
+test('either source can fail without blocking the other, and retry forces both native refreshes', async () => {
+  const h = harness(); h.current.appsSupported = true; h.input('$');
+  await h.resolve(data(skill('writing')), 0); h.requests[1].reject(new Error('Apps temporarily unavailable')); await tick();
+  assert.match(h.$('skill-mention-error').textContent, /应用读取失败/); assert.equal(h.rows().length, 1);
+  h.click(h.$('skill-mention-retry'));
+  assert.equal(new URL(h.requests[2].path, 'http://fixture').searchParams.get('forceReload'), '1');
+  assert.equal(h.requests[3].path, '/api/apps?forceRefetch=1');
+  h.requests[2].reject(new Error('Skill scan failed')); await h.resolve([app('calendar')], 3);
+  assert.equal(h.rows().length, 1); assert.match(h.$('skill-mention-error').textContent, /技能读取失败/);
+  h.key('Tab'); assert.equal(h.$('prompt').value, '[$calendar](app://calendar) ');
+});
+
+test('app changes refresh only app discovery and ignore its old in-flight snapshot', async () => {
+  const h = harness(); h.current.appsSupported = true; h.input('$'); await h.resolve(data(skill('writing')), 0);
+  h.picker.invalidate('apps'); assert.equal(h.requests[1].signal.aborted, true);
+  assert.equal(h.requests.length, 3); assert.equal(h.requests[2].path, '/api/apps');
+  await h.resolve([app('old')], 1); assert.equal(h.rows().length, 1);
+  await h.resolve([app('fresh')], 2); assert.equal(h.rows().length, 2); assert.match(h.rows()[1].textContent, /fresh/);
+  h.picker.close(); h.current.cwd = '/other'; h.$('prompt').fire('click');
+  assert.equal(h.requests.length, 4); assert.match(h.requests[3].path, /cwd=%2Fother/);
+  assert.equal(h.rows()[0].getAttribute('data-mention-kind'), 'app');
+});
+
+test('app-only discovery and empty results preserve the same keyboard dismissal', async () => {
+  const h = harness(); h.current.supported = false; h.current.appsSupported = true; h.input('$');
+  assert.equal(h.requests.length, 1); assert.equal(h.requests[0].path, '/api/apps');
+  await h.resolve([]); assert.match(h.$('skill-mention-state').textContent, /没有找到/);
+  assert.equal(h.key('Enter').handled, true); h.key('Escape'); assert.equal(h.$('prompt').value, '$');
+  assert.equal(h.$('skill-mention-picker').hidden, true);
+});
+
+test('the second discovery response keeps existing pointer targets and the highlighted path', async () => {
+  const h = harness(); h.current.appsSupported = true; h.input('$'); await h.resolve(data(skill('writing')), 0);
+  const row = h.rows()[0]; row.fire('mousedown');
+  await h.resolve([app('calendar')], 1);
+  assert.equal(h.rows()[0], row); assert.equal(row.getAttribute('aria-selected'), 'true');
+  h.click(row); assert.equal(h.$('prompt').value, skillReference(skill('writing')) + ' ');
 });
