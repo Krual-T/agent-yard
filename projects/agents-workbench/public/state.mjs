@@ -1,12 +1,29 @@
 export const OUTPUT_LIMIT = 20_000;
 
+// Read-state revisions are opaque. Only the response/event dispatch cursor can
+// order receipts, independently of the thread's last message timestamp.
+export function mergeReadStateMetadata(previous, incoming) {
+  const result = { ...previous, ...incoming };
+  const sampled = Object.hasOwn(incoming || {}, 'readStateEventCursor');
+  const receipt = Object.hasOwn(incoming || {}, 'readState');
+  const older = typeof previous?.readStateEventCursor === 'number'
+    && (typeof incoming?.readStateEventCursor !== 'number' || incoming.readStateEventCursor < previous.readStateEventCursor);
+  if (older || !sampled && !receipt) {
+    for (const field of ['readState', 'readStateEventCursor']) {
+      if (Object.hasOwn(previous || {}, field)) result[field] = previous[field];
+      else delete result[field];
+    }
+  } else if (sampled && !receipt) delete result.readState;
+  return result;
+}
+
 export function mergeThreadMetadata(...lists) {
   const byId = new Map();
   for (const thread of lists.flat()) {
     if (!thread?.id) continue;
     const previous = byId.get(thread.id);
-    if (previous && (thread.updatedAt ?? previous.updatedAt) < previous.updatedAt) continue;
-    byId.set(thread.id, {
+    const older = previous && (thread.updatedAt ?? previous.updatedAt) < previous.updatedAt;
+    const metadata = older ? previous : {
       id: thread.id,
       name: thread.name || thread.preview?.slice(0, 120) || previous?.name || '新对话',
       cwd: thread.cwd ?? previous?.cwd ?? '',
@@ -15,7 +32,13 @@ export function mergeThreadMetadata(...lists) {
       status: thread.status ?? previous?.status,
       archived: thread.archived ?? previous?.archived ?? false,
       pinned: thread.pinned ?? previous?.pinned ?? false,
-    });
+    };
+    const read = mergeReadStateMetadata(previous, thread);
+    for (const field of ['readState', 'readStateEventCursor']) {
+      if (Object.hasOwn(read, field)) metadata[field] = read[field];
+      else delete metadata[field];
+    }
+    byId.set(thread.id, metadata);
   }
   return [...byId.values()].sort((left, right) => right.updatedAt - left.updatedAt);
 }
@@ -145,7 +168,7 @@ function mergeTurn(state, incoming, complete = false, latestSnapshot = false) {
 }
 
 export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
-  state.thread = snapshot.thread || state.thread;
+  if (snapshot.thread) state.thread = mergeReadStateMetadata(state.thread, snapshot.thread);
   if (typeof snapshot.liveUpdates === 'boolean') state.liveUpdates = snapshot.liveUpdates;
   const turns = snapshot.turns || snapshot.thread?.turns || [];
   const previous = [...state.order];
@@ -201,7 +224,8 @@ export function replayAfterSnapshot(state, events, eventCursor) {
   for (const event of events) {
     const terminal = event.method === 'item/completed' || event.method === 'turn/completed';
     const versionedRequest = (event.method === 'workbench/request' || event.method === 'serverRequest/resolved') && typeof event.requestsRevision === 'number';
-    if (!terminal && !versionedRequest && typeof eventCursor === 'number' && typeof event.seq === 'number' && event.seq <= eventCursor) continue;
+    const readReceipt = event.method === 'thread/readState/changed';
+    if (!terminal && !versionedRequest && !readReceipt && typeof eventCursor === 'number' && typeof event.seq === 'number' && event.seq <= eventCursor) continue;
     applyEvent(state, event);
   }
   return state;
@@ -237,6 +261,14 @@ export function applyEvent(state, event) {
   }
   if (method === 'thread/status/changed') {
     if (state.thread) state.thread.status = params.status;
+    state.revision++;
+    return true;
+  }
+  if (method === 'thread/readState/changed') {
+    if (threadId !== state.id || !Object.hasOwn(params, 'readState')) return false;
+    state.thread = mergeReadStateMetadata(state.thread || { id: state.id }, {
+      readState: params.readState, ...(typeof event.seq === 'number' ? { readStateEventCursor: event.seq } : {}),
+    });
     state.revision++;
     return true;
   }

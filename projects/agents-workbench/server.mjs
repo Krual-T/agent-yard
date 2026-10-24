@@ -26,7 +26,7 @@ const interactiveSources = ['cli', 'vscode', 'exec', 'appServer', 'unknown'];
 const supportedRequests = new Set([
   'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/tool/requestUserInput',
 ]);
-const metadataEvents = new Set(['thread/name/updated', 'thread/archived', 'thread/unarchived']);
+const metadataEvents = new Set(['thread/name/updated', 'thread/archived', 'thread/unarchived', 'thread/readState/changed']);
 
 function error(message, status = 400) { return new RpcError(message, { status }); }
 function limitedItem(item) {
@@ -263,7 +263,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true,
-      completionNotificationsSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -545,6 +545,12 @@ export async function createWorkbench({
         status: { type: method === 'turn/started' ? 'active' : 'idle', ...(method === 'turn/started' ? { activeFlags: [] } : {}) } }, false);
       if (threads.has(threadId)) save().catch(() => {});
     }
+    if (method === 'thread/readState/changed') {
+      const thread = updateMetadata(threadId, { readState: params.readState, readStateEventCursor: seq }, false);
+      if (thread) publish('workbench/thread-updated', { thread }, seq);
+      publish(method, { threadId, readState: params.readState }, seq);
+      return;
+    }
     if (metadataEvents.has(method)) {
       if (method !== 'thread/name/updated') {
         resumed.delete(threadId);
@@ -586,6 +592,10 @@ export async function createWorkbench({
     const previous = cachedThread(id);
     if (!previous) return null;
     const changes = metadataVersions.get(id) || {};
+    // A read receipt and its event boundary describe one observation.
+    if (Math.max(changes.readState || 0, changes.readStateEventCursor || 0) > version) {
+      patch = Object.fromEntries(Object.entries(patch).filter(([key]) => key !== 'readState' && key !== 'readStateEventCursor'));
+    }
     patch = Object.fromEntries(Object.entries(patch).filter(([key]) => (changes[key] || 0) <= version));
     const metadata = { ...previous, ...patch, pinned: pinnedThreads.has(id) };
     metadataVersion += 1;
@@ -598,9 +608,13 @@ export async function createWorkbench({
     return metadata;
   }
 
-  function remember(thread, { archived, version = metadataVersion } = {}) {
+  function remember(thread, options = {}) {
+    const { archived, version = metadataVersion } = options;
     const previous = cachedThread(thread.id);
-    const metadata = { ...threadMetadata(thread), archived: archived ?? previous?.archived ?? thread.archived === true,
+    const metadata = { ...threadMetadata(thread),
+      ...(previous && Object.hasOwn(previous, 'readStateEventCursor') ? {
+        readState: previous.readState, readStateEventCursor: previous.readStateEventCursor,
+      } : {}), archived: archived ?? previous?.archived ?? thread.archived === true,
       pinned: pinnedThreads.has(thread.id) };
     if (previous?.name && !thread.name?.trim() && !thread.preview?.trim()) metadata.name = previous.name;
     for (const [key, changedAt] of Object.entries(metadataVersions.get(thread.id) || {})) {
@@ -610,35 +624,41 @@ export async function createWorkbench({
     if (threads.has(thread.id)) threads.set(thread.id, metadata);
     if (pinnedThreads.has(thread.id)) pinnedThreads.set(thread.id, metadata);
     if (archived !== undefined) confirmedArchives.add(thread.id);
+    if (Object.hasOwn(options, 'readStateEventCursor')) {
+      return updateMetadata(thread.id, { readState: options.readState, readStateEventCursor: options.readStateEventCursor }, false, version);
+    }
     return metadata;
   }
 
-  async function readThread(id, { raw = false } = {}) {
+  async function readThread(id, { raw = false, withReadState = false } = {}) {
     ready();
     const previousSettings = settings.get(id);
     const version = metadataVersion;
-    let result;
+    let reply;
     try {
-      result = await connection.request('thread/read', { threadId: id, includeTurns: false });
+      reply = await connection.requestWithCursor('thread/read', { threadId: id, includeTurns: false });
     } catch (cause) {
       if (cause.code === -32600 && /not found|no such|does not exist|unknown thread|invalid.*(?:thread|id)/i.test(cause.message)) {
         throw error('未找到可用的主会话。', 404);
       }
       throw cause;
     }
+    const result = reply.result;
     if (result.thread?.id !== id || !mainThread(result.thread)) throw error('未找到可用的交互式主会话。', 404);
-    const metadata = remember(result.thread, { version });
+    const receipt = { readState: result.readState, readStateEventCursor: reply.eventCursor };
+    const metadata = remember(result.thread, { version, ...receipt });
     // Read values supersede old start/resume receipts. A live settings event
     // received during this read is newer than its in-flight snapshot.
     if (previousSettings && settings.get(id) === previousSettings) {
       settings.set(id, { ...previousSettings, ...threadSettings(result.thread) });
     }
-    return raw ? result.thread : { ...result.thread, ...metadata, ...settings.get(id) };
+    const thread = raw ? result.thread : { ...result.thread, ...metadata, ...settings.get(id) };
+    return withReadState ? { thread, ...receipt } : thread;
   }
 
-  async function readCurrentThread(id, { forceArchiveCheck = false, raw = false } = {}) {
+  async function readCurrentThread(id, { forceArchiveCheck = false, raw = false, withReadState = false } = {}) {
     const version = metadataVersion;
-    const native = await readThread(id, { raw: true });
+    const { thread: native, ...receipt } = await readThread(id, { raw: true, withReadState: true });
     if (forceArchiveCheck || !confirmedArchives.has(id)) {
       const searchTerm = native.name || native.preview || '';
       let cursor;
@@ -675,8 +695,9 @@ export async function createWorkbench({
     }
     // Completion checks need the runtime status from the read itself while
     // sidebar metadata can continue advancing during the read.
-    if (raw) return { ...native, archived: cachedThread(id).archived };
-    return { ...native, ...cachedThread(id), ...settings.get(id) };
+    const thread = raw ? { ...native, archived: cachedThread(id).archived }
+      : { ...native, ...cachedThread(id), ...settings.get(id) };
+    return withReadState ? { thread, ...receipt } : thread;
   }
 
   async function knownThread(id) {
@@ -924,7 +945,7 @@ export async function createWorkbench({
   async function snapshot(id, cursor, limit = 20, observe = true) {
     const socket = connection.socket;
     const activity = completionActivity.get(id) || 0;
-    const thread = await readCurrentThread(id);
+    const { thread, ...receipt } = await readCurrentThread(id, { withReadState: true });
     if (observe) opened.add(id);
     const liveUpdates = resumed.get(id)?.liveUpdates === true;
     let page;
@@ -936,7 +957,7 @@ export async function createWorkbench({
       // A live empty thread has no persisted rollout before its first user input.
       if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
       return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
-        eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates };
+        ...receipt, eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates };
     }
     if (!cursor && observe && socket === connection.socket && connection.connected && activity === (completionActivity.get(id) || 0) &&
         page.result.data[0]?.status === 'inProgress') observeRunningTurn(id, page.result.data[0].id);
@@ -945,7 +966,7 @@ export async function createWorkbench({
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
     }));
     return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
-      eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates };
+      ...receipt, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates };
   }
 
   async function listThreads(cwd, cursor, limit = 50, { search = '', archived = false, sort = 'updated_at' } = {}) {
@@ -964,10 +985,10 @@ export async function createWorkbench({
       if (!cursor) return offline();
       ready();
     }
-    let page;
+    let reply;
     const version = metadataVersion;
     try {
-      page = await connection.request('thread/list', { limit, sortKey: sort, sortDirection: 'desc',
+      reply = await connection.requestWithCursor('thread/list', { limit, sortKey: sort, sortDirection: 'desc',
         modelProviders: [], sourceKinds: interactiveSources, useStateDbOnly: true, archived,
         ...(search ? { searchTerm: search } : {}),
         ...(cwd != null ? { cwd } : {}), ...(cursor ? { cursor } : {}) });
@@ -976,6 +997,7 @@ export async function createWorkbench({
       if (!connection.connected) ready();
       throw cause;
     }
+    const page = reply.result;
     // Only fresh empty sessions need the local fallback while Codex indexes them.
     // Older registrations may have been archived by another client while offline.
     const merged = new Map(local.filter(thread => unindexedThreads.has(thread.id))
@@ -983,7 +1005,8 @@ export async function createWorkbench({
     for (const thread of page.data) {
       if (!mainThread(thread) || (cwd != null && thread.cwd !== cwd)) continue;
       unindexedThreads.delete(thread.id);
-      const metadata = remember(thread, { archived, version });
+      const metadata = remember(thread, { archived, version,
+        readState: page.readStates === null ? null : page.readStates?.[thread.id], readStateEventCursor: reply.eventCursor });
       // Codex also searches extracted titles/previews that the public name may omit.
       if (inScope(metadata)) merged.set(thread.id, metadata);
       else merged.delete(thread.id);
@@ -1201,6 +1224,26 @@ export async function createWorkbench({
           config: { ...appTools.config, ...(body.effort != null ? { model_reasoning_effort: body.effort } : {}) },
           ...(body.model ? { model: body.model } : {}) }, { mutating: true });
         return json(201, await registerThread(result, { appToolsAvailable: true }));
+      }
+      const readStateMatch = /^\/api\/threads\/([^/]+)\/read-state$/.exec(path);
+      if (readStateMatch && method === 'POST') {
+        const id = readStateMatch[1];
+        const body = actionBody(await readJson(request), ['expectedRevision', 'operation']);
+        if (typeof body.expectedRevision !== 'string' || !body.operation || typeof body.operation !== 'object' ||
+            Array.isArray(body.operation) || Object.keys(body.operation).some(key => key !== 'type') ||
+            !['read', 'unread'].includes(body.operation.type)) throw error('已读操作参数无效。');
+        // Scope-check without loading a cold session or taking its execution lock.
+        await readThread(id);
+        const version = metadataVersion;
+        const reply = await connection.requestWithCursor('thread/readState/update', {
+          threadId: id, expectedRevision: body.expectedRevision, operation: body.operation,
+        }, { mutating: true });
+        if (!reply.result?.readState || typeof reply.result.readState.revision !== 'string') {
+          throw new RpcError('已读状态更新结果待确认，请重新读取会话后核对。', { uncertain: true });
+        }
+        const receipt = { readState: reply.result.readState, readStateEventCursor: reply.eventCursor };
+        const thread = updateMetadata(id, receipt, true, version);
+        return json(200, { ...receipt, thread });
       }
       const metadataMatch = /^\/api\/threads\/([^/]+)\/(name|archive|pin)$/.exec(path);
       if (metadataMatch && method === 'POST') {

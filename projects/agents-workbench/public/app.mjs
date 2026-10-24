@@ -9,7 +9,8 @@ import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, OUTPUT_LIMIT } from './state.mjs';
+import { createReadState } from './read-state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
 const MAX_TURNS = 24;
@@ -62,6 +63,10 @@ let fileReferences = null;
 let commandMenu = null;
 let terminalPanel = null;
 let notifications = null;
+let readStateController = null;
+let readViewToken = null;
+let readProof = null;
+let readStateGeneration = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -85,6 +90,32 @@ function restoreDraft() {
 }
 function baseName(path = '') { return path.replace(/\/$/, '').split('/').pop() || path; }
 function showNotice(message) { $('notice-text').textContent = message; $('notice').hidden = !message; }
+
+function visibleThreadId() {
+  return document.visibilityState === 'visible' && document.hasFocus() && !document.querySelector('dialog[open]')
+    && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null;
+}
+
+function syncReadStateContext() {
+  const generation = notifications?.generation();
+  if (readStateGeneration !== generation) {
+    readStateGeneration = generation;
+    readProof = null;
+    for (const thread of [...threads, ...[...threadLists.values()].flatMap(list => list.threads), ...(state?.thread ? [state.thread] : [])]) delete thread.readStateEventCursor;
+    navigation?.resetReadStateCursors();
+  }
+  readStateController?.contextChanged();
+}
+
+function commitReadState() {
+  if (!readProof || !state) return;
+  const terminalTurnIds = [...turnNodes].filter(([id, view]) => !isRunning(state.turns.get(id)?.status)
+    && view.itemLatest && !view.itemPageBusy).map(([id]) => id);
+  const latest = turnNodes.get(state.order.at(-1));
+  readStateController?.rendered({ ...readProof, terminalTurnIds,
+    atLatest: latestWindow && pinned && !loading && !backgroundReading && !pageBusy
+      && (!state.order.length || Boolean(latest?.itemLatest && !latest.itemPageBusy)) });
+}
 
 async function api(path, { body, signal, method } = {}) {
   method ||= body !== undefined ? 'POST' : 'GET';
@@ -209,14 +240,15 @@ async function loadThreadList(cwd = '', { more = false } = {}) {
   if (more && (list.loading || !list.nextCursor)) return;
   const cursor = more ? list.nextCursor : null;
   const version = ++list.version;
+  const generation = notifications?.generation();
   list.loading = true;
   list.error = '';
   renderThreads();
   try {
     const query = new URLSearchParams({ ...(cwd ? { cwd } : {}), ...(cursor ? { cursor } : {}), ...(navigation ? { sort: navigation.sortKey() } : {}) });
     const result = await api(`/api/threads${query.size ? `?${query}` : ''}`);
-    if (threadLists.get(cwd) !== list || list.version !== version) return;
-    list.threads = mergeThreadMetadata(list.threads, result.threads || []);
+    if (threadLists.get(cwd) !== list || list.version !== version || generation !== notifications?.generation()) return;
+    list.threads = mergeThreadMetadata(list.threads, (result.threads || []).map(thread => mergeReadStateMetadata(threads.find(item => item.id === thread.id), thread)));
     list.error = typeof result.error === 'string' ? result.error : result.error?.message || '';
     if (!list.error) {
       if (more || !list.loaded) list.nextCursor = result.nextCursor || null;
@@ -332,6 +364,7 @@ function updateControls() {
   commandMenu?.syncContext();
   terminalPanel?.syncContext();
   notifications?.contextChanged();
+  syncReadStateContext();
 }
 
 function sessionReady() {
@@ -653,6 +686,7 @@ function render() {
   renderRequests();
   updateControls();
   if (follow) scrollBottom(); else restoreAnchor(anchor);
+  commitReadState();
 }
 
 function flushRender() {
@@ -698,7 +732,14 @@ function syncHistoryRefresh() {
 }
 
 async function selectThread(id) {
-  if (selectedId === id) { menu(false); return; }
+  if (selectedId === id) {
+    selectionVersion++;
+    readViewToken = readStateController?.beginView({ threadId: id, readState: state?.thread?.readState });
+    readProof = null;
+    menu(false);
+    await readCurrent({ resetWindow: true });
+    return;
+  }
   sessionController?.abort();
   newSession = null;
   $('new-dialog').close();
@@ -715,6 +756,8 @@ async function selectThread(id) {
     const url = new URL(window.location.href); url.searchParams.set('thread', id); window.history.replaceState(null, '', url);
   }
   state = createThreadState(id);
+  readViewToken = readStateController?.beginView({ threadId: id, readState: threads.find(thread => thread.id === id)?.readState });
+  readProof = null;
   viewStart = 0;
   latestWindow = true;
   pinned = true;
@@ -737,6 +780,8 @@ function selectProject(path) {
   selectionVersion++;
   loadController?.abort();
   state = null;
+  readViewToken = readStateController?.beginView();
+  readProof = null;
   selectedId = null;
   selectedProject = path;
   loading = false;
@@ -867,6 +912,9 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
   if (background && (loading || backgroundReading || busy || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy))) return;
   const target = state;
   const generation = notifications?.generation();
+  const viewToken = readViewToken;
+  readProof = null;
+  readStateController?.rendered({ viewToken, generation, success: false });
   loadController?.abort();
   const controller = new AbortController();
   loadController = controller;
@@ -908,6 +956,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (cwd) selectedProject = cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd;
     rebuildThreads();
     replayAfterSnapshot(target, bufferedEvents, snapshot.eventCursor);
+    readProof = { viewToken, generation, success: true, readState: snapshot.readState, readStateEventCursor: snapshot.readStateEventCursor };
     if (resetWindow) { latestWindow = true; pinned = true; }
   } catch (error) {
     if (controller.signal.aborted || state !== target || generation !== notifications?.generation()) return;
@@ -1325,7 +1374,7 @@ function connectEvents() {
     loadController?.abort();
     bufferedEvents = [];
     if (state) { state.requests.clear(); state.requestsRevision = null; scheduleRender(true); }
-    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined });
+    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined, readStateSupported: undefined });
   };
   events.onerror = () => { streamConnected = false; notifications?.streamClosed(); updateStatus(status); };
   events.onmessage = event => {
@@ -1333,6 +1382,13 @@ function connectEvents() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); notifications?.updateStatus(message.params, { source: 'sse' }); return; }
     notifications?.handleEvent(message);
+    if (message.method === 'thread/readState/changed' && message.params?.threadId && Object.hasOwn(message.params, 'readState')) {
+      const thread = { id: message.params.threadId, readState: message.params.readState,
+        ...(typeof message.seq === 'number' ? { readStateEventCursor: message.seq } : {}) };
+      navigation?.updateReadState(thread);
+      readStateController?.contextChanged({ threadId: thread.id, readState: thread.readState,
+        readStateEventCursor: thread.readStateEventCursor, source: 'native' });
+    }
     if (message.method === 'workbench/resync') { resync(); return; }
     if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); return; }
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
@@ -1412,8 +1468,12 @@ $('conversation-scroll').addEventListener('scroll', () => {
     latestWindow = false;
     for (const view of turnNodes.values()) view.itemLatest = false;
   }
-  else if (state && viewStart + MAX_TURNS >= state.order.length) latestWindow = true;
+  else if (state && viewStart + MAX_TURNS >= state.order.length) {
+    latestWindow = true;
+    if ([...turnNodes.values()].some(view => !view.itemLatest)) { scheduleRender(true); return; }
+  }
   $('jump-bottom').hidden = pinned && latestWindow;
+  commitReadState();
 }, { passive: true });
 document.addEventListener('visibilitychange', () => { syncHistoryRefresh(); if (!document.hidden) { scheduleRender(true); resync(); } });
 window.addEventListener('keydown', event => {
@@ -1430,13 +1490,13 @@ function updateThreadMetadata(thread) {
   if (!thread?.id) return;
   const previous = threads.find(item => item.id === thread.id);
   for (const list of threadLists.values()) {
-    list.threads = thread.archived ? list.threads.filter(item => item.id !== thread.id) : list.threads.map(item => item.id === thread.id ? { ...item, ...thread } : item);
+    list.threads = thread.archived ? list.threads.filter(item => item.id !== thread.id) : list.threads.map(item => item.id === thread.id ? mergeReadStateMetadata(item, thread) : item);
     if (thread.archived) { list.version++; list.loading = false; }
   }
-  threads = mergeThreadMetadata(threads.filter(item => item.id !== thread.id), [thread]);
+  threads = mergeThreadMetadata(threads, [thread]);
   if (thread.archived) queueListRefresh();
   if (state?.id === thread.id) {
-    state.thread = { ...state.thread, ...thread };
+    state.thread = mergeReadStateMetadata(state.thread, thread);
     if (thread.archived) {
       selectProject(selectedProject || defaultCwd);
       showNotice('这段对话已归档，可从侧栏“已归档”恢复后继续。');
@@ -1452,7 +1512,7 @@ navigation = createNavigation({
   $, api, showNotice, selectThread, selectProject, updateThread: updateThreadMetadata,
   forkThread: thread => sessionActions?.fork(thread),
   openCommands: mode => commandMenu?.open(mode),
-  context: () => ({ status, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls, notifications }),
+  context: () => ({ status, streamConnected, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls, notifications, readStateController }),
   refreshThreads: () => { for (const list of threadLists.values()) list.version++; threadLists.clear(); return ensureThreadLists(); },
   reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
 });
@@ -1462,25 +1522,36 @@ notifications = createNotifications({
     return {
       activeThreadId: selectedId,
       windowFocused,
-      visibleThreadId: windowFocused && !document.querySelector('dialog[open]')
-        && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null,
+      visibleThreadId: visibleThreadId(),
       preferences: navigation.notificationPreferences(),
       threadName: id => (state?.id === id ? state.thread?.name : null) || threads.find(thread => thread.id === id)?.name || '新对话',
     };
   },
-  onChange: () => { navigation?.renderThreads(); navigation?.renderNotificationSettings(); },
+  onChange: () => { syncReadStateContext(); navigation?.renderThreads(); navigation?.renderNotificationSettings(); },
   openThread: async id => {
     const thread = threads.find(thread => thread.id === id) || { id };
     await navigation.chooseThread(thread);
     $('prompt').focus();
   },
 });
+readStateController = createReadState({
+  context: () => ({ generation: notifications.generation(), connected: status.connected && streamConnected && status.readStateSupported === true,
+    visibleThreadId: visibleThreadId(), threadId: selectedId, readState: state?.thread?.readState,
+    readStateEventCursor: state?.thread?.readStateEventCursor }),
+  update: ({ threadId, ...body }) => api(`/api/threads/${encodeURIComponent(threadId)}/read-state`, { body }),
+  apply: ({ threadId, readState, readStateEventCursor, thread }) => navigation.updateReadState(
+    mergeReadStateMetadata({ id: threadId, readState, readStateEventCursor }, thread || {})),
+  reconcile: threadId => Promise.allSettled([refreshThreads(), navigation.refreshSidebar(), selectedId === threadId ? readCurrent() : null]),
+  onChange: () => navigation.renderThreads(),
+  onError: (error, { operation }) => showNotice(`${operation === 'read' ? '标为已读' : '标为未读'}未确认：${error.message}。请核对同步后的状态，再次操作。`),
+});
 navigation.renderNotificationSettings();
-const notificationContextObserver = new MutationObserver(() => notifications.contextChanged());
+const contextChanged = () => { notifications.contextChanged(); syncReadStateContext(); };
+const notificationContextObserver = new MutationObserver(contextChanged);
 for (const dialog of document.querySelectorAll('dialog')) notificationContextObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] });
 notificationContextObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, () => notifications.contextChanged());
-document.addEventListener('visibilitychange', () => notifications.contextChanged());
+for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, contextChanged);
+document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
   context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId }),

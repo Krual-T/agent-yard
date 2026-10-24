@@ -58,6 +58,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   const context = {
     defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null, notifications: null,
     selectedId: existing, selectedProject: project, selectionVersion: 0,
+    readStateController: null, readViewToken: null, readProof: null,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,

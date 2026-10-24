@@ -1,8 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText } from '../public/state.mjs';
+import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText, mergeThreadMetadata, mergeReadStateMetadata } from '../public/state.mjs';
 
 const update = (threadId, settings, seq) => ({ method: 'thread/settings/updated', params: { threadId, settings }, seq });
+
+const unreadReceipt = { revision: 'z-opaque', firstUnread: { type: 'turn', turnId: 'new-turn' } };
+const readReceipt = { revision: 'a-opaque', firstUnread: null };
+
+test('read receipts follow their dispatch cursors independently of message dates and opaque revisions', () => {
+  const [thread] = mergeThreadMetadata(
+    [{ id: 'thread', name: 'latest title', updatedAt: 100, readState: unreadReceipt, readStateEventCursor: 5 }],
+    [{ id: 'thread', name: 'old title', updatedAt: 1, readState: readReceipt, readStateEventCursor: 8 }],
+    [{ id: 'thread', updatedAt: 200, readState: unreadReceipt, readStateEventCursor: 6 }],
+  );
+  assert.equal(thread.name, 'latest title');
+  assert.equal(thread.updatedAt, 200);
+  assert.deepEqual(thread.readState, readReceipt);
+  assert.equal(thread.readStateEventCursor, 8);
+});
+
+test('partial metadata retains a receipt while a sampled omission clears it and null remains explicit', () => {
+  const original = { id: 'thread', readState: unreadReceipt, readStateEventCursor: 5 };
+  assert.deepEqual(mergeReadStateMetadata(original, { name: 'renamed' }).readState, unreadReceipt);
+  const missing = mergeReadStateMetadata(original, { readStateEventCursor: 7 });
+  assert.equal(Object.hasOwn(missing, 'readState'), false);
+  const unavailable = mergeReadStateMetadata(original, { readState: null, readStateEventCursor: 8 });
+  assert.equal(unavailable.readState, null);
+  assert.deepEqual(mergeReadStateMetadata(unavailable, { readState: unreadReceipt, readStateEventCursor: 6 }), unavailable);
+  assert.deepEqual(original.readState, unreadReceipt);
+});
+
+test('late transcript snapshots and their turn cursors cannot roll back newer native receipts', () => {
+  const state = createThreadState('thread');
+  state.thread = { id: 'thread', readState: readReceipt, readStateEventCursor: 8 };
+  mergeSnapshot(state, { thread: { id: 'thread', readState: unreadReceipt, readStateEventCursor: 5 }, eventCursor: 100, turns: [] });
+  assert.deepEqual(state.thread.readState, readReceipt);
+  replayAfterSnapshot(state, [{ method: 'thread/readState/changed', params: { threadId: 'thread', readState: unreadReceipt }, seq: 9 }], 100);
+  assert.deepEqual(state.thread.readState, unreadReceipt);
+  assert.equal(state.thread.readStateEventCursor, 9);
+  assert.equal(applyEvent(state, { method: 'thread/readState/changed', params: { threadId: 'foreign', readState: readReceipt }, seq: 200 }), false);
+  assert.equal(state.thread.readStateEventCursor, 9);
+});
 
 test('settings notifications merge only the six runtime fields into the existing thread', () => {
   const state = createThreadState('thread');

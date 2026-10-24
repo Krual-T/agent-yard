@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, groupThreads, mergeThreadMetadata, activeTurn } from '../public/state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, activeTurn, isRunning } from '../public/state.mjs';
+import { createReadState } from '../public/read-state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -14,6 +15,7 @@ function block(start, end) {
 // Exercise the actual list state and asynchronous selection functions.
 // Controlled HTTP responses cover paging races without a browser dependency.
 const uiCode = [
+  block('function visibleThreadId()', 'async function api('),
   block('function draftId(', 'function baseName('),
   block('function renderThreads()', 'function updateStatus('),
   block('async function refreshStatus()', 'function updateControls()'),
@@ -24,6 +26,8 @@ const uiCode = [
   block('async function createThread(', 'function addRequestText('),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function implementPlan('),
+  block('function updateThreadMetadata(', 'navigation = createNavigation('),
+  block("$('conversation-scroll').addEventListener('scroll'", "document.addEventListener('visibilitychange'"),
   block("document.addEventListener('visibilitychange'", "window.addEventListener('keydown'"),
 ].join('\n');
 
@@ -69,14 +73,15 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
+    readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
     directoryLoading: false, addingProject: false,
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
-    createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, groupThreads, mergeThreadMetadata, activeTurn, eventThreadId,
-    PAGE_SIZE: 20, ITEM_PAGE_STEP: 40, captureAnchor: () => null, restoreAnchor() {},
+    createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, activeTurn, eventThreadId, isRunning,
+    PAGE_SIZE: 20, ITEM_PAGE_STEP: 40, MAX_TURNS: 24, captureAnchor: () => null, restoreAnchor() {},
     baseName: path => path?.split('/').pop() || path,
     updateControls: () => context.syncHistoryRefresh(),
     loadSessionConfig() {}, sessionReady: () => true, sessionOverrides: () => ({}),
@@ -94,7 +99,8 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
       return id;
     },
     clearTimeout: id => pendingTimers.delete(id),
-    document: { hidden: false, createDocumentFragment: () => new Element('fragment'), addEventListener: (name, callback) => documentListeners.set(name, callback) },
+    document: { hidden: false, visibilityState: 'visible', hasFocus: () => true, querySelector: () => null,
+      body: { classList: { contains: () => false } }, createDocumentFragment: () => new Element('fragment'), addEventListener: (name, callback) => documentListeners.set(name, callback) },
     window: { addEventListener: (name, callback) => windowListeners.set(name, callback) },
     EventSource: class { constructor() { context.events = this; } close() {} },
     node: (tag, className, text) => { const element = new Element(tag); element.className = className; element.textContent = text; return element; },
@@ -111,6 +117,123 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   return { context, $, calls, notices, storage, timers, edit, entries, event, scheduled, runTimer, documentListeners, windowListeners,
     send: () => vm.runInContext('send({ preventDefault() {} })', context) };
 }
+
+function connectReadState(h) {
+  const writes = [], reconciled = [];
+  const c = h.context;
+  c.notifications = { generation: () => 1 };
+  c.readStateGeneration = 1;
+  c.status.readStateSupported = true;
+  c.readStateController = createReadState({
+    context: () => ({ generation: c.notifications.generation(), connected: c.status.connected && c.streamConnected,
+      threadId: c.selectedId, visibleThreadId: c.visibleThreadId(), readState: c.state?.thread?.readState }),
+    update: async value => {
+      writes.push(value);
+      return { readState: value.operation.type === 'read' ? { revision: 'read', firstUnread: null }
+        : { revision: 'manual', firstUnread: { type: 'threadStart' } }, readStateEventCursor: 20 };
+    },
+    apply: value => c.updateThreadMetadata({ id: value.threadId, readState: value.readState, readStateEventCursor: value.readStateEventCursor }),
+    reconcile: id => reconciled.push(id),
+  });
+  return { writes, reconciled };
+}
+
+test('only a successful transcript raw receipt can create a proof after its render commits', async () => {
+  const h = harness(), { writes } = connectReadState(h);
+  const raw = { revision: 'raw', firstUnread: { type: 'turn', turnId: 'seen' } };
+  const newer = { revision: 'later-metadata', firstUnread: { type: 'turn', turnId: 'unseen' } };
+  h.context.respond = async () => ({ thread: { id: 'history', readState: newer, readStateEventCursor: 12 },
+    readState: raw, readStateEventCursor: 4, eventCursor: 99, turns: [{ id: 'seen', status: 'completed', items: [] }] });
+  await h.context.selectThread('history');
+  assert.equal(writes.length, 0);
+  assert.equal(h.context.readProof.readState.revision, 'raw');
+  assert.equal(h.context.readProof.readStateEventCursor, 4, 'the later turn cursor is not a read receipt cursor');
+  h.context.turnNodes.set('seen', { itemLatest: true });
+  h.context.commitReadState();
+  assert.equal(writes.length, 0, 'metadata for an unseen turn is not consumed by the rendered older transcript');
+  h.context.respond = async () => { throw new Error('network failed'); };
+  await h.context.readCurrent();
+  h.context.commitReadState();
+  assert.equal(h.context.readProof, null);
+  assert.equal(writes.length, 0, 'a failed read and its final render cannot create a success proof');
+});
+
+test('reselecting the same thread is a new view while ordinary reads retain a manual unread block', async () => {
+  const h = harness(), { writes } = connectReadState(h);
+  const unread = { revision: 'open', firstUnread: { type: 'threadStart' } };
+  h.context.respond = async () => {
+    const receipt = h.context.state?.thread?.readState || unread;
+    const cursor = h.context.state?.thread?.readStateEventCursor ?? 10;
+    return { thread: { id: 'history', readState: receipt, readStateEventCursor: cursor }, readState: receipt, readStateEventCursor: cursor, turns: [] };
+  };
+  await h.context.selectThread('history');
+  const first = h.context.readViewToken;
+  h.context.commitReadState(); await tick();
+  assert.equal(writes.length, 1);
+  await h.context.readStateController.mark({ threadId: 'history', readState: { revision: 'read', firstUnread: null }, operation: 'unread' });
+  assert.equal(writes.length, 2);
+  await h.context.readCurrent(); h.context.commitReadState(); await tick();
+  assert.equal(writes.length, 2);
+  await h.context.selectThread('history');
+  assert.notEqual(h.context.readViewToken, first);
+  h.context.commitReadState(); await tick();
+  assert.equal(writes.length, 3);
+});
+
+test('read-state notifications update all sidebar metadata before selected-thread filtering', () => {
+  const h = harness();
+  const receipt = { revision: 'background', firstUnread: { type: 'threadStart' } };
+  const received = [];
+  h.context.selectedId = 'selected'; h.context.state = createThreadState('selected');
+  h.context.threads = [{ id: 'background', name: 'Kept', updatedAt: 100 }];
+  h.context.navigation = { updateReadState: h.context.updateThreadMetadata, renderThreads() {}, handleEvent: () => false };
+  h.context.readStateController = { contextChanged: value => received.push(value) };
+  h.context.connectEvents();
+  h.context.events.onmessage({ data: JSON.stringify({ method: 'thread/readState/changed', params: { threadId: 'background', readState: receipt }, seq: 8 }) });
+  assert.equal(h.context.threads[0].name, 'Kept');
+  assert.equal(h.context.threads[0].readState.revision, 'background');
+  assert.equal(received[0].source, 'native');
+  assert.equal(received[0].readStateEventCursor, 8);
+  assert.equal(h.context.state.thread, null);
+});
+
+test('a new connection drops old cursor comparisons and ignores late sidebar responses', async () => {
+  const h = harness(), { writes } = connectReadState(h);
+  h.context.threads = [{ id: 'history', readState: { revision: 'old', firstUnread: null }, readStateEventCursor: 100 }];
+  const response = deferred(); h.context.respond = () => response.promise;
+  const loading = h.context.loadThreadList('');
+  h.context.notifications.generation = () => 2;
+  h.context.syncReadStateContext();
+  response.resolve({ threads: [{ id: 'history', readState: { revision: 'late', firstUnread: { type: 'threadStart' } }, readStateEventCursor: 101 }] });
+  await loading;
+  assert.equal(h.context.threads[0].readState.revision, 'old');
+  assert.equal(Object.hasOwn(h.context.threads[0], 'readStateEventCursor'), false);
+  h.context.updateThreadMetadata({ id: 'history', readState: { revision: 'new-server', firstUnread: null }, readStateEventCursor: 1 });
+  assert.equal(h.context.threads[0].readState.revision, 'new-server');
+  assert.equal(writes.length, 0);
+});
+
+test('scrolling back to the latest bottom commits current item windows before consuming unread', () => {
+  const h = harness();
+  h.context.state = createThreadState('history');
+  h.context.state.order = ['turn'];
+  const view = { itemLatest: true };
+  h.context.turnNodes.set('turn', view);
+  const scroll = h.$('conversation-scroll');
+  scroll.scrollHeight = 1000; scroll.clientHeight = 100; scroll.scrollTop = 0;
+  const handler = scroll.listeners.get('scroll');
+  handler();
+  assert.equal(view.itemLatest, false);
+  assert.equal(h.context.latestWindow, false);
+  let renders = 0;
+  h.context.scheduleRender = immediate => { assert.equal(immediate, true); renders++; view.itemLatest = true; };
+  scroll.scrollTop = 900;
+  handler();
+  assert.equal(h.context.latestWindow, true);
+  assert.equal(h.context.pinned, true);
+  assert.equal(renders, 1);
+  assert.equal(view.itemLatest, true);
+});
 
 test('background completion and new activity reach notifications before conversation filtering', () => {
   const h = harness();

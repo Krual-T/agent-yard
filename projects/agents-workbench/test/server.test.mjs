@@ -2251,3 +2251,304 @@ test('completion notifications skip failed or unknown descendant, turn, and item
     if (scenario === 'descendant-cycle') assert.equal(h.fake.calls('thread/list').filter(call => call.params.ancestorThreadId).length, 2);
   });
 });
+
+function installReadStates(h) {
+  const states = new Map();
+  const previousList = h.fake.handlers.get('thread/list');
+  let revision = 0;
+  h.fake.handlers.set('thread/read', params => ({ ...h.fake.defaultResult('thread/read', params),
+    ...(states.has(params.threadId) ? { readState: structuredClone(states.get(params.threadId)) } : {}) }));
+  h.fake.handlers.set('thread/list', (params, context) => {
+    const result = previousList ? previousList(params, context) : h.fake.defaultResult('thread/list', params);
+    return { ...result, readStates: Object.fromEntries(result.data.filter(thread => states.has(thread.id))
+      .map(thread => [thread.id, structuredClone(states.get(thread.id))])) };
+  });
+  h.fake.handlers.set('thread/readState/update', params => {
+    const current = states.get(params.threadId);
+    if (!current || current.revision !== params.expectedRevision) {
+      throw Object.assign(new Error('Fixture read state revision conflict'), { code: -32055 });
+    }
+    const readState = { revision: `native-receipt-${++revision}`, firstUnread: params.operation.type === 'read' ? null : { type: 'threadStart' } };
+    states.set(params.threadId, readState);
+    return { readState };
+  });
+  return { states, change(threadId, readState, extra = {}) {
+    states.set(threadId, readState);
+    h.fake.send({ method: 'thread/readState/changed', params: { threadId, readState, ...extra } });
+  } };
+}
+
+test('native read state metadata preserves missing, unavailable, and opaque receipts across history and sidebar reads', async t => {
+  const h = await fixture(t);
+  const native = installReadStates(h);
+  const receipt = { revision: ' native/Revision "A" ', firstUnread: { type: 'turn', turnId: 'completed-turn' } };
+  for (const id of ['receipt', 'unavailable', 'ineligible', 'position-unknown']) h.fake.threads.set(id, fixtureThread(id, h.workspace));
+  native.states.set('receipt', receipt);
+  native.states.set('unavailable', null);
+  native.states.set('position-unknown', { revision: 'opaque-without-position' });
+  const listing = (await h.api('/api/threads')).value;
+  for (const row of listing.threads) assert.equal(Number.isSafeInteger(row.readStateEventCursor), true);
+  assert.deepEqual(listing.threads.find(row => row.id === 'receipt').readState, receipt);
+  assert.equal(listing.threads.find(row => row.id === 'unavailable').readState, null);
+  assert.equal(Object.hasOwn(listing.threads.find(row => row.id === 'ineligible'), 'readState'), false);
+  assert.deepEqual(listing.threads.find(row => row.id === 'position-unknown').readState, { revision: 'opaque-without-position' });
+  for (const id of ['receipt', 'unavailable', 'ineligible']) {
+    const snapshot = (await h.api(`/api/threads/${id}`)).value;
+    assert.equal(Number.isSafeInteger(snapshot.readStateEventCursor), true);
+    assert.equal(Object.hasOwn(snapshot, 'readState'), native.states.has(id));
+    assert.deepEqual(snapshot.readState, native.states.get(id));
+    assert.deepEqual(snapshot.thread.readState, native.states.get(id));
+  }
+  assert.equal((await h.api('/api/threads/receipt/pin', { method: 'POST', body: { pinned: true } })).status, 200);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedThreads[0].readState, receipt);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/readState/update').length, 0);
+  h.fake.handlers.set('thread/list', params => ({ ...h.fake.defaultResult('thread/list', params), readStates: null }));
+  assert.ok((await h.api('/api/threads')).value.threads.every(thread => thread.readState === null));
+});
+
+test('read state writes forward the exact seen revision and return the native receipt without resuming history', async t => {
+  const h = await fixture(t);
+  const native = installReadStates(h);
+  const thread = fixtureThread('cold-read-state', h.workspace);
+  h.fake.threads.set(thread.id, thread);
+  const before = { revision: ' Seen/Revision "A" ', firstUnread: { type: 'turn', turnId: 'old-result' } };
+  native.states.set(thread.id, before);
+  const stream = await h.events();
+  assert.equal((await h.api('/api/status')).value.readStateSupported, true);
+  assert.equal((await stream.waitFor(event => event.method === 'workbench/status')).params.readStateSupported, true);
+  const result = await h.api(`/api/threads/${thread.id}/read-state`, { method: 'POST',
+    body: { expectedRevision: before.revision, operation: { type: 'read' } } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.deepEqual(h.fake.calls('thread/readState/update')[0].params,
+    { threadId: thread.id, expectedRevision: before.revision, operation: { type: 'read' } });
+  assert.deepEqual(result.value.readState, native.states.get(thread.id));
+  assert.equal(result.value.readState.firstUnread, null);
+  assert.deepEqual(result.value.thread.readState, result.value.readState);
+  assert.equal(Number.isSafeInteger(result.value.readStateEventCursor), true);
+  await stream.waitFor(event => event.method === 'workbench/thread-updated' && event.params.thread.readState?.revision === result.value.readState.revision);
+  const unread = await h.api(`/api/threads/${thread.id}/read-state`, { method: 'POST',
+    body: { expectedRevision: result.value.readState.revision, operation: { type: 'unread' } } });
+  assert.equal(unread.status, 200);
+  assert.deepEqual(unread.value.readState.firstUnread, { type: 'threadStart' });
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length + h.fake.calls('thread/queue/start').length, 0);
+});
+
+test('snapshot read state witnesses retain their own response cursor while newer native changes advance row metadata', async t => {
+  const h = await fixture(t);
+  const native = installReadStates(h);
+  const thread = await h.create();
+  const before = { revision: 'transcript-seen', firstUnread: { type: 'turn', turnId: 'visible-turn' } };
+  const after = { revision: 'new-result-unseen', firstUnread: { type: 'turn', turnId: 'new-turn' } };
+  native.states.set(thread.id, before);
+  const stream = await h.events();
+  h.fake.handlers.set('thread/read', (params, { socket, message, send }) => {
+    socket._socket.cork();
+    send({ id: message.id, result: { ...h.fake.defaultResult('thread/read', params), readState: before } });
+    native.states.set(thread.id, after);
+    send({ method: 'thread/readState/changed', params: { threadId: thread.id, readState: after } });
+    socket._socket.uncork();
+    return NO_REPLY;
+  });
+  const snapshot = await h.api(`/api/threads/${thread.id}`);
+  const changed = await stream.waitFor(event => event.method === 'thread/readState/changed');
+  assert.equal(snapshot.status, 200);
+  assert.deepEqual(snapshot.value.readState, before);
+  assert.ok(snapshot.value.readStateEventCursor < changed.seq);
+  assert.deepEqual(snapshot.value.thread.readState, after);
+  assert.equal(snapshot.value.thread.readStateEventCursor, changed.seq);
+  assert.ok(snapshot.value.eventCursor >= changed.seq, 'the later turn-page cursor cannot replace the read-state witness boundary');
+});
+
+test('late read state lists, snapshots, and write receipts preserve newer native metadata and its cursor as a pair', async t => {
+  for (const operation of ['list', 'read', 'update']) await t.test(operation, async t => {
+    const h = await fixture(t);
+    const native = installReadStates(h);
+    const thread = await h.create();
+    const before = { revision: 'seen-before-operation', firstUnread: { type: 'threadStart' } };
+    const after = { revision: 'newer-external-mark', firstUnread: { type: 'turn', turnId: 'unseen-result' } };
+    native.states.set(thread.id, before);
+    await h.api('/api/threads');
+    const stream = await h.events();
+    const method = { list: 'thread/list', read: 'thread/read', update: 'thread/readState/update' }[operation];
+    const nativeHandler = h.fake.handlers.get(method);
+    const callCount = h.fake.calls(method).length;
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    t.after(() => release());
+    let receipt;
+    h.fake.handlers.set(method, async (params, context) => {
+      receipt = structuredClone(nativeHandler(params, context));
+      await gate;
+      return receipt;
+    });
+    const pending = operation === 'list' ? h.api('/api/threads') : operation === 'read' ? h.api(`/api/threads/${thread.id}`)
+      : h.api(`/api/threads/${thread.id}/read-state`, { method: 'POST', body: { expectedRevision: before.revision, operation: { type: 'read' } } });
+    await h.fake.waitForCall(method, callCount + 1);
+    native.change(thread.id, after);
+    const changed = await stream.waitFor(event => event.method === 'thread/readState/changed');
+    release();
+    const response = await pending;
+    assert.equal(response.status, 200);
+    const row = operation === 'list' ? response.value.threads.find(row => row.id === thread.id) : response.value.thread;
+    assert.deepEqual(row.readState, after);
+    assert.equal(row.readStateEventCursor, changed.seq);
+    if (operation !== 'list') {
+      assert.deepEqual(response.value.readState, receipt.readState, 'the raw native receipt stays distinct from current row metadata');
+      assert.ok(response.value.readStateEventCursor >= changed.seq);
+    }
+    assert.equal(h.fake.calls('thread/resume').length, 0);
+  });
+});
+
+test('native read state metadata synchronizes unopened and pinned roots without exposing unknown or child events', async t => {
+  const h = await fixture(t);
+  const native = installReadStates(h);
+  const thread = fixtureThread('unopened-read-state', h.workspace);
+  const child = fixtureThread('private-child-read-state', h.workspace, { source: 'subAgent', parentThreadId: thread.id });
+  h.fake.threads.set(thread.id, thread);
+  h.fake.threads.set(child.id, child);
+  native.states.set(thread.id, { revision: 'before', firstUnread: null });
+  await h.api('/api/threads');
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  const stream = await h.events();
+  const after = { revision: 'external-unread', firstUnread: { type: 'threadStart' } };
+  native.change('unknown-private-read-state', { revision: 'PRIVATE_UNKNOWN', firstUnread: null });
+  native.change(child.id, { revision: 'PRIVATE_CHILD', firstUnread: null });
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: thread.id, delta: 'PRIVATE_BODY' } });
+  native.change(thread.id, after, { privateExtra: 'PRIVATE_EXTRA' });
+  const changed = await stream.waitFor(event => event.method === 'thread/readState/changed');
+  assert.deepEqual(changed.params, { threadId: thread.id, readState: after });
+  const updated = await stream.waitFor(event => event.method === 'workbench/thread-updated');
+  assert.deepEqual(updated.params.thread.readState, after);
+  assert.equal(updated.params.thread.readStateEventCursor, changed.seq);
+  assert.equal(stream.events.some(event => /PRIVATE_/.test(JSON.stringify(event))), false);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedThreads[0].readState, after);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/turns/list').length, 0);
+});
+
+test('fresh missing read state receipts clear old values while metadata-only responses preserve existing native state', async t => {
+  const h = await fixture(t);
+  const native = installReadStates(h);
+  const thread = await h.create();
+  const before = { revision: 'will-be-unavailable', firstUnread: null };
+  native.states.set(thread.id, before);
+  await h.api('/api/threads');
+  const archived = await h.api(`/api/threads/${thread.id}/archive`, { method: 'POST', body: { archived: true } });
+  assert.deepEqual(archived.value.thread.readState, before, 'native archive responses have no read-state receipt');
+  native.states.delete(thread.id);
+  const listed = (await h.api('/api/threads?archived=1')).value.threads[0];
+  assert.equal(Object.hasOwn(listed, 'readState'), false);
+  assert.equal(Number.isSafeInteger(listed.readStateEventCursor), true);
+  native.states.set(thread.id, before);
+  assert.deepEqual((await h.api(`/api/threads/${thread.id}`)).value.thread.readState, before);
+  native.states.delete(thread.id);
+  const snapshot = (await h.api(`/api/threads/${thread.id}`)).value;
+  assert.equal(Object.hasOwn(snapshot, 'readState'), false);
+  assert.equal(Object.hasOwn(snapshot.thread, 'readState'), false);
+  assert.equal(Number.isSafeInteger(snapshot.readStateEventCursor), true);
+  assert.equal(Number.isSafeInteger(snapshot.thread.readStateEventCursor), true);
+});
+
+test('read state updates neither persist native receipts nor require a writable local registry', async t => {
+  const h = await fixture(t);
+  const native = installReadStates(h);
+  const thread = await h.create();
+  const before = { revision: 'durable-native-only', firstUnread: { type: 'threadStart' } };
+  native.states.set(thread.id, before);
+  await h.api(`/api/threads/${thread.id}`);
+  await h.api(`/api/threads/${thread.id}/pin`, { method: 'POST', body: { pinned: true } });
+  await h.api(`/api/threads/${thread.id}/name`, { method: 'POST', body: { name: 'Metadata is still saved' } });
+  const paths = ['threads.json', 'sidebar.json'].map(name => join(h.dataDir, name));
+  for (const path of paths) assert.equal(/readState|durable-native-only/.test(await readFile(path, 'utf8')), false);
+  for (const path of paths) { await rm(path); await mkdir(path); }
+  const stream = await h.events();
+  const result = await h.api(`/api/threads/${thread.id}/read-state`, { method: 'POST',
+    body: { expectedRevision: before.revision, operation: { type: 'read' } } });
+  assert.equal(result.status, 200);
+  native.change(thread.id, { revision: 'native-event-only', firstUnread: { type: 'threadStart' } });
+  await stream.waitFor(event => event.method === 'thread/readState/changed');
+  assert.equal(stream.events.some(event => event.method === 'workbench/storageError'), false);
+  for (const path of paths) assert.equal((await readdir(path)).length, 0);
+});
+
+test('read state updates coexist with session writes and do not cancel an in-flight completion check', async t => {
+  for (const scenario of ['read-state-during-name', 'name-during-read-state', 'completion']) await t.test(scenario, async t => {
+    const h = await completionFixture(t);
+    const native = installReadStates(h);
+    const before = { revision: 'seen-running-or-idle', firstUnread: { type: 'threadStart' } };
+    native.states.set(h.thread.id, before);
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    t.after(() => release());
+    const method = scenario === 'read-state-during-name' ? 'thread/name/set'
+      : scenario === 'name-during-read-state' ? 'thread/readState/update' : 'thread/goal/get';
+    const handler = h.fake.handlers.get(method) || ((params) => h.fake.defaultResult(method, params));
+    h.fake.handlers.set(method, async (params, context) => { const result = handler(params, context); await gate; return result; });
+    const mark = () => h.api(`/api/threads/${h.thread.id}/read-state`, { method: 'POST',
+      body: { expectedRevision: before.revision, operation: { type: 'read' } } });
+    const name = () => h.api(`/api/threads/${h.thread.id}/name`, { method: 'POST', body: { name: 'Concurrent metadata' } });
+    const pending = scenario === 'read-state-during-name' ? name() : scenario === 'name-during-read-state' ? mark() : null;
+    if (scenario === 'completion') h.finish(h.start());
+    await h.fake.waitForCall(method);
+    const other = await (scenario === 'name-during-read-state' ? name() : mark());
+    assert.equal(other.status, 200, JSON.stringify(other.value));
+    if (scenario === 'completion') {
+      native.change(h.thread.id, other.value.readState);
+      await h.stream.waitFor(event => event.method === 'thread/readState/changed');
+    }
+    release();
+    if (pending) assert.equal((await pending).status, 200);
+    else await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
+  });
+});
+
+test('read state write failures preserve native errors or uncertain outcomes without retrying the mutation', async t => {
+  for (const failure of ['conflict', 'unsupported', 'timeout', 'disconnect', 'malformed']) await t.test(failure, async t => {
+    const h = await fixture(t, { rpcTimeout: 80, reconnectDelay: 60_000 });
+    const native = installReadStates(h);
+    const thread = await h.create();
+    const before = { revision: 'actual-seen-revision', firstUnread: { type: 'threadStart' } };
+    native.states.set(thread.id, before);
+    const update = h.fake.handlers.get('thread/readState/update');
+    h.fake.handlers.set('thread/readState/update', params => {
+      if (failure === 'conflict' || failure === 'unsupported') throw Object.assign(new Error(`Fixture ${failure}`),
+        { code: failure === 'conflict' ? -32055 : -32601 });
+      update(params);
+      if (failure === 'disconnect') h.fake.disconnect();
+      return failure === 'malformed' ? { readState: null } : NO_REPLY;
+    });
+    const response = await h.api(`/api/threads/${thread.id}/read-state`, { method: 'POST',
+      body: { expectedRevision: before.revision, operation: { type: 'read' } } });
+    assert.equal(response.status, failure === 'timeout' ? 504 : 502);
+    assert.equal(response.value.error.uncertain, !['conflict', 'unsupported'].includes(failure));
+    if (failure === 'conflict' || failure === 'unsupported') {
+      assert.equal(response.value.error.code, failure === 'conflict' ? -32055 : -32601);
+      assert.equal(response.value.error.message, `Fixture ${failure}`);
+    }
+    assert.equal(Object.hasOwn(response.value, 'readState'), false);
+    if (failure === 'disconnect') await h.app.connection.connect();
+    const fresh = await h.api(`/api/threads/${thread.id}`);
+    assert.equal(fresh.status, 200);
+    assert.deepEqual(fresh.value.readState, native.states.get(thread.id), 'read-only reconciliation observes the accepted native outcome');
+    assert.equal(h.fake.calls('thread/readState/update').length, 1);
+    assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+  });
+});
+
+test('read state writes validate the exact operation, origin, and root scope before native mutation', async t => {
+  const h = await fixture(t);
+  installReadStates(h);
+  const thread = await h.create();
+  const valid = { expectedRevision: 'opaque', operation: { type: 'read' } };
+  const invalid = [null, [], {}, { ...valid, expectedRevision: 5 }, { expectedRevision: 'opaque' },
+    { ...valid, operation: null }, { ...valid, operation: [] }, { ...valid, operation: { type: 'toggle' } },
+    { ...valid, operation: { type: 'read', force: true } }, { ...valid, threadId: 'other' }];
+  for (const body of invalid) assert.equal((await h.api(`/api/threads/${thread.id}/read-state`, { method: 'POST', body })).status, 400);
+  assert.equal((await h.api(`/api/threads/${thread.id}/read-state`, { method: 'POST', body: valid,
+    headers: { Origin: 'https://foreign.example' } })).status, 403);
+  h.fake.threads.set('private-child-read-state', fixtureThread('private-child-read-state', h.workspace, { source: 'subAgent', parentThreadId: thread.id }));
+  for (const id of ['private-child-read-state', 'missing-read-state']) {
+    assert.equal((await h.api(`/api/threads/${id}/read-state`, { method: 'POST', body: valid })).status, 404);
+  }
+  assert.equal(h.fake.calls('thread/readState/update').length + h.fake.calls('thread/resume').length, 0);
+});

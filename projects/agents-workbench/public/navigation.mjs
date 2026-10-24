@@ -1,4 +1,5 @@
-import { groupThreads } from './state.mjs';
+import { groupThreads, mergeReadStateMetadata } from './state.mjs';
+import { isReadState } from './read-state.mjs';
 
 const paths = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
@@ -44,6 +45,9 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   let searchCursor = null;
   let searchThreads = [];
   let searchBusy = false;
+  let searchUpdates = null;
+  let sidebarUpdates = null;
+  let sidebarVersion = 0;
   let renameTarget;
   let archiveTarget;
   let menuAnchor;
@@ -102,21 +106,11 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     $('enable-notifications').disabled = !current?.supported || current.available !== true && current.completionAvailable !== true || current.requesting;
   }
 
-  function markRead(thread) {
-    const read = { ...(preferences.read || {}) };
-    read[thread.id] = Math.max(thread.updatedAt || 0, Math.floor(Date.now() / 1000));
-    preferences.read = read;
-    preferences.unread = (preferences.unread || []).filter(id => id !== thread.id);
-    savePreferences();
-  }
-
   function unread(thread) {
-    if (thread.id === context().selectedId) return false;
-    return (preferences.unread || []).includes(thread.id) || Boolean(preferences.read?.[thread.id] && thread.updatedAt > preferences.read[thread.id]);
+    return Boolean(thread.readState?.firstUnread);
   }
 
   function choose(thread) {
-    markRead(thread);
     closeMenu();
     $('search-dialog').close();
     $('settings-dialog').close();
@@ -199,7 +193,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     if (pinnedIds.size) {
       const section = node('section', 'project-group pinned-group');
       section.append(node('h2', 'section-label', '置顶'));
-      for (const thread of pinnedThreads.filter(thread => !thread.archived)) section.append(row({ ...thread, ...all.find(candidate => candidate.id === thread.id), pinned: true }));
+      for (const thread of pinnedThreads.filter(thread => !thread.archived)) section.append(row({ ...mergeReadStateMetadata(thread, all.find(candidate => candidate.id === thread.id)), pinned: true }));
       fragment.append(section);
     }
     const groups = groupThreads(sorted(all.filter(thread => !pinnedIds.has(thread.id))), current.projects, current.defaultCwd);
@@ -276,12 +270,12 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     else {
       add('重命名', 'rename', () => openRename(thread));
       add(thread.pinned || pinnedThreads.some(item => item.id === thread.id) ? '取消置顶' : '置顶', 'pin', () => togglePin(thread), pinBusy.has(thread.id));
-      add(unread(thread) ? '标为已读' : '标为未读', 'unread', () => {
-        const isUnread = unread(thread);
-        if (isUnread) markRead(thread);
-        else { preferences.unread = [...new Set([...(preferences.unread || []), thread.id])]; savePreferences(); }
-        renderThreads();
-      });
+      const receipt = thread.readState ? structuredClone(thread.readState) : null;
+      const operation = unread(thread) ? 'read' : 'unread';
+      const readState = context().readStateController;
+      add(operation === 'read' ? '标为已读' : '标为未读', 'unread', () => readState?.mark({ threadId: thread.id, readState: receipt, operation }),
+        !context().status.connected || !context().streamConnected || context().status.readStateSupported !== true
+        || !isReadState(receipt) || !readState || readState.pending());
       add('复制对话链接', 'link', () => copyLink(thread));
       if (forkThread) add('分叉对话', 'compose', () => forkThread(thread));
       menu.append(node('hr'));
@@ -363,18 +357,29 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
 
   function metadata(thread) {
     if (!thread?.id) return;
-    pinnedThreads = pinnedThreads.map(item => item.id === thread.id ? { ...item, ...thread } : item).filter(item => !item.archived);
-    searchThreads = searchThreads.map(item => item.id === thread.id ? { ...item, ...thread } : item);
+    for (const updates of [searchUpdates, sidebarUpdates]) {
+      if (updates) updates.set(thread.id, mergeReadStateMetadata(updates.get(thread.id), thread));
+    }
+    pinnedThreads = pinnedThreads.map(item => item.id === thread.id ? mergeReadStateMetadata(item, thread) : item).filter(item => !item.archived);
+    searchThreads = searchThreads.map(item => item.id === thread.id ? mergeReadStateMetadata(item, thread) : item);
     updateThread(thread);
-    if (thread.id === context().selectedId) markRead(thread);
     if ($('search-dialog').open) renderSearch();
     renderThreads();
   }
 
   async function refreshSidebar() {
-    const result = await api('/api/sidebar');
-    pinnedThreads = result.pinnedThreads || []; renderThreads();
-    if (result.error) showNotice(`置顶状态暂未同步：${typeof result.error === 'string' ? result.error : result.error.message}`);
+    const generation = context().notifications?.generation();
+    const version = ++sidebarVersion;
+    const updates = new Map(); sidebarUpdates = updates;
+    try {
+      const result = await api('/api/sidebar');
+      if (generation !== context().notifications?.generation() || version !== sidebarVersion) return;
+      pinnedThreads = (result.pinnedThreads || []).map(thread => mergeReadStateMetadata(
+        mergeReadStateMetadata(mergeReadStateMetadata(pinnedThreads.find(item => item.id === thread.id),
+          context().threads.find(item => item.id === thread.id)), updates.get(thread.id)), thread));
+      renderThreads();
+      if (result.error) showNotice(`置顶状态暂未同步：${typeof result.error === 'string' ? result.error : result.error.message}`);
+    } finally { if (sidebarUpdates === updates) sidebarUpdates = null; }
   }
 
   function renderSearch() {
@@ -392,7 +397,9 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     if (!$('search-dialog').open || more && (searchBusy || !searchCursor)) return;
     clearTimeout(searchTimer); searchController?.abort();
     const controller = new AbortController(); searchController = controller;
+    const generation = context().notifications?.generation();
     const version = ++searchVersion;
+    const updates = new Map(); searchUpdates = updates;
     const archived = $('search-archived').checked;
     const query = new URLSearchParams({ ...(archived ? { archived: '1' } : {}), sort: sortKey(), ...($('thread-search').value.trim() ? { search: $('thread-search').value.trim() } : {}), ...(more ? { cursor: searchCursor } : {}) });
     searchBusy = true; $('search-error').hidden = true; $('search-retry').hidden = true;
@@ -400,16 +407,20 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     renderSearch();
     try {
       const result = await api(`/api/threads?${query}`, { signal: controller.signal });
-      if (controller.signal.aborted || version !== searchVersion || !$('search-dialog').open) return;
+      if (controller.signal.aborted || version !== searchVersion || !$('search-dialog').open || generation !== context().notifications?.generation()) return;
       const merged = new Map((more ? searchThreads : []).map(thread => [thread.id, thread]));
-      for (const thread of result.threads || []) merged.set(thread.id, thread);
+      for (const thread of result.threads || []) merged.set(thread.id, mergeReadStateMetadata(
+        mergeReadStateMetadata(mergeReadStateMetadata(merged.get(thread.id), context().threads.find(item => item.id === thread.id)), updates.get(thread.id)), thread));
       searchThreads = [...merged.values()]; searchCursor = result.nextCursor || null;
       if (result.error) throw new Error(typeof result.error === 'string' ? result.error : result.error.message);
     } catch (error) {
       if (controller.signal.aborted || version !== searchVersion) return;
       $('search-error').textContent = `读取失败：${error.message}`; $('search-error').hidden = false;
       $('search-retry').hidden = false;
-    } finally { if (version === searchVersion && !controller.signal.aborted) { searchBusy = false; renderSearch(); } }
+    } finally {
+      if (searchUpdates === updates) searchUpdates = null;
+      if (version === searchVersion && !controller.signal.aborted) { searchBusy = false; renderSearch(); }
+    }
   }
 
   function openSearch(archived = false) {
@@ -544,6 +555,8 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   return {
     renderThreads, refreshSidebar, sortKey, closeMenu, openSearch, openSettings, openRename, openArchive, copyLink, togglePin,
     notificationPreferences, renderNotificationSettings,
+    resetReadStateCursors() { for (const thread of [...pinnedThreads, ...searchThreads]) delete thread.readStateEventCursor; },
+    updateReadState(thread) { metadata(thread); },
     chooseThread: choose,
     isPinned: thread => Boolean(thread.pinned || pinnedThreads.some(item => item.id === thread.id)),
     toggleSidebar() { if (innerWidth > 700) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); },
@@ -552,7 +565,11 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     shouldSend(event) { const modified = preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n'); return event.key === 'Enter' && !event.shiftKey && !event.altKey && (modified ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey); },
     handleEvent(message) {
       if (message.method === 'workbench/thread-updated') { metadata(message.params?.thread); return true; }
-      if (message.method === 'workbench/sidebar') { pinnedThreads = message.params?.pinnedThreads || []; renderThreads(); return true; }
+      if (message.method === 'workbench/sidebar') {
+        sidebarVersion++; sidebarUpdates = null;
+        pinnedThreads = (message.params?.pinnedThreads || []).map(thread => mergeReadStateMetadata(pinnedThreads.find(item => item.id === thread.id), thread));
+        renderThreads(); return true;
+      }
       return false;
     },
   };
