@@ -120,7 +120,20 @@ export async function createWorkbench({
   rpcTimeout = 30_000,
   reconnectDelay = 2_000,
   appToolsAdapterPath = process.env.AGENTS_APP_TOOLS_ADAPTER,
+  publicOrigin = process.env.AGENTS_PUBLIC_ORIGIN || '',
 } = {}) {
+  let publicUrl;
+  if (publicOrigin) {
+    try {
+      publicUrl = new URL(publicOrigin);
+      if (publicUrl.protocol !== 'https:' || publicUrl.username || publicUrl.password ||
+          publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash || publicUrl.hostname.includes('*')) {
+        throw new Error('Invalid public origin');
+      }
+    } catch {
+      throw new Error('AGENTS_PUBLIC_ORIGIN 必须是一个不含路径、凭据或通配符的 HTTPS 地址。');
+    }
+  }
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   const registryPath = join(dataDir, 'threads.json');
   const projectsPath = join(dataDir, 'projects.json');
@@ -1255,10 +1268,12 @@ export async function createWorkbench({
     const json = (code, value) => { response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); response.end(JSON.stringify(value)); };
     try {
       const port = server.address()?.port;
-      const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+      const localHosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+      const hosts = [...localHosts, ...(publicUrl ? [publicUrl.host] : [])];
+      const origins = [...localHosts.map(host => 'http://' + host), ...(publicUrl ? [publicUrl.origin] : [])];
       if (!hosts.includes(request.headers.host)) throw error('Host 不受支持。', 403);
       const origin = request.headers.origin;
-      if (origin && !hosts.map(h => 'http://' + h).includes(origin)) throw error('请求来源不受支持。', 403);
+      if (origin && !origins.includes(origin)) throw error('请求来源不受支持。', 403);
       if (request.headers['sec-fetch-site'] === 'cross-site') throw error('请求来源不受支持。', 403);
       const url = new URL(request.url, 'http://' + request.headers.host);
       const path = decodeURIComponent(url.pathname);
