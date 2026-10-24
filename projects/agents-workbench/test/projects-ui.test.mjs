@@ -60,10 +60,11 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   const notices = [];
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   $('file-reference-picker').hidden = true;
+  $('skill-mention-picker').hidden = true;
   const context = {
     defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null,
     selectedId: existing, selectedProject: project, selectionVersion: 0,
-    readStateController: null, readViewToken: null, readProof: null, skillsPage: null, pluginsPage: null,
+    readStateController: null, readViewToken: null, readProof: null, skillsPage: null, skillMentions: null, pluginsPage: null,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null, pageBusy: false,

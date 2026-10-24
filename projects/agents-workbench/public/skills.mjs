@@ -94,11 +94,15 @@ export function visibleSkills(skills, expanded = false) {
   return !expanded && skills.length >= 9 ? skills.slice(0, 6) : skills;
 }
 
-export function skillTryPrompt(skill) {
-  const prompt = skill.interface?.defaultPrompt?.trim() || '';
+export function skillReference(skill) {
   const label = `$${skill.name}`.replaceAll('\\', '\\\\').replaceAll('[', '\\[').replaceAll('](', ']\\(').replaceAll(']', '\\]');
   const path = skill.path?.replaceAll('\\', '\\\\').replaceAll(')', '\\)');
-  const reference = path ? `[${label}](${path})` : `$${skill.name}`;
+  const destination = /[\s<>]/.test(path || '') ? `<${path.replaceAll('<', '\\<').replaceAll('>', '\\>')}>` : path;
+  return path ? `[${label}](${destination})` : `$${skill.name}`;
+}
+
+export function skillTryPrompt(skill) {
+  const prompt = skill.interface?.defaultPrompt?.trim() || '', reference = skillReference(skill), path = skill.path;
   const lower = prompt.toLowerCase(), name = skill.name.toLowerCase();
   const text = !prompt ? reference : lower.includes(`[$${name}](`) || !path && lower.includes(`$${name}`) ? prompt : `${prompt} ${reference}`;
   return text.endsWith(' ') ? text : `${text} `;

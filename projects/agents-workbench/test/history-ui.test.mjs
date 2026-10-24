@@ -78,11 +78,12 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   let timerId = 0, frameId = 0;
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   $('file-reference-picker').hidden = true;
+  $('skill-mention-picker').hidden = true;
   const context = {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
-    readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, pluginsPage: null, innerWidth: 1440,
+    readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, skillMentions: null, pluginsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
@@ -275,12 +276,14 @@ test('Try now does not change a draft for disabled skills or during an outstandi
 
 test('skills invalidation reaches the independent page before thread filtering', () => {
   const h = harness();
-  const received = [];
+  const received = []; let invalidations = 0;
   h.context.skillsPage = { isOpen: () => false, handleEvent: event => received.push(event) };
+  h.context.skillMentions = { invalidate: () => invalidations++ };
   h.context.connectEvents();
   h.event('skills/changed', {});
   assert.equal(received.length, 1);
   assert.equal(received[0].method, 'skills/changed');
+  assert.equal(invalidations, 1);
   assert.deepEqual(h.calls, []);
 });
 

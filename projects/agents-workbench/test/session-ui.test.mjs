@@ -67,9 +67,10 @@ function harness() {
   let timerId = 0;
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   $('file-reference-picker').hidden = true;
+  $('skill-mention-picker').hidden = true;
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
-    readStateController: null, readViewToken: null, readProof: null, skillsPage: null, pluginsPage: null, syncReadStateContext() {},
+    readStateController: null, readViewToken: null, readProof: null, skillsPage: null, skillMentions: null, pluginsPage: null, syncReadStateContext() {},
     state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null,
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
@@ -184,6 +185,7 @@ test('Escape leaves IME, modifiers, approval, menus, file mentions, terminal and
   h.context.document.hidden = true; keydown(escapeEvent()); h.context.document.hidden = false;
   h.$('requests').children.push(new Element()); keydown(escapeEvent()); h.$('requests').children = [];
   h.$('file-reference-picker').hidden = false; keydown(escapeEvent()); h.$('file-reference-picker').hidden = true;
+  h.$('skill-mention-picker').hidden = false; keydown(escapeEvent()); h.$('skill-mention-picker').hidden = true;
   h.context.document.querySelector = () => ({}); keydown(escapeEvent()); h.context.document.querySelector = () => null;
   assert.equal(h.context.stopConfirmation, null);
   keydown(escapeEvent()); assert.ok(h.context.stopConfirmation);
@@ -1229,6 +1231,14 @@ test('an open file picker blocks submission until it is closed', async () => {
   assert.equal(h.calls.length, 0); assert.equal(h.$('prompt').value, 'Ready to send');
   h.$('file-reference-picker').hidden = true; await h.send();
   assert.equal(h.calls.length, 1); assert.equal(h.calls[0].body.text, 'Ready to send');
+});
+
+test('open skill suggestions block composer submission without clearing the draft', async () => {
+  const h = harness(); await h.context.selectThread('skills'); h.edit('$writing');
+  h.$('skill-mention-picker').hidden = false; await h.send();
+  assert.equal(h.calls.length, 0); assert.equal(h.$('prompt').value, '$writing');
+  h.$('skill-mention-picker').hidden = true; await h.send();
+  assert.equal(h.calls.length, 1); assert.equal(h.calls[0].body.text, '$writing');
 });
 
 test('editing a queued message forces queue despite steer preference and links the receipt before sending', async () => {

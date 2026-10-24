@@ -182,7 +182,9 @@ export function createFileReferences({ $, api, context, onChange, openLocal }) {
     $('file-reference-picker').hidden = true;
     $('attach-files').setAttribute('aria-expanded', 'false');
     for (const input of [$('prompt'), $('file-reference-query')]) {
-      input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+      if (input.getAttribute('aria-controls') === 'file-reference-results') {
+        input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+      }
     }
     if (focus) (previous === 'button' ? $('attach-files') : $('prompt')).focus();
   }
@@ -224,6 +226,7 @@ export function createFileReferences({ $, api, context, onChange, openLocal }) {
     $('file-reference-state').textContent = full ? '最多引用 32 个文件，请移除部分文件' : composing ? '正在输入…'
       : loading ? '正在查找…' : error ? '' : !query ? '输入文件名，查找当前项目中的文件' : !rows.length ? '没有找到匹配文件' : '↑↓ 选择 · Enter 或 Tab 添加';
     const input = mode === 'mention' ? $('prompt') : $('file-reference-query');
+    input.setAttribute('aria-controls', 'file-reference-results');
     input.setAttribute('aria-expanded', 'true'); input.removeAttribute('aria-activedescendant');
     const previous = rows.findIndex(row => row.file.path === selectedPath && !row.disabled);
     choose(previous >= 0 ? previous : rows.findIndex(row => !row.disabled), { scroll: false });
@@ -416,5 +419,5 @@ export function createFileReferences({ $, api, context, onChange, openLocal }) {
   });
   syncContext();
   return { syncContext, snapshot, restore(saved) { save(saved.scope, saved.items.map(item => ({ ...item }))); changed(); },
-    carry, clear, addFile, hasFiles: () => itemsFor(currentKey()).length > 0, handleKeydown };
+    carry, clear, addFile, close: closePicker, hasFiles: () => itemsFor(currentKey()).length > 0, handleKeydown };
 }

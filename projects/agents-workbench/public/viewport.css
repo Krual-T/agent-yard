@@ -67,4 +67,8 @@ html,body { height:100%; overflow:hidden; overscroll-behavior:none }
   .composer-area > .composer-with-files { min-height:0; flex-shrink:0 }
   .composer { max-height:none; overflow-y:visible }
   .file-reference-picker { position:fixed; top:calc(var(--viewport-top,0px) + var(--safe-top) + 12px); bottom:auto; left:max(12px,var(--safe-left)); right:max(12px,var(--safe-right)); max-height:calc(var(--viewport-height,100dvh) - var(--safe-top) - var(--safe-bottom) - 24px) }
+  #skill-mention-picker { top:auto; bottom:var(--skill-picker-bottom,12px); max-height:var(--skill-picker-height); padding-right:56px }
+  #skill-mention-picker .file-reference-heading { position:absolute; top:8px; right:8px; padding:0 }
+  #skill-mention-picker .file-reference-heading strong,#skill-mention-results:not(:empty) ~ #skill-mention-state { display:none }
+  #skill-mention-results { max-height:min(240px,max(44px,calc(var(--skill-picker-height) - 18px))) }
 }
