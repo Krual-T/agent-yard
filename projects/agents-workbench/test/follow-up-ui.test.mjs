@@ -28,16 +28,16 @@ class Element {
   find(predicate) { return this.children.find(predicate) || this.children.map(child => child.find(predicate)).find(Boolean); }
 }
 
-function harness(saved = new Map()) {
+function harness(saved = new Map(), { actionHistory, queueUndoSupported = false } = {}) {
   const elements = new Map(), events = new Map(), calls = [], notices = [], turns = [], resumed = [];
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   const current = { threadId: 'thread', selectedId: 'thread', cwd: '/fixture', defaultCwd: '/fixture', turnId: 'running', connected: true,
-    projects: [], threads: [], threadLists: new Map(), status: { connected: true }, sendHint: 'Enter 发送' };
+    projects: [], threads: [], threadLists: new Map(), status: { connected: true }, sendHint: 'Enter 发送', queueUndoSupported };
   let actions, navigation, respond = path => path === '/api/collaboration-modes'
     ? { modes: [{ mode: 'default' }, { mode: 'plan' }] } : { data: [], nextCursor: null };
   current.updateControls = () => actions?.syncContext();
   const context = { groupThreads, mergeReadStateMetadata, parseFileReferenceMessage, createQueueReorder, URLSearchParams, AbortController,
-    isMobileLayout: () => false, usesTouchInput: () => false, navigator: { platform: 'Linux' },
+    isMobileLayout: () => false, usesTouchInput: () => false, navigator: { platform: 'Linux' }, crypto: { randomUUID: () => 'remove-action' },
     localStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -50,7 +50,7 @@ function harness(saved = new Map()) {
   const api = async (path, options) => { calls.push({ path, options }); return respond(path, options); };
   const showNotice = message => notices.push(message);
   navigation = context.createNavigation({ $, api, context: () => current, showNotice });
-  actions = context.createSessionActions({ $, api, showNotice, context: () => ({ ...current, followUpQueueMode: navigation.followUpQueueMode() }),
+  actions = context.createSessionActions({ $, api, showNotice, actionHistory, context: () => ({ ...current, followUpQueueMode: navigation.followUpQueueMode() }),
     onResumeQueue: async item => { resumed.push(item); },
     setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value), applyTurn: (id, result) => turns.push({ id, result }) });
   actions.syncContext();
@@ -217,4 +217,47 @@ test('reordering an expanded queue keeps all loaded pages and permits the next m
   assert.equal(h.$('queue-list').children[0].children[0].disabled, false);
   assert.equal(h.calls.filter(call => call.path.endsWith('/reorder'))[0].options.body.queuedSubmissionIds.length, 10);
   await h.actions.refreshQueue(); assert.equal(h.$('queue-list').children.length, 10);
+});
+
+for (const uncertain of [false, true]) test(`queue deletion ${uncertain ? 'retains an unknown receipt' : 'registers Undo'} with exact native context`, async () => {
+  const recorded = [], history = { add: (action, result) => recorded.push({ action, result }), sync() {} };
+  const h = harness(new Map(), { actionHistory: history, queueUndoSupported: true }); await tick();
+  const original = { id: 'opaque', clientUserMessageId: 'native-client', editable: false,
+    input: [{ type: 'text', text: 'first', text_elements: [{ type: 'context', start: 0, end: 5 }] }, { type: 'localImage', path: '/native/image.png' }] };
+  h.respond((path, options) => {
+    if (path.endsWith('/remove')) {
+      if (uncertain) throw Object.assign(new Error('lost'), { uncertain: true });
+      return { id: options.body.actionId, status: 'removed', revision: 1, expiresAt: Date.now() + 60_000 };
+    }
+    return { data: [original], nextCursor: null };
+  });
+  await h.actions.refreshQueue();
+  const remove = h.$('queue-list').find(element => element.attributes.get('aria-label') === '删除待发送消息');
+  await remove.listeners.get('click')();
+  const calls = h.calls.filter(call => call.path.endsWith('/remove'));
+  assert.equal(calls.length, 1); assert.equal(h.calls.some(call => call.options?.method === 'DELETE'), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].options.body.input)), original.input);
+  assert.equal(recorded.length, 1); assert.equal(recorded[0].action.threadId, 'thread');
+  assert.equal(recorded[0].result.status, uncertain ? 'unknown' : 'removed');
+  await recorded[0].action.check();
+  assert.equal(h.calls.at(-1).options, undefined);
+  if (uncertain) assert.equal(h.$('queue-list').find(element => element.attributes.get('aria-label') === '删除待发送消息').disabled, true);
+});
+
+test('a delayed removal receipt belongs to its original chat after selection changes', async () => {
+  const recorded = [], history = { add: (action, result) => recorded.push({ action, result }), sync() {} };
+  const h = harness(new Map(), { actionHistory: history, queueUndoSupported: true }); await tick();
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const original = { id: 'queued', clientUserMessageId: 'client', input: [{ type: 'text', text: 'body' }] };
+  h.respond(path => path.endsWith('/remove') ? pending : { data: [original], nextCursor: null });
+  await h.actions.refreshQueue();
+  const deleting = h.$('queue-list').find(element => element.attributes.get('aria-label') === '删除待发送消息').listeners.get('click')();
+  h.current.threadId = h.current.selectedId = 'other'; h.actions.syncContext();
+  release({ status: 'removed', revision: 1, expiresAt: Date.now() + 60_000 }); await deleting;
+  assert.equal(recorded[0].action.threadId, 'thread');
+  const before = h.calls.length; await recorded[0].action.afterMutation();
+  assert.equal(h.calls.length, before);
+  await recorded[0].action.transition('undo', 1);
+  assert.equal(h.calls.at(-1).path, '/api/threads/thread/queue-removals/remove-action/undo');
 });

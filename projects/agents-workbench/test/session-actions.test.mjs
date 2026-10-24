@@ -972,6 +972,106 @@ async function takeQueueEdit(h, threadId, item, editId = 'edit-receipt') {
     body: { editId, clientUserMessageId: item.clientUserMessageId, input: item.input } });
 }
 
+async function removeQueueItem(h, threadId, item, actionId = 'remove-receipt') {
+  return h.api(`/api/threads/${threadId}/queue/${item.id}/remove`, { method: 'POST',
+    body: { actionId, clientUserMessageId: item.clientUserMessageId, input: item.input } });
+}
+
+const removalPath = id => `/api/threads/${id}/queue-removals/remove-receipt`;
+
+test('queue deletion Undo restores a paginated opaque input and position, and Redo removes the new native ID', async t => {
+  const h = await fixture(t), thread = interruptedThread(h);
+  const items = Array.from({ length: 9 }, (_, index) => queued('removal-' + index, 'body-' + index));
+  items[7].input.push({ type: 'text', text: 'second block', text_elements: [{ start: 0, end: 6, type: 'context' }] }, { type: 'localImage', path: '/native/private-image.png' });
+  seedQueue(h, thread.id, items);
+  const removed = await removeQueueItem(h, thread.id, items[7]);
+  assert.equal(removed.status, 200, JSON.stringify(removed.value)); assert.equal(removed.value.status, 'removed');
+  assert.equal(JSON.stringify(removed.value).includes('private-image'), false);
+  const restored = await h.api(removalPath(thread.id) + '/undo', { method: 'POST', body: { revision: 1 } });
+  assert.equal(restored.value.status, 'restored'); assert.equal(restored.value.positionRestored, true);
+  assert.deepEqual(h.fake.queues.get(thread.id)[7].input, items[7].input);
+  const redo = await h.api(removalPath(thread.id) + '/redo', { method: 'POST', body: { revision: 2 } });
+  assert.equal(redo.value.status, 'removed');
+  assert.equal(h.fake.calls('thread/queue/delete').at(-1).params.queuedSubmissionId, restored.value.queuedSubmissionId);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/queue/start').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('in-flight duplicate removal is gated and stale Undo revisions never replay a queue mutation', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('remove-once', 'remove once');
+  seedQueue(h, thread.id, [original]);
+  const replies = await Promise.all([removeQueueItem(h, thread.id, original), removeQueueItem(h, thread.id, original)]);
+  assert.ok(replies.some(reply => reply.status === 200 && reply.value.status === 'removed'));
+  assert.ok(replies.every(reply => reply.status === 200 || reply.status === 409));
+  assert.equal((await removeQueueItem(h, thread.id, original)).value.status, 'removed');
+  const path = removalPath(thread.id);
+  await h.api(path + '/undo', { method: 'POST', body: { revision: 1 } });
+  await h.api(path + '/undo', { method: 'POST', body: { revision: 1 } });
+  await h.api(path + '/redo', { method: 'POST', body: { revision: 2 } });
+  await h.api(path + '/undo', { method: 'POST', body: { revision: 1 } });
+  assert.equal(h.fake.calls('thread/queue/add').length, 1); assert.equal(h.fake.calls('thread/queue/delete').length, 2);
+});
+
+test('removal and Redo reject another client input change before deleting', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('changed-removal', 'before');
+  seedQueue(h, thread.id, [{ ...original, input: [{ type: 'text', text: 'after' }] }]);
+  assert.equal((await removeQueueItem(h, thread.id, original)).status, 409);
+  assert.equal(h.fake.calls('thread/queue/delete').length, 0);
+  seedQueue(h, thread.id, [original]); await removeQueueItem(h, thread.id, original);
+  await h.api(removalPath(thread.id) + '/undo', { method: 'POST', body: { revision: 1 } });
+  h.fake.queues.get(thread.id)[0].input[0].text = 'changed elsewhere';
+  assert.equal((await h.api(removalPath(thread.id) + '/redo', { method: 'POST', body: { revision: 2 } })).status, 409);
+  assert.equal(h.fake.calls('thread/queue/delete').length, 1);
+});
+
+test('an already consumed restored message cannot be deleted by Redo', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('consumed-removal', 'body');
+  seedQueue(h, thread.id, [original]); await removeQueueItem(h, thread.id, original);
+  await h.api(removalPath(thread.id) + '/undo', { method: 'POST', body: { revision: 1 } });
+  h.fake.queues.set(thread.id, []);
+  const result = await h.api(removalPath(thread.id) + '/redo', { method: 'POST', body: { revision: 2 } });
+  assert.equal(result.value.status, 'unavailable'); assert.equal(h.fake.calls('thread/queue/delete').length, 1);
+});
+
+test('position failure after Undo reports the accepted restoration without adding twice', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('position-removal', 'body');
+  seedQueue(h, thread.id, [original, queued('last', 'last')]); await removeQueueItem(h, thread.id, original);
+  h.fake.handlers.set('thread/queue/reorder', () => { throw new Error('reorder rejected'); });
+  const path = removalPath(thread.id) + '/undo';
+  const result = await h.api(path, { method: 'POST', body: { revision: 1 } });
+  assert.equal(result.value.status, 'restored'); assert.equal(result.value.positionRestored, false);
+  assert.match(result.value.positionError, /顺序/);
+  await h.api(path, { method: 'POST', body: { revision: 1 } });
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+});
+
+for (const operation of ['remove', 'undo']) test(`unknown ${operation} is reconciled with reads and never repeats its native mutation`, async t => {
+  const h = await fixture(t, { rpcTimeout: 25 }), thread = interruptedThread(h), original = queued('unknown-removal', 'body');
+  seedQueue(h, thread.id, [original]);
+  if (operation === 'undo') await removeQueueItem(h, thread.id, original);
+  const method = operation === 'remove' ? 'thread/queue/delete' : 'thread/queue/add';
+  h.fake.handlers.set(method, params => { h.fake.defaultResult(method, params); return NO_REPLY; });
+  const result = operation === 'remove' ? await removeQueueItem(h, thread.id, original)
+    : await h.api(removalPath(thread.id) + '/undo', { method: 'POST', body: { revision: 1 } });
+  assert.equal(result.value.error.uncertain, true);
+  const before = h.fake.messages.length, checked = await h.api(removalPath(thread.id));
+  assert.equal(checked.value.status, operation === 'remove' ? 'unknown' : 'restored');
+  assert.ok(h.fake.messages.slice(before).every(message => ['thread/read', 'thread/list', 'thread/queue/list'].includes(message.method)));
+  await h.api(removalPath(thread.id) + '/undo', { method: 'POST', body: { revision: 1 } });
+  assert.equal(h.fake.calls(method).length, 1);
+});
+
+test('removal actions validate revisions, stay scoped to a chat and obey archive write gates', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), other = await h.create(), original = queued('archive-removal', 'body');
+  seedQueue(h, thread.id, [original]); await removeQueueItem(h, thread.id, original);
+  assert.equal((await h.api(removalPath(other.id))).value.status, 'expired');
+  for (const body of [{}, { revision: -1 }, { revision: 1.1 }, { revision: 1, input: [] }]) {
+    assert.equal((await h.api(removalPath(thread.id) + '/undo', { method: 'POST', body })).status, 400);
+  }
+  await h.api(`/api/threads/${thread.id}/archive`, { method: 'POST', body: { archived: true } });
+  assert.equal((await h.api(removalPath(thread.id) + '/undo', { method: 'POST', body: { revision: 1 } })).status, 409);
+  assert.equal(h.fake.calls('thread/queue/add').length, 0);
+});
+
 test('taking a queued draft reads its exact paginated position, removes it once, and retains a read-only receipt', async t => {
   const h = await fixture(t), thread = interruptedThread(h), items = Array.from({ length: 9 }, (_, index) => queued('item-' + index, 'body-' + index));
   seedQueue(h, thread.id, items);

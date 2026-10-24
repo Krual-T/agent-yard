@@ -19,6 +19,7 @@ import { messageEditInput } from './public/message-edit-input.mjs';
 import { activeTurnMismatch, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
 import { readTaskGoal, readGoalObjective, describeGoalObjective, mutateTaskGoal, validateGoalAction } from './lib/task-goal.mjs';
 import { createPastedText, readPastedText, resolvePastedTexts } from './lib/pasted-text.mjs';
+import { createQueueRemovals } from './lib/queue-removals.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -207,6 +208,8 @@ export async function createWorkbench({
   const historyRevisions = new Map();
   const historyInstance = randomUUID();
   const queueEdits = new Map();
+  const queueRemovals = createQueueRemovals({ connection, readQueue: allQueuedSubmissions, enqueue: enqueueInput,
+    restorePosition: restoreQueuePosition, checkConnection: submissionConnection, readSubmission: submissionPage });
   // These observations belong to one live connection; finished history is never replayed.
   const completionCandidates = new Map();
   const completionChildren = new Map();
@@ -325,7 +328,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueUndoSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -2389,7 +2392,25 @@ export async function createWorkbench({
           return json(200, await exclusive(id, async () => { await writableThread(id); return restoreQueuedEdit(id, editId); }));
         }
       }
-      const queueMatch = /^\/api\/threads\/([^/]+)\/queue(?:\/([^/]+)(?:\/(steer|edit))?)?$/.exec(path);
+      const queueRemovalMatch = /^\/api\/threads\/([^/]+)\/queue-removals\/([^/]+)(?:\/(undo|redo))?$/.exec(path);
+      if (queueRemovalMatch) {
+        const [, id, actionId, action] = queueRemovalMatch;
+        messageId(actionId, true);
+        if (!action && method === 'GET') {
+          await readThread(id);
+          return json(200, await exclusive(id, () => queueRemovals.check(id, actionId)));
+        }
+        if (action && method === 'POST') {
+          const body = actionBody(await readJson(request), ['revision']);
+          if (!Number.isSafeInteger(body.revision) || body.revision < 0) throw error('撤销版本无效，请重新核对。');
+          return json(200, await exclusive(id, async () => {
+            if (pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
+            await writableThread(id);
+            return queueRemovals.transition(id, actionId, action, body.revision);
+          }));
+        }
+      }
+      const queueMatch = /^\/api\/threads\/([^/]+)\/queue(?:\/([^/]+)(?:\/(steer|edit|remove))?)?$/.exec(path);
       if (queueMatch) {
         const [, id, queueId, queueAction] = queueMatch;
         if (!queueId && method === 'GET') {
@@ -2401,11 +2422,12 @@ export async function createWorkbench({
         const operation = !queueId && method === 'POST' ? 'add' : queueId === 'reorder' && method === 'POST' ? 'reorder'
           : queueId === 'start' && method === 'POST' ? 'start' : queueId === 'resume' && method === 'POST' ? 'resume'
             : queueAction === 'steer' && method === 'POST' ? 'steer' : queueAction === 'edit' && method === 'POST' ? 'edit'
+              : queueAction === 'remove' && method === 'POST' ? 'remove'
           : queueId && !queueAction && method === 'PATCH' ? 'update' : queueId && !queueAction && method === 'DELETE' ? 'delete' : null;
         if (operation) {
-          const body = operation === 'delete' ? {} : await readJson(request, ['add', 'resume', 'edit'].includes(operation) ? IMAGE_JSON_LIMIT : JSON_LIMIT);
+          const body = operation === 'delete' ? {} : await readJson(request, ['add', 'resume', 'edit', 'remove'].includes(operation) ? IMAGE_JSON_LIMIT : JSON_LIMIT);
           const fields = { add: ['text', 'images', 'files', 'pastedTexts', 'selectedTexts', 'clientUserMessageId', 'editId'], update: ['text'], delete: [],
-            edit: ['editId', 'clientUserMessageId', 'input'],
+            edit: ['editId', 'clientUserMessageId', 'input'], remove: ['actionId', 'clientUserMessageId', 'input'],
             reorder: ['queuedSubmissionIds'], start: ['queuedSubmissionId'], resume: ['queuedSubmissionId', 'clientUserMessageId', 'input'], steer: ['turnId'] };
           actionBody(body, fields[operation]);
           let content;
@@ -2414,6 +2436,10 @@ export async function createWorkbench({
           if (body.editId != null) messageId(body.editId, true);
           if (operation === 'edit') {
             messageId(body.editId, true); messageId(body.clientUserMessageId, true);
+            if (!Array.isArray(body.input) || !body.input.length) throw error('缺少原排队消息，请刷新队列。');
+          }
+          if (operation === 'remove') {
+            messageId(body.actionId, true); messageId(body.clientUserMessageId, true);
             if (!Array.isArray(body.input) || !body.input.length) throw error('缺少原排队消息，请刷新队列。');
           }
           if (operation === 'start' && body.queuedSubmissionId != null) messageId(body.queuedSubmissionId, true);
@@ -2434,6 +2460,7 @@ export async function createWorkbench({
                 return await submitQueuedEdit(id, body, (retained, original) => enqueueInput(id, editedInput(content, retained, original), body.clientUserMessageId));
               }
               if (operation === 'edit') return await takeQueuedSubmission(id, queueId, body);
+              if (operation === 'remove') return await queueRemovals.take(id, queueId, body);
               if (operation === 'resume') {
                 const socket = connection.socket;
                 await latestIdleTurn(id, socket);
@@ -2604,6 +2631,7 @@ export async function createWorkbench({
     async close() {
       closing = true;
       clearTimeout(reconnectTimer);
+      queueRemovals.dispose();
       terminals.dispose();
       connection.close();
       await appTools.close();
