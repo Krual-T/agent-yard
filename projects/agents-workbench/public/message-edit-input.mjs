@@ -12,7 +12,7 @@ export function messageEditInput(input) {
   const references = parseFileReferenceMessage(source);
   if (!references && /## My request(?: for Codex)?:/.test(source)) return null;
   return { index, text: references?.text ?? source,
-    allowEmpty: input.some(part => part.type !== 'text') || Boolean(references?.files.length),
+    allowEmpty: input.some(part => part.type !== 'text') || Boolean(references?.files.length || references?.pastedTexts?.length),
     replace(text) {
       const prefixLength = references ? source.length - references.text.length - 1 : 0;
       return input.map((part, i) => i === index ? { ...part,

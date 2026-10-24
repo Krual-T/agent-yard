@@ -253,7 +253,7 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
   $('check-goal').addEventListener('click', check);
   return { render, change, check, submission, setMode, confirmReplacement, openEditor, saveEditor,
     setObjective: (threadId, objective, expected, composer, input) => mutate({ threadId, action: 'set', objective: objective.trim(), expectedGoal: expectedGoal(expected),
-      ...(composer ? { composer } : {}), ...(input ? { input, ...(input.images?.length ? { attachmentId: crypto.randomUUID() } : {}) } : {}) }),
+      ...(composer ? { composer } : {}), ...(input ? { input, ...(input.images?.length || input.pastedTexts?.length ? { attachmentId: crypto.randomUUID() } : {}) } : {}) }),
     messages: id => messages.get(id) || [],
     pending: id => entries.get(id) };
 }

@@ -1,6 +1,8 @@
 const STORAGE_KEY = 'agents:pending-submissions';
 const PAGE_BUDGET = 6;
 const validId = value => typeof value === 'string' && Boolean(value.trim()) && value.length <= 128 && !/[\x00-\x1f\x7f]/.test(value);
+const validPastedTexts = value => value && validId(value.scope) && (!value.sourceScope || typeof value.sourceScope === 'string')
+  && Array.isArray(value.items) && value.items.length <= 32 && value.items.every(item => validId(item?.id));
 
 export function validSubmissionReceipt(entry, result) {
   let route = entry.route;
@@ -25,8 +27,8 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
   const store = () => storage ?? globalThis.sessionStorage;
   function persist() {
     try {
-      const records = [...pending.values()].map(({ threadId, clientUserMessageId, route, expectedTurnId }) =>
-        ({ threadId, clientUserMessageId, route, ...(expectedTurnId ? { expectedTurnId } : {}) }));
+      const records = [...pending.values()].map(({ threadId, clientUserMessageId, route, expectedTurnId, pastedTexts }) =>
+        ({ threadId, clientUserMessageId, route, ...(expectedTurnId ? { expectedTurnId } : {}), ...(validPastedTexts(pastedTexts) ? { pastedTexts } : {}) }));
       if (records.length) store().setItem(STORAGE_KEY, JSON.stringify(records));
       else store().removeItem(STORAGE_KEY);
     } catch { /* The in-memory gate still protects this page when storage is unavailable. */ }
@@ -43,6 +45,7 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
       if (!validId(record?.threadId) || !validId(record.clientUserMessageId) || !['turns', 'steer', 'queue', 'resume'].includes(record.route)
         || record.route === 'steer' && !validId(record.expectedTurnId)) continue;
       const entry = { threadId: record.threadId, clientUserMessageId: record.clientUserMessageId, route: record.route,
+        ...(validPastedTexts(record.pastedTexts) ? { pastedTexts: record.pastedTexts } : {}),
         ...(record.route === 'steer' ? { expectedTurnId: record.expectedTurnId } : {}), phase: 'unknown', restored: true };
       reset(entry); pending.set(entry.threadId, entry);
     }
@@ -108,9 +111,9 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
 
   return {
     pending: threadId => pending.get(threadId),
-    begin(threadId, { clientUserMessageId, route, expectedTurnId, accepted }) {
+    begin(threadId, { clientUserMessageId, route, expectedTurnId, accepted, pastedTexts }) {
       if (pending.has(threadId)) throw new Error('上一条消息的发送结果仍待确认');
-      const entry = { threadId, clientUserMessageId, route, expectedTurnId, accepted, phase: 'sending' };
+      const entry = { threadId, clientUserMessageId, route, expectedTurnId, accepted, pastedTexts, phase: 'sending' };
       reset(entry); pending.set(threadId, entry); persist(); onChange?.(threadId);
       return entry;
     },

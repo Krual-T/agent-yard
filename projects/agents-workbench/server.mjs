@@ -18,6 +18,7 @@ import { queuedDraft } from './public/queued-draft.mjs';
 import { messageEditInput } from './public/message-edit-input.mjs';
 import { activeTurnMismatch, stopTask, stopTaskDescendants } from './lib/task-stop.mjs';
 import { readTaskGoal, readGoalObjective, describeGoalObjective, mutateTaskGoal, validateGoalAction } from './lib/task-goal.mjs';
+import { createPastedText, readPastedText, resolvePastedTexts } from './lib/pasted-text.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -324,7 +325,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -1082,12 +1083,13 @@ export async function createWorkbench({
     });
   }
 
-  async function input(text = '', images = [], files = [], cwd, allowEmpty = false) {
+  async function input(text = '', images = [], files = [], cwd, allowEmpty = false, pastedTextIds = []) {
     if (typeof text !== 'string') throw error('消息格式无效。');
     if (!Array.isArray(images)) throw error('图片格式无效。');
     if (images.length > IMAGE_COUNT_LIMIT) throw error('每条消息最多添加 8 张图片。', 413);
     const references = await resolveWorkspaceFileReferences(cwd, files);
-    text = serializeFileReferenceMessage(text, references);
+    const pastedTexts = await resolvePastedTexts(codexHome, pastedTextIds);
+    text = serializeFileReferenceMessage(text, references, pastedTexts);
     if (text.length > 64_000) throw error('消息超过 64,000 字符，请缩短后发送。', 413);
     if (!text.trim() && !images.length && !allowEmpty) throw error('请输入消息、添加图片或引用文件。');
     let total = 0;
@@ -1873,6 +1875,7 @@ export async function createWorkbench({
         const text = (item.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n');
         const files = parseFileReferenceMessage(text);
         const attachments = [...(files?.files || []).map(file => ({ type: 'file', name: file.name })),
+          ...(files?.pastedTexts || []).map(file => ({ type: 'file', name: file.preview || '粘贴文本' })),
           ...(item.content || []).filter(part => part.type === 'image' || part.type === 'localImage')
             .map(() => ({ type: 'image', label: '图片' }))];
         previews.push({ itemId: item.id, prompt: clip(files?.text ?? text),
@@ -1985,6 +1988,12 @@ export async function createWorkbench({
       const path = decodeURIComponent(url.pathname);
       const method = request.method;
       if (path === '/api/status' && method === 'GET') return json(200, status());
+      if (path === '/api/attachments/pasted-text' && method === 'POST') {
+        const body = actionBody(await readJson(request, IMAGE_JSON_LIMIT), ['text']);
+        return json(201, await createPastedText(codexHome, body.text));
+      }
+      const pastedTextMatch = /^\/api\/attachments\/pasted-text\/([^/]+)$/.exec(path);
+      if (pastedTextMatch && method === 'GET') return json(200, await readPastedText(codexHome, pastedTextMatch[1]));
       if ((path === '/api/plugins' || path === '/api/plugins/catalog') && method === 'GET') {
         const params = pluginQuery(url, ['cwd']);
         const snapshot = await loadPlugins(params.has('cwd') ? params.getAll('cwd') : undefined);
@@ -2311,12 +2320,13 @@ export async function createWorkbench({
           return json(200, url.searchParams.get('objective') === '1' ? { ...result, ...describeGoalObjective(await readGoalObjective(result.goal, codexHome), codexHome) } : result);
         }
         if (method === 'POST') {
-          const body = actionBody(await readJson(request, IMAGE_JSON_LIMIT), ['action', 'objective', 'status', 'expectedGoal', 'mode', 'images', 'files', 'attachmentId']);
+          const body = actionBody(await readJson(request, IMAGE_JSON_LIMIT), ['action', 'objective', 'status', 'expectedGoal', 'mode', 'images', 'files', 'pastedTexts', 'attachmentId']);
           validateGoalAction(body);
           const result = await exclusive(id, async () => {
             const thread = await writableThread(id);
-            const content = body.action === 'set' ? await input(body.objective.trim(), body.images, body.files, thread.cwd) : undefined;
-            return mutateTaskGoal(connection, id, body, { content, prepare: async () => {
+            const pastedTexts = body.action === 'set' ? await resolvePastedTexts(codexHome, body.pastedTexts) : [];
+            const content = body.action === 'set' ? await input(body.objective.trim(), body.images, body.files, thread.cwd, pastedTexts.length > 0) : undefined;
+            return mutateTaskGoal(connection, id, body, { content, pastedTexts, prepare: async () => {
               await resume(id);
               if (body.mode === 'default') {
                 const collaborationMode = await turnMode(id, 'default', cachedThread(id));
@@ -2391,7 +2401,7 @@ export async function createWorkbench({
           : queueId && !queueAction && method === 'PATCH' ? 'update' : queueId && !queueAction && method === 'DELETE' ? 'delete' : null;
         if (operation) {
           const body = operation === 'delete' ? {} : await readJson(request, ['add', 'resume', 'edit'].includes(operation) ? IMAGE_JSON_LIMIT : JSON_LIMIT);
-          const fields = { add: ['text', 'images', 'files', 'clientUserMessageId', 'editId'], update: ['text'], delete: [],
+          const fields = { add: ['text', 'images', 'files', 'pastedTexts', 'clientUserMessageId', 'editId'], update: ['text'], delete: [],
             edit: ['editId', 'clientUserMessageId', 'input'],
             reorder: ['queuedSubmissionIds'], start: ['queuedSubmissionId'], resume: ['queuedSubmissionId', 'clientUserMessageId', 'input'], steer: ['turnId'] };
           actionBody(body, fields[operation]);
@@ -2417,7 +2427,7 @@ export async function createWorkbench({
             const thread = await writableThread(id);
             try {
               if (operation === 'add') {
-                content = await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId));
+                content = await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId), body.pastedTexts);
                 return await submitQueuedEdit(id, body, (retained, original) => enqueueInput(id, editedInput(content, retained, original), body.clientUserMessageId));
               }
               if (operation === 'edit') return await takeQueuedSubmission(id, queueId, body);
@@ -2514,15 +2524,15 @@ export async function createWorkbench({
         }
         if (method === 'POST' && ['turns', 'steer', 'interrupt', 'stop'].includes(action)) {
           const body = actionBody(await readJson(request, ['interrupt', 'stop'].includes(action) ? JSON_LIMIT : IMAGE_JSON_LIMIT),
-            action === 'turns' ? ['text', 'images', 'files', 'clientUserMessageId', 'mode', 'editId']
-              : action === 'steer' ? ['text', 'images', 'files', 'clientUserMessageId', 'turnId'] : ['turnId']);
+            action === 'turns' ? ['text', 'images', 'files', 'pastedTexts', 'clientUserMessageId', 'mode', 'editId']
+              : action === 'steer' ? ['text', 'images', 'files', 'pastedTexts', 'clientUserMessageId', 'turnId'] : ['turnId']);
           messageId(body.clientUserMessageId);
           if (body.editId != null) { messageId(body.editId, true); messageId(body.clientUserMessageId, true); }
           if (body.mode != null && body.mode !== 'plan' && body.mode !== 'default') throw error('对话模式无效。');
           if (action !== 'turns') messageId(body.turnId, action !== 'stop');
           const result = await exclusive(id, async () => {
             const thread = await writableThread(id);
-            const content = ['interrupt', 'stop'].includes(action) ? null : await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId));
+            const content = ['interrupt', 'stop'].includes(action) ? null : await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId), body.pastedTexts);
             if (action === 'turns') return submitQueuedEdit(id, body, (retained, original) => startTurn(id, editedInput(content, retained, original), body, thread));
             await resume(id);
             if (action === 'steer') return steerInput(id, content, body);

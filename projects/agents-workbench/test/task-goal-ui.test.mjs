@@ -64,6 +64,20 @@ test('attachment-only goal mode is sendable with the new service and replacing i
   h.context.contextSupported = false; h.control.render(); assert.equal(h.$('send').disabled, true);
 });
 
+test('paste-only unknown goals retain their attachment identity and composer item IDs across refresh without resubmitting text', async () => {
+  const h = harness(), composer = { key: 'root', storageKey: 'draft:root', text: '', pastedTexts: { scope: 'root', items: [{ id: 'sent-paste' }] } };
+  h.respond(async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); });
+  await h.control.setObjective('root', '', goal(), composer, { objective: '', pastedTexts: ['native-file'] });
+  const entry = h.control.pending('root'); assert.ok(entry.attachmentId);
+  const restored = harness(h.storage);
+  assert.equal(restored.control.pending('root').attachmentId, entry.attachmentId);
+  restored.respond(async () => ({ goal: { ...goal('active'), objective: 'Referenced pasted text files: native path' },
+    objectiveText: 'full', contextObjective: '', attachmentId: entry.attachmentId, goalEventCursor: 3 }));
+  await restored.control.check();
+  assert.deepEqual(restored.accepted, [{ id: 'root', composer }]);
+  assert.equal(restored.calls.every(call => call.options === undefined), true);
+});
+
 test('unknown image goals persist only identity and text; read-only recovery matches the attachment directory and creates one local message', async () => {
   const h = harness(), composer = { key: 'root', storageKey: 'draft:root', text: '/goal', afterTurnId: 'real-turn', images: { scope: 'root', items: [{ id: 'sent-image' }] } };
   const input = { objective: '', images: ['data:image/png;base64,DO-NOT-PERSIST'] };

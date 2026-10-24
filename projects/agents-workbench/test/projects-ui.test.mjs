@@ -60,7 +60,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   $('file-reference-picker').hidden = true;
   const context = {
-    defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null, notifications: null,
+    defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, commandMenu: null, terminalPanel: null, notifications: null,
     selectedId: existing, selectedProject: project, selectionVersion: 0,
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, pluginsPage: null,
     status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false,

@@ -203,3 +203,26 @@ test('a restore accepted in another page releases the edit without replacing thi
   assert.equal(refreshed.editor.submission('thread'), null);
   assert.equal(refreshed.drafts.get('thread').text, 'new input in this page');
 });
+
+test('taking pasted context and refreshing Undo restores earlier paste references while later pasted drafts survive', async () => {
+  const path = '/codex/attachments/a0b1c2d3-1234-4234-8234-123456789abc/pasted-text.txt';
+  const queued = item('paste', [{ type: 'text', text: '\n# Files pasted by the user:\n\n## "queued source": ' + path + '\n\n## My request:\nread it\n' }]);
+  const h = harness(), before = draft('earlier');
+  before.pastedTexts = { scope: 'thread', items: [{ id: 'earlier-paste', attachmentId: 'earlier-file', preview: 'Earlier source' }] };
+  h.drafts.set('thread', before);
+  h.respond(async (path, options) => ({ id: options.body.editId, status: 'editing', queuedSubmission: queued }));
+  await h.editor.take(queued);
+  assert.equal(h.drafts.get('thread').text, 'read it'); assert.equal(h.drafts.get('thread').pastedTexts.items[0].path, path);
+  const restored = harness({ storage: h.storage, drafts: h.drafts });
+  restored.respond(async path => ({ id: path.split('/').at(-1), status: 'editing', queuedSubmission: queued }));
+  restored.editor.syncContext(); await tick();
+  restored.respond(async path => ({ id: path.split('/').at(-2), status: 'restored' }));
+  await restored.editor.undo(); assert.equal(restored.drafts.get('thread').pastedTexts.items[0].id, 'earlier-paste');
+  const second = harness(); second.respond(async (path, options) => ({ id: options.body.editId, status: 'editing', queuedSubmission: queued }));
+  await second.editor.take(queued);
+  const response = deferred(); second.respond(() => response.promise);
+  const undoing = second.editor.undo();
+  second.drafts.get('thread').pastedTexts.items.push({ id: 'later-paste', attachmentId: 'later-file' });
+  response.resolve({ id: 'edit-1', status: 'restored' }); await undoing;
+  assert.equal(second.drafts.get('thread').pastedTexts.items.at(-1).id, 'later-paste');
+});
