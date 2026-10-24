@@ -7,12 +7,12 @@ function node(tag, className, text) {
   return element;
 }
 
-export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode, onResumeQueue }) {
+export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode, onResumeQueue, onEditQueue }) {
   let scope = '', connected = false, generation = 0, queueVersion = 0, observedTurnId;
   let queue = [], queueCursor = null, queueError = '', queueLoading = false, queueLoaded = false;
   let queueController, modesController, queueWriting = false, modesLoading = false, modesLoaded = false;
   let modes = [], modeError = '', mode = null, observedMode;
-  let editTarget, editBusy = false, editUncertain = false, forkTarget, forkBusy = false, forkUncertain = false;
+  let forkTarget, forkBusy = false, forkUncertain = false;
   const uncertainQueues = new Map();
   function uncertainFor(id = context().threadId) {
     if (!uncertainQueues.has(id)) uncertainQueues.set(id, new Set());
@@ -37,8 +37,8 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     $('mode-retry').title = modeError;
     $('mode-retry').disabled = modesLoading || !current.connected;
     $('submission-kind').hidden = !current.turnId;
-    $('submission-kind').disabled = !ready();
-    $('submission-kind').value = current.followUpQueueMode === 'steer' ? 'steer' : 'queue';
+    $('submission-kind').disabled = !ready() || Boolean(current.editingQueue);
+    $('submission-kind').value = current.editingQueue ? 'queue' : current.followUpQueueMode === 'steer' ? 'steer' : 'queue';
     $('queue-hint').textContent = current.turnId ? '本轮结束后依次发送' : '点击 ▶ 继续发送';
     const paused = queue.length > 0 && !current.turnId && current.latestTurnStatus === 'interrupted';
     $('queue-paused').hidden = !paused;
@@ -53,7 +53,8 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       $('composer-hint').textContent = `${queued ? '本轮结束后发送' : '立即补充当前任务'} · ${current.sendHint}`;
     }
     for (const button of $('queue-list').querySelectorAll('button')) {
-      button.disabled = !ready() || queueWriting || button.dataset.blocked === 'true' || Boolean(current.submissionPending && button.dataset.submission === 'true');
+      button.disabled = !ready() || queueWriting || button.dataset.blocked === 'true' || Boolean(current.submissionPending && button.dataset.submission === 'true')
+        || button.dataset.edit === 'true' && (current.queueEditingSupported !== true || current.canEditQueue === false || Boolean(current.submissionPending));
     }
     for (const button of document.querySelectorAll('.implement-plan')) button.disabled = !ready() || Boolean(current.turnId) || Boolean(current.submissionPending) || button.dataset.blocked === 'true';
   }
@@ -129,8 +130,10 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       if (blocked) { row.classList.add('queue-uncertain'); text.title = `操作结果待核对\n${text.title}`; row.append(node('small', 'queue-attachments', '待核对')); }
       const sendNow = queueButton(current.turnId ? '立即补充这条消息' : '立即发送这条消息', current.turnId ? '↳' : '▶', () => start(item), blocked);
       sendNow.dataset.submission = 'true';
+      const edit = queueButton('编辑待发送消息', '✎', () => mutate(() => onEditQueue?.(item)), item.editable === false || blocked);
+      edit.dataset.edit = 'true';
       actions.append(
-        queueButton('编辑待发送消息', '✎', () => openEdit(item), item.editable === false || blocked),
+        edit,
         queueButton('上移待发送消息', '↑', () => reorder(index, -1), index === 0 || Boolean(queueCursor) || blocked),
         queueButton('下移待发送消息', '↓', () => reorder(index, 1), index === queue.length - 1 || Boolean(queueCursor) || blocked),
         sendNow,
@@ -208,33 +211,6 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     return mutate(() => onResumeQueue(first), first);
   }
 
-  function openEdit(item) {
-    const original = item.text || inputText(item.input), fileContext = parseFileReferenceMessage(original);
-    editTarget = { threadId: context().threadId, item, prefix: fileContext ? original.slice(0, -fileContext.text.length - 1) : null };
-    editUncertain = false; $('save-queue-edit').disabled = false;
-    $('queue-edit-input').value = fileContext?.text ?? original; $('queue-edit-input').required = !fileContext;
-    $('queue-edit-files').hidden = !fileContext;
-    $('queue-edit-files').textContent = fileContext ? `引用文件：${fileContext.files.map(file => file.name).join('、')}` : '';
-    $('queue-edit-error').hidden = true;
-    $('queue-edit-dialog').showModal(); $('queue-edit-input').focus();
-  }
-
-  async function edit(event) {
-    event.preventDefault(); if (editBusy || editUncertain || !editTarget) return;
-    const request = $('queue-edit-input').value.trim(); if (!request && editTarget.prefix === null) return;
-    const text = editTarget.prefix === null ? request : `${editTarget.prefix}${request}\n`;
-    editBusy = true; $('save-queue-edit').disabled = true;
-    const target = editTarget;
-    try {
-      await api(`${endpoint(target.threadId)}/${encodeURIComponent(target.item.id)}`, { method: 'PATCH', body: { text } });
-      $('queue-edit-dialog').close(); if (context().threadId === target.threadId) await refreshQueue();
-    } catch (error) {
-      $('queue-edit-error').textContent = error.uncertain ? `保存结果待核对：${error.message}` : error.message;
-      $('queue-edit-error').hidden = false;
-      if (error.uncertain) { editUncertain = true; uncertainFor(target.threadId).add(target.item.id); if (context().threadId === target.threadId) await refreshQueue(); }
-    } finally { editBusy = false; $('save-queue-edit').disabled = editUncertain; }
-  }
-
   function fork(thread, lastTurnId) {
     if (!thread?.id) return;
     forkTarget = { thread, lastTurnId, version: context().selectionVersion };
@@ -260,9 +236,6 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   $('queue-retry').addEventListener('click', () => refreshQueue());
   $('queue-more').addEventListener('click', () => refreshQueue({ more: true }));
   $('resume-queue').addEventListener('click', resumeQueue);
-  $('queue-edit-form').addEventListener('submit', edit);
-  for (const id of ['close-queue-edit', 'cancel-queue-edit']) $(id).addEventListener('click', () => { if (!editBusy) $('queue-edit-dialog').close(); });
-  $('queue-edit-dialog').addEventListener('cancel', event => { if (editBusy) event.preventDefault(); });
   for (const id of ['close-fork', 'cancel-fork']) $(id).addEventListener('click', () => { if (!forkBusy) $('fork-dialog').close(); });
   $('fork-dialog').addEventListener('cancel', event => { if (forkBusy) event.preventDefault(); });
   $('confirm-fork').addEventListener('click', confirmFork);

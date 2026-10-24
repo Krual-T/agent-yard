@@ -765,3 +765,152 @@ test('a lost queue Resume receipt is confirmed through the original native clien
   assert.deepEqual(h.fake.queues.get(thread.id).map(item => item.id), ['second']);
   assert.equal(h.fake.calls('thread/queue/start').length, 1);
 });
+
+async function takeQueueEdit(h, threadId, item, editId = 'edit-receipt') {
+  return h.api(`/api/threads/${threadId}/queue/${item.id}/edit`, { method: 'POST',
+    body: { editId, clientUserMessageId: item.clientUserMessageId, input: item.input } });
+}
+
+test('taking a queued draft reads its exact paginated position, removes it once, and retains a read-only receipt', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), items = Array.from({ length: 9 }, (_, index) => queued('item-' + index, 'body-' + index));
+  seedQueue(h, thread.id, items);
+  const result = await takeQueueEdit(h, thread.id, items[7]);
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.status, 'editing');
+  assert.deepEqual(result.value.queuedSubmission.input, items[7].input);
+  assert.deepEqual(h.fake.queues.get(thread.id).map(item => item.id), items.filter((_, index) => index !== 7).map(item => item.id));
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+  const before = h.fake.messages.length;
+  const lookup = await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt`);
+  assert.deepEqual(lookup.value, result.value);
+  assert.ok(h.fake.messages.slice(before).every(message => ['thread/read', 'thread/list'].includes(message.method)));
+  assert.equal((await takeQueueEdit(h, thread.id, items[7])).value.status, 'editing');
+  assert.equal(h.fake.calls('thread/queue/delete').length, 1);
+});
+
+test('Undo restores the original native input and relative position without copying another client edit', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), original = queued('middle', 'original', [{ type: 'localImage', path: '/retained/context.png' }]);
+  seedQueue(h, thread.id, [queued('first', 'first'), original, queued('last', 'last')]);
+  await takeQueueEdit(h, thread.id, original);
+  h.fake.queues.get(thread.id).unshift(queued('external', 'inserted elsewhere'));
+  const path = `/api/threads/${thread.id}/queue-edits/edit-receipt/restore`;
+  const result = await h.api(path, { method: 'POST', body: {} });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.status, 'restored'); assert.equal(result.value.positionRestored, true);
+  const restored = h.fake.queues.get(thread.id);
+  assert.deepEqual(restored.map(item => item.clientUserMessageId), ['client-external', 'client-first', 'client-middle', 'client-last']);
+  assert.deepEqual(restored[2].input, original.input);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/queue/start').length, 0);
+  assert.equal((await h.api(path, { method: 'POST', body: {} })).value.status, 'restored');
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+  assert.equal(h.fake.calls('thread/queue/start').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('edited queue submissions preserve native image detail and opaque context and return to the old position once', async t => {
+  const h = await fixture(t), thread = interruptedThread(h);
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  const original = queued('middle', 'original', [{ type: 'image', url: png, detail: 'high' }, { type: 'skill', name: 'kept', path: '/native/skill' }]);
+  const path = seedQueue(h, thread.id, [queued('first', 'first'), original, queued('last', 'last')]);
+  await takeQueueEdit(h, thread.id, original);
+  const body = { text: 'edited in composer', images: [png], clientUserMessageId: 'edited-client', editId: 'edit-receipt' };
+  const result = await h.api(path, { method: 'POST', body });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.deepEqual(h.fake.queues.get(thread.id).map(item => item.clientUserMessageId), ['client-first', 'edited-client', 'client-last']);
+  assert.deepEqual(result.value.queuedSubmission.input, [{ type: 'text', text: body.text, text_elements: [] },
+    { type: 'image', url: png, detail: 'high' }, original.input[2]]);
+  assert.equal((await h.api(path, { method: 'POST', body })).status, 409);
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt`)).value.status, 'submitted');
+});
+
+test('an idle edited draft containing only retained native context can start once without inventing text', async t => {
+  const h = await fixture(t), thread = interruptedThread(h);
+  const original = { id: 'opaque', clientUserMessageId: 'opaque-client', input: [{ type: 'localImage', path: '/original/image.png' }] };
+  seedQueue(h, thread.id, [original]); await takeQueueEdit(h, thread.id, original);
+  const result = await h.api(`/api/threads/${thread.id}/turns`, { method: 'POST', body: { text: '', editId: 'edit-receipt', clientUserMessageId: 'new-client' } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.deepEqual(h.fake.calls('turn/start')[0].params.input, original.input);
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} })).status, 409);
+});
+
+test('taking stale, rich, archived or child queued messages never removes the native item', async t => {
+  const h = await fixture(t), original = queued('original', 'text');
+  for (const kind of ['stale', 'rich', 'archived', 'child']) {
+    const thread = interruptedThread(h, kind, kind === 'child' ? { parentThreadId: 'parent' } : {});
+    seedQueue(h, thread.id, [original]);
+    if (kind === 'stale') h.fake.queues.get(kind)[0].input[0].text = 'external change';
+    if (kind === 'rich') h.fake.queues.get(kind)[0].input[0].text_elements = [{ byteRange: { start: 0, end: 4 } }];
+    if (kind === 'archived') h.fake.archived.add(kind);
+    const result = await takeQueueEdit(h, thread.id, kind === 'rich' ? h.fake.queues.get(kind)[0] : original, 'edit-' + kind);
+    assert.equal(result.status, kind === 'child' ? 404 : 409, kind + ': ' + JSON.stringify(result.value));
+  }
+  assert.equal(h.fake.calls('thread/queue/delete').length, 0);
+});
+
+for (const operation of ['take', 'restore']) test(`an unknown queue ${operation} uses read-only lookup and never repeats a mutation`, async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h), original = queued('original', 'text');
+  seedQueue(h, thread.id, [original]);
+  if (operation === 'restore') await takeQueueEdit(h, thread.id, original);
+  const method = operation === 'take' ? 'thread/queue/delete' : 'thread/queue/add';
+  h.fake.handlers.set(method, params => { h.fake.defaultResult(method, params); return NO_REPLY; });
+  const result = operation === 'take' ? await takeQueueEdit(h, thread.id, original)
+    : await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} });
+  assert.equal(result.value.error.uncertain, true);
+  const before = h.fake.calls(method).length;
+  for (let index = 0; index < 2; index++) {
+    const lookup = await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt`);
+    assert.equal(lookup.value.status, operation === 'restore' ? 'restored' : 'unknown'); assert.equal(lookup.value.operation, operation);
+  }
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} })).status, operation === 'restore' ? 200 : 409);
+  assert.equal(h.fake.calls(method).length, before);
+});
+
+test('a lost edited submission receipt is confirmed by its exact queued client ID without repeating add', async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h), original = queued('original', 'original');
+  seedQueue(h, thread.id, [original]); await takeQueueEdit(h, thread.id, original);
+  h.fake.handlers.set('thread/queue/add', params => { h.fake.defaultResult('thread/queue/add', params); return NO_REPLY; });
+  const sent = await h.api(`/api/threads/${thread.id}/queue`, { method: 'POST', body: { text: 'edited', editId: 'edit-receipt', clientUserMessageId: 'edited-client' } });
+  assert.equal(sent.value.error.uncertain, true);
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt`)).value.status, 'submitted');
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} })).status, 409);
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+});
+
+for (const change of ['absent', 'different-input']) test(`unknown restore with ${change} native evidence stays gated`, async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h), original = queued('original', 'original');
+  seedQueue(h, thread.id, [original]); await takeQueueEdit(h, thread.id, original);
+  h.fake.handlers.set('thread/queue/add', () => NO_REPLY);
+  await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} });
+  if (change === 'different-input') h.fake.queues.get(thread.id).push({ ...original, input: [{ type: 'text', text: 'changed elsewhere' }] });
+  const before = h.fake.messages.length;
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt`)).value.status, 'unknown');
+  assert.ok(h.fake.messages.slice(before).every(message => ['thread/read', 'thread/list', 'thread/queue/list', 'thread/items/list'].includes(message.method)));
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} })).status, 409);
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+});
+
+test('unknown restore follows paginated exact native history after external dispatch without repeating a write', async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h), original = queued('original', 'original');
+  seedQueue(h, thread.id, [original]); await takeQueueEdit(h, thread.id, original);
+  h.fake.handlers.set('thread/queue/add', params => { h.fake.defaultResult('thread/queue/add', params); return NO_REPLY; });
+  await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} });
+  h.fake.loaded.add(thread.id); h.fake.defaultResult('thread/queue/start', { threadId: thread.id });
+  for (let index = 0; index < 7; index++) thread.turns.push(fixtureTurn('later-' + index, [{ id: 'later-user-' + index,
+    type: 'userMessage', clientId: 'unrelated-' + index, content: [{ type: 'text', text: 'later' }] }]));
+  const before = h.fake.messages.length;
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt`)).value.status, 'unknown');
+  assert.equal((await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt`)).value.status, 'restored');
+  assert.ok(h.fake.messages.slice(before).every(message => ['thread/read', 'thread/list', 'thread/queue/list', 'thread/items/list'].includes(message.method)));
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+});
+
+test('a lost reorder receipt reports ordering uncertainty after a single successful restore', async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h), original = queued('first', 'text');
+  seedQueue(h, thread.id, [original, queued('last', 'last')]); await takeQueueEdit(h, thread.id, original);
+  h.fake.handlers.set('thread/queue/reorder', params => { h.fake.defaultResult('thread/queue/reorder', params); return NO_REPLY; });
+  const result = await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} });
+  assert.equal(result.status, 200); assert.equal(result.value.status, 'restored');
+  assert.equal(result.value.positionRestored, false); assert.match(result.value.positionError, /顺序/);
+  await h.api(`/api/threads/${thread.id}/queue-edits/edit-receipt/restore`, { method: 'POST', body: {} });
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+});

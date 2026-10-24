@@ -67,7 +67,7 @@ function harness() {
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
-    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null,
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
     $, activeTurn, canResumeTurn, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
@@ -832,4 +832,31 @@ test('an open file picker blocks submission until it is closed', async () => {
   assert.equal(h.calls.length, 0); assert.equal(h.$('prompt').value, 'Ready to send');
   h.$('file-reference-picker').hidden = true; await h.send();
   assert.equal(h.calls.length, 1); assert.equal(h.calls[0].body.text, 'Ready to send');
+});
+
+test('editing a queued message forces queue despite steer preference and links the receipt before sending', async () => {
+  const h = harness(); await h.context.selectThread('thread');
+  applyEvent(h.context.state, { method: 'turn/started', params: { threadId: 'thread', turn: { id: 'active', status: 'inProgress', items: [] } } });
+  const events = [];
+  h.context.sessionActions = { syncContext() {}, submission: () => ({ queued: false }), afterSubmission() {} };
+  h.context.queueEditor = { pending: () => false, submission: () => ({ editId: 'edit', retainedCount: 1 }), syncContext() {},
+    submitting: (...args) => events.push(['submitting', ...args]), submitted: (...args) => events.push(['submitted', ...args]) };
+  h.context.respond = async (path, options) => {
+    assert.equal(events[0][0], 'submitting');
+    return { queuedSubmission: { id: 'queued', clientUserMessageId: options.body.clientUserMessageId, input: [{ type: 'skill', path: '/retained' }] } };
+  };
+  h.edit(''); await h.send();
+  assert.equal(h.calls.at(-1).path, '/api/threads/thread/queue');
+  assert.equal(h.calls.at(-1).body.editId, 'edit');
+  assert.equal(h.calls.at(-1).body.turnId, undefined);
+  assert.deepEqual(events.map(event => event[0]), ['submitting', 'submitted']);
+});
+
+test('pending queue edits gate both composer and paused-queue Resume entry points', async () => {
+  const h = await stoppedComposer();
+  h.context.queueEditor = { pending: () => true, submission: () => null, syncContext() {} };
+  h.context.updateControls(); assert.equal(h.$('send').disabled, true);
+  await h.context.resumeTask();
+  await h.context.resumeTask({ id: 'queued', clientUserMessageId: 'queued-client', input: [{ type: 'text', text: 'queued' }] });
+  assert.equal(h.calls.length, 0);
 });

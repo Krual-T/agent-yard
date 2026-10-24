@@ -334,3 +334,16 @@ test('similar headings, incomplete native frames and additional metadata stay or
     nativeMessage([{ name: 'a.txt', path: '//remote/a.txt' }], 'request'),
     nativeMessage([], 'request')]) assert.equal(parseFileReferenceMessage(text), null, String(text));
 });
+
+test('restoring an edited file draft preserves IDs, stays isolated and persists without sharing mutable snapshots', async () => {
+  const h = harness(); await h.add('old.txt');
+  const before = h.refs.snapshot();
+  h.refs.restore({ scope: 'thread-a', items: [{ id: 'queued-file', path: '/workspace/queued.txt', name: 'queued.txt' }] });
+  assert.equal(h.snapshot().items[0].id, 'queued-file');
+  h.current.key = 'thread-b'; h.refs.syncContext(); await h.add('other.txt');
+  h.refs.restore(before);
+  before.items[0].path = '/changed';
+  assert.equal(h.snapshot().items[0].name, 'other.txt');
+  assert.equal(h.refs.snapshot('thread-a').items[0].path, '/workspace/old.txt');
+  assert.equal(harness({ storage: h.storage }).snapshot().items[0].path, '/workspace/old.txt');
+});

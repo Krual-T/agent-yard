@@ -14,6 +14,7 @@ import { projectPluginInventory, projectPluginCatalog, selectInstalledPlugin, se
   projectPluginCatalogDetail, pluginWritePreflight, pluginWriteReceipt, readPluginIcon } from './lib/plugins.mjs';
 import { parseFileReferenceMessage } from './public/file-references.mjs';
 import { canResumeTurn, isRunning } from './public/state.mjs';
+import { queuedDraft } from './public/queued-draft.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -197,6 +198,7 @@ export async function createWorkbench({
   // validated receipts so a lost HTTP response can be checked, even if another
   // browser has since continued the same thread again. These contain only IDs.
   const continuationReceipts = new Map();
+  const queueEdits = new Map();
   // These observations belong to one live connection; finished history is never replayed.
   const completionCandidates = new Map();
   const completionChildren = new Map();
@@ -314,7 +316,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -1060,7 +1062,7 @@ export async function createWorkbench({
     });
   }
 
-  async function input(text = '', images = [], files = [], cwd) {
+  async function input(text = '', images = [], files = [], cwd, allowEmpty = false) {
     if (typeof text !== 'string') throw error('消息格式无效。');
     if (!Array.isArray(images)) throw error('图片格式无效。');
     if (images.length > IMAGE_COUNT_LIMIT) throw error('每条消息最多添加 8 张图片。', 413);
@@ -1072,7 +1074,7 @@ export async function createWorkbench({
         + `\n## My request:\n${text}\n`;
     }
     if (text.length > 64_000) throw error('消息超过 64,000 字符，请缩短后发送。', 413);
-    if (!text.trim() && !images.length) throw error('请输入消息、添加图片或引用文件。');
+    if (!text.trim() && !images.length && !allowEmpty) throw error('请输入消息、添加图片或引用文件。');
     let total = 0;
     const content = text.trim() ? [{ type: 'text', text, text_elements: [] }] : [];
     for (const url of images) {
@@ -1204,6 +1206,151 @@ export async function createWorkbench({
     } while (cursor);
     throw error('该排队消息已发送或移除，请刷新队列。', 404);
   }
+
+  async function allQueuedSubmissions(id) {
+    const items = [], cursors = new Set();
+    let cursor;
+    do {
+      const page = await queuePage(id, cursor);
+      items.push(...page.data); cursor = page.nextCursor;
+      if (cursor && cursors.has(cursor)) throw error('队列游标没有前进，请重新核对。', 502);
+      cursors.add(cursor);
+    } while (cursor);
+    return items;
+  }
+
+  const queueEditKey = (id, editId) => JSON.stringify([id, editId]);
+  function queueEditReceipt(record) {
+    if (!record) return { status: 'unknown' };
+    const { id, status, operation, positionRestored, positionError } = record;
+    return { id, status, operation, ...(status === 'editing' ? { queuedSubmission: record.original } : {}),
+      ...(positionRestored != null ? { positionRestored } : {}), ...(positionError ? { positionError } : {}) };
+  }
+
+  async function checkQueueEdit(id, editId) {
+    const record = queueEdits.get(queueEditKey(id, editId));
+    if (record?.status !== 'unknown' || !['restore', 'submit'].includes(record.operation)) return queueEditReceipt(record);
+    const socket = connection.socket, operation = record.operation;
+    const clientId = operation === 'restore' ? record.original.clientUserMessageId : record.clientUserMessageId;
+    const queued = (await allQueuedSubmissions(id)).find(item => item.clientUserMessageId === clientId);
+    submissionConnection(socket);
+    if (record.status !== 'unknown' || record.operation !== operation) return queueEditReceipt(record);
+    let accepted = queued && (operation === 'submit' || JSON.stringify(queued.input) === JSON.stringify(record.original.input));
+    if (!queued) {
+      const page = await submissionPage(id, clientId, record.checkCursor);
+      submissionConnection(socket);
+      if (record.status !== 'unknown' || record.operation !== operation) return queueEditReceipt(record);
+      record.checkCursor = page.nextCursor;
+      accepted = page.status === 'accepted';
+    }
+    if (accepted) {
+      record.status = operation === 'restore' ? 'restored' : 'submitted';
+      if (operation === 'restore' && queued) {
+        record.positionRestored = false;
+        record.positionError = '已确认消息已放回队列，请检查队列顺序。';
+      }
+      record.original = null;
+    }
+    return queueEditReceipt(record);
+  }
+
+  async function restoreQueuePosition(id, record, queuedId, socket) {
+    try {
+      const items = await allQueuedSubmissions(id);
+      submissionConnection(socket);
+      const ids = items.map(item => item.id), from = ids.indexOf(queuedId);
+      if (from < 0) return; // The native queue may already have dispatched it.
+      ids.splice(from, 1);
+      const next = ids.indexOf(record.nextMessageId), previous = ids.indexOf(record.previousMessageId);
+      const index = next >= 0 ? next : previous >= 0 ? previous + 1 : Math.min(record.index, ids.length);
+      ids.splice(index, 0, queuedId);
+      if (ids.some((value, index) => value !== items[index].id)) {
+        await connection.request('thread/queue/reorder', { threadId: id, queuedSubmissionIds: ids }, { mutating: true });
+      }
+      record.positionRestored = true;
+    } catch (cause) {
+      // Enqueue has succeeded. Report an ordering problem without replaying it.
+      record.positionRestored = false; record.positionError = '消息已放回队列，顺序未能确认，请检查队列。';
+    }
+  }
+
+  async function takeQueuedSubmission(id, queuedId, body) {
+    const key = queueEditKey(id, body.editId), existing = queueEdits.get(key);
+    if (existing) {
+      if (existing.queuedId !== queuedId) throw error('编辑标识对应另一条消息，请重新核对。', 409);
+      return queueEditReceipt(existing);
+    }
+    const socket = connection.socket, items = await allQueuedSubmissions(id);
+    const index = items.findIndex(item => item.id === queuedId), original = items[index];
+    submissionConnection(socket);
+    if (!original || original.clientUserMessageId !== body.clientUserMessageId || JSON.stringify(original.input) !== JSON.stringify(body.input)) {
+      throw error('待发消息已变化，请刷新队列。', 409);
+    }
+    if (!original.editable) throw error('此消息含有复合文本上下文，请在 Codex App 中编辑。', 409);
+    const record = { id: body.editId, queuedId, original, index, previousMessageId: items[index - 1]?.id,
+      nextMessageId: items[index + 1]?.id, status: 'taking', operation: 'take' };
+    queueEdits.set(key, record);
+    try {
+      const result = await connection.request('thread/queue/delete', { threadId: id, queuedSubmissionId: queuedId }, { mutating: true });
+      if (result?.deleted === false) throw error('该消息已发送或移除，请刷新队列。', 409);
+      if (result?.deleted !== true) throw new RpcError('取回回执不完整，请先核对。', { uncertain: true });
+      record.status = 'editing';
+      return queueEditReceipt(record);
+    } catch (cause) {
+      record.status = cause.uncertain ? 'unknown' : 'rejected';
+      if (!cause.uncertain) record.original = null;
+      throw cause;
+    }
+  }
+
+  async function restoreQueuedEdit(id, editId) {
+    const record = queueEdits.get(queueEditKey(id, editId));
+    if (record?.status === 'restored') return queueEditReceipt(record);
+    if (record?.status !== 'editing') throw error('取回或提交的结果尚未确认，已保留草稿，请先核对。', 409);
+    const socket = connection.socket;
+    await writableThread(id); submissionConnection(socket);
+    const items = await allQueuedSubmissions(id);
+    submissionConnection(socket);
+    const existing = items.find(item => item.clientUserMessageId === record.original.clientUserMessageId);
+    if (existing && JSON.stringify(existing.input) !== JSON.stringify(record.original.input)) throw error('另一客户端已更新这条消息，请先检查队列。', 409);
+    record.operation = 'restore'; record.status = 'restoring';
+    try {
+      const result = existing ? { queuedSubmission: existing }
+        : await enqueueInput(id, record.original.input, record.original.clientUserMessageId, socket);
+      record.status = 'restored';
+      await restoreQueuePosition(id, record, result.queuedSubmission.id, socket);
+      record.original = null;
+      return queueEditReceipt(record);
+    } catch (cause) {
+      record.status = cause.uncertain ? 'unknown' : 'editing';
+      throw cause;
+    }
+  }
+
+  async function submitQueuedEdit(id, body, submit) {
+    if (!body.editId) return submit();
+    const record = queueEdits.get(queueEditKey(id, body.editId));
+    if (record?.status !== 'editing') throw error('该编辑已提交或结果待确认，请先核对，草稿已保留。', 409);
+    const socket = connection.socket;
+    record.status = 'submitting'; record.operation = 'submit'; record.clientUserMessageId = body.clientUserMessageId;
+    try {
+      const result = await submit(queuedDraft(record.original.input).retained, record.original.input);
+      record.status = 'submitted';
+      if (result.queuedSubmission) await restoreQueuePosition(id, record, result.queuedSubmission.id, socket);
+      record.original = null;
+      return { ...result, ...(record.positionError ? { positionError: record.positionError } : {}) };
+    } catch (cause) {
+      record.status = cause.uncertain ? 'unknown' : 'editing';
+      throw cause;
+    }
+  }
+
+  function editedInput(content, retained = [], original = []) {
+    return [...content.map(item => item.type === 'image'
+      ? { ...original.find(source => source.type === 'image' && source.url === item.url), ...item } : item), ...retained];
+  }
+
+  const hasRetainedEditInput = (id, editId) => Boolean(editId && queuedDraft(queueEdits.get(queueEditKey(id, editId))?.original?.input).retained.length);
 
   function queueError(cause) {
     if (cause.code === -32600) {
@@ -2004,7 +2151,20 @@ export async function createWorkbench({
         });
         return json(200, { ...result, settings: settings.get(id) || {} });
       }
-      const queueMatch = /^\/api\/threads\/([^/]+)\/queue(?:\/([^/]+)(?:\/(steer))?)?$/.exec(path);
+      const queueEditMatch = /^\/api\/threads\/([^/]+)\/queue-edits\/([^/]+)(?:\/(restore))?$/.exec(path);
+      if (queueEditMatch) {
+        const [, id, editId, action] = queueEditMatch;
+        messageId(editId, true);
+        if (!action && method === 'GET') {
+          await readThread(id);
+          return json(200, await checkQueueEdit(id, editId));
+        }
+        if (action === 'restore' && method === 'POST') {
+          actionBody(await readJson(request), []);
+          return json(200, await exclusive(id, async () => { await writableThread(id); return restoreQueuedEdit(id, editId); }));
+        }
+      }
+      const queueMatch = /^\/api\/threads\/([^/]+)\/queue(?:\/([^/]+)(?:\/(steer|edit))?)?$/.exec(path);
       if (queueMatch) {
         const [, id, queueId, queueAction] = queueMatch;
         if (!queueId && method === 'GET') {
@@ -2015,16 +2175,22 @@ export async function createWorkbench({
         }
         const operation = !queueId && method === 'POST' ? 'add' : queueId === 'reorder' && method === 'POST' ? 'reorder'
           : queueId === 'start' && method === 'POST' ? 'start' : queueId === 'resume' && method === 'POST' ? 'resume'
-            : queueAction === 'steer' && method === 'POST' ? 'steer'
+            : queueAction === 'steer' && method === 'POST' ? 'steer' : queueAction === 'edit' && method === 'POST' ? 'edit'
           : queueId && !queueAction && method === 'PATCH' ? 'update' : queueId && !queueAction && method === 'DELETE' ? 'delete' : null;
         if (operation) {
-          const body = operation === 'delete' ? {} : await readJson(request, ['add', 'resume'].includes(operation) ? IMAGE_JSON_LIMIT : JSON_LIMIT);
-          const fields = { add: ['text', 'images', 'files', 'clientUserMessageId'], update: ['text'], delete: [],
+          const body = operation === 'delete' ? {} : await readJson(request, ['add', 'resume', 'edit'].includes(operation) ? IMAGE_JSON_LIMIT : JSON_LIMIT);
+          const fields = { add: ['text', 'images', 'files', 'clientUserMessageId', 'editId'], update: ['text'], delete: [],
+            edit: ['editId', 'clientUserMessageId', 'input'],
             reorder: ['queuedSubmissionIds'], start: ['queuedSubmissionId'], resume: ['queuedSubmissionId', 'clientUserMessageId', 'input'], steer: ['turnId'] };
           actionBody(body, fields[operation]);
           let content;
           if (operation === 'update') content = await input(body.text);
           if (operation === 'add') messageId(body.clientUserMessageId, true);
+          if (body.editId != null) messageId(body.editId, true);
+          if (operation === 'edit') {
+            messageId(body.editId, true); messageId(body.clientUserMessageId, true);
+            if (!Array.isArray(body.input) || !body.input.length) throw error('缺少原排队消息，请刷新队列。');
+          }
           if (operation === 'start' && body.queuedSubmissionId != null) messageId(body.queuedSubmissionId, true);
           if (operation === 'resume') {
             messageId(body.queuedSubmissionId, true); messageId(body.clientUserMessageId, true);
@@ -2038,9 +2204,10 @@ export async function createWorkbench({
             const thread = await writableThread(id);
             try {
               if (operation === 'add') {
-                content = await input(body.text, body.images, body.files, thread.cwd);
-                return await enqueueInput(id, content, body.clientUserMessageId);
+                content = await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId));
+                return await submitQueuedEdit(id, body, (retained, original) => enqueueInput(id, editedInput(content, retained, original), body.clientUserMessageId));
               }
+              if (operation === 'edit') return await takeQueuedSubmission(id, queueId, body);
               if (operation === 'resume') {
                 const socket = connection.socket;
                 await latestIdleTurn(id, socket);
@@ -2134,15 +2301,16 @@ export async function createWorkbench({
         }
         if (method === 'POST' && ['turns', 'steer', 'interrupt'].includes(action)) {
           const body = actionBody(await readJson(request, action === 'interrupt' ? JSON_LIMIT : IMAGE_JSON_LIMIT),
-            action === 'turns' ? ['text', 'images', 'files', 'clientUserMessageId', 'mode']
+            action === 'turns' ? ['text', 'images', 'files', 'clientUserMessageId', 'mode', 'editId']
               : action === 'steer' ? ['text', 'images', 'files', 'clientUserMessageId', 'turnId'] : ['turnId']);
           messageId(body.clientUserMessageId);
+          if (body.editId != null) { messageId(body.editId, true); messageId(body.clientUserMessageId, true); }
           if (body.mode != null && body.mode !== 'plan' && body.mode !== 'default') throw error('对话模式无效。');
           if (action !== 'turns') messageId(body.turnId, true);
           const result = await exclusive(id, async () => {
             const thread = await writableThread(id);
-            const content = action === 'interrupt' ? null : await input(body.text, body.images, body.files, thread.cwd);
-            if (action === 'turns') return startTurn(id, content, body, thread);
+            const content = action === 'interrupt' ? null : await input(body.text, body.images, body.files, thread.cwd, hasRetainedEditInput(id, body.editId));
+            if (action === 'turns') return submitQueuedEdit(id, body, (retained, original) => startTurn(id, editedInput(content, retained, original), body, thread));
             await resume(id);
             if (action === 'steer') return steerInput(id, content, body);
             return connection.request('turn/interrupt', { threadId: id, turnId: body.turnId }, { mutating: true });

@@ -239,8 +239,7 @@ export function createFileReferences({ $, api, context, onChange, openLocal }) {
     scope = key; cwd = root; render();
   }
 
-  function snapshot() {
-    const key = currentKey();
+  function snapshot(key = currentKey()) {
     return { scope: key, items: itemsFor(key).map(item => ({ ...item })) };
   }
 
@@ -324,5 +323,6 @@ export function createFileReferences({ $, api, context, onChange, openLocal }) {
     closePicker({ suppress: true });
   });
   syncContext();
-  return { syncContext, snapshot, carry, clear, hasFiles: () => itemsFor(currentKey()).length > 0, handleKeydown };
+  return { syncContext, snapshot, restore(saved) { save(saved.scope, saved.items.map(item => ({ ...item }))); changed(); },
+    carry, clear, hasFiles: () => itemsFor(currentKey()).length > 0, handleKeydown };
 }

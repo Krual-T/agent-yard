@@ -89,6 +89,23 @@ test('legacy interrupt migrates to steer, preserves other preferences and syncs 
   assert.equal(second.actions.submission().queued, false);
 });
 
+test('queue editing controls follow live capabilities and pending state while preserving steer preference', async () => {
+  const h = harness(); await tick();
+  h.choose('steer');
+  h.respond(() => ({ data: [{ id: 'queued', input: [{ type: 'text', text: 'queued' }], editable: true }], nextCursor: null }));
+  await h.actions.refreshQueue();
+  const edit = h.$('queue-list').find(element => element.attributes.get('aria-label') === '编辑待发送消息');
+  assert.equal(edit.disabled, true);
+  h.current.queueEditingSupported = true; h.actions.syncContext(); assert.equal(edit.disabled, false);
+  h.current.submissionPending = true; h.actions.syncContext(); assert.equal(edit.disabled, true);
+  h.current.submissionPending = false; h.current.canEditQueue = false; h.actions.syncContext(); assert.equal(edit.disabled, true);
+  h.current.canEditQueue = true; h.current.editingQueue = true; h.actions.syncContext();
+  assert.equal(edit.disabled, false);
+  assert.equal(h.$('submission-kind').disabled, true); assert.equal(h.$('submission-kind').value, 'queue');
+  assert.equal(h.navigation.followUpQueueMode(), 'steer');
+  h.current.editingQueue = false; h.actions.syncContext(); assert.equal(h.$('submission-kind').value, 'steer');
+});
+
 test('a compact deferred queue action keeps the native row and shows feedback without projecting a turn', async () => {
   const h = harness(), item = { id: 'queued', clientUserMessageId: 'client', input: [{ type: 'text', text: 'keep queued' }] };
   await tick();

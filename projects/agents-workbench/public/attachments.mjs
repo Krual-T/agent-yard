@@ -188,11 +188,20 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
     if (changed) render(); else syncControls();
   }
 
-  function snapshot() {
-    const key = currentKey();
+  function snapshot(key = currentKey()) {
     return { scope: key, items: rowsFor(key).filter(({ item, error }) => !error && item.status === 'ready').map(({ item }) => ({
       id: item.id, dataUrl: item.dataUrl, name: item.name, type: item.type, size: item.size,
     })) };
+  }
+
+  function restore(saved) {
+    const key = saved.scope, previous = itemsFor(key);
+    const items = (saved.items || []).map(value => previous.find(item => item.id === value.id && item.dataUrl === value.dataUrl) || {
+      ...value, status: 'ready', previewUrl: value.dataUrl, error: '', disposed: false,
+    });
+    if (items.length) drafts.set(key, items); else drafts.delete(key);
+    for (const item of previous) if (!items.includes(item)) disposeUnused(item);
+    changed();
   }
 
   function carry(sourceKey, targetKey, { move = false } = {}) {
@@ -309,7 +318,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal 
   });
 
   return {
-    syncContext, snapshot, carry, clear, renderMessage,
+    syncContext, snapshot, restore, carry, clear, renderMessage,
     pending: () => rowsFor(currentKey()).some(({ item, error }) => Boolean(error) || item.status !== 'ready'),
     hasImages: () => itemsFor(currentKey()).length > 0,
   };

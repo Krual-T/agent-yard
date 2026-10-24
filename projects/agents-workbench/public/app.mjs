@@ -14,6 +14,7 @@ import { createSkillsPage } from './skills.mjs';
 import { createPluginsPage } from './plugins.mjs';
 import { createMessageNavigation } from './message-navigation.mjs';
 import { createSubmissions } from './submissions.mjs';
+import { createQueueEditor } from './queue-editor.mjs';
 import { followVisualViewport, isMobileLayout } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
@@ -76,6 +77,7 @@ let skillsPage = null;
 let pluginsPage = null;
 let messageNavigation = null;
 let submissions = null;
+let queueEditor = null;
 // Keep the live tail authoritative while a separate, continuous history window
 // is displayed. A distant turn must never be prepended across an unread gap.
 let historyView = null;
@@ -414,11 +416,12 @@ async function refreshStatus() {
 
 function canResumeTask() {
   return Boolean(state && !activeTurn(state) && state.thread?.status?.type !== 'active'
-    && !state.thread?.archived && canResumeTurn(state.turns.get(state.order.at(-1))));
+    && !queueEditor?.submission(selectedId) && !state.thread?.archived && canResumeTurn(state.turns.get(state.order.at(-1))));
 }
 
 function emptyComposer() {
-  return !$('prompt').value.trim() && !attachments?.hasImages() && !attachments?.pending() && !fileReferences?.hasFiles();
+  return !$('prompt').value.trim() && !attachments?.hasImages() && !attachments?.pending() && !fileReferences?.hasFiles()
+    && !queueEditor?.submission(selectedId)?.retainedCount;
 }
 
 function updateControls() {
@@ -428,7 +431,7 @@ function updateControls() {
   const ready = status.connected && streamConnected && !loading && !busy;
   const configured = Boolean(selectedId) || sessionReady();
   const resume = canResumeTask() && emptyComposer();
-  $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
+  $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true)
     || (resume ? status.resumeSupported !== true : emptyComposer());
   $('send').classList.toggle('steer', Boolean(active));
@@ -481,6 +484,7 @@ function updateControls() {
   sessionActions?.syncContext();
   attachments?.syncContext();
   fileReferences?.syncContext();
+  queueEditor?.syncContext();
   commandMenu?.syncContext();
   terminalPanel?.syncContext();
   notifications?.contextChanged();
@@ -1603,15 +1607,16 @@ async function send(event) {
   event.preventDefault();
   if (!$('file-reference-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
-  if (submissions?.pending(selectedId)) return;
+  if (submissions?.pending(selectedId) || queueEditor?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
   const fileSnapshot = fileReferences?.snapshot();
-  if (attachments?.pending() || (!text && !imageSnapshot?.items.length && !fileSnapshot?.items.length)) return;
+  const editing = queueEditor?.submission(selectedId);
+  if (attachments?.pending() || (!text && !imageSnapshot?.items.length && !fileSnapshot?.items.length && !editing?.retainedCount)) return;
   if (imageSnapshot?.items.length && !status.imageInputSupported) { showNotice('更新工作台服务后可发送图片，草稿已保留。'); return; }
   if (fileSnapshot?.items.length && status.fileReferenceInputSupported !== true) { showNotice('更新工作台服务后可发送文件引用，草稿已保留。'); return; }
-  if (!imageSnapshot?.items.length && !fileSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
+  if (!editing && !imageSnapshot?.items.length && !fileSnapshot?.items.length && sessionActions?.handleCommand(text)) { $('prompt').value = ''; saveDraft(); resizePrompt(); updateControls(); return; }
   const submission = sessionActions?.submission() || {};
   saveDraft();
   stopHistoryRefresh(true);
@@ -1628,27 +1633,33 @@ async function send(event) {
       target = state?.id === thread.id ? state : createThreadState(thread.id);
     }
     const turn = activeTurn(target);
-    const route = turn ? submission.queued ? 'queue' : 'steer' : 'turns';
+    const route = turn ? submission.queued || editing ? 'queue' : 'steer' : 'turns';
     const path = `/api/threads/${encodeURIComponent(target.id)}/${route}`;
     const clientUserMessageId = crypto.randomUUID();
+    if (editing) queueEditor?.submitting(target.id, editing.editId, clientUserMessageId);
     pendingSubmission = submissions.begin(target.id, { clientUserMessageId, route, ...(route === 'steer' ? { expectedTurnId: turn.id } : {}), accepted: () => {
-      if (imageSnapshot) attachments?.clear(imageSnapshot);
-      if (fileSnapshot) fileReferences?.clear(fileSnapshot);
-      if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
-      if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
-      if (drafts.get(sourceDraft) === originalDraft) drafts.set(sourceDraft, '');
-      if (storageGet(sourceDraftKey) === originalDraft) storageSet(sourceDraftKey, '');
-      if (draftId() === sourceDraft && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
+      const clearSentDraft = () => {
+        if (imageSnapshot) attachments?.clear(imageSnapshot);
+        if (fileSnapshot) fileReferences?.clear(fileSnapshot);
+        if (drafts.get(target.id) === originalDraft) drafts.set(target.id, '');
+        if (storageGet(draftKey(target.id)) === originalDraft) storageSet(draftKey(target.id), '');
+        if (drafts.get(sourceDraft) === originalDraft) drafts.set(sourceDraft, '');
+        if (storageGet(sourceDraftKey) === originalDraft) storageSet(sourceDraftKey, '');
+        if (draftId() === sourceDraft && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
+        if (state === target && $('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
+      };
+      if (state === target) showNotice('');
+      if (editing) queueEditor.submitted(target.id, editing.editId, clearSentDraft); else clearSentDraft();
       if (state === target) {
-        if ($('prompt').value === originalDraft) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
-        showLatest(); showNotice(''); scheduleRender(true);
+        showLatest(); scheduleRender(true);
       }
     } });
     const settingsRevision = target.settingsRevision;
     const imageInput = imageSnapshot?.items.length ? { images: imageSnapshot.items.map(item => item.dataUrl) } : {};
     const fileInput = fileSnapshot?.items.length ? { files: fileSnapshot.items.map(item => item.path) } : {};
     const result = await api(path, { body: { text, clientUserMessageId, ...imageInput, ...fileInput,
-      ...(turn && !submission.queued ? { turnId: turn.id } : {}), ...(!turn && submission.mode ? { mode: submission.mode } : {}) } });
+      ...(editing ? { editId: editing.editId } : {}),
+      ...(route === 'steer' ? { turnId: turn.id } : {}), ...(!turn && submission.mode ? { mode: submission.mode } : {}) } });
     submissions.receipt(pendingSubmission, result);
     if (!turn || !submission.queued) target.liveUpdates = true;
     if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
@@ -1660,6 +1671,7 @@ async function send(event) {
     }
     queueListRefresh();
     sessionActions?.afterSubmission(target.id);
+    if (result.positionError) showNotice(result.positionError);
   } catch (error) {
     if (pendingSubmission?.phase === 'accepted') return;
     if (error.uncertain) {
@@ -1695,7 +1707,7 @@ async function interrupt() {
 async function resumeTask(queuedItem) {
   const target = state;
   if (!target || busy || loading || !status.connected || !streamConnected || status.resumeSupported !== true
-    || activeTurn(target) || target.thread?.archived || submissions?.pending(target.id)) return;
+    || activeTurn(target) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id)) return;
   if (!queuedItem && (!canResumeTask() || !emptyComposer())) return;
   const lastTurnId = target.order.at(-1);
   const mode = sessionActions?.submission().mode;
@@ -2116,6 +2128,7 @@ submissions = createSubmissions({
   context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, loading: loading || busy,
     generation: notifications?.generation(), supported: status.submissionReconciliationSupported === true }),
   onAccepted(entry) {
+    queueEditor?.accepted(entry.threadId, entry.clientUserMessageId);
     if (state?.id === entry.threadId && entry.wasUnknown) showNotice(entry.route === 'resume' ? '已确认任务已继续，草稿已保留。'
       : entry.restored ? '已确认消息已提交，当前草稿已保留。' : '已确认消息已提交。');
     sessionActions?.afterSubmission(entry.threadId);
@@ -2174,11 +2187,13 @@ fileBrowser = createFileBrowser({
 sessionActions = createSessionActions({
   $, api, showNotice,
   onResumeQueue: item => resumeTask(item),
+  onEditQueue: item => queueEditor?.take(item),
   setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value),
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || selectedProject || defaultCwd, turnId: state && activeTurn(state)?.id,
     collaborationMode: state?.thread?.collaborationMode, latestTurnStatus: state?.turns.get(state.order.at(-1))?.status,
     resumeSupported: status.resumeSupported === true, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
-    busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId)), connected: status.connected && streamConnected,
+    queueEditingSupported: status.queueEditingSupported === true, editingQueue: Boolean(queueEditor?.submission(selectedId)), canEditQueue: !attachments?.pending(),
+    busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId)), connected: status.connected && streamConnected,
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行', followUpQueueMode: navigation?.followUpQueueMode() || 'queue' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
   applyTurn: (id, result) => { if (state?.id === id) { applyEvent(state, { method: 'turn/started', params: { threadId: id, turn: result.turn } }); scheduleRender(true); } queueListRefresh(); },
@@ -2194,6 +2209,21 @@ fileReferences = createFileReferences({
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
     loading, supported: status.fileReferenceInputSupported === true }),
   openLocal: path => conversationAction(() => fileBrowser?.openFile(path)),
+});
+queueEditor = createQueueEditor({
+  $, api, onChange: updateControls, showNotice,
+  afterMutation: id => sessionActions?.afterSubmission(id),
+  context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy, loading,
+    archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId)),
+    supported: status.queueEditingSupported === true, canEdit: !attachments?.pending() }),
+  snapshotDraft: id => ({ text: selectedId === id ? $('prompt').value : drafts.get(id) ?? storageGet(draftKey(id)) ?? '',
+    images: attachments.snapshot(id), files: fileReferences.snapshot(id) }),
+  restoreDraft: (id, draft, { focus } = {}) => {
+    drafts.set(id, draft.text); storageSet(draftKey(id), draft.text);
+    if (selectedId === id) $('prompt').value = draft.text;
+    attachments.restore(draft.images); fileReferences.restore(draft.files);
+    if (selectedId === id) { resizePrompt(); if (focus) $('prompt').focus({ preventScroll: true }); }
+  },
 });
 terminalPanel = createTerminalPanel({
   $, api, showNotice,
