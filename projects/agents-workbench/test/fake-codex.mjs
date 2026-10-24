@@ -196,9 +196,9 @@ export async function createFakeCodex(root) {
         return { data: items.map(item => itemEntry(params.turnId, item)), nextCursor: null, backwardsCursor: null };
       }
       case 'turn/start': {
-        const turn = fixtureTurn(`fixture-turn-${++nextTurn}`, [
+        const turn = fixtureTurn(`fixture-turn-${++nextTurn}`, params.input.length ? [
           { id: `fixture-input-${nextTurn}`, type: 'userMessage', clientId: params.clientUserMessageId || null, content: params.input },
-        ], 'inProgress');
+        ] : [], 'inProgress');
         const thread = threads.get(params.threadId);
         thread.turns.push(turn);
         thread.status = { type: 'active', activeFlags: [] };

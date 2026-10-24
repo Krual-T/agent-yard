@@ -17,6 +17,33 @@ function harness(saved = new Map()) {
     begin: (route = 'turns', options = {}) => tracker.begin('thread', { clientUserMessageId: 'message', route, ...(route === 'steer' ? { expectedTurnId: 'turn' } : {}), ...options }) };
 }
 
+test('empty Resume recovers only its validated receipt, survives refresh, and never matches user-message history', async () => {
+  const first = harness(), entry = first.begin('resume'); first.tracker.unknown(entry);
+  const h = harness(first.saved), restored = h.tracker.pending('thread');
+  assert.equal(restored.route, 'resume');
+  h.tracker.observeItems('thread', [{ type: 'userMessage', id: 'unrelated', clientId: 'message' }]);
+  assert.equal(h.tracker.pending('thread'), restored);
+  h.respond(() => unknown(null)); await h.tracker.reconcile('thread');
+  assert.equal(h.tracker.pending('thread'), restored);
+  assert.equal(restored.exhausted, true);
+  assert.match(h.calls[0].path, /clientUserMessageId=message&kind=resume$/);
+  h.respond(() => accepted('message')); await h.tracker.reconcile('thread');
+  assert.equal(h.tracker.pending('thread'), restored);
+  assert.match(restored.error, /记录不完整/);
+  h.respond(() => ({ clientUserMessageId: 'message', status: 'accepted', match: { kind: 'resume', turnId: 'continued' }, nextCursor: null }));
+  await h.tracker.reconcile('thread');
+  assert.equal(h.tracker.pending('thread'), undefined);
+  assert.ok(h.calls.every(call => !call.options?.body));
+});
+
+test('empty Resume validates the native turn receipt before releasing its gate', () => {
+  const h = harness(), entry = h.begin('resume');
+  assert.throws(() => h.tracker.receipt(entry, {}), error => error.uncertain);
+  assert.equal(h.tracker.pending('thread'), entry);
+  h.tracker.receipt(entry, { turn: { id: 'continued' } });
+  assert.equal(h.tracker.pending('thread'), undefined);
+});
+
 test('acceptance before a lost HTTP receipt clears only that submission once', () => {
   const h = harness(); let cleanups = 0;
   const first = h.begin('turns', { accepted: () => cleanups++ });

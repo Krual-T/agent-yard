@@ -600,3 +600,168 @@ test('fork input only permits a turn boundary and unknown receipts do not replay
   assert.equal(h.fake.calls('thread/fork').length, 1);
   assert.equal(JSON.parse(await readFile(join(h.dataDir, 'threads.json'), 'utf8')).length, 1);
 });
+
+function interruptedThread(h, id = 'cold-continuation', overrides = {}) {
+  const thread = fixtureThread(id, h.workspace, { turns: [fixtureTurn('stopped', [], 'interrupted')], ...overrides });
+  h.fake.threads.set(id, thread);
+  return thread;
+}
+
+test('Resume sends an empty turn with the original trigger, model and mode, and keeps a read-only receipt', async t => {
+  const h = await fixture(t), thread = interruptedThread(h, 'continuation', { model: 'existing-model', reasoningEffort: 'low' });
+  const result = await h.api('/api/threads/continuation/resume', { method: 'POST',
+    body: { turnId: 'stopped', clientUserMessageId: 'resume-client', mode: 'plan' } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  const params = h.fake.calls('turn/start')[0].params;
+  assert.deepEqual(params.input, []);
+  assert.equal(params.clientUserMessageId, 'resume-client');
+  assert.equal(params.turnTrigger, 'resume_interrupted_task');
+  assert.deepEqual(params.collaborationMode, { mode: 'plan', settings: { model: 'existing-model', reasoning_effort: 'low', developer_instructions: null } });
+  assert.equal(thread.turns.at(-1).items.length, 0);
+  assert.equal(h.fake.calls('thread/resume').length, 1);
+  assert.equal((await h.api('/api/threads/continuation')).value.thread.name, '新对话');
+  const before = h.fake.messages.length;
+  const checked = await h.api('/api/threads/continuation/submission?clientUserMessageId=resume-client&kind=resume');
+  assert.deepEqual(checked.value, { clientUserMessageId: 'resume-client', status: 'accepted',
+    match: { kind: 'resume', turnId: result.value.turn.id }, nextCursor: null });
+  const other = await h.api('/api/threads/continuation/submission?clientUserMessageId=other-client&kind=resume');
+  assert.equal(other.value.status, 'unknown');
+  assert.equal(other.value.nextCursor, null);
+  assert.ok(h.fake.messages.slice(before).every(message => ['thread/read', 'thread/list'].includes(message.method)));
+  assert.equal((await h.api('/api/threads/continuation/turns', { method: 'POST', body: { text: '' } })).status, 400);
+});
+
+test('Resume rejects active, stale, completed, quota-failed, archived and non-main tasks before loading or starting', async t => {
+  const h = await fixture(t);
+  const variants = [
+    ['active', { status: { type: 'active' } }, 409],
+    ['in-progress', { turns: [fixtureTurn('stopped', [], 'inProgress')] }, 409],
+    ['completed', { turns: [fixtureTurn('stopped')] }, 409],
+    ['quota', { turns: [{ ...fixtureTurn('stopped', [], 'failed'), error: { codexErrorInfo: 'usageLimitExceeded', message: 'quota' } }] }, 409],
+    ['stale', { turns: [fixtureTurn('newer', [], 'interrupted')] }, 409],
+    ['child', { parentThreadId: 'parent' }, 404],
+    ['archived', {}, 409],
+  ];
+  for (const [id, overrides, expected] of variants) {
+    interruptedThread(h, id, overrides);
+    if (id === 'archived') h.fake.archived.add(id);
+    const result = await h.api(`/api/threads/${id}/resume`, { method: 'POST', body: { turnId: 'stopped', clientUserMessageId: 'client-' + id } });
+    assert.equal(result.status, expected, id + ': ' + JSON.stringify(result.value));
+  }
+  assert.equal(h.fake.calls('turn/start').length + h.fake.calls('thread/resume').length, 0);
+});
+
+test('Resume rechecks the latest turn after loading and rejects an external replacement without a write', async t => {
+  const h = await fixture(t), thread = interruptedThread(h);
+  h.fake.handlers.set('thread/resume', params => {
+    const result = h.fake.defaultResult('thread/resume', params);
+    thread.turns.push(fixtureTurn('external', [], 'completed'));
+    return result;
+  });
+  const result = await h.api(`/api/threads/${thread.id}/resume`, { method: 'POST', body: { turnId: 'stopped', clientUserMessageId: 'resume-client' } });
+  assert.equal(result.status, 409);
+  assert.equal(h.fake.calls('turn/start').length, 0);
+});
+
+test('empty Resume receipts stay distinct across later continuations and concurrent requests share the existing lock', async t => {
+  const h = await fixture(t), thread = interruptedThread(h);
+  let release;
+  h.fake.handlers.set('turn/start', params => new Promise(resolve => { release = () => resolve(h.fake.defaultResult('turn/start', params)); }));
+  const path = `/api/threads/${thread.id}/resume`;
+  const first = h.api(path, { method: 'POST', body: { turnId: 'stopped', clientUserMessageId: 'first-client' } });
+  await h.fake.waitForCall('turn/start');
+  const duplicate = await h.api(path, { method: 'POST', body: { turnId: 'stopped', clientUserMessageId: 'duplicate-client' } });
+  assert.equal(duplicate.status, 409); release();
+  const firstResult = await first;
+  assert.equal(firstResult.status, 200);
+  thread.turns.at(-1).status = 'interrupted'; thread.status = { type: 'idle' };
+  h.fake.handlers.delete('turn/start');
+  const second = await h.api(path, { method: 'POST', body: { turnId: firstResult.value.turn.id, clientUserMessageId: 'second-client' } });
+  assert.equal(second.status, 200, JSON.stringify(second.value));
+  for (const [client, turnId] of [['first-client', firstResult.value.turn.id], ['second-client', second.value.turn.id]]) {
+    const checked = await h.api(`/api/threads/${thread.id}/submission?clientUserMessageId=${client}&kind=resume`);
+    assert.equal(checked.value.match.turnId, turnId);
+  }
+  assert.equal(h.fake.calls('turn/start').length, 2);
+});
+
+for (const outcome of ['unknown', 'malformed']) test(`Resume ${outcome} native result keeps the receipt unknown and never repeats the write`, async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h);
+  h.fake.handlers.set('turn/start', params => {
+    h.fake.defaultResult('turn/start', params);
+    return outcome === 'unknown' ? NO_REPLY : { turn: {} };
+  });
+  const result = await h.api(`/api/threads/${thread.id}/resume`, { method: 'POST', body: { turnId: 'stopped', clientUserMessageId: 'unknown-client' } });
+  assert.equal(result.value.error.uncertain, true);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+  const checked = await h.api(`/api/threads/${thread.id}/submission?clientUserMessageId=unknown-client&kind=resume`);
+  assert.equal(checked.value.status, 'unknown');
+  assert.equal(checked.value.nextCursor, null);
+  assert.equal(thread.turns.at(-1).items.length, 0);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+});
+
+test('Resume validates its narrow body and receipt queries without native writes', async t => {
+  const h = await fixture(t), thread = interruptedThread(h);
+  for (const body of [{}, { turnId: 'stopped' }, { turnId: 42, clientUserMessageId: 'c' },
+    { turnId: 'stopped', clientUserMessageId: 'c', text: 'unexpected' }, { turnId: 'stopped', clientUserMessageId: 'c', mode: 'other' }]) {
+    assert.equal((await h.api(`/api/threads/${thread.id}/resume`, { method: 'POST', body })).status, 400);
+  }
+  for (const query of ['kind=other', 'kind=resume&cursor=old', 'kind=resume&kind=resume']) {
+    assert.equal((await h.api(`/api/threads/${thread.id}/submission?clientUserMessageId=c&${query}`)).status, 400);
+  }
+  assert.equal(h.fake.calls('turn/start').length + h.fake.calls('thread/resume').length, 0);
+});
+
+test('queue Resume loads a cold stopped thread and starts only its unchanged first native input', async t => {
+  const h = await fixture(t), thread = interruptedThread(h);
+  const first = queued('first', 'original input', [{ type: 'image', url: 'data:image/png;base64,fixture' }]);
+  const path = seedQueue(h, thread.id, [first, queued('second', 'later')]);
+  const result = await h.api(path + '/resume', { method: 'POST', body: { queuedSubmissionId: first.id,
+    clientUserMessageId: first.clientUserMessageId, input: first.input } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.deepEqual(h.fake.calls('thread/queue/start')[0].params, { threadId: thread.id, queuedSubmissionId: first.id });
+  assert.deepEqual(thread.turns.at(-1).items[0].content, first.input);
+  assert.deepEqual(h.fake.queues.get(thread.id).map(item => item.id), ['second']);
+  assert.equal(h.fake.calls('thread/resume').length, 1);
+  assert.equal(h.fake.calls('thread/queue/start').length, 1);
+  assert.equal(h.fake.calls('thread/queue/add').length + h.fake.calls('thread/queue/delete').length + h.fake.calls('turn/start').length, 0);
+});
+
+for (const change of ['input', 'client', 'first', 'active']) test(`queue Resume preserves external ${change} changes made during transport resume`, async t => {
+  const h = await fixture(t), thread = interruptedThread(h), first = queued('first', 'original');
+  const path = seedQueue(h, thread.id, [first, queued('second', 'later')]);
+  h.fake.handlers.set('thread/resume', params => {
+    const result = h.fake.defaultResult('thread/resume', params), items = h.fake.queues.get(thread.id);
+    if (change === 'input') items[0].input[0].text = 'edited elsewhere';
+    if (change === 'client') items[0].clientUserMessageId = 'new-client';
+    if (change === 'first') items.reverse();
+    if (change === 'active') { thread.status = { type: 'active' }; thread.turns.push(fixtureTurn('external', [], 'inProgress')); }
+    return result;
+  });
+  const result = await h.api(path + '/resume', { method: 'POST', body: { queuedSubmissionId: first.id, clientUserMessageId: first.clientUserMessageId, input: first.input } });
+  assert.equal(result.status, 409, JSON.stringify(result.value));
+  assert.equal(h.fake.calls('thread/queue/start').length + h.fake.calls('thread/queue/delete').length, 0);
+  assert.equal(h.fake.queues.get(thread.id).length, 2);
+});
+
+test('queue Resume rejects a stale displayed input before resuming a cold thread', async t => {
+  const h = await fixture(t), thread = interruptedThread(h), first = queued('first', 'original');
+  const path = seedQueue(h, thread.id, [first]);
+  h.fake.queues.get(thread.id)[0].input[0].text = 'edited before click';
+  const result = await h.api(path + '/resume', { method: 'POST', body: { queuedSubmissionId: first.id, clientUserMessageId: first.clientUserMessageId, input: first.input } });
+  assert.equal(result.status, 409);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/queue/start').length, 0);
+});
+
+test('a lost queue Resume receipt is confirmed through the original native client ID without replay', async t => {
+  const h = await fixture(t, { rpcTimeout: 40 }), thread = interruptedThread(h), first = queued('first', 'original');
+  const path = seedQueue(h, thread.id, [first, queued('second', 'later')]);
+  h.fake.handlers.set('thread/queue/start', params => { h.fake.defaultResult('thread/queue/start', params); return NO_REPLY; });
+  const result = await h.api(path + '/resume', { method: 'POST', body: { queuedSubmissionId: first.id, clientUserMessageId: first.clientUserMessageId, input: first.input } });
+  assert.equal(result.value.error.uncertain, true);
+  const checked = await h.api(`/api/threads/${thread.id}/submission?clientUserMessageId=${first.clientUserMessageId}`);
+  assert.equal(checked.value.status, 'accepted');
+  assert.deepEqual(h.fake.queues.get(thread.id).map(item => item.id), ['second']);
+  assert.equal(h.fake.calls('thread/queue/start').length, 1);
+});

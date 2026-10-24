@@ -345,6 +345,18 @@ export function isRunning(status) {
   return status === 'inProgress' || status === 'in_progress';
 }
 
+// Codex offers Resume after an interruption or a retryable transport/model error.
+export function canResumeTurn(turn) {
+  if (turn?.status === 'interrupted') return true;
+  if (turn?.status !== 'failed' || !turn.error) return false;
+  const { codexErrorInfo: info, message } = turn.error;
+  if (info === 'serverOverloaded' || info === 'internalServerError') return true;
+  if (info && typeof info === 'object') return ['httpConnectionFailed', 'responseStreamConnectionFailed',
+    'responseStreamDisconnected', 'responseTooManyFailedAttempts'].some(key => Object.hasOwn(info, key));
+  return info === 'other' && !/\b(?:usage|quota|rate[\s_-]+limit(?:s|ed|ing)?|billing|credits?)\b/i.test(message || '')
+    && /\bmodel\s+is\s+temporarily\s+unavailable\b|^stream\s+disconnected\s+before\s+completion:\s*we['’]re\s+currently\s+processing\s+too\s+many\s+requests\b/i.test(message || '');
+}
+
 export function activeTurn(state) {
   for (let index = state.order.length - 1; index >= 0; index--) {
     const turn = state.turns.get(state.order[index]);

@@ -15,7 +15,7 @@ import { createPluginsPage } from './plugins.mjs';
 import { createMessageNavigation } from './message-navigation.mjs';
 import { createSubmissions } from './submissions.mjs';
 import { followVisualViewport, isMobileLayout } from './viewport.mjs';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
 followVisualViewport();
@@ -412,18 +412,31 @@ async function refreshStatus() {
   }
 }
 
+function canResumeTask() {
+  return Boolean(state && !activeTurn(state) && state.thread?.status?.type !== 'active'
+    && !state.thread?.archived && canResumeTurn(state.turns.get(state.order.at(-1))));
+}
+
+function emptyComposer() {
+  return !$('prompt').value.trim() && !attachments?.hasImages() && !attachments?.pending() && !fileReferences?.hasFiles();
+}
+
 function updateControls() {
   if (state) submissions?.observeState(state);
   const active = state && activeTurn(state);
   const pendingSubmission = submissions?.pending(selectedId);
   const ready = status.connected && streamConnected && !loading && !busy;
   const configured = Boolean(selectedId) || sessionReady();
+  const resume = canResumeTask() && emptyComposer();
   $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true)
-    || (!$('prompt').value.trim() && !attachments?.hasImages() && !fileReferences?.hasFiles());
+    || (resume ? status.resumeSupported !== true : emptyComposer());
   $('send').classList.toggle('steer', Boolean(active));
-  $('send').setAttribute('aria-label', active ? '补充当前任务要求' : '发送消息');
-  $('send-icon').textContent = active ? '↳' : '↑';
+  $('send').type = resume ? 'button' : 'submit';
+  $('send').setAttribute('aria-label', resume ? '继续任务' : active ? '补充当前任务要求' : '发送消息');
+  $('send').setAttribute('aria-busy', String(resume && pendingSubmission?.phase === 'sending'));
+  $('send').title = resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : '';
+  $('send-icon').textContent = resume ? pendingSubmission?.phase === 'sending' ? '…' : '▶' : active ? '↳' : '↑';
   $('stop').hidden = !active;
   $('stop').disabled = !ready;
   const sendHint = navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行';
@@ -432,7 +445,8 @@ function updateControls() {
   const unknownSubmission = pendingSubmission?.phase === 'unknown';
   $('submission-pending').hidden = !unknownSubmission;
   $('submission-pending-message').textContent = pendingSubmission?.checking ? '正在核对发送结果…'
-    : pendingSubmission?.error || (pendingSubmission?.exhausted ? '尚未找到确认记录，可稍后再次核对。' : '上一条消息的发送结果待确认，草稿已保留。');
+    : pendingSubmission?.error || (pendingSubmission?.exhausted ? '尚未找到确认记录，可稍后再次核对。'
+      : pendingSubmission?.route === 'resume' ? '继续请求的结果待确认，草稿已保留。' : '上一条消息的发送结果待确认，草稿已保留。');
   $('check-submission').disabled = !ready || Boolean(pendingSubmission?.checking) || status.submissionReconciliationSupported !== true;
   $('check-submission').textContent = pendingSubmission?.exhausted ? '再次核对' : '核对发送结果';
   $('check-submission').title = status.submissionReconciliationSupported === true ? '' : '更新工作台服务后可继续核对；已收到的对话记录仍会自动确认。';
@@ -1678,6 +1692,42 @@ async function interrupt() {
   } finally { busy = false; updateControls(); }
 }
 
+async function resumeTask(queuedItem) {
+  const target = state;
+  if (!target || busy || loading || !status.connected || !streamConnected || status.resumeSupported !== true
+    || activeTurn(target) || target.thread?.archived || submissions?.pending(target.id)) return;
+  if (!queuedItem && (!canResumeTask() || !emptyComposer())) return;
+  const lastTurnId = target.order.at(-1);
+  const mode = sessionActions?.submission().mode;
+  stopHistoryRefresh(true); busy = true;
+  let pendingSubmission;
+  try {
+    pendingSubmission = submissions.begin(target.id, {
+      clientUserMessageId: queuedItem?.clientUserMessageId || crypto.randomUUID(), route: queuedItem ? 'turns' : 'resume',
+    });
+    const settingsRevision = target.settingsRevision;
+    const result = await api(`/api/threads/${encodeURIComponent(target.id)}/${queuedItem ? 'queue/resume' : 'resume'}`, {
+      body: queuedItem ? { queuedSubmissionId: queuedItem.id, clientUserMessageId: queuedItem.clientUserMessageId, input: queuedItem.input }
+        : { turnId: lastTurnId, clientUserMessageId: pendingSubmission.clientUserMessageId, ...(mode ? { mode } : {}) },
+    });
+    submissions.receipt(pendingSubmission, result);
+    target.liveUpdates = true;
+    if (result.settings && target.settingsRevision === settingsRevision) Object.assign(target.thread ||= { id: target.id }, result.settings);
+    applyEvent(target, { method: 'turn/started', params: { threadId: target.id, turn: result.turn } });
+    if (state === target) { showLatest(); scheduleRender(true); }
+    queueListRefresh(); sessionActions?.afterSubmission(target.id);
+  } catch (error) {
+    if (pendingSubmission?.phase === 'accepted') return;
+    if (error.uncertain) {
+      if (pendingSubmission) submissions.unknown(pendingSubmission);
+      if (state === target) { showNotice('继续请求的结果待确认，草稿已保留。'); await readCurrent(); }
+    } else {
+      if (pendingSubmission) submissions.reject(pendingSubmission);
+      showNotice(`继续失败：${error.message}`);
+    }
+  } finally { busy = false; updateControls(); }
+}
+
 function addRequestText(parent, tag, className, text) { if (text) parent.append(node(tag, className, text)); }
 
 function buildRequest(request) {
@@ -1909,6 +1959,7 @@ function resizePrompt() {
 }
 
 $('composer').addEventListener('submit', send);
+$('send').addEventListener('click', () => { if (canResumeTask() && emptyComposer()) resumeTask(); });
 $('check-submission').addEventListener('click', () => submissions?.reconcile(selectedId));
 $('prompt').addEventListener('input', () => { saveDraft(); resizePrompt(); updateControls(); });
 $('prompt').addEventListener('compositionstart', () => { composing = true; });
@@ -2065,7 +2116,8 @@ submissions = createSubmissions({
   context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, loading: loading || busy,
     generation: notifications?.generation(), supported: status.submissionReconciliationSupported === true }),
   onAccepted(entry) {
-    if (state?.id === entry.threadId && entry.wasUnknown) showNotice(entry.restored ? '已确认消息已提交，当前草稿已保留。' : '已确认消息已提交。');
+    if (state?.id === entry.threadId && entry.wasUnknown) showNotice(entry.route === 'resume' ? '已确认任务已继续，草稿已保留。'
+      : entry.restored ? '已确认消息已提交，当前草稿已保留。' : '已确认消息已提交。');
     sessionActions?.afterSubmission(entry.threadId);
     queueListRefresh();
   },
@@ -2121,9 +2173,11 @@ fileBrowser = createFileBrowser({
 });
 sessionActions = createSessionActions({
   $, api, showNotice,
+  onResumeQueue: item => resumeTask(item),
   setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value),
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || selectedProject || defaultCwd, turnId: state && activeTurn(state)?.id,
-    collaborationMode: state?.thread?.collaborationMode, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
+    collaborationMode: state?.thread?.collaborationMode, latestTurnStatus: state?.turns.get(state.order.at(-1))?.status,
+    resumeSupported: status.resumeSupported === true, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
     busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId)), connected: status.connected && streamConnected,
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行', followUpQueueMode: navigation?.followUpQueueMode() || 'queue' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },

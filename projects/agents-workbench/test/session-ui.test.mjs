@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createThreadState, activeTurn, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
+import { createThreadState, activeTurn, canResumeTurn, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
 import { createSubmissions } from '../public/submissions.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -70,7 +70,7 @@ function harness() {
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
-    $, activeTurn, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
+    $, activeTurn, canResumeTurn, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
     isMobileLayout: () => false,
     crypto: { randomUUID: () => 'message-id' }, document: { title: '' },
     window: { addEventListener: (name, callback) => windowListeners.set(name, callback) },
@@ -105,6 +105,78 @@ function harness() {
     settingsEvent: (threadId, settings, seq) => context.events.onmessage({ data: JSON.stringify({ method: 'thread/settings/updated', params: { threadId, settings }, seq }) }),
   };
 }
+
+async function stoppedComposer() {
+  const h = harness(); await h.context.selectThread('thread');
+  h.context.status.resumeSupported = true;
+  h.context.state.thread = { ...h.context.state.thread, id: 'thread', cwd: '/A', status: { type: 'idle' } };
+  applyEvent(h.context.state, { method: 'turn/completed', params: { threadId: 'thread', turn: { id: 'stopped', status: 'interrupted', items: [] } } });
+  h.context.updateControls();
+  return h;
+}
+
+test('empty stopped composer shows native Resume while text or file drafts retain Send and empty Enter remains inert', async () => {
+  const h = await stoppedComposer(), initial = h.calls.length;
+  assert.equal(h.$('send').attributes.get('aria-label'), '继续任务');
+  assert.equal(h.$('send').type, 'button');
+  assert.equal(h.$('send').disabled, false);
+  await h.send(); assert.equal(h.calls.length, initial);
+  h.edit('new requirement');
+  assert.equal(h.$('send').attributes.get('aria-label'), '发送消息');
+  h.edit(''); const files = fileDraft(h, [{ path: '/A/task.md' }]); h.context.updateControls();
+  assert.equal(h.$('send').attributes.get('aria-label'), '发送消息');
+  files.select([]); assert.equal(h.$('send').attributes.get('aria-label'), '继续任务');
+  h.context.status.resumeSupported = false; h.context.updateControls();
+  assert.equal(h.$('send').disabled, true);
+  await h.context.resumeTask(); assert.equal(h.calls.length, initial);
+});
+
+test('Resume sends no draft content and preserves new text, files and mode while the receipt is in flight', async () => {
+  const h = await stoppedComposer(), receipt = deferred();
+  const files = fileDraft(h, []);
+  h.context.sessionActions = { syncContext() {}, submission: () => ({ mode: 'plan' }), afterSubmission() {} };
+  h.context.respond = () => receipt.promise;
+  const resuming = h.context.resumeTask();
+  const request = h.calls.at(-1);
+  assert.equal(request.path, '/api/threads/thread/resume');
+  assert.deepEqual(JSON.parse(JSON.stringify(request.body)), { turnId: 'stopped', clientUserMessageId: 'message-id', mode: 'plan' });
+  assert.equal(h.$('send').disabled, true);
+  await h.context.resumeTask(); assert.equal(h.calls.at(-1), request);
+  h.edit('new draft'); files.select([{ path: '/A/new.md' }]);
+  receipt.resolve({ turn: { id: 'continued', status: 'inProgress', items: [] }, settings: { model: 'existing' } }); await resuming;
+  assert.equal(h.$('prompt').value, 'new draft');
+  assert.equal(files.selected.items[0].path, '/A/new.md');
+  assert.equal(h.context.submissions.pending('thread'), undefined);
+  assert.equal(h.context.state.thread.model, 'existing');
+});
+
+test('unknown Resume prevents another continuation and confirms only through its receipt lookup without clearing a new draft', async () => {
+  const h = await stoppedComposer();
+  h.context.respond = () => { throw Object.assign(new Error('lost'), { uncertain: true }); };
+  await h.context.resumeTask(); const entry = h.context.submissions.pending('thread'), count = h.calls.length;
+  assert.equal(entry.route, 'resume'); assert.equal(entry.phase, 'unknown');
+  await h.context.resumeTask(); assert.equal(h.calls.length, count);
+  h.edit('keep this');
+  h.context.status.submissionReconciliationSupported = true;
+  h.context.respond = () => ({ clientUserMessageId: entry.clientUserMessageId, status: 'accepted', match: { kind: 'resume', turnId: 'continued' }, nextCursor: null });
+  await h.context.submissions.reconcile('thread');
+  assert.equal(h.context.submissions.pending('thread'), undefined);
+  assert.equal(h.$('prompt').value, 'keep this');
+  assert.match(h.calls.at(-1).path, /kind=resume$/);
+});
+
+test('a rejected Resume releases the gate and a queued Resume preserves an existing composer draft and complete input', async () => {
+  const h = await stoppedComposer(); h.context.respond = () => { throw new Error('changed turn'); };
+  await h.context.resumeTask(); assert.equal(h.context.submissions.pending('thread'), undefined);
+  assert.equal(h.context.busy, false); assert.match(h.notices.at(-1), /changed turn/);
+  h.edit('independent draft');
+  const item = { id: 'queued', clientUserMessageId: 'queued-client', input: [{ type: 'text', text: 'queued input' }, { type: 'image', url: 'data:image/png;base64,fixture' }] };
+  h.context.respond = () => ({ turn: { id: 'queued-turn', status: 'inProgress', items: [] } });
+  await h.context.resumeTask(item);
+  assert.equal(h.calls.at(-1).path, '/api/threads/thread/queue/resume');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls.at(-1).body)), { queuedSubmissionId: item.id, clientUserMessageId: item.clientUserMessageId, input: item.input });
+  assert.equal(h.$('prompt').value, 'independent draft');
+});
 
 test('uncertain composer sends block resubmission and plan execution until an exact native match', async () => {
   const h = harness(); await h.context.selectThread('thread');

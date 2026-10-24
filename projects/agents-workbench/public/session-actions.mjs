@@ -7,7 +7,7 @@ function node(tag, className, text) {
   return element;
 }
 
-export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode }) {
+export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode, onResumeQueue }) {
   let scope = '', connected = false, generation = 0, queueVersion = 0, observedTurnId;
   let queue = [], queueCursor = null, queueError = '', queueLoading = false, queueLoaded = false;
   let queueController, modesController, queueWriting = false, modesLoading = false, modesLoaded = false;
@@ -40,6 +40,12 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     $('submission-kind').disabled = !ready();
     $('submission-kind').value = current.followUpQueueMode === 'steer' ? 'steer' : 'queue';
     $('queue-hint').textContent = current.turnId ? '本轮结束后依次发送' : '点击 ▶ 继续发送';
+    const paused = queue.length > 0 && !current.turnId && current.latestTurnStatus === 'interrupted';
+    $('queue-paused').hidden = !paused;
+    $('queue-heading').hidden = paused;
+    $('resume-queue').disabled = !ready() || queueWriting || queueLoading || Boolean(current.submissionPending)
+      || current.resumeSupported !== true || uncertainFor(current.threadId).has(queue[0]?.id);
+    $('resume-queue').title = current.resumeSupported === true ? '从第一条待发消息继续' : '更新工作台服务后可继续队列';
     const queued = Boolean(current.turnId && $('submission-kind').value !== 'steer');
     if (current.turnId) {
       $('send').setAttribute('aria-label', queued ? '排队发送消息' : '立即补充当前任务');
@@ -195,6 +201,13 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     }, item);
   }
 
+  function resumeQueue() {
+    const current = context(), first = queue[0];
+    if (!first || current.turnId || current.latestTurnStatus !== 'interrupted' || current.submissionPending
+      || current.resumeSupported !== true || queueLoading || uncertainFor(current.threadId).has(first.id)) return;
+    return mutate(() => onResumeQueue(first), first);
+  }
+
   function openEdit(item) {
     const original = item.text || inputText(item.input), fileContext = parseFileReferenceMessage(original);
     editTarget = { threadId: context().threadId, item, prefix: fileContext ? original.slice(0, -fileContext.text.length - 1) : null };
@@ -246,6 +259,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   $('submission-kind').addEventListener('change', () => { setFollowUpQueueMode?.($('submission-kind').value); syncControls(); });
   $('queue-retry').addEventListener('click', () => refreshQueue());
   $('queue-more').addEventListener('click', () => refreshQueue({ more: true }));
+  $('resume-queue').addEventListener('click', resumeQueue);
   $('queue-edit-form').addEventListener('submit', edit);
   for (const id of ['close-queue-edit', 'cancel-queue-edit']) $(id).addEventListener('click', () => { if (!editBusy) $('queue-edit-dialog').close(); });
   $('queue-edit-dialog').addEventListener('cancel', event => { if (editBusy) event.preventDefault(); });

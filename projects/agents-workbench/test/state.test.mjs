@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText, reasoningSummary, mergeThreadMetadata, mergeReadStateMetadata } from '../public/state.mjs';
+import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText, reasoningSummary, mergeThreadMetadata, mergeReadStateMetadata, canResumeTurn } from '../public/state.mjs';
 
 const update = (threadId, settings, seq) => ({ method: 'thread/settings/updated', params: { threadId, settings }, seq });
 
 const unreadReceipt = { revision: 'z-opaque', firstUnread: { type: 'turn', turnId: 'new-turn' } };
 const readReceipt = { revision: 'a-opaque', firstUnread: null };
+
+test('Resume follows native interruption and transient-error eligibility and excludes quota or billing failures', () => {
+  assert.equal(canResumeTurn({ status: 'interrupted' }), true);
+  for (const info of ['serverOverloaded', 'internalServerError', { httpConnectionFailed: {} }, { responseStreamDisconnected: {} }]) {
+    assert.equal(canResumeTurn({ status: 'failed', error: { codexErrorInfo: info } }), true);
+  }
+  for (const message of ['model is temporarily unavailable', "stream disconnected before completion: we're currently processing too many requests"]) {
+    assert.equal(canResumeTurn({ status: 'failed', error: { codexErrorInfo: 'other', message } }), true);
+  }
+  for (const turn of [undefined, { status: 'completed' }, { status: 'inProgress' }, { status: 'failed' },
+    { status: 'failed', error: { codexErrorInfo: 'other', message: 'model is temporarily unavailable due to billing' } },
+    { status: 'failed', error: { codexErrorInfo: 'other', message: 'model is temporarily unavailable due to rate-limit' } },
+    { status: 'failed', error: { codexErrorInfo: 'usageLimitExceeded' } }]) assert.equal(canResumeTurn(turn), false);
+});
 
 test('read receipts follow their dispatch cursors independently of message dates and opaque revisions', () => {
   const [thread] = mergeThreadMetadata(

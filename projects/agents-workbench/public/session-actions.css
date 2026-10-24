@@ -6,6 +6,11 @@
 .queue-heading { display:flex; align-items:center; justify-content:space-between; padding:10px 12px 5px; color:var(--muted); font-size:10px }
 .queue-heading strong { font-weight:500 }
 .queue-heading span { color:var(--faint) }
+.queue-paused { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 12px; padding:8px 0; border-bottom:1px solid var(--line); font-size:11px; color:var(--muted) }
+.queue-paused > span { min-width:0 }
+.queue-resume { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:52px; min-height:32px; padding:4px 7px; border-radius:6px; white-space:nowrap; color:var(--text) }
+.queue-resume:hover { background:var(--hover) }
+.queue-resume:disabled { opacity:.4 }
 .queue-list { margin:0; padding:3px 6px 7px; list-style:none }
 .queued-message { display:flex; align-items:center; gap:7px; min-height:33px; padding:3px 5px; border-radius:6px; font-size:12px }
 .queued-message:hover { background:var(--hover) }
@@ -29,4 +34,6 @@
   .composer-session-options .context-button { max-width:170px }
   .queue-action { width:27px; height:30px }
   .queue-heading { padding:9px 10px 3px }
+  .queue-paused { margin:0 10px }
+  .queue-resume { min-height:44px; min-width:60px }
 }

@@ -8,7 +8,7 @@ export function validSubmissionReceipt(entry, result) {
     if (!['turns', 'queue'].includes(result.submittedAs)) return false;
     route = result.submittedAs;
   }
-  if (route === 'turns') return validId(result?.turn?.id);
+  if (route === 'turns' || route === 'resume') return validId(result?.turn?.id);
   if (route === 'steer') return validId(result?.turnId) && result.turnId === entry.expectedTurnId;
   const queued = result?.queuedSubmission;
   return validId(queued?.id) && queued.clientUserMessageId === entry.clientUserMessageId
@@ -30,7 +30,7 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
     } catch { /* The in-memory gate still protects this page when storage is unavailable. */ }
   }
   function reset(entry) {
-    entry.stage = entry.route === 'turns' ? 'history' : 'queue';
+    entry.stage = entry.route === 'turns' || entry.route === 'resume' ? 'history' : 'queue';
     entry.cursor = null;
     entry.exhausted = false;
     entry.cursors = new Set();
@@ -38,7 +38,7 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
   try {
     const records = JSON.parse(store().getItem(STORAGE_KEY) || '[]');
     if (Array.isArray(records)) for (const record of records) {
-      if (!validId(record?.threadId) || !validId(record.clientUserMessageId) || !['turns', 'steer', 'queue'].includes(record.route)
+      if (!validId(record?.threadId) || !validId(record.clientUserMessageId) || !['turns', 'steer', 'queue', 'resume'].includes(record.route)
         || record.route === 'steer' && !validId(record.expectedTurnId)) continue;
       const entry = { threadId: record.threadId, clientUserMessageId: record.clientUserMessageId, route: record.route,
         ...(record.route === 'steer' ? { expectedTurnId: record.expectedTurnId } : {}), phase: 'unknown', restored: true };
@@ -60,7 +60,7 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
 
   function observeItems(threadId, items) {
     const entry = pending.get(threadId);
-    if (entry && items?.some(item => item?.type === 'userMessage' && validId(item.id) && item.clientId === entry.clientUserMessageId)) accept(entry);
+    if (entry && entry.route !== 'resume' && items?.some(item => item?.type === 'userMessage' && validId(item.id) && item.clientId === entry.clientUserMessageId)) accept(entry);
   }
 
   async function reconcile(threadId, { restart = false } = {}) {
@@ -76,6 +76,7 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
     try {
       for (let count = 0; count < PAGE_BUDGET; count++) {
         const query = new URLSearchParams(entry.stage === 'queue' ? { limit: '5' } : { clientUserMessageId: entry.clientUserMessageId });
+        if (entry.route === 'resume') query.set('kind', 'resume');
         if (entry.cursor) query.set('cursor', entry.cursor);
         const result = await api(`/api/threads/${encodeURIComponent(threadId)}/${entry.stage === 'queue' ? 'queue' : 'submission'}?${query}`, { signal: controller.signal });
         if (!valid()) return;
@@ -85,7 +86,8 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
           accepted = result.data.some(item => validId(item?.id) && item.clientUserMessageId === entry.clientUserMessageId);
         } else {
           if (result?.clientUserMessageId !== entry.clientUserMessageId || !['accepted', 'unknown'].includes(result.status)
-            || result.status === 'accepted' && (!validId(result.match?.turnId) || !validId(result.match?.itemId))) throw new Error('发送记录不完整');
+            || result.status === 'accepted' && (!validId(result.match?.turnId)
+              || (entry.route === 'resume' ? result.match.kind !== 'resume' : !validId(result.match?.itemId)))) throw new Error('发送记录不完整');
           accepted = result.status === 'accepted';
         }
         if (accepted) { accept(entry); return; }

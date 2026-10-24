@@ -28,7 +28,7 @@ class Element {
 }
 
 function harness(saved = new Map()) {
-  const elements = new Map(), events = new Map(), calls = [], notices = [], turns = [];
+  const elements = new Map(), events = new Map(), calls = [], notices = [], turns = [], resumed = [];
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   const current = { threadId: 'thread', selectedId: 'thread', cwd: '/fixture', defaultCwd: '/fixture', turnId: 'running', connected: true,
     projects: [], threads: [], threadLists: new Map(), status: { connected: true }, sendHint: 'Enter 发送' };
@@ -50,9 +50,10 @@ function harness(saved = new Map()) {
   const showNotice = message => notices.push(message);
   navigation = context.createNavigation({ $, api, context: () => current, showNotice });
   actions = context.createSessionActions({ $, api, showNotice, context: () => ({ ...current, followUpQueueMode: navigation.followUpQueueMode() }),
+    onResumeQueue: async item => { resumed.push(item); },
     setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value), applyTurn: (id, result) => turns.push({ id, result }) });
   actions.syncContext();
-  return { $, saved, current, calls, notices, actions, navigation, turns,
+  return { $, saved, current, calls, notices, actions, navigation, turns, resumed,
     respond: value => { respond = value; }, storageEvent: () => events.get('storage')({ key: 'agents:preferences' }),
     choose(value) { $('submission-kind').value = value; $('submission-kind').listeners.get('change')(); },
   };
@@ -100,4 +101,27 @@ test('a compact deferred queue action keeps the native row and shows feedback wi
   assert.deepEqual(h.turns, []);
   assert.equal(h.$('queue-list').children[0].dataset.queueId, 'queued');
   assert.equal(h.calls.filter(call => call.options?.body).length, 1);
+});
+
+test('a stopped native queue shows Resume, retains the first input and obeys pending and service gates', async () => {
+  const h = harness(), first = { id: 'first', clientUserMessageId: 'client', input: [{ type: 'text', text: 'first' }] };
+  await tick(); h.current.turnId = undefined; h.current.latestTurnStatus = 'interrupted'; h.current.resumeSupported = true;
+  h.respond(() => ({ data: [first, { ...first, id: 'second' }], nextCursor: null }));
+  await h.actions.refreshQueue();
+  assert.equal(h.$('queue-paused').hidden, false);
+  assert.equal(h.$('queue-heading').hidden, true);
+  assert.equal(h.$('resume-queue').disabled, false);
+  h.current.submissionPending = true; h.actions.syncContext();
+  assert.equal(h.$('resume-queue').disabled, true);
+  await h.$('resume-queue').listeners.get('click')(); assert.equal(h.resumed.length, 0);
+  h.current.submissionPending = false; h.current.resumeSupported = false; h.actions.syncContext();
+  await h.$('resume-queue').listeners.get('click')(); assert.equal(h.resumed.length, 0);
+  h.current.resumeSupported = true; h.actions.syncContext();
+  await h.$('resume-queue').listeners.get('click')(); assert.equal(h.resumed[0], first);
+  h.current.turnId = 'continued'; h.actions.syncContext();
+  assert.equal(h.$('queue-paused').hidden, true);
+  h.current.turnId = undefined; h.current.latestTurnStatus = 'completed'; h.actions.syncContext();
+  assert.equal(h.$('queue-paused').hidden, true);
+  h.current.threadId = h.current.selectedId = 'other'; h.actions.syncContext(); await tick();
+  assert.equal(h.$('queue-paused').hidden, true, 'a different conversation does not inherit the stopped header');
 });

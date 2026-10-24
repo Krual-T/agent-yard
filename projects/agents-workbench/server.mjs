@@ -13,6 +13,7 @@ import { projectSkillsEntry, readSkillDocument, readSkillIcon, skillError } from
 import { projectPluginInventory, projectPluginCatalog, selectInstalledPlugin, selectCatalogPlugin, projectPluginDetail,
   projectPluginCatalogDetail, pluginWritePreflight, pluginWriteReceipt, readPluginIcon } from './lib/plugins.mjs';
 import { parseFileReferenceMessage } from './public/file-references.mjs';
+import { canResumeTurn, isRunning } from './public/state.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -192,6 +193,10 @@ export async function createWorkbench({
   const resumed = new Map();
   const settings = new Map();
   const operations = new Map();
+  // Empty continuations produce no userMessage to find by clientId. Keep the
+  // validated receipts so a lost HTTP response can be checked, even if another
+  // browser has since continued the same thread again. These contain only IDs.
+  const continuationReceipts = new Map();
   // These observations belong to one live connection; finished history is never replayed.
   const completionCandidates = new Map();
   const completionChildren = new Map();
@@ -309,7 +314,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -1119,13 +1124,18 @@ export async function createWorkbench({
     return result;
   }
 
-  async function submissionPage(id, clientUserMessageId, cursor) {
+  async function submissionPage(id, clientUserMessageId, cursor, continuation = false) {
     const socket = connection.socket;
     await readThread(id);
     const sameConnection = () => {
       if (!connection.connected || connection.socket !== socket) throw error('连接已变化，请重新核对发送结果。', 409);
     };
     sameConnection();
+    if (continuation) {
+      const turnId = continuationReceipts.get(id)?.get(clientUserMessageId);
+      return { clientUserMessageId, status: turnId ? 'accepted' : 'unknown',
+        ...(turnId ? { match: { kind: 'resume', turnId } } : {}), nextCursor: null };
+    }
     let page;
     try {
       page = await connection.request('thread/items/list', { threadId: id, limit: CONTENT_PAGE_LIMIT, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
@@ -1209,7 +1219,20 @@ export async function createWorkbench({
     if (!connection.connected || connection.socket !== socket) throw error('连接已变化，请刷新会话后再发送。', 409);
   }
 
-  async function startTurn(id, content, body, thread, { socket = connection.socket, afterInactive = false } = {}) {
+  async function latestIdleTurn(id, socket) {
+    const thread = await writableThread(id);
+    submissionConnection(socket);
+    if (thread.status?.type === 'active') throw error('任务已经在运行，请刷新会话。', 409);
+    const page = await connection.request('thread/turns/list', { threadId: id, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded' });
+    submissionConnection(socket);
+    if (!Array.isArray(page?.data)) throw error('最新回合读取不完整，请刷新会话。', 502);
+    if (cachedThread(id).archived || cachedThread(id).status?.type === 'active' || isRunning(page.data[0]?.status)) {
+      throw error('当前回合已变化，请刷新会话。', 409);
+    }
+    return page.data[0];
+  }
+
+  async function startTurn(id, content, body, thread, { socket = connection.socket, afterInactive = false, continuationTurnId } = {}) {
     const collaborationMode = await turnMode(id, body.mode, thread);
     await resume(id);
     submissionConnection(socket);
@@ -1223,21 +1246,30 @@ export async function createWorkbench({
       if (Object.hasOwn(current || {}, 'reasoningEffort')) collaborationMode.settings.reasoning_effort = current.reasoningEffort;
     }
     const previousSettings = settings.get(id);
+    if (continuationTurnId) {
+      const latest = await latestIdleTurn(id, socket);
+      if (latest?.id !== continuationTurnId || !canResumeTurn(latest)) throw error('可继续的任务已变化，请刷新会话。', 409);
+    }
     const version = metadataVersion;
     const result = await connection.request('turn/start', { threadId: id, input: content,
       ...(collaborationMode ? { collaborationMode } : {}),
+      ...(continuationTurnId ? { turnTrigger: 'resume_interrupted_task' } : {}),
       ...(resumed.get(id)?.appTools ? {} : {
         additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
       }),
       ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
     submissionReceipt('turns', result);
+    if (continuationTurnId) {
+      if (!continuationReceipts.has(id)) continuationReceipts.set(id, new Map());
+      continuationReceipts.get(id).set(body.clientUserMessageId, result.turn.id);
+    }
     try {
       if (collaborationMode && settings.get(id) === previousSettings) {
         settings.set(id, { ...previousSettings, collaborationMode: collaborationMode.mode });
       }
       unindexedThreads.delete(id);
       const previous = cachedThread(id);
-      const metadata = updateMetadata(id, { ...(previous.name === '新对话'
+      const metadata = updateMetadata(id, { ...(content.length && previous.name === '新对话'
         ? { name: body.text?.trim().replace(/\s+/g, ' ').slice(0, 48) || (body.files?.length ? '文件对话' : '图片对话') } : {}),
         updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false, version);
       if (threads.has(id)) save().catch(() => {});
@@ -1958,6 +1990,20 @@ export async function createWorkbench({
         });
         return json(201, result);
       }
+      const continuationMatch = /^\/api\/threads\/([^/]+)\/resume$/.exec(path);
+      if (continuationMatch && method === 'POST') {
+        const id = continuationMatch[1];
+        const body = actionBody(await readJson(request), ['turnId', 'clientUserMessageId', 'mode']);
+        messageId(body.turnId, true); messageId(body.clientUserMessageId, true);
+        if (body.mode != null && !['plan', 'default'].includes(body.mode)) throw error('对话模式无效。');
+        const result = await exclusive(id, async () => {
+          const socket = connection.socket;
+          const latest = await latestIdleTurn(id, socket);
+          if (latest?.id !== body.turnId || !canResumeTurn(latest)) throw error('可继续的任务已变化，请刷新会话。', 409);
+          return startTurn(id, [], body, cachedThread(id), { socket, continuationTurnId: body.turnId });
+        });
+        return json(200, { ...result, settings: settings.get(id) || {} });
+      }
       const queueMatch = /^\/api\/threads\/([^/]+)\/queue(?:\/([^/]+)(?:\/(steer))?)?$/.exec(path);
       if (queueMatch) {
         const [, id, queueId, queueAction] = queueMatch;
@@ -1968,17 +2014,22 @@ export async function createWorkbench({
           return json(200, await queuePage(id, url.searchParams.get('cursor'), limit == null ? CONTENT_PAGE_LIMIT : Number(limit)));
         }
         const operation = !queueId && method === 'POST' ? 'add' : queueId === 'reorder' && method === 'POST' ? 'reorder'
-          : queueId === 'start' && method === 'POST' ? 'start' : queueAction === 'steer' && method === 'POST' ? 'steer'
+          : queueId === 'start' && method === 'POST' ? 'start' : queueId === 'resume' && method === 'POST' ? 'resume'
+            : queueAction === 'steer' && method === 'POST' ? 'steer'
           : queueId && !queueAction && method === 'PATCH' ? 'update' : queueId && !queueAction && method === 'DELETE' ? 'delete' : null;
         if (operation) {
-          const body = operation === 'delete' ? {} : await readJson(request, operation === 'add' ? IMAGE_JSON_LIMIT : JSON_LIMIT);
+          const body = operation === 'delete' ? {} : await readJson(request, ['add', 'resume'].includes(operation) ? IMAGE_JSON_LIMIT : JSON_LIMIT);
           const fields = { add: ['text', 'images', 'files', 'clientUserMessageId'], update: ['text'], delete: [],
-            reorder: ['queuedSubmissionIds'], start: ['queuedSubmissionId'], steer: ['turnId'] };
+            reorder: ['queuedSubmissionIds'], start: ['queuedSubmissionId'], resume: ['queuedSubmissionId', 'clientUserMessageId', 'input'], steer: ['turnId'] };
           actionBody(body, fields[operation]);
           let content;
           if (operation === 'update') content = await input(body.text);
           if (operation === 'add') messageId(body.clientUserMessageId, true);
           if (operation === 'start' && body.queuedSubmissionId != null) messageId(body.queuedSubmissionId, true);
+          if (operation === 'resume') {
+            messageId(body.queuedSubmissionId, true); messageId(body.clientUserMessageId, true);
+            if (!Array.isArray(body.input) || !body.input.length) throw error('缺少原排队消息，请刷新队列。');
+          }
           if (operation === 'steer') messageId(body.turnId, true);
           if (operation === 'reorder' && (!Array.isArray(body.queuedSubmissionIds) || body.queuedSubmissionIds.length > 100 ||
               body.queuedSubmissionIds.some(id => typeof id !== 'string' || !id.trim() || id.length > 128) ||
@@ -1989,6 +2040,20 @@ export async function createWorkbench({
               if (operation === 'add') {
                 content = await input(body.text, body.images, body.files, thread.cwd);
                 return await enqueueInput(id, content, body.clientUserMessageId);
+              }
+              if (operation === 'resume') {
+                const socket = connection.socket;
+                await latestIdleTurn(id, socket);
+                const first = (await queuePage(id)).data[0];
+                if (first?.id !== body.queuedSubmissionId || first.clientUserMessageId !== body.clientUserMessageId
+                  || JSON.stringify(first.input) !== JSON.stringify(body.input)) throw error('队列首项已变化，请刷新队列。', 409);
+                await resume(id);
+                await latestIdleTurn(id, socket);
+                const current = (await queuePage(id)).data[0];
+                submissionConnection(socket);
+                if (JSON.stringify(current) !== JSON.stringify(first)) throw error('排队消息已在其他客户端更新，已保留队列。', 409);
+                if (cachedThread(id).archived || cachedThread(id).status?.type === 'active') throw error('当前回合已变化，请刷新会话。', 409);
+                return await startQueuedTurn(id, first.id, socket);
               }
               if (operation === 'update') {
                 const previous = await findQueuedSubmission(id, queueId);
@@ -2036,11 +2101,12 @@ export async function createWorkbench({
       const submission = /^\/api\/threads\/([^/]+)\/submission$/.exec(path);
       if (submission && method === 'GET') {
         const params = url.searchParams;
-        if ([...params.keys()].some(key => !['clientUserMessageId', 'cursor'].includes(key) || params.getAll(key).length !== 1)) throw error('发送核对参数无效。');
+        if ([...params.keys()].some(key => !['clientUserMessageId', 'cursor', 'kind'].includes(key) || params.getAll(key).length !== 1)
+          || params.has('kind') && (params.get('kind') !== 'resume' || params.has('cursor'))) throw error('发送核对参数无效。');
         const clientUserMessageId = messageId(params.get('clientUserMessageId'), true);
         const cursor = params.get('cursor');
         if (params.has('cursor') && (!cursor || cursor.length > 8192 || /[\x00-\x1f\x7f]/.test(cursor))) throw error('发送记录游标无效。');
-        return json(200, await submissionPage(submission[1], clientUserMessageId, cursor));
+        return json(200, await submissionPage(submission[1], clientUserMessageId, cursor, params.get('kind') === 'resume'));
       }
       const match = /^\/api\/threads\/([^/]+)(?:\/(turns|steer|interrupt|items|items\/([^/]+)\/output))?$/.exec(path);
       if (match) {
