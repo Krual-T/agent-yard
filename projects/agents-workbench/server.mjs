@@ -40,6 +40,11 @@ const supportedRequests = new Set([
 const metadataEvents = new Set(['thread/name/updated', 'thread/archived', 'thread/unarchived', 'thread/readState/changed', 'thread/status/changed']);
 
 function error(message, status = 400) { return new RpcError(message, { status }); }
+function pinnedOrder(keys, key, before) {
+  const order = keys.filter(value => value !== key), index = order.indexOf(before);
+  order.splice(index < 0 ? order.length : index, 0, key);
+  return order;
+}
 function limitedItem(item) {
   if (item?.type !== 'commandExecution' || typeof item.aggregatedOutput !== 'string') return item;
   const text = item.aggregatedOutput;
@@ -304,11 +309,11 @@ export async function createWorkbench({
     return task;
   }
 
-  function pinProject(path, pinned) {
+  function pinProject(path, pinned, beforePath) {
     const task = writes.catch(() => {}).then(async () => {
       if (!projects.has(path)) throw error('请先添加该项目。', 404);
-      if (pinnedProjects.has(path) === pinned) return sidebar();
-      const pins = new Set(pinnedProjects);
+      if (pinnedProjects.has(path) === pinned && (!pinned || beforePath === undefined)) return sidebar();
+      const pins = new Set(pinned && beforePath !== undefined ? pinnedOrder([...pinnedProjects], path, beforePath) : pinnedProjects);
       if (pinned) pins.add(path);
       else pins.delete(path);
       try { await writeSidebar(pinnedThreads, pins); }
@@ -328,7 +333,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -1062,11 +1067,12 @@ export async function createWorkbench({
     });
   }
 
-  async function pinThread(id, pinned) {
+  async function pinThread(id, pinned, beforeThreadId) {
     return exclusive(id, async () => {
       await knownThread(id);
       const task = writes.catch(() => {}).then(async () => {
-        const pins = new Map(pinnedThreads);
+        const pins = new Map(pinned && beforeThreadId !== undefined
+          ? pinnedOrder([...pinnedThreads.keys()], id, beforeThreadId).map(key => [key, cachedThread(key)]) : pinnedThreads);
         if (pinned) pins.set(id, cachedThread(id));
         else pins.delete(id);
         try { await writeSidebar(pins); }
@@ -2255,8 +2261,9 @@ export async function createWorkbench({
       if (path === '/api/projects/pin' && method === 'POST') {
         const body = await readJson(request);
         if (typeof body?.pinned !== 'boolean') throw error('项目置顶设置无效。');
+        if (body.beforePath !== undefined && body.beforePath !== null && (typeof body.beforePath !== 'string' || !isAbsolute(body.beforePath) || body.beforePath === body.path)) throw error('项目置顶位置无效。');
         const canonical = projects.has(body.path) ? body.path : await directoryPath(body.path);
-        return json(200, await pinProject(canonical, body.pinned));
+        return json(200, await pinProject(canonical, body.pinned, body.beforePath));
       }
       if (path === '/api/directories' && method === 'GET') {
         const canonical = await directoryPath(url.searchParams.get('path') || workspace);
@@ -2329,13 +2336,15 @@ export async function createWorkbench({
         const [, id, action] = metadataMatch;
         const body = await readJson(request);
         const key = { name: 'name', archive: 'archived', pin: 'pinned' }[action];
-        if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(field => field !== key) ||
+        if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(field => field !== key && !(action === 'pin' && field === 'beforeThreadId')) ||
             typeof body[key] !== (action === 'name' ? 'string' : 'boolean')) throw error('会话操作参数无效。');
+        if (action === 'pin' && body.beforeThreadId !== undefined && body.beforeThreadId !== null
+          && (typeof body.beforeThreadId !== 'string' || !body.beforeThreadId.trim() || body.beforeThreadId === id)) throw error('会话置顶位置无效。');
         if (action === 'name') {
           await renameTitle(id, { title: body.name });
           return json(200, { thread: cachedThread(id) });
         }
-        return json(200, { thread: action === 'archive' ? await archiveThread(id, body.archived) : await pinThread(id, body.pinned) });
+        return json(200, { thread: action === 'archive' ? await archiveThread(id, body.archived) : await pinThread(id, body.pinned, body.beforeThreadId) });
       }
       const forkMatch = /^\/api\/threads\/([^/]+)\/fork$/.exec(path);
       if (forkMatch && method === 'POST') {

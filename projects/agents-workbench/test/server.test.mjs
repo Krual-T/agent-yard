@@ -361,6 +361,46 @@ test('project pin failures retain the saved state and concurrent thread pins pre
   assert.equal((await readdir(h.dataDir)).some(name => name.endsWith('.tmp')), false);
 });
 
+test('project pin Undo restores the original neighbour while preserving concurrent additions and restart state', async t => {
+  const h = await fixture(t, { offline: true });
+  const [a, b, c, d] = ['A', 'B', 'C', 'D'].map(name => join(h.workspace, name));
+  for (const path of [a, b, c, d]) { await mkdir(path); await h.api('/api/projects', { method: 'POST', body: { path } }); }
+  const pin = (path, pinned, beforePath) => h.api('/api/projects/pin', { method: 'POST', body: { path, pinned, ...(beforePath !== undefined ? { beforePath } : {}) } });
+  for (const path of [a, b, c]) assert.equal((await pin(path, true)).status, 200);
+  await pin(b, false);
+  assert.ok((await Promise.all([pin(d, true), pin(b, true, c)])).every(result => result.status === 200));
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [a, b, c, d]);
+  await h.restart();
+  assert.equal((await h.api('/api/status')).value.sidebarHistorySupported, true);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [a, b, c, d]);
+  await pin(b, false); await pin(c, false); await pin(b, true, c);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [a, d, b], 'a removed neighbour falls back to the end');
+  await pin(b, true, a);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedProjects, [b, a, d]);
+  assert.equal(h.fake.messages.length, 0);
+});
+
+test('chat pin Undo restores order without overwriting concurrent chat and project pins', async t => {
+  const h = await fixture(t), chats = [];
+  for (let i = 0; i < 4; i++) chats.push(await h.create());
+  const [a, b, c, d] = chats.map(thread => thread.id);
+  const pin = (id, pinned, beforeThreadId) => h.api(`/api/threads/${id}/pin`, { method: 'POST', body: { pinned, ...(beforeThreadId !== undefined ? { beforeThreadId } : {}) } });
+  for (const id of [a, b, c]) assert.equal((await pin(id, true)).status, 200);
+  await pin(b, false); await h.api('/api/projects', { method: 'POST', body: { path: h.workspace } });
+  const results = await Promise.all([pin(d, true), pin(b, true, c), h.api('/api/projects/pin', { method: 'POST', body: { path: h.workspace, pinned: true } })]);
+  assert.ok(results.every(result => result.status === 200));
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedThreads.map(thread => thread.id), [a, b, c, d]);
+  await pin(d, true, b); await h.restart();
+  const sidebar = (await h.api('/api/sidebar')).value;
+  assert.deepEqual(sidebar.pinnedThreads.map(thread => thread.id), [a, d, b, c]);
+  assert.deepEqual(sidebar.pinnedProjects, [h.workspace]);
+  assert.equal(h.fake.messages.some(message => ['turn/start', 'turn/steer'].includes(message.method)), false);
+  for (const beforeThreadId of [12, '', a]) assert.equal((await pin(a, true, beforeThreadId)).status, 400);
+  for (const beforePath of [12, 'relative', h.workspace]) {
+    assert.equal((await h.api('/api/projects/pin', { method: 'POST', body: { path: h.workspace, pinned: true, beforePath } })).status, 400);
+  }
+});
+
 test('project pins validate input and require an explicitly registered project', async t => {
   const h = await fixture(t, { offline: true });
   for (const body of [null, {}, { path: h.workspace }, { path: h.workspace, pinned: 'true' }, { path: 'relative', pinned: true }]) {
