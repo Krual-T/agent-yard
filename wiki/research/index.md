@@ -23,6 +23,7 @@
 * [lifekernel-template-upstream](lifekernel-template-upstream/)
 * [linux-input-method-trends](linux-input-method-trends/)
 * [system-prompts](system-prompts/)
+* [testing](testing/)
 
 ## 文档
 
