@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；已修复消息编辑发送快捷键与手机短屏遮挡，继续完善日常对话体验
+description: 持续对齐 Codex App；已统一消息发送快捷键与触屏判断，继续完善日常对话体验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -143,6 +143,8 @@ sources:
 第四十四批修复手机导航关闭后的离屏焦点、打开后的背景交互及嵌套弹窗 Escape；导航内循环 Tab，关闭返回原入口，短屏幕将焦点滚入可见处。项目、会话与活动菜单、技能页面导航、尺寸切换和草稿保留均已实操，1,400项全量测试通过；另单独修正既有进程测试读取已退出进程时的 ESRCH 竞态。静态前端随 main 更新，正式网页 Node PID127363保持运行，入口为[手机 HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)。原版焦点组件的 REA 证据及桌面、390×844、320×380 验收见[手机导航焦点](../../projects/agents-workbench/PARITY.md#手机导航焦点)；Safari真机、VoiceOver、主屏幕和真实软键盘仍待验收。
 
 第四十五批让消息编辑沿用发送快捷键偏好，编辑中切换设置即时生效，智能模式按编辑正文判断；触屏 Enter 换行，组合输入不会误发。手机短屏为编辑正文和按钮保留高度，修复独立输入区遮挡；1,402项全量测试及桌面、390×844、320×380、320×300 Chromium 实操通过，独立草稿和刷新恢复正常。只更新静态前端，正式Node PID127363保持运行。原版静态证据、短屏修正经过及验收范围见[消息编辑发送规则与短屏布局](../../projects/agents-workbench/PARITY.md#消息编辑发送规则与短屏布局)；含Steer的编辑限制继续保留，Safari真机及真实软键盘仍待验收。
+
+第四十六批统一主输入框与消息编辑器的组合发送键：三种发送偏好均接受Ctrl/⌘+Enter，保留Shift、Alt和组合输入边界。触屏判断沿用原版，非Windows粗指针设备Enter换行，Windows遵循发送偏好。1,403项全量测试及桌面、390×844、320×380 Chromium实操通过，独立草稿保留，短屏正文与44px按钮可见；页面错误日志为空。仅更新静态前端，正式Node PID127363保持运行，HTTPS首页与后端连接正常。原版静态证据、隔离函数实验与浏览器验证分别记录在[发送快捷键与触屏判断](../../projects/agents-workbench/PARITY.md#发送快捷键与触屏判断)；含Steer的编辑门禁保持原样，Safari真机、Windows触屏硬件、主屏幕及真实软键盘仍待验收。
 
 下文的首页排序、首版人数和机器范围、调度及验收规则是 Jarvis 的建议，尚未逐项确认。2026-10-23 的三台示例 worker 用于展示执行中、空闲和等待回答，不代表已决定首版部署数量。
 

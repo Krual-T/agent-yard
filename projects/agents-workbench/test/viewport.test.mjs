@@ -82,6 +82,17 @@ test('desktop layout clears phone measurements; engines without VisualViewport u
   assert.equal(h.attributes.size, 0);
 });
 
+test('the native touch rule keeps Windows on its configured Enter behavior and gives coarse pointer phones a newline', () => {
+  for (const [platform, coarse, expected] of [
+    ['Win32', true, false], ['Win32', false, false],
+    ['iPhone', true, true], ['MacIntel', true, true], ['Linux armv8l', true, true],
+    ['MacIntel', false, false], ['Linux x86_64', false, false],
+  ]) {
+    const context = { navigator: { platform }, matchMedia: query => ({ matches: query === '(pointer:coarse)' && coarse }) };
+    assert.equal(vm.runInNewContext(source.replaceAll('export ', '') + '\nusesTouchInput()', context), expected, `${platform}, coarse=${coarse}`);
+  }
+});
+
 test('touch keyboards insert newlines while an explicit modified Enter can send', () => {
   const start = navigation.indexOf('    sendHint() {');
   const end = navigation.indexOf('    handleEvent(message)', start);
@@ -102,6 +113,17 @@ test('touch keyboards insert newlines while an explicit modified Enter can send'
   c.touch = false;
   c.preferences.sendShortcut = 'enter';
   assert.equal(Boolean(shortcuts.shouldSend(enter)), true);
+  for (const sendShortcut of ['enter', 'smart', 'mod-enter']) {
+    c.preferences.sendShortcut = sendShortcut;
+    for (const modifier of ['ctrlKey', 'metaKey']) {
+      const explicit = { ...enter, [modifier]: true };
+      for (const text of ['single line', 'two\nlines']) {
+        assert.equal(Boolean(shortcuts.shouldSend(explicit, text)), true, `${sendShortcut} accepts ${modifier} for plain text`);
+        assert.equal(Boolean(shortcuts.shouldSend({ ...explicit, shiftKey: true }, text)), false);
+        assert.equal(Boolean(shortcuts.shouldSend({ ...explicit, altKey: true }, text)), false);
+      }
+    }
+  }
   c.preferences.sendShortcut = 'smart';
   c.text = '第一行\n第二行';
   assert.equal(Boolean(shortcuts.shouldSend(enter)), false);

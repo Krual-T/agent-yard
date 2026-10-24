@@ -1,7 +1,7 @@
 // Keep this query in step with the responsive rules, including iPhone landscape.
 export const mobileQuery = '(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse)';
 export const isMobileLayout = () => matchMedia(mobileQuery).matches;
-export const usesTouchInput = () => matchMedia('(hover:none) and (pointer:coarse)').matches;
+export const usesTouchInput = () => !navigator.platform.startsWith('Win') && matchMedia('(pointer:coarse)').matches;
 
 export function followVisualViewport() {
   const root = document.documentElement;
