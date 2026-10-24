@@ -49,6 +49,15 @@ body,.main { background:var(--surface); color:var(--text) }
 .nav-action:hover kbd,.nav-action:focus-visible kbd { opacity:1 }
 .sidebar-heading { margin:23px 0 7px 10px; color:var(--muted); font-size:11px; min-height:28px }
 .sidebar-tools { gap:1px }
+#toggle-activity[aria-pressed="true"] { color:var(--text); background:var(--selected) }
+.sidebar-heading .nav-icon { width:16px; height:16px }
+.activity-section { margin-bottom:13px }
+.activity-section .thread-entry { padding-left:10px }
+.activity-section .section-label { padding-top:9px }
+.activity-empty,.activity-discovery { margin:0; padding:4px 10px 9px; color:var(--faint); font-size:11px; line-height:1.7 }
+.activity-discovery .thread-list-state { margin:0 }
+.activity-discovery .text-button { padding:4px 0; font-size:11px; text-align:left }
+.activity-more.text-button { margin:0 10px 12px; font-size:11px; padding:5px 0 }
 #thread-sort { width:83px; font-size:10px; padding:4px 0; color:var(--muted); border:0; background:transparent }
 .thread-list { padding-right:1px }
 .project-group { margin:0 0 13px }

@@ -13,7 +13,7 @@ function block(start, end) {
 const code = [
   block('  function metadata(', '  function renderSearch('),
   block('  async function search(', '  function openSearch('),
-  `function handleEvent(message) {${block("      if (message.method === 'workbench/thread-updated')", '      return false;')}return false;}`,
+  `function handleEvent(message) {${block("      if (message.method === 'workbench/thread-updated')", '      return false;\n    },')}return false;}`,
 ].join('\n');
 function deferred() {
   let resolve;

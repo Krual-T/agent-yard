@@ -580,6 +580,34 @@ test('refreshing the first page preserves loaded conversations and the next unre
   assert.equal(h.context.threadLists.get('/projects/A').nextCursor, null);
 });
 
+test('activity can restart an exhausted list boundary while preserving already loaded rows', async () => {
+  const h = harness();
+  h.context.respond = async () => ({ threads: [{ id: 'known', updatedAt: 10 }], nextCursor: null, readStatesAvailable: true });
+  await h.context.loadThreadList('');
+  h.context.respond = async () => ({ threads: [{ id: 'fresh', updatedAt: 20 }], nextCursor: 'new-boundary', readStatesAvailable: true });
+  assert.equal(await h.context.loadThreadList('', { restartBoundary: true }), true);
+  const list = h.context.threadLists.get('');
+  assert.equal(list.nextCursor, 'new-boundary');
+  assert.equal(list.readStatesAvailable, true);
+  assert.deepEqual(Array.from(list.threads, thread => thread.id), ['fresh', 'known']);
+  h.context.respond = async () => ({ threads: [], nextCursor: null, readStatesAvailable: false });
+  await h.context.loadThreadList('', { more: true });
+  assert.equal(list.readStatesAvailable, false, 'an empty page still carries the native map capability');
+});
+
+test('a native background status received during serialized HTTP replaces the older list status', async () => {
+  const h = harness(), held = deferred();
+  h.context.respond = () => held.promise;
+  const loading = h.context.loadThreadList('');
+  h.context.updateThreadMetadata({ id: 'background', name: 'Current', status: { type: 'active', activeFlags: ['waitingOnApproval'] } });
+  held.resolve({ threads: [{ id: 'background', name: 'Old', updatedAt: 20, status: { type: 'idle' }, recencyAt: 25 }], nextCursor: null, readStatesAvailable: true });
+  await loading;
+  assert.equal(h.entries()[0].status.type, 'active');
+  assert.equal(h.entries()[0].status.activeFlags[0], 'waitingOnApproval');
+  assert.equal(h.entries()[0].recencyAt, 25);
+  assert.equal(h.context.threadLists.get('').updates, undefined, 'the request-only capture is released');
+});
+
 function historySnapshot({ liveUpdates = false, type = 'active', name = 'History', turns = [], nextCursor = null } = {}) {
   return { thread: { id: 'history', name, cwd: '/projects/A', updatedAt: 1, status: { type } }, turns, liveUpdates, nextCursor };
 }

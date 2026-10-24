@@ -373,6 +373,69 @@ test('Codex history uses bounded metadata pages, exact cwd filtering, and opaque
   assert.equal((await readdir(h.dataDir)).includes('threads.json'), false, 'remote metadata is not persisted as local registration');
 });
 
+test('history metadata preserves native numeric recency in seconds without persisting runtime fields', async t => {
+  const h = await fixture(t);
+  const local = await h.create();
+  const before = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  const at = 1_900_000_000.125;
+  h.fake.threads.get(local.id).recencyAt = at;
+  for (const [id, recencyAt] of [['zero', 0], ['null', null], ['missing', undefined], ['text', 'PRIVATE_RECENCY']]) {
+    h.fake.threads.set(id, fixtureThread(id, h.workspace, { recencyAt }));
+  }
+  const listing = await h.api('/api/threads');
+  assert.equal(listing.status, 200);
+  assert.equal(listing.value.threads.find(thread => thread.id === local.id).recencyAt, at);
+  assert.equal(listing.value.threads.find(thread => thread.id === 'zero').recencyAt, 0);
+  for (const id of ['null', 'missing', 'text']) {
+    assert.equal(Object.hasOwn(listing.value.threads.find(thread => thread.id === id), 'recencyAt'), false, id);
+  }
+  assert.equal(h.fake.calls('thread/read').length, 0, 'projecting recency does not hydrate history');
+  assert.equal((await h.api(`/api/threads/${local.id}`)).value.thread.recencyAt, at);
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('native read-state availability belongs to each list page, including empty pages and offline cache', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const thread = fixtureThread('availability-row', h.workspace);
+  const receipt = { revision: 'available-page', firstUnread: { type: 'threadStart' } };
+  const scenarios = [
+    { label: 'missing', available: false },
+    { label: 'null', readStates: null, available: false },
+    { label: 'empty-map', readStates: {}, available: true },
+    { label: 'null-row', readStates: { [thread.id]: null }, available: true },
+    { label: 'receipt', readStates: { [thread.id]: receipt }, available: true },
+  ];
+  for (const empty of [false, true]) for (const scenario of scenarios) {
+    const page = { data: empty ? [] : [thread], nextCursor: null,
+      ...(Object.hasOwn(scenario, 'readStates') ? { readStates: scenario.readStates } : {}) };
+    h.fake.handlers.set('thread/list', () => page);
+    const result = await h.api('/api/threads');
+    assert.equal(result.status, 200);
+    assert.equal(result.value.readStatesAvailable, scenario.available, `${scenario.label}, empty=${empty}`);
+    if (!empty) {
+      const expected = scenario.readStates === null ? null : scenario.readStates?.[thread.id];
+      assert.deepEqual(result.value.threads[0].readState, expected, scenario.label);
+      assert.equal(Object.hasOwn(result.value.threads[0], 'readState'), expected !== undefined, scenario.label);
+    }
+  }
+  h.fake.handlers.set('thread/list', params => params.cursor
+    ? { data: [], nextCursor: null, readStates: null }
+    : { data: [thread], nextCursor: 'availability-next', readStates: { [thread.id]: receipt } });
+  assert.equal((await h.api('/api/threads')).value.readStatesAvailable, true);
+  const next = await h.api('/api/threads?cursor=availability-next');
+  assert.equal(next.value.readStatesAvailable, false, 'an earlier page or cached receipt cannot make an unavailable empty page available');
+  assert.deepEqual(next.value.threads, []);
+  const local = await h.create();
+  const stream = await h.events();
+  h.fake.disconnect();
+  await stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  const offline = await h.api('/api/threads');
+  assert.equal(offline.value.readStatesAvailable, false);
+  assert.deepEqual(offline.value.threads.map(thread => thread.id), [local.id]);
+  assert.equal((await h.api('/api/threads?cwd=' + encodeURIComponent(join(h.root, 'empty-cwd')))).value.readStatesAvailable, false);
+});
+
 test('the first history page merges local IDs with fresh upstream metadata and later pages stay separate', async t => {
   const h = await fixture(t);
   const local = await h.create();
@@ -1686,6 +1749,46 @@ test('discovered title and archive events synchronize metadata while unopened bo
   assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/turns/list').length, 0);
 });
 
+test('native status updates discovered unopened roots through metadata without exposing bodies, unknown IDs, or extra fields', async t => {
+  const h = await fixture(t, { reconnectDelay: 60_000 });
+  const owned = await h.create();
+  const history = fixtureThread('unopened-status', h.workspace);
+  const child = fixtureThread('status-child', h.workspace, { parentThreadId: history.id });
+  h.fake.threads.set(history.id, history);
+  h.fake.threads.set(child.id, child);
+  await h.api('/api/threads');
+  assert.equal((await h.api(`/api/threads/${history.id}/pin`, { method: 'POST', body: { pinned: true } })).status, 200);
+  const before = await readFile(join(h.dataDir, 'threads.json'), 'utf8');
+  const reads = h.fake.calls('thread/read').length;
+  const stream = await h.events();
+  for (const id of ['unknown-status', child.id]) {
+    h.fake.send({ method: 'thread/status/changed', params: { threadId: id,
+      status: { type: 'active', activeFlags: [] }, privateExtra: 'PRIVATE_UNDISCOVERED' } });
+  }
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: history.id, delta: 'PRIVATE_UNOPENED_BODY' } });
+  h.fake.send({ id: 'private-status-question', method: 'item/tool/requestUserInput',
+    params: { threadId: history.id, questions: [{ question: 'PRIVATE_UNOPENED_QUESTION' }] } });
+  h.fake.send({ method: 'thread/status/changed', params: { threadId: history.id,
+    status: { type: 'active', activeFlags: ['waitingOnApproval', 'PRIVATE_FLAG', 'waitingOnUserInput'], privateExtra: 'PRIVATE_STATUS' },
+    privateExtra: 'PRIVATE_PARAMS', delta: 'PRIVATE_DELTA', turn: { items: [agentItem('private-item', 'PRIVATE_TURN')] } } });
+  const changed = await stream.waitFor(event => event.method === 'thread/status/changed' && event.params.threadId === history.id);
+  const expected = { type: 'active', activeFlags: ['waitingOnApproval', 'waitingOnUserInput'] };
+  assert.deepEqual(changed.params, { threadId: history.id, status: expected });
+  assert.equal(Number.isSafeInteger(changed.seq), true);
+  h.fake.send({ method: 'thread/status/changed', params: { threadId: owned.id,
+    status: { type: 'idle', privateExtra: 'PRIVATE_OWNED_STATUS' }, privateExtra: 'PRIVATE_OWNED_PARAMS' } });
+  const observed = await stream.waitFor(event => event.method === 'thread/status/changed' && event.params.threadId === owned.id);
+  assert.deepEqual(observed.params, { threadId: owned.id, status: { type: 'idle' } });
+  assert.equal(stream.events.some(event => /PRIVATE_|private-status-question/.test(JSON.stringify(event))), false);
+  assert.equal(stream.events.some(event => ['unknown-status', child.id].includes(event.params.threadId)), false);
+  assert.equal(h.fake.calls('thread/read').length, reads, 'status discovery does not read or open a thread');
+  assert.equal(h.fake.calls('thread/turns/list').length + h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+  h.fake.disconnect();
+  await stream.waitFor(event => event.method === 'workbench/status' && !event.params.connected);
+  assert.deepEqual((await h.api('/api/sidebar')).value.pinnedThreads[0].status, expected, 'the pinned runtime metadata receives the same status');
+  assert.equal(await readFile(join(h.dataDir, 'threads.json'), 'utf8'), before);
+});
+
 test('concurrent pins persist atomically, and failed sidebar writes never publish a successful preference', async t => {
   const h = await fixture(t);
   const first = await h.create();
@@ -1813,6 +1916,43 @@ test('an old read cannot undo a newer title or pinned overlay, and metadata writ
   assert.equal(fresh.value.thread.name, 'Latest title');
   assert.equal(fresh.value.thread.pinned, true);
   assert.equal(h.fake.calls('thread/archive').length + h.fake.calls('turn/start').length + h.fake.calls('thread/resume').length, 0);
+});
+
+test('late native list and read snapshots preserve a newer status for a discovered root without freezing unrelated metadata', async t => {
+  for (const operation of ['list', 'read']) await t.test(operation, async t => {
+    const h = await fixture(t);
+    const history = fixtureThread(`status-race-${operation}`, h.workspace, { name: 'Before', recencyAt: 1_800_000_000 });
+    h.fake.threads.set(history.id, history);
+    await h.api('/api/threads');
+    const stream = await h.events();
+    const method = operation === 'list' ? 'thread/list' : 'thread/read';
+    const callCount = h.fake.calls(method).length;
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    t.after(() => release());
+    h.fake.handlers.set(method, async params => {
+      const receipt = structuredClone(h.fake.defaultResult(method, params));
+      const row = operation === 'list' ? receipt.data.find(thread => thread.id === history.id) : receipt.thread;
+      row.name = 'Fresh reply title';
+      row.recencyAt = 1_900_000_000;
+      await gate;
+      return receipt;
+    });
+    const pending = h.api(operation === 'list' ? '/api/threads' : `/api/threads/${history.id}`);
+    await h.fake.waitForCall(method, callCount + 1);
+    const expected = { type: 'active', activeFlags: ['waitingOnUserInput'] };
+    h.fake.send({ method: 'thread/status/changed', params: { threadId: history.id, status: expected } });
+    await stream.waitFor(event => event.method === 'thread/status/changed');
+    release();
+    const result = await pending;
+    assert.equal(result.status, 200);
+    const row = operation === 'list' ? result.value.threads.find(thread => thread.id === history.id) : result.value.thread;
+    assert.deepEqual(row.status, expected);
+    assert.equal(row.name, 'Fresh reply title');
+    assert.equal(row.recencyAt, 1_900_000_000);
+    assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+    if (operation === 'list') assert.equal(h.fake.calls('thread/read').length + h.fake.calls('thread/turns/list').length, 0);
+  });
 });
 
 async function completionFixture(t, options) {

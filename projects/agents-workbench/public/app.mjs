@@ -233,7 +233,7 @@ function rebuildThreads() {
   renderThreads();
 }
 
-async function loadThreadList(cwd = '', { more = false } = {}) {
+async function loadThreadList(cwd = '', { more = false, restartBoundary = false } = {}) {
   if (!threadScopes().includes(cwd)) return;
   let list = threadLists.get(cwd);
   if (!list) { list = { threads: [], nextCursor: null, loaded: false, loading: false, error: '', version: 0 }; threadLists.set(cwd, list); }
@@ -241,6 +241,7 @@ async function loadThreadList(cwd = '', { more = false } = {}) {
   const cursor = more ? list.nextCursor : null;
   const version = ++list.version;
   const generation = notifications?.generation();
+  const updates = new Map(); list.updates = updates;
   list.loading = true;
   list.error = '';
   renderThreads();
@@ -248,17 +249,22 @@ async function loadThreadList(cwd = '', { more = false } = {}) {
     const query = new URLSearchParams({ ...(cwd ? { cwd } : {}), ...(cursor ? { cursor } : {}), ...(navigation ? { sort: navigation.sortKey() } : {}) });
     const result = await api(`/api/threads${query.size ? `?${query}` : ''}`);
     if (threadLists.get(cwd) !== list || list.version !== version || generation !== notifications?.generation()) return;
-    list.threads = mergeThreadMetadata(list.threads, (result.threads || []).map(thread => mergeReadStateMetadata(threads.find(item => item.id === thread.id), thread)));
+    list.threads = mergeThreadMetadata(list.threads, (result.threads || []).map(thread => mergeReadStateMetadata(
+      threads.find(item => item.id === thread.id), mergeReadStateMetadata(thread, updates.get(thread.id)))));
     list.error = typeof result.error === 'string' ? result.error : result.error?.message || '';
+    list.readStatesAvailable = result.readStatesAvailable === true;
     if (!list.error) {
-      if (more || !list.loaded) list.nextCursor = result.nextCursor || null;
+      if (more || !list.loaded || restartBoundary) list.nextCursor = result.nextCursor || null;
       list.loaded = true;
     }
     rebuildThreads();
+    return !list.error;
   } catch (error) {
-    if (threadLists.get(cwd) !== list || list.version !== version) return;
+    if (threadLists.get(cwd) !== list || list.version !== version || generation !== notifications?.generation()) return;
     list.error = error.message;
+    return false;
   } finally {
+    if (list.updates === updates) delete list.updates;
     if (threadLists.get(cwd) === list && list.version === version) { list.loading = false; renderThreads(); }
   }
 }
@@ -1445,7 +1451,10 @@ $('directory-add').addEventListener('click', addProject);
 $('directory-close').addEventListener('click', () => $('directory-dialog').close());
 $('directory-cancel').addEventListener('click', () => $('directory-dialog').close());
 $('directory-dialog').addEventListener('close', () => directoryController?.abort());
-$('refresh-threads').addEventListener('click', () => Promise.allSettled([refreshThreads(), refreshProjects(), readCurrent()]));
+$('refresh-threads').addEventListener('click', () => {
+  const activity = navigation?.restartActivityScan();
+  return Promise.allSettled([activity ? null : refreshThreads(), refreshProjects(), readCurrent()]);
+});
 $('reconnect').addEventListener('click', async () => {
   $('reconnect').disabled = true;
   try { updateStatus(await api('/api/connect', { body: {} })); await resync(); }
@@ -1490,6 +1499,7 @@ function updateThreadMetadata(thread) {
   if (!thread?.id) return;
   const previous = threads.find(item => item.id === thread.id);
   for (const list of threadLists.values()) {
+    if (list.updates) list.updates.set(thread.id, mergeReadStateMetadata(list.updates.get(thread.id), thread));
     list.threads = thread.archived ? list.threads.filter(item => item.id !== thread.id) : list.threads.map(item => item.id === thread.id ? mergeReadStateMetadata(item, thread) : item);
     if (thread.archived) { list.version++; list.loading = false; }
   }
@@ -1546,7 +1556,7 @@ readStateController = createReadState({
   onError: (error, { operation }) => showNotice(`${operation === 'read' ? '标为已读' : '标为未读'}未确认：${error.message}。请核对同步后的状态，再次操作。`),
 });
 navigation.renderNotificationSettings();
-const contextChanged = () => { notifications.contextChanged(); syncReadStateContext(); };
+const contextChanged = () => { notifications.contextChanged(); syncReadStateContext(); navigation.syncActivityContext(); };
 const notificationContextObserver = new MutationObserver(contextChanged);
 for (const dialog of document.querySelectorAll('dialog')) notificationContextObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] });
 notificationContextObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });

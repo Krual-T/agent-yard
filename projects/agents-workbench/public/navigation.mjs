@@ -1,5 +1,6 @@
 import { groupThreads, mergeReadStateMetadata } from './state.mjs';
 import { isReadState } from './read-state.mjs';
+import { createActivitySnapshot, reconcileActivitySnapshot, clearReadActivity, expandActivitySnapshot, selectActivitySections } from './activity-view.mjs';
 
 const paths = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
@@ -15,6 +16,9 @@ const paths = {
   unread: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>',
   restore: '<path d="M3 10a9 9 0 1 1 1 8M3 4v6h6M12 7v5l3 2"/>',
   link: '<path d="m9 15 6-6M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(2 0) scale(.9)"/>',
+  activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  clear: '<path d="m4 12 8-8 8 8-8 8H8ZM8 16l8-8M12 20h9"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
 };
 
 function icon(name) {
@@ -48,6 +52,9 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   let searchUpdates = null;
   let sidebarUpdates = null;
   let sidebarVersion = 0;
+  let activitySnapshot = null;
+  let activityScan = null;
+  let activityDayTimer = null;
   let renameTarget;
   let archiveTarget;
   let menuAnchor;
@@ -111,7 +118,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   function choose(thread) {
-    closeMenu();
+    closeMenu(); closeActivityOptions();
     $('search-dialog').close();
     $('settings-dialog').close();
     updateThread(thread);
@@ -179,7 +186,173 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     return container;
   }
 
+  function activityInput() {
+    return { threads: context().threads, pinnedThreads, pendingRequests: context().notifications?.pendingFor() || [],
+      showPriority: preferences.activity?.showPriority !== false, showPinned: preferences.activity?.showPinned === true };
+  }
+
+  function activityVisible() {
+    return !document.hidden && !document.querySelector('dialog[open]')
+      && (innerWidth <= 700 ? document.body.classList.contains('menu-open') : !document.body.classList.contains('sidebar-collapsed'));
+  }
+
+  function restartActivityScan() {
+    if (!activitySnapshot) return false;
+    activityScan = null; renderThreads();
+    return true;
+  }
+
+  function syncActivityContext() {
+    if (!activitySnapshot || !activityVisible()) {
+      closeActivityOptions(); closeMenu();
+      clearTimeout(activityDayTimer); activityDayTimer = null;
+      return;
+    }
+    const current = context();
+    const generation = current.notifications?.generation();
+    if (!activityScan || activityScan.generation !== generation) activityScan = { generation, restart: true, running: false, stopped: null };
+    if (!activityDayTimer) {
+      const next = new Date(); next.setHours(24, 0, 0, 0);
+      activityDayTimer = setTimeout(() => { activityDayTimer = null; renderThreads(); }, next.getTime() - Date.now() + 30);
+    }
+    const scan = activityScan;
+    const list = current.threadLists.get('');
+    if (!current.status.connected || current.streamConnected === false || scan.running || scan.stopped || list?.loading
+      || !scan.restart && list?.loaded && !list.nextCursor) return;
+    scan.running = true;
+    Promise.resolve().then(() => {
+      if (!activitySnapshot || activityScan !== scan || !activityVisible()) return;
+      const restart = scan.restart || !context().threadLists.get('')?.loaded;
+      return context().loadThreadList('', { more: !restart, restartBoundary: restart });
+    }).then(accepted => {
+      if (!activitySnapshot || activityScan !== scan || scan.generation !== context().notifications?.generation() || accepted === undefined) return;
+      const latest = context().threadLists.get('');
+      if (!accepted || latest?.error) scan.stopped = 'error';
+      else if (latest?.readStatesAvailable !== true) { scan.stopped = 'unavailable'; scan.restart = true; }
+      else scan.restart = false;
+    }).catch(() => { if (activityScan === scan) scan.stopped = 'error'; })
+      .finally(() => { if (activitySnapshot && activityScan === scan) { scan.running = false; renderThreads(); } });
+  }
+
+  function renderActivityHeader(hasReadPriority = false) {
+    const active = Boolean(activitySnapshot);
+    $('sidebar-list-title').textContent = active ? '活动' : '对话';
+    $('thread-list').setAttribute('aria-label', active ? '对话活动' : '项目和会话');
+    $('toggle-activity').setAttribute('aria-pressed', String(active));
+    $('toggle-activity').title = active ? '关闭活动视图' : '查看活动';
+    $('toggle-activity').setAttribute('aria-label', $('toggle-activity').title);
+    $('thread-sort').hidden = active;
+    $('add-project').hidden = active;
+    $('activity-options').hidden = !active;
+    $('clear-read-activity').hidden = !active || !hasReadPriority;
+  }
+
+  function renderActivity() {
+    const input = activityInput();
+    activitySnapshot = reconcileActivitySnapshot(activitySnapshot, input);
+    const view = selectActivitySections(activitySnapshot, input);
+    renderActivityHeader(view.hasReadPriority);
+    const fragment = document.createDocumentFragment();
+    const current = context(), list = current.threadLists.get('');
+    const incomplete = !activityScan || activityScan.restart || !list?.loaded || Boolean(list.nextCursor);
+    const unavailable = activityScan?.stopped === 'unavailable' || list?.readStatesAvailable === false;
+    if (incomplete || activityScan?.stopped || list?.error || unavailable) {
+      const status = node('div', 'activity-discovery');
+      status.id = 'activity-discovery';
+      const offline = !current.status.connected || current.streamConnected === false;
+      const message = offline ? '连接 Codex 后继续检查未读聊天。'
+        : unavailable ? '部分未读聊天暂时不可用'
+          : activityScan?.stopped === 'error' || list?.error ? '检查未读聊天失败，请重试。'
+            : activityVisible() ? '正在检查未读聊天…' : '未读检查已暂停';
+      const text = node('p', 'thread-list-state', message); text.setAttribute('role', 'status');
+      if (list?.error) text.title = list.error;
+      status.append(text);
+      if (activityScan?.stopped || list?.error || unavailable || !activityVisible() || offline) {
+        const retry = node('button', 'text-button', activityScan?.stopped || list?.error || unavailable ? '重试检查' : '继续检查未读聊天');
+        retry.id = 'activity-retry'; retry.type = 'button'; retry.disabled = offline;
+        retry.addEventListener('click', () => {
+          if (activityScan) { activityScan.stopped = null; if (!context().threadLists.get('')?.nextCursor) activityScan.restart = true; }
+          renderThreads();
+        });
+        status.append(retry);
+      }
+      fragment.append(status);
+    }
+    for (const section of view.sections) {
+      const group = node('section', 'activity-section');
+      group.dataset.activitySection = section.kind;
+      if (section.kind === 'recent') group.dataset.dayStart = String(section.dayStart);
+      const label = section.kind === 'priority' ? '优先级' : section.kind === 'pinned' ? '已置顶'
+        : section.relativeDay === 'today' ? '今天' : section.relativeDay === 'yesterday' ? '昨天'
+          : new Date(section.dayStart).toLocaleDateString('zh-CN', { weekday: 'long' });
+      group.append(node('h2', 'section-label', label));
+      for (const thread of section.items) group.append(row(thread));
+      if (!section.items.length && section.kind === 'priority') group.append(node('p', 'activity-empty', '暂无需要关注的内容'));
+      fragment.append(group);
+    }
+    if (!view.totalCount && input.showPriority === false) fragment.append(node('p', 'activity-empty', '暂无近期对话'));
+    if (view.hasMoreKnown) {
+      const more = node('button', 'text-button activity-more', '显示更多');
+      more.id = 'activity-more'; more.type = 'button';
+      more.addEventListener('click', () => { activitySnapshot = expandActivitySnapshot(activitySnapshot); renderThreads(); $('activity-more')?.focus(); });
+      fragment.append(more);
+    }
+    const scrollTop = $('thread-list').scrollTop;
+    $('thread-list').replaceChildren(fragment);
+    $('thread-list').scrollTop = scrollTop;
+    $('thread-menu').hidden = !current.selectedId;
+    syncActivityContext();
+  }
+
+  function toggleActivity() {
+    closeMenu(); closeActivityOptions();
+    activitySnapshot = activitySnapshot ? null : createActivitySnapshot(activityInput());
+    activityScan = null;
+    clearTimeout(activityDayTimer); activityDayTimer = null;
+    $('thread-list').scrollTop = 0;
+    renderThreads();
+  }
+
+  function closeActivityOptions(restoreFocus = false) {
+    const menu = $('activity-options-menu');
+    if (menu.matches(':popover-open')) menu.hidePopover();
+    menu.hidden = true;
+    $('activity-options').setAttribute('aria-expanded', 'false');
+    if (restoreFocus) $('activity-options').focus();
+  }
+
+  function openActivityOptions() {
+    closeMenu();
+    if (!$('activity-options-menu').hidden) { closeActivityOptions(true); return; }
+    const menu = $('activity-options-menu');
+    menu.replaceChildren();
+    const input = activityInput();
+    for (const [key, label] of [['showPriority', '优先事项部分'], ['showPinned', '已置顶']]) {
+      const button = node('button', 'conversation-menu-item');
+      button.type = 'button'; button.setAttribute('role', 'menuitemcheckbox'); button.setAttribute('aria-checked', String(input[key]));
+      const mark = icon('check'); mark.style.visibility = input[key] ? 'visible' : 'hidden';
+      button.append(mark, node('span', '', label));
+      button.addEventListener('click', () => {
+        preferences.activity = { ...(preferences.activity || {}), [key]: !input[key] };
+        savePreferences(); closeActivityOptions(true); renderThreads();
+      });
+      menu.append(button);
+    }
+    menu.append(node('hr'));
+    const reset = node('button', 'conversation-menu-item', '恢复默认设置'); reset.type = 'button'; reset.setAttribute('role', 'menuitem');
+    reset.addEventListener('click', () => { delete preferences.activity; savePreferences(); closeActivityOptions(true); renderThreads(); });
+    menu.append(reset);
+    menu.hidden = false; menu.showPopover();
+    $('activity-options').setAttribute('aria-expanded', 'true');
+    const bounds = $('activity-options').getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, bounds.right - menu.offsetWidth))}px`;
+    menu.style.top = `${Math.max(8, Math.min(innerHeight - menu.offsetHeight - 8, bounds.bottom + 5))}px`;
+    menu.querySelector('button')?.focus();
+  }
+
   function renderThreads() {
+    if (activitySnapshot) { renderActivity(); return; }
+    renderActivityHeader();
     const current = context();
     const all = current.threads.filter(thread => !thread.archived);
     const known = new Set(current.threads.map(thread => thread.id));
@@ -256,7 +429,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   function openMenu(thread, anchor) {
-    closeMenu(); menuAnchor = anchor;
+    closeActivityOptions(); closeMenu(); menuAnchor = anchor;
     const menu = $('conversation-menu');
     (anchor.closest('dialog[open]') || document.body).append(menu);
     menu.replaceChildren();
@@ -424,7 +597,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   function openSearch(archived = false) {
-    closeMenu(); $('settings-dialog').close();
+    closeMenu(); closeActivityOptions(); $('settings-dialog').close();
     $('search-title').textContent = archived ? '已归档的对话' : '搜索对话';
     $('thread-search').value = ''; $('search-archived').checked = archived;
     if (!$('search-dialog').open) $('search-dialog').showModal();
@@ -445,7 +618,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     }
   }
 
-  function openSettings(tab = 'general') { closeMenu(); settingsTab(tab); $('settings-dialog').showModal(); }
+  function openSettings(tab = 'general') { closeMenu(); closeActivityOptions(); settingsTab(tab); $('settings-dialog').showModal(); }
   function setSort(value) { preferences.sort = value; savePreferences(); applyPreferences(); refreshThreads(); }
   function collapseSidebar(value) { preferences.sidebarCollapsed = value; savePreferences(); applyPreferences(); }
 
@@ -486,6 +659,11 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   });
   $('enable-notifications').addEventListener('click', () => context().notifications?.requestPermission());
   $('thread-sort').addEventListener('change', () => setSort($('thread-sort').value));
+  $('toggle-activity').append(icon('activity'));
+  $('clear-read-activity').append(icon('clear'));
+  $('toggle-activity').addEventListener('click', toggleActivity);
+  $('clear-read-activity').addEventListener('click', () => { activitySnapshot = clearReadActivity(activitySnapshot, activityInput()); renderThreads(); });
+  $('activity-options').addEventListener('click', openActivityOptions);
   $('default-sort').addEventListener('change', () => setSort($('default-sort').value));
   $('settings-reconnect').addEventListener('click', async () => { $('settings-reconnect').disabled = true; try { await reconnect(); settingsTab('connection'); } finally { $('settings-reconnect').disabled = false; } });
   $('toggle-sidebar').addEventListener('click', () => collapseSidebar(true));
@@ -519,9 +697,21 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   });
   media.addEventListener('change', applyPreferences);
   window.addEventListener('storage', event => { if (event.key === 'agents:preferences') { preferences = readPreferences(); applyPreferences(); renderThreads(); context().updateControls(); } });
-  document.addEventListener('pointerdown', event => { if (!$('conversation-menu').contains(event.target) && event.target !== menuAnchor && !menuAnchor?.contains(event.target)) closeMenu(); });
-  window.addEventListener('resize', () => closeMenu());
-  $('thread-list').addEventListener('scroll', () => closeMenu(), { passive: true });
+  document.addEventListener('pointerdown', event => {
+    if (!$('conversation-menu').contains(event.target) && event.target !== menuAnchor && !menuAnchor?.contains(event.target)) closeMenu();
+    if (!$('activity-options-menu').contains(event.target) && !$('activity-options').contains(event.target)) closeActivityOptions();
+  });
+  window.addEventListener('resize', () => { closeMenu(); closeActivityOptions(); syncActivityContext(); });
+  $('thread-list').addEventListener('scroll', () => { closeMenu(); closeActivityOptions(); }, { passive: true });
+  $('activity-options-menu').addEventListener('keydown', event => {
+    const buttons = [...$('activity-options-menu').querySelectorAll('button')];
+    const index = buttons.indexOf(document.activeElement);
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus();
+    }
+    if (event.key === 'Tab' || event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeActivityOptions(true); }
+  });
   $('conversation-menu').addEventListener('keydown', event => {
     const buttons = [...$('conversation-menu').querySelectorAll('button:not(:disabled)')];
     const index = buttons.indexOf(document.activeElement);
@@ -533,6 +723,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   });
   window.addEventListener('keydown', event => {
     if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape' && !$('activity-options-menu').hidden) { event.preventDefault(); event.stopImmediatePropagation(); closeActivityOptions(true); return; }
     if (event.key === 'Escape' && !$('conversation-menu').hidden) { event.preventDefault(); event.stopImmediatePropagation(); closeMenu(true); return; }
     if (!(event.metaKey || event.ctrlKey)) return;
     const key = event.key.toLowerCase();
@@ -544,7 +735,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     if (key === 'k' || event.shiftKey && key === 'p') { event.preventDefault(); openCommands?.('root'); }
     else if (key === 'p') { event.preventDefault(); openCommands?.('files'); }
     else if (key === ',') { event.preventDefault(); if (!$('settings-dialog').open) openSettings(); }
-    else if (key === 'n') { event.preventDefault(); selectProject(context().selectedProject || context().defaultCwd); }
+    else if (key === 'n') { event.preventDefault(); closeActivityOptions(); selectProject(context().selectedProject || context().defaultCwd); }
     else if (key === 'b') { event.preventDefault(); if (innerWidth > 700) collapseSidebar(!preferences.sidebarCollapsed); else $('open-menu').click(); }
     else if (key === 'r' && event.altKey) { const current = context(); if (current.state?.thread) { event.preventDefault(); openRename(current.state.thread); } }
   });
@@ -553,9 +744,12 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   applyPreferences();
 
   return {
-    renderThreads, refreshSidebar, sortKey, closeMenu, openSearch, openSettings, openRename, openArchive, copyLink, togglePin,
+    renderThreads, refreshSidebar, sortKey, closeMenu, openSearch, openSettings, openRename, openArchive, copyLink, togglePin, syncActivityContext, restartActivityScan,
     notificationPreferences, renderNotificationSettings,
-    resetReadStateCursors() { for (const thread of [...pinnedThreads, ...searchThreads]) delete thread.readStateEventCursor; },
+    resetReadStateCursors() {
+      for (const thread of [...pinnedThreads, ...searchThreads, ...(activitySnapshot?.priorityItems.map(item => item.thread) || [])]) delete thread.readStateEventCursor;
+      activityScan = null;
+    },
     updateReadState(thread) { metadata(thread); },
     chooseThread: choose,
     isPinned: thread => Boolean(thread.pinned || pinnedThreads.some(item => item.id === thread.id)),
@@ -565,6 +759,10 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     shouldSend(event) { const modified = preferences.sendShortcut === 'mod-enter' || preferences.sendShortcut === 'smart' && $('prompt').value.includes('\n'); return event.key === 'Enter' && !event.shiftKey && !event.altKey && (modified ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey); },
     handleEvent(message) {
       if (message.method === 'workbench/thread-updated') { metadata(message.params?.thread); return true; }
+      if (message.method === 'thread/status/changed' && message.params?.threadId) {
+        metadata({ id: message.params.threadId, status: message.params.status });
+        return false;
+      }
       if (message.method === 'workbench/sidebar') {
         sidebarVersion++; sidebarUpdates = null;
         pinnedThreads = (message.params?.pinnedThreads || []).map(thread => mergeReadStateMetadata(pinnedThreads.find(item => item.id === thread.id), thread));

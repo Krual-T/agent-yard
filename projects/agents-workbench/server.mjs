@@ -26,7 +26,7 @@ const interactiveSources = ['cli', 'vscode', 'exec', 'appServer', 'unknown'];
 const supportedRequests = new Set([
   'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/tool/requestUserInput',
 ]);
-const metadataEvents = new Set(['thread/name/updated', 'thread/archived', 'thread/unarchived', 'thread/readState/changed']);
+const metadataEvents = new Set(['thread/name/updated', 'thread/archived', 'thread/unarchived', 'thread/readState/changed', 'thread/status/changed']);
 
 function error(message, status = 400) { return new RpcError(message, { status }); }
 function limitedItem(item) {
@@ -39,6 +39,7 @@ function threadMetadata(thread) {
   const preview = typeof thread.preview === 'string' ? thread.preview.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
   return { id: thread.id, name: thread.name?.trim() || preview || '新对话', cwd: thread.cwd,
     createdAt: thread.createdAt ?? Math.floor(Date.now() / 1000), updatedAt: thread.updatedAt ?? Math.floor(Date.now() / 1000),
+    ...(typeof thread.recencyAt === 'number' && Number.isFinite(thread.recencyAt) ? { recencyAt: thread.recencyAt } : {}),
     archived: thread.archived === true,
     ...(thread.status ? { status: thread.status } : {}) };
 }
@@ -551,6 +552,15 @@ export async function createWorkbench({
       publish(method, { threadId, readState: params.readState }, seq);
       return;
     }
+    if (method === 'thread/status/changed') {
+      const type = params.status?.type;
+      if (!['notLoaded', 'idle', 'active', 'systemError'].includes(type)) return;
+      const status = { type, ...(type === 'active' ? { activeFlags: (Array.isArray(params.status.activeFlags) ? params.status.activeFlags : [])
+        .filter(flag => ['waitingOnApproval', 'waitingOnUserInput'].includes(flag)) } : {}) };
+      updateMetadata(threadId, { status }, false);
+      publish(method, { threadId, status }, seq);
+      return;
+    }
     if (metadataEvents.has(method)) {
       if (method !== 'thread/name/updated') {
         resumed.delete(threadId);
@@ -569,9 +579,6 @@ export async function createWorkbench({
     if (method === 'thread/closed') {
       resumed.delete(threadId);
       settings.delete(threadId);
-    }
-    if (method === 'thread/status/changed') {
-      updateMetadata(threadId, { status: params.status }, false);
     }
     if (method === 'thread/settings/updated') {
       const updated = params.threadSettings;
@@ -979,7 +986,7 @@ export async function createWorkbench({
     const matches = thread => inScope(thread) && (!search || thread.name.includes(search));
     const compare = (a, b) => b[sort === 'created_at' ? 'createdAt' : 'updatedAt'] - a[sort === 'created_at' ? 'createdAt' : 'updatedAt'];
     const local = cursor ? [] : [...threads.values()].filter(matches);
-    const offline = () => ({ threads: local.sort(compare), nextCursor: null,
+    const offline = () => ({ threads: local.sort(compare), nextCursor: null, readStatesAvailable: false,
       error: '尚未连接运行中的 Codex，暂时只能显示工作台登记的会话。' });
     if (!connection.connected) {
       if (!cursor) return offline();
@@ -1011,7 +1018,8 @@ export async function createWorkbench({
       if (inScope(metadata)) merged.set(thread.id, metadata);
       else merged.delete(thread.id);
     }
-    return { threads: [...merged.values()].sort(compare), nextCursor: page.nextCursor };
+    return { threads: [...merged.values()].sort(compare), nextCursor: page.nextCursor,
+      readStatesAvailable: page.readStates !== null && typeof page.readStates === 'object' && !Array.isArray(page.readStates) };
   }
 
   async function itemPage(id, turnId, cursor) {
