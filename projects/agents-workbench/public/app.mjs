@@ -4,7 +4,7 @@ import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
 import { createAttachments } from './attachments.mjs';
-import { createFileReferences } from './file-references.mjs';
+import { createFileReferences, serializeFileReferenceMessage } from './file-references.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { createTerminalPanel } from './terminal.mjs';
@@ -60,6 +60,7 @@ let directoryController;
 let directoryLoading = false;
 let addingProject = false;
 const turnNodes = new Map();
+const goalMessageNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
 const threadLists = new Map();
@@ -1076,7 +1077,23 @@ function render() {
     renderTurn(display.turns.get(id), view);
     position++;
   }
-  $('welcome').hidden = Boolean(selectedId && (loading || ids.length));
+  const goalMessages = goalControl?.messages(display?.id).filter(message => message.afterTurnId ? visible.has(message.afterTurnId) : !display.nextCursor && (!ids.length || ids[0] === display.order[0])) || [];
+  for (const [message, element] of goalMessageNodes) if (!goalMessages.includes(message)) { element.remove(); goalMessageNodes.delete(message); }
+  const goalAnchors = new Map();
+  for (const message of goalMessages) {
+    let element = goalMessageNodes.get(message);
+    if (!element) {
+      element = node('section', 'turn goal-submission');
+      const article = node('article', 'message user'); article.setAttribute('aria-label', '你的目标');
+      const content = node('div', 'message-user-content', message.text);
+      const actions = createMessageActions({ role: 'user', showNotice }); actions.update(message.text);
+      article.append(content, actions.element); element.append(article); goalMessageNodes.set(message, element);
+    }
+    const anchor = goalAnchors.get(message.afterTurnId) || turnNodes.get(message.afterTurnId)?.element;
+    $('conversation').insertBefore(element, anchor ? anchor.nextSibling : $('conversation').firstChild);
+    goalAnchors.set(message.afterTurnId, element);
+  }
+  $('welcome').hidden = Boolean(selectedId && (loading || ids.length || goalMessages.length));
   const earlierBusy = pageBusy && historyDirection === 'desc', newerBusy = pageBusy && historyDirection === 'asc';
   $('history-controls').hidden = !display || !(earlierBusy || historyErrors.desc);
   $('history-loading').hidden = !earlierBusy;
@@ -1667,19 +1684,28 @@ async function send(event) {
   const goalDraft = goalControl?.submission(text);
   if (goalDraft) {
     if (status.goalManagementSupported !== true) { showNotice('更新工作台服务后可设置目标，草稿已保留。'); return; }
-    if (imageSnapshot?.items.length || fileSnapshot?.items.length || editing) { showNotice('目标暂支持文字，请保留或移除附件、结束队列编辑后再设置。'); return; }
-    if (!goalDraft.objective) {
+    const hasAttachments = Boolean(imageSnapshot?.items.length || fileSnapshot?.items.length);
+    if (editing || attachments?.pending()) return;
+    if (hasAttachments && status.goalContextSupported !== true) { showNotice('更新工作台服务后可为目标添加附件，草稿已保留。'); return; }
+    if (!goalDraft.objective && !hasAttachments) {
       goalControl.setMode(true);
       if (text === '/goal') { $('prompt').value = ''; saveDraft(); resizePrompt(); }
       updateControls(); $('prompt').focus({ preventScroll: true }); return;
     }
     const originalDraft = $('prompt').value, source = draftId(), sourceKey = draftKey(), version = selectionVersion;
     const goal = state?.goal || null;
-    if (!await goalControl.confirmReplacement(goalDraft.objective) || version !== selectionVersion) return;
+    if (!await goalControl.confirmReplacement(goalDraft.objective, hasAttachments) || version !== selectionVersion) return;
     saveDraft(); busy = true; updateControls();
     try {
       const id = selectedId || (await createThread(selectedProject || defaultCwd, sessionOverrides(), { carryDraft: true })).id;
-      await goalControl.setObjective(id, goalDraft.objective, goal, { key: source, storageKey: sourceKey, text: originalDraft });
+      const objective = serializeFileReferenceMessage(goalDraft.objective, fileSnapshot?.items).trim();
+      const input = hasAttachments ? { objective: goalDraft.objective,
+        ...(imageSnapshot?.items.length ? { images: imageSnapshot.items.map(item => item.dataUrl) } : {}),
+        ...(fileSnapshot?.items.length ? { files: fileSnapshot.items.map(item => item.path) } : {}) } : undefined;
+      await goalControl.setObjective(id, objective, goal, { key: source, storageKey: sourceKey, text: originalDraft,
+        afterTurnId: state?.id === id ? state.order.at(-1) ?? null : null,
+        ...(imageSnapshot?.items.length ? { images: { scope: imageSnapshot.scope, items: imageSnapshot.items.map(({ id }) => ({ id })) } } : {}),
+        ...(fileSnapshot?.items.length ? { files: fileSnapshot } : {}) }, input);
     } catch (error) { if (version === selectionVersion) showNotice(`设置目标失败：${error.message}。草稿已保留。`); }
     finally { busy = false; updateControls(); }
     return;
@@ -2437,14 +2463,18 @@ goalControl = createGoalControl({
   context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
     supported: status.goalControlSupported === true, loading, archived: state?.thread?.archived,
     managementSupported: status.goalManagementSupported === true, draftKey: draftId(), promptText: $('prompt').value,
+    contextSupported: status.goalContextSupported === true,
     hasAttachments: attachments?.hasImages() || attachments?.pending() || fileReferences?.hasFiles() || queueEditor?.submission(selectedId),
     busy: busy || Boolean(pendingInterrupt() || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId) || messageEditor?.pending(selectedId)) }),
   onAccepted: (id, composer) => {
+    if (composer.images) attachments?.clear(composer.images);
+    if (composer.files) fileReferences?.clear(composer.files);
     for (const key of new Set([id, composer.key])) if (drafts.get(key) === composer.text) drafts.set(key, '');
     for (const key of new Set([draftKey(id), composer.storageKey])) if (storageGet(key) === composer.text) storageSet(key, '');
     if ([id, composer.key].includes(draftId()) && $('prompt').value === composer.text) { $('prompt').value = ''; resizePrompt(); saveDraft(); }
     if (selectedId === id) sessionActions?.setMode('default');
     queueListRefresh();
+    scheduleRender(true);
   },
   apply: (id, result) => {
     for (const target of [state, historyView]) if (target?.id === id) {

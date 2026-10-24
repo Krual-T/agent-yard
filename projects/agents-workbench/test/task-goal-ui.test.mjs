@@ -55,6 +55,43 @@ test('goal mode and /goal parse the composer while keeping ordinary sends and pe
   h.context.draftKey = undefined; h.control.setMode(false); assert.equal(h.control.submission('ordinary input'), null);
 });
 
+test('attachment-only goal mode is sendable with the new service and replacing identical text with attachments still asks', async () => {
+  const h = harness(); h.control.setMode(true);
+  Object.assign(h.context, { promptText: '', hasAttachments: true, contextSupported: true });
+  h.$('send').disabled = false; h.control.render(); assert.equal(h.$('send').disabled, false);
+  const confirmation = h.control.confirmReplacement(goal().objective, true);
+  assert.equal(h.$('goal-replace-dialog').open, true); h.$('goal-replace-confirm').listeners.click(); assert.equal(await confirmation, true);
+  h.context.contextSupported = false; h.control.render(); assert.equal(h.$('send').disabled, true);
+});
+
+test('unknown image goals persist only identity and text; read-only recovery matches the attachment directory and creates one local message', async () => {
+  const h = harness(), composer = { key: 'root', storageKey: 'draft:root', text: '/goal', afterTurnId: 'real-turn', images: { scope: 'root', items: [{ id: 'sent-image' }] } };
+  const input = { objective: '', images: ['data:image/png;base64,DO-NOT-PERSIST'] };
+  h.respond(async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); });
+  await h.control.setObjective('root', '', goal(), composer, input);
+  assert.equal([...h.storage.values()].some(value => value.includes('DO-NOT-PERSIST')), false);
+  const entry = h.control.pending('root'), restored = harness(h.storage);
+  assert.equal(restored.control.pending('root').attachmentId, entry.attachmentId);
+  restored.respond(async () => ({ goal: { ...goal(), objective: 'Referenced image files: native image path' }, objectiveText: 'full', contextObjective: '', attachmentId: entry.attachmentId, goalEventCursor: 3 }));
+  await restored.control.check();
+  assert.deepEqual(restored.accepted, [{ id: 'root', composer }]);
+  assert.deepEqual(restored.control.messages('root').map(({ text, afterTurnId }) => ({ text, afterTurnId })), [{ text: '/goal Referenced image files: native image path', afterTurnId: 'real-turn' }]);
+  assert.equal(restored.calls.every(call => !call.options), true);
+  await restored.control.check(); assert.equal(restored.control.messages('root').length, 1);
+  assert.equal(harness(h.storage).control.messages('root').length, 0);
+});
+
+test('a different image directory cannot acknowledge a pending goal with the same words and editing adds no transcript message', async () => {
+  const h = harness();
+  h.respond(async () => { throw Object.assign(new Error('lost receipt'), { uncertain: true }); });
+  await h.control.setObjective('root', 'same words', goal(), { key: 'root', text: 'same words' }, { objective: 'same words', images: ['data:image/png;base64,only in memory'] });
+  h.respond(async () => ({ goal: goal('active'), objectiveText: 'same words', contextObjective: 'same words', attachmentId: 'different', goalEventCursor: 3 }));
+  await h.control.check(); assert.equal(h.accepted.length, 0); assert.equal(h.control.messages('root').length, 0);
+  await h.control.openEditor(); h.$('goal-editor-text').value = 'edited'; h.$('goal-editor-text').listeners.input();
+  h.respond(async () => ({ goal: { ...goal('active'), objective: 'edited' }, objectiveText: 'edited', goalEventCursor: 4 }));
+  await h.control.saveEditor(); assert.equal(h.control.messages('root').length, 0);
+});
+
 test('goal editor keeps drafts across navigation and refresh, supports revert, and saves trimmed text as an active goal', async () => {
   const h = harness(); await h.control.openEditor();
   assert.deepEqual(h.panes, ['open']); assert.equal(h.$('goal-editor-text').value, goal().objective);

@@ -29,15 +29,50 @@ export async function readGoalObjective(goal, codexHome) {
   }
 }
 
-async function materializeObjective(objective, codexHome) {
-  if (Array.from(objective).length <= 4000) return { objective };
-  const directory = join(codexHome, 'attachments', randomUUID()), path = join(directory, 'goal-objective.md');
+const imageExtension = image => /^data:image\/(png|jpeg|gif|webp);base64,/.exec(image.url)[1].replace('jpeg', 'jpg');
+const imageFilename = (image, index) => `image-${index + 1}.${imageExtension(image)}`;
+function withImageReferences(objective, images, codexHome, id) {
+  if (!images.length) return objective;
+  return `${objective ? objective + '\n\n' : ''}Referenced image files:\n`
+    + images.map((image, index) => `- [Image #${index + 1}]: ${join(codexHome, 'attachments', id, imageFilename(image, index))}`).join('\n');
+}
+
+export function describeGoalObjective(objectiveText, codexHome) {
+  const marker = 'Referenced image files:\n', boundary = objectiveText.lastIndexOf(marker);
+  const result = { objectiveText, contextObjective: objectiveText };
+  if (boundary < 0 || boundary > 0 && objectiveText.slice(boundary - 2, boundary) !== '\n\n') return result;
+  const lines = objectiveText.slice(boundary + marker.length).split('\n');
+  let attachmentId;
+  if (!lines.length || lines.length > 8) return result;
+  for (const [index, line] of lines.entries()) {
+    const start = `- [Image #${index + 1}]: `;
+    if (!line.startsWith(start)) return result;
+    const path = line.slice(start.length), id = basename(dirname(path));
+    if (!uuid.test(id) || attachmentId && attachmentId !== id
+      || !new RegExp(`^image-${index + 1}\\.(png|jpg|gif|webp)$`).test(basename(path))
+      || path !== join(codexHome, 'attachments', id, basename(path))) return result;
+    attachmentId = id;
+  }
+  return { objectiveText, contextObjective: objectiveText.slice(0, Math.max(0, boundary - 2)), attachmentId };
+}
+
+async function materializeObjective(objective, codexHome, images = [], id = randomUUID()) {
+  const long = Array.from(objective).length > 4000;
+  if (!long && !images.length) return { objective };
+  const root = join(codexHome, 'attachments'), directory = join(root, id), path = join(directory, 'goal-objective.md');
   const reference = prefix + path + suffix;
-  if (Array.from(reference).length > 4000) throw new RpcError('目标附件路径过长。', { status: 400 });
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  try { await writeFile(path, objective, { flag: 'wx', mode: 0o600 }); }
-  catch (cause) { await rm(directory, { recursive: true, force: true }); throw cause; }
-  return { objective: reference, directory };
+  if (long && Array.from(reference).length > 4000) throw new RpcError('目标附件路径过长。', { status: 400 });
+  await mkdir(root, { recursive: true, mode: 0o700 });
+  try { await mkdir(directory, { mode: 0o700 }); }
+  catch (cause) {
+    if (cause.code === 'EEXIST') throw new RpcError('目标附件已存在，请先核对目标状态。', { status: 409 });
+    throw cause;
+  }
+  try {
+    for (const [index, image] of images.entries()) await writeFile(join(directory, imageFilename(image, index)), Buffer.from(image.url.slice(image.url.indexOf(',') + 1), 'base64'), { flag: 'wx', mode: 0o600 });
+    if (long) await writeFile(path, objective, { flag: 'wx', mode: 0o600 });
+  } catch (cause) { await rm(directory, { recursive: true, force: true }); throw cause; }
+  return { objective: long ? reference : objective, directory };
 }
 
 export function goalReceipt(id, reply, mutating = false) {
@@ -58,18 +93,24 @@ export async function readTaskGoal(connection, id) {
 
 export function validateGoalAction(body) {
   const expected = body?.expectedGoal;
+  const attachments = (body?.images?.length || 0) + (body?.files?.length || 0);
+  const contextValid = (body?.images === undefined || Array.isArray(body.images)) && (body?.files === undefined || Array.isArray(body.files))
+    && (body?.images?.length ? typeof body.attachmentId === 'string' && uuid.test(body.attachmentId) : body?.attachmentId === undefined);
+  const noContext = body?.images === undefined && body?.files === undefined && body?.attachmentId === undefined;
   const valid = body?.action === 'set' ? (expected === null || validExpected(expected))
-    && typeof body.objective === 'string' && Boolean(body.objective.trim()) && body.objective.length <= 64000 && body.status === undefined && (body.mode === undefined || body.mode === 'default')
-    : body?.action === 'clear' ? validExpected(expected) && body.objective === undefined && body.status === undefined && body.mode === undefined
-      : body?.action === undefined && body?.objective === undefined && body?.mode === undefined && ['active', 'paused'].includes(body?.status)
+    && contextValid && typeof body.objective === 'string' && Boolean(body.objective.trim() || attachments) && body.objective.length <= 64000 && body.status === undefined && (body.mode === undefined || body.mode === 'default')
+    : body?.action === 'clear' ? noContext && validExpected(expected) && body.objective === undefined && body.status === undefined && body.mode === undefined
+      : noContext && body?.action === undefined && body?.objective === undefined && body?.mode === undefined && ['active', 'paused'].includes(body?.status)
         && validExpected(expected) && nextGoalStatus(expected.status) === body.status;
   if (!valid) throw new RpcError('目标操作参数无效。', { status: 400 });
 }
 
-export async function mutateTaskGoal(connection, id, body, { prepare = async () => {}, codexHome } = {}) {
+export async function mutateTaskGoal(connection, id, body, { prepare = async () => {}, codexHome, content } = {}) {
   validateGoalAction(body);
   if (!body.action) return setTaskGoalStatus(connection, id, body, prepare);
-  const socket = connection.socket, objective = body.objective?.trim();
+  const socket = connection.socket, images = content?.filter(item => item.type === 'image') || [];
+  const text = content ? content.filter(item => item.type === 'text').map(item => item.text).join('\n').trim() : body.objective?.trim();
+  const objective = body.action === 'set' ? withImageReferences(text, images, codexHome, body.attachmentId) : undefined;
   const connected = () => {
     if (!connection.connected || connection.socket !== socket) throw new RpcError('连接已变化，请重新核对目标状态。', { status: 409 });
   };
@@ -78,7 +119,7 @@ export async function mutateTaskGoal(connection, id, body, { prepare = async () 
     const result = await readTaskGoal(connection, id);
     if (body.action === 'clear' && result.goal === null) return { ...result, applied: true };
     if (body.action === 'set' && result.goal?.status === 'active' && await readGoalObjective(result.goal, codexHome) === objective) {
-      return { ...result, objectiveText: objective, applied: true };
+      return { ...result, ...describeGoalObjective(objective, codexHome), applied: true };
     }
     if (!sameGoal(result.goal, body.expectedGoal)) throw new RpcError('任务目标已变化，请核对后再操作。', { status: 409 });
     return result;
@@ -97,7 +138,7 @@ export async function mutateTaskGoal(connection, id, body, { prepare = async () 
     if (typeof reply.result?.cleared !== 'boolean') throw new RpcError('清除目标结果待确认，请核对目标状态。', { uncertain: true });
     return { goal: null, goalEventCursor: reply.eventCursor };
   }
-  const materialized = await materializeObjective(objective, codexHome);
+  const materialized = await materializeObjective(objective, codexHome, images, body.attachmentId);
   let attempted = false;
   try {
     if (materialized.directory) {
@@ -109,7 +150,7 @@ export async function mutateTaskGoal(connection, id, body, { prepare = async () 
       threadId: id, objective: materialized.objective, status: 'active', origin: 'user',
     }, { mutating: true }), true);
     if (result.goal?.status !== 'active' || result.goal.objective !== materialized.objective) throw new RpcError('保存目标结果待确认，请核对目标状态。', { uncertain: true });
-    return { ...result, objectiveText: objective };
+    return { ...result, ...describeGoalObjective(objective, codexHome) };
   } catch (cause) {
     // A lost receipt may already have started native work that needs this file.
     if (materialized.directory && (!attempted || !cause.uncertain)) await rm(materialized.directory, { recursive: true, force: true });
