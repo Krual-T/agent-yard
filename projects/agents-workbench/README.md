@@ -158,7 +158,7 @@ npm start
 
 Safari 中打开后，使用“分享 → 添加到主屏幕”安装为独立窗口。钴蓝折面 A 图标同时用于网站标签、侧栏和主屏幕，提供 180px Apple Touch Icon 及 192/512px manifest 图标。页面适配刘海和底部安全区，跟随软键盘可视高度；输入文字至少 16px，横屏及键盘弹出时侧栏整页可滚。当前没有离线模式。
 
-2026-10-24，本批前端合入后刷新可取得；共享 Node 尚未更新，新增 PNG、manifest 响应及项目置顶接口需服务更新后使用。iPhone 真机 Safari 的主屏幕安装和软键盘仍待确认。
+2026-10-25，正式Node已更新至第41批，HTTPS首页、Codex连接和置顶撤销能力正常；图标与manifest沿用已验证资源。iPhone真机Safari的主屏幕安装和软键盘仍待确认。当前未配置开机自启动，系统重启后按上文恢复服务。
 
 Node 继续监听 `127.0.0.1:8765`；[Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) 在 Tailscale 地址的 8765 端口提供可信 HTTPS，并转发至本机 HTTP。启动时保留指定来源配置；在已有服务运行时调整它需要按项目规则重启工作台：
 
