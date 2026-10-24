@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { get } from 'node:http';
 import { EventEmitter } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createWorkbench } from '../server.mjs';
@@ -84,6 +84,196 @@ function seedQueue(h, id, items = []) {
 function queued(id, text, extra = []) {
   return { id, clientUserMessageId: `client-${id}`, input: [{ type: 'text', text, text_elements: [] }, ...extra] };
 }
+
+function rejectSteer(h, id, { code = -32600, message = 'no active turn to steer', data, ended = true } = {}) {
+  h.fake.handlers.set('turn/steer', () => {
+    if (ended) {
+      const thread = h.fake.threads.get(id);
+      thread.status = { type: 'idle' };
+      thread.turns.at(-1).status = 'completed';
+    }
+    throw Object.assign(new Error(message), { code, data });
+  });
+}
+
+const compactError = { message: 'active turn is not steerable', ended: false,
+  data: { codexErrorInfo: { activeTurnNotSteerable: { turnKind: 'compact' } }, privateDetail: 'PRIVATE_RPC_DATA' } };
+
+test('a definitively inactive steer starts once with the same client ID, complete input and inherited plan mode', async t => {
+  const h = await fixture(t), thread = await h.create();
+  const active = await h.start(thread.id, 'initial plan', { mode: 'plan' });
+  await writeFile(join(h.workspace, 'context.md'), 'fixture context');
+  rejectSteer(h, thread.id);
+  const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: {
+    turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client', files: ['context.md'],
+    images: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY7sAAAAASUVORK5CYII='],
+  } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.submittedAs, 'turns');
+  assert.equal(result.value.settings.collaborationMode, 'plan');
+  assert.deepEqual(h.fake.calls('turn/start')[1].params.input, h.fake.calls('turn/steer')[0].params.input);
+  assert.equal(h.fake.calls('turn/start')[1].params.clientUserMessageId, 'same-client');
+  assert.equal(result.value.turn.items[0].clientId, 'same-client');
+  assert.equal(h.fake.calls('turn/steer').length, 1);
+  assert.equal(h.fake.calls('turn/start').length, 2);
+  assert.equal(h.fake.calls('thread/queue/add').length, 0);
+  assert.deepEqual(h.fake.calls('thread/turns/list').at(-1).params,
+    { threadId: thread.id, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded' });
+  assert.equal(h.fake.threadModes.get(thread.id).mode, 'plan');
+});
+
+test('inactive recovery rechecks archive, runtime status and the newest turn before any start', async t => {
+  for (const change of ['archived', 'active', 'new-active-turn', 'unknown-turn', 'system-error']) {
+    await t.test(change, async t => {
+      const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+      h.fake.handlers.set('turn/steer', () => {
+        const current = h.fake.threads.get(thread.id);
+        current.status = { type: change === 'active' ? 'active' : change === 'system-error' ? 'systemError' : 'idle' };
+        current.turns[0].status = change === 'new-active-turn' ? 'inProgress' : change === 'unknown-turn' ? 'unknown' : 'completed';
+        if (change === 'archived') h.fake.archived.add(thread.id);
+        throw Object.assign(new Error('no active turn to steer'), { code: -32600 });
+      });
+      const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: { turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client' } });
+      assert.equal(result.status, 409);
+      assert.equal(result.value.error.uncertain, false);
+      assert.equal(h.fake.calls('turn/start').length, 1);
+      assert.equal(h.fake.calls('thread/queue/add').length, 0);
+    });
+  }
+});
+
+test('unrelated errors and active-ID mismatches do not become a new start or queue write, and RPC data stays private', async t => {
+  for (const rejection of [
+    { code: -32603 }, { message: 'expectedTurnId mismatch' }, { message: 'permission denied' },
+    { message: 'no active turn to steer later' },
+    { ...compactError, code: -32603 },
+    { ...compactError, data: { codexErrorInfo: { activeTurnNotSteerable: { turnKind: 'review' } } } },
+    { ...compactError, data: { activeTurnNotSteerable: { turnKind: 'compact' } } },
+  ]) {
+    const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+    rejectSteer(h, thread.id, { ...rejection, data: { ...rejection.data, secret: 'PRIVATE_RPC_DATA' } });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: { turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client' } });
+    assert.equal(result.status, 502);
+    assert.equal(result.value.error.uncertain, false);
+    assert.equal(JSON.stringify(result).includes('PRIVATE_RPC_DATA'), false);
+    assert.equal(h.fake.calls('turn/start').length, 1);
+    assert.equal(h.fake.calls('thread/queue/add').length, 0);
+  }
+});
+
+test('a compact rejection enqueues the original input once with a valid receipt', async t => {
+  const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+  rejectSteer(h, thread.id, compactError);
+  const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: { turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client' } });
+  assert.equal(result.status, 200);
+  assert.equal(result.value.submittedAs, 'queue');
+  assert.equal(result.value.reason, 'compact');
+  assert.equal(result.value.queuedSubmission.clientUserMessageId, 'same-client');
+  assert.deepEqual(h.fake.calls('thread/queue/add')[0].params.input, h.fake.calls('turn/steer')[0].params.input);
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+  assert.equal(JSON.stringify(result).includes('PRIVATE_RPC_DATA'), false);
+});
+
+test('a lost compact queue receipt remains uncertain while the original native item is available for read-only confirmation', async t => {
+  const h = await fixture(t, { rpcTimeout: 60 }), thread = await h.create(), active = await h.start(thread.id);
+  rejectSteer(h, thread.id, compactError);
+  h.fake.handlers.set('thread/queue/add', params => { h.fake.defaultResult('thread/queue/add', params); return NO_REPLY; });
+  const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: { turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client' } });
+  assert.equal(result.status, 504);
+  assert.equal(result.value.error.uncertain, true);
+  const queue = await h.api(`/api/threads/${thread.id}/queue`);
+  assert.equal(queue.value.data[0].clientUserMessageId, 'same-client');
+  assert.equal(h.fake.calls('thread/queue/add').length, 1);
+  assert.equal(h.fake.calls('turn/steer').length, 1);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+});
+
+test('malformed recovery receipts retain uncertainty without replaying either mutation', async t => {
+  for (const recovery of ['turns', 'queue']) {
+    const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+    rejectSteer(h, thread.id, recovery === 'queue' ? compactError : {});
+    const method = recovery === 'queue' ? 'thread/queue/add' : 'turn/start';
+    h.fake.handlers.set(method, params => { h.fake.defaultResult(method, params); return {}; });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: { turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client' } });
+    assert.equal(result.status, 502);
+    assert.equal(result.value.error.uncertain, true);
+    assert.equal(h.fake.calls('turn/steer').length, 1);
+    assert.equal(h.fake.calls(method).length, recovery === 'queue' ? 1 : 2);
+  }
+});
+
+test('an inactive queued steer starts the unchanged native item with all context and never copies or deletes it separately', async t => {
+  const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+  const original = queued('rich', 'supplement', [{ type: 'localImage', path: '/fixture/image.png' }, { type: 'mention', name: 'App', path: 'app://fixture' }]);
+  const path = seedQueue(h, thread.id, [original]);
+  rejectSteer(h, thread.id);
+  const result = await h.api(path + '/rich/steer', { method: 'POST', body: { turnId: active.turn.id } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.submittedAs, 'turns');
+  assert.equal(result.value.turn.items[0].clientId, original.clientUserMessageId);
+  assert.deepEqual(result.value.turn.items[0].content, original.input);
+  assert.deepEqual(h.fake.calls('thread/queue/start')[0].params, { threadId: thread.id, queuedSubmissionId: 'rich' });
+  assert.equal(h.fake.calls('thread/queue/start').length, 1);
+  assert.equal(h.fake.calls('thread/queue/delete').length + h.fake.calls('thread/queue/add').length, 0);
+  assert.deepEqual(h.fake.queues.get(thread.id), []);
+});
+
+test('a compact queued steer keeps the original queue item and reports deferral with no second write', async t => {
+  const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+  const original = queued('one', 'keep this');
+  const path = seedQueue(h, thread.id, [original]);
+  rejectSteer(h, thread.id, compactError);
+  const result = await h.api(path + '/one/steer', { method: 'POST', body: { turnId: active.turn.id } });
+  assert.deepEqual(result.value, { deferred: true, reason: 'compact' });
+  assert.deepEqual(h.fake.queues.get(thread.id), [original]);
+  assert.equal(h.fake.calls('thread/queue/start').length + h.fake.calls('thread/queue/delete').length + h.fake.calls('thread/queue/add').length, 0);
+});
+
+test('queued inactive recovery preserves another client edit instead of starting the changed message', async t => {
+  const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+  const path = seedQueue(h, thread.id, [queued('one', 'original')]);
+  h.fake.handlers.set('turn/steer', () => {
+    h.fake.threads.get(thread.id).status = { type: 'idle' };
+    h.fake.threads.get(thread.id).turns[0].status = 'completed';
+    h.fake.queues.get(thread.id)[0].input[0].text = 'edited elsewhere';
+    throw Object.assign(new Error('no active turn to steer'), { code: -32600 });
+  });
+  const result = await h.api(path + '/one/steer', { method: 'POST', body: { turnId: active.turn.id } });
+  assert.equal(result.status, 409);
+  assert.match(result.value.error.message, /其他客户端更新/);
+  assert.equal(h.fake.queues.get(thread.id)[0].input[0].text, 'edited elsewhere');
+  assert.equal(h.fake.calls('thread/queue/start').length + h.fake.calls('thread/queue/delete').length, 0);
+});
+
+test('archive and active notifications during inactive preparation cancel the fallback', async t => {
+  for (const changed of ['archive', 'active']) {
+    const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+    rejectSteer(h, thread.id);
+    h.fake.handlers.set('thread/turns/list', params => {
+      h.fake.send(changed === 'archive' ? { method: 'thread/archived', params: { threadId: thread.id } }
+        : { method: 'thread/status/changed', params: { threadId: thread.id, status: { type: 'active', activeFlags: [] } } });
+      return h.fake.defaultResult('thread/turns/list', params);
+    });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: { turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client' } });
+    assert.equal(result.status, 409);
+    assert.equal(h.fake.calls('turn/start').length, 1);
+  }
+});
+
+test('disconnects and unknown steer outcomes never submit a fallback, including disconnect during preparation', async t => {
+  for (const failure of ['timeout', 'disconnect', 'preparation-disconnect']) {
+    const h = await fixture(t, { rpcTimeout: 60 }), thread = await h.create(), active = await h.start(thread.id);
+    if (failure === 'preparation-disconnect') {
+      rejectSteer(h, thread.id);
+      h.fake.handlers.set('thread/turns/list', () => { h.fake.disconnect(); return NO_REPLY; });
+    } else h.fake.handlers.set('turn/steer', () => { if (failure === 'disconnect') h.fake.disconnect(); return NO_REPLY; });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: { turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client' } });
+    assert.equal(result.value.error.uncertain, failure !== 'preparation-disconnect');
+    assert.equal(h.fake.calls('turn/start').length, 1);
+    assert.equal(h.fake.calls('thread/queue/add').length, 0);
+  }
+});
 
 test('mode listing is read only and plan turns use native collaboration settings without exposing instructions', async t => {
   const h = await fixture(t);

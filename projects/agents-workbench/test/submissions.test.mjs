@@ -143,6 +143,48 @@ test('malformed success receipts remain uncertain for all three submission route
   assert.equal(validSubmissionReceipt({ route: 'queue', clientUserMessageId: 'message' }, { queuedSubmission: { id: 'q', clientUserMessageId: 'other', input: [{ type: 'text', text: 'same text' }] } }), false);
 });
 
+test('steer recovery receipts confirm only their explicit start or queue route and complete identity', () => {
+  const turn = { turn: { id: 'recovered-turn' } };
+  const queued = { queuedSubmission: { id: 'queued', clientUserMessageId: 'message', input: [{ type: 'text', text: 'follow up' }] } };
+  for (const [submittedAs, receipt] of [['turns', turn], ['queue', queued]]) {
+    const h = harness(), entry = h.begin('steer');
+    assert.throws(() => h.tracker.receipt(entry, receipt), error => error.uncertain === true);
+    h.tracker.receipt(entry, { ...receipt, submittedAs });
+    assert.equal(h.tracker.pending('thread'), undefined);
+  }
+  const entry = { route: 'steer', expectedTurnId: 'turn', clientUserMessageId: 'message' };
+  for (const receipt of [
+    { submittedAs: 'turns' }, { submittedAs: 'queue', ...turn },
+    { submittedAs: 'invalid', turnId: 'turn' },
+    { submittedAs: 'queue', queuedSubmission: { ...queued.queuedSubmission, clientUserMessageId: 'other' } },
+    { submittedAs: 'queue', queuedSubmission: { ...queued.queuedSubmission, input: [] } },
+  ]) assert.equal(validSubmissionReceipt(entry, receipt), false);
+});
+
+test('a restored steer with a lost compact fallback receipt checks the native queue first', async () => {
+  const original = harness(); original.tracker.unknown(original.begin('steer'));
+  const h = harness(original.saved);
+  h.respond(path => {
+    assert.match(path, /queue\?limit=5$/);
+    return { data: [{ id: 'native-item', clientUserMessageId: 'message' }], nextCursor: null };
+  });
+  await h.tracker.reconcile('thread');
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.tracker.pending('thread'), undefined);
+  assert.equal(h.confirmations[0].restored, true);
+});
+
+test('steer reconciliation checks executed history after an empty native queue, with no new mutation', async () => {
+  const h = harness(), entry = h.begin('steer'); h.tracker.unknown(entry);
+  h.respond(path => path.includes('/queue?') ? { data: [], nextCursor: null } : accepted('message'));
+  await h.tracker.reconcile('thread');
+  assert.equal(h.calls.length, 2);
+  assert.match(h.calls[0].path, /queue\?limit=5$/);
+  assert.match(h.calls[1].path, /submission\?clientUserMessageId=message$/);
+  assert.equal(h.tracker.pending('thread'), undefined);
+  assert.ok(h.calls.every(call => !call.options.body));
+});
+
 test('unsupported or disconnected services preserve the gate without repeated reads', async () => {
   const h = harness(), entry = h.begin(); h.tracker.unknown(entry);
   h.current.supported = false; h.tracker.syncContext(); await h.tracker.reconcile('thread');

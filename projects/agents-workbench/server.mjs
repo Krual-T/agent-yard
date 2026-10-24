@@ -1205,6 +1205,106 @@ export async function createWorkbench({
     return cause;
   }
 
+  function submissionConnection(socket) {
+    if (!connection.connected || connection.socket !== socket) throw error('连接已变化，请刷新会话后再发送。', 409);
+  }
+
+  async function startTurn(id, content, body, thread, { socket = connection.socket, afterInactive = false } = {}) {
+    const collaborationMode = await turnMode(id, body.mode, thread);
+    await resume(id);
+    submissionConnection(socket);
+    if (afterInactive && (cachedThread(id).archived || cachedThread(id).status?.type === 'active')) {
+      throw error('当前回合已变化，请刷新后再发送。', 409);
+    }
+    if (collaborationMode) {
+      const current = settings.get(id);
+      collaborationMode.settings.model = current?.model || collaborationMode.settings.model;
+      if (!collaborationMode.settings.model) throw error('尚未读取到当前会话的模型，请刷新后重试。', 409);
+      if (Object.hasOwn(current || {}, 'reasoningEffort')) collaborationMode.settings.reasoning_effort = current.reasoningEffort;
+    }
+    const previousSettings = settings.get(id);
+    const version = metadataVersion;
+    const result = await connection.request('turn/start', { threadId: id, input: content,
+      ...(collaborationMode ? { collaborationMode } : {}),
+      ...(resumed.get(id)?.appTools ? {} : {
+        additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
+      }),
+      ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+    submissionReceipt('turns', result);
+    try {
+      if (collaborationMode && settings.get(id) === previousSettings) {
+        settings.set(id, { ...previousSettings, collaborationMode: collaborationMode.mode });
+      }
+      unindexedThreads.delete(id);
+      const previous = cachedThread(id);
+      const metadata = updateMetadata(id, { ...(previous.name === '新对话'
+        ? { name: body.text?.trim().replace(/\s+/g, ' ').slice(0, 48) || (body.files?.length ? '文件对话' : '图片对话') } : {}),
+        updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false, version);
+      if (threads.has(id)) save().catch(() => {});
+      publish('workbench/threads', { threads: [metadata] });
+      return { turn: limitedTurn(result.turn) };
+    } catch { throw new RpcError('发送回执处理失败，请先核对发送结果。', { uncertain: true }); }
+  }
+
+  async function startQueuedTurn(id, queuedSubmissionId, socket = connection.socket) {
+    submissionConnection(socket);
+    const version = metadataVersion;
+    const result = await connection.request('thread/queue/start', { threadId: id,
+      ...(queuedSubmissionId ? { queuedSubmissionId } : {}) }, { mutating: true });
+    submissionReceipt('turns', result);
+    try {
+      updateMetadata(id, { updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, true, version);
+      if (threads.has(id)) save().catch(() => {});
+      return { turn: limitedTurn(result.turn) };
+    } catch { throw new RpcError('排队发送回执处理失败，请先核对发送结果。', { uncertain: true }); }
+  }
+
+  async function enqueueInput(id, content, clientUserMessageId, socket = connection.socket) {
+    messageId(clientUserMessageId, true);
+    submissionConnection(socket);
+    const result = await connection.request('thread/queue/add', { threadId: id, input: content, clientUserMessageId }, { mutating: true });
+    submissionReceipt('queue', result, clientUserMessageId);
+    try { return { queuedSubmission: queuedSubmission(result.queuedSubmission) }; }
+    catch { throw new RpcError('排队回执处理失败，请先核对发送结果。', { uncertain: true }); }
+  }
+
+  async function steerInput(id, content, body, queued) {
+    const socket = connection.socket;
+    try {
+      const result = await connection.request('turn/steer', { threadId: id, input: content, expectedTurnId: body.turnId,
+        ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+      return submissionReceipt('steer', result, body.clientUserMessageId, body.turnId);
+    } catch (cause) {
+      // Only a native, explicit rejection permits another write. Transport
+      // failures and incomplete receipts keep the original submission unknown.
+      if (!(cause instanceof RpcError) || cause.uncertain || cause.code !== -32600) throw cause;
+      const compact = cause.data?.codexErrorInfo?.activeTurnNotSteerable?.turnKind === 'compact';
+      if (!compact && cause.message !== 'no active turn to steer') throw cause;
+      submissionConnection(socket);
+      if (compact && queued) return { deferred: true, reason: 'compact' };
+      const thread = await writableThread(id);
+      submissionConnection(socket);
+      if (compact) return { ...await enqueueInput(id, content, body.clientUserMessageId, socket), submittedAs: 'queue', reason: 'compact' };
+      const latest = await connection.request('thread/turns/list', { threadId: id, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded' });
+      submissionConnection(socket);
+      if (!['idle', 'notLoaded'].includes(thread.status?.type) || !Array.isArray(latest?.data)
+        || latest.data[0] && !['completed', 'interrupted', 'failed'].includes(latest.data[0].status)
+        || cachedThread(id).archived || cachedThread(id).status?.type === 'active') {
+        throw error('当前回合已变化，请刷新后再发送。', 409);
+      }
+      if (queued) {
+        const current = await findQueuedSubmission(id, queued.id);
+        if (JSON.stringify(current.input) !== JSON.stringify(queued.input) || current.clientUserMessageId !== queued.clientUserMessageId) {
+          throw error('排队消息已在其他客户端更新，已保留该项。', 409);
+        }
+        submissionConnection(socket);
+        if (cachedThread(id).archived || cachedThread(id).status?.type === 'active') throw error('当前回合已变化，请刷新后再发送。', 409);
+        return { ...await startQueuedTurn(id, queued.id, socket), submittedAs: 'turns' };
+      }
+      return { ...await startTurn(id, content, body, thread, { socket, afterInactive: true }), submittedAs: 'turns' };
+    }
+  }
+
   async function registerThread(result, { appToolsAvailable = false } = {}) {
     settings.set(result.thread.id, threadSettings(result));
     const thread = remember(result.thread, { archived: false });
@@ -1888,11 +1988,7 @@ export async function createWorkbench({
             try {
               if (operation === 'add') {
                 content = await input(body.text, body.images, body.files, thread.cwd);
-                const result = await connection.request('thread/queue/add', { threadId: id, input: content,
-                  clientUserMessageId: body.clientUserMessageId }, { mutating: true });
-                submissionReceipt('queue', result, body.clientUserMessageId);
-                try { return { queuedSubmission: queuedSubmission(result.queuedSubmission) }; }
-                catch { throw new RpcError('排队回执处理失败，请先核对发送结果。', { uncertain: true }); }
+                return await enqueueInput(id, content, body.clientUserMessageId);
               }
               if (operation === 'update') {
                 const previous = await findQueuedSubmission(id, queueId);
@@ -1905,9 +2001,8 @@ export async function createWorkbench({
               }
               if (operation === 'steer') {
                 const previous = await findQueuedSubmission(id, queueId);
-                const result = await connection.request('turn/steer', { threadId: id, expectedTurnId: body.turnId,
-                  input: previous.input, clientUserMessageId: previous.clientUserMessageId }, { mutating: true });
-                submissionReceipt('steer', result, previous.clientUserMessageId, body.turnId);
+                const result = await steerInput(id, previous.input, { turnId: body.turnId, clientUserMessageId: previous.clientUserMessageId }, previous);
+                if (result.turn || result.deferred) return result;
                 try {
                   let current;
                   try { current = await findQueuedSubmission(id, queueId); }
@@ -1924,20 +2019,9 @@ export async function createWorkbench({
                 }
                 return { ...result, delivered: true, deleted: true };
               }
-              const params = { threadId: id, ...(operation === 'reorder' ? { queuedSubmissionIds: body.queuedSubmissionIds }
-                : operation === 'start' ? (body.queuedSubmissionId ? { queuedSubmissionId: body.queuedSubmissionId } : {})
-                  : { queuedSubmissionId: queueId }) };
-              const version = metadataVersion;
-              const result = await connection.request('thread/queue/' + operation, params, { mutating: true });
-              if (operation === 'start') {
-                submissionReceipt('turns', result);
-                try {
-                  updateMetadata(id, { updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, true, version);
-                  if (threads.has(id)) save().catch(() => {});
-                  return { turn: limitedTurn(result.turn) };
-                } catch { throw new RpcError('排队发送回执处理失败，请先核对发送结果。', { uncertain: true }); }
-              }
-              return result;
+              if (operation === 'start') return await startQueuedTurn(id, body.queuedSubmissionId);
+              return await connection.request('thread/queue/' + operation, { threadId: id, ...(operation === 'reorder'
+                ? { queuedSubmissionIds: body.queuedSubmissionIds } : { queuedSubmissionId: queueId }) }, { mutating: true });
             } catch (cause) { throw queueError(cause); }
           });
           return json(200, result);
@@ -1992,43 +2076,9 @@ export async function createWorkbench({
           const result = await exclusive(id, async () => {
             const thread = await writableThread(id);
             const content = action === 'interrupt' ? null : await input(body.text, body.images, body.files, thread.cwd);
-            const collaborationMode = action === 'turns' ? await turnMode(id, body.mode, thread) : null;
+            if (action === 'turns') return startTurn(id, content, body, thread);
             await resume(id);
-            if (action === 'turns') {
-              if (collaborationMode) {
-                const current = settings.get(id);
-                collaborationMode.settings.model = current?.model || collaborationMode.settings.model;
-                if (!collaborationMode.settings.model) throw error('尚未读取到当前会话的模型，请刷新后重试。', 409);
-                if (Object.hasOwn(current || {}, 'reasoningEffort')) collaborationMode.settings.reasoning_effort = current.reasoningEffort;
-              }
-              const previousSettings = settings.get(id);
-              const version = metadataVersion;
-              const result = await connection.request('turn/start', { threadId: id, input: content,
-                ...(collaborationMode ? { collaborationMode } : {}),
-                ...(resumed.get(id)?.appTools ? {} : {
-                  additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
-                }),
-                ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
-              submissionReceipt('turns', result);
-              try {
-                if (collaborationMode && settings.get(id) === previousSettings) {
-                  settings.set(id, { ...previousSettings, collaborationMode: collaborationMode.mode });
-                }
-                unindexedThreads.delete(id);
-                const previous = cachedThread(id);
-                const metadata = updateMetadata(id, { ...(previous.name === '新对话'
-                  ? { name: body.text?.trim().replace(/\s+/g, ' ').slice(0, 48) || (body.files?.length ? '文件对话' : '图片对话') } : {}),
-                  updatedAt: Math.floor(Date.now() / 1000), status: { type: 'active', activeFlags: [] } }, false, version);
-                if (threads.has(id)) save().catch(() => {});
-                publish('workbench/threads', { threads: [metadata] });
-                return { turn: limitedTurn(result.turn) };
-              } catch { throw new RpcError('发送回执处理失败，请先核对发送结果。', { uncertain: true }); }
-            }
-            if (action === 'steer') {
-              const result = await connection.request('turn/steer', { threadId: id, input: content,
-                expectedTurnId: body.turnId, ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
-              return submissionReceipt('steer', result, body.clientUserMessageId, body.turnId);
-            }
+            if (action === 'steer') return steerInput(id, content, body);
             return connection.request('turn/interrupt', { threadId: id, turnId: body.turnId }, { mutating: true });
           });
           return json(200, { ...result, settings: settings.get(id) || {} });

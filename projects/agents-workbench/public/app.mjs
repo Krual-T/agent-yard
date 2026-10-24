@@ -1642,6 +1642,7 @@ async function send(event) {
     if (state === target) {
       showLatest();
       scheduleRender(true);
+      if (result.submittedAs === 'queue' && result.reason === 'compact') showNotice('正在压缩上下文，消息已排队。');
     }
     queueListRefresh();
     sessionActions?.afterSubmission(target.id);
@@ -2120,10 +2121,11 @@ fileBrowser = createFileBrowser({
 });
 sessionActions = createSessionActions({
   $, api, showNotice,
+  setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value),
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || selectedProject || defaultCwd, turnId: state && activeTurn(state)?.id,
     collaborationMode: state?.thread?.collaborationMode, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
     busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId)), connected: status.connected && streamConnected,
-    sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行' }),
+    sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行', followUpQueueMode: navigation?.followUpQueueMode() || 'queue' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
   applyTurn: (id, result) => { if (state?.id === id) { applyEvent(state, { method: 'turn/started', params: { threadId: id, turn: result.turn } }); scheduleRender(true); } queueListRefresh(); },
 });

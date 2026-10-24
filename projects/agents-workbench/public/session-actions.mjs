@@ -7,7 +7,7 @@ function node(tag, className, text) {
   return element;
 }
 
-export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn }) {
+export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode }) {
   let scope = '', connected = false, generation = 0, queueVersion = 0, observedTurnId;
   let queue = [], queueCursor = null, queueError = '', queueLoading = false, queueLoaded = false;
   let queueController, modesController, queueWriting = false, modesLoading = false, modesLoaded = false;
@@ -38,6 +38,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     $('mode-retry').disabled = modesLoading || !current.connected;
     $('submission-kind').hidden = !current.turnId;
     $('submission-kind').disabled = !ready();
+    $('submission-kind').value = current.followUpQueueMode === 'steer' ? 'steer' : 'queue';
     $('queue-hint').textContent = current.turnId ? '本轮结束后依次发送' : '点击 ▶ 继续发送';
     const queued = Boolean(current.turnId && $('submission-kind').value !== 'steer');
     if (current.turnId) {
@@ -81,7 +82,6 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       observedMode = current.collaborationMode;
       try { mode = sessionStorage.getItem(`agents:mode:${next}`) || current.collaborationMode || null; } catch { mode = current.collaborationMode || null; }
       if (!['default', 'plan'].includes(mode)) mode = null;
-      $('submission-kind').value = 'queue';
       renderQueue();
     } else if (current.collaborationMode && observedMode !== current.collaborationMode) {
       const initialMode = observedMode === undefined;
@@ -191,6 +191,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
       const result = await api(current.turnId ? `${endpoint(current.threadId)}/${encodeURIComponent(item.id)}/steer` : `${endpoint(current.threadId)}/start`,
         { body: current.turnId ? { turnId: current.turnId } : { queuedSubmissionId: item.id } });
       if (result.turn) applyTurn(current.threadId, result);
+      if (result.deferred && result.reason === 'compact') showNotice('正在压缩上下文，这条消息仍在队列中。');
     }, item);
   }
 
@@ -242,7 +243,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
 
   $('collaboration-mode').addEventListener('change', () => setMode($('collaboration-mode').value));
   $('mode-retry').addEventListener('click', loadModes);
-  $('submission-kind').addEventListener('change', syncControls);
+  $('submission-kind').addEventListener('change', () => { setFollowUpQueueMode?.($('submission-kind').value); syncControls(); });
   $('queue-retry').addEventListener('click', () => refreshQueue());
   $('queue-more').addEventListener('click', () => refreshQueue({ more: true }));
   $('queue-edit-form').addEventListener('submit', edit);

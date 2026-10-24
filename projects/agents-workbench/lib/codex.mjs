@@ -29,9 +29,10 @@ export function threadSettings(result) {
 }
 
 export class RpcError extends Error {
-  constructor(message, { code, status = 502, uncertain = false } = {}) {
+  constructor(message, { code, data, status = 502, uncertain = false } = {}) {
     super(message);
     this.code = code;
+    this.data = data;
     this.status = status;
     this.uncertain = uncertain;
   }
@@ -127,7 +128,7 @@ export class CodexConnection extends EventEmitter {
       this.pending.delete(message.id);
       clearTimeout(pending.timer);
       if (message.error) {
-        pending.reject(new RpcError(message.error.message, { code: message.error.code }));
+        pending.reject(new RpcError(message.error.message, { code: message.error.code, data: message.error.data }));
       } else {
         // Capture at dispatch time, before another message in the same WS buffer.
         pending.resolve({ result: message.result, eventCursor: this.eventCursor });

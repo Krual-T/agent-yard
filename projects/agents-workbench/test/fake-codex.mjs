@@ -288,7 +288,8 @@ export async function createFakeCodex(root) {
           : defaultResult(message.method, message.params || {});
         if (result !== NO_REPLY && socket.readyState === WebSocket.OPEN) send({ id: message.id, result }, socket);
       }).catch(error => {
-        if (socket.readyState === WebSocket.OPEN) send({ id: message.id, error: { code: error.code ?? -32603, message: error.message } }, socket);
+        if (socket.readyState === WebSocket.OPEN) send({ id: message.id, error: { code: error.code ?? -32603, message: error.message,
+          ...(error.data === undefined ? {} : { data: error.data }) } }, socket);
       });
     });
   });

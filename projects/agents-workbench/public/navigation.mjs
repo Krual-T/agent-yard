@@ -69,6 +69,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   const media = matchMedia('(prefers-color-scheme: dark)');
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const sortKey = () => preferences.sort === 'created_at' ? 'created_at' : 'updated_at';
+  const followUpQueueMode = () => ['steer', 'interrupt'].includes(preferences.followUpQueueMode) ? 'steer' : 'queue';
   const notificationPreferences = () => ({
     approval: preferences.notifications?.approval !== false,
     question: preferences.notifications?.question !== false,
@@ -82,6 +83,9 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   function applyPreferences() {
+    if (preferences.followUpQueueMode === 'interrupt') {
+      preferences.followUpQueueMode = 'steer'; savePreferences();
+    }
     const theme = ['light', 'dark'].includes(preferences.theme) ? preferences.theme : 'system';
     document.documentElement.dataset.theme = theme === 'system' ? media.matches ? 'dark' : 'light' : theme;
     document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === 'dark' ? '#212121' : '#ffffff';
@@ -795,7 +799,8 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
 
   return {
     renderThreads, refreshSidebar, sortKey, closeMenu, closeActivityOptions, openSearch, openSettings, openRename, openArchive, copyLink, togglePin, syncActivityContext, restartActivityScan,
-    notificationPreferences, renderNotificationSettings,
+    notificationPreferences, renderNotificationSettings, followUpQueueMode,
+    setFollowUpQueueMode(value) { preferences.followUpQueueMode = value === 'steer' ? 'steer' : 'queue'; savePreferences(); },
     resetReadStateCursors() {
       for (const thread of [...pinnedThreads, ...searchThreads, ...(activitySnapshot?.priorityItems.map(item => item.thread) || [])]) delete thread.readStateEventCursor;
       activityScan = null;

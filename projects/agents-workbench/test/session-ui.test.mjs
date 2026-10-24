@@ -187,6 +187,34 @@ function fileDraft(h, items) {
   };
 }
 
+test('recovered composer submissions clear only the sent snapshots, display compact feedback and project a new turn', async () => {
+  for (const recovery of ['turns', 'queue']) {
+    const h = harness(), receipt = deferred(), cleared = [];
+    await h.context.selectThread('thread');
+    h.context.state.order.push('running');
+    h.context.state.turns.set('running', { id: 'running', status: 'inProgress', items: new Map() });
+    const sentImage = { scope: 'thread', items: [{ id: 'image', dataUrl: 'data:image/png;base64,fixture' }] };
+    h.context.attachments = { snapshot: () => sentImage, hasImages: () => true, pending: () => false,
+      syncContext() {}, clear: value => cleared.push(value) };
+    const files = fileDraft(h, [{ id: 'old-file', path: '/A/old.md' }]), sentFiles = files.selected;
+    h.edit('original supplement');
+    h.context.respond = () => receipt.promise;
+    const sending = h.send();
+    assert.equal(h.calls.at(-1).path, '/api/threads/thread/steer');
+    h.edit('next draft'); files.select([{ id: 'new-file', path: '/A/new.md' }]);
+    receipt.resolve(recovery === 'turns' ? { submittedAs: 'turns', turn: { id: 'new-turn', status: 'inProgress', items: [] } }
+      : { submittedAs: 'queue', reason: 'compact', queuedSubmission: { id: 'queued', clientUserMessageId: 'message-id', input: [{ type: 'text', text: 'original supplement' }] } });
+    await sending;
+    assert.equal(h.calls.length, 1);
+    assert.deepEqual(cleared, [sentImage]);
+    assert.deepEqual(files.cleared, [sentFiles]);
+    assert.equal(h.$('prompt').value, 'next draft');
+    assert.equal(h.context.submissions.pending('thread'), undefined);
+    if (recovery === 'turns') assert.equal(h.context.state.turns.has('new-turn'), true);
+    else assert.equal(h.notices.at(-1), '正在压缩上下文，消息已排队。');
+  }
+});
+
 test('a resync requested while a previous pass is waiting runs after that pass settles', async () => {
   const h = harness();
   const first = deferred();

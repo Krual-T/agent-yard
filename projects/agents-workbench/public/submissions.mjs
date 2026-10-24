@@ -3,8 +3,13 @@ const PAGE_BUDGET = 6;
 const validId = value => typeof value === 'string' && Boolean(value.trim()) && value.length <= 128 && !/[\x00-\x1f\x7f]/.test(value);
 
 export function validSubmissionReceipt(entry, result) {
-  if (entry.route === 'turns') return validId(result?.turn?.id);
-  if (entry.route === 'steer') return validId(result?.turnId) && result.turnId === entry.expectedTurnId;
+  let route = entry.route;
+  if (route === 'steer' && result?.submittedAs !== undefined) {
+    if (!['turns', 'queue'].includes(result.submittedAs)) return false;
+    route = result.submittedAs;
+  }
+  if (route === 'turns') return validId(result?.turn?.id);
+  if (route === 'steer') return validId(result?.turnId) && result.turnId === entry.expectedTurnId;
   const queued = result?.queuedSubmission;
   return validId(queued?.id) && queued.clientUserMessageId === entry.clientUserMessageId
     && Array.isArray(queued.input) && queued.input.length > 0 && queued.input.every(item => item && typeof item.type === 'string');
@@ -25,7 +30,7 @@ export function createSubmissions({ api, context, onChange, onAccepted, storage 
     } catch { /* The in-memory gate still protects this page when storage is unavailable. */ }
   }
   function reset(entry) {
-    entry.stage = entry.route === 'queue' ? 'queue' : 'history';
+    entry.stage = entry.route === 'turns' ? 'history' : 'queue';
     entry.cursor = null;
     entry.exhausted = false;
     entry.cursors = new Set();
