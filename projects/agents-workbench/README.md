@@ -10,6 +10,8 @@
 
 2026-10-25 系统重启后，网页 Node 和原控制 daemon 都未恢复。已从已提交的 `d1f426c9` 恢复网页，并用 `codex app-server daemon start` 启动原有 daemon；实际 daemon 为 `0.162.1`，CLI 为 `0.163.0`，桌面 App 的既有进程保持运行。手机 HTTPS 首页、连接、项目和会话列表已验证。当前启动方式需要在系统重启后恢复服务，尚未配置开机自启动。
 
+随后在网页无连接、无待处理请求时，从已验收并合入main的`40ea5bbd`更新网页Node，第三十九批编辑全局撤销已生效。HTTPS连接、原有历史、manifest、favicon与Apple主屏幕图标均已验证；Node脱离当前终端运行，继续使用原固定数据目录。
+
 ## 启动
 
 需要 Linux、Node.js 22 或更新版本、已提供控制 socket 的 Codex 实例，以及本机 Codex App 安装包中的官方 App Tools 适配器。
