@@ -25,6 +25,8 @@
 
 ## 当前运行状态
 
+第四十四批只更新静态前端，刷新取得手机导航焦点修复；网页 Node 继续使用 PID127363，后台与桌面进程保持运行。正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一 Tailscale 网络。验收范围见[手机导航焦点](#手机导航焦点)。
+
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
 第四十一批更新网页前确认无网页连接、待处理请求、终端与同实例任务占用；沿用原环境及固定数据目录，`sidebarHistorySupported` 已启用。当时 daemon 为 PID57194，第四十二批已替换；网页与桌面进程保持运行。
@@ -386,6 +388,18 @@ REA 定点片段为7个 JS、14,530 bytes、4,472 AST nodes、0 parse failures�
 原版依据为本机 ASAR 的[思考与历史契约](/tmp/agents-reasoning-history-contract-HoO0gq/report.md)及[项目置顶追踪](/tmp/agents-project-pinning-XKVRSl/handoff.md)，本批为普通只读追踪，未新增 REA Evidence。工作台复用原版思考正文和折叠语义、64px 历史边界及整组置顶；原版的 800px canonical gap 预取、渐隐/展开动画和 resumeState 正文门禁尚未移植。手机适配参考 [Apple Web App 配置](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html)和 [WebKit 安全区说明](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。历史采用显式锚点补偿并禁用浏览器滚动锚定，避免双重位移，参照 [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-anchor)。
 
 990 项全量自动测试通过；首次全量中的十二项项目 UI 失败来自 VM 夹具缺少新历史状态，补齐夹具后通过，原始日志保留。内置 Chromium 实操通过思考运行/完成和长正文、项目置顶刷新恢复、四十六轮历史的锚点分页与失败单次重试、八十八项长回合多次越过挂载窗口、短首屏自动补页，以及 320×568 输入、390×380 侧栏/设置/文件和 1440×900 桌面暗色布局。原始观察和最终断言见 [浏览器记录](/tmp/agents-round22-mobile-3E0IJH/browser-checks.json)，全量结果见 [测试日志](/tmp/agents-round22-mobile-3E0IJH/full-tests-with-host-fix.log)。截图接口两次超时，本批无截图视觉签收；真实 Safari/WebKit、主屏幕安装、iPhone 软键盘及横屏触屏仍待真机确认。验收使用 fake Codex，未执行模型或修改真实会话，临时服务和数据已清理，浏览器视口已复原并关闭验收页。本次未更新共享 Node，运行边界见本页“当前运行状态”。
+
+## 手机导航焦点
+
+第四十四批修复实际复现的两个问题：390×844 下，导航关闭后 Tab 会进入屏幕外 x=-63 的关闭按钮；导航打开后焦点留在主页面，Tab 会进入遮罩后的终端按钮。
+
+手机导航关闭时使用 visibility 与 inert 移出键盘及辅助交互范围；打开时聚焦关闭按钮，背景内容设为 inert，Tab 和 Shift+Tab 在导航内循环。关闭按钮、遮罩、Escape 和 Ctrl/⌘+B 都恢复原入口焦点，草稿保留。项目、会话及活动的 popover 挂载到当前导航弹层中；嵌套原生设置对话框先处理自身 Escape，返回后继续使用导航。技能页的导航入口、关闭后的页面状态及尺寸切换沿用已有断点，切到桌面时清除手机弹层状态。短屏幕内允许焦点自动滚入可见区域。
+
+原版依据为 `app-shared-61271c39e3c5.js` 的 `Mx` FocusScope 与 `AS` DialogContent：循环 Tab、打开聚焦、关闭恢复及暂停下层焦点约束。完整 [REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round44-navigation-RPfYo5/original-evidence.json) 为 `ev_64291ef1d67f9e3c5f942d058ba69668130723bc1b4f5b9f855b4320b2ff500b`；两份原样片段、0 解析失败，inventory graph 完整，semantic graph unknown/各族 partial。未执行原版代码，未验证原版 iPhone 运行；工作台按 [W3C 模态弹层规范](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)将上述语义适配到现有手机导航节点。
+
+1,400 项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round44-navigation-RPfYo5/full-tests-after.log)通过。首次全量为1,399通过、1项既有进程测试失败：读取刚退出进程的 `/proc/PID/stat` 返回 ESRCH。测试辅助函数已按进程不存在处理，定向验证通过并单独提交。桌面、390×844、320×380 Chromium 实操覆盖正反 Tab 边界、关闭方式、项目/会话/活动菜单、嵌套设置 Escape、技能页导航与返回、文件面板、尺寸切换及草稿；短屏幕的重连按钮位于340–368px，关闭按钮位于21–65px，均在380px视口内，无横向溢出。两张稳定截图已查看，页面error日志为空；协议审计的回合启动、Steer、interrupt 和 resume 均为零。
+
+首次文件面板关闭定位同时匹配遮罩和关闭按钮，收窄到文件面板后通过。尺寸切换后的首次即时读取发生在重绘前，稳定后重新核实；首次短屏截图同样滞后，已补稳定截图，保留原始观察。[证据目录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round44-navigation-RPfYo5/)保存在主题工作树的忽略目录中。静态前端随 main 交付，网页 Node 保持运行；Safari/WebKit 真机、VoiceOver、主屏幕安装和真实软键盘仍待验证。
 
 ## 发送结果待确认
 

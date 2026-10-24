@@ -1021,13 +1021,15 @@ dialog::backdrop {
     width:265px;
     z-index:12;
     transform:translateX(-100%);
+    visibility:hidden;
     padding-top:23px
   }
   .brand .mobile-only {
     margin-left:auto
   }
   .menu-open .sidebar {
-    transform:translateX(0)
+    transform:translateX(0);
+    visibility:visible
   }
   .menu-open .nav-backdrop {
     display:block;

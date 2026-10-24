@@ -354,6 +354,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     closeMenu();
     if (!$('activity-options-menu').hidden) { closeActivityOptions(true); return; }
     const menu = $('activity-options-menu');
+    ($('activity-options').closest('dialog[open], [role="dialog"][aria-modal="true"]') || document.body).append(menu);
     menu.replaceChildren();
     const input = activityInput();
     for (const [key, label] of [['showPriority', '优先事项部分'], ['showPinned', '已置顶']]) {
@@ -474,7 +475,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   function openMenu(thread, anchor) {
     closeActivityOptions(); closeMenu(); menuAnchor = anchor;
     const menu = $('conversation-menu');
-    (anchor.closest('dialog[open]') || document.body).append(menu);
+    (anchor.closest('dialog[open], [role="dialog"][aria-modal="true"]') || document.body).append(menu);
     menu.replaceChildren();
     const add = (label, symbol, action, disabled = false) => {
       const button = node('button', 'conversation-menu-item');
@@ -503,7 +504,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   function openProjectMenu(project, anchor) {
     closeActivityOptions(); closeMenu(); menuAnchor = anchor;
     const menu = $('conversation-menu');
-    document.body.append(menu);
+    (anchor.closest('dialog[open], [role="dialog"][aria-modal="true"]') || document.body).append(menu);
     const button = node('button', 'conversation-menu-item');
     button.type = 'button'; button.setAttribute('role', 'menuitem');
     button.disabled = projectPinBusy.has(project.path) || pinHistory.pending('project', project.path);
