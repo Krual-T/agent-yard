@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: testing-methods-preference-20261024
+    resource: conversation://codex/01a169a9-dc19-7b21-a571-917e30311114
+    author: human:tang-shaokun
   - id: pre-question-record-approval-20261016
     resource: conversation://codex/01a142c2-e9be-7cc3-908a-00684e8b63e2
     author: human:tang-shaokun
@@ -54,6 +57,7 @@ sources:
 
 ## 已确认原则
 
+- 2026-10-24，讨论 DATGS、DARPA 的测试用例、边界、behavior 和门禁时，汤少坤明确希望先了解行业已有的测试标准与成熟做法，再据此审视项目约定；不希望在尚未理解已有做法时自创一整套测试方法。后续解释和选型应先给出已有方法的出处与适用条件，明确项目自行增加的约定。[本人说明](conversation://codex/01a169a9-dc19-7b21-a571-917e30311114)
 - 2026-10-10，在回看10月4—7日、讨论6—7日反复纠正实验推进的经历时，汤少坤说明自己发现模型“很容易进入一些死结”，因此不断提醒使用第一性原理，回到最初的目的思考问题。这是本人对反复提醒原因的解释；不据此推断其情绪，也不把已有提示词要求视为已经解决该问题。[本人回述](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 - Jarvis 的稳定身份、表达方式和跨宿主工作方式由项目级 model instructions 定义；LifeKernel 内的复杂任务协作方法由项目级 `orchestrate-subagents` Skill 承载，不扩展为用户级全局规则；根 `AGENTS.md` 保存 LifeKernel 路由、数据与权限边界和热缓存。
 - Prompt 使用带版本号的现行文件和稳定 `latest.instructions.md` 指针。现行正文不原地改写；新行为形成新版本，Changelog 保存人类可读变化，Git 保存精确历史。
