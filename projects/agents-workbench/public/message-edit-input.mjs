@@ -20,17 +20,18 @@ export function messageEditInput(input) {
     } };
 }
 
-export function latestEditableMessage(state) {
+export function latestEditableMessage(state, allowSteered = false) {
   if (!state || state.thread?.archived || state.thread?.status?.type === 'active') return null;
   for (const id of [...state.order].reverse()) {
     const turn = state.turns.get(id);
     if (!turn || !['completed', 'interrupted', 'failed'].includes(turn.status)) return null;
     const users = turn.order.map(id => turn.items.get(id)).filter(item => item?.type === 'userMessage');
     if (users.length) {
-      // A partial opening or multiple native inputs cannot be reconstructed as
-      // one original turn without dropping steering messages.
-      if (users.length !== 1 || turn.itemNextCursor || turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded) return null;
-      return messageEditInput(users[0].content) ? { turnId: id, itemId: users[0].id } : null;
+      if (!allowSteered && users.length !== 1 || turn.itemNextCursor || turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded) return null;
+      // Native edits use the opening input; reverting the turn also removes
+      // any later steering messages. A resumed turn may have no opening input.
+      const opening = turn.order.map(id => turn.items.get(id)).find(item => item && item.type !== 'contextCompaction');
+      return opening?.type === 'userMessage' && messageEditInput(opening.content) ? { turnId: id, itemId: opening.id } : null;
     }
     if (turn.itemNextCursor || turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded) return null;
   }

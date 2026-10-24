@@ -21,7 +21,7 @@ function harness(t, storage = new Map()) {
   t.after(() => { if (document === undefined) delete globalThis.document; else globalThis.document = document; });
   const state = createThreadState('thread'), item = { id: 'item', type: 'userMessage', content: [{ type: 'text', text: 'original' }] };
   mergeSnapshot(state, { thread: { status: { type: 'idle' } }, turns: [{ id: 'turn', status: 'completed', items: [item] }] });
-  const current = { threadId: 'thread', state, supported: true, connected: true, generation: 1 };
+  const current = { threadId: 'thread', state, supported: true, steeredSupported: true, connected: true, generation: 1 };
   const recovery = new Element('div'); recovery.connected = true;
   const article = new Element('article'); article.connected = true;
   const actions = new Element('div'); article.append(actions);
@@ -108,9 +108,11 @@ test('an explicit failure after revert retries the exact frozen input and client
   const h = harness(t); h.begin(); h.edit('fixed input');
   h.respond(async (path, options) => ({ ...options.body, status: 'retryable', historyReverted: true, error: 'refused' }));
   await h.submit(); assert.equal(h.form().children[0].readOnly, true); assert.equal(h.editor.pending('thread'), true);
+  assert.deepEqual(h.histories, ['thread'], 'the first rejection shows the reverted history');
   const first = h.calls[0].options.body;
   h.respond(async (path, options) => ({ ...options.body, status: 'accepted', sentTurnId: 'sent', historyReverted: true }));
   await h.submit(); assert.deepEqual(h.calls[1].options.body, first); assert.equal(h.editor.pending('thread'), false);
+  assert.deepEqual(h.histories, ['thread', 'thread'], 'retry acceptance loads the newly started turn');
 });
 
 test('busy, disconnected, old-service and changed-message states hide editing and prevent writes', async t => {
@@ -119,6 +121,17 @@ test('busy, disconnected, old-service and changed-message states hide editing an
   for (const field of ['supported', 'connected']) { h.current[field] = false; h.sync(); assert.equal(h.view.editButton.hidden, true); h.current[field] = true; }
   h.sync(); h.begin(); h.edit('retained'); h.current.state.thread.status.type = 'active';
   await h.submit(); assert.equal(h.calls.length, 0); assert.equal(h.editor.pending('thread'), true);
+});
+
+test('the original editor opens after steering and stays hidden on an older backend', t => {
+  const h = harness(t), turn = h.current.state.turns.get('turn');
+  turn.order.push('work', 'steer');
+  turn.items.set('work', { id: 'work', type: 'agentMessage', text: 'work' });
+  turn.items.set('steer', { id: 'steer', type: 'userMessage', content: [{ type: 'text', text: 'steered' }] });
+  h.sync(); assert.equal(h.view.editButton.hidden, false);
+  h.current.steeredSupported = false; h.sync(); assert.equal(h.view.editButton.hidden, true);
+  h.current.steeredSupported = true; h.sync(); h.begin();
+  assert.equal(h.form().children[0].value, 'original'); assert.equal(h.calls.length, 0);
 });
 
 test('a stale read result from an earlier connection cannot release the pending edit', async t => {

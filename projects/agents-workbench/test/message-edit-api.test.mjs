@@ -47,17 +47,46 @@ test('edit preserves the exact native attachment and file prefix, replaces only 
   await h.edit(); assert.equal(h.fake.calls('thread/revert').length, 1); assert.equal(h.fake.calls('turn/start').length, 1);
 });
 
-for (const change of ['active', 'archive', 'new-user', 'steered', 'legacy', 'rich', 'missing']) test(`edit rejects ${change} before changing history`, async t => {
+for (const change of ['active', 'archive', 'new-user', 'legacy', 'rich', 'missing']) test(`edit rejects ${change} before changing history`, async t => {
   const h = await fixture(t);
   if (change === 'active') h.thread.status = { type: 'active' };
   if (change === 'archive') h.fake.archived.add('thread');
   if (change === 'new-user') h.thread.turns.push(fixtureTurn('later', [user('new-user', text('newer'))]));
-  if (change === 'steered') h.thread.turns[1].items.push(user('follow-up', text('steered')));
   if (change === 'legacy') h.thread.historyMode = 'legacy';
   if (change === 'rich') h.thread.turns[1].items[0].content[0].text_elements = [{ byte_range: { start: 0, end: 1 }, placeholder: 'x' }];
   if (change === 'missing') h.thread.turns.pop();
   const response = await h.edit(); assert.equal(response.status, 409, JSON.stringify(response));
   assert.equal(h.fake.calls('thread/revert').length, 0); assert.equal(h.fake.calls('turn/start').length, 0);
+});
+
+for (const paginated of [false, true]) test(`editing a steered turn uses only its opening input${paginated ? ' across item pages' : ''}`, async t => {
+  const h = await fixture(t), opening = h.thread.turns[1].items[0];
+  opening.content.push({ type: 'localImage', path: '/native/original.png' }, { type: 'skill', name: 'original-skill', path: '/native/SKILL.md' });
+  h.thread.turns[1].items.unshift({ id: 'compaction', type: 'contextCompaction' });
+  h.thread.turns[1].items.push(user('steer-1', text('First steering request'), { type: 'localImage', path: '/native/steer.png' }),
+    { id: 'continued-work', type: 'agentMessage', text: 'continued work' }, user('steer-2', text('Second steering request')));
+  if (paginated) h.fake.handlers.set('thread/items/list', params => h.fake.defaultResult('thread/items/list', { ...params, limit: 1 }));
+  const response = await h.edit();
+  assert.equal(response.result.status, 'accepted', JSON.stringify(response));
+  assert.deepEqual(h.fake.calls('turn/start')[0].params.input, [text('edited'), ...opening.content.slice(1)]);
+  assert.deepEqual(h.fake.calls('thread/revert')[0].params, { threadId: 'thread', beforeTurnId: 'target' });
+  assert.deepEqual(h.thread.turns.map(turn => turn.id), ['prefix', response.result.sentTurnId]);
+  assert.equal((await h.edit()).result.status, 'accepted');
+  assert.equal(h.fake.calls('thread/revert').length, 1); assert.equal(h.fake.calls('turn/start').length, 1);
+});
+
+for (const opening of ['original', 'agent-first']) test(`a steering message cannot replace the ${opening} opening`, async t => {
+  const h = await fixture(t);
+  if (opening === 'agent-first') h.thread.turns[1].items.shift();
+  h.thread.turns[1].items.push(user('follow-up', text('steered')));
+  const response = await h.edit({ ...body, itemId: 'follow-up' });
+  assert.equal(response.status, 409); assert.equal(h.fake.calls('thread/revert').length, 0); assert.equal(h.fake.calls('turn/start').length, 0);
+});
+
+test('a later resumed turn with only steering input prevents editing an earlier opening', async t => {
+  const h = await fixture(t);
+  h.thread.turns.push(fixtureTurn('resume', [{ id: 'resumed-work', type: 'agentMessage', text: 'resumed work' }, user('follow-up', text('steered'))]));
+  assert.equal((await h.edit()).status, 409); assert.equal(h.fake.calls('thread/revert').length, 0);
 });
 
 test('resume changes are checked again before history is reverted', async t => {
@@ -75,6 +104,7 @@ test('editing the only message supports an empty prefix and preserves image deta
 
 test('explicit start rejection retries the retained input once without another revert', async t => {
   const h = await fixture(t);
+  h.thread.turns[1].items.push(user('follow-up', text('steered')));
   h.fake.handlers.set('turn/start', () => { throw Object.assign(new Error('explicit refusal'), { code: -32600 }); });
   const failed = await h.edit(); assert.equal(failed.result.status, 'retryable'); assert.equal(failed.result.historyReverted, true);
   assert.equal((await h.api('/turns', { text: 'other', clientUserMessageId: 'other' })).status, 409);
@@ -131,4 +161,20 @@ test('local editing eligibility follows newest actual user input, full history a
   const input = [text('body'), { type: 'mention', name: 'context', path: '/native' }], edit = messageEditInput(input);
   assert.equal(edit.allowEmpty, true); assert.deepEqual(edit.replace('new')[1], input[1]);
   assert.equal(messageEditInput([{ type: 'image', url: 'native' }]), null);
+});
+
+test('steered editing requires its capability and a fully loaded opening; resumed steering alone has no edit target', () => {
+  const state = createThreadState('thread');
+  mergeSnapshot(state, { thread: { status: { type: 'idle' } }, turns: [fixtureTurn('target', [
+    { id: 'compaction', type: 'contextCompaction' }, user('original', text('original')),
+    { id: 'work', type: 'agentMessage', text: 'work' }, user('follow-up', text('steered')),
+  ])] });
+  assert.equal(latestEditableMessage(state), null);
+  assert.deepEqual(latestEditableMessage(state, true), { turnId: 'target', itemId: 'original' });
+  state.turns.get('target').itemNextCursor = 'older'; assert.equal(latestEditableMessage(state, true), null);
+  state.turns.get('target').itemNextCursor = null;
+  mergeSnapshot(state, { thread: { status: { type: 'idle' } }, turns: [fixtureTurn('resume', [
+    { id: 'work', type: 'agentMessage', text: 'resumed work' }, user('late-steer', text('later input')),
+  ])] });
+  assert.equal(latestEditableMessage(state, true), null);
 });
