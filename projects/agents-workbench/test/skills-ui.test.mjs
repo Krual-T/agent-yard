@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { lexer } from 'marked';
 import { standaloneSkills, groupSkills, skillDisplayName, skillDescription, visibleSkills, skillTryPrompt, skillPreviewMarkdown, isPluginSkill } from '../public/skills.mjs';
 
 const source = (await readFile(new URL('../public/skills.mjs', import.meta.url), 'utf8')).replaceAll('export function ', 'function ');
@@ -123,6 +124,14 @@ test('Try now preserves native name, escaping, default prompt and trailing-space
   assert.equal(visibleSkills(Array(8)).length, 8);
   assert.equal(visibleSkills(Array(9)).length, 6);
   assert.equal(visibleSkills(Array(9), true).length, 9);
+});
+
+test('skill references in paths with spaces remain Markdown links with the exact filesystem destination', () => {
+  for (const path of ['/work/My project/skills/imagegen/SKILL.md', '/work/a (b) <c>/SKILL.md']) {
+    const reference = skillTryPrompt(skill('imagegen', { path })).trim();
+    const link = lexer(reference)[0].tokens[0];
+    assert.equal(link.type, 'link'); assert.equal(link.text, '$imagegen'); assert.equal(link.href, path);
+  }
 });
 
 test('preview separates frontmatter and the repeated first title from instructions without parsing or changing the raw source', () => {

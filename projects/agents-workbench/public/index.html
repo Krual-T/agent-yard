@@ -75,6 +75,11 @@
           <div id="goal-feedback" class="goal-feedback" role="status" hidden><span id="goal-message"></span><button type="button" id="check-goal" class="text-button" hidden>核对目标状态</button></div>
         </section>
         <div class="composer-with-files">
+          <section id="skill-mention-picker" class="file-reference-picker" aria-label="选择技能" hidden>
+            <div class="file-reference-heading"><strong>技能</strong><button type="button" id="skill-mention-close" class="icon-button" aria-label="关闭技能选择">×</button></div>
+            <div id="skill-mention-results" class="file-reference-results" role="listbox" aria-label="匹配的技能"></div>
+            <p id="skill-mention-state" class="file-reference-state" role="status"></p><p id="skill-mention-error" class="file-reference-error" role="status" hidden></p><button type="button" id="skill-mention-retry" class="text-button" hidden>重试读取技能</button>
+          </section>
           <section id="file-reference-picker" class="file-reference-picker" aria-label="引用项目文件" hidden>
             <div class="file-reference-heading"><strong>引用项目文件</strong><button type="button" id="file-reference-close" class="icon-button" aria-label="关闭文件引用">×</button></div>
             <label for="file-reference-query" class="sr-only">搜索要引用的文件</label><input id="file-reference-query" type="search" placeholder="按文件名查找…" autocomplete="off" maxlength="256" role="combobox" aria-autocomplete="list" aria-controls="file-reference-results" aria-expanded="false">

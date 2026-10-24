@@ -15,6 +15,7 @@ import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
 import { createSkillsPage } from './skills.mjs';
+import { createSkillMentions } from './skill-mentions.mjs';
 import { createPluginsPage } from './plugins.mjs';
 import { createMessageNavigation } from './message-navigation.mjs';
 import { createSubmissions } from './submissions.mjs';
@@ -89,6 +90,7 @@ let readViewToken = null;
 let readProof = null;
 let readStateGeneration = null;
 let skillsPage = null;
+let skillMentions = null;
 let pluginsPage = null;
 let messageNavigation = null;
 let submissions = null;
@@ -523,6 +525,7 @@ function updateControls() {
   attachments?.syncContext();
   pastedTexts?.syncContext();
   fileReferences?.syncContext();
+  skillMentions?.syncContext();
   selectedTexts?.syncContext();
   queueEditor?.syncContext();
   commandMenu?.syncContext();
@@ -1732,7 +1735,7 @@ async function createThread(cwd = selectedProject || defaultCwd, settings = sess
 
 async function send(event) {
   event.preventDefault();
-  if (!$('file-reference-picker').hidden) return;
+  if (!$('file-reference-picker').hidden || !$('skill-mention-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
   if (interruptions.has(selectedId) || goalControl?.pending(selectedId) || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
@@ -1877,7 +1880,7 @@ function handleStopEscape(event) {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 || composing
     || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !document.hasFocus() || document.hidden) return false;
   if (managementViewOpen() || document.querySelector('dialog[open], [role="menu"]:not([hidden]), #files-pane:not([hidden]), .queue-list.is-dragging')
-    || !$('file-reference-picker').hidden || $('requests').children.length
+    || !$('file-reference-picker').hidden || !$('skill-mention-picker').hidden || $('requests').children.length
     || event.target?.closest?.('#terminal-panel, .message-edit-form, .queue-reorder-handle, [data-escape-boundary]')) {
     clearStopConfirmation(); updateControls(); return false;
   }
@@ -2204,7 +2207,7 @@ function connectEvents() {
     if (message.method === 'workbench/status') { updateStatus(message.params); notifications?.updateStatus(message.params, { source: 'sse' }); return; }
     notifications?.handleEvent(message);
     submissions?.observeEvent(message);
-    if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); pluginsPage?.handleEvent(message); return; }
+    if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); pluginsPage?.handleEvent(message); skillMentions?.invalidate(); return; }
     if (message.method === 'workbench/plugins/changed') { pluginsPage?.handleEvent(message); return; }
     if (message.method === 'thread/readState/changed' && message.params?.threadId && Object.hasOwn(message.params, 'readState')) {
       const thread = { id: message.params.threadId, readState: message.params.readState,
@@ -2260,6 +2263,7 @@ $('check-submission').addEventListener('click', () => submissions?.reconcile(sel
 $('prompt').addEventListener('compositionstart', () => { composing = true; });
 $('prompt').addEventListener('compositionend', () => { composing = false; });
 $('prompt').addEventListener('keydown', event => {
+  if (skillMentions?.handleKeydown(event)) return;
   if (fileReferences?.handleKeydown(event)) return;
   if (composerHistory.handleKeydown(event)) return;
   if (navigation.shouldSend(event) && !event.isComposing && !composing && event.keyCode !== 229) { event.preventDefault(); $('composer').requestSubmit(); }
@@ -2569,6 +2573,12 @@ fileReferences = createFileReferences({
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
     loading, supported: status.fileReferenceInputSupported === true }),
   openLocal: path => conversationAction(() => fileBrowser?.openFile(path)),
+});
+skillMentions = createSkillMentions({ $, api,
+  context: () => ({ key: draftId(), cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
+    generation: notifications?.generation(), supported: status.skillsSupported === true, connected: status.connected && streamConnected, loading }),
+  onOpen: () => fileReferences?.close(),
+  onChange: () => { saveDraft(); resizePrompt(); updateControls(); },
 });
 selectedTexts = createSelectedTexts({ $, showNotice, onChange: () => { resizePrompt(); updateControls(); },
   context: () => ({ key: draftId(), loading, supported: status.selectedTextSupported === true }),
