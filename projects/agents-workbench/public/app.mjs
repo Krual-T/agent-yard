@@ -1671,6 +1671,7 @@ async function send(event) {
     }
     queueListRefresh();
     sessionActions?.afterSubmission(target.id);
+    if (result.redirectedFromTurnId && state === target) await readCurrent();
     if (result.positionError) showNotice(result.positionError);
   } catch (error) {
     if (pendingSubmission?.phase === 'accepted') return;
@@ -2196,7 +2197,13 @@ sessionActions = createSessionActions({
     busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId)), connected: status.connected && streamConnected,
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行', followUpQueueMode: navigation?.followUpQueueMode() || 'queue' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
-  applyTurn: (id, result) => { if (state?.id === id) { applyEvent(state, { method: 'turn/started', params: { threadId: id, turn: result.turn } }); scheduleRender(true); } queueListRefresh(); },
+  applyTurn: async (id, result) => {
+    if (state?.id === id) {
+      if (result.turn) { applyEvent(state, { method: 'turn/started', params: { threadId: id, turn: result.turn } }); scheduleRender(true); }
+      else if (result.redirectedFromTurnId) await readCurrent();
+    }
+    queueListRefresh();
+  },
 });
 attachments = createAttachments({
   $, showNotice, onChange: updateControls,

@@ -199,7 +199,7 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     return mutate(async () => {
       const result = await api(current.turnId ? `${endpoint(current.threadId)}/${encodeURIComponent(item.id)}/steer` : `${endpoint(current.threadId)}/start`,
         { body: current.turnId ? { turnId: current.turnId } : { queuedSubmissionId: item.id } });
-      if (result.turn) applyTurn(current.threadId, result);
+      if (result.turn || result.redirectedFromTurnId) await applyTurn(current.threadId, result);
       if (result.deferred && result.reason === 'compact') showNotice('正在压缩上下文，这条消息仍在队列中。');
     }, item);
   }

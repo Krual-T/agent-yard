@@ -287,6 +287,36 @@ test('recovered composer submissions clear only the sent snapshots, display comp
   }
 });
 
+test('redirected Steer confirms its original snapshot, preserves newer drafts and refreshes only the selected conversation', async () => {
+  for (const later of ['same', 'new-draft', 'other-thread']) {
+    const h = harness(), receipt = deferred(), cleared = [];
+    await h.context.selectThread('thread');
+    h.context.state.order.push('running');
+    h.context.state.turns.set('running', { id: 'running', status: 'inProgress', items: new Map() });
+    const image = { scope: 'thread', items: [{ id: 'image', dataUrl: 'data:image/png;base64,fixture' }] };
+    h.context.attachments = { snapshot: () => image, hasImages: () => true, pending: () => false,
+      syncContext() {}, clear: value => cleared.push(value) };
+    const files = fileDraft(h, [{ path: '/A/old.md' }]), originalFiles = files.selected;
+    h.edit('original supplement');
+    h.context.respond = () => receipt.promise;
+    const sending = h.send();
+    if (later === 'other-thread') await h.context.selectThread('other');
+    if (later !== 'same') { h.edit('new draft'); files.select([{ path: '/A/new.md' }]); }
+    let reads = 0;
+    h.context.readCurrent = async () => { reads++; };
+    receipt.resolve({ turnId: 'current-turn', redirectedFromTurnId: 'running', clientUserMessageId: 'message-id' });
+    await sending;
+    assert.equal(h.context.submissions.pending('thread'), undefined);
+    assert.equal(h.$('prompt').value, later === 'same' ? '' : 'new draft');
+    assert.deepEqual(cleared, [image]);
+    assert.deepEqual(files.cleared, [originalFiles]);
+    if (later !== 'same') assert.equal(files.selected.items[0].path, '/A/new.md');
+    assert.equal(reads, later === 'other-thread' ? 0 : 1);
+    assert.equal(h.context.selectedId, later === 'other-thread' ? 'other' : 'thread');
+    assert.equal(h.calls.filter(call => call.path.endsWith('/steer')).length, 1);
+  }
+});
+
 test('a resync requested while a previous pass is waiting runs after that pass settles', async () => {
   const h = harness();
   const first = deferred();

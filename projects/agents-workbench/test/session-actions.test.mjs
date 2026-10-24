@@ -175,6 +175,207 @@ test('a compact rejection enqueues the original input once with a valid receipt'
   assert.equal(JSON.stringify(result).includes('PRIVATE_RPC_DATA'), false);
 });
 
+test('native active-turn mismatches redirect Steer once with the same input and client ID', async t => {
+  for (const message of [
+    'expected active turn id `old` but found `current-turn`',
+    'expected active turn id old but found current-turn',
+    'ExpectedTurnMismatch { expected: "old", actual: "current-turn" }',
+  ]) await t.test(message, async t => {
+    const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id, 'initial plan', { mode: 'plan' });
+    await writeFile(join(h.workspace, 'context.md'), 'fixture context');
+    h.fake.handlers.set('turn/steer', params => {
+      if (h.fake.calls('turn/steer').length === 1) throw Object.assign(new Error(message), { code: -32600, data: { secret: 'PRIVATE_RPC_DATA' } });
+      return { turnId: params.expectedTurnId };
+    });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: {
+      turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client', files: ['context.md'],
+      images: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY7sAAAAASUVORK5CYII='],
+    } });
+    assert.equal(result.status, 200, JSON.stringify(result.value));
+    assert.equal(result.value.turnId, 'current-turn');
+    assert.equal(result.value.redirectedFromTurnId, active.turn.id);
+    assert.equal(result.value.clientUserMessageId, 'same-client');
+    const calls = h.fake.calls('turn/steer');
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].params, { ...calls[0].params, expectedTurnId: 'current-turn' });
+    assert.equal(result.value.settings.collaborationMode, 'plan');
+    assert.equal(JSON.stringify(result).includes('PRIVATE_RPC_DATA'), false);
+    assert.equal(h.fake.calls('turn/start').length, 1);
+    assert.equal(h.fake.calls('thread/queue/add').length, 0);
+  });
+});
+
+test('unrecognized, malformed, unchanged and wrong-code mismatch errors do not redirect', async t => {
+  for (const rejection of [
+    { message: 'expected active turn id old but found current-turn', code: -32603 },
+    { message: 'expected active turn id old but found ' },
+    { message: 'ExpectedTurnMismatch { expected: "old", actual: "" }' },
+    { message: 'ExpectedTurnMismatch { expected: "old", actual: "bad\nid" }' },
+    { message: 'expected active turn id old but found ' + 'a'.repeat(129) },
+    { message: 'expectedTurnId mismatch', data: { actualTurnId: 'current-turn' } },
+    { message: null },
+  ]) await t.test(rejection.message?.slice(0, 90) || 'same target', async t => {
+    const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+    rejectSteer(h, thread.id, { ended: false, ...rejection,
+      message: rejection.message ?? `expected active turn id old but found ${active.turn.id}` });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: {
+      turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client',
+    } });
+    assert.equal(result.status, 502);
+    assert.equal(result.value.error.uncertain, false);
+    assert.equal(h.fake.calls('turn/steer').length, 1);
+    assert.equal(h.fake.calls('turn/start').length, 1);
+    assert.equal(h.fake.calls('thread/queue/add').length, 0);
+  });
+});
+
+test('a second mismatch is rejected without a third Steer or another send route', async t => {
+  const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+  h.fake.handlers.set('turn/steer', () => {
+    const actual = h.fake.calls('turn/steer').length === 1 ? 'current-turn' : 'another-turn';
+    throw Object.assign(new Error(`expected active turn id old but found ${actual}`), { code: -32600 });
+  });
+  const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: {
+    turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client',
+  } });
+  assert.equal(result.status, 502);
+  assert.equal(result.value.error.uncertain, false);
+  assert.equal(h.fake.calls('turn/steer').length, 2);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+  assert.equal(h.fake.calls('thread/queue/add').length, 0);
+});
+
+test('a redirected Steer can still recover a definitive inactive or compact rejection', async t => {
+  for (const compact of [false, true]) await t.test(compact ? 'compact' : 'inactive', async t => {
+    const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+    h.fake.handlers.set('turn/steer', () => {
+      if (h.fake.calls('turn/steer').length === 1) {
+        throw Object.assign(new Error('expected active turn id old but found current-turn'), { code: -32600 });
+      }
+      if (!compact) {
+        h.fake.threads.get(thread.id).status = { type: 'idle' };
+        h.fake.threads.get(thread.id).turns[0].status = 'completed';
+      }
+      throw Object.assign(new Error(compact ? compactError.message : 'no active turn to steer'),
+        { code: -32600, ...(compact ? { data: compactError.data } : {}) });
+    });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: {
+      turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client',
+    } });
+    assert.equal(result.status, 200, JSON.stringify(result.value));
+    assert.equal(result.value.submittedAs, compact ? 'queue' : 'turns');
+    const recovery = h.fake.calls(compact ? 'thread/queue/add' : 'turn/start').at(-1);
+    assert.equal(recovery.params.clientUserMessageId, 'same-client');
+    assert.deepEqual(recovery.params.input, h.fake.calls('turn/steer')[0].params.input);
+    assert.equal(h.fake.calls('turn/steer').length, 2);
+  });
+});
+
+test('an unknown redirected Steer remains uncertain and is confirmed only by its exact native client ID', async t => {
+  for (const failure of ['timeout', 'disconnect', 'empty-receipt', 'wrong-turn']) await t.test(failure, async t => {
+    const h = await fixture(t, { rpcTimeout: 80 }), thread = await h.create(), active = await h.start(thread.id);
+    h.fake.handlers.set('turn/steer', params => {
+      if (h.fake.calls('turn/steer').length === 1) {
+        throw Object.assign(new Error('expected active turn id old but found current-turn'), { code: -32600 });
+      }
+      h.fake.threads.get(thread.id).turns[0].items.push({ id: 'steered-user', type: 'userMessage',
+        clientId: params.clientUserMessageId, content: params.input });
+      if (failure === 'disconnect') h.fake.disconnect();
+      return failure === 'empty-receipt' ? {} : failure === 'wrong-turn' ? { turnId: 'unexpected-turn' } : NO_REPLY;
+    });
+    const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: {
+      turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client',
+    } });
+    assert.equal(result.value.error.uncertain, true);
+    if (failure !== 'disconnect') {
+      const checked = await h.api(`/api/threads/${thread.id}/submission?clientUserMessageId=same-client`);
+      assert.equal(checked.value.status, 'accepted');
+      assert.equal(checked.value.match.itemId, 'steered-user');
+    }
+    assert.equal(h.fake.calls('turn/steer').length, 2);
+    assert.equal(h.fake.calls('turn/start').length, 1);
+    assert.equal(h.fake.calls('thread/queue/add').length, 0);
+  });
+});
+
+test('queued Steer redirects the unchanged complete native input and deletes it only after acceptance', async t => {
+  const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+  const original = queued('rich', 'supplement', [{ type: 'localImage', path: '/fixture/image.png' }, { type: 'mention', name: 'App', path: 'app://fixture' }]);
+  const path = seedQueue(h, thread.id, [original]);
+  h.fake.handlers.set('turn/steer', params => {
+    if (h.fake.calls('turn/steer').length === 1) throw Object.assign(new Error('expected active turn id old but found current-turn'), { code: -32600 });
+    return { turnId: params.expectedTurnId };
+  });
+  const result = await h.api(path + '/rich/steer', { method: 'POST', body: { turnId: active.turn.id } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.redirectedFromTurnId, active.turn.id);
+  assert.equal(result.value.clientUserMessageId, original.clientUserMessageId);
+  assert.equal(result.value.delivered, true);
+  assert.equal(result.value.deleted, true);
+  assert.deepEqual(h.fake.calls('turn/steer').map(call => call.params.input), [original.input, original.input]);
+  assert.deepEqual(h.fake.queues.get(thread.id), []);
+  assert.equal(h.fake.calls('thread/queue/delete').length, 1);
+  assert.equal(h.fake.calls('thread/queue/add').length + h.fake.calls('thread/queue/start').length, 0);
+});
+
+test('queued edits, removals and disconnects during mismatch recovery prevent another Steer', async t => {
+  for (const change of ['edit', 'client-id', 'remove', 'disconnect']) await t.test(change, async t => {
+    const h = await fixture(t, { rpcTimeout: 80 }), thread = await h.create(), active = await h.start(thread.id);
+    const path = seedQueue(h, thread.id, [queued('one', 'original')]);
+    h.fake.handlers.set('turn/steer', () => {
+      const item = h.fake.queues.get(thread.id)[0];
+      if (change === 'edit') item.input[0].text = 'edited elsewhere';
+      if (change === 'client-id') item.clientUserMessageId = 'other-client';
+      if (change === 'remove') h.fake.queues.set(thread.id, []);
+      if (change === 'disconnect') h.fake.handlers.set('thread/queue/list', () => { h.fake.disconnect(); return NO_REPLY; });
+      throw Object.assign(new Error('expected active turn id old but found current-turn'), { code: -32600 });
+    });
+    const result = await h.api(path + '/one/steer', { method: 'POST', body: { turnId: active.turn.id } });
+    assert.ok(result.status >= 400);
+    assert.equal(result.value.error.uncertain, false);
+    assert.equal(h.fake.calls('turn/steer').length, 1);
+    assert.equal(h.fake.calls('thread/queue/delete').length + h.fake.calls('thread/queue/start').length, 0);
+    if (change === 'edit') assert.equal(h.fake.queues.get(thread.id)[0].input[0].text, 'edited elsewhere');
+  });
+});
+
+test('unknown redirected queue delivery and concurrent edits keep the native queue item', async t => {
+  for (const failure of ['timeout', 'wrong-turn', 'edited-after-send']) await t.test(failure, async t => {
+    const h = await fixture(t, { rpcTimeout: 80 }), thread = await h.create(), active = await h.start(thread.id);
+    const original = queued('one', 'original'), path = seedQueue(h, thread.id, [original]);
+    h.fake.handlers.set('turn/steer', params => {
+      if (h.fake.calls('turn/steer').length === 1) throw Object.assign(new Error('expected active turn id old but found current-turn'), { code: -32600 });
+      if (failure === 'edited-after-send') h.fake.queues.get(thread.id)[0].input[0].text = 'edited elsewhere';
+      return failure === 'timeout' ? NO_REPLY : { turnId: failure === 'wrong-turn' ? 'unexpected-turn' : params.expectedTurnId };
+    });
+    const result = await h.api(path + '/one/steer', { method: 'POST', body: { turnId: active.turn.id } });
+    assert.equal(result.value.error.uncertain, true);
+    assert.equal(Boolean(result.value.error.delivered), failure === 'edited-after-send');
+    assert.equal(h.fake.calls('turn/steer').length, 2);
+    assert.equal(h.fake.calls('thread/queue/delete').length + h.fake.calls('thread/queue/add').length, 0);
+    assert.equal(h.fake.queues.get(thread.id)[0].input[0].text, failure === 'edited-after-send' ? 'edited elsewhere' : 'original');
+  });
+});
+
+test('archive during mismatch recovery prevents redirection and Stop keeps its explicit target', async t => {
+  const h = await fixture(t), thread = await h.create(), active = await h.start(thread.id);
+  h.fake.handlers.set('turn/steer', () => {
+    h.fake.send({ method: 'thread/archived', params: { threadId: thread.id } });
+    throw Object.assign(new Error('expected active turn id old but found current-turn'), { code: -32600 });
+  });
+  const result = await h.api(`/api/threads/${thread.id}/steer`, { method: 'POST', body: {
+    turnId: active.turn.id, text: 'follow up', clientUserMessageId: 'same-client',
+  } });
+  assert.equal(result.status, 409);
+  assert.equal(h.fake.calls('turn/steer').length, 1);
+  h.fake.send({ method: 'thread/unarchived', params: { threadId: thread.id } });
+  h.fake.handlers.set('turn/interrupt', () => { throw Object.assign(new Error('expected active turn id old but found current-turn'), { code: -32600 }); });
+  const stopped = await h.api(`/api/threads/${thread.id}/interrupt`, { method: 'POST', body: { turnId: active.turn.id } });
+  assert.equal(stopped.status, 502);
+  assert.equal(h.fake.calls('turn/interrupt').length, 1);
+  assert.equal(h.fake.calls('turn/interrupt')[0].params.turnId, active.turn.id);
+});
+
 test('a lost compact queue receipt remains uncertain while the original native item is available for read-only confirmation', async t => {
   const h = await fixture(t, { rpcTimeout: 60 }), thread = await h.create(), active = await h.start(thread.id);
   rejectSteer(h, thread.id, compactError);

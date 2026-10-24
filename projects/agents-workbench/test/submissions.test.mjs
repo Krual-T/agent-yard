@@ -188,6 +188,34 @@ test('steer recovery receipts confirm only their explicit start or queue route a
   ]) assert.equal(validSubmissionReceipt(entry, receipt), false);
 });
 
+test('a redirected Steer receipt must correlate the original turn and exact client ID', () => {
+  const h = harness(), entry = h.begin('steer');
+  const receipt = { turnId: 'current-turn', redirectedFromTurnId: 'turn', clientUserMessageId: 'message' };
+  for (const invalid of [
+    { turnId: 'current-turn' }, { ...receipt, redirectedFromTurnId: 'other' },
+    { ...receipt, clientUserMessageId: 'other' }, { ...receipt, clientUserMessageId: undefined },
+    { ...receipt, turnId: '' }, { ...receipt, turnId: 'bad\nid' },
+  ]) {
+    assert.throws(() => h.tracker.receipt(entry, invalid), error => error.uncertain === true);
+    assert.equal(h.tracker.pending('thread'), entry);
+  }
+  h.tracker.receipt(entry, receipt);
+  assert.equal(h.tracker.pending('thread'), undefined);
+  assert.equal(h.confirmations.length, 1);
+});
+
+test('a lost redirect receipt survives refresh and confirms history without requiring the old turn ID', async () => {
+  const first = harness(), entry = first.begin('steer'); first.tracker.unknown(entry);
+  const h = harness(first.saved);
+  h.respond(path => path.includes('/queue?') ? { data: [], nextCursor: null }
+    : { ...accepted('message'), match: { turnId: 'current-turn', itemId: 'redirected-user' } });
+  await h.tracker.reconcile('thread');
+  assert.equal(h.tracker.pending('thread'), undefined);
+  assert.equal(h.confirmations[0].expectedTurnId, 'turn');
+  assert.equal(h.confirmations[0].restored, true);
+  assert.ok(h.calls.every(call => !call.options.body));
+});
+
 test('a restored steer with a lost compact fallback receipt checks the native queue first', async () => {
   const original = harness(); original.tracker.unknown(original.begin('steer'));
   const h = harness(original.saved);

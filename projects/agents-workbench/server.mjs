@@ -1449,10 +1449,32 @@ export async function createWorkbench({
 
   async function steerInput(id, content, body, queued) {
     const socket = connection.socket;
-    try {
-      const result = await connection.request('turn/steer', { threadId: id, input: content, expectedTurnId: body.turnId,
+    const steer = async expectedTurnId => {
+      const result = await connection.request('turn/steer', { threadId: id, input: content, expectedTurnId,
         ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
-      return submissionReceipt('steer', result, body.clientUserMessageId, body.turnId);
+      return submissionReceipt('steer', result, body.clientUserMessageId, expectedTurnId);
+    };
+    try {
+      try { return await steer(body.turnId); }
+      catch (cause) {
+        if (!(cause instanceof RpcError) || cause.uncertain || cause.code !== -32600) throw cause;
+        // Codex App's A9t/Dun recover these two native mismatch messages once.
+        // A transport failure or an incomplete receipt never permits replay.
+        const actual = cause.message.match(/expected active turn id `?[^`\s]+`? but found `?([^`\s]+)`?/)?.[1]
+          ?? cause.message.match(/ExpectedTurnMismatch\s*\{[^}]*actual:\s*"([^"]+)"/)?.[1];
+        if (!actual || actual === body.turnId || actual.length > 128 || /[\x00-\x1f\x7f]/.test(actual)) throw cause;
+        submissionConnection(socket);
+        if (queued) {
+          const current = await findQueuedSubmission(id, queued.id);
+          if (JSON.stringify(current.input) !== JSON.stringify(queued.input) || current.clientUserMessageId !== queued.clientUserMessageId) {
+            throw error('排队消息已在其他客户端更新，已保留该项。', 409);
+          }
+          submissionConnection(socket);
+        }
+        if (cachedThread(id).archived) throw error('会话已归档，请刷新后再发送。', 409);
+        const result = await steer(actual);
+        return { ...result, redirectedFromTurnId: body.turnId, clientUserMessageId: body.clientUserMessageId };
+      }
     } catch (cause) {
       // Only a native, explicit rejection permits another write. Transport
       // failures and incomplete receipts keep the original submission unknown.

@@ -9,7 +9,9 @@ export function validSubmissionReceipt(entry, result) {
     route = result.submittedAs;
   }
   if (route === 'turns' || route === 'resume') return validId(result?.turn?.id);
-  if (route === 'steer') return validId(result?.turnId) && result.turnId === entry.expectedTurnId;
+  if (route === 'steer') return validId(result?.turnId) && (result.turnId === entry.expectedTurnId
+    || result.redirectedFromTurnId === entry.expectedTurnId && validId(entry.expectedTurnId)
+      && validId(entry.clientUserMessageId) && result.clientUserMessageId === entry.clientUserMessageId);
   const queued = result?.queuedSubmission;
   return validId(queued?.id) && queued.clientUserMessageId === entry.clientUserMessageId
     && Array.isArray(queued.input) && queued.input.length > 0 && queued.input.every(item => item && typeof item.type === 'string');
