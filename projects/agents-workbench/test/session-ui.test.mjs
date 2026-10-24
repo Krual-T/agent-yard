@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createThreadState, activeTurn, canResumeTurn, isRunning, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
 import { createSubmissions } from '../public/submissions.mjs';
+import { createComposerHistory } from '../public/composer-history.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -45,12 +46,16 @@ class Element {
     this.hidden = false;
     this.disabled = false;
     this.attributes = new Map();
+    this.listeners = new Map();
+    this.selectionStart = this.selectionEnd = this.scrollTop = 0;
     this.classList = { toggle() {} };
   }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = [...children]; }
   setAttribute(name, value) { this.attributes.set(name, value); }
   removeAttribute(name) { this.attributes.delete(name); }
+  addEventListener(name, callback) { this.listeners.set(name, callback); }
+  setSelectionRange(start, end, direction) { this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction; }
   focus() {}
   close() { this.open = false; }
   showModal() { this.open = true; }
@@ -100,6 +105,8 @@ function harness() {
   };
   vm.createContext(context);
   vm.runInContext(uiCode, context);
+  context.composerHistory = createComposerHistory({ input: $('prompt'), scope: () => context.draftId(), appHistory: () => null,
+    onChange: () => { context.saveDraft(); context.updateControls(); } });
   context.submissions = createSubmissions({ api: context.api, context: () => ({ threadId: context.selectedId, connected: context.status.connected && context.streamConnected,
     generation: 1, supported: context.status.submissionReconciliationSupported === true, loading: context.loading || context.busy }),
     storage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
@@ -548,6 +555,46 @@ function fileDraft(h, items) {
     select(nextItems) { selected = { scope: h.context.draftId(), items: nextItems }; h.context.updateControls(); },
   };
 }
+
+function editComposerText(h, text, inputType = 'insertFromPaste') {
+  const input = h.$('prompt');
+  input.listeners.get('beforeinput')({ inputType });
+  input.value = text; input.setSelectionRange(text.length, text.length, 'none');
+  input.listeners.get('input')({ inputType });
+}
+
+function composerUndo(h, redo = false) {
+  h.context.composerHistory.handleKeydown({ target: h.$('prompt'), key: 'z', ctrlKey: true, shiftKey: redo,
+    preventDefault() { this.defaultPrevented = true; } });
+}
+
+test('an accepted file-only message clears even an empty draft text history', async () => {
+  const h = harness(); await h.context.selectThread('files');
+  editComposerText(h, 'discarded text'); editComposerText(h, '', 'deleteByCut');
+  fileDraft(h, [{ id: 'file', path: '/A/context.txt' }]);
+  await h.send(); composerUndo(h);
+  assert.equal(h.$('prompt').value, ''); assert.equal(h.calls.filter(call => call.path.endsWith('/turns')).length, 1);
+});
+
+test('a rejected submission keeps local text Undo and Redo without another submission', async () => {
+  const h = harness(); await h.context.selectThread('thread');
+  h.context.respond = async () => { throw new Error('rejected'); };
+  editComposerText(h, 'draft'); await h.send();
+  const calls = h.calls.length;
+  composerUndo(h); assert.equal(h.$('prompt').value, '');
+  composerUndo(h, true); assert.equal(h.$('prompt').value, 'draft');
+  assert.equal(h.calls.length, calls);
+});
+
+test('a late accepted submission preserves the later draft text history', async () => {
+  const h = harness(), receipt = deferred(); await h.context.selectThread('thread');
+  editComposerText(h, 'sent text'); h.context.respond = () => receipt.promise;
+  const pending = h.send(); editComposerText(h, 'next draft');
+  receipt.resolve({ turn: { id: 'accepted', status: 'inProgress' } }); await pending;
+  assert.equal(h.$('prompt').value, 'next draft');
+  composerUndo(h); assert.equal(h.$('prompt').value, 'sent text');
+  composerUndo(h, true); assert.equal(h.$('prompt').value, 'next draft');
+});
 
 test('recovered composer submissions clear only the sent snapshots, display compact feedback and project a new turn', async () => {
   for (const recovery of ['turns', 'queue']) {
