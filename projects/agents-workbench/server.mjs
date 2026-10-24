@@ -9,6 +9,7 @@ import { appToolCatalog, createHostToolHandler, hostToolsContext, setThreadTitle
 import { createAppTools } from './lib/app-tools.mjs';
 import { listWorkspaceDirectory, searchWorkspaceFiles, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff, resolveWorkspaceFileReferences } from './lib/workspace-files.mjs';
 import { TerminalManager, terminalSize } from './lib/terminals.mjs';
+import { projectSkillsEntry, readSkillDocument, readSkillIcon, skillError } from './lib/skills.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -166,6 +167,7 @@ export async function createWorkbench({
   const requests = new Map();
   // Local answers change pending state without advancing the upstream event cursor.
   let requestsRevision = 0;
+  let skillsRevision = 0;
   const resumed = new Map();
   const settings = new Map();
   const operations = new Map();
@@ -264,7 +266,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -285,6 +287,11 @@ export async function createWorkbench({
       if (client.writableLength + bytes > SSE_PENDING_LIMIT) { client.destroy(); clients.delete(client); }
       else client.write(frame);
     }
+  }
+
+  function invalidateSkills(seq = connection.eventCursor) {
+    skillsRevision++;
+    publish('skills/changed', {}, seq);
   }
 
   function completionDescendant(id, rootId, members = new Set()) {
@@ -496,6 +503,10 @@ export async function createWorkbench({
 
   connection.on('message', message => {
     const { method, params = {}, seq } = message;
+    if (method === 'skills/changed') {
+      if (message.id == null) invalidateSkills(seq);
+      return;
+    }
     // TerminalManager consumes registered handles; process output never enters the thread SSE stream.
     if (method === 'process/outputDelta' || method === 'process/exited') return;
     const threadId = params.threadId || params.thread?.id;
@@ -713,6 +724,78 @@ export async function createWorkbench({
 
   function ready() {
     if (!connection.connected) throw error('尚未连接运行中的 Codex，请稍后重试或重新连接。', 503);
+  }
+
+  function skillInput(message = '技能操作参数无效。') {
+    return skillError(message, 400, 'SKILL_INPUT_INVALID');
+  }
+
+  function skillQuery(url, names, multipleCwds = false) {
+    const params = url.searchParams;
+    if ([...params.keys()].some(key => !names.includes(key) || (key !== 'cwd' || !multipleCwds) && params.getAll(key).length > 1)) {
+      throw skillInput();
+    }
+    return params;
+  }
+
+  function skillCwd(value = workspace) {
+    if (typeof value !== 'string' || !isAbsolute(value) || value.includes('\0')) throw skillInput('技能目录必须是绝对路径。');
+    return resolve(value);
+  }
+
+  function skillsCurrent(observation, mutating = false) {
+    if (!connection.connected || observation.socket !== connection.socket || !mutating && observation.revision !== skillsRevision) {
+      throw new RpcError(mutating ? '技能设置结果待确认，请刷新技能列表核对。' : '技能列表已变化，请刷新后重试。',
+        { status: 409, code: 'SKILLS_STALE', uncertain: mutating });
+    }
+  }
+
+  async function loadSkills(cwds, forceReload = false, { partial = false, socket = connection.socket } = {}) {
+    const requested = [...new Set((cwds.length ? cwds : [workspace]).map(skillCwd))];
+    ready();
+    const observation = { socket, revision: skillsRevision };
+    skillsCurrent(observation);
+    const scopes = [];
+    const roots = new Set();
+    for (const path of requested) {
+      let cwd;
+      try { cwd = await directoryPath(path); }
+      catch (cause) {
+        const message = cause.status ? cause.message : '无法读取所选技能目录。';
+        if (!partial) throw skillError(message, cause.status || 500,
+          cause.status === 404 ? 'SKILL_FILE_NOT_FOUND' : cause.status === 403 ? 'SKILL_FILE_FORBIDDEN' : 'SKILL_INPUT_INVALID');
+        if (!roots.has(path)) {
+          roots.add(path);
+          scopes.push({ cwd: path, skills: [], errors: [{ path, message }] });
+        }
+        continue;
+      }
+      if (!roots.has(cwd)) { roots.add(cwd); scopes.push({ cwd }); }
+    }
+    const validCwds = scopes.filter(scope => !scope.errors).map(scope => scope.cwd);
+    const entries = new Map();
+    skillsCurrent(observation);
+    if (validCwds.length) {
+      const result = await connection.request('skills/list', { cwds: validCwds, forceReload });
+      skillsCurrent(observation);
+      if (!Array.isArray(result?.data)) throw skillError('Codex 技能列表返回格式无效。', 502, 'SKILLS_PROTOCOL_INVALID');
+      for (const entry of result.data) {
+        if (!validCwds.includes(entry?.cwd)) continue;
+        if (entries.has(entry.cwd)) throw skillError('Codex 技能列表返回格式无效。', 502, 'SKILLS_PROTOCOL_INVALID');
+        entries.set(entry.cwd, { raw: entry, projected: projectSkillsEntry(entry) });
+      }
+      if (validCwds.some(cwd => !entries.has(cwd))) throw skillError('Codex 未返回所选目录的技能列表。', 502, 'SKILLS_PROTOCOL_INVALID');
+    }
+    skillsCurrent(observation);
+    return { observation, entries, data: scopes.map(scope => scope.errors ? scope : entries.get(scope.cwd).projected) };
+  }
+
+  function listedSkill(snapshot, selector, mutating = false) {
+    const entry = snapshot.entries.get(snapshot.data[0].cwd).raw;
+    const skill = entry.skills.find(skill => selector.name != null ? skill.name === selector.name : skill.path === selector.path);
+    if (!skill) throw skillError('这个目录当前未列出该技能，请刷新列表。', 404, 'SKILL_NOT_LISTED');
+    if (mutating && (selector.name != null ? !skill.name.includes(':') : skill.name.includes(':') || !isAbsolute(skill.path))) throw skillInput();
+    return skill;
   }
 
   async function terminalScope({ threadId, cwd }, creating = false) {
@@ -1078,6 +1161,53 @@ export async function createWorkbench({
       const path = decodeURIComponent(url.pathname);
       const method = request.method;
       if (path === '/api/status' && method === 'GET') return json(200, status());
+      if (path === '/api/skills' && method === 'GET') {
+        const params = skillQuery(url, ['cwd', 'forceReload'], true);
+        const forceReload = params.get('forceReload') ?? '0';
+        if (!['0', '1'].includes(forceReload)) throw skillInput('技能刷新参数无效。');
+        const result = await loadSkills(params.getAll('cwd'), forceReload === '1', { partial: true });
+        return json(200, { data: result.data });
+      }
+      if ((path === '/api/skills/detail' || path === '/api/skills/icon') && method === 'GET') {
+        const icon = path.endsWith('/icon');
+        const params = skillQuery(url, icon ? ['cwd', 'path', 'size'] : ['cwd', 'path']);
+        const skillPath = params.get('path');
+        const size = params.get('size') ?? 'small';
+        if (!skillPath || skillPath.includes('\0') || icon && !['small', 'large'].includes(size)) throw skillInput();
+        const snapshot = await loadSkills([params.get('cwd') ?? workspace]);
+        const skill = listedSkill(snapshot, { path: skillPath });
+        const content = icon ? await readSkillIcon(skill, size) : await readSkillDocument(skill);
+        skillsCurrent(snapshot.observation);
+        if (!icon) return json(200, { cwd: snapshot.data[0].cwd, name: skill.name, path: skill.path, markdown: content });
+        response.writeHead(200, { 'Content-Type': content.mime });
+        response.end(content.content);
+        return;
+      }
+      if (path === '/api/skills/enabled' && method === 'POST') {
+        skillQuery(url, []);
+        const socket = connection.socket;
+        let body;
+        const value = await readJson(request);
+        try { body = actionBody(value, ['cwd', 'name', 'path', 'enabled']); }
+        catch { throw skillInput(); }
+        const hasName = Object.hasOwn(body, 'name');
+        const hasPath = Object.hasOwn(body, 'path');
+        const selector = hasName ? body.name : body.path;
+        if (hasName === hasPath || typeof selector !== 'string' || !selector || selector.includes('\0')
+          || typeof body.enabled !== 'boolean' || hasName && !body.name.includes(':')) throw skillInput();
+        const snapshot = await loadSkills([body.cwd === undefined ? workspace : body.cwd], false, { socket });
+        const skill = listedSkill(snapshot, hasName ? { name: body.name } : { path: body.path }, true);
+        skillsCurrent(snapshot.observation);
+        try {
+          const result = await connection.request('skills/config/write', {
+            ...(hasName ? { name: skill.name } : { path: skill.path }), enabled: body.enabled,
+          }, { mutating: true });
+          skillsCurrent(snapshot.observation, true);
+          if (typeof result?.effectiveEnabled !== 'boolean') throw new RpcError('技能设置结果待确认，请刷新技能列表核对。',
+            { status: 502, code: 'SKILLS_PROTOCOL_INVALID', uncertain: true });
+          return json(200, { effectiveEnabled: result.effectiveEnabled });
+        } finally { invalidateSkills(); }
+      }
       if (path === '/api/session' && method === 'GET') {
         ready();
         const canonical = await directoryPath(url.searchParams.get('cwd') || workspace);

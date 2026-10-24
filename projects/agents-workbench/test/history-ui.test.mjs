@@ -73,7 +73,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
-    readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, innerWidth: 1440,
+    readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
@@ -99,6 +99,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
       return id;
     },
     clearTimeout: id => pendingTimers.delete(id),
+    queueMicrotask,
     document: { hidden: false, visibilityState: 'visible', hasFocus: () => true, querySelector: () => null,
       body: { classList: { contains: () => false } }, createDocumentFragment: () => new Element('fragment'), addEventListener: (name, callback) => documentListeners.set(name, callback) },
     window: { addEventListener: (name, callback) => windowListeners.set(name, callback) },
@@ -137,6 +138,107 @@ function connectReadState(h) {
   });
   return { writes, reconciled };
 }
+
+test('skills hide the previous transcript from native read-state visibility and pause history polling', async () => {
+  const h = harness();
+  let skillsOpen = true;
+  h.context.skillsPage = { isOpen: () => skillsOpen };
+  h.context.selectedId = 'background';
+  h.context.state = createThreadState('background');
+  h.context.state.thread = { id: 'background', liveUpdates: false, status: { type: 'active' } };
+  h.context.state.liveUpdates = false;
+  const { writes } = connectReadState(h);
+  const readState = { revision: 'hidden', firstUnread: { type: 'threadStart' } };
+  h.context.state.thread.readState = readState;
+  const viewToken = h.context.readStateController.beginView({ threadId: 'background', readState });
+  h.context.readStateController.rendered({ viewToken, generation: 1, success: true, readState, readStateEventCursor: 10,
+    atLatest: true, terminalTurnIds: [] });
+  assert.equal(h.context.visibleThreadId(), null);
+  assert.equal(writes.length, 0);
+  h.context.syncHistoryRefresh();
+  assert.equal(h.scheduled(2500).length, 0);
+  skillsOpen = false;
+  h.context.readStateController.contextChanged();
+  await tick();
+  assert.equal(h.context.visibleThreadId(), 'background');
+  assert.equal(writes.length, 1, 'returning to the rendered transcript may acknowledge its receipt');
+  h.context.syncHistoryRefresh();
+  assert.equal(h.scheduled(2500).length, 1);
+});
+
+test('Try now replaces the current project home draft while retaining the running conversation draft', () => {
+  const h = harness({ project: '/projects/B', stored: { 'agents:draft:project:/projects/B': 'previous home text' } });
+  let open = true;
+  h.context.skillsPage = { isOpen: () => open, close: () => { open = false; } };
+  h.context.selectedId = 'running';
+  h.context.state = createThreadState('running');
+  h.context.state.thread = { id: 'running', cwd: '/projects/B', status: { type: 'active' } };
+  h.edit('keep this conversation draft');
+  const prompt = 'Create a diagram [$imagegen](/skills/imagegen/SKILL.md) ';
+  h.context.trySkill({ enabled: true, path: '/skills/imagegen/SKILL.md' }, prompt);
+  assert.equal(open, false);
+  assert.equal(h.context.selectedId, null);
+  assert.equal(h.context.selectedProject, '/projects/B', 'the skill directory must not become the project');
+  assert.equal(h.$('prompt').value, prompt);
+  assert.equal(h.storage.get('agents:draft:running'), 'keep this conversation draft');
+  assert.equal(h.storage.get('agents:draft:project:/projects/B'), prompt);
+  assert.deepEqual(h.calls, [], 'prefill creates no native thread or turn');
+});
+
+test('restoring a conversation behind the skills route keeps that route visible without consuming unread', async () => {
+  const h = harness();
+  let open = true;
+  h.context.skillsPage = { isOpen: () => open, close: () => { open = false; } };
+  const { writes } = connectReadState(h);
+  const readState = { revision: 'initial-skills-route', firstUnread: { type: 'threadStart' } };
+  h.context.respond = async () => ({ thread: { id: 'saved', cwd: '/projects/A', readState }, readState,
+    readStateEventCursor: 3, eventCursor: 3, turns: [] });
+  await h.context.selectThread('saved', { preserveView: true });
+  h.context.commitReadState();
+  assert.equal(h.context.selectedId, 'saved');
+  assert.equal(open, true);
+  assert.equal(writes.length, 0);
+  await h.context.selectThread('saved');
+  h.context.commitReadState();
+  await tick();
+  assert.equal(open, false, 'explicit conversation navigation returns to its transcript');
+  assert.equal(writes.length, 1);
+});
+
+test('an external archive updates the hidden conversation selection while keeping the skills page open', () => {
+  const h = harness();
+  let open = true;
+  h.context.skillsPage = { isOpen: () => open, close: () => { open = false; } };
+  h.context.selectedId = 'archived';
+  h.context.state = createThreadState('archived');
+  h.context.state.thread = { id: 'archived', cwd: '/projects/A' };
+  h.context.updateThreadMetadata({ id: 'archived', archived: true });
+  assert.equal(open, true);
+  assert.equal(h.context.selectedId, null);
+  assert.equal(h.context.selectedProject, '/projects/A');
+});
+
+test('Try now does not change a draft for disabled skills or during an outstanding submission', () => {
+  const h = harness();
+  h.edit('keep');
+  h.context.trySkill({ enabled: false }, 'disabled');
+  assert.equal(h.$('prompt').value, 'keep');
+  h.context.busy = true;
+  h.context.trySkill({ enabled: true }, 'busy');
+  assert.equal(h.$('prompt').value, 'keep');
+  assert.deepEqual(h.calls, []);
+});
+
+test('skills invalidation reaches the independent page before thread filtering', () => {
+  const h = harness();
+  const received = [];
+  h.context.skillsPage = { isOpen: () => false, handleEvent: event => received.push(event) };
+  h.context.connectEvents();
+  h.event('skills/changed', {});
+  assert.equal(received.length, 1);
+  assert.equal(received[0].method, 'skills/changed');
+  assert.deepEqual(h.calls, []);
+});
 
 test('only a successful transcript raw receipt can create a proof after its render commits', async () => {
   const h = harness(), { writes } = connectReadState(h);

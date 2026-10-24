@@ -10,6 +10,7 @@ import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
+import { createSkillsPage } from './skills.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -67,6 +68,7 @@ let readStateController = null;
 let readViewToken = null;
 let readProof = null;
 let readStateGeneration = null;
+let skillsPage = null;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -92,7 +94,7 @@ function baseName(path = '') { return path.replace(/\/$/, '').split('/').pop() |
 function showNotice(message) { $('notice-text').textContent = message; $('notice').hidden = !message; }
 
 function visibleThreadId() {
-  return document.visibilityState === 'visible' && document.hasFocus() && !document.querySelector('dialog[open]')
+  return !skillsPage?.isOpen() && document.visibilityState === 'visible' && document.hasFocus() && !document.querySelector('dialog[open]')
     && !(innerWidth <= 700 && (document.body.classList.contains('menu-open') || document.body.classList.contains('files-open'))) ? selectedId : null;
 }
 
@@ -115,6 +117,40 @@ function commitReadState() {
   readStateController?.rendered({ ...readProof, terminalTurnIds,
     atLatest: latestWindow && pinned && !loading && !backgroundReading && !pageBusy
       && (!state.order.length || Boolean(latest?.itemLatest && !latest.itemPageBusy)) });
+}
+
+function skillsVisibilityChanged(open) {
+  $('conversation-main').hidden = open;
+  $('conversation-main').inert = open;
+  for (const id of ['files-pane', 'files-backdrop']) $(id).inert = open;
+  document.body.classList.toggle('skills-open', open);
+  $('skip-link').href = open ? '#skills-search' : '#prompt';
+  $('skip-link').textContent = open ? '跳到技能搜索' : '跳到输入框';
+  if (window.history && window.location) {
+    const url = new URL(window.location.href);
+    if (open) url.searchParams.set('view', 'skills'); else url.searchParams.delete('view');
+    window.history.replaceState(null, '', url);
+  }
+  navigation?.closeMenu();
+  navigation?.closeActivityOptions();
+  fileBrowser?.closeMenus();
+  menu(false);
+  // Selection may change in this same action; reconcile after it has settled.
+  queueMicrotask(() => { renderThreads(); updateControls(); if (!open) commitReadState(); });
+}
+
+function trySkill(skill, prompt) {
+  const cwd = selectedProject || defaultCwd;
+  if (!skill.enabled || typeof prompt !== 'string' || !cwd || busy || !status.connected || !streamConnected) return;
+  selectProject(cwd);
+  $('prompt').value = prompt;
+  saveDraft(); resizePrompt(); updateControls();
+  $('prompt').focus();
+}
+
+function conversationAction(action) {
+  skillsPage?.close({ focus: false });
+  return action();
 }
 
 async function api(path, { body, signal, method } = {}) {
@@ -211,6 +247,24 @@ function markdown(element, text, fileContext, codeContext) {
   element.replaceChildren(fragment);
 }
 
+function skillMarkdown(element, text) {
+  const renderer = new marked.Renderer();
+  renderer.image = ({ text: alt }) => {
+    const label = node('span', 'skill-image-alt', alt || '图片');
+    return label.outerHTML;
+  };
+  const fragment = DOMPurify.sanitize(marked.parse(text, { gfm: true, renderer }), {
+    RETURN_DOM_FRAGMENT: true, USE_PROFILES: { html: true },
+    FORBID_TAGS: ['img', 'style', 'form', 'input', 'button', 'video', 'audio', 'iframe', 'source'],
+    FORBID_ATTR: ['style', 'srcset', 'sizes'],
+  });
+  for (const link of fragment.querySelectorAll('a')) {
+    if (/^https?:\/\//i.test(link.getAttribute('href') || '')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    else { link.removeAttribute('href'); link.removeAttribute('target'); }
+  }
+  element.replaceChildren(fragment);
+}
+
 function renderThreads() {
   navigation?.renderThreads();
 }
@@ -221,6 +275,7 @@ async function refreshProjects() {
     const result = await api('/api/projects');
     if (version !== projectsVersion) return;
     projects = result.projects || [];
+    skillsPage?.syncContext();
     renderThreads();
     ensureThreadLists();
   } catch (error) { if (version === projectsVersion) showNotice(`项目列表读取失败：${error.message}`); }
@@ -341,7 +396,7 @@ function updateControls() {
   $('create-thread').disabled = busy || !sessionReady();
   const title = state?.thread?.name || threads.find(thread => thread.id === selectedId)?.name || (selectedId ? '新对话' : '新对话');
   $('thread-title').textContent = title;
-  document.title = `${title} · AGENTS`;
+  document.title = skillsPage?.isOpen() ? '技能 · AGENTS' : `${title} · AGENTS`;
   const cwd = state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd;
   $('thread-cwd').textContent = cwd || '';
   $('context-name').textContent = baseName(cwd) || '工作目录';
@@ -371,6 +426,7 @@ function updateControls() {
   terminalPanel?.syncContext();
   notifications?.contextChanged();
   syncReadStateContext();
+  skillsPage?.syncContext();
 }
 
 function sessionReady() {
@@ -725,7 +781,7 @@ function stopHistoryRefresh(abortRead = false) {
 }
 
 function syncHistoryRefresh() {
-  const eligible = () => status.connected && streamConnected && !document.hidden && state?.liveUpdates === false && state?.thread?.status?.type === 'active';
+  const eligible = () => !skillsPage?.isOpen() && status.connected && streamConnected && !document.hidden && state?.liveUpdates === false && state?.thread?.status?.type === 'active';
   if (!eligible()) { stopHistoryRefresh(true); return; }
   if (historyTimer !== null || loading || backgroundReading || busy || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy)) return;
   const target = state;
@@ -737,7 +793,8 @@ function syncHistoryRefresh() {
   }, 2500);
 }
 
-async function selectThread(id) {
+async function selectThread(id, { preserveView = false } = {}) {
+  if (!preserveView) skillsPage?.close({ focus: false });
   if (selectedId === id) {
     selectionVersion++;
     readViewToken = readStateController?.beginView({ threadId: id, readState: state?.thread?.readState });
@@ -777,8 +834,9 @@ async function selectThread(id) {
   await readCurrent({ resetWindow: true });
 }
 
-function selectProject(path) {
+function selectProject(path, { preserveView = false } = {}) {
   if (!path) return;
+  if (!preserveView) skillsPage?.close({ focus: false });
   if (!selectedId && selectedProject === path) { menu(false); return newSession?.cwd === path ? undefined : loadSessionConfig(path); }
   $('new-dialog').close();
   stopHistoryRefresh(true);
@@ -812,16 +870,16 @@ function selectProject(path) {
   return loadSessionConfig(path);
 }
 
-async function restoreSelection() {
+async function restoreSelection({ preserveView = false } = {}) {
   let saved;
   try { saved = JSON.parse(storageGet('agents:selection') || 'null'); } catch {}
   if (!saved) {
     const id = storageGet('agents:selected');
     if (id) saved = { type: 'thread', id };
   }
-  if (saved?.type === 'thread' && saved.id) return selectThread(saved.id);
-  if (saved?.type === 'project' && (saved.path === defaultCwd || projects.some(project => project.path === saved.path))) return selectProject(saved.path);
-  return selectProject(defaultCwd);
+  if (saved?.type === 'thread' && saved.id) return selectThread(saved.id, { preserveView });
+  if (saved?.type === 'project' && (saved.path === defaultCwd || projects.some(project => project.path === saved.path))) return selectProject(saved.path, { preserveView });
+  return selectProject(defaultCwd, { preserveView });
 }
 
 function updateDirectoryControls() {
@@ -933,7 +991,8 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (state !== target || controller.signal.aborted || generation !== notifications?.generation()) return;
     if (snapshot.thread?.archived) {
       const cwd = snapshot.thread.cwd;
-      selectProject(cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd);
+      selectProject(cwd === defaultCwd || projects.some(project => project.path === cwd) ? cwd : defaultCwd,
+        { preserveView: Boolean(skillsPage?.isOpen()) });
       showNotice('这段对话已归档，可从侧栏“已归档”恢复后继续。');
       queueListRefresh();
       return;
@@ -968,7 +1027,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (controller.signal.aborted || state !== target || generation !== notifications?.generation()) return;
     for (const event of bufferedEvents) applyEvent(target, event);
     showNotice(`对话同步失败：${error.message}。可点击重连后再试。`);
-    if (resetWindow && [403, 404].includes(error.status)) selectProject(defaultCwd);
+    if (resetWindow && [403, 404].includes(error.status)) selectProject(defaultCwd, { preserveView: Boolean(skillsPage?.isOpen()) });
   } finally {
     if (state === target && loadController === controller) {
       loading = false;
@@ -1364,6 +1423,7 @@ async function showFullOutput(turnId, itemId) {
 async function resync() {
   if (resyncPending) { resyncAgain = true; return; }
   resyncPending = true;
+  skillsPage?.handleEvent({ method: 'workbench/resync' });
   try {
     do {
       resyncAgain = false;
@@ -1380,7 +1440,7 @@ function connectEvents() {
     loadController?.abort();
     bufferedEvents = [];
     if (state) { state.requests.clear(); state.requestsRevision = null; scheduleRender(true); }
-    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined, readStateSupported: undefined });
+    streamConnected = true; updateStatus({ ...status, pendingRequests: undefined, completionNotificationsSupported: undefined, readStateSupported: undefined, skillsSupported: undefined });
   };
   events.onerror = () => { streamConnected = false; notifications?.streamClosed(); updateStatus(status); };
   events.onmessage = event => {
@@ -1388,6 +1448,7 @@ function connectEvents() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); notifications?.updateStatus(message.params, { source: 'sse' }); return; }
     notifications?.handleEvent(message);
+    if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); return; }
     if (message.method === 'thread/readState/changed' && message.params?.threadId && Object.hasOwn(message.params, 'readState')) {
       const thread = { id: message.params.threadId, readState: message.params.readState,
         ...(typeof message.seq === 'number' ? { readStateEventCursor: message.seq } : {}) };
@@ -1396,7 +1457,7 @@ function connectEvents() {
         readStateEventCursor: thread.readStateEventCursor, source: 'native' });
     }
     if (message.method === 'workbench/resync') { resync(); return; }
-    if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); return; }
+    if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); skillsPage?.syncContext(); return; }
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
     if (navigation?.handleEvent(message)) return;
     fileBrowser?.handleEvent(message);
@@ -1435,6 +1496,7 @@ $('prompt').addEventListener('keydown', event => {
 });
 $('stop').addEventListener('click', interrupt);
 $('new-thread').addEventListener('click', () => selectProject(selectedProject || defaultCwd));
+$('open-skills').addEventListener('click', () => skillsPage?.open());
 $('context').addEventListener('click', openNew);
 $('close-new').addEventListener('click', () => $('new-dialog').close());
 $('cancel-new').addEventListener('click', () => $('new-dialog').close());
@@ -1490,7 +1552,7 @@ window.addEventListener('keydown', event => {
   if (!event.defaultPrevented && !event.isComposing && event.keyCode !== 229 && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
     && (event.code === 'Backquote' || event.key === '`') && !document.querySelector('dialog[open]')) {
     event.preventDefault();
-    terminalPanel?.toggle();
+    conversationAction(() => terminalPanel?.toggle());
   }
 });
 window.addEventListener('pageshow', event => { if (event.persisted) { connectEvents(); resync(); } });
@@ -1508,7 +1570,7 @@ function updateThreadMetadata(thread) {
   if (state?.id === thread.id) {
     state.thread = mergeReadStateMetadata(state.thread, thread);
     if (thread.archived) {
-      selectProject(selectedProject || defaultCwd);
+      selectProject(selectedProject || defaultCwd, { preserveView: Boolean(skillsPage?.isOpen()) });
       showNotice('这段对话已归档，可从侧栏“已归档”恢复后继续。');
       return;
     }
@@ -1522,7 +1584,8 @@ navigation = createNavigation({
   $, api, showNotice, selectThread, selectProject, updateThread: updateThreadMetadata,
   forkThread: thread => sessionActions?.fork(thread),
   openCommands: mode => commandMenu?.open(mode),
-  context: () => ({ status, streamConnected, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls, notifications, readStateController }),
+  context: () => ({ status, streamConnected, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls, notifications, readStateController,
+    skillsOpen: Boolean(skillsPage?.isOpen()) }),
   refreshThreads: () => { for (const list of threadLists.values()) list.version++; threadLists.clear(); return ensureThreadLists(); },
   reconnect: async () => { try { updateStatus(await api('/api/connect', { body: {} })); await resync(); } catch (error) { showNotice(`重连失败：${error.message}`); } },
 });
@@ -1556,6 +1619,13 @@ readStateController = createReadState({
   onError: (error, { operation }) => showNotice(`${operation === 'read' ? '标为已读' : '标为未读'}未确认：${error.message}。请核对同步后的状态，再次操作。`),
 });
 navigation.renderNotificationSettings();
+skillsPage = createSkillsPage({
+  $, api, renderMarkdown: skillMarkdown, showNotice, onVisibilityChange: skillsVisibilityChanged, onTry: trySkill,
+  context: () => ({ cwds: [...new Set([defaultCwd, ...projects.map(project => project.path)].filter(Boolean))],
+    currentCwd: selectedProject || defaultCwd, connected: status.connected && streamConnected,
+    supported: status.skillsSupported === true, generation: notifications.generation(),
+    canTry: !busy && status.connected && streamConnected && Boolean(selectedProject || defaultCwd) }),
+});
 const contextChanged = () => { notifications.contextChanged(); syncReadStateContext(); navigation.syncActivityContext(); };
 const notificationContextObserver = new MutationObserver(contextChanged);
 for (const dialog of document.querySelectorAll('dialog')) notificationContextObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] });
@@ -1564,7 +1634,8 @@ for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, 
 document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
-  context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId }),
+  context: () => ({ cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threadId: selectedId,
+    active: !skillsPage?.isOpen() }),
 });
 sessionActions = createSessionActions({
   $, api, showNotice,
@@ -1578,27 +1649,27 @@ sessionActions = createSessionActions({
 attachments = createAttachments({
   $, showNotice, onChange: updateControls,
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || selectedProject || defaultCwd, busy, loading, supported: status.imageInputSupported === true }),
-  openLocal: path => fileBrowser?.openFile(path),
+  openLocal: path => conversationAction(() => fileBrowser?.openFile(path)),
 });
 fileReferences = createFileReferences({
   $, api,
   onChange: () => { saveDraft(); resizePrompt(); updateControls(); },
   context: () => ({ key: draftId(), cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
     loading, supported: status.fileReferenceInputSupported === true }),
-  openLocal: path => fileBrowser?.openFile(path),
+  openLocal: path => conversationAction(() => fileBrowser?.openFile(path)),
 });
 terminalPanel = createTerminalPanel({
   $, api, showNotice,
   context: () => ({ threadId: selectedId,
     cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
-    loading, connected: status.connected && streamConnected, supported: status.terminalSupported === true }),
+    loading, connected: !skillsPage?.isOpen() && status.connected && streamConnected, supported: status.terminalSupported === true }),
 });
 commandMenu = createCommandMenu({
   $, api, showNotice,
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threads }),
   recentFiles: () => fileBrowser?.recentFiles() || [],
   openThread: thread => navigation.chooseThread(thread),
-  openFile: path => fileBrowser.openFile(path),
+  openFile: path => conversationAction(() => fileBrowser.openFile(path)),
   commands: () => {
     const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
     const thread = state?.thread || threads.find(thread => thread.id === selectedId);
@@ -1608,7 +1679,7 @@ commandMenu = createCommandMenu({
       { id: 'new', title: '新对话', group: '快捷操作', keywords: ['new chat', 'new task'], shortcut: `${mod} N`, enabled: !busy, run: () => selectProject(selectedProject || defaultCwd) },
       { id: 'folder', title: '打开文件夹', description: '添加项目', group: '快捷操作', keywords: ['open folder', 'project', '添加项目'], run: openDirectoryPicker },
       { id: 'find-file', title: '查找文件', group: '快捷操作', keywords: ['file', 'open file', 'search'], shortcut: `${mod} P`, run: () => commandMenu.open('files') },
-      { id: 'reference-file', title: '引用项目文件', description: '随消息发送文件上下文', group: '快捷操作', keywords: ['file context', 'attach file', 'mention', '@'], enabled: !loading && status.fileReferenceInputSupported === true, run: () => $('attach-files').click() },
+      { id: 'reference-file', title: '引用项目文件', description: '随消息发送文件上下文', group: '快捷操作', keywords: ['file context', 'attach file', 'mention', '@'], enabled: !loading && status.fileReferenceInputSupported === true, run: () => conversationAction(() => $('attach-files').click()) },
       { id: 'find-chat', title: '搜索对话', group: '快捷操作', keywords: ['search chats', 'history', '历史'], run: () => navigation.openSearch() },
       { id: 'rename', title: '重命名对话', group: '对话', keywords: ['rename chat', '改名'], shortcut: `${mod} Alt R`, enabled: editable, run: () => navigation.openRename(thread) },
       { id: 'pin', title: thread && navigation.isPinned(thread) ? '取消置顶对话' : '置顶对话', group: '对话', keywords: ['pin chat', 'unpin'], enabled: editable, run: () => navigation.togglePin(thread) },
@@ -1618,10 +1689,11 @@ commandMenu = createCommandMenu({
       { id: 'stop', title: '停止当前任务', group: '对话', keywords: ['stop', 'interrupt'], enabled: Boolean(ready && state && activeTurn(state)), run: interrupt },
       { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
       { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
-      { id: 'files', title: '显示或隐藏文件与变更', group: '面板', keywords: ['files', 'changes', 'diff', '变更文件'], run: () => fileBrowser.toggle() },
-      { id: 'terminal', title: '显示或隐藏终端', group: '面板', keywords: ['terminal', 'shell', '终端'], shortcut: 'Ctrl `', enabled: status.terminalSupported === true, run: () => terminalPanel.toggle() },
-      { id: 'new-terminal', title: '新建终端', description: '在当前会话的工作目录中打开', group: '面板', keywords: ['new terminal', 'shell'], enabled: !loading && status.connected && streamConnected && status.terminalSupported === true, run: () => terminalPanel.newTerminal() },
-      { id: 'file-tree', title: '显示或隐藏文件树', group: '面板', keywords: ['file tree'], run: () => fileBrowser.toggleTree() },
+      { id: 'skills', title: '技能', description: '查看和管理已安装技能', group: '导航', keywords: ['skills', 'installed', '已安装'], enabled: status.skillsSupported === true, run: () => skillsPage.open() },
+      { id: 'files', title: '显示或隐藏文件与变更', group: '面板', keywords: ['files', 'changes', 'diff', '变更文件'], run: () => conversationAction(() => fileBrowser.toggle()) },
+      { id: 'terminal', title: '显示或隐藏终端', group: '面板', keywords: ['terminal', 'shell', '终端'], shortcut: 'Ctrl `', enabled: status.terminalSupported === true, run: () => conversationAction(() => terminalPanel.toggle()) },
+      { id: 'new-terminal', title: '新建终端', description: '在当前会话的工作目录中打开', group: '面板', keywords: ['new terminal', 'shell'], enabled: !loading && status.connected && streamConnected && status.terminalSupported === true, run: () => conversationAction(() => terminalPanel.newTerminal()) },
+      { id: 'file-tree', title: '显示或隐藏文件树', group: '面板', keywords: ['file tree'], run: () => conversationAction(() => fileBrowser.toggleTree()) },
       { id: 'close-file', title: '关闭当前文件', group: '面板', keywords: ['close tab'], enabled: Boolean(fileBrowser.hasActiveTab?.()), run: () => fileBrowser.closeActive() },
       { id: 'reopen-file', title: '重新打开关闭的文件', group: '面板', keywords: ['reopen closed tab'], enabled: Boolean(fileBrowser.canReopen?.()), run: () => fileBrowser.reopenClosed() },
       ...[...new Map([{ path: defaultCwd, name: '默认目录' }, ...projects].filter(project => project.path).map(project => [project.path, project])).values()].map(project => ({ id: `project:${project.path}`, title: `切换到 ${project.name}`, description: project.path, group: '项目', keywords: ['project', project.name], run: () => selectProject(project.path) })),
@@ -1633,6 +1705,8 @@ commandMenu = createCommandMenu({
     ];
   },
 });
+const restoreSkillsView = new URL(location.href).searchParams.get('view') === 'skills';
+if (restoreSkillsView) skillsPage.open();
 connectEvents();
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);
 const oldDraft = storageGet('agents:draft:new');
@@ -1641,5 +1715,5 @@ if (oldDraft && !storageGet(draftKey(null, defaultCwd))) {
   storageSet('agents:draft:new', '');
 }
 const linkedThread = new URL(location.href).searchParams.get('thread');
-if (linkedThread) await selectThread(linkedThread); else await restoreSelection();
+if (linkedThread) await selectThread(linkedThread, { preserveView: restoreSkillsView }); else await restoreSelection({ preserveView: restoreSkillsView });
 render();

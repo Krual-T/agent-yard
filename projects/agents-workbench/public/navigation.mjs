@@ -19,6 +19,7 @@ const paths = {
   activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   clear: '<path d="m4 12 8-8 8 8-8 8H8ZM8 16l8-8M12 20h9"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
+  skills: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/>',
 };
 
 function icon(name) {
@@ -126,12 +127,13 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   }
 
   function row(thread, { search = false } = {}) {
-    const container = node('div', `thread-row${thread.id === context().selectedId ? ' selected' : ''}${unread(thread) ? ' unread' : ''}`);
+    const selected = !context().skillsOpen && thread.id === context().selectedId;
+    const container = node('div', `thread-row${selected ? ' selected' : ''}${unread(thread) ? ' unread' : ''}`);
     const button = node('button', 'thread-entry');
     button.type = 'button';
     button.dataset.threadId = thread.id;
     button.title = `${thread.name || '新对话'}\n${thread.cwd || ''}`;
-    if (thread.id === context().selectedId) button.setAttribute('aria-current', 'page');
+    if (selected) button.setAttribute('aria-current', 'page');
     const name = node('strong', '', thread.name || '新对话');
     button.append(name);
     if (search) {
@@ -171,7 +173,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     more.setAttribute('aria-haspopup', 'menu');
     more.addEventListener('click', event => { event.stopPropagation(); openMenu(thread, more); });
     container.append(button);
-    if (attention === 'approval' || attention === 'question' && thread.id !== context().selectedId) {
+    if (attention === 'approval' || attention === 'question' && !selected) {
       const badge = node('span', `thread-attention ${attention}`, attention === 'approval' ? '等待批准' : '需要用户输入');
       badge.title = badge.textContent;
       container.append(badge);
@@ -388,10 +390,11 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
       });
       header.append(expand);
       if (group.path) {
-        const button = node('button', `project-entry${!current.selectedId && current.selectedProject === group.path ? ' selected' : ''}`);
+        const selected = !current.skillsOpen && !current.selectedId && current.selectedProject === group.path;
+        const button = node('button', `project-entry${selected ? ' selected' : ''}`);
         button.type = 'button'; button.dataset.projectPath = group.path; button.title = group.path;
         button.append(icon(group.isDefault ? 'home' : 'folder'), node('strong', '', group.name));
-        if (!current.selectedId && current.selectedProject === group.path) button.setAttribute('aria-current', 'page');
+        if (selected) button.setAttribute('aria-current', 'page');
         button.addEventListener('click', () => { closeMenu(); selectProject(group.path); });
         const create = node('button', 'icon-button project-new', '+');
         create.type = 'button'; create.title = `在${group.name}中新建对话`; create.setAttribute('aria-label', create.title);
@@ -744,7 +747,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   applyPreferences();
 
   return {
-    renderThreads, refreshSidebar, sortKey, closeMenu, openSearch, openSettings, openRename, openArchive, copyLink, togglePin, syncActivityContext, restartActivityScan,
+    renderThreads, refreshSidebar, sortKey, closeMenu, closeActivityOptions, openSearch, openSettings, openRename, openArchive, copyLink, togglePin, syncActivityContext, restartActivityScan,
     notificationPreferences, renderNotificationSettings,
     resetReadStateCursors() {
       for (const thread of [...pinnedThreads, ...searchThreads, ...(activitySnapshot?.priorityItems.map(item => item.thread) || [])]) delete thread.readStateEventCursor;

@@ -2692,3 +2692,296 @@ test('read state writes validate the exact operation, origin, and root scope bef
   }
   assert.equal(h.fake.calls('thread/readState/update').length + h.fake.calls('thread/resume').length, 0);
 });
+
+async function skillMetadata(h, name = 'fixture-skill', patch = {}) {
+  const directory = join(h.root, 'native-skills', name);
+  await mkdir(directory, { recursive: true });
+  const path = join(directory, 'SKILL.md');
+  await writeFile(path, `---\nname: ${name}\n---\n# Fixture 技能\n`);
+  return { name, path, scope: 'user', enabled: true, description: 'Fixture description', ...patch };
+}
+
+function installSkills(h, skills = []) {
+  const scopes = new Map([[h.workspace, { skills, errors: [] }]]);
+  h.fake.handlers.set('skills/list', ({ cwds }) => ({ data: cwds.map(cwd => ({ cwd,
+    ...(scopes.get(cwd) || { skills: [], errors: [] }) })) }));
+  h.fake.handlers.set('skills/config/write', params => {
+    const rows = [...scopes.values()].flatMap(scope => scope.skills);
+    const matching = rows.filter(skill => params.name != null ? skill.name === params.name : skill.path === params.path);
+    if (!matching.length) throw Object.assign(new Error('Fixture skill is not listed'), { code: -32600 });
+    for (const skill of matching) skill.enabled = params.enabled;
+    return { effectiveEnabled: params.enabled };
+  });
+  return { scopes };
+}
+
+test('skills lists canonical project roots in one native request and isolates missing registered scopes', async t => {
+  const h = await fixture(t);
+  const skill = await skillMetadata(h, 'plain', { privateExtra: 'skill-private', dependencies: { tools: [{ command: 'credential-canary' }] } });
+  const project = join(h.root, 'project 中文');
+  const missing = join(h.root, 'removed-project');
+  const alias = join(h.root, 'workspace-alias');
+  await Promise.all([mkdir(project), mkdir(missing), symlink(h.workspace, alias, 'dir')]);
+  assert.equal((await h.api('/api/projects', { method: 'POST', body: { path: missing } })).status, 201);
+  await rm(missing, { recursive: true });
+  const initialDataFiles = (await readdir(h.dataDir)).sort();
+  const native = installSkills(h, [skill]);
+  native.scopes.set(project, { skills: [], errors: [{ path: join(project, '.agents/skills/broken/SKILL.md'),
+    message: 'Invalid skill frontmatter', privateExtra: 'error-private' }] });
+  const handler = h.fake.handlers.get('skills/list');
+  h.fake.handlers.set('skills/list', params => {
+    const result = handler(params);
+    result.data.push({ cwd: '/not-requested', skills: [{ ...skill, description: 'unrequested-private' }], errors: [] });
+    return result;
+  });
+  const query = new URLSearchParams({ forceReload: '1' });
+  for (const cwd of [alias, h.workspace + '/.', project, missing, missing]) query.append('cwd', cwd);
+  const listed = await h.api('/api/skills?' + query);
+  assert.equal(listed.status, 200, JSON.stringify(listed.value));
+  assert.deepEqual(h.fake.calls('skills/list').map(call => call.params), [{ cwds: [h.workspace, project], forceReload: true }]);
+  assert.deepEqual(listed.value.data.map(scope => scope.cwd), [h.workspace, project, missing]);
+  assert.equal(listed.value.data[0].skills[0].name, 'plain');
+  assert.deepEqual(listed.value.data[1].errors, native.scopes.get(project).errors.map(({ path, message }) => ({ path, message })));
+  assert.deepEqual(listed.value.data[2], { cwd: missing, skills: [], errors: [{ path: missing, message: '目录不存在。' }] });
+  assert.equal(/credential-canary|skill-private|error-private|unrequested-private/.test(JSON.stringify(listed.value)), false);
+  const defaults = await h.api('/api/skills');
+  assert.deepEqual(defaults.value.data.map(scope => scope.cwd), [h.workspace]);
+  assert.deepEqual(h.fake.calls('skills/list').at(-1).params, { cwds: [h.workspace], forceReload: false });
+  const onlyMissing = await h.api('/api/skills?cwd=' + encodeURIComponent(missing));
+  assert.equal(onlyMissing.status, 200);
+  assert.equal(onlyMissing.value.data[0].errors.length, 1);
+  assert.equal(h.fake.calls('skills/list').length, 2);
+  assert.equal((await h.api('/api/status')).value.skillsSupported, true);
+  assert.deepEqual((await readdir(h.dataDir)).sort(), initialDataFiles);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('thread/start').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('skills validates query and mutation shapes before native calls and stays unavailable offline', async t => {
+  const h = await fixture(t);
+  const skill = await skillMetadata(h);
+  installSkills(h, [skill]);
+  for (const query of ['cwd=', 'cwd=relative', 'cwd=%00', 'forceReload=true', 'forceReload=1&forceReload=0', 'config=private']) {
+    const result = await h.api('/api/skills?' + query);
+    assert.equal(result.status, 400, query);
+    assert.equal(result.value.error.code, 'SKILL_INPUT_INVALID');
+  }
+  for (const path of ['/api/skills/detail', '/api/skills/detail?path=a&path=b', '/api/skills/detail?path=a&cwd=/a&cwd=/b',
+    '/api/skills/icon?path=a&size=svg', '/api/skills/icon?path=a&resource=private']) {
+    assert.equal((await h.api(path)).status, 400, path);
+  }
+  const valid = { path: skill.path, enabled: false };
+  const invalid = [null, [], {}, { ...valid, enabled: 'false' }, { ...valid, enabled: null },
+    { ...valid, path: null }, { ...valid, name: 'plugin:skill' }, { ...valid, extraConfig: {} },
+    { name: 'plain-name', enabled: true }, { ...valid, cwd: null }, { ...valid, cwd: 'relative' },
+    { ...valid, cwd: '\0' }, { ...valid, path: '\0' }];
+  for (const body of invalid) assert.equal((await h.api('/api/skills/enabled', { method: 'POST', body })).status, 400);
+  assert.equal((await h.api('/api/skills/enabled?config=private', { method: 'POST', body: valid })).status, 400);
+  assert.equal((await h.api('/api/skills/enabled', { method: 'POST', body: valid,
+    headers: { Origin: 'https://foreign.example' } })).status, 403);
+  assert.equal((await h.api('/api/skills/enabled', { method: 'POST', body: valid,
+    headers: { 'Content-Type': 'text/plain' } })).status, 415);
+  assert.equal(h.fake.calls('skills/list').length + h.fake.calls('skills/config/write').length, 0);
+  const offline = await fixture(t, { offline: true });
+  assert.equal((await offline.api('/api/status')).value.skillsSupported, true);
+  assert.equal((await offline.api('/api/skills')).status, 503);
+  assert.equal((await offline.api('/api/skills/enabled', { method: 'POST', body: valid })).status, 503);
+  assert.equal(offline.fake.messages.length, 0);
+});
+
+test('skills detail and icon reselect the current cwd native list and expose only the declared local resource', async t => {
+  const h = await fixture(t);
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1kAAAAASUVORK5CYII=', 'base64');
+  const skill = await skillMetadata(h);
+  const icon = join(dirname(skill.path), 'icon.png');
+  await writeFile(icon, image);
+  skill.interface = { displayName: 'Fixture display', defaultPrompt: '$fixture-skill', iconSmall: icon,
+    iconLarge: 'https://private.example/icon.png', iconSmallUrl: 'https://private.example/token' };
+  const native = installSkills(h, [skill]);
+  const query = new URLSearchParams({ cwd: h.workspace, path: skill.path });
+  const detail = await h.api('/api/skills/detail?' + query);
+  assert.equal(detail.status, 200);
+  assert.deepEqual(detail.value, { cwd: h.workspace, name: skill.name, path: skill.path, markdown: await readFile(skill.path, 'utf8') });
+  const raw = await fetch(h.base + '/api/skills/icon?' + query + '&size=small');
+  assert.equal(raw.status, 200);
+  assert.equal(raw.headers.get('content-type'), 'image/png');
+  assert.equal(raw.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(raw.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(Buffer.from(await raw.arrayBuffer()), image);
+  const listed = await h.api('/api/skills');
+  assert.deepEqual(listed.value.data[0].skills[0].icons, ['small']);
+  assert.equal(JSON.stringify(listed.value).includes('private.example'), false);
+  assert.equal((await h.api('/api/skills/icon?' + query + '&size=large')).status, 415);
+  const adjacent = join(dirname(skill.path), 'private.md');
+  await writeFile(adjacent, 'private-content-canary');
+  const other = await h.api('/api/skills/detail?' + new URLSearchParams({ path: adjacent }));
+  assert.equal(other.status, 404);
+  assert.equal(other.value.error.code, 'SKILL_NOT_LISTED');
+  assert.equal(JSON.stringify(other.value).includes('private-content-canary'), false);
+  const project = join(h.root, 'other-project');
+  await mkdir(project);
+  assert.equal((await h.api('/api/skills/detail?' + new URLSearchParams({ cwd: project, path: skill.path }))).status, 404);
+  native.scopes.get(h.workspace).skills = [];
+  assert.equal((await h.api('/api/skills/detail?' + query)).status, 404, 'a prior list never becomes a persistent file grant');
+  assert.equal(h.fake.calls('skills/list').length, 7);
+  assert.ok(h.fake.calls('skills/list').every(call => call.params.cwds.length === 1 && call.params.forceReload === false));
+  assert.equal(h.fake.calls('skills/config/write').length + h.fake.calls('thread/resume').length, 0);
+});
+
+test('skills enable uses native namespace names or paths, honors effective state, and broadcasts to both pages', async t => {
+  const h = await fixture(t);
+  const plain = await skillMetadata(h);
+  const namespaced = { name: 'plugin:tool', path: 'skill://plugin/tool', description: 'Plugin skill', scope: 'user', enabled: true };
+  installSkills(h, [plain, namespaced]);
+  const desktop = await h.events();
+  const mobile = await h.events();
+  const first = await h.api('/api/skills/enabled', { method: 'POST', body: { cwd: h.workspace, path: plain.path, enabled: false } });
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.value, { effectiveEnabled: false });
+  assert.deepEqual(h.fake.calls('skills/config/write')[0].params, { path: plain.path, enabled: false });
+  await Promise.all([desktop, mobile].map(stream => stream.waitFor(event => event.method === 'skills/changed')));
+  assert.deepEqual(desktop.events.find(event => event.method === 'skills/changed').params, {});
+  assert.deepEqual(mobile.events.find(event => event.method === 'skills/changed').params, {});
+  assert.equal((await h.api('/api/skills')).value.data[0].skills[0].enabled, false);
+  const second = await h.api('/api/skills/enabled', { method: 'POST', body: { name: namespaced.name, enabled: false } });
+  assert.equal(second.status, 200);
+  assert.deepEqual(h.fake.calls('skills/config/write')[1].params, { name: namespaced.name, enabled: false });
+  h.fake.handlers.set('skills/config/write', (params, { send }) => {
+    plain.enabled = true;
+    send({ method: 'skills/changed', params: { privateExtra: 'notification-private' } });
+    return { effectiveEnabled: true, privateExtra: 'write-private' };
+  });
+  const constrained = await h.api('/api/skills/enabled', { method: 'POST', body: { path: plain.path, enabled: false } });
+  assert.equal(constrained.status, 200, 'a normal native invalidation during the write preserves its effective receipt');
+  assert.deepEqual(constrained.value, { effectiveEnabled: true });
+  const invalid = [{ path: namespaced.path, enabled: true }, { name: 'unknown:skill', enabled: true }, { path: '/unknown/SKILL.md', enabled: true }];
+  for (const body of invalid) assert.equal((await h.api('/api/skills/enabled', { method: 'POST', body })).status, body.path === namespaced.path ? 400 : 404);
+  assert.equal(h.fake.calls('skills/config/write').length, 3);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+});
+
+test('skills write failures preserve native errors and uncertainty and only reconcile with a read', async t => {
+  for (const failure of ['policy', 'unsupported', 'timeout', 'disconnect', 'malformed']) await t.test(failure, async t => {
+    const h = await fixture(t, { rpcTimeout: 100, reconnectDelay: 60_000 });
+    const skill = await skillMetadata(h);
+    installSkills(h, [skill]);
+    const write = h.fake.handlers.get('skills/config/write');
+    h.fake.handlers.set('skills/config/write', (params, { socket }) => {
+      if (failure === 'policy' || failure === 'unsupported') throw Object.assign(new Error(`Fixture ${failure}`),
+        { code: failure === 'policy' ? -32055 : -32601 });
+      write(params);
+      if (failure === 'disconnect') socket.terminate();
+      return failure === 'malformed' ? { effectiveEnabled: null, privateExtra: 'write-canary' } : NO_REPLY;
+    });
+    const result = await h.api('/api/skills/enabled', { method: 'POST', body: { path: skill.path, enabled: false } });
+    assert.equal(result.status, failure === 'timeout' ? 504 : 502);
+    assert.equal(result.value.error.uncertain, !['policy', 'unsupported'].includes(failure));
+    assert.equal(Object.hasOwn(result.value, 'effectiveEnabled'), false);
+    assert.equal(JSON.stringify(result.value).includes('write-canary'), false);
+    if (failure === 'policy' || failure === 'unsupported') {
+      assert.equal(result.value.error.code, failure === 'policy' ? -32055 : -32601);
+      assert.equal(result.value.error.message, `Fixture ${failure}`);
+    }
+    if (failure === 'disconnect') await h.app.connection.connect();
+    const reconciled = await h.api('/api/skills');
+    assert.equal(reconciled.status, 200);
+    assert.equal(reconciled.value.data[0].skills[0].enabled, ['policy', 'unsupported'].includes(failure));
+    assert.equal(h.fake.calls('skills/config/write').length, 1);
+    assert.equal(h.fake.calls('skills/list').length, 2);
+    assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length, 0);
+  });
+});
+
+test('skills changed invalidates a pending list before thread filtering and strips every notification payload', async t => {
+  const h = await fixture(t);
+  const skill = await skillMetadata(h);
+  installSkills(h, [skill]);
+  const desktop = await h.events();
+  const mobile = await h.events();
+  const handler = h.fake.handlers.get('skills/list');
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  t.after(() => release());
+  let first = true;
+  h.fake.handlers.set('skills/list', async params => {
+    if (first) { first = false; await gate; }
+    return handler(params);
+  });
+  const pending = h.api('/api/skills');
+  await h.fake.waitForCall('skills/list');
+  h.fake.send({ id: 'not-a-notification', method: 'skills/changed', params: { privateExtra: 'request-canary' } });
+  h.fake.send({ method: 'skills/changed', params: { threadId: 'unknown-thread', privateExtra: 'notification-canary',
+    body: 'private-body', skill: { path: '/private' } } });
+  const notifications = await Promise.all([desktop, mobile].map(stream => stream.waitFor(event => event.method === 'skills/changed')));
+  for (const event of notifications) {
+    assert.deepEqual(event.params, {});
+    assert.equal(Number.isInteger(event.seq), true);
+    assert.equal(JSON.stringify(event).includes('canary'), false);
+  }
+  assert.equal(desktop.events.filter(event => event.method === 'skills/changed').length, 1);
+  release();
+  const stale = await pending;
+  assert.equal(stale.status, 409);
+  assert.equal(stale.value.error.code, 'SKILLS_STALE');
+  assert.equal(stale.value.error.uncertain, false);
+  assert.equal((await h.api('/api/skills')).status, 200);
+  assert.equal(h.fake.calls('skills/config/write').length, 0);
+});
+
+test('skills rejects malformed native scopes without leaking unrequested or malformed metadata', async t => {
+  const h = await fixture(t);
+  const skill = await skillMetadata(h);
+  const replies = [null, {}, { data: [] }, { data: [{ cwd: '/other', skills: [{ ...skill, description: 'private-canary' }], errors: [] }] },
+    { data: [{ cwd: h.workspace, skills: [{ ...skill, description: { secret: 'private-canary' } }], errors: [] }] },
+    { data: [{ cwd: h.workspace, skills: [skill], errors: [{ path: '/bad', message: { secret: 'private-canary' } }] }] },
+    { data: [{ cwd: h.workspace, skills: [], errors: [] }, { cwd: h.workspace, skills: [], errors: [] }] }];
+  for (const reply of replies) {
+    h.fake.handlers.set('skills/list', () => reply);
+    const result = await h.api('/api/skills');
+    assert.equal(result.status, 502);
+    assert.equal(result.value.error.code, 'SKILLS_PROTOCOL_INVALID');
+    assert.equal(result.value.error.uncertain, false);
+    assert.equal(JSON.stringify(result.value).includes('private-canary'), false);
+  }
+  h.fake.handlers.set('skills/list', () => { throw Object.assign(new Error('Fixture skills not supported'), { code: -32601 }); });
+  const unsupported = await h.api('/api/skills');
+  assert.equal(unsupported.status, 502);
+  assert.equal(unsupported.value.error.code, -32601);
+});
+
+test('skills never sends an old page mutation after its JSON upload crosses a connection generation', async t => {
+  const h = await fixture(t);
+  const skill = await skillMetadata(h);
+  installSkills(h, [skill]);
+  const body = JSON.stringify({ cwd: h.workspace, path: skill.path, enabled: false });
+  let requestStarted;
+  const started = new Promise(resolve => { requestStarted = resolve; });
+  const onRequest = request => { if (request.url === '/api/skills/enabled') requestStarted(); };
+  h.app.server.on('request', onRequest);
+  const request = httpRequest(h.base + '/api/skills/enabled', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } });
+  const result = new Promise((resolve, reject) => {
+    request.once('error', reject);
+    request.once('response', response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({ status: response.statusCode, value: JSON.parse(Buffer.concat(chunks).toString('utf8')) }));
+    });
+  });
+  result.catch(() => {});
+  try {
+    request.write(body.slice(0, 12));
+    await started;
+    h.fake.disconnect();
+    await h.fake.waitForCall('initialize', 2);
+    await h.app.connection.connect();
+    request.end(body.slice(12));
+    const stale = await result;
+    assert.equal(stale.status, 409);
+    assert.equal(stale.value.error.code, 'SKILLS_STALE');
+    assert.equal(stale.value.error.uncertain, false, 'the write never reached the new native connection');
+    assert.equal(h.fake.calls('skills/list').length + h.fake.calls('skills/config/write').length, 0);
+  } finally {
+    h.app.server.off('request', onRequest);
+    request.destroy();
+  }
+});

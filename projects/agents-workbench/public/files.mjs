@@ -863,7 +863,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
     event.preventDefault(); openFile(anchor.dataset.localFile, { line: Number(anchor.dataset.fileLine) || null });
   });
   window.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
+    if (event.defaultPrevented || event.isComposing || context().active === false || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeTabMenu(); $('file-tab-menu').focus(); return; }
     if (event.key === 'Escape' && optionsOpen) { event.preventDefault(); closeOptionsMenu(); $('file-options').focus(); return; }
     if (event.key === 'Escape' && open()) { event.preventDefault(); toggle(false); return; }
@@ -878,6 +878,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice 
 
   return {
     syncContext, openFile, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
+    closeMenus() { closeTabMenu(); closeOptionsMenu(); },
     closeActive, closeOthers, closeRight, pinActive,
     toggleTree() { const wasOpen = open(); toggle(true, { preview: false }); showTree(!wasOpen || $('files-pane').classList.contains('tree-hidden')); },
     hasActiveTab: () => Boolean(active), canReopen: () => Boolean(session?.closed.length),
