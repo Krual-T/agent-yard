@@ -141,6 +141,7 @@ function managementVisibilityChanged(kind, opening) {
   if (window.history && window.location) {
     const url = new URL(window.location.href);
     if (view) url.searchParams.set('view', view); else url.searchParams.delete('view');
+    if (view !== 'plugins') for (const key of ['pluginView', 'pluginSearch', 'pluginMarketplace']) url.searchParams.delete(key);
     window.history.replaceState(null, '', url);
   }
   navigation?.closeMenu();
@@ -1513,7 +1514,7 @@ $('prompt').addEventListener('keydown', event => {
 $('stop').addEventListener('click', interrupt);
 $('new-thread').addEventListener('click', () => selectProject(selectedProject || defaultCwd));
 $('open-skills').addEventListener('click', () => skillsPage?.open());
-$('open-plugins').addEventListener('click', () => pluginsPage?.open());
+$('open-plugins').addEventListener('click', () => pluginsPage?.open({ mode: 'browse' }));
 $('context').addEventListener('click', openNew);
 $('close-new').addEventListener('click', () => $('new-dialog').close());
 $('cancel-new').addEventListener('click', () => $('new-dialog').close());
@@ -1714,7 +1715,7 @@ commandMenu = createCommandMenu({
       { id: 'sidebar', title: '显示或隐藏侧栏', group: '导航', keywords: ['toggle sidebar'], shortcut: `${mod} B`, run: () => navigation.toggleSidebar() },
       { id: 'archives', title: '查看已归档对话', group: '导航', keywords: ['archived chats'], run: () => navigation.openSearch(true) },
       { id: 'skills', title: '技能', description: '查看和管理已安装技能', group: '导航', keywords: ['skills', 'installed', '已安装'], enabled: status.skillsSupported === true, run: () => skillsPage.open() },
-      { id: 'plugins', title: '插件', description: '管理已安装插件和查看功能', group: '导航', keywords: ['plugins', 'installed', '已安装'], enabled: status.pluginsSupported === true, run: () => pluginsPage.open() },
+      { id: 'plugins', title: '插件', description: '浏览插件目录和管理已安装插件', group: '导航', keywords: ['plugins', 'directory', '目录', '已安装'], enabled: status.pluginsSupported === true, run: () => pluginsPage.open({ mode: 'browse' }) },
       { id: 'files', title: '显示或隐藏文件与变更', group: '面板', keywords: ['files', 'changes', 'diff', '变更文件'], run: () => conversationAction(() => fileBrowser.toggle()) },
       { id: 'terminal', title: '显示或隐藏终端', group: '面板', keywords: ['terminal', 'shell', '终端'], shortcut: 'Ctrl `', enabled: status.terminalSupported === true, run: () => conversationAction(() => terminalPanel.toggle()) },
       { id: 'new-terminal', title: '新建终端', description: '在当前会话的工作目录中打开', group: '面板', keywords: ['new terminal', 'shell'], enabled: !loading && status.connected && streamConnected && status.terminalSupported === true, run: () => conversationAction(() => terminalPanel.newTerminal()) },
@@ -1730,10 +1731,12 @@ commandMenu = createCommandMenu({
     ];
   },
 });
-const restoreView = new URL(location.href).searchParams.get('view');
+const restoreParams = new URL(location.href).searchParams;
+const restoreView = restoreParams.get('view');
 const restoreManagementView = ['skills', 'plugins'].includes(restoreView);
 if (restoreView === 'skills') skillsPage.open();
-if (restoreView === 'plugins') pluginsPage.open();
+if (restoreView === 'plugins') pluginsPage.open({ mode: restoreParams.get('pluginView') === 'browse' ? 'browse' : 'installed',
+  search: restoreParams.get('pluginSearch') || '', marketplace: restoreParams.get('pluginMarketplace') || '' });
 connectEvents();
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);
 const oldDraft = storageGet('agents:draft:new');

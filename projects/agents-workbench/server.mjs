@@ -10,7 +10,8 @@ import { createAppTools } from './lib/app-tools.mjs';
 import { listWorkspaceDirectory, searchWorkspaceFiles, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff, resolveWorkspaceFileReferences } from './lib/workspace-files.mjs';
 import { TerminalManager, terminalSize } from './lib/terminals.mjs';
 import { projectSkillsEntry, readSkillDocument, readSkillIcon, skillError } from './lib/skills.mjs';
-import { projectPluginInventory, selectInstalledPlugin, projectPluginDetail, pluginWritePreflight, pluginWriteReceipt, readPluginIcon } from './lib/plugins.mjs';
+import { projectPluginInventory, projectPluginCatalog, selectInstalledPlugin, selectCatalogPlugin, projectPluginDetail,
+  projectPluginCatalogDetail, pluginWritePreflight, pluginWriteReceipt, readPluginIcon } from './lib/plugins.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -1264,30 +1265,37 @@ export async function createWorkbench({
       const path = decodeURIComponent(url.pathname);
       const method = request.method;
       if (path === '/api/status' && method === 'GET') return json(200, status());
-      if (path === '/api/plugins' && method === 'GET') {
+      if ((path === '/api/plugins' || path === '/api/plugins/catalog') && method === 'GET') {
         const params = pluginQuery(url, ['cwd']);
         const snapshot = await loadPlugins(params.has('cwd') ? params.getAll('cwd') : undefined);
-        return json(200, snapshot.inventory);
+        return json(200, path === '/api/plugins/catalog'
+          ? { ...projectPluginCatalog(snapshot.native), scopeErrors: snapshot.inventory.scopeErrors } : snapshot.inventory);
       }
-      if ((path === '/api/plugins/detail' || path === '/api/plugins/icon') && method === 'GET') {
+      if (['/api/plugins/detail', '/api/plugins/icon', '/api/plugins/catalog/detail'].includes(path) && method === 'GET') {
         const icon = path.endsWith('/icon');
+        const catalog = path === '/api/plugins/catalog/detail';
         const params = pluginQuery(url, ['cwd', 'id', 'marketplaceName', 'marketplacePath', ...(icon ? ['variant'] : [])]);
         const selector = pluginSelector({ id: params.get('id'), marketplaceName: params.get('marketplaceName'),
           marketplacePath: params.has('marketplacePath') ? params.get('marketplacePath') || null : undefined });
         const variant = params.get('variant') ?? 'logo';
         if (icon && !['logo', 'dark', 'composer'].includes(variant)) throw pluginInput();
         const snapshot = await loadPlugins(params.has('cwd') ? params.getAll('cwd') : undefined);
-        const selected = selectInstalledPlugin(snapshot.native, selector);
+        const selected = catalog ? selectCatalogPlugin(snapshot.native, selector) : selectInstalledPlugin(snapshot.native, selector);
         if (icon) {
           const result = await readPluginIcon(selected, variant);
           pluginsCurrent(snapshot.observation);
           response.writeHead(200, { 'Content-Type': result.mime }); response.end(result.content); return;
         }
         let result;
+        const marketplacePath = selected.row.selector.marketplacePath;
         try { result = await connection.request('plugin/read', { pluginName: selected.plugin.name,
-          ...(selected.marketplace.path === null ? { remoteMarketplaceName: selected.marketplace.name } : { marketplacePath: selected.marketplace.path }) }); }
-        catch (cause) { throw new RpcError('插件详情读取失败，请重试。', { status: cause.status || 502, code: 'PLUGIN_DETAIL_FAILED' }); }
+          ...(marketplacePath === null ? { remoteMarketplaceName: selected.marketplace.name } : { marketplacePath }) }); }
+        catch (cause) {
+          if (catalog) pluginsCurrent(snapshot.observation);
+          throw new RpcError('插件详情读取失败，请重试。', { status: cause.status || 502, code: 'PLUGIN_DETAIL_FAILED' });
+        }
         pluginsCurrent(snapshot.observation);
+        if (catalog) return json(200, projectPluginCatalogDetail(result?.plugin, selected));
         const skillRoots = [...new Set([...snapshot.cwds, ...snapshot.inventory.scopeErrors.map(scope => scope.cwd)])];
         let skills;
         try { skills = await loadSkills(skillRoots, false, { partial: true, socket: snapshot.observation.socket }); }

@@ -10,12 +10,13 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function deferred() { let resolve, reject; const promise = new Promise((done, fail) => { resolve = done; reject = fail; }); return { promise, resolve, reject }; }
 const plugin = (name = 'imagegen', fields = {}) => ({ key: `remote-${name}`, selector: { id: `${name}@local`, marketplaceName: 'local', marketplacePath: '/plugins/local' }, name, displayName: null, description: `Description of ${name}`, keywords: [], enabled: true, installedAt: null, version: '1.0.0', localVersion: null, sourceType: 'local', availability: 'AVAILABLE', disabledReason: null, marketplaceDisplayName: 'Local plugins', developerName: null, brandColor: null, icons: [], capabilities: { canEnable: true, enableDisabledReason: null }, ...fields });
 const inventory = (plugins = [plugin()], fields = {}) => ({ plugins, marketplaces: [{ name: 'local', path: '/plugins/local', displayName: 'Local plugins' }], marketplaceLoadErrors: [], scopeErrors: [], ...fields });
+const directory = (plugins = [plugin('imagegen', { installed: true })], fields = {}) => inventory(plugins, { featuredPluginIds: [], ...fields });
 const details = (item, fields = {}) => ({ plugin: item, description: `# ${item.name}\n\nPlugin introduction.`, skills: [], skillsErrors: [], apps: [], mcpServers: [], hooks: [], scheduledTasks: null, ...fields });
 const installedSkill = (name = 'imagegen:create', fields = {}) => ({ cwd: '/projects/A', name, path: `/cache/plugins/imagegen/skills/${name.split(':').at(-1)}/SKILL.md`, pluginId: 'imagegen@local', scope: 'user', enabled: true, description: `Installed ${name}`, shortDescription: null, interface: null, icons: ['small', 'large'], ...fields });
 const includedSkill = (skill = installedSkill(), fields = {}) => ({ name: skill.name, description: 'Source description', enabled: true, path: `/source/runtime/${skill.name}/SKILL.md`, installedSkill: skill, ...fields });
 
-function harness({ data = inventory(), initial = {}, detailFields = {}, markdown = '---\nname: create\n---\n# Create\n\nSkill instructions.\n' } = {}) {
-  const calls = [], visibility = [], notices = [], rendered = [], copies = [], tries = [], documentListeners = new Map(), themeObservers = [], themeListeners = [];
+function harness({ data = inventory(), catalogData = null, initial = {}, detailFields = {}, initialLocation = '?thread=thread-a&view=plugins', markdown = '---\nname: create\n---\n# Create\n\nSkill instructions.\n' } = {}) {
+  const calls = [], visibility = [], notices = [], rendered = [], copies = [], tries = [], documentListeners = new Map(), themeObservers = [], themeListeners = [], resizeObservers = [], locations = [];
   const current = { cwds: ['/default', '/projects/A', '/projects/B'], connected: true, supported: true, generation: 1, canTry: true, currentCwd: '/projects/B', ...initial };
   const matches = (element, selector) => {
     if (selector.startsWith('.')) return element.className.split(' ').includes(selector.slice(1));
@@ -56,14 +57,19 @@ function harness({ data = inventory(), initial = {}, detailFields = {}, markdown
     select() { this.selectionStart = 0; this.selectionEnd = this.value.length; }
     showModal() { this.open = true; this.querySelector('button')?.focus(); }
     close() { this.open = false; this.emit('close'); }
-    getBoundingClientRect() { return { left: 20, right: 750, top: 20, bottom: 700 }; }
+    getBoundingClientRect() {
+      let hidden = false; for (let parent = this; parent; parent = parent.parentElement) if (parent.hidden) hidden = true;
+      const width = hidden ? 0 : this.layoutWidth ?? 730;
+      return { left: 20, right: 20 + width, width, top: 20, bottom: 700 };
+    }
   }
   const document = { body: new Element('body'), documentElement: new Element('html'), activeElement: null, createElement: tag => new Element(tag), addEventListener: (name, listener) => { if (!documentListeners.has(name)) documentListeners.set(name, []); documentListeners.get(name).push(listener); } };
   document.documentElement.dataset.theme = 'light';
   const themeMedia = { matches: false, addEventListener: (name, listener) => themeListeners.push(listener) };
   const elements = new Map(['plugins-page', 'open-plugins', 'open-menu', 'prompt', 'other-control'].map(id => { const element = new Element(id === 'plugins-page' ? 'main' : id === 'prompt' ? 'textarea' : 'button'); element.id = id; document.body.append(element); return [id, element]; }));
   const $ = id => elements.get(id) || document.body.querySelector(`#${id}`);
-  let server = structuredClone(data), currentDetailFields = structuredClone(detailFields), respond, clipboardResponse = async text => { copies.push(text); };
+  let server = structuredClone(data), serverCatalog = structuredClone(catalogData), currentDetailFields = structuredClone(detailFields), respond, clipboardResponse = async text => { copies.push(text); };
+  const catalogResult = () => serverCatalog || { ...server, plugins: server.plugins.map(item => ({ ...item, installed: item.installed ?? true })), featuredPluginIds: [] };
   const normal = async (path, options = {}) => {
     const url = new URL(path, 'http://workbench.test');
     if (url.pathname === '/api/skills/detail') return { cwd: url.searchParams.get('cwd'), path: url.searchParams.get('path'), markdown };
@@ -79,27 +85,36 @@ function harness({ data = inventory(), initial = {}, detailFields = {}, markdown
       item.enabled = options.body.enabled;
       return { status: 'ok', effectiveEnabled: item.enabled, skillsReloaded: true };
     }
-    if (url.pathname === '/api/plugins/detail') {
-      const item = server.plugins.find(item => item.selector.id === url.searchParams.get('id') && item.selector.marketplaceName === url.searchParams.get('marketplaceName') && (item.selector.marketplacePath ?? '') === url.searchParams.get('marketplacePath'));
+    if (url.pathname === '/api/plugins/detail' || url.pathname === '/api/plugins/catalog/detail') {
+      const metadataOnly = url.pathname === '/api/plugins/catalog/detail';
+      const item = (metadataOnly ? catalogResult() : server).plugins.find(item => item.selector.id === url.searchParams.get('id') && item.selector.marketplaceName === url.searchParams.get('marketplaceName') && (item.selector.marketplacePath ?? '') === url.searchParams.get('marketplacePath'));
       if (!item) throw new Error('Plugin not found');
-      return structuredClone(details(item, currentDetailFields));
+      if (metadataOnly) return structuredClone(details(item, { ...currentDetailFields, skills: (currentDetailFields.skills || []).map(skill => ({ ...skill, installedSkill: null })), skillsErrors: [] }));
+      const { installed, installPolicy, authPolicy, category, ...installedPlugin } = item;
+      return structuredClone(details(installedPlugin, currentDetailFields));
     }
+    if (url.pathname === '/api/plugins/catalog') return structuredClone(catalogResult());
     if (url.pathname === '/api/plugins') return structuredClone(server);
     throw new Error(`Unexpected request: ${path}`);
   };
   respond = normal;
-  const sandbox = { document, URLSearchParams, AbortController, navigator: { clipboard: { writeText: text => clipboardResponse(text) } }, matchMedia: () => themeMedia, MutationObserver: class { constructor(callback) { themeObservers.push(callback); } observe() {} }, $, api: (path, options) => { calls.push({ path, ...options }); return respond(path, options); }, context: () => current, renderMarkdown: (element, raw) => { rendered.push(raw); element.textContent = `rendered:${raw}`; }, onVisibilityChange: value => visibility.push(value), onTry: (skill, prompt) => tries.push({ skill, prompt, cwd: current.currentCwd }), showNotice: message => notices.push(message) };
+  const location = { pathname: '/', search: initialLocation, hash: '' }, history = { state: { host: 'existing' }, replaceState(state, unused, target) { const url = new URL(target, 'http://workbench.test'); Object.assign(location, { pathname: url.pathname, search: url.search, hash: url.hash }); this.state = state; locations.push(target); } };
+  const sandbox = { document, URLSearchParams, AbortController, location, history, navigator: { clipboard: { writeText: text => clipboardResponse(text) } }, matchMedia: () => themeMedia, MutationObserver: class { constructor(callback) { themeObservers.push(callback); } observe() {} }, ResizeObserver: class { constructor(callback) { resizeObservers.push(callback); } observe() {} }, $, api: (path, options) => { calls.push({ path, ...options }); return respond(path, options); }, context: () => current, renderMarkdown: (element, raw) => { rendered.push(raw); element.textContent = `rendered:${raw}`; }, onVisibilityChange: value => visibility.push(value), onTry: (skill, prompt) => tries.push({ skill, prompt, cwd: current.currentCwd }), showNotice: message => notices.push(message) };
   vm.createContext(sandbox); vm.runInContext(skillsSource, sandbox); vm.runInContext(source, sandbox);
   const page = vm.runInContext('createPluginsPage({ $, api, context, renderMarkdown, onVisibilityChange, onTry, showNotice })', sandbox);
   const flush = async () => { for (let i = 0; i < 6; i++) await tick(); };
   const rows = () => $('plugins-results').querySelectorAll('.plugins-row');
   const row = (key = 'remote-imagegen') => rows().find(row => row.dataset.pluginKey === key);
   const openPlugin = async (key = 'remote-imagegen') => { assert.ok(row(key), `row ${key}`); row(key).querySelector('.plugins-row-open').click(); await flush(); };
+  const cards = () => $('plugins-results').querySelectorAll('.plugins-card');
+  const card = key => cards().find(item => item.dataset.pluginKey === key);
+  const openCard = async key => { assert.ok(card(key), `card ${key}`); card(key).querySelector('.plugins-card-open').click(); await flush(); };
   const skillRow = (name = 'imagegen:create') => $('plugins-capabilities').querySelectorAll('.plugins-skill-row').find(item => item.dataset.skillName === name);
   const openSkill = async (name = 'imagegen:create') => { assert.ok(skillRow(name), `skill ${name}`); skillRow(name).querySelector('.plugins-skill-open').click(); await flush(); };
   const url = call => new URL(call.path, 'http://test');
-  return { page, current, $, document, calls, visibility, notices, rendered, copies, tries, normal, flush, rows, row, openPlugin, skillRow, openSkill, respond: callback => { respond = callback; }, setData: value => { server = structuredClone(value); }, getData: () => server, setDetailFields: fields => { currentDetailFields = structuredClone(fields); }, clipboardRespond: callback => { clipboardResponse = callback; },
+  return { page, current, $, document, calls, visibility, notices, rendered, copies, tries, normal, flush, rows, row, openPlugin, cards, card, openCard, location, history, locations, skillRow, openSkill, respond: callback => { respond = callback; }, setData: value => { server = structuredClone(value); }, getData: () => server, setCatalog: value => { serverCatalog = structuredClone(value); }, getCatalog: catalogResult, setDetailFields: fields => { currentDetailFields = structuredClone(fields); }, clipboardRespond: callback => { clipboardResponse = callback; },
     readCalls: () => calls.filter(call => url(call).pathname === '/api/plugins'), detailCalls: () => calls.filter(call => url(call).pathname === '/api/plugins/detail'), writeCalls: () => calls.filter(call => call.path === '/api/plugins/enabled'),
+    catalogCalls: () => calls.filter(call => url(call).pathname === '/api/plugins/catalog'), catalogDetails: () => calls.filter(call => url(call).pathname === '/api/plugins/catalog/detail'), resizeIcons: width => { $('plugins-installed-icons').layoutWidth = width; for (const callback of resizeObservers) callback(); },
     skillReads: () => calls.filter(call => url(call).pathname === '/api/skills'), skillDetails: () => calls.filter(call => url(call).pathname === '/api/skills/detail'), skillWrites: () => calls.filter(call => url(call).pathname === '/api/skills/enabled'),
     documentEvent: (name, event) => { for (const listener of documentListeners.get(name) || []) listener(event); },
     theme: value => { document.documentElement.dataset.theme = value; for (const observer of themeObservers) observer(); }, systemTheme: dark => { themeMedia.matches = dark; for (const listener of themeListeners) listener(); },
@@ -114,8 +129,12 @@ test('installed ordering, native search normalization and exact marketplace filt
   assert.deepEqual(visiblePlugins([first, sameName], 'IMAGE__TOOLS').map(item => item.key), [first.key]);
   assert.equal(visiblePlugins([first], 'unsearchable magic').length, 0);
   assert.deepEqual(visiblePlugins([first, sameName], 'first', JSON.stringify(['remote', null])).map(item => item.key), ['other-id']);
-  assert.equal(normalizePluginSearch('  Héllo / WORLD__42  '), 'h llo world 42');
+  assert.equal(normalizePluginSearch('  Héllo / WORLD__42  '), 'héllo world 42');
   assert.equal(pluginDisplayName(plugin('openai-api')), 'OpenAI API');
+  const chinese = plugin('calendar', { displayName: '工作日历', keywords: ['会议记录'], description: '不应搜索的描述' });
+  assert.deepEqual(visiblePlugins([first, chinese], '日历').map(item => item.key), [chinese.key]);
+  assert.deepEqual(visiblePlugins([first, chinese], '会议记录').map(item => item.key), [chinese.key]);
+  assert.equal(visiblePlugins([chinese], '不应搜索').length, 0);
 });
 
 test('unchanged context keeps plugin rows and detail icons in place during background updates', async () => {
@@ -534,4 +553,126 @@ test('fresh installed state overrides the skill receipt and a later external ref
   h.page.handleEvent({ method: 'skills/changed', params: {} }); await h.flush();
   assert.equal(h.$('plugin-skill-enabled').getAttribute('aria-checked'), 'false'); assert.equal(h.$('plugin-skill-detail').querySelector('.skills-write-status').hidden, true);
   assert.ok(!h.$('plugins-write-notices').textContent.includes('当前已启用')); assert.match(h.$('plugins-capabilities').textContent, /Other skill invalid/); assert.equal(h.$('plugin-skill-copy').disabled, false);
+});
+
+test('browse uses native catalog order and real featured IDs while local search never requests remote search', async () => {
+  const first = plugin('first', { installed: false, installedAt: 90, keywords: ['image-tools'], capabilities: { canEnable: false, enableDisabledReason: 'not_installed' } });
+  const installed = plugin('imagegen', { installed: true, installedAt: 100 });
+  const last = plugin('last', { installed: false });
+  const h = harness({ data: inventory([installed]), catalogData: directory([first, installed, last], { featuredPluginIds: [last.key, 'missing', last.key, first.selector.id] }) });
+  await h.page.open({ mode: 'browse' });
+  assert.equal(h.catalogCalls().length, 1); assert.equal(h.readCalls().length, 0);
+  assert.deepEqual(visiblePlugins([first, installed, last], '', '', false).map(item => item.key), [first.key, installed.key, last.key]);
+  assert.deepEqual(h.cards().map(item => item.dataset.pluginKey), [last.key, first.key, installed.key]);
+  assert.equal(h.$('plugins-results').querySelectorAll('[data-plugin-group="featured"]').length, 1);
+  const params = new URL(h.catalogCalls()[0].path, 'http://test').searchParams;
+  assert.deepEqual(params.getAll('cwd'), ['/default', '/projects/A', '/projects/B']); assert.equal(params.has('forceRefetch'), false);
+  h.$('plugins-search').value = 'IMAGE__TOOLS'; h.$('plugins-search').emit('input');
+  assert.deepEqual(h.cards().map(item => item.dataset.pluginKey), [first.key]); assert.equal(h.$('plugins-results').querySelectorAll('[data-plugin-group="featured"]').length, 0);
+  h.$('plugins-search').value = 'no-match'; h.$('plugins-search').emit('input'); assert.match(h.$('plugins-results').textContent, /没有找到匹配/);
+  assert.equal(h.calls.length, 1);
+  h.$('plugins-manage').click(); await h.flush(); assert.deepEqual(h.rows().map(row => row.dataset.pluginKey), [installed.key]); assert.equal(h.readCalls().length, 0);
+  h.$('plugins-browse').click(); await h.flush(); assert.equal(h.$('plugins-search').value, 'no-match'); assert.equal(h.catalogCalls().length, 1);
+});
+
+test('mode-specific filters, scroll and URL survive catalog details and reciprocal navigation', async () => {
+  const local = plugin('imagegen', { installed: true, category: 'Creative', installPolicy: 'AVAILABLE', authPolicy: 'ON_USE' });
+  const remote = plugin('calendar', { installed: false, selector: { id: 'calendar@remote', marketplaceName: 'remote', marketplacePath: null } });
+  const markets = [{ name: 'local', path: '/plugins/local', displayName: 'Same label' }, { name: 'remote', path: null, displayName: 'Same label' }];
+  const h = harness({ data: inventory([local], { marketplaces: markets }), catalogData: directory([local, remote], { marketplaces: markets }) });
+  await h.page.open({ search: 'image', marketplace: JSON.stringify(['local', '/plugins/local']) }); h.$('plugins-page').scrollTop = 121;
+  h.$('plugins-browse').click(); await h.flush();
+  h.$('plugins-search').value = 'calendar'; h.$('plugins-search').emit('input'); h.$('plugins-marketplace').value = JSON.stringify(['remote', null]); h.$('plugins-marketplace').emit('change'); h.$('plugins-page').scrollTop = 333;
+  const params = new URLSearchParams(h.location.search); assert.equal(params.get('thread'), 'thread-a'); assert.equal(params.get('view'), 'plugins'); assert.equal(params.get('pluginView'), 'browse'); assert.equal(params.get('pluginSearch'), 'calendar'); assert.equal(params.get('pluginMarketplace'), JSON.stringify(['remote', null])); assert.deepEqual(h.history.state, { host: 'existing' });
+  await h.openCard(remote.key); assert.match(h.$('plugins-detail-back').textContent, /返回插件目录/); h.$('plugins-detail-back').click();
+  assert.equal(h.$('plugins-page').scrollTop, 333); assert.equal(h.document.activeElement, h.card(remote.key).querySelector('.plugins-card-open'));
+  h.$('plugins-manage').click(); await h.flush(); assert.equal(h.$('plugins-search').value, 'image'); assert.equal(h.$('plugins-page').scrollTop, 121); assert.equal(new URLSearchParams(h.location.search).has('pluginView'), false);
+  h.$('plugins-browse').click(); await h.flush(); assert.equal(h.$('plugins-search').value, 'calendar'); assert.equal(h.$('plugins-marketplace').value, JSON.stringify(['remote', null])); assert.equal(h.$('plugins-page').scrollTop, 333);
+  const card = h.card(remote.key); for (let index = 0; index < 3; index++) await h.page.syncContext(); assert.equal(h.card(remote.key), card);
+});
+
+test('installed strip adapts overflow, keeps accessible names and returns focus after installed detail', async () => {
+  const plugins = Array.from({ length: 5 }, (_, index) => plugin(`installed-${index}`, { installed: true, installedAt: 5 - index, icons: ['logo'], category: 'Tools', installPolicy: 'AVAILABLE', authPolicy: 'ON_USE' }));
+  const h = harness({ data: inventory(plugins), catalogData: directory(plugins) }); await h.page.open({ mode: 'browse' }); h.resizeIcons(156);
+  assert.equal(h.$('plugins-installed-icons').querySelectorAll('.plugins-installed-icon').length, 2);
+  assert.match(h.$('plugins-installed-icons').querySelector('.plugins-installed-more').getAttribute('aria-label'), /其余 3/);
+  const trigger = h.$('plugins-installed-icons').querySelector('.plugins-installed-icon'); assert.match(trigger.getAttribute('aria-label'), /Installed 0/); trigger.focus(); h.$('plugins-page').scrollTop = 210; trigger.click(); await h.flush();
+  assert.equal(h.detailCalls().length, 1); assert.equal(h.catalogDetails().length, 0); assert.match(h.$('plugins-detail-meta').textContent, /已安装.*Tools/); assert.equal(h.$('plugins-enabled').disabled, false);
+  assert.equal(h.$('plugins-installed-icons').getBoundingClientRect().width, 0); h.resizeIcons(156); assert.equal(h.$('plugins-installed-icons').querySelectorAll('.plugins-installed-icon').length, 2);
+  h.$('plugins-detail-back').click(); assert.equal(h.$('plugins-page').scrollTop, 210); assert.equal(h.document.activeElement.dataset.pluginOrigin, 'strip'); assert.equal(h.document.activeElement.dataset.pluginKey, plugins[0].key);
+  h.resizeIcons(40); assert.equal(h.$('plugins-installed-icons').querySelectorAll('.plugins-installed-icon').length, 0); assert.equal(h.document.activeElement, h.$('plugins-installed-icons').querySelector('.plugins-installed-more')); h.$('plugins-installed-icons').querySelector('.plugins-installed-more').click(); await h.flush(); assert.equal(h.rows().length, 5); assert.equal(h.readCalls().length, 0);
+});
+
+test('uninstalled catalog detail exposes metadata without installed skill, icon or write operations', async () => {
+  const item = plugin('calendar', { installed: false, icons: [], category: 'Productivity', authPolicy: 'ON_USE', installPolicy: 'NOT_AVAILABLE', capabilities: { canEnable: false, enableDisabledReason: 'not_installed' } });
+  const h = harness({ data: inventory([]), catalogData: directory([item]), detailFields: { skills: [includedSkill()], apps: [{ name: 'Calendar', description: 'Events' }], mcpServers: ['calendar'], scheduledTasks: [{ name: 'Review', schedule: { type: 'daily', time: '09:00' } }] } });
+  await h.page.open({ mode: 'browse' }); await h.openCard(item.key);
+  assert.equal(h.catalogDetails().length, 1); assert.equal(h.detailCalls().length, 0); assert.equal(h.$('plugins-enabled').parentElement.hidden, true); assert.equal(h.$('plugins-enabled').disabled, true);
+  assert.match(h.$('plugins-detail-meta').textContent, /未安装.*Productivity.*使用时授权/); assert.match(h.$('plugins-detail').textContent, /当前不支持安装/); assert.match(h.$('plugins-capabilities').textContent, /安装后可用/); assert.doesNotMatch(h.$('plugins-capabilities').textContent, /正文未加载|已连接|已认证/);
+  assert.equal(h.$('plugins-capabilities').querySelectorAll('button').length, 0); assert.equal(h.$('plugins-page').querySelectorAll('img').length, 0);
+  assert.equal(h.skillReads().length + h.skillDetails().length + h.skillWrites().length + h.writeCalls().length, 0);
+});
+
+test('metadata that became installed waits for successful installed detail before actions and retains catalog fields', async () => {
+  const available = plugin('calendar', { installed: false, category: 'Productivity', installPolicy: 'AVAILABLE', authPolicy: 'ON_USE', capabilities: { canEnable: false, enableDisabledReason: 'not_installed' } });
+  const installed = { ...available, installed: true, capabilities: { canEnable: true, enableDisabledReason: null } };
+  const h = harness({ data: inventory([installed]), catalogData: directory([available]), detailFields: { skills: [includedSkill()] } }), pending = deferred();
+  h.respond((path, options) => path.startsWith('/api/plugins/catalog/detail?') ? Promise.resolve(details(installed)) : path.startsWith('/api/plugins/detail?') ? pending.promise : h.normal(path, options));
+  await h.page.open({ mode: 'browse' }); await h.openCard(available.key);
+  assert.equal(h.catalogDetails().length, 1); assert.equal(h.detailCalls().length, 1); assert.equal(h.$('plugins-enabled').disabled, true); assert.equal(h.$('plugins-capabilities').querySelectorAll('button').length, 0);
+  pending.reject(new Error('installed read unavailable')); await h.flush(); assert.match(h.$('plugins-detail-status').textContent, /installed read unavailable/); assert.equal(h.$('plugins-enabled').disabled, true);
+  h.setCatalog(directory([installed])); h.respond(h.normal); h.$('plugins-detail-status').querySelector('.plugins-detail-retry').click(); await h.flush();
+  assert.equal(h.catalogDetails().length, 1); assert.equal(h.detailCalls().length, 2); assert.equal(h.$('plugins-enabled').disabled, false); assert.match(h.$('plugins-detail-meta').textContent, /已安装.*Productivity/); assert.ok(h.skillRow()); assert.equal(h.catalogCalls().length, 2);
+  assert.equal(h.skillReads().length + h.skillDetails().length + h.skillWrites().length + h.writeCalls().length, 0);
+});
+
+test('restored marketplace survives disconnected initialization and partial failures until a complete result removes it', async () => {
+  const selectedMarket = JSON.stringify(['remote', null]);
+  const h = harness({ initial: { connected: false, cwds: [], generation: 0 }, catalogData: directory([plugin('imagegen', { installed: true })], { marketplaceLoadErrors: [{ marketplaceName: 'remote', marketplacePath: null, message: 'Remote unavailable' }] }) });
+  await h.page.open({ mode: 'browse', search: 'image', marketplace: selectedMarket }); assert.equal(h.$('plugins-marketplace').value, selectedMarket); assert.equal(new URLSearchParams(h.location.search).get('pluginMarketplace'), selectedMarket);
+  h.current.generation = 1; h.current.cwds = ['/projects/ready']; await h.page.syncContext(); assert.equal(h.$('plugins-marketplace').value, selectedMarket); assert.equal(h.catalogCalls().length, 0);
+  h.current.connected = true; await h.page.syncContext(); assert.equal(h.$('plugins-marketplace').value, selectedMarket); assert.equal(h.cards().length, 0); assert.match(h.$('plugins-scan-errors').textContent, /Remote unavailable/);
+  h.setCatalog(directory([plugin('imagegen', { installed: true })])); h.$('plugins-refresh').click(); await h.flush(); assert.equal(h.$('plugins-marketplace').value, ''); assert.equal(h.cards().length, 1); assert.match(h.notices.at(-1), /市场已移除/); assert.equal(new URLSearchParams(h.location.search).has('pluginMarketplace'), false);
+});
+
+test('a complete browse refresh also clears a removed marketplace from the hidden installed view', async () => {
+  const remote = plugin('imagegen', { selector: { id: 'imagegen@remote', marketplaceName: 'remote', marketplacePath: null }, installed: true });
+  const markets = [{ name: 'remote', path: null, displayName: 'Remote' }], selectedMarket = JSON.stringify(['remote', null]);
+  const h = harness({ data: inventory([remote], { marketplaces: markets }), catalogData: directory([], { marketplaceLoadErrors: [{ marketplaceName: 'remote', message: 'Unavailable' }] }) });
+  await h.page.open({ marketplace: selectedMarket }); await h.page.open({ mode: 'browse' }); await h.page.open({ mode: 'installed' }); assert.equal(h.$('plugins-marketplace').value, selectedMarket);
+  await h.page.open({ mode: 'browse' }); h.setCatalog(directory([])); h.$('plugins-refresh').click(); await h.flush(); await h.page.open({ mode: 'installed' });
+  assert.equal(h.$('plugins-marketplace').value, ''); assert.equal(h.readCalls().length, 1); assert.equal(new URLSearchParams(h.location.search).has('pluginMarketplace'), false);
+});
+
+test('mode changes abort old list responses and catalog refresh failures preserve the current directory', async () => {
+  const old = deferred(), available = plugin('available', { installed: false });
+  const h = harness({ catalogData: directory([available]) }); h.respond((path, options) => path.startsWith('/api/plugins?') ? old.promise : h.normal(path, options));
+  const opening = h.page.open(); await h.page.open({ mode: 'browse' }); assert.equal(h.readCalls()[0].signal.aborted, true);
+  old.resolve(inventory([plugin('stale')])); await opening; await h.flush(); assert.deepEqual(h.cards().map(item => item.dataset.pluginKey), [available.key]);
+  h.respond((path, options) => path.startsWith('/api/plugins/catalog?') ? Promise.reject(new Error('catalog offline')) : h.normal(path, options)); h.$('plugins-refresh').click(); await h.flush();
+  assert.deepEqual(h.cards().map(item => item.dataset.pluginKey), [available.key]); assert.match(h.$('plugins-status').textContent, /刷新失败，当前显示上次目录.*catalog offline/);
+  h.respond((path, options) => path.startsWith('/api/plugins/catalog/detail?') ? Promise.reject(Object.assign(new Error('identity changed'), { code: 'PLUGINS_STALE' })) : h.normal(path, options)); await h.openCard(available.key);
+  assert.match(h.$('plugins-detail-status').textContent, /identity changed/); assert.equal(h.detailCalls().length, 0); h.$('plugins-detail-back').click(); assert.ok(h.card(available.key));
+});
+
+test('a catalog read started before a late plugin receipt cannot reconcile the write', async () => {
+  const item = plugin('imagegen', { installed: true }), h = harness({ data: inventory([item]) }), writing = deferred(), early = deferred(), trailing = deferred(); let reads = 0;
+  await h.page.open(); h.respond((path, options) => path === '/api/plugins/enabled' ? writing.promise : path.startsWith('/api/plugins/catalog?') ? ++reads === 1 ? early.promise : trailing.promise : h.normal(path, options));
+  h.row().querySelector('.plugins-toggle').click(); const browsing = h.page.open({ mode: 'browse' }); writing.reject(Object.assign(new Error('lost receipt'), { uncertain: true })); await h.flush();
+  early.resolve(directory([{ ...item, enabled: false }])); await h.flush(); assert.equal(h.catalogCalls().length, 2); assert.equal(h.cards().length, 0); assert.match(h.$('plugins-write-notices').textContent, /尚未确认/);
+  h.getData().plugins[0].enabled = false; trailing.resolve(directory([{ ...item, enabled: false }])); await browsing; await h.flush(); await h.openCard(item.key);
+  assert.equal(h.$('plugins-enabled').disabled, false); assert.equal(h.$('plugins-enabled').getAttribute('aria-checked'), 'false'); assert.equal(h.writeCalls().length, 1); assert.match(h.$('plugins-write-notices').textContent, /状态已刷新/);
+});
+
+test('pending included skill writes stay locked across browse and only reconcile through force skills then installed detail', async () => {
+  const item = plugin('imagegen', { installed: true }), h = harness({ data: inventory([item]), detailFields: { skills: [includedSkill()] } }), writing = deferred(), forcing = deferred();
+  await h.page.open(); await h.openPlugin(); await h.openSkill();
+  h.respond((path, options) => path === '/api/skills/enabled' ? writing.promise : path.startsWith('/api/skills?') ? forcing.promise : h.normal(path, options));
+  h.$('plugin-skill-enabled').click(); await h.page.open({ mode: 'browse' }); await h.openCard(item.key); await h.openSkill();
+  assert.equal(h.catalogCalls().length, 1); assert.equal(h.skillReads().length, 0); assert.equal(h.$('plugin-skill-enabled').disabled, true); assert.equal(h.$('plugin-skill-try').disabled, true);
+  h.setDetailFields({ skills: [includedSkill(installedSkill('imagegen:create', { enabled: false }))] }); writing.reject(Object.assign(new Error('lost skill receipt'), { uncertain: true })); await h.flush();
+  assert.equal(h.skillReads().length, 1); assert.equal(h.$('plugin-skill-enabled').disabled, true); assert.equal(h.skillWrites().length, 1); assert.equal(h.detailCalls().length, 2);
+  forcing.resolve({ data: [{ cwd: '/projects/A', skills: [installedSkill('imagegen:create', { enabled: false })], errors: [] }] }); await h.flush();
+  assert.equal(h.detailCalls().length, 3); assert.equal(h.$('plugin-skill-enabled').disabled, false); assert.equal(h.$('plugin-skill-enabled').getAttribute('aria-checked'), 'false'); assert.equal(h.skillWrites().length, 1);
+  const endpoints = h.calls.map(call => new URL(call.path, 'http://test').pathname); assert.ok(endpoints.lastIndexOf('/api/skills') < endpoints.lastIndexOf('/api/plugins/detail'));
 });

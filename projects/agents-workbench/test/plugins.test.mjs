@@ -4,7 +4,8 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { pluginWritePreflight, pluginWriteReceipt, projectPluginDetail, projectPluginInventory, readPluginIcon, selectInstalledPlugin } from '../lib/plugins.mjs';
+import { pluginWritePreflight, pluginWriteReceipt, projectPluginDetail, projectPluginInventory, projectPluginCatalog,
+  projectPluginCatalogDetail, readPluginIcon, selectInstalledPlugin, selectCatalogPlugin } from '../lib/plugins.mjs';
 import { projectSkillsEntry } from '../lib/skills.mjs';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1kAAAAASUVORK5CYII=', 'base64');
@@ -15,6 +16,10 @@ function summary(overrides = {}) {
   return { id: 'fixture@market', name: 'fixture', installed: true, enabled: true,
     source: { type: 'local', path: '/market/plugins/fixture' },
     interface: { displayName: 'Fixture', shortDescription: 'A fixture plugin' }, ...overrides };
+}
+
+function catalogSummary(overrides = {}) {
+  return summary({ authPolicy: 'ON_USE', installPolicy: 'AVAILABLE', ...overrides });
 }
 
 function listing(plugins = [summary()], overrides = {}) {
@@ -100,6 +105,114 @@ test('canonical identity deduplicates remote aliases, prefers declared interface
   assert.deepEqual(selected.row, result.plugins[0]);
   assert.equal(native.marketplaces[0].plugins.length, 3);
   assert.equal(/secret-canary|shareContext/.test(JSON.stringify(result)), false);
+});
+
+test('catalog retains native order and uses the exact installed inventory winner for canonical aliases', () => {
+  const first = catalogSummary({ id: 'catalog@remote', installed: false, enabled: false, remotePluginId: 'shared-key',
+    source: { type: 'remote' }, interface: { displayName: 'Catalog copy', category: 'catalog-category' } });
+  const installedWithoutFace = catalogSummary({ id: 'installed-plain@market', remotePluginId: 'shared-key', interface: null });
+  const installedWinner = catalogSummary({ id: 'installed-rich@market', remotePluginId: null, shareContext: { remotePluginId: 'shared-key' },
+    enabled: false, installedAt: 50, authPolicy: 'ON_INSTALL', installPolicy: 'INSTALLED_BY_DEFAULT',
+    source: { type: 'local', path: '/source-canary/plugin' },
+    interface: { displayName: 'Installed copy', category: 'productivity', logo: '/source-canary/logo.png' } });
+  const native = listing([], { marketplaces: [
+    { name: 'curated', plugins: [first, catalogSummary({ id: 'uninstalled@curated', name: 'uninstalled', installed: false,
+      installedAt: 500, interface: null })] },
+    { name: 'market', path: marketPath, plugins: [installedWithoutFace, installedWinner,
+      catalogSummary({ id: 'later@market', name: 'later', installedAt: 100 }),
+      catalogSummary({ ...first, id: 'later-catalog@market' })] },
+    { name: 'openai-bundled', path: '/bundled/marketplace.json', plugins: [
+      catalogSummary({ id: 'codex-app-tools@openai-bundled', name: 'codex-app-tools', installed: false })] },
+  ], featuredPluginIds: ['shared-key', 'unknown-native-id'],
+  marketplaceLoadErrors: [{ marketplacePath: '/broken/marketplace.json', message: 'Invalid marketplace' }] });
+  const before = structuredClone(native);
+  const result = projectPluginCatalog(native);
+  assert.deepEqual(result.plugins.map(row => row.key), ['shared-key', 'uninstalled@curated', 'later@market']);
+  const installed = projectPluginInventory(native).plugins.find(row => row.key === 'shared-key');
+  assert.deepEqual(result.plugins[0], { ...installed, installed: true, installPolicy: 'INSTALLED_BY_DEFAULT',
+    authPolicy: 'ON_INSTALL', category: 'productivity' });
+  assert.deepEqual(result.plugins[1].capabilities, { canEnable: false, enableDisabledReason: 'not_installed' });
+  assert.deepEqual(result.plugins[1].icons, []);
+  assert.equal(result.plugins[1].installed, false);
+  assert.deepEqual(result.marketplaces, [{ name: 'curated', path: null, displayName: null },
+    { name: 'market', path: marketPath, displayName: null }, { name: 'openai-bundled', path: '/bundled/marketplace.json', displayName: null }]);
+  assert.deepEqual(result.marketplaceLoadErrors, native.marketplaceLoadErrors);
+  assert.deepEqual(result.featuredPluginIds, ['shared-key', 'unknown-native-id']);
+  assert.equal(/source-canary|shareContext|logoUrl/.test(JSON.stringify(result)), false);
+  result.featuredPluginIds.push('changed-response');
+  assert.deepEqual(native, before);
+});
+
+test('catalog uninstalled rows never advertise installed icon or enable capabilities', () => {
+  const plugin = catalogSummary({ installed: false, interface: { logo: '/market/plugin/logo.png', category: 'files' } });
+  const row = projectPluginCatalog(listing([plugin])).plugins[0];
+  assert.equal(row.category, 'files');
+  assert.deepEqual(row.icons, []);
+  assert.deepEqual(row.capabilities, { canEnable: false, enableDisabledReason: 'not_installed' });
+  assert.deepEqual(projectPluginCatalog(listing([])).featuredPluginIds, []);
+  assert.equal(projectPluginInventory(listing([plugin])).plugins.length, 0);
+  assert.throws(() => selectInstalledPlugin(listing([plugin]), selector), { status: 404, code: 'PLUGIN_NOT_FOUND' });
+  assert.equal(selectCatalogPlugin(listing([plugin]), selector).plugin, plugin);
+});
+
+test('catalog policy and featured metadata errors do not tighten existing installed endpoint fields', () => {
+  const legacy = listing([summary()]);
+  assert.equal(projectPluginInventory(legacy).plugins.length, 1);
+  for (const native of [legacy, listing([catalogSummary({ installPolicy: null })]), listing([catalogSummary({ authPolicy: 'private-canary' })]),
+    listing([catalogSummary({ installPolicy: 'private-canary' })]), listing([catalogSummary({ interface: { category: { token: 'private-canary' } } })]),
+    listing([catalogSummary()], { featuredPluginIds: null }), listing([catalogSummary()], { featuredPluginIds: ['ok', { token: 'private-canary' }] })]) {
+    assert.throws(() => projectPluginCatalog(native), cause => cause.status === 502 && cause.code === 'PLUGINS_PROTOCOL_INVALID'
+      && !cause.message.includes('private-canary'));
+    assert.equal(projectPluginInventory(native).plugins.length, 1);
+  }
+});
+
+test('catalog selection keeps exact identities, hidden rules, and partial marketplace failures', () => {
+  const plugin = catalogSummary({ installed: false });
+  assert.throws(() => selectCatalogPlugin(listing([plugin]), { ...selector, marketplacePath: '/other/marketplace.json' }),
+    { status: 404, code: 'PLUGIN_NOT_FOUND' });
+  assert.throws(() => selectCatalogPlugin(listing([plugin, plugin]), selector), { status: 502, code: 'PLUGINS_PROTOCOL_INVALID' });
+  assert.throws(() => selectCatalogPlugin(listing([], { marketplaceLoadErrors: [{ marketplacePath: marketPath, message: 'private-canary' }] }), selector),
+    cause => cause.status === 502 && cause.code === 'PLUGIN_MARKETPLACE_UNAVAILABLE' && !cause.message.includes('private-canary'));
+  const hidden = { id: 'unified-computer-use@openai-bundled', marketplaceName: 'openai-bundled', marketplacePath: marketPath };
+  assert.throws(() => selectCatalogPlugin(listing([], { marketplaces: [{ name: hidden.marketplaceName, path: marketPath,
+    plugins: [catalogSummary({ id: hidden.id, name: 'unified-computer-use', installed: false })] }] }), hidden),
+  { status: 404, code: 'PLUGIN_NOT_FOUND' });
+});
+
+test('catalog detail returns declared metadata without installed skill or local resource grants', () => {
+  const plugin = catalogSummary({ installed: false, enabled: false, interface: { displayName: 'Catalog plugin', category: 'files', logo: '/icon-canary.png' } });
+  const selected = selectCatalogPlugin(listing([plugin]), selector);
+  const native = detail(plugin, { skills: [{ name: 'fixture:write', description: 'Write files', enabled: true, path: '/source-canary/SKILL.md',
+    installedSkill: { path: '/grant-canary/SKILL.md' }, interface: { displayName: 'Write', defaultPrompt: 'prompt-canary', iconSmall: '/icon-canary.png' } }],
+  apps: [{ id: 'app', name: 'App', installUrl: 'https://auth-canary.example' }],
+  hooks: [{ key: 'hook', eventName: 'sessionStart', command: 'command-canary' }] });
+  const result = projectPluginCatalogDetail(native, selected);
+  assert.equal(result.plugin.installed, false);
+  assert.equal(result.plugin.category, 'files');
+  assert.deepEqual(result.plugin.icons, []);
+  assert.deepEqual(result.skills, [{ name: 'fixture:write', description: 'Write files', shortDescription: null, enabled: true,
+    interface: { displayName: 'Write', shortDescription: null, brandColor: null }, installedSkill: null }]);
+  assert.deepEqual(result.skillsErrors, []);
+  assert.equal(/canary|installUrl|source|defaultPrompt/.test(JSON.stringify({ ...result, plugin: undefined })), false);
+  assert.throws(() => projectPluginDetail(native, selected), { status: 409, code: 'PLUGINS_STALE' });
+  const installed = catalogSummary();
+  const current = projectPluginCatalogDetail(detail(installed, { skills: native.skills }), selectCatalogPlugin(listing([installed]), selector));
+  assert.equal(current.plugin.installed, true);
+  assert.equal(current.skills[0].installedSkill, null);
+});
+
+test('catalog detail rejects identity and installation changes during its native read', () => {
+  const plugin = catalogSummary({ installed: false });
+  const selected = selectCatalogPlugin(listing([plugin]), selector);
+  for (const native of [detail({ ...plugin, installed: true }), detail({ ...plugin, id: 'changed@market' }),
+    detail({ ...plugin, name: 'changed' }), detail({ ...plugin, remotePluginId: 'changed-key' }),
+    detail(plugin, { marketplaceName: 'changed' }), detail(plugin, { marketplacePath: '/changed/marketplace.json' })]) {
+    assert.throws(() => projectPluginCatalogDetail(native, selected), { status: 409, code: 'PLUGINS_STALE' });
+  }
+  assert.throws(() => projectPluginCatalogDetail(detail({ ...plugin, authPolicy: 'unknown' }), selected),
+    { status: 502, code: 'PLUGINS_PROTOCOL_INVALID' });
+  assert.equal(projectPluginCatalogDetail(detail({ ...plugin, enabled: false }), selected).plugin.enabled, false);
 });
 
 test('capabilities keep exact bundled host identities, remote service and native restrictions visible', () => {
