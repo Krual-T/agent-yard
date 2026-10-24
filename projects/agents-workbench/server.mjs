@@ -328,7 +328,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueUndoSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, messageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -1242,10 +1242,21 @@ export async function createWorkbench({
   }
 
   const queueEditKey = (id, editId) => JSON.stringify([id, editId]);
+  function commitQueueEdit(record, status) {
+    record.status = status; record.revision = (record.revision || 0) + 1;
+    clearTimeout(record.timer); record.expiresAt = Date.now() + 1_800_000;
+    // An active editor keeps its recovery snapshot even after global Undo expires.
+    // Only the inactive Redo snapshot can be released by the action deadline.
+    record.timer = setTimeout(() => {
+      if (record.status === 'restored') { record.original = null; record.status = 'expired'; }
+    }, 1_800_000);
+    record.timer.unref?.();
+  }
   function queueEditReceipt(record) {
     if (!record) return { status: 'unknown' };
-    const { id, status, operation, positionRestored, positionError } = record;
-    return { id, status, operation, ...(status === 'editing' ? { queuedSubmission: record.original } : {}),
+    const { id, status, operation, positionRestored, positionError, revision, expiresAt } = record;
+    return { id, status, operation, revision, expiresAt, queuedSubmissionId: record.restoredQueuedId,
+      ...(status === 'editing' ? { queuedSubmission: record.original } : {}),
       ...(positionRestored != null ? { positionRestored } : {}), ...(positionError ? { positionError } : {}) };
   }
 
@@ -1266,12 +1277,13 @@ export async function createWorkbench({
       accepted = page.status === 'accepted';
     }
     if (accepted) {
-      record.status = operation === 'restore' ? 'restored' : 'submitted';
+      commitQueueEdit(record, operation === 'restore' ? 'restored' : 'submitted');
       if (operation === 'restore' && queued) {
+        record.restoredQueuedId = queued.id;
         record.positionRestored = false;
         record.positionError = '已确认消息已放回队列，请检查队列顺序。';
       }
-      record.original = null;
+      if (operation === 'submit' || !queued) record.original = null;
     }
     return queueEditReceipt(record);
   }
@@ -1316,7 +1328,7 @@ export async function createWorkbench({
       const result = await connection.request('thread/queue/delete', { threadId: id, queuedSubmissionId: queuedId }, { mutating: true });
       if (result?.deleted === false) throw error('该消息已发送或移除，请刷新队列。', 409);
       if (result?.deleted !== true) throw new RpcError('取回回执不完整，请先核对。', { uncertain: true });
-      record.status = 'editing';
+      commitQueueEdit(record, 'editing');
       return queueEditReceipt(record);
     } catch (cause) {
       record.status = cause.uncertain ? 'unknown' : 'rejected';
@@ -1325,8 +1337,10 @@ export async function createWorkbench({
     }
   }
 
-  async function restoreQueuedEdit(id, editId) {
+  async function restoreQueuedEdit(id, editId, revision) {
     const record = queueEdits.get(queueEditKey(id, editId));
+    if (revision != null && (!record || record.revision !== revision)) return queueEditReceipt(record);
+    if (revision != null && record.expiresAt <= Date.now()) return { id: editId, status: 'expired' };
     if (record?.status === 'restored') return queueEditReceipt(record);
     if (record?.status !== 'editing') throw error('取回或提交的结果尚未确认，已保留草稿，请先核对。', 409);
     const socket = connection.socket;
@@ -1339,14 +1353,42 @@ export async function createWorkbench({
     try {
       const result = existing ? { queuedSubmission: existing }
         : await enqueueInput(id, record.original.input, record.original.clientUserMessageId, socket);
-      record.status = 'restored';
+      record.restoredQueuedId = result.queuedSubmission.id;
       await restoreQueuePosition(id, record, result.queuedSubmission.id, socket);
-      record.original = null;
+      commitQueueEdit(record, 'restored');
       return queueEditReceipt(record);
     } catch (cause) {
       record.status = cause.uncertain ? 'unknown' : 'editing';
       throw cause;
     }
+  }
+
+  async function redoQueuedEdit(id, editId, revision) {
+    const record = queueEdits.get(queueEditKey(id, editId));
+    if (!record || record.revision !== revision || record.status !== 'restored') return queueEditReceipt(record);
+    if (record.expiresAt <= Date.now()) return { id: editId, status: 'expired' };
+    const socket = connection.socket, items = await allQueuedSubmissions(id);
+    submissionConnection(socket);
+    if (record.status !== 'restored' || record.expiresAt <= Date.now()) return { id: editId, status: 'expired' };
+    const index = items.findIndex(item => item.id === record.restoredQueuedId), item = items[index];
+    if (!record.original || !item || item.clientUserMessageId !== record.original.clientUserMessageId
+      || JSON.stringify(item.input) !== JSON.stringify(record.original.input)) {
+      record.status = 'unavailable'; record.original = null; clearTimeout(record.timer);
+      return queueEditReceipt(record);
+    }
+    record.operation = 'redo'; record.status = 'taking';
+    record.index = index; record.previousMessageId = items[index - 1]?.id; record.nextMessageId = items[index + 1]?.id;
+    delete record.positionError; delete record.positionRestored;
+    try {
+      const result = await connection.request('thread/queue/delete', { threadId: id, queuedSubmissionId: item.id }, { mutating: true });
+      if (result?.deleted === false) {
+        record.status = 'unavailable'; record.original = null; clearTimeout(record.timer);
+      } else {
+        if (result?.deleted !== true) throw new RpcError('取回回执不完整，请先核对。', { uncertain: true });
+        commitQueueEdit(record, 'editing');
+      }
+      return queueEditReceipt(record);
+    } catch (cause) { record.status = cause.uncertain ? 'unknown' : 'restored'; throw cause; }
   }
 
   async function submitQueuedEdit(id, body, submit) {
@@ -1360,6 +1402,7 @@ export async function createWorkbench({
       record.status = 'submitted';
       if (result.queuedSubmission) await restoreQueuePosition(id, record, result.queuedSubmission.id, socket);
       record.original = null;
+      clearTimeout(record.timer);
       return { ...result, ...(record.positionError ? { positionError: record.positionError } : {}) };
     } catch (cause) {
       record.status = cause.uncertain ? 'unknown' : 'editing';
@@ -2379,7 +2422,7 @@ export async function createWorkbench({
           return json(200, await exclusive(id, () => sendMessageEdit(id, body)));
         }
       }
-      const queueEditMatch = /^\/api\/threads\/([^/]+)\/queue-edits\/([^/]+)(?:\/(restore))?$/.exec(path);
+      const queueEditMatch = /^\/api\/threads\/([^/]+)\/queue-edits\/([^/]+)(?:\/(restore|redo))?$/.exec(path);
       if (queueEditMatch) {
         const [, id, editId, action] = queueEditMatch;
         messageId(editId, true);
@@ -2387,9 +2430,13 @@ export async function createWorkbench({
           await readThread(id);
           return json(200, await checkQueueEdit(id, editId));
         }
-        if (action === 'restore' && method === 'POST') {
-          actionBody(await readJson(request), []);
-          return json(200, await exclusive(id, async () => { await writableThread(id); return restoreQueuedEdit(id, editId); }));
+        if (action && method === 'POST') {
+          const body = actionBody(await readJson(request), ['revision']);
+          if ((action === 'redo' || body.revision != null) && (!Number.isSafeInteger(body.revision) || body.revision < 1)) throw error('撤销版本无效，请重新核对。');
+          return json(200, await exclusive(id, async () => {
+            await writableThread(id);
+            return action === 'redo' ? redoQueuedEdit(id, editId, body.revision) : restoreQueuedEdit(id, editId, body.revision);
+          }));
         }
       }
       const queueRemovalMatch = /^\/api\/threads\/([^/]+)\/queue-removals\/([^/]+)(?:\/(undo|redo))?$/.exec(path);
@@ -2632,6 +2679,8 @@ export async function createWorkbench({
       closing = true;
       clearTimeout(reconnectTimer);
       queueRemovals.dispose();
+      for (const record of queueEdits.values()) clearTimeout(record.timer);
+      queueEdits.clear();
       terminals.dispose();
       connection.close();
       await appTools.close();

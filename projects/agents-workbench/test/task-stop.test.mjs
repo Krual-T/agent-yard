@@ -155,7 +155,8 @@ test('archived roots and invalid Stop bodies fail before any mutation', async t 
 });
 
 test('descendant cleanup covers later pages and archived descendants while one lost receipt does not replay or block the others', async t => {
-  const h = await fixture(t, 50);
+  // Leave normal reads their usual budget while the one intentional lost reply times out.
+  const h = await fixture(t);
   for (let index = 0; index < 101; index++) h.child('child-' + index);
   const archived = h.child('archived-child'); h.fake.archived.add(archived.id);
   h.fake.handlers.set('turn/interrupt', params => params.threadId === 'child-0' ? NO_REPLY : h.fake.defaultResult('turn/interrupt', params));

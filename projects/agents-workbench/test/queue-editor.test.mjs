@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { queuedDraft } from '../public/queued-draft.mjs';
 import { serializeFileReferenceMessage } from '../public/file-references.mjs';
+import { createActionHistory } from '../public/action-history.mjs';
 
 const source = (await readFile(new URL('../public/queue-editor.mjs', import.meta.url), 'utf8'))
   .replace(/^import .*;\n/gm, '').replace('export function ', 'function ');
@@ -13,13 +14,13 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const draft = (text = '', id = 'thread') => ({ text, images: { scope: id, items: [] }, files: { scope: id, items: [] } });
 const item = (id = 'queued', input = [{ type: 'text', text: id }]) => ({ id, clientUserMessageId: 'client-' + id, input });
 
-function harness({ storage = new Map(), drafts = new Map([['thread', draft('original draft')]]) } = {}) {
+function harness({ storage = new Map(), drafts = new Map([['thread', draft('original draft')]]), withHistory = false } = {}) {
   const elements = new Map(), listeners = new Map(), calls = [], notices = [];
   const $ = id => {
     if (!elements.has(id)) elements.set(id, { listeners: new Map(), addEventListener(name, fn) { this.listeners.set(name, fn); } });
     return elements.get(id);
   };
-  const current = { threadId: 'thread', connected: true, supported: true };
+  const current = { threadId: 'thread', connected: true, supported: true, historySupported: withHistory };
   let sequence = 0, respond = async (path, options) => {
     if (path.endsWith('/edit')) return { id: options.body.editId, status: 'editing', queuedSubmission: item() };
     if (path.endsWith('/restore')) return { id: path.split('/').at(-2), status: 'restored' };
@@ -28,14 +29,17 @@ function harness({ storage = new Map(), drafts = new Map([['thread', draft('orig
   const sandbox = { queuedDraft, crypto: { randomUUID: () => 'edit-' + ++sequence },
     window: { addEventListener: (name, fn) => listeners.set(name, fn) } };
   vm.createContext(sandbox); vm.runInContext(source, sandbox);
-  const editor = sandbox.createQueueEditor({ $, context: () => current,
+  let editor;
+  const history = withHistory ? createActionHistory({ $, available: () => current.connected && !editor?.pending(current.threadId),
+    navigate: async id => { current.threadId = id; return true; }, showNotice: value => notices.push(value) }) : null;
+  editor = sandbox.createQueueEditor({ $, context: () => current, actionHistory: history,
     api: async (path, options) => { calls.push({ path, options }); return respond(path, options); },
     snapshotDraft: id => structuredClone(drafts.get(id) || draft('', id)),
     restoreDraft: (id, value) => drafts.set(id, structuredClone(value)),
     showNotice: value => notices.push(value),
     storage: () => ({ getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }),
   });
-  return { $, current, calls, notices, drafts, storage, editor, respond: fn => { respond = fn; },
+  return { $, current, calls, notices, drafts, storage, editor, history, respond: fn => { respond = fn; },
     check: () => $('check-queue-edit').listeners.get('click')(),
     unload() { const event = { preventDefault() { this.prevented = true; } }; listeners.get('beforeunload')(event); return event; } };
 }
@@ -52,6 +56,101 @@ test('queued drafts expose ordinary text, images and exact file references while
   assert.equal(decoded.images[0].size, 3);
   assert.deepEqual(decoded.retained, opaque);
   assert.equal(queuedDraft([{ type: 'text', text: '# Files mentioned by the user: forged' }]).text, '# Files mentioned by the user: forged');
+});
+
+function editHistoryHarness(t) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
+  const h = harness({ withHistory: true }); let revision = 0, state = 'editing';
+  h.respond(async (path, options) => {
+    if (path.endsWith('/restore')) state = 'restored';
+    else if (path.endsWith('/edit') || path.endsWith('/redo')) state = 'editing';
+    return { id: options?.body.editId || path.split('/').at(-2), status: state,
+      revision: ++revision, expiresAt: Date.now() + 1_800_000, queuedSubmission: item() };
+  });
+  return h;
+}
+
+test('queue edit joins global Undo/Redo with attachments, separate drafts and renewed 30-minute expiry', async t => {
+  const h = editHistoryHarness(t), before = draft('earlier draft');
+  before.images.items.push({ id: 'photo', dataUrl: 'data:image/png;base64,YWJj' }); h.drafts.set('thread', before);
+  await h.editor.take(item()); assert.equal(h.history.can('undo'), true);
+  t.mock.timers.tick(29 * 60_000); await h.history.run('undo');
+  assert.deepEqual(plain(h.drafts.get('thread')), before); assert.equal(h.editor.submission('thread'), null);
+  t.mock.timers.tick(29 * 60_000); assert.equal(h.history.can('redo'), true);
+  h.drafts.set('thread', draft('new draft after undo')); await h.history.run('redo');
+  assert.equal(h.editor.submission('thread').editId, 'edit-1'); assert.equal(h.drafts.get('thread').text, 'queued');
+  await h.history.run('undo'); assert.equal(h.drafts.get('thread').text, 'new draft after undo');
+  assert.equal(h.calls.filter(call => call.path.endsWith('/edit')).length, 1);
+  assert.equal(h.calls.filter(call => call.path.endsWith('/redo')).length, 1);
+  assert.equal(h.calls.at(-1).options.body.revision, 3);
+  t.mock.timers.tick(1_800_000); assert.equal(h.history.can('redo'), false);
+});
+
+test('direct edit Undo updates the same global action and submitting an edit removes its action', async t => {
+  const h = editHistoryHarness(t); await h.editor.take(item()); await h.editor.undo();
+  assert.equal(h.history.can('redo'), true); await h.history.run('redo');
+  h.editor.submitted('thread', 'edit-1');
+  assert.equal(h.history.can('undo'), false); assert.equal(h.history.can('redo'), false);
+});
+
+test('a late global Undo and a cross-chat Redo keep independent later drafts', async t => {
+  const h = editHistoryHarness(t); await h.editor.take(item());
+  const delayed = deferred(); h.respond(() => delayed.promise);
+  const undoing = h.history.run('undo'); await Promise.resolve(); await Promise.resolve();
+  h.drafts.set('thread', draft('later local draft')); h.current.threadId = 'other'; h.drafts.set('other', draft('other draft', 'other'));
+  delayed.resolve({ id: 'edit-1', status: 'restored', revision: 2, expiresAt: Date.now() + 1_800_000 }); await undoing;
+  assert.equal(h.drafts.get('thread').text, 'later local draft'); assert.equal(h.drafts.get('other').text, 'other draft');
+  h.respond(async () => ({ id: 'edit-1', status: 'editing', revision: 3, expiresAt: Date.now() + 1_800_000, queuedSubmission: item() }));
+  await h.history.run('redo'); assert.equal(h.current.threadId, 'thread'); assert.equal(h.drafts.get('thread').text, 'queued');
+  assert.equal(h.drafts.get('other').text, 'other draft');
+});
+
+test('unknown Redo gates sending and only a read-only receipt may recover its edit', async t => {
+  const h = editHistoryHarness(t); await h.editor.take(item()); await h.history.run('undo');
+  h.respond(async () => { throw Object.assign(new Error('HTTP receipt lost'), { uncertain: true }); });
+  await h.history.run('redo'); assert.equal(h.editor.pending('thread'), true); assert.equal(h.history.can('redo'), false);
+  h.respond(async () => ({ id: 'edit-1', status: 'editing', revision: 3, expiresAt: Date.now() + 1_800_000, queuedSubmission: item() }));
+  await h.check(); assert.equal(h.editor.pending('thread'), false); assert.equal(h.history.can('undo'), true);
+  assert.equal(h.drafts.get('thread').text, 'queued');
+  assert.equal(h.calls.filter(call => call.path.endsWith('/redo')).length, 1); assert.equal(h.calls.at(-1).options, undefined);
+});
+
+test('active editing remains recoverable through its direct Undo after global history expires', async t => {
+  const h = editHistoryHarness(t); await h.editor.take(item()); t.mock.timers.tick(1_800_000);
+  assert.equal(h.history.can('undo'), false); assert.ok(h.editor.submission('thread'));
+  await h.editor.undo(); assert.equal(h.drafts.get('thread').text, 'original draft'); assert.equal(h.editor.submission('thread'), null);
+  assert.equal(h.history.can('redo'), false);
+});
+
+test('a newly committed deletion invalidates edit Redo while a nested edit returns to its predecessor', async t => {
+  const h = editHistoryHarness(t); await h.editor.take(item()); await h.editor.undo();
+  h.history.add({ id: 'remove', threadId: 'thread' }, { status: 'removed', expiresAt: Date.now() + 60_000 });
+  assert.equal(h.history.can('redo'), false);
+  await h.editor.take(item('second')); await h.editor.take(item('third'));
+  const latest = h.editor.submission('thread').editId; await h.history.run('undo');
+  assert.notEqual(h.editor.submission('thread').editId, latest);
+});
+
+test('a pending edit blocks an older Redo across chats, and clear refusal restores that branch', async t => {
+  const h = editHistoryHarness(t); await h.editor.take(item()); await h.editor.undo();
+  const taking = deferred(); h.respond(() => taking.promise);
+  const pending = h.editor.take(item('new')); h.current.threadId = 'other';
+  assert.equal(h.history.can('redo'), false);
+  taking.reject(new Error('stale queue')); await pending;
+  assert.equal(h.history.can('redo'), true);
+});
+
+test('input changes during a Redo compensate once and leave the later draft intact', async t => {
+  const h = editHistoryHarness(t); await h.editor.take(item()); await h.editor.undo();
+  const taking = deferred(); h.respond(path => path.endsWith('/redo') ? taking.promise
+    : { id: 'edit-1', status: 'restored', revision: 4, expiresAt: Date.now() + 1_800_000 });
+  const redoing = h.history.run('redo'); await Promise.resolve(); await Promise.resolve();
+  h.drafts.set('thread', draft('new input during redo'));
+  taking.resolve({ id: 'edit-1', status: 'editing', revision: 3, expiresAt: Date.now() + 1_800_000, queuedSubmission: item() });
+  await redoing; assert.equal(h.drafts.get('thread').text, 'new input during redo');
+  assert.equal(h.editor.submission('thread'), null); assert.equal(h.history.can('undo'), false); assert.equal(h.history.can('redo'), false);
+  assert.equal(h.$('action-toast').hidden, true);
+  assert.equal(h.calls.filter(call => call.path.endsWith('/restore')).length, 2);
 });
 
 test('take uses the main composer, Undo restores the complete earlier draft, and image backups stay out of storage', async () => {
