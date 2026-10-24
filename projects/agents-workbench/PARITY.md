@@ -25,7 +25,9 @@
 
 ## 当前运行状态
 
-第四十六批只更新静态前端，刷新取得Ctrl/⌘+Enter和触屏发送判断修复；网页Node继续使用PID127363，后台与桌面进程保持运行。正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络。验收范围见[发送快捷键与触屏判断](#发送快捷键与触屏判断)，此前的短屏编辑和导航焦点修复继续有效。
+2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
+
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,409项全量测试及桌面、390×844、320×380 Chromium实操通过，见[含补充回合的消息编辑](#含补充回合的消息编辑)。此前的发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -100,7 +102,7 @@
 | 继续 | 中断后继续任务与恢复暂停队列各自的入口、状态和执行语义 | 第二十五批补齐空输入 Resume 与暂停队列 Resume；第三十二批补已有目标的独立暂停/继续，见下文 |
 | 引导 / Steer | 运行中补充要求的入口、按钮文案、发送时机、回执及历史呈现 | 已保存发送方式，补齐明确结束后的重新准备及 active-ID 变化后的单次重定向；覆盖主输入框和排队项，见下文 |
 | 完成后发送 / Follow-up | 原生排队、行内立即补充及本轮结束时的投递行为 | 默认 Queue、全局发送偏好与压缩恢复已补；第二十五批补暂停头和首项 Resume |
-| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、最近独立用户消息原位编辑及队列拖动；第四十五批补发送快捷键偏好和短屏编辑布局。删除与编辑均接入应用Undo/Redo，主输入框文字历史已衔接，其他动作的全局撤销继续补齐 |
+| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、已发开头消息原位编辑及队列拖动；第四十五、四十六批补发送快捷键和短屏布局，第四十七批支持含Steer回合的开头消息编辑及重试成功后的历史同步。队列删除与编辑接入应用Undo/Redo，主输入框文字历史已衔接；已发消息的全局撤销继续补齐 |
 | “钢琴键”用户消息导航 | 位置和样式、悬停预览、点击跳转、当前可见消息标记、指针和键盘交互；与长历史加载及滚动定位协同 | 第二十一批已验收，包含连续历史窗口、拖动与快捷键，见下文 |
 
 本机包内的 `queued-message-list-73c57013ab0d.js`、`thread-user-message-navigation-rail-437a40862d27.js` 及其 app 适配组件是当前对照来源。队列组件包含中断暂停、Resume、失败恢复、编辑与重排回调；`Submit without interrupting the model` 是排队项 Steer 的提示，运行中调用 turn/steer，空闲时启动该排队项。导航组件通过 `IntersectionObserver` 跟踪可见消息，位置索引、预览、连续历史窗口和键盘定位的链路已核实。原版依据为安装包静态代码及只读协议探针，工作台的实际验收按批次分别记录。
@@ -539,7 +541,7 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 1,157 项[全量测试](/tmp/agents-round28-message-edit-5fAkRx/full-tests-release.log)通过。Chromium 实操覆盖桌面取消、完整附件、旧回答移除、主草稿、HTTP 回执丢失、失败刷新/重试、跨会话迟到回执，以及实际 390px/320px。手机首次缩窄后发送按钮被固定输入区覆盖，已补挂载与视口变化后的滚动定位，并避免未变重绘移动表单；修复后首次点击和连续编辑通过。[浏览器记录](/tmp/agents-round28-message-edit-5fAkRx/browser-checks.md)保留发现、过渡帧读数及截图超时；[RPC 审计](/tmp/agents-round28-message-edit-5fAkRx/rpc-audit-final.json)核实 7 次回退、8 次启动，额外启动为同标识明确失败重试。临时服务、数据和页面已回收，未请求真实模型或修改真实会话，共享 Node 未更新。
 
-当前仅覆盖有 text 输入的最近独立用户消息；含 Steer 的多用户输入回合、富文本/批注、纯图片无 text 输入及旧历史格式继续使用原生编辑。原版完整权限/附加上下文准备、消息级全局 Undo/Redo 及 Safari/WebKit 真机、主屏幕和软键盘仍待对齐；本批没有截图视觉签收。队列拖动见下一节。
+第二十八批当时仅覆盖有 text 输入的最近独立用户消息；含 Steer 回合的开头消息编辑已由[第四十七批](#含补充回合的消息编辑)补齐。富文本/批注、纯图片无 text 输入及旧历史格式继续使用原生编辑。原版完整权限/附加上下文准备、消息级全局 Undo/Redo 及 Safari/WebKit 真机、主屏幕和软键盘仍待对齐；第二十八批没有截图视觉签收。队列拖动见[对应章节](#队列拖动排序)。
 
 ## 消息编辑发送规则与短屏布局
 
@@ -563,7 +565,23 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 [浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/browser-checks.md)保留首次读页超时后复用同一页面的恢复过程。隔离服务、目录及验收页已回收，视口已恢复。本批未调用真实模型或修改真实用户会话；静态前端随main更新，正式Node保持运行。Safari、Windows触屏硬件、真实触屏、VoiceOver、主屏幕及软键盘仍待验收，本批无新截图。
 
-含Steer回合的编辑门禁保持原样；已保留不同呈现分支及其回调绑定的[调查记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/steer-investigation.md)，后续从当前原版页面的呈现分支和完整输入对应继续。
+第四十六批当时保留含Steer回合的编辑门禁；不同呈现分支及其回调绑定的[调查记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round46-steer-edit-XL2k1X/steer-investigation.md)继续保留。开头输入与呈现分支的对应已由下述第四十七批补足。
+
+## 含补充回合的消息编辑
+
+第四十七批扩展最近一个含用户输入的已结束回合：即使中途有多条Steer，也可编辑开头用户消息。开头由最早的非contextCompaction项确定，必须是userMessage；Steer消息本身以及没有开头输入的Resume回合不提供入口。后端跨页检查完整回合，后续已有新用户输入时拒绝回退，续接后仍重新核实。
+
+重新发送沿用整轮回退语义：移除该轮的旧回答和补充消息，再以修改后的开头正文及其原始完整UserInput启动。Steer附件不混入开头输入，原开头图片、skill等上下文保持，主输入框独立草稿保留。新增steeredMessageEditingSupported能力字段，旧后台仍按原独立消息范围提供编辑。明确失败重试复用同输入与同消息标识，仅再次启动；结果未知继续只读核对。
+
+原版 `app-initial` 的U3t从最早非contextCompaction用户项建立turn.params.input，min替换首个text并执行thread/revert及edit_user_message启动。普通时间线Fc将编辑回调传给开头userItems；统一时间线CD区分开头与中途输入，pD在开头块保留input和回调，在具体补充item上清空input并去掉编辑回调。eD、YE、XE与cA记录呈现分支，Aeon/transcript分支保持原范围。[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/app-contract.md)保留来源及限制。
+
+[REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/native-evidence.json)为 `ev_497852b691cb1a622ce5350aca5ad06c2c4cf1e46ac7d076a1a5eae74e5b64e9`，14个原样片段、67,435字节、20,828 AST节点、0解析失败。graph coverage complete仅针对抽取目录；外部依赖不完整，semantic graph unknown，关系族均为partial。一个低置信finding把enable_mcp_apps配置读取识别为网络endpoint候选，接收者的网络语义未建立。REA未执行目标。另用原样U3t、TD、CD、pD和min做[受控VM实验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/native-probe.json)，显式替换权限、时间、文本处理、呈现及请求接收器等依赖，验证原输入保持、Steer分离及整轮回退；原版App完整运行和原生UI不在该实验范围。
+
+最终1,409/1,409项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/full-tests-final.log)通过。定向35项覆盖多条补充、跨页开头、原附件与Steer附件隔离、Resume边界、新用户输入、明确失败重试、旧服务门禁及重试后同步。浏览器实操发现第一次启动明确失败、重试成功后页面未立即显示新消息；编辑控制器现于accepted结果再次同步历史，修复后重新完成全量验证。
+
+[Chromium实操](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/browser-checks.md)覆盖桌面、390×844和320×380，确认开头原图及独立草稿保持、旧补充和回答整轮移除、失败后只读正文与同输入重试、无开头Resume没有编辑按钮。短屏textarea高82px，发送按钮高44px且中心命中自身，无横向溢出，最终error日志为空。两组[首轮审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/browser-audit-first.json)及[最终审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/browser-audit-final.json)合计5次回退、7次启动，其中2次为明确拒绝后的重试，没有Steer、interrupt或queue写入。全部使用fake native，未调用真实模型或修改真实用户对话；临时服务、目录及验收页已回收，视口已复位。
+
+代码以5c119839提交、8dfa75f8合入本地main；[正式服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/service-update.json)完成，Node PID183410，新能力已启用。富文本/批注、纯图片无正文、完整权限上下文及消息级全局Undo/Redo继续对齐；Safari真机、真实触屏、主屏幕和实际软键盘仍待验收。
 
 ## 队列拖动排序
 
