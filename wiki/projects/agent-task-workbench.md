@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；补齐停止任务的 Node REPL 执行清理，继续完善手机体验
+description: 持续对齐 Codex App；已修复手机导航焦点与嵌套弹窗，继续完善日常对话体验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -139,6 +139,8 @@ sources:
 第四十二批修复正式后台版本不一致导致原生已读状态不可用的问题。只读原生探针和两个实际版本的 schema 确认差异后，在后台没有加载会话、子进程或网页占用时，将 managed daemon 从 `0.162.1` 同步并固定为已安装的 `0.163.0`，旧包保留。网页自动重连，原登记数据、置顶及配置保持原样，网页和桌面进程保持运行；HTTPS、八个模型和原生 receipt 正常。自建空会话完成真实读写、冲突及网页菜单验收，未调用模型或写入用户已有会话；测试会话已归档，临时工作目录和浏览器页已清理。当前后台 PID109775，启动和恢复入口见[README](../../projects/agents-workbench/README.md#启动)，完整证据及限制见[后台版本与原生已读状态](../../projects/agents-workbench/PARITY.md#后台版本与原生已读状态)。
 
 第四十三批沿用原版宿主协议补齐 Stop 的 Node REPL 执行清理：按对话与回合匹配记录，确认内核归属后清理内核及子进程，保留宿主；父请求不等清理，十秒超时取消。1,400 项全量测试及桌面、390×844、320×380 Chromium 实操通过，自建目标进程结束，无关执行、草稿和队列保留；页面错误日志为空，手机停止按钮为44×44。确认无业务占用后，沿用原环境、固定数据目录和服务锁，从 main 的 `f8376b97` 更新正式 Node 为 PID127363；HTTPS、连接、模型与原生已读正常，项目、置顶、登记数据及配置保持原样，Codex 后台与桌面进程保持运行。隔离验证资源已回收，原版证据、验证范围和剩余真机验收见 [Node REPL 执行清理](../../projects/agents-workbench/PARITY.md#node-repl-执行清理)。
+
+第四十四批修复手机导航关闭后的离屏焦点、打开后的背景交互及嵌套弹窗 Escape；导航内循环 Tab，关闭返回原入口，短屏幕将焦点滚入可见处。项目、会话与活动菜单、技能页面导航、尺寸切换和草稿保留均已实操，1,400项全量测试通过；另单独修正既有进程测试读取已退出进程时的 ESRCH 竞态。静态前端随 main 更新，正式网页 Node PID127363保持运行，入口为[手机 HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)。原版焦点组件的 REA 证据及桌面、390×844、320×380 验收见[手机导航焦点](../../projects/agents-workbench/PARITY.md#手机导航焦点)；Safari真机、VoiceOver、主屏幕和真实软键盘仍待验收。
 
 下文的首页排序、首版人数和机器范围、调度及验收规则是 Jarvis 的建议，尚未逐项确认。2026-10-23 的三台示例 worker 用于展示执行中、空闲和等待回答，不代表已决定首版部署数量。
 

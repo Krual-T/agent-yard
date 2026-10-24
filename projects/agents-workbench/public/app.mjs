@@ -21,7 +21,7 @@ import { createSubmissions } from './submissions.mjs';
 import { createQueueEditor } from './queue-editor.mjs';
 import { createMessageEditor } from './message-editor.mjs';
 import { createGoalControl } from './task-goal.mjs';
-import { followVisualViewport, isMobileLayout } from './viewport.mjs';
+import { followVisualViewport, isMobileLayout, mobileQuery } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -72,6 +72,7 @@ const interruptions = new Map();
 let stopConfirmation = null;
 let stopConfirmationTimer = null;
 let navigation = null;
+let menuReturnFocus = null;
 let fileBrowser = null;
 let sessionActions = null;
 let actionHistory = null;
@@ -1148,9 +1149,50 @@ function scheduleRender(immediate = false) {
 }
 
 function menu(open) {
+  const mobile = isMobileLayout();
+  open = mobile && Boolean(open);
+  const wasOpen = document.body.classList.contains('menu-open');
+  const active = document.activeElement;
+  const sidebar = $('sidebar');
+  if (open && !wasOpen) menuReturnFocus = active;
+  if (open !== wasOpen || !open) {
+    navigation?.closeMenu();
+    navigation?.closeActivityOptions();
+  }
   document.body.classList.toggle('menu-open', open);
   $('nav-backdrop').hidden = !open;
   $('open-menu').setAttribute('aria-expanded', String(open));
+  for (const id of ['conversation-main', 'skills-page', 'plugins-page']) $(id).inert = open || $(id).hidden;
+  for (const id of ['files-pane', 'files-backdrop']) $(id).inert = open || $('conversation-main').hidden;
+  $('skip-link').inert = open;
+  sidebar.inert = mobile && !open;
+  if (open) {
+    sidebar.setAttribute('role', 'dialog');
+    sidebar.setAttribute('aria-modal', 'true');
+    if (!wasOpen) $('close-menu').focus();
+  } else {
+    sidebar.removeAttribute('role');
+    sidebar.removeAttribute('aria-modal');
+    const lostFocus = wasOpen && active === document.body && !document.querySelector('dialog[open]');
+    if (lostFocus || (sidebar.contains(active) || active === $('nav-backdrop')) && (mobile || !active.getClientRects().length)) {
+      const target = [menuReturnFocus, $('open-menu'), $('toggle-sidebar')].find(element =>
+        element?.isConnected && element.getClientRects().length && !element.closest('[inert], [hidden]'));
+      target?.focus({ preventScroll: true });
+    }
+    menuReturnFocus = null;
+  }
+}
+
+function trapMenuFocus(event) {
+  if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
+    || !document.body.classList.contains('menu-open') || document.querySelector('dialog[open]')) return;
+  const items = [...$('sidebar').querySelectorAll('a[href], button, input, textarea, select, [tabindex]')]
+    .filter(element => !element.disabled && element.tabIndex >= 0 && element.getClientRects().length && !element.closest('[inert]'));
+  const target = event.shiftKey ? items.at(-1) : items[0];
+  if (document.activeElement === (event.shiftKey ? items[0] : items.at(-1))) {
+    event.preventDefault();
+    target?.focus();
+  }
 }
 
 function stopHistoryRefresh(abortRead = false) {
@@ -2257,6 +2299,12 @@ $('notice-dismiss').addEventListener('click', () => showNotice(''));
 $('open-menu').addEventListener('click', () => { navigation.expandSidebar(); menu(!document.body.classList.contains('menu-open')); });
 $('close-menu').addEventListener('click', () => menu(false));
 $('nav-backdrop').addEventListener('click', () => menu(false));
+$('sidebar').addEventListener('keydown', trapMenuFocus);
+matchMedia(mobileQuery).addEventListener('change', () => {
+  navigation?.closeMenu(); navigation?.closeActivityOptions();
+  menu(document.body.classList.contains('menu-open'));
+});
+menu(false);
 $('retry-history').addEventListener('click', () => { historyAutoBlocked = false; loadEarlier(); });
 $('retry-newer-history').addEventListener('click', loadNewer);
 $('show-latest').addEventListener('click', showLatest);
@@ -2307,12 +2355,13 @@ if (typeof ResizeObserver === 'function') {
 }
 document.addEventListener('visibilitychange', () => { clearStopConfirmation(); updateControls(); if (!document.hidden) { scheduleRender(true); resync(); } });
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
+  if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229
+    && document.body.classList.contains('menu-open') && !document.querySelector('dialog[open]')) {
     menu(false); clearStopConfirmation(); updateControls(); event.preventDefault(); return;
   }
   if (handleStopEscape(event)) return;
   if (!event.defaultPrevented && !event.isComposing && event.keyCode !== 229 && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
-    && (event.code === 'Backquote' || event.key === '`') && !document.querySelector('dialog[open]')) {
+    && (event.code === 'Backquote' || event.key === '`') && !document.body.classList.contains('menu-open') && !document.querySelector('dialog[open]')) {
     event.preventDefault();
     conversationAction(() => terminalPanel?.toggle());
   }

@@ -33,6 +33,7 @@ class Element {
   find(predicate) { return this.children.find(predicate) || this.children.map(child => child.find(predicate)).find(Boolean); }
   all(predicate) { return this.children.flatMap(child => [...(predicate(child) ? [child] : []), ...child.all(predicate)]); }
   getBoundingClientRect() { return { right: 240, bottom: 100 }; }
+  closest() { return null; }
   focus() {}
 }
 
