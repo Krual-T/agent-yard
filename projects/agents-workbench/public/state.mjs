@@ -170,6 +170,7 @@ function mergeTurn(state, incoming, complete = false, latestSnapshot = false) {
 }
 
 export function mergeSnapshot(state, snapshot, { prepend = false } = {}) {
+  if (snapshot.historyRevision !== undefined) state.historyRevision = snapshot.historyRevision;
   if (snapshot.thread) state.thread = mergeReadStateMetadata(state.thread, snapshot.thread);
   if (typeof snapshot.liveUpdates === 'boolean') state.liveUpdates = snapshot.liveUpdates;
   const turns = snapshot.turns || snapshot.thread?.turns || [];

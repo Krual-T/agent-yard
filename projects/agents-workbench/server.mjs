@@ -15,6 +15,7 @@ import { projectPluginInventory, projectPluginCatalog, selectInstalledPlugin, se
 import { parseFileReferenceMessage } from './public/file-references.mjs';
 import { canResumeTurn, isRunning } from './public/state.mjs';
 import { queuedDraft } from './public/queued-draft.mjs';
+import { messageEditInput } from './public/message-edit-input.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -198,6 +199,9 @@ export async function createWorkbench({
   // validated receipts so a lost HTTP response can be checked, even if another
   // browser has since continued the same thread again. These contain only IDs.
   const continuationReceipts = new Map();
+  const messageEdits = new Map();
+  const historyRevisions = new Map();
+  const historyInstance = randomUUID();
   const queueEdits = new Map();
   // These observations belong to one live connection; finished history is never replayed.
   const completionCandidates = new Map();
@@ -316,7 +320,7 @@ export async function createWorkbench({
 
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
-      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true,
+      completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, messageEditingSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -567,6 +571,7 @@ export async function createWorkbench({
     if (method === 'process/outputDelta' || method === 'process/exited') return;
     const threadId = params.threadId || params.thread?.id;
     const observed = threads.has(threadId) || opened.has(threadId);
+    if (method === 'thread/reverted' || method === 'thread/rolledBack') historyRevisions.set(threadId, (historyRevisions.get(threadId) || 0) + 1);
     // Keep only child relationships and pending IDs before applying the content privacy boundary.
     observeCompletionEvent(message, threadId, observed);
     if (!threadId || (!observed && !(message.id == null && metadataEvents.has(method) && discovered.has(threadId)))) return;
@@ -1379,7 +1384,129 @@ export async function createWorkbench({
     return page.data[0];
   }
 
-  async function startTurn(id, content, body, thread, { socket = connection.socket, afterInactive = false, continuationTurnId } = {}) {
+  function editReceipt(entry) {
+    return { clientUserMessageId: entry.clientUserMessageId, turnId: entry.turnId, itemId: entry.itemId,
+      status: entry.status, historyReverted: Boolean(entry.historyReverted),
+      ...(entry.sentTurnId ? { sentTurnId: entry.sentTurnId } : {}), ...(entry.error ? { error: entry.error } : {}) };
+  }
+
+  const editUncertain = cause => cause.uncertain || typeof cause.code === 'number' && ![-32600, -32601, -32602].includes(cause.code);
+
+  function pendingMessageEdit(id) {
+    return [...(messageEdits.get(id)?.values() || [])].some(entry => !['accepted', 'rejected'].includes(entry.status));
+  }
+
+  async function editTarget(id, body, socket) {
+    const thread = await writableThread(id);
+    submissionConnection(socket);
+    if (!['idle', 'notLoaded'].includes(thread.status?.type)) throw error('请等待当前任务结束后再编辑消息。', 409);
+    if (thread.historyMode !== 'paginated') throw error('当前会话的历史格式尚不支持编辑，请使用 Codex App。', 409);
+    let cursor, prefixTurnId = null, found = false;
+    const cursors = new Set();
+    do {
+      const page = await connection.request('thread/turns/list', { threadId: id, limit: 20, sortDirection: 'desc', itemsView: 'notLoaded', ...(cursor ? { cursor } : {}) });
+      submissionConnection(socket);
+      if (!Array.isArray(page?.data)) throw error('回合历史读取不完整。', 502);
+      for (const turn of page.data) {
+        if (found) { prefixTurnId = turn.id; break; }
+        if (!['completed', 'interrupted', 'failed'].includes(turn.status)) throw error('请等待当前任务结束后再编辑消息。', 409);
+        if (turn.id === body.turnId) found = true;
+      }
+      if (prefixTurnId) break;
+      cursor = page.nextCursor;
+      if (cursor && cursors.has(cursor)) throw error('回合历史游标没有前进。', 502);
+      cursors.add(cursor);
+    } while (cursor);
+    if (!found) throw error('原消息已变化，请刷新对话。', 409);
+    cursor = undefined; cursors.clear();
+    let original = null;
+    do {
+      const page = await connection.request('thread/items/list', { threadId: id, limit: CONTENT_PAGE_LIMIT, sortDirection: 'desc', ...(cursor ? { cursor } : {}) });
+      submissionConnection(socket);
+      if (!Array.isArray(page?.data)) throw error('消息历史读取不完整。', 502);
+      for (const entry of page.data) {
+        if (original && entry.turnId !== body.turnId) return { thread, original, prefixTurnId };
+        if (entry.item?.type !== 'userMessage') continue;
+        if (original || entry.turnId !== body.turnId || entry.item.id !== body.itemId) {
+          throw error('当前仅可编辑最近一条独立发送的消息；含运行中补充的回合请使用 Codex App。', 409);
+        }
+        original = entry.item;
+      }
+      cursor = page.nextCursor;
+      if (cursor && cursors.has(cursor)) throw error('消息历史游标没有前进。', 502);
+      cursors.add(cursor);
+    } while (cursor);
+    if (!original) throw error('未找到原消息，请刷新对话。', 409);
+    return { thread, original, prefixTurnId };
+  }
+
+  async function sendMessageEdit(id, body) {
+    let records = messageEdits.get(id), entry = records?.get(body.clientUserMessageId);
+    if (entry) {
+      if (entry.turnId !== body.turnId || entry.itemId !== body.itemId || entry.text !== body.text) throw error('编辑标识已用于另一条消息。', 409);
+      if (entry.status !== 'retryable') return editReceipt(entry);
+    } else if (pendingMessageEdit(id)) throw error('上一条消息编辑仍待确认，请先核对。', 409);
+    const socket = connection.socket;
+    if (!entry) {
+      await editTarget(id, body, socket);
+      await resume(id);
+      const target = await editTarget(id, body, socket);
+      const draft = messageEditInput(target.original.content);
+      if (!draft) throw error('这条消息包含原生富文本或特殊上下文，请在 Codex App 中编辑。', 409);
+      if (!body.text.trim() && !draft.allowEmpty) throw error('请输入消息正文。');
+      entry = { ...body, input: draft.replace(body.text.trim()), prefixTurnId: target.prefixTurnId, status: 'reverting' };
+      if (!records) { records = new Map(); messageEdits.set(id, records); }
+      records.set(body.clientUserMessageId, entry);
+      try {
+        submissionConnection(socket);
+        if (cachedThread(id).archived || cachedThread(id).status?.type === 'active') throw error('当前任务已变化，请刷新后再编辑。', 409);
+        const beforeRevision = historyRevisions.get(id) || 0;
+        const result = await connection.request('thread/revert', { threadId: id, beforeTurnId: body.turnId }, { mutating: true });
+        if (result?.thread?.id !== id || !Array.isArray(result.thread.turns) || result.thread.turns.length) {
+          throw new RpcError('历史回退回执不完整，请核对对话。', { uncertain: true });
+        }
+        entry.historyReverted = true;
+        entry.status = 'retryable';
+        if ((historyRevisions.get(id) || 0) === beforeRevision) {
+          historyRevisions.set(id, beforeRevision + 1);
+          publish('workbench/history-changed', { threadId: id });
+        }
+      } catch (cause) {
+        entry.status = editUncertain(cause) ? 'unknown' : 'rejected';
+        entry.error = cause.message;
+        if (entry.status === 'rejected') delete entry.input;
+        return editReceipt(entry);
+      }
+    }
+    try {
+      // Retry is permitted only after an explicit start rejection, with the
+      // exact retained input and the same unchanged prefix. Never revert twice.
+      const latest = await latestIdleTurn(id, socket);
+      if ((latest?.id ?? null) !== entry.prefixTurnId) throw error('回退后出现了新消息，请先核对对话。', 409);
+      entry.status = 'sending'; entry.error = '';
+      const result = await startTurn(id, entry.input, body, cachedThread(id), { socket, afterInactive: true, edited: true });
+      entry.status = 'accepted'; entry.sentTurnId = result.turn.id;
+      delete entry.input;
+    } catch (cause) {
+      entry.status = editUncertain(cause) ? 'unknown' : 'retryable'; entry.error = cause.message;
+    }
+    return editReceipt(entry);
+  }
+
+  async function checkMessageEdit(id, clientUserMessageId, cursor) {
+    await readThread(id);
+    const entry = messageEdits.get(id)?.get(clientUserMessageId);
+    if (entry && entry.status !== 'unknown') return editReceipt(entry);
+    const result = await submissionPage(id, clientUserMessageId, cursor);
+    if (result.status === 'accepted') {
+      if (entry) { entry.status = 'accepted'; entry.sentTurnId = result.match.turnId; delete entry.input; }
+      return { ...(entry ? editReceipt(entry) : {}), clientUserMessageId, status: 'accepted', historyReverted: true, sentTurnId: result.match.turnId };
+    }
+    return { ...(entry ? editReceipt(entry) : {}), clientUserMessageId, status: 'unknown', nextCursor: result.nextCursor };
+  }
+
+  async function startTurn(id, content, body, thread, { socket = connection.socket, afterInactive = false, continuationTurnId, edited = false } = {}) {
+    if (!edited && pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
     const collaborationMode = await turnMode(id, body.mode, thread);
     await resume(id);
     submissionConnection(socket);
@@ -1401,6 +1528,7 @@ export async function createWorkbench({
     const result = await connection.request('turn/start', { threadId: id, input: content,
       ...(collaborationMode ? { collaborationMode } : {}),
       ...(continuationTurnId ? { turnTrigger: 'resume_interrupted_task' } : {}),
+      ...(edited ? { turnTrigger: 'edit_user_message' } : {}),
       ...(resumed.get(id)?.appTools ? {} : {
         additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
       }),
@@ -1426,6 +1554,7 @@ export async function createWorkbench({
   }
 
   async function startQueuedTurn(id, queuedSubmissionId, socket = connection.socket) {
+    if (pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
     submissionConnection(socket);
     const version = metadataVersion;
     const result = await connection.request('thread/queue/start', { threadId: id,
@@ -1439,6 +1568,7 @@ export async function createWorkbench({
   }
 
   async function enqueueInput(id, content, clientUserMessageId, socket = connection.socket) {
+    if (pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
     messageId(clientUserMessageId, true);
     submissionConnection(socket);
     const result = await connection.request('thread/queue/add', { threadId: id, input: content, clientUserMessageId }, { mutating: true });
@@ -1448,6 +1578,7 @@ export async function createWorkbench({
   }
 
   async function steerInput(id, content, body, queued) {
+    if (pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
     const socket = connection.socket;
     const steer = async expectedTurnId => {
       const result = await connection.request('turn/steer', { threadId: id, input: content, expectedTurnId,
@@ -1519,6 +1650,7 @@ export async function createWorkbench({
 
   async function snapshot(id, cursor, limit = 20, observe = true) {
     const socket = connection.socket;
+    const historyRevision = `${historyInstance}:${historyRevisions.get(id) || 0}`;
     const activity = completionActivity.get(id) || 0;
     const { thread, ...receipt } = await readCurrentThread(id, { withReadState: true });
     if (observe) opened.add(id);
@@ -1532,7 +1664,7 @@ export async function createWorkbench({
       // A live empty thread has no persisted rollout before its first user input.
       if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
       return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns: [], nextCursor: null,
-        ...receipt, eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates };
+        ...receipt, eventCursor: connection.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
     }
     if (!cursor && observe && socket === connection.socket && connection.connected && activity === (completionActivity.get(id) || 0) &&
         page.result.data[0]?.status === 'inProgress') observeRunningTurn(id, page.result.data[0].id);
@@ -1541,7 +1673,7 @@ export async function createWorkbench({
       return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
     }));
     return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
-      ...receipt, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates };
+      ...receipt, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
   }
 
   async function listThreads(cwd, cursor, limit = 50, { search = '', archived = false, sort = 'updated_at' } = {}) {
@@ -2173,6 +2305,27 @@ export async function createWorkbench({
         });
         return json(200, { ...result, settings: settings.get(id) || {} });
       }
+      const messageEditMatch = /^\/api\/threads\/([^/]+)\/message-edits(?:\/([^/]+)(?:\/(abandon))?)?$/.exec(path);
+      if (messageEditMatch) {
+        const [, id, clientId, abandon] = messageEditMatch;
+        if (clientId) messageId(clientId, true);
+        if (clientId && !abandon && method === 'GET') return json(200, await checkMessageEdit(id, clientId, url.searchParams.get('cursor')));
+        if (clientId && abandon && method === 'POST') {
+          actionBody(await readJson(request), []);
+          return json(200, await exclusive(id, async () => {
+            const entry = messageEdits.get(id)?.get(clientId);
+            if (!entry || entry.status !== 'retryable') throw error('当前编辑结果仍待确认，请先核对。', 409);
+            entry.status = 'rejected'; delete entry.input;
+            return editReceipt(entry);
+          }));
+        }
+        if (!clientId && method === 'POST') {
+          const body = actionBody(await readJson(request), ['turnId', 'itemId', 'text', 'clientUserMessageId']);
+          messageId(body.turnId, true); messageId(body.itemId, true); messageId(body.clientUserMessageId, true);
+          if (typeof body.text !== 'string' || body.text.length > 64_000) throw error('消息正文必须在 64,000 字符以内。');
+          return json(200, await exclusive(id, () => sendMessageEdit(id, body)));
+        }
+      }
       const queueEditMatch = /^\/api\/threads\/([^/]+)\/queue-edits\/([^/]+)(?:\/(restore))?$/.exec(path);
       if (queueEditMatch) {
         const [, id, editId, action] = queueEditMatch;
@@ -2223,6 +2376,7 @@ export async function createWorkbench({
               body.queuedSubmissionIds.some(id => typeof id !== 'string' || !id.trim() || id.length > 128) ||
               new Set(body.queuedSubmissionIds).size !== body.queuedSubmissionIds.length)) throw error('排队顺序无效，请刷新后重试。');
           const result = await exclusive(id, async () => {
+            if (pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
             const thread = await writableThread(id);
             try {
               if (operation === 'add') {

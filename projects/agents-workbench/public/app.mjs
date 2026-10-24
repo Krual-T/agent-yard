@@ -15,6 +15,7 @@ import { createPluginsPage } from './plugins.mjs';
 import { createMessageNavigation } from './message-navigation.mjs';
 import { createSubmissions } from './submissions.mjs';
 import { createQueueEditor } from './queue-editor.mjs';
+import { createMessageEditor } from './message-editor.mjs';
 import { followVisualViewport, isMobileLayout } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
@@ -77,6 +78,7 @@ let skillsPage = null;
 let pluginsPage = null;
 let messageNavigation = null;
 let submissions = null;
+let messageEditor = null;
 let queueEditor = null;
 // Keep the live tail authoritative while a separate, continuous history window
 // is displayed. A distant turn must never be prepended across an unread gap.
@@ -431,7 +433,7 @@ function updateControls() {
   const ready = status.connected && streamConnected && !loading && !busy;
   const configured = Boolean(selectedId) || sessionReady();
   const resume = canResumeTask() && emptyComposer();
-  $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
+  $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true)
     || (resume ? status.resumeSupported !== true : emptyComposer());
   $('send').classList.toggle('steer', Boolean(active));
@@ -493,6 +495,7 @@ function updateControls() {
   pluginsPage?.syncContext();
   messageNavigation?.update();
   submissions?.syncContext();
+  messageEditor?.syncContext();
 }
 
 function sessionReady() {
@@ -935,6 +938,13 @@ function makeItemView(item, turnId) {
 }
 
 function renderTurn(turn, view) {
+  for (const itemView of view.items.values()) {
+    const item = turn.items.get(itemView.element.dataset.itemId);
+    if (item?.type === 'userMessage') {
+      itemView.actions.update(messageCopyText(item, turn.status));
+      messageEditor?.updateItem(itemView, item, turn.id, state?.id);
+    }
+  }
   if (view.revision === turn.revision) return;
   const reasoningCurrent = isRunning(turn.status) ? turn.order.findLast(id => !['userMessage', 'hookPrompt', 'steeringUserMessage', 'steered'].includes(turn.items.get(id)?.type)) : null;
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
@@ -964,6 +974,7 @@ function renderTurn(turn, view) {
     if (view.element.children[position] !== itemView.element) view.element.insertBefore(itemView.element, view.element.children[position] || view.result);
     position++;
     itemView.actions?.update(messageCopyText(item, turn.status));
+    if (item.type === 'userMessage') messageEditor?.updateItem(itemView, item, turn.id, state?.id);
     if (itemView.revision === item.revision && (!itemView.codeActions || itemView.turnStatus === turn.status)
       && (item.type !== 'reasoning' || itemView.wasRunning === (item.id === reasoningCurrent))) continue;
     if (item.type === 'userMessage') {
@@ -1287,6 +1298,18 @@ async function addProject() {
   } finally { addingProject = false; updateDirectoryControls(); }
 }
 
+function resetConversationHistory(id, keepRead = false) {
+  if (state?.id !== id) return;
+  if (!keepRead) loadController?.abort();
+  cancelHistoryNavigation(true);
+  const thread = state.thread, settingsRevision = state.settingsRevision;
+  Object.assign(state, createThreadState(id), { thread, settingsRevision });
+  clearTurnNodes(); requestNodes.clear(); $('requests').replaceChildren();
+  if (!keepRead) bufferedEvents = [];
+  viewStart = 0; latestWindow = pinned = true;
+  messageNavigation?.refresh();
+}
+
 async function readCurrent({ resetWindow = false, background = false } = {}) {
   if (!selectedId) return;
   if (background && (loading || backgroundReading || busy || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy))) return;
@@ -1319,6 +1342,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
       return;
     }
     const turns = snapshot.turns || snapshot.thread?.turns || [];
+    if (target.historyRevision !== undefined && snapshot.historyRevision !== undefined && target.historyRevision !== snapshot.historyRevision) resetConversationHistory(target.id, true);
     if (target.order.length && turns.length && !turns.some(turn => target.turns.has(turn.id))) {
       Object.assign(target, createThreadState(target.id), { settingsRevision: target.settingsRevision });
       requestNodes.clear();
@@ -1607,7 +1631,7 @@ async function send(event) {
   event.preventDefault();
   if (!$('file-reference-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
-  if (submissions?.pending(selectedId) || queueEditor?.pending(selectedId)) return;
+  if (submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
@@ -1708,7 +1732,7 @@ async function interrupt() {
 async function resumeTask(queuedItem) {
   const target = state;
   if (!target || busy || loading || !status.connected || !streamConnected || status.resumeSupported !== true
-    || activeTurn(target) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id)) return;
+    || activeTurn(target) || target.thread?.archived || submissions?.pending(target.id) || queueEditor?.pending(target.id) || messageEditor?.pending(target.id)) return;
   if (!queuedItem && (!canResumeTask() || !emptyComposer())) return;
   const lastTurnId = target.order.at(-1);
   const mode = sessionActions?.submission().mode;
@@ -1860,7 +1884,7 @@ async function answerRequest(request, result, form, errorElement) {
 }
 
 async function implementPlan(text) {
-  if (!state || activeTurn(state) || busy || loading || !status.connected || !streamConnected || submissions?.pending(state.id)) return;
+  if (!state || activeTurn(state) || busy || loading || !status.connected || !streamConnected || submissions?.pending(state.id) || messageEditor?.pending(state.id)) return;
   const target = state, settingsRevision = target.settingsRevision;
   busy = true; updateControls();
   const pendingSubmission = submissions.begin(target.id, { clientUserMessageId: crypto.randomUUID(), route: 'turns' });
@@ -1939,6 +1963,10 @@ function connectEvents() {
         readStateEventCursor: thread.readStateEventCursor, source: 'native' });
     }
     if (message.method === 'workbench/resync') { resync(); return; }
+    if (['thread/reverted', 'thread/rolledBack', 'workbench/history-changed'].includes(message.method)) {
+      if (state?.id === message.params?.threadId) { resetConversationHistory(state.id); readCurrent({ resetWindow: true }); }
+      return;
+    }
     if (message.method === 'workbench/projects') { projectsVersion++; projects = message.params?.projects || []; renderThreads(); ensureThreadLists(); skillsPage?.syncContext(); pluginsPage?.syncContext(); return; }
     if (message.method === 'workbench/threads') { queueListRefresh(); return; }
     if (navigation?.handleEvent(message)) return;
@@ -2136,6 +2164,17 @@ submissions = createSubmissions({
     queueListRefresh();
   },
 });
+messageEditor = createMessageEditor({
+  $, api, showNotice,
+  context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
+    supported: status.messageEditingSupported === true, busy, loading,
+    generation: notifications?.generation(), submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || queueEditor?.submission(selectedId)) }),
+  onChange: () => { updateControls(); scheduleRender(true); },
+  onHistoryChanged: async id => {
+    if (state?.id === id) { resetConversationHistory(id); await readCurrent({ resetWindow: true }); }
+    sessionActions?.afterSubmission(id); queueListRefresh();
+  },
+});
 readStateController = createReadState({
   context: () => ({ generation: notifications.generation(), connected: status.connected && streamConnected && status.readStateSupported === true,
     visibleThreadId: visibleThreadId(), threadId: selectedId, readState: state?.thread?.readState,
@@ -2194,7 +2233,7 @@ sessionActions = createSessionActions({
     collaborationMode: state?.thread?.collaborationMode, latestTurnStatus: state?.turns.get(state.order.at(-1))?.status,
     resumeSupported: status.resumeSupported === true, archived: state?.thread?.archived || threads.find(thread => thread.id === selectedId)?.archived,
     queueEditingSupported: status.queueEditingSupported === true, editingQueue: Boolean(queueEditor?.submission(selectedId)), canEditQueue: !attachments?.pending(),
-    busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId)), connected: status.connected && streamConnected,
+    busy, loading, selectionVersion, submissionPending: Boolean(submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)), connected: status.connected && streamConnected,
     sendHint: navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行', followUpQueueMode: navigation?.followUpQueueMode() || 'queue' }),
   onFork: async (thread, version) => { await refreshThreads(); if (selectionVersion === version) { await selectThread(thread.id); $('prompt').focus(); } else showNotice('分叉对话已创建，可从原项目打开。'); },
   applyTurn: async (id, result) => {
@@ -2221,7 +2260,7 @@ queueEditor = createQueueEditor({
   $, api, onChange: updateControls, showNotice,
   afterMutation: id => sessionActions?.afterSubmission(id),
   context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy, loading,
-    archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId)),
+    archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId) || messageEditor?.pending(selectedId)),
     supported: status.queueEditingSupported === true, canEdit: !attachments?.pending() }),
   snapshotDraft: id => ({ text: selectedId === id ? $('prompt').value : drafts.get(id) ?? storageGet(draftKey(id)) ?? '',
     images: attachments.snapshot(id), files: fileReferences.snapshot(id) }),

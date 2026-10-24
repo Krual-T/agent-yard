@@ -9,6 +9,16 @@
 .message-copy:focus-visible { outline:2px solid var(--text); outline-offset:2px }
 .message-actions.is-copied .message-copy { color:var(--text) }
 .message-actions.is-copied .message-copy:disabled { opacity:1; cursor:default }
+.message.user.is-editing { width:min(680px,100%); max-width:100%; align-items:stretch }
+.message.user.is-editing .message-user-text { display:none }
+.message.user.is-editing .message-user-content:not(:has(.message-images,.message-file-references)) { display:none }
+.message-edit-form { width:100%; min-width:0; padding:12px; border:1px solid var(--line); border-radius:15px; background:var(--surface-muted) }
+.message-edit-input { display:block; width:100%; min-height:82px; max-height:35dvh; resize:vertical; padding:2px 3px; border:0; outline:none; background:transparent; color:var(--text); font:inherit; line-height:1.6; border-radius:4px }
+.message-edit-input:focus-visible { outline:2px solid var(--line); outline-offset:2px }
+.message-edit-status { margin:8px 2px; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere }
+.message-edit-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:10px }
+.message-edit-actions .button { min-height:36px; max-width:100%; white-space:normal }
+.message-edit-recovery { margin-bottom:12px; max-height:45dvh; overflow:auto }
 .message-code { overflow:hidden; border:1px solid var(--line); border-radius:9px; background:var(--surface-muted); margin:15px 0; min-width:0 }
 .message-code-header,.message-plan-header { display:flex; align-items:center; justify-content:space-between; gap:12px }
 .message-code-header { min-height:36px; padding:3px 8px 3px 16px; color:var(--muted); font-size:11px; line-height:1.5 }
@@ -22,4 +32,7 @@
 }
 @media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .message-user-content { padding:10px 14px }
+  .message-edit-input { font-size:16px }
+  .message-edit { width:44px; height:44px }
+  .message-edit-actions .button { min-height:44px }
 }

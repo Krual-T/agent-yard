@@ -26,6 +26,7 @@ export function createMessageActions({ role, label, showNotice }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'message-copy';
+  button.hidden = true;
   const status = document.createElement('span');
   status.className = 'sr-only';
   status.setAttribute('role', 'status');
@@ -70,6 +71,7 @@ export function createMessageActions({ role, label, showNotice }) {
 
   return {
     element,
+    get hasText() { return text !== null; },
     update(value) {
       if (text === value) return;
       text = value;
@@ -78,6 +80,7 @@ export function createMessageActions({ role, label, showNotice }) {
       feedback(false);
       button.disabled = false;
       element.hidden = text === null;
+      button.hidden = text === null;
     },
   };
 }

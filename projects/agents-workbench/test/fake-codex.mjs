@@ -195,6 +195,14 @@ export async function createFakeCodex(root) {
         if (params.sortDirection === 'desc') items.reverse();
         return { data: items.map(item => itemEntry(params.turnId, item)), nextCursor: null, backwardsCursor: null };
       }
+      case 'thread/revert': {
+        const thread = threads.get(params.threadId);
+        const index = thread?.turns.findIndex(turn => turn.id === params.beforeTurnId);
+        if (index == null || index < 0) invalid('turn not found');
+        thread.turns.splice(index); thread.status = { type: 'idle' };
+        send({ method: 'thread/reverted', params: { threadId: params.threadId } });
+        return { thread: { ...thread, turns: [] }, turnsBackwardsCursor: null, itemsBackwardsCursor: null };
+      }
       case 'turn/start': {
         const turn = fixtureTurn(`fixture-turn-${++nextTurn}`, params.input.length ? [
           { id: `fixture-input-${nextTurn}`, type: 'userMessage', clientId: params.clientUserMessageId || null, content: params.input },

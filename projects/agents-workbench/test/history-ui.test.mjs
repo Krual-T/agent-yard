@@ -83,7 +83,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
     readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, pluginsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
-    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null,
+    historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, fileReferences: null, commandMenu: null, terminalPanel: null,
@@ -157,6 +157,27 @@ function connectReadState(h) {
   });
   return { writes, reconciled };
 }
+
+test('a changed history revision replaces overlapping old turns, clears navigation and preserves the composer draft', async () => {
+  const h = harness(), state = createThreadState('thread');
+  h.context.selectedId = 'thread'; h.context.state = state;
+  mergeSnapshot(state, { thread: { id: 'thread', cwd: '/projects/A' }, historyRevision: 'before', turns: [
+    { id: 'prefix', status: 'completed', items: [] }, { id: 'removed', status: 'completed', items: [{ id: 'old', type: 'agentMessage', text: 'obsolete' }] }] });
+  h.edit('unsent draft');
+  let refreshes = 0; h.context.messageNavigation = { refresh: () => { refreshes++; }, update() {} };
+  h.context.respond = async () => ({ thread: { id: 'thread', cwd: '/projects/A' }, historyRevision: 'after', turns: [
+    { id: 'prefix', status: 'completed', items: [] }, { id: 'edited', status: 'completed', items: [] }], nextCursor: null });
+  await h.context.readCurrent();
+  assert.deepEqual(Array.from(state.order), ['prefix', 'edited']); assert.equal(state.turns.has('removed'), false);
+  assert.equal(h.$('prompt').value, 'unsent draft'); assert.equal(state.historyRevision, 'after'); assert.equal(refreshes, 1);
+});
+
+test('an empty reverted snapshot removes the final user turn and old answer', async () => {
+  const h = harness(); h.context.selectedId = 'thread'; h.context.state = createThreadState('thread');
+  mergeSnapshot(h.context.state, { historyRevision: 'before', turns: [{ id: 'removed', status: 'completed', items: [] }] });
+  h.context.respond = async () => ({ historyRevision: 'after', turns: [], nextCursor: null });
+  await h.context.readCurrent(); assert.equal(h.context.state.turns.size, 0); assert.equal(h.context.state.order.length, 0);
+});
 
 for (const page of ['skills', 'plugins']) test(`${page} hide the previous transcript from native read-state visibility and pause history polling`, async () => {
   const h = harness();
