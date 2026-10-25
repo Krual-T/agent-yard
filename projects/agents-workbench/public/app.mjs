@@ -5,6 +5,7 @@ import { createFileBrowser, localFileReference } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
 import { createActionHistory, actionHistoryShortcut } from './action-history.mjs';
 import { createComposerHistory } from './composer-history.mjs';
+import { createComposerTools } from './composer-tools.mjs';
 import { createAttachments } from './attachments.mjs';
 import { createPastedTexts } from './pasted-text.mjs';
 import { createFileReferences, serializeFileReferenceMessage } from './file-references.mjs';
@@ -80,6 +81,7 @@ let fileBrowser = null;
 let sessionActions = null;
 let actionHistory = null;
 let composerHistory = null;
+let composerTools = null;
 let attachments = null;
 let pastedTexts = null;
 let fileReferences = null;
@@ -547,6 +549,7 @@ function updateControls() {
   submissions?.syncContext();
   messageEditor?.syncContext();
   goalControl?.render();
+  composerTools?.sync();
 }
 
 function sessionReady() {
@@ -2751,6 +2754,9 @@ terminalPanel = createTerminalPanel({
     cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd,
     loading, connected: !managementViewOpen() && status.connected && streamConnected, supported: status.terminalSupported === true }),
 });
+composerTools = createComposerTools({ $, context: () => ({ key: draftId(),
+  enabled: isMobileLayout() && status.connected && streamConnected && !loading && !busy
+    && !managementViewOpen() && !document.body.classList.contains('menu-open') }) });
 commandMenu = createCommandMenu({
   $, api, showNotice,
   context: () => ({ threadId: selectedId, cwd: state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd, threads }),
