@@ -41,7 +41,7 @@
 
 ## 当前运行状态
 
-2026-10-25，第六十二批将当前工具与思考合到同一个活动标题，代码`3c771232`普通合入本地main的`d2fe2698`并静态上线。1,585项全量测试通过；HTTP与HTTPS首页、app.mjs、turn-presentation.mjs和styles.css共8个响应200，MIME、no-store及逐字节内容核对通过，两入口Codex连接正常。网页Node PID370970、daemon PID109775和桌面PID2998的启动时间及工作目录保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/service-verification.json)。本批范围、29次DOM观察和手机参考布局见[当前活动与思考标题](#当前活动与思考标题)，任务工作树继续保留，未推送。
+2026-10-25，第六十三批按原版分类展示普通MCP工具结果，代码`16290421`普通合入本地main的`f708cfb5`。1,593项全量测试通过；正式网页Node已在既有restart.lock内安全更新为PID490577，音频CSP生效。更新前网页无连接、待处理请求或子进程，原生唯一已加载会话为idle，daemon下只有三个已核实的常驻工具宿主。更新后该会话保持idle，daemon PID109775、桌面PID2998及三个宿主生命周期不变，三个登记文件逐字节保持，见[服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/service-update.json)。HTTP/HTTPS共12个静态响应200，MIME、no-store、媒体策略和内容与main逐字节核对通过，两入口Codex连接及8个模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/service-verification.json)。范围及手机参考布局见[MCP工具结果](#mcp工具结果)，任务工作树继续保留，未推送。
 
 第六十一批的原生命令活动摘要已随`5008e3a8`普通合入main的`6a66ea01`并静态上线，1,584项当批全量测试及HTTP/HTTPS共8个响应核对通过，正式进程保持运行；后续组状态由第六十二批继续调整，见[原生命令活动摘要](#原生命令活动摘要)。
 
@@ -127,7 +127,7 @@
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、回答操作栏及刷新恢复；特殊活动卡片、timeline与渲染过渡继续对齐 |
+| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、回答操作栏及刷新恢复；特殊活动卡片、timeline与渲染过渡继续对齐 |
 | 2 | 查找和整理会话 | 搜索可找到未加载的历史；菜单改名写回 Codex；置顶刷新后保留；归档后移出侧栏，可在归档页恢复；跨项目草稿保留 | 已验收 |
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
@@ -210,6 +210,18 @@
 [1,585项全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/full-tests-final.log)通过，31项渲染检查覆盖连续状态与恢复。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/browser-checks.md)记录桌面1280×800、iPhone 17参考402×874及iPhone 15参考393×852，共29次DOM观察；运行、工具间隙、后续工具、final片段完成和整轮结束均按同一状态切换。长标题无横向溢出，刷新恢复当前活动与独立草稿，深色及六张截图已查看。90工具穿插90思考仍为一组，从long-0返回long-89及最新回答时计数保持90；内部PageDown滚动196px且外层窗口不变。最终页面error为空，隔离审计仅初始化与读取，真实模型和用户会话未改动。
 
 代码`3c771232`普通合入main的`d2fe2698`并静态上线，HTTP/HTTPS共8个首页与资源响应内容等于main，两入口Codex连接正常，三个正式进程保持运行，无需重启。隔离验收页面、视口、fixture服务及临时数据目录已回收，证据与仍被daemon使用的任务工作树保留，未推送。原版分组过渡、MCP富卡、特殊reasoning和完整timeline继续对齐；折叠选择仍在内存中。Safari/WebKit真机、iOS 27主屏幕、实际触屏与键盘按[手机验收基准](#手机验收基准)继续验收。
+
+## MCP工具结果
+
+2026-10-25，第六十三批将普通`mcpToolCall`展开详情按内容分类。普通文字以plaintext保留原文，图片复用已有预览，音频使用原生控件且预加载metadata；资源链接显示名称，嵌入资源保留URI、MIME、注释和正文，未知内容显示JSON。单条无注释JSON文本格式化，与相同structuredContent去重；带注释、多块或不同结构化结果仍分别展示。协议错误和工具失败显示真实原因，空结果与等待结果分开。
+
+详情在原有活动组内按需创建。等价快照、后续工具、最终回答及整轮结束复用相同媒体和正文节点，保留展开、播放与阅读位置。原始调用在原位展开完整JSON，关闭释放正文；普通文字继续保留20,000字符显示上限，并提示从原始调用查看全文。文字/JSON最高192px内部滚动，活动组最高224px，手机原始调用、图片与预览关闭/下载区域至少44px。工具与整轮状态共同决定是否结束：未收到工具完成事件时，停止、失败或整轮结束也清除“等待结果”，关闭后重开同样刷新状态。
+
+依据为本机26.1013.40934安装包的`app-initial.g2n/RS/Cpn`、`mcp-tool-item-content.va/Ea/Ta/Sa/Da/Oa/ka/Aa`及`app-initial.mad`，16个原样片段和UTF-16位置保存在[本批契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/app-contract.md)。[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/rea-evidence.json)为`ev_2af22fffc45aec6e14b8c53d4a2798482bd12b1b24214a7606d70d61daa49fbd`，confidence为derived；静态惰性解析未运行原版React/bootstrap，外部与动态依赖的未知项保留。纯函数VM执行核对JSON格式化、去重和注释。Web沿用现有PNG/JPEG/GIF/WebP预览，其余格式保留原始调用；音频直接使用内联数据，原版先转Blob URL再清理。响应CSP增加`media-src 'self' data: blob:`，其余策略沿用。
+
+[1,593项全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/full-tests-final-review.log)通过，覆盖分类、错误、等待/结束、媒体复用、原始调用全文及关闭释放。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/browser-checks.md)记录20次DOM观察，覆盖桌面1280×800、iPhone 17参考402×874与iPhone 15参考393×852、暗色和刷新。有效音频经原生播放控件播放到结束，无效音频显示失败提示；24,503字符结果的普通正文保留20,000字符，原始调用完整保留首尾，内部键盘滚动195px且外层位置不变。JSON只显示一次，HTML保持字面文本，独立草稿跨会话与刷新保留，两机无横向溢出。最终页面error日志为空，隔离RPC审计仅初始化及读取，未请求真实模型或修改真实用户会话。
+
+代码`16290421`普通合入main的`f708cfb5`，正式Node和响应头已更新，运行状态见[当前运行状态](#当前运行状态)。临时fixture、数据目录已回收，验收页面已离开且视口复位；证据与仍被daemon使用的任务工作树保留。MCP App HTML/widget、自定义动态工具renderer、特殊活动、分组过渡和完整timeline继续对齐。Safari/WebKit真机、iOS 27主屏幕、真实触屏及键盘仍按[手机验收基准](#手机验收基准)验收。
 
 ## 手机输入栏与连续操作
 
