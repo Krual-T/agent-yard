@@ -12,7 +12,7 @@ import { createFileReferences, serializeFileReferenceMessage } from './file-refe
 import { createSelectedTexts } from './selected-text.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
-import { turnPresentation, toolGroupLabel } from './turn-presentation.mjs';
+import { turnPresentation, toolGroupLabel, commandActivityLabel } from './turn-presentation.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -807,9 +807,9 @@ function scrollBottom() {
   $('jump-bottom').hidden = true;
 }
 
-function activityTitle(item) {
+function activityTitle(item, running) {
   switch (item.type) {
-    case 'commandExecution': return item.command ? `执行 ${item.command.split('\n')[0]}` : '执行命令';
+    case 'commandExecution': return commandActivityLabel(item, running);
     case 'fileChange': return `修改文件${item.changes?.length ? `（${item.changes.length}）` : ''}`;
     case 'mcpToolCall': return `${item.server} / ${item.tool}`;
     case 'dynamicToolCall': return item.tool || '调用工具';
@@ -1082,8 +1082,8 @@ function renderTurn(turn, view) {
       }
     }
     else {
-      itemView.title.textContent = activityTitle(item);
-      itemView.title.title = activityTitle(item);
+      itemView.title.textContent = activityTitle(item, isRunning(turn.status));
+      itemView.title.title = itemView.title.textContent;
       const itemStatus = statusText(item);
       itemView.badge.textContent = itemStatus === '进行中' && !isRunning(turn.status)
         ? turn.status === 'interrupted' ? '已停止' : '已结束' : itemStatus;
@@ -1142,11 +1142,13 @@ function renderTurnLayout(turn, view, presentation, visible) {
     let group = view.toolGroups.get(unit.key);
     if (!group) {
       const element = node('details', 'activity-group');
-      const summary = node('summary'), body = node('div', 'activity-group-body');
+      const summary = node('summary'), label = node('span', 'activity-group-label'), body = node('div', 'activity-group-body');
       summary.addEventListener('click', holdConversationViewport);
-      element.append(summary, body); group = { element, summary, body }; view.toolGroups.set(unit.key, group);
+      summary.append(label);
+      element.append(summary, body); group = { element, summary, label, body }; view.toolGroups.set(unit.key, group);
     }
-    group.summary.textContent = label;
+    group.label.textContent = label;
+    group.summary.title = label;
     group.element.classList.toggle('is-running', isRunning(turn.status) && items.some(item => !item._complete && item.status === 'inProgress'));
     placeTurnNodes(group.body, nodes(items));
     activityNodes.push(group.element);
