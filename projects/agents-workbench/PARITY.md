@@ -25,6 +25,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第五十二批从已验收并合入main的`42f60d03`更新正式网页Node为PID281683，思考即时折叠、完成时间快照与动画已上线。更新前通过任务工具确认仅当前任务活跃，原生loaded列表为空，网页后端无客户端连接、子进程和待处理请求，复用既有restart.lock；Tailscale前端的空闲TLS连接独立于Node。原环境、固定数据和三个登记文件保持原样，daemon PID109775及桌面PID2998的进程生命周期未变，见[更新证据](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/service-update.json)。本机及HTTPS状态均连接正常、八个模型可用；首页、app.mjs、state.mjs和styles.css共8个响应200，MIME与no-store正确且内容逐字节等于main，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/service-verification.json)。1,470项全量测试及桌面、390×844、320×380 Chromium实操通过，范围见[思考完成与恢复](#思考完成与恢复)。
+
 2026-10-25，第五十一批的历史预取及阅读位置修复已合入main的`99493ae4`并作为静态前端上线。网页Node PID246992、managed daemon PID109775、桌面app-server PID2998的PID、启动时间及工作目录均保持；未重启服务。本机与HTTPS的首页和app.mjs共4个响应200，MIME及no-store正确，内容逐字节等于main；两入口Codex连接正常、八个模型可用，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/service-verification.json)。1,466项全量测试及桌面、390×844、320×380 Chromium实操通过，范围见[历史预取与阅读位置](#历史预取与阅读位置)。
 
 2026-10-25，第五十批从已验收并合入main的`29f47c10`更新正式Node为PID246992，新旧对话共用模型菜单、后续回合模型设置、力度滑条和失败恢复已上线。更新前通过任务工具、原生loaded列表、连接、子进程和待处理请求确认无占用，复用既有restart.lock及原环境。固定数据目录和三个登记文件逐字节保持，daemon PID109775与桌面app-server PID2998的进程生命周期未变化。HTTPS状态、八个模型、原生已读和threadModelSettingsSupported均正常；本机及HTTPS共46个静态响应的MIME正确、内容与main文件逐字节相等，包含新菜单、manifest、favicon和Apple图标。1,454项全量测试及桌面、390×844、320×380 Chromium实操通过，见[模型与思考力度](#模型与思考力度)。
@@ -35,7 +37,7 @@
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
 
-正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,470项全量测试及桌面、390×844、320×380 Chromium实操通过，见[思考完成与恢复](#思考完成与恢复)；正式Node更新后启用完成时间快照。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,470项全量测试及桌面、390×844、320×380 Chromium实操通过，见[思考完成与恢复](#思考完成与恢复)；完成时间快照已在正式Node启用。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -463,7 +465,7 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 
 正文补齐300ms cubic-bezier(.19,1,.22,1)展开与淡入，折叠时同时使用aria-hidden和inert。运行标题采用600ms延迟、4秒周期的CSS扫光；原版还按视口与页面可见性调度计时，这部分尚未移植。原版滚动渐隐及扫光节奏由ASAR直接读取核实，未单独纳入上述10个REA片段。支持scroll timeline时按位置渐隐16px边缘，顶端与尾端分别保持可读；其他浏览器保留普通滚动。手机与触屏摘要按钮至少44px。减少动态效果时关闭过渡和扫光，本批仅核对CSS规则，未模拟该系统偏好。Safari26的滚动动画支持见[WebKit说明](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/)，真机效果待验收。
 
-1,470项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/full.log)通过，修复前失败日志保留。[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/browser-checks.md)覆盖1280×720、390×844、320×380，确认即时折叠、展开、滚动首尾渐隐、停止、历史空摘要和刷新已完成思考；切会话保留草稿。17次DOM观察无横向溢出与原始content，页面error日志为空，桌面、手机运行/完成及短屏深色截图已查看。fixture的实时complete事件未写回其历史源，手机切回后的思考状态不作为持久恢复证据；完成时间恢复由独立restored历史及刷新验证。审计确认执行、续接及配置写RPC为零，临时实例、目录与页面已回收，视口复位。新增快照字段需要更新正式Node；Safari/WebKit真机、主屏幕、VoiceOver与软键盘仍待验收。
+1,470项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/full.log)通过，修复前失败日志保留。[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/browser-checks.md)覆盖1280×720、390×844、320×380，确认即时折叠、展开、滚动首尾渐隐、停止、历史空摘要和刷新已完成思考；切会话保留草稿。17次DOM观察无横向溢出与原始content，页面error日志为空，桌面、手机运行/完成及短屏深色截图已查看。fixture的实时complete事件未写回其历史源，手机切回后的思考状态不作为持久恢复证据；完成时间恢复由独立restored历史及刷新验证。审计确认执行、续接及配置写RPC为零，临时实例、目录与页面已回收，视口复位。正式Node已从main的42f60d03更新为PID281683，新增快照字段和静态前端均已上线；Safari/WebKit真机、主屏幕、VoiceOver与软键盘仍待验收。
 
 ## 手机导航焦点
 
