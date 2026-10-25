@@ -1,9 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { turnPresentation, toolGroupLabel, commandActivityLabel } from '../public/turn-presentation.mjs';
+import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
 
 const message = (id, phase = 'commentary') => ({ id, type: 'agentMessage', phase, text: id, _complete: true });
 const turn = (items, status = 'completed', extra = {}) => ({ status, order: items.map(item => item.id), items: new Map(items.map(item => [item.id, item])), ...extra });
+
+test('web search labels describe search, open and find actions while keeping query fallbacks', () => {
+  const label = (action, query = 'fallback') => webSearchLabel({ action, query }, true);
+  assert.equal(label({ type: 'search', query: ' 苹果 site:www.apple.com OR site:developer.apple.com site:www.apple.com ' }),
+    '正在搜索网页：苹果 | apple.com · developer.apple.com');
+  assert.equal(label({ type: 'search', query: 'site:openai.com' }), '正在搜索网页：site:openai.com');
+  assert.equal(label({ type: 'search', query: 'explicit', queries: ['one', 'two'] }), '正在搜索网页：explicit');
+  assert.equal(label({ type: 'search', queries: ['', ' 中文 ', 'other'] }), '正在搜索网页：中文 ...');
+  assert.equal(label({ type: 'search', queries: ['   '] }), '正在搜索网页：fallback');
+  assert.equal(label({ type: 'openPage', url: 'https://example.com/中文' }), '正在搜索网页：https://example.com/中文');
+  assert.equal(label({ type: 'findInPage', pattern: '关键词', url: 'https://example.com' }), "正在搜索网页：'关键词' in https://example.com");
+  assert.equal(label({ type: 'findInPage', pattern: '关键词' }), "正在搜索网页：'关键词'");
+  assert.equal(label({ type: 'findInPage', url: 'https://example.com' }), '正在搜索网页：https://example.com');
+  assert.equal(label({ type: 'other' }), '正在搜索网页：fallback');
+  assert.equal(webSearchLabel({ query: '   ' }, false), '已搜索网页');
+});
+
+test('web search completion follows the latest native activity and leaves raw item completion untouched', () => {
+  const search = { id: 'search', type: 'webSearch', query: 'query', _complete: true };
+  const state = turn([search], 'inProgress');
+  const active = turnPresentation(state);
+  assert.equal(active.searchRunningId, 'search');
+  assert.equal(active.units[0].state.item.id, 'search');
+  assert.equal(active.units[0].items[0].completed, false);
+  assert.equal(search.completed, undefined);
+  assert.equal(turnPresentation(turn([search, { id: 'steer', type: 'userMessage' }], 'inProgress')).searchRunningId, 'search');
+  const thought = { id: 'thought', type: 'reasoning', summary: ['下一步'] };
+  state.order.push(thought.id); state.items.set(thought.id, thought);
+  const thinking = turnPresentation(state);
+  assert.equal(thinking.searchRunningId, null);
+  assert.equal(thinking.units[0].state.kind, 'thinking');
+  assert.equal(thinking.units[0].items[0].completed, true);
+  assert.equal(toolGroupLabel(thinking.units[0].items), '已搜索网页');
+  for (const status of ['completed', 'interrupted', 'failed']) {
+    const stopped = turnPresentation(turn([search], status));
+    assert.equal(stopped.searchRunningId, null);
+    assert.equal(stopped.units[0].state.kind, 'summary');
+    assert.equal(stopped.units[0].items[0].completed, true);
+  }
+});
+
+test('blank web search placeholders stay in state and disappear from activity and summary counts', () => {
+  const hidden = { id: 'empty', type: 'webSearch', query: ' \n ', action: { type: 'openPage', url: 'https://example.com' } };
+  const first = { id: 'first', type: 'webSearch', query: 'one' }, second = { id: 'second', type: 'webSearch', query: 'two' };
+  const state = turn([first, hidden, second]);
+  const presentation = turnPresentation(state);
+  assert.equal(state.items.size, 3);
+  assert.deepEqual(presentation.activity.map(item => item.id), ['first', 'second']);
+  assert.equal(presentation.units.length, 1);
+  assert.equal(toolGroupLabel(presentation.units[0].items), '已搜索网页');
+  assert.equal(turnPresentation(turn([hidden], 'inProgress')).units.length, 0);
+});
 
 test('a final response remains the main answer after completed reasoning and command results', () => {
   const answer = message('answer', 'final_answer');

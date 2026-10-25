@@ -12,7 +12,7 @@ import { createFileReferences, serializeFileReferenceMessage } from './file-refe
 import { createSelectedTexts } from './selected-text.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
-import { turnPresentation, toolGroupLabel, commandActivityLabel } from './turn-presentation.mjs';
+import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from './turn-presentation.mjs';
 import { createMcpResult } from './tool-results.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
@@ -815,7 +815,6 @@ function activityTitle(item, running) {
     case 'mcpToolCall': return `${item.server} / ${item.tool}`;
     case 'dynamicToolCall': return item.tool || '调用工具';
     case 'functionCallOutput': return item.name || '工具返回';
-    case 'webSearch': return item.query ? `搜索 ${item.query}` : '搜索网页';
     case 'reasoning': return '思考过程';
     case 'plan': return '执行计划';
     case 'collabAgentToolCall': return `Agent · ${item.tool}`;
@@ -887,7 +886,6 @@ function renderActivityContent(view, item, turnId, turnStatus) {
   let text = output;
   if (!text && item.type === 'dynamicToolCall') text = toolText(item.contentItems || item.arguments);
   if (!text && item.type === 'functionCallOutput') text = jsonText(item.output);
-  if (!text && item.type === 'webSearch') text = jsonText(item.action || item.query);
   if (!text && item.type === 'collabAgentToolCall') text = [item.prompt, jsonText(item.agentsStates)].filter(Boolean).join('\n\n');
   if (!text && item.type === 'imageView' && item.path) {
     const button = node('button', 'file-change-path', `查看图片 ${baseName(item.path)}`); button.type = 'button';
@@ -958,6 +956,13 @@ function makeItemView(item, turnId) {
     }
     return { element, type: item.type, content, actions, more, codeActions: [], revision: -1 };
   }
+  if (item.type === 'webSearch') {
+    const element = node('div', 'web-search-activity'); element.dataset.itemId = item.id;
+    const icon = node('span', 'web-search-icon'); icon.setAttribute('aria-hidden', 'true');
+    const status = activityStatusLabel('web-search-label');
+    element.append(icon, status.element);
+    return { element, type: item.type, title: status.label, highlight: status.highlight };
+  }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
   const summary = node('summary');
@@ -991,7 +996,10 @@ function renderTurn(turn, view) {
   const presentation = turnPresentation(turn, blocked);
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
   const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])]
-    .filter(id => turn.items.get(id)?.type !== 'reasoning');
+    .filter(id => {
+      const item = turn.items.get(id);
+      return item.type !== 'reasoning' && (item.type !== 'webSearch' || Boolean(item.query?.trim()));
+    });
   const visible = new Set(itemIds);
   for (const [id, itemView] of view.items) {
     if (!visible.has(id)) { itemView.element.remove(); view.items.delete(id); }
@@ -1021,6 +1029,14 @@ function renderTurn(turn, view) {
       itemView.actions.element.hidden = !itemView.actions.hasText && itemView.more.hidden;
     }
     if (item.type === 'userMessage') messageEditor?.updateItem(itemView, item, turn.id, state?.id);
+    if (item.type === 'webSearch') {
+      const running = presentation.searchRunningId === itemId;
+      const label = webSearchLabel(item, running);
+      itemView.title.textContent = label; itemView.highlight.textContent = label;
+      itemView.element.title = label;
+      itemView.element.classList.toggle('is-running', running && !blocked);
+      continue;
+    }
     if (itemView.revision === item.revision && itemView.turnStatus === turn.status) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);

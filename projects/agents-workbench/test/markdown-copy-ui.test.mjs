@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
-import { turnPresentation, toolGroupLabel, commandActivityLabel } from '../public/turn-presentation.mjs';
+import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
 import { createMcpResult } from '../public/tool-results.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
@@ -86,7 +86,7 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
-    turnPresentation, toolGroupLabel, commandActivityLabel, createMcpResult, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args) },
@@ -499,6 +499,39 @@ test('one tool keeps its disclosure and output through thinking, the next tool, 
   assert.equal(view.thinking.hidden, true);
   assert.equal(view.items.get('answer').actions.element.hidden, true);
   h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('answer').actions.element.hidden, false);
+});
+
+test('native web searches render as plain rows, update after later activity and retain identity through turn completion', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'empty', type: 'webSearch', query: '' } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  assert.equal(view.items.size, 0);
+  assert.equal(view.toolGroups.size, 0);
+  h.event('item/started', { item: { id: 'search', type: 'webSearch', query: 'fallback', action: { type: 'openPage', url: 'https://example.com' } } });
+  h.context.renderTurn(turn, view);
+  const search = view.items.get('search'), row = search.element;
+  assert.equal(row.tagName, 'DIV');
+  assert.equal(row.querySelectorAll('summary').length, 0);
+  assert.equal(row.querySelectorAll('pre').length, 0);
+  assert.equal(row.querySelectorAll('a').length, 0);
+  assert.equal(search.title.textContent, '正在搜索网页：https://example.com');
+  assert.equal(row.classList.contains('is-running'), true);
+  assert.equal(view.toolGroups.get('search').label.textContent, '正在搜索网页：https://example.com');
+  h.event('item/completed', { item: { id: 'search', type: 'webSearch', query: 'fallback', action: { type: 'openPage', url: 'https://example.com' } } });
+  h.context.renderTurn(turn, view);
+  assert.equal(row.classList.contains('is-running'), true, 'native status remains positional after an item receipt');
+  h.event('item/started', { item: { id: 'thought', type: 'reasoning', summary: ['**Reviewing search results**'] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(search.title.textContent, '已搜索网页：https://example.com');
+  assert.equal(row.classList.contains('is-running'), false);
+  assert.equal(view.toolGroups.get('search').label.textContent, 'Reviewing search results');
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '检索完成' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(view.items.get('answer').actions.element.hidden, true);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('search').element, row);
   assert.equal(view.items.get('answer').actions.element.hidden, false);
 });
 

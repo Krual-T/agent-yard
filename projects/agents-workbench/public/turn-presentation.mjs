@@ -3,14 +3,21 @@ import { isRunning, itemText } from './state.mjs';
 const toolTypes = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'functionCallOutput', 'webSearch']);
 const terminalStatuses = new Set(['completed', 'interrupted', 'failed']);
 const independentMessage = item => item.delivery === 'async' || item.requestUserInputAsync != null;
-const complete = item => item._complete || item.completedAtMs != null || ['completed', 'succeeded', 'failed', 'declined'].includes(item.status);
+const complete = item => item.type === 'webSearch' && typeof item.completed === 'boolean' ? item.completed
+  : item._complete || item.completedAtMs != null || ['completed', 'succeeded', 'failed', 'declined'].includes(item.status);
 
 // Match the ordinary Codex transcript: opening user messages, work activity,
 // a separate assistant response, and messages delivered after that response.
 // A completed message fragment does not finish its containing turn.
 export function turnPresentation(turn, blocked = false) {
-  const items = turn.order.map(id => turn.items.get(id)).filter(Boolean);
+  const sourceItems = turn.order.map(id => turn.items.get(id)).filter(Boolean);
   const running = isRunning(turn.status);
+  const last = sourceItems.findLast(item => !['userMessage', 'hookPrompt', 'steeringUserMessage', 'steered'].includes(item.type));
+  // Native web searches have no per-item running status. Their position in the
+  // turn decides completion, including when a later reasoning item arrives.
+  const searchRunningId = running && last?.type === 'webSearch' ? last.id : null;
+  const items = sourceItems.filter(item => item.type !== 'webSearch' || item.query?.trim())
+    .map(item => item.type === 'webSearch' ? { ...item, completed: item.id !== searchRunningId } : item);
   let opening = 0;
   while (items[opening]?.type === 'userMessage') opening++;
   const candidates = items.slice(opening).filter(item => item.type !== 'plan');
@@ -36,7 +43,6 @@ export function turnPresentation(turn, blocked = false) {
   const reasoning = items.filter(item => item.type === 'reasoning');
   const activity = items.filter(item => !separate.has(item) && item.type !== 'reasoning');
   const pendingTools = running && activity.some(item => toolTypes.has(item.type) && !complete(item));
-  const last = items.findLast(item => !['userMessage', 'hookPrompt', 'steeringUserMessage', 'steered'].includes(item.type));
   const finalStarted = assistant != null && (assistant.phase === 'final_answer'
     || terminalStatuses.has(turn.status) && assistant.phase !== 'commentary') && Boolean(itemText(assistant).trim() || complete(assistant));
   const copyIds = new Set(items.filter(item => item.type === 'agentMessage' && independentMessage(item) && complete(item)).map(item => item.id));
@@ -71,7 +77,7 @@ export function turnPresentation(turn, blocked = false) {
     active ??= unit.items.findLast(item => !complete(item) && !['interrupted', 'declined'].includes(item.status));
     unit.state = active ? { kind: 'active', item: active } : { kind: 'thinking' };
   }
-  return { users, plans, activity, units, assistant, post, copyIds, reasoning,
+  return { users, plans, activity, units, assistant, post, copyIds, reasoning, searchRunningId,
     collapseActivity: finalStarted && turn.status !== 'interrupted' && !pendingTools,
     showThinking: headerRunning && !pendingTools && latest?.kind !== 'tools',
   };
@@ -81,7 +87,7 @@ export function toolGroupLabel(items, activeItem = null) {
   const failed = items.some(item => item.status === 'failed' || item.success === false || item.exitCode > 0);
   if (activeItem) {
     const label = activeItem.type === 'commandExecution' ? commandLabel(activeItem, '正在')
-      : activeItem.type === 'webSearch' ? `正在搜索网页${activeItem.query ? ` ${activeItem.query}` : ''}`
+      : activeItem.type === 'webSearch' ? webSearchLabel(activeItem, true)
       : activeItem.type === 'fileChange' ? '正在修改文件'
       : `正在调用 ${activeItem.tool || activeItem.name || activeItem.server || '工具'}`;
     return `${label}${failed ? ' · 有失败' : ''}`;
@@ -104,10 +110,36 @@ export function toolGroupLabel(items, activeItem = null) {
     fileChange: ['修改', '次文件'], toolCall: ['调用', '次工具'],
     functionCallOutput: ['接收', '条工具结果'], webSearch: ['搜索网页', '次'] };
   const parts = [...counts].map(([type, count]) => {
+    if (type === 'webSearch') return '搜索网页';
     const [verb, unit] = names[type];
     return `${verb} ${count} ${unit}`;
   });
   return `${items.every(complete) ? '已' : ''}${parts.join('、')}${failed ? ' · 有失败' : ''}`;
+}
+
+// Keep search, open-page and find-in-page descriptions aligned with native
+// tO/nO/rO/iO. URLs and patterns are plain transcript text, not fetched here.
+export function webSearchLabel(item, running) {
+  const action = item.action;
+  let detail = '';
+  if (action?.type === 'search') {
+    const query = action.query?.trim() || action.queries?.map(query => query.trim()).find(Boolean) || '';
+    const domains = [];
+    const text = query.replace(/\bsite:([^\s]+)/giu, (token, site) => {
+      try {
+        const domain = new URL(`https://${site}`).hostname.replace(/^www\./u, '');
+        if (!domains.includes(domain)) domains.push(domain);
+        return '';
+      } catch { return token; }
+    });
+    const plain = text.replace(/\bOR\b/gu, ' ').replace(/\s+/gu, ' ').trim();
+    detail = domains.length && plain ? `${plain} | ${domains.join(' · ')}` : query;
+    if (!action.query?.trim() && action.queries?.length > 1 && query) detail += ' ...';
+  } else if (action?.type === 'openPage') detail = action.url ?? '';
+  else if (action?.type === 'findInPage') detail = action.pattern && action.url ? `'${action.pattern}' in ${action.url}`
+    : action.pattern ? `'${action.pattern}'` : action.url ?? '';
+  detail = (detail.trim() || item.query || '').trim();
+  return `${running ? '正在' : '已'}搜索网页${detail ? `：${detail}` : ''}`;
 }
 
 // The app-server supplies the parsed actions, including compound commands.
