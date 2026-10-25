@@ -1,6 +1,8 @@
 .message.user { display:flex; flex-direction:column; align-items:flex-end; padding:0; background:transparent; white-space:normal }
-.message-user-content { max-width:100%; padding:12px 17px; border-radius:16px; background:var(--surface-muted); white-space:pre-wrap }
-.message-user-text { min-width:0; max-width:100%; white-space:normal; line-height:1.5 }
+.message-user-content { display:flex; flex-direction:column; align-items:flex-end; gap:8px; width:100%; min-width:0; white-space:normal }
+.message-user-content>* { margin:0 }
+.message-user-content>:is(.message-images,.message-file-references,.message-pasted-texts) { max-width:100%; justify-content:flex-end }
+.message-user-text { min-width:0; max-width:70%; padding:10px 16px; border-radius:22px; background:var(--surface-muted); white-space:normal; line-height:1.5 }
 .message-user-text-body { white-space:pre-wrap; overflow-wrap:anywhere; display:flow-root }
 .message-user-text-body :is(p,li,h1,h2,h3,h4,h5,h6,blockquote) { white-space:pre-wrap }
 .message-user-text-body>p { margin:0 }
@@ -41,7 +43,7 @@
 .message-actions.is-copied .message-copy:disabled { opacity:1; cursor:default }
 .message.user.is-editing { width:min(680px,100%); max-width:100%; align-items:stretch }
 .message.user.is-editing .message-user-text { display:none }
-.message.user.is-editing .message-user-content:not(:has(.message-images,.message-file-references)) { display:none }
+.message.user.is-editing .message-user-content:not(:has(.message-images,.message-file-references,.message-pasted-texts,.message-file-reference)) { display:none }
 .message-edit-form { width:100%; min-width:0; padding:12px; border:1px solid var(--line); border-radius:15px; background:var(--surface-muted) }
 .message-edit-input { display:block; width:100%; min-height:82px; max-height:35dvh; resize:vertical; padding:2px 3px; border:0; outline:none; background:transparent; color:var(--text); font:inherit; line-height:1.6; border-radius:4px }
 .message-edit-input:focus-visible { outline:2px solid var(--line); outline-offset:2px }
@@ -79,7 +81,6 @@
   .message-actions { opacity:1; pointer-events:auto }
 }
 @media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
-  .message-user-content { padding:10px 14px }
   .message-user-toggle { min-width:44px; min-height:44px }
   .message-edit-input { font-size:16px }
   .message-edit { width:44px; height:44px }

@@ -387,6 +387,43 @@ test('completed, interrupted, and failed turns expose an unfinished assistant co
   }
 });
 
+test('scrolling away from the latest items preserves the work disclosure across streaming and completion', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'user', type: 'userMessage', content: [{ type: 'text', text: '检查对话渲染' }] } });
+  h.event('item/completed', { item: { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '正在检查。' } });
+  h.event('item/completed', { item: { id: 'command', type: 'commandExecution', command: '检查布局', status: 'completed' } });
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '回答开头。' } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  const answer = view.items.get('answer');
+  assert.equal(view.activity.body.hidden, true);
+
+  // Scrolling up freezes the item window. It must not open work on the next delta.
+  view.itemLatest = false;
+  h.event('item/agentMessage/delta', { itemId: 'answer', delta: ' 后续回答。' });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, true);
+  assert.equal(answer.actions.element.hidden, true);
+
+  view.activity.toggle.listeners.get('click')();
+  assert.equal(view.activity.body.hidden, false);
+  view.itemLatest = true;
+  h.event('item/agentMessage/delta', { itemId: 'answer', delta: ' 再次追加。' });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, false, 'returning to the latest items keeps the user choice');
+
+  view.activity.toggle.listeners.get('click')();
+  view.itemLatest = false;
+  h.event('item/completed', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '完整回答。' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, true);
+  assert.equal(answer.actions.element.hidden, true, 'item completion keeps the turn running');
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, true);
+  assert.equal(answer.actions.element.hidden, false);
+});
+
 test('a normal turn separates working messages and grouped tools from the final answer, with no early answer toolbar', async t => {
   const h = harness(t), view = h.turnView();
   h.event('item/started', { item: { id: 'user', type: 'userMessage', content: [{ type: 'text', text: '检查页面' }] } });
@@ -610,14 +647,14 @@ test('an interrupted partial answer keeps its working history expanded and expos
   assert.equal(view.items.get('answer').actions.element.hidden, false);
 });
 
-test('copy selection uses the full turn when viewing an earlier page and history navigation opens working details', t => {
+test('copy selection uses the full turn when history navigation has opened an earlier activity page', t => {
   const h = harness(t), view = h.turnView();
   mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'completed', items: [
     { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '早先进展' },
     ...Array.from({ length: 70 }, (_, i) => ({ id: `tool-${i}`, type: 'commandExecution', command: `检查 ${i}`, status: 'completed' })),
     { id: 'answer', type: 'agentMessage', text: '最终回答，兼容无 phase 的旧记录' },
   ] }] });
-  view.itemLatest = false; view.itemStart = 0;
+  view.itemLatest = false; view.itemStart = 0; view.activityExpanded = true;
   h.context.renderTurn(h.context.state.turns.get('turn'), view);
   assert.equal(view.items.has('answer'), false);
   assert.equal(view.items.get('progress').actions.element.hidden, true);
