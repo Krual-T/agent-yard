@@ -43,7 +43,7 @@
 
 ## 当前运行状态
 
-2026-10-26，第八十一批将用户消息、助手回答和计划卡片内部结构及复制、编辑入口、更多操作和计划控件迁入React + TypeScript，代码`9ba11d9c`已提交，待本地主线集成与静态发布。全量1,695项检查、严格类型检查及构建通过；桌面、iPhone17/15参考布局完成编辑取消、刷新恢复、长消息、计划全文和流式到结束验收。向上阅读时外层110px、代码横纵120/80px保持，单条回答完成仍隐藏操作栏，整轮结束才显示。剩余工作集中在[当前差距](#当前差距)，本批范围见[消息控件与计划卡片](#消息控件与计划卡片)。
+2026-10-26，第八十一批将用户消息、助手回答和计划卡片内部结构及复制、编辑入口、更多操作和计划控件迁入React + TypeScript，代码`9ba11d9c`普通合入main的`f2ef738f`并静态上线。全量1,695项检查、严格类型检查及构建通过；桌面、iPhone17/15参考布局完成编辑取消、刷新恢复、长消息、计划全文和流式到结束验收。向上阅读时外层110px、代码横纵120/80px保持，单条回答完成仍隐藏操作栏，整轮结束才显示。两入口16响应核对通过，14个静态响应逐字节等于main，连接及8模型正常，正式四进程启动时间保持。剩余工作集中在[当前差距](#当前差距)，本批范围见[消息控件与计划卡片](#消息控件与计划卡片)。
 
 2026-10-26，第八十批按本人要求将主界面、输入控件与每轮对话布局迁入React + TypeScript，暂停新增Agent交互。代码`2594174b`、`fb8a92bb`普通合入main的`627a7d09`并静态上线；严格类型检查、生产构建、1,692项全量检查及最后修订后的79项相关检查通过。桌面与iPhone17/15参考尺寸完成历史懒加载、草稿恢复、流式到结束、发送、排队和停止验收，全新页面无error或warn。HTTP/HTTPS共16响应核对通过，14个静态响应逐字节等于main，两入口连接及8模型正常；正式Node、daemon、桌面和工具宿主生命周期保持。范围、旧JS迁移边界及真机待验收项见[React与TypeScript迁移](#react与typescript迁移)。
 
@@ -210,6 +210,8 @@ Git、自动化和远程能力继续按本阶段非目标处理。cwd已解决�
 [全量1,695项检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round81-message-react-11GUwv/tests.log)、严格类型检查与构建通过。新增React集成检查使用真实消息组件和编辑控制器，验证编辑草稿、焦点及选区保持，以及待确认复制与代码阅读节点保留。[15条浏览器观察](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round81-message-react-11GUwv/browser-verification.json)覆盖桌面1280×800、iPhone17参考402×874、iPhone15参考393×852及393×659内容区：编辑取消、中文草稿刷新恢复、独立主草稿、长消息展开与收起、复制成功和计划全文正常；编辑操作高度44px，无整页横向溢出。iPhone15流式追加、单项完成和整轮结束期间，外层110px、代码横纵120/80px及code top306.296875px保持；操作栏等整轮结束后出现。两款手机的编辑和计划截图已查看，最终页面无error或warn。
 
 浏览器初次短视口操作命中了已恢复的计划面板背后的主消息，面板关闭后按可见操作路径通过；记录保留该次观察。所有数据来自隔离fake Codex，[原生调用审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round81-message-react-11GUwv/native-call-audit.json)中模型执行及会话写入为0。Safari真机与主屏幕体验继续按手机基准复验。
+
+代码`9ba11d9c`普通合入本地main的`f2ef738f`，预先放置新构建chunk后在正式目录构建激活。HTTP/HTTPS共16响应通过，14个静态响应逐字节等于main、MIME与no-store正确，连接及8模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round81-message-react-11GUwv/service-verification.json)。网页Node PID796889、daemon PID109775、桌面PID2998及工具宿主PID410286启动时间保持，后端仍为`735be13c`，未重启。隔离服务、临时数据和验收页已回收；工作树仍被daemon及工具宿主使用，继续保留，未推送。
 
 ## 模型与思考力度
 
