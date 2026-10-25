@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第六十八批子Agent身份、只读预览与长回合开头问题以`df6cbe05`提交，普通合入main的`8d57edfd`。1,629项全量检查、桌面及iPhone 17/15参考布局通过，详见[子Agent预览与长回合问题](#子agent预览与长回合问题)。正式网页Node在既有restart.lock内更新为PID588313，agentPreviewSupported已启用；更新前无连接、待处理请求、网页子进程或原生已加载任务。daemon PID109775、桌面PID2998与常驻code-mode host PID410286生命周期保持，三个登记文件逐字节不变，见[服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/service-update.json)。HTTP/HTTPS共16个响应核对通过，14个静态响应逐字节等于main，MIME与no-store正确，两入口Codex连接及8模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/service-verification.json)。隔离服务、临时数据和浏览器现场已清理，工作树仍被daemon占用而保留，未推送。
+
 2026-10-25，第六十七批Agent协作活动渲染以`90d26749`提交，普通合入本地main的`945ee001`并静态上线。1,621项全量测试、8组原版路径及3组接收者对照，以及桌面、iPhone 17/15参考布局检查通过，详见[Agent协作活动](#agent协作活动)。HTTP/HTTPS共12个响应核对通过，其中10个静态响应逐字节等于main，MIME与no-store正确，两入口Codex连接和8模型正常；网页PID490577、daemon PID109775及桌面PID2998的启动时间与工作目录保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round67-agent-activities-2zLX4E/service-verification.json)。隔离服务、临时数据及浏览器现场已回收；任务工作树仍被daemon使用，继续保留，未推送。
 
 2026-10-25，第六十六批命令执行渲染以`210aa06d`提交，普通合入本地main的`29df9ec4`并静态上线。1,613项全量测试、8组原版shell解包与18组终端文本对照，以及桌面、iPhone 17/15参考布局检查通过，详见[命令执行与输出渲染](#命令执行与输出渲染)。HTTP/HTTPS共14个响应核对通过，其中12个静态响应逐字节等于main，MIME与no-store正确，两入口Codex连接及8模型正常；网页PID490577、daemon PID109775和桌面PID2998保持运行，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round66-command-rendering-q9rDlj/service-verification.json)。隔离服务、临时数据及浏览器现场已回收；任务工作树仍被daemon占用而保留，未推送。
@@ -231,7 +233,19 @@
 
 [全量1,621项测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round67-agent-activities-2zLX4E/full-tests-final.log)通过。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round67-agent-activities-2zLX4E/browser-checks.md)覆盖桌面1280×800、iPhone 17参考402×874及iPhone 15参考393×852的等待、结果、长指令、深色、停止与刷新。桌面和iPhone 17均核实final开始、重新展开及整轮结束的操作栏时机，手机长指令保留最后一行，无整页横向溢出；最终页面error为空。两次验收选择器定位超时及修正保留在记录中。仅使用隔离fake native，初始化resume和interrupt各一次，模型执行为零。
 
-代码`90d26749`普通合入main的`945ee001`并静态上线，服务核验和清理见[当前运行状态](#当前运行状态)。原版会主动补读子Agent身份并提供预览；当前Web使用已收到的路径及已有身份，缺少名字时显示通用动作行，保留计数与输入。主动身份补读、独立预览/打开、后台Agent聚合面板、原版头像、模型提示及动画继续待对齐。Safari/WebKit、iOS 27真机主屏幕和实际键盘仍按[手机基准](#手机验收基准)待验收。
+代码`90d26749`普通合入main的`945ee001`并静态上线，服务核验和清理见[当前运行状态](#当前运行状态)。当批使用已收到的路径及已有身份，缺少名字时显示通用动作行，保留计数与输入；身份补读和独立预览由第六十八批继续补齐。
+
+### 子Agent预览与长回合问题
+
+2026-10-25，第六十八批按原版最多两个并发补读Agent昵称与角色，名称及非interacted状态行可点击，在右侧独立读取子Agent对话，手机使用全屏预览。主对话与预览共用消息分层、思考、工具分组、最终回答及复制时机；向上自动补历史和活动，保留展开选择，回到底部后恢复最终回答自动折叠。关闭恢复主阅读锚点、草稿和焦点；打开文件面板时正常显示文件。
+
+截图发现较长的已完成回合可能缺开头问题。主对话与预览现共用按需补读：最新五项之外，只在仍有旧页时复用既有openingUserMessage读取开头，每次最多两项；其余旧活动继续懒加载。后续分页保持问题在工作过程之前，避免补入旧活动时打乱顺序。
+
+元数据读取不订阅正文；显式打开历史后才转发子Agent的item、turn及状态通知，不接管RPC请求，不resume/start或修改已读。校验父子关系，无ancestry时核实父回合实际spawn/started引用。桌面持有的notLoaded子Agent沿用已有只读owner和历史状态读取，防止进行中的对话被合成interrupted误导。原版允许自己spawn的Agent交互，本批统一为只读。
+
+原版11个声明、字符位置、REA Evidence及差异见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/app-contract.md)。依据包括hydrateCollabThreads、upsertHydratedCollabReceiverConversation、dT/WE、open-target、kA、右侧background-agent打开函数及JWs注册；本批为静态拆解，未运行完整原版App。[全量1,629项检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/full-tests-final.log)和[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/browser-checks.md)通过。桌面锚点打开前后误差0.25px、关闭后精确恢复；两机参考尺寸按钮44×44，无整页横溢，浅深色完成截图已查看。final开始与整轮结束分别核对操作栏时机，读取失败可重试，最终页面error为空。
+
+代码`df6cbe05`已合入并上线，见[当前运行状态](#当前运行状态)。子Agent交互输入、完整右侧多标签和刷新恢复、后台Agent聚合、原版头像、模型提示及动画继续待对齐。Safari/WebKit、iOS 27真机主屏幕和实际键盘仍按[手机基准](#手机验收基准)待验收。
 
 ## 当前活动与思考标题
 
