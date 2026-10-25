@@ -25,7 +25,7 @@ const uiCode = [
   block('function stopHistoryRefresh(', 'async function selectThread('),
   block('async function selectThread(', 'function updateDirectoryControls('),
   block('async function addProject(', 'async function loadEarlier('),
-  block('async function loadEarlier()', 'async function saveModelSettings('),
+  block('async function loadEarlier(', 'async function saveModelSettings('),
   block('async function createThread(', 'function addRequestText('),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function implementPlan('),
@@ -782,14 +782,14 @@ async function automaticHistoryHarness() {
   return h;
 }
 
-test('upward scrolling loads at 64px and wheel, key, and touch cannot overlap the active page', async () => {
+test('upward scrolling prefetches at 800px and wheel, key, and touch cannot overlap the active page', async () => {
   const h = await automaticHistoryHarness(), page = deferred();
   const scroll = h.$('conversation-scroll');
   h.context.respond = () => page.promise;
-  h.context.historyScrollTop = 100;
-  scroll.scrollTop = 65; scroll.listeners.get('scroll')();
+  h.context.historyScrollTop = 900;
+  scroll.scrollTop = 801; scroll.listeners.get('scroll')();
   assert.equal(h.calls.length, 1);
-  scroll.scrollTop = 64; scroll.listeners.get('scroll')();
+  scroll.scrollTop = 800; scroll.listeners.get('scroll')();
   assert.equal(h.calls.length, 2);
   scroll.scrollTop = 63; scroll.listeners.get('scroll')();
   scroll.listeners.get('wheel')({ deltaY: -10, deltaX: 0 });
@@ -801,6 +801,114 @@ test('upward scrolling loads at 64px and wheel, key, and touch cannot overlap th
   await tick();
   assert.deepEqual(Array.from(h.context.state.order), ['earlier', 'latest']);
   assert.equal(h.context.pageBusy, false);
+});
+
+test('early turn prefetch keeps the mounted window until the reader reaches its 64px boundary', async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll');
+  c.latestWindow = false; c.pinned = false; scroll.scrollTop = 800;
+  c.respond = async () => historySnapshot({ turns: Array.from({ length: 20 }, (_, i) => historyTurn(`earlier-${i}`)), nextCursor: 'older-2' });
+  assert.equal(await c.autoLoadHistory('desc'), true);
+  assert.equal(c.viewStart, 20); assert.equal(c.state.order[c.viewStart], 'latest');
+  assert.equal(h.calls.length, 2);
+  assert.equal(await c.autoLoadHistory('desc', { prefetchOnly: true }), false);
+  scroll.scrollTop = 65;
+  assert.equal(await c.autoLoadHistory('desc'), false);
+  scroll.scrollTop = 64;
+  assert.equal(await c.autoLoadHistory('desc'), true);
+  assert.equal(c.viewStart, 0); assert.equal(h.calls.length, 2, 'the prefetched page is revealed without another RPC');
+});
+
+test('a reader who reaches the top during prefetch sees the completed page immediately', async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll'), page = deferred();
+  c.latestWindow = false; c.pinned = false; scroll.scrollTop = 800;
+  c.respond = () => page.promise;
+  const loading = c.autoLoadHistory('desc');
+  scroll.scrollTop = 0;
+  page.resolve(historySnapshot({ turns: Array.from({ length: 20 }, (_, i) => historyTurn(`earlier-${i}`)), nextCursor: null }));
+  await loading;
+  assert.equal(c.viewStart, 0); assert.equal(h.calls.length, 2);
+});
+
+test('prefetch preserves following the latest output when no history window is revealed', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  Object.assign(h.$('conversation-scroll'), { scrollTop: 800, scrollHeight: 1300 });
+  c.respond = async () => historySnapshot({ turns: [historyTurn('earlier')], nextCursor: null });
+  await c.autoLoadHistory('desc');
+  assert.equal(c.pinned, true); assert.equal(c.latestWindow, true);
+});
+
+test('prefetch reads the current scroll position before a queued scroll event can clear stale following', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  assert.equal(c.pinned, true); assert.equal(c.latestWindow, true);
+  h.$('conversation-scroll').scrollTop = 800;
+  const following = [];
+  c.render = () => following.push(c.pinned && c.latestWindow);
+  c.respond = async () => { throw new Error('immediate history rejection'); };
+  await c.autoLoadHistory('desc');
+  assert.ok(following.length > 0);
+  assert.ok(following.every(value => value === false));
+  assert.match(c.historyErrors.desc, /immediate history rejection/);
+});
+
+for (const direction of ['desc', 'asc']) test(`${direction} navigation history prefetch retains its window and both cursors`, async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll');
+  c.historyView = createThreadState('history');
+  mergeSnapshot(c.historyView, historySnapshot({ turns: Array.from({ length: 24 }, (_, i) => historyTurn(`visible-${i}`)), nextCursor: 'older-1' }));
+  c.historyView.newerCursor = 'newer-1'; c.latestWindow = false; c.pinned = false;
+  scroll.scrollTop = direction === 'desc' ? 800 : 700;
+  c.respond = async path => {
+    assert.match(path, /navigation-window\?/);
+    assert.equal(new URL(path, 'http://fixture').searchParams.get('direction'), direction);
+    return historySnapshot({ turns: Array.from({ length: 20 }, (_, i) => historyTurn(`prefetched-${i}`)), nextCursor: `${direction}-2` });
+  };
+  assert.equal(await c.autoLoadHistory(direction), true);
+  assert.equal(c.viewStart, direction === 'desc' ? 20 : 0);
+  assert.equal(c.historyView.nextCursor, direction === 'desc' ? 'desc-2' : 'older-1');
+  assert.equal(c.historyView.newerCursor, direction === 'asc' ? 'asc-2' : 'newer-1');
+  scroll.scrollTop = direction === 'desc' ? 64 : 1436;
+  assert.equal(await c.autoLoadHistory(direction), true);
+  assert.equal(c.viewStart, direction === 'desc' ? 0 : 20);
+  assert.equal(h.calls.length, 2);
+});
+
+test('item gaps prefetch at 800px from either viewport edge while cached item windows still wait for the top', async () => {
+  const h = await automaticHistoryHarness(), c = h.context;
+  mergeSnapshot(c.state, { turns: [{ id: 'wide', status: 'completed', itemsView: 'summary',
+    items: [{ id: 'i99', type: 'agentMessage', text: 'last' }] }] });
+  const boundary = new Element(); boundary.rect = { top: 1301, bottom: 1321 };
+  const view = { itemStart: 0, itemLatest: false, itemPageBusy: false, itemHistory: boundary, revision: 0 };
+  c.turnNodes.set('wide', view); c.latestWindow = false; c.pinned = false;
+  h.$('conversation-scroll').scrollTop = 1000;
+  c.respond = async path => {
+    assert.match(path, /\/items\?turnId=wide$/);
+    return { items: Array.from({ length: 100 }, (_, i) => ({ id: `i${i}`, type: 'agentMessage', text: `${i}` })), nextCursor: null };
+  };
+  assert.equal(await c.autoLoadHistory('desc'), false); assert.equal(h.calls.length, 1);
+  boundary.rect = { top: 1300, bottom: 1320 };
+  assert.equal(await c.autoLoadHistory('desc'), true); assert.equal(h.calls.length, 2);
+  assert.equal(view.itemStart, 99, 'only the original visible item remains mounted');
+  assert.equal(await c.autoLoadHistory('desc', { prefetchOnly: true }), false);
+  boundary.rect = { top: 65, bottom: 85 };
+  assert.equal(await c.autoLoadHistory('desc'), false);
+  boundary.rect = { top: 64, bottom: 84 };
+  assert.equal(await c.autoLoadHistory('desc'), true);
+  assert.equal(view.itemStart, 59); assert.equal(h.calls.length, 2);
+});
+
+test('a tall viewport prefetches once after render and stops when its visible height is unchanged', async () => {
+  const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll');
+  scroll.scrollTop = 800; c.latestWindow = false; c.pinned = false;
+  c.render = () => c.scheduleHistoryAutofill();
+  c.respond = async () => historySnapshot({ turns: Array.from({ length: 20 }, (_, i) => historyTurn(`earlier-${i}`)), nextCursor: 'older-2' });
+  c.scheduleHistoryAutofill(); c.scheduleHistoryAutofill();
+  assert.equal(h.frames.size, 1);
+  await h.runFrame();
+  assert.equal(c.viewStart, 20); assert.equal(h.calls.length, 2);
+  assert.equal(h.frames.size, 0); assert.equal(c.historyAutoBlocked, true);
+  c.scheduleHistoryAutofill(); assert.equal(h.frames.size, 0);
+  scroll.scrollTop = 64; scroll.listeners.get('wheel')({ deltaY: -10, deltaX: 0 });
+  await tick();
+  assert.equal(c.historyAutoBlocked, false); assert.equal(c.viewStart, 0); assert.equal(h.calls.length, 2);
 });
 
 test('wheel exclusions, editable key targets, and the touch threshold preserve local interactions', async () => {
@@ -897,10 +1005,12 @@ test('a repeated item cursor retains activity and waits for an explicit retry', 
   assert.deepEqual(Array.from(c.state.turns.get('wide').order), ['earlier-item', 'latest-item']);
 });
 
-test('a short first viewport fills until its scroll range exceeds 64px without overlapping render frames', async () => {
+test('a short first viewport fills then prefetches the next page without overlapping render frames', async () => {
   const h = await automaticHistoryHarness(), c = h.context, scroll = h.$('conversation-scroll');
   Object.assign(scroll, { scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
-  c.render = () => { scroll.scrollHeight = 500 + (c.state.order.length - 1) * 40; c.scheduleHistoryAutofill(); };
+  c.render = () => { scroll.scrollHeight = 500 + (c.state.order.length - c.viewStart - 1) * 40; c.scheduleHistoryAutofill(); };
+  c.captureAnchor = () => ({ top: scroll.scrollTop, height: scroll.scrollHeight });
+  c.restoreAnchor = anchor => { scroll.scrollTop = anchor.top + scroll.scrollHeight - anchor.height; };
   c.respond = async path => {
     const cursor = new URL(path, 'http://workbench.local').searchParams.get('cursor');
     const number = Number(cursor.split('-')[1]);
@@ -911,8 +1021,10 @@ test('a short first viewport fills until its scroll range exceeds 64px without o
   await h.runFrame(); assert.equal(scroll.scrollHeight, 540); assert.equal(h.frames.size, 1);
   await h.runFrame(); assert.equal(scroll.scrollHeight, 580);
   await h.runFrame();
-  assert.equal(h.calls.length, 3); assert.equal(h.frames.size, 0);
-  assert.equal(c.historyAutoBlocked, false);
+  assert.equal(h.calls.length, 4); assert.equal(h.frames.size, 0);
+  assert.equal(scroll.scrollHeight, 580); assert.equal(scroll.scrollTop, 80);
+  assert.equal(c.viewStart, 1, 'the extra page is cached behind the mounted window');
+  assert.equal(c.historyAutoBlocked, true);
 });
 
 test('short-view autofill stops on no height progress and a user gesture can resume the advanced boundary', async () => {
@@ -958,6 +1070,33 @@ test('local turn windows preserve the captured anchor in either direction withou
   await c.loadNewer(); assert.equal(c.viewStart, 37);
   assert.deepEqual(restored, [anchor, anchor]);
   assert.equal(h.calls.length, 1);
+});
+
+for (const direction of ['tail', 'desc', 'asc', 'items']) test(`delayed ${direction} history keeps the reading position reached during the request`, async () => {
+  const h = await automaticHistoryHarness(), c = h.context, page = deferred();
+  let reading = { id: 'latest', itemId: 'latest-item', offset: 180 };
+  const restored = [];
+  c.captureAnchor = () => ({ ...reading });
+  c.restoreAnchor = value => restored.push(value);
+  c.respond = () => page.promise;
+  if (direction === 'desc' || direction === 'asc') {
+    c.historyView = createThreadState('history');
+    mergeSnapshot(c.historyView, historySnapshot({ turns: [historyTurn('latest')], nextCursor: 'older-1' }));
+    c.historyView.newerCursor = 'newer-1';
+  }
+  let loading;
+  if (direction === 'items') {
+    const turn = c.state.turns.get('latest');
+    turn.itemNextCursor = 'items-1';
+    const view = { itemStart: 0, itemLatest: true, itemPageBusy: false, revision: 0 };
+    c.turnNodes.set('latest', view);
+    loading = c.loadEarlierItems('latest', view);
+  } else loading = direction === 'tail' ? c.loadEarlier() : c.loadHistoryPage(direction);
+  reading = { id: 'latest', itemId: 'latest-item', offset: -120 };
+  page.resolve(direction === 'items' ? { items: [{ id: 'earlier-item', type: 'agentMessage', text: 'earlier' }], nextCursor: null }
+    : historySnapshot({ turns: [historyTurn('earlier')], nextCursor: null }));
+  await loading;
+  assert.deepEqual(restored.at(-1), reading);
 });
 
 test('restoring a message anchor does not treat the compensated scroll as another paging gesture', async () => {
