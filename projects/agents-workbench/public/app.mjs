@@ -13,6 +13,7 @@ import { createSelectedTexts } from './selected-text.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel } from './turn-presentation.mjs';
+import { createMcpResult } from './tool-results.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -852,8 +853,14 @@ function toolText(value) {
   }).join('\n\n');
 }
 
-function renderActivityContent(view, item, turnId) {
+function renderActivityContent(view, item, turnId, turnStatus) {
   const content = view.content;
+  if (item.type === 'mcpToolCall') {
+    view.toolResult ||= createMcpResult({ openImage: (source, name) => attachments?.openPreview(source, name, `tool:${item.id}`) });
+    view.toolResult.update(item, turnStatus);
+    if (view.toolResult.element.parentElement !== content) content.replaceChildren(view.toolResult.element);
+    return;
+  }
   content.replaceChildren();
   if (item.type === 'reasoning' || item.type === 'plan') {
     const text = node('div', 'message-content');
@@ -878,7 +885,6 @@ function renderActivityContent(view, item, turnId) {
   }
   const output = itemOutput(item);
   let text = output;
-  if (!text && item.type === 'mcpToolCall') text = toolText(item.result || item.error || item.arguments);
   if (!text && item.type === 'dynamicToolCall') text = toolText(item.contentItems || item.arguments);
   if (!text && item.type === 'functionCallOutput') text = jsonText(item.output);
   if (!text && item.type === 'webSearch') text = jsonText(item.action || item.query);
@@ -962,10 +968,11 @@ function makeItemView(item, turnId) {
   element.append(summary, content);
   const view = { element, type: item.type, title, badge, content, revision: -1, contentRevision: -1 };
   element.addEventListener('toggle', () => {
-    const current = conversationState()?.turns.get(turnId)?.items.get(item.id);
-    if (element.open && current && view.contentRevision !== current.revision) {
-      renderActivityContent(view, current, turnId);
+    const turn = conversationState()?.turns.get(turnId), current = turn?.items.get(item.id);
+    if (element.open && current && (view.contentRevision !== current.revision || view.contentTurnStatus !== turn.status)) {
+      renderActivityContent(view, current, turnId, turn.status);
       view.contentRevision = current.revision;
+      view.contentTurnStatus = turn.status;
     }
   });
   return view;
@@ -1037,8 +1044,9 @@ function renderTurn(turn, view) {
         ? turn.status === 'interrupted' ? '已停止' : '已结束' : itemStatus;
       itemView.badge.classList.toggle('running', isRunning(turn.status) && !item._complete && !['completed', 'failed', 'declined'].includes(item.status));
       if (itemView.element.open) {
-        renderActivityContent(itemView, item, turn.id);
+        renderActivityContent(itemView, item, turn.id, turn.status);
         itemView.contentRevision = item.revision;
+        itemView.contentTurnStatus = turn.status;
       }
     }
     itemView.revision = item.revision;

@@ -9,7 +9,7 @@ import { createActionHistory } from '../public/action-history.mjs';
 const source = (await readFile(new URL('../public/queue-editor.mjs', import.meta.url), 'utf8'))
   .replace(/^import .*;\n/gm, '').replace('export function ', 'function ');
 const attachmentsSource = (await readFile(new URL('../public/attachments.mjs', import.meta.url), 'utf8'))
-  .replace(/^import .*;\n/gm, '').replace('export function ', 'function ');
+  .replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const plain = value => JSON.parse(JSON.stringify(value));
