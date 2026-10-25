@@ -1,7 +1,27 @@
 .message.user { display:flex; flex-direction:column; align-items:flex-end; padding:0; background:transparent; white-space:normal }
 .message-user-content { max-width:100%; padding:12px 17px; border-radius:16px; background:var(--surface-muted); white-space:pre-wrap }
-.message-user-text { min-width:0; max-width:100%; white-space:normal }
-.message-user-text-body { white-space:pre-wrap; overflow-wrap:anywhere }
+.message-user-text { min-width:0; max-width:100%; white-space:normal; line-height:1.5 }
+.message-user-text-body { white-space:pre-wrap; overflow-wrap:anywhere; display:flow-root }
+.message-user-text-body :is(p,li,h1,h2,h3,h4,h5,h6,blockquote) { white-space:pre-wrap }
+.message-user-text-body>p { margin:0 }
+.message-user-text-body>p+p { margin-top:20px }
+.message-user-text-body :is(ul,ol) { padding-inline-start:24px; margin:0 }
+.message-user-text-body li { margin:0; padding-inline-start:.375em }
+.message-user-text-body li p { margin:0 }
+.message-user-text-body li p+p { margin-top:.5em }
+.message-user-text-body :is(h1,h2,h3,h4,h5,h6) { font-weight:600; line-height:1.5; margin:1em 0 .25em }
+.message-user-text-body h1 { font-size:1.5em; margin-bottom:.5em; line-height:1.333333 }
+.message-user-text-body h2 { font-size:1.25em; line-height:1.4 }
+.message-user-text-body h3 { font-size:1.125em }
+.message-user-text-body :is(h4,h5,h6) { font-size:1em }
+.message-user-text-body code { font-size:.92em; padding:1px 6px; border-radius:6px; background:var(--hover) }
+.message-user-text-body pre code { padding:0; background:transparent }
+.message-user-text-body a { color:inherit; text-decoration:underline; text-underline-offset:2px }
+.message-user-text-body :is(th,td) { border-color:var(--line) }
+.message-user-text-body .message-code { margin-block:1.25em }
+.message-user-text-body>:first-child { margin-top:0 }
+.message-user-text-body>:last-child { margin-bottom:0 }
+.message-user-text-body:not(.message-content) { white-space:pre-wrap }
 .message-user-preview.is-collapsed { overflow:hidden }
 .message-user-ellipsis { display:block }
 .message-user-toggle { display:flex; align-items:center; gap:5px; max-width:100%; margin-top:6px; padding:0; color:var(--muted); font:inherit; line-height:1.5; text-align:start }

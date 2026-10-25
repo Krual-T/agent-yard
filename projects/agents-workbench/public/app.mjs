@@ -1,4 +1,4 @@
-import { marked } from '/vendor/marked.js';
+import { marked, Marked } from '/vendor/marked.js';
 import DOMPurify from '/vendor/purify.js';
 import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
@@ -25,6 +25,7 @@ import { codeLanguage } from './code-languages.mjs';
 import { StreamingText } from './streaming-text.mjs';
 import { createTextFade } from './text-fade.mjs';
 import { createUserMessageText } from './user-message.mjs';
+import { createUserMarkdown, userMessageHtml } from './user-markdown.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -265,8 +266,12 @@ function codeFenceOpen(raw) {
   return !closing.test(raw.slice(opening[0].length));
 }
 
+const userMarkdown = createUserMarkdown(Marked, marked.Tokenizer);
+
 function markdown(element, text, fileContext, codeContext) {
+  const user = codeContext?.role === 'user', parser = user ? userMarkdown : marked;
   const options = {
+    ...(user ? userMarkdown.defaults : {}),
     gfm: true, breaks: false,
     walkTokens(token) {
       if (token.type !== 'link' && token.type !== 'image') return;
@@ -274,7 +279,7 @@ function markdown(element, text, fileContext, codeContext) {
       if (reference) token.href = reference.path + (reference.line ? `#L${reference.line}` : '');
     },
   };
-  const tokens = marked.lexer(text, options);
+  const tokens = parser.lexer(user ? text.replaceAll('](codex-text-link://', '](') : text, options);
   marked.walkTokens(tokens, options.walkTokens);
   const codeBlocks = [];
   let textAttribute;
@@ -289,6 +294,7 @@ function markdown(element, text, fileContext, codeContext) {
     }
     const openToken = codeContext.streaming && last?.type === 'code' && codeFenceOpen(last.raw) ? last : null;
     options.renderer = new marked.Renderer();
+    if (user) options.renderer.html = userMessageHtml;
     const renderCode = options.renderer.code;
     options.renderer.code = function (token) {
       const index = codeBlocks.push({ token, copyable: token !== openToken }) - 1;
@@ -304,12 +310,19 @@ function markdown(element, text, fileContext, codeContext) {
       };
     }
   }
-  const fragment = DOMPurify.sanitize(marked.parser(tokens, options), {
+  const fragment = DOMPurify.sanitize(parser.parser(tokens, options), {
     RETURN_DOM_FRAGMENT: true,
     USE_PROFILES: { html: true },
     FORBID_TAGS: ['style', 'form', 'input', 'button', 'video', 'audio', 'iframe', 'source'],
     FORBID_ATTR: ['style', 'srcset', 'sizes'],
   });
+  if (user) {
+    // React emits no formatting newlines between block elements. Remove marked's
+    // HTML separators, then preserve source newlines within paragraphs/list text.
+    for (const container of [fragment, ...fragment.querySelectorAll('ul, ol, li, blockquote, table, thead, tbody, tr')]) {
+      for (const child of [...container.childNodes]) if (child.nodeType === 3 && /^\s*\n\s*$/.test(child.textContent)) child.remove();
+    }
+  }
   for (const link of fragment.querySelectorAll('a')) {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -998,11 +1011,14 @@ function makeItemView(item, turnId, context) {
     const element = node('article', 'message user');
     const content = node('div', 'message-user-content');
     const actions = createMessageActions({ role: 'user', showNotice });
-    const userText = createUserMessageText({ holdViewport });
+    const codeActions = [];
+    const userText = createUserMessageText({ holdViewport,
+      renderText: (body, text) => markdown(body, text, context?.readOnly ? { cwd: context.owner?.thread?.cwd } : undefined, { role: 'user', actions: codeActions }),
+    });
     element.dataset.itemId = item.id;
     element.setAttribute('aria-label', '你的消息');
     element.append(content, actions.element);
-    return { element, type: item.type, content, actions, userText, revision: -1 };
+    return { element, type: item.type, content, actions, userText, codeActions, revision: -1 };
   }
   if (item.type === 'agentMessage' || item.type === 'plan') {
     const element = node('article', 'message agent');
@@ -1353,7 +1369,9 @@ function render() {
   }
   const goalMessages = goalControl?.messages(display?.id).filter(message => message.afterTurnId ? visible.has(message.afterTurnId) : !display.nextCursor && (!ids.length || ids[0] === display.order[0])) || [];
   for (const [message, view] of goalMessageNodes) if (!goalMessages.includes(message)) {
-    view.userText.dispose(); view.element.remove(); goalMessageNodes.delete(message);
+    view.userText.dispose();
+    for (const action of view.codeActions) { action.update(null); action.highlight?.dispose(); }
+    view.element.remove(); goalMessageNodes.delete(message);
   }
   const goalAnchors = new Map();
   for (const message of goalMessages) {
@@ -1362,11 +1380,14 @@ function render() {
       const element = node('section', 'turn goal-submission');
       const article = node('article', 'message user'); article.setAttribute('aria-label', '你的目标');
       const content = node('div', 'message-user-content');
-      const userText = createUserMessageText({ holdViewport: holdConversationViewport }); userText.update(message.text);
+      const codeActions = [];
+      const userText = createUserMessageText({ holdViewport: holdConversationViewport,
+        renderText: (body, text) => markdown(body, text, undefined, { role: 'user', actions: codeActions }),
+      }); userText.update(message.text);
       content.append(userText.element);
       const actions = createMessageActions({ role: 'user', showNotice }); actions.update(message.text);
       article.append(content, actions.element); element.append(article);
-      view = { element, userText }; goalMessageNodes.set(message, view);
+      view = { element, userText, codeActions }; goalMessageNodes.set(message, view);
     }
     const { element } = view;
     const anchor = goalAnchors.get(message.afterTurnId) || turnNodes.get(message.afterTurnId)?.element;
