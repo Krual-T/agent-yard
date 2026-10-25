@@ -396,7 +396,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
     event.preventDefault(); event.returnValue = '';
   });
 
-  Promise.resolve().then(() => {
+  const whenRestored = Promise.resolve().then(() => {
     if (!storage) throw new Error('Image draft storage is unavailable');
     return storage.load();
   }).then(saved => {
@@ -414,7 +414,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
   });
 
   return {
-    syncContext, snapshot, restore, carry, clear, renderMessage,
+    syncContext, snapshot, restore, carry, clear, renderMessage, whenRestored,
     pending: () => restoring || rowsFor(currentKey()).some(({ item, error }) => Boolean(error) || item.status !== 'ready'),
     hasImages: () => itemsFor(currentKey()).length > 0,
   };

@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
-import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning } from '../public/state.mjs';
+import { turnPresentation, toolGroupLabel } from '../public/turn-presentation.mjs';
+import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -13,7 +14,7 @@ function block(start, end) {
   return source.slice(first, last);
 }
 const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
-  + block('function reasoningText(', 'function render()');
+  + block('function activityTitle(', 'function render()');
 
 class Element {
   constructor(tag = 'div') {
@@ -83,6 +84,8 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
+    turnPresentation, toolGroupLabel, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args) },
     node: (tag, className = '', text) => {
@@ -229,6 +232,154 @@ test('completed, interrupted, and failed turns expose an unfinished assistant co
     assert.equal(itemView.codeActions[0].element.hidden, false, status);
     assert.equal(itemView.actions.element.hidden, false, status);
   }
+});
+
+test('a normal turn separates working messages and grouped tools from the final answer, with no early answer toolbar', async t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'user', type: 'userMessage', content: [{ type: 'text', text: '检查页面' }] } });
+  h.event('item/completed', { item: { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '我先检查页面。' } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('progress').actions.element.hidden, true);
+  assert.equal(view.thinking.hidden, false, 'a completed fragment still leaves the turn working');
+  for (const id of ['command-a', 'command-b']) {
+    h.event('item/completed', { item: { id, type: 'commandExecution', command: '检查文件', status: 'completed' } });
+  }
+  h.event('item/started', { item: { id: 'thought', type: 'reasoning', summary: ['**核对布局**\n\n正在核对内容。'] } });
+  h.context.renderTurn(turn, view);
+  const group = view.toolGroups.get('command-a');
+  assert.equal(group.summary.textContent, '已执行 2 个命令');
+  assert.deepEqual(group.body.children.map(element => element.dataset.itemId), ['command-a', 'command-b']);
+  assert.equal(view.thinking.hidden, true, 'the actual reasoning replaces the generic thinking status');
+  assert.equal(view.items.get('thought').element.classList.contains('is-running'), true);
+  h.event('item/completed', { item: { id: 'thought', type: 'reasoning', summary: ['**核对布局**\n\n已核对内容。'] } });
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '最终回答' } });
+  h.context.renderTurn(turn, view);
+  const answer = view.items.get('answer');
+  assert.equal(view.activity.body.hidden, true, 'final answer starts outside the collapsed working history');
+  assert.equal(answer.element.parentElement, view.element);
+  assert.equal(answer.actions.element.hidden, true);
+  assert.equal(answer.more.hidden, true);
+  assert.equal(answer.element.querySelectorAll('.message-label').length, 0, 'the native transcript has no repeated Codex role heading');
+  h.event('item/completed', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '最终回答' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(answer.actions.element.hidden, true, 'item completion still does not complete the turn');
+  const revision = turn.items.get('answer').revision;
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(turn.items.get('answer').revision, revision);
+  assert.equal(answer.actions.element.hidden, false);
+  assert.equal(answer.more.hidden, false);
+  const menus = []; h.context.navigation = { openTurnMenu: (...args) => menus.push(args) };
+  answer.more.listeners.get('click')();
+  assert.equal(menus[0][1], 'turn'); assert.equal(menus[0][2], answer.more);
+  assert.equal(view.items.get('progress').more.hidden, true);
+  assert.equal(view.items.get('progress').actions.element.hidden, true);
+  await h.click(answer.actions); assert.deepEqual(h.writes, ['最终回答']);
+  view.activity.toggle.listeners.get('click')();
+  assert.equal(view.activity.body.hidden, false);
+  assert.equal(view.activity.toggle.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(view.activity.body.children.map(element => element.dataset.itemId || element.className), ['progress', 'activity-group', 'thought']);
+  turn.revision++;
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, false, 'later renders preserve the reader’s expansion');
+  assert.equal(view.toolGroups.get('command-a'), group, 'unmodified tool DOM and expansion state survive');
+});
+
+test('restored running messages, reasoning, and final fragments use the same rendering as a live turn', t => {
+  const h = harness(t), view = h.turnView();
+  mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'inProgress', items: [
+    { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '进展', completedAtMs: 1 },
+    { id: 'thought', type: 'reasoning', summary: ['**标题**\n\n思考摘要'], completedAtMs: 2 },
+    { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '回答仍未结束', completedAtMs: 3 },
+  ] }] });
+  h.context.renderTurn(h.context.state.turns.get('turn'), view);
+  assert.equal(view.items.get('progress').actions.element.hidden, true);
+  assert.equal(view.items.get('answer').actions.element.hidden, true);
+  assert.equal(view.activity.body.hidden, true);
+  assert.equal(view.thinking.hidden, true);
+});
+
+test('an interrupted partial answer keeps its working history expanded and exposes only that answer’s copy action', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/completed', { item: { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '开始处理' } });
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '回答到这里' } });
+  h.event('turn/completed', { turn: { id: 'turn', status: 'interrupted', items: [] } });
+  h.context.renderTurn(h.context.state.turns.get('turn'), view);
+  assert.equal(view.activity.body.hidden, false);
+  assert.equal(view.activity.toggle.hidden, true);
+  assert.equal(view.items.get('progress').actions.element.hidden, true);
+  assert.equal(view.items.get('answer').actions.element.hidden, false);
+});
+
+test('copy selection uses the full turn when viewing an earlier page and history navigation opens working details', t => {
+  const h = harness(t), view = h.turnView();
+  mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'completed', items: [
+    { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '早先进展' },
+    ...Array.from({ length: 70 }, (_, i) => ({ id: `tool-${i}`, type: 'commandExecution', command: `检查 ${i}`, status: 'completed' })),
+    { id: 'answer', type: 'agentMessage', text: '最终回答，兼容无 phase 的旧记录' },
+  ] }] });
+  view.itemLatest = false; view.itemStart = 0;
+  h.context.renderTurn(h.context.state.turns.get('turn'), view);
+  assert.equal(view.items.has('answer'), false);
+  assert.equal(view.items.get('progress').actions.element.hidden, true);
+  assert.equal(view.activity.body.hidden, false, 'reading an earlier item window keeps it visible');
+  assert.equal(view.itemHistory.hidden, true, 'the oldest local window has no earlier-item boundary');
+  assert.equal(view.itemLatestButton.hidden, false);
+});
+
+test('folding a long tool history keeps its loaded opening user message next to the final response', t => {
+  const h = harness(t), view = h.turnView();
+  mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'completed', items: [
+    { id: 'opening', type: 'userMessage', content: [{ type: 'text', text: '检查长对话' }] },
+    ...Array.from({ length: 95 }, (_, index) => ({ id: `tool-${index}`, type: 'commandExecution', command: '检查文件', status: 'completed' })),
+    { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '检查完成' },
+  ] }] });
+  h.context.renderTurn(h.context.state.turns.get('turn'), view);
+  assert.equal(view.activity.body.hidden, true);
+  assert.equal(view.items.get('opening').element.parentElement, view.element);
+  assert.equal(view.items.get('answer').element.parentElement, view.element);
+  assert.equal(view.items.size, 61, 'opening context is retained alongside the bounded 60-item activity window');
+});
+
+test('pending tools stay visible beside an early final response, and waiting for input suppresses generic thinking', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'tool', type: 'commandExecution', command: '运行检查', status: 'inProgress' } });
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '已经得到结果' } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, false);
+  assert.equal(view.thinking.hidden, true);
+  h.event('item/completed', { item: { id: 'tool', type: 'commandExecution', command: '运行检查', status: 'completed' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, true);
+  h.context.state = createThreadState('thread');
+  h.event('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  const blockedView = h.turnView(), waitingTurn = h.context.state.turns.get('turn');
+  h.context.renderTurn(waitingTurn, blockedView);
+  assert.equal(blockedView.thinking.hidden, false);
+  const revision = waitingTurn.revision;
+  h.event('workbench/request', { id: 'request', method: 'item/tool/requestUserInput', params: { turnId: 'turn' } });
+  assert.equal(waitingTurn.revision, revision);
+  h.context.renderTurn(waitingTurn, blockedView);
+  assert.equal(blockedView.thinking.hidden, true);
+  h.event('serverRequest/resolved', { requestId: 'request' });
+  h.context.renderTurn(waitingTurn, blockedView);
+  assert.equal(blockedView.thinking.hidden, false);
+});
+
+test('stopping a turn clears a tool’s running indicator without requiring a late item completion', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'tool', type: 'commandExecution', command: '尚在执行', status: 'inProgress' } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  const tool = view.items.get('tool');
+  assert.equal(tool.badge.classList.contains('running'), true);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'interrupted', items: [] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(tool.badge.classList.contains('running'), false);
+  assert.equal(tool.badge.textContent, '已停止');
+  assert.equal(view.activity.body.hidden, false);
 });
 
 test('reasoning streams its summary body, then collapses the authoritative completed body without exposing raw content', t => {

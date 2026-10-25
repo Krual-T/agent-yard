@@ -15,9 +15,11 @@ test('user copy preserves visible whitespace and excludes attachment metadata', 
   }
 });
 
-test('assistant copy is the completed item Markdown, independent of other messages and phase', () => {
+test('ordinary assistant copying waits for the turn to finish, including completed commentary and final fragments', () => {
   for (const phase of ['commentary', 'final_answer', null]) {
-    assert.equal(messageCopyText({ type: 'agentMessage', phase, text: '  **正文**\n', _complete: true }, 'inProgress'), '**正文**');
+    for (const status of ['inProgress', 'in_progress', undefined]) {
+      assert.equal(messageCopyText({ type: 'agentMessage', phase, text: '  **正文**\n', _complete: true }, status), null);
+    }
   }
   for (const status of ['completed', 'interrupted', 'failed']) {
     assert.equal(messageCopyText({ type: 'agentMessage', text: '\n```js\nx()\n```\n' }, status), '```js\nx()\n```');
@@ -26,6 +28,14 @@ test('assistant copy is the completed item Markdown, independent of other messag
     assert.equal(messageCopyText({ type: 'agentMessage', text: '尚未完成' }, status), null);
   }
   assert.equal(messageCopyText({ type: 'agentMessage', text: ' \n', _complete: true }, 'completed'), null);
+});
+
+test('independently delivered assistant messages retain their own completion boundary', () => {
+  for (const metadata of [{ delivery: 'async' }, { requestUserInputAsync: { questionIndex: 0 } }]) {
+    const item = { type: 'agentMessage', text: '独立消息', ...metadata };
+    assert.equal(messageCopyText(item, 'inProgress'), null);
+    assert.equal(messageCopyText({ ...item, _complete: true }, 'inProgress'), '独立消息');
+  }
 });
 
 test('plan copy requires a completed nonblank plan and preserves all Markdown whitespace', () => {

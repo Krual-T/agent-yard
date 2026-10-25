@@ -297,6 +297,27 @@ test('a new local navigation cancels a pending reveal and a false reveal cannot 
   assert.deepEqual(h.scrolls.map(value => value.top), [160]); assert.equal(h.notices.length, 0);
 });
 
+test('navigating to a loaded steering message expands its hidden work activity before scrolling', async t => {
+  const h = harness(t, { turns: [turn('a', user('opening'), user('steer')), turn('b', user('ub')), turn('c', user('uc'))],
+    historyComplete: true, respond: async () => ({ items: [], complete: true }) });
+  h.attach('a', 'opening', 0);
+  const target = h.attach('a', 'steer', 0), activity = h.doc.createElement('div');
+  activity.setAttribute('hidden', ''); target.parentElement.append(activity); activity.append(target);
+  await h.ready();
+  h.reveal = async item => {
+    assert.equal(item.itemId, 'steer');
+    activity.removeAttribute('hidden'); target.geometry = rect(64, 360, 672, 80);
+    return true;
+  };
+  const reads = h.calls.length;
+  h.buttons()[1].fire('click'); await settle();
+  assert.equal(h.reveals.length, 1, 'an existing hidden node still needs the caller to reveal it');
+  assert.equal(h.calls.length, reads, 'locally loaded messages do not require a remote locator');
+  assert.deepEqual(h.events.slice(0, 3).map(event => event.type), ['hold', 'reveal', 'scroll']);
+  assert.equal(h.scrolls[0].top, 360); assert.equal(h.scrolls[0].behavior, 'instant');
+  assert.deepEqual(h.notices, []);
+});
+
 test('pointer scrubbing skips unloaded placeholders, navigates loaded users instantly and suppresses the click', async t => {
   const h = harness(t, { turns: [turn('a', user('ua')), turn('b', user('ub'))],
     index: [entry('a'), entry('b'), entry('c'), entry('d')], reduced: true });
