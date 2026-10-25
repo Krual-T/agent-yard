@@ -918,12 +918,21 @@ function renderReasoning(view, item, running) {
   view.element.hidden = !running && !text.trim();
   view.element.classList.toggle('is-running', running);
   view.title.textContent = running ? '思考中' : view.elapsed >= 1000 ? `已思考 ${Math.round(view.elapsed / 1000)} 秒` : '已思考';
+  view.highlight.textContent = view.title.textContent;
   view.header.disabled = running || !body.trim();
   if (running || !body.trim()) view.header.removeAttribute('aria-expanded');
   else view.header.setAttribute('aria-expanded', String(view.expanded));
-  view.content.hidden = running ? !body.trim() : !view.expanded;
+  view.content.hidden = !body.trim();
+  showReasoningBody(view, Boolean(body.trim()) && (running || view.expanded));
   markdown(view.content, body);
-  if (running && !view.content.hidden) view.content.scrollTop = view.content.scrollHeight;
+  if (running && body.trim()) view.content.scrollTop = view.content.scrollHeight;
+}
+
+function showReasoningBody(view, visible) {
+  view.body.classList.toggle('is-visible', visible);
+  view.body.setAttribute('aria-hidden', String(!visible));
+  if (visible) view.body.removeAttribute('inert');
+  else view.body.setAttribute('inert', '');
 }
 
 function makeItemView(item, turnId) {
@@ -931,12 +940,18 @@ function makeItemView(item, turnId) {
     const element = node('div', 'reasoning'); element.dataset.itemId = item.id;
     const header = node('button', 'reasoning-header'); header.type = 'button';
     const title = node('span', 'reasoning-title'), content = node('div', 'reasoning-content message-content');
-    header.append(title); element.append(header, content);
-    const view = { element, header, title, content, type: item.type, revision: -1, expanded: false, wasRunning: false };
+    const label = node('span', 'reasoning-label'), shimmer = node('span', 'reasoning-shimmer'), highlight = node('span', 'reasoning-highlight');
+    shimmer.setAttribute('aria-hidden', 'true'); shimmer.append(highlight); label.append(title, shimmer);
+    const body = node('div', 'reasoning-body'), clip = node('div', 'reasoning-clip');
+    body.id = `reasoning-${turnId}-${item.id}`;
+    header.setAttribute('aria-controls', body.id);
+    body.append(clip); clip.append(content);
+    header.append(label); element.append(header, body);
+    const view = { element, header, title, highlight, body, content, type: item.type, revision: -1, expanded: false, wasRunning: false };
     header.addEventListener('click', () => {
       if (header.disabled) return;
       view.expanded = !view.expanded; header.setAttribute('aria-expanded', String(view.expanded));
-      content.hidden = !view.expanded;
+      showReasoningBody(view, view.expanded);
     });
     return view;
   }
@@ -1020,12 +1035,12 @@ function renderTurn(turn, view) {
     itemView.actions?.update(messageCopyText(item, turn.status));
     if (item.type === 'userMessage') messageEditor?.updateItem(itemView, item, turn.id, state?.id);
     if (itemView.revision === item.revision && (!itemView.codeActions || itemView.turnStatus === turn.status)
-      && (item.type !== 'reasoning' || itemView.wasRunning === (item.id === reasoningCurrent))) continue;
+      && (item.type !== 'reasoning' || itemView.wasRunning === (item.id === reasoningCurrent && !item._complete))) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);
       else itemView.content.textContent = itemText(item);
     }
-    else if (item.type === 'reasoning') renderReasoning(itemView, item, item.id === reasoningCurrent);
+    else if (item.type === 'reasoning') renderReasoning(itemView, item, item.id === reasoningCurrent && !item._complete);
     else if (item.type === 'agentMessage' || item.type === 'plan') {
       markdown(itemView.content, itemText(item), undefined, {
         actions: itemView.codeActions,

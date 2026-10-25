@@ -247,12 +247,17 @@ test('reasoning streams its summary body, then collapses the authoritative compl
   assert.equal(reasoning.content.hidden, false); assert.equal(reasoning.content.scrollTop, 500);
   assert.match(h.html.at(-1), /Visible <strong>summary<\/strong> body/); assert.doesNotMatch(h.html.at(-1), /Checking|PRIVATE/);
   h.event('item/completed', { item: { id: 'reasoning', type: 'reasoning', summary: ['Final title', 'Authoritative final body'], content: ['PRIVATE RAW CONTENT'] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(reasoning.title.textContent, '已思考', 'the reasoning item completes before the next activity arrives');
+  assert.equal(reasoning.header.getAttribute('aria-expanded'), 'false');
   h.event('item/started', { item: { id: 'answer', type: 'agentMessage', text: '' } });
   h.context.renderTurn(turn, view);
-  assert.equal(reasoning.title.textContent, '已思考'); assert.equal(reasoning.header.getAttribute('aria-expanded'), 'false'); assert.equal(reasoning.content.hidden, true);
+  assert.equal(reasoning.title.textContent, '已思考'); assert.equal(reasoning.header.getAttribute('aria-expanded'), 'false');
+  assert.equal(reasoning.body.getAttribute('aria-hidden'), 'true'); assert.equal(reasoning.body.getAttribute('inert'), '');
   const completed = h.html.filter(markup => markup.trim()).at(-1);
   assert.match(completed, /Authoritative final body/); assert.doesNotMatch(completed, /Final title|Visible|PRIVATE/);
-  reasoning.header.listeners.get('click')(); assert.equal(reasoning.content.hidden, false);
+  reasoning.header.listeners.get('click')(); assert.equal(reasoning.body.getAttribute('aria-hidden'), 'false');
+  assert.equal(reasoning.body.getAttribute('inert'), null);
   h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
   assert.equal(reasoning.header.getAttribute('aria-expanded'), 'true', 'a later turn status render preserves a user expansion');
 });
@@ -269,8 +274,58 @@ test('historical reasoning hides raw-only entries and has no disclosure for a su
   assert.equal(view.items.get('title').header.disabled, true); assert.equal(view.items.get('title').header.getAttribute('aria-expanded'), null);
   const heading = view.items.get('heading');
   assert.equal(heading.header.getAttribute('aria-expanded'), 'false'); assert.equal(heading.title.textContent, '已思考');
-  heading.header.listeners.get('click')(); assert.equal(heading.content.hidden, false);
+  heading.header.listeners.get('click')(); assert.equal(heading.body.getAttribute('aria-hidden'), 'false');
   assert.match(h.html.at(-1), /Visible body/); assert.doesNotMatch(h.html.at(-1), /A title/);
+});
+
+test('restored active reasoning uses the authoritative summary and collapses when its turn stops', t => {
+  const h = harness(t), view = h.turnView();
+  mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'inProgress', items: [
+    { id: 'reasoning', type: 'reasoning', summary: ['**Recovered title**\n\nRecovered summary'], content: ['PRIVATE RAW CONTENT'] },
+  ] }] });
+  const turn = h.context.state.turns.get('turn');
+  h.context.renderTurn(turn, view);
+  const reasoning = view.items.get('reasoning');
+  assert.equal(reasoning.title.textContent, '思考中');
+  assert.equal(reasoning.body.getAttribute('aria-hidden'), 'false');
+  assert.match(h.html.at(-1), /Recovered summary/); assert.doesNotMatch(h.html.at(-1), /Recovered title|PRIVATE/);
+  h.event('item/reasoning/summaryTextDelta', { itemId: 'reasoning', summaryIndex: 0, delta: 'STALE DELTA' });
+  h.event('turn/completed', { turn: { id: 'turn', status: 'interrupted', items: [] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(reasoning.header.getAttribute('aria-expanded'), 'false');
+  assert.equal(reasoning.body.getAttribute('inert'), '');
+  assert.equal(reasoning.element.classList.contains('is-running'), false);
+  reasoning.header.listeners.get('click')();
+  assert.equal(reasoning.body.getAttribute('inert'), null);
+  assert.match(h.html.at(-1), /Recovered summary/); assert.doesNotMatch(h.html.at(-1), /STALE|PRIVATE/);
+});
+
+test('an empty completed reasoning item hides immediately while the turn remains active', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'reasoning', type: 'reasoning', summary: [], content: [] } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const reasoning = view.items.get('reasoning');
+  assert.equal(reasoning.element.hidden, false);
+  h.event('item/completed', { item: { id: 'reasoning', type: 'reasoning', summary: [], content: ['PRIVATE RAW CONTENT'] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(reasoning.element.hidden, true);
+  assert.equal(reasoning.header.disabled, true);
+  assert.equal(reasoning.body.getAttribute('aria-hidden'), 'true');
+});
+
+test('restoring a completed reasoning item in an active turn keeps it collapsed and expandable', t => {
+  const h = harness(t), view = h.turnView();
+  mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'inProgress', items: [
+    { id: 'reasoning', type: 'reasoning', summary: ['**Saved title**\n\nSaved completed summary'], completedAtMs: 0 },
+  ] }] });
+  h.context.renderTurn(h.context.state.turns.get('turn'), view);
+  const reasoning = view.items.get('reasoning');
+  assert.equal(reasoning.title.textContent, '已思考');
+  assert.equal(reasoning.body.getAttribute('aria-hidden'), 'true');
+  assert.equal(reasoning.header.disabled, false);
+  reasoning.header.listeners.get('click')();
+  assert.equal(reasoning.body.getAttribute('aria-hidden'), 'false');
+  assert.match(h.html.at(-1), /Saved completed summary/);
 });
 
 test('a completed whitespace-only plan has neither copy nor implementation actions', t => {

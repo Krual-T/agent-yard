@@ -52,6 +52,9 @@ function limitedItem(item) {
   return { ...item, aggregatedOutput: text.slice(-OUTPUT_LIMIT), outputTruncated: text.length > OUTPUT_LIMIT };
 }
 function limitedTurn(turn) { return { ...turn, items: (turn.items || []).map(limitedItem) }; }
+function snapshotItem(entry) {
+  return entry.completedAtMs == null ? entry.item : { ...entry.item, completedAtMs: entry.completedAtMs };
+}
 function threadMetadata(thread) {
   const preview = typeof thread.preview === 'string' ? thread.preview.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
   return { id: thread.id, name: thread.name?.trim() || preview || '新对话', cwd: thread.cwd,
@@ -1779,7 +1782,7 @@ export async function createWorkbench({
         page.result.data[0]?.status === 'inProgress') observeRunningTurn(id, page.result.data[0].id);
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
       const items = await itemPage(id, turn.id);
-      return { ...turn, items: items.items.map(entry => entry.item), itemsNextCursor: items.nextCursor };
+      return { ...turn, items: items.items.map(snapshotItem), itemsNextCursor: items.nextCursor };
     }));
     return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
       ...receipt, ...goalState, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
@@ -1951,7 +1954,7 @@ export async function createWorkbench({
     let cursor = null;
     for (let count = 0; count < 6; count++) {
       const page = await itemPage(id, turnId, cursor);
-      items.unshift(...page.items.map(entry => entry.item));
+      items.unshift(...page.items.map(snapshotItem));
       cursor = page.nextCursor;
       if (cursor == null) break;
       if (seen.has(cursor)) throw navigationStale();
@@ -2016,7 +2019,7 @@ export async function createWorkbench({
       seen.add(cursor);
       const page = await itemPage(id, params.turnId, cursor);
       const existing = new Set(targetTurn.items.map(item => item.id));
-      targetTurn.items.unshift(...page.items.map(entry => entry.item).filter(item => !existing.has(item.id)));
+      targetTurn.items.unshift(...page.items.map(snapshotItem).filter(item => !existing.has(item.id)));
       targetTurn.itemsNextCursor = page.nextCursor;
       targetTurn.itemsView = page.nextCursor == null ? 'full' : 'summary';
     }
@@ -2029,7 +2032,7 @@ export async function createWorkbench({
   async function navigationTurnItems(id, turns) {
     return Promise.all(turns.map(async turn => {
       const page = await itemPage(id, turn.id);
-      return { ...turn, items: page.items.map(entry => entry.item), itemsView: page.nextCursor == null ? 'full' : 'summary', itemsNextCursor: page.nextCursor };
+      return { ...turn, items: page.items.map(snapshotItem), itemsView: page.nextCursor == null ? 'full' : 'summary', itemsNextCursor: page.nextCursor };
     }));
   }
 

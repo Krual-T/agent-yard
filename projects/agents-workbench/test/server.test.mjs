@@ -1121,6 +1121,22 @@ test('new unmaterialized threads return empty history without swallowing other R
   assert.equal(broken.value.error.message, message);
 });
 
+test('active history snapshots preserve item completion so restored reasoning does not restart', async t => {
+  const h = await fixture(t);
+  const reasoning = { id: 'thought', type: 'reasoning', summary: ['Visible summary'], content: [] };
+  h.fake.threads.set('history', fixtureThread('history', h.workspace, { status: { type: 'active' }, turns: [
+    fixtureTurn('active', [reasoning], 'inProgress'),
+  ] }));
+  h.fake.handlers.set('thread/items/list', () => ({ data: [
+    { ...itemEntry('active', reasoning), completedAtMs: 0 },
+  ], nextCursor: null }));
+  const snapshot = await h.api('/api/threads/history');
+  assert.equal(snapshot.status, 200);
+  assert.equal(snapshot.value.turns[0].status, 'inProgress');
+  assert.equal(snapshot.value.turns[0].items[0].completedAtMs, 0);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
 test('snapshot cursor excludes trailing deltas and completion sent in the same socket flush', async t => {
   const h = await fixture(t);
   const owned = await h.create();
