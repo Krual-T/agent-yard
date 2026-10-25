@@ -333,7 +333,12 @@ export function applyEvent(state, event) {
     const turn = turnFor(state, params.turnId);
     if (!turn || !params.item?.id) return false;
     if (method === 'item/started' && turn.items.get(params.item.id)?._recovering) return false;
-    mergeItem(turn, params.item, method === 'item/completed');
+    let item = params.item;
+    if (item.type === 'contextCompaction') {
+      item = { ...item, completed: method === 'item/completed',
+        ...(method === 'item/started' ? { startedAtMs: turn.items.get(item.id)?.startedAtMs ?? item.startedAtMs ?? Date.now() } : {}) };
+    }
+    mergeItem(turn, item, method === 'item/completed');
     state.revision++;
     return true;
   }

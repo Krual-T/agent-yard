@@ -69,6 +69,7 @@ export function createAgentPreview({ $, api, renderTranscript, onIdentity = () =
   function close({ restoreFocus = true } = {}) {
     if (panel.hidden && !active) return;
     const restore = panel.hidden ? null : preserveMainViewport();
+    for (const view of active?.views.values() || []) view.dispose?.();
     controller?.abort(); clearTimeout(timer); active = null;
     panel.hidden = true; document.body.classList.remove('agent-preview-open');
     setMobileState();

@@ -18,6 +18,7 @@ import { createFileChanges, fileChanges } from './file-changes.mjs';
 import { createCommandActivity } from './command-activity.mjs';
 import { createAgentActivity, agentNames } from './agent-activity.mjs';
 import { createAgentPreview } from './agent-preview.mjs';
+import { createContextCompaction } from './context-compaction.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -669,6 +670,7 @@ function holdConversationViewport() {
 }
 
 function clearTurnNodes() {
+  for (const view of turnNodes.values()) view.dispose?.();
   turnNodes.clear();
   $('conversation').replaceChildren();
 }
@@ -825,7 +827,6 @@ function activityTitle(item, running) {
     case 'collabAgentToolCall': return `Agent · ${item.tool}`;
     case 'subAgentActivity': return `Agent · ${item.agentPath || item.kind}`;
     case 'imageView': return `查看图片 ${baseName(item.path)}`;
-    case 'contextCompaction': return '整理对话上下文';
     case 'enteredReviewMode': return '开始审查';
     case 'exitedReviewMode': return '审查完成';
     default: return item.type || '工具活动';
@@ -973,6 +974,11 @@ function makeItemView(item, turnId, context) {
     agent.element.dataset.itemId = item.id;
     return { element: agent.element, type: item.type, agent, revision: -1 };
   }
+  if (item.type === 'contextCompaction') {
+    const compaction = createContextCompaction();
+    compaction.element.dataset.itemId = item.id;
+    return { element: compaction.element, type: item.type, compaction };
+  }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
   const summary = node('summary');
@@ -1018,7 +1024,7 @@ function renderTurn(turn, view) {
     });
   const visible = new Set(itemIds);
   for (const [id, itemView] of view.items) {
-    if (!visible.has(id)) { itemView.element.remove(); view.items.delete(id); }
+    if (!visible.has(id)) { itemView.compaction?.dispose(); itemView.element.remove(); view.items.delete(id); }
   }
   const partial = turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
   view.hasEarlierItems = Boolean(view.itemStart > 0 || turn.itemNextCursor || partial);
@@ -1033,7 +1039,7 @@ function renderTurn(turn, view) {
   for (const itemId of itemIds) {
     const item = turn.items.get(itemId);
     let itemView = view.items.get(itemId);
-    if (itemView && itemView.type !== item.type) { itemView.element.remove(); view.items.delete(itemId); itemView = null; }
+    if (itemView && itemView.type !== item.type) { itemView.compaction?.dispose(); itemView.element.remove(); view.items.delete(itemId); itemView = null; }
     if (!itemView) {
       itemView = makeItemView(item, turn.id, view.context);
       view.items.set(itemId, itemView);
@@ -1063,6 +1069,13 @@ function renderTurn(turn, view) {
     }
     if (itemView.agent) {
       itemView.agent.update(item, turn.status, agents, blocked);
+      continue;
+    }
+    if (itemView.compaction) {
+      itemView.compaction.update(item, turn.status, () => {
+        view.revision = -1;
+        if (view.context?.render) view.context.render(); else scheduleRender(true);
+      });
       continue;
     }
     if (itemView.revision === item.revision && itemView.turnStatus === turn.status) continue;
@@ -1208,6 +1221,7 @@ function makeTurnView(id, context) {
   element.append(itemHistory, itemLatestButton, result);
   const view = { element, result, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
     itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1, context };
+  view.dispose = () => { for (const item of view.items.values()) item.compaction?.dispose(); };
   itemHistoryRetry.addEventListener('click', () => {
     if (context?.earlier) context.earlier(id);
     else { historyAutoBlocked = false; loadEarlierItems(id, view); }
@@ -1222,7 +1236,7 @@ function makeTurnView(id, context) {
 
 function renderAgentTranscript(owner, views, actions) {
   const container = $('agent-preview-content');
-  for (const [id, view] of views) if (!owner.turns.has(id)) { view.element.remove(); views.delete(id); }
+  for (const [id, view] of views) if (!owner.turns.has(id)) { view.dispose?.(); view.element.remove(); views.delete(id); }
   const context = { owner, readOnly: true, holdViewport: actions.holdViewport, earlier: actions.earlier, loadOutput: actions.fullOutput,
     render: actions.render };
   for (const [index, id] of owner.order.entries()) {
@@ -1243,7 +1257,7 @@ function render() {
   const ids = display ? visibleTurnIds(display, viewStart, MAX_TURNS) : [];
   const visible = new Set(ids);
   for (const [id, view] of turnNodes) {
-    if (!visible.has(id)) { view.element.remove(); turnNodes.delete(id); }
+    if (!visible.has(id)) { view.dispose?.(); view.element.remove(); turnNodes.delete(id); }
   }
   let position = 0;
   for (const id of ids) {
@@ -1419,9 +1433,8 @@ async function selectThread(id, { preserveView = false } = {}) {
   viewStart = 0;
   latestWindow = true;
   pinned = true;
-  turnNodes.clear();
+  clearTurnNodes();
   requestNodes.clear();
-  $('conversation').replaceChildren();
   $('requests').replaceChildren();
   restoreDraft();
   menu(false);
@@ -1451,9 +1464,8 @@ function selectProject(path, { preserveView = false } = {}) {
   viewStart = 0;
   latestWindow = true;
   pinned = true;
-  turnNodes.clear();
+  clearTurnNodes();
   requestNodes.clear();
-  $('conversation').replaceChildren();
   $('requests').replaceChildren();
   storageSet('agents:selected', '');
   storageSet('agents:selection', JSON.stringify({ type: 'project', path }));
