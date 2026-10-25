@@ -23,6 +23,7 @@ import { reconcileMarkdown } from './markdown-dom.mjs';
 import { createCodeHighlight } from './code-highlighting.mjs';
 import { codeLanguage } from './code-languages.mjs';
 import { StreamingText } from './streaming-text.mjs';
+import { createTextFade } from './text-fade.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -275,6 +276,7 @@ function markdown(element, text, fileContext, codeContext) {
   const tokens = marked.lexer(text, options);
   marked.walkTokens(tokens, options.walkTokens);
   const codeBlocks = [];
+  let textAttribute;
   let codeAttribute = 'data-message-code';
   if (codeContext) {
     // Reserve a marker absent from the source, including user-supplied HTML.
@@ -291,6 +293,15 @@ function markdown(element, text, fileContext, codeContext) {
       const index = codeBlocks.push({ token, copyable: token !== openToken }) - 1;
       return renderCode.call(this, token).replace('<pre>', `<pre ${codeAttribute}="${index}">`);
     };
+    if (codeContext.fade) {
+      textAttribute = 'data-message-text';
+      while (source.includes(textAttribute)) textAttribute += '-';
+      const renderText = options.renderer.text;
+      options.renderer.text = function (token) {
+        const html = renderText.call(this, token);
+        return Array.isArray(token.tokens) ? html : `<span ${textAttribute}>${html}</span>`;
+      };
+    }
   }
   const fragment = DOMPurify.sanitize(marked.parser(tokens, options), {
     RETURN_DOM_FRAGMENT: true,
@@ -326,7 +337,8 @@ function markdown(element, text, fileContext, codeContext) {
     for (const actions of codeContext.actions.splice(codeBlocks.length)) { actions.update(null); actions.highlight?.dispose(); }
   }
   if (codeContext) {
-    reconcileMarkdown(element, fragment);
+    codeContext.fade?.decorate(fragment, textAttribute, codeContext);
+    reconcileMarkdown(element, fragment, codeContext.fade?.keyFor);
     for (const block of element.querySelectorAll(`div[${codeAttribute}]`)) {
       const action = codeContext.actions[Number(block.getAttribute(codeAttribute))];
       const actions = action?.element;
@@ -335,6 +347,7 @@ function markdown(element, text, fileContext, codeContext) {
       if (actions && header.lastElementChild !== actions) header.lastElementChild.replaceWith(actions);
       action?.highlight?.bind(block.children[1].children[0]);
     }
+    codeContext.fade?.bind(codeContext);
   } else element.replaceChildren(fragment);
 }
 
@@ -944,6 +957,7 @@ function thinkingHeading(items) {
 function disposeItemView(view) {
   view.compaction?.dispose();
   view.textStream?.dispose();
+  view.textFade?.dispose();
   textRepaints.delete(view.repaintText);
   for (const action of view.codeActions || []) { action.update(null); action.highlight?.dispose(); }
 }
@@ -1142,9 +1156,13 @@ function renderTurn(turn, view) {
     }
     else if (item.type === 'agentMessage' || item.type === 'plan') {
       const streaming = !item._complete && !['completed', 'interrupted', 'failed'].includes(turn.status);
+      const animate = streaming && !motionPreference.matches;
+      if (animate) itemView.textFade ||= createTextFade(itemView.content);
       markdown(itemView.content, displayMessageText(item, itemView, view, owner, streaming), view.context?.readOnly ? { cwd: owner.thread?.cwd } : undefined, {
         actions: itemView.codeActions,
         streaming,
+        fade: itemView.textFade, animate,
+        adaptive: item.type === 'agentMessage' && item.phase !== 'commentary',
       });
       if (item.type === 'plan' && !view.context?.readOnly && messageCopyText(item, turn.status) !== null) {
         const button = node('button', 'implement-plan', '实现此计划'); button.type = 'button';
