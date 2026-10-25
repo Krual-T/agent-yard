@@ -12,6 +12,7 @@ import { createFileReferences, serializeFileReferenceMessage } from './file-refe
 import { createSelectedTexts } from './selected-text.mjs';
 import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
+import { turnPresentation, toolGroupLabel } from './turn-presentation.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -700,6 +701,7 @@ function showMessageInWindow(target, turnId, itemId) {
   const view = turnNodes.get(turnId);
   if (!view) return false;
   view.itemLatest = false;
+  view.activityExpanded = true;
   view.itemStart = Math.max(0, target.turns.get(turnId).order.indexOf(itemId));
   view.revision = -1;
   render();
@@ -965,6 +967,7 @@ function makeItemView(item, turnId) {
     const view = { element, header, title, highlight, body, content, type: item.type, revision: -1, expanded: false, wasRunning: false };
     header.addEventListener('click', () => {
       if (header.disabled) return;
+      holdConversationViewport();
       view.expanded = !view.expanded; header.setAttribute('aria-expanded', String(view.expanded));
       showReasoningBody(view, view.expanded);
     });
@@ -983,13 +986,12 @@ function makeItemView(item, turnId) {
     const element = node('article', 'message agent');
     const content = node('div', 'message-content');
     element.dataset.itemId = item.id;
-    const label = node('div', 'message-label', item.type === 'plan' ? '计划' : 'Codex');
     const actions = createMessageActions({ role: item.type === 'plan' ? 'plan' : 'assistant', showNotice });
     if (item.type === 'plan') {
       const header = node('div', 'message-plan-header');
-      header.append(label, actions.element);
+      header.append(node('div', 'message-label', '计划'), actions.element);
       element.append(header, content);
-    } else element.append(label, content, actions.element);
+    } else element.append(content, actions.element);
     return { element, type: item.type, content, actions, codeActions: [], revision: -1 };
   }
   const element = node('details', 'activity');
@@ -1019,8 +1021,10 @@ function renderTurn(turn, view) {
       messageEditor?.updateItem(itemView, item, turn.id, state?.id);
     }
   }
-  if (view.revision === turn.revision) return;
-  const reasoningCurrent = isRunning(turn.status) ? turn.order.findLast(id => !['userMessage', 'hookPrompt', 'steeringUserMessage', 'steered'].includes(turn.items.get(id)?.type)) : null;
+  const blocked = Boolean(state?.requests.size || state?.thread?.status?.activeFlags?.some(flag => ['waitingOnApproval', 'waitingOnUserInput'].includes(flag)));
+  if (view.revision === turn.revision && view.blocked === blocked) return;
+  const presentation = turnPresentation(turn, blocked);
+  const reasoningCurrent = presentation.reasoningId;
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
   const itemIds = turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS);
   const visible = new Set(itemIds);
@@ -1028,7 +1032,8 @@ function renderTurn(turn, view) {
     if (!visible.has(id)) { itemView.element.remove(); view.items.delete(id); }
   }
   const partial = turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
-  view.itemHistory.hidden = !(view.itemStart > 0 || turn.itemNextCursor || partial);
+  view.hasEarlierItems = Boolean(view.itemStart > 0 || turn.itemNextCursor || partial);
+  view.itemHistory.hidden = !view.hasEarlierItems;
   view.itemHistorySpinner.hidden = !view.itemPageBusy;
   view.itemHistoryNote.textContent = view.itemPageBusy ? '正在加载更早活动…' : view.itemError || '';
   view.itemHistoryNote.classList.toggle('sr-only', view.itemPageBusy);
@@ -1036,7 +1041,6 @@ function renderTurn(turn, view) {
   view.itemHistoryRetry.disabled = view.itemPageBusy;
   view.itemLatestButton.hidden = !turn.itemTailGap && view.itemStart + MAX_ITEMS >= turn.order.length;
   view.itemLatestButton.textContent = turn.itemTailGap ? '查看最新记录 ↓' : '查看本轮最新活动 ↓';
-  let position = 1;
   for (const itemId of itemIds) {
     const item = turn.items.get(itemId);
     let itemView = view.items.get(itemId);
@@ -1045,11 +1049,10 @@ function renderTurn(turn, view) {
       itemView = makeItemView(item, turn.id);
       view.items.set(itemId, itemView);
     }
-    if (view.element.children[position] !== itemView.element) view.element.insertBefore(itemView.element, view.element.children[position] || view.result);
-    position++;
-    itemView.actions?.update(messageCopyText(item, turn.status));
+    itemView.element.classList.toggle('is-answer', itemId === presentation.assistant?.id);
+    itemView.actions?.update(item.type === 'agentMessage' && !presentation.copyIds.has(itemId) ? null : messageCopyText(item, turn.status));
     if (item.type === 'userMessage') messageEditor?.updateItem(itemView, item, turn.id, state?.id);
-    if (itemView.revision === item.revision && (!itemView.codeActions || itemView.turnStatus === turn.status)
+    if (itemView.revision === item.revision && itemView.turnStatus === turn.status
       && (item.type !== 'reasoning' || itemView.wasRunning === (item.id === reasoningCurrent && !item._complete))) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);
@@ -1069,8 +1072,10 @@ function renderTurn(turn, view) {
     else {
       itemView.title.textContent = activityTitle(item);
       itemView.title.title = activityTitle(item);
-      itemView.badge.textContent = statusText(item);
-      itemView.badge.classList.toggle('running', !item._complete && !['completed', 'failed', 'declined'].includes(item.status));
+      const itemStatus = statusText(item);
+      itemView.badge.textContent = itemStatus === '进行中' && !isRunning(turn.status)
+        ? turn.status === 'interrupted' ? '已停止' : '已结束' : itemStatus;
+      itemView.badge.classList.toggle('running', isRunning(turn.status) && !item._complete && !['completed', 'failed', 'declined'].includes(item.status));
       if (itemView.element.open) {
         renderActivityContent(itemView, item, turn.id);
         itemView.contentRevision = item.revision;
@@ -1079,10 +1084,81 @@ function renderTurn(turn, view) {
     itemView.revision = item.revision;
     itemView.turnStatus = turn.status;
   }
+  renderTurnLayout(turn, view, presentation, visible);
   view.result.textContent = turn.status === 'interrupted' ? '已停止，可以继续发消息。' : turn.status === 'failed' ? `执行失败${turn.error?.message ? `：${turn.error.message}` : ''}` : turn.error?.message || '';
   view.result.classList.toggle('error', turn.status === 'failed' || Boolean(turn.error));
   if (view.actions) view.actions.hidden = isRunning(turn.status);
   view.revision = turn.revision;
+  view.blocked = blocked;
+}
+
+function placeTurnNodes(parent, elements) {
+  const keep = new Set(elements);
+  for (const [index, element] of elements.entries()) {
+    if (parent.children[index] !== element) parent.insertBefore(element, parent.children[index] || null);
+  }
+  for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
+}
+
+function renderTurnLayout(turn, view, presentation, visible) {
+  if (!view.activity) {
+    const element = node('section', 'turn-activity');
+    const toggle = node('button', 'turn-activity-toggle'); toggle.type = 'button';
+    const body = node('div', 'turn-activity-body');
+    element.append(toggle, body);
+    toggle.addEventListener('click', () => {
+      holdConversationViewport();
+      view.activityExpanded = toggle.getAttribute('aria-expanded') !== 'true';
+      view.revision = -1; renderTurn(turn, view);
+      scheduleHistoryAutofill();
+    });
+    view.activity = { element, toggle, body };
+    view.toolGroups = new Map();
+    view.thinking = node('div', 'reasoning is-running turn-thinking');
+    view.thinking.setAttribute('role', 'status');
+    const label = node('span', 'reasoning-label', '思考中');
+    const shimmer = node('span', 'reasoning-shimmer'); shimmer.setAttribute('aria-hidden', 'true');
+    shimmer.append(node('span', 'reasoning-highlight', '思考中')); label.append(shimmer); view.thinking.append(label);
+  }
+  const nodes = items => items.filter(item => visible.has(item.id)).map(item => view.items.get(item.id).element);
+  const activeGroups = new Set(), activityNodes = [];
+  for (const unit of presentation.units) {
+    const items = unit.items.filter(item => visible.has(item.id));
+    if (!items.length) continue;
+    const label = unit.kind === 'tools' ? toolGroupLabel(items, isRunning(turn.status)) : null;
+    if (!label) { activityNodes.push(...nodes(items)); continue; }
+    activeGroups.add(unit.key);
+    let group = view.toolGroups.get(unit.key);
+    if (!group) {
+      const element = node('details', 'activity-group');
+      const summary = node('summary'), body = node('div', 'activity-group-body');
+      summary.addEventListener('click', holdConversationViewport);
+      element.append(summary, body); group = { element, summary, body }; view.toolGroups.set(unit.key, group);
+    }
+    group.summary.textContent = label;
+    group.element.classList.toggle('is-running', isRunning(turn.status) && items.some(item => !item._complete && item.status === 'inProgress'));
+    placeTurnNodes(group.body, nodes(items));
+    activityNodes.push(group.element);
+  }
+  for (const [id, group] of view.toolGroups) {
+    if (!activeGroups.has(id)) { group.element.remove(); view.toolGroups.delete(id); }
+  }
+  const { element, toggle, body } = view.activity;
+  const canCollapse = presentation.collapseActivity && (presentation.activity.length > 0 || view.hasEarlierItems);
+  const collapsed = canCollapse && !(view.activityExpanded ?? !view.itemLatest);
+  toggle.hidden = !canCollapse;
+  toggle.textContent = Number.isFinite(turn.durationMs) && turn.durationMs >= 1000
+    ? `工作了 ${Math.round(turn.durationMs / 1000)} 秒` : '工作过程';
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  body.hidden = collapsed;
+  element.classList.toggle('is-collapsible', canCollapse);
+  element.hidden = !activityNodes.length && !(view.hasEarlierItems && canCollapse);
+  placeTurnNodes(body, activityNodes);
+  view.itemHistory.hidden = !view.hasEarlierItems || collapsed;
+  view.thinking.hidden = !presentation.showThinking;
+  placeTurnNodes(view.element, [view.itemHistory, view.itemLatestButton, ...nodes(presentation.users), element,
+    ...nodes(presentation.plans), ...nodes(presentation.assistant ? [presentation.assistant] : []),
+    ...nodes(presentation.post), view.thinking, view.result, ...(view.actions ? [view.actions] : [])]);
 }
 
 function render() {
@@ -1547,6 +1623,7 @@ async function autoLoadHistory(direction, { prefetchOnly = false } = {}) {
       const turn = display.turns.get(id);
       const partial = turn?.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
       if (!turn || !(view.itemStart > 0 || turn.itemNextCursor || partial)) continue;
+      if (view.activity?.body.hidden) continue;
       const boundary = view.itemHistory?.getBoundingClientRect();
       if (!boundary) continue;
       const remote = partial || view.itemStart === 0 && Boolean(turn.itemNextCursor);

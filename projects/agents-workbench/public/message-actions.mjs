@@ -11,7 +11,8 @@ export function messageCopyText(item, turnStatus) {
     const text = itemText(item);
     return (item._complete || turnStatus === 'completed') && text.trim() ? text : null;
   }
-  if (item.type !== 'agentMessage' || !item._complete && !['completed', 'interrupted', 'failed'].includes(turnStatus)) return null;
+  const independent = item.delivery === 'async' || item.requestUserInputAsync != null;
+  if (item.type !== 'agentMessage' || !['completed', 'interrupted', 'failed'].includes(turnStatus) && !(independent && item._complete)) return null;
   const text = itemText(item).trim();
   return text || null;
 }

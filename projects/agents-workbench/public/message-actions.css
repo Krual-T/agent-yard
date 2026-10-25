@@ -1,5 +1,5 @@
 .message.user { display:flex; flex-direction:column; align-items:flex-end; padding:0; background:transparent; white-space:normal }
-.message-user-content { max-width:100%; padding:12px 17px; border-radius:15px 15px 4px 15px; background:var(--surface-muted); white-space:pre-wrap }
+.message-user-content { max-width:100%; padding:12px 17px; border-radius:16px; background:var(--surface-muted); white-space:pre-wrap }
 .message-actions { display:flex; align-items:center; gap:2px; margin-top:6px; opacity:0; pointer-events:none; line-height:1 }
 .message.user>.message-actions { justify-content:flex-end; margin-top:4px }
 .message:hover>.message-actions,.message:focus-within>.message-actions,.message-actions.is-copied { opacity:1; pointer-events:auto }
