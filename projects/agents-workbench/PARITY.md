@@ -43,7 +43,7 @@
 
 ## 当前运行状态
 
-2026-10-26，第八十批按本人要求将主界面、输入控件与每轮对话布局迁入React + TypeScript，暂停新增Agent交互。代码`2594174b`、`fb8a92bb`已提交；严格类型检查、生产构建、1,692项全量检查及最后修订后的79项相关检查通过。桌面与iPhone17/15参考尺寸完成历史懒加载、草稿恢复、流式到结束、发送、排队和停止验收，全新页面无error或warn。主线集成与静态发布待执行，范围及真机边界见[React与TypeScript迁移](#react与typescript迁移)。
+2026-10-26，第八十批按本人要求将主界面、输入控件与每轮对话布局迁入React + TypeScript，暂停新增Agent交互。代码`2594174b`、`fb8a92bb`普通合入main的`627a7d09`并静态上线；严格类型检查、生产构建、1,692项全量检查及最后修订后的79项相关检查通过。桌面与iPhone17/15参考尺寸完成历史懒加载、草稿恢复、流式到结束、发送、排队和停止验收，全新页面无error或warn。HTTP/HTTPS共16响应核对通过，14个静态响应逐字节等于main，两入口连接及8模型正常；正式Node、daemon、桌面和工具宿主生命周期保持。范围、旧JS迁移边界及真机待验收项见[React与TypeScript迁移](#react与typescript迁移)。
 
 2026-10-26，第七十九批将Agent预览接入文件、计划和目标共用的右侧标签，切换保留正文、展开选择、外层及代码块阅读位置，刷新恢复Agent与固定文件的顺序和选中项。关闭最后一个Agent返回主对话，恢复时重新验证关系，失效入口移除、临时失败可重试。代码`18cf720f`普通合入main的`0a5c95dd`并静态上线；[最终1,689项检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/final-tests.log)通过，33条浏览器观察包含早期问题及修复后复验，详见[Agent共享标签与恢复](#agent共享标签与恢复)。HTTP/HTTPS共14响应核对通过，12个静态响应逐字节等于main、MIME与no-store正确，连接及8模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/service-verification.json)。正式Node PID796889继续运行，后端仍为`735be13c`；daemon、桌面与工具宿主保持运行。Agent输入交互继续补齐，Safari真机与主屏幕白带仍待复验。
 
@@ -182,6 +182,8 @@
 验收使用隔离fake Codex，未请求真实模型或修改用户会话。全量1,692项检查通过后，消息slot标识修订另有79项相关检查通过；`npm run typecheck`和生产构建通过。浏览器覆盖桌面、iPhone17的402×874与iPhone15的393×852参考布局，以及393×659内容高度下的发送、排队和停止：发送按钮44×44px，无整页横向溢出，停止后队列暂停且正文保留。55轮历史向上滚动从`history-31`自动加载到`history-11`，无常驻加载按钮；独立中文草稿切换及刷新恢复。最终回答开始时操作栏隐藏，整轮结束才出现，读者手动展开的工作过程保持。全新欢迎页和对话页无error或warn，两张手机截图已查看。
 
 证据保存在[第八十批目录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round80-react-PY0uxa/)：`tests.log`、`navigation-tests.log`、`browser-verification.json`与`native-call-audit.json`。Chromium参考尺寸用于验证本批迁移后的布局和交互；iOS27 Safari真机键盘、主屏幕安全区及白带仍待复验，本批不据此标为全部体验已对齐。
+
+本批以`627a7d09`普通合入本地main。更新首页前先放置完整构建资源，再安装离线依赖并在正式目录重建；本机HTTP和手机HTTPS的首页、三个JS资源、样式、DOMPurify与高亮入口均为200，14个静态响应逐字节等于main，MIME和no-store正确，两入口连接及8模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round80-react-PY0uxa/service-verification.json)。正式Node PID796889保持运行，后端仍为`735be13c`，daemon PID109775、桌面PID2998及工具宿主PID410286启动时间保持。隔离服务、临时数据与验收页已回收；工作树仍被daemon及工具宿主使用，继续保留，未推送。
 
 ## 模型与思考力度
 
