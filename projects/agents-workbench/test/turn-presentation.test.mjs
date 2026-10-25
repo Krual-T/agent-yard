@@ -14,7 +14,7 @@ test('a final response remains the main answer after completed reasoning and com
   const presentation = turnPresentation(turn(items));
   assert.equal(presentation.assistant, answer);
   assert.deepEqual([...presentation.copyIds], ['answer']);
-  assert.deepEqual(presentation.activity.map(item => item.id), ['progress', 'thought', 'command']);
+  assert.deepEqual(presentation.activity.map(item => item.id), ['progress', 'command']);
   assert.equal(presentation.collapseActivity, true);
   assert.equal(turnPresentation(turn(items, 'inProgress')).assistant, null, 'ongoing tool activity keeps the response in the work stream');
 });
@@ -75,9 +75,57 @@ test('tool summaries distinguish running groups and failures without losing indi
   const presentation = turnPresentation(turn(items, 'inProgress'));
   assert.equal(presentation.units.length, 1);
   assert.deepEqual(presentation.units[0].items, items);
-  assert.equal(toolGroupLabel(items, true), '正在执行命令 · 有失败');
-  assert.equal(toolGroupLabel(items, false), '已执行 2 个命令、调用 1 次工具 · 有失败');
-  assert.equal(toolGroupLabel(items.slice(0, 1), true), null);
+  assert.equal(presentation.units[0].state.kind, 'active');
+  assert.equal(toolGroupLabel(items, presentation.units[0].state.item), '正在执行命令 · 有失败');
+  assert.equal(toolGroupLabel(items), '执行 2 个命令、调用 1 次工具 · 有失败');
+  assert.equal(toolGroupLabel(items.slice(0, 1)), '已执行 1 个命令');
+});
+
+test('reasoning feeds the current heading without splitting tools or adding a second thinking status', () => {
+  const first = { id: 'one', type: 'commandExecution', status: 'completed' };
+  const thought = { id: 'thought', type: 'reasoning', summary: ['**核对页面**'] };
+  const second = { id: 'two', type: 'mcpToolCall', status: 'completed' };
+  const state = turn([first, thought, second], 'inProgress');
+  const presentation = turnPresentation(state);
+  assert.equal(presentation.units.length, 1);
+  assert.deepEqual(presentation.units[0].items, [first, second]);
+  assert.equal(presentation.units[0].state.kind, 'thinking');
+  assert.equal(presentation.showThinking, false);
+  assert.deepEqual(presentation.reasoning, [thought]);
+  const progress = message('progress'); state.order.push(progress.id); state.items.set(progress.id, progress);
+  const after = turnPresentation(state);
+  assert.equal(after.units[0].state.kind, 'summary', 'a following standalone message closes the earlier group');
+  assert.equal(after.showThinking, true);
+});
+
+test('only the latest open group animates; blocking, final output and turn completion end the running header', () => {
+  const item = { id: 'tool', type: 'commandExecution', status: 'inProgress' };
+  const state = turn([item], 'inProgress');
+  assert.equal(turnPresentation(state).units[0].state.kind, 'active');
+  assert.equal(turnPresentation(state, true).units[0].state.kind, 'summary');
+  assert.equal(toolGroupLabel(turnPresentation(state, true).units[0].items), '执行 1 个命令');
+  assert.equal(turnPresentation(state, true).showThinking, false);
+  const answer = { ...message('answer', 'final_answer'), _complete: false };
+  state.order.push(answer.id); state.items.set(answer.id, answer);
+  assert.equal(turnPresentation(state).units[0].state.kind, 'summary');
+  for (const status of ['completed', 'interrupted', 'failed']) {
+    state.status = status;
+    const stopped = turnPresentation(state);
+    assert.equal(stopped.units[0].state.kind, 'summary', status);
+    assert.equal(stopped.showThinking, false, status);
+  }
+});
+
+test('exploration retains the latest read/search label between calls, with unfinished exploration taking precedence', () => {
+  const read = { id: 'read', type: 'commandExecution', status: 'inProgress', commandActions: [{ type: 'read', name: 'page.mjs' }] };
+  const search = { id: 'search', type: 'commandExecution', status: 'completed', commandActions: [{ type: 'search', query: 'render' }] };
+  const state = turn([read, search, { id: 'thought', type: 'reasoning' }], 'inProgress');
+  assert.equal(turnPresentation(state).units[0].state.item, read);
+  read.status = 'completed';
+  const group = turnPresentation(state).units[0];
+  assert.equal(group.state.item, search);
+  assert.equal(toolGroupLabel(group.items, group.state.item), '正在搜索 render');
+  assert.equal(turnPresentation(state).showThinking, false);
 });
 
 test('native compound actions summarize reads, searches and listings instead of counting their shells', () => {
@@ -93,7 +141,7 @@ test('native compound actions summarize reads, searches and listings instead of 
       { type: 'unknown', command: 'node --test test/*.test.mjs' },
     ] },
   ];
-  assert.equal(toolGroupLabel(items, false), '已读取 2 个文件、搜索 1 次、列出 1 个目录、执行 1 个命令');
+  assert.equal(toolGroupLabel(items), '已读取 2 个文件、搜索 1 次、列出 1 个目录、执行 1 个命令');
   assert.equal(commandActivityLabel(items[0], false), '已读取 app.mjs、已搜索 renderTurn（public）、已列出 test');
   assert.equal(items[0].commandActions.length, 3, 'rendering preserves native actions');
 });

@@ -33,10 +33,10 @@ export function turnPresentation(turn, blocked = false) {
   const plans = items.slice(opening).filter(item => item.type === 'plan');
   const post = assistant ? items.slice(assistantIndex + 1).filter(item => item.type === 'userMessage') : [];
   const separate = new Set([...users, ...plans, ...post, assistant]);
-  const activity = items.filter(item => !separate.has(item));
+  const reasoning = items.filter(item => item.type === 'reasoning');
+  const activity = items.filter(item => !separate.has(item) && item.type !== 'reasoning');
   const pendingTools = running && activity.some(item => toolTypes.has(item.type) && !complete(item));
   const last = items.findLast(item => !['userMessage', 'hookPrompt', 'steeringUserMessage', 'steered'].includes(item.type));
-  const reasoningId = running && last?.type === 'reasoning' && !complete(last) ? last.id : null;
   const finalStarted = assistant != null && (assistant.phase === 'final_answer'
     || terminalStatuses.has(turn.status) && assistant.phase !== 'commentary') && Boolean(itemText(assistant).trim() || complete(assistant));
   const copyIds = new Set(items.filter(item => item.type === 'agentMessage' && independentMessage(item) && complete(item)).map(item => item.id));
@@ -50,22 +50,40 @@ export function turnPresentation(turn, blocked = false) {
       else units.push({ kind: 'tools', key: item.id, items: [item] });
     } else units.push({ kind: 'item', key: item.id, items: [item] });
   }
-  return { users, plans, activity, units, assistant, post, copyIds, reasoningId,
+  let latest = units.at(-1);
+  // A trailing assistant message is displayed after the activity section.
+  if (assistant && itemText(assistant).trim() && assistantIndex > items.indexOf(latest?.items.at(-1))) latest = null;
+  const headerRunning = running && !blocked && !finalStarted
+    && !(normalMessage(last) && !complete(last) && itemText(last).trim());
+  for (const unit of units) {
+    if (unit.kind !== 'tools') continue;
+    unit.state = { kind: 'summary' };
+    if (unit !== latest || !headerRunning) continue;
+    // Exploration keeps its current read/search/list label between calls.
+    // Ordinary completed tools hand the same header over to thinking.
+    let active = null;
+    for (let index = unit.items.length - 1; index >= 0; index--) {
+      const item = unit.items[index];
+      if (item.type !== 'commandExecution' || !['read', 'search', 'listFiles'].includes(commandActions(item).at(-1).type)) break;
+      active ??= item;
+      if (!complete(item)) { active = item; break; }
+    }
+    active ??= unit.items.findLast(item => !complete(item) && !['interrupted', 'declined'].includes(item.status));
+    unit.state = active ? { kind: 'active', item: active } : { kind: 'thinking' };
+  }
+  return { users, plans, activity, units, assistant, post, copyIds, reasoning,
     collapseActivity: finalStarted && turn.status !== 'interrupted' && !pendingTools,
-    showThinking: running && !blocked && !pendingTools && !reasoningId && !finalStarted
-      && !(normalMessage(last) && !complete(last) && itemText(last).trim()),
+    showThinking: headerRunning && !pendingTools && latest?.kind !== 'tools',
   };
 }
 
-export function toolGroupLabel(items, running) {
-  if (items.length === 1) return null;
+export function toolGroupLabel(items, activeItem = null) {
   const failed = items.some(item => item.status === 'failed' || item.success === false || item.exitCode > 0);
-  const pending = running && items.findLast(item => !complete(item) && !['interrupted', 'declined'].includes(item.status));
-  if (pending) {
-    const label = pending.type === 'commandExecution' ? commandActivityLabel(pending, true)
-      : pending.type === 'webSearch' ? `正在搜索网页${pending.query ? ` ${pending.query}` : ''}`
-      : pending.type === 'fileChange' ? '正在修改文件'
-      : `正在调用 ${pending.tool || pending.name || pending.server || '工具'}`;
+  if (activeItem) {
+    const label = activeItem.type === 'commandExecution' ? commandLabel(activeItem, '正在')
+      : activeItem.type === 'webSearch' ? `正在搜索网页${activeItem.query ? ` ${activeItem.query}` : ''}`
+      : activeItem.type === 'fileChange' ? '正在修改文件'
+      : `正在调用 ${activeItem.tool || activeItem.name || activeItem.server || '工具'}`;
     return `${label}${failed ? ' · 有失败' : ''}`;
   }
   const counts = new Map();
@@ -89,7 +107,7 @@ export function toolGroupLabel(items, running) {
     const [verb, unit] = names[type];
     return `${verb} ${count} ${unit}`;
   });
-  return `已${parts.join('、')}${failed ? ' · 有失败' : ''}`;
+  return `${items.every(complete) ? '已' : ''}${parts.join('、')}${failed ? ' · 有失败' : ''}`;
 }
 
 // The app-server supplies the parsed actions, including compound commands.
@@ -115,6 +133,10 @@ export function commandActivityLabel(item, running) {
   const pending = running && !complete(item) && item.status !== 'interrupted' && item.status !== 'declined';
   const stopped = item.status === 'interrupted' || !running && !complete(item);
   const prefix = item.status === 'declined' ? '已拒绝' : stopped ? '已停止' : pending ? '正在' : '已';
+  return commandLabel(item, prefix);
+}
+
+function commandLabel(item, prefix) {
   return commandActions(item).map(action => {
     const path = action.path || '';
     if (action.type === 'read') return `${prefix}读取 ${action.name || path.split('/').at(-1) || '文件'}`;

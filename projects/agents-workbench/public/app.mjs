@@ -27,7 +27,7 @@ import { createGoalControl } from './task-goal.mjs';
 import { createModelPicker, effortLabel, requiresUltraConfirmation } from './model-picker.mjs';
 import { createPermissionPicker } from './permission-picker.mjs';
 import { followVisualViewport, isMobileLayout, mobileQuery } from './viewport.mjs';
-import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
+import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
 const $ = id => document.getElementById(id);
 followVisualViewport();
@@ -903,76 +903,26 @@ function renderActivityContent(view, item, turnId) {
   if (!content.children.length) content.append(node('p', 'tool-meta', item._complete ? '活动已完成' : '等待结果…'));
 }
 
-function reasoningText(item) {
-  const summary = reasoningSummary(item).filter(part => part.trim());
-  if (summary.length > 1 && !summary[0].startsWith('**')) return [`**${summary[0]}**`, ...summary.slice(1)].join('\n\n');
-  return summary.join('\n\n');
-}
-
-function reasoningBody(text, running) {
-  text = text.trimStart();
-  if (text.startsWith('**')) {
-    const title = /^\*\*([^\n]*?)\*\*\s*/.exec(text);
-    if (title) return text.slice(title[0].length);
-    if (running) return '';
+function thinkingHeading(items) {
+  const plain = tokens => tokens.map(token => token.type === 'html' ? ''
+    : token.items ? plain(token.items) : token.tokens ? plain(token.tokens) : token.text || '').join('');
+  for (let index = items.length - 1; index >= 0; index--) {
+    const lines = itemText(items[index]).trimEnd().split(/\r?\n/);
+    for (let line = lines.length - 1; line >= 0; line--) {
+      let text = lines[line].trim();
+      while (text.startsWith('<!--')) {
+        const end = text.indexOf('-->');
+        text = end < 0 ? '' : text.slice(end + 3).trimStart();
+      }
+      if (!text || '<!--'.startsWith(text)) continue;
+      const heading = plain(marked.lexer(text)).trim();
+      if (heading) return heading;
+    }
   }
-  if (!running) {
-    const first = marked.lexer(text).find(token => token.type !== 'space');
-    if (first && (first.type === 'heading' && first.depth <= 3
-      || first.type === 'paragraph' && first.tokens?.length === 1 && first.tokens[0].type === 'strong')) return text.slice(first.raw.length).trimStart();
-  }
-  return text;
-}
-
-function renderReasoning(view, item, running) {
-  const text = reasoningText(item), body = reasoningBody(text, running);
-  if (running && !view.wasRunning) view.startedAt = Date.now();
-  if (!running && view.wasRunning) {
-    view.elapsed = Date.now() - view.startedAt;
-    view.expanded = false;
-  }
-  view.wasRunning = running;
-  view.element.hidden = !running && !text.trim();
-  view.element.classList.toggle('is-running', running);
-  view.title.textContent = running ? '思考中' : view.elapsed >= 1000 ? `已思考 ${Math.round(view.elapsed / 1000)} 秒` : '已思考';
-  view.highlight.textContent = view.title.textContent;
-  view.header.disabled = running || !body.trim();
-  if (running || !body.trim()) view.header.removeAttribute('aria-expanded');
-  else view.header.setAttribute('aria-expanded', String(view.expanded));
-  view.content.hidden = !body.trim();
-  showReasoningBody(view, Boolean(body.trim()) && (running || view.expanded));
-  markdown(view.content, body);
-  if (running && body.trim()) view.content.scrollTop = view.content.scrollHeight;
-}
-
-function showReasoningBody(view, visible) {
-  view.body.classList.toggle('is-visible', visible);
-  view.body.setAttribute('aria-hidden', String(!visible));
-  if (visible) view.body.removeAttribute('inert');
-  else view.body.setAttribute('inert', '');
+  return '思考中';
 }
 
 function makeItemView(item, turnId) {
-  if (item.type === 'reasoning') {
-    const element = node('div', 'reasoning'); element.dataset.itemId = item.id;
-    const header = node('button', 'reasoning-header'); header.type = 'button';
-    const title = node('span', 'reasoning-title'), content = node('div', 'reasoning-content message-content');
-    const label = node('span', 'reasoning-label'), shimmer = node('span', 'reasoning-shimmer'), highlight = node('span', 'reasoning-highlight');
-    shimmer.setAttribute('aria-hidden', 'true'); shimmer.append(highlight); label.append(title, shimmer);
-    const body = node('div', 'reasoning-body'), clip = node('div', 'reasoning-clip');
-    body.id = `reasoning-${turnId}-${item.id}`;
-    header.setAttribute('aria-controls', body.id);
-    body.append(clip); clip.append(content);
-    header.append(label); element.append(header, body);
-    const view = { element, header, title, highlight, body, content, type: item.type, revision: -1, expanded: false, wasRunning: false };
-    header.addEventListener('click', () => {
-      if (header.disabled) return;
-      holdConversationViewport();
-      view.expanded = !view.expanded; header.setAttribute('aria-expanded', String(view.expanded));
-      showReasoningBody(view, view.expanded);
-    });
-    return view;
-  }
   if (item.type === 'userMessage') {
     const element = node('article', 'message user');
     const content = node('div', 'message-user-content');
@@ -1032,9 +982,9 @@ function renderTurn(turn, view) {
   const blocked = Boolean(state?.requests.size || state?.thread?.status?.activeFlags?.some(flag => ['waitingOnApproval', 'waitingOnUserInput'].includes(flag)));
   if (view.revision === turn.revision && view.blocked === blocked) return;
   const presentation = turnPresentation(turn, blocked);
-  const reasoningCurrent = presentation.reasoningId;
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
-  const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])];
+  const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])]
+    .filter(id => turn.items.get(id)?.type !== 'reasoning');
   const visible = new Set(itemIds);
   for (const [id, itemView] of view.items) {
     if (!visible.has(id)) { itemView.element.remove(); view.items.delete(id); }
@@ -1064,13 +1014,11 @@ function renderTurn(turn, view) {
       itemView.actions.element.hidden = !itemView.actions.hasText && itemView.more.hidden;
     }
     if (item.type === 'userMessage') messageEditor?.updateItem(itemView, item, turn.id, state?.id);
-    if (itemView.revision === item.revision && itemView.turnStatus === turn.status
-      && (item.type !== 'reasoning' || itemView.wasRunning === (item.id === reasoningCurrent && !item._complete))) continue;
+    if (itemView.revision === item.revision && itemView.turnStatus === turn.status) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);
       else itemView.content.textContent = itemText(item);
     }
-    else if (item.type === 'reasoning') renderReasoning(itemView, item, item.id === reasoningCurrent && !item._complete);
     else if (item.type === 'agentMessage' || item.type === 'plan') {
       markdown(itemView.content, itemText(item), undefined, {
         actions: itemView.codeActions,
@@ -1111,6 +1059,13 @@ function placeTurnNodes(parent, elements) {
   for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
 }
 
+function activityStatusLabel(className) {
+  const element = node('span', `reasoning-label ${className}`), label = node('span');
+  const shimmer = node('span', 'reasoning-shimmer'), highlight = node('span', 'reasoning-highlight');
+  shimmer.setAttribute('aria-hidden', 'true'); shimmer.append(highlight); element.append(label, shimmer);
+  return { element, label, highlight };
+}
+
 function renderTurnLayout(turn, view, presentation, visible) {
   if (!view.activity) {
     const element = node('section', 'turn-activity');
@@ -1127,29 +1082,32 @@ function renderTurnLayout(turn, view, presentation, visible) {
     view.toolGroups = new Map();
     view.thinking = node('div', 'reasoning is-running turn-thinking');
     view.thinking.setAttribute('role', 'status');
-    const label = node('span', 'reasoning-label', '思考中');
-    const shimmer = node('span', 'reasoning-shimmer'); shimmer.setAttribute('aria-hidden', 'true');
-    shimmer.append(node('span', 'reasoning-highlight', '思考中')); label.append(shimmer); view.thinking.append(label);
+    view.thinkingStatus = activityStatusLabel('activity-group-label');
+    view.thinking.append(view.thinkingStatus.element);
   }
+  const thinking = thinkingHeading(presentation.reasoning);
   const nodes = items => items.filter(item => visible.has(item.id)).map(item => view.items.get(item.id).element);
   const activeGroups = new Set(), activityNodes = [];
   for (const unit of presentation.units) {
     const items = unit.items.filter(item => visible.has(item.id));
     if (!items.length) continue;
-    const label = unit.kind === 'tools' ? toolGroupLabel(unit.items, isRunning(turn.status)) : null;
-    if (!label) { activityNodes.push(...nodes(items)); continue; }
+    if (unit.kind !== 'tools') { activityNodes.push(...nodes(items)); continue; }
+    const label = unit.state.kind === 'thinking' ? thinking : toolGroupLabel(unit.items, unit.state.item);
     activeGroups.add(unit.key);
     let group = view.toolGroups.get(unit.key);
     if (!group) {
       const element = node('details', 'activity-group');
-      const summary = node('summary'), label = node('span', 'activity-group-label'), body = node('div', 'activity-group-body');
+      const summary = node('summary'), status = activityStatusLabel('activity-group-label'), body = node('div', 'activity-group-body');
       summary.addEventListener('click', holdConversationViewport);
-      summary.append(label);
-      element.append(summary, body); group = { element, summary, label, body }; view.toolGroups.set(unit.key, group);
+      summary.append(status.element);
+      element.append(summary, body); group = { element, summary, label: status.label, highlight: status.highlight, body }; view.toolGroups.set(unit.key, group);
     }
     group.label.textContent = label;
+    group.highlight.textContent = label;
     group.summary.title = label;
-    group.element.classList.toggle('is-running', isRunning(turn.status) && items.some(item => !item._complete && item.status === 'inProgress'));
+    group.summary.setAttribute('aria-label', label);
+    group.element.classList.toggle('is-running', unit.state.kind !== 'summary');
+    group.element.dataset.state = unit.state.kind;
     placeTurnNodes(group.body, nodes(items));
     activityNodes.push(group.element);
   }
@@ -1169,6 +1127,9 @@ function renderTurnLayout(turn, view, presentation, visible) {
   placeTurnNodes(body, activityNodes);
   view.itemHistory.hidden = !view.hasEarlierItems || collapsed;
   view.thinking.hidden = !presentation.showThinking;
+  view.thinkingStatus.label.textContent = thinking;
+  view.thinkingStatus.highlight.textContent = thinking;
+  view.thinking.title = thinking;
   placeTurnNodes(view.element, [view.itemHistory, view.itemLatestButton, ...nodes(presentation.users), element,
     ...nodes(presentation.plans), ...nodes(presentation.assistant ? [presentation.assistant] : []),
     ...nodes(presentation.post), view.thinking, view.result]);
@@ -2519,20 +2480,20 @@ $('conversation-scroll').addEventListener('scroll', () => {
 }, { passive: true });
 $('conversation-scroll').addEventListener('wheel', event => {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || !event.deltaY
-    || Math.abs(event.deltaX) >= Math.abs(event.deltaY) || event.target?.closest?.('.reasoning-content')) return;
+    || Math.abs(event.deltaX) >= Math.abs(event.deltaY) || event.target?.closest?.('.activity-group-body')) return;
   historyAutoBlocked = false;
   autoLoadHistory(event.deltaY < 0 ? 'desc' : 'asc');
 }, { passive: true });
 $('conversation-scroll').addEventListener('keydown', event => {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
-    || event.target?.closest?.('input, textarea, [contenteditable="true"], .reasoning-content')) return;
+    || event.target?.closest?.('input, textarea, [contenteditable="true"], .activity-group-body')) return;
   const direction = ['ArrowUp', 'PageUp', 'Home'].includes(event.key) ? 'desc'
     : ['ArrowDown', 'PageDown', 'End', ' '].includes(event.key) ? 'asc' : null;
   if (direction) { historyAutoBlocked = false; autoLoadHistory(direction); }
 });
 $('conversation-scroll').addEventListener('touchstart', event => { historyTouchY = event.touches[0]?.clientY ?? null; }, { passive: true });
 $('conversation-scroll').addEventListener('touchmove', event => {
-  if (event.defaultPrevented || event.target?.closest?.('.reasoning-content')) return;
+  if (event.defaultPrevented || event.target?.closest?.('.activity-group-body')) return;
   const y = event.touches[0]?.clientY;
   if (historyTouchY == null || y == null || Math.abs(y - historyTouchY) < 8) return;
   const direction = y > historyTouchY ? 'desc' : 'asc'; historyTouchY = y;
