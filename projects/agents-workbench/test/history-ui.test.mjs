@@ -80,7 +80,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   $('file-reference-picker').hidden = true;
   $('skill-mention-picker').hidden = true;
   const context = {
-    defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0, modelPicker: null,
+    defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0, modelPicker: null, permissionPicker: null,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
     readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, skillMentions: null, pluginsPage: null, innerWidth: 1440,

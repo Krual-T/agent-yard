@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { basename, dirname, join, resolve, isAbsolute, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { CodexConnection, RpcError, threadSettings } from './lib/codex.mjs';
 import { appToolCatalog, createHostToolHandler, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
 import { createAppTools } from './lib/app-tools.mjs';
@@ -21,6 +22,7 @@ import { readTaskGoal, readGoalObjective, describeGoalObjective, mutateTaskGoal,
 import { createPastedText, readPastedText, resolvePastedTexts } from './lib/pasted-text.mjs';
 import { createQueueRemovals } from './lib/queue-removals.mjs';
 import { readApps } from './lib/apps.mjs';
+import { publicPermissions, permissionStart } from './lib/permissions.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -37,6 +39,7 @@ const SSE_PENDING_LIMIT = 3 * IMAGE_JSON_LIMIT;
 const interactiveSources = ['cli', 'vscode', 'exec', 'appServer', 'unknown'];
 const supportedRequests = new Set([
   'item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'item/tool/requestUserInput',
+  'item/permissions/requestApproval',
 ]);
 const metadataEvents = new Set(['thread/name/updated', 'thread/archived', 'thread/unarchived', 'thread/readState/changed', 'thread/status/changed']);
 
@@ -340,6 +343,7 @@ export async function createWorkbench({
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
       completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, appsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, steeredMessageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
       threadModelSettingsSupported: true,
+      threadPermissionsSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -557,7 +561,7 @@ export async function createWorkbench({
       if (cursor) cursors.add(cursor);
     } while (cursor);
     const inTree = threadId => completionDescendant(threadId, id, candidate.members);
-    if (!current() || [...operations.values()].some(operation => operation.kind !== 'model' && inTree(operation.threadId)) ||
+    if (!current() || [...operations.values()].some(operation => !['model', 'permissions'].includes(operation.kind) && inTree(operation.threadId)) ||
         [...requests.values()].some(request => inTree(request.params.threadId)) ||
         [...completionRequests.values()].some(inTree) || completionQuiet(lastAgentMessage, terminalStatus)) return;
     publish('workbench/turn-completed', { threadId: id, turnId: candidate.turnId, status: terminalStatus });
@@ -1039,7 +1043,7 @@ export async function createWorkbench({
     if (operations.has(id)) throw error('该会话正在提交操作，请等待回执。', 409);
     const threadId = id.startsWith('request:') ? requests.get(id.slice('request:'.length))?.params.threadId : id;
     const operation = { threadId, kind };
-    if (threadId && kind !== 'model') invalidateCompletion(threadId);
+    if (threadId && !['model', 'permissions'].includes(kind)) invalidateCompletion(threadId);
     operations.set(id, operation);
     try { return await action(); } finally { if (operations.get(id) === operation) operations.delete(id); }
   }
@@ -1242,6 +1246,74 @@ export async function createWorkbench({
       }
       return { settings: settings.get(id) };
     }, 'model');
+  }
+
+  async function permissionChoices(cwd, current = {}) {
+    return connection.permissionCatalog(cwd, { model: current.model, current, projectless: !projects.has(cwd) });
+  }
+
+  async function selectedPermission(cwd, selection, current) {
+    const choices = await permissionChoices(cwd, current);
+    const choice = choices.find(choice => choice.id === selection);
+    if (!choice) throw error('当前目录未列出该权限配置。');
+    if (!choice.allowed) throw error(choice.disabledReason || '该权限配置当前不可用。', 409);
+    return { choice, choices };
+  }
+
+  async function readPermissions(id, refresh = false) {
+    ready();
+    return exclusive(id, async () => {
+      const socket = connection.socket, thread = await writableThread(id);
+      submissionConnection(socket);
+      if (refresh) {
+        const previous = settings.get(id);
+        const result = await connection.request('thread/resume', { threadId: id, excludeTurns: true });
+        submissionConnection(socket);
+        if (settings.get(id) === previous) settings.set(id, threadSettings(result));
+      } else if (!settings.get(id)?.sandboxMode) await resume(id);
+      submissionConnection(socket);
+      const current = { ...threadSettings(thread), ...settings.get(id) };
+      return { settings: current, choices: publicPermissions(await permissionChoices(thread.cwd, current)) };
+    }, 'permissions');
+  }
+
+  async function updatePermissions(id, body) {
+    ready();
+    return exclusive(id, async () => {
+      const socket = connection.socket, thread = await writableThread(id);
+      await resume(id);
+      submissionConnection(socket);
+      const previous = settings.get(id), current = { ...threadSettings(thread), ...previous };
+      const { choice, choices } = await selectedPermission(thread.cwd, body.selection, current);
+      submissionConnection(socket);
+      if (choice.fullAccess && !body.confirmFullAccess) return { requiresConfirmation: 'fullAccess', settings: current };
+      // Native no-op updates may omit the settings notification. Keep a known
+      // profile unchanged without requiring a rollout-backed resume afterward.
+      const { permissions, approvalPolicy, approvalsReviewer } = choice.native;
+      if (permissions && current.permissionProfileId === permissions
+        && (approvalPolicy === undefined || isDeepStrictEqual(current.approvalPolicy, approvalPolicy))
+        && (approvalsReviewer === undefined || current.approvalsReviewer === approvalsReviewer
+          || ['auto_review', 'guardian_subagent'].includes(approvalsReviewer)
+            && ['auto_review', 'guardian_subagent'].includes(current.approvalsReviewer))) {
+        return { settings: current, choices: publicPermissions(choices) };
+      }
+      const receipt = await connection.request('thread/settings/update', { threadId: id, ...choice.native }, { mutating: true });
+      submissionConnection(socket);
+      if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) throw new RpcError('权限设置结果待确认，请重新读取设置后核对。', { uncertain: true });
+      // A profile can change more than its identifier. Use the complete native
+      // settings receipt when the notification was unavailable.
+      if (settings.get(id) === previous) {
+        const result = await connection.request('thread/resume', { threadId: id, excludeTurns: true }).catch(cause => {
+          throw new RpcError('权限已提交，重新读取设置失败：' + cause.message, { uncertain: true });
+        });
+        submissionConnection(socket);
+        if (settings.get(id) === previous) {
+          const updated = threadSettings(result);
+          settings.set(id, updated); publish('thread/settings/updated', { threadId: id, settings: updated });
+        }
+      }
+      return { settings: settings.get(id), choices: publicPermissions(choices) };
+    }, 'permissions');
   }
 
   async function turnMode(id, mode, thread) {
@@ -2038,6 +2110,14 @@ export async function createWorkbench({
 
   function validateAnswer(request, result) {
     if (!supportedRequests.has(request.method)) throw error('工作台暂不支持回答这类请求，请在原客户端处理。', 422);
+    if (request.method === 'item/permissions/requestApproval') {
+      if (!result || Object.keys(result).some(key => !['decision', 'scope'].includes(key))
+        || !['accept', 'decline'].includes(result.decision) || result.scope !== undefined && !['turn', 'session'].includes(result.scope)) {
+        throw error('请选择允许范围或拒绝。');
+      }
+      // Grant exactly the permissions displayed from this native request.
+      return { permissions: result.decision === 'accept' ? request.params.permissions : {}, scope: result.scope || 'turn' };
+    }
     if (request.method === 'item/tool/requestUserInput') {
       const answers = result?.answers;
       if (!answers || typeof answers !== 'object' || Array.isArray(answers)) throw error('回答格式无效。');
@@ -2211,6 +2291,13 @@ export async function createWorkbench({
         const canonical = await directoryPath(url.searchParams.get('cwd') || workspace);
         return json(200, await connection.session(canonical));
       }
+      if (path === '/api/permissions' && method === 'GET') {
+        ready();
+        const canonical = await directoryPath(url.searchParams.get('cwd') || workspace);
+        const model = url.searchParams.get('model');
+        if (model && !connection.models.some(candidate => candidate.id === model)) throw error('当前实例未列出该模型。');
+        return json(200, { choices: publicPermissions(await permissionChoices(canonical, { model })) });
+      }
       if (path === '/api/collaboration-modes' && method === 'GET') return json(200, await collaborationModes());
       if (path === '/api/events' && method === 'GET') {
         response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
@@ -2363,9 +2450,16 @@ export async function createWorkbench({
             throw error('该模型未列出此推理强度。');
           }
         }
+        let permissions = {};
+        if (body.permissionSelection !== undefined) {
+          if (typeof body.permissionSelection !== 'string' || body.confirmFullAccess !== undefined && typeof body.confirmFullAccess !== 'boolean') throw error('权限参数无效。');
+          const { choice } = await selectedPermission(canonical, body.permissionSelection, { model: body.model });
+          if (choice.fullAccess && body.confirmFullAccess !== true) throw error('请先确认使用完全访问。', 409);
+          permissions = permissionStart(choice);
+        }
         const result = await connection.request('thread/start', { cwd: canonical,
           config: { ...appTools.config, ...(body.effort != null ? { model_reasoning_effort: body.effort } : {}) },
-          ...(body.model ? { model: body.model } : {}) }, { mutating: true });
+          ...(body.model ? { model: body.model } : {}), ...permissions }, { mutating: true });
         return json(201, await registerThread(result, { appToolsAvailable: true }));
       }
       const modelMatch = /^\/api\/threads\/([^/]+)\/model$/.exec(path);
@@ -2374,6 +2468,13 @@ export async function createWorkbench({
         if (typeof body.model !== 'string' || !body.model) throw error('请选择模型。');
         if (body.confirmFullAccess !== undefined && typeof body.confirmFullAccess !== 'boolean') throw error('模型确认参数无效。');
         return json(200, await updateModelSettings(modelMatch[1], body));
+      }
+      const permissionsMatch = /^\/api\/threads\/([^/]+)\/permissions$/.exec(path);
+      if (permissionsMatch && method === 'GET') return json(200, await readPermissions(permissionsMatch[1], url.searchParams.get('refresh') === '1'));
+      if (permissionsMatch && method === 'POST') {
+        const body = actionBody(await readJson(request), ['selection', 'confirmFullAccess']);
+        if (typeof body.selection !== 'string' || !body.selection || body.confirmFullAccess !== undefined && typeof body.confirmFullAccess !== 'boolean') throw error('权限参数无效。');
+        return json(200, await updatePermissions(permissionsMatch[1], body));
       }
       const readStateMatch = /^\/api\/threads\/([^/]+)\/read-state$/.exec(path);
       if (readStateMatch && method === 'POST') {

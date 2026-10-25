@@ -23,6 +23,7 @@ import { createQueueEditor } from './queue-editor.mjs';
 import { createMessageEditor } from './message-editor.mjs';
 import { createGoalControl } from './task-goal.mjs';
 import { createModelPicker, effortLabel } from './model-picker.mjs';
+import { createPermissionPicker } from './permission-picker.mjs';
 import { followVisualViewport, isMobileLayout, mobileQuery } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
@@ -99,6 +100,7 @@ let messageEditor = null;
 let queueEditor = null;
 let goalControl = null;
 let modelPicker = null;
+let permissionPicker = null;
 // Keep the live tail authoritative while a separate, continuous history window
 // is displayed. A distant turn must never be prepended across an unread gap.
 let historyView = null;
@@ -466,6 +468,7 @@ function updateControls() {
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true) || Boolean(pastedTexts?.pending() || pastedTexts?.hasFiles() && status.pastedTextSupported !== true)
     || Boolean(selectedTexts?.hasFiles() && status.selectedTextSupported !== true)
     || (resume ? status.resumeSupported !== true : emptyComposer());
+  if (permissionPicker?.pending(draftId())) $('send').disabled = true;
   $('send').classList.toggle('steer', Boolean(active));
   $('send').type = resume ? 'button' : 'submit';
   $('send').setAttribute('aria-label', resume ? '继续任务' : active ? '补充当前任务要求' : '发送消息');
@@ -511,8 +514,11 @@ function updateControls() {
   $('model-trigger').disabled = busy || loading || !status.connected || !streamConnected || !configured || !status.models?.length
     || Boolean(selectedId && (status.threadModelSettingsSupported !== true || state?.thread?.archived));
   $('model-trigger').title = selectedId && status.threadModelSettingsSupported !== true ? '更新工作台服务后可更改已有对话的模型' : '选择模型与思考力度';
+  if (permissionPicker?.pending(draftId())) $('model-trigger').disabled = true;
   modelPicker?.refresh();
-  $('session-permissions').textContent = permissionText(selectedId ? state?.thread : newSession?.config);
+  $('session-permissions').textContent = permissionText(effectivePermissions());
+  $('session-permissions').title = status.threadPermissionsSupported === true ? permissionText(effectivePermissions()) : '更新工作台服务后可选择权限';
+  permissionPicker?.refresh();
   $('session-config-error').hidden = Boolean(selectedId) || !newSession?.error;
   $('session-error-text').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。请重试后发送。` : '';
   $('session-retry').disabled = busy;
@@ -554,11 +560,17 @@ function permissionText(config) {
   return [sandbox, approval || '审批继承配置'].filter(Boolean).join(' · ');
 }
 
+function effectivePermissions() {
+  return selectedId ? state?.thread : newSession?.permissionSettings || newSession?.config;
+}
+
 function sessionOverrides() {
   if (!sessionReady()) throw new Error('目录配置尚未就绪');
   return {
     ...(newSession.model && newSession.model !== newSession.config.model ? { model: newSession.model } : {}),
     ...(newSession.effort && newSession.effort !== newSession.config.reasoningEffort ? { effort: newSession.effort } : {}),
+    ...(newSession.permissionSelection ? { permissionSelection: newSession.permissionSelection,
+      ...(newSession.confirmPermission ? { confirmFullAccess: true } : {}) } : {}),
   };
 }
 
@@ -1249,6 +1261,7 @@ async function selectThread(id, { preserveView = false } = {}) {
   sessionController?.abort();
   newSession = null;
   modelPicker?.close();
+  permissionPicker?.close();
   stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
@@ -1284,6 +1297,7 @@ function selectProject(path, { preserveView = false } = {}) {
   if (!preserveView) closeManagementViews();
   if (!selectedId && selectedProject === path) { menu(false); return newSession?.cwd === path ? undefined : loadSessionConfig(path); }
   modelPicker?.close();
+  permissionPicker?.close();
   stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
@@ -1693,6 +1707,42 @@ async function reloadModelSettings(value) {
   if (state === target) updateControls();
 }
 
+async function loadPermissionSettings(value, { refresh = false } = {}) {
+  if (!value.threadId) {
+    if (newSession !== value.session || !sessionReady()) throw new Error('新对话已变化，请重新打开权限菜单。');
+    return api(`/api/permissions?${new URLSearchParams({ cwd: newSession.cwd, model: newSession.model || '' })}`);
+  }
+  const target = state, revision = target?.settingsRevision, generation = notifications?.generation();
+  const result = await api(`/api/threads/${encodeURIComponent(value.threadId)}/permissions${refresh ? '?refresh=1' : ''}`);
+  if (generation !== notifications?.generation()) throw new Error('连接已变化，请重新读取权限。');
+  if (target?.id === value.threadId && target.settingsRevision === revision) Object.assign(target.thread ||= { id: value.threadId }, result.settings);
+  if (state === target) updateControls();
+  return result;
+}
+
+async function savePermissionSettings(value) {
+  if (!value.threadId) {
+    if (newSession !== value.session || !sessionReady()) throw new Error('新对话已变化，请重新选择权限。');
+    newSession.permissionSelection = value.choice.id;
+    newSession.confirmPermission = value.confirmFullAccess;
+    newSession.permissionSettings = value.choice.id === 'config' ? newSession.config : {
+      permissionProfileId: value.choice.permissionProfileId, sandboxMode: value.choice.sandboxMode,
+      approvalPolicy: value.choice.approvalPolicy, approvalsReviewer: value.choice.approvalsReviewer,
+    };
+    updateControls(); return;
+  }
+  const target = state, revision = target?.settingsRevision, generation = notifications?.generation();
+  const result = await api(`/api/threads/${encodeURIComponent(value.threadId)}/permissions`, { body: {
+    selection: value.choice.id, ...(value.confirmFullAccess ? { confirmFullAccess: true } : {}),
+  } });
+  if (target?.id === value.threadId && generation === notifications?.generation() && target.settingsRevision === revision) {
+    Object.assign(target.thread ||= { id: value.threadId }, result.settings);
+  }
+  if (state?.id === value.threadId && state !== target) await loadPermissionSettings(value, { refresh: true });
+  if (state === target) updateControls();
+  return result;
+}
+
 async function createThread(cwd = selectedProject || defaultCwd, settings = sessionOverrides(), { carryDraft = false } = {}) {
   const sourceVersion = selectionVersion;
   const sourceId = selectedId;
@@ -1735,6 +1785,7 @@ async function send(event) {
   event.preventDefault();
   if (!$('file-reference-picker').hidden || !$('skill-mention-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
+  if (permissionPicker?.pending(draftId())) return;
   if (modelPicker?.pending(draftId()) || interruptions.has(selectedId) || goalControl?.pending(selectedId) || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
@@ -2019,6 +2070,18 @@ async function resumeTask(queuedItem) {
 
 function addRequestText(parent, tag, className, text) { if (text) parent.append(node(tag, className, text)); }
 
+function permissionRequestText(permissions = {}) {
+  const lines = [];
+  if (permissions.network) lines.push(permissions.network.enabled === false ? '网络访问：关闭' : '网络访问');
+  const files = permissions.fileSystem;
+  const pathText = path => path?.type === 'path' ? path.path : path?.type === 'glob_pattern' ? path.pattern
+    : path?.type === 'special' ? ({ root: '/', minimal: '最小系统目录', project_roots: '项目目录', tmpdir: '系统临时目录', slash_tmp: '/tmp', unknown: path.value.path })[path.value.kind]
+      + (path.value.subpath ? '/' + path.value.subpath : '') : JSON.stringify(path);
+  for (const entry of files?.entries || []) lines.push(`${({ read: '读取', write: '写入', deny: '禁止' })[entry.access] || entry.access}：${pathText(entry.path)}`);
+  for (const access of ['read', 'write']) for (const path of files?.[access] || []) lines.push(`${access === 'read' ? '读取' : '写入'}：${path}`);
+  return lines.join('\n');
+}
+
 function buildRequest(request) {
   const form = node('form', 'request');
   form.dataset.requestId = String(request.id);
@@ -2026,7 +2089,9 @@ function buildRequest(request) {
   const isInput = request.method === 'item/tool/requestUserInput' || request.method === 'tool/requestUserInput';
   const isCommand = request.method === 'item/commandExecution/requestApproval';
   const isFile = request.method === 'item/fileChange/requestApproval';
-  form.append(node('h2', '', isInput ? '需要你补充' : isCommand ? '允许执行这个命令？' : isFile ? '允许修改这些文件？' : '暂未支持的请求'));
+  const isPermission = request.method === 'item/permissions/requestApproval';
+  form.classList.toggle('request-permissions', isPermission);
+  form.append(node('h2', '', isInput ? '需要你补充' : isCommand ? '允许执行这个命令？' : isFile ? '允许修改这些文件？' : isPermission ? '允许这些额外权限？' : '暂未支持的请求'));
   const error = node('p', 'request-error');
   error.setAttribute('role', 'alert');
   if (isInput) {
@@ -2058,6 +2123,11 @@ function buildRequest(request) {
       }
       form.append(fieldset);
     });
+  } else if (isPermission) {
+    addRequestText(form, 'p', '', params.reason);
+    addRequestText(form, 'pre', '', permissionRequestText(params.permissions));
+    addRequestText(form, 'p', 'tool-meta', params.cwd);
+    const details = node('details'); details.append(node('summary', '', '权限详情'), node('pre', '', JSON.stringify(params.permissions, null, 2))); form.append(details);
   } else if (isCommand || isFile) {
     addRequestText(form, 'p', '', params.reason);
     addRequestText(form, 'pre', '', params.command);
@@ -2074,6 +2144,11 @@ function buildRequest(request) {
     const decline = node('button', 'button', '拒绝'); decline.type = 'button'; decline.addEventListener('click', () => answerRequest(request, { decision: 'decline' }, form, error));
     const accept = node('button', 'button dark', '允许这次'); accept.type = 'button'; accept.addEventListener('click', () => answerRequest(request, { decision: 'accept' }, form, error));
     actions.append(decline, accept);
+  } else if (isPermission) {
+    for (const [label, decision, scope] of [['拒绝', 'decline', 'turn'], ['允许本轮', 'accept', 'turn'], ['允许本对话', 'accept', 'session']]) {
+      const button = node('button', decision === 'accept' ? 'button dark' : 'button', label); button.type = 'button';
+      button.addEventListener('click', () => answerRequest(request, { decision, scope }, form, error)); actions.append(button);
+    }
   } else if (isInput) {
     const submit = node('button', 'button dark', '发送回答'); submit.type = 'submit'; actions.append(submit);
   }
@@ -2392,13 +2467,26 @@ function updateThreadMetadata(thread) {
 
 modelPicker = createModelPicker({
   $, save: saveModelSettings, reload: reloadModelSettings, onChange: updateControls,
-  onOpen: () => { clearStopConfirmation(); fileReferences?.close(); skillMentions?.close(); }, onError: showNotice,
+  onOpen: () => { clearStopConfirmation(); permissionPicker?.close(); fileReferences?.close(); skillMentions?.close(); }, onError: showNotice,
   context: () => ({ key: draftId(), threadId: selectedId, model: selectedId ? state?.thread?.model : newSession?.model,
     effort: selectedId ? state?.thread?.reasoningEffort : newSession?.effort,
-    fullAccess: (selectedId ? state?.thread?.sandboxMode : newSession?.config?.sandboxMode) === 'danger-full-access',
+    fullAccess: effectivePermissions()?.sandboxMode === 'danger-full-access',
     models: status.models || [], connected: status.connected && streamConnected,
-    enabled: status.connected && streamConnected && !busy && !loading && !managementViewOpen()
+    enabled: status.connected && streamConnected && !busy && !loading && !permissionPicker?.pending(draftId()) && !managementViewOpen()
       && (selectedId ? status.threadModelSettingsSupported === true && !state?.thread?.archived : sessionReady()) }),
+});
+
+permissionPicker = createPermissionPicker({
+  $, load: loadPermissionSettings, save: savePermissionSettings, onChange: updateControls, onError: showNotice,
+  onOpen: () => { clearStopConfirmation(); modelPicker?.close(); fileReferences?.close(); skillMentions?.close(); },
+  context: () => ({ key: draftId(), threadId: selectedId, session: newSession,
+    model: selectedId ? state?.thread?.model : newSession?.model,
+    settings: effectivePermissions(), selection: selectedId ? null : newSession?.permissionSelection,
+    connected: status.connected && streamConnected,
+    enabled: status.threadPermissionsSupported === true && status.connected && streamConnected && !busy && !loading
+      && !modelPicker?.pending(draftId()) && !managementViewOpen()
+      && (selectedId ? !state?.thread?.archived : sessionReady()),
+  }),
 });
 
 navigation = createNavigation({

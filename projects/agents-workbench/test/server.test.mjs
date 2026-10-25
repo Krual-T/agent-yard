@@ -226,6 +226,165 @@ test('a lost native model receipt can be reconciled by reading and never replays
   assert.equal(h.fake.calls('thread/settings/update').length, 1);
 });
 
+test('permission catalog and a cold thread show native profiles without leaking private configuration', async t => {
+  const h = await fixture(t), thread = await h.create();
+  h.fake.handlers.set('config/read', () => ({ config: { sandbox_mode: 'workspace-write', approval_policy: 'untrusted',
+    mcp_servers: { token: 'PRIVATE_CONFIG' }, sandbox_workspace_write: { writable_roots: ['/private-root'], network_access: true } } }));
+  const catalog = await h.api('/api/permissions?cwd=' + encodeURIComponent(h.workspace));
+  assert.equal(catalog.status, 200);
+  assert.ok(catalog.value.choices.some(choice => choice.id === 'config'));
+  assert.equal(JSON.stringify(catalog.value).includes('PRIVATE_CONFIG'), false);
+  assert.equal(JSON.stringify(catalog.value).includes('/private-root'), false);
+  assert.equal(JSON.stringify(catalog.value).includes('sandboxPolicy'), false);
+  h.fake.threadPermissions.set(thread.id, { approvalPolicy: 'on-request', approvalsReviewer: 'auto_review',
+    activePermissionProfile: { id: ':workspace' }, sandbox: { type: 'workspaceWrite' } });
+  const loaded = await h.api(`/api/threads/${thread.id}/permissions?refresh=1`);
+  assert.equal(loaded.status, 200);
+  assert.equal(loaded.value.settings.permissionProfileId, ':workspace');
+  assert.equal(loaded.value.settings.approvalsReviewer, 'auto_review');
+  assert.equal(loaded.value.choices.find(choice => choice.id === 'guardian').allowed, true);
+  assert.equal(h.fake.calls('thread/settings/update').length, 0);
+});
+
+test('permission changes preserve an active turn, model, effort and plan mode', async t => {
+  const h = await fixture(t), thread = await h.create();
+  h.fake.threads.get(thread.id).status = { type: 'active', activeFlags: [] };
+  h.fake.threadModes.set(thread.id, { mode: 'plan', settings: { model: thread.model, reasoning_effort: 'high' } });
+  const result = await h.api(`/api/threads/${thread.id}/permissions`, { method: 'POST', body: { selection: 'ask' } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.settings.model, thread.model);
+  assert.equal(result.value.settings.reasoningEffort, 'high');
+  assert.equal(result.value.settings.collaborationMode, 'plan');
+  assert.equal(result.value.settings.permissionProfileId, ':workspace');
+  assert.equal(result.value.settings.approvalsReviewer, 'user');
+  assert.equal(result.value.settings.sandboxMode, 'workspace-write');
+  assert.equal(h.fake.threads.get(thread.id).status.type, 'active');
+  assert.equal(h.fake.calls('thread/settings/update').length, 1);
+  for (const method of ['turn/start', 'turn/steer', 'turn/interrupt', 'thread/goal/set', 'config/batchWrite']) assert.equal(h.fake.calls(method).length, 0, method);
+});
+
+test('choosing the current permission profile leaves an empty thread usable without a rollout', async t => {
+  const h = await fixture(t), thread = await h.create({ permissionSelection: 'ask' });
+  h.fake.handlers.set('thread/resume', () => { throw new Error('no rollout found'); });
+  const result = await h.api(`/api/threads/${thread.id}/permissions`, { method: 'POST', body: { selection: 'ask' } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.settings.permissionProfileId, ':workspace');
+  assert.equal(h.fake.calls('thread/settings/update').length, 0);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
+test('full access needs confirmation and permission writes validate scope and allowed choices', async t => {
+  const h = await fixture(t), thread = await h.create({ permissionSelection: 'ask' }), path = `/api/threads/${thread.id}/permissions`;
+  const first = await h.api(path, { method: 'POST', body: { selection: 'full-access' } });
+  assert.equal(first.value.requiresConfirmation, 'fullAccess');
+  assert.equal(h.fake.calls('thread/settings/update').length, 0);
+  assert.equal((await h.api(path, { method: 'POST', body: { selection: 'full-access', confirmFullAccess: true } })).status, 200);
+  for (const body of [null, [], {}, { selection: 'missing' }, { selection: 'guardian' }, { selection: 'ask', sandboxPolicy: {} }, { selection: 'ask', confirmFullAccess: 1 }]) {
+    const rejected = await h.api(path, { method: 'POST', body });
+    assert.ok([400, 409].includes(rejected.status), JSON.stringify(body));
+  }
+  h.fake.handlers.set('configRequirements/read', () => ({ requirements: { allowedPermissionProfiles: { ':read-only': true } } }));
+  assert.equal((await h.api(path, { method: 'POST', body: { selection: 'full-access', confirmFullAccess: true } })).status, 409);
+  h.fake.archived.add(thread.id);
+  assert.equal((await h.api(path, { method: 'POST', body: { selection: 'ask' } })).status, 409);
+  h.fake.threads.set('permission-child', fixtureThread('permission-child', h.workspace, { source: { subAgent: { thread_spawn: { parent_thread_id: thread.id } } } }));
+  assert.equal((await h.api('/api/threads/permission-child/permissions', { method: 'POST', body: { selection: 'ask' } })).status, 404);
+  assert.equal(h.fake.calls('thread/settings/update').length, 1);
+});
+
+test('new threads receive only explicitly selected permissions and fresh restrictions are enforced', async t => {
+  const h = await fixture(t);
+  await h.create();
+  assert.equal(Object.hasOwn(h.fake.calls('thread/start')[0].params, 'permissions'), false);
+  const ask = await h.create({ permissionSelection: 'ask' });
+  assert.equal(ask.permissionProfileId, ':workspace');
+  assert.equal(h.fake.calls('thread/start')[1].params.approvalsReviewer, 'user');
+  assert.equal((await h.api('/api/threads', { method: 'POST', body: { permissionSelection: 'full-access' } })).status, 409);
+  const full = await h.create({ permissionSelection: 'full-access', confirmFullAccess: true });
+  assert.equal(full.sandboxMode, 'danger-full-access');
+  h.fake.handlers.set('permissionProfile/list', () => ({ data: [{ id: ':workspace', allowed: false }], nextCursor: null }));
+  assert.equal((await h.api('/api/threads', { method: 'POST', body: { permissionSelection: 'ask' } })).status, 409);
+  assert.equal(h.fake.calls('thread/start').length, 3);
+});
+
+test('custom permission profiles paginate, retain native descriptions and read back the complete settings', async t => {
+  const h = await fixture(t), thread = await h.create();
+  h.fake.handlers.set('permissionProfile/list', params => params.cursor
+    ? { data: [{ id: 'team', allowed: true, description: '团队权限' }], nextCursor: null }
+    : { data: [{ id: ':workspace', allowed: true }, { id: ':danger-full-access', allowed: true }], nextCursor: 'page-two' });
+  h.fake.handlers.set('thread/settings/update', params => {
+    h.fake.changePermissions(params.threadId, { ...params, approvalPolicy: 'on-request', approvalsReviewer: 'auto_review' }, false);
+    return {};
+  });
+  const result = await h.api(`/api/threads/${thread.id}/permissions`, { method: 'POST', body: { selection: 'profile:team' } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.settings.permissionProfileId, 'team');
+  assert.equal(result.value.settings.approvalsReviewer, 'auto_review');
+  assert.equal(result.value.choices.find(choice => choice.id === 'profile:team').description, '团队权限');
+  assert.deepEqual(h.fake.calls('thread/settings/update')[0].params, { threadId: thread.id, permissions: 'team' });
+  assert.ok(h.fake.calls('permissionProfile/list').some(call => call.params.cursor === 'page-two'));
+});
+
+test('unknown permission results are reconciled through settings readback without repeating the native write', async t => {
+  const h = await fixture(t, { rpcTimeout: 100 }), thread = await h.create();
+  h.fake.handlers.set('thread/settings/update', params => { h.fake.changePermissions(params.threadId, params, false); return NO_REPLY; });
+  const result = await h.api(`/api/threads/${thread.id}/permissions`, { method: 'POST', body: { selection: 'ask' } });
+  assert.equal(result.status, 504);
+  assert.equal(result.value.error.uncertain, true);
+  const checked = await h.api(`/api/threads/${thread.id}/permissions?refresh=1`);
+  assert.equal(checked.status, 200);
+  assert.equal(checked.value.settings.permissionProfileId, ':workspace');
+  assert.equal(checked.value.settings.sandboxMode, 'workspace-write');
+  assert.equal(h.fake.calls('thread/settings/update').length, 1);
+});
+
+test('permission changes use the thread lock and keep newer external settings over a late receipt', async t => {
+  const h = await fixture(t), thread = await h.create(), stream = await h.events();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  h.fake.handlers.set('thread/settings/update', async params => {
+    await gate;
+    h.fake.send({ method: 'thread/settings/updated', params: { threadId: params.threadId, threadSettings: {
+      model: 'external', effort: 'low', approvalPolicy: 'on-request', approvalsReviewer: 'auto_review',
+      activePermissionProfile: { id: 'external-profile' }, sandboxPolicy: { type: 'readOnly' },
+    } } });
+    return {};
+  });
+  const saving = h.api(`/api/threads/${thread.id}/permissions`, { method: 'POST', body: { selection: 'ask' } });
+  await h.fake.waitForCall('thread/settings/update');
+  const send = await h.api(`/api/threads/${thread.id}/turns`, { method: 'POST', body: { text: 'wait' } });
+  assert.equal(send.status, 409);
+  release();
+  const result = await saving;
+  await stream.waitFor(event => event.method === 'thread/settings/updated');
+  assert.equal(result.value.settings.permissionProfileId, 'external-profile');
+  assert.equal(result.value.settings.model, 'external');
+  assert.equal(h.fake.calls('turn/start').length, 0);
+});
+
+test('additional permission requests grant exactly the native request or reject it, with an explicit scope', async t => {
+  const h = await fixture(t), thread = await h.create(), stream = await h.events();
+  const permissions = { network: { enabled: true }, fileSystem: { entries: [
+    { access: 'read', path: { type: 'glob_pattern', pattern: '/docs/**' } },
+    { access: 'write', path: { type: 'path', path: '/docs/report.md' } },
+  ] } };
+  for (const [decision, scope] of [['accept', 'turn'], ['accept', 'session'], ['decline', 'turn']]) {
+    const wire = `permission-${decision}-${scope}`;
+    h.fake.send({ id: wire, method: 'item/permissions/requestApproval', params: {
+      threadId: thread.id, turnId: 'turn', itemId: wire, cwd: h.workspace, permissions, reason: 'Read and update the report', startedAtMs: Date.now(),
+    } });
+    const request = (await stream.waitFor(event => event.method === 'workbench/request' && event.params.params.itemId === wire)).params;
+    assert.equal((await h.api('/api/status')).value.pendingRequests.requests.find(value => value.id === request.id).kind, 'approval');
+    for (const result of [{ decision: 'accept', permissions: { network: { enabled: true } } }, { decision: 'accept', scope: 'all' }, { decision: 'unknown' }]) {
+      assert.equal((await h.api(`/api/requests/${request.id}`, { method: 'POST', body: { result } })).status, 400);
+    }
+    assert.equal((await h.api(`/api/requests/${request.id}`, { method: 'POST', body: { result: { decision, scope } } })).status, 200);
+    const reply = await h.fake.waitFor(message => !message.method && message.id === wire);
+    assert.deepEqual(reply.result, { permissions: decision === 'accept' ? permissions : {}, scope });
+    assert.equal((await h.api(`/api/requests/${request.id}`, { method: 'POST', body: { result: { decision, scope } } })).status, 409);
+  }
+});
+
 function rawHttp(base, path, { method = 'GET', headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
     const request = httpRequest(base + path, { method, headers }, response => {
@@ -2705,6 +2864,19 @@ test('a pending model choice keeps the completion notification for the currently
     const completed = await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
     assert.equal(completed.params.turnId, turn.id);
   } finally { release(); assert.equal((await pending).status, 200); }
+});
+
+test('pending permission changes keep completion notifications for the active turn', async t => {
+  const h = await completionFixture(t), turn = h.start();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  h.fake.handlers.set('thread/settings/update', async params => { await gate; return h.fake.changePermissions(params.threadId, params); });
+  const saving = h.api(`/api/threads/${h.thread.id}/permissions`, { method: 'POST', body: { selection: 'ask' } });
+  await h.fake.waitForCall('thread/settings/update');
+  try {
+    h.finish(turn);
+    assert.equal((await h.stream.waitFor(event => event.method === 'workbench/turn-completed')).params.turnId, turn.id);
+  } finally { release(); assert.equal((await saving).status, 200); }
 });
 
 test('completion notifications skip unresolved local operations and pending root requests without later replay', async t => {
