@@ -134,6 +134,7 @@ function itemFor(turn, id, type = 'agentMessage') {
 function mergeItem(turn, incoming, complete = false) {
   const item = itemFor(turn, incoming.id, incoming.type);
   if (!item) return;
+  complete ||= incoming.completedAtMs != null;
   if (item._complete && !complete) return;
   const { aggregatedOutput, output, ...metadata } = incoming;
   Object.assign(item, metadata);
@@ -226,7 +227,7 @@ export function mergeItemsPage(state, turnId, page, { prepend = false } = {}) {
     const item = entry.item || entry;
     ids.push(item.id);
     if (!turn.items.has(item.id)) {
-      mergeItem(turn, item, !isRunning(turn.status) || Boolean(entry.completedAtMs));
+      mergeItem(turn, item, !isRunning(turn.status) || entry.completedAtMs != null);
       if (isRunning(turn.status)) turn.items.get(item.id)._recovering = true;
     }
   }

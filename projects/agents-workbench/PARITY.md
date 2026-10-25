@@ -35,7 +35,7 @@
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
 
-正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,454项全量测试及桌面、390×844、320×380 Chromium实操通过，见[模型与思考力度](#模型与思考力度)。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,470项全量测试及桌面、390×844、320×380 Chromium实操通过，见[思考完成与恢复](#思考完成与恢复)；正式Node更新后启用完成时间快照。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -427,7 +427,7 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 
 第二十二批按汤少坤的实际反馈调整日常对话：重新设计 favicon，支持 Safari 添加到主屏幕；修正思考过程展示，去掉对话中的常驻“加载更早”按钮；侧栏移除自动“默认目录”，补齐项目整组置顶。
 
-思考按原版分别合并 indexed summary/content，完成快照接管增量，界面只读摘要。运行卡展示去首标题后的正文，最长 140px 并跟随尾部；后续工具或助手输出开始时，之前的思考结束并折叠。完成卡默认折叠，展开同样去首标题并限制 140px，只有标题时无展开入口，没有摘要时隐藏。当前挂载经历运行到完成的卡片显示本次观察用时。
+思考按原版分别合并 indexed summary/content，完成快照接管增量，界面只读摘要。运行卡展示去首标题后的正文，最长140px并跟随尾部；摘要完成、后续工具或助手输出开始或回合结束时收起。完成卡默认折叠，展开同样去首标题并限制140px，只有标题时无展开入口，没有摘要时隐藏。当前挂载经历运行到完成的卡片显示本次观察用时。第五十二批补齐完成事件即时折叠、完成时间恢复、动画与边缘渐隐，见[思考完成与恢复](#思考完成与恢复)。
 
 历史在距离视口800px时预取远端数据，已缓存内容在64px边界切换显示窗口，具体改进见[历史预取与阅读位置](#历史预取与阅读位置)。顶部滚轮、触摸及键盘也可触发；优先读取本轮未加载活动和已缓存的隐藏项，再读取更早回合。短首屏自动补到可滚动范围，同一时间只保留一个加载；没有高度增长时暂停，用户滚动可恢复。快照与补页显式保留阅读锚点，切会话、返回最新和连接变化隔离旧响应。早期窗口支持向下连续阅读，失败停止自动重试并提供按钮；正常阅读没有加载按钮。最新状态和历史窗口继续分别接收和展示数据，每屏最多二十四轮、单轮六十项，长回合仍可“查看本轮最新活动”。
 
@@ -437,7 +437,7 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 
 同批修复“暂未支持的请求”：共享服务只读核实两条为 `codex_app.read_thread` / `list_threads` 的 `item/tool/call`，原生 activeFlags 为空，工作台此前误将内部宿主操作列入人工待办。服务端保留已有标题处理，其余宿主工具交还执行客户端，不创建审批；前端兼容过滤旧服务事件及快照，继续推进请求版本，防止旧快照覆盖真实审批。测试覆盖内部调用与真实审批/提问混合、迟到快照和不重复执行工具。
 
-原版依据为本机 ASAR 的[思考与历史契约](/tmp/agents-reasoning-history-contract-HoO0gq/report.md)及[项目置顶追踪](/tmp/agents-project-pinning-XKVRSl/handoff.md)，第二十二批为普通只读追踪，未新增 REA Evidence。工作台复用原版思考正文和折叠语义、64px 历史边界及整组置顶；第五十一批已用REA重新核实并移植800px预取策略，原版canonical岛屿与多缺口最近边界调度、渐隐/展开动画和resumeState正文门禁仍有差异。手机适配参考 [Apple Web App 配置](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html)和 [WebKit 安全区说明](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。历史采用显式锚点补偿并禁用浏览器滚动锚定，避免双重位移，参照 [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-anchor)。
+原版依据为本机 ASAR 的[思考与历史契约](/tmp/agents-reasoning-history-contract-HoO0gq/report.md)及[项目置顶追踪](/tmp/agents-project-pinning-XKVRSl/handoff.md)，第二十二批为普通只读追踪，未新增 REA Evidence。第五十一批已用REA重新核实并移植800px预取；第五十二批重新追踪思考组件与恢复条件。工作台复用原版摘要、折叠、140px内容上限、300ms动画及滚动渐隐；原版canonical岛屿与多缺口最近边界调度继续保留差异。原版resumeState正文门禁与Web只读恢复的对应关系见[思考完成与恢复](#思考完成与恢复)。手机适配参考 [Apple Web App 配置](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html)和 [WebKit 安全区说明](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。历史采用显式锚点补偿并禁用浏览器滚动锚定，避免双重位移，参照 [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-anchor)。
 
 990 项全量自动测试通过；首次全量中的十二项项目 UI 失败来自 VM 夹具缺少新历史状态，补齐夹具后通过，原始日志保留。内置 Chromium 实操通过思考运行/完成和长正文、项目置顶刷新恢复、四十六轮历史的锚点分页与失败单次重试、八十八项长回合多次越过挂载窗口、短首屏自动补页，以及 320×568 输入、390×380 侧栏/设置/文件和 1440×900 桌面暗色布局。原始观察和最终断言见 [浏览器记录](/tmp/agents-round22-mobile-3E0IJH/browser-checks.json)，全量结果见 [测试日志](/tmp/agents-round22-mobile-3E0IJH/full-tests-with-host-fix.log)。截图接口两次超时，本批无截图视觉签收；真实 Safari/WebKit、主屏幕安装、iPhone 软键盘及横屏触屏仍待真机确认。验收使用 fake Codex，未执行模型或修改真实会话，临时服务和数据已清理，浏览器视口已复原并关闭验收页。本次未更新共享 Node，运行边界见本页“当前运行状态”。
 
@@ -452,6 +452,18 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 1,466项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/full-final.log)及98项历史定向测试通过。[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/browser-checks.md)覆盖桌面、390×844和320×380：桌面、手机及长回合的受控延迟回执均保持原消息和0px偏移，缓存自动显示、失败单次重试、草稿及跨会话迟到页均确认。三张截图已查看，页面error为空；短屏导航与模型按钮高44px，输入框可见，无横向溢出。初轮快速失败发现的问题已修复并补验；长活动首次夹具持住超过30秒RPC时限，显式重试恢复，第二轮受控预取完整通过，原始观察保留。
 
 浏览器仅连接fake native，执行、续接及配置写入均为零，临时服务、目录与页面已回收，视口已复位。本批静态前端已随main的`99493ae4`上线，本机与HTTPS返回的首页和app.mjs均与main逐字节一致；网页、daemon与桌面进程保持。Safari/WebKit、真机触屏、主屏幕、VoiceOver及实际软键盘仍待验收。
+
+## 思考完成与恢复
+
+第五十二批先复现两个错误：收到item/completed后，活动回合最后一项仍被当作运行思考；历史快照丢弃ThreadItemEntry.completedAtMs，刷新活动回合时将已完成摘要再次展开。前后端现保留并消费原生完成时间，包括有效值0，完成事件立即显示“已思考”并折叠；完成后空摘要立即隐藏。生产者未记录完成时间时沿用已有活动推断，后续摘要与迟到增量的保护继续有效。
+
+原版依据为本机26.1013.40934的sites-end-resource-b11586198b69.js：pE（239947–243169）、_E、vE、gE及QT；import分别追至resumeState selector wk、去标题uZa、300ms过渡Cfn和扫光入口aZl，见[源码位置](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/source-spans.json)。[REA静态证据](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/native-evidence-complete.json)为ev_60bf1d9a535ede4dcd30df41755f1e263cfb6813dceb3c9c6596e87db0ce1672，10个原样片段、27,606字节，全部解析成功；片段依赖未完整绑定，语义coverage为unknown。[受控原函数实验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/native-vm.json)执行pE及正文助手，确认四种resume状态的运行正文条件、完成展开独立于resume状态，以及标题去除与未闭合标题隐藏。React hooks、JSX和布局测量受控，未操作原App运行界面。
+
+原版运行正文在resumeState为空或resumed时可见，needs_resume/resuming时暂隐。Web打开历史采用完整只读快照及事件重放后再渲染，不因查看思考调用thread/resume；现有_recovering只用于抑制重复增量。本批修复这个流程中确实丢失的完成信息，保留Web只读恢复方式。
+
+正文补齐300ms cubic-bezier(.19,1,.22,1)展开与淡入，折叠时同时使用aria-hidden和inert。运行标题采用600ms延迟、4秒周期的CSS扫光；原版还按视口与页面可见性调度计时，这部分尚未移植。原版滚动渐隐及扫光节奏由ASAR直接读取核实，未单独纳入上述10个REA片段。支持scroll timeline时按位置渐隐16px边缘，顶端与尾端分别保持可读；其他浏览器保留普通滚动。手机与触屏摘要按钮至少44px。减少动态效果时关闭过渡和扫光，本批仅核对CSS规则，未模拟该系统偏好。Safari26的滚动动画支持见[WebKit说明](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/)，真机效果待验收。
+
+1,470项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/full.log)通过，修复前失败日志保留。[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/browser-checks.md)覆盖1280×720、390×844、320×380，确认即时折叠、展开、滚动首尾渐隐、停止、历史空摘要和刷新已完成思考；切会话保留草稿。17次DOM观察无横向溢出与原始content，页面error日志为空，桌面、手机运行/完成及短屏深色截图已查看。fixture的实时complete事件未写回其历史源，手机切回后的思考状态不作为持久恢复证据；完成时间恢复由独立restored历史及刷新验证。审计确认执行、续接及配置写RPC为零，临时实例、目录与页面已回收，视口复位。新增快照字段需要更新正式Node；Safari/WebKit真机、主屏幕、VoiceOver与软键盘仍待验收。
 
 ## 手机导航焦点
 
