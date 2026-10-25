@@ -37,7 +37,7 @@
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
 
-正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,470项全量测试及桌面、390×844、320×380 Chromium实操通过，见[思考完成与恢复](#思考完成与恢复)；完成时间快照已在正式Node启用。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,478项全量测试及桌面、390×844、320×380 Chromium实操通过，见[会话改名的应用撤销](#会话改名的应用撤销)；第五十二批的思考完成时间快照已在正式Node启用。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -128,7 +128,7 @@
 | 继续 | 中断后继续任务与恢复暂停队列各自的入口、状态和执行语义 | 第二十五批补齐空输入 Resume 与暂停队列 Resume；第三十二批补已有目标的独立暂停/继续，见下文 |
 | 引导 / Steer | 运行中补充要求的入口、按钮文案、发送时机、回执及历史呈现 | 已保存发送方式，补齐明确结束后的重新准备及 active-ID 变化后的单次重定向；覆盖主输入框和排队项，见下文 |
 | 完成后发送 / Follow-up | 原生排队、行内立即补充及本轮结束时的投递行为 | 默认 Queue、全局发送偏好与压缩恢复已补；第二十五批补暂停头和首项 Resume |
-| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、已发开头消息原位编辑及队列拖动；第四十五、四十六批补发送快捷键和短屏布局，第四十七批支持含Steer回合的开头消息编辑及重试成功后的历史同步。队列删除与编辑接入应用Undo/Redo，主输入框文字历史已衔接；已发消息的全局撤销继续补齐 |
+| 消息编辑 | 待发与已发消息分别核实；主输入框取回、撤销、附件和原有草稿、重新发送后的历史变化；队列拖动排序 | 已补齐队列取回/撤销、附件与位置恢复、已发开头消息原位编辑及队列拖动；第四十五、四十六批补发送快捷键和短屏布局，第四十七批支持含Steer回合的开头消息编辑及重试成功后的历史同步。队列删除与编辑接入应用Undo/Redo，主输入框文字历史已衔接；已发编辑沿用原版回退再提交，后续撤销范围按原版入口证据确定，见[会话改名的应用撤销](#会话改名的应用撤销) |
 | “钢琴键”用户消息导航 | 位置和样式、悬停预览、点击跳转、当前可见消息标记、指针和键盘交互；与长历史加载及滚动定位协同 | 第二十一批已验收，包含连续历史窗口、拖动与快捷键，见下文 |
 
 本机包内的 `queued-message-list-73c57013ab0d.js`、`thread-user-message-navigation-rail-437a40862d27.js` 及其 app 适配组件是当前对照来源。队列组件包含中断暂停、Resume、失败恢复、编辑与重排回调；`Submit without interrupting the model` 是排队项 Steer 的提示，运行中调用 turn/steer，空闲时启动该排队项。导航组件通过 `IntersectionObserver` 跟踪可见消息，位置索引、预览、连续历史窗口和键盘定位的链路已核实。原版依据为安装包静态代码及只读协议探针，工作台的实际验收按批次分别记录。
@@ -565,6 +565,22 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 本批需要queueEditHistorySupported，旧服务保留既有显式编辑恢复。前端全局历史保存在页面内存，刷新清空；活动编辑的关联ID与非图片草稿继续沿用原刷新恢复链。输入框的文字与应用撤销已在第四十批衔接；原生条件写、其他应用动作及Safari真机、主屏幕与真实软键盘继续对齐。
 
+## 会话改名的应用撤销
+
+第五十三批复用现有标题接口和应用操作历史，将有原名且名称变化的改名接入Undo/Redo。顶部提示、命令面板、输入框外快捷键及文字历史耗尽后的路由共用原入口；每次确认后重新计时60秒。连续改名逐项恢复，跨对话Undo返回操作发生位置并保留两份草稿。无原名或同名确认仍写入标题，沿用原版的不登记历史规则。
+
+原版为本机26.1013.40934的`webview/assets/app-initial-a68277f60b93.js`：I$o为UTF-16 7879629–7882513、min为2560194–2562740、yh为1622713–1623215、rwt为1617154–1617785，均为end-exclusive；默认kwt=6e4。I$o普通改名分支以`thread-title:local:<conversationId>`串行登记perform/undo/redo，每次`setThreadTitle`要求`requireAcknowledgement:true`并刷新metadata。静态片段及位置见[本批证据目录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round53-undo-LZLIEm)。
+
+REA Evidence为`ev_3032944b42f40073de0c66df5aa343b0a363d989d197f9219f28104b43af5ce0`，四个JS片段、6,563bytes、1,954 AST节点、0解析失败，图中435项未知，覆盖为partial/unknown；[摘要](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round53-undo-LZLIEm/native-summary.json)与完整结果分开保存。另以受控VM执行原样I$o，确认一次登记、perform/undo/redo三次带确认写入、同名与无原名不增加登记，见[native-vm.json](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round53-undo-LZLIEm/native-vm.json)。VM依赖以stub替代，原App界面与真实标题RPC未执行。原版的profile特殊分支未覆盖。
+
+本批同时核实已发编辑min的直接回退再提交链路；选定入口未发现应用Undo登记，因此修正此前把“已发消息全局撤销”列成确定待办的表述。此结论限于所追踪链路，其他入口继续按原版证据决定。命令栈复用现有actionHistory，新增成功动作使旧Redo失效、失败保留旧分支的行为参考[Qt QUndoStack](https://doc.qt.io/qt-6/qundostack.html)。
+
+初次提交先登记pending，明确失败移除动作并保留弹窗与旧Redo。HTTP丢失或不完整回执转unknown，暂禁同一会话重复改名；核对仅GET现有会话快照，标题匹配后启用对应Undo/Redo。再次写入使用原标题接口，运行中仍可改名。历史存当前页面内存，刷新清空；实际标题与原有草稿继续持久保存。没有新增后台API或数据文件。
+
+1,478项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round53-undo-LZLIEm/tests.log)通过，覆盖连续改名、失败分支、pending、防重、未知回执及60秒重新计时。[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round53-undo-LZLIEm/browser-checks.md)覆盖1280×720、390×844、320×380，确认跨对话草稿、命令面板、快捷键、文字优先及改名/置顶/队列混合顺序；21次DOM观察，页面error为空。发现手机改名按钮36px后改为至少44px，输入框高44px、字号16px，短屏完整可操作，无横向溢出；最终四张截图已查看。
+
+隔离审计为23次改名HTTP（一次明确拒绝）、22次原生标题写入、两次队列删除和两次恢复；Undo核对期间新增两次GET、原生写入增量为零。执行、立即补充、续接及配置写均为零，未修改真实会话或请求模型。fixture、数据和页面已回收，视口复位。仅修改静态前端，正式Node继续运行；Safari真机、主屏幕及真实软键盘仍待验收。
+
 ## 输入框文字与应用撤销
 
 第四十批沿用原版composer与应用历史的路由顺序：有文字时先尝试编辑器Undo，耗尽后尝试应用Undo；空白时有应用动作就直接撤销。Redo先尝试文字历史，即使输入框为空，耗尽后才处理应用Redo。主输入框支持Ctrl/⌘+Z、Ctrl/⌘+Shift+Z及Windows/Linux的Ctrl+Y；命令面板和直接操作按钮继续处理应用动作。
@@ -617,7 +633,7 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 1,157 项[全量测试](/tmp/agents-round28-message-edit-5fAkRx/full-tests-release.log)通过。Chromium 实操覆盖桌面取消、完整附件、旧回答移除、主草稿、HTTP 回执丢失、失败刷新/重试、跨会话迟到回执，以及实际 390px/320px。手机首次缩窄后发送按钮被固定输入区覆盖，已补挂载与视口变化后的滚动定位，并避免未变重绘移动表单；修复后首次点击和连续编辑通过。[浏览器记录](/tmp/agents-round28-message-edit-5fAkRx/browser-checks.md)保留发现、过渡帧读数及截图超时；[RPC 审计](/tmp/agents-round28-message-edit-5fAkRx/rpc-audit-final.json)核实 7 次回退、8 次启动，额外启动为同标识明确失败重试。临时服务、数据和页面已回收，未请求真实模型或修改真实会话，共享 Node 未更新。
 
-第二十八批当时仅覆盖有 text 输入的最近独立用户消息；含 Steer 回合的开头消息编辑已由[第四十七批](#含补充回合的消息编辑)补齐。富文本/批注、纯图片无 text 输入及旧历史格式继续使用原生编辑。原版完整权限/附加上下文准备、消息级全局 Undo/Redo 及 Safari/WebKit 真机、主屏幕和软键盘仍待对齐；第二十八批没有截图视觉签收。队列拖动见[对应章节](#队列拖动排序)。
+第二十八批当时仅覆盖有 text 输入的最近独立用户消息；含 Steer 回合的开头消息编辑已由[第四十七批](#含补充回合的消息编辑)补齐。富文本/批注、纯图片无 text 输入及旧历史格式继续使用原生编辑。原版完整权限/附加上下文准备及 Safari/WebKit 真机、主屏幕和软键盘仍待对齐；已发编辑的应用撤销范围由[第五十三批](#会话改名的应用撤销)重新按入口证据界定。第二十八批没有截图视觉签收。队列拖动见[对应章节](#队列拖动排序)。
 
 ## 消息编辑发送规则与短屏布局
 
@@ -657,7 +673,7 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 [Chromium实操](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/browser-checks.md)覆盖桌面、390×844和320×380，确认开头原图及独立草稿保持、旧补充和回答整轮移除、失败后只读正文与同输入重试、无开头Resume没有编辑按钮。短屏textarea高82px，发送按钮高44px且中心命中自身，无横向溢出，最终error日志为空。两组[首轮审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/browser-audit-first.json)及[最终审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/browser-audit-final.json)合计5次回退、7次启动，其中2次为明确拒绝后的重试，没有Steer、interrupt或queue写入。全部使用fake native，未调用真实模型或修改真实用户对话；临时服务、目录及验收页已回收，视口已复位。
 
-代码以5c119839提交、8dfa75f8合入本地main；[正式服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/service-update.json)完成，Node PID183410，新能力已启用。富文本/批注、纯图片无正文、完整权限上下文及消息级全局Undo/Redo继续对齐；Safari真机、真实触屏、主屏幕和实际软键盘仍待验收。
+代码以5c119839提交、8dfa75f8合入本地main；[正式服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round47-steer-edit-Fees7e/service-update.json)完成，Node PID183410，新能力已启用。富文本/批注、纯图片无正文、完整权限上下文继续对齐；已发编辑的应用撤销范围由[第五十三批](#会话改名的应用撤销)重新按入口证据界定。Safari真机、真实触屏、主屏幕和实际软键盘仍待验收。
 
 ## 队列拖动排序
 
