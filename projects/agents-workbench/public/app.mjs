@@ -20,6 +20,8 @@ import { createAgentActivity, agentNames } from './agent-activity.mjs';
 import { createAgentPreview } from './agent-preview.mjs';
 import { createContextCompaction } from './context-compaction.mjs';
 import { reconcileMarkdown } from './markdown-dom.mjs';
+import { createCodeHighlight } from './code-highlighting.mjs';
+import { codeLanguage } from './code-languages.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -306,23 +308,28 @@ function markdown(element, text, fileContext, codeContext) {
       const index = Number(pre.getAttribute(codeAttribute));
       const { token } = codeBlocks[index];
       pre.removeAttribute(codeAttribute);
+      const highlight = codeContext.actions[index].highlight ||= createCodeHighlight();
+      highlight.update(pre.children[0].textContent, token.lang, codeContext.streaming);
+      highlight.paint(pre.children[0]);
       const block = node('div', 'message-code');
       block.setAttribute(codeAttribute, String(index));
       const header = node('div', 'message-code-header');
       // Keep a live copy button in place while reconciling the surrounding block.
-      header.append(node('span', 'message-code-language', token.lang?.split(/\s+/)[0] || ''), codeContext.actions[index].element.cloneNode(true));
+      header.append(node('span', 'message-code-language', codeLanguage(token.lang).label), codeContext.actions[index].element.cloneNode(true));
       pre.replaceWith(block);
       block.append(header, pre);
     }
-    for (const actions of codeContext.actions.splice(codeBlocks.length)) actions.update(null);
+    for (const actions of codeContext.actions.splice(codeBlocks.length)) { actions.update(null); actions.highlight?.dispose(); }
   }
   if (codeContext) {
     reconcileMarkdown(element, fragment);
     for (const block of element.querySelectorAll(`div[${codeAttribute}]`)) {
-      const actions = codeContext.actions[Number(block.getAttribute(codeAttribute))]?.element;
+      const action = codeContext.actions[Number(block.getAttribute(codeAttribute))];
+      const actions = action?.element;
       block.removeAttribute(codeAttribute);
       const header = block.children[0];
       if (actions && header.lastElementChild !== actions) header.lastElementChild.replaceWith(actions);
+      action?.highlight?.bind(block.children[1].children[0]);
     }
   } else element.replaceChildren(fragment);
 }
@@ -930,6 +937,11 @@ function thinkingHeading(items) {
   return '思考中';
 }
 
+function disposeItemView(view) {
+  view.compaction?.dispose();
+  for (const action of view.codeActions || []) { action.update(null); action.highlight?.dispose(); }
+}
+
 function makeItemView(item, turnId, context) {
   const holdViewport = context?.holdViewport || holdConversationViewport;
   if (item.type === 'userMessage') {
@@ -1035,7 +1047,7 @@ function renderTurn(turn, view) {
     });
   const visible = new Set(itemIds);
   for (const [id, itemView] of view.items) {
-    if (!visible.has(id)) { itemView.compaction?.dispose(); itemView.element.remove(); view.items.delete(id); }
+    if (!visible.has(id)) { disposeItemView(itemView); itemView.element.remove(); view.items.delete(id); }
   }
   const partial = turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
   view.hasEarlierItems = Boolean(view.itemStart > 0 || turn.itemNextCursor || partial);
@@ -1050,7 +1062,7 @@ function renderTurn(turn, view) {
   for (const itemId of itemIds) {
     const item = turn.items.get(itemId);
     let itemView = view.items.get(itemId);
-    if (itemView && itemView.type !== item.type) { itemView.compaction?.dispose(); itemView.element.remove(); view.items.delete(itemId); itemView = null; }
+    if (itemView && itemView.type !== item.type) { disposeItemView(itemView); itemView.element.remove(); view.items.delete(itemId); itemView = null; }
     if (!itemView) {
       itemView = makeItemView(item, turn.id, view.context);
       view.items.set(itemId, itemView);
@@ -1232,7 +1244,7 @@ function makeTurnView(id, context) {
   element.append(itemHistory, itemLatestButton, result);
   const view = { element, result, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
     itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1, context };
-  view.dispose = () => { for (const item of view.items.values()) item.compaction?.dispose(); };
+  view.dispose = () => { for (const item of view.items.values()) disposeItemView(item); };
   itemHistoryRetry.addEventListener('click', () => {
     if (context?.earlier) context.earlier(id);
     else { historyAutoBlocked = false; loadEarlierItems(id, view); }

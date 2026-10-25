@@ -11,6 +11,8 @@ import { createCommandActivity } from '../public/command-activity.mjs';
 import { createAgentActivity, agentNames } from '../public/agent-activity.mjs';
 import { createContextCompaction } from '../public/context-compaction.mjs';
 import { reconcileMarkdown } from '../public/markdown-dom.mjs';
+import { createCodeHighlight } from '../public/code-highlighting.mjs';
+import { codeLanguage } from '../public/code-languages.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -108,20 +110,21 @@ class Element {
 }
 
 function harness(t) {
-  const document = { createElement: tag => new Element(tag), createTextNode: text => {
+  const document = { createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment'), createTextNode: text => {
     const node = new Element('#text'); node.textContent = text;
     Object.defineProperty(node, 'data', { get: () => node.textContent, set: value => { node.textContent = value; } });
     node.appendData = value => { node.textContent += value; };
     return node;
   } };
   const originals = ['document', 'navigator'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
-  const writes = [], notices = [], decorations = [], html = [], opened = [];
+  const writes = [], notices = [], decorations = [], html = [], opened = [], highlights = [];
   let writeText = async () => {};
   Object.defineProperty(globalThis, 'document', { value: document, configurable: true });
   Object.defineProperty(globalThis, 'navigator', {
     value: { clipboard: { writeText: text => { writes.push(text); return writeText(text); } } }, configurable: true,
   });
   t.after(() => {
+    for (const highlight of highlights) highlight.dispose();
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else delete globalThis[key];
@@ -129,7 +132,12 @@ function harness(t) {
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
-    marked, document, reconcileMarkdown, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
+    marked, document, reconcileMarkdown, codeLanguage,
+    createCodeHighlight: () => {
+      const highlight = createCodeHighlight({ document, load: async () => ({ loadCodeLanguage: async () => null }) });
+      highlights.push(highlight); return highlight;
+    },
+    createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
     turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, createAgentActivity, createContextCompaction, agentNames, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
@@ -177,7 +185,7 @@ test('code copying uses marked token text, preserving Unicode, body whitespace, 
   assert.equal(element.querySelectorAll('.message-code').length, 3);
   for (const actionsForBlock of actions) await h.click(actionsForBlock);
   assert.deepEqual(h.writes, ['  你好👋\t  \n', '', 'indented']);
-  assert.equal(element.querySelectorAll('.message-code-language')[0].textContent, 'text');
+  assert.equal(element.querySelectorAll('.message-code-language')[0].textContent, 'Plain text');
   assert.equal(h.render('Inline `x()`').actions.length, 0);
 });
 
@@ -253,13 +261,13 @@ test('streaming Markdown retains closed code blocks, their scroll positions and 
 test('an open code fence grows in the same text node and exposes the existing copy button when it closes', async t => {
   const h = harness(t), original = '```js\nconst value = 1;';
   const { element, actions } = h.render(original, { streaming: true });
-  const pre = element.children[0].children[1], code = pre.children[0], text = code.childNodes[0];
+  const pre = element.children[0].children[1], code = pre.children[0], text = code.childNodes[0].childNodes[0];
   h.render(original + '\nconsole.log(value);', { streaming: true, element, actions });
-  assert.equal(element.children[0].children[1], pre); assert.equal(code.childNodes[0], text);
+  assert.equal(element.children[0].children[1], pre); assert.equal(code.childNodes[0].childNodes[0], text);
   assert.equal(code.textContent, 'const value = 1;\nconsole.log(value);\n');
   assert.equal(actions[0].element.hidden, true);
   h.render(original + '\nconsole.log(value);\n```', { streaming: true, element, actions });
-  assert.equal(code.childNodes[0], text); assert.equal(actions[0].element.hidden, false);
+  assert.equal(code.childNodes[0].childNodes[0], text); assert.equal(actions[0].element.hidden, false);
   await h.click(actions[0]); assert.deepEqual(h.writes, ['const value = 1;\nconsole.log(value);']);
   h.render('Replacement without code', { element, actions });
   assert.equal(element.children.length, 0); assert.equal(actions.length, 0);
