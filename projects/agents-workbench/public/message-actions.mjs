@@ -9,7 +9,7 @@ export function messageCopyText(item, turnStatus) {
   }
   if (item.type === 'plan') {
     const text = itemText(item);
-    return (item._complete || turnStatus === 'completed') && text.trim() ? text : null;
+    return (item._complete || ['completed', 'interrupted', 'failed'].includes(turnStatus)) && text.trim() ? text : null;
   }
   const independent = item.delivery === 'async' || item.requestUserInputAsync != null;
   if (item.type !== 'agentMessage' || !['completed', 'interrupted', 'failed'].includes(turnStatus) && !(independent && item._complete)) return null;

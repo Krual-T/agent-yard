@@ -69,8 +69,22 @@
 .message-code .syntax-name { color:var(--syntax-name) }
 .message-code .syntax-error { color:var(--syntax-error) }
 .message-code .syntax-underline { text-decoration:underline }
-.message-plan-header { margin-bottom:9px }
-.message-plan-header .message-label { margin:0 }
+.message-plan-card { max-height:200px; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--surface-muted) }
+.message-plan-header { min-height:40px; padding:2px 12px; gap:8px }
+.message-plan-title { min-width:0; color:var(--muted); font-size:14px; line-height:1.25 }
+.message-plan.is-writing .message-plan-title { color:var(--text) }
+.message-plan-controls { display:flex; align-items:center; gap:2px; flex-shrink:0 }
+.message-plan-open,.message-plan-download { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:6px; border-radius:6px; color:var(--muted) }
+.message-plan-open svg,.message-plan-download svg { width:16px; height:16px }
+.message-plan-open:hover,.message-plan-download:hover { background:var(--hover); color:var(--text) }
+.message-plan-preview { position:relative; max-height:160px; overflow:hidden; mask-image:linear-gradient(to bottom,#000 calc(100% - 4rem),transparent) }
+.message-plan-preview>.message-content { padding:0 12px 12px; margin:0; user-select:none }
+.message-plan-preview-open { position:absolute; inset:0; width:100%; height:100%; padding:0; border-radius:0; cursor:pointer }
+.message-plan-preview:has(.message-plan-preview-open:focus-visible) { outline:2px solid var(--text); outline-offset:-2px; border-radius:4px; mask-image:none }
+.message-plan-open:focus-visible,.message-plan-download:focus-visible { outline:2px solid var(--text); outline-offset:2px }
+.message-plan-footer { padding:0 12px 12px }
+.message-plan-footer .implement-plan { margin-top:8px }
+.message-plan.is-open :is(.message-plan-preview,.message-plan-footer,.message-plan-download,.message-actions) { display:none }
 .message-content.has-text-animation .message-text-segment.is-fading { animation:message-text-fade .15s cubic-bezier(.37,.55,.86,.88) both; animation-delay:var(--fade-delay,0s) }
 .message-content.has-text-animation.has-adaptive-text .message-text-segment.is-fading { animation-duration:.7s }
 @keyframes message-text-fade { from { opacity:0 } to { opacity:1 } }
@@ -87,5 +101,8 @@
   .message.user>.message-actions>.message-copy,.message.agent>.message-actions>.message-copy,.message-more { width:44px; height:44px }
   .message-code-header { min-height:50px }
   .message-code-header .message-copy { width:44px; height:44px }
+  .message-plan-header { min-height:52px; padding-inline:8px }
+  .message-plan-controls :is(.message-copy,.message-plan-open,.message-plan-download) { width:44px; height:44px }
+  .message-plan-footer .implement-plan { min-height:44px }
   .message-edit-actions .button { min-height:44px }
 }
