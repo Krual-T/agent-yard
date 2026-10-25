@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { CodexConnection, RpcError, threadSettings } from './lib/codex.mjs';
+import { DesktopThreads } from './lib/desktop-threads.mjs';
 import { appToolCatalog, createHostToolHandler, hostToolsContext, setThreadTitle } from './lib/host-tools.mjs';
 import { createAppTools } from './lib/app-tools.mjs';
 import { listWorkspaceDirectory, searchWorkspaceFiles, readWorkspaceFile, listWorkspaceChanges, readWorkspaceDiff, resolveWorkspaceFileReferences } from './lib/workspace-files.mjs';
@@ -143,6 +144,8 @@ export async function createWorkbench({
   reconnectDelay = 2_000,
   appToolsAdapterPath = process.env.AGENTS_APP_TOOLS_ADAPTER,
   publicOrigin = process.env.AGENTS_PUBLIC_ORIGIN || '',
+  desktopSocketPath = socketPath === join(codexHome, 'app-server-control', 'app-server-control.sock')
+    ? join(codexHome, 'ipc', 'ipc.sock') : null,
 } = {}) {
   let publicUrl;
   if (publicOrigin) {
@@ -162,6 +165,7 @@ export async function createWorkbench({
   const sidebarPath = join(dataDir, 'sidebar.json');
   workspace = await directoryPath(workspace || homedir());
   const connection = new CodexConnection(socketPath, { timeout: rpcTimeout, cwd: workspace });
+  const desktop = new DesktopThreads(desktopSocketPath, codexHome, { timeout: Math.min(rpcTimeout, 5000) });
   const threads = new Map();
   const discovered = new Map();
   const opened = new Set();
@@ -764,6 +768,13 @@ export async function createWorkbench({
     }
     const result = reply.result;
     if (result.thread?.id !== id || !mainThread(result.thread)) throw error('未找到可用的交互式主会话。', 404);
+    if (result.thread.status?.type === 'notLoaded') {
+      const external = await desktop.read(id);
+      if (external) {
+        result.thread = { ...result.thread, status: external.status };
+        settings.set(id, { ...settings.get(id), ...external.settings });
+      }
+    } else desktop.threads.delete(id);
     const receipt = { readState: result.readState, readStateEventCursor: reply.eventCursor };
     const metadata = remember(result.thread, { version, ...receipt });
     // Read values supersede old start/resume receipts. A live settings event
@@ -1017,6 +1028,13 @@ export async function createWorkbench({
     if (!confirmedArchives.has(id)) await readCurrentThread(id);
     if (cachedThread(id)?.archived) throw error('该会话已归档，请先恢复会话。', 409);
     opened.add(id);
+    if (desktop.get(id)) {
+      const external = await desktop.read(id);
+      if (external) {
+        settings.set(id, { ...settings.get(id), ...external.settings });
+        return { thread: cachedThread(id), ...settings.get(id) };
+      }
+    }
     if (!resumed.has(id)) {
       const entry = { liveUpdates: false };
       const previousSettings = settings.get(id);
@@ -1732,14 +1750,16 @@ export async function createWorkbench({
       if (latest?.id !== continuationTurnId || !canResumeTurn(latest)) throw error('可继续的任务已变化，请刷新会话。', 409);
     }
     const version = metadataVersion;
-    const result = await connection.request('turn/start', { threadId: id, input: content,
+    const params = { threadId: id, input: content,
       ...(collaborationMode ? { collaborationMode } : {}),
       ...(continuationTurnId ? { turnTrigger: 'resume_interrupted_task' } : {}),
       ...(edited ? { turnTrigger: 'edit_user_message' } : {}),
-      ...(resumed.get(id)?.appTools ? {} : {
+      ...(resumed.get(id)?.appTools || desktop.get(id) ? {} : {
         additionalContext: hostToolsContext(id, socketPath, join(appRoot, 'scripts/set-thread-title.mjs')),
       }),
-      ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+      ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) };
+    const result = desktop.get(id) ? await desktop.start(id, params)
+      : await connection.request('turn/start', params, { mutating: true });
     submissionReceipt('turns', result);
     if (continuationTurnId) {
       if (!continuationReceipts.has(id)) continuationReceipts.set(id, new Map());
@@ -1788,8 +1808,9 @@ export async function createWorkbench({
     if (pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
     const socket = connection.socket;
     const steer = async expectedTurnId => {
-      const result = await connection.request('turn/steer', { threadId: id, input: content, expectedTurnId,
-        ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
+      const result = desktop.get(id) ? await desktop.steer(id, content, body.clientUserMessageId, expectedTurnId)
+        : await connection.request('turn/steer', { threadId: id, input: content, expectedTurnId,
+          ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
       return submissionReceipt('steer', result, body.clientUserMessageId, expectedTurnId);
     };
     try {
@@ -1878,7 +1899,8 @@ export async function createWorkbench({
         page.result.data[0]?.status === 'inProgress') observeRunningTurn(id, page.result.data[0].id);
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
       const items = await itemPage(id, turn.id);
-      return { ...turn, items: items.items.map(snapshotItem), itemsNextCursor: items.nextCursor };
+      const external = desktop.get(id)?.turn;
+      return { ...turn, ...(external?.id === turn.id ? external : {}), items: items.items.map(snapshotItem), itemsNextCursor: items.nextCursor };
     }));
     return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
       ...receipt, ...goalState, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
@@ -2813,6 +2835,8 @@ export async function createWorkbench({
             if (action === 'turns') return submitQueuedEdit(id, body, (retained, original) => startTurn(id, editedInput(content, retained, original), body, thread));
             await resume(id);
             if (action === 'steer') return steerInput(id, content, body);
+            if (desktop.get(id) && action === 'stop') return desktop.stop(id);
+            if (desktop.get(id) && action === 'interrupt') return desktop.interrupt(id, body.turnId);
             if (action === 'stop') {
               const socket = connection.socket;
               try { return await stopTask(connection, id, body.turnId); }
@@ -2883,6 +2907,7 @@ export async function createWorkbench({
       queueEdits.clear();
       terminals.dispose();
       connection.close();
+      desktop.close();
       await appTools.close();
       for (const client of clients) client.end();
       await writes.catch(() => {});
