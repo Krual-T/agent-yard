@@ -25,7 +25,7 @@
 
 ## 当前运行状态
 
-第五十批已完成新旧对话共用模型菜单、后续回合模型设置、力度滑条和失败恢复，1,454项全量测试通过。正式Node仍为第四十九批PID224839，本批新增接口等待提交、合入及服务更新；验收见[模型与思考力度](#模型与思考力度)。
+2026-10-25，第五十批从已验收并合入main的`29f47c10`更新正式Node为PID246992，新旧对话共用模型菜单、后续回合模型设置、力度滑条和失败恢复已上线。更新前通过任务工具、原生loaded列表、连接、子进程和待处理请求确认无占用，复用既有restart.lock及原环境。固定数据目录和三个登记文件逐字节保持，daemon PID109775与桌面app-server PID2998的进程生命周期未变化。HTTPS状态、八个模型、原生已读和threadModelSettingsSupported均正常；本机及HTTPS共46个静态响应的MIME正确、内容与main文件逐字节相等，包含新菜单、manifest、favicon和Apple图标。1,454项全量测试及桌面、390×844、320×380 Chromium实操通过，见[模型与思考力度](#模型与思考力度)。
 
 2026-10-25，第四十九批补齐输入框应用候选，从已验收并合入main的`345b7ebb`更新正式Node为PID224839。更新前通过任务工具、原生loaded列表、连接、子进程及待处理请求确认无占用，复用既有restart.lock；原环境、固定数据目录和三个登记文件保持原样，daemon PID109775及桌面app-server PID2998继续运行。HTTPS状态与应用接口均200，appsSupported为true，当前已安装应用为空；本机及HTTPS共18个静态资源响应200，与main文件逐字节相等。1,443项全量测试、289项相关检查及桌面、390×844、320×380 Chromium实操通过，范围与证据见[输入框应用选择](#输入框应用选择)。
 
@@ -33,7 +33,7 @@
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
 
-正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,443项全量测试及桌面、390×844、320×380 Chromium实操通过，见[输入框应用选择](#输入框应用选择)。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,454项全量测试及桌面、390×844、320×380 Chromium实操通过，见[模型与思考力度](#模型与思考力度)。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -109,7 +109,9 @@
 
 [最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/full-final.log)1,454/1,454通过，覆盖plan与权限保持、运行中切换、空回执、通知覆盖、互斥与完成提醒、Ultra冷历史确认、非法参数、归档和子会话、未知结果只读核对及草稿/跨会话迟到结果。Chromium实操完成桌面、390×844、320×380，手机菜单可滚到最后一项，返回当前模型后滚动归零；关闭按钮44×44，页面无横向溢出。最终页面error日志为空，三张最终截图已查看，初轮错误和修正保留在[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/browser-checks.md)。
 
-[隔离审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/browser-audit.json)确认11次模型设置写（含一次明确拒绝后的重试），新草稿各一次thread/start与turn/start；interrupt、turn/settings/update、全局配置写、goal/set和rollback均为零。浏览器验收使用fake native，真实协议实验不执行模型，用户已有会话保持原样。验收页、视口、fixture进程和临时目录已回收。Safari/WebKit真机、真实触屏、VoiceOver、主屏幕安装与实际软键盘仍待验收。本批后端等待正式服务更新。
+[隔离审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/browser-audit.json)确认11次模型设置写（含一次明确拒绝后的重试），新草稿各一次thread/start与turn/start；interrupt、turn/settings/update、全局配置写、goal/set和rollback均为零。浏览器验收使用fake native，真实协议实验不执行模型，用户已有会话保持原样。验收页、视口、fixture进程和临时目录已回收。Safari/WebKit真机、真实触屏、VoiceOver、主屏幕安装与实际软键盘仍待验收。
+
+本批后端已从main的`29f47c10`更新正式Node为PID246992，threadModelSettingsSupported已启用。既有restart.lock、原环境、固定数据与三个登记文件保持原样，daemon和桌面进程生命周期未变化；[服务更新记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/service-update.json)及[本机与HTTPS验证](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/service-verification.json)保留结果。两入口均取得八个模型、一个项目和50条历史首屏，23种静态资源共46个响应200、MIME正确且逐字节等于main；正式验收仅调用只读接口。
 
 ## 消息发送与控制体验
 
