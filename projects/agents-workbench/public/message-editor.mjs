@@ -4,8 +4,9 @@ const KEY = 'agents:message-edits';
 const validId = value => typeof value === 'string' && Boolean(value.trim()) && value.length <= 128 && !/[\x00-\x1f\x7f]/.test(value);
 const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
 
-export function createMessageEditor({ $, api, context, shouldSend, onChange, onHistoryChanged, showNotice, storage }) {
+export function createMessageEditor({ $, api, context, shouldSend, createForm, holdViewport, onChange, onHistoryChanged, showNotice, storage }) {
   const entries = new Map(), forms = new WeakMap();
+  let revealPending = false, revealFrame = null;
   const store = () => storage ?? globalThis.sessionStorage;
   function persist() {
     try { store().setItem(KEY, JSON.stringify([...entries.values()].map(({ threadId, turnId, itemId, text, clientUserMessageId, phase, allowEmpty, historyReverted }) =>
@@ -21,22 +22,33 @@ export function createMessageEditor({ $, api, context, shouldSend, onChange, onH
   } catch { /* Invalid saved state does not create an operation. */ }
   const current = entry => entries.get(entry.threadId) === entry;
   function revealEditor() {
+    if (!revealPending || context().loading) return;
     const entry = entries.get(context().threadId), view = entry && forms.get(entry);
+    if (!entry) { revealPending = false; return; }
     // A short viewport may fit the action row but not the entire editor.
-    if (view?.element.isConnected) {
-      const form = view.element, scroll = form.closest?.('.conversation-scroll, .message-edit-recovery');
+    if (view?.element.isConnected && view.form.getClientRects().length && !view.form.closest('[inert], [hidden]')) {
+      const form = view.form, scroll = form.closest?.('.conversation-scroll, .message-edit-recovery');
       const target = scroll && form.offsetHeight <= scroll.clientHeight ? form : view.actions;
-      target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      const bounds = scroll?.getBoundingClientRect(), rect = target.getBoundingClientRect();
+      revealPending = false;
+      if (!bounds || rect.top < bounds.top || rect.bottom > bounds.bottom) {
+        holdViewport?.();
+        target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      }
     }
   }
-  function scheduleReveal() { if (globalThis.requestAnimationFrame) requestAnimationFrame(revealEditor); else revealEditor(); }
+  function scheduleReveal() {
+    revealPending = true;
+    if (!globalThis.requestAnimationFrame) { revealEditor(); return; }
+    if (revealFrame === null) revealFrame = requestAnimationFrame(() => { revealFrame = null; revealEditor(); });
+  }
   globalThis.window?.addEventListener('resize', scheduleReveal);
   globalThis.window?.visualViewport?.addEventListener('resize', scheduleReveal);
   const available = () => { const value = context(); return value.supported && value.connected && !value.loading && !value.busy && !value.submissionPending; };
   function changed(entry) { persist(); renderForm(entry); onChange?.(entry.threadId); }
   function finish(entry) {
     if (!current(entry)) return;
-    entries.delete(entry.threadId); forms.get(entry)?.element.remove(); persist();
+    entries.delete(entry.threadId); forms.get(entry)?.dispose(); persist();
     onChange?.(entry.threadId);
   }
   function eligible(entry) {
@@ -50,56 +62,39 @@ export function createMessageEditor({ $, api, context, shouldSend, onChange, onH
   }
   function formFor(entry) {
     if (forms.has(entry)) return forms.get(entry);
-    const form = element('form', 'message-edit-form'), textarea = element('textarea', 'message-edit-input');
-    textarea.setAttribute('aria-label', '编辑消息'); textarea.placeholder = '编辑消息'; textarea.maxLength = 64_000; textarea.rows = 3; textarea.value = entry.text;
-    const error = element('p', 'message-edit-status'); error.setAttribute('role', 'status');
-    const actions = element('div', 'message-edit-actions');
-    const cancel = element('button', 'button', '取消'), check = element('button', 'button', '核对结果'), send = element('button', 'button dark', '发送');
-    cancel.type = check.type = 'button'; send.type = 'submit'; actions.append(cancel, check, send); form.append(textarea, error, actions);
-    textarea.addEventListener('input', () => { if (entry.phase === 'editing') { entry.text = textarea.value; entry.error = ''; changed(entry); scheduleReveal(); } });
-    let composing = false;
-    textarea.addEventListener('compositionstart', () => { composing = true; });
-    textarea.addEventListener('compositionend', () => { composing = false; });
-    textarea.addEventListener('keydown', event => {
-      if (event.defaultPrevented || composing || event.isComposing || event.keyCode === 229) return;
-      if (event.key === 'Escape' && entry.phase === 'editing') { event.preventDefault(); finish(entry); }
-      if (shouldSend(event, textarea.value)) { event.preventDefault(); submit(entry); }
+    const view = createForm(entry.text, {
+      onText(text) { if (entry.phase === 'editing') { entry.text = text; entry.error = ''; changed(entry); scheduleReveal(); } },
+      onKeyDown(event, text) {
+        if (event.key === 'Escape' && entry.phase === 'editing') { event.preventDefault(); finish(entry); return; }
+        if (shouldSend(event, text)) { event.preventDefault(); submit(entry); }
+      },
+      async onCancel() {
+        if (entry.phase === 'editing') { finish(entry); return; }
+        if (entry.phase !== 'retryable' || !available()) return;
+        entry.checking = true; changed(entry);
+        try {
+          const result = await api(`${path(entry)}/abandon`, { body: {} });
+          if (result.clientUserMessageId !== entry.clientUserMessageId || result.status !== 'rejected') throw new Error('编辑回执不完整');
+          finish(entry);
+          showNotice?.('已结束编辑，对话保留回退后的历史。');
+        } catch (error) { entry.error = error.message; }
+        finally { entry.checking = false; if (current(entry)) changed(entry); }
+      },
+      onCheck: () => reconcile(entry),
+      onSubmit: () => submit(entry),
     });
-    cancel.addEventListener('click', async () => {
-      if (entry.phase === 'editing') { finish(entry); return; }
-      if (entry.phase !== 'retryable' || !available()) return;
-      entry.checking = true; changed(entry);
-      try {
-        const result = await api(`${path(entry)}/abandon`, { body: {} });
-        if (result.clientUserMessageId !== entry.clientUserMessageId || result.status !== 'rejected') throw new Error('编辑回执不完整');
-        finish(entry);
-        showNotice?.('已结束编辑，对话保留回退后的历史。');
-      } catch (error) { entry.error = error.message; }
-      finally { entry.checking = false; if (current(entry)) changed(entry); }
-    });
-    check.addEventListener('click', () => reconcile(entry));
-    form.addEventListener('submit', event => { event.preventDefault(); return submit(entry); });
-    const view = { element: form, textarea, error, actions, cancel, check, send }; forms.set(entry, view); return view;
+    forms.set(entry, view); return view;
   }
   function renderForm(entry) {
     if (!current(entry)) return;
     const view = formFor(entry), editing = entry.phase === 'editing', retryable = entry.phase === 'retryable';
-    view.textarea.readOnly = !editing;
-    view.cancel.hidden = !editing && !retryable;
-    view.cancel.disabled = Boolean(entry.checking);
-    view.cancel.textContent = retryable ? '保留回退并结束编辑' : '取消';
-    view.send.hidden = entry.phase === 'unknown';
-    view.send.disabled = Boolean(entry.checking) || !(retryable ? available() && context().threadId === entry.threadId
-      : editing && eligible(entry) && (entry.text.trim() || entry.allowEmpty));
-    view.send.textContent = entry.phase === 'sending' ? '正在发送…' : retryable ? '重试发送' : '发送';
-    view.check.hidden = entry.phase !== 'unknown';
-    view.check.disabled = Boolean(entry.checking) || !available();
-    view.element.setAttribute('aria-busy', String(entry.phase === 'sending' || Boolean(entry.checking)));
-    view.error.textContent = entry.checking ? '正在核对编辑结果…' : entry.error
+    const status = entry.checking ? '正在核对编辑结果…' : entry.error
       || (entry.phase === 'unknown' ? '编辑结果待确认，输入已保留。请先核对结果。'
         : retryable ? '历史已回退，消息尚未发送。可以重试发送。'
           : editing && !eligible(entry) ? '当前消息已变化或任务仍在运行，请同步后再发送。' : '');
-    view.error.hidden = !view.error.textContent;
+    view.update({ text: entry.text, phase: entry.phase, checking: Boolean(entry.checking), available: available(), status,
+      canSend: Boolean(retryable ? available() && context().threadId === entry.threadId
+        : editing && eligible(entry) && (entry.text.trim() || entry.allowEmpty)) });
   }
   const path = entry => `/api/threads/${encodeURIComponent(entry.threadId)}/message-edits/${encodeURIComponent(entry.clientUserMessageId)}`;
   async function receive(entry, result) {
@@ -189,13 +184,22 @@ export function createMessageEditor({ $, api, context, shouldSend, onChange, onH
     host.hidden = !entry;
     if (entry) {
       const view = formFor(entry);
-      if (!view.element.isConnected) host.replaceChildren(view.element);
+      if (!view.element.isConnected) { host.replaceChildren(view.element); scheduleReveal(); }
       host.hidden = view.element.parentElement !== host;
       renderForm(entry);
       const key = `${value.threadId}:${value.generation}`;
       if (entry.phase === 'unknown' && !entry.checking && entry.autoKey !== key && available()) { entry.autoKey = key; reconcile(entry); }
+      if (revealPending && !value.loading) scheduleReveal();
     }
   }
   return { updateItem, syncContext, pending: id => entries.has(id),
-    reconcile: id => { const entry = entries.get(id); if (entry) return reconcile(entry); } };
+    reconcile: id => { const entry = entries.get(id); if (entry) return reconcile(entry); },
+    dispose() {
+      if (revealFrame !== null) globalThis.cancelAnimationFrame?.(revealFrame);
+      revealFrame = null; revealPending = false;
+      globalThis.window?.removeEventListener('resize', scheduleReveal);
+      globalThis.window?.visualViewport?.removeEventListener('resize', scheduleReveal);
+      for (const entry of entries.values()) forms.get(entry)?.dispose();
+      entries.clear();
+    } };
 }

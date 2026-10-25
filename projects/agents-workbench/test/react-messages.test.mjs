@@ -11,6 +11,7 @@ Object.defineProperties(globalThis, {
   document: { configurable: true, value: dom.window.document },
 });
 const { createMessageView } = await loadReactModule(new URL('../src/Message.tsx', import.meta.url));
+const { createMessageEditorForm } = await loadReactModule(new URL('../src/MessageEditor.tsx', import.meta.url));
 const { flushSync } = await import('react-dom');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -57,15 +58,16 @@ test('the real edit controller mounts in the React slot and preserves Chinese dr
   const recovery = document.createElement('div'); document.body.append(recovery);
   t.after(() => recovery.remove());
   const storage = new Map(), calls = [];
-  const editor = createMessageEditor({ $: () => recovery, context: () => context, shouldSend: () => false,
+  const editor = createMessageEditor({ $: () => recovery, context: () => context, shouldSend: () => false, createForm: createMessageEditorForm,
     storage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     api: (...args) => { calls.push(args); throw new Error('this check must not send'); },
     onChange: () => editor.updateItem(view, item, 'turn', 'thread'), showNotice() {} });
   view.actions.update('原始消息'); editor.updateItem(view, item, 'turn', 'thread');
   view.element.querySelector('.message-edit').click();
   const form = view.element.querySelector('form'), input = form.querySelector('textarea');
-  assert.equal(form.parentElement.className, 'message-editor-slot');
-  input.value = '编辑中的中文草稿'; input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  assert.equal(form.parentElement.parentElement.className, 'message-editor-slot');
+  Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set.call(input, '编辑中的中文草稿');
+  flushSync(() => input.dispatchEvent(new dom.window.Event('input', { bubbles: true })));
   input.focus(); input.setSelectionRange(3, 5);
   view.renderMessage({ copyText: '原始消息', showMore: false });
   editor.updateItem(view, item, 'turn', 'thread'); editor.syncContext();
