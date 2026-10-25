@@ -39,6 +39,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第五十七批图片草稿恢复以`123aff67`提交，普通合入本地main的`9dad25fd`并静态上线。HTTP和HTTPS首页及attachments.mjs共4个响应200，MIME、no-store及逐字节内容核对通过，两入口Codex连接正常。网页Node现为PID370970，已包含另一项已交付的桌面对话兼容修复；本批未重启网页、daemon PID109775或桌面PID2998，启动时间与工作目录保持，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round57-image-drafts-RqXXnW/service-verification.json)。同步最新main后1,545项全量测试通过；两款iPhone参考尺寸检查及实际范围见[图片草稿刷新恢复](#图片草稿刷新恢复)。
+
 2026-10-25，第五十六批代码以`5019bc4d`提交、`199f760d`普通合入本地main，手机紧凑输入栏已静态上线。HTTP和HTTPS首页及四个改动资源共10个响应200，MIME和no-store正确、内容逐字节等于main；两入口Codex连接正常。网页Node PID339520、daemon PID109775及桌面PID2998的启动时间与工作目录保持，本批无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/service-verification.json)。1,526项全量测试与消息完整流程检查通过，手机基线已改为iPhone 17和15；本批完成参考尺寸的Chromium布局检查，真机结果继续按[手机验收基准](#手机验收基准)记录。
 
 2026-10-25，第五十五批代码以`d74cd939`提交、`02909686`普通合入本地main，正式网页Node更新为PID339520，Ultra受限继续已上线。更新前确认仅当前任务活跃，网页无连接、子进程和待处理请求；managed daemon仅有本批两条空闲ephemeral实验记录，逐一核对ID、目录与状态。无rollout记录的原生归档被拒绝，实验残留node_repl进程按精确归属清理；两条空记录仍在daemon内存。复用restart.lock、原环境及固定数据目录，三个登记文件逐字节保持，daemon PID109775及桌面PID2998生命周期不变，见[更新记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-update.json)。HTTP与HTTPS首页及三个前端资源共8个响应200，MIME和no-store正确、逐字节等于main；八个模型、权限接口及新的受限候选字段正常，正式核验零写入，见[服务验证](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-verification.json)。本批1,518项全量测试通过，范围见[Ultra与受限权限继续](#ultra-与受限权限继续)。
@@ -171,6 +173,16 @@
 
 [最终全量](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/full-tests-final.log)1,526/1,526通过。隔离浏览器走通新建发送、排队、立即补充、停止、两种继续、含Steer回合编辑重发和主草稿保留；桌面长历史由第80条跳到第1条并返回，手机上滑自动加载。用户调整基线后检查iPhone 17和15的逻辑屏幕及浏览器参考内容视口，发送/停止44px、无横向溢出，文件菜单添加/移除保留草稿。23次DOM观察与两份RPC审计保留，零真实模型请求、零真实用户会话修改，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/browser-checks.md)。本批通过Chromium参考尺寸布局检查；Safari真机、安全区、横屏、主屏幕和实际软键盘仍待验收。
 
+## 图片草稿刷新恢复
+
+2026-10-25，第五十七批为当前输入框的就绪图片补齐浏览器本地保存，按标签页、项目与会话隔离。刷新恢复图片标识、名称、预览和发送内容；保存随变更立即开始，以IndexedDB事务完成为准。迟到读取保留新的显式回填，确认提交后按图片id精确清理，后来添加的图片继续保留。读取中、保存中、清理中及存储失败继续离开保护，存储失败保留内存图片并提示，发送仍可用。
+
+原版26.1013.40934的initial成员中，`sJ/Yq`管理图片viewState和首页图片状态，`MAa`迁移首次创建的上下文，`eja/oZr`管理文字草稿，`PAa`清理输入。REA静态解析六个函数、8,848字节、零解析失败，保留完整Evidence与来源位置；外部和动态依赖仍有unknown，原版App恢复未运行实测。Web适配沿用现有scope、snapshot、carry与clear，增加IndexedDB保存，sessionStorage仅放标签页标识，见[原版及存储契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round57-image-drafts-RqXXnW/app-contract.md)。
+
+同步已交付的桌面对话兼容修复后，[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round57-image-drafts-RqXXnW/full-tests-final.log)1,545/1,545通过，其中新增十项覆盖读图和解码、移除、配额失败、迟到恢复、精确清理、首发迁移和连续保存。Chromium按iPhone 17的402×874、iPhone 15的393×852及各自浏览器参考内容视口402×681、393×659检查，走通附图取回、刷新、预览、跨会话隔离、失败后刷新重试、成功后清空及手动移除。手机发送44×44、无横向溢出，两张截图已查看，桌面1280×900检查通过。fake审计零turn/start、turn/steer及interrupt，未请求真实模型或修改真实用户会话，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round57-image-drafts-RqXXnW/browser-checks.md)。
+
+恢复范围是当前标签页刷新。清除站点数据或丢失标签页会话标识后不恢复；队列编辑暂存的此前草稿图片仍用原有内存与离开提示。未知发送结果继续只读核对，刷新后的当前图片保留，不自动重发。Safari真机、iOS 27主屏幕、安全区、中文软键盘和系统回收仍按[手机验收基准](#手机验收基准)待测。
+
 ## 消息发送与控制体验
 
 本节是当前重点。已有基础接口和单项验收继续有效，以下完整体验需要逐项参照原版补齐。
@@ -221,7 +233,7 @@
 
 223 项自动测试通过；14 个隔离 Chrome 图片流程与原有 14 个导航、15 个文件、19 个计划/队列/分叉流程通过。真实自建回合识别红色方块，断开并重建工作台连接后恢复含图片的历史，测试会话已归档。独立后端审查复现并修复多条大图超出 WebSocket 单帧的问题：原生队列、历史项与工具输出扫描每页最多 5 项，保留游标；8 条各 10 MiB 队列和同轮历史跨页后连接正常。另修复 CSP 拦截 blob 缩略图的问题。
 
-当前工作台限制为每条最多 8 张、单张 5 MiB、总计 10 MiB，尚未核实与原版上限一致。图片草稿保存在页面内存，刷新或关闭不恢复，离开前提示；持久化草稿、非图片文件上下文继续补齐。共享服务更新授权仍待回答，8765 的旧 Node 后端尚未重启；页面通过状态中明确的图片支持字段禁用旧服务上的添图和携图发送，避免附件被忽略。兼容修复通过 39 项相关自动测试及 14 个图片 Chrome 流程。下一批补统一命令面板与文件快速打开。
+当前工作台限制为每条最多 8 张、单张 5 MiB、总计 10 MiB，尚未核实与原版上限一致。当前图片草稿的本地保存与刷新恢复已在[第五十七批](#图片草稿刷新恢复)补齐，非图片文件上下文随对应流程完善。最初图片兼容修复通过39项相关自动测试及14个图片Chrome流程；当时的旧服务门禁已随服务更新启用，实际部署见[当前运行状态](#当前运行状态)。
 
 ## 命令面板、文件快开与页签
 
@@ -271,7 +283,7 @@
 
 第八批的验收结果为 404 项全量自动测试通过、16 个独立 Chrome 目标通过，以及原有 14 个图片和 19 个计划/队列/分叉流程通过。当时的独立浏览器验收发现文件搜索框的中文输入确认键会隐式提交消息，已将搜索浮层移出发送表单并复验；桌面、手机及暗色截图已查看，无横向溢出。另修复首发生成的临时标题被空原生元数据覆盖的问题，原生真实标题、预览及明确清空事件仍正常接替。未请求真实模型或修改用户已有会话。
 
-剩余差距：原版 `@` 为原位富文本节点，当前使用正文上方条目；目录和跨 cwd 完整文件附件继续补齐。图片草稿刷新后尚不恢复，固定文件页签恢复见第十二批。共享服务保持运行，实际版本见当前运行状态。
+剩余差距：原版 `@` 为原位富文本节点，当前使用正文上方条目；目录和跨 cwd 完整文件附件继续补齐。图片草稿刷新恢复见[第五十七批](#图片草稿刷新恢复)，固定文件页签恢复见第十二批。共享服务保持运行，实际版本见当前运行状态。
 
 ## 选中文字上下文
 
@@ -583,7 +595,7 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 取回时核对原消息 ID、client ID 和完整输入，读取全部分页保存相邻项与索引；原生 delete 成功后才回填。取回期间输入或会话变化时补偿恢复队列并保留新草稿；撤销在途的新输入不会被迟到回执覆盖。恢复只调用 queue/add，不续接会话，避免启动冷会话已有队列；按 next / previous / index 恢复顺序，失败只报告顺序未确认，不重复 add。图片 detail 等原生字段和 Web 不能编辑的上下文沿用原值。
 
-每会话编辑关联 ID 与原输入保存在 Node 内存，终态释放原输入。页面刷新只保存草稿文字、文件和关联元数据，不保存图片 base64；内存图片离开前提示，刷新后需重添。刷新先只读核对编辑资格，网络失败或错标识回执继续禁用发送，并保留手动核对入口。未知恢复和提交可按精确 client ID 查询原生队列或逐页用户历史；未知删除、未出现的记录及 Node 重启丢失回执继续保持限制。编辑提交同时关联现有 submissions，刷新后精确确认仍能清理对应编辑，其他消息不会解除限制。
+每会话编辑关联 ID 与原输入保存在 Node 内存，终态释放原输入。页面刷新保存草稿文字、文件和关联元数据，当前输入框图片按[图片草稿刷新恢复](#图片草稿刷新恢复)保存；编辑链暂存的此前草稿图片仍在内存，离开前提示，刷新后的撤销恢复会提示重添。刷新先只读核对编辑资格，网络失败或错标识回执继续禁用发送，并保留手动核对入口。未知恢复和提交可按精确 client ID 查询原生队列或逐页用户历史；未知删除、未出现的记录及 Node 重启丢失回执继续保持限制。编辑提交同时关联现有 submissions，刷新后精确确认仍能清理对应编辑，其他消息不会解除限制。
 
 原版来自 `app-primary` 的 alt / olt（UTF-16 1212160 起）与 composer 强制 Queue 分支（1390500 起），以及 `app-initial` 的 remove / restore / editPosition（3155000 起）和 CQs beginEdit / restoreEdit（8998700 起）。本批实际运行 REA 6.7.0，两个选中成员分析成功，Evidence ID `ev_8d137c4ca9a6d007e034d7dbb32649ce8f763b804cde679c93144458e3ef3078`；过滤输出未保留完整 Evidence 和图，不能作为全包分析。其余 16,352 个文件未分析，未执行原版代码；另以普通 ASAR 读取保存[定点片段](/tmp/agents-round26-queue-edit-3DzDkx/app-source-excerpts.json)和[契约说明](/tmp/agents-round26-queue-edit-3DzDkx/app-contract.md)。原版全局 Undo / Redo、30 分钟过期与动画未移植，当前为每会话编辑链的显式撤销。
 
@@ -827,7 +839,7 @@ REA Evidence为`ev_3032944b42f40073de0c66df5aa343b0a363d989d197f9219f28104b43af5
 
 第三十四批目标模式复用现有图片和项目文件入口，支持纯图片、纯文件以及文字带附件。服务端沿用实际 thread cwd、图片字节/格式/数量校验及工作区文件引用检查。图片按原顺序写入原版 attachments/UUID/image-N.ext，并追加原版 Referenced image files 正文；最终超过 4,000 code points 时，在同目录写入 goal-objective.md。
 
-每次附件目标使用独立 UUID，已有目录返回冲突并保留原文件。明确失败清理本次新目录，未知回执保留附件供原生读取。sessionStorage 保存待确认目标、UUID 和已提交项标识，图片 Base64 保留在页面内存；刷新后只读核对完整正文、基础文字与同一图片目录。成功仅清已提交附件和匹配的文字，发送期间新增内容保留。旧服务缺少 goalContextSupported 时保留附件草稿并禁提交。
+每次附件目标使用独立 UUID，已有目录返回冲突并保留原文件。明确失败清理本次新目录，未知回执保留附件供原生读取。sessionStorage 保存待确认目标、UUID 和已提交项标识，输入区图片沿用[图片草稿刷新恢复](#图片草稿刷新恢复)，目标记录不重复保存Base64；刷新后只读核对完整正文、基础文字与同一图片目录。成功仅清已提交附件和匹配的文字，发送期间新增内容保留。旧服务缺少 goalContextSupported 时保留附件草稿并禁提交。
 
 原版 g3t/y3t/v3t 与 gct 在目标提交后添加 `/goal ${objective}` 的本地 completed transcript，turnId 为 null，编辑时 appendTranscriptItem 为 false。工作台将这类消息放在原生回合之外，按提交时的最后真实回合定位，提供复制；编辑、分叉、原生分页和导航继续使用真实 ID。消息保留在当前页面，刷新后清空；未知提交经刷新核对成功时恢复本次消息。原版 SQe 目标页签没有 durableRoute，AR/jR/tvi/nvi/rvi 的持久化仅处理 durable route，因此刷新关闭符合原版；Web 编辑稿仍保存在 sessionStorage，可点目标行重开。
 
