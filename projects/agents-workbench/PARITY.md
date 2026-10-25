@@ -149,6 +149,14 @@
 
 [最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/full-tests-final.log)1,518/1,518通过。初轮一项使用40ms RPC超时的既有队列测试在后续列表读取时失败，单项复查与最终全量均通过，现场日志保留。Chromium桌面、390×844和320×380实操确认冷历史、两种继续、取消、未知核对、自定义profile、新草稿及首发；13次DOM观察，页面error为空，三张截图已查看。手机操作按钮至少44px，无横向溢出。fake审计5次设置写，其中2次联合降权，各1次创建与首发；未知核对无重复写，配置写入和中断为零，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/browser-checks.md)。Safari真机、主屏幕和实际软键盘仍待验收。本批后端已从main的`02909686`更新正式网页Node为PID339520，正式受限候选读取和前端资源验证通过。
 
+## 手机输入栏与连续操作
+
+2026-10-25，第五十六批在完整消息流程中复现手机队列挤没对话区：390×380时对话区为0px，工具栏占136px三行。现将手机图片、文件引用、目标、对话模式和运行中发送方式收进“＋”菜单，保留单行模型、发送和停止；活动计划/目标显示可退出标签，目录沿用顶栏，权限与状态共用页脚。原有动作、草稿、附件和禁用规则继续复用。修复菜单选择计划后的即时反馈，以及打开文件选择后被同一次点击关闭的问题。
+
+原版依据为26.1013.40934的p9e、a9e、CV、Ydt、g9e及footer容器规则。REA Evidence为`ev_f4c7300ed1013eb4b65dfbf938545b260dbddbdc291a5e200c9f5b99c391b8d4`，5个JS文件、25,133字节、9,265 AST节点、0解析失败；目录graph complete、semantic unknown、关系族partial。菜单分组和手机布局为Web适配，原版iPhone界面未实测，见[原版与机型基线](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/app-contract.md)。
+
+[最终全量](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/full-tests-final.log)1,526/1,526通过。隔离浏览器走通新建发送、排队、立即补充、停止、两种继续、含Steer回合编辑重发和主草稿保留；桌面长历史由第80条跳到第1条并返回，手机上滑自动加载。用户调整基线后检查iPhone 17和15的逻辑屏幕及浏览器参考内容视口，发送/停止44px、无横向溢出，文件菜单添加/移除保留草稿。23次DOM观察与两份RPC审计保留，零真实模型请求、零真实用户会话修改，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/browser-checks.md)。本批通过Chromium参考尺寸布局检查；Safari真机、安全区、横屏、主屏幕和实际软键盘仍待验收。
+
 ## 消息发送与控制体验
 
 本节是当前重点。已有基础接口和单项验收继续有效，以下完整体验需要逐项参照原版补齐。
