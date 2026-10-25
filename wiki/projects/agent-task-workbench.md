@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；收紧手机输入栏，手机验收以 iPhone 17 和 iPhone 15 为准
+description: 持续对齐 Codex App；图片草稿刷新恢复已上线，手机验收以 iPhone 17 和 iPhone 15 为准
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -199,6 +199,10 @@ sources:
 本人在本批明确将手机验收基线改为iPhone 17和iPhone 15，不再反复测390×844和320×380两组通用尺寸。当前按标准版处理，已经完成两机逻辑屏幕与浏览器参考内容视口的Chromium排版检查；Safari真机、安全区、横屏、主屏幕和实际软键盘仍待验收。原版组件、Web适配和实际操作范围见[手机输入栏与连续操作](../../projects/agents-workbench/PARITY.md#手机输入栏与连续操作)。
 
 代码以5019bc4d提交、199f760d普通合入main并静态上线，HTTP与HTTPS首页及四个改动资源共10个响应200，MIME、no-store和逐字节内容核对通过，两入口Codex连接正常。网页Node PID339520、daemon PID109775和桌面PID2998的启动时间与工作目录保持，无需重启。手机主要验收环境按项目现有[手机验收基准](../../projects/agents-workbench/PARITY.md#手机验收基准)使用两机iOS 27主屏幕模式，普通Safari标签页作为兼容场景。任务工作树继续用于后续对齐，未推送。
+
+第五十七批补齐当前输入框图片草稿的浏览器本地保存，刷新后恢复图片、名称和预览，沿用项目/会话隔离；失败保留，确认发送或移除后刷新不再出现，后来新增的图片继续保留。原版状态与首次迁移链路已静态拆解，IndexedDB为Web生命周期适配。队列编辑暂存的此前草稿图片仍有原来的刷新限制，范围见[图片草稿刷新恢复](../../projects/agents-workbench/PARITY.md#图片草稿刷新恢复)。
+
+代码以123aff67提交、9dad25fd普通合入main并静态上线，同步最新主线后1,545项全量测试通过。Chromium按iPhone 17/15参考尺寸走通附图、刷新、跨会话、预览、失败重试及成功清理，手机发送44px，无横向溢出；本批未请求真实模型或修改真实用户会话。HTTP和HTTPS四个静态响应200，MIME、no-store与main逐字节相等，Codex连接正常。网页Node现为PID370970，已包含另一项已交付的桌面对话兼容修复；本批未重启网页、daemon或桌面App。两机iOS 27主屏幕、真实安全区、中文键盘与系统回收仍待真机验收。夹具已清理，工作树保留继续对齐，未推送。
 
 下文的首页排序、首版人数和机器范围、调度及验收规则是 Jarvis 的建议，尚未逐项确认。2026-10-23 的三台示例 worker 用于展示执行中、空闲和等待回答，不代表已决定首版部署数量。
 
