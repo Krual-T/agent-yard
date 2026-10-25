@@ -427,7 +427,7 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 
 思考按原版分别合并 indexed summary/content，完成快照接管增量，界面只读摘要。运行卡展示去首标题后的正文，最长 140px 并跟随尾部；后续工具或助手输出开始时，之前的思考结束并折叠。完成卡默认折叠，展开同样去首标题并限制 140px，只有标题时无展开入口，没有摘要时隐藏。当前挂载经历运行到完成的卡片显示本次观察用时。
 
-向上滚动到 64px 边界自动补更早记录，顶部滚轮、触摸及键盘也可触发；优先读取本轮未加载活动和已缓存的隐藏项，再读取更早回合。短首屏自动补到可滚动范围，同一时间只保留一个加载；没有高度增长时暂停，用户滚动可恢复。快照与补页显式保留阅读锚点，切会话、返回最新和连接变化隔离旧响应。早期窗口支持向下连续阅读，失败停止自动重试并提供按钮；正常阅读没有加载按钮。最新状态和历史窗口继续分别接收和展示数据，每屏最多二十四轮、单轮六十项，长回合仍可“查看本轮最新活动”。
+历史在距离视口800px时预取远端数据，已缓存内容在64px边界切换显示窗口，具体改进见[历史预取与阅读位置](#历史预取与阅读位置)。顶部滚轮、触摸及键盘也可触发；优先读取本轮未加载活动和已缓存的隐藏项，再读取更早回合。短首屏自动补到可滚动范围，同一时间只保留一个加载；没有高度增长时暂停，用户滚动可恢复。快照与补页显式保留阅读锚点，切会话、返回最新和连接变化隔离旧响应。早期窗口支持向下连续阅读，失败停止自动重试并提供按钮；正常阅读没有加载按钮。最新状态和历史窗口继续分别接收和展示数据，每屏最多二十四轮、单轮六十项，长回合仍可“查看本轮最新活动”。
 
 侧栏只将主动登记的目录作为项目；默认工作目录的既有会话进入“最近对话”，原会话目录和草稿继续保留。项目“⋯”及右键菜单提供置顶和取消，整组按置顶顺序进入顶部区域，普通项目区不再重复。偏好复用 `sidebar.json` 的串行原子保存及现有广播，跨页面与服务重启后保留；离线可用，失效目录可取消置顶，保存失败保留原值。原版的撤销与拖动排序继续列为差距。
 
@@ -435,9 +435,21 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 
 同批修复“暂未支持的请求”：共享服务只读核实两条为 `codex_app.read_thread` / `list_threads` 的 `item/tool/call`，原生 activeFlags 为空，工作台此前误将内部宿主操作列入人工待办。服务端保留已有标题处理，其余宿主工具交还执行客户端，不创建审批；前端兼容过滤旧服务事件及快照，继续推进请求版本，防止旧快照覆盖真实审批。测试覆盖内部调用与真实审批/提问混合、迟到快照和不重复执行工具。
 
-原版依据为本机 ASAR 的[思考与历史契约](/tmp/agents-reasoning-history-contract-HoO0gq/report.md)及[项目置顶追踪](/tmp/agents-project-pinning-XKVRSl/handoff.md)，本批为普通只读追踪，未新增 REA Evidence。工作台复用原版思考正文和折叠语义、64px 历史边界及整组置顶；原版的 800px canonical gap 预取、渐隐/展开动画和 resumeState 正文门禁尚未移植。手机适配参考 [Apple Web App 配置](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html)和 [WebKit 安全区说明](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。历史采用显式锚点补偿并禁用浏览器滚动锚定，避免双重位移，参照 [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-anchor)。
+原版依据为本机 ASAR 的[思考与历史契约](/tmp/agents-reasoning-history-contract-HoO0gq/report.md)及[项目置顶追踪](/tmp/agents-project-pinning-XKVRSl/handoff.md)，第二十二批为普通只读追踪，未新增 REA Evidence。工作台复用原版思考正文和折叠语义、64px 历史边界及整组置顶；第五十一批已用REA重新核实并移植800px预取策略，原版canonical岛屿与多缺口最近边界调度、渐隐/展开动画和resumeState正文门禁仍有差异。手机适配参考 [Apple Web App 配置](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html)和 [WebKit 安全区说明](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。历史采用显式锚点补偿并禁用浏览器滚动锚定，避免双重位移，参照 [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-anchor)。
 
 990 项全量自动测试通过；首次全量中的十二项项目 UI 失败来自 VM 夹具缺少新历史状态，补齐夹具后通过，原始日志保留。内置 Chromium 实操通过思考运行/完成和长正文、项目置顶刷新恢复、四十六轮历史的锚点分页与失败单次重试、八十八项长回合多次越过挂载窗口、短首屏自动补页，以及 320×568 输入、390×380 侧栏/设置/文件和 1440×900 桌面暗色布局。原始观察和最终断言见 [浏览器记录](/tmp/agents-round22-mobile-3E0IJH/browser-checks.json)，全量结果见 [测试日志](/tmp/agents-round22-mobile-3E0IJH/full-tests-with-host-fix.log)。截图接口两次超时，本批无截图视觉签收；真实 Safari/WebKit、主屏幕安装、iPhone 软键盘及横屏触屏仍待真机确认。验收使用 fake Codex，未执行模型或修改真实会话，临时服务和数据已清理，浏览器视口已复原并关闭验收页。本次未更新共享 Node，运行边界见本页“当前运行状态”。
+
+## 历史预取与阅读位置
+
+第五十一批复现并修复四种异步分页的阅读回跳：请求等待期间继续滑动，旧实现会恢复请求开始时的位置。尾部历史、历史窗口双向分页及单轮活动均改为在回执后、变更DOM前捕获当前锚点。另修复真实浏览器发现的快速失败回底部：滚轮触发读取时，scroll事件可能尚未更新“跟随最新消息”，现在也按实时滚动距离确认是否离开底部。
+
+远端记录在距离视口800px时提前读取，响应先进入现有状态缓存并保留挂载窗口；已缓存内容仍在64px边界切换，避免提前移除正在阅读的内容。等待期间已到边界则直接显示，仍在底部时保留跟随最新输出。单轮缺口按完整视口区间计算距离，支持视口上下800px；历史窗口向下也能预取更新记录。渲染和尺寸变化尝试预取，短首屏继续自动填充；没有可见高度增长时停止，用户继续滚动可恢复。单请求、失败暂停、游标前进及旧回执隔离继续有效，正常阅读没有加载按钮。
+
+原版依据为 `local-conversation-thread-a5549d2fbc3c.js` 的aO/oO/sO/cO/uO/dO及历史加载组件，见[契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/app-contract.md)。[REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/native-evidence.json)为`ev_b23b39181907390a2960ad0fb4050ba2bd59339fd347644c3b54507ce49e27ed`：7份原样片段/成员，0解析失败，语义图coverage unknown、关系族partial；[原函数VM](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/native-vm.json)单独验证距离、最近边界、单请求和手势门禁，失败排除以受控回调模拟，未运行原版React或RPC。工作台保留原有turn/items cursor和24轮/60项挂载，canonical岛屿与多缺口最近边界调度仍有差异。
+
+1,466项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/full-final.log)及98项历史定向测试通过。[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/browser-checks.md)覆盖桌面、390×844和320×380：桌面、手机及长回合的受控延迟回执均保持原消息和0px偏移，缓存自动显示、失败单次重试、草稿及跨会话迟到页均确认。三张截图已查看，页面error为空；短屏导航与模型按钮高44px，输入框可见，无横向溢出。初轮快速失败发现的问题已修复并补验；长活动首次夹具持住超过30秒RPC时限，显式重试恢复，第二轮受控预取完整通过，原始观察保留。
+
+浏览器仅连接fake native，执行、续接及配置写入均为零，临时服务、目录与页面已回收，视口已复位。本批只更新静态前端，不需重启网页Node。Safari/WebKit、真机触屏、主屏幕、VoiceOver及实际软键盘仍待验收。
 
 ## 手机导航焦点
 

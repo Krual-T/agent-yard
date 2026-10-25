@@ -731,14 +731,13 @@ async function revealMessage(item) {
   }
 }
 
-async function loadHistoryPage(direction) {
+async function loadHistoryPage(direction, { prefetch = false } = {}) {
   if (!historyView || pageBusy || loading || historyController) return;
   const target = historyView;
   const owner = state;
   const generation = notifications?.generation();
   const version = historyVersion;
   const cursor = direction === 'desc' ? target.nextCursor : target.newerCursor;
-  const anchor = captureAnchor();
   const controller = new AbortController();
   historyController = controller;
   pageBusy = true;
@@ -759,10 +758,15 @@ async function loadHistoryPage(direction) {
         viewStart += target.order.length - oldLength;
       } else target.newerCursor = snapshot.nextCursor ?? null;
     }
-    latestWindow = false;
-    pinned = false;
-    viewStart = direction === 'desc' ? Math.max(0, viewStart - PAGE_SIZE)
-      : Math.min(Math.max(0, target.order.length - MAX_TURNS), viewStart + PAGE_SIZE);
+    const scroll = $('conversation-scroll');
+    const distance = direction === 'desc' ? scroll.scrollTop : scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop;
+    if (!prefetch || distance <= 64) {
+      latestWindow = false;
+      pinned = false;
+      viewStart = direction === 'desc' ? Math.max(0, viewStart - PAGE_SIZE)
+        : Math.min(Math.max(0, target.order.length - MAX_TURNS), viewStart + PAGE_SIZE);
+    }
+    const anchor = captureAnchor();
     render();
     restoreAnchor(anchor);
   } catch (error) {
@@ -1501,28 +1505,34 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
   }
 }
 
-async function autoLoadHistory(direction) {
+async function autoLoadHistory(direction, { prefetchOnly = false } = {}) {
   if (!state || !status.connected || !streamConnected || loading || pageBusy || historyController || managementViewOpen()
     || document.hidden || document.querySelector('dialog[open]') || [...turnNodes.values()].some(view => view.itemPageBusy)) return false;
   const scroll = $('conversation-scroll'), display = conversationState();
   if (direction === 'desc') {
-    const top = scroll.getBoundingClientRect().top;
+    const bounds = scroll.getBoundingClientRect();
     for (const [id, view] of turnNodes) {
       const turn = display.turns.get(id);
       const partial = turn?.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
       if (!turn || !(view.itemStart > 0 || turn.itemNextCursor || partial)) continue;
       const boundary = view.itemHistory?.getBoundingClientRect();
-      if (!boundary || boundary.top < top - 64 || boundary.top > top + 64) continue;
+      if (!boundary) continue;
+      const remote = partial || view.itemStart === 0 && Boolean(turn.itemNextCursor);
+      if (remote ? Math.max(boundary.top - bounds.bottom, bounds.top - boundary.bottom, 0) > 800
+        : prefetchOnly || boundary.top < bounds.top - 64 || boundary.top > bounds.top + 64) continue;
       if (view.itemError) return false;
-      await loadEarlierItems(id, view);
+      await loadEarlierItems(id, view, { prefetch: remote });
       return true;
     }
-    if (scroll.scrollTop > 64 || historyErrors.desc || !(viewStart > 0 || display.nextCursor)) return false;
-    await loadEarlier();
+    const remote = viewStart === 0 && Boolean(display.nextCursor);
+    if (prefetchOnly && !remote || scroll.scrollTop > (remote ? 800 : 64)
+      || historyErrors.desc || !(viewStart > 0 || display.nextCursor)) return false;
+    await loadEarlier({ prefetch: remote });
   } else {
-    if (scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 64 || historyErrors.asc
+    const remote = viewStart + MAX_TURNS >= display.order.length && Boolean(historyView?.newerCursor);
+    if (prefetchOnly && !remote || scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > (remote ? 800 : 64) || historyErrors.asc
       || !(viewStart + MAX_TURNS < display.order.length || historyView?.newerCursor)) return false;
-    await loadNewer();
+    await loadNewer({ prefetch: remote });
   }
   return true;
 }
@@ -1532,9 +1542,11 @@ function scheduleHistoryAutofill() {
   const frame = requestAnimationFrame(async () => {
     if (historyAutoFrame !== frame) return;
     const scroll = $('conversation-scroll');
-    if (historyAutoBlocked || scroll.clientHeight <= 0 || scroll.scrollHeight - scroll.clientHeight > 64) { historyAutoFrame = null; return; }
+    if (historyAutoBlocked || scroll.clientHeight <= 0) { historyAutoFrame = null; return; }
+    const prefetchOnly = scroll.scrollHeight - scroll.clientHeight > 64;
     const height = scroll.scrollHeight, owner = state, version = historyVersion;
-    const loaded = await autoLoadHistory('desc');
+    let loaded = await autoLoadHistory('desc', { prefetchOnly });
+    if (!loaded && prefetchOnly && state === owner && version === historyVersion) loaded = await autoLoadHistory('asc', { prefetchOnly: true });
     if (historyAutoFrame !== frame) return;
     historyAutoFrame = null;
     if (!loaded || state !== owner || version !== historyVersion) return;
@@ -1544,8 +1556,8 @@ function scheduleHistoryAutofill() {
   historyAutoFrame = frame;
 }
 
-async function loadNewer() {
-  if (historyView) return loadHistoryPage('asc');
+async function loadNewer({ prefetch = false } = {}) {
+  if (historyView) return loadHistoryPage('asc', { prefetch });
   if (!state || pageBusy || loading || historyController) return;
   const anchor = captureAnchor();
   pinned = false; latestWindow = false;
@@ -1553,19 +1565,19 @@ async function loadNewer() {
   render(); restoreAnchor(anchor);
 }
 
-async function loadEarlier() {
-  if (historyView) return loadHistoryPage('desc');
+async function loadEarlier({ prefetch = false } = {}) {
+  if (historyView) return loadHistoryPage('desc', { prefetch });
   if (!state || pageBusy || loading || historyController) return;
   stopHistoryRefresh(true);
   const target = state;
   const version = historyVersion;
   const generation = notifications?.generation();
-  const anchor = captureAnchor();
   const controller = new AbortController();
   historyController = controller;
   historyDirection = 'desc'; historyErrors.desc = '';
   pageBusy = true;
-  pinned = false; latestWindow = false;
+  const scroll = $('conversation-scroll');
+  if (!prefetch || scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop >= 72) { pinned = false; latestWindow = false; }
   render();
   try {
     if (viewStart === 0 && state.nextCursor) {
@@ -1577,9 +1589,12 @@ async function loadEarlier() {
       mergeSnapshot(state, snapshot, { prepend: true });
       viewStart = oldFirst ? state.order.indexOf(oldFirst) : state.order.length;
     }
-    latestWindow = false;
-    viewStart = Math.max(0, viewStart - PAGE_SIZE);
-    pinned = false;
+    if (!prefetch || $('conversation-scroll').scrollTop <= 64) {
+      latestWindow = false;
+      viewStart = Math.max(0, viewStart - PAGE_SIZE);
+      pinned = false;
+    }
+    const anchor = captureAnchor();
     render();
     restoreAnchor(anchor);
   } catch (error) {
@@ -1592,7 +1607,7 @@ async function loadEarlier() {
   }
 }
 
-async function loadEarlierItems(turnId, view) {
+async function loadEarlierItems(turnId, view, { prefetch = false } = {}) {
   if (view.itemPageBusy || loading || pageBusy || historyController || !state) return;
   stopHistoryRefresh(true);
   const owner = state;
@@ -1600,9 +1615,9 @@ async function loadEarlierItems(turnId, view) {
   const generation = notifications?.generation();
   const version = historyVersion;
   const turn = target.turns.get(turnId);
-  const anchor = captureAnchor();
   const controller = new AbortController(); historyController = controller;
-  pinned = false; latestWindow = false;
+  const scroll = $('conversation-scroll');
+  if (!prefetch || scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop >= 72) { pinned = false; latestWindow = false; }
   view.itemError = '';
   view.itemPageBusy = true;
   view.revision = -1;
@@ -1618,15 +1633,19 @@ async function loadEarlierItems(turnId, view) {
       mergeItemsPage(target, turnId, page, { prepend: Boolean(cursor) });
       view.itemStart = first ? Math.max(0, turn.order.indexOf(first)) : turn.order.length;
     }
-    view.itemLatest = false;
-    view.itemStart = Math.max(0, view.itemStart - ITEM_PAGE_STEP);
+    const boundary = view.itemHistory?.getBoundingClientRect(), top = $('conversation-scroll').getBoundingClientRect().top;
+    if (!prefetch || boundary && boundary.top >= top - 64 && boundary.top <= top + 64) {
+      pinned = false; latestWindow = false;
+      view.itemLatest = false;
+      view.itemStart = Math.max(0, view.itemStart - ITEM_PAGE_STEP);
+    }
   } catch (error) {
     if (!controller.signal.aborted && state === owner && conversationState() === target && version === historyVersion) view.itemError = `本轮记录加载失败：${error.message}`;
   } finally {
     view.itemPageBusy = false;
     view.revision = -1;
     if (historyController === controller) { historyController = null; historyEvents = []; }
-    if (state === owner && conversationState() === target && version === historyVersion) { render(); restoreAnchor(anchor); }
+    if (state === owner && conversationState() === target && version === historyVersion) { const anchor = captureAnchor(); render(); restoreAnchor(anchor); }
   }
 }
 
