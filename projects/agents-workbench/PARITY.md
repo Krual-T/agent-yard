@@ -16,6 +16,8 @@
 
 2026-10-25，汤少坤要求持续按主要目标调整优先级，每次上下文压缩后检查是否陷入功能细节。下一轮回到完整的日常消息流程：新建与发送、运行中引导和排队、中断与继续、编辑和长历史定位，以及手机上的连续操作。权限偏好、自动审查策略和零散装饰细节后置；出现影响主要流程的实际问题时随流程处理。
 
+同日，汤少坤再次强调：**重点对齐 Codex App 对话界面的渲染逻辑和 UI**。当前优先核实整轮对话如何组织用户问题、中途说明、思考摘要、工具活动、最终回答与操作栏，并覆盖流式、结束、停止、等待输入、刷新及长历史状态。
+
 ## 基准与交付方式
 
 - 以本机 Codex `26.1013.40934` 的实际安装包为界面基准，结合 [官方功能说明](https://learn.chatgpt.com/docs/features) 和 [Projects and chats](https://learn.chatgpt.com/docs/projects-and-chats) 核实操作语义。
@@ -38,6 +40,8 @@
 既有 390×844、320×380 等 Chromium 检查保留为布局验证记录；iPhone 17、iPhone 15 的 iOS 27 主屏幕模式及真实软键盘仍待真机验收，完成后按实际结果更新。
 
 ## 当前运行状态
+
+2026-10-25，第五十九、六十批静态前端已交付到本地main。队列编辑图片恢复提交为`b1663f19`，对话渲染提交为`ab47155b`，导航、开头问题保留与回答更多菜单修订为`eeede49f`，首批普通合入`f15f1df4`；后续完整工具组计数修订为`4657345b`，随本记录一并交付。同步最新主线后1,581项全量测试通过；HTTP与HTTPS首页及十个改动资源共22个响应200，MIME、no-store及逐字节内容核对通过，两入口Codex连接正常。网页Node PID370970、daemon PID109775和桌面PID2998启动与工作目录保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/service-verification.json)。验收范围及剩余差距见[对话渲染](#对话分组与回答渲染)和[队列编辑图片恢复](#队列编辑图片草稿恢复)。
 
 2026-10-25，第五十八批手机底部留白修复以`298e857d`提交、普通合入本地main的`46abf891`并静态上线。HTTP与HTTPS首页、viewport.mjs及viewport.css共6个响应200，MIME、no-store和逐字节内容核对通过，Codex连接正常；网页Node PID370970、daemon PID109775及桌面PID2998生命周期保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round58-iphone-bottom-0rU5r7/service-verification.json)。1,547项全量测试通过，受控复现、两机参考布局和真机待验收范围见[手机底部留白](#手机底部留白)。
 
@@ -119,7 +123,7 @@
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 消息发送与控制 | 中断、继续、引导、完成后发送、消息编辑、“钢琴键”导航；按原版完整操作链路验收 | 已有发送、停止、Steer 与原生队列基础；完整交互待对齐，见下节 |
+| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、连续工具、回答操作栏与刷新恢复；特殊活动卡片及完整渲染继续对齐 |
 | 2 | 查找和整理会话 | 搜索可找到未加载的历史；菜单改名写回 Codex；置顶刷新后保留；归档后移出侧栏，可在归档页恢复；跨项目草稿保留 | 已验收 |
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
@@ -167,6 +171,20 @@
 
 [最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/full-tests-final.log)1,518/1,518通过。初轮一项使用40ms RPC超时的既有队列测试在后续列表读取时失败，单项复查与最终全量均通过，现场日志保留。Chromium桌面、390×844和320×380实操确认冷历史、两种继续、取消、未知核对、自定义profile、新草稿及首发；13次DOM观察，页面error为空，三张截图已查看。手机操作按钮至少44px，无横向溢出。fake审计5次设置写，其中2次联合降权，各1次创建与首发；未知核对无重复写，配置写入和中断为零，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/browser-checks.md)。Safari真机、主屏幕和实际软键盘仍待验收。本批后端已从main的`02909686`更新正式网页Node为PID339520，正式受限候选读取和前端资源验证通过。
 
+## 对话分组与回答渲染
+
+2026-10-25，第六十批处理“正常对话未结束就出现回答操作栏”。原实现把单个`agentMessage`完成当作回答完成，中途说明结束后也暴露复制入口。现在以整轮状态选择普通主回答，用户问题、工作过程、计划、主回答和后置消息分别渲染；历史分页根据完整的已加载回合选主回答，旧窗口里的说明不再获得最终回答操作栏。
+
+原版普通对话实际传入`commentaryDisplay: all`，保留全部中途说明；最终回答开始后，将此前活动折叠为可展开的工作过程。工作台沿用这一层次，连续工具合并成可展开分组，仍能查看单项输出；标题使用原生时长，缺少时长时显示“工作过程”。分组数量按已加载的完整工具组计算，详情沿用60项阅读窗口，开头已加载的用户问题单独保留。展开停止自动跟随并恢复历史预取，消息导航先展开隐藏内容再定位。中断时保持工作过程展开，运行中的工具保持可见。
+
+普通主回答的复制与更多操作等整轮结束后显示，单条final完成仍保留运行态；独立异步消息按自己的完成状态处理。分叉移入回答“⋯”菜单，复用原有按指定回合分叉流程。代码块继续允许流式期间复制已经闭合的围栏。去掉重复的Codex角色标题，收紧正文与活动间距；手机工作过程、工具及回答操作至少44px。已有思考摘要组件继续复用；等待审批或输入时不残留通用“思考中”，停止后不依赖晚到的工具完成事件清理运行标记。
+
+依据为本机26.1013.40934安装包中的`local-conversation-thread`默认all入口、`local-conversation-turn`的`Fc/Ps`、`split-items-into-render-groups`的`p/m`，以及活动分组、`Rk/Lk`折叠和`zx/Jx/Ax`回答操作链路。[原版位置与Web适配](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/app-contract.md)保留UTF-16范围；[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/rea-evidence.json)为`ev_660d00a8baa6cea01cb7b4e143a64a854ed4dce13c601b21682978cd246b42ce`，confidence为derived。该证据为静态分析，外部或动态依赖仍可能未解析，没有运行完整原版App。
+
+[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/full-tests-release.log)1,581/1,581通过，覆盖真实渲染函数、流式到整轮结束、恢复、中断、等待输入、分页及折叠导航。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/browser-checks.md)按iPhone 17的402×874、iPhone 15的393×852和桌面1280×800检查；中途完成及final片段完成时主回答工具栏均隐藏，整轮结束后出现，刷新保留相同结构。95条工具记录能自动读到较早窗口并返回最新回答，暗色及菜单检查无横向溢出，最终页面error日志为空。fake审计仅一次明确的续接和一次启动，其余为读取；分叉菜单验收到确认弹窗后取消，没有分叉写入，未请求真实模型或修改真实用户会话。
+
+后续继续对齐原版命令解析后的活动摘要、MCP富卡、特殊消息与完整timeline，以及折叠偏好的刷新保存。当前普通对话层次和操作时机已调整；Safari真机、iOS 27主屏幕、真实触屏与键盘仍按手机基准验收。
+
 ## 手机输入栏与连续操作
 
 2026-10-25，第五十六批在完整消息流程中复现手机队列挤没对话区：390×380时对话区为0px，工具栏占136px三行。现将手机图片、文件引用、目标、对话模式和运行中发送方式收进“＋”菜单，保留单行模型、发送和停止；活动计划/目标显示可退出标签，目录沿用顶栏，权限与状态共用页脚。原有动作、草稿、附件和禁用规则继续复用。修复菜单选择计划后的即时反馈，以及打开文件选择后被同一次点击关闭的问题。
@@ -191,7 +209,15 @@ Web适配参考[WebKit 254868](https://bugs.webkit.org/show_bug.cgi?id=254868)�
 
 同步已交付的桌面对话兼容修复后，[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round57-image-drafts-RqXXnW/full-tests-final.log)1,545/1,545通过，其中新增十项覆盖读图和解码、移除、配额失败、迟到恢复、精确清理、首发迁移和连续保存。Chromium按iPhone 17的402×874、iPhone 15的393×852及各自浏览器参考内容视口402×681、393×659检查，走通附图取回、刷新、预览、跨会话隔离、失败后刷新重试、成功后清空及手动移除。手机发送44×44、无横向溢出，两张截图已查看，桌面1280×900检查通过。fake审计零turn/start、turn/steer及interrupt，未请求真实模型或修改真实用户会话，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round57-image-drafts-RqXXnW/browser-checks.md)。
 
-恢复范围是当前标签页刷新。清除站点数据或丢失标签页会话标识后不恢复；队列编辑暂存的此前草稿图片仍用原有内存与离开提示。未知发送结果继续只读核对，刷新后的当前图片保留，不自动重发。Safari真机、iOS 27主屏幕、安全区、中文软键盘和系统回收仍按[手机验收基准](#手机验收基准)待测。
+恢复范围是当前标签页刷新。清除站点数据或丢失标签页会话标识后不恢复；队列编辑暂存的此前草稿图片已由[第五十九批](#队列编辑图片草稿恢复)补齐。未知发送结果继续只读核对，刷新后的当前图片保留，不自动重发。Safari真机、iOS 27主屏幕、安全区、中文软键盘和系统回收仍按[手机验收基准](#手机验收基准)待测。
+
+## 队列编辑图片草稿恢复
+
+第五十九批将编辑链的原草稿、撤销草稿和待提交草稿图片接入已有IndexedDB存储，按编辑项和字段使用临时scope；sessionStorage只保存图片存储键和数量。刷新等图片读取完成后再开放编辑核对与提交，保留文字、文件及原图片；精确提交确认先到时，等草稿恢复后再收尾。退出编辑只释放对应备份，覆盖无图草稿时清理原备份；读取中、保存失败及未落盘图片继续离开保护。
+
+43项相关检查及当批1,556项全量测试通过，最新集成结果见[当前运行状态](#当前运行状态)。[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round59-desktop-queue-vcbDrU/browser-checks.md)在两款iPhone参考尺寸走通嵌套取回A/B、刷新、撤销恢复原稿图片/文字/文件、重新排队及跨会话隔离；桌面1280×800截图已查看。发送和撤销至少44px，无横向溢出，页面error为空；隔离RPC为5次删除、4次添加和2次排序，执行写入为零，未请求真实模型或修改真实用户会话。
+
+同批另以两个隔离app-server及本地SSE模型核实暂停队列的执行归属：观察连接调用`thread/queue/start`明确返回`-32600 resume the thread before starting a queued message`，原执行连接成功，2次请求均到本地夹具。原版Xjn直接调用queue/start，M7t的follower命令未包含该方法；[原版与原生实验记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round59-desktop-queue-vcbDrU/app-contract.md)分别保留静态证据与往返结果。后续[外部队列同步](#外部会话的队列同步)已补列表更新；跨执行后台的队列启动仍需继续对齐，不采用复制发送再删除的补偿方式。
 
 ## 消息发送与控制体验
 
@@ -313,7 +339,7 @@ REA 定点片段为7个 JS、14,530 bytes、4,472 AST nodes、0 parse failures�
 
 ## 消息正文复制
 
-2026-10-24：用户消息下方右对齐、已完成的助手消息下方左对齐提供复制图标。桌面悬停或键盘聚焦显示，触屏常显。用户复制可见正文并保留原始空白，图片与文件引用元数据不混入；助手按单条已完成消息复制 trim 后的 Markdown 原文，流式和空消息不提供入口，commentary 与 final 不拼接。浏览器确认写入后显示勾号，用户保留 1.5 秒、助手 2 秒；提交中防重复，失败可重试，新复制清除旧成功态。
+用户消息下方右对齐，助手主回答下方左对齐提供复制图标；普通主回答等待整轮结束，独立异步消息按自己的完成状态显示。第六十批修正了最初按单条助手消息完成就显示入口的问题，具体分组见[对话渲染](#对话分组与回答渲染)。桌面悬停或键盘聚焦显示，触屏常显。用户复制可见正文并保留原始空白，图片与文件引用元数据不混入；助手复制选中主回答trim后的Markdown原文，空正文不提供复制，commentary与final不拼接。浏览器确认写入后显示勾号，用户保留1.5秒、助手2秒；提交中防重复，失败可重试，新复制清除旧成功态。
 
 原版证据来自 `user-message-58a6f09045c4.js` 的 Copy message、hover/focus 与触屏可见规则，`local-conversation-turn-981410324fed.js` 的完成态，`sites-end-resource-b11586198b69.js` 的单条回答操作，以及 `app-shared-61271c39e3c5.js` 的通用 CopyButton。当前提供纯文本剪贴板；原版可选 HTML 富文本继续补齐，代码块与计划复制见下文。
 
@@ -617,7 +643,7 @@ sessionStorage 仅保存会话与消息标识、发送路径及 Steer 的预期�
 
 取回时核对原消息 ID、client ID 和完整输入，读取全部分页保存相邻项与索引；原生 delete 成功后才回填。取回期间输入或会话变化时补偿恢复队列并保留新草稿；撤销在途的新输入不会被迟到回执覆盖。恢复只调用 queue/add，不续接会话，避免启动冷会话已有队列；按 next / previous / index 恢复顺序，失败只报告顺序未确认，不重复 add。图片 detail 等原生字段和 Web 不能编辑的上下文沿用原值。
 
-每会话编辑关联 ID 与原输入保存在 Node 内存，终态释放原输入。页面刷新保存草稿文字、文件和关联元数据，当前输入框图片按[图片草稿刷新恢复](#图片草稿刷新恢复)保存；编辑链暂存的此前草稿图片仍在内存，离开前提示，刷新后的撤销恢复会提示重添。刷新先只读核对编辑资格，网络失败或错标识回执继续禁用发送，并保留手动核对入口。未知恢复和提交可按精确 client ID 查询原生队列或逐页用户历史；未知删除、未出现的记录及 Node 重启丢失回执继续保持限制。编辑提交同时关联现有 submissions，刷新后精确确认仍能清理对应编辑，其他消息不会解除限制。
+每会话编辑关联ID与原输入保存在Node内存，终态释放原输入。页面刷新保存草稿文字、文件和关联元数据，当前输入框图片按[图片草稿刷新恢复](#图片草稿刷新恢复)保存；编辑链暂存的此前图片已由[第五十九批](#队列编辑图片草稿恢复)接入同一存储。刷新先恢复图片，再只读核对编辑资格；网络失败或错标识回执继续禁用发送，并保留手动核对入口。未知恢复和提交可按精确client ID查询原生队列或逐页用户历史；未知删除、未出现的记录及Node重启丢失回执继续保持限制。编辑提交同时关联现有submissions，刷新后精确确认仍能清理对应编辑，其他消息不会解除限制。
 
 原版来自 `app-primary` 的 alt / olt（UTF-16 1212160 起）与 composer 强制 Queue 分支（1390500 起），以及 `app-initial` 的 remove / restore / editPosition（3155000 起）和 CQs beginEdit / restoreEdit（8998700 起）。本批实际运行 REA 6.7.0，两个选中成员分析成功，Evidence ID `ev_8d137c4ca9a6d007e034d7dbb32649ce8f763b804cde679c93144458e3ef3078`；过滤输出未保留完整 Evidence 和图，不能作为全包分析。其余 16,352 个文件未分析，未执行原版代码；另以普通 ASAR 读取保存[定点片段](/tmp/agents-round26-queue-edit-3DzDkx/app-source-excerpts.json)和[契约说明](/tmp/agents-round26-queue-edit-3DzDkx/app-contract.md)。原版全局 Undo / Redo、30 分钟过期与动画未移植，当前为每会话编辑链的显式撤销。
 
