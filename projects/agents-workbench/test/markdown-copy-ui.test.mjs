@@ -10,6 +10,7 @@ import { createFileChanges, fileChanges, savedFileDiff } from '../public/file-ch
 import { createCommandActivity } from '../public/command-activity.mjs';
 import { createAgentActivity, agentNames } from '../public/agent-activity.mjs';
 import { createContextCompaction } from '../public/context-compaction.mjs';
+import { reconcileMarkdown } from '../public/markdown-dom.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -22,6 +23,35 @@ const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
   + block('function activityTitle(', 'function render()');
 
 class Element {
+  get nodeType() { return this.tag === '#text' ? 3 : this.tag === 'fragment' ? 11 : 1; }
+  get nodeName() { return this.tagName; }
+  get data() { return this.textContent; }
+  set data(value) { this.textContent = value; }
+  replaceData(offset, count, text) { this.data = this.data.slice(0, offset) + text + this.data.slice(offset + count); }
+  get childNodes() {
+    if (this.tag !== '#text' && !this.children.length && this._textContent) {
+      const text = new Element('#text'); text._textContent = this._textContent; this._textContent = '';
+      this.append(text);
+    }
+    return this.children;
+  }
+  get lastElementChild() { return this.children.filter(child => child.nodeType === 1).at(-1); }
+  getAttributeNames() { return [...this.attributes.keys(), ...(this.className ? ['class'] : [])]; }
+  hasAttribute(name) { return this.getAttribute(name) !== null; }
+  cloneNode(deep) {
+    const copy = new Element(this.tag);
+    for (const field of ['className', 'hidden', 'disabled', 'title', 'type', 'innerHTML']) copy[field] = this[field];
+    copy.attributes = new Map(this.attributes);
+    if (this.nodeType === 3) copy.data = this.data;
+    else if (deep) copy.append(...this.childNodes.map(child => child.cloneNode(true)));
+    return copy;
+  }
+  isEqualNode(other) {
+    return this.nodeName === other.nodeName && this.textContent === other.textContent
+      && ['className', 'hidden', 'disabled', 'title', 'type', 'innerHTML'].every(field => this[field] === other[field])
+      && this.attributes.size === other.attributes.size && [...this.attributes].every(([key, value]) => other.attributes.get(key) === value)
+      && this.childNodes.length === other.childNodes.length && this.childNodes.every((child, index) => child.isEqualNode(other.childNodes[index]));
+  }
   get textContent() { return this.children.length ? this.children.map(child => child.textContent).join('') : this._textContent || ''; }
   set textContent(value) { this._textContent = value; this.children = []; }
   constructor(tag = 'div') {
@@ -63,9 +93,9 @@ class Element {
     child.remove(); child.parentElement = this;
     const index = this.children.indexOf(before); this.children.splice(index < 0 ? this.children.length : index, 0, child);
   }
-  setAttribute(name, value) { this.attributes.set(name, String(value)); }
-  getAttribute(name) { return this.attributes.get(name) ?? null; }
-  removeAttribute(name) { this.attributes.delete(name); }
+  setAttribute(name, value) { if (name === 'class') this.className = String(value); else this.attributes.set(name, String(value)); }
+  getAttribute(name) { return name === 'class' ? this.className || null : this.attributes.get(name) ?? null; }
+  removeAttribute(name) { if (name === 'class') this.className = ''; else this.attributes.delete(name); }
   addEventListener(name, callback) { this.listeners.set(name, callback); }
   querySelectorAll(selector) {
     const match = element => {
@@ -99,7 +129,7 @@ function harness(t) {
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
-    marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
+    marked, document, reconcileMarkdown, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
     turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, createAgentActivity, createContextCompaction, agentNames, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
@@ -123,8 +153,7 @@ function harness(t) {
   };
   const renderedHTML = html;
   vm.createContext(context); vm.runInContext(uiCode, context);
-  const render = (text, { streaming = false, actions = [], file = false } = {}) => {
-    const element = new Element();
+  const render = (text, { streaming = false, actions = [], file = false, element = new Element() } = {}) => {
     context.markdown(element, text, file ? { cwd: '/project', path: 'README.md' } : undefined, file ? undefined : { streaming, actions });
     return { element, actions };
   };
@@ -207,6 +236,33 @@ test('streamed prose updates preserve an unchanged block clipboard request and i
   t.mock.timers.tick(2000);
   assert.equal(h.copied(first), false);
   assert.equal(button.disabled, false);
+});
+
+test('streaming Markdown retains closed code blocks, their scroll positions and the live copy action', t => {
+  const h = harness(t), original = '```js\n' + 'longCodeLine();\n'.repeat(30) + '```\n\nMore text';
+  const { element, actions } = h.render(original, { streaming: true });
+  const block = element.children[0], pre = block.children[1], action = actions[0].element;
+  pre.scrollTop = 144; pre.scrollLeft = 90;
+  h.render(original + ' arrives', { streaming: true, element, actions });
+  assert.equal(element.children[0], block); assert.equal(block.children[1], pre);
+  assert.equal(pre.scrollTop, 144); assert.equal(pre.scrollLeft, 90);
+  assert.equal(block.children[0].lastElementChild, action);
+  assert.equal(action.parentElement, block.children[0]);
+});
+
+test('an open code fence grows in the same text node and exposes the existing copy button when it closes', async t => {
+  const h = harness(t), original = '```js\nconst value = 1;';
+  const { element, actions } = h.render(original, { streaming: true });
+  const pre = element.children[0].children[1], code = pre.children[0], text = code.childNodes[0];
+  h.render(original + '\nconsole.log(value);', { streaming: true, element, actions });
+  assert.equal(element.children[0].children[1], pre); assert.equal(code.childNodes[0], text);
+  assert.equal(code.textContent, 'const value = 1;\nconsole.log(value);\n');
+  assert.equal(actions[0].element.hidden, true);
+  h.render(original + '\nconsole.log(value);\n```', { streaming: true, element, actions });
+  assert.equal(code.childNodes[0], text); assert.equal(actions[0].element.hidden, false);
+  await h.click(actions[0]); assert.deepEqual(h.writes, ['const value = 1;\nconsole.log(value);']);
+  h.render('Replacement without code', { element, actions });
+  assert.equal(element.children.length, 0); assert.equal(actions.length, 0);
 });
 
 test('turn completion without an item revision exposes plan copying, its open code, and implementation', async t => {

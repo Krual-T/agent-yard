@@ -19,6 +19,7 @@ import { createCommandActivity } from './command-activity.mjs';
 import { createAgentActivity, agentNames } from './agent-activity.mjs';
 import { createAgentPreview } from './agent-preview.mjs';
 import { createContextCompaction } from './context-compaction.mjs';
+import { reconcileMarkdown } from './markdown-dom.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -306,14 +307,24 @@ function markdown(element, text, fileContext, codeContext) {
       const { token } = codeBlocks[index];
       pre.removeAttribute(codeAttribute);
       const block = node('div', 'message-code');
+      block.setAttribute(codeAttribute, String(index));
       const header = node('div', 'message-code-header');
-      header.append(node('span', 'message-code-language', token.lang?.split(/\s+/)[0] || ''), codeContext.actions[index].element);
+      // Keep a live copy button in place while reconciling the surrounding block.
+      header.append(node('span', 'message-code-language', token.lang?.split(/\s+/)[0] || ''), codeContext.actions[index].element.cloneNode(true));
       pre.replaceWith(block);
       block.append(header, pre);
     }
     for (const actions of codeContext.actions.splice(codeBlocks.length)) actions.update(null);
   }
-  element.replaceChildren(fragment);
+  if (codeContext) {
+    reconcileMarkdown(element, fragment);
+    for (const block of element.querySelectorAll(`div[${codeAttribute}]`)) {
+      const actions = codeContext.actions[Number(block.getAttribute(codeAttribute))]?.element;
+      block.removeAttribute(codeAttribute);
+      const header = block.children[0];
+      if (actions && header.lastElementChild !== actions) header.lastElementChild.replaceWith(actions);
+    }
+  } else element.replaceChildren(fragment);
 }
 
 function skillMarkdown(element, text) {
