@@ -183,7 +183,17 @@
 
 [全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/full-tests-release.log)1,581/1,581通过，覆盖真实渲染函数、流式到整轮结束、恢复、中断、等待输入、分页及折叠导航。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/browser-checks.md)按iPhone 17的402×874、iPhone 15的393×852和桌面1280×800检查；中途完成及final片段完成时主回答工具栏均隐藏，整轮结束后出现，刷新保留相同结构。95条工具记录能自动读到较早窗口并返回最新回答，暗色及菜单检查无横向溢出，最终页面error日志为空。fake审计仅一次明确的续接和一次启动，其余为读取；分叉菜单验收到确认弹窗后取消，没有分叉写入，未请求真实模型或修改真实用户会话。
 
-后续继续对齐原版命令解析后的活动摘要、MCP富卡、特殊消息与完整timeline，以及折叠偏好的刷新保存。当前普通对话层次和操作时机已调整；Safari真机、iOS 27主屏幕、真实触屏与键盘仍按手机基准验收。
+命令解析后的活动摘要由第六十一批继续补齐，见下节；MCP富卡、特殊消息与完整timeline，以及折叠偏好的刷新保存继续对齐。当前普通对话层次和操作时机已调整；Safari真机、iOS 27主屏幕、真实触屏与键盘仍按手机基准验收。
+
+## 原生命令活动摘要
+
+2026-10-25，第六十一批将工具摘要接到原生`commandActions`：读取文件、搜索、列目录和普通命令分别展示，复合命令中的动作全部参与统计，重复读取的同一路径按cwd归一化后计一次。运行组显示当前未结束的活动，完成后显示汇总；未解析的命令保留原文。单项标题随运行、完成、停止和拒绝状态更新，展开仍保留完整命令、cwd与输出，流式追加不会关闭已打开的详情。
+
+原版依据为`app-initial`的`Dpn/U1n/_2n`、`inline-followup-markdown`的`R/Fe/Pe/Se/we/Xe`，以及`sites-end-resource`的`ak/EC/NC/RC`和活动标签函数。工作台沿用原生item标识，一个复合命令在同一详情列出各动作；原版可将它拆成多个exec项。窄屏摘要截断并保留完整可访问名称，详情高度沿用原版max-h-56对应的224px，手机点击区44px。原版活动组的thinking状态、技能读取标签和特殊工具继续完善，见[原版位置与Web适配](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/app-contract.md)。[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/rea-evidence.json)为`ev_0d829d6e99afbe8d6ecb5656e594115abc748a1ebdbbbfb6b836f6fbfed727b9`，confidence为derived；静态分析没有执行完整原版App，动态与外部关系的未知项保留。
+
+[全量1,584项测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/full-tests.log)和30项渲染检查通过。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/browser-checks.md)覆盖桌面1280×800、iPhone 17参考402×874、iPhone 15参考393×852、暗色、刷新、独立草稿、失败和停止。90条活动在较早及最新窗口均显示30个文件、30次搜索和30个目录，详情保持有界；长标题无横向溢出，主回答操作按钮44×44，最终页面error为空。仅使用隔离fake读取与控制事件，真实模型及用户会话未改动。Safari真机、iOS 27主屏幕、触屏与实际键盘仍待验收。
+
+代码`5008e3a8`已普通合入main的`6a66ea01`并静态上线。HTTP/HTTPS共8个首页与资源响应200、MIME和no-store正确、内容逐字节等于main，Codex连接正常；网页、daemon及桌面App进程保持运行，无需重启。隔离验收服务及目录已回收，任务工作树继续保留，未推送。
 
 ## 手机输入栏与连续操作
 
