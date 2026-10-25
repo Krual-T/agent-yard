@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-26，第七十九批将Agent预览接入文件、计划和目标共用的右侧标签，切换保留正文、展开选择、外层及代码块阅读位置，刷新恢复Agent与固定文件的顺序和选中项。关闭最后一个Agent返回主对话，恢复时重新验证关系，失效入口移除、临时失败可重试。代码`18cf720f`普通合入main的`0a5c95dd`并静态上线；[最终1,689项检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/final-tests.log)通过，33条浏览器观察包含早期问题及修复后复验，详见[Agent共享标签与恢复](#agent共享标签与恢复)。HTTP/HTTPS共14响应核对通过，12个静态响应逐字节等于main、MIME与no-store正确，连接及8模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/service-verification.json)。正式Node PID796889继续运行，后端仍为`735be13c`；daemon、桌面与工具宿主保持运行。Agent输入交互继续补齐，Safari真机与主屏幕白带仍待复验。
+
 2026-10-26，第七十八批输入栏、手机视口与桌面补充修复已普通合入本地main。权限移入输入框，模型右置，去掉可见的两行页脚；手机固定应用容器并稳定文档高度，键盘及输入区缩放时跟随最新回答、保留历史阅读位置。`59119569`、`0acf1a9f`、`f2c2abe2`及`bf5def38`已静态上线，最新静态来源为`deb8ce31`。cwd修复已更新到正式网页后端`735be13c`，Node为PID796889；仅重启网页连接，桌面、daemon、工具宿主及当前回合保持，登记文件逐字节不变。两入口22个响应与8模型核对通过，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round78-composer-GIVxY2/service-verification.json)。用户再次反馈的主屏幕白带改用default状态栏配置处理，旧图标可能缓存安装配置，需保存草稿后重新添加；真机效果仍待确认。
 
 2026-10-25，第七十七批普通计划渲染以`aea892b1`提交，普通合入本地main的`f02afb10`并静态上线。每轮最后一份计划放在回答后，200px卡片打开侧栏全文；侧栏开关与预览收起联动，停止与失败保留部分计划阅读。1,677项全量检查及44组桌面、iPhone17/15参考布局记录通过，详见[普通计划与侧栏全文](#普通计划与侧栏全文)。HTTP/HTTPS共16个响应核对通过，14个静态响应逐字节等于main，MIME与no-store正确；两入口Codex连接及8模型正常，四个正式进程生命周期和cwd保持，后端仍为8d57edfd，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round77-timeline-Aua67M/service-verification.json)。
@@ -263,7 +265,21 @@
 
 原版11个声明、字符位置、REA Evidence及差异见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/app-contract.md)。依据包括hydrateCollabThreads、upsertHydratedCollabReceiverConversation、dT/WE、open-target、kA、右侧background-agent打开函数及JWs注册；本批为静态拆解，未运行完整原版App。[全量1,629项检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/full-tests-final.log)和[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round68-agent-preview-5jl5OA/browser-checks.md)通过。桌面锚点打开前后误差0.25px、关闭后精确恢复；两机参考尺寸按钮44×44，无整页横溢，浅深色完成截图已查看。final开始与整轮结束分别核对操作栏时机，读取失败可重试，最终页面error为空。
 
-代码`df6cbe05`已合入并上线，见[当前运行状态](#当前运行状态)。子Agent交互输入、完整右侧多标签和刷新恢复、后台Agent聚合、原版头像、模型提示及动画继续待对齐。Safari/WebKit、iOS 27真机主屏幕和实际键盘仍按[手机基准](#手机验收基准)待验收。
+代码`df6cbe05`已合入并上线，见[当前运行状态](#当前运行状态)。右侧Agent多标签和刷新恢复由第七十九批补齐，具体范围见下节；子Agent交互输入、后台Agent聚合、原版头像、模型提示及动画继续待对齐。Safari/WebKit、iOS 27真机主屏幕和实际键盘仍按[手机基准](#手机验收基准)待验收。
+
+### Agent共享标签与恢复
+
+2026-10-26，第七十九批复用现有文件面板，Agent、文件、计划和目标在同一标签栏切换。每个Agent保留独立的消息视图、工作过程展开、外层阅读位置以及代码和工具输出内部滚动；隐藏时取消读取和轮询，关闭标签才释放视图。读取和输出动作绑定原父子对话，迟到响应不会串到另一个Agent。Agent内容继续复用主对话渲染，当前统一只读。
+
+当前浏览器保存Agent与固定文件的顺序、选中项和面板开关，存储沿用既有threadId+cwd范围，仅含导航元数据。刷新重新读取真实关系与消息，失效Agent入口移除；临时失败保留重试。计划和目标仍沿用此前的页面内存范围。切换保留阅读视图，整页刷新后重新读取正文。
+
+手机实操发现并修复恢复Agent时文件树遮住正文，以及正文移出DOM后代码块滚动归零；Agent视图收起文件目录标题行，避免重复的三层顶部区域。关闭面板保留标签并返回主对话，关闭最后一个Agent标签直接返回；菜单和关闭按钮至少44×44px，安全区统一由外层面板处理。
+
+原版依据为本机26.1013.40934的`JWs/YWs`持久路由与空headerRows、`yqi`键盘关闭与邻项聚焦、background-agent打开入口、`restoration.f`关系复核、`verify-descendant.s`以及共享对话组件`UA`。8个原样声明和位置见[源位置](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/source-spans.json)，[REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/rea-evidence.json)为`ev_4edd864fe6542c86904cb7ee6552950816825191c213885ee9d009180d230159`，confidence为derived。属于静态拆解，本批未运行完整原版App。
+
+最终1,689项全量检查与91项定向检查通过。[33条Chromium观察](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/browser-checks.json)覆盖1280×720桌面，iPhone17的402×874及402×681，iPhone15的393×852及393×659，保留早期复现与修复后结果。最终Agent切换保留外层位置，iPhone17代码横纵110/90px、iPhone15的85/55px保持；收到新内容时外层2087px及代码100/65px保持。文件520px位置、父对话草稿隔离、刷新选中、404清理、失败重试和关闭后不复活均经实操，浅深色截图已查看，无整页横溢，最终页面error为空。全部使用隔离fake native，模型、resume、steer与已读写入均为零；Safari真机、安全区和实际软键盘继续待验收。
+
+剩余范围为原版允许的子Agent输入交互、后台Agent聚合、标签拖动排序、完整计划与目标路由恢复，以及头像和模型提示。下一批优先复用现有消息交互机制补齐子Agent输入。
 
 ## 上下文压缩状态
 
