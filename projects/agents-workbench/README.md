@@ -50,6 +50,8 @@ npm ci
 npm start
 ```
 
+前端使用 React 19、TypeScript 和 esbuild。`npm start` 会先构建 `src/main.tsx`，生成的浏览器资源位于 `public/assets/`，不进入 Git。修改前端后运行 `npm run typecheck` 和 `npm run build`；直接用 `node server.mjs` 启动时也需要先完成构建。协议、Markdown 与专用查看器中的既有 JavaScript 模块继续复用，主界面、输入控件和每轮对话布局由 TSX 组件渲染。
+
 如果重启后提示 Codex 连接失败，先用 `test -S ~/.codex/app-server-control/app-server-control.sock` 检查控制入口。本机已有 managed daemon 时可运行 `codex app-server daemon start` 恢复，再启动网页；该命令使用已安装的 daemon 包，版本可用 `codex app-server daemon version` 查询。
 
 已读菜单依赖后台的原生协议。`0.162.1` 缺少 `readStates` 和 `thread/readState/update`，`0.163.0` 已提供；历史列表接口的 `readStatesAvailable` 可确认当前连接是否可用。需要同步到已安装 CLI 时，先按开发协作规则确认后台没有运行中或排队任务及其他占用，再执行 `codex app-server daemon update --from-cli --yes`。这会重启并固定所选后台包，网页自行重连；普通 `daemon update` 会恢复官方生产更新策略。旧包恢复方法与本次验证见 [后台版本与原生已读状态](PARITY.md#后台版本与原生已读状态)。

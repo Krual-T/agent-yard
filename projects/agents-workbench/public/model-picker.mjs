@@ -12,8 +12,9 @@ export function requiresUltraConfirmation(settings, currentEffort, effort) {
     && (!settings.permissionProfileId || settings.permissionProfileId.startsWith(':'));
 }
 
-export function createModelPicker({ $, context, save, reload, onChange, onOpen, onError }) {
+export function createModelPicker({ $, context, save, reload, onChange, onOpen, onError, onExpandedChange }) {
   const picker = $('model-picker'), trigger = $('model-trigger'), slider = $('model-effort');
+  const setExpanded = expanded => onExpandedChange ? onExpandedChange(expanded) : trigger.setAttribute('aria-expanded', String(expanded));
   const pending = new Map();
   let owner = null, view = 'simple', confirmation = null, error = '', listState = null;
   const current = () => owner !== null && owner === context().key;
@@ -38,7 +39,7 @@ export function createModelPicker({ $, context, save, reload, onChange, onOpen, 
     const wasCurrent = current();
     owner = null; error = '';
     if (confirmation) { confirmation.resolve(null); confirmation = null; $('model-ultra-dialog').close(); }
-    picker.hidePopover?.(); picker.hidden = true; trigger.setAttribute('aria-expanded', 'false');
+    picker.hidePopover?.(); picker.hidden = true; setExpanded(false);
     if (focus && wasCurrent && !trigger.disabled) trigger.focus({ preventScroll: true });
   }
 
@@ -144,7 +145,7 @@ export function createModelPicker({ $, context, save, reload, onChange, onOpen, 
     const value = context();
     if (!value.enabled && !pending.has(value.key)) return;
     owner = value.key; view = 'simple'; error = ''; onOpen?.();
-    picker.hidden = false; picker.showPopover?.(); trigger.setAttribute('aria-expanded', 'true'); render(); picker.scrollTop = 0;
+    picker.hidden = false; picker.showPopover?.(); setExpanded(true); render(); picker.scrollTop = 0;
     $('model-choice').focus({ preventScroll: true });
   }
   trigger.addEventListener('click', () => owner === null ? open() : close({ focus: true }));

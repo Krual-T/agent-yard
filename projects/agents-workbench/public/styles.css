@@ -404,6 +404,8 @@ h1,h2,h3,p {
   overflow-anchor:none
 }
 .turn>.turn-thinking,.turn>.item-history { margin-block:0 }
+.turn-item { display:contents }
+.turn-activity-body>.turn-item>* { margin-block:0 }
 .message {
   font-size:14px;
   line-height:1.85;

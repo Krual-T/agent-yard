@@ -1,4 +1,6 @@
 import { marked, Marked } from '/vendor/marked.js';
+import { renderControls, syncPrompt } from '../src/controls.tsx';
+import { createTurnRenderer } from '../src/Turn.tsx';
 import DOMPurify from '/vendor/purify.js';
 import { createNavigation } from './navigation.mjs';
 import { createFileBrowser, localFileReference } from './files.mjs';
@@ -524,67 +526,53 @@ function updateControls() {
   const ready = stopReady && !goalPending;
   const configured = Boolean(selectedId) || sessionReady();
   const resume = canResumeTask() && emptyComposer();
-  $('send').disabled = !ready || !configured || Boolean(modelPicker?.pending(draftId())) || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
+  const sendDisabled = !ready || !configured || Boolean(modelPicker?.pending(draftId())) || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true) || Boolean(pastedTexts?.pending() || pastedTexts?.hasFiles() && status.pastedTextSupported !== true)
     || Boolean(selectedTexts?.hasFiles() && status.selectedTextSupported !== true)
-    || (resume ? status.resumeSupported !== true : emptyComposer());
-  if (permissionPicker?.pending(draftId())) $('send').disabled = true;
-  $('send').classList.toggle('steer', Boolean(active));
-  $('send').type = resume ? 'button' : 'submit';
-  $('send').setAttribute('aria-label', resume ? '继续任务' : active ? '补充当前任务要求' : '发送消息');
-  $('send').setAttribute('aria-busy', String(busy || pendingSubmission?.phase === 'sending'));
-  $('send').title = resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行';
-  $('send-icon').textContent = resume ? pendingSubmission?.phase === 'sending' ? '…' : '▶' : active ? '↳' : '↑';
-  $('stop').hidden = !stoppable && !stopping;
-  $('stop').disabled = !stopReady;
-  $('stop').setAttribute('aria-label', stopping?.phase === 'sending' ? '正在停止任务' : '停止当前任务');
-  $('stop').setAttribute('aria-busy', String(stopping?.phase === 'sending'));
-  $('stop').title = stopArmed ? '再按一次 Esc 停止当前任务' : '停止当前任务（连按两次 Esc）';
-  $('stop-icon').hidden = stopArmed || stopping?.phase === 'sending';
-  $('stop-shortcut').hidden = !stopArmed;
-  $('stop-spinner').hidden = stopping?.phase !== 'sending';
+    || (resume ? status.resumeSupported !== true : emptyComposer()) || Boolean(permissionPicker?.pending(draftId()));
   const sendHint = navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行';
-  $('composer-hint').textContent = stopArmed ? '再按一次 Esc 停止当前任务' : active ? `运行中，可补充要求 · ${sendHint}` : sendHint;
-  $('send-status').textContent = stopping?.phase === 'sending' ? '正在停止…' : busy ? '正在提交…' : loading ? '正在同步…' : !selectedId && newSession?.loading ? '正在读取配置…' : '';
-  $('stop-pending').hidden = stopping?.phase !== 'unknown';
-  $('stop-pending-message').textContent = stopping?.checking ? '正在核对停止结果…' : stopping?.error || '';
-  $('check-stop').disabled = !status.connected || !streamConnected || loading || busy || Boolean(stopping?.checking);
   const unknownSubmission = pendingSubmission?.phase === 'unknown';
-  $('submission-pending').hidden = !unknownSubmission;
-  $('submission-pending-message').textContent = pendingSubmission?.checking ? '正在核对发送结果…'
-    : pendingSubmission?.error || (pendingSubmission?.exhausted ? '尚未找到确认记录，可稍后再次核对。'
-      : pendingSubmission?.route === 'resume' ? '继续请求的结果待确认，草稿已保留。' : '上一条消息的发送结果待确认，草稿已保留。');
-  $('check-submission').disabled = !ready || Boolean(pendingSubmission?.checking) || status.submissionReconciliationSupported !== true;
-  $('check-submission').textContent = pendingSubmission?.exhausted ? '再次核对' : '核对发送结果';
-  $('check-submission').title = status.submissionReconciliationSupported === true ? '' : '更新工作台服务后可继续核对；已收到的对话记录仍会自动确认。';
-  $('new-thread').disabled = busy;
   const title = state?.thread?.name || threads.find(thread => thread.id === selectedId)?.name || (selectedId ? '新对话' : '新对话');
-  $('thread-title').textContent = title;
   document.title = pluginsPage?.isOpen() ? '插件 · AGENTS' : skillsPage?.isOpen() ? '技能 · AGENTS' : `${title} · AGENTS`;
   const cwd = state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd;
-  $('thread-cwd').textContent = cwd || '';
-  $('context-name').textContent = baseName(cwd) || '工作目录';
-  $('context').title = `工作目录：${cwd}`;
-  $('welcome-project').textContent = cwd ? `在 ${cwd} 中开始一段对话` : '描述目标，把执行交给 Codex。';
   const model = selectedId ? state?.thread?.model : newSession?.model;
   const effort = selectedId ? state?.thread?.reasoningEffort : newSession?.effort;
-  $('model-name').textContent = [status.models?.find(candidate => candidate.id === model)?.displayName || model, effort ? effortLabel(effort) : ''].filter(Boolean).join(' · ');
-  $('model-name').title = $('model-name').textContent;
-  $('model-name').hidden = !model && !effort;
-  $('model-trigger').disabled = busy || loading || !status.connected || !streamConnected || !configured || !status.models?.length
-    || Boolean(selectedId && (status.threadModelSettingsSupported !== true || state?.thread?.archived));
-  $('model-trigger').title = selectedId && status.threadModelSettingsSupported !== true ? '更新工作台服务后可更改已有对话的模型' : '选择模型与思考力度';
-  if (permissionPicker?.pending(draftId())) $('model-trigger').disabled = true;
-  modelPicker?.refresh();
-  $('permission-label').textContent = permissionText(effectivePermissions());
-  $('session-permissions').title = status.threadPermissionsSupported === true ? permissionText(effectivePermissions()) : '更新工作台服务后可选择权限';
-  permissionPicker?.refresh();
-  $('session-config-error').hidden = Boolean(selectedId) || !newSession?.error;
-  $('session-error-text').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。请重试后发送。` : '';
-  $('session-retry').disabled = busy;
+  const modelName = [status.models?.find(candidate => candidate.id === model)?.displayName || model, effort ? effortLabel(effort) : ''].filter(Boolean).join(' · ');
   const waiting = state?.thread?.status?.activeFlags?.some(flag => flag === 'waitingOnApproval' || flag === 'waitingOnUserInput');
-  $('turn-state').textContent = stopping?.phase === 'sending' ? '正在停止' : loading ? '同步中' : state?.requests.size || waiting ? '等待你处理' : active ? '正在执行' : state?.goal?.status === 'active' ? '目标运行中' : '';
-  $('turn-state').classList.toggle('running', Boolean(active && !state?.requests.size));
+  renderControls({
+    send: { disabled: sendDisabled, className: `send-button${active ? ' steer' : ''}`, type: resume ? 'button' : 'submit',
+      'aria-label': resume ? '继续任务' : active ? '补充当前任务要求' : '发送消息', 'aria-busy': Boolean(busy || pendingSubmission?.phase === 'sending'),
+      title: resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : sendHint },
+    'send-icon': { text: resume ? pendingSubmission?.phase === 'sending' ? '…' : '▶' : active ? '↳' : '↑' },
+    stop: { hidden: !stoppable && !stopping, disabled: !stopReady, 'aria-label': stopping?.phase === 'sending' ? '正在停止任务' : '停止当前任务',
+      'aria-busy': stopping?.phase === 'sending', title: stopArmed ? '再按一次 Esc 停止当前任务' : '停止当前任务（连按两次 Esc）' },
+    'stop-icon': { hidden: stopArmed || stopping?.phase === 'sending' }, 'stop-shortcut': { hidden: !stopArmed }, 'stop-spinner': { hidden: stopping?.phase !== 'sending' },
+    'composer-hint': { text: stopArmed ? '再按一次 Esc 停止当前任务' : active ? `运行中，可补充要求 · ${sendHint}` : sendHint },
+    'send-status': { text: stopping?.phase === 'sending' ? '正在停止…' : busy ? '正在提交…' : loading ? '正在同步…' : !selectedId && newSession?.loading ? '正在读取配置…' : '' },
+    'stop-pending': { hidden: stopping?.phase !== 'unknown' }, 'stop-pending-message': { text: stopping?.checking ? '正在核对停止结果…' : stopping?.error || '' },
+    'check-stop': { disabled: !status.connected || !streamConnected || loading || busy || Boolean(stopping?.checking) },
+    'submission-pending': { hidden: !unknownSubmission },
+    'submission-pending-message': { text: pendingSubmission?.checking ? '正在核对发送结果…'
+      : pendingSubmission?.error || (pendingSubmission?.exhausted ? '尚未找到确认记录，可稍后再次核对。'
+        : pendingSubmission?.route === 'resume' ? '继续请求的结果待确认，草稿已保留。' : '上一条消息的发送结果待确认，草稿已保留。') },
+    'check-submission': { disabled: !ready || Boolean(pendingSubmission?.checking) || status.submissionReconciliationSupported !== true,
+      text: pendingSubmission?.exhausted ? '再次核对' : '核对发送结果', title: status.submissionReconciliationSupported === true ? '' : '更新工作台服务后可继续核对；已收到的对话记录仍会自动确认。' },
+    'new-thread': { disabled: busy }, 'thread-title': { text: title }, 'thread-cwd': { text: cwd || '' },
+    'context-name': { text: baseName(cwd) || '工作目录' }, context: { title: `工作目录：${cwd}` },
+    'welcome-project': { text: cwd ? `在 ${cwd} 中开始一段对话` : '描述目标，把执行交给 Codex。' },
+    'model-name': { text: modelName, title: modelName, hidden: !model && !effort },
+    'model-trigger': { disabled: busy || loading || !status.connected || !streamConnected || !configured || !status.models?.length
+      || Boolean(selectedId && (status.threadModelSettingsSupported !== true || state?.thread?.archived)) || Boolean(permissionPicker?.pending(draftId())),
+      title: selectedId && status.threadModelSettingsSupported !== true ? '更新工作台服务后可更改已有对话的模型' : '选择模型与思考力度' },
+    'permission-label': { text: permissionText(effectivePermissions()) },
+    'session-permissions': { title: status.threadPermissionsSupported === true ? permissionText(effectivePermissions()) : '更新工作台服务后可选择权限' },
+    'session-config-error': { hidden: Boolean(selectedId) || !newSession?.error },
+    'session-error-text': { text: newSession?.error ? `目录配置读取失败：${newSession.error}。请重试后发送。` : '' }, 'session-retry': { disabled: busy },
+    'turn-state': { text: stopping?.phase === 'sending' ? '正在停止' : loading ? '同步中' : state?.requests.size || waiting ? '等待你处理' : active ? '正在执行' : state?.goal?.status === 'active' ? '目标运行中' : '',
+      className: `turn-state${active && !state?.requests.size ? ' running' : ''}` },
+  });
+  modelPicker?.refresh();
+  permissionPicker?.refresh();
   for (const requestNode of requestNodes.values()) {
     for (const button of requestNode.querySelectorAll('button')) button.disabled = !ready || requestNode.dataset.busy === 'true' || requestNode.dataset.uncertain === 'true';
   }
@@ -1143,14 +1131,6 @@ function renderTurn(turn, view) {
   }
   const partial = turn.itemsView && turn.itemsView !== 'full' && !turn.itemPagesLoaded;
   view.hasEarlierItems = Boolean(view.itemStart > 0 || turn.itemNextCursor || partial);
-  view.itemHistory.hidden = !view.hasEarlierItems;
-  view.itemHistorySpinner.hidden = !view.itemPageBusy;
-  view.itemHistoryNote.textContent = view.itemPageBusy ? '正在加载更早活动…' : view.itemError || '';
-  view.itemHistoryNote.classList.toggle('sr-only', view.itemPageBusy);
-  view.itemHistoryRetry.hidden = !view.itemError;
-  view.itemHistoryRetry.disabled = view.itemPageBusy;
-  view.itemLatestButton.hidden = !turn.itemTailGap && view.itemStart + MAX_ITEMS >= turn.order.length;
-  view.itemLatestButton.textContent = turn.itemTailGap ? '查看最新记录 ↓' : '查看本轮最新活动 ↓';
   for (const itemId of itemIds) {
     const item = turn.items.get(itemId);
     let itemView = view.items.get(itemId);
@@ -1246,8 +1226,6 @@ function renderTurn(turn, view) {
     itemView.turnStatus = turn.status;
   }
   renderTurnLayout(turn, view, presentation, visible);
-  view.result.textContent = turn.status === 'interrupted' ? '已停止，可以继续发消息。' : turn.status === 'failed' ? `执行失败${turn.error?.message ? `：${turn.error.message}` : ''}` : turn.error?.message || '';
-  view.result.classList.toggle('error', turn.status === 'failed' || Boolean(turn.error));
   view.revision = turn.revision;
   view.blocked = blocked;
   view.fileApprovals = fileApprovals;
@@ -1270,103 +1248,58 @@ function activityStatusLabel(className) {
 }
 
 function renderTurnLayout(turn, view, presentation, visible) {
-  if (!view.activity) {
-    const element = node('section', 'turn-activity');
-    const toggle = node('button', 'turn-activity-toggle'); toggle.type = 'button';
-    const body = node('div', 'turn-activity-body');
-    element.append(toggle, body);
-    toggle.addEventListener('click', () => {
-      (view.context?.holdViewport || holdConversationViewport)();
-      view.activityExpanded = toggle.getAttribute('aria-expanded') !== 'true';
-      view.revision = -1; renderTurn(turn, view);
-      if (!view.context?.readOnly) scheduleHistoryAutofill();
-    });
-    view.activity = { element, toggle, body };
-    view.toolGroups = new Map();
-    view.thinking = node('div', 'reasoning is-running turn-thinking');
-    view.thinking.setAttribute('role', 'status');
-    view.thinkingStatus = activityStatusLabel('activity-group-label');
-    view.thinking.append(view.thinkingStatus.element);
-  }
   const thinking = thinkingHeading(presentation.reasoning);
-  const nodes = items => items.filter(item => visible.has(item.id)).map(item => view.items.get(item.id).element);
-  const activeGroups = new Set(), activityNodes = [];
-  for (const unit of presentation.units) {
-    const items = unit.items.filter(item => visible.has(item.id));
-    if (!items.length) continue;
-    if (unit.kind !== 'tools') { activityNodes.push(...nodes(items)); continue; }
-    if (unit.standalone) {
-      activityNodes.push(...nodes(items)); continue;
-    }
-    const label = unit.state.kind === 'thinking' ? thinking : toolGroupLabel(unit.items, unit.state.item, turn.status);
-    activeGroups.add(unit.key);
-    let group = view.toolGroups.get(unit.key);
-    if (!group) {
-      const element = node('details', 'activity-group');
-      const summary = node('summary'), status = activityStatusLabel('activity-group-label'), body = node('div', 'activity-group-body');
-      summary.addEventListener('click', view.context?.holdViewport || holdConversationViewport);
-      element.addEventListener('toggle', () => {
-        for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); }
-      });
-      summary.append(status.element);
-      element.append(summary, body); group = { element, summary, label: status.label, highlight: status.highlight, body }; view.toolGroups.set(unit.key, group);
-    }
-    group.label.textContent = label;
-    group.highlight.textContent = label;
-    group.summary.title = label;
-    group.summary.setAttribute('aria-label', label);
-    group.element.classList.toggle('is-running', unit.state.kind !== 'summary');
-    group.element.classList.toggle('has-file-changes', items.some(item => item.type === 'fileChange'));
-    group.element.dataset.state = unit.state.kind;
-    placeTurnNodes(group.body, nodes(items));
-    activityNodes.push(group.element);
-  }
-  for (const [id, group] of view.toolGroups) {
-    if (!activeGroups.has(id)) { group.element.remove(); view.toolGroups.delete(id); }
-  }
-  const { element, toggle, body } = view.activity;
+  const nodes = items => items.filter(item => visible.has(item.id)).map(item => ({ id: item.id, element: view.items.get(item.id).element }));
+  const activity = presentation.units.flatMap(unit => {
+    const items = nodes(unit.items);
+    if (!items.length) return [];
+    const grouped = unit.kind === 'tools' && !unit.standalone;
+    return [{ key: unit.key, items, ...(grouped ? { group: {
+      label: unit.state.kind === 'thinking' ? thinking : toolGroupLabel(unit.items, unit.state.item, turn.status),
+      state: unit.state.kind, running: unit.state.kind !== 'summary',
+      hasFileChanges: unit.items.some(item => visible.has(item.id) && item.type === 'fileChange'),
+    } } : {}) }];
+  });
   const canCollapse = presentation.collapseActivity && (presentation.activity.length > 0 || view.hasEarlierItems);
-  const collapsed = canCollapse && view.activityExpanded !== true;
-  toggle.hidden = !canCollapse;
-  toggle.textContent = Number.isFinite(turn.durationMs) && turn.durationMs >= 1000
-    ? `工作了 ${Math.round(turn.durationMs / 1000)} 秒` : '工作过程';
-  toggle.setAttribute('aria-expanded', String(!collapsed));
-  body.hidden = collapsed;
-  element.classList.toggle('is-collapsible', canCollapse);
-  element.hidden = !activityNodes.length && !(view.hasEarlierItems && canCollapse);
-  placeTurnNodes(body, activityNodes);
-  view.itemHistory.hidden = !view.hasEarlierItems || collapsed;
-  view.thinking.hidden = !presentation.showThinking;
-  view.thinkingStatus.label.textContent = thinking;
-  view.thinkingStatus.highlight.textContent = thinking;
-  view.thinking.title = thinking;
-  placeTurnNodes(view.element, [view.itemHistory, view.itemLatestButton, ...nodes(presentation.users), element,
-    ...nodes(presentation.assistant ? [presentation.assistant] : []),
-    ...nodes(presentation.post), ...nodes(presentation.plans), view.thinking, view.result]);
-  for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); }
+  view.renderer ||= createTurnRenderer(view.element);
+  view.renderer.render({
+    users: nodes(presentation.users), activity,
+    answer: nodes(presentation.assistant ? [presentation.assistant] : []), after: nodes(presentation.post), plans: nodes(presentation.plans),
+    collapsible: canCollapse, expanded: view.activityExpanded === true,
+    activityLabel: Number.isFinite(turn.durationMs) && turn.durationMs >= 1000 ? '工作了 ' + Math.round(turn.durationMs / 1000) + ' 秒' : '工作过程',
+    hasActivity: activity.length > 0 || view.hasEarlierItems && canCollapse,
+    history: { earlier: view.hasEarlierItems, busy: Boolean(view.itemPageBusy), error: view.itemError || '',
+      latest: Boolean(turn.itemTailGap || view.itemStart + MAX_ITEMS < turn.order.length), tailGap: Boolean(turn.itemTailGap) },
+    thinking: { label: thinking, visible: presentation.showThinking },
+    result: { text: turn.status === 'interrupted' ? '已停止，可以继续发消息。' : turn.status === 'failed'
+      ? '执行失败' + (turn.error?.message ? '：' + turn.error.message : '') : turn.error?.message || '',
+      error: turn.status === 'failed' || Boolean(turn.error) },
+    holdViewport: view.context?.holdViewport || holdConversationViewport,
+    restoreViewport: () => { for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); } },
+    toggleActivity: expanded => {
+      view.activityExpanded = expanded; view.revision = -1; renderTurn(turn, view);
+      if (!view.context?.readOnly) scheduleHistoryAutofill();
+    },
+    retryHistory: () => {
+      if (view.context?.earlier) view.context.earlier(turn.id);
+      else { historyAutoBlocked = false; loadEarlierItems(turn.id, view); }
+    },
+    showLatest: () => {
+      if (!view.context?.readOnly && conversationState()?.turns.get(turn.id)?.itemTailGap) { showLatest(); return; }
+      view.itemLatest = true; view.revision = -1;
+      view.context?.render ? view.context.render() : render();
+    },
+  });
+  view.itemHistory = view.renderer.historyElement;
 }
 
 function makeTurnView(id, context) {
   const element = node('section', 'turn'); element.dataset.turnId = id;
-  const result = node('div', 'turn-result'), itemHistory = node('div', 'item-history');
-  const itemHistorySpinner = node('span', 'history-spinner'); itemHistorySpinner.setAttribute('aria-hidden', 'true');
-  const itemHistoryNote = node('span'); itemHistoryNote.setAttribute('role', 'status');
-  const itemHistoryRetry = node('button', 'text-button', '重试'); itemHistoryRetry.type = 'button';
-  itemHistory.append(itemHistorySpinner, itemHistoryNote, itemHistoryRetry);
-  const itemLatestButton = node('button', 'text-button item-history', '查看本轮最新活动 ↓'); itemLatestButton.type = 'button';
-  element.append(itemHistory, itemLatestButton, result);
-  const view = { element, result, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
-    itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1, context };
-  view.dispose = () => { for (const item of view.items.values()) disposeItemView(item); };
-  itemHistoryRetry.addEventListener('click', () => {
-    if (context?.earlier) context.earlier(id);
-    else { historyAutoBlocked = false; loadEarlierItems(id, view); }
-  });
-  itemLatestButton.addEventListener('click', () => {
-    if (!context?.readOnly && conversationState()?.turns.get(id)?.itemTailGap) { showLatest(); return; }
-    view.itemLatest = true; view.revision = -1;
-    context?.render ? context.render() : render();
-  });
+  const view = { element, itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1, context };
+  view.dispose = () => {
+    view.renderer?.dispose();
+    for (const item of view.items.values()) disposeItemView(item);
+  };
   return view;
 }
 
@@ -2644,6 +2577,7 @@ function connectEvents() {
 }
 
 function resizePrompt() {
+  syncPrompt($('prompt').value);
   $('prompt').style.height = 'auto';
   $('prompt').style.height = `${Math.min(200, Math.max(47, $('prompt').scrollHeight))}px`;
 }
@@ -2802,6 +2736,7 @@ function updateThreadMetadata(thread) {
 }
 
 modelPicker = createModelPicker({
+  onExpandedChange: expanded => renderControls({ 'model-trigger': { 'aria-expanded': expanded } }),
   $, save: saveModelSettings, reload: reloadModelSettings, onChange: updateControls,
   onOpen: () => { clearStopConfirmation(); permissionPicker?.close(); fileReferences?.close(); skillMentions?.close(); }, onError: showNotice,
   context: () => ({ key: draftId(), threadId: selectedId, model: selectedId ? state?.thread?.model : newSession?.model,
@@ -2813,6 +2748,14 @@ modelPicker = createModelPicker({
 });
 
 permissionPicker = createPermissionPicker({
+  renderTrigger: value => renderControls({
+    ...(value.label !== undefined ? { 'permission-label': { text: value.label } } : {}),
+    'session-permissions': {
+      ...(value.label !== undefined ? { 'aria-label': `选择权限：${value.label}`, disabled: value.disabled,
+        className: 'session-permissions permission-trigger' + (value.danger ? ' permission-danger' : '') } : {}),
+      ...(value.expanded !== undefined ? { 'aria-expanded': value.expanded } : {}),
+    },
+  }),
   $, load: loadPermissionSettings, save: savePermissionSettings, onChange: updateControls, onError: showNotice,
   onOpen: () => { clearStopConfirmation(); modelPicker?.close(); fileReferences?.close(); skillMentions?.close(); },
   context: () => ({ key: draftId(), threadId: selectedId, session: newSession,

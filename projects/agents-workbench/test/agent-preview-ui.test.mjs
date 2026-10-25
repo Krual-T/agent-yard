@@ -71,6 +71,14 @@ function snapshot(id, { nickname = id, status = 'completed', nextCursor = null }
     turns: [{ id: `${id}-turn`, status, items: [{ id: `${id}-answer`, type: 'agentMessage', text: id }] }] };
 }
 
+test('the welcome screen has no selected agent tab when agent previews become available', () => {
+  const h = harness();
+  h.preview.context({ threadId: undefined, supported: false });
+  assert.doesNotThrow(() => h.preview.context({ threadId: undefined, supported: true }));
+  assert.equal(h.preview.isOpen, false);
+  assert.equal(h.calls.length, 0);
+});
+
 test('agent tab switches keep the same transcript nodes, expanded views and reading position; closing disposes them', async () => {
   const h = harness(); h.show('a'); await tick();
   const container = h.$('agent-preview-content').children[0], element = container.children[0];

@@ -99,7 +99,7 @@ export function createAgentPreview({ $, api, renderTranscript, openTab, closeTab
     hide({ keepSelection: true });
     generation++; pending = 0; queue.length = 0; entries.clear(); identities.clear();
     parentId = threadId; enabled = supported;
-    if (selectedTab?.parentId === parentId && enabled) show(selectedTab);
+    if (selectedTab && selectedTab.parentId === parentId && enabled) show(selectedTab);
   }
   function canOpen(id) {
     const entry = entries.get(id);
