@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
 
+test('native execution state controls standalone commands despite synthetic history completion', () => {
+  const item = { id: 'cmd', type: 'commandExecution', status: 'inProgress', _complete: true, command: 'npm run dev' };
+  const turn = { order: ['cmd'], items: new Map([['cmd', item]]), status: 'completed' };
+  assert.equal(turnPresentation(turn).units[0].standalone, false, 'background commands remain in a group');
+  assert.equal(turnPresentation({ ...turn, status: 'interrupted' }).units[0].standalone, true);
+});
+
 const message = (id, phase = 'commentary') => ({ id, type: 'agentMessage', phase, text: id, _complete: true });
 const turn = (items, status = 'completed', extra = {}) => ({ status, order: items.map(item => item.id), items: new Map(items.map(item => [item.id, item])), ...extra });
 

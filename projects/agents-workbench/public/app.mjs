@@ -15,6 +15,7 @@ import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from './turn-presentation.mjs';
 import { createMcpResult } from './tool-results.mjs';
 import { createFileChanges, fileChanges } from './file-changes.mjs';
+import { createCommandActivity } from './command-activity.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -955,6 +956,12 @@ function makeItemView(item, turnId) {
     patch.element.dataset.itemId = item.id;
     return { element: patch.element, type: item.type, patch };
   }
+  if (item.type === 'commandExecution') {
+    const command = createCommandActivity({ openFile: path => fileBrowser.openFile(path), showNotice,
+      fullOutput: () => showFullOutput(turnId, item.id), holdViewport: holdConversationViewport });
+    command.element.dataset.itemId = item.id;
+    return { element: command.element, type: item.type, command, revision: -1 };
+  }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
   const summary = node('summary');
@@ -1034,6 +1041,10 @@ function renderTurn(turn, view) {
     }
     if (item.type === 'fileChange') {
       itemView.patch.update(item, turn.status, fileApprovals.has(item.id));
+      continue;
+    }
+    if (item.type === 'commandExecution') {
+      itemView.command.update(item, turn.status);
       continue;
     }
     if (itemView.revision === item.revision && itemView.turnStatus === turn.status) continue;
@@ -1116,7 +1127,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
     const items = unit.items.filter(item => visible.has(item.id));
     if (!items.length) continue;
     if (unit.kind !== 'tools') { activityNodes.push(...nodes(items)); continue; }
-    if (unit.state.kind === 'summary' && unit.items.length === 1 && items[0].type === 'fileChange' && fileChanges(items[0]).length === 1) {
+    if (unit.standalone) {
       activityNodes.push(...nodes(items)); continue;
     }
     const label = unit.state.kind === 'thinking' ? thinking : toolGroupLabel(unit.items, unit.state.item, turn.status);
@@ -1126,7 +1137,9 @@ function renderTurnLayout(turn, view, presentation, visible) {
       const element = node('details', 'activity-group');
       const summary = node('summary'), status = activityStatusLabel('activity-group-label'), body = node('div', 'activity-group-body');
       summary.addEventListener('click', holdConversationViewport);
-      element.addEventListener('toggle', () => { for (const item of view.items.values()) item.patch?.restoreViewport(); });
+      element.addEventListener('toggle', () => {
+        for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); }
+      });
       summary.append(status.element);
       element.append(summary, body); group = { element, summary, label: status.label, highlight: status.highlight, body }; view.toolGroups.set(unit.key, group);
     }
@@ -1162,7 +1175,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
   placeTurnNodes(view.element, [view.itemHistory, view.itemLatestButton, ...nodes(presentation.users), element,
     ...nodes(presentation.plans), ...nodes(presentation.assistant ? [presentation.assistant] : []),
     ...nodes(presentation.post), view.thinking, view.result]);
-  for (const item of view.items.values()) item.patch?.restoreViewport();
+  for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); }
 }
 
 function render() {
@@ -2893,6 +2906,9 @@ if (restoreView === 'skills') skillsPage.open();
 if (restoreView === 'plugins') pluginsPage.open({ mode: restoreParams.get('pluginView') === 'browse' ? 'browse' : 'installed',
   search: restoreParams.get('pluginSearch') || '', marketplace: restoreParams.get('pluginMarketplace') || '' });
 connectEvents();
+setInterval(() => {
+  for (const view of turnNodes.values()) for (const item of view.items.values()) item.command?.tick();
+}, 1000);
 await Promise.allSettled([refreshStatus(), refreshThreads(), refreshProjects(), navigation.refreshSidebar()]);
 const oldDraft = storageGet('agents:draft:new');
 if (oldDraft && !storageGet(draftKey(null, defaultCwd))) {
