@@ -12,7 +12,7 @@
 
 正式 facts 的 `x-lifekernel.evidence_run` 原样取最终 sealed runtime 的 `run_id`，将事实绑定到实际编译的证据事务。手动历史补写可在采集阶段用 `--reuse-feishu-manifest PATH` 复用严格同日 run、身份和窗口匹配的历史飞书快照，避免当前文档倒灌历史；不用于 partial 自动恢复，也不把被复用 manifest 的 run_id 当作当前 evidence_run。
 
-按 [实例流程](instance-automation.md) prepare、阅读并提取事件、accept、seal 和归档。日常项目材料按 PR 读取最终 diff，主任务可直接处理；分段只控制上下文。每份原文或差异读一次，同时维护带来源的主题笔记，归并和归档后只回查具体疑点。单次材料准备遵守30分钟时限，未读范围保留断点与真实覆盖。
+按 [实例流程](instance-automation.md) prepare、阅读并提取事件、accept、seal 和归档。日常项目材料按 PR 读取最终 diff，主任务可直接处理；分段只控制上下文。每份原文或差异读一次，同时维护带来源的主题笔记，归并和归档后只回查具体疑点。单次材料准备遵守2小时时限，未读范围保留断点与真实覆盖。
 
 sealed run 保持原始绑定和覆盖。已读笔记中的来源映射到最终 S3 run；历史提交证据仍可回读。来源身份、时期与缺口均按 manifest，不能从当前配置推定过去已经完整接入。
 
