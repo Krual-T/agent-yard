@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第六十六批命令执行渲染以`210aa06d`提交，普通合入本地main的`29df9ec4`并静态上线。1,613项全量测试、8组原版shell解包与18组终端文本对照，以及桌面、iPhone 17/15参考布局检查通过，详见[命令执行与输出渲染](#命令执行与输出渲染)。HTTP/HTTPS共14个响应核对通过，其中12个静态响应逐字节等于main，MIME与no-store正确，两入口Codex连接及8模型正常；网页PID490577、daemon PID109775和桌面PID2998保持运行，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round66-command-rendering-q9rDlj/service-verification.json)。隔离服务、临时数据及浏览器现场已回收；任务工作树仍被daemon占用而保留，未推送。
+
 2026-10-25，第六十五批文件修改渲染以`c36738bd`提交，普通合入本地main的`d5584c84`并静态上线。1,607项全量测试、原版19组补丁构造对照及桌面、iPhone17/15参考布局检查通过，详见[对话中的文件修改](#对话中的文件修改)。HTTP/HTTPS共12个静态响应逐字节等于main，MIME与no-store正确，两入口连接和8模型正常；网页PID490577、daemon PID109775及桌面PID2998保持运行，无需重启。两组隔离服务与临时数据已回收，工作树仍被daemon占用而保留，未推送，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round65-file-activity-Em0xcW/service-verification.json)。
 
 2026-10-25，第六十四批网页搜索渲染以`6068f886`提交、普通合入本地main的`89d131c5`并静态上线。1,597项全量测试与桌面、iPhone 17/15参考布局检查通过，详见[网页搜索活动](#网页搜索活动)。HTTP/HTTPS共10个静态响应内容逐字节等于main，MIME与no-store正确；两入口Codex连接及8模型正常。网页PID490577、daemon PID109775和桌面PID2998保持运行，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round64-web-search-WE9pC2/service-verification.json)。隔离服务、数据和浏览器现场已回收；任务工作树仍被daemon使用，继续保留，未推送。
@@ -203,9 +205,23 @@
 
 代码`5008e3a8`已普通合入main的`6a66ea01`并静态上线。HTTP/HTTPS共8个首页与资源响应200、MIME和no-store正确、内容逐字节等于main，Codex连接正常；网页、daemon及桌面App进程保持运行，无需重启。隔离验收服务及目录已回收，任务工作树继续保留，未推送。
 
+普通命令卡片、探索活动行、输出滚动与单项工具呈现已由第六十六批继续调整，见下节。
+
+## 命令执行与输出渲染
+
+2026-10-25，第六十六批按原版区分探索活动与普通命令。读取文件、搜索和列目录使用简洁活动行，已完成读取的文件名打开源码；复合命令保留一个原生item标识，分别展示各动作。普通命令默认折叠，展开显示Shell卡片、两行命令预览和独立的命令/输出复制，运行时长、成功、退出码、停止及后台终端状态随实际执行更新。单个已结束工具沿用原版standalone规则，结束后的工作过程自动折叠。
+
+输出在144px内部区域从尾部开始显示。流式追加复用文字节点，尾部继续跟随；向上阅读时保持原行，关闭单项、工具组或整个工作过程后重新展开仍恢复阅读位置。ANSI颜色、回车覆盖与退格以文字span渲染。历史可能同时带合成`_complete`和原生`inProgress`，命令优先使用原生执行状态：整轮停止显示“已停止”，整轮结束但命令未结束时显示“已启动后台终端”。手机点击与复制区域至少44px，深色日志同步适配。
+
+依据为本机26.1013.40934安装包的`sites-end-resource.xC/CC/WC`、`user-message-attachments.Qt/sn/cn/tn`、`ansi-block.s/c/g/f/x`及`inline-followup-markdown.Ye/Q`，21个原样片段及位置见[原版链路与Web边界](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round66-command-rendering-q9rDlj/app-contract.md)。[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round66-command-rendering-q9rDlj/rea-evidence.json)为`ev_e566c809f7ee5d147c78c61266199bd3eb09cd59183d867089249f47cbe81c2a`，confidence为derived；静态分析未执行完整原版App，纯函数VM中的8组shell解包、18组终端输出与Web结果相等。
+
+[全量1,613项测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round66-command-rendering-q9rDlj/full-tests-final.log)通过。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round66-command-rendering-q9rDlj/browser-checks.md)覆盖桌面1280×800、iPhone 17参考402×874、iPhone 15参考393×852、深色、刷新、完整输出、复制和停止恢复。桌面与iPhone 17阅读第68行时追加20行，scrollTop由-126调整为-526，原行保持；final开始时回答操作隐藏，整轮结束后出现。原始20次观察保留修复前停止状态和一次无对话的设置观察，最终结论按修正后结果记录；最终页面error为空。
+
+代码`210aa06d`已普通合入main的`29df9ec4`并静态上线，服务核验与清理见[当前运行状态](#当前运行状态)。输出预览仍保留末尾20,000字符，超限通过已有完整输出入口读取；复制输出使用当前持有的原始文本。技能脚本及日期时间等特定命令标签、自动审查说明、折叠动画和偏好持久化继续待对齐。Safari/WebKit、两款iPhone真机主屏幕与实际键盘仍按[手机验收基准](#手机验收基准)待验收。
+
 ## 当前活动与思考标题
 
-2026-10-25，第六十二批纠正普通对话中思考正文卡与工具分组的结构差异。原版all入口会过滤普通reasoning，再将工具分组；当前思考摘要作为状态标题使用。工作台现在沿用这一逻辑：思考不会拆断工具组，单工具也有同一组容器；普通工具完成后的间隙在原位显示思考标题，读取、搜索和列目录的探索间隙保留当前探索标签。有新工具时同组切换标题，已打开的原始命令、cwd和输出继续保留。
+2026-10-25，第六十二批纠正普通对话中思考正文卡与工具分组的结构差异。原版all入口会过滤普通reasoning，再将工具分组；当前思考摘要作为状态标题使用。工作台沿用这一逻辑：思考不会拆断工具组，工具共用分组入口；普通工具完成后的间隙在原位显示思考标题，读取、搜索和列目录的探索间隙保留当前探索标签。有新工具时同组切换标题，已打开的原始命令、cwd和输出继续保留。单个已结束工具的standalone规则由第六十六批继续完善，见[命令执行与输出渲染](#命令执行与输出渲染)。
 
 最新开放组使用active/thinking状态，先前组与已关闭活动使用summary；最终回答、等待输入、停止及失败清理运行效果。没有工具承载时显示一行思考标题，summary及原始item仍保留在状态中，raw content不参与显示。尚未完成工具的阻塞汇总使用中性计数。标题共用已有扫光，窄屏截断且保留完整title与可访问名称；手机summary44px，展开详情最高224px。工具详情内的滚动和翻页保持外层历史窗口。
 
