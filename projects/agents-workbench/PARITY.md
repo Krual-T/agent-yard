@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第七十四批长用户消息以`5c53e0c6`提交，普通合入本地main的`84ae97f3`并静态上线。1,663项全量检查及桌面、iPhone17/15参考布局通过，详见[长用户消息](#长用户消息)。HTTP/HTTPS共12个响应核对通过，10个静态响应逐字节等于main、MIME与no-store正确；两入口Codex连接和8模型正常，网页、daemon、桌面与常驻工具宿主四个正式进程生命周期和cwd保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/service-verification.json)。未推送，工作树继续被daemon占用而保留。
+
 2026-10-25，第七十三批文字淡入与稳定分段以`30f2d8c2`提交，普通合入本地main的`0e8b298f`并静态上线。1,659项全量检查、106组原版函数对照及桌面、iPhone17/15参考布局通过，详见[文字淡入与稳定分段](#文字淡入与稳定分段)。HTTP/HTTPS共12个响应核对通过，10个静态响应逐字节等于main、MIME与no-store正确，两入口Codex连接与8模型正常；网页、daemon、桌面与常驻工具宿主四个正式进程启动时间和cwd保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round73-text-segments-ueTW8l/service-verification.json)。未推送，工作树继续被daemon占用而保留。
 
 2026-10-25，第七十二批自适应文字缓冲以`a95167c6`提交，普通合入本地main的`f0cad8bf`并静态上线。1,652项全量检查、178组原版控制器时序对照及桌面、iPhone17/15参考布局通过，详见[流式文字缓冲](#流式文字缓冲)。HTTP/HTTPS共8个响应核对通过，6个静态响应逐字节等于main、MIME与no-store正确，两入口Codex连接与8模型正常；网页、daemon、桌面与常驻工具宿主四个正式进程启动时间和cwd保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round72-text-stream-pGUpFe/service-verification.json)。未推送，工作树继续被daemon占用而保留。
@@ -147,7 +149,7 @@
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、文件修改历史diff、命令输出卡片、Agent协作与只读预览、压缩状态、回答操作栏、流式Markdown节点保留、按需代码高亮、自适应文字缓冲、分词淡入、跨位置segment key及刷新恢复；完整token cache与Markdown装饰、其余特殊活动、子Agent交互与多标签和timeline继续对齐 |
+| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、文件修改历史diff、命令输出卡片、Agent协作与只读预览、压缩状态、回答操作栏、流式Markdown节点保留、按需代码高亮、自适应文字缓冲、分词淡入、稳定segment key及长用户消息折叠；用户消息富文本与布局、其余特殊活动、子Agent交互与多标签和timeline继续对齐 |
 | 2 | 查找和整理会话 | 搜索可找到未加载的历史；菜单改名写回 Codex；置顶刷新后保留；归档后移出侧栏，可在归档页恢复；跨项目草稿保留 | 已验收 |
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
@@ -300,6 +302,16 @@ Web在marked和DOMPurify清理、实体解码后创建分段，内部key保存�
 [1,659项全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round73-text-segments-ueTW8l/full-tests.log)及49项定向测试通过。[34组浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round73-text-segments-ueTW8l/browser-checks.json)覆盖桌面1280×800、iPhone17参考402×874浅色及iPhone15参考393×852深色。桌面新增片段淡入时旧文字保持可见，真实选区和代码横纵40px保留；iPhone15收到追加内容时外层381px和代码横纵40px保持。手机底部跟随、结束补齐、44px代码复制、独立草稿切换与刷新正常，历史完成快照不重播动画，无整页横溢，最终页面error为空，三张手机截图已查看。刷新恢复正文与草稿，跨刷新阅读位置不在本批验收范围。
 
 首个隔离服务退出后重建，旧网络错误页曾触发Browser URL限制，关闭后完成剩余验收；一次代码滚动定位因手机导航仍打开而超时，使用可见收起按钮后通过。phone17的itemfinish再finish使fixture追加两次完成示例，页面按原始数据呈现。隔离fake Codex未请求真实模型或修改用户会话。Safari真机、iOS27主屏幕、安全区和实际键盘仍待验收。
+
+## 长用户消息
+
+2026-10-25，第七十四批沿用原版普通用户消息的20行阈值，按实际排版高度和1px容差决定是否收起。折叠显示19行正文和独立省略号，点击“展开更多”读取全文，再点“收起”恢复。超过10,240个UTF-16字符时先渲染等长预览；原始消息、完整复制和编辑不受截断影响。窗口变化会重新判断，当前消息的展开选择按确切正文保留；打印展开全文并在打印后恢复。主对话、Agent只读预览和本页目标消息共用组件，移除时清理监听。
+
+普通对话Fc → SO → Rt → yt → C的实际调用、11份原样声明、测量hook及REA边界见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/app-contract.md)。Evidence为`ev_ef26830a44c858c840d61e1dd004a28a8c31cf7bfc76ec5d5a84c026a37f7679`：10份声明解析complete、C为partial，inventory为partial、semantic为unknown；未执行完整原版App UI。本批适配现有纯文本用户正文，用户Markdown、跨截断代码块、隐藏交互节点及全文搜索reveal继续随富文本实现补齐；普通70%与Aeon紧凑456px气泡的模式差异仍需继续核实。
+
+[1,663项全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/full-tests-final.log)、47项相关测试及45项Markdown/整轮UI夹具通过。[25组浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/browser-checks.json)覆盖桌面1280×800、iPhone17参考402×874浅色和iPhone15参考393×852浅深色。36行全文编辑、12,362字符超长消息、响应式入口、附件、Agent预览、776字符本页目标消息、复制成功及刷新草稿通过；手机操作至少44×44px，无整页或对话区横溢，最终页面error为空，两款手机截图已查看。回答更新时页面已在底部，随新增内容跟随38px，展开状态保持；该记录不覆盖上方阅读锚点。打印恢复仅由自动测试覆盖。
+
+首次全量的3个失败为UI夹具未注入新组件，已修正；首个隔离服务缺少goal/set回执模拟，补齐并重建后通过。一次测量闭包引用已关闭页面，重新绑定现有页面后完成深色和刷新验收。两组隔离服务、临时数据和验收页面已回收，浏览器尺寸恢复；未请求真实模型或修改用户会话。Safari真机、iOS27主屏幕、安全区与实际软键盘仍待验收。
 
 ## 当前活动与思考标题
 
