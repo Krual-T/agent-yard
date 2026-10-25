@@ -8,16 +8,33 @@ import { createActionHistory } from '../public/action-history.mjs';
 
 const source = (await readFile(new URL('../public/queue-editor.mjs', import.meta.url), 'utf8'))
   .replace(/^import .*;\n/gm, '').replace('export function ', 'function ');
+const attachmentsSource = (await readFile(new URL('../public/attachments.mjs', import.meta.url), 'utf8'))
+  .replace(/^import .*;\n/gm, '').replace('export function ', 'function ');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const plain = value => JSON.parse(JSON.stringify(value));
 const draft = (text = '', id = 'thread') => ({ text, images: { scope: id, items: [] }, files: { scope: id, items: [] } });
 const item = (id = 'queued', input = [{ type: 'text', text: id }]) => ({ id, clientUserMessageId: 'client-' + id, input });
+const photo = (id = 'photo') => ({ id, dataUrl: 'data:image/png;base64,YWJj', name: id + '.png', type: 'image/png', size: 3 });
+const imageStorage = (initial = []) => ({ value: plain(initial),
+  async load() { return plain(this.value); }, async save(value) { this.value = plain(value); } });
 
-function harness({ storage = new Map(), drafts = new Map([['thread', draft('original draft')]]), withHistory = false } = {}) {
+function harness({ storage = new Map(), drafts = new Map([['thread', draft('original draft')]]), withHistory = false, images } = {}) {
   const elements = new Map(), listeners = new Map(), calls = [], notices = [];
+  class Element {
+    constructor() { this.listeners = new Map(); this.children = []; this.dataset = {}; this.classList = { add() {}, remove() {} }; }
+    addEventListener(name, fn) { this.listeners.set(name, fn); }
+    append(...values) { this.children.push(...values); }
+    replaceChildren(...values) { this.children = values; }
+    setAttribute(key, value) { this[key] = value; }
+    removeAttribute(key) { delete this[key]; }
+    getAttribute(key) { return this[key]; }
+    querySelectorAll() { return []; }
+    close() { this.open = false; }
+    focus() {}
+  }
   const $ = id => {
-    if (!elements.has(id)) elements.set(id, { listeners: new Map(), addEventListener(name, fn) { this.listeners.set(name, fn); } });
+    if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id);
   };
   const current = { threadId: 'thread', connected: true, supported: true, historySupported: withHistory };
@@ -26,22 +43,26 @@ function harness({ storage = new Map(), drafts = new Map([['thread', draft('orig
     if (path.endsWith('/restore')) return { id: path.split('/').at(-2), status: 'restored' };
     return { id: path.split('/').at(-1), status: 'editing', queuedSubmission: item() };
   };
-  const sandbox = { queuedDraft, crypto: { randomUUID: () => 'edit-' + ++sequence },
-    window: { addEventListener: (name, fn) => listeners.set(name, fn) } };
-  vm.createContext(sandbox); vm.runInContext(source, sandbox);
+  const sandbox = { queuedDraft, crypto: { randomUUID: () => 'edit-' + ++sequence }, URL: { revokeObjectURL() {} },
+    document: { createElement: () => new Element() },
+    window: { addEventListener: (name, fn) => listeners.set(name, [...(listeners.get(name) || []), fn]) } };
+  vm.createContext(sandbox); vm.runInContext((images ? attachmentsSource : '') + '\n' + source, sandbox);
+  const attachments = images && sandbox.createAttachments({ $, context: () => ({ key: current.threadId }),
+    draftStorage: images, showNotice: value => notices.push(value) });
+  const snapshotDraft = id => ({ ...structuredClone(drafts.get(id) || draft('', id)), ...(attachments ? { images: attachments.snapshot(id) } : {}) });
   let editor;
   const history = withHistory ? createActionHistory({ $, available: () => current.connected && !editor?.pending(current.threadId),
     navigate: async id => { current.threadId = id; return true; }, showNotice: value => notices.push(value) }) : null;
-  editor = sandbox.createQueueEditor({ $, context: () => current, actionHistory: history,
+  editor = sandbox.createQueueEditor({ $, context: () => current, actionHistory: history, attachments,
     api: async (path, options) => { calls.push({ path, options }); return respond(path, options); },
-    snapshotDraft: id => structuredClone(drafts.get(id) || draft('', id)),
-    restoreDraft: (id, value) => drafts.set(id, structuredClone(value)),
+    snapshotDraft,
+    restoreDraft: (id, value) => { drafts.set(id, structuredClone(value)); attachments?.restore(value.images); },
     showNotice: value => notices.push(value),
     storage: () => ({ getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }),
   });
-  return { $, current, calls, notices, drafts, storage, editor, history, respond: fn => { respond = fn; },
+  return { $, current, calls, notices, drafts, storage, editor, history, attachments, snapshot: (id = current.threadId) => snapshotDraft(id), respond: fn => { respond = fn; },
     check: () => $('check-queue-edit').listeners.get('click')(),
-    unload() { const event = { preventDefault() { this.prevented = true; } }; listeners.get('beforeunload')(event); return event; } };
+    unload() { const event = { preventDefault() { this.prevented = true; } }; for (const fn of listeners.get('beforeunload')) fn(event); return event; } };
 }
 
 test('queued drafts expose ordinary text, images and exact file references while retaining opaque context', () => {
@@ -353,4 +374,140 @@ test('taking pasted context and refreshing Undo restores earlier paste reference
   second.drafts.get('thread').pastedTexts.items.push({ id: 'later-paste', attachmentId: 'later-file' });
   response.resolve({ id: 'edit-1', status: 'restored' }); await undoing;
   assert.equal(second.drafts.get('thread').pastedTexts.items.at(-1).id, 'later-paste');
+});
+
+test('refreshing a queue edit restores the earlier text, files and image without putting image data in session storage', async () => {
+  const before = draft('earlier text'); before.files.items.push({ id: 'file', path: '/work/a.txt', name: 'a.txt' });
+  const images = imageStorage([{ scope: 'thread', items: [photo()] }]);
+  const h = harness({ images, drafts: new Map([['thread', before]]) }); await h.attachments.whenRestored;
+  await h.editor.take(item()); await tick();
+  assert.equal(h.unload().prevented, undefined);
+  assert.equal(h.storage.get('agents:queue-edits').includes('base64'), false);
+  const refreshed = harness({ images, storage: h.storage, drafts: h.drafts }); await refreshed.attachments.whenRestored;
+  refreshed.editor.syncContext(); await tick(); await refreshed.editor.undo(); await tick();
+  assert.equal(refreshed.snapshot().text, before.text); assert.deepEqual(plain(refreshed.snapshot().files), before.files);
+  assert.deepEqual(plain(refreshed.snapshot().images.items), [photo()]);
+  assert.equal(refreshed.notices.length, 0); assert.equal(refreshed.editor.submission('thread'), null);
+  assert.deepEqual(images.value.map(value => value.scope), ['thread']);
+  assert.equal(refreshed.calls.length, 2); assert.equal(refreshed.calls[0].options, undefined);
+});
+
+function respondWithImages(h) {
+  h.respond(async (path, options) => {
+    const id = path.endsWith('/edit') ? options.body.editId : path.split('/').at(path.endsWith('/restore') ? -2 : -1);
+    const name = path.endsWith('/edit') ? path.split('/').at(-2) : h.drafts.get('thread').text;
+    return { id, status: path.endsWith('/restore') ? 'restored' : 'editing', queuedSubmission: item(name,
+      [{ type: 'text', text: name }, { type: 'image', url: photo().dataUrl }]) };
+  });
+}
+
+test('nested image edits survive refresh and release only their own backups as Undo returns through the chain', async () => {
+  const images = imageStorage([{ scope: 'thread', items: [photo('original')] }]), h = harness({ images });
+  await h.attachments.whenRestored; respondWithImages(h);
+  await h.editor.take(item('A')); const imageA = plain(h.snapshot().images);
+  await h.editor.take(item('B')); await tick();
+  const refreshed = harness({ images, storage: h.storage, drafts: h.drafts }); await refreshed.attachments.whenRestored;
+  respondWithImages(refreshed); refreshed.editor.syncContext(); await tick();
+  await refreshed.editor.undo(); await tick();
+  assert.equal(refreshed.snapshot().text, 'A'); assert.deepEqual(plain(refreshed.snapshot().images), imageA);
+  assert.equal(images.value.filter(value => value.scope !== 'thread').length, 1);
+  refreshed.editor.syncContext(); await tick(); await refreshed.editor.undo(); await tick();
+  assert.equal(refreshed.snapshot().text, 'original draft');
+  assert.deepEqual(plain(refreshed.snapshot().images.items), [photo('original')]);
+  assert.deepEqual(images.value.map(value => value.scope), ['thread']); assert.equal(refreshed.notices.length, 0);
+});
+
+test('an exact submission confirmation arriving before image recovery waits and restores the previous edited image', async () => {
+  const images = imageStorage([{ scope: 'thread', items: [photo('original')] }]), h = harness({ images });
+  await h.attachments.whenRestored; respondWithImages(h);
+  await h.editor.take(item('A')); const imageA = plain(h.snapshot().images);
+  await h.editor.take(item('B')); const edit = h.editor.submission('thread');
+  h.editor.submitting('thread', edit.editId, 'exact-client'); await tick();
+  const saved = plain(images.value), loading = deferred(); images.load = () => loading.promise;
+  const refreshed = harness({ images, storage: h.storage, drafts: h.drafts });
+  refreshed.editor.accepted('thread', 'unrelated'); refreshed.editor.accepted('other', 'exact-client');
+  refreshed.editor.accepted('thread', 'exact-client'); refreshed.editor.syncContext(); await tick();
+  assert.equal(refreshed.snapshot().text, 'B'); assert.equal(refreshed.calls.length, 0);
+  assert.equal(refreshed.unload().prevented, true);
+  loading.resolve(saved); await tick();
+  assert.equal(refreshed.snapshot().text, 'A'); assert.deepEqual(plain(refreshed.snapshot().images), imageA);
+  assert.notEqual(refreshed.editor.submission('thread').editId, edit.editId);
+  assert.equal(images.value.filter(value => value.scope !== 'thread').length, 1);
+});
+
+test('clearing confirmed sent image IDs preserves the predecessor and its original image across another refresh', async () => {
+  const images = imageStorage([{ scope: 'thread', items: [photo('original')] }]), h = harness({ images });
+  await h.attachments.whenRestored; respondWithImages(h);
+  await h.editor.take(item('A')); const imageA = plain(h.snapshot().images);
+  await h.editor.take(item('B')); const edit = h.editor.submission('thread'), sent = h.snapshot();
+  h.editor.submitting('thread', edit.editId, 'client-B');
+  h.editor.submitted('thread', edit.editId, () => { h.attachments.clear(sent.images); h.drafts.set('thread', draft('')); });
+  await tick(); assert.deepEqual(plain(h.snapshot().images), imageA);
+  const refreshed = harness({ images, storage: h.storage, drafts: h.drafts }); await refreshed.attachments.whenRestored;
+  refreshed.editor.syncContext(); await tick(); await refreshed.editor.undo(); await tick();
+  assert.deepEqual(plain(refreshed.snapshot().images.items), [photo('original')]);
+  assert.equal(images.value.some(value => value.items.some(image => image.id === sent.images.items[0].id)), false);
+});
+
+for (const laterInput of [false, true]) test(`a refreshed unknown image Undo ${laterInput ? 'preserves later text and images' : 'recovers the original draft'} using a read-only receipt`, async () => {
+  const images = imageStorage([{ scope: 'thread', items: [photo('original')] }]), h = harness({ images });
+  await h.attachments.whenRestored; respondWithImages(h); await h.editor.take(item('A'));
+  h.respond(async () => { throw Object.assign(new Error('lost restore receipt'), { uncertain: true }); });
+  await h.editor.undo(); await tick();
+  const refreshed = harness({ images, storage: h.storage, drafts: h.drafts }); await refreshed.attachments.whenRestored;
+  if (laterInput) { refreshed.drafts.get('thread').text = 'later text'; refreshed.attachments.restore({ scope: 'thread', items: [photo('later')] }); }
+  refreshed.respond(async path => ({ id: path.split('/').at(-1), status: 'restored' }));
+  refreshed.editor.syncContext(); await tick();
+  assert.equal(refreshed.snapshot().text, laterInput ? 'later text' : 'original draft');
+  assert.deepEqual(plain(refreshed.snapshot().images.items), [photo(laterInput ? 'later' : 'original')]);
+  assert.equal(refreshed.calls.length, 1); assert.equal(refreshed.calls[0].options, undefined);
+  assert.equal(refreshed.editor.pending('thread'), false); assert.equal(refreshed.notices.length, 0);
+});
+
+test('delayed recovery gates queue operations and a later draft survives reconciliation of an unknown take', async () => {
+  const images = imageStorage([{ scope: 'thread', items: [photo('original')] }]), h = harness({ images });
+  await h.attachments.whenRestored;
+  h.respond(async () => { throw Object.assign(new Error('lost take receipt'), { uncertain: true }); });
+  await h.editor.take(item()); await tick();
+  const saved = plain(images.value), loading = deferred(); images.load = () => loading.promise;
+  const refreshed = harness({ images, storage: h.storage, drafts: h.drafts });
+  refreshed.editor.syncContext(); await refreshed.check(); await refreshed.editor.take(item('second')); await refreshed.editor.undo();
+  assert.equal(refreshed.calls.length, 0); assert.equal(refreshed.unload().prevented, true);
+  refreshed.drafts.get('thread').text = 'typed during recovery';
+  loading.resolve(saved); await refreshed.attachments.whenRestored;
+  refreshed.editor.syncContext(); await tick();
+  assert.equal(refreshed.snapshot().text, 'typed during recovery');
+  assert.deepEqual(plain(refreshed.snapshot().images.items), [photo('original')]);
+  assert.equal(refreshed.editor.submission('thread'), null);
+  assert.equal(refreshed.calls.filter(call => call.path.endsWith('/edit')).length, 0);
+  assert.equal(refreshed.calls.filter(call => call.path.endsWith('/restore')).length, 1);
+});
+
+test('image edits keep leave protection when metadata or image saving fails', async () => {
+  for (const failure of ['metadata', 'images']) {
+    const images = imageStorage([{ scope: 'thread', items: [photo()] }]), storage = new Map();
+    if (failure === 'metadata') storage.set = () => { throw new Error('quota'); };
+    else images.save = async () => { throw new Error('quota'); };
+    const h = harness({ images, storage }); await h.attachments.whenRestored;
+    await h.editor.take(item()); await tick(); assert.equal(h.unload().prevented, true, failure);
+    if (failure === 'metadata') storage.set = Map.prototype.set;
+    else images.save = async value => { images.value = plain(value); };
+    await h.editor.undo(); await tick(); assert.equal(h.unload().prevented, undefined, failure);
+    assert.deepEqual(plain(h.snapshot().images.items), [photo()]);
+  }
+});
+
+test('missing image backups and legacy edit records restore the text and explain the missing picture', async () => {
+  for (const legacy of [false, true]) {
+    const images = imageStorage([{ scope: 'thread', items: [photo()] }]);
+    const h = harness(legacy ? {} : { images }); if (!legacy) await h.attachments.whenRestored;
+    else h.drafts.get('thread').images.items.push(photo());
+    await h.editor.take(item()); await tick();
+    const unavailable = imageStorage(); if (!legacy) unavailable.load = async () => { throw new Error('storage unavailable'); };
+    const refreshed = harness({ images: unavailable, storage: h.storage, drafts: h.drafts });
+    await refreshed.attachments.whenRestored; refreshed.editor.syncContext(); await tick(); await refreshed.editor.undo();
+    assert.equal(refreshed.snapshot().text, 'original draft'); assert.equal(refreshed.snapshot().images.items.length, 0);
+    assert.ok(refreshed.notices.some(value => value.includes('部分图片未能恢复')));
+    assert.equal(refreshed.editor.pending('thread'), false);
+  }
 });

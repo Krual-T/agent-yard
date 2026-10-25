@@ -2701,7 +2701,7 @@ selectedTexts = createSelectedTexts({ $, showNotice, onChange: () => { resizePro
   context: () => ({ key: draftId(), loading, supported: status.selectedTextSupported === true }),
 });
 queueEditor = createQueueEditor({
-  $, api, onChange: updateControls, showNotice, actionHistory,
+  $, api, onChange: updateControls, showNotice, actionHistory, attachments,
   afterMutation: id => sessionActions?.afterSubmission(id),
   context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
     archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId) || messageEditor?.pending(selectedId)),

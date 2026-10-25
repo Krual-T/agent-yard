@@ -3,10 +3,12 @@ import { queuedDraft } from './queued-draft.mjs';
 const STORAGE = 'agents:queue-edits';
 const validId = value => typeof value === 'string' && Boolean(value.trim());
 
-export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft, onChange, showNotice, afterMutation, actionHistory, storage = () => sessionStorage }) {
+export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft, onChange, showNotice, afterMutation, actionHistory, attachments, storage = () => sessionStorage }) {
   const edits = new Map();
+  let restoringImages = Boolean(attachments), metadataSaved = true;
   const portableDraft = draft => draft && ({ text: draft.text, files: draft.files, ...(draft.pastedTexts ? { pastedTexts: draft.pastedTexts } : {}),
     ...(draft.selectedTexts ? { selectedTexts: draft.selectedTexts } : {}),
+    ...(draft.imageStorageKey ? { imageStorageKey: draft.imageStorageKey } : {}),
     images: { scope: draft.images.scope, items: [] }, imageCount: draft.images.items.length || draft.imageCount || 0 });
   function encode(entry) {
     if (!entry) return null;
@@ -20,6 +22,7 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
       || !Array.isArray(value.before.files?.items) || !['taking', 'editing', 'restoring', 'unknown-take', 'unknown-restore', 'unknown-submit'].includes(value.phase)) return null;
     return { ...value, before: { text: value.before.text, files: value.before.files, ...(value.before.pastedTexts ? { pastedTexts: value.before.pastedTexts } : {}),
       ...(value.before.selectedTexts ? { selectedTexts: value.before.selectedTexts } : {}), imageCount: value.before.imageCount || 0,
+      ...(value.before.imageStorageKey ? { imageStorageKey: value.before.imageStorageKey } : {}),
       images: { scope: value.threadId, items: [] } }, previous: decode(value.previous), needsCheck: true };
   }
   try {
@@ -27,7 +30,7 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
     if (Array.isArray(saved)) for (const value of saved) { const entry = decode(value); if (entry) edits.set(entry.threadId, entry); }
   } catch { /* Drafts and the current page remain usable without storage. */ }
   const current = () => edits.get(context().threadId);
-  const ready = () => { const c = context(); return c.connected && !c.loading && !c.busy && !c.archived && !c.submissionPending && c.supported; };
+  const ready = () => { const c = context(); return !restoringImages && c.connected && !c.loading && !c.busy && !c.archived && !c.submissionPending && c.supported; };
   const endpoint = entry => `/api/threads/${encodeURIComponent(entry.threadId)}/queue-edits/${encodeURIComponent(entry.id)}`;
   function history(entry, result) {
     entry.receipt = result;
@@ -45,9 +48,28 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
       async check() { await reconcile(entry); return entry.receipt; },
     }, result);
   }
-  function save() { try { storage().setItem(STORAGE, JSON.stringify([...edits.values()].map(encode))); } catch {} }
+  function save() {
+    try { storage().setItem(STORAGE, JSON.stringify([...edits.values()].map(encode))); metadataSaved = true; }
+    catch { metadataSaved = false; }
+  }
   function changed() { save(); render(); onChange?.(); }
-  function previous(entry) { if (entry.previous) edits.set(entry.threadId, entry.previous); else edits.delete(entry.threadId); }
+  function captureDraft(entry, field) {
+    const draft = snapshotDraft(entry.threadId);
+    const previousKey = entry[field]?.imageStorageKey;
+    if (attachments && draft.images.items.length) {
+      draft.imageStorageKey = `${STORAGE}:${entry.id}:${field}`;
+      attachments.restore({ scope: draft.imageStorageKey, items: draft.images.items });
+    } else if (previousKey) attachments?.restore({ scope: previousKey, items: [] });
+    entry[field] = draft;
+    return draft;
+  }
+  function previous(entry) {
+    if (entry.previous) edits.set(entry.threadId, entry.previous); else edits.delete(entry.threadId);
+    for (const field of ['before', 'undoDraft', 'submitDraft']) {
+      const key = entry[field]?.imageStorageKey;
+      if (key) attachments?.restore({ scope: key, items: [] });
+    }
+  }
   const isCurrent = entry => edits.get(entry.threadId) === entry;
   function sameDraft(entry, draft) {
     const comparable = value => ({ text: value.text, images: value.images, files: value.files, selectedTexts: value.selectedTexts,
@@ -68,7 +90,7 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
   function render() {
     const entry = current();
     $('queue-edit-status').hidden = !entry;
-    $('queue-edit-message').textContent = !entry ? '' : entry.error || (entry.needsCheck || entry.checking ? '正在核对待发消息…'
+    $('queue-edit-message').textContent = !entry ? '' : restoringImages ? '正在恢复编辑草稿…' : entry.error || (entry.needsCheck || entry.checking ? '正在核对待发消息…'
       : entry.phase === 'taking' ? '正在取回待发消息…' : entry.phase === 'restoring' ? '正在恢复待发消息…'
         : `正在编辑待发消息${entry.retainedCount ? ` · 保留 ${entry.retainedCount} 项原始上下文` : ''}`);
     $('undo-queue-edit').hidden = !entry || entry.phase !== 'editing';
@@ -98,7 +120,8 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
   async function take(item) {
     const c = context();
     if (!ready() || c.canEdit === false || pending(c.threadId) || item.editable === false) return;
-    const entry = { id: crypto.randomUUID(), threadId: c.threadId, phase: 'taking', before: snapshotDraft(c.threadId), previous: current() };
+    const entry = { id: crypto.randomUUID(), threadId: c.threadId, phase: 'taking', previous: current() };
+    captureDraft(entry, 'before');
     edits.set(entry.threadId, entry); history(entry, { status: 'pending' }); changed();
     try {
       const result = await api(`/api/threads/${encodeURIComponent(entry.threadId)}/queue/${encodeURIComponent(item.id)}/edit`, {
@@ -114,15 +137,15 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
     validate(entry, result, 'restored');
     if (applyDraft && sameDraft(entry, draft)) {
       restoreDraft(entry.threadId, entry.before, { focus: false });
-      if (entry.before.imageCount) showNotice('原文字和文件草稿已恢复，刷新前的图片需要重新添加。');
+      if (entry.before.imageCount > entry.before.images.items.length) showNotice('原文字和文件草稿已恢复，部分图片未能恢复，请重新添加。');
     }
     previous(entry); history(entry, result); changed();
     if (result.positionError) showNotice(result.positionError);
   }
   async function undo(entry = current(), { applyDraft = true, revision, fromHistory = false } = {}) {
-    if (!entry || entry.phase !== 'editing' || entry.checking || entry.needsCheck || !isCurrent(entry) || !context().connected) return;
-    const draft = snapshotDraft(entry.threadId);
-    entry.undoDraft = draft; entry.applyUndoDraft = applyDraft;
+    if (restoringImages || !entry || entry.phase !== 'editing' || entry.checking || entry.needsCheck || !isCurrent(entry) || !context().connected) return;
+    const draft = captureDraft(entry, 'undoDraft');
+    entry.applyUndoDraft = applyDraft;
     entry.phase = 'restoring'; entry.error = ''; changed();
     try {
       const result = await api(endpoint(entry) + '/restore', { body: revision == null ? {} : { revision } });
@@ -140,7 +163,7 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
   }
   async function redo(entry, revision) {
     if (!ready() || pending(entry.threadId)) throw new Error('请先完成当前操作。');
-    entry.before = snapshotDraft(entry.threadId); entry.previous = current();
+    captureDraft(entry, 'before'); entry.previous = current();
     entry.phase = 'taking'; entry.needsCheck = false; entry.error = ''; edits.set(entry.threadId, entry); changed();
     try {
       const result = await api(endpoint(entry) + '/redo', { body: { revision } });
@@ -175,6 +198,7 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
     finally { entry.checking = false; if (isCurrent(entry)) changed(); afterMutation?.(entry.threadId); }
   }
   function submitted(id, editId, clearSentDraft) {
+    if (restoringImages) { attachments.whenRestored.then(() => submitted(id, editId, clearSentDraft)); return; }
     const entry = edits.get(id);
     if (entry?.id !== editId) { clearSentDraft?.(); return; }
     actionHistory?.discard(entry.history);
@@ -184,23 +208,36 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
     clearSentDraft?.();
     if (restorePrevious) {
       restoreDraft(id, entry.before, { focus: false });
-      if (entry.before.imageCount) showNotice('原文字和文件草稿已恢复，刷新前的图片需要重新添加。');
+      if (entry.before.imageCount > entry.before.images.items.length) showNotice('原文字和文件草稿已恢复，部分图片未能恢复，请重新添加。');
     }
     previous(entry); changed();
   }
-  function pending(id) { const entry = edits.get(id); return Boolean(entry && (entry.phase !== 'editing' || entry.checking || entry.needsCheck)); }
+  function pending(id) { const entry = edits.get(id); return Boolean(entry && (restoringImages || entry.phase !== 'editing' || entry.checking || entry.needsCheck)); }
   $('undo-queue-edit').addEventListener('click', () => { if (ready()) undo(); });
   $('check-queue-edit').addEventListener('click', () => reconcile());
   window.addEventListener('beforeunload', event => {
-    const hasImages = entry => Boolean(entry && (entry.before.images.items.length || hasImages(entry.previous)));
-    if ([...edits.values()].some(hasImages)) { event.preventDefault(); event.returnValue = ''; }
+    const hasImages = entry => Boolean(entry && (['before', 'undoDraft', 'submitDraft'].some(field =>
+      entry[field]?.images?.items.length || restoringImages && entry[field]?.imageCount) || hasImages(entry.previous)));
+    if ((!attachments || restoringImages || !metadataSaved) && [...edits.values()].some(hasImages)) { event.preventDefault(); event.returnValue = ''; }
+  });
+  if (attachments) attachments.whenRestored.then(() => {
+    function hydrate(entry) {
+      if (!entry) return;
+      for (const field of ['before', 'undoDraft', 'submitDraft']) {
+        const draft = entry[field];
+        if (draft?.imageStorageKey) draft.images = { scope: entry.threadId, items: attachments.snapshot(draft.imageStorageKey).items };
+      }
+      hydrate(entry.previous);
+    }
+    for (const entry of edits.values()) hydrate(entry);
+    restoringImages = false; render(); onChange?.();
   });
   return { take, undo, pending,
     submission(id) { const entry = edits.get(id); return entry?.phase === 'editing' ? { editId: entry.id, retainedCount: entry.retainedCount || 0 } : null; },
     submitted,
     submitting(id, editId, clientUserMessageId) {
       const entry = edits.get(id);
-      if (entry?.id === editId) { entry.clientUserMessageId = clientUserMessageId; entry.submitDraft = snapshotDraft(id); save(); }
+      if (entry?.id === editId) { entry.clientUserMessageId = clientUserMessageId; captureDraft(entry, 'submitDraft'); save(); }
     },
     accepted(id, clientUserMessageId) { const entry = edits.get(id); if (entry?.clientUserMessageId === clientUserMessageId) submitted(id, entry.id); },
     syncContext() { render(); if (current()?.needsCheck && !current().autoChecked && !current().checking && ready()) reconcile(); },
