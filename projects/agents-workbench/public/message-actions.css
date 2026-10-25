@@ -45,6 +45,7 @@
 .message.user.is-editing .message-user-text { display:none }
 .message.user.is-editing .message-user-content:not(:has(.message-images,.message-file-references,.message-pasted-texts,.message-file-reference)) { display:none }
 .message-edit-form { width:100%; min-width:0; padding:12px; border:1px solid var(--line); border-radius:15px; background:var(--surface-muted) }
+.message-editor-slot { display:contents }
 .message-edit-input { display:block; width:100%; min-height:82px; max-height:35dvh; resize:vertical; padding:2px 3px; border:0; outline:none; background:transparent; color:var(--text); font:inherit; line-height:1.6; border-radius:4px }
 .message-edit-input:focus-visible { outline:2px solid var(--line); outline-offset:2px }
 .message-edit-status { margin:8px 2px; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere }
