@@ -22,12 +22,68 @@ function imageName(type, index) {
   return `图片 ${index + 1}.${type === 'image/jpeg' ? 'jpg' : type.split('/')[1]}`;
 }
 
-export function createAttachments({ $, context, onChange, showNotice, openLocal, openPastedText, openSelectedTexts }) {
+function createImageDraftStorage() {
+  const key = 'agents:image-draft-session';
+  let session = sessionStorage.getItem(key);
+  if (!session) { session = crypto.randomUUID(); sessionStorage.setItem(key, session); }
+  const opened = new Promise((resolve, reject) => {
+    const request = indexedDB.open('agents-image-drafts', 1);
+    let blocked = false;
+    request.onupgradeneeded = () => request.result.createObjectStore('drafts');
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => { blocked = true; reject(new Error('Image draft storage is blocked')); };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (blocked) { db.close(); return; }
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+  });
+  async function transact(mode, operation) {
+    const db = await opened;
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('drafts', mode);
+      const request = operation(transaction.objectStore('drafts'));
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = transaction.onerror = () => reject(transaction.error || request.error);
+    });
+  }
+  return {
+    load: () => transact('readonly', store => store.get(session)),
+    save: drafts => transact('readwrite', store => drafts.length ? store.put(drafts, session) : store.delete(session)),
+  };
+}
+
+export function createAttachments({ $, context, onChange, showNotice, openLocal, openPastedText, openSelectedTexts, draftStorage }) {
   const drafts = new Map();
+  const touchedWhileRestoring = new Set(), clearedWhileRestoring = new Set();
+  let restoring = true, saving = false, revision = 0, savedRevision = 0, storageWarned = false;
+  let storage;
+  try { storage = draftStorage || createImageDraftStorage(); } catch {}
   let scope, cwd, pickerScope, previewId, dragDepth = 0;
   const currentKey = () => String(context().key || '');
   const itemsFor = key => drafts.get(key) || [];
-  const editable = () => !context().loading && context().supported !== false;
+  const editable = () => !restoring && !context().loading && context().supported !== false;
+
+  function storageFailed() {
+    if (storageWarned) return;
+    storageWarned = true;
+    showNotice?.('图片草稿暂时无法保存在此浏览器中，刷新前请先发送或下载图片。');
+  }
+
+  function persist() {
+    if (restoring || saving) return;
+    const version = revision;
+    const saved = [...drafts.keys()].map(key => snapshot(key)).filter(draft => draft.items.length);
+    saving = true;
+    Promise.resolve().then(() => {
+      if (!storage) throw new Error('Image draft storage is unavailable');
+      return storage.save(saved);
+    }).then(() => { savedRevision = version; storageWarned = false; }, storageFailed).finally(() => {
+      saving = false;
+      if (revision !== version) persist();
+    });
+  }
 
   function rowsFor(key) {
     let bytes = 0;
@@ -67,7 +123,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
 
   function syncControls() {
     $('attach-images').disabled = !editable();
-    $('attach-images').title = context().supported === false ? '更新工作台服务后可添加图片' : '添加图片，也可粘贴或拖入';
+    $('attach-images').title = restoring ? '正在恢复图片草稿…' : context().supported === false ? '更新工作台服务后可添加图片' : '添加图片，也可粘贴或拖入';
     $('image-input').disabled = !editable();
     for (const button of $('composer-attachments').querySelectorAll('.attachment-remove')) button.disabled = !editable();
   }
@@ -106,7 +162,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
     syncControls();
   }
 
-  function changed() { render(); onChange?.(); }
+  function changed() { revision++; persist(); render(); onChange?.(); }
 
   function revoke(item) {
     if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
@@ -162,6 +218,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
 
   function removeItem(key, item) {
     if (!editable() || key !== currentKey()) return;
+    if (restoring) touchedWhileRestoring.add(key);
     const remaining = itemsFor(key).filter(candidate => candidate.id !== item.id);
     if (remaining.length) drafts.set(key, remaining); else drafts.delete(key);
     disposeUnused(item); startEligible(key); changed();
@@ -173,6 +230,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
       status: 'new', dataUrl: null, previewUrl: null, error: '', disposed: false,
     }));
     if (!entries.length) return;
+    if (restoring) touchedWhileRestoring.add(key);
     drafts.set(key, [...itemsFor(key), ...entries]);
     startEligible(key); changed();
     if (currentKey() === key) $('prompt').focus();
@@ -196,6 +254,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
 
   function restore(saved) {
     const key = saved.scope, previous = itemsFor(key);
+    if (restoring) touchedWhileRestoring.add(key);
     const items = (saved.items || []).map(value => previous.find(item => item.id === value.id && item.dataUrl === value.dataUrl) || {
       ...value, status: 'ready', previewUrl: value.dataUrl, error: '', disposed: false,
     });
@@ -206,6 +265,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
 
   function carry(sourceKey, targetKey, { move = false } = {}) {
     if (sourceKey === targetKey || !itemsFor(sourceKey).length) return;
+    if (restoring) { touchedWhileRestoring.add(sourceKey); touchedWhileRestoring.add(targetKey); }
     drafts.set(targetKey, [...new Map([...itemsFor(targetKey), ...itemsFor(sourceKey)].map(item => [item.id, item])).values()]);
     if (move) drafts.delete(sourceKey);
     startEligible(targetKey); changed();
@@ -213,6 +273,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
 
   function clear(sent) {
     const ids = new Set((sent?.items || []).map(item => item.id));
+    if (restoring) for (const id of ids) clearedWhileRestoring.add(id);
     const removed = new Set();
     for (const [key, items] of drafts) {
       const remaining = items.filter(item => { if (!ids.has(item.id)) return true; removed.add(item); return false; });
@@ -220,7 +281,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
     }
     for (const item of removed) disposeUnused(item);
     for (const key of drafts.keys()) startEligible(key);
-    if (removed.size) changed();
+    if (removed.size || restoring && ids.size) changed();
   }
 
   function renderMessage(element, item) {
@@ -330,13 +391,31 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
     if ($('attachment-preview').open && $('attachment-preview-image').getAttribute('src')) $('attachment-preview-title').textContent = '图片无法显示，可下载后查看';
   });
   window.addEventListener('beforeunload', event => {
-    if (![...drafts.values()].some(items => items.length)) return;
+    const unread = [...drafts.keys()].some(key => rowsFor(key).some(({ item, error }) => error || item.status !== 'ready'));
+    if (!unread && revision === savedRevision) return;
     event.preventDefault(); event.returnValue = '';
+  });
+
+  Promise.resolve().then(() => {
+    if (!storage) throw new Error('Image draft storage is unavailable');
+    return storage.load();
+  }).then(saved => {
+    for (const draft of Array.isArray(saved) ? saved : []) {
+      if (typeof draft?.scope !== 'string' || touchedWhileRestoring.has(draft.scope) || !Array.isArray(draft.items)) continue;
+      const items = draft.items.filter(item => typeof item?.id === 'string' && !clearedWhileRestoring.has(item.id) && dataImage(item.dataUrl)).map(item => ({
+        ...item, status: 'ready', previewUrl: item.dataUrl, error: '', disposed: false,
+      }));
+      if (items.length) drafts.set(draft.scope, items);
+    }
+  }, storageFailed).finally(() => {
+    restoring = false; touchedWhileRestoring.clear(); clearedWhileRestoring.clear();
+    if (revision) persist();
+    render(); onChange?.();
   });
 
   return {
     syncContext, snapshot, restore, carry, clear, renderMessage,
-    pending: () => rowsFor(currentKey()).some(({ item, error }) => Boolean(error) || item.status !== 'ready'),
+    pending: () => restoring || rowsFor(currentKey()).some(({ item, error }) => Boolean(error) || item.status !== 'ready'),
     hasImages: () => itemsFor(currentKey()).length > 0,
   };
 }
