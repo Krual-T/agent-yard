@@ -67,22 +67,12 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   let archiveBusy = false;
   let pinBusy = new Set();
   const projectPinBusy = new Set();
+  const pendingRenames = new Map();
   const pinHistory = createSidebarPinHistory({ api, history: () => actionHistory?.(),
     snapshot: () => ({ pinnedThreads, pinnedProjects }), refresh: refreshSidebar,
     available: () => context().status?.sidebarHistorySupported === true,
     updateThread: metadata, showNotice,
-    captureNavigation: () => {
-      const { selectedId, selectedProject, defaultCwd } = context();
-      return async () => {
-        if (selectedId) {
-          if (context().selectedId !== selectedId || context().managementOpen) await selectThread(selectedId);
-          return context().selectedId === selectedId;
-        }
-        const path = selectedProject || defaultCwd;
-        if (context().selectedId || context().selectedProject !== path || context().managementOpen) await selectProject(path);
-        return !context().selectedId && context().selectedProject === path;
-      };
-    },
+    captureNavigation,
   });
   const media = matchMedia('(prefers-color-scheme: dark)');
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -485,7 +475,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     };
     if (thread.archived) add('恢复对话', 'restore', () => restoreThread(thread));
     else {
-      add('重命名', 'rename', () => openRename(thread));
+      add('重命名', 'rename', () => openRename(thread), renamePending(thread.id));
       add(thread.pinned || pinnedThreads.some(item => item.id === thread.id) ? '取消置顶' : '置顶', 'pin', () => togglePin(thread), pinBusy.has(thread.id) || pinHistory.pending('thread', thread.id));
       const receipt = thread.readState ? structuredClone(thread.readState) : null;
       const operation = unread(thread) ? 'read' : 'unread';
@@ -530,21 +520,89 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     catch { showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。'); }
   }
 
+  function captureNavigation() {
+    const { selectedId, selectedProject, defaultCwd } = context();
+    return async () => {
+      if (selectedId) {
+        if (context().selectedId !== selectedId || context().managementOpen) await selectThread(selectedId);
+        return context().selectedId === selectedId;
+      }
+      const path = selectedProject || defaultCwd;
+      if (context().selectedId || context().selectedProject !== path || context().managementOpen) await selectProject(path);
+      return !context().selectedId && context().selectedProject === path;
+    };
+  }
+
   function openRename(thread) {
+    if (renamePending(thread.id)) return;
     renameTarget = thread; $('rename-input').value = thread.name || ''; $('rename-error').hidden = true;
     $('rename-dialog').showModal(); $('rename-input').select();
   }
 
+  function renamePending(id) {
+    const operation = pendingRenames.get(id);
+    if (!operation) return false;
+    if (operation.active || operation.entry.expiresAt > Date.now()) return true;
+    pendingRenames.delete(id); return false;
+  }
+
+  async function renameWithHistory(target, name) {
+    const manager = actionHistory?.(), previous = target.name;
+    if (!manager || !previous || previous === name) {
+      const result = await api(`/api/threads/${encodeURIComponent(target.id)}/name`, { body: { name } });
+      metadata(result.thread); return;
+    }
+    const available = () => context().status.connected && context().streamConnected !== false;
+    let entry, attempted = { side: 'redo', name };
+    const confirmed = () => {
+      pendingRenames.delete(target.id);
+      return { status: attempted.side === 'undo' ? 'restored' : 'applied', expiresAt: Date.now() + 60_000 };
+    };
+    async function write() {
+      pendingRenames.set(target.id, { entry, active: true });
+      try {
+        const result = await api(`/api/threads/${encodeURIComponent(target.id)}/name`, { body: { name: attempted.name } });
+        if (result?.thread?.id !== target.id || result.thread.name !== attempted.name) {
+          throw Object.assign(new Error('改名回执不完整，请核对结果。'), { uncertain: true });
+        }
+        metadata(result.thread); return confirmed();
+      } catch (cause) {
+        if (cause.uncertain) pendingRenames.set(target.id, { entry, active: false });
+        else pendingRenames.delete(target.id);
+        throw cause;
+      }
+    }
+    entry = manager.add({
+      undoStatus: 'applied', undoLabel: '对话已改名', redoLabel: '已恢复原对话名', unknownLabel: '改名结果待核对',
+      available, canCheck: available, navigate: captureNavigation(),
+      transition(side) { attempted = { side, name: side === 'undo' ? previous : name }; return write(); },
+      async check() {
+        pendingRenames.set(target.id, { entry, active: true });
+        try {
+          const result = await api(`/api/threads/${encodeURIComponent(target.id)}`);
+          if (result?.thread?.id !== target.id || result.thread.name !== attempted.name) return { status: 'unknown' };
+          metadata(result.thread); return confirmed();
+        } finally {
+          if (pendingRenames.has(target.id)) pendingRenames.set(target.id, { entry, active: false });
+        }
+      },
+    }, { status: 'pending' });
+    try { manager.update(entry, await write()); }
+    catch (cause) {
+      if (cause.uncertain) manager.update(entry, { status: 'unknown' });
+      else { manager.discard(entry); throw cause; }
+    }
+  }
+
   async function rename(event) {
     event.preventDefault();
-    if (renameBusy || !renameTarget) return;
+    if (renameBusy || !renameTarget || renamePending(renameTarget.id)) return;
     const name = $('rename-input').value.trim();
     if (!name) return;
     renameBusy = true; $('save-rename').disabled = true;
     const target = renameTarget;
     try {
-      const result = await api(`/api/threads/${encodeURIComponent(target.id)}/name`, { body: { name } });
-      metadata(result.thread); $('rename-dialog').close();
+      await renameWithHistory(target, name); $('rename-dialog').close();
     } catch (error) { $('rename-error').textContent = `保存失败：${error.message}`; $('rename-error').hidden = false; }
     finally { renameBusy = false; $('save-rename').disabled = false; }
   }

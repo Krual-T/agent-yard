@@ -2654,8 +2654,8 @@ commandMenu = createCommandMenu({
     const ready = !busy && !loading && status.connected && streamConnected;
     const editable = Boolean(thread && !thread.archived && ready);
     return [
-      { id: 'undo-action', title: '撤销上次操作', description: '撤销置顶或待发消息的删除与编辑', group: '应用', keywords: ['undo', '撤销置顶', '撤销删除', '撤销编辑'], shortcut: `${mod} Z`, enabled: actionHistory.can('undo'), run: () => actionHistory.run('undo') },
-      { id: 'redo-action', title: '重做上次操作', description: '重做置顶或待发消息的删除与编辑', group: '应用', keywords: ['redo', '重做置顶', '重做删除', '重做编辑'], shortcut: `${mod} Shift Z`, enabled: actionHistory.can('redo'), run: () => actionHistory.run('redo') },
+      { id: 'undo-action', title: '撤销上次操作', description: '撤销改名、置顶或待发消息的删除与编辑', group: '应用', keywords: ['undo', '撤销改名', '撤销置顶', '撤销删除', '撤销编辑'], shortcut: `${mod} Z`, enabled: actionHistory.can('undo'), run: () => actionHistory.run('undo') },
+      { id: 'redo-action', title: '重做上次操作', description: '重做改名、置顶或待发消息的删除与编辑', group: '应用', keywords: ['redo', '重做改名', '重做置顶', '重做删除', '重做编辑'], shortcut: `${mod} Shift Z`, enabled: actionHistory.can('redo'), run: () => actionHistory.run('redo') },
       { id: 'new', title: '新对话', group: '快捷操作', keywords: ['new chat', 'new task'], shortcut: `${mod} N`, enabled: !busy, run: () => selectProject(selectedProject || defaultCwd) },
       { id: 'folder', title: '打开文件夹', description: '添加项目', group: '快捷操作', keywords: ['open folder', 'project', '添加项目'], run: openDirectoryPicker },
       { id: 'find-file', title: '查找文件', group: '快捷操作', keywords: ['file', 'open file', 'search'], shortcut: `${mod} P`, run: () => commandMenu.open('files') },

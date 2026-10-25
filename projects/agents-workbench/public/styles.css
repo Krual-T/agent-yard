@@ -1181,6 +1181,14 @@ dialog::backdrop {
   .history-note {
     font-size:10px
   }
+  #rename-dialog .button,#rename-dialog .icon-button {
+    min-width:44px;
+    min-height:44px
+  }
+  #rename-input {
+    min-height:44px;
+    font-size:16px
+  }
 }
 @media(prefers-reduced-motion:reduce) {
   * {
