@@ -25,11 +25,11 @@ const uiCode = [
   block('function stopHistoryRefresh(', 'async function selectThread('),
   block('async function selectThread(', 'function updateDirectoryControls('),
   block('async function addProject(', 'async function loadEarlier('),
-  block('async function loadEarlier()', 'function openNew()'),
+  block('async function loadEarlier()', 'async function saveModelSettings('),
   block('async function createThread(', 'function addRequestText('),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function implementPlan('),
-  block('function updateThreadMetadata(', 'navigation = createNavigation('),
+  block('function updateThreadMetadata(', 'modelPicker = createModelPicker('),
   block("$('retry-history').addEventListener('click'", "document.addEventListener('visibilitychange'"),
   block("document.addEventListener('visibilitychange'", "window.addEventListener('keydown'"),
 ].join('\n');
@@ -80,7 +80,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   $('file-reference-picker').hidden = true;
   $('skill-mention-picker').hidden = true;
   const context = {
-    defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0,
+    defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0, modelPicker: null,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
     historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
     readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, skillMentions: null, pluginsPage: null, innerWidth: 1440,

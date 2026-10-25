@@ -25,6 +25,8 @@
 
 ## 当前运行状态
 
+第五十批已完成新旧对话共用模型菜单、后续回合模型设置、力度滑条和失败恢复，1,454项全量测试通过。正式Node仍为第四十九批PID224839，本批新增接口等待提交、合入及服务更新；验收见[模型与思考力度](#模型与思考力度)。
+
 2026-10-25，第四十九批补齐输入框应用候选，从已验收并合入main的`345b7ebb`更新正式Node为PID224839。更新前通过任务工具、原生loaded列表、连接、子进程及待处理请求确认无占用，复用既有restart.lock；原环境、固定数据目录和三个登记文件保持原样，daemon PID109775及桌面app-server PID2998继续运行。HTTPS状态与应用接口均200，appsSupported为true，当前已安装应用为空；本机及HTTPS共18个静态资源响应200，与main文件逐字节相等。1,443项全量测试、289项相关检查及桌面、390×844、320×380 Chromium实操通过，范围与证据见[输入框应用选择](#输入框应用选择)。
 
 2026-10-25，第四十八批补齐输入框技能选择、五分钟缓存与变更刷新、技能引用的撤销恢复和手机短屏候选。静态前端随main更新，刷新取得；正式Node PID183410继续运行。当前完整验收见[输入框技能选择](#输入框技能选择)。
@@ -94,6 +96,20 @@
 | 5 | 组织复杂工作 | 计划模式、附件与上下文、原项目分叉/侧聊、任务目标；逐项核实运行版能力 | 已补计划、图片、文件引用、源码选区、长文粘贴、原项目分叉及目标创建/编辑/清除/控制、附件目标与本页消息；日常目标恢复入口已核实，富文本和复杂上下文继续补齐 |
 | 6 | 管理本机运行环境 | 项目、终端、插件/技能、配置和连接；优先复用 Codex 已有对象 | 底部内置终端、已安装技能、插件管理、插件内技能操作及目录浏览已验收 |
 | 7 | 运行状态与通知 | 审批、提问和轮次完成提醒；沿用原版状态与通知语义 | 已验收；后续随相关流程回归 |
+
+## 模型与思考力度
+
+第五十批将目录与模型入口分开。新草稿和已有对话共用紧凑菜单，先显示当前模型与思考力度滑条，再进入带选中状态的模型列表。力度来自当前模型的原生声明，支持Max、Ultra等值；切模型保留可用的当前力度，否则回退到目标默认力度。新草稿只保存本段覆盖值；已有对话使用`POST /api/threads/:id/model`，后端校验原生目录并调用`thread/settings/update {threadId, model, effort}`，保留目录、权限、全局默认和plan/default状态。
+
+运行中可以修改后续回合设置，当前回合继续完成。保存与其他同会话写操作互斥，前端暂停该会话发送，其他草稿继续可用。按会话、设置版本和连接代次隔离回执，较新通知优先，A→B→A的迟到回执以只读重取核对。明确失败保留设置和草稿，可重新选择；结果未知保留限制，通过“重新读取设置”只读核对，不重放写入。另复现并修复模型写入在途时操作锁抑制当前回合完成通知的问题；原失败记录保留在本批目录。
+
+完全访问下首次切Ultra先确认。冷历史的只读元数据缺少实际权限，服务先续接取得原设置，再返回确认要求；用户取消时保持原模型与力度。工作台提供“取消 / 使用完全访问”；原版的“改为受限权限后继续”、guardian/auto-review专属模型策略、全局默认配置选择及完整模型可用性筛选继续补齐。
+
+原版依据为本机`26.1013.40934`的initial与primary成员中14个原样函数：`rG/l8e/n8e`的菜单与滑条，`Ntr`的力度保留及默认回退，`ayo/odn`的后续回合写入和串行，`eS/Xen`的模式保持，`sL/qJe`的Ultra确认。REA Evidence为`ev_1e563c7c0296e6e87348d2552de2b87cc54fca05b20ed0c76abec6f1891ac5f3`；原函数VM覆盖22个力度组合、串行及较新状态保护，owner路由和状态应用依赖为stub。真实control daemon的隔离ephemeral实验确认空回执与通知保留plan，没有启动回合或请求模型，临时会话取消订阅并回收目录。静态拆解、受控函数执行与真实协议实验分别见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/app-contract.md)。
+
+[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/full-final.log)1,454/1,454通过，覆盖plan与权限保持、运行中切换、空回执、通知覆盖、互斥与完成提醒、Ultra冷历史确认、非法参数、归档和子会话、未知结果只读核对及草稿/跨会话迟到结果。Chromium实操完成桌面、390×844、320×380，手机菜单可滚到最后一项，返回当前模型后滚动归零；关闭按钮44×44，页面无横向溢出。最终页面error日志为空，三张最终截图已查看，初轮错误和修正保留在[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/browser-checks.md)。
+
+[隔离审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/browser-audit.json)确认11次模型设置写（含一次明确拒绝后的重试），新草稿各一次thread/start与turn/start；interrupt、turn/settings/update、全局配置写、goal/set和rollback均为零。浏览器验收使用fake native，真实协议实验不执行模型，用户已有会话保持原样。验收页、视口、fixture进程和临时目录已回收。Safari/WebKit真机、真实触屏、VoiceOver、主屏幕安装与实际软键盘仍待验收。本批后端等待正式服务更新。
 
 ## 消息发送与控制体验
 
