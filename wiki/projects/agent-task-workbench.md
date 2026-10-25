@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；Ultra受限继续已验证，接下来优先完善消息主流程与iPhone体验
+description: 持续对齐 Codex App；Ultra受限继续已上线，接下来优先完善消息主流程与iPhone体验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -188,7 +188,9 @@ sources:
 
 第五十五批补齐Ultra确认的受限继续，取消保留设置和草稿，没有可用受限模式时禁用继续；已有对话联合保存模型、力度和权限，保留计划模式及当前回合，新草稿首次发送才创建。原生自定义profile及已Ultra沿用原版免重复确认规则。未知结果读取实际模型与权限核对，不完整回执保留待确认。
 
-1,518项全量测试及桌面、390×844、320×380 Chromium实操通过，13次DOM观察、页面error为空、三张截图已查看；手机按钮至少44px，无横向溢出。独立ephemeral联合设置实验0模型回合、0真实用户对话修改，临时资源已回收。初轮既有40ms队列fixture测试失败，单项及最终全量复查通过，现场日志保留。来源与限制见[Ultra与受限权限继续](../../projects/agents-workbench/PARITY.md#ultra-与受限权限继续)，本批后端待合入并更新。
+1,518项全量测试及桌面、390×844、320×380 Chromium实操通过，13次DOM观察、页面error为空、三张截图已查看；手机按钮至少44px，无横向溢出。独立ephemeral联合设置实验0模型回合、0真实用户对话修改，临时服务、页面与目录已回收。初轮既有40ms队列fixture测试失败，单项及最终全量复查通过，现场日志保留。来源与限制见[Ultra与受限权限继续](../../projects/agents-workbench/PARITY.md#ultra-与受限权限继续)。
+
+代码以d74cd939提交、02909686普通合入本地main，正式网页更新为Node PID339520。更新前识别并清理本批实验残留node_repl；两条空闲ephemeral记录因无rollout归档被原生拒绝，仍在daemon内存，已逐一核对ID、目录与idle状态。网页无连接、子进程和待处理请求后复用restart.lock更新，原环境、数据、三个登记文件及daemon/桌面生命周期保持。HTTP与HTTPS八个静态响应200、MIME与no-store正确且逐字节等于main，八个模型与受限候选读取正常。工作树保留继续对齐，未推送。
 
 2026-10-25，本人要求每次压缩后检查是否陷入功能细节，持续优先主要目标。当前将下一轮工作调回消息主流程与iPhone连续操作，权限偏好、自动审查策略和装饰细节后置；主要需求以[PARITY.md](../../projects/agents-workbench/PARITY.md)为准。Safari真机、主屏幕和实际软键盘仍待验收。
 
