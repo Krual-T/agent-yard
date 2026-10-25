@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第七十六批普通气泡、整轮间距与滚动折叠修复以`030272f9`提交，普通合入本地main的`fee900d1`并静态上线。1,673项全量检查及36组桌面、iPhone17/15参考布局记录通过，详见[普通气泡与对话间距](#普通气泡与对话间距)。HTTP/HTTPS共12个响应核对通过，10个静态响应逐字节等于main，MIME与no-store正确；两入口Codex连接和8模型正常，网页、daemon、桌面及常驻工具宿主四个正式进程生命周期和cwd保持，后端仍为8d57edfd，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round76-layout-BTuX15/service-verification.json)。隔离服务、数据和验收页已回收，任务工作树因daemon占用保留，未推送。
+
 2026-10-25，第七十五批用户消息富文本以`8b4f3633`和`b41b42c3`提交，普通合入本地main的`bc17b287`并静态上线。1,670项全量检查、53组原版tokenizer对照及桌面、iPhone17/15参考布局通过，详见[用户消息富文本](#用户消息富文本)；最后的纯CSS触控复制尺寸修正由两款手机浏览器复验覆盖。HTTP/HTTPS共12个响应核对通过，10个静态响应逐字节等于main、MIME与no-store正确；两入口Codex连接和8模型正常，网页、daemon、桌面与常驻工具宿主四个正式进程生命周期和cwd保持，后端仍为8d57edfd，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round75-user-rich-text-RYJp9A/service-verification.json)。未推送，工作树继续被daemon占用而保留。
 
 2026-10-25，第七十三批文字淡入与稳定分段以`30f2d8c2`提交，普通合入本地main的`0e8b298f`并静态上线。1,659项全量检查、106组原版函数对照及桌面、iPhone17/15参考布局通过，详见[文字淡入与稳定分段](#文字淡入与稳定分段)。HTTP/HTTPS共12个响应核对通过，10个静态响应逐字节等于main、MIME与no-store正确，两入口Codex连接与8模型正常；网页、daemon、桌面与常驻工具宿主四个正式进程启动时间和cwd保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round73-text-segments-ueTW8l/service-verification.json)。未推送，工作树继续被daemon占用而保留。
@@ -149,7 +151,7 @@
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、文件修改历史diff、命令输出卡片、Agent协作与只读预览、压缩状态、回答操作栏、流式Markdown节点保留、按需代码高亮、自适应文字缓冲、分词淡入、稳定segment key、长用户消息折叠及普通用户富文本；气泡布局、其余特殊活动、子Agent交互与多标签和timeline继续对齐 |
+| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、文件修改历史diff、命令输出卡片、Agent协作与只读预览、压缩状态、回答操作栏、流式Markdown节点保留、按需代码高亮、自适应文字缓冲、分词淡入、稳定segment key、长用户消息折叠、普通用户富文本、普通气泡与16px逻辑块间距；滚动不再自动展开工作过程。其余特殊活动、子Agent交互与多标签和timeline继续对齐 |
 | 2 | 查找和整理会话 | 搜索可找到未加载的历史；菜单改名写回 Codex；置顶刷新后保留；归档后移出侧栏，可在归档页恢复；跨项目草稿保留 | 已验收 |
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
@@ -307,7 +309,7 @@ Web在marked和DOMPurify清理、实体解码后创建分段，内部key保存�
 
 2026-10-25，第七十四批沿用原版普通用户消息的20行阈值，按实际排版高度和1px容差决定是否收起。折叠显示19行正文和独立省略号，点击“展开更多”读取全文，再点“收起”恢复。超过10,240个UTF-16字符时先渲染等长预览；原始消息、完整复制和编辑不受截断影响。窗口变化会重新判断，当前消息的展开选择按确切正文保留；打印展开全文并在打印后恢复。主对话、Agent只读预览和本页目标消息共用组件，移除时清理监听。
 
-普通对话Fc → SO → Rt → yt → C的实际调用、11份原样声明、测量hook及REA边界见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/app-contract.md)。Evidence为`ev_ef26830a44c858c840d61e1dd004a28a8c31cf7bfc76ec5d5a84c026a37f7679`：10份声明解析complete、C为partial，inventory为partial、semantic为unknown；未执行完整原版App UI。第七十四批当时适配纯文本正文；用户Markdown、跨截断代码块及隐藏交互节点已由[第七十五批](#用户消息富文本)补齐，全文搜索reveal及普通70%与Aeon紧凑456px气泡的模式差异继续核实。
+普通对话Fc → SO → Rt → yt → C的实际调用、11份原样声明、测量hook及REA边界见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/app-contract.md)。Evidence为`ev_ef26830a44c858c840d61e1dd004a28a8c31cf7bfc76ec5d5a84c026a37f7679`：10份声明解析complete、C为partial，inventory为partial、semantic为unknown；未执行完整原版App UI。第七十四批当时适配纯文本正文；用户Markdown、跨截断代码块及隐藏交互节点已由[第七十五批](#用户消息富文本)补齐，普通70%气泡及Aeon模式选择由[第七十六批](#普通气泡与对话间距)核实；全文搜索reveal和Aeon紧凑布局继续补齐。
 
 [1,663项全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/full-tests-final.log)、47项相关测试及45项Markdown/整轮UI夹具通过。[25组浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round74-user-messages-4KlAJC/browser-checks.json)覆盖桌面1280×800、iPhone17参考402×874浅色和iPhone15参考393×852浅深色。36行全文编辑、12,362字符超长消息、响应式入口、附件、Agent预览、776字符本页目标消息、复制成功及刷新草稿通过；手机操作至少44×44px，无整页或对话区横溢，最终页面error为空，两款手机截图已查看。回答更新时页面已在底部，随新增内容跟随38px，展开状态保持；该记录不覆盖上方阅读锚点。打印恢复仅由自动测试覆盖。
 
@@ -319,11 +321,23 @@ Web在marked和DOMPurify清理、实体解码后创建分段，内部key保存�
 
 收起位置落在代码块内时延长到该卡片下沿；超长10,240字符预览沿用原版不延长。隐藏链接、按钮与浏览器可聚焦pre设inert，展开、打印和销毁恢复；挂载后的超长预览也会执行保护。相同正文不重建节点，代码高亮、复制状态及滚动在回答更新和整轮结束时保持。手机用户复制补到44×44px。
 
-原版Rt/yt → Y3e → fdd/mdd/KE、XH tokenizer、jLo HTML处理、C折叠与CSS的24个定位片段见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round75-user-rich-text-RYJp9A/app-contract.md)。REA Evidence为`ev_837af77add9da2e003aa8806f8eb7e6229d0ef68975828b8fc1d9f3c0f5e2e13`：20份JavaScript、31,238bytes、11,188AST节点、0解析失败，inventory为partial、semantic为unknown。53组提取原版tokenizer与工作台对照一致，双方共用Marked17.0.1；完整原版App及完整后处理未执行。serialized paragraphs、Sites/数学和其他特殊装饰、气泡模式及全文搜索reveal继续对齐。
+原版Rt/yt → Y3e → fdd/mdd/KE、XH tokenizer、jLo HTML处理、C折叠与CSS的24个定位片段见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round75-user-rich-text-RYJp9A/app-contract.md)。REA Evidence为`ev_837af77add9da2e003aa8806f8eb7e6229d0ef68975828b8fc1d9f3c0f5e2e13`：20份JavaScript、31,238bytes、11,188AST节点、0解析失败，inventory为partial、semantic为unknown。53组提取原版tokenizer与工作台对照一致，双方共用Marked17.0.1；完整原版App及完整后处理未执行。普通气泡由[第七十六批](#普通气泡与对话间距)补齐；serialized paragraphs、Sites/数学和其他特殊装饰、Aeon紧凑布局及全文搜索reveal继续对齐。
 
 [1,670项全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round75-user-rich-text-RYJp9A/full-tests-final.log)与56项定向测试通过。[34组浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round75-user-rich-text-RYJp9A/browser-checks.json)覆盖桌面1280×900、iPhone17参考402×874、iPhone15参考393×852、浅深色、原文编辑、复制、项目文件、附件、预览、目标和刷新草稿；14,871字符编辑精确匹配。iPhone17上方阅读时收到回答更新，scrollTop=0、正文top=96px、代码scrollLeft=350px保持；隐藏代码与链接跳过Tab焦点，展开恢复。两款手机展开、复制与编辑至少44×44px，页面及对话区横向溢出均为0，最终页面error为空，最终截图已查看。全量之后发现的用户复制28px问题只改CSS，并由两款手机重载、测量和点击复验覆盖。
 
 初期测试夹具缺少新依赖与组合selector，修正后通过；一次独立解析探针的Renderer参数错误及手机设置按钮名称不匹配保留在契约中。两组隔离服务、临时数据和验收页已回收，浏览器尺寸恢复；仅fake目标写一次与设置写一次，turn/start、Steer及真实模型请求为0。Safari真机、iOS27主屏幕、安全区和实际键盘仍待验收。
+
+## 普通气泡与对话间距
+
+2026-10-25，第七十六批将正文最大宽度设为原版48rem=768px，桌面外框808px、左右20px，composer沿用同一外框。普通用户气泡最大70%，短消息自然缩小，内边距10×16px、圆角22px。文件、图片与粘贴文本位于正文气泡外，按8px间隔靠右排布；纯附件消息保留独立预览，编辑继续保留附件。整轮、展开活动、计划与纯思考的逻辑块使用16px间隔，清除旧纵向margin叠加。手机正文内边距16px，文件及localImage引用入口补到至少44×44px。
+
+浏览器同时复现向上阅读时工作过程自动展开：分页冻结会设置itemLatest=false，原折叠表达式读取该字段，下个delta把代码向下顶开101.5px。修复后折叠只读取用户的显式展开选择；实际加载更早活动及消息导航继续显式展开。运行中final片段、单条消息完成与整轮完成的既有操作栏时机保持。
+
+原版Fc → SO、Rt、HG和Zk → conversation-gap.r的7份声明与8份CSS片段见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round76-layout-BTuX15/app-contract.md)。REA Evidence为`ev_8d0e9edfa9d5615fb4b233bbbfafda9b09d436aafe04def2c9e970ea1149375b`，7份JavaScript共66,744bytes、22,497AST节点、0解析失败，confidence为derived；inventory complete仅针对抽取目录，semantic graph为unknown、关系族partial，完整原版App UI未执行。普通布局采用70%；HG确认只有显式override或Aeon线程的compact选择才进入其他气泡模式，紧凑456px、leading和4px grouped变体随对应入口继续实现。
+
+[1,673项最终全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round76-layout-BTuX15/full-tests-final.log)与176项定向测试通过。[36组浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round76-layout-BTuX15/browser-checks.json)由[断言脚本](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round76-layout-BTuX15/verify-browser.mjs)核验，覆盖桌面1280×900、iPhone17参考402×874浅色、iPhone15参考393×852浅深色。修复后流式续写保持scrollTop=128、用户top=-41、代码top=596.5和scrollLeft=350，工作过程仍收起；单条完成后仍执行，整轮完成才显示回答操作栏。短长气泡、原文编辑取消、长文展开收起、附件预览和纯附件编辑、Agent只读预览、计划、90命令历史及刷新草稿通过；页面与对话区横溢均为0，最终error日志为空，最终截图已查看。刷新只验证草稿与正文恢复，未声称恢复代码横向滚动。
+
+原始自动展开记录、修复前失败与旧历史导航夹具修订、刷新后过早测量失败均保留说明。三组隔离服务、临时数据与验收页已回收，视口已复位；模型执行、turn/start、Steer和真实用户会话修改均为0，详见[契约与审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round76-layout-BTuX15/app-contract.md)。代码030272f9普通合入main的fee900d1并静态上线，两个正式入口共12响应与四个进程保持正常，无需重启。其余Markdown装饰和timeline继续对齐，Safari真机、iOS27主屏幕、安全区与实际键盘仍待验收。
 
 ## 当前活动与思考标题
 
