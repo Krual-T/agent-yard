@@ -24,6 +24,7 @@ import { createCodeHighlight } from './code-highlighting.mjs';
 import { codeLanguage } from './code-languages.mjs';
 import { StreamingText } from './streaming-text.mjs';
 import { createTextFade } from './text-fade.mjs';
+import { createUserMessageText } from './user-message.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -955,6 +956,7 @@ function thinkingHeading(items) {
 }
 
 function disposeItemView(view) {
+  view.userText?.dispose();
   view.compaction?.dispose();
   view.textStream?.dispose();
   view.textFade?.dispose();
@@ -996,10 +998,11 @@ function makeItemView(item, turnId, context) {
     const element = node('article', 'message user');
     const content = node('div', 'message-user-content');
     const actions = createMessageActions({ role: 'user', showNotice });
+    const userText = createUserMessageText({ holdViewport });
     element.dataset.itemId = item.id;
     element.setAttribute('aria-label', '你的消息');
     element.append(content, actions.element);
-    return { element, type: item.type, content, actions, revision: -1 };
+    return { element, type: item.type, content, actions, userText, revision: -1 };
   }
   if (item.type === 'agentMessage' || item.type === 'plan') {
     const element = node('article', 'message agent');
@@ -1151,8 +1154,9 @@ function renderTurn(turn, view) {
     }
     if (itemView.revision === item.revision && itemView.turnStatus === turn.status) continue;
     if (item.type === 'userMessage') {
-      if (attachments) attachments.renderMessage(itemView.content, item);
-      else itemView.content.textContent = itemText(item);
+      const renderText = text => { itemView.userText.update(text); return itemView.userText.element; };
+      if (attachments) attachments.renderMessage(itemView.content, item, renderText);
+      else itemView.content.replaceChildren(renderText(itemText(item)));
     }
     else if (item.type === 'agentMessage' || item.type === 'plan') {
       const streaming = !item._complete && !['completed', 'interrupted', 'failed'].includes(turn.status);
@@ -1348,17 +1352,23 @@ function render() {
     position++;
   }
   const goalMessages = goalControl?.messages(display?.id).filter(message => message.afterTurnId ? visible.has(message.afterTurnId) : !display.nextCursor && (!ids.length || ids[0] === display.order[0])) || [];
-  for (const [message, element] of goalMessageNodes) if (!goalMessages.includes(message)) { element.remove(); goalMessageNodes.delete(message); }
+  for (const [message, view] of goalMessageNodes) if (!goalMessages.includes(message)) {
+    view.userText.dispose(); view.element.remove(); goalMessageNodes.delete(message);
+  }
   const goalAnchors = new Map();
   for (const message of goalMessages) {
-    let element = goalMessageNodes.get(message);
-    if (!element) {
-      element = node('section', 'turn goal-submission');
+    let view = goalMessageNodes.get(message);
+    if (!view) {
+      const element = node('section', 'turn goal-submission');
       const article = node('article', 'message user'); article.setAttribute('aria-label', '你的目标');
-      const content = node('div', 'message-user-content', message.text);
+      const content = node('div', 'message-user-content');
+      const userText = createUserMessageText({ holdViewport: holdConversationViewport }); userText.update(message.text);
+      content.append(userText.element);
       const actions = createMessageActions({ role: 'user', showNotice }); actions.update(message.text);
-      article.append(content, actions.element); element.append(article); goalMessageNodes.set(message, element);
+      article.append(content, actions.element); element.append(article);
+      view = { element, userText }; goalMessageNodes.set(message, view);
     }
+    const { element } = view;
     const anchor = goalAnchors.get(message.afterTurnId) || turnNodes.get(message.afterTurnId)?.element;
     $('conversation').insertBefore(element, anchor ? anchor.nextSibling : $('conversation').firstChild);
     goalAnchors.set(message.afterTurnId, element);

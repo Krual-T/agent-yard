@@ -15,6 +15,7 @@ import { createCodeHighlight } from '../public/code-highlighting.mjs';
 import { codeLanguage } from '../public/code-languages.mjs';
 import { StreamingText } from '../public/streaming-text.mjs';
 import { createTextFade } from '../public/text-fade.mjs';
+import { createUserMessageText } from '../public/user-message.mjs';
 import { streamingClock } from './streaming-clock.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
@@ -124,17 +125,22 @@ function harness(t) {
     node.appendData = value => { node.textContent += value; };
     return node;
   } };
-  const originals = ['document', 'navigator'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
-  const writes = [], notices = [], decorations = [], html = [], opened = [], highlights = [], streams = [];
+  const originals = ['document', 'navigator', 'window', 'ResizeObserver'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  const writes = [], notices = [], decorations = [], html = [], opened = [], highlights = [], streams = [], userTexts = [];
   const clock = streamingClock();
   let writeText = async () => {};
   Object.defineProperty(globalThis, 'document', { value: document, configurable: true });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    getComputedStyle: () => ({ fontSize: '14px', lineHeight: '22px' }), addEventListener() {}, removeEventListener() {},
+  } });
+  Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: class { observe() {} disconnect() {} } });
   Object.defineProperty(globalThis, 'navigator', {
     value: { clipboard: { writeText: text => { writes.push(text); return writeText(text); } } }, configurable: true,
   });
   t.after(() => {
     for (const highlight of highlights) highlight.dispose();
     for (const stream of streams) stream.dispose();
+    for (const view of userTexts) view.dispose();
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else delete globalThis[key];
@@ -143,6 +149,7 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, reconcileMarkdown, codeLanguage, createTextFade,
+    createUserMessageText: options => { const view = createUserMessageText(options); userTexts.push(view); return view; },
     StreamingText: class extends StreamingText {
       constructor(...args) { super(...args, clock.runtime); streams.push(this); }
     },
