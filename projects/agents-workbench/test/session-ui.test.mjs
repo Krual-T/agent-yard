@@ -21,6 +21,7 @@ const uiCode = [
   block('function updateStatus(', 'function captureAnchor('),
   block('async function selectThread(', 'function updateDirectoryControls('),
   block('async function saveModelSettings(', 'function addRequestText('),
+  block('function permissionRequestText(', 'function buildRequest('),
   block('async function resync()', 'function connectEvents()'),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function showFullOutput('),
@@ -77,6 +78,7 @@ function harness() {
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null,
+    permissionPicker: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     interruptions: new Map(), stopConfirmation: null, stopConfirmationTimer: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
@@ -739,6 +741,74 @@ test('a late model reply stays with its source conversation, and reselecting it 
   nextReceipt.resolve({ settings: { model: 'catalog-default', reasoningEffort: 'low' } }); await next;
   assert.equal(h.calls.at(-1).path, '/api/threads/A');
   assert.equal(h.context.state.thread.model, 'external-model');
+});
+
+test('permission requests describe network access, exact paths, globs and special directory scopes', () => {
+  const h = harness();
+  const text = h.context.permissionRequestText({ network: { enabled: true }, fileSystem: { entries: [
+    { access: 'read', path: { type: 'path', path: '/file with space' } },
+    { access: 'write', path: { type: 'glob_pattern', pattern: '/reports/**' } },
+    { access: 'deny', path: { type: 'special', value: { kind: 'root' } } },
+    { access: 'read', path: { type: 'special', value: { kind: 'project_roots', subpath: 'docs' } } },
+  ], read: ['/legacy-read'], write: ['/legacy-write'] } });
+  assert.match(text, /网络访问/); assert.match(text, /读取：\/file with space/); assert.match(text, /写入：\/reports\/\*\*/);
+  assert.match(text, /禁止：\//); assert.match(text, /项目目录\/docs/); assert.match(text, /读取：\/legacy-read/); assert.match(text, /写入：\/legacy-write/);
+});
+
+test('new draft permission choices stay local until creation and preserve model and text', async () => {
+  const h = harness(); await h.context.selectProject('/A'); h.edit('keep draft');
+  const session = h.context.newSession;
+  await h.context.savePermissionSettings({ key: h.context.draftId(), threadId: null, session,
+    choice: { id: 'ask', permissionProfileId: ':workspace', sandboxMode: 'workspace-write', approvalPolicy: 'on-request', approvalsReviewer: 'user' } });
+  assert.equal(h.context.newSession.model, 'configured');
+  assert.equal(h.context.newSession.effort, 'xhigh');
+  assert.equal(h.$('prompt').value, 'keep draft');
+  assert.equal(h.calls.filter(call => call.body).length, 0);
+  assert.equal(h.context.sessionOverrides().permissionSelection, 'ask');
+  await h.send();
+  assert.equal(h.calls.find(call => call.path === '/api/threads').body.permissionSelection, 'ask');
+  await h.context.selectProject('/B');
+  await assert.rejects(h.context.savePermissionSettings({ threadId: null, session, choice: { id: 'full-access' } }), /新对话已变化/);
+  assert.equal(h.context.newSession.permissionSelection, undefined);
+});
+
+test('pending permissions block sending in their own conversation and preserve other drafts', async () => {
+  const h = harness(); await h.context.selectThread('A'); h.edit('A draft');
+  h.context.permissionPicker = { pending: key => key === 'A', refresh() {}, close() {} };
+  h.context.updateControls(); assert.equal(h.$('send').disabled, true);
+  assert.equal(h.$('model-trigger').disabled, true);
+  const before = h.calls.length; await h.send(); assert.equal(h.calls.length, before);
+  await h.context.selectProject('/B'); h.edit('B draft');
+  assert.equal(h.$('send').disabled, false); assert.equal(h.$('prompt').value, 'B draft');
+});
+
+test('newer permission events survive late save and read receipts', async () => {
+  for (const action of ['save', 'read']) {
+    const h = harness(), receipt = deferred(); await h.context.selectThread('A');
+    h.context.state.thread = { id: 'A', model: 'configured', collaborationMode: 'plan' }; h.edit('keep draft');
+    h.context.respond = () => receipt.promise;
+    const pending = action === 'save' ? h.context.savePermissionSettings({ key: 'A', threadId: 'A', choice: { id: 'ask' } })
+      : h.context.loadPermissionSettings({ key: 'A', threadId: 'A' }, { refresh: true });
+    applyEvent(h.context.state, { method: 'thread/settings/updated', params: { threadId: 'A', settings: {
+      permissionProfileId: 'external', approvalsReviewer: 'auto_review', sandboxMode: 'read-only',
+    } } });
+    receipt.resolve({ settings: { permissionProfileId: ':workspace', approvalsReviewer: 'user', sandboxMode: 'workspace-write' }, choices: [] });
+    await pending;
+    assert.equal(h.context.state.thread.permissionProfileId, 'external');
+    assert.equal(h.context.state.thread.approvalsReviewer, 'auto_review');
+    assert.equal(h.context.state.thread.collaborationMode, 'plan'); assert.equal(h.$('prompt').value, 'keep draft');
+  }
+});
+
+test('a permission reply after leaving and returning reads the current conversation settings', async () => {
+  const h = harness(), receipt = deferred(); await h.context.selectThread('A');
+  h.context.respond = async path => path.endsWith('/permissions?refresh=1')
+    ? { settings: { permissionProfileId: 'external', sandboxMode: 'read-only' }, choices: [] } : receipt.promise;
+  const pending = h.context.savePermissionSettings({ key: 'A', threadId: 'A', choice: { id: 'ask' } });
+  await h.context.selectThread('B'); h.edit('B draft'); await h.context.selectThread('A'); h.edit('A draft');
+  receipt.resolve({ settings: { permissionProfileId: ':workspace', sandboxMode: 'workspace-write' } }); await pending;
+  assert.equal(h.calls.at(-1).path, '/api/threads/A/permissions?refresh=1');
+  assert.equal(h.context.state.thread.permissionProfileId, 'external'); assert.equal(h.$('prompt').value, 'A draft');
 });
 
 test('new conversations use the exact directory model and effort while unchanged settings inherit on create', async () => {

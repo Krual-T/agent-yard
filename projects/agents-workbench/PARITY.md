@@ -100,7 +100,7 @@
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
 | 5 | 组织复杂工作 | 计划模式、附件与上下文、原项目分叉/侧聊、任务目标；逐项核实运行版能力 | 已补计划、图片、文件引用、源码选区、长文粘贴、原项目分叉及目标创建/编辑/清除/控制、附件目标与本页消息；日常目标恢复入口已核实，富文本和复杂上下文继续补齐 |
-| 6 | 管理本机运行环境 | 项目、终端、插件/技能、配置和连接；优先复用 Codex 已有对象 | 底部内置终端、已安装技能、插件管理、插件内技能操作及目录浏览已验收 |
+| 6 | 管理本机运行环境 | 项目、终端、插件/技能、配置和连接；优先复用 Codex 已有对象 | 底部内置终端、已安装技能、插件管理、目录浏览及会话权限选择已验收；权限偏好与模型联动继续补齐 |
 | 7 | 运行状态与通知 | 审批、提问和轮次完成提醒；沿用原版状态与通知语义 | 已验收；后续随相关流程回归 |
 
 ## 模型与思考力度
@@ -118,6 +118,20 @@
 [隔离审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/browser-audit.json)确认11次模型设置写（含一次明确拒绝后的重试），新草稿各一次thread/start与turn/start；interrupt、turn/settings/update、全局配置写、goal/set和rollback均为零。浏览器验收使用fake native，真实协议实验不执行模型，用户已有会话保持原样。验收页、视口、fixture进程和临时目录已回收。Safari/WebKit真机、真实触屏、VoiceOver、主屏幕安装与实际软键盘仍待验收。
 
 本批后端已从main的`29f47c10`更新正式Node为PID246992，threadModelSettingsSupported已启用。既有restart.lock、原环境、固定数据与三个登记文件保持原样，daemon和桌面进程生命周期未变化；[服务更新记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/service-update.json)及[本机与HTTPS验证](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round50-model-settings-SMAHd4/service-verification.json)保留结果。两入口均取得八个模型、一个项目和50条历史首屏，23种静态资源共46个响应200、MIME正确且逐字节等于main；正式验收仅调用只读接口。
+
+## 权限选择与额外授权
+
+第五十四批把输入框下方的权限说明改为菜单，新草稿与已有对话均可选择请求审批、自动审查、完全访问和原生自定义profile。完全访问先确认，取消不提交。目录配置、profile.allowed和管理员要求决定可用项；后端提交前重新核实，权限变更保留模型、力度、计划模式及当前回合，影响后续操作。新草稿只在明确改选时覆盖创建参数。
+
+`GET /api/permissions`读取目录候选，`GET/POST /api/threads/:id/permissions`读取和设置已有对话。原生`thread/settings/update`空回执有效，以设置通知为准，无通知再读取完整设置；较新通知优先，未知结果只读核对，不重放写入。相同已确认profile直接返回，避免空会话缺少rollout的重复读取失败。保存与核对期间暂停该会话发送和模型选择，其他会话与独立草稿继续使用。完整config、native参数和sandbox根目录留在服务端。
+
+接入`item/permissions/requestApproval`，显示网络、文件读写/glob/特殊路径、原因和权限详情，提供拒绝、允许本轮、允许本对话。服务端从原生请求复制精确授权，拒绝返回空permissions；客户端不能追加范围。沿用既有审批版本、去重及未知回执处理。
+
+原版19个片段的REA Evidence为`ev_c21a92a984377a4ecfb6384c76fe11cd33dced12ed8ae04459b33e31f59b3517`，63,259字节、17,753 AST节点、0解析失败；目录graph complete、semantic unknown、关系族partial，外部依赖未全部纳入，未执行目标。受控原函数VM核实五权限模式、profile筛选及请求描述，常量依赖为显式stub。独立ephemeral真实协议实验确认空回执、通知及`guardian_subagent`规范为`auto_review`，0模型回合、0真实用户会话变更。范围见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/app-contract.md)。
+
+[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/full-tests-final.log)1,503/1,503通过。Chromium桌面、390×844和320×380实操覆盖确认取消、失败重试、未知核对、跨会话迟到回执、新草稿首发及三种额外授权范围；25次DOM观察，页面error为空，浅深色和短屏截图已查看，手机按钮至少44px，无横向溢出。fake审计为6次权限写、3次审批响应、各1次创建与首发；未知核对及过期限制拒绝均无新增原生写，配置写入和中断为零，见[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/browser-checks.md)。临时服务、数据、页面与视口已回收。
+
+原版Statsig自动审查启用策略尚未移植，当前按目录配置、实际reviewer或管理员模型要求启用；host/cwd权限偏好、Ultra“切受限权限继续”和刷新后未知权限操作恢复仍待补齐。完整原版UI动态验收、Safari真机、主屏幕、VoiceOver与真实软键盘仍待完成。本批后端待正式服务更新，旧服务禁用权限入口。
 
 ## 消息发送与控制体验
 

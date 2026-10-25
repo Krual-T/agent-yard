@@ -46,6 +46,7 @@ export async function createFakeCodex(root) {
   const loaded = new Set();
   const pausedQueues = new Set();
   const threadModes = new Map();
+  const threadPermissions = new Map();
   const socketPath = join(root, 'codex.sock');
   let nextThread = 0;
   let nextTurn = 0;
@@ -70,7 +71,23 @@ export async function createFakeCodex(root) {
   function settingsFor(thread) {
     return { model: thread.model, modelProvider: thread.modelProvider, reasoningEffort: thread.reasoningEffort,
       approvalPolicy: 'never', sandbox: { type: 'dangerFullAccess' }, serviceTier: null,
-      ...(threadModes.has(thread.id) ? { collaborationMode: threadModes.get(thread.id) } : {}) };
+      ...(threadModes.has(thread.id) ? { collaborationMode: threadModes.get(thread.id) } : {}),
+      ...threadPermissions.get(thread.id) };
+  }
+
+  function changePermissions(threadId, params, notify = true) {
+    const thread = threads.get(threadId);
+    if (!thread) invalid('Thread not found');
+    const modes = { ':workspace': 'workspaceWrite', ':read-only': 'readOnly', ':danger-full-access': 'dangerFullAccess' };
+    const previous = settingsFor(thread);
+    const permissions = { approvalPolicy: params.approvalPolicy ?? previous.approvalPolicy,
+      approvalsReviewer: params.approvalsReviewer === 'guardian_subagent' ? 'auto_review' : params.approvalsReviewer ?? previous.approvalsReviewer ?? 'user',
+      activePermissionProfile: params.permissions ? { id: params.permissions, extends: null } : null,
+      sandbox: params.sandboxPolicy || { type: modes[params.permissions] || 'workspaceWrite' } };
+    threadPermissions.set(threadId, permissions);
+    if (notify) send({ method: 'thread/settings/updated', params: { threadId,
+      threadSettings: { ...settingsFor(thread), effort: thread.reasoningEffort, sandboxPolicy: permissions.sandbox } } });
+    return {};
   }
 
   function defaultResult(method, params) {
@@ -80,6 +97,7 @@ export async function createFakeCodex(root) {
         supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low' }, { reasoningEffort: 'high', description: 'High' }] }] };
       case 'account/read': return { account: null, requiresOpenaiAuth: false };
       case 'configRequirements/read': return { requirements: null };
+      case 'permissionProfile/list': return { data: [':read-only', ':workspace', ':danger-full-access'].map(id => ({ id, description: null, allowed: true })), nextCursor: null };
       case 'config/read': return { config: { model: 'fixture-model', model_provider: 'fixture', model_reasoning_effort: 'high',
         approval_policy: 'never', sandbox_mode: 'danger-full-access', service_tier: null }, origins: {}, layers: null };
       case 'mcpServerStatus/list': return { data: [], nextCursor: null };
@@ -97,9 +115,12 @@ export async function createFakeCodex(root) {
           createdAt: 1_700_000_000 + nextThread, updatedAt: 1_700_000_000 + nextThread });
         threads.set(thread.id, thread);
         loaded.add(thread.id);
-        return { thread, model: thread.model, modelProvider: 'fixture', reasoningEffort: thread.reasoningEffort,
-          approvalPolicy: 'never', sandbox: { type: 'dangerFullAccess' }, serviceTier: null };
+        if (params.permissions || params.sandbox) changePermissions(id, { ...params,
+          ...(params.sandbox ? { sandboxPolicy: { type: ({ 'read-only': 'readOnly', 'workspace-write': 'workspaceWrite', 'danger-full-access': 'dangerFullAccess' })[params.sandbox] } } : {}) }, false);
+        return { thread, ...settingsFor(thread) };
       }
+      case 'thread/settings/update': return ['permissions', 'sandboxPolicy', 'approvalPolicy', 'approvalsReviewer'].some(key => Object.hasOwn(params, key))
+        ? changePermissions(params.threadId, params) : {};
       case 'thread/fork': {
         const source = threads.get(params.threadId);
         if (!source) invalid('Thread not found');
@@ -332,7 +353,7 @@ export async function createFakeCodex(root) {
   }
 
   return {
-    socketPath, messages, handlers, threads, archived, queues, loaded, threadModes, send, defaultResult,
+    socketPath, messages, handlers, threads, archived, queues, loaded, threadModes, threadPermissions, changePermissions, send, defaultResult,
     calls(method) { return messages.filter(message => message.method === method && message.id != null); },
     waitFor,
     async waitForCall(method, count = 1) {

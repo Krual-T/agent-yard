@@ -65,7 +65,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     defaultCwd: '/home/tester', newSession: null, sessionController: null, state: existing ? createThreadState(existing) : null, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null,
     selectedId: existing, selectedProject: project, selectionVersion: 0,
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, skillMentions: null, pluginsPage: null,
-    status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false, modelPicker: null,
+    status: { connected: true }, streamConnected: true, busy: false, loading: false, composing: false, modelPicker: null, permissionPicker: null,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [],
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null, pageBusy: false,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0,

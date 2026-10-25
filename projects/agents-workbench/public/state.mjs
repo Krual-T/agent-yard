@@ -303,7 +303,7 @@ export function applyEvent(state, event) {
   if (method === 'thread/settings/updated') {
     if (threadId !== state.id || !params.settings) return false;
     let changed = false;
-    for (const field of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'sandboxMode', 'serviceTier', 'collaborationMode']) {
+    for (const field of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'sandboxMode', 'serviceTier', 'collaborationMode', 'approvalsReviewer', 'permissionProfileId']) {
       if (!Object.hasOwn(params.settings, field)) continue;
       (state.thread ||= { id: state.id })[field] = params.settings[field];
       changed = true;

@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { createConnection } from 'node:net';
 import WebSocket from 'ws';
+import { permissionCatalog } from './permissions.mjs';
 
 // config/read contains credentials and provider/MCP environment. Only these
 // session settings may leave the connection layer.
@@ -12,6 +13,8 @@ export function sessionSettings(config, models = []) {
     approvalPolicy: config.approval_policy ?? null,
     sandboxMode: config.sandbox_mode ?? null,
     serviceTier: config.service_tier ?? null,
+    ...(config.approvals_reviewer ? { approvalsReviewer: config.approvals_reviewer } : {}),
+    ...(config.default_permissions ? { permissionProfileId: config.default_permissions } : {}),
   };
 }
 
@@ -19,12 +22,13 @@ export function threadSettings(result) {
   const sandboxTypes = { dangerFullAccess: 'danger-full-access', workspaceWrite: 'workspace-write',
     readOnly: 'read-only', externalSandbox: 'external-sandbox' };
   const settings = {};
-  for (const key of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'serviceTier']) {
+  for (const key of ['model', 'modelProvider', 'reasoningEffort', 'approvalPolicy', 'serviceTier', 'approvalsReviewer']) {
     if (Object.hasOwn(result, key)) settings[key] = result[key];
   }
   const mode = typeof result.collaborationMode === 'string' ? result.collaborationMode : result.collaborationMode?.mode;
   if (mode === 'plan' || mode === 'default') settings.collaborationMode = mode;
   if (result.sandbox?.type) settings.sandboxMode = sandboxTypes[result.sandbox.type] || result.sandbox.type;
+  if (Object.hasOwn(result, 'activePermissionProfile')) settings.permissionProfileId = result.activePermissionProfile?.id ?? null;
   return settings;
 }
 
@@ -117,6 +121,24 @@ export class CodexConnection extends EventEmitter {
   async session(cwd) {
     const { config } = await this.request('config/read', { includeLayers: false, ...(cwd ? { cwd } : {}) });
     return sessionSettings(config, this.models);
+  }
+
+  async permissionCatalog(cwd, options = {}) {
+    const [{ config }, { requirements }] = await Promise.all([
+      this.request('config/read', { includeLayers: false, cwd }), this.request('configRequirements/read', {}),
+    ]);
+    const profiles = [], cursors = new Set();
+    let cursor;
+    do {
+      const page = await this.request('permissionProfile/list', { cwd, limit: 100, ...(cursor ? { cursor } : {}) });
+      if (!Array.isArray(page.data) || page.data.some(profile => typeof profile.id !== 'string' || typeof profile.allowed !== 'boolean')) {
+        throw new RpcError('权限配置读取失败，请重试。');
+      }
+      profiles.push(...page.data); cursor = page.nextCursor;
+      if (cursor && cursors.has(cursor)) throw new RpcError('权限配置游标没有前进，请重试。');
+      cursors.add(cursor);
+    } while (cursor);
+    return permissionCatalog({ config, requirements, profiles, cwd, ...options });
   }
 
   receive(data) {
