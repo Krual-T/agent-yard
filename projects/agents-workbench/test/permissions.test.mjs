@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { permissionCatalog, publicPermissions, permissionStart } from '../lib/permissions.mjs';
+import { permissionCatalog, publicPermissions, permissionStart, nonFullAccessChoice } from '../lib/permissions.mjs';
 import { permissionSelection, permissionLabel } from '../public/permission-picker.mjs';
 import { threadSettings, sessionSettings } from '../lib/codex.mjs';
 const profiles = [':workspace', ':read-only', ':danger-full-access', 'custom'].map(id => ({ id, allowed: true, description: id === 'custom' ? '团队配置' : null }));
 const build = options => permissionCatalog({ cwd: '/work', profiles, config: { sandbox_mode: 'danger-full-access', approval_policy: 'never' }, ...options });
+
+test('Ultra fallback uses an available built-in restricted mode without guessing custom profile permissions', () => {
+  assert.equal(nonFullAccessChoice(build()).id, 'ask');
+  assert.equal(nonFullAccessChoice(build({ current: { approvalsReviewer: 'auto_review' } })).id, 'guardian');
+  const choices = build({ requirements: { allowedPermissionProfiles: { custom: true } } });
+  assert.equal(choices.find(choice => choice.id === 'profile:custom').allowed, true);
+  assert.equal(nonFullAccessChoice(choices), null);
+});
 
 test('permission menu groups built-in profiles and exposes view fields without native configuration', () => {
   const catalog = build({ projectless: true });

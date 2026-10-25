@@ -14,6 +14,8 @@
 
 已有只读文件与差异预览保留交付记录，当前不再扩展 Git 能力。手机通过 Tailscale 打开本机工作台，按现有 Web 入口的部署问题处理。
 
+2026-10-25，汤少坤要求持续按主要目标调整优先级，每次上下文压缩后检查是否陷入功能细节。下一轮回到完整的日常消息流程：新建与发送、运行中引导和排队、中断与继续、编辑和长历史定位，以及手机上的连续操作。权限偏好、自动审查策略和零散装饰细节后置；出现影响主要流程的实际问题时随流程处理。
+
 ## 基准与交付方式
 
 - 以本机 Codex `26.1013.40934` 的实际安装包为界面基准，结合 [官方功能说明](https://learn.chatgpt.com/docs/features) 和 [Projects and chats](https://learn.chatgpt.com/docs/projects-and-chats) 核实操作语义。
@@ -133,7 +135,17 @@
 
 [最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/full-tests-final.log)1,503/1,503通过。Chromium桌面、390×844和320×380实操覆盖确认取消、失败重试、未知核对、跨会话迟到回执、新草稿首发及三种额外授权范围；25次DOM观察，页面error为空，浅深色和短屏截图已查看，手机按钮至少44px，无横向溢出。fake审计为6次权限写、3次审批响应、各1次创建与首发；未知核对及过期限制拒绝均无新增原生写，配置写入和中断为零，见[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/browser-checks.md)。临时服务、数据、页面与视口已回收。
 
-原版Statsig自动审查启用策略尚未移植，当前按目录配置、实际reviewer或管理员模型要求启用；host/cwd权限偏好、Ultra“切受限权限继续”和刷新后未知权限操作恢复仍待补齐。完整原版UI动态验收、Safari真机、主屏幕、VoiceOver与真实软键盘仍待完成。本批后端已从main的`e9a350d1`更新正式Node为PID321304，threadPermissionsSupported已启用；[服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/service-update.json)保留原环境和数据核验结果，旧服务禁用权限入口。
+原版Statsig自动审查启用策略尚未移植，当前按目录配置、实际reviewer或管理员模型要求启用；host/cwd权限偏好和刷新后未知权限操作恢复仍待补齐。Ultra受限继续由下一批交付，见下节。完整原版UI动态验收、Safari真机、主屏幕、VoiceOver与真实软键盘仍待完成。本批后端已从main的`e9a350d1`更新正式Node为PID321304，threadPermissionsSupported已启用；[服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/service-update.json)保留原环境和数据核验结果，旧服务禁用权限入口。
+
+## Ultra 与受限权限继续
+
+第五十五批补齐完全访问下首次切到Ultra的两个操作：保留完全访问，或切到可用的受限权限后继续。取消与Escape保留原设置和草稿；没有受限模式时禁用“继续”。原生自定义profile及已经使用Ultra的对话沿用原版免重复确认规则。
+
+已有对话由服务端读取实际权限后准备确认；受限继续提交前按目标模型重新校验目录profile和管理限制，再通过一次`thread/settings/update`同时保存模型、力度和权限，保留计划模式和当前回合。原生空回执有效，缺少通知时读取完整设置；未知结果核对实际模型与权限，读取不完整继续保留待确认。新对话只改草稿，首次发送才创建原生对话。当前受限候选优先可用的自动审查，否则请求审批；宿主偏好规则继续后置。
+
+原版基准为`26.1013.40934`的primary `sL/qJe`和initial `oSo/Hxo/qxo/Vxo`六个片段。REA Evidence为`ev_c25e92553fcefc7f5f0ecb348600bde794f3644ce0c47c710ce386af1c36cca2`，15,083字节、4,473 AST节点、0解析失败；目录graph complete、semantic unknown、824项外部或动态unknown，关系族partial，未执行完整App。受控`sL`实验覆盖受限、完全访问、取消、无fallback、自定义profile及已Ultra六种情况，React/hooks、fallback提供者和设置入口为显式stub。独立ephemeral真实协议实验确认model/effort可与profile或sandboxPolicy联合更新并保留plan，0模型回合、0真实用户对话修改。首次探针读取了前一条设置通知，修正为等待匹配通知后通过，见[原版与协议记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/app-contract.md)。
+
+[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/full-tests-final.log)1,518/1,518通过。初轮一项使用40ms RPC超时的既有队列测试在后续列表读取时失败，单项复查与最终全量均通过，现场日志保留。Chromium桌面、390×844和320×380实操确认冷历史、两种继续、取消、未知核对、自定义profile、新草稿及首发；13次DOM观察，页面error为空，三张截图已查看。手机操作按钮至少44px，无横向溢出。fake审计5次设置写，其中2次联合降权，各1次创建与首发；未知核对无重复写，配置写入和中断为零，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/browser-checks.md)。Safari真机、主屏幕和实际软键盘仍待验收。本批后端待合入并更新正式服务。
 
 ## 消息发送与控制体验
 

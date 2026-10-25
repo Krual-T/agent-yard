@@ -22,7 +22,7 @@ import { createSubmissions } from './submissions.mjs';
 import { createQueueEditor } from './queue-editor.mjs';
 import { createMessageEditor } from './message-editor.mjs';
 import { createGoalControl } from './task-goal.mjs';
-import { createModelPicker, effortLabel } from './model-picker.mjs';
+import { createModelPicker, effortLabel, requiresUltraConfirmation } from './model-picker.mjs';
 import { createPermissionPicker } from './permission-picker.mjs';
 import { followVisualViewport, isMobileLayout, mobileQuery } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
@@ -1680,13 +1680,29 @@ async function loadEarlierItems(turnId, view, { prefetch = false } = {}) {
 
 async function saveModelSettings(value) {
   if (!value.threadId) {
-    if (draftId() !== value.key || !sessionReady()) throw new Error('新对话已变化，请重新选择模型。');
+    const target = newSession, generation = notifications?.generation();
+    const check = () => {
+      if (draftId() !== value.key || newSession !== target || value.session && value.session !== target || !sessionReady()
+        || generation !== notifications?.generation()) throw new Error('新对话已变化，请重新选择模型。');
+    };
+    check();
+    let choice;
+    if (value.permissionSelection || !value.confirmFullAccess && requiresUltraConfirmation(effectivePermissions(), target.effort, value.effort)) {
+      const catalog = status.threadPermissionsSupported === true
+        ? await api(`/api/permissions?${new URLSearchParams({ cwd: target.cwd, model: value.model })}`) : { restrictedChoice: null };
+      check();
+      if (!value.permissionSelection) return { requiresConfirmation: 'ultraFullAccess', restrictedChoice: catalog.restrictedChoice };
+      choice = catalog.choices?.find(choice => choice.id === value.permissionSelection && choice.allowed && !choice.fullAccess && ['ask', 'guardian'].includes(choice.id));
+      if (value.effort !== 'ultra' || !choice) throw new Error('受限权限已变化，请重新选择。');
+    }
     newSession.model = value.model; newSession.effort = value.effort;
+    if (choice) setDraftPermission(choice, false);
     updateControls(); return;
   }
   const target = state, revision = target?.settingsRevision, generation = notifications?.generation();
   const result = await api(`/api/threads/${encodeURIComponent(value.threadId)}/model`, { body: { model: value.model, effort: value.effort,
-    ...(value.confirmFullAccess ? { confirmFullAccess: true } : {}) } });
+    ...(value.confirmFullAccess ? { confirmFullAccess: true } : {}),
+    ...(value.permissionSelection ? { permissionSelection: value.permissionSelection } : {}) } });
   if (target?.id === value.threadId && generation === notifications?.generation() && target.settingsRevision === revision) {
     Object.assign(target.thread ||= { id: value.threadId }, result.settings);
   }
@@ -1696,6 +1712,7 @@ async function saveModelSettings(value) {
 }
 
 async function reloadModelSettings(value) {
+  if (status.threadPermissionsSupported === true) return loadPermissionSettings(value, { refresh: true });
   const target = state, revision = target?.settingsRevision, generation = notifications?.generation();
   const result = await api(`/api/threads/${encodeURIComponent(value.threadId)}`);
   if (generation !== notifications?.generation()) throw new Error('连接已变化，请重新读取设置。');
@@ -1705,6 +1722,15 @@ async function reloadModelSettings(value) {
       ...(thread.collaborationMode ? { collaborationMode: thread.collaborationMode } : {}) });
   }
   if (state === target) updateControls();
+}
+
+function setDraftPermission(choice, confirmFullAccess) {
+  newSession.permissionSelection = choice.id;
+  newSession.confirmPermission = confirmFullAccess;
+  newSession.permissionSettings = choice.id === 'config' ? newSession.config : {
+    permissionProfileId: choice.permissionProfileId, sandboxMode: choice.sandboxMode,
+    approvalPolicy: choice.approvalPolicy, approvalsReviewer: choice.approvalsReviewer,
+  };
 }
 
 async function loadPermissionSettings(value, { refresh = false } = {}) {
@@ -1723,12 +1749,7 @@ async function loadPermissionSettings(value, { refresh = false } = {}) {
 async function savePermissionSettings(value) {
   if (!value.threadId) {
     if (newSession !== value.session || !sessionReady()) throw new Error('新对话已变化，请重新选择权限。');
-    newSession.permissionSelection = value.choice.id;
-    newSession.confirmPermission = value.confirmFullAccess;
-    newSession.permissionSettings = value.choice.id === 'config' ? newSession.config : {
-      permissionProfileId: value.choice.permissionProfileId, sandboxMode: value.choice.sandboxMode,
-      approvalPolicy: value.choice.approvalPolicy, approvalsReviewer: value.choice.approvalsReviewer,
-    };
+    setDraftPermission(value.choice, value.confirmFullAccess);
     updateControls(); return;
   }
   const target = state, revision = target?.settingsRevision, generation = notifications?.generation();
@@ -2470,7 +2491,7 @@ modelPicker = createModelPicker({
   onOpen: () => { clearStopConfirmation(); permissionPicker?.close(); fileReferences?.close(); skillMentions?.close(); }, onError: showNotice,
   context: () => ({ key: draftId(), threadId: selectedId, model: selectedId ? state?.thread?.model : newSession?.model,
     effort: selectedId ? state?.thread?.reasoningEffort : newSession?.effort,
-    fullAccess: effectivePermissions()?.sandboxMode === 'danger-full-access',
+    session: newSession,
     models: status.models || [], connected: status.connected && streamConnected,
     enabled: status.connected && streamConnected && !busy && !loading && !permissionPicker?.pending(draftId()) && !managementViewOpen()
       && (selectedId ? status.threadModelSettingsSupported === true && !state?.thread?.archived : sessionReady()) }),
