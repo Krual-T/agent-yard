@@ -41,10 +41,8 @@ test('independently delivered assistant messages retain their own completion bou
 test('plan copy requires a completed nonblank plan and preserves all Markdown whitespace', () => {
   const text = ' \n# 计划\n\n1. 完成任务\n\n ';
   assert.equal(messageCopyText({ type: 'plan', text, _complete: true }, 'inProgress'), text);
-  assert.equal(messageCopyText({ type: 'plan', text }, 'completed'), text);
-  for (const status of ['inProgress', 'interrupted', 'failed']) {
-    assert.equal(messageCopyText({ type: 'plan', text }, status), null);
-  }
+  for (const status of ['completed', 'interrupted', 'failed']) assert.equal(messageCopyText({ type: 'plan', text }, status), text);
+  assert.equal(messageCopyText({ type: 'plan', text }, 'inProgress'), null);
   assert.equal(messageCopyText({ type: 'plan', text: ' \n ', _complete: true }, 'completed'), null);
 });
 

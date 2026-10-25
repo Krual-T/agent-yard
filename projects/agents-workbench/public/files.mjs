@@ -42,7 +42,7 @@ export function localFileReference(href) {
   return path && !path.includes('\0') ? { path, line } : null;
 }
 
-export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText, onOpen = () => {} }) {
+export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText, onOpen = () => {}, onPlanChange = () => {} }) {
   let scope = '';
   let scopeKey = '';
   let session;
@@ -64,6 +64,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   let selectedSource;
   let selectingSource = false;
   let optionsOpen = false;
+  let visiblePlanKey = null;
   let ignoreWhitespace = false;
   let treeWidth = 250;
   let treeDrag;
@@ -80,6 +81,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   const storageKey = key => `agents:file-tabs:${encodeURIComponent(key)}`;
   const query = path => new URLSearchParams({ cwd: scope, path });
   const open = () => !$('files-pane').hidden;
+  const isPlanOpen = key => scopeKey === currentKey() && open() && active?.kind === 'plan' && active.planKey === key;
   const view = (tab = active, mode = tab?.mode) => tab && (tab.views[mode] ||= { line: null, lineStart: 0, scrollTop: 0, scrollLeft: 0, markdown: true, layout: 'auto', wrap: false });
 
   function getSession(key, cwd) {
@@ -110,7 +112,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
 
   function persistSession(target = session, key = scopeKey) {
     if (!target || !key) return;
-    const fixed = target.tabs.filter(tab => !tab.preview && tab.kind !== 'goal');
+    const fixed = target.tabs.filter(tab => !tab.preview && !tab.kind);
     const selected = fixed.find(tab => tab.id === target.activeId) || fixed[0];
     const tabs = fixed.map(tab => {
       const line = tab.views.source?.line;
@@ -125,6 +127,13 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   function setPaneOpen(value) {
     $('files-pane').hidden = !value; $('files-backdrop').hidden = !value;
     document.body.classList.toggle('files-open', value); $('toggle-files').setAttribute('aria-expanded', String(value));
+    notifyPlanChange();
+  }
+
+  function notifyPlanChange() {
+    const key = active?.kind === 'plan' && isPlanOpen(active.planKey) ? active.planKey : null;
+    if (key === visiblePlanKey) return;
+    const previous = visiblePlanKey; visiblePlanKey = key; onPlanChange(key, previous);
   }
 
   function saveActiveView() {
@@ -157,11 +166,11 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
         tabElements.set(tab.id, element);
       }
       element.className = `file-tab${tab.preview ? ' file-tab-preview' : ''}${tab === active ? ' active' : ''}`;
-      const label = tab.kind === 'goal' ? '目标' : tab.path;
+      const label = tab.kind === 'goal' ? '目标' : tab.kind === 'plan' ? '计划' : tab.path;
       element.id = tab.id; element.title = label; element.dataset.tabId = tab.id;
       element.setAttribute('role', 'tab'); element.setAttribute('aria-selected', String(tab === active));
       element.setAttribute('aria-controls', tab.kind === 'goal' ? 'goal-editor' : 'file-scroll'); element.tabIndex = tab === active ? 0 : -1;
-      element.querySelector('.file-tab-name').textContent = tab.kind === 'goal' ? '◎ 目标' : tab.path.split('/').at(-1);
+      element.querySelector('.file-tab-name').textContent = tab.kind === 'goal' ? '◎ 目标' : tab.kind === 'plan' ? '计划' : tab.path.split('/').at(-1);
       element.querySelector('.file-tab-close').setAttribute('aria-label', `关闭 ${label}`);
       return element;
     });
@@ -173,6 +182,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     if (active?.kind === 'goal') $('goal-editor')?.setAttribute('aria-labelledby', active.id);
     if (active) $('file-scroll').setAttribute('aria-labelledby', active.id);
     else $('file-scroll').removeAttribute('aria-labelledby');
+    notifyPlanChange();
   }
 
   function closeTabMenu() {
@@ -293,9 +303,9 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
 
   function showTabMenu(x, y) {
     const key = currentKey(), path = active?.path;
-    const reference = path?.startsWith('/') ? path : `${(loaded?.result.cwd || scope).replace(/\/+$/, '')}/${path}`;
+    const reference = path?.startsWith('/') ? path : `${(loaded?.result?.cwd || scope).replace(/\/+$/, '')}/${path}`;
     const actions = [
-      ...(active && active.kind !== 'goal' ? [['加入对话', () => addToChat(reference, key), !context().canAddToChat || !loaded || loaded.mode === 'diff' && loaded.result.sourceAvailable !== true]] : []),
+      ...(active && !active.kind ? [['加入对话', () => addToChat(reference, key), !context().canAddToChat || !loaded || loaded.mode === 'diff' && loaded.result.sourceAvailable !== true]] : []),
       ['保留文件', pinActive, !active?.preview],
       ['关闭文件', closeActive, !active],
       ['关闭其他文件', closeOthers, !active || session.tabs.length < 2],
@@ -683,6 +693,15 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
       $('file-viewer-header').hidden = true; $('file-scroll').hidden = true; $('goal-editor').hidden = false;
       return;
     }
+    if (active.kind === 'plan') {
+      previewController?.abort(); previewVersion++; resetPreview();
+      loaded = { mode: 'plan', markdown: true, tab: active }; lines = [];
+      $('file-title').textContent = '计划'; $('file-state').textContent = '';
+      $('file-content').className = 'message-content file-markdown-preview';
+      renderMarkdown($('file-content'), active.text, { cwd: active.cwd || scope }, { actions: active.codeActions });
+      $('file-scroll').scrollTop = view().scrollTop; $('file-scroll').scrollLeft = view().scrollLeft;
+      return;
+    }
     const tab = active, mode = tab.mode, tabView = view();
     focusLine ||= mode === 'source' && Boolean(tabView.revealLine);
     const path = tab.path, key = scopeKey;
@@ -778,6 +797,29 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     $('goal-editor-text').focus({ preventScroll: true });
   }
 
+  function openPlan(key, text, { cwd } = {}) {
+    if (isPlanOpen(key)) {
+      closeTabs([active], { remember: false });
+      if (!session.tabs.length) toggle(false);
+      return;
+    }
+    toggle(true, { preview: false });
+    if (!session || !scope) return;
+    let tab = session.tabs.find(item => item.kind === 'plan' && item.planKey === key);
+    if (!tab) {
+      tab = { id: `file-tab-${++nextTabId}`, kind: 'plan', planKey: key, text, cwd, mode: 'plan', preview: false, views: {}, codeActions: [] };
+      session.tabs.push(tab);
+    } else updatePlan(key, text);
+    showTree(false); activateTab(tab);
+  }
+
+  function updatePlan(key, text) {
+    const tab = session?.tabs.find(item => item.kind === 'plan' && item.planKey === key);
+    if (!tab || tab.text === text) return;
+    tab.text = text;
+    if (loaded?.tab === tab && open()) renderMarkdown($('file-content'), text, { cwd: tab.cwd || scope }, { actions: tab.codeActions });
+  }
+
   function closeGoal() {
     const tab = session?.tabs.find(item => item.kind === 'goal');
     if (tab) { closeTabs([tab], { remember: false }); if (!session.tabs.length) toggle(false); }
@@ -789,7 +831,8 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     const index = session.tabs.indexOf(active), closingActive = tabs.includes(active);
     for (const tab of tabs) {
       if (!session.tabs.includes(tab)) continue;
-      if (remember && tab.kind !== 'goal') session.closed.push({ ...tab, views: Object.fromEntries(Object.entries(tab.views).map(([mode, state]) => [mode, { ...state }])) });
+      if (remember && !tab.kind) session.closed.push({ ...tab, views: Object.fromEntries(Object.entries(tab.views).map(([mode, state]) => [mode, { ...state }])) });
+      for (const actions of tab.codeActions || []) { actions.update(null); actions.highlight?.dispose(); }
     }
     session.closed = session.closed.slice(-20);
     session.tabs = session.tabs.filter(tab => !tabs.includes(tab));
@@ -829,6 +872,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     const carried = new Map();
     let hasPreview = target.tabs.some(tab => tab.preview);
     for (const tab of source.tabs) {
+      if (tab.kind) continue;
       const path = normalizeFilePath(tab.path, targetCwd);
       const existing = target.tabs.find(item => item.path === path);
       if (existing) { carried.set(tab.id, existing); continue; }
@@ -1026,7 +1070,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     if (button) { event.preventDefault(); button.focus(); }
   });
   $('copy-file-path').addEventListener('click', async () => {
-    if (!active || active.kind === 'goal') return;
+    if (!active || active.kind) return;
     await copyPath(active.path);
   });
   document.addEventListener('click', event => {
@@ -1052,7 +1096,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   });
 
   return {
-    syncContext, openFile, openGoal, closeGoal, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
+    syncContext, openFile, openGoal, closeGoal, openPlan, updatePlan, isPlanOpen, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
     closeMenus() { closeTabMenu(); closeOptionsMenu(); closeSelection(); },
     closeActive, closeOthers, closeRight, pinActive,
     toggleTree() { const wasOpen = open(); toggle(true, { preview: false }); showTree(!wasOpen || $('files-pane').classList.contains('tree-hidden')); },

@@ -41,9 +41,10 @@ export function turnPresentation(turn, blocked = false) {
   }
   const assistantIndex = assistant ? items.indexOf(assistant) : -1;
   const users = items.slice(0, opening);
-  const plans = items.slice(opening).filter(item => item.type === 'plan');
+  const planItems = items.slice(opening).filter(item => item.type === 'plan');
+  const plans = planItems.length ? [planItems.at(-1)] : [];
   const post = assistant ? items.slice(assistantIndex + 1).filter(item => item.type === 'userMessage') : [];
-  const separate = new Set([...users, ...plans, ...post, assistant]);
+  const separate = new Set([...users, ...planItems, ...post, assistant]);
   const reasoning = items.filter(item => item.type === 'reasoning');
   const activity = items.filter(item => !separate.has(item) && item.type !== 'reasoning');
   const pendingTools = running && activity.some(item => item.type === 'contextCompaction'

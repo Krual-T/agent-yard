@@ -1025,10 +1025,33 @@ function makeItemView(item, turnId, context) {
     const content = node('div', 'message-content');
     element.dataset.itemId = item.id;
     const actions = createMessageActions({ role: item.type === 'plan' ? 'plan' : 'assistant', showNotice });
+    let plan;
     if (item.type === 'plan') {
+      element.classList.toggle('message-plan', true);
       const header = node('div', 'message-plan-header');
-      header.append(node('div', 'message-label', '计划'), actions.element);
-      element.append(header, content);
+      const planTitle = node('span', 'message-plan-title', '计划');
+      const controls = node('div', 'message-plan-controls');
+      const planOpen = node('button', 'message-plan-open'), planDownload = node('button', 'message-plan-download');
+      planOpen.type = planDownload.type = 'button';
+      planOpen.setAttribute('aria-label', '在侧栏打开计划'); planOpen.title = '在侧栏打开计划';
+      planOpen.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M12 3v14"/></svg>';
+      planDownload.setAttribute('aria-label', '下载计划'); planDownload.title = '下载计划';
+      planDownload.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M10 3v9m-3-3 3 3 3-3M4 13v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3"/></svg>';
+      const preview = node('div', 'message-plan-preview');
+      content.inert = true; content.setAttribute('aria-hidden', 'true');
+      const planPreviewOpen = node('button', 'message-plan-preview-open'); planPreviewOpen.type = 'button';
+      planPreviewOpen.setAttribute('aria-label', '查看完整计划');
+      const planFooter = node('div', 'message-plan-footer'); planFooter.hidden = true;
+      controls.append(planDownload, actions.element, planOpen); header.append(planTitle, controls);
+      const card = node('div', 'message-plan-card');
+      preview.append(content, planPreviewOpen); card.append(header, preview); element.append(card, planFooter);
+      plan = { planTitle, planOpen, planDownload, planPreviewOpen, planFooter };
+      const open = () => fileBrowser.openPlan(plan.planKey, plan.planText, { cwd: plan.planCwd });
+      planOpen.addEventListener('click', open); planPreviewOpen.addEventListener('click', open);
+      planDownload.addEventListener('click', () => {
+        const url = URL.createObjectURL(new Blob([plan.planText], { type: 'text/markdown;charset=utf-8' }));
+        const link = document.createElement('a'); link.href = url; link.download = 'PLAN.md'; link.click(); URL.revokeObjectURL(url);
+      });
     } else element.append(content, actions.element);
     let more;
     if (item.type === 'agentMessage' && !context?.readOnly) {
@@ -1038,7 +1061,7 @@ function makeItemView(item, turnId, context) {
       more.addEventListener('click', () => navigation?.openTurnMenu(state?.thread, turnId, more));
       actions.element.append(more);
     }
-    return { element, type: item.type, content, actions, more, codeActions: [], revision: -1 };
+    return { element, type: item.type, content, actions, more, plan, ...plan, codeActions: [], revision: -1 };
   }
   if (item.type === 'webSearch') {
     const element = node('div', 'web-search-activity'); element.dataset.itemId = item.id;
@@ -1106,10 +1129,12 @@ function renderTurn(turn, view) {
   agentPreview?.hydrate(turn.id, presentation.activity);
   const agents = agentNames(presentation.activity, agentPreview?.identities);
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
-  const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])]
+  const fixedItems = [...presentation.users, ...presentation.plans];
+  const itemIds = [...new Set([...fixedItems.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])]
     .filter(id => {
       const item = turn.items.get(id);
-      return item.type !== 'reasoning' && (item.type !== 'webSearch' || Boolean(item.query?.trim()))
+      return item.type !== 'reasoning' && (item.type !== 'plan' || presentation.plans.includes(item))
+        && (item.type !== 'webSearch' || Boolean(item.query?.trim()))
         && (item.type !== 'fileChange' || fileChanges(item).length > 0);
     });
   const visible = new Set(itemIds);
@@ -1136,6 +1161,19 @@ function renderTurn(turn, view) {
     }
     itemView.element.classList.toggle('is-answer', itemId === presentation.assistant?.id);
     itemView.actions?.update(item.type === 'agentMessage' && !presentation.copyIds.has(itemId) ? null : messageCopyText(item, turn.status));
+    if (itemView.plan) {
+      const ready = messageCopyText(item, turn.status) !== null;
+      Object.assign(itemView.plan, { planKey: `${owner.id}:${turn.id}`, planText: itemText(item), planCwd: owner.thread?.cwd });
+      itemView.planTitle.textContent = item._complete || !isRunning(turn.status) ? '计划' : '正在撰写计划';
+      itemView.planOpen.hidden = itemView.planPreviewOpen.hidden = itemView.planDownload.hidden = !ready;
+      const planOpened = fileBrowser.isPlanOpen(itemView.plan.planKey);
+      itemView.element.classList.toggle('is-open', planOpened);
+      const openLabel = planOpened ? '关闭计划侧栏' : '在侧栏打开计划';
+      itemView.planOpen.setAttribute('aria-label', openLabel); itemView.planOpen.title = openLabel;
+      itemView.planOpen.setAttribute('aria-expanded', String(planOpened));
+      itemView.element.classList.toggle('is-writing', isRunning(turn.status) && !item._complete);
+      fileBrowser.updatePlan(itemView.plan.planKey, itemText(item));
+    }
     if (itemView.more) {
       itemView.more.hidden = itemId !== presentation.assistant?.id || !presentation.copyIds.has(itemId);
       itemView.actions.element.hidden = !itemView.actions.hasText && itemView.more.hidden;
@@ -1184,9 +1222,11 @@ function renderTurn(turn, view) {
         fade: itemView.textFade, animate,
         adaptive: item.type === 'agentMessage' && item.phase !== 'commentary',
       });
-      if (item.type === 'plan' && !view.context?.readOnly && messageCopyText(item, turn.status) !== null) {
+      if (item.type === 'plan' && !view.context?.readOnly && (turn.status === 'completed' || isRunning(turn.status) && item._complete) && messageCopyText(item, turn.status) !== null) {
         const button = node('button', 'implement-plan', '实现此计划'); button.type = 'button';
-        button.addEventListener('click', () => implementPlan(itemText(item))); itemView.content.append(button);
+        button.addEventListener('click', () => implementPlan(itemText(item))); itemView.planFooter.replaceChildren(button); itemView.planFooter.hidden = false;
+      } else if (itemView.planFooter) {
+        itemView.planFooter.replaceChildren(); itemView.planFooter.hidden = true;
       }
     }
     else {
@@ -1301,8 +1341,8 @@ function renderTurnLayout(turn, view, presentation, visible) {
   view.thinkingStatus.highlight.textContent = thinking;
   view.thinking.title = thinking;
   placeTurnNodes(view.element, [view.itemHistory, view.itemLatestButton, ...nodes(presentation.users), element,
-    ...nodes(presentation.plans), ...nodes(presentation.assistant ? [presentation.assistant] : []),
-    ...nodes(presentation.post), view.thinking, view.result]);
+    ...nodes(presentation.assistant ? [presentation.assistant] : []),
+    ...nodes(presentation.post), ...nodes(presentation.plans), view.thinking, view.result]);
   for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); }
 }
 
@@ -2881,6 +2921,12 @@ document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
   onOpen: () => agentPreview?.close({ restoreFocus: false }),
+  onPlanChange: (key, previous) => {
+    for (const view of turnNodes.values()) {
+      if ([...view.items.values()].some(item => item.plan && [key, previous].includes(item.plan.planKey))) view.revision = -1;
+    }
+    scheduleRender();
+  },
   onAddSelectedText: value => {
     const result = selectedTexts?.add(value);
     if (result === 'added' || result === 'existing') {

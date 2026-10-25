@@ -133,6 +133,16 @@ test('plans and opening user messages stay outside collapsed work history, and s
   assert.equal(presentation.assistant, answer);
 });
 
+test('a revised plan replaces the earlier proposal without turning it into work activity', () => {
+  const earlier = { id: 'earlier-plan', type: 'plan', text: '旧方案' };
+  const latest = { id: 'latest-plan', type: 'plan', text: '' };
+  const answer = message('answer', 'final_answer');
+  const presentation = turnPresentation(turn([earlier, message('progress'), latest, answer], 'inProgress'));
+  assert.deepEqual(presentation.plans, [latest]);
+  assert.deepEqual(presentation.activity.map(item => item.id), ['progress']);
+  assert.equal(presentation.assistant, answer);
+});
+
 test('a new empty final answer cannot expose an earlier completed answer’s copy action', () => {
   const empty = { ...message('empty', 'final_answer'), text: '' };
   const presentation = turnPresentation(turn([message('earlier', 'final_answer'), empty]));

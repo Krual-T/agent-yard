@@ -165,7 +165,7 @@ function harness(t) {
     turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, createAgentActivity, createContextCompaction, agentNames, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
-    fileBrowser: { decorateMarkdown: (...args) => decorations.push(args), openFile: (...args) => opened.push(args) },
+    fileBrowser: { decorateMarkdown: (...args) => decorations.push(args), openFile: (...args) => opened.push(args), updatePlan() {}, isPlanOpen: () => false },
     node: (tag, className = '', text) => {
       const element = new Element(tag); element.className = className; element.textContent = text; return element;
     },
@@ -356,17 +356,103 @@ test('turn completion without an item revision exposes plan copying, its open co
   const itemView = view.items.get('plan'), revision = turn.items.get('plan').revision;
   assert.equal(itemView.actions.element.hidden, true);
   assert.equal(itemView.codeActions[0].element.hidden, true);
-  assert.equal(itemView.content.querySelectorAll('.implement-plan').length, 0);
+  assert.equal(itemView.element.querySelectorAll('.implement-plan').length, 0);
   h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } });
   assert.equal(turn.items.get('plan').revision, revision);
   h.context.renderTurn(turn, view);
   assert.equal(itemView.actions.element.hidden, false);
-  assert.equal(itemView.element.children[0].className, 'message-plan-header');
+  assert.equal(itemView.element.children[0].children[0].className, 'message-plan-header');
   assert.equal(itemView.codeActions[0].element.hidden, false);
-  assert.equal(itemView.content.querySelectorAll('.implement-plan').length, 1);
+  assert.equal(itemView.element.querySelectorAll('.implement-plan').length, 1);
   await h.click(itemView.actions);
   await h.click(itemView.codeActions[0]);
   assert.deepEqual(h.writes, [plan, '  执行()  \n']);
+});
+
+test('only the latest plan card follows the answer and opens its complete current text in the shared panel', async t => {
+  const h = harness(t), view = h.turnView(), opened = [];
+  h.context.fileBrowser.openPlan = (...args) => opened.push(args);
+  h.context.fileBrowser.updatePlan = () => {};
+  for (const item of [
+    { id: 'old-plan', type: 'plan', text: '被替代的计划' },
+    { id: 'plan', type: 'plan', text: '# 完整计划\n\n```js\nbuild();\n```' },
+    { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '方案说明。' },
+  ]) h.event('item/started', { item });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const plan = view.items.get('plan'), answer = view.items.get('answer');
+  assert.equal(view.items.has('old-plan'), false);
+  assert.ok(view.element.children.indexOf(plan.element) > view.element.children.indexOf(answer.element));
+  assert.equal(plan.planTitle.textContent, '正在撰写计划');
+  assert.equal(plan.planOpen.hidden, true);
+  assert.equal(plan.planPreviewOpen.hidden, true);
+  const code = plan.content.children[0]; code.children[1].scrollLeft = 91;
+  h.event('item/plan/delta', { itemId: 'plan', delta: '\n\n最终步骤。' }); h.context.renderTurn(turn, view);
+  assert.equal(plan.content.children[0], code);
+  assert.equal(code.children[1].scrollLeft, 91);
+  h.event('item/completed', { item: { id: 'plan', type: 'plan', text: itemText(turn.items.get('plan')) } });
+  h.context.renderTurn(turn, view);
+  assert.equal(plan.planTitle.textContent, '计划');
+  assert.equal(plan.planOpen.hidden, false);
+  assert.equal(plan.planDownload.hidden, false);
+  assert.equal(plan.planPreviewOpen.hidden, false);
+  plan.planPreviewOpen.listeners.get('click')();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0][1], itemText(turn.items.get('plan')));
+  assert.equal(answer.actions.element.hidden, true, 'a finished plan does not finish the normal response');
+  h.context.fileBrowser.isPlanOpen = key => key === 'thread:turn';
+  view.revision = -1;
+  h.context.renderTurn(turn, view);
+  assert.equal(plan.element.classList.contains('is-open'), true);
+  assert.equal(plan.planOpen.getAttribute('aria-label'), '关闭计划侧栏');
+  assert.equal(plan.planOpen.getAttribute('aria-expanded'), 'true');
+  h.context.fileBrowser.isPlanOpen = () => false;
+  view.revision = -1;
+  h.context.renderTurn(turn, view);
+  assert.equal(plan.element.classList.contains('is-open'), false);
+  assert.equal(plan.planOpen.getAttribute('aria-label'), '在侧栏打开计划');
+});
+
+test('plan download uses the latest complete Markdown without trimming or preview truncation', async t => {
+  const h = harness(t), view = h.turnView(), blobs = [], downloads = [], revoked = [];
+  h.context.Blob = Blob;
+  h.context.URL = { createObjectURL: blob => { blobs.push(blob); return 'blob:plan'; }, revokeObjectURL: url => revoked.push(url) };
+  const create = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const element = create(tag);
+    if (tag === 'a') element.click = () => downloads.push({ href: element.href, download: element.download });
+    return element;
+  };
+  h.event('item/started', { item: { id: 'plan', type: 'plan', text: '# 开始' } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const raw = ' \n# 完整计划\n\n' + '保留全文和空白。\n'.repeat(200) + '\n```js\n  run();\n```\n\n';
+  h.event('item/completed', { item: { id: 'plan', type: 'plan', text: raw } });
+  h.context.renderTurn(turn, view);
+  view.items.get('plan').planDownload.listeners.get('click')();
+  assert.equal(await blobs[0].text(), raw);
+  assert.equal(blobs[0].type, 'text/markdown;charset=utf-8');
+  assert.deepEqual(downloads, [{ href: 'blob:plan', download: 'PLAN.md' }]);
+  assert.deepEqual(revoked, ['blob:plan']);
+});
+
+test('stopped partial plans remain readable and copyable without an implementation action', t => {
+  const h = harness(t);
+  for (const status of ['interrupted', 'failed']) {
+    h.context.state = createThreadState('thread');
+    const view = h.turnView();
+    h.event('item/started', { item: { id: 'plan', type: 'plan', text: '# 尚未写完的计划\n\n部分步骤' } });
+    const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+    h.event('turn/completed', { turn: { id: 'turn', status, items: [] } }); h.context.renderTurn(turn, view);
+    const plan = view.items.get('plan');
+    assert.equal(plan.planOpen.hidden, false);
+    assert.equal(plan.planDownload.hidden, false);
+    assert.equal(plan.actions.element.hidden, false);
+    assert.equal(plan.planFooter.hidden, true);
+    // Terminal history snapshots mark their loaded items complete, including a
+    // proposal cut short by interruption. That marker must not offer execution.
+    turn.items.get('plan')._complete = true; turn.items.get('plan').revision++; turn.revision++;
+    h.context.renderTurn(turn, view);
+    assert.equal(plan.planFooter.hidden, true);
+  }
 });
 
 test('completed, interrupted, and failed turns expose an unfinished assistant code fence without new item content', t => {

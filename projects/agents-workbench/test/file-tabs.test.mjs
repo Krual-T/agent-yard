@@ -149,7 +149,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     ...eventTarget(documentListeners),
   };
   body.ownerDocument = document;
-  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [], selectedTexts: [],
+  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [], selectedTexts: [], planChanges: [],
     respond: async path => {
       const url = new URL(path, 'http://workbench.test');
       if (url.pathname.endsWith('/tree')) return { entries: [{ path: 'a.txt', name: 'a.txt' }, { path: 'b.txt', name: 'b.txt' }] };
@@ -178,6 +178,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     renderMarkdown: (element, text) => { h.rendered.push(text); element.textContent = text; }, showNotice() {},
     onAddToChat: path => h.added.push(path),
     onAddSelectedText: value => h.selectedTexts.push(JSON.parse(JSON.stringify(value))),
+    onPlanChange: (key, previous) => h.planChanges.push([key, previous]),
   });
   h.selectSource = (start, end) => {
     const textNode = line => {
@@ -1198,6 +1199,64 @@ test('a narrow goal panel opens the editor, and clearing its last goal tab retur
   assert.equal(h.$('goal-editor').hidden, false); assert.equal(h.$('goal-editor-text').focused, true);
   h.browser.closeGoal(); assert.equal(h.$('files-pane').hidden, true);
   assert.equal(h.browser.canReopen(), false);
+});
+
+test('plan tabs show supplied Markdown, preserve file positions and never become filesystem paths', async () => {
+  const h = harness(); await h.browser.openFile('a.txt', { preview: false });
+  h.$('file-scroll').scrollTop = 240;
+  const before = h.reads().length;
+  h.browser.openPlan('thread-a:turn', '# 完整计划\n\n实施步骤', { cwd: '/workspace' }); await tick();
+  assert.deepEqual(h.paths(), ['a.txt', '计划']);
+  assert.equal(h.$('file-content').textContent, '# 完整计划\n\n实施步骤');
+  assert.equal(h.$('goal-editor').hidden, true);
+  assert.equal(h.$('file-source').hidden, true); assert.equal(h.$('copy-file-path').hidden, true);
+  assert.equal(h.reads().length, before);
+  h.$('file-scroll').scrollTop = 108;
+  h.browser.updatePlan('thread-a:turn', '# 修订后的计划');
+  assert.equal(h.$('file-content').textContent, '# 修订后的计划');
+  assert.equal(h.$('file-scroll').scrollTop, 108);
+  await h.tab('a.txt').fire('click');
+  assert.equal(h.$('file-scroll').scrollTop, 240);
+  h.browser.openPlan('thread-a:turn', '# 修订后的计划'); await tick();
+  assert.equal(h.$('file-scroll').scrollTop, 108);
+  assert.deepEqual(Array.from(h.browser.recentFiles(), item => item.path), ['a.txt']);
+  const saved = JSON.parse([...h.storage].find(([key]) => key.startsWith('agents:file-tabs:'))[1]);
+  assert.deepEqual(saved.tabs, [{ path: 'a.txt' }]);
+  await h.$('file-tab-menu').fire('click');
+  assert.equal(h.$('file-tab-actions').children.some(button => button.textContent === '加入对话'), false);
+  h.browser.closeActive(); assert.equal(h.browser.canReopen(), false);
+  h.current.threadId = 'thread-b'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), []);
+});
+
+test('plan card tracks the visible panel and toggles only its own active tab', async () => {
+  const h = harness();
+  h.browser.openPlan('thread-a:turn', '# 计划'); await tick();
+  assert.equal(h.browser.isPlanOpen('thread-a:turn'), true);
+  assert.deepEqual(h.planChanges, [['thread-a:turn', null]]);
+  h.browser.updatePlan('thread-a:turn', '# 更新');
+  assert.equal(h.planChanges.length, 1);
+  h.browser.toggle(false);
+  assert.equal(h.browser.isPlanOpen('thread-a:turn'), false);
+  h.browser.openPlan('thread-a:turn', '# 更新'); await tick();
+  assert.equal(h.browser.isPlanOpen('thread-a:turn'), true);
+  assert.deepEqual(h.paths(), ['计划']);
+  await h.browser.openFile('a.txt', { preview: false });
+  assert.equal(h.browser.isPlanOpen('thread-a:turn'), false);
+  h.browser.openPlan('thread-a:turn', '# 更新'); await tick();
+  assert.equal(h.browser.isPlanOpen('thread-a:turn'), true);
+  h.browser.openPlan('thread-a:turn', '# 更新'); await tick();
+  assert.equal(h.browser.isPlanOpen('thread-a:turn'), false);
+  assert.equal(h.$('files-pane').hidden, false);
+  assert.deepEqual(h.paths(), ['a.txt']);
+  assert.equal(h.$('file-content').querySelector('.source-line-text').textContent, 'content a.txt');
+  h.browser.openPlan('thread-a:other', '# 另一份计划'); await tick();
+  h.browser.openPlan('thread-a:other', '# 另一份计划'); await tick();
+  h.browser.closeActive();
+  h.browser.openPlan('thread-a:last', '# 最后一份计划'); await tick();
+  h.browser.openPlan('thread-a:last', '# 最后一份计划'); await tick();
+  assert.equal(h.$('files-pane').hidden, true);
+  assert.equal(h.browser.canReopen(), true, 'only the file is remembered for reopening');
 });
 
 test('switching conversation restores its own goal tab and ignores an older file read', async () => {

@@ -5,7 +5,7 @@
 .files-body { display:flex; min-height:0; flex:1 }
 .file-viewer { min-width:0; flex:1; display:flex; flex-direction:column }
 .file-tabs-bar { display:flex; align-items:stretch; min-height:37px; flex-shrink:0; border-bottom:1px solid var(--line); background:var(--surface-muted); min-width:0 }
-.file-tabs { display:flex; align-items:stretch; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin; overscroll-behavior:contain }
+.file-tabs { display:flex; align-items:stretch; flex:1; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; overscroll-behavior:contain }
 .file-tab { display:flex; align-items:center; gap:12px; min-width:100px; max-width:230px; flex:0 0 auto; padding:0 7px 0 12px; border-right:1px solid var(--line); color:var(--muted); font-size:11px; cursor:pointer; user-select:none; position:relative }
 .file-tab:hover { background:var(--hover); color:var(--text) }
 .file-tab.active { background:var(--surface); color:var(--text) }
