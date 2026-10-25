@@ -45,7 +45,7 @@ function Item({ item }: { item: TranscriptItem }) {
   useLayoutEffect(() => {
     if (ref.current && item.element.parentElement !== ref.current) ref.current.append(item.element);
   }, [item.element]);
-  return <div className="turn-item" data-item-id={item.id} ref={ref} />;
+  return <div className="turn-item" data-item-slot={item.id} ref={ref} />;
 }
 
 function Items({ items }: { items: TranscriptItem[] }) {

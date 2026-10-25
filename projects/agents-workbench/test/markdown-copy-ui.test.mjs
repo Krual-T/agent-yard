@@ -476,7 +476,7 @@ test('a normal turn separates working messages and grouped tools from the final 
   assert.equal(group.label.textContent, '正在核对内容。');
   assert.equal(group.element.dataset.state, 'thinking');
   assert.equal(group.element.classList.contains('is-running'), true);
-  assert.deepEqual([...group.body.children].map(element => element.dataset.itemId), ['command-a', 'command-b']);
+  assert.deepEqual([...group.body.children].map(element => element.dataset.itemSlot), ['command-a', 'command-b']);
   assert.equal(view.thinking.hidden, true, 'the group owns the thinking status');
   assert.equal(view.items.has('thought'), false, 'ordinary reasoning contributes a heading, not a separate card');
   h.event('item/completed', { item: { id: 'thought', type: 'reasoning', summary: ['**核对布局**\n\n已核对内容。'] } });
@@ -506,7 +506,9 @@ test('a normal turn separates working messages and grouped tools from the final 
   view.activity.toggle.click();
   assert.equal(view.activity.body.hidden, false);
   assert.equal(view.activity.toggle.getAttribute('aria-expanded'), 'true');
-  assert.deepEqual([...view.activity.body.children].map(element => element.dataset.itemId || element.className), ['progress', 'activity-group']);
+  assert.deepEqual([...view.activity.body.children].map(element => element.dataset.itemSlot || element.className), ['progress', 'activity-group']);
+  const messageNodes = [...view.element.querySelectorAll('[data-item-id]')];
+  assert.equal(new Set(messageNodes.map(element => element.dataset.itemId)).size, messageNodes.length, 'message navigation resolves the content node without duplicate slot identifiers');
   turn.revision++;
   h.context.renderTurn(turn, view);
   assert.equal(view.activity.body.hidden, false, 'later renders preserve the reader’s expansion');
