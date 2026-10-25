@@ -41,6 +41,10 @@
 
 ## 当前运行状态
 
+2026-10-25，第六十二批将当前工具与思考合到同一个活动标题，代码`3c771232`普通合入本地main的`d2fe2698`并静态上线。1,585项全量测试通过；HTTP与HTTPS首页、app.mjs、turn-presentation.mjs和styles.css共8个响应200，MIME、no-store及逐字节内容核对通过，两入口Codex连接正常。网页Node PID370970、daemon PID109775和桌面PID2998的启动时间及工作目录保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/service-verification.json)。本批范围、29次DOM观察和手机参考布局见[当前活动与思考标题](#当前活动与思考标题)，任务工作树继续保留，未推送。
+
+第六十一批的原生命令活动摘要已随`5008e3a8`普通合入main的`6a66ea01`并静态上线，1,584项当批全量测试及HTTP/HTTPS共8个响应核对通过，正式进程保持运行；后续组状态由第六十二批继续调整，见[原生命令活动摘要](#原生命令活动摘要)。
+
 2026-10-25，第五十九、六十批静态前端已交付到本地main。队列编辑图片恢复提交为`b1663f19`，对话渲染提交为`ab47155b`，导航、开头问题保留与回答更多菜单修订为`eeede49f`，首批普通合入`f15f1df4`；后续完整工具组计数修订为`4657345b`，随本记录一并交付。同步最新主线后1,581项全量测试通过；HTTP与HTTPS首页及十个改动资源共22个响应200，MIME、no-store及逐字节内容核对通过，两入口Codex连接正常。网页Node PID370970、daemon PID109775和桌面PID2998启动与工作目录保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/service-verification.json)。验收范围及剩余差距见[对话渲染](#对话分组与回答渲染)和[队列编辑图片恢复](#队列编辑图片草稿恢复)。
 
 2026-10-25，第五十八批手机底部留白修复以`298e857d`提交、普通合入本地main的`46abf891`并静态上线。HTTP与HTTPS首页、viewport.mjs及viewport.css共6个响应200，MIME、no-store和逐字节内容核对通过，Codex连接正常；网页Node PID370970、daemon PID109775及桌面PID2998生命周期保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round58-iphone-bottom-0rU5r7/service-verification.json)。1,547项全量测试通过，受控复现、两机参考布局和真机待验收范围见[手机底部留白](#手机底部留白)。
@@ -123,7 +127,7 @@
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、连续工具、回答操作栏与刷新恢复；特殊活动卡片及完整渲染继续对齐 |
+| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、回答操作栏及刷新恢复；特殊活动卡片、timeline与渲染过渡继续对齐 |
 | 2 | 查找和整理会话 | 搜索可找到未加载的历史；菜单改名写回 Codex；置顶刷新后保留；归档后移出侧栏，可在归档页恢复；跨项目草稿保留 | 已验收 |
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
@@ -177,7 +181,7 @@
 
 原版普通对话实际传入`commentaryDisplay: all`，保留全部中途说明；最终回答开始后，将此前活动折叠为可展开的工作过程。工作台沿用这一层次，连续工具合并成可展开分组，仍能查看单项输出；标题使用原生时长，缺少时长时显示“工作过程”。分组数量按已加载的完整工具组计算，详情沿用60项阅读窗口，开头已加载的用户问题单独保留。展开停止自动跟随并恢复历史预取，消息导航先展开隐藏内容再定位。中断时保持工作过程展开，运行中的工具保持可见。
 
-普通主回答的复制与更多操作等整轮结束后显示，单条final完成仍保留运行态；独立异步消息按自己的完成状态处理。分叉移入回答“⋯”菜单，复用原有按指定回合分叉流程。代码块继续允许流式期间复制已经闭合的围栏。去掉重复的Codex角色标题，收紧正文与活动间距；手机工作过程、工具及回答操作至少44px。已有思考摘要组件继续复用；等待审批或输入时不残留通用“思考中”，停止后不依赖晚到的工具完成事件清理运行标记。
+普通主回答的复制与更多操作等整轮结束后显示，单条final完成仍保留运行态；独立异步消息按自己的完成状态处理。分叉移入回答“⋯”菜单，复用原有按指定回合分叉流程。代码块继续允许流式期间复制已经闭合的围栏。去掉重复的Codex角色标题，收紧正文与活动间距；手机工作过程、工具及回答操作至少44px。思考摘要在第六十二批进一步接入[统一活动标题](#当前活动与思考标题)；等待审批或输入时不残留通用“思考中”，停止后不依赖晚到的工具完成事件清理运行标记。
 
 依据为本机26.1013.40934安装包中的`local-conversation-thread`默认all入口、`local-conversation-turn`的`Fc/Ps`、`split-items-into-render-groups`的`p/m`，以及活动分组、`Rk/Lk`折叠和`zx/Jx/Ax`回答操作链路。[原版位置与Web适配](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/app-contract.md)保留UTF-16范围；[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round60-message-rendering-yHpvX2/rea-evidence.json)为`ev_660d00a8baa6cea01cb7b4e143a64a854ed4dce13c601b21682978cd246b42ce`，confidence为derived。该证据为静态分析，外部或动态依赖仍可能未解析，没有运行完整原版App。
 
@@ -189,11 +193,23 @@
 
 2026-10-25，第六十一批将工具摘要接到原生`commandActions`：读取文件、搜索、列目录和普通命令分别展示，复合命令中的动作全部参与统计，重复读取的同一路径按cwd归一化后计一次。运行组显示当前未结束的活动，完成后显示汇总；未解析的命令保留原文。单项标题随运行、完成、停止和拒绝状态更新，展开仍保留完整命令、cwd与输出，流式追加不会关闭已打开的详情。
 
-原版依据为`app-initial`的`Dpn/U1n/_2n`、`inline-followup-markdown`的`R/Fe/Pe/Se/we/Xe`，以及`sites-end-resource`的`ak/EC/NC/RC`和活动标签函数。工作台沿用原生item标识，一个复合命令在同一详情列出各动作；原版可将它拆成多个exec项。窄屏摘要截断并保留完整可访问名称，详情高度沿用原版max-h-56对应的224px，手机点击区44px。原版活动组的thinking状态、技能读取标签和特殊工具继续完善，见[原版位置与Web适配](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/app-contract.md)。[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/rea-evidence.json)为`ev_0d829d6e99afbe8d6ecb5656e594115abc748a1ebdbbbfb6b836f6fbfed727b9`，confidence为derived；静态分析没有执行完整原版App，动态与外部关系的未知项保留。
+原版依据为`app-initial`的`Dpn/U1n/_2n`、`inline-followup-markdown`的`R/Fe/Pe/Se/we/Xe`，以及`sites-end-resource`的`ak/EC/NC/RC`和活动标签函数。工作台沿用原生item标识，一个复合命令在同一详情列出各动作；原版可将它拆成多个exec项。窄屏摘要截断并保留完整可访问名称，详情高度沿用原版max-h-56对应的224px，手机点击区44px。thinking状态由第六十二批补齐，技能读取标签和特殊工具继续完善，见[原版位置与Web适配](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/app-contract.md)。[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/rea-evidence.json)为`ev_0d829d6e99afbe8d6ecb5656e594115abc748a1ebdbbbfb6b836f6fbfed727b9`，confidence为derived；静态分析没有执行完整原版App，动态与外部关系的未知项保留。
 
 [全量1,584项测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/full-tests.log)和30项渲染检查通过。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round61-command-activity-OjHA60/browser-checks.md)覆盖桌面1280×800、iPhone 17参考402×874、iPhone 15参考393×852、暗色、刷新、独立草稿、失败和停止。90条活动在较早及最新窗口均显示30个文件、30次搜索和30个目录，详情保持有界；长标题无横向溢出，主回答操作按钮44×44，最终页面error为空。仅使用隔离fake读取与控制事件，真实模型及用户会话未改动。Safari真机、iOS 27主屏幕、触屏与实际键盘仍待验收。
 
 代码`5008e3a8`已普通合入main的`6a66ea01`并静态上线。HTTP/HTTPS共8个首页与资源响应200、MIME和no-store正确、内容逐字节等于main，Codex连接正常；网页、daemon及桌面App进程保持运行，无需重启。隔离验收服务及目录已回收，任务工作树继续保留，未推送。
+
+## 当前活动与思考标题
+
+2026-10-25，第六十二批纠正普通对话中思考正文卡与工具分组的结构差异。原版all入口会过滤普通reasoning，再将工具分组；当前思考摘要作为状态标题使用。工作台现在沿用这一逻辑：思考不会拆断工具组，单工具也有同一组容器；普通工具完成后的间隙在原位显示思考标题，读取、搜索和列目录的探索间隙保留当前探索标签。有新工具时同组切换标题，已打开的原始命令、cwd和输出继续保留。
+
+最新开放组使用active/thinking状态，先前组与已关闭活动使用summary；最终回答、等待输入、停止及失败清理运行效果。没有工具承载时显示一行思考标题，summary及原始item仍保留在状态中，raw content不参与显示。尚未完成工具的阻塞汇总使用中性计数。标题共用已有扫光，窄屏截断且保留完整title与可访问名称；手机summary44px，展开详情最高224px。工具详情内的滚动和翻页保持外层历史窗口。
+
+依据为`agent-activity-item.dr`、`inline-followup-markdown.Ke/F/Xe/Ze/Pe/Fe`、`local-conversation-turn.Fc/cl`、`app-initial.dZa/vZa`和`sites-end-resource.nk/ak/sk`，见[入口、源码位置与Web差异](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/app-contract.md)。[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/rea-evidence.json)为`ev_9b000d24b54ea247b984b896c272dbdc8e4bfb3c68a67392bedc200a99380de1`，confidence为derived；19个原样片段按惰性文本解析，原版bootstrap未执行，外部与动态依赖的未知项保留。完整原版App未在本批运行。
+
+[1,585项全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/full-tests-final.log)通过，31项渲染检查覆盖连续状态与恢复。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round62-activity-state-pkcTm4/browser-checks.md)记录桌面1280×800、iPhone 17参考402×874及iPhone 15参考393×852，共29次DOM观察；运行、工具间隙、后续工具、final片段完成和整轮结束均按同一状态切换。长标题无横向溢出，刷新恢复当前活动与独立草稿，深色及六张截图已查看。90工具穿插90思考仍为一组，从long-0返回long-89及最新回答时计数保持90；内部PageDown滚动196px且外层窗口不变。最终页面error为空，隔离审计仅初始化与读取，真实模型和用户会话未改动。
+
+代码`3c771232`普通合入main的`d2fe2698`并静态上线，HTTP/HTTPS共8个首页与资源响应内容等于main，两入口Codex连接正常，三个正式进程保持运行，无需重启。隔离验收页面、视口、fixture服务及临时数据目录已回收，证据与仍被daemon使用的任务工作树保留，未推送。原版分组过渡、MCP富卡、特殊reasoning和完整timeline继续对齐；折叠选择仍在内存中。Safari/WebKit真机、iOS 27主屏幕、实际触屏与键盘按[手机验收基准](#手机验收基准)继续验收。
 
 ## 手机输入栏与连续操作
 
@@ -569,6 +585,8 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 
 ## 思考完成与恢复
 
+此节保留第五十二批可展开思考正文组件的研究与交付历史；第六十二批已按普通all入口将思考改为[当前活动标题](#当前活动与思考标题)，原生完成时间和快照恢复处理继续复用。
+
 第五十二批先复现两个错误：收到item/completed后，活动回合最后一项仍被当作运行思考；历史快照丢弃ThreadItemEntry.completedAtMs，刷新活动回合时将已完成摘要再次展开。前后端现保留并消费原生完成时间，包括有效值0，完成事件立即显示“已思考”并折叠；完成后空摘要立即隐藏。生产者未记录完成时间时沿用已有活动推断，后续摘要与迟到增量的保护继续有效。
 
 原版依据为本机26.1013.40934的sites-end-resource-b11586198b69.js：pE（239947–243169）、_E、vE、gE及QT；import分别追至resumeState selector wk、去标题uZa、300ms过渡Cfn和扫光入口aZl，见[源码位置](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/source-spans.json)。[REA静态证据](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/native-evidence-complete.json)为ev_60bf1d9a535ede4dcd30df41755f1e263cfb6813dceb3c9c6596e87db0ce1672，10个原样片段、27,606字节，全部解析成功；片段依赖未完整绑定，语义coverage为unknown。[受控原函数实验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/native-vm.json)执行pE及正文助手，确认四种resume状态的运行正文条件、完成展开独立于resume状态，以及标题去除与未闭合标题隐藏。React hooks、JSX和布局测量受控，未操作原App运行界面。
@@ -927,4 +945,4 @@ REA Evidence为`ev_3032944b42f40073de0c66df5aa343b0a363d989d197f9219f28104b43af5
 
 ## 后续页面顺序
 
-优先补齐消息发送与控制体验，再补复杂上下文、原项目侧聊及本机插件/技能管理。消息相关实现必须先按 reverse-engineer-anything 工作流追踪原版，再复用其逻辑落地；Git、自动化和远程能力本阶段暂不实现。
+优先对齐对话渲染逻辑和UI，继续补齐工作过程、特殊工具、timeline、最终回答与长历史，并随消息发送和控制流程检查手机体验；随后补复杂上下文、原项目侧聊及本机插件/技能管理。实现先按reverse-engineer-anything追踪原版，再复用其逻辑落地；Git、自动化和远程能力本阶段暂不实现。
