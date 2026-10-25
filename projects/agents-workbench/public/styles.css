@@ -526,7 +526,7 @@ h1,h2,h3,p {
   color:var(--muted);
   font-size:13px
 }
-.reasoning-label { position:relative; display:inline-block; }
+.reasoning-label { position:relative; display:inline-block; overflow:hidden; vertical-align:bottom; }
 .reasoning-shimmer { display:none; }
 .reasoning.is-running .reasoning-shimmer,.activity-group.is-running>summary .reasoning-shimmer,.web-search-activity.is-running .reasoning-shimmer,.patch-file.is-running>summary .reasoning-shimmer,.context-compaction.is-running .reasoning-shimmer {
   display:block;
