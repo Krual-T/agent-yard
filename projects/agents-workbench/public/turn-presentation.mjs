@@ -59,14 +59,68 @@ export function turnPresentation(turn, blocked = false) {
 
 export function toolGroupLabel(items, running) {
   if (items.length === 1) return null;
-  const counts = new Map();
-  const names = { commandExecution: '个命令', fileChange: '次文件修改', mcpToolCall: '次工具调用',
-    dynamicToolCall: '次工具调用', functionCallOutput: '条工具结果', webSearch: '次搜索' };
-  for (const item of items) {
-    const name = names[item.type];
-    counts.set(name, (counts.get(name) || 0) + 1);
-  }
-  const pending = running && items.some(item => !complete(item));
   const failed = items.some(item => item.status === 'failed' || item.success === false || item.exitCode > 0);
-  return `${pending ? '正在执行' : '已执行'} ${[...counts].map(([name, count]) => `${count} ${name}`).join('、')}${failed ? ' · 有失败' : ''}`;
+  const pending = running && items.findLast(item => !complete(item) && !['interrupted', 'declined'].includes(item.status));
+  if (pending) {
+    const label = pending.type === 'commandExecution' ? commandActivityLabel(pending, true)
+      : pending.type === 'webSearch' ? `正在搜索网页${pending.query ? ` ${pending.query}` : ''}`
+      : pending.type === 'fileChange' ? '正在修改文件'
+      : `正在调用 ${pending.tool || pending.name || pending.server || '工具'}`;
+    return `${label}${failed ? ' · 有失败' : ''}`;
+  }
+  const counts = new Map();
+  const readPaths = new Set();
+  const add = type => counts.set(type, (counts.get(type) || 0) + 1);
+  for (const item of items) {
+    if (item.type !== 'commandExecution') { add(['mcpToolCall', 'dynamicToolCall'].includes(item.type) ? 'toolCall' : item.type); continue; }
+    for (const action of commandActions(item)) {
+      if (action.type === 'read') {
+        const path = readPath(action, item.cwd);
+        if (readPaths.has(path)) continue;
+        readPaths.add(path);
+      }
+      add(action.type);
+    }
+  }
+  const names = { read: ['读取', '个文件'], search: ['搜索', '次'], listFiles: ['列出', '个目录'], unknown: ['执行', '个命令'],
+    fileChange: ['修改', '次文件'], toolCall: ['调用', '次工具'],
+    functionCallOutput: ['接收', '条工具结果'], webSearch: ['搜索网页', '次'] };
+  const parts = [...counts].map(([type, count]) => {
+    const [verb, unit] = names[type];
+    return `${verb} ${count} ${unit}`;
+  });
+  return `已${parts.join('、')}${failed ? ' · 有失败' : ''}`;
+}
+
+// The app-server supplies the parsed actions, including compound commands.
+// Keep unknown commands intact instead of guessing their meaning from shell text.
+function commandActions(item) {
+  if (item.status === 'declined' || !item.commandActions?.length) return [{ type: 'unknown', command: item.command || '' }];
+  return item.commandActions.map(action => ['read', 'search', 'listFiles', 'unknown'].includes(action.type)
+    ? action : { type: 'unknown', command: action.command || item.command || '' });
+}
+
+function readPath(action, cwd) {
+  const path = action.path || action.name || action.command;
+  const parts = `${path.startsWith('/') ? '' : `${cwd || ''}/`}${path}`.split('/');
+  const normalized = [];
+  for (const part of parts) {
+    if (part === '..' && normalized.length && normalized.at(-1) !== '..') normalized.pop();
+    else if (part && part !== '.') normalized.push(part);
+  }
+  return normalized.join('/');
+}
+
+export function commandActivityLabel(item, running) {
+  const pending = running && !complete(item) && item.status !== 'interrupted' && item.status !== 'declined';
+  const stopped = item.status === 'interrupted' || !running && !complete(item);
+  const prefix = item.status === 'declined' ? '已拒绝' : stopped ? '已停止' : pending ? '正在' : '已';
+  return commandActions(item).map(action => {
+    const path = action.path || '';
+    if (action.type === 'read') return `${prefix}读取 ${action.name || path.split('/').at(-1) || '文件'}`;
+    if (action.type === 'listFiles') return `${prefix}列出${path ? ` ${path}` : '目录文件'}`;
+    if (action.type === 'search') return `${prefix}搜索${action.query ? ` ${action.query}` : '文件'}${path ? `（${path}）` : ''}`;
+    const command = (action.command || '').split('\n')[0].trim();
+    return `${prefix}执行${command ? ` ${command}` : '命令'}`;
+  }).join('、');
 }

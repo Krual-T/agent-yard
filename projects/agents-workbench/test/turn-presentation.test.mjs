@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { turnPresentation, toolGroupLabel } from '../public/turn-presentation.mjs';
+import { turnPresentation, toolGroupLabel, commandActivityLabel } from '../public/turn-presentation.mjs';
 
 const message = (id, phase = 'commentary') => ({ id, type: 'agentMessage', phase, text: id, _complete: true });
 const turn = (items, status = 'completed', extra = {}) => ({ status, order: items.map(item => item.id), items: new Map(items.map(item => [item.id, item])), ...extra });
@@ -75,7 +75,37 @@ test('tool summaries distinguish running groups and failures without losing indi
   const presentation = turnPresentation(turn(items, 'inProgress'));
   assert.equal(presentation.units.length, 1);
   assert.deepEqual(presentation.units[0].items, items);
-  assert.equal(toolGroupLabel(items, true), '正在执行 2 个命令、1 次工具调用 · 有失败');
-  assert.equal(toolGroupLabel(items, false), '已执行 2 个命令、1 次工具调用 · 有失败');
+  assert.equal(toolGroupLabel(items, true), '正在执行命令 · 有失败');
+  assert.equal(toolGroupLabel(items, false), '已执行 2 个命令、调用 1 次工具 · 有失败');
   assert.equal(toolGroupLabel(items.slice(0, 1), true), null);
+});
+
+test('native compound actions summarize reads, searches and listings instead of counting their shells', () => {
+  const items = [
+    { id: 'a', type: 'commandExecution', cwd: '/project', status: 'completed', commandActions: [
+      { type: 'read', name: 'app.mjs', path: './public/app.mjs', command: 'sed -n 1,50p public/app.mjs' },
+      { type: 'search', query: 'renderTurn', path: 'public', command: 'rg renderTurn public' },
+      { type: 'listFiles', path: 'test', command: 'ls test' },
+    ] },
+    { id: 'b', type: 'commandExecution', cwd: '/project', status: 'completed', commandActions: [
+      { type: 'read', name: 'app.mjs', path: '/project/public/app.mjs', command: 'sed -n 51,100p public/app.mjs' },
+      { type: 'read', name: 'styles.css', path: 'public/styles.css', command: 'head public/styles.css' },
+      { type: 'unknown', command: 'node --test test/*.test.mjs' },
+    ] },
+  ];
+  assert.equal(toolGroupLabel(items, false), '已读取 2 个文件、搜索 1 次、列出 1 个目录、执行 1 个命令');
+  assert.equal(commandActivityLabel(items[0], false), '已读取 app.mjs、已搜索 renderTurn（public）、已列出 test');
+  assert.equal(items[0].commandActions.length, 3, 'rendering preserves native actions');
+});
+
+test('command labels follow native completion and stop states without inferring meaning from command text', () => {
+  const item = { type: 'commandExecution', status: 'inProgress', command: 'rg renderTurn public',
+    commandActions: [{ type: 'search', query: 'renderTurn', path: 'public', command: 'rg renderTurn public' }] };
+  assert.equal(commandActivityLabel(item, true), '正在搜索 renderTurn（public）');
+  assert.equal(commandActivityLabel({ ...item, status: 'completed' }, true), '已搜索 renderTurn（public）');
+  assert.equal(commandActivityLabel(item, false), '已停止搜索 renderTurn（public）');
+  assert.equal(commandActivityLabel({ ...item, status: 'interrupted' }, true), '已停止搜索 renderTurn（public）');
+  assert.equal(commandActivityLabel({ ...item, status: 'declined' }, false), '已拒绝执行 rg renderTurn public');
+  assert.equal(commandActivityLabel({ ...item, commandActions: [] }, true), '正在执行 rg renderTurn public');
+  assert.equal(commandActivityLabel({ ...item, commandActions: [{ type: 'futureAction', command: 'future tool' }] }, true), '正在执行 future tool');
 });

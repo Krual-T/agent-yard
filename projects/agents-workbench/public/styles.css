@@ -642,7 +642,8 @@ h1,h2,h3,p {
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  max-width:75%
+  flex:1;
+  min-width:0
 }
 .activity-state {
   font-size:10px;
@@ -677,7 +678,8 @@ h1,h2,h3,p {
 .activity-group { margin:4px 0; min-width:0; }
 .activity-group>summary { cursor:pointer; }
 .activity-group>summary::-webkit-details-marker { display:none; }
-.activity-group-body { max-height:320px; overflow:auto; overscroll-behavior:contain; padding-left:12px; border-left:1px solid var(--line); }
+.activity-group-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.activity-group-body { max-height:224px; overflow:auto; overscroll-behavior:contain; padding-left:12px; border-left:1px solid var(--line); }
 .turn-activity-body>.message.agent:first-child { margin-top:0; }
 .turn-activity.is-collapsible { margin:4px 0 12px; }
 .turn-activity.is-collapsible>.turn-activity-body { padding-top:8px; }

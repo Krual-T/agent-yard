@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
-import { turnPresentation, toolGroupLabel } from '../public/turn-presentation.mjs';
+import { turnPresentation, toolGroupLabel, commandActivityLabel } from '../public/turn-presentation.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -84,7 +84,7 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
-    turnPresentation, toolGroupLabel, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    turnPresentation, toolGroupLabel, commandActivityLabel, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args) },
@@ -248,7 +248,7 @@ test('a normal turn separates working messages and grouped tools from the final 
   h.event('item/started', { item: { id: 'thought', type: 'reasoning', summary: ['**核对布局**\n\n正在核对内容。'] } });
   h.context.renderTurn(turn, view);
   const group = view.toolGroups.get('command-a');
-  assert.equal(group.summary.textContent, '已执行 2 个命令');
+  assert.equal(group.label.textContent, '已执行 2 个命令');
   assert.deepEqual(group.body.children.map(element => element.dataset.itemId), ['command-a', 'command-b']);
   assert.equal(view.thinking.hidden, true, 'the actual reasoning replaces the generic thinking status');
   assert.equal(view.items.get('thought').element.classList.contains('is-running'), true);
@@ -300,6 +300,33 @@ test('restored running messages, reasoning, and final fragments use the same ren
   assert.equal(view.thinking.hidden, true);
 });
 
+test('native command activity updates an existing group through streaming, completion and history restore', t => {
+  const h = harness(t), view = h.turnView();
+  const read = { id: 'read', type: 'commandExecution', command: 'head public/app.mjs', cwd: '/project', status: 'completed',
+    commandActions: [{ type: 'read', command: 'head public/app.mjs', name: 'app.mjs', path: 'public/app.mjs' }], aggregatedOutput: 'original output' };
+  const search = { id: 'search', type: 'commandExecution', command: 'rg renderTurn public', cwd: '/project', status: 'inProgress',
+    commandActions: [{ type: 'search', command: 'rg renderTurn public', query: 'renderTurn', path: 'public' }] };
+  h.event('item/completed', { item: read }); h.event('item/started', { item: search });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const group = view.toolGroups.get('read');
+  assert.equal(group.label.textContent, '正在搜索 renderTurn（public）');
+  assert.equal(view.items.get('read').title.textContent, '已读取 app.mjs');
+  group.element.open = true;
+  const itemView = view.items.get('read'); itemView.element.open = true; itemView.element.listeners.get('toggle')();
+  assert.equal(itemView.content.querySelectorAll('.tool-command')[0].textContent, read.command);
+  assert.equal(itemView.content.querySelectorAll('.tool-output')[0].textContent, 'original output');
+  h.event('item/completed', { item: { ...search, status: 'completed', exitCode: 1 } });
+  h.context.renderTurn(turn, view);
+  assert.equal(group.label.textContent, '已读取 1 个文件、搜索 1 次 · 有失败');
+  assert.equal(view.toolGroups.get('read'), group);
+  assert.equal(group.element.open, true);
+  assert.equal(view.items.get('search').title.textContent, '已搜索 renderTurn（public）');
+  const restored = createThreadState('thread');
+  mergeSnapshot(restored, { turns: [{ id: 'turn', status: 'completed', items: [read, { ...search, status: 'completed', exitCode: 1 }] }] });
+  h.context.state = restored; const restoredView = h.turnView(); h.context.renderTurn(restored.turns.get('turn'), restoredView);
+  assert.equal(restoredView.toolGroups.get('read').label.textContent, group.label.textContent);
+});
+
 test('an interrupted partial answer keeps its working history expanded and exposes only that answer’s copy action', t => {
   const h = harness(t), view = h.turnView();
   h.event('item/completed', { item: { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '开始处理' } });
@@ -340,7 +367,7 @@ test('folding a long tool history keeps its loaded opening user message next to 
   assert.equal(view.items.get('opening').element.parentElement, view.element);
   assert.equal(view.items.get('answer').element.parentElement, view.element);
   assert.equal(view.items.size, 61, 'opening context is retained alongside the bounded 60-item activity window');
-  assert.equal(view.toolGroups.get('tool-0').summary.textContent, '已执行 95 个命令', 'the summary counts the known group while its details use a bounded window');
+  assert.equal(view.toolGroups.get('tool-0').label.textContent, '已执行 95 个命令', 'the summary counts the known group while its details use a bounded window');
 });
 
 test('pending tools stay visible beside an early final response, and waiting for input suppresses generic thinking', t => {
