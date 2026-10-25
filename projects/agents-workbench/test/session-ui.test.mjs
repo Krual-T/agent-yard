@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { createThreadState, activeTurn, canResumeTurn, isRunning, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
 import { createSubmissions } from '../public/submissions.mjs';
 import { createComposerHistory } from '../public/composer-history.mjs';
+import { effortLabel } from '../public/model-picker.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -19,7 +20,7 @@ const uiCode = [
   block('function conversationState()', 'function scrollBottom()'),
   block('function updateStatus(', 'function captureAnchor('),
   block('async function selectThread(', 'function updateDirectoryControls('),
-  block('function openNew()', 'function addRequestText('),
+  block('async function saveModelSettings(', 'function addRequestText('),
   block('async function resync()', 'function connectEvents()'),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function showFullOutput('),
@@ -71,7 +72,7 @@ function harness() {
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, skillMentions: null, pluginsPage: null, syncReadStateContext() {},
-    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null,
+    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null, modelPicker: null, effortLabel,
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
@@ -115,7 +116,7 @@ function harness() {
   return { context, $, calls, notices, storage, windowListeners, timers,
     edit: text => { $('prompt').value = text; context.saveDraft(); context.updateControls(); },
     send: () => context.send({ preventDefault() {} }),
-    save: () => context.saveNewSettings({ preventDefault() {} }),
+    save: (model = 'catalog-default', effort = 'low') => context.saveModelSettings({ key: context.draftId(), threadId: null, model, effort }),
     settingsEvent: (threadId, settings, seq) => context.events.onmessage({ data: JSON.stringify({ method: 'thread/settings/updated', params: { threadId, settings }, seq }) }),
   };
 }
@@ -698,14 +699,55 @@ test('authoritative disconnection clears cards, stale status cannot reconnect co
   assert.equal(h.context.status.completionNotificationsSupported, undefined);
 });
 
+test('a newer model notification survives the write receipt and preserves the draft and plan mode', async () => {
+  const h = harness(), receipt = deferred(); await h.context.selectThread('model-thread');
+  h.context.state.thread = { id: 'model-thread', model: 'configured', reasoningEffort: 'high', collaborationMode: 'plan', sandboxMode: 'read-only' };
+  h.edit('keep draft'); h.context.respond = () => receipt.promise;
+  const pending = h.context.saveModelSettings({ key: 'model-thread', threadId: 'model-thread', model: 'catalog-default', effort: 'low' });
+  assert.equal(h.calls.at(-1).path, '/api/threads/model-thread/model');
+  assert.deepEqual({ ...h.calls.at(-1).body }, { model: 'catalog-default', effort: 'low' });
+  applyEvent(h.context.state, { method: 'thread/settings/updated', params: { threadId: 'model-thread', settings: { model: 'external-model', reasoningEffort: 'max' } } });
+  receipt.resolve({ settings: { model: 'catalog-default', reasoningEffort: 'low' } }); await pending;
+  assert.equal(h.context.state.thread.model, 'external-model');
+  assert.equal(h.context.state.thread.collaborationMode, 'plan');
+  assert.equal(h.context.state.thread.sandboxMode, 'read-only');
+  assert.equal(h.$('prompt').value, 'keep draft');
+});
+
+test('pending model settings block click and keyboard sending only for their own draft', async () => {
+  const h = harness(); await h.context.selectThread('A'); h.edit('A draft');
+  h.context.modelPicker = { pending: key => key === 'A', refresh() {}, close() {} };
+  h.context.updateControls(); assert.equal(h.$('send').disabled, true);
+  const before = h.calls.length; await h.send(); assert.equal(h.calls.length, before);
+  await h.context.selectProject('/B'); h.edit('B draft');
+  assert.equal(h.$('send').disabled, false);
+  assert.equal(h.$('prompt').value, 'B draft');
+});
+
+test('a late model reply stays with its source conversation, and reselecting it rereads authoritative settings', async () => {
+  const h = harness(), receipt = deferred(); await h.context.selectThread('A');
+  h.context.state.thread = { id: 'A', model: 'configured', reasoningEffort: 'high' };
+  h.context.respond = async path => path.endsWith('/model') ? receipt.promise : { thread: { id: 'A', model: 'external-model', reasoningEffort: 'max' } };
+  const pending = h.context.saveModelSettings({ key: 'A', threadId: 'A', model: 'catalog-default', effort: 'low' });
+  await h.context.selectThread('B'); h.context.state.thread = { id: 'B', model: 'B-model' }; h.edit('B draft');
+  receipt.resolve({ settings: { model: 'catalog-default', reasoningEffort: 'low' } }); await pending;
+  assert.equal(h.context.state.thread.model, 'B-model'); assert.equal(h.$('prompt').value, 'B draft');
+  const nextReceipt = deferred(); await h.context.selectThread('A');
+  h.context.respond = async path => path.endsWith('/model') ? nextReceipt.promise : { thread: { id: 'A', model: 'external-model', reasoningEffort: 'max' } };
+  const next = h.context.saveModelSettings({ key: 'A', threadId: 'A', model: 'catalog-default', effort: 'low' });
+  await h.context.selectThread('B'); await h.context.selectThread('A');
+  nextReceipt.resolve({ settings: { model: 'catalog-default', reasoningEffort: 'low' } }); await next;
+  assert.equal(h.calls.at(-1).path, '/api/threads/A');
+  assert.equal(h.context.state.thread.model, 'external-model');
+});
+
 test('new conversations use the exact directory model and effort while unchanged settings inherit on create', async () => {
   const h = harness();
   await h.context.selectProject('/A');
   assert.equal(new URL(h.calls[0].path, 'http://workbench').searchParams.get('cwd'), '/A');
-  h.context.openNew();
-  assert.equal(h.$('new-model').value, 'configured');
-  assert.equal(h.$('new-effort').value, 'xhigh');
-  assert.equal(h.$('new-permissions').textContent, '完全访问 · 无需审批');
+  assert.equal(h.context.newSession.model, 'configured');
+  assert.equal(h.context.newSession.effort, 'xhigh');
+  assert.equal(h.$('session-permissions').textContent, '完全访问 · 无需审批');
   assert.equal(h.$('model-name').textContent, 'Configured model · 超高');
   h.edit('first message');
   await h.send();
@@ -714,17 +756,11 @@ test('new conversations use the exact directory model and effort while unchanged
   assert.equal(h.calls.at(-1).path, '/api/threads/created/turns');
 });
 
-test('model selection exposes its reasoning choices and explicit selections are fixed to the first send directory', async () => {
+test('explicit model selections stay fixed to the first send directory', async () => {
   const creation = deferred();
   const h = harness();
   await h.context.selectProject('/A');
-  h.context.openNew();
-  h.$('new-model').value = 'catalog-default';
-  h.context.changeNewModel();
-  assert.deepEqual(h.$('new-effort').children.map(option => option.value), ['low', 'medium']);
-  assert.equal(h.$('new-effort').value, 'medium');
-  h.$('new-effort').value = 'low';
-  h.save();
+  await h.save();
   h.context.respond = async path => path === '/api/threads' ? creation.promise
     : path.startsWith('/api/session?') ? config('configured', 'high') : {};
   h.edit('A message');
@@ -796,8 +832,7 @@ test('opening old history cancels config reads and its model, effort, and permis
   h.context.updateControls();
   assert.equal(h.$('model-name').textContent, 'old-model · 低');
   assert.equal(h.$('session-permissions').textContent, '只读 · 按需审批');
-  h.context.openNew();
-  assert.equal(h.$('new-dialog').open, false);
+  assert.equal(h.$('model-trigger').disabled, true);
   h.context.state.thread = { id: 'old' };
   h.context.updateControls();
   assert.equal(h.$('model-name').textContent, '');
@@ -809,20 +844,13 @@ test('opening old history cancels config reads and its model, effort, and permis
   assert.deepEqual(Object.keys(h.calls.at(-1).body).sort(), ['clientUserMessageId', 'text']);
 });
 
-test('configured values outside the catalog are retained and cancelling settings does not change them', async () => {
+test('configured values outside the catalog are displayed and inherited without an override', async () => {
   const h = harness();
   h.context.respond = async () => config('private-model', 'custom-effort');
   await h.context.selectProject('/A');
-  h.context.openNew();
-  assert.equal(h.$('new-model').value, 'private-model');
-  assert.ok(h.$('new-model').children.some(option => option.value === 'private-model'));
-  assert.equal(h.$('new-effort').value, 'custom-effort');
-  h.$('new-model').value = 'catalog-default';
-  h.context.changeNewModel();
-  h.$('new-dialog').close();
-  h.context.openNew();
-  assert.equal(h.$('new-model').value, 'private-model');
-  assert.equal(h.$('new-effort').value, 'custom-effort');
+  assert.equal(h.$('model-name').textContent, 'private-model · custom-effort');
+  assert.equal(h.context.newSession.model, 'private-model');
+  assert.equal(h.context.newSession.effort, 'custom-effort');
   assert.deepEqual({ ...h.context.sessionOverrides() }, {});
 });
 
@@ -835,11 +863,7 @@ test('SSE reconnection reloads directory configuration while repeated status and
     : { connected: true, models, defaults: config('catalog-default', 'medium') };
   await h.context.selectProject('/A');
   h.edit('draft across reconnect');
-  h.context.openNew();
-  h.$('new-model').value = 'catalog-default';
-  h.context.changeNewModel();
-  h.$('new-effort').value = 'low';
-  h.save();
+  await h.save();
   const original = h.context.newSession;
   h.context.updateStatus({ connected: true });
   await h.context.resync();
@@ -847,13 +871,12 @@ test('SSE reconnection reloads directory configuration while repeated status and
   assert.equal(original.model, 'catalog-default');
   assert.equal(original.effort, 'low');
   assert.equal(configReads, 1);
-  h.context.openNew();
   h.context.connectEvents();
   h.context.events.onerror();
   assert.equal(h.context.newSession, null);
   assert.equal(h.calls[0].signal.aborted, true);
   assert.equal(h.$('send').disabled, true);
-  assert.equal(h.$('new-model').disabled, true);
+  assert.equal(h.$('model-trigger').disabled, true);
   assert.equal(h.$('prompt').value, 'draft across reconnect');
   h.context.events.onopen();
   const pending = h.context.newSession;
@@ -865,7 +888,7 @@ test('SSE reconnection reloads directory configuration while repeated status and
   reconnectRead.resolve(config('configured', 'high'));
   await tick();
   assert.equal(h.context.newSession.effort, 'high');
-  assert.equal(h.$('new-effort').value, 'high');
+  assert.equal(h.$('model-name').textContent, 'Configured model · 高');
   assert.equal(h.$('prompt').value, 'draft across reconnect');
   assert.equal(h.$('send').disabled, false);
   h.windowListeners.get('pagehide')();

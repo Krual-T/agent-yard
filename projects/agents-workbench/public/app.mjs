@@ -22,6 +22,7 @@ import { createSubmissions } from './submissions.mjs';
 import { createQueueEditor } from './queue-editor.mjs';
 import { createMessageEditor } from './message-editor.mjs';
 import { createGoalControl } from './task-goal.mjs';
+import { createModelPicker, effortLabel } from './model-picker.mjs';
 import { followVisualViewport, isMobileLayout, mobileQuery } from './viewport.mjs';
 import { createThreadState, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, applyEvent, eventThreadId, activeTurn, canResumeTurn, isRunning, itemText, reasoningSummary, itemOutput, outputTruncated, visibleTurnIds, groupThreads, mergeThreadMetadata, mergeReadStateMetadata, OUTPUT_LIMIT } from './state.mjs';
 
@@ -97,6 +98,7 @@ let submissions = null;
 let messageEditor = null;
 let queueEditor = null;
 let goalControl = null;
+let modelPicker = null;
 // Keep the live tail authoritative while a separate, continuous history window
 // is displayed. A distant turn must never be prepended across an unread gap.
 let historyView = null;
@@ -413,7 +415,6 @@ function updateStatus(next) {
   if (!status.connected || !streamConnected) {
     sessionController?.abort();
     newSession = null;
-    if ($('new-dialog').open) renderNewSettings();
   } else if (!selectedId && selectedProject && !newSession) loadSessionConfig();
   ensureThreadLists();
   $('connection-dot').classList.toggle('online', Boolean(status.connected && streamConnected));
@@ -461,7 +462,7 @@ function updateControls() {
   const ready = stopReady && !goalPending;
   const configured = Boolean(selectedId) || sessionReady();
   const resume = canResumeTask() && emptyComposer();
-  $('send').disabled = !ready || !configured || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
+  $('send').disabled = !ready || !configured || Boolean(modelPicker?.pending(draftId())) || Boolean(pendingSubmission) || Boolean(messageEditor?.pending(selectedId)) || Boolean(queueEditor?.pending(selectedId)) || Boolean(attachments?.pending()) || Boolean(attachments?.hasImages() && !status.imageInputSupported)
     || Boolean(fileReferences?.hasFiles() && status.fileReferenceInputSupported !== true) || Boolean(pastedTexts?.pending() || pastedTexts?.hasFiles() && status.pastedTextSupported !== true)
     || Boolean(selectedTexts?.hasFiles() && status.selectedTextSupported !== true)
     || (resume ? status.resumeSupported !== true : emptyComposer());
@@ -494,21 +495,23 @@ function updateControls() {
   $('check-submission').textContent = pendingSubmission?.exhausted ? '再次核对' : '核对发送结果';
   $('check-submission').title = status.submissionReconciliationSupported === true ? '' : '更新工作台服务后可继续核对；已收到的对话记录仍会自动确认。';
   $('new-thread').disabled = busy;
-  $('context').disabled = busy || Boolean(selectedId);
-  $('create-thread').disabled = busy || !sessionReady();
   const title = state?.thread?.name || threads.find(thread => thread.id === selectedId)?.name || (selectedId ? '新对话' : '新对话');
   $('thread-title').textContent = title;
   document.title = pluginsPage?.isOpen() ? '插件 · AGENTS' : skillsPage?.isOpen() ? '技能 · AGENTS' : `${title} · AGENTS`;
   const cwd = state?.thread?.cwd || threads.find(thread => thread.id === selectedId)?.cwd || selectedProject || defaultCwd;
   $('thread-cwd').textContent = cwd || '';
   $('context-name').textContent = baseName(cwd) || '工作目录';
-  $('context').title = selectedId ? `工作目录：${cwd}` : '设置这段新对话的模型';
+  $('context').title = `工作目录：${cwd}`;
   $('welcome-project').textContent = cwd ? `在 ${cwd} 中开始一段对话` : '描述目标，把执行交给 Codex。';
   const model = selectedId ? state?.thread?.model : newSession?.model;
   const effort = selectedId ? state?.thread?.reasoningEffort : newSession?.effort;
   $('model-name').textContent = [status.models?.find(candidate => candidate.id === model)?.displayName || model, effort ? effortLabel(effort) : ''].filter(Boolean).join(' · ');
   $('model-name').title = $('model-name').textContent;
   $('model-name').hidden = !model && !effort;
+  $('model-trigger').disabled = busy || loading || !status.connected || !streamConnected || !configured || !status.models?.length
+    || Boolean(selectedId && (status.threadModelSettingsSupported !== true || state?.thread?.archived));
+  $('model-trigger').title = selectedId && status.threadModelSettingsSupported !== true ? '更新工作台服务后可更改已有对话的模型' : '选择模型与思考力度';
+  modelPicker?.refresh();
   $('session-permissions').textContent = permissionText(selectedId ? state?.thread : newSession?.config);
   $('session-config-error').hidden = Boolean(selectedId) || !newSession?.error;
   $('session-error-text').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。请重试后发送。` : '';
@@ -542,10 +545,6 @@ function updateControls() {
 
 function sessionReady() {
   return !selectedId && newSession?.cwd === (selectedProject || defaultCwd) && Boolean(newSession.config) && !newSession.loading && !newSession.error;
-}
-
-function effortLabel(effort) {
-  return ({ none: '无推理', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '超高' })[effort] || effort;
 }
 
 function permissionText(config) {
@@ -584,7 +583,6 @@ async function loadSessionConfig(cwd = selectedProject || defaultCwd) {
     if (newSession === target && !controller.signal.aborted) {
       target.loading = false;
       updateControls();
-      if ($('new-dialog').open) renderNewSettings();
     }
   }
 }
@@ -1231,7 +1229,7 @@ async function selectThread(id, { preserveView = false } = {}) {
   }
   sessionController?.abort();
   newSession = null;
-  $('new-dialog').close();
+  modelPicker?.close();
   stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
@@ -1266,7 +1264,7 @@ function selectProject(path, { preserveView = false } = {}) {
   clearStopConfirmation();
   if (!preserveView) closeManagementViews();
   if (!selectedId && selectedProject === path) { menu(false); return newSession?.cwd === path ? undefined : loadSessionConfig(path); }
-  $('new-dialog').close();
+  modelPicker?.close();
   stopHistoryRefresh(true);
   saveDraft();
   selectionVersion++;
@@ -1632,67 +1630,33 @@ async function loadEarlierItems(turnId, view) {
   }
 }
 
-function openNew() {
-  if (selectedId || busy) return;
-  renderNewSettings();
-  $('new-dialog').showModal();
-}
-
-function renderEffortOptions(model, preferred = '') {
-  const select = $('new-effort');
-  const metadata = status.models?.find(candidate => candidate.id === model);
-  const efforts = [...(metadata?.supportedReasoningEfforts || [])];
-  if (preferred && !efforts.some(entry => entry.reasoningEffort === preferred)) efforts.push({ reasoningEffort: preferred });
-  if (!newSession?.config?.reasoningEffort || !efforts.length) efforts.unshift({ reasoningEffort: '', description: '沿用目录配置或模型默认值' });
-  select.replaceChildren();
-  for (const entry of efforts) {
-    const option = node('option', '', entry.reasoningEffort ? effortLabel(entry.reasoningEffort) : '模型默认');
-    option.value = entry.reasoningEffort;
-    option.title = entry.description || '';
-    select.append(option);
+async function saveModelSettings(value) {
+  if (!value.threadId) {
+    if (draftId() !== value.key || !sessionReady()) throw new Error('新对话已变化，请重新选择模型。');
+    newSession.model = value.model; newSession.effort = value.effort;
+    updateControls(); return;
   }
-  select.value = preferred;
-}
-
-function renderNewSettings() {
-  $('new-cwd').value = selectedProject || defaultCwd;
-  const select = $('new-model');
-  const models = [...(status.models || [])];
-  if (newSession?.model && !models.some(model => model.id === newSession.model)) models.unshift({ id: newSession.model, displayName: newSession.model });
-  select.replaceChildren();
-  for (const model of models) {
-    const option = node('option', '', model.displayName || model.id);
-    option.value = model.id;
-    select.append(option);
+  const target = state, revision = target?.settingsRevision, generation = notifications?.generation();
+  const result = await api(`/api/threads/${encodeURIComponent(value.threadId)}/model`, { body: { model: value.model, effort: value.effort,
+    ...(value.confirmFullAccess ? { confirmFullAccess: true } : {}) } });
+  if (target?.id === value.threadId && generation === notifications?.generation() && target.settingsRevision === revision) {
+    Object.assign(target.thread ||= { id: value.threadId }, result.settings);
   }
-  if (!newSession?.model) { const option = node('option', '', '默认模型'); option.value = ''; select.append(option); }
-  select.value = newSession?.model || '';
-  renderEffortOptions(select.value, newSession?.effort || '');
-  select.disabled = busy || !sessionReady();
-  $('new-effort').disabled = busy || !sessionReady();
-  $('new-state').textContent = newSession?.loading ? '正在读取目录配置…' : '';
-  $('new-permissions').textContent = permissionText(newSession?.config);
-  $('new-error').textContent = newSession?.error ? `目录配置读取失败：${newSession.error}。关闭后重试。` : '';
-  $('new-error').hidden = !newSession?.error;
+  if (state?.id === value.threadId && state !== target) await reloadModelSettings(value);
+  if (state === target) updateControls();
+  return result;
 }
 
-function changeNewModel() {
-  const model = $('new-model').value;
-  const metadata = status.models?.find(candidate => candidate.id === model);
-  const configuredEffort = newSession?.config?.reasoningEffort || '';
-  const effort = metadata?.supportedReasoningEfforts?.some(entry => entry.reasoningEffort === configuredEffort)
-    ? configuredEffort : metadata?.defaultReasoningEffort || metadata?.supportedReasoningEfforts?.[0]?.reasoningEffort || configuredEffort;
-  renderEffortOptions(model, effort);
-}
-
-function saveNewSettings(event) {
-  event.preventDefault();
-  if (busy || !sessionReady() || $('new-cwd').value !== newSession.cwd) return;
-  newSession.model = $('new-model').value;
-  newSession.effort = $('new-effort').value;
-  $('new-dialog').close();
-  updateControls();
-  $('prompt').focus();
+async function reloadModelSettings(value) {
+  const target = state, revision = target?.settingsRevision, generation = notifications?.generation();
+  const result = await api(`/api/threads/${encodeURIComponent(value.threadId)}`);
+  if (generation !== notifications?.generation()) throw new Error('连接已变化，请重新读取设置。');
+  if (target?.id === value.threadId && target.settingsRevision === revision) {
+    const thread = result.thread;
+    Object.assign(target.thread ||= { id: value.threadId }, { model: thread.model, reasoningEffort: thread.reasoningEffort,
+      ...(thread.collaborationMode ? { collaborationMode: thread.collaborationMode } : {}) });
+  }
+  if (state === target) updateControls();
 }
 
 async function createThread(cwd = selectedProject || defaultCwd, settings = sessionOverrides(), { carryDraft = false } = {}) {
@@ -1737,7 +1701,7 @@ async function send(event) {
   event.preventDefault();
   if (!$('file-reference-picker').hidden || !$('skill-mention-picker').hidden) return;
   if (busy || loading || !status.connected || !streamConnected || composing) return;
-  if (interruptions.has(selectedId) || goalControl?.pending(selectedId) || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
+  if (modelPicker?.pending(draftId()) || interruptions.has(selectedId) || goalControl?.pending(selectedId) || submissions?.pending(selectedId) || queueEditor?.pending(selectedId) || messageEditor?.pending(selectedId)) return;
   if (!state && !sessionReady()) return;
   const text = $('prompt').value.trim();
   const imageSnapshot = attachments?.snapshot();
@@ -1879,7 +1843,7 @@ function clearStopConfirmation() {
 function handleStopEscape(event) {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 || composing
     || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !document.hasFocus() || document.hidden) return false;
-  if (managementViewOpen() || document.querySelector('dialog[open], [role="menu"]:not([hidden]), #files-pane:not([hidden]), .queue-list.is-dragging')
+  if (managementViewOpen() || document.querySelector('dialog[open], [data-escape-boundary]:not([hidden]), [role="menu"]:not([hidden]), #files-pane:not([hidden]), .queue-list.is-dragging')
     || !$('file-reference-picker').hidden || !$('skill-mention-picker').hidden || $('requests').children.length
     || event.target?.closest?.('#terminal-panel, .message-edit-form, .queue-reorder-handle, [data-escape-boundary]')) {
     clearStopConfirmation(); updateControls(); return false;
@@ -2274,11 +2238,6 @@ $('check-stop').addEventListener('click', checkInterrupt);
 $('new-thread').addEventListener('click', () => selectProject(selectedProject || defaultCwd));
 $('open-skills').addEventListener('click', () => skillsPage?.open());
 $('open-plugins').addEventListener('click', () => pluginsPage?.open({ mode: 'browse' }));
-$('context').addEventListener('click', openNew);
-$('close-new').addEventListener('click', () => $('new-dialog').close());
-$('cancel-new').addEventListener('click', () => $('new-dialog').close());
-$('new-model').addEventListener('change', changeNewModel);
-$('new-form').addEventListener('submit', saveNewSettings);
 $('session-retry').addEventListener('click', () => { if (!selectedId && !busy) loadSessionConfig(); });
 $('add-project').addEventListener('click', openDirectoryPicker);
 $('directory-form').addEventListener('submit', event => { event.preventDefault(); browseDirectory($('directory-path').value.trim()); });
@@ -2396,6 +2355,17 @@ function updateThreadMetadata(thread) {
   renderThreads();
   if (thread.archived === false && previous?.archived) queueListRefresh();
 }
+
+modelPicker = createModelPicker({
+  $, save: saveModelSettings, reload: reloadModelSettings, onChange: updateControls,
+  onOpen: () => { clearStopConfirmation(); fileReferences?.close(); skillMentions?.close(); }, onError: showNotice,
+  context: () => ({ key: draftId(), threadId: selectedId, model: selectedId ? state?.thread?.model : newSession?.model,
+    effort: selectedId ? state?.thread?.reasoningEffort : newSession?.effort,
+    fullAccess: (selectedId ? state?.thread?.sandboxMode : newSession?.config?.sandboxMode) === 'danger-full-access',
+    models: status.models || [], connected: status.connected && streamConnected,
+    enabled: status.connected && streamConnected && !busy && !loading && !managementViewOpen()
+      && (selectedId ? status.threadModelSettingsSupported === true && !state?.thread?.archived : sessionReady()) }),
+});
 
 navigation = createNavigation({
   $, api, showNotice, selectThread, selectProject, updateThread: updateThreadMetadata,

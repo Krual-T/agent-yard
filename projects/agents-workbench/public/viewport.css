@@ -44,7 +44,8 @@ html,body { height:100%; overflow:hidden; overscroll-behavior:none }
   :root input:not([type="checkbox"]):not([type="radio"]),:root textarea,:root select { font-size:16px }
   :root #file-reference-query { font-size:16px }
   .composer-session-options #context { flex:1 1 68px; max-width:116px; min-height:40px }
-  .composer-session-options #context-name,.composer-session-options #model-name { min-width:0; max-width:70px }
+  .composer-session-options #context-name { min-width:0; max-width:70px }
+  .composer-session-options #model-name { min-width:0; max-width:none }
   .requests:not(:empty),.queue-panel { max-height:calc(var(--viewport-height,100dvh) * .25) }
   .terminal-panel { max-height:30% }
   .files-pane { padding-left:var(--safe-left) }

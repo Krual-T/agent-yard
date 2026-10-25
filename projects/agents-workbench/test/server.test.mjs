@@ -96,6 +96,136 @@ async function fixture(t, { offline = false, ...options } = {}) {
   };
 }
 
+function installModelSettings(h, { notify = true, model = 'fixture-next', efforts = ['low', 'high', 'ultra'] } = {}) {
+  h.app.connection.models.push({ id: model, displayName: 'Next model', defaultReasoningEffort: 'low',
+    supportedReasoningEfforts: efforts.map(reasoningEffort => ({ reasoningEffort })) });
+  h.fake.handlers.set('thread/settings/update', params => {
+    const thread = h.fake.threads.get(params.threadId);
+    thread.model = params.model; thread.reasoningEffort = params.effort;
+    const mode = h.fake.threadModes.get(thread.id);
+    if (mode) { mode.settings.model = params.model; mode.settings.reasoning_effort = params.effort; }
+    if (notify) h.fake.send({ method: 'thread/settings/updated', params: { threadId: thread.id,
+      threadSettings: { model: thread.model, effort: thread.reasoningEffort, approvalPolicy: 'never',
+        sandboxPolicy: { type: 'dangerFullAccess' }, collaborationMode: mode, serviceTier: null } } });
+    return {};
+  });
+}
+
+test('model changes preserve plan mode and permissions and apply to the next turn', async t => {
+  const h = await fixture(t), thread = await h.create();
+  installModelSettings(h);
+  h.fake.threadModes.set(thread.id, { mode: 'plan', settings: { model: thread.model, reasoning_effort: 'high', developer_instructions: 'PRIVATE_PLAN' } });
+  const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'high' } });
+  assert.equal(result.status, 200, JSON.stringify(result.value));
+  assert.equal(result.value.settings.model, 'fixture-next');
+  assert.equal(result.value.settings.reasoningEffort, 'high');
+  assert.equal(result.value.settings.collaborationMode, 'plan');
+  assert.equal(result.value.settings.sandboxMode, 'danger-full-access');
+  assert.equal(JSON.stringify(result.value).includes('PRIVATE_PLAN'), false);
+  assert.deepEqual(h.fake.calls('thread/settings/update').map(call => call.params), [{ threadId: thread.id, model: 'fixture-next', effort: 'high' }]);
+  assert.equal(h.fake.calls('turn/start').length, 0);
+  assert.equal(h.fake.calls('turn/settings/update').length, 0);
+  assert.equal(h.fake.calls('turn/interrupt').length, 0);
+  assert.equal(h.fake.calls('config/batchWrite').length, 0);
+  const next = await h.api(`/api/threads/${thread.id}/turns`, { method: 'POST', body: { text: 'next task', mode: 'plan' } });
+  assert.equal(next.status, 200);
+  assert.equal(h.fake.calls('turn/start')[0].params.collaborationMode.settings.model, 'fixture-next');
+  assert.equal(h.fake.calls('turn/start')[0].params.collaborationMode.settings.reasoning_effort, 'high');
+});
+
+test('running model selection does not interrupt or start a turn, and empty receipts work without a settings event', async t => {
+  const h = await fixture(t), thread = await h.create();
+  installModelSettings(h, { notify: false });
+  h.fake.threads.get(thread.id).status = { type: 'active', activeFlags: [] };
+  const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next' } });
+  assert.equal(result.status, 200);
+  assert.equal(result.value.settings.model, 'fixture-next');
+  assert.equal(result.value.settings.reasoningEffort, 'low');
+  assert.equal(h.fake.threads.get(thread.id).status.type, 'active');
+  for (const method of ['turn/start', 'turn/interrupt', 'turn/settings/update', 'thread/goal/set', 'config/batchWrite']) assert.equal(h.fake.calls(method).length, 0, method);
+});
+
+test('a newer native settings event wins over a late model write receipt', async t => {
+  const h = await fixture(t), thread = await h.create(), events = await h.events();
+  installModelSettings(h);
+  h.fake.handlers.set('thread/settings/update', params => {
+    h.fake.send({ method: 'thread/settings/updated', params: { threadId: params.threadId,
+      threadSettings: { model: 'external-model', effort: 'max', sandboxPolicy: { type: 'readOnly' }, approvalPolicy: 'on-request' } } });
+    return {};
+  });
+  const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'high' } });
+  await events.waitFor(event => event.method === 'thread/settings/updated');
+  assert.equal(result.value.settings.model, 'external-model');
+  assert.equal(result.value.settings.reasoningEffort, 'max');
+  assert.equal(events.events.filter(event => event.method === 'thread/settings/updated').length, 1);
+});
+
+test('model writes share the thread operation lock with sending and release it after failure', async t => {
+  const h = await fixture(t), thread = await h.create();
+  installModelSettings(h);
+  let release, entered;
+  const ready = new Promise(resolve => { entered = resolve; });
+  h.fake.handlers.set('thread/settings/update', () => new Promise(resolve => { release = resolve; entered(); }));
+  const pending = h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'low' } });
+  await ready;
+  for (const action of ['model', 'turns']) {
+    const next = await h.api(`/api/threads/${thread.id}/${action}`, { method: 'POST', body: action === 'model' ? { model: 'fixture-next', effort: 'high' } : { text: 'wait' } });
+    assert.equal(next.status, 409);
+  }
+  assert.equal(h.fake.calls('turn/start').length, 0);
+  release(null);
+  assert.equal((await pending).value.error.uncertain, true);
+  installModelSettings(h);
+  assert.equal((await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'high' } })).status, 200);
+});
+
+test('cold full-access Ultra changes require confirmation before the native settings write', async t => {
+  const h = await fixture(t), thread = await h.create();
+  installModelSettings(h);
+  const path = `/api/threads/${thread.id}/model`, body = { model: 'fixture-next', effort: 'ultra' };
+  const first = await h.api(path, { method: 'POST', body });
+  assert.equal(first.status, 200);
+  assert.equal(first.value.requiresConfirmation, 'ultraFullAccess');
+  assert.equal(first.value.settings.model, 'fixture-model');
+  assert.equal(h.fake.calls('thread/settings/update').length, 0);
+  const confirmed = await h.api(path, { method: 'POST', body: { ...body, confirmFullAccess: true } });
+  assert.equal(confirmed.value.settings.reasoningEffort, 'ultra');
+  assert.equal(confirmed.value.settings.sandboxMode, 'danger-full-access');
+  assert.equal(h.fake.calls('thread/settings/update').length, 1);
+  assert.equal((await h.api(path, { method: 'POST', body })).value.requiresConfirmation, undefined);
+});
+
+test('model validation and thread scope reject invalid choices without a settings write', async t => {
+  const h = await fixture(t), thread = await h.create();
+  installModelSettings(h);
+  for (const body of [null, [], {}, { model: 'missing' }, { model: 'fixture-next', effort: 'unsupported' },
+    { model: 'fixture-next', effort: null }, { model: 'fixture-next', confirmFullAccess: 1 },
+    { model: 'fixture-next', approvalPolicy: 'never' }]) {
+    assert.equal((await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body })).status, 400, JSON.stringify(body));
+  }
+  h.fake.archived.add(thread.id);
+  assert.equal((await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next' } })).status, 409);
+  h.fake.threads.set('child', fixtureThread('child', h.workspace, { source: { subAgent: { thread_spawn: { parent_thread_id: thread.id } } } }));
+  assert.equal((await h.api('/api/threads/child/model', { method: 'POST', body: { model: 'fixture-next' } })).status, 404);
+  assert.equal(h.fake.calls('thread/settings/update').length, 0);
+});
+
+test('a lost native model receipt can be reconciled by reading and never replays a write', async t => {
+  const h = await fixture(t, { rpcTimeout: 100 }), thread = await h.create();
+  installModelSettings(h, { notify: false });
+  h.fake.handlers.set('thread/settings/update', params => {
+    Object.assign(h.fake.threads.get(params.threadId), { model: params.model, reasoningEffort: params.effort });
+    return NO_REPLY;
+  });
+  const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'high' } });
+  assert.equal(result.status, 504);
+  assert.equal(result.value.error.uncertain, true);
+  const read = await h.api(`/api/threads/${thread.id}`);
+  assert.equal(read.value.thread.model, 'fixture-next');
+  assert.equal(read.value.thread.reasoningEffort, 'high');
+  assert.equal(h.fake.calls('thread/settings/update').length, 1);
+});
+
 function rawHttp(base, path, { method = 'GET', headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
     const request = httpRequest(base + path, { method, headers }, response => {
@@ -2544,6 +2674,21 @@ test('late turn-start receipts preserve newer native thread status in events and
       });
     }
   }
+});
+
+test('a pending model choice keeps the completion notification for the currently running turn', async t => {
+  const h = await completionFixture(t), turn = h.start();
+  installModelSettings(h);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  h.fake.handlers.set('thread/settings/update', async () => { await gate; return {}; });
+  const pending = h.api(`/api/threads/${h.thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'low' } });
+  await h.fake.waitForCall('thread/settings/update');
+  try {
+    h.finish(turn);
+    const completed = await h.stream.waitFor(event => event.method === 'workbench/turn-completed');
+    assert.equal(completed.params.turnId, turn.id);
+  } finally { release(); assert.equal((await pending).status, 200); }
 });
 
 test('completion notifications skip unresolved local operations and pending root requests without later replay', async t => {

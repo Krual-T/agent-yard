@@ -710,14 +710,6 @@ h1,h2,h3,p {
   overflow:hidden;
   text-overflow:ellipsis
 }
-.context-button #model-name {
-  border-left:1px solid #ddd;
-  padding-left:8px;
-  white-space:nowrap;
-  max-width:130px;
-  overflow:hidden;
-  text-overflow:ellipsis
-}
 .context-button>span:first-child {
   font-size:15px
 }
@@ -1081,10 +1073,6 @@ dialog::backdrop {
   }
   .context-button #context-name {
     max-width:120px
-  }
-  .context-button #model-name {
-    max-width:90px;
-    font-size:9px
   }
   .welcome h2 {
     font-size:23px

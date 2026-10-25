@@ -336,6 +336,7 @@ export async function createWorkbench({
   function status() {
     return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
       completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, appsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, steeredMessageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
+      threadModelSettingsSupported: true,
       models: connection.models, defaults: connection.defaults, account: connection.account,
       requirements: connection.requirements, error: lastStoreError || connection.lastError,
       pendingRequests: { revision: requestsRevision, requests: [...requests.values()].filter(request => supportedRequests.has(request.method)).map(request => ({
@@ -553,7 +554,7 @@ export async function createWorkbench({
       if (cursor) cursors.add(cursor);
     } while (cursor);
     const inTree = threadId => completionDescendant(threadId, id, candidate.members);
-    if (!current() || [...operations.values()].some(operation => inTree(operation.threadId)) ||
+    if (!current() || [...operations.values()].some(operation => operation.kind !== 'model' && inTree(operation.threadId)) ||
         [...requests.values()].some(request => inTree(request.params.threadId)) ||
         [...completionRequests.values()].some(inTree) || completionQuiet(lastAgentMessage, terminalStatus)) return;
     publish('workbench/turn-completed', { threadId: id, turnId: candidate.turnId, status: terminalStatus });
@@ -1031,11 +1032,11 @@ export async function createWorkbench({
     return resumed.get(id).promise;
   }
 
-  async function exclusive(id, action) {
+  async function exclusive(id, action, kind) {
     if (operations.has(id)) throw error('该会话正在提交操作，请等待回执。', 409);
     const threadId = id.startsWith('request:') ? requests.get(id.slice('request:'.length))?.params.threadId : id;
-    const operation = { threadId };
-    if (threadId) invalidateCompletion(threadId);
+    const operation = { threadId, kind };
+    if (threadId && kind !== 'model') invalidateCompletion(threadId);
     operations.set(id, operation);
     try { return await action(); } finally { if (operations.get(id) === operation) operations.delete(id); }
   }
@@ -1204,6 +1205,40 @@ export async function createWorkbench({
     return { modes: (result.data || []).filter(mode => mode.mode === 'plan' || mode.mode === 'default').map(mode => ({
       name: mode.name, mode: mode.mode, model: mode.model ?? null, reasoningEffort: mode.reasoning_effort ?? null,
     })) };
+  }
+
+  async function updateModelSettings(id, body) {
+    ready();
+    const model = connection.models.find(model => model.id === body.model);
+    if (!model) throw error('当前实例未列出该模型。');
+    const effort = body.effort === undefined ? model.defaultReasoningEffort ?? model.supportedReasoningEfforts[0]?.reasoningEffort ?? null : body.effort;
+    if (effort !== null && !model.supportedReasoningEfforts.some(entry => entry.reasoningEffort === effort)
+        || effort === null && model.supportedReasoningEfforts.length) throw error('该模型未列出此推理强度。');
+    return exclusive(id, async () => {
+      const socket = connection.socket;
+      const thread = await writableThread(id);
+      submissionConnection(socket);
+      await resume(id);
+      submissionConnection(socket);
+      const previous = settings.get(id);
+      const current = { ...threadSettings(thread), ...previous };
+      if (effort === 'ultra' && current.reasoningEffort !== 'ultra' && current.sandboxMode === 'danger-full-access' && !body.confirmFullAccess) {
+        return { requiresConfirmation: 'ultraFullAccess', settings: current };
+      }
+      const receipt = await connection.request('thread/settings/update', { threadId: id, model: model.id, effort }, { mutating: true });
+      submissionConnection(socket);
+      if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) {
+        throw new RpcError('模型设置结果待确认，请重新读取会话后核对。', { uncertain: true });
+      }
+      // Native replies are empty. A settings notification received while the
+      // write was in flight is authoritative, including changes from other clients.
+      if (settings.get(id) === previous) {
+        const updated = { ...current, model: model.id, reasoningEffort: effort };
+        settings.set(id, updated);
+        publish('thread/settings/updated', { threadId: id, settings: updated });
+      }
+      return { settings: settings.get(id) };
+    }, 'model');
   }
 
   async function turnMode(id, mode, thread) {
@@ -2329,6 +2364,13 @@ export async function createWorkbench({
           config: { ...appTools.config, ...(body.effort != null ? { model_reasoning_effort: body.effort } : {}) },
           ...(body.model ? { model: body.model } : {}) }, { mutating: true });
         return json(201, await registerThread(result, { appToolsAvailable: true }));
+      }
+      const modelMatch = /^\/api\/threads\/([^/]+)\/model$/.exec(path);
+      if (modelMatch && method === 'POST') {
+        const body = actionBody(await readJson(request), ['model', 'effort', 'confirmFullAccess']);
+        if (typeof body.model !== 'string' || !body.model) throw error('请选择模型。');
+        if (body.confirmFullAccess !== undefined && typeof body.confirmFullAccess !== 'boolean') throw error('模型确认参数无效。');
+        return json(200, await updateModelSettings(modelMatch[1], body));
       }
       const readStateMatch = /^\/api\/threads\/([^/]+)\/read-state$/.exec(path);
       if (readStateMatch && method === 'POST') {
