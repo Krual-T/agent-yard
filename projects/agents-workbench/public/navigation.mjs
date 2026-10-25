@@ -458,6 +458,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     const anchor = menuAnchor;
     if ($('conversation-menu').matches(':popover-open')) $('conversation-menu').hidePopover();
     $('conversation-menu').hidden = true;
+    if (anchor?.className === 'message-more') anchor.setAttribute('aria-expanded', 'false');
     menuAnchor = null;
     if (restoreFocus && anchor?.isConnected) anchor.focus();
   }
@@ -504,13 +505,25 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
     showMenu(menu, anchor);
   }
 
-  function showMenu(menu, anchor) {
+  function openTurnMenu(thread, turnId, anchor) {
+    if (!thread || !forkThread) return;
+    closeActivityOptions(); closeMenu(); menuAnchor = anchor;
+    const menu = $('conversation-menu'); document.body.append(menu);
+    const button = node('button', 'conversation-menu-item');
+    button.type = 'button'; button.setAttribute('role', 'menuitem');
+    button.append(icon('compose'), node('span', '', '从这里分叉对话'));
+    button.addEventListener('click', () => { closeMenu(); forkThread(thread, turnId); });
+    menu.replaceChildren(button); anchor.setAttribute('aria-expanded', 'true');
+    showMenu(menu, anchor, true);
+  }
+
+  function showMenu(menu, anchor, above = false) {
     menu.hidden = false;
     menu.showPopover();
     const bounds = anchor.getBoundingClientRect();
     const width = menu.offsetWidth, height = menu.offsetHeight;
     menu.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, bounds.right - width))}px`;
-    menu.style.top = `${Math.max(8, Math.min(innerHeight - height - 8, bounds.bottom + 5))}px`;
+    menu.style.top = `${Math.max(8, Math.min(innerHeight - height - 8, above ? bounds.top - height - 5 : bounds.bottom + 5))}px`;
     menu.querySelector('button')?.focus();
   }
 
@@ -878,7 +891,7 @@ export function createNavigation({ $, api, context, selectThread, selectProject,
   applyPreferences();
 
   return {
-    renderThreads, refreshSidebar, sortKey, closeMenu, closeActivityOptions, openSearch, openSettings, openRename, openArchive, copyLink, togglePin, syncActivityContext, restartActivityScan,
+    renderThreads, refreshSidebar, sortKey, closeMenu, closeActivityOptions, openTurnMenu, openSearch, openSettings, openRename, openArchive, copyLink, togglePin, syncActivityContext, restartActivityScan,
     notificationPreferences, renderNotificationSettings, followUpQueueMode,
     setFollowUpQueueMode(value) { preferences.followUpQueueMode = value === 'steer' ? 'steer' : 'queue'; savePreferences(); },
     resetReadStateCursors() {

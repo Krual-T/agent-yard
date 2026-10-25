@@ -992,7 +992,15 @@ function makeItemView(item, turnId) {
       header.append(node('div', 'message-label', '计划'), actions.element);
       element.append(header, content);
     } else element.append(content, actions.element);
-    return { element, type: item.type, content, actions, codeActions: [], revision: -1 };
+    let more;
+    if (item.type === 'agentMessage') {
+      more = node('button', 'message-more', '⋯'); more.type = 'button'; more.hidden = true;
+      more.setAttribute('aria-label', '更多回答操作'); more.setAttribute('aria-haspopup', 'menu');
+      more.setAttribute('aria-expanded', 'false'); more.title = '更多操作';
+      more.addEventListener('click', () => navigation?.openTurnMenu(state?.thread, turnId, more));
+      actions.element.append(more);
+    }
+    return { element, type: item.type, content, actions, more, codeActions: [], revision: -1 };
   }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
@@ -1026,7 +1034,7 @@ function renderTurn(turn, view) {
   const presentation = turnPresentation(turn, blocked);
   const reasoningCurrent = presentation.reasoningId;
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
-  const itemIds = turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS);
+  const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])];
   const visible = new Set(itemIds);
   for (const [id, itemView] of view.items) {
     if (!visible.has(id)) { itemView.element.remove(); view.items.delete(id); }
@@ -1051,6 +1059,10 @@ function renderTurn(turn, view) {
     }
     itemView.element.classList.toggle('is-answer', itemId === presentation.assistant?.id);
     itemView.actions?.update(item.type === 'agentMessage' && !presentation.copyIds.has(itemId) ? null : messageCopyText(item, turn.status));
+    if (itemView.more) {
+      itemView.more.hidden = itemId !== presentation.assistant?.id || !presentation.copyIds.has(itemId);
+      itemView.actions.element.hidden = !itemView.actions.hasText && itemView.more.hidden;
+    }
     if (item.type === 'userMessage') messageEditor?.updateItem(itemView, item, turn.id, state?.id);
     if (itemView.revision === item.revision && itemView.turnStatus === turn.status
       && (item.type !== 'reasoning' || itemView.wasRunning === (item.id === reasoningCurrent && !item._complete))) continue;
@@ -1087,7 +1099,6 @@ function renderTurn(turn, view) {
   renderTurnLayout(turn, view, presentation, visible);
   view.result.textContent = turn.status === 'interrupted' ? '已停止，可以继续发消息。' : turn.status === 'failed' ? `执行失败${turn.error?.message ? `：${turn.error.message}` : ''}` : turn.error?.message || '';
   view.result.classList.toggle('error', turn.status === 'failed' || Boolean(turn.error));
-  if (view.actions) view.actions.hidden = isRunning(turn.status);
   view.revision = turn.revision;
   view.blocked = blocked;
 }
@@ -1158,7 +1169,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
   view.thinking.hidden = !presentation.showThinking;
   placeTurnNodes(view.element, [view.itemHistory, view.itemLatestButton, ...nodes(presentation.users), element,
     ...nodes(presentation.plans), ...nodes(presentation.assistant ? [presentation.assistant] : []),
-    ...nodes(presentation.post), view.thinking, view.result, ...(view.actions ? [view.actions] : [])]);
+    ...nodes(presentation.post), view.thinking, view.result]);
 }
 
 function render() {
@@ -1185,11 +1196,8 @@ function render() {
       itemHistory.append(itemHistorySpinner, itemHistoryNote, itemHistoryRetry);
       const itemLatestButton = node('button', 'text-button item-history', '查看本轮最新活动 ↓');
       itemLatestButton.type = 'button';
-      const actions = node('div', 'turn-actions');
-      const fork = node('button', 'turn-fork', '从这里分叉'); fork.type = 'button';
-      fork.addEventListener('click', () => sessionActions?.fork(state?.thread, id)); actions.append(fork);
-      element.append(itemHistory, itemLatestButton, result, actions);
-      view = { element, result, actions, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
+      element.append(itemHistory, itemLatestButton, result);
+      view = { element, result, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
         itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1 };
       itemHistoryRetry.addEventListener('click', () => { historyAutoBlocked = false; loadEarlierItems(id, view); });
       itemLatestButton.addEventListener('click', () => {
@@ -2598,7 +2606,7 @@ permissionPicker = createPermissionPicker({
 navigation = createNavigation({
   $, api, showNotice, selectThread, selectProject, updateThread: updateThreadMetadata,
   actionHistory: () => actionHistory,
-  forkThread: thread => sessionActions?.fork(thread),
+  forkThread: (thread, turnId) => sessionActions?.fork(thread, turnId),
   openCommands: mode => commandMenu?.open(mode),
   context: () => ({ status, streamConnected, state, threads, projects, defaultCwd, selectedId, selectedProject, selectionVersion, threadLists, loadThreadList, updateControls, notifications, readStateController,
     managementOpen: managementViewOpen() }),

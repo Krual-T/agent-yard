@@ -32,7 +32,7 @@ class Element {
   querySelector(tag) { return this.find(child => child.tag === tag); }
   find(predicate) { return this.children.find(predicate) || this.children.map(child => child.find(predicate)).find(Boolean); }
   all(predicate) { return this.children.flatMap(child => [...(predicate(child) ? [child] : []), ...child.all(predicate)]); }
-  getBoundingClientRect() { return { right: 240, bottom: 100 }; }
+  getBoundingClientRect() { return { top: 72, right: 240, bottom: 100 }; }
   closest() { return null; }
   focus() {}
 }
@@ -59,6 +59,21 @@ function harness() {
   vm.createContext(c); vm.runInContext(code, c);
   return { c, current, $, calls, notices, selections };
 }
+
+test('answer overflow uses the existing menu and passes its exact turn to the fork flow', () => {
+  const h = harness(), forks = [], anchor = new Element('button'); anchor.className = 'message-more';
+  const thread = { id: 'chat', cwd: '/A' };
+  h.c.forkThread = (...args) => forks.push(args);
+  h.c.openTurnMenu(thread, 'chosen-turn', anchor);
+  const menu = h.$('conversation-menu'), fork = menu.querySelector('button');
+  assert.equal(menu.hidden, false); assert.equal(menu.style.top, '27px');
+  assert.equal(anchor.attributes.get('aria-expanded'), 'true');
+  assert.equal(forks.length, 0);
+  fork.listeners.get('click')();
+  assert.equal(forks[0][0], thread); assert.equal(forks[0][1], 'chosen-turn');
+  assert.equal(menu.hidden, true); assert.equal(anchor.attributes.get('aria-expanded'), 'false');
+  assert.equal(h.calls.length, 0, 'opening a menu delegates to the established fork flow without writing');
+});
 
 test('project pinning moves a whole group once, preserves conversations, and keeps the active selection', () => {
   const h = harness();

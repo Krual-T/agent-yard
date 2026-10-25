@@ -2,11 +2,12 @@
 .message-user-content { max-width:100%; padding:12px 17px; border-radius:16px; background:var(--surface-muted); white-space:pre-wrap }
 .message-actions { display:flex; align-items:center; gap:2px; margin-top:6px; opacity:0; pointer-events:none; line-height:1 }
 .message.user>.message-actions { justify-content:flex-end; margin-top:4px }
-.message:hover>.message-actions,.message:focus-within>.message-actions,.message-actions.is-copied { opacity:1; pointer-events:auto }
-.message-copy { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:6px; border-radius:6px; color:var(--muted) }
+.message:hover>.message-actions,.message:focus-within>.message-actions,.message-actions.is-copied,.message-actions:has([aria-expanded="true"]) { opacity:1; pointer-events:auto }
+.message-copy,.message-more { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:6px; border-radius:6px; color:var(--muted) }
+.message-more { font-size:20px }
 .message-copy svg { display:block; width:16px; height:16px }
-.message-copy:hover { background:var(--hover); color:var(--text) }
-.message-copy:focus-visible { outline:2px solid var(--text); outline-offset:2px }
+.message-copy:hover,.message-more:hover { background:var(--hover); color:var(--text) }
+.message-copy:focus-visible,.message-more:focus-visible { outline:2px solid var(--text); outline-offset:2px }
 .message-actions.is-copied .message-copy { color:var(--text) }
 .message-actions.is-copied .message-copy:disabled { opacity:1; cursor:default }
 .message.user.is-editing { width:min(680px,100%); max-width:100%; align-items:stretch }
@@ -34,5 +35,6 @@
   .message-user-content { padding:10px 14px }
   .message-edit-input { font-size:16px }
   .message-edit { width:44px; height:44px }
+  .message.agent>.message-actions>.message-copy,.message-more { width:44px; height:44px }
   .message-edit-actions .button { min-height:44px }
 }

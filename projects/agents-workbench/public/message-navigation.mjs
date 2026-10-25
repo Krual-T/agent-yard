@@ -355,7 +355,8 @@ export function createMessageNavigation({ scroll, content, mount = scroll.parent
   function findTarget(item) {
     if (!item.itemId) return null;
     for (const candidate of content.querySelectorAll('[data-item-id]')) {
-      if (candidate.dataset.itemId === item.itemId && candidate.closest('[data-turn-id]')?.dataset.turnId === item.turnId) return candidate;
+      if (candidate.dataset.itemId === item.itemId && candidate.closest('[data-turn-id]')?.dataset.turnId === item.turnId
+        && !candidate.closest('[hidden]')) return candidate;
     }
     return null;
   }
@@ -363,6 +364,7 @@ export function createMessageNavigation({ scroll, content, mount = scroll.parent
   function targetMap() {
     const result = new Map();
     for (const node of content.querySelectorAll('[data-item-id]')) {
+      if (node.closest('[hidden]')) continue;
       const turnId = node.closest('[data-turn-id]')?.dataset.turnId; if (!turnId) continue;
       if (!result.has(turnId)) result.set(turnId, new Map());
       result.get(turnId).set(node.dataset.itemId, node);
@@ -425,7 +427,7 @@ export function createMessageNavigation({ scroll, content, mount = scroll.parent
       let item = original, target = findTarget(item), revealed = false;
       if (!target) {
         if (!onReveal || !scope.connected) return false;
-        if (!hasLocator(item)) {
+        if (!item.isLoaded && !hasLocator(item)) {
           await loadIndex(true);
           if (!current(token) || version !== revealVersion || !enabled()) return false;
           item = resolveItem(original);

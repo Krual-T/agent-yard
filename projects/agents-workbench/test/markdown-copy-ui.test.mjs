@@ -259,6 +259,7 @@ test('a normal turn separates working messages and grouped tools from the final 
   assert.equal(view.activity.body.hidden, true, 'final answer starts outside the collapsed working history');
   assert.equal(answer.element.parentElement, view.element);
   assert.equal(answer.actions.element.hidden, true);
+  assert.equal(answer.more.hidden, true);
   assert.equal(answer.element.querySelectorAll('.message-label').length, 0, 'the native transcript has no repeated Codex role heading');
   h.event('item/completed', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '最终回答' } });
   h.context.renderTurn(turn, view);
@@ -268,6 +269,11 @@ test('a normal turn separates working messages and grouped tools from the final 
   h.context.renderTurn(turn, view);
   assert.equal(turn.items.get('answer').revision, revision);
   assert.equal(answer.actions.element.hidden, false);
+  assert.equal(answer.more.hidden, false);
+  const menus = []; h.context.navigation = { openTurnMenu: (...args) => menus.push(args) };
+  answer.more.listeners.get('click')();
+  assert.equal(menus[0][1], 'turn'); assert.equal(menus[0][2], answer.more);
+  assert.equal(view.items.get('progress').more.hidden, true);
   assert.equal(view.items.get('progress').actions.element.hidden, true);
   await h.click(answer.actions); assert.deepEqual(h.writes, ['最终回答']);
   view.activity.toggle.listeners.get('click')();
@@ -320,6 +326,20 @@ test('copy selection uses the full turn when viewing an earlier page and history
   assert.equal(view.activity.body.hidden, false, 'reading an earlier item window keeps it visible');
   assert.equal(view.itemHistory.hidden, true, 'the oldest local window has no earlier-item boundary');
   assert.equal(view.itemLatestButton.hidden, false);
+});
+
+test('folding a long tool history keeps its loaded opening user message next to the final response', t => {
+  const h = harness(t), view = h.turnView();
+  mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status: 'completed', items: [
+    { id: 'opening', type: 'userMessage', content: [{ type: 'text', text: '检查长对话' }] },
+    ...Array.from({ length: 95 }, (_, index) => ({ id: `tool-${index}`, type: 'commandExecution', command: '检查文件', status: 'completed' })),
+    { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '检查完成' },
+  ] }] });
+  h.context.renderTurn(h.context.state.turns.get('turn'), view);
+  assert.equal(view.activity.body.hidden, true);
+  assert.equal(view.items.get('opening').element.parentElement, view.element);
+  assert.equal(view.items.get('answer').element.parentElement, view.element);
+  assert.equal(view.items.size, 61, 'opening context is retained alongside the bounded 60-item activity window');
 });
 
 test('pending tools stay visible beside an early final response, and waiting for input suppresses generic thinking', t => {
