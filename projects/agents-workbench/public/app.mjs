@@ -27,7 +27,8 @@ import { createCodeHighlight } from './code-highlighting.mjs';
 import { codeLanguage } from './code-languages.mjs';
 import { StreamingText } from './streaming-text.mjs';
 import { createTextFade } from './text-fade.mjs';
-import { createUserMessageText } from './user-message.mjs';
+import { createUserMessageText } from '../src/UserMessage.tsx';
+import { createMessageEditorForm } from '../src/MessageEditor.tsx';
 import { createUserMarkdown, userMessageHtml } from './user-markdown.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
@@ -2761,7 +2762,7 @@ submissions = createSubmissions({
   },
 });
 messageEditor = createMessageEditor({
-  $, api, showNotice,
+  $, api, showNotice, createForm: createMessageEditorForm, holdViewport: holdConversationViewport,
   shouldSend: (event, text) => navigation.shouldSend(event, text),
   context: () => ({ threadId: selectedId, state, connected: status.connected && streamConnected,
     supported: status.messageEditingSupported === true, steeredSupported: status.steeredMessageEditingSupported === true,

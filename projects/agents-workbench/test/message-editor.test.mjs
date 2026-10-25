@@ -1,53 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { loadReactModule } from './load-react.mjs';
 import { createMessageEditor } from '../public/message-editor.mjs';
 import { createThreadState, mergeSnapshot } from '../public/state.mjs';
 
+const dom = new JSDOM('<!doctype html><html><body></body></html>');
+Object.defineProperties(globalThis, {
+  window: { configurable: true, value: dom.window },
+  document: { configurable: true, value: dom.window.document },
+});
+const { createMessageEditorForm } = await loadReactModule(new URL('../src/MessageEditor.tsx', import.meta.url));
+const { flushSync } = await import('react-dom');
+dom.window.HTMLElement.prototype.fire = function(type, options = {}) {
+  const Event = type === 'keydown' ? dom.window.KeyboardEvent : type.startsWith('composition') ? dom.window.CompositionEvent : dom.window.Event;
+  const event = new Event(type, { bubbles: true, cancelable: true, ...options });
+  if (options.preventDefault) {
+    const prevent = event.preventDefault.bind(event);
+    event.preventDefault = () => { options.preventDefault(); prevent(); };
+  }
+  if (options.defaultPrevented) event.preventDefault();
+  flushSync(() => this.dispatchEvent(event));
+};
+
 const settle = () => new Promise(resolve => setImmediate(resolve));
 function deferred() { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; }
-function harness(t, storage = new Map()) {
-  class Element {
-    constructor(tag) { this.tag = tag; this.children = []; this.listeners = new Map(); this.classList = { toggle() {} }; this.attributes = {}; }
-    get isConnected() { return this.connected || Boolean(this.parentElement?.isConnected); }
-    append(...children) { this.appendCount = (this.appendCount || 0) + 1; for (const child of children) { child.remove(); this.children.push(child); child.parentElement = this; } }
-    replaceChildren(...children) { for (const child of this.children) child.parentElement = null; this.children = []; this.append(...children); }
-    remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(item => item !== this); this.parentElement = null; }
-    setAttribute(key, value) { this.attributes[key] = value; }
-    addEventListener(key, fn) { this.listeners.set(key, fn); }
-    focus() { this.focused = true; }
-    fire(key, event = {}) { return this.listeners.get(key)?.({ preventDefault() {}, ...event }); }
-  }
-  const document = globalThis.document; globalThis.document = { createElement: tag => new Element(tag) };
-  t.after(() => { if (document === undefined) delete globalThis.document; else globalThis.document = document; });
+function harness(t, storage = new Map(), initialContext = {}) {
   const state = createThreadState('thread'), item = { id: 'item', type: 'userMessage', content: [{ type: 'text', text: 'original' }] };
   mergeSnapshot(state, { thread: { status: { type: 'idle' } }, turns: [{ id: 'turn', status: 'completed', items: [item] }] });
-  const current = { threadId: 'thread', state, supported: true, steeredSupported: true, connected: true, generation: 1 };
-  const recovery = new Element('div'); recovery.connected = true;
-  const article = new Element('article'); article.connected = true;
-  const actions = new Element('div'); article.append(actions);
-  const view = { element: article, actions: { element: actions, hasText: true } }, calls = [], notices = [], histories = [];
+  const current = { threadId: 'thread', state, supported: true, steeredSupported: true, connected: true, generation: 1, ...initialContext };
+  const recovery = document.createElement('div'), article = document.createElement('article'), actions = document.createElement('div');
+  article.append(actions); document.body.append(article, recovery);
+  const view = { element: article, actions: { element: actions, hasText: true } }, calls = [], notices = [], histories = [], holds = [];
   let sendRule = event => event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
   let respond = async (path, options) => ({ clientUserMessageId: options?.body?.clientUserMessageId || calls.find(call => call.options?.body)?.options.body.clientUserMessageId,
     status: 'accepted', sentTurnId: 'new-turn', historyReverted: true });
+  let submission;
   const editor = createMessageEditor({ $: () => recovery, context: () => current,
+    holdViewport: () => holds.push(current.threadId),
+    createForm: (text, actions) => createMessageEditorForm(text, { ...actions, onSubmit: () => { submission = actions.onSubmit(); } }),
     shouldSend: (event, text) => sendRule(event, text),
     storage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     api: async (path, options) => { calls.push({ path, options }); return respond(path, options); },
     onHistoryChanged: id => { histories.push(id); }, showNotice: text => notices.push(text) });
   const sync = () => { editor.updateItem(view, item, 'turn', 'thread'); editor.syncContext(); };
   sync();
-  const form = () => article.children.find(item => item.tag === 'form') || recovery.children.find(item => item.tag === 'form');
-  const edit = text => { const input = form().children[0]; input.value = text; input.fire('input'); };
-  return { editor, current, article, view, calls, notices, histories, storage, recovery, sync, form, edit,
-    begin() { view.editButton.fire('click'); }, submit: () => form().fire('submit'), respond: fn => { respond = fn; },
+  const form = () => article.querySelector('form') || recovery.querySelector('form');
+  const edit = text => { const input = form().children[0]; Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set.call(input, text); input.fire('input'); };
+  t.after(() => { editor.dispose(); article.remove(); recovery.remove(); });
+  return { editor, current, article, view, calls, notices, histories, holds, storage, recovery, sync, form, edit,
+    begin() { view.editButton.click(); }, submit: () => { form().fire('submit'); return submission; }, respond: fn => { respond = fn; },
     sendRule: fn => { sendRule = fn; } };
 }
 
 test('editing is inline, cancellation preserves conversation content, and IME Enter never sends', t => {
   const h = harness(t); h.begin();
-  assert.equal(h.form().parentElement, h.article); assert.equal(h.form().children[0].value, 'original');
-  const appendCount = h.article.appendCount; h.sync(); h.sync();
-  assert.equal(h.article.appendCount, appendCount, 'unchanged renders preserve the focused editor DOM');
+  assert.equal(h.form().parentElement.parentElement, h.article); assert.equal(h.form().children[0].value, 'original');
+  const originalForm = h.form(), originalInput = h.form().children[0]; h.sync(); h.sync();
+  assert.equal(h.form(), originalForm); assert.equal(h.form().children[0], originalInput, 'unchanged renders preserve the focused editor DOM');
   h.edit('new text'); h.form().children[0].fire('keydown', { key: 'Enter', isComposing: true });
   assert.equal(h.calls.length, 0);
   h.form().children[0].fire('keydown', { key: 'Escape' });
@@ -140,4 +150,29 @@ test('a stale read result from an earlier connection cannot release the pending 
   const checking = h.editor.reconcile('thread'); h.current.generation++;
   response.resolve({ clientUserMessageId: h.calls[0].options.body.clientUserMessageId, status: 'accepted', sentTurnId: 'sent', historyReverted: true });
   await checking; assert.equal(h.editor.pending('thread'), true);
+});
+
+test('a restored editor waits for history loading before revealing itself and suspends bottom-follow', t => {
+  const frames = [];
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame');
+  Object.defineProperty(globalThis, 'requestAnimationFrame', { configurable: true, value: callback => { frames.push(callback); return frames.length; } });
+  t.after(() => { if (descriptor) Object.defineProperty(globalThis, 'requestAnimationFrame', descriptor); else delete globalThis.requestAnimationFrame; });
+  const storage = new Map([['agents:message-edits', JSON.stringify([{ threadId: 'thread', turnId: 'turn', itemId: 'item', text: '恢复的中文草稿', phase: 'editing' }])]]);
+  const h = harness(t, storage, { loading: true }), form = h.form(), reveals = [];
+  h.article.className = 'conversation-scroll';
+  Object.defineProperty(h.article, 'clientHeight', { value: 220 });
+  Object.defineProperty(form, 'offsetHeight', { value: 120 });
+  form.getClientRects = () => [{ top: -600, bottom: -480 }];
+  form.getBoundingClientRect = () => ({ top: -600, bottom: -480 });
+  h.article.getBoundingClientRect = () => ({ top: 60, bottom: 280 });
+  form.scrollIntoView = options => reveals.push(options);
+  frames.splice(0).forEach(callback => callback());
+  assert.deepEqual(reveals, []); assert.deepEqual(h.holds, []);
+  h.current.loading = false; h.sync();
+  frames.splice(0).forEach(callback => callback());
+  assert.deepEqual(reveals, [{ block: 'nearest', inline: 'nearest' }]); assert.deepEqual(h.holds, ['thread']);
+  assert.equal(h.form(), form); assert.equal(form.querySelector('textarea').value, '恢复的中文草稿');
+  h.sync(); frames.splice(0).forEach(callback => callback());
+  assert.equal(reveals.length, 1, 'ordinary context updates do not pull the reader back to the editor');
+  assert.deepEqual(h.calls, []);
 });
