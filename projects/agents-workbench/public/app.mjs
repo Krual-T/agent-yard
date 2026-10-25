@@ -1136,7 +1136,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
   for (const unit of presentation.units) {
     const items = unit.items.filter(item => visible.has(item.id));
     if (!items.length) continue;
-    const label = unit.kind === 'tools' ? toolGroupLabel(items, isRunning(turn.status)) : null;
+    const label = unit.kind === 'tools' ? toolGroupLabel(unit.items, isRunning(turn.status)) : null;
     if (!label) { activityNodes.push(...nodes(items)); continue; }
     activeGroups.add(unit.key);
     let group = view.toolGroups.get(unit.key);

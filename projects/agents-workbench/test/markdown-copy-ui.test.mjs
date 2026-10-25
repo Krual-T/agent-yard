@@ -340,6 +340,7 @@ test('folding a long tool history keeps its loaded opening user message next to 
   assert.equal(view.items.get('opening').element.parentElement, view.element);
   assert.equal(view.items.get('answer').element.parentElement, view.element);
   assert.equal(view.items.size, 61, 'opening context is retained alongside the bounded 60-item activity window');
+  assert.equal(view.toolGroups.get('tool-0').summary.textContent, '已执行 95 个命令', 'the summary counts the known group while its details use a bounded window');
 });
 
 test('pending tools stay visible beside an early final response, and waiting for input suppresses generic thinking', t => {
