@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { createThreadState, activeTurn, canResumeTurn, isRunning, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
 import { createSubmissions } from '../public/submissions.mjs';
 import { createComposerHistory } from '../public/composer-history.mjs';
-import { effortLabel } from '../public/model-picker.mjs';
+import { effortLabel, requiresUltraConfirmation } from '../public/model-picker.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -78,7 +78,7 @@ function harness() {
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null,
-    permissionPicker: null,
+    permissionPicker: null, requiresUltraConfirmation,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     interruptions: new Map(), stopConfirmation: null, stopConfirmationTimer: null,
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
@@ -770,6 +770,48 @@ test('new draft permission choices stay local until creation and preserve model 
   await h.context.selectProject('/B');
   await assert.rejects(h.context.savePermissionSettings({ threadId: null, session, choice: { id: 'full-access' } }), /新对话已变化/);
   assert.equal(h.context.newSession.permissionSelection, undefined);
+});
+
+test('new draft Ultra confirmation is read-only, then stores the restricted mode with model and effort until first send', async () => {
+  const h = harness(); await h.context.selectProject('/A'); h.edit('keep draft');
+  h.context.status.threadPermissionsSupported = true;
+  const choice = { id: 'ask', label: '请求审批', allowed: true, permissionProfileId: ':workspace', sandboxMode: 'workspace-write', approvalPolicy: 'on-request', approvalsReviewer: 'user' };
+  h.context.respond = async () => ({ restrictedChoice: choice, choices: [choice] });
+  const value = { key: h.context.draftId(), session: h.context.newSession, model: 'configured', effort: 'ultra' };
+  const first = await h.context.saveModelSettings(value);
+  assert.equal(first.requiresConfirmation, 'ultraFullAccess'); assert.equal(h.context.newSession.effort, 'xhigh');
+  assert.equal(h.calls.filter(call => call.body).length, 0);
+  await h.context.saveModelSettings({ ...value, permissionSelection: 'ask' });
+  assert.equal(h.context.newSession.effort, 'ultra'); assert.equal(h.context.effectivePermissions().sandboxMode, 'workspace-write');
+  assert.deepEqual({ ...h.context.sessionOverrides() }, { effort: 'ultra', permissionSelection: 'ask' });
+  assert.equal(h.$('prompt').value, 'keep draft'); assert.equal(h.calls.filter(call => call.body).length, 0);
+});
+
+test('a late draft Ultra preparation cannot change another project and changed restrictions preserve the original draft', async () => {
+  const h = harness(); await h.context.selectProject('/A'); h.context.status.threadPermissionsSupported = true;
+  const slow = deferred(); h.context.respond = path => path.startsWith('/api/permissions?') ? slow.promise : config();
+  const value = { key: h.context.draftId(), session: h.context.newSession, model: 'configured', effort: 'ultra' };
+  const pending = h.context.saveModelSettings(value), rejected = assert.rejects(pending, /新对话已变化/);
+  await h.context.selectProject('/B'); h.edit('B draft'); slow.resolve({ restrictedChoice: null }); await rejected;
+  assert.equal(h.context.newSession.effort, 'xhigh'); assert.equal(h.$('prompt').value, 'B draft');
+  h.context.respond = async () => ({ choices: [{ id: 'ask', allowed: false }] });
+  await assert.rejects(h.context.saveModelSettings({ key: h.context.draftId(), session: h.context.newSession,
+    model: 'catalog-default', effort: 'ultra', permissionSelection: 'ask' }), /受限权限已变化/);
+  assert.equal(h.context.newSession.model, 'configured'); assert.equal(h.context.newSession.effort, 'xhigh');
+});
+
+test('joint model saves transmit only the selected permission and reconcile model plus actual native permissions', async () => {
+  const h = harness(); await h.context.selectThread('A'); h.context.status.threadPermissionsSupported = true;
+  h.context.state.thread = { id: 'A', model: 'configured', sandboxMode: 'danger-full-access', collaborationMode: 'plan' }; h.edit('keep draft');
+  h.context.respond = async path => ({ settings: { model: 'catalog-default', reasoningEffort: 'ultra', sandboxMode: 'workspace-write', permissionProfileId: ':workspace' }, choices: [] });
+  const value = { key: 'A', threadId: 'A', model: 'catalog-default', effort: 'ultra', permissionSelection: 'ask' };
+  await h.context.saveModelSettings(value);
+  assert.deepEqual({ ...h.calls.at(-1).body }, { model: 'catalog-default', effort: 'ultra', permissionSelection: 'ask' });
+  h.context.respond = async () => ({ settings: { model: 'external', reasoningEffort: 'high', sandboxMode: 'read-only', permissionProfileId: ':read-only' } });
+  await h.context.reloadModelSettings(value);
+  assert.equal(h.calls.at(-1).path, '/api/threads/A/permissions?refresh=1');
+  assert.equal(h.context.state.thread.model, 'external'); assert.equal(h.context.state.thread.sandboxMode, 'read-only');
+  assert.equal(h.context.state.thread.collaborationMode, 'plan'); assert.equal(h.$('prompt').value, 'keep draft');
 });
 
 test('pending permissions block sending in their own conversation and preserve other drafts', async () => {

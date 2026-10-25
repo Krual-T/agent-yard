@@ -22,7 +22,7 @@ import { readTaskGoal, readGoalObjective, describeGoalObjective, mutateTaskGoal,
 import { createPastedText, readPastedText, resolvePastedTexts } from './lib/pasted-text.mjs';
 import { createQueueRemovals } from './lib/queue-removals.mjs';
 import { readApps } from './lib/apps.mjs';
-import { publicPermissions, permissionStart } from './lib/permissions.mjs';
+import { publicPermissions, permissionStart, nonFullAccessChoice } from './lib/permissions.mjs';
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(appRoot, 'public');
@@ -1229,17 +1229,31 @@ export async function createWorkbench({
       submissionConnection(socket);
       const previous = settings.get(id);
       const current = { ...threadSettings(thread), ...previous };
-      if (effort === 'ultra' && current.reasoningEffort !== 'ultra' && current.sandboxMode === 'danger-full-access' && !body.confirmFullAccess) {
-        return { requiresConfirmation: 'ultraFullAccess', settings: current };
+      let permission;
+      if (body.permissionSelection !== undefined) {
+        const selected = await selectedPermission(thread.cwd, body.permissionSelection, { ...current, model: model.id });
+        if (effort !== 'ultra' || !['ask', 'guardian'].includes(selected.choice.id) || selected.choice.fullAccess || body.confirmFullAccess) {
+          throw error('请选择可用的受限权限继续使用 Ultra。');
+        }
+        permission = selected.choice;
+      } else if (effort === 'ultra' && current.reasoningEffort !== 'ultra' && current.sandboxMode === 'danger-full-access'
+        && (!current.permissionProfileId || current.permissionProfileId.startsWith(':')) && !body.confirmFullAccess) {
+        const choices = await permissionChoices(thread.cwd, { ...current, model: model.id });
+        const fallback = nonFullAccessChoice(choices);
+        return { requiresConfirmation: 'ultraFullAccess', settings: current,
+          restrictedChoice: fallback ? publicPermissions([fallback])[0] : null };
       }
-      const receipt = await connection.request('thread/settings/update', { threadId: id, model: model.id, effort }, { mutating: true });
       submissionConnection(socket);
+      const receipt = await connection.request('thread/settings/update', { threadId: id, model: model.id, effort,
+        ...permission?.native }, { mutating: true });
+      if (!connection.connected || connection.socket !== socket) throw new RpcError('连接已变化，请重新读取模型和权限设置。', { uncertain: true });
       if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) {
         throw new RpcError('模型设置结果待确认，请重新读取会话后核对。', { uncertain: true });
       }
       // Native replies are empty. A settings notification received while the
       // write was in flight is authoritative, including changes from other clients.
-      if (settings.get(id) === previous) {
+      if (permission) await readPermissionWrite(id, socket, previous);
+      else if (settings.get(id) === previous) {
         const updated = { ...current, model: model.id, reasoningEffort: effort };
         settings.set(id, updated);
         publish('thread/settings/updated', { threadId: id, settings: updated });
@@ -1260,6 +1274,21 @@ export async function createWorkbench({
     return { choice, choices };
   }
 
+  async function readPermissionWrite(id, socket, previous) {
+    if (settings.get(id) !== previous) return;
+    try {
+      const result = await connection.request('thread/resume', { threadId: id, excludeTurns: true });
+      submissionConnection(socket);
+      if (settings.get(id) === previous) {
+        const updated = threadSettings(result);
+        if (!updated.model || !updated.sandboxMode) throw error('模型和权限设置读取不完整。', 502);
+        settings.set(id, updated); publish('thread/settings/updated', { threadId: id, settings: updated });
+      }
+    } catch (cause) {
+      throw new RpcError('设置已提交，重新读取模型和权限失败：' + cause.message, { uncertain: true });
+    }
+  }
+
   async function readPermissions(id, refresh = false) {
     ready();
     return exclusive(id, async () => {
@@ -1269,7 +1298,11 @@ export async function createWorkbench({
         const previous = settings.get(id);
         const result = await connection.request('thread/resume', { threadId: id, excludeTurns: true });
         submissionConnection(socket);
-        if (settings.get(id) === previous) settings.set(id, threadSettings(result));
+        if (settings.get(id) === previous) {
+          const updated = threadSettings(result);
+          if (!updated.model || !updated.sandboxMode) throw error('模型和权限设置读取不完整，请重试。', 502);
+          settings.set(id, updated);
+        }
       } else if (!settings.get(id)?.sandboxMode) await resume(id);
       submissionConnection(socket);
       const current = { ...threadSettings(thread), ...settings.get(id) };
@@ -1302,16 +1335,7 @@ export async function createWorkbench({
       if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) throw new RpcError('权限设置结果待确认，请重新读取设置后核对。', { uncertain: true });
       // A profile can change more than its identifier. Use the complete native
       // settings receipt when the notification was unavailable.
-      if (settings.get(id) === previous) {
-        const result = await connection.request('thread/resume', { threadId: id, excludeTurns: true }).catch(cause => {
-          throw new RpcError('权限已提交，重新读取设置失败：' + cause.message, { uncertain: true });
-        });
-        submissionConnection(socket);
-        if (settings.get(id) === previous) {
-          const updated = threadSettings(result);
-          settings.set(id, updated); publish('thread/settings/updated', { threadId: id, settings: updated });
-        }
-      }
+      await readPermissionWrite(id, socket, previous);
       return { settings: settings.get(id), choices: publicPermissions(choices) };
     }, 'permissions');
   }
@@ -2296,7 +2320,8 @@ export async function createWorkbench({
         const canonical = await directoryPath(url.searchParams.get('cwd') || workspace);
         const model = url.searchParams.get('model');
         if (model && !connection.models.some(candidate => candidate.id === model)) throw error('当前实例未列出该模型。');
-        return json(200, { choices: publicPermissions(await permissionChoices(canonical, { model })) });
+        const choices = await permissionChoices(canonical, { model }), fallback = nonFullAccessChoice(choices);
+        return json(200, { choices: publicPermissions(choices), restrictedChoice: fallback ? publicPermissions([fallback])[0] : null });
       }
       if (path === '/api/collaboration-modes' && method === 'GET') return json(200, await collaborationModes());
       if (path === '/api/events' && method === 'GET') {
@@ -2464,9 +2489,10 @@ export async function createWorkbench({
       }
       const modelMatch = /^\/api\/threads\/([^/]+)\/model$/.exec(path);
       if (modelMatch && method === 'POST') {
-        const body = actionBody(await readJson(request), ['model', 'effort', 'confirmFullAccess']);
+        const body = actionBody(await readJson(request), ['model', 'effort', 'confirmFullAccess', 'permissionSelection']);
         if (typeof body.model !== 'string' || !body.model) throw error('请选择模型。');
         if (body.confirmFullAccess !== undefined && typeof body.confirmFullAccess !== 'boolean') throw error('模型确认参数无效。');
+        if (body.permissionSelection !== undefined && (typeof body.permissionSelection !== 'string' || !body.permissionSelection)) throw error('权限参数无效。');
         return json(200, await updateModelSettings(modelMatch[1], body));
       }
       const permissionsMatch = /^\/api\/threads\/([^/]+)\/permissions$/.exec(path);

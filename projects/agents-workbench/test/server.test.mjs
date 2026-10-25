@@ -187,12 +187,91 @@ test('cold full-access Ultra changes require confirmation before the native sett
   assert.equal(first.status, 200);
   assert.equal(first.value.requiresConfirmation, 'ultraFullAccess');
   assert.equal(first.value.settings.model, 'fixture-model');
+  assert.equal(first.value.restrictedChoice.id, 'ask');
+  assert.equal(JSON.stringify(first.value).includes('native'), false);
   assert.equal(h.fake.calls('thread/settings/update').length, 0);
   const confirmed = await h.api(path, { method: 'POST', body: { ...body, confirmFullAccess: true } });
   assert.equal(confirmed.value.settings.reasoningEffort, 'ultra');
   assert.equal(confirmed.value.settings.sandboxMode, 'danger-full-access');
   assert.equal(h.fake.calls('thread/settings/update').length, 1);
   assert.equal((await h.api(path, { method: 'POST', body })).value.requiresConfirmation, undefined);
+});
+
+function installJointModelSettings(h, { notify = true, loseReceipt = false } = {}) {
+  installModelSettings(h);
+  h.fake.handlers.set('thread/settings/update', params => {
+    const thread = h.fake.threads.get(params.threadId);
+    thread.model = params.model; thread.reasoningEffort = params.effort;
+    const mode = h.fake.threadModes.get(thread.id);
+    if (mode) { mode.settings.model = params.model; mode.settings.reasoning_effort = params.effort; }
+    h.fake.changePermissions(thread.id, params, notify);
+    return loseReceipt ? NO_REPLY : {};
+  });
+}
+
+test('Ultra restricted continuation writes model, effort and exact permissions together and retains plan mode', async t => {
+  for (const notify of [true, false]) {
+    const h = await fixture(t), thread = await h.create();
+    installJointModelSettings(h, { notify });
+    h.fake.threadModes.set(thread.id, { mode: 'plan', settings: { model: thread.model, reasoning_effort: 'high', developer_instructions: 'PRIVATE_PLAN' } });
+    const preview = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra' } });
+    const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST',
+      body: { model: 'fixture-next', effort: 'ultra', permissionSelection: 'ask' } });
+    assert.equal(result.status, 200, JSON.stringify(result.value));
+    assert.equal(result.value.settings.model, 'fixture-next'); assert.equal(result.value.settings.reasoningEffort, 'ultra');
+    assert.equal(result.value.settings.sandboxMode, 'workspace-write'); assert.equal(result.value.settings.collaborationMode, 'plan');
+    assert.equal(result.value.settings.permissionProfileId, ':workspace');
+    assert.deepEqual(h.fake.calls('thread/settings/update').map(call => call.params), [{ threadId: thread.id,
+      model: 'fixture-next', effort: 'ultra', permissions: ':workspace', approvalPolicy: preview.value.restrictedChoice.approvalPolicy, approvalsReviewer: 'user' }]);
+    for (const method of ['turn/start', 'turn/interrupt', 'config/batchWrite']) assert.equal(h.fake.calls(method).length, 0, method);
+    assert.equal(JSON.stringify(result.value).includes('PRIVATE_PLAN'), false);
+  }
+});
+
+test('Ultra has no restricted continuation when only full access or unknown custom profiles are allowed', async t => {
+  const h = await fixture(t), thread = await h.create(); installJointModelSettings(h);
+  h.fake.handlers.set('permissionProfile/list', () => ({ data: [':danger-full-access', 'team'].map(id => ({ id, allowed: true })), nextCursor: null }));
+  const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra' } });
+  assert.equal(result.value.requiresConfirmation, 'ultraFullAccess'); assert.equal(result.value.restrictedChoice, null);
+  assert.equal(h.fake.calls('thread/settings/update').length, 0);
+});
+
+test('Ultra revalidates the target model restrictions and rejects broad, custom or unrelated permission changes', async t => {
+  const h = await fixture(t), thread = await h.create(); installJointModelSettings(h);
+  const path = `/api/threads/${thread.id}/model`;
+  await h.api(path, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra' } });
+  h.fake.handlers.set('configRequirements/read', () => ({ requirements: { allowedSandboxModes: ['danger-full-access'] } }));
+  assert.equal((await h.api(path, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra', permissionSelection: 'ask' } })).status, 409);
+  h.fake.handlers.delete('configRequirements/read');
+  for (const body of [{ permissionSelection: 'full-access' }, { permissionSelection: 'config' }, { permissionSelection: 'profile:team' },
+    { permissionSelection: 1 }, { permissionSelection: 'ask', confirmFullAccess: true }, { permissionSelection: 'ask', effort: 'high' }]) {
+    assert.ok((await h.api(path, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra', ...body } })).status >= 400);
+  }
+  assert.equal(h.fake.calls('thread/settings/update').length, 0);
+  h.fake.handlers.set('configRequirements/read', () => ({ requirements: { autoReview: { requiredOnModels: ['fixture-next'] } } }));
+  const confirmation = await h.api(path, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra' } });
+  assert.equal(confirmation.value.restrictedChoice.id, 'guardian');
+  const accepted = await h.api(path, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra', permissionSelection: 'guardian' } });
+  assert.equal(accepted.status, 200); assert.equal(accepted.value.settings.approvalsReviewer, 'auto_review');
+});
+
+test('a custom full-access profile skips the built-in Ultra warning', async t => {
+  const h = await fixture(t), thread = fixtureThread('cold-custom', h.workspace); installModelSettings(h);
+  h.fake.threads.set(thread.id, thread);
+  h.fake.threadPermissions.set(thread.id, { sandbox: { type: 'dangerFullAccess' }, activePermissionProfile: { id: 'custom-full', extends: null } });
+  const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra' } });
+  assert.equal(result.value.requiresConfirmation, undefined); assert.equal(h.fake.calls('thread/settings/update').length, 1);
+});
+
+test('lost joint Ultra receipts are read back with actual permissions without replaying the write', async t => {
+  const h = await fixture(t, { rpcTimeout: 100 }), thread = await h.create(); installJointModelSettings(h, { notify: false, loseReceipt: true });
+  const result = await h.api(`/api/threads/${thread.id}/model`, { method: 'POST', body: { model: 'fixture-next', effort: 'ultra', permissionSelection: 'ask' } });
+  assert.equal(result.value.error.uncertain, true);
+  const read = await h.api(`/api/threads/${thread.id}/permissions?refresh=1`);
+  assert.equal(read.value.settings.reasoningEffort, 'ultra'); assert.equal(read.value.settings.sandboxMode, 'workspace-write');
+  assert.equal(h.fake.calls('thread/settings/update').length, 1);
+  h.fake.handlers.set('thread/resume', () => ({ thread: h.fake.threads.get(thread.id) }));
+  assert.equal((await h.api(`/api/threads/${thread.id}/permissions?refresh=1`)).status, 502);
 });
 
 test('model validation and thread scope reject invalid choices without a settings write', async t => {

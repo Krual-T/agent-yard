@@ -71,6 +71,10 @@ export function publicPermissions(choices) {
   }));
 }
 
+export function nonFullAccessChoice(choices) {
+  return ['guardian', 'ask'].map(id => choices.find(choice => choice.id === id && choice.allowed && !choice.fullAccess)).find(Boolean) || null;
+}
+
 export function permissionStart(choice) {
   const { sandboxPolicy, ...native } = choice.native;
   return sandboxPolicy ? { ...native, sandbox: ({ readOnly: 'read-only', workspaceWrite: 'workspace-write', dangerFullAccess: 'danger-full-access' })[sandboxPolicy.type] } : native;

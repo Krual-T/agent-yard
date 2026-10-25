@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；补齐会话权限菜单与额外授权，完善手机操作和失败核对
+description: 持续对齐 Codex App；Ultra受限继续已验证，接下来优先完善消息主流程与iPhone体验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -185,6 +185,12 @@ sources:
 本批1,503项全量测试与桌面、390×844、320×380 Chromium实操通过，25次DOM观察、页面error为空，浅深色与短屏截图已查看。未知核对和限制变化后的拒绝均无重复原生写；真实ephemeral协议实验0模型回合、0真实用户会话变更，隔离资源已回收。原版静态、受控VM和真实协议证据分别保留，host/cwd权限偏好、Statsig自动审查启用策略、Ultra受限继续及刷新后未知权限恢复继续补齐。Safari真机、主屏幕和实际软键盘仍待验收，见[权限选择与额外授权](../../projects/agents-workbench/PARITY.md#权限选择与额外授权)。
 
 代码以adbd9807提交、e9a350d1普通合入本地main，正式Node更新为PID321304。首次预检因daemon短暂子进程中止，原服务保持；子进程退出后重新确认无业务占用，再复用restart.lock更新。原环境、固定数据与三个登记文件保持，daemon PID109775和桌面PID2998生命周期未变。HTTP和HTTPS首页及四个前端资源共10个响应200，MIME与no-store正确、逐字节等于main；两入口连接正常、八个模型可用、权限能力启用。工作树继续保留用于后续对齐，未推送。
+
+第五十五批补齐Ultra确认的受限继续，取消保留设置和草稿，没有可用受限模式时禁用继续；已有对话联合保存模型、力度和权限，保留计划模式及当前回合，新草稿首次发送才创建。原生自定义profile及已Ultra沿用原版免重复确认规则。未知结果读取实际模型与权限核对，不完整回执保留待确认。
+
+1,518项全量测试及桌面、390×844、320×380 Chromium实操通过，13次DOM观察、页面error为空、三张截图已查看；手机按钮至少44px，无横向溢出。独立ephemeral联合设置实验0模型回合、0真实用户对话修改，临时资源已回收。初轮既有40ms队列fixture测试失败，单项及最终全量复查通过，现场日志保留。来源与限制见[Ultra与受限权限继续](../../projects/agents-workbench/PARITY.md#ultra-与受限权限继续)，本批后端待合入并更新。
+
+2026-10-25，本人要求每次压缩后检查是否陷入功能细节，持续优先主要目标。当前将下一轮工作调回消息主流程与iPhone连续操作，权限偏好、自动审查策略和装饰细节后置；主要需求以[PARITY.md](../../projects/agents-workbench/PARITY.md)为准。Safari真机、主屏幕和实际软键盘仍待验收。
 
 下文的首页排序、首版人数和机器范围、调度及验收规则是 Jarvis 的建议，尚未逐项确认。2026-10-23 的三台示例 worker 用于展示执行中、空闲和等待回答，不代表已决定首版部署数量。
 

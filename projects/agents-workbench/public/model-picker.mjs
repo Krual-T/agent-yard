@@ -7,6 +7,11 @@ export function effortLabel(effort) {
   return ({ none: '无推理', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '超高', max: 'Max', ultra: 'Ultra' })[effort] || effort || '模型默认';
 }
 
+export function requiresUltraConfirmation(settings, currentEffort, effort) {
+  return effort === 'ultra' && currentEffort !== 'ultra' && settings?.sandboxMode === 'danger-full-access'
+    && (!settings.permissionProfileId || settings.permissionProfileId.startsWith(':'));
+}
+
 export function createModelPicker({ $, context, save, reload, onChange, onOpen, onError }) {
   const picker = $('model-picker'), trigger = $('model-trigger'), slider = $('model-effort');
   const pending = new Map();
@@ -32,7 +37,7 @@ export function createModelPicker({ $, context, save, reload, onChange, onOpen, 
   function close({ focus = false } = {}) {
     const wasCurrent = current();
     owner = null; error = '';
-    if (confirmation) { confirmation.resolve(false); confirmation = null; $('model-ultra-dialog').close(); }
+    if (confirmation) { confirmation.resolve(null); confirmation = null; $('model-ultra-dialog').close(); }
     picker.hidePopover?.(); picker.hidden = true; trigger.setAttribute('aria-expanded', 'false');
     if (focus && wasCurrent && !trigger.disabled) trigger.focus({ preventScroll: true });
   }
@@ -82,26 +87,34 @@ export function createModelPicker({ $, context, save, reload, onChange, onOpen, 
     place();
   }
 
-  function confirmUltra(model, effort, required = false) {
-    const value = context();
-    if (!required && (!value.fullAccess || effort !== 'ultra' || value.effort === 'ultra')) return Promise.resolve(true);
-    return new Promise(resolve => { confirmation = { resolve, key: value.key, model, effort }; $('model-picker-close').focus({ preventScroll: true }); $('model-ultra-dialog').showModal(); });
+  function confirmUltra(restrictedChoice) {
+    $('model-ultra-restricted').disabled = !restrictedChoice;
+    $('model-ultra-description').textContent = restrictedChoice
+      ? `Codex 会使用更长时间思考，并可直接运行命令、访问网络和修改电脑上的文件。你可以切换为“${restrictedChoice.label}”后继续，或保留完全访问。`
+      : 'Codex 会使用更长时间思考，并可直接运行命令、访问网络和修改电脑上的文件。当前没有可用的受限权限模式。';
+    return new Promise(resolve => {
+      confirmation = { resolve, key: owner, restrictedChoice };
+      $('model-picker-close').focus({ preventScroll: true }); $('model-ultra-dialog').showModal();
+      (restrictedChoice ? $('model-ultra-restricted') : $('model-ultra-cancel')).focus({ preventScroll: true });
+    });
   }
 
   async function change(model, effort) {
     const value = context(), key = owner;
     if (!current() || !value.enabled || pending.has(key) || model === value.model && effort === value.effort) return;
-    if (!await confirmUltra(model, effort) || owner !== key || !current() || !context().enabled || pending.has(key)) return;
     const fromList = view === 'models';
     const operation = { phase: 'sending' }; pending.set(key, operation); error = ''; view = 'simple';
     render(); picker.scrollTop = 0; onChange();
     if (fromList) $('model-picker-close').focus({ preventScroll: true });
     try {
-      const result = await save({ ...value, model, effort, confirmFullAccess: value.fullAccess && effort === 'ultra' });
+      const result = await save({ ...value, model, effort });
       if (result?.requiresConfirmation === 'ultraFullAccess' && current() && owner === key) {
         operation.phase = 'confirming'; render();
-        if (await confirmUltra(model, effort, true) && current() && owner === key && context().enabled) {
-          operation.phase = 'sending'; render(); await save({ ...context(), model, effort, confirmFullAccess: true });
+        const selection = await confirmUltra(result.restrictedChoice);
+        if (selection && current() && owner === key && context().enabled) {
+          operation.phase = 'sending'; render();
+          const confirmed = await save({ ...context(), model, effort, ...selection });
+          if (confirmed?.requiresConfirmation) throw new Error('权限已变化，请重新选择模型或思考力度。');
         }
       }
       pending.delete(key);
@@ -159,7 +172,7 @@ export function createModelPicker({ $, context, save, reload, onChange, onOpen, 
     }
   });
   picker.addEventListener('keydown', event => {
-    if (event.isComposing || event.keyCode === 229) return;
+    if (confirmation || event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close({ focus: true }); }
     else if (event.key === 'Tab') close({ focus: true });
     else if (view === 'models' && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
@@ -171,9 +184,15 @@ export function createModelPicker({ $, context, save, reload, onChange, onOpen, 
   $('model-ultra-cancel').addEventListener('click', () => $('model-ultra-dialog').close());
   $('model-ultra-confirm').addEventListener('click', () => {
     const target = confirmation; confirmation = null; $('model-ultra-dialog').close();
-    target?.resolve(target.key === context().key);
+    target?.resolve(target.key === context().key && current() ? { confirmFullAccess: true } : null);
   });
-  $('model-ultra-dialog').addEventListener('close', () => { if (confirmation) { confirmation.resolve(false); confirmation = null; } });
+  $('model-ultra-restricted').addEventListener('click', () => {
+    const target = confirmation;
+    if (!target?.restrictedChoice) return;
+    confirmation = null; $('model-ultra-dialog').close();
+    target.resolve(target.key === context().key && current() ? { permissionSelection: target.restrictedChoice.id } : null);
+  });
+  $('model-ultra-dialog').addEventListener('close', () => { if (confirmation) { confirmation.resolve(null); confirmation = null; } });
   window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
   window.visualViewport?.addEventListener('resize', place); window.visualViewport?.addEventListener('scroll', place);
   return { close, pending: key => pending.has(key), refresh() { if (owner !== null && (!current() || !context().connected)) close(); else render(); } };

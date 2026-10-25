@@ -18,11 +18,16 @@
 .model-picker-error { margin: 8px 10px; font-size: 12px; color: #b5483b; overflow-wrap: anywhere; }
 [data-theme="dark"] .model-picker-error { color: #f1aaa1; }
 .model-picker .text-button { margin: 0 10px 6px; }
-.model-ultra-dialog { max-width: min(420px, calc(100vw - 32px)); }
+.model-ultra-dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
 .model-ultra-dialog p { font-size: 13px; line-height: 1.7; color: var(--muted); }
+.model-ultra-dialog .dialog-heading { justify-content: space-between; gap: 12px; }
+.model-ultra-dialog .dialog-heading h2 { min-width: 0; }
+.model-ultra-dialog .dialog-actions .button { flex: 1; }
 @media (max-width: 760px), (pointer: coarse) {
   .model-trigger { min-height: 44px; max-width: 160px; }
   .model-picker .icon-button { width: 44px; min-width: 44px; height: 44px; flex-shrink: 0; }
   .model-choice, .model-option { min-height: 44px; }
   .model-effort-section input { min-height: 44px; }
+  .model-ultra-dialog .button { min-height: 44px; }
+  .model-ultra-dialog .icon-button { min-width: 44px; height: 44px; flex-shrink: 0; }
 }
