@@ -15,7 +15,7 @@ export function agentDisplayName(path) {
   return text ? text[0].toUpperCase() + text.slice(1) : null;
 }
 
-export function agentNames(items) {
+export function agentNames(items, hydrated = new Map()) {
   const names = new Map();
   for (const item of items) {
     if (item.type === 'subAgentActivity') {
@@ -24,7 +24,7 @@ export function agentNames(items) {
     }
   }
   // Hydrated native identity takes precedence over activity-path fallbacks.
-  for (const item of items) {
+  for (const item of [...items, { receiverThreads: [...hydrated].map(([threadId, thread]) => ({ threadId, thread })) }]) {
     for (const receiver of item.receiverThreads || []) {
       const thread = receiver.thread;
       const source = thread?.source?.subAgent?.thread_spawn;
@@ -75,17 +75,25 @@ export function agentActionPresentation(item, turnStatus, names = new Map()) {
   return { label: `${verb} ${ids.length || 1} 个 Agent`, rows, running: status === 'inProgress' && isRunning(turnStatus) };
 }
 
-export function createAgentActivity(type, { holdViewport = () => {} } = {}) {
+export function createAgentActivity(type, { holdViewport = () => {}, openAgent, canOpenAgent = () => false } = {}) {
   const element = node(type === 'subAgentActivity' ? 'div' : 'details', type === 'subAgentActivity' ? 'subagent-activity' : 'agent-action');
   const icon = node('span', 'agent-activity-icon'); icon.setAttribute('aria-hidden', 'true');
   if (type === 'subAgentActivity') {
     const label = node('span', 'subagent-activity-label'); element.append(icon, label);
-    return { element, update(item) {
-      const name = agentDisplayName(item.agentPath);
+    const button = node('button', 'subagent-open'); button.type = 'button';
+    let target;
+    button.addEventListener('click', () => openAgent?.(target.id, target.name, button));
+    return { element, update(item, turnStatus, names) {
+      const name = names?.get(item.agentThreadId)?.name || agentDisplayName(item.agentPath);
+      target = { id: item.agentThreadId, name };
       label.textContent = item.kind === 'interacted' ? name ? `已向 ${name} 发送消息` : '已向父 Agent 发送消息'
         : `${name || 'Agent'}${{ started: ' 开始工作', completed: ' 已完成', interrupted: ' 已停止' }[item.kind] || ' 已更新'}`;
       element.title = label.textContent;
       element.dataset.kind = item.kind;
+      if (item.kind !== 'interacted' && canOpenAgent(item.agentThreadId)) {
+        button.setAttribute('aria-label', `查看 ${name || 'Agent'} 的对话`);
+        if (button.parentElement !== element) { button.append(icon, label); element.replaceChildren(button); }
+      } else if (label.parentElement !== element) element.replaceChildren(icon, label);
     } };
   }
   const summary = node('summary', 'agent-action-summary'), body = node('div', 'agent-action-body');
@@ -95,6 +103,9 @@ export function createAgentActivity(type, { holdViewport = () => {} } = {}) {
   let rows = new Map();
   function makeRow(model) {
     const row = node('div', 'agent-action-row'), text = node('span', 'agent-action-text'); row.append(text);
+    const before = node('span', ''), link = node('button', 'agent-name-link'), after = node('span', '');
+    link.type = 'button'; text.append(before, link, after);
+    link.addEventListener('click', () => openAgent?.(model.key, link.textContent, link));
     const prompt = node('button', 'agent-action-prompt'); prompt.type = 'button';
     prompt.setAttribute('aria-expanded', 'false'); prompt.setAttribute('aria-label', '展开 Agent 指令');
     prompt.addEventListener('click', () => {
@@ -104,7 +115,7 @@ export function createAgentActivity(type, { holdViewport = () => {} } = {}) {
       prompt.setAttribute('aria-label', expanded ? '收起 Agent 指令' : '展开 Agent 指令');
       row.classList.toggle('is-expanded', expanded);
     });
-    return { element: row, text, prompt, model };
+    return { element: row, text, before, link, after, prompt, model };
   }
   return { element, update(item, turnStatus, names, blocked = false) {
     const model = agentActionPresentation(item, turnStatus, names);
@@ -117,7 +128,13 @@ export function createAgentActivity(type, { holdViewport = () => {} } = {}) {
         view.prompt.setAttribute('aria-expanded', 'false'); view.prompt.setAttribute('aria-label', '展开 Agent 指令');
         view.element.classList.toggle('is-expanded', false);
       }
-      view.text.textContent = row.text;
+      const identity = names?.get(row.key), clickable = identity && canOpenAgent(row.key);
+      const start = clickable ? row.text.indexOf(identity.name) : -1;
+      view.before.textContent = start < 0 ? row.text : row.text.slice(0, start);
+      view.link.hidden = start < 0;
+      view.link.textContent = start < 0 ? '' : identity.name;
+      view.link.setAttribute('aria-label', `查看 ${identity?.name || 'Agent'} 的对话`);
+      view.after.textContent = start < 0 ? '' : row.text.slice(start + identity.name.length);
       view.prompt.textContent = row.prompt; view.prompt.title = row.prompt;
       if (row.prompt && view.prompt.parentElement !== view.element) view.element.append(view.prompt);
       if (!row.prompt) view.prompt.remove();

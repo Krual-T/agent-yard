@@ -74,7 +74,7 @@ function harness() {
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, skillMentions: null, pluginsPage: null, syncReadStateContext() {},
-    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, historyTimer: null, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null, modelPicker: null, effortLabel,
+    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, historyTimer: null, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null, agentPreview: null, modelPicker: null, effortLabel,
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],

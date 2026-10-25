@@ -17,6 +17,7 @@ import { createMcpResult } from './tool-results.mjs';
 import { createFileChanges, fileChanges } from './file-changes.mjs';
 import { createCommandActivity } from './command-activity.mjs';
 import { createAgentActivity, agentNames } from './agent-activity.mjs';
+import { createAgentPreview } from './agent-preview.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -108,6 +109,8 @@ let queueEditor = null;
 let goalControl = null;
 let modelPicker = null;
 let permissionPicker = null;
+let agentPreview = null;
+let agentIdentityRevision = 0;
 // Keep the live tail authoritative while a separate, continuous history window
 // is displayed. A distant turn must never be prepended across an unread gap.
 let historyView = null;
@@ -915,7 +918,8 @@ function thinkingHeading(items) {
   return '思考中';
 }
 
-function makeItemView(item, turnId) {
+function makeItemView(item, turnId, context) {
+  const holdViewport = context?.holdViewport || holdConversationViewport;
   if (item.type === 'userMessage') {
     const element = node('article', 'message user');
     const content = node('div', 'message-user-content');
@@ -936,7 +940,7 @@ function makeItemView(item, turnId) {
       element.append(header, content);
     } else element.append(content, actions.element);
     let more;
-    if (item.type === 'agentMessage') {
+    if (item.type === 'agentMessage' && !context?.readOnly) {
       more = node('button', 'message-more', '⋯'); more.type = 'button'; more.hidden = true;
       more.setAttribute('aria-label', '更多回答操作'); more.setAttribute('aria-haspopup', 'menu');
       more.setAttribute('aria-expanded', 'false'); more.title = '更多操作';
@@ -953,18 +957,19 @@ function makeItemView(item, turnId) {
     return { element, type: item.type, title: status.label, highlight: status.highlight };
   }
   if (item.type === 'fileChange') {
-    const patch = createFileChanges({ openFile: (path, options) => fileBrowser.openFile(path, options), showNotice, holdViewport: holdConversationViewport });
+    const patch = createFileChanges({ openFile: (path, options) => fileBrowser.openFile(path, options), showNotice, holdViewport });
     patch.element.dataset.itemId = item.id;
     return { element: patch.element, type: item.type, patch };
   }
   if (item.type === 'commandExecution') {
     const command = createCommandActivity({ openFile: path => fileBrowser.openFile(path), showNotice,
-      fullOutput: () => showFullOutput(turnId, item.id), holdViewport: holdConversationViewport });
+      fullOutput: () => showFullOutput(turnId, item.id, context?.loadOutput), holdViewport });
     command.element.dataset.itemId = item.id;
     return { element: command.element, type: item.type, command, revision: -1 };
   }
   if (item.type === 'collabAgentToolCall' || item.type === 'subAgentActivity') {
-    const agent = createAgentActivity(item.type, { holdViewport: holdConversationViewport });
+    const agent = createAgentActivity(item.type, { holdViewport,
+      canOpenAgent: id => agentPreview?.canOpen(id), openAgent: (id, name, trigger) => agentPreview?.open(id, name, trigger) });
     agent.element.dataset.itemId = item.id;
     return { element: agent.element, type: item.type, agent, revision: -1 };
   }
@@ -978,7 +983,7 @@ function makeItemView(item, turnId) {
   element.append(summary, content);
   const view = { element, type: item.type, title, badge, content, revision: -1, contentRevision: -1 };
   element.addEventListener('toggle', () => {
-    const turn = conversationState()?.turns.get(turnId), current = turn?.items.get(item.id);
+    const turn = (context?.owner || conversationState())?.turns.get(turnId), current = turn?.items.get(item.id);
     if (element.open && current && (view.contentRevision !== current.revision || view.contentTurnStatus !== turn.status)) {
       renderActivityContent(view, current, turnId, turn.status);
       view.contentRevision = current.revision;
@@ -989,19 +994,21 @@ function makeItemView(item, turnId) {
 }
 
 function renderTurn(turn, view) {
+  const owner = view.context?.owner || state;
   for (const itemView of view.items.values()) {
     const item = turn.items.get(itemView.element.dataset.itemId);
     if (item?.type === 'userMessage') {
       itemView.actions.update(messageCopyText(item, turn.status));
-      messageEditor?.updateItem(itemView, item, turn.id, state?.id);
+      if (!view.context?.readOnly) messageEditor?.updateItem(itemView, item, turn.id, owner?.id);
     }
   }
-  const blocked = Boolean(state?.requests.size || state?.thread?.status?.activeFlags?.some(flag => ['waitingOnApproval', 'waitingOnUserInput'].includes(flag)));
-  const fileApprovals = new Set([...state.requests.values()].filter(request => request.method === 'item/fileChange/requestApproval').map(request => request.params.itemId));
+  const blocked = Boolean(owner?.requests.size || owner?.thread?.status?.activeFlags?.some(flag => ['waitingOnApproval', 'waitingOnUserInput'].includes(flag)));
+  const fileApprovals = new Set([...owner.requests.values()].filter(request => request.method === 'item/fileChange/requestApproval').map(request => request.params.itemId));
   const sameApprovals = view.fileApprovals?.size === fileApprovals.size && [...fileApprovals].every(id => view.fileApprovals.has(id));
-  if (view.revision === turn.revision && view.blocked === blocked && sameApprovals) return;
+  if (view.revision === turn.revision && view.blocked === blocked && sameApprovals && view.agentIdentityRevision === agentIdentityRevision) return;
   const presentation = turnPresentation(turn, blocked);
-  const agents = agentNames(presentation.activity);
+  agentPreview?.hydrate(turn.id, presentation.activity);
+  const agents = agentNames(presentation.activity, agentPreview?.identities);
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
   const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])]
     .filter(id => {
@@ -1028,7 +1035,7 @@ function renderTurn(turn, view) {
     let itemView = view.items.get(itemId);
     if (itemView && itemView.type !== item.type) { itemView.element.remove(); view.items.delete(itemId); itemView = null; }
     if (!itemView) {
-      itemView = makeItemView(item, turn.id);
+      itemView = makeItemView(item, turn.id, view.context);
       view.items.set(itemId, itemView);
     }
     itemView.element.classList.toggle('is-answer', itemId === presentation.assistant?.id);
@@ -1037,7 +1044,7 @@ function renderTurn(turn, view) {
       itemView.more.hidden = itemId !== presentation.assistant?.id || !presentation.copyIds.has(itemId);
       itemView.actions.element.hidden = !itemView.actions.hasText && itemView.more.hidden;
     }
-    if (item.type === 'userMessage') messageEditor?.updateItem(itemView, item, turn.id, state?.id);
+    if (item.type === 'userMessage' && !view.context?.readOnly) messageEditor?.updateItem(itemView, item, turn.id, owner?.id);
     if (item.type === 'webSearch') {
       const running = presentation.searchRunningId === itemId;
       const label = webSearchLabel(item, running);
@@ -1064,11 +1071,11 @@ function renderTurn(turn, view) {
       else itemView.content.textContent = itemText(item);
     }
     else if (item.type === 'agentMessage' || item.type === 'plan') {
-      markdown(itemView.content, itemText(item), undefined, {
+      markdown(itemView.content, itemText(item), view.context?.readOnly ? { cwd: owner.thread?.cwd } : undefined, {
         actions: itemView.codeActions,
         streaming: !item._complete && !['completed', 'interrupted', 'failed'].includes(turn.status),
       });
-      if (item.type === 'plan' && messageCopyText(item, turn.status) !== null) {
+      if (item.type === 'plan' && !view.context?.readOnly && messageCopyText(item, turn.status) !== null) {
         const button = node('button', 'implement-plan', '实现此计划'); button.type = 'button';
         button.addEventListener('click', () => implementPlan(itemText(item))); itemView.content.append(button);
       }
@@ -1095,6 +1102,7 @@ function renderTurn(turn, view) {
   view.revision = turn.revision;
   view.blocked = blocked;
   view.fileApprovals = fileApprovals;
+  view.agentIdentityRevision = agentIdentityRevision;
 }
 
 function placeTurnNodes(parent, elements) {
@@ -1119,10 +1127,10 @@ function renderTurnLayout(turn, view, presentation, visible) {
     const body = node('div', 'turn-activity-body');
     element.append(toggle, body);
     toggle.addEventListener('click', () => {
-      holdConversationViewport();
+      (view.context?.holdViewport || holdConversationViewport)();
       view.activityExpanded = toggle.getAttribute('aria-expanded') !== 'true';
       view.revision = -1; renderTurn(turn, view);
-      scheduleHistoryAutofill();
+      if (!view.context?.readOnly) scheduleHistoryAutofill();
     });
     view.activity = { element, toggle, body };
     view.toolGroups = new Map();
@@ -1147,7 +1155,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
     if (!group) {
       const element = node('details', 'activity-group');
       const summary = node('summary'), status = activityStatusLabel('activity-group-label'), body = node('div', 'activity-group-body');
-      summary.addEventListener('click', holdConversationViewport);
+      summary.addEventListener('click', view.context?.holdViewport || holdConversationViewport);
       element.addEventListener('toggle', () => {
         for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); }
       });
@@ -1189,7 +1197,45 @@ function renderTurnLayout(turn, view, presentation, visible) {
   for (const item of view.items.values()) { item.patch?.restoreViewport(); item.command?.restoreViewport(); }
 }
 
+function makeTurnView(id, context) {
+  const element = node('section', 'turn'); element.dataset.turnId = id;
+  const result = node('div', 'turn-result'), itemHistory = node('div', 'item-history');
+  const itemHistorySpinner = node('span', 'history-spinner'); itemHistorySpinner.setAttribute('aria-hidden', 'true');
+  const itemHistoryNote = node('span'); itemHistoryNote.setAttribute('role', 'status');
+  const itemHistoryRetry = node('button', 'text-button', '重试'); itemHistoryRetry.type = 'button';
+  itemHistory.append(itemHistorySpinner, itemHistoryNote, itemHistoryRetry);
+  const itemLatestButton = node('button', 'text-button item-history', '查看本轮最新活动 ↓'); itemLatestButton.type = 'button';
+  element.append(itemHistory, itemLatestButton, result);
+  const view = { element, result, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
+    itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1, context };
+  itemHistoryRetry.addEventListener('click', () => {
+    if (context?.earlier) context.earlier(id);
+    else { historyAutoBlocked = false; loadEarlierItems(id, view); }
+  });
+  itemLatestButton.addEventListener('click', () => {
+    if (!context?.readOnly && conversationState()?.turns.get(id)?.itemTailGap) { showLatest(); return; }
+    view.itemLatest = true; view.revision = -1;
+    context?.render ? context.render() : render();
+  });
+  return view;
+}
+
+function renderAgentTranscript(owner, views, actions) {
+  const container = $('agent-preview-content');
+  for (const [id, view] of views) if (!owner.turns.has(id)) { view.element.remove(); views.delete(id); }
+  const context = { owner, readOnly: true, holdViewport: actions.holdViewport, earlier: actions.earlier, loadOutput: actions.fullOutput,
+    render: actions.render };
+  for (const [index, id] of owner.order.entries()) {
+    let view = views.get(id);
+    if (!view) { view = makeTurnView(id, context); views.set(id, view); }
+    if (container.children[index] !== view.element) container.insertBefore(view.element, container.children[index] || null);
+    renderTurn(owner.turns.get(id), view);
+  }
+  return views;
+}
+
 function render() {
+  agentPreview?.context({ threadId: state?.id, supported: status.agentPreviewSupported === true });
   const display = conversationState();
   const follow = !historyView && pinned && latestWindow;
   const anchor = follow ? null : captureAnchor();
@@ -1203,24 +1249,7 @@ function render() {
   for (const id of ids) {
     let view = turnNodes.get(id);
     if (!view) {
-      const element = node('section', 'turn');
-      element.dataset.turnId = id;
-      const result = node('div', 'turn-result');
-      const itemHistory = node('div', 'item-history');
-      const itemHistorySpinner = node('span', 'history-spinner'); itemHistorySpinner.setAttribute('aria-hidden', 'true');
-      const itemHistoryNote = node('span'); itemHistoryNote.setAttribute('role', 'status');
-      const itemHistoryRetry = node('button', 'text-button', '重试'); itemHistoryRetry.type = 'button';
-      itemHistory.append(itemHistorySpinner, itemHistoryNote, itemHistoryRetry);
-      const itemLatestButton = node('button', 'text-button item-history', '查看本轮最新活动 ↓');
-      itemLatestButton.type = 'button';
-      element.append(itemHistory, itemLatestButton, result);
-      view = { element, result, itemHistory, itemHistorySpinner, itemHistoryNote, itemHistoryRetry, itemLatestButton,
-        itemLatest: true, itemStart: 0, itemPageBusy: false, itemError: '', items: new Map(), revision: -1 };
-      itemHistoryRetry.addEventListener('click', () => { historyAutoBlocked = false; loadEarlierItems(id, view); });
-      itemLatestButton.addEventListener('click', () => {
-        if (conversationState()?.turns.get(id)?.itemTailGap) { showLatest(); return; }
-        view.itemLatest = true; view.revision = -1; render();
-      });
+      view = makeTurnView(id);
       turnNodes.set(id, view);
     }
     if (follow && !view.itemLatest) { view.itemLatest = true; view.revision = -1; }
@@ -2363,13 +2392,13 @@ async function implementPlan(text) {
   } finally { busy = false; updateControls(); }
 }
 
-async function showFullOutput(turnId, itemId) {
+async function showFullOutput(turnId, itemId, loadOutput) {
   const id = selectedId;
   $('full-output').textContent = '';
   $('output-state').textContent = '正在读取完整输出…';
   $('output-dialog').showModal();
   try {
-    const result = await api(`/api/threads/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/output?turnId=${encodeURIComponent(turnId)}`);
+    const result = await (loadOutput ? loadOutput(turnId, itemId) : api(`/api/threads/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/output?turnId=${encodeURIComponent(turnId)}`));
     if (selectedId !== id || !$('output-dialog').open) return;
     $('full-output').textContent = result.text || '';
     $('output-state').textContent = `${(result.text || '').length.toLocaleString()} 字符`;
@@ -2410,6 +2439,7 @@ function connectEvents() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.method === 'workbench/status') { updateStatus(message.params); notifications?.updateStatus(message.params, { source: 'sse' }); return; }
     notifications?.handleEvent(message);
+    agentPreview?.handleEvent(message);
     submissions?.observeEvent(message);
     if (message.method === 'skills/changed') { skillsPage?.handleEvent(message); pluginsPage?.handleEvent(message); skillMentions?.invalidate(); return; }
     if (message.method === 'workbench/apps-changed') { skillMentions?.invalidate('apps'); return; }
@@ -2421,7 +2451,7 @@ function connectEvents() {
       readStateController?.contextChanged({ threadId: thread.id, readState: thread.readState,
         readStateEventCursor: thread.readStateEventCursor, source: 'native' });
     }
-    if (message.method === 'workbench/resync') { resync(); return; }
+    if (message.method === 'workbench/resync') { resync(); agentPreview?.refresh(); return; }
     if (['thread/reverted', 'thread/rolledBack', 'workbench/history-changed'].includes(message.method)) {
       if (state?.id === message.params?.threadId) { resetConversationHistory(state.id); readCurrent({ resetWindow: true }); }
       return;
@@ -2458,6 +2488,16 @@ function resizePrompt() {
   $('prompt').style.height = `${Math.min(200, Math.max(47, $('prompt').scrollHeight))}px`;
 }
 
+agentPreview = createAgentPreview({ $, api, renderTranscript: renderAgentTranscript,
+  onIdentity: () => { agentIdentityRevision++; scheduleRender(); },
+  preserveMainViewport: () => {
+    const owner = conversationState(), anchor = captureAnchor(), follow = !historyView && pinned && latestWindow;
+    return () => {
+      if (owner !== conversationState()) return;
+      if (follow) scrollBottom(); else restoreAnchor(anchor);
+    };
+  },
+});
 composerHistory = createComposerHistory({ input: $('prompt'), scope: draftId, appHistory: () => actionHistory,
   mac: /Mac|iPhone|iPad/.test(navigator.platform),
   onChange: () => { saveDraft(); resizePrompt(); updateControls(); },
@@ -2720,6 +2760,7 @@ for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, 
 document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
+  onOpen: () => agentPreview?.close({ restoreFocus: false }),
   onAddSelectedText: value => {
     const result = selectedTexts?.add(value);
     if (result === 'added' || result === 'existing') {

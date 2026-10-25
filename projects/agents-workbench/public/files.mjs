@@ -42,7 +42,7 @@ export function localFileReference(href) {
   return path && !path.includes('\0') ? { path, line } : null;
 }
 
-export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText }) {
+export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText, onOpen = () => {} }) {
   let scope = '';
   let scopeKey = '';
   let session;
@@ -356,6 +356,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     const wasOpen = open();
     const previousKey = scopeKey;
     syncContext({ refresh: false }); if (!scope) return;
+    onOpen();
     setPaneOpen(true); session.paneOpen = true; persistSession();
     if (!wasOpen || previousKey !== scopeKey) {
       refresh({ preview });
@@ -862,7 +863,10 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   function decorateMarkdown(fragment, existingElement, fileContext) {
     const cwd = fileContext?.cwd || currentCwd();
     const parent = fileContext?.path?.includes('/') ? fileContext.path.slice(0, fileContext.path.lastIndexOf('/')) : '';
-    const qualify = path => parent && !path.startsWith('/') ? `${parent}/${path}` : path;
+    const qualify = path => {
+      const qualified = parent && !path.startsWith('/') ? `${parent}/${path}` : path;
+      return cwd && cwd !== currentCwd() && !qualified.startsWith('/') ? `${cwd}/${qualified}` : qualified;
+    };
     const existingImages = [...(existingElement?.querySelectorAll('a[data-file-image]') || [])];
     for (const image of fragment.querySelectorAll('img')) {
       image.removeAttribute('srcset'); image.removeAttribute('sizes');

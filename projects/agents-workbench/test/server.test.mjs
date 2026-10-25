@@ -1151,6 +1151,35 @@ test('unknown and subagent threads are rejected while unopened history events re
   assert.ok(h.fake.calls('thread/list').length > 0, 'history metadata is discovered without opening its body');
 });
 
+test('agent preview forwards child notifications only after opening history and never handles its requests', async t => {
+  const h = await fixture(t), parent = await h.create(), stream = await h.events();
+  h.fake.threads.set('preview-child', fixtureThread('preview-child', h.workspace, {
+    parentThreadId: parent.id, source: { subAgent: {} }, agentNickname: 'Ada',
+  }));
+  const path = `/api/threads/${parent.id}/agents/preview-child`;
+  assert.equal((await h.api(path)).status, 200);
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: 'preview-child', itemId: 'private', delta: 'metadata is not a content subscription' } });
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: parent.id, itemId: 'barrier', delta: 'ready' } });
+  await stream.waitFor(event => event.params.itemId === 'barrier');
+  assert.equal(stream.events.some(event => event.params.threadId === 'preview-child'), false);
+
+  assert.equal((await h.api(path + '?view=history')).status, 200);
+  h.fake.send({ method: 'item/started', params: { threadId: 'preview-child', turnId: 'child-turn',
+    item: commandItem('preview-shell', 'x'.repeat(21_000), h.workspace) } });
+  const event = await stream.waitFor(event => event.params.item?.id === 'preview-shell');
+  assert.equal(event.params.item.aggregatedOutput.length, 20_000);
+  assert.equal(event.params.item.outputTruncated, true);
+  h.fake.send({ id: 'preview-question', method: 'item/tool/requestUserInput', params: { threadId: 'preview-child', questions: [] } });
+  h.fake.send(titleCall('preview-title', 'preview-child', { title: 'Must remain read-only' }));
+  h.fake.send({ method: 'thread/status/changed', params: { threadId: 'preview-child', status: { type: 'idle' } } });
+  await stream.waitFor(event => event.method === 'thread/status/changed' && event.params.threadId === 'preview-child');
+  assert.equal(stream.events.some(event => event.method === 'workbench/request' && event.params.params.threadId === 'preview-child'), false);
+  assert.equal(h.fake.messages.some(message => !message.method && ['preview-question', 'preview-title'].includes(message.id)), false);
+  assert.equal((await h.api('/api/requests/preview-question', { method: 'POST', body: { result: { answers: {} } } })).status, 409);
+  assert.equal((await h.api('/api/threads/preview-child')).status, 404);
+  assert.equal(h.fake.calls('thread/resume').length + h.fake.calls('turn/start').length + h.fake.calls('thread/name/set').length, 0);
+});
+
 test('the host title tool changes the Codex name, broadcasts it, and persists it across restart', async t => {
   const h = await fixture(t, { reconnectDelay: 60_000 });
   const owned = await h.create();
@@ -1899,31 +1928,35 @@ test('tool previews are capped while paged details retrieve Codex-saved output o
   assert.equal(complete.value.text, output);
   assert.equal((await h.api(`/api/threads/${owned.id}/items/${command.id}/output`)).status, 400);
   assert.equal((await h.api(`/api/threads/${owned.id}/items/missing/output?turnId=${turn.id}`)).status, 404);
-  assert.ok(h.fake.calls('thread/items/list').every(call => call.params.threadId === owned.id && call.params.turnId === turn.id && call.params.limit === 5));
+  assert.ok(h.fake.calls('thread/items/list').every(call => call.params.threadId === owned.id && call.params.turnId === turn.id
+    && call.params.limit === (call.params.sortDirection === 'asc' ? 2 : 5)));
 });
 
-test('a long turn loads its newest five items and exposes older pages in chronological order', async t => {
+test('a long turn keeps its opening question beside the newest five items and lazily pages older activity', async t => {
   const h = await fixture(t);
   const owned = await h.create();
-  const items = Array.from({ length: 121 }, (_, index) => agentItem(`item-${index}`, `message ${index}`));
+  const opening = { id: 'opening', type: 'userMessage', content: [{ type: 'text', text: 'Keep the question with its answer' }] };
+  const items = [opening, ...Array.from({ length: 121 }, (_, index) => agentItem(`item-${index}`, `message ${index}`))];
   const turn = fixtureTurn('long-turn', items);
   h.fake.threads.get(owned.id).turns = [turn];
   h.fake.handlers.set('thread/items/list', params => {
     const offset = Number(params.cursor?.slice('items:'.length) || 0);
     const end = offset + params.limit;
-    return { data: items.toReversed().slice(offset, end).map(item => itemEntry(turn.id, item)),
+    const values = params.sortDirection === 'asc' ? items : items.toReversed();
+    return { data: values.slice(offset, end).map(item => itemEntry(turn.id, item)),
       nextCursor: end < items.length ? `items:${end}` : null, backwardsCursor: null };
   });
   const snapshot = await h.api(`/api/threads/${owned.id}`);
-  assert.equal(snapshot.value.turns[0].items.length, 5);
-  assert.deepEqual(snapshot.value.turns[0].items.map(item => item.id), items.slice(-5).map(item => item.id));
+  assert.equal(snapshot.value.turns[0].items.length, 6);
+  assert.deepEqual(snapshot.value.turns[0].items.map(item => item.id), ['opening', ...items.slice(-5).map(item => item.id)]);
   assert.equal(snapshot.value.turns[0].itemsNextCursor, 'items:5');
-  assert.equal(h.fake.calls('thread/items/list').length, 1, 'earlier item pages stay unloaded until requested');
+  assert.equal(h.fake.calls('thread/items/list').length, 2, 'only the bounded opening context and newest items are read');
+  assert.deepEqual(h.fake.calls('thread/items/list')[1].params, { threadId: owned.id, turnId: turn.id, limit: 2, sortDirection: 'asc' });
   const earlier = await h.api(`/api/threads/${owned.id}/items?turnId=${turn.id}&cursor=items:5`);
   assert.equal(earlier.status, 200);
   assert.deepEqual(earlier.value.items.map(entry => entry.item.id), items.slice(-10, -5).map(item => item.id));
   assert.equal(earlier.value.nextCursor, 'items:10');
-  assert.deepEqual(h.fake.calls('thread/items/list')[1].params, { threadId: owned.id, turnId: turn.id, limit: 5, sortDirection: 'desc', cursor: 'items:5' });
+  assert.deepEqual(h.fake.calls('thread/items/list')[2].params, { threadId: owned.id, turnId: turn.id, limit: 5, sortDirection: 'desc', cursor: 'items:5' });
 });
 
 test('native search paginates matching titles and previews, preserves sorting, and filters local fallbacks', async t => {

@@ -118,7 +118,7 @@ function harness(t) {
       }
       return fragment;
     } },
-    state: createThreadState('thread'), attachments: null, MAX_ITEMS: 60,
+    state: createThreadState('thread'), attachments: null, MAX_ITEMS: 60, agentPreview: null, agentIdentityRevision: 0,
   };
   const renderedHTML = html;
   vm.createContext(context); vm.runInContext(uiCode, context);
@@ -876,6 +876,44 @@ test('subagent message events use recipient text and collaboration stop clears r
   assert.equal(view.items.get('wait').element.classList.contains('is-running'), false);
   assert.equal(view.items.get('wait').element.querySelectorAll('.agent-action-label')[0].children[0].textContent, '已中断 1 个 Agent');
   assert.equal(view.activity.body.hidden, false);
+});
+
+test('hydrated agent identity updates existing rows without a turn revision and links to that agent', t => {
+  const h = harness(t), identities = new Map(), opened = [];
+  h.context.agentPreview = { hydrate() {}, identities, canOpen: id => identities.has(id), open: (...args) => opened.push(args) };
+  h.event('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  h.event('item/completed', { item: { id: 'spawn', type: 'collabAgentToolCall', tool: 'spawnAgent', status: 'completed', receiverThreadIds: ['child'], prompt: 'Inspect UI' } });
+  const turn = h.context.state.turns.get('turn'), view = h.turnView();
+  h.context.renderTurn(turn, view);
+  const action = view.items.get('spawn').element; action.open = true;
+  identities.set('child', { id: 'child', agentNickname: 'Ada <UI>', agentRole: 'explorer' });
+  h.context.agentIdentityRevision++;
+  h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('spawn').element, action); assert.equal(action.open, true);
+  const link = action.querySelectorAll('.agent-name-link').find(link => !link.hidden);
+  assert.equal(link.textContent, 'Ada <UI>');
+  link.listeners.get('click')();
+  assert.equal(opened[0][0], 'child'); assert.equal(opened[0][1], 'Ada <UI>');
+});
+
+test('read-only agent transcript uses its own blocking state and keeps copy without main-thread actions', t => {
+  const h = harness(t), child = createThreadState('child'), edits = [];
+  h.context.state.requests.set('parent-approval', { method: 'item/fileChange/requestApproval', params: { itemId: 'other' } });
+  h.context.messageEditor = { updateItem: (...args) => edits.push(args) };
+  mergeSnapshot(child, { thread: { id: 'child' }, turns: [{ id: 'child-turn', status: 'inProgress', items: [
+    { id: 'question', type: 'userMessage', content: [{ type: 'text', text: 'Inspect' }] },
+    { id: 'thinking', type: 'reasoning', summary: ['Check interface'] },
+  ] }] });
+  const turn = child.turns.get('child-turn'), view = h.turnView(); view.context = { owner: child, readOnly: true };
+  h.context.renderTurn(turn, view);
+  assert.equal(view.thinking.hidden, false, 'parent approval does not block child rendering');
+  assert.equal(edits.length, 0);
+  applyEvent(child, { method: 'item/completed', params: { threadId: 'child', turnId: 'child-turn', item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: 'Complete' } } });
+  applyEvent(child, { method: 'turn/completed', params: { threadId: 'child', turn: { id: 'child-turn', status: 'completed' } } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('answer').more, undefined);
+  assert.equal(view.items.get('answer').actions.element.hidden, false);
+  assert.equal(edits.length, 0);
 });
 
 test('empty file-change placeholders stay out of the timeline, and oversized content has an explicit preview limit', t => {

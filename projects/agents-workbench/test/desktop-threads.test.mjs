@@ -78,6 +78,26 @@ async function fixture(t) {
     } };
 }
 
+test('agent preview reads desktop-owned live status without resuming its child thread', async t => {
+  const h = await fixture(t), web = await h.workbench();
+  h.db.prepare('INSERT INTO thread_turns VALUES (?, ?, ?, NULL, 1)').run('preview-child', 'child-turn', 'inProgress');
+  web.fake.threads.set('preview-child', fixtureThread('preview-child', h.root, {
+    parentThreadId: 'desktop-thread', source: { subAgent: {} }, status: { type: 'notLoaded' },
+    turns: [fixtureTurn('child-turn', [], 'interrupted')],
+  }));
+  const path = '/agents/preview-child?view=history';
+  const active = await web.api(path);
+  assert.equal(active.status, 200);
+  assert.equal(active.value.thread.status.type, 'active');
+  assert.equal(active.value.turns[0].status, 'inProgress');
+  h.db.prepare('UPDATE thread_turns SET status = ? WHERE thread_id = ?').run('completed', 'preview-child');
+  const finished = await web.api(path);
+  assert.equal(finished.value.thread.status.type, 'idle');
+  assert.equal(finished.value.turns[0].status, 'completed');
+  assert.equal(web.fake.calls('thread/resume').length + web.fake.calls('turn/start').length + web.fake.calls('thread/readState/update').length, 0);
+  assert.ok(h.messages.every(message => ['initialize', 'thread-owner-discovery', 'thread-follower-read-model-settings'].includes(message.method)));
+});
+
 test('desktop queue broadcasts invalidate only their local thread, without forwarding serialized messages', async t => {
   const h = await fixture(t), changed = [];
   h.desktop.on('queueChanged', id => changed.push(id));
