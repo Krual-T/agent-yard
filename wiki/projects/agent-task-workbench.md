@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 持续对齐 Codex App；Ultra受限继续已上线，接下来优先完善消息主流程与iPhone体验
+description: 持续对齐 Codex App；收紧手机输入栏，手机验收以 iPhone 17 和 iPhone 15 为准
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -193,6 +193,10 @@ sources:
 代码以d74cd939提交、02909686普通合入本地main，正式网页更新为Node PID339520。更新前识别并清理本批实验残留node_repl；两条空闲ephemeral记录因无rollout归档被原生拒绝，仍在daemon内存，已逐一核对ID、目录与idle状态。网页无连接、子进程和待处理请求后复用restart.lock更新，原环境、数据、三个登记文件及daemon/桌面生命周期保持。HTTP与HTTPS八个静态响应200、MIME与no-store正确且逐字节等于main，八个模型与受限候选读取正常。工作树保留继续对齐，未推送。
 
 2026-10-25，本人要求每次压缩后检查是否陷入功能细节，持续优先主要目标。当前将下一轮工作调回消息主流程与iPhone连续操作，权限偏好、自动审查策略和装饰细节后置；主要需求以[PARITY.md](../../projects/agents-workbench/PARITY.md)为准。Safari真机、主屏幕和实际软键盘仍待验收。
+
+第五十六批通过完整消息流程复现并修复手机排队后对话区被挤没的问题。图片、文件、目标、模式和发送方式收进“＋”菜单，模型、发送、停止保持一行，活动模式保留可退出标签；同时修复文件选择被菜单同次点击关闭。1,526项全量测试通过，隔离浏览器走通发送、排队、Steer、停止、两种继续、编辑重发、长历史跳转和独立草稿保留，零真实模型请求、零真实用户会话修改。
+
+本人在本批明确将手机验收基线改为iPhone 17和iPhone 15，不再反复测390×844和320×380两组通用尺寸。当前按标准版处理，已经完成两机逻辑屏幕与浏览器参考内容视口的Chromium排版检查；Safari真机、安全区、横屏、主屏幕和实际软键盘仍待验收。原版组件、Web适配和实际操作范围见[手机输入栏与连续操作](../../projects/agents-workbench/PARITY.md#手机输入栏与连续操作)。
 
 下文的首页排序、首版人数和机器范围、调度及验收规则是 Jarvis 的建议，尚未逐项确认。2026-10-23 的三台示例 worker 用于展示执行中、空闲和等待回答，不代表已决定首版部署数量。
 

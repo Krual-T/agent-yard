@@ -1,4 +1,7 @@
 .composer-session-options { display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap }
+.composer-tools-trigger,.composer-active-mode { display:none }
+.composer-tools-menu { overflow-y:auto; overscroll-behavior:contain }
+.composer-tool-symbol { display:inline-flex; align-items:center; justify-content:center; flex:0 0 18px; color:var(--muted) }
 .composer-session-options select { max-width:100px; border:0; border-radius:5px; background:transparent; padding:4px; font-size:11px; color:var(--muted); cursor:pointer }
 .composer-session-options select:hover,.composer-session-options select:focus-visible { background:var(--hover); color:var(--text) }
 #collaboration-mode:has(option:checked[value="plan"]) { color:var(--green); background:color-mix(in srgb,var(--green) 8%,transparent) }
