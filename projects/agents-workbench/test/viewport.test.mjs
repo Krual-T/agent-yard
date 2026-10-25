@@ -28,16 +28,35 @@ function phone({ visual = true, height = 844, visualHeight = height } = {}) {
     change(target, event = 'resize') { target.dispatchEvent(new Event(event)); this.flush(); } };
 }
 
-test('an inset visual viewport leaves the full CSS layout available without a software keyboard', () => {
+test('an inset visual viewport keeps the actual window available without a software keyboard', () => {
   for (const [height, visualHeight] of [[874, 812], [852, 793]]) {
     const h = phone({ height, visualHeight });
-    assert.equal(h.values.get('--viewport-height'), undefined);
-    assert.equal(h.values.get('--viewport-top'), undefined);
+    assert.equal(h.values.get('--viewport-height'), `${height}px`);
+    assert.equal(h.values.get('--viewport-top'), '0px');
     assert.ok(!h.attributes.has('data-keyboard-open'));
     h.document.activeElement = { tagName: 'TEXTAREA' };
     h.change(h.document, 'focusin');
-    assert.equal(h.values.get('--viewport-height'), undefined, 'focus alone must not shrink the layout');
+    assert.equal(h.values.get('--viewport-height'), `${height}px`, 'focus alone must not shrink the layout');
     assert.ok(!h.attributes.has('data-keyboard-open'));
+  }
+});
+
+test('an installed iPhone app fits a window already shortened by the status bar', () => {
+  for (const [height, restoredHeight] of [[812, 874], [793, 852]]) {
+    const h = phone({ height });
+    assert.equal(h.values.get('--viewport-height'), `${height}px`);
+    h.document.activeElement = { tagName: 'TEXTAREA' };
+    Object.assign(h.viewport, { height: 390, offsetTop: 12 });
+    h.change(h.viewport);
+    assert.equal(h.values.get('--viewport-height'), '390px');
+    h.document.activeElement = { tagName: 'BODY' };
+    h.change(h.document, 'focusout');
+    assert.equal(h.values.get('--viewport-height'), `${height}px`);
+    assert.equal(h.values.get('--viewport-top'), '0px');
+    h.window.innerHeight = restoredHeight;
+    h.viewport.height = restoredHeight;
+    h.change(h.window, 'pageshow');
+    assert.equal(h.values.get('--viewport-height'), `${restoredHeight}px`);
   }
 });
 
@@ -50,17 +69,17 @@ test('blur releases keyboard geometry before delayed visual viewport restoration
   assert.ok(h.attributes.has('data-keyboard-open'));
   h.document.activeElement = { tagName: 'BODY' };
   h.change(h.document, 'focusout');
-  assert.equal(h.values.get('--viewport-height'), undefined);
-  assert.equal(h.values.get('--viewport-top'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '874px');
+  assert.equal(h.values.get('--viewport-top'), '0px');
   assert.ok(!h.attributes.has('data-keyboard-open'));
   Object.assign(h.viewport, { height: 812, offsetTop: 0 });
   h.change(h.window, 'pageshow');
-  assert.equal(h.values.get('--viewport-height'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '874px');
 });
 
 test('a software keyboard keeps the app inside the visible viewport and releases the home indicator inset', () => {
   const h = phone();
-  assert.equal(h.values.get('--viewport-height'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '844px');
   h.document.activeElement = { tagName: 'TEXTAREA' };
   Object.assign(h.viewport, { height: 368, offsetTop: 18 });
   h.change(h.viewport);
@@ -69,7 +88,7 @@ test('a software keyboard keeps the app inside the visible viewport and releases
   assert.ok(h.attributes.has('data-keyboard-open'));
   Object.assign(h.viewport, { height: 844, offsetTop: 0 });
   h.change(h.viewport);
-  assert.equal(h.values.get('--viewport-height'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '844px');
   assert.ok(!h.attributes.has('data-keyboard-open'));
 });
 
@@ -87,14 +106,14 @@ test('pinch zoom leaves the layout unchanged and restores normal viewport tracki
   assert.equal(h.values.get('--viewport-height'), '390px');
   Object.assign(h.viewport, { height: 844, offsetTop: 0 });
   h.change(h.viewport);
-  assert.equal(h.values.get('--viewport-height'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '844px');
 });
 
 test('focus transitions and restored pages update the keyboard inset without waiting for a window resize', () => {
   const h = phone();
   h.viewport.height = 390;
   h.change(h.viewport);
-  assert.equal(h.values.get('--viewport-height'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '844px');
   assert.ok(!h.attributes.has('data-keyboard-open'));
   h.document.activeElement = { tagName: 'INPUT' };
   h.change(h.document, 'focusin');
@@ -102,11 +121,11 @@ test('focus transitions and restored pages update the keyboard inset without wai
   assert.ok(h.attributes.has('data-keyboard-open'));
   h.document.activeElement = { tagName: 'BODY' };
   h.change(h.document, 'focusout');
-  assert.equal(h.values.get('--viewport-height'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '844px');
   assert.ok(!h.attributes.has('data-keyboard-open'));
   h.viewport.height = 844;
   h.change(h.window, 'pageshow');
-  assert.equal(h.values.get('--viewport-height'), undefined);
+  assert.equal(h.values.get('--viewport-height'), '844px');
 });
 
 test('desktop layout clears phone measurements; engines without VisualViewport use the window height', () => {

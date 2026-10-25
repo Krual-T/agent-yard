@@ -898,7 +898,7 @@ test('new conversations use the exact directory model and effort while unchanged
   assert.equal(new URL(h.calls[0].path, 'http://workbench').searchParams.get('cwd'), '/A');
   assert.equal(h.context.newSession.model, 'configured');
   assert.equal(h.context.newSession.effort, 'xhigh');
-  assert.equal(h.$('session-permissions').textContent, '完全访问 · 无需审批');
+  assert.equal(h.$('permission-label').textContent, '完全访问 · 无需审批');
   assert.equal(h.$('model-name').textContent, 'Configured model · 超高');
   h.edit('first message');
   await h.send();
@@ -948,7 +948,7 @@ test('a slow directory config cannot replace a later selection and config loadin
   assert.equal(h.context.newSession.cwd, '/B');
   assert.equal(h.context.newSession.model, 'catalog-default');
   assert.equal(h.context.newSession.effort, 'low');
-  assert.equal(h.$('session-permissions').textContent, '完全访问 · 无需审批');
+  assert.equal(h.$('permission-label').textContent, '完全访问 · 无需审批');
 });
 
 test('config errors remain visible and prevent sending until an explicit retry succeeds', async () => {
@@ -982,12 +982,12 @@ test('opening old history cancels config reads and its model, effort, and permis
   await pending;
   h.context.updateControls();
   assert.equal(h.$('model-name').textContent, 'old-model · 低');
-  assert.equal(h.$('session-permissions').textContent, '只读 · 按需审批');
+  assert.equal(h.$('permission-label').textContent, '只读 · 按需审批');
   assert.equal(h.$('model-trigger').disabled, true);
   h.context.state.thread = { id: 'old' };
   h.context.updateControls();
   assert.equal(h.$('model-name').textContent, '');
-  assert.equal(h.$('session-permissions').textContent, '');
+  assert.equal(h.$('permission-label').textContent, '');
   h.edit('continue old');
   h.context.respond = async () => ({});
   await h.send();
@@ -1120,10 +1120,10 @@ for (const operation of ['send', 'steer', 'interrupt']) {
         assert.equal(h.context.state, later);
         assert.equal(later.thread.model, 'other-model');
         assert.equal(h.$('model-name').textContent, 'other-model · 中');
-        assert.equal(h.$('session-permissions').textContent, '完全访问 · 无需审批');
+        assert.equal(h.$('permission-label').textContent, '完全访问 · 无需审批');
       } else {
         assert.equal(h.$('model-name').textContent, 'resumed-model · 低');
-        assert.equal(h.$('session-permissions').textContent, '只读 · 按需审批');
+        assert.equal(h.$('permission-label').textContent, '只读 · 按需审批');
       }
     }
   });
@@ -1180,10 +1180,10 @@ test('settings notifications update the selected conversation controls and expli
   assert.equal(h.$('model-name').textContent, 'initial · 高');
   h.settingsEvent('old', { model: 'shared-model', reasoningEffort: 'low', approvalPolicy: 'on-request', sandboxMode: 'read-only' }, 2);
   assert.equal(h.$('model-name').textContent, 'shared-model · 低');
-  assert.equal(h.$('session-permissions').textContent, '只读 · 按需审批');
+  assert.equal(h.$('permission-label').textContent, '只读 · 按需审批');
   h.settingsEvent('old', { reasoningEffort: null, approvalPolicy: null, sandboxMode: null }, 3);
   assert.equal(h.$('model-name').textContent, 'shared-model');
-  assert.equal(h.$('session-permissions').textContent, '');
+  assert.equal(h.$('permission-label').textContent, '');
   assert.equal(h.calls.length, 0);
 });
 

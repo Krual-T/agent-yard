@@ -83,6 +83,7 @@ export function createGoalControl({ $, api, context, apply, onChange, afterMutat
       $('send').setAttribute('aria-label', '设置目标');
       $('send-icon').textContent = '↑';
       $('composer-hint').textContent = c.hasAttachments && !c.contextSupported ? '更新工作台服务后可为目标添加附件，草稿已保留' : '空闲时持续执行，直到目标达成';
+      $('send').title = $('composer-hint').textContent;
     }
     if (confirmation && (confirmation.id !== c.threadId || confirmation.key !== modeKey()
       || JSON.stringify(confirmation.expectedGoal) !== JSON.stringify(expectedGoal(goal)))) closeConfirmation(false);

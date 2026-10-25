@@ -149,7 +149,9 @@ export function createPermissionPicker({ $, context, load, save, onChange, onOpe
   window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
   window.visualViewport?.addEventListener('resize', place); window.visualViewport?.addEventListener('scroll', place);
   return { close, pending: key => pending.has(key), refresh() {
-    const value = context(); trigger.textContent = permissionLabel(value.settings, catalogs.get(value.key)) + ' ⌄';
+    const value = context(), label = permissionLabel(value.settings, catalogs.get(value.key));
+    $('permission-label').textContent = label;
+    trigger.setAttribute('aria-label', `选择权限：${label}`);
     trigger.classList.toggle('permission-danger', value.settings?.sandboxMode === 'danger-full-access'); trigger.disabled = !value.enabled && !pending.has(value.key);
     if (owner !== null && (!current() || !value.connected)) close(); else render();
   } };

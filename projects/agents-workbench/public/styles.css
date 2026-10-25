@@ -751,6 +751,7 @@ h1,h2,h3,p {
   position:relative;
   flex-shrink:0
 }
+.composer-with-files { container-type:inline-size; container-name:composer }
 .composer {
   border:1px solid #dedede;
   border-radius:18px;
@@ -808,7 +809,8 @@ h1,h2,h3,p {
 .composer-actions {
   display:flex;
   align-items:center;
-  gap:10px
+  gap:8px;
+  min-width:0
 }
 .send-button {
   width:32px;
@@ -845,19 +847,6 @@ h1,h2,h3,p {
 .stop-button svg { display:block }
 .stop-button:hover {
   background:var(--hover,#f7f7f7)
-}
-.composer-caption {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:15px;
-  min-height:23px;
-  padding:8px 5px 0;
-  font-size:10px;
-  color:#a0a0a0
-}
-.composer-caption #send-status {
-  color:#888
 }
 .jump-bottom {
   position:absolute;
@@ -1441,13 +1430,6 @@ dialog::backdrop {
   font-size: 12px;
 }
 .session-config-error .text-button { flex-shrink: 0; }
-.session-permissions {
-  margin: 5px 4px 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.session-permissions:empty { display: none; }
 @media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .directory-dialog { padding:20px }
   .directory-toolbar { gap:12px }
