@@ -952,6 +952,7 @@ test('visible partial-turn activity loads before older turns and subsequent loca
   assert.equal(await c.autoLoadHistory('desc'), true);
   assert.equal(h.calls.length, 2);
   assert.equal(view.itemStart, 59); assert.equal(view.itemLatest, false);
+  assert.equal(view.activityExpanded, true, 'revealing earlier activity explicitly opens its disclosure');
   assert.equal(c.state.nextCursor, 'older-1', 'turn boundary remains untouched');
   assert.equal(await c.autoLoadHistory('desc'), true);
   assert.equal(view.itemStart, 19);

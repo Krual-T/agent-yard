@@ -88,6 +88,7 @@ button.message-image-reference:hover { background:var(--hover); color:var(--text
   .composer-attachment { flex-basis:64px }
   .attachment-image-button { width:64px; height:64px }
   .message-image-button { width:112px; height:96px }
+  .message-file-reference,button.message-image-reference { min-width:44px; min-height:44px }
   #attachment-preview { padding:12px }
   #attachment-preview-close { min-width:44px; min-height:44px }
   #attachment-download { display:inline-flex; align-items:center; min-height:44px }

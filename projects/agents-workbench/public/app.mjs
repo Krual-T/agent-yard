@@ -1286,7 +1286,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
   }
   const { element, toggle, body } = view.activity;
   const canCollapse = presentation.collapseActivity && (presentation.activity.length > 0 || view.hasEarlierItems);
-  const collapsed = canCollapse && !(view.activityExpanded ?? !view.itemLatest);
+  const collapsed = canCollapse && view.activityExpanded !== true;
   toggle.hidden = !canCollapse;
   toggle.textContent = Number.isFinite(turn.durationMs) && turn.durationMs >= 1000
     ? `工作了 ${Math.round(turn.durationMs / 1000)} 秒` : '工作过程';
@@ -1924,6 +1924,7 @@ async function loadEarlierItems(turnId, view, { prefetch = false } = {}) {
     if (!prefetch || boundary && boundary.top >= top - 64 && boundary.top <= top + 64) {
       pinned = false; latestWindow = false;
       view.itemLatest = false;
+      view.activityExpanded = true;
       view.itemStart = Math.max(0, view.itemStart - ITEM_PAGE_STEP);
     }
   } catch (error) {
