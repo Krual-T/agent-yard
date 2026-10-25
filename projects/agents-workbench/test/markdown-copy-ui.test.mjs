@@ -8,6 +8,7 @@ import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel 
 import { createMcpResult } from '../public/tool-results.mjs';
 import { createFileChanges, fileChanges, savedFileDiff } from '../public/file-changes.mjs';
 import { createCommandActivity } from '../public/command-activity.mjs';
+import { createAgentActivity, agentNames } from '../public/agent-activity.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -98,7 +99,7 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
-    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, createAgentActivity, agentNames, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args), openFile: (...args) => opened.push(args) },
@@ -829,6 +830,52 @@ test('file approval changes update without item revisions, stop clears shimmer a
   assert.equal(file.dataset.state, 'stopped');
   assert.equal(file.classList.contains('is-running'), false);
   assert.equal(patch.querySelectorAll('.patch-file-status')[0].children[0].textContent, '已停止编辑');
+});
+
+test('collaboration actions keep disclosure and instruction reading through result updates and final collapse', t => {
+  const h = harness(t), view = h.turnView();
+  const item = { id: 'collab', type: 'collabAgentToolCall', tool: 'sendInput', status: 'inProgress', receiverThreadIds: ['a'],
+    prompt: '核对全部原始指令\n<script>literal</script>', agentsStates: { a: { status: 'running' } } };
+  h.event('item/started', { item: { id: 'started', type: 'subAgentActivity', agentThreadId: 'a', agentPath: '/root/check_ui', kind: 'started' } });
+  h.event('item/started', { item });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const action = view.items.get('collab').element, notification = view.items.get('started').element;
+  assert.equal(notification.tagName, 'DIV');
+  assert.equal(notification.textContent, 'Check ui 开始工作');
+  assert.equal(notification.querySelectorAll('.activity-state').length, 0);
+  assert.equal(action.classList.contains('is-running'), true);
+  assert.equal(view.thinking.hidden, true);
+  action.open = true;
+  const prompt = action.querySelectorAll('.agent-action-prompt')[0];
+  prompt.listeners.get('click')();
+  assert.equal(prompt.getAttribute('aria-expanded'), 'true'); assert.equal(prompt.textContent, item.prompt);
+  h.event('item/completed', { item: { ...item, status: 'completed' } }); h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('collab').element, action); assert.equal(action.open, true);
+  assert.equal(action.querySelectorAll('.agent-action-prompt')[0], prompt);
+  assert.equal(prompt.getAttribute('aria-expanded'), 'true'); assert.equal(action.classList.contains('is-running'), false);
+  assert.equal(view.thinking.hidden, false);
+  h.event('item/completed', { item: { id: 'finished', type: 'subAgentActivity', agentThreadId: 'a', agentPath: '/root/check_ui', kind: 'completed' } });
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '完成' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.activity.body.hidden, true);
+  assert.equal(view.items.get('finished').element.textContent, 'Check ui 已完成');
+  view.activity.toggle.listeners.get('click')();
+  assert.equal(action.open, true); assert.equal(prompt.getAttribute('aria-expanded'), 'true');
+});
+
+test('subagent message events use recipient text and collaboration stop clears running effects', t => {
+  const h = harness(t), view = h.turnView();
+  for (const [id, path] of [['parent', '/root'], ['child', '/root/code_review']]) {
+    h.event('item/started', { item: { id, type: 'subAgentActivity', agentThreadId: id, agentPath: path, kind: 'interacted' } });
+  }
+  h.event('item/started', { item: { id: 'wait', type: 'collabAgentToolCall', tool: 'wait', status: 'inProgress', receiverThreadIds: ['child'], agentsStates: {} } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('parent').element.textContent, '已向父 Agent 发送消息');
+  assert.equal(view.items.get('child').element.textContent, '已向 Code review 发送消息');
+  h.event('turn/completed', { turn: { id: 'turn', status: 'interrupted', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('wait').element.classList.contains('is-running'), false);
+  assert.equal(view.items.get('wait').element.querySelectorAll('.agent-action-label')[0].children[0].textContent, '已中断 1 个 Agent');
+  assert.equal(view.activity.body.hidden, false);
 });
 
 test('empty file-change placeholders stay out of the timeline, and oversized content has an explicit preview limit', t => {

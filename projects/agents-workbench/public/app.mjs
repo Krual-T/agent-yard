@@ -16,6 +16,7 @@ import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel 
 import { createMcpResult } from './tool-results.mjs';
 import { createFileChanges, fileChanges } from './file-changes.mjs';
 import { createCommandActivity } from './command-activity.mjs';
+import { createAgentActivity, agentNames } from './agent-activity.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -962,6 +963,11 @@ function makeItemView(item, turnId) {
     command.element.dataset.itemId = item.id;
     return { element: command.element, type: item.type, command, revision: -1 };
   }
+  if (item.type === 'collabAgentToolCall' || item.type === 'subAgentActivity') {
+    const agent = createAgentActivity(item.type, { holdViewport: holdConversationViewport });
+    agent.element.dataset.itemId = item.id;
+    return { element: agent.element, type: item.type, agent, revision: -1 };
+  }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
   const summary = node('summary');
@@ -995,6 +1001,7 @@ function renderTurn(turn, view) {
   const sameApprovals = view.fileApprovals?.size === fileApprovals.size && [...fileApprovals].every(id => view.fileApprovals.has(id));
   if (view.revision === turn.revision && view.blocked === blocked && sameApprovals) return;
   const presentation = turnPresentation(turn, blocked);
+  const agents = agentNames(presentation.activity);
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
   const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])]
     .filter(id => {
@@ -1045,6 +1052,10 @@ function renderTurn(turn, view) {
     }
     if (item.type === 'commandExecution') {
       itemView.command.update(item, turn.status);
+      continue;
+    }
+    if (itemView.agent) {
+      itemView.agent.update(item, turn.status, agents, blocked);
       continue;
     }
     if (itemView.revision === item.revision && itemView.turnStatus === turn.status) continue;
