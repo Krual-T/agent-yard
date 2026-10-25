@@ -83,7 +83,7 @@
   .message-user-toggle { min-width:44px; min-height:44px }
   .message-edit-input { font-size:16px }
   .message-edit { width:44px; height:44px }
-  .message.agent>.message-actions>.message-copy,.message-more { width:44px; height:44px }
+  .message.user>.message-actions>.message-copy,.message.agent>.message-actions>.message-copy,.message-more { width:44px; height:44px }
   .message-code-header { min-height:50px }
   .message-code-header .message-copy { width:44px; height:44px }
   .message-edit-actions .button { min-height:44px }
