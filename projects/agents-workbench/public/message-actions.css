@@ -1,5 +1,14 @@
 .message.user { display:flex; flex-direction:column; align-items:flex-end; padding:0; background:transparent; white-space:normal }
 .message-user-content { max-width:100%; padding:12px 17px; border-radius:16px; background:var(--surface-muted); white-space:pre-wrap }
+.message-user-text { min-width:0; max-width:100%; white-space:normal }
+.message-user-text-body { white-space:pre-wrap; overflow-wrap:anywhere }
+.message-user-preview.is-collapsed { overflow:hidden }
+.message-user-ellipsis { display:block }
+.message-user-toggle { display:flex; align-items:center; gap:5px; max-width:100%; margin-top:6px; padding:0; color:var(--muted); font:inherit; line-height:1.5; text-align:start }
+.message-user-toggle::after { content:''; width:5px; height:5px; margin-top:-3px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg) }
+.message-user-toggle[aria-expanded="true"]::after { transform:rotate(225deg); margin-top:3px }
+.message-user-toggle:hover { color:var(--text) }
+.message-user-toggle:focus-visible { outline:2px solid var(--text); outline-offset:3px; border-radius:3px }
 .message-actions { display:flex; align-items:center; gap:2px; margin-top:6px; opacity:0; pointer-events:none; line-height:1 }
 .message.user>.message-actions { justify-content:flex-end; margin-top:4px }
 .message:hover>.message-actions,.message:focus-within>.message-actions,.message-actions.is-copied,.message-actions:has([aria-expanded="true"]) { opacity:1; pointer-events:auto }
@@ -51,6 +60,7 @@
 }
 @media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   .message-user-content { padding:10px 14px }
+  .message-user-toggle { min-width:44px; min-height:44px }
   .message-edit-input { font-size:16px }
   .message-edit { width:44px; height:44px }
   .message.agent>.message-actions>.message-copy,.message-more { width:44px; height:44px }

@@ -284,7 +284,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
     if (removed.size || restoring && ids.size) changed();
   }
 
-  function renderMessage(element, item) {
+  function renderMessage(element, item, renderText = text => node('div', 'message-user-text', text)) {
     const content = item.content || [];
     const originalText = content.filter(part => part.type === 'text').map(part => part.text).join('\n');
     const fileContext = parseFileReferenceMessage(originalText);
@@ -338,7 +338,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
       });
       element.append(gallery);
     }
-    if (text || !images.length && !fileContext) element.append(node('div', 'message-user-text', text));
+    if (text || !images.length && !fileContext) element.append(renderText(text));
   }
 
   $('attach-images').addEventListener('click', () => {
