@@ -25,6 +25,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第五十四批代码以`adbd9807`提交、`e9a350d1`普通合入本地main，正式Node更新为PID321304，权限选择与额外授权已上线。首次预检因daemon短暂子进程中止，原服务继续运行；子进程退出后重新确认无其他活跃任务、后端连接、loaded会话、子进程和待处理请求，再复用restart.lock更新。原环境、固定数据及三个登记文件逐字节保持，daemon PID109775和桌面PID2998生命周期不变，见[更新说明](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/deployment-notes.md)。HTTP与HTTPS的首页及四个前端资源共10个响应200，MIME、no-store正确且逐字节等于main；两入口连接正常、八个模型可用、权限能力启用，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/service-verification.json)。1,503项全量测试与桌面、390×844、320×380 Chromium实操通过，范围见[权限选择与额外授权](#权限选择与额外授权)。
+
 2026-10-25，第五十三批代码以`7d12376a`提交、`11398a32`普通合入本地main，对话改名的应用Undo/Redo与手机改名弹窗已静态上线。未重启正式网页Node PID281683、daemon PID109775或桌面app-server PID2998，三个进程的启动时间与工作目录保持。HTTP与HTTPS的首页、navigation.mjs、app.mjs和styles.css共8个响应200，MIME及no-store正确，内容逐字节等于main；两入口Codex连接正常、八个模型可用，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round53-undo-LZLIEm/service-verification.json)。1,478项全量测试及桌面、390×844、320×380 Chromium实操通过，范围见[会话改名的应用撤销](#会话改名的应用撤销)。
 
 2026-10-25，第五十二批从已验收并合入main的`42f60d03`更新正式网页Node为PID281683，思考即时折叠、完成时间快照与动画已上线。更新前通过任务工具确认仅当前任务活跃，原生loaded列表为空，网页后端无客户端连接、子进程和待处理请求，复用既有restart.lock；Tailscale前端的空闲TLS连接独立于Node。原环境、固定数据和三个登记文件保持原样，daemon PID109775及桌面PID2998的进程生命周期未变，见[更新证据](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/service-update.json)。本机及HTTPS状态均连接正常、八个模型可用；首页、app.mjs、state.mjs和styles.css共8个响应200，MIME与no-store正确且内容逐字节等于main，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round52-reasoning-j02Hbh/service-verification.json)。1,470项全量测试及桌面、390×844、320×380 Chromium实操通过，范围见[思考完成与恢复](#思考完成与恢复)。
@@ -131,7 +133,7 @@
 
 [最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/full-tests-final.log)1,503/1,503通过。Chromium桌面、390×844和320×380实操覆盖确认取消、失败重试、未知核对、跨会话迟到回执、新草稿首发及三种额外授权范围；25次DOM观察，页面error为空，浅深色和短屏截图已查看，手机按钮至少44px，无横向溢出。fake审计为6次权限写、3次审批响应、各1次创建与首发；未知核对及过期限制拒绝均无新增原生写，配置写入和中断为零，见[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/browser-checks.md)。临时服务、数据、页面与视口已回收。
 
-原版Statsig自动审查启用策略尚未移植，当前按目录配置、实际reviewer或管理员模型要求启用；host/cwd权限偏好、Ultra“切受限权限继续”和刷新后未知权限操作恢复仍待补齐。完整原版UI动态验收、Safari真机、主屏幕、VoiceOver与真实软键盘仍待完成。本批后端待正式服务更新，旧服务禁用权限入口。
+原版Statsig自动审查启用策略尚未移植，当前按目录配置、实际reviewer或管理员模型要求启用；host/cwd权限偏好、Ultra“切受限权限继续”和刷新后未知权限操作恢复仍待补齐。完整原版UI动态验收、Safari真机、主屏幕、VoiceOver与真实软键盘仍待完成。本批后端已从main的`e9a350d1`更新正式Node为PID321304，threadPermissionsSupported已启用；[服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/service-update.json)保留原环境和数据核验结果，旧服务禁用权限入口。
 
 ## 消息发送与控制体验
 
