@@ -39,6 +39,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第五十八批手机底部留白修复以`298e857d`提交、普通合入本地main的`46abf891`并静态上线。HTTP与HTTPS首页、viewport.mjs及viewport.css共6个响应200，MIME、no-store和逐字节内容核对通过，Codex连接正常；网页Node PID370970、daemon PID109775及桌面PID2998生命周期保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round58-iphone-bottom-0rU5r7/service-verification.json)。1,547项全量测试通过，受控复现、两机参考布局和真机待验收范围见[手机底部留白](#手机底部留白)。
+
 2026-10-25，第五十七批图片草稿恢复以`123aff67`提交，普通合入本地main的`9dad25fd`并静态上线。HTTP和HTTPS首页及attachments.mjs共4个响应200，MIME、no-store及逐字节内容核对通过，两入口Codex连接正常。网页Node现为PID370970，已包含另一项已交付的桌面对话兼容修复；本批未重启网页、daemon PID109775或桌面PID2998，启动时间与工作目录保持，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round57-image-drafts-RqXXnW/service-verification.json)。同步最新main后1,545项全量测试通过；两款iPhone参考尺寸检查及实际范围见[图片草稿刷新恢复](#图片草稿刷新恢复)。
 
 2026-10-25，第五十六批代码以`5019bc4d`提交、`199f760d`普通合入本地main，手机紧凑输入栏已静态上线。HTTP和HTTPS首页及四个改动资源共10个响应200，MIME和no-store正确、内容逐字节等于main；两入口Codex连接正常。网页Node PID339520、daemon PID109775及桌面PID2998的启动时间与工作目录保持，本批无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/service-verification.json)。1,526项全量测试与消息完整流程检查通过，手机基线已改为iPhone 17和15；本批完成参考尺寸的Chromium布局检查，真机结果继续按[手机验收基准](#手机验收基准)记录。
@@ -172,6 +174,14 @@
 原版依据为26.1013.40934的p9e、a9e、CV、Ydt、g9e及footer容器规则。REA Evidence为`ev_f4c7300ed1013eb4b65dfbf938545b260dbddbdc291a5e200c9f5b99c391b8d4`，5个JS文件、25,133字节、9,265 AST节点、0解析失败；目录graph complete、semantic unknown、关系族partial。菜单分组和手机布局为Web适配，原版iPhone界面未实测，见[原版与机型基线](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/app-contract.md)。
 
 [最终全量](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/full-tests-final.log)1,526/1,526通过。隔离浏览器走通新建发送、排队、立即补充、停止、两种继续、含Steer回合编辑重发和主草稿保留；桌面长历史由第80条跳到第1条并返回，手机上滑自动加载。用户调整基线后检查iPhone 17和15的逻辑屏幕及浏览器参考内容视口，发送/停止44px、无横向溢出，文件菜单添加/移除保留草稿。23次DOM观察与两份RPC审计保留，零真实模型请求、零真实用户会话修改，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/browser-checks.md)。本批通过Chromium参考尺寸布局检查；Safari真机、安全区、横屏、主屏幕和实际软键盘仍待验收。
+
+## 手机底部留白
+
+2026-10-25，汤少坤提供真机截图：权限页脚下面出现大块空白，输入框被顶高，截图未标明具体机型。旧版无条件使用visualViewport高度和顶部偏移；无键盘时的安全区缩短、失焦后的迟到视口更新都会留下空白。现在正常使用CSS高度，普通标签页100dvh、主屏幕模式100vh，仅在编辑控件聚焦且可见高度明显缩小时跟随键盘；失焦或高度恢复后清除覆盖，原有安全区、缩放及桌面行为保留。
+
+Web适配参考[WebKit 254868](https://bugs.webkit.org/show_bug.cgi?id=254868)的standalone高度问题与100vh建议，复用第五十六批已核实的原版输入栏结构。新增两条回归在旧代码上失败，修正后视口8项及[全量1,547项](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round58-iphone-bottom-0rU5r7/full-tests.log)通过。Chromium按iPhone 17的402×874、iPhone 15的393×852注入安全区与迟到键盘高度，旧版分别复现332px、59px额外空白，修正后均为0px；保留底部34px安全区、草稿和44px发送按钮。另查两机浏览器参考视口402×681、393×659及桌面1280×900，11次DOM观察无横向溢出，三张截图已查看。
+
+本批隔离fake服务审计仅有36次初始化和读取，零模型回合、队列写入或真实用户会话修改，详见[复现、浏览器与来源](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round58-iphone-bottom-0rU5r7/browser-checks.md)。安全区与键盘数值为夹具输入；实际iOS 27主屏幕、Safari安全区、软键盘及后台返回仍待真机刷新验收，具体以[手机验收基准](#手机验收基准)记录。
 
 ## 图片草稿刷新恢复
 
