@@ -25,6 +25,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第五十一批的历史预取及阅读位置修复已合入main的`99493ae4`并作为静态前端上线。网页Node PID246992、managed daemon PID109775、桌面app-server PID2998的PID、启动时间及工作目录均保持；未重启服务。本机与HTTPS的首页和app.mjs共4个响应200，MIME及no-store正确，内容逐字节等于main；两入口Codex连接正常、八个模型可用，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/service-verification.json)。1,466项全量测试及桌面、390×844、320×380 Chromium实操通过，范围见[历史预取与阅读位置](#历史预取与阅读位置)。
+
 2026-10-25，第五十批从已验收并合入main的`29f47c10`更新正式Node为PID246992，新旧对话共用模型菜单、后续回合模型设置、力度滑条和失败恢复已上线。更新前通过任务工具、原生loaded列表、连接、子进程和待处理请求确认无占用，复用既有restart.lock及原环境。固定数据目录和三个登记文件逐字节保持，daemon PID109775与桌面app-server PID2998的进程生命周期未变化。HTTPS状态、八个模型、原生已读和threadModelSettingsSupported均正常；本机及HTTPS共46个静态响应的MIME正确、内容与main文件逐字节相等，包含新菜单、manifest、favicon和Apple图标。1,454项全量测试及桌面、390×844、320×380 Chromium实操通过，见[模型与思考力度](#模型与思考力度)。
 
 2026-10-25，第四十九批补齐输入框应用候选，从已验收并合入main的`345b7ebb`更新正式Node为PID224839。更新前通过任务工具、原生loaded列表、连接、子进程及待处理请求确认无占用，复用既有restart.lock；原环境、固定数据目录和三个登记文件保持原样，daemon PID109775及桌面app-server PID2998继续运行。HTTPS状态与应用接口均200，appsSupported为true，当前已安装应用为空；本机及HTTPS共18个静态资源响应200，与main文件逐字节相等。1,443项全量测试、289项相关检查及桌面、390×844、320×380 Chromium实操通过，范围与证据见[输入框应用选择](#输入框应用选择)。
@@ -449,7 +451,7 @@ Web触发正则与匹配评分仍是适配：普通词只搜索名称、显示�
 
 1,466项[全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/full-final.log)及98项历史定向测试通过。[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round51-history-ilyyO1/browser-checks.md)覆盖桌面、390×844和320×380：桌面、手机及长回合的受控延迟回执均保持原消息和0px偏移，缓存自动显示、失败单次重试、草稿及跨会话迟到页均确认。三张截图已查看，页面error为空；短屏导航与模型按钮高44px，输入框可见，无横向溢出。初轮快速失败发现的问题已修复并补验；长活动首次夹具持住超过30秒RPC时限，显式重试恢复，第二轮受控预取完整通过，原始观察保留。
 
-浏览器仅连接fake native，执行、续接及配置写入均为零，临时服务、目录与页面已回收，视口已复位。本批只更新静态前端，不需重启网页Node。Safari/WebKit、真机触屏、主屏幕、VoiceOver及实际软键盘仍待验收。
+浏览器仅连接fake native，执行、续接及配置写入均为零，临时服务、目录与页面已回收，视口已复位。本批静态前端已随main的`99493ae4`上线，本机与HTTPS返回的首页和app.mjs均与main逐字节一致；网页、daemon与桌面进程保持。Safari/WebKit、真机触屏、主屏幕、VoiceOver及实际软键盘仍待验收。
 
 ## 手机导航焦点
 
