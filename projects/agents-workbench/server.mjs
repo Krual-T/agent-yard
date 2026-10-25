@@ -1823,7 +1823,7 @@ export async function createWorkbench({
     if (pendingMessageEdit(id)) throw error('消息编辑仍待确认，请先核对。', 409);
     const socket = connection.socket;
     const steer = async expectedTurnId => {
-      const result = desktop.get(id) ? await desktop.steer(id, content, body.clientUserMessageId, expectedTurnId)
+      const result = desktop.get(id) ? await desktop.steer(id, content, body.clientUserMessageId, expectedTurnId, cachedThread(id).cwd)
         : await connection.request('turn/steer', { threadId: id, input: content, expectedTurnId,
           ...(body.clientUserMessageId ? { clientUserMessageId: body.clientUserMessageId } : {}) }, { mutating: true });
       return submissionReceipt('steer', result, body.clientUserMessageId, expectedTurnId);

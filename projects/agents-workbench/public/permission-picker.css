@@ -1,6 +1,10 @@
-.session-permissions.permission-trigger { display: inline-flex; align-items: center; max-width: 100%; min-height: 28px; margin: 2px 0 0; padding: 4px 8px; border-radius: 7px; text-align: left; overflow-wrap: anywhere; }
+.session-permissions.permission-trigger { display: inline-flex; align-items: center; gap: 5px; max-width: 176px; min-width: 28px; min-height: 28px; margin: 0; padding: 4px 7px; border-radius: 7px; text-align: left; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.permission-icon { flex-shrink: 0; }
+.permission-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .permission-trigger:hover { background: var(--hover); }
 .permission-trigger:disabled { opacity: .55; }
+.session-permissions.permission-danger { color: #af600d; }
+[data-theme="dark"] .session-permissions.permission-danger { color: #e5af6f; }
 .permission-danger { color: #af600d; }
 [data-theme="dark"] .permission-danger { color: #e5af6f; }
 .permission-picker { position: fixed; inset: auto; margin: 0; padding: 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 8px 32px #0002; overflow: auto; overscroll-behavior: contain; z-index: 50; }
@@ -27,6 +31,10 @@
 .request-permissions .button { min-height: 44px; }
 .request-permissions details { margin: 12px 0; color: var(--muted); font-size: 12px; }
 @media (max-width: 760px), (pointer: coarse) {
-  .session-permissions.permission-trigger { min-height: 44px; }
+  .session-permissions.permission-trigger { min-width: 44px; min-height: 44px; justify-content: center; }
   .permission-picker .icon-button { width: 44px; min-width: 44px; height: 44px; flex-shrink: 0; }
+}
+@container composer (max-width: 520px) {
+  .permission-label { display: none; }
+  .session-permissions.permission-trigger { justify-content: center; padding-inline: 6px; }
 }

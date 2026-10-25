@@ -178,6 +178,11 @@ test('phone steer and stop reach the desktop owner', async t => {
   h.db.prepare("UPDATE thread_turns SET status='inProgress'").run();
   h.handlers.set('thread-follower-steer-turn', (message, respond) => {
     assert.equal(message.params.clientUserMessageId, 'steer-message');
+    assert.equal(message.params.restoreMessage.cwd, h.root);
+    assert.deepEqual(message.params.restoreMessage.context.workspaceRoots, [h.root]);
+    assert.equal(message.params.restoreMessage.text, '补充要求');
+    assert.equal(message.params.restoreMessage.context.prompt, '补充要求');
+    assert.deepEqual(message.params.restoreMessage.context.commentAttachments, []);
     respond({ result: { result: { turnId: 'old-turn' } } });
   });
   h.handlers.set('thread-follower-interrupt-turn', (message, respond) => {
@@ -196,6 +201,38 @@ test('phone steer and stop reach the desktop owner', async t => {
   assert.equal(web.fake.messages.some(m => ['thread/resume', 'turn/steer', 'turn/interrupt'].includes(m.method)), false);
 });
 
+test('steering a desktop queued message supplies its recovery context and preserves every native attachment', async t => {
+  const h = await fixture(t), web = await h.workbench();
+  h.db.prepare("UPDATE thread_turns SET status='inProgress'").run();
+  const input = [
+    { type: 'text', text: '核对图片和底部', text_elements: [] },
+    { type: 'image', url: 'data:image/png;base64,aW1hZ2U=' },
+    { type: 'localImage', path: join(h.root, '手机截图.png') },
+    { type: 'skill', name: 'review', path: join(h.root, 'SKILL.md') },
+  ];
+  const queued = { id: 'with-images', clientUserMessageId: 'queued-images', input };
+  web.fake.queues.set('desktop-thread', [queued]);
+  h.handlers.set('thread-follower-steer-turn', (message, respond) => {
+    const { restoreMessage, clientUserMessageId } = message.params;
+    assert.equal(restoreMessage.cwd, h.root);
+    assert.equal(restoreMessage.id, queued.clientUserMessageId);
+    assert.equal(clientUserMessageId, queued.clientUserMessageId);
+    assert.equal(restoreMessage.text, input[0].text);
+    assert.deepEqual(restoreMessage.context.workspaceRoots, [h.root]);
+    assert.deepEqual(restoreMessage.context.imageAttachments.map(item => item.src), [input[1].url, input[2].path]);
+    assert.equal(restoreMessage.context.imageAttachments[1].localPath, input[2].path);
+    assert.deepEqual(message.params.input, input);
+    respond({ result: { result: { turnId: 'old-turn' } } });
+  });
+  const sent = await web.api('/queue/with-images/steer', { turnId: 'old-turn' });
+  assert.equal(sent.status, 200, JSON.stringify(sent.value));
+  assert.equal(sent.value.delivered, true);
+  assert.deepEqual((await web.api('/queue')).value.data, []);
+  assert.equal(h.messages.filter(message => message.method === 'thread-follower-steer-turn').length, 1);
+  assert.equal(web.fake.calls('thread/queue/delete').length, 1);
+  assert.equal(web.fake.messages.some(message => ['thread/resume', 'turn/start', 'turn/steer'].includes(message.method)), false);
+});
+
 test('precise interrupt keeps the expected turn and leaves other tasks alone', async t => {
   const h = await fixture(t), web = await h.workbench();
   h.db.prepare("UPDATE thread_turns SET status='inProgress'").run();
@@ -207,6 +244,21 @@ test('precise interrupt keeps the expected turn and leaves other tasks alone', a
   const stopped = await web.api('/interrupt', { turnId: 'old-turn' });
   assert.equal(stopped.status, 200, JSON.stringify(stopped.value));
   assert.equal(stopped.value.taskStop, undefined);
+});
+
+test('an uncertain desktop steer keeps the queued input intact and never retries delivery', async t => {
+  const h = await fixture(t), web = await h.workbench();
+  h.db.prepare("UPDATE thread_turns SET status='inProgress'").run();
+  const queued = { id: 'keep-me', clientUserMessageId: 'uncertain-steer',
+    input: [{ type: 'text', text: '保留原图' }, { type: 'image', url: 'data:image/png;base64,aW1hZ2U=' }] };
+  web.fake.queues.set('desktop-thread', [queued]);
+  h.handlers.set('thread-follower-steer-turn', (_message, respond) => respond({ resultType: 'error', error: 'delivery outcome unknown' }));
+  const sent = await web.api('/queue/keep-me/steer', { turnId: 'old-turn' });
+  assert.equal(sent.value.error.uncertain, true);
+  assert.deepEqual((await web.api('/queue')).value.data[0].input, queued.input);
+  assert.equal(h.messages.filter(message => message.method === 'thread-follower-steer-turn').length, 1);
+  assert.equal(web.fake.calls('thread/queue/delete').length, 0);
+  assert.equal(web.fake.messages.some(message => ['thread/resume', 'turn/start', 'turn/steer'].includes(message.method)), false);
 });
 
 test('a stale steer rechecks the actual desktop turn before delivering once', async t => {

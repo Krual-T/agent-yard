@@ -6,11 +6,7 @@
   -webkit-text-size-adjust:100%
 }
 :root[data-keyboard-open] { --safe-bottom:0px }
-html,body { height:100%; overflow:hidden; overscroll-behavior:none }
-/* Installed iOS apps can exclude safe areas from dynamic viewport units. */
-@media(display-mode:standalone) {
-  :root { --viewport-height:100vh }
-}
+html,body { height:calc(var(--viewport-height,100dvh) + var(--viewport-top,0px)); overflow:hidden; overscroll-behavior:none }
 .shell {
   position:relative;
   overflow:clip;
@@ -26,8 +22,14 @@ html,body { height:100%; overflow:hidden; overscroll-behavior:none }
   .files-backdrop { position:absolute }
 }
 @media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
+  :root { --mobile-sidebar-width:min(310px,85vw) }
+  /* WebKit paints the root canvas into system-owned inset strips as well. */
+  :root:has(body.menu-open) {
+    background:linear-gradient(to right,var(--surface-muted) var(--mobile-sidebar-width),transparent var(--mobile-sidebar-width)),linear-gradient(#0003,#0003),var(--surface)
+  }
   .sidebar {
     position:absolute;
+    width:var(--mobile-sidebar-width);
     overflow-y:auto;
     overscroll-behavior-y:contain;
     padding-top:calc(21px + var(--safe-top));
@@ -42,25 +44,22 @@ html,body { height:100%; overflow:hidden; overscroll-behavior:none }
   .composer textarea { max-height:min(200px,max(44px,calc(var(--viewport-height,100dvh) * .25))) }
   .send-button { width:44px; height:44px }
   .stop-button { width:44px; height:44px }
-  .composer-session-options { gap:4px; flex:1; flex-wrap:nowrap }
+  .composer-session-options { gap:4px }
   .composer-tools-trigger { display:inline-flex; width:44px; height:44px; flex-shrink:0 }
-  .composer-active-mode { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 4px; flex-shrink:0; white-space:nowrap; border-radius:6px; color:var(--green); font-size:11px }
+  .composer-active-mode { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 4px; flex-shrink:0; white-space:nowrap; border-radius:6px; color:var(--green); font-size:11px }
   .composer-active-mode:hover { background:var(--hover) }
   .composer-session-options #attach-images,.composer-session-options #attach-files,.composer-session-options #goal-mode,
   .composer-session-options #context,.composer-session-options #collaboration-mode,.composer-session-options #submission-kind,
   .composer-session-options #mode-retry { display:none }
-  .composer-session-options #model-trigger { flex:1; max-width:240px; min-width:0 }
+  .composer-actions { flex:1; justify-content:flex-end }
+  .composer-actions #model-trigger { max-width:240px; min-width:0; min-height:44px; padding-inline:4px }
   .composer-tools-menu .conversation-menu-item { min-height:44px }
-  .composer-footer { display:flex; align-items:center; gap:8px; min-height:44px }
-  .composer-footer .session-permissions { order:-1; margin:0; flex-shrink:0; max-width:75% }
-  .composer-footer .composer-caption { min-width:0; flex:1; justify-content:flex-end; padding:0; overflow-wrap:anywhere }
-  .composer-footer #composer-hint { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
   .composer-session-options select { min-height:40px; max-width:110px; padding-inline:2px }
   :root input:not([type="checkbox"]):not([type="radio"]),:root textarea,:root select { font-size:16px }
   :root #file-reference-query { font-size:16px }
   .composer-session-options #context { flex:1 1 68px; max-width:116px; min-height:40px }
   .composer-session-options #context-name { min-width:0; max-width:70px }
-  .composer-session-options #model-name { min-width:0; max-width:none }
+  .composer-actions #model-name { min-width:0; max-width:none }
   .requests:not(:empty),.queue-panel { max-height:calc(var(--viewport-height,100dvh) * .25) }
   .terminal-panel { max-height:30% }
   .files-pane { padding-left:var(--safe-left) }

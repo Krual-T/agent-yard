@@ -532,8 +532,8 @@ function updateControls() {
   $('send').classList.toggle('steer', Boolean(active));
   $('send').type = resume ? 'button' : 'submit';
   $('send').setAttribute('aria-label', resume ? '继续任务' : active ? '补充当前任务要求' : '发送消息');
-  $('send').setAttribute('aria-busy', String(resume && pendingSubmission?.phase === 'sending'));
-  $('send').title = resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : '';
+  $('send').setAttribute('aria-busy', String(busy || pendingSubmission?.phase === 'sending'));
+  $('send').title = resume ? status.resumeSupported === true ? '继续中断的任务' : '更新工作台服务后可继续任务' : navigation?.sendHint() || 'Enter 发送，Shift + Enter 换行';
   $('send-icon').textContent = resume ? pendingSubmission?.phase === 'sending' ? '…' : '▶' : active ? '↳' : '↑';
   $('stop').hidden = !stoppable && !stopping;
   $('stop').disabled = !stopReady;
@@ -576,7 +576,7 @@ function updateControls() {
   $('model-trigger').title = selectedId && status.threadModelSettingsSupported !== true ? '更新工作台服务后可更改已有对话的模型' : '选择模型与思考力度';
   if (permissionPicker?.pending(draftId())) $('model-trigger').disabled = true;
   modelPicker?.refresh();
-  $('session-permissions').textContent = permissionText(effectivePermissions());
+  $('permission-label').textContent = permissionText(effectivePermissions());
   $('session-permissions').title = status.threadPermissionsSupported === true ? permissionText(effectivePermissions()) : '更新工作台服务后可选择权限';
   permissionPicker?.refresh();
   $('session-config-error').hidden = Boolean(selectedId) || !newSession?.error;
@@ -3069,7 +3069,7 @@ terminalPanel = createTerminalPanel({
     loading, connected: !managementViewOpen() && status.connected && streamConnected, supported: status.terminalSupported === true }),
 });
 composerTools = createComposerTools({ $, context: () => ({ key: draftId(),
-  enabled: isMobileLayout() && status.connected && streamConnected && !loading && !busy
+  enabled: status.connected && streamConnected && !loading && !busy
     && !managementViewOpen() && !document.body.classList.contains('menu-open') }) });
 commandMenu = createCommandMenu({
   $, api, showNotice,
