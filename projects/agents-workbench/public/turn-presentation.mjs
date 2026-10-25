@@ -1,4 +1,5 @@
 import { isRunning, itemText } from './state.mjs';
+import { fileChanges, fileChangeStatus } from './file-changes.mjs';
 
 const toolTypes = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'functionCallOutput', 'webSearch']);
 const terminalStatuses = new Set(['completed', 'interrupted', 'failed']);
@@ -16,7 +17,8 @@ export function turnPresentation(turn, blocked = false) {
   // Native web searches have no per-item running status. Their position in the
   // turn decides completion, including when a later reasoning item arrives.
   const searchRunningId = running && last?.type === 'webSearch' ? last.id : null;
-  const items = sourceItems.filter(item => item.type !== 'webSearch' || item.query?.trim())
+  const items = sourceItems.filter(item => (item.type !== 'webSearch' || item.query?.trim())
+    && (item.type !== 'fileChange' || item.changes?.length))
     .map(item => item.type === 'webSearch' ? { ...item, completed: item.id !== searchRunningId } : item);
   let opening = 0;
   while (items[opening]?.type === 'userMessage') opening++;
@@ -83,7 +85,7 @@ export function turnPresentation(turn, blocked = false) {
   };
 }
 
-export function toolGroupLabel(items, activeItem = null) {
+export function toolGroupLabel(items, activeItem = null, turnStatus) {
   const failed = items.some(item => item.status === 'failed' || item.success === false || item.exitCode > 0);
   if (activeItem) {
     const label = activeItem.type === 'commandExecution' ? commandLabel(activeItem, '正在')
@@ -94,8 +96,18 @@ export function toolGroupLabel(items, activeItem = null) {
   }
   const counts = new Map();
   const readPaths = new Set();
+  const changedPaths = new Set();
+  const stoppedCreations = new Set();
   const add = type => counts.set(type, (counts.get(type) || 0) + 1);
   for (const item of items) {
+    if (item.type === 'fileChange') {
+      for (const change of fileChanges(item)) {
+        const key = JSON.stringify([change.kind?.type || 'update', change.path]);
+        if (!changedPaths.has(key)) { changedPaths.add(key); add('fileChange'); }
+        if (change.kind?.type === 'add' && fileChangeStatus(item, turnStatus) === 'stopped') stoppedCreations.add(change.path);
+      }
+      continue;
+    }
     if (item.type !== 'commandExecution') { add(['mcpToolCall', 'dynamicToolCall'].includes(item.type) ? 'toolCall' : item.type); continue; }
     for (const action of commandActions(item)) {
       if (action.type === 'read') {
@@ -106,10 +118,15 @@ export function toolGroupLabel(items, activeItem = null) {
       add(action.type);
     }
   }
+  if (stoppedCreations.size) {
+    counts.set('fileChange', counts.get('fileChange') - stoppedCreations.size);
+    counts.set('stoppedFileCreation', stoppedCreations.size);
+  }
   const names = { read: ['读取', '个文件'], search: ['搜索', '次'], listFiles: ['列出', '个目录'], unknown: ['执行', '个命令'],
-    fileChange: ['修改', '次文件'], toolCall: ['调用', '次工具'],
+    fileChange: ['修改', '个文件'], toolCall: ['调用', '次工具'],
+    stoppedFileCreation: ['停止创建', '个文件'],
     functionCallOutput: ['接收', '条工具结果'], webSearch: ['搜索网页', '次'] };
-  const parts = [...counts].map(([type, count]) => {
+  const parts = [...counts].filter(([, count]) => count > 0).map(([type, count]) => {
     if (type === 'webSearch') return '搜索网页';
     const [verb, unit] = names[type];
     return `${verb} ${count} ${unit}`;

@@ -14,6 +14,7 @@ import { createCommandMenu } from './command-menu.mjs';
 import { createMessageActions, messageCopyText } from './message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from './turn-presentation.mjs';
 import { createMcpResult } from './tool-results.mjs';
+import { createFileChanges, fileChanges } from './file-changes.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -811,7 +812,6 @@ function scrollBottom() {
 function activityTitle(item, running) {
   switch (item.type) {
     case 'commandExecution': return commandActivityLabel(item, running);
-    case 'fileChange': return `修改文件${item.changes?.length ? `（${item.changes.length}）` : ''}`;
     case 'mcpToolCall': return `${item.server} / ${item.tool}`;
     case 'dynamicToolCall': return item.tool || '调用工具';
     case 'functionCallOutput': return item.name || '工具返回';
@@ -869,19 +869,6 @@ function renderActivityContent(view, item, turnId, turnStatus) {
   }
   if (item.command) content.append(node('div', 'tool-command', item.command));
   if (item.cwd) content.append(node('p', 'tool-meta', item.cwd));
-  if (item.type === 'fileChange') {
-    for (const change of item.changes || []) {
-      const file = node('div', 'file-change');
-      const button = node('button', 'file-change-path', change.path); button.type = 'button';
-      button.addEventListener('click', () => fileBrowser.openFile(change.path, { mode: 'diff' }));
-      file.append(button);
-      if (change.diff) {
-        file.append(node('pre', 'tool-output', change.diff.slice(-OUTPUT_LIMIT)));
-        if (change.diff.length > OUTPUT_LIMIT) file.append(node('p', 'tool-meta', '仅显示差异末尾 20,000 字符'));
-      }
-      content.append(file);
-    }
-  }
   const output = itemOutput(item);
   let text = output;
   if (!text && item.type === 'dynamicToolCall') text = toolText(item.contentItems || item.arguments);
@@ -963,6 +950,11 @@ function makeItemView(item, turnId) {
     element.append(icon, status.element);
     return { element, type: item.type, title: status.label, highlight: status.highlight };
   }
+  if (item.type === 'fileChange') {
+    const patch = createFileChanges({ openFile: (path, options) => fileBrowser.openFile(path, options), showNotice, holdViewport: holdConversationViewport });
+    patch.element.dataset.itemId = item.id;
+    return { element: patch.element, type: item.type, patch };
+  }
   const element = node('details', 'activity');
   element.dataset.itemId = item.id;
   const summary = node('summary');
@@ -992,13 +984,16 @@ function renderTurn(turn, view) {
     }
   }
   const blocked = Boolean(state?.requests.size || state?.thread?.status?.activeFlags?.some(flag => ['waitingOnApproval', 'waitingOnUserInput'].includes(flag)));
-  if (view.revision === turn.revision && view.blocked === blocked) return;
+  const fileApprovals = new Set([...state.requests.values()].filter(request => request.method === 'item/fileChange/requestApproval').map(request => request.params.itemId));
+  const sameApprovals = view.fileApprovals?.size === fileApprovals.size && [...fileApprovals].every(id => view.fileApprovals.has(id));
+  if (view.revision === turn.revision && view.blocked === blocked && sameApprovals) return;
   const presentation = turnPresentation(turn, blocked);
   if (view.itemLatest) view.itemStart = Math.max(0, turn.order.length - MAX_ITEMS);
   const itemIds = [...new Set([...presentation.users.map(item => item.id), ...turn.order.slice(view.itemStart, view.itemStart + MAX_ITEMS)])]
     .filter(id => {
       const item = turn.items.get(id);
-      return item.type !== 'reasoning' && (item.type !== 'webSearch' || Boolean(item.query?.trim()));
+      return item.type !== 'reasoning' && (item.type !== 'webSearch' || Boolean(item.query?.trim()))
+        && (item.type !== 'fileChange' || fileChanges(item).length > 0);
     });
   const visible = new Set(itemIds);
   for (const [id, itemView] of view.items) {
@@ -1037,6 +1032,10 @@ function renderTurn(turn, view) {
       itemView.element.classList.toggle('is-running', running && !blocked);
       continue;
     }
+    if (item.type === 'fileChange') {
+      itemView.patch.update(item, turn.status, fileApprovals.has(item.id));
+      continue;
+    }
     if (itemView.revision === item.revision && itemView.turnStatus === turn.status) continue;
     if (item.type === 'userMessage') {
       if (attachments) attachments.renderMessage(itemView.content, item);
@@ -1073,6 +1072,7 @@ function renderTurn(turn, view) {
   view.result.classList.toggle('error', turn.status === 'failed' || Boolean(turn.error));
   view.revision = turn.revision;
   view.blocked = blocked;
+  view.fileApprovals = fileApprovals;
 }
 
 function placeTurnNodes(parent, elements) {
@@ -1116,13 +1116,17 @@ function renderTurnLayout(turn, view, presentation, visible) {
     const items = unit.items.filter(item => visible.has(item.id));
     if (!items.length) continue;
     if (unit.kind !== 'tools') { activityNodes.push(...nodes(items)); continue; }
-    const label = unit.state.kind === 'thinking' ? thinking : toolGroupLabel(unit.items, unit.state.item);
+    if (unit.state.kind === 'summary' && unit.items.length === 1 && items[0].type === 'fileChange' && fileChanges(items[0]).length === 1) {
+      activityNodes.push(...nodes(items)); continue;
+    }
+    const label = unit.state.kind === 'thinking' ? thinking : toolGroupLabel(unit.items, unit.state.item, turn.status);
     activeGroups.add(unit.key);
     let group = view.toolGroups.get(unit.key);
     if (!group) {
       const element = node('details', 'activity-group');
       const summary = node('summary'), status = activityStatusLabel('activity-group-label'), body = node('div', 'activity-group-body');
       summary.addEventListener('click', holdConversationViewport);
+      element.addEventListener('toggle', () => { for (const item of view.items.values()) item.patch?.restoreViewport(); });
       summary.append(status.element);
       element.append(summary, body); group = { element, summary, label: status.label, highlight: status.highlight, body }; view.toolGroups.set(unit.key, group);
     }
@@ -1131,6 +1135,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
     group.summary.title = label;
     group.summary.setAttribute('aria-label', label);
     group.element.classList.toggle('is-running', unit.state.kind !== 'summary');
+    group.element.classList.toggle('has-file-changes', items.some(item => item.type === 'fileChange'));
     group.element.dataset.state = unit.state.kind;
     placeTurnNodes(group.body, nodes(items));
     activityNodes.push(group.element);
@@ -1157,6 +1162,7 @@ function renderTurnLayout(turn, view, presentation, visible) {
   placeTurnNodes(view.element, [view.itemHistory, view.itemLatestButton, ...nodes(presentation.users), element,
     ...nodes(presentation.plans), ...nodes(presentation.assistant ? [presentation.assistant] : []),
     ...nodes(presentation.post), view.thinking, view.result]);
+  for (const item of view.items.values()) item.patch?.restoreViewport();
 }
 
 function render() {

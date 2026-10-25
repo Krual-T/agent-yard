@@ -181,7 +181,10 @@ kbd { font-family:inherit; color:var(--muted); font-size:11px }
 .connection-details dd { margin:0; overflow-wrap:anywhere }
 [data-theme="dark"] .notice { background:#3d3321; color:#eed59b }
 [data-theme="dark"] .connection-error,[data-theme="dark"] .session-config-error { background:#3c2626; color:#e9b1aa }
-[data-theme="dark"] .request { background:#292720 }
+[data-theme="dark"] .request { background:#292720; border-color:#504b3c }
+[data-theme="dark"] .request h2 { color:#e8d39f }
+[data-theme="dark"] .request p { color:#c9bea4 }
+[data-theme="dark"] .request pre { background:#201f1a; color:var(--text) }
 [data-theme="dark"] .request-option,[data-theme="dark"] .request-other,[data-theme="dark"] .request-text { background:var(--surface); color:var(--text); border-color:var(--line) }
 [data-theme="dark"] .inline-error,[data-theme="dark"] .error { color:#f1aaa1 }
 [data-theme="dark"] .skip-link { background:var(--surface) }

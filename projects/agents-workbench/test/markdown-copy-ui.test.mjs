@@ -6,6 +6,7 @@ import { marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
 import { createMcpResult } from '../public/tool-results.mjs';
+import { createFileChanges, fileChanges, savedFileDiff } from '../public/file-changes.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -26,6 +27,9 @@ class Element {
     this.listeners = new Map();
     this.dataset = {};
     this.className = '';
+    this.style = { setProperty(name, value) { this[name] = value; } };
+    this.scrollTop = 0;
+    this.clientHeight = 240;
     this.classList = {
       contains: name => this.className.split(' ').includes(name),
       toggle: (name, on) => {
@@ -71,7 +75,7 @@ class Element {
 function harness(t) {
   const document = { createElement: tag => new Element(tag) };
   const originals = ['document', 'navigator'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
-  const writes = [], notices = [], decorations = [], html = [];
+  const writes = [], notices = [], decorations = [], html = [], opened = [];
   let writeText = async () => {};
   Object.defineProperty(globalThis, 'document', { value: document, configurable: true });
   Object.defineProperty(globalThis, 'navigator', {
@@ -86,10 +90,10 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
-    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
-    fileBrowser: { decorateMarkdown: (...args) => decorations.push(args) },
+    fileBrowser: { decorateMarkdown: (...args) => decorations.push(args), openFile: (...args) => opened.push(args) },
     node: (tag, className = '', text) => {
       const element = new Element(tag); element.className = className; element.textContent = text; return element;
     },
@@ -121,7 +125,7 @@ function harness(t) {
     return { element, result, itemHistory, itemHistorySpinner: new Element('span'), itemHistoryNote: new Element('span'), itemHistoryRetry: new Element('button'),
       itemLatestButton: new Element('button'), itemLatest: true, itemStart: 0, items: new Map(), revision: -1 };
   };
-  return { context, render, event, turnView, writes, notices, decorations, html,
+  return { context, render, event, turnView, writes, notices, decorations, html, opened,
     writer: fn => { writeText = fn; }, click: actions => actions.element.children[0].listeners.get('click')(),
     copied: actions => actions.element.classList.contains('is-copied'),
   };
@@ -726,4 +730,89 @@ test('file Markdown stays undecorated and raw HTML cannot impersonate a generate
   assert.equal(message.element.querySelectorAll('.message-code').length, 1);
   await h.click(message.actions[0]);
   assert.deepEqual(h.writes, ['actual code']);
+});
+
+test('file changes render saved patches lazily, copy the complete diff, and retain reading through snapshots and completion', async t => {
+  const h = harness(t), view = h.turnView();
+  const contents = Array.from({ length: 8000 }, (_, index) => `行 ${index + 1}`).join('\n');
+  const change = { path: '/project/long.txt', kind: { type: 'add' }, diff: contents };
+  h.event('item/started', { item: { id: 'patch', type: 'fileChange', status: 'inProgress', changes: [change] } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const patch = view.items.get('patch').element, file = patch.querySelectorAll('details')[0];
+  assert.equal(patch.querySelectorAll('.patch-diff-row').length, 0, 'closed files have no line DOM');
+  assert.equal(patch.querySelectorAll('.activity-state').length, 0);
+  file.open = true; file.listeners.get('toggle')();
+  const viewport = patch.querySelectorAll('.patch-diff')[0];
+  viewport.scrollTop = 7990 * 20; viewport.listeners.get('scroll')();
+  assert.ok(patch.querySelectorAll('.patch-diff-row').length < 50);
+  assert.ok(patch.querySelectorAll('.patch-line-text').some(row => row.textContent === '+行 8000'));
+  const row = patch.querySelectorAll('.patch-diff-row')[0];
+  const copy = patch.querySelectorAll('.message-copy')[0]; await copy.listeners.get('click')();
+  assert.deepEqual(h.writes, [savedFileDiff(change)]);
+  const originalScroll = viewport.scrollTop;
+  h.event('item/completed', { item: { id: 'patch', type: 'fileChange', status: 'completed', changes: [{ ...change }] } });
+  h.context.renderTurn(turn, view);
+  assert.equal(patch.querySelectorAll('.patch-diff-row')[0], row);
+  assert.equal(viewport.scrollTop, originalScroll); assert.equal(file.open, true);
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '完成' } }); h.context.renderTurn(turn, view);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('patch').element, patch);
+  assert.equal(file.open, true); assert.equal(viewport.scrollTop, originalScroll);
+  assert.equal(view.toolGroups.size, 0, 'a summary containing one single-file patch is standalone');
+  assert.equal(file.dataset.state, 'applied');
+  assert.equal(patch.querySelectorAll('.patch-diff-row')[0], row);
+  file.open = false; file.listeners.get('toggle')(); file.open = true; file.listeners.get('toggle')();
+  assert.equal(viewport.scrollTop, originalScroll);
+  viewport.clientHeight = 0; viewport.scrollTop = 0; viewport.listeners.get('scroll')();
+  view.items.get('patch').patch.restoreViewport();
+  viewport.clientHeight = 240; view.items.get('patch').patch.restoreViewport();
+  assert.equal(viewport.scrollTop, originalScroll, 'hiding an ancestor cannot replace the last visible reading position with zero');
+});
+
+test('file approval changes update without item revisions, stop clears shimmer and file links open source separately', t => {
+  const h = harness(t), view = h.turnView();
+  const changes = [{ path: '/project/old.js', kind: { type: 'update', move_path: '/project/new.js' }, diff: '@@ -7 +7 @@\n-old\n+new\n' },
+    { path: '/project/deleted.txt', kind: { type: 'delete' }, diff: 'removed' }];
+  h.event('item/started', { item: { id: 'patch', type: 'fileChange', status: 'inProgress', changes } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.state.requests.set('other', { method: 'item/tool/requestUserInput', params: {} });
+  h.context.renderTurn(turn, view);
+  const patch = view.items.get('patch').element, file = patch.querySelectorAll('details')[0];
+  assert.equal(file.dataset.state, 'streaming');
+  h.context.state.requests.set('approval', { method: 'item/fileChange/requestApproval', params: { itemId: 'patch' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(file.dataset.state, 'pending', 'another blocker already existed, but the matching approval still redraws');
+  assert.equal(file.classList.contains('is-running'), false);
+  const link = patch.querySelectorAll('.patch-file-path')[0];
+  let prevented = false;
+  link.listeners.get('click')({ preventDefault() { prevented = true; }, stopPropagation() {} });
+  assert.equal(prevented, true); assert.equal(Boolean(file.open), false);
+  assert.deepEqual(h.opened, [['/project/new.js', { line: 7 }]]);
+  assert.equal(patch.querySelectorAll('.patch-file-path')[2].disabled, true);
+  h.context.state.requests.delete('approval'); h.context.renderTurn(turn, view);
+  assert.equal(file.dataset.state, 'streaming');
+  h.event('turn/completed', { turn: { id: 'turn', status: 'interrupted', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(file.dataset.state, 'stopped');
+  assert.equal(file.classList.contains('is-running'), false);
+  assert.equal(patch.querySelectorAll('.patch-file-status')[0].children[0].textContent, '已停止编辑');
+});
+
+test('empty file-change placeholders stay out of the timeline, and oversized content has an explicit preview limit', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'empty', type: 'fileChange', status: 'inProgress', changes: [] } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  assert.equal(view.items.size, 0); assert.equal(view.toolGroups.size, 0);
+  h.event('item/completed', { item: { id: 'large', type: 'fileChange', status: 'declined', changes: [{ path: 'huge', kind: { type: 'add' }, diff: 'x'.repeat(1048577) }] } });
+  h.context.renderTurn(turn, view);
+  const patch = view.items.get('large').element, file = patch.querySelectorAll('details')[0];
+  file.open = true; file.listeners.get('toggle')();
+  assert.equal(file.dataset.state, 'rejected');
+  assert.equal(patch.querySelectorAll('.patch-preview-note')[0].textContent, '差异过大，无法预览');
+  assert.equal(patch.querySelectorAll('.message-actions')[0].hidden, true);
+  const binary = createFileChanges({ openFile() {}, showNotice() {} });
+  binary.update({ status: 'completed', changes: [{ path: 'image.png', kind: { type: 'update' }, diff: 'Binary files a/image.png and b/image.png differ' }] }, 'completed');
+  const binaryFile = binary.element.querySelectorAll('details')[0]; binaryFile.open = true; binaryFile.listeners.get('toggle')();
+  assert.equal(binary.element.querySelectorAll('.patch-line-text')[0].textContent, 'Binary files a/image.png and b/image.png differ');
+  assert.equal(binary.element.querySelectorAll('.patch-diff')[0].classList.contains('is-fallback'), true);
+  assert.equal(binary.element.querySelectorAll('.patch-line-number').every(number => number.textContent === ''), true);
 });

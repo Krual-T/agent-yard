@@ -5,6 +5,17 @@ import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel 
 const message = (id, phase = 'commentary') => ({ id, type: 'agentMessage', phase, text: id, _complete: true });
 const turn = (items, status = 'completed', extra = {}) => ({ status, order: items.map(item => item.id), items: new Map(items.map(item => [item.id, item])), ...extra });
 
+test('file summaries count distinct paths per change kind instead of patch calls and skip empty placeholders', () => {
+  const patch = (id, changes) => ({ id, type: 'fileChange', status: 'completed', changes });
+  const items = [patch('first', [{ path: 'one', kind: { type: 'add' } }, { path: 'two', kind: { type: 'update' } }]),
+    patch('second', [{ path: 'one', kind: { type: 'add' } }, { path: 'one', kind: { type: 'update' } }]), patch('empty', [])];
+  assert.equal(toolGroupLabel(items), '已修改 3 个文件');
+  assert.deepEqual(turnPresentation(turn(items)).activity.map(item => item.id), ['first', 'second']);
+  assert.equal(items[0].changes.length, 2);
+  assert.equal(toolGroupLabel([patch('one', [{ path: 'one', kind: { type: 'add' } }, { path: 'one', kind: { type: 'delete' } }])]), '已修改 1 个文件');
+  assert.equal(toolGroupLabel([{ ...items[0], status: 'inProgress' }], null, 'interrupted'), '修改 1 个文件、停止创建 1 个文件');
+});
+
 test('web search labels describe search, open and find actions while keeping query fallbacks', () => {
   const label = (action, query = 'fallback') => webSearchLabel({ action, query }, true);
   assert.equal(label({ type: 'search', query: ' 苹果 site:www.apple.com OR site:developer.apple.com site:www.apple.com ' }),
