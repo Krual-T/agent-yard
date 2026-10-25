@@ -56,6 +56,12 @@ async function fixture(t) {
     await rm(root, { recursive: true, force: true });
   });
   return { root, db, desktop, socketPath, messages, handlers, setOwner(value) { owner = value; },
+    broadcast(params) {
+      const body = Buffer.from(JSON.stringify({ type: 'broadcast', version: 2,
+        method: 'thread-queued-followups-changed', sourceClientId: 'desktop-owner', params }));
+      const header = Buffer.alloc(4); header.writeUInt32LE(body.length);
+      for (const socket of sockets) socket.write(Buffer.concat([header, body]));
+    },
     async workbench() {
       fake = await createFakeCodex(root);
       fake.threads.set('desktop-thread', fixtureThread('desktop-thread', root, { status: { type: 'notLoaded' },
@@ -64,13 +70,55 @@ async function fixture(t) {
       app = await createWorkbench({ socketPath: fake.socketPath, desktopSocketPath: socketPath, codexHome: root,
         dataDir: join(root, 'web'), workspace: root, rpcTimeout: 1000 });
       const base = await app.listen(0); await app.connection.connect();
-      return { app, fake, async api(path = '', body) {
+      return { app, fake, base, async api(path = '', body) {
         const response = await fetch(base + '/api/threads/desktop-thread' + path, body === undefined ? {} : {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         return { status: response.status, value: await response.json() };
       } };
     } };
 }
+
+test('desktop queue broadcasts invalidate only their local thread, without forwarding serialized messages', async t => {
+  const h = await fixture(t), changed = [];
+  h.desktop.on('queueChanged', id => changed.push(id));
+  const broadcast = { type: 'broadcast', method: 'thread-queued-followups-changed', version: 2,
+    params: { hostId: 'local', conversationId: 'desktop-thread', messages: [{ privateState: 'PRIVATE_COMPOSER_STATE' }] } };
+  h.desktop.receive({ ...broadcast, version: 1 });
+  h.desktop.receive({ ...broadcast, params: { ...broadcast.params, hostId: 'other-host' } });
+  h.desktop.receive({ ...broadcast, params: { hostId: 'local' } });
+  assert.deepEqual(changed, []);
+  h.desktop.receive(broadcast);
+  assert.deepEqual(changed, ['desktop-thread']);
+});
+
+test('desktop cancellation reaches the web SSE stream and re-reads the shared queue without a writer', async t => {
+  const h = await fixture(t), web = await h.workbench();
+  assert.equal((await web.api()).status, 200);
+  web.fake.queues.set('desktop-thread', [{ id: 'queued', clientUserMessageId: 'queue-client', input: [{ type: 'text', text: 'next' }] }]);
+  assert.equal((await web.api('/queue')).value.data.length, 1);
+  const response = await fetch(web.base + '/api/events', { signal: AbortSignal.timeout(3000) });
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  t.after(() => reader.cancel());
+  web.fake.queues.set('desktop-thread', []);
+  h.broadcast({ hostId: 'local', conversationId: 'desktop-thread', messages: [{ privateState: 'PRIVATE_COMPOSER_STATE' }] });
+  let buffer = '', update;
+  while (!update) {
+    const { value, done } = await reader.read();
+    assert.equal(done, false);
+    buffer += decoder.decode(value, { stream: true });
+    let end;
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const frame = buffer.slice(0, end); buffer = buffer.slice(end + 2);
+      const data = frame.split('\n').find(line => line.startsWith('data: '));
+      if (!data) continue;
+      const event = JSON.parse(data.slice(6));
+      if (event.method === 'thread/queue/changed') update = event;
+    }
+  }
+  assert.deepEqual(update.params, { threadId: 'desktop-thread' });
+  assert.deepEqual((await web.api('/queue')).value.data, []);
+  assert.equal(web.fake.messages.some(m => ['thread/resume', 'turn/start', 'thread/queue/delete'].includes(m.method)), false);
+});
 
 test('live owner restores the persisted running status; released ownership is not cached', async t => {
   const h = await fixture(t);

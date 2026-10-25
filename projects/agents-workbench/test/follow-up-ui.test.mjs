@@ -61,6 +61,70 @@ function harness(saved = new Map(), { actionHistory, queueUndoSupported = false 
   };
 }
 
+test('native queue changes and turn transitions refresh external additions, cancellations and consumed messages', async () => {
+  const h = harness(); await tick();
+  let items = ['one', 'two'].map(id => ({ id, input: [{ type: 'text', text: id }] }));
+  h.respond(() => ({ data: items, nextCursor: null }));
+  h.actions.handleEvent({ method: 'thread/queue/changed', params: { threadId: 'other' } });
+  await tick(); assert.equal(h.$('queue-list').children.length, 0);
+  h.actions.handleEvent({ method: 'thread/queue/changed', params: { threadId: 'thread' } });
+  await tick(); assert.equal(h.$('queue-list').children.length, 2);
+  items = items.slice(1);
+  h.actions.handleEvent({ method: 'thread/queue/changed', params: { threadId: 'thread' } });
+  await tick(); assert.equal(h.$('queue-list').children[0].dataset.queueId, 'two');
+  items = [];
+  h.actions.handleEvent({ method: 'turn/started', params: { threadId: 'thread' } });
+  await tick(); assert.equal(h.$('queue-panel').hidden, true);
+  h.current.turnId = undefined; h.actions.syncContext();
+  items = [{ id: 'idle-queued', input: [{ type: 'text', text: 'next' }] }];
+  h.actions.handleEvent({ method: 'turn/completed', params: { threadId: 'thread' } });
+  await tick(); assert.equal(h.$('queue-list').children[0].dataset.queueId, 'idle-queued');
+  assert.equal(h.calls.some(call => call.options?.body), false);
+});
+
+test('queue invalidations during a pending read are coalesced and a stale result never wins', async () => {
+  const h = harness(); await tick();
+  let release, reads = 0, firstSignal;
+  h.respond((path, options) => {
+    reads++;
+    if (reads === 1) { firstSignal = options.signal; return new Promise(resolve => { release = resolve; }); }
+    return { data: [{ id: 'latest', input: [{ type: 'text', text: 'latest' }] }], nextCursor: null };
+  });
+  const pending = h.actions.refreshQueue();
+  for (let i = 0; i < 4; i++) h.actions.handleEvent({ method: 'thread/queue/changed', params: { threadId: 'thread' } });
+  assert.equal(reads, 1); assert.equal(firstSignal.aborted, false);
+  release({ data: [{ id: 'stale', input: [{ type: 'text', text: 'stale' }] }], nextCursor: null });
+  await pending;
+  assert.equal(reads, 2);
+  assert.equal(h.$('queue-list').children[0].dataset.queueId, 'latest');
+});
+
+test('a queue notification during a conversation snapshot is read once loading finishes', async () => {
+  const h = harness(); await tick();
+  const before = h.calls.length;
+  h.respond(() => ({ data: [{ id: 'external', input: [{ type: 'text', text: 'next' }] }], nextCursor: null }));
+  h.current.loading = true;
+  h.actions.handleEvent({ method: 'thread/queue/changed', params: { threadId: 'thread' } });
+  h.actions.syncContext();
+  assert.equal(h.calls.length, before);
+  h.current.loading = false; h.actions.syncContext(); await tick();
+  assert.equal(h.calls.length, before + 1);
+  assert.equal(h.$('queue-list').children[0].dataset.queueId, 'external');
+});
+
+test('switching conversations bypasses the old pending queue read and discards its late result', async () => {
+  const h = harness(); await tick();
+  let release;
+  h.respond(path => path.includes('/thread/queue') ? new Promise(resolve => { release = resolve; })
+    : { data: [{ id: 'other-item', input: [{ type: 'text', text: 'other' }] }], nextCursor: null });
+  const pending = h.actions.refreshQueue();
+  h.current.threadId = h.current.selectedId = 'other'; h.actions.syncContext(); await tick();
+  assert.equal(h.$('queue-list').children[0].dataset.queueId, 'other-item');
+  release({ data: [{ id: 'old-item', input: [{ type: 'text', text: 'old' }] }], nextCursor: null });
+  await pending;
+  assert.equal(h.$('queue-list').children[0].dataset.queueId, 'other-item');
+});
+
 test('follow-up defaults to queue and a steer choice survives scope changes, idle state and refresh', async () => {
   const h = harness(); await tick();
   assert.equal(h.$('submission-kind').value, 'queue');
