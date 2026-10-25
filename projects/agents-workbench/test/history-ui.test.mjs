@@ -82,7 +82,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
   const context = {
     defaultCwd: '/home/tester', state: null, selectedId: null, selectedProject: project, selectionVersion: 0, modelPicker: null, permissionPicker: null,
     status: { connected: true }, streamConnected: true, loading: false, busy: false, composing: false, pageBusy: false,
-    historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null,
+    historyTimer: null, backgroundReading: false, newSession: null, sessionController: null, notifications: null, agentPreview: null,
     readStateController: null, readViewToken: null, readProof: null, readStateGeneration: undefined, skillsPage: null, skillMentions: null, pluginsPage: null, innerWidth: 1440,
     latestWindow: true, pinned: true, viewStart: 0, loadController: null, bufferedEvents: [], listTimer: null,
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null,

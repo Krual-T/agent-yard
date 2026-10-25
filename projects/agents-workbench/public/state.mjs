@@ -233,6 +233,9 @@ export function mergeItemsPage(state, turnId, page, { prepend = false } = {}) {
   }
   const seen = new Set(ids);
   turn.order = prepend ? [...ids, ...previous.filter(id => !seen.has(id))] : [...previous.filter(id => !seen.has(id)), ...ids];
+  if (turn.openingItemId && turn.items.has(turn.openingItemId)) {
+    turn.order = [turn.openingItemId, ...turn.order.filter(id => id !== turn.openingItemId)];
+  }
   turn.itemNextCursor = page.nextCursor ?? null;
   turn.itemPagesLoaded = true;
   turn.revision++;

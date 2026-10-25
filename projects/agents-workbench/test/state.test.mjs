@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createThreadState, applyEvent, mergeSnapshot, replayAfterSnapshot, itemText, reasoningSummary, mergeThreadMetadata, mergeReadStateMetadata, canResumeTurn } from '../public/state.mjs';
+import { createThreadState, applyEvent, mergeSnapshot, mergeItemsPage, replayAfterSnapshot, itemText, reasoningSummary, mergeThreadMetadata, mergeReadStateMetadata, canResumeTurn } from '../public/state.mjs';
 
 const update = (threadId, settings, seq) => ({ method: 'thread/settings/updated', params: { threadId, settings }, seq });
 
 const unreadReceipt = { revision: 'z-opaque', firstUnread: { type: 'turn', turnId: 'new-turn' } };
 const readReceipt = { revision: 'a-opaque', firstUnread: null };
+
+test('loading older activity keeps the separately recovered opening question before the work and final answer', () => {
+  const state = createThreadState('thread');
+  const opening = { id: 'question', type: 'userMessage', content: [{ type: 'text', text: 'Original question' }] };
+  mergeSnapshot(state, { turns: [{ id: 'turn', status: 'completed', openingItemId: 'question', itemsNextCursor: 'older', items: [
+    opening, { id: 'latest-tool', type: 'commandExecution', command: 'finish', status: 'completed' },
+    { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: 'Final answer' },
+  ] }] });
+  mergeItemsPage(state, 'turn', { items: [{ turnId: 'turn', item: { id: 'earlier-tool', type: 'commandExecution', command: 'start', status: 'completed' } }], nextCursor: 'oldest' }, { prepend: true });
+  assert.deepEqual(state.turns.get('turn').order, ['question', 'earlier-tool', 'latest-tool', 'answer']);
+  mergeItemsPage(state, 'turn', { items: [{ turnId: 'turn', item: opening }], nextCursor: null }, { prepend: true });
+  assert.deepEqual(state.turns.get('turn').order, ['question', 'earlier-tool', 'latest-tool', 'answer']);
+  assert.equal(state.turns.get('turn').itemNextCursor, null);
+});
 
 test('Resume follows native interruption and transient-error eligibility and excludes quota or billing failures', () => {
   assert.equal(canResumeTurn({ status: 'interrupted' }), true);

@@ -169,6 +169,7 @@ export async function createWorkbench({
   const threads = new Map();
   const discovered = new Map();
   const opened = new Set();
+  const previewedAgents = new Set();
   const projects = new Map();
   const pinnedThreads = new Map();
   const pinnedProjects = new Set();
@@ -344,7 +345,7 @@ export async function createWorkbench({
   }
 
   function status() {
-    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true,
+    return { connected: connection.connected, server: connection.server, workspace, imageInputSupported: true, fileReferenceInputSupported: true, terminalSupported: true, messageNavigationSupported: true, agentPreviewSupported: true,
       completionNotificationsSupported: true, readStateSupported: true, skillsSupported: true, appsSupported: true, pluginsSupported: true, submissionReconciliationSupported: true, resumeSupported: true, queueEditingSupported: true, queueEditHistorySupported: true, queueUndoSupported: true, sidebarHistorySupported: true, messageEditingSupported: true, steeredMessageEditingSupported: true, taskStopSupported: true, goalControlSupported: true, goalManagementSupported: true, goalContextSupported: true, pastedTextSupported: true, selectedTextSupported: true,
       threadModelSettingsSupported: true,
       threadPermissionsSupported: true,
@@ -623,6 +624,13 @@ export async function createWorkbench({
     if (method === 'thread/reverted' || method === 'thread/rolledBack') historyRevisions.set(threadId, (historyRevisions.get(threadId) || 0) + 1);
     // Keep only child relationships and pending IDs before applying the content privacy boundary.
     observeCompletionEvent(message, threadId, observed);
+    if (!observed && previewedAgents.has(threadId)) {
+      if (message.id == null && /^(?:item\/|turn\/(?:started|completed)$|thread\/(?:status\/changed|name\/updated|closed)$)/.test(method)) {
+        publish(method, { ...params, ...(params.item ? { item: limitedItem(params.item) } : {}),
+          ...(params.turn ? { turn: limitedTurn(params.turn) } : {}) }, seq);
+      }
+      return;
+    }
     if (!threadId || (!observed && !(message.id == null && metadataEvents.has(method) && discovered.has(threadId)))) return;
     if (message.id != null) {
       if (method === 'item/tool/call' && params.namespace === 'codex_app' && params.tool === 'set_thread_title') {
@@ -1905,9 +1913,10 @@ export async function createWorkbench({
     if (!cursor && observe && socket === connection.socket && connection.connected && activity === (completionActivity.get(id) || 0) &&
         page.result.data[0]?.status === 'inProgress') observeRunningTurn(id, page.result.data[0].id);
     const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
-      const items = await itemPage(id, turn.id);
+      const items = await snapshotItems(id, turn.id);
       const external = desktop.get(id)?.turn;
-      return { ...turn, ...(external?.id === turn.id ? external : {}), items: items.items.map(snapshotItem), itemsNextCursor: items.nextCursor };
+      return { ...turn, ...(external?.id === turn.id ? external : {}), items: items.items.map(snapshotItem), itemsNextCursor: items.nextCursor,
+        ...(items.openingItemId ? { openingItemId: items.openingItemId } : {}) };
     }));
     return { thread: { ...thread, ...cachedThread(id), ...settings.get(id), turns: [] }, turns, nextCursor: page.result.nextCursor,
       ...receipt, ...goalState, eventCursor: page.eventCursor, ...requestSnapshot(id), liveUpdates, historyRevision };
@@ -1966,6 +1975,101 @@ export async function createWorkbench({
     if (page.data.some(entry => entry.turnId !== turnId)) throw navigationStale();
     const entries = sortDirection === 'desc' ? [...page.data].reverse() : page.data;
     return { items: entries.map(entry => ({ ...entry, item: limitedItem(entry.item) })), nextCursor: page.nextCursor ?? null };
+  }
+
+  async function snapshotItems(id, turnId) {
+    const page = await itemPage(id, turnId);
+    if (page.nextCursor) {
+      const opening = await openingUserMessage(id, turnId);
+      if (opening) {
+        page.openingItemId = opening.id;
+        if (!page.items.some(({ item }) => item.id === opening.id)) page.items.unshift({ turnId, item: opening });
+      }
+    }
+    return page;
+  }
+
+  async function agentThread(parentId, id, sourceTurnId) {
+    await readCurrentThread(parentId);
+    if (id === parentId) throw error('请选择子 Agent。', 404);
+    let reply;
+    try { reply = await connection.requestWithCursor('thread/read', { threadId: id, includeTurns: false }); }
+    catch (cause) {
+      if (cause.code === -32600 && /not found|no such|does not exist|unknown thread/i.test(cause.message)) throw error('未找到子 Agent。', 404);
+      throw cause;
+    }
+    let thread = reply.result.thread;
+    if (thread?.id !== id) throw error('未找到子 Agent。', 404);
+    let ancestor = parentThreadId(thread), related = false;
+    const seen = new Set([id]);
+    while (ancestor && !seen.has(ancestor)) {
+      if (ancestor === parentId) { related = true; break; }
+      seen.add(ancestor);
+      const result = await connection.request('thread/read', { threadId: ancestor, includeTurns: false });
+      ancestor = parentThreadId(result.thread);
+    }
+    // Native open-target also supports agents reported by a started activity
+    // whose thread metadata carries no ancestry. Verify that actual parent item.
+    if (!related && !parentThreadId(thread) && sourceTurnId) {
+      let cursor;
+      do {
+        const page = await itemPage(parentId, sourceTurnId, cursor);
+        related = page.items.some(({ item }) => item.type === 'subAgentActivity' && item.kind === 'started' && item.agentThreadId === id
+          || item.type === 'collabAgentToolCall' && item.tool === 'spawnAgent' && item.senderThreadId === parentId && item.receiverThreadIds?.includes(id));
+        if (related) break;
+        cursor = page.nextCursor;
+      } while (cursor);
+    }
+    if (!related) throw error('这个 Agent 不属于当前对话。', 404);
+    if (thread.status?.type === 'notLoaded') {
+      const external = await desktop.read(id);
+      if (external) thread = { ...thread, status: external.status, model: external.settings.model || thread.model };
+    } else desktop.threads.delete(id);
+    const source = thread.source?.subAgent?.thread_spawn;
+    return { thread: { id, name: thread.name, cwd: thread.cwd, status: thread.status,
+      agentNickname: thread.agentNickname || source?.agent_nickname || null,
+      agentRole: thread.agentRole || source?.agent_role || null, model: thread.model,
+      parentThreadId: parentThreadId(thread) }, eventCursor: reply.eventCursor };
+  }
+
+  async function agentSnapshot(parentId, id, params) {
+    const metadata = await agentThread(parentId, id, params.get('sourceTurnId'));
+    const view = params.get('view');
+    if (!view) return metadata;
+    if (view === 'items') {
+      const turnId = params.get('turnId');
+      if (!turnId) throw error('缺少回合 ID。');
+      return { ...await itemPage(id, turnId, params.get('cursor')), eventCursor: connection.eventCursor };
+    }
+    if (view === 'output') {
+      const turnId = params.get('turnId'), itemId = params.get('itemId');
+      if (!turnId || !itemId) throw error('缺少工具输出位置。');
+      let cursor;
+      do {
+        const page = await connection.request('thread/items/list', { threadId: id, turnId, limit: CONTENT_PAGE_LIMIT, ...(cursor ? { cursor } : {}) });
+        const item = page.data.find(entry => entry.item.id === itemId)?.item;
+        if (item) return { text: item.aggregatedOutput || '' };
+        cursor = page.nextCursor;
+      } while (cursor);
+      throw error('未找到该工具输出。', 404);
+    }
+    if (view !== 'history') throw error('Agent 预览参数无效。');
+    previewedAgents.add(id);
+    let page;
+    try {
+      page = await connection.requestWithCursor('thread/turns/list', { threadId: id, limit: 20, sortDirection: 'desc', itemsView: 'summary',
+        ...(params.get('cursor') ? { cursor: params.get('cursor') } : {}) });
+    } catch (cause) {
+      if (cause.code !== -32600 || !cause.message.includes('not materialized yet')) throw cause;
+      return { ...metadata, turns: [], nextCursor: null };
+    }
+    const turns = await Promise.all([...page.result.data].reverse().map(async turn => {
+      const items = await snapshotItems(id, turn.id);
+      const external = desktop.get(id)?.turn;
+      return { ...turn, ...(external?.id === turn.id ? external : {}), items: items.items.map(snapshotItem), itemsNextCursor: items.nextCursor,
+        ...(items.openingItemId ? { openingItemId: items.openingItemId } : {}) };
+    }));
+    return { ...metadata, turns, nextCursor: page.result.nextCursor, eventCursor: page.eventCursor };
   }
 
   function navigationStale(message = '会话历史位置已变化，请刷新消息导航后重试。') {
@@ -2788,6 +2892,8 @@ export async function createWorkbench({
           return json(200, result);
         }
       }
+      const agent = /^\/api\/threads\/([^/]+)\/agents\/([^/]+)$/.exec(path);
+      if (agent && method === 'GET') return json(200, await agentSnapshot(agent[1], agent[2], url.searchParams));
       const navigation = /^\/api\/threads\/([^/]+)\/(navigation|navigation-window)$/.exec(path);
       if (navigation && method === 'GET') {
         const [, id, action] = navigation;

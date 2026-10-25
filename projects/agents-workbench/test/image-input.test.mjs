@@ -312,7 +312,7 @@ test('a turn with repeated maximum-size image inputs keeps item cursors and outp
   assert.equal(output.status, 200);
   assert.equal(output.value.text, 'later saved full output');
   assert.deepEqual(h.fake.calls('thread/items/list').slice(callsBeforeOutput).map(call => call.params.cursor), [undefined, 'image-items:5']);
-  assert.ok(h.fake.calls('thread/items/list').every(call => call.params.limit === 5));
+  assert.ok(h.fake.calls('thread/items/list').every(call => call.params.limit === (call.params.sortDirection === 'asc' ? 2 : 5)));
   assert.equal(h.app.connection.connected, true);
   assert.equal((await h.api('/api/status')).value.connected, true);
   assert.equal(h.fake.calls('thread/resume').length, 0);

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/command-activity.css">
   <link rel="stylesheet" href="/agent-activity.css">
+  <link rel="stylesheet" href="/agent-preview.css">
   <link rel="stylesheet" href="/navigation.css">
   <link rel="stylesheet" href="/files.css">
   <link rel="stylesheet" href="/session-actions.css">
@@ -117,6 +118,10 @@
     </main>
     <main id="skills-page" class="skills-page" aria-labelledby="skills-title" hidden inert></main>
     <main id="plugins-page" class="plugins-page" aria-labelledby="plugins-title" hidden inert></main>
+    <aside id="agent-preview" class="agent-preview" role="dialog" aria-label="Agent 对话预览" data-escape-boundary hidden>
+      <header class="agent-preview-header"><button type="button" id="agent-preview-close" class="icon-button" aria-label="返回主对话">‹</button><span class="agent-activity-icon" aria-hidden="true"></span><h2 id="agent-preview-title">Agent</h2><span id="agent-preview-status" class="agent-preview-status" role="status"></span><span class="agent-preview-readonly">只读</span><button type="button" id="agent-preview-refresh" class="icon-button" aria-label="刷新 Agent 对话">↻</button></header>
+      <div id="agent-preview-scroll" class="agent-preview-scroll" tabindex="0"><div class="agent-preview-feedback"><p id="agent-preview-state" role="status"></p><button type="button" id="agent-preview-retry" class="text-button" hidden>重试读取</button></div><div id="agent-preview-content" class="agent-preview-transcript"></div></div>
+    </aside>
     <button type="button" id="files-backdrop" class="files-backdrop" aria-label="关闭文件面板" hidden></button>
     <aside id="files-pane" class="files-pane" aria-label="文件、变更与目标" hidden>
       <header class="files-header"><h2 id="files-root">文件</h2><button type="button" id="refresh-files" class="icon-button" aria-label="刷新文件与变更" title="刷新">↻</button><button type="button" id="toggle-file-tree" class="icon-button" aria-label="显示或隐藏文件树" aria-expanded="true" title="显示或隐藏文件树">☷</button><button type="button" id="close-files" class="icon-button" aria-label="关闭文件面板">×</button></header>

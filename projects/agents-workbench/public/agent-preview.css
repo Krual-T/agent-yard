@@ -1,0 +1,23 @@
+.agent-name-link { display:inline; padding:0; background:transparent; color:inherit; font:inherit; font-weight:500; text-align:inherit; }
+.agent-name-link:hover { color:var(--text); text-decoration:underline; text-underline-offset:3px; }
+.subagent-open { display:flex; align-items:center; gap:8px; width:100%; min-width:0; padding:0; text-align:left; color:inherit; font:inherit; }
+.subagent-open:hover { color:var(--text); }
+.agent-preview { display:flex; flex:0 1 clamp(360px,45vw,760px); width:clamp(360px,45vw,760px); min-width:0; min-height:0; flex-direction:column; border-left:1px solid var(--line); color:var(--text); background:var(--surface); }
+.agent-preview-header { display:flex; align-items:center; gap:8px; flex:none; min-width:0; min-height:57px; padding:8px 14px; border-bottom:1px solid var(--line); }
+.agent-preview-header h2 { min-width:0; margin:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:500; }
+.agent-preview-header .agent-preview-status { min-width:0; max-width:30%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--muted); }
+.agent-preview-readonly { color:var(--muted); font-size:11px; }
+.agent-preview-scroll { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; overflow-anchor:none; scrollbar-width:thin; }
+.agent-preview-transcript { width:100%; max-width:850px; margin:0 auto; padding:20px 24px 32px; overflow-wrap:anywhere; }
+.agent-preview-feedback { padding:0 24px; color:var(--muted); font-size:12px; }
+.agent-preview-feedback p:empty { display:none; }
+.agent-preview-open .files-pane,.agent-preview-open #files-backdrop { display:none; }
+@media(max-width:1100px) { .agent-preview { position:fixed; inset:0 0 0 auto; width:min(760px,calc(100% - 40px)); z-index:46; box-shadow:-12px 0 40px #0001; } }
+@media(max-width:700px) {
+  .agent-preview { inset:var(--viewport-top,0px) 0 auto; width:100%; height:var(--viewport-height,100dvh); }
+  .agent-preview-header { padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px)); }
+  .agent-preview-header .icon-button,.agent-name-link,.subagent-open { min-height:44px; }
+  .agent-preview-header .icon-button { min-width:44px; }
+  .agent-name-link { display:inline-flex; align-items:center; }
+  .agent-preview-transcript { padding:18px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px)); }
+}
