@@ -20,68 +20,79 @@ export function messageCopyText(item, turnStatus) {
 const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
 const COPIED_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
 
-export function createMessageActions({ role, label, showNotice }) {
-  const element = document.createElement('div');
-  element.className = 'message-actions';
-  element.hidden = true;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'message-copy';
-  button.hidden = true;
-  const status = document.createElement('span');
-  status.className = 'sr-only';
-  status.setAttribute('role', 'status');
-  element.append(button, status);
-  let text = null, timer, revision = 0;
+// Both the React message view and the specialized DOM viewers use this state.
+export function createCopyAction({ role, label, showNotice, isConnected }) {
+  let timer, revision = 0, disposed = false;
+  const listeners = new Set();
   const copyLabel = label || ({ user: '复制消息', assistant: '复制回答', code: '复制代码', plan: '复制计划' })[role];
   const blockRepeatedCopy = role === 'code' || role === 'plan';
   const copiedStatus = role === 'code' ? '代码已复制' : role === 'plan' ? '计划已复制' : '消息已复制';
+  /** @type {{ text: string | null, copied: boolean, disabled: boolean, label: string, status: string }} */
+  let snapshot = { text: null, copied: false, disabled: false, label: copyLabel, status: '' };
 
-  function feedback(copied) {
-    button.innerHTML = copied ? COPIED_ICON : COPY_ICON;
-    button.setAttribute('aria-label', copied ? '已复制' : copyLabel);
-    button.title = copied ? '已复制' : copyLabel;
-    element.classList.toggle('is-copied', copied);
-    status.textContent = copied ? copiedStatus : '';
+  function publish(copied, disabled) {
+    snapshot = { ...snapshot, copied, disabled, label: copied ? '已复制' : copyLabel, status: copied ? copiedStatus : '' };
+    for (const notify of listeners) notify();
   }
-  feedback(false);
 
-  button.addEventListener('click', async () => {
-    if (text === null || button.disabled) return;
-    const copiedText = text;
+  async function copy() {
+    if (disposed || snapshot.text === null || snapshot.disabled) return;
+    const copiedText = snapshot.text;
     const copiedRevision = revision;
     clearTimeout(timer);
-    feedback(false);
-    button.disabled = true;
+    publish(false, true);
     try {
       await navigator.clipboard.writeText(copiedText);
-      if (revision !== copiedRevision || element.isConnected === false) return;
+      if (disposed || revision !== copiedRevision || isConnected() === false) return;
       clearTimeout(timer);
-      feedback(true);
+      publish(true, blockRepeatedCopy);
       timer = setTimeout(() => {
-        if (revision !== copiedRevision) return;
-        feedback(false);
-        button.disabled = false;
+        if (!disposed && revision === copiedRevision) publish(false, false);
       }, role === 'user' ? 1500 : 2000);
     } catch {
-      if (revision === copiedRevision && element.isConnected !== false) showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。');
+      if (!disposed && revision === copiedRevision && isConnected() !== false) showNotice('未能访问剪贴板，请允许浏览器访问剪贴板后重试。');
     } finally {
-      if (revision === copiedRevision) button.disabled = blockRepeatedCopy && element.classList.contains('is-copied');
+      if (!disposed && revision === copiedRevision) publish(snapshot.copied, blockRepeatedCopy && snapshot.copied);
     }
-  });
+  }
 
   return {
-    element,
-    get hasText() { return text !== null; },
+    copy,
+    getSnapshot: () => snapshot,
+    subscribe(notify) { listeners.add(notify); return () => { listeners.delete(notify); }; },
     update(value) {
-      if (text === value) return;
-      text = value;
+      if (disposed || snapshot.text === value) return;
+      snapshot = { ...snapshot, text: value };
       revision++;
       clearTimeout(timer);
-      feedback(false);
-      button.disabled = false;
-      element.hidden = text === null;
-      button.hidden = text === null;
+      publish(false, false);
     },
+    dispose() { disposed = true; revision++; clearTimeout(timer); listeners.clear(); },
+  };
+}
+
+export function createMessageActions({ role, label, showNotice }) {
+  const element = document.createElement('div');
+  element.className = 'message-actions';
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'message-copy';
+  const status = document.createElement('span');
+  status.className = 'sr-only'; status.setAttribute('role', 'status');
+  element.append(button, status);
+  const action = createCopyAction({ role, label, showNotice, isConnected: () => element.isConnected });
+  function paint() {
+    const snapshot = action.getSnapshot();
+    button.innerHTML = snapshot.copied ? COPIED_ICON : COPY_ICON;
+    button.setAttribute('aria-label', snapshot.label); button.title = snapshot.label;
+    button.disabled = snapshot.disabled;
+    element.classList.toggle('is-copied', snapshot.copied);
+    status.textContent = snapshot.status;
+    element.hidden = button.hidden = snapshot.text === null;
+  }
+  action.subscribe(paint); paint();
+  button.addEventListener('click', action.copy);
+  return {
+    element, copy: action.copy, update: action.update, dispose: action.dispose,
+    get hasText() { return action.getSnapshot().text !== null; },
   };
 }

@@ -152,23 +152,32 @@ export function createMessageEditor({ $, api, context, shouldSend, onChange, onH
   }
   function updateItem(view, item, turnId, owner) {
     const entry = entries.get(owner), value = context(), last = latestEditableMessage(value.state, value.steeredSupported === true);
+    const startEditing = () => {
+      if (entries.has(owner) || !available() || context().threadId !== owner) return;
+      const value = context(), latest = latestEditableMessage(value.state, value.steeredSupported === true), draft = messageEditInput(item.content);
+      if (!draft || latest?.turnId !== turnId || latest?.itemId !== item.id) return;
+      const entry = { threadId: owner, turnId, itemId: item.id, text: draft.text, allowEmpty: draft.allowEmpty, phase: 'editing' };
+      entries.set(owner, entry); changed(entry);
+      updateItem(view, item, turnId, owner); formFor(entry).textarea.focus();
+    };
+    const hidden = Boolean(entry) || !available() || last?.turnId !== turnId || last?.itemId !== item.id || value.threadId !== owner;
+    const editing = entry?.turnId === turnId && entry?.itemId === item.id;
+    view.element.classList.toggle('is-editing', Boolean(editing));
+    if (view.renderEditor) {
+      const form = editing ? formFor(entry).element : null;
+      const moved = form && form.parentElement?.classList.contains('message-editor-slot') !== true;
+      view.renderEditor({ visible: !hidden, editing: Boolean(editing), form, onEdit: startEditing });
+      if (editing) { if (moved) scheduleReveal(); renderForm(entry); }
+      return;
+    }
     if (!view.editButton) {
       const button = element('button', 'message-copy message-edit'); button.type = 'button'; button.innerHTML = EDIT_ICON;
       button.title = '编辑消息'; button.setAttribute('aria-label', '编辑消息');
-      button.addEventListener('click', () => {
-        if (entries.has(owner) || !available() || context().threadId !== owner) return;
-        const value = context(), latest = latestEditableMessage(value.state, value.steeredSupported === true), draft = messageEditInput(item.content);
-        if (!draft || latest?.turnId !== turnId || latest?.itemId !== item.id) return;
-        const entry = { threadId: owner, turnId, itemId: item.id, text: draft.text, allowEmpty: draft.allowEmpty, phase: 'editing' };
-        entries.set(owner, entry); changed(entry);
-        updateItem(view, item, turnId, owner); formFor(entry).textarea.focus();
-      });
+      button.addEventListener('click', startEditing);
       view.editButton = button; view.actions.element.append(button);
     }
-    view.editButton.hidden = Boolean(entry) || !available() || last?.turnId !== turnId || last?.itemId !== item.id || value.threadId !== owner;
+    view.editButton.hidden = hidden;
     view.actions.element.hidden = !view.actions.hasText && view.editButton.hidden;
-    const editing = entry?.turnId === turnId && entry?.itemId === item.id;
-    view.element.classList.toggle('is-editing', Boolean(editing));
     if (editing) {
       const form = formFor(entry).element;
       if (form.parentElement !== view.element) { view.element.append(form); scheduleReveal(); }

@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 import { loadReactModule } from './load-react.mjs';
 const { createTurnRenderer } = await loadReactModule(new URL('../src/Turn.tsx', import.meta.url));
+const { createMessageView } = await loadReactModule(new URL('../src/Message.tsx', import.meta.url));
 import { marked, Marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
@@ -90,7 +91,7 @@ function harness(t) {
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
-    marked, Marked, createUserMarkdown, userMessageHtml, localFileReference, document, reconcileMarkdown, codeLanguage, createTextFade, createTurnRenderer,
+    marked, Marked, createUserMarkdown, userMessageHtml, localFileReference, document, reconcileMarkdown, codeLanguage, createTextFade, createTurnRenderer, createMessageView,
     createUserMessageText: options => { const view = createUserMessageText(options); userTexts.push(view); return view; },
     StreamingText: class extends StreamingText {
       constructor(...args) { super(...args, clock.runtime); streams.push(this); }
@@ -146,7 +147,7 @@ function harness(t) {
   };
 
   return { context, render, event, turnView, writes, notices, decorations, html, opened, clock,
-    writer: fn => { writeText = fn; }, click: actions => actions.element.children[0].listeners.get('click')(),
+    writer: fn => { writeText = fn; }, click: actions => actions.copy(),
     copied: actions => actions.element.classList.contains('is-copied'),
   };
 }
@@ -344,7 +345,7 @@ test('only the latest plan card follows the answer and opens its complete curren
   assert.equal(plan.planOpen.hidden, false);
   assert.equal(plan.planDownload.hidden, false);
   assert.equal(plan.planPreviewOpen.hidden, false);
-  plan.planPreviewOpen.listeners.get('click')();
+  plan.planPreviewOpen.click();
   assert.equal(opened.length, 1);
   assert.equal(opened[0][1], itemText(turn.items.get('plan')));
   assert.equal(answer.actions.element.hidden, true, 'a finished plan does not finish the normal response');
@@ -376,7 +377,7 @@ test('plan download uses the latest complete Markdown without trimming or previe
   const raw = ' \n# 完整计划\n\n' + '保留全文和空白。\n'.repeat(200) + '\n```js\n  run();\n```\n\n';
   h.event('item/completed', { item: { id: 'plan', type: 'plan', text: raw } });
   h.context.renderTurn(turn, view);
-  view.items.get('plan').planDownload.listeners.get('click')();
+  view.items.get('plan').planDownload.click();
   assert.equal(await blobs[0].text(), raw);
   assert.equal(blobs[0].type, 'text/markdown;charset=utf-8');
   assert.deepEqual(downloads, [{ href: 'blob:plan', download: 'PLAN.md' }]);
@@ -498,7 +499,7 @@ test('a normal turn separates working messages and grouped tools from the final 
   assert.equal(answer.actions.element.hidden, false);
   assert.equal(answer.more.hidden, false);
   const menus = []; h.context.navigation = { openTurnMenu: (...args) => menus.push(args) };
-  answer.more.listeners.get('click')();
+  answer.more.click();
   assert.equal(menus[0][1], 'turn'); assert.equal(menus[0][2], answer.more);
   assert.equal(view.items.get('progress').more.hidden, true);
   assert.equal(view.items.get('progress').actions.element.hidden, true);
