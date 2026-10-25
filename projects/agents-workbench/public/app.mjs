@@ -1371,7 +1371,7 @@ function makeTurnView(id, context) {
 }
 
 function renderAgentTranscript(owner, views, actions) {
-  const container = $('agent-preview-content');
+  const container = actions.container;
   for (const [id, view] of views) if (!owner.turns.has(id)) { view.dispose?.(); view.element.remove(); views.delete(id); }
   const context = { owner, readOnly: true, holdViewport: actions.holdViewport, earlier: actions.earlier, loadOutput: actions.fullOutput,
     render: actions.render };
@@ -2649,6 +2649,8 @@ function resizePrompt() {
 }
 
 agentPreview = createAgentPreview({ $, api, renderTranscript: renderAgentTranscript,
+  openTab: tab => fileBrowser.openAgent(tab), closeTab: id => fileBrowser.closeAgent(id),
+  closePane: () => fileBrowser.toggle(false), onTabName: (id, name) => fileBrowser?.updateAgent(id, name),
   onIdentity: () => { agentIdentityRevision++; scheduleRender(); },
   preserveMainViewport: () => {
     const owner = conversationState(), anchor = captureAnchor(), follow = !historyView && pinned && latestWindow;
@@ -2923,7 +2925,8 @@ for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, 
 document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
   $, api, renderMarkdown: markdown, showNotice,
-  onOpen: () => agentPreview?.close({ restoreFocus: false }),
+  onAgentChange: tab => tab ? agentPreview?.show(tab) : agentPreview?.hide(),
+  onAgentClose: tab => agentPreview?.dispose(tab),
   onPlanChange: (key, previous) => {
     for (const view of turnNodes.values()) {
       if ([...view.items.values()].some(item => item.plan && [key, previous].includes(item.plan.planKey))) view.revision = -1;
