@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { marked } from 'marked';
+import { marked, Marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
 import { createMcpResult } from '../public/tool-results.mjs';
@@ -16,6 +16,8 @@ import { codeLanguage } from '../public/code-languages.mjs';
 import { StreamingText } from '../public/streaming-text.mjs';
 import { createTextFade } from '../public/text-fade.mjs';
 import { createUserMessageText } from '../public/user-message.mjs';
+import { createUserMarkdown, userMessageHtml } from '../public/user-markdown.mjs';
+import { localFileReference } from '../public/files.mjs';
 import { streamingClock } from './streaming-clock.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
@@ -109,6 +111,7 @@ class Element {
   addEventListener(name, callback) { this.listeners.set(name, callback); }
   removeEventListener(name, callback) { if (this.listeners.get(name) === callback) this.listeners.delete(name); }
   querySelectorAll(selector) {
+    if (selector.includes(',')) return [...new Set(selector.split(',').flatMap(part => this.querySelectorAll(part.trim())))];
     const match = element => {
       if (selector.startsWith('.')) return selector.slice(1).split('.').every(name => element.classList.contains(name));
       const [_, tag, attribute] = /^(\w+)(?:\[([^\]]+)\])?$/.exec(selector);
@@ -148,7 +151,7 @@ function harness(t) {
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
-    marked, document, reconcileMarkdown, codeLanguage, createTextFade,
+    marked, Marked, createUserMarkdown, userMessageHtml, localFileReference, document, reconcileMarkdown, codeLanguage, createTextFade,
     createUserMessageText: options => { const view = createUserMessageText(options); userTexts.push(view); return view; },
     StreamingText: class extends StreamingText {
       constructor(...args) { super(...args, clock.runtime); streams.push(this); }
@@ -225,6 +228,27 @@ test('streamed text keeps settled words and moved paragraphs while appending and
   assert.equal(root.classList.contains('has-text-animation'), false);
   assert.equal(root.textContent, 'New introduction.Hello world. Continues. End.');
   fade.dispose(); assert.equal(root.listeners.size, 0);
+});
+
+test('user Markdown retains its code and copy state through answer updates and whole-turn completion', async t => {
+  const h = harness(t), view = h.turnView();
+  const text = '  **要求** [文档](my folder/note.md)\n\n```js\nconst 中文 = "👋";  \n```\n\n![说明](image.png)  ';
+  h.event('item/started', { item: { id: 'user', type: 'userMessage', content: [{ type: 'text', text }] } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const user = view.items.get('user'), body = user.userText.element.children[0].children[0];
+  const code = body.children[0], pre = code.children[1], actions = user.codeActions[0];
+  pre.scrollLeft = 37;
+  assert.match(h.html.at(-1), /<strong>要求<\/strong>/);
+  assert.match(h.html.at(-1), /!<a href="image.png">说明<\/a>/);
+  assert.doesNotMatch(h.html.at(-1), /<img\b/);
+  await h.click(actions); assert.equal(h.writes.at(-1), 'const 中文 = "👋";  ');
+  await h.click(user.actions); assert.equal(h.writes.at(-1), text);
+  h.event('item/completed', { item: { id: 'answer', type: 'agentMessage', text: '新回答', phase: 'final_answer' } });
+  h.context.renderTurn(turn, view);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(body.children[0], code); assert.equal(pre.scrollLeft, 37);
+  assert.equal(user.codeActions[0], actions); assert.equal(h.copied(actions), true);
+  h.context.disposeItemView(user); assert.equal(actions.element.hidden, true);
 });
 
 test('code copying uses marked token text, preserving Unicode, body whitespace, and closed empty blocks', async t => {
