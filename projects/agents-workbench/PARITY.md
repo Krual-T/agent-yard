@@ -39,6 +39,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第五十六批代码以`5019bc4d`提交、`199f760d`普通合入本地main，手机紧凑输入栏已静态上线。HTTP和HTTPS首页及四个改动资源共10个响应200，MIME和no-store正确、内容逐字节等于main；两入口Codex连接正常。网页Node PID339520、daemon PID109775及桌面PID2998的启动时间与工作目录保持，本批无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/service-verification.json)。1,526项全量测试与消息完整流程检查通过，手机基线已改为iPhone 17和15；本批完成参考尺寸的Chromium布局检查，真机结果继续按[手机验收基准](#手机验收基准)记录。
+
 2026-10-25，第五十五批代码以`d74cd939`提交、`02909686`普通合入本地main，正式网页Node更新为PID339520，Ultra受限继续已上线。更新前确认仅当前任务活跃，网页无连接、子进程和待处理请求；managed daemon仅有本批两条空闲ephemeral实验记录，逐一核对ID、目录与状态。无rollout记录的原生归档被拒绝，实验残留node_repl进程按精确归属清理；两条空记录仍在daemon内存。复用restart.lock、原环境及固定数据目录，三个登记文件逐字节保持，daemon PID109775及桌面PID2998生命周期不变，见[更新记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-update.json)。HTTP与HTTPS首页及三个前端资源共8个响应200，MIME和no-store正确、逐字节等于main；八个模型、权限接口及新的受限候选字段正常，正式核验零写入，见[服务验证](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-verification.json)。本批1,518项全量测试通过，范围见[Ultra与受限权限继续](#ultra-与受限权限继续)。
 
 2026-10-25，第五十四批代码以`adbd9807`提交、`e9a350d1`普通合入本地main，正式Node更新为PID321304，权限选择与额外授权已上线。首次预检因daemon短暂子进程中止，原服务继续运行；子进程退出后重新确认无其他活跃任务、后端连接、loaded会话、子进程和待处理请求，再复用restart.lock更新。原环境、固定数据及三个登记文件逐字节保持，daemon PID109775和桌面PID2998生命周期不变，见[更新说明](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/deployment-notes.md)。HTTP与HTTPS的首页及四个前端资源共10个响应200，MIME、no-store正确且逐字节等于main；两入口连接正常、八个模型可用、权限能力启用，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/service-verification.json)。1,503项全量测试与桌面、390×844、320×380 Chromium实操通过，范围见[权限选择与额外授权](#权限选择与额外授权)。
@@ -57,7 +59,7 @@
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
 
-正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,518项全量测试及桌面、390×844、320×380 Chromium实操通过，见[Ultra与受限权限继续](#ultra-与受限权限继续)；第五十二批的思考完成时间快照已在正式Node启用。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,526项全量测试与消息完整流程检查通过，见[手机输入栏与连续操作](#手机输入栏与连续操作)；第五十二批的思考完成时间快照已在正式Node启用。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；iPhone 17和15的iOS 27主屏幕模式、Safari真机和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
