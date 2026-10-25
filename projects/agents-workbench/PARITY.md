@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-26，第七十八批输入栏、手机视口与桌面补充修复已普通合入本地main。权限移入输入框，模型右置，去掉可见的两行页脚；手机固定应用容器并稳定文档高度，键盘及输入区缩放时跟随最新回答、保留历史阅读位置。`59119569`、`0acf1a9f`、`f2c2abe2`及`bf5def38`已静态上线，最新静态来源为`deb8ce31`。cwd修复已更新到正式网页后端`735be13c`，Node为PID796889；仅重启网页连接，桌面、daemon、工具宿主及当前回合保持，登记文件逐字节不变。两入口22个响应与8模型核对通过，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round78-composer-GIVxY2/service-verification.json)。用户再次反馈的主屏幕白带改用default状态栏配置处理，旧图标可能缓存安装配置，需保存草稿后重新添加；真机效果仍待确认。
+
 2026-10-25，第七十七批普通计划渲染以`aea892b1`提交，普通合入本地main的`f02afb10`并静态上线。每轮最后一份计划放在回答后，200px卡片打开侧栏全文；侧栏开关与预览收起联动，停止与失败保留部分计划阅读。1,677项全量检查及44组桌面、iPhone17/15参考布局记录通过，详见[普通计划与侧栏全文](#普通计划与侧栏全文)。HTTP/HTTPS共16个响应核对通过，14个静态响应逐字节等于main，MIME与no-store正确；两入口Codex连接及8模型正常，四个正式进程生命周期和cwd保持，后端仍为8d57edfd，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round77-timeline-Aua67M/service-verification.json)。
 
 2026-10-25，第七十六批普通气泡、整轮间距与滚动折叠修复以`030272f9`提交，普通合入本地main的`fee900d1`并静态上线。1,673项全量检查及36组桌面、iPhone17/15参考布局记录通过，详见[普通气泡与对话间距](#普通气泡与对话间距)。HTTP/HTTPS共12个响应核对通过，10个静态响应逐字节等于main，MIME与no-store正确；两入口Codex连接和8模型正常，网页、daemon、桌面及常驻工具宿主四个正式进程生命周期和cwd保持，后端仍为8d57edfd，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round76-layout-BTuX15/service-verification.json)。隔离服务、数据和验收页已回收，任务工作树因daemon占用保留，未推送。
@@ -403,6 +405,8 @@ Web在marked和DOMPurify清理、实体解码后创建分段，内部key保存�
 
 ## 手机输入栏与连续操作
 
+2026-10-26，第七十八批按本机原版输入栏将权限入口移到输入框内、加号之后，模型位于右侧；发送提示与状态改为辅助文本及按钮提示，不再占用两行页脚。加号在桌面也可用，模式、附件、目标、目录与运行中发送方式复用原有动作，手机主要按钮保持44px。原版p9e、y_d、blr等9个原样函数的REA证据为`ev_2a40afe95159d32ef042cd61f53368266b7004de0f9c222047e89e7938a89fbb`，未运行完整原版UI；图标仍有本项目SVG适配。验证与边界见[本批记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round78-composer-GIVxY2/browser-checks.md)。
+
 2026-10-25，第五十六批在完整消息流程中复现手机队列挤没对话区：390×380时对话区为0px，工具栏占136px三行。现将手机图片、文件引用、目标、对话模式和运行中发送方式收进“＋”菜单，保留单行模型、发送和停止；活动计划/目标显示可退出标签，目录沿用顶栏，权限与状态共用页脚。原有动作、草稿、附件和禁用规则继续复用。修复菜单选择计划后的即时反馈，以及打开文件选择后被同一次点击关闭的问题。
 
 原版依据为26.1013.40934的p9e、a9e、CV、Ydt、g9e及footer容器规则。REA Evidence为`ev_f4c7300ed1013eb4b65dfbf938545b260dbddbdc291a5e200c9f5b99c391b8d4`，5个JS文件、25,133字节、9,265 AST节点、0解析失败；目录graph complete、semantic unknown、关系族partial。菜单分组和手机布局为Web适配，原版iPhone界面未实测，见[原版与机型基线](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round56-message-flow-h5EX9M/app-contract.md)。
@@ -411,7 +415,11 @@ Web在marked和DOMPurify清理、实体解码后创建分段，内部key保存�
 
 ## 手机底部留白
 
-2026-10-25，汤少坤提供真机截图：权限页脚下面出现大块空白，输入框被顶高，截图未标明具体机型。旧版无条件使用visualViewport高度和顶部偏移；无键盘时的安全区缩短、失焦后的迟到视口更新都会留下空白。现在正常使用CSS高度，普通标签页100dvh、主屏幕模式100vh，仅在编辑控件聚焦且可见高度明显缩小时跟随键盘；失焦或高度恢复后清除覆盖，原有安全区、缩放及桌面行为保留。
+2026-10-26，第七十八批根据iPhone17真机截图和输入框跳位反馈，正常窗口改用实际window.innerHeight，软键盘打开时使用VisualViewport高度与偏移；html/body保持100%稳定高度，手机shell固定定位。对话区缩小时，最新回答继续跟随末尾，历史阅读位置保留。iPhone17/15的安全区、键盘、多行、收起恢复和Safari内容视口模拟通过；随后258项相关回归通过，此前全量为1,680项。
+
+用户再次提供截图后确认底部白带仍在，上一版根背景覆盖未解决真机表现。WebKit的[301994](https://bugs.webkit.org/show_bug.cgi?id=301994)已确认iOS27复现，记录874/812/62px系统保留区域及背景缓存；[313800](https://www2.webkit.org/show_bug.cgi?id=313800)记录同类主屏幕问题。本批将apple-mobile-web-app-status-bar-style改为default，避免透明状态栏覆盖文档的路径；iOS可能缓存安装配置，需保存未发送草稿后移除旧主屏幕图标并从Safari重新添加。[状态栏配置](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html)及[安装配置问题](https://bugs.webkit.org/show_bug.cgi?id=316008)为依据，重新添加后的真机白带和软键盘效果待确认。Chromium不运行iOS系统合成层，模拟截图不计作真机通过，详见[本批验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round78-composer-GIVxY2/browser-checks.md)。
+
+2026-10-25，第五十八批曾处理权限页脚下的大块空白，截图未标明具体机型。旧版无条件使用visualViewport高度和顶部偏移；无键盘时的安全区缩短、失焦后的迟到视口更新都会留下空白。当时改用普通标签页100dvh、主屏幕100vh，仅在编辑控件聚焦且可见高度明显缩小时跟随键盘；第七十八批已用上述实际窗口与固定容器方案替代。
 
 Web适配参考[WebKit 254868](https://bugs.webkit.org/show_bug.cgi?id=254868)的standalone高度问题与100vh建议，复用第五十六批已核实的原版输入栏结构。新增两条回归在旧代码上失败，修正后视口8项及[全量1,547项](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round58-iphone-bottom-0rU5r7/full-tests.log)通过。Chromium按iPhone 17的402×874、iPhone 15的393×852注入安全区与迟到键盘高度，旧版分别复现332px、59px额外空白，修正后均为0px；保留底部34px安全区、草稿和44px发送按钮。另查两机浏览器参考视口402×681、393×659及桌面1280×900，11次DOM观察无横向溢出，三张截图已查看。
 
@@ -942,6 +950,8 @@ REA Evidence为`ev_3032944b42f40073de0c66df5aa343b0a363d989d197f9219f28104b43af5
 第一组有20次pin HTTP（含直接断socket后浏览器的一次透明重试）、3次队列删除与3次恢复；第二组用502模拟未知结果，3次pin之外无原生写入，核对未重复提交。两组turn/start与turn/steer均为零，未请求真实模型或修改用户会话。验收页、视口、两个fixture进程及临时数据已回收；证据保存在任务工作树。Safari/WebKit真机、主屏幕安装和真实软键盘仍待验收。
 
 ## 活动回合切换后的补充
+
+2026-10-26，第七十八批修复桌面会话立即补充时的`Cannot read properties of undefined (reading 'cwd')`：原版Dun在发送原生请求前读取restoreMessage.cwd和context.workspaceRoots，工作台此前漏传该恢复对象。现补齐消息标识、正文、cwd、prompt、workspaceRoots与图片恢复信息，原生UserInput保持原样。原版Dun预发送段的隔离VM精确复现旧错误，补齐参数后返回活动回合；传输与会话使用替身，未运行真实模型。REA证据`ev_e5262e47d5dad03f62b5cdf2bd68df86b70ff6865011b1cd68b7923b25aca16b`和测试见[本批记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round78-composer-GIVxY2/browser-checks.md)。代码已加载到正式后端735be13c；保留原队列和待核对状态，未替用户重发。
 
 第二十七批沿用原版 A9t / Dun：原生明确拒绝并给出当前活动回合 ID 后，使用原消息标识、正文、文件和图片重定向一次；主输入框和排队项共用此链路。原版支持两种 mismatch 文案，本机隔离原生验证确认实际错误码为 -32600。第二次 mismatch 作为明确失败保留草稿，第二次 no-active 或 compact 沿用既有恢复；超时、断连和不完整回执继续保留待确认。
 
