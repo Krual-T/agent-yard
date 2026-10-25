@@ -1,7 +1,7 @@
 import { codeLanguage } from './code-languages.mjs';
 import { reconcileMarkdown } from './markdown-dom.mjs';
 
-const loadEngine = () => import('./vendor/code-highlighting/highlight.mjs');
+const loadEngine = () => import('/vendor/code-highlighting/highlight.mjs');
 const plain = code => code ? [{ className: null, text: code }] : [];
 
 export function createCodeHighlight({ load = loadEngine, document: doc = globalThis.document } = {}) {

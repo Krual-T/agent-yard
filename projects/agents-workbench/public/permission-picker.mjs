@@ -17,8 +17,18 @@ export function permissionLabel(settings, choices) {
     guardian: '自动审查', 'full-access': '完全访问', config: '自定义权限' })[selected] || '权限';
 }
 
-export function createPermissionPicker({ $, context, load, save, onChange, onOpen, onError }) {
+export function createPermissionPicker({ $, context, load, save, onChange, onOpen, onError, renderTrigger }) {
   const picker = $('permission-picker'), trigger = $('session-permissions'), list = $('permission-list');
+  function updateTrigger(value) {
+    if (renderTrigger) { renderTrigger(value); return; }
+    if (value.expanded !== undefined) trigger.setAttribute('aria-expanded', String(value.expanded));
+    if (value.label !== undefined) {
+      $('permission-label').textContent = value.label;
+      trigger.setAttribute('aria-label', `选择权限：${value.label}`);
+      trigger.classList.toggle('permission-danger', value.danger);
+      trigger.disabled = value.disabled;
+    }
+  }
   const pending = new Map(), catalogs = new Map();
   let owner = null, ownerModel = null, loading = false, error = '', confirmation = null, rendered = null;
   const current = () => owner !== null && context().key === owner && context().model === ownerModel;
@@ -39,7 +49,7 @@ export function createPermissionPicker({ $, context, load, save, onChange, onOpe
   function close({ focus = false } = {}) {
     const wasCurrent = current(); owner = null; rendered = null; error = ''; loading = false;
     if (confirmation) { confirmation.resolve(false); confirmation = null; $('permission-full-dialog').close(); }
-    picker.hidePopover?.(); picker.hidden = true; trigger.setAttribute('aria-expanded', 'false');
+    picker.hidePopover?.(); picker.hidden = true; updateTrigger({ expanded: false });
     if (focus && wasCurrent && !trigger.disabled) trigger.focus({ preventScroll: true });
   }
   function render() {
@@ -116,7 +126,7 @@ export function createPermissionPicker({ $, context, load, save, onChange, onOpe
   async function open() {
     const value = context(); if (!value.enabled && !pending.has(value.key)) return;
     onOpen?.(); owner = value.key; ownerModel = value.model; rendered = null; error = '';
-    picker.hidden = false; picker.showPopover?.(); trigger.setAttribute('aria-expanded', 'true'); render(); picker.scrollTop = 0;
+    picker.hidden = false; picker.showPopover?.(); updateTrigger({ expanded: true }); render(); picker.scrollTop = 0;
     $('permission-picker-close').focus({ preventScroll: true }); await read();
     if (current()) (list.querySelector('button[aria-checked="true"]:not(:disabled)') || list.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
   }
@@ -150,9 +160,7 @@ export function createPermissionPicker({ $, context, load, save, onChange, onOpe
   window.visualViewport?.addEventListener('resize', place); window.visualViewport?.addEventListener('scroll', place);
   return { close, pending: key => pending.has(key), refresh() {
     const value = context(), label = permissionLabel(value.settings, catalogs.get(value.key));
-    $('permission-label').textContent = label;
-    trigger.setAttribute('aria-label', `选择权限：${label}`);
-    trigger.classList.toggle('permission-danger', value.settings?.sandboxMode === 'danger-full-access'); trigger.disabled = !value.enabled && !pending.has(value.key);
+    updateTrigger({ label, danger: value.settings?.sandboxMode === 'danger-full-access', disabled: !value.enabled && !pending.has(value.key) });
     if (owner !== null && (!current() || !value.connected)) close(); else render();
   } };
 }

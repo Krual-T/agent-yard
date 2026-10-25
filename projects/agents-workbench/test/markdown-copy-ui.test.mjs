@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
+import { loadReactModule } from './load-react.mjs';
+const { createTurnRenderer } = await loadReactModule(new URL('../src/Turn.tsx', import.meta.url));
 import { marked, Marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
@@ -30,117 +33,53 @@ function block(start, end) {
 const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
   + block('function activityTitle(', 'function render()');
 
-class Element {
-  get parentNode() { return this.parentElement; }
-  get nodeType() { return this.tag === '#text' ? 3 : this.tag === 'fragment' ? 11 : 1; }
-  get nodeName() { return this.tagName; }
-  get data() { return this.textContent; }
-  set data(value) { this.textContent = value; }
-  replaceData(offset, count, text) { this.data = this.data.slice(0, offset) + text + this.data.slice(offset + count); }
-  get childNodes() {
-    if (this.tag !== '#text' && !this.children.length && this._textContent) {
-      const text = new Element('#text'); text._textContent = this._textContent; this._textContent = '';
-      this.append(text);
-    }
-    return this.children;
-  }
-  get lastElementChild() { return this.children.filter(child => child.nodeType === 1).at(-1); }
-  getAttributeNames() { return [...this.attributes.keys(), ...(this.className ? ['class'] : [])]; }
-  hasAttribute(name) { return this.getAttribute(name) !== null; }
-  cloneNode(deep) {
-    const copy = new Element(this.tag);
-    for (const field of ['className', 'hidden', 'disabled', 'title', 'type', 'innerHTML']) copy[field] = this[field];
-    copy.attributes = new Map(this.attributes);
-    if (this.nodeType === 3) copy.data = this.data;
-    else if (deep) copy.append(...this.childNodes.map(child => child.cloneNode(true)));
-    return copy;
-  }
-  isEqualNode(other) {
-    return this.nodeName === other.nodeName && this.textContent === other.textContent
-      && ['className', 'hidden', 'disabled', 'title', 'type', 'innerHTML'].every(field => this[field] === other[field])
-      && this.attributes.size === other.attributes.size && [...this.attributes].every(([key, value]) => other.attributes.get(key) === value)
-      && this.childNodes.length === other.childNodes.length && this.childNodes.every((child, index) => child.isEqualNode(other.childNodes[index]));
-  }
-  get textContent() { return this.children.length ? this.children.map(child => child.textContent).join('') : this._textContent || ''; }
-  set textContent(value) { this._textContent = value; this.children = []; }
-  constructor(tag = 'div') {
-    this.tag = tag;
-    this.tagName = tag.toUpperCase();
-    this.children = [];
-    this.attributes = new Map();
-    this.listeners = new Map();
-    this.dataset = {};
-    this.className = '';
-    this.style = { setProperty(name, value) { this[name] = value; } };
-    this.scrollTop = 0;
-    this.clientHeight = 240;
-    this.classList = {
-      contains: name => this.className.split(' ').includes(name),
-      remove: (...names) => { this.className = this.className.split(' ').filter(name => !names.includes(name)).join(' '); },
-      toggle: (name, on) => {
-        const names = new Set(this.className.split(' ').filter(Boolean));
-        on ? names.add(name) : names.delete(name);
-        this.className = [...names].join(' ');
-      },
-    };
-  }
-  append(...children) {
-    for (const child of children) {
-      if (child.tag === 'fragment') { this.append(...[...child.children]); continue; }
-      child.remove(); child.parentElement = this; this.children.push(child);
-    }
-  }
-  remove() {
-    if (this.parentElement) this.parentElement.children.splice(this.parentElement.children.indexOf(this), 1);
-    this.parentElement = null;
-  }
-  replaceChildren(...children) { for (const child of [...this.children]) child.remove(); this.append(...children); }
-  replaceWith(...others) {
-    const parent = this.parentElement, index = parent.children.indexOf(this);
-    this.remove();
-    for (const other of others) { other.remove(); other.parentElement = parent; }
-    parent.children.splice(index, 0, ...others);
-  }
-  insertBefore(child, before) {
-    child.remove(); child.parentElement = this;
-    const index = this.children.indexOf(before); this.children.splice(index < 0 ? this.children.length : index, 0, child);
-  }
-  setAttribute(name, value) { if (name === 'class') this.className = String(value); else this.attributes.set(name, String(value)); }
-  getAttribute(name) { return name === 'class' ? this.className || null : this.attributes.get(name) ?? null; }
-  removeAttribute(name) { if (name === 'class') this.className = ''; else this.attributes.delete(name); }
-  addEventListener(name, callback) { this.listeners.set(name, callback); }
-  removeEventListener(name, callback) { if (this.listeners.get(name) === callback) this.listeners.delete(name); }
-  querySelectorAll(selector) {
-    if (selector.includes(',')) return [...new Set(selector.split(',').flatMap(part => this.querySelectorAll(part.trim())))];
-    const match = element => {
-      if (selector.startsWith('.')) return selector.slice(1).split('.').every(name => element.classList.contains(name));
-      const [_, tag, attribute] = /^(\w+)(?:\[([^\]]+)\])?$/.exec(selector);
-      return element.tag === tag && (!attribute || element.attributes.has(attribute));
-    };
-    return this.children.flatMap(child => [...(match(child) ? [child] : []), ...child.querySelectorAll(selector)]);
-  }
+const dom = new JSDOM('<!doctype html><html><body></body></html>');
+const testDocument = dom.window.document;
+Object.defineProperties(globalThis, {
+  window: { configurable: true, value: dom.window },
+  document: { configurable: true, value: testDocument },
+});
+const handlers = new WeakMap();
+const prototype = dom.window.EventTarget.prototype;
+const addListener = prototype.addEventListener, removeListener = prototype.removeEventListener;
+Object.defineProperty(prototype, 'listeners', { get() {
+  if (!handlers.has(this)) handlers.set(this, new Map());
+  return handlers.get(this);
+} });
+prototype.addEventListener = function(type, listener, options) {
+  this.listeners.set(type, listener); return addListener.call(this, type, listener, options);
+};
+prototype.removeEventListener = function(type, listener, options) {
+  if (this.listeners.get(type) === listener) this.listeners.delete(type);
+  return removeListener.call(this, type, listener, options);
+};
+// DOM reconciliation and React events use jsdom. Layout uses controlled geometry
+// here and the actual browser in the separate visual checks.
+for (const [name, initial] of [['clientHeight', 240], ['scrollHeight', 0]]) {
+  Object.defineProperty(dom.window.HTMLElement.prototype, name, { configurable: true, get() { return this['test_' + name] ?? initial; }, set(value) { this['test_' + name] = value; } });
+}
+function Element(tag = 'div') {
+  return tag === 'fragment' ? testDocument.createDocumentFragment() : tag === '#text' ? testDocument.createTextNode('') : testDocument.createElement(tag);
 }
 
 function harness(t) {
-  const document = { createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment'), createTextNode: text => {
-    const node = new Element('#text'); node.textContent = text;
-    Object.defineProperty(node, 'data', { get: () => node.textContent, set: value => { node.textContent = value; } });
-    node.appendData = value => { node.textContent += value; };
-    return node;
-  } };
+  const document = testDocument;
+  const turnViews = [], renderedElements = [];
+
   const originals = ['document', 'navigator', 'window', 'ResizeObserver'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
   const writes = [], notices = [], decorations = [], html = [], opened = [], highlights = [], streams = [], userTexts = [];
   const clock = streamingClock();
   let writeText = async () => {};
   Object.defineProperty(globalThis, 'document', { value: document, configurable: true });
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
-    getComputedStyle: () => ({ fontSize: '14px', lineHeight: '22px' }), addEventListener() {}, removeEventListener() {},
-  } });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: dom.window });
+  dom.window.getComputedStyle = () => ({ fontSize: '14px', lineHeight: '22px' });
   Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: class { observe() {} disconnect() {} } });
   Object.defineProperty(globalThis, 'navigator', {
     value: { clipboard: { writeText: text => { writes.push(text); return writeText(text); } } }, configurable: true,
   });
   t.after(() => {
+    for (const view of turnViews) { view.dispose(); view.element.remove(); }
+    for (const element of renderedElements) element.remove();
     for (const highlight of highlights) highlight.dispose();
     for (const stream of streams) stream.dispose();
     for (const view of userTexts) view.dispose();
@@ -151,7 +90,7 @@ function harness(t) {
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
-    marked, Marked, createUserMarkdown, userMessageHtml, localFileReference, document, reconcileMarkdown, codeLanguage, createTextFade,
+    marked, Marked, createUserMarkdown, userMessageHtml, localFileReference, document, reconcileMarkdown, codeLanguage, createTextFade, createTurnRenderer,
     createUserMessageText: options => { const view = createUserMessageText(options); userTexts.push(view); return view; },
     StreamingText: class extends StreamingText {
       constructor(...args) { super(...args, clock.runtime); streams.push(this); }
@@ -186,16 +125,26 @@ function harness(t) {
   const renderedHTML = html;
   vm.createContext(context); vm.runInContext(uiCode, context);
   const render = (text, { streaming = false, actions = [], file = false, element = new Element() } = {}) => {
+    if (!element.isConnected) { document.body.append(element); renderedElements.push(element); }
     context.markdown(element, text, file ? { cwd: '/project', path: 'README.md' } : undefined, file ? undefined : { streaming, actions });
     return { element, actions };
   };
   const event = (method, params) => applyEvent(context.state, { method, params: { threadId: 'thread', turnId: 'turn', ...params } });
   const turnView = () => {
-    const element = new Element(), itemHistory = new Element('div'), result = new Element();
-    element.append(itemHistory, result);
-    return { element, result, itemHistory, itemHistorySpinner: new Element('span'), itemHistoryNote: new Element('span'), itemHistoryRetry: new Element('button'),
-      itemLatestButton: new Element('button'), itemLatest: true, itemStart: 0, items: new Map(), revision: -1 };
+    const view = context.makeTurnView('turn'); turnViews.push(view);
+    document.body.append(view.element);
+    Object.defineProperties(view, {
+      activity: { get: () => ({ element: view.element.querySelector('.turn-activity'), toggle: view.element.querySelector('.turn-activity-toggle'), body: view.element.querySelector('.turn-activity-body') }) },
+      thinking: { get: () => view.element.querySelector('.turn-thinking') },
+      thinkingStatus: { get: () => ({ label: view.element.querySelector('.turn-thinking .reasoning-label>span'), highlight: view.element.querySelector('.turn-thinking .reasoning-highlight') }) },
+      itemLatestButton: { get: () => view.element.querySelector('button.item-history') },
+      toolGroups: { get: () => new Map([...view.element.querySelectorAll('[data-group-key]')].map(element => [element.dataset.groupKey, {
+        element, summary: element.querySelector('summary'), label: element.querySelector('.reasoning-label>span'), body: element.querySelector('.activity-group-body'),
+      }])) },
+    });
+    return view;
   };
+
   return { context, render, event, turnView, writes, notices, decorations, html, opened, clock,
     writer: fn => { writeText = fn; }, click: actions => actions.element.children[0].listeners.get('click')(),
     copied: actions => actions.element.classList.contains('is-copied'),
@@ -381,7 +330,7 @@ test('only the latest plan card follows the answer and opens its complete curren
   const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
   const plan = view.items.get('plan'), answer = view.items.get('answer');
   assert.equal(view.items.has('old-plan'), false);
-  assert.ok(view.element.children.indexOf(plan.element) > view.element.children.indexOf(answer.element));
+  assert.ok([...view.element.children].indexOf(plan.element.parentElement) > [...view.element.children].indexOf(answer.element.parentElement));
   assert.equal(plan.planTitle.textContent, '正在撰写计划');
   assert.equal(plan.planOpen.hidden, true);
   assert.equal(plan.planPreviewOpen.hidden, true);
@@ -416,12 +365,12 @@ test('plan download uses the latest complete Markdown without trimming or previe
   const h = harness(t), view = h.turnView(), blobs = [], downloads = [], revoked = [];
   h.context.Blob = Blob;
   h.context.URL = { createObjectURL: blob => { blobs.push(blob); return 'blob:plan'; }, revokeObjectURL: url => revoked.push(url) };
-  const create = h.context.document.createElement;
-  h.context.document.createElement = tag => {
+  const create = h.context.document.createElement.bind(h.context.document);
+  t.mock.method(h.context.document, 'createElement', tag => {
     const element = create(tag);
     if (tag === 'a') element.click = () => downloads.push({ href: element.href, download: element.download });
     return element;
-  };
+  });
   h.event('item/started', { item: { id: 'plan', type: 'plan', text: '# 开始' } });
   const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
   const raw = ' \n# 完整计划\n\n' + '保留全文和空白。\n'.repeat(200) + '\n```js\n  run();\n```\n\n';
@@ -491,14 +440,14 @@ test('scrolling away from the latest items preserves the work disclosure across 
   assert.equal(view.activity.body.hidden, true);
   assert.equal(answer.actions.element.hidden, true);
 
-  view.activity.toggle.listeners.get('click')();
+  view.activity.toggle.click();
   assert.equal(view.activity.body.hidden, false);
   view.itemLatest = true;
   h.event('item/agentMessage/delta', { itemId: 'answer', delta: ' 再次追加。' });
   h.context.renderTurn(turn, view);
   assert.equal(view.activity.body.hidden, false, 'returning to the latest items keeps the user choice');
 
-  view.activity.toggle.listeners.get('click')();
+  view.activity.toggle.click();
   view.itemLatest = false;
   h.event('item/completed', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '完整回答。' } });
   h.context.renderTurn(turn, view);
@@ -527,7 +476,7 @@ test('a normal turn separates working messages and grouped tools from the final 
   assert.equal(group.label.textContent, '正在核对内容。');
   assert.equal(group.element.dataset.state, 'thinking');
   assert.equal(group.element.classList.contains('is-running'), true);
-  assert.deepEqual(group.body.children.map(element => element.dataset.itemId), ['command-a', 'command-b']);
+  assert.deepEqual([...group.body.children].map(element => element.dataset.itemSlot), ['command-a', 'command-b']);
   assert.equal(view.thinking.hidden, true, 'the group owns the thinking status');
   assert.equal(view.items.has('thought'), false, 'ordinary reasoning contributes a heading, not a separate card');
   h.event('item/completed', { item: { id: 'thought', type: 'reasoning', summary: ['**核对布局**\n\n已核对内容。'] } });
@@ -535,7 +484,7 @@ test('a normal turn separates working messages and grouped tools from the final 
   h.context.renderTurn(turn, view);
   const answer = view.items.get('answer');
   assert.equal(view.activity.body.hidden, true, 'final answer starts outside the collapsed working history');
-  assert.equal(answer.element.parentElement, view.element);
+  assert.equal(answer.element.closest('.turn'), view.element);
   assert.equal(answer.actions.element.hidden, true);
   assert.equal(answer.more.hidden, true);
   assert.equal(answer.element.querySelectorAll('.message-label').length, 0, 'the native transcript has no repeated Codex role heading');
@@ -554,14 +503,16 @@ test('a normal turn separates working messages and grouped tools from the final 
   assert.equal(view.items.get('progress').more.hidden, true);
   assert.equal(view.items.get('progress').actions.element.hidden, true);
   await h.click(answer.actions); assert.deepEqual(h.writes, ['最终回答']);
-  view.activity.toggle.listeners.get('click')();
+  view.activity.toggle.click();
   assert.equal(view.activity.body.hidden, false);
   assert.equal(view.activity.toggle.getAttribute('aria-expanded'), 'true');
-  assert.deepEqual(view.activity.body.children.map(element => element.dataset.itemId || element.className), ['progress', 'activity-group']);
+  assert.deepEqual([...view.activity.body.children].map(element => element.dataset.itemSlot || element.className), ['progress', 'activity-group']);
+  const messageNodes = [...view.element.querySelectorAll('[data-item-id]')];
+  assert.equal(new Set(messageNodes.map(element => element.dataset.itemId)).size, messageNodes.length, 'message navigation resolves the content node without duplicate slot identifiers');
   turn.revision++;
   h.context.renderTurn(turn, view);
   assert.equal(view.activity.body.hidden, false, 'later renders preserve the reader’s expansion');
-  assert.equal(view.toolGroups.get('command-a'), group, 'unmodified tool DOM and expansion state survive');
+  assert.equal(view.toolGroups.get('command-a').element, group.element, 'unmodified tool DOM and expansion state survive');
 });
 
 test('restored running messages, reasoning, and final fragments use the same rendering as a live turn', t => {
@@ -709,7 +660,7 @@ test('native command activity updates an existing group through streaming, compl
   h.event('item/completed', { item: { ...search, status: 'completed', exitCode: 1 } });
   h.context.renderTurn(turn, view);
   assert.equal(group.label.textContent, '正在搜索 renderTurn（public） · 有失败');
-  assert.equal(view.toolGroups.get('read'), group);
+  assert.equal(view.toolGroups.get('read').element, group.element);
   assert.equal(group.element.open, true);
   assert.equal(view.items.get('search').element.children[0].getAttribute('aria-label'), '已搜索 renderTurn（public）');
   h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
@@ -758,8 +709,8 @@ test('folding a long tool history keeps its loaded opening user message next to 
   ] }] });
   h.context.renderTurn(h.context.state.turns.get('turn'), view);
   assert.equal(view.activity.body.hidden, true);
-  assert.equal(view.items.get('opening').element.parentElement, view.element);
-  assert.equal(view.items.get('answer').element.parentElement, view.element);
+  assert.equal(view.items.get('opening').element.closest('.turn'), view.element);
+  assert.equal(view.items.get('answer').element.closest('.turn'), view.element);
   assert.equal(view.items.size, 61, 'opening context is retained alongside the bounded 60-item activity window');
   assert.equal(view.toolGroups.get('tool-0').label.textContent, '已执行 95 个命令', 'the summary counts the known group while its details use a bounded window');
 });
@@ -875,7 +826,7 @@ test('one tool keeps its disclosure and output through thinking, the next tool, 
   h.event('item/started', { item: { id: 'tool', type: 'mcpToolCall', tool: 'read_page', status: 'inProgress' } });
   h.context.renderTurn(turn, view);
   assert.equal(view.toolGroups.size, 1);
-  assert.equal(view.toolGroups.get('command'), group);
+  assert.equal(view.toolGroups.get('command').element, group.element);
   assert.equal(group.label.textContent, '正在调用 read_page');
   assert.equal(group.summary.getAttribute('aria-label'), '正在调用 read_page');
   assert.equal(group.element.open, true); assert.equal(shell.open, true);
@@ -897,7 +848,7 @@ test('streamed command output preserves its text node, reading viewport and comm
   h.event('item/started', { item }); const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
   const command = view.items.get('stream').command, root = command.element, shell = root.children[0]; shell.open = true;
   shell.listeners.get('toggle')();
-  const output = root.querySelectorAll('.command-output-text')[0], text = output.children[0].children[0];
+  const output = root.querySelectorAll('.command-output-text')[0], text = output.children[0].firstChild;
   const viewport = root.querySelectorAll('.command-output')[0];
   viewport.scrollHeight = 1000; viewport.scrollTop = -200; viewport.scrollLeft = 18; viewport.listeners.get('scroll')();
   const copies = root.querySelectorAll('.message-actions');
@@ -905,7 +856,7 @@ test('streamed command output preserves its text node, reading viewport and comm
   assert.equal(h.writes.at(-1), 'npm test');
   h.event('item/commandExecution/outputDelta', { itemId: 'stream', delta: 'next\n' });
   viewport.scrollHeight = 1040; h.context.renderTurn(turn, view);
-  assert.equal(output.children[0].children[0], text); assert.equal(text.data, 'first\nnext\n');
+  assert.equal(output.children[0].firstChild, text); assert.equal(text.data, 'first\nnext\n');
   assert.equal(shell.open, true); assert.equal(viewport.scrollTop, -240); assert.equal(viewport.scrollLeft, 18);
   assert.equal(copies[0].classList.contains('is-copied'), true);
   h.event('item/completed', { item: { ...item, status: 'completed', exitCode: 0, durationMs: 2345, aggregatedOutput: 'first\nnext\n' } });
@@ -954,7 +905,7 @@ test('MCP text stays literal and annotated text is preserved alongside distinct 
   view.update({ status: 'completed', result: { content: [{ type: 'text', text,
     annotations: { audience: ['user', 'assistant'], priority: 0, lastModified: '2026-10-25' } }], structuredContent: { ok: true } } });
   assert.equal(view.element.querySelectorAll('img').length, 0);
-  assert.deepEqual(view.element.querySelectorAll('.mcp-block-label').map(element => element.textContent), ['plaintext', 'json']);
+  assert.deepEqual([...view.element.querySelectorAll('.mcp-block-label')].map(element => element.textContent), ['plaintext', 'json']);
   assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].textContent,
     `${text}\n注释：audience=user, assistant; priority=0; lastModified=2026-10-25`);
   assert.equal(view.element.querySelectorAll('.mcp-block-text')[1].textContent, '{\n  "ok": true\n}');
@@ -966,7 +917,7 @@ test('MCP JSON text is formatted once, while annotations, multiple blocks and di
   for (const content of [' {"中文":[1,2]} ', '[1,2]']) {
     const value = JSON.parse(content);
     view.update({ status: 'completed', result: { content: [{ type: 'text', text: content }], structuredContent: value } });
-    assert.deepEqual(view.element.querySelectorAll('.mcp-block-text').map(element => element.textContent), [JSON.stringify(value, null, 2)]);
+    assert.deepEqual([...view.element.querySelectorAll('.mcp-block-text')].map(element => element.textContent), [JSON.stringify(value, null, 2)]);
     assert.equal(view.element.querySelectorAll('.mcp-json').length, 1);
     assert.equal(view.element.querySelectorAll('.mcp-text').length, 0);
   }
@@ -1000,7 +951,7 @@ test('MCP images open the existing preview and equivalent snapshots preserve med
   const text = view.element.querySelectorAll('pre')[0]; text.scrollTop = 95;
   view.element.querySelectorAll('button')[0].listeners.get('click')();
   assert.deepEqual(previews, [[`data:image/png;base64,${toolPng}`, '工具返回的图片']]);
-  assert.equal(audio.controls, true); assert.equal(audio.preload, 'metadata'); assert.equal(audio.autoplay, undefined);
+  assert.equal(audio.controls, true); assert.equal(audio.preload, 'metadata'); assert.equal(audio.autoplay, false);
   view.update({ ...structuredClone(item), _complete: true });
   assert.equal(view.element.querySelectorAll('img')[0], image);
   assert.equal(view.element.querySelectorAll('audio')[0], audio);
@@ -1027,14 +978,14 @@ test('MCP resources retain URI, MIME, annotations and body; unknown and malforme
   assert.equal(view.element.querySelectorAll('.mcp-note')[0].children[0].textContent, '读取 报告\n注释：priority=0');
   assert.equal(view.element.querySelectorAll('.mcp-note')[0].title, 'resource://report');
   const resource = view.element.querySelectorAll('.mcp-resource')[0];
-  assert.deepEqual(resource.children.map(element => element.textContent), [
+  assert.deepEqual([...resource.children].map(element => element.textContent), [
     'URI：resource://content', 'MIME：text/plain', '注释：audience=user', '正文 <script>literal</script>',
   ]);
   assert.equal(view.element.querySelectorAll('script').length, 0);
   assert.equal(view.element.querySelectorAll('img').length, 0);
   assert.equal(view.element.querySelectorAll('audio').length, 0);
   assert.equal(view.element.querySelectorAll('a').length, 0, 'resource details do not fetch a remote resource');
-  assert.ok(view.element.querySelectorAll('.mcp-json').some(element => element.children[1].textContent === 'null'));
+  assert.ok([...view.element.querySelectorAll('.mcp-json')].some(element => element.children[1].textContent === 'null'));
 });
 
 test('MCP protocol and tool failures expose their actual error instead of presenting arguments as a result', t => {
@@ -1153,7 +1104,7 @@ test('file changes render saved patches lazily, copy the complete diff, and reta
   const viewport = patch.querySelectorAll('.patch-diff')[0];
   viewport.scrollTop = 7990 * 20; viewport.listeners.get('scroll')();
   assert.ok(patch.querySelectorAll('.patch-diff-row').length < 50);
-  assert.ok(patch.querySelectorAll('.patch-line-text').some(row => row.textContent === '+行 8000'));
+  assert.ok([...patch.querySelectorAll('.patch-line-text')].some(row => row.textContent === '+行 8000'));
   const row = patch.querySelectorAll('.patch-diff-row')[0];
   const copy = patch.querySelectorAll('.message-copy')[0]; await copy.listeners.get('click')();
   assert.deepEqual(h.writes, [savedFileDiff(change)]);
@@ -1232,7 +1183,7 @@ test('collaboration actions keep disclosure and instruction reading through resu
   h.context.renderTurn(turn, view);
   assert.equal(view.activity.body.hidden, true);
   assert.equal(view.items.get('finished').element.textContent, 'Check ui 已完成');
-  view.activity.toggle.listeners.get('click')();
+  view.activity.toggle.click();
   assert.equal(action.open, true); assert.equal(prompt.getAttribute('aria-expanded'), 'true');
 });
 
@@ -1263,7 +1214,7 @@ test('hydrated agent identity updates existing rows without a turn revision and 
   h.context.agentIdentityRevision++;
   h.context.renderTurn(turn, view);
   assert.equal(view.items.get('spawn').element, action); assert.equal(action.open, true);
-  const link = action.querySelectorAll('.agent-name-link').find(link => !link.hidden);
+  const link = [...action.querySelectorAll('.agent-name-link')].find(link => !link.hidden);
   assert.equal(link.textContent, 'Ada <UI>');
   link.listeners.get('click')();
   assert.equal(opened[0][0], 'child'); assert.equal(opened[0][1], 'Ada <UI>');
@@ -1294,7 +1245,7 @@ test('compaction uses the dedicated status row and stays visible as the only wor
   h.event('item/started', { item: { id: 'compact', type: 'contextCompaction', startedAtMs: 0 } });
   const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
   const row = view.items.get('compact').element;
-  assert.equal(row.tag, 'div'); assert.equal(row.getAttribute('role'), 'status');
+  assert.equal(row.localName, 'div'); assert.equal(row.getAttribute('role'), 'status');
   assert.equal(row.querySelectorAll('summary').length, 0);
   assert.equal(row.querySelectorAll('.context-compaction-label')[0].children[0].textContent, '正在压缩上下文 · 可能需要几分钟');
   assert.equal(view.thinking.hidden, true);
@@ -1327,5 +1278,5 @@ test('empty file-change placeholders stay out of the timeline, and oversized con
   const binaryFile = binary.element.querySelectorAll('details')[0]; binaryFile.open = true; binaryFile.listeners.get('toggle')();
   assert.equal(binary.element.querySelectorAll('.patch-line-text')[0].textContent, 'Binary files a/image.png and b/image.png differ');
   assert.equal(binary.element.querySelectorAll('.patch-diff')[0].classList.contains('is-fallback'), true);
-  assert.equal(binary.element.querySelectorAll('.patch-line-number').every(number => number.textContent === ''), true);
+  assert.equal([...binary.element.querySelectorAll('.patch-line-number')].every(number => number.textContent === ''), true);
 });

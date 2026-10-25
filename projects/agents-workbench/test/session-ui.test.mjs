@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { controlRenderer } from './control-renderer.mjs';
 import { createThreadState, activeTurn, canResumeTurn, isRunning, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot } from '../public/state.mjs';
 import { createSubmissions } from '../public/submissions.mjs';
 import { createComposerHistory } from '../public/composer-history.mjs';
@@ -72,6 +73,7 @@ function harness() {
   $('file-reference-picker').hidden = true;
   $('skill-mention-picker').hidden = true;
   const context = {
+    renderControls: controlRenderer($),
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, skillMentions: null, pluginsPage: null, syncReadStateContext() {},
     state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, historyTimer: null, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null, agentPreview: null, modelPicker: null, effortLabel,

@@ -87,6 +87,7 @@ projects/agents-workbench-prototype/*
 projects/agents-workbench/node_modules/
 projects/agents-workbench/.local/
 projects/agents-workbench/test-results/
+projects/agents-workbench/public/assets/
 
 # Module-owned build artifacts. DSH profiles reference this directory directly.
 dsh-extensions/.artifacts/

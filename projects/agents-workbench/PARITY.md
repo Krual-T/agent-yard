@@ -18,6 +18,8 @@
 
 同日，汤少坤再次强调：**重点对齐 Codex App 对话界面的渲染逻辑和 UI**。当前优先核实整轮对话如何组织用户问题、中途说明、思考摘要、工具活动、最终回答与操作栏，并覆盖流式、结束、停止、等待输入、刷新及长历史状态。
 
+2026-10-26，汤少坤再次确认前端使用 **React + TypeScript**。此前原生 JavaScript 前端偏离了这项要求，先迁移现有界面与对话渲染，再推进新增功能；不以添加依赖或更换文件扩展名视为完成。后续每次压缩恢复时，重新读取本节目标与技术栈约束。cwd 已由本人确认修复，本轮不再调查或修改。
+
 ## 基准与交付方式
 
 - 以本机 Codex `26.1013.40934` 的实际安装包为界面基准，结合 [官方功能说明](https://learn.chatgpt.com/docs/features) 和 [Projects and chats](https://learn.chatgpt.com/docs/projects-and-chats) 核实操作语义。
@@ -40,6 +42,8 @@
 既有 390×844、320×380 等 Chromium 检查保留为布局验证记录；iPhone 17、iPhone 15 的 iOS 27 主屏幕模式及真实软键盘仍待真机验收，完成后按实际结果更新。
 
 ## 当前运行状态
+
+2026-10-26，第八十批按本人要求将主界面、输入控件与每轮对话布局迁入React + TypeScript，暂停新增Agent交互。代码`2594174b`、`fb8a92bb`已提交；严格类型检查、生产构建、1,692项全量检查及最后修订后的79项相关检查通过。桌面与iPhone17/15参考尺寸完成历史懒加载、草稿恢复、流式到结束、发送、排队和停止验收，全新页面无error或warn。主线集成与静态发布待执行，范围及真机边界见[React与TypeScript迁移](#react与typescript迁移)。
 
 2026-10-26，第七十九批将Agent预览接入文件、计划和目标共用的右侧标签，切换保留正文、展开选择、外层及代码块阅读位置，刷新恢复Agent与固定文件的顺序和选中项。关闭最后一个Agent返回主对话，恢复时重新验证关系，失效入口移除、临时失败可重试。代码`18cf720f`普通合入main的`0a5c95dd`并静态上线；[最终1,689项检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/final-tests.log)通过，33条浏览器观察包含早期问题及修复后复验，详见[Agent共享标签与恢复](#agent共享标签与恢复)。HTTP/HTTPS共14响应核对通过，12个静态响应逐字节等于main、MIME与no-store正确，连接及8模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round79-agent-tabs-L4jTs7/service-verification.json)。正式Node PID796889继续运行，后端仍为`735be13c`；daemon、桌面与工具宿主保持运行。Agent输入交互继续补齐，Safari真机与主屏幕白带仍待复验。
 
@@ -155,6 +159,8 @@
 
 ## 当前顺序
 
+前端按React + TypeScript持续迁移；现有协议控制器与专用viewer仍有JavaScript模块，后续按界面归属逐步替换。先保持主要消息流程和阅读位置，再扩展新功能。cwd已由本人确认解决，不纳入后续工作。
+
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
 | 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、文件修改历史diff、命令输出卡片、Agent协作与只读预览、压缩状态、回答操作栏、流式Markdown节点保留、按需代码高亮、自适应文字缓冲、分词淡入、稳定segment key、长用户消息折叠、普通用户富文本、普通气泡与16px逻辑块间距；滚动不再自动展开工作过程。其余特殊活动、子Agent交互与多标签和timeline继续对齐 |
@@ -164,6 +170,18 @@
 | 5 | 组织复杂工作 | 计划模式、附件与上下文、原项目分叉/侧聊、任务目标；逐项核实运行版能力 | 已补计划、图片、文件引用、源码选区、长文粘贴、原项目分叉及目标创建/编辑/清除/控制、附件目标与本页消息；日常目标恢复入口已核实，富文本和复杂上下文继续补齐 |
 | 6 | 管理本机运行环境 | 项目、终端、插件/技能、配置和连接；优先复用 Codex 已有对象 | 底部内置终端、已安装技能、插件管理、目录浏览及会话权限选择已验收；权限偏好与模型联动继续补齐 |
 | 7 | 运行状态与通知 | 审批、提问和轮次完成提醒；沿用原版状态与通知语义 | 已验收；后续随相关流程回归 |
+
+## React与TypeScript迁移
+
+2026-10-26，本人纠正技术栈偏差，本批先迁移已有界面。`src/Workbench.tsx`负责应用结构，`src/controls.tsx`负责有类型的控件状态及受控输入框，`src/Turn.tsx`负责用户问题、工作过程、工具分组、回答、计划、思考与结果提示的排列和展开。主对话与Agent只读预览共用同一轮次渲染；React接管这些区域的DOM，原控制器传递状态与动作。
+
+既有协议状态、Markdown、命令、diff、文件与终端等JavaScript模块继续复用，专用viewer只管理React预留slot内的节点。保留正文节点与原消息标识，避免流式更新丢失选区、代码滚动、展开选择和外层阅读锚点；slot使用独立`data-item-slot`，消息导航定位到有实际尺寸的内容节点。受控输入框覆盖中文composition、光标与程序化草稿恢复，无关控件更新不重写输入值。欢迎页能力初始化时的Agent预览空值错误已修复。
+
+构建使用React/ReactDOM 19.3.1、TypeScript 5.9.3及esbuild，严格检查新增TSX；旧JS边界仍使用`allowJs`且未开启`checkJs`，本批未完成整个前端的TypeScript迁移。`npm start`先构建，直接运行`node server.mjs`前需执行`npm run build`。入口改为`/assets/app.js`，当前引用另外两个ESM chunk，现有`/vendor/*`按需加载路径保留；生成产物不进入Git。DOMPurify同步升级至3.4.17。
+
+验收使用隔离fake Codex，未请求真实模型或修改用户会话。全量1,692项检查通过后，消息slot标识修订另有79项相关检查通过；`npm run typecheck`和生产构建通过。浏览器覆盖桌面、iPhone17的402×874与iPhone15的393×852参考布局，以及393×659内容高度下的发送、排队和停止：发送按钮44×44px，无整页横向溢出，停止后队列暂停且正文保留。55轮历史向上滚动从`history-31`自动加载到`history-11`，无常驻加载按钮；独立中文草稿切换及刷新恢复。最终回答开始时操作栏隐藏，整轮结束才出现，读者手动展开的工作过程保持。全新欢迎页和对话页无error或warn，两张手机截图已查看。
+
+证据保存在[第八十批目录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round80-react-PY0uxa/)：`tests.log`、`navigation-tests.log`、`browser-verification.json`与`native-call-audit.json`。Chromium参考尺寸用于验证本批迁移后的布局和交互；iOS27 Safari真机键盘、主屏幕安全区及白带仍待复验，本批不据此标为全部体验已对齐。
 
 ## 模型与思考力度
 
