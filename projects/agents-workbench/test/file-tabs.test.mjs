@@ -123,7 +123,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     'file-diff-options', 'file-diff-layout', 'file-diff-counts', 'file-wrap', 'file-options', 'file-options-menu', 'file-ignore-whitespace',
     'file-content', 'file-truncation', 'file-pages', 'file-prev', 'file-next', 'file-line-range', 'changes-state', 'changes-retry',
     'changed-files', 'changed-count', 'changed-file-list', 'all-file-tree', 'file-tabs', 'file-tab-menu', 'file-tab-actions',
-    'file-viewer-header', 'goal-editor', 'goal-editor-text', 'file-selection-toolbar', 'file-add-selection'];
+    'file-viewer-header', 'goal-editor', 'goal-editor-text', 'file-selection-toolbar', 'file-add-selection', 'agent-preview'];
   for (const id of ids) {
     const element = new Element(id === 'file-diff-layout' ? 'select' : ['file-options', 'file-ignore-whitespace'].includes(id) ? 'button' : 'div');
     element.id = id; elements.set(id, element);
@@ -149,7 +149,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     ...eventTarget(documentListeners),
   };
   body.ownerDocument = document;
-  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [], selectedTexts: [], planChanges: [],
+  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [], selectedTexts: [], planChanges: [], agentSelections: [], closedAgents: [],
     respond: async path => {
       const url = new URL(path, 'http://workbench.test');
       if (url.pathname.endsWith('/tree')) return { entries: [{ path: 'a.txt', name: 'a.txt' }, { path: 'b.txt', name: 'b.txt' }] };
@@ -179,6 +179,8 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     onAddToChat: path => h.added.push(path),
     onAddSelectedText: value => h.selectedTexts.push(JSON.parse(JSON.stringify(value))),
     onPlanChange: (key, previous) => h.planChanges.push([key, previous]),
+    onAgentChange: tab => h.agentSelections.push(tab ? JSON.parse(JSON.stringify(tab)) : null),
+    onAgentClose: tab => h.closedAgents.push(JSON.parse(JSON.stringify(tab))),
   });
   h.selectSource = (start, end) => {
     const textNode = line => {
@@ -1302,7 +1304,7 @@ test('right-click and keyboard menus keep the file row as their Escape and Tab r
   }
   await more.fire('click'); await more.fire('click'); assert.equal(h.$('file-tab-actions').hidden, true);
   await more.fire('click'); await h.$('file-tab-menu').fire('click');
-  assert.equal(h.$('file-tab-actions').getAttribute('aria-label'), '文件页签操作');
+  assert.equal(h.$('file-tab-actions').getAttribute('aria-label'), '页签操作');
   assert.equal(more.getAttribute('aria-expanded'), 'false');
   await h.$('file-tab-menu').fire('click'); assert.equal(h.$('file-tab-actions').hidden, true);
 });
@@ -1381,4 +1383,78 @@ test('selection toolbar waits for pointer release so a short drag cannot land on
   h.selectSource(start, end); h.documentEvent('pointercancel');
   assert.equal(h.$('file-selection-toolbar').hidden, true);
   await h.$('file-add-selection').fire('click'); assert.deepEqual(h.selectedTexts, []);
+});
+
+test('agents share file and plan tabs without becoming file paths or losing the selected file view', async () => {
+  const h = harness();
+  await h.browser.openFile('a.txt', { preview: false });
+  h.$('file-scroll').scrollTop = 180;
+  await h.browser.openAgent({ id: 'agent-a', name: 'Ada', sourceTurnId: 'origin' });
+  await h.browser.openAgent({ id: 'agent-b', name: 'Lin', sourceTurnId: 'origin' });
+  assert.deepEqual(h.paths(), ['a.txt', 'Ada', 'Lin']);
+  assert.equal(h.$('file-scroll').hidden, true);
+  assert.equal(h.$('agent-preview').hidden, false);
+  assert.equal(h.agentSelections.at(-1).agentId, 'agent-b');
+  assert.equal(h.agentSelections.at(-1).parentId, 'thread-a');
+  assert.equal(h.reads().length, 1);
+  await h.browser.openAgent({ id: 'agent-a', name: 'Ada' });
+  assert.deepEqual(h.paths(), ['a.txt', 'Ada', 'Lin']);
+  assert.equal(h.agentSelections.at(-1).agentId, 'agent-a');
+  h.browser.openPlan('plan', '# Plan');
+  assert.equal(h.agentSelections.at(-1), null);
+  await h.tab('a.txt').fire('click');
+  assert.equal(h.$('file-scroll').scrollTop, 180);
+  assert.equal(h.$('agent-preview').hidden, true);
+  await h.tab('Ada').fire('click');
+  await h.$('file-tab-menu').fire('click');
+  assert.equal(h.$('file-tab-actions').children.some(button => button.textContent === '加入对话'), false);
+  h.browser.closeAgent('agent-a');
+  assert.deepEqual(h.closedAgents, [{ parentId: 'thread-a', id: 'agent-a' }]);
+  assert.equal(h.agentSelections.at(-1).agentId, 'agent-b');
+});
+
+test('reload restores agent tab order and selection using only routing metadata', async () => {
+  const storage = new Map(), first = harness({ storage });
+  await first.browser.openAgent({ id: 'agent-a', name: 'Ada', sourceTurnId: 'origin' });
+  await first.browser.openFile('a.txt', { preview: false });
+  await first.browser.openAgent({ id: 'agent-b', name: 'Lin', sourceTurnId: 'origin-b' });
+  first.browser.updateAgent('agent-b', 'Lin · reviewer');
+  const saved = JSON.parse([...storage.values()].find(value => value.includes('activeAgentId')));
+  assert.deepEqual(saved.tabs, [
+    { kind: 'agent', agentId: 'agent-a', name: 'Ada', sourceTurnId: 'origin' },
+    { path: 'a.txt' },
+    { kind: 'agent', agentId: 'agent-b', name: 'Lin · reviewer', sourceTurnId: 'origin-b' },
+  ]);
+  const restored = harness({ storage }); restored.browser.syncContext(); await tick();
+  assert.deepEqual(restored.paths(), ['Ada', 'a.txt', 'Lin · reviewer']);
+  assert.equal(restored.agentSelections.at(-1).agentId, 'agent-b');
+  assert.equal(restored.agentSelections.at(-1).sourceTurnId, 'origin-b');
+  assert.equal(restored.agentSelections.at(-1).restored, true);
+  assert.equal(restored.reads().length, 0);
+  assert.equal(restored.$('files-pane').hidden, false);
+  assert.equal(restored.$('files-pane').classList.contains('tree-hidden'), true);
+  assert.equal(restored.$('files-pane').classList.contains('agent-tab'), true);
+  restored.browser.closeAgent('agent-b'); await tick();
+  assert.equal(restored.$('file-title').textContent, 'a.txt');
+});
+
+test('agent routes stay scoped to the parent conversation and close with the shared tab controls', async () => {
+  const h = harness();
+  await h.browser.openAgent({ id: 'agent', name: 'Ada', sourceTurnId: 'origin-a' });
+  h.current.threadId = 'thread-b'; h.browser.syncContext();
+  await h.browser.openAgent({ id: 'agent', name: 'Lin', sourceTurnId: 'origin-b' });
+  assert.deepEqual(h.paths(), ['Lin']);
+  assert.equal(h.agentSelections.at(-1).parentId, 'thread-b');
+  h.current.threadId = 'thread-a'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), ['Ada']);
+  assert.equal(h.agentSelections.at(-1).sourceTurnId, 'origin-a');
+  await h.$('file-tabs').fire('keydown', { key: 'Delete', target: h.tab('Ada') });
+  assert.deepEqual(h.closedAgents, [{ parentId: 'thread-a', id: 'agent' }]);
+  assert.deepEqual(h.paths(), []);
+  assert.equal(h.agentSelections.at(-1), null);
+  assert.equal(h.$('files-pane').hidden, true);
+  h.current.threadId = 'thread-b'; h.browser.syncContext(); await tick();
+  assert.deepEqual(h.paths(), ['Lin']);
+  h.browser.closeAgent('agent');
+  assert.equal(h.$('files-pane').hidden, true);
 });

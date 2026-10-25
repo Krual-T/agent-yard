@@ -42,7 +42,7 @@ export function localFileReference(href) {
   return path && !path.includes('\0') ? { path, line } : null;
 }
 
-export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText, onOpen = () => {}, onPlanChange = () => {} }) {
+export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText, onOpen = () => {}, onPlanChange = () => {}, onAgentChange = () => {}, onAgentClose = () => {} }) {
   let scope = '';
   let scopeKey = '';
   let session;
@@ -81,6 +81,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   const storageKey = key => `agents:file-tabs:${encodeURIComponent(key)}`;
   const query = path => new URLSearchParams({ cwd: scope, path });
   const open = () => !$('files-pane').hidden;
+  const validAgentId = id => typeof id === 'string' && id.length > 0 && id.length <= 128 && !/[\x00-\x20\x7f]/.test(id);
   const isPlanOpen = key => scopeKey === currentKey() && open() && active?.kind === 'plan' && active.planKey === key;
   const view = (tab = active, mode = tab?.mode) => tab && (tab.views[mode] ||= { line: null, lineStart: 0, scrollTop: 0, scrollLeft: 0, markdown: true, layout: 'auto', wrap: false });
 
@@ -90,8 +91,16 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(key)) || 'null');
       if (saved?.version === 1 && Array.isArray(saved.tabs) && typeof saved.paneOpen === 'boolean') {
-        const paths = new Set();
+        const paths = new Set(), agents = new Set();
         for (const entry of saved.tabs) {
+          if (entry?.kind === 'agent') {
+            if (!key.split('\0')[0] || !validAgentId(entry.agentId) || agents.has(entry.agentId)
+              || entry.sourceTurnId != null && !validAgentId(entry.sourceTurnId)) continue;
+            result.tabs.push({ id: `file-tab-${++nextTabId}`, kind: 'agent', agentId: entry.agentId,
+              name: typeof entry.name === 'string' ? entry.name : 'Agent', sourceTurnId: entry.sourceTurnId,
+              restored: true, mode: 'agent', preview: false, views: {} });
+            agents.add(entry.agentId); continue;
+          }
           if (typeof entry?.path !== 'string' || !entry.path || entry.path.includes('\0')) continue;
           const path = normalizeFilePath(entry.path, cwd);
           if (paths.has(path)) continue;
@@ -102,7 +111,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
           result.tabs.push(tab); paths.add(path);
         }
         const activePath = typeof saved.activePath === 'string' ? normalizeFilePath(saved.activePath, cwd) : null;
-        result.activeId = (result.tabs.find(tab => tab.path === activePath) || result.tabs[0])?.id || null;
+        result.activeId = (result.tabs.find(tab => tab.kind === 'agent' ? tab.agentId === saved.activeAgentId : tab.path === activePath) || result.tabs[0])?.id || null;
         result.paneOpen = saved.paneOpen;
       }
     } catch { /* File tabs remain available in memory when storage cannot be read. */ }
@@ -112,14 +121,17 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
 
   function persistSession(target = session, key = scopeKey) {
     if (!target || !key) return;
-    const fixed = target.tabs.filter(tab => !tab.preview && !tab.kind);
+    const fixed = target.tabs.filter(tab => !tab.preview && (!tab.kind || tab.kind === 'agent'));
     const selected = fixed.find(tab => tab.id === target.activeId) || fixed[0];
     const tabs = fixed.map(tab => {
+      if (tab.kind === 'agent') return { kind: 'agent', agentId: tab.agentId, name: tab.name,
+        ...(tab.sourceTurnId ? { sourceTurnId: tab.sourceTurnId } : {}) };
       const line = tab.views.source?.line;
       return { path: tab.path, ...(Number.isSafeInteger(line) && line > 0 ? { line } : {}) };
     });
     try {
       localStorage.setItem(storageKey(key), JSON.stringify({ version: 1, tabs, activePath: selected?.path || null,
+        ...(selected?.kind === 'agent' ? { activeAgentId: selected.agentId } : {}),
         paneOpen: target.paneOpen ?? (target === session && open()) }));
     } catch { /* Keep the current tabs when storage is disabled or full. */ }
   }
@@ -127,6 +139,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   function setPaneOpen(value) {
     $('files-pane').hidden = !value; $('files-backdrop').hidden = !value;
     document.body.classList.toggle('files-open', value); $('toggle-files').setAttribute('aria-expanded', String(value));
+    if (!value) onAgentChange(null);
     notifyPlanChange();
   }
 
@@ -137,6 +150,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   }
 
   function saveActiveView() {
+    if (active?.kind === 'agent') return;
     if (!active || loaded?.tab !== active || loaded.mode !== active.mode) return;
     Object.assign(view(), { lineStart, scrollTop: $('file-scroll').scrollTop, scrollLeft: $('file-scroll').scrollLeft, markdown: loaded.markdown });
     if (loaded.mode === 'diff') {
@@ -156,21 +170,24 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
       let element = tabElements.get(tab.id);
       if (!element) {
         element = node('div', 'file-tab');
+        const icon = node('span', 'agent-activity-icon'); icon.setAttribute('aria-hidden', 'true');
         const name = node('span', 'file-tab-name');
-        const close = node('button', 'file-tab-close', '×'); close.type = 'button'; close.title = '关闭文件'; close.tabIndex = -1;
+        const close = node('button', 'file-tab-close', '×'); close.type = 'button'; close.title = '关闭标签'; close.tabIndex = -1;
         close.addEventListener('click', event => { event.stopPropagation(); closeTabs([tab]); });
-        element.append(name, close);
+        element.append(icon, name, close);
         element.addEventListener('click', () => activateTab(tab));
         element.addEventListener('dblclick', () => { tab.preview = false; renderTabs(); persistSession(); });
         element.addEventListener('contextmenu', event => { event.preventDefault(); activateTab(tab); showTabMenu(event.clientX, event.clientY); });
         tabElements.set(tab.id, element);
       }
       element.className = `file-tab${tab.preview ? ' file-tab-preview' : ''}${tab === active ? ' active' : ''}`;
-      const label = tab.kind === 'goal' ? '目标' : tab.kind === 'plan' ? '计划' : tab.path;
+      const label = tab.kind === 'goal' ? '目标' : tab.kind === 'plan' ? '计划' : tab.kind === 'agent' ? tab.name : tab.path;
       element.id = tab.id; element.title = label; element.dataset.tabId = tab.id;
       element.setAttribute('role', 'tab'); element.setAttribute('aria-selected', String(tab === active));
-      element.setAttribute('aria-controls', tab.kind === 'goal' ? 'goal-editor' : 'file-scroll'); element.tabIndex = tab === active ? 0 : -1;
-      element.querySelector('.file-tab-name').textContent = tab.kind === 'goal' ? '◎ 目标' : tab.kind === 'plan' ? '计划' : tab.path.split('/').at(-1);
+      element.setAttribute('aria-controls', tab.kind === 'goal' ? 'goal-editor' : tab.kind === 'agent' ? 'agent-preview' : 'file-scroll'); element.tabIndex = tab === active ? 0 : -1;
+      element.querySelector('.file-tab-name').textContent = tab.kind === 'goal' ? '◎ 目标' : tab.kind === 'plan' ? '计划' : tab.kind === 'agent' ? tab.name : tab.path.split('/').at(-1);
+      element.classList.toggle('file-tab-agent', tab.kind === 'agent');
+      element.querySelector('.agent-activity-icon').hidden = tab.kind !== 'agent';
       element.querySelector('.file-tab-close').setAttribute('aria-label', `关闭 ${label}`);
       return element;
     });
@@ -180,6 +197,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     $('file-scroll').setAttribute('role', 'tabpanel');
     $('goal-editor')?.setAttribute('role', 'tabpanel');
     if (active?.kind === 'goal') $('goal-editor')?.setAttribute('aria-labelledby', active.id);
+    if (active?.kind === 'agent') $('agent-preview')?.setAttribute('aria-labelledby', active.id);
     if (active) $('file-scroll').setAttribute('aria-labelledby', active.id);
     else $('file-scroll').removeAttribute('aria-labelledby');
     notifyPlanChange();
@@ -271,7 +289,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     (menu.querySelector('button:not(:disabled)') || menu).focus();
   }
 
-  function showActions(actions, { x, y, anchor = $('file-tab-menu'), label = '文件页签操作' } = {}) {
+  function showActions(actions, { x, y, anchor = $('file-tab-menu'), label = '页签操作' } = {}) {
     closeTabMenu();
     const menu = $('file-tab-actions');
     menu.setAttribute('aria-label', label);
@@ -307,9 +325,9 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     const actions = [
       ...(active && !active.kind ? [['加入对话', () => addToChat(reference, key), !context().canAddToChat || !loaded || loaded.mode === 'diff' && loaded.result.sourceAvailable !== true]] : []),
       ['保留文件', pinActive, !active?.preview],
-      ['关闭文件', closeActive, !active],
-      ['关闭其他文件', closeOthers, !active || session.tabs.length < 2],
-      ['关闭右侧文件', closeRight, !active || session.tabs.at(-1) === active],
+      ['关闭当前标签', closeActive, !active],
+      ['关闭其他标签', closeOthers, !active || session.tabs.length < 2],
+      ['关闭右侧标签', closeRight, !active || session.tabs.at(-1) === active],
       ['重新打开关闭的文件', reopenClosed, !session?.closed.length],
     ];
     showActions(actions, { x, y });
@@ -411,6 +429,9 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   }
 
   function resetPreview() {
+    onAgentChange(null);
+    $('files-pane').classList.remove('agent-tab');
+    if ($('agent-preview')) $('agent-preview').hidden = true;
     closeSelection();
     if ($('goal-editor')) $('goal-editor').hidden = true;
     if ($('file-viewer-header')) $('file-viewer-header').hidden = false;
@@ -687,6 +708,16 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   async function loadActive({ focusLine = false, save = true } = {}) {
     if (!active || !open()) return;
     if (save) saveActiveView();
+    if (active.kind === 'agent') {
+      previewController?.abort(); previewVersion++; resetPreview();
+      showTree(false);
+      $('files-pane').classList.add('agent-tab');
+      loaded = { mode: 'agent', tab: active }; lines = [];
+      $('file-viewer-header').hidden = true; $('file-scroll').hidden = true;
+      if ($('agent-preview')) $('agent-preview').hidden = false;
+      onAgentChange({ ...active, parentId: context().threadId });
+      return;
+    }
     if (active.kind === 'goal') {
       previewController?.abort(); previewVersion++; loaded = null; lines = [];
       resetPreview();
@@ -820,6 +851,30 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     if (loaded?.tab === tab && open()) renderMarkdown($('file-content'), text, { cwd: tab.cwd || scope }, { actions: tab.codeActions });
   }
 
+  function openAgent({ id, name = 'Agent', sourceTurnId }) {
+    if (!context().threadId || !validAgentId(id)) return;
+    toggle(true, { preview: false });
+    if (!session || !scope) return;
+    let tab = session.tabs.find(item => item.kind === 'agent' && item.agentId === id);
+    if (!tab) {
+      tab = { id: `file-tab-${++nextTabId}`, kind: 'agent', agentId: id, name, sourceTurnId,
+        mode: 'agent', preview: false, views: {} };
+      session.tabs.push(tab);
+    }
+    showTree(false); return activateTab(tab);
+  }
+
+  function updateAgent(id, name) {
+    const tab = session?.tabs.find(tab => tab.kind === 'agent' && tab.agentId === id);
+    if (!tab || !name || tab.name === name) return;
+    tab.name = name; renderTabs(); persistSession();
+  }
+
+  function closeAgent(id) {
+    const tab = session?.tabs.find(tab => tab.kind === 'agent' && tab.agentId === id);
+    if (tab) { closeTabs([tab], { remember: false }); if (!session.tabs.length) toggle(false); }
+  }
+
   function closeGoal() {
     const tab = session?.tabs.find(item => item.kind === 'goal');
     if (tab) { closeTabs([tab], { remember: false }); if (!session.tabs.length) toggle(false); }
@@ -831,6 +886,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     const index = session.tabs.indexOf(active), closingActive = tabs.includes(active);
     for (const tab of tabs) {
       if (!session.tabs.includes(tab)) continue;
+      if (tab.kind === 'agent') onAgentClose({ parentId: scopeKey.split('\0')[0], id: tab.agentId });
       if (remember && !tab.kind) session.closed.push({ ...tab, views: Object.fromEntries(Object.entries(tab.views).map(([mode, state]) => [mode, { ...state }])) });
       for (const actions of tab.codeActions || []) { actions.update(null); actions.highlight?.dispose(); }
     }
@@ -844,6 +900,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
       else resetPreview();
     }
     renderTabs(); persistSession();
+    if (!session.tabs.length && tabs.some(tab => tab.kind === 'agent')) toggle(false);
   }
 
   function closeActive() { if (active) closeTabs([active]); }
@@ -1096,7 +1153,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   });
 
   return {
-    syncContext, openFile, openGoal, closeGoal, openPlan, updatePlan, isPlanOpen, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
+    syncContext, openFile, openGoal, closeGoal, openPlan, updatePlan, isPlanOpen, openAgent, closeAgent, updateAgent, decorateMarkdown, toggle, recentFiles, reopenClosed, carry,
     closeMenus() { closeTabMenu(); closeOptionsMenu(); closeSelection(); },
     closeActive, closeOthers, closeRight, pinActive,
     toggleTree() { const wasOpen = open(); toggle(true, { preview: false }); showTree(!wasOpen || $('files-pane').classList.contains('tree-hidden')); },

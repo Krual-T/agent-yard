@@ -101,6 +101,7 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
 .file-directory-children { padding-left:10px; border-left:1px solid var(--line); margin-left:8px }
 .file-tree-state { padding:8px 6px; color:var(--muted); font-size:10px; line-height:1.7; overflow-wrap:anywhere }
 .files-backdrop { display:none }
+.files-pane.agent-tab .files-header { display:none }
 .message-local-image { display:block; max-width:100%; max-height:480px; object-fit:contain; border-radius:8px; margin:12px 0 }
 .image-unavailable { display:inline-block; padding:12px; border:1px solid var(--line); border-radius:6px; font-size:12px }
 .file-change-path { color:var(--green); padding:0; text-align:left; overflow-wrap:anywhere }
@@ -124,8 +125,9 @@ button.diff-new-number:hover,button.diff-new-number:focus-visible { background:v
   .file-directory>summary { padding:10px 5px }
   .file-tree-section>summary { font-size:12px }
   .file-viewer-header { min-height:48px }
-  .file-tab { min-height:40px; max-width:210px; font-size:12px }
-  .file-tab-close { width:26px; height:26px; opacity:1 }
+  .file-tab { min-height:44px; max-width:230px; font-size:12px }
+  .file-tab-close { width:44px; height:44px; flex:none; opacity:1 }
+  #file-tab-menu { width:44px; height:44px; flex:none }
   .file-markdown-preview { padding:20px }
   .file-code { font-size:12px }
   .topbar #toggle-files { width:26px }
