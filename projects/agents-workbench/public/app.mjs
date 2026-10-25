@@ -22,6 +22,7 @@ import { createContextCompaction } from './context-compaction.mjs';
 import { reconcileMarkdown } from './markdown-dom.mjs';
 import { createCodeHighlight } from './code-highlighting.mjs';
 import { codeLanguage } from './code-languages.mjs';
+import { StreamingText } from './streaming-text.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -78,6 +79,9 @@ let directoryController;
 let directoryLoading = false;
 let addingProject = false;
 const turnNodes = new Map();
+const textRepaints = new Set();
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+motionPreference.addEventListener('change', () => { for (const repaint of textRepaints) repaint(); });
 const goalMessageNodes = new Map();
 const requestNodes = new Map();
 const drafts = new Map();
@@ -939,7 +943,37 @@ function thinkingHeading(items) {
 
 function disposeItemView(view) {
   view.compaction?.dispose();
+  view.textStream?.dispose();
+  textRepaints.delete(view.repaintText);
   for (const action of view.codeActions || []) { action.update(null); action.highlight?.dispose(); }
+}
+
+function displayMessageText(item, itemView, view, owner, streaming) {
+  const text = itemText(item);
+  if (!streaming || item.type !== 'agentMessage' || item.phase === 'commentary' || motionPreference.matches) {
+    itemView.textStream?.dispose(); itemView.textStream = null;
+    textRepaints.delete(itemView.repaintText);
+    return text;
+  }
+  const streamId = `${owner.id}:${item.id}`;
+  if (!itemView.textStream) {
+    itemView.textStream = new StreamingText(text, streamId, true);
+    itemView.repaintText = () => {
+      if (itemView.updatingText) return;
+      itemView.revision = view.revision = -1;
+      if (view.context?.render) view.context.render(); else scheduleRender();
+    };
+    itemView.textStream.subscribe(itemView.repaintText);
+    textRepaints.add(itemView.repaintText);
+  } else if (itemView.textStream.source !== text || itemView.textStream.streamId !== streamId) {
+    // Input changes can publish synchronously. The current render consumes that
+    // snapshot; only later frame publications need to request another render.
+    itemView.updatingText = true;
+    try { itemView.textStream.update(text, streamId, true); }
+    finally { itemView.updatingText = false; }
+  }
+  const snapshot = itemView.textStream.getSnapshot();
+  return snapshot.streamId === streamId && text.startsWith(snapshot.source) ? snapshot.text : text;
 }
 
 function makeItemView(item, turnId, context) {
@@ -1107,9 +1141,10 @@ function renderTurn(turn, view) {
       else itemView.content.textContent = itemText(item);
     }
     else if (item.type === 'agentMessage' || item.type === 'plan') {
-      markdown(itemView.content, itemText(item), view.context?.readOnly ? { cwd: owner.thread?.cwd } : undefined, {
+      const streaming = !item._complete && !['completed', 'interrupted', 'failed'].includes(turn.status);
+      markdown(itemView.content, displayMessageText(item, itemView, view, owner, streaming), view.context?.readOnly ? { cwd: owner.thread?.cwd } : undefined, {
         actions: itemView.codeActions,
-        streaming: !item._complete && !['completed', 'interrupted', 'failed'].includes(turn.status),
+        streaming,
       });
       if (item.type === 'plan' && !view.context?.readOnly && messageCopyText(item, turn.status) !== null) {
         const button = node('button', 'implement-plan', '实现此计划'); button.type = 'button';

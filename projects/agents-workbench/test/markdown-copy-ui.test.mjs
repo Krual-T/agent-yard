@@ -13,6 +13,8 @@ import { createContextCompaction } from '../public/context-compaction.mjs';
 import { reconcileMarkdown } from '../public/markdown-dom.mjs';
 import { createCodeHighlight } from '../public/code-highlighting.mjs';
 import { codeLanguage } from '../public/code-languages.mjs';
+import { StreamingText } from '../public/streaming-text.mjs';
+import { streamingClock } from './streaming-clock.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -117,7 +119,8 @@ function harness(t) {
     return node;
   } };
   const originals = ['document', 'navigator'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
-  const writes = [], notices = [], decorations = [], html = [], opened = [], highlights = [];
+  const writes = [], notices = [], decorations = [], html = [], opened = [], highlights = [], streams = [];
+  const clock = streamingClock();
   let writeText = async () => {};
   Object.defineProperty(globalThis, 'document', { value: document, configurable: true });
   Object.defineProperty(globalThis, 'navigator', {
@@ -125,6 +128,7 @@ function harness(t) {
   });
   t.after(() => {
     for (const highlight of highlights) highlight.dispose();
+    for (const stream of streams) stream.dispose();
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else delete globalThis[key];
@@ -133,6 +137,10 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, reconcileMarkdown, codeLanguage,
+    StreamingText: class extends StreamingText {
+      constructor(...args) { super(...args, clock.runtime); streams.push(this); }
+    },
+    textRepaints: new Set(), motionPreference: { matches: true }, scheduleRender() {},
     createCodeHighlight: () => {
       const highlight = createCodeHighlight({ document, load: async () => ({ loadCodeLanguage: async () => null }) });
       highlights.push(highlight); return highlight;
@@ -172,7 +180,7 @@ function harness(t) {
     return { element, result, itemHistory, itemHistorySpinner: new Element('span'), itemHistoryNote: new Element('span'), itemHistoryRetry: new Element('button'),
       itemLatestButton: new Element('button'), itemLatest: true, itemStart: 0, items: new Map(), revision: -1 };
   };
-  return { context, render, event, turnView, writes, notices, decorations, html, opened,
+  return { context, render, event, turnView, writes, notices, decorations, html, opened, clock,
     writer: fn => { writeText = fn; }, click: actions => actions.element.children[0].listeners.get('click')(),
     copied: actions => actions.element.classList.contains('is-copied'),
   };
@@ -380,6 +388,75 @@ test('restored running messages, reasoning, and final fragments use the same ren
   assert.equal(view.items.get('answer').actions.element.hidden, true);
   assert.equal(view.activity.body.hidden, true);
   assert.equal(view.thinking.hidden, true);
+});
+
+test('adaptive answer rendering flushes pending Markdown on item completion and keeps answer actions tied to the turn', async t => {
+  const h = harness(t), view = h.turnView(); h.context.motionPreference.matches = false;
+  const initial = '```js\nconst first = 1;';
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: initial } });
+  const turn = h.context.state.turns.get('turn');
+  h.context.scheduleRender = () => h.context.renderTurn(turn, view);
+  h.context.renderTurn(turn, view);
+  const itemView = view.items.get('answer');
+  const delta = '\n// ' + '继续生成 '.repeat(30) + '\n```\n\n最终正文。';
+  h.event('item/agentMessage/delta', { itemId: 'answer', delta }); h.context.renderTurn(turn, view);
+  assert.equal(itemText(turn.items.get('answer')), initial + delta, 'the source state is never delayed');
+  assert.equal(itemView.textStream.getSnapshot().text, initial);
+  assert.equal(itemView.codeActions[0].element.hidden, true);
+  h.clock.advance(66);
+  assert.ok(itemView.textStream.getSnapshot().text.length > initial.length);
+  assert.ok(itemView.textStream.getSnapshot().text.length < initial.length + delta.length);
+  assert.equal(itemView.actions.element.hidden, true);
+  h.event('item/completed', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: initial + delta } });
+  h.context.renderTurn(turn, view);
+  assert.equal(itemView.textStream, null);
+  assert.equal(h.clock.pending, 0); assert.equal(h.context.textRepaints.size, 0);
+  assert.ok(h.html.at(-1).includes('最终正文。'));
+  assert.equal(itemView.codeActions[0].element.hidden, false);
+  assert.equal(itemView.actions.element.hidden, true);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(itemView.actions.element.hidden, false);
+  await h.click(itemView.actions); assert.deepEqual(h.writes, [initial + delta]);
+});
+
+test('commentary and plans bypass the adaptive answer buffer, while a motion change flushes an active answer', t => {
+  const h = harness(t), view = h.turnView(); h.context.motionPreference.matches = false;
+  for (const item of [
+    { id: 'progress', type: 'agentMessage', phase: 'commentary', text: '中途说明' },
+    { id: 'plan', type: 'plan', text: '计划正文' },
+    { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '初始回答' },
+  ]) h.event('item/started', { item });
+  const turn = h.context.state.turns.get('turn');
+  h.context.scheduleRender = () => h.context.renderTurn(turn, view);
+  h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('progress').textStream, null);
+  assert.equal(view.items.get('plan').textStream, null);
+  h.event('item/agentMessage/delta', { itemId: 'answer', delta: ' 后续文字 '.repeat(40) }); h.context.renderTurn(turn, view);
+  assert.equal(h.context.textRepaints.size, 1); assert.ok(h.clock.pending > 0);
+  h.context.motionPreference.matches = true;
+  for (const repaint of h.context.textRepaints) repaint();
+  assert.equal(view.items.get('answer').textStream, null);
+  assert.equal(h.context.textRepaints.size, 0); assert.equal(h.clock.pending, 0);
+  assert.equal(h.html.at(-1), marked.parse(itemText(turn.items.get('answer'))));
+});
+
+test('read-only agent answers repaint with their own source and release callbacks when the item disappears', t => {
+  const h = harness(t), view = h.turnView(); h.context.motionPreference.matches = false;
+  const owner = createThreadState('agent');
+  applyEvent(owner, { method: 'item/started', params: { threadId: 'agent', turnId: 'child-turn',
+    item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: 'Agent 初始回答' } } });
+  const turn = owner.turns.get('child-turn'); let repaints = 0;
+  view.context = { owner, readOnly: true, render() { repaints++; h.context.renderTurn(turn, view); } };
+  h.context.renderTurn(turn, view);
+  applyEvent(owner, { method: 'item/agentMessage/delta', params: { threadId: 'agent', turnId: 'child-turn', itemId: 'answer', delta: ' Agent 后续回答'.repeat(20) } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('answer').textStream.streamId, 'agent:answer');
+  h.clock.advance(66); assert.equal(repaints, 1);
+  assert.equal(h.context.state.order.length, 0);
+  turn.items.delete('answer'); turn.order = []; turn.revision++;
+  h.context.renderTurn(turn, view);
+  assert.equal(h.clock.pending, 0); assert.equal(h.context.textRepaints.size, 0);
+  h.clock.advance(1000); assert.equal(repaints, 1);
 });
 
 test('native command activity updates an existing group through streaming, completion and history restore', t => {
