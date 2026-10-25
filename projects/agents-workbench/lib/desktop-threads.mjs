@@ -160,8 +160,19 @@ export class DesktopThreads extends EventEmitter {
     return result?.result;
   }
 
-  async steer(id, input, clientUserMessageId, expectedTurnId) {
-    const result = await this.command(id, 'thread-follower-steer-turn', { input, clientUserMessageId }, current => {
+  async steer(id, input, clientUserMessageId, expectedTurnId, cwd) {
+    // The owner uses this composer snapshot before dispatching turn/steer and
+    // retains it on the optimistic message for recovery. Native input stays intact.
+    const messageId = clientUserMessageId ?? randomUUID();
+    const text = input.filter(item => item.type === 'text').map(item => item.text).join('\n');
+    const restoreMessage = { id: messageId, text, cwd, createdAt: Date.now(), context: {
+      prompt: text, workspaceRoots: cwd ? [cwd] : undefined,
+      imageAttachments: input.flatMap((item, index) => item.type === 'image' || item.type === 'localImage'
+        ? [{ id: `${messageId}-image-${index}`, src: item.type === 'image' ? item.url : item.path,
+          ...(item.type === 'localImage' ? { localPath: item.path } : {}) }] : []),
+      addedFiles: [], fileAttachments: [], pastedTextAttachments: [], commentAttachments: [],
+    } };
+    const result = await this.command(id, 'thread-follower-steer-turn', { input, clientUserMessageId: messageId, restoreMessage }, current => {
       if (current.turn?.status !== 'inProgress') throw new RpcError('no active turn to steer', { code: -32600 });
       if (current.turn.id !== expectedTurnId) throw new RpcError(`expected active turn id ${expectedTurnId} but found ${current.turn.id}`, { code: -32600 });
     });
