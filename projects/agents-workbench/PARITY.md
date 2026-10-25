@@ -27,6 +27,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第五十五批代码以`d74cd939`提交、`02909686`普通合入本地main，正式网页Node更新为PID339520，Ultra受限继续已上线。更新前确认仅当前任务活跃，网页无连接、子进程和待处理请求；managed daemon仅有本批两条空闲ephemeral实验记录，逐一核对ID、目录与状态。无rollout记录的原生归档被拒绝，实验残留node_repl进程按精确归属清理；两条空记录仍在daemon内存。复用restart.lock、原环境及固定数据目录，三个登记文件逐字节保持，daemon PID109775及桌面PID2998生命周期不变，见[更新记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-update.json)。HTTP与HTTPS首页及三个前端资源共8个响应200，MIME和no-store正确、逐字节等于main；八个模型、权限接口及新的受限候选字段正常，正式核验零写入，见[服务验证](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-verification.json)。本批1,518项全量测试通过，范围见[Ultra与受限权限继续](#ultra-与受限权限继续)。
+
 2026-10-25，第五十四批代码以`adbd9807`提交、`e9a350d1`普通合入本地main，正式Node更新为PID321304，权限选择与额外授权已上线。首次预检因daemon短暂子进程中止，原服务继续运行；子进程退出后重新确认无其他活跃任务、后端连接、loaded会话、子进程和待处理请求，再复用restart.lock更新。原环境、固定数据及三个登记文件逐字节保持，daemon PID109775和桌面PID2998生命周期不变，见[更新说明](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/deployment-notes.md)。HTTP与HTTPS的首页及四个前端资源共10个响应200，MIME、no-store正确且逐字节等于main；两入口连接正常、八个模型可用、权限能力启用，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round54-permissions-KF7yii/service-verification.json)。1,503项全量测试与桌面、390×844、320×380 Chromium实操通过，范围见[权限选择与额外授权](#权限选择与额外授权)。
 
 2026-10-25，第五十三批代码以`7d12376a`提交、`11398a32`普通合入本地main，对话改名的应用Undo/Redo与手机改名弹窗已静态上线。未重启正式网页Node PID281683、daemon PID109775或桌面app-server PID2998，三个进程的启动时间与工作目录保持。HTTP与HTTPS的首页、navigation.mjs、app.mjs和styles.css共8个响应200，MIME及no-store正确，内容逐字节等于main；两入口Codex连接正常、八个模型可用，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round53-undo-LZLIEm/service-verification.json)。1,478项全量测试及桌面、390×844、320×380 Chromium实操通过，范围见[会话改名的应用撤销](#会话改名的应用撤销)。
@@ -43,7 +45,7 @@
 
 2026-10-25，第四十七批从已验收并合入 main 的 `8dfa75f8` 更新网页 Node，PID183410，独立于当前终端运行。含运行中补充要求的已结束回合可编辑开头消息；重试成功后立即同步历史。HTTPS 首页、八个模型、原生已读与 steeredMessageEditingSupported 验证正常，正式响应的三个相关前端文件与 main 源码逐字节一致。更新前确认无网页连接、子进程、已加载会话和待处理请求，复用既有 restart.lock；固定数据目录及三个登记文件保持原样，managed daemon PID109775和桌面app-server PID2998继续运行。
 
-正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,478项全量测试及桌面、390×844、320×380 Chromium实操通过，见[会话改名的应用撤销](#会话改名的应用撤销)；第五十二批的思考完成时间快照已在正式Node启用。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
+正式入口为 [Tailscale HTTPS :8765](https://shaokun.taildeb999.ts.net:8765/)，需要手机加入同一Tailscale网络并保留端口。最新1,518项全量测试及桌面、390×844、320×380 Chromium实操通过，见[Ultra与受限权限继续](#ultra-与受限权限继续)；第五十二批的思考完成时间快照已在正式Node启用。此前的消息编辑、发送键、短屏编辑、导航焦点和 Stop 清理继续有效。未配置开机自启动；Safari真机、主屏幕和实际软键盘仍待验收。
 
 2026-10-25，第四十三批从 main 的 `f8376b97` 更新网页 Node，PID127363，Stop 的 Node REPL 清理已生效。更新前通过任务工具、原生 loaded 列表、进程与连接检查确认无执行占用，并复用既有 restart.lock；沿用原环境和固定数据目录。managed daemon 仍为 `0.163.0`、PID109775，桌面 app-server 仍为 PID2998；三个登记文件、项目置顶和配置保持原样。HTTPS 首页、历史列表、八个模型及原生已读状态正常。未配置开机自启动，Safari 真机、主屏幕与软键盘仍待验收。
 
@@ -145,7 +147,7 @@
 
 原版基准为`26.1013.40934`的primary `sL/qJe`和initial `oSo/Hxo/qxo/Vxo`六个片段。REA Evidence为`ev_c25e92553fcefc7f5f0ecb348600bde794f3644ce0c47c710ce386af1c36cca2`，15,083字节、4,473 AST节点、0解析失败；目录graph complete、semantic unknown、824项外部或动态unknown，关系族partial，未执行完整App。受控`sL`实验覆盖受限、完全访问、取消、无fallback、自定义profile及已Ultra六种情况，React/hooks、fallback提供者和设置入口为显式stub。独立ephemeral真实协议实验确认model/effort可与profile或sandboxPolicy联合更新并保留plan，0模型回合、0真实用户对话修改。首次探针读取了前一条设置通知，修正为等待匹配通知后通过，见[原版与协议记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/app-contract.md)。
 
-[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/full-tests-final.log)1,518/1,518通过。初轮一项使用40ms RPC超时的既有队列测试在后续列表读取时失败，单项复查与最终全量均通过，现场日志保留。Chromium桌面、390×844和320×380实操确认冷历史、两种继续、取消、未知核对、自定义profile、新草稿及首发；13次DOM观察，页面error为空，三张截图已查看。手机操作按钮至少44px，无横向溢出。fake审计5次设置写，其中2次联合降权，各1次创建与首发；未知核对无重复写，配置写入和中断为零，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/browser-checks.md)。Safari真机、主屏幕和实际软键盘仍待验收。本批后端待合入并更新正式服务。
+[最终全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/full-tests-final.log)1,518/1,518通过。初轮一项使用40ms RPC超时的既有队列测试在后续列表读取时失败，单项复查与最终全量均通过，现场日志保留。Chromium桌面、390×844和320×380实操确认冷历史、两种继续、取消、未知核对、自定义profile、新草稿及首发；13次DOM观察，页面error为空，三张截图已查看。手机操作按钮至少44px，无横向溢出。fake审计5次设置写，其中2次联合降权，各1次创建与首发；未知核对无重复写，配置写入和中断为零，见[浏览器验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/browser-checks.md)。Safari真机、主屏幕和实际软键盘仍待验收。本批后端已从main的`02909686`更新正式网页Node为PID339520，正式受限候选读取和前端资源验证通过。
 
 ## 消息发送与控制体验
 
