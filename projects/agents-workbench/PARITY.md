@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第七十二批自适应文字缓冲以`a95167c6`提交，普通合入本地main的`f0cad8bf`并静态上线。1,652项全量检查、178组原版控制器时序对照及桌面、iPhone17/15参考布局通过，详见[流式文字缓冲](#流式文字缓冲)。HTTP/HTTPS共8个响应核对通过，6个静态响应逐字节等于main、MIME与no-store正确，两入口Codex连接与8模型正常；网页、daemon、桌面与常驻工具宿主四个正式进程启动时间和cwd保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round72-text-stream-pGUpFe/service-verification.json)。未推送，工作树继续被daemon占用而保留。
+
 2026-10-25，第七十一批聊天代码高亮以`ad687409`提交，普通合入本地main的`3cbca1ee`并静态上线。1,644项全量检查、128个原版语言别名、30组原函数状态与分类对照及桌面、iPhone 17/15参考布局通过，详见[代码语法高亮](#代码语法高亮)。HTTP/HTTPS共84个响应核对通过，82个静态响应覆盖全部36个生成模块，内容逐字节等于main、MIME及no-store正确，两入口Codex连接与8模型正常；四个正式进程生命周期和cwd保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round71-code-rendering-CiveBW/service-verification.json)。未推送，工作树继续被daemon占用而保留。
 
 2026-10-25，第七十批流式Markdown节点保留以`348d7760`提交，普通合入本地main的`38fdca99`并静态上线。1,636项全量检查与桌面、iPhone 17/15参考布局通过，详见[流式Markdown连续阅读](#流式markdown连续阅读)。HTTP/HTTPS共8个响应核对通过，6个静态响应逐字节等于main，MIME及no-store正确，两入口Codex连接和8模型正常；网页PID588313、daemon PID109775、桌面PID2998及常驻工具宿主PID410286启动时间和工作目录保持，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round70-streaming-YoIBI0/service-verification.json)。未推送，工作树仍被daemon占用而保留。
@@ -143,7 +145,7 @@
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、文件修改历史diff、命令输出卡片、Agent协作与只读预览、压缩状态、回答操作栏、流式Markdown节点保留、按需代码高亮及刷新恢复；分词缓冲、文字过渡、其余特殊活动、子Agent交互与多标签和timeline继续对齐 |
+| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、文件修改历史diff、命令输出卡片、Agent协作与只读预览、压缩状态、回答操作栏、流式Markdown节点保留、按需代码高亮、自适应文字缓冲及刷新恢复；分词淡入、跨位置segment key、其余特殊活动、子Agent交互与多标签和timeline继续对齐 |
 | 2 | 查找和整理会话 | 搜索可找到未加载的历史；菜单改名写回 Codex；置顶刷新后保留；归档后移出侧栏，可在归档页恢复；跨项目草稿保留 | 已验收 |
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
@@ -265,7 +267,7 @@
 
 2026-10-25，第七十批修复每次流式更新都重建整段Markdown的问题。主对话、计划和Agent预览继续完整解析并清理正文，再局部更新已有DOM；保持未变文字、代码块与表格节点，文字增长只修改共同前缀后的部分。代码复制按钮留在原位，保留焦点和反馈；临时定位属性避开用户原始HTML，防止同名代码头干扰。后到链接定义及正文重写继续正确重解析。
 
-原版Kdd/Jdd/$dd、Idd/Sdd/Odd、Rod及streaming-text.o的8份声明、字符位置与REA Evidence见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round70-streaming-YoIBI0/app-contract.md)。原版按streamId缓冲并复用segment key，本批采用现有marked和DOMPurify后的DOM更新适配。基础语法高亮由第七十一批补齐；完整原版token cache、分词缓冲、文字淡入及跨位置segment key匹配继续待对齐。本批未运行完整原版App界面。
+原版Kdd/Jdd/$dd、Idd/Sdd/Odd、Rod及streaming-text.o的8份声明、字符位置与REA Evidence见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round70-streaming-YoIBI0/app-contract.md)。原版按streamId缓冲并复用segment key，本批采用现有marked和DOMPurify后的DOM更新适配。基础语法高亮由第七十一批补齐，自适应文字缓冲由第七十二批补齐；完整原版token cache、分词淡入及跨位置segment key匹配继续待对齐。本批未运行完整原版App界面。
 
 [1,636项全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round70-streaming-YoIBI0/full-tests.log)及[17次Chromium观察](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round70-streaming-YoIBI0/browser-checks.json)通过，页面error为空。桌面真实拖选的文字在delta后仍保留蓝色选区，代码纵横滚动与复制按钮焦点保持；iPhone17参考402×874的表格横向位置369及外层591保持。iPhone15参考393×852深色下，位于底部时正常跟随，离底部160px后外层479、表格258及草稿保持，无整页横溢。未闭合围栏闭合后开放代码复制，主回答操作继续等待整轮结束；不安全HTML与链接清理通过，最终截图已查看。仅使用隔离fake Codex，真实模型及用户会话未改动。Safari/WebKit、iOS27真机主屏幕、安全区与真实键盘按[手机基准](#手机验收基准)继续验收。
 
@@ -276,6 +278,14 @@
 原版14份声明、字符位置、REA Evidence与Web适配见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round71-code-rendering-CiveBW/app-contract.md)。[30组原函数对照](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round71-code-rendering-CiveBW/native-comparison.json)执行未改的原版控制器与分类映射，双方使用同一套本次安装的解析器；没有核对原版解析器包版本完全一致，也未运行完整原版App。构建提交36个分包模块与依赖许可证，正式服务使用静态资源，无需新增运行依赖或重启。
 
 [1,644项全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round71-code-rendering-CiveBW/full-tests.log)和[16次Chromium观察](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round71-code-rendering-CiveBW/browser-checks.json)通过，覆盖桌面1280×800、iPhone17参考402×874及iPhone15参考393×852、浅深色、刷新、完成、停止、改写与计划。高亮补齐后选区、代码纵横滚动、复制焦点和草稿保留；iPhone15稳定对照的外层位置212、代码纵横位置各40保持，无整页横溢。整轮结束才出现主回答操作，停止后未闭合代码可复制；语言切换及移除代码后旧结果不回画，页面error为空，最终截图已查看。隔离fake Codex验收未请求真实模型或修改用户会话；Safari真机、iOS27主屏幕、安全区与实际键盘继续待验收。
+
+## 流式文字缓冲
+
+2026-10-25，第七十二批沿用原版自适应文字缓冲：初始已有正文立即显示，后续前缀追加按到达速度逐步呈现；单条回答结束、整轮完成、停止或失败立即补齐已收到的全文。正文改写、切流及重新开始重置缓冲，清理旧timer、rAF和订阅。commentary、plan及减少动态效果直接显示；主对话与只读Agent预览分别维护streamId。原始state、复制原文和回答操作时机保持实时，操作栏继续等待整轮结束。
+
+原版`vdd/Kdd/Jdd/$dd/zx`的5份声明、字符位置、REA Evidence与Web生命周期适配见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round72-text-stream-pGUpFe/app-contract.md)。[178组时序对照](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round72-text-stream-pGUpFe/native-comparison.json)执行未改原版vdd类，共用相同确定性时钟，覆盖两个arrivalIntervalFloor、不规则追加、后台帧暂停、改写、终态、恢复和销毁；未执行完整原版App UI。沿用原版UTF-16长度及切片，默认floor为10；原版分词淡入与segment key仍待后续。
+
+[1,652项全量检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round72-text-stream-pGUpFe/full-tests.log)通过。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round72-text-stream-pGUpFe/browser-checks.json)覆盖桌面1280×800、iPhone17参考402×874浅色及iPhone15参考393×852深色。正文长度逐步增长，桌面选区与代码横纵40px保留；iPhone15外层212px和代码横纵40px保留，底部跟随、草稿切换及刷新恢复正常。单条回答完成时闭合代码与高亮补齐，整轮结束后开放回答操作；停止、失败和改写没有旧帧回画。两款手机无整页横溢、复制按钮44×44px，页面error为空，截图已查看。首个隔离fixture正常退出后重新启动，一次手机设置选择器超时已修正；未请求真实模型或修改用户会话。减少动态效果和后台暂停由确定性测试覆盖，Safari真机、iOS27主屏幕、安全区及实际键盘继续待验收。
 
 ## 当前活动与思考标题
 
