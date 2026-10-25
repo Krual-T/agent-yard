@@ -40,6 +40,12 @@
 .message-code .syntax-underline { text-decoration:underline }
 .message-plan-header { margin-bottom:9px }
 .message-plan-header .message-label { margin:0 }
+.message-content.has-text-animation .message-text-segment.is-fading { animation:message-text-fade .15s cubic-bezier(.37,.55,.86,.88) both; animation-delay:var(--fade-delay,0s) }
+.message-content.has-text-animation.has-adaptive-text .message-text-segment.is-fading { animation-duration:.7s }
+@keyframes message-text-fade { from { opacity:0 } to { opacity:1 } }
+@media(prefers-reduced-motion:reduce) {
+  .message-content.has-text-animation .message-text-segment.is-fading { animation-duration:0s; animation-delay:0s!important; opacity:1 }
+}
 @media(hover:none) {
   .message-actions { opacity:1; pointer-events:auto }
 }

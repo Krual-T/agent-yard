@@ -14,6 +14,7 @@ import { reconcileMarkdown } from '../public/markdown-dom.mjs';
 import { createCodeHighlight } from '../public/code-highlighting.mjs';
 import { codeLanguage } from '../public/code-languages.mjs';
 import { StreamingText } from '../public/streaming-text.mjs';
+import { createTextFade } from '../public/text-fade.mjs';
 import { streamingClock } from './streaming-clock.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
@@ -27,6 +28,7 @@ const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
   + block('function activityTitle(', 'function render()');
 
 class Element {
+  get parentNode() { return this.parentElement; }
   get nodeType() { return this.tag === '#text' ? 3 : this.tag === 'fragment' ? 11 : 1; }
   get nodeName() { return this.tagName; }
   get data() { return this.textContent; }
@@ -71,6 +73,7 @@ class Element {
     this.clientHeight = 240;
     this.classList = {
       contains: name => this.className.split(' ').includes(name),
+      remove: (...names) => { this.className = this.className.split(' ').filter(name => !names.includes(name)).join(' '); },
       toggle: (name, on) => {
         const names = new Set(this.className.split(' ').filter(Boolean));
         on ? names.add(name) : names.delete(name);
@@ -89,9 +92,11 @@ class Element {
     this.parentElement = null;
   }
   replaceChildren(...children) { for (const child of [...this.children]) child.remove(); this.append(...children); }
-  replaceWith(other) {
+  replaceWith(...others) {
     const parent = this.parentElement, index = parent.children.indexOf(this);
-    this.remove(); other.remove(); other.parentElement = parent; parent.children.splice(index, 0, other);
+    this.remove();
+    for (const other of others) { other.remove(); other.parentElement = parent; }
+    parent.children.splice(index, 0, ...others);
   }
   insertBefore(child, before) {
     child.remove(); child.parentElement = this;
@@ -101,9 +106,10 @@ class Element {
   getAttribute(name) { return name === 'class' ? this.className || null : this.attributes.get(name) ?? null; }
   removeAttribute(name) { if (name === 'class') this.className = ''; else this.attributes.delete(name); }
   addEventListener(name, callback) { this.listeners.set(name, callback); }
+  removeEventListener(name, callback) { if (this.listeners.get(name) === callback) this.listeners.delete(name); }
   querySelectorAll(selector) {
     const match = element => {
-      if (selector.startsWith('.')) return element.classList.contains(selector.slice(1));
+      if (selector.startsWith('.')) return selector.slice(1).split('.').every(name => element.classList.contains(name));
       const [_, tag, attribute] = /^(\w+)(?:\[([^\]]+)\])?$/.exec(selector);
       return element.tag === tag && (!attribute || element.attributes.has(attribute));
     };
@@ -136,7 +142,7 @@ function harness(t) {
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
-    marked, document, reconcileMarkdown, codeLanguage,
+    marked, document, reconcileMarkdown, codeLanguage, createTextFade,
     StreamingText: class extends StreamingText {
       constructor(...args) { super(...args, clock.runtime); streams.push(this); }
     },
@@ -185,6 +191,34 @@ function harness(t) {
     copied: actions => actions.element.classList.contains('is-copied'),
   };
 }
+
+test('streamed text keeps settled words and moved paragraphs while appending and finishing', () => {
+  const root = new Element(), document = { createElement: tag => new Element(tag) };
+  const fade = createTextFade(root, { document, now: () => 100, segmenter: null });
+  const render = (paragraphs, animate = true) => {
+    const fragment = new Element('fragment');
+    for (const text of paragraphs) {
+      const p = new Element('p'), marker = new Element('span');
+      marker.setAttribute('data-text', ''); marker.textContent = text; p.append(marker); fragment.append(p);
+    }
+    fade.decorate(fragment, 'data-text', { animate });
+    reconcileMarkdown(root, fragment, fade.keyFor); fade.bind({ animate, adaptive: true });
+  };
+  render(['Hello world.']);
+  const paragraph = root.children[0], word = paragraph.children[0], text = word.childNodes[0];
+  root.listeners.get('animationend')({ target: word });
+  render(['Hello world. Continues.']);
+  assert.equal(root.children[0], paragraph); assert.equal(paragraph.children[0], word);
+  assert.equal(word.childNodes[0], text); assert.equal(word.classList.contains('is-fading'), false);
+  render(['New introduction.', 'Hello world. Continues.']);
+  assert.equal(root.children[1], paragraph); assert.equal(paragraph.children[0], word);
+  render(['New introduction.', 'Hello world. Continues. End.'], false);
+  assert.equal(root.children[1], paragraph); assert.equal(paragraph.children[0], word);
+  assert.equal(root.querySelectorAll('.is-fading').length, 0);
+  assert.equal(root.classList.contains('has-text-animation'), false);
+  assert.equal(root.textContent, 'New introduction.Hello world. Continues. End.');
+  fade.dispose(); assert.equal(root.listeners.size, 0);
+});
 
 test('code copying uses marked token text, preserving Unicode, body whitespace, and closed empty blocks', async t => {
   const h = harness(t);
@@ -437,7 +471,50 @@ test('commentary and plans bypass the adaptive answer buffer, while a motion cha
   for (const repaint of h.context.textRepaints) repaint();
   assert.equal(view.items.get('answer').textStream, null);
   assert.equal(h.context.textRepaints.size, 0); assert.equal(h.clock.pending, 0);
-  assert.equal(h.html.at(-1), marked.parse(itemText(turn.items.get('answer'))));
+  // The harness records HTML before DOMPurify consumes the temporary text markers.
+  assert.equal(h.html.at(-1).replace(/<\/?span(?: data-message-text)?>/g, ''), marked.parse(itemText(turn.items.get('answer'))));
+});
+
+test('stopping or failing a buffered answer reveals its full source and cancels later rendering', t => {
+  const h = harness(t); h.context.motionPreference.matches = false;
+  for (const status of ['interrupted', 'failed']) {
+    h.context.state = createThreadState('thread');
+    const view = h.turnView(), initial = '初始正文。', delta = ' 最后收到的正文。'.repeat(40);
+    h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: initial } });
+    const turn = h.context.state.turns.get('turn');
+    h.context.scheduleRender = () => h.context.renderTurn(turn, view);
+    h.context.renderTurn(turn, view);
+    const answer = view.items.get('answer');
+    assert.equal(answer.content.classList.contains('has-text-animation'), true);
+    h.event('item/agentMessage/delta', { itemId: 'answer', delta }); h.context.renderTurn(turn, view);
+    assert.equal(answer.textStream.getSnapshot().text, initial);
+    assert.ok(h.clock.pending > 0);
+    h.event('turn/completed', { turn: { id: 'turn', status, items: [] } }); h.context.renderTurn(turn, view);
+    assert.equal(itemText(turn.items.get('answer')), initial + delta);
+    assert.ok(h.html.at(-1).includes(delta), status);
+    assert.equal(answer.content.classList.contains('has-text-animation'), false, status);
+    assert.equal(answer.textStream, null); assert.equal(answer.actions.element.hidden, false);
+    assert.equal(h.clock.pending, 0); assert.equal(h.context.textRepaints.size, 0);
+    const count = h.html.length; h.clock.advance(1000);
+    assert.equal(h.html.length, count, 'no old frame redraws after the terminal state');
+  }
+});
+
+test('restored terminal answers show the complete Markdown without a fade controller', t => {
+  const h = harness(t); h.context.motionPreference.matches = false;
+  for (const status of ['completed', 'interrupted', 'failed']) {
+    h.context.state = createThreadState('thread');
+    const text = '**历史正文** 已完整保存。', view = h.turnView();
+    mergeSnapshot(h.context.state, { turns: [{ id: 'turn', status, items: [
+      { id: 'answer', type: 'agentMessage', phase: 'final_answer', text },
+    ] }] });
+    h.context.renderTurn(h.context.state.turns.get('turn'), view);
+    const answer = view.items.get('answer');
+    assert.equal(answer.textFade, undefined, status);
+    assert.equal(answer.content.classList.contains('has-text-animation'), false);
+    assert.equal(h.html.at(-1), marked.parse(text));
+    assert.equal(h.clock.pending, 0);
+  }
 });
 
 test('read-only agent answers repaint with their own source and release callbacks when the item disappears', t => {
