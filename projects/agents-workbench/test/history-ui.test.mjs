@@ -1113,8 +1113,10 @@ test('restoring a message anchor does not treat the compensated scroll as anothe
   assert.equal(automaticCalls, 0);
 });
 
-test('an active history without live updates uses one 2500ms timer and stops when it becomes idle', async () => {
+test('external history uses one 2500ms timer and keeps only queue reconciliation after becoming idle', async () => {
   const h = harness();
+  let queueReads = 0;
+  h.context.sessionActions = { refreshQueue: async () => { queueReads++; } };
   h.context.respond = async () => historySnapshot();
   await h.context.selectThread('history');
   h.edit('draft while watching');
@@ -1128,14 +1130,20 @@ test('an active history without live updates uses one 2500ms timer and stops whe
   assert.equal(h.$('prompt').value, 'draft while watching');
   h.context.respond = async () => historySnapshot({ type: 'idle' });
   await h.runTimer(2500);
-  assert.equal(h.scheduled(2500).length, 0);
+  assert.equal(h.scheduled(2500).length, 1);
+  const historyReads = h.calls.length;
+  await h.runTimer(2500);
+  assert.equal(h.calls.length, historyReads);
+  assert.equal(queueReads, 3);
+  assert.equal(h.$('prompt').value, 'draft while watching');
   assert.ok(h.calls.every(call => call.body === undefined));
 });
 
-test('live or idle histories and snapshots without explicit liveUpdates=false never start a polling timer', async () => {
+test('live histories, archived conversations and snapshots without explicit liveUpdates=false never poll', async () => {
   const olderServer = historySnapshot();
   delete olderServer.liveUpdates;
-  for (const snapshot of [historySnapshot({ liveUpdates: true }), historySnapshot({ type: 'idle' }), olderServer]) {
+  const archived = historySnapshot({ type: 'idle' }); archived.thread.archived = true;
+  for (const snapshot of [historySnapshot({ liveUpdates: true }), archived, olderServer]) {
     const h = harness();
     h.context.respond = async () => snapshot;
     await h.context.selectThread('history');

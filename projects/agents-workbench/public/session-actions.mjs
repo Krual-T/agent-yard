@@ -11,7 +11,7 @@ function node(tag, className, text) {
 export function createSessionActions({ $, api, context, showNotice, onFork, applyTurn, setFollowUpQueueMode, onResumeQueue, onEditQueue, actionHistory }) {
   let scope = '', connected = false, generation = 0, queueVersion = 0, observedTurnId;
   let queue = [], queueCursor = null, queueError = '', queueLoading = false, queueLoaded = false;
-  let queueController, modesController, queueWriting = false, modesLoading = false, modesLoaded = false;
+  let queueController, queueRefresh, modesController, queueWriting = false, modesLoading = false, modesLoaded = false;
   let modes = [], modeError = '', mode = null, observedMode;
   let forkTarget, forkBusy = false, forkUncertain = false;
   const uncertainQueues = new Map();
@@ -165,32 +165,48 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
   async function refreshQueue({ more = false } = {}) {
     const id = context().threadId;
     if (!id || !context().connected || context().loading || context().archived || more && (!queueCursor || queueLoading)) return;
+    if (queueRefresh && !queueController.signal.aborted) {
+      queueRefresh.dirty = true;
+      return queueRefresh.promise;
+    }
     queueController?.abort(); const controller = new AbortController(); queueController = controller;
     const version = ++queueVersion, rootVersion = generation;
     queueLoading = true; queueLoaded = true;
     queueReorder.cancel(); syncControls();
-    try {
-      // Keep the already expanded window after a native update or local move.
-      // The server bounds each page to five messages.
-      const pageBudget = more ? 1 : Math.max(1, Math.ceil(queue.length / 5));
-      const data = [], cursors = new Set(); let cursor = more ? queueCursor : null;
-      for (let page = 0; page < pageBudget; page++) {
-        const query = new URLSearchParams({ limit: '5' }); if (cursor) query.set('cursor', cursor);
-        const result = await api(`${endpoint(id)}?${query}`, { signal: controller.signal });
+    const refresh = { dirty: false };
+    queueRefresh = refresh;
+    refresh.promise = (async () => {
+      try {
+        do {
+          refresh.dirty = false;
+          // Keep the expanded window, and repeat a read invalidated in flight.
+          // The server bounds each page to five messages.
+          const pageBudget = more ? 1 : Math.max(1, Math.ceil(queue.length / 5));
+          const data = [], cursors = new Set(); let cursor = more ? queueCursor : null;
+          for (let page = 0; page < pageBudget; page++) {
+            const query = new URLSearchParams({ limit: '5' }); if (cursor) query.set('cursor', cursor);
+            const result = await api(`${endpoint(id)}?${query}`, { signal: controller.signal });
+            if (controller.signal.aborted || version !== queueVersion || rootVersion !== generation) return;
+            data.push(...(result.data || []));
+            const nextCursor = result.nextCursor || null;
+            if (nextCursor && (nextCursor === cursor || cursors.has(nextCursor))) throw new Error('队列游标没有前进，请重新核对。');
+            cursor = nextCursor; cursors.add(cursor);
+            if (!cursor) break;
+          }
+          queue = more ? [...new Map([...queue, ...data].map(item => [item.id, item])).values()] : data;
+          queueCursor = cursor; queueError = '';
+          more = false;
+        } while (refresh.dirty);
+        if (!queueCursor) for (const itemId of uncertainFor(id)) if (!queue.some(item => item.id === itemId)) uncertainFor(id).delete(itemId);
+      } catch (error) {
         if (controller.signal.aborted || version !== queueVersion || rootVersion !== generation) return;
-        data.push(...(result.data || []));
-        const nextCursor = result.nextCursor || null;
-        if (nextCursor && (nextCursor === cursor || cursors.has(nextCursor))) throw new Error('队列游标没有前进，请重新核对。');
-        cursor = nextCursor; cursors.add(cursor);
-        if (!cursor) break;
+        queueError = `待发送消息读取失败：${error.message}`;
+      } finally {
+        if (queueRefresh === refresh) queueRefresh = null;
+        if (version === queueVersion && rootVersion === generation) { queueLoading = false; renderQueue(); }
       }
-      queue = more ? [...new Map([...queue, ...data].map(item => [item.id, item])).values()] : data;
-      queueCursor = cursor; queueError = '';
-      if (!queueCursor) for (const itemId of uncertainFor(id)) if (!queue.some(item => item.id === itemId)) uncertainFor(id).delete(itemId);
-    } catch (error) {
-      if (controller.signal.aborted || version !== queueVersion || rootVersion !== generation) return;
-      queueError = `待发送消息读取失败：${error.message}`;
-    } finally { if (version === queueVersion && rootVersion === generation) { queueLoading = false; renderQueue(); } }
+    })();
+    return refresh.promise;
   }
 
   async function mutate(action, item) {
@@ -307,7 +323,13 @@ export function createSessionActions({ $, api, context, showNotice, onFork, appl
     submission: () => ({ queued: Boolean(context().turnId && $('submission-kind').value !== 'steer'), mode: modesLoaded && modes.length ? mode : null }),
     handleCommand(text) { if (!['/plan', '/plan-mode'].includes(text) || !ready() || context().turnId || !modes.some(item => item.mode === 'plan')) return false; setMode(mode === 'plan' ? 'default' : 'plan'); return true; },
     afterSubmission(id) { if (id === context().threadId) refreshQueue(); },
-    handleEvent(message) { if (message.method === 'thread/queue/changed' && message.params?.threadId === context().threadId) refreshQueue(); },
+    handleEvent(message) {
+      if (['thread/queue/changed', 'turn/started', 'turn/completed'].includes(message.method)
+        && message.params?.threadId === context().threadId) {
+        if (context().loading) queueLoaded = false;
+        else refreshQueue();
+      }
+    },
   };
 }
 

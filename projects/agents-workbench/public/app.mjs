@@ -1238,14 +1238,19 @@ function stopHistoryRefresh(abortRead = false) {
 
 function syncHistoryRefresh() {
   const eligible = () => !managementViewOpen() && status.connected && streamConnected && !document.hidden && state?.liveUpdates === false
-    && (state?.thread?.status?.type === 'active' || state?.goal?.status === 'active');
+    && !state?.thread?.archived;
   if (!eligible()) { stopHistoryRefresh(true); return; }
   if (historyTimer !== null || loading || backgroundReading || busy || interruptions.has(selectedId) || pageBusy || [...turnNodes.values()].some(view => view.itemPageBusy)) return;
   const target = state;
   historyTimer = setTimeout(async () => {
     historyTimer = null;
     if (state !== target || !eligible()) return;
-    await readCurrent({ background: true });
+    // External owners may update the shared queue without notifying this
+    // app-server connection, including while their conversation is idle.
+    await Promise.allSettled([
+      target.thread?.status?.type === 'active' || target.goal?.status === 'active' ? readCurrent({ background: true }) : null,
+      sessionActions?.refreshQueue(),
+    ]);
     syncHistoryRefresh();
   }, 2500);
 }

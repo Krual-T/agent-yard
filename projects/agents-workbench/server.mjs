@@ -599,6 +599,13 @@ export async function createWorkbench({
     }
   });
 
+  desktop.on('queueChanged', threadId => {
+    if (!closing && (threads.has(threadId) || opened.has(threadId))) {
+      invalidateCompletion(threadId);
+      publish('thread/queue/changed', { threadId });
+    }
+  });
+
   connection.on('message', message => {
     const { method, params = {}, seq } = message;
     if (method === 'app/list/updated') {

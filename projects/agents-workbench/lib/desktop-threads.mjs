@@ -1,4 +1,5 @@
 import { createConnection } from 'node:net';
+import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
@@ -10,8 +11,9 @@ const versions = { initialize: 0, 'thread-owner-discovery': 1,
 const MAX_FRAME = 32 * 1024 * 1024;
 
 // Use the App's existing follower commands. Never acquire or remove its writer lock.
-export class DesktopThreads {
+export class DesktopThreads extends EventEmitter {
   constructor(socketPath, codexHome, { timeout = 5000 } = {}) {
+    super();
     this.socketPath = socketPath;
     this.historyPath = join(codexHome, 'thread_history_1.sqlite');
     this.timeout = timeout;
@@ -71,7 +73,14 @@ export class DesktopThreads {
   }
 
   receive(message) {
-    if (message.type === 'client-discovery-request') {
+    if (message.type === 'broadcast' && message.method === 'thread-queued-followups-changed') {
+      const { hostId, conversationId } = message.params || {};
+      // Treat the broadcast as an invalidation; read the authoritative queue
+      // rather than exposing the desktop's serialized composer state.
+      if (message.version === 2 && hostId === 'local' && typeof conversationId === 'string' && conversationId) {
+        this.emit('queueChanged', conversationId);
+      }
+    } else if (message.type === 'client-discovery-request') {
       this.send({ type: 'client-discovery-response', requestId: message.requestId, response: { canHandle: false } });
     } else if (message.type === 'response') {
       const entry = this.pending.get(message.requestId);
