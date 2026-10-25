@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel } from '../public/turn-presentation.mjs';
+import { createMcpResult } from '../public/tool-results.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -19,6 +20,7 @@ const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
 class Element {
   constructor(tag = 'div') {
     this.tag = tag;
+    this.tagName = tag.toUpperCase();
     this.children = [];
     this.attributes = new Map();
     this.listeners = new Map();
@@ -84,7 +86,7 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
-    turnPresentation, toolGroupLabel, commandActivityLabel, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    turnPresentation, toolGroupLabel, commandActivityLabel, createMcpResult, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args) },
@@ -498,6 +500,171 @@ test('one tool keeps its disclosure and output through thinking, the next tool, 
   assert.equal(view.items.get('answer').actions.element.hidden, true);
   h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
   assert.equal(view.items.get('answer').actions.element.hidden, false);
+});
+
+test('MCP text stays literal and annotated text is preserved alongside distinct structured results', t => {
+  harness(t);
+  const view = createMcpResult();
+  const text = '**原文** <img src=x onerror=alert(1)>';
+  view.update({ status: 'completed', result: { content: [{ type: 'text', text,
+    annotations: { audience: ['user', 'assistant'], priority: 0, lastModified: '2026-10-25' } }], structuredContent: { ok: true } } });
+  assert.equal(view.element.querySelectorAll('img').length, 0);
+  assert.deepEqual(view.element.querySelectorAll('.mcp-block-label').map(element => element.textContent), ['plaintext', 'json']);
+  assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].textContent,
+    `${text}\n注释：audience=user, assistant; priority=0; lastModified=2026-10-25`);
+  assert.equal(view.element.querySelectorAll('.mcp-block-text')[1].textContent, '{\n  "ok": true\n}');
+});
+
+test('MCP JSON text is formatted once, while annotations, multiple blocks and different structured data remain visible', t => {
+  harness(t);
+  const view = createMcpResult();
+  for (const content of [' {"中文":[1,2]} ', '[1,2]']) {
+    const value = JSON.parse(content);
+    view.update({ status: 'completed', result: { content: [{ type: 'text', text: content }], structuredContent: value } });
+    assert.deepEqual(view.element.querySelectorAll('.mcp-block-text').map(element => element.textContent), [JSON.stringify(value, null, 2)]);
+    assert.equal(view.element.querySelectorAll('.mcp-json').length, 1);
+    assert.equal(view.element.querySelectorAll('.mcp-text').length, 0);
+  }
+  for (const text of ['true', '{broken']) {
+    view.update({ status: 'completed', result: { content: [{ type: 'text', text }] } });
+    assert.equal(view.element.querySelectorAll('.mcp-text').length, 1);
+    assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].textContent, text);
+  }
+  view.update({ status: 'completed', result: { content: [{ type: 'text', text: '{"ok":true}' }], structuredContent: { ok: false } } });
+  assert.equal(view.element.querySelectorAll('.mcp-text').length, 1);
+  assert.equal(view.element.querySelectorAll('.mcp-json').length, 1);
+  view.update({ status: 'completed', result: { content: [{ type: 'text', text: '{"ok":true}', annotations: {} }], structuredContent: { ok: true } } });
+  assert.equal(view.element.querySelectorAll('.mcp-text').length, 1, 'an explicit annotations object prevents promotion');
+  view.update({ status: 'completed', result: { content: [{ type: 'text', text: '{}' }, { type: 'text', text: 'more' }] } });
+  assert.equal(view.element.querySelectorAll('.mcp-text').length, 2);
+  view.update({ status: 'completed', result: { content: [{ type: 'text', text: 123 }] } });
+  assert.equal(view.element.querySelectorAll('.mcp-json').length, 1, 'malformed text falls back to its JSON payload');
+});
+
+const toolPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+test('MCP images open the existing preview and equivalent snapshots preserve media nodes and scroll positions', t => {
+  harness(t);
+  const previews = [], view = createMcpResult({ openImage: (...args) => previews.push(args) });
+  const item = { id: 'tool', status: 'completed', result: { content: [
+    { type: 'image', mimeType: 'image/png', data: toolPng },
+    { type: 'audio', mimeType: 'audio/wav', data: 'UklGRg==' },
+    { type: 'text', text: '可继续阅读的输出' },
+  ] } };
+  view.update(item);
+  const image = view.element.querySelectorAll('img')[0], audio = view.element.querySelectorAll('audio')[0];
+  const text = view.element.querySelectorAll('pre')[0]; text.scrollTop = 95;
+  view.element.querySelectorAll('button')[0].listeners.get('click')();
+  assert.deepEqual(previews, [[`data:image/png;base64,${toolPng}`, '工具返回的图片']]);
+  assert.equal(audio.controls, true); assert.equal(audio.preload, 'metadata'); assert.equal(audio.autoplay, undefined);
+  view.update({ ...structuredClone(item), _complete: true });
+  assert.equal(view.element.querySelectorAll('img')[0], image);
+  assert.equal(view.element.querySelectorAll('audio')[0], audio);
+  assert.equal(view.element.querySelectorAll('pre')[0], text); assert.equal(text.scrollTop, 95);
+  audio.listeners.get('error')();
+  assert.equal(view.element.querySelectorAll('audio').length, 0);
+  assert.equal(view.element.querySelectorAll('.mcp-result-note')[0].textContent, '音频无法播放');
+});
+
+test('MCP resources retain URI, MIME, annotations and body; unknown and malformed content has a readable fallback', t => {
+  harness(t);
+  const view = createMcpResult();
+  view.update({ status: 'completed', result: { content: [
+    { type: 'resource_link', name: 'fallback', title: '报告', uri: 'resource://report', annotations: { priority: 0 } },
+    { type: 'resource', resource: { uri: 'resource://content', mimeType: 'text/plain', text: '正文 <script>literal</script>', annotations: { audience: ['user'] } } },
+    { type: 'embedded_resource', resource: { uri: 'resource://blob', mimeType: 'application/octet-stream', blob: 'AA==' } },
+    { type: 'custom_result', html: '<script>literal</script>' },
+    { type: 'resource', resource: { text: 123 } },
+    { type: 'image', mimeType: 'image/png', data: 'https://example.com/image.png' },
+    { type: 'image', mimeType: 'image/svg+xml', data: 'PHN2Zy8+' },
+    { type: 'audio', mimeType: 'text/html', data: 'PHNjcmlwdC8+' },
+    null,
+  ] } });
+  assert.equal(view.element.querySelectorAll('.mcp-note')[0].children[0].textContent, '读取 报告\n注释：priority=0');
+  assert.equal(view.element.querySelectorAll('.mcp-note')[0].title, 'resource://report');
+  const resource = view.element.querySelectorAll('.mcp-resource')[0];
+  assert.deepEqual(resource.children.map(element => element.textContent), [
+    'URI：resource://content', 'MIME：text/plain', '注释：audience=user', '正文 <script>literal</script>',
+  ]);
+  assert.equal(view.element.querySelectorAll('script').length, 0);
+  assert.equal(view.element.querySelectorAll('img').length, 0);
+  assert.equal(view.element.querySelectorAll('audio').length, 0);
+  assert.equal(view.element.querySelectorAll('a').length, 0, 'resource details do not fetch a remote resource');
+  assert.ok(view.element.querySelectorAll('.mcp-json').some(element => element.children[1].textContent === 'null'));
+});
+
+test('MCP protocol and tool failures expose their actual error instead of presenting arguments as a result', t => {
+  harness(t);
+  const view = createMcpResult();
+  const check = (item, expected) => {
+    view.update(item);
+    assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].textContent, expected);
+    assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].getAttribute('role'), 'alert');
+  };
+  check({ error: { message: '连接已关闭' }, result: { content: [{ type: 'text', text: 'stale result' }] } }, '连接已关闭');
+  check({ status: 'failed', arguments: { query: 'private' }, result: { content: [{ type: 'text', text: '请求被拒绝' }] } }, '请求被拒绝');
+  check({ status: 'failed', result: { content: [], structuredContent: { code: 403 } } }, '{\n  "code": 403\n}');
+  check({ status: 'failed' }, '工具执行失败');
+});
+
+test('MCP raw output is created on demand, remains complete after visible truncation and releases its DOM when closed', t => {
+  harness(t);
+  const view = createMcpResult(), text = '开头' + '完整结果\n'.repeat(5000) + '结尾';
+  const item = { id: 'tool', server: 'fixture', tool: 'read', arguments: { path: '中文.md' }, status: 'completed', durationMs: 25,
+    result: { content: [{ type: 'text', text }] } };
+  view.update(item);
+  assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].textContent, text.slice(-OUTPUT_LIMIT));
+  assert.equal(view.element.querySelectorAll('.output-truncated').length, 1);
+  assert.equal(view.element.querySelectorAll('.mcp-raw-output').length, 0);
+  const raw = view.element.querySelectorAll('details')[0]; raw.open = true; raw.listeners.get('toggle')();
+  const output = view.element.querySelectorAll('.mcp-raw-output')[0];
+  assert.equal(JSON.parse(output.textContent).result.content[0].text, text);
+  assert.deepEqual(JSON.parse(output.textContent).invocation, { server: 'fixture', tool: 'read', arguments: { path: '中文.md' } });
+  raw.open = false; raw.listeners.get('toggle')();
+  assert.equal(view.element.querySelectorAll('.mcp-raw-output').length, 0); assert.equal(output.textContent, '');
+  view.update({ status: 'inProgress', arguments: { doNotDisplayAsResult: true } });
+  assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].textContent, '等待结果…');
+  view.update({ status: 'completed', result: { content: [] } });
+  assert.equal(view.element.querySelectorAll('.mcp-block-text')[0].textContent, '工具未返回内容');
+});
+
+test('native MCP result events keep expanded media and raw details through the final answer and whole-turn completion', t => {
+  const h = harness(t), view = h.turnView(), previews = [];
+  h.context.attachments = { openPreview: (...args) => previews.push(args) };
+  h.event('item/started', { item: { id: 'tool', type: 'mcpToolCall', server: 'fixture', tool: 'read', arguments: { path: '中文.md' }, status: 'inProgress' } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const itemView = view.items.get('tool'); itemView.element.open = true; itemView.element.listeners.get('toggle')();
+  assert.equal(itemView.content.querySelectorAll('.mcp-block-text')[0].textContent, '等待结果…');
+  h.event('item/completed', { item: { id: 'tool', type: 'mcpToolCall', status: 'completed', result: { content: [{ type: 'image', mimeType: 'image/png', data: toolPng }] } } });
+  h.context.renderTurn(turn, view);
+  const image = itemView.content.querySelectorAll('img')[0], raw = itemView.content.querySelectorAll('details')[0];
+  raw.open = true; raw.listeners.get('toggle')();
+  itemView.content.querySelectorAll('button')[0].listeners.get('click')();
+  assert.deepEqual(previews, [[`data:image/png;base64,${toolPng}`, '工具返回的图片', 'tool:tool']]);
+  h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '检查完成' } }); h.context.renderTurn(turn, view);
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
+  assert.equal(itemView.content.querySelectorAll('img')[0], image);
+  assert.equal(itemView.content.querySelectorAll('details')[0], raw); assert.equal(raw.open, true);
+  assert.equal(itemView.element.open, true);
+  assert.equal(JSON.parse(itemView.content.querySelectorAll('.mcp-raw-output')[0].textContent).result.content[0].data, toolPng);
+});
+
+test('a terminal turn clears an unfinished MCP wait in open details and when closed details are reopened', t => {
+  const h = harness(t);
+  for (const status of ['interrupted', 'failed', 'completed']) {
+    h.context.state = createThreadState('thread');
+    const view = h.turnView();
+    h.event('item/started', { item: { id: 'tool', type: 'mcpToolCall', tool: 'read', status: 'inProgress' } });
+    const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+    const itemView = view.items.get('tool');
+    itemView.element.open = true; itemView.element.listeners.get('toggle')();
+    assert.equal(itemView.content.querySelectorAll('.mcp-block-text')[0].textContent, '等待结果…');
+    // Closing must not leave the old waiting view cached after the turn ends.
+    if (status === 'completed') itemView.element.open = false;
+    h.event('turn/completed', { turn: { id: 'turn', status, items: [] } }); h.context.renderTurn(turn, view);
+    itemView.element.open = true; itemView.element.listeners.get('toggle')();
+    assert.equal(itemView.content.querySelectorAll('.mcp-block-text')[0].textContent, '工具未返回内容');
+    assert.equal(itemView.badge.classList.contains('running'), false);
+  }
 });
 
 test('a completed whitespace-only plan has neither copy nor implementation actions', t => {

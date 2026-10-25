@@ -12,7 +12,7 @@ function node(tag, className, text) {
   return element;
 }
 
-function dataImage(value) {
+export function dataImage(value) {
   if (typeof value !== 'string') return null;
   const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(value);
   return match && match[2].length % 4 !== 1 ? { type: match[1].toLowerCase(), url: value } : null;
@@ -414,7 +414,7 @@ export function createAttachments({ $, context, onChange, showNotice, openLocal,
   });
 
   return {
-    syncContext, snapshot, restore, carry, clear, renderMessage, whenRestored,
+    syncContext, snapshot, restore, carry, clear, renderMessage, openPreview, whenRestored,
     pending: () => restoring || rowsFor(currentKey()).some(({ item, error }) => Boolean(error) || item.status !== 'ready'),
     hasImages: () => itemsFor(currentKey()).length > 0,
   };
