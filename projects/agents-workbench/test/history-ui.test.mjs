@@ -14,6 +14,35 @@ function block(start, end) {
   assert.ok(first >= 0 && last > first, `application function boundaries: ${start}`);
   return source.slice(first, last);
 }
+
+test('resizing the conversation keeps the latest answer visible without pulling a reader out of history', () => {
+  const scroll = { scrollTop: 600, scrollHeight: 1200 }, jump = {}, content = {};
+  let resize, autofills = 0;
+  const observed = [];
+  const c = { pinned: true, latestWindow: true, historyView: null, historyScrollTop: 600,
+    $: id => id === 'conversation-scroll' ? scroll : jump,
+    scheduleHistoryAutofill: () => autofills++,
+    ResizeObserver: class { constructor(callback) { resize = callback; } observe(target) { observed.push(target); } },
+  };
+  scroll.firstElementChild = content;
+  vm.createContext(c);
+  vm.runInContext(block('function scrollBottom()', 'function activityTitle(')
+    + block("if (typeof ResizeObserver === 'function') {", "document.addEventListener('visibilitychange'"), c);
+  assert.deepEqual(observed, [scroll, content]);
+  resize([{ target: scroll }]);
+  assert.equal(scroll.scrollTop, 1200, 'keyboard and composer resizes keep the latest answer in view');
+  assert.equal(c.historyScrollTop, 1200);
+  for (const state of [{ pinned: false }, { latestWindow: false }, { historyView: {} }]) {
+    Object.assign(c, { pinned: true, latestWindow: true, historyView: null }, state);
+    scroll.scrollTop = 300;
+    resize([{ target: scroll }]);
+    assert.equal(scroll.scrollTop, 300, 'an existing history position is preserved');
+  }
+  Object.assign(c, { pinned: true, latestWindow: true, historyView: null });
+  resize([{ target: content }]);
+  assert.equal(scroll.scrollTop, 300, 'content measurements do not create a second scroll policy');
+  assert.equal(autofills, 5);
+});
 // Exercise the actual list state and asynchronous selection functions.
 // Controlled HTTP responses cover paging races without a browser dependency.
 const uiCode = [
