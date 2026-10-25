@@ -12,6 +12,19 @@ test('native execution state controls standalone commands despite synthetic hist
 const message = (id, phase = 'commentary') => ({ id, type: 'agentMessage', phase, text: id, _complete: true });
 const turn = (items, status = 'completed', extra = {}) => ({ status, order: items.map(item => item.id), items: new Map(items.map(item => [item.id, item])), ...extra });
 
+test('a running collaboration action is standalone and suppresses duplicate thinking until it finishes', () => {
+  const action = { id: 'wait', type: 'collabAgentToolCall', tool: 'wait', status: 'inProgress', _complete: true };
+  const state = turn([action], 'inProgress');
+  assert.equal(turnPresentation(state).units[0].kind, 'item');
+  assert.equal(turnPresentation(state).showThinking, false);
+  state.items.set('wait', { ...action, status: 'completed' });
+  assert.equal(turnPresentation(state).showThinking, true);
+  const answer = message('answer', 'final_answer'); state.items.set(answer.id, answer); state.order.push(answer.id);
+  assert.equal(turnPresentation(state).collapseActivity, true);
+  state.items.set('wait', action);
+  assert.equal(turnPresentation(state).collapseActivity, false, 'a final fragment does not hide an unfinished collaboration action');
+});
+
 test('file summaries count distinct paths per change kind instead of patch calls and skip empty placeholders', () => {
   const patch = (id, changes) => ({ id, type: 'fileChange', status: 'completed', changes });
   const items = [patch('first', [{ path: 'one', kind: { type: 'add' } }, { path: 'two', kind: { type: 'update' } }]),

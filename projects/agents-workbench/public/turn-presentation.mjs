@@ -4,7 +4,7 @@ import { fileChanges, fileChangeStatus } from './file-changes.mjs';
 const toolTypes = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'functionCallOutput', 'webSearch']);
 const terminalStatuses = new Set(['completed', 'interrupted', 'failed']);
 const independentMessage = item => item.delivery === 'async' || item.requestUserInputAsync != null;
-const complete = item => item.type === 'commandExecution' && isRunning(item.status) ? false
+const complete = item => ['commandExecution', 'collabAgentToolCall'].includes(item.type) && isRunning(item.status) ? false
   : item.type === 'webSearch' && typeof item.completed === 'boolean' ? item.completed
   : item._complete || item.completedAtMs != null || ['completed', 'succeeded', 'failed', 'declined', 'interrupted'].includes(item.status);
 
@@ -45,7 +45,7 @@ export function turnPresentation(turn, blocked = false) {
   const separate = new Set([...users, ...plans, ...post, assistant]);
   const reasoning = items.filter(item => item.type === 'reasoning');
   const activity = items.filter(item => !separate.has(item) && item.type !== 'reasoning');
-  const pendingTools = running && activity.some(item => toolTypes.has(item.type) && !complete(item));
+  const pendingTools = running && activity.some(item => (toolTypes.has(item.type) || item.type === 'collabAgentToolCall') && !complete(item));
   const finalStarted = assistant != null && (assistant.phase === 'final_answer'
     || terminalStatuses.has(turn.status) && assistant.phase !== 'commentary') && Boolean(itemText(assistant).trim() || complete(assistant));
   const copyIds = new Set(items.filter(item => item.type === 'agentMessage' && independentMessage(item) && complete(item)).map(item => item.id));
