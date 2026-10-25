@@ -224,7 +224,7 @@ sources:
 
 ## 当前可用的对话客户端
 
-第八十批将主界面、输入控件与每轮对话布局迁入React + TypeScript，严格类型检查、生产构建及1,692项全量检查通过，最后的消息导航标识修订另有79项相关检查通过。旧协议控制器和Markdown、命令、diff等专用viewer仍为JavaScript，按明确slot边界复用，后续逐步迁移。桌面与iPhone17/15参考布局覆盖自动加载历史、中文独立草稿及刷新、流式到结束、手机发送/排队/停止；停止后队列保留并暂停，全新页面无error或warn。代码2594174b、fb8a92bb已提交，主线集成与静态发布待执行；实际范围及证据见[React与TypeScript迁移](../../projects/agents-workbench/PARITY.md#react与typescript迁移)。Safari真机键盘和主屏幕白带仍待复验。
+第八十批将主界面、输入控件与每轮对话布局迁入React + TypeScript，严格类型检查、生产构建及1,692项全量检查通过，最后的消息导航标识修订另有79项相关检查通过。旧协议控制器和Markdown、命令、diff等专用viewer仍为JavaScript，按明确slot边界复用，后续逐步迁移。桌面与iPhone17/15参考布局覆盖自动加载历史、中文独立草稿及刷新、流式到结束、手机发送/排队/停止；停止后队列保留并暂停，全新页面无error或warn。代码2594174b、fb8a92bb普通合入main的627a7d09并静态上线；两入口16响应核对通过，14个静态响应逐字节等于main，连接及8模型正常，正式四进程启动时间保持。实际范围及证据见[React与TypeScript迁移](../../projects/agents-workbench/PARITY.md#react与typescript迁移)。Safari真机键盘和主屏幕白带仍待复验。
 
 2026-10-23，本人提出直接复用运行中的 CLI，并授权开始推进。首次接入核实 Codex `0.162.1` 进程已有 Unix WebSocket 控制入口，工作台以独立客户端接入，复用其登录和执行能力。交付时本机实例已由其他操作更新为 `0.163.0`；新版工作台已通过完整初始化、LifeKernel 目录配置、50 条历史首屏与原有会话恢复的只读验收。本轮成果已合入 `main` 并重启工作台 Node 服务生效，验收确认 Codex 进程未被本次服务更新重启。启动、停止和重连工作台只管理自身连接。
 
