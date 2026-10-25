@@ -7,6 +7,10 @@
 }
 :root[data-keyboard-open] { --safe-bottom:0px }
 html,body { height:100%; overflow:hidden; overscroll-behavior:none }
+/* Installed iOS apps can exclude safe areas from dynamic viewport units. */
+@media(display-mode:standalone) {
+  :root { --viewport-height:100vh }
+}
 .shell {
   position:relative;
   overflow:clip;
