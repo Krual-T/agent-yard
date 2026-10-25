@@ -6,7 +6,7 @@
   -webkit-text-size-adjust:100%
 }
 :root[data-keyboard-open] { --safe-bottom:0px }
-html,body { height:calc(var(--viewport-height,100dvh) + var(--viewport-top,0px)); overflow:hidden; overscroll-behavior:none }
+html,body { height:100%; overflow:hidden; overscroll-behavior:none }
 .shell {
   position:relative;
   overflow:clip;
@@ -23,6 +23,8 @@ html,body { height:calc(var(--viewport-height,100dvh) + var(--viewport-top,0px))
 }
 @media(max-width:700px), (max-width:1000px) and (hover:none) and (pointer:coarse) {
   :root { --mobile-sidebar-width:min(310px,85vw) }
+  /* Resizing the composer must not make Safari scroll the document to its caret. */
+  .shell { position:fixed; left:0; right:0 }
   /* WebKit paints the root canvas into system-owned inset strips as well. */
   :root:has(body.menu-open) {
     background:linear-gradient(to right,var(--surface-muted) var(--mobile-sidebar-width),transparent var(--mobile-sidebar-width)),linear-gradient(#0003,#0003),var(--surface)

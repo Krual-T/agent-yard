@@ -2754,7 +2754,10 @@ $('conversation-scroll').addEventListener('touchmove', event => {
   historyAutoBlocked = false; autoLoadHistory(direction);
 }, { passive: true });
 if (typeof ResizeObserver === 'function') {
-  const historyResize = new ResizeObserver(scheduleHistoryAutofill);
+  const historyResize = new ResizeObserver(entries => {
+    if (pinned && latestWindow && !historyView && entries.some(entry => entry.target === $('conversation-scroll'))) scrollBottom();
+    scheduleHistoryAutofill();
+  });
   historyResize.observe($('conversation-scroll')); historyResize.observe($('conversation-scroll').firstElementChild);
 }
 document.addEventListener('visibilitychange', () => { clearStopConfirmation(); updateControls(); if (!document.hidden) { scheduleRender(true); resync(); } });
