@@ -17,11 +17,19 @@ export function followVisualViewport() {
     }
     // Pinch zoom must keep the document's layout and the user's zoom intact.
     if (viewport && Math.abs(viewport.scale - 1) > .01) return;
-    root.style.setProperty('--viewport-height', `${viewport?.height ?? window.innerHeight}px`);
-    root.style.setProperty('--viewport-top', `${viewport?.offsetTop ?? 0}px`);
     const focused = document.activeElement;
     const editing = focused?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(focused?.tagName);
-    root.toggleAttribute('data-keyboard-open', Boolean(editing && viewport && window.innerHeight - viewport.height > 80));
+    const keyboardOpen = Boolean(editing && viewport && window.innerHeight - viewport.height > 80);
+    // iOS standalone can report an already-inset visual viewport. Let CSS fill
+    // the screen unless a software keyboard actually needs the smaller bounds.
+    if (viewport && !keyboardOpen) {
+      root.style.removeProperty('--viewport-height');
+      root.style.removeProperty('--viewport-top');
+    } else {
+      root.style.setProperty('--viewport-height', `${viewport?.height ?? window.innerHeight}px`);
+      root.style.setProperty('--viewport-top', `${viewport?.offsetTop ?? 0}px`);
+    }
+    root.toggleAttribute('data-keyboard-open', keyboardOpen);
   }
   function schedule() {
     if (frame == null) frame = requestAnimationFrame(update);
