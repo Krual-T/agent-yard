@@ -41,6 +41,8 @@
 
 ## 当前运行状态
 
+2026-10-25，第六十四批网页搜索渲染以`6068f886`提交、普通合入本地main的`89d131c5`并静态上线。1,597项全量测试与桌面、iPhone 17/15参考布局检查通过，详见[网页搜索活动](#网页搜索活动)。HTTP/HTTPS共10个静态响应内容逐字节等于main，MIME与no-store正确；两入口Codex连接及8模型正常。网页PID490577、daemon PID109775和桌面PID2998保持运行，无需重启，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round64-web-search-WE9pC2/service-verification.json)。隔离服务、数据和浏览器现场已回收；任务工作树仍被daemon使用，继续保留，未推送。
+
 2026-10-25，第六十三批按原版分类展示普通MCP工具结果，代码`16290421`普通合入本地main的`f708cfb5`。1,593项全量测试通过；正式网页Node已在既有restart.lock内安全更新为PID490577，音频CSP生效。更新前网页无连接、待处理请求或子进程，原生唯一已加载会话为idle，daemon下只有三个已核实的常驻工具宿主。更新后该会话保持idle，daemon PID109775、桌面PID2998及三个宿主生命周期不变，三个登记文件逐字节保持，见[服务更新](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/service-update.json)。HTTP/HTTPS共12个静态响应200，MIME、no-store、媒体策略和内容与main逐字节核对通过，两入口Codex连接及8个模型正常，见[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/service-verification.json)。范围及手机参考布局见[MCP工具结果](#mcp工具结果)，任务工作树继续保留，未推送。
 
 第六十一批的原生命令活动摘要已随`5008e3a8`普通合入main的`6a66ea01`并静态上线，1,584项当批全量测试及HTTP/HTTPS共8个响应核对通过，正式进程保持运行；后续组状态由第六十二批继续调整，见[原生命令活动摘要](#原生命令活动摘要)。
@@ -127,7 +129,7 @@
 
 | 顺序 | 使用流程 | 验收条件 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、回答操作栏及刷新恢复；特殊活动卡片、timeline与渲染过渡继续对齐 |
+| 1 | 对话渲染与消息控制 | 用户问题、活动与回答分层，流式及结束状态一致；中断、继续、引导、编辑与消息导航沿用原版链路 | 已补普通对话分组、工作过程折叠、活动与思考统一标题、MCP分类结果、网页搜索、回答操作栏及刷新恢复；特殊活动卡片、timeline与渲染过渡继续对齐 |
 | 2 | 查找和整理会话 | 搜索可找到未加载的历史；菜单改名写回 Codex；置顶刷新后保留；归档后移出侧栏，可在归档页恢复；跨项目草稿保留 | 已验收 |
 | 3 | 导航与偏好 | 项目可折叠；会话排序；侧栏可收起；设置页提供外观与快捷键；手机完整操作菜单；统一命令面板 | 基础导航、原生已读同步和完整活动视图已验收 |
 | 4 | 查看执行产物 | 点击文件查看内容；长输出、图片和 Markdown 链接可打开；保持会话阅读位置 | 基础查看及已有只读差异已验收，文件上下文操作继续补齐 |
@@ -222,6 +224,18 @@
 [1,593项全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/full-tests-final-review.log)通过，覆盖分类、错误、等待/结束、媒体复用、原始调用全文及关闭释放。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round63-tool-rendering-6gQNel/browser-checks.md)记录20次DOM观察，覆盖桌面1280×800、iPhone 17参考402×874与iPhone 15参考393×852、暗色和刷新。有效音频经原生播放控件播放到结束，无效音频显示失败提示；24,503字符结果的普通正文保留20,000字符，原始调用完整保留首尾，内部键盘滚动195px且外层位置不变。JSON只显示一次，HTML保持字面文本，独立草稿跨会话与刷新保留，两机无横向溢出。最终页面error日志为空，隔离RPC审计仅初始化及读取，未请求真实模型或修改真实用户会话。
 
 代码`16290421`普通合入main的`f708cfb5`，正式Node和响应头已更新，运行状态见[当前运行状态](#当前运行状态)。临时fixture、数据目录已回收，验收页面已离开且视口复位；证据与仍被daemon使用的任务工作树保留。MCP App HTML/widget、自定义动态工具renderer、特殊活动、分组过渡和完整timeline继续对齐。Safari/WebKit真机、iOS 27主屏幕、真实触屏及键盘仍按[手机验收基准](#手机验收基准)验收。
+
+## 网页搜索活动
+
+2026-10-25，第六十四批将`webSearch`从通用JSON详情改为普通文字行，使用原版地球图标、查询描述、截断和运行扫光。搜索关键词按action.query、queries首个非空值及原始query回退；site域名提取去重，多queries保留省略号，openPage和findInPage显示URL及查找词。空白query占位隐藏，原始状态保留。行内没有额外展开或URL点击，完整文字保存在title中。
+
+搜索完成按整轮最新有效活动判断，排除用户及Steer记录。最后有效项为搜索且整轮运行时保持搜索中，单项完成回执不提前结束；后续思考、工具或回答到达后清理旧搜索，停止、失败及整轮结束同样清理。派生副本保存搜索完成标记，原始item保持原样。组摘要统一为“已搜索网页”；运行扫光限制在当前行及组标题，旧搜索行不会继承外层组的运行效果。
+
+原版依据为`app-initial._2n/zfn`、`agent-activity-item.dr`、`sites-end-resource.tO/nO/rO/iO/aO/cO/lO/SO/sk/wv`和`inline-followup-markdown.ye/Q`，15个原样片段和来源位置见[原版契约](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round64-web-search-WE9pC2/app-contract.md)。[完整REA Evidence](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round64-web-search-WE9pC2/rea-evidence.json)为`ev_68f19e3f25111ad8567387c0a33d77cf916ae760c7fc980b675e1de35479e256`，confidence为derived；惰性解析未执行React/bootstrap，外部与动态关系未知项保留。原样纯函数的隔离VM执行核对15个label输入及4个位置规则案例，完整App动态UI仍待对照。
+
+[1,597项全量测试](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round64-web-search-WE9pC2/full-tests-final.log)通过。[Chromium验收](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round64-web-search-WE9pC2/browser-checks.md)包含24次DOM观察，覆盖桌面、iPhone 17参考402×874、iPhone 15参考393×852、深色、刷新、独立草稿和混合命令。搜索转思考时旧行扫光关闭，final开始至整轮结束的操作栏时机正确；停止后刷新保持结束状态，长URL无横向溢出。三张截图已查看，最终页面error为空；fake审计仅初始化与读取，真实模型及用户会话未改动。
+
+代码和上线状态见[当前运行状态](#当前运行状态)。验收资源已回收，证据和运行占用的工作树保留。特殊活动、动态工具renderer、分组过渡及完整timeline继续对齐；Safari真机、iOS 27主屏幕、实际触屏与键盘仍按[手机基准](#手机验收基准)验收。
 
 ## 手机输入栏与连续操作
 
