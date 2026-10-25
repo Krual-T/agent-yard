@@ -9,6 +9,7 @@ import { createMcpResult } from '../public/tool-results.mjs';
 import { createFileChanges, fileChanges, savedFileDiff } from '../public/file-changes.mjs';
 import { createCommandActivity } from '../public/command-activity.mjs';
 import { createAgentActivity, agentNames } from '../public/agent-activity.mjs';
+import { createContextCompaction } from '../public/context-compaction.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -99,7 +100,7 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
-    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, createAgentActivity, agentNames, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, createAgentActivity, createContextCompaction, agentNames, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args), openFile: (...args) => opened.push(args) },
@@ -914,6 +915,27 @@ test('read-only agent transcript uses its own blocking state and keeps copy with
   assert.equal(view.items.get('answer').more, undefined);
   assert.equal(view.items.get('answer').actions.element.hidden, false);
   assert.equal(edits.length, 0);
+});
+
+test('compaction uses the dedicated status row and stays visible as the only work beside a finished answer', t => {
+  const h = harness(t), view = h.turnView();
+  h.event('item/started', { item: { id: 'compact', type: 'contextCompaction', startedAtMs: 0 } });
+  const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const row = view.items.get('compact').element;
+  assert.equal(row.tag, 'div'); assert.equal(row.getAttribute('role'), 'status');
+  assert.equal(row.querySelectorAll('summary').length, 0);
+  assert.equal(row.querySelectorAll('.context-compaction-label')[0].children[0].textContent, '正在压缩上下文 · 可能需要几分钟');
+  assert.equal(view.thinking.hidden, true);
+  h.event('item/completed', { item: { id: 'compact', type: 'contextCompaction' } });
+  h.event('item/completed', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '继续处理完成。' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(view.items.get('compact').element, row);
+  assert.equal(view.activity.toggle.hidden, true); assert.equal(view.activity.body.hidden, false);
+  assert.equal(view.items.get('answer').actions.element.hidden, true, 'item completion still waits for the turn');
+  h.event('turn/completed', { turn: { id: 'turn', status: 'completed' } }); h.context.renderTurn(turn, view);
+  assert.equal(row.querySelectorAll('.context-compaction-label')[0].children[0].textContent, '上下文已自动压缩');
+  assert.equal(row.classList.contains('is-running'), false);
+  assert.equal(view.items.get('answer').actions.element.hidden, false);
 });
 
 test('empty file-change placeholders stay out of the timeline, and oversized content has an explicit preview limit', t => {

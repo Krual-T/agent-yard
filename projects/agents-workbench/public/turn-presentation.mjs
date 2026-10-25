@@ -1,5 +1,6 @@
 import { isRunning, itemText } from './state.mjs';
 import { fileChanges, fileChangeStatus } from './file-changes.mjs';
+import { contextCompactionStatus } from './context-compaction.mjs';
 
 const toolTypes = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'functionCallOutput', 'webSearch']);
 const terminalStatuses = new Set(['completed', 'interrupted', 'failed']);
@@ -45,7 +46,9 @@ export function turnPresentation(turn, blocked = false) {
   const separate = new Set([...users, ...plans, ...post, assistant]);
   const reasoning = items.filter(item => item.type === 'reasoning');
   const activity = items.filter(item => !separate.has(item) && item.type !== 'reasoning');
-  const pendingTools = running && activity.some(item => (toolTypes.has(item.type) || item.type === 'collabAgentToolCall') && !complete(item));
+  const pendingTools = running && activity.some(item => item.type === 'contextCompaction'
+    ? contextCompactionStatus(item, turn.status) === 'inProgress'
+    : (toolTypes.has(item.type) || item.type === 'collabAgentToolCall') && !complete(item));
   const finalStarted = assistant != null && (assistant.phase === 'final_answer'
     || terminalStatuses.has(turn.status) && assistant.phase !== 'commentary') && Boolean(itemText(assistant).trim() || complete(assistant));
   const copyIds = new Set(items.filter(item => item.type === 'agentMessage' && independentMessage(item) && complete(item)).map(item => item.id));
@@ -90,7 +93,8 @@ export function turnPresentation(turn, blocked = false) {
       && (item.type !== 'commandExecution' || commandActions(item).length === 1);
   }
   return { users, plans, activity, units, assistant, post, copyIds, reasoning, searchRunningId,
-    collapseActivity: finalStarted && turn.status !== 'interrupted' && !pendingTools,
+    collapseActivity: finalStarted && turn.status !== 'interrupted' && !pendingTools
+      && !(activity.length === 1 && activity[0].type === 'contextCompaction'),
     showThinking: headerRunning && !pendingTools && latest?.kind !== 'tools',
   };
 }
