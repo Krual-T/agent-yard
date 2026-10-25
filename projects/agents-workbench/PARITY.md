@@ -25,6 +25,18 @@
 - 每批完成操作、加载、空状态、失败恢复、持久化和桌面/手机验证，再提交到 LifeKernel `main`。共享服务更新另按开发规则执行。
 - 分别记录静态拆解、原版运行观察和工作台验收；接口已经接通的功能，仍需完成交互对照后才能标为体验已对齐。尚未提供的入口随对应功能一起交付。
 
+## 手机验收基准
+
+2026-10-25，汤少坤确认日常使用 iPhone 17 和 iPhone 15，系统为 iOS 27；通过 Safari“添加到主屏幕”后以独立 Web App 模式启动，无 Safari 地址栏和底部工具栏。两台真机的主屏幕模式为手机主要验收环境，Safari 普通标签页作为兼容场景。
+
+- 布局与安全区：按主屏幕模式的实际可见视口布局，不为 Safari 底部工具栏预留固定空白；顶部状态区、灵动岛和底部 Home 手势区保留安全区，输入框、发送按钮、菜单和弹窗保持可见、可触达。
+- 真实键盘：覆盖中文组合输入与候选栏、键盘反复弹出和收起；输入框及发送按钮随可见视口调整，页面无异常跳动、残留空白或滚动锁死。
+- 滚动与历史：手势向上滚动自动加载更早历史，加载后保持阅读位置；查看旧消息期间收到新消息仍保留当前阅读位置。
+- 恢复：锁屏、切后台再返回后连接和消息状态正常恢复，草稿和阅读位置保留；发送结果未知时先核对，避免重复发送。
+- 验收记录：分别注明实际机型、iOS 具体版本、运行模式、实际可见视口及结果，按机型记录通过项与待解决问题。
+
+既有 390×844、320×380 等 Chromium 检查保留为布局验证记录；iPhone 17、iPhone 15 的 iOS 27 主屏幕模式及真实软键盘仍待真机验收，完成后按实际结果更新。
+
 ## 当前运行状态
 
 2026-10-25，第五十五批代码以`d74cd939`提交、`02909686`普通合入本地main，正式网页Node更新为PID339520，Ultra受限继续已上线。更新前确认仅当前任务活跃，网页无连接、子进程和待处理请求；managed daemon仅有本批两条空闲ephemeral实验记录，逐一核对ID、目录与状态。无rollout记录的原生归档被拒绝，实验残留node_repl进程按精确归属清理；两条空记录仍在daemon内存。复用restart.lock、原环境及固定数据目录，三个登记文件逐字节保持，daemon PID109775及桌面PID2998生命周期不变，见[更新记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-update.json)。HTTP与HTTPS首页及三个前端资源共8个响应200，MIME和no-store正确、逐字节等于main；八个模型、权限接口及新的受限候选字段正常，正式核验零写入，见[服务验证](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round55-permission-flow-i9MwTx/service-verification.json)。本批1,518项全量测试通过，范围见[Ultra与受限权限继续](#ultra-与受限权限继续)。
