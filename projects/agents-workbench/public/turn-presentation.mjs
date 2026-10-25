@@ -4,8 +4,9 @@ import { fileChanges, fileChangeStatus } from './file-changes.mjs';
 const toolTypes = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'functionCallOutput', 'webSearch']);
 const terminalStatuses = new Set(['completed', 'interrupted', 'failed']);
 const independentMessage = item => item.delivery === 'async' || item.requestUserInputAsync != null;
-const complete = item => item.type === 'webSearch' && typeof item.completed === 'boolean' ? item.completed
-  : item._complete || item.completedAtMs != null || ['completed', 'succeeded', 'failed', 'declined'].includes(item.status);
+const complete = item => item.type === 'commandExecution' && isRunning(item.status) ? false
+  : item.type === 'webSearch' && typeof item.completed === 'boolean' ? item.completed
+  : item._complete || item.completedAtMs != null || ['completed', 'succeeded', 'failed', 'declined', 'interrupted'].includes(item.status);
 
 // Match the ordinary Codex transcript: opening user messages, work activity,
 // a separate assistant response, and messages delivered after that response.
@@ -78,6 +79,15 @@ export function turnPresentation(turn, blocked = false) {
     }
     active ??= unit.items.findLast(item => !complete(item) && !['interrupted', 'declined'].includes(item.status));
     unit.state = active ? { kind: 'active', item: active } : { kind: 'thinking' };
+  }
+  for (const unit of units) {
+    if (unit.kind !== 'tools') continue;
+    const item = unit.items[0];
+    // Native Ye/Q: a single finished tool has its own activity row.
+    unit.standalone = unit.state.kind === 'summary' && unit.items.length === 1
+      && (complete(item) || item.status === 'interrupted' || item.type === 'commandExecution' && turn.status === 'interrupted')
+      && (item.type !== 'fileChange' || fileChanges(item).length === 1)
+      && (item.type !== 'commandExecution' || commandActions(item).length === 1);
   }
   return { users, plans, activity, units, assistant, post, copyIds, reasoning, searchRunningId,
     collapseActivity: finalStarted && turn.status !== 'interrupted' && !pendingTools,
@@ -161,7 +171,7 @@ export function webSearchLabel(item, running) {
 
 // The app-server supplies the parsed actions, including compound commands.
 // Keep unknown commands intact instead of guessing their meaning from shell text.
-function commandActions(item) {
+export function commandActions(item) {
   if (item.status === 'declined' || !item.commandActions?.length) return [{ type: 'unknown', command: item.command || '' }];
   return item.commandActions.map(action => ['read', 'search', 'listFiles', 'unknown'].includes(action.type)
     ? action : { type: 'unknown', command: action.command || item.command || '' });

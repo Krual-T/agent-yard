@@ -7,6 +7,7 @@ import { createMessageActions, messageCopyText } from '../public/message-actions
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
 import { createMcpResult } from '../public/tool-results.mjs';
 import { createFileChanges, fileChanges, savedFileDiff } from '../public/file-changes.mjs';
+import { createCommandActivity } from '../public/command-activity.mjs';
 import { createThreadState, applyEvent, mergeSnapshot, itemText, reasoningSummary, isRunning, itemOutput, outputTruncated, OUTPUT_LIMIT } from '../public/state.mjs';
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
@@ -19,6 +20,8 @@ const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
   + block('function activityTitle(', 'function render()');
 
 class Element {
+  get textContent() { return this.children.length ? this.children.map(child => child.textContent).join('') : this._textContent || ''; }
+  set textContent(value) { this._textContent = value; this.children = []; }
   constructor(tag = 'div') {
     this.tag = tag;
     this.tagName = tag.toUpperCase();
@@ -73,7 +76,12 @@ class Element {
 }
 
 function harness(t) {
-  const document = { createElement: tag => new Element(tag) };
+  const document = { createElement: tag => new Element(tag), createTextNode: text => {
+    const node = new Element('#text'); node.textContent = text;
+    Object.defineProperty(node, 'data', { get: () => node.textContent, set: value => { node.textContent = value; } });
+    node.appendData = value => { node.textContent += value; };
+    return node;
+  } };
   const originals = ['document', 'navigator'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
   const writes = [], notices = [], decorations = [], html = [], opened = [];
   let writeText = async () => {};
@@ -90,7 +98,7 @@ function harness(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const context = {
     marked, document, createMessageActions, messageCopyText, itemText, reasoningSummary, isRunning,
-    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
+    turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel, createMcpResult, createFileChanges, createCommandActivity, fileChanges, itemOutput, outputTruncated, OUTPUT_LIMIT, messageEditor: null,
     conversationState: () => context.state, scheduleHistoryAutofill: () => {}, holdConversationViewport: () => {},
     showNotice: text => notices.push(text),
     fileBrowser: { decorateMarkdown: (...args) => decorations.push(args), openFile: (...args) => opened.push(args) },
@@ -318,17 +326,18 @@ test('native command activity updates an existing group through streaming, compl
   const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
   const group = view.toolGroups.get('read');
   assert.equal(group.label.textContent, '正在搜索 renderTurn（public）');
-  assert.equal(view.items.get('read').title.textContent, '已读取 app.mjs');
+  assert.equal(view.items.get('read').element.children[0].getAttribute('aria-label'), '已读取 app.mjs');
   group.element.open = true;
-  const itemView = view.items.get('read'); itemView.element.open = true; itemView.element.listeners.get('toggle')();
-  assert.equal(itemView.content.querySelectorAll('.tool-command')[0].textContent, read.command);
-  assert.equal(itemView.content.querySelectorAll('.tool-output')[0].textContent, 'original output');
+  const itemView = view.items.get('read');
+  assert.equal(itemView.element.querySelectorAll('details').length, 0);
+  itemView.element.querySelectorAll('.command-read-path')[0].listeners.get('click')();
+  assert.deepEqual(h.opened, [['/project/public/app.mjs']]);
   h.event('item/completed', { item: { ...search, status: 'completed', exitCode: 1 } });
   h.context.renderTurn(turn, view);
   assert.equal(group.label.textContent, '正在搜索 renderTurn（public） · 有失败');
   assert.equal(view.toolGroups.get('read'), group);
   assert.equal(group.element.open, true);
-  assert.equal(view.items.get('search').title.textContent, '已搜索 renderTurn（public）');
+  assert.equal(view.items.get('search').element.children[0].getAttribute('aria-label'), '已搜索 renderTurn（public）');
   h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
   assert.equal(group.label.textContent, '已读取 1 个文件、搜索 1 次 · 有失败');
   assert.equal(group.element.classList.contains('is-running'), false);
@@ -413,11 +422,13 @@ test('stopping a turn clears a tool’s running indicator without requiring a la
   const turn = h.context.state.turns.get('turn');
   h.context.renderTurn(turn, view);
   const tool = view.items.get('tool');
-  assert.equal(tool.badge.classList.contains('running'), true);
+  const shell = tool.element.children[0];
+  assert.equal(shell.classList.contains('is-running'), true);
   h.event('turn/completed', { turn: { id: 'turn', status: 'interrupted', items: [] } });
   h.context.renderTurn(turn, view);
-  assert.equal(tool.badge.classList.contains('running'), false);
-  assert.equal(tool.badge.textContent, '已停止');
+  assert.equal(shell.classList.contains('is-running'), false);
+  assert.equal(shell.querySelectorAll('.command-result-footer')[0].textContent, '已停止');
+  assert.equal(view.toolGroups.size, 0, 'the stopped single command becomes a standalone row');
   assert.equal(view.activity.body.hidden, false);
 });
 
@@ -477,13 +488,13 @@ test('one tool keeps its disclosure and output through thinking, the next tool, 
   assert.equal(group.label.textContent, '正在执行 run checks');
   assert.equal(group.element.dataset.state, 'active');
   assert.equal(view.thinking.hidden, true);
-  group.element.open = true; item.element.open = true;
+  group.element.open = true; const shell = item.element.children[0]; shell.open = true;
   h.event('item/commandExecution/outputDelta', { itemId: 'command', delta: 'original output' });
   h.event('item/completed', { item: { ...command, status: 'completed', aggregatedOutput: 'original output' } });
   h.context.renderTurn(turn, view);
   assert.equal(group.element.dataset.state, 'thinking');
   assert.equal(group.label.textContent, '思考中');
-  assert.equal(item.content.querySelectorAll('.tool-output')[0].textContent, 'original output');
+  assert.equal(item.element.querySelectorAll('.command-output-text')[0].textContent, 'original output');
   h.event('item/started', { item: { id: 'thought', type: 'reasoning', summary: ['**Reviewing results**'] } });
   h.context.renderTurn(turn, view);
   assert.equal(group.label.textContent, 'Reviewing results');
@@ -493,7 +504,7 @@ test('one tool keeps its disclosure and output through thinking, the next tool, 
   assert.equal(view.toolGroups.get('command'), group);
   assert.equal(group.label.textContent, '正在调用 read_page');
   assert.equal(group.summary.getAttribute('aria-label'), '正在调用 read_page');
-  assert.equal(group.element.open, true); assert.equal(item.element.open, true);
+  assert.equal(group.element.open, true); assert.equal(shell.open, true);
   h.event('item/completed', { item: { id: 'tool', type: 'mcpToolCall', tool: 'read_page', status: 'completed' } });
   h.event('item/started', { item: { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: '结果' } });
   h.context.renderTurn(turn, view);
@@ -504,6 +515,29 @@ test('one tool keeps its disclosure and output through thinking, the next tool, 
   assert.equal(view.items.get('answer').actions.element.hidden, true);
   h.event('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } }); h.context.renderTurn(turn, view);
   assert.equal(view.items.get('answer').actions.element.hidden, false);
+});
+
+test('streamed command output preserves its text node, reading viewport and command copy while status changes', async t => {
+  const h = harness(t), view = h.turnView();
+  const item = { id: 'stream', type: 'commandExecution', command: '/bin/bash -lc "npm test"', status: 'inProgress', aggregatedOutput: 'first\n' };
+  h.event('item/started', { item }); const turn = h.context.state.turns.get('turn'); h.context.renderTurn(turn, view);
+  const command = view.items.get('stream').command, root = command.element, shell = root.children[0]; shell.open = true;
+  shell.listeners.get('toggle')();
+  const output = root.querySelectorAll('.command-output-text')[0], text = output.children[0].children[0];
+  const viewport = root.querySelectorAll('.command-output')[0];
+  viewport.scrollHeight = 1000; viewport.scrollTop = -200; viewport.scrollLeft = 18; viewport.listeners.get('scroll')();
+  const copies = root.querySelectorAll('.message-actions');
+  await copies[0].children[0].listeners.get('click')();
+  assert.equal(h.writes.at(-1), 'npm test');
+  h.event('item/commandExecution/outputDelta', { itemId: 'stream', delta: 'next\n' });
+  viewport.scrollHeight = 1040; h.context.renderTurn(turn, view);
+  assert.equal(output.children[0].children[0], text); assert.equal(text.data, 'first\nnext\n');
+  assert.equal(shell.open, true); assert.equal(viewport.scrollTop, -240); assert.equal(viewport.scrollLeft, 18);
+  assert.equal(copies[0].classList.contains('is-copied'), true);
+  h.event('item/completed', { item: { ...item, status: 'completed', exitCode: 0, durationMs: 2345, aggregatedOutput: 'first\nnext\n' } });
+  h.context.renderTurn(turn, view);
+  assert.equal(root.querySelectorAll('.command-result-footer')[0].textContent, '✓ 成功');
+  assert.match(root.querySelectorAll('.command-summary')[0].getAttribute('aria-label'), /^已执行命令，用时 2 秒$/);
 });
 
 test('native web searches render as plain rows, update after later activity and retain identity through turn completion', t => {
