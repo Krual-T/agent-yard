@@ -33,3 +33,4 @@
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取
+* [后端架构设计的学习困惑](software-design-learning.md) - 2026-10-25 本人对一年实习经验、后端设计学习需求及追求优雅的困惑

@@ -19,6 +19,7 @@ const uiCode = [
   block('function draftId(', 'function baseName('),
   block('function conversationState()', 'function scrollBottom()'),
   block('function updateStatus(', 'function captureAnchor('),
+  block('function stopHistoryRefresh(', 'async function selectThread('),
   block('async function selectThread(', 'function updateDirectoryControls('),
   block('async function saveModelSettings(', 'function addRequestText('),
   block('function permissionRequestText(', 'function buildRequest('),
@@ -73,7 +74,7 @@ function harness() {
   const context = {
     defaultCwd: '/home/tester', selectedProject: '', selectedId: null, selectionVersion: 0,
     readStateController: null, readViewToken: null, readProof: null, skillsPage: null, skillMentions: null, pluginsPage: null, syncReadStateContext() {},
-    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null, modelPicker: null, effortLabel,
+    state: null, newSession: null, sessionController: null, resyncPending: false, resyncAgain: false, backgroundReading: false, historyTimer: null, pageBusy: false, navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null, notifications: null, modelPicker: null, effortLabel,
     status: { connected: true, imageInputSupported: true, fileReferenceInputSupported: true, models, defaults: config('catalog-default', 'medium') },
     streamConnected: true, loading: false, busy: false, composing: false, viewStart: 0, latestWindow: true, pinned: true,
     loadController: null, bufferedEvents: [], projects: [{ path: '/A' }, { path: '/B' }], threads: [],
@@ -93,7 +94,7 @@ function harness() {
     storageGet: key => storage.get(key) ?? null, storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },
     node: (tag, className, text) => { const result = new Element(tag); result.className = className; result.textContent = text; return result; },
     baseName: path => path?.split('/').at(-1) || path,
-    syncHistoryRefresh() {}, stopHistoryRefresh() {}, menu() {}, renderThreads() {}, resizePrompt() {}, ensureThreadLists() {},
+    menu() {}, renderThreads() {}, resizePrompt() {}, ensureThreadLists() {},
     render: () => context.updateControls(), scheduleRender: () => context.updateControls(),
     readCurrent: async () => {}, refreshThreads: async () => {}, refreshProjects: async () => {}, queueListRefresh() {}, rebuildThreads() {},
     showNotice: message => notices.push(message),
@@ -139,6 +140,44 @@ async function runningComposer(id = 'running-chat') {
   h.context.updateControls();
   return h;
 }
+
+test('external queue reconciliation continues while idle and refreshes history only while active', async () => {
+  const h = harness();
+  let reads = 0, queueReads = 0;
+  h.context.state = { id: 'external', liveUpdates: false, thread: { status: { type: 'idle' } } };
+  h.context.readCurrent = async () => { reads++; };
+  h.context.sessionActions = { refreshQueue: async () => { queueReads++; } };
+  const poll = async () => {
+    h.context.syncHistoryRefresh();
+    const id = h.context.historyTimer, timer = h.timers.get(id);
+    assert.equal(timer.delay, 2500);
+    h.timers.delete(id); await timer.run();
+  };
+  await poll();
+  assert.equal(queueReads, 1); assert.equal(reads, 0);
+  h.context.state.thread.status.type = 'active';
+  await poll();
+  assert.equal(queueReads, 2); assert.equal(reads, 1);
+  h.context.state.thread.status.type = 'idle';
+  await poll();
+  assert.equal(queueReads, 3); assert.equal(reads, 1);
+});
+
+test('external queue polling pauses when hidden or live, and a stale timer cannot read a different conversation', async () => {
+  const h = harness(); let reads = 0;
+  h.context.state = { id: 'external', liveUpdates: false, thread: { status: { type: 'idle' } } };
+  h.context.sessionActions = { refreshQueue: async () => { reads++; } };
+  h.context.syncHistoryRefresh();
+  h.context.document.hidden = true; h.context.syncHistoryRefresh();
+  assert.equal(h.context.historyTimer, null); assert.equal(h.timers.size, 0);
+  h.context.document.hidden = false; h.context.state.liveUpdates = true; h.context.syncHistoryRefresh();
+  assert.equal(h.context.historyTimer, null);
+  h.context.state.liveUpdates = false; h.context.syncHistoryRefresh();
+  const id = h.context.historyTimer, timer = h.timers.get(id); h.timers.delete(id);
+  h.context.state = { id: 'another', liveUpdates: false, thread: { status: { type: 'idle' } } };
+  await timer.run();
+  assert.equal(reads, 0);
+});
 
 function escapeEvent(overrides = {}) {
   return { key: 'Escape', defaultPrevented: false, preventDefault() { this.defaultPrevented = true; },
