@@ -29,7 +29,6 @@ import { createFiles, fileEndpoints } from './files.ts';
 import type { RemoteFileCommand } from './files.ts';
 import { createPetOverlay } from './pet-overlay.ts';
 import { createPetAssets } from './pet-assets.ts';
-import { sideChatForkParams } from './side-chat-fork.ts';
 import { withVisualFeedback, webManifest } from './visual-feedback.ts';
 import { TerminalHost } from './terminal.ts';
 import type { TerminalOperation } from './terminal-protocol.ts';
@@ -354,7 +353,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     if ((message.type === 'mcp-request' || message.type === 'thread-prewarm-start') && message.request) {
       const connection = await connectedFor(client, connections, hostId);
       const { method, id } = message.request;
-      const params = method === 'thread/fork' ? sideChatForkParams({ ...message.request.params }) : { ...message.request.params };
+      const params = { ...message.request.params };
       if (method === 'fs/createDirectory' || method === 'fs/writeFile') {
         const result = await files.attachmentRequest(method, params, hostId, hostPaths.get(hostId)!.codexHome,
           (method, params) => connection.request(method, params, { mutating: true }));
