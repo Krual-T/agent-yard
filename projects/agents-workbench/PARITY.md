@@ -17,6 +17,7 @@
 | [共享会话，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | App、网页连接同一 daemon、共用同一会话运行实例，并考虑 SSH 项目；是否排他不构成约束 |
 | [并行修复，2026-10-26](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427) | 网页图标、终端、文件、侧边聊天和宠物无法使用；浏览器核实如何显示及能否复用客户端 Chrome；要求拆为可见 Codex 对话，各用独立 worktree 推进 |
 | [动效补充，2026-10-26](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427) | 侧栏会话列表的进行中圆圈需要转动，进入时中央 Logo 增加动效 |
+| [官方复用审查，2026-10-26](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427) | review六项改动是否复用官方实现，避免自行重写逻辑；再次明确使用React + TypeScript |
 
 “集中管理与验收、减少切换负担”是 Jarvis 的产品判断。阶段范围和验收以下列本人已明确的要求为准。
 
@@ -26,7 +27,7 @@
 
 侧边聊天明确指右侧另一段可输入对话，主对话保持原位，两边草稿、执行状态和阅读位置独立。
 
-本批按六个独立工作树推进图标与动效、终端、文件、侧边聊天、宠物和客户端 Chrome 复用。各对话入口、分支、验收及集成边界统一见 [Wiki 任务记录](../../wiki/projects/agent-task-workbench.md#2026-10-26-六个独立开发对话)。目前均已启动，功能修复与真实验收仍在各任务中进行。
+本批六项成果已合入本地 main，并更新正式8765。开发对话和分支见 [Wiki 任务记录](../../wiki/projects/agent-task-workbench.md#2026-10-26-六个独立开发对话)，已验证范围与剩余边界见[本批交付](#2026-10-26-六项修复合入与部署)。
 
 Git 写入及分支/工作树管理、自动化、完整远程主机管理属于阶段非目标；本轮按本人补充接入已有 SSH 项目的共享会话。Tailscale 手机访问属于现有 Web 入口部署。cwd 已由本人确认修复，不再调查。
 
@@ -40,7 +41,7 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 真实新对话的预热、工作目录、产物目录和可视化目录已接入。配置与鉴权只返回浏览器需要的字段，官方工具 socket 配置留在服务端。断开不重发原请求，写入回执丢失返回待核对状态；没有接入的宿主操作明确报错。
 
-原版增量 atom 记录按 create/update-only、预期值、时间和容量规则合并，保留中文草稿。主会话路由沿用原版的 `initialRoute`，根据主面板的 owner route 和真实线程绑定同步 URL。右侧对话的独立路由仍待验收。
+原版增量 atom 记录按 create/update-only、预期值、时间和容量规则合并，保留中文草稿。主会话路由沿用原版的 `initialRoute`，根据主面板的 owner route 和真实线程绑定同步 URL。右侧持久侧聊现已通过独立输入、草稿、阅读位置与刷新恢复验收，主 URL 保持原会话。
 
 首个迁移单元为会话项目归属服务，源码在 `src/native/thread-projects.ts`。原版 React 发送首条项目消息前调用 `AppHost.services.threadProjectAssignments`；原宿主只提供 App 信息，导致线程已创建后报 `Thread project membership is not supported by this host`。现在由带类型的浏览器 RPC 服务转发到 TypeScript 实现，保存到既有 `native-state.json`，完成后广播原版 membership 事件。保存失败会回传错误，归属写入按顺序执行。此单元属于宿主逻辑，界面继续运行原版 React 组件。
 
@@ -58,6 +59,35 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 - 桌面外部服务、插件联网和遥测仍有告警；这些检查不代表完整 App 无错误，也不代表所有桌面能力已接通。
 
 前批 REA Evidence 为 `ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。证据分别保存在任务工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/` 和本批 `tmp/native-current.json`、`tmp/native-before-refresh.png`、`tmp/native-current.png`。后者记录适配迭代的最终复验；正式8765的历史、刷新、中文草稿与402px检查另存 `tmp/native-formal-current.json` 和同前缀截图。真实发送与模型回答另可在测试对话核实。
+
+## 2026-10-26 六项修复合入与部署
+
+六个持久主对话各用独立工作树实现并交付，未使用子 Agent。2026-10-26复查确认全部来源分支均为 main 的祖先。最后的浏览器分支同步了此前五项成果，其 `a3f2adcc` 候选通过 build、typecheck、全部90项测试和完整真实浏览器回归，经 `5889cca0` 合入 main，验证记录为 `612faf9b`。本轮外部导航收尾提交 `a4bcf587` 另通过 build、typecheck及全部91项测试，经 `2e85ee42` 同步进入 main。
+
+| 项目 | main 合入 | 已验证行为 |
+| --- | --- | --- |
+| 图标与动效 | `10d24f3f`，功能 `932016a1` | 原版 favicon/主屏幕图标与 manifest；启动 Logo 跨帧呼吸；真实执行时运行圈旋转、完成后消失；减少动态效果静止 |
+| 终端 | `1843a970`，功能 `4826a3dd` | 原版菜单及快捷键、本机与三个 SSH 项目的 host/cwd、输入输出、Ctrl+C、调整大小、关闭、刷新与断线；不重发输入 |
+| 文件 | `f49aa0b4`，功能 `73c77181`、`a0f967fa` | 本机及两台 SSH 主机的目录、中文文本、图片预览、聊天文件下载、文件选择及远端附件传输；同名本机/远端路径区分 |
+| 侧边聊天 | `979004e3`，功能 `2733b0c5` | 主侧并行真实回复、独立草稿与阅读位置、关闭重开及刷新；侧区等待输入、仅中断侧聊；[验证记录](docs/side-chat-validation.md) |
+| 宠物 | `1f2f53f1`，功能 `3263344b` | 原版菜单及设置、原版/自定义素材、页内拖动与键盘、跳跃/挥手、关闭和偏好保存；13项浏览器检查通过 |
+| Chrome 复用 | `5889cca0`，功能 `18d748fd` | 原版 Markdown 链接在客户端打开；官方 MCP 连接已启动的隔离 Chrome，保留标签/测试会话，React PoC 截图与中文输入往返；[方案和验证](docs/browser-reuse.md) |
+
+六项任务工作树已全部正常回收，主题分支与提交保留。终端树此前被 `1059448 → 1063428 → 1063439` 的验收 REPL/stdio辅助进程占用；协调复查确认对话 idle、无会话写锁、证据完整归档后结束该组进程并回收。早期 `codex-parity`、`plugin-catalog`、`react-requirements` 工作树继续保留，未接管其他任务。
+
+正式8765先从 main 安装锁定依赖并部署六项成果，随后在 `main=2e85ee42` 构建并部署导航修复。当前网页进程 PID1174043，于2026-10-26 23:29:46启动，23:29:47确认连接就绪。沿用原代理、Tailscale转发、固定工具socket与运行数据，daemon PID847336、App PID846832和工具宿主 PID847944保留。首次后台启动随 shell 退出，后续统一使用独立 session 的 detached 进程；跨工具调用确认持续存活。
+
+正式客户端Chrome复验发现原来源校验无条件拒绝 `Sec-Fetch-Site:cross-site`，连从其他页面进入的主文档导航也返回403。修复只放行页面路由的GET、`navigate`、`document`组合，保留Host/Origin限制；API、编码后的API路径、脚本、iframe及WebSocket继续拒绝跨站访问。依据为 [Fetch Metadata Resource Isolation Policy](https://web.dev/articles/fetch-metadata)。正式HTTPS主文档导航已返回200，跨站API仍为403，真实Chrome页已恢复显示和输入。
+
+最后正式复验的 `formal-deployment.json` 为 `passed:true`、`errors:[]`：HTTP和Tailscale HTTPS均解码240px图标，采到Logo呼吸和运行圈跨帧旋转；本机终端返回项目真实cwd，文件树和README预览正常。最终截图已实际查看。浏览器测试结束后关闭自己的Chromium和PTY，停止本任务网络抓取；8766保持无监听。
+
+正式实例原有 `reduced-motion-preference=on` 会主动暂停运行圈与 Logo。本轮按用户动效要求，通过“设置 → 外观 → 高级 → 减少动态效果”改为 `system`；系统减少动态效果设置继续生效。固定原版 `rendererVersion` 仍为 `26.1013.40934`，不作为自有宿主部署版本。
+
+交付证据保存在主仓库忽略目录：`tmp/agents-terminal-delivery/1843a970/`、`tmp/agents-workbench-pet-3263344b/`、`tmp/agents-browser-reuse-delivery/`；文件任务报告为 `/tmp/agents-files-delivery.N0zBZl/evidence/verification.md`。图标报告为 `~/.codex/visualizations/2026/10/26/01a17801-89c1-7580-a8da-57dd83fac478/visual-feedback-verification/verified.json`。本轮正式入口截图和检查结果位于 `~/.codex/visualizations/2026/10/26/01a177f5-0b1c-7240-ab06-794d8a7a0427/`。侧聊临时截图已随任务回收，行为与真实线程来源见仓库验证记录。
+
+浏览器方案保持 Web，复用已安装 Chrome；PoC 为按操作更新的截图页。个人 Windows Chrome 调试授权及实际附着、原版右侧浏览器面板、连续视频和坐标/IME输入尚未接通。本轮未新增全局 MCP、常驻客户端桥接或浏览器内核。宠物限网页内；SSH侧聊和两台 iPhone 真机仍待验收。
+
+本人随后要求核查官方复用及React + TypeScript。审查确认六项新增生产源码均为TS/TSX，但终端和部分文件底层仍为自有实现，本机daemon0.163.0的官方进程/文件接口已实测可用；宠物仅复用精灵组件，完整Mini仍待接入；侧聊持久化偏离官方临时分支默认行为，运行链另有四个旧`.mjs`模块。完整位置、来源和修正建议见[官方复用审查](docs/official-reuse-review.md)，后续优先据此收敛实现。
 
 ## 2026-10-26 启动耗时诊断
 
@@ -284,7 +314,7 @@ REA Evidence 为 `ev_250b9921e0027818bef8d998708d5acb84f343f73f53fbbbb600f500b97
 
 源码 `9e3eaba7`、`d2cd76be`、`a89f96d9` 经 `7a79892d` 普通合入本地 main，未推送。正式8765已从该版本构建并更新网页进程；HTTP 与 Tailscale HTTPS 均通过 Fayu 历史显示及刷新恢复，无页面异常。`formal-service.json` 保存运行版本和健康结果，`formal-smoke.json` 及截图保存两个正式入口的复验；同样位于上述忽略目录。
 
-边界：原 App 的 SSH 入口已使用共享 proxy；本地 App 仅在启用 `CODEX_APP_SERVER_USE_LOCAL_DAEMON` 且无 CLI/配置覆盖等条件时选择 daemon，原主进程常注入配置覆盖。本轮保留用户独立 CLI 偏好，未修改 App launcher 或安装包。独立 stdio 后端持锁的旧会话仍需要安全结束后恢复，或按真实需要接 owner 转发。完整 `clientCoordination` 尚未实现；远端无项目目录创建、图片预览、文件/终端及完整审批 UI 仍待验收。
+边界：原 App 的 SSH 入口已使用共享 proxy；本地 App 仅在启用 `CODEX_APP_SERVER_USE_LOCAL_DAEMON` 且无 CLI/配置覆盖等条件时选择 daemon，原主进程常注入配置覆盖。本轮保留用户独立 CLI 偏好，未修改 App launcher 或安装包。独立 stdio 后端持锁的旧会话仍需要安全结束后恢复，或按真实需要接 owner 转发。完整 `clientCoordination` 尚未实现。此后已接通本机/SSH文件、图片预览与终端，见前述六项交付；远端无项目目录创建和完整审批 UI 仍待验收。
 
 空预热会话另有协议边界：仅 `thread/start`、尚无首轮与 rollout 时，其他客户端恢复可能报 `no rollout found`。已有内容会话的共享验证使用首轮完成后的历史。
 
@@ -294,16 +324,16 @@ REA Evidence 为 `ev_250b9921e0027818bef8d998708d5acb84f343f73f53fbbbb600f500b97
 | --- | --- | --- |
 | 1 | 共享 daemon 已接通本地及 SSH，双页面共享与退出续聊已验收 | 继续验收运行中队列、审批 UI；旧独立 stdio 后端会话另定兼容方式 |
 | 2 | 完整消息控制尚未走完原版真实流程 | 运行中引导、排队、停止、两种继续、编辑、长历史；审批和提问用完整界面验收 |
-| 3 | 图片与动态状态直接影响对话阅读 | 本机图片读入、图片消息、目标计时、运行圈、字体及动画；完成完整附件选择与恢复 |
-| 4 | 右侧可输入对话尚未验收 | 主对话不移动，右侧创建/打开、独立输入、执行、关闭及刷新 |
+| 3 | 文件选择、图片预览与运行圈已接通 | 继续完成图片消息发送、模型输出图片、目标计时及完整附件恢复 |
+| 4 | 本机持久侧聊及独立输入、执行、关闭、刷新已验收 | 补充真实 SSH 双聊与手机场景 |
 | 5 | 手机真实体验仍有缺口 | 两台 iPhone 的主屏幕、安全区、中文键盘、后台恢复和阅读位置 |
-| 6 | 部分桌面宿主接口未接入 | 按上述可达场景补齐文件/终端、项目操作与设置；非目标继续后置 |
+| 6 | 文件、终端、宠物及客户端链接已接通；浏览器有隔离原型 | 后续接通个人 Chrome 与原版浏览器面板；按真实缺口补齐其余宿主接口 |
 | 7 | 首屏执行与React挂载仍超过2秒目标，本人暂缓 | 恢复提速时依据调用记录减少首屏模块，继续验收真实配置、中文输入与历史恢复 |
 
 先保持原版界面可运行，在稳定的宿主接口或独立页面边界上逐块替换。这是[渐进式迁移](https://martinfowler.com/bliki/StranglerFigApplication.html)的应用：每次接管一个职责完整的模块，并通过原版场景核验。首个宿主单元已接管项目归属；后续根据真实差距选择项目/侧栏、输入与候选、对话渲染或右侧会话等模块。打包文件缺少原始组件接口，具体替换边界需逐项核实；界面模块使用 React + TypeScript，与原版同场景验收后再接管入口。
 
 ## 运行入口
 
-本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，共享 daemon 与 SSH 会话经 `7a79892d` 合入本地 main，包含此前缓存启动及本地配置引导；正式网页为PID1048316，并显式带上已有代理环境。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934`、`connected:true` 和 `executionMode:shared-daemon`，已登记远端主机使用 `ssh-websocket`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
+本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。当前正式网页为PID1174043，已部署六项合入成果及外部导航修复，来源与验证见[本批交付](#2026-10-26-六项修复合入与部署)。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934`、`connected:true` 和 `executionMode:shared-daemon`，已登记远端主机使用 `ssh-websocket`。8766保持关闭；daemon、桌面App、工具宿主和用户数据保留。
 
 正式8765项目对话 `01a176c4-ad91-78a0-aeaf-9285d6e02059` 首条消息仅发送一次，归属持久化、模型回复 `PROJECT_CHAT_OK` 和刷新恢复均通过，页面未捕获异常。前批的中文草稿和402px布局验收继续保留。正式操作结果、截图与压缩静态证据保存在主工作区忽略目录 `tmp/agents-project-chat/`。

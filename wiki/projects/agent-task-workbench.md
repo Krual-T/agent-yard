@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 共享daemon基础上启动六个独立worktree对话，分别处理图标动效、终端、文件、侧边聊天、宠物及客户端Chrome复用
+description: 六项成果已合入main并部署8765、回收开发树；官方复用审查发现终端文件重复实现、宠物Mini和旧JS迁移仍待收敛
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -80,7 +80,7 @@ sources:
 
 旧手写界面及其专用后端、构建与测试共222个文件已从当前源码移除，忽略目录中的旧前端构建产物也已清理。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。源码 `ebff1f92`、固定工具 socket 修复 `5993edca` 已普通合入本地 `main` 的 `c6ba5986`，未推送。
 
-正式8765已更新为包含共享 daemon、SSH 会话和本地配置引导的 TypeScript 网页进程 PID1048316，运行源码 `7a79892d`，并为后台配置更新保留已有本机代理；前批网页进程为PID1002728。旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
+2026-10-26，正式8765已更新六项成果及外部导航修复。原共享daemon、SSH会话、本地配置引导和后台更新代理继续使用，桌面App与常驻工具宿主保持运行，切换沿用私有数据目录中的固定`app-tools.sock`。旧8766演示保持关闭。实际运行源码、进程、交付验证与边界统一见[PARITY本批交付](../../projects/agents-workbench/PARITY.md#2026-10-26-六项修复合入与部署)。
 
 已验证的真实场景：
 
@@ -94,7 +94,7 @@ sources:
 - 本地配置引导后62项检查、类型检查和构建通过。两个新浏览器均在外网配置挂起时可用，真实200更新及刷新缓存通过。正式HTTP首次界面5.65秒、两次刷新2.89/2.96秒；Tailscale HTTPS首次6.06秒。后台更新后的匿名ID与当前浏览器一致，中文草稿恢复及无页面异常通过，2秒目标仍未达到。全部计时及范围见PARITY。
 - 前批提交 `2caab24e` 已验证原版主页、`/` 与 `$` 候选说明、键盘插入技能 mention，以及 Markdown 和 TypeScript 高亮。
 
-桌面外部服务、原有远端插件和遥测仍有告警。上述结果覆盖已列场景；运行中控制、完整附件、可输入右侧对话和真实手机尚待验收。
+桌面外部服务、原有远端插件和遥测仍有告警。此后已完成本机持久侧聊、文件/附件选择、终端、宠物及图标动效，见下节；完整消息控制、图片消息全链路、SSH双聊和真实手机继续验收。
 
 前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；正式入口复验另存 `tmp/native-formal-current.json` 与同前缀截图。交互及渲染机制另见[Codex 对话体验拆解](../research/agents-workbench/2026-10-23-codex-chat.md)。
 
@@ -120,9 +120,9 @@ sources:
 
 本人反馈网页图标丢失，终端、文件、侧边聊天和宠物无法使用，并要求拆为聊天记录中可见的独立 Codex 对话，各用 worktree 推进；浏览器另需核实能否复用客户端 Chrome 及如何显示。随后补充侧栏会话列表的运行圆圈静止，希望进入页面时中央 Logo 有动效。截图中的侧栏列表运行圈与右侧可输入的独立聊天面板分别归入视觉任务和侧聊任务。
 
-六个任务均已通过现有共享 daemon 的官方 `thread/start`、`turn/start` 启动为持久主对话，`ephemeral=false`，未使用子 Agent。工作树均从本地 `main` 的 `3b5e3082` 创建，目录位于 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/`。启动回执为 `inProgress`；实际修复和验收结果随后按各任务交付更新。
+六个任务通过现有共享 daemon 的官方 `thread/start`、`turn/start` 启动为持久主对话，`ephemeral=false`，未使用子 Agent。工作树均从本地 `main` 的 `3b5e3082` 创建，目录位于 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/`。2026-10-26协调复查时，六个对话均已完成，全部来源分支均已进入 main；六个开发工作树已正常回收，分支与提交保留。
 
-| Codex 对话 | 工作树目录与主题分支 | 验收范围 |
+| Codex 对话 | 原工作树目录与保留主题分支 | 验收范围 |
 | --- | --- | --- |
 | [🛠️ AgentWorkbench｜LifeKernel｜修复｜图标与动效：恢复标识和运行反馈](codex://threads/01a17801-89c1-7580-a8da-57dd83fac478) | `visual-feedback/`；`user/tangshaokun/agents-visual-feedback` | 网页/主屏幕图标、侧栏运行圈真实转动与结束状态、进入 Logo 轻量动效及减少动态效果设置 |
 | [🛠️ AgentWorkbench｜LifeKernel｜修复｜终端：接通项目交互式命令行](codex://threads/01a17804-c4a9-7090-9823-07cf7b58a084) | `terminal/`；`user/tangshaokun/agents-terminal` | 本机与 SSH 项目真实输入输出、host/cwd、Ctrl+C、调整大小、关闭及生命周期 |
@@ -131,11 +131,21 @@ sources:
 | [🛠️ AgentWorkbench｜LifeKernel｜修复｜宠物：接通网页显示与交互](codex://threads/01a17804-f60c-7383-9150-0ff1167c5bd5) | `pet/`；`user/tangshaokun/agents-pet` | 复用原版资源，接通网页内开启、显示、交互、关闭及偏好保存，明确桌面窗口能力边界 |
 | [🤔 AgentWorkbench｜LifeKernel｜方案与验证｜浏览器：复用客户端 Chrome](codex://threads/01a17804-fac8-7850-9e61-be34ae585bc7) | `browser-reuse/`；`user/tangshaokun/agents-browser-reuse` | 核实真实客户端 Chrome 连接、标签页及登录态复用、工作台内画面与输入链路，交付方案和隔离 PoC |
 
-各任务分别准备依赖、构建产物、数据目录、测试会话和端口，先做针对性真实行为验收及项目要求的构建、类型检查和测试，再提交主题成果并保留现场。公共 README、PARITY、Wiki、`main` 合入及正式8765服务由发起协调对话统一处理；任务不得互相重启服务或覆盖共享运行数据。
+各任务分别完成隔离环境、针对性真实行为验收、构建、类型检查和测试。本人后续在任务中要求合入并清理，各任务已依次集成 main；最后的 Chrome 分支同步其余五项后再次通过全部90项测试及真实浏览器回归。合并提交和行为范围统一保存在[PARITY本批交付](../../projects/agents-workbench/PARITY.md#2026-10-26-六项修复合入与部署)，侧聊及浏览器另有仓库内详细验证记录。
+
+协调收尾时，终端树仍被验收期间启动的 REPL/stdio进程占用。确认其对话 idle、没有会话写锁，且证据已完整归档后，结束精确的旧进程组并正常移除工作树。其他五项此前已回收；早期 `codex-parity`、`plugin-catalog`、`react-requirements` 属于其他现场，继续保留。
+
+正式更新前通过共享 daemon 只读查询任务及当前会话状态，确认无其他活跃项目任务、无待处理业务请求或并行构建，持 `.local/restart.lock` 与重型锁安装锁定依赖并构建，随后只更新网页进程。首次后台启动随 shell 退出，已改用独立 detached session；跨调用复查持续存活，HTTP与Tailscale HTTPS均正常。正式页面还发现原有“减少动态效果=开启”主动暂停动效，现按本人要求通过原版“设置 → 外观 → 高级”改为跟随系统，保留系统减少动态效果的行为。
 
 本轮发现 DT-Home 约7.6 GiB内存、2 GiB交换空间在多任务同时准备资源和浏览器验收时接近耗尽。已向六个进行中的对话补充调度：轻量代码工作继续并行，构建、完整测试、全量资源解析与浏览器验收通过临时锁 `/tmp/agents-workbench-heavy.lock` 排队，各任务释放自己的闲置浏览器和解析资源。该约定只协调本轮运行，不增加常驻服务或全局配置。
 
-浏览器当前由 Jarvis 提出的验证方向是复用客户端已安装的 Chrome。Chrome 144+ 的[官方 auto-connect](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)可连接已经运行的个人 Chrome，保留标签和会话；需在 Chrome 开启调试连接并允许本次会话。工作台服务所在的 DT-Home、SSH 执行主机和客户端分别识别。新标签页打开、Agent 控制已有标签页、工作台内显示实时画面各自验证；最终显示形式尚未定案。新增客户端扩展、全局 MCP 或常驻桥接仍按项目权限边界先交付具体方案、验证依据及回滚方式。
+浏览器已交付客户端普通链接修复和独立 React PoC；本轮使用已安装 Chrome 的隔离 profile 验证已有标签、测试会话、截图和中文输入往返，未捆绑浏览器内核。原版右侧浏览器面板尚未接通；PoC按操作更新截图，连续视频、坐标输入和IME未实现。个人 Windows Chrome 的实际连接仍需调试授权及验收，具体方案、依据及回滚在[浏览器设计](../../projects/agents-workbench/docs/browser-reuse.md)。后续 Chrome 配置以该文档与实际版本核验为准。
+
+协调收尾补修外部页面进入工作台时的403：按页面路由及Fetch Metadata放行主文档导航，保留API和WebSocket来源限制，源码 `a4bcf587` 经 `2e85ee42` 进入main。23:29已更新正式8765，91项检查通过，HTTP/HTTPS图标和动效、本机终端与文件预览复验通过，真实客户端Chrome恢复进入。最终运行版本、进程及证据统一见PARITY交付记录。
+
+### 2026-10-26 官方复用与技术栈审查
+
+本人要求review这六项改动是否遵循官方实现，避免自行重写逻辑，再次明确采用React + TypeScript。审查确认新增生产源码均为TS/TSX，原版React编译资源继续作为固定依赖；运行链仍含四个旧`.mjs`模块。终端和部分文件操作可复用当前daemon已有的官方接口，本机0.163.0已实测通过；宠物恢复形象和基本交互，完整Mini尚未接入，持久侧聊属于工作台扩展。位置、证据和后续收敛建议统一保存于[官方复用审查](../../projects/agents-workbench/docs/official-reuse-review.md)。本次没有据此改写这些模块。
 
 ### 既有共享会话与后续验收
 
@@ -146,9 +156,9 @@ sources:
 | 1 | 继续验收共享会话的运行中队列、审批 UI 及状态同步；独立 stdio 旧会话另定兼容方式 |
 | 2 | 原版界面的运行中引导、排队、中断、继续、编辑和长历史；审批与提问通过完整 UI 操作 |
 | 3 | 图片选择、发送、模型输出图片与刷新恢复；目标计时、动态运行圈、字体与动画 |
-| 4 | 主对话保留，右侧创建或打开另一段可输入对话；两边草稿、执行状态和阅读位置独立 |
+| 4 | 本机侧聊已完成独立输入、并行执行、草稿、阅读位置和刷新恢复；补充SSH双聊与手机验收 |
 | 5 | iPhone 17、iPhone 15，iOS27，Safari及主屏幕；安全区、中文键盘反复开合、上翻加载、后台恢复和发送结果核对 |
-| 6 | 按上述可达场景补齐项目操作、文件、终端和设置的宿主接口 |
+| 6 | 文件、终端、宠物与客户端链接已接通；后续接通个人Chrome及原版浏览器面板，按真实缺口补齐其余接口 |
 | 7 | 本人恢复启动提速后，继续减少原版模块执行与React挂载，向实际可输入的2秒目标推进 |
 
 Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未通过。Git 写入、分支与工作树管理、自动化及完整远程主机管理为本阶段非目标；本轮按本人补充接入已有 SSH 项目的共享会话。每次压缩恢复后重读 PARITY 中的目标、技术栈和真实验收状态。
@@ -157,7 +167,7 @@ Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未
 
 ## 访问与数据
 
-正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。2026-10-26已切换，`/api/status` 返回 `rendererVersion:26.1013.40934`、`connected:true`。启动与配置见 [README](../../projects/agents-workbench/README.md)。
+正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。2026-10-26已更新六项成果，`/api/status` 返回 `rendererVersion:26.1013.40934`、`connected:true`。该版本字段表示固定原版资源，自有宿主更新后仍保持此值；实际部署需核对来源提交、进程及功能。启动与配置见 [README](../../projects/agents-workbench/README.md)。
 
 工作台只监听回环地址，沿用已有 Tailscale 转发。旧 `.local/projects.json` 恢复项目入口；新宿主状态存于 `.local/native-state.json`，无项目对话目录位于 `.local/workspaces/`；浏览器草稿使用当前来源的 localStorage，真实历史由 Codex 保存。服务更新保留用户数据、现有 daemon、桌面 App 和工具宿主。
 
