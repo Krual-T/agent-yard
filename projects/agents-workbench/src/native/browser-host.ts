@@ -11,11 +11,13 @@ import { createMiniHost, isMiniWindow } from './mini-host.ts';
 import { openClientBrowser } from './client-browser.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
+import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge.ts';
 
 const version = '26.1013.40934';
 const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
+const workerKey = (workerId: unknown, id: unknown) => 'worker:' + String(workerId) + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
 const files = new BrowserFiles(requestHost);
 const terminal = new BrowserTerminal((operation, args) => requestHost('terminal', { operation, args }));
@@ -31,6 +33,8 @@ const publish = (message: HostMessage) => {
 };
 registerTerminalShortcut(window, () => publish({ type: 'toggle-terminal' }));
 const mini = createMiniHost(publish);
+const chrome = new BrowserChrome(requestHost, publish);
+Object.assign(window, { workbenchChrome: chrome });
 let socket: WebSocket;
 let opened: Promise<void>;
 let disposed = false;
@@ -59,6 +63,7 @@ function connect() {
     const message = JSON.parse(event.data);
     if (message.hostId) connectedHosts.add(message.hostId);
     if (message.type === 'mcp-response') pending.delete(rpcKey(message.hostId, message.message.id));
+    if (message.type === 'worker-response') pending.delete(workerKey(message.workerId, message.response.id));
     if (message.type === 'fetch-response') pending.delete('fetch:' + message.requestId);
     publish(message);
   });
@@ -67,7 +72,10 @@ function connect() {
     terminal.disconnected();
     for (const hostId of connectedHosts) publish({ type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
     for (const message of pending.values()) {
-      if (message.request) publish({ type: 'mcp-response', hostId: message.hostId ?? 'local', message: {
+      if (message.type === 'worker-request' && message.request) publish({ type: 'worker-response', workerId: message.workerId, response: {
+        id: message.request.id, method: message.request.method, result: { type: 'error', error: { message: '宿主连接已断开' } },
+      } });
+      else if (message.request) publish({ type: 'mcp-response', hostId: message.hostId ?? 'local', message: {
         id: message.request.id, error: { code: -32000, message: '连接已断开，请重新读取对话核对操作结果。', data: { uncertain: true } },
       } });
       else publish({ type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 503, error: '宿主连接已断开' });
@@ -87,6 +95,7 @@ if (isMiniWindow) window.addEventListener('pagehide', event => {
 });
 async function send(message: HostMessage) {
   if (mini.handle(message)) return;
+  if (chrome.intercept(message)) return;
   if (openClientBrowser(message)) return;
   if (message.type === 'log-message') return;
   if (files.intercept(message, publish)) return;
@@ -111,7 +120,9 @@ async function send(message: HostMessage) {
     ownerRoute = message.ownerRoutePath; syncRoute(); return;
   }
   await opened;
-  if (message.request) pending.set(rpcKey(message.hostId, message.request.id), message);
+  if (message.type === 'worker-request' && message.request) pending.set(workerKey(message.workerId, message.request.id), message);
+  else if (message.request) pending.set(rpcKey(message.hostId, message.request.id), message);
+  if (message.type === 'worker-request-cancel') pending.delete(workerKey(message.workerId, message.id));
   if (message.type === 'fetch') pending.set('fetch:' + message.requestId, message);
   socket.send(JSON.stringify(message));
 }
@@ -142,7 +153,15 @@ Object.assign(window, {
     getInitialSidebarBootstrap: () => null,
     getSharedObjectSnapshotValue: (key: string) => key === 'host_config' ? { id: 'local', kind: 'local' } : undefined,
     sendMessageFromView: send,
-    sendWorkerMessageFromView: async () => {}, subscribeToWorkerMessages: () => () => {},
+    sendWorkerMessageFromView: (workerId: string, message: HostMessage) => send({ ...message, workerId }),
+    subscribeToWorkerMessages: (workerId: string, callback: (message: HostMessage) => void) => {
+      const listener = (event: MessageEvent<HostMessage>) => {
+        if (event.source === window && event.origin === location.origin && event.data?.workerId === workerId &&
+          (event.data.type === 'worker-response' || event.data.type === 'worker-event')) callback(event.data);
+      };
+      window.addEventListener('message', listener);
+      return () => window.removeEventListener('message', listener);
+    },
     acknowledgeChunkedMessage: () => {}, getPathForFile: () => null, startFileDrag: () => false, startLinkDrag: () => {},
     // Omit showContextMenu so the official helper uses its React menu fallback.
     getFastModeRolloutMetrics: async () => null, triggerSentryTestError: async () => {},
@@ -198,8 +217,9 @@ window.addEventListener('message', async event => {
     loadAvatar(avatarId: string) { return requestHost('custom-avatars', { avatarId }); }
   }
   const terminalService = terminalRpcService(original.Eot, terminal);
+  const browserService = chromeRpcService(original.Eot);
   class AppHost extends original.Eot {
-    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
+    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

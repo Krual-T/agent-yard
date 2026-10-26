@@ -1,216 +1,262 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { mkdtemp, mkdir, readFile, writeFile, rm, cp } from 'node:fs/promises';
+import { tmpdir, homedir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
-import { connectChrome, createBrowserSession, resultText } from '../src/browser-reuse/chrome-mcp.ts';
-import type { BrowserTools } from '../src/browser-reuse/chrome-mcp.ts';
-import { startBrowserPreview } from '../src/browser-reuse/preview-server.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
-// Run the entire lifecycle under /tmp/agents-workbench-heavy.lock. This runner
-// uses the installed Chrome and temporary profiles, never a personal session.
-const root = await mkdtemp(join(tmpdir(), 'aw-br-'));
-const evidence = new URL('../.local/browser-reuse-verification/', import.meta.url);
+// Hold /tmp/agents-workbench-heavy.lock for this runner's entire lifecycle.
+const root = await mkdtemp(join(tmpdir(), 'aw-chrome-'));
+const evidence = resolve(process.env.AGENTS_BROWSER_EVIDENCE ?? '.local/browser-reuse-verification');
 await mkdir(evidence, { recursive: true });
 const cleanup: (() => Promise<unknown>)[] = [];
-const report: Record<string, unknown> = { chromeHost: 'local test runner', personalProfile: false, startedAt: new Date().toISOString() };
-async function saveReport() { await writeFile(new URL('result.json', evidence), JSON.stringify(report, null, 2)); }
-async function usePage(tools: BrowserTools, pageId: number, name: string, args: Record<string, unknown> = {}) {
-  return tools.callTool(name, { pageId, ...args });
+const report: Record<string, unknown> = { startedAt: new Date().toISOString(), renderer: '26.1013.40934', personalProfile: false, daemonUsed: false };
+const errors: string[] = [];
+let nativePage: Page | undefined;
+let targetPage: Page | undefined;
+async function capture(name: string) {
+  if (!nativePage || nativePage.isClosed()) return;
+  await nativePage.bringToFront();
+  await writeFile(join(evidence, name + '.txt'), await nativePage.locator('body').ariaSnapshot({ timeout: 5000 }));
+  await nativePage.screenshot({ path: join(evidence, name + '.png'), timeout: 10000 });
 }
-function uid(tree: string, label: string) {
-  const line = tree.split('\n').find(line => line.includes(label));
-  const match = line?.match(/uid=(\d+_\d+)/);
-  assert.ok(match, 'Missing element: ' + label + '\n' + tree);
-  return match[1]!;
-}
-function pageId(pages: string, url: string) {
-  const line = pages.split('\n').find(line => line.includes(url));
-  const match = line?.match(/^(\d+):/);
-  assert.ok(match, 'Missing page: ' + url + '\n' + pages);
-  return Number(match[1]);
-}
-let activeUiPage: Page | undefined;
-const uiErrors: string[] = [];
-async function captureUi(page: Page, name: string) {
-  // Input tools bring the real target forward. Restore the UI tab before
-  // asking headless Chrome to paint a screenshot of that tab.
-  await page.bringToFront();
-  await page.screenshot({ path: fileURL(new URL(name + '.png', evidence)), fullPage: true, timeout: 15_000 });
-}
-
 try {
-  let fixtureOrigin = '';
+  await import('./build-native.ts');
   const fixture = createServer((request, response) => {
     response.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
     response.setHeader('X-Frame-Options', 'DENY');
-    if (request.url === '/favicon.ico') { response.writeHead(204); response.end(); return; }
-    const loggedIn = request.headers.cookie?.includes('browser_reuse_test=owned') ?? false;
-    response.setHeader('Set-Cookie', 'browser_reuse_test=owned; HttpOnly; SameSite=Strict; Path=/');
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
-    response.end(`<!doctype html><html lang="zh-CN"><title>浏览器复用隔离页</title><style>body{font:20px system-ui;padding:40px;background:#eef5f7}input,button{font:inherit;padding:10px}p{color:#245e77}</style><h1>浏览器复用隔离页</h1><p>已有会话：${loggedIn ? '已保留' : '首次建立'}</p><label>测试输入<input aria-label="测试输入"></label><button onclick="document.querySelector('output').textContent='收到：'+document.querySelector('input').value">确认输入</button><p><output>等待输入</output></p><a href="${fixtureOrigin}/external" target="_blank">普通新标签</a></html>`);
+    response.setHeader('Set-Cookie', 'aw_chrome=owned; HttpOnly; SameSite=Strict; Path=/');
+    response.end(`<!doctype html><html lang="zh-CN"><title>Chrome 隔离验收</title><style>body{font:20px system-ui;padding:40px;background:#eef5f7}input,button{font:inherit;padding:10px}input{width:300px}</style><h1>Chrome 原版面板验收</h1><p>已有会话：${request.headers.cookie?.includes('aw_chrome=owned') ? '已保留' : '首次建立'}</p><label>测试输入<input aria-label="测试输入"></label><button onclick="document.querySelector('output').textContent='收到：'+document.querySelector('input').value">确认输入</button><p><output>等待输入</output></p></html>`);
   });
   await new Promise<void>(resolve => fixture.listen(0, '127.0.0.1', resolve));
-  fixtureOrigin = `http://127.0.0.1:${(fixture.address() as import('node:net').AddressInfo).port}`;
   cleanup.push(() => new Promise<void>(resolve => fixture.close(() => resolve())));
-  console.log('Starting isolated installed Chrome');
+  const fixtureUrl = `http://127.0.0.1:${(fixture.address() as import('node:net').AddressInfo).port}`;
   const profile = join(root, 'chrome');
-  const chrome = spawn(process.env.AGENTS_TEST_CHROME ?? 'google-chrome', [
-    '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-extensions',
-    '--disable-background-networking', '--disable-dev-shm-usage', '--window-size=1100,900',
+  console.log('Starting isolated installed Chromium');
+  const chrome = spawn(process.env.AGENTS_TEST_CHROMIUM ?? process.env.AGENTS_TEST_CHROME ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), [
+    '--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-extensions',
+    '--disable-background-networking', '--disable-dev-shm-usage', '--window-size=1200,900',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-    '--remote-debugging-port=0', '--user-data-dir=' + profile, fixtureOrigin + '/before',
+    // Match Playwright's default: Chromium 149's old screenshot surface stalls
+    // on background tabs. This affects only our temporary test profile.
+    '--enable-features=CDPScreenshotNewSurface',
+    '--remote-debugging-port=0', '--user-data-dir=' + profile, fixtureUrl + '/before',
   ], { stdio: 'ignore' });
-  const chromeExited = once(chrome, 'exit');
+  const exited = once(chrome, 'exit');
   cleanup.push(async () => {
     if (chrome.exitCode === null && chrome.signalCode === null) {
-      chrome.kill();
-      const timer = setTimeout(() => chrome.kill('SIGKILL'), 5000);
-      await chromeExited; clearTimeout(timer);
+      chrome.kill(); const timer = setTimeout(() => chrome.kill('SIGKILL'), 5000);
+      await exited; clearTimeout(timer);
     }
   });
   let debugPort = '';
-  for (let attempt = 0; attempt < 450; attempt++) {
-    if (chrome.exitCode !== null) throw new Error('Isolated Chrome exited: ' + chrome.exitCode);
+  for (let i = 0; i < 300; i++) {
+    if (chrome.exitCode !== null) throw new Error('Isolated Chrome exited');
     try { debugPort = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]!; break; } catch {}
     await delay(100);
   }
-  assert.ok(debugPort, 'Chrome did not expose its temporary debugging endpoint');
+  assert.ok(debugPort);
   const endpoint = 'http://127.0.0.1:' + debugPort;
+  let allowDebug = false, refusedConnections = 0;
+  const debugGate = createServer(async (_request, response) => {
+    if (!allowDebug) { refusedConnections++; response.writeHead(403); response.end('Debug connection not allowed yet'); return; }
+    try {
+      const version = await fetch(endpoint + '/json/version');
+      response.setHeader('Content-Type', 'application/json');
+      response.end(await version.text());
+    } catch (error) { response.writeHead(502); response.end(String(error)); }
+  });
+  await new Promise<void>(resolve => debugGate.listen(0, '127.0.0.1', resolve));
+  cleanup.push(() => new Promise<void>(resolve => debugGate.close(() => resolve())));
+  const gatedEndpoint = `http://127.0.0.1:${(debugGate.address() as import('node:net').AddressInfo).port}`;
   report.browser = (await (await fetch(endpoint + '/json/version')).json()).Browser;
-  const connected = await connectChrome({ browserUrl: endpoint });
-  const tools = { ...connected, async callTool(name: string, args: Record<string, unknown> = {}) {
-    report.lastMcpTool = name;
-    return connected.callTool(name, args);
-  } };
-  cleanup.push(() => tools.close());
-  const session = createBrowserSession(tools);
-  const pages = (await session.run('pages')).text;
-  const target = pageId(pages, fixtureOrigin);
-  console.log('Checking existing tab identity, navigation, retained fixture session, screenshots and input');
-  const capturedAt = performance.now();
-  const before = await session.run('view', { pageId: target });
-  const captureMs = Math.round(performance.now() - capturedAt);
-  const nav = await session.run('navigate', { pageId: target, url: fixtureOrigin + '/after' });
-  assert.match(nav.text, /已有会话：已保留/);
-  assert.equal(nav.pageId, target);
-  const filled = await session.run('fill', { pageId: target, uid: uid(nav.text, 'textbox "测试输入"'), text: 'Chrome 往返 144+' });
-  const clicked = await session.run('click', { pageId: target, uid: uid(filled.text, 'button "确认输入"') });
-  assert.match(clicked.text, /收到：Chrome 往返 144\+/);
-  assert.notEqual(clicked.image, nav.image);
-  await writeFile(new URL('fixture.jpg', evidence), Buffer.from(clicked.image!.split(',')[1]!, 'base64'));
-  report.protocol = { existingTab: target, navigationKeptPageId: true, fixtureSessionRetained: true, screenshotChangedAfterInput: true, input: 'Chrome 往返 144+', iframeDenied: true,
-    firstViewMs: captureMs, jpegBytes: Buffer.from(before.image!.split(',')[1]!, 'base64').length };
-
-  console.log('Operating the React preview through its actual controls');
-  const preview = await startBrowserPreview(tools);
-  cleanup.push(() => preview.close());
-  // Playwright only drives our test UI in the same installed Chrome. The
-  // preview's browser actions continue to use the official MCP connection.
   const ui = await chromium.connectOverCDP(endpoint);
   cleanup.push(() => ui.close());
   const context = ui.contexts()[0]!;
-  const previewPage = activeUiPage = await context.newPage();
-  previewPage.on('pageerror', error => uiErrors.push(String(error)));
-  await previewPage.goto(preview.url);
-  await previewPage.getByRole('heading', { name: '连接已有 Chrome' }).waitFor();
-  const command = async (label: string, action: string) => {
-    console.log('Preview control: ' + action);
-    const [response] = await Promise.all([
-      previewPage.waitForResponse(response => response.url() === preview.origin + '/command' && response.request().postDataJSON()?.action === action, { timeout: 65_000 }),
-      previewPage.getByRole('button', { name: label, exact: true }).click(),
-    ]);
-    assert.equal(response.status(), 200, JSON.stringify(await response.json()));
-    await previewPage.getByRole('status').filter({ hasText: action === 'pages' ? '标签列表已更新' : '预览已更新' }).waitFor();
-  };
-  await command('读取标签列表', 'pages');
-  await previewPage.getByLabel('标签 ID', { exact: true }).fill(String(target));
-  await command('刷新画面', 'view');
-  await previewPage.getByLabel('网页地址', { exact: true }).fill(fixtureOrigin + '/from-panel');
-  await command('在所选标签导航', 'navigate');
-  const currentTarget = resultText(await usePage(tools, target, 'take_snapshot'));
-  await previewPage.getByLabel('元素 UID', { exact: true }).fill(uid(currentTarget, 'textbox "测试输入"'));
-  await previewPage.getByLabel('填入内容', { exact: true }).fill('React 面板输入');
-  await command('填入', 'fill');
-  // Read the real target's current structure to avoid reusing an old UID.
-  const targetTree = resultText(await usePage(tools, target, 'take_snapshot'));
-  await previewPage.getByLabel('元素 UID', { exact: true }).fill(uid(targetTree, 'button "确认输入"'));
-  await command('点击元素', 'click');
-  assert.match(await previewPage.getByLabel('页面结构').innerText(), /收到：React 面板输入/);
-  const image = previewPage.getByRole('img', { name: '所选 Chrome 标签的最新画面' });
-  await image.waitFor();
-  assert.ok(await image.evaluate(async element => { await (element as HTMLImageElement).decode(); return (element as HTMLImageElement).naturalWidth > 0; }));
-  report.previewUi = { actualControls: true, navigation: true, fill: true, click: true, screenshotDisplayed: true };
-  await captureUi(previewPage, 'preview');
-
-  console.log('Checking the original React workbench Markdown link entry');
+  const target = context.pages().find(page => page.url().startsWith(fixtureUrl))!;
+  targetPage = target;
+  assert.ok(target, 'Existing fixture tab');
+  const second = await context.newPage();
+  await second.goto(fixtureUrl + '/second');
   const fake = await createFakeCodex(root);
   cleanup.push(() => fake.close());
   const id = '00000000-0000-4000-8000-000000000144';
   fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
-  // The renderer reads gateway policy even when the provider has no OAuth.
-  // Shape confirmed by the official CLI's experimental TypeScript bindings.
   fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
-  // This nonempty paginated fixture starts at offset 0 in its existing list
-  // handlers. The renderer requires both resume cursors, including nulls.
+  fake.handlers.set('experimentalFeature/list', () => ({ data: [{ name: 'in_app_browser', stage: 'stable', displayName: null,
+    description: null, announcement: null, enabled: false, defaultEnabled: false }], nextCursor: null }));
   fake.handlers.set('thread/resume', (params: Record<string, unknown>) => ({ ...fake.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
-  fake.threads.set(id, fixtureThread(id, root, { name: '浏览器链接隔离验收', turns: [fixtureTurn('browser-turn', [agentItem('browser-message', `[打开浏览器验收页](${fixtureOrigin}/native-link)`)]) ] }));
-  const app = await createNativeWorkbench({ port: 0, socketPath: fake.socketPath, codexHome: join(root, 'codex-home'), dataDir: join(root, 'data'), workspace: root, hostCatalog: { hosts: [], projects: [], assignments: {} } });
+  fake.threads.set(id, fixtureThread(id, root, { name: 'Chrome 原版面板验收', turns: [fixtureTurn('browser-turn', [agentItem('browser-message', `[打开浏览器验收页](${fixtureUrl}/external)`)])] }));
+  const dataDir = join(root, 'data');
+  if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
+  const app = await createNativeWorkbench({ port: 0, socketPath: fake.socketPath, codexHome: join(root, 'codex-home'), dataDir, workspace: root,
+    httpFetch: async () => new Response('Isolated browser fixture: external telemetry disabled', { status: 503 }),
+    hostCatalog: { hosts: [], projects: [], assignments: {} }, chromeConnection: { browserUrl: gatedEndpoint } });
   cleanup.push(() => app.close());
-  const nativePage = activeUiPage = await context.newPage();
-  nativePage.on('pageerror', error => uiErrors.push(String(error)));
+  nativePage = await context.newPage();
+  const chromeRequests = new Set<string>();
+  const transport: unknown[] = [];
+  const officialCommands: unknown[] = [];
+  const httpErrors: unknown[] = [];
+  report.chromeTransport = transport;
+  report.officialCommands = officialCommands;
+  report.httpErrors = httpErrors;
+  nativePage.on('response', response => {
+    if (response.status() >= 400) void response.text().then(body => httpErrors.push({
+      url: response.url(), status: response.status(), request: response.request().postDataJSON(), body: body.slice(0, 1000),
+    })).catch(() => {});
+  });
+  nativePage.on('websocket', socket => {
+    socket.on('framesent', ({ payload }) => {
+      const message = JSON.parse(String(payload));
+      if (message.type === 'fetch' && message.url?.endsWith('/chrome-browser')) {
+        chromeRequests.add(message.requestId);
+        transport.push({ sentAt: new Date().toISOString(), request: JSON.parse(message.body) });
+      }
+    });
+    socket.on('framereceived', ({ payload }) => {
+      const message = JSON.parse(String(payload));
+      if (message.type === 'browser-sidebar-state') transport.push({ snapshotAt: new Date().toISOString(), message });
+      if (message.type === 'fetch-response' && chromeRequests.has(message.requestId)) {
+        transport.push({ receivedAt: new Date().toISOString(), error: message.error, state: message.body && {
+          ...message.body, frame: message.body.frame && { ...message.body.frame, image: '(omitted)' },
+        } });
+      }
+    });
+  });
+  nativePage.on('pageerror', error => errors.push(String(error)));
+  nativePage.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await nativePage.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id));
-  try { await nativePage.getByRole('link', { name: '打开浏览器验收页' }).waitFor({ timeout: 45_000 }); }
-  catch (error) {
-    await writeFile(new URL('native-status.json', evidence), JSON.stringify(await (await fetch(app.url + '/api/status')).json()));
-    throw error;
+  await nativePage.getByRole('link', { name: '打开浏览器验收页' }).waitFor({ timeout: 60000 });
+  await nativePage.exposeFunction('recordBrowserCommand', (message: unknown) => { officialCommands.push(message); });
+  await nativePage.evaluate(() => {
+    const host = window as Window & { electronBridge?: { sendMessageFromView(message: { type: string }): Promise<void> }; recordBrowserCommand?: (message: unknown) => void };
+    const recordCommand = host.recordBrowserCommand;
+    if (!recordCommand) throw new Error('Browser command recorder was not installed');
+    const bridge = host.electronBridge!;
+    const send = bridge.sendMessageFromView.bind(bridge);
+    bridge.sendMessageFromView = message => {
+      if (message.type === 'browser-sidebar-command') recordCommand(message);
+      return send(message);
+    };
+  });
+  await nativePage.evaluate(() => {
+    const trace: unknown[] = [];
+    Object.assign(window, { browserKeyTrace: trace });
+    window.addEventListener('keydown', event => {
+      trace.push({ key: event.key, target: (event.target as Element).outerHTML?.slice(0, 180), active: document.activeElement?.tagName });
+      queueMicrotask(() => trace.push({ after: event.key, active: document.activeElement?.tagName }));
+    }, true);
+  });
+  await capture('workbench-before');
+  console.log('Opening original browser panel through its tab menu');
+  await nativePage.getByRole('button', { name: '新建标签页', exact: true }).click({ button: 'right' });
+  await nativePage.getByRole('menuitem', { name: /浏览器|Browser/ }).click();
+  const address = nativePage.getByLabel('搜索或输入网址', { exact: true });
+  await address.fill(fixtureUrl + '/before');
+  await address.press('Enter');
+  await nativePage.getByLabel('已有 Chrome 标签').waitFor({ timeout: 30000 });
+  const coachmark = nativePage.getByRole('tooltip').filter({ hasText: '试用注释模式' });
+  if (await coachmark.count()) await coachmark.getByRole('button', { name: '关闭', exact: true }).click();
+  const select = nativePage.getByLabel('已有 Chrome 标签');
+  assert.ok(refusedConnections > 0);
+  assert.match(await nativePage.locator('[data-workbench-chrome] [role="status"]').innerText(), /403|Forbidden/);
+  await capture('workbench-refused');
+  allowDebug = true;
+  await nativePage.getByRole('button', { name: '刷新', exact: true }).click();
+  const option = select.locator('option').filter({ hasText: fixtureUrl + '/before' });
+  await option.waitFor({ state: 'attached', timeout: 30000 });
+  const pageId = await option.getAttribute('value'); assert.ok(pageId);
+  await select.selectOption(pageId);
+  const image = nativePage.getByRole('img', { name: 'Chrome 标签的最新画面' });
+  await image.waitFor({ timeout: 30000 });
+  await image.evaluate(async element => (element as HTMLImageElement).decode());
+  report.reconnectAfterRefusal = { refusedConnections, visibleFailure: true, manualRefreshRecovered: true };
+  await address.fill(fixtureUrl + '/before');
+  await Promise.all([target.waitForEvent('domcontentloaded'), address.press('Enter')]);
+  await nativePage.getByRole('status').filter({ hasText: '点击画面后可键入' }).waitFor({ timeout: 30000 });
+  assert.match(await target.locator('body').innerText(), /已有会话：已保留/);
+  console.log('Checking screenshot coordinates and Chinese input');
+  async function clickTarget(label: string, role: 'textbox' | 'button') {
+    const box = await target.getByRole(role, { name: label }).boundingBox();
+    const viewport = await target.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    assert.ok(box);
+    const rect = await image.boundingBox(); assert.ok(rect);
+    const before = await image.getAttribute('src');
+    await image.click({ position: { x: (box.x + box.width / 2) / viewport.width * rect.width, y: (box.y + box.height / 2) / viewport.height * rect.height } });
+    await nativePage!.getByRole('status').filter({ hasText: '点击画面后可键入' }).waitFor({ timeout: 30000 });
+    return before;
   }
-  const nativeTree = await nativePage.locator('body').ariaSnapshot();
-  await writeFile(new URL('native-before-click.txt', evidence), nativeTree);
-  const [popup] = await Promise.all([
-    context.waitForEvent('page', { timeout: 15_000 }),
-    nativePage.getByRole('link', { name: '打开浏览器验收页' }).click(),
+  await clickTarget('测试输入', 'textbox');
+  // No typing delay: every key must survive screenshots and MCP round trips.
+  await image.pressSequentially('Fast123');
+  await target.waitForFunction(() => document.querySelector('input')?.value === 'Fast123', undefined, { timeout: 10000 });
+  assert.doesNotMatch(await nativePage.getByRole('textbox', { name: '和 Codex 一起工作' }).innerText(), /Fast123|ast123/);
+  report.keyTrace = await nativePage.evaluate(() => (window as Window & { browserKeyTrace?: unknown[] }).browserKeyTrace);
+  await nativePage.getByRole('status').filter({ hasText: '点击画面后可键入' }).waitFor({ timeout: 30000 });
+  await nativePage.getByLabel('向网页输入').fill('原版 Chrome 面板中文输入');
+  await nativePage.getByRole('button', { name: '输入', exact: true }).click();
+  await target.waitForFunction(() => document.querySelector('input')?.value === 'Fast123原版 Chrome 面板中文输入');
+  await nativePage.getByRole('status').filter({ hasText: '点击画面后可键入' }).waitFor({ timeout: 30000 });
+  const before = await clickTarget('确认输入', 'button');
+  await target.waitForFunction(() => document.querySelector('output')?.textContent === '收到：Fast123原版 Chrome 面板中文输入');
+  assert.equal(await target.locator('output').innerText(), '收到：Fast123原版 Chrome 面板中文输入');
+  assert.notEqual(await image.getAttribute('src'), before);
+  await capture('workbench-input');
+  report.panel = { originalTabMenu: true, existingPageId: pageId, screenshotDisplayed: true, coordinateClick: true, fastKeyboardNoDelay: 'Fast123', chineseInput: true, screenshotChanged: true, iframeDenied: true };
+  console.log('Checking original address bar, navigation and existing tab switching');
+  await address.fill(fixtureUrl + '/after');
+  await address.press('Enter');
+  await target.waitForFunction(url => location.href === url, fixtureUrl + '/after');
+  const navigation = nativePage.getByRole('group', { name: '导航', exact: true });
+  await navigation.getByRole('button', { name: '返回', exact: true }).click();
+  // History restoration can use BFCache without another load event.
+  await target.waitForFunction(url => location.href === url, fixtureUrl + '/before');
+  await navigation.getByRole('button', { name: '前进', exact: true }).click();
+  await target.waitForFunction(url => location.href === url, fixtureUrl + '/after');
+  await Promise.all([
+    target.waitForEvent('domcontentloaded'),
+    navigation.getByRole('button', { name: '重新加载页面', exact: true }).click(),
   ]);
-  await popup.waitForURL(fixtureOrigin + '/native-link');
-  await writeFile(new URL('native-after-click.txt', evidence), await nativePage.locator('body').ariaSnapshot());
-  await captureUi(nativePage, 'native-workbench');
-  report.nativeUi = { originalRenderer: '26.1013.40934', fixtureBackend: true, markdownLinkOpenedClientTab: true, daemonUsed: false };
-  await ui.close();
-  await tools.close();
-  assert.equal((await fetch(endpoint + '/json/version')).status, 200, 'MCP disconnect must leave the attached Chrome running');
+  await nativePage.getByRole('status').filter({ hasText: '点击画面后可键入' }).waitFor({ timeout: 30000 });
+  assert.equal((await address.inputValue()).replace(/^http:\/\//, ''), fixtureUrl.replace('http://', '') + '/after');
+  const secondId = await select.locator('option').filter({ hasText: fixtureUrl + '/second' }).getAttribute('value');
+  assert.ok(secondId);
+  await select.selectOption(secondId);
+  await nativePage.waitForFunction(url => document.querySelector<HTMLInputElement>('input[aria-label="搜索或输入网址"]')?.value?.endsWith(url) === true, fixtureUrl.replace('http://', '') + '/second');
+  await select.selectOption(pageId);
+  await nativePage.waitForFunction(url => document.querySelector<HTMLInputElement>('input[aria-label="搜索或输入网址"]')?.value?.endsWith(url) === true, fixtureUrl.replace('http://', '') + '/after');
+  report.navigation = { address: true, back: true, forward: true, reload: true, existingSession: true, switchExistingTabs: true };
+  await capture('workbench-panel');
+  await nativePage.getByRole('button', { name: '关闭Chrome 隔离验收标签页', exact: true }).click();
+  await image.waitFor({ state: 'detached' });
+  assert.equal(target.isClosed(), false);
+  assert.equal(second.isClosed(), false);
+  report.panelDetachKeepsChromeTabs = true;
+  await nativePage.close();
+  await app.close(); cleanup.pop();
+  assert.equal((await fetch(endpoint + '/json/version')).status, 200);
+  assert.equal(target.isClosed(), false);
   report.attachedChromeSurvivesDisconnect = true;
   report.passed = true;
 } catch (error) {
   report.passed = false; report.error = (error as Error).stack;
-  report.uiErrors = uiErrors;
-  if (activeUiPage && !activeUiPage.isClosed()) {
-    const failedPage = activeUiPage;
-    await Promise.race([
-      (async () => {
-        await failedPage.bringToFront();
-        await writeFile(new URL('ui-failure.txt', evidence), await failedPage.locator('body').ariaSnapshot({ timeout: 3000 }).catch(String));
-        await captureUi(failedPage, 'ui-failure');
-      })().catch(() => {}),
-      delay(5000),
-    ]);
-  }
+  report.targetState = await targetPage?.evaluate(() => ({ value: document.querySelector('input')?.value, active: document.activeElement?.tagName }));
+  report.keyTrace = await nativePage?.evaluate(() => (window as Window & { browserKeyTrace?: unknown[] }).browserKeyTrace);
+  await capture('failure').catch(() => {});
   throw error;
 } finally {
   for (const close of cleanup.reverse()) { try { await close(); } catch (error) { report.cleanupError = String(error); report.passed = false; } }
-  try { await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
-  catch (error) { report.cleanupError = String(error); report.passed = false; }
-  report.finishedAt = new Date().toISOString();
-  report.uiErrors = uiErrors;
-  await saveReport();
-  console.log('Evidence: ' + fileURL(evidence));
+  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(error => { report.cleanupError = String(error); report.passed = false; });
+  report.finishedAt = new Date().toISOString(); report.uiErrors = errors;
+  await writeFile(join(evidence, 'result.json'), JSON.stringify(report, null, 2));
+  console.log('Evidence: ' + evidence);
   if (report.cleanupError) throw new Error('Cleanup failed: ' + report.cleanupError);
 }
-
-function fileURL(url: URL) { return decodeURIComponent(url.pathname); }

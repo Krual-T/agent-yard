@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdir, mkdtemp, open, readdir, realpath, stat, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { mkdir, mkdtemp, open, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -11,7 +12,16 @@ import { previewLimit } from './file-limits.ts';
 const downloadLimit = 64 * 1024 * 1024;
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 interface Metadata { isFile: boolean; isDirectory: boolean; sizeBytes: number; mtimeMs: number; createdAtMs: number | null }
+interface DaemonMetadata { isFile: boolean; isDirectory: boolean; isSymlink: boolean; modifiedAtMs: number; createdAtMs: number }
+interface DaemonEntry { fileName: string; isDirectory: boolean; isFile: boolean }
+export type FileRequest = (hostId: string, method: string, params: ObjectValue, mutating?: boolean) => Promise<unknown>;
 export type RemoteFileCommand = (host: SshHost, command: string, maxBytes: number, signal: AbortSignal) => Promise<Buffer>;
+
+// Permission errors and daemon timeouts must not become an absent path.
+function missing(error: unknown) {
+  const value = error as { code?: unknown; message?: string };
+  return value.code === 'ENOENT' || value.code === 'ENOTDIR' || /\(os error (2|20)\)/.test(value.message ?? '');
+}
 
 // Non-interactive SSH uses the same registered profile as the daemon transport.
 // Frame stdout so login banners cannot become part of a downloaded binary.
@@ -67,12 +77,14 @@ function filename(value: unknown) {
   return value;
 }
 
-export const fileEndpoints = new Set(['workspace-directory-entries', 'remote-workspace-directory-entries', 'read-file', 'read-file-metadata', 'read-file-binary', 'paths-exist', 'workspace-files']);
+export const fileEndpoints = new Set(['workspace-directory-entries', 'remote-workspace-directory-entries', 'read-file', 'read-file-metadata', 'read-file-binary', 'paths-exist', 'workspace-files', 'ensure-directory']);
+export const fileMethods = new Set(['fs/readFile', 'fs/readDirectory', 'fs/getMetadata', 'fs/createDirectory', 'fs/writeFile']);
 
-export function createFiles(options: { dataDir: string; workspace: string; hosts: Map<string, SshHost>; remoteCommand?: RemoteFileCommand }) {
+export function createFiles(options: { dataDir: string; workspace: string; hosts: Map<string, SshHost>; request: FileRequest; remoteCommand?: RemoteFileCommand }) {
   const controllers = new Set<AbortController>();
   const uploads = new Map<string, string>();
   const attachmentDirectories = new Map<string, Set<string>>();
+  const creatingAttachments = new Set<string>();
   function host(value: unknown) {
     const hostId = value == null ? 'local' : value;
     if (typeof hostId !== 'string' || hostId !== 'local' && !options.hosts.has(hostId)) throw new Error('未登记的执行主机：' + String(hostId));
@@ -91,23 +103,25 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     try { return await (options.remoteCommand ?? remoteFileCommand)(options.hosts.get(hostId)!, command, maxBytes, controller.signal); }
     finally { controllers.delete(controller); }
   }
+  async function daemonMetadata(hostId: string, target: string): Promise<DaemonMetadata> {
+    return await options.request(hostId, 'fs/getMetadata', { path: target }) as DaemonMetadata;
+  }
   async function metadata(hostId: string, target: string): Promise<Metadata> {
-    if (hostId === 'local') {
-      const info = await stat(target);
-      return { isFile: info.isFile(), isDirectory: info.isDirectory(), sizeBytes: info.size, mtimeMs: info.mtimeMs, createdAtMs: info.birthtimeMs > 0 ? info.birthtimeMs : null };
-    }
-    const fields = (await remote(hostId, `stat -L --printf='%s\\0%y\\0%w\\0%F\\0' -- ${quote(target)}`)).toString().split('\0');
-    const sizeBytes = Number(fields[0]), mtimeMs = Date.parse(fields[1]!);
-    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 0 || !Number.isFinite(mtimeMs)) throw new Error('无效的 SSH 文件信息');
-    return { isFile: fields[3] === 'regular file' || fields[3] === 'regular empty file', isDirectory: fields[3] === 'directory', sizeBytes, mtimeMs,
-      createdAtMs: Number.isFinite(Date.parse(fields[2]!)) ? Date.parse(fields[2]!) : null };
+    const info = await daemonMetadata(hostId, target);
+    // fs/getMetadata has no size. Never replace it with the length of an
+    // unbounded fs/readFile response just to render the preview's size limit.
+    const sizeBytes = hostId === 'local' ? (await stat(target)).size
+      : Number((await remote(hostId, `stat -L --printf='%s' -- ${quote(target)}`, 64)).toString());
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 0) throw new Error('无效的文件大小');
+    return { isFile: info.isFile, isDirectory: info.isDirectory, sizeBytes, mtimeMs: info.modifiedAtMs, createdAtMs: info.createdAtMs || null };
   }
   async function canonical(hostId: string, target: string) {
     return hostId === 'local' ? realpath(target) : (await remote(hostId, `realpath -ze -- ${quote(target)}`)).toString().replace(/\0$/, '');
   }
   async function prefix(hostId: string, target: string, length: number) {
     if (hostId === 'local') {
-      const file = await open(target, 'r');
+      // A replaced path must not turn a file preview into a blocking FIFO read.
+      const file = await open(target, constants.O_RDONLY | constants.O_NONBLOCK);
       try {
         if (!(await file.stat()).isFile()) throw new Error('路径不是普通文件');
         const buffer = Buffer.alloc(length);
@@ -116,7 +130,9 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
         return buffer.subarray(0, offset);
       } finally { await file.close(); }
     }
-    return remote(hostId, `head -c ${length} -- ${quote(target)}`, length);
+    // Keep a hard byte bound even if the file grows after stat. timeout also
+    // bounds a remote path replaced with a FIFO before head opens it.
+    return remote(hostId, `test -f ${quote(target)} && timeout 10 head -c ${length} -- ${quote(target)}`, length);
   }
   async function bytes(hostId: string, target: string, maxBytes: number) {
     const info = await metadata(hostId, target);
@@ -126,43 +142,47 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     if (result.length > maxBytes || result.length > info.sizeBytes) throw new Error('文件读取期间变大，请重新打开');
     return result;
   }
+  async function readDirectory(hostId: string, target: string): Promise<{ entries: DaemonEntry[] }> {
+    return await options.request(hostId, 'fs/readDirectory', { path: target }) as { entries: DaemonEntry[] };
+  }
   async function directory(params: ObjectValue, hostId: string, unbounded = false) {
     const root = path(unbounded ? params.directoryPath : params.workspaceRoot, hostId);
-    if (!(await metadata(hostId, root)).isDirectory) throw new Error('workspaceRoot 必须是目录');
+    if (!(await daemonMetadata(hostId, root)).isDirectory) throw new Error('workspaceRoot 必须是目录');
     const relative = unbounded ? '' : typeof params.directoryPath === 'string' ? params.directoryPath : '';
     const target = posix.resolve(root, relative || '.');
     if (!within(root, target)) throw new Error('directoryPath 必须位于 workspaceRoot 内');
     const [realRoot, realTarget] = await Promise.all([canonical(hostId, root), canonical(hostId, target)]);
     if (!within(realRoot, realTarget)) throw new Error('directoryPath 必须位于 workspaceRoot 内');
-    if (!(await metadata(hostId, target)).isDirectory) throw new Error('directoryPath 必须是目录');
+    if (!(await daemonMetadata(hostId, target)).isDirectory) throw new Error('directoryPath 必须是目录');
     const dir = posix.relative(root, target);
-    let entries: { name: string; path: string; type: 'directory' | 'file'; isSymlink: boolean }[];
-    if (hostId === 'local') {
-      entries = (await Promise.all((await readdir(target, { withFileTypes: true })).map(async entry => {
-        const entryPath = join(target, entry.name), symlink = entry.isSymbolicLink();
-        let isDirectory = entry.isDirectory();
-        if (symlink) {
-          try { isDirectory = (await stat(entryPath)).isDirectory(); if (isDirectory && !within(realRoot, await realpath(entryPath))) return null; }
-          catch { return null; }
-        }
-        return { name: entry.name, path: posix.join(dir, entry.name), type: isDirectory ? 'directory' as const : 'file' as const, isSymlink: symlink };
-      }))).filter(entry => entry != null);
-    } else {
-      const fields = (await remote(hostId, `find -H ${quote(target)} -mindepth 1 -maxdepth 1 -printf '%f\\0%y\\0%Y\\0'`, 4 * 1024 * 1024)).toString().split('\0');
-      entries = [];
-      for (let i = 0; i + 2 < fields.length; i += 3) {
-        const name = fields[i]!, type = fields[i + 1], destination = fields[i + 2];
-        if (type === 'l' && destination === 'd') continue; // Same remote symlink-directory boundary as the desktop.
-        entries.push({ name, path: posix.join(dir, name), type: type === 'd' ? 'directory' : 'file', isSymlink: type === 'l' });
-      }
+    const listed = await readDirectory(hostId, target);
+    const entries: { name: string; path: string; type: 'directory' | 'file'; isSymlink: boolean }[] = [];
+    // readDirectory omits isSymlink; getMetadata supplies it. Limit concurrent
+    // requests and avoid inspecting entries the renderer will not display.
+    for (let at = 0; at < listed.entries.length; at += 8) {
+      const batch = await Promise.all(listed.entries.slice(at, at + 8).map(async entry => {
+        const name = entry.fileName, entryPath = posix.join(target, name);
+        if (!unbounded && params.includeHidden !== true && name.startsWith('.')) return null;
+        if (params.directoriesOnly && !entry.isDirectory) return null;
+        try {
+          const info = await daemonMetadata(hostId, entryPath);
+          if (info.isSymlink && info.isDirectory && (hostId !== 'local' || !within(realRoot, await canonical(hostId, entryPath)))) return null;
+          return { name, path: posix.join(dir, name), type: info.isDirectory ? 'directory' as const : 'file' as const, isSymlink: info.isSymlink };
+        } catch (error) { if (missing(error)) return null; throw error; }
+      }));
+      entries.push(...batch.filter(entry => entry != null));
     }
-    entries = entries.filter(entry => (params.includeHidden === true || unbounded || !entry.name.startsWith('.')) && (!params.directoriesOnly || entry.type === 'directory'))
-      .sort((a, b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1);
+    entries.sort((a, b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1);
     return unbounded ? { directoryPath: target, parentPath: dirname(target) === target ? null : dirname(target), entries: entries.map(entry => ({ ...entry, path: posix.join(root, entry.path) })) }
       : { workspaceRoot: root, directoryPath: dir, parentPath: dir ? posix.dirname(dir).replace(/^\.$/, '') : null, entries };
   }
   async function fetchFile(endpoint: string, params: ObjectValue): Promise<unknown> {
     const hostId = host(params.hostId);
+    if (endpoint === 'ensure-directory') {
+      if (typeof params.path !== 'string' || !posix.isAbsolute(params.path)) throw new Error('需要绝对目录');
+      await options.request(hostId, 'fs/createDirectory', { path: path(params.path, hostId), recursive: true }, true);
+      return { success: true };
+    }
     if (endpoint === 'workspace-directory-entries') return directory(params, hostId);
     if (endpoint === 'remote-workspace-directory-entries') {
       const directoryPath = params.directoryPath || (hostId === 'local' ? options.workspace : (await remote(hostId, 'printf %s "$HOME"')).toString());
@@ -170,12 +190,12 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     }
     if (endpoint === 'paths-exist') return { existingPaths: (await Promise.all((Array.isArray(params.paths) ? params.paths : []).map(async value => {
       const target = path(value, hostId);
-      try { await metadata(hostId, target); return value; } catch { return null; }
+      try { await daemonMetadata(hostId, target); return value; } catch (error) { if (missing(error)) return null; throw error; }
     }))).filter(value => value != null) };
     const target = path(params.path, hostId);
     if (endpoint === 'workspace-files') {
       if (params.operation === 'getMetadata') {
-        const info = await metadata(hostId, target);
+        const info = await daemonMetadata(hostId, target);
         return info.isDirectory || info.isFile ? { kind: info.isDirectory ? 'directory' : 'file', ...params.includeCanonicalPath ? { canonicalPath: await canonical(hostId, target) } : {} } : null;
       }
       if (params.operation !== 'read') throw new Error('Web 文件服务只支持读取和下载');
@@ -200,6 +220,12 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     if (url.pathname === '/api/files/download' && ['GET', 'HEAD'].includes(request.method || '')) {
       const hostId = host(url.searchParams.get('hostId')), target = path(url.searchParams.get('path'), hostId);
       const name = filename(url.searchParams.get('name') || basename(target));
+      if (request.method === 'HEAD') {
+        const info = await metadata(hostId, target);
+        if (!info.isFile) throw new Error('路径不是普通文件');
+        if (info.sizeBytes > downloadLimit) throw new Error('文件超出大小限制');
+        response.writeHead(200, { 'Content-Length': info.sizeBytes }); response.end(); return true;
+      }
       const data = await bytes(hostId, target, downloadLimit);
       response.writeHead(200, { 'Content-Type': mediaType(target, data), 'Content-Length': data.length,
         'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(name).replaceAll("'", '%27') });
@@ -223,8 +249,19 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
         if (size > previewLimit) { request.resume(); throw new Error('单个上传文件超过10 MiB'); }
         chunks.push(chunk);
       }
-      await mkdir(dirname(target), { recursive: true, mode: 0o700 });
-      await writeFile(target, Buffer.concat(chunks), { flag: 'wx', mode: 0o600 });
+      // Upload roots are private mkdtemp directories. Validate the nearest
+      // existing parent before recursive mkdir so a symlink cannot escape it.
+      let ancestor = dirname(target);
+      for (;;) {
+        try { if (!within(root, await realpath(ancestor))) throw new Error('上传路径超出本次目录'); break; }
+        catch (error) { if (!missing(error)) throw error; ancestor = dirname(ancestor); }
+      }
+      await options.request('local', 'fs/createDirectory', { path: dirname(target), recursive: true }, true);
+      if (!within(root, await realpath(dirname(target)))) throw new Error('上传路径超出本次目录');
+      // fs/writeFile has no createNew/mode option. Reserve the new private
+      // upload with wx before the official write; retries cannot overwrite it.
+      await (await open(target, 'wx', 0o600)).close();
+      await options.request('local', 'fs/writeFile', { path: target, dataBase64: Buffer.concat(chunks).toString('base64') }, true);
       response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ label: basename(target), path: target, fsPath: target })); return true;
     }
     return false;
@@ -233,14 +270,18 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
   // Permit only fresh UUID attachment directories and their first file writes;
   // this does not expose arbitrary filesystem mutation to the renderer.
   async function attachmentRequest(method: string, params: ObjectValue, hostId: string, codexHome: string,
-    request: (method: string, params: ObjectValue) => Promise<unknown>) {
+    request = (method: string, params: ObjectValue) => options.request(hostId, method, params, true)) {
     host(hostId);
     if (hostId === 'local') throw new Error('附件传输仅用于已登记 SSH 主机');
     const target = path(params.path, hostId), key = hostId + ':' + target;
     if (method === 'fs/createDirectory') {
       if (dirname(target) !== posix.join(codexHome, 'attachments') || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(basename(target))) throw new Error('只允许创建新的附件传输目录');
-      if (attachmentDirectories.has(key)) throw new Error('附件目录已经存在');
-      await remote(hostId, `mkdir -p -- ${quote(dirname(target))} && mkdir -m 700 -- ${quote(target)}`);
+      if (attachmentDirectories.has(key) || creatingAttachments.has(key)) throw new Error('附件目录已经存在或结果待确认');
+      creatingAttachments.add(key);
+      await request('fs/createDirectory', { path: dirname(target), recursive: true });
+      // recursive:false is the daemon's exclusive mkdir. A preflight stat
+      // followed by recursive mkdir would silently accept an existing UUID.
+      await request('fs/createDirectory', { path: target, recursive: false });
       attachmentDirectories.set(key, new Set());
       return {};
     }
@@ -255,5 +296,17 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     directory.add(target); // A lost reply must never automatically overwrite it.
     return request('fs/writeFile', { path: target, dataBase64: data });
   }
-  return { fetch: fetchFile, http, attachmentRequest, close() { for (const controller of controllers) controller.abort(); uploads.clear(); attachmentDirectories.clear(); } };
+  async function rpc(method: string, params: ObjectValue, hostId: string, codexHome?: string): Promise<unknown> {
+    host(hostId);
+    const target = path(params.path, hostId);
+    if (method === 'fs/readFile') return { dataBase64: (await bytes(hostId, target, previewLimit)).toString('base64') };
+    if (method === 'fs/readDirectory') return readDirectory(hostId, target);
+    if (method === 'fs/getMetadata') {
+      const { isFile, isDirectory, isSymlink, createdAtMs, modifiedAtMs } = await daemonMetadata(hostId, target);
+      return { isFile, isDirectory, isSymlink, createdAtMs, modifiedAtMs };
+    }
+    if (!codexHome) throw new Error('附件主机尚未连接');
+    return attachmentRequest(method, params, hostId, codexHome);
+  }
+  return { fetch: fetchFile, http, rpc, attachmentRequest, close() { for (const controller of controllers) controller.abort(); uploads.clear(); attachmentDirectories.clear(); creatingAttachments.clear(); } };
 }

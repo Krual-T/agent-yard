@@ -9,7 +9,7 @@ export interface HostMessage extends ObjectValue {
   url?: string;
   params?: ObjectValue;
   request?: RpcRequest;
-  response?: RpcReply;
+  response?: RpcReply & { method?: string }; // Worker replies also match the method.
 }
 export function record(value: unknown): ObjectValue {
   return value != null && typeof value === 'object' && !Array.isArray(value) ? value as ObjectValue : {};

@@ -23,18 +23,26 @@ function decodeBase64(value: string) { return Uint8Array.from(atob(value), char 
 function name(path: string) { return path.split(/[\\/]/).filter(Boolean).at(-1) || 'download'; }
 
 export class BrowserFiles {
-  constructor(private readonly request: RequestHost) {}
+  private readonly request: RequestHost;
+  constructor(request: RequestHost) { this.request = request; }
   read(value: WorkspaceRead) { return this.request('workspace-files', { operation: 'read', ...value }); }
   getMetadata(value: WorkspacePath) { return this.request('workspace-files', { operation: 'getMetadata', ...value }); }
   async saveCopy(value: WorkspacePath | { bytes: Uint8Array; fileName: string }) {
     if ('bytes' in value) downloadBytes(value.bytes, value.fileName);
-    else this.downloadCopy(value);
+    else await this.downloadCopy(value);
     return { path: 'fileName' in value && value.fileName || 'path' in value && name(value.path) || 'download' };
   }
-  downloadCopy(value: WorkspacePath) {
+  async downloadCopy(value: WorkspacePath) {
     const filename = value.fileName || name(value.path);
     const query = new URLSearchParams({ hostId: value.hostId, path: value.path, name: filename });
-    download('/api/files/download?' + query, filename);
+    const response = await fetch('/api/files/download?' + query);
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({}));
+      throw new Error(record(failure).error as string || '文件下载失败');
+    }
+    const url = URL.createObjectURL(await response.blob());
+    download(url, filename);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
   getDownloadsFolderIcon() { return null; }
   // Unsupported local previews use the original openIn service. In a browser,
@@ -45,7 +53,7 @@ export class BrowserFiles {
     const source = { hostId: value.hostId ?? 'local', path };
     try {
       if (record(await this.getMetadata(source)).kind !== 'file') return { success: false };
-      this.downloadCopy(source);
+      await this.downloadCopy(source);
       return { success: true };
     } catch { return { success: false }; }
   }
@@ -65,7 +73,7 @@ export class BrowserFiles {
   private async saveFile(value: ObjectValue) {
     const filename = typeof value.suggestedFilename === 'string' ? name(value.suggestedFilename) : name(String(value.sourcePath || 'download'));
     if (value.kind === 'contents' && typeof value.contentsBase64 === 'string') downloadBytes(decodeBase64(value.contentsBase64), filename);
-    else if (typeof value.sourcePath === 'string') this.downloadCopy({ hostId: typeof value.hostId === 'string' ? value.hostId : 'local', path: value.sourcePath, fileName: filename });
+    else if (typeof value.sourcePath === 'string') await this.downloadCopy({ hostId: typeof value.hostId === 'string' ? value.hostId : 'local', path: value.sourcePath, fileName: filename });
     else throw new Error('下载缺少文件内容或路径');
     return { path: filename };
   }

@@ -4,7 +4,7 @@
 
 原安装包没有 TS/TSX 源码或 source map。复制的是完整 JS、CSS、字体及资源；自有 TypeScript 已接管启动入口、宿主服务和配置缓存，界面组件继续复用原版 React。源码在 `src/native/`。旧手写界面及其专用后端、测试和构建入口已移除，历史可从 Git 恢复。
 
-六项新增生产源码均为 TS/TSX；运行链仍保留四个前批 `.mjs` 模块，完整源码迁移尚未完成。官方复用审查发现终端、部分文件后端可进一步使用 daemon 接口，宠物尚未接入完整 Mini，持久侧聊属于扩展行为。具体位置、实测依据与修正建议见[审查记录](docs/official-reuse-review.md)。
+自有生产模块和验收脚本均为 TypeScript，`lib`、`src`、`scripts` 与 TypeScript 测试纳入严格检查，`allowJs:false`。原版 React 编译资源作为固定依赖保留。迁移范围及验证见[TypeScript 记录](docs/typescript-migration.md)，其余官方能力复用整改见[交付记录](docs/official-repair-delivery.md)。
 
 ## 启动
 
@@ -42,7 +42,7 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 - `src/native/hosts.ts`、`ssh.ts`：只读导入 App 登记的 SSH 主机及项目，通过远端 `codex app-server proxy` 接入该主机的共享 daemon。
 - `src/native/queued-send-locks.ts`：原版队列发送协调，防止多个网页重复提交同一条待发消息。
 - `src/native/protocol.ts`：协议类型、配置过滤及原版增量记录的合并规则。
-- `lib/codex.mjs`、`lib/app-tools.mjs`、`lib/host-tools.mjs`：保留已有连接和官方工具能力；权限模块是连接层依赖。
+- `lib/codex.ts`、`lib/app-tools.ts`、`lib/host-tools.ts`：现有 daemon 连接和官方工具适配；`permissions.ts` 处理权限目录，`codex-protocol.ts` 声明宿主消费的协议字段。
 
 每个浏览器对每个执行主机拥有独立客户端，连接该主机上的同一个 daemon，恢复其已有会话运行实例。网页退出只关闭自己的连接，daemon 和桌面 App 继续运行。官方 App Tools 沿用数据目录中的私有 `app-tools.sock`，相同目录重启后已存在的适配器可重新连接；仅本地新建或未加载会话合入此配置，已加载会话保留原工具，SSH 会话使用远端原有工具。配置读取和鉴权响应过滤凭据。数据目录权限为0700，Unix socket完整路径需在107字节内，隔离工作树请通过 `AGENTS_DATA_DIR` 指定短路径。
 
@@ -87,16 +87,17 @@ Codex连接在协议握手完成后就绪，模型、账号及默认配置由原
 | 功能 | 当前可用范围 |
 | --- | --- |
 | 图标与动效 | 复用原版240px图标，提供 favicon、主屏幕图标与 manifest；运行圈持续旋转、进入 Logo 呼吸，尊重系统和应用的减少动态效果设置 |
-| 终端 | “新建标签页”右键菜单 → 终端，或 Ctrl+反引号；本机及已登记 SSH 项目，真实 PTY、cwd、Ctrl+C、调整大小与关闭；刷新或断线结束本页终端，输入不重发 |
+| 终端 | “新建标签页”右键菜单 → 终端，或 Ctrl+反引号；复用各主机 daemon 的官方 process 接口与原版 React 终端，三台主机的 cwd、输入输出、Ctrl+C、缩放和页面退出回收通过；daemon 传输突然中断时后台作业可能继续，输入不重发；[终端验证](docs/terminal-daemon-validation.md) |
 | 文件 | 同一菜单 → 文件；本机与已登记 Linux SSH 主机的目录、文本/图片预览、下载及附件选择；预览/单文件上传10MiB、下载64MiB，目录不打包下载 |
-| 侧边聊天 | 聊天操作 → 新建侧边聊天，或 Ctrl+Alt+S；右侧可独立发送、停止、等待回答，草稿、阅读位置和刷新恢复独立；[详细验证](docs/side-chat-validation.md) |
+| 侧边聊天 | 聊天操作 → 新建侧边聊天，或 Ctrl+Alt+S；复用官方临时 fork，主侧独立发送、停止和输入草稿；关闭、确认和刷新遵循原版生命周期，刷新后不恢复临时标签；[详细验证](docs/side-chat-validation.md) |
 | 宠物 | 个人资料菜单 → 显示虚拟宠物，或设置 → Mini 与虚拟宠物；页内显示、拖动、挥手/跳跃、关闭及偏好保存；官方Mini的任务状态、等待请求和快速对话尚未接入 |
 | 浏览器 | 普通链接在访问工作台的客户端打开；已有 Chrome 的标签、会话、截图和元素输入通过独立 React PoC 验证；个人 Chrome 连接及原版右侧浏览器面板尚未接通，见[方案与验证](docs/browser-reuse.md) |
+| 图片粘贴 | 原版编辑器接收 Ctrl+V，AppHost 暂存服务复用已有上传入口；本机与 fayu 的真实粘贴、识图、刷新历史通过，上传失败保留官方提示与 data URL 回退；[附件验证](docs/clipboard-validation.md) |
 
 减少动态效果设置位于“设置 → 外观 → 高级”。正式实例原值为“开启”，本轮按用户动效要求改为“跟随系统”；系统要求减少动态效果时继续静止显示。
 
 2026-10-26 23:29，正式8765从 `main=2e85ee42` 构建并更新，包含六项成果和外部主文档导航403修复。build、typecheck与91项自动检查通过；正式HTTP/HTTPS的图标、Logo和运行圈跨帧动效，以及本机终端cwd、文件树和README预览复验通过，页面异常为空。真实客户端Chrome也已恢复进入工作台。部署及证据见[PARITY交付记录](PARITY.md#2026-10-26-六项修复合入与部署)。
 
-运行中队列、完整图片消息链路、完整审批流程，以及 iPhone Safari/主屏幕真机继续按 PARITY 验收。侧边聊天已覆盖真实等待输入与仅中断侧聊，SSH 双聊尚未做真实浏览器验收。`GET /api/status` 提供连接、固定界面版本及本次运行遇到的未接入接口。`rendererVersion` 表示固定原版资源版本，部署自有代码后仍为 `26.1013.40934`，需同时核对来源提交、进程和实际功能。控制台仍可能出现原版外部服务和遥测不可用的告警。
+运行中队列、模型输出图片、完整审批流程，以及 iPhone Safari/主屏幕真机继续按 PARITY 验收。侧边聊天已覆盖真实等待输入与仅中断侧聊，SSH 双聊尚未做真实浏览器验收。`GET /api/status` 提供连接、固定界面版本及本次运行遇到的未接入接口。`rendererVersion` 表示固定原版资源版本，部署自有代码后仍为 `26.1013.40934`，需同时核对来源提交、进程和实际功能。控制台仍可能出现原版外部服务和遥测不可用的告警。
 
 更新正式网页前，按 LifeKernel 开发协作规则核对占用，使用 `.local/restart.lock` 串行操作。只更新网页进程，保留 daemon、桌面 App 和用户数据。

@@ -7,6 +7,7 @@ export type ChromeConnection = { autoConnect: true; windowsSsh?: { host: string;
 export interface ToolResult {
   isError?: boolean;
   content: { type: string; text?: string; data?: string; mimeType?: string }[];
+  structuredContent?: { pages?: { id: number; url: string; title?: string; selected: boolean }[] };
 }
 export interface BrowserTools { callTool(name: string, args?: Record<string, unknown>): Promise<ToolResult> }
 export interface BrowserView { text: string; pageId?: number; image?: string; capturedAt?: string }
@@ -22,7 +23,7 @@ export function connectionArgs(connection: ChromeConnection): string[] {
 }
 
 export function chromeCommand(connection: ChromeConnection) {
-  const args = [...connectionArgs(connection), '--no-usage-statistics', '--no-performance-crux'];
+  const args = [...connectionArgs(connection), '--experimental-vision', '--experimental-structured-content', '--no-usage-statistics', '--no-performance-crux'];
   const remote = 'autoConnect' in connection ? connection.windowsSsh : undefined;
   if (remote) {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/.test(remote.host) || !/^[a-zA-Z]:[\\/]/.test(remote.mcpEntry) || /[\0\r\n]/.test(remote.mcpEntry)) {
@@ -93,7 +94,7 @@ export async function connectChrome(connection: ChromeConnection, timeoutMs = 60
     clearTimeout(timer); clearTimeout(hardStop); lines.close();
   }
   try {
-    await request('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'agents-browser-reuse-poc', version: '0.1.0' } });
+    await request('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'agents-workbench-chrome', version: '0.2.0' } });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   } catch (error) { await close(); throw error; }
   return {

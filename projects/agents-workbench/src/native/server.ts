@@ -25,15 +25,18 @@ import type { HostCatalog } from './hosts.ts';
 import { createSshProxyStream } from './ssh.ts';
 import type { HostPaths } from './ssh.ts';
 import { createQueuedSendLocks } from './queued-send-locks.ts';
-import { createFiles, fileEndpoints } from './files.ts';
+import { createFiles, fileEndpoints, fileMethods } from './files.ts';
 import type { RemoteFileCommand } from './files.ts';
 import { createPetOverlay } from './pet-overlay.ts';
 import { createPetAssets } from './pet-assets.ts';
 import { withVisualFeedback, webManifest } from './visual-feedback.ts';
 import { TerminalHost } from './terminal.ts';
 import type { TerminalOperation } from './terminal-protocol.ts';
+import { ChromePanelHost, chromeConnectionFromEnv } from '../browser-reuse/panel-host.ts';
+import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
+import type { ChromeRequest } from '../browser-reuse/protocol.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -57,6 +60,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
   const renderer = options.renderer || rendererRoot;
   const publicOrigin = options.publicOrigin ?? process.env.AGENTS_PUBLIC_ORIGIN ?? '';
+  const chromeConnection = options.chromeConnection ?? chromeConnectionFromEnv();
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT');
   if (publicOrigin) {
     const url = new URL(publicOrigin);
@@ -87,8 +91,20 @@ export async function createNativeWorkbench(options: Options = {}) {
   const globals = record(state.globals), settings = record(state.settings);
   const catalog = options.hostCatalog ?? await loadHostCatalog(codexHome);
   const sshHosts = new Map(catalog.hosts.map(host => [host.hostId, host]));
-  const files = createFiles({ dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand });
   const hostPaths = new Map<string, HostPaths>([['local', { homeDirectory: homedir(), codexHome }]]);
+  const fileConnections = new Map<string, CodexConnection>();
+  const files = createFiles({ dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand,
+    async request(hostId, method, params, mutating = false) {
+      validHost(hostId);
+      let connection = hostId === 'local' ? control : fileConnections.get(hostId);
+      if (!connection) {
+        connection = new CodexConnection('', { createConnection: () => (options.sshStream ?? createSshProxyStream)(sshHosts.get(hostId)!, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000 });
+        fileConnections.set(hostId, connection);
+      }
+      await connection.connect();
+      return connection.request(method, params, { mutating });
+    },
+  });
   function validHost(hostId: string) { if (hostId !== 'local' && !sshHosts.has(hostId)) throw new Error('未登记的执行主机：' + hostId); }
   if (!globals['remote-projects']) globals['remote-projects'] = catalog.projects;
   globals['thread-project-assignments'] = { ...catalog.assignments, ...record(globals['thread-project-assignments']) };
@@ -98,6 +114,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   }]));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
   const terminals = new Map<WebSocket, TerminalHost>();
+  const browsers = new Map<WebSocket, ChromePanelHost>();
   const queuedSendLocks = createQueuedSendLocks();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
@@ -227,7 +244,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(JSON.stringify({ connected: control.connected, rendererVersion, workspace, clients: clients.size,
           executionMode: 'shared-daemon',
           hosts: [{ hostId: 'local', transport: 'websocket' }, ...catalog.hosts.map(host => ({ hostId: host.hostId, transport: 'ssh-websocket' }))],
-          pendingRequests: httpRequests.size + control.pending.size + [...clients.values()].flatMap(connections => [...connections.values()]).reduce((sum, connection) => sum + connection.pending.size, 0),
+          pendingRequests: httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),
           configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
           unsupported: [...unsupported], error: control.lastError })); return;
       }
@@ -264,7 +281,11 @@ export async function createNativeWorkbench(options: Options = {}) {
   webSockets.on('connection', client => {
     const connections = new Map<string, CodexConnection>();
     clients.set(client, connections);
-    const terminal = new TerminalHost({ workspace, hosts: sshHosts, send: event => send(client, { type: 'terminal-event', event }) });
+    const address = server.address() as import('node:net').AddressInfo;
+    const browser = new ChromePanelHost(chromeConnection, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
+    browsers.set(client, browser);
+    const terminal = new TerminalHost({ workspace, connectionFor: hostId => connectedFor(client, connections, hostId),
+      send: event => send(client, { type: 'terminal-event', event }) });
     terminals.set(client, terminal);
     client.on('message', data => {
       let message: HostMessage;
@@ -275,7 +296,16 @@ export async function createNativeWorkbench(options: Options = {}) {
           error: { code: typeof error.code === 'number' ? error.code : -32000, message: error.message, data: { uncertain: error.uncertain === true } } } });
       });
     });
-    client.on('close', () => { clients.delete(client); void terminal.dispose().finally(() => terminals.delete(client)); for (const connection of connections.values()) connection.close(); });
+    client.on('close', () => {
+      clients.delete(client);
+      void browser.close().finally(() => browsers.delete(client));
+      // Hang up page-owned shells before closing their daemon connection, so
+      // an interactive shell can notify its background jobs before exiting.
+      void terminal.dispose().catch(() => {}).finally(() => {
+        terminals.delete(client);
+        for (const connection of connections.values()) connection.close();
+      });
+    });
     client.on('error', () => { client.terminate(); });
   });
 
@@ -351,14 +381,14 @@ export async function createNativeWorkbench(options: Options = {}) {
       return;
     }
     if ((message.type === 'mcp-request' || message.type === 'thread-prewarm-start') && message.request) {
-      const connection = await connectedFor(client, connections, hostId);
       const { method, id } = message.request;
       const params = { ...message.request.params };
-      if (method === 'fs/createDirectory' || method === 'fs/writeFile') {
-        const result = await files.attachmentRequest(method, params, hostId, hostPaths.get(hostId)!.codexHome,
-          (method, params) => connection.request(method, params, { mutating: true }));
+      if (fileMethods.has(method)) {
+        if (method === 'fs/createDirectory' || method === 'fs/writeFile') await connectedFor(client, connections, hostId);
+        const result = await files.rpc(method, params, hostId, hostPaths.get(hostId)?.codexHome);
         send(client, { type: 'mcp-response', hostId, message: { id, result } }); return;
       }
+      const connection = await connectedFor(client, connections, hostId);
       if (!readMethods.has(method) && !writeMethods.has(method)) { unsupported.add(method); throw new Error('Web 宿主尚未接入：' + method); }
       if (method === 'thread/delete') {
         if (!createdThreads.has(hostId + ':' + String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
@@ -376,6 +406,12 @@ export async function createNativeWorkbench(options: Options = {}) {
       if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
       if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
       if (method === 'config/read') result = publicConfig(result);
+      // The renderer's browser.in-app capability reads experimentalFeature/list.
+      // Only advertise this Web host's manual Chrome transport when configured.
+      if (method === 'experimentalFeature/list' && chromeConnection) {
+        const features = Array.isArray(record(result).data) ? record(result).data as ObjectValue[] : [];
+        result = { ...record(result), data: features.map(feature => feature.name === 'in_app_browser' ? { ...feature, enabled: true } : feature) };
+      }
       if (method === 'getAuthStatus') result = { ...record(result), authToken: null };
       send(client, { type: 'mcp-response', hostId, message: { id, result } });
       return;
@@ -387,6 +423,17 @@ export async function createNativeWorkbench(options: Options = {}) {
       send(client, { type: 'fetch-response', requestId: message.requestId, responseType: 'success', status: 200, headers: {}, body });
       return;
     }
+    if (message.type === 'worker-request' && message.request) {
+      // The official text preview checks Git for deleted content after an fs
+      // error. Every unsupported worker lookup must settle in the same envelope.
+      const method = String(message.workerId) + '/' + message.request.method;
+      unsupported.add(method);
+      send(client, { type: 'worker-response', workerId: message.workerId, response: {
+        id: message.request.id, method: message.request.method,
+        result: { type: 'error', error: { message: method === 'git/stable-metadata' ? 'Web 宿主尚未接入 Git 仓库比较' : 'Web 宿主尚未接入：' + method } },
+      } });
+      return;
+    }
     // Window controls and telemetry have no browser-side action.
     if (message.type === 'open-url' && typeof message.url === 'string') send(client, { type: 'open-url', url: message.url });
   }
@@ -396,6 +443,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     validHost(hostId);
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     switch (endpoint) {
+      case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
       case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };
       case 'set-remote-connection-auto-connect': {
         if (!sshHosts.has(hostId) || typeof params.autoConnect !== 'boolean') throw new Error('需要 SSH 主机和连接状态');
@@ -406,11 +454,13 @@ export async function createNativeWorkbench(options: Options = {}) {
         broadcast({ type: 'shared-object-updated', key: 'remote_ssh_connections', value: remoteProfiles() });
         if (params.autoConnect) await connectedFor(client, connections, hostId);
         else {
-          await terminals.get(client)?.closeHost(hostId);
           const connection = connections.get(hostId);
-          connections.delete(hostId);
-          connection?.close();
-          send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
+          try { await terminals.get(client)?.closeHost(hostId); }
+          finally {
+            connections.delete(hostId);
+            connection?.close();
+            send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
+          }
         }
         return { remoteConnections: remoteProfiles(), state: params.autoConnect ? 'connected' : 'disconnected', error: null };
       }
@@ -459,15 +509,6 @@ export async function createNativeWorkbench(options: Options = {}) {
         const cwd = await mkdtemp(join(workspaceRoot, 'chat-'));
         return { cwd, outputDirectory: cwd, workspaceRoot };
       }
-      case 'ensure-directory': {
-        if (typeof params.path !== 'string' || !params.path.startsWith('/')) throw new Error('需要绝对目录');
-        if (hostId === 'local') await mkdir(params.path, { recursive: true });
-        else {
-          const connection = await connectedFor(client, connections, hostId);
-          await connection.request('fs/createDirectory', { path: params.path, recursive: true }, { mutating: true });
-        }
-        return { success: true };
-      }
       case 'workspace-root-options': {
         const roots = hostId === 'local' ? projects.map(project => project.path)
           : catalog.projects.filter(project => project.hostId === hostId).map(project => project.remotePath);
@@ -491,7 +532,9 @@ export async function createNativeWorkbench(options: Options = {}) {
     async close() {
       clearInterval(reconnectControl);
       files.close();
+      await Promise.all([...browsers.values()].map(browser => browser.close()));
       await Promise.all([...terminals.values()].map(terminal => terminal.dispose()));
+      for (const connection of fileConnections.values()) connection.close();
       for (const controller of httpRequests) controller.abort();
       for (const [client, connections] of clients) { client.terminate(); for (const connection of connections.values()) connection.close(); }
       control.close(); webSockets.close();
