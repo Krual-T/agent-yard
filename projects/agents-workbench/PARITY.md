@@ -125,11 +125,14 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 本轮没有定位完此前代理链路偶发 `ECONNRESET` 的具体网络跳点。有效缓存启动已消除每次刷新等待该请求的依赖；首次访问和身份变化仍需要正常网络。
 
+当前真实daemon的 `getAuthStatus` 返回 `authMethod:null`，`account/read` 无账号且 `requiresOpenaiAuth:false`；原版Statsig因此使用匿名身份，仍能取得上述926个功能开关。SDK对需要用户ID的配置读取会产生告警。本轮保留当前身份，没有构造用户ID或账号，也没有向浏览器传递凭据。
+
 ### 已接管的启动职责
 
 - `statsig-startup.ts` 使用SDK的 `dataAdapter.getDataSync(user)` 校验缓存，并核对完整用户hash，覆盖账号和plan等目标属性。缓存有效时调用 `initializeSync` 同步就绪，再调用 `refreshValuesAsync` 真实更新并应用结果；失败保留有效配置并记录SDK错误。无缓存、缓存无效、身份变化及禁用存储时保留原版网络初始化。当前SDK没有TTL过期规则，本轮未额外引入TTL。
 - `CodexConnection.open()` 原来在协议握手后继续等待模型、账号、配置要求和默认值，原版页面的鉴权及配置请求也会一起等待。本轮曾捕获这些请求同时等待约4秒；现改为协议握手完成即就绪，原版界面自行查询数据。实际消费者不依赖这批预加载结果，标题helper同样不需要模型列表。
 - HTML预加载 `app-initial`、RPC、`app-primary`、中文资源和首屏样式。路径集中在 `renderer-assets.ts`，所有导入继续使用同一份原版React及模块状态。固定原版资源保持原样。
+- `browser-host.ts` 在序列化之前结束当前Web宿主未消费的 `shared-object-set` 和 `codex-runtimes-config-changed` 通知，省去每次启动约5.4MB的配置副本传输。功能配置仍由原版SDK在浏览器读取、缓存和更新。
 
 ### 正式入口计时
 
@@ -146,6 +149,8 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 最新HTTP三次刷新配置缓存约在1.10/1.14/1.16秒就绪，缓存初始化本身约101–102毫秒。随后仍存在原版provider、主界面和输入区的执行及React挂载工作。另一次隔离CPU采样中，刷新配置1.14秒就绪、输入框3.50秒出现；首屏前仍有约0.65秒和0.70秒的主线程长任务。首次进入仍有约2秒的原版同步初始化长任务。下一步需要减少这些具体模块在首屏的执行与挂载，缓存及资源压缩已不足以完成2秒目标。
 
+进一步核对发现，原版通过 `shared-object-set` 发送的配置副本为5,438,753字符，`codex-runtimes-config-changed` 为112,538字符，当前服务器没有消费这两类消息。隔离浏览器对照中，原流程三次刷新界面为3.49/3.19/3.40秒，跳过两类同步为3.03/3.25/2.95秒；改入TypeScript宿主后另测为3.73/3.17/3.37秒，中文输入检查为5.85/4.41/4.29秒。该改动未显示稳定的端到端耗时收益，2秒目标仍未达到。改入后启动出站帧最大约7.9KB，真实配置、中文输入及刷新恢复均通过，页面异常为空。对照未启用请求拦截或CPU采样。
+
 ### 验证与来源
 
 49项自动检查、严格类型检查和构建通过，独立审阅未发现可落实的回归。新增检查覆盖：配置更新挂起时缓存先就绪、新配置实际应用、账号与plan变化、禁用存储、无效缓存、更新失败和协议握手不等待模型查询。真实浏览器另验证：挂住配置更新请求时仍能输入，926个功能开关保持可用；释放后收到更新事件。隔离实例项目对话 `01a17725-c0f1-7f71-8396-5042fcbde9b7` 仅提交一次首条消息，模型回复 `PROJECT_CHAT_OK`，归属持久化与刷新恢复通过。
@@ -154,7 +159,7 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 源码提交 `456a016c`、`05a8ef11`，经 `1dc4515a` 普通合入本地main，未推送。正式更新沿用固定私有数据目录与工具socket，daemon、桌面App和工具宿主保持运行，8766继续关闭。
 
-证据保存在主工作区忽略目录 `tmp/agents-startup/`：`under-2s-commit-http.json` 与截图为最新HTTP计时，`under-2s-formal-proxy-{http,https}.json` 为前组计时，`formal-cache-miss-{cold,warm}.json` 保存缺少代理时的失败，`cache-behavior.json` 为配置挂起验证，`cpu-current-{cold,warm}.json` 为隔离CPU采样，`under-2s-history.json` 与截图保存正式历史和布局复测。固定SDK接口结论来自现有字节的定点核对；整份app-initial的REA分析未成功完成，本轮不扩大前批REA Evidence的覆盖范围。
+证据保存在主工作区忽略目录 `tmp/agents-startup/`：`under-2s-commit-http.json` 与截图为正式HTTP计时，`under-2s-formal-proxy-{http,https}.json` 为前组计时，`formal-cache-miss-{cold,warm}.json` 保存缺少代理时的失败，`cache-behavior.json` 为配置挂起验证，`cpu-current-{cold,warm}.json` 为隔离CPU采样，`under-2s-history.json` 与截图保存正式历史和布局复测。`probe-host-traffic.json` 为未消费配置同步的隔离对照，`under-2s-unused-sync.json` 与截图保存改入宿主后的验证。固定SDK接口结论来自现有字节的定点核对；整份app-initial的REA分析未成功完成，本轮不扩大前批REA Evidence的覆盖范围。
 
 ## 接下来的顺序
 
