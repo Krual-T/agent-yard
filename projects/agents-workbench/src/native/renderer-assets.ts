@@ -1,6 +1,7 @@
 // Fixed renderer version boundary. Preloads and imports must use the same URL
 // so the original application keeps one React runtime and shared module state.
 export const rendererAssets = {
+  brandIcon: '/assets/desktop-app-icon-dc43ed691390.png',
   client: '/assets/index.client-17f4cd7252fb.js',
   shared: '/assets/app-shared-61271c39e3c5.js',
   rpc: '/assets/rpc-e690e45d1264.js',
