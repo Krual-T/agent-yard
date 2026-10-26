@@ -5,6 +5,9 @@ description: 共享daemon基础上启动六个独立worktree对话，分别处�
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-motivation-review-20261026
+    resource: ../logs/days/2026/10/2026-10-21/reflection.md
+    author: human:tang-shaokun
   - id: owner-idea-and-scope
     resource: conversation://codex/01a16172-42b5-7640-b643-e34ac114ad54
     author: human:tang-shaokun
@@ -59,7 +62,7 @@ sources:
 | 2026-10-26 方案重评 | 询问旧版是否绕路、是否有更好办法，以及接管 `clientCoordination` 的含义；明确是否需要排他不构成方案约束。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 共享会话 | 批准 `App、网页 → 同一个 Codex daemon → 同一个会话运行实例`，并补充需要考虑 SSH 项目。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 
-“减少切换、集中处理澄清与验收”是 Jarvis 根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多 worker、生产者消费者队列和集中 dashboard 保留为后续构想，部署人数与机器范围尚未确定。
+2026-10-26回看21日时，本人把开发AgentWorkbench与自己的使用困难直接联系起来：多个Agent之间切换麻烦，难以迅速辨认各任务的用途与进度、想起上下文。本人原话与回述日期统一保存在[21日复盘补充](../logs/days/2026/10/2026-10-21/reflection.md)，最初形成开发想法的具体日期尚未单独确认。“集中处理澄清与验收”仍是Jarvis根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多worker、生产者消费者队列和集中dashboard保留为后续构想，部署人数与机器范围尚未确定。
 
 ## 当前成果：原版界面与 TypeScript 宿主
 
