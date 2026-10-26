@@ -88,13 +88,16 @@ async function send(message: HostMessage) {
   socket.send(JSON.stringify(message));
 }
 
-function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) {
+function requestHost(endpoint: string, params: unknown) {
   const requestId = crypto.randomUUID();
   return new Promise<unknown>((resolve, reject) => {
     hostRequests.set(requestId, { resolve, reject });
-    void send({ type: 'fetch', requestId, url: 'vscode://codex/thread-projects', body: JSON.stringify({ operation, value }) })
+    void send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(params) })
       .catch(error => { hostRequests.delete(requestId); pending.delete('fetch:' + requestId); reject(error); });
   });
+}
+function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) {
+  return requestHost('thread-projects', { operation, value });
 }
 
 Object.assign(window, {
@@ -146,8 +149,12 @@ window.addEventListener('message', async event => {
     fetch(id: string, request: HttpRequest) { return this.transport.fetch(id, request); }
     cancel(id: string) { this.transport.cancel(id); }
   }
+  class CustomAvatars extends original.Eot {
+    load() { return requestHost('custom-avatars', {}); }
+    loadAvatar(avatarId: string) { return requestHost('custom-avatars', { avatarId }); }
+  }
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

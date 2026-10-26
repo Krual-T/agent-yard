@@ -5,19 +5,22 @@ import type { StatsigStorageProvider } from './statsig-storage.ts';
 import { installStatsigStartup } from './statsig-startup.ts';
 import type { StatsigStartupConstructor, StatsigStartupCore, StatsigConfigurationSnapshot } from './statsig-startup.ts';
 import { rendererAssets as assets } from './renderer-assets.ts';
+import { mountBrowserPet } from './browser-pet.ts';
+import type { PetRenderer } from './browser-pet.ts';
+import type { HostMessage } from './protocol.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
 interface RendererRuntime {
   fPt(): void; // Shared runtime initialization.
   uPt(): void; // Renderer environment initialization.
-  gzt(): void; // React DOM module initialization.
+  gzt(): typeof import('react'); // The shipped React runtime.
   hMt(): { createRoot(container: Element): Root };
   vMt(): void; // State runtime initialization.
   yPt(): void; // Renderer services initialization.
   lPt<T>(load: () => Promise<T>, dependencies: string[], from: string): Promise<T>;
 }
-interface RendererApplication {
+interface RendererApplication extends PetRenderer {
   jPr(): StatsigStartupCore & { Storage: { _setProvider(provider: StatsigStorageProvider): void } };
   rDr(): { StatsigClient: StatsigStartupConstructor };
   Ag(): void; // Registers routes, lifecycle, theme and startup measurements.
@@ -52,7 +55,10 @@ runtime.yPt();
 runtime.vMt();
 const container = document.getElementById('root');
 if (!container) throw new Error('Root container not found');
-const rendererWindow = window as Window & { __codexRoot?: Root };
+const rendererWindow = window as Window & { __codexRoot?: Root; electronBridge?: { sendMessageFromView(message: HostMessage): Promise<void> } };
 const root = rendererWindow.__codexRoot ??= react.createRoot(container);
 root.render(await application.jg());
+const bridge = rendererWindow.electronBridge;
+if (!bridge) throw new Error('Browser host bridge not found');
+mountBrowserPet(runtime.gzt(), react, application, message => bridge.sendMessageFromView(message));
 performance.mark('workbench-render-requested');
