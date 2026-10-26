@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, stat, chmod } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
@@ -24,6 +26,14 @@ const mime: Record<string, string> = {
   '.webp': 'image/webp', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff',
   '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg',
 };
+const compress = promisify(gzip);
+function acceptsGzip(value = '') {
+  return value.split(',').some(encoding => {
+    const [name, ...parameters] = encoding.trim().split(';');
+    const quality = parameters.find(parameter => parameter.trim().startsWith('q='));
+    return name === 'gzip' && (quality === undefined || Number(quality.trim().slice(2)) > 0);
+  });
+}
 
 export async function createNativeWorkbench(options: Options = {}) {
   const port = options.port ?? Number(process.env.PORT || 8765);
@@ -155,7 +165,17 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       const file = resolve(renderer, '.' + path);
       if (!file.startsWith(renderer + sep)) { response.writeHead(404); response.end(); return; }
-      const content = await readFile(file);
+      let content = await readFile(file);
+      if (path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path)) {
+        response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+      if (/\.(js|mjs|css|svg|json|wasm)$/.test(path)) {
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (content.length > 1024 && acceptsGzip(request.headers['accept-encoding'])) {
+          content = await compress(content, { level: 1 });
+          response.setHeader('Content-Encoding', 'gzip');
+        }
+      }
       response.writeHead(200, { 'Content-Type': mime[extname(path)] || 'application/octet-stream' });
       response.end(request.method === 'HEAD' ? undefined : content);
     } catch { response.writeHead(404); response.end(); }

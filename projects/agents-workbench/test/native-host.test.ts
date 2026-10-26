@@ -8,6 +8,7 @@ import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
+import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { createFakeCodex, fixtureThread } from './fake-codex.mjs';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch) {
@@ -128,6 +129,24 @@ test('native bridge serves unchanged assets and native routes with an injected T
   assert.equal((await fetch(h.app.url + '/original.js')).headers.get('content-type'), 'text/javascript');
 });
 
+test('hashed renderer assets are compressed and reusable while the HTML and owned entry stay fresh', async t => {
+  const h = await fixture(t);
+  await mkdir(join(h.root, 'renderer', 'assets'));
+  const source = '// ' + 'large renderer module '.repeat(400);
+  await writeFile(join(h.root, 'renderer', 'assets', 'module-0123456789ab.js'), source);
+  const asset = await fetch(h.app.url + '/assets/module-0123456789ab.js', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(asset.headers.get('content-encoding'), 'gzip');
+  assert.equal(asset.headers.get('vary'), 'Accept-Encoding');
+  assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  assert.equal(await asset.text(), source);
+  const raw = await fetch(h.app.url + '/assets/module-0123456789ab.js', { headers: { 'Accept-Encoding': 'gzip;q=0, identity' } });
+  assert.equal(raw.headers.get('content-encoding'), null);
+  assert.equal(await raw.text(), source);
+  for (const path of ['/', '/workbench-entry.js', '/native-host.js', '/api/status']) {
+    assert.equal((await fetch(h.app.url + path)).headers.get('cache-control'), 'no-store');
+  }
+});
+
 test('configuration transport preserves Statsig bytes and HTTP errors without forwarding credentials', async t => {
   const calls: { url: string; init: RequestInit }[] = [];
   const h = await fixture(t, async (input, init) => {
@@ -177,6 +196,22 @@ test('configuration network errors remain distinct from upstream HTTP responses'
   assert.equal(result.status, 502);
   assert.equal(result.headers.get('x-workbench-fetch-error'), '1');
   assert.deepEqual(await result.json(), { error: 'fetch failed (ECONNRESET)', status: 502, responseStatus: null, errorKind: 'network' });
+});
+
+test('the browser RPC preserves null-body responses even when fetch instrumentation supplies an empty stream', async t => {
+  for (const status of [204, 205, 304]) {
+    let cancelled = false;
+    const instrumented = new Response(new ReadableStream({ cancel() { cancelled = true; } }));
+    Object.defineProperty(instrumented, 'status', { value: status });
+    const mock = t.mock.method(globalThis, 'fetch', async () => instrumented);
+    const result = await new BrowserHttpFetch().fetch('cached', { url: 'https://ab.chatgpt.com/v1/initialize', method: 'POST' });
+    assert.ok('response' in result);
+    assert.equal(result.response.status, status);
+    assert.equal(result.response.body, null);
+    assert.equal(await result.response.text(), '');
+    assert.equal(cancelled, true);
+    mock.mock.restore();
+  }
 });
 
 test('closing a streaming configuration consumer cancels its upstream request', async t => {

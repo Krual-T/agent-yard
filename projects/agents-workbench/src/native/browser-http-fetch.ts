@@ -16,6 +16,13 @@ export class BrowserHttpFetch {
         finish();
         return await response.json() as HttpFailure;
       }
+      // The renderer instruments fetch and can expose an empty stream even for
+      // a null-body status. Response's constructor requires an actual null here.
+      if ([204, 205, 304].includes(response.status)) {
+        await response.body?.cancel();
+        finish();
+        return { response: new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers }) };
+      }
       if (!response.body) { finish(); return { response }; }
       const reader = response.body.getReader();
       const body = new ReadableStream<Uint8Array>({
