@@ -81,7 +81,9 @@ flock /tmp/agents-workbench-heavy.lock npm run typecheck
 flock /tmp/agents-workbench-heavy.lock npm test
 ```
 
-最终版本通过 build、typecheck 及全部 71 项测试。
+功能提交通过 build、typecheck 及全部 71 项测试；同步 main 的图标动效改动后，
+重新通过 build、typecheck 及全部 72 项测试。合并冲突仅为同一位置新增的两个
+import，保留双方功能。
 `test/native-host.test.ts` 验证真实 WebSocket 到假 daemon 的 fork/边界注入，
 以及普通 fork 参数和零自动发送；`test/side-chat.test.ts` 验证恢复顺序、
 alias、现有标签激活、主路由保留、descriptor 版本检查及原版云路由回退。
@@ -110,8 +112,9 @@ browser-address-shortcut 三个小模块，并保留了少量有来源偏移的�
 `ev_2dda071e41f7264ccb3a7e63508980203871c3885b99c8f073490c208f8a446a`，
 摘要 `ev_fdf42d6d2200d4b46a673bb16c5916c9036eceb757552d39daba48b28354d5b4`。
 
-原始截图、请求日志和 REA JSON 保存在 `/tmp/aw-sc`，浏览器 storageState 含本机
-历史元数据，仅留在忽略数据中。`behavior-v1.json` 和 `turn-states.json` 记录并行、
+原始截图、请求日志和 REA JSON 在验收期间保存在 `/tmp/aw-sc`，浏览器 storageState
+含本机历史元数据，仅用于隔离验收；这些临时数据随合入后的任务清理回收，
+不属于仓库交付文件。`behavior-v1.json` 和 `turn-states.json` 记录并行、
 等待输入及中断；`behavior-v2.json` 和 `reading-refresh-v2.png` 记录位置恢复。
 `behavior-final.json` 和 `final.png` 记录最终发送、运行中关闭重开和刷新后的回读；
 该轮侧聊 ID 为 `01a17877-dc8f-7fb1-b8e6-e476ba975472`。
@@ -119,4 +122,5 @@ browser-address-shortcut 三个小模块，并保留了少量有来源偏移的�
 适配依赖固定 renderer 的导出接口，升级安装包后需重新核验。新 fork 的原版
 renderer 内部仍将其标为临时侧聊，daemon 保存为持久会话；本次对所需关闭、
 恢复和输入行为逐项验收。SSH 只有项目既有协议 fixture 覆盖，没有执行真实 SSH
-双聊浏览器验收。正式 `8765`、共享文档和 main 集成由协调对话处理。
+双聊浏览器验收。根据用户后续要求，本任务合入 main 并回收工作树；
+正式 `8765` 更新和共享文档仍由协调对话处理。

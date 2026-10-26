@@ -2,7 +2,7 @@
 
 本目录维护 `Shaokun.Tang-ThinkPad` 上的校园网自动登录。**2026-10-21 09:37 已按本人授权安装并启用，代码版本为 `0ac7b00`。** 本人确认主要症状为“使用中突然没网，Wi-Fi 仍连着”。账号、密码、运营商和目标 SSID 继续从本机 `/etc/hhu-login/config.sh` 读取；此配置不进入 Git。
 
-**2026-10-26 已准备本机旧会话恢复候选，尚未安装。** 下方仓库行为包含这一候选；当前系统仍运行原版本。启用候选需要本人确认持久化更新，并在本机完成管理员认证。
+**2026-10-26 已按本人授权安装并启用本机旧会话恢复，实现提交为 `0dc68275`。** 五个安装文件与仓库实现逐字节一致，timer 已启用；只读检查确认当前校园认证有效，受限会话状态文件已生成。真实终端超限后的回收效果待自然故障验收。
 
 ## 已确认的问题
 
@@ -30,7 +30,7 @@
 
 事件语义依据 [NetworkManager dispatcher](https://networkmanager.dev/docs/api/latest/NetworkManager-dispatcher.html)；定时与睡眠语义依据 [systemd.timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)，已核对本机随包手册。
 
-## 本机旧会话恢复候选
+## 本机旧会话恢复
 
 校方[常见问题](https://hhic.hhu.edu.cn/cjwt/list.htm)将 `limit_users_Err` 解释为认证终端超限，并提供自助服务下线终端的处理办法。2026-10-26 实读校园门户的 `AuthInterFace.js`，确认 `getOnlineUserInfo` 和 `logout` 均接受单个 `userIndex`。候选复用这组接口；账号密码继续用于现有登录请求，下线请求只携带经过核对的旧会话标识。
 
@@ -53,7 +53,9 @@ sudo bash scripts/hhu-login/hhu-login.sh --check
 
 10 项隔离测试通过，覆盖在线不重复认证、非目标网络、短暂失败后恢复、连续失败的次数上限、真实成功状态确认、切网竞态、拒绝后的冷却、并发锁与 dispatcher 事件。安装后只读检查已在当前校园 Wi-Fi 上确认门户处于已认证状态；`--check` 不提交认证、不改运行状态，需认证时退出码为 10。系统配置权限已收紧，该命令需 root 读取配置。
 
-2026-10-26 候选的 18 项隔离测试通过，新增覆盖终端超限后回收单个本机会话并重新登录、账号或 MAC 或会话不符时停止、缺少旧会话、下线响应丢失后的冷却、只读检查保持状态目录不变，以及查询期间切网。Shell 语法检查通过；使用候选客户端对真实 `getOnlineUserInfo` 的只读查询成功，返回的 MAC 与本机一致。`systemd-analyze verify` 在普通用户下因 `/etc/hhu-login/` 的权限返回 `Permission denied`，需在获准安装时以管理员身份完成。
+2026-10-26 的 18 项隔离测试通过，新增覆盖终端超限后回收单个本机会话并重新登录、账号或 MAC 或会话不符时停止、缺少旧会话、下线响应丢失后的冷却、只读检查保持状态目录不变，以及查询期间切网。Shell 语法检查通过；使用客户端对真实 `getOnlineUserInfo` 的只读查询成功，返回的 MAC 与本机一致。安装器已以管理员身份完成 `systemd-analyze verify`。
+
+当日安装后核对五个文件与仓库逐字节一致；timer 为 enabled、active/waiting，oneshot service 上次结果为 success、退出码为 0，结束后 inactive/dead 属于正常状态。`--check` 返回 0，确认门户已认证。`/var/lib/hhu-login/` 为 root 专属 `0700`，生成的 `session.json` 为 root 专属 `0600`；现有凭据配置仍为 `0600`。没有主动断网或提交真实下线请求。
 
 安装后四个文件与仓库实现逐字节一致；service 运行成功，timer 已启用，日志确认 09:37:05、09:37:35、09:38:06、09:38:37 自动检查，间隔 30—31 秒。09:38:44 向已安装 dispatcher 传入模拟 `LIMITED` 事件，service 随即成功运行，之后 timer 于 09:39:14 继续运行。NetworkManager 进程保持原 PID 1074；校园 Wi-Fi 显示 `connected:full`，直连 HTTPS 检查返回 200。
 
@@ -61,7 +63,7 @@ sudo bash scripts/hhu-login/hhu-login.sh --check
 
 ## 安装与恢复
 
-本次安装授权与管理员认证已完成。以后重新安装时，先查看活跃任务和 HHU 服务状态，确认操作不会打断正在运行的认证；使用已合入主工作区的脚本：
+2026-10-21 的初版与 2026-10-26 的旧会话恢复更新均已安装。后续再次安装前先查看活跃任务和 HHU 服务状态，确认操作不会打断正在运行的认证；使用已合入主工作区的脚本：
 
 ```bash
 sudo bash /home/Shaokun.Tang/Projects/LifeKernel/scripts/hhu-login/manage.sh install
@@ -69,9 +71,15 @@ sudo bash /home/Shaokun.Tang/Projects/LifeKernel/scripts/hhu-login/manage.sh ins
 
 安装器针对当前已核实的 timer 软链接布局：`/etc/systemd/system/hhu-login.timer` → `/etc/hhu-login/systemd/hhu-login.timer`。候选替换原有四个文件并增加 `hhu-session.py`，把登录目录、脚本和配置权限收归 root；配置为 `0600`，目录为 `0700`。安装器暂时停止 HHU timer/service，随后重载 systemd 并启用更新，不重启 NetworkManager 或断开 Wi-Fi。
 
-候选的安装器会备份原有文件，并记录新增文件在安装前是否存在。安装失败或执行备份中打印的 `restore` 命令时恢复旧文件与 timer 状态；安装前不存在的辅助脚本会被移除。凭据内容和已产生的受限会话状态保留。该升级及恢复流程尚未以管理员身份实机执行。
+安装器会备份原有文件，并记录新增文件在安装前是否存在。安装失败或执行备份中打印的 `restore` 命令时恢复旧文件与 timer 状态；安装前不存在的辅助脚本会被移除。凭据内容和已产生的受限会话状态保留。升级流程已实机执行，恢复入口未实际执行。
 
-本次原脚本、dispatcher、service、timer，以及原权限和 timer 启用状态已保存在 root 专用 `/var/backups/hhu-login.kCfYfXFU/`（`0700`）；没有复制账号密码配置的内容。恢复原文件与权限时保留当前凭据内容；若四个目标文件已被后续修改，恢复入口停止并要求核对，避免覆盖新改动。安装中途报错会尝试恢复原配置。
+2026-10-26 更新前的五个目标文件、权限及 timer 状态保存在 `/var/backups/hhu-login.fl4jYmAr/`（root 专属 `0700`），其中标记 `hhu-session.py` 在安装前不存在。回到 2026-10-21 版本使用：
+
+```bash
+sudo bash /var/backups/hhu-login.fl4jYmAr/manage.sh restore /var/backups/hhu-login.fl4jYmAr
+```
+
+2026-10-21 初版安装前的原脚本、dispatcher、service、timer，以及原权限和 timer 启用状态保存在 root 专用 `/var/backups/hhu-login.kCfYfXFU/`（`0700`）；没有复制账号密码配置的内容。该历史入口核对四个目标文件，发现后续修改时停止，避免覆盖新改动。当前更新应优先使用上方 2026-10-26 的恢复入口。
 
 ```bash
 sudo bash /var/backups/hhu-login.kCfYfXFU/manage.sh restore /var/backups/hhu-login.kCfYfXFU
