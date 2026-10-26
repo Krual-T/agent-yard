@@ -2,4 +2,4 @@
 
 ## 文档
 
-* [2026-10-21 本人复盘补充](reflection.md) - 多Agent切换时难辨任务用途与进度，以及开发AgentWorkbench的本人动机；本日尚未收尾
+* [2026-10-21 本人复盘补充](reflection.md) - 多Agent切换困难与AgentWorkbench动机，以及大纲争议中未收到具体用户反馈的本人补充；本日尚未收尾
