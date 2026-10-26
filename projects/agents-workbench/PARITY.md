@@ -65,4 +65,6 @@ Git 写入及分支/工作树管理、自动化、远程主机和多宿主管理
 
 ## 运行入口
 
-本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26已普通合入本地main并切换，正式网页为PID913142，HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766已关闭，旧网页及旧夹具均停止，daemon、桌面App与工具宿主保持运行。用户数据保留；正式入口的刷新、中文草稿和402px布局复验通过。
+本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，项目归属修复 `bc693b4f` 已通过 `b642a74f` 普通合入本地main，正式网页为PID933036，替换PID913142。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
+
+正式8765项目对话 `01a176c4-ad91-78a0-aeaf-9285d6e02059` 首条消息仅发送一次，归属持久化、模型回复 `PROJECT_CHAT_OK` 和刷新恢复均通过，页面未捕获异常。前批的中文草稿和402px布局验收继续保留。正式操作结果、截图与压缩静态证据保存在主工作区忽略目录 `tmp/agents-project-chat/`。
