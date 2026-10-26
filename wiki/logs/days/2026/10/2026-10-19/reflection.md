@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 2026-10-19 本人复盘补充
-description: 恢复19日后转向复盘方式讨论，记录反馈来源与未收尾状态
+description: 保存复盘体验反馈的入口，接续工作树话题并保留未收尾状态
 tags: [daily-review, personal-reflection]
 status: draft
 generated:
@@ -13,6 +13,10 @@ sources:
     author: human:tang-shaokun
   - id: review-experience-feedback
     resource: ../../../../../projects/lifekernel-periodic-review-v2.md
+  - id: worktree-discussion
+    resource: s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-19-dialogue-0012.md
+  - id: weekly-learning
+    resource: ../../../../../projects/darpa/learning-and-reflection.md
 ---
 
 # 2026-10-19 本人复盘补充
@@ -23,4 +27,10 @@ sources:
 
 本人随后对复盘的意义和提问方式表达不满，交流转向复盘体验。原话与助手对本轮输出的评估统一保存在[复盘体验反馈](../../../../../projects/lifekernel-periodic-review-v2.md#2026-10-26-复盘体验反馈)，不将26日的反馈当作19日当时的感受。
 
-当前暂停原选题问法，19日尚未收尾；本轮没有新增19日的具体经历、情绪或决定，不生成正式日报。
+本人随后要求“继续聊下一个topic”，据此接续19日交流，19日尚未收尾。[当前会话](conversation://codex/01a173ad-d074-7072-8f10-29e713d7d7b3)
+
+## 接续话题：并行开发中的工作树与收尾
+
+助手恢复了两段既有经历：18日回顾时本人已说随着并发增加体会到worktree的便利；19日又指出不断创建工作树有些乱，在助手提出串行、并行分两套办法后，选择统一使用工作树，用完合入并清理。[此前本人收获](../../../../../projects/darpa/learning-and-reflection.md)、[19日具体讨论与选择](s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-19-dialogue-0012.md)
+
+Jarvis本轮的理解：统一办法减少了每次选择开发方式的分支，合入和清理则给并行任务补上固定的收尾；工作树提供隔离便利，任务增加后也需要管理整合与回收。此解释属于助手判断，尚未得到本人反馈，不将其写成本人当时的动机或已验证的效率收益。
