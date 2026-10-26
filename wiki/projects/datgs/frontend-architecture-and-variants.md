@@ -55,6 +55,8 @@ sources:
 
 Jarvis 的当前建议是以 AI4SS 验证渐进式改造：应用层维护研究业务和界面，共享层逐项承接会话、事件、异步协作、文件与历史能力；新旧实现可以在迁移期并行，成熟能力逐步供其他应用复用。App Router 处理页面与布局组织，业务耦合还需通过实际状态、接口和应用装配边界解决。现有客户的行为兼容、框架依赖升级范围及旧数据兼容需要纳入后续方案。本次只核对理解并整理 AI4SS 方向，尚未修改该专项的产品代码。
 
+同日的 [React 最佳实践专项审阅](../../research/datgs/2026-10-26-react-architecture-review.md)判断当前前端部分符合：新版聊天已有运行 Hook、纯函数和界面注入点，应优先稳定 QueryClient 生命周期、修复已复现的大纲 Hook 顺序错误，再收紧流式 Context、容器职责和共享模块归属。审阅以 `develop@b8c97f35` 为基线，未修改 DATGS 源码；具体证据、验证范围和建议顺序保存在专项报告中。
+
 ## 比较范围
 
 开发机为 `fayu-dev-tsk`。DATGS 的当前仓库位置见[当前开发目录](backend-layout-refactor.md#当前开发目录)，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。调查阶段通过 Git 引用读取，未运行构建、产品测试或试移植；后续首批实施的验证单列。各客户线上部署数量仍未核查。
