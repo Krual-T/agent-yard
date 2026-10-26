@@ -3,28 +3,46 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
+import { record } from '../src/native/protocol.ts';
+import type { RpcId, ThreadItemSummary, TurnSummary } from '../lib/codex-protocol.ts';
+
+interface FixtureTurn extends TurnSummary { [key: string]: unknown }
+interface FixtureThread {
+  id: string; sessionId: string; forkedFromId: string | null; parentThreadId: string | null;
+  preview: string; ephemeral: boolean; name: string | null; cwd: string;
+  modelProvider: string; model: string; reasoningEffort: string | null;
+  createdAt: number; updatedAt: number;
+  status: { type: string; activeFlags?: string[] };
+  source: string | { subAgent?: { thread_spawn?: { parent_thread_id: string } } };
+  turns: FixtureTurn[];
+  [key: string]: unknown;
+}
+interface FixtureMessage extends Record<string, unknown> { id?: RpcId; method?: string; params: Record<string, unknown> }
+interface HandlerContext { message: FixtureMessage; socket: WebSocket; send: (value: unknown) => void }
+type Handler = (params: Record<string, unknown>, context: HandlerContext) => unknown;
+interface QueuedSubmission { id: string; input: unknown[]; clientUserMessageId: unknown }
 
 export const NO_REPLY = Symbol('intentionally missing RPC response');
 
-export function agentItem(id, text) {
+export function agentItem(id: string, text: string): ThreadItemSummary {
   return { id, type: 'agentMessage', text, phase: null, memoryCitation: null, delivery: null, questions: null };
 }
 
-export function fixtureTurn(id, items = [], status = 'completed') {
+export function fixtureTurn(id: string, items: ThreadItemSummary[] = [], status: TurnSummary['status'] = 'completed'): FixtureTurn {
   return { id, rootTurnId: id, items, itemsView: 'full', status, error: null,
     startedAt: null, completedAt: null, durationMs: null };
 }
 
-export function itemEntry(turnId, item) {
+export function itemEntry(turnId: string, item: ThreadItemSummary) {
   return { turnId, item, startedAtMs: null, completedAtMs: null };
 }
 
-export function commandItem(id, aggregatedOutput, cwd) {
+export function commandItem(id: string, aggregatedOutput: string, cwd: string): ThreadItemSummary {
   return { id, type: 'commandExecution', pluginId: null, scriptPath: null, command: 'fixture-command', cwd,
     processId: null, source: 'agent', status: 'completed', commandActions: [], aggregatedOutput, exitCode: 0, durationMs: 1 };
 }
 
-export function fixtureThread(id, cwd, overrides = {}) {
+export function fixtureThread(id: string, cwd: string, overrides: Partial<FixtureThread> = {}): FixtureThread {
   return { id, sessionId: id, forkedFromId: null, parentThreadId: null, preview: '', ephemeral: false,
     section: null, sectionEnteredAt: null, projectId: null, historyMode: 'paginated', modelProvider: 'fixture',
     model: 'fixture-model', reasoningEffort: null, name: null, cwd,
@@ -34,63 +52,71 @@ export function fixtureThread(id, cwd, overrides = {}) {
 }
 
 /** A disposable protocol peer; it never opens a real Codex socket or session. */
-export async function createFakeCodex(root) {
+export async function createFakeCodex(root: string, options: { perMessageDeflate?: boolean } = {}) {
   const server = createServer();
-  const webSockets = new WebSocketServer({ server });
+  const webSockets = new WebSocketServer({ server, ...options });
   const emitter = new EventEmitter();
-  const messages = [];
-  const handlers = new Map();
-  const threads = new Map();
-  const archived = new Set();
-  const queues = new Map();
-  const loaded = new Set();
-  const pausedQueues = new Set();
-  const threadModes = new Map();
-  const threadPermissions = new Map();
+  const messages: FixtureMessage[] = [];
+  const handlers = new Map<string, Handler>();
+  const threads = new Map<string, FixtureThread>();
+  const archived = new Set<string>();
+  const queues = new Map<string, QueuedSubmission[]>();
+  const loaded = new Set<string>();
+  const pausedQueues = new Set<string>();
+  const threadModes = new Map<string, unknown>();
+  const threadPermissions = new Map<string, Record<string, unknown>>();
   const socketPath = join(root, 'codex.sock');
   let nextThread = 0;
   let nextTurn = 0;
   let nextQueued = 0;
-  let client;
+  let client: WebSocket | undefined;
 
-  function send(message, socket = client) {
+  function send(message: unknown, socket = client) {
     if (socket?.readyState !== WebSocket.OPEN) throw new Error('Fixture client is disconnected');
     socket.send(JSON.stringify(message));
   }
 
-  function invalid(message) { throw Object.assign(new Error(message), { code: -32600 }); }
-  function queueFor(id) {
+  function invalid(message: string): never { throw Object.assign(new Error(message), { code: -32600 }); }
+  function threadFor(id: unknown): FixtureThread {
+    const thread = typeof id === 'string' ? threads.get(id) : undefined;
+    if (!thread) invalid('Thread not found');
+    return thread;
+  }
+  function queueFor(id: string) {
     const thread = threads.get(id);
     if (!thread) invalid('Thread not found');
     if (archived.has(id)) invalid('Cannot queue input for an archived thread');
     if (thread.ephemeral) invalid('Ephemeral threads do not support queued messages');
-    if (!queues.has(id)) queues.set(id, []);
-    return queues.get(id);
+    let queue = queues.get(id);
+    if (!queue) { queue = []; queues.set(id, queue); }
+    return queue;
   }
-  function queueChanged(threadId) { send({ method: 'thread/queue/changed', params: { threadId } }); }
-  function settingsFor(thread) {
+  function queueChanged(threadId: string) { send({ method: 'thread/queue/changed', params: { threadId } }); }
+  function settingsFor(thread: FixtureThread) {
     return { model: thread.model, modelProvider: thread.modelProvider, reasoningEffort: thread.reasoningEffort,
       approvalPolicy: 'never', sandbox: { type: 'dangerFullAccess' }, serviceTier: null,
       ...(threadModes.has(thread.id) ? { collaborationMode: threadModes.get(thread.id) } : {}),
       ...threadPermissions.get(thread.id) };
   }
 
-  function changePermissions(threadId, params, notify = true) {
+  function changePermissions(threadId: string, params: Record<string, unknown>, notify = true) {
     const thread = threads.get(threadId);
     if (!thread) invalid('Thread not found');
-    const modes = { ':workspace': 'workspaceWrite', ':read-only': 'readOnly', ':danger-full-access': 'dangerFullAccess' };
+    const modes: Record<string, string | undefined> = { ':workspace': 'workspaceWrite', ':read-only': 'readOnly', ':danger-full-access': 'dangerFullAccess' };
     const previous = settingsFor(thread);
     const permissions = { approvalPolicy: params.approvalPolicy ?? previous.approvalPolicy,
-      approvalsReviewer: params.approvalsReviewer === 'guardian_subagent' ? 'auto_review' : params.approvalsReviewer ?? previous.approvalsReviewer ?? 'user',
+      approvalsReviewer: params.approvalsReviewer === 'guardian_subagent' ? 'auto_review' : params.approvalsReviewer ?? threadPermissions.get(threadId)?.approvalsReviewer ?? 'user',
       activePermissionProfile: params.permissions ? { id: params.permissions, extends: null } : null,
-      sandbox: params.sandboxPolicy || { type: modes[params.permissions] || 'workspaceWrite' } };
+      sandbox: params.sandboxPolicy || { type: modes[String(params.permissions)] || 'workspaceWrite' } };
     threadPermissions.set(threadId, permissions);
     if (notify) send({ method: 'thread/settings/updated', params: { threadId,
       threadSettings: { ...settingsFor(thread), effort: thread.reasoningEffort, sandboxPolicy: permissions.sandbox } } });
     return {};
   }
 
-  function defaultResult(method, params) {
+  function defaultResult(method: string, params: Record<string, unknown>): Record<string, unknown> {
+    const threadId = typeof params.threadId === 'string' ? params.threadId : '';
+    const input: unknown[] = Array.isArray(params.input) ? params.input : [];
     switch (method) {
       case 'initialize': return { userAgent: 'disposable-codex-fixture' };
       case 'model/list': return { data: [{ id: 'fixture-id', model: 'fixture-model', displayName: 'Fixture model', isDefault: true,
@@ -112,19 +138,19 @@ export async function createFakeCodex(root) {
       case 'thread/backgroundTerminals/clean': return {};
       case 'thread/start': {
         const id = `fixture-thread-${++nextThread}`;
-        const thread = fixtureThread(id, params.cwd, { model: params.model || 'fixture-model',
-          reasoningEffort: params.config?.model_reasoning_effort || 'high',
+        const thread = fixtureThread(id, typeof params.cwd === 'string' ? params.cwd : root, { model: typeof params.model === 'string' ? params.model : 'fixture-model',
+          reasoningEffort: String(record(params.config).model_reasoning_effort || 'high'),
           createdAt: 1_700_000_000 + nextThread, updatedAt: 1_700_000_000 + nextThread });
         threads.set(thread.id, thread);
         loaded.add(thread.id);
         if (params.permissions || params.sandbox) changePermissions(id, { ...params,
-          ...(params.sandbox ? { sandboxPolicy: { type: ({ 'read-only': 'readOnly', 'workspace-write': 'workspaceWrite', 'danger-full-access': 'dangerFullAccess' })[params.sandbox] } } : {}) }, false);
+          ...(params.sandbox ? { sandboxPolicy: { type: record({ 'read-only': 'readOnly', 'workspace-write': 'workspaceWrite', 'danger-full-access': 'dangerFullAccess' })[String(params.sandbox)] } } : {}) }, false);
         return { thread, ...settingsFor(thread) };
       }
       case 'thread/settings/update': return ['permissions', 'sandboxPolicy', 'approvalPolicy', 'approvalsReviewer'].some(key => Object.hasOwn(params, key))
-        ? changePermissions(params.threadId, params) : {};
+        ? changePermissions(threadId, params) : {};
       case 'thread/fork': {
-        const source = threads.get(params.threadId);
+        const source = threads.get(threadId);
         if (!source) invalid('Thread not found');
         let turns = source.turns;
         if (params.lastTurnId) {
@@ -145,48 +171,43 @@ export async function createFakeCodex(root) {
         const candidates = [...threads.values()].filter(thread => {
           const cwdMatches = !params.cwd || (Array.isArray(params.cwd) ? params.cwd.includes(thread.cwd) : thread.cwd === params.cwd);
           const source = typeof thread.source === 'string' ? thread.source : thread.source?.subAgent?.thread_spawn ? 'subAgentThreadSpawn' : 'subAgent';
-          let ancestor = thread.parentThreadId || thread.source?.subAgent?.thread_spawn?.parent_thread_id;
+          let ancestor = thread.parentThreadId || (typeof thread.source === 'object' ? thread.source.subAgent?.thread_spawn?.parent_thread_id : undefined);
           const visited = new Set();
           while (params.ancestorThreadId && ancestor && ancestor !== params.ancestorThreadId && !visited.has(ancestor)) {
             visited.add(ancestor);
             const parent = threads.get(ancestor);
-            ancestor = parent?.parentThreadId || parent?.source?.subAgent?.thread_spawn?.parent_thread_id;
+            ancestor = parent?.parentThreadId || (typeof parent?.source === 'object' ? parent.source.subAgent?.thread_spawn?.parent_thread_id : undefined);
           }
-          const searchMatches = !params.searchTerm || [thread.name, thread.preview].some(value => value?.includes(params.searchTerm));
+          const searchMatches = !params.searchTerm || [thread.name, thread.preview].some(value => value?.includes(String(params.searchTerm)));
           return cwdMatches && searchMatches && (!params.ancestorThreadId || ancestor === params.ancestorThreadId) && archived.has(thread.id) === (params.archived === true) &&
-            (!params.sourceKinds?.length || params.sourceKinds.includes(source));
+            (!Array.isArray(params.sourceKinds) || !params.sourceKinds.length || params.sourceKinds.includes(source));
         }).sort((a, b) => {
           const key = params.sortKey === 'created_at' ? 'createdAt' : 'updatedAt';
           return (b[key] - a[key]) * (params.sortDirection === 'asc' ? -1 : 1);
         });
         const offset = Number(params.cursor || 0);
-        const end = offset + (params.limit || 50);
+        const end = offset + (Number(params.limit) || 50);
         return { data: candidates.slice(offset, end).map(thread => ({ ...thread, turns: [] })),
           nextCursor: end < candidates.length ? String(end) : null, backwardsCursor: null };
       }
       case 'thread/resume':
       case 'thread/read': {
-        const thread = threads.get(params.threadId);
+        const thread = threads.get(threadId);
         if (!thread) {
-          const error = new Error('Thread not found');
-          error.code = -32600;
-          throw error;
+          invalid('Thread not found');
         }
         if (method === 'thread/resume' && archived.has(thread.id)) {
-          const error = new Error('Cannot resume an archived thread');
-          error.code = -32600;
-          throw error;
+          invalid('Cannot resume an archived thread');
         }
         if (method === 'thread/resume') loaded.add(thread.id);
         return { thread: { ...thread, turns: [] }, ...(method === 'thread/resume' ? settingsFor(thread) : {}) };
       }
       case 'thread/name/set': {
-        const thread = threads.get(params.threadId);
+        const thread = threads.get(threadId);
         if (!thread) {
-          const error = new Error('Thread not found');
-          error.code = -32600;
-          throw error;
+          invalid('Thread not found');
         }
+        if (typeof params.name !== 'string') invalid('Missing thread name');
         thread.name = params.name;
         for (const socket of webSockets.clients) {
           if (socket.readyState === WebSocket.OPEN) send({ method: 'thread/name/updated',
@@ -196,11 +217,9 @@ export async function createFakeCodex(root) {
       }
       case 'thread/archive':
       case 'thread/unarchive': {
-        const thread = threads.get(params.threadId);
+        const thread = threads.get(threadId);
         if (!thread) {
-          const error = new Error('Thread not found');
-          error.code = -32600;
-          throw error;
+          invalid('Thread not found');
         }
         const archive = method === 'thread/archive';
         if (archive) archived.add(thread.id);
@@ -212,35 +231,35 @@ export async function createFakeCodex(root) {
         return archive ? {} : { thread: { ...thread, turns: [] } };
       }
       case 'thread/turns/list': return {
-        data: [...(threads.get(params.threadId)?.turns || [])].reverse().map(turn => params.itemsView === 'summary'
+        data: [...(threads.get(threadId)?.turns || [])].reverse().map(turn => params.itemsView === 'summary'
           ? { ...turn, items: [], itemsView: 'summary' } : turn),
         nextCursor: null, backwardsCursor: null,
       };
       case 'thread/items/list': {
         if (!params.turnId) {
-          const entries = (threads.get(params.threadId)?.turns || []).flatMap(turn => turn.items.map(item => itemEntry(turn.id, item)));
+          const entries = (threads.get(threadId)?.turns || []).flatMap(turn => turn.items.map(item => itemEntry(turn.id, item)));
           if (params.sortDirection === 'desc') entries.reverse();
-          const offset = Number(params.cursor || 0), end = offset + (params.limit || 25);
+          const offset = Number(params.cursor || 0), end = offset + (Number(params.limit) || 25);
           return { data: entries.slice(offset, end), nextCursor: end < entries.length ? String(end) : null, backwardsCursor: null };
         }
-        const turn = threads.get(params.threadId)?.turns.find(turn => turn.id === params.turnId);
+        const turn = threads.get(threadId)?.turns.find(turn => turn.id === params.turnId);
         const items = [...(turn?.items || [])];
         if (params.sortDirection === 'desc') items.reverse();
-        return { data: items.map(item => itemEntry(params.turnId, item)), nextCursor: null, backwardsCursor: null };
+        return { data: items.map(item => itemEntry(String(params.turnId), item)), nextCursor: null, backwardsCursor: null };
       }
       case 'thread/revert': {
-        const thread = threads.get(params.threadId);
-        const index = thread?.turns.findIndex(turn => turn.id === params.beforeTurnId);
+        const thread = threadFor(threadId);
+        const index = thread.turns.findIndex(turn => turn.id === params.beforeTurnId);
         if (index == null || index < 0) invalid('turn not found');
         thread.turns.splice(index); thread.status = { type: 'idle' };
         send({ method: 'thread/reverted', params: { threadId: params.threadId } });
         return { thread: { ...thread, turns: [] }, turnsBackwardsCursor: null, itemsBackwardsCursor: null };
       }
       case 'turn/start': {
-        const turn = fixtureTurn(`fixture-turn-${++nextTurn}`, params.input.length ? [
-          { id: `fixture-input-${nextTurn}`, type: 'userMessage', clientId: params.clientUserMessageId || null, content: params.input },
+        const turn = fixtureTurn(`fixture-turn-${++nextTurn}`, input.length ? [
+          { id: `fixture-input-${nextTurn}`, type: 'userMessage', clientId: params.clientUserMessageId || null, content: input },
         ] : [], 'inProgress');
-        const thread = threads.get(params.threadId);
+        const thread = threadFor(threadId);
         thread.turns.push(turn);
         thread.status = { type: 'active', activeFlags: [] };
         if (params.collaborationMode) threadModes.set(thread.id, structuredClone(params.collaborationMode));
@@ -249,7 +268,7 @@ export async function createFakeCodex(root) {
       }
       case 'turn/steer': return { turnId: params.expectedTurnId };
       case 'turn/interrupt': {
-        const thread = threads.get(params.threadId);
+        const thread = threads.get(threadId);
         if (thread) {
           thread.status = { type: 'idle' };
           const turn = thread.turns.find(turn => turn.id === params.turnId);
@@ -259,55 +278,56 @@ export async function createFakeCodex(root) {
         return {};
       }
       case 'thread/queue/list': {
-        const items = queueFor(params.threadId);
+        const items = queueFor(threadId);
         const offset = Number(params.cursor || 0);
-        const end = offset + (params.limit || 25);
+        const end = offset + (Number(params.limit) || 25);
         return { data: structuredClone(items.slice(offset, end)), nextCursor: end < items.length ? String(end) : null };
       }
       case 'thread/queue/add': {
-        const items = queueFor(params.threadId);
+        const items = queueFor(threadId);
         if (items.length >= 100) invalid('queue is full');
-        const item = { id: `fixture-queued-${++nextQueued}`, input: structuredClone(params.input), clientUserMessageId: params.clientUserMessageId };
+        const item = { id: `fixture-queued-${++nextQueued}`, input: structuredClone(input), clientUserMessageId: params.clientUserMessageId };
         items.push(item);
-        queueChanged(params.threadId);
-        if (loaded.has(params.threadId) && threads.get(params.threadId).status.type !== 'active' && !pausedQueues.has(params.threadId)) {
+        queueChanged(threadId);
+        if (loaded.has(threadId) && threadFor(threadId).status.type !== 'active' && !pausedQueues.has(threadId)) {
           defaultResult('thread/queue/start', { threadId: params.threadId });
         }
         return { queuedSubmission: structuredClone(item) };
       }
       case 'thread/queue/update': {
-        const item = queueFor(params.threadId).find(item => item.id === params.queuedSubmissionId);
+        const item = queueFor(threadId).find(item => item.id === params.queuedSubmissionId);
         if (!item) invalid('queued submission not found: ' + params.queuedSubmissionId);
-        item.input = structuredClone(params.input);
-        queueChanged(params.threadId);
+        item.input = structuredClone(input);
+        queueChanged(threadId);
         return { queuedSubmission: structuredClone(item) };
       }
       case 'thread/queue/delete': {
-        const items = queueFor(params.threadId);
+        const items = queueFor(threadId);
         const index = items.findIndex(item => item.id === params.queuedSubmissionId);
         if (index < 0) return { deleted: false };
         items.splice(index, 1);
-        queueChanged(params.threadId);
+        queueChanged(threadId);
         return { deleted: true };
       }
       case 'thread/queue/reorder': {
-        const items = queueFor(params.threadId);
-        if (params.queuedSubmissionIds.length !== items.length || new Set(params.queuedSubmissionIds).size !== items.length ||
-            params.queuedSubmissionIds.some(id => !items.some(item => item.id === id))) invalid('reorder must include all queued submissions exactly once');
-        queues.set(params.threadId, params.queuedSubmissionIds.map(id => items.find(item => item.id === id)));
-        queueChanged(params.threadId);
+        const items = queueFor(threadId);
+        const ids = params.queuedSubmissionIds;
+        if (!Array.isArray(ids) || ids.length !== items.length || new Set(ids).size !== items.length ||
+            ids.some(id => !items.some(item => item.id === id))) invalid('reorder must include all queued submissions exactly once');
+        queues.set(threadId, ids.map(id => items.find(item => item.id === id) ?? invalid('queued submission not found')));
+        queueChanged(threadId);
         return {};
       }
       case 'thread/queue/start': {
-        const items = queueFor(params.threadId);
-        if (!loaded.has(params.threadId)) invalid('resume the thread before starting a queued message');
-        if (threads.get(params.threadId).status.type === 'active') invalid('thread already has an active or pending turn');
+        const items = queueFor(threadId);
+        if (!loaded.has(threadId)) invalid('resume the thread before starting a queued message');
+        if (threadFor(threadId).status.type === 'active') invalid('thread already has an active or pending turn');
         const index = params.queuedSubmissionId ? items.findIndex(item => item.id === params.queuedSubmissionId) : 0;
         const item = items[index];
         if (!item) invalid(params.queuedSubmissionId ? 'queued submission not found: ' + params.queuedSubmissionId : 'queue is empty');
         const result = defaultResult('turn/start', { threadId: params.threadId, input: item.input, clientUserMessageId: item.clientUserMessageId });
         items.splice(index, 1);
-        queueChanged(params.threadId);
+        queueChanged(threadId);
         send({ method: 'turn/started', params: { threadId: params.threadId, turn: result.turn } });
         return result;
       }
@@ -318,15 +338,19 @@ export async function createFakeCodex(root) {
   webSockets.on('connection', socket => {
     client = socket;
     socket.on('message', data => {
-      const message = JSON.parse(String(data));
+      const decoded = record(JSON.parse(String(data)));
+      const message: FixtureMessage = { ...decoded, params: record(decoded.params),
+        id: typeof decoded.id === 'string' || typeof decoded.id === 'number' ? decoded.id : undefined,
+        method: typeof decoded.method === 'string' ? decoded.method : undefined };
       messages.push(message);
       emitter.emit('message');
-      if (!message.method || message.id == null) return;
+      const method = message.method;
+      if (!method || message.id == null) return;
       Promise.resolve().then(async () => {
-        const handler = handlers.get(message.method);
+        const handler = handlers.get(method);
         const result = handler
           ? await handler(message.params || {}, { message, socket, send: value => send(value, socket) })
-          : defaultResult(message.method, message.params || {});
+          : defaultResult(method, message.params);
         if (result !== NO_REPLY && socket.readyState === WebSocket.OPEN) send({ id: message.id, result }, socket);
       }).catch(error => {
         if (socket.readyState === WebSocket.OPEN) send({ id: message.id, error: { code: error.code ?? -32603, message: error.message,
@@ -335,12 +359,12 @@ export async function createFakeCodex(root) {
     });
   });
 
-  await new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(socketPath, resolve);
   });
 
-  function waitFor(predicate, timeout = 3_000) {
+  function waitFor(predicate: (message: FixtureMessage) => unknown, timeout = 3_000): Promise<FixtureMessage> {
     const found = messages.find(predicate);
     if (found) return Promise.resolve(found);
     return new Promise((resolve, reject) => {
@@ -356,11 +380,11 @@ export async function createFakeCodex(root) {
 
   return {
     socketPath, messages, handlers, threads, archived, queues, loaded, threadModes, threadPermissions, changePermissions, send, defaultResult,
-    broadcast(message) { for (const socket of webSockets.clients) if (socket.readyState === WebSocket.OPEN) send(message, socket); },
-    calls(method) { return messages.filter(message => message.method === method && message.id != null); },
+    broadcast(message: unknown) { for (const socket of webSockets.clients) if (socket.readyState === WebSocket.OPEN) send(message, socket); },
+    calls(method: string) { return messages.filter(message => message.method === method && message.id != null); },
     waitFor,
-    async waitForCall(method, count = 1) {
-      let value;
+    async waitForCall(method: string, count = 1) {
+      let value: FixtureMessage | undefined;
       await waitFor(() => { value = messages.filter(message => message.method === method && message.id != null)[count - 1]; return Boolean(value); });
       return value;
     },
