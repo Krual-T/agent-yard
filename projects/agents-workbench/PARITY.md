@@ -150,9 +150,11 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 49项自动检查、严格类型检查和构建通过，独立审阅未发现可落实的回归。新增检查覆盖：配置更新挂起时缓存先就绪、新配置实际应用、账号与plan变化、禁用存储、无效缓存、更新失败和协议握手不等待模型查询。真实浏览器另验证：挂住配置更新请求时仍能输入，926个功能开关保持可用；释放后收到更新事件。隔离实例项目对话 `01a17725-c0f1-7f71-8396-5042fcbde9b7` 仅提交一次首条消息，模型回复 `PROJECT_CHAT_OK`，归属持久化与刷新恢复通过。
 
+正式HTTP及Tailscale HTTPS另通过已有空闲对话 `01a176c9-45af-75a2-a9a8-519f74e8d352` 的历史显示、刷新路由恢复和402px布局检查，均未捕获页面异常。两条项目测试对话随后已处于归档状态，本轮保留该状态，正式历史复测使用上述未归档对话。
+
 源码提交 `456a016c`、`05a8ef11`，经 `1dc4515a` 普通合入本地main，未推送。正式更新沿用固定私有数据目录与工具socket，daemon、桌面App和工具宿主保持运行，8766继续关闭。
 
-证据保存在主工作区忽略目录 `tmp/agents-startup/`：`under-2s-commit-http.json` 与截图为最新HTTP计时，`under-2s-formal-proxy-{http,https}.json` 为前组计时，`formal-cache-miss-{cold,warm}.json` 保存缺少代理时的失败，`cache-behavior.json` 为配置挂起验证，`cpu-current-{cold,warm}.json` 为隔离CPU采样。固定SDK接口结论来自现有字节的定点核对；整份app-initial的REA分析未成功完成，本轮不扩大前批REA Evidence的覆盖范围。
+证据保存在主工作区忽略目录 `tmp/agents-startup/`：`under-2s-commit-http.json` 与截图为最新HTTP计时，`under-2s-formal-proxy-{http,https}.json` 为前组计时，`formal-cache-miss-{cold,warm}.json` 保存缺少代理时的失败，`cache-behavior.json` 为配置挂起验证，`cpu-current-{cold,warm}.json` 为隔离CPU采样，`under-2s-history.json` 与截图保存正式历史和布局复测。固定SDK接口结论来自现有字节的定点核对；整份app-initial的REA分析未成功完成，本轮不扩大前批REA Evidence的覆盖范围。
 
 ## 接下来的顺序
 
