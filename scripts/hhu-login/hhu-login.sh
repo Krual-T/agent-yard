@@ -15,6 +15,8 @@ source "${HHU_CONFIG_FILE:-/etc/hhu-login/config.sh}"
 : "${SERVICE_NAME:?Missing SERVICE_NAME}"
 WIFI_INTERFACE=${WIFI_INTERFACE:-wlp0s20f3}
 RUNTIME_DIR=${RUNTIME_DIRECTORY:-/run/hhu-login}
+STATE_DIR=${STATE_DIRECTORY:-/var/lib/hhu-login}
+SESSION_HELPER=$(dirname -- "${BASH_SOURCE[0]}")/hhu-session.py
 CHECK_URL=http://10.96.0.155
 LOGIN_URL='http://eportal.hhu.edu.cn/eportal/InterFace.do?method=login'
 USER_AGENT='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
@@ -52,6 +54,12 @@ double_encode() {
         'import sys, urllib.parse as u; print(u.quote(u.quote(sys.stdin.read(), safe=""), safe=""))'
 }
 
+remember_session() {
+    printf '%s\n%s' "$PORTAL_USERNAME" "$LANDING_URL" |
+        python3 "$SESSION_HELPER" remember "$WIFI_INTERFACE" "$STATE_DIR" "$TARGET_SSID" ||
+        log 'Could not remember the current session for later recovery.'
+}
+
 attempt() {
     local current_ssid final_login_url query_string payload response result retry_after
     current_ssid=$(get_current_ssid) || { log 'Cannot read Wi-Fi state.'; return 1; }
@@ -62,6 +70,7 @@ attempt() {
     probe || { log 'Portal probe failed; the network may still be settling.'; return 1; }
     if authenticated; then
         [[ "$CHECK_ONLY" != --check ]] || log 'Portal session is authenticated (read-only check).'
+        [[ "$CHECK_ONLY" == --check ]] || remember_session
         if [[ "$CHECK_ONLY" != --check && -f "$RUNTIME_DIR/retry-after" ]]; then
             printf '0\n' > "$RUNTIME_DIR/retry-after"
         fi
@@ -98,10 +107,17 @@ attempt() {
         'import json, sys; print(json.load(sys.stdin).get("result", ""))' 2>/dev/null) || return 1
     if [[ "$result" == success ]]; then
         probe && authenticated || { log 'Login accepted; waiting for portal session confirmation.'; return 1; }
+        remember_session
         log 'Login successful; portal session confirmed.'
         return 0
     fi
     if [[ "$result" == fail ]]; then
+        current_ssid=$(get_current_ssid) || return 1
+        [[ "$current_ssid" == "$TARGET_SSID" ]] || return 0
+        if printf '%s\n%s' "$PORTAL_USERNAME" "$response" |
+            python3 "$SESSION_HELPER" recover "$WIFI_INTERFACE" "$STATE_DIR" "$TARGET_SSID"; then
+            return 1
+        fi
         printf '%s\n' "$(( $(date +%s) + 300 ))" > "$RUNTIME_DIR/retry-after"
         log 'Portal rejected login; pausing further submissions for 5 minutes. Check account/service settings.'
         return 2

@@ -3,10 +3,11 @@
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 SOURCE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-FILES=(hhu-login.sh 99-hhu-login hhu-login.service hhu-login.timer)
+FILES=(hhu-login.sh 99-hhu-login hhu-login.service hhu-login.timer hhu-session.py)
 DESTINATIONS=(/etc/hhu-login/hhu-login.sh /etc/NetworkManager/dispatcher.d/99-hhu-login
-    /etc/systemd/system/hhu-login.service /etc/hhu-login/systemd/hhu-login.timer)
-MODES=(0755 0755 0644 0644)
+    /etc/systemd/system/hhu-login.service /etc/hhu-login/systemd/hhu-login.timer
+    /etc/hhu-login/hhu-session.py)
+MODES=(0755 0755 0644 0644 0644)
 PERMISSION_PATHS=(/etc/hhu-login /etc/hhu-login/systemd /etc/hhu-login/config.sh
     /etc/hhu-login/monitor_hhu.sh /etc/hhu-login/.hhu-login.lock)
 
@@ -17,7 +18,11 @@ restore_files() {
     systemctl stop hhu-login.timer
     systemctl stop hhu-login.service
     for i in "${!FILES[@]}"; do
-        cp -a -- "$backup/original/${FILES[$i]}" "${DESTINATIONS[$i]}"
+        if [[ -f "$backup/original/${FILES[$i]}.absent" ]]; then
+            rm -f -- "${DESTINATIONS[$i]}"
+        else
+            cp -a -- "$backup/original/${FILES[$i]}" "${DESTINATIONS[$i]}"
+        fi
     done
     while read -r mode uid gid path; do
         chown "$uid:$gid" "$path"
@@ -40,6 +45,7 @@ case "${1:-}" in
         # This installer targets the verified ThinkPad layout, including its timer symlink.
         [[ $(readlink -f /etc/systemd/system/hhu-login.timer) == /etc/hhu-login/systemd/hhu-login.timer ]]
         for path in "${DESTINATIONS[@]}" "${PERMISSION_PATHS[@]}"; do
+            if [[ "$path" == /etc/hhu-login/hhu-session.py && ! -e "$path" && ! -L "$path" ]]; then continue; fi
             [[ -e "$path" && ! -L "$path" ]]
         done
         if systemctl is-active --quiet hhu-login.service || systemctl is-active --quiet hhu-monitor.service; then
@@ -58,7 +64,11 @@ case "${1:-}" in
         mkdir "$backup/original" "$backup/candidate"
         stat -c '%a %u %g %n' "${PERMISSION_PATHS[@]}" > "$backup/permissions"
         for i in "${!FILES[@]}"; do
-            cp -a -- "${DESTINATIONS[$i]}" "$backup/original/${FILES[$i]}"
+            if [[ -e "${DESTINATIONS[$i]}" ]]; then
+                cp -a -- "${DESTINATIONS[$i]}" "$backup/original/${FILES[$i]}"
+            else
+                touch "$backup/original/${FILES[$i]}.absent"
+            fi
             install -m "${MODES[$i]}" "$SOURCE_DIR/${FILES[$i]}" "$backup/candidate/${FILES[$i]}"
         done
         install -m 0700 "$SOURCE_DIR/manage.sh" "$backup/manage.sh"

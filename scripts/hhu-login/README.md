@@ -2,6 +2,8 @@
 
 本目录维护 `Shaokun.Tang-ThinkPad` 上的校园网自动登录。**2026-10-21 09:37 已按本人授权安装并启用，代码版本为 `0ac7b00`。** 本人确认主要症状为“使用中突然没网，Wi-Fi 仍连着”。账号、密码、运营商和目标 SSID 继续从本机 `/etc/hhu-login/config.sh` 读取；此配置不进入 Git。
 
+**2026-10-26 已准备本机旧会话恢复候选，尚未安装。** 下方仓库行为包含这一候选；当前系统仍运行原版本。启用候选需要本人确认持久化更新，并在本机完成管理员认证。
+
 ## 已确认的问题
 
 原 NetworkManager dispatcher 只处理固定无线接口的 `up` 事件，并把连接配置的名称当作 SSID。Wi-Fi 保持连接而门户认证失效时，只能依赖每约 10 分钟运行的 timer。原 `hhu-login.service` 总超时为 10 秒，而 SSID 查询、门户查询与登录请求各自可用 5 秒，耗时上限不匹配。
@@ -18,7 +20,8 @@
 | 已在线 | 只查询门户状态，不重复认证；不主动扫描 Wi-Fi |
 | 其他 SSID、Wi-Fi 未连接 | 跳过 HTTP；发送凭据前再次确认实际 SSID |
 | 短暂网络错误 | 本轮最多尝试 3 次，重试前分别等待 2、5 秒；service 总上限为 90 秒 |
-| 登录被明确拒绝 | 停止本轮重试，5 分钟内继续探测但暂停提交认证 |
+| 登录返回终端超限 `limit_users_Err` | 核对已保存旧会话的账号、MAC 和会话标识；校园网确认属于本机后，提交单个会话下线并重试登录 |
+| 其他明确拒绝，或旧会话无法核对 | 停止本轮重试，5 分钟内继续探测但暂停提交认证 |
 | 事件重复、timer 同时到期 | systemd 合并启动请求，文件锁防止手工运行并发 |
 
 所有校园认证请求通过指定无线接口直连，绕过 HTTP 代理环境；保留现有门户地址、双重 URL 编码及表单字段。密码通过 stdin 传递给编码器和 curl；日志不写账号、密码、门户参数或完整响应。收到成功响应后，再查询一次门户成功页才记录认证已确认。
@@ -26,6 +29,16 @@
 30 秒是上一次检查结束后的间隔，网络错误与系统调度会增加耗时。睡眠期间不会唤醒电脑；恢复连接时由事件触发，未发生连接事件则由恢复后的 timer 兜底。门户显示已认证只代表校园认证状态，不能保证所有外部网站可达。Wi-Fi 信号、DHCP、代理或上游互联网故障仍需要分别诊断。
 
 事件语义依据 [NetworkManager dispatcher](https://networkmanager.dev/docs/api/latest/NetworkManager-dispatcher.html)；定时与睡眠语义依据 [systemd.timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)，已核对本机随包手册。
+
+## 本机旧会话恢复候选
+
+校方[常见问题](https://hhic.hhu.edu.cn/cjwt/list.htm)将 `limit_users_Err` 解释为认证终端超限，并提供自助服务下线终端的处理办法。2026-10-26 实读校园门户的 `AuthInterFace.js`，确认 `getOnlineUserInfo` 和 `logout` 均接受单个 `userIndex`。候选复用这组接口；账号密码继续用于现有登录请求，下线请求只携带经过核对的旧会话标识。
+
+正常在线时，脚本把本机账号、无线 MAC 和成功页中的会话标识保存到 `/var/lib/hhu-login/session.json`，文件权限为 `0600`，目录权限为 `0700`。该目录由 systemd 的 `StateDirectory` 创建，重启后保留。文件包含动态会话信息，留在受限本机目录；日志和 Git 均不保存其内容，文件也不保存密码。
+
+只有登录响应包含 `limit_users_Err` 时才进入恢复流程。脚本先检查保存的账号和 MAC 与本机一致，再向校园网查询旧会话，要求返回的账号、MAC 和会话标识全部吻合，提交下线前再次检查实际 SSID 和 MAC。2026-10-26 的真实只读查询返回 `result=wait`，同时返回匹配的 MAC、会话标识及非空账号；候选接受 `success` 和 `wait`，并始终核对这三个身份字段。每次提交下线前先保存五分钟冷却时间，响应丢失时也能避免重复提交。
+
+候选需要先观察到一次本机已认证成功页。首次安装时已经无法登录、旧门户标识已失效，或校园网无法返回旧会话身份时，脚本记录需要使用自助服务处理。真实断线后的旧会话查询及回收效果仍待现场验收；当前没有主动下线、断开 Wi-Fi 或注销其他终端。
 
 ## 验证
 
@@ -40,6 +53,8 @@ sudo bash scripts/hhu-login/hhu-login.sh --check
 
 10 项隔离测试通过，覆盖在线不重复认证、非目标网络、短暂失败后恢复、连续失败的次数上限、真实成功状态确认、切网竞态、拒绝后的冷却、并发锁与 dispatcher 事件。安装后只读检查已在当前校园 Wi-Fi 上确认门户处于已认证状态；`--check` 不提交认证、不改运行状态，需认证时退出码为 10。系统配置权限已收紧，该命令需 root 读取配置。
 
+2026-10-26 候选的 18 项隔离测试通过，新增覆盖终端超限后回收单个本机会话并重新登录、账号或 MAC 或会话不符时停止、缺少旧会话、下线响应丢失后的冷却、只读检查保持状态目录不变，以及查询期间切网。Shell 语法检查通过；使用候选客户端对真实 `getOnlineUserInfo` 的只读查询成功，返回的 MAC 与本机一致。`systemd-analyze verify` 在普通用户下因 `/etc/hhu-login/` 的权限返回 `Permission denied`，需在获准安装时以管理员身份完成。
+
 安装后四个文件与仓库实现逐字节一致；service 运行成功，timer 已启用，日志确认 09:37:05、09:37:35、09:38:06、09:38:37 自动检查，间隔 30—31 秒。09:38:44 向已安装 dispatcher 传入模拟 `LIMITED` 事件，service 随即成功运行，之后 timer 于 09:39:14 继续运行。NetworkManager 进程保持原 PID 1074；校园 Wi-Fi 显示 `connected:full`，直连 HTTPS 检查返回 200。
 
 尚未人为断开真实 Wi-Fi、退出校园网、挂起电脑或测试真实重新认证；不能把模拟通过等同于现场恢复验收。
@@ -52,7 +67,9 @@ sudo bash scripts/hhu-login/hhu-login.sh --check
 sudo bash /home/Shaokun.Tang/Projects/LifeKernel/scripts/hhu-login/manage.sh install
 ```
 
-安装器针对当前已核实的 timer 软链接布局：`/etc/systemd/system/hhu-login.timer` → `/etc/hhu-login/systemd/hhu-login.timer`。替换四个文件，并把登录目录、脚本和配置权限收归 root；配置为 `0600`，目录为 `0700`。安装器暂时停止 HHU timer/service，随后重载 systemd 并启用更新，不重启 NetworkManager 或断开 Wi-Fi。
+安装器针对当前已核实的 timer 软链接布局：`/etc/systemd/system/hhu-login.timer` → `/etc/hhu-login/systemd/hhu-login.timer`。候选替换原有四个文件并增加 `hhu-session.py`，把登录目录、脚本和配置权限收归 root；配置为 `0600`，目录为 `0700`。安装器暂时停止 HHU timer/service，随后重载 systemd 并启用更新，不重启 NetworkManager 或断开 Wi-Fi。
+
+候选的安装器会备份原有文件，并记录新增文件在安装前是否存在。安装失败或执行备份中打印的 `restore` 命令时恢复旧文件与 timer 状态；安装前不存在的辅助脚本会被移除。凭据内容和已产生的受限会话状态保留。该升级及恢复流程尚未以管理员身份实机执行。
 
 本次原脚本、dispatcher、service、timer，以及原权限和 timer 启用状态已保存在 root 专用 `/var/backups/hhu-login.kCfYfXFU/`（`0700`）；没有复制账号密码配置的内容。恢复原文件与权限时保留当前凭据内容；若四个目标文件已被后续修改，恢复入口停止并要求核对，避免覆盖新改动。安装中途报错会尝试恢复原配置。
 

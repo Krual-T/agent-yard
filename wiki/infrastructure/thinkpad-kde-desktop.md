@@ -6,8 +6,14 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-24T00:16:20+08:00
+  at: 2026-10-26T18:50:47+08:00
 sources:
+  - id: hhu-self-session-recovery-inspection
+    resource: command://local/2026-10-26-hhu-mac-and-session-readonly-inspection
+    author: system:local
+  - id: hhu-device-limit-faq
+    resource: https://hhic.hhu.edu.cn/cjwt/list.htm
+    author: 河海大学网络安全与信息化办公室
   - id: toshy-session-recovery-diagnosis
     resource: command://local/2026-10-24-toshy-session-monitor-failed-recovery-diagnosis
     author: system:local
@@ -339,6 +345,12 @@ KDE Plasma 5.27 的 X11 后端只管理枚举到的第一个触控板；本机 `
 复用现有隔离夹具的补测结果：登录响应丢失但会话已建立时，脚本会先复查，只有 1 次登录提交并成功退出；登录返回成功但成功页延迟更新的模拟中，共提交了 2 次登录，说明“等待状态生效”与“重新认证”应分开；人为构造的临时拒绝响应也进入 5 分钟冷却，下一轮退出 0。后两项为模拟验证，没有据此认定校园网当天实际返回过延迟或临时拒绝。
 
 实读校方页面 JavaScript 确认已有 `getOnlineUserInfo`、`keepalive` 等接口。只读调用前者返回 `result=success`、`isSuccessService=true`，返回会话标识与当前会话匹配；该接口可作为下一步认证核验的候选，仍需验证离线和错误响应的语义。登录客户端实际处理验证码、首次改密和运营商信息等分支，现有脚本未区分这些需要人工处理的情况。成功页仅在 `keepaliveInterval>0` 时定时保活，而本次会话查询该字段为 `null`，尚无依据把掉线归因于缺少心跳。没有保存或展示会话标识、账号、余额等接口数据，也没有调用保活、退出或重新登录接口。
+
+### HHU 终端名额与本机会话恢复
+
+2026-10-26，本人反馈平常连接校园网，这台电脑断线后重连会遇到三台终端上限，系统仍认为旧终端在线，并询问能否自动下线自己。当天只读检查确认当前无线 MAC 与网卡出厂 MAC 一致，连接未配置每次随机 MAC，扫描随机化已关闭。旧认证会话残留是当前优先排查方向，具体故障尚未通过现场在线列表确认；校方 FAQ 将 `limit_users_Err` 解释为认证终端超限，并建议通过自助服务下线终端。
+
+已准备复用原自动登录流程的本机旧会话恢复候选：正常在线时保存受限本机会话信息，明确终端超限后核对账号、MAC 和旧会话标识，再提交单个会话下线并重新认证。18 项隔离测试通过，真实查询接口返回了与本机相符的 MAC 和会话标识。候选尚未安装，真实旧会话回收待验收；本机管理员认证尚未完成，系统仍运行 2026-10-21 的版本。候选的适用范围、启用和回滚入口统一见 [HHU 脚本说明](../../scripts/hhu-login/README.md#本机旧会话恢复候选)。
 
 ## GNOME 卸载与配置接续方案
 
