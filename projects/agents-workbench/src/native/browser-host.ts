@@ -5,6 +5,7 @@ import { BrowserFiles } from './browser-files.ts';
 import { BrowserTerminal, registerTerminalShortcut, terminalRpcService } from './browser-terminal.ts';
 import type { TerminalEvent } from './terminal-protocol.ts';
 import { rendererAssets } from './renderer-assets.ts';
+import { openClientBrowser } from './client-browser.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 
@@ -69,6 +70,7 @@ function connect() {
 }
 connect();
 async function send(message: HostMessage) {
+  if (openClientBrowser(message)) return;
   if (message.type === 'log-message') return;
   if (files.intercept(message, publish)) return;
   // The Web host does not consume desktop shared objects or runtime config
