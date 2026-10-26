@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [DATGS 后端目录重构与 develop 融合](wiki/projects/datgs/backend-layout-refactor.md) — 2026-10-26 后端重构与前端代理已提 PR，开发机前后端及 10 类任务已部署；记录 14 项存量 API 失败与内存处置
-- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 自有TypeScript已接管启动入口，配置200与刷新204、IndexedDB缓存及资源压缩已在8765验证；继续迁出大包初始化
+- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 启动入口已迁TypeScript，配置传输与缓存已修复；首屏仍受原版大包执行和远端配置更新影响，复查发现网络断连重试
 - [DATGS 自动化测试与团队门禁治理](wiki/projects/datgs/test-governance.md) — 2026-10-24 决定从业务用例设计测试、移除独立 behavior 登记；保存下周 DATGS Skill 改稿与门禁调整范围
 - [DARPA 平行对话：愿景、人物包与开发现状](wiki/projects/darpa/agent/persona.md) — 2026-10-24 前端临时仅开放局长，七人保留头像展示与只读历史；记录人物包、工程交付及咨询验收边界
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
