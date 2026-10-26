@@ -44,6 +44,7 @@ export class RpcError extends Error {
 
 /** One independent client of an existing daemon; never owns its lifecycle. */
 export class CodexConnection extends EventEmitter {
+  /** @param {string} socketPath @param {{timeout?: number, cwd?: string}} [options] */
   constructor(socketPath, { timeout = 30_000, cwd } = {}) {
     super();
     this.socketPath = socketPath;
