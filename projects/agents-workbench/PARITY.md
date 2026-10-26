@@ -278,6 +278,8 @@ REA Evidence 为 `ev_250b9921e0027818bef8d998708d5acb84f343f73f53fbbbb600f500b97
 
 隔离证据位于主工作区忽略目录 `tmp/agents-shared-runtime/`：`runtime-probe.json` 为三客户端协议验证，`dual-ui.json/png` 为双页面及退出续聊，`remote-physical.json` 为另一台机器上的共享运行实例，`physical-ui.json/png` 为 Fayu 原版双页面收发。测试对话均在完成后归档；原 App、真实用户对话及 daemon 未重启。
 
+源码 `9e3eaba7`、`d2cd76be`、`a89f96d9` 经 `7a79892d` 普通合入本地 main，未推送。正式8765已从该版本构建并更新网页进程；HTTP 与 Tailscale HTTPS 均通过 Fayu 历史显示及刷新恢复，无页面异常。`formal-service.json` 保存运行版本和健康结果，`formal-smoke.json` 及截图保存两个正式入口的复验；同样位于上述忽略目录。
+
 边界：原 App 的 SSH 入口已使用共享 proxy；本地 App 仅在启用 `CODEX_APP_SERVER_USE_LOCAL_DAEMON` 且无 CLI/配置覆盖等条件时选择 daemon，原主进程常注入配置覆盖。本轮保留用户独立 CLI 偏好，未修改 App launcher 或安装包。独立 stdio 后端持锁的旧会话仍需要安全结束后恢复，或按真实需要接 owner 转发。完整 `clientCoordination` 尚未实现；远端无项目目录创建、图片预览、文件/终端及完整审批 UI 仍待验收。
 
 空预热会话另有协议边界：仅 `thread/start`、尚无首轮与 rollout 时，其他客户端恢复可能报 `no rollout found`。已有内容会话的共享验证使用首轮完成后的历史。
@@ -298,6 +300,6 @@ REA Evidence 为 `ev_250b9921e0027818bef8d998708d5acb84f343f73f53fbbbb600f500b97
 
 ## 运行入口
 
-本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，缓存启动与连接就绪优化经 `1dc4515a`、配置同步清理经 `ab28789f` 合入本地main，正式网页为PID990830，并显式带上已有代理环境。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
+本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，共享 daemon 与 SSH 会话经 `7a79892d` 合入本地 main，包含此前缓存启动及本地配置引导；正式网页为PID1048316，并显式带上已有代理环境。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934`、`connected:true` 和 `executionMode:shared-daemon`，已登记远端主机使用 `ssh-websocket`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
 
 正式8765项目对话 `01a176c4-ad91-78a0-aeaf-9285d6e02059` 首条消息仅发送一次，归属持久化、模型回复 `PROJECT_CHAT_OK` 和刷新恢复均通过，页面未捕获异常。前批的中文草稿和402px布局验收继续保留。正式操作结果、截图与压缩静态证据保存在主工作区忽略目录 `tmp/agents-project-chat/`。

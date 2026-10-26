@@ -74,7 +74,7 @@ sources:
 
 旧手写界面及其专用后端、构建与测试共222个文件已从当前源码移除，忽略目录中的旧前端构建产物也已清理。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。源码 `ebff1f92`、固定工具 socket 修复 `5993edca` 已普通合入本地 `main` 的 `c6ba5986`，未推送。
 
-正式8765已更新为包含本地配置引导的 TypeScript 网页进程 PID1002728，运行源码 `d5c0489b`，并为后台更新保留已有本机代理；前批网页进程为PID990830。旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
+正式8765已更新为包含共享 daemon、SSH 会话和本地配置引导的 TypeScript 网页进程 PID1048316，运行源码 `7a79892d`，并为后台配置更新保留已有本机代理；前批网页进程为PID1002728。旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
 
 已验证的真实场景：
 
@@ -103,6 +103,8 @@ sources:
 本人随后批准 App、网页共用 daemon 及同一会话运行实例，并要求考虑 SSH 项目。现已实现每页每 host 独立连接：本地走 Unix socket，远端走 SSH `codex app-server proxy`，连接远端同一用户、同一 `CODEX_HOME` 的 daemon。已加载会话恢复时保留原配置；网页退出只关闭自己的通道。只读导入 App 登记的 SSH 主机、项目及归属，身份文件留在服务端，网页连接偏好单独保存。完整范围及验证见 [PARITY共享会话](../../projects/agents-workbench/PARITY.md#2026-10-26-共享-daemon-与-ssh-会话)。
 
 验证包括本机三客户端共享一个写入者、跨端引导与中断、两个原版页面同时收到回复、单条网页消息只提交一次，以及一端退出后另一端刷新续聊。另一台机器 Fayu 的 daemon `0.156.0` 同样通过原版双页面收发、刷新和退出续聊，远端只保留一个写入者。本批构建、严格类型检查和69项自动检查通过。真实验收修复了版本事件早于 React 订阅造成加载停留、缺少队列发送锁导致提交失败，以及远端可视化目录创建；按真实缺口补齐必要适配，`thread/unsubscribe` 已接通。
+
+源码 `9e3eaba7`、`d2cd76be`、`a89f96d9` 经 `7a79892d` 普通合入本地 main，未推送。正式8765的 HTTP 与 Tailscale HTTPS 均通过 Fayu 会话历史显示及刷新恢复，无页面异常；状态返回 `executionMode:shared-daemon`，远端传输为 `ssh-websocket`。正式更新及复验结果保存在主工作区忽略目录 `tmp/agents-shared-runtime/formal-service.json`、`formal-smoke.json` 及同前缀截图。
 
 原 App 的 SSH 入口已使用共享 daemon；本地入口在自定义 CLI、配置覆盖等条件下仍可能选择独立 stdio 后端。本轮保留独立 CLI 偏好及已有后台，不抢锁、不停止 App 或 daemon。此类旧会话需要安全结束原运行实例后恢复，或后续接 owner 转发。完整 `clientCoordination` 尚未实现，其范围继续由实际队列、审批和状态同步验收决定。
 
