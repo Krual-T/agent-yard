@@ -38,6 +38,8 @@ sources:
 
 当前范围以同日后续说明为准：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分。Jarvis 建议先做保持可观察行为的前端内部重构，复用现有组件、样式、URL、请求和事件处理；以改造前后对照验证作为验收依据。DARPA 展示替换和 React/Next.js 升级作为后续独立议题。本轮仅解释与分析，未批准或实施产品改造。客户号关系及建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。
 
+同日的 [React 最佳实践专项审阅](../../research/datgs/2026-10-26-react-architecture-review.md)判断当前前端部分符合：新版聊天已有运行 Hook、纯函数和界面注入点，应优先稳定 QueryClient 生命周期、修复已复现的大纲 Hook 顺序错误，再收紧流式 Context、容器职责和共享模块归属。审阅以 `develop@b8c97f35` 为基线，未修改 DATGS 源码；具体证据、验证范围和建议顺序保存在专项报告中。
+
 ## 比较范围
 
 开发机为 `fayu-dev-tsk`。DATGS 的当前仓库位置见[当前开发目录](backend-layout-refactor.md#当前开发目录)，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。通过 Git 引用读取，保留共享工作区及已有修改。本轮未运行构建、产品测试或试移植，未核查各客户线上部署数量。
