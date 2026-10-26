@@ -58,12 +58,16 @@ fixture 的 `getAuthStatus` 使用匿名身份；`experimentalFeature/list` 返�
 
 ## 本地交付检查
 
-实现提交为 `c78b7063`；普通合并 main `6f43661d` 的提交为 `01435504`。合并保留了严格 `allowJs:false`、`fake-codex.ts`、侧聊扩展删除和剪贴板 `fileAttachments` 接线。共享文件只新增 `browser-entry.ts` 的 Mini 入口判断、`browser-host.ts` 的 Mini 宿主服务与生命周期处理，以及 `renderer-assets.ts` 的两个固定资源路径；`server.ts` 没有本任务差异。
+实现提交为 `c78b7063`，菜单修复提交为 `a595cbba`；普通合并最新 main `bedc2048` 的提交为 `d3c04d16`。合并保留了严格 `allowJs:false`、`fake-codex.ts`、官方临时侧聊、Chrome 的 `installChromeWebviews`/`BrowserChrome`/`browserHost`、文件 worker 的发送/订阅/取消/断连映射和剪贴板 `fileAttachments`。`server.ts` 与 main 完全一致，保留文件连接以及 terminal.dispose 后关闭 daemon 连接的顺序。
+
+共享文件的 Mini 差异限于 `browser-entry.ts` 的入口判断、`browser-host.ts` 的 Mini 服务与生命周期处理和删除空菜单 stub，以及 `renderer-assets.ts` 的两个固定资源路径。没有带回自定义侧聊或修改 Chrome、终端、文件业务。
 
 2026-10-27 在此工作树完成 `npm run typecheck`、`npm test`（104/104）、`npm run build`。浏览器已通过官方页面加载、首次区域返回前的实际编辑器点击、活动卡、设置热更新、父窗口及兄弟 iframe 来源校验、等待审批拒绝回包、官方通知导航、刷新恢复和错误后的连接回收与重试。错误回归还覆盖了报错后晚到的 ready 消息。
 
+同步 `bedc2048` 后再次通过严格 `npm run typecheck`、3 项 Mini/pet 相关测试和 `npm run build`；随后通过独立宿主页 persisted 分支、官方右键隐藏及真实 daemon 的主窗口个人菜单开启/隐藏。两种关闭都验证了连接回收及刷新后保持关闭，浏览器页面错误为零。已通过的核心交互没有重复跑，组合全套由协调对话统一验收。
+
 随后实际通过了官方右键“隐藏 Mini”：原版回调发送 `avatar-overlay-close`，窗口和第二条宿主连接回收，刷新后保持关闭。修复前的调用证据显示空 stub 收到了 `pet-settings`、`close-avatar`；移除 stub 后又发现菜单按下事件触发宠物指针捕获，抬起时发送了 `open-current-main-window`。这两个真实适配缺陷均保留了证据，最终修复没有修改官方菜单代码或功能开关。
 
-树外证据目录：`/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/evidence/official-mini-20261027/`。`fixture-core-report.json` 保留前八项通过以及当时独立探针失败的原始记录；`host-probe-initial.json` 记录 synthetic route 被 Chromium 本地网络检查阻止。后续独立宿主页和菜单结果另存，不覆盖或改写失败历史。`context-menu-probe.json`、`menu-drag-before.json` 保存菜单缺陷的实际调用与事件。
+树外证据目录：`/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/evidence/official-mini-20261027/`。最终记录为 `final-validation.log`、`lifecycle-report.json`、`host-probe.json`、`profile-menu-report.json`，菜单截图为 `close-menu.png`、`profile-menu-close.png`。`fixture-core-report.json` 保留前八项通过以及当时独立探针失败的原始记录；`host-probe-initial.json` 记录 synthetic route 被 Chromium 本地网络检查阻止。后续结果另存，没有改写失败历史。`context-menu-probe.json`、`menu-drag-before.json` 保存菜单缺陷的实际调用与事件。
 
 quick-chat 保留官方代码与开关，本次没有实际触发输入或提交。原生跨 App 窗口行为不在 Web 宿主验收范围内。正式 8765、Codex App 和共享 daemon 的生命周期均未改动。

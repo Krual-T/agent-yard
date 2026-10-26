@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import type { IncomingMessage } from 'node:http';
 import { chromium } from 'playwright-core';
 import type { Browser, Frame, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
@@ -185,8 +186,9 @@ try {
   // synthesizing pagehide on the official app would also dispose its providers.
   const hostProbe = await page.context().newPage();
   hostProbe.on('console', message => { if (message.type() === 'error') hostProbeEvidence.errors.push(message.text()); });
-  app.server.on('upgrade', request => hostProbeEvidence.upgrades.push({ path: request.url,
-    origin: request.headers.origin ?? null, secFetchSite: request.headers['sec-fetch-site'] ?? null }));
+  const onProbeUpgrade = (request: IncomingMessage) => hostProbeEvidence.upgrades.push({ path: request.url,
+    origin: request.headers.origin ?? null, secFetchSite: request.headers['sec-fetch-site'] ?? null });
+  app.server.on('upgrade', onProbeUpgrade);
   const probeNetwork = await context.newCDPSession(hostProbe);
   await probeNetwork.send('Network.enable');
   probeNetwork.on('Network.webSocketHandshakeResponseReceived', event => {
@@ -217,6 +219,7 @@ try {
   assert.equal(await iframe.count(), 1);
   await until(async () => hostProbe.evaluate(() => (window as unknown as { hostStates: unknown[] }).hostStates.includes('connected')), 'Main host did not reconnect after persisted pagehide');
   await hostProbe.close();
+  app.server.off('upgrade', onProbeUpgrade);
   await until(async () => (await (await fetch(app!.url + '/api/status')).json()).clients === 2, 'Main and Mini host connections were affected by the probe');
   passed('main browser-host reconnects its socket after persisted pagehide/pageshow; the original main page and Mini remain connected');
 
