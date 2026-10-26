@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 后端目录重构与 develop 融合
-description: 2026-10-26 前后端主仓库已收拢到开发机 datgs/；后端重构已合入 develop，全量 API 338 项通过
+description: 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 tags: [work, datgs, backend, refactor]
 status: stable
 generated:
@@ -23,9 +23,11 @@ sources:
     title: 两仓当前源码与远端引用的只读比较
   - resource: conversation://codex/01a177ca-dc7d-7270-99cb-eb640b49fc6c
     author: human:tang-shaokun
-    title: 2026-10-26 要求将 DATGS 前后端放入同一个 datgs 文件夹
+    title: 2026-10-26 要求收拢 DATGS 前后端目录，随后关闭预览服务并回收两个工作树
   - resource: command://ssh/fayu-dev-tsk/2026-10-26-datgs-directory-relocation
     title: 主仓库目录迁移、Git 工作树修复与前后端服务验证
+  - resource: command://ssh/fayu-dev-tsk/2026-10-26-datgs-preview-retirement
+    title: 前后端预览停服、证据归档、工作树回收与端口释放核验
 ---
 
 # DATGS 后端目录重构与 develop 融合
@@ -39,14 +41,18 @@ sources:
 
 旧入口 `/home/tsk/projects/datgs-frontend` 和 `/home/tsk/projects/datgs-backend` 保留为指向新目录的软链接，供既有 Codex 项目入口、Python 环境及历史路径继续使用。后端复盘信源的 `project_root` 同步为新目录；采集程序解析真实路径，旧会话路径仍归属于同一仓库。
 
-前端预览工作树 `/home/tsk/projects/worktrees/datgs/frontend-refactor-preview` 与后端工作树 `/home/tsk/projects/worktrees/datgs/backend-layout` 保留原位，已通过 `git worktree repair` 将关联指向新主仓库。移动前后的 HEAD 与工作区状态一致：前端保留 `.env.local` 修改，后端保留四个未跟踪脚本。现有预览进程继续运行，前端 `5000` 返回 302 登录跳转，后端 `5006/openapi.json` 返回 200。
+迁移时通过 `git worktree repair` 修复了前端预览工作树 `/home/tsk/projects/worktrees/datgs/frontend-refactor-preview` 与后端工作树 `/home/tsk/projects/worktrees/datgs/backend-layout` 的关联。移动前后的 HEAD 与工作区状态一致：主仓库中的前端 `.env.local` 修改与后端四个未跟踪脚本均保留。
+
+随后汤少坤明确授权关闭前后端预览并删除这两个工作树，已完成停服和回收。后端 API、10 类 Celery Worker、Beat、Flower 均已停止；确认 Sandbox 网络只有本次预览代理后，通过项目停止脚本关闭并移除了代理与网络。`5000/5006/5555` 端口已释放，两仓仅登记各自的主工作区。
+
+两个工作树的源码均已推送，主题分支和提交继续保留：后端 `user/tangshaokun/20261026_refactor_backend_layout@e4ffa336`，前端 `user/tangshaokun/20261026_refactor_preview@97f5b698`。后端目录内的只读 Skill 缓存阻止普通文件删除，Git 工作树登记移除后，将残留目录移入开发机回收站；恢复记录为 `/home/tsk/.local/share/Trash/info/backend-layout.trashinfo`。测试报告、启动脚本和运行日志另存于主仓库忽略目录 `.test-impact/reports/retired-backend-layout-20261026/`，分别位于 `test-impact/`、`runtime/` 和 `logs/`。本次未改动数据库或其他开发者实例。
 
 ## 2026-10-26 确认状态
 
 汤少坤授权整理后端重构分支、融合远端增量、完成回归，再启动前后端并提 PR 供验收；随后要求关闭 DARPA 开发服务、排查 DATGS 残留与整机内存。
 
 - 开发机：`fayu-dev-tsk`。
-- 工作树：`/home/tsk/projects/worktrees/datgs/backend-layout`。
+- 原工作树：`/home/tsk/projects/worktrees/datgs/backend-layout`，已于当日按本人要求回收。
 - 分支：`user/tangshaokun/20261026_refactor_backend_layout`。
 - 基线：远端 `develop@764f857020e114f81217069bebafcc9a19737659`；融合前比重构分叉基线新增 21 个提交。
 - 合并提交：`c4d682ebb6919f963d8d8d5cad04021669bb1d29`；两个父提交为 `764f8570` 和 `4dfe9618`。采用普通 merge，保留三轮重构历史。
@@ -97,7 +103,7 @@ DATGS 后端已有 `pause_turn/continue_turn`，继续操作保留原 `turn_id`�
 - 修订后全量 API 338 项全部通过，普通集成回归 177 项通过；正常 `git commit`、`git push` 的本地门禁均通过。修订提交 `e4ffa336` 已推送至原 PR，复查目标仍为 `764f8570`，behind 0 / ahead 5，工作树干净。
 - 后端 [PR 916](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/916) 已合入 `develop@17ecc5e6`，来源为上述重构分支，最初目标为 `develop@764f8570`。首次发布审阅分支使用了一次性 `git push --no-verify`，当时的门禁配置与 14 项失败均原样记录；本轮测试修订使用常规 Git 门禁。
 
-测试日志位于工作树 `.test-impact/reports/backend-layout-*.log`。基线验证采用 detached `764f8570`、独立虚拟环境与 Testcontainers，未复制生产 `.env`；对照日志随工作树测试报告保留。
+测试日志原位于工作树 `.test-impact/reports/backend-layout-*.log`，回收后存于主仓库 `.test-impact/reports/retired-backend-layout-20261026/test-impact/reports/`。基线验证采用 detached `764f8570`、独立虚拟环境与 Testcontainers，未复制生产 `.env`；对照日志一并归档。
 
 ## 14 项 API 失败的原因与修订（2026-10-26）
 
@@ -117,13 +123,15 @@ DATGS 后端已有 `pause_turn/continue_turn`，继续操作保留原 `turn_id`�
 
 随后正常推送触发完整 pre-push 门禁：治理 71 项、快速回归 2085 项、API 338 项及 integration-core 177 项全部通过。日志为 `.test-impact/reports/review-api-expectations-targeted-final.log`、`review-api-expectations-commit.log` 和 `review-api-expectations-push.log`。测试前后运行中的 Testcontainers 均为同一组 23 个既有容器，本次没有新增残留。后端应用代码继续使用原部署的 `c4d682eb`；本次修订范围为测试与原有行为合同。
 
-## 前端配套与开发机预览
+## 前端配套与开发机预览（已关闭）
+
+以下为关闭前的部署记录；当前服务与工作树状态见[当前开发目录](#当前开发目录)。
 
 - 前端工作树：`/home/tsk/projects/worktrees/datgs/frontend-refactor-preview`；分支 `user/tangshaokun/20261026_refactor_preview`，基于最新 `develop@b8c97f35`，来源提交 `97f5b698`。
 - 普通 DATGS 的 `server.js` 现在支持 `BACKEND_PROXY_TARGET`，显式配置后将前端 `/api` 请求代理到指定后端的根路径。未配置时沿用原默认目标；南网继续要求显式配置。改动已推送并创建 [PR 1285](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1285)，目标为 `develop`，尚未合并。
 - 语法检查和 17 项定向测试通过；`yarn build:custom` 生产构建成功。项目原配置跳过 TypeScript 与 Lint，构建结果不包含这两项检查。
 - 预览入口：[DATGS 登录页](http://182.92.185.42:5000/login)。前端运行上述提交，端口 `5000`，代理到 `http://127.0.0.1:5006`；后端运行 `c4d682eb`，使用既有 `datgs_test` 与 Redis DB 40/41/42。
-- 后端运行入口：在后端任务树执行 `bash .tmp/start-preview.sh`；前端入口：同树 `.tmp/start-frontend-preview.sh`。配置、依赖、构建与运行日志保存在任务树忽略目录，启动所需密钥与业务文件沿用原固定目录。
+- 原后端运行入口为后端任务树的 `.tmp/start-preview.sh`，前端入口为同树 `.tmp/start-frontend-preview.sh`。两份脚本已移入上述归档的 `runtime/` 目录，保存原启动参数；恢复服务时需改用现存主仓库或新工作树路径。原环境配置与主仓库 `.env` 一致，启动所需密钥与业务文件沿用固定目录。
 - 已验证后端 `/openapi.json`、前端 `/login` 和 `/api/openapi.json` 返回 200；两端 OpenAPI 内容一致，包含 210 个路径。未登录 `/api/users/me` 返回预期的 401，公网登录页可达。
 - 内存处置后已完整启动单 API Worker、10 类 Celery Worker（各 1 并发）、Beat 与 Flower。10 类 Worker 均回应 ping，覆盖全部 10 个队列，PID 均属于本次工作树的 supervisor；Flower 未认证请求返回预期的 401。前后端合计 PSS 约 4.12 GiB，整机可用约 8.1 GiB，Swap 已用约 0.5 GiB。业务交互交由汤少坤人工验收。
 
@@ -133,4 +141,4 @@ DATGS 后端已有 `pause_turn/continue_turn`，继续操作保留原 `turn_id`�
 
 完整 DATGS 启动前，整机约 30 GiB 内存中已用约 25 GiB、可用约 4.2 GiB，Swap 已用约 0.5 GiB。按 cgroup 和 PSS 区分归属，主要占用为 6 个 Elasticsearch 测试容器约 6.2 GiB、`dcf` 的 DATGS 约 4.6 GiB与 RAG 服务约 4.4 GiB、Langfuse 全套约 2.6 GiB；`tsk` 会话约 2.1 GiB，其中 VS Code/Pylance 约 1.7 GiB。容器内的 Langfuse Node 进程不重复计入用户会话。内核日志存在多次整机 OOM。
 
-那 6 个 Elasticsearch 容器均标记为 Testcontainers，已运行 2～9 天。汤少坤明确允许停止后，已停止 `vigorous_jackson`、`stupefied_swirles`、`priceless_jones`、`priceless_chebyshev`、`frosty_taussig`、`exciting_payne`，保留容器与数据；需要时可用原名称 `docker start` 恢复。停止后可用内存一度回到约 11 GiB，随后完成上述完整后台部署。其他开发者的 DATGS/RAG、Langfuse 与共享 Sandbox 代理继续运行。
+那 6 个 Elasticsearch 容器均标记为 Testcontainers，已运行 2～9 天。汤少坤明确允许停止后，已停止 `vigorous_jackson`、`stupefied_swirles`、`priceless_jones`、`priceless_chebyshev`、`frosty_taussig`、`exciting_payne`，保留容器与数据；需要时可用原名称 `docker start` 恢复。停止后可用内存一度回到约 11 GiB，随后完成上述完整后台部署。当轮保留了其他开发者的 DATGS/RAG、Langfuse 与当时的共享 Sandbox 代理。
