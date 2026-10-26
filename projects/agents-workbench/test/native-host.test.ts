@@ -8,18 +8,19 @@ import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
+import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { createFakeCodex, fixtureThread } from './fake-codex.mjs';
 
-async function fixture(t: import('node:test').TestContext) {
+async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch) {
   const root = await mkdtemp('/tmp/aw-native-test-');
   const fake = await createFakeCodex(root);
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
-  await writeFile(join(renderer, 'index.html'), '<div id="root"></div><script type="module" src="/original.js"></script>');
+  await writeFile(join(renderer, 'index.html'), '<div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script>');
   await writeFile(join(renderer, 'original.js'), 'const original = true;');
   const app = await createNativeWorkbench({ socketPath: fake.socketPath, dataDir: join(root, 'data'), workspace: root,
-    renderer, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765' });
+    renderer, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765', httpFetch });
   const sockets: WebSocket[] = [];
   t.after(async () => { for (const socket of sockets) socket.terminate(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
   async function connect() {
@@ -119,9 +120,116 @@ test('a failed membership save rejects, restores memory and allows a later save'
 test('native bridge serves unchanged assets and native routes with an injected TypeScript host', async t => {
   const h = await fixture(t);
   const page = await fetch(h.app.url + '/local/test-thread');
-  assert.match(await page.text(), /src="\/native-host.js"/);
+  const html = await page.text();
+  assert.match(html, /src="\/native-host.js"/);
+  assert.match(html, /src="\/workbench-entry.js"/);
+  assert.doesNotMatch(html, /index-acf264e41d60/);
+  assert.equal((await fetch(h.app.url + '/workbench-entry.js')).status, 200);
   assert.equal(await (await fetch(h.app.url + '/original.js')).text(), 'const original = true;');
   assert.equal((await fetch(h.app.url + '/original.js')).headers.get('content-type'), 'text/javascript');
+});
+
+test('hashed renderer assets are compressed and reusable while the HTML and owned entry stay fresh', async t => {
+  const h = await fixture(t);
+  await mkdir(join(h.root, 'renderer', 'assets'));
+  const source = '// ' + 'large renderer module '.repeat(400);
+  await writeFile(join(h.root, 'renderer', 'assets', 'module-0123456789ab.js'), source);
+  const asset = await fetch(h.app.url + '/assets/module-0123456789ab.js', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(asset.headers.get('content-encoding'), 'gzip');
+  assert.equal(asset.headers.get('vary'), 'Accept-Encoding');
+  assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  assert.equal(await asset.text(), source);
+  const raw = await fetch(h.app.url + '/assets/module-0123456789ab.js', { headers: { 'Accept-Encoding': 'gzip;q=0, identity' } });
+  assert.equal(raw.headers.get('content-encoding'), null);
+  assert.equal(await raw.text(), source);
+  for (const path of ['/', '/workbench-entry.js', '/native-host.js', '/api/status']) {
+    assert.equal((await fetch(h.app.url + path)).headers.get('cache-control'), 'no-store');
+  }
+});
+
+test('configuration transport preserves Statsig bytes and HTTP errors without forwarding credentials', async t => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const h = await fixture(t, async (input, init) => {
+    calls.push({ url: String(input), init: init! });
+    return new Response('{"message":"upstream error"}', { status: 429,
+      headers: { 'Content-Type': 'application/json', 'Retry-After': '3', 'Set-Cookie': 'private=value', 'Content-Encoding': 'gzip' } });
+  });
+  const result = await fetch(h.app.url + '/api/http-fetch', { method: 'POST', headers: { Origin: h.app.url },
+    body: JSON.stringify({ url: 'https://ab.chatgpt.com/v1/initialize?k=public-key&se=1', method: 'POST', body: [0, 128, 255],
+      headers: { 'statsig-api-key': 'public-key', 'Content-Type': 'application/json', Authorization: 'private', Cookie: 'private', 'X-OpenAI-Attach-Auth': '1' } }) });
+  assert.equal(result.status, 429);
+  assert.equal(result.headers.get('retry-after'), '3');
+  assert.equal(result.headers.get('set-cookie'), null);
+  assert.equal(result.headers.get('content-encoding'), null);
+  assert.equal(result.headers.get('x-workbench-fetch-error'), null);
+  assert.deepEqual(await result.json(), { message: 'upstream error' });
+  assert.match(calls[0]!.url, /\?k=public-key&se=1$/);
+  assert.deepEqual([...calls[0]!.init.body as Uint8Array], [0, 128, 255]);
+  const headers = new Headers(calls[0]!.init.headers);
+  assert.equal(headers.get('statsig-api-key'), 'public-key');
+  assert.equal(headers.get('authorization'), null);
+  assert.equal(headers.get('cookie'), null);
+  assert.equal(headers.get('x-openai-attach-auth'), null);
+  assert.equal(calls[0]!.init.redirect, 'error');
+});
+
+test('configuration transport rejects other origins, methods and destinations before any network request', async t => {
+  let count = 0;
+  const h = await fixture(t, async () => { count++; return new Response('{}'); });
+  for (const headers of [{}, { Origin: 'https://untrusted.example' }] as Record<string, string>[]) {
+    assert.equal((await fetch(h.app.url + '/api/http-fetch', { method: 'POST', headers, body: '{}' })).status, 403);
+  }
+  for (const url of ['http://127.0.0.1/private', 'https://ab.chatgpt.com.evil.example/v1/initialize',
+    'https://ab.chatgpt.com/other', 'https://user:pass@ab.chatgpt.com/v1/initialize']) {
+    const result = await fetch(h.app.url + '/api/http-fetch', { method: 'POST', headers: { Origin: h.app.url }, body: JSON.stringify({ url, method: 'POST' }) });
+    assert.equal(result.headers.get('x-workbench-fetch-error'), '1');
+  }
+  const getResult = await fetch(h.app.url + '/api/http-fetch', { headers: { Origin: h.app.url } });
+  assert.equal(getResult.status, 403);
+  assert.equal(count, 0);
+});
+
+test('configuration network errors remain distinct from upstream HTTP responses', async t => {
+  const h = await fixture(t, async () => { throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } }); });
+  const result = await fetch(h.app.url + '/api/http-fetch', { method: 'POST', headers: { Origin: h.app.url },
+    body: JSON.stringify({ url: 'https://ab.chatgpt.com/v1/initialize', method: 'POST', body: 'encoded-request' }) });
+  assert.equal(result.status, 502);
+  assert.equal(result.headers.get('x-workbench-fetch-error'), '1');
+  assert.deepEqual(await result.json(), { error: 'fetch failed (ECONNRESET)', status: 502, responseStatus: null, errorKind: 'network' });
+});
+
+test('the browser RPC preserves null-body responses even when fetch instrumentation supplies an empty stream', async t => {
+  for (const status of [204, 205, 304]) {
+    let cancelled = false;
+    const instrumented = new Response(new ReadableStream({ cancel() { cancelled = true; } }));
+    Object.defineProperty(instrumented, 'status', { value: status });
+    const mock = t.mock.method(globalThis, 'fetch', async () => instrumented);
+    const result = await new BrowserHttpFetch().fetch('cached', { url: 'https://ab.chatgpt.com/v1/initialize', method: 'POST' });
+    assert.ok('response' in result);
+    assert.equal(result.response.status, status);
+    assert.equal(result.response.body, null);
+    assert.equal(await result.response.text(), '');
+    assert.equal(cancelled, true);
+    mock.mock.restore();
+  }
+});
+
+test('closing a streaming configuration consumer cancels its upstream request', async t => {
+  let upstreamSignal: AbortSignal | undefined;
+  let cancelled!: () => void;
+  const aborted = new Promise<void>(resolve => { cancelled = resolve; });
+  const h = await fixture(t, async (_input, init) => {
+    upstreamSignal = init!.signal!;
+    upstreamSignal.addEventListener('abort', cancelled, { once: true });
+    return new Response(new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode('first chunk')); } }));
+  });
+  const controller = new AbortController();
+  const result = await fetch(h.app.url + '/api/http-fetch', { method: 'POST', headers: { Origin: h.app.url }, signal: controller.signal,
+    body: JSON.stringify({ url: 'https://ab.chatgpt.com/v1/initialize', method: 'POST' }) });
+  assert.ok((await result.body!.getReader().read()).value?.length);
+  controller.abort();
+  await Promise.race([aborted, new Promise((_, reject) => { const timer = setTimeout(() => reject(new Error('upstream was not cancelled')), 2000); timer.unref(); })]);
+  assert.equal(upstreamSignal!.aborted, true);
 });
 
 test('native bridge restricts Host and Origin including the HTTPS port before opening a Codex client', async t => {
