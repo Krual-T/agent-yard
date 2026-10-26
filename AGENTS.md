@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DATGS 前端架构、版本组织与 DARPA 复用边界](wiki/projects/datgs/frontend-architecture-and-variants.md) — 2026-10-26 核查 20 份客户配置；当前要求保持页面、操作和现有后端接口，优先整理前端内部结构
+- [DATGS 前端架构、版本组织与 DARPA 复用边界](wiki/projects/datgs/frontend-architecture-and-variants.md) — 2026-10-26 首批客户配置整理已实施；另提出以 AI4SS 接入 DARPA 前后端能力、App Router、新底层与跨对话功能
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 共享daemon基础上启动六个独立worktree对话，分别处理图标动效、终端、文件、侧边聊天、宠物及客户端Chrome复用
 - [DATGS 后端目录重构与 develop 融合](wiki/projects/datgs/backend-layout-refactor.md) — 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 - [DATGS 自动化测试与团队门禁治理](wiki/projects/datgs/test-governance.md) — 2026-10-24 决定从业务用例设计测试、移除独立 behavior 登记；保存下周 DATGS Skill 改稿与门禁调整范围
