@@ -1,7 +1,7 @@
 ---
 type: Diagnostic Record
 title: Windows 河海校园网自动登录
-description: 小新校园网本机旧会话恢复已安装启用，PR 已合并，55 项测试与 SYSTEM 实机运行验证通过
+description: 小新本机会话恢复已启用，v1.5.0 安装包已发布，61 项测试通过，支持安装凭据中的特殊字符
 tags: [infrastructure, windows, hhu, network, automation]
 status: draft
 generated:
@@ -21,8 +21,11 @@ sources:
     resource: https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/1
     author: agent:jarvis
   - id: windows-release-snapshot
-    resource: https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/releases/tag/v1.4.1
+    resource: https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/releases/tag/v1.5.0
     author: system:github
+  - id: windows-release-pr
+    resource: https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/2
+    author: agent:jarvis
   - id: task-instances-policy
     resource: https://learn.microsoft.com/en-us/windows/win32/api/taskschd/ne-taskschd-task_instances_policy
     author: Microsoft
@@ -77,6 +80,10 @@ sources:
 
 ## Release 分发状态
 
-2026-10-26 合并后核查，GitHub 最新 Release 仍是 2026-07-17 发布的 `v1.4.1`，唯一附件为 `HohaiAutoLogin_v1.4.1_Setup.exe`。`main` 未配置 `.github/workflows` 自动构建发布流程，本轮没有发布或替换 Release 附件；Windows 已安装的本机会话恢复版本先于公开下载包更新。
+2026-10-26，本人要求上传新版后，[v1.5.0](https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/releases/tag/v1.5.0) 已公开发布并设为最新版，附件为 `HohaiAutoLogin_v1.5.0_Setup.exe`，大小 11,582,073 字节。标签指向 `0424acb8e1f0e49ad50c5061d67a618a75aaf5f0`，即 [PR #2](https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/2) 的普通合并提交；来源提交为 `7ac80b2ff064d615bec01312e922dc70e0960788`，基线为 PR #1 的合并提交。旧 Release 保留。仓库尚未配置 `.github/workflows` 自动发布流程。
 
-`installer.nsi` 仍定义版本 `v1.4.1`，打包输入为 `dist\HohaiAutoLogin.exe`、`.env.example` 和 `create_task.ps1`。后续发布需要更新安装包版本，并将经过验证的新 exe 与新任务脚本一同打包。原主工作区 `dist\HohaiAutoLogin.exe` 在本次安装后仍为旧版，不能直接作为新 Release 的打包输入；新 exe 的已验证安装位置见上文。
+发布准备将 `installer.nsi` 版本更新为 `v1.5.0`，打包输入改为文档中实际构建的 `dist\candidate\HohaiAutoLogin.exe`，并包含新版 `create_task.ps1` 和 `.env.example`。原安装器把账号密码拼进 PowerShell 命令，现改为通过临时子进程环境变量传入数据，再生成带引号的 UTF-8 配置；传入后清除临时变量。程序关闭 dotenv 变量展开，使 `${NAME}` 等密码内容保持原样。
+
+新增六类密码回归用例，实际编译临时 NSIS 安装器，在临时目录跑通 NSIS、PowerShell 和程序配置读取，覆盖美元符号、引号、反斜杠、空格及 Unicode。全部 61 项离线 Windows 测试通过，生产覆盖率 93.24%；ruff、PyInstaller 和 NSIS 构建通过。新 exe 的真实只读 `--check` 返回 0。解包后确认配置模块与发布源码一致，无内置凭据或嵌入 `.env`；安装包内 exe、任务脚本、模板与构建输入逐字节一致。发布后使用 GitHub 返回的 SHA-256 与本地安装包比较，确认一致，替代缓慢的整包回下载校验。
+
+Windows 原项目 `main` 已快进到上述发布合并提交，工作区干净。安装包和 11,718,024 字节的新 exe 归档于 `D:\Projects\Python\release-artifacts\HHU_CampusNetwork_AutoLogin\v1.5.0\`；发布工作树 `D:\Projects\Python\worktrees\HHU_CampusNetwork_AutoLogin\release-v1.5.0` 已回收，来源分支保留。临时 Git 网络隧道已关闭。本轮发布未替换已安装的恢复版本或计划任务，也没有提交真实登录、下线请求。原主工作区 `dist\HohaiAutoLogin.exe` 仍为旧版；新安装器使用 `dist\candidate`，避免误打包该文件。
