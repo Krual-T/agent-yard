@@ -1,9 +1,18 @@
 import { record, updatedAtom } from './protocol.ts';
 import type { HostMessage } from './protocol.ts';
+import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 
 const version = '26.1013.40934';
 const pending = new Map<string, HostMessage>();
-const publish = (message: unknown) => window.postMessage(message, location.origin);
+const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
+const publish = (message: HostMessage) => {
+  const request = message.type === 'fetch-response' && message.requestId ? hostRequests.get(message.requestId) : undefined;
+  if (request) {
+    hostRequests.delete(message.requestId!);
+    if (message.responseType === 'error') request.reject(new Error(String(message.error)));
+    else request.resolve(message.body);
+  } else window.postMessage(message, location.origin);
+};
 let socket: WebSocket;
 let opened: Promise<void>;
 let ownerRoute: string | null = null;
@@ -70,6 +79,15 @@ async function send(message: HostMessage) {
   socket.send(JSON.stringify(message));
 }
 
+function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) {
+  const requestId = crypto.randomUUID();
+  return new Promise<unknown>((resolve, reject) => {
+    hostRequests.set(requestId, { resolve, reject });
+    void send({ type: 'fetch', requestId, url: 'vscode://codex/thread-projects', body: JSON.stringify({ operation, value }) })
+      .catch(error => { hostRequests.delete(requestId); pending.delete('fetch:' + requestId); reject(error); });
+  });
+}
+
 Object.assign(window, {
   codexWindowType: 'electron',
   electronBridge: {
@@ -102,8 +120,20 @@ window.addEventListener('message', async event => {
   class AppInfo extends original.Eot {
     get() { return { version, buildFlavor: 'prod', systemName: 'Linux', systemVersion: 'Web' }; }
   }
+  class ThreadProjects extends original.Eot {
+    setAssignment(value: AssignmentRequest) { return requestThreadProjects('setAssignment', value); }
+    setProjectless(value: ProjectlessRequest) { return requestThreadProjects('setProjectless', value); }
+    setMembership(value: MembershipRequest) { return requestThreadProjects('setMembership', value); }
+    restoreMemberships(value: MembershipRequest[]) { return requestThreadProjects('restoreMemberships', value); }
+    assignIfUnassigned(value: MembershipRequest[]) { return requestThreadProjects('assignIfUnassigned', value); }
+    moveLocalProjectThreadsToProjectless(value: string) { return requestThreadProjects('moveLocalProjectThreadsToProjectless', value); }
+    reset() { return requestThreadProjects('reset'); }
+    flush() { return requestThreadProjects('flush'); }
+    getThreadStartProjectId(value: ProjectAssignment) { return requestThreadProjects('getThreadStartProjectId', value); }
+    updateProjectlessThread(value: ProjectlessThreadUpdate) { return requestThreadProjects('updateProjectlessThread', value); }
+  }
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

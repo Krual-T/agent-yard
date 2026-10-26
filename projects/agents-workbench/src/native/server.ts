@@ -10,6 +10,8 @@ import { appToolCatalog, createHostToolHandler } from '../../lib/host-tools.mjs'
 import { projectRoot, rendererRoot, rendererVersion } from '../../scripts/copy-renderer.ts';
 import { record, publicConfig, readMethods, writeMethods } from './protocol.ts';
 import type { HostMessage, ObjectValue } from './protocol.ts';
+import { createThreadProjects } from './thread-projects.ts';
+import type { ThreadProjectOperation } from './thread-projects.ts';
 
 interface Options { port?: number; socketPath?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string }
 const mime: Record<string, string> = {
@@ -68,6 +70,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
+  const threadProjects = createThreadProjects(globals, persist, broadcast);
   const hostTools = await createAppTools({ socketPath: join(dataDir, 'app-tools.sock'), tools: appToolCatalog, callTool: createHostToolHandler({
     connection: control,
     knownThread: async (id: string) => control.request('thread/read', { threadId: id, includeTurns: false }),
@@ -200,6 +203,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   async function fetchHost(endpoint: string, params: ObjectValue): Promise<unknown> {
     if (params.hostId && params.hostId !== 'local') throw new Error('当前仅支持本机');
     switch (endpoint) {
+      case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
       case 'get-settings': return { values: settings, configuredValues: settings };
       case 'get-setting': return { value: settings[String(params.key)] };
       case 'set-setting': settings[String(params.key)] = params.value; await persist(); return { success: true };
@@ -249,7 +253,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       for (const [client, connection] of clients) { client.terminate(); connection.close(); }
       control.close(); webSockets.close();
       await new Promise<void>(resolve => server.close(() => resolve()));
-      await hostTools.close(); await persistQueue;
+      await hostTools.close(); await threadProjects('flush', undefined); await persistQueue;
     },
   };
 }

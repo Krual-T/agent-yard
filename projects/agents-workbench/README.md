@@ -25,12 +25,15 @@ AGENTS_PUBLIC_ORIGIN=https://shaokun.taildeb999.ts.net:8765 npm start
 
 - `src/native/browser-host.ts`：Electron bridge 的浏览器适配、原版 RPC 引擎、草稿持久化与初始路由。
 - `src/native/server.ts`：同源 WebSocket、原版静态资源、真实 Codex RPC/事件、宿主 fetch 和官方工具适配。
+- `src/native/thread-projects.ts`：迁出的会话项目归属服务，保存项目、无项目状态与目录提示，并同步已打开的页面。
 - `src/native/protocol.ts`：协议类型、配置过滤及原版增量记录的合并规则。
 - `lib/codex.mjs`、`lib/app-tools.mjs`、`lib/host-tools.mjs`：保留已有连接和官方工具能力；权限模块是连接层依赖。
 
 每个浏览器连接拥有独立 Codex 客户端。网页退出只关闭自己的连接，daemon 和桌面 App 继续运行。官方 App Tools 沿用数据目录中的私有 `app-tools.sock`，相同目录重启后已存在的适配器可重新连接；配置只在服务端合入，配置读取和鉴权响应会过滤凭据。数据目录权限为0700，Unix socket完整路径需在107字节内，隔离工作树请通过 `AGENTS_DATA_DIR` 指定短路径。
 
 旧 `.local/projects.json` 用于恢复项目入口；原有登记与数据继续保留。新宿主偏好在 `.local/native-state.json`，无项目对话工作目录在 `.local/workspaces/`。草稿及原版浏览器状态保存在当前来源的 localStorage，沿用会话隔离。真实对话由 Codex 保存。
+
+项目归属同样保存在 `.local/native-state.json`。原版 React 界面通过 `AppHost.services.threadProjectAssignments` 调用 TypeScript 服务；首条消息在归属保存成功后提交。服务保留原版的项目归属、无项目状态、批量恢复和目录提示语义，并通过既有 WebSocket 处理持久化和跨页面通知。
 
 | 环境变量 | 默认值 |
 | --- | --- |
