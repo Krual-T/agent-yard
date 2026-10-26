@@ -131,6 +131,7 @@ test('two pages share a daemon thread, keep its configuration, observe events an
 
 test('SSH RPC, events and approvals retain their host and never receive a local tool socket', async t => {
   const root = await mkdtemp('/tmp/aw-remote-test-'), remote = await createFakeCodex(root);
+  remote.handlers.set('fs/createDirectory', () => ({}));
   t.after(async () => { await remote.close(); await rm(root, { recursive: true, force: true }); });
   const hostId = 'remote-ssh-discovered:fixture';
   const catalog: HostCatalog = { hosts: [{ hostId, displayName: 'Remote fixture', sshAlias: 'fixture', sshHost: 'fixture', sshPort: null, identity: '/private/key' }],
@@ -143,6 +144,12 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   client.send({ type: 'ready' });
   const profiles = await client.until(message => message.type === 'shared-object-updated' && message.key === 'remote_ssh_connections');
   assert.equal(profiles.value[0].identity, null);
+  client.send({ type: 'fetch', requestId: 'remote-directory', url: 'vscode://codex/ensure-directory',
+    body: JSON.stringify({ hostId, path: '/remote/home/.codex/visualizations/test' }) });
+  const directory = await client.until(message => message.type === 'fetch-response' && message.requestId === 'remote-directory');
+  assert.equal(directory.responseType, 'success');
+  assert.deepEqual(remote.calls('fs/createDirectory')[0].params, { path: '/remote/home/.codex/visualizations/test', recursive: true });
+  assert.equal(h.fake.calls('fs/createDirectory').length, 0);
   const [local, ssh] = await Promise.all([
     client.rpc(1, 'thread/start', { cwd: h.root }), client.rpc(1, 'thread/start', { cwd: '/remote/project' }, hostId),
   ]);

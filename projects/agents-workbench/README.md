@@ -37,10 +37,22 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 - `src/native/renderer-assets.ts`：固定版本资源路径，供模块导入和 HTML 预加载共用。
 - `src/native/server.ts`：同源 WebSocket、原版静态资源、真实 Codex RPC/事件、宿主 fetch 和官方工具适配。
 - `src/native/thread-projects.ts`：迁出的会话项目归属服务，保存项目、无项目状态与目录提示，并同步已打开的页面。
+- `src/native/hosts.ts`、`ssh.ts`：只读导入 App 登记的 SSH 主机及项目，通过远端 `codex app-server proxy` 接入该主机的共享 daemon。
+- `src/native/queued-send-locks.ts`：原版队列发送协调，防止多个网页重复提交同一条待发消息。
 - `src/native/protocol.ts`：协议类型、配置过滤及原版增量记录的合并规则。
 - `lib/codex.mjs`、`lib/app-tools.mjs`、`lib/host-tools.mjs`：保留已有连接和官方工具能力；权限模块是连接层依赖。
 
-每个浏览器连接拥有独立 Codex 客户端。网页退出只关闭自己的连接，daemon 和桌面 App 继续运行。官方 App Tools 沿用数据目录中的私有 `app-tools.sock`，相同目录重启后已存在的适配器可重新连接；配置只在服务端合入，配置读取和鉴权响应会过滤凭据。数据目录权限为0700，Unix socket完整路径需在107字节内，隔离工作树请通过 `AGENTS_DATA_DIR` 指定短路径。
+每个浏览器对每个执行主机拥有独立客户端，连接该主机上的同一个 daemon，恢复其已有会话运行实例。网页退出只关闭自己的连接，daemon 和桌面 App 继续运行。官方 App Tools 沿用数据目录中的私有 `app-tools.sock`，相同目录重启后已存在的适配器可重新连接；仅本地新建或未加载会话合入此配置，已加载会话保留原工具，SSH 会话使用远端原有工具。配置读取和鉴权响应过滤凭据。数据目录权限为0700，Unix socket完整路径需在107字节内，隔离工作树请通过 `AGENTS_DATA_DIR` 指定短路径。
+
+## 共享会话与 SSH
+
+本地路径为 `App、网页 → 本机 daemon → 同一会话运行实例`。SSH 路径为 `App、网页宿主 → 各自的 SSH proxy → 远端 daemon → 同一会话运行实例`，执行目录、配置和历史均由远端负责。两端必须连接同一主机、同一用户与 `CODEX_HOME`。网页关闭或某台主机断开只影响自己的通道；写请求回执丢失继续要求核对结果，避免自动重复发送。
+
+启动时只读 `CODEX_HOME/.codex-global-state.json` 中已登记的 SSH profiles、项目与归属；网页自己的连接开关保存在 `native-state.json`，不改 App 状态。身份文件只供服务端 SSH 使用。未登记主机返回明确错误，项目目录始终带真实 hostId。远端需已安装可从登录 shell 找到的 Codex CLI，并支持 `app-server proxy`；使用已有 SSH 配置与非交互认证。
+
+原版网页发送前的 `queued-follow-up-send-lock-acquire/release` 已接入，单条会话发送租约为2分钟，成功消息保留10分钟去重记录。任一已打开页面可以消费网页共享队列，一条消息只提交一次。完整 `clientCoordination` owner/follower 转发仍未重建。
+
+原 App 的 SSH 通道已使用共享 daemon。本地 App 是否采用 daemon 取决于启动配置；保留独立 CLI、配置覆盖等条件时仍可能走独立 stdio 后端。此类后端已持锁的旧会话，需要先安全结束原会话运行实例，或另行适配 owner 转发。网页不会抢锁、停止原后端或修改 App 安装包。远端图片预览、无项目目录创建和完整文件/终端宿主尚未接入。
 
 旧 `.local/projects.json` 用于恢复项目入口；原有登记与数据继续保留。新宿主偏好在 `.local/native-state.json`，无项目对话工作目录在 `.local/workspaces/`。草稿及原版浏览器状态保存在当前来源的 localStorage，沿用会话隔离。真实对话由 Codex 保存。
 

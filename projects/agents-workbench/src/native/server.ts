@@ -414,9 +414,12 @@ export async function createNativeWorkbench(options: Options = {}) {
         return { cwd, outputDirectory: cwd, workspaceRoot };
       }
       case 'ensure-directory': {
-        if (hostId !== 'local') throw new Error('请使用已有 SSH 项目目录');
         if (typeof params.path !== 'string' || !params.path.startsWith('/')) throw new Error('需要绝对目录');
-        await mkdir(params.path, { recursive: true });
+        if (hostId === 'local') await mkdir(params.path, { recursive: true });
+        else {
+          const connection = await connectedFor(client, connections, hostId);
+          await connection.request('fs/createDirectory', { path: params.path, recursive: true }, { mutating: true });
+        }
         return { success: true };
       }
       case 'read-file-binary': {
