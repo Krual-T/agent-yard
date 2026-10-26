@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { hostToolsContext } from '../lib/host-tools.mjs';
-import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
+import { hostToolsContext } from '../lib/host-tools.ts';
+import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.ts';
 
 const run = promisify(execFile);
-const helper = fileURLToPath(new URL('../scripts/set-thread-title.mjs', import.meta.url));
+const helper = fileURLToPath(new URL('../scripts/set-thread-title.ts', import.meta.url));
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), "agents-host' tools-"));
@@ -32,7 +32,7 @@ function assertNoExecution(fake) {
 
 test('the historical-thread context command works with spaces and apostrophes in local paths', async t => {
   const h = await fixture(t);
-  const commandPath = join(h.root, "title helper's.mjs");
+  const commandPath = join(h.root, "title helper's.ts");
   await symlink(helper, commandPath);
   const context = hostToolsContext(h.thread.id, h.fake.socketPath, commandPath);
   const entry = context['agents-workbench-host'];

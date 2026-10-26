@@ -12,7 +12,7 @@ import { connectChrome, createBrowserSession, resultText } from '../src/browser-
 import type { BrowserTools } from '../src/browser-reuse/chrome-mcp.ts';
 import { startBrowserPreview } from '../src/browser-reuse/preview-server.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.mjs';
+import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
 // Run the entire lifecycle under /tmp/agents-workbench-heavy.lock. This runner
 // uses the installed Chrome and temporary profiles, never a personal session.

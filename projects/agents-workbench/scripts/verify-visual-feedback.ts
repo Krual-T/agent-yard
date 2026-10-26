@@ -6,7 +6,9 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
-import { CodexConnection } from '../lib/codex.mjs';
+import { CodexConnection } from '../lib/codex.ts';
+import type { RpcMessage } from '../lib/codex.ts';
+import { record } from '../src/native/protocol.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { projectRoot } from './copy-renderer.ts';
 
@@ -31,12 +33,12 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 function waitForCompletion(label: string, timeoutMs: number) {
   const pending = new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => { stopCompletionWait(); reject(new Error(`${label} did not complete`)); }, timeoutMs);
-    const listener = (message: { method: string; params?: { threadId?: string; turn?: { status: string } } }) => {
-      const params = message.params;
-      if (!params || message.method !== 'turn/completed' || params.threadId !== threadId) return;
+    const listener = (message: RpcMessage) => {
+      const params = record(message.params), turn = record(params.turn);
+      if (message.method !== 'turn/completed' || params.threadId !== threadId) return;
       stopCompletionWait();
-      if (params.turn?.status === 'completed') resolve();
-      else reject(new Error(`${label} ended with ${params.turn?.status}`));
+      if (turn.status === 'completed') resolve();
+      else reject(new Error(`${label} ended with ${turn.status}`));
     };
     stopCompletionWait = () => { clearTimeout(timer); native.off('message', listener); };
     native.on('message', listener);
@@ -74,14 +76,15 @@ try {
   results.threadId = threadId;
   await native.request('thread/name/set', { threadId, name: '🩺 AgentWorkbench｜图标与动效验证' });
   const events: { method: string; status?: string; command?: string }[] = [];
-  native.on('message', (message: { method: string; params?: { threadId?: string; turn?: { id: string; status: string }; item?: { command?: string; status?: string } } }) => {
-    const params = message.params;
-    if (!params || params.threadId !== threadId) return;
-    if (params.turn) turnId = params.turn.id;
+  native.on('message', message => {
+    const params = record(message.params), turn = record(params.turn), item = record(params.item);
+    if (params.threadId !== threadId) return;
+    if (typeof turn.id === 'string') turnId = turn.id;
     if (message.method === 'turn/started') turnRunning = true;
     if (message.method === 'turn/completed') turnRunning = false;
-    if (message.method.startsWith('turn/') || params.item?.command) events.push({ method: message.method,
-      status: params.turn?.status || params.item?.status, command: params.item?.command });
+    if (message.method.startsWith('turn/') || item.command) events.push({ method: message.method,
+      status: typeof turn.status === 'string' ? turn.status : typeof item.status === 'string' ? item.status : undefined,
+      command: typeof item.command === 'string' ? item.command : undefined });
   });
   results.events = events;
   // An empty prewarm has no rollout for a second daemon client to resume.
@@ -178,7 +181,7 @@ try {
   assert.equal(submissions, 1);
   results.submissions = submissions;
   const completed = await native.request('thread/read', { threadId, includeTurns: true });
-  assert.equal(completed.thread.turns.at(-1).status, 'completed');
+  assert.equal(completed.thread.turns.at(-1)?.status, 'completed');
   assert.ok(events.some(e => e.command?.includes('sleep 25')), 'Real command execution must be observed');
   await page.screenshot({ path: join(output, 'completed.png'), timeout: 10000 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
