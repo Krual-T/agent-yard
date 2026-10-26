@@ -75,7 +75,7 @@ export const readMethods = new Set([
 ]);
 
 export const writeMethods = new Set([
-  'thread/start', 'thread/resume', 'thread/unsubscribe', 'thread/name/set', 'thread/archive', 'thread/unarchive',
+  'thread/start', 'thread/fork', 'thread/inject_items', 'thread/resume', 'thread/unsubscribe', 'thread/name/set', 'thread/archive', 'thread/unarchive',
   'thread/rollback', 'thread/revert', 'thread/readState/set', 'thread/settings/update', 'thread/delete',
   'turn/start', 'turn/steer', 'turn/interrupt',
   'thread/queue/add', 'thread/queue/remove', 'thread/queue/update', 'thread/queue/reorder',

@@ -27,6 +27,7 @@ import type { HostPaths } from './ssh.ts';
 import { createQueuedSendLocks } from './queued-send-locks.ts';
 import { createPetOverlay } from './pet-overlay.ts';
 import { createPetAssets } from './pet-assets.ts';
+import { sideChatForkParams } from './side-chat-fork.ts';
 import { withVisualFeedback, webManifest } from './visual-feedback.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream }
@@ -332,14 +333,14 @@ export async function createNativeWorkbench(options: Options = {}) {
     if ((message.type === 'mcp-request' || message.type === 'thread-prewarm-start') && message.request) {
       const connection = await connectedFor(client, connections, hostId);
       const { method, id } = message.request;
-      const params = { ...message.request.params };
+      const params = method === 'thread/fork' ? sideChatForkParams({ ...message.request.params }) : { ...message.request.params };
       if (!readMethods.has(method) && !writeMethods.has(method)) { unsupported.add(method); throw new Error('Web 宿主尚未接入：' + method); }
       if (method === 'thread/delete') {
         if (!createdThreads.has(hostId + ':' + String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
         const { thread } = await connection.request('thread/read', { threadId: params.threadId, includeTurns: true });
         if (thread.turns?.length || thread.status?.type !== 'idle') throw new Error('对话已有内容，保留当前数据');
       }
-      if (hostId === 'local' && method === 'thread/start') {
+      if (hostId === 'local' && (method === 'thread/start' || method === 'thread/fork')) {
         params.config = { ...record(params.config), ...hostTools.config };
       }
       if (hostId === 'local' && method === 'thread/resume') {

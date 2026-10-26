@@ -150,6 +150,24 @@ test('two pages share a daemon thread, keep its configuration, observe events an
   assert.equal(h.fake.calls('turn/start').length, 1);
 });
 
+test('native side-chat forks persist and accept their context boundary without changing ordinary forks', async t => {
+  const h = await fixture(t), client = await h.connect();
+  h.fake.handlers.set('thread/fork', (params: Record<string, unknown>) => ({ thread: fixtureThread('side-chat', h.root, { ephemeral: params.ephemeral }) }));
+  h.fake.handlers.set('thread/inject_items', () => ({}));
+  const instructions = 'You are in a side conversation, not the main thread.\nParent messages are reference context.';
+  const fork = await client.rpc(1, 'thread/fork', { threadId: 'parent', ephemeral: true, excludeTurns: true, developerInstructions: instructions });
+  assert.equal(fork.result.thread.ephemeral, false);
+  assert.equal(h.fake.calls('thread/fork')[0].params.developerInstructions, instructions);
+  const items = [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Side conversation starts here.' }] }];
+  assert.ok((await client.rpc(2, 'thread/inject_items', { threadId: 'side-chat', items })).result);
+  assert.deepEqual(h.fake.calls('thread/inject_items')[0].params, { threadId: 'side-chat', items });
+  await client.rpc(3, 'thread/fork', { threadId: 'ordinary', ephemeral: true, excludeTurns: true });
+  assert.equal(h.fake.calls('thread/fork')[1].params.ephemeral, true);
+  await client.rpc(4, 'thread/fork', { threadId: 'ordinary', developerInstructions: instructions });
+  assert.equal(h.fake.calls('thread/fork')[2].params.ephemeral, undefined);
+  assert.equal(h.fake.calls('turn/start').length, 0);
+});
+
 test('SSH RPC, events and approvals retain their host and never receive a local tool socket', async t => {
   const root = await mkdtemp('/tmp/aw-remote-test-'), remote = await createFakeCodex(root);
   remote.handlers.set('fs/createDirectory', () => ({}));

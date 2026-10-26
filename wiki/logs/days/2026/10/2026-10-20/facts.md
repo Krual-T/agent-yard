@@ -266,4 +266,3 @@ LifeKit有v0.1.0公开发布完成声明，标题插件上游PR仍待维护者�
 Git范围遵循本run冻结的本地提交与第一父差异合同，合并差异可能含他人工作；提交署名不等于本人亲写，晚时观察也不回填远端历史状态。DARPA项目会话和LifeKernel Git不在本日来源范围，项目任务通过已登记LifeKernel对话及DARPA Git恢复。
 
 GLM live验证相关摘要报告曾在traceback中暴露凭据，随后收缩fixture及报错并建议轮换；本日报只保留事件和处置边界，轮换完成未见确认，未回读或复制凭据。[相关处置摘要](s3://lifekernel/data/daily_log/2026/10/20/runs/20261020T233235%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-20-dialogue-0018.md)
-
