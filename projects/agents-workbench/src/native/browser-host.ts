@@ -2,6 +2,7 @@ import { record, updatedAtom } from './protocol.ts';
 import type { HostMessage } from './protocol.ts';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
 import { rendererAssets } from './renderer-assets.ts';
+import { openClientBrowser } from './client-browser.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 
@@ -61,6 +62,7 @@ function connect() {
 }
 connect();
 async function send(message: HostMessage) {
+  if (openClientBrowser(message)) return;
   if (message.type === 'log-message') return;
   // The Web host does not consume desktop shared objects or runtime config
   // notifications. Avoid serializing the multi-megabyte Statsig snapshot.
