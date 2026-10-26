@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 后端目录重构与 develop 融合
-description: 2026-10-26 后端重构与前端代理已提 PR，开发机前后端及 10 类任务已部署；记录 14 项存量 API 失败与内存处置
+description: 2026-10-26 后端重构与前端代理已提 PR，14 项审验 API 断言已修订、全量 API 338 项通过；记录预览部署、验证与内存处置
 tags: [work, datgs, backend, refactor]
 status: stable
 generated:
@@ -9,6 +9,8 @@ generated:
 sources:
   - resource: ssh://fayu-dev-tsk/home/tsk/projects/worktrees/datgs/backend-layout?ref=c4d682ebb6919f963d8d8d5cad04021669bb1d29
     title: DATGS 后端融合工作树、Git 提交与测试日志
+  - resource: ssh://fayu-dev-tsk/home/tsk/projects/worktrees/datgs/backend-layout?ref=e4ffa336f82910bd974a098dbd0ac6572cd7fd3a
+    title: 审验 API 测试合同修订与门禁日志
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/916
     title: 后端目录重构 PR 916
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1285
@@ -26,6 +28,7 @@ sources:
 - 分支：`user/tangshaokun/20261026_refactor_backend_layout`。
 - 基线：远端 `develop@764f857020e114f81217069bebafcc9a19737659`；融合前比重构分叉基线新增 21 个提交。
 - 合并提交：`c4d682ebb6919f963d8d8d5cad04021669bb1d29`；两个父提交为 `764f8570` 和 `4dfe9618`。采用普通 merge，保留三轮重构历史。
+- 测试修订提交：`e4ffa336f82910bd974a098dbd0ac6572cd7fd3a`，同步三份审验 API 测试与原有审验状态合同。
 - 原主工作区仍为 `develop@4dfe9618`；原有四个未跟踪脚本保持原样。
 
 ## 已完成范围
@@ -42,17 +45,18 @@ sources:
 - 普通集成回归：177 项通过。
 - 应用导入与演示文稿部署脚本：22 项通过；按项目门禁的 120 秒时限运行。
 - 旧 checkpoint 反序列化和续写、双语 Prompt 路径、助手模型路由、PPT Skill 递归装配已在回归范围内。
-- API 全量回归：324 项通过、14 项失败。14 项均已在原始远端 `764f8570` 的隔离环境复现相同原因；本次融合未发现新增回归。
-- 存量 API 失败集中在三个文件：`test_review_excluded_extra.py` 1 项、`test_review_dynamic_risk_evidence.py` 4 项均为审验完成状态预期 `False`、实际 `True`；`test_review_tasks.py` 9 项为三个审验助手的报告 PDF 缺少测试期望的 `c1`。这些问题尚未修复，API 门禁仍为失败。
-- 后端已推送并创建 [PR 916](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/916)，来源为上述重构分支，目标为 `develop@764f8570`；尚未合并。为交付审阅分支使用了一次性 `git push --no-verify`，门禁配置与 14 项失败保持原样，并在 PR 说明。
+- 首轮 API 全量回归：324 项通过、14 项失败。14 项均已在原始远端 `764f8570` 的隔离环境复现相同原因；本次融合未发现新增回归。
+- 首轮失败集中在三个文件：`test_review_excluded_extra.py` 1 项、`test_review_dynamic_risk_evidence.py` 4 项均为审验完成状态预期 `False`、实际 `True`；`test_review_tasks.py` 9 项为三个审验助手的报告 PDF 缺少测试期望的 `c1`。后续已按当前合同修订，根因与验证见下文。
+- 修订后全量 API 338 项全部通过，普通集成回归 177 项通过；正常 `git commit`、`git push` 的本地门禁均通过。修订提交 `e4ffa336` 已推送至原 PR，复查目标仍为 `764f8570`，behind 0 / ahead 5，工作树干净。
+- 后端已创建 [PR 916](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/916)，来源为上述重构分支，目标为 `develop@764f8570`；尚未合并。首次发布审阅分支使用了一次性 `git push --no-verify`，当时的门禁配置与 14 项失败均原样记录；本轮测试修订使用常规 Git 门禁。
 
 测试日志位于工作树 `.test-impact/reports/backend-layout-*.log`。基线验证采用 detached `764f8570`、独立虚拟环境与 Testcontainers，未复制生产 `.env`；对照日志随工作树测试报告保留。
 
-## 14 项 API 失败的原因（2026-10-26）
+## 14 项 API 失败的原因与修订（2026-10-26）
 
-继续核查三组测试、生产实现、已更新的单元测试和历史提交，定位到两类尚未同步的 API 断言：
+继续核查三组测试、生产实现、已更新的单元测试和历史提交，定位到两类未跟进已发布合同的 API 断言：
 
-| 用例文件 | 数量 | 当前失败原因与变更依据 |
+| 用例文件 | 数量 | 首轮失败原因与变更依据 |
 | --- | --- | --- |
 | `tests/api/test_review_excluded_extra.py` | 1 | 公共测试辅助函数将 AI 特征分析登记为 `insufficient_evidence`；用例仍要求 `complete=False`。2026-10-15 的 `719de8fd` 已将覆盖完整、无执行失败的证据受限审验计为完成，当前实际为 `True`。额外发现、独立计数及无否决等此前断言已通过；失败发生在完成状态断言。 |
 | `tests/api/test_review_dynamic_risk_evidence.py` | 4 | 同样使用上述 AI 特征分析候选；`verified`/`refuted` 携带证据、`unverifiable`/`conflicted` 无证据的四个分支仍要求聚合 `complete=False`，实际为 `True`。已核实或已反驳却无证据的另外两个分支正确被拒绝并通过测试。 |
@@ -60,7 +64,11 @@ sources:
 
 根因判断依据包括 `review_service.py` 对 `assessed`/`insufficient_evidence` 的完成状态计算、`review_api.py` 对证据受限旧快照的重投影，以及 `review_report_pdf.py` 的实际渲染。证据状态仍在结果中保留，`failed` 仍按未完成处理。基线对照日志 `.test-impact/reports/baseline-api-comparison.log` 确认 `c4d682eb` 与原 `develop@764f8570` 的 14 个失败 nodeid 完全相同。
 
-本轮仅分析，未修改 DATGS 源码或测试。按当前契约，后续应同步这些 API 断言并定向复跑，保留对证据校验、风险状态、结果快照和报告可读性的检查；当前 API 门禁仍为失败。
+汤少坤随后授权修订。提交 `e4ffa336` 同步三份 API 测试与 `tests/behaviors/review_plan_artifacts.toml`：合法候选的 registry、正式聚合和 HTTP 完成状态一致，AI 特征分析的证据不足状态继续保留；已核实或已反驳却无证据的候选仍须拒绝。报告检查覆盖 Markdown 的逐项记录、PDF 的摘要和状态，以及原生批注中的问题、建议、依据与核验材料；标准关联仍由 API 结果验证。
+
+16 个定向场景全部通过，包含原先失败的 14 项和两个缺证拒绝场景。提交门禁的 71 项治理测试与 2085 项 Unit/Server/非外部 Contract 测试全部通过。
+
+随后正常推送触发完整 pre-push 门禁：治理 71 项、快速回归 2085 项、API 338 项及 integration-core 177 项全部通过。日志为 `.test-impact/reports/review-api-expectations-targeted-final.log`、`review-api-expectations-commit.log` 和 `review-api-expectations-push.log`。测试前后运行中的 Testcontainers 均为同一组 23 个既有容器，本次没有新增残留。后端应用代码继续使用原部署的 `c4d682eb`；本次修订范围为测试与原有行为合同。
 
 ## 前端配套与开发机预览
 
