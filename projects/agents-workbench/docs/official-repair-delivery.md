@@ -1,6 +1,6 @@
 # 官方能力复用整改
 
-用户要求修复[官方复用审查](official-reuse-review.md)的全部问题，并继续采用聊天记录可见的独立 Codex 主对话与独立工作树。2026-10-26 从 DT-Home 的本地 `main=8279c93c` 启动以下六项，协调和交付跨至2026-10-27。未使用子智能体。
+用户要求修复[官方复用审查](official-reuse-review.md)的全部问题，并继续采用聊天记录可见的独立 Codex 主对话与独立工作树。2026-10-26 从 DT-Home 的本地 `main=8279c93c` 启动六项整改，随后按新增反馈追加图片粘贴与工具诊断，共八个独立对话。协调和交付跨至2026-10-27，未使用子智能体。
 
 工作树公共目录为 `/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/`；主题分支前缀为 `user/tangshaokun/agents-official-`。整合工作树是 `official-integration/`。
 
@@ -18,3 +18,13 @@
 各任务只修改自己的工作树，正式8765由协调对话统一更新。依赖和可写产物隔离；安装、构建、完整测试和浏览器验收持 `/tmp/agents-workbench-heavy.lock` 串行。原版界面的固定编译资源保持原样，自有源码采用 TypeScript，新增 Web 界面采用 React。
 
 个人 Chrome 的调试授权通过浏览器原生许可完成。隔离验收使用已安装的浏览器与独立 profile，不修改个人 Chrome 调试配置。旧会话、正式数据目录、共享 daemon、桌面 App 与常驻工具宿主在本轮保留。
+
+## 已接收成果
+
+| 项目 | 来源提交 | 验证与接收 |
+| --- | --- | --- |
+| TypeScript | `a36537a7` | 四个运行库及其消费者迁为严格 TS，`allowJs:false`；103/103、typecheck、build及真实 daemon 只读冒烟通过，经 `5b640890` 合入 main |
+| 侧聊 | `810b6569`，同步后 `760bdc0a` | 删除自有持久侧聊、历史工具栏及 fork 改写，恢复官方临时会话；主侧并行、草稿、停止、关闭与刷新通过，102/102、typecheck、build通过 |
+| 图片粘贴 | `4c6b07d3`，同步后 `6f43661d` | 补 AppHost `fileAttachments` 暂存服务，复用原版编辑器及附件链；本机与 fayu 真实粘贴、识图和刷新历史通过，104/104、typecheck、build通过，已 fast-forward 合入 main |
+
+上述三个任务已 idle，成果进入本地 main，证据归档到工作树外，任务工作树正常回收，主题分支保留。图片原始证据另存主仓库 `.local/official-clipboard-evidence-20261027/`；hhu 图片待终端和文件整合后补验。正式8765尚未因本轮整改重启，当前运行仍为上一轮 `2e85ee42`。
