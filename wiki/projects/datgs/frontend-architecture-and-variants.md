@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 前端架构、版本组织与 DARPA 复用边界
-description: 2026-10-26 核查 20 份客户配置、界面预设与新旧业务入口，建议以新版聊天页为范围逐步复用 DARPA
+description: 2026-10-26 核查 20 份客户配置；当前要求保持页面、操作和现有后端接口，优先整理前端内部结构
 tags: [work, datgs, darpa, frontend, architecture]
 status: stable
 generated:
@@ -17,7 +17,7 @@ sources:
     title: Next.js 官方 Pages Router 到 App Router 逐步迁移指南
   - resource: conversation://codex/01a17757-79b7-7033-912a-895806765051
     author: human:tang-shaokun
-    title: 2026-10-26 明确多客户、共享底层逻辑、界面与部分功能不同的目标
+    title: 2026-10-26 明确多客户共享目标，并要求整理前端时保持客户可见行为和现有后端接口
   - resource: https://react.dev/learn/reusing-logic-with-custom-hooks
     title: React 官方共享业务逻辑的自定义 Hook 说明
   - resource: https://nextjs.org/docs/app/guides/single-page-applications
@@ -35,6 +35,8 @@ sources:
 # DATGS 前端架构、版本组织与 DARPA 复用边界
 
 2026-10-26，汤少坤希望了解两项目前端架构差异、DATGS 多版本的含义，以及换用 DARPA 前端的难度。以下事实来自当日源码核查，迁移建议属于 Jarvis 的判断，尚未成为实施决定。
+
+当前范围以同日后续说明为准：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分。Jarvis 建议先做保持可观察行为的前端内部重构，复用现有组件、样式、URL、请求和事件处理；以改造前后对照验证作为验收依据。DARPA 展示替换和 React/Next.js 升级作为后续独立议题。本轮仅解释与分析，未批准或实施产品改造。客户号关系及建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。
 
 ## 比较范围
 
@@ -99,9 +101,11 @@ SPA（Single Page Application，单页应用）描述浏览器主要通过切换
 
 汤少坤进一步要求细看客户配置，并明确表达希望改造、同时担心影响已有客户。已逐项检查注册配置及其消费链，完整客户差异、构建冲突、配置类型分叉和改造顺序见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md)。
 
-Jarvis 建议保留客户独立声明，复用现有 UI 预设和聊天组件替换入口，将重复路由与权限项归到所属业务模块；优先隔离客户构建并修正配置类型，再分批迁移聊天展示。建议尚未实施；线上客户入口、采用版本与后端实例的对应关系仍待核查。
+Jarvis 建议保留客户独立声明，复用现有 UI 预设和聊天组件替换入口，将重复路由与权限项归到所属业务模块；优先隔离客户构建并修正配置类型，保持原有配置解析结果与客户行为。建议尚未实施；线上客户入口、采用版本与后端实例的对应关系仍待核查。
 
 ### 从 DARPA 复用的范围
+
+本节保留后续复用候选与依赖分析；本轮内部整理采用上方最新范围，展示替换需要另行确定。
 
 直接替换整站的范围较大。DATGS 的客户菜单和权限之外，写作有正文版本、批注改稿和阶段确认，审验有主稿定位、方案、材料和报告等专用状态与接口。这些业务需要逐项承接。证据为 `src/services/writeService.ts:82,153,539,596`、`src/services/agentSessionService.ts:40,80` 和 `src/types/agentSession.ts` 中的审验结构。
 
