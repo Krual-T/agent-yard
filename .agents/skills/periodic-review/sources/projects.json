@@ -13,7 +13,7 @@
       "id": "codex-datgs-backend",
       "host": "fayu-dev-tsk",
       "git": {"enabled": true, "collection_mode": "pull_requests", "organization_id": "650e8d2192108620057189c1", "repository_id": "5203272"},
-      "project_root": "/home/tsk/projects/datgs-backend",
+      "project_root": "/home/tsk/projects/datgs/datgs-backend",
       "session_roots": ["/home/tsk/.codex/sessions", "/home/tsk/.codex/archived_sessions"]
     },
     {

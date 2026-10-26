@@ -15,6 +15,21 @@ sources:
     title: 两仓远端引用、源码入口与组件消费关系的只读核查
   - resource: https://nextjs.org/docs/13/app/building-your-application/upgrading/app-router-migration
     title: Next.js 官方 Pages Router 到 App Router 逐步迁移指南
+  - resource: conversation://codex/01a17757-79b7-7033-912a-895806765051
+    author: human:tang-shaokun
+    title: 2026-10-26 明确多客户、共享底层逻辑、界面与部分功能不同的目标
+  - resource: https://react.dev/learn/reusing-logic-with-custom-hooks
+    title: React 官方共享业务逻辑的自定义 Hook 说明
+  - resource: https://nextjs.org/docs/app/guides/single-page-applications
+    title: Next.js 官方单页应用指南
+  - resource: https://www.sei.cmu.edu/library/software-product-lines-collection/
+    title: CMU SEI 软件产品线的共享资产与产品差异说明
+  - resource: https://sre.google/workbook/canarying-releases/
+    title: Google SRE 小范围验证与逐步发布
+  - resource: https://google.aip.dev/180
+    title: Google API 向后兼容的接口、字段和行为约束
+  - resource: https://nextjs.org/docs/app/guides/upgrading/version-16
+    title: Next.js 官方升级与破坏性变更说明
 ---
 
 # DATGS 前端架构、版本组织与 DARPA 复用边界
@@ -23,7 +38,7 @@ sources:
 
 ## 比较范围
 
-开发机为 `fayu-dev-tsk`。DATGS 仓库是 `/home/tsk/projects/datgs-frontend`，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。通过 Git 引用读取，保留共享工作区及已有修改。本轮未运行构建、产品测试或试移植，未核查各客户线上部署数量。
+开发机为 `fayu-dev-tsk`。DATGS 的当前仓库位置见[当前开发目录](backend-layout-refactor.md#当前开发目录)，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。通过 Git 引用读取，保留共享工作区及已有修改。本轮未运行构建、产品测试或试移植，未核查各客户线上部署数量。
 
 下文 DATGS 源码位置相对于其仓库根目录，DARPA 源码位置相对于 `frontend/`。
 
@@ -57,6 +72,30 @@ DATGS 当前主线是一个 Next.js Pages Router 应用。客户配置、界面�
 主要源码：两仓 `package.json`；DATGS `src/pages/_app.tsx`、`src/components/agent-chat/Chat/ChatContainer.tsx`、`types.ts`、`hooks/useAgentSessionRuntime.ts`、`runtime/publicCells.ts:257`、`src/types/agentSession.ts:397,478`、`src/services/apiRequest.ts`；DARPA `app/layout.tsx:32`、`app/providers.tsx:13`、`components/agent-chat/agent-chat-page.tsx:27`、`components/parallel-dialogue/persona-chat-page.tsx:29`、`hooks/use-agent-chat.ts:6,95,235`、`lib/agent/protocol.ts:115`、`lib/agent/api.ts:41,387,424`。
 
 ## 迁移判断与建议
+
+### 多客户复用目标（2026-10-26 补充）
+
+汤少坤明确说明：产品面向多个客户，希望共享底层逻辑，允许 UI 不一致，并有部分功能差异。这是已确认的目标；以下组织方式为 Jarvis 建议，尚未批准实施。
+
+建议以共享业务核心、可组合的客户界面和明确的功能配置组织前端。品牌、颜色、文案和菜单等用配置；输入框、侧栏、首页及差异较大的工作区界面用独立组件组合；聊天、写作、审验按业务模块按需接入。客户专属业务流程在所属模块维护，已有可复用部分继续共享，避免在各处累积客户名称判断。前端选择功能和界面，实际业务权限由后端校验。
+
+同一套源码可以按客户构建、独立部署；共享源码不要求客户共用运行实例或业务数据。本次未确定统一部署或独立部署方案。
+
+SPA（Single Page Application，单页应用）描述浏览器主要通过切换界面和获取数据完成导航的方式，产品仍可包含多个页面和 URL。多客户复用与浏览器加载方式是独立的选择，Next.js 也能构建 SPA。现有 DATGS 已有客户配置和聊天组件注入点，当前建议优先沿既有 Next.js 整理共享边界；此前“从零建设时优先评估 React Router + Vite SPA”的建议适用于新建项目候选比较，现有项目前端不据此启动框架替换。
+
+### 升级与客户发布建议（2026-10-26）
+
+汤少坤追问版本如何升级、是否会牵动整个系统。以下是 Jarvis 对多客户升级的建议，尚未实施或核验当前发布流水线。
+
+共享代码的变更影响与实际客户发布分别管理。客户专属菜单或界面调整主要验证该客户；共享会话、附件和历史逻辑调整覆盖使用它们的客户及业务；全局样式、根 Provider 或 React/Next.js 依赖升级覆盖所有在用客户构建和布局。共享核心保持清晰的状态、动作与接口边界，客户界面依照这些边界组合。
+
+建议按小范围改动、受影响业务回归、客户构建、预发布验证、获准后的分批发布推进。兼容修复保留客户界面的原有调用方式；改变公开字段、参数、状态语义或必填项时，明确消费方迁移与必要的兼容期。框架大版本升级单独处理依赖和破坏性变更，客户专属需求继续在对应界面或业务模块维护。
+
+采用客户独立部署时，每次发布记录源码提交、客户配置、依赖锁定信息、构建产物和兼容的后端版本，保留上一版产物，以便按客户升级与回退。客户可在有维护安排的期限内分批升级；共享代码合入后不会自动改变尚未部署的客户运行版本。统一运行实例则需要该实例支持相应发布隔离，不能直接假设客户可以独立回退。
+
+前后端共用关系决定真实隔离范围。若后端先删除旧前端使用的字段或改变响应语义，未升级客户也可能受影响。共享后端升级应保留旧前端所需合同，确认消费者迁完后再收尾；前端产物回退仍依赖接口兼容，涉及数据结构和持久化变更时另行安排迁移与恢复。
+
+### 从 DARPA 复用的范围
 
 直接替换整站的范围较大。DATGS 的客户菜单和权限之外，写作有正文版本、批注改稿和阶段确认，审验有主稿定位、方案、材料和报告等专用状态与接口。这些业务需要逐项承接。证据为 `src/services/writeService.ts:82,153,539,596`、`src/services/agentSessionService.ts:40,80` 和 `src/types/agentSession.ts` 中的审验结构。
 

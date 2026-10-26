@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 后端目录重构与 develop 融合
-description: 2026-10-26 后端重构已合入 develop，全量 API 338 项通过；记录 DARPA 架构差异核查、预览部署与内存处置
+description: 2026-10-26 前后端主仓库已收拢到开发机 datgs/；后端重构已合入 develop，全量 API 338 项通过
 tags: [work, datgs, backend, refactor]
 status: stable
 generated:
@@ -21,9 +21,25 @@ sources:
     title: 2026-10-26 架构比较使用的 DARPA main
   - resource: command://ssh/fayu-dev-tsk/2026-10-26-datgs-darpa-architecture-comparison
     title: 两仓当前源码与远端引用的只读比较
+  - resource: conversation://codex/01a177ca-dc7d-7270-99cb-eb640b49fc6c
+    author: human:tang-shaokun
+    title: 2026-10-26 要求将 DATGS 前后端放入同一个 datgs 文件夹
+  - resource: command://ssh/fayu-dev-tsk/2026-10-26-datgs-directory-relocation
+    title: 主仓库目录迁移、Git 工作树修复与前后端服务验证
 ---
 
 # DATGS 后端目录重构与 develop 融合
+
+## 当前开发目录
+
+2026-10-26，按汤少坤要求，将 `fayu-dev-tsk` 上的前后端主仓库统一移入 `/home/tsk/projects/datgs/`，保留两个独立 Git 仓库：
+
+- 前端：`/home/tsk/projects/datgs/datgs-frontend`。
+- 后端：`/home/tsk/projects/datgs/datgs-backend`。
+
+旧入口 `/home/tsk/projects/datgs-frontend` 和 `/home/tsk/projects/datgs-backend` 保留为指向新目录的软链接，供既有 Codex 项目入口、Python 环境及历史路径继续使用。后端复盘信源的 `project_root` 同步为新目录；采集程序解析真实路径，旧会话路径仍归属于同一仓库。
+
+前端预览工作树 `/home/tsk/projects/worktrees/datgs/frontend-refactor-preview` 与后端工作树 `/home/tsk/projects/worktrees/datgs/backend-layout` 保留原位，已通过 `git worktree repair` 将关联指向新主仓库。移动前后的 HEAD 与工作区状态一致：前端保留 `.env.local` 修改，后端保留四个未跟踪脚本。现有预览进程继续运行，前端 `5000` 返回 302 登录跳转，后端 `5006/openapi.json` 返回 200。
 
 ## 2026-10-26 确认状态
 
