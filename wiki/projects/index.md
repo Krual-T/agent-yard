@@ -10,7 +10,7 @@
 ## 文档
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
-* [AGENTS Web 工作台](agent-task-workbench.md) - 逐模块迁移React与TypeScript；项目首条消息已修复，进入缓慢已定位到配置重试、脚本初始化与资源分发，性能优化待实施
+* [AGENTS Web 工作台](agent-task-workbench.md) - 自有TypeScript已接管启动入口，配置200与刷新204、IndexedDB缓存及资源压缩已在8765验证；继续迁出大包初始化
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，4161 张全量复测完成，独立数据划分待重建
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口

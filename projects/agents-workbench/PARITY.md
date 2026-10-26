@@ -11,6 +11,7 @@
 | [续作，2026-10-26](codex://threads/01a175a5-e4af-7961-8466-cb0c0705c7ce) | 以 parity 主要任务为主线；修复图片、字体、动态运行状态、目标计时、输入候选和动画细节 |
 | [当前对话，2026-10-26](codex://threads/01a175e2-3bb0-7552-a6ef-4f1ae0e8dd2f) | 所有新增开发用 React + TypeScript；直接复用原版界面，再考虑按模块逐步实现；右侧打开另一段可输入对话，主对话留在原位；停用8766并切至8765，删除旧实现 |
 | [模块迁移，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 开始将编译后的 JavaScript 按模块转换为 React + TypeScript，先修复项目内新建对话首条消息发送失败 |
+| [启动入口与配置，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 接管启动入口，查清具体配置及失败根因，接通完整依赖后再优化启动 |
 
 “集中管理与验收、减少切换负担”是 Jarvis 的产品判断。阶段范围和验收以下列本人已明确的要求为准。
 
@@ -28,7 +29,7 @@ Git 写入及分支/工作树管理、自动化、远程主机和多宿主管理
 
 2026-10-26，从本机 `/usr/lib/chatgpt/resources/app.asar` 复制 `webview/` 的20,201个文件、556,021,197字节，固定版本 `26.1013.40934`。安装包没有 TS/TSX/JSX 源文件或 source map；复制结果是打包后的 JavaScript、CSS 和资源，无法据此还原完整原始类型及模块接口。资源保存在被 Git 忽略的 `.local/renderer-26.1013.40934/`，原版 React 模块没有改写。
 
-入口 `index-acf264e41d60.js` 与整套资源直接运行。TypeScript 宿主替代 Electron 环境，通过同源 WebSocket 复用 `CodexConnection` 的真实 RPC 和通知。原版 `app-shared-61271c39e3c5.js` 的 `kot` RPC 引擎与 `Eot` RpcTarget 继续复用；导出名与固定版本绑定。
+TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60.js` 与 `app-main-f54b682b3e0e.js`，负责初始化、RPC 装载、样式等待和 React 根挂载。原版界面组件与 React runtime 继续复用。TypeScript 宿主替代 Electron 环境，通过同源 WebSocket 复用 `CodexConnection` 的真实 RPC 和通知。原版 `app-shared-61271c39e3c5.js` 的 `kot` RPC 引擎与 `Eot` RpcTarget 继续复用；导出名与固定版本绑定。
 
 真实新对话的预热、工作目录、产物目录和可视化目录已接入。配置与鉴权只返回浏览器需要的字段，官方工具 socket 配置留在服务端。断开不重发原请求，写入回执丢失返回待核对状态；没有接入的宿主操作明确报错。
 
@@ -70,9 +71,27 @@ Git 写入及分支/工作树管理、自动化、远程主机和多宿主管理
 
 本机HTML首字节约2毫秒；页面发出ready到宿主initialized约14–16毫秒，首批会话列表约27–55毫秒。主要延迟发生在前端发出ready之前及其后的模块初始化。部分插件状态请求在后续仍较慢，未作为首屏关键阻塞归因。
 
-下一步先接管启动配置的失败回退，使其脱离界面挂载等待；同时给固定版本静态资源增加压缩和缓存，HTML及用户数据按各自更新要求处理。随后按首页真实依赖逐模块迁移和延后加载。此轮完成诊断，正式代码和运行进程没有更新。
+诊断后，本人要求先查清配置对象及失败根因，接通完整依赖，再优化启动。随后完成的入口、配置传输、存储与资源分发修复见下节；原版界面的大包初始化仍需逐模块迁移和延后加载。
 
 测量脚本、各轮JSON和截图保存在主工作区忽略目录 `tmp/agents-startup/`。JSON只记录资源路径、大小、时间及宿主方法元数据，未保存宿主响应正文；静态片段检查与浏览器观测没有生成新的REA Evidence。
+
+## 2026-10-26 启动入口与配置传输修复
+
+**失败的配置是 Statsig 下发的功能开关、动态参数和实验层。** 原版 React 的 Statsig provider 等待初始化；实际调用链为 `NGl.networkOverrideFunc → uGl → D1.fetch → Sxt → AppHost.services.httpFetch`。正式页面运行栈确认最后一步抛出 `HTTP fetch service is unavailable`。旧 Web AppHost 仅注册 App 信息和项目归属，遗漏了 HTTP 服务，因此请求在页面内失败，并触发500/2000毫秒退避。
+
+`browser-http-fetch.ts` 现在通过原版 RPC 返回 Response，保留流式读取、取消、HTTP 状态与网络错误的区别；`server.ts` 转发明确列出的公开配置和事件端点。`ab.chatgpt.com` 在原版宿主中被排除于附加鉴权的目标之外，本机当前 `getAuthStatus.authMethod=null`、`requiresOpenaiAuth=false`，初始化无需登录 token。主机直连该域名超时，经既有127.0.0.1:7897代理可达；正式进程已使用标准 HTTPS_PROXY 与 Node `--use-env-proxy`。
+
+接通后，真实初始化返回200，样本包含924个功能开关、1,984个动态配置和323个实验层。缓存序列化约538万字符、UTF-8约5.82MB，原版 localStorage 写入出现 `QuotaExceededError`。`statsig-storage.ts` 使用 SDK 的 Storage provider 接口预加载 IndexedDB，保留 stable ID、session 及原版缓存有效性规则。刷新时服务端返回204，浏览器桥接显式保留无正文状态；原版 fetch instrumentation 可能提供空 stream，这一分支已覆盖。页面的客户端状态为 `Ready`，配置重试与缓存容量告警均已消失。
+
+自有启动入口承担原版两个入口的职责，显式声明仍复用的版本接口，保留同一 React runtime。浏览器验证没有请求旧 index/app-main。服务端按 Accept-Encoding 提供 gzip，带内容指纹的固定资源可长期缓存；HTML、自有入口、宿主桥接和 API 继续每次读取。
+
+隔离环境首屏为7.45/3.90秒，静态资源传输由旧样本27.17/27.18MB变为10.40/0MB，刷新复用242个资源。正式入口随后另测：HTTP首次10.38秒、刷新5.75秒；同机 Tailscale HTTPS首次7.69秒、刷新4.28秒。HTTP补查首次7.97秒、刷新3.89秒，刷新复用243个资源。这些为单轮样本，包含真实配置加载；整体启动耗时仍有波动。首次启动中原版 `app-initial` 解析仍有约2秒长任务，随后 React 初始化还有长任务。浏览器观测到的 RPC 间隔包含主线程阻塞后的消息处理延迟；后续应按实际首页依赖继续迁出模块。iPhone 真机尚未测量。
+
+自动检查共32项通过，新增配置字节及状态保留、凭据隔离、目的地址限制、网络错误、取消读取、204/205/304及资源压缩与缓存。类型检查、构建通过；正式HTTP/HTTPS主页、中文草稿刷新恢复、配置200/204与IndexedDB复用通过。另在两个入口打开同一已有空闲对话，刷新后路由及历史问答保持一致，402px视口下页面宽度为402px；截图已查看，未捕获页面异常。记录见 `tmp/agents-startup/formal-history.json`。匿名环境中的云任务、设置和pins HTTP接口尚未接入，事件上报返回403；它们与已成功的初始化请求分别记录，后续按真实功能范围接入。
+
+源码提交 `c1764c66`、`772f7bf5`，经 `9da31216` 普通合入本地main，未推送。正式8765为PID949219，沿用原数据目录和固定工具socket，daemon与桌面App保持运行。完整脚本、样本和截图位于 `tmp/agents-startup/`。
+
+本批 REA Evidence：`ev_84fc8f9dfae2693a48534b21fc7fa53853e12f9628e02e15f7a492ea86524c82`，confidence为derived，仅静态分析原版 index、app-main及宿主 `src-DsLVGakC.js` 三个文件，其余16,351个库存文件未纳入语义分析；它不代表运行时注册已得到验证。配置调用栈、真实响应和缓存复用另由浏览器验收。证据原件为 `tmp/agents-startup/rea-startup-entry.json`。
 
 ## 接下来的顺序
 
@@ -88,6 +107,6 @@ Git 写入及分支/工作树管理、自动化、远程主机和多宿主管理
 
 ## 运行入口
 
-本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，项目归属修复 `bc693b4f` 已通过 `b642a74f` 普通合入本地main，正式网页为PID933036，替换PID913142。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
+本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，启动入口与配置修复经 `9da31216` 合入本地main，正式网页为PID949219，替换包含项目归属修复的PID933036。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
 
 正式8765项目对话 `01a176c4-ad91-78a0-aeaf-9285d6e02059` 首条消息仅发送一次，归属持久化、模型回复 `PROJECT_CHAT_OK` 和刷新恢复均通过，页面未捕获异常。前批的中文草稿和402px布局验收继续保留。正式操作结果、截图与压缩静态证据保存在主工作区忽略目录 `tmp/agents-project-chat/`。

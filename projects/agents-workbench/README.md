@@ -2,11 +2,11 @@
 
 直接复用本机 Codex App `26.1013.40934` 的 React 编译界面，用 TypeScript 宿主连接现有 Codex daemon。目标、验收范围和后续顺序见 [PARITY.md](PARITY.md)。
 
-原安装包没有 TS/TSX 源码或 source map。复制的是完整 JS、CSS、字体及资源，原版 React 模块保持原样；我们维护的宿主代码在 `src/native/`。旧手写界面及其专用后端、测试和构建入口已移除，历史可从 Git 恢复。
+原安装包没有 TS/TSX 源码或 source map。复制的是完整 JS、CSS、字体及资源；自有 TypeScript 已接管启动入口、宿主服务和配置缓存，界面组件继续复用原版 React。源码在 `src/native/`。旧手写界面及其专用后端、测试和构建入口已移除，历史可从 Git 恢复。
 
 ## 启动
 
-要求 Node 24+，本机已安装上述版本的 Codex App，已有运行中的 Codex daemon。首次复制后使用固定副本，桌面 App 更新不会自动替换它。
+要求 Node 24.5+，本机已安装上述版本的 Codex App，已有运行中的 Codex daemon。首次复制后使用固定副本，桌面 App 更新不会自动替换它。
 
 ```bash
 cd projects/agents-workbench
@@ -17,13 +17,25 @@ npm test
 AGENTS_PUBLIC_ORIGIN=https://shaokun.taildeb999.ts.net:8765 npm start
 ```
 
+功能配置需要访问 `https://ab.chatgpt.com/v1/initialize`。当前主机直连超时，正式网页进程使用已有的本机代理；重启时沿用：
+
+```bash
+HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
+  AGENTS_PUBLIC_ORIGIN=https://shaokun.taildeb999.ts.net:8765 npm start
+```
+
+`npm start` 的 `--use-env-proxy` 使 Node fetch 使用标准代理环境变量，具体规则见 [Node 官方说明](https://nodejs.org/learn/http/enterprise-network-configuration)。代理配置只作用于网页进程的外部请求，既有 daemon 和桌面 App 继续使用自己的配置。
+
 本机入口：[http://127.0.0.1:8765/](http://127.0.0.1:8765/)。手机入口：[https://shaokun.taildeb999.ts.net:8765/](https://shaokun.taildeb999.ts.net:8765/)，需连接同一 Tailscale 网络。沿用现有 `tailscale serve --https=8765` 转发；工作台只监听回环地址。
 
-`npm run build` 先复制资源，再构建 TypeScript 浏览器桥接。安装包默认位置为 `/usr/lib/chatgpt/resources/app.asar`。生成资源位于 `.local/renderer-26.1013.40934/`，共 20,201 个文件，不进入 Git。已有固定副本时构建直接复用；升级基准版本前需重新核实宿主接口。
+`npm run build` 先复制资源，再构建 `native-host.js` 和 `workbench-entry.js`。安装包默认位置为 `/usr/lib/chatgpt/resources/app.asar`。生成资源位于 `.local/renderer-26.1013.40934/`，共 20,201 个文件，不进入 Git。已有固定副本时构建直接复用；升级基准版本前需重新核实宿主接口。
 
 ## 结构与数据
 
 - `src/native/browser-host.ts`：Electron bridge 的浏览器适配、原版 RPC 引擎、草稿持久化与初始路由。
+- `src/native/browser-entry.ts`：接替原版 index/app-main 的初始化、RPC 装载、样式等待和 React 根挂载；使用原版 React runtime。
+- `src/native/browser-http-fetch.ts`、`http-fetch.ts`：原版 `httpFetch` 的配置传输接口、流式读取和取消；服务端仅访问明确列出的公开配置与事件端点。
+- `src/native/statsig-storage.ts`：预加载 IndexedDB，再提供 SDK 所需的同步读写接口，保存超出 localStorage 容量的功能配置。
 - `src/native/server.ts`：同源 WebSocket、原版静态资源、真实 Codex RPC/事件、宿主 fetch 和官方工具适配。
 - `src/native/thread-projects.ts`：迁出的会话项目归属服务，保存项目、无项目状态与目录提示，并同步已打开的页面。
 - `src/native/protocol.ts`：协议类型、配置过滤及原版增量记录的合并规则。
@@ -34,6 +46,8 @@ AGENTS_PUBLIC_ORIGIN=https://shaokun.taildeb999.ts.net:8765 npm start
 旧 `.local/projects.json` 用于恢复项目入口；原有登记与数据继续保留。新宿主偏好在 `.local/native-state.json`，无项目对话工作目录在 `.local/workspaces/`。草稿及原版浏览器状态保存在当前来源的 localStorage，沿用会话隔离。真实对话由 Codex 保存。
 
 项目归属同样保存在 `.local/native-state.json`。原版 React 界面通过 `AppHost.services.threadProjectAssignments` 调用 TypeScript 服务；首条消息在归属保存成功后提交。服务保留原版的项目归属、无项目状态、批量恢复和目录提示语义，并通过既有 WebSocket 处理持久化和跨页面通知。
+
+功能开关、动态配置和实验层沿用原版 Statsig 初始化及更新规则；初始化使用公开客户端 key，不附加 Codex 凭据。缓存保存在当前浏览器来源下的 `workbench-statsig` IndexedDB，既有 stable ID 和 session 元数据继续复用。带内容指纹的原版资源使用 gzip 与 immutable 缓存；HTML、自有入口、宿主桥接及 API 保持 `no-store`。
 
 | 环境变量 | 默认值 |
 | --- | --- |

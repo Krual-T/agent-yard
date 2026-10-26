@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 逐模块迁移React与TypeScript；项目首条消息已修复，进入缓慢已定位到配置重试、脚本初始化与资源分发，性能优化待实施
+description: 自有TypeScript已接管启动入口，配置200与刷新204、IndexedDB缓存及资源压缩已在8765验证；继续迁出大包初始化
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -49,6 +49,7 @@ sources:
 | 2026-10-26 | 以 parity 文件的主要任务推进，技术栈明确为 React + TypeScript；cwd 已确认修复，后续不再调查。[续作](codex://threads/01a175a5-e4af-7961-8466-cb0c0705c7ce) |
 | 2026-10-26 原版接入 | 指出图片未展示或模糊、目标计时、静止运行圈、输入 `/` 和 `$` 缺少候选说明、动画不流畅；侧边聊天明确为右侧另一段可输入对话，主对话留在原位。要求关闭8766、用8765启动、删除旧实现；先复用原版 JS，再考虑按模块用 TS 实现。[接入需求](codex://threads/01a175e2-3bb0-7552-a6ef-4f1ae0e8dd2f) |
 | 2026-10-26 模块迁移 | 确认原版界面已基本跑通，开始逐模块迁移到 React + TypeScript；先修复截图中的 `Thread project membership is not supported by this host`。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
+| 2026-10-26 启动入口 | 要求接管启动入口，查清具体配置及失败根因，优先接通完整依赖。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 
 “减少切换、集中处理澄清与验收”是 Jarvis 根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多 worker、生产者消费者队列和集中 dashboard 保留为后续构想，部署人数与机器范围尚未确定。
 
@@ -60,9 +61,11 @@ sources:
 
 首个迁出模块为 `src/native/thread-projects.ts` 的项目归属服务。原版 React 在提交首条项目消息前调用宿主服务保存归属，缺失该服务会在会话已创建后中断发送。现已接入带类型的原版 RPC 接口，复用既有状态文件保存归属和无项目目录提示，持久化成功后通知已打开的页面。此模块属于 TypeScript 宿主逻辑，React 界面组件继续复用原版。源码提交 `bc693b4f` 经 `b642a74f` 普通合入本地 `main`，未推送。
 
+自有 TypeScript 已进一步接管原版 index/app-main 的启动职责，补齐 `AppHost.services.httpFetch`。功能配置初始化从页面内缺失服务报错恢复为真实200；同时修复配置超出 localStorage 容量和刷新204无正文响应的处理，使用IndexedDB保留原版SDK缓存规则。原版React组件继续复用。完整根因、调用链、性能样本和证据统一见 [PARITY启动修复](../../projects/agents-workbench/PARITY.md#2026-10-26-启动入口与配置传输修复)。源码 `c1764c66`、`772f7bf5` 经 `9da31216` 合入本地main，未推送。
+
 旧手写界面及其专用后端、构建与测试共222个文件已从当前源码移除，忽略目录中的旧前端构建产物也已清理。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。源码 `ebff1f92`、固定工具 socket 修复 `5993edca` 已普通合入本地 `main` 的 `c6ba5986`，未推送。
 
-正式8765已更新为包含项目归属修复的 TypeScript 网页进程 PID933036，替换上一版 PID913142；旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
+正式8765已更新为包含启动入口与配置修复的 TypeScript 网页进程 PID949219，替换包含项目归属修复的PID933036；旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
 
 已验证的真实场景：
 
@@ -82,7 +85,7 @@ sources:
 
 ## 继续开发与验收
 
-2026-10-26，本人继续追问进入工作台耗时过长的原因。已在正式8765的独立测试浏览器完成冷启动、刷新、HTTP/Tailscale及配置重试对照，定位到启动配置失败的2.5秒重试等待、原版脚本初始化，以及静态资源未压缩且禁止缓存。详细时间、测量边界与优化顺序统一保存在 [PARITY启动耗时诊断](../../projects/agents-workbench/PARITY.md#2026-10-26-启动耗时诊断)。当前仅完成诊断，性能修改尚未部署，手机真机耗时仍待测量。
+2026-10-26，本人继续追问进入工作台耗时过长的原因，并要求先修配置根因。启动入口、HTTP服务、配置缓存及资源分发已在正式8765更新；32项自动检查、类型检查、构建、HTTP/HTTPS配置200/204、中文草稿恢复、已有历史刷新及402px布局通过。当前首进仍需加载和初始化原版大包，整体耗时有波动；详细样本与剩余瓶颈统一见 [PARITY启动修复](../../projects/agents-workbench/PARITY.md#2026-10-26-启动入口与配置传输修复)。手机真机耗时仍待测量。
 
 | 顺序 | 真实使用场景 |
 | --- | --- |
