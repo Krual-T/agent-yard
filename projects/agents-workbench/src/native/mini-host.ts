@@ -45,12 +45,20 @@ export function createMiniHost(publish: (message: HostMessage) => void) {
     style.textContent = 'html, body, #root { background: transparent !important; }';
     document.head.append(style);
     window.addEventListener('resize', update);
+    // The React menu fallback is a portal below the draggable mascot in the
+    // React tree. Keep its press from starting a mascot drag/pointer capture;
+    // the official menu still receives the click that selects its action.
+    const menuPointer = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-radix-menu-content]')) event.stopPropagation();
+    };
+    document.addEventListener('pointerdown', menuPointer, true);
     const failure = () => parent({ type: 'workbench-mini-error', error: 'Mini 页面运行失败，请重试。' });
     window.addEventListener('error', failure);
     window.addEventListener('unhandledrejection', failure);
     window.addEventListener('pagehide', event => {
       if (event.persisted) return;
       window.removeEventListener('resize', update);
+      document.removeEventListener('pointerdown', menuPointer, true);
       window.removeEventListener('error', failure);
       window.removeEventListener('unhandledrejection', failure);
       style.remove();

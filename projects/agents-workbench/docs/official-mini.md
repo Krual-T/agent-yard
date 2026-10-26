@@ -25,6 +25,8 @@
 
 父窗口只接受当前 iframe 的 `contentWindow` 且 `origin === location.origin` 的 Mini 消息。iframe 首次有效命中区域返回前不可点击。异常和超时会移除 iframe，显示重试与关闭入口；移除时关闭该 iframe 自己的 WebSocket。清理不作用于主窗口，`pagehide.persisted` 不触发销毁。
 
+Web 宿主不声明空的 `showContextMenu` 能力，原版共享菜单 helper 因而使用自带的 React 菜单。Mini 内只隔离菜单的 `pointerdown` 冒泡，防止 React portal 的按下事件进入宠物拖动容器；点击选择、设置、隐藏及 `avatar-overlay-close` 回调仍由官方菜单处理。
+
 ## 运行验证
 
 构建后在整个浏览器进程生命周期持有共享重型锁：
@@ -43,6 +45,10 @@ fixture 的 `getAuthStatus` 使用匿名身份；`experimentalFeature/list` 返�
 
 真实共享 daemon 的单独只读验收已从官方个人菜单开启 Mini，看到多个真实活动任务及官方活动卡堆叠，页面错误为零。该次未发起 Agent 回合、命令或审批。截图和 Mini DOM 已归档至主仓库忽略目录 `projects/agents-workbench/.local/evidence/official-mini-20261027/` 的 `real-daemon-active.png`、`real-daemon-mini.html`，不会随本工作树回收而丢失。
 
+`--lifecycle-only` 只复验独立宿主页、官方右键菜单关闭、窄视口和关闭后刷新。独立 `/mini-host-probe.html` 由私有服务实际返回，只加载 `native-host.js`；合成 persisted 事件后关闭探针自己的 socket，再等待重连。首次握手与重连均返回 101，Origin 为同源私有地址，Chromium 未发送 `Sec-Fetch-Site`。这项覆盖宿主代码的 persisted 分支，没有声称真实导航进入 BFCache，也没有向官方 React Provider 合成生命周期事件。
+
+主窗口个人菜单的独立验收入口为 `scripts/verify-mini-menu.ts`，须显式设置 `AGENTS_MINI_SOCKET`、`AGENTS_MINI_SNAPSHOT`、`AGENTS_TEST_CHROMIUM`，并在同一重型锁下运行。该脚本只修改临时 dataDir 的 Mini 开关，不提交真实 Agent 回合或审批。
+
 ## 保留边界
 
 - 窗口留在网页内，不模拟原生跨 App 置顶、系统鼠标穿透或屏幕边缘弹跳。
@@ -50,4 +56,14 @@ fixture 的 `getAuthStatus` 使用匿名身份；`experimentalFeature/list` 返�
 - 本任务不管理 Codex App 或共享 daemon 生命周期，也不修改正式 8765 实例。
 - iframe 是独立官方入口，会增加一个 renderer 上下文及一条 daemon 连接；关闭或失败后回收。
 
-验收结果及固定资源摘要在交付时补充。
+## 本地交付检查
+
+实现提交为 `c78b7063`；普通合并 main `6f43661d` 的提交为 `01435504`。合并保留了严格 `allowJs:false`、`fake-codex.ts`、侧聊扩展删除和剪贴板 `fileAttachments` 接线。共享文件只新增 `browser-entry.ts` 的 Mini 入口判断、`browser-host.ts` 的 Mini 宿主服务与生命周期处理，以及 `renderer-assets.ts` 的两个固定资源路径；`server.ts` 没有本任务差异。
+
+2026-10-27 在此工作树完成 `npm run typecheck`、`npm test`（104/104）、`npm run build`。浏览器已通过官方页面加载、首次区域返回前的实际编辑器点击、活动卡、设置热更新、父窗口及兄弟 iframe 来源校验、等待审批拒绝回包、官方通知导航、刷新恢复和错误后的连接回收与重试。错误回归还覆盖了报错后晚到的 ready 消息。
+
+随后实际通过了官方右键“隐藏 Mini”：原版回调发送 `avatar-overlay-close`，窗口和第二条宿主连接回收，刷新后保持关闭。修复前的调用证据显示空 stub 收到了 `pet-settings`、`close-avatar`；移除 stub 后又发现菜单按下事件触发宠物指针捕获，抬起时发送了 `open-current-main-window`。这两个真实适配缺陷均保留了证据，最终修复没有修改官方菜单代码或功能开关。
+
+树外证据目录：`/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/evidence/official-mini-20261027/`。`fixture-core-report.json` 保留前八项通过以及当时独立探针失败的原始记录；`host-probe-initial.json` 记录 synthetic route 被 Chromium 本地网络检查阻止。后续独立宿主页和菜单结果另存，不覆盖或改写失败历史。`context-menu-probe.json`、`menu-drag-before.json` 保存菜单缺陷的实际调用与事件。
+
+quick-chat 保留官方代码与开关，本次没有实际触发输入或提交。原生跨 App 窗口行为不在 Web 宿主验收范围内。正式 8765、Codex App 和共享 daemon 的生命周期均未改动。

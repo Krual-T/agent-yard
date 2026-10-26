@@ -175,7 +175,7 @@ test('native Mini messages reach both Web pages and persist the original pet set
   a.send({ type: 'avatar-overlay-open' });
   await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.isOpen === true)));
   a.send({ type: 'fetch', requestId: 'pet-choice', url: 'vscode://codex/set-setting', body: JSON.stringify({ key: 'selected-avatar-id', value: 'hoots' }) });
-  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.selectedAvatarId === 'hoots')));
+  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-mini-setting' && message.key === 'selected-avatar-id' && message.value === 'hoots')));
   assert.equal((await a.until(message => message.requestId === 'pet-choice')).responseType, 'success');
   a.send({ type: 'fetch', requestId: 'pet-assets', url: 'vscode://codex/custom-avatars', body: '{}' });
   assert.deepEqual((await a.until(message => message.requestId === 'pet-assets')).body.avatars, []);

@@ -144,7 +144,8 @@ Object.assign(window, {
     sendMessageFromView: send,
     sendWorkerMessageFromView: async () => {}, subscribeToWorkerMessages: () => () => {},
     acknowledgeChunkedMessage: () => {}, getPathForFile: () => null, startFileDrag: () => false, startLinkDrag: () => {},
-    showContextMenu: async () => {}, getFastModeRolloutMetrics: async () => null, triggerSentryTestError: async () => {},
+    // Omit showContextMenu so the official helper uses its React menu fallback.
+    getFastModeRolloutMetrics: async () => null, triggerSentryTestError: async () => {},
   },
 });
 

@@ -1,17 +1,23 @@
 // Hold /tmp/agents-workbench-heavy.lock for the entire run, after npm run build.
 // This runner uses a disposable daemon fixture. It never starts a real Agent turn.
 import assert from 'node:assert/strict';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Browser, Frame, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
+import { rendererRoot } from './copy-renderer.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
 const output = resolve(process.env.AGENTS_PET_EVIDENCE || '.local/mini-evidence');
+const lifecycleOnly = process.argv.includes('--lifecycle-only');
 const root = await mkdtemp('/tmp/aw-official-mini-');
 const checks: string[] = [], errors: string[] = [];
+const windowMessages: string[] = [];
+const hostProbeEvidence: { url?: string; upgrades: Record<string, unknown>[]; responses: Record<string, unknown>[]; errors: string[] } = {
+  upgrades: [], responses: [], errors: [],
+};
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let fake: Awaited<ReturnType<typeof createFakeCodex>> | undefined;
 let browser: Browser | undefined, page: Page | undefined;
@@ -31,6 +37,14 @@ async function miniFrame(): Promise<Frame> {
 }
 try {
   await mkdir(output, { recursive: true });
+  const renderer = join(root, 'renderer');
+  await mkdir(renderer);
+  await symlink(join(rendererRoot, 'index.html'), join(renderer, 'index.html'));
+  await symlink(join(rendererRoot, 'renderer.json'), join(renderer, 'renderer.json'));
+  await symlink(join(rendererRoot, 'assets'), join(renderer, 'assets'));
+  // A real loopback response keeps Chromium's local-network classification.
+  // Intercepted synthetic HTML can be treated as public and block its socket.
+  await writeFile(join(renderer, 'mini-host-probe.html'), '<!doctype html><script src="/native-host.js"></script>');
   if (process.env.AGENTS_MINI_SNAPSHOT) await cp(process.env.AGENTS_MINI_SNAPSHOT, join(root, 'data/configuration-snapshot'), { recursive: true });
   fake = await createFakeCodex(root);
   fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
@@ -43,12 +57,19 @@ try {
     status: { type: 'active', activeFlags: [] }, turns: [fixtureTurn('mini-turn', [agentItem('mini-message', '正在执行 Mini 验收')], 'inProgress')] });
   fake.threads.set(threadId, thread);
   fake.loaded.add(threadId);
-  app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, codexHome: join(root, 'home'),
+  app = await createNativeWorkbench({ port: 0, renderer, dataDir: join(root, 'data'), workspace: root, codexHome: join(root, 'home'),
     httpFetch: async () => new Response('Isolated Mini fixture: external telemetry disabled', { status: 503 }),
     hostCatalog: { hosts: [], projects: [], assignments: {} }, socketPath: fake.socketPath });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM, headless: true, args: ['--no-sandbox'] });
-  page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
+  page.on('websocket', socket => socket.on('framesent', event => {
+    try {
+      const message = JSON.parse(event.payload.toString()) as { type?: string };
+      if (message.type?.startsWith('avatar-overlay-')) windowMessages.push(message.type);
+    } catch { /* Ignore non-JSON frames. */ }
+  }));
   page.setDefaultTimeout(20000);
   await page.goto(app.url);
   // Slow only the independent Mini entry to verify the first-frame click boundary.
@@ -78,6 +99,7 @@ try {
   assert.ok(y >= editorBounds.y && y <= editorBounds.y + editorBounds.height && y >= frameBounds.y && y <= frameBounds.y + frameBounds.height);
   await editor.click({ position: { x: x - editorBounds.x, y: y - editorBounds.y } });
   await editor.fill('Mini 加载时仍可编辑，不发送');
+  await editor.fill('');
   release();
   await routed;
   await page.unroute('**/avatar-overlay?*');
@@ -85,6 +107,7 @@ try {
   await frame.locator('[data-codex-pet-id]').first().waitFor({ timeout: 60000 });
   assert.ok(await frame.evaluate(asset => performance.getEntriesByType('resource').some(entry => entry.name.includes(asset)), rendererAssets.mini));
   await until(async () => (await iframe.evaluate(element => getComputedStyle(element).pointerEvents)) === 'auto', 'Official hit regions did not arrive');
+  if (!lifecycleOnly) {
   passed('official avatar-overlay-open mounts AvatarOverlayNativePage; a click in the loading iframe/editor overlap reaches the editor');
   await until(async () => (await frame.locator('body').innerText()).includes(title), 'Active task is missing from the official Mini activity stack');
   await page.screenshot({ path: join(output, 'active.png') });
@@ -156,46 +179,61 @@ try {
   frame = await miniFrame();
   await frame.locator('[data-codex-pet-id]').first().waitFor({ timeout: 60000 });
   passed('a Mini error removes its frame/connection and Retry restores it');
+  }
 
   // Run the exact persisted event against the main browser-host script alone:
   // synthesizing pagehide on the official app would also dispose its providers.
-  const hostProbe = await browser.newPage();
-  await hostProbe.route('**/mini-host-probe', route => route.fulfill({ contentType: 'text/html',
-    body: '<!doctype html><script src="/native-host.js"></script>' }));
-  await hostProbe.goto(app.url + '/mini-host-probe');
-  await hostProbe.evaluate(() => {
-    (window as unknown as { hostStates: unknown[] }).hostStates = [];
+  const hostProbe = await page.context().newPage();
+  hostProbe.on('console', message => { if (message.type() === 'error') hostProbeEvidence.errors.push(message.text()); });
+  app.server.on('upgrade', request => hostProbeEvidence.upgrades.push({ path: request.url,
+    origin: request.headers.origin ?? null, secFetchSite: request.headers['sec-fetch-site'] ?? null }));
+  const probeNetwork = await context.newCDPSession(hostProbe);
+  await probeNetwork.send('Network.enable');
+  probeNetwork.on('Network.webSocketHandshakeResponseReceived', event => {
+    hostProbeEvidence.responses.push({ status: event.response.status, statusText: event.response.statusText });
+  });
+  await hostProbe.addInitScript(() => {
+    const sockets: WebSocket[] = [], Base = WebSocket;
+    Object.assign(window, { hostStates: [], testSockets: sockets, WebSocket: class extends Base {
+      constructor(url: string | URL, protocols: string | string[] = []) { super(url, protocols); sockets.push(this); }
+    } });
     addEventListener('message', event => {
       if (event.source === window && event.data.type === 'codex-app-server-connection-changed')
         (window as unknown as { hostStates: unknown[] }).hostStates.push(event.data.state);
     });
+  });
+  hostProbeEvidence.url = app.url + '/mini-host-probe.html';
+  await hostProbe.goto(hostProbeEvidence.url);
+  await hostProbe.evaluate(() => (window as unknown as { electronBridge: { sendMessageFromView(message: unknown): Promise<void> } })
+    .electronBridge.sendMessageFromView({ type: 'ready' }));
+  await until(async () => hostProbe.evaluate(() => (window as unknown as { hostStates: unknown[] }).hostStates.includes('connected')), 'Main host probe did not connect');
+  await hostProbe.evaluate(() => {
+    const probe = window as unknown as { hostStates: unknown[]; testSockets: WebSocket[] };
+    probe.hostStates.length = 0;
     dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
     dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    probe.testSockets[0].close();
   });
   assert.equal(await iframe.count(), 1);
-  const port = Number(new URL(app.url).port);
-  await app.close();
-  app = undefined;
-  app = await createNativeWorkbench({ port, dataDir: join(root, 'data'), workspace: root, codexHome: join(root, 'home'),
-    httpFetch: async () => new Response('Isolated Mini fixture: external telemetry disabled', { status: 503 }),
-    hostCatalog: { hosts: [], projects: [], assignments: {} }, socketPath: fake.socketPath });
   await until(async () => hostProbe.evaluate(() => (window as unknown as { hostStates: unknown[] }).hostStates.includes('connected')), 'Main host did not reconnect after persisted pagehide');
-  await until(async () => Boolean(page!.frames().some(candidate => candidate.url().includes('/avatar-overlay'))), 'Mini did not restore after host reconnection');
-  frame = await miniFrame();
-  await frame.locator('[data-codex-pet-id]').first().waitFor({ timeout: 60000 });
   await hostProbe.close();
-  await until(async () => (await (await fetch(app!.url + '/api/status')).json()).clients === 2, 'Main and Mini host connections did not recover');
-  passed('main browser-host survives persisted pagehide/pageshow; main and Mini reconnect after an isolated host restart');
+  await until(async () => (await (await fetch(app!.url + '/api/status')).json()).clients === 2, 'Main and Mini host connections were affected by the probe');
+  passed('main browser-host reconnects its socket after persisted pagehide/pageshow; the original main page and Mini remain connected');
 
   await page.setViewportSize({ width: 402, height: 844 });
   const bounds = await iframe.boundingBox();
   assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 402 && bounds.y + bounds.height <= 844);
   await page.screenshot({ path: join(output, 'narrow.png') });
   // Close from the official pet context menu, not a replacement toy toolbar.
+  assert.equal(await frame.evaluate(() => 'showContextMenu' in (window as unknown as { electronBridge: object }).electronBridge), false);
   await frame.getByTestId('avatar-mascot-button').click({ button: 'right' });
-  console.log('MENU', await frame.locator('body').ariaSnapshot());
-  await frame.getByRole('menuitem', { name: /关闭|隐藏|Close|Hide/ }).last().click();
+  const close = frame.getByRole('menuitem', { name: /关闭|隐藏|Close|Hide/ }).last();
+  await close.waitFor();
+  await writeFile(join(output, 'close-menu-tree.txt'), await frame.locator('body').ariaSnapshot());
+  await page.screenshot({ path: join(output, 'close-menu.png') });
+  await close.click();
   await iframe.waitFor({ state: 'detached' });
+  assert.ok(windowMessages.includes('avatar-overlay-close'), 'The official menu did not send its close callback');
   await until(async () => (await (await fetch(app!.url + '/api/status')).json()).clients === 1, 'Closed Mini left a host connection');
   await page.reload();
   await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu)$/i }).waitFor({ timeout: 60000 });
@@ -210,9 +248,10 @@ try {
   await page?.screenshot({ path: join(output, 'failure.png'), timeout: 5000 }).catch(() => {});
   throw error;
 } finally {
-  await writeFile(join(output, 'report.json'), JSON.stringify({ generatedAt: new Date().toISOString(),
+  await writeFile(join(output, lifecycleOnly ? 'lifecycle-report.json' : 'report.json'), JSON.stringify({ generatedAt: new Date().toISOString(),
     entry: 'official avatar-overlay-open host message; isolated anonymous protocol fixture',
-    asset: rendererAssets.mini, checks, errors, failure }, null, 2));
+    asset: rendererAssets.mini, checks, errors, windowMessages, failure }, null, 2));
+  await writeFile(join(output, 'host-probe.json'), JSON.stringify(hostProbeEvidence, null, 2));
   try { await browser?.close(); } finally {
     try { await app?.close(); } finally { await fake?.close(); await rm(root, { recursive: true, force: true }); }
   }
