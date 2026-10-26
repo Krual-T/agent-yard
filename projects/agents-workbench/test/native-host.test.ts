@@ -196,6 +196,31 @@ async function projectRequest(client: Awaited<ReturnType<Awaited<ReturnType<type
   return client.until(message => message.type === 'fetch-response' && message.requestId === id);
 }
 
+test('the terminal RPC owns a real shell per WebSocket and reaps it on page disconnect', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  async function terminal(client: typeof a, requestId: string, operation: string, args: unknown[]) {
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/terminal', body: JSON.stringify({ operation, args }) });
+    return client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+  }
+  assert.equal((await terminal(a, 'terminal-open', 'create', [{ sessionId: 'owned-shell', cwd: h.root }])).responseType, 'success');
+  assert.equal((await a.until(message => message.event?.type === 'attached')).event.cwd, h.root);
+  await terminal(a, 'terminal-input', 'write', ['owned-shell', `printf '__SERVER_PID__=%s\\n' "$$"\r`]);
+  const event = await a.until(message => message.event?.type === 'data' && /__SERVER_PID__=\d+/.test(message.event.data));
+  const pid = Number(/__SERVER_PID__=(\d+)/.exec(event.event.data)![1]);
+  const wrongPage = await terminal(b, 'terminal-wrong-page', 'write', ['owned-shell', 'exit\r']);
+  assert.equal(wrongPage.responseType, 'error');
+  assert.match(wrongPage.error, /已关闭/);
+  a.socket.close();
+  await once(a.socket, 'close');
+  let running = true;
+  for (let n = 0; n < 100 && running; n++) {
+    try { running = !(await readFile(`/proc/${pid}/stat`, 'utf8')).includes(') Z '); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') running = false; else throw error; }
+    if (running) await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  assert.equal(running, false, 'page disconnect must stop its shell');
+});
+
 test('protocol readiness and unrelated reads do not wait for the model catalog', async t => {
   const h = await fixture(t);
   h.fake.handlers.set('model/list', () => NO_REPLY);
