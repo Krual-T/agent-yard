@@ -27,6 +27,18 @@
 
 发送协议核对来自实际 daemon 导出的 `v2/UserInput.ts` 和 `v2/FsWriteFileParams.ts`：`image` 使用 URL 或 fileId，`localImage` 使用绝对路径，写入文件使用 `dataBase64`。
 
+## 失败回退与发送边界
+
+本机验收故意让 `/api/files/uploads` 返回 503。官方 toast 同时显示标题“图片暂存失败”和错误正文 `Clipboard acceptance upload failure`；适配器向原版处理器抛出错误，原版 `A2o` 保留已读取的 data URL 和缩略图。用户继续发送时，这张图进入模型输入，不会被静默丢弃。toast 报告的是暂存失败，发送结果由后续 turn 决定。
+
+| 场景 | 实际 `turn/start.input` | 验收结果 |
+| --- | --- | --- |
+| 本机暂存成功的三张图 | 三个 `localImage`，`path` 分别等于上传响应的 Web 宿主绝对路径 | 模型识别 Red、Blue、Green，刷新后显示历史图片 |
+| 本机暂存 503 的第四张图 | 一个 `image`，`url` 为 `data:image/png;base64,…`，没有 `localImage.path` | 模型识别 Blue，刷新后显示历史图片 |
+| fayu SSH 的一张图 | 文本注明选定远端的附件路径，图片项为 `image` data URL；整个 input 不含 Web 宿主私有 dataDir 路径 | 原版管理器先向该 host 的 `fs/writeFile` 写入相同字节，模型识别 Red，刷新后显示历史图片 |
+
+失败回退的真实模型验收覆盖本机 PNG 暂存 503；SSH 暂存失败回退未单独注入验证。单文件 10 MiB 是现有暂存服务的限制，本适配器沿用它；它不表示原版 data URL 回退或模型输入具有相同的大小限制。空内容、不支持的 MIME、超限与缺失返回路径覆盖适配器单测，未把这些情况宣称为成功识图。
+
 ## 验收入口
 
 `scripts/verify-clipboard.ts` 在私有 dataDir、随机端口和独立 Chromium profile 中运行，连接已有 daemon。默认验收本机；`--ssh` 加入每台已登记 SSH host 的一个项目，`--host=<hostId>` 可以限定目标。脚本创建自己的验收对话，完成后归档，关闭浏览器、Web 服务及自己的连接。
@@ -47,10 +59,18 @@ flock /tmp/agents-workbench-heavy.lock node --use-env-proxy scripts/verify-clipb
 - 可信 Ctrl+V 产生官方缩略图，服务器文件与 paste 事件收到的字节完全一致。Chromium 可能重新编码写入剪贴板的 PNG，因此以事件中的 File 为字节基准。
 - 两张同名图片产生不同上传路径，文本可与已有图片共存；同一次混合事件保留原版文本优先策略。
 - 注入上传 503 时显示官方“图片暂存失败” toast，第四张图片仍由原版 data URL 回退发送。
-- 原版 `turn/start` 包含三个 `localImage` 和一个 `image`；模型返回 `Red, Blue, Green, Blue`，刷新后四张历史图片均加载成功，页面没有运行异常。
+- 原版 `turn/start` 包含三个 `localImage` 和一个 `image`；模型识别出 `Red, Blue, Green, Blue`，刷新后四张历史图片均加载成功，页面没有运行异常。模型回复另含标题技能提示，因此这里只验收识图结果。
 - 该阶段 `npm run typecheck`、`npm test`（93/93）与 `npm run build` 通过，均持 heavy 锁运行。
 
-严格 TS 主分支兼容及 SSH 验收在合并 `main` 后继续。原始 JSON 与截图保存在工作树 `.local/clipboard-evidence/`，不进入 Git。
+功能先提交为 `4c6b07d3`，随后通过普通 merge 提交 `454c4e8e` 合入当时的 `main=5b640890`（TypeScript 来源 `a36537a7`）。验收脚本消费者已改用 `lib/codex.ts`，严格 `allowJs:false` 下 `npm run typecheck`、`npm test`（105/105）与 `npm run build` 通过，均持 heavy 锁运行。
+
+合并 TS 后，fayu 的完整浏览器记录为 `.local/clipboard-evidence/1793032610841/result.json`，同目录包含 `0-composer.png`、`0-history.png`。可信 Ctrl+V、官方远端附件写入、实际模型识图及刷新历史均通过；`errors` 为空，清理没有报错。原始 JSON 与截图保存在工作树 `.local/clipboard-evidence/`，不进入 Git。
+
+hhu 的记录为 `.local/clipboard-evidence/1793032667650/result.json`：在 `createSshProxyStream` 的连接阶段出现 `RpcError: 连接已有 Codex 失败：socket hang up`，尚未启动浏览器，`results` 为空。普通 SSH 连接可用；非交互 PATH 的整改由 terminal 任务负责，本分支没有修复 PATH 或安装远端软件。协调在 terminal/files 整合后补 hhu 针对性验收，本次以本机和 fayu 的完整结果交付。
+
+## 归档与进程清理
+
+验收脚本在 `finally` 中关闭自己的浏览器、Web 服务、MCP 连接及 SSH proxy，归档自建验收对话，删除远端验收附件目录和本机临时 dataDir。本机与 fayu 的记录均没有 `cleanupError`；交付前进程与 `/tmp/aw-clipboard-ui-*` 检查没有遗留验收服务、浏览器或 dataDir。共享 daemon `847336` 的启动时间仍为 2026-10-26 08:32:43，正式 8765 未更新或重启。
 
 ## 合并接线与边界
 
