@@ -1,12 +1,15 @@
 ---
 type: Capability Map
 title: LifeKernel 技能地图与整理建议
-description: 技能来源与职责盘点，以及将五个方法入口收进 find-methodology 的待批准方案、验收和恢复边界
+description: 2026-10-26 的 35 个可用 Skill 分类、职责和重叠，以及五项方法入口合并候选与恢复记录
 tags: [lifekernel, skills, organization]
 status: stable
 generated:
   by: agent:jarvis
 sources:
+  - id: current-session-inventory-20261026
+    resource: conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e
+    author: agent:jarvis
   - id: methodology-consolidation-request-20261022
     resource: conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e
     author: human:tang-shaokun
@@ -63,6 +66,64 @@ sources:
 Jarvis 当前建议：把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流本轮独立保留。具体方案见下节，活动 Skill 尚未迁移。此前“有独立用途就保留独立入口”的建议收窄：用途可以在同一个入口下分组保留，独立入口是否必要还要看触发、依赖和维护方式。
 
 来源与维护记录继续保留。飞书已采用官方单入口，新增与更新由官方更新流程纳入；更新时效见下文。`evolve-life-kernel` 已于 2026-10-19 按本人要求退役，依据见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。
+
+## 2026-10-26：当前会话的 35 个 Skill
+
+本轮以会话实际提供的 Skill 清单为范围，逐一核对了 35 个入口文件均可读。按正文实际维护位置计数：LifeKernel 13 个、用户全局 9 个、插件 9 个、系统内置 4 个。`markdown-to-pdf` 的全局路径链接到 LifeKernel，仅计一次；这里没有把磁盘上可能存在但未提供给本会话的内容算作可用 Skill，也没有宣称各外部服务均已连通。
+
+独立入口之外，本地还核对到 `find-methodology` 的 13 份方法文档、产品库的 77 个子技能，以及飞书的 28 份业务指南。它们由各自入口按需读取，不额外计入 35 个入口。
+
+### 按用途查看
+
+表中插件入口用短名称展示；完整调用名称以当前宿主的技能选择器为准。分类用于查找，尚未改变目录、触发或调用关系。
+
+| 用途 | Skill | 负责什么 | 维护位置 |
+| --- | --- | --- | --- |
+| 思考、调研与产品 | `find-methodology` | 按问题选择思考方法，维护 13 项方法参考 | 用户全局 |
+| 思考、调研与产品 | [research](../../.agents/skills/research/SKILL.md) | 事实查证、专题调研、现状梳理与方案比较 | LifeKernel |
+| 思考、调研与产品 | [product-management](../../.agents/skills/product-management/SKILL.md) | 需求、用户研究、PRD、优先级、路线图；按需读取 77 个子技能 | LifeKernel |
+| 思考、调研与产品 | [research-starter-kit](../../.agents/skills/research-starter-kit/SKILL.md) | 科研入门、找读论文、Idea、论文写作与 Rebuttal 的手册导航 | LifeKernel |
+| 写作与解释 | [ai-writing-rules](../../.agents/skills/write/ai-writing-rules/SKILL.md) | 起草、审计、改写；维护事实、语义、论证与声线 | LifeKernel |
+| 写作与解释 | [output-style](../../.agents/skills/output-style/SKILL.md) | 选择文字、图解、交互或视频来解释问题，并指导制作与验证 | LifeKernel |
+| 个人记忆与复盘 | [using-wiki](../../.agents/skills/using-wiki/SKILL.md) | 长期和短期记忆的检索、保存、整理与导航同步 | LifeKernel |
+| 个人记忆与复盘 | [periodic-review](../../.agents/skills/periodic-review/SKILL.md) | 按登记信源准备并完成日、周、月、年复盘 | LifeKernel |
+| 工程协作与分析 | [write-technical-design](../../.agents/skills/write-technical-design/SKILL.md) | 编写与审阅 HLD/LLD，核实仓库复用并安排独立裁决 | LifeKernel |
+| 工程协作与分析 | [orchestrate-subagents](../../.agents/skills/orchestrate-subagents/SKILL.md) | 判断委派价值，安排子智能体分工、监督与结果整合 | LifeKernel |
+| 工程协作与分析 | [develop-dsh-plugins](../../.agents/skills/develop-dsh-plugins/SKILL.md) | DSH/Cordis 持久插件开发、构建、安装、升级与回退 | LifeKernel |
+| 工程协作与分析 | [langfuse](../../.agents/skills/langfuse/SKILL.md) | AI 工程的追踪、观测、数据集、实验、评测及相关文档 | LifeKernel |
+| 工程协作与分析 | `reverse-engineer-anything` | 安装包、二进制、Electron/JavaScript、固件等产物的逆向分析 | 用户全局 |
+| 前端开发 | `frontend-design` | 网页和 UI 的视觉方向、排版、布局与风格 | 用户全局 |
+| 前端开发 | `vercel-composition-patterns` | React 组件组合、状态共享与组件 API 设计 | 用户全局 |
+| 前端开发 | `vercel-react-best-practices` | React/Next.js 数据获取、渲染与性能优化 | 用户全局 |
+| 前端开发 | `web-design-guidelines` | 检查界面可用性、无障碍及 Web 设计规范 | 用户全局 |
+| 文件与办公 | `documents` | 创建、修改和审阅 Word/文档产物，渲染检查版式 | 插件 |
+| 文件与办公 | `pdf` | 读取、制作、编辑并检查 PDF 和表单版式 | 插件 |
+| 文件与办公 | `presentations` | 读取、制作与编辑 PowerPoint/Google Slides 演示文稿 | 插件 |
+| 文件与办公 | `spreadsheets` | 处理表格文件或 Google Sheets 的公式、数据、图表与格式 | 插件 |
+| 文件与办公 | `excel-live-control` | 通过已连接会话操作正在打开的 Excel 工作簿 | 插件 |
+| 文件与办公 | [read-local-documents](../../.agents/skills/read-local-documents/SKILL.md) | 把本地办公文件、文本型 PDF 等转成可读 Markdown | LifeKernel |
+| 文件与办公 | [markdown-to-pdf](../../.agents/skills/markdown-to-pdf/SKILL.md) | 按个人中文正式文稿格式将 Markdown 导出 PDF | LifeKernel |
+| 图像与可视化 | `imagegen` | 生成和编辑位图、插画、照片、透明背景素材等 | 系统 |
+| 图像与可视化 | `visualize` | 在对话中制作交互图示、模拟和可视化工具 | 插件 |
+| 外部应用与浏览器 | `lark-suite` | 飞书文档、任务、日历、消息、表格等业务的统一入口 | 用户全局 |
+| 外部应用与浏览器 | `control-in-app-browser` | 通过 Browser 集成浏览、操作页面与做网页测试 | 插件 |
+| 外部应用与浏览器 | `kimi-webbridge` | 通过本地 WebBridge 操作用户真实浏览器及其已登录页面 | 用户全局 |
+| 技能与环境管理 | `skill-creator` | 创建、修改和验证 Skill 的职责、指令及配套资源 | 系统 |
+| 技能与环境管理 | `skill-installer` | 从目录或 GitHub 安装 Skill | 系统 |
+| 技能与环境管理 | `template-creator` | 把参考产物整理成可复用的个人模板 Skill | 插件 |
+| 技能与环境管理 | `openai-docs` | 查阅 OpenAI、Codex、ChatGPT 和 API 的官方使用说明 | 系统 |
+| 技能与环境管理 | `proxy-network-commands` | 外网 shell 命令的直连检查、代理选择与连接故障处理 | 用户全局 |
+| 技能与环境管理 | `organize-codex-task-titles` | 按项目约定维护 Codex 对话标题 | 插件 |
+
+### 当前重叠与分工
+
+- **思考、调研与表达**：`find-methodology` 已有事实核查、横纵分析、双层解释，与 `research` 和 `output-style` 存在直接重叠；此前五项内化方案仍是候选。`ai-writing-rules` 负责文字内容质量，`output-style` 负责解释方式，`visualize` 负责宿主中的交互可视化产物。
+- **文件读取与文件制作**：`read-local-documents` 适合文字提取、摘要和检索；Word、PDF、PPT 与表格技能分别处理格式、编辑、公式和视觉验证。`markdown-to-pdf` 保存本人的指定排版，`excel-live-control` 面向已打开的 Excel 会话。
+- **两套浏览器入口**：Browser 集成与 Kimi WebBridge 都能操作网页，依赖的浏览器连接和会话不同。应按用户指定浏览器、当前连接与目标页面选择；本次盘点没有改变两者的优先级或启用状态。
+- **前端四项**：分别负责视觉设计、组件结构、性能和界面规范检查，可同时服务同一任务的不同部分。是否进一步收成一个前端入口，需结合实际触发与维护来源另行判断。
+- **技能作者工具**：`skill-creator` 处理通用 Skill，`template-creator` 从参考产物提炼可复用模板，`skill-installer` 负责安装已有 Skill，三者产出不同。
+
+2026-10-22 的五项合并方案尚未执行，`find-methodology` 仍维持 13 项方法入口。本轮只更新能力地图，尚未迁移、撤下或改写任何活动 Skill。逆向分析 `reverse-engineer-anything` 已出现在本轮会话清单中；这里只记录当前可用入口，不推断其安装日期或运行环境健康。
 
 ## 2026-10-22：方法入口合并方案（待批准）
 
@@ -158,28 +219,6 @@ Jarvis 当前建议：把 `research`、`ai-writing-rules`、`output-style`、`pr
 - 当时飞书子技能在普通 `references/` 下，会被发现，但本机用户配置逐路径将其禁用；总入口读取其正文。
 - 当时用户全局安装的另 28 个 `lark-*` 技能也已禁用独立加载。25 + 28 对应上述 53 个禁用条目；10 月 18 日整理后的状态见下文。
 - 10 月 17 日 `.claude/skills/` 另有 26 个飞书文件入口，当次 Codex 发现结果未把它们作为另一套启用入口；10 月 18 日已按本人要求移出，恢复位置见下文。
-
-## 仓库能力地图
-
-下列五组是阅读分类，不是新增的五个 Skill，也不改变现有目录与调用路径。
-
-| 分类 | 入口 | 负责什么 |
-| --- | --- | --- |
-| 个人系统 | [using-wiki](../../.agents/skills/using-wiki/SKILL.md) | 保存、查找和整理记忆；维护记忆导航 |
-| 个人系统 | [periodic-review](../../.agents/skills/periodic-review/SKILL.md) | 日、周、月、年复盘及跨对话续聊 |
-| 产品与科研 | [product-management](../../.agents/skills/product-management/SKILL.md) | 产品需求、用户研究、PRD、优先级与路线图；按需读取 77 个方法 |
-| 产品与科研 | [research-starter-kit](../../.agents/skills/research-starter-kit/SKILL.md) | 导航到科研入门、论文阅读、写作与 Rebuttal 手册 |
-| 内容与文件 | [ai-writing-rules](../../.agents/skills/write/ai-writing-rules/SKILL.md) | 写作、审稿和改写时的事实、语义与语言质量 |
-| 内容与文件 | [output-style](../../.agents/skills/output-style/SKILL.md) | 为解释选择文字、图解、交互或旁白视频，并路由到制作方法 |
-| 内容与文件 | [read-local-documents](../../.agents/skills/read-local-documents/SKILL.md) | 用本地 AnyDoc 将已有文件提取为可读 Markdown |
-| 内容与文件 | [markdown-to-pdf](../../.agents/skills/markdown-to-pdf/SKILL.md) | 按本人指定的中文正式文稿格式将 Markdown 导出为 PDF |
-| 工程协作 | [write-technical-design](../../.agents/skills/write-technical-design/SKILL.md) | 在需求已明确后编写、完善和审核技术设计 |
-| 工程协作 | [orchestrate-subagents](../../.agents/skills/orchestrate-subagents/SKILL.md) | 判断委派价值并组织子智能体的分工、监督和整合 |
-| 工程协作 | [develop-dsh-plugins](../../.agents/skills/develop-dsh-plugins/SKILL.md) | DSH/Cordis 持久插件的开发、构建、安装与回退 |
-| AI 工程（项目安装） | [langfuse](../../.agents/skills/langfuse/SKILL.md) | 官方 Langfuse 文档、追踪、Prompt 管理、数据集与评测指南 |
-| 飞书操作（全局安装） | `lark-suite`，见下文安装位置 | 官方飞书统一入口，按需读取业务指南；仓库内不再维护 hub |
-
-产品需求与技术实现的阶段边界继续保留：产品方法处理做什么与为何做，技术设计处理已明确需求如何实现。2026-10-17 曾据不同职责建议保留独立入口；2026-10-22 的方案改为将部分职责放进方法分组，以实际路由验证判断合并是否有效。个人复盘、记忆存储和执行编排本轮保持独立。
 
 ## Langfuse：官方 skill 的项目安装
 
