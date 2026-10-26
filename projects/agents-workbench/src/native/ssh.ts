@@ -13,6 +13,24 @@ export interface SshHost {
 export interface HostPaths { homeDirectory: string; codexHome: string }
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 
+// Some registered hosts install Node/Codex under ~/.nodejs without exporting
+// that bin directory to noninteractive login shells. Keep PATH authoritative;
+// only accept an unambiguous existing installation when codex is absent.
+export const codexProxyEnvironment = [
+  'PATH="${CODEX_INSTALL_DIR:-$HOME/.local/bin}:$PATH"; export PATH',
+  'if ! command -v codex >/dev/null 2>&1; then',
+  '  codex_proxy_bin=""',
+  '  for codex_proxy_candidate in "$HOME"/.nodejs/*/bin; do',
+  '    if [ -x "$codex_proxy_candidate/codex" ] && [ -x "$codex_proxy_candidate/node" ]; then',
+  '      if [ -n "$codex_proxy_bin" ]; then printf "%s\\n" "多个 ~/.nodejs Codex 安装；请通过 PATH 或 CODEX_INSTALL_DIR 选择版本" >&2; exit 127; fi',
+  '      codex_proxy_bin="$codex_proxy_candidate"',
+  '    fi',
+  '  done',
+  '  if [ -n "$codex_proxy_bin" ]; then PATH="$codex_proxy_bin:$PATH"; export PATH; fi',
+  'fi',
+  'command -v codex >/dev/null 2>&1 || { printf "%s\\n" "未找到已有 Codex CLI，请检查远端 PATH 或 CODEX_INSTALL_DIR" >&2; exit 127; }',
+].join('\n');
+
 export function sshArguments(host: SshHost, tty = false) {
   const args = [tty ? '-tt' : '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3'];
   if (!host.sshAlias && host.identity) args.push('-i', host.identity);
@@ -25,7 +43,7 @@ export function sshArguments(host: SshHost, tty = false) {
 export function createSshProxyStream(host: SshHost, onPaths: (paths: HostPaths) => void = () => {}) {
   const marker = 'AGENTS_PROXY_' + randomBytes(12).toString('hex');
   const payload = [
-    'PATH="${CODEX_INSTALL_DIR:-$HOME/.local/bin}:$PATH"; export PATH',
+    codexProxyEnvironment,
     'CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"; export CODEX_HOME',
     `printf '%s\\0%s\\0%s\\0' ${quote(marker)} "$HOME" "$CODEX_HOME"`,
     'exec codex app-server proxy',
