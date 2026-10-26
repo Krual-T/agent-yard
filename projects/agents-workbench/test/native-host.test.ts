@@ -55,6 +55,27 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   return { root, fake, app, connect };
 }
 
+test('native Mini messages reach both Web pages and persist the original pet settings', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  a.send({ type: 'avatar-overlay-open-state-request' });
+  assert.equal((await a.until(message => message.type === 'avatar-overlay-open-state-changed')).isOpen, false);
+  a.send({ type: 'avatar-overlay-open' });
+  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.isOpen === true)));
+  a.send({ type: 'fetch', requestId: 'pet-choice', url: 'vscode://codex/set-setting', body: JSON.stringify({ key: 'selected-avatar-id', value: 'hoots' }) });
+  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.selectedAvatarId === 'hoots')));
+  assert.equal((await a.until(message => message.requestId === 'pet-choice')).responseType, 'success');
+  a.send({ type: 'fetch', requestId: 'pet-assets', url: 'vscode://codex/custom-avatars', body: '{}' });
+  assert.deepEqual((await a.until(message => message.requestId === 'pet-assets')).body.avatars, []);
+  a.messages.length = b.messages.length = 0;
+  b.send({ type: 'avatar-overlay-close' });
+  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.isOpen === false)));
+  const saved = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
+  assert.equal(saved.globals['electron-avatar-overlay-open'], false);
+  assert.equal(saved.settings['selected-avatar-id'], 'hoots');
+  const status = await (await fetch(h.app.url + '/api/status')).json();
+  assert.equal(status.unsupported.some((method: string) => /avatar|pet/.test(method)), false);
+});
+
 test('the local bootstrap serves the exact downloaded evaluations with their capture profile and no upstream call', async t => {
   let requests = 0;
   const data = JSON.stringify({ has_updates: true, feature_gates: { gate: { value: true } }, dynamic_configs: {}, layer_configs: {} });

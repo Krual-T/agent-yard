@@ -25,6 +25,8 @@ import type { HostCatalog } from './hosts.ts';
 import { createSshProxyStream } from './ssh.ts';
 import type { HostPaths } from './ssh.ts';
 import { createQueuedSendLocks } from './queued-send-locks.ts';
+import { createPetOverlay } from './pet-overlay.ts';
+import { createPetAssets } from './pet-assets.ts';
 import { sideChatForkParams } from './side-chat-fork.ts';
 import { withVisualFeedback, webManifest } from './visual-feedback.ts';
 import { TerminalHost } from './terminal.ts';
@@ -113,6 +115,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
   const threadProjects = createThreadProjects(globals, persist, broadcast, validHost);
+  const petOverlay = createPetOverlay(globals, settings, persist, broadcast);
+  const petAssets = createPetAssets(codexHome);
   function remoteProfiles() {
     const preferences = record(globals['remote-connection-auto-connect-by-host-id']);
     return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true }));
@@ -302,6 +306,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
 
   async function handle(message: HostMessage, client: WebSocket, connections: Map<string, CodexConnection>) {
+    if (await petOverlay.handle(message, value => send(client, value))) return;
     const hostId = message.hostId ?? 'local';
     validHost(hostId);
     if (message.type === 'ready') {
@@ -396,6 +401,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         return { state: connection?.connected ? 'connected' : connection?.connecting ? 'connecting' : 'disconnected', error: connection?.lastError ?? null };
       }
       case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
+      case 'custom-avatars': return typeof params.avatarId === 'string' ? petAssets.loadAvatar(params.avatarId) : petAssets.load();
       case 'terminal': return terminals.get(client)!.request(params.operation as TerminalOperation, params.args as unknown[]);
       case 'queued-follow-up-send-lock-acquire':
       case 'queued-follow-up-send-lock-release': {
@@ -410,7 +416,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       case 'get-settings': return { values: settings, configuredValues: settings };
       case 'get-setting': return { value: settings[String(params.key)] };
-      case 'set-setting': settings[String(params.key)] = params.value; await persist(); return { success: true };
+      case 'set-setting': settings[String(params.key)] = params.value; await persist(); petOverlay.settingChanged(String(params.key)); return { success: true };
       case 'get-global-state': return { value: globals[String(params.key)] };
       case 'set-global-state': globals[String(params.key)] = params.value; await persist(); broadcast({ type: 'global-state-updated', keys: [params.key] }); return { success: true };
       case 'os-info': return { platform: 'linux', osVersion: 'Web', osRelease: 'Web', isSystemBackdropSupported: false, isVsCodeRunningInsideWsl: false, isCodexRunningInsideWsl: false };
