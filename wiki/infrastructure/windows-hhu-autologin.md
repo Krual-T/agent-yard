@@ -20,6 +20,9 @@ sources:
   - id: windows-recovery-pr
     resource: https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/1
     author: agent:jarvis
+  - id: windows-release-snapshot
+    resource: https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/releases/tag/v1.4.1
+    author: system:github
   - id: task-instances-policy
     resource: https://learn.microsoft.com/en-us/windows/win32/api/taskschd/ne-taskschd-task_instances_policy
     author: Microsoft
@@ -71,3 +74,9 @@ sources:
 主工作区原有的三份忽略文件 `AGENTS.md`、`HohaiAutoLogin.spec`、`uv.lock` 在快进前已移入 `C:\Program Files\HohaiAutoLogin\backup-recovery-20261026-203610\source-before-upgrade\` 保留，再接收仓库的新版本。原 `.venv` 未修改。原非空凭据默认值已从新源码移除，Git 历史仍保留旧值；已提醒本人更换校园网密码。
 
 原项目 `.venv` 指向已不存在的 `C:\miniconda3\python.exe`。已核实 `uv 0.9.7` 及其管理的 Python 3.11.14 可以运行；候选在独立工作树准备环境，保留原 `.venv`。
+
+## Release 分发状态
+
+2026-10-26 合并后核查，GitHub 最新 Release 仍是 2026-07-17 发布的 `v1.4.1`，唯一附件为 `HohaiAutoLogin_v1.4.1_Setup.exe`。`main` 未配置 `.github/workflows` 自动构建发布流程，本轮没有发布或替换 Release 附件；Windows 已安装的本机会话恢复版本先于公开下载包更新。
+
+`installer.nsi` 仍定义版本 `v1.4.1`，打包输入为 `dist\HohaiAutoLogin.exe`、`.env.example` 和 `create_task.ps1`。后续发布需要更新安装包版本，并将经过验证的新 exe 与新任务脚本一同打包。原主工作区 `dist\HohaiAutoLogin.exe` 在本次安装后仍为旧版，不能直接作为新 Release 的打包输入；新 exe 的已验证安装位置见上文。
