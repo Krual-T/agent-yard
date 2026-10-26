@@ -131,19 +131,3 @@ export async function setThreadTitle(connection: TitleConnection, threadId: stri
   await connection.request('thread/name/set', { threadId, name: title }, { mutating: true });
   return { threadId, title };
 }
-
-const shellQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
-
-export function hostToolsContext(threadId: string, socketPath: string, commandPath: string) {
-  const command = ['node', commandPath, '--socket', socketPath, '--thread-id', threadId, '--title'].map(shellQuote).join(' ');
-  return { 'agents-workbench-host': { kind: 'application', value:
-    `当前宿主是 AGENTS Web 工作台，当前对话 ID 为 ${threadId}。\n` +
-    '工作台支持修改真实对话标题。优先调用 codex_app 的 set_thread_title 工具。\n' +
-    '若当前会话的工具列表没有 set_thread_title，使用已有的命令执行工具运行以下本地命令，并在最后追加一个经过 shell 转义的标题参数：\n' +
-    command + " '新的标题'\n" +
-    '此命令连接当前 Codex 的 Unix socket，不启动新的 Codex，也不需要联网；只执行当前对话改名。' +
-    '若默认沙箱报 EPERM，按现有命令执行工具申请这一条命令的单次权限；保持原沙箱和审批策略。' +
-    '若用户拒绝、策略禁止或执行失败，报告实际失败。' +
-    '遵循项目的标题约定，收到成功 JSON 后才表示标题已写入；失败时按实际错误说明。',
-  } };
-}

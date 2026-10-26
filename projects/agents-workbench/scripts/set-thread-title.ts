@@ -3,7 +3,7 @@ import { CodexConnection } from '../lib/codex.ts';
 import { errorMessage, isRecord } from '../lib/codex-protocol.ts';
 import { setThreadTitle } from '../lib/host-tools.ts';
 
-// A command entry for existing threads whose dynamic tool set cannot be changed.
+// Explicit administrative entry; never a fallback for a missing host MCP tool.
 let connection: CodexConnection | undefined;
 try {
   const { values } = parseArgs({ options: {
