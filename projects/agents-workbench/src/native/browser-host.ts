@@ -1,6 +1,7 @@
 import { record, updatedAtom } from './protocol.ts';
 import type { HostMessage } from './protocol.ts';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
+import { BrowserFiles } from './browser-files.ts';
 import { rendererAssets } from './renderer-assets.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
@@ -10,6 +11,7 @@ const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
+const files = new BrowserFiles(requestHost);
 const publish = (message: HostMessage) => {
   const request = message.type === 'fetch-response' && message.requestId ? hostRequests.get(message.requestId) : undefined;
   if (request) {
@@ -62,6 +64,7 @@ function connect() {
 connect();
 async function send(message: HostMessage) {
   if (message.type === 'log-message') return;
+  if (files.intercept(message, publish)) return;
   // The Web host does not consume desktop shared objects or runtime config
   // notifications. Avoid serializing the multi-megabyte Statsig snapshot.
   if (message.type === 'shared-object-set' || message.type === 'codex-runtimes-config-changed') return;
@@ -89,10 +92,13 @@ async function send(message: HostMessage) {
 }
 
 function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) {
+  return requestHost('thread-projects', { operation, value });
+}
+function requestHost(endpoint: string, params: Record<string, unknown>) {
   const requestId = crypto.randomUUID();
   return new Promise<unknown>((resolve, reject) => {
     hostRequests.set(requestId, { resolve, reject });
-    void send({ type: 'fetch', requestId, url: 'vscode://codex/thread-projects', body: JSON.stringify({ operation, value }) })
+    void send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(params) })
       .catch(error => { hostRequests.delete(requestId); pending.delete('fetch:' + requestId); reject(error); });
   });
 }
@@ -146,8 +152,15 @@ window.addEventListener('message', async event => {
     fetch(id: string, request: HttpRequest) { return this.transport.fetch(id, request); }
     cancel(id: string) { this.transport.cancel(id); }
   }
+  class WorkspaceFiles extends original.Eot {
+    read(value: Parameters<BrowserFiles['read']>[0]) { return files.read(value); }
+    getMetadata(value: Parameters<BrowserFiles['getMetadata']>[0]) { return files.getMetadata(value); }
+    saveCopy(value: Parameters<BrowserFiles['saveCopy']>[0]) { return files.saveCopy(value); }
+    downloadCopy(value: Parameters<BrowserFiles['downloadCopy']>[0]) { return files.downloadCopy(value); }
+    getDownloadsFolderIcon() { return files.getDownloadsFolderIcon(); }
+  }
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());
