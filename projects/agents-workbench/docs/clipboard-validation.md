@@ -64,13 +64,15 @@ flock /tmp/agents-workbench-heavy.lock node --use-env-proxy scripts/verify-clipb
 
 功能先提交为 `4c6b07d3`，随后通过普通 merge 提交 `454c4e8e` 合入当时的 `main=5b640890`（TypeScript 来源 `a36537a7`）。验收脚本消费者已改用 `lib/codex.ts`，严格 `allowJs:false` 下 `npm run typecheck`、`npm test`（105/105）与 `npm run build` 通过，均持 heavy 锁运行。
 
+收尾时再次普通 merge `main=760bdc0a`（包含侧聊任务成果），合并提交 `2f782490`，没有业务冲突。最终 `npm run typecheck`、`npm test`（104/104，0 skipped）与 `npm run build` 全部通过，整个门禁过程持有 heavy 锁；日志在 `.local/clipboard-evidence/final-gates.log`。测试数变化来自 main 删除旧侧聊实现和调整对应测试。该次合并未改动图片适配与发送路径，本机和 fayu 的真实识图证据沿用下述已完成验收。
+
 合并 TS 后，fayu 的完整浏览器记录为 `.local/clipboard-evidence/1793032610841/result.json`，同目录包含 `0-composer.png`、`0-history.png`。可信 Ctrl+V、官方远端附件写入、实际模型识图及刷新历史均通过；`errors` 为空，清理没有报错。原始 JSON 与截图保存在工作树 `.local/clipboard-evidence/`，不进入 Git。
 
 hhu 的记录为 `.local/clipboard-evidence/1793032667650/result.json`：在 `createSshProxyStream` 的连接阶段出现 `RpcError: 连接已有 Codex 失败：socket hang up`，尚未启动浏览器，`results` 为空。普通 SSH 连接可用；非交互 PATH 的整改由 terminal 任务负责，本分支没有修复 PATH 或安装远端软件。协调在 terminal/files 整合后补 hhu 针对性验收，本次以本机和 fayu 的完整结果交付。
 
 ## 归档与进程清理
 
-验收脚本在 `finally` 中关闭自己的浏览器、Web 服务、MCP 连接及 SSH proxy，归档自建验收对话，删除远端验收附件目录和本机临时 dataDir。本机与 fayu 的记录均没有 `cleanupError`；交付前进程与 `/tmp/aw-clipboard-ui-*` 检查没有遗留验收服务、浏览器或 dataDir。共享 daemon `847336` 的启动时间仍为 2026-10-26 08:32:43，正式 8765 未更新或重启。
+验收脚本在 `finally` 中关闭自己的浏览器、Web 服务、MCP 连接及 SSH proxy，归档自建验收对话，删除远端验收附件目录和本机临时 dataDir。本机与 fayu 的记录均没有 `cleanupError`；交付前进程与 `/tmp/aw-clipboard-ui-*` 检查没有遗留验收服务、浏览器或 dataDir。本会话独占、cwd 属于本工作树的 `node_repl` MCP 工具进程已 reset 后停止；其他任务的浏览器和 MCP 进程保持原样。共享 daemon `847336` 的启动时间仍为 2026-10-26 08:32:43，正式 8765 未更新或重启。
 
 ## 合并接线与边界
 
