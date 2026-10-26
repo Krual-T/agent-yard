@@ -1,12 +1,12 @@
 ---
 type: Note
 title: 2026-10-21 本人复盘补充
-description: 多Agent切换困难与AgentWorkbench动机，以及大纲争议中未收到具体用户反馈的本人补充；本日尚未收尾
-tags: [daily-review, personal-reflection, agent-workbench]
+description: 多Agent切换与工作台动机、大纲争议中未获具体反馈，以及实测后对推理压缩的评价；本日尚未收尾
+tags: [daily-review, personal-reflection, agent-workbench, reasoning-compression]
 status: draft
 generated:
   by: process:codex
-  at: 2026-10-26T23:13:47+08:00
+  at: 2026-10-27T00:14:49+08:00
 sources:
   - id: owner-review-resume-20261026
     resource: conversation://codex/01a1784a-cf2f-7750-bc30-773b3415db07
@@ -32,3 +32,11 @@ sources:
 据本人回述，当时陈泽没有向本人提供具体的用户反馈。此补充明确了本人在那次讨论中实际获得的信息；用户反馈的原始内容与形成过程仍未展开。回述发生于2026-10-26，所指为21日讨论。
 
 本人随后说“下一个topic”，收束大纲争议，接续推理压缩实验话题；本日复盘尚未收尾。
+
+## 2026-10-27：推理压缩实测后的评价
+
+助手回看21日推理压缩尝试：本人要求摘要保留决策原因和排除理由，提醒多轮复用的收益，随后推动长链实测。[当日研究报告](../../../../../research/darpa/2026-10-21-reasoning-compression/调研报告.md)记录压缩组累计主模型输入减少约13%，含摘要的估算费用增加约16.5%。
+
+本人回应：“是的 还是实践一下才知道其实没啥用”。本人认为实际尝试后才知道这次推理压缩做法没什么用。该评价为2026-10-27回看21日时的本人补充，按这次尝试的实际体验保存。
+
+本日复盘停在推理压缩实测后的本人评价，尚未收尾。
