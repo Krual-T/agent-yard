@@ -9,6 +9,7 @@
 
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 后端重构已合入 develop，全量 API 338 项通过；记录 DARPA 架构差异核查、预览部署与内存处置
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
+* [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 2026-10-26 核查 20 份客户配置、界面预设与新旧业务入口，建议以新版聊天页为范围逐步复用 DARPA
 * [DATGS 图像理解能力设计](image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
 * [DATGS 皮书学术检索与统一搜索账本设计](pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
 * [DATGS 项目制领域模型收口](project-domain-model.md) - 恢复 Research Field、Project、Thread、Task 与 Sandbox 的已确认目标关系，以及当前 AI4SS 实现的偏差

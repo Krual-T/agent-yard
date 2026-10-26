@@ -1,0 +1,67 @@
+---
+type: Note
+title: DATGS 前端架构、版本组织与 DARPA 复用边界
+description: 2026-10-26 核查 20 份客户配置、界面预设与新旧业务入口，建议以新版聊天页为范围逐步复用 DARPA
+tags: [work, datgs, darpa, frontend, architecture]
+status: stable
+generated:
+  by: agent:jarvis
+sources:
+  - resource: git://datgs-frontend/b8c97f35fc977e257de057d5cff84df4f7ad5b06
+    title: 本次核查的 DATGS origin/develop
+  - resource: git://darpa_fullstack/ddc38db5adb785e8b4d42171e45855124cad599c
+    title: 本次核查的 DARPA origin/main，前端位于 frontend/
+  - resource: command://ssh/fayu-dev-tsk/2026-10-26-datgs-darpa-frontend-comparison
+    title: 两仓远端引用、源码入口与组件消费关系的只读核查
+  - resource: https://nextjs.org/docs/13/app/building-your-application/upgrading/app-router-migration
+    title: Next.js 官方 Pages Router 到 App Router 逐步迁移指南
+---
+
+# DATGS 前端架构、版本组织与 DARPA 复用边界
+
+2026-10-26，汤少坤希望了解两项目前端架构差异、DATGS 多版本的含义，以及换用 DARPA 前端的难度。以下事实来自当日源码核查，迁移建议属于 Jarvis 的判断，尚未成为实施决定。
+
+## 比较范围
+
+开发机为 `fayu-dev-tsk`。DATGS 仓库是 `/home/tsk/projects/datgs-frontend`，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。通过 Git 引用读取，保留共享工作区及已有修改。本轮未运行构建、产品测试或试移植，未核查各客户线上部署数量。
+
+下文 DATGS 源码位置相对于其仓库根目录，DARPA 源码位置相对于 `frontend/`。
+
+## DATGS 的“多个版本”
+
+DATGS 当前主线是一个 Next.js Pages Router 应用。客户配置、界面预设、助手模式和 Git 分支分别承担不同职责，数量不能相乘作为产品数量。
+
+| 类别 | 当前源码中的含义 | 主要证据 |
+| --- | --- | --- |
+| 客户定制 | 注册 20 个客户号，包括 DATGS、箴研、国信、白山、南网等。构建命令设置 `NEXT_PUBLIC_CUSTOM`，选择品牌、菜单、权限、语言、资源等配置，共用应用和业务组件。配置中的 `version` 也有界面文案用途。20 是配置数量，实际部署另需核对。 | `src/custom-config/index.ts:22`；`write.js:11,126`；`src/pages/_app.tsx:251`。 |
+| 界面预设与布局 | UI 预设有 `standard/showcase/sidepanel` 三种，影响首页、输入框、资源选择等；`layoutType` 独立选择侧栏、顶栏、增强侧栏等布局。DATGS 默认组合为 `standard` 预设加 `sidepanel` 布局。教学客户还有聊天样式覆盖。 | `src/hooks/use-custom-info.ts:157`；`src/pages/layout.tsx:19`；`src/components/agent-chat/Chat/hooks/useChatUiPreset.ts:35`；`src/custom-config/datgs.ts:36`。 |
+| 极速、专业、学术及 VIP | 同一 `/chat/agent_chat` 页内的助手与权限模式。普通权限对应 `quick-insight`，当前通用文案为极速版；专业对应 `default`，学术对应 `academic`，并有 VIP 模式。共用聊天组件、状态及会话服务。 | `src/components/agent-chat/Chat/utils/assistantMode.ts:64,81`；`src/pages/chat/agent_chat/index.tsx:19`。 |
+| 新旧业务实现 | 旧 `/chat/smart_chat` 使用 `components/Chat` 和旧 store；新 `/chat/agent_chat` 使用 `components/agent-chat` 及自己的 store。IPAS、中东客户仍将旧聊天列为菜单。`/autowrite/*` 与 `/chat/write` 也有各自业务容器。 | `src/pages/chat/smart_chat/index.tsx:14`；`src/pages/chat/agent_chat/index.tsx:19`；`src/custom-config/ipas.ts:134`、`middleEast.ts:136`；`src/pages/chat/write/index.tsx:3`。 |
+| 审验 V1/V2 | 统一 `/intelligent-review` 页内注册论文、论文 V2、皮书、皮书 V2、专报、通用六种方案，分别选择助手和权限；V2 接动态方案流程，共用 `ReviewHomeContainer` 等组件与 Agent Session 服务。 | `src/components/intelligent-review/reviewDomain.ts:57,108,134`；`ReviewHomeContainer.tsx:8`。 |
+| Git 代码线 | 存在 `main/develop/develop-custom/main-custom/prod-custom/main-old` 等引用。客户构建脚本选择配置，不切换 Git 分支。各历史分支对应哪些在用部署，本轮未核查。 | `write.js:123`；`src/routes.ts:26`；远端引用列表。 |
+
+南网当前已纳入这套客户构建：客户号 `southnet`、接口平台号 `nanwang`、部署前缀 `/nwdec`，有独立登录页与菜单策略。政研、调研两个页面包装同一个 `AgentChatPage`。证据为 `src/custom-config/southnet.ts:10,55,58,162`、`src/pages/chat/policy_research/index.tsx:2`、`src/pages/chat/survey/index.tsx:2`。
+
+`page-old.tsx`、`ChatNavbar.old.tsx` 未找到当前导入引用；与仍有客户菜单消费的旧聊天分别处理。
+
+## 两边前端的实际差异
+
+| 范围 | DATGS | DARPA | 迁移含义 |
+| --- | --- | --- | --- |
+| 框架与路由 | Next 13.2.4、React 18.2、Pages Router，`_app` 统一 Provider 和布局。 | Next 16.0.8、React 19.2.1、App Router，根布局和路由组组织 Provider、认证及页面外壳。 | 复制页面涉及路由 Hook、布局、Provider 和版本兼容。 |
+| 组件与样式 | 主要使用 Arco Design、Less，并混用 Tailwind 等。 | 主要使用 Tailwind 4、Radix 及其组件体系。 | 页面同时依赖样式、图标、基础组件和主题，需要随消费关系适配。 |
+| 聊天共享核心 | `ChatContainer` 拆出运行、导航、布局等 Hook，已有输入框、空白页和 `presentationAdapter` 等注入点；公开 Cells 再投影到原有消息模型。 | `AgentChatPage` 提供 Sidebar、MessageList、Composer 等替换接口，共用 `useAgentChat` 和 Cell/Turn 时间线。人物页单独组织页面，继续复用 Hook、消息和工作区。 | 两边均已有共享核心。可围绕现有页面逐步迁移，需处理状态和呈现模型。 |
+| 会话协议 | 使用 `thread_id/turn_id/revision`、公开 Cells 与 SSE；当前类型和 reducer 消费 `cell_delta/cell_state/stream_end`。 | 同类身份和 Cell 基础上增加快照、轮次状态、容量、运行中输入事件和整理 Cell；Hook 直接导入 API 函数。 | 具有共同基础，完整运行逻辑仍需对齐接口与事件。DARPA Hook 当前没有传输注入入口。 |
+| 登录与客户边界 | 本地 token、客户 `platform` 请求头、客户路由、权限及额度逻辑。 | DARPA token Cookie、Bearer 请求头、自己的用户接口、认证外壳和菜单。 | 整站替换必须承接 DATGS 的用户身份、客户与权限语义。 |
+
+主要源码：两仓 `package.json`；DATGS `src/pages/_app.tsx`、`src/components/agent-chat/Chat/ChatContainer.tsx`、`types.ts`、`hooks/useAgentSessionRuntime.ts`、`runtime/publicCells.ts:257`、`src/types/agentSession.ts:397,478`、`src/services/apiRequest.ts`；DARPA `app/layout.tsx:32`、`app/providers.tsx:13`、`components/agent-chat/agent-chat-page.tsx:27`、`components/parallel-dialogue/persona-chat-page.tsx:29`、`hooks/use-agent-chat.ts:6,95,235`、`lib/agent/protocol.ts:115`、`lib/agent/api.ts:41,387,424`。
+
+## 迁移判断与建议
+
+直接替换整站的范围较大。DATGS 的客户菜单和权限之外，写作有正文版本、批注改稿和阶段确认，审验有主稿定位、方案、材料和报告等专用状态与接口。这些业务需要逐项承接。证据为 `src/services/writeService.ts:82,153,539,596`、`src/services/agentSessionService.ts:40,80` 和 `src/types/agentSession.ts` 中的审验结构。
+
+建议先以新版 `/chat/agent_chat` 为迁移范围，复用 DARPA 的消息、工具结果、引用与工作区呈现方式，接入 DATGS 现有客户配置、权限及会话服务。页面组件可以拆开复用；复制完整 `useAgentChat` 需要先适配其 API 依赖、快照和事件语义。是否同时升级 Next.js，应作为明确的范围选择。官方迁移指南支持 `pages/app` 并存和逐页迁移；实际引入 DARPA 源码仍需处理路由和依赖兼容。
+
+工具展示和工作区也有后端依赖：DARPA Presenter 使用工具名和公开摘要字段，详情通过 Cell 分页接口读取；文件阅读、知识原件和摘要各有接口。工具扩展中的 `registryOverrides` 当前只替换 View，Presenter 仍取内置注册表。证据为 DARPA `components/agent-chat/tool-presentation.ts:27,33`、`tool-presenter.ts:76`、`workspace-panel.tsx:202`、`knowledge-source-preview.tsx:96,103`、`lib/agent/api.ts:317,454`。
+
+容量与整理展示、运行中消息和异步子任务等能力需与后端一起接入。后端当前差异以[后端架构比较](backend-layout-refactor.md#darpa-后端架构比较2026-10-26)为准；本页只保存前端版本关系与复用边界。
