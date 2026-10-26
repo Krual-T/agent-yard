@@ -94,7 +94,7 @@ export class BrowserFiles {
       input.click();
     });
   }
-  private async importFiles(files: File[], directory: boolean): Promise<SelectedFile[]> {
+  async importFiles(files: File[], directory: boolean): Promise<SelectedFile[]> {
     if (!files.length) return [];
     if (files.some(file => file.size > previewLimit)) throw new Error('单个上传文件超过10 MiB');
     async function json(response: Response) {

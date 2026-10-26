@@ -9,14 +9,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { updatedAtom } from '../src/native/protocol.ts';
+import { record, updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
 import type { HostCatalog } from '../src/native/hosts.ts';
 import type { createSshProxyStream } from '../src/native/ssh.ts';
 import type { RemoteFileCommand } from '../src/native/files.ts';
-import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
+import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.ts';
 import { fileDaemonFixture } from './file-daemon-fixture.ts';
 import { fileMethods } from '../src/native/files.ts';
 
@@ -25,7 +25,7 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   const root = await mkdtemp('/tmp/aw-native-test-');
   const fake = await createFakeCodex(root);
   const fileRpc = fileDaemonFixture();
-  for (const method of fileMethods) fake.handlers.set(method, (params: Record<string, unknown>) => fileRpc(method, params));
+  for (const method of fileMethods) fake.handlers.set(method, params => fileRpc(method, record(params)));
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
@@ -121,7 +121,7 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   assert.ok((await client.rpc(803, 'fs/readDirectory', { path: root })).result.entries.some((entry: { fileName: string }) => entry.fileName === '中文.txt'));
   assert.equal((await client.rpc(804, 'fs/getMetadata', { path: text })).result.isFile, true);
   assert.equal((await host('ensure-directory', { path: join(root, 'new-directory') })).body.success, true);
-  assert.deepEqual(h.fake.calls('fs/createDirectory').at(-1).params, { path: join(root, 'new-directory'), recursive: true });
+  assert.deepEqual(h.fake.calls('fs/createDirectory').at(-1)?.params, { path: join(root, 'new-directory'), recursive: true });
   assert.equal((await host('read-file-metadata', { path: join(root, 'missing') })).responseType, 'error');
   client.send({ type: 'worker-request', workerId: 'git', request: { id: 'deleted-file-comparison', method: 'stable-metadata',
     params: { cwd: root, hostConfig: { id: 'local', kind: 'local' }, operationSource: 'review_model' } } });
@@ -163,7 +163,7 @@ test('SSH file routing reads the selected host even when an identical local path
   const remoteDaemon = await createFakeCodex(remoteDaemonRoot);
   t.after(async () => { await remoteDaemon.close(); await rm(remoteDaemonRoot, { recursive: true, force: true }); });
   const fileRpc = fileDaemonFixture(path => path.replaceAll(root, remoteRoot));
-  for (const method of fileMethods) remoteDaemon.handlers.set(method, (params: Record<string, unknown>) => fileRpc(method, params));
+  for (const method of fileMethods) remoteDaemon.handlers.set(method, params => fileRpc(method, record(params)));
   const h = await fixture(t, undefined, undefined, {
     hostCatalog: { hosts: [{ hostId, displayName: 'Remote', sshAlias: 'work', sshHost: 'work', sshPort: null, identity: null }], projects: [], assignments: {} },
     sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: remoteRoot, codexHome: remoteRoot + '/.codex' }); return createConnection({ path: remoteDaemon.socketPath }); },
@@ -200,7 +200,7 @@ test('SSH file routing reads the selected host even when an identical local path
     { dataBase64: Buffer.from('REMOTE_中文').toString('base64') });
   const attachment = join(remoteRoot, '.codex', 'attachments', '12345678-1234-4234-8234-123456789abc');
   assert.deepEqual((await client.rpc(807, 'fs/createDirectory', { path: attachment, recursive: true }, hostId)).result, {});
-  assert.deepEqual(remoteDaemon.calls('fs/createDirectory').at(-1).params, { path: attachment, recursive: false });
+  assert.deepEqual(remoteDaemon.calls('fs/createDirectory').at(-1)?.params, { path: attachment, recursive: false });
   assert.deepEqual((await client.rpc(808, 'fs/writeFile', { path: attachment + '/picked.txt', dataBase64: Buffer.from('picked').toString('base64') }, hostId)).result, {});
   assert.ok((await client.rpc(809, 'fs/writeFile', { path: attachment + '/picked.txt', dataBase64: '' }, hostId)).error);
   assert.equal(await readFile(attachment + '/picked.txt', 'utf8'), 'picked');
@@ -278,7 +278,11 @@ test('the terminal RPC owns a real shell per WebSocket and reaps it on page disc
   let running = true;
   for (let n = 0; n < 100 && running; n++) {
     try { running = !(await readFile(`/proc/${pid}/stat`, 'utf8')).includes(') Z '); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') running = false; else throw error; }
+    catch (error) {
+      // /proc can disappear before open (ENOENT) or while reading (ESRCH).
+      if (['ENOENT', 'ESRCH'].includes(String(record(error).code))) running = false;
+      else throw error;
+    }
     if (running) await new Promise(resolve => setTimeout(resolve, 20));
   }
   assert.equal(running, false, 'page disconnect must stop its shell');
@@ -330,14 +334,17 @@ test('two pages share a daemon thread, keep its configuration, observe events an
   assert.equal(h.fake.calls('turn/start').length, 1);
 });
 
-test('native side-chat forks persist and accept their context boundary without changing ordinary forks', async t => {
+test('native side-chat forks retain the official temporary contract and accept their context boundary', async t => {
   const h = await fixture(t), client = await h.connect();
-  h.fake.handlers.set('thread/fork', (params: Record<string, unknown>) => ({ thread: fixtureThread('side-chat', h.root, { ephemeral: params.ephemeral }) }));
+  h.fake.handlers.set('thread/fork', params => ({ thread: fixtureThread('side-chat', h.root, { ephemeral: params.ephemeral === true }) }));
   h.fake.handlers.set('thread/inject_items', () => ({}));
   const instructions = 'You are in a side conversation, not the main thread.\nParent messages are reference context.';
   const fork = await client.rpc(1, 'thread/fork', { threadId: 'parent', ephemeral: true, excludeTurns: true, developerInstructions: instructions });
-  assert.equal(fork.result.thread.ephemeral, false);
+  assert.equal(fork.result.thread.ephemeral, true);
+  assert.equal(h.fake.calls('thread/fork')[0].params.ephemeral, true);
+  assert.equal(h.fake.calls('thread/fork')[0].params.excludeTurns, true);
   assert.equal(h.fake.calls('thread/fork')[0].params.developerInstructions, instructions);
+  assert.ok(h.fake.calls('thread/fork')[0].params.config, 'Local forks still receive this host’s tool socket configuration');
   const items = [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Side conversation starts here.' }] }];
   assert.ok((await client.rpc(2, 'thread/inject_items', { threadId: 'side-chat', items })).result);
   assert.deepEqual(h.fake.calls('thread/inject_items')[0].params, { threadId: 'side-chat', items });
@@ -345,6 +352,12 @@ test('native side-chat forks persist and accept their context boundary without c
   assert.equal(h.fake.calls('thread/fork')[1].params.ephemeral, true);
   await client.rpc(4, 'thread/fork', { threadId: 'ordinary', developerInstructions: instructions });
   assert.equal(h.fake.calls('thread/fork')[2].params.ephemeral, undefined);
+  await client.rpc(5, 'thread/fork', { threadId: 'saved', ephemeral: false, excludeTurns: true, developerInstructions: instructions });
+  assert.equal(h.fake.calls('thread/fork')[3].params.ephemeral, false, 'Existing persistent fork requests remain persistent');
+  await client.rpc(6, 'thread/unsubscribe', { threadId: 'side-chat' });
+  assert.deepEqual(h.fake.calls('thread/unsubscribe')[0].params, { threadId: 'side-chat' });
+  assert.equal(h.fake.calls('thread/delete').length, 0);
+  assert.equal(h.fake.calls('thread/archive').length, 0);
   assert.equal(h.fake.calls('turn/start').length, 0);
 });
 
@@ -381,8 +394,8 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   remote.send({ id: 'ssh-approval', method: 'item/commandExecution/requestApproval', params: { threadId: ssh.result.thread.id } });
   assert.equal((await client.until(message => message.request?.id === 'ssh-approval')).hostId, hostId);
   client.send({ type: 'mcp-response', hostId, response: { id: 'ssh-approval', result: { decision: 'decline' } } });
-  await remote.waitFor((message: { id: string; result?: unknown }) => message.id === 'ssh-approval' && message.result);
-  assert.equal(h.fake.messages.some((message: { id: string }) => message.id === 'ssh-approval'), false);
+  await remote.waitFor(message => message.id === 'ssh-approval' && message.result);
+  assert.equal(h.fake.messages.some(message => message.id === 'ssh-approval'), false);
   remote.send({ method: 'item/agentMessage/delta', params: { threadId: ssh.result.thread.id, delta: 'remote' } });
   assert.equal((await client.until(message => message.params?.delta === 'remote')).hostId, hostId);
   const assignment = { projectKind: 'remote', projectId: 'remote-project' };
@@ -699,7 +712,7 @@ test('native prewarming, notifications and approval answers use the real RPC bri
   assert.ok(started.result.thread.id);
   assert.equal(h.fake.calls('thread/start').length, 1);
   const params = h.fake.calls('thread/start')[0].params;
-  assert.ok(params.config['mcp_servers.codex_app'].env.CODEX_APP_TOOLS_PIPE_PATH);
+  assert.ok(record(record(record(params.config)['mcp_servers.codex_app']).env).CODEX_APP_TOOLS_PIPE_PATH);
   assert.doesNotMatch(JSON.stringify(started), /CODEX_APP_TOOLS_PIPE_PATH/);
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: started.result.thread.id, delta: 'streamed' } });
   assert.equal((await client.until(message => message.method === 'item/agentMessage/delta')).params.delta, 'streamed');
@@ -720,9 +733,9 @@ test('a lost mutating reply reports uncertainty and never resends the turn', asy
 test('prewarm cleanup preserves existing, populated and running conversations', async t => {
   const h = await fixture(t), client = await h.connect();
   h.fake.threads.set('existing', fixtureThread('existing', h.root));
-  h.fake.handlers.set('thread/read', (params: { threadId: string }) => ({ thread: h.fake.threads.get(params.threadId) }));
-  h.fake.handlers.set('thread/delete', (params: { threadId: string }) => {
-    h.fake.threads.delete(params.threadId);
+  h.fake.handlers.set('thread/read', params => ({ thread: h.fake.threads.get(String(params.threadId)) }));
+  h.fake.handlers.set('thread/delete', params => {
+    h.fake.threads.delete(String(params.threadId));
     return {};
   });
   assert.match((await client.rpc(1, 'thread/delete', { threadId: 'existing' })).error.message, /空预热对话/);

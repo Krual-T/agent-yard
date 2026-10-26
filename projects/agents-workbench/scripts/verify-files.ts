@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Duplex, Readable, Writable } from 'node:stream';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import { CodexConnection } from '../lib/codex.mjs';
+import { CodexConnection } from '../lib/codex.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { remoteFileCommand } from '../src/native/files.ts';
 import { loadHostCatalog } from '../src/native/hosts.ts';
@@ -35,31 +35,15 @@ const results: ObjectValue[] = [];
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined;
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 
-// Optional evidence-only workaround while the transport task integrates CLI
-// discovery and perMessageDeflate:false. It does not modify the host or daemon.
+// Optional evidence-only binary selection while the transport task integrates
+// CLI discovery. CodexConnection owns compression; no host/daemon is modified.
 function sshStream(host: SshHost, onPaths?: (paths: HostPaths) => void) {
   const binary = host.sshAlias === 'hhu-lab-3090-tsk' && process.env.AGENTS_FILES_HHU_BINARY;
   if (!binary) return createSshProxyStream(host, onPaths);
   onPaths?.({ homeDirectory: '/home/tsk', codexHome: '/home/tsk/.codex' });
   const child = spawn('ssh', [...sshArguments(host), `exec ${quote(binary)} app-server proxy --sock /home/tsk/.codex/app-server-control/app-server-control.sock`]);
-  const raw = Duplex.fromWeb({ readable: Readable.toWeb(child.stdout), writable: Writable.toWeb(child.stdin) });
-  let header: Buffer | null = Buffer.alloc(0);
-  const stream = new Duplex({
-    read() { raw.resume(); },
-    write(chunk: Buffer, _encoding, done) {
-      if (header !== null) {
-        header = Buffer.concat([header, chunk]);
-        const end = header.indexOf('\r\n\r\n');
-        if (end < 0) { done(); return; }
-        chunk = Buffer.concat([Buffer.from(header.subarray(0, end + 4).toString().replace(/^Sec-WebSocket-Extensions:.*\r\n/im, '')), header.subarray(end + 4)]);
-        header = null;
-      }
-      raw.write(chunk, done);
-    },
-    destroy(error, done) { raw.destroy(); child.kill(); done(error); },
-  });
-  raw.on('data', chunk => { if (!stream.push(chunk)) raw.pause(); });
-  raw.on('end', () => stream.push(null)); raw.on('error', error => stream.destroy(error));
+  const stream = Duplex.fromWeb({ readable: Readable.toWeb(child.stdout), writable: Writable.toWeb(child.stdin) });
+  stream.on('close', () => child.kill());
   child.on('error', error => stream.destroy(error)); child.stderr.resume();
   return stream;
 }
@@ -119,11 +103,11 @@ try {
     await assert.rejects(connection.request('fs/createDirectory', { path: directory, recursive: false }, { mutating: true }));
     for (const [name, data] of [['中文.txt', Buffer.from(fixture.text)], ['image.png', png], ['removed.txt', Buffer.from('Removed after the tree loads')]] as const) {
       await connection.request('fs/writeFile', { path: path + '/' + name, dataBase64: data.toString('base64') }, { mutating: true });
-      assert.equal((await connection.request('fs/readFile', { path: path + '/' + name })).dataBase64, data.toString('base64'));
+      assert.equal((await connection.request<{ dataBase64: string }>('fs/readFile', { path: path + '/' + name })).dataBase64, data.toString('base64'));
     }
-    const info = await connection.request('fs/getMetadata', { path: path + '/中文.txt' });
+    const info = record(await connection.request('fs/getMetadata', { path: path + '/中文.txt' }));
     assert.equal(info.isFile, true); assert.equal(info.size, undefined); assert.equal(info.sizeBytes, undefined);
-    assert.equal((await connection.request('fs/readDirectory', { path })).entries.length, 4);
+    assert.equal((await connection.request<{ entries: unknown[] }>('fs/readDirectory', { path })).entries.length, 4);
     results.push({ hostId, server: connection.server, wireChecks: ['getMetadata', 'readDirectory', 'readFile text/image', 'writeFile text/image', 'createDirectory recursive:false refuses existing'], transportOverride: host?.sshAlias === 'hhu-lab-3090-tsk' && Boolean(process.env.AGENTS_FILES_HHU_BINARY) });
     console.log('Verified fs protocol:', hostId);
   }
@@ -157,6 +141,8 @@ try {
     // Dispatch to that original React button so its project context is selected.
     await page.getByRole('button', { name: `在 ${fixture.name} 中开始新聊天`, exact: true }).dispatchEvent('click');
     await page.locator('[contenteditable="true"]').first().waitFor();
+    const keepModel = page.getByRole('button', { name: '继续使用当前模型', exact: true });
+    if (await keepModel.isVisible()) await keepModel.click();
     console.log('Selected project:', fixture.hostId);
     const params = { hostId: fixture.hostId, path: fixture.path + '/中文.txt' };
     const checks: string[] = [];
@@ -176,7 +162,11 @@ try {
     checks.push('browser download bytes and failed save-file');
     console.log('Verified public read/download:', fixture.hostId);
     }
-    await page.getByRole('button', { name: /^新(?:建)?标签页$/ }).first().click({ button: 'right' });
+    const newTab = page.getByRole('button', { name: /^新(?:建)?标签页$/ }).first();
+    if (!await newTab.isVisible()) {
+      await page.getByRole('button', { name: '切换侧边面板', exact: true }).click();
+    }
+    await newTab.click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^文件/ }).click({ timeout: 10000 });
     await page.screenshot({ path: join(output, index + '-opening.png') });
     const textFile = page.locator('button[aria-label="中文.txt"]');
@@ -237,7 +227,7 @@ try {
       await hostRpc(page, fixture.hostId, 'fs/createDirectory', { path, recursive: true });
       const uploaded = await hostRpc(page, 'local', 'fs/readFile', { path: file.path });
       await hostRpc(page, fixture.hostId, 'fs/writeFile', { path: path + '/picked.png', dataBase64: uploaded.dataBase64 });
-      assert.equal((await connection.request('fs/readFile', { path: path + '/picked.png' })).dataBase64, png.toString('base64'));
+      assert.equal((await connection.request<{ dataBase64: string }>('fs/readFile', { path: path + '/picked.png' })).dataBase64, png.toString('base64'));
       checks.push('public RPC attachment copy to selected SSH daemon');
     }
     console.log('Verified public file flows:', fixture.hostId);
@@ -250,7 +240,7 @@ try {
     await writeFile(join(output, 'failure-' + index + '-before.txt'), await page.locator('body').innerText().catch(() => ''));
     await page.screenshot({ path: join(output, 'failure-' + index + '.png') }).catch(() => {});
     await writeFile(join(output, 'failure-' + index + '.txt'), await page.locator('body').innerText().catch(() => ''));
-    await writeFile(join(output, 'failure-' + index + '-controls.json'), JSON.stringify(await page.locator('button').evaluateAll(elements => elements.map(el => ({ text: el.textContent, aria: el.getAttribute('aria-label'), title: el.title }))), null, 2));
+    await writeFile(join(output, 'failure-' + index + '-controls.json'), JSON.stringify(await page.locator('button').evaluateAll(elements => elements.map(el => ({ text: el.textContent, aria: el.getAttribute('aria-label'), title: el.getAttribute('title') }))), null, 2));
     await writeFile(join(output, 'failure-' + index + '-file.html'), await page.locator('button[aria-label="中文.txt"]').first().evaluate(el => {
       let node: Element | null = el; const parents: string[] = [];
       while (node) { parents.push(node.outerHTML.slice(0, node.outerHTML.indexOf('>') + 1)); node = node.parentElement; }
