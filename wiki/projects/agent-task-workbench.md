@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 六项成果已合入main并部署8765、回收开发树；官方复用审查发现终端文件重复实现、宠物Mini和旧JS迁移仍待收敛
+description: 八个可见主对话完成官方能力复用整改，采用严格TypeScript；图片粘贴三台验通，原生旧对话改名工具注册与个人Chrome授权保留明确边界
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -35,6 +35,9 @@ sources:
   - id: implementation
     resource: ../../projects/agents-workbench/PARITY.md
     author: agent:jarvis
+  - id: official-repair-delivery
+    resource: ../../projects/agents-workbench/docs/official-repair-delivery.md
+    author: agent:jarvis
   - id: codex-app-server
     resource: https://learn.chatgpt.com/docs/app-server
     author: OpenAI
@@ -61,10 +64,21 @@ sources:
 | 2026-10-26 会话锁 | 先放下启动提速，要求分析原生会话锁和此前网页在App运行时继续对话的机制。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 方案重评 | 询问旧版是否绕路、是否有更好办法，以及接管 `clientCoordination` 的含义；明确是否需要排他不构成方案约束。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 共享会话 | 批准 `App、网页 → 同一个 Codex daemon → 同一个会话运行实例`，并补充需要考虑 SSH 项目。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
+| 2026-10-26至27日 官方整改 | 要求拆为聊天记录可见的独立 Codex 主对话与独立 worktree，明确不用子智能体；审查是否复用官方逻辑，再要求全部修复，继续采用 React + TypeScript。随后反馈图片无法粘贴，并要求实际排查附件链路和截图中的改名工具缺失。[本次需求](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427) |
 
 2026-10-26回看21日时，本人把开发AgentWorkbench与自己的使用困难直接联系起来：多个Agent之间切换麻烦，难以迅速辨认各任务的用途与进度、想起上下文。本人原话与回述日期统一保存在[21日复盘补充](../logs/days/2026/10/2026-10-21/reflection.md)，最初形成开发想法的具体日期尚未单独确认。“集中处理澄清与验收”仍是Jarvis根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多worker、生产者消费者队列和集中dashboard保留为后续构想，部署人数与机器范围尚未确定。
 
-## 当前成果：原版界面与 TypeScript 宿主
+## 当前成果：官方界面与 TypeScript 宿主
+
+当前自有运行模块与验收脚本已迁为严格 TypeScript，新增 UI 使用 React + TypeScript。固定原版 React 编译资源保持原样。终端复用各主机的官方 process 接口，文件目录与元数据复用官方 fs 接口，保留有界读取和 Web 上传下载适配；侧聊恢复官方临时 fork，Mini 接入完整官方 `/avatar-overlay` 页面，Chrome 接入原版右侧面板及官方 MCP。各项来源、真实验收、main 合入、正式运行提交与工作树回收状态统一见[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。
+
+图片粘贴的直接原因是 Web AppHost 未注册 `fileAttachments.persistImageFileToTemp`，已补服务并继续复用原版编辑器、附件管理、发送与历史显示。本机、fayu、hhu 的可信 Ctrl+V、真实模型识图和刷新恢复均通过；hhu 补验为新建测试会话选择可用模型，没有修改个人模型配置。[图片证据](../../projects/agents-workbench/docs/clipboard-validation.md)
+
+截图中的失败针对改名：旧动态 App Tools 入口已迁到官方 MCP，原生旧会话的实际目录存在启动失败或缺少改名工具。工作台自身创建的会话通过官方 adapter 显式注册并通过真实只读调用验收；已加载原生会话仍保留所属宿主，未改个人配置或 App/daemon 生命周期。[工具诊断](../../projects/agents-workbench/docs/host-tools-availability.md)
+
+Chrome 复用已安装浏览器，在原版面板内显示截图并传递坐标、按键和已完成组合的中文文本，隔离 profile 的完整交互已通过。个人 Chrome 的实际连接仍需浏览器原生调试授权，以及服务端可达的官方 MCP 通道；未捆绑浏览器内核或改个人调试设置。Mini 保留官方 quick-chat gate，本轮没有实际提交 quick-chat。[浏览器配置](../../projects/agents-workbench/docs/browser-reuse.md) · [Mini 验收](../../projects/agents-workbench/docs/official-mini.md)
+
+## 2026-10-26 原版迁移与部署历史
 
 2026-10-26，本机 Codex App `26.1013.40934` 的 `webview/` 已复制：20,201 个文件、556,021,197 字节，包含编译后的 React JavaScript、CSS、字体与资源。安装包没有原始 TS/TSX 或 source map；完整原始类型与组件接口仍需重新建立。固定副本保存在被 Git 忽略的 `.local/renderer-26.1013.40934/`，后续桌面更新不会自动覆盖。
 
@@ -94,7 +108,7 @@ sources:
 - 本地配置引导后62项检查、类型检查和构建通过。两个新浏览器均在外网配置挂起时可用，真实200更新及刷新缓存通过。正式HTTP首次界面5.65秒、两次刷新2.89/2.96秒；Tailscale HTTPS首次6.06秒。后台更新后的匿名ID与当前浏览器一致，中文草稿恢复及无页面异常通过，2秒目标仍未达到。全部计时及范围见PARITY。
 - 前批提交 `2caab24e` 已验证原版主页、`/` 与 `$` 候选说明、键盘插入技能 mention，以及 Markdown 和 TypeScript 高亮。
 
-桌面外部服务、原有远端插件和遥测仍有告警。此后已完成本机持久侧聊、文件/附件选择、终端、宠物及图标动效，见下节；完整消息控制、图片消息全链路、SSH双聊和真实手机继续验收。
+该阶段桌面外部服务、原有远端插件和遥测仍有告警。首批实现了本机持久侧聊、文件/附件选择、终端、宠物及图标动效，后续官方整改恢复临时侧聊并接通图片全链路。完整消息控制、SSH双聊和真实手机继续验收。
 
 前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；正式入口复验另存 `tmp/native-formal-current.json` 与同前缀截图。交互及渲染机制另见[Codex 对话体验拆解](../research/agents-workbench/2026-10-23-codex-chat.md)。
 
@@ -139,13 +153,13 @@ sources:
 
 本轮发现 DT-Home 约7.6 GiB内存、2 GiB交换空间在多任务同时准备资源和浏览器验收时接近耗尽。已向六个进行中的对话补充调度：轻量代码工作继续并行，构建、完整测试、全量资源解析与浏览器验收通过临时锁 `/tmp/agents-workbench-heavy.lock` 排队，各任务释放自己的闲置浏览器和解析资源。该约定只协调本轮运行，不增加常驻服务或全局配置。
 
-浏览器已交付客户端普通链接修复和独立 React PoC；本轮使用已安装 Chrome 的隔离 profile 验证已有标签、测试会话、截图和中文输入往返，未捆绑浏览器内核。原版右侧浏览器面板尚未接通；PoC按操作更新截图，连续视频、坐标输入和IME未实现。个人 Windows Chrome 的实际连接仍需调试授权及验收，具体方案、依据及回滚在[浏览器设计](../../projects/agents-workbench/docs/browser-reuse.md)。后续 Chrome 配置以该文档与实际版本核验为准。
+首批浏览器交付客户端普通链接修复和独立 React PoC，以隔离 profile 验证已有标签、测试会话、截图和中文输入往返。其后整改已接通原版右侧面板、坐标与中文提交；个人 Windows Chrome 的实际连接仍需原生调试授权及验收。当前配置与边界见[浏览器设计](../../projects/agents-workbench/docs/browser-reuse.md)。
 
 协调收尾补修外部页面进入工作台时的403：按页面路由及Fetch Metadata放行主文档导航，保留API和WebSocket来源限制，源码 `a4bcf587` 经 `2e85ee42` 进入main。23:29已更新正式8765，91项检查通过，HTTP/HTTPS图标和动效、本机终端与文件预览复验通过，真实客户端Chrome恢复进入。最终运行版本、进程及证据统一见PARITY交付记录。
 
 ### 2026-10-26 官方复用与技术栈审查
 
-本人要求review这六项改动是否遵循官方实现，避免自行重写逻辑，再次明确采用React + TypeScript。审查确认新增生产源码均为TS/TSX，原版React编译资源继续作为固定依赖；运行链仍含四个旧`.mjs`模块。终端和部分文件操作可复用当前daemon已有的官方接口，本机0.163.0已实测通过；宠物恢复形象和基本交互，完整Mini尚未接入，持久侧聊属于工作台扩展。位置、证据和后续收敛建议统一保存于[官方复用审查](../../projects/agents-workbench/docs/official-reuse-review.md)。本次没有据此改写这些模块。
+本人要求 review 六项改动是否遵循官方实现，避免自行重写逻辑，再次明确采用 React + TypeScript。原始审查发现四个旧 `.mjs` 运行模块、重复的终端/部分文件后端、未接完整 Mini，以及改变临时语义的持久侧聊。原始位置与证据保存在[官方复用审查](../../projects/agents-workbench/docs/official-reuse-review.md)。本人随后要求全部整改，六个独立主对话继续各自 worktree；图片和工具新增反馈追加两个主对话。八个任务的具体入口与交付状态见[整改记录](../../projects/agents-workbench/docs/official-repair-delivery.md)。
 
 ### 既有共享会话与后续验收
 
@@ -155,10 +169,10 @@ sources:
 | --- | --- |
 | 1 | 继续验收共享会话的运行中队列、审批 UI 及状态同步；独立 stdio 旧会话另定兼容方式 |
 | 2 | 原版界面的运行中引导、排队、中断、继续、编辑和长历史；审批与提问通过完整 UI 操作 |
-| 3 | 图片选择、发送、模型输出图片与刷新恢复；目标计时、动态运行圈、字体与动画 |
-| 4 | 本机侧聊已完成独立输入、并行执行、草稿、阅读位置和刷新恢复；补充SSH双聊与手机验收 |
+| 3 | 三台图片粘贴、识图和刷新恢复已通过；继续验收模型输出图片、目标计时及其他附件类型 |
+| 4 | 官方临时侧聊已完成独立输入、并行执行、草稿、停止和关闭；补充SSH双聊与手机验收 |
 | 5 | iPhone 17、iPhone 15，iOS27，Safari及主屏幕；安全区、中文键盘反复开合、上翻加载、后台恢复和发送结果核对 |
-| 6 | 文件、终端、宠物与客户端链接已接通；后续接通个人Chrome及原版浏览器面板，按真实缺口补齐其余接口 |
+| 6 | 官方文件、终端、Mini及原版浏览器面板已接通；个人Chrome授权后实测，Git worker业务仍明确未支持 |
 | 7 | 本人恢复启动提速后，继续减少原版模块执行与React挂载，向实际可输入的2秒目标推进 |
 
 Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未通过。Git 写入、分支与工作树管理、自动化及完整远程主机管理为本阶段非目标；本轮按本人补充接入已有 SSH 项目的共享会话。每次压缩恢复后重读 PARITY 中的目标、技术栈和真实验收状态。
@@ -167,7 +181,7 @@ Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未
 
 ## 访问与数据
 
-正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。2026-10-26已更新六项成果，`/api/status` 返回 `rendererVersion:26.1013.40934`、`connected:true`。该版本字段表示固定原版资源，自有宿主更新后仍保持此值；实际部署需核对来源提交、进程及功能。启动与配置见 [README](../../projects/agents-workbench/README.md)。
+正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。最新实际运行提交、进程与复验结果保存在[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。`rendererVersion:26.1013.40934` 表示固定原版资源，自有宿主更新后仍保持此值；实际部署同时核对来源提交、进程及功能。启动与配置见 [README](../../projects/agents-workbench/README.md)。
 
 工作台只监听回环地址，沿用已有 Tailscale 转发。旧 `.local/projects.json` 恢复项目入口；新宿主状态存于 `.local/native-state.json`，无项目对话目录位于 `.local/workspaces/`；浏览器草稿使用当前来源的 localStorage，真实历史由 Codex 保存。服务更新保留用户数据、现有 daemon、桌面 App 和工具宿主。
 

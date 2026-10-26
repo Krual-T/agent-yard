@@ -17,6 +17,7 @@ import type { ObjectValue } from '../src/native/protocol.ts';
 // AGENTS_TEST_BASELINE_HOST can point to a saved pre-fix native-host.js to verify
 // the original trusted-paste failure; this mode does not submit image turns.
 // AGENTS_TEST_CHROMIUM and AGENTS_TEST_CONFIGURATION_SNAPSHOT are optional paths.
+// AGENTS_TEST_MODEL selects an available fixture model without changing host configuration.
 const project = resolve(import.meta.dirname, '..');
 const dataDir = await mkdtemp('/tmp/aw-clipboard-ui-');
 const output = join(project, '.local', 'clipboard-evidence', String(Date.now()));
@@ -64,7 +65,8 @@ try {
     } : {});
     try {
       await connection.connect();
-      const { thread } = await connection.request('thread/start', { cwd: target.cwd, approvalPolicy: 'never', sandbox: 'read-only', config: { model_reasoning_effort: 'low' } });
+      const { thread } = await connection.request('thread/start', { cwd: target.cwd, approvalPolicy: 'never', sandbox: 'read-only',
+        ...(process.env.AGENTS_TEST_MODEL ? { model: process.env.AGENTS_TEST_MODEL } : {}), config: { model_reasoning_effort: 'low' } });
       fixtures.push({ ...target, threadId: thread.id, connection });
       await connection.request('thread/name/set', { threadId: thread.id, name: 'Clipboard acceptance fixture' });
       // A new thread has no persisted rollout until its first turn. Seed only
@@ -72,6 +74,8 @@ try {
       await connection.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'Reply exactly CLIPBOARD_READY. Do not use any tools.' }] });
       await until(async () => {
         const current = await connection.request('thread/read', { threadId: thread.id, includeTurns: true });
+        const failed = current.thread.turns.find(turn => turn.status === 'failed');
+        if (failed) throw new Error('Fixture initialization failed: ' + JSON.stringify(failed.error));
         return current.thread.turns.length > 0 && current.thread.turns.every((turn: { status: string }) => turn.status === 'completed');
       }, 'fixture initialization', 120000);
     } catch (error) {
@@ -90,6 +94,7 @@ try {
   for (const [index, fixture] of fixtures.entries()) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
+    await page.addLocatorHandler(page.getByRole('button', { name: '继续使用当前模型', exact: true }), async button => { await button.click(); });
     if (process.env.AGENTS_TEST_BASELINE_HOST) {
       const baselineHost = await readFile(process.env.AGENTS_TEST_BASELINE_HOST, 'utf8');
       await page.route('**/native-host.js', route => route.fulfill({ contentType: 'text/javascript', body: baselineHost }));

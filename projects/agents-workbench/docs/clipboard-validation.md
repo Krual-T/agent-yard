@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | 本机暂存成功的三张图 | 三个 `localImage`，`path` 分别等于上传响应的 Web 宿主绝对路径 | 模型识别 Red、Blue、Green，刷新后显示历史图片 |
 | 本机暂存 503 的第四张图 | 一个 `image`，`url` 为 `data:image/png;base64,…`，没有 `localImage.path` | 模型识别 Blue，刷新后显示历史图片 |
-| fayu SSH 的一张图 | 文本注明选定远端的附件路径，图片项为 `image` data URL；整个 input 不含 Web 宿主私有 dataDir 路径 | 原版管理器先向该 host 的 `fs/writeFile` 写入相同字节，模型识别 Red，刷新后显示历史图片 |
+| fayu / hhu SSH 各一张图 | 文本注明选定远端的附件路径，图片项为 `image` data URL；整个 input 不含 Web 宿主私有 dataDir 路径 | 原版管理器先向该 host 的 `fs/writeFile` 写入相同字节，模型识别 Red，刷新后显示历史图片 |
 
 失败回退的真实模型验收覆盖本机 PNG 暂存 503；SSH 暂存失败回退未单独注入验证。单文件 10 MiB 是现有暂存服务的限制，本适配器沿用它；它不表示原版 data URL 回退或模型输入具有相同的大小限制。空内容、不支持的 MIME、超限与缺失返回路径覆盖适配器单测，未把这些情况宣称为成功识图。
 
@@ -68,7 +68,9 @@ flock /tmp/agents-workbench-heavy.lock node --use-env-proxy scripts/verify-clipb
 
 合并 TS 后，fayu 的完整浏览器记录为 `.local/clipboard-evidence/1793032610841/result.json`，同目录包含 `0-composer.png`、`0-history.png`。可信 Ctrl+V、官方远端附件写入、实际模型识图及刷新历史均通过；`errors` 为空，清理没有报错。原始 JSON 与截图保存在工作树 `.local/clipboard-evidence/`，不进入 Git。
 
-hhu 的记录为 `.local/clipboard-evidence/1793032667650/result.json`：在 `createSshProxyStream` 的连接阶段出现 `RpcError: 连接已有 Codex 失败：socket hang up`，尚未启动浏览器，`results` 为空。普通 SSH 连接可用；非交互 PATH 的整改由 terminal 任务负责，本分支没有修复 PATH 或安装远端软件。协调在 terminal/files 整合后补 hhu 针对性验收，本次以本机和 fayu 的完整结果交付。
+hhu 早期记录 `.local/clipboard-evidence/1793032667650/result.json` 在连接阶段出现 `socket hang up`。随后终端/TypeScript任务修复已有 CLI 发现及压缩握手，文件任务接入官方 fs；协调在整合来源 `bedc2048` 补验通过。真实 Ctrl+V、原版缩略图、相同字节的远端附件、模型回复 `Red` 及刷新后的图片恢复全部成功，页面错误为空，无 `cleanupError`。
+
+整合补验第一次使用主机默认 `gpt-5.5`，账号返回 `model_not_found`。查询该 host 的 `model/list` 后，只为新建测试会话显式设置 `AGENTS_TEST_MODEL=gpt-5.6-sol`，没有修改个人配置。脚本增加模型失败立即报错，避免失败回合一直等超时。成功证据归档为主项目 `.local/official-clipboard-hhu-20261027/1793035743025/`，失败记录一同保留。原本机与 fayu 证据已归档到 `.local/official-clipboard-evidence-20261027/`，不再依赖已回收工作树。
 
 ## 归档与进程清理
 

@@ -25,8 +25,30 @@
 | --- | --- | --- |
 | TypeScript | `a36537a7` | 四个运行库及其消费者迁为严格 TS，`allowJs:false`；103/103、typecheck、build及真实 daemon 只读冒烟通过，经 `5b640890` 合入 main |
 | 侧聊 | `810b6569`，同步后 `760bdc0a` | 删除自有持久侧聊、历史工具栏及 fork 改写，恢复官方临时会话；主侧并行、草稿、停止、关闭与刷新通过，102/102、typecheck、build通过 |
-| 图片粘贴 | `4c6b07d3`，同步后 `6f43661d` | 补 AppHost `fileAttachments` 暂存服务，复用原版编辑器及附件链；本机与 fayu 真实粘贴、识图和刷新历史通过，104/104、typecheck、build通过，已 fast-forward 合入 main |
+| 图片粘贴 | `4c6b07d3`，同步后 `6f43661d` | 补 AppHost `fileAttachments` 暂存服务，复用原版编辑器及附件链；本机、fayu、hhu 真实粘贴、识图和刷新历史通过；任务阶段104/104、typecheck、build通过 |
 | 工具可用性 | `80a1a0fa`，同步后 `cf29f96f` | 核实旧动态入口迁移与各会话 MCP 目录差异；删除未用的提示词兜底，真实四工具注册、只读调用、MCP 错误及空会话删除通过，相关16项与合并后1项检查、typecheck、build通过 |
 | 终端 | `6c9cbcfb`、`a4664245`，同步后 `e69e8e20` | 官方 process 接口；三台真实生命周期与原版 React UI 全部通过；正常关闭经同一 daemon 定向 SIGHUP 后回收后台作业，记录 daemon 传输突然断开的限制 |
+| Chrome | `c4b0f62c`，同步后 `905e7f26` | 原版右侧面板、地址栏及导航连接官方 MCP；隔离 Chrome 的已有标签、Cookie、坐标、零 delay 按键、中文、刷新重连和标签保留通过；5项回归纳入标准 npm test，阶段116/116通过 |
+| 文件 | `1b846839`、`413f01fd`，同步后 `bedc2048` | 三台官方 fs 协议、原版文本/图片预览、删除失败界面及上传字节通过；保留有界读取与大小字段适配；所有未支持 worker 明确返回官方错误信封，结束原版等待 |
+| Mini | `c78b7063`、`a595cbba`，同步后 `e8d51d00` | 完整官方 `/avatar-overlay` 页面、真实任务活动栈、设置、等待请求回包、导航、错误回收与重试通过；移除空原生菜单声明并隔离菜单与拖动事件后，原版右键和个人菜单关闭、连接回收及刷新保持关闭均通过 |
 
-上述四个任务已 idle，成果进入本地 main，证据归档到工作树外，任务工作树已回收，主题分支保留。图片原始证据另存主仓库 `.local/official-clipboard-evidence-20261027/`；工具证据在 `~/.codex/artifacts/agents-workbench/official-tools-20261027/`。工具树回收后发现残留 REPL PID1191726；协调核对其 cwd、可执行文件后精确 SIGTERM，确认退出，未影响共享 daemon。hhu 图片待终端和文件整合后补验。正式8765尚未因本轮整改重启，当前运行仍为上一轮 `2e85ee42`。
+上述八项已进入本地 main，八个任务均已 idle 并回收工作树，主题分支与提交保留。证据保存在主项目 `.local/official-clipboard-evidence-20261027/`、`.local/official-terminal-evidence/2026-10-27/`、`.local/official-files-evidence-20261027/`、`.local/chrome-panel-delivery-20261027/`、`.local/evidence/official-mini-20261027/`；工具证据在 `~/.codex/artifacts/agents-workbench/official-tools-20261027/`。完整忽略目录及后续回收报告补充归档在 `.local/official-worktree-archives-20261027/`。整合树待正式复验完成后按相同条件回收。
+
+工具树回收后发现残留 REPL PID1191726；协调核对其 cwd、可执行文件后精确 SIGTERM，确认退出，未影响共享 daemon。后续回收在同一脚本中强制断言任务 idle、成果已合 main、无修改、无进程/文件占用，再执行 remove。Chrome 的持久 REPL PID1181095 被该断言拦住，确认无子进程后结束并重新检查，才回收其工作树。
+
+整合后的 hhu 真实剪贴板、远端附件字节、模型识图与刷新历史均通过。首次夹具初始化被账号不支持的默认 `gpt-5.5` 拒绝；只为测试会话显式选择 `model/list` 返回的 `gpt-5.6-sol`，没有修改个人配置。验收脚本同时增加初始化失败立即报错及模型介绍弹窗处理。证据在 `.local/official-clipboard-hhu-20261027/`，同时保留失败与通过记录。
+
+## 组合验证与部署
+
+八项来源已整合至 `main=e8d51d00`，随后补充 hhu 验收的可选模型参数、失败立即报错与协议错误字段投影。严格 `allowJs:false` 的 typecheck、标准 `npm test`（120/120，0 skipped）和 build 全部通过；日志归档为主项目 `.local/official-final-gates-20261027.log`。本次没有改固定原版编译资源。
+
+正式8765尚未因本轮整改重启，当前运行仍为上一轮 `2e85ee42`；部署复验进行中。
+
+## 实际边界
+
+- 原安装包没有 TS/TSX 原码。自有运行模块和新增界面采用 TypeScript / React + TypeScript，固定原版编译资源原样复用。
+- 文件保留 daemon 未提供的有界读取、size/canonicalPath与 Web 上传下载适配；Git worker 业务尚未接入，所有未实现请求明确报错。
+- Mini 留在网页内；quick-chat 继续受官方 gate 控制，本轮未实际提交。原生跨 App 置顶不在 Web 能力范围内。
+- Chrome 面板通过官方 MCP 读取现有浏览器，画面为截图；个人 Chrome 仍需原生调试授权及可达 MCP 通道。本次未修改个人 Chrome 参数，也未配置生产 `AGENTS_CHROME_CONNECTION`。
+- 工作台新建会话的 MCP 已真实注册；原生旧会话缺 pipe 或目录缺少改名工具，需要由所属宿主恢复注册。没有改个人配置、原生 App 或共享 daemon 生命周期。
+- 正常关闭终端会向已记录 shell PID 定向 SIGHUP；Web 宿主到 daemon 的传输突然中断时后台作业可能继续，输入不重发。
