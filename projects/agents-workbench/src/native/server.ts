@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
-import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, stat, chmod } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, chmod } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,8 +25,16 @@ import type { HostCatalog } from './hosts.ts';
 import { createSshProxyStream } from './ssh.ts';
 import type { HostPaths } from './ssh.ts';
 import { createQueuedSendLocks } from './queued-send-locks.ts';
+import { createFiles, fileEndpoints } from './files.ts';
+import type { RemoteFileCommand } from './files.ts';
+import { createPetOverlay } from './pet-overlay.ts';
+import { createPetAssets } from './pet-assets.ts';
+import { sideChatForkParams } from './side-chat-fork.ts';
+import { withVisualFeedback, webManifest } from './visual-feedback.ts';
+import { TerminalHost } from './terminal.ts';
+import type { TerminalOperation } from './terminal-protocol.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -64,12 +72,12 @@ export async function createNativeWorkbench(options: Options = {}) {
   const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), rendererVersion);
   const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
   const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
-  const html = (await readFile(join(renderer, 'index.html'), 'utf8'))
+  const html = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
     .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
       .map(path => `<link rel="modulepreload" crossorigin href="${path}">`).join('') +
       `<link rel="stylesheet" crossorigin href="${assets.applicationStyle}"></head>`)
-    .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"');
+    .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"'));
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
   async function load(name: string, fallback: unknown) {
@@ -80,6 +88,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const globals = record(state.globals), settings = record(state.settings);
   const catalog = options.hostCatalog ?? await loadHostCatalog(codexHome);
   const sshHosts = new Map(catalog.hosts.map(host => [host.hostId, host]));
+  const files = createFiles({ dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand });
   const hostPaths = new Map<string, HostPaths>([['local', { homeDirectory: homedir(), codexHome }]]);
   function validHost(hostId: string) { if (hostId !== 'local' && !sshHosts.has(hostId)) throw new Error('未登记的执行主机：' + hostId); }
   if (!globals['remote-projects']) globals['remote-projects'] = catalog.projects;
@@ -89,6 +98,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     id: project.path, name: project.name, rootPaths: [project.path], createdAt: Date.now(), updatedAt: Date.now(),
   }]));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
+  const terminals = new Map<WebSocket, TerminalHost>();
   const queuedSendLocks = createQueuedSendLocks();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
@@ -108,6 +118,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
   const threadProjects = createThreadProjects(globals, persist, broadcast, validHost);
+  const petOverlay = createPetOverlay(globals, settings, persist, broadcast);
+  const petAssets = createPetAssets(codexHome);
   function remoteProfiles() {
     const preferences = record(globals['remote-connection-auto-connect-by-host-id']);
     return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true }));
@@ -147,6 +159,16 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (!allowed(request)) { response.writeHead(403); response.end(); return; }
     try {
       const path = decodeURIComponent(new URL(request.url!, 'http://local').pathname);
+      if (path.startsWith('/api/files/')) {
+        if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403); response.end(); return; }
+        try {
+          if (await files.http(request, response, new URL(request.url!, 'http://local'))) return;
+        } catch (error) {
+          response.writeHead(400, { 'Content-Type': mime['.json'] });
+          response.end(JSON.stringify({ error: (error as Error).message })); return;
+        }
+        response.writeHead(404); response.end(); return;
+      }
       if (path === '/api/http-fetch') {
         if (request.method !== 'POST' || !allowed(request, true)) { response.writeHead(403); response.end(); return; }
         const controller = new AbortController();
@@ -179,6 +201,16 @@ export async function createNativeWorkbench(options: Options = {}) {
         return;
       }
       if (!['GET', 'HEAD'].includes(request.method || '')) { response.writeHead(403); response.end(); return; }
+      if (path === '/site.webmanifest') {
+        response.writeHead(200, { 'Content-Type': 'application/manifest+json' });
+        response.end(request.method === 'HEAD' ? undefined : JSON.stringify(webManifest));
+        return;
+      }
+      if (path === '/favicon.ico') {
+        response.writeHead(302, { Location: assets.brandIcon });
+        response.end();
+        return;
+      }
       if (path === '/api/configuration/bootstrap') {
         if (!snapshotBody) { response.writeHead(404); response.end(); return; }
         const useGzip = acceptsGzip(request.headers['accept-encoding']);
@@ -230,6 +262,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   webSockets.on('connection', client => {
     const connections = new Map<string, CodexConnection>();
     clients.set(client, connections);
+    const terminal = new TerminalHost({ workspace, hosts: sshHosts, send: event => send(client, { type: 'terminal-event', event }) });
+    terminals.set(client, terminal);
     client.on('message', data => {
       let message: HostMessage;
       try { message = JSON.parse(String(data)); } catch { client.close(1007); return; }
@@ -239,7 +273,7 @@ export async function createNativeWorkbench(options: Options = {}) {
           error: { code: typeof error.code === 'number' ? error.code : -32000, message: error.message, data: { uncertain: error.uncertain === true } } } });
       });
     });
-    client.on('close', () => { clients.delete(client); for (const connection of connections.values()) connection.close(); });
+    client.on('close', () => { clients.delete(client); void terminal.dispose().finally(() => terminals.delete(client)); for (const connection of connections.values()) connection.close(); });
     client.on('error', () => { client.terminate(); });
   });
 
@@ -285,6 +319,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
 
   async function handle(message: HostMessage, client: WebSocket, connections: Map<string, CodexConnection>) {
+    if (await petOverlay.handle(message, value => send(client, value))) return;
     const hostId = message.hostId ?? 'local';
     validHost(hostId);
     if (message.type === 'ready') {
@@ -316,14 +351,19 @@ export async function createNativeWorkbench(options: Options = {}) {
     if ((message.type === 'mcp-request' || message.type === 'thread-prewarm-start') && message.request) {
       const connection = await connectedFor(client, connections, hostId);
       const { method, id } = message.request;
-      const params = { ...message.request.params };
+      const params = method === 'thread/fork' ? sideChatForkParams({ ...message.request.params }) : { ...message.request.params };
+      if (method === 'fs/createDirectory' || method === 'fs/writeFile') {
+        const result = await files.attachmentRequest(method, params, hostId, hostPaths.get(hostId)!.codexHome,
+          (method, params) => connection.request(method, params, { mutating: true }));
+        send(client, { type: 'mcp-response', hostId, message: { id, result } }); return;
+      }
       if (!readMethods.has(method) && !writeMethods.has(method)) { unsupported.add(method); throw new Error('Web 宿主尚未接入：' + method); }
       if (method === 'thread/delete') {
         if (!createdThreads.has(hostId + ':' + String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
         const { thread } = await connection.request('thread/read', { threadId: params.threadId, includeTurns: true });
         if (thread.turns?.length || thread.status?.type !== 'idle') throw new Error('对话已有内容，保留当前数据');
       }
-      if (hostId === 'local' && method === 'thread/start') {
+      if (hostId === 'local' && (method === 'thread/start' || method === 'thread/fork')) {
         params.config = { ...record(params.config), ...hostTools.config };
       }
       if (hostId === 'local' && method === 'thread/resume') {
@@ -352,6 +392,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   async function fetchHost(endpoint: string, params: ObjectValue, client: WebSocket, connections: Map<string, CodexConnection>): Promise<unknown> {
     const hostId = typeof params.hostId === 'string' ? params.hostId : 'local';
     validHost(hostId);
+    if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     switch (endpoint) {
       case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };
       case 'set-remote-connection-auto-connect': {
@@ -363,6 +404,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         broadcast({ type: 'shared-object-updated', key: 'remote_ssh_connections', value: remoteProfiles() });
         if (params.autoConnect) await connectedFor(client, connections, hostId);
         else {
+          await terminals.get(client)?.closeHost(hostId);
           const connection = connections.get(hostId);
           connections.delete(hostId);
           connection?.close();
@@ -378,6 +420,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         return { state: connection?.connected ? 'connected' : connection?.connecting ? 'connecting' : 'disconnected', error: connection?.lastError ?? null };
       }
       case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
+      case 'custom-avatars': return typeof params.avatarId === 'string' ? petAssets.loadAvatar(params.avatarId) : petAssets.load();
+      case 'terminal': return terminals.get(client)!.request(params.operation as TerminalOperation, params.args as unknown[]);
       case 'queued-follow-up-send-lock-acquire':
       case 'queued-follow-up-send-lock-release': {
         const { conversationId, messageId, lockId } = params;
@@ -391,7 +435,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       case 'get-settings': return { values: settings, configuredValues: settings };
       case 'get-setting': return { value: settings[String(params.key)] };
-      case 'set-setting': settings[String(params.key)] = params.value; await persist(); return { success: true };
+      case 'set-setting': settings[String(params.key)] = params.value; await persist(); petOverlay.settingChanged(String(params.key)); return { success: true };
       case 'get-global-state': return { value: globals[String(params.key)] };
       case 'set-global-state': globals[String(params.key)] = params.value; await persist(); broadcast({ type: 'global-state-updated', keys: [params.key] }); return { success: true };
       case 'os-info': return { platform: 'linux', osVersion: 'Web', osRelease: 'Web', isSystemBackdropSupported: false, isVsCodeRunningInsideWsl: false, isCodexRunningInsideWsl: false };
@@ -422,14 +466,6 @@ export async function createNativeWorkbench(options: Options = {}) {
         }
         return { success: true };
       }
-      case 'read-file-binary': {
-        if (hostId !== 'local') throw new Error('远程图片预览尚未接入');
-        if (typeof params.path !== 'string' || !/\.(png|jpe?g|gif|webp|svg|avif|ico)$/i.test(params.path)) throw new Error('当前支持本机图片预览');
-        const file = await realpath(params.path);
-        const info = await stat(file);
-        if (!info.isFile() || info.size > 20 * 1024 * 1024) throw new Error('图片大小超出预览范围');
-        return { contentsBase64: (await readFile(file)).toString('base64') };
-      }
       case 'workspace-root-options': {
         const roots = hostId === 'local' ? projects.map(project => project.path)
           : catalog.projects.filter(project => project.hostId === hostId).map(project => project.remotePath);
@@ -452,6 +488,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       clearInterval(reconnectControl);
+      files.close();
+      await Promise.all([...terminals.values()].map(terminal => terminal.dispose()));
       for (const controller of httpRequests) controller.abort();
       for (const [client, connections] of clients) { client.terminate(); for (const connection of connections.values()) connection.close(); }
       control.close(); webSockets.close();

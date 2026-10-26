@@ -1,10 +1,13 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 本地与SSH共享daemon已接通，双网页单次发送、刷新及退出续聊通过；独立stdio旧会话保留原运行状态
+description: 共享daemon基础上启动六个独立worktree对话，分别处理图标动效、终端、文件、侧边聊天、宠物及客户端Chrome复用
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-motivation-review-20261026
+    resource: ../logs/days/2026/10/2026-10-21/reflection.md
+    author: human:tang-shaokun
   - id: owner-idea-and-scope
     resource: conversation://codex/01a16172-42b5-7640-b643-e34ac114ad54
     author: human:tang-shaokun
@@ -25,6 +28,9 @@ sources:
     author: human:tang-shaokun
   - id: owner-module-migration-and-project-chat
     resource: conversation://codex/01a176b6-5d61-7612-8a4b-ebc06b0504ca
+    author: human:tang-shaokun
+  - id: owner-parallel-functional-repairs
+    resource: conversation://codex/01a177f5-0b1c-7240-ab06-794d8a7a0427
     author: human:tang-shaokun
   - id: implementation
     resource: ../../projects/agents-workbench/PARITY.md
@@ -56,7 +62,7 @@ sources:
 | 2026-10-26 方案重评 | 询问旧版是否绕路、是否有更好办法，以及接管 `clientCoordination` 的含义；明确是否需要排他不构成方案约束。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 共享会话 | 批准 `App、网页 → 同一个 Codex daemon → 同一个会话运行实例`，并补充需要考虑 SSH 项目。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 
-“减少切换、集中处理澄清与验收”是 Jarvis 根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多 worker、生产者消费者队列和集中 dashboard 保留为后续构想，部署人数与机器范围尚未确定。
+2026-10-26回看21日时，本人把开发AgentWorkbench与自己的使用困难直接联系起来：多个Agent之间切换麻烦，难以迅速辨认各任务的用途与进度、想起上下文。本人原话与回述日期统一保存在[21日复盘补充](../logs/days/2026/10/2026-10-21/reflection.md)，最初形成开发想法的具体日期尚未单独确认。“集中处理澄清与验收”仍是Jarvis根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多worker、生产者消费者队列和集中dashboard保留为后续构想，部署人数与机器范围尚未确定。
 
 ## 当前成果：原版界面与 TypeScript 宿主
 
@@ -109,6 +115,29 @@ sources:
 原 App 的 SSH 入口已使用共享 daemon；本地入口在自定义 CLI、配置覆盖等条件下仍可能选择独立 stdio 后端。本轮保留独立 CLI 偏好及已有后台，不抢锁、不停止 App 或 daemon。此类旧会话需要安全结束原运行实例后恢复，或后续接 owner 转发。完整 `clientCoordination` 尚未实现，其范围继续由实际队列、审批和状态同步验收决定。
 
 ## 继续开发与验收
+
+### 2026-10-26 六个独立开发对话
+
+本人反馈网页图标丢失，终端、文件、侧边聊天和宠物无法使用，并要求拆为聊天记录中可见的独立 Codex 对话，各用 worktree 推进；浏览器另需核实能否复用客户端 Chrome 及如何显示。随后补充侧栏会话列表的运行圆圈静止，希望进入页面时中央 Logo 有动效。截图中的侧栏列表运行圈与右侧可输入的独立聊天面板分别归入视觉任务和侧聊任务。
+
+六个任务均已通过现有共享 daemon 的官方 `thread/start`、`turn/start` 启动为持久主对话，`ephemeral=false`，未使用子 Agent。工作树均从本地 `main` 的 `3b5e3082` 创建，目录位于 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/`。启动回执为 `inProgress`；实际修复和验收结果随后按各任务交付更新。
+
+| Codex 对话 | 工作树目录与主题分支 | 验收范围 |
+| --- | --- | --- |
+| [🛠️ AgentWorkbench｜LifeKernel｜修复｜图标与动效：恢复标识和运行反馈](codex://threads/01a17801-89c1-7580-a8da-57dd83fac478) | `visual-feedback/`；`user/tangshaokun/agents-visual-feedback` | 网页/主屏幕图标、侧栏运行圈真实转动与结束状态、进入 Logo 轻量动效及减少动态效果设置 |
+| [🛠️ AgentWorkbench｜LifeKernel｜修复｜终端：接通项目交互式命令行](codex://threads/01a17804-c4a9-7090-9823-07cf7b58a084) | `terminal/`；`user/tangshaokun/agents-terminal` | 本机与 SSH 项目真实输入输出、host/cwd、Ctrl+C、调整大小、关闭及生命周期 |
+| [🛠️ AgentWorkbench｜LifeKernel｜修复｜文件：接通项目浏览与预览](codex://threads/01a17804-dd1b-7790-b607-b75b5b8b9943) | `files/`；`user/tangshaokun/agents-files` | 项目目录、文本/图片预览、聊天产物链接及下载、可达文件选择；区分本机与 SSH 文件 |
+| [🛠️ AgentWorkbench｜LifeKernel｜修复｜侧边聊天：并排继续独立对话](codex://threads/01a17804-f160-7f53-bdcf-1191305b99da) | `side-chat/`；`user/tangshaokun/agents-side-chat` | 主对话保留，右侧创建/打开真实对话，双边草稿、执行、阅读位置和刷新恢复独立 |
+| [🛠️ AgentWorkbench｜LifeKernel｜修复｜宠物：接通网页显示与交互](codex://threads/01a17804-f60c-7383-9150-0ff1167c5bd5) | `pet/`；`user/tangshaokun/agents-pet` | 复用原版资源，接通网页内开启、显示、交互、关闭及偏好保存，明确桌面窗口能力边界 |
+| [🤔 AgentWorkbench｜LifeKernel｜方案与验证｜浏览器：复用客户端 Chrome](codex://threads/01a17804-fac8-7850-9e61-be34ae585bc7) | `browser-reuse/`；`user/tangshaokun/agents-browser-reuse` | 核实真实客户端 Chrome 连接、标签页及登录态复用、工作台内画面与输入链路，交付方案和隔离 PoC |
+
+各任务分别准备依赖、构建产物、数据目录、测试会话和端口，先做针对性真实行为验收及项目要求的构建、类型检查和测试，再提交主题成果并保留现场。公共 README、PARITY、Wiki、`main` 合入及正式8765服务由发起协调对话统一处理；任务不得互相重启服务或覆盖共享运行数据。
+
+本轮发现 DT-Home 约7.6 GiB内存、2 GiB交换空间在多任务同时准备资源和浏览器验收时接近耗尽。已向六个进行中的对话补充调度：轻量代码工作继续并行，构建、完整测试、全量资源解析与浏览器验收通过临时锁 `/tmp/agents-workbench-heavy.lock` 排队，各任务释放自己的闲置浏览器和解析资源。该约定只协调本轮运行，不增加常驻服务或全局配置。
+
+浏览器当前由 Jarvis 提出的验证方向是复用客户端已安装的 Chrome。Chrome 144+ 的[官方 auto-connect](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)可连接已经运行的个人 Chrome，保留标签和会话；需在 Chrome 开启调试连接并允许本次会话。工作台服务所在的 DT-Home、SSH 执行主机和客户端分别识别。新标签页打开、Agent 控制已有标签页、工作台内显示实时画面各自验证；最终显示形式尚未定案。新增客户端扩展、全局 MCP 或常驻桥接仍按项目权限边界先交付具体方案、验证依据及回滚方式。
+
+### 既有共享会话与后续验收
 
 2026-10-26，本人暂缓启动提速，改为共享会话并补充 SSH 项目；实现、验证与旧后台边界见上节。此前启动已接管有效配置缓存、消除连接层重复预加载并补齐代理，2秒目标仍未达到，恢复时继续减少原版首屏执行与React挂载。修复、正式计时及边界见 [PARITY缓存启动优化](../../projects/agents-workbench/PARITY.md#2026-10-26-缓存启动与连接就绪优化)。手机真机耗时仍待测量。
 

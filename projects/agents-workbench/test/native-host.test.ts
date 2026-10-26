@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { get } from 'node:http';
 import { createConnection } from 'node:net';
-import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm, symlink, truncate } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import WebSocket from 'ws';
@@ -13,16 +15,17 @@ import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
 import type { HostCatalog } from '../src/native/hosts.ts';
 import type { createSshProxyStream } from '../src/native/ssh.ts';
+import type { RemoteFileCommand } from '../src/native/files.ts';
 import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
-  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream } = {}) {
+  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand } = {}) {
   const root = await mkdtemp('/tmp/aw-native-test-');
   const fake = await createFakeCodex(root);
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
-  await writeFile(join(renderer, 'index.html'), '<html><head></head><body><div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script></body></html>');
+  await writeFile(join(renderer, 'index.html'), '<html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;;"></head><body><div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script></body></html>');
   await writeFile(join(renderer, 'original.js'), 'const original = true;');
   if (snapshot) {
     const directory = join(root, 'data', 'configuration-snapshot');
@@ -55,6 +58,137 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   return { root, fake, app, connect };
 }
 
+test('the renderer file endpoints browse and read real bytes, preserve empty directories and reject traversal', async t => {
+  const h = await fixture(t), client = await h.connect();
+  const root = join(h.root, '项目'), empty = join(root, '空目录'), text = join(root, '中文.txt'), binary = join(root, 'binary');
+  await mkdir(empty, { recursive: true });
+  await writeFile(text, '中文\nFILE_LOCAL\n');
+  const data = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 255]);
+  await writeFile(binary, data);
+  await writeFile(join(root, '.hidden'), 'hidden');
+  await symlink(h.root, join(root, 'outside'), 'dir');
+  let sequence = 0;
+  async function host(endpoint: string, params: Record<string, unknown>) {
+    const requestId = 'files-' + ++sequence;
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(params) });
+    return client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+  }
+  const listed = await host('workspace-directory-entries', { workspaceRoot: root });
+  assert.equal(listed.responseType, 'success');
+  assert.equal(listed.body.parentPath, null);
+  assert.equal(listed.body.entries[0].name, '空目录');
+  assert.deepEqual(listed.body.entries.map((entry: any) => entry.path).sort(), ['binary', '中文.txt', '空目录'].sort());
+  assert.deepEqual((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath: '空目录' })).body,
+    { workspaceRoot: root, directoryPath: '空目录', parentPath: '', entries: [] });
+  for (const directoryPath of ['..', 'outside']) assert.equal((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath })).responseType, 'error');
+  assert.equal((await host('read-file', { path: text })).body.contents, '中文\nFILE_LOCAL\n');
+  assert.equal((await host('read-file-metadata', { path: text, contentSampleByteLimit: 4096 })).body.contentKind, 'text');
+  assert.equal((await host('read-file-metadata', { path: binary, contentSampleByteLimit: 4096 })).body.contentKind, 'image');
+  assert.deepEqual((await host('workspace-files', { operation: 'read', path: text, representation: 'auto' })).body, { text: '中文\nFILE_LOCAL\n' });
+  assert.equal((await host('workspace-files', { operation: 'read', path: binary, representation: 'auto' })).body.blob, data.toString('base64'));
+  const image = (await host('read-file-binary', { path: binary })).body;
+  assert.equal(image.mimeType, 'image/png');
+  assert.deepEqual(Buffer.from(image.contentsBase64, 'base64'), data);
+  assert.equal((await host('read-file-binary', { path: binary, maxBytes: data.length - 1 })).body.contentsBase64, null);
+  assert.equal((await host('read-file-binary', { path: binary, maxBytes: -1 })).responseType, 'error');
+  assert.equal((await host('read-file', { path: join(root, 'missing') })).responseType, 'error');
+  assert.equal((await host('read-file', { path: empty })).responseType, 'error');
+  const large = join(root, 'large'); await writeFile(large, ''); await truncate(large, 10 * 1024 * 1024 + 1);
+  assert.equal((await host('read-file', { path: large })).responseType, 'error');
+  assert.equal((await host('read-file-binary', { path: large })).body.contentsBase64, null);
+  const query = new URLSearchParams({ path: binary, name: '中文产物.png' });
+  const download = await fetch(h.app.url + '/api/files/download?' + query);
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get('content-disposition')!, /attachment; filename\*=UTF-8''/);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), data);
+  const head = await fetch(h.app.url + '/api/files/download?' + query, { method: 'HEAD' });
+  assert.equal(head.headers.get('content-length'), String(data.length));
+  assert.equal((await head.arrayBuffer()).byteLength, 0);
+  await truncate(large, 64 * 1024 * 1024 + 1);
+  assert.equal((await fetch(h.app.url + '/api/files/download?' + new URLSearchParams({ path: large }))).status, 400);
+  assert.equal((await fetch(h.app.url + '/api/files/download?' + new URLSearchParams({ path: text, hostId: 'remote-ssh-unknown' }))).status, 400);
+  assert.equal((await host('write-file', { path: text, content: 'overwrite' })).responseType, 'error');
+  assert.equal(await readFile(text, 'utf8'), '中文\nFILE_LOCAL\n');
+});
+
+test('browser uploads require an origin, preserve selected bytes and cannot overwrite or escape their own directory', async t => {
+  const h = await fixture(t);
+  assert.equal((await fetch(h.app.url + '/api/files/uploads', { method: 'POST' })).status, 403);
+  const headers = { Origin: h.app.url };
+  const upload = await (await fetch(h.app.url + '/api/files/uploads', { method: 'POST', headers })).json();
+  const data = Buffer.from([0, 255, 31, 240, 10]);
+  const query = new URLSearchParams({ uploadId: upload.uploadId, name: '所选目录/中文附件.bin' });
+  const result = await fetch(h.app.url + '/api/files/upload?' + query, { method: 'POST', headers, body: data });
+  assert.equal(result.status, 200);
+  const selected = await result.json();
+  assert.deepEqual(Buffer.from(await readFile(selected.fsPath)), data);
+  assert.equal(selected.path, selected.fsPath);
+  assert.equal(selected.label, '中文附件.bin');
+  assert.equal((await fetch(h.app.url + '/api/files/upload?' + query, { method: 'POST', headers, body: 'overwrite' })).status, 400);
+  assert.equal((await fetch(h.app.url + '/api/files/upload?' + new URLSearchParams({ uploadId: upload.uploadId, name: '../escape' }), { method: 'POST', headers, body: data })).status, 400);
+  const tooLarge = await fetch(h.app.url + '/api/files/upload?' + new URLSearchParams({ uploadId: upload.uploadId, name: 'too-large' }), { method: 'POST', headers, body: Buffer.alloc(10 * 1024 * 1024 + 1) });
+  assert.equal(tooLarge.status, 400);
+  assert.match((await tooLarge.json()).error, /10 MiB/);
+  assert.deepEqual(Buffer.from(await readFile(selected.fsPath)), data);
+});
+
+test('SSH file routing reads the selected host even when an identical local path exists', async t => {
+  const hostId = 'remote-ssh-discovered:test';
+  let root = '', remoteRoot = '';
+  const calls: string[] = [];
+  const run = promisify(execFile);
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Remote', sshAlias: 'work', sshHost: 'work', sshPort: null, identity: null }], projects: [], assignments: {} },
+    remoteFileCommand: async (host, command, maxBytes, signal) => {
+      assert.equal(host.hostId, hostId); calls.push(command);
+      const { stdout } = await run('/bin/sh', ['-c', 'LC_ALL=C; export LC_ALL; ' + command.replaceAll(root, remoteRoot)], { encoding: 'buffer', maxBuffer: maxBytes + 1, signal });
+      return stdout;
+    },
+  });
+  root = join(h.root, 'local'); remoteRoot = join(h.root, 'remote');
+  await mkdir(root); await mkdir(remoteRoot); await mkdir(join(remoteRoot, '空目录'));
+  await writeFile(join(root, '中文.txt'), 'LOCAL');
+  await writeFile(join(remoteRoot, '中文.txt'), 'REMOTE_中文');
+  const client = await h.connect();
+  let sequence = 0;
+  async function host(endpoint: string, params: Record<string, unknown>) {
+    const requestId = 'remote-files-' + ++sequence;
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify({ hostId, ...params }) });
+    return client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+  }
+  assert.equal((await host('read-file', { path: join(root, '中文.txt') })).body.contents, 'REMOTE_中文');
+  const result = await host('workspace-directory-entries', { workspaceRoot: root });
+  assert.equal(result.body.entries[0].name, '空目录');
+  assert.deepEqual((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath: '空目录' })).body.entries, []);
+  const download = await fetch(h.app.url + '/api/files/download?' + new URLSearchParams({ hostId, path: join(root, '中文.txt') }));
+  assert.equal(await download.text(), 'REMOTE_中文');
+  assert.equal((await host('read-file', { path: '中文.txt' })).responseType, 'error');
+  assert.equal((await host('read-file', { path: join(root, 'missing') })).responseType, 'error');
+  assert.ok(calls.some(command => command.startsWith('head ')));
+  assert.equal(await readFile(join(root, '中文.txt'), 'utf8'), 'LOCAL');
+});
+
+test('native Mini messages reach both Web pages and persist the original pet settings', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  a.send({ type: 'avatar-overlay-open-state-request' });
+  assert.equal((await a.until(message => message.type === 'avatar-overlay-open-state-changed')).isOpen, false);
+  a.send({ type: 'avatar-overlay-open' });
+  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.isOpen === true)));
+  a.send({ type: 'fetch', requestId: 'pet-choice', url: 'vscode://codex/set-setting', body: JSON.stringify({ key: 'selected-avatar-id', value: 'hoots' }) });
+  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.selectedAvatarId === 'hoots')));
+  assert.equal((await a.until(message => message.requestId === 'pet-choice')).responseType, 'success');
+  a.send({ type: 'fetch', requestId: 'pet-assets', url: 'vscode://codex/custom-avatars', body: '{}' });
+  assert.deepEqual((await a.until(message => message.requestId === 'pet-assets')).body.avatars, []);
+  a.messages.length = b.messages.length = 0;
+  b.send({ type: 'avatar-overlay-close' });
+  await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.isOpen === false)));
+  const saved = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
+  assert.equal(saved.globals['electron-avatar-overlay-open'], false);
+  assert.equal(saved.settings['selected-avatar-id'], 'hoots');
+  const status = await (await fetch(h.app.url + '/api/status')).json();
+  assert.equal(status.unsupported.some((method: string) => /avatar|pet/.test(method)), false);
+});
+
 test('the local bootstrap serves the exact downloaded evaluations with their capture profile and no upstream call', async t => {
   let requests = 0;
   const data = JSON.stringify({ has_updates: true, feature_gates: { gate: { value: true } }, dynamic_configs: {}, layer_configs: {} });
@@ -82,6 +216,31 @@ async function projectRequest(client: Awaited<ReturnType<Awaited<ReturnType<type
   client.send({ type: 'fetch', requestId: id, url: 'vscode://codex/thread-projects', body: JSON.stringify({ operation, value }) });
   return client.until(message => message.type === 'fetch-response' && message.requestId === id);
 }
+
+test('the terminal RPC owns a real shell per WebSocket and reaps it on page disconnect', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  async function terminal(client: typeof a, requestId: string, operation: string, args: unknown[]) {
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/terminal', body: JSON.stringify({ operation, args }) });
+    return client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+  }
+  assert.equal((await terminal(a, 'terminal-open', 'create', [{ sessionId: 'owned-shell', cwd: h.root }])).responseType, 'success');
+  assert.equal((await a.until(message => message.event?.type === 'attached')).event.cwd, h.root);
+  await terminal(a, 'terminal-input', 'write', ['owned-shell', `printf '__SERVER_PID__=%s\\n' "$$"\r`]);
+  const event = await a.until(message => message.event?.type === 'data' && /__SERVER_PID__=\d+/.test(message.event.data));
+  const pid = Number(/__SERVER_PID__=(\d+)/.exec(event.event.data)![1]);
+  const wrongPage = await terminal(b, 'terminal-wrong-page', 'write', ['owned-shell', 'exit\r']);
+  assert.equal(wrongPage.responseType, 'error');
+  assert.match(wrongPage.error, /已关闭/);
+  a.socket.close();
+  await once(a.socket, 'close');
+  let running = true;
+  for (let n = 0; n < 100 && running; n++) {
+    try { running = !(await readFile(`/proc/${pid}/stat`, 'utf8')).includes(') Z '); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') running = false; else throw error; }
+    if (running) await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  assert.equal(running, false, 'page disconnect must stop its shell');
+});
 
 test('protocol readiness and unrelated reads do not wait for the model catalog', async t => {
   const h = await fixture(t);
@@ -127,6 +286,24 @@ test('two pages share a daemon thread, keep its configuration, observe events an
   assert.equal(h.fake.threads.size, 1);
   assert.equal(h.fake.loaded.has(thread.id), true);
   assert.equal(h.fake.calls('turn/start').length, 1);
+});
+
+test('native side-chat forks persist and accept their context boundary without changing ordinary forks', async t => {
+  const h = await fixture(t), client = await h.connect();
+  h.fake.handlers.set('thread/fork', (params: Record<string, unknown>) => ({ thread: fixtureThread('side-chat', h.root, { ephemeral: params.ephemeral }) }));
+  h.fake.handlers.set('thread/inject_items', () => ({}));
+  const instructions = 'You are in a side conversation, not the main thread.\nParent messages are reference context.';
+  const fork = await client.rpc(1, 'thread/fork', { threadId: 'parent', ephemeral: true, excludeTurns: true, developerInstructions: instructions });
+  assert.equal(fork.result.thread.ephemeral, false);
+  assert.equal(h.fake.calls('thread/fork')[0].params.developerInstructions, instructions);
+  const items = [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Side conversation starts here.' }] }];
+  assert.ok((await client.rpc(2, 'thread/inject_items', { threadId: 'side-chat', items })).result);
+  assert.deepEqual(h.fake.calls('thread/inject_items')[0].params, { threadId: 'side-chat', items });
+  await client.rpc(3, 'thread/fork', { threadId: 'ordinary', ephemeral: true, excludeTurns: true });
+  assert.equal(h.fake.calls('thread/fork')[1].params.ephemeral, true);
+  await client.rpc(4, 'thread/fork', { threadId: 'ordinary', developerInstructions: instructions });
+  assert.equal(h.fake.calls('thread/fork')[2].params.ephemeral, undefined);
+  assert.equal(h.fake.calls('turn/start').length, 0);
 });
 
 test('SSH RPC, events and approvals retain their host and never receive a local tool socket', async t => {
@@ -294,6 +471,35 @@ test('hashed renderer assets are compressed and reusable while the HTML and owne
   for (const path of ['/', '/workbench-entry.js', '/native-host.js', '/api/status']) {
     assert.equal((await fetch(h.app.url + path)).headers.get('cache-control'), 'no-store');
   }
+});
+
+test('web branding resolves from both native routes and the default favicon request', async t => {
+  const h = await fixture(t);
+  await mkdir(join(h.root, 'renderer', 'assets'));
+  const icon = Buffer.from('original renderer brand image');
+  await writeFile(join(h.root, 'renderer', rendererAssets.brandIcon.slice(1)), icon);
+  for (const path of ['/', '/local/test-thread']) {
+    const html = await (await fetch(h.app.url + path)).text();
+    assert.ok(html.includes(`rel="icon" type="image/png" sizes="240x240" href="${rendererAssets.brandIcon}"`));
+    assert.ok(html.includes(`rel="apple-touch-icon" sizes="240x240" href="${rendererAssets.brandIcon}"`));
+    assert.match(html, /rel="manifest" href="\/site.webmanifest"/);
+    assert.match(html, /content="manifest-src &#39;self&#39;; default-src &#39;none&#39;;"/);
+  }
+  const response = await fetch(h.app.url + '/site.webmanifest');
+  assert.equal(response.headers.get('content-type'), 'application/manifest+json');
+  const manifest = await response.json();
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  for (const entry of manifest.icons) {
+    const image = await fetch(h.app.url + entry.src);
+    assert.equal(image.headers.get('content-type'), entry.type);
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), icon);
+  }
+  const favicon = await fetch(h.app.url + '/favicon.ico');
+  assert.equal(favicon.url, h.app.url + rendererAssets.brandIcon);
+  assert.equal(favicon.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await favicon.arrayBuffer()), icon);
+  assert.equal((await fetch(h.app.url + '/site.webmanifest', { method: 'HEAD' })).status, 200);
 });
 
 test('configuration transport preserves Statsig bytes and HTTP errors without forwarding credentials', async t => {

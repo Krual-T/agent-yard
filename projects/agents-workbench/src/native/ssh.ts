@@ -13,6 +13,13 @@ export interface SshHost {
 export interface HostPaths { homeDirectory: string; codexHome: string }
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 
+export function sshArguments(host: SshHost, tty = false) {
+  const args = [tty ? '-tt' : '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3'];
+  if (!host.sshAlias && host.identity) args.push('-i', host.identity);
+  if (!host.sshAlias && host.sshPort) args.push('-p', String(host.sshPort));
+  return [...args, '--', host.sshAlias || host.sshHost];
+}
+
 // The proxy carries the daemon's WebSocket bytes. Closing this stream only
 // closes this client's SSH/proxy process, never the remote daemon or thread.
 export function createSshProxyStream(host: SshHost, onPaths: (paths: HostPaths) => void = () => {}) {
@@ -24,10 +31,7 @@ export function createSshProxyStream(host: SshHost, onPaths: (paths: HostPaths) 
     'exec codex app-server proxy',
   ].join('; ');
   const command = 'exec /bin/sh -c ' + quote('exec "${SHELL:-/bin/sh}" -l -c "$1"') + ' sh ' + quote('exec /bin/sh -c ' + quote(payload));
-  const args = ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3'];
-  if (!host.sshAlias && host.identity) args.push('-i', host.identity);
-  if (!host.sshAlias && host.sshPort) args.push('-p', String(host.sshPort));
-  args.push('--', host.sshAlias || host.sshHost, command);
+  const args = [...sshArguments(host), command];
   const child = spawn('ssh', args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   let prefix = Buffer.alloc(0), started = false, stderr = '';
   const output = new Transform({
