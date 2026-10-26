@@ -601,6 +601,40 @@ test('native bridge restricts Host and Origin including the HTTPS port before op
   assert.equal(h.fake.calls('initialize').length, baseline);
 });
 
+test('external main-document links load while cross-site API, iframe, script and bridge requests remain blocked', async t => {
+  const h = await fixture(t);
+  const headers = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' };
+  // Fetch sets its own sec-fetch-mode; use HTTP to reproduce a browser navigation.
+  const navigation = (path: string, requestHeaders = headers) => new Promise<{ status: number | undefined; type: string | undefined; body: string }>((resolve, reject) => {
+    get(h.app.url + path, { headers: requestHeaders }, response => {
+      const chunks: Buffer[] = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({ status: response.statusCode, type: response.headers['content-type'], body: Buffer.concat(chunks).toString() }));
+      response.on('error', reject);
+    }).on('error', reject);
+  });
+  for (const path of ['/', '/?initialRoute=%2Flocal%2Fexample', '/local/example']) {
+    const response = await navigation(path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.type!, /text\/html/);
+    assert.match(response.body, /native-host\.js/);
+  }
+  for (const path of ['/api/status', '/%61pi/status', '/api/configuration/bootstrap', '/original.js']) {
+    assert.equal((await navigation(path)).status, 403, path);
+  }
+  for (const destination of ['iframe', 'script', 'empty']) {
+    assert.equal((await navigation('/', { ...headers, 'Sec-Fetch-Dest': destination })).status, 403);
+  }
+  assert.equal((await navigation('/', { ...headers, 'Sec-Fetch-Mode': 'cors' })).status, 403);
+  assert.equal((await fetch(h.app.url + '/', { method: 'POST', headers })).status, 403);
+  assert.equal((await fetch(h.app.url + '/', { headers: { ...headers, Origin: 'https://attacker.invalid' } })).status, 403);
+  const baseline = h.fake.calls('initialize').length;
+  const rejected = new WebSocket(h.app.url.replace('http', 'ws') + '/native-host', { origin: h.app.url, headers });
+  rejected.on('error', () => {});
+  await new Promise<void>(resolve => rejected.once('close', () => resolve()));
+  assert.equal(h.fake.calls('initialize').length, baseline);
+});
+
 test('native config and authentication replies never include provider secrets or tokens', async t => {
   const h = await fixture(t);
   h.fake.handlers.set('config/read', () => ({ config: { model: 'fixture-model', model_provider: 'fixture',

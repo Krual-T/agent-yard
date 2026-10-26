@@ -142,23 +142,26 @@ export async function createNativeWorkbench(options: Options = {}) {
   }, 2000);
   reconnectControl.unref();
 
-  function allowed(request: import('node:http').IncomingMessage, requireOrigin = false) {
+  function allowed(request: import('node:http').IncomingMessage, requireOrigin = false, pageRoute = false) {
     const address = server.address();
     const actualPort = typeof address === 'object' && address ? address.port : port;
     const localOrigins = [`http://127.0.0.1:${actualPort}`, `http://localhost:${actualPort}`];
     const allowedOrigins = [...localOrigins, ...(publicOrigin ? [publicOrigin] : [])];
     const hosts = allowedOrigins.map(origin => new URL(origin).host);
+    const documentNavigation = pageRoute && !requireOrigin && request.method === 'GET' &&
+      request.headers['sec-fetch-mode'] === 'navigate' && request.headers['sec-fetch-dest'] === 'document';
     return hosts.includes(request.headers.host || '') &&
-      request.headers['sec-fetch-site'] !== 'cross-site' &&
+      (request.headers['sec-fetch-site'] !== 'cross-site' || documentNavigation) &&
       (!request.headers.origin ? !requireOrigin : allowedOrigins.includes(request.headers.origin));
   }
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-ancestors 'self'");
-    if (!allowed(request)) { response.writeHead(403); response.end(); return; }
     try {
       const path = decodeURIComponent(new URL(request.url!, 'http://local').pathname);
+      const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
+      if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
       if (path.startsWith('/api/files/')) {
         if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403); response.end(); return; }
         try {
