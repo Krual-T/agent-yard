@@ -69,7 +69,9 @@ try {
   }
 
   await page.goto(app.url);
-  await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu)$/i }).click();
+  // A fresh browser initializes the original remote configuration before the
+  // profile menu appears. This can exceed the normal interaction timeout.
+  await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu)$/i }).click({ timeout: 60000 });
   await page.getByRole('menuitem', { name: /^(显示虚拟宠物|显示 Mini|Show (pet|mini))(\s|$)/i }).click();
   await overlay.waitFor();
   await overlay.getByRole('button', { name: '关闭宠物' }).click();
