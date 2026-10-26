@@ -1,6 +1,7 @@
 import { record, updatedAtom } from './protocol.ts';
 import type { HostMessage } from './protocol.ts';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
+import { BrowserFiles } from './browser-files.ts';
 import { BrowserTerminal, registerTerminalShortcut, terminalRpcService } from './browser-terminal.ts';
 import type { TerminalEvent } from './terminal-protocol.ts';
 import { rendererAssets } from './renderer-assets.ts';
@@ -12,6 +13,7 @@ const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
+const files = new BrowserFiles(requestHost);
 const terminal = new BrowserTerminal((operation, args) => requestHost('terminal', { operation, args }));
 const publish = (message: HostMessage) => {
   if (message.type === 'terminal-event') { terminal.receive(message.event as TerminalEvent); return; }
@@ -68,6 +70,7 @@ function connect() {
 connect();
 async function send(message: HostMessage) {
   if (message.type === 'log-message') return;
+  if (files.intercept(message, publish)) return;
   // The Web host does not consume desktop shared objects or runtime config
   // notifications. Avoid serializing the multi-megabyte Statsig snapshot.
   if (message.type === 'shared-object-set' || message.type === 'codex-runtimes-config-changed') return;
@@ -153,13 +156,23 @@ window.addEventListener('message', async event => {
     fetch(id: string, request: HttpRequest) { return this.transport.fetch(id, request); }
     cancel(id: string) { this.transport.cancel(id); }
   }
+  class WorkspaceFiles extends original.Eot {
+    read(value: Parameters<BrowserFiles['read']>[0]) { return files.read(value); }
+    getMetadata(value: Parameters<BrowserFiles['getMetadata']>[0]) { return files.getMetadata(value); }
+    saveCopy(value: Parameters<BrowserFiles['saveCopy']>[0]) { return files.saveCopy(value); }
+    downloadCopy(value: Parameters<BrowserFiles['downloadCopy']>[0]) { return files.downloadCopy(value); }
+    getDownloadsFolderIcon() { return files.getDownloadsFolderIcon(); }
+  }
+  class OpenIn extends original.Eot {
+    open(value: Parameters<BrowserFiles['open']>[0]) { return files.open(value); }
+  }
   class CustomAvatars extends original.Eot {
     load() { return requestHost('custom-avatars', {}); }
     loadAvatar(avatarId: string) { return requestHost('custom-avatars', { avatarId }); }
   }
   const terminalService = terminalRpcService(original.Eot, terminal);
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());
