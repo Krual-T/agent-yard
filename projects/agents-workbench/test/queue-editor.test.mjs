@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { queuedDraft } from '../public/queued-draft.mjs';
 import { serializeFileReferenceMessage } from '../public/file-references.mjs';
 import { createActionHistory } from '../public/action-history.mjs';
+import { controlRenderer } from './control-renderer.mjs';
 
 const source = (await readFile(new URL('../public/queue-editor.mjs', import.meta.url), 'utf8'))
   .replace(/^import .*;\n/gm, '').replace('export function ', 'function ');
@@ -53,7 +54,7 @@ function harness({ storage = new Map(), drafts = new Map([['thread', draft('orig
   let editor;
   const history = withHistory ? createActionHistory({ $, available: () => current.connected && !editor?.pending(current.threadId),
     navigate: async id => { current.threadId = id; return true; }, showNotice: value => notices.push(value) }) : null;
-  editor = sandbox.createQueueEditor({ $, context: () => current, actionHistory: history, attachments,
+  editor = sandbox.createQueueEditor({ $, renderControls: controlRenderer($), context: () => current, actionHistory: history, attachments,
     api: async (path, options) => { calls.push({ path, options }); return respond(path, options); },
     snapshotDraft,
     restoreDraft: (id, value) => { drafts.set(id, structuredClone(value)); attachments?.restore(value.images); },

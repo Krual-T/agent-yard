@@ -55,7 +55,7 @@ const uiCode = [
   block('async function selectThread(', 'function updateDirectoryControls('),
   block('async function addProject(', 'async function loadEarlier('),
   block('async function loadEarlier(', 'async function saveModelSettings('),
-  block('async function createThread(', 'function addRequestText('),
+  block('async function createThread(', 'function renderRequests('),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function implementPlan('),
   block('function updateThreadMetadata(', 'modelPicker = createModelPicker('),
@@ -69,6 +69,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
+const answerReceipt = () => ({ state: {}, pending() { return this.state.busy || this.state.uncertain; }, update(next) { Object.assign(this.state, next); } });
 const requestScope = path => new URL(path, 'http://workbench.local').searchParams.get('cwd') || '';
 
 class Element {
@@ -117,6 +118,7 @@ function harness({ project = '/projects/A', stored = {} } = {}) {
     historyView: null, historyController: null, historyVersion: 0, historyEvents: [], messageNavigation: null, submissions: null, queueEditor: null, messageEditor: null, goalControl: null,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     interruptions: new Map(), stopConfirmation: null, stopConfirmationTimer: null,
+    requestsView: { clear() { context.requestNodes.clear(); $('requests').replaceChildren(); } },
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [], threadLists: new Map(), drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(), navigation: null, fileBrowser: null, sessionActions: null, attachments: null, pastedTexts: null, fileReferences: null, selectedTexts: null, commandMenu: null, terminalPanel: null,
     directoryLoading: false, addingProject: false,
@@ -486,7 +488,7 @@ test('conflicting answers reconcile authority without assuming that another page
     const request = { id: 'approval', params: { threadId: 'history' } };
     h.context.state = createThreadState('history'); h.context.selectedId = 'history';
     h.context.state.requests.set(request.id, request);
-    const form = new Element('form'), error = new Element('p');
+    const receipt = answerReceipt();
     const pending = stillPending ? [request] : [];
     h.context.respond = async path => {
       if (path === '/api/requests/approval') throw Object.assign(new Error('Request is busy or has changed'), { status: 409 });
@@ -494,9 +496,9 @@ test('conflicting answers reconcile authority without assuming that another page
       if (path === '/api/threads/history') return { thread: { id: 'history' }, turns: [], requests: pending, requestsRevision: 2 };
       throw new Error(`Unexpected request: ${path}`);
     };
-    await h.context.answerRequest(request, { decision: 'accept' }, form, error);
+    await h.context.answerRequest(request, { decision: 'accept' }, receipt);
     assert.equal(h.context.state.requests.has(request.id), stillPending);
-    assert.match(error.textContent, /busy or has changed/);
+    assert.match(receipt.state.error, /busy or has changed/);
     assert.equal(h.calls.filter(call => call.body).length, 1);
     assert.equal(h.calls.filter(call => !call.body).length, 2);
   }
@@ -507,17 +509,17 @@ test('unknown answer results remain blocked while authority is checked and are n
   const request = { id: 'question', params: { threadId: 'history' } };
   h.context.state = createThreadState('history'); h.context.selectedId = 'history';
   h.context.state.requests.set(request.id, request);
-  const form = new Element('form'), error = new Element('p');
+  const receipt = answerReceipt();
   h.context.respond = async path => {
     if (path === '/api/requests/question') throw Object.assign(new Error('Connection interrupted'), { uncertain: true });
     if (path === '/api/status') return { connected: true, pendingRequests: { revision: 1, requests: [request] } };
     return { thread: { id: 'history' }, turns: [], requests: [request], requestsRevision: 1 };
   };
-  await h.context.answerRequest(request, { answers: {} }, form, error);
-  assert.equal(form.dataset.uncertain, 'true');
-  assert.match(error.textContent, /回答结果待确认/);
+  await h.context.answerRequest(request, { answers: {} }, receipt);
+  assert.equal(receipt.state.uncertain, true);
+  assert.match(receipt.state.error, /回答结果待确认/);
   assert.equal(h.context.state.requests.size, 1);
-  await h.context.answerRequest(request, { answers: {} }, form, error);
+  await h.context.answerRequest(request, { answers: {} }, receipt);
   assert.equal(h.calls.filter(call => call.body).length, 1);
 });
 

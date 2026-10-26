@@ -7,6 +7,9 @@ import { createThreadState, activeTurn, canResumeTurn, isRunning, applyEvent, ev
 import { createSubmissions } from '../public/submissions.mjs';
 import { createComposerHistory } from '../public/composer-history.mjs';
 import { effortLabel, requiresUltraConfirmation } from '../public/model-picker.mjs';
+import { loadReactModule } from './load-react.mjs';
+
+const { permissionRequestText } = await loadReactModule(new URL('../src/Requests.tsx', import.meta.url));
 
 const source = await readFile(new URL('../public/app.mjs', import.meta.url), 'utf8');
 function block(start, end) {
@@ -22,8 +25,7 @@ const uiCode = [
   block('function updateStatus(', 'function captureAnchor('),
   block('function stopHistoryRefresh(', 'async function selectThread('),
   block('async function selectThread(', 'function updateDirectoryControls('),
-  block('async function saveModelSettings(', 'function addRequestText('),
-  block('function permissionRequestText(', 'function buildRequest('),
+  block('async function saveModelSettings(', 'function renderRequests('),
   block('async function resync()', 'function connectEvents()'),
   block('function connectEvents()', 'function resizePrompt()'),
   block('async function answerRequest(', 'async function showFullOutput('),
@@ -84,7 +86,7 @@ function harness() {
     permissionPicker: null, composerTools: null, requiresUltraConfirmation,
     historyDirection: null, historyErrors: { desc: '', asc: '' }, historyAutoFrame: null, historyAutoBlocked: false, historyScrollTop: 0, historyTouchY: null,
     interruptions: new Map(), stopConfirmation: null, stopConfirmationTimer: null,
-    drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
+    drafts: new Map(), turnNodes: new Map(), requestsView: null, permissionRequestText,
     $, activeTurn, canResumeTurn, isRunning, createThreadState, applyEvent, eventThreadId, mergeSnapshot, replayAfterSnapshot, encodeURIComponent, URLSearchParams, AbortController,
     isMobileLayout: () => false,
     crypto: { randomUUID: () => 'message-id' }, document: { title: '', hidden: false, hasFocus: () => true, querySelector: () => null,

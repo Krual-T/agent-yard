@@ -3,7 +3,7 @@ import { queuedDraft } from './queued-draft.mjs';
 const STORAGE = 'agents:queue-edits';
 const validId = value => typeof value === 'string' && Boolean(value.trim());
 
-export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft, onChange, showNotice, afterMutation, actionHistory, attachments, storage = () => sessionStorage }) {
+export function createQueueEditor({ $, api, context, renderControls, snapshotDraft, restoreDraft, onChange, showNotice, afterMutation, actionHistory, attachments, storage = () => sessionStorage }) {
   const edits = new Map();
   let restoringImages = Boolean(attachments), metadataSaved = true;
   const portableDraft = draft => draft && ({ text: draft.text, files: draft.files, ...(draft.pastedTexts ? { pastedTexts: draft.pastedTexts } : {}),
@@ -89,14 +89,14 @@ export function createQueueEditor({ $, api, context, snapshotDraft, restoreDraft
   }
   function render() {
     const entry = current();
-    $('queue-edit-status').hidden = !entry;
-    $('queue-edit-message').textContent = !entry ? '' : restoringImages ? '正在恢复编辑草稿…' : entry.error || (entry.needsCheck || entry.checking ? '正在核对待发消息…'
+    renderControls({
+      'queue-edit-status': { hidden: !entry },
+      'queue-edit-message': { text: !entry ? '' : restoringImages ? '正在恢复编辑草稿…' : entry.error || (entry.needsCheck || entry.checking ? '正在核对待发消息…'
       : entry.phase === 'taking' ? '正在取回待发消息…' : entry.phase === 'restoring' ? '正在恢复待发消息…'
-        : `正在编辑待发消息${entry.retainedCount ? ` · 保留 ${entry.retainedCount} 项原始上下文` : ''}`);
-    $('undo-queue-edit').hidden = !entry || entry.phase !== 'editing';
-    $('undo-queue-edit').disabled = !ready() || Boolean(entry?.checking || entry?.needsCheck);
-    $('check-queue-edit').hidden = !entry || !entry.phase.startsWith('unknown') && !entry.needsCheck;
-    $('check-queue-edit').disabled = !ready() || Boolean(entry?.checking);
+        : `正在编辑待发消息${entry.retainedCount ? ` · 保留 ${entry.retainedCount} 项原始上下文` : ''}`) },
+      'undo-queue-edit': { hidden: !entry || entry.phase !== 'editing', disabled: !ready() || Boolean(entry?.checking || entry?.needsCheck) },
+      'check-queue-edit': { hidden: !entry || !entry.phase.startsWith('unknown') && !entry.needsCheck, disabled: !ready() || Boolean(entry?.checking) },
+    });
   }
   async function finishTake(entry, result, { recovering = false } = {}) {
     if (!isCurrent(entry)) return;

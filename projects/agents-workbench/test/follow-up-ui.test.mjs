@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { groupThreads, mergeReadStateMetadata } from '../public/state.mjs';
 import { parseFileReferenceMessage } from '../public/file-references.mjs';
 import { createQueueReorder } from '../public/queue-reorder.mjs';
 import { createSidebarPinHistory } from '../public/sidebar-pin-history.mjs';
+import { JSDOM } from 'jsdom';
+import { loadReactModule } from './load-react.mjs';
+import { controlRenderer } from './control-renderer.mjs';
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>');
+Object.defineProperties(globalThis, { window: { configurable: true, value: dom.window }, document: { configurable: true, value: dom.window.document } });
+const { createQueueList } = await loadReactModule(new URL('../src/Queue.tsx', import.meta.url));
+const { flushSync } = await import('react-dom');
+const cleanups = [];
+afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
 
 const sources = await Promise.all(['navigation', 'session-actions'].map(async name =>
   (await readFile(new URL(`../public/${name}.mjs`, import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '').replace('export function ', 'function ')));
@@ -31,10 +41,11 @@ class Element {
 
 function harness(saved = new Map(), { actionHistory, queueUndoSupported = false } = {}) {
   const elements = new Map(), events = new Map(), calls = [], notices = [], turns = [], resumed = [];
+  const list = document.createElement('ol'); document.body.append(list); elements.set('queue-list', list);
   const $ = id => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); };
   const current = { threadId: 'thread', selectedId: 'thread', cwd: '/fixture', defaultCwd: '/fixture', turnId: 'running', connected: true,
     projects: [], threads: [], threadLists: new Map(), status: { connected: true }, sendHint: 'Enter 发送', queueUndoSupported };
-  let actions, navigation, respond = path => path === '/api/collaboration-modes'
+  let actions, navigation, actionPromise, respond = path => path === '/api/collaboration-modes'
     ? { modes: [{ mode: 'default' }, { mode: 'plan' }] } : { data: [], nextCursor: null };
   current.updateControls = () => actions?.syncContext();
   const context = { groupThreads, mergeReadStateMetadata, parseFileReferenceMessage, createQueueReorder, createSidebarPinHistory, URLSearchParams, AbortController,
@@ -43,7 +54,7 @@ function harness(saved = new Map(), { actionHistory, queueUndoSupported = false 
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     window: { addEventListener: (name, callback) => events.set(name, callback) },
-    document: { documentElement: new Element(), body: new Element(), addEventListener() {}, createElement: tag => new Element(tag),
+    document: { documentElement: new Element(), body: document.body, get activeElement() { return document.activeElement; }, addEventListener() {}, createElement: tag => new Element(tag),
       createDocumentFragment: () => new Element('fragment'), querySelectorAll: () => [],
       querySelector: selector => selector.startsWith('meta') ? {} : null },
   };
@@ -51,11 +62,18 @@ function harness(saved = new Map(), { actionHistory, queueUndoSupported = false 
   const api = async (path, options) => { calls.push({ path, options }); return respond(path, options); };
   const showNotice = message => notices.push(message);
   navigation = context.createNavigation({ $, api, context: () => current, showNotice });
-  actions = context.createSessionActions({ $, api, showNotice, actionHistory, context: () => ({ ...current, followUpQueueMode: navigation.followUpQueueMode() }),
+  actions = context.createSessionActions({ $, api, showNotice, actionHistory, renderControls: controlRenderer($),
+    createQueueList: (element, callbacks) => createQueueList(element, { ...callbacks,
+      ...Object.fromEntries(['edit', 'remove', 'reorder', 'start'].map(name => [name, (...args) => { actionPromise = callbacks[name](...args); }])) }),
+    context: () => ({ ...current, followUpQueueMode: navigation.followUpQueueMode() }),
     onResumeQueue: async item => { resumed.push(item); },
     setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value), applyTurn: (id, result) => turns.push({ id, result }) });
   actions.syncContext();
+  cleanups.push(() => { actions.dispose(); list.remove(); });
   return { $, saved, current, calls, notices, actions, navigation, turns, resumed,
+    button: label => list.querySelector(`button[aria-label="${label}"]`),
+    click(element) { actionPromise = null; flushSync(() => element.click()); return actionPromise || Promise.resolve(); },
+    key(element, key) { flushSync(() => element.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))); },
     respond: value => { respond = value; }, storageEvent: () => events.get('storage')({ key: 'agents:preferences' }),
     choose(value) { $('submission-kind').value = value; $('submission-kind').listeners.get('change')(); },
   };
@@ -160,7 +178,7 @@ test('queue editing controls follow live capabilities and pending state while pr
   h.choose('steer');
   h.respond(() => ({ data: [{ id: 'queued', input: [{ type: 'text', text: 'queued' }], editable: true }], nextCursor: null }));
   await h.actions.refreshQueue();
-  const edit = h.$('queue-list').find(element => element.attributes.get('aria-label') === '编辑待发送消息');
+  const edit = h.button('编辑待发送消息');
   assert.equal(edit.disabled, true);
   h.current.queueEditingSupported = true; h.actions.syncContext(); assert.equal(edit.disabled, false);
   h.current.submissionPending = true; h.actions.syncContext(); assert.equal(edit.disabled, true);
@@ -177,9 +195,9 @@ test('a compact deferred queue action keeps the native row and shows feedback wi
   await tick();
   h.respond(path => path.endsWith('/steer') ? { deferred: true, reason: 'compact' } : { data: [item], nextCursor: null });
   await h.actions.refreshQueue();
-  const sendNow = h.$('queue-list').find(element => element.attributes.get('aria-label') === '立即补充这条消息');
+  const sendNow = h.button('立即补充这条消息');
   assert.ok(sendNow);
-  await sendNow.listeners.get('click')();
+  await h.click(sendNow);
   assert.equal(h.notices.at(-1), '正在压缩上下文，这条消息仍在队列中。');
   assert.deepEqual(h.turns, []);
   assert.equal(h.$('queue-list').children[0].dataset.queueId, 'queued');
@@ -220,11 +238,26 @@ test('handle keyboard movement submits exactly one complete queue order and reta
   await h.actions.refreshQueue();
   const handle = h.$('queue-list').children[0].children[0];
   assert.equal(handle.disabled, false);
-  handle.listeners.get('keydown')({ key: 'ArrowDown', preventDefault() {} }); await tick(); await tick();
+  const originalRow = handle.parentElement; handle.focus();
+  h.key(handle, 'ArrowDown'); await tick(); await tick();
   const writes = h.calls.filter(call => call.path.endsWith('/reorder'));
   assert.equal(writes.length, 1); assert.equal(JSON.stringify(writes[0].options.body.queuedSubmissionIds), '["two","one","three"]');
   assert.deepEqual(items.find(item => item.id === 'one'), original[0]);
   assert.equal(h.$('queue-list').children[0].dataset.queueId, 'two');
+  assert.equal(h.$('queue-list').children[1], originalRow);
+  assert.equal(h.$('queue-list').children[1].children[0], handle);
+  assert.equal(document.activeElement === handle, true, 'keyboard sorting retains the handle focus');
+  // jsdom leaves a disabled button focused; mirror the browser's blur to body.
+  document.body.tabIndex = -1;
+  h.current.connected = false; h.actions.syncContext(); document.body.focus();
+  h.current.connected = true; h.actions.syncContext();
+  await tick();
+  assert.equal(document.activeElement === handle, true, 'the same handle regains focus after a disabled readback');
+  h.current.connected = false; h.actions.syncContext(); document.body.focus();
+  document.body.dispatchEvent(new dom.window.Event('pointerdown', { bubbles: true }));
+  h.current.connected = true; h.actions.syncContext();
+  await tick();
+  assert.equal(document.activeElement === document.body, true, 'a later user click cancels focus recovery');
   assert.match(h.$('queue-reorder-status').textContent, /已更新/);
 });
 
@@ -241,7 +274,7 @@ test('partial pages, unknown submissions, pending sends and read failures block 
     await h.actions.refreshQueue();
     const handle = h.$('queue-list').children[0].children[0];
     assert.equal(handle.disabled, true, state);
-    handle.listeners.get('keydown')({ key: 'ArrowDown', preventDefault() {} });
+    h.key(handle, 'ArrowDown');
   }
   assert.equal(h.calls.filter(call => call.path.endsWith('/reorder')).length, 0);
 });
@@ -255,8 +288,8 @@ test('a failed or uncertain reorder reads native state back once and never repea
       return { data: items, nextCursor: null };
     });
     await h.actions.refreshQueue();
-    const down = h.$('queue-list').find(element => element.attributes.get('aria-label') === '下移待发送消息');
-    await down.listeners.get('click')();
+    const down = h.button('下移待发送消息');
+    await h.click(down);
     assert.equal(h.calls.filter(call => call.path.endsWith('/reorder')).length, 1);
     assert.equal(h.$('queue-list').children[0].dataset.queueId, 'one');
     assert.match(h.$('queue-error').textContent, uncertain ? /待核对/ : /reorder unavailable/);
@@ -276,8 +309,8 @@ test('reordering an expanded queue keeps all loaded pages and permits the next m
   assert.equal(h.$('queue-list').children.length, 5); assert.equal(h.$('queue-more').hidden, false);
   await h.actions.refreshQueue({ more: true });
   assert.equal(h.$('queue-list').children.length, 10); assert.equal(h.$('queue-more').hidden, true);
-  const down = h.$('queue-list').find(element => element.attributes.get('aria-label') === '下移待发送消息');
-  await down.listeners.get('click')();
+  const down = h.button('下移待发送消息');
+  await h.click(down);
   assert.equal(h.$('queue-list').children.length, 10); assert.equal(h.$('queue-more').hidden, true);
   assert.equal(h.$('queue-list').children[0].children[0].disabled, false);
   assert.equal(h.calls.filter(call => call.path.endsWith('/reorder'))[0].options.body.queuedSubmissionIds.length, 10);
@@ -297,8 +330,8 @@ for (const uncertain of [false, true]) test(`queue deletion ${uncertain ? 'retai
     return { data: [original], nextCursor: null };
   });
   await h.actions.refreshQueue();
-  const remove = h.$('queue-list').find(element => element.attributes.get('aria-label') === '删除待发送消息');
-  await remove.listeners.get('click')();
+  const remove = h.button('删除待发送消息');
+  await h.click(remove);
   const calls = h.calls.filter(call => call.path.endsWith('/remove'));
   assert.equal(calls.length, 1); assert.equal(h.calls.some(call => call.options?.method === 'DELETE'), false);
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0].options.body.input)), original.input);
@@ -306,7 +339,7 @@ for (const uncertain of [false, true]) test(`queue deletion ${uncertain ? 'retai
   assert.equal(recorded[0].result.status, uncertain ? 'unknown' : 'removed');
   await recorded[0].action.check();
   assert.equal(h.calls.at(-1).options, undefined);
-  if (uncertain) assert.equal(h.$('queue-list').find(element => element.attributes.get('aria-label') === '删除待发送消息').disabled, true);
+  if (uncertain) assert.equal(h.button('删除待发送消息').disabled, true);
 });
 
 test('a delayed removal receipt belongs to its original chat after selection changes', async () => {
@@ -317,7 +350,7 @@ test('a delayed removal receipt belongs to its original chat after selection cha
   const original = { id: 'queued', clientUserMessageId: 'client', input: [{ type: 'text', text: 'body' }] };
   h.respond(path => path.endsWith('/remove') ? pending : { data: [original], nextCursor: null });
   await h.actions.refreshQueue();
-  const deleting = h.$('queue-list').find(element => element.attributes.get('aria-label') === '删除待发送消息').listeners.get('click')();
+  const deleting = h.click(h.button('删除待发送消息'));
   h.current.threadId = h.current.selectedId = 'other'; h.actions.syncContext();
   release({ status: 'removed', revision: 1, expiresAt: Date.now() + 60_000 }); await deleting;
   assert.equal(recorded[0].action.threadId, 'thread');
