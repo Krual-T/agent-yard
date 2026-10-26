@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 原版React编译界面与TypeScript宿主已在8765运行，8766已关闭；真实收发、刷新和中文草稿通过，侧聊、图片及手机真机继续验收
+description: 开始逐模块迁移React与TypeScript；项目内首条消息故障已修复并在8765验收，侧聊、图片及手机真机继续推进
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -23,6 +23,9 @@ sources:
   - id: owner-native-ui-reuse-and-side-chat
     resource: conversation://codex/01a175e2-3bb0-7552-a6ef-4f1ae0e8dd2f
     author: human:tang-shaokun
+  - id: owner-module-migration-and-project-chat
+    resource: conversation://codex/01a176b6-5d61-7612-8a4b-ebc06b0504ca
+    author: human:tang-shaokun
   - id: implementation
     resource: ../../projects/agents-workbench/PARITY.md
     author: agent:jarvis
@@ -33,7 +36,7 @@ sources:
 
 # AGENTS Web 工作台
 
-当前主线是复刻 Codex App 的页面、功能和操作体验，按 [PARITY.md](../../projects/agents-workbench/PARITY.md) 的目标及真实差距继续开发。2026-10-26，本人确认先直接复用原版编译界面，再考虑用 React + TypeScript 按模块逐步实现。正式源码随 LifeKernel 维护于 `projects/agents-workbench/`，本地交付分支为 `main`。
+当前主线是复刻 Codex App 的页面、功能和操作体验，按 [PARITY.md](../../projects/agents-workbench/PARITY.md) 的目标及真实差距继续开发。2026-10-26，原版编译界面跑通后，本人明确下一步开始将编译后的 JavaScript 逐模块转换为 React + TypeScript，先从项目内首条消息发送失败入手。正式源码随 LifeKernel 维护于 `projects/agents-workbench/`，本地交付分支为 `main`。
 
 ## 本人明确的目标与变化
 
@@ -44,7 +47,8 @@ sources:
 | 2026-10-23起 | 首要支持项目，默认可从用户主目录开始，再添加项目；接入运行中的 Codex、已有历史和官方宿主工具；由 Jarvis 持续推进，UI 不确定时参考 Codex App。[对齐主线](codex://threads/01a16952-044b-7ca2-b29e-f5858a9dfde0) |
 | 2026-10-24 | 希望在 iPhone Safari 添加到主屏幕；历史向上滚动自动加载，侧栏只展示主动添加项目，项目可置顶。 |
 | 2026-10-26 | 以 parity 文件的主要任务推进，技术栈明确为 React + TypeScript；cwd 已确认修复，后续不再调查。[续作](codex://threads/01a175a5-e4af-7961-8466-cb0c0705c7ce) |
-| 当前会话 | 指出图片未展示或模糊、目标计时、静止运行圈、输入 `/` 和 `$` 缺少候选说明、动画不流畅；侧边聊天明确为右侧另一段可输入对话，主对话留在原位。要求关闭8766、用8765启动、删除旧实现；先复用原版 JS，再考虑按模块用 TS 实现。[当前需求](codex://threads/01a175e2-3bb0-7552-a6ef-4f1ae0e8dd2f) |
+| 2026-10-26 原版接入 | 指出图片未展示或模糊、目标计时、静止运行圈、输入 `/` 和 `$` 缺少候选说明、动画不流畅；侧边聊天明确为右侧另一段可输入对话，主对话留在原位。要求关闭8766、用8765启动、删除旧实现；先复用原版 JS，再考虑按模块用 TS 实现。[接入需求](codex://threads/01a175e2-3bb0-7552-a6ef-4f1ae0e8dd2f) |
+| 2026-10-26 模块迁移 | 确认原版界面已基本跑通，开始逐模块迁移到 React + TypeScript；先修复截图中的 `Thread project membership is not supported by this host`。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 
 “减少切换、集中处理澄清与验收”是 Jarvis 根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多 worker、生产者消费者队列和集中 dashboard 保留为后续构想，部署人数与机器范围尚未确定。
 
@@ -54,9 +58,11 @@ sources:
 
 新增 TypeScript 宿主在 `src/native/`：浏览器适配原版 Electron bridge，WebSocket 转发真实 Codex RPC、事件和审批/提问回传；复用既有连接、权限依赖和官方 App Tools。配置与鉴权响应过滤凭据，私有工具 socket 留在服务端；连接中断后提示核对结果，写请求不自动重发。网页只管理自己的连接，daemon 与桌面 App 生命周期保持独立。
 
+首个迁出模块为 `src/native/thread-projects.ts` 的项目归属服务。原版 React 在提交首条项目消息前调用宿主服务保存归属，缺失该服务会在会话已创建后中断发送。现已接入带类型的原版 RPC 接口，复用既有状态文件保存归属和无项目目录提示，持久化成功后通知已打开的页面。此模块属于 TypeScript 宿主逻辑，React 界面组件继续复用原版。源码提交 `bc693b4f` 经 `b642a74f` 普通合入本地 `main`，未推送。
+
 旧手写界面及其专用后端、构建与测试共222个文件已从当前源码移除，忽略目录中的旧前端构建产物也已清理。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。源码 `ebff1f92`、固定工具 socket 修复 `5993edca` 已普通合入本地 `main` 的 `c6ba5986`，未推送。
 
-正式8765已切换为 TypeScript 网页进程 PID913142；旧网页 PID861367、8766演示 PID893660和旧Markdown夹具 PID873847已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
+正式8765已更新为包含项目归属修复的 TypeScript 网页进程 PID933036，替换上一版 PID913142；旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
 
 已验证的真实场景：
 
@@ -65,11 +71,14 @@ sources:
 - 402px Chromium 内容宽度等于视口宽度，未捕获页面异常为空。
 - 正式8765重新通过历史打开、刷新与中文草稿验收；HTTP与Tailscale HTTPS均返回固定界面版本与正常后端连接，8766已无监听。截图与实际字体检查已查看，原版字体样式生效。
 - 22项自动检查覆盖静态资源、路由、Host/Origin端口、凭据隔离、预热、事件、审批回传、回执丢失不重发、空预热清理与草稿，并回归官方工具适配器；严格类型检查和构建通过。
+- 本批共26项自动检查通过，新增项目首条消息、并发归属写入、无项目目录清理和持久化失败恢复。正式8765项目对话 `01a176c4-ad91-78a0-aeaf-9285d6e02059` 的归属已保存，首条消息仅发送一次，模型回复 `PROJECT_CHAT_OK`；刷新后问答恢复，页面未捕获异常。HTTP与Tailscale HTTPS状态正常，8766保持关闭。
 - 前批提交 `2caab24e` 已验证原版主页、`/` 与 `$` 候选说明、键盘插入技能 mention，以及 Markdown 和 TypeScript 高亮。
 
 桌面外部服务、原有远端插件和遥测仍有告警。上述结果覆盖已列场景；运行中控制、完整附件、可输入右侧对话和真实手机尚待验收。
 
 前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；正式入口复验另存 `tmp/native-formal-current.json` 与同前缀截图。交互及渲染机制另见[Codex 对话体验拆解](../research/agents-workbench/2026-10-23-codex-chat.md)。
+
+项目归属的静态依据为原版主进程两个模块的 REA Evidence `ev_0f8819fa792423e9e1f2ace3d10d4a16514d20b1635e2072a6fb58d3c1e07985`，confidence为derived，覆盖范围与限制见 PARITY。正式入口的操作结果、截图和压缩证据保存在主工作区的忽略目录 `tmp/agents-project-chat/`。
 
 ## 继续开发与验收
 
@@ -83,7 +92,7 @@ sources:
 
 Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未通过。Git 写入、分支与工作树管理、自动化、远程及多宿主管理为本阶段非目标。每次压缩恢复后重读 PARITY 中的目标、技术栈和真实验收状态。
 
-逐模块替换先维护 TypeScript 宿主，再核实项目/侧栏、输入候选、对话渲染、右侧会话的稳定边界。每个自有 UI 模块使用 React + TypeScript，与原版按同场景验收后接管。
+逐模块替换已经从项目归属宿主服务开始；后续核实项目/侧栏、输入候选、对话渲染、右侧会话的稳定边界。每个自有 UI 模块使用 React + TypeScript，与原版按同场景验收后接管。
 
 ## 访问与数据
 
