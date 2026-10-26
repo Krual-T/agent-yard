@@ -201,16 +201,67 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 原件及元数据位于正式项目的 `.local/configuration-snapshot/`；隔离验证、截图和抓取脚本保存在主工作区忽略目录 `tmp/agents-local-config/`，隔离通过记录为 `verified.json` 与 `verified.png`，正式计时为 `formal-{http,https}.json` 及同名截图，历史复验为 `formal-history.json` 与截图。
 
+## 2026-10-26 会话锁机制调查
+
+本人先放下启动提速，要求分析原生会话锁，以及此前网页为何能在App运行时继续对话。本轮核对固定版本 `26.1013.40934`、旧网页提交、当前宿主和实际锁持有者，运行探查均为只读。
+
+### 原生的两层归属
+
+| 层次 | 管理对象 | 机制与效果 |
+| --- | --- | --- |
+| 后端写入锁 | 同一个 `CODEX_HOME` 中的一条会话 | `thread-writer-locks/<threadId>.lock` 上的系统排他锁，保证一个后端运行实例负责持久化。另一进程恢复同一会话会遇到 `already has an active writer`。本机 `lslocks` 实际显示为 `FLOCK WRITE` |
+| App界面归属 | 一个host中同一会话的窗口控制状态 | owner维护会话状态；follower通过客户端协调服务向owner提交操作，并接收会话快照、增量、队列及归属变化 |
+
+写入锁随会话运行实例及其文件工作保留。完成回答、停止当前turn与卸载会话是不同操作，空闲对话仍可能持锁。上游[写锁实现](https://github.com/openai/codex/blob/main/codex-rs/rollout/src/writer_lock.rs)用文件句柄维持排他所有权，并在guard释放时清理锁文件；本机观察另列于下文。
+
+共享同一daemon的客户端可以重新接入已有运行实例。上游 `ThreadRequestProcessor::resume_running_thread` 先查已加载会话，再向已有listener提交恢复回执，见[恢复实现](https://github.com/openai/codex/blob/main/codex-rs/app-server/src/request_processors/thread_processor.rs)。这是单个后端运行实例服务多个客户端的路径。公开main源码在本轮用于机制参照，本机版本由实际握手及只读状态确认。
+
+原版 `app-initial-a68277f60b93.js` 的 `qin` 处理恢复和owner角色，`Uin` 识别写入冲突；`M7t` 处理follower命令，`sendThreadFollowerRequest` 向指定owner转发，`assertThreadFollowerOwner` 核实接收端角色。`O9t` 维护空闲取消订阅：有活动视图、follower或需继续运行的状态时保留会话，空闲阈值为3小时，随后调用 `thread/unsubscribe`。服务端另有取消订阅后的卸载策略；当前[官方协议文档](https://learn.chatgpt.com/docs/app-server)描述最后订阅退出且无活动30分钟后卸载。具体何时释放应以当前后端的关闭通知和系统锁状态核对。
+
+### 旧网页怎样继续桌面对话
+
+提交 `0ae781f2` 引入 `lib/desktop-threads.mjs`，最终旧实现保留于 `d6699e8d`。它连接现有 `~/.codex/ipc/ipc.sock`，先用 `thread-owner-discovery` 查持有者，再通过 `thread-follower-start-turn`、`thread-follower-steer-turn`、`thread-follower-interrupt-turn` 让原App执行操作。旧实现保留已有写锁，通过持有者发送消息；读取外部对话时还校正共享daemon未加载该会话所产生的状态差异。
+
+本轮对原版 `.vite/build/src-DsLVGakC.js` 的检查确认，这些命令仍是原生 `clientCoordination` 的协议。`setThreadOwnership` 保存本客户端拥有的 `hostId:conversationId`，`findThreadOwner` 发起发现，`requestThreadFollower` 转发请求；配套的stream广播传播快照和增量。旧实现覆盖其中一部分，后续还修过Steer缺少 `restoreMessage.cwd` 的参数问题，恢复时需沿用最终版本及固定版本契约。
+
+### 当前Web宿主的缺口
+
+原版界面接入提交 `ebff1f92` 移除了旧专用后端及 `DesktopThreads`。当前 `lib/codex.mjs` 以独立客户端身份连接共享daemon，`src/native/server.ts` 为每个浏览器连接创建独立 `CodexConnection`，直接转发恢复、发送、引导与中断。`src/native/browser-host.ts` 的 `AppHost.services` 已有App信息、HTTP、项目归属等服务，尚缺 `clientCoordination`。
+
+原版 `nnr` 通过这个服务登记owner、广播状态；`Jtr` 注册follower请求传输，服务缺失时请求返回 `client-coordination-service-unavailable`。当前Web宿主尚未接入这条跨窗口协作路径。另一个明确缺口是 `src/native/protocol.ts` 的RPC集合没有 `thread/unsubscribe`：原版空闲释放订阅的请求会被 `server.ts` 拒绝，网页连接关闭则仍会关闭自己的daemon连接。
+
+因此需要分别处理两个场景：共享daemon内的同一会话可以使用既有运行实例；独立进程持有的会话需要向原owner转发。多个界面各自维护owner状态、队列和待处理请求时，跨端一致性仍需真实验证。现有历史打开和独立发送验收尚未覆盖该场景。
+
+### 本机只读证据
+
+2026-10-26，本轮从当前宿主读取，未执行恢复、发送、中断、取消订阅或锁操作：
+
+| 对话 | 系统锁持有者 | 共享daemon读取 | 本地App IPC发现 |
+| --- | --- | --- | --- |
+| 当前对话 `01a176b6-5d61-7612-8a4b-ebc06b0504ca` | managed daemon PID847336 | `active`，在loaded列表中 | 本地IPC未发现owner |
+| 旧工作台进度对话 `01a175a5-e4af-7961-8466-cb0c0705c7ce` | 独立stdio app-server PID867428 | `notLoaded` | 发现原owner，模型设置读取成功，最近turn已中断、对话空闲 |
+
+共享daemon握手为 `codex-tui/0.163.0`。以上两个真实拓扑说明，`notLoaded` 描述被查询后端的加载状态，判断占用需结合原执行端及系统锁；本地IPC没有发现owner也应保留其发现范围。历史释放操作之后，该旧对话已有新的后端进程持锁，本轮仅记录当前现场。
+
+REA Evidence 为 `ev_250b9921e0027818bef8d998708d5acb84f343f73f53fbbbb600f500b9708e7a`，原件在主工作区忽略目录 `tmp/agents-session-lock/native-ipc-evidence.json`。本次仅选原包的 `src-DsLVGakC.js`，解析1个JS文件、415,771个AST节点、0解析失败，confidence为derived，图与语义覆盖为partial；其余16,353个库存文件及动态注册关系未纳入语义确认。上述原版函数同时做了定点代码检查；真实锁与IPC状态来自单独的只读运行探查。
+
+### 下一模块建议
+
+优先接管 `AppHost.services.clientCoordination`，在TypeScript宿主中复用原生IPC的owner发现、请求转发和stream广播，并接通 `thread/unsubscribe`。由原版界面继续维护owner/follower状态，补齐浏览器与App双向请求及状态同步；保留后端单个写入者。旧 `DesktopThreads` 可复用传输和错误回执处理，当前原版服务契约还需要覆盖反向调用及广播。
+
+实现后用可丢弃会话验收App与两个网页共同打开：新消息仅启动一次、活动回合引导与中断匹配、队列和审批同步，以及owner退出后的恢复。回执丢失继续沿用待核对且不重发的规则。本轮完成机制分析，正式8765运行代码及服务保持原样。
+
 ## 接下来的顺序
 
 | 顺序 | 对原始目标的影响 | 下一阶段验收 |
 | --- | --- | --- |
-| 1 | 首屏执行与React挂载仍超过2秒目标 | 依据调用记录减少首屏模块，继续验收真实配置、中文输入与历史恢复 |
+| 1 | App与网页的会话控制归属尚未完整接通 | 先按本轮会话锁调查接管客户端协调，验收同会话多端发送、状态同步及释放 |
 | 2 | 完整消息控制尚未走完原版真实流程 | 运行中引导、排队、停止、两种继续、编辑、长历史；审批和提问用完整界面验收 |
 | 3 | 图片与动态状态直接影响对话阅读 | 本机图片读入、图片消息、目标计时、运行圈、字体及动画；完成完整附件选择与恢复 |
 | 4 | 右侧可输入对话尚未验收 | 主对话不移动，右侧创建/打开、独立输入、执行、关闭及刷新 |
 | 5 | 手机真实体验仍有缺口 | 两台 iPhone 的主屏幕、安全区、中文键盘、后台恢复和阅读位置 |
 | 6 | 部分桌面宿主接口未接入 | 按上述可达场景补齐文件/终端、项目操作与设置；非目标继续后置 |
+| 7 | 首屏执行与React挂载仍超过2秒目标，本人暂缓 | 恢复提速时依据调用记录减少首屏模块，继续验收真实配置、中文输入与历史恢复 |
 
 先保持原版界面可运行，在稳定的宿主接口或独立页面边界上逐块替换。这是[渐进式迁移](https://martinfowler.com/bliki/StranglerFigApplication.html)的应用：每次接管一个职责完整的模块，并通过原版场景核验。首个宿主单元已接管项目归属；后续根据真实差距选择项目/侧栏、输入与候选、对话渲染或右侧会话等模块。打包文件缺少原始组件接口，具体替换边界需逐项核实；界面模块使用 React + TypeScript，与原版同场景验收后再接管入口。
 
