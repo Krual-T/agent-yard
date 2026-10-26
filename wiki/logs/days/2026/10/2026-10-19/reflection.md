@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 2026-10-19 本人复盘补充
-description: 保存复盘体验反馈入口及本人对工作树统一流程的确认，保留19日未收尾状态
+description: 保存本人对工作树与周报理解的确认，接续资料归档话题，保留19日未收尾状态
 tags: [daily-review, personal-reflection]
 status: draft
 generated:
@@ -17,6 +17,12 @@ sources:
     resource: s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-19-dialogue-0012.md
   - id: weekly-learning
     resource: ../../../../../projects/darpa/learning-and-reflection.md
+  - id: weekly-report-reader
+    resource: s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md
+  - id: storage-scope-corrections
+    resource: s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-19-dialogue-0007.md
+  - id: storage-access-corrections
+    resource: s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-19-dialogue-0008.md
 ---
 
 # 2026-10-19 本人复盘补充
@@ -36,3 +42,15 @@ sources:
 Jarvis本轮的理解：统一办法减少了每次选择开发方式的分支，合入和清理则给并行任务补上固定的收尾；工作树提供隔离便利，任务增加后也需要管理整合与回收。
 
 2026-10-26，本人回复“是的”，确认上述对统一流程及并发任务收尾的理解。此确认限于本话题，不表示已验证效率收益，也不表示19日整日复盘已收尾。[当前会话](conversation://codex/01a173ad-d074-7072-8f10-29e713d7d7b3)
+
+## 接续话题：周报开始收到读者反馈
+
+19日16:40，揭熔阳说周报滚动五次滚轮才看到底；本人回复“周报迎来了第一个观众”。助手将其与18日补齐PR外工作、按项目分组，以及21日要求简洁和加粗重点的经历连接起来，提出本人对周报的要求逐渐补上了读者能否快速理解重要变化这一尺度。[19日私聊](s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)、[18日周报要求](../2026-10-18/facts.md)、[本轮回看](conversation://codex/01a173ad-d074-7072-8f10-29e713d7d7b3)
+
+2026-10-26，本人回复“没问题”，认可上轮对周报要求的理解。本轮没有补充19日当时的感受，也未提出修改周报流程的新要求。[当前会话](conversation://codex/01a173ad-d074-7072-8f10-29e713d7d7b3)
+
+## 接续话题：资料的最终去向
+
+助手恢复19日的几次明确纠正：正式知识和复盘内容归Wiki，证据与业务数据进入对象存储；日常直接读取RustFS，取消常驻本地缓存；本人还再次提醒review工作成果应进入Wiki。研究正文的早期纳入对象存储设想已由当日后续说明修正，具体规则统一见[数据放置策略](../../../../../decisions/lifekernel-data-placement.md)。[范围纠正](s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-19-dialogue-0007.md)、[直读与成果归Wiki](s3://lifekernel/data/daily_log/2026/10/19/runs/20261019T233200%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-19-dialogue-0008.md)
+
+Jarvis本轮的理解：这与统一工作树并明确合入、清理的选择相连，都是在明确一项工作结束后，成果保存在何处、临时材料怎样退出、以后从哪里恢复。此连接属于助手回看判断，尚待本人反馈；19日继续保持未收尾。
