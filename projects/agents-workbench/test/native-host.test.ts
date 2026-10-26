@@ -217,29 +217,60 @@ async function projectRequest(client: Awaited<ReturnType<Awaited<ReturnType<type
   return client.until(message => message.type === 'fetch-response' && message.requestId === id);
 }
 
-test('the terminal RPC owns a real shell per WebSocket and reaps it on page disconnect', async t => {
+test('terminal handles use the page daemon connection and are killed before that connection closes', async t => {
   const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  let owner: WebSocket | undefined;
+  let processHandle = '';
+  h.fake.handlers.set('model/list', (_params: unknown, context: { socket: WebSocket }) => {
+    owner = context.socket; return { data: [], nextCursor: null };
+  });
+  await a.rpc(991, 'model/list');
+  h.fake.handlers.set('process/spawn', (params: { processHandle: string; cwd: string; tty?: boolean; command: string[] }, context: { socket: WebSocket; send(value: unknown): void }) => {
+    assert.equal(context.socket, owner, 'terminal must share the page/host connection used for MCP');
+    if (!params.tty) {
+      assert.equal(params.cwd, '/');
+      assert.deepEqual(params.command, ['/bin/kill', '-HUP', '--', '1234']);
+      for (const handle of [params.processHandle, processHandle]) context.send({ method: 'process/exited', params: {
+        processHandle: handle, exitCode: handle === processHandle ? 1 : 0, stdout: '', stderr: '', stdoutCapReached: false, stderrCapReached: false,
+      } });
+      return {};
+    }
+    assert.equal(params.cwd, h.root);
+    processHandle = params.processHandle;
+    context.send({ method: 'process/outputDelta', params: { processHandle, stream: 'stdout', capReached: false,
+      deltaBase64: Buffer.from('\x1e' + processHandle + '\x1f/bin/bash\x1f1234\x1f').toString('base64') } });
+    return {};
+  });
+  h.fake.handlers.set('process/writeStdin', (params: { processHandle: string; deltaBase64: string }, context: { socket: WebSocket; send(value: unknown): void }) => {
+    assert.equal(context.socket, owner);
+    assert.equal(params.processHandle, processHandle);
+    context.send({ method: 'process/outputDelta', params: { ...params, stream: 'stdout', capReached: false } });
+    return {};
+  });
+  h.fake.handlers.set('process/kill', (params: { processHandle: string }, context: { socket: WebSocket; send(value: unknown): void }) => {
+    assert.equal(context.socket, owner);
+    assert.equal(context.socket.readyState, WebSocket.OPEN);
+    assert.equal(params.processHandle, processHandle);
+    context.send({ method: 'process/exited', params: { processHandle, exitCode: 137, stdout: '', stderr: '', stdoutCapReached: false, stderrCapReached: false } });
+    return {};
+  });
   async function terminal(client: typeof a, requestId: string, operation: string, args: unknown[]) {
     client.send({ type: 'fetch', requestId, url: 'vscode://codex/terminal', body: JSON.stringify({ operation, args }) });
     return client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
   }
   assert.equal((await terminal(a, 'terminal-open', 'create', [{ sessionId: 'owned-shell', cwd: h.root }])).responseType, 'success');
   assert.equal((await a.until(message => message.event?.type === 'attached')).event.cwd, h.root);
-  await terminal(a, 'terminal-input', 'write', ['owned-shell', `printf '__SERVER_PID__=%s\\n' "$$"\r`]);
-  const event = await a.until(message => message.event?.type === 'data' && /__SERVER_PID__=\d+/.test(message.event.data));
-  const pid = Number(/__SERVER_PID__=(\d+)/.exec(event.event.data)![1]);
+  await terminal(a, 'terminal-input', 'write', ['owned-shell', 'official stdin 中文\x03']);
+  await a.until(message => message.event?.type === 'data' && message.event.data === 'official stdin 中文\x03');
   const wrongPage = await terminal(b, 'terminal-wrong-page', 'write', ['owned-shell', 'exit\r']);
   assert.equal(wrongPage.responseType, 'error');
   assert.match(wrongPage.error, /已关闭/);
+  const ownerClosed = once(owner!, 'close');
   a.socket.close();
-  await once(a.socket, 'close');
-  let running = true;
-  for (let n = 0; n < 100 && running; n++) {
-    try { running = !(await readFile(`/proc/${pid}/stat`, 'utf8')).includes(') Z '); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') running = false; else throw error; }
-    if (running) await new Promise(resolve => setTimeout(resolve, 20));
-  }
-  assert.equal(running, false, 'page disconnect must stop its shell');
+  await ownerClosed;
+  assert.equal(h.fake.calls('process/spawn').length, 2);
+  assert.equal(h.fake.calls('process/kill').length, 0, 'HUP and confirmed shell exit complete before disconnect');
+  assert.equal(h.fake.calls('initialize').length, 2, 'control plus one page/host connection');
 });
 
 test('protocol readiness and unrelated reads do not wait for the model catalog', async t => {
