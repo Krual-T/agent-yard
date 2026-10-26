@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 开始逐模块迁移React与TypeScript；项目内首条消息故障已修复并在8765验收，侧聊、图片及手机真机继续推进
+description: 逐模块迁移React与TypeScript；项目首条消息已修复，进入缓慢已定位到配置重试、脚本初始化与资源分发，性能优化待实施
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -81,6 +81,8 @@ sources:
 项目归属的静态依据为原版主进程两个模块的 REA Evidence `ev_0f8819fa792423e9e1f2ace3d10d4a16514d20b1635e2072a6fb58d3c1e07985`，confidence为derived，覆盖范围与限制见 PARITY。正式入口的操作结果、截图和压缩证据保存在主工作区的忽略目录 `tmp/agents-project-chat/`。
 
 ## 继续开发与验收
+
+2026-10-26，本人继续追问进入工作台耗时过长的原因。已在正式8765的独立测试浏览器完成冷启动、刷新、HTTP/Tailscale及配置重试对照，定位到启动配置失败的2.5秒重试等待、原版脚本初始化，以及静态资源未压缩且禁止缓存。详细时间、测量边界与优化顺序统一保存在 [PARITY启动耗时诊断](../../projects/agents-workbench/PARITY.md#2026-10-26-启动耗时诊断)。当前仅完成诊断，性能修改尚未部署，手机真机耗时仍待测量。
 
 | 顺序 | 真实使用场景 |
 | --- | --- |
