@@ -8,6 +8,8 @@ import { rendererAssets as assets } from './renderer-assets.ts';
 import { mountBrowserPet } from './browser-pet.ts';
 import type { PetRenderer } from './browser-pet.ts';
 import type { HostMessage } from './protocol.ts';
+import { installChromeWebviews } from '../browser-reuse/webview.tsx';
+import type { BrowserRenderer } from '../browser-reuse/webview.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -51,6 +53,7 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
 runtime.gzt();
 const react = runtime.hMt();
 application.Ag();
+installChromeWebviews(runtime.gzt(), react, application as RendererApplication & BrowserRenderer);
 runtime.yPt();
 runtime.vMt();
 const container = document.getElementById('root');

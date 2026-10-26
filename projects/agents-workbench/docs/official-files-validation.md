@@ -68,7 +68,9 @@ flock /tmp/agents-workbench-heavy.lock env \
 
 首次门禁：`npm run typecheck`、`npm run build` 通过，文件与宿主专项 39/39。完整 `npm test` 为 93/94，唯一失败是已有终端退出检查读取 `/proc/<pid>/stat` 时遇到 ESRCH；文件用例全部通过。用户已确认 TypeScript 前置修复该竞态且全套 103/103，不为此重复运行旧完整套件。
 
-本任务实现提交 `1b846839` 后，通过普通 merge 同步 `cf29f96f` 和 `e8513b73`，最终合并提交为 `0a715bb1`。保留 main 的 `fileAttachments`、公开 `BrowserFiles.importFiles`、原版临时侧聊及终端 daemon 接线。合并后严格 `allowJs:false` 的 `npm run typecheck`、39/39 文件与宿主测试、`npm run build` 均通过，记录见归档 `merged-validation.log`。浏览器 bridge 与剪贴板四项回归另通过，见 `merged-ui-validation.log`；补充所有未实现 worker 的统一失败返回后，仅运行新增回归（1/1）及最终 typecheck/build，均通过，见 `worker-final-validation.log`。
+本任务实现提交 `1b846839` 后，通过普通 merge 同步 `cf29f96f` 和 `e8513b73`，该阶段合并提交为 `0a715bb1`。保留 main 的 `fileAttachments`、公开 `BrowserFiles.importFiles`、原版临时侧聊及终端 daemon 接线。合并后严格 `allowJs:false` 的 `npm run typecheck`、39/39 文件与宿主测试、`npm run build` 均通过，记录见归档 `merged-validation.log`。浏览器 bridge 与剪贴板四项回归另通过，见 `merged-ui-validation.log`；补充所有未实现 worker 的统一失败返回后，仅运行新增回归（1/1）及 typecheck/build，均通过，见 `worker-final-validation.log`。
+
+文件交付提交 `413f01fd` 后，再普通同步 Chrome 的 `main=905e7f26`。保留 `BrowserChrome`、`browserHost` 服务和全部 worker 映射；唯一代码冲突在服务关闭段，按浏览器清理、终端释放、文件连接关闭、页面 daemon 连接关闭的顺序合并。此阶段 typecheck、构建通过，浏览器/Chrome 七项及文件/worker/终端生命周期六项测试通过，见 `chrome-merge-validation.log`；三台真实文件专项未重复运行。
 
 网页证据分两段保留：前期正常文本/图片预览使用 `0-text.png`、`0-image.png`，同时完成本机下载字节及失败保存响应检查；合并后的 `--errors-and-uploads` 专项覆盖 worker 往返、删除后失败界面和三台附件字节，不重复正常预览。
 

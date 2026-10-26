@@ -32,8 +32,11 @@ import { createPetAssets } from './pet-assets.ts';
 import { withVisualFeedback, webManifest } from './visual-feedback.ts';
 import { TerminalHost } from './terminal.ts';
 import type { TerminalOperation } from './terminal-protocol.ts';
+import { ChromePanelHost, chromeConnectionFromEnv } from '../browser-reuse/panel-host.ts';
+import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
+import type { ChromeRequest } from '../browser-reuse/protocol.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -57,6 +60,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
   const renderer = options.renderer || rendererRoot;
   const publicOrigin = options.publicOrigin ?? process.env.AGENTS_PUBLIC_ORIGIN ?? '';
+  const chromeConnection = options.chromeConnection ?? chromeConnectionFromEnv();
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT');
   if (publicOrigin) {
     const url = new URL(publicOrigin);
@@ -110,6 +114,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   }]));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
   const terminals = new Map<WebSocket, TerminalHost>();
+  const browsers = new Map<WebSocket, ChromePanelHost>();
   const queuedSendLocks = createQueuedSendLocks();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
@@ -276,6 +281,9 @@ export async function createNativeWorkbench(options: Options = {}) {
   webSockets.on('connection', client => {
     const connections = new Map<string, CodexConnection>();
     clients.set(client, connections);
+    const address = server.address() as import('node:net').AddressInfo;
+    const browser = new ChromePanelHost(chromeConnection, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
+    browsers.set(client, browser);
     const terminal = new TerminalHost({ workspace, connectionFor: hostId => connectedFor(client, connections, hostId),
       send: event => send(client, { type: 'terminal-event', event }) });
     terminals.set(client, terminal);
@@ -290,6 +298,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     });
     client.on('close', () => {
       clients.delete(client);
+      void browser.close().finally(() => browsers.delete(client));
       // Hang up page-owned shells before closing their daemon connection, so
       // an interactive shell can notify its background jobs before exiting.
       void terminal.dispose().catch(() => {}).finally(() => {
@@ -397,6 +406,12 @@ export async function createNativeWorkbench(options: Options = {}) {
       if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
       if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
       if (method === 'config/read') result = publicConfig(result);
+      // The renderer's browser.in-app capability reads experimentalFeature/list.
+      // Only advertise this Web host's manual Chrome transport when configured.
+      if (method === 'experimentalFeature/list' && chromeConnection) {
+        const features = Array.isArray(record(result).data) ? record(result).data as ObjectValue[] : [];
+        result = { ...record(result), data: features.map(feature => feature.name === 'in_app_browser' ? { ...feature, enabled: true } : feature) };
+      }
       if (method === 'getAuthStatus') result = { ...record(result), authToken: null };
       send(client, { type: 'mcp-response', hostId, message: { id, result } });
       return;
@@ -428,6 +443,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     validHost(hostId);
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     switch (endpoint) {
+      case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
       case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };
       case 'set-remote-connection-auto-connect': {
         if (!sshHosts.has(hostId) || typeof params.autoConnect !== 'boolean') throw new Error('需要 SSH 主机和连接状态');
@@ -516,8 +532,9 @@ export async function createNativeWorkbench(options: Options = {}) {
     async close() {
       clearInterval(reconnectControl);
       files.close();
-      for (const connection of fileConnections.values()) connection.close();
+      await Promise.all([...browsers.values()].map(browser => browser.close()));
       await Promise.all([...terminals.values()].map(terminal => terminal.dispose()));
+      for (const connection of fileConnections.values()) connection.close();
       for (const controller of httpRequests) controller.abort();
       for (const [client, connections] of clients) { client.terminate(); for (const connection of connections.values()) connection.close(); }
       control.close(); webSockets.close();
