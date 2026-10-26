@@ -1,6 +1,10 @@
 # Codex App 对齐
 
-产品负责人：Jarvis。2026-10-23，汤少坤明确：基础对话已完成，首要目标改为持续对齐 Codex App 的页面、功能和操作体验；UI 直接参考 Codex App。此前任务分发 dashboard 的构想暂不优先实施。
+产品负责人：Jarvis。2026-10-23，汤少坤明确：基础对话已完成，首要目标改为持续对齐 Codex App 的页面、功能和操作体验；UI 直接复刻 Codex App。此前任务分发 dashboard 的构想暂不优先实施。
+
+目标来源：2026-10-22的[最初需求](codex://threads/01a16172-42b5-7640-b643-e34ac114ad54)包括查看Agent工作、生产者消费者任务分发、协助理清与分配需求三个界面；随后本人明确先复刻基本对话体验，再考虑dashboard。[持续开发对话](codex://threads/01a16952-044b-7ca2-b29e-f5858a9dfde0)进一步确定按Codex App页面、功能和操作复刻，2026-10-26的[本次续作](codex://threads/01a175a5-e4af-7961-8466-cb0c0705c7ce)再次确认以本文件的主要任务为主线。需求演变与原始来源见[项目记忆](../../wiki/projects/agent-task-workbench.md)。
+
+“集中管理与验收、减少切换负担”是Jarvis从使用回顾归纳的产品判断；本人明确的阶段范围和验收以[本阶段范围](#本阶段范围)、[当前顺序](#当前顺序)和[手机基准](#手机验收基准)为准。
 
 ## 本阶段范围
 
@@ -42,6 +46,8 @@
 既有 390×844、320×380 等 Chromium 检查保留为布局验证记录；iPhone 17、iPhone 15 的 iOS 27 主屏幕模式及真实软键盘仍待真机验收，完成后按实际结果更新。
 
 ## 当前运行状态
+
+2026-10-26，第八十三批将队列行、编辑状态、审批和结构化提问迁入React + TypeScript，复用原有协议与动作控制器；修复连续键盘排序失焦，以及回答结果未知时跨会话返回丢失答案和提交锁的问题。代码`4823d2cf`普通合入本地main的`a46015b5`，严格类型检查、生产构建与最终1,701项全量检查通过。桌面及iPhone17/15参考布局覆盖排序、取回/撤销/刷新、中文回答、权限范围、失败重试及未知回执恢复；手机操作44px，页面error与warn为空。原正式网页已退出，本次用原数据目录恢复为PID861367，两入口18个响应通过，12个静态响应与main逐字节相同，Codex连接、8模型和项目/历史读取正常；daemon与桌面App保持。下一步处理专用viewer与协议控制器，详见[队列、审批与提问](#队列审批与提问)。
 
 2026-10-26，第八十二批将长用户消息的折叠、测量、展开和打印状态及行内编辑表单迁入React + TypeScript，修复刷新恢复编辑时自动滚到底部、编辑框离开视口的问题。代码`52904b3a`普通合入main的`15c96ad2`并静态上线。全量1,696项检查、严格类型检查与构建通过，24条浏览器观察覆盖桌面、iPhone17/15参考布局及短内容区；中文草稿、焦点与选区、刷新恢复、失败重试和长文展开通过。HTTP/HTTPS共16响应通过，14个静态响应逐字节等于main，连接及8模型正常，正式四进程生命周期保持。下一步迁移队列、审批和提问，范围与证据见[长消息与行内编辑](#长消息与行内编辑)。
 
@@ -177,11 +183,11 @@
 
 ## 当前差距
 
-截至2026-10-26，第八十二批按下列实际边界推进；已有接口或参考尺寸检查通过的范围，在对应记录中保留验证条件。
+截至2026-10-26，第八十三批按下列实际边界推进；已有接口或参考尺寸检查通过的范围，在对应记录中保留验证条件。
 
 | 优先顺序 | 当前差距 | 当前依据与已交付范围 | 下一步 |
 | --- | --- | --- | --- |
-| 1 | 主要对话界面尚未全部使用React + TypeScript | [React迁移](#react与typescript迁移)已覆盖界面、主输入框、每轮布局、消息结构与操作、长消息测量和行内编辑表单；Markdown/代码viewer、队列、审批与提问卡片仍有旧JS渲染 | 继续迁移队列、审批与提问，再逐步处理专用viewer和协议控制器，保留现有输入和阅读状态 |
+| 1 | 前端尚未全部使用React + TypeScript | [React迁移](#react与typescript迁移)已覆盖界面、主输入框、每轮布局、消息结构与操作、长消息测量、行内编辑、队列和审批/提问；Markdown/代码等专用viewer及协议控制器仍有旧JS | 继续迁移专用viewer和协议控制器，保持输入、展开选择与阅读位置 |
 | 2 | iPhone真机键盘、安全区、主屏幕白带及后台恢复仍未完成复验 | [手机基准](#手机验收基准)明确iPhone17/15、iOS27、主屏幕模式；当前浏览器证据为Chromium参考布局及受控视口 | 有真机反馈或可用真机连接时验证实际键盘、锁屏和前后台恢复，按复现修复；同时推进可独立完成的界面迁移 |
 | 3 | 原版对话的特殊活动、富卡与部分消息装饰仍不完整 | 普通[对话分组](#对话分组与回答渲染)、[MCP结果](#mcp工具结果)、[用户富文本](#用户消息富文本)已有逐项原版静态证据及Web验收；完整原版App的运行和像素对照未完成 | 在主要消息界面迁移后，沿普通对话实际可达路径逐项补齐；保留Aeon等专用入口的适用条件 |
 | 4 | 子Agent仍只读，标签拖动及完整计划/目标路由恢复有差距 | [Agent共享标签](#agent共享标签与恢复)已提供切换、阅读保持及刷新恢复；[普通计划](#普通计划与侧栏全文)已可打开完整正文 | 迁移主要对话后，再接原版允许的Agent交互与统一页面恢复 |
@@ -228,6 +234,18 @@ Git、自动化和远程能力继续按本阶段非目标处理。cwd已解决�
 流式追加时位于底部的页面正常跟随，用户展开选择和代码横纵80/151px保持；随后手动向上阅读，整轮完成前后外层2278px、代码横纵80/151px及code top509.03125px保持。初次操作栏选择器读到了已隐藏的commentary，记录中已标明对象；完成后使用最终回答自己的直接操作栏核对为可见，停止按钮隐藏。整轮完成前的门禁由既有渲染回归覆盖。[最终手机截图](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round82-user-editor-react-yKmUqq/iphone17-edit.png)及iPhone15截图已查看，[页面error与warn日志](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round82-user-editor-react-yKmUqq/browser-console.json)为空。Safari真机、iOS27主屏幕、实际键盘及安全区仍待复验。
 
 [隔离RPC审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round82-user-editor-react-yKmUqq/native-call-audit.json)仅有1次回退和2次编辑启动：首次明确拒绝，手动重试接受，正文与clientUserMessageId相同；无真实模型调用或用户会话变更。代码`52904b3a`普通合入本地main的`15c96ad2`，预先放置新chunk再在正式目录构建激活。[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round82-user-editor-react-yKmUqq/service-verification.json)中HTTP/HTTPS共16响应通过，14个静态响应逐字节等于main，MIME与no-store正确，连接及8模型正常。正式Node PID796889、daemon PID109775、桌面PID2998与工具宿主PID410286启动时间保持，后端仍为`735be13c`，无需重启。隔离服务、数据与验收页已回收；任务工作树仍被daemon及工具宿主使用，继续保留，未推送。
+
+### 队列、审批与提问
+
+2026-10-26，第八十三批以`src/Queue.tsx`管理队列行及操作，`src/Requests.tsx`管理命令、文件、额外权限审批和结构化提问，队列外框、编辑状态及排序播报接入有类型的React控件。已有JavaScript控制器继续处理原生队列、排序、取回编辑、撤销和回答协议；本批迁移已有能力，原版依据沿用[队列拖动排序](#队列拖动排序)、[队列主输入框编辑](#队列主输入框编辑)及[权限选择与额外授权](#权限选择与额外授权)等既有REA记录，未新增原版行为假设。
+
+队列使用稳定消息标识保留行和排序把手，读回后恢复同一把手焦点，后续用户点击或另行聚焦会取消恢复；卸载时清理指针与键盘绑定。提问采用受控答案和中文composition边界，无关请求更新保留焦点与选区。实际浏览器发现回答结果未知后切换对话会丢失答案和提交锁，现按会话及请求保存页面内状态，只在同步快照确认请求消失后清理；加载中的空视图不会清理。迟到回执只更新原请求，明确拒绝保留答案可重试。状态归属参考[React组件卸载后的状态保留](https://react.dev/learn/preserving-and-resetting-state#preserving-state-for-removed-components)。提问草稿与回执的跨页面刷新持久化未在本批验证。
+
+[最终全量1,701项检查](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round83-queue-requests-react-bQK1zo/tests-after-navigation-fix.log)、严格类型检查及构建通过，队列和请求回归改用真实React组件与jsdom事件。新增跨会话回归先复现答案丢失，再验证修复、迟到回执隔离和已解决请求的清理。[浏览器记录](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round83-queue-requests-react-bQK1zo/browser-verification-resumed.json)保留10条场景观察及修复前后结论，覆盖桌面1280×800、iPhone17参考402×874、iPhone15参考393×659、连续键盘排序、取回/撤销/刷新、独立中文主草稿、回答选区、新审批到达、失败重试及未知回执跨会话恢复。两款手机无整页横溢，队列操作44×44px，审批与回答按钮至少44px高；稳定视口的两张最终截图已查看，页面error与warn为空。早期尺寸切换后的即时截图已由稳定布局复验覆盖；iOS27 Safari主屏幕、真实软键盘和安全区仍待真机验收。
+
+[隔离RPC审计](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round83-queue-requests-react-bQK1zo/native-call-audit-resumed.json)确认权限按原范围返回`session`，命令拒绝返回`decline`；明确拒绝后的两次回答正文相同，修复前后两次独立未知回执实验各提交一次，切换会话未增加回答写入。队列4次排序、1次取回删除与1次撤销恢复；没有启动、引导或中断真实模型，没有修改用户真实对话或真实权限。
+
+代码`4823d2cf`普通合入本地main的`a46015b5`，正式目录生产构建后恢复网页服务。首次后台启动没有保留进程，核对无残留后改为独立进程组启动，最终Node为PID861367，使用原`.local/`和既有HTTPS来源配置；未配置开机自启动。[服务核验](/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/plugin-catalog/tmp/agents-round83-queue-requests-react-bQK1zo/service-verification.json)中HTTP/HTTPS共18响应200，12个首页、构建资源和改动样式与main逐字节一致，MIME及no-store正确；两入口连接、8模型、1项目及原生历史读取正常。daemon PID847336、桌面app-server PID847170和工具宿主PID847944保持运行。
 
 ## 模型与思考力度
 
