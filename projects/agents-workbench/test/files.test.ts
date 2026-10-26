@@ -15,6 +15,13 @@ test('text classification accepts Chinese samples split at a UTF-8 boundary but 
   assert.equal(contentKind(Buffer.alloc(0)), 'text');
 });
 
+test('file metadata identifies image and PDF previews from bytes, including an SVG without an extension', () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9WQAAAAASUVORK5CYII=', 'base64');
+  assert.equal(contentKind(png), 'image');
+  assert.equal(contentKind(Buffer.from('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>')), 'image');
+  assert.equal(contentKind(Buffer.from('%PDF-1.7\n')), 'pdf');
+});
+
 test('SSH attachment transfer only creates fresh directories and writes each new attachment once', async t => {
   const root = await mkdtemp('/tmp/aw-files-');
   t.after(() => rm(root, { recursive: true, force: true }));

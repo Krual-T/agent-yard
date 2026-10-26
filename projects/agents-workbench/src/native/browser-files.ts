@@ -6,6 +6,7 @@ type RequestHost = (endpoint: string, params: ObjectValue) => Promise<unknown>;
 interface SelectedFile { label: string; path: string; fsPath: string }
 interface WorkspaceRead { hostId: string; path: string; maxBytes?: number; representation: 'auto' | 'text' | 'blob' }
 interface WorkspacePath { hostId: string; path: string; fileName?: string; includeCanonicalPath?: boolean }
+interface WorkspaceOpen { hostId?: string; path: string; cwd?: string; target?: string }
 
 function download(href: string, name: string) {
   const anchor = document.createElement('a');
@@ -36,6 +37,18 @@ export class BrowserFiles {
     download('/api/files/download?' + query, filename);
   }
   getDownloadsFolderIcon() { return null; }
+  // Unsupported local previews use the original openIn service. In a browser,
+  // opening a file in the system viewer means downloading its actual bytes.
+  async open(value: WorkspaceOpen) {
+    if (value.target != null && !['systemDefault', 'fileManager'].includes(value.target)) return { success: false };
+    const path = value.cwd && !value.path.startsWith('/') && !value.path.startsWith('file:') ? value.cwd + '/' + value.path : value.path;
+    const source = { hostId: value.hostId ?? 'local', path };
+    try {
+      if (record(await this.getMetadata(source)).kind !== 'file') return { success: false };
+      this.downloadCopy(source);
+      return { success: true };
+    } catch { return { success: false }; }
+  }
 
   // Called before any socket await so input.click() remains in the original
   // button's user gesture. The original React picker and composer stay intact.

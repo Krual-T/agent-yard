@@ -31,7 +31,10 @@ export const remoteFileCommand: RemoteFileCommand = (host, command, maxBytes, si
   });
 });
 
-export function contentKind(bytes: Uint8Array, partial = false): 'text' | 'binary' {
+export function contentKind(bytes: Uint8Array, partial = false): 'text' | 'binary' | 'image' | 'pdf' {
+  const mime = mediaType('', Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  if (mime.startsWith('image/')) return 'image';
+  if (mime === 'application/pdf') return 'pdf';
   if (bytes.some(byte => byte === 0 || byte < 32 && ![9, 10, 12, 13].includes(byte))) return 'binary';
   try { new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: partial }); return 'text'; }
   catch { return 'binary'; }
@@ -42,6 +45,13 @@ function mediaType(path: string, bytes: Buffer) {
   if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
   if (/^GIF8[79]a/.test(bytes.subarray(0, 6).toString())) return 'image/gif';
   if (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
+  if (bytes.subarray(0, 2).toString() === 'BM') return 'image/bmp';
+  if (bytes.subarray(0, 4).equals(Buffer.from([73, 73, 42, 0])) || bytes.subarray(0, 4).equals(Buffer.from([77, 77, 0, 42]))) return 'image/tiff';
+  if (bytes.subarray(0, 4).equals(Buffer.from([0, 0, 1, 0]))) return 'image/x-icon';
+  if (bytes.subarray(4, 8).toString() === 'ftyp' && ['avif', 'avis'].includes(bytes.subarray(8, 12).toString())) return 'image/avif';
+  if (bytes.subarray(0, 5).toString() === '%PDF-') return 'application/pdf';
+  const text = bytes.subarray(0, 512).toString('utf8').trimStart().toLowerCase();
+  if (text.startsWith('<svg') || text.startsWith('<?xml') && text.includes('<svg')) return 'image/svg+xml';
   const types: Record<string, string> = { '.svg': 'image/svg+xml', '.avif': 'image/avif', '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.txt': 'text/plain', '.md': 'text/markdown', '.json': 'application/json' };
   return types[extname(path).toLowerCase()] || 'application/octet-stream';
 }

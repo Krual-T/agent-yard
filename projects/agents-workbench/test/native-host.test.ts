@@ -83,7 +83,7 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   for (const directoryPath of ['..', 'outside']) assert.equal((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath })).responseType, 'error');
   assert.equal((await host('read-file', { path: text })).body.contents, '中文\nFILE_LOCAL\n');
   assert.equal((await host('read-file-metadata', { path: text, contentSampleByteLimit: 4096 })).body.contentKind, 'text');
-  assert.equal((await host('read-file-metadata', { path: binary, contentSampleByteLimit: 4096 })).body.contentKind, 'binary');
+  assert.equal((await host('read-file-metadata', { path: binary, contentSampleByteLimit: 4096 })).body.contentKind, 'image');
   assert.deepEqual((await host('workspace-files', { operation: 'read', path: text, representation: 'auto' })).body, { text: '中文\nFILE_LOCAL\n' });
   assert.equal((await host('workspace-files', { operation: 'read', path: binary, representation: 'auto' })).body.blob, data.toString('base64'));
   const image = (await host('read-file-binary', { path: binary })).body;

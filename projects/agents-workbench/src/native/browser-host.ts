@@ -159,8 +159,11 @@ window.addEventListener('message', async event => {
     downloadCopy(value: Parameters<BrowserFiles['downloadCopy']>[0]) { return files.downloadCopy(value); }
     getDownloadsFolderIcon() { return files.getDownloadsFolderIcon(); }
   }
+  class OpenIn extends original.Eot {
+    open(value: Parameters<BrowserFiles['open']>[0]) { return files.open(value); }
+  }
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());
