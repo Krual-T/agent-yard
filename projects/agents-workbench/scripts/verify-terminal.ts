@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page, WebSocketRoute } from 'playwright-core';
-import { CodexConnection } from '../lib/codex.mjs';
+import { CodexConnection } from '../lib/codex.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { loadHostCatalog } from '../src/native/hosts.ts';
 import { createSshProxyStream, sshArguments } from '../src/native/ssh.ts';
