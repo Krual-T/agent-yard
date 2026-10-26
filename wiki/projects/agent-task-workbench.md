@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 启动提速暂缓，当前分析会话锁；已查清后端写锁及原版owner/follower机制，Web宿主缺客户端协调与取消订阅接入
+description: 启动提速暂缓；会话锁已查清，当前优先验证App与网页共用daemon，再按双端实际缺口补必要协调
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -53,6 +53,7 @@ sources:
 | 2026-10-26 启动优化 | 要求继续解决启动慢，尝试压到2秒以内。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 本地配置 | 要求先复制原版配置，下载 `ab.chatgpt.com/v1/initialize` 的返回并继续处理启动依赖。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 会话锁 | 先放下启动提速，要求分析原生会话锁和此前网页在App运行时继续对话的机制。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
+| 2026-10-26 方案重评 | 询问旧版是否绕路、是否有更好办法，以及接管 `clientCoordination` 的含义；明确是否需要排他不构成方案约束。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 
 “减少切换、集中处理澄清与验收”是 Jarvis 根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多 worker、生产者消费者队列和集中 dashboard 保留为后续构想，部署人数与机器范围尚未确定。
 
@@ -96,7 +97,9 @@ sources:
 
 本轮分析确认两层归属：后端以 `thread-writer-locks/<threadId>.lock` 的系统排他锁保留单个写入者；App界面通过owner/follower及 `clientCoordination` 转发操作和同步状态。停止一个turn后，对话运行实例仍可能保留写锁。旧网页的 `DesktopThreads` 使用原App的owner发现与follower命令代发消息，保留原锁，历史实现可从 `d6699e8d` 恢复。
 
-切到原版界面后，Web宿主直接连接共享daemon，尚缺 `AppHost.services.clientCoordination`，RPC允许集合也缺 `thread/unsubscribe`。本轮只读探查实际确认：当前对话在managed daemon中运行；另一个空闲旧对话由独立进程持锁，在共享daemon中显示 `notLoaded`，通过App IPC可以找到原owner。两种拓扑需要分别处理。Jarvis建议下一模块接管原生客户端协调，补齐双向请求、状态广播和取消订阅，保留后端单个写入者；同会话多端行为待实现后验收。原版位置、REA及运行证据统一见 [PARITY会话锁调查](../../projects/agents-workbench/PARITY.md#2026-10-26-会话锁机制调查)。本轮未改变正式服务或会话归属。
+切到原版界面后，Web宿主直接连接共享daemon，尚缺 `AppHost.services.clientCoordination`，RPC允许集合也缺 `thread/unsubscribe`。本轮只读探查实际确认：当前对话在managed daemon中运行；另一个空闲旧对话由独立进程持锁，在共享daemon中显示 `notLoaded`，通过App IPC可以找到原owner。两种拓扑需要分别处理。原版位置、REA及运行证据统一见 [PARITY会话锁调查](../../projects/agents-workbench/PARITY.md#2026-10-26-会话锁机制调查)。本轮未改变正式服务或会话归属。
+
+本人随后要求重评旧方案，并明确是否需要排他不构成约束。Jarvis将“下一模块完整接管客户端协调”的建议修正为：先验收App与网页连接同一daemon、复用同一会话运行实例，再按队列、审批及状态同步的真实缺口补必要适配。旧owner转发用于独立进程持锁的兼容场景；所有旧App会话能否统一接入共享daemon尚待确认。“接管 `clientCoordination`”是实现原版React调用的客户端协调宿主接口，涉及归属、请求转发和广播，完整范围须由双端验收决定。当前属于Jarvis的方案建议，尚未实施。
 
 ## 继续开发与验收
 
@@ -104,7 +107,7 @@ sources:
 
 | 顺序 | 真实使用场景 |
 | --- | --- |
-| 1 | 接管原生客户端协调，验证App与网页同一会话的控制归属、消息转发、状态同步及释放 |
+| 1 | 优先验证App与网页共用daemon及同一会话运行实例，再按多端队列、审批和状态同步的真实缺口补必要协调 |
 | 2 | 原版界面的运行中引导、排队、中断、继续、编辑和长历史；审批与提问通过完整 UI 操作 |
 | 3 | 图片选择、发送、模型输出图片与刷新恢复；目标计时、动态运行圈、字体与动画 |
 | 4 | 主对话保留，右侧创建或打开另一段可输入对话；两边草稿、执行状态和阅读位置独立 |
