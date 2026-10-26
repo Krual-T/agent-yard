@@ -14,6 +14,7 @@
 | [启动入口与配置，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 接管启动入口，查清具体配置及失败根因，接通完整依赖后再优化启动 |
 | [继续提速，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 继续解决启动慢，尝试压到2秒以内 |
 | [本地配置，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 先复制原版配置，下载 `ab.chatgpt.com/v1/initialize` 的返回，继续处理启动依赖 |
+| [共享会话，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | App、网页连接同一 daemon、共用同一会话运行实例，并考虑 SSH 项目；是否排他不构成约束 |
 
 “集中管理与验收、减少切换负担”是 Jarvis 的产品判断。阶段范围和验收以下列本人已明确的要求为准。
 
@@ -23,7 +24,7 @@
 
 侧边聊天明确指右侧另一段可输入对话，主对话保持原位，两边草稿、执行状态和阅读位置独立。
 
-Git 写入及分支/工作树管理、自动化、远程主机和多宿主管理属于阶段非目标。Tailscale 手机访问属于现有 Web 入口部署。cwd 已由本人确认修复，不再调查。
+Git 写入及分支/工作树管理、自动化、完整远程主机管理属于阶段非目标；本轮按本人补充接入已有 SSH 项目的共享会话。Tailscale 手机访问属于现有 Web 入口部署。cwd 已由本人确认修复，不再调查。
 
 手机主要环境为 iPhone 17、iPhone 15，iOS 27，通过 Safari 添加到主屏幕后运行。分别验收安全区、中文键盘反复打开关闭、向上阅读与历史加载、后台恢复和发送结果核对。Chromium 尺寸检查保留为布局证据，真机尚未通过。
 
@@ -224,7 +225,7 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 本轮对原版 `.vite/build/src-DsLVGakC.js` 的检查确认，这些命令仍是原生 `clientCoordination` 的协议。`setThreadOwnership` 保存本客户端拥有的 `hostId:conversationId`，`findThreadOwner` 发起发现，`requestThreadFollower` 转发请求；配套的stream广播传播快照和增量。旧实现覆盖其中一部分，后续还修过Steer缺少 `restoreMessage.cwd` 的参数问题，恢复时需沿用最终版本及固定版本契约。
 
-### 当前Web宿主的缺口
+### 实施前的Web宿主缺口
 
 原版界面接入提交 `ebff1f92` 移除了旧专用后端及 `DesktopThreads`。当前 `lib/codex.mjs` 以独立客户端身份连接共享daemon，`src/native/server.ts` 为每个浏览器连接创建独立 `CodexConnection`，直接转发恢复、发送、引导与中断。`src/native/browser-host.ts` 的 `AppHost.services` 已有App信息、HTTP、项目归属等服务，尚缺 `clientCoordination`。
 
@@ -245,7 +246,7 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 REA Evidence 为 `ev_250b9921e0027818bef8d998708d5acb84f343f73f53fbbbb600f500b9708e7a`，原件在主工作区忽略目录 `tmp/agents-session-lock/native-ipc-evidence.json`。本次仅选原包的 `src-DsLVGakC.js`，解析1个JS文件、415,771个AST节点、0解析失败，confidence为derived，图与语义覆盖为partial；其余16,353个库存文件及动态注册关系未纳入语义确认。上述原版函数同时做了定点代码检查；真实锁与IPC状态来自单独的只读运行探查。
 
-### 下一模块建议
+### 方案选择
 
 2026-10-26，本人进一步询问旧版是否绕路、是否有更好办法，以及“接管 `clientCoordination`”的含义，并明确是否需要排他不构成方案约束。上轮将完整客户端协调直接排为下一模块，判断过早，现将建议修正为优先验证共享后端路径。
 
@@ -255,13 +256,37 @@ REA Evidence 为 `ev_250b9921e0027818bef8d998708d5acb84f343f73f53fbbbb600f500b97
 
 “接管 `AppHost.services.clientCoordination`”指在自有TypeScript宿主中实现原版React界面调用的客户端协调接口，覆盖owner登记/发现、操作转发和状态广播。这个接口处理界面协作，后端文件锁仍由会话运行实例管理。继续复用原版界面时，按双端验收暴露的具体缺口补齐必要接口；完整复刻该服务的范围尚未确认。
 
-下一步用可丢弃会话验证App与网页接入同一个daemon：打开已有会话、新消息仅启动一次、活动回合引导与中断、队列和审批、刷新恢复及一端退出后的另一端继续；再判断客户端协调的最小必要范围。另行接通已有协议的 `thread/unsubscribe`，支持正常取消订阅。回执丢失继续沿用待核对且不重发的规则。本轮修正方案记录，正式8765运行代码及服务保持原样。
+随后本人批准共享 daemon 路径，并要求考虑 SSH 项目。实现及当前验收见下节；回执丢失继续沿用待核对且不重发的规则。
+
+## 2026-10-26 共享 daemon 与 SSH 会话
+
+`lib/codex.mjs` 支持注入 Duplex 传输。每个页面每个 host 一条连接：本地走原 Unix socket，SSH 使用远端登录 shell 中的 `codex app-server proxy`，承载原始 WebSocket 字节。两端连接同一主机、用户及 `CODEX_HOME` 后，`thread/resume` 接入已有会话实例。关闭网页、取消订阅或断开某 host 只释放该客户端连接，daemon 的写锁和运行生命周期保持独立。
+
+新增 `hosts.ts` 只读原 App 已登记的 SSH profiles、项目与归属；网页连接偏好自行保存。`ssh.ts` 剥离登录输出及远端 home/CODEX_HOME 元数据后转交协议握手。所有请求、通知、审批和 pending RPC 均保留 hostId，避免不同 daemon 的相同请求编号碰撞。远端不注入本机 App Tools socket；本机已加载会话恢复时保留原工具配置。`thread/unsubscribe` 已接通。
+
+真实原版双页面验收暴露三个具体缺口，现已修复：初始化 RPC 早于 React 订阅时遗漏版本事件，导致加载页无法退出；在 ready 和连接状态查询时重放连接及版本快照。原版发送前还会申请 `queued-follow-up-send-lock-acquire`，缺失时消息未到 daemon 就被存为失败队列；新增 TypeScript 发送租约和成功去重，与原宿主的2分钟/10分钟时限一致。共享队列可由任一页面消费，验收统计总提交次数。Fayu 的原版界面还会在发送前创建远端可视化目录；`ensure-directory` 已转给远端 daemon 的 `fs/createDirectory`，在0.156.0实测通过。
+
+本轮构建、严格类型检查和69项自动检查通过。新增覆盖不同 host 的相同 RPC id、SSH 配置导入及凭据隔离、事件与审批归属、已加载会话恢复不改配置、独立取消订阅、版本快照，以及跨页面发送竞争、过期租约和延迟回执。
+
+真实验证：
+
+- 本机 daemon `0.163.0`：独立 SSH proxy 客户端、本地网页协议客户端、SSH 网页协议客户端接入同一会话，始终只有 daemon PID847336 一个写入者。新消息广播、跨端 steer/interrupt、一端退出后的另一端续聊及新连接恢复通过。
+- 两个独立浏览器上下文运行原版 React，恢复同一 SSH 会话；独立客户端发送的回复在两页可见；网页提交的新消息合计只产生一次 `turn/start`，两页均显示真实回复。一页关闭后，剩余页面刷新并再次收发通过，无 pageerror。
+- 另一台机器 `fayu-dev-tsk`：远端 `Codex Desktop/0.156.0`，独立客户端和网页 SSH 通道接入同一会话，两轮真实回复通过；远端锁只由 daemon PID217607 持有。
+- Fayu 上同一会话进一步通过两个原版 React 页面收发、单条消息仅提交一次、一端关闭、另一端刷新后继续发送；无 pageerror。
+- 从 SSH 项目新建会话并发送首条消息通过，模型返回 `SSH_PROJECT_OK`，项目归属保存正确的远端 hostId；测试会话 `01a177e8-a59a-74d0-aad9-ed207b5d02ee`，页面无异常。
+
+隔离证据位于主工作区忽略目录 `tmp/agents-shared-runtime/`：`runtime-probe.json` 为三客户端协议验证，`dual-ui.json/png` 为双页面及退出续聊，`remote-physical.json` 为另一台机器上的共享运行实例，`physical-ui.json/png` 为 Fayu 原版双页面收发。测试对话均在完成后归档；原 App、真实用户对话及 daemon 未重启。
+
+边界：原 App 的 SSH 入口已使用共享 proxy；本地 App 仅在启用 `CODEX_APP_SERVER_USE_LOCAL_DAEMON` 且无 CLI/配置覆盖等条件时选择 daemon，原主进程常注入配置覆盖。本轮保留用户独立 CLI 偏好，未修改 App launcher 或安装包。独立 stdio 后端持锁的旧会话仍需要安全结束后恢复，或按真实需要接 owner 转发。完整 `clientCoordination` 尚未实现；远端无项目目录创建、图片预览、文件/终端及完整审批 UI 仍待验收。
+
+空预热会话另有协议边界：仅 `thread/start`、尚无首轮与 rollout 时，其他客户端恢复可能报 `no rollout found`。已有内容会话的共享验证使用首轮完成后的历史。
 
 ## 接下来的顺序
 
 | 顺序 | 对原始目标的影响 | 下一阶段验收 |
 | --- | --- | --- |
-| 1 | App与网页同一会话的直接共享及界面一致性尚未验收 | 先验证共用daemon及会话运行实例，再按真实缺口补必要协调；旧独立进程会话另定兼容方式 |
+| 1 | 共享 daemon 已接通本地及 SSH，双页面共享与退出续聊已验收 | 继续验收运行中队列、审批 UI；旧独立 stdio 后端会话另定兼容方式 |
 | 2 | 完整消息控制尚未走完原版真实流程 | 运行中引导、排队、停止、两种继续、编辑、长历史；审批和提问用完整界面验收 |
 | 3 | 图片与动态状态直接影响对话阅读 | 本机图片读入、图片消息、目标计时、运行圈、字体及动画；完成完整附件选择与恢复 |
 | 4 | 右侧可输入对话尚未验收 | 主对话不移动，右侧创建/打开、独立输入、执行、关闭及刷新 |
