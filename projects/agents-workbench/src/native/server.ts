@@ -408,13 +408,14 @@ export async function createNativeWorkbench(options: Options = {}) {
       send(client, { type: 'fetch-response', requestId: message.requestId, responseType: 'success', status: 200, headers: {}, body });
       return;
     }
-    if (message.type === 'worker-request' && message.workerId === 'git' && message.request?.method === 'stable-metadata') {
+    if (message.type === 'worker-request' && message.request) {
       // The official text preview checks Git for deleted content after an fs
-      // error. Settle that optional lookup so its existing error UI can render.
-      unsupported.add('git/stable-metadata');
-      send(client, { type: 'worker-response', workerId: 'git', response: {
+      // error. Every unsupported worker lookup must settle in the same envelope.
+      const method = String(message.workerId) + '/' + message.request.method;
+      unsupported.add(method);
+      send(client, { type: 'worker-response', workerId: message.workerId, response: {
         id: message.request.id, method: message.request.method,
-        result: { type: 'error', error: { message: 'Web 宿主尚未接入 Git 仓库比较' } },
+        result: { type: 'error', error: { message: method === 'git/stable-metadata' ? 'Web 宿主尚未接入 Git 仓库比较' : 'Web 宿主尚未接入：' + method } },
       } });
       return;
     }

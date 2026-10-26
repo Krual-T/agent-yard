@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { Duplex, Readable, Writable } from 'node:stream';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { CodexConnection } from '../lib/codex.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { remoteFileCommand } from '../src/native/files.ts';
 import { loadHostCatalog } from '../src/native/hosts.ts';
-import { createSshProxyStream, sshArguments } from '../src/native/ssh.ts';
-import type { SshHost, HostPaths } from '../src/native/ssh.ts';
+import { createSshProxyStream } from '../src/native/ssh.ts';
 import type { HostMessage, ObjectValue } from '../src/native/protocol.ts';
 import { record } from '../src/native/protocol.ts';
 
@@ -33,20 +30,6 @@ const fixtures: { hostId: string; path: string; name: string; text: string }[] =
 const attachments: { connection: CodexConnection; path: string }[] = [];
 const results: ObjectValue[] = [];
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined;
-const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
-
-// Optional evidence-only binary selection while the transport task integrates
-// CLI discovery. CodexConnection owns compression; no host/daemon is modified.
-function sshStream(host: SshHost, onPaths?: (paths: HostPaths) => void) {
-  const binary = host.sshAlias === 'hhu-lab-3090-tsk' && process.env.AGENTS_FILES_HHU_BINARY;
-  if (!binary) return createSshProxyStream(host, onPaths);
-  onPaths?.({ homeDirectory: '/home/tsk', codexHome: '/home/tsk/.codex' });
-  const child = spawn('ssh', [...sshArguments(host), `exec ${quote(binary)} app-server proxy --sock /home/tsk/.codex/app-server-control/app-server-control.sock`]);
-  const stream = Duplex.fromWeb({ readable: Readable.toWeb(child.stdout), writable: Writable.toWeb(child.stdin) });
-  stream.on('close', () => child.kill());
-  child.on('error', error => stream.destroy(error)); child.stderr.resume();
-  return stream;
-}
 
 async function hostFetch(page: Page, endpoint: string, params: ObjectValue) {
   return page.evaluate(async ({ endpoint, params }) => {
@@ -92,7 +75,7 @@ try {
   for (const [index, host] of [undefined, ...catalog.hosts].entries()) {
     const hostId = host?.hostId ?? 'local';
     const connection = new CodexConnection(host ? '' : join(codexHome, 'app-server-control', 'app-server-control.sock'), host
-      ? { createConnection: () => sshStream(host), connectTimeout: 12000, timeout: 12000 } : { timeout: 12000 });
+      ? { createConnection: () => createSshProxyStream(host), connectTimeout: 20000, timeout: 12000 } : { timeout: 12000 });
     connections.push(connection);
     await connection.connect();
     const path = host ? (await remoteFileCommand(host, 'mktemp -d /tmp/aw-files-XXXXXX', 200, AbortSignal.timeout(15000))).toString().trim() : join(root, 'workspace');
@@ -108,7 +91,7 @@ try {
     const info = record(await connection.request('fs/getMetadata', { path: path + '/中文.txt' }));
     assert.equal(info.isFile, true); assert.equal(info.size, undefined); assert.equal(info.sizeBytes, undefined);
     assert.equal((await connection.request<{ entries: unknown[] }>('fs/readDirectory', { path })).entries.length, 4);
-    results.push({ hostId, server: connection.server, wireChecks: ['getMetadata', 'readDirectory', 'readFile text/image', 'writeFile text/image', 'createDirectory recursive:false refuses existing'], transportOverride: host?.sshAlias === 'hhu-lab-3090-tsk' && Boolean(process.env.AGENTS_FILES_HHU_BINARY) });
+    results.push({ hostId, server: connection.server, wireChecks: ['getMetadata', 'readDirectory', 'readFile text/image', 'writeFile text/image', 'createDirectory recursive:false refuses existing'] });
     console.log('Verified fs protocol:', hostId);
   }
   await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ path: fixtures[0]!.path, name: fixtures[0]!.name }]));
@@ -117,9 +100,11 @@ try {
     'remote-connection-auto-connect-by-host-id': Object.fromEntries(catalog.hosts.map(host => [host.hostId, true])),
   } }));
   app = await createNativeWorkbench({ port: 0, dataDir, workspace: fixtures[0]!.path,
-    hostCatalog: { ...catalog, projects, assignments: {} }, sshStream });
+    hostCatalog: { ...catalog, projects, assignments: {} } });
   browser = await chromium.launch({ headless: true, executablePath: process.env.AGENTS_TEST_CHROMIUM });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+  const keepModel = page.getByRole('button', { name: '继续使用当前模型', exact: true });
+  await page.addLocatorHandler(keepModel, button => button.click());
   page.setDefaultTimeout(60000);
   const fileTraffic: HostMessage[] = [], workerResponses: HostMessage[] = [];
   page.on('websocket', socket => {
@@ -141,7 +126,6 @@ try {
     // Dispatch to that original React button so its project context is selected.
     await page.getByRole('button', { name: `在 ${fixture.name} 中开始新聊天`, exact: true }).dispatchEvent('click');
     await page.locator('[contenteditable="true"]').first().waitFor();
-    const keepModel = page.getByRole('button', { name: '继续使用当前模型', exact: true });
     if (await keepModel.isVisible()) await keepModel.click();
     console.log('Selected project:', fixture.hostId);
     const params = { hostId: fixture.hostId, path: fixture.path + '/中文.txt' };
@@ -163,8 +147,12 @@ try {
     console.log('Verified public read/download:', fixture.hostId);
     }
     const newTab = page.getByRole('button', { name: /^新(?:建)?标签页$/ }).first();
+    const sidePanel = page.getByRole('button', { name: '切换侧边面板', exact: true });
+    // The toolbar mounts after the composer. Wait for an actual control before
+    // deciding whether the panel needs opening; the model dialog is handled above.
+    await newTab.or(sidePanel).first().waitFor({ timeout: 20000 });
     if (!await newTab.isVisible()) {
-      await page.getByRole('button', { name: '切换侧边面板', exact: true }).click();
+      await sidePanel.click();
     }
     await newTab.click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^文件/ }).click({ timeout: 10000 });

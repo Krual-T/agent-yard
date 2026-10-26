@@ -132,6 +132,17 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   assert.match(comparison.response.result.error.message, /尚未接入/);
 });
 
+test('unsupported worker requests settle with their worker id, request id and method', async t => {
+  const h = await fixture(t), client = await h.connect();
+  for (const [workerId, method] of [['git', 'availability'], ['unimplemented-worker', 'lookup']]) {
+    client.send({ type: 'worker-request', workerId, request: { id: 'same-worker-request-id', method, params: {} } });
+    const reply = await client.until(message => message.type === 'worker-response' && message.workerId === workerId && message.response?.id === 'same-worker-request-id');
+    assert.equal(reply.response.method, method);
+    assert.equal(reply.response.result.type, 'error');
+    assert.match(reply.response.result.error.message, /Web 宿主尚未接入/);
+  }
+});
+
 test('browser uploads require an origin, preserve selected bytes and cannot overwrite or escape their own directory', async t => {
   const h = await fixture(t);
   assert.equal((await fetch(h.app.url + '/api/files/uploads', { method: 'POST' })).status, 403);
