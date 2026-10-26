@@ -8,9 +8,9 @@ import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
-import { CodexConnection } from '../../lib/codex.mjs';
-import { createAppTools } from '../../lib/app-tools.mjs';
-import { appToolCatalog, createHostToolHandler } from '../../lib/host-tools.mjs';
+import { CodexConnection } from '../../lib/codex.ts';
+import { createAppTools } from '../../lib/app-tools.ts';
+import { appToolCatalog, createHostToolHandler } from '../../lib/host-tools.ts';
 import { projectRoot, rendererRoot, rendererVersion } from '../../scripts/copy-renderer.ts';
 import { record, publicConfig, readMethods, writeMethods } from './protocol.ts';
 import type { HostMessage, ObjectValue } from './protocol.ts';
@@ -134,8 +134,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     connection: control,
     knownThread: async (id: string) => control.request('thread/read', { threadId: id, includeTurns: false }),
     listProjects: async () => ({ projects, workspace }),
-    listThreads: async (params: ObjectValue) => control.request('thread/list', { ...params, archived: false }),
-    readThread: async (params: ObjectValue) => control.request('thread/read', { threadId: params.threadId, includeTurns: true }),
+    listThreads: async params => control.request('thread/list', { ...params, archived: false }),
+    readThread: async params => control.request('thread/read', { threadId: params.threadId, includeTurns: true }),
   }) });
   const reconnectControl = setInterval(() => {
     if (!control.connected) void control.connect().catch(() => {});
@@ -371,7 +371,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       if (hostId === 'local' && method === 'thread/resume') {
         const loaded = await connection.request('thread/loaded/list', {});
-        if (!loaded.data.includes(params.threadId)) params.config = { ...record(params.config), ...hostTools.config };
+        if (!loaded.data.some(id => id === params.threadId)) params.config = { ...record(params.config), ...hostTools.config };
       }
       let result = await connection.request(method, params, { mutating: writeMethods.has(method) });
       if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));

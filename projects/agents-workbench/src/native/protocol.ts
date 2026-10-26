@@ -56,7 +56,7 @@ export function updatedAtom(previous: unknown, message: ObjectValue): unknown {
 }
 
 // config/read includes credentials and environment variables. Keep the same
-// session-only boundary as lib/codex.mjs when adapting the native renderer.
+// session-only boundary as lib/codex.ts when adapting the native renderer.
 const sessionKeys = ['model', 'model_provider', 'model_reasoning_effort', 'approval_policy',
   'sandbox_mode', 'service_tier', 'approvals_reviewer', 'default_permissions'];
 export function publicConfig(result: unknown) {

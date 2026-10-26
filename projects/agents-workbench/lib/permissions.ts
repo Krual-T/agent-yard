@@ -1,38 +1,59 @@
 import { isDeepStrictEqual } from 'node:util';
+import type { ApprovalPolicy, ApprovalsReviewer, PermissionProfile, PermissionRequirements,
+  SandboxMode, SandboxPolicy, SessionConfig, SessionSettings } from './codex-protocol.ts';
 
-const granular = { granular: { sandbox_approval: false, rules: false, skill_approval: false,
+const granular: ApprovalPolicy = { granular: { sandbox_approval: false, rules: false, skill_approval: false,
   request_permissions: true, mcp_elicitations: true } };
-const automatic = reviewer => reviewer === 'auto_review' || reviewer === 'guardian_subagent';
-const modeFor = id => ({ ':workspace': 'workspace-write', ':read-only': 'read-only', ':danger-full-access': 'danger-full-access' })[id];
+const automatic = (reviewer: ApprovalsReviewer | null | undefined) => reviewer === 'auto_review' || reviewer === 'guardian_subagent';
+const builtinModes: Readonly<Record<string, SandboxMode | undefined>> = {
+  ':workspace': 'workspace-write', ':read-only': 'read-only', ':danger-full-access': 'danger-full-access',
+};
+const modeFor = (id?: string) => id === undefined ? undefined : builtinModes[id];
+
+export interface PermissionCatalogOptions { model?: string; projectless?: boolean; current?: Partial<SessionSettings> }
+type ConfigSandbox = Exclude<SandboxPolicy, { type: 'externalSandbox' }>;
+export type NativePermission = {
+  approvalPolicy?: ApprovalPolicy;
+  approvalsReviewer?: ApprovalsReviewer;
+} & ({ permissions: string; sandboxPolicy?: never } | { permissions?: never; sandboxPolicy: ConfigSandbox });
+export interface PermissionChoice {
+  id: string; label: string; description: string; allowed: boolean;
+  disabledReason: string; fullAccess: boolean; native: NativePermission;
+}
+interface CatalogInput extends PermissionCatalogOptions {
+  config: SessionConfig; profiles: readonly PermissionProfile[];
+  requirements?: PermissionRequirements | null; cwd: string;
+}
 
 // Keep native arguments on the server. Only view fields are sent to the page.
-export function permissionCatalog({ config, profiles, requirements, cwd, model, projectless = false, current = {} }) {
+export function permissionCatalog({ config, profiles, requirements, cwd, model, projectless = false, current = {} }: CatalogInput): PermissionChoice[] {
   const required = requirements || {};
-  const profileAllowed = id => profiles.some(profile => profile.id === id && profile.allowed)
+  const profileAllowed = (id: string) => profiles.some(profile => profile.id === id && profile.allowed)
     && (required.allowedPermissionProfiles == null || required.allowedPermissionProfiles[id] === true);
-  const allows = (key, value) => required[key] == null || required[key].some(entry => isDeepStrictEqual(entry, value));
-  const requiredReview = required.autoReview?.requiredOnModels?.includes(model || config.model) === true;
-  const allowed = (profile, policy, reviewer) => profileAllowed(profile)
+  const allows = (key: 'allowedSandboxModes' | 'allowedApprovalPolicies' | 'allowedApprovalsReviewers', value: unknown) =>
+    required[key] == null || required[key].some(entry => isDeepStrictEqual(entry, value));
+  const requiredReview = required.autoReview?.requiredOnModels?.includes(model || config.model || '') === true;
+  const allowed = (profile: string, policy: ApprovalPolicy, reviewer: ApprovalsReviewer) => profileAllowed(profile)
     && allows('allowedSandboxModes', modeFor(profile)) && allows('allowedApprovalPolicies', policy)
     && (allows('allowedApprovalsReviewers', reviewer) || automatic(reviewer)
       && (required.allowedApprovalsReviewers || []).some(automatic));
-  const configReviewer = automatic(config.approvals_reviewer) ? config.approvals_reviewer : 'user';
+  const configReviewer = automatic(config.approvals_reviewer) ? config.approvals_reviewer ?? 'user' : 'user';
   const configPolicy = config.approval_policy ?? 'on-request';
   const configMode = config.sandbox_mode ?? 'read-only';
   const workspace = config.sandbox_workspace_write;
-  const configSandbox = configMode === 'danger-full-access' ? { type: 'dangerFullAccess' }
+  const configSandbox: ConfigSandbox = configMode === 'danger-full-access' ? { type: 'dangerFullAccess' }
     : configMode === 'workspace-write' ? { type: 'workspaceWrite', writableRoots: [cwd, ...(workspace?.writable_roots || [])],
       networkAccess: workspace?.network_access ?? false, excludeTmpdirEnvVar: workspace?.exclude_tmpdir_env_var ?? false,
       excludeSlashTmp: workspace?.exclude_slash_tmp ?? false } : { type: 'readOnly', networkAccess: false };
   let askProfile = configMode === 'read-only' && profileAllowed(':read-only') ? ':read-only' : ':workspace';
-  let askPolicy = (projectless || isDeepStrictEqual(configPolicy, granular)) && allowed(askProfile, granular, 'user') ? granular : 'on-request';
+  let askPolicy: ApprovalPolicy = (projectless || isDeepStrictEqual(configPolicy, granular)) && allowed(askProfile, granular, 'user') ? granular : 'on-request';
   if (!allowed(askProfile, askPolicy, 'user') && allowed(':read-only', 'on-request', 'user')) {
     askProfile = ':read-only'; askPolicy = 'on-request';
   }
   const reviewer = configReviewer === 'auto_review' || (required.allowedApprovalsReviewers || []).includes('auto_review') ? 'auto_review' : 'guardian_subagent';
   const guardianEnabled = automatic(configReviewer) || automatic(current.approvalsReviewer) || requiredReview;
-  const choices = [];
-  function add(id, label, description, native, enabled, fullAccess = false) {
+  const choices: PermissionChoice[] = [];
+  function add(id: string, label: string, description: string, native: NativePermission, enabled: boolean, fullAccess = false) {
     const restriction = !enabled ? requiredReview && id !== 'guardian' ? '当前模型要求自动审查'
       : id === 'guardian' && !guardianEnabled ? '当前配置未启用自动审查' : '受管理员权限要求限制' : '';
     choices.push({ id, label, description, allowed: enabled, disabledReason: restriction, fullAccess, native });
@@ -62,7 +83,7 @@ export function permissionCatalog({ config, profiles, requirements, cwd, model, 
   return choices;
 }
 
-export function publicPermissions(choices) {
+export function publicPermissions(choices: readonly PermissionChoice[]) {
   return choices.map(({ native, ...choice }) => ({ ...choice,
     ...(native.permissions ? { permissionProfileId: native.permissions } : {}),
     ...(modeFor(native.permissions) ? { sandboxMode: modeFor(native.permissions) } : {}),
@@ -71,11 +92,11 @@ export function publicPermissions(choices) {
   }));
 }
 
-export function nonFullAccessChoice(choices) {
+export function nonFullAccessChoice(choices: readonly PermissionChoice[]) {
   return ['guardian', 'ask'].map(id => choices.find(choice => choice.id === id && choice.allowed && !choice.fullAccess)).find(Boolean) || null;
 }
 
-export function permissionStart(choice) {
+export function permissionStart(choice: PermissionChoice) {
   const { sandboxPolicy, ...native } = choice.native;
   return sandboxPolicy ? { ...native, sandbox: ({ readOnly: 'read-only', workspaceWrite: 'workspace-write', dangerFullAccess: 'danger-full-access' })[sandboxPolicy.type] } : native;
 }
