@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 按React与TypeScript复刻Codex对话，队列与审批提问已迁移，修复跨会话回答待确认；继续专用viewer，手机真机待复验
+description: 原版React前端已跑通主页、输入候选与Markdown对话；优先用TypeScript接通真实宿主，可输入右侧对话及手机真机继续验收
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -35,6 +35,9 @@ sources:
   - id: owner-parity-mainline-2026-10-26
     resource: conversation://codex/01a175a5-e4af-7961-8466-cb0c0705c7ce
     author: human:tang-shaokun
+  - id: owner-native-ui-reuse-and-side-chat
+    resource: conversation://codex/01a175e2-3bb0-7552-a6ef-4f1ae0e8dd2f
+    author: human:tang-shaokun
 ---
 
 # AGENTS Web 工作台
@@ -58,6 +61,8 @@ sources:
 2026-10-24，本人要求 favicon 更有设计感，并计划在 iPhone Safari 添加到主屏幕；随后指出思考展示、点击加载历史、侧栏“默认目录”和项目无法置顶的问题。明确偏好对话向上滑动自动懒加载，不保留常驻加载按钮；侧栏只展示主动添加的项目，项目需要可置顶。
 
 2026-10-26，本人再次明确前端技术栈为**React + TypeScript**；优先迁移现有界面与对话渲染，再扩展功能。每次压缩恢复后重新读取[项目目标与技术栈约束](../../projects/agents-workbench/PARITY.md#本阶段范围)，继续按Codex App的实际UI与交互推进。同日本人确认cwd问题已修复，不再调查或修改。续作时再次确认：当前主线仍是复刻Codex，以`PARITY.md`中的主要任务决定优先级。
+
+随后本人提出能否直接复制Codex App界面，并明确“侧边聊天”为**右侧打开另一段可输入的对话，主对话留在原位**。Jarvis通过本机`26.1013.40934`安装包完成原版React资源的隔离运行：主页、`/`与`$`候选说明、键盘技能mention、用户气泡、Markdown回答及TypeScript高亮可用，七项浏览器检查通过。安装包提供编译后的JS/CSS和资源，未提供原始TS/TSX或source map。当前工程判断是优先复用原版前端、用TypeScript接通Web宿主；真实历史与消息、图片路径、可输入右侧对话、持久化和手机真机仍待验收。人工演示、REA来源及运行证据集中保存在[原版前端直接复用](../../projects/agents-workbench/PARITY.md#原版前端直接复用)，正式工作台本轮未切换。
 
 截至 2026-10-24，首批补齐会话搜索、改名、工作台置顶、已读、归档恢复、项目折叠、排序、侧栏收起与宽度，以及主题、字号、发送快捷键和连接设置。第二批补齐项目文件树、代码/Markdown/光栅图片预览、行号与相对链接、HEAD 到工作区总差异及读取失败恢复。第三批补齐计划模式、原生输入队列和原项目会话分叉；完整计划可切到默认模式执行，停止后队列暂停，分叉不自动续跑目标。第四批补齐选图、粘贴、拖入、预览及普通/排队/立即补充发送，失败保留附件，发送中新增的草稿继续保留；独立审查修复大图队列与历史单页超帧。真实自建图片回合识别红色方块，重连后图片历史恢复，测试会话已归档。
 
@@ -357,7 +362,7 @@ flowchart TD
 
 ## 当前实施顺序
 
-前端使用React + TypeScript，先迁移已有界面与对话渲染，再推进新增功能；旧JavaScript控制器和专用viewer按现有边界逐步替换。持续对齐Codex App对话界面的渲染逻辑和UI，随主要消息流程检查手机连续操作。cwd已确认解决，不再处理。Git、自动化和远程能力暂时不实现，权限偏好与装饰细节后置。每次压缩后重新读取[PARITY.md](../../projects/agents-workbench/PARITY.md)开头的目标、技术栈与手机验收约定，每批记录实际状态、恢复和桌面/手机验证。
+优先复用Codex原版编译后的React前端，新增Web宿主适配使用TypeScript；手工扩展旧viewer暂缓。先在独立测试对话接通真实历史、发送、流式事件与恢复，再验收图片、目标计时、动态状态、可输入右侧对话和手机连续操作。已有工作台与React迁移成果保留。cwd已确认解决，不再处理。Git、自动化和远程能力暂时不实现，权限偏好与装饰细节后置。每次压缩后重新读取[PARITY.md](../../projects/agents-workbench/PARITY.md)开头的目标、技术栈与手机验收约定，按实际状态、恢复和桌面/手机验证交付。
 
 长历史滚动、中文输入法和浏览器性能继续随相关功能实测。生产者消费者任务队列、多个 worker、集中验收及 dashboard 保留为后续建议；部署数量和机器范围尚未确定，实施时再验证领取唯一性、依赖、失联恢复与产物验收。
 
