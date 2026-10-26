@@ -32,7 +32,7 @@
 | 文件 | `1b846839`、`413f01fd`，同步后 `bedc2048` | 三台官方 fs 协议、原版文本/图片预览、删除失败界面及上传字节通过；保留有界读取与大小字段适配；所有未支持 worker 明确返回官方错误信封，结束原版等待 |
 | Mini | `c78b7063`、`a595cbba`，同步后 `e8d51d00` | 完整官方 `/avatar-overlay` 页面、真实任务活动栈、设置、等待请求回包、导航、错误回收与重试通过；移除空原生菜单声明并隔离菜单与拖动事件后，原版右键和个人菜单关闭、连接回收及刷新保持关闭均通过 |
 
-上述八项已进入本地 main，八个任务均已 idle 并回收工作树，主题分支与提交保留。证据保存在主项目 `.local/official-clipboard-evidence-20261027/`、`.local/official-terminal-evidence/2026-10-27/`、`.local/official-files-evidence-20261027/`、`.local/chrome-panel-delivery-20261027/`、`.local/evidence/official-mini-20261027/`；工具证据在 `~/.codex/artifacts/agents-workbench/official-tools-20261027/`。完整忽略目录及后续回收报告补充归档在 `.local/official-worktree-archives-20261027/`。整合树待正式复验完成后按相同条件回收。
+上述八项已进入本地 main，八个任务均已 idle 并回收工作树，主题分支与提交保留。证据保存在主项目 `.local/official-clipboard-evidence-20261027/`、`.local/official-terminal-evidence/2026-10-27/`、`.local/official-files-evidence-20261027/`、`.local/chrome-panel-delivery-20261027/`、`.local/evidence/official-mini-20261027/`；工具证据在 `~/.codex/artifacts/agents-workbench/official-tools-20261027/`。完整忽略目录及回收报告补充归档在 `.local/official-worktree-archives-20261027/`；整合树的最终回收结果为其中 `official-integration.json`。此前的其他主题工作树保留。
 
 工具树回收后发现残留 REPL PID1191726；协调核对其 cwd、可执行文件后精确 SIGTERM，确认退出，未影响共享 daemon。后续回收在同一脚本中强制断言任务 idle、成果已合 main、无修改、无进程/文件占用，再执行 remove。Chrome 的持久 REPL PID1181095 被该断言拦住，确认无子进程后结束并重新检查，才回收其工作树。
 
@@ -42,7 +42,13 @@
 
 八项来源已整合至 `main=e8d51d00`，随后补充 hhu 验收的可选模型参数、失败立即报错与协议错误字段投影。严格 `allowJs:false` 的 typecheck、标准 `npm test`（120/120，0 skipped）和 build 全部通过；日志归档为主项目 `.local/official-final-gates-20261027.log`。本次没有改固定原版编译资源。
 
-正式8765尚未因本轮整改重启，当前运行仍为上一轮 `2e85ee42`；部署复验进行中。
+2026-10-27 01:39，正式8765从 `main=6eae9fef` 离线安装锁定依赖、构建并更新。只向已核对的旧网页 PID1174043 发送 SIGTERM，新网页 PID1253837 于01:39:11启动，01:39:12确认 `connected:true`。更新前已核对同项目任务均 idle、正式 clients/pending 为0、无并行构建或发布占用、项目没有未交付改动；安装、构建与精确重启全程同时持重型锁和 `.local/restart.lock`。沿用原进程环境、固定数据目录及工具 socket，未操作共享 daemon/App 生命周期；daemon PID847336与工具宿主 PID847944保持原启动时间。8766无监听。
+
+01:41–01:42，正式 HTTP 与 Tailscale HTTPS 页面通过图标240px解码、manifest、Logo呼吸、运行圈跨帧旋转和真实 Ctrl+V；图片生成原版缩略图及服务器暂存文件。HTTP另通过官方终端输出项目cwd、原版目录树/README预览，以及个人菜单开启完整Mini、原版右键隐藏和iframe回收。`passed:true`、`errors:[]`，截图已实际查看；本轮正式探针没有提交模型消息，最后精确删除自己的两张未发送上传并恢复Mini原开关。
+
+首次正式探针复用了已经归档的旧验收对话，原版显示“此聊天已归档”，因此编辑器断言失败。保留该失败记录后，改用原版项目“开始新聊天”入口，无需解归档旧会话；上述最终结果由这条真实公开入口取得。
+
+正式结果、过程审计和截图归档在主项目 `.local/official-formal-deployment-20261027/`，其中 `official-deployment-process.json` 记录实际运行提交与PID，`official-formal-deployment.json` 记录行为验证和清理。后续收尾提交只更新交付文档；运行源码对应 `6eae9fef`，固定 renderer 仍为 `26.1013.40934`。
 
 ## 实际边界
 
