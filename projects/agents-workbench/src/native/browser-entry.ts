@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
 import { openStatsigStorage } from './statsig-storage.ts';
 import type { StatsigStorageProvider } from './statsig-storage.ts';
+import { installStatsigStartup } from './statsig-startup.ts';
+import type { StatsigStartupConstructor, StatsigStartupCore } from './statsig-startup.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -15,7 +17,8 @@ interface RendererRuntime {
   lPt<T>(load: () => Promise<T>, dependencies: string[], from: string): Promise<T>;
 }
 interface RendererApplication {
-  jPr(): { Storage: { _setProvider(provider: StatsigStorageProvider): void } };
+  jPr(): StatsigStartupCore & { Storage: { _setProvider(provider: StatsigStorageProvider): void } };
+  rDr(): { StatsigClient: StatsigStartupConstructor };
   Ag(): void; // Registers routes, lifecycle, theme and startup measurements.
   jg(): Promise<ReactNode>; // Waits for host services and returns the React tree.
 }
@@ -43,6 +46,7 @@ performance.mark('workbench-rpc-ready');
 const application = await runtime.lPt(() => import(assets.application) as Promise<RendererApplication>,
   [assets.applicationStyle], import.meta.url);
 application.jPr().Storage._setProvider(await configurationStorage);
+installStatsigStartup(application.rDr().StatsigClient, application.jPr());
 runtime.gzt();
 const react = runtime.hMt();
 application.Ag();

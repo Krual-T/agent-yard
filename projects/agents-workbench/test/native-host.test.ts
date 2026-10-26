@@ -9,7 +9,7 @@ import { createNativeWorkbench } from '../src/native/server.ts';
 import { updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
-import { createFakeCodex, fixtureThread } from './fake-codex.mjs';
+import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch) {
   const root = await mkdtemp('/tmp/aw-native-test-');
@@ -48,6 +48,20 @@ async function projectRequest(client: Awaited<ReturnType<Awaited<ReturnType<type
   client.send({ type: 'fetch', requestId: id, url: 'vscode://codex/thread-projects', body: JSON.stringify({ operation, value }) });
   return client.until(message => message.type === 'fetch-response' && message.requestId === id);
 }
+
+test('protocol readiness and unrelated reads do not wait for the model catalog', async t => {
+  const h = await fixture(t);
+  h.fake.handlers.set('model/list', () => NO_REPLY);
+  const client = await h.connect();
+  client.send({ type: 'ready' });
+  await client.until(message => message.type === 'codex-app-server-initialized');
+  assert.equal(h.fake.calls('model/list').length, 0);
+  client.send({ type: 'mcp-request', hostId: 'local', request: { id: 50, method: 'model/list', params: {} } });
+  const result = await client.rpc(51, 'config/read', { includeLayers: false });
+  assert.ok(result.result.config);
+  assert.equal(h.fake.calls('model/list').length, 1);
+  assert.equal(client.messages.some(message => message.message?.id === 50), false);
+});
 
 test('a project chat saves membership before its first turn, persists it and notifies other pages', async t => {
   const h = await fixture(t), client = await h.connect(), other = await h.connect();

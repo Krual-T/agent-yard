@@ -93,21 +93,8 @@ export class CodexConnection extends EventEmitter {
       });
       this.server = initialized;
       socket.send(JSON.stringify({ method: 'initialized', params: {} }));
-      const [models, account, requirements] = await Promise.all([
-        this.request('model/list', {}),
-        this.request('account/read', { refreshToken: false }),
-        this.request('configRequirements/read', {}),
-      ]);
-      this.models = (models.data || []).map(({ id, model, displayName, isDefault, defaultReasoningEffort, supportedReasoningEfforts = [] }) => ({
-        id: model || id, displayName: displayName || model || id, isDefault, defaultReasoningEffort, supportedReasoningEfforts,
-      }));
-      this.account = { signedIn: account.account != null, requiresOpenaiAuth: account.requiresOpenaiAuth === true };
-      const required = requirements.requirements;
-      this.requirements = required ? {
-        allowedApprovalPolicies: required.allowedApprovalPolicies ?? null,
-        allowedSandboxModes: required.allowedSandboxModes ?? null,
-      } : null;
-      this.defaults = await this.session(this.cwd);
+      // The native renderer owns model, account and config queries. Connecting
+      // must not wait for a second set of those queries before forwarding RPCs.
       this.connected = true;
       this.lastError = null;
       this.emit('status');

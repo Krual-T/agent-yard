@@ -45,7 +45,7 @@ test('the historical-thread context command works with spaces and apostrophes in
   assert.equal(h.fake.threads.get(h.thread.id).name, '新的标题');
   assert.deepEqual(h.fake.calls('thread/name/set').map(call => call.params), [{ threadId: h.thread.id, name: '新的标题' }]);
   assert.equal(h.fake.calls('initialize').length, 1);
-  assert.equal(h.fake.calls('model/list').length, 1);
+  assert.equal(h.fake.calls('model/list').length, 0);
   assertNoExecution(h.fake);
 });
 
