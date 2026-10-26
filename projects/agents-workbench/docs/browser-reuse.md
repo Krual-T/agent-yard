@@ -77,7 +77,8 @@ AGENTS_CHROME_CONNECTION='{"autoConnect":true,"windowsSsh":{"host":"XiaoXin","mc
 flock /tmp/agents-workbench-heavy.lock npm ci --offline --no-audit --no-fund
 flock /tmp/agents-workbench-heavy.lock npm run typecheck
 flock /tmp/agents-workbench-heavy.lock npm run build
-node --test src/browser-reuse/panel-host.test.ts
+flock /tmp/agents-workbench-heavy.lock npm test
+node --test test/chrome-panel.test.ts
 AGENTS_TEST_CHROMIUM=/home/Shaokun.Tang/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome \
 AGENTS_TEST_CONFIGURATION_SNAPSHOT=/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/configuration-snapshot \
   flock /tmp/agents-workbench-heavy.lock npm run test:browser-reuse
@@ -92,6 +93,8 @@ AGENTS_TEST_CONFIGURATION_SNAPSHOT=/home/Shaokun.Tang/Projects/LifeKernel/projec
 2026-10-27 01:09–01:10（上海时间）真实工作台验收通过，使用安装的 Chromium `149.0.7827.55`，renderer `26.1013.40934`。验收覆盖原版菜单、标题/URL/截图、既有会话 Cookie、原版地址栏和前后退/刷新、坐标点击、零 delay 输入 `Fast123`、中文输入、已有标签切换、关闭面板与工作台连接后保留真实标签、首次连接拒绝后的主动刷新重连。七个快速按键的目标均为截图 `IMG`，聊天编辑器未收到输入。五项针对性测试另覆盖输入顺序、失败不重发、CSS 坐标、旧标签拒绝、失败重连及首次失败画面的身份与状态。
 
 完整结果、原版命令与状态、HTTP 边界和截图已归档至主工作区忽略目录 `projects/agents-workbench/.local/chrome-panel-delivery-20261027/`：`result.json`、`workbench-input.png`、`workbench-panel.png`、`workbench-refused.png` 及对应可访问性快照。诊断记录为 `navigation-diagnostic.json` 和 `keyboard-focus-diagnostic.json`。证据不依赖本工作树保留；本任务的临时服务、浏览器和 MCP 均已退出。
+
+普通合并 `main=e8513b73` 后，`npm run typecheck` 在严格 `allowJs:false` 下通过，标准 `npm test` 通过 116/116。五项 Chrome 回归位于 `test/chrome-panel.test.ts`，由现有测试扫描自动执行。同步保留 `browser-host` 的全部既有服务键（含 `fileAttachments`），移除旧侧聊接线，并保留页面关闭时先完成 `terminal.dispose()`、再关闭 daemon 连接的顺序。Chrome 生产行为没有因同步而变化，沿用上述真实 UI 验收；同步后未重跑完整 UI 或构建，组合验收由协调会话执行。
 
 ## 保留边界
 

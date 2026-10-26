@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ChromePanelHost, parsePages } from './panel-host.ts';
-import { BrowserChrome } from './browser-bridge.ts';
-import type { ToolResult } from './chrome-mcp.ts';
+import { ChromePanelHost, parsePages } from '../src/browser-reuse/panel-host.ts';
+import { BrowserChrome } from '../src/browser-reuse/browser-bridge.ts';
+import type { ToolResult } from '../src/browser-reuse/chrome-mcp.ts';
 
 const target = { conversationId: 'thread', browserTabId: 'panel' };
 const config = { browserUrl: 'http://127.0.0.1:9222' };

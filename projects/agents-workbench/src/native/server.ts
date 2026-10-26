@@ -272,7 +272,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     const address = server.address() as import('node:net').AddressInfo;
     const browser = new ChromePanelHost(chromeConnection, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
     browsers.set(client, browser);
-    const terminal = new TerminalHost({ workspace, hosts: sshHosts, send: event => send(client, { type: 'terminal-event', event }) });
+    const terminal = new TerminalHost({ workspace, connectionFor: hostId => connectedFor(client, connections, hostId),
+      send: event => send(client, { type: 'terminal-event', event }) });
     terminals.set(client, terminal);
     client.on('message', data => {
       let message: HostMessage;
@@ -283,7 +284,16 @@ export async function createNativeWorkbench(options: Options = {}) {
           error: { code: typeof error.code === 'number' ? error.code : -32000, message: error.message, data: { uncertain: error.uncertain === true } } } });
       });
     });
-    client.on('close', () => { clients.delete(client); void browser.close().finally(() => browsers.delete(client)); void terminal.dispose().finally(() => terminals.delete(client)); for (const connection of connections.values()) connection.close(); });
+    client.on('close', () => {
+      clients.delete(client);
+      void browser.close().finally(() => browsers.delete(client));
+      // Hang up page-owned shells before closing their daemon connection, so
+      // an interactive shell can notify its background jobs before exiting.
+      void terminal.dispose().catch(() => {}).finally(() => {
+        terminals.delete(client);
+        for (const connection of connections.values()) connection.close();
+      });
+    });
     client.on('error', () => { client.terminate(); });
   });
 
@@ -421,11 +431,13 @@ export async function createNativeWorkbench(options: Options = {}) {
         broadcast({ type: 'shared-object-updated', key: 'remote_ssh_connections', value: remoteProfiles() });
         if (params.autoConnect) await connectedFor(client, connections, hostId);
         else {
-          await terminals.get(client)?.closeHost(hostId);
           const connection = connections.get(hostId);
-          connections.delete(hostId);
-          connection?.close();
-          send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
+          try { await terminals.get(client)?.closeHost(hostId); }
+          finally {
+            connections.delete(hostId);
+            connection?.close();
+            send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
+          }
         }
         return { remoteConnections: remoteProfiles(), state: params.autoConnect ? 'connected' : 'disconnected', error: null };
       }

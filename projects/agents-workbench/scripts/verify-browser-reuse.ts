@@ -137,11 +137,13 @@ try {
   await nativePage.getByRole('link', { name: '打开浏览器验收页' }).waitFor({ timeout: 60000 });
   await nativePage.exposeFunction('recordBrowserCommand', (message: unknown) => { officialCommands.push(message); });
   await nativePage.evaluate(() => {
-    const host = window as Window & { electronBridge?: { sendMessageFromView(message: { type: string }): Promise<void> }; recordBrowserCommand(message: unknown): void };
+    const host = window as Window & { electronBridge?: { sendMessageFromView(message: { type: string }): Promise<void> }; recordBrowserCommand?: (message: unknown) => void };
+    const recordCommand = host.recordBrowserCommand;
+    if (!recordCommand) throw new Error('Browser command recorder was not installed');
     const bridge = host.electronBridge!;
     const send = bridge.sendMessageFromView.bind(bridge);
     bridge.sendMessageFromView = message => {
-      if (message.type === 'browser-sidebar-command') host.recordBrowserCommand(message);
+      if (message.type === 'browser-sidebar-command') recordCommand(message);
       return send(message);
     };
   });
