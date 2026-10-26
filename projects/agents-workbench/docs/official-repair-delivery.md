@@ -27,5 +27,6 @@
 | 侧聊 | `810b6569`，同步后 `760bdc0a` | 删除自有持久侧聊、历史工具栏及 fork 改写，恢复官方临时会话；主侧并行、草稿、停止、关闭与刷新通过，102/102、typecheck、build通过 |
 | 图片粘贴 | `4c6b07d3`，同步后 `6f43661d` | 补 AppHost `fileAttachments` 暂存服务，复用原版编辑器及附件链；本机与 fayu 真实粘贴、识图和刷新历史通过，104/104、typecheck、build通过，已 fast-forward 合入 main |
 | 工具可用性 | `80a1a0fa`，同步后 `cf29f96f` | 核实旧动态入口迁移与各会话 MCP 目录差异；删除未用的提示词兜底，真实四工具注册、只读调用、MCP 错误及空会话删除通过，相关16项与合并后1项检查、typecheck、build通过 |
+| 终端 | `6c9cbcfb`、`a4664245`，同步后 `e69e8e20` | 官方 process 接口；三台真实生命周期与原版 React UI 全部通过；正常关闭经同一 daemon 定向 SIGHUP 后回收后台作业，记录 daemon 传输突然断开的限制 |
 
 上述四个任务已 idle，成果进入本地 main，证据归档到工作树外，任务工作树已回收，主题分支保留。图片原始证据另存主仓库 `.local/official-clipboard-evidence-20261027/`；工具证据在 `~/.codex/artifacts/agents-workbench/official-tools-20261027/`。工具树回收后发现残留 REPL PID1191726；协调核对其 cwd、可执行文件后精确 SIGTERM，确认退出，未影响共享 daemon。hhu 图片待终端和文件整合后补验。正式8765尚未因本轮整改重启，当前运行仍为上一轮 `2e85ee42`。
