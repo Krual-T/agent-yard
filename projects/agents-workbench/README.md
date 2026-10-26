@@ -18,7 +18,7 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
   AGENTS_PUBLIC_ORIGIN=https://shaokun.taildeb999.ts.net:8765 npm start
 ```
 
-功能配置需要访问 `https://ab.chatgpt.com/v1/initialize`。当前主机直连超时，上述启动命令使用已有的本机代理。重启时显式保留 `HTTPS_PROXY`；进程只带 `--use-env-proxy` 时仍需要对应环境变量。验收要确认初始化真实返回200、保存配置并在刷新时命中缓存；SDK显示 `Ready` 时也可能使用失败后的默认值。
+功能配置的后台更新访问 `https://ab.chatgpt.com/v1/initialize`。已有匹配的本地匿名快照时，首次打开先使用下载到的真实配置，再在后台更新；浏览器自己的有效缓存优先。缺少快照、账号或目标属性变化时，继续正常网络初始化。当前主机直连超时，上述启动命令为后台更新保留已有本机代理。进程只带 `--use-env-proxy` 时仍需要对应环境变量。验收应分别检查本地快照就绪、后台真实200及刷新缓存命中；SDK显示 `Ready` 时也可能使用失败后的默认值。
 
 `npm start` 的 `--use-env-proxy` 使 Node fetch 使用标准代理环境变量，具体规则见 [Node 官方说明](https://nodejs.org/learn/http/enterprise-network-configuration)。代理配置只作用于网页进程的外部请求，既有 daemon 和桌面 App 继续使用自己的配置。
 
@@ -32,7 +32,8 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 - `src/native/browser-entry.ts`：接替原版 index/app-main 的初始化、RPC 装载、样式等待和 React 根挂载；使用原版 React runtime。
 - `src/native/browser-http-fetch.ts`、`http-fetch.ts`：原版 `httpFetch` 的配置传输接口、流式读取和取消；服务端仅访问明确列出的公开配置与事件端点。
 - `src/native/statsig-storage.ts`：预加载 IndexedDB，再提供 SDK 所需的同步读写接口，保存超出 localStorage 容量的功能配置。
-- `src/native/statsig-startup.ts`：使用 SDK 校验过且完整用户属性一致的配置缓存同步启动，再真实刷新并应用配置。
+- `src/native/statsig-startup.ts`：优先使用 SDK 校验过的个人缓存；首次访问可用匹配的本地匿名配置引导，再真实刷新并应用配置。
+- `src/native/configuration-snapshot.ts`：读取原始配置响应及其抓取属性，校验固定界面版本，供同源启动接口返回。
 - `src/native/renderer-assets.ts`：固定版本资源路径，供模块导入和 HTML 预加载共用。
 - `src/native/server.ts`：同源 WebSocket、原版静态资源、真实 Codex RPC/事件、宿主 fetch 和官方工具适配。
 - `src/native/thread-projects.ts`：迁出的会话项目归属服务，保存项目、无项目状态与目录提示，并同步已打开的页面。
@@ -45,7 +46,11 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 
 项目归属同样保存在 `.local/native-state.json`。原版 React 界面通过 `AppHost.services.threadProjectAssignments` 调用 TypeScript 服务；首条消息在归属保存成功后提交。服务保留原版的项目归属、无项目状态、批量恢复和目录提示语义，并通过既有 WebSocket 处理持久化和跨页面通知。
 
-功能开关、动态配置和实验层使用原版 Statsig SDK；初始化使用公开客户端 key，不附加 Codex 凭据。缓存保存在当前浏览器来源下的 `workbench-statsig` IndexedDB，既有 stable ID 和 session 元数据继续复用。SDK校验且完整用户属性一致的缓存通过 `initializeSync` 就绪，随后 `refreshValuesAsync` 真实请求并应用更新；首次访问、缓存无效或用户属性变化时等待原版网络初始化。禁用存储的设置继续生效。
+功能开关、动态配置和实验层使用原版 Statsig SDK；初始化使用公开客户端 key，不附加 Codex 凭据。缓存保存在当前浏览器来源下的 `workbench-statsig` IndexedDB，既有 stable ID 和 session 元数据继续复用。SDK校验且完整用户属性一致的缓存通过 `initializeSync` 就绪，随后 `refreshValuesAsync` 真实请求并应用更新。禁用存储的设置继续生效。
+
+本机已下载的配置原件在数据目录的 `configuration-snapshot/initialize.json`，旁边的 `metadata.json` 保存抓取时间、界面版本和匿名用户属性，`request.json` 保存过滤过请求头的原版请求。这些文件留在被 Git 忽略的运行数据目录。服务启动时读取快照，经 `/api/configuration/bootstrap` 同源提供；`/api/status.configurationSnapshot` 可查看加载时间和字节数。新部署需要同时复制响应原件及元数据，替换后重启网页进程。
+
+缓存未命中时，快照仅用于与抓取记录属性一致的匿名会话；比较时允许浏览器随机的 `stableID` 和 `source_surface_stable_id` 不同，实际浏览器身份保持原样。账号、plan、locale、界面版本及其他目标属性改变时，继续获取对应身份的真实配置。原版3.34.0初始化响应缺少 `user` 字段，使用SDK公开的 `setDataLegacy(data, user)` 引导接口。随后仍应用真实网络更新；完整配置与实验分组保持下载时的值，后续按模块迁移时再接管实际用到的策略。接口依据见 [Statsig 官方说明](https://docs.statsig.com/client/javascript-mono/UsingEvaluationsDataAdapter)。
 
 Codex连接在协议握手完成后就绪，模型、账号及默认配置由原版界面按需查询。HTML提前下载主界面和中文资源；原版React模块保持原样。带内容指纹的原版资源使用 gzip 与 immutable 缓存；HTML、自有入口、宿主桥接及 API 保持 `no-store`。本轮尚未达到2秒启动，实测口径和剩余阻塞见 [PARITY](PARITY.md#2026-10-26-缓存启动与连接就绪优化)。
 

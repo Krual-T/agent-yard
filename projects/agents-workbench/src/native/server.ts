@@ -19,6 +19,7 @@ import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
 import { rendererAssets as assets } from './renderer-assets.ts';
+import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
 
 interface Options { port?: number; socketPath?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch }
 const mime: Record<string, string> = {
@@ -55,6 +56,9 @@ export async function createNativeWorkbench(options: Options = {}) {
   if (metadata.version !== rendererVersion) throw new Error('原版资源版本不匹配，请运行 npm run copy:renderer');
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
   const browserEntry = await readFile(join(projectRoot, '.local', 'workbench-entry.js'));
+  const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), rendererVersion);
+  const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
+  const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
   const html = (await readFile(join(renderer, 'index.html'), 'utf8'))
     .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
     .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
@@ -153,10 +157,20 @@ export async function createNativeWorkbench(options: Options = {}) {
         return;
       }
       if (!['GET', 'HEAD'].includes(request.method || '')) { response.writeHead(403); response.end(); return; }
+      if (path === '/api/configuration/bootstrap') {
+        if (!snapshotBody) { response.writeHead(404); response.end(); return; }
+        const useGzip = acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime['.json'] });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? compressedSnapshot : snapshotBody);
+        return;
+      }
       if (path === '/api/status') {
         response.writeHead(200, { 'Content-Type': mime['.json'] });
         response.end(JSON.stringify({ connected: control.connected, rendererVersion, workspace, clients: clients.size,
           pendingRequests: httpRequests.size + control.pending.size + [...clients.values()].reduce((sum, connection) => sum + connection.pending.size, 0),
+          configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
           unsupported: [...unsupported], error: control.lastError })); return;
       }
       if (path === '/native-host.js') { response.writeHead(200, { 'Content-Type': mime['.js'] }); response.end(browserHost); return; }

@@ -1,29 +1,37 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { installStatsigStartup } from '../src/native/statsig-startup.ts';
-import type { StatsigStartupResult, StatsigStartupUser } from '../src/native/statsig-startup.ts';
+import type { StatsigStartupResult, StatsigStartupUser, StatsigConfigurationSnapshot } from '../src/native/statsig-startup.ts';
 
 const user = { userID: 'user-a', customIDs: { stableID: 'browser-a', account_id: 'account-a' }, custom: { plan_type: 'plus' } };
 const hashUser = (value: StatsigStartupUser) => JSON.stringify(value);
 const cached = () => ({ data: JSON.stringify({ has_updates: true, feature_gates: { enabled: true } }), fullUserHash: hashUser(user), receivedAt: 1_700_000_000_000 });
 const success = (source: string): StatsigStartupResult => ({ success: true, source });
 
-function fixture() {
+function fixture(loadSnapshot?: () => Promise<StatsigConfigurationSnapshot | null>) {
   let resolve!: (result: StatsigStartupResult) => void;
   let reject!: (error: unknown) => void;
   const promise = new Promise<StatsigStartupResult>((yes, no) => { resolve = yes; reject = no; });
   const remote = { promise, resolve, reject };
   const errors: unknown[][] = [];
-  const calls = { async: [] as unknown[], sync: [] as unknown[], refresh: 0, reads: 0 };
+  const calls = { async: [] as unknown[], sync: [] as unknown[], refresh: 0, reads: 0, bootstrap: [] as unknown[] };
   const storage = { name: 'IndexedDB' };
   class Client {
     loadingStatus = 'Uninitialized';
     currentUser: StatsigStartupUser = user;
     options = { disableStorage: false };
     cache: ReturnType<typeof cached> | null = cached();
+    cacheSource = 'Cache';
     values = 'uninitialized';
     updates = 0;
-    dataAdapter = { getDataSync: (_user: StatsigStartupUser) => { calls.reads++; return this.cache; } };
+    dataAdapter = {
+      getDataSync: (_user: StatsigStartupUser) => { calls.reads++; return this.cache; },
+      setDataLegacy: (data: string, user: StatsigStartupUser) => {
+        calls.bootstrap.push({ data, user });
+        this.cache = { data, fullUserHash: hashUser(user), receivedAt: 1_700_000_000_000 };
+        this.cacheSource = 'Bootstrap';
+      },
+    };
     getContext() { return { user: this.currentUser, options: this.options }; }
     initializeAsync(options?: unknown) {
       calls.async.push(options);
@@ -32,9 +40,9 @@ function fixture() {
     }
     initializeSync(options: { disableBackgroundCacheRefresh: boolean }) {
       calls.sync.push(options);
-      this.values = 'Cache';
+      this.values = this.cacheSource;
       this.loadingStatus = 'Ready';
-      return success('Cache');
+      return success(this.cacheSource);
     }
     refreshValuesAsync() {
       calls.refresh++;
@@ -45,7 +53,7 @@ function fixture() {
     }
   }
   installStatsigStartup(Client, { Storage: { getProviderName: () => storage.name }, _getFullUserHash: hashUser,
-    Log: { error: (...values) => { errors.push(values); } } });
+    Log: { error: (...values) => { errors.push(values); } } }, loadSnapshot);
   return { client: new Client(), remote, errors, calls, storage };
 }
 
@@ -144,4 +152,87 @@ test('a rejected background update is reported without rejecting cached initiali
   assert.equal(h.client.values, 'Cache');
   assert.equal(h.errors.length, 1);
   assert.equal(h.errors[0]![1], error);
+});
+
+const anonymousUser = { locale: 'en-US', customIDs: { stableID: 'capture-browser', source_surface_stable_id: 'capture-browser' },
+  appVersion: '26.1013.40934', custom: { auth_status: 'logged_out', brand_name: 'chatgpt' } };
+const snapshot = (): StatsigConfigurationSnapshot => ({ rendererVersion: anonymousUser.appVersion,
+  capturedAt: '2026-10-26T08:22:03.255Z', user: anonymousUser, data: cached().data });
+
+test('a first visit bootstraps the matching anonymous profile, preserving its identity until its real refresh', async () => {
+  let loads = 0;
+  const data = snapshot();
+  const h = fixture(async () => { loads++; return data; });
+  h.client.cache = null;
+  const currentUser = { ...anonymousUser, customIDs: { stableID: 'new-browser', source_surface_stable_id: 'new-browser' } };
+  h.client.currentUser = currentUser;
+  const first = h.client.initializeAsync(), second = h.client.initializeAsync();
+  assert.equal(first, second);
+  assert.deepEqual(await first, success('Bootstrap'));
+  assert.equal(loads, 1);
+  assert.equal(h.client.loadingStatus, 'Ready');
+  assert.equal(h.client.currentUser, currentUser);
+  assert.equal(h.calls.async.length, 0);
+  assert.deepEqual(h.calls.bootstrap, [{ data: data.data, user: currentUser }]);
+  assert.equal(h.calls.refresh, 1);
+
+  h.remote.resolve(success('Network'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.client.values, 'Network');
+  assert.equal(h.client.updates, 1);
+});
+
+test('a matching personal cache takes precedence without downloading the shared snapshot', async () => {
+  const h = fixture(async () => { throw new Error('Snapshot should not be downloaded'); });
+  assert.deepEqual(await h.client.initializeAsync(), success('Cache'));
+  assert.deepEqual(h.errors, []);
+  assert.deepEqual(h.calls.bootstrap, []);
+  h.remote.resolve(success('Network'));
+});
+
+test('anonymous bootstrap does not cross account, targeting attributes or renderer versions', async t => {
+  for (const changed of [
+    { ...anonymousUser, userID: 'signed-in-user' },
+    { ...anonymousUser, customIDs: { ...anonymousUser.customIDs, account_id: 'signed-in-account' } },
+    { ...anonymousUser, custom: { ...anonymousUser.custom, plan_type: 'plus' } },
+    { ...anonymousUser, custom: { ...anonymousUser.custom, auth_status: 'logged_in' } },
+    { ...anonymousUser, locale: 'zh-CN' },
+    { ...anonymousUser, appVersion: 'another-version' },
+  ]) await t.test(JSON.stringify(changed), async () => {
+    const h = fixture(async () => snapshot());
+    h.client.cache = null;
+    h.client.currentUser = changed;
+    const initialized = h.client.initializeAsync();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(h.client.loadingStatus, 'Loading');
+    assert.deepEqual(h.calls.bootstrap, []);
+    h.remote.resolve(success('Network'));
+    assert.deepEqual(await initialized, success('Network'));
+  });
+});
+
+test('an unavailable refresh keeps the anonymous baseline usable', async () => {
+  const h = fixture(async () => snapshot());
+  h.client.cache = null;
+  h.client.currentUser = anonymousUser;
+  assert.deepEqual(await h.client.initializeAsync(), success('Bootstrap'));
+  h.remote.resolve({ success: false, source: 'Bootstrap', error: new Error('offline') });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.client.values, 'Bootstrap');
+  assert.equal(h.errors.length, 1);
+});
+
+test('an account change while the local snapshot is downloading skips the anonymous baseline', async () => {
+  let downloaded!: (value: StatsigConfigurationSnapshot) => void;
+  const h = fixture(() => new Promise(resolve => { downloaded = resolve; }));
+  h.client.cache = null;
+  h.client.currentUser = anonymousUser;
+  const initialized = h.client.initializeAsync();
+  h.client.currentUser = { ...anonymousUser, userID: 'newly-signed-in' };
+  downloaded(snapshot());
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.calls.bootstrap, []);
+  assert.equal(h.client.loadingStatus, 'Loading');
+  h.remote.resolve(success('Network'));
+  assert.deepEqual(await initialized, success('Network'));
 });

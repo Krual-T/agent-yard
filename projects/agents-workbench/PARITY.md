@@ -13,6 +13,7 @@
 | [模块迁移，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 开始将编译后的 JavaScript 按模块转换为 React + TypeScript，先修复项目内新建对话首条消息发送失败 |
 | [启动入口与配置，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 接管启动入口，查清具体配置及失败根因，接通完整依赖后再优化启动 |
 | [继续提速，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 继续解决启动慢，尝试压到2秒以内 |
+| [本地配置，2026-10-26](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) | 先复制原版配置，下载 `ab.chatgpt.com/v1/initialize` 的返回，继续处理启动依赖 |
 
 “集中管理与验收、减少切换负担”是 Jarvis 的产品判断。阶段范围和验收以下列本人已明确的要求为准。
 
@@ -115,7 +116,7 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 ## 2026-10-26 缓存启动与连接就绪优化
 
-**2秒目标尚未达到。** 本轮已接管有效配置缓存的启动方式、移除连接层重复预加载、提前下载主界面和中文资源，并省去Web宿主未消费的配置同步。正式8765已更新，运行源码为 `ab28789f`，网页进程PID990830。
+**2秒目标尚未达到。** 该轮接管有效配置缓存的启动方式、移除连接层重复预加载、提前下载主界面和中文资源，并省去Web宿主未消费的配置同步。该轮交付的正式8765运行源码为 `ab28789f`，网页进程PID990830；后续本地配置引导见下节。
 
 ### 配置与网络
 
@@ -162,6 +163,30 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 源码提交 `456a016c`、`05a8ef11` 经 `1dc4515a`，配置同步清理 `afeef930` 经 `ab28789f` 普通合入本地main，未推送。正式更新沿用固定私有数据目录与工具socket，daemon、桌面App和工具宿主保持运行，8766继续关闭。
 
 证据保存在主工作区忽略目录 `tmp/agents-startup/`：`under-2s-commit-http.json` 与截图为缓存修复后的正式HTTP计时，`under-2s-formal-proxy-{http,https}.json` 为前组计时，`formal-cache-miss-{cold,warm}.json` 保存缺少代理时的失败，`cache-behavior.json` 为配置挂起验证，`cpu-current-{cold,warm}.json` 为隔离CPU采样，`under-2s-history.json` 与截图保存正式历史和布局复测。`probe-host-traffic.json` 为未消费配置同步的隔离对照，`under-2s-unused-sync.json` 与截图保存改入宿主后的隔离验证，`under-2s-final-sync.json` 与截图为最后一组正式HTTP验证。固定SDK接口结论来自现有字节的定点核对；整份app-initial的REA分析未成功完成，本轮不扩大前批REA Evidence的覆盖范围。
+
+## 2026-10-26 本地匿名配置引导
+
+按本人要求，使用工作台实际发送的原版SDK请求下载 `https://ab.chatgpt.com/v1/initialize` 的完整200响应。原件为5,443,438字节，包含926个功能开关、1,984项动态配置、323个实验层。抓取时间为2026-10-26 16:22:03（Asia/Shanghai），界面版本为26.1013.40934、SDK为3.34.0。主机直连检查仍超时，此次通过正式服务已有的代理链路取得响应。
+
+原始JSON、过滤后请求和抓取元数据保存在正式数据目录 `.local/configuration-snapshot/`，不进入Git。响应中的 `evaluated_keys` 保留抓取浏览器的匿名ID；元数据同时保存完整匿名目标属性，供确定快照适用范围。此原件只包含该匿名属性下的计算结果，后续真实网络更新继续决定当前浏览器的配置。
+
+`configuration-snapshot.ts` 在服务启动时读取原件并校验界面版本和完整响应，经 `/api/configuration/bootstrap` 提供gzip压缩的同源数据。`statsig-startup.ts` 优先使用各浏览器经SDK验证的个人缓存；缓存未命中时，匹配的匿名会话通过SDK的 `setDataLegacy` 与 `initializeSync` 使用本地快照，再通过 `refreshValuesAsync` 应用真实更新。原版响应没有 `user` 字段，使用其公开的旧响应引导接口，依据为 [Statsig官方文档](https://docs.statsig.com/client/javascript-mono/UsingEvaluationsDataAdapter)。
+
+快照比较允许浏览器随机的 `stableID` 和 `source_surface_stable_id` 不同，其余目标属性仍须一致；实际浏览器身份保持原样。账号、plan、locale或界面版本变化继续正常网络初始化。下载快照期间切换账号同样跳过匿名引导，禁用存储的原有设置继续生效。
+
+隔离浏览器验证通过：首个新浏览器在外网配置请求挂起时，全部三类配置与下载原件一致，界面及中文输入可用；释放后真实200覆盖引导数据，连续三次刷新命中个人缓存、后台204，并且未再次下载快照。另一个新浏览器同样可在外网请求挂起时使用完整快照，实际匿名ID与抓取ID不同。页面异常为空，截图已查看。构建、严格类型检查和62项自动检查通过，覆盖账号、plan、locale、版本、下载期间身份变化、个人缓存优先及失败保留配置。
+
+| 隔离样本 | 侧栏及输入框出现 | 中文输入检查完成 |
+| --- | --- | --- |
+| 首次，外网配置挂起 | 5.861秒 | 7.641秒 |
+| 刷新1 | 2.785秒 | 4.479秒 |
+| 刷新2 | 4.803秒 | 5.565秒 |
+| 刷新3 | 3.962秒 | 5.895秒 |
+| 第二个新浏览器，外网配置挂起 | 5.523秒 | 7.431秒 |
+
+上述为服务所在电脑Chromium、1440×1000的单组样本，输入检查包含自动化往返。两次首次进入从配置初始化到本地就绪约128毫秒，配置在导航后3.606/3.396秒就绪，随后界面仍需挂载；两个较慢刷新样本在自有入口开始前已有1.83/1.40秒的耗时。原版遥测请求仍有告警，其对延迟的具体贡献尚未分离。2秒目标仍未达到，下一步继续减少原版首屏执行与挂载。
+
+原件及元数据位于正式项目的 `.local/configuration-snapshot/`；隔离验证、截图和抓取脚本保存在主工作区忽略目录 `tmp/agents-local-config/`，最终通过记录为 `verified.json` 与 `verified.png`。
 
 ## 接下来的顺序
 

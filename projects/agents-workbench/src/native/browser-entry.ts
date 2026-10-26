@@ -3,7 +3,7 @@ import type { Root } from 'react-dom/client';
 import { openStatsigStorage } from './statsig-storage.ts';
 import type { StatsigStorageProvider } from './statsig-storage.ts';
 import { installStatsigStartup } from './statsig-startup.ts';
-import type { StatsigStartupConstructor, StatsigStartupCore } from './statsig-startup.ts';
+import type { StatsigStartupConstructor, StatsigStartupCore, StatsigConfigurationSnapshot } from './statsig-startup.ts';
 import { rendererAssets as assets } from './renderer-assets.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
@@ -39,7 +39,12 @@ performance.mark('workbench-rpc-ready');
 const application = await runtime.lPt(() => import(assets.application) as Promise<RendererApplication>,
   [assets.applicationStyle], import.meta.url);
 application.jPr().Storage._setProvider(await configurationStorage);
-installStatsigStartup(application.rDr().StatsigClient, application.jPr());
+installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async () => {
+  const response = await fetch('/api/configuration/bootstrap');
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Local configuration snapshot returned HTTP ${response.status}`);
+  return await response.json() as StatsigConfigurationSnapshot;
+});
 runtime.gzt();
 const react = runtime.hMt();
 application.Ag();

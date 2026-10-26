@@ -12,7 +12,7 @@ import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
 import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
 
-async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch) {
+async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown }) {
   const root = await mkdtemp('/tmp/aw-native-test-');
   const fake = await createFakeCodex(root);
   const renderer = join(root, 'renderer');
@@ -20,6 +20,12 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
   await writeFile(join(renderer, 'index.html'), '<html><head></head><body><div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script></body></html>');
   await writeFile(join(renderer, 'original.js'), 'const original = true;');
+  if (snapshot) {
+    const directory = join(root, 'data', 'configuration-snapshot');
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, 'initialize.json'), snapshot.data);
+    await writeFile(join(directory, 'metadata.json'), JSON.stringify(snapshot.metadata));
+  }
   const app = await createNativeWorkbench({ socketPath: fake.socketPath, dataDir: join(root, 'data'), workspace: root,
     renderer, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765', httpFetch });
   const sockets: WebSocket[] = [];
@@ -44,6 +50,29 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   }
   return { root, fake, app, connect };
 }
+
+test('the local bootstrap serves the exact downloaded evaluations with their capture profile and no upstream call', async t => {
+  let requests = 0;
+  const data = JSON.stringify({ has_updates: true, feature_gates: { gate: { value: true } }, dynamic_configs: {}, layer_configs: {} });
+  const user = { appVersion: '26.1013.40934', custom: { auth_status: 'logged_out' }, customIDs: { stableID: 'captured-browser' } };
+  const capturedAt = '2026-10-26T08:22:03.255Z';
+  const h = await fixture(t, async () => { requests++; throw Error('Upstream should not be called'); },
+    { data, metadata: { rendererVersion: user.appVersion, capturedAt, client: { user } } });
+  const response = await fetch(h.app.url + '/api/configuration/bootstrap');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('content-encoding'), 'gzip');
+  assert.deepEqual(await response.json(), { rendererVersion: user.appVersion, capturedAt, user, data });
+  assert.equal(requests, 0);
+  const status = await (await fetch(h.app.url + '/api/status')).json();
+  assert.deepEqual(status.configurationSnapshot, { capturedAt, bytes: Buffer.byteLength(data) });
+});
+
+test('an installation without a local snapshot leaves normal configuration initialization available', async t => {
+  const h = await fixture(t);
+  assert.equal((await fetch(h.app.url + '/api/configuration/bootstrap')).status, 404);
+  assert.equal((await (await fetch(h.app.url + '/api/status')).json()).configurationSnapshot, null);
+});
 
 async function projectRequest(client: Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>['connect']>>, id: string, operation: string, value?: unknown) {
   client.send({ type: 'fetch', requestId: id, url: 'vscode://codex/thread-projects', body: JSON.stringify({ operation, value }) });
