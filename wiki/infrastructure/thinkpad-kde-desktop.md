@@ -6,8 +6,11 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-26T18:50:47+08:00
+  at: 2026-10-26T19:23:16+08:00
 sources:
+  - id: hhu-self-session-enable-approval
+    resource: conversation://codex/01a177c0-64c2-7422-8ccd-b70a285125e4
+    author: human:tang-shaokun
   - id: hhu-self-session-recovery-inspection
     resource: command://local/2026-10-26-hhu-mac-and-session-readonly-inspection
     author: system:local
@@ -350,7 +353,7 @@ KDE Plasma 5.27 的 X11 后端只管理枚举到的第一个触控板；本机 `
 
 2026-10-26，本人反馈平常连接校园网，这台电脑断线后重连会遇到三台终端上限，系统仍认为旧终端在线，并询问能否自动下线自己。当天只读检查确认当前无线 MAC 与网卡出厂 MAC 一致，连接未配置每次随机 MAC，扫描随机化已关闭。旧认证会话残留是当前优先排查方向，具体故障尚未通过现场在线列表确认；校方 FAQ 将 `limit_users_Err` 解释为认证终端超限，并建议通过自助服务下线终端。
 
-已准备复用原自动登录流程的本机旧会话恢复候选：正常在线时保存受限本机会话信息，明确终端超限后核对账号、MAC 和旧会话标识，再提交单个会话下线并重新认证。18 项隔离测试通过，真实查询接口返回了与本机相符的 MAC 和会话标识。候选尚未安装，真实旧会话回收待验收；本机管理员认证尚未完成，系统仍运行 2026-10-21 的版本。候选的适用范围、启用和回滚入口统一见 [HHU 脚本说明](../../scripts/hhu-login/README.md#本机旧会话恢复候选)。
+已准备复用原自动登录流程的本机旧会话恢复候选：正常在线时保存受限本机会话信息，明确终端超限后核对账号、MAC 和旧会话标识，再提交单个会话下线并重新认证。18 项隔离测试通过，真实查询接口返回了与本机相符的 MAC 和会话标识。本人随后明确授权启用，并要求检查 Windows 现有自动登录程序。Linux 安装尝试已唤起系统认证；本人确认暂时无法在 ThinkPad 桌面认证后，等待窗口已关闭，安装未执行。系统仍运行 2026-10-21 的版本。真实旧会话回收待验收；适用范围、启用和回滚入口统一见 [HHU 脚本说明](../../scripts/hhu-login/README.md#本机旧会话恢复候选)。
 
 ## GNOME 卸载与配置接续方案
 
