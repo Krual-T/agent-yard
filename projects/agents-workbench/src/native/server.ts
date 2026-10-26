@@ -27,6 +27,7 @@ import type { HostPaths } from './ssh.ts';
 import { createQueuedSendLocks } from './queued-send-locks.ts';
 import { createPetOverlay } from './pet-overlay.ts';
 import { createPetAssets } from './pet-assets.ts';
+import { withVisualFeedback, webManifest } from './visual-feedback.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream }
 const mime: Record<string, string> = {
@@ -66,12 +67,12 @@ export async function createNativeWorkbench(options: Options = {}) {
   const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), rendererVersion);
   const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
   const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
-  const html = (await readFile(join(renderer, 'index.html'), 'utf8'))
+  const html = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
     .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
       .map(path => `<link rel="modulepreload" crossorigin href="${path}">`).join('') +
       `<link rel="stylesheet" crossorigin href="${assets.applicationStyle}"></head>`)
-    .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"');
+    .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"'));
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
   async function load(name: string, fallback: unknown) {
@@ -183,6 +184,16 @@ export async function createNativeWorkbench(options: Options = {}) {
         return;
       }
       if (!['GET', 'HEAD'].includes(request.method || '')) { response.writeHead(403); response.end(); return; }
+      if (path === '/site.webmanifest') {
+        response.writeHead(200, { 'Content-Type': 'application/manifest+json' });
+        response.end(request.method === 'HEAD' ? undefined : JSON.stringify(webManifest));
+        return;
+      }
+      if (path === '/favicon.ico') {
+        response.writeHead(302, { Location: assets.brandIcon });
+        response.end();
+        return;
+      }
       if (path === '/api/configuration/bootstrap') {
         if (!snapshotBody) { response.writeHead(404); response.end(); return; }
         const useGzip = acceptsGzip(request.headers['accept-encoding']);

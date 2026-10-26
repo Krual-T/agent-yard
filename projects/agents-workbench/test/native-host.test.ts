@@ -22,7 +22,7 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
-  await writeFile(join(renderer, 'index.html'), '<html><head></head><body><div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script></body></html>');
+  await writeFile(join(renderer, 'index.html'), '<html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;;"></head><body><div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script></body></html>');
   await writeFile(join(renderer, 'original.js'), 'const original = true;');
   if (snapshot) {
     const directory = join(root, 'data', 'configuration-snapshot');
@@ -315,6 +315,35 @@ test('hashed renderer assets are compressed and reusable while the HTML and owne
   for (const path of ['/', '/workbench-entry.js', '/native-host.js', '/api/status']) {
     assert.equal((await fetch(h.app.url + path)).headers.get('cache-control'), 'no-store');
   }
+});
+
+test('web branding resolves from both native routes and the default favicon request', async t => {
+  const h = await fixture(t);
+  await mkdir(join(h.root, 'renderer', 'assets'));
+  const icon = Buffer.from('original renderer brand image');
+  await writeFile(join(h.root, 'renderer', rendererAssets.brandIcon.slice(1)), icon);
+  for (const path of ['/', '/local/test-thread']) {
+    const html = await (await fetch(h.app.url + path)).text();
+    assert.ok(html.includes(`rel="icon" type="image/png" sizes="240x240" href="${rendererAssets.brandIcon}"`));
+    assert.ok(html.includes(`rel="apple-touch-icon" sizes="240x240" href="${rendererAssets.brandIcon}"`));
+    assert.match(html, /rel="manifest" href="\/site.webmanifest"/);
+    assert.match(html, /content="manifest-src &#39;self&#39;; default-src &#39;none&#39;;"/);
+  }
+  const response = await fetch(h.app.url + '/site.webmanifest');
+  assert.equal(response.headers.get('content-type'), 'application/manifest+json');
+  const manifest = await response.json();
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  for (const entry of manifest.icons) {
+    const image = await fetch(h.app.url + entry.src);
+    assert.equal(image.headers.get('content-type'), entry.type);
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), icon);
+  }
+  const favicon = await fetch(h.app.url + '/favicon.ico');
+  assert.equal(favicon.url, h.app.url + rendererAssets.brandIcon);
+  assert.equal(favicon.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await favicon.arrayBuffer()), icon);
+  assert.equal((await fetch(h.app.url + '/site.webmanifest', { method: 'HEAD' })).status, 200);
 });
 
 test('configuration transport preserves Statsig bytes and HTTP errors without forwarding credentials', async t => {

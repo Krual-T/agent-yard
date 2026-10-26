@@ -12,7 +12,8 @@
     "prestart": "npm run build",
     "start": "node --use-env-proxy src/native/server.ts",
     "copy:renderer": "node scripts/copy-renderer.ts",
-    "test": "node --test test/*.test.mjs test/*.test.ts"
+    "test": "node --test test/*.test.mjs test/*.test.ts",
+    "test:visual": "node --use-env-proxy scripts/verify-visual-feedback.ts"
   },
   "dependencies": {
     "@electron/asar": "4.2.1",
@@ -26,6 +27,7 @@
     "@types/react-dom": "19.3.0",
     "@types/ws": "8.18.2",
     "esbuild": "0.28.2",
+    "playwright-core": "1.58.2",
     "typescript": "5.9.3"
   }
 }
