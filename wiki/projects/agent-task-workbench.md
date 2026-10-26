@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 启动提速暂缓；会话锁已查清，当前优先验证App与网页共用daemon，再按双端实际缺口补必要协调
+description: 本地与SSH共享daemon已接通，双网页单次发送、刷新及退出续聊通过；独立stdio旧会话保留原运行状态
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -54,6 +54,7 @@ sources:
 | 2026-10-26 本地配置 | 要求先复制原版配置，下载 `ab.chatgpt.com/v1/initialize` 的返回并继续处理启动依赖。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 会话锁 | 先放下启动提速，要求分析原生会话锁和此前网页在App运行时继续对话的机制。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 方案重评 | 询问旧版是否绕路、是否有更好办法，以及接管 `clientCoordination` 的含义；明确是否需要排他不构成方案约束。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
+| 2026-10-26 共享会话 | 批准 `App、网页 → 同一个 Codex daemon → 同一个会话运行实例`，并补充需要考虑 SSH 项目。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 
 “减少切换、集中处理澄清与验收”是 Jarvis 根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多 worker、生产者消费者队列和集中 dashboard 保留为后续构想，部署人数与机器范围尚未确定。
 
@@ -73,7 +74,7 @@ sources:
 
 旧手写界面及其专用后端、构建与测试共222个文件已从当前源码移除，忽略目录中的旧前端构建产物也已清理。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。源码 `ebff1f92`、固定工具 socket 修复 `5993edca` 已普通合入本地 `main` 的 `c6ba5986`，未推送。
 
-正式8765已更新为包含本地配置引导的 TypeScript 网页进程 PID1002728，运行源码 `d5c0489b`，并为后台更新保留已有本机代理；前批网页进程为PID990830。旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
+正式8765已更新为包含共享 daemon、SSH 会话和本地配置引导的 TypeScript 网页进程 PID1048316，运行源码 `7a79892d`，并为后台配置更新保留已有本机代理；前批网页进程为PID1002728。旧网页、8766演示和旧Markdown夹具在前批已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
 
 已验证的真实场景：
 
@@ -97,17 +98,23 @@ sources:
 
 本轮分析确认两层归属：后端以 `thread-writer-locks/<threadId>.lock` 的系统排他锁保留单个写入者；App界面通过owner/follower及 `clientCoordination` 转发操作和同步状态。停止一个turn后，对话运行实例仍可能保留写锁。旧网页的 `DesktopThreads` 使用原App的owner发现与follower命令代发消息，保留原锁，历史实现可从 `d6699e8d` 恢复。
 
-切到原版界面后，Web宿主直接连接共享daemon，尚缺 `AppHost.services.clientCoordination`，RPC允许集合也缺 `thread/unsubscribe`。本轮只读探查实际确认：当前对话在managed daemon中运行；另一个空闲旧对话由独立进程持锁，在共享daemon中显示 `notLoaded`，通过App IPC可以找到原owner。两种拓扑需要分别处理。原版位置、REA及运行证据统一见 [PARITY会话锁调查](../../projects/agents-workbench/PARITY.md#2026-10-26-会话锁机制调查)。本轮未改变正式服务或会话归属。
+只读探查确认两种实际拓扑：当前对话在 managed daemon 中运行；另一个空闲旧对话由独立 stdio 进程持锁，在共享 daemon 中显示 `notLoaded`，通过 App IPC 可以找到原 owner。两者分别处理，原版位置、REA及锁证据见 [PARITY会话锁调查](../../projects/agents-workbench/PARITY.md#2026-10-26-会话锁机制调查)。
 
-本人随后要求重评旧方案，并明确是否需要排他不构成约束。Jarvis将“下一模块完整接管客户端协调”的建议修正为：先验收App与网页连接同一daemon、复用同一会话运行实例，再按队列、审批及状态同步的真实缺口补必要适配。旧owner转发用于独立进程持锁的兼容场景；所有旧App会话能否统一接入共享daemon尚待确认。“接管 `clientCoordination`”是实现原版React调用的客户端协调宿主接口，涉及归属、请求转发和广播，完整范围须由双端验收决定。当前属于Jarvis的方案建议，尚未实施。
+本人随后批准 App、网页共用 daemon 及同一会话运行实例，并要求考虑 SSH 项目。现已实现每页每 host 独立连接：本地走 Unix socket，远端走 SSH `codex app-server proxy`，连接远端同一用户、同一 `CODEX_HOME` 的 daemon。已加载会话恢复时保留原配置；网页退出只关闭自己的通道。只读导入 App 登记的 SSH 主机、项目及归属，身份文件留在服务端，网页连接偏好单独保存。完整范围及验证见 [PARITY共享会话](../../projects/agents-workbench/PARITY.md#2026-10-26-共享-daemon-与-ssh-会话)。
+
+验证包括本机三客户端共享一个写入者、跨端引导与中断、两个原版页面同时收到回复、单条网页消息只提交一次，以及一端退出后另一端刷新续聊。另一台机器 Fayu 的 daemon `0.156.0` 同样通过原版双页面收发、刷新和退出续聊，远端只保留一个写入者。本批构建、严格类型检查和69项自动检查通过。真实验收修复了版本事件早于 React 订阅造成加载停留、缺少队列发送锁导致提交失败，以及远端可视化目录创建；按真实缺口补齐必要适配，`thread/unsubscribe` 已接通。
+
+源码 `9e3eaba7`、`d2cd76be`、`a89f96d9` 经 `7a79892d` 普通合入本地 main，未推送。正式8765的 HTTP 与 Tailscale HTTPS 均通过 Fayu 会话历史显示及刷新恢复，无页面异常；状态返回 `executionMode:shared-daemon`，远端传输为 `ssh-websocket`。正式更新及复验结果保存在主工作区忽略目录 `tmp/agents-shared-runtime/formal-service.json`、`formal-smoke.json` 及同前缀截图。
+
+原 App 的 SSH 入口已使用共享 daemon；本地入口在自定义 CLI、配置覆盖等条件下仍可能选择独立 stdio 后端。本轮保留独立 CLI 偏好及已有后台，不抢锁、不停止 App 或 daemon。此类旧会话需要安全结束原运行实例后恢复，或后续接 owner 转发。完整 `clientCoordination` 尚未实现，其范围继续由实际队列、审批和状态同步验收决定。
 
 ## 继续开发与验收
 
-2026-10-26，本人暂缓启动提速，先分析会话锁及App与网页共同对话的机制。当前机制调查已完成，下一模块建议和验证范围见上节。此前启动已接管有效配置缓存、消除连接层重复预加载并补齐代理，2秒目标仍未达到，恢复时继续减少原版首屏执行与React挂载。修复、正式计时及边界见 [PARITY缓存启动优化](../../projects/agents-workbench/PARITY.md#2026-10-26-缓存启动与连接就绪优化)。手机真机耗时仍待测量。
+2026-10-26，本人暂缓启动提速，改为共享会话并补充 SSH 项目；实现、验证与旧后台边界见上节。此前启动已接管有效配置缓存、消除连接层重复预加载并补齐代理，2秒目标仍未达到，恢复时继续减少原版首屏执行与React挂载。修复、正式计时及边界见 [PARITY缓存启动优化](../../projects/agents-workbench/PARITY.md#2026-10-26-缓存启动与连接就绪优化)。手机真机耗时仍待测量。
 
 | 顺序 | 真实使用场景 |
 | --- | --- |
-| 1 | 优先验证App与网页共用daemon及同一会话运行实例，再按多端队列、审批和状态同步的真实缺口补必要协调 |
+| 1 | 继续验收共享会话的运行中队列、审批 UI 及状态同步；独立 stdio 旧会话另定兼容方式 |
 | 2 | 原版界面的运行中引导、排队、中断、继续、编辑和长历史；审批与提问通过完整 UI 操作 |
 | 3 | 图片选择、发送、模型输出图片与刷新恢复；目标计时、动态运行圈、字体与动画 |
 | 4 | 主对话保留，右侧创建或打开另一段可输入对话；两边草稿、执行状态和阅读位置独立 |
@@ -115,7 +122,7 @@ sources:
 | 6 | 按上述可达场景补齐项目操作、文件、终端和设置的宿主接口 |
 | 7 | 本人恢复启动提速后，继续减少原版模块执行与React挂载，向实际可输入的2秒目标推进 |
 
-Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未通过。Git 写入、分支与工作树管理、自动化、远程及多宿主管理为本阶段非目标。每次压缩恢复后重读 PARITY 中的目标、技术栈和真实验收状态。
+Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未通过。Git 写入、分支与工作树管理、自动化及完整远程主机管理为本阶段非目标；本轮按本人补充接入已有 SSH 项目的共享会话。每次压缩恢复后重读 PARITY 中的目标、技术栈和真实验收状态。
 
 逐模块替换已经从项目归属宿主服务开始；后续核实项目/侧栏、输入候选、对话渲染、右侧会话的稳定边界。每个自有 UI 模块使用 React + TypeScript，与原版按同场景验收后接管。
 

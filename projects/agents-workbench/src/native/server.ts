@@ -20,8 +20,13 @@ import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
 import { rendererAssets as assets } from './renderer-assets.ts';
 import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
+import { loadHostCatalog, publicHost } from './hosts.ts';
+import type { HostCatalog } from './hosts.ts';
+import { createSshProxyStream } from './ssh.ts';
+import type { HostPaths } from './ssh.ts';
+import { createQueuedSendLocks } from './queued-send-locks.ts';
 
-interface Options { port?: number; socketPath?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -39,7 +44,7 @@ function acceptsGzip(value = '') {
 
 export async function createNativeWorkbench(options: Options = {}) {
   const port = options.port ?? Number(process.env.PORT || 8765);
-  const codexHome = process.env.CODEX_HOME || join(homedir(), '.codex');
+  const codexHome = options.codexHome || process.env.CODEX_HOME || join(homedir(), '.codex');
   const workspace = await realpath(options.workspace || process.env.AGENTS_WORKSPACE || homedir());
   const socketPath = options.socketPath || process.env.AGENTS_CODEX_SOCKET || join(codexHome, 'app-server-control', 'app-server-control.sock');
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
@@ -73,11 +78,18 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
   const state = record(await load('native-state.json', {}));
   const globals = record(state.globals), settings = record(state.settings);
+  const catalog = options.hostCatalog ?? await loadHostCatalog(codexHome);
+  const sshHosts = new Map(catalog.hosts.map(host => [host.hostId, host]));
+  const hostPaths = new Map<string, HostPaths>([['local', { homeDirectory: homedir(), codexHome }]]);
+  function validHost(hostId: string) { if (hostId !== 'local' && !sshHosts.has(hostId)) throw new Error('未登记的执行主机：' + hostId); }
+  if (!globals['remote-projects']) globals['remote-projects'] = catalog.projects;
+  globals['thread-project-assignments'] = { ...catalog.assignments, ...record(globals['thread-project-assignments']) };
   const projects = await load('projects.json', []) as { path: string; name: string }[];
   if (!globals['local-projects']) globals['local-projects'] = Object.fromEntries(projects.map(project => [project.path, {
     id: project.path, name: project.name, rootPaths: [project.path], createdAt: Date.now(), updatedAt: Date.now(),
   }]));
-  const clients = new Map<WebSocket, CodexConnection>();
+  const clients = new Map<WebSocket, Map<string, CodexConnection>>();
+  const queuedSendLocks = createQueuedSendLocks();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
   const httpRequests = new Set<AbortController>();
@@ -95,7 +107,17 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
-  const threadProjects = createThreadProjects(globals, persist, broadcast);
+  const threadProjects = createThreadProjects(globals, persist, broadcast, validHost);
+  function remoteProfiles() {
+    const preferences = record(globals['remote-connection-auto-connect-by-host-id']);
+    return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true }));
+  }
+  function sharedObject(key: string) {
+    if (key === 'host_config') return { id: 'local', kind: 'local' };
+    if (key === 'remote_ssh_connections') return remoteProfiles();
+    if (key === 'remote_wsl_connections' || key === 'remote_control_connections') return [];
+    return undefined;
+  }
   const hostTools = await createAppTools({ socketPath: join(dataDir, 'app-tools.sock'), tools: appToolCatalog, callTool: createHostToolHandler({
     connection: control,
     knownThread: async (id: string) => control.request('thread/read', { threadId: id, includeTurns: false }),
@@ -169,7 +191,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       if (path === '/api/status') {
         response.writeHead(200, { 'Content-Type': mime['.json'] });
         response.end(JSON.stringify({ connected: control.connected, rendererVersion, workspace, clients: clients.size,
-          pendingRequests: httpRequests.size + control.pending.size + [...clients.values()].reduce((sum, connection) => sum + connection.pending.size, 0),
+          executionMode: 'shared-daemon',
+          hosts: [{ hostId: 'local', transport: 'websocket' }, ...catalog.hosts.map(host => ({ hostId: host.hostId, transport: 'ssh-websocket' }))],
+          pendingRequests: httpRequests.size + control.pending.size + [...clients.values()].flatMap(connections => [...connections.values()]).reduce((sum, connection) => sum + connection.pending.size, 0),
           configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
           unsupported: [...unsupported], error: control.lastError })); return;
       }
@@ -204,41 +228,84 @@ export async function createNativeWorkbench(options: Options = {}) {
     webSockets.handleUpgrade(request, socket, head, client => webSockets.emit('connection', client));
   });
   webSockets.on('connection', client => {
-    const connection = new CodexConnection(socketPath, { cwd: workspace });
-    clients.set(client, connection);
-    const connected = connection.connect();
-    connected.catch(() => { client.close(1013); });
-    connection.on('message', (message: { id?: string | number; method: string; params: unknown }) => {
-      send(client, message.id != null ? { type: 'mcp-request', hostId: 'local', request: message }
-        : { type: 'mcp-notification', hostId: 'local', method: message.method, params: message.params });
-    });
-    connection.on('status', () => {
-      if (!connection.connected) setImmediate(() => client.close(1012));
-    });
+    const connections = new Map<string, CodexConnection>();
+    clients.set(client, connections);
     client.on('message', data => {
       let message: HostMessage;
       try { message = JSON.parse(String(data)); } catch { client.close(1007); return; }
-      void handle(message, client, connection, connected).catch(error => {
+      void handle(message, client, connections).catch(error => {
         if (message.type === 'fetch') send(client, { type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 500, error: error.message });
-        else if (message.request) send(client, { type: 'mcp-response', hostId: 'local', message: { id: message.request.id,
+        else if (message.request) send(client, { type: 'mcp-response', hostId: message.hostId ?? 'local', message: { id: message.request.id,
           error: { code: typeof error.code === 'number' ? error.code : -32000, message: error.message, data: { uncertain: error.uncertain === true } } } });
       });
     });
-    client.on('close', () => { clients.delete(client); connection.close(); });
+    client.on('close', () => { clients.delete(client); for (const connection of connections.values()) connection.close(); });
     client.on('error', () => { client.terminate(); });
   });
 
-  async function handle(message: HostMessage, client: WebSocket, connection: CodexConnection, connected: Promise<void>) {
-    if (message.hostId && message.hostId !== 'local') throw new Error('当前仅支持本机');
+  function notifyConnection(client: WebSocket, hostId: string, connection: CodexConnection, isSnapshot = false) {
+    send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', isSnapshot,
+      state: connection.connected ? 'connected' : 'disconnected', error: connection.lastError });
+    if (connection.connected) {
+      const version = connection.server?.userAgent?.match(/(?:codex-tui|Codex Desktop)\/([^ ]+)/)?.[1];
+      send(client, { type: 'codex-app-server-initialized', hostId, transport: 'websocket', isSnapshot, appServerVersion: version, installedCodexVersion: version });
+    }
+  }
+
+  function connectionFor(client: WebSocket, connections: Map<string, CodexConnection>, hostId: string) {
+    validHost(hostId);
+    let connection = connections.get(hostId);
+    if (connection) return connection;
+    const ssh = sshHosts.get(hostId);
+    connection = new CodexConnection(ssh ? '' : socketPath, ssh ? {
+      createConnection: () => (options.sshStream ?? createSshProxyStream)(ssh, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000,
+    } : { cwd: workspace });
+    connections.set(hostId, connection);
+    const current = connection;
+    current.on('message', (message: { id?: string | number; method: string; params: unknown }) => {
+      send(client, message.id != null ? { type: 'mcp-request', hostId, request: message }
+        : { type: 'mcp-notification', hostId, method: message.method, params: message.params });
+    });
+    current.on('status', () => {
+      // The daemon survives a client disconnect. Keep other hosts connected;
+      // the renderer restores subscriptions when this host reconnects.
+      notifyConnection(client, hostId, current);
+    });
+    return current;
+  }
+
+  async function connectedFor(client: WebSocket, connections: Map<string, CodexConnection>, hostId: string) {
+    const connection = connectionFor(client, connections, hostId);
+    try { await connection.connect(); }
+    catch (error) {
+      send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected', error: (error as Error).message });
+      throw error;
+    }
+    return connection;
+  }
+
+  async function handle(message: HostMessage, client: WebSocket, connections: Map<string, CodexConnection>) {
+    const hostId = message.hostId ?? 'local';
+    validHost(hostId);
     if (message.type === 'ready') {
-      await connected;
-      const version = connection.server?.userAgent?.match(/codex-tui\/([^ ]+)/)?.[1];
-      send(client, { type: 'codex-app-server-connection-changed', hostId: 'local', state: 'connected' });
-      send(client, { type: 'codex-app-server-initialized', hostId: 'local', appServerVersion: version, installedCodexVersion: version });
+      for (const key of ['host_config', 'remote_ssh_connections', 'remote_wsl_connections', 'remote_control_connections']) {
+        send(client, { type: 'shared-object-updated', key, value: sharedObject(key) });
+      }
+      await connectedFor(client, connections, 'local');
+      // Initialization RPCs can connect before React subscribes to host events.
+      // Replay the state at ready so version-dependent onboarding can finish.
+      for (const [id, connection] of connections) notifyConnection(client, id, connection, true);
+      return;
+    }
+    if (message.type === 'shared-object-subscribe') {
+      send(client, { type: 'shared-object-updated', key: message.key, value: sharedObject(String(message.key)) });
       return;
     }
     if (message.type === 'mcp-response' && message.response) {
-      await connected;
+      // Replies belong to an existing connection. Reconnecting here would send
+      // an approval to a daemon connection that never received the request.
+      const connection = connections.get(hostId);
+      if (!connection?.connected) throw new Error('连接已断开，请核对请求状态');
       if (message.response.error) {
         if (!connection.socket || connection.socket.readyState !== WebSocket.OPEN) throw new Error('连接已断开，请核对请求状态');
         connection.socket.send(JSON.stringify(message.response));
@@ -247,30 +314,34 @@ export async function createNativeWorkbench(options: Options = {}) {
       return;
     }
     if ((message.type === 'mcp-request' || message.type === 'thread-prewarm-start') && message.request) {
-      await connected;
+      const connection = await connectedFor(client, connections, hostId);
       const { method, id } = message.request;
       const params = { ...message.request.params };
       if (!readMethods.has(method) && !writeMethods.has(method)) { unsupported.add(method); throw new Error('Web 宿主尚未接入：' + method); }
       if (method === 'thread/delete') {
-        if (!createdThreads.has(String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
+        if (!createdThreads.has(hostId + ':' + String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
         const { thread } = await connection.request('thread/read', { threadId: params.threadId, includeTurns: true });
         if (thread.turns?.length || thread.status?.type !== 'idle') throw new Error('对话已有内容，保留当前数据');
       }
-      if (method === 'thread/start' || method === 'thread/resume') {
+      if (hostId === 'local' && method === 'thread/start') {
         params.config = { ...record(params.config), ...hostTools.config };
       }
+      if (hostId === 'local' && method === 'thread/resume') {
+        const loaded = await connection.request('thread/loaded/list', {});
+        if (!loaded.data.includes(params.threadId)) params.config = { ...record(params.config), ...hostTools.config };
+      }
       let result = await connection.request(method, params, { mutating: writeMethods.has(method) });
-      if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(String(record(record(result).thread).id));
-      if (method === 'thread/delete') createdThreads.delete(String(params.threadId));
+      if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
+      if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
       if (method === 'config/read') result = publicConfig(result);
       if (method === 'getAuthStatus') result = { ...record(result), authToken: null };
-      send(client, { type: 'mcp-response', hostId: 'local', message: { id, result } });
+      send(client, { type: 'mcp-response', hostId, message: { id, result } });
       return;
     }
     if (message.type === 'fetch') {
       const params = typeof message.body === 'string' ? record(JSON.parse(message.body)) : record(message.params);
       const endpoint = message.url?.split('/').at(-1) || '';
-      const body = await fetchHost(endpoint, params);
+      const body = await fetchHost(endpoint, params, client, connections);
       send(client, { type: 'fetch-response', requestId: message.requestId, responseType: 'success', status: 200, headers: {}, body });
       return;
     }
@@ -278,10 +349,46 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (message.type === 'open-url' && typeof message.url === 'string') send(client, { type: 'open-url', url: message.url });
   }
 
-  async function fetchHost(endpoint: string, params: ObjectValue): Promise<unknown> {
-    if (params.hostId && params.hostId !== 'local') throw new Error('当前仅支持本机');
+  async function fetchHost(endpoint: string, params: ObjectValue, client: WebSocket, connections: Map<string, CodexConnection>): Promise<unknown> {
+    const hostId = typeof params.hostId === 'string' ? params.hostId : 'local';
+    validHost(hostId);
     switch (endpoint) {
+      case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };
+      case 'set-remote-connection-auto-connect': {
+        if (!sshHosts.has(hostId) || typeof params.autoConnect !== 'boolean') throw new Error('需要 SSH 主机和连接状态');
+        globals['remote-connection-auto-connect-by-host-id'] = {
+          ...record(globals['remote-connection-auto-connect-by-host-id']), [hostId]: params.autoConnect,
+        };
+        await persist();
+        broadcast({ type: 'shared-object-updated', key: 'remote_ssh_connections', value: remoteProfiles() });
+        if (params.autoConnect) await connectedFor(client, connections, hostId);
+        else {
+          const connection = connections.get(hostId);
+          connections.delete(hostId);
+          connection?.close();
+          send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
+        }
+        return { remoteConnections: remoteProfiles(), state: params.autoConnect ? 'connected' : 'disconnected', error: null };
+      }
+      case 'set-remote-wsl-connections-enabled': return { remoteWslConnections: [] };
+      case 'set-remote-control-connections-enabled': return { remoteControlConnections: [] };
+      case 'app-server-connection-state': {
+        const connection = connections.get(hostId);
+        if (connection) notifyConnection(client, hostId, connection, true);
+        return { state: connection?.connected ? 'connected' : connection?.connecting ? 'connecting' : 'disconnected', error: connection?.lastError ?? null };
+      }
       case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
+      case 'queued-follow-up-send-lock-acquire':
+      case 'queued-follow-up-send-lock-release': {
+        const { conversationId, messageId, lockId } = params;
+        if (typeof conversationId !== 'string' || !conversationId || typeof messageId !== 'string' || !messageId || typeof lockId !== 'string' || !lockId) {
+          throw new Error('发送协调需要 conversationId、messageId 和 lockId');
+        }
+        const request = { conversationId, messageId, lockId };
+        if (endpoint === 'queued-follow-up-send-lock-acquire') return { acquired: queuedSendLocks.acquire(request) };
+        queuedSendLocks.release({ ...request, sent: params.sent === true });
+        return null;
+      }
       case 'get-settings': return { values: settings, configuredValues: settings };
       case 'get-setting': return { value: settings[String(params.key)] };
       case 'set-setting': settings[String(params.key)] = params.value; await persist(); return { success: true };
@@ -289,10 +396,18 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'set-global-state': globals[String(params.key)] = params.value; await persist(); broadcast({ type: 'global-state-updated', keys: [params.key] }); return { success: true };
       case 'os-info': return { platform: 'linux', osVersion: 'Web', osRelease: 'Web', isSystemBackdropSupported: false, isVsCodeRunningInsideWsl: false, isCodexRunningInsideWsl: false };
       case 'locale-info': return { ideLocale: 'zh-CN', systemLocale: 'zh-CN' };
-      case 'codex-home': return { codexHome };
-      case 'home-directory': return { homeDirectory: homedir() };
-      case 'projectless-workspace-root': return { workspaceRoot: join(dataDir, 'workspaces') };
+      case 'codex-home':
+      case 'home-directory': {
+        if (hostId !== 'local') await connectedFor(client, connections, hostId);
+        const paths = hostPaths.get(hostId)!;
+        return endpoint === 'codex-home' ? { codexHome: paths.codexHome } : { homeDirectory: paths.homeDirectory };
+      }
+      case 'projectless-workspace-root': {
+        if (hostId !== 'local') throw new Error('请选择已登记的 SSH 项目目录');
+        return { workspaceRoot: join(dataDir, 'workspaces') };
+      }
       case 'projectless-thread-cwd': {
+        if (hostId !== 'local') throw new Error('请选择已登记的 SSH 项目目录');
         const workspaceRoot = join(dataDir, 'workspaces');
         await mkdir(workspaceRoot, { recursive: true });
         const cwd = await mkdtemp(join(workspaceRoot, 'chat-'));
@@ -300,17 +415,26 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       case 'ensure-directory': {
         if (typeof params.path !== 'string' || !params.path.startsWith('/')) throw new Error('需要绝对目录');
-        await mkdir(params.path, { recursive: true });
+        if (hostId === 'local') await mkdir(params.path, { recursive: true });
+        else {
+          const connection = await connectedFor(client, connections, hostId);
+          await connection.request('fs/createDirectory', { path: params.path, recursive: true }, { mutating: true });
+        }
         return { success: true };
       }
       case 'read-file-binary': {
+        if (hostId !== 'local') throw new Error('远程图片预览尚未接入');
         if (typeof params.path !== 'string' || !/\.(png|jpe?g|gif|webp|svg|avif|ico)$/i.test(params.path)) throw new Error('当前支持本机图片预览');
         const file = await realpath(params.path);
         const info = await stat(file);
         if (!info.isFile() || info.size > 20 * 1024 * 1024) throw new Error('图片大小超出预览范围');
         return { contentsBase64: (await readFile(file)).toString('base64') };
       }
-      case 'workspace-root-options': return { roots: projects.map(project => project.path), canonicalPathByRoot: Object.fromEntries(projects.map(project => [project.path, project.path])) };
+      case 'workspace-root-options': {
+        const roots = hostId === 'local' ? projects.map(project => project.path)
+          : catalog.projects.filter(project => project.hostId === hostId).map(project => project.remotePath);
+        return { roots, canonicalPathByRoot: Object.fromEntries(roots.map(path => [path, path])) };
+      }
       case 'mcp-codex-config': return { config: {} }; // Private session adapter is merged on the server.
       case 'developer-instructions': return { instructions: '' };
       case 'is-copilot-api-available': return { available: false };
@@ -329,7 +453,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     async close() {
       clearInterval(reconnectControl);
       for (const controller of httpRequests) controller.abort();
-      for (const [client, connection] of clients) { client.terminate(); connection.close(); }
+      for (const [client, connections] of clients) { client.terminate(); for (const connection of connections.values()) connection.close(); }
       control.close(); webSockets.close();
       await new Promise<void>(resolve => server.close(() => resolve()));
       await hostTools.close(); await threadProjects('flush', undefined); await persistQueue;

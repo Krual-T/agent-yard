@@ -44,12 +44,14 @@ export class RpcError extends Error {
 
 /** One independent client of an existing daemon; never owns its lifecycle. */
 export class CodexConnection extends EventEmitter {
-  /** @param {string} socketPath @param {{timeout?: number, cwd?: string}} [options] */
-  constructor(socketPath, { timeout = 30_000, cwd } = {}) {
+  /** @param {string} socketPath @param {{timeout?: number, cwd?: string, createConnection?: () => import('node:stream').Duplex, connectTimeout?: number}} [options] */
+  constructor(socketPath, { timeout = 30_000, cwd, createConnection: connectStream, connectTimeout = 8_000 } = {}) {
     super();
     this.socketPath = socketPath;
     this.timeout = timeout;
     this.cwd = cwd;
+    this.connectStream = connectStream;
+    this.connectTimeout = connectTimeout;
     this.pending = new Map();
     this.nextId = 0;
     this.eventCursor = 0;
@@ -69,8 +71,8 @@ export class CodexConnection extends EventEmitter {
   }
 
   async open() {
-    const socket = new WebSocket('ws://localhost/', {
-      createConnection: () => createConnection({ path: this.socketPath }), handshakeTimeout: 8_000,
+    const socket = new WebSocket('ws://localhost/rpc', {
+      createConnection: this.connectStream || (() => createConnection({ path: this.socketPath })), handshakeTimeout: this.connectTimeout,
     });
     this.socket = socket;
     socket.on('message', data => this.receive(data));

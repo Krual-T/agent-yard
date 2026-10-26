@@ -35,12 +35,24 @@ function assignment(value: unknown): ProjectAssignment | null {
   throw new Error('无效的项目归属');
 }
 
-function update(value: unknown, requireAssignment: boolean, requireProjectless: boolean): MembershipUpdate {
+function update(value: unknown, requireAssignment: boolean, requireProjectless: boolean, validHost: (hostId: string) => void): MembershipUpdate {
   const item = record(value);
   if (typeof item.threadId !== 'string' || !item.threadId.trim()) throw new Error('需要会话 ID');
-  if (item.hostId !== undefined && item.hostId !== 'local') throw new Error('当前仅支持本机');
-  const result: MembershipUpdate = { threadId: item.threadId };
-  if (requireAssignment) result.assignment = assignment(item.assignment);
+  if (item.hostId !== undefined && typeof item.hostId !== 'string') throw new Error('需要执行主机 ID');
+  const hostId = typeof item.hostId === 'string' ? item.hostId : 'local';
+  validHost(hostId);
+  const result: MembershipUpdate = { threadId: item.threadId, hostId };
+  if (requireAssignment) {
+    result.assignment = assignment(item.assignment);
+    if (result.assignment?.projectKind === 'remote') {
+      const target = result.assignment.hostId ?? (hostId !== 'local' ? hostId : undefined);
+      if (target) {
+        validHost(target);
+        if (item.hostId !== undefined && hostId !== target) throw new Error('项目与会话执行主机不一致');
+        result.assignment.hostId = target;
+      }
+    }
+  }
   if (requireProjectless) {
     if (typeof item.projectless !== 'boolean') throw new Error('需要 projectless 状态');
     result.projectless = item.projectless;
@@ -55,7 +67,8 @@ function sameAssignment(left: unknown, right: ProjectAssignment | null) {
 
 // Replaces the native thread-project service at its RPC boundary. Project
 // assignment and projectless status are independent fields in that contract.
-export function createThreadProjects(globals: ObjectValue, persist: () => Promise<void>, publish: (message: unknown) => void) {
+export function createThreadProjects(globals: ObjectValue, persist: () => Promise<void>, publish: (message: unknown) => void,
+  validHost: (hostId: string) => void = hostId => { if (hostId !== 'local') throw new Error('当前仅支持本机'); }) {
   let pending = Promise.resolve<unknown>(undefined);
   const removedProjectlessThreads = new Set<string>();
 
@@ -112,21 +125,21 @@ export function createThreadProjects(globals: ObjectValue, persist: () => Promis
   return async function request(operation: ThreadProjectOperation, value: unknown): Promise<unknown> {
     switch (operation) {
       case 'setAssignment': {
-        const item = update(value, true, false);
+        const item = update(value, true, false, validHost);
         return enqueue(async () => { await apply([item]); });
       }
       case 'setProjectless': {
-        const item = update(value, false, true);
+        const item = update(value, false, true, validHost);
         return enqueue(async () => { await apply([item]); });
       }
       case 'setMembership': {
-        const item = update(value, true, true);
+        const item = update(value, true, true, validHost);
         return enqueue(async () => { await apply([item]); });
       }
       case 'restoreMemberships':
       case 'assignIfUnassigned': {
         if (!Array.isArray(value)) throw new Error('需要项目归属列表');
-        const items = value.map(item => update(item, true, true));
+        const items = value.map(item => update(item, true, true, validHost));
         return enqueue(async () => { await apply(items, operation === 'assignIfUnassigned'); });
       }
       case 'moveLocalProjectThreadsToProjectless': {
@@ -141,7 +154,7 @@ export function createThreadProjects(globals: ObjectValue, persist: () => Promis
       case 'flush': await pending.catch(() => {}); return;
       case 'getThreadStartProjectId': assignment(value); return null; // No cloud project mapping in the local Web host.
       case 'updateProjectlessThread': {
-        const params = record(value), item = update(value, false, params.projectless !== undefined);
+        const params = record(value), item = update(value, false, params.projectless !== undefined, validHost);
         for (const key of ['outputDirectory', 'workspaceRoot']) {
           if (params[key] !== undefined && params[key] !== null && typeof params[key] !== 'string') throw new Error('无效的工作目录');
         }
