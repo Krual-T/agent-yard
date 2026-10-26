@@ -17,11 +17,15 @@ import type { HostCatalog } from '../src/native/hosts.ts';
 import type { createSshProxyStream } from '../src/native/ssh.ts';
 import type { RemoteFileCommand } from '../src/native/files.ts';
 import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
+import { fileDaemonFixture } from './file-daemon-fixture.ts';
+import { fileMethods } from '../src/native/files.ts';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
   remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand } = {}) {
   const root = await mkdtemp('/tmp/aw-native-test-');
   const fake = await createFakeCodex(root);
+  const fileRpc = fileDaemonFixture();
+  for (const method of fileMethods) fake.handlers.set(method, (params: Record<string, unknown>) => fileRpc(method, params));
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
@@ -109,6 +113,23 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   assert.equal((await fetch(h.app.url + '/api/files/download?' + new URLSearchParams({ path: text, hostId: 'remote-ssh-unknown' }))).status, 400);
   assert.equal((await host('write-file', { path: text, content: 'overwrite' })).responseType, 'error');
   assert.equal(await readFile(text, 'utf8'), '中文\nFILE_LOCAL\n');
+  assert.ok(h.fake.calls('fs/readDirectory').length > 0);
+  assert.ok(h.fake.calls('fs/getMetadata').length > 0);
+  assert.equal(h.fake.calls('fs/readFile').length, 0, 'mutable paths must never use the unbounded daemon read');
+  assert.deepEqual((await client.rpc(801, 'fs/readFile', { path: text })).result, { dataBase64: Buffer.from('中文\nFILE_LOCAL\n').toString('base64') });
+  assert.ok((await client.rpc(802, 'fs/readFile', { path: large })).error);
+  assert.ok((await client.rpc(803, 'fs/readDirectory', { path: root })).result.entries.some((entry: { fileName: string }) => entry.fileName === '中文.txt'));
+  assert.equal((await client.rpc(804, 'fs/getMetadata', { path: text })).result.isFile, true);
+  assert.equal((await host('ensure-directory', { path: join(root, 'new-directory') })).body.success, true);
+  assert.deepEqual(h.fake.calls('fs/createDirectory').at(-1).params, { path: join(root, 'new-directory'), recursive: true });
+  assert.equal((await host('read-file-metadata', { path: join(root, 'missing') })).responseType, 'error');
+  client.send({ type: 'worker-request', workerId: 'git', request: { id: 'deleted-file-comparison', method: 'stable-metadata',
+    params: { cwd: root, hostConfig: { id: 'local', kind: 'local' }, operationSource: 'review_model' } } });
+  const comparison = await client.until(message => message.type === 'worker-response' && message.response?.id === 'deleted-file-comparison');
+  assert.equal(comparison.workerId, 'git');
+  assert.equal(comparison.response.method, 'stable-metadata');
+  assert.equal(comparison.response.result.type, 'error');
+  assert.match(comparison.response.result.error.message, /尚未接入/);
 });
 
 test('browser uploads require an origin, preserve selected bytes and cannot overwrite or escape their own directory', async t => {
@@ -130,6 +151,7 @@ test('browser uploads require an origin, preserve selected bytes and cannot over
   assert.equal(tooLarge.status, 400);
   assert.match((await tooLarge.json()).error, /10 MiB/);
   assert.deepEqual(Buffer.from(await readFile(selected.fsPath)), data);
+  assert.ok(h.fake.calls('fs/writeFile').some((call: any) => call.params.path === selected.fsPath));
 });
 
 test('SSH file routing reads the selected host even when an identical local path exists', async t => {
@@ -137,8 +159,14 @@ test('SSH file routing reads the selected host even when an identical local path
   let root = '', remoteRoot = '';
   const calls: string[] = [];
   const run = promisify(execFile);
+  const remoteDaemonRoot = await mkdtemp('/tmp/aw-file-remote-');
+  const remoteDaemon = await createFakeCodex(remoteDaemonRoot);
+  t.after(async () => { await remoteDaemon.close(); await rm(remoteDaemonRoot, { recursive: true, force: true }); });
+  const fileRpc = fileDaemonFixture(path => path.replaceAll(root, remoteRoot));
+  for (const method of fileMethods) remoteDaemon.handlers.set(method, (params: Record<string, unknown>) => fileRpc(method, params));
   const h = await fixture(t, undefined, undefined, {
     hostCatalog: { hosts: [{ hostId, displayName: 'Remote', sshAlias: 'work', sshHost: 'work', sshPort: null, identity: null }], projects: [], assignments: {} },
+    sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: remoteRoot, codexHome: remoteRoot + '/.codex' }); return createConnection({ path: remoteDaemon.socketPath }); },
     remoteFileCommand: async (host, command, maxBytes, signal) => {
       assert.equal(host.hostId, hostId); calls.push(command);
       const { stdout } = await run('/bin/sh', ['-c', 'LC_ALL=C; export LC_ALL; ' + command.replaceAll(root, remoteRoot)], { encoding: 'buffer', maxBuffer: maxBytes + 1, signal });
@@ -164,7 +192,21 @@ test('SSH file routing reads the selected host even when an identical local path
   assert.equal(await download.text(), 'REMOTE_中文');
   assert.equal((await host('read-file', { path: '中文.txt' })).responseType, 'error');
   assert.equal((await host('read-file', { path: join(root, 'missing') })).responseType, 'error');
-  assert.ok(calls.some(command => command.startsWith('head ')));
+  assert.ok(calls.some(command => command.includes('timeout 10 head ')));
+  assert.equal(h.fake.calls('fs/getMetadata').length, 0);
+  assert.ok(remoteDaemon.calls('fs/readDirectory').length > 0);
+  assert.equal((await client.rpc(805, 'fs/getMetadata', { path: join(root, '中文.txt') }, hostId)).result.isFile, true);
+  assert.deepEqual((await client.rpc(806, 'fs/readFile', { path: join(root, '中文.txt') }, hostId)).result,
+    { dataBase64: Buffer.from('REMOTE_中文').toString('base64') });
+  const attachment = join(remoteRoot, '.codex', 'attachments', '12345678-1234-4234-8234-123456789abc');
+  assert.deepEqual((await client.rpc(807, 'fs/createDirectory', { path: attachment, recursive: true }, hostId)).result, {});
+  assert.deepEqual(remoteDaemon.calls('fs/createDirectory').at(-1).params, { path: attachment, recursive: false });
+  assert.deepEqual((await client.rpc(808, 'fs/writeFile', { path: attachment + '/picked.txt', dataBase64: Buffer.from('picked').toString('base64') }, hostId)).result, {});
+  assert.ok((await client.rpc(809, 'fs/writeFile', { path: attachment + '/picked.txt', dataBase64: '' }, hostId)).error);
+  assert.equal(await readFile(attachment + '/picked.txt', 'utf8'), 'picked');
+  assert.ok((await client.rpc(810, 'fs/createDirectory', { path: attachment }, hostId)).error);
+  assert.ok((await client.rpc(811, 'fs/writeFile', { path: join(root, '中文.txt'), dataBase64: '' }, hostId)).error);
+  assert.equal(h.fake.calls('fs/writeFile').length, 0);
   assert.equal(await readFile(join(root, '中文.txt'), 'utf8'), 'LOCAL');
 });
 
