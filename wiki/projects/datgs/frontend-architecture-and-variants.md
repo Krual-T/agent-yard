@@ -38,7 +38,7 @@ sources:
 
 ## 比较范围
 
-开发机为 `fayu-dev-tsk`。DATGS 仓库是 `/home/tsk/projects/datgs-frontend`，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。通过 Git 引用读取，保留共享工作区及已有修改。本轮未运行构建、产品测试或试移植，未核查各客户线上部署数量。
+开发机为 `fayu-dev-tsk`。DATGS 的当前仓库位置见[当前开发目录](backend-layout-refactor.md#当前开发目录)，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。通过 Git 引用读取，保留共享工作区及已有修改。本轮未运行构建、产品测试或试移植，未核查各客户线上部署数量。
 
 下文 DATGS 源码位置相对于其仓库根目录，DARPA 源码位置相对于 `frontend/`。
 
