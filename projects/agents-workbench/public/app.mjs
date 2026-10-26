@@ -29,6 +29,8 @@ import { StreamingText } from './streaming-text.mjs';
 import { createTextFade } from './text-fade.mjs';
 import { createUserMessageText } from '../src/UserMessage.tsx';
 import { createMessageEditorForm } from '../src/MessageEditor.tsx';
+import { createQueueList } from '../src/Queue.tsx';
+import { createRequestsView } from '../src/Requests.tsx';
 import { createUserMarkdown, userMessageHtml } from './user-markdown.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
@@ -90,7 +92,7 @@ const textRepaints = new Set();
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 motionPreference.addEventListener('change', () => { for (const repaint of textRepaints) repaint(); });
 const goalMessageNodes = new Map();
-const requestNodes = new Map();
+const requestsView = createRequestsView($('requests'), { onAnswer: answerRequest });
 const drafts = new Map();
 const threadLists = new Map();
 const interruptions = new Map();
@@ -575,9 +577,7 @@ function updateControls() {
   });
   modelPicker?.refresh();
   permissionPicker?.refresh();
-  for (const requestNode of requestNodes.values()) {
-    for (const button of requestNode.querySelectorAll('button')) button.disabled = !ready || requestNode.dataset.busy === 'true' || requestNode.dataset.uncertain === 'true';
-  }
+  requestsView?.setAvailable(ready);
   syncHistoryRefresh();
   fileBrowser?.syncContext();
   sessionActions?.syncContext();
@@ -713,6 +713,8 @@ function clearTurnNodes() {
   turnNodes.clear();
   $('conversation').replaceChildren();
 }
+
+function clearRequestNodes() { requestsView?.clear(); }
 
 function showLatest() {
   const wasHistory = Boolean(historyView);
@@ -1466,8 +1468,7 @@ async function selectThread(id, { preserveView = false } = {}) {
   latestWindow = true;
   pinned = true;
   clearTurnNodes();
-  requestNodes.clear();
-  $('requests').replaceChildren();
+  clearRequestNodes();
   restoreDraft();
   menu(false);
   renderThreads();
@@ -1497,8 +1498,7 @@ function selectProject(path, { preserveView = false } = {}) {
   latestWindow = true;
   pinned = true;
   clearTurnNodes();
-  requestNodes.clear();
-  $('requests').replaceChildren();
+  clearRequestNodes();
   storageSet('agents:selected', '');
   storageSet('agents:selection', JSON.stringify({ type: 'project', path }));
   if (window.history && window.location) {
@@ -1619,7 +1619,7 @@ function resetConversationHistory(id, keepRead = false) {
   cancelHistoryNavigation(true);
   const thread = state.thread, settingsRevision = state.settingsRevision;
   Object.assign(state, createThreadState(id), { thread, settingsRevision });
-  clearTurnNodes(); requestNodes.clear(); $('requests').replaceChildren();
+  clearTurnNodes(); clearRequestNodes();
   if (!keepRead) bufferedEvents = [];
   viewStart = 0; latestWindow = pinned = true;
   messageNavigation?.refresh();
@@ -1660,8 +1660,7 @@ async function readCurrent({ resetWindow = false, background = false } = {}) {
     if (target.historyRevision !== undefined && snapshot.historyRevision !== undefined && target.historyRevision !== snapshot.historyRevision) resetConversationHistory(target.id, true);
     if (target.order.length && turns.length && !turns.some(turn => target.turns.has(turn.id))) {
       Object.assign(target, createThreadState(target.id), { settingsRevision: target.settingsRevision });
-      requestNodes.clear();
-      $('requests').replaceChildren();
+      clearRequestNodes();
       if (!historyView) {
         clearTurnNodes();
         viewStart = 0;
@@ -2273,135 +2272,22 @@ async function resumeTask(queuedItem) {
   } finally { busy = false; updateControls(); }
 }
 
-function addRequestText(parent, tag, className, text) { if (text) parent.append(node(tag, className, text)); }
-
-function permissionRequestText(permissions = {}) {
-  const lines = [];
-  if (permissions.network) lines.push(permissions.network.enabled === false ? '网络访问：关闭' : '网络访问');
-  const files = permissions.fileSystem;
-  const pathText = path => path?.type === 'path' ? path.path : path?.type === 'glob_pattern' ? path.pattern
-    : path?.type === 'special' ? ({ root: '/', minimal: '最小系统目录', project_roots: '项目目录', tmpdir: '系统临时目录', slash_tmp: '/tmp', unknown: path.value.path })[path.value.kind]
-      + (path.value.subpath ? '/' + path.value.subpath : '') : JSON.stringify(path);
-  for (const entry of files?.entries || []) lines.push(`${({ read: '读取', write: '写入', deny: '禁止' })[entry.access] || entry.access}：${pathText(entry.path)}`);
-  for (const access of ['read', 'write']) for (const path of files?.[access] || []) lines.push(`${access === 'read' ? '读取' : '写入'}：${path}`);
-  return lines.join('\n');
-}
-
-function buildRequest(request) {
-  const form = node('form', 'request');
-  form.dataset.requestId = String(request.id);
-  const params = request.params || {};
-  const isInput = request.method === 'item/tool/requestUserInput' || request.method === 'tool/requestUserInput';
-  const isCommand = request.method === 'item/commandExecution/requestApproval';
-  const isFile = request.method === 'item/fileChange/requestApproval';
-  const isPermission = request.method === 'item/permissions/requestApproval';
-  form.classList.toggle('request-permissions', isPermission);
-  form.append(node('h2', '', isInput ? '需要你补充' : isCommand ? '允许执行这个命令？' : isFile ? '允许修改这些文件？' : isPermission ? '允许这些额外权限？' : '暂未支持的请求'));
-  const error = node('p', 'request-error');
-  error.setAttribute('role', 'alert');
-  if (isInput) {
-    (params.questions || []).forEach((question, index) => {
-      const fieldset = node('fieldset', 'question');
-      fieldset.append(node('legend', '', question.question));
-      const options = question.options || [];
-      options.forEach((option, optionIndex) => {
-        const label = node('label', 'question-option');
-        const input = node('input');
-        input.type = 'radio'; input.name = `question_${index}`; input.value = String(optionIndex); input.required = true;
-        const copy = node('span', '', option.label);
-        if (option.description) copy.append(node('small', '', option.description));
-        label.append(input, copy);
-        fieldset.append(label);
-      });
-      if (!options.length || question.isOther) {
-        const label = node('label', 'question-other');
-        if (options.length) {
-          const input = node('input'); input.type = 'radio'; input.name = `question_${index}`; input.value = 'other'; input.required = true;
-          label.append(input);
-        }
-        const input = node('input'); input.type = question.isSecret ? 'password' : 'text'; input.name = `answer_${index}`; input.placeholder = options.length ? '填写其他答案' : '填写答案'; input.autocomplete = 'off';
-        input.setAttribute('aria-label', question.question);
-        if (!options.length) input.required = true;
-        input.addEventListener('input', () => { const radio = label.querySelector('input[type=radio]'); if (radio) radio.checked = true; });
-        label.append(input);
-        fieldset.append(label);
-      }
-      form.append(fieldset);
-    });
-  } else if (isPermission) {
-    addRequestText(form, 'p', '', params.reason);
-    addRequestText(form, 'pre', '', permissionRequestText(params.permissions));
-    addRequestText(form, 'p', 'tool-meta', params.cwd);
-    const details = node('details'); details.append(node('summary', '', '权限详情'), node('pre', '', JSON.stringify(params.permissions, null, 2))); form.append(details);
-  } else if (isCommand || isFile) {
-    addRequestText(form, 'p', '', params.reason);
-    addRequestText(form, 'pre', '', params.command);
-    addRequestText(form, 'p', 'tool-meta', params.cwd || params.grantRoot);
-    if (isFile) {
-      const item = state?.turns.get(params.turnId)?.items.get(params.itemId);
-      const paths = item?.changes?.map(change => change.path).join('\n');
-      addRequestText(form, 'pre', '', paths);
-    }
-  } else form.append(node('p', '', `此请求需要其他客户端处理：${request.method}`));
-  form.append(error);
-  const actions = node('div', 'request-actions');
-  if (isCommand || isFile) {
-    const decline = node('button', 'button', '拒绝'); decline.type = 'button'; decline.addEventListener('click', () => answerRequest(request, { decision: 'decline' }, form, error));
-    const accept = node('button', 'button dark', '允许这次'); accept.type = 'button'; accept.addEventListener('click', () => answerRequest(request, { decision: 'accept' }, form, error));
-    actions.append(decline, accept);
-  } else if (isPermission) {
-    for (const [label, decision, scope] of [['拒绝', 'decline', 'turn'], ['允许本轮', 'accept', 'turn'], ['允许本对话', 'accept', 'session']]) {
-      const button = node('button', decision === 'accept' ? 'button dark' : 'button', label); button.type = 'button';
-      button.addEventListener('click', () => answerRequest(request, { decision, scope }, form, error)); actions.append(button);
-    }
-  } else if (isInput) {
-    const submit = node('button', 'button dark', '发送回答'); submit.type = 'submit'; actions.append(submit);
-  }
-  form.append(actions);
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (!isInput) return;
-    const data = new FormData(form);
-    const answers = {};
-    for (let index = 0; index < (params.questions || []).length; index++) {
-      const question = params.questions[index];
-      const choice = data.get(`question_${index}`);
-      const text = choice !== null && choice !== 'other' ? question.options?.[Number(choice)]?.label : data.get(`answer_${index}`)?.trim();
-      if (!text) { error.textContent = '请回答每一个问题。'; return; }
-      answers[question.id] = { answers: [text] };
-    }
-    answerRequest(request, { answers }, form, error);
-  });
-  return form;
-}
-
 function renderRequests() {
-  const requests = state?.requests || new Map();
-  for (const [id, element] of requestNodes) {
-    if (!requests.has(id)) { element.remove(); requestNodes.delete(id); }
+  const requests = [...(state?.requests.values() || [])], files = {};
+  for (const request of requests) {
+    const params = request.params || {};
+    const paths = state?.turns.get(params.turnId)?.items.get(params.itemId)?.changes?.map(change => change.path).join('\n');
+    if (paths) files[String(request.id)] = paths;
   }
-  for (const [id, request] of requests) {
-    if (requestNodes.has(id)) continue;
-    const element = buildRequest(request);
-    requestNodes.set(id, element);
-    $('requests').append(element);
-  }
-  const waiting = state?.thread?.status?.activeFlags?.some(flag => flag === 'waitingOnApproval' || flag === 'waitingOnUserInput');
-  const missing = waiting && !requests.size;
-  let unavailable = $('requests-unavailable');
-  if (missing && !unavailable) {
-    unavailable = node('div', 'request');
-    unavailable.id = 'requests-unavailable';
-    unavailable.append(node('h2', '', '等待状态已恢复'), node('p', '', '请求内容暂不可用。可返回原客户端处理，或停止当前任务。'));
-    $('requests').append(unavailable);
-  } else if (!missing) unavailable?.remove();
+  requestsView.update({ scope: state?.id || '', requests, files,
+    synced: Boolean(state?.thread) && !loading && Boolean(status.connected && streamConnected),
+    waiting: Boolean(state?.thread?.status?.activeFlags?.some(flag => flag === 'waitingOnApproval' || flag === 'waitingOnUserInput')) });
 }
 
-async function answerRequest(request, result, form, errorElement) {
-  if (form.dataset.busy === 'true' || form.dataset.uncertain === 'true' || busy || interruptions.has(selectedId) || goalControl?.pending(selectedId) || loading || !status.connected || !streamConnected) return;
+async function answerRequest(request, result, receipt) {
+  if (busy || interruptions.has(selectedId) || goalControl?.pending(selectedId) || loading || !status.connected || !streamConnected || receipt.pending()) return;
   const target = state;
-  form.dataset.busy = 'true';
-  errorElement.textContent = '';
+  receipt.update({ busy: true, error: '' });
   updateControls();
   try {
     await api(`/api/requests/${encodeURIComponent(request.id)}`, { body: { result } });
@@ -2409,10 +2295,10 @@ async function answerRequest(request, result, form, errorElement) {
     if (state === target) scheduleRender(true);
     await Promise.allSettled([refreshStatus(), state === target ? readCurrent() : null]);
   } catch (error) {
-    if (error.uncertain) form.dataset.uncertain = 'true';
-    errorElement.textContent = error.uncertain ? `回答结果待确认，正在同步。请先核对状态或返回原客户端处理：${error.message}` : error.message;
+    receipt.update({ ...(error.uncertain ? { uncertain: true } : {}),
+      error: error.uncertain ? `回答结果待确认，正在同步。请先核对状态或返回原客户端处理：${error.message}` : error.message });
     if (error.uncertain || error.status === 409) await Promise.allSettled([refreshStatus(), state === target ? readCurrent() : null]);
-  } finally { form.dataset.busy = 'false'; updateControls(); }
+  } finally { receipt.update({ busy: false }); updateControls(); }
 }
 
 async function implementPlan(text) {
@@ -2868,7 +2754,7 @@ window.addEventListener('keydown', event => {
   if (side && actionHistory.can(side)) { event.preventDefault(); actionHistory.run(side); }
 });
 sessionActions = createSessionActions({
-  $, api, showNotice, actionHistory,
+  $, api, showNotice, actionHistory, renderControls, createQueueList,
   onResumeQueue: item => resumeTask(item),
   onEditQueue: item => queueEditor?.take(item),
   setFollowUpQueueMode: value => navigation.setFollowUpQueueMode(value),
@@ -2916,7 +2802,7 @@ selectedTexts = createSelectedTexts({ $, showNotice, onChange: () => { resizePro
   context: () => ({ key: draftId(), loading, supported: status.selectedTextSupported === true }),
 });
 queueEditor = createQueueEditor({
-  $, api, onChange: updateControls, showNotice, actionHistory, attachments,
+  $, api, renderControls, onChange: updateControls, showNotice, actionHistory, attachments,
   afterMutation: id => sessionActions?.afterSubmission(id),
   context: () => ({ threadId: selectedId, connected: status.connected && streamConnected, busy: busy || Boolean(pendingInterrupt() || goalControl?.pending(selectedId)), loading,
     archived: state?.thread?.archived, submissionPending: Boolean(submissions?.pending(selectedId) || messageEditor?.pending(selectedId)),

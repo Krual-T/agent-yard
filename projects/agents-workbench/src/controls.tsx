@@ -7,7 +7,10 @@ export type ControlId = 'send' | 'stop' | 'send-icon' | 'stop-icon' | 'stop-shor
   | 'submission-pending' | 'submission-pending-message' | 'check-submission' | 'new-thread'
   | 'thread-title' | 'thread-cwd' | 'context' | 'context-name' | 'welcome-project' | 'model-name'
   | 'model-trigger' | 'permission-label' | 'session-permissions' | 'session-config-error'
-  | 'session-error-text' | 'session-retry' | 'turn-state';
+  | 'session-error-text' | 'session-retry' | 'turn-state'
+  | 'queue-panel' | 'queue-heading' | 'queue-count' | 'queue-hint' | 'queue-paused' | 'resume-queue'
+  | 'queue-error' | 'queue-retry' | 'queue-more' | 'queue-reorder-status'
+  | 'queue-edit-status' | 'queue-edit-message' | 'undo-queue-edit' | 'check-queue-edit';
 
 export type ControlView = HTMLAttributes<HTMLElement> & {
   text?: string;
@@ -35,7 +38,7 @@ export function renderControls(next: ControlsSnapshot) {
 }
 
 export function Control({ as = 'span', id, children, ...initial }: ControlView & {
-  as?: 'button' | 'span' | 'h1' | 'p' | 'div' | 'kbd'; id: ControlId; children?: ReactNode;
+  as?: 'button' | 'span' | 'h1' | 'p' | 'div' | 'kbd' | 'section'; id: ControlId; children?: ReactNode;
 }) {
   const current = useSyncExternalStore(subscribe, () => getSnapshot()[id], () => getSnapshot()[id]);
   const { text, ...props } = { ...initial, ...current };

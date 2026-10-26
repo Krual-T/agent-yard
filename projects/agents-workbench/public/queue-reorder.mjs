@@ -79,8 +79,10 @@ export function createQueueReorder({ list, scroller, canReorder, onReorder, anno
     if (ids) { event.preventDefault(); onReorder(ids); }
   }
   function bind(row, handle) {
+    const listeners = [];
+    const listen = (type, run) => { handle.addEventListener(type, run); listeners.push([type, run]); };
     handle.setAttribute('aria-pressed', 'false');
-    handle.addEventListener('pointerdown', event => {
+    listen('pointerdown', event => {
       if (drag || handle.disabled || event.isPrimary === false || event.button !== 0 || !canReorder()) return;
       const rows = [...list.children], ids = idsFor(), from = ids.indexOf(row.dataset.queueId);
       if (from < 0) return;
@@ -90,20 +92,29 @@ export function createQueueReorder({ list, scroller, canReorder, onReorder, anno
       catch { cancel(); return; }
       event.preventDefault(); handle.focus({ preventScroll: true });
     });
-    handle.addEventListener('pointermove', pointerMove);
-    handle.addEventListener('pointerup', pointerUp);
-    for (const type of ['pointercancel', 'lostpointercapture']) handle.addEventListener(type, event => {
+    listen('pointermove', pointerMove);
+    listen('pointerup', pointerUp);
+    for (const type of ['pointercancel', 'lostpointercapture']) listen(type, event => {
       if (event.pointerId === drag?.pointerId) cancel();
     });
-    handle.addEventListener('keydown', event => {
+    listen('keydown', event => {
       if (!['ArrowUp', 'ArrowDown'].includes(event.key) || event.isComposing || handle.disabled || drag || !canReorder()) return;
       event.preventDefault();
       const ids = idsFor(), from = ids.indexOf(row.dataset.queueId), to = from + (event.key === 'ArrowUp' ? -1 : 1);
       if (from >= 0 && to >= 0 && to < ids.length) onReorder(moved(ids, from, to));
     });
+    return () => {
+      if (drag?.handle === handle) cancel();
+      for (const [type, run] of listeners) handle.removeEventListener(type, run);
+    };
   }
-  globalThis.window?.addEventListener('keydown', event => { if (event.key === 'Escape' && drag) { event.preventDefault(); cancel(); } });
+  const escape = event => { if (event.key === 'Escape' && drag) { event.preventDefault(); cancel(); } };
+  globalThis.window?.addEventListener('keydown', escape);
   for (const type of ['blur', 'resize']) globalThis.window?.addEventListener(type, cancel);
   globalThis.window?.visualViewport?.addEventListener('resize', cancel);
-  return { bind, cancel, sync() { if (drag && !valid()) cancel(); } };
+  return { bind, cancel, sync() { if (drag && !valid()) cancel(); }, dispose() {
+    cancel(); globalThis.window?.removeEventListener('keydown', escape);
+    for (const type of ['blur', 'resize']) globalThis.window?.removeEventListener(type, cancel);
+    globalThis.window?.visualViewport?.removeEventListener('resize', cancel);
+  } };
 }

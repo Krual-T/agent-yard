@@ -63,6 +63,8 @@ html,body { height:100%; overflow:hidden; overscroll-behavior:none }
   .composer-session-options #context-name { min-width:0; max-width:70px }
   .composer-actions #model-name { min-width:0; max-width:none }
   .requests:not(:empty),.queue-panel { max-height:calc(var(--viewport-height,100dvh) * .25) }
+  .request-actions > button { min-height:44px; min-width:44px }
+  .question > label { min-height:44px; align-items:center }
   .terminal-panel { max-height:30% }
   .files-pane { padding-left:var(--safe-left) }
   :root dialog {

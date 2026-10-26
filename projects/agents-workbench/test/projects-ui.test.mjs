@@ -73,6 +73,7 @@ function harness({ project = '/projects/A', existing = null, stored = {}, histor
     projects: [{ path: '/projects/A', name: 'A' }, { path: '/projects/B', name: 'B' }], projectsVersion: 0,
     threads: [{ id: 'A1', cwd: '/projects/A' }, { id: 'B1', cwd: '/projects/B' }, { id: 'old', cwd: '/old/path' }],
     drafts: new Map(), turnNodes: new Map(), requestNodes: new Map(),
+    requestsView: { clear() { context.requestNodes.clear(); $('requests').replaceChildren(); } },
     directoryPath: '', directoryParent: null, directoryController: null, directoryLoading: false, addingProject: false,
     $, storageGet: key => storage.get(key) ?? null,
     storageSet: (key, value) => { value ? storage.set(key, value) : storage.delete(key); },

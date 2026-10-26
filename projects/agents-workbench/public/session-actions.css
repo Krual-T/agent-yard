@@ -50,7 +50,7 @@
   .composer-session-options select { max-width:90px; font-size:10px }
   .composer-bottom { gap:4px }
   .composer-session-options .context-button { max-width:170px }
-  .queue-action { width:27px; height:30px }
+  .queue-action { width:44px; height:44px }
   .queue-drag-handle { width:44px; height:44px; opacity:1 }
   .queue-heading { padding:9px 10px 3px }
   .queue-paused { margin:0 10px }
