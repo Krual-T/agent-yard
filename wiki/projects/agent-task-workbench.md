@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 按React与TypeScript复刻Codex对话，长消息和行内编辑已迁移并修复刷新定位；继续队列及审批提问，手机真机待复验
+description: 按React与TypeScript复刻Codex对话，队列与审批提问已迁移，修复跨会话回答待确认；继续专用viewer，手机真机待复验
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -32,6 +32,9 @@ sources:
   - id: owner-codex-parity
     resource: conversation://codex/01a16952-044b-7ca2-b29e-f5858a9dfde0
     author: human:tang-shaokun
+  - id: owner-parity-mainline-2026-10-26
+    resource: conversation://codex/01a175a5-e4af-7961-8466-cb0c0705c7ce
+    author: human:tang-shaokun
 ---
 
 # AGENTS Web 工作台
@@ -54,7 +57,7 @@ sources:
 
 2026-10-24，本人要求 favicon 更有设计感，并计划在 iPhone Safari 添加到主屏幕；随后指出思考展示、点击加载历史、侧栏“默认目录”和项目无法置顶的问题。明确偏好对话向上滑动自动懒加载，不保留常驻加载按钮；侧栏只展示主动添加的项目，项目需要可置顶。
 
-2026-10-26，本人再次明确前端技术栈为**React + TypeScript**；优先迁移现有界面与对话渲染，再扩展功能。每次压缩恢复后重新读取[项目目标与技术栈约束](../../projects/agents-workbench/PARITY.md#本阶段范围)，继续按Codex App的实际UI与交互推进。同日本人确认cwd问题已修复，不再调查或修改。
+2026-10-26，本人再次明确前端技术栈为**React + TypeScript**；优先迁移现有界面与对话渲染，再扩展功能。每次压缩恢复后重新读取[项目目标与技术栈约束](../../projects/agents-workbench/PARITY.md#本阶段范围)，继续按Codex App的实际UI与交互推进。同日本人确认cwd问题已修复，不再调查或修改。续作时再次确认：当前主线仍是复刻Codex，以`PARITY.md`中的主要任务决定优先级。
 
 截至 2026-10-24，首批补齐会话搜索、改名、工作台置顶、已读、归档恢复、项目折叠、排序、侧栏收起与宽度，以及主题、字号、发送快捷键和连接设置。第二批补齐项目文件树、代码/Markdown/光栅图片预览、行号与相对链接、HEAD 到工作区总差异及读取失败恢复。第三批补齐计划模式、原生输入队列和原项目会话分叉；完整计划可切到默认模式执行，停止后队列暂停，分叉不自动续跑目标。第四批补齐选图、粘贴、拖入、预览及普通/排队/立即补充发送，失败保留附件，发送中新增的草稿继续保留；独立审查修复大图队列与历史单页超帧。真实自建图片回合识别红色方块，重连后图片历史恢复，测试会话已归档。
 
@@ -224,7 +227,7 @@ sources:
 
 ## 当前可用的对话客户端
 
-第八十至八十二批已将主界面、输入控件、每轮布局、消息结构与操作、长消息折叠及行内编辑表单迁入React + TypeScript。最新代码52904b3a普通合入main的15c96ad2并静态上线，修复刷新恢复编辑时被自动滚底带出视口的问题；iPhone15参考短内容区中编辑正文与44px按钮完整可见，中文草稿及独立主草稿保留。全量1,696项检查、严格类型检查与构建通过，24条浏览器观察覆盖桌面、iPhone17/15参考布局、长文展开、选区、刷新、失败重试及完成后的阅读保持；截图已查看，页面error与warn为空。HTTP/HTTPS共16响应通过，14个静态响应逐字节等于main，连接及8模型正常，正式四进程生命周期保持，后端仍为735be13c。具体范围及证据见[长消息与行内编辑](../../projects/agents-workbench/PARITY.md#长消息与行内编辑)。Markdown/代码viewer、队列、审批与提问及协议控制器仍有旧JS，继续按[当前差距](../../projects/agents-workbench/PARITY.md#当前差距)迁移；Safari真机键盘、安全区和主屏幕白带仍待复验。
+第八十至八十三批已将主界面、输入控件、每轮布局、消息结构与操作、长消息折叠、行内编辑、队列及审批/提问迁入React + TypeScript。第八十二批修复刷新恢复编辑被自动滚底带出视口；第八十三批保留连续键盘排序焦点，并修复回答结果未知后跨会话返回丢失答案与提交锁的问题。最新代码4823d2cf普通合入本地main的a46015b5，最终1,701项全量检查、严格类型检查和构建通过；桌面、iPhone17/15参考布局验收了排序、取回/撤销/刷新、中文回答、精确权限范围、失败重试与未知回执恢复，页面error与warn为空，两张最终手机截图已查看。原正式网页已退出，本次使用原数据目录恢复为PID861367，HTTP/HTTPS共18响应200、12个静态响应与main逐字节一致，连接、8模型、项目及历史读取正常；daemon PID847336、桌面app-server PID847170与工具宿主PID847944保持。范围与证据见[队列、审批与提问](../../projects/agents-workbench/PARITY.md#队列审批与提问)。后续按[当前差距](../../projects/agents-workbench/PARITY.md#当前差距)迁移Markdown/代码等专用viewer与协议控制器；Safari真机键盘、安全区和主屏幕白带仍待复验。工作树保留用于后续迁移及访问本轮和此前批次验收证据，未推送。
 
 2026-10-23，本人提出直接复用运行中的 CLI，并授权开始推进。首次接入核实 Codex `0.162.1` 进程已有 Unix WebSocket 控制入口，工作台以独立客户端接入，复用其登录和执行能力。交付时本机实例已由其他操作更新为 `0.163.0`；新版工作台已通过完整初始化、LifeKernel 目录配置、50 条历史首屏与原有会话恢复的只读验收。本轮成果已合入 `main` 并重启工作台 Node 服务生效，验收确认 Codex 进程未被本次服务更新重启。启动、停止和重连工作台只管理自身连接。
 
