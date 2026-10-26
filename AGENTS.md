@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [DATGS 前端架构、版本组织与 DARPA 复用边界](wiki/projects/datgs/frontend-architecture-and-variants.md) — 2026-10-26 核查 20 份客户配置、界面预设与新旧业务入口，建议以新版聊天页为范围逐步复用 DARPA
-- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 启动提速暂缓，当前分析会话锁；已查清后端写锁及原版owner/follower机制，Web宿主缺客户端协调与取消订阅接入
+- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 启动提速暂缓；会话锁已查清，当前优先验证App与网页共用daemon，再按双端实际缺口补必要协调
 - [DATGS 后端目录重构与 develop 融合](wiki/projects/datgs/backend-layout-refactor.md) — 2026-10-26 后端重构已合入 develop，全量 API 338 项通过；记录 DARPA 架构差异核查、预览部署与内存处置
 - [DATGS 自动化测试与团队门禁治理](wiki/projects/datgs/test-governance.md) — 2026-10-24 决定从业务用例设计测试、移除独立 behavior 登记；保存下周 DATGS Skill 改稿与门禁调整范围
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
