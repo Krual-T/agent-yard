@@ -81,7 +81,7 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 `browser-http-fetch.ts` 现在通过原版 RPC 返回 Response，保留流式读取、取消、HTTP 状态与网络错误的区别；`server.ts` 转发明确列出的公开配置和事件端点。`ab.chatgpt.com` 在原版宿主中被排除于附加鉴权的目标之外，本机当前 `getAuthStatus.authMethod=null`、`requiresOpenaiAuth=false`，初始化无需登录 token。主机直连该域名超时，经既有127.0.0.1:7897代理可达；正式进程已使用标准 HTTPS_PROXY 与 Node `--use-env-proxy`。
 
-接通后，真实初始化返回200，样本包含924个功能开关、1,984个动态配置和323个实验层。缓存序列化约538万字符、UTF-8约5.82MB，原版 localStorage 写入出现 `QuotaExceededError`。`statsig-storage.ts` 使用 SDK 的 Storage provider 接口预加载 IndexedDB，保留 stable ID、session 及原版缓存有效性规则。刷新时服务端返回204，浏览器桥接显式保留无正文状态；原版 fetch instrumentation 可能提供空 stream，这一分支已覆盖。页面的客户端状态为 `Ready`，配置重试与缓存容量告警均已消失。
+接通后，真实初始化返回200，样本包含924个功能开关、1,984个动态配置和323个实验层。缓存序列化约538万字符、UTF-8约5.82MB，原版 localStorage 写入出现 `QuotaExceededError`。`statsig-storage.ts` 使用 SDK 的 Storage provider 接口预加载 IndexedDB，保留 stable ID、session 及原版缓存有效性规则。刷新时服务端返回204，浏览器桥接显式保留无正文状态；原版 fetch instrumentation 可能提供空 stream，这一分支已覆盖。页面的客户端状态为 `Ready`，该批成功样本中缺失服务、配置重试和缓存容量告警均未再出现；后续观测到的网络断连与重试见下节。
 
 自有启动入口承担原版两个入口的职责，显式声明仍复用的版本接口，保留同一 React runtime。浏览器验证没有请求旧 index/app-main。服务端按 Accept-Encoding 提供 gzip，带内容指纹的固定资源可长期缓存；HTML、自有入口、宿主桥接和 API 继续每次读取。
 
@@ -92,6 +92,25 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 源码提交 `c1764c66`、`772f7bf5`，经 `9da31216` 普通合入本地main，未推送。正式8765为PID949219，沿用原数据目录和固定工具socket，daemon与桌面App保持运行。完整脚本、样本和截图位于 `tmp/agents-startup/`。
 
 本批 REA Evidence：`ev_84fc8f9dfae2693a48534b21fc7fa53853e12f9628e02e15f7a492ea86524c82`，confidence为derived，仅静态分析原版 index、app-main及宿主 `src-DsLVGakC.js` 三个文件，其余16,351个库存文件未纳入语义分析；它不代表运行时注册已得到验证。配置调用栈、真实响应和缓存复用另由浏览器验收。证据原件为 `tmp/agents-startup/rea-startup-entry.json`。
+
+## 2026-10-26 剩余启动耗时复查
+
+本人继续追问“为什么还要这么久”。复查发现，首屏仍先加载和执行原版大包，再由原版 provider 发起并等待远端配置更新，随后继续初始化及渲染。网络耗时与主线程工作均在首屏路径上；先前将剩余耗时主要归于大包的判断需要补充网络因素。
+
+| 正式HTTP样本 | 首屏出现 | 首屏前主线程长任务累计 | 配置更新经过时间 |
+| --- | --- | --- | --- |
+| 前轮首次进入 | 7.97秒 | 5.07秒 | 0.94秒，200 |
+| 前轮刷新 | 3.89秒 | 2.21秒 | 0.20秒，204 |
+| 本轮首次进入 | 11.43秒 | 4.99秒 | 4.56秒，200 |
+| 本轮刷新 | 9.25秒 | 2.13秒 | 5.84秒，首次断连后重试204 |
+
+前轮首次进入时，`app-initial` 和 `app-shared` 合计20.25MB，在0.73秒前下载完成；3.27秒请求React挂载，3.50秒才发出配置请求，7.97秒显示侧栏及输入框。它们的加载、执行与配置初始化存在先后依赖，压缩和HTTP缓存改善了传输量，重模块执行和挂载工作仍需处理。
+
+本轮首次进入中，配置请求在3.44秒发出，4.56秒后完成。刷新时首次请求经过3.01秒返回 `fetch failed (ECONNRESET)`，退避约0.51秒，再次请求经过2.32秒返回204，最终客户端仍为 `Ready`。这个错误来自网页服务到 `ab.chatgpt.com` 的现有代理链路，具体断连发生在哪一跳尚未定位。即使配置内容未变化，等待这次更新及重试仍会延迟首屏。
+
+另用CDP作CPU采样，主要脚本执行样本集中在原版 `app-initial` 和 `app-shared`。采样轮首屏为12.85/8.30秒，包含异步等待，单独保存，不与上述无采样样本合并。下一步优先定位代理链路的断连，核实配置SDK的缓存有效性及初始化接口以调整首屏等待，再根据调用记录迁出大包中的具体模块。按需拆分和延后非首屏代码可减少启动时的解析与执行，方法参见 [web.dev](https://web.dev/learn/performance/code-split-javascript)。
+
+本次仅补充诊断，正式运行代码未变更。无采样记录为 `tmp/agents-startup/formal-question-{cold,warm}.json`；CPU原始调用记录与时间观测为 `tmp/agents-startup/cpu-{cold,warm}.json`，采样脚本为同目录 `profile-cpu.mjs`。这些为本机独立Chromium的单轮观测，手机真机仍待测量。
 
 ## 接下来的顺序
 
