@@ -14,15 +14,11 @@ npm ci
 npm run build
 npm run typecheck
 npm test
-AGENTS_PUBLIC_ORIGIN=https://shaokun.taildeb999.ts.net:8765 npm start
-```
-
-功能配置需要访问 `https://ab.chatgpt.com/v1/initialize`。当前主机直连超时，正式网页进程使用已有的本机代理；重启时沿用：
-
-```bash
 HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
   AGENTS_PUBLIC_ORIGIN=https://shaokun.taildeb999.ts.net:8765 npm start
 ```
+
+功能配置需要访问 `https://ab.chatgpt.com/v1/initialize`。当前主机直连超时，上述启动命令使用已有的本机代理。重启时显式保留 `HTTPS_PROXY`；进程只带 `--use-env-proxy` 时仍需要对应环境变量。验收要确认初始化真实返回200、保存配置并在刷新时命中缓存；SDK显示 `Ready` 时也可能使用失败后的默认值。
 
 `npm start` 的 `--use-env-proxy` 使 Node fetch 使用标准代理环境变量，具体规则见 [Node 官方说明](https://nodejs.org/learn/http/enterprise-network-configuration)。代理配置只作用于网页进程的外部请求，既有 daemon 和桌面 App 继续使用自己的配置。
 
@@ -36,6 +32,8 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 - `src/native/browser-entry.ts`：接替原版 index/app-main 的初始化、RPC 装载、样式等待和 React 根挂载；使用原版 React runtime。
 - `src/native/browser-http-fetch.ts`、`http-fetch.ts`：原版 `httpFetch` 的配置传输接口、流式读取和取消；服务端仅访问明确列出的公开配置与事件端点。
 - `src/native/statsig-storage.ts`：预加载 IndexedDB，再提供 SDK 所需的同步读写接口，保存超出 localStorage 容量的功能配置。
+- `src/native/statsig-startup.ts`：使用 SDK 校验过且完整用户属性一致的配置缓存同步启动，再真实刷新并应用配置。
+- `src/native/renderer-assets.ts`：固定版本资源路径，供模块导入和 HTML 预加载共用。
 - `src/native/server.ts`：同源 WebSocket、原版静态资源、真实 Codex RPC/事件、宿主 fetch 和官方工具适配。
 - `src/native/thread-projects.ts`：迁出的会话项目归属服务，保存项目、无项目状态与目录提示，并同步已打开的页面。
 - `src/native/protocol.ts`：协议类型、配置过滤及原版增量记录的合并规则。
@@ -47,7 +45,9 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 
 项目归属同样保存在 `.local/native-state.json`。原版 React 界面通过 `AppHost.services.threadProjectAssignments` 调用 TypeScript 服务；首条消息在归属保存成功后提交。服务保留原版的项目归属、无项目状态、批量恢复和目录提示语义，并通过既有 WebSocket 处理持久化和跨页面通知。
 
-功能开关、动态配置和实验层沿用原版 Statsig 初始化及更新规则；初始化使用公开客户端 key，不附加 Codex 凭据。缓存保存在当前浏览器来源下的 `workbench-statsig` IndexedDB，既有 stable ID 和 session 元数据继续复用。带内容指纹的原版资源使用 gzip 与 immutable 缓存；HTML、自有入口、宿主桥接及 API 保持 `no-store`。
+功能开关、动态配置和实验层使用原版 Statsig SDK；初始化使用公开客户端 key，不附加 Codex 凭据。缓存保存在当前浏览器来源下的 `workbench-statsig` IndexedDB，既有 stable ID 和 session 元数据继续复用。SDK校验且完整用户属性一致的缓存通过 `initializeSync` 就绪，随后 `refreshValuesAsync` 真实请求并应用更新；首次访问、缓存无效或用户属性变化时等待原版网络初始化。禁用存储的设置继续生效。
+
+Codex连接在协议握手完成后就绪，模型、账号及默认配置由原版界面按需查询。HTML提前下载主界面和中文资源；原版React模块保持原样。带内容指纹的原版资源使用 gzip 与 immutable 缓存；HTML、自有入口、宿主桥接及 API 保持 `no-store`。本轮尚未达到2秒启动，实测口径和剩余阻塞见 [PARITY](PARITY.md#2026-10-26-缓存启动与连接就绪优化)。
 
 | 环境变量 | 默认值 |
 | --- | --- |
@@ -57,6 +57,7 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 | `AGENTS_DATA_DIR` | 项目 `.local/` |
 | `AGENTS_WORKSPACE` | 当前用户主目录 |
 | `CODEX_HOME` | `~/.codex` |
+| `HTTPS_PROXY` | 空；当前主机访问功能配置需使用已有代理 `http://127.0.0.1:7897` |
 
 ## 已验证与限制
 
