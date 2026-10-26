@@ -5,13 +5,15 @@ import type { StatsigStorageProvider } from './statsig-storage.ts';
 import { installStatsigStartup } from './statsig-startup.ts';
 import type { StatsigStartupConstructor, StatsigStartupCore, StatsigConfigurationSnapshot } from './statsig-startup.ts';
 import { rendererAssets as assets } from './renderer-assets.ts';
+import { installSideChat } from './side-chat.ts';
+import type { SideChatRuntime, SideChatRenderer } from './side-chat.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
 interface RendererRuntime {
   fPt(): void; // Shared runtime initialization.
   uPt(): void; // Renderer environment initialization.
-  gzt(): void; // React DOM module initialization.
+  gzt(): typeof import('react'); // The original React dispatcher.
   hMt(): { createRoot(container: Element): Root };
   vMt(): void; // State runtime initialization.
   yPt(): void; // Renderer services initialization.
@@ -48,6 +50,7 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
 runtime.gzt();
 const react = runtime.hMt();
 application.Ag();
+installSideChat(runtime as RendererRuntime & SideChatRuntime, application as RendererApplication & SideChatRenderer);
 runtime.yPt();
 runtime.vMt();
 const container = document.getElementById('root');
