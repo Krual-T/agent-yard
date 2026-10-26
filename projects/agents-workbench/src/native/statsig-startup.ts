@@ -44,6 +44,7 @@ export function installStatsigStartup(Client: StatsigStartupConstructor, core: S
     if (this.loadingStatus !== 'Uninitialized') {
       return initializations.get(this) ?? initializeAsync.call(this, options);
     }
+    performance.mark('workbench-config-initialize');
 
     const { user, options: clientOptions } = this.getContext();
     if (clientOptions.disableStorage || core.Storage.getProviderName() === 'InMemory') {
@@ -53,6 +54,7 @@ export function installStatsigStartup(Client: StatsigStartupConstructor, core: S
     // targeting user to match; the SDK's normal key omits fields such as plan.
     const cached = this.dataAdapter.getDataSync(user);
     if (!cached?.fullUserHash || cached.fullUserHash !== core._getFullUserHash(user)) {
+      performance.mark('workbench-config-cache-miss');
       return initializeAsync.call(this, options);
     }
     try {
@@ -66,6 +68,7 @@ export function installStatsigStartup(Client: StatsigStartupConstructor, core: S
       return initializeAsync.call(this, options);
     }
     const result = Promise.resolve(initialized);
+    performance.mark('workbench-config-cache-ready');
     initializations.set(this, result);
     // refreshValuesAsync applies new evaluations and emits values_updated. The
     // default initializeSync background job only refreshes the adapter's cache.

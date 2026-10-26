@@ -4,6 +4,7 @@ import { openStatsigStorage } from './statsig-storage.ts';
 import type { StatsigStorageProvider } from './statsig-storage.ts';
 import { installStatsigStartup } from './statsig-startup.ts';
 import type { StatsigStartupConstructor, StatsigStartupCore } from './statsig-startup.ts';
+import { rendererAssets as assets } from './renderer-assets.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -22,14 +23,6 @@ interface RendererApplication {
   Ag(): void; // Registers routes, lifecycle, theme and startup measurements.
   jg(): Promise<ReactNode>; // Waits for host services and returns the React tree.
 }
-
-const assets = {
-  client: '/assets/index.client-17f4cd7252fb.js',
-  shared: '/assets/app-shared-61271c39e3c5.js',
-  rpc: '/assets/rpc-e690e45d1264.js',
-  application: '/assets/app-initial-a68277f60b93.js',
-  applicationStyle: '/assets/app-initial-e7c27dd40beb.css',
-};
 
 performance.mark('workbench-entry');
 const configurationStorage = openStatsigStorage();

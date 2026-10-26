@@ -18,6 +18,7 @@ import { createThreadProjects } from './thread-projects.ts';
 import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
+import { rendererAssets as assets } from './renderer-assets.ts';
 
 interface Options { port?: number; socketPath?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch }
 const mime: Record<string, string> = {
@@ -56,7 +57,9 @@ export async function createNativeWorkbench(options: Options = {}) {
   const browserEntry = await readFile(join(projectRoot, '.local', 'workbench-entry.js'));
   const html = (await readFile(join(renderer, 'index.html'), 'utf8'))
     .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
-    .replace('</head>', '<link rel="modulepreload" crossorigin href="/assets/app-initial-a68277f60b93.js"><link rel="modulepreload" crossorigin href="/assets/rpc-e690e45d1264.js"><link rel="stylesheet" crossorigin href="/assets/app-initial-e7c27dd40beb.css"></head>')
+    .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
+      .map(path => `<link rel="modulepreload" crossorigin href="${path}">`).join('') +
+      `<link rel="stylesheet" crossorigin href="${assets.applicationStyle}"></head>`)
     .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"');
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);

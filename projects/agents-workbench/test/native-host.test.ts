@@ -9,6 +9,7 @@ import { createNativeWorkbench } from '../src/native/server.ts';
 import { updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
+import { rendererAssets } from '../src/native/renderer-assets.ts';
 import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch) {
@@ -17,7 +18,7 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
-  await writeFile(join(renderer, 'index.html'), '<div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script>');
+  await writeFile(join(renderer, 'index.html'), '<html><head></head><body><div id="root"></div><script type="module" src="./assets/index-acf264e41d60.js"></script></body></html>');
   await writeFile(join(renderer, 'original.js'), 'const original = true;');
   const app = await createNativeWorkbench({ socketPath: fake.socketPath, dataDir: join(root, 'data'), workspace: root,
     renderer, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765', httpFetch });
@@ -138,6 +139,9 @@ test('native bridge serves unchanged assets and native routes with an injected T
   assert.match(html, /src="\/native-host.js"/);
   assert.match(html, /src="\/workbench-entry.js"/);
   assert.doesNotMatch(html, /index-acf264e41d60/);
+  for (const path of [rendererAssets.application, rendererAssets.primary, rendererAssets.locale]) {
+    assert.ok(html.includes(`rel="modulepreload" crossorigin href="${path}"`));
+  }
   assert.equal((await fetch(h.app.url + '/workbench-entry.js')).status, 200);
   assert.equal(await (await fetch(h.app.url + '/original.js')).text(), 'const original = true;');
   assert.equal((await fetch(h.app.url + '/original.js')).headers.get('content-type'), 'text/javascript');

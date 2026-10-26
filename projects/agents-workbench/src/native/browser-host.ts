@@ -1,6 +1,7 @@
 import { record, updatedAtom } from './protocol.ts';
 import type { HostMessage } from './protocol.ts';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
+import { rendererAssets } from './renderer-assets.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 
@@ -114,7 +115,7 @@ Object.assign(window, {
 
 window.addEventListener('message', async event => {
   if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'connect-app-host') return;
-  const modulePath = '/assets/app-shared-61271c39e3c5.js';
+  const modulePath = rendererAssets.shared;
   const original = await import(modulePath) as {
     Eot: new () => object;
     kot(port: MessagePort, target: object): void;
