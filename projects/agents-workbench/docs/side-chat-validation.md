@@ -5,6 +5,11 @@
 工作树：`/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/official-sidechat`。
 本任务只交付本地提交，由协调对话统一审查、合入和部署。
 
+侧聊实现提交为 `810b6569`。随后将 `main` 的 `5b640890` 普通 merge 到本分支，
+合并提交为 `78459ea7`，纳入来源 `a36537a7` 的 TypeScript 迁移。合并无冲突，
+沿用主线 `lib/*.ts`、`test/fake-codex.ts` 和严格 `allowJs:false`，无需额外
+消费者类型修复。相对该 main 的代码差异仍限于下述侧聊实现和测试。
+
 ## 实现与官方依据
 
 固定 renderer 为 `26.1013.40934`。以下结论来自对
@@ -49,7 +54,9 @@ unsubscribe 白名单，以及本地 fork 所需的工具 socket 配置。
 renderer 通过只读用途的 symlink 使用主仓库副本。配置快照只读复制到短临时
 dataDir。浏览器使用已有隔离 Chromium，不修改个人浏览器配置。
 
-自动门禁已通过：`npm run typecheck`、`npm run build`、`npm test`（90 项）。
+实现提交通过 `npm run typecheck`、`npm run build`、`npm test`（90 项）。
+合入 TypeScript 主线后，重新运行三个门禁均通过；`npm test` 为 102/102，
+失败、取消和跳过均为 0。该轮门禁结束后立即释放 heavy 锁。
 `test/native-host.test.ts` 经真实 WebSocket 对假 daemon 检查：
 
 - 官方侧聊的 `ephemeral:true`、`excludeTurns:true`、developer instructions
@@ -62,6 +69,9 @@ dataDir。浏览器使用已有隔离 Chromium，不修改个人浏览器配置�
 恢复右侧标签”的旧扩展断言。
 
 ## 真实浏览器与 daemon 结果
+
+以下 UI 结果对应实现提交 `810b6569`。后续普通 merge 保留了这些侧聊改动，
+通过上述严格类型、测试和构建检查；合并后没有重复启动浏览器或验收服务。
 
 私有 dataDir `/tmp/aw-oe-0ZN7TP`，隔离服务端口 `43423`，浏览器为
 `/home/Shaokun.Tang/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome`。
@@ -109,7 +119,8 @@ archive。实际草稿键为 `composer-prompt-drafts-v2`；初始夹具误用 Ch
 `projects/agents-workbench/.local/official-sidechat-validation-20261027/`，不依赖
 本任务工作树继续存在。包含 `verified.json` 中的断言、执行命令、协议请求和
 事件摘要、`legacy-verified.json`、两份 TypeScript 验收脚本和 `01` 至 `06`
-截图。归档脚本中的相对 import 以项目 `.local/` 为运行位置。
+截图。归档脚本记录 TypeScript 主线合入前的验收环境，相对 import 以项目
+`.local/` 为运行位置；以后重跑时需将旧 `.mjs` 引用改为主线 `.ts` 模块。
 浏览器、隔离宿主、工具 socket 与本任务
 daemon 连接均已关闭；交互 runner 退出后释放 heavy 锁。正式 8765、App 和
 共享 daemon 生命周期未作变动。
