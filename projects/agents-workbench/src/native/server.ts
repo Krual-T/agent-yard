@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, stat, chmod } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +40,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const html = (await readFile(join(renderer, 'index.html'), 'utf8'))
     .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"');
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
+  await chmod(dataDir, 0o700);
   async function load(name: string, fallback: unknown) {
     try { return JSON.parse(await readFile(join(dataDir, name), 'utf8')); }
     catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return fallback; throw error; }
@@ -67,7 +68,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
-  const hostTools = await createAppTools({ socketPath: undefined, tools: appToolCatalog, callTool: createHostToolHandler({
+  const hostTools = await createAppTools({ socketPath: join(dataDir, 'app-tools.sock'), tools: appToolCatalog, callTool: createHostToolHandler({
     connection: control,
     knownThread: async (id: string) => control.request('thread/read', { threadId: id, includeTurns: false }),
     listProjects: async () => ({ projects, workspace }),
