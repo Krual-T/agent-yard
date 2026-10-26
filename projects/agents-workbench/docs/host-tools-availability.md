@@ -4,7 +4,7 @@
 
 ## 结论
 
-截图中的改名失败有真实工具调用记录。旧 `codex_app__set_thread_title` 动态符号仍在会话元数据中，但当前官方执行器已将本机 App Tools 迁到 `codex_app` MCP。协调会话的新 MCP 启动失败，错误为缺少 `CODEX_APP_TOOLS_PIPE_PATH`，没有返回工具目录。这是旧入口退役与新宿主管道未接通叠加造成的失败。
+截图中的改名失败有真实工具调用记录。旧 `codex_app__set_thread_title` 动态符号仍在会话元数据中，但当前官方执行器已将本机 App Tools 迁到 `codex_app` MCP。个人复盘在失败时没有对应 MCP 函数；10 月 27 日 00:27 复查时虽已连接，目录仍只有四个对话编排工具，没有 `set_thread_title`。协调会话是另一种注册故障：新 MCP 缺少 `CODEX_APP_TOOLS_PIPE_PATH`，启动失败、目录为空。两者都没有提供当时可用的改名入口。
 
 普通 shell、文件编辑、网页查询与 App Tools 是不同能力。当前调查会话已实际执行 shell 和网页查询；`node_repl` 的 MCP 状态为 `connected`。云端 `codex_apps` 的 HTTP 连接失败是另外一个问题，不能作为本地改名接口失败的根因。
 
@@ -34,10 +34,10 @@
 | --- | --- | --- | --- |
 | 协调会话 | `codex_app`，pluginId `codex-app-tools@openai-bundled` | `failed` | 空目录；`Codex did not provide CODEX_APP_TOOLS_PIPE_PATH to the app tools MCP.` |
 | 本调查会话 `01a178f8-9bc9-7ab1-928b-bc071c8181b0` | 同上 | `disabled` | 空目录，无启动错误 |
-| 个人复盘会话，00:27 复查 | `codex_app`，pluginId `null`，serverInfo 为 `codex-app-tools / 0.1.0` | `connected` | 只有 `create_thread`、`fork_thread`、`send_message_to_thread`、`handoff_thread`；没有改名工具 |
-| 上述两个会话 | `node_repl` | `connected` | `js`、`js_reset`、`js_add_node_module_dir`、`turn_ended` |
-| 上述两个会话 | 云端 `codex_apps` | `failed` | HTTP discovery 连接失败，与本地管道独立 |
-| 上述两个会话 | `cua_repl` | `disabled` | 空目录 |
+| 个人复盘会话，10 月 27 日 00:27 复查 | `codex_app`，pluginId `null`，serverInfo 为 `codex-app-tools / 0.1.0` | `connected` | 只有 `create_thread`、`fork_thread`、`send_message_to_thread`、`handoff_thread`；没有 `set_thread_title` 或 `list_projects` |
+| 协调及本调查会话 | `node_repl` | `connected` | `js`、`js_reset`、`js_add_node_module_dir`、`turn_ended` |
+| 协调及本调查会话 | 云端 `codex_apps` | `failed` | HTTP discovery 连接失败，与本地管道独立 |
+| 协调及本调查会话 | `cua_repl` | `disabled` | 空目录 |
 
 同时核对了模型实际可调用目录：本调查会话没有 `codex_app__*` 或对应 MCP 符号；shell 实际可用。协调会话元数据保留了含 `set_thread_title`、`list_projects` 的旧动态 namespace，目录中存在描述不等于执行器仍接受该入口。
 
@@ -69,6 +69,32 @@
 
 产品内继续复用官方 MCP adapter，在本实例创建的会话中显式传入管道配置，并用该会话的 MCP 状态、目录和真实只读调用验收。工具缺失时报告对应 MCP 的禁用/启动失败原因；改名只有获得成功结果后才能表示完成。旧动态符号、宿主管道目录和模型真正可调用工具要分别检查。
 
-已有会话的外部恢复建议：由所属宿主为 `codex_app` MCP 明确传递其有效 pipe，确认该 pipe 仍由正确 App 提供服务，再按该宿主支持的会话恢复流程重建 MCP 连接。验收顺序是状态 `connected`、目录含 `set_thread_title`、只读 `list_projects` 成功，最后才在获授权目标上验证改名。当前任务没有改 App 安装包、插件缓存、个人配置或全局 MCP，也没有管理 App/daemon 生命周期。
+已有会话的外部恢复建议按实测状态分开处理：
 
-旧 `hostToolsContext` 曾建议缺少工具时用 shell helper 直接连接 daemon 改标题；当前服务并不调用该函数。这种兜底不能修复 MCP 注册。本任务等待 TypeScript 前置合入后，收敛该遗留入口并补充适配器及失败语义的专门验收；实现和本地门禁结果在交付时更新本节。
+- `failed` 且缺少 pipe：由所属宿主为其官方 MCP 进程显式传递 `CODEX_APP_TOOLS_PIPE_PATH`，确认该 pipe 仍由正确 App 提供服务，再按宿主支持的会话恢复流程重建 MCP 连接。单纯再次启用插件或连接共享 daemon 不能补齐这个变量。
+- `connected` 但缺少改名工具：核对该宿主的原始 `tools/list` 与会话的有效 `enabled_tools`。当前 App 根据版本使用 `plugins.codex-app-tools@openai-bundled.mcp_servers.codex_app.enabled_tools`；旧版本使用 `mcp_servers.codex_app.enabled_tools`。目前的有效目录不能单独证明是宿主原始目录缺项还是会话筛选了工具，需由原生宿主继续核查。
+
+验收顺序是状态 `connected`、目录含 `set_thread_title`、只读 `list_projects` 成功，最后才在获授权目标上验证改名。当前任务没有改 App 安装包、插件缓存、个人配置或全局 MCP，也没有管理 App/daemon 生命周期。
+
+本任务已同步 TypeScript 前置 `a36537a7` 所属的 `main`。`lib/host-tools.ts` 的 `hostToolsContext` 没有生产消费者，已删除整个导出、命令转义辅助函数及其提示词测试。管理员 CLI 保留为显式管理入口，剩余测试迁为严格 TypeScript，覆盖成功、拒绝和断连后的不确定结果。真实 handler 与官方 adapter 的测试继续检查调用归属和错误传递；没有向已有会话注入新提示词，真实验收不使用 CLI 改名。
+
+`scripts/verify-host-tools.ts` 使用私有临时目录、自动分配端口和 `ephemeral: false` 的空持久会话，经工作台的正常 `thread/start` 接线注册 MCP。它检查该会话的目录，并通过 `mcpServer/tool/call` 实际调用 `list_projects`，用只有本实例才有的项目记录核对归属；错误参数必须保持 `isError: true`。脚本不启动模型回合或调用改名。结束前只对本次自建、初始无回合且未启动模型的会话检查 ID、目录、idle 状态和空标题，再通过现有 control 连接调用官方 `thread/delete`，关闭 Web 服务与客户端并移除临时目录。生产 Web 删除逻辑保持原有实现。
+
+此前两次临时会话验收的目录、只读调用和错误语义检查均已成功，失败发生在后续历史读取或清理阶段。第一次对 `01a17914-2d7a-7de3-802e-685709317e9f` 使用了临时会话不支持的 `includeTurns`；第二次对 `01a17916-94c0-7390-99b7-6ba2e6dc2cda` 错误断言退订后应卸载。临时会话退订后仍可保持 loaded、idle、`path: null`，这是已实测的官方行为，不能当作泄漏或验收失败。两次私有 Web 服务均已关闭，端口 33145、41859 已释放；当前脚本已移除卸载断言及等待。
+
+10 月 27 日 00:48:18，通过独立连接为上述两个自建临时会话各补执行一次 `thread/unsubscribe`，均返回 `notSubscribed`；随即只读检查仍为 loaded、idle、`path: null`，没有等待卸载或强制回收。随后创建的空持久会话 `01a1791c-f153-7692-a7df-812a582ad07e` 同样通过了目录、只读调用和错误语义检查，但 `thread/read(includeTurns: true)` 返回 `-32601: list_turns is not supported yet`，Web `thread/delete` 的同一前置检查也因此失败。00:51:50 核实该自建会话仍为 idle、空标题后，通过官方 `thread/delete` 成功删除，响应为 `{}`。该私有服务已关闭、端口 41137 已释放。当前验收脚本按这个已实测的清理方法执行，未扩展生产删除逻辑。
+
+运行入口（依赖与构建产物须位于当前工作树；renderer 可链接固定只读副本）：
+
+```sh
+flock /tmp/agents-workbench-heavy.lock node --use-env-proxy scripts/verify-host-tools.ts
+```
+
+10 月 27 日 00:55:58–00:56:00，修正后的脚本完整通过：私有实例 `http://127.0.0.1:42509`，会话 `01a17923-e81a-7980-aaa1-4827443981f0`，私有 dataDir `/tmp/aw-tools-DIUaLl/data`。
+
+- `codex_app` 为 `connected`，目录准确包含 `set_thread_title`、`list_projects`、`list_threads`、`read_thread`。
+- 真实 `list_projects` 返回本实例的专用项目和 workspace；额外参数调用返回 `isError: true`、`error: "工具参数无效。"`、`uncertain: false`。
+- 模型回合数和标题写入数均为 0；官方 `thread/delete` 成功，客户端和服务关闭，私有目录移除。
+- 最终 `npm run typecheck`、16 项宿主工具/官方 adapter 直接相关测试通过。`npm run build` 已在本轮删除未用导出后通过；最后只修正验收脚本清理。完整组合门禁由协调会话负责。
+
+原始验证输出及此前两次临时退订、空持久会话删除的结果归档于 `/home/Shaokun.Tang/.codex/artifacts/agents-workbench/official-tools-20261027/`。本任务未验证对真实用户会话的 MCP 改名写入；原生宿主的 pipe 传递与缺少工具的目录筛选仍按前述建议由所属宿主处理。
