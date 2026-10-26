@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 前端架构、版本组织与 DARPA 复用边界
-description: 2026-10-26 核查 20 份客户配置；当前要求保持页面、操作和现有后端接口，优先整理前端内部结构
+description: 2026-10-26 首批配置类型与隔离构建已实施；20 客户新旧配置对照通过，页面和后端接口保留
 tags: [work, datgs, darpa, frontend, architecture]
 status: stable
 generated:
@@ -18,6 +18,8 @@ sources:
   - resource: conversation://codex/01a17757-79b7-7033-912a-895806765051
     author: human:tang-shaokun
     title: 2026-10-26 明确多客户共享目标，并要求整理前端时保持客户可见行为和现有后端接口
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1286
+    title: 统一客户配置类型并隔离多客户构建，含对照工具及验证记录
   - resource: https://react.dev/learn/reusing-logic-with-custom-hooks
     title: React 官方共享业务逻辑的自定义 Hook 说明
   - resource: https://nextjs.org/docs/app/guides/single-page-applications
@@ -34,13 +36,13 @@ sources:
 
 # DATGS 前端架构、版本组织与 DARPA 复用边界
 
-2026-10-26，汤少坤希望了解两项目前端架构差异、DATGS 多版本的含义，以及换用 DARPA 前端的难度。以下事实来自当日源码核查，迁移建议属于 Jarvis 的判断，尚未成为实施决定。
+2026-10-26，汤少坤希望了解两项目前端架构差异、DATGS 多版本的含义，以及换用 DARPA 前端的难度。下文保留当日源码核查与后续建议；同日已授权首批内部整理，实施情况单列如下。DARPA 展示替换与框架升级仍是后续候选。
 
-当前范围以同日后续说明为准：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分。Jarvis 建议先做保持可观察行为的前端内部重构，复用现有组件、样式、URL、请求和事件处理；以改造前后对照验证作为验收依据。DARPA 展示替换和 React/Next.js 升级作为后续独立议题。本轮仅解释与分析，未批准或实施产品改造。客户号关系及建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。
+当前范围以同日后续说明为准：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。
 
 ## 比较范围
 
-开发机为 `fayu-dev-tsk`。DATGS 的当前仓库位置见[当前开发目录](backend-layout-refactor.md#当前开发目录)，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。通过 Git 引用读取，保留共享工作区及已有修改。本轮未运行构建、产品测试或试移植，未核查各客户线上部署数量。
+开发机为 `fayu-dev-tsk`。DATGS 的当前仓库位置见[当前开发目录](backend-layout-refactor.md#当前开发目录)，比较刷新后的 `origin/develop@b8c97f35`；DARPA 仓库是 `/home/tsk/projects/darpa_fullstack`，比较刷新后的 `origin/main@ddc38db5`，前端位于 `frontend/`。调查阶段通过 Git 引用读取，未运行构建、产品测试或试移植；后续首批实施的验证单列。各客户线上部署数量仍未核查。
 
 下文 DATGS 源码位置相对于其仓库根目录，DARPA 源码位置相对于 `frontend/`。
 
@@ -77,7 +79,7 @@ DATGS 当前主线是一个 Next.js Pages Router 应用。客户配置、界面�
 
 ### 多客户复用目标（2026-10-26 补充）
 
-汤少坤明确说明：产品面向多个客户，希望共享底层逻辑，允许 UI 不一致，并有部分功能差异。这是已确认的目标；以下组织方式为 Jarvis 建议，尚未批准实施。
+汤少坤明确说明：产品面向多个客户，希望共享底层逻辑，允许 UI 不一致，并有部分功能差异。这是已确认的目标；以下为整体组织建议，已实施范围以首批记录为准。
 
 建议以共享业务核心、可组合的客户界面和明确的功能配置组织前端。品牌、颜色、文案和菜单等用配置；输入框、侧栏、首页及差异较大的工作区界面用独立组件组合；聊天、写作、审验按业务模块按需接入。客户专属业务流程在所属模块维护，已有可复用部分继续共享，避免在各处累积客户名称判断。前端选择功能和界面，实际业务权限由后端校验。
 
@@ -101,7 +103,21 @@ SPA（Single Page Application，单页应用）描述浏览器主要通过切换
 
 汤少坤进一步要求细看客户配置，并明确表达希望改造、同时担心影响已有客户。已逐项检查注册配置及其消费链，完整客户差异、构建冲突、配置类型分叉和改造顺序见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md)。
 
-Jarvis 建议保留客户独立声明，复用现有 UI 预设和聊天组件替换入口，将重复路由与权限项归到所属业务模块；优先隔离客户构建并修正配置类型，保持原有配置解析结果与客户行为。建议尚未实施；线上客户入口、采用版本与后端实例的对应关系仍待核查。
+Jarvis 建议保留客户独立声明，复用现有 UI 预设和聊天组件替换入口，将重复路由与权限项归到所属业务模块。首批已实施配置类型修正、原预设解析归位与新构建入口，重复菜单抽取及客户布局分支整理留待后续。线上客户入口、采用版本与后端实例的对应关系仍待核查。
+
+### 首批实施与验证（2026-10-26）
+
+开发机任务分支为 `user/tangshaokun/frontend-customer-config`，基线为 `origin/develop@b8c97f35`。配置对照工具提交 `30138dcb`，产品整理提交 `23884faf`，验证文档提交 `1a5ed251`。已推送并创建 [PR #1286](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1286)，目标 `develop`，当日收尾时待评审、未合并。开发期间使用 `/home/tsk/projects/worktrees/datgs/frontend-customer-config`，未改共享主检出的环境文件。
+
+20 份客户文件的运行值原样保留，统一显式使用 `custom-config/types.ts` 中的 `CustomInfo`。`permissionConfig` 使用现有权限 key 枚举；补齐写作品牌字段。原 `resolveUiPreset` 和默认表迁入 `custom-config/ui-presets.ts`，原 Hook 调用它，写作品牌读取器保留自己的默认值。
+
+新 `yarn build:customer <客户号>` 先检查全部客户配置，再将六个客户参数传给构建子进程，写入 `.next-customers/<客户号>`；`start:customer` 选取同一产物。原切客户命令、`.env` 写入和 `.next` 部署流程保留。IPAS 原导入语句被旧正则漏识别的问题一并修复，已作为有意构建行为变化单列。
+
+`yarn check:customer-parity b8c97f35` 执行新旧源码，对全部 20 客户比较三种运行前缀和三种构建参数情况，配置、顺序、平台、写作品牌和默认入口对照通过。原有 119 项相关测试仍为 111 通过、8 项既有失败；新增 25 项隔离构建测试全通过。三种故意填写错误的配置均被类型检查拒绝。
+
+白山根路径和南网 `/nwdec` 的真实生产构建、独立启动与 HTTP 检查均通过：登录页、各自 14 个 Next 页面资源和品牌图均返回 200，入口跳转符合各自前缀，四份环境文件字节不变；南网检查期间白山正在单独构建。构建仍报告原政策仿真页面的三个 Arco 图标缺失导出警告，详情和八项既有测试失败见 PR 内 `docs/customer-config-validation.md`。
+
+浏览器像素、真实账号及登录后的完整业务操作仍属于预发布验收范围。本批没有合并 develop 或部署客户实例。临时服务已停止，确认无进程或容器占用后，开发机任务工作树已回收；远端主题分支和三个提交保留，主检出原有 `.env.local` 修改保持原样。
 
 ### 从 DARPA 复用的范围
 
