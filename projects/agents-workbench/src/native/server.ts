@@ -1,4 +1,6 @@
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, stat, chmod } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
@@ -12,8 +14,10 @@ import { record, publicConfig, readMethods, writeMethods } from './protocol.ts';
 import type { HostMessage, ObjectValue } from './protocol.ts';
 import { createThreadProjects } from './thread-projects.ts';
 import type { ThreadProjectOperation } from './thread-projects.ts';
+import { configurationRequest, httpFailure } from './http-fetch.ts';
+import type { HttpWireRequest } from './http-fetch.ts';
 
-interface Options { port?: number; socketPath?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string }
+interface Options { port?: number; socketPath?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -39,7 +43,9 @@ export async function createNativeWorkbench(options: Options = {}) {
   const metadata = JSON.parse(await readFile(join(renderer, 'renderer.json'), 'utf8'));
   if (metadata.version !== rendererVersion) throw new Error('原版资源版本不匹配，请运行 npm run copy:renderer');
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
+  const browserEntry = await readFile(join(projectRoot, '.local', 'workbench-entry.js'));
   const html = (await readFile(join(renderer, 'index.html'), 'utf8'))
+    .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
     .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"');
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
@@ -56,6 +62,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const clients = new Map<WebSocket, CodexConnection>();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
+  const httpRequests = new Set<AbortController>();
   const control = new CodexConnection(socketPath, { cwd: workspace });
   let persistQueue = Promise.resolve();
   function persist() {
@@ -97,16 +104,49 @@ export async function createNativeWorkbench(options: Options = {}) {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-ancestors 'self'");
-    if (!allowed(request) || !['GET', 'HEAD'].includes(request.method || '')) { response.writeHead(403); response.end(); return; }
+    if (!allowed(request)) { response.writeHead(403); response.end(); return; }
     try {
       const path = decodeURIComponent(new URL(request.url!, 'http://local').pathname);
+      if (path === '/api/http-fetch') {
+        if (request.method !== 'POST' || !allowed(request, true)) { response.writeHead(403); response.end(); return; }
+        const controller = new AbortController();
+        httpRequests.add(controller);
+        request.once('aborted', () => controller.abort());
+        response.once('close', () => { if (!response.writableEnded) controller.abort(); });
+        try {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          for await (const chunk of request) {
+            size += chunk.length;
+            if (size > 16 * 1024 * 1024) throw new Error('HTTP 请求正文过大');
+            chunks.push(chunk);
+          }
+          const { url, init } = configurationRequest(JSON.parse(Buffer.concat(chunks).toString()) as HttpWireRequest);
+          const upstream = await (options.httpFetch ?? fetch)(url, { ...init, signal: controller.signal });
+          for (const name of ['content-type', 'retry-after', 'x-request-id']) {
+            const value = upstream.headers.get(name);
+            if (value) response.setHeader(name, value);
+          }
+          response.writeHead(upstream.status, upstream.statusText);
+          if (upstream.body) await pipeline(Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream), response, { signal: controller.signal });
+          else response.end();
+        } catch (error) {
+          if (!response.headersSent && !controller.signal.aborted) {
+            response.writeHead(502, { 'Content-Type': mime['.json'], 'X-Workbench-Fetch-Error': '1' });
+            response.end(JSON.stringify(httpFailure(error)));
+          } else response.destroy();
+        } finally { httpRequests.delete(controller); }
+        return;
+      }
+      if (!['GET', 'HEAD'].includes(request.method || '')) { response.writeHead(403); response.end(); return; }
       if (path === '/api/status') {
         response.writeHead(200, { 'Content-Type': mime['.json'] });
         response.end(JSON.stringify({ connected: control.connected, rendererVersion, workspace, clients: clients.size,
-          pendingRequests: control.pending.size + [...clients.values()].reduce((sum, connection) => sum + connection.pending.size, 0),
+          pendingRequests: httpRequests.size + control.pending.size + [...clients.values()].reduce((sum, connection) => sum + connection.pending.size, 0),
           unsupported: [...unsupported], error: control.lastError })); return;
       }
       if (path === '/native-host.js') { response.writeHead(200, { 'Content-Type': mime['.js'] }); response.end(browserHost); return; }
+      if (path === '/workbench-entry.js') { response.writeHead(200, { 'Content-Type': mime['.js'] }); response.end(browserEntry); return; }
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
         response.writeHead(200, { 'Content-Type': mime['.html'] });
@@ -250,6 +290,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       clearInterval(reconnectControl);
+      for (const controller of httpRequests) controller.abort();
       for (const [client, connection] of clients) { client.terminate(); connection.close(); }
       control.close(); webSockets.close();
       await new Promise<void>(resolve => server.close(() => resolve()));

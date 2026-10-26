@@ -1,5 +1,7 @@
 import { record, updatedAtom } from './protocol.ts';
 import type { HostMessage } from './protocol.ts';
+import { BrowserHttpFetch } from './browser-http-fetch.ts';
+import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 
 const version = '26.1013.40934';
@@ -132,8 +134,13 @@ window.addEventListener('message', async event => {
     getThreadStartProjectId(value: ProjectAssignment) { return requestThreadProjects('getThreadStartProjectId', value); }
     updateProjectlessThread(value: ProjectlessThreadUpdate) { return requestThreadProjects('updateProjectlessThread', value); }
   }
+  class HttpFetch extends original.Eot {
+    private readonly transport = new BrowserHttpFetch();
+    fetch(id: string, request: HttpRequest) { return this.transport.fetch(id, request); }
+    cancel(id: string) { this.transport.cancel(id); }
+  }
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), threadProjectAssignments: new ThreadProjects(), requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

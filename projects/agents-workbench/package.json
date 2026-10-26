@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.5"
   },
   "scripts": {
     "build": "node scripts/copy-renderer.ts && node scripts/build-native.ts",
     "typecheck": "tsc --noEmit",
     "prestart": "npm run build",
-    "start": "node src/native/server.ts",
+    "start": "node --use-env-proxy src/native/server.ts",
     "copy:renderer": "node scripts/copy-renderer.ts",
     "test": "node --test test/*.test.mjs test/*.test.ts"
   },
