@@ -292,14 +292,17 @@ test('two pages share a daemon thread, keep its configuration, observe events an
   assert.equal(h.fake.calls('turn/start').length, 1);
 });
 
-test('native side-chat forks persist and accept their context boundary without changing ordinary forks', async t => {
+test('native side-chat forks retain the official temporary contract and accept their context boundary', async t => {
   const h = await fixture(t), client = await h.connect();
   h.fake.handlers.set('thread/fork', params => ({ thread: fixtureThread('side-chat', h.root, { ephemeral: params.ephemeral === true }) }));
   h.fake.handlers.set('thread/inject_items', () => ({}));
   const instructions = 'You are in a side conversation, not the main thread.\nParent messages are reference context.';
   const fork = await client.rpc(1, 'thread/fork', { threadId: 'parent', ephemeral: true, excludeTurns: true, developerInstructions: instructions });
-  assert.equal(fork.result.thread.ephemeral, false);
+  assert.equal(fork.result.thread.ephemeral, true);
+  assert.equal(h.fake.calls('thread/fork')[0].params.ephemeral, true);
+  assert.equal(h.fake.calls('thread/fork')[0].params.excludeTurns, true);
   assert.equal(h.fake.calls('thread/fork')[0].params.developerInstructions, instructions);
+  assert.ok(h.fake.calls('thread/fork')[0].params.config, 'Local forks still receive this host’s tool socket configuration');
   const items = [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Side conversation starts here.' }] }];
   assert.ok((await client.rpc(2, 'thread/inject_items', { threadId: 'side-chat', items })).result);
   assert.deepEqual(h.fake.calls('thread/inject_items')[0].params, { threadId: 'side-chat', items });
@@ -307,6 +310,12 @@ test('native side-chat forks persist and accept their context boundary without c
   assert.equal(h.fake.calls('thread/fork')[1].params.ephemeral, true);
   await client.rpc(4, 'thread/fork', { threadId: 'ordinary', developerInstructions: instructions });
   assert.equal(h.fake.calls('thread/fork')[2].params.ephemeral, undefined);
+  await client.rpc(5, 'thread/fork', { threadId: 'saved', ephemeral: false, excludeTurns: true, developerInstructions: instructions });
+  assert.equal(h.fake.calls('thread/fork')[3].params.ephemeral, false, 'Existing persistent fork requests remain persistent');
+  await client.rpc(6, 'thread/unsubscribe', { threadId: 'side-chat' });
+  assert.deepEqual(h.fake.calls('thread/unsubscribe')[0].params, { threadId: 'side-chat' });
+  assert.equal(h.fake.calls('thread/delete').length, 0);
+  assert.equal(h.fake.calls('thread/archive').length, 0);
   assert.equal(h.fake.calls('turn/start').length, 0);
 });
 
