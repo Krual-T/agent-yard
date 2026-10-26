@@ -1,21 +1,20 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cp, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { homedir, hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page, WebSocketRoute } from 'playwright-core';
-import { CodexConnection } from '../lib/codex.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { loadHostCatalog } from '../src/native/hosts.ts';
-import { createSshProxyStream, sshArguments } from '../src/native/ssh.ts';
+import { sshArguments } from '../src/native/ssh.ts';
 import type { TerminalEvent } from '../src/native/terminal-protocol.ts';
 
 // Run the complete service/browser lifecycle under /tmp/agents-workbench-heavy.lock.
 // All keyboard input and output use the original renderer and real PTYs.
-// Only disposable test threads and their own shells are opened or closed.
+// Open from project home: no Agent turns or test conversations are created.
 // After build: AGENTS_TEST_CHROMIUM=/path/to/chrome
 // AGENTS_TEST_CONFIGURATION_SNAPSHOT=/path/to/configuration-snapshot
 // flock /tmp/agents-workbench-heavy.lock npm run test:terminal:ui -- --ssh
@@ -30,13 +29,12 @@ const targets = [{ hostId: 'local', cwd: workspace, projectId: workspace },
   ...(process.argv.includes('--ssh') ? catalog.projects.map(item => ({ hostId: item.hostId, cwd: item.remotePath, projectId: item.id })) : [])]
   .filter(target => !projectFilter || target.projectId === projectFilter);
 assert.ok(targets.length, 'No matching registered terminal project');
-const output = join(project, '.local', 'terminal-evidence', String(Date.now()));
+const output = process.env.AGENTS_TERMINAL_EVIDENCE_DIR || join(project, '.local', 'terminal-evidence', String(Date.now()));
 await mkdir(output, { recursive: true });
 const dataDir = await mkdtemp('/tmp/aw-tui-');
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ path: workspace, name: 'Terminal UI fixture' }]));
-const connections = new Map<string, CodexConnection>();
-const fixtures: { hostId: string; threadId: string; turnId: string; cwd: string; expectedHost: string; expectedCwd: string; projectId: string; connectionError?: string }[] = [];
+const fixtures: { hostId: string; cwd: string; expectedHost: string; expectedCwd: string; projectId: string }[] = [];
 const results: unknown[] = [];
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let browser: Browser | undefined;
@@ -45,10 +43,18 @@ async function until(predicate: () => boolean | Promise<boolean>, label: string,
   const deadline = Date.now() + timeout;
   while (!await predicate()) { if (Date.now() >= deadline) throw Error('Terminal UI timed out: ' + label); await delay(50); }
 }
-async function openTerminal(page: Page) {
+async function openTerminal(page: Page, dismissedIntro: () => number) {
   // The original + button opens a browser on left click and a tab menu on right click.
-  await page.getByRole('button', { name: '新建标签页', exact: true }).first().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /^终端/ }).click();
+  for (;;) {
+    const before = dismissedIntro();
+    await page.getByRole('button', { name: '新建标签页', exact: true }).first().click({ button: 'right' });
+    try { await page.getByRole('menuitem', { name: /^终端/ }).click({ timeout: 3000 }); break; }
+    catch (error) {
+      // Dismissing the asynchronously shown official model intro also removes
+      // this context menu. Reopen only that menu, before any terminal exists.
+      if (dismissedIntro() === before || await page.locator('[data-codex-terminal]').count()) throw error;
+    }
+  }
   await page.locator('[data-codex-terminal] .xterm-helper-textarea').waitFor({ state: 'attached', timeout: 30000 });
 }
 async function running(fixture: typeof fixtures[number], pid: number) {
@@ -69,42 +75,33 @@ try {
       ? (await promisify(execFile)('ssh', [...sshArguments(host), `hostname; cd -- ${quotedCwd} && pwd -P`], { encoding: 'utf8', timeout: 15000 })).stdout.trim().split('\n')
       : [hostname(), await realpath(target.cwd)];
     assert.ok(expectedHost && expectedCwd, 'The selected host must resolve its project directory');
-    const fixture: typeof fixtures[number] = { ...target, threadId: '', turnId: '', expectedHost, expectedCwd };
-    fixtures.push(fixture);
-    let connection = connections.get(target.hostId);
-    if (!connection) {
-      connection = new CodexConnection(host ? '' : join(codexHome, 'app-server-control', 'app-server-control.sock'), host
-        ? { createConnection: () => createSshProxyStream(host), connectTimeout: 20000 } : { cwd: workspace });
-      connections.set(target.hostId, connection);
-      try { await connection.connect(); }
-      catch (error) {
-        if (!host) throw error;
-        fixture.connectionError = String(error);
-        console.log('Using project home without a Codex conversation:', target.hostId, fixture.connectionError);
-        continue;
-      }
-    }
-    const { thread } = await connection.request('thread/start', { cwd: target.cwd, approvalPolicy: 'never', sandbox: 'read-only' });
-    fixture.threadId = thread.id;
-    await connection.request('thread/name/set', { threadId: thread.id, name: 'Terminal UI fixture' });
-    const { turn } = await connection.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'Reply exactly TERMINAL_FIXTURE_OK. Do not use any tools.' }] });
-    fixture.turnId = turn.id;
+    fixtures.push({ ...target, expectedHost, expectedCwd });
   }
-  const assignments = Object.fromEntries(fixtures.filter(fixture => fixture.threadId).map(fixture => [fixture.threadId, fixture.hostId === 'local'
-    ? { projectKind: 'local', projectId: fixture.projectId }
-    : { projectKind: 'remote', projectId: fixture.projectId, hostId: fixture.hostId }]));
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: { 'thread-project-assignments': assignments,
+  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': Object.fromEntries(fixtures.filter(fixture => fixture.hostId !== 'local').map(fixture => [fixture.hostId, true])) } }));
   app = await createNativeWorkbench({ dataDir, port: 0, workspace });
   browser = await chromium.launch({ headless: true, ...(process.env.AGENTS_TEST_CHROMIUM ? { executablePath: process.env.AGENTS_TEST_CHROMIUM } : {}) });
   for (const [index, fixture] of fixtures.entries()) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
-    const events: { at: number; event: TerminalEvent }[] = [], requests: { operation: string; args: any[] }[] = [], errors: string[] = [];
+    const events: { at: number; event: TerminalEvent }[] = [], requests: { operation: string; args: unknown[] }[] = [], errors: string[] = [];
     const sockets: { page: WebSocketRoute; server: WebSocketRoute; connected: boolean }[] = [];
-    const checks: string[] = [];
-    const result = { ...fixture, checks, requests, events, errors };
+    const checks: string[] = [], inputEvents: unknown[] = [];
+    const result = { ...fixture, checks, requests, events, errors, inputEvents };
     results.push(result);
+    let introDismissals = 0;
+    const currentModel = page.getByRole('button', { name: '继续使用当前模型', exact: true });
+    await page.addLocatorHandler(currentModel, async () => { await currentModel.click(); introDismissals++; });
+    const open = () => openTerminal(page, () => introDismissals);
+    await page.exposeFunction('terminalProbeEvent', (event: unknown) => { inputEvents.push(event); });
+    await page.addInitScript(() => {
+      for (const type of ['focusin', 'focusout', 'keydown', 'input']) document.addEventListener(type, event => {
+        if (!(event.target instanceof Element) || !event.target.matches('.xterm-helper-textarea')) return;
+        const probe = window as unknown as { terminalProbeEvent(value: unknown): void };
+        probe.terminalProbeEvent({ type, trusted: event.isTrusted, key: event instanceof KeyboardEvent ? event.key : null,
+          focused: document.activeElement === event.target });
+      }, true);
+    });
     page.on('pageerror', error => errors.push(error.message));
     await page.routeWebSocket('**/native-host', route => {
       const socket = { page: route, server: route.connectToServer(), connected: false };
@@ -124,7 +121,20 @@ try {
     const terminal = page.locator('[data-codex-terminal] .xterm-helper-textarea');
     const text = () => events.map(({ event }) => event.type === 'data' ? event.data : '').join('');
     const waitText = (value: string) => until(() => text().includes(value + '\r\n'), value);
-    async function command(value: string) { await terminal.focus(); await page.keyboard.insertText(value); await page.keyboard.press('Enter'); }
+    async function command(value: string) {
+      // Project initialization can restore composer focus after the terminal's
+      // early attached event. Use its visible surface and settle focus before
+      // sending any input; never retry a partially submitted command.
+      await until(async () => {
+        await page.locator('[data-codex-terminal] .xterm-screen').click();
+        await delay(100);
+        return terminal.evaluate(element => document.activeElement === element);
+      }, 'terminal keyboard focus');
+      const writes = requests.filter(request => request.operation === 'write').length;
+      await page.keyboard.insertText(value);
+      await page.keyboard.press('Enter');
+      await until(() => requests.filter(request => request.operation === 'write').length > writes, 'keyboard input forwarded to terminal.write');
+    }
     async function checkTarget(label: string) {
       await command(`printf '${label}_HOST=%s\\n${label}_CWD=%s\\n' "$(hostname)" "$(pwd -P)"`);
       await waitText(label + '_HOST=' + fixture.expectedHost);
@@ -135,19 +145,23 @@ try {
       await until(() => new RegExp(label + '=\\d+').test(text()), label);
       return Number(new RegExp(label + '=(\\d+)').exec(text())![1]);
     }
+    async function background(label: string) {
+      await command(`sleep 60 & printf '${label}=%s\\n' "$!"`);
+      await until(() => new RegExp(label + '=\\d+').test(text()), label);
+      return Number(new RegExp(label + '=(\\d+)').exec(text())![1]);
+    }
     async function stopped(processId: number) { await until(async () => !await running(fixture, processId), 'process must exit: ' + processId); }
     async function ready() {
-      if (fixture.threadId) await page.getByText('TERMINAL_FIXTURE_OK', { exact: true }).waitFor({ timeout: 90000 });
-      else {
-        const project = catalog.projects.find(project => project.id === fixture.projectId)!;
-        await page.getByRole('button', { name: `在 ${project.label} 中开始新聊天`, exact: true }).click({ timeout: 30000 });
-        await page.locator('[contenteditable="true"]').first().waitFor();
-      }
+      const label = fixture.hostId === 'local' ? 'Terminal UI fixture' : catalog.projects.find(project => project.id === fixture.projectId)!.label;
+      // The project's new-chat action is revealed only while its row is hovered.
+      await page.getByText(label, { exact: true }).first().hover();
+      await page.getByRole('button', { name: `在 ${label} 中开始新聊天`, exact: true }).click({ timeout: 30000 });
+      await page.locator('[contenteditable="true"]').first().waitFor();
     }
     try {
-      await page.goto(app.url + '/?initialRoute=' + encodeURIComponent(fixture.threadId ? '/local/' + fixture.threadId : '/'), { waitUntil: 'domcontentloaded', timeout: 90000 });
+      await page.goto(app.url + '/?initialRoute=/', { waitUntil: 'domcontentloaded', timeout: 90000 });
       await ready();
-      await openTerminal(page);
+      await open();
       await until(() => events.some(({ event }) => event.type === 'attached'), 'initial attach');
       await checkTarget('TW');
       const originalPid = await pid('TW_PID');
@@ -179,13 +193,11 @@ try {
       assert.equal(requests.filter(request => request.operation === 'create').length, 1);
       checks.push('hide/reveal preserves one shell');
       await page.screenshot({ path: join(output, `${index}-terminal.png`) });
-      await command(`sleep 60 & printf 'TW_CHILD=%s\\n' "$!"`);
-      await until(() => /TW_CHILD=\d+/.test(text()), 'background child PID');
-      const child = Number(/TW_CHILD=(\d+)/.exec(text())![1]);
+      const child = await background('TW_CHILD');
       await page.locator('[data-app-shell-tab-close-button]').last().click();
       await stopped(originalPid);
       await stopped(child);
-      await openTerminal(page);
+      await open();
       const reopenedPid = await pid('TW_REOPEN');
       assert.notEqual(reopenedPid, originalPid);
       await checkTarget('TW_REOPEN');
@@ -193,23 +205,27 @@ try {
       await command('exit');
       await stopped(reopenedPid);
       await terminal.waitFor({ state: 'detached' });
-      await openTerminal(page);
+      await open();
       const beforeRefreshPid = await pid('TW_BEFORE_REFRESH');
+      const refreshChild = await background('TW_REFRESH_CHILD');
       await command(`printf 'TW_ONCE\\n'`);
       await waitText('TW_ONCE');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await ready();
       await stopped(beforeRefreshPid);
-      if (await terminal.count() === 0) await openTerminal(page);
+      await stopped(refreshChild);
+      if (await terminal.count() === 0) await open();
       const afterRefreshPid = await pid('TW_AFTER_REFRESH');
       assert.notEqual(afterRefreshPid, beforeRefreshPid);
       await checkTarget('TW_REFRESH');
       assert.equal(text().split('TW_ONCE\r\n').length - 1, 1);
-      checks.push('shell exit, refresh cleanup and no input replay');
+      checks.push('shell exit, refresh reaps shell and child, no input replay');
       const createCount = requests.filter(request => request.operation === 'create').length;
+      const disconnectChild = await background('TW_DISCONNECT_CHILD');
       const socketCount = sockets.length, socket = sockets.at(-1)!;
       await Promise.all([socket.page.close({ code: 1012, reason: 'isolated terminal reconnect test' }), socket.server.close()]);
       await stopped(afterRefreshPid);
+      await stopped(disconnectChild);
       await until(() => sockets.length > socketCount && sockets.at(-1)!.connected, 'host reconnect');
       assert.equal(requests.filter(request => request.operation === 'create').length, createCount);
       await page.keyboard.press('Control+Backquote');
@@ -220,7 +236,7 @@ try {
       await page.keyboard.press('Control+Backquote');
       assert.equal(await pid('TW_SHORTCUT_SAME'), shortcutPid);
       assert.equal(requests.filter(request => request.operation === 'create').length, createCount + 1);
-      checks.push('connection loss reaps the old shell; reconnect waits for an explicit new terminal');
+      checks.push('browser connection loss reaps shell and child; reconnect waits for an explicit new terminal');
       checks.push('Ctrl+Backquote uses the original bottom panel and repeated opens reuse one shell');
       await page.screenshot({ path: join(output, `${index}-reconnected.png`) });
       assert.deepEqual(errors, []);
@@ -240,11 +256,5 @@ try {
 } finally {
   await browser?.close();
   await app?.close();
-  for (const fixture of fixtures) {
-    if (!fixture.threadId) continue;
-    const connection = connections.get(fixture.hostId)!;
-    if (fixture.turnId) await connection.request('turn/interrupt', { threadId: fixture.threadId, turnId: fixture.turnId }).catch(() => {});
-    await connection.request('thread/archive', { threadId: fixture.threadId }).catch(error => console.error('Fixture cleanup:', error.message));
-  }
-  for (const connection of connections.values()) connection.close();
+  await rm(dataDir, { recursive: true, force: true });
 }
