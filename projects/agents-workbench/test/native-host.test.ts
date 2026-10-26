@@ -463,6 +463,24 @@ test('persisted Chinese drafts retain native values and reject stale writes', ()
   } } }), saved);
 });
 
+test('pages share queue send leases and do not resend an accepted message', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  async function lock(client: typeof a, id: string, operation: string, body: object) {
+    client.send({ type: 'fetch', requestId: id, url: 'vscode://codex/queued-follow-up-send-lock-' + operation, body: JSON.stringify(body) });
+    return (await client.until(message => message.type === 'fetch-response' && message.requestId === id)).body;
+  }
+  const message = { conversationId: 'remote-thread', messageId: 'queued-message' };
+  const [first, second] = await Promise.all([
+    lock(a, 'a-acquire', 'acquire', { ...message, lockId: 'a' }),
+    lock(b, 'b-acquire', 'acquire', { ...message, lockId: 'b' }),
+  ]);
+  assert.equal(Number(first.acquired) + Number(second.acquired), 1);
+  const owner = first.acquired ? a : b, lockId = first.acquired ? 'a' : 'b';
+  await lock(owner, 'accepted', 'release', { ...message, lockId, sent: true });
+  assert.equal((await lock(b, 'retry', 'acquire', { ...message, lockId: 'retry' })).acquired, false);
+  assert.equal((await lock(b, 'next', 'acquire', { ...message, messageId: 'next-message', lockId: 'next' })).acquired, true);
+});
+
 test('projectless chats receive separate existing output directories and settings writes persist', async t => {
   const h = await fixture(t), client = await h.connect();
   async function host(id: string, endpoint: string, body = {}) {

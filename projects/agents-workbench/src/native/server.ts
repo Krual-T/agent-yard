@@ -24,6 +24,7 @@ import { loadHostCatalog, publicHost } from './hosts.ts';
 import type { HostCatalog } from './hosts.ts';
 import { createSshProxyStream } from './ssh.ts';
 import type { HostPaths } from './ssh.ts';
+import { createQueuedSendLocks } from './queued-send-locks.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream }
 const mime: Record<string, string> = {
@@ -88,6 +89,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     id: project.path, name: project.name, rootPaths: [project.path], createdAt: Date.now(), updatedAt: Date.now(),
   }]));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
+  const queuedSendLocks = createQueuedSendLocks();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
   const httpRequests = new Set<AbortController>();
@@ -376,6 +378,17 @@ export async function createNativeWorkbench(options: Options = {}) {
         return { state: connection?.connected ? 'connected' : connection?.connecting ? 'connecting' : 'disconnected', error: connection?.lastError ?? null };
       }
       case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
+      case 'queued-follow-up-send-lock-acquire':
+      case 'queued-follow-up-send-lock-release': {
+        const { conversationId, messageId, lockId } = params;
+        if (typeof conversationId !== 'string' || !conversationId || typeof messageId !== 'string' || !messageId || typeof lockId !== 'string' || !lockId) {
+          throw new Error('发送协调需要 conversationId、messageId 和 lockId');
+        }
+        const request = { conversationId, messageId, lockId };
+        if (endpoint === 'queued-follow-up-send-lock-acquire') return { acquired: queuedSendLocks.acquire(request) };
+        queuedSendLocks.release({ ...request, sent: params.sent === true });
+        return null;
+      }
       case 'get-settings': return { values: settings, configuredValues: settings };
       case 'get-setting': return { value: settings[String(params.key)] };
       case 'set-setting': settings[String(params.key)] = params.value; await persist(); return { success: true };
