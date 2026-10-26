@@ -12,6 +12,8 @@
 | [侧聊](codex://threads/01a178ed-1e7c-72d0-852b-0e5d520ebd91) | `official-sidechat/`；`sidechat` | 恢复官方临时 fork 与关闭语义，保留以前的持久会话及草稿数据 |
 | [TypeScript](codex://threads/01a178ed-1f89-7511-92ff-b525843bdaaf) | `official-typescript/`；`typescript` | 迁移自有运行模块、脚本与消费者，使用严格类型检查 |
 | [Chrome](codex://threads/01a178ed-20a5-7e83-b1ca-81bf85903231) | `official-chrome/`；`chrome` | 接通原版 `browserHost` 与右侧面板，通过官方 Chrome DevTools MCP 复用已有 Chrome |
+| [图片粘贴](codex://threads/01a178f8-9ad5-7ec3-8816-c9bb5092fa40) | `official-clipboard/`；`clipboard` | 根据新增反馈排查剪贴板、原版附件与发送链路，定位后修复 |
+| [工具可用性](codex://threads/01a178f8-9bc9-7ab1-928b-bc071c8181b0) | `official-tools/`；`tools` | 根据截图核查改名工具声明与实际宿主注册，区分单项接口失效和通用工具可用性 |
 
 各任务只修改自己的工作树，正式8765由协调对话统一更新。依赖和可写产物隔离；安装、构建、完整测试和浏览器验收持 `/tmp/agents-workbench-heavy.lock` 串行。原版界面的固定编译资源保持原样，自有源码采用 TypeScript，新增 Web 界面采用 React。
 
