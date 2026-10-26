@@ -48,6 +48,20 @@ sources:
 
 测试日志位于工作树 `.test-impact/reports/backend-layout-*.log`。基线验证采用 detached `764f8570`、独立虚拟环境与 Testcontainers，未复制生产 `.env`；对照日志随工作树测试报告保留。
 
+## 14 项 API 失败的原因（2026-10-26）
+
+继续核查三组测试、生产实现、已更新的单元测试和历史提交，定位到两类尚未同步的 API 断言：
+
+| 用例文件 | 数量 | 当前失败原因与变更依据 |
+| --- | --- | --- |
+| `tests/api/test_review_excluded_extra.py` | 1 | 公共测试辅助函数将 AI 特征分析登记为 `insufficient_evidence`；用例仍要求 `complete=False`。2026-10-15 的 `719de8fd` 已将覆盖完整、无执行失败的证据受限审验计为完成，当前实际为 `True`。额外发现、独立计数及无否决等此前断言已通过；失败发生在完成状态断言。 |
+| `tests/api/test_review_dynamic_risk_evidence.py` | 4 | 同样使用上述 AI 特征分析候选；`verified`/`refuted` 携带证据、`unverifiable`/`conflicted` 无证据的四个分支仍要求聚合 `complete=False`，实际为 `True`。已核实或已反驳却无证据的另外两个分支正确被拒绝并通过测试。 |
+| `tests/api/test_review_tasks.py` | 9 | 三个助手各三组状态，均要求 PDF 包含 `c1`、逐条标准结论和依据。API 与 Markdown 已保留这些记录，PDF 生成成功；2026-10-20 的 `29ed43fa` 已调整 PDF 展示规则，现有 `test_pdf_omits_internal_criteria_while_markdown_retains_audit_record` 和 `test_export_omits_internal_criterion_checklist` 明确要求 PDF 省略内部逐项核查清单，API 用例尚未同步，最先失败于 `c1` 缺失。 |
+
+根因判断依据包括 `review_service.py` 对 `assessed`/`insufficient_evidence` 的完成状态计算、`review_api.py` 对证据受限旧快照的重投影，以及 `review_report_pdf.py` 的实际渲染。证据状态仍在结果中保留，`failed` 仍按未完成处理。基线对照日志 `.test-impact/reports/baseline-api-comparison.log` 确认 `c4d682eb` 与原 `develop@764f8570` 的 14 个失败 nodeid 完全相同。
+
+本轮仅分析，未修改 DATGS 源码或测试。按当前契约，后续应同步这些 API 断言并定向复跑，保留对证据校验、风险状态、结果快照和报告可读性的检查；当前 API 门禁仍为失败。
+
 ## 前端配套与开发机预览
 
 - 前端工作树：`/home/tsk/projects/worktrees/datgs/frontend-refactor-preview`；分支 `user/tangshaokun/20261026_refactor_preview`，基于最新 `develop@b8c97f35`，来源提交 `97f5b698`。
