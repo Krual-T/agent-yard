@@ -22,8 +22,10 @@ export type TerminalOperation = 'create' | 'attach' | 'attachExisting' | 'close'
 export interface TerminalConnection {
   connected: boolean;
   request(method: string, params: Record<string, unknown>, options?: { mutating?: boolean; timeoutMs?: number }): Promise<unknown>;
-  on(event: 'message' | 'status', listener: (message: unknown) => void): unknown;
-  off(event: 'message' | 'status', listener: (message: unknown) => void): unknown;
+  on(event: 'message', listener: (message: unknown) => void): unknown;
+  on(event: 'status', listener: () => void): unknown;
+  off(event: 'message', listener: (message: unknown) => void): unknown;
+  off(event: 'status', listener: () => void): unknown;
 }
 
 // Fields verified against the running daemon's experimental generated v2

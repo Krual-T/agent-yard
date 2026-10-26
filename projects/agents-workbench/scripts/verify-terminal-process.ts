@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir, hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { CodexConnection } from '../lib/codex.mjs';
+import { CodexConnection } from '../lib/codex.ts';
 import { TerminalHost } from '../src/native/terminal.ts';
 import type { TerminalEvent } from '../src/native/terminal-protocol.ts';
 import { loadHostCatalog } from '../src/native/hosts.ts';
@@ -38,7 +38,7 @@ for (const target of targets) {
   const connection = new CodexConnection(host ? '' : join(codexHome, 'app-server-control', 'app-server-control.sock'), host
     ? { createConnection: () => createSshProxyStream(host), connectTimeout: 20000 } : { cwd: workspace });
   const events: TerminalEvent[] = [], checks: string[] = [], methods: string[] = [];
-  connection.on('message', (message: { method: string }) => { if (message.method.startsWith('process/')) methods.push(message.method); });
+  connection.on('message', message => { if (typeof message.method === 'string' && message.method.startsWith('process/')) methods.push(message.method); });
   const terminal = new TerminalHost({ workspace, connectionFor: async hostId => {
     assert.equal(hostId, target.hostId); await connection.connect(); return connection;
   }, send: event => events.push(event) });

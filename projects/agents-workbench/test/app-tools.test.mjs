@@ -5,7 +5,7 @@ import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { createAppTools } from '../lib/app-tools.mjs';
+import { createAppTools } from '../lib/app-tools.ts';
 
 const tools = [{ namespace: 'codex_app', name: 'fixture_echo', description: 'Return a disposable test value.',
   inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false } }];
@@ -230,6 +230,14 @@ test('malformed requests return protocol errors and oversized frames close only 
   assert.equal((await client.reply(1)).error.code, -32601);
   client.send({ ...call(2), params: { ...call(2).params, tool: 'unlisted' } });
   assert.equal((await client.reply(2)).error.code, -32602);
+  for (const [index, patch] of [
+    { callerSource: 'external' }, { hostId: 'remote' }, { threadId: '' },
+    { turnId: ' ' }, { callId: null }, { namespace: 'other' },
+  ].entries()) {
+    const id = 10 + index;
+    client.send({ ...call(id), params: { ...call(id).params, ...patch } });
+    assert.equal((await client.reply(id)).error.code, -32602);
+  }
   const oversizedHeader = Buffer.alloc(4);
   oversizedHeader.writeUInt32LE(8 * 1024 * 1024 + 1);
   client.socket.write(oversizedHeader); // Do not send or allocate the advertised oversized body.

@@ -9,14 +9,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { updatedAtom } from '../src/native/protocol.ts';
+import { record, updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
 import type { HostCatalog } from '../src/native/hosts.ts';
 import type { createSshProxyStream } from '../src/native/ssh.ts';
 import type { RemoteFileCommand } from '../src/native/files.ts';
-import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
+import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.ts';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
   remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand } = {}) {
@@ -221,11 +221,11 @@ test('terminal handles use the page daemon connection and are killed before that
   const h = await fixture(t), a = await h.connect(), b = await h.connect();
   let owner: WebSocket | undefined;
   let processHandle = '';
-  h.fake.handlers.set('model/list', (_params: unknown, context: { socket: WebSocket }) => {
+  h.fake.handlers.set('model/list', (_params, context) => {
     owner = context.socket; return { data: [], nextCursor: null };
   });
   await a.rpc(991, 'model/list');
-  h.fake.handlers.set('process/spawn', (params: { processHandle: string; cwd: string; tty?: boolean; command: string[] }, context: { socket: WebSocket; send(value: unknown): void }) => {
+  h.fake.handlers.set('process/spawn', (params, context) => {
     assert.equal(context.socket, owner, 'terminal must share the page/host connection used for MCP');
     if (!params.tty) {
       assert.equal(params.cwd, '/');
@@ -236,18 +236,19 @@ test('terminal handles use the page daemon connection and are killed before that
       return {};
     }
     assert.equal(params.cwd, h.root);
-    processHandle = params.processHandle;
+    assert.equal(typeof params.processHandle, 'string');
+    processHandle = String(params.processHandle);
     context.send({ method: 'process/outputDelta', params: { processHandle, stream: 'stdout', capReached: false,
       deltaBase64: Buffer.from('\x1e' + processHandle + '\x1f/bin/bash\x1f1234\x1f').toString('base64') } });
     return {};
   });
-  h.fake.handlers.set('process/writeStdin', (params: { processHandle: string; deltaBase64: string }, context: { socket: WebSocket; send(value: unknown): void }) => {
+  h.fake.handlers.set('process/writeStdin', (params, context) => {
     assert.equal(context.socket, owner);
     assert.equal(params.processHandle, processHandle);
     context.send({ method: 'process/outputDelta', params: { ...params, stream: 'stdout', capReached: false } });
     return {};
   });
-  h.fake.handlers.set('process/kill', (params: { processHandle: string }, context: { socket: WebSocket; send(value: unknown): void }) => {
+  h.fake.handlers.set('process/kill', (params, context) => {
     assert.equal(context.socket, owner);
     assert.equal(context.socket.readyState, WebSocket.OPEN);
     assert.equal(params.processHandle, processHandle);
@@ -319,14 +320,17 @@ test('two pages share a daemon thread, keep its configuration, observe events an
   assert.equal(h.fake.calls('turn/start').length, 1);
 });
 
-test('native side-chat forks persist and accept their context boundary without changing ordinary forks', async t => {
+test('native side-chat forks retain the official temporary contract and accept their context boundary', async t => {
   const h = await fixture(t), client = await h.connect();
-  h.fake.handlers.set('thread/fork', (params: Record<string, unknown>) => ({ thread: fixtureThread('side-chat', h.root, { ephemeral: params.ephemeral }) }));
+  h.fake.handlers.set('thread/fork', params => ({ thread: fixtureThread('side-chat', h.root, { ephemeral: params.ephemeral === true }) }));
   h.fake.handlers.set('thread/inject_items', () => ({}));
   const instructions = 'You are in a side conversation, not the main thread.\nParent messages are reference context.';
   const fork = await client.rpc(1, 'thread/fork', { threadId: 'parent', ephemeral: true, excludeTurns: true, developerInstructions: instructions });
-  assert.equal(fork.result.thread.ephemeral, false);
+  assert.equal(fork.result.thread.ephemeral, true);
+  assert.equal(h.fake.calls('thread/fork')[0].params.ephemeral, true);
+  assert.equal(h.fake.calls('thread/fork')[0].params.excludeTurns, true);
   assert.equal(h.fake.calls('thread/fork')[0].params.developerInstructions, instructions);
+  assert.ok(h.fake.calls('thread/fork')[0].params.config, 'Local forks still receive this host’s tool socket configuration');
   const items = [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Side conversation starts here.' }] }];
   assert.ok((await client.rpc(2, 'thread/inject_items', { threadId: 'side-chat', items })).result);
   assert.deepEqual(h.fake.calls('thread/inject_items')[0].params, { threadId: 'side-chat', items });
@@ -334,6 +338,12 @@ test('native side-chat forks persist and accept their context boundary without c
   assert.equal(h.fake.calls('thread/fork')[1].params.ephemeral, true);
   await client.rpc(4, 'thread/fork', { threadId: 'ordinary', developerInstructions: instructions });
   assert.equal(h.fake.calls('thread/fork')[2].params.ephemeral, undefined);
+  await client.rpc(5, 'thread/fork', { threadId: 'saved', ephemeral: false, excludeTurns: true, developerInstructions: instructions });
+  assert.equal(h.fake.calls('thread/fork')[3].params.ephemeral, false, 'Existing persistent fork requests remain persistent');
+  await client.rpc(6, 'thread/unsubscribe', { threadId: 'side-chat' });
+  assert.deepEqual(h.fake.calls('thread/unsubscribe')[0].params, { threadId: 'side-chat' });
+  assert.equal(h.fake.calls('thread/delete').length, 0);
+  assert.equal(h.fake.calls('thread/archive').length, 0);
   assert.equal(h.fake.calls('turn/start').length, 0);
 });
 
@@ -370,8 +380,8 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   remote.send({ id: 'ssh-approval', method: 'item/commandExecution/requestApproval', params: { threadId: ssh.result.thread.id } });
   assert.equal((await client.until(message => message.request?.id === 'ssh-approval')).hostId, hostId);
   client.send({ type: 'mcp-response', hostId, response: { id: 'ssh-approval', result: { decision: 'decline' } } });
-  await remote.waitFor((message: { id: string; result?: unknown }) => message.id === 'ssh-approval' && message.result);
-  assert.equal(h.fake.messages.some((message: { id: string }) => message.id === 'ssh-approval'), false);
+  await remote.waitFor(message => message.id === 'ssh-approval' && message.result);
+  assert.equal(h.fake.messages.some(message => message.id === 'ssh-approval'), false);
   remote.send({ method: 'item/agentMessage/delta', params: { threadId: ssh.result.thread.id, delta: 'remote' } });
   assert.equal((await client.until(message => message.params?.delta === 'remote')).hostId, hostId);
   const assignment = { projectKind: 'remote', projectId: 'remote-project' };
@@ -688,7 +698,7 @@ test('native prewarming, notifications and approval answers use the real RPC bri
   assert.ok(started.result.thread.id);
   assert.equal(h.fake.calls('thread/start').length, 1);
   const params = h.fake.calls('thread/start')[0].params;
-  assert.ok(params.config['mcp_servers.codex_app'].env.CODEX_APP_TOOLS_PIPE_PATH);
+  assert.ok(record(record(record(params.config)['mcp_servers.codex_app']).env).CODEX_APP_TOOLS_PIPE_PATH);
   assert.doesNotMatch(JSON.stringify(started), /CODEX_APP_TOOLS_PIPE_PATH/);
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: started.result.thread.id, delta: 'streamed' } });
   assert.equal((await client.until(message => message.method === 'item/agentMessage/delta')).params.delta, 'streamed');
@@ -709,9 +719,9 @@ test('a lost mutating reply reports uncertainty and never resends the turn', asy
 test('prewarm cleanup preserves existing, populated and running conversations', async t => {
   const h = await fixture(t), client = await h.connect();
   h.fake.threads.set('existing', fixtureThread('existing', h.root));
-  h.fake.handlers.set('thread/read', (params: { threadId: string }) => ({ thread: h.fake.threads.get(params.threadId) }));
-  h.fake.handlers.set('thread/delete', (params: { threadId: string }) => {
-    h.fake.threads.delete(params.threadId);
+  h.fake.handlers.set('thread/read', params => ({ thread: h.fake.threads.get(String(params.threadId)) }));
+  h.fake.handlers.set('thread/delete', params => {
+    h.fake.threads.delete(String(params.threadId));
     return {};
   });
   assert.match((await client.rpc(1, 'thread/delete', { threadId: 'existing' })).error.message, /空预热对话/);

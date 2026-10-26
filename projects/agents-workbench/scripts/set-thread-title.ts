@@ -1,9 +1,10 @@
 import { parseArgs } from 'node:util';
-import { CodexConnection } from '../lib/codex.mjs';
-import { setThreadTitle } from '../lib/host-tools.mjs';
+import { CodexConnection } from '../lib/codex.ts';
+import { errorMessage, isRecord } from '../lib/codex-protocol.ts';
+import { setThreadTitle } from '../lib/host-tools.ts';
 
 // A command entry for existing threads whose dynamic tool set cannot be changed.
-let connection;
+let connection: CodexConnection | undefined;
 try {
   const { values } = parseArgs({ options: {
     socket: { type: 'string' }, 'thread-id': { type: 'string' }, title: { type: 'string' },
@@ -14,7 +15,7 @@ try {
   const result = await setThreadTitle(connection, values['thread-id'], { title: values.title });
   console.log(JSON.stringify({ success: true, ...result }));
 } catch (cause) {
-  console.error(JSON.stringify({ success: false, message: cause.message, uncertain: cause.uncertain === true }));
+  console.error(JSON.stringify({ success: false, message: errorMessage(cause), uncertain: isRecord(cause) && cause.uncertain === true }));
   process.exitCode = 1;
 } finally {
   connection?.close();
