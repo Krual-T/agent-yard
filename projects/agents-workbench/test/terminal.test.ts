@@ -219,6 +219,31 @@ test('a failed HUP reports the job cleanup gap and still kills the official shel
   assert.ok(h.events.some(event => event.type === 'error' && event.message.includes('后台作业可能仍存活')));
 });
 
+test('host shutdown waits for every shell even if another close fails', async t => {
+  const h = fixture(t), pending = deferred(), release = deferred();
+  await h.host.request('create', [{ sessionId: 'first' }]);
+  const first = h.local.handle();
+  await h.host.request('create', [{ sessionId: 'second' }]);
+  const second = h.local.handle();
+  h.local.intercept = (method, params) => {
+    if (method === 'process/kill' && params.processHandle === first) return Promise.reject(new Error('first kill failed'));
+    if (method !== 'process/spawn') return;
+    if ((params.command as string[])[3] === '100') { h.local.exit(String(params.processHandle), 1); return Promise.resolve({}); }
+    pending.resolve();
+    void release.promise.then(() => { h.local.exit(second, 1); h.local.exit(String(params.processHandle), 0); });
+    return Promise.resolve({});
+  };
+  let finished = false;
+  const closing = h.host.closeHost('local');
+  const assertion = assert.rejects(closing, /first kill failed/).then(() => { finished = true; });
+  await pending.promise;
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(finished, false, 'the host connection must remain usable until the second shell closes');
+  release.resolve();
+  await assertion;
+  h.local.intercept = undefined;
+});
+
 test('RPC subscriptions retain callbacks and a browser disconnect closes once without replaying input', async () => {
   const requests: unknown[] = [], events: TerminalEvent[] = [];
   let disposed = 0, duplicated = 0;

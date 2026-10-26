@@ -43,10 +43,18 @@ async function until(predicate: () => boolean | Promise<boolean>, label: string,
   const deadline = Date.now() + timeout;
   while (!await predicate()) { if (Date.now() >= deadline) throw Error('Terminal UI timed out: ' + label); await delay(50); }
 }
-async function openTerminal(page: Page) {
+async function openTerminal(page: Page, dismissedIntro: () => number) {
   // The original + button opens a browser on left click and a tab menu on right click.
-  await page.getByRole('button', { name: '新建标签页', exact: true }).first().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /^终端/ }).click();
+  for (;;) {
+    const before = dismissedIntro();
+    await page.getByRole('button', { name: '新建标签页', exact: true }).first().click({ button: 'right' });
+    try { await page.getByRole('menuitem', { name: /^终端/ }).click({ timeout: 3000 }); break; }
+    catch (error) {
+      // Dismissing the asynchronously shown official model intro also removes
+      // this context menu. Reopen only that menu, before any terminal exists.
+      if (dismissedIntro() === before || await page.locator('[data-codex-terminal]').count()) throw error;
+    }
+  }
   await page.locator('[data-codex-terminal] .xterm-helper-textarea').waitFor({ state: 'attached', timeout: 30000 });
 }
 async function running(fixture: typeof fixtures[number], pid: number) {
@@ -78,9 +86,22 @@ try {
     const page = await context.newPage();
     const events: { at: number; event: TerminalEvent }[] = [], requests: { operation: string; args: unknown[] }[] = [], errors: string[] = [];
     const sockets: { page: WebSocketRoute; server: WebSocketRoute; connected: boolean }[] = [];
-    const checks: string[] = [];
-    const result = { ...fixture, checks, requests, events, errors };
+    const checks: string[] = [], inputEvents: unknown[] = [];
+    const result = { ...fixture, checks, requests, events, errors, inputEvents };
     results.push(result);
+    let introDismissals = 0;
+    const currentModel = page.getByRole('button', { name: '继续使用当前模型', exact: true });
+    await page.addLocatorHandler(currentModel, async () => { await currentModel.click(); introDismissals++; });
+    const open = () => openTerminal(page, () => introDismissals);
+    await page.exposeFunction('terminalProbeEvent', (event: unknown) => { inputEvents.push(event); });
+    await page.addInitScript(() => {
+      for (const type of ['focusin', 'focusout', 'keydown', 'input']) document.addEventListener(type, event => {
+        if (!(event.target instanceof Element) || !event.target.matches('.xterm-helper-textarea')) return;
+        const probe = window as unknown as { terminalProbeEvent(value: unknown): void };
+        probe.terminalProbeEvent({ type, trusted: event.isTrusted, key: event instanceof KeyboardEvent ? event.key : null,
+          focused: document.activeElement === event.target });
+      }, true);
+    });
     page.on('pageerror', error => errors.push(error.message));
     await page.routeWebSocket('**/native-host', route => {
       const socket = { page: route, server: route.connectToServer(), connected: false };
@@ -100,7 +121,20 @@ try {
     const terminal = page.locator('[data-codex-terminal] .xterm-helper-textarea');
     const text = () => events.map(({ event }) => event.type === 'data' ? event.data : '').join('');
     const waitText = (value: string) => until(() => text().includes(value + '\r\n'), value);
-    async function command(value: string) { await terminal.focus(); await page.keyboard.insertText(value); await page.keyboard.press('Enter'); }
+    async function command(value: string) {
+      // Project initialization can restore composer focus after the terminal's
+      // early attached event. Use its visible surface and settle focus before
+      // sending any input; never retry a partially submitted command.
+      await until(async () => {
+        await page.locator('[data-codex-terminal] .xterm-screen').click();
+        await delay(100);
+        return terminal.evaluate(element => document.activeElement === element);
+      }, 'terminal keyboard focus');
+      const writes = requests.filter(request => request.operation === 'write').length;
+      await page.keyboard.insertText(value);
+      await page.keyboard.press('Enter');
+      await until(() => requests.filter(request => request.operation === 'write').length > writes, 'keyboard input forwarded to terminal.write');
+    }
     async function checkTarget(label: string) {
       await command(`printf '${label}_HOST=%s\\n${label}_CWD=%s\\n' "$(hostname)" "$(pwd -P)"`);
       await waitText(label + '_HOST=' + fixture.expectedHost);
@@ -119,13 +153,15 @@ try {
     async function stopped(processId: number) { await until(async () => !await running(fixture, processId), 'process must exit: ' + processId); }
     async function ready() {
       const label = fixture.hostId === 'local' ? 'Terminal UI fixture' : catalog.projects.find(project => project.id === fixture.projectId)!.label;
+      // The project's new-chat action is revealed only while its row is hovered.
+      await page.getByText(label, { exact: true }).first().hover();
       await page.getByRole('button', { name: `在 ${label} 中开始新聊天`, exact: true }).click({ timeout: 30000 });
       await page.locator('[contenteditable="true"]').first().waitFor();
     }
     try {
       await page.goto(app.url + '/?initialRoute=/', { waitUntil: 'domcontentloaded', timeout: 90000 });
       await ready();
-      await openTerminal(page);
+      await open();
       await until(() => events.some(({ event }) => event.type === 'attached'), 'initial attach');
       await checkTarget('TW');
       const originalPid = await pid('TW_PID');
@@ -161,7 +197,7 @@ try {
       await page.locator('[data-app-shell-tab-close-button]').last().click();
       await stopped(originalPid);
       await stopped(child);
-      await openTerminal(page);
+      await open();
       const reopenedPid = await pid('TW_REOPEN');
       assert.notEqual(reopenedPid, originalPid);
       await checkTarget('TW_REOPEN');
@@ -169,7 +205,7 @@ try {
       await command('exit');
       await stopped(reopenedPid);
       await terminal.waitFor({ state: 'detached' });
-      await openTerminal(page);
+      await open();
       const beforeRefreshPid = await pid('TW_BEFORE_REFRESH');
       const refreshChild = await background('TW_REFRESH_CHILD');
       await command(`printf 'TW_ONCE\\n'`);
@@ -178,7 +214,7 @@ try {
       await ready();
       await stopped(beforeRefreshPid);
       await stopped(refreshChild);
-      if (await terminal.count() === 0) await openTerminal(page);
+      if (await terminal.count() === 0) await open();
       const afterRefreshPid = await pid('TW_AFTER_REFRESH');
       assert.notEqual(afterRefreshPid, beforeRefreshPid);
       await checkTarget('TW_REFRESH');

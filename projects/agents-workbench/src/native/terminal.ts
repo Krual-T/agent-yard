@@ -183,7 +183,7 @@ export class TerminalHost {
     const status = () => {
       if (connection.connected) return;
       for (const session of this.sessions.values()) if (session.connection === connection) {
-        this.end(session, null, '主机连接已断开，终端已关闭。请重新打开终端；输入不会重发。');
+        this.end(session, null, '主机连接已断开，终端已关闭；后台作业可能仍在运行。请重新打开终端；输入不会重发。');
       }
     };
     connection.on('message', message);
@@ -316,7 +316,11 @@ export class TerminalHost {
     return session.closing;
   }
 
-  async closeHost(hostId: string) { await Promise.all([...this.sessions.values()].filter(session => session.hostId === hostId).map(session => this.close(session.id))); }
+  async closeHost(hostId: string) {
+    const results = await Promise.allSettled([...this.sessions.values()].filter(session => session.hostId === hostId).map(session => this.close(session.id)));
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed?.status === 'rejected') throw failed.reason;
+  }
   async dispose() {
     this.disposed = true;
     await Promise.allSettled([...this.sessions.keys()].map(id => this.close(id)));
