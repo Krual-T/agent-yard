@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 后端目录重构与 develop 融合
-description: 2026-10-26 后端重构与前端代理已提 PR，14 项审验 API 断言已修订、全量 API 338 项通过；记录预览部署、验证与内存处置
+description: 2026-10-26 后端重构已合入 develop，全量 API 338 项通过；记录 DARPA 架构差异核查、预览部署与内存处置
 tags: [work, datgs, backend, refactor]
 status: stable
 generated:
@@ -15,6 +15,12 @@ sources:
     title: 后端目录重构 PR 916
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1285
     title: 前端后端代理覆盖 PR 1285
+  - resource: git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5
+    title: 后端重构 PR 916 合入 develop 后的版本
+  - resource: git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
+    title: 2026-10-26 架构比较使用的 DARPA main
+  - resource: command://ssh/fayu-dev-tsk/2026-10-26-datgs-darpa-architecture-comparison
+    title: 两仓当前源码与远端引用的只读比较
 ---
 
 # DATGS 后端目录重构与 develop 融合
@@ -29,6 +35,7 @@ sources:
 - 基线：远端 `develop@764f857020e114f81217069bebafcc9a19737659`；融合前比重构分叉基线新增 21 个提交。
 - 合并提交：`c4d682ebb6919f963d8d8d5cad04021669bb1d29`；两个父提交为 `764f8570` 和 `4dfe9618`。采用普通 merge，保留三轮重构历史。
 - 测试修订提交：`e4ffa336f82910bd974a098dbd0ac6572cd7fd3a`，同步三份审验 API 测试与原有审验状态合同。
+- 后端 PR 916 已合入远端 `develop@17ecc5e66716cd468dabeeea8f411d7410626dd5`。2026-10-26 再次抓取远端确认，合并版本与任务来源 `e4ffa336` 的受跟踪文件没有差异。
 - 原主工作区仍为 `develop@4dfe9618`；原有四个未跟踪脚本保持原样。
 
 ## 已完成范围
@@ -39,6 +46,30 @@ sources:
 
 这次工作处理后端目录与增量融合。AI4SS 4.0 的空间与知识网络需求仍需另行实现。
 
+## DARPA 后端架构比较（2026-10-26）
+
+比较开发机 DATGS `origin/develop@17ecc5e6` 与 DARPA `origin/main@2c2317f8`；两仓远端引用均已刷新。DATGS 任务树 `e4ffa336` 与本次 develop 的受跟踪文件相同。以下是源码核查结果，没有运行产品测试、模型会话或操作服务。
+
+目录分层 `app/core/modules`、Agent 应用与共享 Harness/Sessions 的目录归属、主/子助手定义与 Prompt 同包、静态工具对象和子角色定义类直接引用、有序真实 `prompt_paths` 已完成本次结构整理。仍有以下机制差异。表内源码位置默认相对于各仓库的 `app/modules/agent/`：
+
+| 范围 | DATGS 当前实现与尚存差异 | 主要源码位置 |
+| --- | --- | --- |
+| 应用装配与每轮准备 | 角色仍通过全局字符串模块清单注册；写作和各审验 ID 显式绑定运行策略，chat/ai4ss 使用默认策略。已有每轮准备逻辑，但共享 Sessions 直接处理写作、审验业务分支。DARPA 将配置解析、每轮准备、上下文构造和 Skill 目录归入 `AgentApplication`，通过应用注册表接入共享执行路径。差异影响新增应用的维护范围，不代表当前业务无法运行。 | DATGS `bootstrap.py:25,95`、`harness/application.py:113`、`sessions/agent_session_service.py:242`；DARPA `applications/contracts.py:19`、`applications/registry.py:8`、`bootstrap.py:52`。 |
+| 应用上下文构造 | DATGS 由共享 Harness 固定生成知识库与量化表使用说明；DARPA 通过 `ContextBuilder` 注入应用策略，将当前角色和实际工具集合交给应用生成业务片段。差异影响修改业务资料说明时是否需要修改共享运行机制。 | DATGS `harness/assistants/manager.py:336`、`harness/runtime_context/context_factory.py:303,324`；DARPA `harness/runtime_context/context_factory.py:303`。 |
+| 工具使用条件 | DATGS 的共享 `ToolManager` 直接判断写作类型、审验助手与具体工具名；DARPA 由工具注册时声明 `available_when`。差异影响业务条件变更时是否需要修改共享管理器。 | DATGS `harness/tools/manager.py:126`；DARPA `harness/tools/manager.py:47,143,221`。 |
+| 独立子任务与运行中消息 | DATGS 的 `spawn_agent` 等待 `subagent.ainvoke` 返回，已有并行工具与子 checkpoint。DARPA 创建独立子任务，持久化消息，提供收发、等待、完成通知和任务树恢复。DATGS 核查范围内没有对应的持久化消息队列和邮箱执行机制。 | DATGS `harness/tools/registrants/spawn_agent_tool.py:1113`；DARPA `sessions/agent_control.py:251,283,299`、`harness/middleware/agent_mailbox.py:22`。 |
+| 普通工具执行异常反馈 | DATGS 已有非法参数处理，部分工具自行返回失败；普通执行异常的反馈与恢复仍由各工具处理。DARPA 在共享执行入口装配 `ToolErrorMiddleware`，统一简化模型错误反馈并保留服务端异常日志。 | DATGS `harness/orchestrator.py:574`、`harness/tools/manager.py:225`；DARPA `harness/orchestrator.py:109,766`、`harness/tools/error_feedback.py:8`。 |
+| 文件写入后的引用检查 | DATGS 已有引用检查器和写作阶段检查；通用 write/edit 保存后尚未自动附带引用检查结果。DARPA 在 Markdown write/edit 中复用检查能力，返回 `citation_check`，检查失败保留正文。 | DATGS `harness/tools/registrants/sandbox_file_ops.py:378,525`、`harness/tools/registrants/citation_tools.py:187`；DARPA `harness/tools/write.py:131`、`edit.py:163`、`sandbox_file_mutation.py:65`。 |
+| 公开工具结果与详情 | DATGS 已有公开投影和文件预览，公共工具结果仍缺统一的摘要、总量和详情分页。DARPA 分开保存完整公开结果与聊天预览，详情查询校验会话权限。 | DATGS `harness/public_projection/cells.py:43`、`projector.py:369`；DARPA `harness/presentation/cells.py:60`、`tool_details.py:286`、`sessions/service.py:307`。 |
+| 容量和上下文整理状态 | DATGS 已有上下文压缩，且产生整理中、取消、失败和完成事件；当前 Projector 未消费这些事件，公开合同中也没有容量事件。DARPA 将容量与整理状态转换、持久化并用于历史恢复。差异集中在公开投影及持久化接入。 | DATGS `harness/middleware/context_compact.py:339`、`token_usage.py:155`、`public_projection/projector.py:78`、`events.py:87`；DARPA `harness/middleware/token_usage.py:161`、`presentation/event_projector.py:122`、`sessions/events/dispatcher.py:49`。 |
+| 服务进程管理 | DATGS 的启动宽限后检查进程是否存活，Supervisor 停止时处理记录的直接子进程。DARPA 等待 Worker 和 API 就绪，并按进程组及后代进程收尾。这里核查的是 Supervisor 的保证范围，未据此认定本次运行存在残留进程。 | DATGS 根目录 `startup.py:54,102`；DARPA `app/core/process_manager.py:216,245`。 |
+
+另有评测接入差异：DARPA 的 `benchmark_evaluation/` 提供题集版本绑定、真实会话执行、收卷和复核发布。DATGS 已接入 Langfuse 观测，并有少量 Skill eval 文件；本次核查的 `app/` 与 `scripts/` 未见对应的完整评测执行模块。在线题集与人工评测实践未核查。
+
+DATGS 后端已有 `pause_turn/continue_turn`，继续操作保留原 `turn_id`；通用聊天的按钮接入另属前端范围。Celery 与 Taskiq 的选择、业务应用种类，以及多工具同文件或每工具一个文件的组织方式，均需按实际消费者判断，不将形式差异直接登记为缺陷。
+
+10 月 22 日的[迁移评估](../../research/darpa/2026-10-22-datgs-migration/调研报告.md)保留当时的版本快照；其中旧 `server/agent_runtime` 路径已迁移，容量状态应以上述本次核查为准。本轮没有授权实施这些剩余机制变更。
+
 ## 验证与交付
 
 - 完整提交门禁：71 项治理测试、2085 项单元/Server/非外部合同测试通过。
@@ -48,7 +79,7 @@ sources:
 - 首轮 API 全量回归：324 项通过、14 项失败。14 项均已在原始远端 `764f8570` 的隔离环境复现相同原因；本次融合未发现新增回归。
 - 首轮失败集中在三个文件：`test_review_excluded_extra.py` 1 项、`test_review_dynamic_risk_evidence.py` 4 项均为审验完成状态预期 `False`、实际 `True`；`test_review_tasks.py` 9 项为三个审验助手的报告 PDF 缺少测试期望的 `c1`。后续已按当前合同修订，根因与验证见下文。
 - 修订后全量 API 338 项全部通过，普通集成回归 177 项通过；正常 `git commit`、`git push` 的本地门禁均通过。修订提交 `e4ffa336` 已推送至原 PR，复查目标仍为 `764f8570`，behind 0 / ahead 5，工作树干净。
-- 后端已创建 [PR 916](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/916)，来源为上述重构分支，目标为 `develop@764f8570`；尚未合并。首次发布审阅分支使用了一次性 `git push --no-verify`，当时的门禁配置与 14 项失败均原样记录；本轮测试修订使用常规 Git 门禁。
+- 后端 [PR 916](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/916) 已合入 `develop@17ecc5e6`，来源为上述重构分支，最初目标为 `develop@764f8570`。首次发布审阅分支使用了一次性 `git push --no-verify`，当时的门禁配置与 14 项失败均原样记录；本轮测试修订使用常规 Git 门禁。
 
 测试日志位于工作树 `.test-impact/reports/backend-layout-*.log`。基线验证采用 detached `764f8570`、独立虚拟环境与 Testcontainers，未复制生产 `.env`；对照日志随工作树测试报告保留。
 
