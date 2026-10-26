@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { get } from 'node:http';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import WebSocket from 'ws';
+import { createNativeWorkbench } from '../src/native/server.ts';
+import { updatedAtom } from '../src/native/protocol.ts';
+import { createFakeCodex, fixtureThread } from './fake-codex.mjs';
+
+async function fixture(t: import('node:test').TestContext) {
+  const root = await mkdtemp('/tmp/aw-native-test-');
+  const fake = await createFakeCodex(root);
+  const renderer = join(root, 'renderer');
+  await mkdir(renderer);
+  await writeFile(join(renderer, 'renderer.json'), JSON.stringify({ version: '26.1013.40934' }));
+  await writeFile(join(renderer, 'index.html'), '<div id="root"></div><script type="module" src="/original.js"></script>');
+  await writeFile(join(renderer, 'original.js'), 'const original = true;');
+  const app = await createNativeWorkbench({ socketPath: fake.socketPath, dataDir: join(root, 'data'), workspace: root,
+    renderer, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765' });
+  const sockets: WebSocket[] = [];
+  t.after(async () => { for (const socket of sockets) socket.terminate(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
+  async function connect() {
+    const socket = new WebSocket(app.url.replace('http', 'ws') + '/native-host', { origin: app.url });
+    sockets.push(socket);
+    const messages: Record<string, any>[] = [];
+    socket.on('message', bytes => { messages.push(JSON.parse(String(bytes))); socket.emit('received'); });
+    await once(socket, 'open');
+    async function until(predicate: (message: Record<string, any>) => boolean) {
+      const timeout = AbortSignal.timeout(5000);
+      while (!messages.some(predicate)) await once(socket, 'received', { signal: timeout });
+      return messages.find(predicate)!;
+    }
+    function send(message: unknown) { socket.send(JSON.stringify(message)); }
+    async function rpc(id: number, method: string, params = {}) {
+      send({ type: 'mcp-request', hostId: 'local', request: { id, method, params } });
+      return (await until(message => message.type === 'mcp-response' && message.message.id === id)).message;
+    }
+    return { socket, send, until, rpc, messages };
+  }
+  return { root, fake, app, connect };
+}
+
+test('native bridge serves unchanged assets and native routes with an injected TypeScript host', async t => {
+  const h = await fixture(t);
+  const page = await fetch(h.app.url + '/local/test-thread');
+  assert.match(await page.text(), /src="\/native-host.js"/);
+  assert.equal(await (await fetch(h.app.url + '/original.js')).text(), 'const original = true;');
+  assert.equal((await fetch(h.app.url + '/original.js')).headers.get('content-type'), 'text/javascript');
+});
+
+test('native bridge restricts Host and Origin including the HTTPS port before opening a Codex client', async t => {
+  const h = await fixture(t);
+  const baseline = h.fake.calls('initialize').length;
+  const hostileHost = await new Promise<number | undefined>((resolve, reject) => {
+    get(h.app.url + '/', { headers: { Host: 'attacker.invalid' } }, response => { response.resume(); resolve(response.statusCode); }).on('error', reject);
+  });
+  assert.equal(hostileHost, 403);
+  assert.equal((await fetch(h.app.url + '/', { headers: { Origin: 'https://workbench.example.ts.net' } })).status, 403);
+  const rejected = new WebSocket(h.app.url.replace('http', 'ws') + '/native-host', { origin: 'https://attacker.invalid' });
+  rejected.on('error', () => {});
+  await new Promise<void>(resolve => rejected.once('close', () => resolve()));
+  assert.equal(h.fake.calls('initialize').length, baseline);
+});
+
+test('native config and authentication replies never include provider secrets or tokens', async t => {
+  const h = await fixture(t);
+  h.fake.handlers.set('config/read', () => ({ config: { model: 'fixture-model', model_provider: 'fixture',
+    model_providers: { fixture: { api_key: 'provider-secret' } }, mcp_servers: { demo: { env: { TOKEN: 'mcp-secret' } } } }, layers: ['secret-layer'] }));
+  h.fake.handlers.set('getAuthStatus', () => ({ authToken: 'token-secret', authMethod: 'apikey' }));
+  const client = await h.connect();
+  const config = await client.rpc(1, 'config/read');
+  assert.equal(config.result.config.model, 'fixture-model');
+  assert.doesNotMatch(JSON.stringify(config), /provider-secret|mcp-secret|secret-layer/);
+  assert.equal((await client.rpc(2, 'getAuthStatus')).result.authToken, null);
+  const unknown = await client.rpc(3, 'config/value/write', { keyPath: 'model', value: 'changed' });
+  assert.match(unknown.error.message, /尚未接入/);
+  assert.equal(h.fake.calls('config/value/write').length, 0);
+});
+
+test('native prewarming, notifications and approval answers use the real RPC bridge once', async t => {
+  const h = await fixture(t), client = await h.connect();
+  client.send({ type: 'thread-prewarm-start', hostId: 'local', request: { id: 'prewarm', method: 'thread/start', params: { cwd: h.root } } });
+  const started = (await client.until(message => message.type === 'mcp-response' && message.message.id === 'prewarm')).message;
+  assert.ok(started.result.thread.id);
+  assert.equal(h.fake.calls('thread/start').length, 1);
+  const params = h.fake.calls('thread/start')[0].params;
+  assert.ok(params.config['mcp_servers.codex_app'].env.CODEX_APP_TOOLS_PIPE_PATH);
+  assert.doesNotMatch(JSON.stringify(started), /CODEX_APP_TOOLS_PIPE_PATH/);
+  h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: started.result.thread.id, delta: 'streamed' } });
+  assert.equal((await client.until(message => message.method === 'item/agentMessage/delta')).params.delta, 'streamed');
+  h.fake.send({ id: 'approval', method: 'item/commandExecution/requestApproval', params: { threadId: started.result.thread.id } });
+  await client.until(message => message.type === 'mcp-request' && message.request.id === 'approval');
+  client.send({ type: 'mcp-response', hostId: 'local', response: { id: 'approval', result: { decision: 'decline' } } });
+  assert.deepEqual((await h.fake.waitFor((message: Record<string, unknown>) => message.id === 'approval' && message.result)).result, { decision: 'decline' });
+});
+
+test('a lost mutating reply reports uncertainty and never resends the turn', async t => {
+  const h = await fixture(t), client = await h.connect();
+  h.fake.handlers.set('turn/start', (_params: unknown, { socket }: { socket: WebSocket }) => { socket.terminate(); });
+  const reply = await client.rpc(1, 'turn/start', { threadId: 'test', input: [] });
+  assert.equal(reply.error.data.uncertain, true);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+});
+
+test('prewarm cleanup preserves existing, populated and running conversations', async t => {
+  const h = await fixture(t), client = await h.connect();
+  h.fake.threads.set('existing', fixtureThread('existing', h.root));
+  h.fake.handlers.set('thread/read', (params: { threadId: string }) => ({ thread: h.fake.threads.get(params.threadId) }));
+  h.fake.handlers.set('thread/delete', (params: { threadId: string }) => {
+    h.fake.threads.delete(params.threadId);
+    return {};
+  });
+  assert.match((await client.rpc(1, 'thread/delete', { threadId: 'existing' })).error.message, /空预热对话/);
+  const { result: { thread } } = await client.rpc(2, 'thread/start', { cwd: h.root });
+  const stored = h.fake.threads.get(thread.id)!;
+  stored.turns.push({ id: 'populated', items: [], status: 'completed' });
+  assert.match((await client.rpc(3, 'thread/delete', { threadId: thread.id })).error.message, /已有内容/);
+  stored.turns.length = 0;
+  stored.status = { type: 'active' };
+  assert.match((await client.rpc(4, 'thread/delete', { threadId: thread.id })).error.message, /保留当前数据/);
+  assert.equal(h.fake.calls('thread/delete').length, 0);
+  stored.status = { type: 'idle' };
+  assert.deepEqual((await client.rpc(5, 'thread/delete', { threadId: thread.id })).result, {});
+  assert.equal(h.fake.calls('thread/delete').length, 1);
+  assert.ok(h.fake.threads.has('existing'));
+});
+
+test('persisted Chinese drafts retain native values and reject stale writes', () => {
+  const draft = { prompt: { document: { text: '中文草稿。' }, plainTextMode: false }, updatedAt: 20 };
+  const saved = updatedAtom({}, { recordUpdate: { entries: { 'local:thread': { value: draft } } } });
+  assert.deepEqual(saved, { 'local:thread': draft });
+  assert.deepEqual(updatedAtom(saved, { recordUpdate: {
+    timestampField: 'updatedAt', entries: { 'local:thread': { value: { updatedAt: 10, prompt: null } } },
+  } }), saved);
+  assert.deepEqual(updatedAtom(saved, { recordUpdate: { entries: {
+    'local:thread': { expectedValue: { prompt: null }, delete: true },
+  } } }), saved);
+});
+
+test('projectless chats receive separate existing output directories and settings writes persist', async t => {
+  const h = await fixture(t), client = await h.connect();
+  async function host(id: string, endpoint: string, body = {}) {
+    client.send({ type: 'fetch', requestId: id, url: 'vscode://codex/' + endpoint, body: JSON.stringify(body) });
+    return await client.until(message => message.type === 'fetch-response' && message.requestId === id);
+  }
+  const a = (await host('a', 'projectless-thread-cwd')).body;
+  const b = (await host('b', 'projectless-thread-cwd')).body;
+  assert.notEqual(a.cwd, b.cwd);
+  assert.equal(a.cwd, a.outputDirectory);
+  await host('write', 'set-global-state', { key: 'queued-follow-ups', value: { test: [] } });
+  assert.deepEqual((await host('read', 'get-global-state', { key: 'queued-follow-ups' })).body.value, { test: [] });
+});
