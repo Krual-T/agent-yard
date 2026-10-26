@@ -10,6 +10,8 @@ import type { PetRenderer } from './browser-pet.ts';
 import type { HostMessage } from './protocol.ts';
 import { installSideChat } from './side-chat.ts';
 import type { SideChatRuntime, SideChatRenderer } from './side-chat.ts';
+import { installChromeWebviews } from '../browser-reuse/webview.tsx';
+import type { BrowserRenderer } from '../browser-reuse/webview.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -53,6 +55,7 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
 runtime.gzt();
 const react = runtime.hMt();
 application.Ag();
+installChromeWebviews(runtime.gzt(), react, application as RendererApplication & BrowserRenderer);
 installSideChat(runtime as RendererRuntime & SideChatRuntime, application as RendererApplication & SideChatRenderer);
 runtime.yPt();
 runtime.vMt();

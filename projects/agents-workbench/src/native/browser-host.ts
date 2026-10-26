@@ -8,6 +8,7 @@ import { rendererAssets } from './renderer-assets.ts';
 import { openClientBrowser } from './client-browser.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
+import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge.ts';
 
 const version = '26.1013.40934';
 const pending = new Map<string, HostMessage>();
@@ -26,6 +27,8 @@ const publish = (message: HostMessage) => {
   } else window.postMessage(message, location.origin);
 };
 registerTerminalShortcut(window, () => publish({ type: 'toggle-terminal' }));
+const chrome = new BrowserChrome(requestHost, publish);
+Object.assign(window, { workbenchChrome: chrome });
 let socket: WebSocket;
 let opened: Promise<void>;
 let ownerRoute: string | null = null;
@@ -70,6 +73,7 @@ function connect() {
 }
 connect();
 async function send(message: HostMessage) {
+  if (chrome.intercept(message)) return;
   if (openClientBrowser(message)) return;
   if (message.type === 'log-message') return;
   if (files.intercept(message, publish)) return;
@@ -173,8 +177,9 @@ window.addEventListener('message', async event => {
     loadAvatar(avatarId: string) { return requestHost('custom-avatars', { avatarId }); }
   }
   const terminalService = terminalRpcService(original.Eot, terminal);
+  const browserService = chromeRpcService(original.Eot);
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());
