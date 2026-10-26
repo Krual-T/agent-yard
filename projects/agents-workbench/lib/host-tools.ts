@@ -1,7 +1,28 @@
-import { RpcError } from './codex.mjs';
+import { RpcError } from './codex.ts';
+import { errorMessage, isRecord } from './codex-protocol.ts';
+import type { RequestOptions } from './codex-protocol.ts';
+import type { AppToolCall, AppToolDescriptor } from './app-tools.ts';
+
+interface TitleConnection {
+  request(method: 'thread/name/set', params: { threadId: string; name: string }, options: RequestOptions): Promise<unknown>;
+}
+export interface ListThreadsArgs { limit?: number; cursor?: string }
+export interface ReadThreadArgs {
+  threadId: string; hostId?: 'local'; cursor?: string; turnLimit?: number;
+  includeOutputs?: boolean; maxOutputCharsPerItem?: number;
+}
+export interface HostToolOptions {
+  connection: TitleConnection;
+  knownThread: (id: string) => Promise<unknown>;
+  listProjects: () => Promise<unknown>;
+  listThreads: (args: ListThreadsArgs) => Promise<unknown>;
+  readThread: (args: ReadThreadArgs) => Promise<unknown>;
+  setTitle?: (threadId: string, args: unknown) => Promise<unknown>;
+}
+export interface HostToolResult { success: boolean; contentItems: { type: 'inputText'; text: string }[] }
 
 // The official MCP adapter consumes flat descriptors, including the namespace.
-export const appToolCatalog = [
+export const appToolCatalog: readonly AppToolDescriptor[] = [
   {
     namespace: 'codex_app', name: 'set_thread_title',
     description: '修改当前对话的真实标题。成功结果表示标题已保存到 Codex；标题遵循项目的图标和命名约定。',
@@ -41,13 +62,13 @@ export const appToolCatalog = [
 
 /** Routes only advertised, implemented host operations. Caller IDs come from MCP metadata. */
 export function createHostToolHandler({ connection, knownThread, listProjects, listThreads, readThread,
-  setTitle = (threadId, args) => setThreadTitle(connection, threadId, args) }) {
-  return async (params, { signal } = {}) => {
+  setTitle = (threadId, args) => setThreadTitle(connection, threadId, args) }: HostToolOptions) {
+  return async (params: AppToolCall, { signal }: { signal?: AbortSignal } = {}): Promise<HostToolResult> => {
     signal?.throwIfAborted();
     try {
       const descriptor = appToolCatalog.find(tool => tool.namespace === params.namespace && tool.name === params.tool);
       const args = params.arguments;
-      if (!descriptor || !args || typeof args !== 'object' || Array.isArray(args) ||
+      if (!descriptor || !isRecord(args) ||
           Object.keys(args).some(key => !Object.hasOwn(descriptor.inputSchema.properties, key))) {
         throw new RpcError('工具参数无效。', { status: 400 });
       }
@@ -58,32 +79,47 @@ export function createHostToolHandler({ connection, knownThread, listProjects, l
           continue;
         }
         if ((schema.type === 'integer' ? !Number.isInteger(value) : typeof value !== schema.type) ||
-            (schema.minimum != null && value < schema.minimum) || (schema.maximum != null && value > schema.maximum) ||
-            (schema.minLength != null && value.length < schema.minLength) || (schema.enum && !schema.enum.includes(value))) {
+            (schema.minimum != null && (typeof value !== 'number' || value < schema.minimum)) ||
+            (schema.maximum != null && (typeof value !== 'number' || value > schema.maximum)) ||
+            (schema.minLength != null && (typeof value !== 'string' || value.length < schema.minLength)) ||
+            (schema.maxLength != null && (typeof value !== 'string' || value.length > schema.maxLength)) ||
+            (schema.enum && (typeof value !== 'string' || !schema.enum.includes(value)))) {
           throw new RpcError('参数无效：' + key, { status: 400 });
         }
       }
       await knownThread(params.threadId);
       signal?.throwIfAborted();
-      let result;
+      let result: unknown;
       switch (params.tool) {
         case 'set_thread_title': result = await setTitle(params.threadId, args); break;
         case 'list_projects': result = await listProjects(); break;
-        case 'list_threads': result = await listThreads(args); break;
-        case 'read_thread': result = await readThread(args); break;
+        case 'list_threads': result = await listThreads({
+          ...(typeof args.limit === 'number' ? { limit: args.limit } : {}),
+          ...(typeof args.cursor === 'string' ? { cursor: args.cursor } : {}),
+        }); break;
+        case 'read_thread': {
+          if (typeof args.threadId !== 'string') throw new RpcError('缺少参数：threadId', { status: 400 });
+          result = await readThread({ threadId: args.threadId,
+            ...(args.hostId === 'local' ? { hostId: args.hostId } : {}),
+            ...(typeof args.cursor === 'string' ? { cursor: args.cursor } : {}),
+            ...(typeof args.turnLimit === 'number' ? { turnLimit: args.turnLimit } : {}),
+            ...(typeof args.includeOutputs === 'boolean' ? { includeOutputs: args.includeOutputs } : {}),
+            ...(typeof args.maxOutputCharsPerItem === 'number' ? { maxOutputCharsPerItem: args.maxOutputCharsPerItem } : {}),
+          }); break;
+        }
       }
       return { success: true, contentItems: [{ type: 'inputText', text: JSON.stringify(result) }] };
     } catch (cause) {
       signal?.throwIfAborted();
       return { success: false, contentItems: [{ type: 'inputText', text: JSON.stringify({
-        error: cause.message, uncertain: cause.uncertain === true,
+        error: errorMessage(cause), uncertain: isRecord(cause) && cause.uncertain === true,
       }) }] };
     }
   };
 }
 
-export async function setThreadTitle(connection, threadId, args) {
-  if (!args || typeof args !== 'object' || Array.isArray(args) ||
+export async function setThreadTitle(connection: TitleConnection, threadId: string, args: unknown) {
+  if (!isRecord(args) ||
       Object.keys(args).some(key => !['title', 'threadId'].includes(key)) ||
       typeof args.title !== 'string' || !args.title.trim() || args.title.length > 200 || /[\x00-\x1f\x7f]/.test(args.title)) {
     throw new RpcError('标题必须是 1–200 字符的单行文字。', { status: 400 });
@@ -94,20 +130,4 @@ export async function setThreadTitle(connection, threadId, args) {
   const title = args.title.trim();
   await connection.request('thread/name/set', { threadId, name: title }, { mutating: true });
   return { threadId, title };
-}
-
-const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
-
-export function hostToolsContext(threadId, socketPath, commandPath) {
-  const command = ['node', commandPath, '--socket', socketPath, '--thread-id', threadId, '--title'].map(shellQuote).join(' ');
-  return { 'agents-workbench-host': { kind: 'application', value:
-    `当前宿主是 AGENTS Web 工作台，当前对话 ID 为 ${threadId}。\n` +
-    '工作台支持修改真实对话标题。优先调用 codex_app 的 set_thread_title 工具。\n' +
-    '若当前会话的工具列表没有 set_thread_title，使用已有的命令执行工具运行以下本地命令，并在最后追加一个经过 shell 转义的标题参数：\n' +
-    command + " '新的标题'\n" +
-    '此命令连接当前 Codex 的 Unix socket，不启动新的 Codex，也不需要联网；只执行当前对话改名。' +
-    '若默认沙箱报 EPERM，按现有命令执行工具申请这一条命令的单次权限；保持原沙箱和审批策略。' +
-    '若用户拒绝、策略禁止或执行失败，报告实际失败。' +
-    '遵循项目的标题约定，收到成功 JSON 后才表示标题已写入；失败时按实际错误说明。',
-  } };
 }

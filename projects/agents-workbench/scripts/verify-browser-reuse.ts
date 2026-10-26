@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.mjs';
+import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
 // Hold /tmp/agents-workbench-heavy.lock for this runner's entire lifecycle.
 const root = await mkdtemp(join(tmpdir(), 'aw-chrome-'));

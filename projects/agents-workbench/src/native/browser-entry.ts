@@ -8,8 +8,6 @@ import { rendererAssets as assets } from './renderer-assets.ts';
 import { mountBrowserPet } from './browser-pet.ts';
 import type { PetRenderer } from './browser-pet.ts';
 import type { HostMessage } from './protocol.ts';
-import { installSideChat } from './side-chat.ts';
-import type { SideChatRuntime, SideChatRenderer } from './side-chat.ts';
 import { installChromeWebviews } from '../browser-reuse/webview.tsx';
 import type { BrowserRenderer } from '../browser-reuse/webview.tsx';
 
@@ -56,7 +54,6 @@ runtime.gzt();
 const react = runtime.hMt();
 application.Ag();
 installChromeWebviews(runtime.gzt(), react, application as RendererApplication & BrowserRenderer);
-installSideChat(runtime as RendererRuntime & SideChatRuntime, application as RendererApplication & SideChatRenderer);
 runtime.yPt();
 runtime.vMt();
 const container = document.getElementById('root');
