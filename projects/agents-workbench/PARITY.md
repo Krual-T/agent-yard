@@ -115,7 +115,7 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 ## 2026-10-26 缓存启动与连接就绪优化
 
-**2秒目标尚未达到。** 本轮已接管有效配置缓存的启动方式、移除连接层重复预加载，并提前下载主界面和中文资源。正式8765已更新，运行源码为 `1dc4515a`，网页进程PID977734。
+**2秒目标尚未达到。** 本轮已接管有效配置缓存的启动方式、移除连接层重复预加载、提前下载主界面和中文资源，并省去Web宿主未消费的配置同步。正式8765已更新，运行源码为 `ab28789f`，网页进程PID990830。
 
 ### 配置与网络
 
@@ -151,15 +151,17 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 进一步核对发现，原版通过 `shared-object-set` 发送的配置副本为5,438,753字符，`codex-runtimes-config-changed` 为112,538字符，当前服务器没有消费这两类消息。隔离浏览器对照中，原流程三次刷新界面为3.49/3.19/3.40秒，跳过两类同步为3.03/3.25/2.95秒；改入TypeScript宿主后另测为3.73/3.17/3.37秒，中文输入检查为5.85/4.41/4.29秒。该改动未显示稳定的端到端耗时收益，2秒目标仍未达到。改入后启动出站帧最大约7.9KB，真实配置、中文输入及刷新恢复均通过，页面异常为空。对照未启用请求拦截或CPU采样。
 
+`afeef930` 经 `ab28789f` 合入main并更新正式8765后，同口径HTTP首次界面出现为6.52秒、中文输入检查8.33秒；连续两次刷新界面2.75/2.67秒、输入检查4.36/4.26秒。配置初始化200、后台更新204、926个功能开关、缓存命中、中文草稿恢复及无页面异常通过，启动出站帧最大7,874字符。该组为两次刷新样本，保留上述较慢样本及输入检查指标，未据此宣称稳定达到2秒。正式HTTP与Tailscale HTTPS健康入口均正常；既有daemon、桌面App和工具宿主保留，8766未监听。
+
 ### 验证与来源
 
 49项自动检查、严格类型检查和构建通过，独立审阅未发现可落实的回归。新增检查覆盖：配置更新挂起时缓存先就绪、新配置实际应用、账号与plan变化、禁用存储、无效缓存、更新失败和协议握手不等待模型查询。真实浏览器另验证：挂住配置更新请求时仍能输入，926个功能开关保持可用；释放后收到更新事件。隔离实例项目对话 `01a17725-c0f1-7f71-8396-5042fcbde9b7` 仅提交一次首条消息，模型回复 `PROJECT_CHAT_OK`，归属持久化与刷新恢复通过。
 
 正式HTTP及Tailscale HTTPS另通过已有空闲对话 `01a176c9-45af-75a2-a9a8-519f74e8d352` 的历史显示、刷新路由恢复和402px布局检查，均未捕获页面异常。两条项目测试对话随后已处于归档状态，本轮保留该状态，正式历史复测使用上述未归档对话。
 
-源码提交 `456a016c`、`05a8ef11`，经 `1dc4515a` 普通合入本地main，未推送。正式更新沿用固定私有数据目录与工具socket，daemon、桌面App和工具宿主保持运行，8766继续关闭。
+源码提交 `456a016c`、`05a8ef11` 经 `1dc4515a`，配置同步清理 `afeef930` 经 `ab28789f` 普通合入本地main，未推送。正式更新沿用固定私有数据目录与工具socket，daemon、桌面App和工具宿主保持运行，8766继续关闭。
 
-证据保存在主工作区忽略目录 `tmp/agents-startup/`：`under-2s-commit-http.json` 与截图为正式HTTP计时，`under-2s-formal-proxy-{http,https}.json` 为前组计时，`formal-cache-miss-{cold,warm}.json` 保存缺少代理时的失败，`cache-behavior.json` 为配置挂起验证，`cpu-current-{cold,warm}.json` 为隔离CPU采样，`under-2s-history.json` 与截图保存正式历史和布局复测。`probe-host-traffic.json` 为未消费配置同步的隔离对照，`under-2s-unused-sync.json` 与截图保存改入宿主后的验证。固定SDK接口结论来自现有字节的定点核对；整份app-initial的REA分析未成功完成，本轮不扩大前批REA Evidence的覆盖范围。
+证据保存在主工作区忽略目录 `tmp/agents-startup/`：`under-2s-commit-http.json` 与截图为缓存修复后的正式HTTP计时，`under-2s-formal-proxy-{http,https}.json` 为前组计时，`formal-cache-miss-{cold,warm}.json` 保存缺少代理时的失败，`cache-behavior.json` 为配置挂起验证，`cpu-current-{cold,warm}.json` 为隔离CPU采样，`under-2s-history.json` 与截图保存正式历史和布局复测。`probe-host-traffic.json` 为未消费配置同步的隔离对照，`under-2s-unused-sync.json` 与截图保存改入宿主后的隔离验证，`under-2s-final-sync.json` 与截图为最后一组正式HTTP验证。固定SDK接口结论来自现有字节的定点核对；整份app-initial的REA分析未成功完成，本轮不扩大前批REA Evidence的覆盖范围。
 
 ## 接下来的顺序
 
@@ -176,6 +178,6 @@ TypeScript 入口 `src/native/browser-entry.ts` 接替原版 `index-acf264e41d60
 
 ## 运行入口
 
-本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，缓存启动与连接就绪优化经 `1dc4515a` 合入本地main，正式网页为PID977734，并显式带上已有代理环境。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
+本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26，缓存启动与连接就绪优化经 `1dc4515a`、配置同步清理经 `ab28789f` 合入本地main，正式网页为PID990830，并显式带上已有代理环境。HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766保持关闭，旧网页及旧夹具已停止；daemon、桌面App、工具宿主和用户数据保留。
 
 正式8765项目对话 `01a176c4-ad91-78a0-aeaf-9285d6e02059` 首条消息仅发送一次，归属持久化、模型回复 `PROJECT_CHAT_OK` 和刷新恢复均通过，页面未捕获异常。前批的中文草稿和402px布局验收继续保留。正式操作结果、截图与压缩静态证据保存在主工作区忽略目录 `tmp/agents-project-chat/`。
