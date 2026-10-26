@@ -11,4 +11,6 @@ TimeoutStartSec=90s
 RuntimeDirectory=hhu-login
 RuntimeDirectoryMode=0700
 RuntimeDirectoryPreserve=yes
+StateDirectory=hhu-login
+StateDirectoryMode=0700
 UMask=0077
