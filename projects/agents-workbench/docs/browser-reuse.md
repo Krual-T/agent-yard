@@ -123,6 +123,14 @@ Kimi skill：`~/.codex/skills/kimi-webbridge/SKILL.md`，本次会话名为 `age
 
 浏览器验收证据在 `.local/browser-reuse-verification/`，Windows 记录及 REA 证据在 `.local/browser-reuse-evidence/`。Runner 在 `finally` 结束自己的 MCP、Chrome 与服务，并有限重试移除临时 profile。后台页面取画面曾超时，PoC 改为先聚焦所选标签再取画面，界面明确说明会切换真实标签；失败诊断有5秒上限。一次后台诊断挂起由本任务关闭自身隔离 Chrome 后释放锁，未触及个人浏览器或其他实例。
 
+## 合入验证与证据归档
+
+用户要求合入并清理后，主题分支普通 merge 同步 `main=f49aa0b4`，保留已有终端、文件、宠物及侧边聊天实现。同步提交为 `a3f2adcc`；唯一文本冲突是 `package.json` 的测试入口列表，已保留双方入口。
+
+2026-10-26 再次持共享锁完成 build、typecheck、全部90项测试，以及隔离 Chrome 的完整真实 UI 回归。此次浏览器验证于 UTC 14:26:12 至14:27:26运行，`passed=true`、`uiErrors=[]`，无清理错误；原版 Markdown 链接仍打开客户端新标签，预览页的导航、截图和中文输入往返均通过。两张最终 UI 截图已实际查看。
+
+回收工作树前，证据已归档到主仓库忽略目录 `tmp/agents-browser-reuse-delivery/`：`verification/` 保存本次报告与截图，`pre-main/` 保存同步前的成功报告与截图，`evidence/` 保存 Windows 往返及 REA 记录，`integration-checks.log` 和 `ui-verification.log` 保存本次验证输出。该目录不进入 Git；主题分支和提交保留，可在新工作树按上述入口重新验证。个人 Chrome 调试授权及 Windows 实际附着仍待单独批准。
+
 最终完整 runner 从 `2026-10-26T14:13:45Z` 至 `14:15:00Z`（UTC）返回退出码0，`result.json` 的 `passed` 为 true。本机官方 CLI 的实验性协议导出保留在 `.local/browser-reuse-protocol/`；它仅用于核对隔离夹具，没有连接真实 daemon。
 
 Windows 个人 auto-connect、桌面焦点及许可弹窗、原版右侧浏览器面板和连续串流仍待后续验收。本任务未更新正式8765、Tailscale或daemon，未停止其他任务实例；保留主题分支与工作树，由协调对话组合验收。
