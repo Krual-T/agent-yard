@@ -15,6 +15,15 @@ sources:
     title: 两仓远端引用、源码入口与组件消费关系的只读核查
   - resource: https://nextjs.org/docs/13/app/building-your-application/upgrading/app-router-migration
     title: Next.js 官方 Pages Router 到 App Router 逐步迁移指南
+  - resource: conversation://codex/01a17757-79b7-7033-912a-895806765051
+    author: human:tang-shaokun
+    title: 2026-10-26 明确多客户、共享底层逻辑、界面与部分功能不同的目标
+  - resource: https://react.dev/learn/reusing-logic-with-custom-hooks
+    title: React 官方共享业务逻辑的自定义 Hook 说明
+  - resource: https://nextjs.org/docs/app/guides/single-page-applications
+    title: Next.js 官方单页应用指南
+  - resource: https://www.sei.cmu.edu/library/software-product-lines-collection/
+    title: CMU SEI 软件产品线的共享资产与产品差异说明
 ---
 
 # DATGS 前端架构、版本组织与 DARPA 复用边界
@@ -57,6 +66,18 @@ DATGS 当前主线是一个 Next.js Pages Router 应用。客户配置、界面�
 主要源码：两仓 `package.json`；DATGS `src/pages/_app.tsx`、`src/components/agent-chat/Chat/ChatContainer.tsx`、`types.ts`、`hooks/useAgentSessionRuntime.ts`、`runtime/publicCells.ts:257`、`src/types/agentSession.ts:397,478`、`src/services/apiRequest.ts`；DARPA `app/layout.tsx:32`、`app/providers.tsx:13`、`components/agent-chat/agent-chat-page.tsx:27`、`components/parallel-dialogue/persona-chat-page.tsx:29`、`hooks/use-agent-chat.ts:6,95,235`、`lib/agent/protocol.ts:115`、`lib/agent/api.ts:41,387,424`。
 
 ## 迁移判断与建议
+
+### 多客户复用目标（2026-10-26 补充）
+
+汤少坤明确说明：产品面向多个客户，希望共享底层逻辑，允许 UI 不一致，并有部分功能差异。这是已确认的目标；以下组织方式为 Jarvis 建议，尚未批准实施。
+
+建议以共享业务核心、可组合的客户界面和明确的功能配置组织前端。品牌、颜色、文案和菜单等用配置；输入框、侧栏、首页及差异较大的工作区界面用独立组件组合；聊天、写作、审验按业务模块按需接入。客户专属业务流程在所属模块维护，已有可复用部分继续共享，避免在各处累积客户名称判断。前端选择功能和界面，实际业务权限由后端校验。
+
+同一套源码可以按客户构建、独立部署；共享源码不要求客户共用运行实例或业务数据。本次未确定统一部署或独立部署方案。
+
+SPA（Single Page Application，单页应用）描述浏览器主要通过切换界面和获取数据完成导航的方式，产品仍可包含多个页面和 URL。多客户复用与浏览器加载方式是独立的选择，Next.js 也能构建 SPA。现有 DATGS 已有客户配置和聊天组件注入点，当前建议优先沿既有 Next.js 整理共享边界；此前“从零建设时优先评估 React Router + Vite SPA”的建议适用于新建项目候选比较，现有项目前端不据此启动框架替换。
+
+### 从 DARPA 复用的范围
 
 直接替换整站的范围较大。DATGS 的客户菜单和权限之外，写作有正文版本、批注改稿和阶段确认，审验有主稿定位、方案、材料和报告等专用状态与接口。这些业务需要逐项承接。证据为 `src/services/writeService.ts:82,153,539,596`、`src/services/agentSessionService.ts:40,80` 和 `src/types/agentSession.ts` 中的审验结构。
 
