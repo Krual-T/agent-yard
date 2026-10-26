@@ -149,7 +149,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
     ...eventTarget(documentListeners),
   };
   body.ownerDocument = document;
-  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], added: [], selectedTexts: [], planChanges: [], agentSelections: [], closedAgents: [],
+  const h = { $, current, calls, document, documentListeners, windowListeners, storage, rendered: [], released: [], added: [], selectedTexts: [], planChanges: [], agentSelections: [], closedAgents: [],
     respond: async path => {
       const url = new URL(path, 'http://workbench.test');
       if (url.pathname.endsWith('/tree')) return { entries: [{ path: 'a.txt', name: 'a.txt' }, { path: 'b.txt', name: 'b.txt' }] };
@@ -176,6 +176,7 @@ function harness({ storage = new Map(), viewportWidth = 1400, bodyWidth = 900 } 
   h.browser = sandbox.createFileBrowser({ $, context: () => current,
     api: async (path, options) => { calls.push({ path, ...options }); return h.respond(path, options); },
     renderMarkdown: (element, text) => { h.rendered.push(text); element.textContent = text; }, showNotice() {},
+    disposeMarkdown: element => h.released.push(element.textContent),
     onAddToChat: path => h.added.push(path),
     onAddSelectedText: value => h.selectedTexts.push(JSON.parse(JSON.stringify(value))),
     onPlanChange: (key, previous) => h.planChanges.push([key, previous]),
@@ -414,6 +415,24 @@ test('single selection reuses one preview, double-click keeps it, and normalized
   assert.equal(h.tab('a.txt').classList.contains('file-tab-preview'), false);
   await h.browser.openFile('../outside.txt');
   assert.equal(new URL(h.reads().at(-1).path, 'http://test').searchParams.get('path'), '../outside.txt');
+});
+
+test('Markdown releases its React content before source, another file or project replaces the pane', async () => {
+  const h = harness();
+  h.browser.syncContext();
+  await h.browser.openFile('README.md'); await tick();
+  assert.ok(h.rendered.includes('content README.md'));
+  h.released.length = 0;
+  await h.$('file-markdown').fire('click');
+  assert.equal(h.released[0], 'content README.md');
+  await h.$('file-markdown').fire('click');
+  h.released.length = 0;
+  await h.browser.openFile('a.txt'); await tick();
+  assert.equal(h.released[0], 'content README.md');
+  await h.browser.openPlan('plan', '# Plan'); await tick();
+  h.released.length = 0;
+  h.current.cwd = '/other'; h.current.threadId = 'other'; h.browser.syncContext(); await tick();
+  assert.equal(h.released[0], '# Plan');
 });
 
 test('each tab restores independent source, diff, Markdown, page and scroll state', async () => {

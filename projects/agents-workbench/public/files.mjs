@@ -42,7 +42,11 @@ export function localFileReference(href) {
   return path && !path.includes('\0') ? { path, line } : null;
 }
 
-export function createFileBrowser({ $, api, context, renderMarkdown, showNotice, onAddToChat, onAddSelectedText, onOpen = () => {}, onPlanChange = () => {}, onAgentChange = () => {}, onAgentClose = () => {} }) {
+export function createFileBrowser({ $, api, context, renderMarkdown, disposeMarkdown = () => {}, showNotice, onAddToChat, onAddSelectedText, onOpen = () => {}, onPlanChange = () => {}, onAgentChange = () => {}, onAgentClose = () => {} }) {
+  function replaceFileContent(...nodes) {
+    disposeMarkdown($('file-content'));
+    $('file-content').replaceChildren(...nodes);
+  }
   let scope = '';
   let scopeKey = '';
   let session;
@@ -377,7 +381,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
   function toggle(value = !open(), { preview = true } = {}) {
     if (!value) {
       saveActiveView(); closeTabMenu(); closeSelection(); cancel(); loaded = null; lines = [];
-      $('file-content').replaceChildren(); setPaneOpen(false);
+      replaceFileContent(); setPaneOpen(false);
       if (session) { session.paneOpen = false; persistSession(); }
       $('toggle-files').focus(); return;
     }
@@ -440,7 +444,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     $('file-diff-options').hidden = true; $('file-wrap').hidden = true;
     $('file-options').hidden = true; closeOptionsMenu();
     $('file-state').textContent = '选择文件查看内容或差异。';
-    $('file-content').replaceChildren();
+    replaceFileContent();
     for (const id of ['file-retry', 'file-truncation', 'file-pages', 'file-markdown', 'file-source', 'file-diff', 'copy-file-path']) $(id).hidden = true;
   }
 
@@ -560,7 +564,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
       const number = node('span', 'source-line-number', String(index + 1)); number.setAttribute('aria-hidden', 'true');
       row.append(number, node('span', 'source-line-text', text || ' ')); fragment.append(row);
     }
-    $('file-content').className = `file-code${view()?.wrap ? ' file-wrap' : ''}`; $('file-content').replaceChildren(fragment);
+    $('file-content').className = `file-code${view()?.wrap ? ' file-wrap' : ''}`; replaceFileContent(fragment);
     $('file-pages').hidden = lines.length <= PAGE_LINES;
     $('file-line-range').textContent = `${lineStart + 1}–${end} / ${lines.length} 行`;
     $('file-prev').disabled = lineStart === 0; $('file-next').disabled = end === lines.length;
@@ -653,7 +657,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
       }
     }
     $('file-content').className = `file-diff file-diff-${layout}${view()?.wrap ? ' file-wrap' : ''}`;
-    $('file-content').replaceChildren(fragment);
+    replaceFileContent(fragment);
     loaded.displayRows = rows;
     columns?.forEach((column, index) => { column.scrollLeft = view().columnScroll?.[index] || 0; });
     $('file-pages').hidden = rows.length <= PAGE_LINES;
@@ -685,7 +689,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     $('file-wrap').setAttribute('aria-pressed', String(Boolean(view().wrap)));
     $('file-markdown').hidden = !markdown;
     $('file-markdown').textContent = loaded.markdown ? '查看源码' : '预览 Markdown';
-    $('file-content').replaceChildren();
+    replaceFileContent();
     if (result.kind === 'image') {
       const image = node('img', 'file-image'); image.src = result.dataUrl; image.alt = result.path;
       image.addEventListener('error', () => {
@@ -961,14 +965,14 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
     return (session?.recent || []).map(path => ({ path, name: path.split('/').at(-1) }));
   }
 
-  function decorateMarkdown(fragment, existingElement, fileContext) {
+  function decorateMarkdown(fragment, existingElement, fileContext, { managed = false } = {}) {
     const cwd = fileContext?.cwd || currentCwd();
     const parent = fileContext?.path?.includes('/') ? fileContext.path.slice(0, fileContext.path.lastIndexOf('/')) : '';
     const qualify = path => {
       const qualified = parent && !path.startsWith('/') ? `${parent}/${path}` : path;
       return cwd && cwd !== currentCwd() && !qualified.startsWith('/') ? `${cwd}/${qualified}` : qualified;
     };
-    const existingImages = [...(existingElement?.querySelectorAll('a[data-file-image]') || [])];
+    const existingImages = managed ? [] : [...(existingElement?.querySelectorAll('a[data-file-image]') || [])];
     for (const image of fragment.querySelectorAll('img')) {
       image.removeAttribute('srcset'); image.removeAttribute('sizes');
       const source = image.getAttribute('src') || '';
@@ -984,7 +988,7 @@ export function createFileBrowser({ $, api, context, renderMarkdown, showNotice,
         anchor.dataset.fileImage = imageUrl; anchor.dataset.imageAlt = image.alt;
         anchor.dataset.qualifiedFile = 'true';
         image.replaceWith(anchor); anchor.append(image);
-        image.addEventListener('error', () => image.replaceWith(node('span', 'image-unavailable', image.alt || '图片暂不可用，点击查看')));
+        if (!managed) image.addEventListener('error', () => image.replaceWith(node('span', 'image-unavailable', image.alt || '图片暂不可用，点击查看')));
       } else if (!/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(source)) {
         const anchor = node('a', 'image-link', image.alt || '查看图片');
         if (/^https?:\/\//i.test(source)) anchor.href = source;

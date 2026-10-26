@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export async function loadReactModule(url) {
   const require = createRequire(import.meta.url);
   const result = await build({
-    entryPoints: [fileURLToPath(url)], bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic',
+    entryPoints: [fileURLToPath(url)], bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', external: ['/vendor/*'],
     plugins: [{ name: 'react-runtime', setup(builder) {
       builder.onResolve({ filter: /^react(?:-dom)?(?:\/|$)/ }, args => ({ path: pathToFileURL(require.resolve(args.path)).href, external: true }));
     } }],

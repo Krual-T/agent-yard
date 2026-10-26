@@ -85,6 +85,11 @@ export function createTextFade(root, { document = globalThis.document, now = () 
   root.addEventListener('animationend', end);
   return {
     keyFor: node => keys.get(node),
+    adopt(source, target) {
+      const key = keys.get(source);
+      if (key) keys.set(target, key);
+      if (segments.has(source)) segments.add(target);
+    },
     decorate(fragment, attribute, { animate }) {
       const entries = [...fragment.querySelectorAll(`span[${attribute}]`)].map(element => ({ element, parts: splitText(element.textContent, segmenter) }));
       const assigned = assignSegmentKeys(entries.flatMap(entry => entry.parts), state);

@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { captureSelection } from './Markdown.tsx';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 
@@ -7,9 +9,10 @@ const PREVIEW_LENGTH = LINES * 512;
 interface UserMessageOptions {
   holdViewport?: () => void;
   renderText?: (body: HTMLDivElement, text: string) => void;
+  renderContent?: (text: string) => ReactNode;
 }
 
-function UserMessageText({ text, holdViewport, renderText }: UserMessageOptions & { text: string }) {
+function UserMessageText({ text, holdViewport, renderText, renderContent }: UserMessageOptions & { text: string }) {
   const preview = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
   const [expandedText, setExpandedText] = useState<string | null>(null);
   const [measurement, setMeasurement] = useState({ text, collapsible: false });
@@ -20,8 +23,8 @@ function UserMessageText({ text, holdViewport, renderText }: UserMessageOptions 
 
   useLayoutEffect(() => {
     if (renderText) renderText(body.current!, visibleText);
-    else body.current!.textContent = visibleText;
-  }, [visibleText, renderText]);
+    else if (!renderContent) body.current!.textContent = visibleText;
+  }, [visibleText, renderText, renderContent]);
 
   useLayoutEffect(() => {
     const content = body.current!, viewport = preview.current!;
@@ -33,7 +36,7 @@ function UserMessageText({ text, holdViewport, renderText }: UserMessageOptions 
       else if (original == null) target.removeAttribute('aria-hidden');
       else target.setAttribute('aria-hidden', original);
     }
-    const intersections = renderText && typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    const intersections = (renderText || renderContent) && typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
       for (const entry of entries) {
         const target = entry.target as HTMLElement;
         if (clipped.has(target)) setVisible(target, entry.isIntersecting && (target.matches('a[href]') ? entry.intersectionRatio > 0 : entry.intersectionRatio >= 1));
@@ -46,7 +49,7 @@ function UserMessageText({ text, holdViewport, renderText }: UserMessageOptions 
     }
     function layout(folded: boolean) {
       viewport.style.maxHeight = folded ? `${LINES - 1}lh` : '';
-      if (!renderText || !folded || !(Math.floor(content.clientWidth) > 0)) { releaseClipped(); return; }
+      if (!(renderText || renderContent) || !folded || !(Math.floor(content.clientWidth) > 0)) { releaseClipped(); return; }
       const rect = viewport.getBoundingClientRect();
       const scale = viewport.offsetHeight === 0 ? 1 : rect.height / viewport.offsetHeight;
       const lineHeight = Number.parseFloat(window.getComputedStyle(content).lineHeight);
@@ -87,7 +90,7 @@ function UserMessageText({ text, holdViewport, renderText }: UserMessageOptions 
     layout(collapsed); measure();
     const resize = new ResizeObserver(measure); resize.observe(content);
     return () => { resize.disconnect(); releaseClipped(); };
-  }, [text, renderText, collapsed, expanded, printing]);
+  }, [text, renderText, renderContent, collapsed, expanded, printing]);
 
   useLayoutEffect(() => {
     const before = () => flushSync(() => setPrinting(true));
@@ -98,7 +101,9 @@ function UserMessageText({ text, holdViewport, renderText }: UserMessageOptions 
 
   return <>
     <div ref={preview} className={`message-user-preview${collapsed ? ' is-collapsed' : ''}`}>
-      <div ref={body} className={`message-user-text-body${renderText ? ' message-content' : ''}`} dir="auto" />
+      <div ref={body} className={`message-user-text-body${renderText || renderContent ? ' message-content' : ''}`} dir="auto">
+        {renderContent?.(visibleText)}
+      </div>
     </div>
     <span className="message-user-ellipsis" aria-hidden="true" hidden={!collapsed}>…</span>
     <button type="button" className="message-user-toggle" data-thread-find-skip="true" data-markdown-copy="exclude"
@@ -112,7 +117,11 @@ export function createUserMessageText(options: UserMessageOptions = {}) {
   const element = document.createElement('div'); element.className = 'message-user-text';
   const root = createRoot(element);
   let text = '', disposed = false;
-  const render = () => flushSync(() => root.render(<UserMessageText {...options} text={text} />));
+  const render = () => {
+    const restoreSelection = captureSelection(element);
+    flushSync(() => root.render(<UserMessageText {...options} text={text} />));
+    restoreSelection();
+  };
   render();
   return {
     element,

@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
+import { flushSync } from 'react-dom';
 import { loadReactModule } from './load-react.mjs';
 const { createTurnRenderer } = await loadReactModule(new URL('../src/Turn.tsx', import.meta.url));
 const { createMessageView } = await loadReactModule(new URL('../src/Message.tsx', import.meta.url));
 const { createUserMessageText } = await loadReactModule(new URL('../src/UserMessage.tsx', import.meta.url));
+const { createMarkdownRenderer, codeFenceOpen } = await loadReactModule(new URL('../src/Markdown.tsx', import.meta.url));
 import { marked, Marked } from 'marked';
 import { createMessageActions, messageCopyText } from '../public/message-actions.mjs';
 import { turnPresentation, toolGroupLabel, commandActivityLabel, webSearchLabel } from '../public/turn-presentation.mjs';
@@ -31,7 +33,7 @@ function block(start, end) {
   assert.ok(first >= 0 && last > first, `application function boundaries: ${start}`);
   return source.slice(first, last);
 }
-const uiCode = block('function codeFenceOpen(', 'function renderThreads()')
+const uiCode = block('function markdown(', 'function renderThreads()')
   + block('function activityTitle(', 'function render()');
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>');
@@ -79,6 +81,8 @@ function harness(t) {
     value: { clipboard: { writeText: text => { writes.push(text); return writeText(text); } } }, configurable: true,
   });
   t.after(() => {
+    for (const element of renderedElements) context.markdownRenderer.dispose(element);
+    for (const view of turnViews) for (const item of view.items.values()) context.disposeItemView(item);
     for (const view of turnViews) { view.dispose(); view.element.remove(); }
     for (const element of renderedElements) element.remove();
     for (const highlight of highlights) highlight.dispose();
@@ -124,6 +128,11 @@ function harness(t) {
     state: createThreadState('thread'), attachments: null, MAX_ITEMS: 60, agentPreview: null, agentIdentityRevision: 0,
   };
   const renderedHTML = html;
+  context.codeFenceOpen = codeFenceOpen;
+  context.markdownRenderer = createMarkdownRenderer({ marked, Marked, purify: context.DOMPurify,
+    createHighlight: context.createCodeHighlight, showNotice: context.showNotice,
+    decorate: (...args) => context.fileBrowser.decorateMarkdown(...args),
+  });
   vm.createContext(context); vm.runInContext(uiCode, context);
   const render = (text, { streaming = false, actions = [], file = false, element = new Element() } = {}) => {
     if (!element.isConnected) { document.body.append(element); renderedElements.push(element); }
@@ -264,7 +273,7 @@ test('streamed prose updates preserve an unchanged block clipboard request and i
   h.render(original + ' continues again', { streaming: true, actions });
   assert.equal(h.copied(first), true);
   assert.equal(button.disabled, true);
-  t.mock.timers.tick(2000);
+  flushSync(() => t.mock.timers.tick(2000));
   assert.equal(h.copied(first), false);
   assert.equal(button.disabled, false);
 });

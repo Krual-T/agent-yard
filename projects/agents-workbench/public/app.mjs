@@ -4,7 +4,7 @@ import { createTurnRenderer } from '../src/Turn.tsx';
 import { createMessageView } from '../src/Message.tsx';
 import DOMPurify from '/vendor/purify.js';
 import { createNavigation } from './navigation.mjs';
-import { createFileBrowser, localFileReference } from './files.mjs';
+import { createFileBrowser } from './files.mjs';
 import { createSessionActions } from './session-actions.mjs';
 import { createActionHistory, actionHistoryShortcut } from './action-history.mjs';
 import { createComposerHistory } from './composer-history.mjs';
@@ -22,16 +22,13 @@ import { createCommandActivity } from './command-activity.mjs';
 import { createAgentActivity, agentNames } from './agent-activity.mjs';
 import { createAgentPreview } from './agent-preview.mjs';
 import { createContextCompaction } from './context-compaction.mjs';
-import { reconcileMarkdown } from './markdown-dom.mjs';
-import { createCodeHighlight } from './code-highlighting.mjs';
-import { codeLanguage } from './code-languages.mjs';
+import { createMarkdownRenderer } from '../src/Markdown.tsx';
 import { StreamingText } from './streaming-text.mjs';
 import { createTextFade } from './text-fade.mjs';
 import { createUserMessageText } from '../src/UserMessage.tsx';
 import { createMessageEditorForm } from '../src/MessageEditor.tsx';
 import { createQueueList } from '../src/Queue.tsx';
 import { createRequestsView } from '../src/Requests.tsx';
-import { createUserMarkdown, userMessageHtml } from './user-markdown.mjs';
 import { createTerminalPanel } from './terminal.mjs';
 import { createNotifications } from './notifications.mjs';
 import { createReadState } from './read-state.mjs';
@@ -264,111 +261,12 @@ async function api(path, { body, signal, method } = {}) {
   }
 }
 
-function codeFenceOpen(raw) {
-  const opening = /^ {0,3}(`{3,}|~{3,})([^\n]*)(?:\n|$)/.exec(raw);
-  if (!opening || opening[1][0] === '`' && opening[2].includes('`')) return false;
-  // Match marked's terminator: indentation and trailing tabs remain significant.
-  const closing = new RegExp('(?:^|\\n) {0,3}' + opening[1] + '[~`]* *(?=\\n|$)');
-  return !closing.test(raw.slice(opening[0].length));
-}
-
-const userMarkdown = createUserMarkdown(Marked, marked.Tokenizer);
+const markdownRenderer = createMarkdownRenderer({ marked, Marked, purify: DOMPurify, showNotice,
+  decorate: (fragment, element, context) => fileBrowser?.decorateMarkdown(fragment, element, context, { managed: true }),
+});
 
 function markdown(element, text, fileContext, codeContext) {
-  const user = codeContext?.role === 'user', parser = user ? userMarkdown : marked;
-  const options = {
-    ...(user ? userMarkdown.defaults : {}),
-    gfm: true, breaks: false,
-    walkTokens(token) {
-      if (token.type !== 'link' && token.type !== 'image') return;
-      const reference = localFileReference(token.href);
-      if (reference) token.href = reference.path + (reference.line ? `#L${reference.line}` : '');
-    },
-  };
-  const tokens = parser.lexer(user ? text.replaceAll('](codex-text-link://', '](') : text, options);
-  marked.walkTokens(tokens, options.walkTokens);
-  const codeBlocks = [];
-  let textAttribute;
-  let codeAttribute = 'data-message-code';
-  if (codeContext) {
-    // Reserve a marker absent from the source, including user-supplied HTML.
-    const source = text.toLowerCase();
-    while (source.includes(codeAttribute)) codeAttribute += '-';
-    let last = tokens.at(-1);
-    while (last?.type === 'blockquote' || last?.type === 'list') {
-      last = last.type === 'blockquote' ? last.tokens.at(-1) : last.items.at(-1)?.tokens.at(-1);
-    }
-    const openToken = codeContext.streaming && last?.type === 'code' && codeFenceOpen(last.raw) ? last : null;
-    options.renderer = new marked.Renderer();
-    if (user) options.renderer.html = userMessageHtml;
-    const renderCode = options.renderer.code;
-    options.renderer.code = function (token) {
-      const index = codeBlocks.push({ token, copyable: token !== openToken }) - 1;
-      return renderCode.call(this, token).replace('<pre>', `<pre ${codeAttribute}="${index}">`);
-    };
-    if (codeContext.fade) {
-      textAttribute = 'data-message-text';
-      while (source.includes(textAttribute)) textAttribute += '-';
-      const renderText = options.renderer.text;
-      options.renderer.text = function (token) {
-        const html = renderText.call(this, token);
-        return Array.isArray(token.tokens) ? html : `<span ${textAttribute}>${html}</span>`;
-      };
-    }
-  }
-  const fragment = DOMPurify.sanitize(parser.parser(tokens, options), {
-    RETURN_DOM_FRAGMENT: true,
-    USE_PROFILES: { html: true },
-    FORBID_TAGS: ['style', 'form', 'input', 'button', 'video', 'audio', 'iframe', 'source'],
-    FORBID_ATTR: ['style', 'srcset', 'sizes'],
-  });
-  if (user) {
-    // React emits no formatting newlines between block elements. Remove marked's
-    // HTML separators, then preserve source newlines within paragraphs/list text.
-    for (const container of [fragment, ...fragment.querySelectorAll('ul, ol, li, blockquote, table, thead, tbody, tr')]) {
-      for (const child of [...container.childNodes]) if (child.nodeType === 3 && /^\s*\n\s*$/.test(child.textContent)) child.remove();
-    }
-  }
-  for (const link of fragment.querySelectorAll('a')) {
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-  }
-  fileBrowser?.decorateMarkdown(fragment, element, fileContext);
-  if (codeContext) {
-    for (const [index, { token, copyable }] of codeBlocks.entries()) {
-      const actions = codeContext.actions[index] ||= createMessageActions({ role: 'code', showNotice });
-      actions.update(copyable ? token.text : null);
-    }
-    for (const pre of fragment.querySelectorAll(`pre[${codeAttribute}]`)) {
-      const index = Number(pre.getAttribute(codeAttribute));
-      const { token } = codeBlocks[index];
-      pre.removeAttribute(codeAttribute);
-      const highlight = codeContext.actions[index].highlight ||= createCodeHighlight();
-      highlight.update(pre.children[0].textContent, token.lang, codeContext.streaming);
-      highlight.paint(pre.children[0]);
-      const block = node('div', 'message-code');
-      block.setAttribute(codeAttribute, String(index));
-      const header = node('div', 'message-code-header');
-      // Keep a live copy button in place while reconciling the surrounding block.
-      header.append(node('span', 'message-code-language', codeLanguage(token.lang).label), codeContext.actions[index].element.cloneNode(true));
-      pre.replaceWith(block);
-      block.append(header, pre);
-    }
-    for (const actions of codeContext.actions.splice(codeBlocks.length)) { actions.update(null); actions.highlight?.dispose(); }
-  }
-  if (codeContext) {
-    codeContext.fade?.decorate(fragment, textAttribute, codeContext);
-    reconcileMarkdown(element, fragment, codeContext.fade?.keyFor);
-    for (const block of element.querySelectorAll(`div[${codeAttribute}]`)) {
-      const action = codeContext.actions[Number(block.getAttribute(codeAttribute))];
-      const actions = action?.element;
-      block.removeAttribute(codeAttribute);
-      const header = block.children[0];
-      if (actions && header.lastElementChild !== actions) header.lastElementChild.replaceWith(actions);
-      action?.highlight?.bind(block.children[1].children[0]);
-    }
-    codeContext.fade?.bind(codeContext);
-  } else element.replaceChildren(fragment);
+  markdownRenderer.render(element, text, fileContext, codeContext);
 }
 
 function skillMarkdown(element, text) {
@@ -961,12 +859,13 @@ function thinkingHeading(items) {
 }
 
 function disposeItemView(view) {
+  for (const action of view.codeActions || []) { action.update(null); action.highlight?.dispose(); }
+  markdownRenderer.dispose(view.content || view.element);
   view.userText?.dispose();
   view.compaction?.dispose();
   view.textStream?.dispose();
   view.textFade?.dispose();
   textRepaints.delete(view.repaintText);
-  for (const action of view.codeActions || []) { action.update(null); action.highlight?.dispose(); }
   view.disposeMessage?.();
 }
 
@@ -1003,7 +902,7 @@ function makeItemView(item, turnId, context) {
   if (['userMessage', 'agentMessage', 'plan'].includes(item.type)) {
     const codeActions = [];
     const userText = item.type === 'userMessage' ? createUserMessageText({ holdViewport,
-      renderText: (body, text) => markdown(body, text, context?.readOnly ? { cwd: context.owner?.thread?.cwd } : undefined, { role: 'user', actions: codeActions }),
+      renderContent: text => markdownRenderer.content(text, context?.readOnly ? { cwd: context.owner?.thread?.cwd } : undefined, { role: 'user', actions: codeActions }),
     }) : undefined;
     const message = createMessageView({ id: item.id, type: item.type, readOnly: Boolean(context?.readOnly), showNotice,
       openMenu: button => navigation?.openTurnMenu(state?.thread, turnId, button),
@@ -1296,6 +1195,7 @@ function render() {
   }
   const goalMessages = goalControl?.messages(display?.id).filter(message => message.afterTurnId ? visible.has(message.afterTurnId) : !display.nextCursor && (!ids.length || ids[0] === display.order[0])) || [];
   for (const [message, view] of goalMessageNodes) if (!goalMessages.includes(message)) {
+    markdownRenderer.dispose(view.element);
     view.userText.dispose();
     for (const action of view.codeActions) { action.update(null); action.highlight?.dispose(); }
     view.element.remove(); goalMessageNodes.delete(message);
@@ -1309,7 +1209,7 @@ function render() {
       const content = node('div', 'message-user-content');
       const codeActions = [];
       const userText = createUserMessageText({ holdViewport: holdConversationViewport,
-        renderText: (body, text) => markdown(body, text, undefined, { role: 'user', actions: codeActions }),
+        renderContent: text => markdownRenderer.content(text, undefined, { role: 'user', actions: codeActions }),
       }); userText.update(message.text);
       content.append(userText.element);
       const actions = createMessageActions({ role: 'user', showNotice }); actions.update(message.text);
@@ -2705,7 +2605,7 @@ notificationContextObserver.observe(document.body, { attributes: true, attribute
 for (const event of ['focus', 'blur', 'resize']) window.addEventListener(event, contextChanged);
 document.addEventListener('visibilitychange', contextChanged);
 fileBrowser = createFileBrowser({
-  $, api, renderMarkdown: markdown, showNotice,
+  $, api, renderMarkdown: markdown, disposeMarkdown: markdownRenderer.dispose, showNotice,
   onAgentChange: tab => tab ? agentPreview?.show(tab) : agentPreview?.hide(),
   onAgentClose: tab => agentPreview?.dispose(tab),
   onPlanChange: (key, previous) => {
