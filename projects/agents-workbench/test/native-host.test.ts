@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { get } from 'node:http';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { updatedAtom } from '../src/native/protocol.ts';
+import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { createFakeCodex, fixtureThread } from './fake-codex.mjs';
 
 async function fixture(t: import('node:test').TestContext) {
@@ -41,6 +42,79 @@ async function fixture(t: import('node:test').TestContext) {
   }
   return { root, fake, app, connect };
 }
+
+async function projectRequest(client: Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>['connect']>>, id: string, operation: string, value?: unknown) {
+  client.send({ type: 'fetch', requestId: id, url: 'vscode://codex/thread-projects', body: JSON.stringify({ operation, value }) });
+  return client.until(message => message.type === 'fetch-response' && message.requestId === id);
+}
+
+test('a project chat saves membership before its first turn, persists it and notifies other pages', async t => {
+  const h = await fixture(t), client = await h.connect(), other = await h.connect();
+  const { result: { thread } } = await client.rpc(1, 'thread/start', { cwd: h.root });
+  const assignment = { projectKind: 'local', projectId: h.root };
+  const saved = await projectRequest(client, 'assign', 'setAssignment', { threadId: thread.id, hostId: 'local', assignment });
+  assert.equal(saved.responseType, 'success');
+  const event = await other.until(message => message.type === 'thread-project-memberships-updated');
+  assert.deepEqual(event.memberships[thread.id], { assignment, projectless: false });
+  const persisted = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
+  assert.deepEqual(persisted.globals['thread-project-assignments'][thread.id], assignment);
+  assert.ok((await client.rpc(2, 'turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'first project message' }] })).result);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+  const reloaded = createThreadProjects(persisted.globals, async () => {}, () => {});
+  const beforeMove = await reloaded('moveLocalProjectThreadsToProjectless', h.root);
+  assert.deepEqual(beforeMove, [{ threadId: thread.id, assignment, projectless: false }]);
+});
+
+test('concurrent membership writes retain both chats and invalid restore batches leave state untouched', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  const assignment = { projectKind: 'local', projectId: h.root };
+  const writes = await Promise.all([
+    projectRequest(a, 'a', 'setAssignment', { threadId: 'chat-a', assignment }),
+    projectRequest(b, 'b', 'setMembership', { threadId: 'chat-b', assignment: null, projectless: true }),
+  ]);
+  assert.ok(writes.every(reply => reply.responseType === 'success'));
+  const before = await readFile(join(h.root, 'data', 'native-state.json'), 'utf8');
+  const state = JSON.parse(before).globals;
+  assert.deepEqual(state['thread-project-assignments'], { 'chat-a': assignment });
+  assert.deepEqual(state['projectless-thread-ids'], ['chat-b']);
+  const invalid = await projectRequest(a, 'invalid', 'restoreMemberships', [
+    { threadId: 'chat-a', assignment: null, projectless: true },
+    { threadId: 'chat-b', assignment: { projectKind: 'invalid' }, projectless: false },
+  ]);
+  assert.equal(invalid.responseType, 'error');
+  assert.equal(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'), before);
+  const remote = await projectRequest(a, 'remote', 'setAssignment', { threadId: 'chat-a', hostId: 'another-host', assignment: null });
+  assert.equal(remote.responseType, 'error');
+});
+
+test('projectless hints persist and stale hint writes cannot resurrect removed metadata', async t => {
+  const h = await fixture(t), client = await h.connect();
+  const value = { threadId: 'projectless', projectless: true, outputDirectory: '/outputs', workspaceRoot: '/workspace' };
+  assert.equal((await projectRequest(client, 'create', 'updateProjectlessThread', value)).responseType, 'success');
+  let state = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals;
+  assert.deepEqual(state['projectless-thread-ids'], ['projectless']);
+  assert.equal(state['thread-workspace-root-hints'].projectless, '/workspace');
+  await projectRequest(client, 'remove', 'updateProjectlessThread', { threadId: 'projectless', projectless: false, outputDirectory: null });
+  await projectRequest(client, 'stale', 'updateProjectlessThread', value);
+  state = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals;
+  assert.deepEqual(state['projectless-thread-ids'], []);
+  assert.deepEqual(state['thread-projectless-output-directories'], {});
+  assert.deepEqual(state['thread-workspace-root-hints'], {});
+});
+
+test('a failed membership save rejects, restores memory and allows a later save', async () => {
+  const globals = {}, events: unknown[] = [];
+  let fail = true;
+  const request = createThreadProjects(globals, async () => { if (fail) throw new Error('disk full'); }, event => events.push(event));
+  const value = { threadId: 'chat', assignment: { projectKind: 'local', projectId: '/project' } };
+  await assert.rejects(request('setAssignment', value), /disk full/);
+  assert.deepEqual(globals, {});
+  assert.deepEqual(events, []);
+  fail = false;
+  await request('setAssignment', value);
+  assert.deepEqual(globals, { 'thread-project-assignments': { chat: value.assignment } });
+  assert.ok(events.length);
+});
 
 test('native bridge serves unchanged assets and native routes with an injected TypeScript host', async t => {
   const h = await fixture(t);
