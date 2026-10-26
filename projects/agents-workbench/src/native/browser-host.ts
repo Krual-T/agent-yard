@@ -1,6 +1,8 @@
 import { record, updatedAtom } from './protocol.ts';
 import type { HostMessage } from './protocol.ts';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
+import { BrowserTerminal, registerTerminalShortcut, terminalRpcService } from './browser-terminal.ts';
+import type { TerminalEvent } from './terminal-protocol.ts';
 import { rendererAssets } from './renderer-assets.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
@@ -10,7 +12,9 @@ const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
+const terminal = new BrowserTerminal((operation, args) => requestHost('terminal', { operation, args }));
 const publish = (message: HostMessage) => {
+  if (message.type === 'terminal-event') { terminal.receive(message.event as TerminalEvent); return; }
   const request = message.type === 'fetch-response' && message.requestId ? hostRequests.get(message.requestId) : undefined;
   if (request) {
     hostRequests.delete(message.requestId!);
@@ -18,6 +22,7 @@ const publish = (message: HostMessage) => {
     else request.resolve(message.body);
   } else window.postMessage(message, location.origin);
 };
+registerTerminalShortcut(window, () => publish({ type: 'toggle-terminal' }));
 let socket: WebSocket;
 let opened: Promise<void>;
 let ownerRoute: string | null = null;
@@ -48,6 +53,7 @@ function connect() {
     publish(message);
   });
   socket.addEventListener('close', () => {
+    terminal.disconnected();
     for (const hostId of connectedHosts) publish({ type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
     for (const message of pending.values()) {
       if (message.request) publish({ type: 'mcp-response', hostId: message.hostId ?? 'local', message: {
@@ -88,17 +94,15 @@ async function send(message: HostMessage) {
   socket.send(JSON.stringify(message));
 }
 
-function requestHost(endpoint: string, params: unknown) {
+function requestHost(endpoint: string, body: unknown) {
   const requestId = crypto.randomUUID();
   return new Promise<unknown>((resolve, reject) => {
     hostRequests.set(requestId, { resolve, reject });
-    void send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(params) })
+    void send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(body) })
       .catch(error => { hostRequests.delete(requestId); pending.delete('fetch:' + requestId); reject(error); });
   });
 }
-function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) {
-  return requestHost('thread-projects', { operation, value });
-}
+function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) { return requestHost('thread-projects', { operation, value }); }
 
 Object.assign(window, {
   codexWindowType: 'electron',
@@ -153,8 +157,9 @@ window.addEventListener('message', async event => {
     load() { return requestHost('custom-avatars', {}); }
     loadAvatar(avatarId: string) { return requestHost('custom-avatars', { avatarId }); }
   }
+  const terminalService = terminalRpcService(original.Eot, terminal);
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

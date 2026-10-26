@@ -29,6 +29,8 @@ import { createPetOverlay } from './pet-overlay.ts';
 import { createPetAssets } from './pet-assets.ts';
 import { sideChatForkParams } from './side-chat-fork.ts';
 import { withVisualFeedback, webManifest } from './visual-feedback.ts';
+import { TerminalHost } from './terminal.ts';
+import type { TerminalOperation } from './terminal-protocol.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream }
 const mime: Record<string, string> = {
@@ -93,6 +95,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     id: project.path, name: project.name, rootPaths: [project.path], createdAt: Date.now(), updatedAt: Date.now(),
   }]));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
+  const terminals = new Map<WebSocket, TerminalHost>();
   const queuedSendLocks = createQueuedSendLocks();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
@@ -246,6 +249,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   webSockets.on('connection', client => {
     const connections = new Map<string, CodexConnection>();
     clients.set(client, connections);
+    const terminal = new TerminalHost({ workspace, hosts: sshHosts, send: event => send(client, { type: 'terminal-event', event }) });
+    terminals.set(client, terminal);
     client.on('message', data => {
       let message: HostMessage;
       try { message = JSON.parse(String(data)); } catch { client.close(1007); return; }
@@ -255,7 +260,7 @@ export async function createNativeWorkbench(options: Options = {}) {
           error: { code: typeof error.code === 'number' ? error.code : -32000, message: error.message, data: { uncertain: error.uncertain === true } } } });
       });
     });
-    client.on('close', () => { clients.delete(client); for (const connection of connections.values()) connection.close(); });
+    client.on('close', () => { clients.delete(client); void terminal.dispose().finally(() => terminals.delete(client)); for (const connection of connections.values()) connection.close(); });
     client.on('error', () => { client.terminate(); });
   });
 
@@ -380,6 +385,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         broadcast({ type: 'shared-object-updated', key: 'remote_ssh_connections', value: remoteProfiles() });
         if (params.autoConnect) await connectedFor(client, connections, hostId);
         else {
+          await terminals.get(client)?.closeHost(hostId);
           const connection = connections.get(hostId);
           connections.delete(hostId);
           connection?.close();
@@ -396,6 +402,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
       case 'custom-avatars': return typeof params.avatarId === 'string' ? petAssets.loadAvatar(params.avatarId) : petAssets.load();
+      case 'terminal': return terminals.get(client)!.request(params.operation as TerminalOperation, params.args as unknown[]);
       case 'queued-follow-up-send-lock-acquire':
       case 'queued-follow-up-send-lock-release': {
         const { conversationId, messageId, lockId } = params;
@@ -470,6 +477,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       clearInterval(reconnectControl);
+      await Promise.all([...terminals.values()].map(terminal => terminal.dispose()));
       for (const controller of httpRequests) controller.abort();
       for (const [client, connections] of clients) { client.terminate(); for (const connection of connections.values()) connection.close(); }
       control.close(); webSockets.close();
