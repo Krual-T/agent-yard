@@ -1,126 +1,128 @@
-# 右侧聊天接通与验收
+# 官方临时侧聊恢复与验收
 
-2026-10-26，在 `Shaokun.Tang-ThinkPad` 的独立工作树完成。分支为
-`user/tangshaokun/agents-side-chat`，基线为
-`3b5e30820c154b1d54beceb273e85ac3efab164e`。工作树：
-`/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/side-chat`。
+2026-10-27，DT-Home（`Shaokun.Tang-ThinkPad`），分支
+`user/tangshaokun/agents-official-sidechat`，基线 `8279c93c`。
+工作树：`/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/official-sidechat`。
+本任务只交付本地提交，由协调对话统一审查、合入和部署。
 
-## 复现与根因
+侧聊实现提交为 `810b6569`。随后将 `main` 的 `5b640890` 普通 merge 到本分支，
+合并提交为 `78459ea7`，纳入来源 `a36537a7` 的 TypeScript 迁移。合并无冲突，
+沿用主线 `lib/*.ts`、`test/fake-codex.ts` 和严格 `allowJs:false`，无需额外
+消费者类型修复。相对该 main 的代码差异仍限于下述侧聊实现和测试。
 
-打开一段本地对话，在右上角“聊天操作”菜单选择“新建侧边聊天”
-（快捷键 Ctrl+Alt+S）。基线显示“打开侧边聊天失败”：原版入口确实发送
-`thread/fork`，但 Web 宿主方法白名单拒绝该请求；只接通 fork 后，原版用于
-标明侧聊上下文边界的 `thread/inject_items` 仍被拒绝。
+## 实现与官方依据
 
-原版 `26.1013.40934` 的本地侧聊默认是临时 fork，关闭标签会丢弃缓存，
-其 durable route 只覆盖原版云端侧聊。仅放行两个方法能创建和发送，仍不能
-满足关闭重开与刷新恢复。原版 Activity 隐藏侧聊时，时间线清理读到了隐藏布局
-的滚动值；实测切换回来后侧区变成 0px，等待四秒也没有恢复。
+固定 renderer 为 `26.1013.40934`。以下结论来自对
+`assets/app-initial-a68277f60b93.js` 的定点文本读取，没有全量解析主 bundle：
 
-工具栏复用主会话配置新建侧聊时，不能同步读取原版 manager 的 RPC 结果；
-配置尚未取得会使发送被 daemon 拒绝为 `missing field mode`。当前入口沿用
-原版创建器的 `O8n`（collaboration mode）和 `t8n`（cwd）atom，并为省略的
-`mode` 补上 `default`。
+- `Uyl` 使用 `ephemeral:!0` 创建本地侧聊；fork 请求构造器在
+  `sideConversation` 为真时发送 `excludeTurns:!0`。`excludeTurns` 省略 fork
+  响应中的历史回合，不表示移除继承的参考上下文。
+- `Iyl` 用 `thread/inject_items` 注入侧聊边界。创建、编辑器、消息、停止和
+  主侧独立状态均由原版 React 组件及会话 manager 负责。
+- `mbl` 为临时侧聊安装 `onBeforeClose` 和 `onClose`。有侧聊回合时显示
+  `Zyl/qyl` 的关闭确认；`vbl → discardConversationFromCache → din`
+  在需要时中断该侧聊，再发送 `thread/unsubscribe`，随后释放前端缓存。
+- `Syl` 的原版 durable route 恢复原版云端侧聊；本地临时侧聊不注册持久
+  descriptor。刷新不能恢复本地临时侧聊标签。
 
-## 原版边界与改动
+删除 `side-chat.ts`、`side-chat-fork.ts`、`side-chat-reading.ts`：取消
+`ephemeral:false` 拦截、React 组件装饰、durable route 接管、关闭回调替换、
+自有历史工具栏、自动保存文案和阅读位置覆盖。没有新增侧聊业务实现。
 
-原版菜单调用 `mbl → Uyl → fork manager → thread/fork → thread/inject_items`。
-本地 `local-side-chat` 位于同一 React 树，使用独立的 `clientThreadId`、
-conversation scope、编辑器和时间线。`browser-sidebar-owner-sync` 用于原生
-浏览器的窗口归属与路由同步；原包主进程只接受 primary WebContents 的这类消息。
-本次可达故障没有指向 shared-object repository，因此保留现有 shared atom 宿主行为。
+`server.ts` 仅删除 fork 参数改写的 import 和调用，保留 fork、上下文注入、
+unsubscribe 白名单，以及本地 fork 所需的工具 socket 配置。
+`browser-entry.ts` 仅删除安装自有侧聊装饰层的 import 和调用。
 
-- 宿主接通 fork 和边界注入；只把带原版侧聊指令、`excludeTurns:true` 和
-  `ephemeral:true` 的 fork 改为持久保存。普通 fork 参数继续按原样传递。
-  本地 fork 同 thread/start 使用当前服务的工具 socket 配置。
-- 通过原版 React dispatcher 装饰原版侧聊 tab，复用输入、流式消息、停止和
-  等待输入 UI。增加历史搜索、分页及选择入口；恢复历史时先由原版 manager
-  resume，再绑定原来的 client alias 和打开右侧 tab，主路由保持原位。
-- 为本地侧聊补充 durable descriptor，并取消临时侧聊的关闭丢弃回调。
-  alias 和标题按主会话、host、侧会话保存；主侧草稿继续使用原版编辑器状态。
-- 阅读位置按主会话及侧会话分别保存最后可见的滚动值，在布局可恢复时写回；
-  用户滚轮、触摸、指针或键盘操作立即接管滚动。空侧聊说明改为实际的自动保存行为。
+## 数据保护与行为边界
 
-实现集中在 `src/native/side-chat.ts`、`side-chat-reading.ts` 和
-`side-chat-fork.ts`。共享入口仅增加 import、注册和必要协议衔接。
+没有数据迁移或清理，不调用 thread/delete 或 thread/archive 清除旧侧聊。
+已经持久化的侧聊仍是普通持久 thread，可通过官方历史列表及 `/local/<id>`
+入口访问。旧版 `workbench-side-chat-bindings-v1`、
+`workbench-chat-reading-v1` 和原版草稿/别名数据继续保留。
 
-## 实际验证
+旧版自定义右侧历史入口与本地 durable 标签恢复停止提供。旧记录不会自动
+变成临时侧聊；重新打开旧持久会话与新建官方临时侧聊是两种操作。
+阅读位置和当前输入状态遵循原版组件，本任务不再承诺自定义的跨刷新、关闭
+重开恢复。旧版验证中“自动保存”和“运行时关闭后继续”的结果属于此前
+持久化扩展，不适用于本次恢复后的临时侧聊。
 
-数据目录 `/tmp/aw-sc`，测试 workspace 在该目录内，端口 `8773`。使用单独的
-Chromium context，仅操作本次创建的测试对话；真实消息由已有 daemon 执行。
-浏览器、测试服务的创建至关闭都在 `/tmp/agents-workbench-heavy.lock` 内。
+## 验证
 
-主对话 `01a17821-7a99-74c1-b0de-693a8d628a63`，主要侧聊
-`01a17846-7c99-7cd3-9f6b-8549976f2e73`。
+依赖安装、构建、测试以及浏览器/验收服务的完整生命周期均持有
+`/tmp/agents-workbench-heavy.lock`。依赖和构建输出位于本工作树；固定
+renderer 通过只读用途的 symlink 使用主仓库副本。配置快照只读复制到短临时
+dataDir。浏览器使用已有隔离 Chromium，不修改个人浏览器配置。
 
-| 操作 | 观测结果 |
+实现提交通过 `npm run typecheck`、`npm run build`、`npm test`（90 项）。
+合入 TypeScript 主线后，重新运行三个门禁均通过；`npm test` 为 102/102，
+失败、取消和跳过均为 0。该轮门禁结束后立即释放 heavy 锁。
+`test/native-host.test.ts` 经真实 WebSocket 对假 daemon 检查：
+
+- 官方侧聊的 `ephemeral:true`、`excludeTurns:true`、developer instructions
+  和边界注入保持原样，保留本地工具配置。
+- 普通 ephemeral fork、不指定 ephemeral 的 fork 和明确持久 fork 均保持原参数。
+- unsubscribe 指向侧聊；宿主不额外发送 turn/start、delete 或 archive。
+
+删除的 `test/side-chat.test.ts` 专门验证已移除的自定义 durable route。
+临时生命周期以真实浏览器和 daemon 行为验收，不能沿用“关闭不回收、刷新
+恢复右侧标签”的旧扩展断言。
+
+## 真实浏览器与 daemon 结果
+
+以下 UI 结果对应实现提交 `810b6569`。后续普通 merge 保留了这些侧聊改动，
+通过上述严格类型、测试和构建检查；合并后没有重复启动浏览器或验收服务。
+
+私有 dataDir `/tmp/aw-oe-0ZN7TP`，隔离服务端口 `43423`，浏览器为
+`/home/Shaokun.Tang/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome`。
+只操作专门创建的测试记录，没有修改正式用户会话。
+
+| 场景 | 实际结果 |
 | --- | --- |
-| 原版菜单新建、两边真实发送 | 独立编辑器可输入，主侧均收到真实流式回复 |
-| 主侧同时输出各 100 行 | 两个停止按钮同时可见；WebSocket 各有一次 turn/start，daemon 各有一个对应标记的用户回合 |
-| 两边保留不同草稿、切换侧聊 | 主草稿和各侧聊草稿互相独立 |
-| 关闭侧聊、从历史选择重开 | 会话、草稿保留；历史项显示侧聊标签标题 |
-| 刷新 | 两个侧聊标签、主侧草稿恢复，主 URL 保持原会话 |
-| 主区 1231px、侧区 1233px，切换后返回 | 位置分别恢复为 1231px、1233px |
-| 同样位置刷新、关闭后历史重开 | 位置分别恢复为 1231px、1233px；观测间隔至少 1.5 秒 |
-| 侧聊 `/plan` 后请求 Tea/Coffee 选择 | 真实 requestUserInput 只关联侧聊；点击 Tea 后提交一次响应，收到 `Tea it is.`；主草稿保留 |
-| 主侧分别执行 sleep18、sleep30，停止侧聊 | turn/interrupt 仅指向侧聊；daemon 主回合 completed、侧回合 interrupted |
-| 新建空侧聊 | 显示“侧边聊天会自动保存，可在历史对话中重新打开。” |
-| 工具栏新建后真实发送 | 完整 default 模式；收到 `SC_FINAL_OK`，一次 turn/start，主草稿保留 |
-| 侧聊运行时关闭、从历史重开 | 关闭后 daemon 为 active，重开仍显示停止按钮；历史标题随首条侧聊消息更新 |
-| 运行中发起刷新，等待回复后回读 | 收到 `SC_CLOSE_OK`；两个最终测试回合均 completed、各提交一次，关闭未发送 interrupt |
+| 官方入口新建 | fork 保持 `ephemeral:true`、`excludeTurns:true`；边界注入成功，持久列表中没有该侧聊 |
+| 侧聊发送 | 真实收到 `SC_SIDE_READY`；一次 turn/start，主草稿原值不变 |
+| 独立输入 | 主侧分别保留 `SC_MAIN_UNSENT_DRAFT` 与 `SC_SIDE_UNSENT_DRAFT` |
+| 主侧并行 | 主执行 sleep45，侧执行 sleep90，同时显示两个原版 Stop 控件 |
+| 只停止侧聊 | 唯一 turn/interrupt 指向侧线程；侧回合 interrupted，主继续并返回 `SC_MAIN_DONE` |
+| 关闭确认与取消 | 原版警告“无法恢复”；取消保留侧聊，确认移除标签、保留主路由并发送 unsubscribe |
+| 运行中关闭 | 确认后按顺序发送该侧聊的 turn/interrupt、thread/unsubscribe；主草稿和主路由保留 |
+| 运行中刷新 | 临时标签不恢复，主草稿和主路由恢复；没有发送 turn/interrupt，刷新后侧线程仍为 active、path 为 null |
+| 旧记录与草稿 | 主聊切换、刷新后，从原版历史列表重新打开旧持久记录，草稿原文恢复；旧绑定、阅读位置与原版 alias 数据原值不变 |
 
-最终浏览器 `pageerror=[]`。切回原侧聊后，主侧草稿及 1231px/1233px 位置仍保留，
-主区没有出现最终侧聊消息。真实回合及请求计数排除本机已有
-标题 hook 的额外提示，只统计本次 `SC_` 标记；没有修改 hook 或正式用户对话。
+关闭返回 `unsubscribed` 后，实测等待 120 秒，该临时线程仍在共享 daemon
+的 loaded 列表中，状态为 idle、path 为 null，未进入持久 thread/list。
+因此关闭会释放侧聊界面并退订，不能承诺 daemon 立即释放线程内存。
+刷新也不能当成停止按钮使用：网页已经失去临时标签，daemon 中的工作仍可能
+继续。本任务保留这些官方行为，没有新增清理、后台回收或刷新恢复逻辑。
 
-自动门禁采用项目入口：
+主要测试记录：
 
-```bash
-flock /tmp/agents-workbench-heavy.lock npm run build
-flock /tmp/agents-workbench-heavy.lock npm run typecheck
-flock /tmp/agents-workbench-heavy.lock npm test
-```
+- 主聊 `01a178f4-b216-7ea3-bc49-ac89142f7b9e`。
+- 旧持久样本 `01a178f5-69b2-71e1-8591-50c5369f2a72`。
+- 主要临时侧聊 `01a178f9-b82f-7fa0-94b1-adc00deedff4`。
+- 运行中关闭样本 `01a17901-c99f-71c0-a47a-b20e6ba479b3`。
+- 刷新样本 `01a17902-fe8d-7220-a26d-b5c5281d0585`。
 
-功能提交通过 build、typecheck 及全部 71 项测试；同步 main 的图标动效改动后，
-重新通过 build、typecheck 及全部 72 项测试。合并冲突仅为同一位置新增的两个
-import，保留双方功能。
-`test/native-host.test.ts` 验证真实 WebSocket 到假 daemon 的 fork/边界注入，
-以及普通 fork 参数和零自动发送；`test/side-chat.test.ts` 验证恢复顺序、
-alias、现有标签激活、主路由保留、descriptor 版本检查及原版云路由回退。
+原始验证记录的 `errors=[]`。冷启动期间出现过既有宿主配置查询超时；待原版
+Send 可用后提交，一次请求收到真实回复，没有改写侧聊代码绕过初始化。
+自动化中“unsubscribe 后应立即卸载”的等待失败保留为上述生命周期边界。
 
-## 复验步骤
+旧草稿补验使用 `/tmp/aw-ol-mMGdDI`，没有发送 fork、turn/start、delete 或
+archive。实际草稿键为 `composer-prompt-drafts-v2`；初始夹具误用 ChatGPT
+草稿命名空间，改为检查原版实际存储后，导航、刷新和原版历史回读均通过。
+此检查的 `passed:true`、`errors:[]`、`cleanedUp:true` 见 `legacy-verified.json`。
 
-1. 在独立工作树准备依赖并运行上述门禁。使用短的隔离 `AGENTS_DATA_DIR`
-   和空闲端口，在持锁 runner 内启动本项目服务及测试浏览器，退出时关闭两者。
-2. 新建一段测试主对话，打开“聊天操作 → 新建侧边聊天”。分别发送不同标记，
-   观察两边流式更新；同时发送较长回复，核对每个 threadId 各提交一次。
-3. 分别填写不同草稿、滚动到不同位置；新建另一个侧聊并切回。关闭原侧聊，
-   用“打开历史对话”选择它；刷新页面。每步核对草稿、阅读位置及主 URL。
-4. 在隔离侧聊输入 `/plan`，要求用 request_user_input 提问并等待答案；操作
-   选项，核对一次响应及主区草稿。在两边运行非修改性的等待命令，只停止侧区，
-   回读 daemon 的两个回合状态。
+本轮真实 UI 验收覆盖本地 daemon。SSH、云端侧聊及 requestUserInput 没有重新
+进行实机验收；这些流程继续由未改写的原版组件负责。
 
-## 证据与限制
-
-安装包为 `/usr/lib/chatgpt/resources/app.asar`。定点阅读的原包位置：
-`webview/assets/app-initial-a68277f60b93.js` 中 `Uyl`（字符偏移 11447621）、
-`Syl`（11442004）和 `mbl`（11458160）；主进程
-`.vite/build/main-CLu1A25j.js` 的 owner-sync 分支（约 2135812）。
-REA 只完整解析了 side-chat-composer、local-conversation-side-chat、
-browser-address-shortcut 三个小模块，并保留了少量有来源偏移的原包片段；
-跨模块图不完整，不据此声称全应用分析完成。证据记录：
-`ev_2dda071e41f7264ccb3a7e63508980203871c3885b99c8f073490c208f8a446a`，
-摘要 `ev_fdf42d6d2200d4b46a673bb16c5916c9036eceb757552d39daba48b28354d5b4`。
-
-原始截图、请求日志和 REA JSON 在验收期间保存在 `/tmp/aw-sc`，浏览器 storageState
-含本机历史元数据，仅用于隔离验收；这些临时数据随合入后的任务清理回收，
-不属于仓库交付文件。`behavior-v1.json` 和 `turn-states.json` 记录并行、
-等待输入及中断；`behavior-v2.json` 和 `reading-refresh-v2.png` 记录位置恢复。
-`behavior-final.json` 和 `final.png` 记录最终发送、运行中关闭重开和刷新后的回读；
-该轮侧聊 ID 为 `01a17877-dc8f-7fb1-b8e6-e476ba975472`。
-
-适配依赖固定 renderer 的导出接口，升级安装包后需重新核验。新 fork 的原版
-renderer 内部仍将其标为临时侧聊，daemon 保存为持久会话；本次对所需关闭、
-恢复和输入行为逐项验收。SSH 只有项目既有协议 fixture 覆盖，没有执行真实 SSH
-双聊浏览器验收。根据用户后续要求，本任务合入 main 并回收工作树；
-正式 `8765` 更新和共享文档仍由协调对话处理。
+证据位于主仓库已忽略的
+`projects/agents-workbench/.local/official-sidechat-validation-20261027/`，不依赖
+本任务工作树继续存在。包含 `verified.json` 中的断言、执行命令、协议请求和
+事件摘要、`legacy-verified.json`、两份 TypeScript 验收脚本和 `01` 至 `06`
+截图。归档脚本记录 TypeScript 主线合入前的验收环境，相对 import 以项目
+`.local/` 为运行位置；以后重跑时需将旧 `.mjs` 引用改为主线 `.ts` 模块。
+浏览器、隔离宿主、工具 socket 与本任务
+daemon 连接均已关闭；交互 runner 退出后释放 heavy 锁。正式 8765、App 和
+共享 daemon 生命周期未作变动。
+另按测试专属 `CODEX_APP_TOOLS_PIPE_PATH` 核对并终止了三个残留的官方 MCP
+adapter 子进程，没有操作其他连接或 daemon；`cleanup.json` 记录清理结果。

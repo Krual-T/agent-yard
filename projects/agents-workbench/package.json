@@ -9,6 +9,7 @@
   "scripts": {
     "build": "node scripts/copy-renderer.ts && node scripts/build-native.ts",
     "typecheck": "tsc --noEmit",
+    "thread:title": "node scripts/set-thread-title.ts",
     "prestart": "npm run build",
     "start": "node --use-env-proxy src/native/server.ts",
     "copy:renderer": "node scripts/copy-renderer.ts",

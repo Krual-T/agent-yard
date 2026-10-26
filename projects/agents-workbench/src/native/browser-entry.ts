@@ -8,8 +8,6 @@ import { rendererAssets as assets } from './renderer-assets.ts';
 import { mountBrowserPet } from './browser-pet.ts';
 import { isMiniWindow } from './mini-host.ts';
 import type { HostMessage } from './protocol.ts';
-import { installSideChat } from './side-chat.ts';
-import type { SideChatRuntime, SideChatRenderer } from './side-chat.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -53,7 +51,6 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
 runtime.gzt();
 const react = runtime.hMt();
 application.Ag();
-if (!isMiniWindow) installSideChat(runtime as RendererRuntime & SideChatRuntime, application as RendererApplication & SideChatRenderer);
 runtime.yPt();
 runtime.vMt();
 const container = document.getElementById('root');

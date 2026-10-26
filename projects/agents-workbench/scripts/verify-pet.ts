@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import type { Browser, Frame, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
-import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.mjs';
+import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
 const output = resolve(process.env.AGENTS_PET_EVIDENCE || '.local/mini-evidence');
 const root = await mkdtemp('/tmp/aw-official-mini-');
@@ -39,7 +39,7 @@ try {
   fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
   fake.handlers.set('experimentalFeature/list', () => ({ data: [], nextCursor: null }));
   fake.handlers.set('thread/resume', (params: Record<string, unknown>) => ({ ...fake!.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
-  const thread: ReturnType<typeof fixtureThread> & { status: { type: string; activeFlags?: string[] } } = fixtureThread(threadId, root, { name: title, createdAt: now, updatedAt: now,
+  const thread = fixtureThread(threadId, root, { name: title, createdAt: now, updatedAt: now,
     status: { type: 'active', activeFlags: [] }, turns: [fixtureTurn('mini-turn', [agentItem('mini-message', '正在执行 Mini 验收')], 'inProgress')] });
   fake.threads.set(threadId, thread);
   fake.loaded.add(threadId);

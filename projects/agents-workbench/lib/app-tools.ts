@@ -1,14 +1,47 @@
 import { constants } from 'node:fs';
 import { access, chmod, lstat, mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { createConnection, createServer } from 'node:net';
+import type { Socket } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
+import { errorMessage, isRecord } from './codex-protocol.ts';
+import type { RpcId } from './codex-protocol.ts';
 
 const DEFAULT_ADAPTER = '/usr/lib/chatgpt/resources/plugins/openai-bundled/plugins/codex-app-tools/server.mjs';
 const MAX_FRAME_BYTES = 8 * 1024 * 1024;
 const MAX_PENDING_CALLS = 128;
 
+export interface ToolArgumentSchema {
+  type: 'string' | 'integer' | 'boolean'; description?: string; default?: boolean;
+  minLength?: number; maxLength?: number; minimum?: number; maximum?: number; enum?: readonly string[];
+}
+export interface AppToolDescriptor {
+  namespace: string; name: string; description: string;
+  inputSchema: { type: 'object'; properties: Record<string, ToolArgumentSchema>;
+    required?: readonly string[]; additionalProperties: false };
+}
+export interface AppToolCall {
+  callerSource: 'codex' | 'chatgpt'; hostId?: 'local' | null;
+  threadId: string; turnId: string; callId: string; namespace: string; tool: string; arguments: unknown;
+}
+export type AppToolHandler = (params: AppToolCall, context: { signal: AbortSignal }) => unknown | Promise<unknown>;
+export interface AppToolsOptions {
+  tools: readonly AppToolDescriptor[]; callTool: AppToolHandler; adapterPath?: string; socketPath?: string;
+}
+type ToolReply = { result: unknown } | { error: { code: number; message: string } };
+
+function isCall(value: unknown): value is AppToolCall {
+  return isRecord(value) && (value.callerSource === 'codex' || value.callerSource === 'chatgpt') &&
+    (value.hostId == null || value.hostId === 'local') &&
+    ['threadId', 'turnId', 'callId', 'namespace', 'tool'].every(key => typeof value[key] === 'string' && value[key].trim()) &&
+    Object.hasOwn(value, 'arguments');
+}
+function missingFile(cause: unknown): null {
+  if (!isRecord(cause) || cause.code !== 'ENOENT') throw cause;
+  return null;
+}
+
 /** Hosts the native pipe consumed by the installed official Codex App Tools MCP adapter. */
-export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_ADAPTER, socketPath }) {
+export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_ADAPTER, socketPath: requestedSocketPath }: AppToolsOptions) {
   adapterPath = resolve(adapterPath);
   try {
     await access(adapterPath, constants.R_OK);
@@ -18,46 +51,46 @@ export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_AD
   }
   if (!Array.isArray(tools) || typeof callTool !== 'function') throw new TypeError('需要工具目录和 callTool 处理函数。');
 
-  const temporary = socketPath == null;
-  const directory = temporary ? await mkdtemp('/tmp/aw-') : dirname(resolve(socketPath));
-  socketPath = temporary ? join(directory, 'tools.sock') : resolve(socketPath);
+  const temporary = requestedSocketPath == null;
+  const directory = requestedSocketPath == null ? await mkdtemp('/tmp/aw-') : dirname(resolve(requestedSocketPath));
+  const socketPath = requestedSocketPath == null ? join(directory, 'tools.sock') : resolve(requestedSocketPath);
   if (Buffer.byteLength(socketPath) > 107) throw new Error(`App Tools Unix socket 路径超过 107 字节，请缩短数据目录：${socketPath}`);
   if (!temporary) {
     await mkdir(directory, { recursive: true, mode: 0o700 });
     const parent = await lstat(directory);
-    if (!parent.isDirectory() || parent.uid !== process.getuid() || (parent.mode & 0o077)) {
+    if (!parent.isDirectory() || parent.uid !== process.getuid?.() || (parent.mode & 0o077)) {
       throw new Error(`App Tools socket 需要当前用户拥有的私有目录（0700）：${directory}`);
     }
-    const existing = await lstat(socketPath).catch(cause => { if (cause.code !== 'ENOENT') throw cause; return null; });
+    const existing = await lstat(socketPath).catch(missingFile);
     if (existing) {
-      if (!existing.isSocket() || existing.uid !== process.getuid() || (existing.mode & 0o077)) {
+      if (!existing.isSocket() || existing.uid !== process.getuid?.() || (existing.mode & 0o077)) {
         throw new Error(`App Tools socket 路径已被其他内容占用：${socketPath}`);
       }
-      const active = await new Promise((resolve, reject) => {
+      const active = await new Promise<boolean>((resolve, reject) => {
         const probe = createConnection({ path: socketPath });
-        const finish = value => { probe.destroy(); resolve(value); };
+        const finish = (value: boolean) => { probe.destroy(); resolve(value); };
         probe.setTimeout(300, () => finish(true));
         probe.once('connect', () => finish(true));
         probe.once('error', cause => {
           probe.destroy();
-          if (['ECONNREFUSED', 'ENOENT'].includes(cause.code)) resolve(false);
+          if (isRecord(cause) && (cause.code === 'ECONNREFUSED' || cause.code === 'ENOENT')) resolve(false);
           else reject(cause);
         });
       });
       if (active) throw new Error(`App Tools socket 已由运行中的实例使用：${socketPath}`);
-      const current = await lstat(socketPath).catch(cause => { if (cause.code !== 'ENOENT') throw cause; return null; });
+      const current = await lstat(socketPath).catch(missingFile);
       if (current && (current.ino !== existing.ino || current.dev !== existing.dev)) throw new Error('App Tools socket 在启动时发生变化，请重试。');
       if (current) await rm(socketPath);
     }
   }
-  const clients = new Set();
-  let closing;
+  const clients = new Set<Socket>();
+  let closing: Promise<void> | undefined;
   const server = createServer(socket => {
     if (closing) { socket.destroy(); return; }
-    const pending = new Map();
+    const pending = new Map<RpcId, AbortController>();
     const header = Buffer.alloc(4);
     let headerBytes = 0;
-    let payload = null;
+    let payload: Buffer | null = null;
     let payloadBytes = 0;
     let disconnected = false;
     const stop = () => {
@@ -72,7 +105,7 @@ export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_AD
     socket.once('close', stop);
     socket.on('error', () => { stop(); socket.destroy(); });
 
-    function respond(id, value) {
+    function respond(id: RpcId | null, value: ToolReply) {
       if (disconnected || socket.destroyed) return;
       let body;
       try { body = Buffer.from(JSON.stringify({ jsonrpc: '2.0', id, ...value })); }
@@ -86,15 +119,15 @@ export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_AD
       socket.write(frame);
     }
 
-    function receive(body) {
-      let message;
+    function receive(body: Buffer) {
+      let message: unknown;
       try { message = JSON.parse(body.toString('utf8')); }
       catch { respond(null, { error: { code: -32700, message: 'JSON 格式无效。' } }); return; }
-      const id = message?.id;
-      if (!message || typeof message !== 'object' || Array.isArray(message) || message.jsonrpc !== '2.0' ||
-          !(typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id))) || typeof message.method !== 'string') {
+      if (!isRecord(message) || message.jsonrpc !== '2.0' ||
+          !(typeof message.id === 'string' || (typeof message.id === 'number' && Number.isFinite(message.id))) || typeof message.method !== 'string') {
         respond(null, { error: { code: -32600, message: '工具请求格式无效。' } }); return;
       }
+      const id = message.id;
       if (message.method === 'tools/cancel') {
         const controller = pending.get(id);
         pending.delete(id);
@@ -106,10 +139,7 @@ export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_AD
         respond(id, { error: { code: -32601, message: '不支持的工具宿主方法。' } }); return;
       }
       const params = message.params;
-      if (!params || typeof params !== 'object' || Array.isArray(params) ||
-          !['codex', 'chatgpt'].includes(params.callerSource) || (params.hostId != null && params.hostId !== 'local') ||
-          !['threadId', 'turnId', 'callId', 'namespace', 'tool'].every(key => typeof params[key] === 'string' && params[key].trim()) ||
-          !Object.hasOwn(params, 'arguments') || !tools.some(tool => tool.namespace === params.namespace && tool.name === params.tool)) {
+      if (!isCall(params) || !tools.some(tool => tool.namespace === params.namespace && tool.name === params.tool)) {
         respond(id, { error: { code: -32602, message: '工具或调用上下文无效。' } }); return;
       }
       if (pending.has(id) || pending.size >= MAX_PENDING_CALLS) {
@@ -122,17 +152,17 @@ export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_AD
         return callTool(params, { signal: controller.signal });
       }).then(result => {
         if (pending.get(id) === controller && !controller.signal.aborted) respond(id, { result });
-      }, cause => {
+      }, (cause: unknown) => {
         if (pending.get(id) === controller && !controller.signal.aborted) respond(id, { error: {
-          code: typeof cause?.code === 'number' ? cause.code : -32000,
-          message: cause?.message || '工具调用失败。',
+          code: isRecord(cause) && typeof cause.code === 'number' ? cause.code : -32000,
+          message: errorMessage(cause) || '工具调用失败。',
         } });
       }).finally(() => { if (pending.get(id) === controller) pending.delete(id); })
         .catch(() => { stop(); socket.destroy(); });
     }
 
     // Keep one bounded frame, even when a client fragments headers or combines many frames.
-    socket.on('data', chunk => {
+    socket.on('data', (chunk: Buffer) => {
       let offset = 0;
       while (offset < chunk.length && !disconnected) {
         if (payload === null) {
@@ -163,7 +193,7 @@ export async function createAppTools({ tools, callTool, adapterPath = DEFAULT_AD
   server.on('error', () => { for (const socket of clients) socket.destroy(); });
   try {
     if (temporary) await chmod(directory, 0o700);
-    await new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(socketPath, () => { server.off('error', reject); resolve(); });
     });
