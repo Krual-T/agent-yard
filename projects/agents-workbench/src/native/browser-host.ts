@@ -7,6 +7,8 @@ import type { AssignmentRequest, MembershipRequest, ProjectAssignment, Projectle
 
 const version = '26.1013.40934';
 const pending = new Map<string, HostMessage>();
+const connectedHosts = new Set<string>(['local']);
+const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
 const publish = (message: HostMessage) => {
   const request = message.type === 'fetch-response' && message.requestId ? hostRequests.get(message.requestId) : undefined;
@@ -40,14 +42,15 @@ function connect() {
   opened.catch(() => {});
   socket.addEventListener('message', event => {
     const message = JSON.parse(event.data);
-    if (message.type === 'mcp-response') pending.delete('rpc:' + message.message.id);
+    if (message.hostId) connectedHosts.add(message.hostId);
+    if (message.type === 'mcp-response') pending.delete(rpcKey(message.hostId, message.message.id));
     if (message.type === 'fetch-response') pending.delete('fetch:' + message.requestId);
     publish(message);
   });
   socket.addEventListener('close', () => {
-    publish({ type: 'codex-app-server-connection-changed', hostId: 'local', state: 'disconnected' });
+    for (const hostId of connectedHosts) publish({ type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
     for (const message of pending.values()) {
-      if (message.request) publish({ type: 'mcp-response', hostId: 'local', message: {
+      if (message.request) publish({ type: 'mcp-response', hostId: message.hostId ?? 'local', message: {
         id: message.request.id, error: { code: -32000, message: '连接已断开，请重新读取对话核对操作结果。', data: { uncertain: true } },
       } });
       else publish({ type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 503, error: '宿主连接已断开' });
@@ -80,7 +83,7 @@ async function send(message: HostMessage) {
     ownerRoute = message.ownerRoutePath; syncRoute(); return;
   }
   await opened;
-  if (message.request) pending.set('rpc:' + message.request.id, message);
+  if (message.request) pending.set(rpcKey(message.hostId, message.request.id), message);
   if (message.type === 'fetch') pending.set('fetch:' + message.requestId, message);
   socket.send(JSON.stringify(message));
 }

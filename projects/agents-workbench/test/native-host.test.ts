@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { get } from 'node:http';
+import { createConnection } from 'node:net';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,9 +11,12 @@ import { updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
+import type { HostCatalog } from '../src/native/hosts.ts';
+import type { createSshProxyStream } from '../src/native/ssh.ts';
 import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.mjs';
 
-async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown }) {
+async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
+  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream } = {}) {
   const root = await mkdtemp('/tmp/aw-native-test-');
   const fake = await createFakeCodex(root);
   const renderer = join(root, 'renderer');
@@ -26,8 +30,8 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
     await writeFile(join(directory, 'initialize.json'), snapshot.data);
     await writeFile(join(directory, 'metadata.json'), JSON.stringify(snapshot.metadata));
   }
-  const app = await createNativeWorkbench({ socketPath: fake.socketPath, dataDir: join(root, 'data'), workspace: root,
-    renderer, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765', httpFetch });
+  const app = await createNativeWorkbench({ socketPath: fake.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'), workspace: root,
+    renderer, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765', httpFetch, ...remote });
   const sockets: WebSocket[] = [];
   t.after(async () => { for (const socket of sockets) socket.terminate(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
   async function connect() {
@@ -42,9 +46,9 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
       return messages.find(predicate)!;
     }
     function send(message: unknown) { socket.send(JSON.stringify(message)); }
-    async function rpc(id: number, method: string, params = {}) {
-      send({ type: 'mcp-request', hostId: 'local', request: { id, method, params } });
-      return (await until(message => message.type === 'mcp-response' && message.message.id === id)).message;
+    async function rpc(id: number, method: string, params = {}, hostId = 'local') {
+      send({ type: 'mcp-request', hostId, request: { id, method, params } });
+      return (await until(message => message.type === 'mcp-response' && message.hostId === hostId && message.message.id === id)).message;
     }
     return { socket, send, until, rpc, messages };
   }
@@ -91,6 +95,97 @@ test('protocol readiness and unrelated reads do not wait for the model catalog',
   assert.ok(result.result.config);
   assert.equal(h.fake.calls('model/list').length, 1);
   assert.equal(client.messages.some(message => message.message?.id === 50), false);
+});
+
+test('ready replays the initialized version when startup RPCs connected before the renderer subscribed', async t => {
+  const h = await fixture(t);
+  h.fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
+  const client = await h.connect();
+  await client.rpc(1, 'config/read');
+  client.messages.length = 0;
+  client.send({ type: 'ready' });
+  const snapshot = await client.until(message => message.type === 'codex-app-server-initialized' && message.isSnapshot);
+  assert.equal(snapshot.appServerVersion, '0.163.0');
+  assert.equal(snapshot.transport, 'websocket');
+  assert.equal(h.fake.calls('initialize').length, 2); // Control client and this page.
+});
+
+test('two pages share a daemon thread, keep its configuration, observe events and unsubscribe independently', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  const { result: { thread } } = await a.rpc(1, 'thread/start', { cwd: h.root });
+  const resumed = await b.rpc(1, 'thread/resume', { threadId: thread.id, excludeTurns: true });
+  assert.equal(resumed.result.thread.id, thread.id);
+  assert.equal(h.fake.calls('thread/start').length, 1);
+  assert.equal(h.fake.calls('thread/resume')[0].params.config, undefined);
+  const { result: { turn } } = await b.rpc(2, 'turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'shared' }] });
+  h.fake.broadcast({ method: 'turn/started', params: { threadId: thread.id, turn } });
+  assert.equal((await a.until(message => message.method === 'turn/started')).params.turn.id, turn.id);
+  assert.equal((await b.until(message => message.method === 'turn/started')).params.turn.id, turn.id);
+  await a.rpc(2, 'thread/unsubscribe', { threadId: thread.id });
+  a.socket.close();
+  assert.ok((await b.rpc(3, 'turn/interrupt', { threadId: thread.id, turnId: turn.id })).result);
+  assert.equal(h.fake.threads.size, 1);
+  assert.equal(h.fake.loaded.has(thread.id), true);
+  assert.equal(h.fake.calls('turn/start').length, 1);
+});
+
+test('SSH RPC, events and approvals retain their host and never receive a local tool socket', async t => {
+  const root = await mkdtemp('/tmp/aw-remote-test-'), remote = await createFakeCodex(root);
+  t.after(async () => { await remote.close(); await rm(root, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:fixture';
+  const catalog: HostCatalog = { hosts: [{ hostId, displayName: 'Remote fixture', sshAlias: 'fixture', sshHost: 'fixture', sshPort: null, identity: '/private/key' }],
+    projects: [{ hostId, id: 'remote-project', remotePath: '/remote/project', label: 'Remote project' }], assignments: {} };
+  const h = await fixture(t, undefined, undefined, { hostCatalog: catalog, sshStream: (_host, onPaths) => {
+    onPaths!({ homeDirectory: '/remote/home', codexHome: '/remote/home/.codex' });
+    return createConnection(remote.socketPath);
+  } });
+  const client = await h.connect();
+  client.send({ type: 'ready' });
+  const profiles = await client.until(message => message.type === 'shared-object-updated' && message.key === 'remote_ssh_connections');
+  assert.equal(profiles.value[0].identity, null);
+  const [local, ssh] = await Promise.all([
+    client.rpc(1, 'thread/start', { cwd: h.root }), client.rpc(1, 'thread/start', { cwd: '/remote/project' }, hostId),
+  ]);
+  assert.equal(local.result.thread.cwd, h.root);
+  assert.equal(ssh.result.thread.cwd, '/remote/project');
+  assert.equal(remote.calls('thread/start').length, 1);
+  assert.equal(remote.calls('thread/start')[0].params.config, undefined);
+  const initialized = await client.until(message => message.type === 'codex-app-server-initialized' && message.hostId === hostId);
+  assert.equal(initialized.transport, 'websocket');
+  remote.send({ id: 'ssh-approval', method: 'item/commandExecution/requestApproval', params: { threadId: ssh.result.thread.id } });
+  assert.equal((await client.until(message => message.request?.id === 'ssh-approval')).hostId, hostId);
+  client.send({ type: 'mcp-response', hostId, response: { id: 'ssh-approval', result: { decision: 'decline' } } });
+  await remote.waitFor((message: { id: string; result?: unknown }) => message.id === 'ssh-approval' && message.result);
+  assert.equal(h.fake.messages.some((message: { id: string }) => message.id === 'ssh-approval'), false);
+  remote.send({ method: 'item/agentMessage/delta', params: { threadId: ssh.result.thread.id, delta: 'remote' } });
+  assert.equal((await client.until(message => message.params?.delta === 'remote')).hostId, hostId);
+  const assignment = { projectKind: 'remote', projectId: 'remote-project' };
+  const saved = await projectRequest(client, 'remote-assignment', 'setAssignment', { threadId: ssh.result.thread.id, hostId, assignment });
+  assert.equal(saved.responseType, 'success');
+  const persisted = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
+  assert.equal(persisted.globals['thread-project-assignments'][ssh.result.thread.id].hostId, hostId);
+  const unknown = await client.rpc(2, 'thread/start', { cwd: '/wrong' }, 'remote-ssh-discovered:unknown');
+  assert.match(unknown.error.message, /未登记/);
+  assert.equal(remote.calls('thread/start').length, 1);
+  const resumed = await client.rpc(3, 'thread/resume', { threadId: ssh.result.thread.id }, hostId);
+  assert.equal(resumed.result.thread.id, ssh.result.thread.id);
+  assert.equal(remote.calls('thread/resume')[0].params.config, undefined);
+  await client.rpc(4, 'thread/unsubscribe', { threadId: ssh.result.thread.id }, hostId);
+  assert.equal(remote.calls('thread/unsubscribe').length, 1);
+  const other = await h.connect();
+  await other.rpc(1, 'thread/resume', { threadId: ssh.result.thread.id }, hostId);
+  async function toggle(requestId: string, autoConnect: boolean) {
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/set-remote-connection-auto-connect', body: JSON.stringify({ hostId, autoConnect }) });
+    return await client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+  }
+  const connected = await toggle('remote-connect', true);
+  assert.equal(connected.body.state, 'connected');
+  assert.equal(connected.body.remoteConnections[0].autoConnect, true);
+  assert.equal((await toggle('remote-disconnect', false)).body.state, 'disconnected');
+  assert.equal((await other.rpc(2, 'thread/loaded/list', {}, hostId)).result.data.includes(ssh.result.thread.id), true);
+  assert.equal(JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals['remote-connection-auto-connect-by-host-id'][hostId], false);
+  assert.equal((await toggle('remote-reconnect', true)).body.state, 'connected');
+  assert.equal(remote.calls('thread/start').length, 1);
 });
 
 test('a project chat saves membership before its first turn, persists it and notifies other pages', async t => {

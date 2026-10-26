@@ -107,6 +107,8 @@ export async function createFakeCodex(root) {
         { name: 'Plan', mode: 'plan', model: null, reasoning_effort: null },
       ] };
       case 'thread/goal/get': return { goal: null };
+      case 'thread/loaded/list': return { data: [...loaded] };
+      case 'thread/unsubscribe': return { status: 'unsubscribed' };
       case 'thread/backgroundTerminals/clean': return {};
       case 'thread/start': {
         const id = `fixture-thread-${++nextThread}`;
@@ -354,6 +356,7 @@ export async function createFakeCodex(root) {
 
   return {
     socketPath, messages, handlers, threads, archived, queues, loaded, threadModes, threadPermissions, changePermissions, send, defaultResult,
+    broadcast(message) { for (const socket of webSockets.clients) if (socket.readyState === WebSocket.OPEN) send(message, socket); },
     calls(method) { return messages.filter(message => message.method === method && message.id != null); },
     waitFor,
     async waitForCall(method, count = 1) {
