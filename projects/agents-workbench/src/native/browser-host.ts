@@ -166,9 +166,13 @@ window.addEventListener('message', async event => {
   class OpenIn extends original.Eot {
     open(value: Parameters<BrowserFiles['open']>[0]) { return files.open(value); }
   }
+  class CustomAvatars extends original.Eot {
+    load() { return requestHost('custom-avatars', {}); }
+    loadAvatar(avatarId: string) { return requestHost('custom-avatars', { avatarId }); }
+  }
   const terminalService = terminalRpcService(original.Eot, terminal);
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
+    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());
