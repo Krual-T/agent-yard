@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 直接复用Codex编译后的React界面，TypeScript宿主已通过真实收发与中文草稿恢复；待切换8765，侧聊、图片与手机真机继续验收
+description: 原版React编译界面与TypeScript宿主已在8765运行，8766已关闭；真实收发、刷新和中文草稿通过，侧聊、图片及手机真机继续验收
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -54,19 +54,22 @@ sources:
 
 新增 TypeScript 宿主在 `src/native/`：浏览器适配原版 Electron bridge，WebSocket 转发真实 Codex RPC、事件和审批/提问回传；复用既有连接、权限依赖和官方 App Tools。配置与鉴权响应过滤凭据，私有工具 socket 留在服务端；连接中断后提示核对结果，写请求不自动重发。网页只管理自己的连接，daemon 与桌面 App 生命周期保持独立。
 
-旧手写界面及其专用后端、构建与测试共222个文件已从任务工作树移除。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。当前源码已完成隔离验证，正式8765切换尚待本轮最终集成；8766仍是此前隔离演示入口。
+旧手写界面及其专用后端、构建与测试共222个文件已从当前源码移除，忽略目录中的旧前端构建产物也已清理。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。源码 `ebff1f92`、固定工具 socket 修复 `5993edca` 已普通合入本地 `main` 的 `c6ba5986`，未推送。
+
+正式8765已切换为 TypeScript 网页进程 PID913142；旧网页 PID861367、8766演示 PID893660和旧Markdown夹具 PID873847已停止。daemon PID847336、桌面 App PID846832和常驻工具宿主 PID847944保持运行。切换沿用私有数据目录中的固定 `app-tools.sock`，旧官方适配器可在相同地址重新连接。
 
 已验证的真实场景：
 
 - 读取已有会话列表，独立新建对话、发送消息，真实模型回复 `NATIVE_BRIDGE_OK`，原版界面显示问题和回答。
 - 打开自己的测试历史，刷新后恢复同一对话；中文草稿 `中文草稿测试。` 刷新恢复。
 - 402px Chromium 内容宽度等于视口宽度，未捕获页面异常为空。
+- 正式8765重新通过历史打开、刷新与中文草稿验收；HTTP与Tailscale HTTPS均返回固定界面版本与正常后端连接，8766已无监听。截图与实际字体检查已查看，原版字体样式生效。
 - 22项自动检查覆盖静态资源、路由、Host/Origin端口、凭据隔离、预热、事件、审批回传、回执丢失不重发、空预热清理与草稿，并回归官方工具适配器；严格类型检查和构建通过。
 - 前批提交 `2caab24e` 已验证原版主页、`/` 与 `$` 候选说明、键盘插入技能 mention，以及 Markdown 和 TypeScript 高亮。
 
 桌面外部服务、原有远端插件和遥测仍有告警。上述结果覆盖已列场景；运行中控制、完整附件、可输入右侧对话和真实手机尚待验收。
 
-前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；交互及渲染机制另见[Codex 对话体验拆解](../research/agents-workbench/2026-10-23-codex-chat.md)。
+前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；正式入口复验另存 `tmp/native-formal-current.json` 与同前缀截图。交互及渲染机制另见[Codex 对话体验拆解](../research/agents-workbench/2026-10-23-codex-chat.md)。
 
 ## 继续开发与验收
 
@@ -84,7 +87,7 @@ Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未
 
 ## 访问与数据
 
-正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。当前是否已切换，以 `/api/status` 的 `rendererVersion` 和进程为准；启动与配置见 [README](../../projects/agents-workbench/README.md)。
+正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。2026-10-26已切换，`/api/status` 返回 `rendererVersion:26.1013.40934`、`connected:true`。启动与配置见 [README](../../projects/agents-workbench/README.md)。
 
 工作台只监听回环地址，沿用已有 Tailscale 转发。旧 `.local/projects.json` 恢复项目入口；新宿主状态存于 `.local/native-state.json`，无项目对话目录位于 `.local/workspaces/`；浏览器草稿使用当前来源的 localStorage，真实历史由 Codex 保存。服务更新保留用户数据、现有 daemon、桌面 App 和工具宿主。
 

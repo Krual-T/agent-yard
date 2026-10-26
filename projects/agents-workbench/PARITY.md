@@ -43,7 +43,7 @@ Git 写入及分支/工作树管理、自动化、远程主机和多宿主管理
 - 22项自动检查覆盖原版资源与路由、Host/Origin/HTTPS端口、凭据过滤、预热、通知和审批回传、结果未知不重发、空预热清理、中文草稿、独立产物目录与设置持久化；回归现有官方适配器与标题工具，严格类型检查和构建通过。
 - 桌面外部服务、插件联网和遥测仍有告警；这些检查不代表完整 App 无错误，也不代表所有桌面能力已接通。
 
-前批 REA Evidence 为 `ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。证据分别保存在任务工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/` 和本批 `tmp/native-current.json`、`tmp/native-before-refresh.png`、`tmp/native-current.png`。后者记录适配迭代的最终复验；真实发送与模型回答另可在测试对话核实。
+前批 REA Evidence 为 `ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。证据分别保存在任务工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/` 和本批 `tmp/native-current.json`、`tmp/native-before-refresh.png`、`tmp/native-current.png`。后者记录适配迭代的最终复验；正式8765的历史、刷新、中文草稿与402px检查另存 `tmp/native-formal-current.json` 和同前缀截图。真实发送与模型回答另可在测试对话核实。
 
 ## 接下来的顺序
 
@@ -59,4 +59,4 @@ Git 写入及分支/工作树管理、自动化、远程主机和多宿主管理
 
 ## 运行入口
 
-本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。当前源码已完成隔离验证，正式8765切换尚待最终集成；8766仍是此前隔离演示入口。服务切换结果需以 `/api/status` 的 `rendererVersion` 和实际进程为准。
+本机：`http://127.0.0.1:8765/`。手机：`https://shaokun.taildeb999.ts.net:8765/`。启动、数据和检查命令见 [README](README.md)。2026-10-26已普通合入本地main并切换，正式网页为PID913142，HTTP与HTTPS均返回 `rendererVersion:26.1013.40934` 和 `connected:true`。8766已关闭，旧网页及旧夹具均停止，daemon、桌面App与工具宿主保持运行。用户数据保留；正式入口的刷新、中文草稿和402px布局复验通过。
