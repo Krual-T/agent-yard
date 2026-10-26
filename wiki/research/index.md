@@ -9,6 +9,7 @@
 * [codex-usage](codex-usage/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [darpa](darpa/)
+* [datgs](datgs/)
 * [deerflow](deerflow/)
 * [doubao-linux-input](doubao-linux-input/)
 * [dsh-context](dsh-context/)
