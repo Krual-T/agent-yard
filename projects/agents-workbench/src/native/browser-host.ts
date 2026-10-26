@@ -5,6 +5,7 @@ import { BrowserFiles } from './browser-files.ts';
 import { BrowserTerminal, registerTerminalShortcut, terminalRpcService } from './browser-terminal.ts';
 import type { TerminalEvent } from './terminal-protocol.ts';
 import { rendererAssets } from './renderer-assets.ts';
+import { createMiniHost, isMiniWindow } from './mini-host.ts';
 import { openClientBrowser } from './client-browser.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
@@ -17,6 +18,7 @@ const hostRequests = new Map<string, { resolve(value: unknown): void; reject(err
 const files = new BrowserFiles(requestHost);
 const terminal = new BrowserTerminal((operation, args) => requestHost('terminal', { operation, args }));
 const publish = (message: HostMessage) => {
+  mini.receive(message);
   if (message.type === 'terminal-event') { terminal.receive(message.event as TerminalEvent); return; }
   const request = message.type === 'fetch-response' && message.requestId ? hostRequests.get(message.requestId) : undefined;
   if (request) {
@@ -26,8 +28,11 @@ const publish = (message: HostMessage) => {
   } else window.postMessage(message, location.origin);
 };
 registerTerminalShortcut(window, () => publish({ type: 'toggle-terminal' }));
+const mini = createMiniHost(publish);
 let socket: WebSocket;
 let opened: Promise<void>;
+let disposed = false;
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 let ownerRoute: string | null = null;
 function syncRoute() {
   if (ownerRoute == null) return;
@@ -56,6 +61,7 @@ function connect() {
     publish(message);
   });
   socket.addEventListener('close', () => {
+    if (disposed) return;
     terminal.disconnected();
     for (const hostId of connectedHosts) publish({ type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
     for (const message of pending.values()) {
@@ -65,11 +71,20 @@ function connect() {
       else publish({ type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 503, error: '宿主连接已断开' });
     }
     pending.clear();
-    setTimeout(() => { connect(); void send({ type: 'ready' }).catch(() => {}); }, 2000);
+    reconnectTimer = setTimeout(() => { connect(); void send({ type: 'ready' }).catch(() => {}); }, 2000);
   });
 }
 connect();
+if (isMiniWindow) window.addEventListener('pagehide', event => {
+  if (event.persisted) return;
+  disposed = true;
+  clearTimeout(reconnectTimer);
+  socket.close();
+  pending.clear();
+  hostRequests.clear();
+});
 async function send(message: HostMessage) {
+  if (mini.handle(message)) return;
   if (openClientBrowser(message)) return;
   if (message.type === 'log-message') return;
   if (files.intercept(message, publish)) return;
@@ -174,7 +189,7 @@ window.addEventListener('message', async event => {
   }
   const terminalService = terminalRpcService(original.Eot, terminal);
   class AppHost extends original.Eot {
-    get services() { return { appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
+    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

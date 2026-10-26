@@ -4,9 +4,6 @@ import { record } from './protocol.ts';
 export interface PetPosition { x: number; y: number }
 export interface WebPetState {
   isOpen: boolean;
-  selectedAvatarId: string;
-  size: number;
-  petVisible: boolean;
   visibility: 'always-visible' | 'on-demand';
   position: PetPosition | null;
 }
@@ -21,17 +18,13 @@ export function petPosition(value: unknown): PetPosition | null {
     typeof y === 'number' && Number.isFinite(y) && y >= 0 && y <= 1 ? { x, y } : null;
 }
 
-// Desktop Mini uses a separate BrowserWindow. The Web host keeps its toggle
-// and settings contract, and publishes state for a small in-page React surface.
+// Desktop Mini uses a separate BrowserWindow. The Web host retains only that
+// window's visibility/position persistence; the official route owns its UI.
 export function createPetOverlay(globals: ObjectValue, settings: ObjectValue,
   persist: () => Promise<unknown>, broadcast: (message: HostMessage) => void) {
   function snapshot(): WebPetState {
-    const width = settings['avatar-overlay-mascot-width-px'];
     return {
       isOpen: globals[openKey] === true,
-      selectedAvatarId: typeof settings['selected-avatar-id'] === 'string' ? settings['selected-avatar-id'] : 'codex',
-      size: typeof width === 'number' && Number.isFinite(width) ? Math.max(80, Math.min(224, width)) : 112,
-      petVisible: settings['avatar-overlay-pet-visible'] !== false,
       visibility: settings['pet-visibility'] === 'on-demand' ? 'on-demand' : 'always-visible',
       position: petPosition(globals[positionKey]),
     };
@@ -68,5 +61,10 @@ export function createPetOverlay(globals: ObjectValue, settings: ObjectValue,
     publish();
     return true;
   }
-  return { handle, publish, snapshot, settingChanged: (key: string) => { if (settingKeys.has(key)) publish(); } };
+  return { handle, publish, snapshot, settingChanged: (key: string) => {
+    if (settingKeys.has(key)) {
+      publish();
+      broadcast({ type: 'workbench-mini-setting', key, value: settings[key] });
+    }
+  } };
 }

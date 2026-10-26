@@ -26,7 +26,8 @@ test('Mini toggle, close, selection, visibility and position survive a host rest
   await pet.handle({ type: 'workbench-pet-position', position: { x: 0.7, y: 0.25 } }, reply);
   const saved = JSON.parse(await readFile(join(root, 'state.json'), 'utf8'));
   const restarted = createPetOverlay(saved.globals, saved.settings, persist, emit);
-  assert.deepEqual(restarted.snapshot(), { isOpen: true, selectedAvatarId: 'hoots', size: 168, petVisible: false, visibility: 'on-demand', position: { x: 0.7, y: 0.25 } });
+  assert.deepEqual(saved.settings, settings);
+  assert.deepEqual(restarted.snapshot(), { isOpen: true, visibility: 'on-demand', position: { x: 0.7, y: 0.25 } });
   await pet.handle({ type: 'avatar-overlay-open' }, reply);
   assert.equal(pet.snapshot().isOpen, false);
   await pet.handle({ type: 'avatar-overlay-open' }, reply);
@@ -38,8 +39,8 @@ test('Mini toggle, close, selection, visibility and position survive a host rest
   assert.equal(pet.snapshot().isOpen, false);
   const count = broadcasts.length;
   pet.settingChanged('selected-avatar-id');
-  assert.equal(broadcasts.length, count + 2);
-  assert.equal(broadcasts.at(-1)?.type, 'workbench-pet-state');
+  assert.equal(broadcasts.length, count + 3);
+  assert.deepEqual(broadcasts.at(-1), { type: 'workbench-mini-setting', key: 'selected-avatar-id', value: 'hoots' });
   assert.equal(await pet.handle({ type: 'mcp-request' }, reply), false);
 });
 

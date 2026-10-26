@@ -1,6 +1,8 @@
 // Fixed renderer version boundary. Preloads and imports must use the same URL
 // so the original application keeps one React runtime and shared module state.
 export const rendererAssets = {
+  miniRoute: '/avatar-overlay?initialRoute=%2Favatar-overlay',
+  mini: '/assets/avatar-overlay-native-page-d1ea5f6255c7.js',
   brandIcon: '/assets/desktop-app-icon-dc43ed691390.png',
   client: '/assets/index.client-17f4cd7252fb.js',
   shared: '/assets/app-shared-61271c39e3c5.js',

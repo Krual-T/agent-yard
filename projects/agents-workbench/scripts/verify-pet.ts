@@ -1,236 +1,219 @@
-// Run after build, with the shared heavy-operation lock held:
-// flock /tmp/agents-workbench-heavy.lock node --use-env-proxy scripts/verify-pet.ts
-// AGENTS_PLAYWRIGHT_MODULE and AGENTS_CHROMIUM_EXECUTABLE may point to an
-// existing Playwright installation/browser. No dependencies are installed here.
+// Hold /tmp/agents-workbench-heavy.lock for the entire run, after npm run build.
+// This runner uses a disposable daemon fixture. It never starts a real Agent turn.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import type { Browser, Frame, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
+import { rendererAssets } from '../src/native/renderer-assets.ts';
+import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.AGENTS_PLAYWRIGHT_MODULE || 'playwright-core');
-const output = resolve(process.env.AGENTS_PET_EVIDENCE || '.local/pet-evidence/web');
-const root = await mkdtemp('/tmp/aw-pet-ui-');
-const options = {
-  port: 0, dataDir: join(root, 'data'), codexHome: join(root, 'home'), workspace: root,
-  socketPath: process.env.AGENTS_CODEX_SOCKET || join(homedir(), '.codex/app-server-control/app-server-control.sock'),
-};
+const output = resolve(process.env.AGENTS_PET_EVIDENCE || '.local/mini-evidence');
+const root = await mkdtemp('/tmp/aw-official-mini-');
 const checks: string[] = [], errors: string[] = [];
-const motion: Record<string, string[]> = {};
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
-let browser: any, page: any;
-let failure: string | null = null;
+let fake: Awaited<ReturnType<typeof createFakeCodex>> | undefined;
+let browser: Browser | undefined, page: Page | undefined;
+let failure: string | undefined;
 const passed = (name: string) => { checks.push(name); console.log('PASS', name); };
+const threadId = '00000000-0000-4000-8000-000000000071';
+const title = 'Mini 协议验收任务';
+const now = Math.floor(Date.now() / 1000);
 
+async function until(check: () => Promise<boolean>, reason: string, timeout = 20000) {
+  const end = Date.now() + timeout;
+  while (!await check()) { assert.ok(Date.now() < end, reason); await new Promise(resolve => setTimeout(resolve, 100)); }
+}
+async function miniFrame(): Promise<Frame> {
+  await until(async () => Boolean(page?.frames().some(frame => frame.url().includes('/avatar-overlay'))), 'Mini frame did not load');
+  return page!.frames().find(frame => frame.url().includes('/avatar-overlay'))!;
+}
 try {
   await mkdir(output, { recursive: true });
-  const pet = join(options.codexHome, 'pets/local-owl');
-  await mkdir(pet, { recursive: true });
-  // Exercise the original local manifest contract using a shipped sprite.
-  await copyFile('.local/renderer-26.1013.40934/assets/hoots-spritesheet-v8-21cacd193ace.webp', join(pet, 'spritesheet.webp'));
-  await writeFile(join(pet, 'pet.json'), JSON.stringify({ displayName: '验收猫头鹰', spriteVersionNumber: 2 }));
-  app = await createNativeWorkbench(options);
-  browser = await chromium.launch({ headless: true, executablePath: process.env.AGENTS_CHROMIUM_EXECUTABLE, args: ['--no-sandbox'] });
+  if (process.env.AGENTS_MINI_SNAPSHOT) await cp(process.env.AGENTS_MINI_SNAPSHOT, join(root, 'data/configuration-snapshot'), { recursive: true });
+  fake = await createFakeCodex(root);
+  fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
+  // Keep the anonymous targeting profile compatible with the copied snapshot.
+  fake.handlers.set('getAuthStatus', () => ({ authMethod: null, authToken: null, requiresOpenaiAuth: false }));
+  fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
+  fake.handlers.set('experimentalFeature/list', () => ({ data: [], nextCursor: null }));
+  fake.handlers.set('thread/resume', (params: Record<string, unknown>) => ({ ...fake!.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
+  const thread: ReturnType<typeof fixtureThread> & { status: { type: string; activeFlags?: string[] } } = fixtureThread(threadId, root, { name: title, createdAt: now, updatedAt: now,
+    status: { type: 'active', activeFlags: [] }, turns: [fixtureTurn('mini-turn', [agentItem('mini-message', '正在执行 Mini 验收')], 'inProgress')] });
+  fake.threads.set(threadId, thread);
+  fake.loaded.add(threadId);
+  app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, codexHome: join(root, 'home'),
+    httpFetch: async () => new Response('Isolated Mini fixture: external telemetry disabled', { status: 503 }),
+    hostCatalog: { hosts: [], projects: [], assignments: {} }, socketPath: fake.socketPath });
+  browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM, headless: true, args: ['--no-sandbox'] });
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  page.on('pageerror', (error: Error) => errors.push(error.message));
-  page.setDefaultTimeout(15000);
-  const overlay = page.locator('[data-workbench-pet]');
-  const show = page.getByRole('button', { name: /^(显示 Mini|Show mini|唤醒 Mini|Wake Mini)$/i });
-  const hide = page.getByRole('button', { name: /^(隐藏 Mini|Hide mini|关闭 Mini|Close Mini)$/i });
-  const sprite = () => overlay.locator('.web-pet-sprite');
-  async function waitFor(check: () => Promise<boolean>, message: string) {
-    const end = Date.now() + 10000;
-    while (!await check()) {
-      assert.ok(Date.now() < end, message);
-      await page.waitForTimeout(100);
-    }
-  }
-  async function frames(count = 12) {
-    const positions: string[] = [];
-    for (let i = 0; i < count; i++) {
-      positions.push(await sprite().evaluate((element: HTMLElement) => {
-        const frame = [...element.querySelectorAll('*')].find(node => getComputedStyle(node).backgroundImage !== 'none');
-        return frame ? getComputedStyle(frame).backgroundPosition : 'missing';
-      }));
-      await page.waitForTimeout(140);
-    }
-    return positions;
-  }
-  async function decodedSprite() {
-    return sprite().evaluate(async (element: HTMLElement) => {
-      const frame = element.querySelector<HTMLElement>('[data-codex-pet-id]')!;
-      const image = new Image();
-      image.src = JSON.parse(getComputedStyle(frame).backgroundImage.slice(4, -1));
-      await image.decode();
-      return [image.naturalWidth, image.naturalHeight, frame.clientWidth, frame.clientHeight];
-    });
-  }
-
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(20000);
   await page.goto(app.url);
-  // A fresh browser initializes the original remote configuration before the
-  // profile menu appears. This can exceed the normal interaction timeout.
-  await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu)$/i }).click({ timeout: 60000 });
-  await page.getByRole('menuitem', { name: /^(显示虚拟宠物|显示 Mini|Show (pet|mini))(\s|$)/i }).click();
-  await overlay.waitFor();
-  await overlay.getByRole('button', { name: '关闭宠物' }).click();
-  await overlay.waitFor({ state: 'detached' });
-  passed('the original profile menu can open the pet and the floating close control closes it');
-  await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu)$/i }).click();
-  await page.getByRole('menuitem', { name: /^(设置|Settings)(\s|$)/i }).click();
-  await page.getByText(/^(Mini 与虚拟宠物|Mini & Pets)$/i).first().click();
-  await show.waitFor();
-  await page.getByRole('button', { name: /^Hoots\b/ }).click();
-  await show.click();
-  await overlay.waitFor();
-  await hide.waitFor();
-  assert.equal(await sprite().getAttribute('aria-label'), '抚摸 Hoots');
-  await hide.click();
-  await overlay.waitFor({ state: 'detached' });
-  await show.click();
-  await sprite().waitFor();
-  assert.deepEqual(await decodedSprite(), [1536, 2288, 112, 121]);
-  passed('profile menu → settings → Mini & Pets → Show mini displays the shipped Hoots sprite');
-  await page.mouse.move(1400, 20);
-  motion.idle = await frames(24);
-  assert.ok(new Set(motion.idle).size > 1 && !motion.idle.includes('missing'), 'idle sprite must animate across time');
-  await sprite().hover();
-  await waitFor(async () => await sprite().locator('[data-codex-pet-state]').getAttribute('data-codex-pet-state') === 'jumping', 'hover did not start jumping');
-  motion.hover = await frames();
-  assert.ok(new Set(motion.hover).size > 1, 'hover sprite must animate across time');
-  assert.notEqual(motion.hover[2], motion.idle[2], 'hover must change the sprite row');
-  await sprite().click();
-  await waitFor(async () => await sprite().locator('[data-codex-pet-state]').getAttribute('data-codex-pet-state') === 'waving', 'click did not start waving');
-  motion.click = await frames();
-  assert.notEqual(motion.click[1], motion.hover[1], 'click must change the sprite row');
-  await page.screenshot({ path: join(output, 'open.png') });
-  passed('idle, hover/jump and click/wave advance through different sprite frames');
+  // Slow only the independent Mini entry to verify the first-frame click boundary.
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let continued!: () => void;
+  const routed = new Promise<void>(resolve => { continued = resolve; });
+  await page.route('**/avatar-overlay?*', async route => {
+    await held;
+    try { await route.continue(); } catch { /* The page may close after an assertion failure. */ }
+    finally { continued(); }
+  });
+  const editor = page.locator('[contenteditable=true]').first();
+  await editor.waitFor({ timeout: 30000 });
+  // Real-daemon evidence covers the profile menu. This isolated protocol run
+  // opens the window through the same official host message without gate edits.
+  await page.evaluate(() => (window as unknown as { electronBridge: { sendMessageFromView(message: unknown): Promise<void> } })
+    .electronBridge.sendMessageFromView({ type: 'avatar-overlay-open' }));
+  const shell = page.locator('[data-workbench-mini]'), iframe = shell.locator('iframe');
+  await iframe.waitFor({ state: 'attached' });
+  assert.equal(await iframe.evaluate(element => getComputedStyle(element).pointerEvents), 'none');
+  const editorBounds = await editor.boundingBox(), frameBounds = await iframe.boundingBox();
+  assert.ok(editorBounds && frameBounds);
+  const x = (Math.max(editorBounds.x, frameBounds.x) + Math.min(editorBounds.x + editorBounds.width, frameBounds.x + frameBounds.width)) / 2;
+  const y = (Math.max(editorBounds.y, frameBounds.y) + Math.min(editorBounds.y + editorBounds.height, frameBounds.y + frameBounds.height)) / 2;
+  assert.ok(x >= editorBounds.x && x <= editorBounds.x + editorBounds.width && x >= frameBounds.x && x <= frameBounds.x + frameBounds.width);
+  assert.ok(y >= editorBounds.y && y <= editorBounds.y + editorBounds.height && y >= frameBounds.y && y <= frameBounds.y + frameBounds.height);
+  await editor.click({ position: { x: x - editorBounds.x, y: y - editorBounds.y } });
+  await editor.fill('Mini 加载时仍可编辑，不发送');
+  release();
+  await routed;
+  await page.unroute('**/avatar-overlay?*');
+  let frame = await miniFrame();
+  await frame.locator('[data-codex-pet-id]').first().waitFor({ timeout: 60000 });
+  assert.ok(await frame.evaluate(asset => performance.getEntriesByType('resource').some(entry => entry.name.includes(asset)), rendererAssets.mini));
+  await until(async () => (await iframe.evaluate(element => getComputedStyle(element).pointerEvents)) === 'auto', 'Official hit regions did not arrive');
+  passed('official avatar-overlay-open mounts AvatarOverlayNativePage; a click in the loading iframe/editor overlap reaches the editor');
+  await until(async () => (await frame.locator('body').innerText()).includes(title), 'Active task is missing from the official Mini activity stack');
+  await page.screenshot({ path: join(output, 'active.png') });
+  passed('the official activity stack consumes an active daemon thread');
+  await page.evaluate(() => (window as unknown as { electronBridge: { sendMessageFromView(message: unknown): Promise<void> } })
+    .electronBridge.sendMessageFromView({ type: 'fetch', requestId: crypto.randomUUID(), url: 'vscode://codex/set-setting',
+      body: JSON.stringify({ key: 'selected-avatar-id', value: 'hoots' }) }));
+  await frame.locator('[data-codex-pet-id="hoots"]').waitFor();
+  passed('the official page updates its pet from the shared settings subscription without reloading');
 
-  await page.getByRole('button', { name: /^(自定义|Customize)$/i }).click();
-  await page.locator('#pet-size').press('End');
-  await waitFor(async () => await sprite().evaluate((e: HTMLElement) => e.clientWidth) === 224, 'size did not reach 224');
-  await page.keyboard.press('Escape');
-  await page.reload();
-  await overlay.waitFor();
-  assert.equal(await sprite().getAttribute('aria-label'), '抚摸 Hoots');
-  assert.equal(await sprite().evaluate((e: HTMLElement) => e.clientWidth), 224);
-  passed('original selection, size and open toggle persist after refresh');
-  await page.getByRole('button', { name: /^(无|None)(\s|$)/i }).click();
-  await waitFor(async () => await sprite().count() === 0, 'None did not hide the sprite');
-  await page.reload();
-  await overlay.waitFor();
-  assert.equal(await sprite().count(), 0);
-  await page.getByRole('button', { name: /^Hoots\b/ }).click();
-  await sprite().waitFor();
-  passed('the original None choice persists; choosing a pet restores its shape');
+  // Same-origin messages from a sibling frame and from the parent itself cannot
+  // act as Mini. This exercises the actual browser MessageEvent.source boundary.
+  await page.evaluate(() => {
+    window.postMessage({ type: 'workbench-mini-focus-main', path: '/settings/pets' }, location.origin);
+    const sibling = document.createElement('iframe');
+    sibling.id = 'mini-spoof-test'; document.body.append(sibling);
+  });
+  const sibling = page.frames().find(candidate => candidate !== page!.mainFrame() && candidate !== frame)!;
+  await sibling.evaluate(() => parent.postMessage({ type: 'workbench-mini-error', error: 'SPOOF' }, parent.location.origin));
+  await page.waitForTimeout(150);
+  assert.equal(await page.getByText('SPOOF', { exact: true }).count(), 0);
+  assert.ok(!page.url().includes('/settings'));
+  await page.locator('#mini-spoof-test').evaluate(element => element.remove());
+  passed('parent and sibling messages cannot spoof the Mini frame');
 
-  const local = page.getByRole('button', { name: /^验收猫头鹰/ });
-  await local.click();
-  await waitFor(async () => await sprite().getAttribute('aria-label') === '抚摸 验收猫头鹰', 'custom sprite was not loaded');
-  const customImage = await sprite().evaluate((e: HTMLElement) => [...e.querySelectorAll('*')].some(node => getComputedStyle(node).backgroundImage.includes('data:image/webp;base64,')));
-  assert.ok(customImage, 'custom pet must use its manifest sprite');
-  assert.deepEqual(await decodedSprite(), [1536, 2288, 224, 243]);
-  await page.reload();
-  await waitFor(async () => await sprite().getAttribute('aria-label') === '抚摸 验收猫头鹰', 'custom selection did not survive refresh');
-  passed('original customAvatars service loads and preserves a local manifest pet');
+  // The fixture broadcasts the real experimental protocol shape. No production
+  // task, command, approval or external state is changed by this interaction.
+  fake.broadcast({ method: 'turn/started', params: { threadId, turn: thread.turns[0] } });
+  thread.status = { type: 'active', activeFlags: ['waitingOnApproval'] };
+  fake.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+  fake.broadcast({ id: 'mini-approval', method: 'item/commandExecution/requestApproval', params: {
+    kind: 'command', threadId, turnId: 'mini-turn', itemId: 'mini-command', startedAtMs: Date.now(),
+    environmentId: null, command: 'printf mini-fixture', cwd: root, commandActions: [], reason: 'Mini 验收等待', availableDecisions: ['accept', 'decline'] } });
+  const deny = frame.getByRole('button', { name: /^(拒绝|Deny)$/ });
+  await deny.waitFor();
+  await frame.getByRole('button', { name: /^(运行一次|Run once)$/ }).waitFor();
+  await writeFile(join(output, 'waiting-tree.txt'), await frame.locator('body').ariaSnapshot());
+  await page.screenshot({ path: join(output, 'waiting.png') });
+  await frame.getByRole('button', { name: new RegExp(title) }).first().click(); // Expand the official activity stack.
+  await deny.click();
+  const approval = await fake.waitFor((message: Record<string, unknown>) => message.id === 'mini-approval' && 'result' in message);
+  assert.deepEqual(approval.result, { decision: 'decline' });
+  thread.status = { type: 'active', activeFlags: [] };
+  fake.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+  await deny.waitFor({ state: 'detached' });
+  passed('official waiting card shows the requested command; Deny replies to the fixture approval');
 
-  await page.getByRole('button', { name: /^(自定义|Customize)$/i }).click();
-  await page.getByRole('button', { name: /^(重置|Reset)$/i }).click();
-  await page.keyboard.press('Escape');
-  await waitFor(async () => await sprite().evaluate((e: HTMLElement) => e.clientWidth) === 112, 'size reset failed');
-  const handle = overlay.getByRole('button', { name: '拖动宠物' });
-  const before = await overlay.boundingBox(), grip = await handle.boundingBox();
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(grip.x + grip.width / 2 + 80, grip.y + grip.height / 2 - 60, { steps: 8 });
-  await page.mouse.up();
-  await waitFor(async () => (await overlay.boundingBox()).x > before.x + 70, 'pointer drag did not move the pet');
-  const moved = await overlay.boundingBox();
-  await handle.focus();
-  await handle.press('ArrowUp');
-  await waitFor(async () => (await overlay.boundingBox()).y < moved.y - 5, 'keyboard position did not move the pet');
-  const positioned = await overlay.boundingBox();
-  await page.reload();
-  await overlay.waitFor();
-  const restored = await overlay.boundingBox();
-  assert.ok(Math.abs(restored.x - positioned.x) < 2 && Math.abs(restored.y - positioned.y) < 2);
-  passed('pointer drag and keyboard positioning persist after refresh');
+  // Use the original notification action to return to its task in the main app.
+  const notification = frame.getByRole('button', { name: new RegExp(title) }).first();
+  await notification.click();
+  await until(async () => fake!.calls('thread/resume').some(message => message.params.threadId === threadId), 'Official notification did not load its task in the main window');
+  await page.getByText('正在执行 Mini 验收', { exact: true }).waitFor();
+  passed('an official Mini notification opens its thread in the main window');
 
-  // Restart only this runner's host to verify disk persistence, with the daemon untouched.
+  await page.reload();
+  frame = await miniFrame();
+  await frame.locator('[data-codex-pet-id]').first().waitFor({ timeout: 60000 });
+  passed('the open Mini restores after refresh using its own official providers');
+  // A caught or uncaught entry failure must remove the frame and its daemon
+  // connection, and the shell must remain usable for retry and close.
+  await frame.evaluate(() => {
+    window.dispatchEvent(new ErrorEvent('error', { message: 'Mini fixture failure' }));
+    // Late layout/ready delivery must not cancel error cleanup in the parent.
+    parent.postMessage({ type: 'workbench-mini-ready' }, location.origin);
+  });
+  await page.getByRole('alert').filter({ hasText: 'Mini 页面运行失败' }).waitFor();
+  await until(async () => (await (await fetch(app!.url + '/api/status')).json()).clients === 1, 'Failed Mini left a host connection');
+  await page.getByRole('button', { name: '重试', exact: true }).click();
+  frame = await miniFrame();
+  await frame.locator('[data-codex-pet-id]').first().waitFor({ timeout: 60000 });
+  passed('a Mini error removes its frame/connection and Retry restores it');
+
+  // Run the exact persisted event against the main browser-host script alone:
+  // synthesizing pagehide on the official app would also dispose its providers.
+  const hostProbe = await browser.newPage();
+  await hostProbe.route('**/mini-host-probe', route => route.fulfill({ contentType: 'text/html',
+    body: '<!doctype html><script src="/native-host.js"></script>' }));
+  await hostProbe.goto(app.url + '/mini-host-probe');
+  await hostProbe.evaluate(() => {
+    (window as unknown as { hostStates: unknown[] }).hostStates = [];
+    addEventListener('message', event => {
+      if (event.source === window && event.data.type === 'codex-app-server-connection-changed')
+        (window as unknown as { hostStates: unknown[] }).hostStates.push(event.data.state);
+    });
+    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  assert.equal(await iframe.count(), 1);
   const port = Number(new URL(app.url).port);
   await app.close();
   app = undefined;
-  app = await createNativeWorkbench({ ...options, port });
-  await page.goto(app.url);
-  await overlay.waitFor();
-  await waitFor(async () => await sprite().getAttribute('aria-label') === '抚摸 验收猫头鹰', 'custom selection did not survive host restart');
-  const restarted = await overlay.boundingBox();
-  assert.ok(Math.abs(restarted.x - positioned.x) < 2 && Math.abs(restarted.y - positioned.y) < 2);
-  passed('open state, selection and position survive an isolated host restart');
-  const editor = page.locator('[contenteditable=true]').first();
-  await editor.waitFor();
-  await editor.fill('宠物验收草稿，不发送。');
-  await editor.focus();
-  const petBounds = await overlay.boundingBox(), editorBounds = await editor.boundingBox();
-  assert.ok(petBounds.x + petBounds.width <= editorBounds.x || petBounds.x >= editorBounds.x + editorBounds.width ||
-    petBounds.y + petBounds.height <= editorBounds.y || petBounds.y >= editorBounds.y + editorBounds.height, 'pet overlaps the chat input');
-  await sprite().click();
-  assert.ok(await editor.evaluate((e: HTMLElement) => e === document.activeElement || e.contains(document.activeElement)));
-  await page.keyboard.type('继续输入');
-  assert.ok((await editor.innerText()).includes('继续输入'));
-  await page.screenshot({ path: join(output, 'chat-focus.png') });
-  passed('the pet leaves the chat input unobstructed and mouse interaction preserves its draft and focus');
-
-  // The shipped configuration can hide this preference. Exercise its original
-  // host setting contract, then use a real outside click to verify Web behavior.
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const timeout = window.setTimeout(() => { window.removeEventListener('message', listener); reject(Error('visibility setting timed out')); }, 10000);
-    const listener = (event: MessageEvent) => {
-      if (event.source !== window || event.data.type !== 'workbench-pet-state' || event.data.state.visibility !== 'on-demand') return;
-      window.clearTimeout(timeout); window.removeEventListener('message', listener); resolve();
-    };
-    window.addEventListener('message', listener);
-    void (window as any).electronBridge.sendMessageFromView({ type: 'fetch', requestId: crypto.randomUUID(), url: 'vscode://codex/set-setting',
-      body: JSON.stringify({ key: 'pet-visibility', value: 'on-demand' }) }).catch(reject);
-  }));
-  await page.waitForTimeout(150);
-  await editor.click();
-  await overlay.waitFor({ state: 'detached' });
-  await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu)$/i }).click();
-  await page.getByRole('menuitem', { name: /^(显示虚拟宠物|显示 Mini|Show (pet|mini))(\s|$)/i }).click();
-  await overlay.waitFor();
-  passed('the original on-demand preference hides on outside click and can reopen from the menu');
+  app = await createNativeWorkbench({ port, dataDir: join(root, 'data'), workspace: root, codexHome: join(root, 'home'),
+    httpFetch: async () => new Response('Isolated Mini fixture: external telemetry disabled', { status: 503 }),
+    hostCatalog: { hosts: [], projects: [], assignments: {} }, socketPath: fake.socketPath });
+  await until(async () => hostProbe.evaluate(() => (window as unknown as { hostStates: unknown[] }).hostStates.includes('connected')), 'Main host did not reconnect after persisted pagehide');
+  await until(async () => Boolean(page!.frames().some(candidate => candidate.url().includes('/avatar-overlay'))), 'Mini did not restore after host reconnection');
+  frame = await miniFrame();
+  await frame.locator('[data-codex-pet-id]').first().waitFor({ timeout: 60000 });
+  await hostProbe.close();
+  await until(async () => (await (await fetch(app!.url + '/api/status')).json()).clients === 2, 'Main and Mini host connections did not recover');
+  passed('main browser-host survives persisted pagehide/pageshow; main and Mini reconnect after an isolated host restart');
 
   await page.setViewportSize({ width: 402, height: 844 });
-  const small = await overlay.boundingBox();
-  assert.ok(small.x >= 0 && small.x + small.width <= 402 && small.y >= 0 && small.y + small.height <= 844);
+  const bounds = await iframe.boundingBox();
+  assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 402 && bounds.y + bounds.height <= 844);
   await page.screenshot({ path: join(output, 'narrow.png') });
-  passed('the floating pet remains inside a 402px viewport');
-  await overlay.getByRole('button', { name: '关闭宠物' }).click();
-  await overlay.waitFor({ state: 'detached' });
+  // Close from the official pet context menu, not a replacement toy toolbar.
+  await frame.getByTestId('avatar-mascot-button').click({ button: 'right' });
+  console.log('MENU', await frame.locator('body').ariaSnapshot());
+  await frame.getByRole('menuitem', { name: /关闭|隐藏|Close|Hide/ }).last().click();
+  await iframe.waitFor({ state: 'detached' });
+  await until(async () => (await (await fetch(app!.url + '/api/status')).json()).clients === 1, 'Closed Mini left a host connection');
   await page.reload();
-  await page.locator('[contenteditable=true]').first().waitFor();
-  assert.equal(await overlay.count(), 0);
-  const saved = JSON.parse(await readFile(join(options.dataDir, 'native-state.json'), 'utf8'));
-  assert.equal(saved.globals['electron-avatar-overlay-open'], false);
-  assert.equal(saved.settings['pet-visibility'], 'on-demand');
-  passed('close remains closed after refresh and is saved to disk');
-  const status = await (await fetch(app.url + '/api/status')).json();
-  assert.ok(!status.unsupported.some((method: string) => /avatar|pet/i.test(method)), 'a pet host method is still unsupported');
+  await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu)$/i }).waitFor({ timeout: 60000 });
+  assert.equal(await iframe.count(), 0);
+  assert.equal(JSON.parse(await readFile(join(root, 'data/native-state.json'), 'utf8')).globals['electron-avatar-overlay-open'], false);
+  passed('official close persists after refresh and releases the iframe connection; the window fits a narrow viewport');
   assert.deepEqual(errors, []);
-  passed('no page errors or unsupported pet host requests');
 } catch (error) {
   failure = String(error);
-  if (page) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {});
+  console.log('FIXTURE_METHODS', [...new Set(fake?.messages.map(message => message.method))]);
+  console.log('BODY', await page?.locator('body').innerText().catch(() => 'unavailable'));
+  await page?.screenshot({ path: join(output, 'failure.png'), timeout: 5000 }).catch(() => {});
   throw error;
 } finally {
-  try { await writeFile(join(output, 'report.json'), JSON.stringify({ checks, errors, motion, failure }, null, 2)); }
-  finally {
-    try { if (browser) await browser.close(); }
-    finally {
-      try { if (app) await app.close(); }
-      finally { await rm(root, { recursive: true, force: true }); }
-    }
+  await writeFile(join(output, 'report.json'), JSON.stringify({ generatedAt: new Date().toISOString(),
+    entry: 'official avatar-overlay-open host message; isolated anonymous protocol fixture',
+    asset: rendererAssets.mini, checks, errors, failure }, null, 2));
+  try { await browser?.close(); } finally {
+    try { await app?.close(); } finally { await fake?.close(); await rm(root, { recursive: true, force: true }); }
   }
 }
