@@ -1,7 +1,7 @@
 ---
 type: Diagnostic Record
 title: Windows 河海校园网自动登录
-description: 小新 Windows 的 exe 与计划任务运行入口、2026-10-26 源码审查，以及本机旧会话恢复候选
+description: 小新校园网本机旧会话恢复已安装启用，PR 已合并，55 项测试与 SYSTEM 实机运行验证通过
 tags: [infrastructure, windows, hhu, network, automation]
 status: draft
 generated:
@@ -14,6 +14,12 @@ sources:
   - id: windows-readonly-review
     resource: command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review
     author: system:remote
+  - id: windows-candidate-validation
+    resource: command://ssh/XiaoXin/2026-10-26-hhu-autologin-candidate-validation
+    author: system:remote
+  - id: windows-recovery-pr
+    resource: https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/1
+    author: agent:jarvis
   - id: task-instances-policy
     resource: https://learn.microsoft.com/en-us/windows/win32/api/taskschd/ne-taskschd-task_instances_policy
     author: Microsoft
@@ -50,6 +56,18 @@ sources:
 
 旧会话恢复沿用 Linux 已准备的原则：正常认证后保存本机账号、实际 MAC 和 `userIndex`；明确收到终端超限时，先向校方接口核对三个身份字段，下线前再核对当前 SSID 与 MAC，仅注销对应单个会话。下线提交前保存冷却时间，响应丢失时暂停再次注销；身份无法确认时保留现场供自助服务处理。
 
-Windows 改进版正在原机独立工作树准备，现有安装 exe、任务与 `.env` 尚未替换。测试使用离线响应，不主动断网或注销真实校园网会话。
+2026-10-26，本人进一步要求更新 Git 仓库，并在查看测试与回退方案后明确选择合并并安装。[PR #1](https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/1) 已以普通 merge 合入 `main`，合并提交为 `fa58e444ed5f1387dfcc60e10c169666bf8211a0`。实现提交为 `6f193b58dd8602d4d02e0264f6136e2eb828efca`；补齐升级、回退命令出错即停止后的来源分支头为 `6ce316bc4c07f0f90f4ae7330574a197ddb4d6d5`，基线为 `293b24c955e99085aef7b414d385f15ee44a224a`。
+
+开发工作树为 `D:\Projects\Python\worktrees\HHU_CampusNetwork_AutoLogin\hhu-own-session-recovery`，来源分支为 `user/tangshaokun/hhu-own-session-recovery`。原项目的 `main` 已快进到上述合并提交，工作区干净。已验证的 11,717,504 字节 exe 安装于 `C:\Program Files\HohaiAutoLogin\HohaiAutoLogin.exe`，与候选构建逐字节一致；构建产物、`.env`、状态与日志均未进入 Git。验证日志归档后，开发工作树已回收，来源分支与提交保留。
+
+55 项离线测试通过，生产模块覆盖率为 93.24%；ruff 检查、格式检查、隔离 PyInstaller 构建通过。真实门户返回 `/eportal/./success.jsp`，现已按标准路径归一后匹配，保留主机、协议和端口约束；源码和候选 exe 的真实只读 `--check` 均返回 0、确认在线。
+
+打包解包检查确认配置模块来自候选工作树，未包含旧凭据常量或 `.env`。任务预览、Task Scheduler COM XML 内存往返以及实际注册定义核验通过：三个触发器、每分钟一次、`IgnoreNew`、三分钟执行上限、SYSTEM/Highest。六份构建、测试与只读验证日志归档于 `C:\Program Files\HohaiAutoLogin\backup-recovery-20261026-203954\validation\`。测试使用模拟响应，没有主动断网或提交真实登录、下线请求。
+
+新版已安装并启用，原 `.env` 保留。安装版只读检查返回 0；SYSTEM 任务实际运行结果为 0，20:41:59 的后续定时执行同样成功，下一次执行时间为 20:42:58。SYSTEM 专属状态文件已保存非空账号、会话标识及有效 MAC；使用 SYSTEM 账户验证目录关闭继承、目录和文件均仅授权 SYSTEM，并且只输出验证布尔值。临时验证任务已注销，没有保存或展示会话内容。
+
+首次安装校验使用管理员账户读取 SYSTEM 专属状态，访问被拒后自动恢复了旧 exe 与任务定义；随后改用 SYSTEM 验证并完成安装。当前回退备份为 `C:\Program Files\HohaiAutoLogin\backup-recovery-20261026-203954\`，含旧 exe 与 `task.xml`，目录仅授权 SYSTEM 与管理员。按仓库 README 的回退步骤使用该目录即可恢复原安装，不覆盖 `.env`。真实终端超限后的本机旧会话回收待自然故障验收。
+
+主工作区原有的三份忽略文件 `AGENTS.md`、`HohaiAutoLogin.spec`、`uv.lock` 在快进前已移入 `C:\Program Files\HohaiAutoLogin\backup-recovery-20261026-203610\source-before-upgrade\` 保留，再接收仓库的新版本。原 `.venv` 未修改。原非空凭据默认值已从新源码移除，Git 历史仍保留旧值；已提醒本人更换校园网密码。
 
 原项目 `.venv` 指向已不存在的 `C:\miniconda3\python.exe`。已核实 `uv 0.9.7` 及其管理的 Python 3.11.14 可以运行；候选在独立工作树准备环境，保留原 `.venv`。
