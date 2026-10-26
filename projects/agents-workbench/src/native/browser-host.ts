@@ -59,6 +59,9 @@ function connect() {
 connect();
 async function send(message: HostMessage) {
   if (message.type === 'log-message') return;
+  // The Web host does not consume desktop shared objects or runtime config
+  // notifications. Avoid serializing the multi-megabyte Statsig snapshot.
+  if (message.type === 'shared-object-set' || message.type === 'codex-runtimes-config-changed') return;
   if (message.type === 'persisted-atom-sync-request') {
     const saved = record(JSON.parse(localStorage.getItem('native-atoms') || '{}'));
     publish({ type: 'persisted-atom-sync', state: { 'electron:onboarding-projectless-completed': true, ...saved }, canWritePrimaryWindowTabPersistence: true });
