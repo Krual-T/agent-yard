@@ -8,6 +8,10 @@ generated:
   by: process:codex
   at: 2026-10-24T10:55:26+08:00
 sources:
+  - resource: git://datgs-backend/f6b5799df994480fa5f6793ea222b3d8b794ce11/tests/system/test_shutdown_all_script.py
+    title: 2026-09-18 加入已知辅助进程归属用例，包含当前被拦的 spawn_main 参数
+  - resource: git://datgs-backend/9b99620ff4ae873df941331a52e52d1155aa2ae5/scripts/test_governance/quality_gate.py
+    title: 本次改动前默认 commit 与 push 不含 system 组，ci 包含 system 组
   - resource: command://ssh/fayu-dev-tsk/2026-10-28-alihips-execve-block
     author: agent:jarvis
     title: 主控按本人授权排查，核对 AliHips data.3 三次 Bash 拦截及系统调用中的精确 PID
@@ -73,11 +77,13 @@ sources:
 | 关停与受污染 API 的修后组合 | 13 passed、1 failed，54.88 秒；保留 3 秒、不误杀和业务断言，无 Popen 警告 |
 | 附件容量配置修正 | 默认 200 MiB、显式 150 MiB 覆盖两项通过，1.86 秒；依据既有提交 b0a675bc，未改变生产默认 |
 
-当前唯一未过目标为关停测试中的 `multiprocessing.spawn` 辅助进程参数。只跟踪该参数的运行仍失败：`setsid()` 成功，`execve("/usr/bin/bash", ...)` 返回 `EPERM`。采证时间为开发机北京时间 2026-10-28 02:41–02:43，PID 649184。证据在该工作树 `.test-impact/shutdown-spawn-helper-syscalls.log` 第 34、42 行及 `shutdown-spawn-helper-traced-pytest.log`；完整门禁日志为 `.test-impact/commit-gate-4.log`。
+当前唯一未过目标为 `tests/system/test_shutdown_all_script.py::test_force_shutdown_attributes_only_known_helpers_to_owned_listener` 的 `multiprocessing.spawn` 辅助进程参数。只跟踪该参数的运行仍失败：`setsid()` 成功，`execve("/usr/bin/bash", ...)` 返回 `EPERM`。采证时间为开发机北京时间 2026-10-28 02:41–02:43，PID 649184。证据在该工作树 `.test-impact/shutdown-spawn-helper-syscalls.log` 第 34、42 行及 `shutdown-spawn-helper-traced-pytest.log`；完整门禁日志为 `.test-impact/commit-gate-4.log`。
 
 本人随后授权主控排查受限日志。**拒绝来源已确认是阿里云 AliHips 的进程拦截。** 开发机 `/usr/local/aegis/globalcfg/AliHips/log/data.3` 第 5232 行记录：`2026-10-28 02:42:28`、`path:/usr/bin/bash`、`pid 649184`、`ppid 647898`、`ope execute`、`action block`；完整命令包含同一工作树的 Python、Gunicorn 命令行名称及 `spawn_main() --multiprocessing-fork` 辅助进程名称，与上述 syscall 证据吻合。同文件第 5099 行（02:03:43，PID 555480）和第 5173 行（02:38:24，PID 640085）记录此前两次同场景拦截。
 
 这条测试用真实进程组验证关停脚本只清理项目自有服务及已知 multiprocessing 辅助进程，并保留无关进程；它通过 `exec -a` 设置测试进程的命令行名称。拦截发生在创建 listener 的 Bash 启动阶段，尚未执行 `shutdown_all.sh`。日志没有给出命中规则编号或具体条件，不能据此认定是某个参数单独触发。系统审计/内核日志确实受权限限制，但最终的 `data.3` 普通 tsk 账号可读；此前遗漏了 AliHips 的 `log/data.N` 文件。测试继续使用普通账号，排查授权没有转化为 root 测试要求。
+
+本人进一步追问具体用例及为何此前未暴露。Git 历史确认上述用例与 spawn 参数于 2026-09-18 的 `f6b5799d` 加入，10 月 22 日 `ee24caa5` 随目录重构将 Gunicorn 入口名从 `server.asgi:app` 改为 `app.asgi:app`。本轮之前的默认 commit 只运行治理与 fast，push 再加 API 和 integration-core，均不包含 `tests/system`；只有显式定向执行或完整 ci 等入口会跑到该用例。本次按实际影响扩大选测，gate-4 执行了该文件并首次在本轮记录到拦截；首个 EPERM 出现在添加 PYTHONHOME 修正之前。现存 AliHips 日志中匹配该 spawn 命令的三次拦截均发生在 10 月 28 日；更早的成功执行及安全规则生效时间尚无本轮证据。
 
 下一步按该主机、时间、PID 与命令核对安全中心“精准防御”告警中的具体规则，再确定限定该开发机及测试命令的处理方案；阿里云提供[自定义命令行放行入口](https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense)。本轮没有改主机策略或测试代码，没有重跑 pytest。四项目标仍待恢复真实门禁、提交及独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
