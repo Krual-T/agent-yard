@@ -19,7 +19,7 @@
 * [Fayu 开发机 Codex CLI 慢启动诊断](fayu-codex-cli-startup.md) - 恢复 fayu-dev-tsk 上 Codex CLI 首次启动卡在 model loading 的根因、复测结果和待批准维护动作
 * [法雨团队采用 OKR 的成本收益判断](fayu-okr-assessment.md) - 本人关注 OKR 的维护责任、当前团队管理成本与尚待判断的收益
 * [Fayu PaddleOCR 公网鉴权与 API Key 管理](fayu-paddle-ocr-api-key.md) - 恢复 Fayu PaddleOCR 鉴权网关的已部署状态、管理入口、凭据位置和运维边界
-* [Fayu 周报草稿：2026-10-19 至 10-23](fayu-weekly-2026-10-19.md) - 沿用既有公司周报格式，按四个项目与业务分组整理30项工作及10月26日至30日计划草稿
+* [Fayu 周报草稿：2026-10-19 至 10-23](fayu-weekly-2026-10-19.md) - 沿用既有公司周报格式，按事项附PR，整理35项工作、2项周末补充、56条PR核对清单及下周计划
 * [Fayu 工作计划](fayu-work-plans.md) - 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
