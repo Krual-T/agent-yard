@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发同步计划
-description: 2026-10-27 组织四个 Codex 专题对话，补齐 Codex 工具与调用契约调研，明确配置分离及异步消息、中间件、工具扩展边界
+description: 2026-10-27 转向新页面模块与 API 盘点；首批接入三个只读跨对话工具，迁入 DARPA 无 OSS 交付与异步方案，架构讨论暂缓
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -9,139 +9,149 @@ generated:
 sources:
   - resource: conversation://codex/01a17873-0f4c-7972-a740-f805e902871a
     author: human:tang-shaokun
-    title: 2026-10-26 说明开发方向，10-27 明确调研与开工安排，并补充现状梳理和共享 Sandbox 核查
-  - resource: frontend-architecture-and-variants.md
-    title: DATGS 现有架构、DARPA 复用范围与 AI4SS 新应用方向
+    title: 2026-10-26 开发方向及 10-27 调研、10-28 开工安排
   - resource: conversation://codex/01a17b42-b401-7250-91d5-d4c46cc775ec
     author: human:tang-shaokun
-    title: 2026-10-27 要求多个 Codex 对话统一调度，明确模型、权限、指令风格、前端配置及异步扩展边界，并纠正跨对话工具调研范围
+    title: 2026-10-27 调度要求、配置和异步边界；随后明确新页面、中文目录、无 OSS 交付、首批三个只读工具及暂缓架构讨论
   - resource: conversation://codex/01a17b47-d51c-70e2-b6f0-ef0daaf86e16
-    title: 2026-10-27 AI4SS 现状、共享 Sandbox 与运行证据核查
+    title: AI4SS 现状、共享 Sandbox 与新页面 API 盘点
   - resource: conversation://codex/01a17b49-1365-78d3-9383-759e251a1c35
-    title: 2026-10-27 DARPA 增量、迁移依赖及验收场景
+    title: DARPA 增量、无 OSS 交付与异步模型核查
   - resource: conversation://codex/01a17b49-3156-71c0-806e-452460e5b35b
-    title: 2026-10-27 Codex 跨对话、子智能体及完整工具契约调研
+    title: Codex 工具全景及首批三个工具的调用契约
+  - resource: conversation://codex/01a17b49-fed4-7d30-8cb6-70f1285845fa
+    title: 架构基线与配置准备；按最新要求暂缓架构讨论
+  - resource: frontend-architecture-and-variants.md
+    title: DATGS 前端架构与历史复用建议
   - resource: ../../research/codex/2026-10-27-cross-conversation-tools/调研报告.md
     title: Codex 跨对话与子智能体工具全景及调用契约
-  - resource: conversation://codex/01a17b49-fed4-7d30-8cb6-70f1285845fa
-    title: 2026-10-27 配置迁移、App Router、公共运行层与开发单元准备
+  - resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=10918
+    title: 陈泽 2026-08-23 的三个目录中文名称及按语言使用实际目录的意见
+  - resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_91923e00833d3a2f3a0f57605898e6ed&position=1373
+    title: 杨泊宁 2026-10-22 红白色 AI4SS 页面参考
+  - resource: https://lawftech.feishu.cn/docx/QswJdzZxdoGiwyxd3OYcCjbPnJb
+    title: AI4SS 任务交互与字段设计；2026-10-27 读取 revision 1745
 ---
 
 # AI4SS 开发同步计划
 
-接下来我会同时负责 AI4SS 的前端和后端开发，以 AI4SS 为 DATGS 的新应用入口，迁入 DARPA 近期积累的功能和 UI 处理逻辑，并新增跨对话能力。**今天（10 月 27 日）了解现状、核查共享 Sandbox，并完成跨对话调研与迁移梳理；明天（10 月 28 日）开始开发。**
+汤少坤计划同时承担 AI4SS 前后端开发：10 月 27 日调研和准备，原定 10 月 28 日开始开发。2026-10-27 听取四个工作对话汇报后，进一步明确以下范围。当前产品代码尚未修改，后续实施以已确认功能和接口为依据。
 
-本轮围绕三项工作推进：
+## 当前范围与讨论顺序
 
-1. **迁移 DARPA 的功能与配套交互。** 优先梳理异步子智能体、文件传输与读取性能、历史对话分页；同时盘点运行中补充消息、暂停续接、工具详情、引用与文件预览等能力，按前后端依赖确定迁移批次。
-2. **以 AI4SS 为入口整理应用与底层结构。** 计划采用 App Router 组织新页面和布局，明确界面、会话状态与后端运行能力的职责。针对现有底层耦合较重的问题，评估是否需要第二套底层，以及新旧能力如何并行和逐步复用。
-3. **新增跨对话能力。** 先全面调研 Codex 相关工具，覆盖独立对话、子智能体及相关生命周期和管理操作；逐个掌握完整参数、返回结果、状态、事件和调用边界，再据此确定 AI4SS 的功能范围。
-
-**今天（10 月 27 日）计划完成以下梳理：**
-
-| 工作 | 计划产出 |
+| 事项 | 本人已明确的要求 |
 | --- | --- |
-| AI4SS 现状梳理 | 对齐当前前后端版本与运行入口，了解已有页面、接口和主要业务流程，整理可复用能力与遗留问题 |
-| 共享 Sandbox 核查 | 确认实现与部署状态、实际共享范围、文件复用方式及权限隔离，列出可直接使用的能力与待补齐项 |
-| 跨对话调研 | Codex 相关工具全景、逐工具参数与返回契约、状态和事件、实际样例与证据缺口；工具调研完成后再确定 AI4SS 范围 |
-| DARPA 增量盘点 | 补齐此前评估之后的改动，列出迁移内容、DATGS 已有能力和前后端依赖 |
-| 架构与开发拆分 | 明确 AI4SS 接入方式、App Router 的依赖影响、底层复用范围，以及首批开发内容和验收方式 |
+| 新页面 | 建设全新 AI4SS 页面。先定义页面需要的模块和 API，盘点现有接口与开发缺口；旧前端用法、旧页面和旧链接适配退出当前任务 |
+| 页面参考 | 查群里期望的大致样式，保留原始资料；具体样式稍后讨论 |
+| 文件目录 | uploads、workspace、outputs 改成具体中文描述，先查群里是否已有名称 |
+| DARPA 迁移 | 加入交付工具逻辑同步；DATGS 已有该工具，交付主要无需 OSS |
+| 跨对话 | 首批接入 list_projects、list_threads、read_thread；其他工具统一标为待接入，首批工具的具体参数后续确定 |
+| 异步子智能体 | 采用 DARPA 已设计的方案；在 DATGS 新增 message box、消息中间件与配套工具，兼容现有同步行为 |
+| 子智能体与对话 | 本人直觉两者可以统一，并考虑用参数表达可见性；统一方式、可见性及控制语义仍需讨论确认 |
+| 应用架构 | 新 AI4SS 怎样落地、哪些复用和新增暂缓讨论；配置、框架、公共控制器尚未进入实现 |
 
-**共享 Sandbox 的源码基础已确认，实际执行链留待个人开发环境验收。** 研究任务按项目共享文件空间，子智能体继承项目配置；各对话的历史和 checkpoint 独立，跨项目文件访问受授权限制。代码支持容器复用、跨进程恢复和释放容器后保留文件。本轮没有在个人实例执行真实模型任务，部署版本与数据库 revision 也尚未完整对齐，详见下方调研结论。
+此前提出的跨对话“串行接力首版”保留为历史候选，发送、等待、接力及成果采纳均不在本次确定的三个首批工具范围内。异步子智能体迁移按自己的任务范围推进，与同级跨对话工具的接入优先级分别管理。
 
-**明天（10 月 28 日）开始前后端开发。** 按今天确认的范围启动首批实现，先打通 AI4SS 新入口与会话执行、消息展示、历史回看的联调链路，再逐批接入迁移能力和跨对话功能。首批范围及后续排期根据今天的调研结果同步。
+## 新页面资料与目录中文名
 
-开发中将 AI4SS 业务流程与公共能力分开维护，新能力先在 AI4SS 验证，再逐步供其他 DATGS 应用复用。涉及共享模块的改动同步检查现有客户的使用行为，每批通过可演示的功能和对应验证结果同步进展。
+2026-10-27 重新读取 UI 群 10 月 21 日以来的消息并查看三张原图。10 月 22 日的 AI4SS 参考仍为红白色：研究线索首页、项目任务页、知识网络首页；10 月 26 日后续图片对应南网 Logo 调整。
 
-## 已确定的前端配置（2026-10-27）
-
-汤少坤明确决定：将现有 `src/custom-config/aiforss.ts` 更名为 `ai4ss-mock.ts`，保留原有配置；从零新建 `src/custom-config/ai4ss.ts`，承接新的 AI4SS 应用配置。已将这个决定交给架构对话，核对客户注册键、构建命令、路由和其他引用的关联修改。当前阶段记录决定并完善开发方案，产品代码尚未实施此变更。
-
-文件名、构建客户号与账号平台分别处理。当前实施建议是保留旧注册键 `aiforss`，指向 `ai4ss-mock.ts`；新应用配置完整后注册 `ai4ss`。旧配置的端口、publicPath、部署目录与主题保持原有含义。后端现有账号平台为 `aiforss`，新入口先验证既有账号兼容；是否新增平台另行决定。以上关联处理为调度建议，用户当前确定的范围是两个配置文件的安排。
-
-新配置注册后会参加所有客户的配置解析，须提供有效的构建字段；不能把空配置注册进现有构建链。客户 parity 检查需明确接受新增项，并继续检查已有客户。
-
-## 已确定的异步扩展边界（2026-10-27）
-
-汤少坤明确要求：异步子智能体采用新的消息机制与 message box，新增相应消息中间件；异步需要的工具同样新增，保持现有功能不受影响。
-
-据此，异步消息接收、投递与配套工具在异步链路中单独装配，现有同步执行、消息处理、中间件与工具的行为保持兼容。共享接口的必要扩展应沿用既有架构，并验证现有调用方；不能通过替换现有工具语义或全局切换消息处理来交付异步能力。具体工具、参数、返回及状态设计在完整 Codex 工具调研后确定。
-
-架构对话已按本页记录的后端快照核对接入位置，形成以下开发依据；本轮未修改产品代码或执行测试。
-
-| 接入位置或现有机制 | 异步扩展的实施约束 |
+| 资料 | 具体内容与用途 |
 | --- | --- |
-| DATGS `sessions/bootstrap.py:59` 的 `runtime_factory`；主图与同步子图分别装配中间件 | 从运行装配入口接入异步执行路径，保留写作、审验现有业务中间件及其顺序；当前编排器拒绝子角色作为顶层助手，独立子任务须明确处理该入口 |
-| DATGS `spawn_agent_tool.py:1113` 等待子图结束；`subagent_limit.py:24` 在工具调用期间持有 semaphore | 保持同步工具的等待与返回行为；异步任务的数量限制覆盖完整运行周期，运行额度在异步任务收尾时释放 |
-| DATGS 通过 bootstrap、`ToolManager.register` 和助手白名单暴露工具；调查研究助手复用 AI4SS 的 `GENERAL_TOOL_ALLOWLIST` | 使用新工具名，避免覆盖全局注册项；在明确启用异步能力的助手处组合工具，兼顾复用清单的调查研究及其派生助手 |
-| DATGS 当前快照未发现独立 message box；DARPA 已有 `AgentMailboxMiddleware`、消息控制接口与持久化消息仓库 | 参考已有领取、进入 checkpoint、确认消费流程，在新异步路径装配；DARPA 当前授权限于同一会话树，跨对话授权范围另据调研确定 |
+| [研究线索首页](https://applink.feishu.cn/client/chat/open?openChatId=oc_91923e00833d3a2f3a0f57605898e6ed&position=1373) | 左侧资料树，中间热点、待办、推荐选题与领域动态，右侧最新项目和撰写成果，底部任务入口及输入框 |
+| [项目任务页](https://applink.feishu.cn/client/chat/open?openChatId=oc_91923e00833d3a2f3a0f57605898e6ed&position=1375) | 顶部任务/撰写切换，右侧任务分组与知识素材，中间交互区及底部输入框 |
+| [知识网络首页](https://applink.feishu.cn/client/chat/open?openChatId=oc_91923e00833d3a2f3a0f57605898e6ed&position=1377) | 项目、文件、数据、政策、人物/机构、概念的统计与关系图，选中对象详情 |
+| [任务交互与字段设计](https://lawftech.feishu.cn/docx/QswJdzZxdoGiwyxd3OYcCjbPnJb) | 研究决策型、执行型、成果型三类交互；候选判断、结构化检索、批量处理、文稿编辑与审验问题清单。用于逐项映射 API，文档中的字段不自动代表后端已有实现 |
 
-对应回归覆盖现有同步委派的完成、异常与取消，写作/审验业务中间件，未启用异步助手的工具集合，以及历史、重连和旧工具展示。异步链路另验证重复投递、领取后中断、checkpoint 后确认与恢复、真实发送者、暂停/等待输入保护、取消竞态、授权和运行额度。具体用例随最终接口和受影响消费者确定。
+群消息说明三张图曾用于 PPT 介绍思路，任务页业务内容当时仍在补充。样式和各模块本期取舍待后续讨论。更早的资料关系见[接手调研](../../research/ai4ss/2026-10-22-handover/调研报告.md)。
 
-## 跨对话调研的修正范围（2026-10-27）
+已找到[2026-08-23 群内原文](https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=10918)：
 
-汤少坤指出，跨对话调研需要全面掌握 Codex 有哪些工具、工具参数是什么、返回结果是什么。此前报告过早收敛为 AI4SS 串行接力首版建议，工具契约的完整性不足；已让原调研对话补充。
-
-交付需覆盖当前 Codex App 工具、子智能体工具及对应 App Server 操作，逐项列明准确名称与所属层、用途、参数类型/必填/默认值/枚举/限制、成功与错误返回、状态和事件、分页与截断、等待与取消，以及授权和副作用。实际返回、协议声明、示意样例分别标明；文档存在但当前未暴露的能力单列。先形成完整工具地图，再决定 AI4SS 取舍。
-
-补充调研已完成并集成本地 `main`，见[完整工具与调用契约报告](../../research/codex/2026-10-27-cross-conversation-tools/调研报告.md)。报告覆盖 25 项 App 工具、6 项子智能体工具、运行中 daemon 0.163.0 的 72 项相关协议操作，并单列 CLI 0.164.0 新增的两项操作及类型差异；各项参数、返回类型、状态和事件均按来源整理。实际创建、发送、等待、历史读取与只读错误样本分别标注，未公开的业务返回、未采样状态和其他证据缺口单列。AI4SS 的具体协作范围继续基于这份工具地图确定。
-
-## Codex 执行安排（2026-10-27）
-
-汤少坤要求将本计划分成多个 Codex 对话，并由 Jarvis 负责调度。已创建四个可见的专题对话，当前对话承担总调度；以下分工与推进顺序由 Jarvis 根据依赖安排。
-
-本批四个工作对话统一使用 GPT-6.1 Sol、Max 和 Full Access。发送任务时采用用户口吻，直接说明工作、必要上下文、范围与交付，省去调度者或执行者的身份介绍；研究与汇报的篇幅按任务需要确定。
-
-| 对话 | 负责范围 | 本轮交付 |
+| 当前技术名 | 群内已有中文名称 | 当前源码用途 |
 | --- | --- | --- |
-| [总调度](conversation://codex/01a17b42-b401-7250-91d5-d4c46cc775ec) | 分配任务、补充材料、核对证据、处理依赖，统一安排开发与验收 | 当前计划、汇总报告、开发顺序及需要本人判断的事项 |
-| [现状与共享 Sandbox](conversation://codex/01a17b47-d51c-70e2-b6f0-ef0daaf86e16) | AI4SS 页面与 API、版本和运行入口；项目、对话及子智能体的文件与执行环境共享 | 当前能力地图、共享与隔离边界、实现和部署证据、待补齐项 |
-| [DARPA 迁移盘点](conversation://codex/01a17b49-1365-78d3-9383-759e251a1c35) | 异步子智能体、文件性能、历史分页及相关运行与展示增量 | 来源提交、DATGS 已有能力、迁移增量、前后端依赖及验收场景 |
-| [Codex 跨对话调研](conversation://codex/01a17b49-3156-71c0-806e-452460e5b35b) | Codex 独立对话、子智能体及相关生命周期和管理工具 | 完整工具矩阵、逐工具全部参数与返回契约、状态/事件/调用限制、实际样例与证据缺口；完成后再建议 AI4SS 范围 |
-| [AI4SS 架构准备](conversation://codex/01a17b49-fed4-7d30-8cb6-70f1285845fa) | App Router 接入、业务与公共能力职责、现有模块复用及第二套底层的必要性 | 先核查架构基线；收到前三项结论后形成开发边界、文件责任与实施批次 |
+| uploads | 上传文件 | 用户上传的原始材料 |
+| workspace | 工作区 | 智能体执行过程中使用和产生的工作文件 |
+| outputs | 成果 | 供用户读取和后续任务复用的交付文件 |
 
-代码调查在 Fayu 开发机进行：DATGS 工作区 `/home/tsk/projects/datgs` 下前后端分别为独立 Git 仓库；DARPA 位于 `/home/tsk/projects/darpa_fullstack`，后端 `darpa_backend` 也是独立仓库。Codex 资料调查和总调度在 DT-Home 的 LifeKernel 进行。专题对话的完整过程与交付保存在各自聊天记录，总调度维护本页和必要的汇总记录。
+同条消息中，陈泽提出按中英文版本使用对应实际目录，指出当时映射方式有问题。这是历史团队意见；本轮本人明确的是改用具体中文描述，物理目录、挂载路径和旧文件兼容的实施范围仍需据此核对，尚未执行改名。
 
-今天前三项调查并行，架构对话同时核查现有结构；架构结论依赖调查结果后再收口。所有专题的当前授权为只读核查与方案准备。各项事实须注明源码版本，并分别陈述实现、已有测试与实际运行证据。
+本轮源码核查发现文件树已有这三个中文展示名称，公开 raw_path 仍使用英文协议目录。后续需要把页面展示、Agent 看到的路径和实际存储目录的改动范围说明清楚。
 
-明天依据已经确认的范围继续使用这些对话承担对应实现：架构对话负责新入口与公共边界，现状对话负责经核实需要补齐的项目与文件能力，迁移对话负责 DARPA 增量，跨对话对话负责协作能力。总调度先明确文件责任与接口依赖；独立部分可并行，共享会话模型、协议及同一文件的修改按依赖串行。进入开发时，在已确认最终分支的最新基线上建立各自主题工作树，按仓库规则验证并交付。
+## 新页面 API 与真实能力
 
-本轮准备完成的条件：能说清已有能力、真实缺口及首批研究流程；首批任务有具体交付、前后端依赖和验收方式；关键架构选择附有源码依据。需要用户判断的产品取舍由总调度集中提出，日常定位、材料传递和进度追踪由总调度继续处理。
+当前从新页面需求出发，按研究领域、项目、任务/会话、资源、运行与历史、文件、成果整理后端。清单需要给出 method/path、关键参数与返回、授权、分页和事件，并区分已有接口、已有基础需扩展、尚需开发。结构化任务交互、Todo、知识网络和编辑器能力逐项核查，不以助手能回答自然语言替代页面状态接口。
 
-## 调研结论与开工约束（2026-10-27）
+详细盘点见[新页面模块与 API 清单](ai4ss-page-api-inventory.md)。源码存在与个人运行环境验收分别记录。
 
-本轮 DATGS 采样基线为前端 `origin/develop@a48ac77e21aa3d2aeb9e7d394f443ec15f6c063e`、后端 `origin/develop@17ecc5e66716cd468dabeeea8f411d7410626dd5`；DARPA 前端为 `origin/main@ddc38db5adb785e8b4d42171e45855124cad599c`、后端为 `origin/main@2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6`。开工时重新刷新远端，以届时基线建立工作树。
+共享 Sandbox 的实现已确认：研究任务和子智能体按 research_project_id 共享文件及可复用容器；checkpoint 按 thread_id 独立。跨进程通过 Redis 协调，释放容器后保留宿主文件。研究领域按 domain_id 串行顶层运行，暂停、等待输入及正常结束释放租约，续接时重新申请。异步迁移需要对齐这些现有业务约束。
 
-| 结论 | 对开发的影响 |
+后续可用一条实际流程验收：创建研究领域和项目 → 任务 A 上传 CSV、分析并落盘 → 同项目任务 B 读取成果继续撰写 → 刷新恢复历史及文件 → 验证跨项目和无关用户访问被拒绝。记录来源提交、构建和数据库 revision。
+
+## DARPA 迁移与异步约束
+
+此前已盘点历史按需加载、文件条件请求与 PDF Range、工具详情、引用原文件、工具异常反馈、上下文容量与整理展示、运行中消息和停止续接。新增交付工具迁移要求：同步 DARPA 的文件交付逻辑，使 DATGS 交付流程无需依赖 OSS。具体工具、文件身份、交付记录、预览与下载消费者由迁移对话核对；该决定不扩大为整个 DATGS 移除 OSS。
+
+迁移对话已在固定源码版本确认：
+
+| 对象 | 当前行为与迁移点 |
 | --- | --- |
-| 前端旧项目页面使用 `/projects`、`/project-assistants` 及旧助手标识；后端已采用研究领域、研究项目、任务合同，任务本身就是会话 | 首批补齐新研究客户端、类型和创建流程，明确旧入口使用者及旧链接行为；需要按实体语义适配 |
-| 共享 Sandbox、文件授权、独立会话 checkpoint 已有实现与相关测试定义 | 先接通现有能力并完成真实执行验收，再依据实际缺口补充功能 |
-| `ResearchDomainRunGuard` 按 `domain_id` 串行顶层运行；正常结束、暂停、等待输入会收尾释放租约，续接时重新申请 | 跨对话首版建议请求排队后结束当前轮次，再由目标对话接力；异步子任务与跨对话消息统一考虑 Run 生命周期 |
-| 后端历史已有 `cursor / has_more`，前端仍调用遍历所有页的 helper | 历史分页可先做前端增量，处理实时事件归并、滚动位置与 revision |
-| 文件条件请求和按需读取、工具详情、上下文容量与整理展示各有可复用基础及明确增量 | 按能力分别迁入，文件失效、公开结果授权、状态持久化与刷新恢复各自验收 |
-| DATGS 使用 Next 13.2.4 / React 18.2；DARPA 使用 Next 16.0.8 / React 19.2.1，样式与依赖也有差异 | App Router 接入先做目标版本构建实验，给出与现有客户共存的证据；复用公共 Sessions、鉴权和 Sandbox，第二套运行底层仍待必要性评估 |
+| DATGS publish_artifact(paths, display_name="", artifact_type="") | 从 workspace 或 outputs 发布，源文件保留原位置。成功计数和 registry_data 生成依赖 URL，artifact.url 要求非空；关闭 OSS 后可能 success=True 而 success_count=0、failed_count=1，需要同时调整成功条件、文件身份与记录 |
+| DARPA 文件交付 | 公开引用带 content.type=file、file_id，outputs 文件带 delivery=True；工具摘要生成 files_preview，前端显示交付卡片 |
+| DATGS 已有消费者 | SandboxExportToolCard、chatStreamArtifacts、conversationHydration 会跳过无 URL 结果，需支持本地文件身份、预览、下载和历史恢复；这属于交付链兼容范围 |
+| DATGS finalize_academic_deliverable | 复制文件到 outputs 并写 manifest，返回 output_path/file_path/manifest_path，已有本地 Workspace 下载可复用。迁移保留现有学术交付和 publish_artifact 可发布 workspace 文件的语义 |
 
-原报告提出的跨对话串行接力候选为“同项目查找 → 范围引用 → 带来源补充请求 → 排队接力 → 结果回链 → 用户点击带结果继续”。该候选保留作后续比较，功能范围等待完整 Codex 工具调研后确定。已核实的现有状态约束仍成立：`create_turn()` 会放弃暂停或等待输入的旧 Turn，消息投递需保护目标原有待续状态。
+源码依据：DATGS backend 的 harness/tools/registrants/publish_artifact.py:300、378，sessions/models/artifact_model.py:21，applications/chat/tools/academic_deliverable.py:140；DARPA backend 的 sessions/workspace/service.py:145、harness/presentation/tool_details.py:305。路径均位于 app/modules/agent/，前端消费者及完整定位见迁移对话。
 
-只读运行采样观察到一组前端仍请求旧接口、配对后端已有新研究接口；该实例属于其他开发者，本轮未修改或继续读取其私有部署。个人预览当时未运行，尚未取得可复验的个人前后端构建与数据库版本组合。
+异步采用 DARPA 已有执行、消息仓库和中间件设计。保持以下已确认边界：
 
-仓库 Alembic head 为 `20261019_0001`；其中研究重构迁移包含旧实验数据删除。进入数据库升级前单独核对目标 revision、数据与备份，本轮未执行迁移。源码实现、测试定义、真实模型执行分别记录结果。
+- DATGS 新增异步 message box、中间件与工具；现有同步工具的名称、参数、等待及返回行为保持兼容。
+- 沿现有运行装配入口接入，保留写作、审验业务中间件及其顺序。
+- 新工具按明确启用的助手装配。调查研究助手复用 AI4SS 公共白名单，需要核对关联消费者。
+- 运行额度覆盖异步任务完整生命周期，消息进入 checkpoint 后的确认与恢复沿用 DARPA 设计核对。
+- 子智能体和普通对话的统一模型尚未确认。会话存储、父子关系、列表展示、直接输入资格、权限和取消传播分别查明。
 
-## 10 月 28 日首批开发安排
+DARPA 的基础存储已经统一：普通与子 Thread 共用 agent_sessions_thread、Turn、公开 Cell、Redis Segment 和 Coordinator。子 Thread 有独立 thread_id，以 parent_thread_id 关联父级，另存 tool_call_id、subagent_type、subtask_description、runtime_config，并继承 sandbox_id。当前没有独立 visibility/allow_user_input 字段；普通列表按 parent_thread_id IS NULL 过滤，子树由 /threads/{thread_id}/agents 读取。
 
-以下由 Jarvis 根据本轮调查安排，开工后继续沿用现有四个工作对话。当前仍处于准备阶段，尚未修改产品代码或建立产品开发工作树。
+有 runtime_config 的现有子 Thread 可经 POST /threads/{thread_id}/messages 接收 sender_kind=user 的输入并启动队列，仍需通过访问与助手运行权限检查。完成/失败向父级发 system 消息，取消包含后代。状态查询仍有主子分支，前端是否支持直接给子 Thread 输入本轮未确认。依据 DARPA backend 的 sessions/models/agent_sessions_thread_model.py:34、repositories/agent_message_repository.py:120、repositories/agent_session_thread_repository.py:420、service.py:227、1339、agent_control.py:132、251、336。
 
-| 对话 | 首批交付与责任 | 前置与交接 |
+Jarvis 的暂定建议是沿用同一 Thread 模型，把父子关系、列表展示和操作权限分别表达；已有存储统一可直接复用，具体参数和默认行为仍由后续讨论确定。
+
+## 首批跨对话工具
+
+完整调查已完成，覆盖 App、collaboration 和匹配本机版本的 App Server 协议，详见[工具与调用契约报告](../../research/codex/2026-10-27-cross-conversation-tools/调研报告.md)。本次选定三个首批工具：
+
+| 工具 | Codex 现有入参 | 后续 AI4SS 需要确定 |
 | --- | --- | --- |
-| 架构准备 | 配置文件更名与新配置接入；客户注册表和构建规则；App Router 兼容实验、新应用入口与共享前端控制器边界 | 独占注册表、构建配置及共享运行 hook 的集成修改；先交配置和入口，再集成各能力对控制器的改动 |
-| 现状与 Sandbox | 新研究 API 客户端、领域/项目/任务类型和页面数据流程；个人配对实例及共享文件完整验收 | API 客户端可与框架实验并行；页面装配使用架构对话确定的入口和控制器；数据库与部署动作按开发规则另行核对 |
-| DARPA 迁移 | 优先历史按需加载与文件性能，随后工具详情、引用和上下文展示 | 负责相应服务、公开投影与独立展示组件；共享运行 hook 改动交架构对话集成，运行协议改动先与跨对话负责人对齐 |
-| Codex 跨对话 | 基于完整工具与契约调研确定协作范围；统一规划异步子任务、运行中消息及暂停续接语义 | 负责后端 Sessions 运行生命周期、共享事件和消息协议的集成；异步新增 message box、中间件与工具，并维持现有链路兼容 |
+| list_projects | 无参数 | 研究域和研究项目如何表达，发现范围及返回字段 |
+| list_threads | 可选 limit；只限制非置顶项 | 项目范围、普通对话/子智能体过滤、可见性、分页和排序 |
+| read_thread | 必填 threadId；可选 hostId、cursor、turnLimit、includeOutputs、maxOutputCharsPerItem | 授权、历史分页、公开内容粒度、截断和补读；宿主字段是否需要暴露 |
 
-独立目录中的客户端、组件和服务可并行；后端 `agent_session_service.py` 与运行事件定义归跨对话负责人统一集成，前端共享控制器归架构负责人统一集成。前置改动交付后，依赖工作树按仓库规则普通 merge 同步，避免多人并发修改同一共享文件。
+2026-10-27 主控实测 read_thread 的 maxOutputCharsPerItem=25000 被参数校验拒绝，20000 成功；上界已补入调研报告。该上界属于 Codex 当前入口，AI4SS 的输出预算另行确定。
 
-前端共享责任具体包括 `useAgentSessionRuntime.ts`、`agentSessionService.ts`、`types/agentSession.ts` 与 `Chat/runtime`；研究业务负责现有 `projectApiService.ts` 及 `project_list / project_workspace / project_chat` 的使用情况与适配，新的研究客户端与类型独立开发。迁移对话负责后端 `sessions/workspace` 的文件链与工具公开投影，涉及共享事件定义时由跨对话负责人集成。
+Codex 的成果和界面工具具体处理任务附件、PR 关联以及文件/浏览器/终端/审查面板。attach_artifact/remove_artifact 当前接受 pull_request 和 URL，list_artifacts 读取当前任务保存的 PR/工作树等关联；open_in_codex 打开面板，read_thread_terminal 读取当前对话终端。AI4SS 研究报告等交付文件另按 DATGS/DARPA 的文件交付链实现。
 
-**首条演示流程：** 登录新 AI4SS → 创建研究领域和项目 → 创建任务 A → 上传小型 CSV → 实际分析并生成成果文件 → 创建同项目任务 B → 读取成果继续撰写 → 刷新后恢复历史和文件 → 验证另一项目与无关用户无法读取该文件。记录前后端提交、构建与数据库 revision。
+## 已确定配置与暂缓的架构议题
 
-第一批完成配置、入口、新研究 API 和上述流程；历史分页、文件性能可在相应边界稳定后并行接入。工具详情与上下文展示随后迁入；异步子任务和跨对话接力在运行状态、消息持久化及租约交接明确后实施。各批按可演示结果验收，并覆盖实际受到共享改动影响的旧客户。
+本人已确定将 src/custom-config/aiforss.ts 更名为 ai4ss-mock.ts，保留原配置，从零新建 ai4ss.ts。当前没有实施。
+
+此前调查已记录注册键、账号平台、Provider、框架和共享运行 Hook 等依赖，详见[前端架构记录](frontend-architecture-and-variants.md)。新的配置注册需有效构建字段，旧账号平台兼容需核对。整体接入方式、复用/新增划分、框架升级与公共控制器安排等待本人恢复讨论；此前首批架构实施建议不作为当前开工指令。
+
+## 对话调度
+
+四个工作对话继续统一使用 GPT-6.1 Sol、Max、Full Access。发送任务采用用户口吻，直接说明目标、上下文、范围及交付，不交代身份。
+
+| 对话 | 当前任务 |
+| --- | --- |
+| 现状与共享 Sandbox | 改为新页面后端模块与 API 清单，标出已有、需扩展和缺失能力；结合群文档核对结构化交互 |
+| DARPA 迁移盘点 | 补交付工具无需 OSS 的迁移差异，以及异步子智能体和普通对话的真实模型关系 |
+| Codex 跨对话调研 | 抽出三个首批工具的完整合同；其余工具待接入，AI4SS 参数保留待决项 |
+| AI4SS 架构准备 | 已收到暂缓指令，保留已有调查，不启动配置、框架和公共控制器实现 |
+| 当前总调度 | 查群资料、解释工具、维护范围，收集接口与模型证据，组织下一轮讨论 |
+
+源码调查在 Fayu 的 /home/tsk/projects/datgs 前后端仓库和 /home/tsk/projects/darpa_fullstack；Codex 调研与计划在 DT-Home 的 LifeKernel。当前均为只读调查与准备。进入产品开发后再依据已确认功能和实际目录确定文件所有权，避免共享文件并发修改。
+
+## 证据基线与运行状态
+
+DATGS 前端 origin/develop@a48ac77e21aa3d2aeb9e7d394f443ec15f6c063e、后端 origin/develop@17ecc5e66716cd468dabeeea8f411d7410626dd5；DARPA 前端 origin/main@ddc38db5adb785e8b4d42171e45855124cad599c、后端 origin/main@2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6。实际开工重新刷新目标引用。
+
+10 月 27 日上午采样时个人预览未运行，看到的共享实例属于其他开发者。尚未完成个人实例的真实模型执行与跨任务成果复用验收。仓库 Alembic head 为 20261019_0001，研究重构迁移包含旧实验数据删除；数据库升级需核对目标 revision、数据与备份，本轮未执行迁移。
