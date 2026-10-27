@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 2026-10-28 旧会话标题与平板侧栏修复已上线，真实改名及横竖屏触摸复查通过；CLI 独立部署候选仍待合入 PR
+description: "2026-10-28 明确 App 编译资源随 Git 交付；固定界面 26.1013.40934 与 CLI 0.164.0 已通过全新 clone 验收，PR #1 待合入；旧标题与平板修复已上线"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-track-app-resources-in-git-20261028
+    resource: conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df
+    author: human:tang-shaokun
   - id: owner-title-recurrence-and-tablet-20261028
     resource: conversation://codex/01a17e1c-9a26-7421-b21f-c5bcad85f40d
     author: human:tang-shaokun
@@ -88,13 +91,17 @@ Jarvis 核对目标 AI4SS 会话的真实工具回执和运行时状态：旧动
 
 ## 2026-10-28 CLI 独立部署与版本约定
 
-本人进一步明确，部署机器即使没有 Codex App、只有 Codex CLI，也应能够直接部署运行；README 需要标明已经适配的 CLI 版本，以及对标复刻的 App 版本。此前仓库拆分完成时仍需用户提供 App 本机资源，没有满足这个部署目标。[本人澄清](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
+本人进一步明确，部署机器即使没有 Codex App、只有 Codex CLI，也应能够直接部署运行；README 需要标明已经适配的 CLI 版本，以及对标复刻的 App 版本。随后明确要求“App 的编译 JS、CSS、字体等也纳入 git 而不是下载缓存”。资源分发方式由本人确认，后续不得默认恢复启动时下载或要求用户提供桌面 App 文件。[本人澄清](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
 
-本轮候选由 Jarvis 实现：首次启动从 OpenAI 的固定版本官方地址下载约 494 MiB 的包，只提取网页资源与 Node 工具适配器，后续复用缓存；不安装或启动桌面 App，原版编译资源不进入公开 Git。`npm start` 调用 CLI 启动或复用 daemon，退出网页保留共享 daemon。该方案消除了桌面安装要求，界面仍使用来源于 App 的固定编译资源。
+当前候选将固定 App `26.1013.40934` 的全部 `webview/` 与 `codex-app-tools/` 适配器纳入独立仓库的 `vendor/codex-app/26.1013.40934/`，共 20,206 个上游文件、约 531.2 MiB，逐字节保持原样。普通 Git clone 即可取得，无需 LFS；资源解析入口直接读取该目录，下载脚本及解包依赖已删除。`npm start` 构建自有宿主并调用 CLI 启动或复用 daemon，退出网页保留共享 daemon。npm 依赖安装和模型请求仍需各自的网络连接。
+
+仓库保留上游声明与来源，自有代码使用 MIT，`vendor/codex-app/` 不纳入自有 MIT 授权。这里保存的是编译产物，没有 App 原始 TypeScript/TSX 源码、桌面可执行程序或用户账号数据。此前 `afe23cd` 的首次启动下载方案已被本次实现替代。
 
 适配记录区分三种版本：CLI 与全新 daemon `0.164.0` 已在屏蔽 `/usr/lib/chatgpt`、隔离 Codex home 和全新浏览器 profile 的环境中完成自动启动、页面加载与真实模型回复；已有 daemon `0.163.0` 的本机、SSH、文件、终端和浏览器验收沿用此前记录；App 复刻与资源基准固定为 `26.1013.40934`。本轮环境为 Linux x64、Node.js `24.16.0`。CLI 的安装版本可能与运行中的 daemon 不同，README 分别列出验证范围，`/api/status` 返回后端和界面资源版本。实际验收发现并修复了 `0.164.0` 初始化 user-agent 前缀变化导致网页卡在启动画面的问题。
 
-源码提交 `afe23cd` 已推送到 `user/tangshaokun/cli-standalone`，交付 [PR #1](https://github.com/Krual-T/codex-yard/pull/1)，创建时目标为 `main` 的 `749c3ef`。类型检查、136 项普通测试与 9 项适配器测试通过；普通测试另跳过的 2 项官方集成已包含在适配器测试中。GitHub 的 push 与 PR 两轮 CI 均通过，[PR CI 记录](https://github.com/Krual-T/codex-yard/actions/runs/40540848443)。中英文 README 已补齐部署入口、固定版本与兼容范围。CLI PR 尚未合入；正式 8765 的当前版本及本次已上线修复见上节。隔离测试 daemon 和凭据临时目录已清理；任务工作树 `worktrees/codex-yard/cli-standalone` 保留供 PR 修订及验收证据查阅。
+资源提交 `9c7aec7` 经普通 merge 同步最新 `origin/main@39d27d9`，最终来源 `ff097a0` 已推送到 `user/tangshaokun/cli-standalone`，继续交付 [PR #1](https://github.com/Krual-T/codex-yard/pull/1)。类型检查及 139 项测试全部通过、无跳过，官方适配器集成检查已纳入普通测试。全新 clone 安装锁定依赖后，在断网且屏蔽 `/usr/lib/chatgpt` 的环境成功构建，未生成或使用 App 资源缓存；随后在隔离 Codex home、全新浏览器 profile 中自动启动 CLI daemon、加载固定界面并完成真实模型回复，无页面异常。中英文 README 已同步 Git 资源目录、版本、部署入口与第三方许可边界。
+
+GitHub 在最终来源 `ff097a0` 上的 [PR CI](https://github.com/Krual-T/codex-yard/actions/runs/40588004245) 与 [push CI](https://github.com/Krual-T/codex-yard/actions/runs/40587988138) 均通过。PR 尚未合入，本轮未更新正式服务；正式 8765 的当前版本及已上线修复见上节。隔离测试 daemon 和凭据临时目录已清理；验收结果、截图与构建日志保存在任务工作树的忽略目录 `.local/vendor-verification/`。`worktrees/codex-yard/cli-standalone` 保留供 PR 修订及验收证据查阅。
 
 ## 2026-10-27 独立发布与品牌
 
@@ -112,7 +119,7 @@ Jarvis 制作了双色 Y 矢量标识，以两条工作分支汇合呼应 Yard �
 
 正式8765于本地时间2026-10-27 23:31更新到独立仓库 `749c3ef`，PID `1463507`；HTTP与Tailscale HTTPS入口及新图标返回200，本机和两台SSH主机连接正常。操作前核对活跃任务、业务请求、终端、构建及锁，在既有重启锁与重型锁内切换；旧源码可用于回滚。运行数据继续使用 `/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local`，Chrome配置仍从该目录的 `chrome.env` 读取；未来更新服务时同时保留这两个路径。运行记录保存在独立仓库忽略目录 `.local/deployment.json`，品牌预览及验证结果也保存在 `.local/`。
 
-首发 `749c3ef` 运行完整UI要求用户本机提供 Codex App `26.1013.40934` 的资源和官方适配器，后续独立部署候选见上节。公开仓库不附带这些资源。后续开发与PR在独立仓库进行；旧LifeKernel源码作为历史副本，避免两处继续演进。
+首发 `749c3ef` 未附带 App 资源，运行完整 UI 要求用户本机提供 Codex App `26.1013.40934` 的资源和官方适配器；后续将编译资源直接纳入 Git 的独立部署候选见上节。后续开发与 PR 在独立仓库进行；旧 LifeKernel 源码作为历史副本，避免两处继续演进。
 
 ## 本人明确的目标与变化
 
