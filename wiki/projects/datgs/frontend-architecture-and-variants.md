@@ -1,12 +1,21 @@
 ---
 type: Note
 title: DATGS 前端架构、版本组织与 DARPA 复用边界
-description: 2026-10-26 首批客户配置整理已实施；另提出以 AI4SS 接入 DARPA 前后端能力、App Router、新底层与跨对话功能
+description: 2026-10-27 确认 DATGS 内统一底层、DARPA 独立；按原代码迁入运行与组件，区分研究业务和主题，记录依赖及接口适配边界
 tags: [work, datgs, darpa, frontend, architecture]
 status: stable
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
+    author: human:tang-shaokun
+    title: 2026-10-27 要求先建设统一底层、复制 DARPA 原代码而不重写、再调整配色，并确认统一范围为 DATGS 内部
+  - resource: git://datgs-frontend/a48ac77e21aa3d2aeb9e7d394f443ec15f6c063e
+    title: 2026-10-27 只读核查的 DATGS origin/develop
+  - resource: git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5
+    title: 2026-10-27 核查研究业务扩展和会话事件的 DATGS 后端
+  - resource: git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
+    title: 2026-10-27 核查执行、公开事件和文件归属的 DARPA 后端
   - resource: git://datgs-frontend/b8c97f35fc977e257de057d5cff84df4f7ad5b06
     title: 本次核查的 DATGS origin/develop
   - resource: git://darpa_fullstack/ddc38db5adb785e8b4d42171e45855124cad599c
@@ -39,9 +48,41 @@ sources:
 
 # DATGS 前端架构、版本组织与 DARPA 复用边界
 
-2026-10-26，汤少坤希望了解两项目前端架构差异、DATGS 多版本的含义，以及换用 DARPA 前端的难度。下文保留当日源码核查与后续建议；同日已授权首批内部整理，实施情况单列如下。DARPA 展示替换与框架升级仍是后续候选。
+2026-10-27，汤少坤明确以 DARPA 原代码迁入建设 DATGS 共用底层，再调整 AI4SS 配色；当前正在讨论职责边界与具体迁入方式。本页保留 10 月 26 日的架构比较和已实施客户配置整理，并在下面记录最新方向。
 
 现有客户的首批内部整理范围：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。同日另提出下方 AI4SS 专项方向，允许讨论前后端共同演进；该专项的实施范围与架构仍在梳理。
+
+## 统一底层、业务与界面边界（2026-10-27）
+
+**本人已确认：DATGS 内各应用统一底层，DARPA 保持独立；优先复制 DARPA 的现有代码，明确不要重写，再按照新配色调整界面。** AI4SS 作为首个接入应用；下列结构与接入方式为 Jarvis 的技术建议，尚未执行代码迁入。
+
+| 职责 | 具体内容 | 现有复用位置 |
+| --- | --- | --- |
+| 共享运行逻辑 | 执行与取消、异步消息和子智能体、历史与事件恢复、文件传输；前端的请求、事件归并、分页与运行控制同属此层 | DARPA 后端 `harness/`、`sessions/` 及配套公开投影；前端 `hooks/use-agent-chat.ts`、`hooks/use-history-pagination.ts`、`lib/agent/` |
+| 应用业务 | 空间、项目、任务归属；任务类型对应助手；资源和权限范围；研究运行限制；写作和审验业务流程 | DATGS `applications/ai4ss/session_extension.py`、类型目录，以及 write/review 的 runtime 与中间件装配 |
+| 界面展示 | 配色、字体、布局、面板展开、当前预览和选中状态；消息、工具、文件组件可跨应用复用 | DARPA `components/agent-chat/`、`components/ui/`、`hooks/use-chat-workspace.ts`、`app/globals.css` |
+
+按行为划分职责：点击发送后，应用业务先确定合法任务与资源，共享运行逻辑负责请求和状态更新，界面负责显示与按钮交互。Hooks 同样按职责分类；文件预览的网络读取与缓存属于公共能力，面板开关属于 UI，能否读取文件由后端权限判断。共享控制器由当前会话容器持有一次，子组件消费同一个状态和动作。
+
+### 原代码迁入与必要接入
+
+复制范围按实际导入和调用关系确定，包含运行逻辑、消息/工具/文件组件、基础组件、样式、依赖声明及相关验证用例。保留源版本和主体实现；迁入、必要适配、主题修改分别提交，审阅时能明确每一处改动原因。DARPA 的合同、预算、人物等专属页面不属于 DATGS 公共底层。
+
+已核查的前端入口是 `AgentChatPage`：它调用 `useAgentChat`，提供 Sidebar、MessageList、Composer 替换位置。工具展示通过既有注册表处理；当前 `toolRegistryOverrides` 只替换 View。颜色已有 background、foreground、primary、border 等 CSS 变量，可以在应用主题范围覆盖，弹窗和菜单的 portal 容器同样需要继承主题。
+
+前后端必须共同承接 DARPA 的事件和历史语义。DARPA 前端还消费会话快照、轮次状态、运行中输入、上下文用量、工具详情和文件预览接口。路径与请求形态适配优先放在既有 `lib/agent/api.ts` 和后端 router；AI4SS 任务先经 DATGS Research 入口创建，再把返回的 thread_id 交给共享控制器。
+
+后端保留 DATGS 的账户权限、ResearchSessionExtension.prepare/freeze、领域运行租约 refresh/finish，以及写作和审验中间件。按调用关系复制文件并在现有装配入口接入；DATGS 的 domain_id、upload_session_id、研究任务字段和已有暂停/恢复接口继续生效。合并模型时保留已有研究关系字段及数据约束，再引入迁入实现实际需要的字段和消息记录。完整迁移与旧数据验证属于实施前准备，本次没有执行数据库修改。
+
+DATGS 已有 API 的请求、响应和错误语义，以及已有线程、Turn、Cell、附件绑定和历史身份持续有效。DARPA 新增消息与事件能力接入同一会话执行服务，已知协议差异在现有 API 和服务入口适配；旧请求所需字段根据现有记录补全。数据库变化沿 DATGS 现有迁移链新增，保留已有记录及研究关系。已核查的具体差异包括：DARPA ResendTurnRequest 必填 edited_from_message_id，DATGS 当前 resend 请求没有该字段，直接替换请求 schema 会使已有消费者收到 422。接口迁入需覆盖这种真实调用差异。
+
+有一处已确认的具体接入差异：DARPA `sessions/run_coordinator.py:195,400` 使用 sandbox_id 作为事件流的根身份，`sessions/service.py:373,390,423` 按根线程订阅；DATGS `sessions/repositories/agent_session_thread_repository.py:46` 按 research_project_id 共享文件空间。迁入后事件必须使用真实根线程 ID，文件仍使用项目 sandbox ID，否则研究任务会订阅不到新事件。
+
+### 运行依赖、配色和并行顺序
+
+固定源码版本中，DARPA 为 Next 16.0.8 / React 19.2.1 / Tailwind 4，DATGS 为 Next 13.2.4 / React 18.2.0 / Tailwind 3。Jarvis 建议在 DATGS 前端仓库中承载一个可独立构建的公共工作台应用，保留 DARPA 所需运行依赖，由 AI4SS 和后续迁入应用共用；现有客户前端按原入口运行。新应用单独管理依赖、锁文件、TypeScript/Tailwind 配置和构建产物；DATGS 原有根 tsconfig 使用全仓库通配，需要排除新应用范围。该建议用于处理已经存在的依赖版本差异，具体目录、登录和路由接入仍需实施清单与验证；部署安排和现有客户迁移时间尚未确定。
+
+先形成源文件到目标文件的对应关系、接口差异和公共模块负责人，再并行迁入前端与后端。公共组件和主题范围明确后，配色与接口接入可以并行。完整迁入验收包含普通会话、Research 创建任务、流式与刷新恢复、异步子智能体、同项目文件复用、权限隔离及交付下载，并确认旧 DATGS resend 请求仍可用、已有 Research 任务的历史/归属/文件仍可访问；主题调整前后保持业务请求和运行行为一致。当前仅完成源码核查，未完成构建和运行验收。
 
 ## AI4SS 作为新应用入口的方向（2026-10-26）
 

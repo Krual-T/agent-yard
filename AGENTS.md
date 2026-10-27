@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 开发同步计划](wiki/projects/datgs/ai4ss-development-plan.md) — 2026-10-27 已完成新页面与 API 盘点；本人准备开始开发，讨论最小研究流程、新页面、无 OSS 交付及三个只读工具的并行顺序
+- [AI4SS 开发同步计划](wiki/projects/datgs/ai4ss-development-plan.md) — 2026-10-27 确认先统一 DATGS 底层、复制 DARPA 原代码再调整配色；DARPA 独立维护，研究业务与界面职责分别接入
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 原版React界面与严格TypeScript宿主对齐；2026-10-27已部署Chrome元素引用和交互可视化，支持原版注释编辑与发送
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 核对 ry 转来的三场视频文字稿，定位首页建项目、任务选择、普通对话与左侧资源树的原话，并梳理空间冷启动和任务关系
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-27 核对 App 对话工具、collaboration 子智能体工具及本机 0.163.0 daemon 与 0.164.0 CLI 协议，逐项列出参数、返回、状态、副作用和证据缺口
