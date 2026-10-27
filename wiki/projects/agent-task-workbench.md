@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 2026-10-27 定名 Codex Yard，独立仓库与 GitHub 发布候选已准备；后续扩展需求整理、任务队列与 Agent 状态总览
+description: 2026-10-27 Codex Yard 已独立并以 MIT 公开发布，网页已换用双色 Y 标识；后续扩展需求整理、任务队列与 Agent 状态总览
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -61,19 +61,25 @@ sources:
 
 # Codex Yard（原 AgentWorkbench）
 
-当前主线是复刻 Codex App 的页面、功能和操作体验，按 [PARITY.md](../../projects/agents-workbench/PARITY.md) 的目标及真实差距继续开发。2026-10-26，原版编译界面跑通后，本人明确下一步开始将编译后的 JavaScript 逐模块转换为 React + TypeScript，先从项目内首条消息发送失败入手。正式源码随 LifeKernel 维护于 `projects/agents-workbench/`，本地交付分支为 `main`。
+当前主线是复刻 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-26，原版编译界面跑通后，本人明确逐模块转换为 React + TypeScript。2026-10-27 正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
 
-## 2026-10-27 独立仓库准备与命名
+## 2026-10-27 独立发布与品牌
 
 本人要求准备将 AgentWorkbench 独立为仓库并发布到 GitHub；先选择更有辨识度的独立品牌，随后明确希望与 Codex 有关联，并保留自行新增功能的空间。最终选择 **Codex Yard**，仓库名 **`codex-yard`**。[本人选择](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
 
 后续功能继续围绕三个本人明确的目标：协助理清和分配需求、生产者—消费者任务队列、Agent 工作状态总览。先做好 Codex 基本对话、再做任务 dashboard 的顺序沿用原决定。早期三页原型展示过队列领取、等待补充和产物验收，但真实调度仍未实现；“集中管理与验收”整体产品定位保留 Jarvis 判断归属。
 
-发布候选已在 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard` 建立独立 Git，`main` 首提交为 `1d27d9b`，主题分支 `user/tangshaokun/prepare-github` 保留。以 LifeKernel `dfe5bc8a` 的已提交源码快照开始新历史，共99个文件、约736KB；包含自有源码、测试、锁定依赖、公开中英文README、配置样例、CI、MIT许可草稿和第三方边界说明。私人Wiki、内部交付文档、个人机器地址、运行状态、账号材料及原版编译资源均未纳入。
+本人随后要求定制 logo 并替换网页，并明确确认“公开发布，使用 MIT”。独立仓库已发布到 [Krual-T/codex-yard](https://github.com/Krual-T/codex-yard)，默认分支 `main`，许可为 MIT。首提交 `1d27d9b` 从 LifeKernel `dfe5bc8a` 的已提交源码快照开始新历史；品牌提交 `0204073` 和 PNG favicon 兼容补丁 `749c3ef` 已推送到 `origin/main`。公开内容包含自有源码、测试、锁定依赖、中英文README、配置样例、CI和第三方边界说明；私人Wiki、内部交付文档、运行状态、账号材料及原版编译资源未纳入。
 
-独立化修复了测试对本机安装包的隐式依赖：普通测试使用临时界面和适配器路径fixture，执行真实官方MCP的两项检查改为显式入口；宿主支持 `AGENTS_APP_TOOLS_ADAPTER` 和 `.env`，网页名称、PWA及Chrome配对命令使用新品牌。132项普通测试、9项适配器文件测试（包含那两项真实集成）、严格类型检查、完整资源构建和6个独立服务路由检查通过。凭据与私人上下文模式检查无命中；CI配置已准备，GitHub Actions尚未运行。
+独立化修复了测试对本机安装包的隐式依赖：普通测试使用临时界面和适配器路径fixture，执行真实官方MCP的两项检查改为显式入口；宿主支持 `AGENTS_APP_TOOLS_ADAPTER` 和 `.env`，网页名称、PWA及Chrome配对命令使用新品牌。132项普通测试、9项适配器文件测试（包含那两项真实集成）、严格类型检查、完整资源构建和独立服务路由检查通过。凭据与私人上下文模式检查无命中。
 
-截至本次准备收尾，GitHub账号为 `Krual-T`，目标 `Krual-T/codex-yard` 尚不存在，未建立remote或推送。拟发布为公开源码仓库并使用MIT，最终发布范围待本人确认。运行完整UI仍要求用户本机提供 Codex App `26.1013.40934` 的资源和官方适配器，仓库不附带这些资源。正式8765仍使用LifeKernel原部署，本轮没有切换或重启服务。
+GitHub [CI](https://github.com/Krual-T/codex-yard/actions/runs/40531764346) 已在最终发布提交 `749c3ef` 上成功完成，验证公开仓库可独立安装、类型检查和运行普通测试。
+
+Jarvis 制作了双色 Y 矢量标识，以两条工作分支汇合呼应 Yard 的协作场所含义；深蓝底为 `#193B65`，浅蓝分支为 `#85B5FF`。已替换网页侧栏、首页、两阶段启动画面、favicon、Apple 主屏幕图标及 PWA 图标；窄屏侧栏使用简称 Yard。原始 SVG 与 PNG 位于独立仓库 `public/brand/`。真实账号的隔离网页验证通过菜单交互、深浅主题、启动动效与减少动态效果，390像素宽度也已检查；截图展示使用虚构项目。设计是本轮实施方案，不将配色写成本人的长期审美偏好。
+
+正式8765于本地时间2026-10-27 23:31更新到独立仓库 `749c3ef`，PID `1463507`；HTTP与Tailscale HTTPS入口及新图标返回200，本机和两台SSH主机连接正常。操作前核对活跃任务、业务请求、终端、构建及锁，在既有重启锁与重型锁内切换；旧源码可用于回滚。运行数据继续使用 `/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local`，Chrome配置仍从该目录的 `chrome.env` 读取；未来更新服务时同时保留这两个路径。运行记录保存在独立仓库忽略目录 `.local/deployment.json`，品牌预览及验证结果也保存在 `.local/`。
+
+运行完整UI仍要求用户本机提供 Codex App `26.1013.40934` 的资源和官方适配器，公开仓库不附带这些资源。后续开发与PR在独立仓库进行；旧LifeKernel源码作为历史副本，避免两处继续演进。
 
 ## 本人明确的目标与变化
 
