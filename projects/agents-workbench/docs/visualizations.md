@@ -36,4 +36,8 @@ AGENTS_TEST_CONFIGURATION_SNAPSHOT=/path/to/configuration-snapshot \
 
 2026-10-27，上述 10 项浏览器验收通过，严格类型检查、构建与 132 项标准测试通过。资源 URL 调整后，另通过既有 `test:tabs:ui`，确认聊天与文件标签切换、快捷键、刷新草稿及手机尺寸布局仍正常。本地与 SSH 文件选择、大小及 UTF-8 错误由文件测试覆盖；真实 SSH 会话的完整可视化流程和 iPhone 真机仍待验收。
 
-修复提交 `27f05c01` 已随 `94adb3b5` 集成到本地 main；验证截图及结果已保存在主项目 `.local/visualization-verification-20261027/`，标签栏回归证据位于 `.local/visualization-tabs-regression-20261027/`。正式 8765 服务尚未更新。正式更新需按开发协作规则取得用户明确授权，再检查实例占用、构建并重启网页进程。
+修复提交 `27f05c01` 已随 `94adb3b5` 集成到本地 main；验证截图及结果已保存在主项目 `.local/visualization-verification-20261027/`，标签栏回归证据位于 `.local/visualization-tabs-regression-20261027/`。
+
+同日用户授权更新后，16:45 从 `main=bbadc2a7` 持重型锁与重启锁构建、更新正式8765。旧网页 PID1333045 退出，新网页 PID1387244 健康；共享 daemon PID847336及工具宿主 PID847944、PID1300123的启动标识保持不变。构建前核对同项目任务、业务请求、进程占用和主项目源码；一次检查遇到在途请求时暂停，待连续三次 pending 为0后重试。
+
+本机HTTP与Tailscale HTTPS均通过真实已有对话中的 `ai4ss-page-navigation.html`：从空间首页进入项目，再点击“撰写”能切换内容；沙盒隔离有效，没有页面异常或模型 turn。验证使用独立浏览器 profile，操作后恢复原型初始状态并关闭浏览器。正式截图已查看，部署及验证材料保存在 `.local/visualization-delivery-20261027/`。页面刷新后会加载本次新增的资源地址。

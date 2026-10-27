@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 原版界面与严格TypeScript宿主持续对齐；2026-10-27补齐交互可视化，隔离验收通过，正式8765待更新
+- [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 原版界面与严格TypeScript宿主持续对齐；2026-10-27交互可视化已部署8765，本机与HTTPS验通已有原型的显示和交互
 - [AI4SS 开发同步计划](wiki/projects/datgs/ai4ss-development-plan.md) — 2026-10-27 转向新页面模块与 API 盘点；首批接入三个只读跨对话工具，迁入 DARPA 无 OSS 交付与异步方案，架构讨论暂缓
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 核对 UI 群会议逐字稿，说明空间看板到项目页的导航、新对话必选类型、右侧对话分组及左导航稿件差异，并梳理冷启动与任务进度
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-27 核对 App 对话工具、collaboration 子智能体工具及本机 0.163.0 daemon 与 0.164.0 CLI 协议，逐项列出参数、返回、状态、副作用和证据缺口
