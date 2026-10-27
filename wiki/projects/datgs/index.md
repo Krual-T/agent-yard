@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发同步计划](ai4ss-development-plan.md) - 2026-10-27 明确复制 DARPA 的通用 Agent 会话实现，DATGS 各应用复用；AI4SS 独立建设产品 UI，DARPA 独立维护
+* [AI4SS 开发同步计划](ai4ss-development-plan.md) - 2026-10-27 按底层功能逐项决定行为、参数与架构；先准备多个 worktree 可独立启动的环境，复制 DARPA 会话实现，AI4SS 独立组织 UI
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
