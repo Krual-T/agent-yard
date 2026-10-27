@@ -1,13 +1,18 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 2026-10-24 决定从业务用例设计测试、移除独立 behavior 登记；保存下周 DATGS Skill 改稿与门禁调整范围
+description: 10 月 27 日重提独立 PR 与本地组合验收，worktree 按影响范围验证；业务用例优先及移除 behavior 的决定尚待落实到 Skill 和门禁
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
   by: process:codex
   at: 2026-10-24T10:55:26+08:00
 sources:
+  - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
+    author: human:tang-shaokun
+    title: 2026-10-27 AI4SS 开工讨论中撤回每个 worktree 完整容器化，回看独立 PR、本地集成验收及测试精简
+  - resource: git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5
+    title: 10 月 27 日静态核对 quality_gate.py 与 write-datgs-tests Skill，旧 behavior 及门禁范围仍在
   - id: use-case-first-decision
     resource: conversation://codex/01a169a9-dc19-7b21-a571-917e30311114
     author: human:tang-shaokun
@@ -25,7 +30,25 @@ sources:
 
 # DATGS 自动化测试与团队门禁治理
 
-## 2026-10-24 当前方向与下周接续
+## 2026-10-27 AI4SS 开工时重提测试分工
+
+本人认为每个 worktree 复制一套完整开发容器过于繁琐，撤回该准备方向；重提各 worktree 直接向最终目标分支提 PR，在本地集成分支集中实际测试，并询问 worktree 内测试是否应简化。10/23 已确认的交付流程见[DARPA 开发环境](../darpa-dev-environment.md)，当前通用规则见[开发协作](../../../.agents/development.md)。这里“本地”沿用开发机上的 Git 工作区含义，本轮没有改换主机。
+
+Jarvis 建议按下面的责任分配精简，保留每个主题对自身改动的验证：
+
+| 位置 | 验证内容与停止条件 |
+| --- | --- |
+| 任务 worktree | 从业务用例确定本次改动的预期，执行相关静态检查、规则/状态测试；涉及数据库、Redis、接口或文件真实语义时，跑相应集成用例。共享合同改变时补受影响消费者。相同代码与适用环境已有结果时，省去无新增验证价值的手动重复运行 |
+| 提交与 PR 更新 | commit 围绕本次提交，push/PR 围绕累计改动选择验证范围；Hook 与手动入口各有明确触发条件。具体 profile 和脚本尚需调整，不把提 PR 绑定到共享实例可用性 |
+| 本地临时集成分支 | 从最新最终目标分支与选定 PR 构造组合，记录前后端来源，在一套允许使用的验收环境中完成产品交互、后台执行、真实模型与文件流程及必要组合回归。验收期间固定组合，发现问题回来源修复后更新组合 |
+
+临时集成分支的做法对应 [Git 官方工作流](https://git-scm.com/docs/gitworkflows#_throw_away_integration)。主题分支继续以最终目标分支为基线，组合验收不改变各 PR 的来源；共享实例更新串行，其他 worktree 继续开发。开发位置、合并和服务更新授权沿已有规则执行。
+
+现有 Testcontainers 可继续按用例提供临时 PostgreSQL、Redis；各 worktree 无需默认启动完整前后端与后台服务。需要直接观察页面或复杂运行行为的主题，按该项验证需要临时启动相应服务。完整 Docker 编排退出 AI4SS 的开工前置。
+
+**尚未落实的部分已再次核实：** 10/27 静态读取后端 `origin/develop@17ecc5e6`，`quality_gate.py:26` 仍将 commit 定义为 governance + fast，push 定义为 governance + fast + API + integration-core；`:121` 仍执行 behavior-traceability。`write-datgs-tests/SKILL.md` 仍要求 behavior TOML、marker 和提交/推送前固定手动命令。10/24 的用例优先及退役登记方向已有本人决定，当前代码仍需配套修改。按影响选测的具体实现和门禁范围属于待落实方案，本轮只恢复记录、核对源码，未改变任何测试或 Hook。
+
+## 2026-10-24 业务用例优先的决定与改稿
 
 汤少坤明确决定：去掉独立的 behavior 登记机制，从功能源头建立业务用例，再据此设计测试；计划下周回到 DATGS 优化现有 Skill。此决定替代下文 9 月引入独立行为目录、marker 和代码锚点的后续维护方向。
 
