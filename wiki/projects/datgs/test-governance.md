@@ -1,13 +1,18 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 四项测试简化已实现并形成 118 条用例清单；真实门禁剩一项进程启动 EPERM，待管理员拒绝记录，尚未提交或形成 PR
+description: 四项测试简化已实现并形成 118 条用例清单；剩余 EPERM 已确认由 AliHips 拦截，待处理具体防御规则，尚未提交或形成 PR
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
   by: process:codex
   at: 2026-10-24T10:55:26+08:00
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-10-28-alihips-execve-block
+    author: agent:jarvis
+    title: 主控按本人授权排查，核对 AliHips data.3 三次 Bash 拦截及系统调用中的精确 PID
+  - resource: https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense
+    title: 阿里云安全中心进程防御告警与自定义命令行放行规则官方说明
   - resource: command://ssh/fayu-dev-tsk/2026-10-28-test-governance-gate4-and-execve
     author: agent:jarvis
     title: 主控只读核对完整 gate-4、修后目标运行、系统调用证据及现有日志权限
@@ -70,7 +75,11 @@ sources:
 
 当前唯一未过目标为关停测试中的 `multiprocessing.spawn` 辅助进程参数。只跟踪该参数的运行仍失败：`setsid()` 成功，`execve("/usr/bin/bash", ...)` 返回 `EPERM`。采证时间为开发机北京时间 2026-10-28 02:41–02:43，PID 649184。证据在该工作树 `.test-impact/shutdown-spawn-helper-syscalls.log` 第 34、42 行及 `shutdown-spawn-helper-traced-pytest.log`；完整门禁日志为 `.test-impact/commit-gate-4.log`。
 
-现有 tsk 账号无法读取对应系统审计/内核日志，主控查询 `sudo -n -l` 也要求密码。可读记录尚未给出拒绝来源，安全代理运行状态不作为原因结论。已请求管理员提供该时间/PID 的拒绝记录或现有授权日志入口；没有改主机策略、绕过 Hook 或更换测试场景。源码和日志原样保留，待原因明确后修复、恢复真实门禁并交付独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
+本人随后授权主控排查受限日志。**拒绝来源已确认是阿里云 AliHips 的进程拦截。** 开发机 `/usr/local/aegis/globalcfg/AliHips/log/data.3` 第 5232 行记录：`2026-10-28 02:42:28`、`path:/usr/bin/bash`、`pid 649184`、`ppid 647898`、`ope execute`、`action block`；完整命令包含同一工作树的 Python、Gunicorn 命令行名称及 `spawn_main() --multiprocessing-fork` 辅助进程名称，与上述 syscall 证据吻合。同文件第 5099 行（02:03:43，PID 555480）和第 5173 行（02:38:24，PID 640085）记录此前两次同场景拦截。
+
+这条测试用真实进程组验证关停脚本只清理项目自有服务及已知 multiprocessing 辅助进程，并保留无关进程；它通过 `exec -a` 设置测试进程的命令行名称。拦截发生在创建 listener 的 Bash 启动阶段，尚未执行 `shutdown_all.sh`。日志没有给出命中规则编号或具体条件，不能据此认定是某个参数单独触发。系统审计/内核日志确实受权限限制，但最终的 `data.3` 普通 tsk 账号可读；此前遗漏了 AliHips 的 `log/data.N` 文件。测试继续使用普通账号，排查授权没有转化为 root 测试要求。
+
+下一步按该主机、时间、PID 与命令核对安全中心“精准防御”告警中的具体规则，再确定限定该开发机及测试命令的处理方案；阿里云提供[自定义命令行放行入口](https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense)。本轮没有改主机策略或测试代码，没有重跑 pytest。四项目标仍待恢复真实门禁、提交及独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
 ## 2026-10-27 AI4SS 开工时重提测试分工
 
