@@ -83,6 +83,8 @@ sources:
 
 ## 当前成果：官方界面与 TypeScript 宿主
 
+2026-10-27，本人反馈网页整体体验与 Codex App 差别明显、使用不顺手。[本人反馈](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427)。此前各项功能验通后，整体体验仍需按日常连续操作与 App 对照验收。
+
 当前自有运行模块与验收脚本已迁为严格 TypeScript，新增 UI 使用 React + TypeScript。固定原版 React 编译资源保持原样。终端复用各主机的官方 process 接口，文件目录与元数据复用官方 fs 接口，保留有界读取和 Web 上传下载适配；侧聊恢复官方临时 fork，Mini 接入完整官方 `/avatar-overlay` 页面，Chrome 接入原版右侧面板及官方 MCP。各项来源、真实验收、main 合入、正式运行提交与工作树回收状态统一见[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。
 
 2026-10-27，本人反馈回答中的交互可视化没有渲染。定位到 Web 宿主缺少原版可视化读取服务及浏览器沙盒传输，现已补齐并合入main；继续复用原版组件、展开预览、交互状态保存和后续消息确认。按钮、滑块、刷新恢复、隔离及文件失效提示等10项浏览器验收通过。本人随后授权更新，16:45从`bbadc2a7`部署正式8765，本机与HTTPS均验通已有AI4SS原型的显示与页面切换，daemon及工具宿主保持运行。完整范围与证据见[可视化说明](../../projects/agents-workbench/docs/visualizations.md)。
