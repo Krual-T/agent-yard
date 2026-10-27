@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [AI4SS 开发同步计划](wiki/projects/datgs/ai4ss-development-plan.md) — 2026-10-27 转向新页面模块与 API 盘点；首批接入三个只读跨对话工具，迁入 DARPA 无 OSS 交付与异步方案，架构讨论暂缓
-- [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 结合引领 AI4SS 文档、10 月 26 日会议逐字稿及原型 PPT，说明空间、项目、研究任务、知识回流和撰写的关系，并指出尚未统一的交互
+- [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 结合引领 AI4SS 文档和会议，说明多空间管理、冷启动、五类任务与撰写的演变、任务衔接及九种使用场景，区分已有设计与待补交互
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-27 核对 App 对话工具、collaboration 子智能体工具及本机 0.163.0 daemon 与 0.164.0 CLI 协议，逐项列出参数、返回、状态、副作用和证据缺口
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 八个可见主对话完成官方能力复用整改，采用严格TypeScript；图片粘贴三台验通，原生旧对话改名工具注册与个人Chrome授权保留明确边界
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
