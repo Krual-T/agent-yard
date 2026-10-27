@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发同步计划](ai4ss-development-plan.md) - 2026-10-27 由总调度组织四个 Codex 专题对话，核查现状与 Sandbox、迁移增量、跨对话及架构，为 10-28 开发做准备
+* [AI4SS 开发同步计划](ai4ss-development-plan.md) - 2026-10-27 组织四个 Codex 专题对话，明确配置更名、新研究接口、共享 Sandbox 与串行运行约束，安排 10-28 首批开发
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 2026-10-26 首批客户配置整理已实施；另提出以 AI4SS 接入 DARPA 前后端能力、App Router、新底层与跨对话功能
