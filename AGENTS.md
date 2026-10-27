@@ -48,7 +48,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 原版界面与严格TypeScript宿主持续对齐；2026-10-27补齐交互可视化，隔离验收通过，正式8765待更新
 - [AI4SS 开发同步计划](wiki/projects/datgs/ai4ss-development-plan.md) — 2026-10-27 转向新页面模块与 API 盘点；首批接入三个只读跨对话工具，迁入 DARPA 无 OSS 交付与异步方案，架构讨论暂缓
-- [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 结合引领 AI4SS 文档和会议，说明多空间管理、冷启动、五类任务与撰写的演变、任务衔接及九种使用场景，区分已有设计与待补交互
+- [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 核对 UI 群会议逐字稿，确认取消统一步骤、单对话执行进度、各空间独立看板与项目入口，并说明冷启动、五类任务和九种使用场景
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-27 核对 App 对话工具、collaboration 子智能体工具及本机 0.163.0 daemon 与 0.164.0 CLI 协议，逐项列出参数、返回、状态、副作用和证据缺口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
