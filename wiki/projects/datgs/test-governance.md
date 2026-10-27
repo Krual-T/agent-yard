@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 四项测试简化已实现并形成 118 条用例清单；剩余 EPERM 已确认由 AliHips 拦截，待处理具体防御规则，尚未提交或形成 PR
+description: 四项测试简化已实现并形成 118 条用例清单；AliHips 拦截已定位，拟把关停用例改为真实进程测试，尚未提交或形成 PR
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
@@ -17,6 +17,8 @@ sources:
     title: 主控按本人授权排查，核对 AliHips data.3 三次 Bash 拦截及系统调用中的精确 PID
   - resource: https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense
     title: 阿里云安全中心进程防御告警与自定义命令行放行规则官方说明
+  - resource: https://docs.python.org/3.11/library/multiprocessing.html#contexts-and-start-methods
+    title: Python 3.11 的 spawn 上下文、Process 与资源跟踪进程
   - resource: command://ssh/fayu-dev-tsk/2026-10-28-test-governance-gate4-and-execve
     author: agent:jarvis
     title: 主控只读核对完整 gate-4、修后目标运行、系统调用证据及现有日志权限
@@ -83,9 +85,17 @@ sources:
 
 这条测试用真实进程组验证关停脚本只清理项目自有服务及已知 multiprocessing 辅助进程，并保留无关进程；它通过 `exec -a` 设置测试进程的命令行名称。拦截发生在创建 listener 的 Bash 启动阶段，尚未执行 `shutdown_all.sh`。日志没有给出命中规则编号或具体条件，不能据此认定是某个参数单独触发。系统审计/内核日志确实受权限限制，但最终的 `data.3` 普通 tsk 账号可读；此前遗漏了 AliHips 的 `log/data.N` 文件。测试继续使用普通账号，排查授权没有转化为 root 测试要求。
 
-本人进一步追问具体用例及为何此前未暴露。Git 历史确认上述用例与 spawn 参数于 2026-09-18 的 `f6b5799d` 加入，10 月 22 日 `ee24caa5` 随目录重构将 Gunicorn 入口名从 `server.asgi:app` 改为 `app.asgi:app`。本轮之前的默认 commit 只运行治理与 fast，push 再加 API 和 integration-core，均不包含 `tests/system`；只有显式定向执行或完整 ci 等入口会跑到该用例。本次按实际影响扩大选测，gate-4 执行了该文件并首次在本轮记录到拦截；首个 EPERM 出现在添加 PYTHONHOME 修正之前。现存 AliHips 日志中匹配该 spawn 命令的三次拦截均发生在 10 月 28 日；更早的成功执行及安全规则生效时间尚无本轮证据。
+本人进一步追问具体用例、作者、目的及修法。Git 历史确认上述用例与 spawn 参数于 2026-09-18 的 `f6b5799d` 加入，作者和提交者均登记为 **Codex**；同次提交修改了正式关停脚本，让已知 Python 辅助进程依据父子关系及同组关系归属于项目服务。10 月 22 日 `ee24caa5` 随目录重构将 Gunicorn 入口名从 `server.asgi:app` 改为 `app.asgi:app`。
 
-下一步按该主机、时间、PID 与命令核对安全中心“精准防御”告警中的具体规则，再确定限定该开发机及测试命令的处理方案；阿里云提供[自定义命令行放行入口](https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense)。本轮没有改主机策略或测试代码，没有重跑 pytest。四项目标仍待恢复真实门禁、提交及独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
+原用例保护的是无 `app.pid`、服务仍监听端口时的关停合同：本项目服务带 resource_tracker 或 spawn 辅助进程，执行 `shutdown_all.sh --force` 后整组退出；同组带无关 Python 进程时返回失败并保留整组。初版创建真实进程组和监听端口，但把 `sleep 60` 的命令行改成 Python 辅助进程名称，也给监听进程设置 Gunicorn 名称；它覆盖命令行归属与信号清理，真实 Python 辅助进程的创建方式未进入该测试。
+
+本轮之前的默认 commit 只运行治理与 fast，push 再加 API 和 integration-core，均不包含 `tests/system`；只有显式定向执行或完整 ci 等入口会跑到该用例。本次按实际影响扩大选测，gate-4 执行了该文件并首次在本轮记录到拦截；首个 EPERM 出现在添加 PYTHONHOME 修正之前。现存 AliHips 日志中匹配该 spawn 命令的三次拦截均发生在 10 月 28 日；更早的成功执行及安全规则生效时间尚无本轮证据。
+
+主控据此调整此前优先处理安全规则的建议：先修正这组测试的进程构造。拟复用已有 Gunicorn 依赖、配置与系统测试启动方式，在临时目录和随机本地端口运行一个真实 Gunicorn worker 与最小 ASGI 应用；通过 `multiprocessing.get_context("spawn").Process` 创建真实子进程，删除这组用例内给 `sleep` 及监听 Python 设置假命令行名称的代码。现有 `tests/support/gunicorn_probe.py` 启动后会自行停止 Gunicorn，不能原样复用于存活场景；只复用启动结构，不增设通用测试框架。
+
+独立只读审阅确认应保留原三种场景：tracker 场景先启动短命 spawn 子进程，检查成功退出并正常 join/close，留下 Python 自动创建的真实 tracker；spawn 场景保持真实子进程及 tracker 存活；无关场景运行由 worker 启动、继承同组的普通 Python 脚本。辅助进程在 ASGI lifespan 启动阶段创建，spawn target 位于模块顶层。前两种执行正式 `shutdown_all.sh --force` 后须退出并释放端口，第三种须返回失败且原 PID 与监听端口保持存活。除端口就绪外，还须确认 master、worker、辅助进程的实际父子关系、进程组和工作目录；master 启动成功后立即纳入 finally，失败清理只作用于测试创建的进程组并回收 master。无需为了单独启动 tracker 创建命名信号量或共享内存，避免整组 SIGKILL 时它们残留；生产停止识别与同文件既有的三秒用例不变。
+
+以上是尚未实施的修复方案。完成后需实测原三种场景、进程回收和既有受影响测试，运行结果决定是否还需要核对安全中心“精准防御”告警及具体规则；[阿里云处理说明](https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense)保留为该情况的入口。本轮没有改主机策略或测试代码，没有重跑 pytest。四项目标仍待恢复真实门禁、提交及独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
 ## 2026-10-27 AI4SS 开工时重提测试分工
 
