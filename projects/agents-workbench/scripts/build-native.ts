@@ -27,7 +27,7 @@ await build({
 });
 const dependencies = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 await writeFile(join(clientDir, 'package.json'), JSON.stringify({
-  name: 'agents-workbench-chrome-client', version: '0.3.0', private: true, type: 'module',
+  name: 'agents-workbench-chrome-client', version: '0.4.0', private: true, type: 'module',
   description: 'Connect this computer’s existing Chrome to AgentWorkbench using official Chrome DevTools MCP',
   bin: { 'agents-workbench-chrome': './client.mjs' }, engines: { node: '>=22.12' }, files: ['client.mjs'],
   dependencies: { 'chrome-devtools-mcp': dependencies.devDependencies['chrome-devtools-mcp'], ws: dependencies.dependencies.ws },

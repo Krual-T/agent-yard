@@ -10,6 +10,25 @@
 
 `browser:poc` 保留为独立连接诊断工具，不作为工作台面板的验收结果。
 
+## 将 Chrome 所选元素添加到对话
+
+1. 在面板选择已连接电脑和 Chrome 标签。
+2. 到该电脑的真实 Chrome 标签按 `Ctrl+Shift+C`（Mac：`⌘+Shift+C`），点击目标元素；保持开发者工具打开。
+3. 回到工作台，点击“引用所选元素”。当前对话输入框会出现原版注释附件，正文草稿保留。
+4. 点击注释附件可以修改说明或删除引用；确认后用原版发送按钮提交。
+
+这条路径使用 Chrome 自带的选取器，无需扩展、Electron 或新浏览器内核。首次连接仍沿用上文的 companion 配对与 Chrome 原生调试许可。已运行旧 companion 的电脑需断开后，从最新页面重新生成并运行配对命令；新安装包版本为 `0.4.0`，包含元素读取操作。
+
+宿主用固定官方 MCP 的 `take_snapshot({pageId, verbose:true})` 读取 `[selected in the DevTools Elements panel]` 对应 UID，再以该 UID 调用官方 `evaluate_script` 执行固定只读函数。每次核对面板绑定的标签 ID；没有选取、标签关闭或切换时提示重新选择，不猜测元素、不改页面。发送内容包括页面/框架 URL、元素说明、选择器、局部文本和十项样式，文本与样式均有长度上限；不读取表单 value、Cookie 或完整 HTML。跨框架地址保留为 `frameUrl`，不推测跨源框架的 DOM 路径。
+
+宿主通过固定 renderer 的 `jmt` / `Amt` 原版转换函数创建 browser annotation，接通原版 `diff_comments` shared object；编辑、单项删除、注释附件展示和发送时的上下文组装都由原版 React 完成。`browser-sidebar-owner-sync.ownerRoutePath` 交给原版 `fwr` / `gwr` 解析，得到与原版输入框一致的对话或新草稿标识；读取期间归属变化则拒绝附加。引用与原生 overlay 分离，避免编辑时调用不存在的 Electron guest。未发送引用按对话保存在当前来源的 localStorage `workbench.browser-comments.v1`，刷新可恢复；发送/删除由原版清除。它不会自动提交消息，也不注册新的 Agent 工具。
+
+原版 Element metadata 仅接受最多六个扁平、基本类型的字段，每项字符串最多256字符、整体最多2048字节。十项样式按布局、颜色、字体、形状合为四个有界字符串，加上标签名后交给原版校验。根文档沿用原版的空 `framePath` 和省略 `frameUrl` 约定，保留 `pageUrl`；原版发送器仅为根文档附加 Element metadata，框架内选取保留框架 URL，未承诺其样式会进入消息。
+
+`npm run test:element-context` 使用隔离 Chrome、真实原生 DevTools 选取器和 fake Codex 验证这条链路。`AGENTS_ELEMENT_EVIDENCE` 指定截图、可访问性快照与实际发送参数的归档目录。
+
+2026-10-27，Chromium 149 与固定原版 renderer 的完整验收通过：工作台电脑与访问电脑 relay 均读取原生选取；缺少选取时不改草稿、不自动发送；原版附件编辑、单项删除、刷新恢复、其他对话草稿隔离通过；已有对话与新草稿的两次显式发送均包含目标 URL、选择器、文字和样式，测试密码值未进入上下文。严格类型检查、134项标准回归与构建通过。证据归档在主项目忽略目录 `.local/element-context-20261027/`。个人 Chrome 调试许可与 Windows auto-connect 不由隔离验收替代。
+
 ## 核实的官方契约
 
 从固定 renderer 定点读取相关模块与函数，没有对 14 MB 主 bundle 做全量解析。`webview-9473a09a2c90.js`、`app-initial-a68277f60b93.js` 和 `app-shared-61271c39e3c5.js` 提供以下证据：
@@ -37,6 +56,7 @@
 | 画面 | `take_screenshot`（JPEG） |
 | 坐标点击 | `click_at`，启用官方 `--experimental-vision` |
 | 中文与快速键入 | `type_text` / `press_key` |
+| 所选元素 | `take_snapshot` 的原生 DevTools 选择标记，再用 `evaluate_script` 的 UID 参数只读提取上下文 |
 | 尺寸、标题、URL、前后退状态 | `evaluate_script` 执行固定只读表达式；不接收用户脚本 |
 
 坐标从实际图片显示矩形换算到 Chrome CSS viewport，避免直接把截图物理像素当 CSS 像素。浏览器核心操作不使用自写 CDP，不下载/捆绑浏览器内核。网页仍在真实 Chrome 标签中运行；截图不受目标站点禁止 iframe 嵌入的影响，也不改变站点的 CSP、登录态或同源规则。

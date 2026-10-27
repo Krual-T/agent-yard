@@ -2,6 +2,7 @@ import { connectChrome, resultText } from './chrome-mcp.ts';
 import type { BrowserTools, ChromeConnection, ToolResult } from './chrome-mcp.ts';
 import { targetKey, chromeSnapshot } from './protocol.ts';
 import type { BrowserTarget, ChromeFrame, ChromePage, ChromePanelState, ChromeRequest } from './protocol.ts';
+import { readSelectedElement } from './element-context.ts';
 
 export function chromeConnectionFromEnv(env: NodeJS.ProcessEnv = process.env): ChromeConnection | undefined {
   const value = env.AGENTS_CHROME_CONNECTION;
@@ -121,7 +122,11 @@ export class ChromePanelHost {
       return state;
     }
     const pageId = panel.pageId;
-    if (request.operation === 'click') {
+    if (request.operation === 'element-context') {
+      if (request.pageId !== pageId) throw new Error('标签已切换，未引用元素');
+      return { ...state, pageId, frame: panel.frame,
+        elementContext: await readSelectedElement(tools, state.pages.find(page => page.id === pageId)!) };
+    } else if (request.operation === 'click') {
       if (!panel.frame || request.pageId !== pageId || typeof request.x !== 'number' || typeof request.y !== 'number' ||
           !Number.isFinite(request.x) || !Number.isFinite(request.y) || request.x < 0 || request.y < 0 || request.x > 1 || request.y > 1) throw new Error('画面已切换，请重新点击');
       await tools.callTool('click_at', { pageId, x: request.x * panel.frame.width, y: request.y * panel.frame.height });

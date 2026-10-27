@@ -16,6 +16,7 @@
     "test": "node --test test/*.test.mjs test/*.test.ts",
     "browser:poc": "node scripts/browser-reuse-poc.ts",
     "test:browser-reuse": "node --use-env-proxy scripts/verify-browser-reuse.ts",
+    "test:element-context": "node --use-env-proxy scripts/verify-element-context.ts",
     "test:queue": "node --use-env-proxy scripts/verify-queue.ts",
     "test:model-settings": "node --use-env-proxy scripts/verify-model-settings.ts",
     "test:visual": "node --use-env-proxy scripts/verify-visual-feedback.ts",

@@ -1,6 +1,6 @@
 import type { HostMessage } from '../native/protocol.ts';
 import { targetKey, chromeSnapshot } from './protocol.ts';
-import type { BrowserTarget, ChromePanelState, ChromeRequest, ChromeTransport } from './protocol.ts';
+import type { BrowserTarget, ChromeElementComment, ChromePanelState, ChromeRequest, ChromeTransport } from './protocol.ts';
 import type { ChromeConnections, ConnectionRequest } from './client-protocol.ts';
 
 export class BrowserChrome {
@@ -8,11 +8,42 @@ export class BrowserChrome {
   private readonly states = new Map<string, ChromePanelState>();
   private readonly connectionsByTarget = new Map<string, 'client' | 'server'>();
   private readonly generations = new Map<string, number>();
+  private commentConverter?: (comment: ChromeElementComment, line: number) => unknown;
+  private commentRouteResolver?: (route: string) => string | null;
+  private readonly ownerRoutes = new Map<string, string>();
+  // This is the Web implementation of the shipped diff_comments shared object.
+  // The renderer owns its editing, removal and submission semantics.
+  private comments: Record<string, unknown[]> = {};
   private clientKey?: string;
   private readonly requestHost: (endpoint: string, body: unknown) => Promise<unknown>;
   private readonly publish: (message: HostMessage) => void;
   constructor(requestHost: (endpoint: string, body: unknown) => Promise<unknown>, publish: (message: HostMessage) => void) {
     this.requestHost = requestHost; this.publish = publish;
+    try { this.comments = JSON.parse(localStorage.getItem('workbench.browser-comments.v1') || '{}'); } catch {}
+  }
+  setCommentConverter(converter: (comment: ChromeElementComment, line: number) => unknown) { this.commentConverter = converter; }
+  setCommentRouteResolver(resolver: (route: string) => string | null) { this.commentRouteResolver = resolver; }
+  private commentOwner(target: BrowserTarget) {
+    const route = this.ownerRoutes.get(target.conversationId);
+    return (route == null ? null : this.commentRouteResolver?.(route)) ?? target.conversationId;
+  }
+  getCommentDrafts() { return this.comments; }
+  private saveComments(value: Record<string, unknown[]>) {
+    localStorage.setItem('workbench.browser-comments.v1', JSON.stringify(value));
+    this.comments = value;
+  }
+  async quoteSelectedElement(target: BrowserTarget, pageId: number) {
+    if (!this.commentConverter) throw new Error('聊天编辑器尚未就绪，请稍后再试');
+    const key = targetKey(target), generation = this.generations.get(key) ?? 0;
+    const owner = this.commentOwner(target);
+    const state = await this.request({ ...target, pageId, operation: 'element-context' });
+    if (generation !== (this.generations.get(key) ?? 0) || this.states.get(key)?.pageId !== pageId || owner !== this.commentOwner(target)) throw new Error('浏览器面板已切换，请重新引用');
+    if (!state.elementContext) throw new Error(state.error || 'Chrome 未返回所选元素');
+    const previous = this.comments[owner] ?? [];
+    const comment = this.commentConverter({ id: crypto.randomUUID(), body: 'Chrome 中所选元素', anchor: state.elementContext }, previous.length + 1);
+    this.saveComments({ ...this.comments, [owner]: [...previous, comment] });
+    this.publish({ type: 'shared-object-updated', key: 'diff_comments', value: this.comments });
+    return state.elementContext.title;
   }
   private identity() {
     if (!this.clientKey) {
@@ -46,12 +77,14 @@ export class BrowserChrome {
       const state = await this.requestHost('chrome-browser', { ...request,
         connection: this.connectionFor(request), clientKey: this.identity() }) as ChromePanelState;
       if (generation !== (this.generations.get(key) ?? 0)) return state;
+      const { elementContext: _context, ...persistent } = state;
       if (request.operation === 'release' || request.command?.type === 'close-tab') this.states.delete(targetKey(request));
-      else this.states.set(targetKey(request), state);
-      for (const listener of this.listeners.get(targetKey(request)) ?? []) listener(state);
+      else this.states.set(targetKey(request), persistent);
+      for (const listener of this.listeners.get(targetKey(request)) ?? []) listener(persistent);
       return state;
     } catch (error) {
       if (generation !== (this.generations.get(key) ?? 0)) throw error;
+      if (request.operation === 'element-context') throw error;
       const state: ChromePanelState = { configured: true, location: '', pages: [], ...this.states.get(key), frame: undefined, error: String((error as Error).message) };
       this.states.set(targetKey(request), state);
       for (const listener of this.listeners.get(targetKey(request)) ?? []) listener(state);
@@ -68,10 +101,19 @@ export class BrowserChrome {
     return () => { listeners.delete(listener); if (!listeners.size) this.listeners.delete(key); };
   }
   intercept(message: HostMessage) {
+    if (message.type === 'browser-sidebar-owner-sync' && typeof message.conversationId === 'string' && typeof message.ownerRoutePath === 'string') {
+      this.ownerRoutes.set(message.conversationId, message.ownerRoutePath);
+      return false; // The host also persists the original owner's route.
+    }
+    if (message.key === 'diff_comments') {
+      if (message.type === 'shared-object-set') { this.saveComments(message.value as Record<string, unknown[]> ?? {}); return true; }
+      if (message.type === 'shared-object-subscribe') { this.publish({ type: 'shared-object-updated', key: 'diff_comments', value: this.comments }); return true; }
+      if (message.type === 'shared-object-unsubscribe') return true;
+    }
     if (message.type !== 'browser-sidebar-command') return false;
-    // The original panel emits this on focus/modifier changes. Screenshot
-    // surfaces have no design overlay; this is not a Chrome input action.
-    if ((message.command as ChromeRequest['command'])?.type === 'set-design-modifier-pressed') return true;
+    // Screenshot surfaces have no native design overlay. The original composer
+    // clears the canonical draft before sending clear-comments to the panel.
+    if (['set-design-modifier-pressed', 'clear-comments'].includes((message.command as ChromeRequest['command'])?.type ?? '')) return true;
     const target = { conversationId: String(message.conversationId), browserTabId: String(message.browserTabId) };
     const command = message.command as ChromeRequest['command'];
     const mountNavigation = () => {
