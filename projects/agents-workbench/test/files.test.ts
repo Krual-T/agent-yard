@@ -65,8 +65,8 @@ test('bounded reads reject oversized and growing files without invoking unbounde
     methods.push(method); return fileDaemonFixture()(method, params);
   } });
   t.after(() => files.close());
-  for (const call of [files.rpc('fs/readFile', { path: target }, 'local'),
-    files.fetch('read-file', { path: target }), files.fetch('workspace-files', { path: target, operation: 'read' })]) {
+  for (const call of [() => files.rpc('fs/readFile', { path: target }, 'local'),
+    () => files.fetch('read-file', { path: target }), () => files.fetch('workspace-files', { path: target, operation: 'read' })]) {
     await assert.rejects(call, /大小限制/);
   }
   assert.deepEqual(await files.fetch('read-file-binary', { path: target }), { contentsBase64: null });
