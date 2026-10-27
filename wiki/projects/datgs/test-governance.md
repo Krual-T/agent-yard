@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 四项测试简化已实现并形成 118 条用例清单；真实关停改造及 14 项定向验证通过，正在恢复提交门禁，尚未形成 PR
+description: 四项测试简化已实现并形成 120 条用例清单；真实关停已过完整门禁范围，补修监督器测试回收后正在运行 gate-6，尚未形成 PR
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
@@ -72,7 +72,7 @@ sources:
 
 实现位于 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/simplify-test-governance`，分支 `user/tangshaokun/simplify-test-governance`，最终目标为 `develop`。截至本次交接，HEAD 与已抓取的 origin/develop 均为 `9b99620ff4ae873df941331a52e52d1155aa2ae5`，**尚无新提交、推送或 PR，四项目标仍待完成交付**。主工作区保持原样。
 
-已实现按源码和 fixture 依赖选测、真实 commit/push Hook 回归，退役 37 份 behavior TOML 与 555 处 marker，迁入 ISTQB CTFL v4.0.1 方法和测试前完整用例要求。`docs/experience/20261028_test_governance_simplification_checklist.md` 含 118 个用户核对框，全部留空并明确本次为补记。必要修正包括既有测试前提与当前正式合同对齐，以及 Python 3.11 下共享配置的 `typing_extensions.TypedDict` 兼容修复；共享配置使实际影响范围扩展至 329 个测试文件。
+已实现按源码和 fixture 依赖选测、真实 commit/push Hook 回归，退役 37 份 behavior TOML 与 555 处 marker，迁入 ISTQB CTFL v4.0.1 方法和测试前完整用例要求。`docs/experience/20261028_test_governance_simplification_checklist.md` 含 120 个用户核对框，全部留空；历史部分为补记，后续修法在运行前列出。必要修正包括既有测试前提与当前正式合同对齐，以及 Python 3.11 下共享配置的 `typing_extensions.TypedDict` 兼容修复；共享配置使实际影响范围扩展至 329 个测试文件。
 
 | 已核对的运行 | 实际结果与边界 |
 | --- | --- |
@@ -83,6 +83,8 @@ sources:
 | 附件容量配置修正 | 默认 200 MiB、显式 150 MiB 覆盖两项通过，1.86 秒；依据既有提交 b0a675bc，未改变生产默认 |
 | 真实 Gunicorn 与 Python 辅助进程三实例 | 3 passed，13.42 秒；tracker、spawn 整组退出并释放端口，无关子进程使原组保留，原安全拦截未再现 |
 | 真实构造后的完整关停文件与 Copilot API | 14 passed，39.53 秒；seed 464722172，保留原 3 秒、不误杀及业务断言，无警告输出 |
+| gate-5 完整提交门禁 | 治理 121 passed / 34.51 秒；严格收集 3476/3493、17 deselected / 5.06 秒；业务 3353 passed、2 failed、17 deselected / 1855.77 秒。停服 13 项和网络 4 项全部通过，门禁仍退出 1 |
+| 监督器清理修复与原受污染权限参数 | 11 passed，36.64 秒；seed 851121448，与 gate-5 相同；原并发启动及权限断言保留，无警告输出 |
 
 此前最后未过目标为 `tests/system/test_shutdown_all_script.py::test_force_shutdown_attributes_only_known_helpers_to_owned_listener` 的 `multiprocessing.spawn` 辅助进程参数。旧构造的单参数取证失败：`setsid()` 成功，`execve("/usr/bin/bash", ...)` 返回 `EPERM`。采证时间为开发机北京时间 2026-10-28 02:41–02:43，PID 649184。证据在该工作树 `.test-impact/shutdown-spawn-helper-syscalls.log` 第 34、42 行及 `shutdown-spawn-helper-traced-pytest.log`；完整门禁日志为 `.test-impact/commit-gate-4.log`。
 
@@ -100,7 +102,11 @@ sources:
 
 独立只读审阅确认应保留原三种场景：tracker 场景先启动短命 spawn 子进程，检查成功退出并正常 join/close，留下 Python 自动创建的真实 tracker；spawn 场景保持真实子进程及 tracker 存活；无关场景运行由 worker 启动、继承同组的普通 Python 脚本。辅助进程在 ASGI lifespan 启动阶段创建，spawn target 位于模块顶层。前两种执行正式 `shutdown_all.sh --force` 后须退出并释放端口，第三种须返回失败且原 PID 与监听端口保持存活。除端口就绪外，还须确认 master、worker、辅助进程的实际父子关系、进程组和工作目录；master 启动成功后立即纳入 finally，失败清理只作用于测试创建的进程组并回收 master。无需为了单独启动 tracker 创建命名信号量或共享内存，避免整组 SIGKILL 时它们残留；生产停止识别与同文件既有的三秒用例不变。
 
-该修法已实施并通过独立代码复审；三实例及完整停服文件与原受污染 API 节点的结果见上表，日志为 `.test-impact/shutdown-real-helpers.log`、`shutdown-real-and-copilot.log`。本轮已更新执行前 Checklist，用户核对框继续留空；未单独注入夹具启动失败，不把 finally 源码审查写成该分支运行通过。主机安全策略和正式停服脚本均未改变。已启动真实提交门禁，日志 `.test-impact/commit-gate-5.log`；四项目标仍待完整门禁、提交与独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
+该修法已实施并通过独立代码复审；三实例及完整停服文件与原受污染 API 节点的结果见上表，日志为 `.test-impact/shutdown-real-helpers.log`、`shutdown-real-and-copilot.log`。本轮已更新执行前 Checklist，用户核对框继续留空；未单独注入夹具启动失败，不把 finally 源码审查写成该分支运行通过。主机安全策略和正式停服脚本均未改变。
+
+gate-5 的两处失败来自另一条测试资源回收问题：`test_concurrent_app_start_is_rejected` 已完成第二次启动拒绝、原 PID 保持及原实例存活的断言，但 finally 等待 PID 1071078 退出超过 5 秒；随后权限用例的失败精确指向同一 PID 的 Popen ResourceWarning。主控仅给首实例增加独立会话，将 try/finally 提前覆盖启动后的全部操作，finally 清理测试自有 PGID 并 wait 回收；保留原三个断言，生产 supervisor 和权限测试不变。原独立审阅者确认修法与目录锁合同一致，SIGINT、SIGTERM 和超时关停仍由既有专门用例验证。修后组合结果见上表，日志 `.test-impact/supervisor-cleanup-and-permission.log`。
+
+已启动下一次真实提交门禁，日志 `.test-impact/commit-gate-6.log`；四项目标仍待完整门禁、提交与独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
 ## 2026-10-27 AI4SS 开工时重提测试分工
 
