@@ -18,6 +18,7 @@
     "test:browser-reuse": "node --use-env-proxy scripts/verify-browser-reuse.ts",
     "test:queue": "node --use-env-proxy scripts/verify-queue.ts",
     "test:visual": "node --use-env-proxy scripts/verify-visual-feedback.ts",
+    "test:tabs:ui": "node --use-env-proxy scripts/verify-workspace-tabs.ts",
     "test:terminal:ui": "node --use-env-proxy scripts/verify-terminal.ts"
   },
   "dependencies": {
