@@ -36,4 +36,4 @@ AGENTS_TEST_CONFIGURATION_SNAPSHOT=/path/to/configuration-snapshot \
 
 2026-10-27，上述 10 项浏览器验收通过，严格类型检查、构建与 132 项标准测试通过。资源 URL 调整后，另通过既有 `test:tabs:ui`，确认聊天与文件标签切换、快捷键、刷新草稿及手机尺寸布局仍正常。本地与 SSH 文件选择、大小及 UTF-8 错误由文件测试覆盖；真实 SSH 会话的完整可视化流程和 iPhone 真机仍待验收。
 
-本次修复在隔离工作树完成，正式 8765 服务尚未更新。正式更新需按开发协作规则取得用户明确授权，再检查实例占用、构建并重启网页进程。
+修复提交 `27f05c01` 已随 `94adb3b5` 集成到本地 main；验证截图及结果已保存在主项目 `.local/visualization-verification-20261027/`，标签栏回归证据位于 `.local/visualization-tabs-regression-20261027/`。正式 8765 服务尚未更新。正式更新需按开发协作规则取得用户明确授权，再检查实例占用、构建并重启网页进程。
