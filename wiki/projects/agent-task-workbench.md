@@ -76,7 +76,7 @@ sources:
 
 截图中的失败针对改名：旧动态 App Tools 入口已迁到官方 MCP，原生旧会话的实际目录存在启动失败或缺少改名工具。工作台自身创建的会话通过官方 adapter 显式注册并通过真实只读调用验收；已加载原生会话仍保留所属宿主，未改个人配置或 App/daemon 生命周期。[工具诊断](../../projects/agents-workbench/docs/host-tools-availability.md)
 
-Chrome 复用已安装浏览器，在原版面板内显示截图并传递坐标、按键和已完成组合的中文文本，隔离 profile 的完整交互已通过。个人 Chrome 的实际连接仍需浏览器原生调试授权，以及服务端可达的官方 MCP 通道；未捆绑浏览器内核或改个人调试设置。Mini 保留官方 quick-chat gate，本轮没有实际提交 quick-chat。[浏览器配置](../../projects/agents-workbench/docs/browser-reuse.md) · [Mini 验收](../../projects/agents-workbench/docs/official-mini.md)
+Chrome 复用已安装浏览器，在原版面板内显示截图并传递坐标、按键和已完成组合的中文文本，隔离 profile 的完整交互已通过。2026-10-27本人追问右侧入口后，正式8765已持久配置DT-Home个人Chrome的auto-connect，并核实“对话右上角新建标签页按钮右键 → Browser”可打开右侧面板。实际导航返回Chrome未开启远程调试的错误，目前等待本人在 `chrome://inspect/#remote-debugging` 开启并允许官方MCP；个人profile的截图、点击与输入仍待验收。该次接入没有改写Chrome profile、安装Windows桥接或捆绑浏览器内核。旧plugin-catalog与react-requirements工作树已回收，历史验收材料保留；codex-parity尚有未提交内容，继续保留。Mini保留官方quick-chat gate，本轮没有实际提交quick-chat。[正式接入状态](../../projects/agents-workbench/docs/official-repair-delivery.md#2026-10-27-正式-chrome-接入) · [浏览器配置](../../projects/agents-workbench/docs/browser-reuse.md) · [Mini验收](../../projects/agents-workbench/docs/official-mini.md)
 
 ## 2026-10-26 原版迁移与部署历史
 

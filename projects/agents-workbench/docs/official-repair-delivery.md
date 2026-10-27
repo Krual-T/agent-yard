@@ -50,11 +50,21 @@
 
 正式结果、过程审计和截图归档在主项目 `.local/official-formal-deployment-20261027/`，其中 `official-deployment-process.json` 记录实际运行提交与PID，`official-formal-deployment.json` 记录行为验证和清理。后续收尾提交只更新交付文档；运行源码对应 `6eae9fef`，固定 renderer 仍为 `26.1013.40934`。
 
+### 2026-10-27 正式 Chrome 接入
+
+本人反馈看不到浏览器后，要求接入并清理工作树。正式实例已配置 `AGENTS_CHROME_CONNECTION={"autoConnect":true}`，目标为 DT-Home 上正在运行的 Google Chrome `156.0.8078.47`。配置留在忽略文件 `.local/chrome.env`；`npm start` 通过 Node 原生环境文件参数读取，后续网页重启会继续使用。Windows 设备的当次只读检查未发现运行中的 Chrome，没有在 Windows 安装额外 MCP。
+
+源码 `aa9a88c0` 经 `2a935200` 合入 main 后，正式网页 PID1253837 已精确退出，由 PID1284461 接替；沿用既有进程环境、数据目录及代理，只增加环境文件参数。同项目主对话只有协调任务 active，正式 pending 为0，更新全程持 `.local/restart.lock` 和重型锁。HTTP 与 Tailscale HTTPS 健康检查通过，共享 daemon PID847336及工具宿主 PID847944保持运行。隔离工作树先构建后执行 typecheck、标准测试，120/120通过。
+
+已在正式页面通过“打开对话 → 右上角新建标签页按钮右键 → Browser”进入右侧浏览器，地址栏及导航可见；输入 `https://example.com/` 后，实际调用官方 MCP，返回个人 Chrome 尚未开启调试的明确错误。当前状态为**正式连接配置及面板已部署，等待 Chrome 原生调试许可**，截图、点击及输入的个人 profile 验收仍待进行。Chrome 官方要求在 `chrome://inspect/#remote-debugging` 开启远程调试，并在连接询问中允许 MCP；没有改写 Chrome profile 或代替用户确认弹窗。[官方连接说明](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)
+
+正式面板证据保存在主项目 `.local/chrome-live-20261027/`。旧 `plugin-catalog` 工作树已正常移除，其523MiB验收材料先移至 `.local/retired-worktrees/plugin-catalog/tmp/`；旧 `react-requirements` 的技术栈要求已由当前实现承接，React skill要求补回当前README后正常回收，原分支与提交保留。`codex-parity` 仍有13个文件的未提交源码及文档修改，保留现场；其他项目工作树未处理。
+
 ## 实际边界
 
 - 原安装包没有 TS/TSX 原码。自有运行模块和新增界面采用 TypeScript / React + TypeScript，固定原版编译资源原样复用。
 - 文件保留 daemon 未提供的有界读取、size/canonicalPath与 Web 上传下载适配；Git worker 业务尚未接入，所有未实现请求明确报错。
 - Mini 留在网页内；quick-chat 继续受官方 gate 控制，本轮未实际提交。原生跨 App 置顶不在 Web 能力范围内。
-- Chrome 面板通过官方 MCP 读取现有浏览器，画面为截图；个人 Chrome 仍需原生调试授权及可达 MCP 通道。本次未修改个人 Chrome 参数，也未配置生产 `AGENTS_CHROME_CONNECTION`。
+- Chrome 面板通过官方 MCP 读取现有浏览器，画面为截图；01:39部署尚未配置连接，后续正式接入已启用 DT-Home 个人 Chrome 的 auto-connect，目前等待原生调试许可，实际截图与交互仍待验收。
 - 工作台新建会话的 MCP 已真实注册；原生旧会话缺 pipe 或目录缺少改名工具，需要由所属宿主恢复注册。没有改个人配置、原生 App 或共享 daemon 生命周期。
 - 正常关闭终端会向已记录 shell PID 定向 SIGHUP；Web 宿主到 daemon 的传输突然中断时后台作业可能继续，输入不重发。
