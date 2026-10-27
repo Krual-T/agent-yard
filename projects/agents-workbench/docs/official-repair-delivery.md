@@ -94,6 +94,8 @@
 
 随后从正式实例下载0.4.0安装包，离线安装并实际运行其 `.bin` 入口，隔离页面的客户端元素引用、编辑、删除、刷新、既有对话与新草稿发送全流程通过，未使用真实模型或个人 Chrome。结果为上述目录的 `element-context-package-passed/result.json`。
 
+正式本机HTTP与Tailscale HTTPS页面另通过原版新标签入口显示“引用所选元素”、快捷键说明及默认访问电脑选项；首次未配对时按钮禁用。两入口均无页面异常、无模型请求，截图已查看，结果为 `formal-verification.json`。
+
 ## 实际边界
 
 - 原安装包没有 TS/TSX 原码。自有运行模块和新增界面采用 TypeScript / React + TypeScript，固定原版编译资源原样复用。
