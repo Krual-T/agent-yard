@@ -99,7 +99,7 @@ Jarvis 核对目标 AI4SS 会话的真实工具回执和运行时状态：旧动
 
 版本记录分为 Codex 执行后端与 App 界面基准：CLI 及其全新 daemon 同为 `0.164.0`，已在屏蔽 `/usr/lib/chatgpt`、隔离 Codex home 和全新浏览器 profile 的环境中完成自动启动、页面加载与真实模型回复；App 复刻与资源基准固定为 `26.1013.40934`。已有 `0.163.0` 后端的本机、SSH、文件、终端和浏览器验收保留为历史兼容记录。本轮环境为 Linux x64、Node.js `24.16.0`。`/api/status` 返回后端和界面资源版本。实际验收发现并修复了 `0.164.0` 初始化 user-agent 前缀变化导致网页卡在启动画面的问题。
 
-2026-10-28，本人询问 daemon 与 CLI 的关系及表中版本不同的原因。daemon 是 Codex app-server 常驻后台的运行形式，由 CLI 管理；已有环境可保留单独托管的 Codex 可执行文件。当天在 DT-Home 实测 `codex app-server daemon version` 返回 `cliVersion=0.164.0`、`managedCodexVersion=0.163.0`、`appServerVersion=0.163.0`，托管可执行文件自身的 `--version` 也为 `0.163.0`。因此差异确实存在，不能只归因为旧进程未重启。中英文 README 的修订 `19c79e02` 将 CLI 及其后端合并为一项 `0.164.0` 的部署验证记录，将 `0.163.0` 移至历史兼容说明。本次只澄清文档，未更新或重启共享 daemon。
+2026-10-28，本人明确 README 的版本说明只需列出已验证的 Codex 版本及对应范围，不需要解释我们本机 CLI 与 daemon 的版本差异。中英文 README 按此要求分别记录 `0.163.0` 的功能验收与 `0.164.0` 的无 App 部署验收，删除托管包、运行中后端及本机版本查询的展开说明。本次只调整文档，未更新或重启共享 daemon。[本人纠正](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
 
 资源提交 `9c7aec7` 经普通 merge 同步最新 `origin/main@39d27d9`，最终来源 `ff097a0` 已推送到 `user/tangshaokun/cli-standalone`，继续交付 [PR #1](https://github.com/Krual-T/codex-yard/pull/1)。类型检查及 139 项测试全部通过、无跳过，官方适配器集成检查已纳入普通测试。全新 clone 安装锁定依赖后，在断网且屏蔽 `/usr/lib/chatgpt` 的环境成功构建，未生成或使用 App 资源缓存；随后在隔离 Codex home、全新浏览器 profile 中自动启动 CLI daemon、加载固定界面并完成真实模型回复，无页面异常。中英文 README 已同步 Git 资源目录、版本、部署入口与第三方许可边界。
 
