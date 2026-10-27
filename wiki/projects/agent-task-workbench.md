@@ -79,7 +79,7 @@ sources:
 
 当前自有运行模块与验收脚本已迁为严格 TypeScript，新增 UI 使用 React + TypeScript。固定原版 React 编译资源保持原样。终端复用各主机的官方 process 接口，文件目录与元数据复用官方 fs 接口，保留有界读取和 Web 上传下载适配；侧聊恢复官方临时 fork，Mini 接入完整官方 `/avatar-overlay` 页面，Chrome 接入原版右侧面板及官方 MCP。各项来源、真实验收、main 合入、正式运行提交与工作树回收状态统一见[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。
 
-2026-10-27，顶部工作区标签栏已通过官方完整视图偏好接入，并补齐快捷键状态接口；聊天与文件标签切换、Ctrl+1、按住Ctrl显示提示、刷新保留草稿和402px布局已验通，源码已合入main。新版`26.1021.22027`的普通本地侧聊仍默认临时；已确认的持久创建入口是“分享可视化”独立任务，其会话及恢复描述信息分层保存。接入范围、包内机制与部署状态见[标签栏与侧聊说明](../../projects/agents-workbench/docs/workspace-tabs.md)。
+2026-10-27，顶部工作区标签栏已通过官方完整视图偏好接入，并补齐快捷键状态接口；聊天与文件标签切换、Ctrl+1、按住Ctrl显示提示、刷新保留草稿和402px布局已验通。源码已合入main，并随模型设置修复部署正式8765服务，本机HTTP与Tailscale HTTPS入口的标签栏、快捷键提示及菜单均验通。新版`26.1021.22027`的普通本地侧聊仍默认临时；已确认的持久创建入口是“分享可视化”独立任务，其会话及恢复描述信息分层保存。接入范围、包内机制与部署状态见[标签栏与侧聊说明](../../projects/agents-workbench/docs/workspace-tabs.md)。
 
 图片粘贴的直接原因是 Web AppHost 未注册 `fileAttachments.persistImageFileToTemp`，已补服务并继续复用原版编辑器、附件管理、发送与历史显示。本机、fayu、hhu 的可信 Ctrl+V、真实模型识图和刷新恢复均通过；hhu 补验为新建测试会话选择可用模型，没有修改个人模型配置。[图片证据](../../projects/agents-workbench/docs/clipboard-validation.md)
 

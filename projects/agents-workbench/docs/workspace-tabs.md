@@ -14,6 +14,8 @@ TypeScript 宿主为 `default-workspace-full-view` 提供缺省值 `true`，并�
 
 严格类型检查、128 项标准测试和构建通过。此处手机检查使用 Chromium 视口，iPhone Safari 真机范围沿用 [PARITY](../PARITY.md)。
 
+2026-10-27 11:47:57（北京时间），正式 8765 服务随模型设置修复一并更新至 `045a0480`，包含本次标签栏接入；共享 Codex daemon 和工具宿主保持运行。随后在本机 HTTP 与 Tailscale HTTPS 入口分别验通聊天标签、Ctrl+1 提示、聊天操作菜单与新增标签入口，浏览器无未捕获错误，未提交模型消息。正式验收结果见 `.local/workspace-tabs-verification/formal.json`，对应截图为 `formal-http.png` 与 `formal-https.png`。
+
 ## 新版持久侧聊如何保存
 
 以下来自官方 Debian 安装包 `26.1021.22027` 的静态核对，用于解释用户询问的机制；工作台普通侧聊继续采用[已验收的临时 fork](side-chat-validation.md)。
