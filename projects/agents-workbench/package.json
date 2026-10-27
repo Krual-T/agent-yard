@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "thread:title": "node scripts/set-thread-title.ts",
     "prestart": "npm run build",
-    "start": "node --use-env-proxy src/native/server.ts",
+    "start": "node --env-file-if-exists=.local/chrome.env --use-env-proxy src/native/server.ts",
     "copy:renderer": "node scripts/copy-renderer.ts",
     "test": "node --test test/*.test.mjs test/*.test.ts",
     "browser:poc": "node scripts/browser-reuse-poc.ts",

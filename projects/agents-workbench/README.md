@@ -72,6 +72,7 @@ Codex连接在协议握手完成后就绪，模型、账号及默认配置由原
 | --- | --- |
 | `PORT` | `8765` |
 | `AGENTS_PUBLIC_ORIGIN` | 空，仅允许本机来源；手机设置为上述完整 HTTPS 来源 |
+| `AGENTS_CHROME_CONNECTION` | 空，隐藏浏览器入口；`npm start` 可从忽略文件 `.local/chrome.env` 读取本机或 SSH Chrome 连接，配置见[浏览器接入](docs/browser-reuse.md#配置与个人授权边界) |
 | `AGENTS_CODEX_SOCKET` | `~/.codex/app-server-control/app-server-control.sock` |
 | `AGENTS_DATA_DIR` | 项目 `.local/` |
 | `AGENTS_WORKSPACE` | 当前用户主目录 |
