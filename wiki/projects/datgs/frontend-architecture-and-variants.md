@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
     author: human:tang-shaokun
-    title: 2026-10-27 要求先建设统一底层、复制 DARPA 原代码而不重写、再调整配色，并确认统一范围为 DATGS 内部
+    title: 2026-10-27 要求先建设统一底层、复制 DARPA 原代码而不重写、再调整配色，确认统一范围为 DATGS 内部，并追问结构化工具展示及 v2 接口隔离
   - resource: git://datgs-frontend/a48ac77e21aa3d2aeb9e7d394f443ec15f6c063e
     title: 2026-10-27 只读核查的 DATGS origin/develop
   - resource: git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5
@@ -39,6 +39,8 @@ sources:
     title: Google SRE 小范围验证与逐步发布
   - resource: https://google.aip.dev/180
     title: Google API 向后兼容的接口、字段和行为约束
+  - resource: https://google.aip.dev/185
+    title: Google API 版本化与多版本共存指导
   - resource: https://nextjs.org/docs/app/guides/upgrading/version-16
     title: Next.js 官方升级与破坏性变更说明
   - resource: conversation://codex/01a17873-0f4c-7972-a740-f805e902871a
@@ -68,7 +70,9 @@ sources:
 
 复制范围按实际导入和调用关系确定，包含运行逻辑、消息/工具/文件组件、基础组件、样式、依赖声明及相关验证用例。保留源版本和主体实现；迁入、必要适配、主题修改分别提交，审阅时能明确每一处改动原因。DARPA 的合同、预算、人物等专属页面不属于 DATGS 公共底层。
 
-已核查的前端入口是 `AgentChatPage`：它调用 `useAgentChat`，提供 Sidebar、MessageList、Composer 替换位置。工具展示通过既有注册表处理；当前 `toolRegistryOverrides` 只替换 View。颜色已有 background、foreground、primary、border 等 CSS 变量，可以在应用主题范围覆盖，弹窗和菜单的 portal 容器同样需要继承主题。
+已核查的前端入口是 `AgentChatPage`：它调用 `useAgentChat`，提供 Sidebar、MessageList、Composer 替换位置。工具展示沿用已有 Presenter/View 注册表及结构化对象引用；当前 `toolRegistryOverrides` 只替换 View。后端公开投影、历史与详情读取和前端消费者一并迁入。颜色已有 background、foreground、primary、border 等 CSS 变量，可以在应用主题范围覆盖，弹窗和菜单的 portal 容器同样需要继承主题。
+
+2026-10-27 再次核对，DARPA 前端提交 `80ba74dd`、后端提交 `520e52c8` 的结构化工具引用已包含在本页固定的 `origin/main` 基线中。Skill 的名称和 `category: skill` 由后端 `presentation/skill_access.py` 根据实际挂载信息生成，前端 `tool-presenter.ts` 根据分类组合展示。通过既有 read/bash 等工具访问新增 Skill 时，前端无需增加该 Skill 名称的匹配；新增工具的展示继续按现有注册表复用 Presenter/View。公共对象字段及示例统一见[工具协议与展示示例](../../research/darpa/2026-10-21-tool-protocol-examples.md)。
 
 前后端必须共同承接 DARPA 的事件和历史语义。DARPA 前端还消费会话快照、轮次状态、运行中输入、上下文用量、工具详情和文件预览接口。路径与请求形态适配优先放在既有 `lib/agent/api.ts` 和后端 router；AI4SS 任务先经 DATGS Research 入口创建，再把返回的 thread_id 交给共享控制器。
 
@@ -77,6 +81,16 @@ sources:
 DATGS 已有 API 的请求、响应和错误语义，以及已有线程、Turn、Cell、附件绑定和历史身份持续有效。DARPA 新增消息与事件能力接入同一会话执行服务，已知协议差异在现有 API 和服务入口适配；旧请求所需字段根据现有记录补全。数据库变化沿 DATGS 现有迁移链新增，保留已有记录及研究关系。已核查的具体差异包括：DARPA ResendTurnRequest 必填 edited_from_message_id，DATGS 当前 resend 请求没有该字段，直接替换请求 schema 会使已有消费者收到 422。接口迁入需覆盖这种真实调用差异。
 
 有一处已确认的具体接入差异：DARPA `sessions/run_coordinator.py:195,400` 使用 sandbox_id 作为事件流的根身份，`sessions/service.py:373,390,423` 按根线程订阅；DATGS `sessions/repositories/agent_session_thread_repository.py:46` 按 research_project_id 共享文件空间。迁入后事件必须使用真实根线程 ID，文件仍使用项目 sandbox ID，否则研究任务会订阅不到新事件。
+
+### 新协议的 v2 接口边界
+
+2026-10-27，汤少坤提出用 v2 接口隔离新后端协议。Jarvis 建议新增一个会话路由组，路径示意为 `/v2/agent-sessions/...`，现有 `/agent-sessions/...` 继续服务已有消费者；该建议尚未实施，也未记为本人已确认的决定。版本化范围覆盖新会话协议涉及的运行请求、SSE、快照/历史、工具详情及发生不兼容变化的文件接口。登录、研究业务及其权限继续复用 DATGS 服务。v2 属于 DATGS 共享会话能力，AI4SS 是首个消费者。
+
+新旧入口共用会话执行服务、身份、权限和持久化事实，同一运行不因两个接口版本重复执行或写入业务结果。共享 Cell 持久化保留旧接口实际消费的已授权、已脱敏字段，并承载新结构化引用；迁入工具投影与存储序列化时一起处理这个边界。旧接口、v2 的字段筛选和摘要在各自输出边界完成，各版本的实时输出与历史读取保持一致。存量历史保留已有记录与身份，缺失的信息按已有事实展示，不补造名称或可点击引用。v2 隔离对外协议，共享运行、模型和数据库的变化仍须验证旧消费者。
+
+静态审阅确认的具体依据：DATGS `harness/tools/registrants/sandbox_file_ops.py:71` 保留公开 `input.file_path`，DARPA `harness/tools/read.py:36` 改用结构化引用，`harness/presentation/cells.py:56` 在存储序列化时也会筛选输入字段。因此，旧字段与新引用的保存要在迁入时一并处理，HTTP 输出转换依赖保存的数据。
+
+接入验收包含新协议的 Skill 展示、真实文件预览、流式与刷新结果一致、旧 resend 请求与旧历史读取，以及研究业务权限。当前已核查 DATGS 的路由装配、旧 Turn revision 事件入口及 Skill 摘要实现，尚未实施逐字段转换或运行兼容性验证。API 版本共存的一般依据见 [AIP-185](https://google.aip.dev/185)，已有字段与行为的兼容约束见 [AIP-180](https://google.aip.dev/180)。
 
 ### 运行依赖、配色和并行顺序
 
