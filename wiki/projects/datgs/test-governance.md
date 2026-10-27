@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 四项测试简化已实现并形成 120 条用例清单；真实关停已过完整门禁范围，补修监督器测试回收后正在运行 gate-6，尚未形成 PR
+description: 四项测试简化已实现并形成 120 条用例清单；真实提交门禁通过治理 121 项和业务 3355 项，已提交，正在执行推送门禁
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
@@ -70,12 +70,13 @@ sources:
 
 ### 10 月 28 日可审查成果与剩余阻塞
 
-实现位于 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/simplify-test-governance`，分支 `user/tangshaokun/simplify-test-governance`，最终目标为 `develop`。截至本次交接，HEAD 与已抓取的 origin/develop 均为 `9b99620ff4ae873df941331a52e52d1155aa2ae5`，**尚无新提交、推送或 PR，四项目标仍待完成交付**。主工作区保持原样。
+实现位于 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/simplify-test-governance`，分支 `user/tangshaokun/simplify-test-governance`，最终目标为 `develop`。真实提交门禁已通过，实现提交为 `6a0981d0848111561ee624a0384982599a18d511`，其后的 `f2bd5b19` 仅补最终执行记录。重新抓取的 origin/develop 仍为 `9b99620ff4ae873df941331a52e52d1155aa2ae5`，**正在执行真实推送门禁，尚未形成 PR**。累计范围为 204 个文件、3120 行新增、3953 行删除，主工作区保持原样。
 
 已实现按源码和 fixture 依赖选测、真实 commit/push Hook 回归，退役 37 份 behavior TOML 与 555 处 marker，迁入 ISTQB CTFL v4.0.1 方法和测试前完整用例要求。`docs/experience/20261028_test_governance_simplification_checklist.md` 含 120 个用户核对框，全部留空；历史部分为补记，后续修法在运行前列出。必要修正包括既有测试前提与当前正式合同对齐，以及 Python 3.11 下共享配置的 `typing_extensions.TypedDict` 兼容修复；共享配置使实际影响范围扩展至 329 个测试文件。
 
 | 已核对的运行 | 实际结果与边界 |
 | --- | --- |
+| gate-6 完整提交门禁 | 治理 121 passed / 45.62 秒；严格收集 3476/3493、17 deselected / 5.96 秒；业务 3355 passed、17 deselected / 1765.78 秒。真实 git commit 退出 0，形成 6a0981d0；严格收集不另计通过数 |
 | gate-4 治理阶段 | 121 passed，38.39 秒；规则检查通过 |
 | 严格收集 | 3493 项发现、3476 项选中、17 deselected，10.41 秒；收集不计通过 |
 | gate-4 业务执行 | 3355 项实际选中；3347 passed、8 failed、17 deselected，2099.43 秒；selected-tests exit 1，提交被拦截 |
@@ -106,7 +107,7 @@ sources:
 
 gate-5 的两处失败来自另一条测试资源回收问题：`test_concurrent_app_start_is_rejected` 已完成第二次启动拒绝、原 PID 保持及原实例存活的断言，但 finally 等待 PID 1071078 退出超过 5 秒；随后权限用例的失败精确指向同一 PID 的 Popen ResourceWarning。主控仅给首实例增加独立会话，将 try/finally 提前覆盖启动后的全部操作，finally 清理测试自有 PGID 并 wait 回收；保留原三个断言，生产 supervisor 和权限测试不变。原独立审阅者确认修法与目录锁合同一致，SIGINT、SIGTERM 和超时关停仍由既有专门用例验证。修后组合结果见上表，日志 `.test-impact/supervisor-cleanup-and-permission.log`。
 
-已启动下一次真实提交门禁，日志 `.test-impact/commit-gate-6.log`；四项目标仍待完整门禁、提交与独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
+完整提交结果见 `.test-impact/commit-gate-6.log`；文档补记提交由 Hook 判断为纯说明文档，仅执行暂存 diff 检查，未重复业务测试。已启动真实 push Hook，日志 `.test-impact/push-gate.log`，按分支相对 develop 的累计差异执行。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
 ### 10 月 28 日：按通用底座和应用查看测试
 
