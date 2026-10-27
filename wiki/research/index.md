@@ -5,6 +5,7 @@
 * [agent-citation-delivery](agent-citation-delivery/)
 * [agents-workbench](agents-workbench/)
 * [ai4ss](ai4ss/)
+* [codex](codex/)
 * [codex-hooks](codex-hooks/)
 * [codex-usage](codex-usage/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
