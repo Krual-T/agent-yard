@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 固定 App 编译资源与 CLI 独立部署已通过 PR #1 合入 main，CI 通过；版本说明只列验证范围；本轮未重启正式服务"
+description: "2026-10-28 固定 App 编译资源与 CLI 独立部署已合入并上线 2586e412；HTTP、HTTPS 与页面输入验收通过，保留原数据和共享后端"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -103,7 +103,11 @@ Jarvis 核对目标 AI4SS 会话的真实工具回执和运行时状态：旧动
 
 资源提交 `9c7aec7` 经普通 merge 同步 `origin/main@39d27d9`，功能验收来源为 `ff097a0`；随后完成 README 修订，最终来源为 `01ab53ce`，通过分支 `user/tangshaokun/cli-standalone` 交付 [PR #1](https://github.com/Krual-T/codex-yard/pull/1)。类型检查及 139 项测试全部通过、无跳过，官方适配器集成检查已纳入普通测试。全新 clone 安装锁定依赖后，在断网且屏蔽 `/usr/lib/chatgpt` 的环境成功构建，未生成或使用 App 资源缓存；随后在隔离 Codex home、全新浏览器 profile 中自动启动 CLI daemon、加载固定界面并完成真实模型回复，无页面异常。中英文 README 已同步 Git 资源目录、版本、部署入口与第三方许可边界。
 
-最终来源 `01ab53ce` 的 [PR CI](https://github.com/Krual-T/codex-yard/actions/runs/40589202826) 与 [push CI](https://github.com/Krual-T/codex-yard/actions/runs/40589186671) 均通过。本人批准合并后，2026-10-28 05:51（北京时间）PR #1 以普通 merge 合入 `main@2586e412`，[main CI](https://github.com/Krual-T/codex-yard/actions/runs/40590163158) 也通过，本地主仓库已同步。本轮未重启或部署正式服务；原网页进程 `1509413` 保持运行，HTTP 状态检查正常，已上线版本仍见上节。
+最终来源 `01ab53ce` 的 [PR CI](https://github.com/Krual-T/codex-yard/actions/runs/40589202826) 与 [push CI](https://github.com/Krual-T/codex-yard/actions/runs/40589186671) 均通过。本人批准合并后，2026-10-28 05:51（北京时间）PR #1 以普通 merge 合入 `main@2586e412`，[main CI](https://github.com/Krual-T/codex-yard/actions/runs/40590163158) 也通过，本地主仓库已同步。
+
+本人随后要求更新服务。2026-10-28 06:07（北京时间），正式 8765 从 `39d27d9` 更新到 `2586e412`，新网页 PID `1522233`。操作前核对同项目活跃任务、业务请求、终端、构建和未提交代码，在现有重型锁与重启锁内离线安装锁定依赖、构建并替换已核对的旧网页进程。沿用既定数据目录、Chrome 配置、代理与 SSH 项目；共享 daemon `847336` 及工具进程 `847944` 的启动标识保持不变。正式服务直接读取 Git 中的固定界面和工具适配器。
+
+本机 HTTP 与 Tailscale HTTPS 的首页、样式、字体和版本元数据检查通过；本机后端已连接，两台 SSH 主机登记保留。隔离浏览器实测正式 HTTPS 页面侧栏显示和输入框输入通过，无页面异常；测试未发送模型对话，临时浏览器已关闭。上线记录保存在独立仓库 `.local/deployment.json`，部署过程、健康结果、页面检查与截图保存在 `.local/cli-standalone/`。
 
 隔离测试 daemon 和凭据临时目录已清理。验收结果、截图、脚本与构建日志已归档到独立仓库的忽略目录 `.local/cli-standalone/`，其中 `.local/cli-standalone/vendor-verification/` 保存 Git 资源交付的最终验收。确认代码已合入、没有运行占用且证据已保存后，开发工作树 `worktrees/codex-yard/cli-standalone` 已正常回收，主题分支和提交保留；可从 Git 恢复源码，依赖和构建产物可重建。
 
@@ -274,7 +278,7 @@ Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未
 
 ## 访问与数据
 
-正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。最新实际运行提交、进程与复验结果保存在[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。`rendererVersion:26.1013.40934` 表示固定原版资源，自有宿主更新后仍保持此值；实际部署同时核对来源提交、进程及功能。启动与配置见 [README](../../projects/agents-workbench/README.md)。
+正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。最新运行提交与进程保存在独立仓库 `.local/deployment.json`，本轮复验结果见上节；拆分前记录保存在[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。`rendererVersion:26.1013.40934` 表示固定原版资源，自有宿主更新后仍保持此值；实际部署同时核对来源提交、进程及功能。启动与配置见[独立仓库 README](https://github.com/Krual-T/codex-yard/blob/main/README.zh-CN.md)。
 
 工作台只监听回环地址，沿用已有 Tailscale 转发。旧 `.local/projects.json` 恢复项目入口；新宿主状态存于 `.local/native-state.json`，无项目对话目录位于 `.local/workspaces/`；浏览器草稿使用当前来源的 localStorage，真实历史由 Codex 保存。服务更新保留用户数据、现有 daemon、桌面 App 和工具宿主。
 
