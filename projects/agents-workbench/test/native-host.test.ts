@@ -769,6 +769,56 @@ test('a lost mutating reply reports uncertainty and never resends the turn', asy
   assert.equal(h.fake.calls('turn/start').length, 1);
 });
 
+test('official queue RPCs edit, delete and start only the selected host submission', async t => {
+  const remoteRoot = await mkdtemp('/tmp/aw-queue-remote-'), remote = await createFakeCodex(remoteRoot);
+  t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:queue-fixture';
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Queue fixture', sshAlias: 'fixture', sshHost: 'fixture', sshPort: null, identity: null }], projects: [], assignments: {} },
+    sshStream: () => createConnection(remote.socketPath),
+  });
+  const client = await h.connect(), threadId = 'same-thread-id';
+  h.fake.threads.set(threadId, fixtureThread(threadId, h.root));
+  remote.threads.set(threadId, fixtureThread(threadId, remoteRoot));
+  const input = [{ type: 'text', text: '排队中文消息', text_elements: [] }];
+  let sequence = 0;
+  const rpc = (method: string, params: Record<string, unknown> = {}, host = 'local') => client.rpc(++sequence, method, { threadId, ...params }, host);
+  const local = (await rpc('thread/queue/add', { input, clientUserMessageId: 'local-message' })).result.queuedSubmission;
+  const queued = (await rpc('thread/queue/add', { input, clientUserMessageId: 'remote-message' }, hostId)).result.queuedSubmission;
+  assert.equal(local.id, queued.id, 'identical IDs on different hosts must remain isolated');
+  const changed = [{ type: 'text', text: '修改后的消息', text_elements: [] }];
+  const update = await rpc('thread/queue/update', { queuedSubmissionId: queued.id, input: changed }, hostId);
+  assert.deepEqual(update.result.queuedSubmission.input, changed);
+  assert.deepEqual(h.fake.queues.get(threadId)?.[0]?.input, input);
+  assert.deepEqual((await rpc('thread/queue/list', {}, hostId)).result.data[0].input, changed);
+  // Native Edit removes the queued submission before restoring its composer.
+  assert.deepEqual((await rpc('thread/queue/delete', { queuedSubmissionId: queued.id }, hostId)).result, { deleted: true });
+  assert.deepEqual((await rpc('thread/queue/delete', { queuedSubmissionId: queued.id }, hostId)).result, { deleted: false });
+  assert.equal(h.fake.queues.get(threadId)?.length, 1);
+  assert.equal(remote.queues.get(threadId)?.length, 0);
+  assert.ok((await rpc('thread/queue/update', { queuedSubmissionId: queued.id, input: changed }, hostId)).error);
+  assert.ok((await rpc('thread/queue/start', { queuedSubmissionId: queued.id }, hostId)).error);
+  assert.ok((await rpc('thread/queue/remove', { queuedSubmissionId: local.id })).error, 'the invented remove method stays unsupported');
+  assert.equal(h.fake.queues.get(threadId)?.length, 1);
+  await rpc('thread/resume');
+  const started = await rpc('thread/queue/start', { queuedSubmissionId: local.id });
+  assert.ok(started.result.turn.id);
+  assert.equal(h.fake.queues.get(threadId)?.length, 0);
+  assert.equal(h.fake.calls('turn/start').length, 0, 'queue execution belongs to the daemon');
+  const notification = await client.until(message => message.method === 'thread/queue/changed' && message.hostId === hostId);
+  assert.equal(notification.params.threadId, threadId);
+});
+
+test('queue writes with a lost reply report uncertainty without replaying', async t => {
+  for (const method of ['thread/queue/delete', 'thread/queue/update', 'thread/queue/start']) await t.test(method, async t => {
+    const h = await fixture(t), client = await h.connect();
+    h.fake.handlers.set(method, (_params, { socket }) => { socket.terminate(); });
+    const reply = await client.rpc(1, method, { threadId: 'fixture', queuedSubmissionId: 'queued', input: [] });
+    assert.equal(reply.error.data.uncertain, true);
+    assert.equal(h.fake.calls(method).length, 1);
+  });
+});
+
 test('prewarm cleanup preserves existing, populated and running conversations', async t => {
   const h = await fixture(t), client = await h.connect();
   h.fake.threads.set('existing', fixtureThread('existing', h.root));
