@@ -56,15 +56,27 @@
 
 源码 `aa9a88c0` 经 `2a935200` 合入 main 后，正式网页 PID1253837 已精确退出，由 PID1284461 接替；沿用既有进程环境、数据目录及代理，只增加环境文件参数。同项目主对话只有协调任务 active，正式 pending 为0，更新全程持 `.local/restart.lock` 和重型锁。HTTP 与 Tailscale HTTPS 健康检查通过，共享 daemon PID847336及工具宿主 PID847944保持运行。隔离工作树先构建后执行 typecheck、标准测试，120/120通过。
 
-已在正式页面通过“打开对话 → 右上角新建标签页按钮右键 → Browser”进入右侧浏览器，地址栏及导航可见；输入 `https://example.com/` 后，实际调用官方 MCP，返回个人 Chrome 尚未开启调试的明确错误。当前状态为**正式连接配置及面板已部署，等待 Chrome 原生调试许可**，截图、点击及输入的个人 profile 验收仍待进行。Chrome 官方要求在 `chrome://inspect/#remote-debugging` 开启远程调试，并在连接询问中允许 MCP；没有改写 Chrome profile 或代替用户确认弹窗。[官方连接说明](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)
+当次在正式页面通过“打开对话 → 右上角新建标签页按钮右键 → Browser”进入右侧浏览器，地址栏及导航可见；输入 `https://example.com/` 后，实际调用官方 MCP，返回个人 Chrome 尚未开启调试的明确错误。该阶段已部署连接配置及面板，等待 Chrome 原生调试许可；后续默认连接位置改造见下节。Chrome 官方要求在 `chrome://inspect/#remote-debugging` 开启远程调试，并在连接询问中允许 MCP；没有改写 Chrome profile 或代替用户确认弹窗。[官方连接说明](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)
 
 正式面板证据保存在主项目 `.local/chrome-live-20261027/`。旧 `plugin-catalog` 工作树已正常移除，其523MiB验收材料先移至 `.local/retired-worktrees/plugin-catalog/tmp/`；旧 `react-requirements` 的技术栈要求已由当前实现承接，React skill要求补回当前README后正常回收，原分支与提交保留。`codex-parity` 仍有13个文件的未提交源码及文档修改，保留现场；其他项目工作树未处理。
+
+### 2026-10-27 访问电脑 Chrome 与待发消息
+
+远程打开工作台时，浏览器面板现默认配对“当前访问电脑”。首次点击“连接这台电脑”生成五分钟有效的一次性命令，通过同源 `/chrome-client.tgz` 安装小型 Node companion；它主动连接工作台，再调用官方 `chrome-devtools-mcp@1.12.0` 连接本机已有 Chrome。配对身份按浏览器隔离，刷新后保留；断线清空画面、拒绝未完成操作，不自动切换到 DT-Home。原 DT-Home auto-connect 保留为显式可选的“工作台电脑”。原版面板、标签及导航继续复用，自有显示与传输采用 React + TypeScript，没有捆绑 Chrome。[连接方式与限制](browser-reuse.md)
+
+待发消息删除和编辑的直接原因是 Web 宿主漏接官方 `thread/queue/delete`，同时误写了不存在的 `thread/queue/remove`。已接通 `delete`、`start`；原版编辑先删除排队项，再将正文恢复输入框，后续改写、排队及刷新均沿用官方流程。[队列接口与验证](queue-messages.md)
+
+队列来源 `3d63abe4` 经 `c000c4cb` 合入；客户端 Chrome 来源 `b40c3e16` 经 `c5c79411` 合入本地 main。严格 typecheck、标准测试128/128及构建通过；其中 `a322f66e` 修正已有文件测试对异步拒绝注册断言过晚的竞争。队列使用原版 React 与隔离 daemon fixture 验证编辑、删除、中文改写、重新排队和刷新；客户端 Chrome 使用两个隔离 Chromium、实际下载并安装的 companion 验证身份与输入隔离、中文、导航、刷新配对、断线清画面及保留真实标签。实验期间主动禁用的外网配置和遥测产生503告警，记录保留；个人 Chrome 原生授权及 Windows auto-connect 尚未实机验收。
+
+11:13，正式8765从 `main=28a1d4e9` 构建并更新，该项目内容与已验证的 `c5c79411` 一致。精确结束旧网页 PID1284461，新网页 PID1316280 健康；共享 daemon PID847336及当时工具宿主 PID1300123保持原进程。更新前已核对活跃任务、正式 pending 为0及构建占用，全程持重型锁与重启锁。本机 HTTP、Tailscale HTTPS及 companion 下载均通过。正式原版右键菜单、默认“当前访问电脑”、工作台电脑选项、同源一次性命令和原生许可说明均验通，截图已查看；没有执行个人 Chrome 配对命令或操作用户真实队列。
+
+验收材料已保存到主项目 `.local/queue-repair-20261027/`、`.local/client-chrome-20261027/` 和 `.local/client-chrome-delivery-20261027/`；最后一目录包含部署提交、PID、正式验证结果及截图。正式验收标签已置为 `about:blank`；导航等待曾超时，随后通过标签列表确认实际置空成功。主题分支与提交保留。
 
 ## 实际边界
 
 - 原安装包没有 TS/TSX 原码。自有运行模块和新增界面采用 TypeScript / React + TypeScript，固定原版编译资源原样复用。
 - 文件保留 daemon 未提供的有界读取、size/canonicalPath与 Web 上传下载适配；Git worker 业务尚未接入，所有未实现请求明确报错。
 - Mini 留在网页内；quick-chat 继续受官方 gate 控制，本轮未实际提交。原生跨 App 置顶不在 Web 能力范围内。
-- Chrome 面板通过官方 MCP 读取现有浏览器，画面为截图；01:39部署尚未配置连接，后续正式接入已启用 DT-Home 个人 Chrome 的 auto-connect，目前等待原生调试许可，实际截图与交互仍待验收。
+- Chrome 面板通过官方 MCP 读取现有浏览器，画面为截图；默认配对访问电脑，也可明确选择 DT-Home。首次需要在目标电脑运行 companion 并允许 Chrome 原生调试，手机无法运行 Node companion 时可使用已配置的工作台电脑。隔离客户端交互已通过，个人 Chrome 与 Windows auto-connect 仍待实机验收。
 - 工作台新建会话的 MCP 已真实注册；原生旧会话缺 pipe 或目录缺少改名工具，需要由所属宿主恢复注册。没有改个人配置、原生 App 或共享 daemon 生命周期。
 - 正常关闭终端会向已记录 shell PID 定向 SIGHUP；Web 宿主到 daemon 的传输突然中断时后台作业可能继续，输入不重发。
