@@ -6,6 +6,9 @@ aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-title-recurrence-and-tablet-20261028
+    resource: conversation://codex/01a17e1c-9a26-7421-b21f-c5bcad85f40d
+    author: human:tang-shaokun
   - id: owner-cli-only-and-version-record-20261028
     resource: conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df
     author: human:tang-shaokun
@@ -68,6 +71,18 @@ sources:
 # Codex Yard（原 AgentWorkbench）
 
 当前主线是复刻 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-26，原版编译界面跑通后，本人明确逐模块转换为 React + TypeScript。2026-10-27 正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 2026-10-28 旧会话标题与平板侧栏
+
+本人在平板上反馈三项问题：标题整理再次提示工具不可用，左侧对话列表无法上下滑动，项目旁看不到新建对话入口。[本次反馈与排查](conversation://codex/01a17e1c-9a26-7421-b21f-c5bcad85f40d)
+
+Jarvis 核对目标 AI4SS 会话的真实工具回执和运行时状态：旧动态标题调用被界面拒绝；该已加载会话的 `codex_app` MCP 又因缺少 `CODEX_APP_TOOLS_PIPE_PATH` 启动失败。此前修复在新建或尚未加载的会话恢复时注入 MCP 配置，保留已加载会话的原配置，验收也未覆盖这类旧会话的真实改名。因此此前修复遗漏了本次触发的路径。
+
+平板侧栏同时受两项机制影响：项目拖拽容器禁止原生触摸滚动，行拖拽处理又会抢占手势；项目新建按钮已经存在，但依赖鼠标悬停显示。候选修复让触摸行正文优先滚动，在触屏设备常显项目动作，并保留点击打开会话、实际按钮和桌面鼠标操作。
+
+本次代码在独立仓库分支 `user/tangshaokun/tablet-host-recovery`，基线 `749c3ef`，提交 `2968d27` 恢复本机旧标题调用，`d65c7e9` 修复平板侧栏。标题调用复用现有当前会话 handler，多页面和重放共用结果；此改动没有重载已加载会话的 MCP 配置，也未扩展远端旧工具。类型检查、135 项普通测试、9 项适配器测试通过；普通测试跳过的 2 项官方集成已在适配器入口通过。固定界面的 Chromium 触屏模拟通过横竖屏滑动、最近列表、点击会话、项目内发送新对话及桌面滚轮等 12 项检查。真实平板仍待更新服务后确认。
+
+当前仅完成本地提交，PR、合入及正式 8765 更新尚未执行。工作树 `worktrees/codex-yard/tablet-host-recovery` 保留源码与忽略目录中的验证材料；正式服务仍运行 `749c3ef`。后续交付时应更新本段状态。
 
 ## 2026-10-28 CLI 独立部署与版本约定
 
