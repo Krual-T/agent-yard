@@ -81,13 +81,15 @@ sources:
 
 2026-10-27，顶部工作区标签栏已通过官方完整视图偏好接入，并补齐快捷键状态接口；聊天与文件标签切换、Ctrl+1、按住Ctrl显示提示、刷新保留草稿和402px布局已验通，源码已合入main。新版`26.1021.22027`的普通本地侧聊仍默认临时；已确认的持久创建入口是“分享可视化”独立任务，其会话及恢复描述信息分层保存。接入范围、包内机制与部署状态见[标签栏与侧聊说明](../../projects/agents-workbench/docs/workspace-tabs.md)。
 
+同日修复新建对话的模型设置保存失败：宿主补接官方 `config/batchWrite`，保留当前profile名称和后端错误详情，继续复用原版React选择器及daemon配置保存。默认配置与profile的切模型、调整强度、刷新及失败重试已在隔离原版页面验通，个人配置未改；与顶部标签栏组合后，严格类型检查、131项测试与构建通过。修复已合入main，11:47正式8765从`045a0480`更新，本机和HTTPS健康、正式菜单可打开。[模型设置修复](../../projects/agents-workbench/docs/model-settings.md)
+
 图片粘贴的直接原因是 Web AppHost 未注册 `fileAttachments.persistImageFileToTemp`，已补服务并继续复用原版编辑器、附件管理、发送与历史显示。本机、fayu、hhu 的可信 Ctrl+V、真实模型识图和刷新恢复均通过；hhu 补验为新建测试会话选择可用模型，没有修改个人模型配置。[图片证据](../../projects/agents-workbench/docs/clipboard-validation.md)
 
 截图中的失败针对改名：旧动态 App Tools 入口已迁到官方 MCP，原生旧会话的实际目录存在启动失败或缺少改名工具。工作台自身创建的会话通过官方 adapter 显式注册并通过真实只读调用验收；已加载原生会话仍保留所属宿主，未改个人配置或 App/daemon 生命周期。[工具诊断](../../projects/agents-workbench/docs/host-tools-availability.md)
 
 Chrome 复用已安装浏览器，在原版面板内显示截图并传递坐标、按键和已完成组合的中文文本。“对话右上角新建标签页按钮右键 → Browser”，输入网址后可见连接区域。2026-10-27 11:13，正式8765已更新为默认配对“当前访问电脑”，DT-Home保留为明确可选的“工作台电脑”。首次在访问电脑运行面板生成的一次性 Node companion 命令，并在 `chrome://inspect/#remote-debugging` 开启、允许官方MCP；不捆绑Chrome、不暴露客户端调试端口。两个隔离Chromium与实际安装包已通过身份和输入隔离、中文、导航、刷新配对及断线清画面；个人Chrome原生许可与Windows auto-connect仍待实机验收。[正式交付](../../projects/agents-workbench/docs/official-repair-delivery.md#2026-10-27-访问电脑-chrome-与待发消息) · [浏览器配置](../../projects/agents-workbench/docs/browser-reuse.md)
 
-同批修复待发消息删除、编辑：宿主漏接官方 `thread/queue/delete`，已补齐并接通 `start`，继续使用原版队列及编辑器。原版界面的中文恢复、改写后重新排队、删除和刷新均通过；严格类型检查、128项测试及构建通过。实现已合入main，正式运行来源为`28a1d4e9`，项目内容等同已验证的`c5c79411`。[队列修复](../../projects/agents-workbench/docs/queue-messages.md)
+同批修复待发消息删除、编辑：宿主漏接官方 `thread/queue/delete`，已补齐并接通 `start`，继续使用原版队列及编辑器。原版界面的中文恢复、改写后重新排队、删除和刷新均通过；严格类型检查、128项测试及构建通过。实现已合入main，当次11:13正式运行来源为`28a1d4e9`，项目内容等同已验证的`c5c79411`。[队列修复](../../projects/agents-workbench/docs/queue-messages.md)
 
 旧plugin-catalog与react-requirements工作树已回收，历史验收材料保留；codex-parity尚有未提交内容，继续保留。Mini保留官方quick-chat gate，本轮没有实际提交quick-chat。[Mini验收](../../projects/agents-workbench/docs/official-mini.md)
 

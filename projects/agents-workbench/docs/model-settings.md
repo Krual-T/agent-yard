@@ -19,4 +19,6 @@ AGENTS_TEST_CONFIGURATION_SNAPSHOT=/path/to/configuration-snapshot \
 
 结果默认保存在忽略目录 `.local/model-settings-verification/`。`AGENTS_MODEL_EVIDENCE` 可为每轮指定独立目录，保存截图、可访问性树和实际模型配置 RPC。
 
-2026-10-27，默认配置与 `work` profile 的上述原版页面流程均通过，实际产生8次配置请求、没有页面异常或模型 turn。成功材料保存在 `.local/model-settings-attempt4/`；严格类型检查、131项标准测试与构建均通过。
+2026-10-27，默认配置与 `work` profile 的上述原版页面流程均通过，实际产生8次配置请求、没有页面异常或模型 turn。合并顶部标签栏后再次通过相同流程、严格类型检查、131项标准测试与构建；成功材料已复制到主项目 `.local/model-settings-verification-20261027/`。
+
+11:47，正式8765从 `045a0480` 构建并更新；实际运行代码等同已组合验收的 `2de6f7e9`。本机与 Tailscale HTTPS 健康，正式页面可打开原版模型及强度菜单，截图已查看；个人模型配置保持原值。部署记录与正式页面证据位于 `.local/model-settings-delivery-20261027/`。
