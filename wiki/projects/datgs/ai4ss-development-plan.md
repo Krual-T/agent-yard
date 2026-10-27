@@ -12,7 +12,7 @@ sources:
     title: 2026-10-26 开发方向及 10-27 调研、10-28 开工安排
   - resource: conversation://codex/01a17b42-b401-7250-91d5-d4c46cc775ec
     author: human:tang-shaokun
-    title: 2026-10-27 调度要求、配置和异步边界；随后明确新页面、中文目录、无 OSS 交付、首批三个只读工具及暂缓架构讨论
+    title: 2026-10-27 调度要求、配置和异步边界；随后明确新页面、中文目录、无 OSS 交付、首批三个只读工具及暂缓架构讨论，并纠正目录命名引用的产品范围
   - resource: conversation://codex/01a17b47-d51c-70e2-b6f0-ef0daaf86e16
     title: AI4SS 现状、共享 Sandbox 与新页面 API 盘点
   - resource: conversation://codex/01a17b49-1365-78d3-9383-759e251a1c35
@@ -26,7 +26,7 @@ sources:
   - resource: ../../research/codex/2026-10-27-cross-conversation-tools/调研报告.md
     title: Codex 跨对话与子智能体工具全景及调用契约
   - resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=10918
-    title: 陈泽 2026-08-23 的三个目录中文名称及按语言使用实际目录的意见
+    title: DATGS 通用 Sandbox 历史讨论；2026-10-27 本人指出其不属于 AI4SS 命名资料
   - resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_91923e00833d3a2f3a0f57605898e6ed&position=1373
     title: 杨泊宁 2026-10-22 红白色 AI4SS 页面参考
   - resource: https://lawftech.feishu.cn/docx/QswJdzZxdoGiwyxd3OYcCjbPnJb
@@ -65,17 +65,20 @@ sources:
 
 群消息说明三张图曾用于 PPT 介绍思路，任务页业务内容当时仍在补充。样式和各模块本期取舍待后续讨论。更早的资料关系见[接手调研](../../research/ai4ss/2026-10-22-handover/调研报告.md)。
 
-已找到[2026-08-23 群内原文](https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=10918)：
+**AI4SS 的三个目录中文名称仍待确认。** 2026-10-27 本人纠正了来源适用范围：[2026-08-23 群消息](https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=10918)讨论的是 DATGS 通用 Sandbox。此前将其用于 AI4SS 命名的结论已撤回，该消息中的“按语言版本使用实际目录”意见也不纳入 AI4SS 已确认要求。
 
-| 当前技术名 | 群内已有中文名称 | 当前源码用途 |
-| --- | --- | --- |
-| uploads | 上传文件 | 用户上传的原始材料 |
-| workspace | 工作区 | 智能体执行过程中使用和产生的工作文件 |
-| outputs | 成果 | 供用户读取和后续任务复用的交付文件 |
+重新核对 AI4SS 专属[任务交互与字段设计](https://lawftech.feishu.cn/docx/QswJdzZxdoGiwyxd3OYcCjbPnJb)，revision 1745 中的用语与含义如下：
 
-同条消息中，陈泽提出按中英文版本使用对应实际目录，指出当时映射方式有问题。这是历史团队意见；本轮本人明确的是改用具体中文描述，物理目录、挂载路径和旧文件兼容的实施范围仍需据此核对，尚未执行改名。
+| 文档用语 | 在 AI4SS 文档中的含义 |
+| --- | --- |
+| 项目共享材料 | 架构总览中研究项目下的材料；知识加工和实证分析可从中选择输入 |
+| 项目成果 | 架构总览中研究项目下的成果 |
+| 文件区 | 用户选择前置成果、已有文稿等文件的界面区域 |
+| 工作区 | 持续展示执行状态、当前结果和需人工处理异常项的界面区域 |
 
-本轮源码核查发现文件树已有这三个中文展示名称，公开 raw_path 仍使用英文协议目录。后续需要把页面展示、Agent 看到的路径和实际存储目录的改动范围说明清楚。
+上述段落尚未给出这些产品用语与 `uploads/workspace/outputs` 的逐一对应。本轮本人已确定改用具体中文描述；具体名称、页面展示与实际路径的改动范围仍待确认，尚未执行改名。
+
+当前通用 Sandbox 的展示名称和英文路径协议另记于 [API 清单](ai4ss-page-api-inventory.md)，作为现有实现事实保留。
 
 ## 新页面 API 与真实能力
 
