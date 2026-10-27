@@ -6,6 +6,8 @@
 
 自有生产模块和验收脚本均为 TypeScript，`lib`、`src`、`scripts` 与 TypeScript 测试纳入严格检查，`allowJs:false`。原版 React 编译资源作为固定依赖保留。迁移范围及验证见[TypeScript 记录](docs/typescript-migration.md)，其余官方能力复用整改见[交付记录](docs/official-repair-delivery.md)。
 
+修改或评审自有 React 模块时，遵循 [React 最佳实践](/home/Shaokun.Tang/.codex/skills/react-best-practices/SKILL.md)；涉及组件架构和组合 API 时，同时遵循[组合模式](/home/Shaokun.Tang/.codex/skills/composition-patterns/SKILL.md)。这条要求保留自此前 React 迁移决定，适用于后续模块迁移。
+
 ## 启动
 
 要求 Node 24.5+，本机已安装上述版本的 Codex App，已有运行中的 Codex daemon。首次复制后使用固定副本，桌面 App 更新不会自动替换它。
