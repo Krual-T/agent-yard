@@ -38,6 +38,12 @@ sources:
   - id: official-repair-delivery
     resource: ../../projects/agents-workbench/docs/official-repair-delivery.md
     author: agent:jarvis
+  - id: owner-workspace-tabs-20261027
+    resource: conversation://codex/01a17b38-cbe8-70b1-9b0e-64bc79a84e91
+    author: human:tang-shaokun
+  - id: workspace-tabs-delivery
+    resource: ../../projects/agents-workbench/docs/workspace-tabs.md
+    author: agent:jarvis
   - id: codex-app-server
     resource: https://learn.chatgpt.com/docs/app-server
     author: OpenAI
@@ -65,12 +71,15 @@ sources:
 | 2026-10-26 方案重评 | 询问旧版是否绕路、是否有更好办法，以及接管 `clientCoordination` 的含义；明确是否需要排他不构成方案约束。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26 共享会话 | 批准 `App、网页 → 同一个 Codex daemon → 同一个会话运行实例`，并补充需要考虑 SSH 项目。[本次需求](codex://threads/01a176b6-5d61-7612-8a4b-ebc06b0504ca) |
 | 2026-10-26至27日 官方整改 | 要求拆为聊天记录可见的独立 Codex 主对话与独立 worktree，明确不用子智能体；审查是否复用官方逻辑，再要求全部修复，继续采用 React + TypeScript。随后反馈图片无法粘贴，并要求实际排查附件链路和截图中的改名工具缺失。[本次需求](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427) |
+| 2026-10-27 顶部标签栏 | 要求接入截图中的官方顶部工作区标签栏，并询问新版持久侧聊的保存机制及默认行为。[本次需求](codex://threads/01a17b38-cbe8-70b1-9b0e-64bc79a84e91) |
 
 2026-10-26回看21日时，本人把开发AgentWorkbench与自己的使用困难直接联系起来：多个Agent之间切换麻烦，难以迅速辨认各任务的用途与进度、想起上下文。本人原话与回述日期统一保存在[21日复盘补充](../logs/days/2026/10/2026-10-21/reflection.md)，最初形成开发想法的具体日期尚未单独确认。“集中处理澄清与验收”仍是Jarvis根据[使用回顾](../research/codex-usage/2026-10-21/调研报告.md)提出的产品判断。多worker、生产者消费者队列和集中dashboard保留为后续构想，部署人数与机器范围尚未确定。
 
 ## 当前成果：官方界面与 TypeScript 宿主
 
 当前自有运行模块与验收脚本已迁为严格 TypeScript，新增 UI 使用 React + TypeScript。固定原版 React 编译资源保持原样。终端复用各主机的官方 process 接口，文件目录与元数据复用官方 fs 接口，保留有界读取和 Web 上传下载适配；侧聊恢复官方临时 fork，Mini 接入完整官方 `/avatar-overlay` 页面，Chrome 接入原版右侧面板及官方 MCP。各项来源、真实验收、main 合入、正式运行提交与工作树回收状态统一见[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。
+
+2026-10-27，顶部工作区标签栏已通过官方完整视图偏好接入，并补齐快捷键状态接口；聊天与文件标签切换、Ctrl+1、按住Ctrl显示提示、刷新保留草稿和402px布局已验通，源码已合入main。新版`26.1021.22027`的普通本地侧聊仍默认临时；已确认的持久创建入口是“分享可视化”独立任务，其会话及恢复描述信息分层保存。接入范围、包内机制与部署状态见[标签栏与侧聊说明](../../projects/agents-workbench/docs/workspace-tabs.md)。
 
 图片粘贴的直接原因是 Web AppHost 未注册 `fileAttachments.persistImageFileToTemp`，已补服务并继续复用原版编辑器、附件管理、发送与历史显示。本机、fayu、hhu 的可信 Ctrl+V、真实模型识图和刷新恢复均通过；hhu 补验为新建测试会话选择可用模型，没有修改个人模型配置。[图片证据](../../projects/agents-workbench/docs/clipboard-validation.md)
 
