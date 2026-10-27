@@ -1,13 +1,16 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 已授权独立对话实施按影响选测、业务用例优先、退役 behavior 登记及复用 DARPA 的 ISTQB 方法；主控跟进并审查验证与交付
+description: 四项测试简化已实现并形成 118 条用例清单；真实门禁剩一项进程启动 EPERM，待管理员拒绝记录，尚未提交或形成 PR
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
   by: process:codex
   at: 2026-10-24T10:55:26+08:00
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-10-28-test-governance-gate4-and-execve
+    author: agent:jarvis
+    title: 主控只读核对完整 gate-4、修后目标运行、系统调用证据及现有日志权限
   - resource: conversation://codex/01a17ded-f9e4-7991-bccf-64745a97c175
     title: 2026-10-27 按本人要求建立的独立测试治理实施对话
   - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
@@ -50,6 +53,24 @@ sources:
 已核对 DARPA 的 `write-darpa-tests/SKILL.md`：它通过 `references/istqb-methodology.md` 引用 ISTQB 方法，覆盖等价类、边界值、决策表、状态迁移与覆盖判断。迁入时沿用方法内容和出处，调整 DATGS 的入口与例子；DARPA 保持独立维护。
 
 本次交付包括 Skill 及 references、behavior 登记的全部有效消费者、按改动选测与 Hook、相关治理回归；保留业务断言、DOC001 和按需 Testcontainers。进度以实施对话实际提交及执行结果为准，下面的基线检查保留为实施前证据。
+
+### 10 月 28 日可审查成果与剩余阻塞
+
+实现位于 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/simplify-test-governance`，分支 `user/tangshaokun/simplify-test-governance`，最终目标为 `develop`。截至本次交接，HEAD 与已抓取的 origin/develop 均为 `9b99620ff4ae873df941331a52e52d1155aa2ae5`，**尚无新提交、推送或 PR，四项目标仍待完成交付**。主工作区保持原样。
+
+已实现按源码和 fixture 依赖选测、真实 commit/push Hook 回归，退役 37 份 behavior TOML 与 555 处 marker，迁入 ISTQB CTFL v4.0.1 方法和测试前完整用例要求。`docs/experience/20261028_test_governance_simplification_checklist.md` 含 118 个用户核对框，全部留空并明确本次为补记。必要修正包括既有测试前提与当前正式合同对齐，以及 Python 3.11 下共享配置的 `typing_extensions.TypedDict` 兼容修复；共享配置使实际影响范围扩展至 329 个测试文件。
+
+| 已核对的运行 | 实际结果与边界 |
+| --- | --- |
+| gate-4 治理阶段 | 121 passed，38.39 秒；规则检查通过 |
+| 严格收集 | 3493 项发现、3476 项选中、17 deselected，10.41 秒；收集不计通过 |
+| gate-4 业务执行 | 3355 项实际选中；3347 passed、8 failed、17 deselected，2099.43 秒；selected-tests exit 1，提交被拦截 |
+| 关停与受污染 API 的修后组合 | 13 passed、1 failed，54.88 秒；保留 3 秒、不误杀和业务断言，无 Popen 警告 |
+| 附件容量配置修正 | 默认 200 MiB、显式 150 MiB 覆盖两项通过，1.86 秒；依据既有提交 b0a675bc，未改变生产默认 |
+
+当前唯一未过目标为关停测试中的 `multiprocessing.spawn` 辅助进程参数。只跟踪该参数的运行仍失败：`setsid()` 成功，`execve("/usr/bin/bash", ...)` 返回 `EPERM`。采证时间为开发机北京时间 2026-10-28 02:41–02:43，PID 649184。证据在该工作树 `.test-impact/shutdown-spawn-helper-syscalls.log` 第 34、42 行及 `shutdown-spawn-helper-traced-pytest.log`；完整门禁日志为 `.test-impact/commit-gate-4.log`。
+
+现有 tsk 账号无法读取对应系统审计/内核日志，主控查询 `sudo -n -l` 也要求密码。可读记录尚未给出拒绝来源，安全代理运行状态不作为原因结论。已请求管理员提供该时间/PID 的拒绝记录或现有授权日志入口；没有改主机策略、绕过 Hook 或更换测试场景。源码和日志原样保留，待原因明确后修复、恢复真实门禁并交付独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
 ## 2026-10-27 AI4SS 开工时重提测试分工
 
