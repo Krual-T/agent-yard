@@ -108,6 +108,14 @@ gate-5 的两处失败来自另一条测试资源回收问题：`test_concurrent
 
 已启动下一次真实提交门禁，日志 `.test-impact/commit-gate-6.log`；四项目标仍待完整门禁、提交与独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
+### 10 月 28 日：按通用底座和应用查看测试
+
+本人提出测试主要应围绕基础 harness 和衍生应用，询问目前模块是否清楚。主控读取当前工作树的 Agent 模块规则、源码目录及测试入口后判断：源码已有通用底座与应用的划分，测试目录和公共准备尚未完全对齐。
+
+现有 `app/modules/agent/AGENTS.md` 要求 `harness/` 不依赖 `applications/`、`sessions/` 或 `bootstrap.py`；会话、Sandbox、附件属于底座外围的共享能力，Chat、审验、写作、AI4SS 各自承载业务。测试目前以 unit、integration、api、system 为第一层，`agent_runtime` 内仍混有应用专属用例。根 `tests/conftest.py` 的 `pytest_configure` 每次注册所有应用，共享 `config.py` 也引用审验助手与写作体裁，存在实际跨应用依赖。
+
+主控建议按“通用底座 → 各应用 → 必要的跨模块流程”展示 Checklist，再让测试目录和公共准备范围服从同一边界；底座内部保留 harness 与会话、Sandbox 等职责，单元、集成和 API 作为验证方式。[pytest 已有按目录限定 fixture 的机制](https://docs.pytest.org/en/stable/reference/fixtures.html)，可复用现有能力。当前按依赖选测机制仍按真实引用确定范围；模块与装配整理作为后续讨论项，本次未搬迁目录或修改应用注册。
+
 ## 2026-10-27 AI4SS 开工时重提测试分工
 
 本人认为每个 worktree 复制一套完整开发容器过于繁琐，撤回该准备方向；重提各 worktree 直接向最终目标分支提 PR，在本地集成分支集中实际测试，并询问 worktree 内测试是否应简化。10/23 已确认的交付流程见[DARPA 开发环境](../darpa-dev-environment.md)，当前通用规则见[开发协作](../../../.agents/development.md)。这里“本地”沿用开发机上的 Git 工作区含义，本轮没有改换主机。
