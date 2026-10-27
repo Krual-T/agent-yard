@@ -28,7 +28,7 @@
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
 * [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
-* [LifeKernel 技能地图与整理建议](lifekernel-skills-map.md) - 2026-10-26 的 35 个可用 Skill 分类、职责和重叠，以及五项方法入口合并候选与恢复记录
+* [LifeKernel 技能地图与整理建议](lifekernel-skills-map.md) - 35 个 Skill 的历史盘点与整理候选；2026-10-28 协作编排扩展为子智能体与独立会话两种模式
 * [LifeKit 公共上游与 LifeKernel 私人实例](lifekernel-template-upstream.md) - LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
