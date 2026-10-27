@@ -1,10 +1,14 @@
 ---
 type: Product Idea
-title: AGENTS Web 工作台
-description: 原版React界面与严格TypeScript宿主对齐；2026-10-27已部署Chrome元素引用和交互可视化，支持原版注释编辑与发送
+title: Codex Yard（原 AgentWorkbench）
+description: 2026-10-27 定名 Codex Yard，独立仓库与 GitHub 发布候选已准备；后续扩展需求整理、任务队列与 Agent 状态总览
+aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-codex-yard-name-20261027
+    resource: conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df
+    author: human:tang-shaokun
   - id: owner-motivation-review-20261026
     resource: ../logs/days/2026/10/2026-10-21/reflection.md
     author: human:tang-shaokun
@@ -55,9 +59,21 @@ sources:
     author: OpenAI
 ---
 
-# AGENTS Web 工作台
+# Codex Yard（原 AgentWorkbench）
 
 当前主线是复刻 Codex App 的页面、功能和操作体验，按 [PARITY.md](../../projects/agents-workbench/PARITY.md) 的目标及真实差距继续开发。2026-10-26，原版编译界面跑通后，本人明确下一步开始将编译后的 JavaScript 逐模块转换为 React + TypeScript，先从项目内首条消息发送失败入手。正式源码随 LifeKernel 维护于 `projects/agents-workbench/`，本地交付分支为 `main`。
+
+## 2026-10-27 独立仓库准备与命名
+
+本人要求准备将 AgentWorkbench 独立为仓库并发布到 GitHub；先选择更有辨识度的独立品牌，随后明确希望与 Codex 有关联，并保留自行新增功能的空间。最终选择 **Codex Yard**，仓库名 **`codex-yard`**。[本人选择](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
+
+后续功能继续围绕三个本人明确的目标：协助理清和分配需求、生产者—消费者任务队列、Agent 工作状态总览。先做好 Codex 基本对话、再做任务 dashboard 的顺序沿用原决定。早期三页原型展示过队列领取、等待补充和产物验收，但真实调度仍未实现；“集中管理与验收”整体产品定位保留 Jarvis 判断归属。
+
+发布候选已在 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard` 建立独立 Git，`main` 首提交为 `1d27d9b`，主题分支 `user/tangshaokun/prepare-github` 保留。以 LifeKernel `dfe5bc8a` 的已提交源码快照开始新历史，共99个文件、约736KB；包含自有源码、测试、锁定依赖、公开中英文README、配置样例、CI、MIT许可草稿和第三方边界说明。私人Wiki、内部交付文档、个人机器地址、运行状态、账号材料及原版编译资源均未纳入。
+
+独立化修复了测试对本机安装包的隐式依赖：普通测试使用临时界面和适配器路径fixture，执行真实官方MCP的两项检查改为显式入口；宿主支持 `AGENTS_APP_TOOLS_ADAPTER` 和 `.env`，网页名称、PWA及Chrome配对命令使用新品牌。132项普通测试、9项适配器文件测试（包含那两项真实集成）、严格类型检查、完整资源构建和6个独立服务路由检查通过。凭据与私人上下文模式检查无命中；CI配置已准备，GitHub Actions尚未运行。
+
+截至本次准备收尾，GitHub账号为 `Krual-T`，目标 `Krual-T/codex-yard` 尚不存在，未建立remote或推送。拟发布为公开源码仓库并使用MIT，最终发布范围待本人确认。运行完整UI仍要求用户本机提供 Codex App `26.1013.40934` 的资源和官方适配器，仓库不附带这些资源。正式8765仍使用LifeKernel原部署，本轮没有切换或重启服务。
 
 ## 本人明确的目标与变化
 
