@@ -1,12 +1,12 @@
 # Chrome：原版右侧浏览器面板的 Web 宿主
 
-开发主机为 DT-Home（`Shaokun.Tang-ThinkPad`），工作树 `worktrees/agents-workbench/official-chrome`，分支 `user/tangshaokun/agents-official-chrome`，基线 `8279c93c`。本任务只交付主题提交；协调会话负责审查、合入、部署和回收。
+开发主机为 DT-Home（`Shaokun.Tang-ThinkPad`）。2026-10-27 客户端连接改造使用工作树 `worktrees/agents-workbench/client-chrome`，分支 `user/tangshaokun/agents-client-chrome`，初始基线 `a213b103`，交付到本地 `main`。
 
 ## 复用范围
 
 原版 `26.1013.40934` 的浏览器标签、右侧面板、地址栏、导航按钮、页面管理器和布局生命周期继续运行。新增 React + TypeScript 只负责普通 Web 中没有原生实现的 `<webview>` 像素显示、输入以及 MCP 传输。官方安装包资源保持原样。
 
-生产入口为工作台原版的“新建标签 → 浏览器”。原版新标签页先显示地址栏与最近工作；输入 URL 后挂载网页画面。匹配到已有 Chrome 标签时复用该标签，否则调用官方 `new_page`。画面区域可选择其他已有标签、手动刷新或开启低频自动刷新。点击截图后可以键入按键；中文通过底部输入框完成本地 IME 组合，再交给官方 `type_text`。快速键入按发送顺序排队，失败的操作不自动重发。自动刷新默认关闭，开启后仅在面板和工作台页面可见时每 2.5 秒尝试读取，已有操作未完成则跳过该次刷新。
+生产入口为对话右上角“新建标签页”按钮的右键菜单，选择“浏览器”。原版新标签页先显示地址栏与最近工作；输入 URL 后挂载画面或首次配对指引。默认选择“当前访问电脑”，可在画面里的下拉框明确切换到“工作台电脑”。匹配到已有 Chrome 标签时复用该标签，否则调用官方 `new_page`。画面区域可选择其他已有标签、手动刷新或开启低频自动刷新。点击截图后可以键入按键；中文通过底部输入框完成本地 IME 组合，再交给官方 `type_text`。快速键入按发送顺序排队，失败的操作不自动重发。自动刷新默认关闭，开启后仅在面板和工作台页面可见时每 2.5 秒尝试读取，已有操作未完成则跳过该次刷新。
 
 `browser:poc` 保留为独立连接诊断工具，不作为工作台面板的验收结果。
 
@@ -23,7 +23,7 @@
 | `browserHost.syncView` / `waitForViewportSize` / `cancelViewportWait` | Web 位置由原版 DOM 容器管理；不声称具有原生视口交接能力，原生 viewport wait 返回 false。 |
 | `browser-sidebar-command` | 原版地址栏和导航按钮发出的命令，经现有 WebSocket 宿主传输交给官方 MCP。支持 navigate/back/forward/reload；关闭标签只解除面板绑定。 |
 | `browser-sidebar-state` / `browser-sidebar-webview-attached` | 将页面标题、URL、导航状态和已挂载状态回送原版管理器，更新其标签与地址栏。 |
-| `experimentalFeature/list` | 原版 `browser.in-app` 能力读取此接口的 feature 列表。配置了 Chrome 连接时，仅将已有 `in_app_browser` 行映射为 Web 宿主可用；不写 daemon 配置。workspace access policy 仍由原版判断。 |
+| `experimentalFeature/list` | 原版 `browser.in-app` 能力读取此接口的 feature 列表。已有 `in_app_browser` 行映射为 Web 宿主可用，因为访问电脑可首次配对；不插入不存在的行，不写 daemon 配置。workspace access policy 仍由原版判断。 |
 | `data-codex-character-input-boundary` | 原版字符键路由明确排除此区域。截图容器沿用该标记，防止首字符之后焦点被全局处理器转移到聊天编辑器；没有逐字符重新聚焦。 |
 
 `pages.*` 不是 daemon RPC，不能直接向 app-server 猜测发送这些方法。daemon 的 `ExperimentalFeatureListResponse` / `ExperimentalFeature` 已对照协调工作树导出的 0.163.0 协议。没有启动、关闭或重启 App / daemon。
@@ -43,7 +43,24 @@
 
 ## 配置与个人授权边界
 
-连接只在工作台服务启动环境中显式配置，浏览器 UI 无权注入命令、脚本、调试地址或 SSH 参数。打开面板时按需创建官方 MCP 子进程。未配置时不会探测个人 Chrome、启动新浏览器或自动退回其他 profile。
+### 当前访问电脑
+
+从另一台电脑打开工作台 HTTPS 地址时，默认连接那台访问电脑的 Chrome。普通网页需要本机桥接才能获得 Chrome 的调试能力：
+
+1. 在右侧浏览器面板点击“连接这台电脑”。
+2. 在访问电脑的 Chrome 打开 `chrome://inspect/#remote-debugging`，开启远程调试。
+3. 在同一台访问电脑的终端运行面板生成的配对命令，要求 Node.js 22.12+；终端保持运行。
+4. 回到面板选择已有标签，在 Chrome 的原生连接询问中允许调试。
+
+面板命令通过同源 `/chrome-client.tgz` 下载本项目 TypeScript 构建的 companion，并安装固定 `chrome-devtools-mcp@1.12.0` 和 `ws@8.21.3`。companion 主动建立到工作台的 HTTPS/WebSocket 连接，在访问电脑本地使用官方 MCP stdio transport 和 `autoConnect`。新增 WebSocket 是自有连接适配；导航、截图和输入继续调用官方 MCP，未捆绑浏览器、重写 CDP 或公开访问电脑的调试端口。页面无权指定任意命令、脚本、调试地址或 SSH 参数。
+
+配对凭据为 5 分钟有效的一次性随机值，使用后失效；当前浏览器持有的连接身份保存在同源 localStorage。不同浏览器身份彼此隔离，各工作台页面另有自己的 MCP session，刷新页面保留当前配对。原版将面板恢复为新标签页时，重新输入地址并选择已有 Chrome 标签即可使用该配对。断开 companion、服务重启或清除浏览器存储后需要重新配对。断线拒绝未完成请求，面板更新连接状态后清空旧画面；失败操作不会重发，也不会切到 DT-Home。关闭面板或按 Ctrl+C 退出 companion，只释放本次连接，保留真实 Chrome 和标签页。
+
+移动设备上没有可运行 Node companion 的环境时，可以在下拉框选择已配置的“工作台电脑”，画面属于该工作台电脑；本方案没有把手机个人 Chrome 直接附着给服务器。
+
+### 工作台电脑
+
+原有服务端连接保留为明确可选项，按需创建官方 MCP 子进程。未配置时，这个选项显示为未配置且不可选；不会探测个人 Chrome、启动新浏览器或自动退回其他 profile。
 
 `npm start` 使用 Node 原生 `--env-file-if-exists` 读取项目忽略目录中的 `.local/chrome.env`，供正式实例保留连接配置；显式进程环境变量优先。文件不存在时沿用未配置状态。连接本机个人 Chrome 时，该文件内容为：
 
@@ -51,7 +68,7 @@
 AGENTS_CHROME_CONNECTION='{"autoConnect":true}'
 ```
 
-Chrome 本身仍须在 `chrome://inspect/#remote-debugging` 开启远程调试，并在连接询问中允许官方 MCP。仅保存配置会显示原版浏览器入口；完成 Chrome 授权并通过实际导航、截图与输入验证后，才能认定正式浏览器可用。该文件随正式数据目录保留，不放入任务工作树或 Git。
+工作台电脑的 Chrome 本身仍须在 `chrome://inspect/#remote-debugging` 开启远程调试，并在连接询问中允许官方 MCP。完成授权后才能导航、截图和输入。该文件随正式数据目录保留，不放入任务工作树或 Git。
 
 隔离调试 Chrome 已启动时：
 
@@ -103,6 +120,12 @@ AGENTS_TEST_CONFIGURATION_SNAPSHOT=/home/Shaokun.Tang/Projects/LifeKernel/projec
 完整结果、原版命令与状态、HTTP 边界和截图已归档至主工作区忽略目录 `projects/agents-workbench/.local/chrome-panel-delivery-20261027/`：`result.json`、`workbench-input.png`、`workbench-panel.png`、`workbench-refused.png` 及对应可访问性快照。诊断记录为 `navigation-diagnostic.json` 和 `keyboard-focus-diagnostic.json`。证据不依赖本工作树保留；本任务的临时服务、浏览器和 MCP 均已退出。
 
 普通合并 `main=e8513b73` 后，`npm run typecheck` 在严格 `allowJs:false` 下通过，标准 `npm test` 通过 116/116。五项 Chrome 回归位于 `test/chrome-panel.test.ts`，由现有测试扫描自动执行。同步保留 `browser-host` 的全部既有服务键（含 `fileAttachments`），移除旧侧聊接线，并保留页面关闭时先完成 `terminal.dispose()`、再关闭 daemon 连接的顺序。Chrome 生产行为没有因同步而变化，沿用上述真实 UI 验收；同步后未重跑完整 UI 或构建，组合验收由协调会话执行。
+
+### 2026-10-27 访问电脑配对验收
+
+11:02–11:03（上海时间）完整 runner 通过。通过 HTTP 下载并离线安装实际发布的 companion tgz，直接执行安装后的 `.bin` 入口；两套独立 Chromium profile 分别配对为电脑 A、B，标签列表与中文输入互相隔离。原版刷新恢复为新标签页后重新打开地址，无需再次配对即可选择原 Chrome 标签。B 断线后画面清空且保持“当前访问电脑”，A 继续使用自己的连接，所有真实标签均保留。原版导航、前后退、刷新、既有会话、坐标点击、快速按键、中文输入及首次403拒绝后手动恢复也通过；finally 清理没有报错。
+
+该轮使用 `--browser-url` 指向两套隔离 Chromium 的回环调试入口，不表示已取得个人 Chrome 的原生调试许可。证据归档为主项目忽略目录 `.local/client-chrome-20261027/` 的 `result.json`、`workbench-client-a.png`、`workbench-client-b.png` 及原版操作记录。验收页面主动禁用的外网配置刷新及原有外部服务错误保留在结果中。
 
 ## 保留边界
 

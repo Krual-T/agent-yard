@@ -11,6 +11,7 @@ export interface ChromePanelState {
   pageId?: number; frame?: ChromeFrame; error?: string;
 }
 export type ChromeRequest = BrowserTarget & {
+  connection?: 'client' | 'server'; clientKey?: string;
   operation: 'state' | 'select' | 'capture' | 'click' | 'text' | 'key' | 'command' | 'release';
   pageId?: number; x?: number; y?: number; text?: string; key?: string;
   command?: { type: string; url?: string };

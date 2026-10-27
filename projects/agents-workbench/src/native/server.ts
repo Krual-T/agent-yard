@@ -4,7 +4,7 @@ import { pipeline } from 'node:stream/promises';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, chmod } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -32,7 +32,11 @@ import { createPetAssets } from './pet-assets.ts';
 import { withVisualFeedback, webManifest } from './visual-feedback.ts';
 import { TerminalHost } from './terminal.ts';
 import type { TerminalOperation } from './terminal-protocol.ts';
-import { ChromePanelHost, chromeConnectionFromEnv } from '../browser-reuse/panel-host.ts';
+import { chromeConnectionFromEnv } from '../browser-reuse/panel-host.ts';
+import { ChromePanelRouter } from '../browser-reuse/panel-router.ts';
+import { ClientChromeBroker } from '../browser-reuse/client-broker.ts';
+import { clientChromePath, clientChromePackagePath } from '../browser-reuse/client-protocol.ts';
+import type { ConnectionRequest } from '../browser-reuse/client-protocol.ts';
 import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
 import type { ChromeRequest } from '../browser-reuse/protocol.ts';
 
@@ -114,7 +118,10 @@ export async function createNativeWorkbench(options: Options = {}) {
   }]));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
   const terminals = new Map<WebSocket, TerminalHost>();
-  const browsers = new Map<WebSocket, ChromePanelHost>();
+  const browsers = new Map<WebSocket, ChromePanelRouter>();
+  const chromeClients = new ClientChromeBroker({ configured: !!chromeConnection, label:
+    chromeConnection && 'autoConnect' in chromeConnection && chromeConnection.windowsSsh
+      ? chromeConnection.windowsSsh.host : hostname() });
   const queuedSendLocks = createQueuedSendLocks();
   const createdThreads = new Set<string>();
   const unsupported = new Set<string>();
@@ -220,6 +227,12 @@ export async function createNativeWorkbench(options: Options = {}) {
         return;
       }
       if (!['GET', 'HEAD'].includes(request.method || '')) { response.writeHead(403); response.end(); return; }
+      if (path === clientChromePackagePath) {
+        const content = await readFile(join(projectRoot, '.local', 'chrome-client.tgz'));
+        response.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="chrome-client.tgz"' });
+        response.end(request.method === 'HEAD' ? undefined : content);
+        return;
+      }
       if (path === '/site.webmanifest') {
         response.writeHead(200, { 'Content-Type': 'application/manifest+json' });
         response.end(request.method === 'HEAD' ? undefined : JSON.stringify(webManifest));
@@ -244,7 +257,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(JSON.stringify({ connected: control.connected, rendererVersion, workspace, clients: clients.size,
           executionMode: 'shared-daemon',
           hosts: [{ hostId: 'local', transport: 'websocket' }, ...catalog.hosts.map(host => ({ hostId: host.hostId, transport: 'ssh-websocket' }))],
-          pendingRequests: httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),
+          pendingRequests: chromeClients.pendingRequests + httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),
           configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
           unsupported: [...unsupported], error: control.lastError })); return;
       }
@@ -274,7 +287,17 @@ export async function createNativeWorkbench(options: Options = {}) {
     } catch { response.writeHead(404); response.end(); }
   });
   const webSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
+  const chromeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
   server.on('upgrade', (request, socket, head) => {
+    if (request.url === clientChromePath && allowed(request, true)) {
+      let label: string;
+      try { label = decodeURIComponent(String(request.headers['x-workbench-device'] ?? '')); } catch { socket.destroy(); return; }
+      if (!label || label.length > 120 || /[\r\n\0]/.test(label)) { socket.destroy(); return; }
+      const clientKey = chromeClients.authorize(request);
+      if (!clientKey) { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
+      chromeSockets.handleUpgrade(request, socket, head, client => chromeClients.attach(clientKey, client, label));
+      return;
+    }
     if (request.url !== '/native-host' || !allowed(request, true)) { socket.destroy(); return; }
     webSockets.handleUpgrade(request, socket, head, client => webSockets.emit('connection', client));
   });
@@ -282,7 +305,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     const connections = new Map<string, CodexConnection>();
     clients.set(client, connections);
     const address = server.address() as import('node:net').AddressInfo;
-    const browser = new ChromePanelHost(chromeConnection, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
+    const browser = new ChromePanelRouter(chromeConnection, chromeClients, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
     browsers.set(client, browser);
     const terminal = new TerminalHost({ workspace, connectionFor: hostId => connectedFor(client, connections, hostId),
       send: event => send(client, { type: 'terminal-event', event }) });
@@ -407,8 +430,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
       if (method === 'config/read') result = publicConfig(result);
       // The renderer's browser.in-app capability reads experimentalFeature/list.
-      // Only advertise this Web host's manual Chrome transport when configured.
-      if (method === 'experimentalFeature/list' && chromeConnection) {
+      // Manual Chrome transport includes pairing an access computer, even when
+      // the optional service-machine Chrome is not configured.
+      if (method === 'experimentalFeature/list') {
         const features = Array.isArray(record(result).data) ? record(result).data as ObjectValue[] : [];
         result = { ...record(result), data: features.map(feature => feature.name === 'in_app_browser' ? { ...feature, enabled: true } : feature) };
       }
@@ -444,6 +468,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     switch (endpoint) {
       case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
+      case 'chrome-connections': return chromeClients.connections(params as unknown as ConnectionRequest);
       case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };
       case 'set-remote-connection-auto-connect': {
         if (!sshHosts.has(hostId) || typeof params.autoConnect !== 'boolean') throw new Error('需要 SSH 主机和连接状态');
@@ -531,13 +556,14 @@ export async function createNativeWorkbench(options: Options = {}) {
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       clearInterval(reconnectControl);
+      chromeClients.close();
       files.close();
       await Promise.all([...browsers.values()].map(browser => browser.close()));
       await Promise.all([...terminals.values()].map(terminal => terminal.dispose()));
       for (const connection of fileConnections.values()) connection.close();
       for (const controller of httpRequests) controller.abort();
       for (const [client, connections] of clients) { client.terminate(); for (const connection of connections.values()) connection.close(); }
-      control.close(); webSockets.close();
+      control.close(); webSockets.close(); chromeSockets.close();
       await new Promise<void>(resolve => server.close(() => resolve()));
       await hostTools.close(); await threadProjects('flush', undefined); await persistQueue;
     },

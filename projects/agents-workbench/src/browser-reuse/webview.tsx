@@ -1,9 +1,12 @@
 /** @jsxRuntime classic */
 /** @jsx React.createElement */
+/** @jsxFrag React.Fragment */
 import type * as ReactRuntime from 'react';
 import type { Root } from 'react-dom/client';
 import type { BrowserChrome, ChromeWindow } from './browser-bridge.ts';
 import type { BrowserTarget, ChromePanelState, ChromeRequest } from './protocol.ts';
+import { clientChromePackagePath } from './client-protocol.ts';
+import type { ChromeConnections, ConnectionRequest } from './client-protocol.ts';
 
 interface ManagedWebview {
   webview: HTMLElement | null;
@@ -27,6 +30,11 @@ function ChromeSurface({ target, bridge, visible }: { target: BrowserTarget; bri
   const [text, setText] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [refresh, setRefresh] = React.useState(false);
+  const [connections, setConnections] = React.useState<ChromeConnections>();
+  const [connection, setConnection] = React.useState(() => bridge.connectionFor(target));
+  const [pairing, setPairing] = React.useState<ChromeConnections['pairing']>();
+  const [connectionError, setConnectionError] = React.useState('');
+  const [connecting, setConnecting] = React.useState(false);
   const inFlight = React.useRef(0);
   const composing = React.useRef(false);
   const action = React.useCallback(async (operation: ChromeRequest['operation'], value: Partial<ChromeRequest> = {}) => {
@@ -41,15 +49,72 @@ function ChromeSurface({ target, bridge, visible }: { target: BrowserTarget; bri
   }), [bridge, target]);
   React.useEffect(() => { if (visible && !bridge.getState(target)) void action('state'); }, [visible, action, bridge, target]);
   React.useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const next = await bridge.connections();
+        if (active) { setConnections(next); setConnectionError(''); if (next.client.connected) setPairing(undefined); }
+      } catch (error) { if (active) setConnectionError((error as Error).message); }
+    };
+    void load();
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 3000);
+    return () => { active = false; clearInterval(timer); };
+  }, [bridge, visible]);
+  React.useEffect(() => {
+    if (visible && connections && connection === 'client') void action('state');
+  }, [action, visible, connection, connections?.client.connected]);
+  React.useEffect(() => {
     if (!visible || !refresh || !state?.pageId || state.error) return;
     const timer = setInterval(() => { if (document.visibilityState === 'visible') void action('capture'); }, 2500);
     return () => clearInterval(timer);
   }, [action, visible, refresh, state?.pageId, state?.error]);
   const frame = state?.frame;
+  const pairCommand = pairing && pairing.expiresAt > Date.now()
+    ? `npx --yes --package '${window.location.origin}${clientChromePackagePath}' agents-workbench-chrome --connect '${window.location.origin}' --pair '${pairing.token}'` : '';
+  const manageConnection = async (operation: ConnectionRequest['operation']) => {
+    setConnecting(true); setConnectionError('');
+    try {
+      const next = await bridge.connections(operation);
+      setConnections(next); setPairing(next.pairing);
+      if (operation === 'disconnect') await action('state');
+    } catch (error) { setConnectionError((error as Error).message); }
+    finally { setConnecting(false); }
+  };
   const sendText = async () => { if (text && await action('text', { pageId: state?.pageId, text })) setText(''); };
   // The original renderer's character-input routing excludes this boundary;
   // otherwise typing on a focusable image redirects to the chat composer.
   return <section aria-label="Chrome 网页画面" data-workbench-chrome data-codex-character-input-boundary style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--color-surface, #fff)', color: 'var(--color-text, #222)', font: '12px system-ui' }}>
+    <div style={{ display: 'flex', gap: 8, padding: 8, alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid #8884' }}>
+      <label>浏览器所在电脑 <select aria-label="浏览器所在电脑" value={connection} disabled={busy || connecting}
+        onChange={event => {
+          const next = event.target.value as 'client' | 'server';
+          setConnection(next); setText(''); setBusy(true);
+          void bridge.selectConnection(target, next).catch(() => {}).finally(() => setBusy(false));
+        }}>
+        <option value="client">当前访问电脑{connections?.client.label ? ` · ${connections.client.label}` : ''}</option>
+        <option value="server" disabled={!connections?.server.configured}>工作台电脑{connections?.server.label ? ` · ${connections.server.label}` : ''}{connections && !connections.server.configured ? '（未配置）' : ''}</option>
+      </select></label>
+      {connection === 'client' ? <>
+        <span role="status">{connections?.client.connected ? '已配对' : '未连接'}</span>
+        <button disabled={connecting || busy} onClick={() => { void manageConnection(connections?.client.connected ? 'disconnect' : 'pair'); }}>
+          {connections?.client.connected ? '断开这台电脑' : '连接这台电脑'}
+        </button>
+      </> : null}
+    </div>
+    {connectionError ? <p role="alert" style={{ margin: 8 }}>{connectionError}</p> : null}
+    {connection === 'client' && pairing ? <div style={{ padding: 8, borderBottom: '1px solid #8884' }}>
+      <ol style={{ margin: '0 0 8px', paddingLeft: 20 }}>
+        <li>在这台电脑的 Chrome 打开 <code>chrome://inspect/#remote-debugging</code>，开启远程调试。</li>
+        <li>在这台电脑的终端运行下方命令（需 Node.js 22.12+），保留终端运行。</li>
+        <li>回到面板，选择标签；Chrome 询问连接时点击允许。</li>
+      </ol>
+      {pairCommand ? <>
+        <textarea aria-label="这台电脑的配对命令" value={pairCommand} readOnly rows={4} style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'monospace' }} onFocus={event => event.target.select()} />
+        <button onClick={() => { void navigator.clipboard.writeText(pairCommand).catch(() => setConnectionError('请选中并复制上方命令')); }}>复制配对命令</button>
+        <span> 5 分钟内有效，仅配对当前工作台页面所属的浏览器。</span>
+      </> : <p role="status">配对命令已过期，点击“连接这台电脑”重新生成。</p>}
+    </div> : null}
     <div style={{ display: 'flex', gap: 8, padding: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <span>{state?.location || 'Chrome'}</span>
       <select aria-label="已有 Chrome 标签" value={state?.pageId ?? ''} disabled={busy} style={{ minWidth: 80, maxWidth: '100%', flex: 1 }}
