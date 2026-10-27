@@ -45,6 +45,14 @@
 
 连接只在工作台服务启动环境中显式配置，浏览器 UI 无权注入命令、脚本、调试地址或 SSH 参数。打开面板时按需创建官方 MCP 子进程。未配置时不会探测个人 Chrome、启动新浏览器或自动退回其他 profile。
 
+`npm start` 使用 Node 原生 `--env-file-if-exists` 读取项目忽略目录中的 `.local/chrome.env`，供正式实例保留连接配置；显式进程环境变量优先。文件不存在时沿用未配置状态。连接本机个人 Chrome 时，该文件内容为：
+
+```dotenv
+AGENTS_CHROME_CONNECTION='{"autoConnect":true}'
+```
+
+Chrome 本身仍须在 `chrome://inspect/#remote-debugging` 开启远程调试，并在连接询问中允许官方 MCP。仅保存配置会显示原版浏览器入口；完成 Chrome 授权并通过实际导航、截图与输入验证后，才能认定正式浏览器可用。该文件随正式数据目录保留，不放入任务工作树或 Git。
+
 隔离调试 Chrome 已启动时：
 
 ```bash
