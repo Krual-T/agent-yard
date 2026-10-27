@@ -55,9 +55,9 @@ export function updatedAtom(previous: unknown, message: ObjectValue): unknown {
   return value;
 }
 
-// config/read includes credentials and environment variables. Keep the same
-// session-only boundary as lib/codex.ts when adapting the native renderer.
-const sessionKeys = ['model', 'model_provider', 'model_reasoning_effort', 'approval_policy',
+// config/read includes credentials and environment variables. Expose session
+// settings and the selected profile name used by the native model selector.
+const sessionKeys = ['model', 'model_provider', 'model_reasoning_effort', 'profile', 'approval_policy',
   'sandbox_mode', 'service_tier', 'approvals_reviewer', 'default_permissions'];
 export function publicConfig(result: unknown) {
   const config = record(record(result).config);
@@ -75,6 +75,7 @@ export const readMethods = new Set([
 ]);
 
 export const writeMethods = new Set([
+  'config/batchWrite',
   'thread/start', 'thread/fork', 'thread/inject_items', 'thread/resume', 'thread/unsubscribe', 'thread/name/set', 'thread/archive', 'thread/unarchive',
   'thread/rollback', 'thread/revert', 'thread/readState/set', 'thread/settings/update', 'thread/delete',
   'turn/start', 'turn/steer', 'turn/interrupt',
