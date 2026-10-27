@@ -93,6 +93,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
   const state = record(await load('native-state.json', {}));
   const globals = record(state.globals), settings = record(state.settings);
+  // Full workspace view presents the official chat/content tab strip.
+  settings['default-workspace-full-view'] ??= true;
   const catalog = options.hostCatalog ?? await loadHostCatalog(codexHome);
   const sshHosts = new Map(catalog.hosts.map(host => [host.hostId, host]));
   const hostPaths = new Map<string, HostPaths>([['local', { homeDirectory: homedir(), codexHome }]]);
@@ -512,6 +514,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         return null;
       }
       case 'get-settings': return { values: settings, configuredValues: settings };
+      case 'codex-command-keymap-state': return { bindings: [], keymapPath: null, supported: false,
+        primaryNumberShortcutTarget: settings['primary-number-shortcut-target'] ?? 'tabs' };
       case 'get-setting': return { value: settings[String(params.key)] };
       case 'set-setting': settings[String(params.key)] = params.value; await persist(); petOverlay.settingChanged(String(params.key)); return { success: true };
       case 'get-global-state': return { value: globals[String(params.key)] };
