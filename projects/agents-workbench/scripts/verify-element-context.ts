@@ -1,7 +1,10 @@
 // Hold /tmp/agents-workbench-heavy.lock for this runner's whole lifecycle.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { promisify } from 'node:util';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -9,7 +12,6 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { startChromeClient } from '../src/browser-reuse/client.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
 // The test drives Chrome's actual DevTools picker through its shipped action.
@@ -30,7 +32,7 @@ await mkdir(output, { recursive: true });
 const fake = await createFakeCodex(root);
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let browser: BrowserContext | undefined, page: Page | undefined, picker: PickerBrowser | undefined;
-let client: ReturnType<typeof startChromeClient> | undefined;
+let stopClient = async () => {};
 const errors: string[] = [];
 const report: Record<string, unknown> = { renderer: '26.1013.40934', personalProfile: false, realDaemonUsed: false, errors };
 const fixture = createServer((_request, response) => {
@@ -153,8 +155,23 @@ try {
   await page.getByRole('button', { name: '连接这台电脑', exact: true }).click();
   const pairCommand = await page.getByLabel('这台电脑的配对命令').inputValue();
   const token = pairCommand.match(/--pair '([a-zA-Z0-9_-]{32})'/)?.[1]; assert.ok(token);
-  client = startChromeClient({ origin: app.url, token, label: '元素引用客户端', connection: { browserUrl: browserURL } });
-  await client.ready;
+  const packagePath = join(root, 'chrome-client.tgz'), installRoot = join(root, 'client');
+  const downloaded = await fetch(process.env.AGENTS_ELEMENT_PACKAGE_URL ?? app.url + '/chrome-client.tgz');
+  assert.equal(downloaded.status, 200);
+  await writeFile(packagePath, Buffer.from(await downloaded.arrayBuffer()));
+  await promisify(execFile)('npm', ['install', '--prefix', installRoot, '--offline', '--ignore-scripts', '--no-audit', '--no-fund', packagePath], { timeout: 60000 });
+  const installed = JSON.parse(await readFile(join(installRoot, 'node_modules/agents-workbench-chrome-client/package.json'), 'utf8'));
+  assert.equal(installed.version, '0.4.0'); report.companionVersion = installed.version;
+  const client = spawn(process.execPath, [join(installRoot, 'node_modules/.bin/agents-workbench-chrome'), '--connect', app.url,
+    '--pair', token, '--name', '元素引用客户端', '--browser-url', browserURL], { stdio: 'ignore' });
+  const exited = once(client, 'exit');
+  stopClient = async () => {
+    if (client.exitCode === null && client.signalCode === null) {
+      client.kill('SIGTERM');
+      const timer = setTimeout(() => { if (client.exitCode === null && client.signalCode === null) client.kill('SIGKILL'); }, 6000);
+      try { await exited; } finally { clearTimeout(timer); }
+    }
+  };
   await page.getByRole('status').filter({ hasText: /^已配对$/ }).waitFor();
   await option.waitFor({ state: 'attached' });
   await tab.selectOption((await option.getAttribute('value'))!);
@@ -213,7 +230,7 @@ try {
   throw error;
 } finally {
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
-  await client?.close(); await picker?.disconnect(); await app?.close(); await browser?.close(); await fake.close();
+  await stopClient(); await picker?.disconnect(); await app?.close(); await browser?.close(); await fake.close();
   await new Promise<void>(resolve => fixture.close(() => resolve()));
   await rm(root, { recursive: true, force: true });
   console.log('Element context evidence:', output);
