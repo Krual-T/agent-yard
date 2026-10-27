@@ -1,13 +1,16 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 四项测试简化已实现并形成 118 条用例清单；AliHips 拦截已定位，拟把关停用例改为真实进程测试，尚未提交或形成 PR
+description: 四项测试简化已实现并形成 118 条用例清单；真实关停改造及 14 项定向验证通过，正在恢复提交门禁，尚未形成 PR
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
   by: process:codex
   at: 2026-10-24T10:55:26+08:00
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-10-28-shutdown-real-processes
+    author: agent:jarvis
+    title: 本人授权改用真实 Gunicorn 与 Python 子进程，主控实施、独立复审及 3 项和 14 项定向验证
   - resource: git://datgs-backend/f6b5799df994480fa5f6793ea222b3d8b794ce11/tests/system/test_shutdown_all_script.py
     title: 2026-09-18 加入已知辅助进程归属用例，包含当前被拦的 spawn_main 参数
   - resource: git://datgs-backend/9b99620ff4ae873df941331a52e52d1155aa2ae5/scripts/test_governance/quality_gate.py
@@ -59,7 +62,7 @@ sources:
 
 同日，本人补充两项要求：本次退役的旧测试机制连同无用配置、兼容分支及有效文档入口一起删除；测试前先列完整的真实用例 Checklist，供本人逐项核对。用例写清规则来源、身份与数据前提、真实操作和输入、预期结果及状态/副作用、验证入口与依赖边界，覆盖本次范围内适用的正常、拒绝、边界和失败恢复场景。用户核对状态与测试执行结果分别记录。既有需求、方案或任务说明承载清单，不另建登记系统；当前已启动测试的清单如实标为补记。
 
-2026-10-27，本人授权落实下述测试简化，并复用 DARPA 测试 Skill 中的方法参考；随后要求开独立对话实施，由当前主控监督。已建立并启动[🛠️ DATGS｜测试治理｜按影响选测并复用 ISTQB](conversation://codex/01a17ded-f9e4-7991-bccf-64745a97c175)。实现、验证和交付由该对话负责，主控维护[AI4SS Checklist](ai4ss-development-plan.md#第-0-项测试分工与本地组合验收)并审查结果。
+2026-10-27，本人授权落实下述测试简化，并复用 DARPA 测试 Skill 中的方法参考；随后要求开独立对话实施，由当前主控监督。已建立并启动[🛠️ DATGS｜测试治理｜按影响选测并复用 ISTQB](conversation://codex/01a17ded-f9e4-7991-bccf-64745a97c175)。10 月 28 日该对话在拦截处暂停；本人批准真实进程修法后，主控核对原工作树无运行测试，直接接续实施与交付，由原独立审阅者复核。主控继续维护[AI4SS Checklist](ai4ss-development-plan.md#第-0-项测试分工与本地组合验收)。
 
 已核对 DARPA 的 `write-darpa-tests/SKILL.md`：它通过 `references/istqb-methodology.md` 引用 ISTQB 方法，覆盖等价类、边界值、决策表、状态迁移与覆盖判断。迁入时沿用方法内容和出处，调整 DATGS 的入口与例子；DARPA 保持独立维护。
 
@@ -78,8 +81,10 @@ sources:
 | gate-4 业务执行 | 3355 项实际选中；3347 passed、8 failed、17 deselected，2099.43 秒；selected-tests exit 1，提交被拦截 |
 | 关停与受污染 API 的修后组合 | 13 passed、1 failed，54.88 秒；保留 3 秒、不误杀和业务断言，无 Popen 警告 |
 | 附件容量配置修正 | 默认 200 MiB、显式 150 MiB 覆盖两项通过，1.86 秒；依据既有提交 b0a675bc，未改变生产默认 |
+| 真实 Gunicorn 与 Python 辅助进程三实例 | 3 passed，13.42 秒；tracker、spawn 整组退出并释放端口，无关子进程使原组保留，原安全拦截未再现 |
+| 真实构造后的完整关停文件与 Copilot API | 14 passed，39.53 秒；seed 464722172，保留原 3 秒、不误杀及业务断言，无警告输出 |
 
-当前唯一未过目标为 `tests/system/test_shutdown_all_script.py::test_force_shutdown_attributes_only_known_helpers_to_owned_listener` 的 `multiprocessing.spawn` 辅助进程参数。只跟踪该参数的运行仍失败：`setsid()` 成功，`execve("/usr/bin/bash", ...)` 返回 `EPERM`。采证时间为开发机北京时间 2026-10-28 02:41–02:43，PID 649184。证据在该工作树 `.test-impact/shutdown-spawn-helper-syscalls.log` 第 34、42 行及 `shutdown-spawn-helper-traced-pytest.log`；完整门禁日志为 `.test-impact/commit-gate-4.log`。
+此前最后未过目标为 `tests/system/test_shutdown_all_script.py::test_force_shutdown_attributes_only_known_helpers_to_owned_listener` 的 `multiprocessing.spawn` 辅助进程参数。旧构造的单参数取证失败：`setsid()` 成功，`execve("/usr/bin/bash", ...)` 返回 `EPERM`。采证时间为开发机北京时间 2026-10-28 02:41–02:43，PID 649184。证据在该工作树 `.test-impact/shutdown-spawn-helper-syscalls.log` 第 34、42 行及 `shutdown-spawn-helper-traced-pytest.log`；完整门禁日志为 `.test-impact/commit-gate-4.log`。
 
 本人随后授权主控排查受限日志。**拒绝来源已确认是阿里云 AliHips 的进程拦截。** 开发机 `/usr/local/aegis/globalcfg/AliHips/log/data.3` 第 5232 行记录：`2026-10-28 02:42:28`、`path:/usr/bin/bash`、`pid 649184`、`ppid 647898`、`ope execute`、`action block`；完整命令包含同一工作树的 Python、Gunicorn 命令行名称及 `spawn_main() --multiprocessing-fork` 辅助进程名称，与上述 syscall 证据吻合。同文件第 5099 行（02:03:43，PID 555480）和第 5173 行（02:38:24，PID 640085）记录此前两次同场景拦截。
 
@@ -91,11 +96,11 @@ sources:
 
 本轮之前的默认 commit 只运行治理与 fast，push 再加 API 和 integration-core，均不包含 `tests/system`；只有显式定向执行或完整 ci 等入口会跑到该用例。本次按实际影响扩大选测，gate-4 执行了该文件并首次在本轮记录到拦截；首个 EPERM 出现在添加 PYTHONHOME 修正之前。现存 AliHips 日志中匹配该 spawn 命令的三次拦截均发生在 10 月 28 日；更早的成功执行及安全规则生效时间尚无本轮证据。
 
-主控据此调整此前优先处理安全规则的建议：先修正这组测试的进程构造。拟复用已有 Gunicorn 依赖、配置与系统测试启动方式，在临时目录和随机本地端口运行一个真实 Gunicorn worker 与最小 ASGI 应用；通过 `multiprocessing.get_context("spawn").Process` 创建真实子进程，删除这组用例内给 `sleep` 及监听 Python 设置假命令行名称的代码。现有 `tests/support/gunicorn_probe.py` 启动后会自行停止 Gunicorn，不能原样复用于存活场景；只复用启动结构，不增设通用测试框架。
+主控据此调整此前优先处理安全规则的建议：先修正这组测试的进程构造。本人明确回复“那你改吧”后，已复用已有 Gunicorn 依赖、配置与系统测试启动方式，在临时目录和随机本地端口运行一个真实 Gunicorn worker 与最小 ASGI 应用；通过 `multiprocessing.get_context("spawn").Process` 创建真实子进程，删除这组用例内给 `sleep` 及监听 Python 设置假命令行名称的代码。现有 `tests/support/gunicorn_probe.py` 启动后会自行停止 Gunicorn，不能原样复用于存活场景；新增专用于这三个实例的最小 `shutdown_probe.py`，未增设通用测试框架。
 
 独立只读审阅确认应保留原三种场景：tracker 场景先启动短命 spawn 子进程，检查成功退出并正常 join/close，留下 Python 自动创建的真实 tracker；spawn 场景保持真实子进程及 tracker 存活；无关场景运行由 worker 启动、继承同组的普通 Python 脚本。辅助进程在 ASGI lifespan 启动阶段创建，spawn target 位于模块顶层。前两种执行正式 `shutdown_all.sh --force` 后须退出并释放端口，第三种须返回失败且原 PID 与监听端口保持存活。除端口就绪外，还须确认 master、worker、辅助进程的实际父子关系、进程组和工作目录；master 启动成功后立即纳入 finally，失败清理只作用于测试创建的进程组并回收 master。无需为了单独启动 tracker 创建命名信号量或共享内存，避免整组 SIGKILL 时它们残留；生产停止识别与同文件既有的三秒用例不变。
 
-以上是尚未实施的修复方案。完成后需实测原三种场景、进程回收和既有受影响测试，运行结果决定是否还需要核对安全中心“精准防御”告警及具体规则；[阿里云处理说明](https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense)保留为该情况的入口。本轮没有改主机策略或测试代码，没有重跑 pytest。四项目标仍待恢复真实门禁、提交及独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
+该修法已实施并通过独立代码复审；三实例及完整停服文件与原受污染 API 节点的结果见上表，日志为 `.test-impact/shutdown-real-helpers.log`、`shutdown-real-and-copilot.log`。本轮已更新执行前 Checklist，用户核对框继续留空；未单独注入夹具启动失败，不把 finally 源码审查写成该分支运行通过。主机安全策略和正式停服脚本均未改变。已启动真实提交门禁，日志 `.test-impact/commit-gate-5.log`；四项目标仍待完整门禁、提交与独立 PR。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
 
 ## 2026-10-27 AI4SS 开工时重提测试分工
 

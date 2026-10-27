@@ -16,7 +16,7 @@
 * [DATGS 皮书学术检索与统一搜索账本设计](pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
 * [DATGS 项目制领域模型收口](project-domain-model.md) - 恢复 Research Field、Project、Thread、Task 与 Sandbox 的已确认目标关系，以及当前 AI4SS 实现的偏差
 * [DATGS RAG 部署与 MinerU 解析链路](rag-mineru-deployment.md) - 恢复 DATGS 线上与测试共用的 RAG Server、AutoDL Worker 登录入口，以及知识库、聊天附件、审验三条解析链路
-* [DATGS 自动化测试与团队门禁治理](test-governance.md) - 四项测试简化已实现并形成 118 条用例清单；AliHips 拦截已定位，拟把关停用例改为真实进程测试，尚未提交或形成 PR
+* [DATGS 自动化测试与团队门禁治理](test-governance.md) - 四项测试简化已实现并形成 118 条用例清单；真实关停改造及 14 项定向验证通过，正在恢复提交门禁，尚未形成 PR
 * [DATGS 测试环境部署阻塞排查](test-shutdown-fix.md) - 恢复停止脚本误报修复、数据库版本超前兼容策略和测试机待部署状态
 * [DATGS 智能撰写跨实例门禁取消故障](write-feature-gate-cross-instance.md) - 恢复 2026-08-28 本地智能撰写被旧后端实例以 write_disabled 取消的排查证据与后续处置
 * [DATGS 写作 Assistant 统一 Agent Runtime 重构](writing-agent-prompts.md) - 恢复写作 Assistant 统一会话架构、阶段中间件、中文 Workspace、正文 checkpoint 与当前验证状态
