@@ -1,12 +1,16 @@
 ---
 type: Capability Map
 title: LifeKernel 技能地图与整理建议
-description: 2026-10-26 的 35 个可用 Skill 分类、职责和重叠，以及五项方法入口合并候选与恢复记录
+description: 35 个 Skill 的历史盘点与整理候选；2026-10-28 协作编排扩展为子智能体与独立会话两种模式
 tags: [lifekernel, skills, organization]
 status: stable
 generated:
   by: agent:jarvis
 sources:
+  - id: orchestration-modes-20261028
+    resource: conversation://codex/01a17e0d-6fef-7ec0-94f7-31864b79cdae
+    author: human:tang-shaokun
+    title: 确认共用委派原则、区分子智能体和独立会话操作，并用具体 bad case 与好示例指导信息筛选
   - id: current-session-inventory-20261026
     resource: conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e
     author: agent:jarvis
@@ -66,6 +70,12 @@ sources:
 Jarvis 当前建议：把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流本轮独立保留。具体方案见下节，活动 Skill 尚未迁移。此前“有独立用途就保留独立入口”的建议收窄：用途可以在同一个入口下分组保留，独立入口是否必要还要看触发、依赖和维护方式。
 
 来源与维护记录继续保留。飞书已采用官方单入口，新增与更新由官方更新流程纳入；更新时效见下文。`evolve-life-kernel` 已于 2026-10-19 按本人要求退役，依据见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。
+
+## 2026-10-28：协作编排的两种模式
+
+按本人确认的方向，[协作编排](../../.agents/skills/orchestrate-subagents/SKILL.md)扩展为子智能体与 Codex 独立会话两种模式；本轮保留 `orchestrate-subagents` 技能 ID。委派信息筛选、权限、分工和验收共用；两种模式的操作与跟进方式分别按需读取，另附 DATGS 交接的 bad case、好示例及完整改写。
+
+独立会话模式要求主控先读最新进展、只补充本次增量、协调阻塞并验收成果，持续跟进按实际宿主能力安排。具体规则以 Skill 为准；以下 10 月 26 日清单保留为当时的盘点。
 
 ## 2026-10-26：当前会话的 35 个 Skill
 
