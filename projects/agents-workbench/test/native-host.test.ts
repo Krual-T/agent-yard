@@ -731,13 +731,15 @@ test('external main-document links load while cross-site API, iframe, script and
 
 test('native config and authentication replies never include provider secrets or tokens', async t => {
   const h = await fixture(t);
-  h.fake.handlers.set('config/read', () => ({ config: { model: 'fixture-model', model_provider: 'fixture',
+  h.fake.handlers.set('config/read', () => ({ config: { model: 'fixture-model', model_provider: 'fixture', profile: 'work',
+    profiles: { work: { env: { TOKEN: 'profile-secret' } } },
     model_providers: { fixture: { api_key: 'provider-secret' } }, mcp_servers: { demo: { env: { TOKEN: 'mcp-secret' } } } }, layers: ['secret-layer'] }));
   h.fake.handlers.set('getAuthStatus', () => ({ authToken: 'token-secret', authMethod: 'apikey' }));
   const client = await h.connect();
   const config = await client.rpc(1, 'config/read');
   assert.equal(config.result.config.model, 'fixture-model');
-  assert.doesNotMatch(JSON.stringify(config), /provider-secret|mcp-secret|secret-layer/);
+  assert.equal(config.result.config.profile, 'work');
+  assert.doesNotMatch(JSON.stringify(config), /provider-secret|mcp-secret|profile-secret|secret-layer/);
   assert.equal((await client.rpc(2, 'getAuthStatus')).result.authToken, null);
   const unknown = await client.rpc(3, 'config/value/write', { keyPath: 'model', value: 'changed' });
   assert.match(unknown.error.message, /尚未接入/);
@@ -761,12 +763,48 @@ test('native prewarming, notifications and approval answers use the real RPC bri
   assert.deepEqual((await h.fake.waitFor((message: Record<string, unknown>) => message.id === 'approval' && message.result)).result, { decision: 'decline' });
 });
 
-test('a lost mutating reply reports uncertainty and never resends the turn', async t => {
-  const h = await fixture(t), client = await h.connect();
-  h.fake.handlers.set('turn/start', (_params: unknown, { socket }: { socket: WebSocket }) => { socket.terminate(); });
-  const reply = await client.rpc(1, 'turn/start', { threadId: 'test', input: [] });
-  assert.equal(reply.error.data.uncertain, true);
-  assert.equal(h.fake.calls('turn/start').length, 1);
+test('official model config batches preserve profile targets, backend errors and the selected host', async t => {
+  const remoteRoot = await mkdtemp('/tmp/aw-model-remote-'), remote = await createFakeCodex(remoteRoot);
+  t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:model-fixture';
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Model fixture', sshAlias: 'fixture', sshHost: 'fixture', sshPort: null, identity: null }], projects: [], assignments: {} },
+    sshStream: () => createConnection(remote.socketPath),
+  });
+  const client = await h.connect();
+  const params = {
+    edits: [{ keyPath: 'profiles.work.model', value: 'fixture-model', mergeStrategy: 'upsert' },
+      { keyPath: 'profiles.work.model_reasoning_effort', value: 'low', mergeStrategy: 'upsert' }],
+    filePath: null, expectedVersion: null, reloadUserConfig: true,
+  };
+  const localResult = { status: 'ok', version: 'local-version', filePath: '/fixture/local/config.toml', overriddenMetadata: null };
+  const remoteResult = { status: 'okOverridden', version: 'remote-version', filePath: '/fixture/remote/config.toml',
+    overriddenMetadata: { message: 'Managed model override', overridingLayer: { name: { type: 'mdm', domain: 'fixture', key: 'model' }, version: 'managed' } } };
+  h.fake.handlers.set('config/batchWrite', received => { assert.deepEqual(received, params); return localResult; });
+  remote.handlers.set('config/batchWrite', received => { assert.deepEqual(received, params); return remoteResult; });
+  assert.deepEqual((await client.rpc(1, 'config/batchWrite', params, hostId)).result, remoteResult);
+  assert.equal(h.fake.calls('config/batchWrite').length, 0);
+  assert.deepEqual((await client.rpc(2, 'config/batchWrite', params)).result, localResult);
+  assert.equal(remote.calls('config/batchWrite').length, 1);
+  remote.handlers.set('config/batchWrite', () => { throw Object.assign(new Error('Fixture version conflict'), { code: -32600, data: { kind: 'versionConflict' } }); });
+  const rejected = await client.rpc(3, 'config/batchWrite', { ...params, expectedVersion: 'stale' }, hostId);
+  assert.equal(rejected.error.code, -32600);
+  assert.equal(rejected.error.message, 'Fixture version conflict');
+  assert.deepEqual(rejected.error.data, { kind: 'versionConflict' });
+  assert.equal(h.fake.calls('config/batchWrite').length, 1);
+});
+
+test('lost turn and model config write replies report uncertainty without replaying', async t => {
+  for (const [method, params] of [
+    ['turn/start', { threadId: 'test', input: [] }],
+    ['config/batchWrite', { edits: [{ keyPath: 'model', value: 'fixture-model', mergeStrategy: 'upsert' }], filePath: null, expectedVersion: null, reloadUserConfig: true }],
+  ] as const) await t.test(method, async t => {
+    const h = await fixture(t), client = await h.connect();
+    h.fake.handlers.set(method, (_params, { socket }) => { socket.terminate(); });
+    const reply = await client.rpc(1, method, params);
+    assert.equal(reply.error.data.uncertain, true);
+    assert.equal(h.fake.calls(method).length, 1);
+  });
 });
 
 test('official queue RPCs edit, delete and start only the selected host submission', async t => {

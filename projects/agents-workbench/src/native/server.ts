@@ -316,7 +316,8 @@ export async function createNativeWorkbench(options: Options = {}) {
       void handle(message, client, connections).catch(error => {
         if (message.type === 'fetch') send(client, { type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 500, error: error.message });
         else if (message.request) send(client, { type: 'mcp-response', hostId: message.hostId ?? 'local', message: { id: message.request.id,
-          error: { code: typeof error.code === 'number' ? error.code : -32000, message: error.message, data: { uncertain: error.uncertain === true } } } });
+          error: { code: typeof error.code === 'number' ? error.code : -32000, message: error.message,
+            data: error.data === undefined ? { uncertain: error.uncertain === true } : error.data } } });
       });
     });
     client.on('close', () => {
