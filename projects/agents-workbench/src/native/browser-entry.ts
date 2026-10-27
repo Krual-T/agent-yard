@@ -10,6 +10,8 @@ import { isMiniWindow } from './mini-host.ts';
 import type { HostMessage } from './protocol.ts';
 import { installChromeWebviews } from '../browser-reuse/webview.tsx';
 import type { BrowserRenderer } from '../browser-reuse/webview.tsx';
+import type { ChromeElementComment } from '../browser-reuse/protocol.ts';
+import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -21,8 +23,12 @@ interface RendererRuntime {
   vMt(): void; // State runtime initialization.
   yPt(): void; // Renderer services initialization.
   lPt<T>(load: () => Promise<T>, dependencies: string[], from: string): Promise<T>;
+  jmt(): void; // Original browser comment conversion initialization.
+  Amt(comment: ChromeElementComment, line: number): unknown;
 }
 interface RendererApplication {
+  fwr(route: { pathname: string; search: string; routeTemplate: string }): unknown;
+  gwr(route: unknown): string | null;
   jPr(): StatsigStartupCore & { Storage: { _setProvider(provider: StatsigStorageProvider): void } };
   rDr(): { StatsigClient: StatsigStartupConstructor };
   Ag(): void; // Registers routes, lifecycle, theme and startup measurements.
@@ -53,6 +59,14 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
 runtime.gzt();
 const react = runtime.hMt();
 application.Ag();
+runtime.jmt();
+// External Chrome references are detached from native overlays. Omitting the
+// browserTabId lets the original composer edit/remove the saved reference.
+(window as ChromeWindow).workbenchChrome?.setCommentConverter((comment, line) => runtime.Amt(comment, line));
+(window as ChromeWindow).workbenchChrome?.setCommentRouteResolver(ownerRoute => {
+  const url = new URL(ownerRoute, window.location.origin);
+  return application.gwr(application.fwr({ pathname: url.pathname, search: url.search, routeTemplate: url.pathname }));
+});
 installChromeWebviews(runtime.gzt(), react, application as RendererApplication & BrowserRenderer);
 runtime.yPt();
 runtime.vMt();

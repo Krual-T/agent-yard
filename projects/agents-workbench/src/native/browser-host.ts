@@ -152,7 +152,7 @@ Object.assign(window, {
     getAppSessionId: () => 'agents-workbench-web', isDeviceCheckSupported: () => false, isIntelMacBuild: () => false,
     getSentryInitOptions: () => ({ appVersion: version, environment: 'local', codexAppSessionId: 'agents-workbench-web', dsn: '' }),
     getInitialSidebarBootstrap: () => null,
-    getSharedObjectSnapshotValue: (key: string) => key === 'host_config' ? { id: 'local', kind: 'local' } : undefined,
+    getSharedObjectSnapshotValue: (key: string) => key === 'host_config' ? { id: 'local', kind: 'local' } : key === 'diff_comments' ? chrome.getCommentDrafts() : undefined,
     sendMessageFromView: send,
     sendWorkerMessageFromView: (workerId: string, message: HostMessage) => send({ ...message, workerId }),
     subscribeToWorkerMessages: (workerId: string, callback: (message: HostMessage) => void) => {

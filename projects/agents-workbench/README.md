@@ -97,7 +97,7 @@ Codex连接在协议握手完成后就绪，模型、账号及默认配置由原
 | 文件 | 同一菜单 → 文件；本机与两台已登记 Linux SSH 主机的官方 fs 接口、原版目录树、文本/图片预览及附件选择；预览/单文件上传10MiB、下载64MiB，保留有界读取；删除文件与下载失败返回原版错误界面；[文件验证](docs/official-files-validation.md) |
 | 侧边聊天 | 聊天操作 → 新建侧边聊天，或 Ctrl+Alt+S；复用官方临时 fork，主侧独立发送、停止和输入草稿；关闭、确认和刷新遵循原版生命周期，刷新后不恢复临时标签；[详细验证](docs/side-chat-validation.md) |
 | Mini | 个人资料菜单 → 显示虚拟宠物，或设置 → Mini 与虚拟宠物；完整官方 `/avatar-overlay` 页面负责精灵、活动栈和等待请求，Web 适配只管理页内窗口、焦点及命中区域；右键/主菜单关闭与连接回收通过；quick-chat 保留官方 gate，本轮未实际提交；[Mini 验证](docs/official-mini.md) |
-| 浏览器 | 原版右侧标签、地址栏与导航连接官方 Chrome DevTools MCP，显示已有 Chrome 的截图并支持坐标、按键和中文提交；默认配对当前访问电脑，也可明确选择工作台电脑。首次配对在访问电脑运行面板的一次性命令并允许 Chrome 调试；[配置与验证](docs/browser-reuse.md) |
+| 浏览器 | 原版右侧标签、地址栏与导航连接官方 Chrome DevTools MCP，显示已有 Chrome 的截图并支持坐标、按键和中文提交；Chrome 原生选取器选中元素后，可“引用所选元素”添加到当前输入框的原版注释附件。默认配对当前访问电脑，也可明确选择工作台电脑。首次配对在访问电脑运行面板的一次性命令并允许 Chrome 调试；[配置与验证](docs/browser-reuse.md) |
 | 图片粘贴 | 原版编辑器接收 Ctrl+V，AppHost 暂存服务复用已有上传入口；本机、fayu、hhu 的真实粘贴、识图、刷新历史通过，上传失败保留官方提示与 data URL 回退；[附件验证](docs/clipboard-validation.md) |
 | 宿主工具 | 工作台新建及未加载恢复的本机会话通过官方 MCP adapter 注册改名、项目和历史工具；已加载会话保留所属宿主。截图中的原生旧会话存在工具迁移及目录缺项，详情见[工具诊断](docs/host-tools-availability.md) |
 

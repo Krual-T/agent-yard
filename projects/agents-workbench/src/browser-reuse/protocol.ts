@@ -9,10 +9,22 @@ export interface ChromeFrame {
 export interface ChromePanelState {
   location: string; configured: boolean; pages: ChromePage[];
   pageId?: number; frame?: ChromeFrame; error?: string;
+  elementContext?: ChromeElementContext;
+}
+/** Input to the shipped renderer's browser-comment converter (Amt). */
+export interface ChromeElementContext {
+  kind: 'element'; pageUrl: string; frameUrl?: string; framePath: string[];
+  title: string; immediateText: string; role: string; name: string;
+  selector: string; elementPath: string; nearbyText: string;
+  rect: { x: number; y: number; width: number; height: number };
+  elementMetadata: Record<string, string>;
+}
+export interface ChromeElementComment {
+  id: string; body: string; anchor: ChromeElementContext;
 }
 export type ChromeRequest = BrowserTarget & {
   connection?: 'client' | 'server'; clientKey?: string;
-  operation: 'state' | 'select' | 'capture' | 'click' | 'text' | 'key' | 'command' | 'release';
+  operation: 'state' | 'select' | 'capture' | 'element-context' | 'click' | 'text' | 'key' | 'command' | 'release';
   pageId?: number; x?: number; y?: number; text?: string; key?: string;
   command?: { type: string; url?: string };
 };

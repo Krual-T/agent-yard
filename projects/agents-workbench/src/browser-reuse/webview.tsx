@@ -29,6 +29,7 @@ function ChromeSurface({ target, bridge, visible }: { target: BrowserTarget; bri
   const [state, setState] = React.useState<ChromePanelState>();
   const [text, setText] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  const [referenceStatus, setReferenceStatus] = React.useState('');
   const [refresh, setRefresh] = React.useState(false);
   const [connections, setConnections] = React.useState<ChromeConnections>();
   const [connection, setConnection] = React.useState(() => bridge.connectionFor(target));
@@ -89,7 +90,7 @@ function ChromeSurface({ target, bridge, visible }: { target: BrowserTarget; bri
       <label>浏览器所在电脑 <select aria-label="浏览器所在电脑" value={connection} disabled={busy || connecting}
         onChange={event => {
           const next = event.target.value as 'client' | 'server';
-          setConnection(next); setText(''); setBusy(true);
+          setConnection(next); setText(''); setReferenceStatus(''); setBusy(true);
           void bridge.selectConnection(target, next).catch(() => {}).finally(() => setBusy(false));
         }}>
         <option value="client">当前访问电脑{connections?.client.label ? ` · ${connections.client.label}` : ''}</option>
@@ -118,13 +119,22 @@ function ChromeSurface({ target, bridge, visible }: { target: BrowserTarget; bri
     <div style={{ display: 'flex', gap: 8, padding: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <span>{state?.location || 'Chrome'}</span>
       <select aria-label="已有 Chrome 标签" value={state?.pageId ?? ''} disabled={busy} style={{ minWidth: 80, maxWidth: '100%', flex: 1 }}
-        onChange={event => { if (event.target.value) void action('select', { pageId: Number(event.target.value) }); }}>
+        onChange={event => { setReferenceStatus(''); if (event.target.value) void action('select', { pageId: Number(event.target.value) }); }}>
         <option value="">选择已有标签</option>
         {state?.pages.map(page => <option key={page.id} value={page.id}>{page.id} · {page.url}</option>)}
       </select>
       <button disabled={busy} onClick={() => { void action('state'); }}>刷新</button>
+      <button disabled={busy || state?.pageId == null} title="在真实 Chrome 标签按 Ctrl+Shift+C（Mac：⌘+Shift+C）选择元素，再回到这里引用"
+        onClick={() => {
+          if (state?.pageId == null || inFlight.current) return;
+          inFlight.current++; setBusy(true); setReferenceStatus('');
+          void bridge.quoteSelectedElement(target, state.pageId).then(title => setReferenceStatus(`已添加到输入框：${title}`),
+            error => setReferenceStatus((error as Error).message)).finally(() => { inFlight.current--; setBusy(inFlight.current > 0); });
+        }}>引用所选元素</button>
       <label><input type="checkbox" checked={refresh} onChange={event => setRefresh(event.target.checked)} />自动刷新</label>
     </div>
+    <p style={{ margin: '0 8px 6px' }}>在真实 Chrome 按 Ctrl+Shift+C（Mac：⌘+Shift+C）选择元素，再回到这里引用；请保持开发者工具打开。</p>
+    {referenceStatus ? <p role="status" style={{ margin: '0 8px 6px' }}>{referenceStatus}</p> : null}
     <div role="status" style={{ padding: '0 8px 6px' }}>{busy ? '正在读取 Chrome…' : state?.error || (frame ? '点击画面后可键入；中文可在下方输入。' : '选择 Chrome 已有标签，或在上方地址栏打开网页。')}</div>
     <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
       {frame ? <img src={frame.image} alt="Chrome 标签的最新画面" tabIndex={0} draggable={false}
