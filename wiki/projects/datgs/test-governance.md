@@ -1,13 +1,15 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 10 月 27 日重提独立 PR 与本地组合验收，worktree 按影响范围验证；业务用例优先及移除 behavior 的决定尚待落实到 Skill 和门禁
+description: 已授权独立对话实施按影响选测、业务用例优先、退役 behavior 登记及复用 DARPA 的 ISTQB 方法；主控跟进并审查验证与交付
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
   by: process:codex
   at: 2026-10-24T10:55:26+08:00
 sources:
+  - resource: conversation://codex/01a17ded-f9e4-7991-bccf-64745a97c175
+    title: 2026-10-27 按本人要求建立的独立测试治理实施对话
   - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
     author: human:tang-shaokun
     title: 2026-10-27 AI4SS 开工讨论中撤回每个 worktree 完整容器化，回看独立 PR、本地集成验收及测试精简
@@ -30,6 +32,14 @@ sources:
 
 # DATGS 自动化测试与团队门禁治理
 
+## 当前实施
+
+2026-10-27，本人授权落实下述测试简化，并复用 DARPA 测试 Skill 中的方法参考；随后要求开独立对话实施，由当前主控监督。已建立并启动[🛠️ DATGS｜测试治理｜按影响选测并复用 ISTQB](conversation://codex/01a17ded-f9e4-7991-bccf-64745a97c175)。实现、验证和交付由该对话负责，主控维护[AI4SS Checklist](ai4ss-development-plan.md#第-0-项测试分工与本地组合验收)并审查结果。
+
+已核对 DARPA 的 `write-darpa-tests/SKILL.md`：它通过 `references/istqb-methodology.md` 引用 ISTQB 方法，覆盖等价类、边界值、决策表、状态迁移与覆盖判断。迁入时沿用方法内容和出处，调整 DATGS 的入口与例子；DARPA 保持独立维护。
+
+本次交付包括 Skill 及 references、behavior 登记的全部有效消费者、按改动选测与 Hook、相关治理回归；保留业务断言、DOC001 和按需 Testcontainers。进度以实施对话实际提交及执行结果为准，下面的基线检查保留为实施前证据。
+
 ## 2026-10-27 AI4SS 开工时重提测试分工
 
 本人认为每个 worktree 复制一套完整开发容器过于繁琐，撤回该准备方向；重提各 worktree 直接向最终目标分支提 PR，在本地集成分支集中实际测试，并询问 worktree 内测试是否应简化。10/23 已确认的交付流程见[DARPA 开发环境](../darpa-dev-environment.md)，当前通用规则见[开发协作](../../../.agents/development.md)。这里“本地”沿用开发机上的 Git 工作区含义，本轮没有改换主机。
@@ -46,7 +56,7 @@ Jarvis 建议按下面的责任分配精简，保留每个主题对自身改动�
 
 现有 Testcontainers 可继续按用例提供临时 PostgreSQL、Redis；各 worktree 无需默认启动完整前后端与后台服务。需要直接观察页面或复杂运行行为的主题，按该项验证需要临时启动相应服务。完整 Docker 编排退出 AI4SS 的开工前置。
 
-**尚未落实的部分已再次核实：** 10/27 静态读取后端 `origin/develop@17ecc5e6`，`quality_gate.py:26` 仍将 commit 定义为 governance + fast，push 定义为 governance + fast + API + integration-core；`:121` 仍执行 behavior-traceability。`write-datgs-tests/SKILL.md` 仍要求 behavior TOML、marker 和提交/推送前固定手动命令。10/24 的用例优先及退役登记方向已有本人决定，当前代码仍需配套修改。按影响选测的具体实现和门禁范围属于待落实方案，本轮只恢复记录、核对源码，未改变任何测试或 Hook。
+**实施前核对：** 10/27 静态读取后端 `origin/develop@17ecc5e6`，`quality_gate.py:26` 将 commit 定义为 governance + fast，push 定义为 governance + fast + API + integration-core；`:121` 执行 behavior-traceability。`write-datgs-tests/SKILL.md` 要求 behavior TOML、marker 和提交/推送前固定手动命令。10/24 的用例优先及退役登记方向当时尚未实施，随后按上方授权交给独立对话处理。
 
 ## 2026-10-24 业务用例优先的决定与改稿
 
