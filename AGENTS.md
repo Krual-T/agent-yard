@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 开发同步计划](wiki/projects/datgs/ai4ss-development-plan.md) — 2026-10-27 组织四个 Codex 专题对话，明确配置更名、新研究接口、共享 Sandbox 与串行运行约束，安排 10-28 首批开发
+- [AI4SS 开发同步计划](wiki/projects/datgs/ai4ss-development-plan.md) — 2026-10-27 组织四个 Codex 专题对话，补齐 Codex 工具与调用契约调研，明确配置分离及异步消息、中间件、工具扩展边界
 - [AGENTS Web 工作台](wiki/projects/agent-task-workbench.md) — 八个可见主对话完成官方能力复用整改，采用严格TypeScript；图片粘贴三台验通，原生旧对话改名工具注册与个人Chrome授权保留明确边界
 - [DATGS 前端架构、版本组织与 DARPA 复用边界](wiki/projects/datgs/frontend-architecture-and-variants.md) — 2026-10-26 首批客户配置整理已实施；另提出以 AI4SS 接入 DARPA 前后端能力、App Router、新底层与跨对话功能
 - [DATGS 后端目录重构与 develop 融合](wiki/projects/datgs/backend-layout-refactor.md) — 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
