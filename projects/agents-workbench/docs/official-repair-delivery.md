@@ -82,6 +82,18 @@
 
 隔离验收材料保存在主项目 `.local/model-settings-verification-20261027/`，部署与正式页面证据在 `.local/model-settings-delivery-20261027/`。验收标签已置空；导航等待超时后，通过标签列表确认 `about:blank`。模型任务分支与提交保留。
 
+### 2026-10-27 Chrome 元素引用
+
+按本人授权接通真实 Chrome 的 DevTools 元素选取与当前对话。用户在 Chrome 按 `Ctrl+Shift+C` 选择目标，保持 DevTools 打开，回到工作台点击“引用所选元素”；引用加入原版注释附件，正文草稿保留。既有 companion 需要从最新页面重新配对，安装包为0.4.0。[使用方式与官方契约](browser-reuse.md#将-chrome-所选元素添加到对话)
+
+读取通过固定官方 MCP 的选择 UID 和只读 `evaluate_script`，绑定明确标签；引用经原版 `Amt` 转换、`diff_comments` shared object 及原版路由归属解析进入输入框。原版 React 处理编辑、删除和发送。根文档样式遵循原版六个扁平字段的 metadata 限制；页面内容在最终消息中保留原版不可信页面证据标记。没有新增扩展、Electron、浏览器内核或自写 CDP 产品逻辑。
+
+源码 `27a9844c` 经 `f2c0eb68` 普通合入本地 main。严格类型检查、134项标准回归、构建及隔离原版页面验收通过：原生选取、工作台与访问电脑连接、编辑、单项删除、刷新、对话隔离、已有会话和新草稿的两次显式发送。新草稿的浏览器标识与注释草稿标识差异已按原版路由解析处理，读取中切换归属会拒绝附加。
+
+18:25，正式8765持双锁构建、精确重启，旧网页 PID1387244退出，新网页 PID1409236健康；共享 daemon PID847336的启动标识保持不变，未操作 App 生命周期。更新前核对同项目只有本任务 active、正式 pending 为0、无并行构建和未交付项目运行代码；沿用原环境、正式数据目录和 Chrome 配置。本机HTTP与Tailscale HTTPS健康通过。证据与运行版本保存在主项目 `.local/element-context-20261027/`，分支与提交保留。
+
+随后从正式实例下载0.4.0安装包，离线安装并实际运行其 `.bin` 入口，隔离页面的客户端元素引用、编辑、删除、刷新、既有对话与新草稿发送全流程通过，未使用真实模型或个人 Chrome。结果为上述目录的 `element-context-package-passed/result.json`。
+
 ## 实际边界
 
 - 原安装包没有 TS/TSX 原码。自有运行模块和新增界面采用 TypeScript / React + TypeScript，固定原版编译资源原样复用。

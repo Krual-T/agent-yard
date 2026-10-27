@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: AGENTS Web 工作台
-description: 原版界面与严格TypeScript宿主持续对齐；2026-10-27交互可视化已部署8765，本机与HTTPS验通已有原型的显示和交互
+description: 原版React界面与严格TypeScript宿主对齐；2026-10-27已部署Chrome元素引用和交互可视化，支持原版注释编辑与发送
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
@@ -83,7 +83,7 @@ sources:
 
 ## 当前成果：官方界面与 TypeScript 宿主
 
-2026-10-27，本人反馈网页整体体验与 Codex App 差别明显、使用不顺手。[本人反馈](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427)。此前各项功能验通后，整体体验仍需按日常连续操作与 App 对照验收。
+2026-10-27，本人反馈网页体验与 Codex App 不同，随后澄清关注的是官方内置浏览器及选中元素添加上下文的体验，要求先查清机制。确认普通网页的跨标签访问边界后，授权接通现有 Chrome 的原生元素选取与工作台引用。[本人反馈与授权](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427)
 
 当前自有运行模块与验收脚本已迁为严格 TypeScript，新增 UI 使用 React + TypeScript。固定原版 React 编译资源保持原样。终端复用各主机的官方 process 接口，文件目录与元数据复用官方 fs 接口，保留有界读取和 Web 上传下载适配；侧聊恢复官方临时 fork，Mini 接入完整官方 `/avatar-overlay` 页面，Chrome 接入原版右侧面板及官方 MCP。各项来源、真实验收、main 合入、正式运行提交与工作树回收状态统一见[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。
 
@@ -98,6 +98,8 @@ sources:
 截图中的失败针对改名：旧动态 App Tools 入口已迁到官方 MCP，原生旧会话的实际目录存在启动失败或缺少改名工具。工作台自身创建的会话通过官方 adapter 显式注册并通过真实只读调用验收；已加载原生会话仍保留所属宿主，未改个人配置或 App/daemon 生命周期。[工具诊断](../../projects/agents-workbench/docs/host-tools-availability.md)
 
 Chrome 复用已安装浏览器，在原版面板内显示截图并传递坐标、按键和已完成组合的中文文本。“对话右上角新建标签页按钮右键 → Browser”，输入网址后可见连接区域。2026-10-27 11:13，正式8765已更新为默认配对“当前访问电脑”，DT-Home保留为明确可选的“工作台电脑”。首次在访问电脑运行面板生成的一次性 Node companion 命令，并在 `chrome://inspect/#remote-debugging` 开启、允许官方MCP；不捆绑Chrome、不暴露客户端调试端口。两个隔离Chromium与实际安装包已通过身份和输入隔离、中文、导航、刷新配对及断线清画面；个人Chrome原生许可与Windows auto-connect仍待实机验收。[正式交付](../../projects/agents-workbench/docs/official-repair-delivery.md#2026-10-27-访问电脑-chrome-与待发消息) · [浏览器配置](../../projects/agents-workbench/docs/browser-reuse.md)
+
+同日18:25，正式8765从 `f2c0eb68` 更新，接通“Chrome 原生选取 → 引用所选元素 → 当前输入框原版注释附件”。继续复用官方 MCP、原版注释转换、草稿归属、编辑、删除和发送；自有适配采用 React + TypeScript。现有对话与新草稿、刷新保留、其他对话草稿隔离、实际发送 URL/选择器/文字/根文档样式均在隔离 Chrome 验通；严格类型检查、134项回归和构建通过，本机与HTTPS健康。无需扩展或Electron；使用 `Ctrl+Shift+C` 选取后保留开发者工具，再返回工作台引用。旧 companion 需从最新面板重新配对为0.4.0。完整范围、验收与原生许可边界见[元素引用说明](../../projects/agents-workbench/docs/browser-reuse.md#将-chrome-所选元素添加到对话)。
 
 同批修复待发消息删除、编辑：宿主漏接官方 `thread/queue/delete`，已补齐并接通 `start`，继续使用原版队列及编辑器。原版界面的中文恢复、改写后重新排队、删除和刷新均通过；严格类型检查、128项测试及构建通过。实现已合入main，当次11:13正式运行来源为`28a1d4e9`，项目内容等同已验证的`c5c79411`。[队列修复](../../projects/agents-workbench/docs/queue-messages.md)
 

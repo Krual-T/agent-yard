@@ -29,6 +29,8 @@
 
 2026-10-27，Chromium 149 与固定原版 renderer 的完整验收通过：工作台电脑与访问电脑 relay 均读取原生选取；缺少选取时不改草稿、不自动发送；原版附件编辑、单项删除、刷新恢复、其他对话草稿隔离通过；已有对话与新草稿的两次显式发送均包含目标 URL、选择器、文字和样式，测试密码值未进入上下文。严格类型检查、134项标准回归与构建通过。证据归档在主项目忽略目录 `.local/element-context-20261027/`。个人 Chrome 调试许可与 Windows auto-connect 不由隔离验收替代。
 
+部署后另从正式8765下载0.4.0安装包，离线安装并运行其实际 `.bin` 入口，以上客户端选取、编辑、删除和两次发送全流程再次通过；证据为 `element-context-package-passed/result.json`。runner 默认从隔离实例下载，可用 `AGENTS_ELEMENT_PACKAGE_URL` 指定待验证的正式安装包地址。
+
 ## 核实的官方契约
 
 从固定 renderer 定点读取相关模块与函数，没有对 14 MB 主 bundle 做全量解析。`webview-9473a09a2c90.js`、`app-initial-a68277f60b93.js` 和 `app-shared-61271c39e3c5.js` 提供以下证据：
