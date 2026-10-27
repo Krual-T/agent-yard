@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: Codex Yard 已公开；2026-10-28 明确只装 CLI 即可部署，CLI 0.164.0 与固定 App 界面 26.1013.40934 的独立运行候选已通过真实对话验证，待合入 PR
+description: 2026-10-28 旧会话标题与平板侧栏修复已上线，真实改名及横竖屏触摸复查通过；CLI 独立部署候选仍待合入 PR
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -78,11 +78,13 @@ sources:
 
 Jarvis 核对目标 AI4SS 会话的真实工具回执和运行时状态：旧动态标题调用被界面拒绝；该已加载会话的 `codex_app` MCP 又因缺少 `CODEX_APP_TOOLS_PIPE_PATH` 启动失败。此前修复在新建或尚未加载的会话恢复时注入 MCP 配置，保留已加载会话的原配置，验收也未覆盖这类旧会话的真实改名。因此此前修复遗漏了本次触发的路径。
 
-平板侧栏同时受两项机制影响：项目拖拽容器禁止原生触摸滚动，行拖拽处理又会抢占手势；项目新建按钮已经存在，但依赖鼠标悬停显示。候选修复让触摸行正文优先滚动，在触屏设备常显项目动作，并保留点击打开会话、实际按钮和桌面鼠标操作。
+平板侧栏同时受两项机制影响：项目拖拽容器禁止原生触摸滚动，行拖拽处理又会抢占手势；项目新建按钮已经存在，但依赖鼠标悬停显示。修复让触摸行正文优先滚动，在触屏设备常显项目动作，并保留点击打开会话、实际按钮和桌面鼠标操作。
 
-本次代码在独立仓库分支 `user/tangshaokun/tablet-host-recovery`，基线 `749c3ef`，提交 `2968d27` 恢复本机旧标题调用，`d65c7e9` 修复平板侧栏。标题调用复用现有当前会话 handler，多页面和重放共用结果；此改动没有重载已加载会话的 MCP 配置，也未扩展远端旧工具。类型检查、135 项普通测试、9 项适配器测试通过；普通测试跳过的 2 项官方集成已在适配器入口通过。固定界面的 Chromium 触屏模拟通过横竖屏滑动、最近列表、点击会话、项目内发送新对话及桌面滚轮等 12 项检查。真实平板仍待更新服务后确认。
+本次代码在独立仓库分支 `user/tangshaokun/tablet-host-recovery`，基线 `749c3ef`，提交 `2968d27` 恢复本机旧标题调用，`d65c7e9` 修复平板侧栏。标题调用复用现有当前会话 handler，多页面和重放共用结果；此改动没有重载已加载会话的 MCP 配置，也未扩展远端旧工具。类型检查、135 项普通测试、9 项适配器测试通过；普通测试跳过的 2 项官方集成已在适配器入口通过。固定界面的 Chromium 触屏模拟通过横竖屏滑动、最近列表、点击会话、项目内发送新对话及桌面滚轮等 12 项检查。
 
-当前仅完成本地提交，PR、合入及正式 8765 更新尚未执行。工作树 `worktrees/codex-yard/tablet-host-recovery` 保留源码与忽略目录中的验证材料；正式服务仍运行 `749c3ef`。后续交付时应更新本段状态。
+本人随后批准发布 PR、合入及更新正式服务。[PR #2](https://github.com/Krual-T/codex-yard/pull/2) 已通过 CI，以普通 merge 合入 `main` 的 `39d27d9`，合并后 [main CI](https://github.com/Krual-T/codex-yard/actions/runs/40584954818) 也通过。2026-10-28 05:15（北京时间）正式 8765 切换到该版本，网页 PID `1509413`；共享 daemon `847336` 与工具宿主 `847944` 保持原进程。HTTP、Tailscale HTTPS 和固定资源健康检查通过，沿用原数据目录、Chrome 配置、代理及两台 SSH 主机。
+
+上线后，在正式 HTTPS 页面以 1280×800、800×1280 触屏模拟复查，项目新建按钮常显，两种视口均实际滚动 135 像素，无页面异常。另建立临时真实会话，禁用其 MCP 标题接口，先完成一轮使历史落盘，再经正式网页宿主恢复：真实模型成功调用一次旧动态标题工具，重新读取确认标题已保存；调用未送入会拒绝它的界面处理器。临时测试会话已通过官方删除接口清理。真实平板仍待本人刷新后确认。交付证据保留在独立仓库忽略目录 `.local/tablet-host-recovery/`，运行记录为 `.local/deployment.json`。本任务开发工作树及临时回滚工作树已正常回收，主题分支和提交保留，可从 Git 恢复。
 
 ## 2026-10-28 CLI 独立部署与版本约定
 
@@ -92,7 +94,7 @@ Jarvis 核对目标 AI4SS 会话的真实工具回执和运行时状态：旧动
 
 适配记录区分三种版本：CLI 与全新 daemon `0.164.0` 已在屏蔽 `/usr/lib/chatgpt`、隔离 Codex home 和全新浏览器 profile 的环境中完成自动启动、页面加载与真实模型回复；已有 daemon `0.163.0` 的本机、SSH、文件、终端和浏览器验收沿用此前记录；App 复刻与资源基准固定为 `26.1013.40934`。本轮环境为 Linux x64、Node.js `24.16.0`。CLI 的安装版本可能与运行中的 daemon 不同，README 分别列出验证范围，`/api/status` 返回后端和界面资源版本。实际验收发现并修复了 `0.164.0` 初始化 user-agent 前缀变化导致网页卡在启动画面的问题。
 
-源码提交 `afe23cd` 已推送到 `user/tangshaokun/cli-standalone`，交付 [PR #1](https://github.com/Krual-T/codex-yard/pull/1)，目标为 `main` 的 `749c3ef`。类型检查、136 项普通测试与 9 项适配器测试通过；普通测试另跳过的 2 项官方集成已包含在适配器测试中。GitHub 的 push 与 PR 两轮 CI 均通过，[PR CI 记录](https://github.com/Krual-T/codex-yard/actions/runs/40540848443)。中英文 README 已补齐部署入口、固定版本与兼容范围。PR 尚未合入，正式 8765 仍运行此前的 `749c3ef`。隔离测试 daemon 和凭据临时目录已清理；任务工作树 `worktrees/codex-yard/cli-standalone` 保留供 PR 修订及验收证据查阅。
+源码提交 `afe23cd` 已推送到 `user/tangshaokun/cli-standalone`，交付 [PR #1](https://github.com/Krual-T/codex-yard/pull/1)，创建时目标为 `main` 的 `749c3ef`。类型检查、136 项普通测试与 9 项适配器测试通过；普通测试另跳过的 2 项官方集成已包含在适配器测试中。GitHub 的 push 与 PR 两轮 CI 均通过，[PR CI 记录](https://github.com/Krual-T/codex-yard/actions/runs/40540848443)。中英文 README 已补齐部署入口、固定版本与兼容范围。CLI PR 尚未合入；正式 8765 的当前版本及本次已上线修复见上节。隔离测试 daemon 和凭据临时目录已清理；任务工作树 `worktrees/codex-yard/cli-standalone` 保留供 PR 修订及验收证据查阅。
 
 ## 2026-10-27 独立发布与品牌
 
