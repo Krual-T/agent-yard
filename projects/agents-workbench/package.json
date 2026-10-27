@@ -19,6 +19,7 @@
     "test:queue": "node --use-env-proxy scripts/verify-queue.ts",
     "test:model-settings": "node --use-env-proxy scripts/verify-model-settings.ts",
     "test:visual": "node --use-env-proxy scripts/verify-visual-feedback.ts",
+    "test:visualizations": "node --use-env-proxy scripts/verify-visualizations.ts",
     "test:tabs:ui": "node --use-env-proxy scripts/verify-workspace-tabs.ts",
     "test:terminal:ui": "node --use-env-proxy scripts/verify-terminal.ts"
   },

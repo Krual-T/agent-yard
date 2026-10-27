@@ -12,6 +12,7 @@ import { openClientBrowser } from './client-browser.ts';
 import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge.ts';
+import { visualizationService } from './visualizations.ts';
 
 const version = '26.1013.40934';
 const pending = new Map<string, HostMessage>();
@@ -218,8 +219,9 @@ window.addEventListener('message', async event => {
   }
   const terminalService = terminalRpcService(original.Eot, terminal);
   const browserService = chromeRpcService(original.Eot);
+  const visualizations = visualizationService(original.Eot, requestHost);
   class AppHost extends original.Eot {
-    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, requestUserInputAutoResolution: {} }; }
+    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, visualizations, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

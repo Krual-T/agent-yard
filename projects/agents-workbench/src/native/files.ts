@@ -77,7 +77,7 @@ function filename(value: unknown) {
   return value;
 }
 
-export const fileEndpoints = new Set(['workspace-directory-entries', 'remote-workspace-directory-entries', 'read-file', 'read-file-metadata', 'read-file-binary', 'paths-exist', 'workspace-files', 'ensure-directory']);
+export const fileEndpoints = new Set(['workspace-directory-entries', 'remote-workspace-directory-entries', 'read-file', 'read-file-metadata', 'read-file-binary', 'paths-exist', 'workspace-files', 'ensure-directory', 'visualization-read']);
 export const fileMethods = new Set(['fs/readFile', 'fs/readDirectory', 'fs/getMetadata', 'fs/createDirectory', 'fs/writeFile']);
 
 export function createFiles(options: { dataDir: string; workspace: string; hosts: Map<string, SshHost>; request: FileRequest; remoteCommand?: RemoteFileCommand }) {
@@ -193,6 +193,11 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       try { await daemonMetadata(hostId, target); return value; } catch (error) { if (missing(error)) return null; throw error; }
     }))).filter(value => value != null) };
     const target = path(params.path, hostId);
+    if (endpoint === 'visualization-read') {
+      if (typeof params.threadId !== 'string' || !params.threadId || !/\.html?$/i.test(target)) throw new Error('需要对话与 HTML 可视化路径');
+      const data = await bytes(hostId, target, 5_000_000);
+      return { path: await canonical(hostId, target), contents: new TextDecoder('utf-8', { fatal: true }).decode(data) };
+    }
     if (endpoint === 'workspace-files') {
       if (params.operation === 'getMetadata') {
         const info = await daemonMetadata(hostId, target);

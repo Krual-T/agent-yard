@@ -6,6 +6,8 @@
 
 自有生产模块和验收脚本均为 TypeScript，`lib`、`src`、`scripts` 与 TypeScript 测试纳入严格检查，`allowJs:false`。原版 React 编译资源作为固定依赖保留。迁移范围及验证见[TypeScript 记录](docs/typescript-migration.md)，其余官方能力复用整改见[交付记录](docs/official-repair-delivery.md)。
 
+聊天中的交互可视化已接入原版组件与浏览器 iframe 沙盒，支持 HTML 控件、展开预览、刷新恢复交互状态及后续消息确认。实现、验证与上线状态见[可视化说明](docs/visualizations.md)。
+
 修改或评审自有 React 模块时，遵循 [React 最佳实践](/home/Shaokun.Tang/.codex/skills/react-best-practices/SKILL.md)；涉及组件架构和组合 API 时，同时遵循[组合模式](/home/Shaokun.Tang/.codex/skills/composition-patterns/SKILL.md)。这条要求保留自此前 React 迁移决定，适用于后续模块迁移。
 
 ## 启动
@@ -28,7 +30,7 @@ HTTPS_PROXY=http://127.0.0.1:7897 NO_PROXY=127.0.0.1,localhost \
 
 本机入口：[http://127.0.0.1:8765/](http://127.0.0.1:8765/)。手机入口：[https://shaokun.taildeb999.ts.net:8765/](https://shaokun.taildeb999.ts.net:8765/)，需连接同一 Tailscale 网络。沿用现有 `tailscale serve --https=8765` 转发；工作台只监听回环地址。
 
-`npm run build` 先复制资源，再构建 `native-host.js` 和 `workbench-entry.js`。安装包默认位置为 `/usr/lib/chatgpt/resources/app.asar`。生成资源位于 `.local/renderer-26.1013.40934/`，共 20,201 个文件，不进入 Git。已有固定副本时构建直接复用；升级基准版本前需重新核实宿主接口。
+`npm run build` 先复制资源，再构建 `native-host.js`、`workbench-entry.js` 和 `visualization-sandbox.js`。安装包默认位置为 `/usr/lib/chatgpt/resources/app.asar`。生成资源位于 `.local/renderer-26.1013.40934/`，共 20,201 个文件，不进入 Git。已有固定副本时构建直接复用；升级基准版本前需重新核实宿主接口。
 
 ## 结构与数据
 

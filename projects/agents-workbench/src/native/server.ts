@@ -39,6 +39,7 @@ import { clientChromePath, clientChromePackagePath } from '../browser-reuse/clie
 import type { ConnectionRequest } from '../browser-reuse/client-protocol.ts';
 import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
 import type { ChromeRequest } from '../browser-reuse/protocol.ts';
+import { adaptVisualizationModule, visualizationSandboxPolicy, webRendererPrefix } from './visualizations.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
@@ -76,11 +77,15 @@ export async function createNativeWorkbench(options: Options = {}) {
   if (metadata.version !== rendererVersion) throw new Error('原版资源版本不匹配，请运行 npm run copy:renderer');
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
   const browserEntry = await readFile(join(projectRoot, '.local', 'workbench-entry.js'));
+  const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
+  const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
+    sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
   const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), rendererVersion);
   const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
   const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
   const html = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
+    .replaceAll('./assets/', webRendererPrefix + '/assets/')
     .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
       .map(path => `<link rel="modulepreload" crossorigin href="${path}">`).join('') +
       `<link rel="stylesheet" crossorigin href="${assets.applicationStyle}"></head>`)
@@ -184,9 +189,17 @@ export async function createNativeWorkbench(options: Options = {}) {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-ancestors 'self'");
     try {
-      const path = decodeURIComponent(new URL(request.url!, 'http://local').pathname);
+      const url = new URL(request.url!, 'http://local');
+      let path = decodeURIComponent(url.pathname);
       const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
       if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
+      if (path === '/' && url.searchParams.get('app') === 'skybridge') {
+        if (request.method !== 'GET') { response.writeHead(405); response.end(); return; }
+        response.setHeader('Content-Security-Policy', visualizationSandboxPolicy);
+        response.setHeader('Referrer-Policy', 'no-referrer');
+        response.writeHead(200, { 'Content-Type': mime['.html'] }); response.end(sandboxHtml);
+        return;
+      }
       if (path.startsWith('/api/files/')) {
         if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403); response.end(); return; }
         try {
@@ -271,9 +284,12 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
         return;
       }
+      const webRenderer = path.startsWith(webRendererPrefix + '/');
+      if (webRenderer) path = path.slice(webRendererPrefix.length);
       const file = resolve(renderer, '.' + path);
       if (!file.startsWith(renderer + sep)) { response.writeHead(404); response.end(); return; }
-      let content = await readFile(file);
+      let content: Buffer = await readFile(file);
+      if (webRenderer && path.endsWith('.js')) content = adaptVisualizationModule(path, content);
       if (path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path)) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }

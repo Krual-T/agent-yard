@@ -9,6 +9,29 @@ import { fileDaemonFixture } from './file-daemon-fixture.ts';
 import { BrowserFiles } from '../src/native/browser-files.ts';
 import type { HostMessage } from '../src/native/protocol.ts';
 
+test('visualizations read bounded UTF-8 HTML from the specified local or SSH host', async t => {
+  const root = await mkdtemp('/tmp/aw-viz-read-');
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const hostId = 'remote-ssh-test', calls: string[] = [], run = promisify(execFile);
+  const files = createFiles({ dataDir: root, workspace: root,
+    hosts: new Map([[hostId, { hostId, displayName: 'test', sshAlias: 'test', sshHost: 'test', sshPort: null, identity: null }]]),
+    request: async (id, method, params) => { calls.push(id); return fileDaemonFixture()(method, params); },
+    remoteCommand: async (_host, command, maxBytes) => (await run('/bin/sh', ['-c', command], { encoding: 'buffer', maxBuffer: maxBytes + 1 })).stdout });
+  t.after(() => files.close());
+  const path = join(root, '交互.html'), contents = '<button>增加</button><script>window.count=1</script>';
+  await writeFile(path, contents);
+  for (const id of ['local', hostId]) {
+    assert.deepEqual(await files.fetch('visualization-read', { hostId: id, path, threadId: 'test' }), { path, contents });
+    assert.equal(calls.at(-1), id);
+  }
+  await assert.rejects(files.fetch('visualization-read', { path, threadId: 'test', hostId: 'unknown' }), /未登记/);
+  await assert.rejects(files.fetch('visualization-read', { path: join(root, 'missing.html'), threadId: 'test' }), /ENOENT/);
+  await writeFile(path, Buffer.from([0xff]));
+  await assert.rejects(files.fetch('visualization-read', { path, threadId: 'test' }), /encoded data/);
+  await truncate(path, 5_000_001);
+  await assert.rejects(files.fetch('visualization-read', { path, threadId: 'test' }), /大小限制/);
+});
+
 test('text classification accepts Chinese samples split at a UTF-8 boundary but rejects invalid complete bytes', () => {
   const text = Buffer.from('中文\n');
   assert.equal(contentKind(text), 'text');
