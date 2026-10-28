@@ -6,6 +6,12 @@ aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-parallel-react-ts-migration-20261028
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: human:tang-shaokun
+  - id: react-ts-migration-manager-20261028
+    resource: conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1
+    author: agent:jarvis
   - id: owner-sidebar-copy-models-20261028
     resource: conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e
     author: human:tang-shaokun
@@ -80,6 +86,14 @@ sources:
 # Codex Yard（原 AgentWorkbench）
 
 当前主线是复刻 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-26，原版编译界面跑通后，本人明确逐模块转换为 React + TypeScript。2026-10-27 正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 2026-10-28 React + TypeScript 并行迁移
+
+本人认为 Yard 可以开始按文件整理为 React + TypeScript，并明确要求并行推进：Jarvis 担任 leader，另开一个 manager 对话负责管理多个开发对话；manager 使用 `gpt-6.1-sol / max`，manager 创建的开发对话使用 `gpt-6.1-terra / max`。[本人要求](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+[Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
+
+本批从独立工作树和隔离验证开始，先形成可审阅的本地提交与 PR 草稿；正式服务仍运行 `8fd428bf`。协调入口为当前对话工作区中的 `yard-migration-status.md`，由 manager 持续更新会话、分工、成果与验证状态。迁移完成情况以实际接管与验收结果为准。
 
 ## 2026-10-28 侧栏状态、代码复制与模型列表
 
