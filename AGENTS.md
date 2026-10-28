@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-29 双版CLI的目标、审批、设置字段合并及本地/SSH文件保护局部通过；已核实临时侧聊协议限制，整合和无vendor验收继续
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — C、G1 已合入，A PR931 待批准；B/E 设计通过、D 补一处恢复义务，G2 同步实施；F1 并发修复已提交、转换隔离继续，FE0 PR1291 待审
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — C、G1 已合入，A PR931 待批准；B/E/D 设计全部通过，G2 复审和33项组合验证通过；F1 转换隔离继续，FE0 PR1291 待审
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 当前需求收敛12项跨端对话工具，分支已实现未上线；Yard与SSH共用daemon，Linux App本地入口仍有独立后台，需统一运行入口和常驻工具挂载
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 已核对 10 月 27 日晚间与陈泽的完整会议：默认项目与共享 Sandbox、对话及任务视窗、五类任务先共用交互、撰写后置；保留早期资料依据
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
