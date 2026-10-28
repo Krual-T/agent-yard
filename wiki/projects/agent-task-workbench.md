@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 React + TS 整体迁移持续推进：已开启 Goal 并恢复持久独立 Codex Manager；Sol max 管理、Terra max 开发审阅；首批本地来源 8b9eba17，正式仍为 8fd428bf"
+description: "2026-10-28 React + TS 持续迁移：B02 已集成本地 0e634914，155 项测试及固定页面、触屏回归通过；主输入区、消息附件和设置根并行推进，正式仍为 8fd428bf"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -117,6 +117,14 @@ Manager 实际创建了[时间组件开发对话](conversation://codex/01a18050-
 从 `8b9eba17` 另建干净验证工作树，在 bwrap 中用空目录遮蔽 `/usr/lib/chatgpt` 和 `/opt`，核对桌面启动器及资源不可访问后，构建、上述 10 项组件页面验收和真实 CLI `0.164.0` 的 4 项只读页面检查均通过、无页面异常。独立复核确认函数边界问题关闭、新缓存策略有效，并注明曾访问未发布旧 `v2` 中间态的同源浏览器仍可能保有旧缓存。正式基线及实例使用 `v1`，leader 核对最终差异和验证证据后接受本批代码，按首次 `v1` 到 `v2` 的交付范围收口。CLI 观察器记录的是外层 HTTP 方法，验证报告按隔离 home 中的实际页面与菜单操作说明范围，不将其写成完整内层 RPC 审计。
 
 首批交付为本地来源提交与协调目录中的 `yard-migration-pr-draft.md`，未推送、发布 PR、合入或部署。开发、审阅和 manager 工作树保留并用于后续迁移；正式服务仍为 `8fd428bf`。首批完成两个组件的源码接管，项目列表、会话状态、Markdown、输入框等已进入上述持续目标的剩余迁移范围。
+
+持续阶段，本人补充要求：“让 manager 能并行就并行，需要串行再自己分析和安排。” Manager 按实际依赖及文件所有权安排开发与审阅；各批的接入、验证可以和后续独立模块实现并行。[本人补充](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+Manager 已建立 F00–F23 整体清单，覆盖启动/路由、shell、侧栏、会话/消息、Markdown、输入区/队列、菜单/设置、文件/终端/输出、Chrome、Mini 及条件产品页面。第三方库、图标、字体和协议服务按实际依赖保留；应用特有 UI 及状态适配继续恢复源码。当前只完成部分边界，整体目标仍为 active，未因一批结束而缩小范围。
+
+第二批聚合为本地 `0e634914`：A 的 `85d4b6b9` 接管共享任务行和侧栏会话行，B 的 `c4473325` 接管 Markdown 代码块、代码框/操作栏和 Mermaid 加载占位；manager 恢复首页布局、历史 PR 徽标源码并统一接入。类型检查及 155 项测试通过、无跳过；1440/800px 固定页面 14 项检查确认新源码实际挂载，包含首页草稿/模型菜单、复制、换行持久化、LaTeX 切换和首批组合。触屏专项 12 项、复制/模型专项 9 项也通过。前两次触屏脚本失败分别涉及英文标签和虚拟列表定位，原失败现场保留，最终检查仍验证真实手势和协议结果。初审发现首页回调及 controller 类型过宽，已按真实模式参数、无参动作和最小接口修正；独立最终复核确认该问题关闭、本批已审范围无新阻塞，leader 已接受阶段交付。默认 Web host 没有 GitHub service/Git worker，PR 徽标的真实页面 metadata 条件仍打开，普通行挂载不算徽标验收。
+
+第三批已并行进入实际主输入区、用户消息/文件图片附件和设置根页。A 已提交 `ab28003b`，恢复原 `BSd` controller provider 与 `y_d` 编辑器视图组合；154 项测试及定向原函数对照通过，包含 pending 输入的 IME、选区、焦点、草稿和外部 controller 所有权。真实页面接入与聚合审阅待 manager 收口；`Mpt/hpt` 的提交、队列、项目/host 控制仍保留在后续清单。消息附件和设置根组件继续实现，当前迁移来源均未推送或部署。
 
 ## 2026-10-28 侧栏状态、代码复制与模型列表
 
