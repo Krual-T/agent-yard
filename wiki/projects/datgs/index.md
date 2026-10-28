@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - C、G1 已合入，A 修复后最终复核；G2 设计通过并启动同步实施，B/E/D 继续修设计；F1 修并发与转换隔离，FE0 PR1291 按本人决定待审
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - C、G1 已合入，A PR931 待批准；B/E 设计通过、D 补一处恢复义务，G2 同步实施；F1 并发修复已提交、转换隔离继续，FE0 PR1291 待审
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 本人已认可白色前端整体样式作为开发基准，交由新 manager 统筹前后端；对话常驻、右侧导航与知识素材、左侧悬停文件 Tab 与同容器预览已定，目录与视觉细节随开发调试
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
