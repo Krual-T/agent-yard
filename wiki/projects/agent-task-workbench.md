@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 全量自有 React + TS 与删除 vendor/codex-app 的目标持续推进；自有整页已有局部链路验证，富文档、Mini 与文件面板继续集成，完整验收仍打开"
+description: "2026-10-28 自有入口与事务恢复已提交836d668c，305项检查及8组整页验证通过；独立审阅、模块集成与完整无vendor验收继续"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -127,11 +127,15 @@ Leader 另用全新 CODEX_HOME 和本地脚本化 SSE，分别驱动实际 CLI `
 
 E 的 `2fcad6fd` 提供自有 React 可视化组件和受限 iframe/一次性 MessagePort。Leader 亲读源码和独立浏览器结果，核对桌面/窄屏图、尺寸、主题、用户点击下载及批注转草稿，接受局部来源用于集成。Tweak 结构控件、旧结构化 follow-up 上下文、widget 持久化与完整主题仍继续；过渡 legacy sandbox 尚待删除。E 分支全量202/207中的五个旧 host 断言失败保留给 Manager 适配消费者，F19及完整无快照目标仍打开。[可视化来源](conversation://codex/01a18113-eb06-76a1-bee9-11ef5d713459)
 
-自有整页首轮隔离浏览器检查已走通会话加载、发送与流式输出/刷新、设置路由和无快照 bundle 输入等四组局部链路，后端为合成协议。Leader 阅读桌面及窄屏截图后发现深色主题正文和操作图标的对比度问题，并定位到自有主题变量与消息、输入组件消费不一致；已交 Manager 修订，F22 不据此关闭。Leader 另直接连接实际 BrowserWorkbenchClient 与 native/server，完成审批正常/错误关联回执、跨页及重复引用拒绝、请求 ID 复用与失效、断线后代次隔离、转发后丢回执五组检查；结果未知时没有自动重复回复。该检查使用隔离协议对端，不是实际 CLI 或整页审批验收。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+自有入口与共享状态已形成本地提交 `836d668c`：类型检查及305项完整检查通过，合成后端的8组实际整页检查覆盖历史、首次发送和流式/刷新、设置路由、三档布局、正文主题/字体、跨页事务及编辑恢复，bundle输入与网络没有快照请求。早先发现的深色正文对比度已修订，输入及其余主题消费者仍随各模块验收。Leader 另直接连接实际 BrowserWorkbenchClient 与 native/server，完成审批正常/错误关联回执、跨页及重复引用拒绝、请求 ID 复用与失效、断线后代次隔离、转发后丢回执五组检查；结果未知时没有自动重复回复。这些检查使用隔离协议对端，实际CLI整页及全部功能仍待验收，C已接手冻结提交的独立审阅。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
-A 的富文档输入来源 `d1f950b7`、`c115f522`、`9956aab6` 已交付，使用 npm ProseMirror，保留受支持的原文档结构和 mention，并对无法安全转换的原文档及剪贴板内容保留原值、显示阻塞原因；最新类型检查及187项分支检查通过。Leader 已亲读该组源码，接受局部来源用于集成，完整输入功能仍需实际页面验收。G 的 Mini 首组 `4995466d` 已进入 Manager 的 `80a38b70`，四项定向检查通过；断线、通知与真实会话接入继续。Leader 实测发现 App 单独开启减少动态效果时宠物仍由 JS 切换帧，已交原 G 会话修复。[输入来源](conversation://codex/01a18050-069e-75c2-a28b-cba881ac993e)、[Mini 来源](conversation://codex/01a18179-b153-77e2-a3c3-98645ade9aee)
+该提交修复了两个已实际复现的数据问题。跨页localStorage整对象更新即使使用Web Lock及MessageChannel仍在400次写入中丢失一条，现改为同一IndexedDB readwrite事务完成读取、条件检查和更新；首次导入保留旧native-atoms全部未知键与精确原文，malformed数据保留并阻止覆写，之后只用该事务记录作为权威。BroadcastChannel只通知失效键，旧localStorage作为恢复材料。另一问题是核对旧稿A已发送后清除了较新稿B；提交现关联实际编辑版本，新稿保留并说明状态，刷新核对也不重发。Leader以原公共API反例复验通过，整页也覆盖该序列；A正适配旧草稿的异步读取，D并行恢复语言实际消费。[共享来源与修订](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)
 
-Chrome 接入前，Leader 在固定参考页面实际调用旧批注转换和归属函数，核对用户文字、元素/页面上下文与批注元数据的完整结构。旧 `workbench.browser-comments.v1` 的本地及 SSH 会话均使用裸 UUID 归属键，恢复必须依据真实 host 绑定并保留无法判定的数据；Chrome client 配对身份 `workbench.chrome-client.v1` 继续保留。完整上下文须进入实际 daemon 输入，提交清理只针对本次已确认版本，多页更新需原子读改写。这些兼容依据已交 Manager，尚未完成自有 Chrome 页面验收。F 的文件、PDF、终端与 diff 面板仍在原独立会话开发；整个 vendor 删除、干净检出和全功能验收仍未完成。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+本轮发现早先官方queue回执对应的关键交接尚未进入Manager正在执行的轮次。Leader保留全部工作树现场，结束旧exec后以明确增量resume同一Manager会话，并恢复原开发会话；后续以实际轮次输入及交付核对送达，排队回执不记作当前轮已读。[本轮协调来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+A 的富文档输入来源 `d1f950b7`、`c115f522`、`9956aab6` 使用 npm ProseMirror，保留受支持的原文档结构和 mention，并对无法安全转换的原文档及剪贴板内容保留原值、显示阻塞原因；当批类型检查及187项分支检查通过。后续主题、列表/补全与作用域草稿controller来源为 `e49bf441`、`d0441966`、`4b05bff9`，供Manager继续接入，完整输入仍需实页验收。G 的 Mini 首组 `4995466d` 已进入 Manager 的 `80a38b70`；后续 `4c29111a` 修复App减弱动态偏好未停止JS动画的问题，Leader复用原反例确认两种OS偏好下均停在首帧。九张现有非代码WebP迁至public/pets并保留原notice、排除项目MIT；服务器分发和真实Mini/通知接线仍继续。[输入来源](conversation://codex/01a18050-069e-75c2-a28b-cba881ac993e)、[Mini 来源](conversation://codex/01a18179-b153-77e2-a3c3-98645ade9aee)
+
+Chrome 接入前，Leader 在固定参考页面实际调用旧批注转换和归属函数，核对用户文字、元素/页面上下文与批注元数据的完整结构。旧 `workbench.browser-comments.v1` 的本地及 SSH 会话均使用裸 UUID 归属键，恢复必须依据真实 host 绑定并保留无法判定的数据；Chrome client 配对身份 `workbench.chrome-client.v1` 继续保留。完整上下文须进入实际 daemon 输入，提交清理只针对本次已确认版本，多页更新需原子读改写。E的 `b580f741` 提供自有Chrome组件和评论兼容，局部协议/浏览器检查通过；实际DevTools选择、评论并发与App唯一提交链仍继续。F的 `72aefa9e`、`96301548` 提供作用域文件面板、混合换行保留、未知保存核对、查找/主题、PDF、xterm和diff，Leader已读主要源码及手机/PDF截图；完整代码编辑体验、Manager真实本地/SSH保存及整页终端仍打开。整个vendor删除、干净检出和全功能验收仍未完成。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
