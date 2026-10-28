@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 后端按确认项滚动派发；无需 OSS 交付、公共 Prompt 与调研和协同 Skill 已定，应用装配 PR 927 已创建待合入
+description: 后端按确认项滚动派发；manager 临时集成分支已合入应用装配，开发 Agent 各自向云效 develop 提 PR；继续讨论上下文管理
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -45,7 +45,7 @@ sources:
 
 # AI4SS 开发 Checklist
 
-**现在：第 0 项测试治理 PR #925 已合入；工具注册、版本化投影、应用装配、运行中输入、停止继续及历史恢复已确认并派发。无需 OSS 交付明确复用 DARPA，公共 Prompt 和调研、协同 Skill 迁入已增量派发。应用装配已通过独立审阅，PR #927 已创建，尚未合入；其余任务由 manager 按依赖推进。前端布局与组件约定暂后，尚未完成联合业务验收。**
+**现在：第 0 项测试治理 PR #925 已合入；工具注册、版本化投影、应用装配、运行中输入、停止继续及历史恢复已确认并派发。无需 OSS 交付明确复用 DARPA，公共 Prompt 和调研、协同 Skill 迁入已增量派发。应用装配已通过独立审阅，PR #927 待合入 develop，manager 已合入开发机上的临时集成分支；后续开发 Agent 各自向云效提 PR。主控继续讨论上下文管理，前端布局与组件约定暂后，尚未完成联合业务验收。**
 
 2026-10-28：按本人决定，commit 仅静态检查，删除 pre-push，开发时显式按影响验证，CI 后置。[PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925) 的测试治理与目录迁移已进入 `origin/develop@d229f33e`；本轮刷新远端引用并核对合入状态，未重复运行业务测试。证据与执行入口统一见[测试治理交付状态](test-governance.md#10-月-28-日交付状态)。
 
@@ -73,7 +73,9 @@ sources:
 
 当前协作方式：Jarvis 担任 leader，前端直接与本人交流；后端 manager 使用 `gpt-6.1-sol / max`，执行会话使用 `gpt-6.1-terra / max`，独立任务并行，有功能依赖的任务串行。本人先要求暂缓 manager，随后明确调整为“每讨论好了一个点就可以布置下去”。已确认事项立即交给 manager 实施，其余事项由主控继续讨论后增量派发；不再等待全部后端范围一起收口。
 
-此前 `/root/backend_manager` 及两个核查子会话在暂缓期间全部停止，仅完成只读核查、刷新远端引用与创建空工作树，没有产品改动。现已恢复原 manager，按真实依赖安排 Terra max 执行与独立审阅，交付独立 PR，未授权自动合并或更新共享服务。当前分工如下。
+本人进一步要求先建立本地临时集成分支，由 manager 负责合并；manager 启动的开发 Agent 自行向云效最终目标 `develop` 提 PR，开发 Agent 无需了解集成分支。按既有开发位置约定，临时集成位于开发机 `fayu-dev-tsk`；manager 独占维护和组合验证，开发 Agent 继续围绕各自主题分支交付，不承担集成职责。
+
+此前 `/root/backend_manager` 及两个核查子会话在暂缓期间全部停止，仅完成只读核查、刷新远端引用与创建空工作树，没有产品改动。现已恢复原 manager，按真实依赖安排 Terra max 执行与独立审阅，交付独立 PR；已授权本地临时集成，远端 `develop` 合并及共享服务更新仍未授权。当前分工如下。
 
 | 工作 | 执行者与工作树 | 依赖和当前状态 |
 | --- | --- | --- |
@@ -88,6 +90,8 @@ sources:
 上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。各项完成后由 manager 安排 Terra max 独立审阅并交付 PR。C 的最终报告为 85 个不同的定向测试通过，正常静态 Hook 通过；独立审阅发现的子 Agent 上下文构造失败/取消遗留 RUNNING 轮次问题已修复并复审。验证使用真实运行图与装配、替代模型及持久化等外部依赖；尚未覆盖真实数据库、真实模型和 A/C 联合验证。A 的分组通过结果存在重叠，不合计为总用例数。B 设计提交为 `554a45db`。
 
 主控于 10 月 28 日刷新 C 的目标引用，确认 `develop@d229f33e`、来源 `9b88a1b1`、2 个提交/12 个文件及干净工作树后创建 PR #927；页面显示无代码冲突、评审中，尚未合并或部署。
+
+Manager 随后按本人新要求建立临时分支 `user/tangshaokun/ai4ss-integration`，工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/ai4ss-integration`。从刷新后的 `origin/develop@d229f33e` 以 `--no-ff` 合入 C，集成提交 `8541381ce4ac8803b41c286412d826563ce15492`，父提交为 `d229f33e` 与 `9b88a1b1`。Manager 回报工作树干净、差异检查通过，当前文件树与 C 来源一致，复用 C 的 85 项有效结果；A 加入后再验证 A/C 组合。集成分支未推送，远端 develop 和共享服务未变。
 
 ### 当前七项后端讨论范围
 

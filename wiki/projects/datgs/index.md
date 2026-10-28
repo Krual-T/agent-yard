@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 后端按确认项滚动派发；无需 OSS 交付、公共 Prompt 与调研和协同 Skill 已定，应用装配 PR 927 已创建待合入
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 后端按确认项滚动派发；manager 临时集成分支已合入应用装配，开发 Agent 各自向云效 develop 提 PR；继续讨论上下文管理
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
