@@ -53,9 +53,9 @@ sources:
 
 **现在（2026-10-29）：C、G1 已合入 develop。A 已通过最终复核并交付 [PR #931](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/931)，等待本人批准合入，随后可启动 B。**
 
-B/E/D 的设计已全部通过，运行代码按 A → B → E → D、C → D 推进。G2 同步实现已通过独立代码复审，最终 `0d6a6097` 与 A 的33项临时组合场景全部通过，[PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932)待审、无冲突。F1 并发修复已独立复审通过；Office Linux 隔离候选 `0d6923c7` 普通文档23项通过，独立复核继续修正服务层取消传播，macOS兼容未裁定。进一步安全实验遭自动审查拒绝并停止，后续限定静态防护及普通文档验证，整体复审未通过。
+B/E/D 的设计已全部通过，运行代码按 A → B → E → D、C → D 推进。G2 同步实现已通过独立代码复审，最终 `0d6a6097` 与 A 的33项临时组合场景全部通过，[PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932)待审、无冲突。F1 Linux运行候选 `87d650be` 已补齐转换取消、图片预处理隔离和演示响应清理，A/G2/F1临时组合的6项真实预览用例通过；最后仅修发送失败用例的观察时序误报。新增转换首期Linux范围已向本人提问，macOS尚未裁定。进一步安全实验遭自动审查拒绝并停止，后续限定静态防护及普通文档验证，F1保持候选状态。
 
-前端[隔离演示预览](http://127.0.0.1:6841/ai4ss) 已更新为正式组合 `fc4bd714`：FE0 `17a7bfa3`、FE2 `9059d517`、FE3 `825d4183`、FE1 `d8943b80`。专项TS5.7.3、实际ai4ss构建、1440/390宽正式页面浏览器检查通过；两端HTTP200，冷启动无登录令牌也可查看演示空间。手机文件预览316px且对话保留，目录/相对链接/对话文件链接可用，消息增长不抢文件阅读位置。FE2身份与路径复审、FE3热缓存修复复审已通过；三处滚动恢复边界继续修订，真实业务联调未完成。
+前端[隔离演示预览](http://127.0.0.1:6841/ai4ss) 已运行正式组合 `a9d90597`：FE0 `17a7bfa3`、FE2运行代码 `0e529c87`、FE3 `825d4183`、FE1 `d8943b80`。专项TS5.7.3用时9.56秒、实际ai4ss构建98.36秒通过；部署前后1440/390宽真实Chromium检查通过，Windows和开发端均HTTP200。目录、相对和对话文件链接可用，文件阅读不抢位，手机从下方任务导航返回后消息继续跟随。FE2头部焦点修复的6项独立定向复现通过，已交付[PR #1294](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1294)。预览使用演示数据，真实业务联调待完成。
 
 FE0 [PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1291) 按本人决定继续待审。实际业务联调尚未完成。manager 为实际 `gpt-6.1-sol / max`，后续由新独立 Terra/max 对话执行，旧执行对话保持停止。
 
@@ -67,7 +67,7 @@ FE0 [PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-fr
 
 | 时机 | 要做什么 | 当前状态 |
 | --- | --- | --- |
-| 现在 | 交样式预览并修复实际问题，按依赖推进后端 | 正式组合fc4bd714已更新预览并通过桌面/手机检查；C/G1已合入，A PR931及G2 PR932待审，B/E/D设计全部通过，F1继续取消传播和预处理隔离复核；FE0 PR1291保持待审，FE1 PR1293及FE3 PR1292已交付待审，FE2继续修滚动边界 |
+| 现在 | 交样式预览并修复实际问题，按依赖推进后端 | 正式组合a9d90597已更新预览并通过桌面/手机检查；FE0 PR1291按本人决定保持待审，FE1 PR1293、FE2 PR1294、FE3 PR1292已交付待审。后端C/G1已合入，A PR931及G2 PR932待审，B/E/D设计全部通过；F1最后清理补丁独立复核，A/G2/F1临时组合的6项真实预览用例通过 |
 | 边界确定后 | 复制前端共享会话组件并建设 AI4SS 页面；在后端既有会话服务接入确定的 DARPA 增量 | 共同接口确定后按依赖并行 |
 | 按功能接入 | 第 2—8 项会话、配置、运行、历史、文件、子智能体、上下文 | 已决定范围按依赖开发和验收，第 9 项工具待调研后决定 |
 | 首批完成前 | 第 10 项产品页面接入；选定 PR 的真实流程验收 | 等依赖功能可用 |
@@ -103,11 +103,15 @@ G2 测试适配最终 `0d6a609715304b3807b032ba17b1d0e8b50d4224` 仅一文件两
 
 G2 的真实模型验证入口已完成只读盘点：仓库没有现成 AI4SS 双任务 Eval CLI，可复用现有 AI4SS 项目/任务创建、附件解析、会话启动、事件流和执行树 API。待独立后端、数据库、Redis及Sandbox就绪后，用合成收入文档检查100万元到120万元的文件归因与20%增长，再检查超过500字的调研归档由主助手实际读取并交给写作、复核角色。既有模型连通性、工具参数与学术审验用例不覆盖这两条AI4SS旅程；本轮没有发起真实模型调用，也没有新增评测框架。
 
+F1 Linux候选 `87d650be6f32e6fd0d19bfff2c2050a0b15ba5e2` 已普通merge到后端临时集成 `6156160f3bd6773faef00ca741efe37f85529799`；两份CHANGELOG冲突按日期保留A/G2/F1各自记录，运行代码无手工冲突修改。按事前用例清单选测正式ASGI应用、测试应用工厂注入的账号、独占PostgreSQL及真实隔离LibreOffice：正常PDF、转换/复制/响应发送中的断连或取消、共享预览6项全部通过，用时37.83秒。F1独立复核已通过取消传播17项、图片预处理11项及演示路由静态增量；最后清理修复原样8次OSError测试通过，延后测试观察者100毫秒会因PDF已正确清理而误报，作者正在仅修测试事件同步。运行候选和完整安全验证范围仍按上方边界记录。
+
 前端正式组合 `db36b1ff` 的专项 TS5.7.3 用时9.98秒、实际 ai4ss 构建121.05秒通过。Next仍跳过全仓类型验证，既有 Arco 图标导出警告保留；两者分开记录。FE2 `89a84035` 独立快照62项定向测试、5项身份/路径复现及公开接口类型检查通过。后续滚动修复单独提交 `9059d517`，待固定组合和增量审阅，不提前替换在线预览。
 
 随后固定组合 `fc4bd714` 纳入FE2 `9059d517` 与FE3 `825d4183`，专项TS5.7.3用时9.60秒、实际ai4ss构建124.03秒通过。FE3热缓存修复独立8项Reader/缓存组合和3项无上下文验证通过；带documentPath链接每次强刷一次目录，避免旧根别名覆盖新相对目标。manager在候选6842及部署后6841分别用隔离Chromium实测1440/390宽，目录自然点击、相对/assistant文件链接、预览与对话可读且无横向溢出；向真实SSE解析链注入合成内容后，对话高度增长而文件阅读scrollY保持0，点击回到最新可恢复。浏览器不读取真实登录态，外部图标脚本被阻止；这轮为真实Next前端与演示数据的交互验证。
 
 在线预览现从保留产物 `.cache/ai4ss-preview/build-fc4bd714` 运行，旧92dd产物可回退；演示数据服务、既有SSH转发与共享服务未重启。DT-Home和本人Windows回环6841均HTTP200，独立冷浏览器无bearer令牌可加载演示项目。FE2滚动复审另发现主子视窗发送切换、从页面下方向上返回底部及短页面触摸恢复跟随三处P2，作者在独立后续提交修订，不影响当前样式预览的使用边界。
+
+后续滚动修复收敛到FE2运行代码 `0e529c87ad8cc8864e977a0366af9a4758ab166e`。manager正式组合 `a9d9059714d0b34f4764be97c76c3063858f11fe` 的专项TS用时9.56秒、实际构建98.36秒；部署前后真实Chromium的1440/390宽目录、链接、文件阅读保护与导航返回场景均通过。手机从下方导航滚轮返回时windowY7009→6709，下一段内容增长后正确跟随到8449；文件阅读场景仍保持scrollY0。独立复核用固定FE3组件重放头部下载按钮焦点问题，父abf的位置16→216，修复后6项针对性用例通过；其几何和事件为jsdom模拟，未混称浏览器结果。在线6841已切换保留产物 `.cache/ai4ss-preview/build-a9d90597`，前版fc产物可回退，候选6842服务已关闭。FE2随后仅更正README并提交 `bcabb0b8`，运行代码和上述产物一致。
 
 B/E/D 的[原设计审阅](conversation://codex/01a18272-0d94-7330-b72b-4fd2f381fc37) 已完成，结论为需修订；[新设计修订对话](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711) 接续三个原来源的设计文件，当前不修改运行代码。重点为快照与发布交接、租约失效、空流及运行中前缀恢复、固定和动态子角色重建、队列/继续的进程恢复、领域租约收尾及前后端状态合同；Research 显式创建 v2 的合同一起明确。实现继续遵循 A → B → E → D、C → D，真实功能依赖进入最终分支后再同步。
 
@@ -176,7 +180,7 @@ B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b
 | 双版本投影 | [设计修订](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711)、[新独立复审](conversation://codex/01a182f9-04b1-7432-9606-c130a9c88310)；远端 `worktrees/datgs-backend/agent-conversation-protocol` | B：第四版设计 `22f45760c7aa5b8360fb7c4f71aabfe9e008bfc9` 独立复审通过，干净停编；未写运行代码，实施依赖A进入develop |
 | 消息队列、运行中输入与停止继续 | [设计修订](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711)、[新独立复审](conversation://codex/01a182f9-04b1-7432-9606-c130a9c88310)；远端 `worktrees/datgs-backend/agent-input-control` | D：最终设计 `9afacc8d51720b5d8744ac0b64697325c0bc1ed9` 独立复审通过，干净停编；自动孤儿终结和既有stop_scope同事务持久登记，扫描器可接力消息对账。未写运行代码，实施依赖C/A/B/E |
 | 历史、快照与断线恢复 | [设计修订](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711)、[新独立复审](conversation://codex/01a182f9-04b1-7432-9606-c130a9c88310)；远端 `worktrees/datgs-backend/session-history-recovery` | E：第四版设计 `97a4bb9ad08dc484e26113b2a493c48734b204c6` 独立复审通过，干净停编；503/410与暂停合同保留，未写运行代码，实施依赖A/B |
-| 文件读取与无需 OSS 的交付 | [新 F1 修复](conversation://codex/01a182f0-9f94-7900-8c73-676e1a91f0f3)、[原独立复审](conversation://codex/01a182d3-c789-7141-8abb-57a89c012912)、[受限专项复审](conversation://codex/01a182d3-68c6-7f00-9a15-e37bba909c9b)；远端 `worktrees/datgs-backend/workspace-file-delivery` | F1：`fd7bed9b` 的105项通过；共享预览句柄修复 `325a90aa` 已独立复审通过，5项普通PDF/DOCX并发、取消及缓存补验通过，ASGI模拟断连。Linux隔离候选 `0d6923c78752742e6f95bd5147113e81a357bccf` 普通中文Office、依赖、取消等23项通过；独立复核继续修正Workspace服务层的转换取消传播。Mac明确失败且未裁定，不作无隔离回退；进一步文件读取安全实验遭自动审查拒绝并停止，后续限定静态防护和普通文档验证。未推送/提PR，未记整体复审通过；F2依赖A/B/F1 |
+| 文件读取与无需 OSS 的交付 | [新 F1 修复](conversation://codex/01a182f0-9f94-7900-8c73-676e1a91f0f3)、[原独立复审](conversation://codex/01a182d3-c789-7141-8abb-57a89c012912)、[受限专项复审](conversation://codex/01a182d3-68c6-7f00-9a15-e37bba909c9b)；远端 `worktrees/datgs-backend/workspace-file-delivery` | F1运行候选 `87d650be6f32e6fd0d19bfff2c2050a0b15ba5e2`；并发句柄325、取消传播bc14的17项、预处理f5ff的11项及演示路由0f68静态增量已通过独立复核。A/G2/F1临时组合6156160f的6项真实预览用例通过；最后发送失败测试存在观察时序误报，作者仅修测试同步。新增转换首期Linux范围待本人回答，原件读取下载、普通ZIP、图片和已有PDF预览边界见[事前判断](../lifekernel-pre-question-judgments.md#2026-10-29--ai4ss-新增文件转换的首期平台范围)。进一步文件读取安全实验遭自动审查拒绝并停止，后续限定静态防护和普通文档验证；未推送/提PR，仍为候选。F2依赖A/B/F1 |
 | 调研与协同 Skill | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)、[通过的独立复审](conversation://codex/01a182d3-68c6-7f00-9a15-e37bba909c9b)；远端 `worktrees/datgs-backend/general-research-skills` | G1：本人已合入 [PR #928](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/928)，实际 develop 合并提交 `e2dc996c` 包含来源 `2302e735`；独立3项、作者65+38项通过；本地集成已同步 |
 | 公共 Prompt 装配 | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)、[通过的独立复审](conversation://codex/01a1830c-54fc-7b33-9e83-f9a5fd761923)；远端 `worktrees/datgs-backend/ai4ss-prompt-skills`，分支 `user/tangshaokun/ai4ss-prompt-skills` | G2：最终 `0d6a609715304b3807b032ba17b1d0e8b50d4224` 已推送，[PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932)待审、目标e2dc996c、无冲突。独立代码复审30项通过，A组合33项全部通过；作者58/99/114项为重叠组，不相加。builder、主助手及共享角色兼容Chat专业版/VIP，500字截断结果可按既有归档路径读取。真实模型质量未验证；异步/本地含图/结构化引用分等A/D、F1、F2实际能力 |
 | 上下文用量与整理状态 | 已增量派发 manager，优先纳入 B/E 既有职责 | 复用已同步的压缩机制，补公开事件、持久化及历史/快照恢复；前端随后复用显示组件 |
@@ -191,7 +195,7 @@ B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b
 | --- | --- |
 | FE0 构建与共享边界 | [原 FE0](conversation://codex/01a18264-0897-7ea3-8977-cb935e6046a4) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-foundation`，分支 `user/tangshaokun/ai4ss-foundation`。配置依赖来源 `c6e77916` 已通过[新独立审阅](conversation://codex/01a18310-1557-7311-9833-c70f5b02ca78)，后续迟到401修复 `17a7bfa3acac1b82c88df45d46a58f2a0a6fcede` 已推送并更新[PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1291)；按本人决定继续待审未合并。10项回归通过，固定增量复核未发现新阻断，平台无冲突、尚需审阅批准，工作树干净。专项TS5.7.3和实际构建通过；全仓既有类型诊断单列。正式来源保留占位+Toaster，临时组合由 manager 接线 |
 | FE1 白色页面与应用布局 | [原执行者](conversation://codex/01a1826d-997d-7ce2-a34f-692614a597bc) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-pages`，分支 `user/tangshaokun/ai4ss-pages`。[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 已推送 `d8943b8053f202a4c3e63af84d5bc6f9b5f389fb`，交付[PR #1293](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1293)，目标develop、无冲突、待审未合并。35项实际hook/表单组合回归通过，创建与自动导航、新草稿、请求和凭据归属及链接上下文增量已通过[独立复审](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15)。manager固定组合TS/正式构建通过；来源入口依赖FE0/FE2/FE3，真实账号和后端联调待完成，干净停编 |
-| FE2 共享会话迁入 | [原执行者](conversation://codex/01a18271-a2b2-7bc0-8568-912489261cff) 已停止编辑；[新接续对话](conversation://codex/01a182e4-0e4b-78b0-8b69-aeccba647180) 在原树 `worktrees/datgs-frontend/agent-conversation`、分支 `user/tangshaokun/agent-conversation` 固定身份续体与路径上下文修复 `89a84035dc7a21dfd683eae4454f16eea166663d`，85项通过，[独立增量复审](conversation://codex/01a18338-3a56-7440-aa09-fa8c2d78587d)已通过（62项定向+5项独立复现、公开类型检查）。后续滚动意图修复 `9059d5177c5e70f52ac9b33c274a8eaf4081c2dd`，97项全套通过、FE2定向类型0诊断、单独复审中；干净停编未推送。真实PDF Range、E/D后端与最终固定组合待验收 |
+| FE2 共享会话迁入 | [原执行者](conversation://codex/01a18271-a2b2-7bc0-8568-912489261cff) 已停止编辑；[新接续对话](conversation://codex/01a182e4-0e4b-78b0-8b69-aeccba647180) 在原树 `worktrees/datgs-frontend/agent-conversation`、分支 `user/tangshaokun/agent-conversation` 交付[PR #1294](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1294)，目标develop、无冲突、待审未合并。来源 `bcabb0b84666099f2b5c59ba937a3e81c1f383de` 末笔仅README；运行代码固定 `0e529c87ad8cc8864e977a0366af9a4758ab166e`。身份/路径修复已通过62项定向及5项独立复现，最后滚动增量作者54项和FE2类型0诊断、[独立复审](conversation://codex/01a18338-3a56-7440-aa09-fa8c2d78587d)6项针对性复现通过；组间有重叠不相加。manager正式组合a9的专项TS、实际构建和桌面/手机演示页面验证通过，已更新在线预览。干净停编；真实PDF Range及B/E/D/F1后端待联调 |
 | FE3 项目文件与预览 | [原执行者](conversation://codex/01a18271-d25c-7da3-878d-b3501b75fe05) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-project-workspace`，分支 `user/tangshaokun/ai4ss-project-workspace`。[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 已推送 `825d41837966e3406f392182832aac74f01a2410`，交付[PR #1292](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1292)，目标develop、无冲突、待审未合并。24项本地及8项真实Reader组合通过；热缓存相对路径修复经[独立复审](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15)8项Reader/缓存及3项无上下文场景通过。点击取得导航归属，刷新处理缺失/无扩展名/歧义；固定正式组合和桌面/手机演示页面通过，真实F1联调待完成，干净停编 |
 | FE4 业务接入与联合验收 | 创建 Research 任务取得 thread_id、对话分类、共享 Sandbox、权限及真实交付。跟随对应后端能力逐项联调，尚未完成 |
 
