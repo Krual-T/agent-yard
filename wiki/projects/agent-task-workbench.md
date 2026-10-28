@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 两版实际CLI的本地/SSH保存与协议持久化验证通过；核心审阅修订、模块接线和完整无vendor验收继续"
+description: "2026-10-28 自有App已完成实际CLI首发及条件缓存验证，首页串稿与核心复审问题继续修订；全量无vendor验收未完成"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -135,9 +135,11 @@ E 的 `2fcad6fd` 提供自有 React 可视化组件和受限 iframe/一次性 Me
 
 A 的富文档输入来源 `d1f950b7`、`c115f522`、`9956aab6` 使用 npm ProseMirror，保留受支持的原文档结构和 mention，并对无法安全转换的原文档及剪贴板内容保留原值、显示阻塞原因；当批类型检查及187项分支检查通过。后续主题、列表/补全与作用域草稿controller来源为 `e49bf441`、`d0441966`、`4b05bff9`，供Manager继续接入，完整输入仍需实页验收。G 的 Mini 首组 `4995466d` 已进入 Manager 的 `80a38b70`；后续 `4c29111a` 修复App减弱动态偏好未停止JS动画的问题，Leader复用原反例确认两种OS偏好下均停在首帧。九张现有非代码WebP迁至public/pets并保留原notice、排除项目MIT；服务器分发和真实Mini/通知接线仍继续。[输入来源](conversation://codex/01a18050-069e-75c2-a28b-cba881ac993e)、[Mini 来源](conversation://codex/01a18179-b153-77e2-a3c3-98645ade9aee)
 
-Chrome 接入前，Leader 在固定参考页面实际调用旧批注转换和归属函数，核对用户文字、元素/页面上下文与批注元数据的完整结构。旧 `workbench.browser-comments.v1` 的本地及 SSH 会话均使用裸 UUID 归属键，恢复必须依据真实 host 绑定并保留无法判定的数据；Chrome client 配对身份 `workbench.chrome-client.v1` 继续保留。完整上下文须进入实际 daemon 输入，提交清理只针对本次已确认版本，多页更新需原子读改写。E的 `b580f741` 提供自有Chrome组件和评论兼容，`4d985914`补齐实际DevTools选择经官方MCP进入标准composer引用；两个真实renderer各200次批注成功回执后只持久209/400条的反例仍需共同事务修订，原E已接续。F的 `72aefa9e`、`96301548` 提供作用域文件面板、混合换行保留、未知保存核对、查找/主题、PDF、xterm和diff，Leader已读主要源码及手机/PDF截图；F正接入npm CodeMirror，整页保存与终端仍打开。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+Chrome 接入前，Leader 在固定参考页面实际调用旧批注转换和归属函数，核对用户文字、元素/页面上下文与批注元数据的完整结构。旧 `workbench.browser-comments.v1` 的本地及 SSH 会话均使用裸 UUID 归属键，恢复必须依据真实 host 绑定并保留无法判定的数据；Chrome client 配对身份 `workbench.chrome-client.v1` 继续保留。完整上下文须进入实际 daemon 输入，提交清理只针对本次已确认版本，多页更新需原子读改写。E的 `4d985914` 补齐实际DevTools选择经官方MCP进入标准composer引用；早先两个真实renderer只持久209/400条的丢写已由 `33ba1553` 迁到共同IDB事务，五轮均400/400，完整profile重启后仍保留，Leader已核对。F的 `197d746f` 接入npm CodeMirror，保留混合行尾和编辑历史，类型检查、315项分支检查及查找/手机截图已读；真实App完整接线与未知保存恢复仍随集成验收。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
-文件保存宿主已提交 `b02f32e4`，Leader对实际CLI0.164.0及0.163.0-alpha.10.2各完成本地与一次性真实SSH四组检查：真实fs RPC保存及BOM/混合行尾/Unicode字节回读、旧原稿冲突、并发仅一份成功、符号链接与超限拒绝均通过。仅当前cwd内既有普通文件可写；该接口不承诺对外部writer的原子CAS。临时HOME/CODEX_HOME、SSH密钥和服务全部隔离，未使用个人账号、共享daemon或真实推理。另以owned CodexConnection和本地脚本provider驱动两版实际CLI，验证两轮流式消息与精确clientId持久化、lastTurnId分叉截断、rename/archive/unarchive及新连接回读。发现实际新建空thread在首turn前完整历史读取及resume会报`list_turns is not supported yet`，metadata-only读取可用；首turn启动后历史正常，官方0.164独立daemon也复现。首次发送接线须按此时序修订。整个vendor删除、干净检出和实际CLI整页及全功能验收仍未完成。[实际验证与交接来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+文件保存宿主已提交 `b02f32e4`，Leader对实际CLI0.164.0及0.163.0-alpha.10.2各完成本地与一次性真实SSH四组检查：真实fs RPC保存及BOM/混合行尾/Unicode字节回读、旧原稿冲突、并发仅一份成功、符号链接与超限拒绝均通过。仅当前cwd内既有普通文件可写；该接口不承诺对外部writer的原子CAS。临时HOME/CODEX_HOME、SSH密钥和服务全部隔离，未使用个人账号、共享daemon或真实推理。另以owned CodexConnection和本地脚本provider驱动两版实际CLI，验证两轮流式消息与精确clientId持久化、lastTurnId分叉截断、rename/archive/unarchive及新连接回读。发现实际新建空thread在首turn前完整历史读取及resume会报`list_turns is not supported yet`，metadata-only读取可用；首turn启动后历史正常，官方0.164独立daemon也复现，Manager已据此修改首发时序。实际活动turn中的队列编辑/重排/重连/删除、自动续发保留原clientId及paused goal持久CRUD，两版各6组通过；实际code-mode工具请求审批、一次accept和唯一完成命令，两版各3组通过。这些是协议验证，相关App消费者仍需集成。[实际验证与交接来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+截至2026-10-28 21:00，Leader在冻结 `80a09a61` 的真实自有App+CLI0.164完成六组检查，包括历史加载、页面发送、首页首发、精确clientId及刷新无重放，随后复现直接回 `/` 的新稿串入刚创建的thread；Manager已读复现并修订首页草稿身份。另在既有thread上完成9组缓存及三档布局检查：原样no-store响应下Chrome Back会重新加载并恢复；仅在一次性浏览器中把临时响应Cache-Control改为no-cache后，实际App同heap、pageshow.persisted=true并重建宿主连接，无turn重放。未修改服务器缓存策略；这组不关闭首页串稿。C对同一冻结核心的复审仍需修改，重点为迟到回执覆盖新尝试、编辑与文件保存未知结果被错误放开、队列/steer身份和编辑导航持久化。修订继续，无须用户另作工程决定。整个vendor删除、干净检出、全功能及最终独立验收仍未完成。[Leader实证](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[核心复审](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)
 
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
