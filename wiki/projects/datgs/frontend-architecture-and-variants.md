@@ -147,6 +147,14 @@ DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败
 
 源码依据为 DARPA `sessions/agent_control.py` 的 `cancel_agent`、`continue_tree` 和 `notify_parent_completion`，以及 `sessions/repositories/agent_message_repository.py` 的 `accept_continuation`、`cancel_queued`、`claim_next_turn`。该项已增量派发 backend manager，接入时一并处理 DATGS 业务终结钩子与 `ResearchDomainRunGuard` 的释放和重新获取；开发验收覆盖停止期间创建后代、通知到达、原轮继续和排队消息状态。
 
+### 历史与恢复（2026-10-28）
+
+**已决定，待开发与验收。** 本人确认整体沿用 DARPA 的历史分页、快照及事件恢复。按完整轮次分页，默认每页 3 轮、允许 1—10 轮；首次连接显式请求最近 3 轮快照，之后接收增量事件。断线携带游标续接；服务端报告 `stream_expired` 时，消费端清除游标并重新请求快照。刷新只读取已有结果，不触发 Agent 重新执行。
+
+DARPA `2c2317f8` 的 `sessions/api.py` 历史接口、`service.py:365` 的 `subscribe_session_events`，以及前端 `lib/agent/api.ts`、`hooks/use-agent-chat.ts:320` 提供迁入依据。后端快照 `history_limit` 缺省 `None` 保留，调用方显式传 3；实时、快照、历史和详情读取已保存的 `presentation_version`，权限和项目归属接回 DATGS。Manager 已纳入 E 项，并核对 DATGS 已有相同轮次分页规则，应直接复用，重点接入会话级快照与事件续接。
+
+实现与验收覆盖分页边界、运行中快照与增量衔接、事件流过期回退、新旧投影一致及旧消费者兼容。E 依赖版本化输出 B；队列/停止控制 D 的事件再接入 E，应用装配 C 独立推进。实施状态统一见[开发清单](ai4ss-development-plan.md#当前七项后端讨论范围)。
+
 ### 运行依赖、配色和并行顺序
 
 固定源码版本中，DARPA 为 Next 16.0.8 / React 19.2.1 / Tailwind 4，DATGS 为 Next 13.2.4 / React 18.2.0 / Tailwind 3。依赖版本与构建隔离需结合实际复制范围确定；共享对象是 Agent 会话模块，AI4SS 的应用入口负责自身页面组合。若采用独立应用构建，需要单独管理依赖、锁文件、TypeScript/Tailwind 配置和构建产物，并处理 DATGS 根 tsconfig 全仓库通配的扫描范围。共享模块的目录、应用构建、登录和路由接入仍需实施清单与验证；部署安排和现有客户迁移时间尚未确定。

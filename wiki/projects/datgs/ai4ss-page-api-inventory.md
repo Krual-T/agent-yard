@@ -145,7 +145,9 @@ H = /agent-sessions/upload-sessions/{upload_session_id}
 
 附件对象包含身份、名称、MIME、大小、校验值、解析状态、阶段、进度、页数/章节数、告警和错误等。解析状态为 `queued/parsing/available/partial/failed`。草稿附件通过发起 Turn 时的 `upload_session_id + attachment_ids` 绑定，没有单独的 HTTP 绑定接口。
 
-当前默认限制为每次 3 个文件、单文件 10 MiB、每个文件空间共 10 个文件和 150 MiB；部署配置可覆盖。研究任务按项目共享空间，因此这些额度在实际校验中也落到项目空间。
+2026-10-28 更正上传额度：`GET /agent-sessions/upload-limits` 返回当前部署的有效限制，应以该接口为准。固定基线 `d229f33e` 的 `EnvironmentInput` 默认每次 10 个文件、单文件 20 MiB、空间附件总数 10 个及总量 200 MiB，经 `_build_upload_settings` 装配，可由部署配置覆盖。此前记录的每次 3 个、单文件 10 MiB 和总量 150 MiB 来自内部 `UploadSettings` 类型默认值，未反映实际配置装配链。研究任务按项目共享空间，附件数量与体积额度由 `AttachmentService.validate_batch(sandbox_id=...)` 在该空间内校验；这里统计附件，不包含 Agent 生成的所有工作区文件。
+
+同空间同名且内容相同的附件在创建时复用已有记录；新增附件通过既有文件名分配器保存。当前迁入建议保留这些上传规则，先接入按需文件读取与无需 OSS 的交付；未读取部署环境变量或调用线上额度接口。
 
 文件树节点已有 `id,name,path,raw_path,type,parent_id`，文件还带大小、修改时间和 MIME；二进制内容用 Base64，文本用 UTF-8。部分文本、文档及图片预览会完整读取，不能假定所有类型都严格按 `limit` 截断。
 

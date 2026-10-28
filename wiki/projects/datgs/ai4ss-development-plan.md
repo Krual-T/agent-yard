@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 测试治理已合入；工具投影、应用装配、运行中输入及停止继续已定并派发，继续逐项讨论七项后端功能
+description: 测试治理已合入；工具投影、应用装配、输入及停止继续、历史恢复已定并派发，继续讨论文件交付等后端功能
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -45,7 +45,7 @@ sources:
 
 # AI4SS 开发 Checklist
 
-**现在：第 0 项测试治理 PR #925 已合入；工具注册、版本化投影、应用装配、运行中输入及停止继续已确认并派发。Manager 正管理两个 Terra max 会话推进工具注册和应用装配，其余任务按依赖接续。主控按下表继续讨论七项后端功能；前端布局与组件约定暂后，已派发项尚无主控验收结论。**
+**现在：第 0 项测试治理 PR #925 已合入；工具注册、版本化投影、应用装配、运行中输入、停止继续及历史恢复已确认并派发。Manager 管理 Terra max 执行与独立审阅，其余任务按依赖接续。主控按下表继续讨论七项后端功能，当前进入文件与交付；前端布局与组件约定暂后，已派发项尚无主控验收结论。**
 
 2026-10-28：按本人决定，commit 仅静态检查，删除 pre-push，开发时显式按影响验证，CI 后置。[PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925) 的测试治理与目录迁移已进入 `origin/develop@d229f33e`；本轮刷新远端引用并核对合入状态，未重复运行业务测试。证据与执行入口统一见[测试治理交付状态](test-governance.md#10-月-28-日交付状态)。
 
@@ -69,6 +69,8 @@ sources:
 
 本人随后指出，讨论任务视窗、子 Agent 详情和输入区已提前进入前端，要求回到原定七项后端改动。当前按下表继续逐项讨论，前端布局和组件约定留待前端阶段；未确认的子 Agent 直接输入权限保持未决定。已派发的后端任务继续推进。
 
+回到后端议程后，本人确认[历史与恢复](frontend-architecture-and-variants.md#历史与恢复2026-10-28)整体沿用 DARPA，已增量派发 manager。下一项讨论文件与交付的具体接入。
+
 当前协作方式：Jarvis 担任 leader，前端直接与本人交流；后端 manager 使用 `gpt-6.1-sol / max`，执行会话使用 `gpt-6.1-terra / max`，独立任务并行，有功能依赖的任务串行。本人先要求暂缓 manager，随后明确调整为“每讨论好了一个点就可以布置下去”。已确认事项立即交给 manager 实施，其余事项由主控继续讨论后增量派发；不再等待全部后端范围一起收口。
 
 此前 `/root/backend_manager` 及两个核查子会话在暂缓期间全部停止，仅完成只读核查、刷新远端引用与创建空工作树，没有产品改动。现已通过 `followup_task` 恢复原 manager，派发工具注册、版本化投影及应用上下文/中间件装配；按真实依赖拆分 Terra max 执行与审阅，交付独立 PR，未授权自动合并或更新共享服务。manager 回报已恢复 Sol max 管理、两个既有 Terra max 执行会话，当前分工如下；尚无实施验收结论。
@@ -78,7 +80,8 @@ sources:
 | 工具注册与 Agent 工具解析 | `backend_manager/protocol_audit`；远端 `worktrees/datgs-backend/tool-entry-identity`，分支 `user/tangshaokun/tool-entry-identity` | 已派发，基线 `develop@d229f33e` |
 | 应用上下文与中间件装配 | `backend_manager/increment_audit`；远端 `worktrees/datgs-backend/application-runtime-assembly`，分支 `user/tangshaokun/application-runtime-assembly` | 与工具注册并行，基线 `develop@d229f33e`；重叠文件由 manager 协调 |
 | 双版本投影 | manager 复用远端 `worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol` | 先准备版本与存储方案，依赖工具解析的改动待前置合入 `develop` 后同步 |
-| 消息队列、运行中输入与停止继续 | manager 已纳入 D 项，执行者与独立工作树由其安排 | 复用已确认的输入及停止恢复合同，依赖 C 的运行装配接线 |
+| 消息队列、运行中输入与停止继续 | manager 已纳入 D 项；远端 `worktrees/datgs-backend/agent-input-control`，分支 `user/tangshaokun/agent-input-control` | 设计快照 `e1347071`，尚无产品代码；依赖 A/C 装配及 B→E 的会话事件输出 |
+| 历史、快照与断线恢复 | manager 已纳入 E 项，执行者与独立工作树由其安排 | 复用已有轮次分页；B 统一输出后实施 E，D 的控制事件再接入 E |
 
 上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。各项完成后由 manager 安排 Terra max 独立审阅并交付 PR。Manager 回报工具注册已有定向回归通过，应用装配 142 项通过，双投影设计提交为 `554a45db`；这些是执行状态，尚未完成主控验收。
 
@@ -87,7 +90,7 @@ sources:
 | 功能 | 已确定范围 | 仍需讨论 |
 | --- | --- | --- |
 | 工具与事件展示 | 工具身份与单 Agent 名称唯一；保存版本、全工具双投影、结构化引用与摘要/详情按 DARPA 迁入 | 已交 manager 实施；新增行为差异再反馈 |
-| 历史与恢复 | 实时、重连、历史和详情读取同一已保存投影版本 | 分页、初始快照、断线续接与事件过期后的恢复；下一项讨论 |
+| 历史与恢复 | 完整轮次分页、最近 3 轮初始快照、游标续接与过期后重新取快照；统一保存的投影版本 | 已交 manager 实施；迁入差异再反馈 |
 | 运行交互 | 默认排队、立即引导、撤回后再次编辑；停止与继续 | 已执行历史的编辑重发、澄清回答、失败恢复及运行约束 |
 | 异步子智能体 | 采用异步后台执行与消息盒子；应用上下文/中间件装配；取消传播和同次恢复；保留同步调用 | 并发额度、失败恢复和未确认的权限边界 |
 | 文件与交付 | 项目共享文件、按需读取和无需 OSS 的交付方向 | 预览下载、上传及重名处理、交付文件身份与授权规则 |
@@ -160,7 +163,7 @@ sources:
 #### 5. 流式输出、历史和工具展示
 
 - [x] **决定工具与事件投影方向**：采用已确认的版本化全工具投影；工具摘要、结构化引用与详情按 DARPA 迁入。
-- [ ] **决定历史与恢复**：分页大小、快照及断线恢复规则；剩余行为差异按迁入源码逐项确定。
+- [x] **决定历史与恢复**：沿用[完整轮次分页、快照及断线续接](frontend-architecture-and-variants.md#历史与恢复2026-10-28)，已增量派发后端接入。
 - [ ] **开发**：一并复制事件投影、历史分页、详情接口与前端消费者；Skill 使用后端结构化分类，沿用已有 Presenter/View。
 - [ ] **验收**：流式结果与刷新后的历史一致；断线可以恢复；通过已有工具访问新增 Skill 时无需新增 Skill 名称匹配。
 
