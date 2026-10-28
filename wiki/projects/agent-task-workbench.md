@@ -121,7 +121,11 @@ Manager 增加了[自有 MCP 适配器开发会话 E](conversation://codex/01a18
 
 Leader 另用全新 CODEX_HOME 和本地脚本化 SSE，分别驱动实际 CLI `0.164.0` 与桌面附带的 `0.163.0-alpha.10.2`，确认运行中的 agent 文字在完成前无法从 thread/read、turns/items 分页或中途 resume 读回；完成通知的 itemsView=summary 会省略已有用户 item。Manager 已修订摘要及活动历史的合并；leader 将两个版本的完整通知回放实际 reducer，并在流式输出中插入真实历史快照，均保留 user+agent 和正确最终文字。页面订阅、缺失前缀、重连与完成后的完整读取继续验收。旧草稿的 native-atoms v2/v1 map、保留文档和 client-thread 绑定已定位，仍需无损接入。探针没有真实推理，也未使用个人配置或共享 daemon；协调目录 `yard-migration-status.md` 的 Leader 审阅保留证据及后续项。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
-模型设置的并发写入也已用上述两个实际 CLI 隔离核实：config/read(includeLayers:true) 返回用户配置层的身份与 version；首次 batchWrite 携带该 expectedVersion 成功，复用旧版本的后续写入被 `configVersionConflict` 拒绝，首次保存值保持。版本元数据的过滤、目标层选择与设置消费者仍待 Manager 和 D 接入，个人配置未改；原 A/B/D 持久会话继续完成草稿身份、有序输入/编辑来源及受控设置路由，E 接续修跨主机会话项目归属。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+配置并发写入已用上述两个实际 CLI 隔离核实：config/read(includeLayers:true) 返回用户层的文件身份与 version，匹配的 expectedVersion 可保存，陈旧版本被 `configVersionConflict` 拒绝。两个版本的 app-server 都拒绝旧 `--profile` 启动和 `profiles.*` 写入；当前应按真实 base user 层保存顶层 model/effort。D 的 `4e50ec5f` 已让模型及远端 worktree 控制器使用该层身份和版本；实际双版本探针通过模型保存、连续两次多键 worktree 保存及并发冲突后草稿保留，222项分支检查和类型检查通过。Leader 已接受这一局部来源；探针中的 SSH 路由和模型目录为合成数据，集成页面及真实 SSH 尚待验收，个人配置未改。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+项目归属的 host/thread 身份与旧清除意图修复 `8b8b89b6`、`92ecbf20` 已由 Leader 审阅并进入 Manager；遗留 host 解析器、catalog 合并及实际侧栏消费者继续接线。另复现了失败项目写入混入并发偏好磁盘快照，以及回退后旧历史读取使已删除 turn 重新出现。Manager 的共享状态提交队列和历史读代次修订通过34项定向检查，Leader 用原历史反例复验后删除内容保持为空；这两项仍为局部实现证据，尚未整页验收。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+E 的 `2fcad6fd` 提供自有 React 可视化组件和受限 iframe/一次性 MessagePort。Leader 亲读源码和独立浏览器结果，核对桌面/窄屏图、尺寸、主题、用户点击下载及批注转草稿，接受局部来源用于集成。Tweak 结构控件、旧结构化 follow-up 上下文、widget 持久化与完整主题仍继续；过渡 legacy sandbox 尚待删除。E 分支全量202/207中的五个旧 host 断言失败保留给 Manager 适配消费者，F19及完整无快照目标仍打开。[可视化来源](conversation://codex/01a18113-eb06-76a1-bee9-11ef5d713459)
 
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
