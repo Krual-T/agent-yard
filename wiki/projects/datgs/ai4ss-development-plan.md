@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 第 0 项测试治理已交付 PR 925；通用会话复制仍待逐项决策，测试目录采用模块优先方向、存量尚未搬迁
+description: 第 0 项测试治理与存量模块目录已交付 PR 925；通用会话复制仍待逐项决策，CI 后置
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -44,7 +44,7 @@ sources:
 
 **现在：第 0 项测试治理已交付 PR #925，尚未合并；继续从第 1 项逐项决定通用会话底座。AI4SS 产品代码尚未开始迁入。**
 
-2026-10-28：按本人决定，commit 仅静态检查，删除 pre-push，开发时显式按影响验证，CI 后置。[PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925) 已推送，来源 6da5a68f；新增治理验证为 38 项通过及参数修订后 8 项通过，复用已有业务结果，未重跑 3355 项。证据与执行入口统一见[测试治理交付状态](test-governance.md#10-月-28-日交付状态)。
+2026-10-28：按本人决定，commit 仅静态检查，删除 pre-push，开发时显式按影响验证，CI 后置。[PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925) 已更新至 8a7e96e9，存量测试按模块迁移并通过定向验证，复用已有业务结果，未重跑 3355 项。证据与执行入口统一见[测试治理交付状态](test-governance.md#10-月-28-日交付状态)。
 
 勾选表示该条动作已经完成。“决定”由本人确认；“开发”和“验收”分别记录实现与验证。已决定范围不代表产品已经实现。编号表达讨论顺序，实际复制保留 DARPA 原有依赖。
 
@@ -74,13 +74,14 @@ sources:
 
 - [x] **派发**：已建立独立实施对话并启动任务。
 - [x] **复用方法**：迁入 DARPA 的 ISTQB 参考文档，接入 DATGS 测试 Skill 的场景设计与覆盖判断。
-- [x] **先列用例**：Skill 要求测试前展示完整真实用例 Checklist；本次历史部分标为补记，新增治理场景在运行前列出，121 个用户核对框均留空。
+- [x] **先列用例**：Skill 要求测试前展示完整真实用例 Checklist；本次历史部分标为补记，新增治理和迁移场景在运行前列出，141 个用户核对框均留空。
 - [x] **简化记录**：业务用例写在需求、方案或任务中；退役独立 behavior 登记及其校验消费者，保留业务测试。
 - [x] **修改执行范围**：显式入口按暂存、工作树或累计改动执行相关测试；commit 仅静态检查，删除 pre-push Hook 及旧 push 入口，保留完整回归入口。
 - [x] **消除固定重复**：取消 Hook 中重复执行测试，复用仍适用的通过结果；开发时补必要验证，远端 CI 后置。
+- [x] **整理存量目录**：325 个文件迁入 harness、apps、shared，模块内按 unit、integration/api 组织；同步资源、导入、分组和文档。旧目录与空组退役，共用设施保留；业务实例完整保留，代表入口与治理定向验证通过。
 - [x] **验证并交付**：验证选测、Hook 和受影响测试，提交至 PR #925；独立审阅与主控核对完成，尚未合并。
 
-目录方向：本人于 10 月 28 日提出以 support、harness、apps、e2e 为第一层，各模块内部再按 unit、integration 和 integration/api 组织。已完成现存 329 个测试文件的归属盘点；共享会话、Sandbox、认证等沿实际模块单列 shared，治理测试保留 governance。目录迁移与 fixture 收敛接续在轻量 Hook 交付之后，详见[模块核查与整理建议](test-governance.md#10-月-28-日按通用底座和应用查看测试)。
+目录已按本人 10 月 28 日提出的模块优先方向整理：通用运行归 harness，各应用归 apps，共享会话、Sandbox、认证等归 shared；support、resources、governance 保留。模块内部再按 unit、integration 和 integration/api 组织；当前没有完整用户旅程用例，未建空 e2e。根 fixture 与应用注册保留原语义，后续底座开发再处理真实依赖边界，详见[模块核查与整理结果](test-governance.md#10-月-28-日按通用底座和应用查看测试)。
 
 同日决定：复用仍适用的通过结果，避免重复完整门禁；本轮仅保留静态 pre-commit，删除 pre-push，远端 CI 后置。依据为[成熟项目的实际配置](test-governance.md#10-月-28-日成熟项目的-hookci-与目录参考)；过渡期在 PR 中记录对应代码版本与测试范围，合入前完成必要回归和组合验收。
 
