@@ -1,12 +1,15 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 前端按导出稿讨论白色界面与空间工作区；后端收束交接，纠正为独立 Codex 对话协作，两个 Skill 改放 AI4SS 私有目录
+description: 独立 Sol max manager 统筹，Terra max 对话推进前后端；Dashboard 中间区域先做静态样式，优先空间与项目；LifeKernel 对话通过 SSH 在 Fayu 开发，正式 ai4ss 构建与联合验收待完成
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1825d-1282-7e11-8b5e-873b3d974211
+    author: human:tang-shaokun
+    title: 2026-10-28 启动独立全栈 manager；确认 LifeKernel 对话通过 SSH 在开发机实施，前端使用正式 ai4ss.ts 构建并保留 mock 配置
   - resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
     author: human:tang-shaokun
     title: 2026-10-28 确定后端接入与白色前端；补充空间工作区、Skill 应用私有目录，并纠正开发组织须用独立 Codex 对话
@@ -45,7 +48,9 @@ sources:
 
 # AI4SS 开发 Checklist
 
-**现在：前端按本人导出的首页、项目运行态和成果展开态继续讨论白色界面及空间工作区。本人重申后端开发要用独立 Codex 对话；主控此前误用了子智能体，现已通知原 manager 停止新增派发、保留现场并交接。当前会话未提供创建和发送独立 App 对话的工具，尚未切换完成。调研与协同 Skill 目录按 AI4SS 应用私有目录修正，尚未实施。后端已有成果与待修订项见下方状态，联合业务验收未完成。**
+**现在：独立全栈 manager 统筹 A、G1、F1 与 FE0—FE3 七个 Terra max 独立开发对话，F 与 B/E/D 设计分别独立审阅。对话统一在 LifeKernel，复用本地 Skills，通过 SSH 在 Fayu 的独立工作树实施、验证和提交。前端沿已认可的白色基准开发，正式配置为 ai4ss.ts，旧配置保留为 ai4ss-mock.ts；临时集成使用 `yarn build:customer ai4ss`，产物为 `.next-customers/ai4ss`。G1、A 已有阶段性定向验证，尚未独立审阅、集成或完成联合业务验收。**
+
+本人晚间补充：Dashboard 中间区域本阶段只做静态样式，不接 API；前端优先把空间、项目及其创建、选择和切换做好。项目内对话与文件工作区继续按已确认职责建设。manager 已准备 FE0/FE1 增量，但当前跨对话发送未返回回执，尚未确认执行者收到。
 
 2026-10-28：按本人决定，commit 仅静态检查，删除 pre-push，开发时显式按影响验证，CI 后置。[PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925) 的测试治理与目录迁移已进入 `origin/develop@d229f33e`；本轮刷新远端引用并核对合入状态，未重复运行业务测试。证据与执行入口统一见[测试治理交付状态](test-governance.md#10-月-28-日交付状态)。
 
@@ -53,13 +58,33 @@ sources:
 
 | 时机 | 要做什么 | 当前状态 |
 | --- | --- | --- |
-| 现在 | 原 manager 收束交接，准备按独立 Codex 对话恢复；主控继续讨论前端 | 独立对话创建/发送工具缺失；保留后端现场，前端交互示例继续 |
+| 现在 | 独立 manager 统筹前后端，盘点现场后按依赖派发 | 创建、读取、发送和等待工具可用；A/G1/F1/FE0—FE3 已启动，F 与 B/E/D 设计独立审阅进行中 |
 | 边界确定后 | 复制前端共享会话组件并建设 AI4SS 页面；在后端既有会话服务接入确定的 DARPA 增量 | 共同接口确定后按依赖并行 |
 | 按功能接入 | 第 2—8 项会话、配置、运行、历史、文件、子智能体、上下文 | 已决定范围按依赖开发和验收，第 9 项工具待调研后决定 |
 | 首批完成前 | 第 10 项产品页面接入；选定 PR 的真实流程验收 | 等依赖功能可用 |
 | 后续 | 专属任务界面、撰写、更多跨对话动作、完整 Docker 编排 | 后置；其余扩展另定范围 |
 
 ## 10 月 28 日：先确定范围与前端约定
+
+### 独立全栈 manager 接手（2026-10-28 晚间）
+
+主控为[AI4SS 全栈 manager](conversation://codex/01a1825d-1282-7e11-8b5e-873b3d974211)，当前会话运行记录已核实 `gpt-6.1-sol / max`；下列开发和审阅对话的实际运行记录已核实 `gpt-6.1-terra / max`。已实际调用独立对话列表、创建、发送和等待入口。创建工具曾间歇拒绝模型与思考级别组合；FE1 省略级别后实际为 medium，执行者在实施前暂停，manager 通过发送入口显式修正为 max 并核实运行记录；FE2/FE3 及 B/E/D 审阅随后均以显式 max 创建成功。
+
+产品开发机为 `fayu-dev-tsk`，实时核实 hostname 为 `iZ2ze51uio4oupbxi7ln58Z`。后端主检出位于 `user/tangshaokun/preview-fastapi-routes@f5b51b46`，前端主检出位于 `codex/dev-proxy-5006@1b082a95` 且保留他人的 `.env.local` 修改。后端既有任务工作树与交接一致；A 的 5 个跟踪修改和 1 个未跟踪并发测试完整保留，G1/F1/后端临时集成工作树接手检查均干净。
+
+本轮刷新后端远端引用为 `origin/develop@9ca33f4631cb7a9d8ef401b2d133581e8cd4f34b`；相对交接基线新增专报 V2 的 PR #929，未修改 A/G1/F1 所属文件。manager 已普通 merge 同步到后端临时集成，当前集成提交 `6e75ac52ea341cea78bc847230691827548b0507`，工作树干净。FE0 已从刷新后的 `origin/develop@77aec74536bd3a6bf8bc8d2bdea6d3ebe9120618` 创建指定前端工作树。后端临时集成仍由 manager 独占维护。
+
+manager 已从前端 `origin/develop@77aec745` 建立 `worktrees/datgs-frontend/ai4ss-integration`，分支 `user/tangshaokun/ai4ss-integration`；尚未合入前端来源成果或运行组合构建。
+
+前端配置由 FE0 单独负责：原 `src/custom-config/aiforss.ts` 改名 `ai4ss-mock.ts` 并保留原配置，新增正式 `ai4ss.ts`，同步核对注册键、路由、账号平台及构建入口。前端临时集成和验收执行 `yarn build:customer ai4ss`，注册键与 `NEXT_PUBLIC_CUSTOM` 为 `ai4ss`，产物为工作树内 `.next-customers/ai4ss`；命令通过子进程参数选择配置，不修改 `.env`。这是 FE0 核实的构建身份，构建结果仍待实际运行。
+
+已读取最新白色示例源码和现存截图。当前 Browser 返回无可用实例，产品浏览器交互验收及新截图仍待可用连接，不能以源码或静态截图代替交互结果。产品实施、PR、临时集成和联合验收分别记录；远端 develop 合并、共享服务更新及部署继续等待另行授权。
+
+所有执行者只回报任务条目，由本 manager 串行维护本页；不另建进度看板。A/G1/F1 与 FE0—FE3 已按目录边界并行。FE0 独占 `src/pages/ai4ss/` 入口、配置、认证、依赖与全局样式；FE1 提供 `src/components/ai4ss/AI4SSApp.tsx` 的无必需参数命名导出 `AI4SSApp`；FE2 拥有 `src/agent-conversation/`；FE3 拥有 `src/components/ai4ss/project-workspace/`。主题挂在 `html[data-custom="ai4ss"]`，使 Portal 继承，维持 Next 13、React 18、Tailwind 3。共享依赖需求由 FE0 统一落地。B、E、D、F2 的实现遵循下方真实前置关系，设计审阅和接口核查先行。
+
+B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b-4fd2f381fc37)，按各设计固定提交只读核对仓库和需求，不把实现者的自评作为裁决。
+
+20:20 后，跨对话创建、列表和发送调用持续未返回；G2 新审阅没有收到成功回执，未标为启动。F 设计独立审阅已完成，裁决为需修改：保留旧 Markdown 下载响应、用显式打包格式、按真实原始路径映射文件身份、统一受限读取并保留已有 DOCX 图片链。该增量与最新 Dashboard 范围均待确认送达。未擅自切换子智能体或通过底层协议控制对话。
 
 本人指出后端已有通用会话底座，本轮主要接入 DARPA 的改动；前端希望同步建立初步页面和配色，并逐个约定组件的交流名称及包含关系。讨论时区分：前端共享会话组件、AI4SS 应用页面、后端既有会话服务。具体前端目录、依赖与构建方式仍待确定。
 
@@ -73,6 +98,8 @@ sources:
 
 本人同时要求开始敲定前端，继续“先建初步页面、沿用配色、逐个约定组件术语和包含关系”的方向。[页面与组件约定](ai4ss-frontend-components.md)维护导出稿、空间工作区与左侧统一预览方向；具体展开样式、强调色和组件细名继续按示例讨论。
 
+本轮收尾时，本人已认可最终白色示例的大致样式，决定交给新的独立 Codex manager 统一管理前后端。当前设计对话准备结束，前端反馈由新 manager 直接对接。对话始终可见；对话导航与知识素材保留右侧；左侧项目工作区包含悬停展开的竖向文件 Tab、目录与预览；项目内从左上 Logo 打开空间工作区。目录顶部浮出作为当前实现建议，其他精确尺寸、颜色与动画细节随开发调试，不能重新改变已确认的大区关系。此安排更新此前“前端由另一主对话负责”的分工。
+
 回到后端议程后，本人确认[历史与恢复](frontend-architecture-and-variants.md#历史与恢复2026-10-28)整体沿用 DARPA；随后明确[无需 OSS 的交付](frontend-architecture-and-variants.md#文件与无需-oss-的交付2026-10-28)直接复用 DARPA，并要求迁入[公共 Prompt、调研与协同 Skill](frontend-architecture-and-variants.md#公共-prompt-与通用-skill2026-10-28)。均已增量派发 manager。
 
 本人要求的协作方式：Jarvis 担任 leader，前端直接与本人交流；后端 manager 使用 `gpt-6.1-sol / max`，执行会话使用 `gpt-6.1-terra / max`，**manager 与执行者均为独立 Codex 对话**，独立任务并行、有功能依赖的任务串行。本人先要求暂缓 manager，随后调整为“每讨论好了一个点就可以布置下去”。主控此前误用 collaboration 子智能体，本人本轮明确指出后已纠正分工记录；原 manager 已确认停止新增派发，并要求现有执行者保留现场。切换完成后继续按已确认事项增量派发。
@@ -81,27 +108,41 @@ sources:
 
 本人进一步要求先建立本地临时集成分支，由 manager 负责合并；manager 启动的开发 Agent 自行向云效最终目标 `develop` 提 PR，开发 Agent 无需了解集成分支。按既有开发位置约定，临时集成位于开发机 `fayu-dev-tsk`；manager 独占维护和组合验证，开发 Agent 继续围绕各自主题分支交付，不承担集成职责。
 
-此前 `/root/backend_manager` 曾恢复并按依赖安排 Terra max 子智能体实施及审阅。下表已按本轮 manager 的收束交接更新，接手后实时核对远端状态。已授权本地临时集成，远端 `develop` 合并及共享服务更新仍未授权。
+此前 `/root/backend_manager` 曾恢复并按依赖安排 Terra max 子智能体实施及审阅。下表维护独立全栈 manager 接手后的当前任务，上一轮收束状态另见后文。已授权开发机的临时集成，远端 `develop` 合并及共享服务更新仍未授权。
 
 | 工作 | 执行者与工作树 | 依赖和当前状态 |
 | --- | --- | --- |
-| 工具注册与 Agent 工具解析 | 远端 `worktrees/datgs-backend/tool-entry-identity`，分支 `user/tangshaokun/tool-entry-identity` | A：HEAD `d73cc133`，另有未提交并发修正；验证与独立复审未完成，无 PR |
+| 工具注册与 Agent 工具解析 | [独立执行 A](conversation://codex/01a18263-f494-7202-b11a-f1420a04bf25)；远端 `worktrees/datgs-backend/tool-entry-identity`，分支 `user/tangshaokun/tool-entry-identity` | A：并发修正已提交 `027cc8c3`，同步最新 develop 后 HEAD `b115cd80`，工作树干净；执行者报告定向验证完成，独立 delta 审阅及 PR 尚待安排 |
 | 应用上下文与中间件装配 | 远端 `worktrees/datgs-backend/application-runtime-assembly`，分支 `user/tangshaokun/application-runtime-assembly` | C：`9b88a1b1` 已通过独立复审；[PR #927](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/927) 已由其他人合入 develop；工作树干净 |
-| 双版本投影 | 远端 `worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol` | B：`54e94bf4`，仅设计；`docs/design/AGENT_PRESENTATION.md`，待独立复审，实施依赖 A |
-| 消息队列、运行中输入与停止继续 | 远端 `worktrees/datgs-backend/agent-input-control`，分支 `user/tangshaokun/agent-input-control` | D：`9e617188`，仅设计；`docs/design/AGENT_RUNTIME_INPUTS.md`，待独立复审，依赖 C/A/B/E |
-| 历史、快照与断线恢复 | 远端 `worktrees/datgs-backend/session-history-recovery`，分支 `user/tangshaokun/session-history-recovery` | E：`6165fd57`，仅设计；`docs/design/AGENT_SESSION_RECOVERY.md`，待独立复审，依赖 A/B |
-| 文件读取与无需 OSS 的交付 | 远端 `worktrees/datgs-backend/workspace-file-delivery`，分支 `user/tangshaokun/workspace-file-delivery` | F：`da01ac83`，仅设计且工作树干净，独立审阅未结束；F1 可独立实施，F2 依赖 A/B/F1 |
-| 调研与协同 Skill | 远端 `worktrees/datgs-backend/general-research-skills`，分支 `user/tangshaokun/general-research-skills` | G1：`cbbf58e4`，PR #928 未合入；需在原来源迁到 AI4SS 私有目录，再验证与独立复审 |
+| 双版本投影 | 远端 `worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol` | B：`54e94bf4`，仅设计；`docs/design/AGENT_PRESENTATION.md`，独立复审进行中，实施依赖 A |
+| 消息队列、运行中输入与停止继续 | 远端 `worktrees/datgs-backend/agent-input-control`，分支 `user/tangshaokun/agent-input-control` | D：`9e617188`，仅设计；`docs/design/AGENT_RUNTIME_INPUTS.md`，独立复审进行中，依赖 C/A/B/E |
+| 历史、快照与断线恢复 | 远端 `worktrees/datgs-backend/session-history-recovery`，分支 `user/tangshaokun/session-history-recovery` | E：`6165fd57`，仅设计；`docs/design/AGENT_SESSION_RECOVERY.md`，独立复审进行中，依赖 A/B |
+| 文件读取与无需 OSS 的交付 | [独立执行 F1](conversation://codex/01a18263-ffae-7a90-a742-720f39cfdc4e)；[设计独立审阅](conversation://codex/01a18266-baff-7b63-9bd4-f16d4afe997f)；远端 `worktrees/datgs-backend/workspace-file-delivery`，分支 `user/tangshaokun/workspace-file-delivery` | F：F1 实施中；`da01ac83` 设计独立审阅为需修改，待向作者确认送达裁决；F2 依赖 A/B/F1 |
+| 调研与协同 Skill | [独立执行 G1](conversation://codex/01a18263-c1bc-7413-b15b-d4a76eb11953)；远端 `worktrees/datgs-backend/general-research-skills`，分支 `user/tangshaokun/general-research-skills` | G1：应用私有目录修正已提交 `ef7fe951`，同步最新 develop 后 HEAD `2302e735`，工作树干净；迁移验证 65 项及同步后消费者复测 38 项通过，待独立 delta 审阅后更新原 PR #928 |
 | 公共 Prompt 装配 | 远端 `worktrees/datgs-backend/ai4ss-prompt-skills`，分支 `user/tangshaokun/ai4ss-prompt-skills` | G2：`b7381edf`，仅设计；`docs/design/AI4SS_PROMPT_COMPOSITION.md`，需修正 Skill 引用并独立复审，文件及异步说明依赖 F/D |
 | 上下文用量与整理状态 | 已增量派发 manager，优先纳入 B/E 既有职责 | 复用已同步的压缩机制，补公开事件、持久化及历史/快照恢复；前端随后复用显示组件 |
 
 上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。新 manager 及执行者均按独立 Codex 对话接续。C 的最终报告为 85 个不同的定向测试通过，正常静态 Hook 通过；独立审阅发现的子 Agent 上下文构造失败/取消遗留 RUNNING 轮次问题已修复并复审。验证使用真实运行图与装配、替代模型及持久化等外部依赖；未覆盖真实数据库、真实模型和 A/C 联合验证。
 
+### 前端接手任务（2026-10-28 收尾）
+
+前端开发机同为 `fayu-dev-tsk`，主仓库为 `/home/tsk/projects/datgs/datgs-frontend`，DARPA 只读来源为 `/home/tsk/projects/darpa_fullstack/frontend`。接手时核对适用 AGENTS、远端目标、现有工作树和占用。正式产品代码在开发机独立工作树实施，本机白色示例作为可访问的布局参照。
+
+| 工作 | 依赖与当前状态 |
+| --- | --- |
+| FE0 构建与共享边界 | [独立执行 FE0](conversation://codex/01a18264-0897-7ea3-8977-cb935e6046a4)，开发机 `worktrees/datgs-frontend/ai4ss-foundation`，分支 `user/tangshaokun/ai4ss-foundation`。负责正式页面入口、认证、依赖与迁入映射、正式/mock 配置和共享构建文件；已确认正式 build 身份，尚未运行 |
+| FE1 白色页面与应用布局 | [独立执行 FE1](conversation://codex/01a1826d-997d-7ce2-a34f-692614a597bc)，指定工作树 `worktrees/datgs-frontend/ai4ss-pages`，分支 `user/tangshaokun/ai4ss-pages`。按已认可样式实现空间首页、项目框架、常驻对话、右侧导航与知识素材；仅应用组件，不修改正式路由 |
+| FE2 共享会话迁入 | [独立执行 FE2](conversation://codex/01a18271-a2b2-7bc0-8568-912489261cff)，指定工作树 `worktrees/datgs-frontend/agent-conversation`，分支 `user/tangshaokun/agent-conversation`。复制 DARPA 的会话运行与可组合 UI，统一文件读取和缓存；已启动，真实联调依赖 B/E/D |
+| FE3 项目文件与预览 | [独立执行 FE3](conversation://codex/01a18271-d25c-7da3-878d-b3501b75fe05)，指定工作树 `worktrees/datgs-frontend/ai4ss-project-workspace`，分支 `user/tangshaokun/ai4ss-project-workspace`。左侧文件 Tab、目录和预览；已启动，静态交互可并行，真实服务依赖 F1，工具成果引用依赖 B/F2 |
+| FE4 业务接入与联合验收 | 创建 Research 任务取得 thread_id、对话分类、共享 Sandbox、权限及真实交付。跟随对应后端能力逐项联调，尚未完成 |
+
+Manager 继续独占后端临时集成分支；前端需要组合验收时在其独立仓库内建立对应临时集成工作树并记录前后端来源组合。执行者仍向各自仓库 develop 提独立 PR，前端分支不得与后端分支混合处理。远端合并与共享服务更新仍按授权边界执行。
+
 主控创建 C 的 PR #927 时，目标为 `develop@d229f33e`、来源 `9b88a1b1`，共 2 个提交/12 个文件，工作树干净；后续合入状态见本轮交接。
 
 Manager 随后按本人新要求建立临时分支 `user/tangshaokun/ai4ss-integration`，工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/ai4ss-integration`。最初从 `origin/develop@d229f33e` 以 `--no-ff` 合入 C，集成提交 `8541381ce4ac8803b41c286412d826563ce15492`；当时工作树干净并复用 C 的 85 项有效结果。
 
-### 本轮收束交接状态（2026-10-28）
+### 上一轮收束交接状态（2026-10-28）
 
 以下为 manager 的回报，尚未替代独立 Codex 对话接手后的实际验收：
 
@@ -132,7 +173,7 @@ F 的审阅还需裁定依赖适配：来源 `workspace/resources.py` 使用 `ma
 | 上下文管理 | 已有压缩继续复用；DARPA 用量、整理状态及后端持久化/恢复链接入 B/E | 已增量派发；本轮不新增手动整理或重新制定模型预算 |
 | 跨对话工具 | 三个只读工具方向保留，当前开发后置 | 6.1 sol max 调研参数、返回是否含工具调用/结果、分页预算和权限；尚未确认合同 |
 
-本表保留后端已定范围及未决边界；前端讨论继续，后端当前先收束并保留现场，等待独立 Codex 对话接手。
+本表保留后端已定范围及未决边界；当前前后端已由独立全栈 manager 接手，实时进度见上方接手记录和任务表。
 
 ## 当前开工方向（2026-10-27）
 
@@ -232,10 +273,11 @@ F 的审阅还需裁定依赖适配：来源 `workspace/resources.py` 使用 `ma
 
 #### 10. AI4SS 页面：把底座接到研究流程
 
-- [ ] **约定组件与初建页面**：按[前端组件草案](ai4ss-frontend-components.md)确定交流名称、代码名、父子关系与职责；沿用白色稿配色，先搭页面骨架。
+- [x] **确定前端整体样式基准**：白色页面、Logo 空间入口、左侧悬停文件 Tab 与同容器预览、常驻对话、右侧导航和知识素材；沿[前端组件约定](ai4ss-frontend-components.md)进入开发，细节继续调试。
+- [ ] **初建产品页面**：在真实前端仓库建立页面骨架，按共享边界接入组件；本机交互示例尚未等同产品实现。
 - [ ] **决定**：空间切换入口；首页创建默认项目的时机、默认名和自动命名触发；手动改名后停止自动命名的具体处理。
 - [ ] **决定**：任务未选择时的提交行为；普通对话的入口/归属；新建对话按钮和旁侧任务视窗的打开入口。
-- [ ] **决定**：空间资源树与项目文件视图的布局、中文目录名和具体配色值；五类任务共用首期交互。
+- [ ] **调试细节与剩余决定**：目录入口暂按竖栏顶部浮出建议实现；精确尺寸、动画和配色细调，中文目录名与实际路径变更仍待决定。五类任务共用首期交互。
 - [ ] **开发**：将现有 `aiforss.ts` 保留为 `ai4ss-mock.ts`，新建 `ai4ss.ts`；实现空间、项目、问答类别、对话导航和两种文件视图。
 - [ ] **开发**：组合共享会话组件，接入滚动对话与子智能体任务视窗，应用白色视觉方向及确定后的配色。
 - [ ] **验收**：从首页进入默认项目并开展任一研究任务；切换项目可恢复对话和文件；用户无需按固定顺序完成五类任务。
