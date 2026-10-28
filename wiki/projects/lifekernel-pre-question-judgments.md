@@ -90,7 +90,7 @@ sources:
 
 **准备提出的问题：** 文件与交付是否按上述共享空间、DARPA 按需读取及本地文件身份交付接入，并沿用 DATGS 现有上传规则？
 
-**回答后：** 待用户回答。
+**回答后（2026-10-28，Asia/Shanghai）：** 本人明确要求“无需 OSS 交付复用 DARPA 的即可”，并新增迁入共享规则 Prompt、调研 Skill、智能体协同 Skill 等通用能力的要求，认为现有 Prompt 有问题。维持复用项目共享空间与 DARPA 文件能力的建议；实施进一步采用 DARPA 本地文件引用，旧 URL 发布消费者保留，无需新增交付登记体系。源码补查发现源实现的含图 Markdown 下载仍依赖 OSS，manager 将复用已有本地资源物化与打包能力补齐。F/G 已增量派发。上传额度和重名规则本轮不改，不将此答复外推为本人逐项确认了上一方案的所有细节。完整决定与具体 Prompt 冲突见 [文件交付](datgs/frontend-architecture-and-variants.md#文件与无需-oss-的交付2026-10-28)及[公共指令迁入](datgs/frontend-architecture-and-variants.md#公共-prompt-与通用-skill2026-10-28)。
 
 ## 2026-10-28 · AI4SS 历史分页与断线恢复
 

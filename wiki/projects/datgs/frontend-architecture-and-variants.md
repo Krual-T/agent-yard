@@ -9,9 +9,9 @@ generated:
 sources:
   - resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
     author: human:tang-shaokun
-    title: 2026-10-28 讨论应用同名工具、最终 Agent 工具名唯一及测试用例，要求协议版本参数、全工具投影覆盖与 presentation 命名；要求消息盒子与异步子智能体一起接入
+    title: 2026-10-28 确认工具注册、版本化投影、消息装配、输入控制及历史恢复；明确无需 OSS 交付复用 DARPA，并迁入公共 Prompt 与调研、协同 Skill
   - resource: git://datgs-backend/d229f33e3e234c3b254076e165f5dbd09274a4de
-    title: 2026-10-28 核查 ToolManager、助手装配、投影工厂、会话配置、历史读取及应用中间件入口
+    title: 2026-10-28 核查工具、装配、投影、会话及文件能力；补查 AI4SS Prompt、Skill 白名单与文件路径规则
   - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
     author: human:tang-shaokun
     title: 2026-10-27 确认 DATGS 内统一底层、DARPA 独立，要求复制原代码；讨论工具展示和 v2，进一步明确共享范围为通用 Agent 对话过程，AI4SS 独立组织产品 UI
@@ -20,7 +20,7 @@ sources:
   - resource: git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5
     title: 2026-10-27 核查研究业务扩展和会话事件的 DATGS 后端
   - resource: git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
-    title: 2026-10-27 核查执行、公开事件和文件归属；10 月 28 日补查消息盒子、中间件、ContextBuilder 与应用装配
+    title: 2026-10-27 核查执行、公开事件和文件归属；10 月 28 日补查消息装配、文件导出、公共 Prompt 与通用 Skill
   - resource: git://datgs-frontend/b8c97f35fc977e257de057d5cff84df4f7ad5b06
     title: 本次核查的 DATGS origin/develop
   - resource: git://darpa_fullstack/ddc38db5adb785e8b4d42171e45855124cad599c
@@ -154,6 +154,32 @@ DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败
 DARPA `2c2317f8` 的 `sessions/api.py` 历史接口、`service.py:365` 的 `subscribe_session_events`，以及前端 `lib/agent/api.ts`、`hooks/use-agent-chat.ts:320` 提供迁入依据。后端快照 `history_limit` 缺省 `None` 保留，调用方显式传 3；实时、快照、历史和详情读取已保存的 `presentation_version`，权限和项目归属接回 DATGS。Manager 已纳入 E 项，并核对 DATGS 已有相同轮次分页规则，应直接复用，重点接入会话级快照与事件续接。
 
 实现与验收覆盖分页边界、运行中快照与增量衔接、事件流过期回退、新旧投影一致及旧消费者兼容。E 依赖版本化输出 B；队列/停止控制 D 的事件再接入 E，应用装配 C 独立推进。实施状态统一见[开发清单](ai4ss-development-plan.md#当前七项后端讨论范围)。
+
+### 文件与无需 OSS 的交付（2026-10-28）
+
+**已决定，待开发与验收。** 本人明确要求“无需 OSS 交付复用 DARPA 的即可”。沿用 DATGS 项目共享 Sandbox 和现有授权，迁入 DARPA 的本地文件引用、按需读取、预览与下载；已可用的 OSS 发布和学术交付行为保留。上传额度、重名规则本轮不改，目录显示名称留待前端讨论。
+
+DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `content.type=file`、`file_id`，outputs 下文件标记 `delivery=True`；写文件工具可显式包含交付标记。接入保留 DATGS 已有文件 ID 算法和写作应用的目录映射、可见性规则。文件身份由原始路径解析，不能从已经截短的展示标签反推。旧 `ArtifactModel.url` 为非空，新的本地文件交付直接使用文件引用，保留旧 URL 发布消费者，无需另建交付登记体系。
+
+源码存在一项需要随迁入补齐的差异：DARPA 的含图 Markdown 下载在图片存储关闭时返回 503；DOCX/PDF 已通过本地资源物化加载图片，另有原件与资源打包入口。接入复用这些本地能力：关闭 OSS 且包含本地图片时，下载 ZIP，包内保留 Markdown 和资源的相对目录；没有本地资源时仍下载 Markdown。响应文件名和 MIME 与实际内容一致，验证本地图片预览、原件/资源下载和 DOCX/PDF 导出。
+
+实施拆分为 F1 文件服务与预览下载、F2 工具与投影引用：F1 可独立推进；F2 依赖工具注册 A 和投影 B，解析器由 bootstrap 注入 projector。后续与 E/D 联合验证实时输出、刷新历史和异步任务产物。实施状态见[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)。
+
+### 公共 Prompt 与通用 Skill（2026-10-28）
+
+**已决定，待开发与验收。** 本人要求迁入 DARPA 的共享规则 Prompt，以及调研、智能体协同等通用 Skill，并认为当前 AI4SS Prompt 有问题。按 DARPA `2c2317f8` 的公共用户沟通、输出格式、Skill 使用和子智能体使用规则组织公共部分，保留 AI4SS 项目上下文、学术澄清与交付收尾等业务约束。
+
+本轮源码核对发现以下具体适配点：
+
+- AI4SS general Prompt 仍要求通过 `publish_artifact` 获取 OSS URL 嵌图，和已确定的本地交付方向冲突；文件链接与图片说明随 F 一起调整。
+- DARPA 公共规则写着不同会话工作区隔离，AI4SS 则按项目共享文件；迁入后明确同项目文件共享、会话历史分别保存及实际访问权限。
+- DARPA 输出规则使用 `/任务资料/...`，DATGS 使用 `/assistant/...` 及既有输出映射；指令须按目标实际支持的路径生成。
+- AI4SS general Prompt 提及 `get_search_results`，显式工具白名单中未列出；目标已有该工具实现，实施时核对最终解析后的工具集合，再决定装配或文字修正。
+- 当前 general/academic Prompt 重复嵌入通用工具、Skill、协作与输出规则；迁入时合并原位置的重复或冲突说明，模型配置与有效业务约束保留。
+
+完整迁入 `research@3.0.0`（调研分析，含事实查证与系统调研引用文档）和 `orchestrate-subagents@2.1.1`（子智能体协作）。已有 data-viz、diagram-design、document-reading-contract 先比较必要差异，兼顾旧角色的双语资源和稳定 Skill ID，不整体覆盖已有使用方。
+
+G1 先迁入完整资源包及注册、清单、引用与运行目录复制验证，可独立推进。G2 在应用装配 C 后调整 AI4SS 定义及公共 Prompt 装配；文件说明随 F、异步工具说明与协同 Skill 启用随 D。各角色只收到其实际工具和 Skill 的说明，旧同步角色继续按原能力使用。验收检查最终渲染 Prompt、角色资源范围和代表任务行为；源码冲突与实际模型行为验证分别记录。
 
 ### 运行依赖、配色和并行顺序
 
