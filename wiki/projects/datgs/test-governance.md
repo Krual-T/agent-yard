@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: PR 925 已交付轻量 Hook、显式按影响测试和 ISTQB 清单；325 个存量测试文件已按 harness、apps、shared 迁移，CI 后置
+description: PR 925 已合入 develop，交付轻量 Hook、显式按影响测试和 ISTQB 清单；325 个存量测试文件按模块迁移，CI 后置
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
@@ -75,6 +75,8 @@ sources:
 本次交付包括 Skill 及 references、behavior 登记的全部有效消费者、按改动选测与 Hook、相关治理回归；保留业务断言、DOC001 和按需 Testcontainers。进度以实施对话实际提交及执行结果为准，下面的基线检查保留为实施前证据。
 
 ### 10 月 28 日交付状态
+
+**10 月 28 日续核：** 本轮后端核查刷新 `origin/develop` 至 `d229f33e`（Merge #925），确认来源 `8a7e96e9` 已进入目标分支。PR 已合并；本轮没有部署、服务更新或重复运行测试。以下保留提交 PR 时的验证与现场记录。[本轮会话](conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb)
 
 已推送并更新 [PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925)，来源 `user/tangshaokun/simplify-test-governance@8a7e96e9`，目标 `develop@9b99620ff4ae873df941331a52e52d1155aa2ae5`。工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/simplify-test-governance`。最新提交将 325 个测试文件按模块迁移，包含入口与文档同步，共 365 文件、525 行新增、400 行删除；已跟踪工作区干净。此前 `6da5a68f` 完成轻量 Hook，最新真实 commit 继续只运行静态检查，普通 push 成功且未启动测试。独立代码审阅无阻断；尚未合并或部署，原工作树与忽略的日志保留供 PR 修订。
 
