@@ -8,7 +8,7 @@
 ## 文档
 
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 后端已确认项由 manager 继续推进；跨对话工具后置并交 6.1 sol max 调研，前端开始约定白色页面骨架、组件名称与包含关系
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 首版组件示例被要求重做；以本人提供的 Figma 原型和两场会议校准空间底座与项目交互层，副本、配色和组件层级尚待完成
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 本人决定停止 Figma 浏览器排查，改为提供导出原型；收到后据此校准页面、配色及组件包含关系
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
