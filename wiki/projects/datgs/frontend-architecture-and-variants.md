@@ -9,9 +9,9 @@ generated:
 sources:
   - resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
     author: human:tang-shaokun
-    title: 2026-10-28 讨论应用同名工具、最终 Agent 工具名唯一及测试用例，要求协议版本参数、全工具投影覆盖与 presentation 命名
+    title: 2026-10-28 讨论应用同名工具、最终 Agent 工具名唯一及测试用例，要求协议版本参数、全工具投影覆盖与 presentation 命名；要求消息盒子与异步子智能体一起接入
   - resource: git://datgs-backend/d229f33e3e234c3b254076e165f5dbd09274a4de
-    title: 2026-10-28 核查 ToolManager、助手装配、投影工厂、会话配置与历史读取
+    title: 2026-10-28 核查 ToolManager、助手装配、投影工厂、会话配置、历史读取及应用中间件入口
   - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
     author: human:tang-shaokun
     title: 2026-10-27 确认 DATGS 内统一底层、DARPA 独立，要求复制原代码；讨论工具展示和 v2，进一步明确共享范围为通用 Agent 对话过程，AI4SS 独立组织产品 UI
@@ -20,7 +20,7 @@ sources:
   - resource: git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5
     title: 2026-10-27 核查研究业务扩展和会话事件的 DATGS 后端
   - resource: git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
-    title: 2026-10-27 核查执行、公开事件和文件归属的 DARPA 后端
+    title: 2026-10-27 核查执行、公开事件和文件归属；10 月 28 日补查消息盒子、中间件与协调器装配
   - resource: git://datgs-frontend/b8c97f35fc977e257de057d5cff84df4f7ad5b06
     title: 本次核查的 DATGS origin/develop
   - resource: git://darpa_fullstack/ddc38db5adb785e8b4d42171e45855124cad599c
@@ -114,6 +114,18 @@ DATGS 已有 API 的请求、响应和错误语义，以及已有线程、Turn�
 版本参数采用 `AgentSessionConfig.presentation_version: Literal["v1", "v2"]`，缺省 `v1`，AI4SS 创建会话时显式选择 `v2`，通过已有 JSON 配置保存。DATGS `sessions/bootstrap.py` 已有 `build_projector` 工厂，`AgentSessionRunCoordinator` 在运行、恢复和终结时创建投影器；`AgentRuntimeOrchestrator` 输出内部事件。沿已有 `AgentRuntimeRequest.session_config` 将版本交给协调器及投影选择入口，实时、重连、历史与详情输出读取同一选择，子会话继承。持久化保留双版本所需的公开事实，字段裁剪留在输出边界；存量会话未来切换版本时再确定升级范围与时机。
 
 DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，对齐 DARPA；事件入口对齐 `event_projector.py` / `EventProjector`。新旧协议共享状态处理和相同投影实现，差异按版本选择，覆盖通用工具和应用工具。该模块约定已确认，其他后端功能继续讨论，manager 仍暂停，尚未修改产品代码。
+
+### 消息盒子与中间件接入（2026-10-28）
+
+**讨论中。** 本人要求消息盒子与异步子智能体一起接入，并提出通过中间件送入消息，询问现有 harness 是否允许应用追加中间件。
+
+DATGS `d229f33e` 已有扩展入口：`harness/application.py` 的 `RuntimeApplication.main_middlewares(bundle)` 返回主 Agent 中间件，`SubagentPreparation.middleware` 返回子 Agent 中间件；`harness/orchestrator.py:587` 和同步 `spawn_agent_tool.py:1050` 分别接入。写作和审验已有实际实现，AI4SS 当前使用默认 `RuntimeApplication`。接入可以复用这套应用装配，不需要另建通用中间件注册框架。
+
+DARPA `2c2317f8` 的消息盒子分工明确：`sessions/models/agent_message_model.py` 与 repository 保存 `queued/delivered/cancelled` 消息，`sessions/agent_control.py` 实现发送、领取、确认和父子通知，协调器负责启动排队任务；`harness/agent_control.py` 定义运行接口，`harness/middleware/agent_mailbox.py` 在 `abefore_model` 领取消息并按消息 ID 去重，在模型调用包装层确认已加入运行状态的消息。bootstrap 为当前运行创建 `AgentSessionAgentControl` 并注入编排器，编排器在收到该依赖时加入消息中间件。
+
+Jarvis 建议整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑；DATGS `sessions/bootstrap.py` 现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为 AI4SS 异步主子运行注入各自身份绑定的 control。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions，依赖由装配入口接起。是否启用异步能力由应用运行装配决定，`presentation_version` 继续只选择输出投影。
+
+沿用 DARPA 的投递时机：运行中 `immediate` 消息在下次模型调用前送入，`after_current` 等本轮结束；空闲 Agent 由协调器启动后读取，子任务完成/失败通知走同一消息盒子。停止与继续联动仍待确认，当前建议是显式停止后不因子任务通知自行唤醒。开发验收需覆盖主子消息隔离、上述投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。以上仅完成源码核查，未运行迁入测试，未启动 manager。
 
 ### 运行依赖、配色和并行顺序
 
