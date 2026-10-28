@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 React + TS 首批本地迁移：共享相对时间、用户消息折叠已接入原页面；Sol max 管理，Terra max 并行开发及独立审阅；正式服务仍为 8fd428bf"
+description: "2026-10-28 React + TS 整体迁移持续推进：已开启 Goal 并恢复持久独立 Codex Manager；Sol max 管理、Terra max 开发审阅；首批本地来源 8b9eba17，正式仍为 8fd428bf"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -100,9 +100,11 @@ sources:
 
 本人认为 Yard 可以开始按文件整理为 React + TypeScript，并明确要求并行推进：Jarvis 担任 leader，另开一个 manager 对话负责管理多个开发对话；manager 使用 `gpt-6.1-sol / max`，manager 创建的开发对话使用 `gpt-6.1-terra / max`。[本人要求](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
+首批验收后，本人进一步要求持续推进直到完成，并澄清这里的会话指独立 Codex 会话，同时询问应设置目标还是由 manager 通知唤起 leader。2026-10-28 11:24，Jarvis 已在原 leader 对话创建 active Goal：覆盖现有 Web 产品界面及共享组件的 React + TypeScript 文件迁移、真实入口接入、必要验证与独立审阅，整体清单关闭后交付可审查的本地来源和完整 PR 材料；各批完成后继续下一批。原 manager 已通过 `codex exec resume` 恢复，负责盘点剩余范围并复用原开发与审阅 Codex 会话。主控以 Goal 持续监督，manager 提供状态和交付；本次没有配置额外唤醒脚本或定时任务。远端发布、合并及正式部署仍按既有授权边界执行。[本人的持续推进要求及本次 Goal](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
-本批从独立工作树和隔离验证开始，先形成可审阅的本地提交与 PR 草稿；正式服务仍运行 `8fd428bf`。协调入口为当前对话工作区中的 `yard-migration-status.md`，由 manager 持续更新会话、分工、成果与验证状态。迁移完成情况以实际接管与验收结果为准。
+首批从独立工作树和隔离验证开始，先形成可审阅的本地提交与 PR 草稿；正式服务仍运行 `8fd428bf`。协调入口为当前对话工作区中的 `yard-migration-status.md`，由 manager 持续更新会话、分工、成果与验证状态。迁移完成情况以实际接管与验收结果为准。
 
 Manager 实际创建了[时间组件开发对话](conversation://codex/01a18050-069e-75c2-a28b-cba881ac993e)、[消息组件开发对话](conversation://codex/01a18050-069c-7b53-9ed6-bda8520e31ea)和[独立审阅对话](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)，均为 `gpt-6.1-terra / max`；manager 为 `gpt-6.1-sol / max`。模型与推理强度已从实际会话回执核对。两路开发各用独立工作树；manager 统一持有构建、资源服务和原版函数接入边界，读 diff 后聚合成果。
 
@@ -114,7 +116,7 @@ Manager 实际创建了[时间组件开发对话](conversation://codex/01a18050-
 
 从 `8b9eba17` 另建干净验证工作树，在 bwrap 中用空目录遮蔽 `/usr/lib/chatgpt` 和 `/opt`，核对桌面启动器及资源不可访问后，构建、上述 10 项组件页面验收和真实 CLI `0.164.0` 的 4 项只读页面检查均通过、无页面异常。独立复核确认函数边界问题关闭、新缓存策略有效，并注明曾访问未发布旧 `v2` 中间态的同源浏览器仍可能保有旧缓存。正式基线及实例使用 `v1`，leader 核对最终差异和验证证据后接受本批代码，按首次 `v1` 到 `v2` 的交付范围收口。CLI 观察器记录的是外层 HTTP 方法，验证报告按隔离 home 中的实际页面与菜单操作说明范围，不将其写成完整内层 RPC 审计。
 
-本批交付为本地来源提交与协调目录中的 `yard-migration-pr-draft.md`，未推送、发布 PR、合入或部署。开发、审阅和 manager 工作树保留以备后续审阅修订；正式服务仍为 `8fd428bf`。本批完成两个组件的源码接管，项目列表、会话状态、Markdown、输入框等仍按后续批次处理。
+首批交付为本地来源提交与协调目录中的 `yard-migration-pr-draft.md`，未推送、发布 PR、合入或部署。开发、审阅和 manager 工作树保留并用于后续迁移；正式服务仍为 `8fd428bf`。首批完成两个组件的源码接管，项目列表、会话状态、Markdown、输入框等已进入上述持续目标的剩余迁移范围。
 
 ## 2026-10-28 侧栏状态、代码复制与模型列表
 
