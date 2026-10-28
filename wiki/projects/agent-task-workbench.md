@@ -1,11 +1,17 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 固定 App 编译资源与 CLI 独立部署已合入并上线 2586e412；HTTP、HTTPS 与页面输入验收通过，保留原数据和共享后端"
+description: "2026-10-28 侧栏状态重叠、代码复制与 6.1 模型列表修复已交付 PR #3；正式服务仍为 2586e412，待批准合并上线"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-sidebar-copy-models-20261028
+    resource: conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e
+    author: human:tang-shaokun
+  - id: sidebar-copy-models-pr
+    resource: https://github.com/Krual-T/codex-yard/pull/3
+    author: agent:jarvis
   - id: owner-track-app-resources-in-git-20261028
     resource: conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df
     author: human:tang-shaokun
@@ -74,6 +80,16 @@ sources:
 # Codex Yard（原 AgentWorkbench）
 
 当前主线是复刻 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-26，原版编译界面跑通后，本人明确逐模块转换为 React + TypeScript。2026-10-27 正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 2026-10-28 侧栏状态、代码复制与模型列表
+
+本人反馈：项目有正在运行的对话时，loading 图标与新建对话按钮重合；代码块复制按钮失败；模型列表缺少 6.1 系列。[本次反馈](conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e)
+
+Jarvis 复现并修复了三处问题：触屏下项目动作常显，但折叠项目的状态与动作仍占同一个网格单元，现改为并排；代码块调用的 `AppHost.clipboard.writeText` 未实现，现接入访问端浏览器剪贴板，并处理旧 API 回退和失败通知；固定界面的模型配置使用了旧白名单，现按后端 `model/list` 的 `hidden` 字段决定可见性，原始配置响应和上游编译资源保持原样。
+
+真实 `0.163.0` daemon 已返回可见的 `gpt-6.1-sol`、`gpt-6.1-terra`；旧网页菜单将它们过滤掉，旧配置白名单中确实没有这两个名称。修复不需要升级后端。独立分支 `user/tangshaokun/sidebar-copy-models` 从 `origin/main@2586e412` 开始，提交 `d1520747` 已推送并交付 [PR #3](https://github.com/Krual-T/codex-yard/pull/3)，PR 与 push CI 均通过。类型检查、140 项普通测试通过；固定 App `26.1013.40934` 的隔离 Chromium 页面完成 9 项验收，包括平板横竖屏布局、实际剪贴板内容及失败提示、两款 6.1 模型可选及刷新后保留选择。随后在独立浏览器中替换修复后的入口 bundle，连接现有 daemon，确认真实账号菜单同时显示两款 6.1 模型。平板检查为触屏模拟，未重启正式服务。
+
+实际账号验收中，自动化曾误点“试用 6.1”引导按钮，把默认模型改为 `gpt-6.1-sol/low`；已通过官方配置接口恢复原来的 `gpt-6-astra/max` 并重新读取确认。后续菜单复查拦截配置写入。证据归档到独立仓库忽略目录 `.local/sidebar-copy-models-delivery/`；任务工作树已正常回收，主题分支与远端提交保留。PR 尚未合并，正式 8765 仍运行 `2586e412`，合并与服务更新等待本人明确授权。
 
 ## 2026-10-28 旧会话标题与平板侧栏
 
