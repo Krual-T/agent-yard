@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-28 自有App两版实际CLI各10组通过，首页草稿隔离已修复；审批、自动化及全量无vendor验收继续
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-28 自有App两版实际CLI各13组通过，队列回执丢失及刷新恢复无重发；审批、调度与全量无vendor验收继续
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 独立 Sol max manager 统筹，Terra max 对话推进前后端；Dashboard 中间区域先做静态样式，优先空间与项目；LifeKernel 对话通过 SSH 在 Fayu 开发，正式 ai4ss 构建与联合验收待完成
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-28 补充挂载与续接实测，以及本人优先原生完整工具体验后的接入讨论；保留 App、子智能体与 0.163/0.164 协议的调用契约
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 已核对 10 月 27 日晚间与陈泽的完整会议：默认项目与共享 Sandbox、对话及任务视窗、五类任务先共用交互、撰写后置；保留早期资料依据
