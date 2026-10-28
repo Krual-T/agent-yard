@@ -7,7 +7,8 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - manager 维护临时集成，开发 Agent 各自提云效 PR；上下文压缩已同步，新增用量与整理状态展示链复用 DARPA 并纳入投影和恢复
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 后端已确认项由 manager 继续推进；跨对话工具后置并交 6.1 sol max 调研，前端开始约定白色页面骨架、组件名称与包含关系
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 2026-10-28 转入前端讨论；先建白色 UI 页面骨架，逐层约定组件名称、职责和包含关系，当前层级为待确认草案
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态

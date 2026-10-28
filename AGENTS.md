@@ -46,8 +46,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 后端已确认项由 manager 继续推进；跨对话工具后置并交 6.1 sol max 调研，前端开始约定白色页面骨架、组件名称与包含关系
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-28 全量自有 React + TS 与删除 vendor/codex-app 的目标持续推进；自有 MCP 适配器已通过隔离无快照验证，前端契约和功能链仍在集成
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — manager 维护临时集成，开发 Agent 各自提云效 PR；上下文压缩已同步，新增用量与整理状态展示链复用 DARPA 并纳入投影和恢复
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 已核对 10 月 27 日晚间与陈泽的完整会议：默认项目与共享 Sandbox、对话及任务视窗、五类任务先共用交互、撰写后置；保留早期资料依据
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-27 核对 App 对话工具、collaboration 子智能体工具及本机 0.163.0 daemon 与 0.164.0 CLI 协议，逐项列出参数、返回、状态、副作用和证据缺口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
