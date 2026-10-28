@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 React + TS 持续迁移：B05 本地聚合 3b8e830f，177 项测试及设置、队列实页通过；输入控制、助手消息和设置继续并行，整体目标保持 active"
+description: "2026-10-28 目标明确为全量自有 React + TS 前端：删除 vendor/codex-app 后仍可独立构建运行和完整验收；原 Manager 与开发、审阅 Codex 会话继续推进，Goal active"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-standalone-renderer-goal-20261028
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: human:tang-shaokun
   - id: owner-parallel-react-ts-migration-20261028
     resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
     author: human:tang-shaokun
@@ -105,6 +108,10 @@ sources:
 
 首批验收后，本人进一步要求持续推进直到完成，并澄清这里的会话指独立 Codex 会话，同时询问应设置目标还是由 manager 通知唤起 leader。2026-10-28 11:24，Jarvis 已在原 leader 对话创建 active Goal：覆盖现有 Web 产品界面及共享组件的 React + TypeScript 文件迁移、真实入口接入、必要验证与独立审阅，整体清单关闭后交付可审查的本地来源和完整 PR 材料；各批完成后继续下一批。原 manager 已通过 `codex exec resume` 恢复，负责盘点剩余范围并复用原开发与审阅 Codex 会话。主控以 Goal 持续监督，manager 提供状态和交付；本次没有配置额外唤醒脚本或定时任务。远端发布、合并及正式部署仍按既有授权边界执行。[本人的持续推进要求及本次 Goal](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
+同轮本人进一步修改 Goal，明确最终交付为全量自有前端：启动入口、React 树、应用状态、界面和交互均由自有 React + TypeScript 源码维护，保留现有功能、数据和使用体验；通用第三方库经包管理使用，Codex CLI/daemon 作为外部协议后端。最终删除整个 `vendor/codex-app/` 后，干净检出仍须完成安装、构建、启动、测试和完整功能验收，部署包不含快照代码且没有加载或回退路径。该标准取代旧阶段复用原 App React/store/runtime 的架构约束；下文快照函数接管的验证为历史阶段成果。[当前 Goal 来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+Leader 已保留各工作树提交和未提交现场，停止五个按旧目标运行的 exec，并在原 Manager 会话恢复新目标。Manager 仍为 Sol/max，开发和独立审阅仍为 Terra/max；先建立并审阅自有入口、路由、状态/服务和既有数据兼容方案，复用已迁出的功能逻辑并并行实现。协调目录的 `yard-standalone-renderer-manager-task.md` 是本轮目标交接入口；优先走通自有页面启动、协议读会话、消息与输入的完整路径，再关闭全部功能清单与快照依赖。
+
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
 首批从独立工作树和隔离验证开始，先形成可审阅的本地提交与 PR 草稿；正式服务仍运行 `8fd428bf`。协调入口为当前对话工作区中的 `yard-migration-status.md`，由 manager 持续更新会话、分工、成果与验证状态。迁移完成情况以实际接管与验收结果为准。
@@ -129,11 +136,11 @@ Manager 已建立 F00–F23 整体清单，覆盖启动/路由、shell、侧栏�
 
 第三、四批已形成可审阅的本地聚合 `f64204d3`：接管原 `BSd/y_d` 主输入 provider/视图、`Rt/yt` 用户消息和 `gn/pn/fn` 文件/图片附件、设置根 `_i`，以及 `Mpt` 草稿 scope/根组合与 `cut` 快捷键。仍沿用原 React、controller、草稿和 transport。类型检查及 167 项测试通过、无失败或跳过；`batch-04-scope-ui-verified` 的 18 项实页检查在 1440/800px 确认新增消息族与草稿组件实际挂载，文件元数据、两张图片导航/Escape/焦点、设置导航/刷新和首页草稿往返保留通过。独立队列 fixture 的编辑、删除、重排和刷新恢复也通过。Leader 已核对这些来源与证据；浏览器上传输入链和所有快捷键/host 组合仍按实际覆盖保留，整体未完成。
 
-独立审阅已关闭主输入 controller/options/voice 的原三组类型问题，并核对七个资源模块的 19 个接缝，未发现已证实的运行时阻塞；另发现草稿 scope/document 类型缺少原服务实际使用的 `get/set`、`toJSON/type.schema`，原 A 已提交 `65890f35` 并集成 `af8a765b`。消息首轮类型修订 `87cdf050` 的可空链接来源和图片接口两组已由独立复核关闭，第三组编辑挂载清理返回和 hints 约束已由原 B 提交 `281e8183` 并集成 `0cb34a07`；后两份新修订待独立增量复核。当前固定页面传入原 store/document，没有因此已发生页面故障的结论。
+独立审阅已关闭主输入 controller/options/voice 的原三组类型问题，并核对七个资源模块的 19 个接缝，未发现已证实的运行时阻塞；另发现草稿 scope/document 类型缺少原服务实际使用的 `get/set`、`toJSON/type.schema`，原 A 已提交 `65890f35` 并集成 `af8a765b`。消息首轮类型修订 `87cdf050` 的可空链接来源和图片接口两组已由独立复核关闭，第三组编辑挂载清理返回和 hints 约束由原 B 提交 `281e8183` 并集成 `0cb34a07`。C 后续在 `3b8e830f` 冻结增量复核中关闭后两份修订，未发现已证实 P1/P2；另提出队列 scope 的真实 get/set 能力及图片 id/source 类型两组 P3，保留给自有消费者修订。旧固定页面传入原 store/document，没有因此已发生页面故障的结论。
 
-Manager 新增了独立的[设置开发对话](conversation://codex/01a180d0-e281-74f1-855a-495e05f446d1)，实际 `gpt-6.1-terra / max`；它独占 `settings/sections/**`，根页和共享接入仍由 manager 持有。其 General/Appearance 组合、主题表单、模式与字号三组来源，以及 A 的 `20748c6a` 队列编辑/撤销及附件恢复控制，已在第五批 `44b18d2b` 接入；验证计数修订后来源为 `3b8e830f`。类型检查及 177 项测试通过；设置实页 5 组检查通过主题复制/导入校验/取消、双模式展开、合法与非法字号、保存刷新及 800px 布局，leader 已看截图。真实隔离队列页的删除、编辑回填、重新排队和刷新通过，V8 覆盖记录自有队列 hook 的函数入口执行 45 次。C 已完成三组设置源码独立审阅，无新增阻塞，新接缝仍待按稳定来源复核。
+Manager 新增了独立的[设置开发对话](conversation://codex/01a180d0-e281-74f1-855a-495e05f446d1)，实际 `gpt-6.1-terra / max`；它独占 `settings/sections/**`，根页和共享接入仍由 manager 持有。其 General/Appearance 组合、主题表单、模式与字号三组来源，以及 A 的 `20748c6a` 队列编辑/撤销及附件恢复控制，已在第五批 `44b18d2b` 接入；验证计数修订后来源为 `3b8e830f`。类型检查及 177 项测试通过；设置实页 5 组检查通过主题复制/导入校验/取消、双模式展开、合法与非法字号、保存刷新及 800px 布局，leader 已看截图。真实隔离队列页的删除、编辑回填、重新排队和刷新通过，V8 覆盖记录自有队列 hook 的函数入口执行 45 次。C 已完成三组设置源码及该冻结点新接缝的独立复核，范围与上述队列类型发现分开记录。
 
-原 B 已交付 `2ee9b4b3` 的助手正文、动作/溢出菜单、推理展示、思考占位及 Markdown 根，163 项测试和类型检查通过，manager 正亲读并准备实际接入；原 B 继续下一组 Markdown 逻辑。A 继续提交/附件准备，设置会话继续其余行与主题控件。应用自身的消息编辑 UI、Markdown 子 renderer、输入控制和设置各行均保留在全量清单，组合层通过不关闭整个功能族。本次持续目标及所有工作树继续保留，迁移来源未推送、发布 PR、合入 Yard main 或正式部署。
+旧架构阶段原 B 的 `2ee9b4b3` 助手正文、动作/溢出菜单、推理展示、思考占位及 Markdown 根已作为 `2d285106` 收入；设置偏好行收到 `7bd45c0e`，共享接缝尚有未提交现场。最后一次修正后的完整检查为 189/189、类型检查通过；协议增量、完成态复制和刷新验证通过，但 pointer switch 异步断言失败、800px 截图正文/输入裁切及 reasoning 实际消费者仍未收口。A 已交付附件准备 `c276276f`、预填 `3db010fc`，B 的 token/代码块组合与设置主题控件也有可复用来源。新目标恢复后继续使用这些源码和行为证据，按自有入口、状态与协议重新集成；旧检查不替代无快照验收。应用自身的消息编辑 UI、Markdown 子 renderer、输入控制、设置各行及其余功能仍列在完整范围。本次持续目标和工作树保留，迁移来源未推送、发布 PR、合入 Yard main 或正式部署。
 
 ## 2026-10-28 侧栏状态、代码复制与模型列表
 
