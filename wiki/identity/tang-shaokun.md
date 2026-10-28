@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-discussion-next-item-20261028
+    resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
+    author: human:tang-shaokun
   - id: owner-weekly-pr-item-placement-20261027
     resource: conversation://codex/01a17d2e-a9c8-7742-ab72-1d1daab53a54
     author: human:tang-shaokun
@@ -114,6 +117,8 @@ sources:
 - 在学校的研究方向大致是蓝藻相关的计算机视觉；“大致”表示方向范围，不能扩写为已经确定的具体课题。[来源](conversation://lifekernel/2026-08-14-technical-profile)
 
 ## 与 AI 助手的协作方式
+
+2026 年 10 月 28 日本人在逐项讨论 AI4SS 方案时要求：一项确认后，直接展开下一项的具体内容，带上实际方案和需要决定的点；无需另用一轮预告下一项的标题。[本人要求](conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb)
 
 2026 年 10 月 23 日本人反馈，不喜欢 Jarvis 在对话中“凭空设靶再反驳”，觉得这种交流方式“过于客观”，希望调整后续对话。具体偏好是围绕本人实际表达的意思回应和给出判断，避免自行假设一个本人未提出的主张，再加以反驳或纠正。[本人反馈](conversation://lifekernel/2026-10-23-dialogue-no-invented-rebuttal)
 
