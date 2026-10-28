@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 全量自有 React + TS 与删除 vendor/codex-app 的目标持续推进；自有 MCP 适配器已通过隔离无快照验证，前端契约和功能链仍在集成"
+description: "2026-10-28 全量自有 React + TS 与删除 vendor/codex-app 的目标持续推进；自有入口已构建，工具适配器通过局部无快照验证，页面与协议契约继续集成"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -115,11 +115,13 @@ sources:
 
 Leader 已保留各工作树提交和未提交现场，停止五个按旧目标运行的 exec，并在原 Manager 会话恢复新目标。Manager 仍为 Sol/max，开发和独立审阅仍为 Terra/max；先建立并审阅自有入口、路由、状态/服务和既有数据兼容方案，复用已迁出的功能逻辑并并行实现。协调目录的 `yard-standalone-renderer-manager-task.md` 是本轮目标交接入口；优先走通自有页面启动、协议读会话、消息与输入的完整路径，再关闭全部功能清单与快照依赖。
 
-新架构设计与共享契约已提交 `df78b092`，后续契约修订为 `0f9f171a`；自有 HTML、npm React/createRoot、页面壳和协议客户端正在 manager 工作树接入。A 的输入/队列首版 `db4f5be3`、D 的设置/主题首版 `4f294501` 已形成局部来源，完整入口与 F00–F23 尚未验收。原 C 对冻结设计的独立裁决为“需修改”：历史分页、快照和增量交界、审批连接身份、草稿与编辑/权限契约，以及双 host 服务归属等需要修正；没有必须交给用户选择的事项。[独立裁决来源](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)
+新架构设计与共享契约已提交 `df78b092`，后续契约修订为 `0f9f171a`。自有 HTML、npm React/createRoot、页面壳和协议客户端已能构建 bundle；A 的输入/队列首版 `db4f5be3`、B 的消息/Markdown 首版 `ca641033`、D 的设置/主题及模型、目录/SSH 首版已逐份接入 manager，集成点为 `871544c2`。类型与完整页面链仍在修订，F00–F23 尚未验收。原 C 对冻结设计的独立裁决为“需修改”：历史分页、快照和增量交界、审批连接身份、草稿与编辑/权限契约，以及双 host 服务归属等需要修正；没有必须交给用户选择的事项。[独立裁决来源](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)
 
 Manager 增加了[自有 MCP 适配器开发会话 E](conversation://codex/01a18113-eb06-76a1-bee9-11ef5d713459)，leader 已核实实际 `gpt-6.1-terra/max`。其 `63030c5b` 替换快照工具适配器，沿现有私有 Unix socket 连接宿主，默认运行项目自有 TypeScript 入口。类型检查、194 项全量检查、14 项工具检查通过；干净导出的工具源码不含 vendor，在隐藏桌面安装目录并断网的 bwrap 环境中仍通过14项。实际 CLI0.164 配合本地脚本化 provider 验证了工具调用归属；取消与错误由隔离协议检查覆盖。直接 app-server 工具调用缺少轮次/调用 ID 时保留 null。Leader 已审阅并接受该局部来源，打包须保留适配器与 app-tools.ts 的相邻路径；完整 Web 的无快照部署仍待集成。[工具来源](conversation://codex/01a18113-eb06-76a1-bee9-11ef5d713459)
 
-Leader 另用全新 CODEX_HOME 和本地脚本化 SSE 驱动实际 CLI0.164，确认运行中的 agent 文字在完成前无法从 thread/read、turns/items 分页或中途 resume 读回；完成通知的 itemsView=summary 还会省略已有用户 item。当前自有 reducer 的摘要覆盖问题已复现并交 manager 修订，活动前缀恢复方案亦按该协议事实继续核实。旧草稿的 native-atoms v2/v1 map、保留文档和 client-thread 绑定已定位，仍需无损接入。上述探针没有真实推理，也未使用个人配置或共享 daemon；协调目录 `yard-migration-status.md` 的 Leader 审阅保留具体证据及后续验收项。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+Leader 另用全新 CODEX_HOME 和本地脚本化 SSE，分别驱动实际 CLI `0.164.0` 与桌面附带的 `0.163.0-alpha.10.2`，确认运行中的 agent 文字在完成前无法从 thread/read、turns/items 分页或中途 resume 读回；完成通知的 itemsView=summary 会省略已有用户 item。Manager 已修订摘要及活动历史的合并；leader 将两个版本的完整通知回放实际 reducer，并在流式输出中插入真实历史快照，均保留 user+agent 和正确最终文字。页面订阅、缺失前缀、重连与完成后的完整读取继续验收。旧草稿的 native-atoms v2/v1 map、保留文档和 client-thread 绑定已定位，仍需无损接入。探针没有真实推理，也未使用个人配置或共享 daemon；协调目录 `yard-migration-status.md` 的 Leader 审阅保留证据及后续项。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+模型设置的并发写入也已用上述两个实际 CLI 隔离核实：config/read(includeLayers:true) 返回用户配置层的身份与 version；首次 batchWrite 携带该 expectedVersion 成功，复用旧版本的后续写入被 `configVersionConflict` 拒绝，首次保存值保持。版本元数据的过滤、目标层选择与设置消费者仍待 Manager 和 D 接入，个人配置未改；原 A/B/D 持久会话继续完成草稿身份、有序输入/编辑来源及受控设置路由，E 接续修跨主机会话项目归属。[本轮监督来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
