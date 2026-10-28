@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-29 目标、普通命令审批及文件保存经双版实际CLI局部复验；Mini、侧聊、恢复修订和无vendor整体验收继续"
+description: "2026-10-29 双版CLI的目标、审批、设置字段合并及本地/SSH文件保护局部通过；已核实临时侧聊协议限制，整合和无vendor验收继续"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -110,7 +110,9 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-2026-10-29，Leader 在干净冻结 `3e4c6296` 上复验实际自有 App、宿主和两版 CLI：0.164.0 官方一次性 daemon 与 0.163.0-alpha.10.2 Unix listener 的暂停目标各13组、普通命令审批各11组通过，均 errors=[]。目标富编辑沿原 Ctrl+End/Enter 三段断言通过，精确存盘、整页刷新保持暂停，跨连接更新时保留本页未保存稿，确认清除没有新增 turn；审批由页面明确确认，真实 CLI 唯一命令精确输出后刷新无重放。两版 CLI 各本地及一次性真实 SSH 的文件保存四组也通过，核对 BOM/混合换行、pending 原操作 ID、没有第二次写入及陈旧重试冲突。全部使用临时配置和本地脚本 provider，没有个人账号、共享 daemon 或真实模型推理。文件协议组直接走 stdio，父晚到回调和文件恢复的路径/跨页/退出问题仍按独立裁决修订；完整审批模式、Mini、临时侧聊、其余功能聚合和整个 vendor 删除后的干净验收继续，当前 Goal 保持 active。[Leader 实际复验](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+2026-10-29，Leader 在干净冻结 `3e4c6296` 复验实际自有 App、宿主和两版 CLI：0.164.0 官方一次性 daemon 与 0.163.0-alpha.10.2 Unix listener 的暂停目标各13组、普通命令审批各11组通过，均 errors=[]。目标富编辑、精确存盘及刷新保持暂停，跨连接冲突保留本页稿，确认清除没有新增 turn；审批经页面明确确认，真实 CLI 唯一命令精确输出后刷新无重放。后续冻结 `6d15b819` 的设置 controller 经两版真实 CLI 各四项通过：外部收紧 sandbox 后旧 Save 不写，Reload 保留未编辑字段，同字段冲突保留稿，只改模型时保留外部 effort。model/list 使用合成目录，实际配置读写及 TOML 由 CLI 完成。冻结文件宿主 `2ad745a0` 的两版 CLI × 本地/一次性 SSH 四组合各七项通过，包含 BOM/混合换行、原 pending ID/无第二写、跨合法 cwd/别名查询原请求、相同目标 guard 成功，以及别名改指字节相同另一文件时拒绝保存且没有写入。[Leader 实际复验](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+同日两版真实临时侧聊协议探针确认：ephemeral 与 deferGoalContinuation 互斥、null effort 覆盖被拒；兼容请求可继承父历史并在本地脚本 provider 输入中观察到父指令及侧聊隔离边界。临时会话不支持 goals、turns/list 或 includeTurns；原连接 unsubscribe 成功，重连后 metadata 仍可读且显式新 turn 可执行，但 resume 失败，新连接没有取得完成通知，不能由此判定会话过期或自动重放。H/E 与共享会话层据此修正实际消费者。164追加八组诊断 exit0、fixture 清理成功；163同组协议事实完成，临时目录清理曾失败，已核对无归属进程后单独清理，失败日志保留。活动父 Goal 未在该组覆盖。以上全部使用临时配置和本地脚本 provider，没有个人账号、共享 daemon 或真实模型推理。文件协议组直接走 stdio，页面两份不同稿关闭、明确失败后目标 guard、丢回执和本地落盘恢复仍按独立裁决修订；Mini、侧聊整页、其余功能聚合及整个 vendor 删除后的干净验收继续，当前 Goal 保持 active。[Leader 协议与审阅证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 本人认为 Yard 可以开始按文件整理为 React + TypeScript，并明确要求并行推进：Jarvis 担任 leader，另开一个 manager 对话负责管理多个开发对话；manager 使用 `gpt-6.1-sol / max`，manager 创建的开发对话使用 `gpt-6.1-terra / max`。[本人要求](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
