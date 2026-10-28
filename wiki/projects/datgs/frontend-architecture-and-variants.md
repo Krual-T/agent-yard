@@ -117,7 +117,7 @@ DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，�
 
 ### 消息盒子与中间件接入（2026-10-28）
 
-**应用装配方向已决定，待开发与验收。** 本人要求消息盒子与异步子智能体一起接入，并提出沿用上下文构造器按应用提供不同构造方式的思路；在主控说明共用应用入口、保留各自执行时机后，明确确认该方向。输入交互、停止与恢复等行为继续逐项讨论。
+**应用装配方向已决定，待开发与验收。** 本人要求消息盒子与异步子智能体一起接入，并提出沿用上下文构造器按应用提供不同构造方式的思路；在主控说明共用应用入口、保留各自执行时机后，明确确认该方向。运行中输入交互随后确认，见下一节；停止与恢复等行为继续逐项讨论。
 
 DATGS `d229f33e` 已有扩展入口：`harness/application.py` 的 `RuntimeApplication.main_middlewares(bundle)` 返回主 Agent 中间件，`SubagentPreparation.middleware` 返回子 Agent 中间件；`harness/orchestrator.py:587` 和同步 `spawn_agent_tool.py:1050` 分别接入。写作和审验已有实际实现，AI4SS 当前使用默认 `RuntimeApplication`。接入可以复用这套应用装配，不需要另建通用中间件注册框架。
 
@@ -127,7 +127,15 @@ DARPA 的 `harness/runtime_context/context_builder.py` 定义 `ContextBuilder.bu
 
 已确认的接入方向：整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑，复用 DATGS 的 `RuntimeApplication` 作为应用装配入口。迁入 `ContextBuilder` 时由该入口提供上下文策略；中间件继续用已有构造方法，为其补齐当前运行的 control 等所需依赖，由 AI4SS 应用选择消息中间件。`sessions/bootstrap.py` 将现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为异步主子运行注入各自身份绑定的 control；中间件按每次运行创建。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions。Harness 消费应用提供的策略与中间件，`presentation_version` 继续只选择输出投影。
 
-DARPA 的投递时机为：运行中 `immediate` 消息在下次模型调用前送入，`after_current` 等本轮结束；空闲 Agent 由协调器启动后读取，子任务完成/失败通知走同一消息盒子。输入交互和停止与继续联动仍待确认，当前建议是显式停止后不因子任务通知自行唤醒。开发验收需覆盖主子消息隔离、上述投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。本人随后授权每确认一项即派发：已定装配可先实施，依赖未定行为的接入等对应讨论收口；实施状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
+DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败通知走同一消息盒子。停止与继续联动仍待确认，当前建议是显式停止后不因子任务通知自行唤醒。开发验收需覆盖主子消息隔离、投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。本人随后授权每确认一项即派发：已定装配可先实施，依赖未定行为的接入等对应讨论收口；实施状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
+
+### 运行中输入与待发送队列（2026-10-28）
+
+**已决定，待开发与验收。** 本人认可并选择沿用 DARPA 的输入交互：运行中普通发送默认排队到本轮结束，用户可主动点击“引导”；尚未进入执行的排队消息支持撤回和再次编辑。
+
+前端普通发送显式传 `delivery="after_current"`；引导把对应消息切为 `immediate`，在下次模型调用前送入，等待当前模型和工具调用结束。再次编辑先撤回，成功后把文字和附件恢复到输入框，修改后使用新消息 ID 发送；已进入执行的消息不允许撤回。后端沿用 DARPA 的消息与待输入接口，`SendAgentMessageRequest` 默认 `immediate`，前端显式表达排队选择；`UpdatePendingInputRequest` 只改变投递方式，正文编辑复用撤回重填。
+
+源码依据为 DARPA 后端 `sessions/schemas.py`、`sessions/api.py`、`sessions/service.py` 的 `update_pending_input` 和 `sessions/repositories/agent_message_repository.py`；前端 `hooks/use-agent-chat.ts:528`、`hooks/use-chat-input.ts`、`components/agent-chat/message-delivery.tsx`。确认后已向 backend manager 增量派发后端存储、投递控制和接口接入；前端组件由主控继续对接。停止恢复和直接向子 Agent 输入的权限另行讨论。
 
 ### 运行依赖、配色和并行顺序
 

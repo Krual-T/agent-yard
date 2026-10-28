@@ -65,7 +65,7 @@ sources:
 
 本人已确认工具注册与投影模块的约定：注册表按原函数身份保存工具，单个 Agent 最终工具名唯一；协议参数采用会话配置中的 `presentation_version`，默认 `v1`、AI4SS 显式 `v2`；投影覆盖全部工具，目录对齐 `presentation`。具体行为、装配测试场景与源码依据统一见[工具注册与投影选择](frontend-architecture-and-variants.md#工具注册与投影选择2026-10-28)。其他后端功能继续逐项讨论。
 
-本人随后确认[应用上下文与中间件装配方向](frontend-architecture-and-variants.md#消息盒子与中间件接入2026-10-28)：同一 `RuntimeApplication` 提供上下文策略和中间件，harness 负责组装、执行；消息盒子随异步能力一起迁入，当前可先实施已定装配，输入与停止恢复等行为继续讨论。
+本人随后确认[应用上下文与中间件装配方向](frontend-architecture-and-variants.md#消息盒子与中间件接入2026-10-28)：同一 `RuntimeApplication` 提供上下文策略和中间件，harness 负责组装、执行；消息盒子随异步能力一起迁入。又确认[运行中输入与待发送队列](frontend-architecture-and-variants.md#运行中输入与待发送队列2026-10-28)沿用 DARPA，已增量派发后端接入；停止恢复等行为继续讨论。
 
 当前协作方式：Jarvis 担任 leader，前端直接与本人交流；后端 manager 使用 `gpt-6.1-sol / max`，执行会话使用 `gpt-6.1-terra / max`，独立任务并行，有功能依赖的任务串行。本人先要求暂缓 manager，随后明确调整为“每讨论好了一个点就可以布置下去”。已确认事项立即交给 manager 实施，其余事项由主控继续讨论后增量派发；不再等待全部后端范围一起收口。
 
@@ -76,8 +76,9 @@ sources:
 | 工具注册与 Agent 工具解析 | `backend_manager/protocol_audit`；远端 `worktrees/datgs-backend/tool-entry-identity`，分支 `user/tangshaokun/tool-entry-identity` | 已派发，基线 `develop@d229f33e` |
 | 应用上下文与中间件装配 | `backend_manager/increment_audit`；远端 `worktrees/datgs-backend/application-runtime-assembly`，分支 `user/tangshaokun/application-runtime-assembly` | 与工具注册并行，基线 `develop@d229f33e`；重叠文件由 manager 协调 |
 | 双版本投影 | manager 复用远端 `worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol` | 先准备版本与存储方案，依赖工具解析的改动待前置合入 `develop` 后同步 |
+| 消息队列与运行中输入 | 已向 manager 增量派发，执行者与独立工作树由其安排 | 复用已确认的排队、引导、撤回合同，按应用装配与运行控制的真实依赖推进 |
 
-上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。各项完成后由 manager 安排 Terra max 独立审阅并交付 PR。消息盒子的具体运行行为继续讨论后派发，当前未启用新的异步执行。
+上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。各项完成后由 manager 安排 Terra max 独立审阅并交付 PR。已派发范围尚无实现验收结论；停止恢复及直接向子 Agent 输入的权限继续讨论。
 
 ## 当前开工方向（2026-10-27）
 
@@ -134,7 +135,8 @@ sources:
 
 #### 4. 发送与运行：输入以后能做哪些操作
 
-- [ ] **决定**：发送、编辑重发、运行中输入、澄清回答、暂停/继续/取消和失败恢复的行为；并发额度、租约与重复请求处理。
+- [x] **决定运行中输入**：沿用[默认排队、主动引导、撤回与再次编辑](frontend-architecture-and-variants.md#运行中输入与待发送队列2026-10-28)，已增量派发后端接入。
+- [ ] **决定其余运行行为**：历史编辑重发、澄清回答、停止/继续和失败恢复；并发额度、租约与重复请求处理。
 - [ ] **开发**：迁入运行控制和消息队列，保留 DATGS 已有暂停、继续及业务收尾语义。
 - [ ] **验收**：正常完成、等待输入、取消和恢复可走通；重发与重复请求不会产生非预期执行。
 
