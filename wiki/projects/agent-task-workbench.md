@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 React + TS 持续迁移：B02 已集成本地 0e634914，155 项测试及固定页面、触屏回归通过；主输入区、消息附件和设置根并行推进，正式仍为 8fd428bf"
+description: "2026-10-28 React + TS 持续迁移：B03/B04 本地聚合 f64204d3，167 项测试及两档实页通过；输入控制、助手消息和设置继续并行，整体目标保持 active"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -20,6 +20,9 @@ sources:
     author: agent:jarvis
   - id: react-ts-independent-reviewer-20261028
     resource: conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355
+    author: agent:jarvis
+  - id: react-ts-settings-developer-20261028
+    resource: conversation://codex/01a180d0-e281-74f1-855a-495e05f446d1
     author: agent:jarvis
   - id: owner-sidebar-copy-models-20261028
     resource: conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e
@@ -124,7 +127,11 @@ Manager 已建立 F00–F23 整体清单，覆盖启动/路由、shell、侧栏�
 
 第二批聚合为本地 `0e634914`：A 的 `85d4b6b9` 接管共享任务行和侧栏会话行，B 的 `c4473325` 接管 Markdown 代码块、代码框/操作栏和 Mermaid 加载占位；manager 恢复首页布局、历史 PR 徽标源码并统一接入。类型检查及 155 项测试通过、无跳过；1440/800px 固定页面 14 项检查确认新源码实际挂载，包含首页草稿/模型菜单、复制、换行持久化、LaTeX 切换和首批组合。触屏专项 12 项、复制/模型专项 9 项也通过。前两次触屏脚本失败分别涉及英文标签和虚拟列表定位，原失败现场保留，最终检查仍验证真实手势和协议结果。初审发现首页回调及 controller 类型过宽，已按真实模式参数、无参动作和最小接口修正；独立最终复核确认该问题关闭、本批已审范围无新阻塞，leader 已接受阶段交付。默认 Web host 没有 GitHub service/Git worker，PR 徽标的真实页面 metadata 条件仍打开，普通行挂载不算徽标验收。
 
-第三批已并行进入实际主输入区、用户消息/文件图片附件和设置根页。A 已提交 `ab28003b`，恢复原 `BSd` controller provider 与 `y_d` 编辑器视图组合；154 项测试及定向原函数对照通过，包含 pending 输入的 IME、选区、焦点、草稿和外部 controller 所有权。真实页面接入与聚合审阅待 manager 收口；`Mpt/hpt` 的提交、队列、项目/host 控制仍保留在后续清单。消息附件和设置根组件继续实现，当前迁移来源均未推送或部署。
+第三、四批已形成可审阅的本地聚合 `f64204d3`：接管原 `BSd/y_d` 主输入 provider/视图、`Rt/yt` 用户消息和 `gn/pn/fn` 文件/图片附件、设置根 `_i`，以及 `Mpt` 草稿 scope/根组合与 `cut` 快捷键。仍沿用原 React、controller、草稿和 transport。类型检查及 167 项测试通过、无失败或跳过；`batch-04-scope-ui-verified` 的 18 项实页检查在 1440/800px 确认新增消息族与草稿组件实际挂载，文件元数据、两张图片导航/Escape/焦点、设置导航/刷新和首页草稿往返保留通过。独立队列 fixture 的编辑、删除、重排和刷新恢复也通过。Leader 已核对这些来源与证据；浏览器上传输入链和所有快捷键/host 组合仍按实际覆盖保留，整体未完成。
+
+独立审阅已关闭主输入 controller/options/voice 的原三组类型问题，并核对七个资源模块的 19 个接缝，未发现已证实的运行时阻塞；另发现草稿 scope/document 类型缺少原服务实际使用的 `get/set`、`toJSON/type.schema`，已交 manager 安排原 A 修订。消息类型首轮修订已集成 `87cdf050`，第三组编辑挂载清理返回和 hints 约束仍待实际提交及复核。当前固定页面传入原 store/document，没有因此已发生页面故障的结论；这些契约修订与独立聚合复核继续推进。
+
+Manager 新增了独立的[设置开发对话](conversation://codex/01a180d0-e281-74f1-855a-495e05f446d1)，实际 `gpt-6.1-terra / max`；它独占 `settings/sections/**`，根页和共享接入仍由 manager 持有。General/Appearance 组合与主题表单已分别提交 `c201a550`、`9e7ca1f3`，manager 正接入，设置行和嵌套控件继续恢复。原 A 已提交 `20748c6a` 的队列编辑/撤销及附件恢复控制，尚待真实入口接管；原 B 继续助手正文、思考与 Markdown 根组件。应用自身的消息编辑 UI、Markdown 子 renderer、输入控制和设置各行均保留在全量清单，组合层通过不关闭整个功能族。本次持续目标及所有工作树继续保留，迁移来源未推送、发布 PR、合入 Yard main 或正式部署。
 
 ## 2026-10-28 侧栏状态、代码复制与模型列表
 
