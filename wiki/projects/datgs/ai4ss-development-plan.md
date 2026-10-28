@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 新 Sol max manager 接管；G1 复审通过并更新 PR928，A/F1 交新对话修复；FE1/FE3 已提交停编，FE2 新对话接续滚动与认证，正式 ai4ss 预览构建待完成
+description: FE0 最终依赖已提交停编并交新对话审阅；FE1/FE3 五项问题由新对话修复，FE2 接续滚动与认证；正式 ai4ss 组合树安装依赖，G2 设计进入独立复审
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -51,7 +51,7 @@ sources:
 
 # AI4SS 开发 Checklist
 
-**现在：新 manager 已接管，实际运行配置为 `gpt-6.1-sol / max`；独立对话工具已实测。G1 新独立复审通过，PR #928 已更新到 `2302e735`、待审且无冲突。A/F1 复审需修改，已交新对话在原树修复。FE1 `fba44490`、FE2 `29fdd8d3`、FE3 `82c70ba6` 已完成阶段提交并停止旧对话编辑；新 FE2 接续自然滚动、认证与真实路径，FE1/FE3 新独立审阅进行中。前端临时集成已组合四个固定来源到 `5f675c76`，等待 FE0 最终依赖提交后运行正式 `yarn build:customer ai4ss`。最高优先级仍为空间/项目白色样式预览，Dashboard 中间只做静态；正式组合构建、预览部署和联合业务验收尚未完成。**
+**现在：新 manager 实际运行 `gpt-6.1-sol / max`。G1 复审通过，PR #928 已更新到 `2302e735`、待审；A/F1 新对话修复中。旧 FE0—FE3 均已阶段提交并停止编辑，FE0 最终依赖为 `c6e77916`；新 FE0 审阅、FE2 滚动/认证/路径接续、FE1/FE3 五项审阅问题修复并行推进。前端组合树已合入最终 FE0 到 `927b88fc` 并接上 AI4SSApp，正在安装独立冻结依赖，随后运行正式 `yarn build:customer ai4ss`。G2 设计 `5bfb24eb` 已交新独立复审。最高优先级仍为空间/项目白色样式预览，Dashboard 中间只做静态；正式组合构建、预览部署和联合业务验收尚未完成。**
 
 本人晚间补充：Dashboard 中间区域本阶段只做静态样式，不接 API；前端优先把空间、项目及其创建、选择和切换做好。项目内对话与文件工作区继续按已确认职责建设。随后明确要求：前端有样式后，优先拉到临时集成分支 build 并部署，让本人检查。该前端预览构建与部署已获本轮授权，优先于全量业务联调；远端 develop 合并和后端共享服务更新继续另行授权。新 manager 已成功向 FE0/FE1 发送该增量，并向 FE0—FE3 发送当前阶段提交后停止编辑的交接要求。
 
@@ -61,7 +61,7 @@ sources:
 
 | 时机 | 要做什么 | 当前状态 |
 | --- | --- | --- |
-| 现在 | 收取原工作成果，更换执行对话，优先交样式预览 | G1 已复审并更新 PR；A/F1 新对话修复，B/E/D 设计修订收尾；FE1/FE3 新审阅、FE2 新接续；前端四来源已临时组合，正式构建待 FE0 最终依赖 |
+| 现在 | 收取原工作成果，更换执行对话，优先交样式预览 | G1 已复审并更新 PR；A/F1、FE1/FE3 新对话修复，B/E/D 与 G2 设计复审；FE0 最终依赖已合临时组合树，冻结安装后正式构建 |
 | 边界确定后 | 复制前端共享会话组件并建设 AI4SS 页面；在后端既有会话服务接入确定的 DARPA 增量 | 共同接口确定后按依赖并行 |
 | 按功能接入 | 第 2—8 项会话、配置、运行、历史、文件、子智能体、上下文 | 已决定范围按依赖开发和验收，第 9 项工具待调研后决定 |
 | 首批完成前 | 第 10 项产品页面接入；选定 PR 的真实流程验收 | 等依赖功能可用 |
@@ -79,7 +79,9 @@ sources:
 
 [A 独立复审](conversation://codex/01a182d2-fbd9-7632-81d2-71d811ca61e8) 以真实学术审验工具和内存 checkpoint 复现：实际中断被历史投影为 failed，追加后缀后影响恢复。[新 A 执行者](conversation://codex/01a182e9-bf8d-7e72-a7b4-81204caba3ce) 接手原树修复，已核实实际 Terra/max。[F1 代码审阅](conversation://codex/01a182d3-c789-7141-8abb-57a89c012912) 独立复现路径替换泄露、Write 隐藏图片导出、旧下载响应变化和 Range/If-Range 失效，并指出跨域响应头、HTML 资源和无 OSS 发布结果问题；[新 F1 执行者](conversation://codex/01a182f0-9f94-7900-8c73-676e1a91f0f3) 在原树修复。前端路径映射由新 FE2 负责，F2 的运行时文件引用仍等待 A/B/F1。
 
-前端 [FE1/FE3 新独立审阅](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15) 固定审阅 `fba44490` 和 `82c70ba6`。[新 FE2 接续](conversation://codex/01a182e4-0e4b-78b0-8b69-aeccba647180) 从 `29fdd8d38ba1c33abf7a749817787e7e7e19d395` 继续。FE0 本阶段保留独立可构建的占位入口，只交配置、依赖、主题和构建适配；AI4SSApp 路由先在临时组合树接线，待 FE2 → FE3 → FE1 进入 develop 后再落正式来源，避免前端来源之间形成合入循环。
+前端 [FE1/FE3 新独立审阅](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15) 对固定 `fba44490` 和 `82c70ba6` 完成审阅，五项 React/jsdom 模拟复现涉及账号切换数据隔离、旧目录快照误判、异步链接夺回预览、重开弹层重复创建和新草稿被清空；[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 在两个原来源树分别修复。[新 FE2 接续](conversation://codex/01a182e4-0e4b-78b0-8b69-aeccba647180) 从 `29fdd8d38ba1c33abf7a749817787e7e7e19d395` 继续，已在待提交源码给 getWorkspaceTree 增加兼容的第三参数 force，以支持明确绕过旧目录缓存。
+
+FE0 最终 `c6e779163357be2d035c4673fa14facaaa1b69dc` 已提交停编、原树干净，交[新独立审阅](conversation://codex/01a18310-1557-7311-9833-c70f5b02ca78)。本阶段保留独立可构建的占位入口和 Toaster，只交配置、依赖、主题和构建适配；AI4SSApp 已在临时组合树接线，待 FE2 → FE3 → FE1 进入 develop 后再落正式来源，避免前端来源之间形成合入循环。临时样式数据服务只监听开发机回环 6851，不访问业务数据库、模型或外部 API；空间、项目、对话和文档均明确标注演示。预览前端拟使用回环 6841，SSH 转发已建立，应用构建和启动尚未完成，暂不记作可用预览。
 
 B/E/D 的[原设计审阅](conversation://codex/01a18272-0d94-7330-b72b-4fd2f381fc37) 已完成，结论为需修订；[新设计修订对话](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711) 接续三个原来源的设计文件，当前不修改运行代码。重点为快照与发布交接、租约失效、空流及运行中前缀恢复、固定和动态子角色重建、队列/继续的进程恢复、领域租约收尾及前后端状态合同；Research 显式创建 v2 的合同一起明确。实现继续遵循 A → B → E → D、C → D，真实功能依赖进入最终分支后再同步。
 
@@ -107,7 +109,9 @@ B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b
 
 后续[新 manager](conversation://codex/01a182ca-8654-78b1-962f-33b630e1a27b) 已接管，并实测发送成功、通知 FE0/FE1。FE0 随后通过当前 MCP 向旧 manager 发送验证，旧 manager 实际收到；作者补报 `isError=false` 且目标 threadId 正确。只读状态确认 FE0 和新 manager 当前均使用 `127.0.0.1:57828`、connected / bearerToken。旧 manager 再次发送仍为 401，其他旧会话尚未逐项验证。FE0 复位、queue 及新 manager 接续指令的组合恢复已成立，各步骤的独立作用未分离；不将单独 reload 记作有效修复。新增成果与恢复证据已补进接续 Prompt，并通过正式 queue 向新 manager 排队交接。
 
-旧 manager 的 G2 审阅创建未成功；新 G 执行者当前先修订设计，完成后再安排独立审阅。F 设计与代码两轮裁决已作为原始依据交给新 F1，不将旧发送失败视为送达。FE0 的 MCP 验证消息确已到达旧 manager；只读连接状态为当前 57828，但旧 manager 的发送仍 401，其他旧会话未逐一验证；临时归档/打开/queue 等组合的作用未分离，不将 reload 单独记作有效修复。共享 daemon 保持现场。
+旧 manager 的 G2 审阅创建未成功；新 G 执行者已提交设计 `5bfb24eb` 并停止编辑，由[新 G2 独立复审](conversation://codex/01a1830c-54fc-7b33-9e83-f9a5fd761923) 接手。F 设计与代码两轮裁决已作为原始依据交给新 F1，不将旧发送失败视为送达。FE0 的 MCP 验证消息确已到达旧 manager；只读连接状态为当前 57828，但旧 manager 的发送仍 401，其他旧会话未逐一验证；临时归档/打开/queue 等组合的作用未分离，不将 reload 单独记作有效修复。共享 daemon 保持现场。
+
+23:00 前后，当前动态 list/read/wait 入口返回已移除、应使用 codex_app MCP 的提示，而本轮可调用 MCP 未提供对应三个操作。MCP create/send 仍实际成功，新的独立对话已正常执行；manager 暂从本机只读 rollout 消息跟进状态，不借用底层协议伪装缺失工具，也未重启共享 daemon。
 
 本人指出后端已有通用会话底座，本轮主要接入 DARPA 的改动；前端希望同步建立初步页面和配色，并逐个约定组件的交流名称及包含关系。讨论时区分：前端共享会话组件、AI4SS 应用页面、后端既有会话服务。具体前端目录、依赖与构建方式仍待确定。
 
@@ -142,7 +146,7 @@ B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b
 | 历史、快照与断线恢复 | [设计修订](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711)、[新独立复审](conversation://codex/01a182f9-04b1-7432-9606-c130a9c88310)；远端 `worktrees/datgs-backend/session-history-recovery` | E：设计 `c7d71c0e`，原树干净；仅设计，实施依赖 A/B |
 | 文件读取与无需 OSS 的交付 | [新 F1 修复](conversation://codex/01a182f0-9f94-7900-8c73-676e1a91f0f3)、[独立审阅依据](conversation://codex/01a182d3-c789-7141-8abb-57a89c012912)；远端 `worktrees/datgs-backend/workspace-file-delivery` | 接手 `71d57ace`；文件读取、旧下载、PDF Range 等修复进行中。修后验证和复审待完成，未推送/提 PR；F2 依赖 A/B/F1 |
 | 调研与协同 Skill | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)、[通过的独立复审](conversation://codex/01a182d3-68c6-7f00-9a15-e37bba909c9b)；远端 `worktrees/datgs-backend/general-research-skills` | G1：`2302e735` 已推送并更新 [PR #928](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/928)，待审、无冲突、未合入；独立 3 项、作者 65+38 项通过 |
-| 公共 Prompt 装配 | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)；远端 `worktrees/datgs-backend/ai4ss-prompt-skills`，分支 `user/tangshaokun/ai4ss-prompt-skills` | G2：接手设计 `b7381edf` 修订私有 Skill 引用及真实能力装配；仅设计，独立复审待修订提交；文件/异步说明依赖 F/D |
+| 公共 Prompt 装配 | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)、[新独立设计复审](conversation://codex/01a1830c-54fc-7b33-9e83-f9a5fd761923)；远端 `worktrees/datgs-backend/ai4ss-prompt-skills`，分支 `user/tangshaokun/ai4ss-prompt-skills` | G2：设计 `5bfb24eb362bf623cf89a35228e2891911d071fd` 已本地提交、干净并停编，差异仅设计和既有变更日志；22 项装配基线测试通过，非未来 Prompt 验收；独立设计复审中，文件/异步说明依赖 F/D |
 | 上下文用量与整理状态 | 已增量派发 manager，优先纳入 B/E 既有职责 | 复用已同步的压缩机制，补公开事件、持久化及历史/快照恢复；前端随后复用显示组件 |
 
 上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。新 manager 及执行者均按独立 Codex 对话接续。C 的最终报告为 85 个不同的定向测试通过，正常静态 Hook 通过；独立审阅发现的子 Agent 上下文构造失败/取消遗留 RUNNING 轮次问题已修复并复审。验证使用真实运行图与装配、替代模型及持久化等外部依赖；未覆盖真实数据库、真实模型和 A/C 联合验证。
@@ -153,10 +157,10 @@ B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b
 
 | 工作 | 依赖与当前状态 |
 | --- | --- |
-| FE0 构建与共享边界 | [独立执行 FE0](conversation://codex/01a18264-0897-7ea3-8977-cb935e6046a4)，开发机 `worktrees/datgs-frontend/ai4ss-foundation`，分支 `user/tangshaokun/ai4ss-foundation`。已报告 `df4f1ffc`、工作树干净、正式 ai4ss 基础构建通过，尚未推送/提 PR；正式入口仍为占位，优先与 FE1 接线出预览，共享依赖待汇总 |
-| FE1 白色页面与应用布局 | [原执行者](conversation://codex/01a1826d-997d-7ce2-a34f-692614a597bc) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-pages`，分支 `user/tangshaokun/ai4ss-pages`。最终 `fba44490691d3baea340c82a001ea383351a6440`、干净、未推送；20 项定向测试与隔离 TS5.9 通过，已提供 AI4SSApp 与空间/项目真实 API 调用；[新独立审阅](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15) 进行中，实际业务联调和正式组合构建待完成 |
+| FE0 构建与共享边界 | [原 FE0](conversation://codex/01a18264-0897-7ea3-8977-cb935e6046a4) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-foundation`，分支 `user/tangshaokun/ai4ss-foundation`。最终 `c6e779163357be2d035c4673fa14facaaa1b69dc`、干净、未推送；独立正式/隔离 API 构建、54 项相关测试及 20 旧客户配置通过，专项 TS5.7.3 通过；[新独立审阅](conversation://codex/01a18310-1557-7311-9833-c70f5b02ca78) 进行中。正式来源保留占位+Toaster，临时组合由 manager 接线 |
+| FE1 白色页面与应用布局 | [原执行者](conversation://codex/01a1826d-997d-7ce2-a34f-692614a597bc) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-pages`，分支 `user/tangshaokun/ai4ss-pages`。阶段 `fba44490691d3baea340c82a001ea383351a6440`、未推送；20 项定向测试与隔离 TS5.9 通过，已提供 AI4SSApp 与空间/项目 API 调用；[独立审阅](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15) 完成需修改，[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 负责账号隔离、弹层重复提交与草稿保护，实际业务联调和正式组合构建待完成 |
 | FE2 共享会话迁入 | [原执行者](conversation://codex/01a18271-a2b2-7bc0-8568-912489261cff) 已停止编辑；[新接续对话](conversation://codex/01a182e4-0e4b-78b0-8b69-aeccba647180) 在原树 `worktrees/datgs-frontend/agent-conversation`、分支 `user/tangshaokun/agent-conversation` 继续。阶段提交 `29fdd8d38ba1c33abf7a749817787e7e7e19d395`，只含模块；9 项桩控制器/协议/路径测试及隔离 TS5.9 通过。自然整页滚动、401 统一和真实路径修订进行中，B/E/D/F 真实联调及正式依赖组合待完成 |
-| FE3 项目文件与预览 | [原执行者](conversation://codex/01a18271-d25c-7da3-878d-b3501b75fe05) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-project-workspace`，分支 `user/tangshaokun/ai4ss-project-workspace`。最终 `82c70ba673cd2bc4fc4315201f4433341f834329`、干净、未推送；13 项状态/DOM 测试及跨树 TS5.9 通过，四参数入口已提交。隔离 Chromium 使用 FE2 真阅读器与模拟网络验证文件链接/去重/缓存；[新独立审阅](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15) 进行中，正式组合与真实 F1 联调待完成 |
+| FE3 项目文件与预览 | [原执行者](conversation://codex/01a18271-d25c-7da3-878d-b3501b75fe05) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-project-workspace`，分支 `user/tangshaokun/ai4ss-project-workspace`。阶段 `82c70ba673cd2bc4fc4315201f4433341f834329`、未推送；13 项状态/DOM 测试及跨树 TS5.9 通过，四参数入口已提交。隔离 Chromium 使用 FE2 真阅读器与模拟网络；[独立审阅](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15) 完成需修改，[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 负责账号隔离与两个文件导航竞态，正式组合与真实 F1 联调待完成 |
 | FE4 业务接入与联合验收 | 创建 Research 任务取得 thread_id、对话分类、共享 Sandbox、权限及真实交付。跟随对应后端能力逐项联调，尚未完成 |
 
 Manager 继续独占后端临时集成分支；前端需要组合验收时在其独立仓库内建立对应临时集成工作树并记录前后端来源组合。执行者仍向各自仓库 develop 提独立 PR，前端分支不得与后端分支混合处理。远端合并与共享服务更新仍按授权边界执行。
@@ -167,7 +171,7 @@ FE1 最新发现 FE2 `conversation-viewport.tsx` 的 absolute inset-0、overflow
 
 共享依赖由 FE0 统一处理：FE2 已回报 Radix 基础件、Lucide、SWR、Sonner、解析/文档等实际导入闭包，建议 React 18 使用 react-pdf 7.7.3，并评估新版 Markdown 依赖的并行 alias，保留旧消费者；详细清单与 Tailwind 语义色已收入接续 Prompt。FE3 仅需既有 Tabler 和 CSS Modules，无新增运行依赖；FE1 使用锁内间接依赖 jsdom 20.0.3，FE3 使用锁内 jsdom 20，均要求显式声明开发依赖。FE3 为测试临时移动的可选 canvas 已恢复。
 
-FE2 在 frozen lock 安装后确认，锁定 TS 4.4.4 无法解析现有 @types/d3-dispatch、tailwind-merge、parse5 及新增 Radix 的部分声明，FE3 还报告临时依赖中的 micromark 同类问题。当前 next.config.js 的 typescript.ignoreBuildErrors=true；FE2 未改共享配置，使用隔离 TS 5.9 检查自身并继续实际构建。是否统一升级 TS 由 FE0/新 manager 联合裁定；限定类型检查、全仓类型检查与正式 ai4ss 构建分别记录。FE0 南网重定向单项失败已在 origin/develop 复现；真实账号、Portal 和完整应用浏览器验收待完成。
+FE2 原冻结安装确认 TS4.4.4 无法解析既有 d3、tailwind-merge、parse5 及新增 Radix/micromark 声明。FE0 最终统一 TS5.7.3，保持 React18、Next13.2.4 和 Tailwind3，明确声明 jsdom，固定 sonner/swr/Radix Slot 等版本；间接 use-sync-external-store 从1.2.2变为1.7.0。作者固定 FE1/2/3 源码接最终依赖的专项类型检查通过，全仓仍有589项诊断、写作模块43项；Next 仍 ignoreBuildErrors=true，实际构建通过与类型检查分别记录。FE0 南网重定向单项失败已在 origin/develop 复现；真实账号、Portal 和完整应用浏览器验收待完成。组合树首次离线冻结安装因 sonner 缓存缺失停止，npm registry 直连 HTTP200 后改在线冻结安装，没有改锁文件或共享依赖目录。
 
 主控创建 C 的 PR #927 时，目标为 `develop@d229f33e`、来源 `9b88a1b1`，共 2 个提交/12 个文件，工作树干净；后续合入状态见本轮交接。
 
