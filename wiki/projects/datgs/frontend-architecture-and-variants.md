@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
     author: human:tang-shaokun
-    title: 2026-10-28 确认工具注册、版本化投影、消息装配、输入控制及历史恢复；明确无需 OSS 交付复用 DARPA，并迁入公共 Prompt 与调研、协同 Skill
+    title: 2026-10-28 确认工具注册、版本化投影、消息装配、输入控制及历史恢复；明确无需 OSS 交付，并要求调研、协同 Skill 迁入 AI4SS 自己的 skills 目录
   - resource: git://datgs-backend/d229f33e3e234c3b254076e165f5dbd09274a4de
     title: 2026-10-28 核查工具、装配、投影、会话及文件能力；补查 AI4SS Prompt、Skill 白名单与文件路径规则
   - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
@@ -178,6 +178,8 @@ DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `conten
 - 当前 general/academic Prompt 重复嵌入通用工具、Skill、协作与输出规则；迁入时合并原位置的重复或冲突说明，模型配置与有效业务约束保留。
 
 完整迁入 `research@3.0.0`（调研分析，含事实查证与系统调研引用文档）和 `orchestrate-subagents@2.1.1`（子智能体协作）。已有 data-viz、diagram-design、document-reading-contract 先比较必要差异，兼顾旧角色的双语资源和稳定 Skill ID，不整体覆盖已有使用方。
+
+本人随后明确，这两个 Skill 都迁入 **AI4SS 应用自己的 `skills` 目录**。Manager 按现有应用目录约定核对出的目标为 `app/modules/agent/applications/ai4ss/skills/research/` 与同级 `orchestrate-subagents/`。修订 G1 原 PR 来源时，同步把 `applications/ai4ss/skills` 接入现有 bootstrap 的 Skill 根列表，调整装配测试、共享 README 和 G2 引用，避免同一 Skill ID 在共享与应用目录重复注册。该目录修正已通知 manager，因开发协作方式切换先保留现场，尚未执行迁移；实施状态见开发清单。
 
 G1 先迁入完整资源包及注册、清单、引用与运行目录复制验证，可独立推进。G2 在应用装配 C 后调整 AI4SS 定义及公共 Prompt 装配；文件说明随 F、异步工具说明与协同 Skill 启用随 D。各角色只收到其实际工具和 Skill 的说明，旧同步角色继续按原能力使用。验收检查最终渲染 Prompt、角色资源范围和代表任务行为；源码冲突与实际模型行为验证分别记录。
 
