@@ -7,6 +7,11 @@ status: stable
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
+    author: human:tang-shaokun
+    title: 2026-10-28 讨论应用同名工具、最终 Agent 工具名唯一及测试用例，要求协议版本参数、全工具投影覆盖与 presentation 命名
+  - resource: git://datgs-backend/d229f33e3e234c3b254076e165f5dbd09274a4de
+    title: 2026-10-28 核查 ToolManager、助手装配、投影工厂、会话配置与历史读取
   - resource: conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e
     author: human:tang-shaokun
     title: 2026-10-27 确认 DATGS 内统一底层、DARPA 独立，要求复制原代码；讨论工具展示和 v2，进一步明确共享范围为通用 Agent 对话过程，AI4SS 独立组织产品 UI
@@ -86,13 +91,27 @@ DATGS 已有 API 的请求、响应和错误语义，以及已有线程、Turn�
 
 ### 新协议的 v2 接口边界
 
-2026-10-27，汤少坤提出用 v2 接口隔离新后端协议。Jarvis 建议新增一个会话路由组，路径示意为 `/v2/agent-sessions/...`，现有 `/agent-sessions/...` 继续服务已有消费者；该建议尚未实施，也未记为本人已确认的决定。版本化范围覆盖新会话协议涉及的运行请求、SSE、快照/历史、工具详情及发生不兼容变化的文件接口。登录、研究业务及其权限继续复用 DATGS 服务。v2 属于 DATGS 共享会话能力，AI4SS 是首个消费者。
+2026-10-27，汤少坤提出用 v2 接口隔离新后端协议；当时 Jarvis 建议会话路由组 `/v2/agent-sessions/...`，尚未实施或确认。10 月 28 日本人进一步要求通过参数声明协议版本，具体放置位置由主控核查源码后提出建议，见下节。当前以显式版本选择继续讨论，URL 组织尚未决定。版本化范围覆盖 SSE、快照/历史、工具详情及发生不兼容变化的请求和文件接口；登录、研究业务及其权限继续复用 DATGS 服务，AI4SS 是新协议的首个消费者。
 
 新旧入口共用会话执行服务、身份、权限和持久化事实，同一运行不因两个接口版本重复执行或写入业务结果。共享 Cell 持久化保留旧接口实际消费的已授权、已脱敏字段，并承载新结构化引用；迁入工具投影与存储序列化时一起处理这个边界。旧接口、v2 的字段筛选和摘要在各自输出边界完成，各版本的实时输出与历史读取保持一致。存量历史保留已有记录与身份，缺失的信息按已有事实展示，不补造名称或可点击引用。v2 隔离对外协议，共享运行、模型和数据库的变化仍须验证旧消费者。
 
 静态审阅确认的具体依据：DATGS `harness/tools/registrants/sandbox_file_ops.py:71` 保留公开 `input.file_path`，DARPA `harness/tools/read.py:36` 改用结构化引用，`harness/presentation/cells.py:56` 在存储序列化时也会筛选输入字段。因此，旧字段与新引用的保存要在迁入时一并处理，HTTP 输出转换依赖保存的数据。
 
 接入验收包含新协议的 Skill 展示、真实文件预览、流式与刷新结果一致、旧 resend 请求与旧历史读取，以及研究业务权限。当前已核查 DATGS 的路由装配、旧 Turn revision 事件入口及 Skill 摘要实现，尚未实施逐字段转换或运行兼容性验证。API 版本共存的一般依据见 [AIP-185](https://google.aip.dev/185)，已有字段与行为的兼容约束见 [AIP-180](https://google.aip.dev/180)。
+
+### 工具注册与投影选择（2026-10-28，讨论中）
+
+本人提出在 `applications/ai4ss/tools/` 增加同名 `spawn_agent`，并明确唯一性约束落在最终交给单个 Agent 的工具集合；同名冲突应成为工具装配测试用例。全局允许不同实现重名，各助手通过已注册工具对象引用选择。投影覆盖全部工具，使旧应用以后也能迭代协议版本；这项覆盖要求没有决定旧应用本轮启用哪些新增执行能力。
+
+源码核查固定在 DATGS `d229f33e`、DARPA `2c2317f8`：两者 `harness/tools/manager.py` 都按名称保存 `ToolEntry`。DATGS 注册会覆盖同名项；DARPA 已保存原函数并用 `existing.function is inner_func` 识别重复注册，同时拒绝同名不同函数。两边装饰器返回 `BaseTool`，`tool_allowlist` 已直接引用该对象。开发机用现有环境执行小型对象验证：同一普通函数两次加入 set 后长度为 1，不同函数为 2；当前 `StructuredTool.__hash__` 为 `None`。
+
+Jarvis 建议注册表按原函数身份保存 `ToolEntry`，保留已有工具对象引用方式；使用函数作为字典键即可携带注册信息。解析各 Agent 的实际工具集合时，同一对象重复引用去重，不同对象同名则报告装配冲突，并保留声明顺序。执行、投影、显示名称、独占及子任务标志跟随该 Agent 选中的注册项；主、子 Agent 分别解析，不能继续只按全局名称取注册项。已有消费者包括 `public_projection/projector.py`、`SubagentLimitMiddleware`、`ExclusiveToolCallRetryMiddleware` 及审验工具对 `get_projector` 的直接调用。
+
+验收场景：不同 Agent 使用同名不同工具时分别调用各自实现；同一 Agent 装配同名不同工具时发现冲突；同一对象重复引用能够去重。投影验收另覆盖当前 Agent 的正确注册项、全部工具的新旧输出，以及流式、重连、历史和详情的一致性。当前记录场景，尚未新增仓库测试。
+
+版本参数的当前建议为 `AgentSessionConfig.presentation_version: Literal["v1", "v2"]`，缺省 `v1`，AI4SS 创建会话时显式选择 `v2`，通过已有 JSON 配置保存。DATGS `sessions/bootstrap.py` 已有 `build_projector` 工厂，`AgentSessionRunCoordinator` 在运行、恢复和终结时创建投影器；`AgentRuntimeOrchestrator` 输出内部事件。沿已有 `AgentRuntimeRequest.session_config` 将版本交给协调器及投影选择入口，历史与详情输出读取同一选择，子会话继承。具体参数名、固定版本与存量会话升级策略仍待本人确认；持久化继续保留双版本所需的公开事实，字段裁剪留在输出边界。
+
+本人提出将 `public_projection` 对齐 DARPA 的新名称；源码实际为 `harness/presentation/`，单数，事件入口为 `event_projector.py` / `EventProjector`。Jarvis 建议 DATGS 同样改名。新旧协议共享状态处理和相同投影实现，差异按版本选择，覆盖通用工具和应用工具。以上为讨论及源码核查结果，manager 继续暂停，尚未修改产品代码。
 
 ### 运行依赖、配色和并行顺序
 
